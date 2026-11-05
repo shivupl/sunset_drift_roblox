@@ -18,6 +18,9 @@ export type RemoteTable = {
 	SetSky: RemoteEvent, -- client -> server (SkyConfig id): the time of day I picked, saved in my profile (SkyService)
 	CosmeticsAction: RemoteFunction, -- client -> server ("buy", id) | ("equip", carId, slot, id) | ("plate", carId, plateKey?) -> { status } (CosmeticsService)
 	GarageAction: RemoteFunction, -- client -> server ("driveIn" | "driveOut" | "release") -> { status } (GarageService)
+	ShopAction: RemoteFunction, -- client -> server ("buyCar", carId) | Studio only: ("testBuy", packId) | ("testPass", passKey) -> { status } (ShopService)
+	CaseAction: RemoteFunction, -- client -> server ("open") | ("craft", itemId) -> { status, item, tier, duplicate, scrap, cash, streak } (CaseService)
+	CaseAnnounce: RemoteEvent, -- server -> every client (displayName, plateKey?, itemId, tier): a drop worth telling the server (CaseService)
 }
 
 local Remotes = {}
@@ -58,6 +61,9 @@ function Remotes.create(): RemoteTable
 		SetSky = ev("SetSky"),
 		CosmeticsAction = fn("CosmeticsAction"),
 		GarageAction = fn("GarageAction"),
+		ShopAction = fn("ShopAction"),
+		CaseAction = fn("CaseAction"),
+		CaseAnnounce = ev("CaseAnnounce"),
 	}
 	folder.Parent = ReplicatedStorage
 	return t

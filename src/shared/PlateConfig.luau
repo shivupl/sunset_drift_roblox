@@ -7,12 +7,17 @@ local PlateConfig = {
 	-- for the owner to set against how fast cash is earned. Saudi: spec §5,
 	-- 2026-09-26. Dubai: higher, as Dubai numbers are the prestige market
 	-- (docs/superpowers/specs/2026-09-27-dubai-plates-design.md).
+	--
+	-- Monetization (2026-11-05), with cash earned 10x faster: Saudi as the
+	-- owner's guide ("4-digit 20,000 ~1.2 h, everyone gets one; 3-digit
+	-- 60,000 ~4 h; 2-digit 180,000 ~11 h, status; 1-digit 500,000 ~31 h, the
+	-- flex"), the other styles by the same ratios (2 digits x0.9, 3 x0.8).
 	prices = {
-		SA = { [1] = 500_000, [2] = 200_000, [3] = 75_000, [4] = 20_000 },
-		DU = { [1] = 1_000_000, [2] = 400_000, [3] = 150_000, [4] = 40_000, [5] = 15_000 },
+		SA = { [1] = 500_000, [2] = 180_000, [3] = 60_000, [4] = 20_000 },
+		DU = { [1] = 1_000_000, [2] = 360_000, [3] = 120_000, [4] = 40_000, [5] = 15_000 },
 		-- Abu Dhabi and Kuwait: 2026-09-27-abu-dhabi-kuwait-plates-design.md.
-		AD = { [1] = 900_000, [2] = 350_000, [3] = 125_000, [4] = 35_000, [5] = 12_000 },
-		KW = { [1] = 600_000, [2] = 250_000, [3] = 90_000, [4] = 30_000, [5] = 10_000 },
+		AD = { [1] = 900_000, [2] = 315_000, [3] = 100_000, [4] = 35_000, [5] = 12_000 },
+		KW = { [1] = 600_000, [2] = 225_000, [3] = 72_000, [4] = 30_000, [5] = 10_000 },
 	} :: { [string]: { [number]: number } },
 	-- Three identical letters (Saudi AAA) or all digits identical (77, 7777) cost this many times the price.
 	repeatMultiplier = 2,

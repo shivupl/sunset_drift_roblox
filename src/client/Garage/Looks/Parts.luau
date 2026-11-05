@@ -1541,7 +1541,10 @@ function Parts.action(parent: Instance, ctx: Types.Ctx, w: number, h: number, si
 				b.ImageColor3 = Parts.C.sodium
 				t.TextColor3 = Parts.C.buyInk
 				t.TextStrokeTransparency = 1
-				t.Text = `BUY  <font face="Oswald" weight="bold">{Parts.money(foot.price)}</font>`
+				-- A label in place of the cash price: the store's Robux
+				-- (BUY  R$ 25) and the daily case's OPEN (monetization,
+				-- 2026-11-05).
+				t.Text = foot.label or `BUY  <font face="Oswald" weight="bold">{Parts.money(foot.price)}</font>`
 			elseif a == "drive" or a == "wait" then
 				-- Green: go (DRIVE THIS, SPAWN THIS CAR); faded while a
 				-- spawn cools down.

@@ -18,7 +18,7 @@ A Roblox game about Saudi hajwala: highway drifting and two-wheel ("natl") drivi
 |---|---|---|
 | `src/server` | ServerScriptService/Server | Spawning, rigs, scoring, economy |
 | `src/server/World` | ServerScriptService/Server/World | The world build: RoadNetwork, Relief (terrain dunes and the shared `Relief.border` lookup), Fence, Scatter, DuneLife, Cityscape (skyline and aura), Station, Garage (the walk-in workshop), Lighting, City (`City/`) |
-| `src/client` | StarterPlayerScripts/Client | Input, camera, HUD, the menu (`Menu/`: CARS, PLATES, SETTINGS), vehicle controller, effects, car looks (`CarCosmetics`), the garage view and panel (`Garage/`; `Garage/Looks` are the layouts both the menu and the garage draw through) |
+| `src/client` | StarterPlayerScripts/Client | Input, camera, HUD, the menu (`Menu/`: CARS, DAILY, STORE, PLATES, SETTINGS), vehicle controller, effects, car looks (`CarCosmetics`), the garage view and panel (`Garage/`; `Garage/Looks` are the layouts both the menu and the garage draw through) |
 | `src/shared` | ReplicatedStorage/Shared | CarConfig, CarCatalog, VehicleSim, VehicleRig, UITheme, CosmeticsConfig, GarageConfig, CarLook, tests |
 
 Where the settings live:

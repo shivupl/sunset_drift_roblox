@@ -1631,7 +1631,10 @@ local config = {
 		-- A natl at 90 km/h is worth about what a 30-degree slide is.
 		natlMinRollDeg = 15,
 		natlPointsPerSecond = 80,
-		cashPerPoint = 0.01,
+		-- 0.1 from 0.01 (monetization, 2026-11-05; the owner's guide: a strong
+		-- 2,650-point run banked 26, so a four-digit plate was 11 hours and a
+		-- single digit 278). Prices are worked back from this: TUNING.md.
+		cashPerPoint = 0.1,
 		-- Validation. The server scores every driven car from its own
 		-- samples and never banks more than it saw.
 		-- 390 with the top speed at 330 (speed-feel, 2026-10-05).

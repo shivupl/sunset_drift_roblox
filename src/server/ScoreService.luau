@@ -20,6 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CarConfig = require(Shared.CarConfig)
 local Scoring = require(Shared.Scoring)
+local ShopConfig = require(Shared.ShopConfig)
 local Economy = require(script.Parent.Economy)
 local Remotes = require(script.Parent.Remotes)
 
@@ -100,6 +101,10 @@ local function settle(session: Session, serverPoints: number)
 		return
 	end
 	local cash = Scoring.cashFor(cfg, points)
+	-- The 2x Cash pass (ShopService sets the attribute from the pass).
+	if session.player:GetAttribute("PassDouble") == true then
+		cash *= ShopConfig.doubleCashMultiplier
+	end
 	Economy.award(session.player, cash)
 	Economy.recordScore(session.player, points)
 	offerRecord(session.player, points)

@@ -12,6 +12,19 @@ merged into `main` and deleted on 2026-09-27.
 `plates-dubai` (Dubai, Abu Dhabi and Kuwait plate styles; the Kamri's grille badge spot filled; Kamri and
 Lekzas front plates on the bumper) was merged into `main` and deleted on 2026-09-27.
 
+**`monetization` (2026-11-05, branched from `main` at `24b259d`; not merged, not pushed): the
+economy, the daily case and the Robux store.** The owner: "work on developing a full monitizatio
+system for the game. daily cases etc, Daily case with streak. Straight D1/D7 mechanic", with a pasted
+guide to follow partly and push back on. Design: `docs/superpowers/specs/2026-11-05-monetization-design.md`.
+Cash 10x faster (`cashPerPoint` 0.1) with cosmetics at a quarter, plates and cars re-priced (cars now
+bought: `ShopConfig.cars`, starters kamri and hatch); a free daily case with a 7-day streak, one grace
+day, day 7 rare or better, scrap and crafting, a Legendary line in chat (menu DAILY page, the ready
+pill); a STORE page with cash packs, 2x Cash and VIP (`ShopService`, idempotent `ProcessReceipt`);
+`PolicyService` flags on join. Product and pass ids are 0 until the owner makes them in the Creator
+Dashboard (the store shows SOON; Studio test-buys). TUNING.md "Shop" and "Daily case" have the numbers.
+The drive branches `natural-drift`, `five-drives` (19378a9) and `physics-drives` (7ea3f42) are parked
+local branches, not pushed; the owner said to leave the drive styles alone for now.
+
 **`ui-flow` (2026-10-12, branched from `tweaks-2` at `b2166f3`; merged into `main` by fast-forward
 on 2026-10-14 at `9e46cea`, not yet pushed; the local branch is kept for now): the whole phone UI as
 one frame.** The owner: "string together the entire UI from here for mobile. make

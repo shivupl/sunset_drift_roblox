@@ -83,7 +83,7 @@ local ICON_CELL = 128
 -- keycap on a desktop's tab.
 type Spec = { id: string, label: string, icon: number, sheet: string, page: string?, driving: boolean, tool: boolean, key: string? }
 local SPECS: { Spec } = {
-	{ id = "store", label = "STORE", icon = 3, sheet = GARAGE_ICONS, page = "plates", driving = false, tool = false },
+	{ id = "store", label = "STORE", icon = 3, sheet = GARAGE_ICONS, page = "store", driving = false, tool = false },
 	{ id = "garage", label = "GARAGE", icon = 0, sheet = ICONS, page = "cars", driving = false, tool = false, key = "M" },
 	{ id = "settings", label = "SETTINGS", icon = 4, sheet = ICONS, page = "settings", driving = false, tool = false },
 	-- Out of the car (the owner, 2026-10-14: "on mobile - need an exit car

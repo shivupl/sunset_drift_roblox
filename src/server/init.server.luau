@@ -12,6 +12,9 @@ local PlateService = require(script.PlateService)
 local SkyService = require(script.SkyService)
 local CosmeticsService = require(script.CosmeticsService)
 local GarageService = require(script.GarageService)
+local ShopService = require(script.ShopService)
+local CaseService = require(script.CaseService)
+local Economy = require(script.Economy)
 
 print("[Hajwala] server boot")
 local config = ConfigLoader.current()
@@ -34,6 +37,12 @@ PlateService.start(remotes)
 -- After PlateService (it chains onto the onLoaded hook PlateService sets),
 -- and like it before ScoreService.start so no profile load is missed.
 CosmeticsService.start(remotes)
+-- Monetization (2026-11-05): the store and the daily case, also before the
+-- profiles load (ShopService chains onto onLoaded for the passes). Cars cost
+-- cash: the spawner asks the profile.
+ShopService.start(remotes)
+CaseService.start(remotes)
+CarSpawner.canDrive = Economy.ownsCar
 ScoreService.start(config, remotes)
 CarSpawner.start(config, road, remotes)
 CarControls.start(remotes)

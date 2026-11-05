@@ -19,6 +19,9 @@ HudLab.start()
 local ScoreController = require(script.ScoreController)
 local WorldLights = require(script.WorldLights)
 local SpawnMenu = require(script.SpawnMenu)
+local Menu = require(script:WaitForChild("Menu"))
+local DailyPrompt = require(script:WaitForChild("DailyPrompt"))
+local ChatTags = require(script:WaitForChild("ChatTags"))
 local TopBar = require(script.TopBar)
 local CameraViews = require(script.CameraViews)
 local CarBodies = require(script.CarBodies)
@@ -169,7 +172,7 @@ SpawnMenu.start(remotes)
 -- CARS button went (desktop-ui, 2026-10-14).
 TopBar.start({
 	store = function()
-		SpawnMenu.toggleTab("plates")
+		SpawnMenu.toggleTab("store")
 	end,
 	garage = function()
 		SpawnMenu.toggleTab("cars")
@@ -184,6 +187,15 @@ TopBar.start({
 		SpawnMenu.toggleTab("settings")
 	end,
 })
+-- Monetization (2026-11-05): the daily case's pill (on join and when the
+-- day turns; it opens the menu's DAILY page), and chat's VIP tag and the
+-- case's Legendary line.
+DailyPrompt.start(function()
+	SpawnMenu.openTab("daily")
+end, function(): boolean
+	return Menu.isOpen()
+end)
+ChatTags.start(remotes)
 -- Walking into the garage opens the customisation view; the lift bay's
 -- raised car is built once the garage is here.
 GarageView.start()

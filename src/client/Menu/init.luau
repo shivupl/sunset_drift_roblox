@@ -42,6 +42,8 @@ local Page = require(script:WaitForChild("Page"))
 local Cars = require(script:WaitForChild("Cars"))
 local Plates = require(script:WaitForChild("Plates"))
 local Settings = require(script:WaitForChild("Settings"))
+local Store = require(script:WaitForChild("Store"))
+local Daily = require(script:WaitForChild("Daily"))
 
 local Menu = {}
 
@@ -76,7 +78,8 @@ local ctxNow: Types.Ctx? = nil
 local stageView: Page.Stage? = nil
 local toastFn: Parts.Toast? = nil
 local pages: { [string]: Page.Page } = {}
-local ORDER = { "cars", "plates", "settings" }
+-- STORE and DAILY (the case) from monetization, 2026-11-05.
+local ORDER = { "cars", "daily", "store", "plates", "settings" }
 local tabs: { Types.TabDef } = {}
 local pageId = "cars"
 local isOpen = false
@@ -849,9 +852,11 @@ function Menu.start(h: Page.Hooks, remotes: Folder)
 			end
 		end,
 	}
-	pages.cars = Cars.new(shell)
+	pages.cars = Cars.new(shell, remotes)
 	pages.plates = Plates.new(shell, remotes)
 	pages.settings = Settings.new(shell)
+	pages.store = Store.new(shell, remotes)
+	pages.daily = Daily.new(shell, remotes)
 	for _, id in ORDER do
 		table.insert(tabs, pages[id].tab)
 	end
