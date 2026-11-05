@@ -5,15 +5,19 @@
 local Shared = script.Parent.Parent
 local Shop = require(Shared.Shop)
 local ShopConfig = require(Shared.ShopConfig)
+local ConfigLoader = require(Shared.ConfigLoader)
 local Tests = require(script.Parent)
 type T = Tests.T
 
 return function(t: T)
-	t.eq(Shop.carPrice("kamri"), 0, "cars: the Kamri is a starter")
+	-- The Kamri players see is kamri07, the catalog's default car (kamri is
+	-- the hidden generated body); a player spawns in it, so it must be free.
+	t.eq(Shop.carPrice("kamri07"), 0, "cars: the Kamri (kamri07) is a starter")
+	t.eq(Shop.carPrice(ConfigLoader.resolveCarId(nil)), 0, "cars: the catalog's default car is a starter")
 	t.eq(Shop.carPrice("hatch"), 0, "cars: the Hatch is a starter")
 	t.eq(Shop.carPrice("batrol"), 250000, "cars: the Batrol is the top car")
 	t.eq(Shop.carPrice("some_new_car"), ShopConfig.newCarPrice, "cars: a car not listed costs the default")
-	t.ok(Shop.ownsCar({}, "kamri"), "cars: everyone owns the starters")
+	t.ok(Shop.ownsCar({}, "kamri07"), "cars: everyone owns the starters")
 	t.ok(not Shop.ownsCar({}, "batrol"), "cars: nobody owns the rest at first")
 	t.ok(Shop.ownsCar({ "batrol" }, "batrol"), "cars: a bought car is owned")
 

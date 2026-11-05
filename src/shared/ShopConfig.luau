@@ -8,11 +8,13 @@ local ShopConfig = {}
 -- Cars, in cash (the owner's guide, 2026-11-05: "Second car 25,000 ~1.5 h,
 -- mid-tier 80,000 ~5 h, top car 250,000 ~15 h"; a good hour earns about
 -- 16,000). 0 is a starter: everyone owns it. Before this every car was free.
+-- The Kamri players see is kamri07, the catalog's default (the first car a
+-- player spawns in); kamri is the hidden generated body, kept free too.
 ShopConfig.cars = {
+	kamri07 = 0,
 	kamri = 0,
 	hatch = 0,
 	pickup = 25_000,
-	kamri07 = 25_000,
 	krownvik = 45_000,
 	krownvikfleet = 60_000,
 	cruiser = 80_000,

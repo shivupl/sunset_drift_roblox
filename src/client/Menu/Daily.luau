@@ -97,6 +97,56 @@ local function swatch(tile: GuiObject, id: string)
 	edge.Parent = tile
 end
 
+-- A tier's tile on the odds list: dark in the tier's colour, its gem in
+-- the middle and how many items it holds (a flat block of the colour read
+-- as an empty swatch, 2026-11-05).
+local function tierArt(tile: Frame, tier: string)
+	local c = tierColor(tier)
+	tile.BackgroundColor3 = c:Lerp(Color3.new(0, 0, 0), 0.8)
+	tile.BackgroundTransparency = 0
+	tile.ClipsDescendants = true
+	local shade = Instance.new("UIGradient")
+	shade.Rotation = 90
+	shade.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 150))
+	shade.Parent = tile
+	local edge = Instance.new("UIStroke")
+	edge.Color = c
+	edge.Thickness = 1.5
+	edge.Transparency = 0.35
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	edge.Parent = tile
+	-- The glow behind the gem, then the gem: a square on its corner.
+	local glow = Kit.frame(tile, "Glow", c, 0.82)
+	glow.AnchorPoint = Vector2.new(0.5, 0.5)
+	glow.Position = UDim2.fromScale(0.5, 0.46)
+	glow.Size = UDim2.fromScale(0.62, 0.62)
+	local ga = Instance.new("UIAspectRatioConstraint")
+	ga.AspectRatio = 1
+	ga.DominantAxis = Enum.DominantAxis.Height
+	ga.Parent = glow
+	Kit.corner(glow, 999)
+	local gem = Kit.frame(tile, "Gem", c, 0)
+	gem.AnchorPoint = Vector2.new(0.5, 0.5)
+	gem.Position = UDim2.fromScale(0.5, 0.46)
+	gem.Size = UDim2.fromScale(0.3, 0.3)
+	gem.Rotation = 45
+	local a = Instance.new("UIAspectRatioConstraint")
+	a.AspectRatio = 1
+	a.DominantAxis = Enum.DominantAxis.Height
+	a.Parent = gem
+	Kit.corner(gem, 4)
+	local shine = Instance.new("UIGradient")
+	shine.Rotation = -45
+	shine.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 170, 170))
+	shine.Parent = gem
+	local n = #Cases.pool(tier)
+	local count = Kit.text(tile, "Count", `{n} item{if n == 1 then "" else "s"}`, 12, Enum.FontWeight.Bold, false, c:Lerp(Color3.new(1, 1, 1), 0.35))
+	count.AnchorPoint = Vector2.new(0.5, 1)
+	count.Position = UDim2.new(0.5, 0, 1, -6)
+	count.Size = UDim2.new(1, -12, 0, 16)
+	count.TextXAlignment = Enum.TextXAlignment.Center
+end
+
 function Daily.new(shell: Page.Shell, remotes: Folder): Page.Page
 	local player = Players.LocalPlayer
 	local view = "case"
@@ -269,7 +319,7 @@ function Daily.new(shell: Page.Shell, remotes: Folder): Page.Page
 			shape = "row",
 			fades = false,
 			draw = function(tile: Frame)
-				tile.BackgroundColor3 = tierColor(tier)
+				tierArt(tile, tier)
 			end,
 			chip = percent(pct),
 		}
@@ -424,20 +474,30 @@ function Daily.new(shell: Page.Shell, remotes: Folder): Page.Page
 			local strip = Kit.frame(holder, "Week")
 			strip.AnchorPoint = Vector2.new(0.5, 0)
 			strip.Position = UDim2.new(0.5, 0, 0, if touch then 4 else 8)
-			strip.Size = UDim2.fromOffset(boxW * 7 + 6 * 6, boxW + 16)
+			-- As wide as the stage allows, up to the boxes' own size: a
+			-- narrow stage (a small window) clipped day 1 and day 7.
+			local days = CaseConfig.cycleDays
+			strip.Size = UDim2.new(1, -16, 0, boxW + 16)
+			local cap = Instance.new("UISizeConstraint")
+			cap.MaxSize = Vector2.new(boxW * days + 6 * (days - 1), math.huge)
+			cap.Parent = strip
 			local boxes: { Frame } = {}
-			for i = 1, CaseConfig.cycleDays do
+			for i = 1, days do
 				local b = Kit.frame(strip, `Day{i}`, Color3.fromHex("#2A2418"), 0.1)
-				b.Position = UDim2.fromOffset((i - 1) * (boxW + 6), 0)
-				b.Size = UDim2.fromOffset(boxW, boxW)
+				b.Position = UDim2.new((i - 1) / days, 3, 0, 0)
+				b.Size = UDim2.new(1 / days, -6, 0, boxW)
+				local square = Instance.new("UIAspectRatioConstraint")
+				square.AspectRatio = 1
+				square.DominantAxis = Enum.DominantAxis.Width
+				square.Parent = b
 				Kit.corner(b, 6)
 				local n = Kit.text(b, "N", tostring(i), if touch then 13 else 16, Enum.FontWeight.Heavy, false, Kit.C.text)
 				n.Size = UDim2.fromScale(1, 1)
 				n.TextXAlignment = Enum.TextXAlignment.Center
 				if i == CaseConfig.cycleDays then
 					local plus = Kit.text(strip, "Rare", "RARE+", if touch then 8 else 10, Enum.FontWeight.Bold, false, tierColor("rare"))
-					plus.Position = UDim2.fromOffset((i - 1) * (boxW + 6), boxW + 2)
-					plus.Size = UDim2.fromOffset(boxW, 12)
+					plus.Position = UDim2.new((i - 1) / days, 0, 0, boxW + 2)
+					plus.Size = UDim2.new(1 / days, 0, 0, 12)
 					plus.TextXAlignment = Enum.TextXAlignment.Center
 				end
 				boxes[i] = b
@@ -494,7 +554,9 @@ function Daily.new(shell: Page.Shell, remotes: Folder): Page.Page
 			local result = Kit.text(holder, "Result", "", if touch then 14 else 18, Enum.FontWeight.Heavy, true, Kit.C.text)
 			result.AnchorPoint = Vector2.new(0.5, 0)
 			result.Position = UDim2.new(0.5, 0, 0.56, math.floor(tileW / 2) + 18)
-			result.Size = UDim2.new(1, 0, 0, if touch then 18 else 24)
+			result.Size = UDim2.new(1, -16, 0, if touch then 32 else 42)
+			result.TextWrapped = true
+			result.TextTruncate = Enum.TextTruncate.None
 			result.TextXAlignment = Enum.TextXAlignment.Center
 			result.RichText = true
 
@@ -545,11 +607,13 @@ function Daily.new(shell: Page.Shell, remotes: Folder): Page.Page
 					local d = drop
 					if d and not rolling then
 						local c = tierColor(d.tier):ToHex()
-						local tail = if d.duplicate then `duplicate · +{d.scrap} scrap` else "NEW · yours on every car"
+						local tail = if d.duplicate then `duplicate · +{d.scrap} scrap` else "NEW · yours for every car"
 						if d.cash > 0 then
 							tail ..= ` · +{Parts.money(d.cash)} VIP cash`
 						end
-						result.Text = `<font color="#{c}">{tierName(d.tier)}</font>  {itemName(d.item)}  <font transparency="0.4">{tail}</font>`
+						-- Two lines: one line ran past a stage's width and cut the tail.
+						local small = math.floor(result.TextSize * 0.7)
+						result.Text = `<font color="#{c}">{tierName(d.tier)}</font>  {itemName(d.item)}\n<font size="{small}" transparency="0.35">{tail}</font>`
 					elseif not rolling then
 						result.Text = if ready() then "" else `Next case in {countdown()}`
 					end

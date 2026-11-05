@@ -1149,7 +1149,7 @@ Monetization (docs/superpowers/specs/2026-11-05-monetization-design.md). Robux b
 
 | Field | What it does | Which way |
 |---|---|---|
-| `cars[id]` | Cash price of each car; 0 is a starter every profile owns (kamri, hatch). 25,000 to 250,000 (the Batrol). `CarSpawner.canDrive` refuses a car not owned | The owner sets them against the earn rate below |
+| `cars[id]` | Cash price of each car; 0 is a starter every profile owns (the Kamri, `kamri07`, and the Hatch). 25,000 to 250,000 (the Batrol). `CarSpawner.canDrive` refuses a car not owned | The owner sets them against the earn rate below |
 | `newCarPrice` | A catalog car missing from `cars` costs this (50,000), so a new car is never free by accident | |
 | `cashPacks[]` | Developer products: `cash`, `robux`, `productId` (0 until made in the Creator Dashboard: the store shows SOON; Studio test-buys through `ShopAction testBuy`). 10k/25 R$, 35k/75, 110k/199, 320k/499, 750k/999 | Priced against play time, not the guide's numbers (those were set for the old 0.01 rate) |
 | `passes.double` / `passes.vip` | Game passes (129 and 449 R$; `passId` 0 until made). 2x Cash doubles banked cash; VIP is the chat tag, `vip.discount`, `vip.dailyCash` with each case and `vip.paint` | |
@@ -1158,6 +1158,17 @@ Monetization (docs/superpowers/specs/2026-11-05-monetization-design.md). Robux b
 | `doubleCashMultiplier` | The 2x Cash pass's factor on banked cash (2) | |
 | `receiptsKept` | Purchase ids kept on a profile so a repeated `ProcessReceipt` grants once (100) | Up only if a player could have more than this many unacknowledged receipts |
 | `actionsPerSecond` | `ShopAction` calls per player per second (2) | |
+
+**Earn rate, measured** (Play, 2026-11-05, Pickup, harness with fixed inputs: full throttle 7 s from rest on the straight, then full lock and the handbrake 0.3 s, then the countersteer and throttle below held 8 s, then straight):
+
+| Countersteer / throttle | Entry | What the slide did | Points | Cash at 0.1 |
+|---|---|---|---|---|
+| -0.4 / 0.8 | 134 km/h | swung round to about 165 deg and held it, 134 down to 47 km/h | 2,399 | 239 |
+| -0.7 / 1.0 | 135 km/h | a full 360 and on round, 135 down to 48 km/h | 3,786 | 378 |
+| -0.2 / 0.6 | 134 km/h | straightened at once | 73 | 7 (under minBankPoints: not shown) |
+| 1.0 / 1.0 (no countersteer) | 36 km/h | spun out: the server drops it (`lastDrop` "spun out") | 0 | 0 |
+
+So a held slide pays about 30 to 47 cash a second at 0.1. A player sliding a third of an hour banks roughly 35,000 to 55,000 an hour, two to three times the guide's estimate (16,000), so cars and plates come about that much sooner than the guide's table (a Batrol in roughly 5 to 7 hours of play, not 15). Not changed: the owner's call. The knobs are `CarConfig.scoring.cashPerPoint` (all earning at once) or the prices here and in PlateConfig and CosmeticsConfig.
 
 Policy: on join `PolicyService` sets the Player attributes `PolicyRandomRestricted` and `PolicyTradingAllowed` (a failed lookup counts as restricted). Nothing paid is random today, so nothing reads them yet; any future paid random item must check the first.
 

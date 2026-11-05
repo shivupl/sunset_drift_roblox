@@ -17,7 +17,7 @@ economy, the daily case and the Robux store.** The owner: "work on developing a 
 system for the game. daily cases etc, Daily case with streak. Straight D1/D7 mechanic", with a pasted
 guide to follow partly and push back on. Design: `docs/superpowers/specs/2026-11-05-monetization-design.md`.
 Cash 10x faster (`cashPerPoint` 0.1) with cosmetics at a quarter, plates and cars re-priced (cars now
-bought: `ShopConfig.cars`, starters kamri and hatch); a free daily case with a 7-day streak, one grace
+bought: `ShopConfig.cars`, starters the Kamri (`kamri07`) and the Hatch); a free daily case with a 7-day streak, one grace
 day, day 7 rare or better, scrap and crafting, a Legendary line in chat (menu DAILY page, the ready
 pill); a STORE page with cash packs, 2x Cash and VIP (`ShopService`, idempotent `ProcessReceipt`);
 `PolicyService` flags on join. Product and pass ids are 0 until the owner makes them in the Creator

@@ -189,7 +189,16 @@ function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		Kit.stroke(track, Color3.new(1, 1, 1), 1, 0.92)
 		Kit.pad(track, 3, 3, 3, 3)
 		Kit.list(track, false, 2, Enum.VerticalAlignment.Center)
-		for i, id in { "cars", "plates" } do
+		-- Every page the SHOWROOM draws, in the menu's order (CARS, DAILY,
+		-- STORE, PLATES since monetization, 2026-11-05); SETTINGS is the
+		-- BOARD and has the top bar's gear.
+		local ids: { string } = {}
+		for _, t in ctx.tabs do
+			if t.id ~= "settings" then
+				table.insert(ids, t.id)
+			end
+		end
+		for i, id in ids do
 			local d = tabOf(ctx, id)
 			if d then
 				local b = Instance.new("TextButton")
@@ -356,7 +365,8 @@ function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local f = ctx.foot()
 		action.set(f)
 		local shown = #ctx.entries()
-		local what = if ctx.tab() == "cars" then "car" else "plate"
+		local tab = ctx.tab()
+		local what = if tab == "cars" then "car" elseif tab == "plates" then "plate" else "item"
 		count.Text = shown .. " " .. what .. (if shown == 1 then "" else "s")
 		name.Text = ctx.carName()
 		inUse.Visible = f.label == "RESPAWN"

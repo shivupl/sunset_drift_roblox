@@ -1135,7 +1135,40 @@ function Parts.cards(parent: Instance, ctx: Types.Ctx, cols: number, cellH: numb
 	local m: Kit.TileMetrics = if touch
 		then { name = 12, chipH = 17, chipText = 9, starBox = 30, star = 16, imageTop = 16, imageBottom = 14, ring = 112, ringInset = 26 }
 		else { name = 14, chipH = 20, chipText = 10, starBox = 34, star = 19, imageTop = 20, imageBottom = 18, ring = 150, ringInset = 30 }
-	local tiles: { { e: Types.Entry, tile: Kit.Tile } } = {}
+	local tiles: { { e: Types.Entry, tile: Kit.Tile, price: Frame? } } = {}
+	-- A car not owned wears its price bottom left, in the sodium every price
+	-- takes (monetization, 2026-11-05: cars are bought with cash).
+	local function priceTag(t: { e: Types.Entry, tile: Kit.Tile, price: Frame? }, word: string?)
+		local tag = t.price
+		if not word then
+			if tag then
+				tag.Visible = false
+			end
+			return
+		end
+		if not tag then
+			local made = Kit.frame(t.tile.root, "Price", Color3.new(0, 0, 0), 0.35)
+			made.AutomaticSize = Enum.AutomaticSize.X
+			made.Size = UDim2.fromOffset(0, m.chipH)
+			made.AnchorPoint = Vector2.new(0, 1)
+			made.Position = UDim2.new(0, math.floor(m.chipH * 0.6), 1, -math.floor(m.chipH * 0.45))
+			made.ZIndex = 3
+			Kit.corner(made, math.floor(m.chipH / 2))
+			Kit.stroke(made, Parts.C.sodium, 1, 0.55)
+			Kit.pad(made, 0, math.floor(m.chipH * 0.5), 0, math.floor(m.chipH * 0.5))
+			local label = Kit.text(made, "Label", "", m.chipText + 1, Enum.FontWeight.ExtraBold, true, Parts.C.sodium)
+			label.AutomaticSize = Enum.AutomaticSize.X
+			label.Size = UDim2.fromScale(0, 1)
+			label.TextTruncate = Enum.TextTruncate.None
+			label.ZIndex = 3
+			t.price = made
+			tag = made
+		end
+		local f = tag :: Frame
+		f.Visible = true
+		local label = f:FindFirstChild("Label") :: TextLabel
+		label.Text = word
+	end
 	return {
 		root = holder,
 		scroll = scroll,
@@ -1171,6 +1204,7 @@ function Parts.cards(parent: Instance, ctx: Types.Ctx, cols: number, cellH: numb
 				local st = ctx.stateOf(t.e)
 				t.tile.setPicked(st.chosen)
 				t.tile.setFav(st.starred == true)
+				priceTag(t, if st.kind == "price" then st.word else nil)
 			end
 		end,
 		pop = function() end,

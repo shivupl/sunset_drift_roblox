@@ -40,8 +40,8 @@ plates are already bought with cash, any text).
   chrome finish 50,000. *(call: one rule keeps their order.)*
 - Plates: Saudi 1 digit 500,000, 2 digits 180,000, 3 digits 60,000, 4 digits 20,000 (the guide);
   Dubai, Abu Dhabi and Kuwait scaled by the same ratios.
-- **Cars cost cash** (the guide's table; today every car is free) *(call)*: Kamri and Hatch free
-  (starters), Pickup and Kamri 07 25,000, Krown Vik 45,000, Krown Vik Fleet 60,000, Cruiser 80,000,
+- **Cars cost cash** (the guide's table; today every car is free) *(call)*: Kamri (`kamri07`, the default
+  car; the hidden generated `kamri` too) and Hatch free (starters), Pickup 25,000, Krown Vik 45,000, Krown Vik Fleet 60,000, Cruiser 80,000,
   Kruzer 80 120,000, Lekzas 160,000, Batrol 250,000. The server refuses to spawn a car not owned.
   Existing profiles own the starters only.
 
