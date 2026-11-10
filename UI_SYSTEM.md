@@ -762,7 +762,8 @@ The shelf's plates are ideas, not stock: made on the client from the
 style's rules (`PlateText.normalise` passes each), new each time the shop
 comes up, never one you own; only the server knows whether one is free,
 as for a typed plate. A phone has no chip row (no room over its list);
-its shelf plates carry their prices.
+its shelf plates carry their prices, in blocks three across (two across
+were cut above their names by the list's foot).
 
 ### Settings
 
@@ -779,6 +780,30 @@ not move under the finger.
 
 SHOWCASE and DOCK both answer the pointer and the keys, with the legend.
 DOCK's blocks carry the price on SHOWCASE's band.
+
+**The peek** (`GaragePanel`'s `setPeek`, `Types.Ctx.peek`): the item the
+pointer rests on shows on the turntable car, unpicked, after
+`GarageConfig.peekSeconds` (0.12 s), and goes when the pointer leaves it;
+the foot and the action still name what is picked, and a click previews
+or fits as before. Sweep the pointer over a palette and the car wears
+each colour. A touch screen has no pointer and no peek.
+
+### Measured (Studio, 1098x668 as a PC; 844x346 as a phone)
+
+| | Before | After |
+|---|---|---|
+| The cash tag, PC | 246x64 | 169x44, level with the top row's tabs |
+| The menu's panels, PC | 908x518 screen px of 1098x609 | 1057x565 |
+| Cars showing, PC | 6 (two across) | 9 in SHOWROOM, the roster's 11 in GRID |
+| Plates showing, PC | 1 block of 264 px | 10 blocks of 5 across with their prices (SHELF) |
+| A phone's plate blocks | two across, 150 px in a 130 px list: cut above the name | three across, 93 px: one row whole, names and prices |
+| SETTINGS' rows past the panel | 38 px (PC), 145 px (phone) | 0: four columns (PC), a scrolling column (phone) |
+| The car's blurb, PC | cut at 50 of 76 letters, under CUSTOMIZE | whole, two lines under the box |
+
+Checked in Play with real input: the arrows walk the cars and the items;
+ENTER spawns, previews, opens BUY; E and Q turn the pages; 2 picks
+DUBAI; C goes to the garage; BACKSPACE leaves it; a shelf plate tapped
+went into the box, came back "free to buy" and made the action BUY.
 
 ## Don'ts
 

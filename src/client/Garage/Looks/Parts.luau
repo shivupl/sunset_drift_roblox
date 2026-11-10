@@ -497,7 +497,10 @@ function Parts.box(parent: Instance, e: Types.Entry, m: BoxMetrics): Box
 			Kit.corner(b, 6)
 			local l = Kit.list(b, false, 4, Enum.VerticalAlignment.Center)
 			l.HorizontalAlignment = Enum.HorizontalAlignment.Center
-			local c = Kit.image(b, "Coin", Parts.COIN)
+			-- Not named "Coin": the top row takes any Coin on screen for the
+			-- cash and fits itself left of it (TopBar.cashLeft); with banded
+			-- blocks in the menu it shrank to 0.7.
+			local c = Kit.image(b, "PriceCoin", Parts.COIN)
 			c.Size = UDim2.fromOffset(bandH - 8, bandH - 8)
 			c.ZIndex = 3
 			coin = c
