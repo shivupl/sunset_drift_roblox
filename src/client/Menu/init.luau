@@ -37,6 +37,7 @@ local Layouts = require(Looks:WaitForChild("Layouts"))
 local Keys = require(Looks:WaitForChild("Keys"))
 local Showroom = require(script:WaitForChild("Looks"):WaitForChild("Showroom"))
 local Board = require(script:WaitForChild("Looks"):WaitForChild("Board"))
+local MenuLooks = require(script:WaitForChild("Looks"):WaitForChild("MenuLooks"))
 local TopBar = require(script.Parent:WaitForChild("TopBar"))
 local GarageSounds = require(Client:WaitForChild("Garage"):WaitForChild("GarageSounds"))
 local Page = require(script:WaitForChild("Page"))
@@ -143,17 +144,26 @@ local function stopScene()
 	table.clear(sceneTweens)
 end
 
+-- The page's dim and blur, scaled by the layout's backdrop (SIDE leaves
+-- the world showing).
+local function backdrop(): (number, number)
+	local p = page()
+	local v = view
+	local k = if v and v.backdrop then v.backdrop else 1
+	return 1 - (1 - p.dim) * k, p.blur * k
+end
+
 local function scene(on: boolean, info: TweenInfo)
 	stopScene()
-	local p = page()
+	local dimTo, blurTo = backdrop()
 	local d, b = dim, blur
 	if d then
-		local t = TweenService:Create(d, info, { BackgroundTransparency = if on then p.dim else 1 })
+		local t = TweenService:Create(d, info, { BackgroundTransparency = if on then dimTo else 1 })
 		table.insert(sceneTweens, t)
 		t:Play()
 	end
 	if b then
-		local t = TweenService:Create(b, info, { Size = if on then p.blur else 0 })
+		local t = TweenService:Create(b, info, { Size = if on then blurTo else 0 })
 		table.insert(sceneTweens, t)
 		t:Play()
 	end
@@ -722,13 +732,13 @@ function Menu.open(id: string?, opts: OpenOptions?)
 		-- The frame was on screen already: the world behind goes straight
 		-- to this page's measure.
 		stopScene()
-		local p = page()
+		local dimTo, blurTo = backdrop()
 		local d, b = dim, blur
 		if d then
-			d.BackgroundTransparency = p.dim
+			d.BackgroundTransparency = dimTo
 		end
 		if b then
-			b.Size = p.blur
+			b.Size = blurTo
 		end
 	else
 		scene(true, SCENE_IN)
@@ -940,10 +950,12 @@ function Menu.start(h: Page.Hooks, remotes: Folder)
 			end
 		end)
 	end
-	for _, name in { Layouts.ATTRIBUTE } do
+	for _, name in { Layouts.ATTRIBUTE, MenuLooks.ATTRIBUTE } do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			if isOpen then
 				build(false)
+				-- The new layout's backdrop (SIDE leaves the world clearer).
+				scene(true, SCENE_IN)
 			end
 		end)
 	end

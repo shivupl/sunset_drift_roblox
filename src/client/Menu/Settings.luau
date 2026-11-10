@@ -25,10 +25,13 @@
 -- GARAGE LAYOUT, MENU LAYOUT and SHOP LAYOUT went (the owner, 2026-11-09,
 -- of SHOWCASE, SHOWROOM and SHELF: "current defaults are all good, keep
 -- those and remove the others"): each screen has one look now.
+--   MENU SIZE      a PC only, under PC LAYOUT: how big the menu's panels
+--                  are (MenuLooks: COMPACT, SIDE, FULL; the owner, the same
+--                  day: "its taking up too much space").
 -- A phone has three columns, the third a list that scrolls (it ran out of
 -- the panel's foot once WHEEL TURN and ARMS joined it); a PC has four: the
 -- time of day, the HUD (its style and layout), driving (camera, wheel,
--- arms, clear UI), and PC LAYOUT.
+-- arms, clear UI), and PC LAYOUT with MENU SIZE.
 -- The chosen tile or card is edged green with a tick; a chosen choice is
 -- the green slant.
 local Players = game:GetService("Players")
@@ -42,6 +45,7 @@ local Art = require(Client:WaitForChild("CarPicker"):WaitForChild("Art"))
 local Sky = require(Client:WaitForChild("Sky"))
 local HudLab = require(Client:WaitForChild("HudLab"))
 local Finishes = require(Client:WaitForChild("HudLab"):WaitForChild("Finishes"))
+local MenuLooks = require(script.Parent:WaitForChild("Looks"):WaitForChild("MenuLooks"))
 local CameraViews = require(Client:WaitForChild("CameraViews"))
 local SteeringWheels = require(Client:WaitForChild("SteeringWheels"))
 local CockpitArms = require(Client:WaitForChild("CockpitArms"))
@@ -142,6 +146,22 @@ local DESK: Row = {
 	end,
 	current = HudLab.currentDesk,
 	pick = HudLab.setDesk,
+}
+
+-- How big the menu's panels are on a PC (MenuLooks).
+local MENU_SIZE: Row = {
+	title = "MENU SIZE",
+	options = function()
+		local out: { Option } = {}
+		for _, l in MenuLooks.list do
+			table.insert(out, { id = l.id, label = l.name })
+		end
+		return out
+	end,
+	current = function()
+		return MenuLooks.current().id
+	end,
+	pick = MenuLooks.set,
 }
 
 -- The sky in each tile: the band of colour the time of day has, the
@@ -681,13 +701,16 @@ function Settings.new(shell: Page.Shell): Page.Page
 				switchRow(column, 4, "ARMS", CockpitArms.on, CockpitArms.set, touch, scroll)
 				switchRow(column, 5, "CLEAR UI", ClearUi.on, ClearUi.set, touch, scroll)
 
-				-- A PC's own: the key guide's form.
+				-- A PC's own: the key guide's form, the menu's size.
 				if not touch then
 					local pc = Kit.frame(holder, "Screens")
 					pc.LayoutOrder = 4
 					pc.Size = UDim2.new(0, pcW, 1, 0)
 					Kit.list(pc, true, colGap)
 					rows(pc, DESK, 1, touch)
+					-- Rows like PC LAYOUT's: three slanted choices across its 236 px
+					-- cut COMPACT at the tab's edges (Play).
+					rows(pc, MENU_SIZE, 2, touch)
 				end
 
 				paint()
@@ -715,7 +738,7 @@ function Settings.new(shell: Page.Shell): Page.Page
 		paint()
 	end
 	local player = Players.LocalPlayer
-	for _, name in { "HudVariant", "HudLayout", "HudDesk", CameraViews.ATTRIBUTE, ClearUi.ATTRIBUTE } do
+	for _, name in { "HudVariant", "HudLayout", "HudDesk", MenuLooks.ATTRIBUTE, CameraViews.ATTRIBUTE, ClearUi.ATTRIBUTE } do
 		player:GetAttributeChangedSignal(name):Connect(paint)
 	end
 	return page

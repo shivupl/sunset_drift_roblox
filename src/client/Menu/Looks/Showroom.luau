@@ -21,13 +21,29 @@ local Parts = require(Looks:WaitForChild("Parts"))
 local Keys = require(Looks:WaitForChild("Keys"))
 local Hover = require(Client:WaitForChild("Hover"))
 local Page = require(script.Parent.Parent:WaitForChild("Page"))
+local MenuLooks = require(script.Parent:WaitForChild("MenuLooks"))
 
 local Showroom = {}
 
--- A PC's measures, drawing pixels at the 1280x664 reference (Parts.REF_PC):
--- the two panels' width together, the subject panel's, the strip left
--- under them for the key legend, and how many cards and blocks across.
-Showroom.PC = { width = 1232, left = 380, foot = 40, cards = 3, blocks = 5 }
+-- A PC's strip left under the panels for the key legend, drawing pixels.
+-- The panels' own measures are the menu size's (MenuLooks: COMPACT, SIDE,
+-- FULL). `width` is FULL's, which SETTINGS (the BOARD) keeps for its four
+-- columns.
+Showroom.PC = { foot = 40, width = 1232 }
+
+-- A layout's root drawn `shrink` of its size (COMPACT): its scale shrinks
+-- and its room in drawing pixels grows to match. Returns the new scale and
+-- room.
+function Showroom.shrinkRoot(root: Frame, screen: Vector2, scale: number, shrink: number): (number, Vector2)
+	local s = scale * shrink
+	local room = screen / s
+	root.Size = UDim2.fromOffset(room.X, room.Y)
+	local us = root:FindFirstChildOfClass("UIScale")
+	if us then
+		us.Scale = s
+	end
+	return s, room
+end
 
 local function tabOf(ctx: Types.Ctx, id: string): Types.TabDef?
 	for _, t in ctx.tabs do
@@ -132,17 +148,29 @@ function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local touch = ctx.touch
 	local root, room = Parts.root(gui, ctx, "Showroom")
 	local scale = Parts.scaleFor(touch, ctx.screen)
-	-- A PC's panels take the screen (ui-polish, 2026-11-09): 1232 wide and
-	-- down to the key legend's strip, where they were 1060x604 with 110 px
-	-- left empty each side and 80 under them on a 1280x664 screen; the
-	-- cards go three across (two before), so nine cars show where six did.
-	local w = if touch then math.min(748, room.X - 16) else math.min(Showroom.PC.width, room.X - 48)
+	-- A PC's size (MenuLooks). COMPACT draws everything smaller: the root's
+	-- scale shrinks and its room in drawing pixels grows to match.
+	local look = MenuLooks.current()
+	if not touch and look.shrink ~= 1 then
+		scale, room = Showroom.shrinkRoot(root, ctx.screen, scale, look.shrink)
+	end
+	-- A PC's FULL panels take the screen (ui-polish, 2026-11-09): 1232 wide
+	-- and down to the key legend's strip, where they were 1060x604 with 110
+	-- px left empty each side and 80 under them on a 1280x664 screen;
+	-- COMPACT and SIDE give some of it back (the owner: "its taking up too
+	-- much space").
+	local w = if touch then math.min(748, room.X - 16) else math.min(look.width, room.X - 48)
 	-- Under the phone's top row, which stays up (ctx.top).
 	local y0 = (if touch then 8 else 12) + math.ceil(ctx.top or 0)
-	local h = if touch then room.Y - y0 - 8 else room.Y - y0 - Showroom.PC.foot
+	local roomH = room.Y - y0 - (if touch then 8 else Showroom.PC.foot)
+	local h = if touch then roomH else math.min(roomH, look.maxH or roomH)
+	-- A shorter frame sits in the middle of the room under the top row.
+	if not touch then
+		y0 += math.floor((roomH - h) / 2)
+	end
 	local gap = if touch then 8 else 10
-	local leftW = if touch then 262 else Showroom.PC.left
-	local x0 = math.floor((room.X - w) / 2)
+	local leftW = if touch then 262 else look.left
+	local x0 = if not touch and look.align == "left" then 24 else math.floor((room.X - w) / 2)
 	local pad = if touch then 10 else 16
 	local actionH = if touch then 44 else 52
 
@@ -305,14 +333,14 @@ function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	Kit.fill(gapF)
 	local searchHolder = Kit.frame(filter, "SearchHolder")
 	searchHolder.LayoutOrder = 3
-	searchHolder.Size = UDim2.new(0, if touch then 120 else 180, 1, 0)
+	searchHolder.Size = UDim2.new(0, if touch then 120 else look.searchW, 1, 0)
 	searchHolder.Visible = false
 
 	local note = Parts.note(right, if touch then 10 else 12)
 	note.LayoutOrder = 3
 
 	-- The lists: the cars' cards, or the page's blocks (the plates).
-	local cards = Parts.cards(right, ctx, if touch then 2 else Showroom.PC.cards, if touch then 104 else 138, if touch then 8 else 10)
+	local cards = Parts.cards(right, ctx, if touch then 2 else look.cards, if touch then 104 else look.cardH, if touch then 8 else 10)
 	cards.root.LayoutOrder = 5
 	cards.root.Size = UDim2.fromScale(1, 0)
 	Kit.fill(cards.root)
@@ -323,7 +351,7 @@ function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- list 130 px tall under the plates' search box, so every block was cut
 	-- above its name and price; three are 93, one row whole. A PC's carry
 	-- the price on the garage's band.
-	local across = if touch then 3 else Showroom.PC.blocks
+	local across = if touch then 3 else look.blocks
 	local block = math.floor((inner - Parts.LIST_PAD_X - Parts.railRoom("rail") - gap * (across - 1)) / across)
 	local m: Parts.BoxMetrics = if touch
 		then { name = 11, word = 10, swatch = 54, rows = false, inline = false, block = block, scroller = "rail", fitRows = true }
@@ -347,8 +375,9 @@ function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local hints = if ctx.keys and not touch then ctx.keys() else nil
 		if hints and #hints > 0 then
 			local l = Keys.legend(root, hints)
+			-- Centred under the panels, in the legend's strip.
 			l.AnchorPoint = Vector2.new(0.5, 0.5)
-			l.Position = UDim2.fromOffset(math.floor(room.X / 2), y0 + h + math.floor((room.Y - y0 - h) / 2))
+			l.Position = UDim2.fromOffset(x0 + math.floor(w / 2), y0 + h + math.floor(Showroom.PC.foot / 2))
 			legend = l
 		end
 	end
@@ -437,8 +466,9 @@ function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local pieces: Parts.Pieces = {
 		room = room,
 		scale = scale,
-		left = { leftFrame },
-		right = { rightFrame },
+		-- SIDE's panels both live at the left edge and come in from it.
+		left = if not touch and look.align == "left" then { leftFrame, rightFrame } else { leftFrame },
+		right = if not touch and look.align == "left" then {} else { rightFrame },
 		top = {},
 		bottom = {},
 		content = { leftFrame, rightFrame },
@@ -446,6 +476,7 @@ function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	return {
 		root = root,
 		stage = stage,
+		backdrop = if touch then nil else look.backdrop,
 		fill = fill,
 		refresh = refresh,
 		pop = function(key: string)

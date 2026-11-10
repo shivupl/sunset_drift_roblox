@@ -19,6 +19,7 @@ local Types = require(Looks:WaitForChild("Types"))
 local Parts = require(Looks:WaitForChild("Parts"))
 local Keys = require(Looks:WaitForChild("Keys"))
 local Showroom = require(script.Parent:WaitForChild("Showroom"))
+local MenuLooks = require(script.Parent:WaitForChild("MenuLooks"))
 
 local Board = {}
 
@@ -35,11 +36,21 @@ function Board.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local touch = ctx.touch
 	local root, room = Parts.root(gui, ctx, "Board")
 	local scale = Parts.scaleFor(touch, ctx.screen)
-	-- The showroom's frame, so SETTINGS sits where CARS and PLATES do.
+	-- The showroom's frame, so SETTINGS sits where CARS and PLATES do: a
+	-- PC's FULL width (its four columns need it) at the menu size's shrink
+	-- and height (COMPACT: smaller and centred). SIDE's narrow frame cannot
+	-- hold the columns, so SETTINGS is FULL there.
+	local look = MenuLooks.current()
+	local centred = not touch and look.align == "center"
+	if centred and look.shrink ~= 1 then
+		scale, room = Showroom.shrinkRoot(root, ctx.screen, scale, look.shrink)
+	end
 	local w = if touch then math.min(748, room.X - 16) else math.min(Showroom.PC.width, room.X - 48)
 	-- Under the phone's top row, which stays up (ctx.top).
 	local y0 = (if touch then 8 else 12) + math.ceil(ctx.top or 0)
-	local h = if touch then room.Y - y0 - 8 else room.Y - y0 - Showroom.PC.foot
+	local roomH = room.Y - y0 - (if touch then 8 else Showroom.PC.foot)
+	local h = if centred then math.min(roomH, look.maxH or roomH) else roomH
+	y0 += math.floor((roomH - h) / 2)
 	local x0 = math.floor((room.X - w) / 2)
 	local padX = if touch then 12 else 16
 	local padY = if touch then 10 else 16
@@ -98,7 +109,7 @@ function Board.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		if hints and #hints > 0 then
 			local l = Keys.legend(root, hints)
 			l.AnchorPoint = Vector2.new(0.5, 0.5)
-			l.Position = UDim2.fromOffset(math.floor(room.X / 2), y0 + h + math.floor((room.Y - y0 - h) / 2))
+			l.Position = UDim2.fromOffset(math.floor(room.X / 2), y0 + h + math.floor(Showroom.PC.foot / 2))
 			legend = l
 		end
 		local builder = if ctx.form then ctx.form() else nil

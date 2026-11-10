@@ -743,13 +743,28 @@ before this commit.
 
 ### The menu on a PC (`Menu/Looks/Showroom.luau`)
 
-The picked car first: big on a stage at the left (380 wide) with its
-name, chip and star over a box (IN USE top left, CUSTOMIZE bottom right)
-and its weight and length under it, the action under that; the list
-beside it, cards three across (two before), 138 tall: nine showing; the
-plates' blocks five across. The two panels are 1232 wide together, 12
-from the top down to the legend's strip (`Showroom.PC`). SETTINGS is the
-BOARD, in the same frame.
+The picked car first: big on a stage at the left with its name, chip and
+star over a box (IN USE top left, CUSTOMIZE bottom right) and its weight
+and length under it, the action under that; the list beside it, the
+cars' cards, the plates' blocks. SETTINGS is the BOARD.
+
+**Its size** (Settings' MENU SIZE, a PC's; `Menu/Looks/MenuLooks.luau`,
+the attribute `MenuLook`). The owner, 2026-11-09: "while i do like this
+layout, its taking up too much space, make it a bit smaller or make some
+other variations (side etc)". The same two panels in each:
+
+| | COMPACT (first) | SIDE | FULL |
+|---|---|---|---|
+| The idea | FULL drawn 18% smaller, centred: the world shows round it | Narrower panels docked at the left edge, full height: the world shows on the right | The frame before |
+| Measures (drawing px) | 1232 wide, 612 tall at most, at 0.82 | 810 wide (320 + 480), 24 from the left | 1232 wide, down to the legend's strip |
+| Cards / plate blocks across | 3 / 5 | 2 / 3 | 3 / 5 |
+| The world behind | blur 16 | blur 5.6 and a lighter dim (`backdrop` 0.35) | blur 16 |
+| SETTINGS | the same, smaller | FULL (four columns need the width) | FULL |
+| Measured, 1098x668 Studio | 867x430 screen px | 695x565 | 1057x565 |
+
+`Types.View.backdrop` is how a layout asks for less of the page's blur
+and dim; `Showroom.shrinkRoot` draws a root smaller (COMPACT, and the
+BOARD under it). A phone has its own frame and ignores the size.
 
 ### The shop: the shelf (`Menu/Plates.luau`)
 

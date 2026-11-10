@@ -27,7 +27,9 @@ pass"), then:
 - **The menu, the shop and the garage on a PC: two looks each, then the owner's picks** (2026-11-09: "current
   defaults are all good, keep those and remove the others"): SHOWROOM (three cards across) over GRID, the
   SHELF (plates for sale under your own, a PC's tier chips to narrow them) over COUNTER, SHOWCASE over DOCK.
-  The others and their Settings rows were removed (UI_SYSTEM.md "The picks").
+  The others and their Settings rows were removed (UI_SYSTEM.md "The picks"). Then SHOWROOM on a PC "taking
+  up too much space": three sizes in Settings' MENU SIZE, COMPACT (first: 18% smaller, centred), SIDE (docked
+  left, the world clearer on the right) and FULL (as it was).
 - **Settings:** its third column ran out of the panel on both screens (554 px of rows in 516 on a PC, 411
   in 266 on a phone); a PC's board is four columns that fit, a phone's third column scrolls.
 - **The garage on a PC:** the pointer and keys in SHOWCASE, the peek (the item under the pointer on the car).
