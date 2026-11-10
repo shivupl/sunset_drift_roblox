@@ -809,11 +809,24 @@ reason something can't be done; never for describing the thing.** Gone:
 
 Kept, each for a reason: the plate typed's status under the box (its
 price, taken, why it is not a plate); the count in the menu's header;
-the garage's reasons ("This car's paint can't be changed yet") and its
-tyre line (how the showing tyre drives: the one place a drift mode is
-explained; the owner's call if it goes too); the BUY sheet's line; the
-key legend. `CarCatalog`'s `blurb` fields stay (the owner's file; the
+the garage's reasons ("This car's paint can't be changed yet"); the BUY
+sheet's line; the key legend. The garage's tyre line (how the showing
+tyre drives) went too: under the arcade drive the tyres change nothing
+(below). `CarCatalog`'s `blurb` fields stay (the owner's file; the
 rig spec asks for one) and are drawn nowhere.
+
+### Tyres are placeholders (2026-11-09)
+
+WHEELS' TYRES tab sells the drift modes as tyres (`DriftStyles`,
+`CosmeticsConfig` category `tyre`). Since the arcade drive (2026-11-06,
+`CarConfig.arcade`) they change nothing about a drift: it reads only its
+own `arcade` settings, and a mode's `drift`, `line`, `steering` and front
+grip go to the old tyre model, which runs only with `arcade.enabled`
+off and in a natl (not measured there). The one leak is Pivot's lighter
+brake with gas and brake together. The owner, told so: keep the tab "as
+placeholder options for now", and maybe have tyres change their colour
+later. So the tab and the items stay, the line describing how each drove
+went, and nothing else changed.
 
 ### Measured (Studio, 1098x668 as a PC; 844x346 as a phone)
 

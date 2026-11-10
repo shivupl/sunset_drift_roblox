@@ -762,11 +762,11 @@ local function noteText(): string?
 			return if shows("tint") then nil else "This car's windows can't be tinted yet"
 		end
 		return if paintable() then nil else "This car's paint can't be changed yet"
-	elseif tab == "rims" and v == "tyres" then
-		local styles = ConfigLoader.driftStyles()
-		local layout = carLayout()
-		local mode = styles.resolve(layout, CarLook.item(draftLook(), "tyre").driftStyle)
-		return `{styles.layoutName[layout]}: {styles.styles[mode].blurb}`
+	-- TYRES had a line here saying how the showing tyre drives (its drift
+	-- mode's blurb). The arcade drive (2026-11-06) reads none of a drift
+	-- mode's settings, so the tyres change nothing and the line described
+	-- controls that are gone; it went (the owner, 2026-11-09: leave the
+	-- tab "as placeholder options for now", maybe tyre colours later).
 	elseif tab == "decal" then
 		return if shows("decal") then nil else "This car has no spot for a sun strip yet"
 	elseif tab == "exhaust" then
