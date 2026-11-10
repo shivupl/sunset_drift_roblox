@@ -1497,23 +1497,6 @@ local function makeCtx(g: ScreenGui): Types.Ctx
 		end,
 		-- A PC's peek: the item under the pointer on the turntable car.
 		peek = if touch then nil else setPeek,
-		-- A PC's keys (Keys.bind in GaragePanel.start), for the legend.
-		keys = if touch
-			then nil
-			else function(): { Types.KeyHint }
-				local out: { Types.KeyHint } = {
-					{ keys = { "ARROWS" }, word = "BROWSE" },
-					{ keys = { "ENTER" }, word = if tab == "cars" then "DRIVE" else "PICK / BUY" },
-				}
-				local n = #views()
-				if n > 1 then
-					table.insert(out, { keys = { "1-" .. n }, word = "VIEW" })
-				end
-				table.insert(out, { keys = { "Q", "E" }, word = "CATEGORY" })
-				table.insert(out, { keys = { "H" }, word = "HIDE" })
-				table.insert(out, { keys = { "BKSP" }, word = "EXIT" })
-				return out
-			end,
 	}
 end
 

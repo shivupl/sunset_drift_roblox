@@ -67,10 +67,6 @@ export type Form = { root: GuiObject, fills: boolean }
 -- `scroller`: the layout's up/down control (Parts.scroller), in their place.
 export type FormBuilder = (parent: Frame, width: number, shade: boolean, scroller: string?) -> Form
 
--- A PC's key and what it does, for the legend (Looks/Keys): the caps'
--- words ("ENTER", "ARROWS", "C") and the word after them.
-export type KeyHint = { keys: { string }, word: string }
-
 export type Actions = {
 	tab: (id: string) -> (),
 	view: (id: string) -> (),
@@ -126,9 +122,6 @@ export type Ctx = {
 	-- A PC's pointer rests on an item (nil: it left): a controller may
 	-- show it on the subject without picking it (the garage's peek).
 	peek: ((e: Entry?) -> ())?,
-	-- A PC's keys for the page showing, for the layout's legend
-	-- (Keys.legend); nil: no legend (a phone).
-	keys: (() -> { KeyHint })?,
 }
 
 export type View = {
@@ -141,9 +134,6 @@ export type View = {
 	-- items, under the title), for a controller that draws one (the menu's
 	-- car photo, its plate); the garage's car is the 3D one behind.
 	stage: Frame,
-	-- How much of the page's blur and dim the world behind gets (the menu's
-	-- SIDE, which leaves the world showing: 0.35); nil: all of it.
-	backdrop: number?,
 	-- Its pieces slide in from the edges they live on (Parts.motion);
 	-- `switch` when coming from a screen in the same frame (the garage's
 	-- SHOP PLATES to the menu): only the content settles. outro slides them

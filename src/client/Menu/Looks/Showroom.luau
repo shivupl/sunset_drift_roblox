@@ -18,22 +18,39 @@ local CarArt = require(Client:WaitForChild("CarPicker"):WaitForChild("Art"))
 local Looks = Client:WaitForChild("Garage"):WaitForChild("Looks")
 local Types = require(Looks:WaitForChild("Types"))
 local Parts = require(Looks:WaitForChild("Parts"))
-local Keys = require(Looks:WaitForChild("Keys"))
 local Hover = require(Client:WaitForChild("Hover"))
 local Page = require(script.Parent.Parent:WaitForChild("Page"))
-local MenuLooks = require(script.Parent:WaitForChild("MenuLooks"))
 
 local Showroom = {}
 
--- A PC's strip left under the panels for the key legend, drawing pixels.
--- The panels' own measures are the menu size's (MenuLooks: COMPACT, SIDE,
--- FULL). `width` is FULL's, which SETTINGS (the BOARD) keeps for its four
--- columns.
-Showroom.PC = { foot = 40, width = 1232 }
+-- A PC's frame, drawing pixels at the 1280x664 reference (Parts.REF_PC),
+-- before `shrink`. The owner, 2026-11-09, of the first PC pass's panels
+-- (1232 wide, the whole height): "its taking up too much space"; of the
+-- COMPACT (82%, centred), SIDE (docked left) and FULL sizes tried and a
+-- SIZE - / + tester, 2026-11-10: "95% looks good" (on FULL). So FULL's
+-- panels drawn 5% smaller, no taller than its 612, centred.
+--   width, left  the two panels' width together, the subject panel's;
+--                SETTINGS (the BOARD) keeps `width` for its four columns.
+--   shrink       how much smaller everything is drawn.
+--   maxH         the panels' height at most.
+--   margin       the room kept clear under them (the key legend's 40 px
+--                strip went the same day: "remove this").
+--   cards, cardH, blocks, searchW  the cars' cards across and their height,
+--                the plates' blocks across, the search's width.
+Showroom.PC = {
+	width = 1232,
+	left = 380,
+	shrink = 0.95,
+	maxH = 612,
+	margin = 12,
+	cards = 3,
+	cardH = 138,
+	blocks = 5,
+	searchW = 180,
+}
 
--- A layout's root drawn `shrink` of its size (COMPACT): its scale shrinks
--- and its room in drawing pixels grows to match. Returns the new scale and
--- room.
+-- A layout's root drawn `shrink` of its size: its scale shrinks and its
+-- room in drawing pixels grows to match. Returns the new scale and room.
 function Showroom.shrinkRoot(root: Frame, screen: Vector2, scale: number, shrink: number): (number, Vector2)
 	local s = scale * shrink
 	local room = screen / s
@@ -144,61 +161,26 @@ function Showroom.customizeInner(parent: GuiObject, size: number, iconSize: numb
 	t.ZIndex = row.ZIndex
 end
 
--- The tester's SIZE - 82% + (MenuLooks.nudge), anchored by its right end
--- at (x, y) in the root. A PC's only. Returns its width.
-Showroom.SIZER_W = 150
-function Showroom.sizer(root: Frame, x: number, y: number, shrink: number)
-	local bar = Kit.frame(root, "Sizer")
-	bar.AnchorPoint = Vector2.new(1, 0.5)
-	bar.Position = UDim2.fromOffset(x, y)
-	bar.Size = UDim2.fromOffset(Showroom.SIZER_W, 28)
-	local l = Kit.list(bar, false, 6, Enum.VerticalAlignment.Center)
-	l.HorizontalAlignment = Enum.HorizontalAlignment.Right
-	local minus = Kit.iconButton(bar, "Smaller", nil, 24, "−")
-	minus.LayoutOrder = 1
-	local word = Kit.text(bar, "Size", `SIZE {math.floor(shrink * 100 + 0.5)}%`, 12, Enum.FontWeight.ExtraBold, true, Kit.C.tabInk)
-	word.LayoutOrder = 2
-	word.AutomaticSize = Enum.AutomaticSize.X
-	word.Size = UDim2.fromScale(0, 1)
-	word.TextTruncate = Enum.TextTruncate.None
-	local plus = Kit.iconButton(bar, "Bigger", nil, 24, "+")
-	plus.LayoutOrder = 3
-	minus.Activated:Connect(function()
-		MenuLooks.nudge(-1)
-	end)
-	plus.Activated:Connect(function()
-		MenuLooks.nudge(1)
-	end)
-end
-
 function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local touch = ctx.touch
 	local root, room = Parts.root(gui, ctx, "Showroom")
 	local scale = Parts.scaleFor(touch, ctx.screen)
-	-- A PC's size (MenuLooks). COMPACT draws everything smaller: the root's
-	-- scale shrinks and its room in drawing pixels grows to match.
-	local look = MenuLooks.current()
-	local shrink, maxH = MenuLooks.frame(look)
-	if not touch and shrink ~= 1 then
-		scale, room = Showroom.shrinkRoot(root, ctx.screen, scale, shrink)
+	local pc = Showroom.PC
+	if not touch then
+		scale, room = Showroom.shrinkRoot(root, ctx.screen, scale, pc.shrink)
 	end
-	-- A PC's FULL panels take the screen (ui-polish, 2026-11-09): 1232 wide
-	-- and down to the key legend's strip, where they were 1060x604 with 110
-	-- px left empty each side and 80 under them on a 1280x664 screen;
-	-- COMPACT and SIDE give some of it back (the owner: "its taking up too
-	-- much space").
-	local w = if touch then math.min(748, room.X - 16) else math.min(look.width, room.X - 48)
+	local w = if touch then math.min(748, room.X - 16) else math.min(pc.width, room.X - 48)
 	-- Under the phone's top row, which stays up (ctx.top).
 	local y0 = (if touch then 8 else 12) + math.ceil(ctx.top or 0)
-	local roomH = room.Y - y0 - (if touch then 8 else Showroom.PC.foot)
-	local h = if touch then roomH else math.min(roomH, maxH or roomH)
+	local roomH = room.Y - y0 - (if touch then 8 else pc.margin)
+	local h = if touch then roomH else math.min(roomH, pc.maxH)
 	-- A shorter frame sits in the middle of the room under the top row.
 	if not touch then
 		y0 += math.floor((roomH - h) / 2)
 	end
 	local gap = if touch then 8 else 10
-	local leftW = if touch then 262 else look.left
-	local x0 = if not touch and look.align == "left" then 24 else math.floor((room.X - w) / 2)
+	local leftW = if touch then 262 else pc.left
+	local x0 = math.floor((room.X - w) / 2)
 	local pad = if touch then 10 else 16
 	local actionH = if touch then 44 else 52
 
@@ -246,10 +228,6 @@ function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- The stage: the page draws the subject in it (Cars.stage, Plates.stage)
 	-- over the box, its stats in the row under it; the IN USE tag over the
 	-- box's top left, CUSTOMIZE in its bottom right.
-	if not touch then
-		Showroom.sizer(root, x0 + w, y0 + h + math.floor(Showroom.PC.foot / 2), shrink)
-	end
-
 	local stage = Kit.frame(left, "Stage")
 	stage.LayoutOrder = 2
 	stage.Size = UDim2.fromScale(1, 0)
@@ -365,14 +343,14 @@ function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	Kit.fill(gapF)
 	local searchHolder = Kit.frame(filter, "SearchHolder")
 	searchHolder.LayoutOrder = 3
-	searchHolder.Size = UDim2.new(0, if touch then 120 else look.searchW, 1, 0)
+	searchHolder.Size = UDim2.new(0, if touch then 120 else pc.searchW, 1, 0)
 	searchHolder.Visible = false
 
 	local note = Parts.note(right, if touch then 10 else 12)
 	note.LayoutOrder = 3
 
 	-- The lists: the cars' cards, or the page's blocks (the plates).
-	local cards = Parts.cards(right, ctx, if touch then 2 else look.cards, if touch then 104 else look.cardH, if touch then 8 else 10)
+	local cards = Parts.cards(right, ctx, if touch then 2 else pc.cards, if touch then 104 else pc.cardH, if touch then 8 else 10)
 	cards.root.LayoutOrder = 5
 	cards.root.Size = UDim2.fromScale(1, 0)
 	Kit.fill(cards.root)
@@ -383,7 +361,7 @@ function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- list 130 px tall under the plates' search box, so every block was cut
 	-- above its name and price; three are 93, one row whole. A PC's carry
 	-- the price on the garage's band.
-	local across = if touch then 3 else look.blocks
+	local across = if touch then 3 else pc.blocks
 	local block = math.floor((inner - Parts.LIST_PAD_X - Parts.railRoom("rail") - gap * (across - 1)) / across)
 	local m: Parts.BoxMetrics = if touch
 		then { name = 11, word = 10, swatch = 54, rows = false, inline = false, block = block, scroller = "rail", fitRows = true }
@@ -396,24 +374,6 @@ function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local subs: Parts.Picker? = nil
 	local form: Types.Form? = nil
 	local searchBox: Frame? = nil
-	-- A PC's keys, a line under the panels (Keys.legend).
-	local legend: Frame? = nil
-	local function drawLegend()
-		local old = legend
-		legend = nil
-		if old then
-			old:Destroy()
-		end
-		local hints = if ctx.keys and not touch then ctx.keys() else nil
-		if hints and #hints > 0 then
-			local l = Keys.legend(root, hints)
-			-- Centred under the panels, in the legend's strip, left of the
-			-- tester's SIZE at its right end.
-			l.AnchorPoint = Vector2.new(0.5, 0.5)
-			l.Position = UDim2.fromOffset(x0 + math.floor((w - Showroom.SIZER_W - 8) / 2), y0 + h + math.floor(Showroom.PC.foot / 2))
-			legend = l
-		end
-	end
 
 	local function fill()
 		local s, f, sb = subs, form, searchBox
@@ -428,7 +388,6 @@ function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		end
 		subs, form, searchBox = nil, nil, nil
 		paintNav()
-		drawLegend()
 		local defs = ctx.views()
 		if #defs > 1 then
 			subs = Parts.slants(subHolder, ctx, defs, subH, if touch then 10 else 13, if touch then 4 else 6)
@@ -499,9 +458,8 @@ function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local pieces: Parts.Pieces = {
 		room = room,
 		scale = scale,
-		-- SIDE's panels both live at the left edge and come in from it.
-		left = if not touch and look.align == "left" then { leftFrame, rightFrame } else { leftFrame },
-		right = if not touch and look.align == "left" then {} else { rightFrame },
+		left = { leftFrame },
+		right = { rightFrame },
 		top = {},
 		bottom = {},
 		content = { leftFrame, rightFrame },
@@ -509,7 +467,6 @@ function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	return {
 		root = root,
 		stage = stage,
-		backdrop = if touch then nil else look.backdrop,
 		fill = fill,
 		refresh = refresh,
 		pop = function(key: string)

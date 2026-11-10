@@ -17,9 +17,7 @@ local Kit = require(Client:WaitForChild("CarPicker"):WaitForChild("Kit"))
 local Looks = Client:WaitForChild("Garage"):WaitForChild("Looks")
 local Types = require(Looks:WaitForChild("Types"))
 local Parts = require(Looks:WaitForChild("Parts"))
-local Keys = require(Looks:WaitForChild("Keys"))
 local Showroom = require(script.Parent:WaitForChild("Showroom"))
-local MenuLooks = require(script.Parent:WaitForChild("MenuLooks"))
 
 local Board = {}
 
@@ -37,34 +35,22 @@ function Board.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local root, room = Parts.root(gui, ctx, "Board")
 	local scale = Parts.scaleFor(touch, ctx.screen)
 	-- The showroom's frame, so SETTINGS sits where CARS and PLATES do: a
-	-- PC's FULL width (its four columns need it) at the menu size's shrink
-	-- and height (COMPACT: smaller and centred). SIDE's narrow frame cannot
-	-- hold the columns, so SETTINGS is FULL there.
-	local look = MenuLooks.current()
-	local centred = not touch and look.align == "center"
-	local shrink, maxH = MenuLooks.frame(look)
-	if not centred then
-		shrink, maxH = 1, nil
+	-- PC's whole width (its four columns need it), its shrink and height.
+	local pc = Showroom.PC
+	if not touch then
+		scale, room = Showroom.shrinkRoot(root, ctx.screen, scale, pc.shrink)
 	end
-	if shrink ~= 1 then
-		scale, room = Showroom.shrinkRoot(root, ctx.screen, scale, shrink)
-	end
-	local w = if touch then math.min(748, room.X - 16) else math.min(Showroom.PC.width, room.X - 48)
+	local w = if touch then math.min(748, room.X - 16) else math.min(pc.width, room.X - 48)
 	-- Under the phone's top row, which stays up (ctx.top).
 	local y0 = (if touch then 8 else 12) + math.ceil(ctx.top or 0)
-	local roomH = room.Y - y0 - (if touch then 8 else Showroom.PC.foot)
-	local h = if centred then math.min(roomH, maxH or roomH) else roomH
+	local roomH = room.Y - y0 - (if touch then 8 else pc.margin)
+	local h = if touch then roomH else math.min(roomH, pc.maxH)
 	y0 += math.floor((roomH - h) / 2)
 	local x0 = math.floor((room.X - w) / 2)
 	local padX = if touch then 12 else 16
 	local padY = if touch then 10 else 16
 
 	local panel, body = Kit.panel(root, "Settings", if touch then 14 else 16)
-	-- The tester's SIZE under the panel's right end, where it follows the
-	-- menu's size (not under SIDE, where SETTINGS stays FULL).
-	if centred then
-		Showroom.sizer(root, x0 + w, y0 + h + math.floor(Showroom.PC.foot / 2), shrink)
-	end
 	panel.Position = UDim2.fromOffset(x0, y0)
 	panel.Size = UDim2.fromOffset(w, h)
 	Kit.pad(body, padY, padX, padY, padX)
@@ -100,8 +86,6 @@ function Board.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	stage.Visible = false
 
 	local form: Types.Form? = nil
-	-- A PC's keys, a line under the panel (Keys.legend).
-	local legend: Frame? = nil
 
 	local function fill()
 		local f = form
@@ -109,18 +93,6 @@ function Board.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			f.root:Destroy()
 		end
 		form = nil
-		local old = legend
-		legend = nil
-		if old then
-			old:Destroy()
-		end
-		local hints = if ctx.keys and not touch then ctx.keys() else nil
-		if hints and #hints > 0 then
-			local l = Keys.legend(root, hints)
-			l.AnchorPoint = Vector2.new(0.5, 0.5)
-			l.Position = UDim2.fromOffset(math.floor(room.X / 2), y0 + h + math.floor(Showroom.PC.foot / 2))
-			legend = l
-		end
 		local builder = if ctx.form then ctx.form() else nil
 		if builder then
 			local made = builder(body, inner, false, nil)

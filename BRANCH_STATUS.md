@@ -21,15 +21,14 @@ thought through". An audit of every screen on a 1098x668 PC and an 844x346 phone
 pass"), then:
 - **For every PC screen:** the pointer is answered (`Hover`: every pressable lifts under the mouse); the
   keyboard works the menu and the garage (`Garage/Looks/Keys`: arrows, ENTER, Q and E, 1 to 9, BACKSPACE, C)
-  with a line of keycaps saying so; the cash tag is a PC's size (0.066 of the height, was a phone's 0.096);
-  the top row's tabs are smoked so their words read over the sky; the panels take the screen (1232 wide,
-  down to the legend).
+  (a line of keycaps saying so went on 2026-11-10: "remove this"); the cash tag is a PC's size (0.066 of the height, was a phone's 0.096);
+  the top row's tabs are smoked so their words read over the sky; the panels take the screen (1232 wide).
 - **The menu, the shop and the garage on a PC: two looks each, then the owner's picks** (2026-11-09: "current
   defaults are all good, keep those and remove the others"): SHOWROOM (three cards across) over GRID, the
   SHELF (plates for sale under your own, a PC's tier chips to narrow them) over COUNTER, SHOWCASE over DOCK.
   The others and their Settings rows were removed (UI_SYSTEM.md "The picks"). Then SHOWROOM on a PC "taking
-  up too much space": three sizes in Settings' MENU SIZE, COMPACT (first: 18% smaller, centred), SIDE (docked
-  left, the world clearer on the right) and FULL (as it was).
+  up too much space": three sizes tried (COMPACT, SIDE, FULL) and a
+  SIZE tester; the owner picked 95% of FULL (2026-11-10), and the rest went.
 - **Settings:** its third column ran out of the panel on both screens (554 px of rows in 516 on a PC, 411
   in 266 on a phone); a PC's board is four columns that fit, a phone's third column scrolls.
 - **The garage on a PC:** the pointer and keys in SHOWCASE, the peek (the item under the pointer on the car).

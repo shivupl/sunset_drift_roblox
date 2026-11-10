@@ -37,7 +37,6 @@ local Layouts = require(Looks:WaitForChild("Layouts"))
 local Keys = require(Looks:WaitForChild("Keys"))
 local Showroom = require(script:WaitForChild("Looks"):WaitForChild("Showroom"))
 local Board = require(script:WaitForChild("Looks"):WaitForChild("Board"))
-local MenuLooks = require(script:WaitForChild("Looks"):WaitForChild("MenuLooks"))
 local TopBar = require(script.Parent:WaitForChild("TopBar"))
 local GarageSounds = require(Client:WaitForChild("Garage"):WaitForChild("GarageSounds"))
 local Page = require(script:WaitForChild("Page"))
@@ -144,13 +143,10 @@ local function stopScene()
 	table.clear(sceneTweens)
 end
 
--- The page's dim and blur, scaled by the layout's backdrop (SIDE leaves
--- the world showing).
+-- The page's dim and blur.
 local function backdrop(): (number, number)
 	local p = page()
-	local v = view
-	local k = if v and v.backdrop then v.backdrop else 1
-	return 1 - (1 - p.dim) * k, p.blur * k
+	return p.dim, p.blur
 end
 
 local function scene(on: boolean, info: TweenInfo)
@@ -370,32 +366,6 @@ local function clearance(g: ScreenGui): number?
 	return math.max(0, (foot - g.AbsolutePosition.Y) / s)
 end
 
--- The legend's line for the page showing: what the keyboard does here.
-local function keyHints(): { Types.KeyHint }
-	local nextTab = ""
-	for i, id in ORDER do
-		if id == pageId then
-			nextTab = pages[ORDER[i % #ORDER + 1]].tab.label
-		end
-	end
-	local out: { Types.KeyHint } = {}
-	if pageId == "cars" then
-		table.insert(out, { keys = { "ARROWS" }, word = "BROWSE" })
-		table.insert(out, { keys = { "ENTER" }, word = "SPAWN" })
-		table.insert(out, { keys = { "1-5" }, word = "FILTER" })
-		if hooks and hooks.customize then
-			table.insert(out, { keys = { "C" }, word = "CUSTOMIZE" })
-		end
-	elseif pageId == "plates" then
-		table.insert(out, { keys = { "ARROWS" }, word = "BROWSE" })
-		table.insert(out, { keys = { "ENTER" }, word = "PICK / BUY" })
-		table.insert(out, { keys = { "1-4" }, word = "STYLE" })
-	end
-	table.insert(out, { keys = { "E" }, word = nextTab })
-	table.insert(out, { keys = { "M" }, word = "CLOSE" })
-	return out
-end
-
 local function makeCtx(g: ScreenGui, cash: ScreenGui): Types.Ctx
 	return {
 		touch = touch(),
@@ -523,8 +493,6 @@ local function makeCtx(g: ScreenGui, cash: ScreenGui): Types.Ctx
 		end,
 		-- Under a simulated screen the coins are not where the layout is.
 		coins = if Parts.screen(g) == g.AbsoluteSize then Parts.coinAnchor(g, cash) else nil,
-		-- A PC's keys for the page showing (Keys.bind in Menu.start).
-		keys = if touch() then nil else keyHints,
 	}
 end
 
@@ -950,15 +918,11 @@ function Menu.start(h: Page.Hooks, remotes: Folder)
 			end
 		end)
 	end
-	for _, name in { Layouts.ATTRIBUTE, MenuLooks.ATTRIBUTE, MenuLooks.SIZE_ATTRIBUTE } do
-		player:GetAttributeChangedSignal(name):Connect(function()
-			if isOpen then
-				build(false)
-				-- The new layout's backdrop (SIDE leaves the world clearer).
-				scene(true, SCENE_IN)
-			end
-		end)
-	end
+	player:GetAttributeChangedSignal(Layouts.ATTRIBUTE):Connect(function()
+		if isOpen then
+			build(false)
+		end
+	end)
 	for _, name in { "HudVariant", "HudLayout" } do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			if isOpen then

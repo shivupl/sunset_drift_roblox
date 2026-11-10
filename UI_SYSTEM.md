@@ -707,12 +707,11 @@ it (W A S D still drive);
 a text box being typed in keeps its keys; nothing is bound on a touch
 screen.
 
-**The legend** (`Keys.legend`): the screen's keys as one line of keycaps
-and words, in the driving HUD's key guide's own drawing (`KeyGuide.cap`,
-its ghost tone, 20 tall, the word 11 px at 0.45), so the keys read the
-same driving and in a menu. Under the menu's panels, centred, in the 40
-px strip the panels leave; in the garage's SHOWCASE along the foot
-between EXIT and the action.
+**No legend.** A line of keycaps and words under the menu's panels and
+along the garage's foot said what the keys did (ARROWS BROWSE, ENTER
+SPAWN, ...). The owner, 2026-11-10, of it: "remove this". It went from
+the menu, SETTINGS and the garage alike (`Keys.legend`, `Types.KeyHint`,
+`Ctx.keys`); the keys themselves still work.
 
 ### The cash and the top row on a PC
 
@@ -748,31 +747,18 @@ star over a box (IN USE top left, CUSTOMIZE bottom right) and its weight
 and length under it, the action under that; the list beside it, the
 cars' cards, the plates' blocks. SETTINGS is the BOARD.
 
-**Its size** (Settings' MENU SIZE, a PC's; `Menu/Looks/MenuLooks.luau`,
-the attribute `MenuLook`). The owner, 2026-11-09: "while i do like this
+**Its size** (`Showroom.PC`). The owner, 2026-11-09, of the first PC
+pass's panels (1232 wide, the whole height): "while i do like this
 layout, its taking up too much space, make it a bit smaller or make some
-other variations (side etc)". The same two panels in each:
-
-| | COMPACT (first) | SIDE | FULL |
-|---|---|---|---|
-| The idea | FULL drawn 18% smaller, centred: the world shows round it | Narrower panels docked at the left edge, full height: the world shows on the right | The frame before |
-| Measures (drawing px) | 1232 wide, 612 tall at most, at 0.82 | 810 wide (320 + 480), 24 from the left | 1232 wide, down to the legend's strip |
-| Cards / plate blocks across | 3 / 5 | 2 / 3 | 3 / 5 |
-| The world behind | blur 16 | blur 5.6 and a lighter dim (`backdrop` 0.35) | blur 16 |
-| SETTINGS | the same, smaller | FULL (four columns need the width) | FULL |
-| Measured, 1098x668 Studio | 867x430 screen px | 695x565 | 1057x565 |
-
-**The tester's SIZE** (the owner: "can you make like a +/- thing to
-change the menu size so i can tell you what works best"): `− SIZE 82% +`
-at the right end of the legend's strip, under CARS, PLATES and (when the
-look is centred) SETTINGS. Each press is 5% of FULL's drawing size, 55%
-to 100% (`MenuLooks.SIZE`); it sets the attribute `MenuSize`, which
-overrides the look's shrink and caps the panels at FULL's 612 times it,
-so SIDE scales too. Temporary: it goes once the owner names a size.
-
-`Types.View.backdrop` is how a layout asks for less of the page's blur
-and dim; `Showroom.shrinkRoot` draws a root smaller (COMPACT, and the
-BOARD under it). A phone has its own frame and ignores the size.
+other variations (side etc)". Three sizes were tried in a Settings row
+(COMPACT: 82% and centred; SIDE: narrower panels docked left with a
+lighter blur; FULL), then a `- SIZE +` tester in 5% steps. The owner,
+2026-11-10: "95% looks good" (on FULL). So a PC's panels are FULL's drawn
+5% smaller (`shrink` 0.95), 1232 x 612 at most in drawing px, centred
+in the room with 12 kept clear under them; SETTINGS (the BOARD) is the
+same frame. The Settings row, the tester, COMPACT, SIDE and
+`Types.View.backdrop` were removed; they are in git at 813e84e.
+`Showroom.shrinkRoot` draws a root smaller. A phone has its own frame.
 
 ### The shop: the shelf (`Menu/Plates.luau`)
 
@@ -803,7 +789,7 @@ not move under the finger.
 
 ### The garage on a PC
 
-SHOWCASE answers the pointer and the keys, with the legend.
+SHOWCASE answers the pointer and the keys.
 
 **The peek** (`GaragePanel`'s `setPeek`, `Types.Ctx.peek`): the item the
 pointer rests on shows on the turntable car, unpicked, after
@@ -833,7 +819,7 @@ reason something can't be done; never for describing the thing.** Gone:
 Kept, each for a reason: the plate typed's status under the box (its
 price, taken, why it is not a plate); the count in the menu's header;
 the garage's reasons ("This car's paint can't be changed yet"); the BUY
-sheet's line; the key legend. The garage's tyre line (how the showing
+sheet's line. The key legend went later (2026-11-10). The garage's tyre line (how the showing
 tyre drives) went too: under the arcade drive the tyres change nothing
 (below). `CarCatalog`'s `blurb` fields stay (the owner's file; the
 rig spec asks for one) and are drawn nowhere.

@@ -1,9 +1,10 @@
 --!strict
 -- Keys: a PC's keyboard for a screen drawn through the layouts (the menu,
--- the garage), and the line of keycaps that says so (ui-polish,
--- 2026-11-09; the owner: "mobile is a good place but PC needs some work
--- still"). Before, a PC's menu and garage took the mouse only: M opened the
--- menu and H folded the garage, and that was all the keyboard did there.
+-- the garage) (ui-polish, 2026-11-09; the owner: "mobile is a good place
+-- but PC needs some work still"). Before, a PC's menu and garage took the
+-- mouse only: M opened the menu and H folded the garage, and that was all
+-- the keyboard did there. The line of keycaps under the panels that said so
+-- (the legend) went on 2026-11-10 (the owner: "remove this"); the keys stay.
 --
 --   ARROWS     through the items. Where picking costs nothing (the menu's
 --              cars) each one reached is picked, as a car select does; where
@@ -28,7 +29,6 @@ local UserInputService = game:GetService("UserInputService")
 
 local Client = script.Parent.Parent.Parent
 local Kit = require(Client:WaitForChild("CarPicker"):WaitForChild("Kit"))
-local KeyGuide = require(Client:WaitForChild("HudLab"):WaitForChild("KeyGuide"))
 local Types = require(script.Parent:WaitForChild("Types"))
 local Parts = require(script.Parent:WaitForChild("Parts"))
 
@@ -291,41 +291,6 @@ function Keys.bind(name: string, host: Host): Bound
 			end
 		end,
 	}
-end
-
-------------------------------------------------------------------------
--- The legend: the screen's keys as a line of keycaps and words, in the
--- driving HUD's key guide's own drawing (KeyGuide.cap, its ghost tone), so
--- the keys read the same driving and in a menu.
-------------------------------------------------------------------------
-
--- The legend's height, drawing pixels.
-Keys.LEGEND_H = 20
-
-function Keys.legend(parent: Instance, hints: { Types.KeyHint }): Frame
-	local row = Kit.frame(parent, "Keys")
-	row.AutomaticSize = Enum.AutomaticSize.X
-	row.Size = UDim2.fromOffset(0, Keys.LEGEND_H)
-	Kit.list(row, false, 18, Enum.VerticalAlignment.Center)
-	for i, hint in hints do
-		local pair = Kit.frame(row, "Hint_" .. i)
-		pair.LayoutOrder = i
-		pair.AutomaticSize = Enum.AutomaticSize.X
-		pair.Size = UDim2.fromOffset(0, Keys.LEGEND_H)
-		Kit.list(pair, false, 4, Enum.VerticalAlignment.Center)
-		for k, key in hint.keys do
-			local cap = KeyGuide.cap(pair, key, { h = Keys.LEGEND_H })
-			cap.root.LayoutOrder = k
-		end
-		local word = Kit.text(pair, "Word", hint.word, 11, Enum.FontWeight.SemiBold, false, Color3.new(1, 1, 1))
-		word.LayoutOrder = #hint.keys + 1
-		word.TextTransparency = 0.45
-		word.AutomaticSize = Enum.AutomaticSize.X
-		word.Size = UDim2.fromScale(0, 1)
-		word.TextTruncate = Enum.TextTruncate.None
-		Kit.pad(word, 0, 0, 0, 2)
-	end
-	return row
 end
 
 return Keys
