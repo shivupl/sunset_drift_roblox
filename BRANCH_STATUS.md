@@ -12,6 +12,29 @@ merged into `main` and deleted on 2026-09-27.
 `plates-dubai` (Dubai, Abu Dhabi and Kuwait plate styles; the Kamri's grille badge spot filled; Kamri and
 Lekzas front plates on the bumper) was merged into `main` and deleted on 2026-09-27.
 
+**`ui-polish` (2026-11-09, branched from `garage-aesthetics` at `fb048c9`, so it carries that branch's
+garage looks; local, not pushed or merged): the PC pass over the whole UI, and the shop.** The owner: "do
+some research on my game as a whole and try to perfect the UI even more for both mobile and PC. i think
+mobile is a good place but PC needs some work still ... make a couple versions if needed. after that work on
+the shop also as well as the garage if needed. for each make a couple variations that are equally well
+thought through". An audit of every screen on a 1098x668 PC and an 844x346 phone (UI_SYSTEM.md "The PC
+pass"), then:
+- **For every PC screen:** the pointer is answered (`Hover`: every pressable lifts under the mouse); the
+  keyboard works the menu and the garage (`Garage/Looks/Keys`: arrows, ENTER, Q and E, 1 to 9, BACKSPACE, C)
+  with a line of keycaps saying so; the cash tag is a PC's size (0.066 of the height, was a phone's 0.096);
+  the top row's tabs are smoked so their words read over the sky; the panels take the screen (1232 wide,
+  down to the legend).
+- **The menu on a PC, two looks** (Settings' MENU LAYOUT; `Menu/Looks/MenuLooks`): SHOWROOM (the picked car
+  first; three cards across, the blurb whole under the car) and GRID (new: the whole roster on one screen,
+  four across, the picked car in a tray along the foot).
+- **The shop (PLATES / STORE), two looks, PC and phone** (Settings' SHOP LAYOUT; `Menu/ShopLooks`): SHELF
+  (new: plates for sale under your own, a few from every price tier, a PC's tier chips to narrow them) and
+  COUNTER (search first, as it was).
+- **Settings:** its third column ran out of the panel on both screens (554 px of rows in 516 on a PC, 411
+  in 266 on a phone); a PC's board is four columns that fit, a phone's third column scrolls.
+- **The garage on a PC:** the same pointer and keys in SHOWCASE and DOCK; DOCK's blocks carry the price on
+  SHOWCASE's band.
+
 **`garage-aesthetics` (2026-11-09, branched from `main` at `357a330`; local, not pushed or merged): the
 garage's interior and lighting** (the owner: "work heavily on the garage aesthetics ... the interior ... the
 lighting ... reflective of a tripleA title"). Interior looks in `GarageThemes` (T in Studio): three cozy

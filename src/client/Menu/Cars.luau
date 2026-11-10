@@ -241,19 +241,29 @@ function Cars.new(shell: Page.Shell): Page.Page
 		form = function()
 			return nil
 		end,
-		stage = function(frame: Frame, touch: boolean): Page.Stage
+		stage = function(frame: Frame, touch: boolean, form: Page.StageForm?): Page.Stage
 			-- The car on a soft light, the drive huge and faint behind it,
-			-- its weight and length in a row level with the bottom buttons.
-			local rowH = if touch then 52 else 60
+			-- and its lines: a phone's weight and length in a row level with
+			-- the bottom buttons; a PC's blurb in two lines over that row
+			-- (Page.stageFoot); in a tray (GRID) the photo at the left, the
+			-- blurb under the name the layout draws, the stats at the right.
+			local tray = form == "tray"
+			local rowH = if touch then Page.STAT_ROW.touch else Page.STAT_ROW.pc
+			local footH = Page.stageFoot(touch)
 			local holder = Kit.frame(frame, "Car")
 			holder.Size = UDim2.fromScale(1, 1)
 			local art = Kit.frame(holder, "Art")
-			art.Size = UDim2.new(1, 0, 1, -(rowH + 6))
+			if tray then
+				art.Size = UDim2.new(0, Page.TRAY.pictureW, 1, 0)
+				art.ClipsDescendants = true
+			else
+				art.Size = UDim2.new(1, 0, 1, -(footH + 6))
+			end
 			local spot = Kit.image(art, "Spot", Art.spot, Kit.C.spot, 0.2)
 			spot.AnchorPoint = Vector2.new(0.5, 0.5)
 			spot.Position = UDim2.fromScale(0.5, 0.48)
 			spot.Size = UDim2.fromScale(1.05, 1.25)
-			local mark = Kit.text(art, "Watermark", "", if touch then 120 else 180, Enum.FontWeight.Heavy, true)
+			local mark = Kit.text(art, "Watermark", "", if tray then 64 elseif touch then 120 else 180, Enum.FontWeight.Heavy, true)
 			mark.TextTransparency = 0.93
 			mark.AnchorPoint = Vector2.new(0.5, 0.5)
 			mark.Position = UDim2.fromScale(0.5, 0.46)
@@ -269,28 +279,44 @@ function Cars.new(shell: Page.Shell): Page.Page
 			photo.AnchorPoint = Vector2.new(0.5, 0.5)
 			photo.Position = UDim2.fromScale(0.5, 0.5)
 			photo.Size = UDim2.fromScale(0.94, 0.96)
-			local blurb = Kit.text(art, "Blurb", "", if touch then 11 else 13, Enum.FontWeight.SemiBold, false, Kit.C.sub)
-			blurb.AnchorPoint = Vector2.new(0.5, 1)
-			blurb.Position = UDim2.fromScale(0.5, 1)
-			blurb.Size = UDim2.new(1, 0, 0, if touch then 14 else 17)
-			blurb.TextXAlignment = Enum.TextXAlignment.Center
-			blurb.Visible = not touch -- a phone has the room for the car only
+			-- The blurb: a PC's, whole, in two lines (the longest is 76
+			-- letters; one line across a 281 px box cut it at 50, under the
+			-- CUSTOMIZE pill). A phone has the room for the car only.
+			local blurb = Kit.text(holder, "Blurb", "", if touch then 11 else 13, Enum.FontWeight.SemiBold, false, Kit.C.sub)
+			blurb.TextWrapped = true
+			blurb.TextTruncate = Enum.TextTruncate.AtEnd
+			blurb.TextYAlignment = Enum.TextYAlignment.Top
+			blurb.Visible = not touch
+			-- The stats' room: a tall stage's bottom row, a tray's right end.
+			local stats = Kit.frame(holder, "Stats")
+			if tray then
+				local x = Page.TRAY.pictureW + Page.TRAY.gap
+				blurb.Position = UDim2.fromOffset(x, Page.TRAY.headH + 4)
+				blurb.Size = UDim2.new(0, Page.TRAY.textW, 1, -(Page.TRAY.headH + 6))
+				local sx = x + Page.TRAY.textW + Page.TRAY.gap * 2
+				stats.AnchorPoint = Vector2.new(0, 0.5)
+				stats.Position = UDim2.new(0, sx, 0.5, 0)
+				stats.Size = UDim2.new(1, -sx, 0, rowH)
+			else
+				blurb.AnchorPoint = Vector2.new(0, 1)
+				blurb.Position = UDim2.new(0, 2, 1, -rowH)
+				blurb.Size = UDim2.new(1, -4, 0, Page.BLURB_H - 4)
+				stats.AnchorPoint = Vector2.new(0, 1)
+				stats.Position = UDim2.fromScale(0, 1)
+				stats.Size = UDim2.new(1, 0, 0, rowH)
+			end
 
 			-- Weight and length, side by side: the word, the value, a bar.
-			local stats = Kit.frame(holder, "Stats")
-			stats.AnchorPoint = Vector2.new(0, 1)
-			stats.Position = UDim2.fromScale(0, 1)
-			stats.Size = UDim2.new(1, 0, 0, rowH)
 			local sl = Kit.list(stats, false, if touch then 14 else 20, Enum.VerticalAlignment.Center)
 			sl.HorizontalAlignment = Enum.HorizontalAlignment.Center
 			local function stat(order: number, label: string): (TextLabel, ImageLabel)
 				local cell = Kit.frame(stats, label)
 				cell.LayoutOrder = order
 				cell.Size = UDim2.new(0.5, -(if touch then 7 else 10), 1, 0)
-				local l = Kit.text(cell, "Label", label, if touch then 10 else 12, Enum.FontWeight.Bold, false, Kit.C.sub)
+				local l = Kit.text(cell, "Label", label, if touch then 10 elseif tray then 11 else 12, Enum.FontWeight.Bold, false, Kit.C.sub)
 				l.Position = UDim2.fromOffset(0, if touch then 6 else 8)
 				l.Size = UDim2.new(0.38, 0, 0, if touch then 14 else 16)
-				local v = Kit.text(cell, "Value", "", if touch then 15 else 18, Enum.FontWeight.ExtraBold, true)
+				local v = Kit.text(cell, "Value", "", if touch then 15 elseif tray then 15 else 18, Enum.FontWeight.ExtraBold, true)
 				v.AnchorPoint = Vector2.new(1, 0)
 				v.Position = UDim2.new(1, 0, 0, if touch then 3 else 5)
 				v.Size = UDim2.new(0.62, 0, 0, if touch then 19 else 23)
@@ -334,7 +360,7 @@ function Cars.new(shell: Page.Shell): Page.Page
 					elseif shownId ~= c.id then
 						-- A new car drives onto the stage; its bars run to
 						-- its numbers.
-						Parts.slideIn(photo, if touch then 36 else 54, 0)
+						Parts.slideIn(photo, if tray then 24 elseif touch then 36 else 54, 0)
 						game:GetService("TweenService"):Create(kgBar, Parts.SETTLE, { Size = kgTo }):Play()
 						game:GetService("TweenService"):Create(mBar, Parts.SETTLE, { Size = mTo }):Play()
 					end

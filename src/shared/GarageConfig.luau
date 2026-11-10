@@ -239,6 +239,14 @@ GarageConfig.sounds = {
 -- and the cash readout counts down over cashCountSeconds after a purchase.
 GarageConfig.feel = { pressScale = 0.96, popScale = 1.06, cashCountSeconds = 0.6 }
 
+-- A PC's peek (ui-polish, 2026-11-09): the item the pointer rests on shows
+-- on the turntable car, unpicked, until the pointer leaves it; a click
+-- still previews or fits as before. Seconds the pointer must rest first,
+-- so sweeping across a palette does not repaint the car at every swatch:
+-- 0.12 feels immediate and skips a swatch crossed in passing; 0 repaints
+-- at each, longer reads as lag.
+GarageConfig.peekSeconds = 0.12
+
 -- The preview's headlights (and so its tails) are on, so the Lights
 -- category's colours show on the turntable; off would leave the lenses as
 -- plain glass.

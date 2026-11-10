@@ -59,7 +59,8 @@ function ScoreLive.build(root: Frame, right: Frame, f: Finishes.Finish, side: bo
 	local coin = cash.coin
 	local best = keep(R.label(right, "Best", "", f.label))
 	best.AnchorPoint = Vector2.new(1, 0)
-	best.Position = UDim2.fromScale(1 - er - 0.012, LayoutD.CASH_Y + LayoutD.CASH_H + 0.004)
+	local cashH, cashY = LayoutD.cash()
+	best.Position = UDim2.fromScale(1 - er - 0.012, cashY + cashH + 0.004)
 	best.Size = UDim2.fromScale(CASH_W, 0.03)
 	best.TextXAlignment = Enum.TextXAlignment.Right
 	W.stroke(best, R.INK, 1, 0.45)

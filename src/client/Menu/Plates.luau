@@ -21,6 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local PlateText = require(Shared:WaitForChild("PlateText"))
+local PlateConfig = require(Shared:WaitForChild("PlateConfig"))
 local PlateStyles = require(Shared:WaitForChild("PlateStyles"))
 local CarPlateMounts = require(Shared:WaitForChild("CarPlateMounts"))
 
@@ -31,8 +32,20 @@ local Looks = Client:WaitForChild("Garage"):WaitForChild("Looks")
 local Types = require(Looks:WaitForChild("Types"))
 local Parts = require(Looks:WaitForChild("Parts"))
 local Page = require(script.Parent:WaitForChild("Page"))
+local ShopLooks = require(script.Parent:WaitForChild("ShopLooks"))
+local Hover = require(Client:WaitForChild("Hover"))
 
 local Plates = {}
+
+-- The shelf (ShopLooks' SHELF): plates offered for sale under your own,
+-- this many from each price tier of the style picked (a tier is a count of
+-- digits: PlateConfig.prices). The second of a tier is a repeat (77, 777)
+-- where the tier has one, so the shelf shows that those cost double
+-- (PlateConfig.repeatMultiplier). They are ideas, not stock: a tap puts
+-- one in the search box and the server says whether it is still free.
+local IDEAS_PER_TIER = 2
+-- Tries at an idea nobody on this client owns or was shown already.
+local IDEA_TRIES = 6
 
 -- Seconds typing must pause before the server is asked.
 local QUERY_DELAY = 0.35
@@ -73,6 +86,13 @@ function Plates.new(shell: Page.Shell, remotes: Folder): Page.Page
 	local status: Status = "hint"
 	local message = HINTS[style].empty
 	local statusLabel: TextLabel? = nil
+	-- The search box, to put a shelf plate in it.
+	local queryBox: TextBox? = nil
+	-- The shelf: its ideas by style (drawn again each time the page comes
+	-- up), and the tier a PC's chip narrows them to (a count of digits).
+	local rng = Random.new()
+	local ideas: { [string]: { string } } = {}
+	local tier: number? = nil
 
 	local function money(n: number): string
 		return Parts.money(n)
@@ -235,6 +255,99 @@ function Plates.new(shell: Page.Shell, remotes: Folder): Page.Page
 		return HINTS[style].sample
 	end
 
+	-- The style's tiers, dearest first: a count of digits and its price.
+	local function tiers(code: string): { { digits: number, price: number } }
+		local out: { { digits: number, price: number } } = {}
+		local byDigits: { [number]: number } = PlateConfig.prices[code] or {}
+		for digits, price in pairs(byDigits) do
+			table.insert(out, { digits = digits, price = price })
+		end
+		table.sort(out, function(a, b)
+			return a.digits < b.digits
+		end)
+		return out
+	end
+
+	-- A plate of `code` with `digits` digits, as a player would type it;
+	-- `rep`: its digits all the same.
+	local function ideaText(code: string, digits: number, rep: boolean): string
+		local number: string
+		if rep then
+			number = string.rep(tostring(rng:NextInteger(1, 9)), digits)
+		else
+			number = tostring(rng:NextInteger(10 ^ (digits - 1), 10 ^ digits - 1))
+		end
+		if code == "SA" then
+			local letters = ""
+			for _ = 1, 3 do
+				letters ..= PlateText.SA_LETTERS[rng:NextInteger(1, #PlateText.SA_LETTERS)].latin
+			end
+			return `{letters} {number}`
+		elseif code == "DU" then
+			return `{string.char(rng:NextInteger(65, 90))} {number}`
+		elseif code == "AD" then
+			return `{rng:NextInteger(4, 22)} {number}`
+		end
+		return `{rng:NextInteger(1, 89)} {number}`
+	end
+
+	-- The shelf's plates for `code`: IDEAS_PER_TIER from each tier, dearest
+	-- tier first. PlateText says each is a plate; none is one you own.
+	local function makeIdeas(code: string): { string }
+		local out: { string } = {}
+		local seen: { [string]: boolean } = {}
+		for _, t in tiers(code) do
+			for n = 1, IDEAS_PER_TIER do
+				for _ = 1, IDEA_TRIES do
+					local key = PlateText.normalise(code, ideaText(code, t.digits, n == 2 and t.digits > 1))
+					if key and not seen[key] and not owns(key) and PlateText.price(key) then
+						seen[key] = true
+						table.insert(out, key)
+						break
+					end
+				end
+			end
+		end
+		return out
+	end
+
+	local function shelf(): { string }
+		if ShopLooks.current().id ~= "shelf" then
+			return {}
+		end
+		local list = ideas[style]
+		if not list then
+			list = makeIdeas(style)
+			ideas[style] = list
+		end
+		local out: { string } = {}
+		for _, key in list do
+			local p = PlateText.parts(key)
+			if p and not owns(key) and (tier == nil or #p.digits == tier) then
+				table.insert(out, key)
+			end
+		end
+		return out
+	end
+
+	local function isIdea(key: string): boolean
+		local list = ideas[style]
+		return key ~= "" and list ~= nil and table.find(list, key) ~= nil and not owns(key)
+	end
+
+	-- A shelf plate into the search box, as if typed: the subject shows it
+	-- and the server is asked whether it is free.
+	local function ask(key: string)
+		local text = PlateText.typed(key) or ""
+		local box = queryBox
+		if box and box.Parent then
+			box.Text = text -- its Text signal runs the search
+		else
+			query = text
+			search()
+		end
+	end
+
 	local function plateEntry(key: string, name: string): Types.Entry
 		return {
 			key = key,
@@ -274,6 +387,7 @@ function Plates.new(shell: Page.Shell, remotes: Folder): Page.Page
 		setView = function(id: string)
 			if id ~= style and HINTS[id] then
 				style = id
+				tier = nil
 				shell.fill()
 				search()
 			end
@@ -289,9 +403,19 @@ function Plates.new(shell: Page.Shell, remotes: Folder): Page.Page
 			for _, k in ownedKeys() do
 				table.insert(out, plateEntry(k, shown(k)))
 			end
+			-- The shelf: plates for sale, after your own.
+			for _, k in shelf() do
+				local e = plateEntry(k, PlateText.typed(k) or k)
+				e.price = PlateText.price(k) or 0
+				table.insert(out, e)
+			end
 			return out
 		end,
 		stateOf = function(e: Types.Entry): Types.EntryState
+			if isIdea(e.key) then
+				-- For sale: its price; chosen while it is the one asked for.
+				return { chosen = typed.key == e.key, disabled = false, word = money(e.price), kind = "price" }
+			end
 			local on = if e.key == "" then equipped() == nil else equipped() == e.key
 			return {
 				chosen = on,
@@ -301,6 +425,10 @@ function Plates.new(shell: Page.Shell, remotes: Folder): Page.Page
 			}
 		end,
 		tap = function(e: Types.Entry)
+			if isIdea(e.key) then
+				ask(e.key)
+				return
+			end
 			local on = if e.key == "" then equipped() == nil else equipped() == e.key
 			if on then
 				return
@@ -411,6 +539,7 @@ function Plates.new(shell: Page.Shell, remotes: Folder): Page.Page
 				box.Position = UDim2.fromOffset(if touch then 31 else 35, 0)
 				box.Size = UDim2.new(1, -(if touch then 38 else 44), 1, 0)
 				box.Parent = field
+				queryBox = box
 				box:GetPropertyChangedSignal("Text"):Connect(function()
 					if box.Text ~= query then
 						query = box.Text
@@ -430,28 +559,111 @@ function Plates.new(shell: Page.Shell, remotes: Folder): Page.Page
 				line.Position = UDim2.fromOffset(4, 0)
 				statusLabel = line
 				paintStatus()
+				-- A PC's price tiers under the box: what a plate of the style
+				-- costs by its digits. On the SHELF a chip narrows the shelf
+				-- to its tier (again: all of them); on the COUNTER they are
+				-- to read. A phone has no room for the row: its shelf plates
+				-- carry their own prices.
+				if not touch then
+					local shelfLook = ShopLooks.current().id == "shelf"
+					local chips = Kit.frame(f, "Tiers")
+					chips.LayoutOrder = 2
+					chips.Size = UDim2.new(1, 0, 0, 30)
+					Kit.list(chips, false, 8, Enum.VerticalAlignment.Center)
+					for i, t in tiers(style) do
+						local chip = Instance.new("TextButton")
+						chip.Name = "Tier_" .. t.digits
+						chip.LayoutOrder = i
+						chip.AutoButtonColor = false
+						chip.Text = ""
+						chip.BorderSizePixel = 0
+						chip.BackgroundColor3 = Color3.new(1, 1, 1)
+						chip.BackgroundTransparency = 0.95
+						chip.AutomaticSize = Enum.AutomaticSize.X
+						chip.Size = UDim2.fromOffset(0, 28)
+						Kit.corner(chip, 8)
+						local on = shelfLook and tier == t.digits
+						local edge = Kit.stroke(chip, if on then Kit.C.green else Color3.new(1, 1, 1), if on then 2 else 1, if on then 0 else 0.88)
+						Kit.pad(chip, 0, 10, 0, 10)
+						Kit.list(chip, false, 6, Enum.VerticalAlignment.Center)
+						local word = Kit.text(chip, "Digits", `{t.digits} {if t.digits == 1 then "DIGIT" else "DIGITS"}`, 11, Enum.FontWeight.ExtraBold, true, if on then Kit.C.text else Kit.C.sub)
+						word.AutomaticSize = Enum.AutomaticSize.X
+						word.Size = UDim2.fromScale(0, 1)
+						word.TextTruncate = Enum.TextTruncate.None
+						local price = Kit.text(chip, "Price", money(t.price), 14, Enum.FontWeight.SemiBold, false, Parts.C.sodium)
+						price.FontFace = Parts.num()
+						price.LayoutOrder = 1
+						price.AutomaticSize = Enum.AutomaticSize.X
+						price.Size = UDim2.fromScale(0, 1)
+						price.TextTruncate = Enum.TextTruncate.None
+						chip.Parent = chips
+						if shelfLook then
+							chip.Activated:Connect(function()
+								if shell.busy() then
+									return
+								end
+								shell.sound("tab")
+								tier = if tier == t.digits then nil else t.digits
+								shell.fill()
+								shell.refresh()
+							end)
+							Hover.watch(chip, function(over: boolean)
+								if not on then
+									chip.BackgroundTransparency = if over then 0.95 - Kit.LIFT else 0.95
+									edge.Transparency = if over then 0.7 else 0.88
+								end
+							end)
+						else
+							chip.Active = false
+						end
+					end
+					local rule = Kit.text(chips, "Repeat", `Repeats (77, AAA) cost x{PlateConfig.repeatMultiplier}`, 11, Enum.FontWeight.SemiBold, false, Kit.C.faint)
+					rule.LayoutOrder = 99
+					rule.AutomaticSize = Enum.AutomaticSize.X
+					rule.Size = UDim2.fromScale(0, 1)
+					rule.TextTruncate = Enum.TextTruncate.None
+				end
 				return { root = f, fills = false }
 			end
 		end,
-		stage = function(frame: Frame, touch: boolean): Page.Stage
-			-- The plate, big, on a soft light; level with the bottom row a
-			-- line saying what owning one means.
-			local rowH = if touch then 52 else 60
+		stage = function(frame: Frame, touch: boolean, form: Page.StageForm?): Page.Stage
+			-- The plate, big, on a soft light; under it a line saying what
+			-- owning one means. In a tray (GRID) the plate at the left, the
+			-- line under the name the layout draws.
+			local tray = form == "tray"
+			local footH = Page.stageFoot(touch)
 			local holder = Kit.frame(frame, "Plate")
 			holder.Size = UDim2.fromScale(1, 1)
 			local spot = Kit.image(holder, "Spot", Art.spot, Kit.C.spot, 0.25)
 			spot.AnchorPoint = Vector2.new(0.5, 0.5)
-			spot.Position = UDim2.new(0.5, 0, 0.5, -math.floor(rowH / 2))
-			spot.Size = UDim2.fromScale(1, 1.1)
 			local art = Kit.frame(holder, "Art")
 			art.AnchorPoint = Vector2.new(0.5, 0.5)
-			art.Position = UDim2.new(0.5, 0, 0.5, -math.floor(rowH / 2))
-			art.Size = UDim2.new(0.74, 0, 1, -(rowH + 56))
 			local line = Kit.text(holder, "Line", "Plates are yours alone: nobody else can own the same one", if touch then 11 else 13, Enum.FontWeight.SemiBold, false, Kit.C.sub)
-			line.AnchorPoint = Vector2.new(0.5, 1)
-			line.Position = UDim2.new(0.5, 0, 1, -math.floor((rowH - 14) / 2))
-			line.Size = UDim2.new(1, 0, 0, if touch then 14 else 16)
-			line.TextXAlignment = Enum.TextXAlignment.Center
+			if tray then
+				local w = Page.TRAY.pictureW
+				spot.Position = UDim2.new(0, w / 2, 0.5, 0)
+				spot.Size = UDim2.new(0, w * 1.1, 1.3, 0)
+				art.Position = UDim2.new(0, w / 2, 0.5, 0)
+				art.Size = UDim2.new(0, w - 16, 1, -18)
+				local x = w + Page.TRAY.gap
+				line.Position = UDim2.fromOffset(x, Page.TRAY.headH + 4)
+				line.Size = UDim2.new(0, Page.TRAY.textW, 1, -(Page.TRAY.headH + 6))
+				line.TextWrapped = true
+				line.TextYAlignment = Enum.TextYAlignment.Top
+			else
+				spot.Position = UDim2.new(0.5, 0, 0.5, -math.floor(footH / 2))
+				spot.Size = UDim2.fromScale(1, 1.1)
+				art.Position = UDim2.new(0.5, 0, 0.5, -math.floor(footH / 2))
+				art.Size = UDim2.new(0.74, 0, 1, -(footH + 56))
+				local lineH = if touch then 14 else 34
+				line.AnchorPoint = Vector2.new(0.5, 1)
+				line.Position = UDim2.new(0.5, 0, 1, -math.floor((footH - lineH) / 2))
+				line.Size = UDim2.new(1, if touch then 0 else -8, 0, lineH)
+				line.TextXAlignment = Enum.TextXAlignment.Center
+				-- A PC's panel is too narrow for the line whole (it was cut
+				-- at "the same..."): two lines.
+				line.TextWrapped = not touch
+			end
 			local drawn: string? = nil
 			return {
 				refresh = function()
@@ -473,9 +685,21 @@ function Plates.new(shell: Page.Shell, remotes: Folder): Page.Page
 		end,
 		paint = function() end,
 		shown = function()
+			-- A new shelf each time the shop comes up.
+			table.clear(ideas)
+			tier = nil
 			search()
 		end,
 	}
+
+	-- The shop's look picked in Settings: the list and the chips again.
+	player:GetAttributeChangedSignal(ShopLooks.ATTRIBUTE):Connect(function()
+		tier = nil
+		if shell.showing() == "plates" then
+			shell.fill()
+			shell.refresh()
+		end
+	end)
 
 	for _, name in { "Plates", "PlateEquipped", "PlateDefault" } do
 		player:GetAttributeChangedSignal(name):Connect(function()

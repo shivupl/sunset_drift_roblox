@@ -34,7 +34,8 @@ local Looks = Client:WaitForChild("Garage"):WaitForChild("Looks")
 local Types = require(Looks:WaitForChild("Types"))
 local Parts = require(Looks:WaitForChild("Parts"))
 local Layouts = require(Looks:WaitForChild("Layouts"))
-local Showroom = require(script:WaitForChild("Looks"):WaitForChild("Showroom"))
+local Keys = require(Looks:WaitForChild("Keys"))
+local MenuLooks = require(script:WaitForChild("Looks"):WaitForChild("MenuLooks"))
 local Board = require(script:WaitForChild("Looks"):WaitForChild("Board"))
 local TopBar = require(script.Parent:WaitForChild("TopBar"))
 local GarageSounds = require(Client:WaitForChild("Garage"):WaitForChild("GarageSounds"))
@@ -194,6 +195,9 @@ local function closeSheet(which: Sheet?)
 	end
 end
 
+-- A PC's keyboard for the menu (Keys.bind, in Menu.start).
+local keys: Keys.Bound? = nil
+
 -- A fill asked for while the confirm sheet was up (a plate bought lands
 -- in the Plates attribute before the buy returns): done once it closes,
 -- so the sheet is not torn down mid-purchase.
@@ -213,6 +217,11 @@ local function fill()
 	press = nil
 	table.clear(taps)
 	v.fill()
+	-- The list is new: the keyboard's ring goes with the old one.
+	local k = keys
+	if k then
+		k.reset()
+	end
 end
 
 -- The subject drawn again in the layout's stage.
@@ -224,7 +233,7 @@ local function drawStage()
 	end
 	local v = view
 	if v then
-		stageView = page().stage(v.stage, touch())
+		stageView = page().stage(v.stage, touch(), v.stageForm :: any)
 	end
 end
 
@@ -290,10 +299,11 @@ local openedAt = 0
 -- canvas's "B. Settings": "implement this version that we had planned but
 -- remove the buttons at the bottom"). The screen's layout (Layouts) is
 -- the garage's now.
-local SHOWROOM: Types.Layout = { id = "showroom", name = "SHOWROOM", build = Showroom.build }
+-- A PC has a second look for CARS and PLATES, GRID (MenuLooks; ui-polish,
+-- 2026-11-09), picked in Settings' MENU LAYOUT row.
 local BOARD: Types.Layout = { id = "board", name = "BOARD", build = Board.build }
 local function layoutFor(id: string): Types.Layout
-	return if id == "settings" then BOARD else SHOWROOM
+	return if id == "settings" then BOARD else MenuLooks.current()
 end
 
 local function choosePage(id: string)
@@ -347,6 +357,32 @@ local function clearance(g: ScreenGui): number?
 	end
 	local s = Parts.scaleFor(touch(), Parts.screen(g))
 	return math.max(0, (foot - g.AbsolutePosition.Y) / s)
+end
+
+-- The legend's line for the page showing: what the keyboard does here.
+local function keyHints(): { Types.KeyHint }
+	local nextTab = ""
+	for i, id in ORDER do
+		if id == pageId then
+			nextTab = pages[ORDER[i % #ORDER + 1]].tab.label
+		end
+	end
+	local out: { Types.KeyHint } = {}
+	if pageId == "cars" then
+		table.insert(out, { keys = { "ARROWS" }, word = "BROWSE" })
+		table.insert(out, { keys = { "ENTER" }, word = "SPAWN" })
+		table.insert(out, { keys = { "1-5" }, word = "FILTER" })
+		if hooks and hooks.customize then
+			table.insert(out, { keys = { "C" }, word = "CUSTOMIZE" })
+		end
+	elseif pageId == "plates" then
+		table.insert(out, { keys = { "ARROWS" }, word = "BROWSE" })
+		table.insert(out, { keys = { "ENTER" }, word = "PICK / BUY" })
+		table.insert(out, { keys = { "1-4" }, word = "STYLE" })
+	end
+	table.insert(out, { keys = { "E" }, word = nextTab })
+	table.insert(out, { keys = { "M" }, word = "CLOSE" })
+	return out
 end
 
 local function makeCtx(g: ScreenGui, cash: ScreenGui): Types.Ctx
@@ -476,6 +512,8 @@ local function makeCtx(g: ScreenGui, cash: ScreenGui): Types.Ctx
 		end,
 		-- Under a simulated screen the coins are not where the layout is.
 		coins = if Parts.screen(g) == g.AbsoluteSize then Parts.coinAnchor(g, cash) else nil,
+		-- A PC's keys for the page showing (Keys.bind in Menu.start).
+		keys = if touch() then nil else keyHints,
 	}
 end
 
@@ -856,6 +894,36 @@ function Menu.start(h: Page.Hooks, remotes: Folder)
 		table.insert(tabs, pages[id].tab)
 	end
 	bindInput()
+	-- A PC's keyboard (Looks/Keys): the arrows pick a car as they go (it
+	-- costs nothing); on PLATES they move a ring, since a tap there fits a
+	-- plate. C is CUSTOMIZE on the car picked.
+	keys = Keys.bind("Menu", {
+		live = function()
+			return isOpen and view ~= nil
+		end,
+		view = function()
+			return view
+		end,
+		ctx = function()
+			return ctxNow
+		end,
+		sheet = function()
+			local sh = sheet
+			return if sh then sh.ui else nil
+		end,
+		browse = function()
+			return pageId == "cars"
+		end,
+		letters = {
+			[Enum.KeyCode.C] = function()
+				local c = ctxNow
+				local fn = if c then c.act.customize else nil
+				if fn and pageId == "cars" then
+					fn()
+				end
+			end,
+		},
+	})
 
 	-- A new screen size, Studio's phone mode or a new layout lays it out
 	-- again; a new HUD finish or version redraws the coins to match it.
@@ -871,11 +939,13 @@ function Menu.start(h: Page.Hooks, remotes: Folder)
 			end
 		end)
 	end
-	player:GetAttributeChangedSignal(Layouts.ATTRIBUTE):Connect(function()
-		if isOpen then
-			build(false)
-		end
-	end)
+	for _, name in { Layouts.ATTRIBUTE, MenuLooks.ATTRIBUTE } do
+		player:GetAttributeChangedSignal(name):Connect(function()
+			if isOpen then
+				build(false)
+			end
+		end)
+	end
 	for _, name in { "HudVariant", "HudLayout" } do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			if isOpen then

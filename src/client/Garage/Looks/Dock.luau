@@ -13,6 +13,8 @@ local Kit = require(script.Parent.Parent.Parent:WaitForChild("CarPicker"):WaitFo
 local CarArt = require(script.Parent.Parent.Parent:WaitForChild("CarPicker"):WaitForChild("Art"))
 local Types = require(script.Parent:WaitForChild("Types"))
 local Parts = require(script.Parent:WaitForChild("Parts"))
+local Keys = require(script.Parent:WaitForChild("Keys"))
+local Hover = require(script.Parent.Parent.Parent:WaitForChild("Hover"))
 
 local Dock = {}
 
@@ -66,6 +68,9 @@ function Dock.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			ctx.act.extra()
 		end
 	end)
+	Hover.watch(extra, function(over: boolean)
+		extra.BackgroundTransparency = if over then 0.92 - Kit.LIFT else 0.92
+	end)
 
 	local note = Parts.note(body, if touch then 11 else 13)
 	note.LayoutOrder = 2
@@ -81,7 +86,10 @@ function Dock.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local block = math.floor((inner - Parts.LIST_PAD_X - gapB * (cols - 1)) / cols)
 	local m: Parts.BoxMetrics = if touch
 		then { name = 11, word = 10, swatch = 56, rows = false, inline = false, block = block }
-		else { name = 13, word = 11, swatch = 64, rows = false, inline = false, block = block }
+		-- A PC's blocks carry the price on SHOWCASE's band (the owner,
+		-- 2026-10-14: "do boxes band for prices"; DOCK had kept the plain
+		-- word, 11 px of sodium under the name, until ui-polish).
+		else { name = 13, word = 11, swatch = 64, rows = false, inline = false, block = block, band = true }
 	local items = Parts.items(body, ctx, cols, cols, block, block, gapB, m)
 	items.root.LayoutOrder = 4
 	items.root.Size = UDim2.fromScale(1, 0)
@@ -168,6 +176,23 @@ function Dock.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local subs: Parts.Picker? = nil
 	local heading: Frame? = nil
 	local form: Types.Form? = nil
+	-- A PC's keys: a line over the dock's right end, under the car
+	-- (Keys.legend).
+	local legend: Frame? = nil
+	local function drawLegend()
+		local old = legend
+		legend = nil
+		if old then
+			old:Destroy()
+		end
+		local hints = if ctx.keys and not touch then ctx.keys() else nil
+		if hints and #hints > 0 then
+			local l = Keys.legend(root, hints)
+			l.AnchorPoint = Vector2.new(1, 1)
+			l.Position = UDim2.fromOffset(room.X - M - 4, room.Y - dockH - 2 * M)
+			legend = l
+		end
+	end
 
 	local function fill()
 		local s, hd, f = subs, heading, form
@@ -181,6 +206,7 @@ function Dock.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			f.root:Destroy()
 		end
 		subs, heading, form = nil, nil, nil
+		drawLegend()
 		local defs = ctx.views()
 		if #defs > 1 then
 			subs = Parts.slants(subHolder, ctx, defs, subH, if touch then 11 else 13, 5, nil)
@@ -255,6 +281,8 @@ function Dock.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		fill = fill,
 		refresh = refresh,
 		pop = items.pop,
+		cols = items.cols,
+		focus = items.focus,
 		destroy = function()
 			root:Destroy()
 		end,

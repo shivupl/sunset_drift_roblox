@@ -18,8 +18,16 @@ local CarArt = require(Client:WaitForChild("CarPicker"):WaitForChild("Art"))
 local Looks = Client:WaitForChild("Garage"):WaitForChild("Looks")
 local Types = require(Looks:WaitForChild("Types"))
 local Parts = require(Looks:WaitForChild("Parts"))
+local Keys = require(Looks:WaitForChild("Keys"))
+local Hover = require(Client:WaitForChild("Hover"))
+local Page = require(script.Parent.Parent:WaitForChild("Page"))
 
 local Showroom = {}
+
+-- A PC's measures, drawing pixels at the 1280x664 reference (Parts.REF_PC):
+-- the two panels' width together, the subject panel's, the strip left
+-- under them for the key legend, and how many cards and blocks across.
+Showroom.PC = { width = 1232, left = 380, foot = 40, cards = 3, blocks = 5 }
 
 local function tabOf(ctx: Types.Ctx, id: string): Types.TabDef?
 	for _, t in ctx.tabs do
@@ -30,8 +38,82 @@ local function tabOf(ctx: Types.Ctx, id: string): Types.TabDef?
 	return nil
 end
 
+-- The CARS | PLATES switch: a dark track, the page showing a green half
+-- with its Arabic. Returns its painter (the page showing lit). GRID draws
+-- the same one.
+function Showroom.switch(parent: GuiObject, ctx: Types.Ctx): () -> ()
+	local touch = ctx.touch
+	type Half = { b: TextButton, word: TextLabel, ar: TextLabel }
+	local halves: { [string]: Half } = {}
+	local track = Kit.frame(parent, "Switch", Color3.new(0, 0, 0), 0.55)
+	track.AutomaticSize = Enum.AutomaticSize.X
+	track.Size = UDim2.fromOffset(0, if touch then 34 else 40)
+	track.AnchorPoint = Vector2.new(0, 0.5)
+	track.Position = UDim2.fromScale(0, 0.5)
+	Kit.corner(track, 10)
+	Kit.stroke(track, Color3.new(1, 1, 1), 1, 0.92)
+	Kit.pad(track, 3, 3, 3, 3)
+	Kit.list(track, false, 2, Enum.VerticalAlignment.Center)
+	for i, id in { "cars", "plates" } do
+		local d = tabOf(ctx, id)
+		if d then
+			local b = Instance.new("TextButton")
+			b.Name = "Half_" .. id
+			b.LayoutOrder = i
+			b.AutoButtonColor = false
+			b.BorderSizePixel = 0
+			b.Text = ""
+			b.BackgroundColor3 = Color3.new(1, 1, 1)
+			b.BackgroundTransparency = 1
+			b.AutomaticSize = Enum.AutomaticSize.X
+			b.Size = UDim2.fromScale(0, 1)
+			Kit.corner(b, 8)
+			Kit.pad(b, 0, if touch then 12 else 14, 0, if touch then 12 else 14)
+			Kit.list(b, false, 6, Enum.VerticalAlignment.Center)
+			local word = Kit.text(b, "Word", d.label, if touch then 14 else 17, Enum.FontWeight.Heavy, true)
+			word.AutomaticSize = Enum.AutomaticSize.X
+			word.Size = UDim2.fromScale(0, 1)
+			word.TextTruncate = Enum.TextTruncate.None
+			local ar = Kit.text(b, "Arabic", d.arabic, Parts.arabicSize(if touch then 11 else 13), Enum.FontWeight.Bold, false, Parts.C.sand)
+			ar.LayoutOrder = 1
+			ar.AutomaticSize = Enum.AutomaticSize.X
+			ar.Size = UDim2.fromScale(0, 1)
+			ar.TextTruncate = Enum.TextTruncate.None
+			b.Activated:Connect(function()
+				if not ctx.busy() then
+					ctx.act.tab(id)
+				end
+			end)
+			b.Parent = track
+			halves[id] = { b = b, word = word, ar = ar }
+			-- Under a PC's pointer the idle half's word lifts to white.
+			Hover.watch(b, function(over: boolean)
+				if b.BackgroundTransparency == 1 then
+					word.TextColor3 = if over then Kit.C.text else Kit.C.tabInk
+				end
+			end)
+		end
+	end
+	return function()
+		local id = ctx.tab()
+		for key, hf in halves do
+			local on = key == id
+			hf.b.BackgroundTransparency = if on then 0 else 1
+			local g = hf.b:FindFirstChildOfClass("UIGradient")
+			if g then
+				g:Destroy()
+			end
+			if on then
+				Kit.gradient(hf.b, Kit.C.greenTop, Kit.C.greenBottom)
+			end
+			hf.word.TextColor3 = if on then Kit.C.inUseInk else Kit.C.tabInk
+			hf.ar.TextColor3 = if on then Kit.C.inUseInk else Parts.C.sand
+		end
+	end
+end
+
 -- A CUSTOMIZE: the garage's icon in green and the word.
-local function customizeInner(parent: GuiObject, size: number, iconSize: number)
+function Showroom.customizeInner(parent: GuiObject, size: number, iconSize: number)
 	local row = Kit.frame(parent, "Row")
 	row.Size = UDim2.fromScale(1, 1)
 	row.ZIndex = parent.ZIndex + 1
@@ -51,12 +133,16 @@ function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local touch = ctx.touch
 	local root, room = Parts.root(gui, ctx, "Showroom")
 	local scale = Parts.scaleFor(touch, ctx.screen)
-	local w = if touch then math.min(748, room.X - 16) else math.min(1060, room.X - 40)
+	-- A PC's panels take the screen (ui-polish, 2026-11-09): 1232 wide and
+	-- down to the key legend's strip, where they were 1060x604 with 110 px
+	-- left empty each side and 80 under them on a 1280x664 screen; the
+	-- cards go three across (two before), so nine cars show where six did.
+	local w = if touch then math.min(748, room.X - 16) else math.min(Showroom.PC.width, room.X - 48)
 	-- Under the phone's top row, which stays up (ctx.top).
 	local y0 = (if touch then 8 else 12) + math.ceil(ctx.top or 0)
-	local h = if touch then room.Y - y0 - 8 else math.min(604, room.Y - y0 - 12)
+	local h = if touch then room.Y - y0 - 8 else room.Y - y0 - Showroom.PC.foot
 	local gap = if touch then 8 else 10
-	local leftW = if touch then 262 else 360
+	local leftW = if touch then 262 else Showroom.PC.left
 	local x0 = math.floor((room.X - w) / 2)
 	local pad = if touch then 10 else 16
 	local actionH = if touch then 44 else 52
@@ -75,8 +161,7 @@ function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- The page draws the subject's stats in a row at its stage's foot
 	-- (Cars.stage's rowH); the box is the room over that row, down from
 	-- the head to the action.
-	local rowH = if touch then 52 else 60
-	local under = rowH + 6
+	local under = Page.stageFoot(touch) + 6
 
 	-- The name, chip and star in a row over the box.
 	local head = Kit.frame(left, "Head")
@@ -130,13 +215,15 @@ function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	pill.BorderSizePixel = 0
 	pill.BackgroundColor3 = Kit.C.chip
 	pill.BackgroundTransparency = 0.14
-	pill.AnchorPoint = Vector2.new(1, 1)
-	pill.Position = UDim2.new(1, -6, 1, -(under + 6))
+	-- A phone's in the box's bottom right; a PC's in its top right, clear
+	-- of the car and of the blurb under the box.
+	pill.AnchorPoint = if touch then Vector2.new(1, 1) else Vector2.new(1, 0)
+	pill.Position = if touch then UDim2.new(1, -6, 1, -(under + 6)) else UDim2.new(1, -8, 0, 8)
 	pill.Size = UDim2.fromOffset(if touch then 108 else 128, if touch then 26 else 30)
 	pill.ZIndex = 5
 	Kit.corner(pill, if touch then 13 else 15)
 	Kit.stroke(pill, Kit.C.green, 1, 0.3)
-	customizeInner(pill, if touch then 9 else 11, if touch then 22 else 26)
+	Showroom.customizeInner(pill, if touch then 9 else 11, if touch then 22 else 26)
 	pill.Parent = stage
 	pill.Visible = ctx.act.customize ~= nil
 	pill.Activated:Connect(function()
@@ -144,6 +231,9 @@ function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		if fn and not ctx.busy() then
 			fn()
 		end
+	end)
+	Hover.watch(pill, function(over: boolean)
+		pill.BackgroundTransparency = if over then 0 else 0.14
 	end)
 
 	-- The action.
@@ -177,53 +267,7 @@ function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	titleHolder.LayoutOrder = 1
 	titleHolder.AutomaticSize = Enum.AutomaticSize.X
 	titleHolder.Size = UDim2.fromOffset(0, headH)
-	type Half = { b: TextButton, word: TextLabel, ar: TextLabel }
-	local halves: { [string]: Half } = {}
-	do
-		local track = Kit.frame(titleHolder, "Switch", Color3.new(0, 0, 0), 0.55)
-		track.AutomaticSize = Enum.AutomaticSize.X
-		track.Size = UDim2.fromOffset(0, if touch then 34 else 40)
-		track.AnchorPoint = Vector2.new(0, 0.5)
-		track.Position = UDim2.fromScale(0, 0.5)
-		Kit.corner(track, 10)
-		Kit.stroke(track, Color3.new(1, 1, 1), 1, 0.92)
-		Kit.pad(track, 3, 3, 3, 3)
-		Kit.list(track, false, 2, Enum.VerticalAlignment.Center)
-		for i, id in { "cars", "plates" } do
-			local d = tabOf(ctx, id)
-			if d then
-				local b = Instance.new("TextButton")
-				b.Name = "Half_" .. id
-				b.LayoutOrder = i
-				b.AutoButtonColor = false
-				b.BorderSizePixel = 0
-				b.Text = ""
-				b.BackgroundColor3 = Color3.new(1, 1, 1)
-				b.BackgroundTransparency = 1
-				b.AutomaticSize = Enum.AutomaticSize.X
-				b.Size = UDim2.fromScale(0, 1)
-				Kit.corner(b, 8)
-				Kit.pad(b, 0, if touch then 12 else 14, 0, if touch then 12 else 14)
-				Kit.list(b, false, 6, Enum.VerticalAlignment.Center)
-				local word = Kit.text(b, "Word", d.label, if touch then 14 else 17, Enum.FontWeight.Heavy, true)
-				word.AutomaticSize = Enum.AutomaticSize.X
-				word.Size = UDim2.fromScale(0, 1)
-				word.TextTruncate = Enum.TextTruncate.None
-				local ar = Kit.text(b, "Arabic", d.arabic, Parts.arabicSize(if touch then 11 else 13), Enum.FontWeight.Bold, false, Parts.C.sand)
-				ar.LayoutOrder = 1
-				ar.AutomaticSize = Enum.AutomaticSize.X
-				ar.Size = UDim2.fromScale(0, 1)
-				ar.TextTruncate = Enum.TextTruncate.None
-				b.Activated:Connect(function()
-					if not ctx.busy() then
-						ctx.act.tab(id)
-					end
-				end)
-				b.Parent = track
-				halves[id] = { b = b, word = word, ar = ar }
-			end
-		end
-	end
+	local paintNav = Showroom.switch(titleHolder, ctx)
 	local spacer = Kit.frame(header, "Spacer")
 	spacer.LayoutOrder = 2
 	spacer.Size = UDim2.fromOffset(0, 1)
@@ -267,15 +311,23 @@ function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	note.LayoutOrder = 3
 
 	-- The lists: the cars' cards, or the page's blocks (the plates).
-	local cards = Parts.cards(right, ctx, 2, if touch then 104 else 138, if touch then 8 else 10)
+	local cards = Parts.cards(right, ctx, if touch then 2 else Showroom.PC.cards, if touch then 104 else 138, if touch then 8 else 10)
 	cards.root.LayoutOrder = 5
 	cards.root.Size = UDim2.fromScale(1, 0)
 	Kit.fill(cards.root)
-	local block = math.floor((inner - Parts.LIST_PAD_X - Parts.railRoom("rail") - gap) / 2)
+	-- A PC's blocks five across, so two rows of the plate shop's shelf show
+	-- under its search box (one plate was a 264 px block alone in a 564 px
+	-- panel).
+	-- A phone's are three across (ui-polish): two were 150 px blocks in a
+	-- list 130 px tall under the plates' search box, so every block was cut
+	-- above its name and price; three are 93, one row whole. A PC's carry
+	-- the price on the garage's band.
+	local across = if touch then 3 else Showroom.PC.blocks
+	local block = math.floor((inner - Parts.LIST_PAD_X - Parts.railRoom("rail") - gap * (across - 1)) / across)
 	local m: Parts.BoxMetrics = if touch
 		then { name = 11, word = 10, swatch = 54, rows = false, inline = false, block = block, scroller = "rail", fitRows = true }
-		else { name = 13, word = 11, swatch = 60, rows = false, inline = false, block = block, scroller = "rail", fitRows = true }
-	local items = Parts.items(right, ctx, 2, 2, block, block, gap, m)
+		else { name = 13, word = 11, swatch = 60, rows = false, inline = false, block = block, scroller = "rail", fitRows = true, band = true }
+	local items = Parts.items(right, ctx, across, across, block, block, gap, m)
 	items.root.LayoutOrder = 5
 	items.root.Size = UDim2.fromScale(1, 0)
 	Kit.fill(items.root)
@@ -283,21 +335,20 @@ function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local subs: Parts.Picker? = nil
 	local form: Types.Form? = nil
 	local searchBox: Frame? = nil
-
-	local function paintNav()
-		local id = ctx.tab()
-		for key, hf in halves do
-			local on = key == id
-			hf.b.BackgroundTransparency = if on then 0 else 1
-			local g = hf.b:FindFirstChildOfClass("UIGradient")
-			if g then
-				g:Destroy()
-			end
-			if on then
-				Kit.gradient(hf.b, Kit.C.greenTop, Kit.C.greenBottom)
-			end
-			hf.word.TextColor3 = if on then Kit.C.inUseInk else Kit.C.tabInk
-			hf.ar.TextColor3 = if on then Kit.C.inUseInk else Parts.C.sand
+	-- A PC's keys, a line under the panels (Keys.legend).
+	local legend: Frame? = nil
+	local function drawLegend()
+		local old = legend
+		legend = nil
+		if old then
+			old:Destroy()
+		end
+		local hints = if ctx.keys and not touch then ctx.keys() else nil
+		if hints and #hints > 0 then
+			local l = Keys.legend(root, hints)
+			l.AnchorPoint = Vector2.new(0.5, 0.5)
+			l.Position = UDim2.fromOffset(math.floor(room.X / 2), y0 + h + math.floor((room.Y - y0 - h) / 2))
+			legend = l
 		end
 	end
 
@@ -314,6 +365,7 @@ function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		end
 		subs, form, searchBox = nil, nil, nil
 		paintNav()
+		drawLegend()
 		local defs = ctx.views()
 		if #defs > 1 then
 			subs = Parts.slants(subHolder, ctx, defs, subH, if touch then 10 else 13, if touch then 4 else 6)
@@ -396,6 +448,16 @@ function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		pop = function(key: string)
 			cards.pop(key)
 			items.pop(key)
+		end,
+		cols = function(): number
+			return if cards.root.Visible then cards.cols() else items.cols()
+		end,
+		focus = function(key: string?, quiet: boolean?)
+			if cards.root.Visible then
+				cards.focus(key, quiet)
+			else
+				items.focus(key, quiet)
+			end
 		end,
 		destroy = function()
 			root:Destroy()

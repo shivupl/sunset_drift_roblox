@@ -22,6 +22,7 @@ local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("U
 local Client = script.Parent.Parent.Parent
 local CarPicker = Client:WaitForChild("CarPicker")
 local Kit = require(CarPicker:WaitForChild("Kit"))
+local Hover = require(Client:WaitForChild("Hover"))
 local Art = require(CarPicker:WaitForChild("Art"))
 local UIKit = require(Client:WaitForChild("UIKit"))
 local LayoutD = require(Client:WaitForChild("HudLab"):WaitForChild("LayoutD"))
@@ -222,7 +223,8 @@ function Parts.coinAnchor(panel: ScreenGui, cash: ScreenGui): Vector2
 	local h = cash.AbsoluteSize.Y
 	local right = cash.AbsolutePosition.X + cash.AbsoluteSize.X - LayoutD.EDGE_R * h - panel.AbsolutePosition.X
 	local inset = GuiService:GetGuiInset()
-	return Vector2.new(right, (LayoutD.CASH_Y + LayoutD.CASH_H) * h - inset.Y)
+	local cashH, cashY = LayoutD.cash()
+	return Vector2.new(right, (cashY + cashH) * h - inset.Y)
 end
 
 -- A square dark button: an icon from the sheet, or a glyph, and maybe a
@@ -260,6 +262,9 @@ function Parts.square(parent: Instance, name: string, w: number, h: number, icon
 		l.TextTruncate = Enum.TextTruncate.None
 	end
 	b.Parent = parent
+	Hover.watch(b, function(over: boolean)
+		b.BackgroundTransparency = if over then 0.92 - Kit.LIFT else 0.92
+	end)
 	return b
 end
 
@@ -300,6 +305,9 @@ function Parts.exit(parent: Instance, w: number, h: number, size: number, indent
 	t.AutomaticSize = Enum.AutomaticSize.X
 	t.Size = UDim2.fromScale(0, 1)
 	t.TextTruncate = Enum.TextTruncate.None
+	Hover.watch(b, function(over: boolean)
+		b.ImageColor3 = if over then Kit.C.graphiteLift else Parts.C.graphite
+	end)
 	return b
 end
 
@@ -393,7 +401,47 @@ export type Box = {
 	paint: (state: Types.EntryState) -> (),
 	press: (down: boolean) -> (),
 	pop: () -> (),
+	-- The keyboard's ring round it (Parts.focusRing).
+	focus: (on: boolean) -> (),
+	-- Told as a PC's pointer comes over the box and leaves it (set by the
+	-- list, for Ctx.peek).
+	hover: ((over: boolean) -> ())?,
 }
+
+-- The ring the keyboard's arrows move from item to item on a PC
+-- (ui-polish, 2026-11-09; UI_SYSTEM.md: focus is 2 px in the lamp's lens
+-- colour): round a box or a card, out of sight until `on`.
+function Parts.focusRing(root: GuiObject, radius: number): (on: boolean) -> ()
+	local ring = Kit.frame(root, "Focus")
+	ring.Position = UDim2.fromOffset(-2, -2)
+	ring.Size = UDim2.new(1, 4, 1, 4)
+	ring.ZIndex = 9
+	ring.Visible = false
+	Kit.corner(ring, radius)
+	Kit.stroke(ring, Color3.fromHex("#FFECC8"), 2, 0)
+	return function(on: boolean)
+		ring.Visible = on
+	end
+end
+
+-- Scrolls `scroll` so `box` is whole in its window (the keyboard's arrows
+-- took the ring to it). `scale`: the layout's UIScale.
+function Parts.reveal(scroll: ScrollingFrame, box: GuiObject, scale: number)
+	local top = scroll.AbsolutePosition.Y
+	local bottom = top + scroll.AbsoluteSize.Y
+	local y0 = box.AbsolutePosition.Y
+	local y1 = y0 + box.AbsoluteSize.Y
+	local d = 0
+	if y0 < top + 2 then
+		d = y0 - top - 6
+	elseif y1 > bottom - 2 then
+		d = y1 - bottom + 6
+	end
+	if d ~= 0 then
+		local limit = math.max(0, scroll.AbsoluteCanvasSize.Y - scroll.AbsoluteWindowSize.Y)
+		scroll.CanvasPosition = Vector2.new(scroll.CanvasPosition.X, math.clamp(scroll.CanvasPosition.Y + d / scale, 0, limit))
+	end
+end
 
 local ASPECT: { [string]: number } = { row = 1.6, wide = 2.2, car = 1.8 }
 
@@ -570,18 +618,34 @@ function Parts.box(parent: Instance, e: Types.Entry, m: BoxMetrics): Box
 	root.Parent = parent
 
 	local quick = TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-	return {
+	-- Under a PC's pointer a box that can be picked shows a brighter edge.
+	local isChosen, isOff, isOver = false, false, false
+	local function paintEdge()
+		edge.Image = if isChosen then Art.tileEdgeThick else Art.tileEdge
+		if isChosen then
+			edgeFade.Color = ColorSequence.new(Kit.C.greenTop, Kit.C.greenBottom)
+			edgeFade.Transparency = NumberSequence.new(0)
+		else
+			edgeFade.Color = ColorSequence.new(Color3.new(1, 1, 1))
+			edgeFade.Transparency = if isOver and not isOff then NumberSequence.new(Kit.EDGE_LIFT[1], Kit.EDGE_LIFT[2]) else NumberSequence.new(0.78, 0.94)
+		end
+	end
+	local box: Box
+	Hover.watch(root, function(over: boolean)
+		isOver = over
+		paintEdge()
+		local fn = box.hover
+		if fn and not isOff then
+			fn(over)
+		end
+	end)
+	box = {
 		root = root,
+		focus = Parts.focusRing(root, 12),
 		paint = function(st: Types.EntryState)
-			local chosen = st.chosen and not st.disabled
-			edge.Image = if chosen then Art.tileEdgeThick else Art.tileEdge
-			if chosen then
-				edgeFade.Color = ColorSequence.new(Kit.C.greenTop, Kit.C.greenBottom)
-				edgeFade.Transparency = NumberSequence.new(0)
-			else
-				edgeFade.Color = ColorSequence.new(Color3.new(1, 1, 1))
-				edgeFade.Transparency = NumberSequence.new(0.78, 0.94)
-			end
+			isChosen = st.chosen and not st.disabled
+			isOff = st.disabled
+			paintEdge()
 			if e.fades then
 				tile.BackgroundTransparency = if st.disabled then 0.6 else 0
 			end
@@ -629,6 +693,7 @@ function Parts.box(parent: Instance, e: Types.Entry, m: BoxMetrics): Box
 			up:Play()
 		end,
 	}
+	return box
 end
 
 -- A block list's sideways padding (half each side): what the panel's width
@@ -915,6 +980,11 @@ export type Items = {
 	fill: (entries: { Types.Entry }) -> (),
 	refresh: () -> (),
 	pop: (key: string) -> (),
+	-- For a PC's arrow keys: how many across it draws now, and the ring
+	-- put round `key`'s box (nil: no ring), scrolled into sight; `quiet`:
+	-- into sight only, no ring.
+	cols: () -> number,
+	focus: (key: string?, quiet: boolean?) -> (),
 }
 function Parts.items(parent: Instance, ctx: Types.Ctx, swatchCols: number, rowCols: number, tileH: number, rowH: number, gap: number, m: BoxMetrics): Items
 	local holder = Kit.frame(parent, "Items")
@@ -1038,6 +1108,12 @@ function Parts.items(parent: Instance, ctx: Types.Ctx, swatchCols: number, rowCo
 			ctx.tap(box.root, scroll, function()
 				ctx.act.entry(e)
 			end, box.press)
+			local peek = ctx.peek
+			if peek then
+				box.hover = function(over: boolean)
+					peek(if over then e else nil)
+				end
+			end
 			table.insert(boxes, { e = e, box = box })
 		end
 		scroll.CanvasPosition = Vector2.zero
@@ -1083,6 +1159,18 @@ function Parts.items(parent: Instance, ctx: Types.Ctx, swatchCols: number, rowCo
 			for _, b in boxes do
 				if b.e.key == key then
 					b.box.pop()
+				end
+			end
+		end,
+		cols = function(): number
+			return math.max(1, grid.AbsoluteCellCount.X)
+		end,
+		focus = function(key: string?, quiet: boolean?)
+			for _, b in boxes do
+				local on = key ~= nil and b.e.key == key
+				b.box.focus(on and not quiet)
+				if on then
+					Parts.reveal(scroll, b.box.root, scale)
 				end
 			end
 		end,
@@ -1136,6 +1224,7 @@ function Parts.cards(parent: Instance, ctx: Types.Ctx, cols: number, cellH: numb
 		then { name = 12, chipH = 17, chipText = 9, starBox = 30, star = 16, imageTop = 16, imageBottom = 14, ring = 112, ringInset = 26 }
 		else { name = 14, chipH = 20, chipText = 10, starBox = 34, star = 19, imageTop = 20, imageBottom = 18, ring = 150, ringInset = 30 }
 	local tiles: { { e: Types.Entry, tile: Kit.Tile } } = {}
+	local rings: { [Frame]: (on: boolean) -> () } = {}
 	return {
 		root = holder,
 		scroll = scroll,
@@ -1144,10 +1233,12 @@ function Parts.cards(parent: Instance, ctx: Types.Ctx, cols: number, cellH: numb
 				t.tile.root:Destroy()
 			end
 			table.clear(tiles)
+			table.clear(rings)
 			for i, e in entries do
 				local car: Kit.Car = { id = e.key, name = e.name, drive = e.chip or "", blurb = "", kg = 0, lengthM = 0, image = e.image }
 				local tile = Kit.tile(scroll, car, m)
 				tile.root.LayoutOrder = i
+				rings[tile.root] = Parts.focusRing(tile.root, 12)
 				local starFn = ctx.act.starEntry
 				if starFn then
 					ctx.tap(tile.star, scroll, function()
@@ -1174,6 +1265,22 @@ function Parts.cards(parent: Instance, ctx: Types.Ctx, cols: number, cellH: numb
 			end
 		end,
 		pop = function() end,
+		cols = function(): number
+			return math.max(1, grid.AbsoluteCellCount.X)
+		end,
+		focus = function(key: string?, quiet: boolean?)
+			local scale = Parts.scaleFor(touch, ctx.screen)
+			for _, t in tiles do
+				local on = key ~= nil and t.e.key == key
+				local ring = rings[t.tile.root]
+				if ring then
+					ring(on and not quiet)
+				end
+				if on then
+					Parts.reveal(scroll, t.tile.root, scale)
+				end
+			end
+		end,
 	}
 end
 
@@ -1303,6 +1410,11 @@ function Parts.words(parent: Instance, ctx: Types.Ctx, defs: { Types.ViewDef }, 
 		end)
 		b.Parent = row
 		items[d.id] = { label = b, bar = bar }
+		Hover.watch(b, function(over: boolean)
+			if not bar.Visible then
+				b.TextColor3 = if over then Kit.C.tabInk else Kit.C.sub
+			end
+		end)
 	end
 	return {
 		root = row,
@@ -1374,6 +1486,12 @@ function Parts.wordRail(parent: Instance, ctx: Types.Ctx, rowH: number, size: nu
 		end)
 		b.Parent = list
 		items[d.id] = { word = w, ar = ar, row = i - 1 }
+		-- Under a PC's pointer a word lifts toward white.
+		Hover.watch(b, function(over: boolean)
+			if w.TextSize == size then
+				w.TextColor3 = if over then Kit.C.tabInk else Kit.C.sub
+			end
+		end)
 	end
 	local current: string? = nil
 	return {
@@ -1452,6 +1570,14 @@ function Parts.dockTabs(parent: Instance, ctx: Types.Ctx, h: number, wOn: number
 		end)
 		b.Parent = row
 		items[d.id] = { b = b, g = g, icon = icon, word = word, ar = ar }
+		-- Under a PC's pointer an idle tab's glass lifts.
+		Hover.watch(b, function(over: boolean)
+			if not g.Enabled then
+				b.ImageTransparency = if over then 0.93 - Kit.LIFT else 0.93
+				icon.ImageColor3 = if over then Kit.C.text else Kit.C.tabInk
+				word.TextColor3 = if over then Kit.C.text else Kit.C.tabInk
+			end
+		end)
 	end
 	local first = true
 	return {
@@ -1529,6 +1655,17 @@ function Parts.action(parent: Instance, ctx: Types.Ctx, w: number, h: number, si
 		end
 	end)
 	b.Parent = parent
+	-- Under a PC's pointer a live action is a step lighter (its colour is
+	-- set again on every paint, so the lift is a tint over it).
+	local base = Parts.C.grey
+	local isOver = false
+	local function tint()
+		b.ImageColor3 = if isOver and live then base:Lerp(Color3.new(1, 1, 1), 0.22) else base
+	end
+	Hover.watch(b, function(over: boolean)
+		isOver = over
+		tint()
+	end)
 	return {
 		root = b,
 		set = function(foot: Types.Foot)
@@ -1538,14 +1675,14 @@ function Parts.action(parent: Instance, ctx: Types.Ctx, w: number, h: number, si
 			b.ImageTransparency = 0
 			t.TextTransparency = 0
 			if a == "buy" then
-				b.ImageColor3 = Parts.C.sodium
+				base = Parts.C.sodium
 				t.TextColor3 = Parts.C.buyInk
 				t.TextStrokeTransparency = 1
 				t.Text = `BUY  <font face="Oswald" weight="bold">{Parts.money(foot.price)}</font>`
 			elseif a == "drive" or a == "wait" then
 				-- Green: go (DRIVE THIS, SPAWN THIS CAR); faded while a
 				-- spawn cools down.
-				b.ImageColor3 = Kit.C.greenTop
+				base = Kit.C.greenTop
 				b.ImageTransparency = if a == "wait" then 0.45 else 0
 				t.TextColor3 = Kit.C.text
 				t.TextTransparency = if a == "wait" then 0.3 else 0
@@ -1553,12 +1690,13 @@ function Parts.action(parent: Instance, ctx: Types.Ctx, w: number, h: number, si
 				t.TextStrokeTransparency = 0.75
 				t.Text = foot.label or "DRIVE THIS"
 			else
-				b.ImageColor3 = Parts.C.grey
+				base = Parts.C.grey
 				b.ImageTransparency = 0.55
 				t.TextColor3 = Kit.C.tabInk
 				t.TextStrokeTransparency = 1
 				t.Text = foot.label or "ON YOUR CAR"
 			end
+			tint()
 		end,
 	}
 end
@@ -1691,7 +1829,9 @@ end
 ------------------------------------------------------------------------
 
 export type SheetInfo = { title: string, name: string, rare: boolean, what: string, price: number, entry: Types.Entry? }
-export type Sheet = { holder: Frame, update: (cash: number, working: boolean) -> () }
+-- `press`: the sheet's BUY or CANCEL from the keyboard (a PC's Enter and
+-- Backspace), as a click on it.
+export type Sheet = { holder: Frame, update: (cash: number, working: boolean) -> (), press: (which: "buy" | "cancel") -> () }
 
 function Parts.sheet(gui: ScreenGui, ctx: Types.Ctx, info: SheetInfo, onCancel: () -> (), onBuy: () -> ()): Sheet
 	local holder = Kit.frame(gui, "ConfirmSheet")
@@ -1703,6 +1843,8 @@ function Parts.sheet(gui: ScreenGui, ctx: Types.Ctx, info: SheetInfo, onCancel: 
 	UIKit.edgeToEdge(scrim, gui)
 	scrim.Active = true
 	scrim.ZIndex = 20
+	-- What is under the sheet does not answer the pointer (Hover).
+	scrim:SetAttribute(Hover.BLOCK, true)
 	local s = Parts.scaleFor(ctx.touch, ctx.screen)
 	local body = Kit.frame(holder, "Body")
 	body.AnchorPoint = Vector2.new(1, 1)
@@ -1830,18 +1972,33 @@ function Parts.sheet(gui: ScreenGui, ctx: Types.Ctx, info: SheetInfo, onCancel: 
 	buy.Parent = buttons
 
 	local working, lacking = false, false
-	cancel.Activated:Connect(function()
+	local function pressCancel()
 		if not working then
 			onCancel()
 		end
-	end)
-	buy.Activated:Connect(function()
+	end
+	local function pressBuy()
 		if not working and not lacking then
 			onBuy()
 		end
+	end
+	cancel.Activated:Connect(pressCancel)
+	buy.Activated:Connect(pressBuy)
+	Hover.watch(cancel, function(over: boolean)
+		cancel.BackgroundTransparency = if over and not working then 0.92 - Kit.LIFT else 0.92
+	end)
+	Hover.watch(buy, function(over: boolean)
+		buy.ImageColor3 = if over and not working and not lacking then Parts.C.sodiumTop else Parts.C.sodium
 	end)
 	return {
 		holder = holder,
+		press = function(which: "buy" | "cancel")
+			if which == "buy" then
+				pressBuy()
+			else
+				pressCancel()
+			end
+		end,
 		update = function(cash: number, busy: boolean)
 			working = busy
 			local short = info.price - cash

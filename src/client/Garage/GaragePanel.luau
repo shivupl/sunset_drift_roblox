@@ -141,6 +141,7 @@ local FINISH_SHINE_PER_REFLECTANCE = 3
 
 -- The layout is the one every screen follows (Looks/Layouts, ui-flow).
 local Layouts = require(Looks:WaitForChild("Layouts"))
+local Keys = require(Looks:WaitForChild("Keys"))
 
 -- The categories, with their Arabic for the titles (UI_SYSTEM.md "Arabic
 -- with English": section titles are bilingual) and their icon (art/garage).
@@ -884,12 +885,21 @@ local function toast(text: string, kind: "done" | "error" | "info")
 	end
 end
 
+-- A PC's peek: the item the pointer rests on, shown on the turntable car
+-- over the draft without being picked (GarageConfig.peekSeconds).
+local peek: { slot: string, id: string }? = nil
+local peekToken = 0
+
 local function applyPreview()
 	local m = previewModel
 	if not m or not m.Parent then
 		return
 	end
 	local look = draftLook()
+	local pk = peek
+	if pk then
+		setSlot(look, pk.slot :: Slot, pk.id)
+	end
 	local sig = `{carId}|{CarLook.encode(look)}|{look.plate or ""}|{plateKeyFor(look.plate) or ""}`
 	if sig == lastApplied then
 		return
@@ -906,7 +916,30 @@ end
 
 -- A new session of choices (enter, leave, car switch): what was wanted or
 -- sent for the last one is dropped, and its replies are ignored.
+-- The pointer came to rest on `e`, or left the items (nil).
+local function setPeek(e: Types.Entry?)
+	peekToken += 1
+	local mine = peekToken
+	local slot = if e then e.slot else nil
+	if not e or slot == nil or sheet ~= nil or not shows(slot) then
+		if peek then
+			peek = nil
+			applyPreview()
+		end
+		return
+	end
+	task.delay(GarageConfig.peekSeconds, function()
+		if mine ~= peekToken or not inside or sheet ~= nil then
+			return
+		end
+		peek = { slot = slot, id = e.key }
+		applyPreview()
+	end)
+end
+
 local function newEpoch()
+	peekToken += 1
+	peek = nil
 	epoch += 1
 	table.clear(want)
 	table.clear(sending)
@@ -1266,6 +1299,9 @@ end
 -- Tabs, sub-tabs and the layout.
 ------------------------------------------------------------------------
 
+-- A PC's keyboard for the garage (Keys.bind, in GaragePanel.start).
+local keys: Keys.Bound? = nil
+
 fillTab = function()
 	local v = view
 	if not v then
@@ -1275,7 +1311,18 @@ fillTab = function()
 	press = nil
 	table.clear(taps)
 	paintCtx = nil
+	-- The boxes go: so does a peek at one of them.
+	peekToken += 1
+	if peek then
+		peek = nil
+		applyPreview()
+	end
 	v.fill()
+	-- The list is new: the keyboard's ring goes with the old one.
+	local k = keys
+	if k then
+		k.reset()
+	end
 end
 
 local function chooseTab(id: string)
@@ -1447,6 +1494,25 @@ local function makeCtx(g: ScreenGui): Types.Ctx
 		busy = function()
 			return sheet ~= nil
 		end,
+		-- A PC's peek: the item under the pointer on the turntable car.
+		peek = if touch then nil else setPeek,
+		-- A PC's keys (Keys.bind in GaragePanel.start), for the legend.
+		keys = if touch
+			then nil
+			else function(): { Types.KeyHint }
+				local out: { Types.KeyHint } = {
+					{ keys = { "ARROWS" }, word = "BROWSE" },
+					{ keys = { "ENTER" }, word = if tab == "cars" then "DRIVE" else "PICK / BUY" },
+				}
+				local n = #views()
+				if n > 1 then
+					table.insert(out, { keys = { "1-" .. n }, word = "VIEW" })
+				end
+				table.insert(out, { keys = { "Q", "E" }, word = "CATEGORY" })
+				table.insert(out, { keys = { "H" }, word = "HIDE" })
+				table.insert(out, { keys = { "BKSP" }, word = "EXIT" })
+				return out
+			end,
 	}
 end
 
@@ -1728,6 +1794,32 @@ function GaragePanel.start(remotes: Folder)
 	GarageView.onEnter = onEnter
 	GarageView.onLeave = onLeave
 	bindInput()
+	-- A PC's keyboard (Looks/Keys). On MY CARS the arrows put each car on
+	-- the turntable as they reach it (it costs nothing); on the items they
+	-- move a ring, since a tap there fits or previews. BACKSPACE is EXIT.
+	keys = Keys.bind("Garage", {
+		live = function()
+			return inside and view ~= nil and not collapsed and not SpawnMenu.isOpen()
+		end,
+		view = function()
+			return view
+		end,
+		ctx = function()
+			return ctxNow
+		end,
+		sheet = function()
+			local sh = sheet
+			return if sh then sh.ui else nil
+		end,
+		browse = function()
+			return tab == "cars"
+		end,
+		back = function()
+			if inside and not sheet then
+				GarageView.leave()
+			end
+		end,
+	})
 	for _, name in { "Cash", "Cosmetics", "Looks", "PlateEquipped", "PlateDefault" } do
 		player:GetAttributeChangedSignal(name):Connect(refresh)
 	end

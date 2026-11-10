@@ -634,6 +634,152 @@ tabs 44 tall with their keys.
   Measured at 1257x683: STORE 98, GARAGE 138, EXIT 116, CAMERA 140, STYLE
   125 wide, all 44 tall, the same as before the fix.
 
+## The PC pass (ui-polish)
+
+The owner, 2026-11-09: "do some research on my game as a whole and try to
+perfect the UI even more for both mobile and PC. i think mobile is a good
+place but PC needs some work still. understand the different aesthetics and
+layouts and make a couple versions if needed. after that work on the shop
+also as well as the garage if needed. for each make a couple variations
+that are equally well thought through".
+
+**The audit** (every screen captured at Studio's 1098x668 as a PC, and at
+844x346 with `ForceTouch` and `ScreenSim` as a phone, before any change):
+
+| Where | What was wrong | Measured |
+|---|---|---|
+| Every PC screen | Nothing answered the pointer: no piece had a hover state, only a press. | 0 `MouseEnter` in the menu, the garage or the top row |
+| Every PC screen | The keyboard did nothing in a menu but M (open) and the garage's H and Esc. | |
+| Every PC screen | The cash tag was a phone's: 0.096 of the screen's height. | 246x64 px; over the menu panel's corner and the garage column's top |
+| Driving, PC | The top row's words washed out on the sky: white (the driving tabs grey) on glass 0.9 see-through. | |
+| CARS, PC | The panels left the screen unused, two cards across. | 1060x604 drawn px of 1280x710: 110 px empty each side, 80 under; 6 cars showing of 12 |
+| CARS, PC | The car's blurb was one line across the box's foot, cut, under the CUSTOMIZE pill. | 76 letters in 281 px: cut at 50 |
+| PLATES, PC | One plate in a block the size of a card, alone in the panel; nothing said what a plate costs before one was typed. | a 264 px block in a 564 px panel |
+| SETTINGS, PC | The third column ran out of the panel's foot (SCREEN LAYOUT hung under it). | 554 px of rows in 516 |
+| SETTINGS, phone | The same, worse: BOARD, CLEAR UI and ARMS hung under the panel over the road, SIDE half out. | 411 px of rows in 266 |
+| Garage DOCK, PC | Its blocks kept the plain price word the owner replaced with the band in SHOWCASE. | an 11 px price under the name |
+
+A phone's screens were otherwise left as the owner has them.
+
+What other games' menus and the writing on them say a PC needs, which the
+audit agrees with: a mouse rests on things, so a hover state says what
+can be pressed (a touch screen's press feedback cannot); a PC shows more
+at once and scans a grid, where a phone pages; keys for everything, shown
+on screen where they act; the way from one screen to the next short
+(CARS to the garage is one press, C); and restraint, the UI quiet so the
+car is the loud thing. A shop offers things to look at, with prices,
+before it asks what you want.
+
+### The pointer (`src/client/Hover.luau`)
+
+On a PC every pressable lifts a step under the pointer: glass 0.08 less
+see-through (`Kit.LIFT`), an outline from its rest (0.76 to 0.93
+see-through, top to bottom) to 0.4 to 0.68 (`Kit.EDGE_LIFT`), a word from
+`sub` to `tabInk` or to white, the green action a step lighter
+(`Kit.C.greenLift`), EXIT's graphite a step up, BUY 22% toward white.
+What is chosen (green) does not lift: it is already the loudest thing.
+One watcher looks under the pointer a few times a second and tells the
+topmost watched piece (not each piece's own MouseEnter: those missed a
+list scrolled under a still pointer, and left cards lit). A confirm
+sheet's dim is marked `HoverBlock`, so nothing under it lifts; a piece
+clipped out of its list's window is not under the pointer. A touch screen
+has no pointer and nothing lifts.
+
+### The keyboard (`Garage/Looks/Keys.luau`)
+
+| Key | The menu | The garage |
+|---|---|---|
+| ARROWS | CARS: picks each car it reaches (picking is free). PLATES: moves a ring. | MY CARS: puts each car on the turntable. Items: moves a ring. |
+| ENTER | The ringed item if it is not the one showing; else the action (SPAWN THIS CAR, BUY). A confirm sheet's BUY. | The same: the ringed item is fitted or previewed, then BUY. |
+| E, Q | The next page (CARS, PLATES, SETTINGS), the one before | The next category, the one before. (Not TAB: Roblox's player list takes it before a game can.) |
+| 1 to 9 | The sub-tabs in order (the drive filters, the plate styles) | The sub-tabs (COLOUR, FINISH, TINT) |
+| BACKSPACE | A sheet's CANCEL | A sheet's CANCEL; else EXIT |
+| C | CUSTOMIZE: the garage with the car picked | |
+| M / H | Closes the menu (as before) | Folds the panel (as before) |
+
+The ring is the focus ring this file always asked for: 2 px in the lamp's
+lens colour (`Parts.focusRing`), moved by the arrows and scrolled into
+sight (`Parts.reveal`). Where a tap costs or saves something (an item
+fitted, a plate put on the car) the arrows only move the ring and ENTER
+taps; where it does not (a car picked) each one reached is picked, as a
+car select does. The keys are bound above the car's own and sunk, so the
+arrows do not steer a car left running under the menu, nor Q and E lift
+it (W A S D still drive);
+a text box being typed in keeps its keys; nothing is bound on a touch
+screen.
+
+**The legend** (`Keys.legend`): the screen's keys as one line of keycaps
+and words, in the driving HUD's key guide's own drawing (`KeyGuide.cap`,
+its ghost tone, 20 tall, the word 11 px at 0.45), so the keys read the
+same driving and in a menu. Under the menu's panels, centred, in the 40
+px strip the panels leave; in the garage's SHOWCASE along the foot
+between EXIT and the action; in DOCK over the dock's right end.
+
+### The cash and the top row on a PC
+
+- The cash tag is `LayoutD.CASH_H_DESK` 0.066 of the height at
+  `CASH_Y_DESK` 0.03 (a phone keeps 0.096 at 0.026; `LayoutD.cash()`
+  answers for the screen): 44 px at 1098x668, the top row's tabs' height,
+  so the tag and the tabs read as one row. BEST and the garage's column
+  hang from it as before.
+- A PC's tabs are smoked (`TopBar`'s `DESK_SMOKE` 0.5: a black copy of the
+  tab's shape under the glass) and the driving tabs' words white, where
+  white and grey on near-clear glass washed out over the sunset sky. A
+  phone's row is as it was.
+
+### The menu on a PC: two looks (`Menu/Looks/MenuLooks.luau`)
+
+Settings' MENU LAYOUT row (a PC's; the LocalPlayer attribute `MenuLook`,
+the session's). A phone has SHOWROOM alone.
+
+| | SHOWROOM | GRID |
+|---|---|---|
+| The idea | The picked car first: big on a stage at the left, the list beside it | The list first: every car on one screen, the picked one in a tray along the foot |
+| The frame | Two panels, 1232 wide together (380 the subject's), 12 from the top down to the legend's strip | One panel, 1232 wide, the same height |
+| The header | The CARS \| PLATES switch, the count, the close; the sub-tabs and the search on a second row | One row: the switch, the sub-tabs, the search, the count, the close |
+| Cars | Three across (two before), 138 tall: nine showing | Four across, 138 tall: twelve showing, the whole roster |
+| Plates | Blocks five across | Blocks eight across |
+| The subject | The name, chip and star; the car in a box with IN USE top left and CUSTOMIZE top right; the blurb whole in two lines under the box; weight and length | The tray, 92 tall: the photo in a lit box, the name, chip, IN USE and star over the blurb, weight and length, CUSTOMIZE, the action |
+| Good for | Looking at one car | Scanning for a car; the arrows and ENTER |
+
+Their numbers are `Showroom.PC` and `Grid.PC`. A page draws its subject
+for either (`Page.StageForm`: "tall", or "tray" with `Page.TRAY`'s
+columns). SETTINGS is the BOARD in both, in the same frame.
+
+### The shop: two looks (`Menu/ShopLooks.luau`)
+
+The plate shop is the menu's PLATES (the top row's STORE). Settings' SHOP
+LAYOUT row, on a PC and a phone (the attribute `ShopLook`).
+
+| | SHELF | COUNTER |
+|---|---|---|
+| The idea | Browse first: plates you could buy are on show, priced | Search first, as it was: you ask for the plate you want |
+| The list | Your plates, then two plates from each price tier of the style picked, dearest first, each with its price in sodium (the second of a tier a repeat, 77 or 777, at double) | Your plates |
+| A tap on a shelf plate | Puts it in the search box as if typed: the subject shows it, the server says whether it is still free, the action becomes BUY | |
+| A PC's tier chips, under the box | `1 DIGIT 500,000` to `4 DIGITS 20,000`, and the repeats' rule; a chip narrows the shelf to its tier (again: all) | The same chips, to read only |
+
+The shelf's plates are ideas, not stock: made on the client from the
+style's rules (`PlateText.normalise` passes each), new each time the shop
+comes up, never one you own; only the server knows whether one is free,
+as for a typed plate. A phone has no chip row (no room over its list);
+its shelf plates carry their prices.
+
+### Settings
+
+A PC's board is four columns that fit the panel: TIME OF DAY; the HUD
+(HUD STYLE's cards over HUD LAYOUT's rows); driving (CAMERA, WHEEL TURN,
+ARMS, CLEAR UI); and a PC's own (PC LAYOUT, GARAGE LAYOUT (it was SCREEN
+LAYOUT until the menu had looks of its own), MENU LAYOUT, SHOP LAYOUT). A
+phone keeps three, the third a list that scrolls with the lists' rail
+and the finger (CAMERA, WHEEL TURN, HUD LAYOUT, ARMS, CLEAR UI, SHOP
+LAYOUT); a slanted choice in it counts as pressed only if the list did
+not move under the finger.
+
+### The garage on a PC
+
+SHOWCASE and DOCK both answer the pointer and the keys, with the legend.
+DOCK's blocks carry the price on SHOWCASE's band.
+
 ## Don'ts
 
 - No literal `Color3`, font or size in UI code: read `UITheme`.

@@ -25,6 +25,8 @@ local Kit = require(script.Parent.Parent.Parent:WaitForChild("CarPicker"):WaitFo
 local CarArt = require(script.Parent.Parent.Parent:WaitForChild("CarPicker"):WaitForChild("Art"))
 local Types = require(script.Parent:WaitForChild("Types"))
 local Parts = require(script.Parent:WaitForChild("Parts"))
+local Keys = require(script.Parent:WaitForChild("Keys"))
+local Hover = require(script.Parent.Parent.Parent:WaitForChild("Hover"))
 
 local Showcase = {}
 
@@ -264,6 +266,9 @@ function Showcase.build(gui: ScreenGui, ctx: Types.Ctx, variant: Variant, option
 			ctx.act.extra()
 		end
 	end)
+	Hover.watch(extra, function(over: boolean)
+		extra.BackgroundTransparency = if over then 0.92 - Kit.LIFT else 0.92
+	end)
 	local revW = if touch then 58 else 70
 	local shopW = if touch then 112 else 132
 
@@ -319,6 +324,23 @@ function Showcase.build(gui: ScreenGui, ctx: Types.Ctx, variant: Variant, option
 	local subs: Parts.Picker? = nil
 	local heading: Frame? = nil
 	local form: Types.Form? = nil
+	-- A PC's keys: a line along the foot, between EXIT and the action
+	-- (Keys.legend), its foot on theirs.
+	local legend: Frame? = nil
+	local function drawLegend()
+		local old = legend
+		legend = nil
+		if old then
+			old:Destroy()
+		end
+		local hints = if ctx.keys and not touch then ctx.keys() else nil
+		if hints and #hints > 0 then
+			local l = Keys.legend(root, hints)
+			l.AnchorPoint = Vector2.new(0.5, 1)
+			l.Position = UDim2.fromOffset(math.floor((M + exitW + sideLeft) / 2), room.Y - M)
+			legend = l
+		end
+	end
 
 	local function fill()
 		local s, hd, f = subs, heading, form
@@ -332,6 +354,7 @@ function Showcase.build(gui: ScreenGui, ctx: Types.Ctx, variant: Variant, option
 			f.root:Destroy()
 		end
 		subs, heading, form = nil, nil, nil
+		drawLegend()
 		local x = ctx.extra()
 		extra.Visible = x ~= nil
 		extra.Text = if x == "rev" then "REV" elseif x == "shop" then "SHOP PLATES" else ""
@@ -429,6 +452,8 @@ function Showcase.build(gui: ScreenGui, ctx: Types.Ctx, variant: Variant, option
 		fill = fill,
 		refresh = refresh,
 		pop = items.pop,
+		cols = items.cols,
+		focus = items.focus,
 		destroy = function()
 			root:Destroy()
 		end,

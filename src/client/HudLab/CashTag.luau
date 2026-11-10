@@ -9,8 +9,8 @@
 -- menu and the garage.
 --
 -- Sized in fractions of the HUD's top-right corner square (its side the
--- screen's height; LayoutD.corner): the plate LayoutD.CASH_H tall at
--- LayoutD.CASH_Y, its right edge at EDGE_R, as wide as the amount needs
+-- screen's height; LayoutD.corner): the plate LayoutD.cash's height tall at
+-- its top (a phone's CASH_H at CASH_Y, a PC's smaller), its right edge at EDGE_R, as wide as the amount needs
 -- (the mock's: 34 of 32 left of the digits for the coin, 12 right), the
 -- coin 1.25 the plate's height centred 4/32 in from its left end, the
 -- digits half the plate's height.
@@ -50,10 +50,11 @@ export type Tag = {
 
 -- `right`: the HUD's top-right corner square (LayoutD.corner).
 function CashTag.build(right: Frame): Tag
-	local h = LayoutD.CASH_H
+	-- A phone's size or a PC's (LayoutD.cash).
+	local h, y = LayoutD.cash()
 	local box = W.frame(right, "Cash")
 	box.AnchorPoint = Vector2.new(1, 0)
-	box.Position = UDim2.fromScale(1 - LayoutD.EDGE_R, LayoutD.CASH_Y)
+	box.Position = UDim2.fromScale(1 - LayoutD.EDGE_R, y)
 	local plate = W.image(box, "Plate", Art.tag)
 	plate.ScaleType = Enum.ScaleType.Slice
 	plate.SliceCenter = SLICE

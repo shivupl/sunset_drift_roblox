@@ -32,9 +32,11 @@ local Desk = {}
 Desk.ATTRIBUTE = "HudDesk"
 
 local list: { Desk } = {
-	{ id = "dash", name = "DASH", blurb = "Outlined keys, nothing behind", guide = "ghost" },
-	{ id = "thin", name = "DASH THIN", blurb = "The letters alone", guide = "thin" },
-	{ id = "fade", name = "DASH FADE", blurb = "Keys on a fade along the bottom", guide = "fade" },
+	-- The blurbs are short: Settings' PC LAYOUT rows are 236 px wide since
+	-- its PC board went to four columns (ui-polish, 2026-11-09).
+	{ id = "dash", name = "DASH", blurb = "Outlined keys", guide = "ghost" },
+	{ id = "thin", name = "DASH THIN", blurb = "Letters only", guide = "thin" },
+	{ id = "fade", name = "DASH FADE", blurb = "Keys on a fade", guide = "fade" },
 }
 
 local byId: { [string]: Desk } = {}

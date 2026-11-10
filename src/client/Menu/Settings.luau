@@ -9,7 +9,7 @@
 --   HUD STYLE      the middle: the driving HUD's finishes as cards, each a
 --                  mock readout in its own colours (HudLab; STYLE or U
 --                  cycle it).
---   PC LAYOUT      under the cards, a PC only: the desktop HUD's layouts
+--   PC LAYOUT      a PC only, its fourth column: the desktop HUD's layouts
 --                  as rows (HudLab/Desk; K cycles it).
 --   CAMERA         the right, first: the driving views as slanted choices
 --                  (CameraViews; VIEW or V cycle it).
@@ -22,8 +22,17 @@
 --                  2026-10-13): everything on the screen goes but a gear.
 --   ARMS           a row that switches the driver's arms in first person
 --                  (CockpitArms; branch first-person-arms, an experiment).
---   SCREEN LAYOUT  last, only where there is more than one (a PC): the
---                  garage's layout (Layouts), slanted choices.
+--   GARAGE LAYOUT  only where there is more than one (a PC): the garage's
+--                  layout (Layouts), slanted choices. It was SCREEN LAYOUT
+--                  until the menu had looks of its own.
+--   MENU LAYOUT    a PC only: the look of CARS and PLATES (MenuLooks:
+--                  SHOWROOM, GRID).
+--   SHOP LAYOUT    how the plate shop offers plates (ShopLooks: SHELF,
+--                  COUNTER).
+-- A phone has three columns, the third a list that scrolls (it ran out of
+-- the panel's foot once WHEEL TURN and ARMS joined it); a PC has four: the
+-- time of day, the HUD (its style and layout), driving (camera, wheel,
+-- arms, clear UI), and its own (PC LAYOUT, GARAGE LAYOUT, MENU LAYOUT).
 -- The chosen tile or card is edged green with a tick; a chosen choice is
 -- the green slant.
 local Players = game:GetService("Players")
@@ -45,7 +54,10 @@ local Looks = Client:WaitForChild("Garage"):WaitForChild("Looks")
 local Types = require(Looks:WaitForChild("Types"))
 local Parts = require(Looks:WaitForChild("Parts"))
 local Layouts = require(Looks:WaitForChild("Layouts"))
+local Hover = require(Client:WaitForChild("Hover"))
 local Page = require(script.Parent:WaitForChild("Page"))
+local MenuLooks = require(script.Parent:WaitForChild("Looks"):WaitForChild("MenuLooks"))
+local ShopLooks = require(script.Parent:WaitForChild("ShopLooks"))
 
 local Settings = {}
 
@@ -139,8 +151,41 @@ local DESK: Row = {
 	pick = HudLab.setDesk,
 }
 
+-- The menu's look for CARS and PLATES (MenuLooks): a PC's, where there is
+-- more than one.
+local MENU: Row = {
+	title = "MENU LAYOUT",
+	options = function()
+		local out: { Option } = {}
+		for _, l in MenuLooks.all() do
+			table.insert(out, { id = l.id, label = l.name })
+		end
+		return out
+	end,
+	current = function()
+		return MenuLooks.current().id
+	end,
+	pick = MenuLooks.set,
+}
+
+-- How the plate shop offers plates (ShopLooks: SHELF, COUNTER).
+local SHOP: Row = {
+	title = "SHOP LAYOUT",
+	options = function()
+		local out: { Option } = {}
+		for _, l in ShopLooks.list do
+			table.insert(out, { id = l.id, label = l.name })
+		end
+		return out
+	end,
+	current = function()
+		return ShopLooks.current().id
+	end,
+	pick = ShopLooks.set,
+}
+
 local SCREEN: Row = {
-	title = "SCREEN LAYOUT",
+	title = "GARAGE LAYOUT",
 	options = function()
 		local out: { Option } = {}
 		for _, l in Layouts.all() do
@@ -207,20 +252,30 @@ local function cutBox(parent: Instance, name: string): Box
 	local press = Instance.new("UIScale")
 	press.Parent = b
 	b.Parent = parent
+	local isOn, isOver = false, false
+	local function paintEdge()
+		edge.Image = if isOn then Art.tileEdgeThick else Art.tileEdge
+		if isOn then
+			edgeFade.Color = ColorSequence.new(Kit.C.greenTop, Kit.C.greenBottom)
+			edgeFade.Transparency = NumberSequence.new(0)
+		else
+			edgeFade.Color = ColorSequence.new(Color3.new(1, 1, 1))
+			edgeFade.Transparency = if isOver then NumberSequence.new(Kit.EDGE_LIFT[1], Kit.EDGE_LIFT[2]) else NumberSequence.new(0.78, 0.94)
+		end
+	end
+	-- Under a PC's pointer the box's edge lifts (Hover).
+	Hover.watch(b, function(over: boolean)
+		isOver = over
+		paintEdge()
+	end)
 	return {
 		root = b,
 		fill = fill,
 		content = content,
 		press = press,
 		set = function(on: boolean)
-			edge.Image = if on then Art.tileEdgeThick else Art.tileEdge
-			if on then
-				edgeFade.Color = ColorSequence.new(Kit.C.greenTop, Kit.C.greenBottom)
-				edgeFade.Transparency = NumberSequence.new(0)
-			else
-				edgeFade.Color = ColorSequence.new(Color3.new(1, 1, 1))
-				edgeFade.Transparency = NumberSequence.new(0.78, 0.94)
-			end
+			isOn = on
+			paintEdge()
 		end,
 	}
 end
@@ -386,7 +441,7 @@ function Settings.new(shell: Page.Shell): Page.Page
 
 	-- A row's choices as slanted tabs sharing the width (CAMERA, SCREEN
 	-- LAYOUT).
-	local function segment(parent: Instance, row: Row, order: number, width: number, touch: boolean)
+	local function segment(parent: Instance, row: Row, order: number, width: number, touch: boolean, scroll: ScrollingFrame?)
 		local section = Kit.frame(parent, "Segment_" .. row.title)
 		section.LayoutOrder = order
 		section.AutomaticSize = Enum.AutomaticSize.Y
@@ -406,9 +461,27 @@ function Settings.new(shell: Page.Shell): Page.Page
 		for _, o in options do
 			table.insert(defs, { id = o.id, label = o.label, width = w })
 		end
+		-- In a list a finger scrolls (the phone's right column), a drag
+		-- ends on the tab it began on, the list having moved with the
+		-- finger: a press counts only if the list did not move under it.
+		local canvasAt = Vector2.zero
 		local tabs = Kit.tabs(holder, defs, h, if touch then 11 else 13, gap, function(id: string)
+			if scroll and (scroll.CanvasPosition - canvasAt).Magnitude > 2 then
+				return
+			end
 			choose(row, id)
 		end)
+		if scroll then
+			for _, b in tabs.root:GetChildren() do
+				if b:IsA("GuiButton") then
+					b.InputBegan:Connect(function(io: InputObject)
+						if io.UserInputType == Enum.UserInputType.Touch or io.UserInputType == Enum.UserInputType.MouseButton1 then
+							canvasAt = scroll.CanvasPosition
+						end
+					end)
+				end
+			end
+		end
 		table.insert(painters, function()
 			tabs.set(row.current())
 		end)
@@ -416,7 +489,7 @@ function Settings.new(shell: Page.Shell): Page.Page
 
 	-- A row's choices as rows, each its name and a word on it (HUD
 	-- LAYOUT).
-	local function rows(parent: Instance, row: Row, order: number, touch: boolean)
+	local function rows(parent: Instance, row: Row, order: number, touch: boolean, scroll: ScrollingFrame?)
 		local section = Kit.frame(parent, "Rows_" .. row.title)
 		section.LayoutOrder = order
 		section.AutomaticSize = Enum.AutomaticSize.Y
@@ -453,16 +526,23 @@ function Settings.new(shell: Page.Shell): Page.Page
 			local press = Instance.new("UIScale")
 			press.Parent = b
 			b.Parent = holder
-			shell.tap(b, nil, function()
+			shell.tap(b, scroll, function()
 				choose(row, o.id)
 			end, function(down: boolean)
 				press.Scale = if down then 0.97 else 1
+			end)
+			local over = false
+			Hover.watch(b, function(isOver: boolean)
+				over = isOver
+				if not g.Enabled then
+					b.ImageTransparency = if over then 0.92 - Kit.LIFT else 0.92
+				end
 			end)
 			table.insert(painters, function()
 				local on = row.current() == o.id
 				g.Enabled = on
 				b.ImageColor3 = Color3.new(1, 1, 1)
-				b.ImageTransparency = if on then 0 else 0.92
+				b.ImageTransparency = if on then 0 elseif over then 0.92 - Kit.LIFT else 0.92
 				label.TextColor3 = if on then Kit.C.inUseInk else Kit.C.tabInk
 				hint.TextColor3 = if on then Kit.C.inUseInk else Kit.C.sub
 				hint.TextTransparency = if on then 0.25 else 0
@@ -471,7 +551,7 @@ function Settings.new(shell: Page.Shell): Page.Page
 	end
 
 	-- One row that switches: green and its word when on (CLEAR UI).
-	local function switchRow(parent: Instance, order: number, label: string, onWord: string, offWord: string, get: () -> boolean, set: (boolean) -> (), touch: boolean)
+	local function switchRow(parent: Instance, order: number, label: string, onWord: string, offWord: string, get: () -> boolean, set: (boolean) -> (), touch: boolean, scroll: ScrollingFrame?)
 		local holder = Kit.frame(parent, "Switch_" .. label)
 		holder.LayoutOrder = order
 		holder.AutomaticSize = Enum.AutomaticSize.Y
@@ -499,7 +579,7 @@ function Settings.new(shell: Page.Shell): Page.Page
 		local press = Instance.new("UIScale")
 		press.Parent = b
 		b.Parent = holder
-		shell.tap(b, nil, function()
+		shell.tap(b, scroll, function()
 			if not shell.busy() then
 				shell.sound("tab")
 				set(not get())
@@ -508,11 +588,18 @@ function Settings.new(shell: Page.Shell): Page.Page
 		end, function(down: boolean)
 			press.Scale = if down then 0.97 else 1
 		end)
+		local over = false
+		Hover.watch(b, function(isOver: boolean)
+			over = isOver
+			if not g.Enabled then
+				b.ImageTransparency = if over then 0.92 - Kit.LIFT else 0.92
+			end
+		end)
 		table.insert(painters, function()
 			local on = get()
 			g.Enabled = on
 			b.ImageColor3 = Color3.new(1, 1, 1)
-			b.ImageTransparency = if on then 0 else 0.92
+			b.ImageTransparency = if on then 0 elseif over then 0.92 - Kit.LIFT else 0.92
 			name.TextColor3 = if on then Kit.C.inUseInk else Kit.C.tabInk
 			hint.Text = if on then onWord else offWord
 			hint.TextColor3 = if on then Kit.C.inUseInk else Kit.C.sub
@@ -566,10 +653,17 @@ function Settings.new(shell: Page.Shell): Page.Page
 				holder.Size = UDim2.fromOffset(width, 0)
 				local colGap = if touch then 14 else 18
 				Kit.list(holder, false, colGap)
-				local leftW = if touch then 186 else 260
-				local midW = if touch then 272 else 380
-				local rightW = width - leftW - midW - 2 * colGap
 				local titleGap = if touch then 7 else 9
+				-- A phone: three columns, the third a list that scrolls. A
+				-- PC: four, each fitting the panel (ui-polish, 2026-11-09).
+				-- Before, both had three and the third ran out of the
+				-- panel's foot once WHEEL TURN and ARMS joined it: 554 px of
+				-- rows in 516 on a PC, 411 in 266 on a phone, where BOARD,
+				-- CLEAR UI and ARMS hung under the panel over the road.
+				local leftW = if touch then 186 else 250
+				local midW = if touch then 272 else 360
+				local driveW = if touch then width - leftW - midW - 2 * colGap else 300
+				local pcW = width - leftW - midW - driveW - 3 * colGap
 
 				-- TIME OF DAY: the tiles down the left.
 				local left = Kit.frame(holder, "Sky")
@@ -586,7 +680,8 @@ function Settings.new(shell: Page.Shell): Page.Page
 					skyTile(tiles, o, i, touch)
 				end
 
-				-- HUD STYLE: the cards across the middle.
+				-- HUD STYLE: the cards across the middle; a PC's HUD LAYOUT
+				-- rows under them (the HUD's things together).
 				local mid = Kit.frame(holder, "Style")
 				mid.LayoutOrder = 2
 				mid.Size = UDim2.new(0, midW, 1, 0)
@@ -600,28 +695,70 @@ function Settings.new(shell: Page.Shell): Page.Page
 				for i, o in STYLE.options() do
 					styleCard(cards, o, i, touch)
 				end
-				-- PC LAYOUT under the cards, a desktop only (the cards give up
-				-- the room: the right column had no more, 2026-10-14).
 				if not touch then
 					local gap = Kit.frame(mid, "Gap")
 					gap.LayoutOrder = 2
 					gap.Size = UDim2.new(1, 0, 0, colGap - titleGap)
-					rows(mid, DESK, 3, touch)
+					rows(mid, VERSION, 3, touch)
 				end
 
-				-- CAMERA, WHEEL TURN, HUD LAYOUT and (a PC) SCREEN LAYOUT down
-				-- the right.
-				local right = Kit.frame(holder, "Choices")
-				right.LayoutOrder = 3
-				right.Size = UDim2.new(0, rightW, 1, 0)
-				Kit.list(right, true, colGap)
-				segment(right, CAMERA, 1, rightW, touch)
-				segment(right, WHEEL, 2, rightW, touch)
-				rows(right, VERSION, 3, touch)
-				switchRow(right, 4, "CLEAR UI", "On: only the gear stays", "Everything goes but a gear", ClearUi.on, ClearUi.set, touch)
-				switchRow(right, 5, "ARMS", "On: your arms on the wheel in DRIVER", "Off: the wheel alone", CockpitArms.on, CockpitArms.set, touch)
-				if #SCREEN.options() > 1 then
-					segment(right, SCREEN, 6, rightW, touch)
+				-- Driving: CAMERA, WHEEL TURN, ARMS, CLEAR UI (and a phone's
+				-- HUD LAYOUT). A phone's column scrolls, with the lists' rail
+				-- and the finger's own scrolling (Parts.scroller,
+				-- Parts.touchScroll); a PC's fits.
+				local drive = Kit.frame(holder, "Choices")
+				drive.LayoutOrder = 3
+				drive.Size = UDim2.new(0, driveW, 1, 0)
+				local column: Instance = drive
+				local scroll: ScrollingFrame? = nil
+				local driveInner = driveW
+				if touch then
+					local sc = Instance.new("ScrollingFrame")
+					sc.Name = "Scroll"
+					sc.BackgroundTransparency = 1
+					sc.BorderSizePixel = 0
+					sc.Size = UDim2.fromScale(1, 1)
+					sc.ScrollingDirection = Enum.ScrollingDirection.Y
+					sc.AutomaticCanvasSize = Enum.AutomaticSize.Y
+					sc.CanvasSize = UDim2.new()
+					sc.Active = true
+					sc.Parent = drive
+					local rail = Parts.railRoom("rail")
+					Kit.pad(sc, 0, rail, 2, 0)
+					Parts.scroller(drive, sc, "rail", true)
+					Parts.touchScroll(sc, function(): boolean
+						return not shell.busy()
+					end)
+					column, scroll = sc, sc
+					driveInner = driveW - rail
+				end
+				Kit.list(column :: any, true, colGap)
+				segment(column, CAMERA, 1, driveInner, touch, scroll)
+				segment(column, WHEEL, 2, driveInner, touch, scroll)
+				if touch then
+					rows(column, VERSION, 3, touch, scroll)
+				end
+				switchRow(column, 4, "ARMS", if touch then "On: your arms on the wheel in DRIVER" else "On: arms in DRIVER", if touch then "Off: the wheel alone" else "Off: the wheel alone", CockpitArms.on, CockpitArms.set, touch, scroll)
+				switchRow(column, 5, "CLEAR UI", "On: only the gear stays", if touch then "Everything goes but a gear" else "Hides all but a gear", ClearUi.on, ClearUi.set, touch, scroll)
+				if touch then
+					segment(column, SHOP, 6, driveInner, touch, scroll)
+				end
+
+				-- A PC's own: the key guide's form, the garage's layout, the
+				-- menu's look.
+				if not touch then
+					local pc = Kit.frame(holder, "Screens")
+					pc.LayoutOrder = 4
+					pc.Size = UDim2.new(0, pcW, 1, 0)
+					Kit.list(pc, true, colGap)
+					rows(pc, DESK, 1, touch)
+					if #SCREEN.options() > 1 then
+						segment(pc, SCREEN, 2, pcW, touch)
+					end
+					if #MENU.options() > 1 then
+						segment(pc, MENU, 3, pcW, touch)
+					end
+					segment(pc, SHOP, 4, pcW, touch)
 				end
 
 				paint()
@@ -649,7 +786,7 @@ function Settings.new(shell: Page.Shell): Page.Page
 		paint()
 	end
 	local player = Players.LocalPlayer
-	for _, name in { "HudVariant", "HudLayout", "HudDesk", Layouts.ATTRIBUTE, CameraViews.ATTRIBUTE, ClearUi.ATTRIBUTE } do
+	for _, name in { "HudVariant", "HudLayout", "HudDesk", Layouts.ATTRIBUTE, MenuLooks.ATTRIBUTE, ShopLooks.ATTRIBUTE, CameraViews.ATTRIBUTE, ClearUi.ATTRIBUTE } do
 		player:GetAttributeChangedSignal(name):Connect(paint)
 	end
 	return page

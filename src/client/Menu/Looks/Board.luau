@@ -15,6 +15,8 @@ local Kit = require(Client:WaitForChild("CarPicker"):WaitForChild("Kit"))
 local Looks = Client:WaitForChild("Garage"):WaitForChild("Looks")
 local Types = require(Looks:WaitForChild("Types"))
 local Parts = require(Looks:WaitForChild("Parts"))
+local Keys = require(Looks:WaitForChild("Keys"))
+local Showroom = require(script.Parent:WaitForChild("Showroom"))
 
 local Board = {}
 
@@ -32,10 +34,10 @@ function Board.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local root, room = Parts.root(gui, ctx, "Board")
 	local scale = Parts.scaleFor(touch, ctx.screen)
 	-- The showroom's frame, so SETTINGS sits where CARS and PLATES do.
-	local w = if touch then math.min(748, room.X - 16) else math.min(1060, room.X - 40)
+	local w = if touch then math.min(748, room.X - 16) else math.min(Showroom.PC.width, room.X - 48)
 	-- Under the phone's top row, which stays up (ctx.top).
 	local y0 = (if touch then 8 else 12) + math.ceil(ctx.top or 0)
-	local h = if touch then room.Y - y0 - 8 else math.min(604, room.Y - y0 - 12)
+	local h = if touch then room.Y - y0 - 8 else room.Y - y0 - Showroom.PC.foot
 	local x0 = math.floor((room.X - w) / 2)
 	local padX = if touch then 12 else 16
 	local padY = if touch then 10 else 16
@@ -83,6 +85,8 @@ function Board.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	stage.Visible = false
 
 	local form: Types.Form? = nil
+	-- A PC's keys, a line under the panel (Keys.legend).
+	local legend: Frame? = nil
 
 	local function fill()
 		local f = form
@@ -90,6 +94,18 @@ function Board.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			f.root:Destroy()
 		end
 		form = nil
+		local old = legend
+		legend = nil
+		if old then
+			old:Destroy()
+		end
+		local hints = if ctx.keys and not touch then ctx.keys() else nil
+		if hints and #hints > 0 then
+			local l = Keys.legend(root, hints)
+			l.AnchorPoint = Vector2.new(0.5, 0.5)
+			l.Position = UDim2.fromOffset(math.floor(room.X / 2), y0 + h + math.floor((room.Y - y0 - h) / 2))
+			legend = l
+		end
 		local builder = if ctx.form then ctx.form() else nil
 		if builder then
 			local made = builder(body, inner, false, nil)

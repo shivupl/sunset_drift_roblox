@@ -36,6 +36,9 @@
 -- Positions are fractions of the screen's height, measured in from the
 -- corner each group sits in, so they keep their spacing on any phone; the
 -- gui keeps out of a notch and the home bar (ScreenInsets).
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+
 local HudLab = script.Parent
 local W = require(HudLab:WaitForChild("Widgets"))
 local Motion = require(HudLab:WaitForChild("Motion"))
@@ -63,6 +66,23 @@ local BRAKE_W, BRAKE_H = 0.37, 0.2336
 -- The cash, top right (ScoreBoard, ScoreLive).
 LayoutD.CASH_H = 0.096
 LayoutD.CASH_Y = 0.026
+-- A PC's cash is smaller (ui-polish, 2026-11-09; the owner: "mobile is a
+-- good place but PC needs some work still"). At a phone's 0.096 of the
+-- height the tag was 246x64 on a 1098x668 screen (104 tall at 1080p), over
+-- the menu panel's corner and the garage column's top. 0.066 is 44 tall
+-- there, the top row's tabs' height, so the tag and the tabs read as one
+-- row; its top a little lower so their middles line up.
+LayoutD.CASH_H_DESK = 0.066
+LayoutD.CASH_Y_DESK = 0.03
+
+-- The cash tag's height and top for this screen, fractions of its height.
+function LayoutD.cash(): (number, number)
+	local touch = UserInputService.TouchEnabled or Players.LocalPlayer:GetAttribute("ForceTouch") == true
+	if touch then
+		return LayoutD.CASH_H, LayoutD.CASH_Y
+	end
+	return LayoutD.CASH_H_DESK, LayoutD.CASH_Y_DESK
+end
 -- How see-through a control is with no thumb on it.
 local REST = 0.15
 

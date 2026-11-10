@@ -12,6 +12,7 @@ local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 
 local Art = require(script.Parent:WaitForChild("Art"))
+local Hover = require(script.Parent.Parent:WaitForChild("Hover"))
 
 local Kit = {}
 
@@ -35,7 +36,17 @@ Kit.C = {
 	spot = rgb("#5A5D64"),
 	chip = rgb("#060607"),
 	teal = rgb("#2FD3C0"),
+	-- Under a PC's pointer (Hover): the green a step lighter, the graphite
+	-- a step up.
+	greenLift = rgb("#62EDB2"),
+	graphiteLift = rgb("#4B4F58"),
 }
+
+-- How a faint piece lifts under a PC's pointer (Hover; ui-polish,
+-- 2026-11-09): glass this much less see-through, an outline at these
+-- transparencies top and bottom (a box's edge rests at 0.76 to 0.93).
+Kit.LIFT = 0.08
+Kit.EDGE_LIFT = { 0.4, 0.68 }
 
 local FAMILY = "rbxasset://fonts/families/Montserrat.json"
 
@@ -192,6 +203,9 @@ function Kit.iconButton(parent: Instance, name: string, icon: string?, size: num
 		i.Size = UDim2.fromOffset(math.floor(size * 0.5), math.floor(size * 0.5))
 	end
 	b.Parent = parent
+	Hover.watch(b, function(over: boolean)
+		b.BackgroundTransparency = if over then 0.93 - Kit.LIFT else 0.93
+	end)
 	return b
 end
 
@@ -237,6 +251,25 @@ function Kit.tabs(parent: Instance, defs: { TabDef }, h: number, size: number, g
 	row.Size = UDim2.fromOffset(0, h)
 	Kit.list(row, false, gap, Enum.VerticalAlignment.Center)
 	local items: { [string]: { b: ImageButton, g: UIGradient, label: TextLabel?, icon: ImageLabel? } } = {}
+	local chosen: string? = nil
+	local hovered: string? = nil
+	local function paint()
+		for key, it in items do
+			local on = key == chosen
+			local lift = key == hovered and not on
+			it.g.Enabled = on
+			it.b.ImageColor3 = Color3.new(1, 1, 1)
+			it.b.ImageTransparency = if on then 0 elseif lift then 0.92 - Kit.LIFT else 0.92
+			local ink = if on or lift then Kit.C.text else Kit.C.tabInk
+			local lbl, ico = it.label, it.icon
+			if lbl then
+				lbl.TextColor3 = ink
+			end
+			if ico then
+				ico.ImageColor3 = ink
+			end
+		end
+	end
 	for i, d in defs do
 		local b = Instance.new("ImageButton")
 		b.Name = "Tab_" .. d.id
@@ -267,24 +300,20 @@ function Kit.tabs(parent: Instance, defs: { TabDef }, h: number, size: number, g
 		end)
 		b.Parent = row
 		items[d.id] = item
+		Hover.watch(b, function(over: boolean)
+			if over then
+				hovered = d.id
+			elseif hovered == d.id then
+				hovered = nil
+			end
+			paint()
+		end)
 	end
 	return {
 		root = row,
 		set = function(id: string)
-			for key, it in items do
-				local on = key == id
-				it.g.Enabled = on
-				it.b.ImageColor3 = Color3.new(1, 1, 1)
-				it.b.ImageTransparency = if on then 0 else 0.92
-				local ink = if on then Kit.C.text else Kit.C.tabInk
-				local lbl, ico = it.label, it.icon
-				if lbl then
-					lbl.TextColor3 = ink
-				end
-				if ico then
-					ico.ImageColor3 = ink
-				end
-			end
+			chosen = id
+			paint()
 		end,
 	}
 end
@@ -318,6 +347,9 @@ function Kit.spawnButton(parent: Instance, w: UDim, h: number, size: number, onC
 		end
 	end)
 	b.Parent = parent
+	Hover.watch(b, function(over: boolean)
+		b.ImageColor3 = if over and enabled then Kit.C.greenLift else Kit.C.greenTop
+	end)
 	return {
 		root = b,
 		set = function(text: string, on: boolean)
@@ -426,18 +458,30 @@ function Kit.tile(parent: Instance, car: Car, m: TileMetrics): Tile
 	local edgeFade = Instance.new("UIGradient")
 	edgeFade.Rotation = 90
 	edgeFade.Parent = edge
+	local isPicked, isOver = false, false
 	local function paintEdge(picked: boolean)
+		isPicked = picked
 		edge.Image = if picked then Art.tileEdgeThick else Art.tileEdge
 		if picked then
 			edgeFade.Color = ColorSequence.new(Kit.C.greenTop, Kit.C.greenBottom)
 			edgeFade.Transparency = NumberSequence.new(0)
 		else
 			edgeFade.Color = ColorSequence.new(Color3.new(1, 1, 1))
-			edgeFade.Transparency = NumberSequence.new(0.76, 0.93)
+			edgeFade.Transparency = if isOver then NumberSequence.new(Kit.EDGE_LIFT[1], Kit.EDGE_LIFT[2]) else NumberSequence.new(0.76, 0.93)
 		end
+		-- Under the pointer the stage's light comes up too.
+		spot.ImageTransparency = if isOver then 0.08 else 0.25
 	end
 	paintEdge(false)
 	root.Parent = parent
+	Hover.watch(root, function(over: boolean)
+		isOver = over
+		paintEdge(isPicked)
+	end)
+	-- The star answers on its own (it is its own tap).
+	Hover.watch(star, function(over: boolean)
+		starImg.ImageTransparency = if starImg.Image == Art.star then 0 elseif over then 0.15 else 0.5
+	end)
 	return {
 		root = root,
 		star = star,

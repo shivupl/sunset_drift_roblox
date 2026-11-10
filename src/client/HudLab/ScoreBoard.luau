@@ -36,7 +36,8 @@ function ScoreBoard.build(root: Frame, right: Frame, f: Finishes.Finish): Score
 	local cash = CashTag.build(right)
 	local best = R.label(right, "Best", "", f.label)
 	best.AnchorPoint = Vector2.new(1, 0)
-	best.Position = UDim2.fromScale(1 - er - 0.012, LayoutD.CASH_Y + LayoutD.CASH_H + 0.004)
+	local cashH, cashY = LayoutD.cash()
+	best.Position = UDim2.fromScale(1 - er - 0.012, cashY + cashH + 0.004)
 	best.Size = UDim2.fromScale(0.32, 0.03)
 	best.TextXAlignment = Enum.TextXAlignment.Right
 	W.stroke(best, R.INK, 1, 0.45)

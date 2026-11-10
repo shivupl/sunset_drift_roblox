@@ -56,6 +56,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Kit = require(script.Parent:WaitForChild("CarPicker"):WaitForChild("Kit"))
+local Hover = require(script.Parent:WaitForChild("Hover"))
 local Art = require(script.Parent:WaitForChild("CarPicker"):WaitForChild("Art"))
 local ClearUi = require(script.Parent:WaitForChild("ClearUi"))
 local KeyGuide = require(script.Parent:WaitForChild("HudLab"):WaitForChild("KeyGuide"))
@@ -135,6 +136,13 @@ local PRESS = 0.92
 -- shade lighter than the world through it.
 local GLASS = 0.9
 local RIM = 0.86
+-- A desktop's tabs are smoked: a dark copy of the shape under the glass
+-- (ui-polish, 2026-11-09). A phone's row sits over Roblox's dark top bar
+-- strip and a thumb finds it by place; on a PC the row floats over the
+-- sunset sky, where white words on near-clear glass washed out (EXIT,
+-- CAMERA and STYLE read as grey smudges in a 1098x668 capture). 0.5: the
+-- words read on the brightest sky and the road still shows through.
+local DESK_SMOKE = 0.5
 -- The icon and the word, as shares of the tab's height (the canvas's row
 -- L, measured in the browser: an 18 px icon and an 11 px word on a 44
 -- tab, 16 of padding, 8 between them; the tools 42 wide with the icon
@@ -166,7 +174,7 @@ local player = Players.LocalPlayer
 local gui: ScreenGui? = nil
 local row: Frame? = nil
 local actions: Actions? = nil
-type Button = { spec: Spec, b: ImageButton, fill: ImageLabel, gradient: UIGradient, icon: ImageLabel, label: TextLabel?, key: KeyGuide.Cap?, space: Frame? }
+type Button = { spec: Spec, b: ImageButton, fill: ImageLabel, gradient: UIGradient, icon: ImageLabel, label: TextLabel?, key: KeyGuide.Cap?, space: Frame?, smoke: ImageLabel?, hover: boolean? }
 local buttons: { Button } = {}
 local gear: TextButton? = nil
 local shown = true -- no garage view up
@@ -243,13 +251,22 @@ local function paint()
 		it.b.ImageColor3 = if accent and not on then Kit.C.green else Color3.new(1, 1, 1)
 		it.b.ImageTransparency = if on then 1 elseif accent then (if off then 0.88 else 0.72) elseif off then 0.94 else RIM
 		it.gradient.Enabled = on
-		it.fill.ImageTransparency = if on then (if off then 0.5 else 0) elseif off then 0.96 else GLASS
+		-- Under the pointer the glass lifts a step (a tab that can be
+		-- pressed now: not one shaded behind the menu).
+		local lift = it.hover == true and not off and not on
+		it.fill.ImageTransparency = if on then (if off then 0.5 else 0) elseif off then 0.96 elseif lift then GLASS - 0.12 else GLASS
+		local sm = it.smoke
+		if sm then
+			sm.ImageTransparency = if on then 1 elseif off then 0.8 else DESK_SMOKE
+		end
 		local ink = if on then Kit.C.inUseInk elseif accent then Kit.C.green else Kit.C.text
 		it.icon.ImageColor3 = ink
 		it.icon.ImageTransparency = if off then 0.45 else 0
 		local lb = it.label
 		if lb then
-			lb.TextColor3 = if on then Kit.C.inUseInk elseif accent then Kit.C.green elseif spec.driving then Kit.C.tabInk else Kit.C.text
+			-- A desktop's driving tabs in full white: grey on glass over
+			-- the sky did not read (DESK_SMOKE).
+			lb.TextColor3 = if on then Kit.C.inUseInk elseif accent then Kit.C.green elseif spec.driving and Kit.isTouch() then Kit.C.tabInk else Kit.C.text
 			lb.TextTransparency = if off then 0.45 else 0
 		end
 		local k = it.key
@@ -431,6 +448,15 @@ local function slantTab(parent: Frame, spec: Spec, order: number, fn: () -> (), 
 	b.AutomaticSize = Enum.AutomaticSize.X
 	b.Size = UDim2.fromOffset(0, h)
 	slice(b)
+	-- A desktop's smoke, under the glass (DESK_SMOKE).
+	local smoke: ImageLabel? = nil
+	if not Kit.isTouch() then
+		local sm = Kit.image(b, "Smoke", Art.tab, Color3.new(0, 0, 0), DESK_SMOKE)
+		slice(sm)
+		sm.Size = UDim2.fromScale(1, 1)
+		sm.ZIndex = 0
+		smoke = sm
+	end
 	local fill = Kit.image(b, "Fill", Art.tab, Color3.new(1, 1, 1), GLASS)
 	slice(fill)
 	fill.Position = UDim2.fromOffset(1, 1)
@@ -479,7 +505,13 @@ local function slantTab(parent: Frame, spec: Spec, order: number, fn: () -> (), 
 	pressable(b)
 	b.Activated:Connect(fn)
 	b.Parent = parent
-	return { spec = spec, b = b, fill = fill, gradient = gradient, icon = icon, label = label, key = keyCap }
+	local item: Button = { spec = spec, b = b, fill = fill, gradient = gradient, icon = icon, label = label, key = keyCap, smoke = smoke }
+	-- Under a mouse the tab's glass lifts (Hover; a desktop only).
+	Hover.watch(b, function(over: boolean)
+		item.hover = over
+		paint()
+	end)
+	return item
 end
 
 -- A small round graphite button: the gear (CLEAR UI's way back).

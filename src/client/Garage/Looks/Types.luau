@@ -68,6 +68,10 @@ export type Form = { root: GuiObject, fills: boolean }
 -- `scroller`: the layout's up/down control (Parts.scroller), in their place.
 export type FormBuilder = (parent: Frame, width: number, shade: boolean, scroller: string?) -> Form
 
+-- A PC's key and what it does, for the legend (Looks/Keys): the caps'
+-- words ("ENTER", "ARROWS", "C") and the word after them.
+export type KeyHint = { keys: { string }, word: string }
+
 export type Actions = {
 	tab: (id: string) -> (),
 	view: (id: string) -> (),
@@ -120,6 +124,12 @@ export type Ctx = {
 	-- for it (mostly 0: it ends above the gui); nil: no row (the garage, a
 	-- desktop).
 	top: number?,
+	-- A PC's pointer rests on an item (nil: it left): a controller may
+	-- show it on the subject without picking it (the garage's peek).
+	peek: ((e: Entry?) -> ())?,
+	-- A PC's keys for the page showing, for the layout's legend
+	-- (Keys.legend); nil: no legend (a phone).
+	keys: (() -> { KeyHint })?,
 }
 
 export type View = {
@@ -132,12 +142,21 @@ export type View = {
 	-- items, under the title), for a controller that draws one (the menu's
 	-- car photo, its plate); the garage's car is the 3D one behind.
 	stage: Frame,
+	-- How the subject is drawn in it (the menu's Page.StageForm): "tray"
+	-- for a short wide strip (the menu's GRID); nil: the tall box.
+	stageForm: string?,
 	-- Its pieces slide in from the edges they live on (Parts.motion);
 	-- `switch` when coming from a screen in the same frame (the garage's
 	-- SHOP PLATES to the menu): only the content settles. outro slides them
 	-- back out and returns how long that takes.
 	intro: (switch: boolean) -> (),
 	outro: () -> number,
+	-- For a PC's arrow keys (Looks/Keys): how many across the list showing
+	-- draws, and the ring put round `key`'s box (nil: none), which is
+	-- scrolled into sight; `quiet`: into sight only, no ring. A layout
+	-- without them has no arrow keys.
+	cols: (() -> number)?,
+	focus: ((key: string?, quiet: boolean?) -> ())?,
 }
 
 -- Where the car sits beside it is GarageConfig.layoutOffset[id].

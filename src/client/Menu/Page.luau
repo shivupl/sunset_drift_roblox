@@ -47,6 +47,12 @@ export type Shell = {
 -- The subject drawn in the layout's stage, painted again on refresh.
 export type Stage = { refresh: () -> (), destroy: () -> () }
 
+-- How a layout wants the subject drawn in its stage:
+--   "tall"  the car or plate in a box, its lines under the box (SHOWROOM);
+--   "tray"  a short wide strip: the picture at the left, its lines beside
+--           it (GRID's tray along the panel's foot, a PC's).
+export type StageForm = "tall" | "tray"
+
 export type Page = {
 	tab: Types.TabDef,
 	-- How the world behind reads: blurred (BlurEffect size) and dimmed
@@ -75,11 +81,30 @@ export type Page = {
 	-- A search over the items: nil for none.
 	search: { get: () -> string, set: (q: string) -> () }?,
 	form: () -> Types.FormBuilder?,
-	stage: (stage: Frame, touch: boolean) -> Stage,
+	stage: (stage: Frame, touch: boolean, form: StageForm?) -> Stage,
 	-- The page comes up (the menu opens on it, or its word is tapped).
 	shown: () -> (),
 	-- Painted again with everything else: what the form shows chosen.
 	paint: () -> (),
 }
 
-return {}
+local Page = {}
+
+-- The room under a tall stage's box, where the page draws the subject's
+-- lines (SHOWROOM leaves it; Cars and Plates draw in it). A phone: one row,
+-- the car's weight and length (52). A PC: the blurb in two lines over that
+-- row (ui-polish, 2026-11-09: the blurb was one cut line across the box's
+-- foot, under the CUSTOMIZE pill).
+Page.STAT_ROW = { touch = 52, pc = 60 }
+Page.BLURB_H = 40
+function Page.stageFoot(touch: boolean): number
+	return if touch then Page.STAT_ROW.touch else Page.STAT_ROW.pc + Page.BLURB_H
+end
+
+-- A tray stage's columns, drawing pixels (GRID): the picture's width at
+-- the left, then the subject's name row (the layout draws it: the name,
+-- its chip and star) over the page's line, `textW` wide; the page's stats
+-- take the rest.
+Page.TRAY = { pictureW = 176, headH = 36, textW = 300, gap = 14 }
+
+return Page
