@@ -23,7 +23,6 @@ local Players = game:GetService("Players")
 export type Desk = {
 	id: string,
 	name: string,
-	blurb: string, -- the words beside its name in Settings' PC LAYOUT row
 	guide: string, -- "ghost", "thin" or "fade": the key guide's form
 }
 
@@ -32,11 +31,9 @@ local Desk = {}
 Desk.ATTRIBUTE = "HudDesk"
 
 local list: { Desk } = {
-	-- The blurbs are short: Settings' PC LAYOUT rows are 236 px wide since
-	-- its PC board went to four columns (ui-polish, 2026-11-09).
-	{ id = "dash", name = "DASH", blurb = "Outlined keys", guide = "ghost" },
-	{ id = "thin", name = "DASH THIN", blurb = "Letters only", guide = "thin" },
-	{ id = "fade", name = "DASH FADE", blurb = "Keys on a fade", guide = "fade" },
+	{ id = "dash", name = "DASH", guide = "ghost" },
+	{ id = "thin", name = "DASH THIN", guide = "thin" },
+	{ id = "fade", name = "DASH FADE", guide = "fade" },
 }
 
 local byId: { [string]: Desk } = {}

@@ -95,7 +95,7 @@ function Dock.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	items.root.Size = UDim2.fromScale(1, 0)
 	Kit.fill(items.root)
 
-	local foot = Parts.footLine(body, if touch then 22 else 28, if touch then 13 else 16, if touch then 10 else 12)
+	local foot = Parts.footLine(body, if touch then 22 else 28, if touch then 13 else 16)
 	foot.root.LayoutOrder = 5
 
 	-- The place and the subject over it (the cash is the controller's,

@@ -314,7 +314,7 @@ function Showcase.build(gui: ScreenGui, ctx: Types.Ctx, variant: Variant, option
 	local rule = Kit.frame(body, "Rule", Color3.new(1, 1, 1), 0.9)
 	rule.LayoutOrder = 5
 	rule.Size = UDim2.new(1, 0, 0, 1)
-	local foot = Parts.footLine(body, if touch then 22 else 26, if touch then 13 else 16, if touch then 10 else 12)
+	local foot = Parts.footLine(body, if touch then 22 else 26, if touch then 13 else 16)
 	foot.root.LayoutOrder = 6
 
 	local action = Parts.action(root, ctx, sideW, actionH, if touch then 17 else 21)

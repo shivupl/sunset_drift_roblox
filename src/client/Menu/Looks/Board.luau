@@ -2,14 +2,16 @@
 -- BOARD: the menu's SETTINGS as one panel (the canvas's "B. Settings"; the
 -- owner, 2026-10-12: "implement this version that we had planned but remove
 -- the buttons at the bottom"). A graphite panel the showroom's size, a
--- header with the page's words, a note and the close, and under it the
+-- header with the page's words and the close, and under it the
 -- page's form filling the rest: Settings draws its three columns there
 -- (the time of day as art tiles, the HUD's finishes as cards with a mock
 -- readout, the camera and the HUD's version as slanted choices). The
 -- bottom bar the canvas had (CARS, PLATES, SETTINGS, the note, the close)
--- went: the words are the showroom's switch and the top bar, so the note
--- and the close moved up into the header. No action: what is picked is in
--- force at once.
+-- went: the words are the showroom's switch and the top bar, so the
+-- close moved up into the header (the note beside it, "Time of day saves
+-- to your account", went with the other small lines: the owner,
+-- 2026-11-09, Page.STAT_ROW). No action: what is picked is in force at
+-- once.
 local Client = script.Parent.Parent.Parent
 local Kit = require(Client:WaitForChild("CarPicker"):WaitForChild("Kit"))
 local Looks = Client:WaitForChild("Garage"):WaitForChild("Looks")
@@ -49,8 +51,8 @@ function Board.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	Kit.list(body, true, if touch then 8 else 12)
 	local inner = w - 2 * padX
 
-	-- The header: the page's words, the note, the close (always, top
-	-- right: the owner, 2026-10-13).
+	-- The header: the page's words and the close (always, top right: the
+	-- owner, 2026-10-13).
 	local headH = if touch then 36 else 44
 	local header = Kit.frame(body, "Header")
 	header.LayoutOrder = 1
@@ -63,13 +65,6 @@ function Board.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	spacer.LayoutOrder = 2
 	spacer.Size = UDim2.fromOffset(0, 1)
 	Kit.fill(spacer)
-	-- What lasts: the time of day goes to the profile; the HUD's finish,
-	-- its version and the camera are the session's.
-	local note = Kit.text(header, "Note", "Time of day saves to your account", if touch then 11 else 13, Enum.FontWeight.SemiBold, false, Kit.C.sub)
-	note.LayoutOrder = 3
-	note.AutomaticSize = Enum.AutomaticSize.X
-	note.Size = UDim2.fromScale(0, 1)
-	note.TextTruncate = Enum.TextTruncate.None
 	local close = Kit.iconButton(header, "Close", nil, if touch then 32 else 36, "×")
 	close.LayoutOrder = 4
 	close.Activated:Connect(function()

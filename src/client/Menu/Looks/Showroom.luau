@@ -158,9 +158,9 @@ function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	Kit.list(left, true, if touch then 8 else 12)
 
 	local innerW = leftW - 2 * pad
-	-- The page draws the subject's stats in a row at its stage's foot
-	-- (Cars.stage's rowH); the box is the room over that row, down from
-	-- the head to the action.
+	-- CARS draws the car's stats in a row at its stage's foot (Cars.stage's
+	-- rowH); the box is the room over that row, down from the head to the
+	-- action. PLATES has no row: its box is the whole stage (refresh).
 	local under = Page.stageFoot(touch) + 6
 
 	-- The name, chip and star in a row over the box.
@@ -215,10 +215,12 @@ function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	pill.BorderSizePixel = 0
 	pill.BackgroundColor3 = Kit.C.chip
 	pill.BackgroundTransparency = 0.14
-	-- A phone's in the box's bottom right; a PC's in its top right, clear
-	-- of the car and of the blurb under the box.
-	pill.AnchorPoint = if touch then Vector2.new(1, 1) else Vector2.new(1, 0)
-	pill.Position = if touch then UDim2.new(1, -6, 1, -(under + 6)) else UDim2.new(1, -8, 0, 8)
+	-- In the box's bottom right, a phone's and a PC's (the ui-polish pass
+	-- had a PC's in the top right; the owner, 2026-11-09: "i liked how the
+	-- customize thing was on the bottom before").
+	local pillIn = if touch then 6 else 8
+	pill.AnchorPoint = Vector2.new(1, 1)
+	pill.Position = UDim2.new(1, -pillIn, 1, -(under + pillIn))
 	pill.Size = UDim2.fromOffset(if touch then 108 else 128, if touch then 26 else 30)
 	pill.ZIndex = 5
 	Kit.corner(pill, if touch then 13 else 15)
@@ -428,7 +430,9 @@ function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		starIcon.Image = if fav then CarArt.star else CarArt.starLine
 		starIcon.ImageColor3 = if fav then Kit.C.green else Color3.new(1, 1, 1)
 		starIcon.ImageTransparency = if fav then 0 else 0.4
-		pill.Visible = ctx.act.customize ~= nil and ctx.tab() == "cars"
+		local onCars = ctx.tab() == "cars"
+		pill.Visible = ctx.act.customize ~= nil and onCars
+		box.Size = UDim2.new(1, 0, 1, if onCars then -under else 0)
 	end
 
 	local pieces: Parts.Pieces = {

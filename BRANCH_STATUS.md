@@ -25,7 +25,7 @@ pass"), then:
   the top row's tabs are smoked so their words read over the sky; the panels take the screen (1232 wide,
   down to the legend).
 - **The menu on a PC, two looks** (Settings' MENU LAYOUT; `Menu/Looks/MenuLooks`): SHOWROOM (the picked car
-  first; three cards across, the blurb whole under the car) and GRID (new: the whole roster on one screen,
+  first; three cards across) and GRID (new: the whole roster on one screen,
   four across, the picked car in a tray along the foot).
 - **The shop (PLATES / STORE), two looks, PC and phone** (Settings' SHOP LAYOUT; `Menu/ShopLooks`): SHELF
   (new: plates for sale under your own, a few from every price tier, a PC's tier chips to narrow them) and
@@ -34,6 +34,10 @@ pass"), then:
   in 266 on a phone); a PC's board is four columns that fit, a phone's third column scrolls.
 - **The garage on a PC:** the same pointer and keys in SHOWCASE and DOCK; DOCK's blocks carry the price on
   SHOWCASE's band.
+- **No small lines** (the owner, 2026-11-09: "get rid of everywhere this small useless text that is typical
+  of ai generated UIs"): the cars' blurbs, the plates' line and idle form hint, Settings' note and row
+  words, the garage's "Previewing" / "On your Kamri" are gone, and CUSTOMIZE is back in the box's bottom
+  right on a PC (UI_SYSTEM.md "No small lines": what went, what stayed and why).
 
 **`garage-aesthetics` (2026-11-09, branched from `main` at `357a330`; local, not pushed or merged): the
 garage's interior and lighting** (the owner: "work heavily on the garage aesthetics ... the interior ... the

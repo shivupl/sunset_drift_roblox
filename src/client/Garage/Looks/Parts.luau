@@ -1323,12 +1323,14 @@ function Parts.searchBox(parent: Instance, ctx: Types.Ctx, h: number, size: numb
 	return box
 end
 
--- The line naming what the action is for: the item picked and how it
--- stands (Previewing, On your Kamri), over or beside the action. Not on
--- MY CARS: the car's name is over the car already (the owner's phone,
--- 2026-10-12: Kamri three times on one screen).
+-- The line naming what the action is for: the item picked, over or beside
+-- the action. Not on MY CARS: the car's name is over the car already (the
+-- owner's phone, 2026-10-12: Kamri three times on one screen). It said how
+-- the item stands too, small, beside the name (Previewing, On your Kamri);
+-- the action says that (BUY and its price, ON YOUR CAR), so the words went
+-- with the other small lines (the owner, 2026-11-09).
 export type FootLine = { root: Frame, set: (foot: Types.Foot) -> () }
-function Parts.footLine(parent: Instance, h: number, size: number, noteSize: number): FootLine
+function Parts.footLine(parent: Instance, h: number, size: number): FootLine
 	local foot = Kit.frame(parent, "Foot")
 	foot.Size = UDim2.new(1, 0, 0, h)
 	Kit.list(foot, false, 8, Enum.VerticalAlignment.Center)
@@ -1337,16 +1339,11 @@ function Parts.footLine(parent: Instance, h: number, size: number, noteSize: num
 	name.AutomaticSize = Enum.AutomaticSize.X
 	name.Size = UDim2.fromScale(0, 1)
 	name.TextTruncate = Enum.TextTruncate.None
-	local note = Kit.text(foot, "Note", "", noteSize, Enum.FontWeight.SemiBold, false, Kit.C.sub)
-	note.LayoutOrder = 1
-	note.Size = UDim2.fromScale(0, 1)
-	Kit.fill(note)
 	return {
 		root = foot,
 		set = function(f: Types.Foot)
 			foot.Visible = f.name ~= "" and f.action ~= "drive" and f.action ~= "wait"
 			name.Text = if f.rare then `<font color="#{Parts.C.dusk:ToHex()}">◆</font> {f.name}` else f.name
-			note.Text = f.note
 		end,
 	}
 end

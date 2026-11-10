@@ -169,11 +169,6 @@ function Shade.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	pickName.AutomaticSize = Enum.AutomaticSize.X
 	pickName.Size = UDim2.fromScale(0, 1)
 	pickName.TextTruncate = Enum.TextTruncate.None
-	local pickNote = Kit.text(pick, "Note", "", if touch then 10 else 12, Enum.FontWeight.SemiBold, false, Kit.C.sub)
-	pickNote.LayoutOrder = 1
-	pickNote.AutomaticSize = Enum.AutomaticSize.X
-	pickNote.Size = UDim2.fromScale(0, 1)
-	pickNote.TextTruncate = Enum.TextTruncate.None
 
 	local subs: Parts.Picker? = nil
 	local heading: Frame? = nil
@@ -223,7 +218,6 @@ function Shade.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		action.set(f)
 		pick.Visible = f.name ~= ""
 		pickName.Text = if f.rare then `<font color="#{Parts.C.dusk:ToHex()}">◆</font> {f.name}` else f.name
-		pickNote.Text = f.note
 		carLine.Text = `{ctx.carName()}, {ctx.carDrive()}`
 	end
 

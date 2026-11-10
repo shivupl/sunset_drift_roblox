@@ -11,8 +11,8 @@
 --            where SHOWROOM has two), a search, the count, the close
 --   list     the cars' cards four across, or the page's blocks eight
 --            across under its form (the plates' field)
---   tray     the subject: its picture, its name, chip and star over the
---            page's line, its stats, CUSTOMIZE and the action
+--   tray     the subject: its picture, its name, chip and star, its
+--            stats, CUSTOMIZE and the action
 --   legend   the keys, a line under the panel (Keys.legend)
 --
 -- A PC's only: a phone's 346 px of height has no room for a tray under a
@@ -135,9 +135,11 @@ function Grid.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	Kit.corner(picture, 10)
 	Kit.stroke(picture, Color3.new(1, 1, 1), 1, 0.9)
 	Kit.gradient(picture, Kit.C.tileTop, Kit.C.tileBottom)
-	-- The name, its chip, IN USE and the star, over the page's line.
+	-- The name, its chip, IN USE and the star, level with the tray's
+	-- middle (they sat over the car's blurb; Page.STAT_ROW).
 	local head = Kit.frame(tray, "Head")
-	head.Position = UDim2.fromOffset(Page.TRAY.pictureW + Page.TRAY.gap, 0)
+	head.AnchorPoint = Vector2.new(0, 0.5)
+	head.Position = UDim2.new(0, Page.TRAY.pictureW + Page.TRAY.gap, 0.5, 0)
 	head.Size = UDim2.fromOffset(Page.TRAY.textW, Page.TRAY.headH)
 	head.ZIndex = 2
 	Kit.list(head, false, 8, Enum.VerticalAlignment.Center)

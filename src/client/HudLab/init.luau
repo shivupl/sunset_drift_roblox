@@ -90,8 +90,7 @@ export type Api = {
 	leanRight: (boolean) -> (),
 }
 
--- `blurb`: a version's word, for Settings' HUD LAYOUT row.
-export type Style = { id: string, name: string, blurb: string? }
+export type Style = { id: string, name: string }
 
 local player = Players.LocalPlayer
 
@@ -299,7 +298,7 @@ end
 function HudLab.versions(): { Style }
 	local out: { Style } = {}
 	for _, v in Versions.list do
-		table.insert(out, { id = v.id, name = v.name, blurb = v.blurb })
+		table.insert(out, { id = v.id, name = v.name })
 	end
 	return out
 end
@@ -316,7 +315,7 @@ end
 function HudLab.desks(): { Style }
 	local out: { Style } = {}
 	for _, d in Desk.list do
-		table.insert(out, { id = d.id, name = d.name, blurb = d.blurb })
+		table.insert(out, { id = d.id, name = d.name })
 	end
 	return out
 end

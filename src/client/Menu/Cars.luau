@@ -26,7 +26,6 @@ type Car = {
 	id: string,
 	name: string,
 	drive: string,
-	blurb: string,
 	kg: number,
 	lengthM: number,
 	photo: string?,
@@ -61,7 +60,6 @@ function Cars.new(shell: Page.Shell): Page.Page
 				id = c.id,
 				name = e.displayName,
 				drive = DriftStyles.layoutOf({ drivetrain = (tuning and tuning.drivetrain) or {} }),
-				blurb = e.blurb or "",
 				kg = e.rig.massKg,
 				lengthM = e.rig.collisionSizeM[3] * VehicleRig.scaleOf(e),
 				photo = Art.cars[c.id],
@@ -196,7 +194,6 @@ function Cars.new(shell: Page.Shell): Page.Page
 			return {
 				name = if c then c.name else "",
 				rare = false,
-				note = "",
 				action = if c == nil then "none" elseif busy then "wait" else "drive",
 				price = 0,
 				label = if busy then "…" elseif now then "RESPAWN" else "SPAWN THIS CAR",
@@ -243,10 +240,10 @@ function Cars.new(shell: Page.Shell): Page.Page
 		end,
 		stage = function(frame: Frame, touch: boolean, form: Page.StageForm?): Page.Stage
 			-- The car on a soft light, the drive huge and faint behind it,
-			-- and its lines: a phone's weight and length in a row level with
-			-- the bottom buttons; a PC's blurb in two lines over that row
-			-- (Page.stageFoot); in a tray (GRID) the photo at the left, the
-			-- blurb under the name the layout draws, the stats at the right.
+			-- and its weight and length: in a row under the box
+			-- (Page.stageFoot), a phone's level with the bottom buttons; in
+			-- a tray (GRID) the photo at the left, the stats at the right.
+			-- No blurb (the owner, 2026-11-09: Page.STAT_ROW).
 			local tray = form == "tray"
 			local rowH = if touch then Page.STAT_ROW.touch else Page.STAT_ROW.pc
 			local footH = Page.stageFoot(touch)
@@ -279,28 +276,15 @@ function Cars.new(shell: Page.Shell): Page.Page
 			photo.AnchorPoint = Vector2.new(0.5, 0.5)
 			photo.Position = UDim2.fromScale(0.5, 0.5)
 			photo.Size = UDim2.fromScale(0.94, 0.96)
-			-- The blurb: a PC's, whole, in two lines (the longest is 76
-			-- letters; one line across a 281 px box cut it at 50, under the
-			-- CUSTOMIZE pill). A phone has the room for the car only.
-			local blurb = Kit.text(holder, "Blurb", "", if touch then 11 else 13, Enum.FontWeight.SemiBold, false, Kit.C.sub)
-			blurb.TextWrapped = true
-			blurb.TextTruncate = Enum.TextTruncate.AtEnd
-			blurb.TextYAlignment = Enum.TextYAlignment.Top
-			blurb.Visible = not touch
 			-- The stats' room: a tall stage's bottom row, a tray's right end.
 			local stats = Kit.frame(holder, "Stats")
 			if tray then
 				local x = Page.TRAY.pictureW + Page.TRAY.gap
-				blurb.Position = UDim2.fromOffset(x, Page.TRAY.headH + 4)
-				blurb.Size = UDim2.new(0, Page.TRAY.textW, 1, -(Page.TRAY.headH + 6))
 				local sx = x + Page.TRAY.textW + Page.TRAY.gap * 2
 				stats.AnchorPoint = Vector2.new(0, 0.5)
 				stats.Position = UDim2.new(0, sx, 0.5, 0)
 				stats.Size = UDim2.new(1, -sx, 0, rowH)
 			else
-				blurb.AnchorPoint = Vector2.new(0, 1)
-				blurb.Position = UDim2.new(0, 2, 1, -rowH)
-				blurb.Size = UDim2.new(1, -4, 0, Page.BLURB_H - 4)
 				stats.AnchorPoint = Vector2.new(0, 1)
 				stats.Position = UDim2.fromScale(0, 1)
 				stats.Size = UDim2.new(1, 0, 0, rowH)
@@ -350,7 +334,6 @@ function Cars.new(shell: Page.Shell): Page.Page
 					holder.Visible = true
 					photo.Image = c.photo or ""
 					mark.Text = c.drive
-					blurb.Text = c.blurb
 					kgV.Text = Parts.money(c.kg) .. " kg"
 					mV.Text = string.format("%.1f m", c.lengthM)
 					local kgTo = UDim2.fromScale(math.clamp((c.kg - KG_FROM) / KG_SPAN, 0.06, 1), 1)

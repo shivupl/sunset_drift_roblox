@@ -61,7 +61,7 @@ local ShopLooks = require(script.Parent:WaitForChild("ShopLooks"))
 
 local Settings = {}
 
-type Option = { id: string, label: string, hint: string? }
+type Option = { id: string, label: string }
 type Row = {
 	title: string,
 	options: () -> { Option },
@@ -130,7 +130,7 @@ local VERSION: Row = {
 	options = function()
 		local out: { Option } = {}
 		for _, v in HudLab.versions() do
-			table.insert(out, { id = v.id, label = v.name, hint = v.blurb })
+			table.insert(out, { id = v.id, label = v.name })
 		end
 		return out
 	end,
@@ -143,7 +143,7 @@ local DESK: Row = {
 	options = function()
 		local out: { Option } = {}
 		for _, d in HudLab.desks() do
-			table.insert(out, { id = d.id, label = d.name, hint = d.blurb })
+			table.insert(out, { id = d.id, label = d.name })
 		end
 		return out
 	end,
@@ -517,12 +517,7 @@ function Settings.new(shell: Page.Shell): Page.Page
 			local g = Kit.gradient(b, Kit.C.greenTop, Kit.C.greenBottom)
 			local label = Kit.text(b, "Label", o.label, if touch then 11 else 13, Enum.FontWeight.ExtraBold, true, Kit.C.tabInk)
 			label.Position = UDim2.fromOffset(14, 0)
-			label.Size = UDim2.new(0.5, -14, 1, 0)
-			local hint = Kit.text(b, "Hint", o.hint or "", if touch then 10 else 12, Enum.FontWeight.SemiBold, false, Kit.C.sub)
-			hint.AnchorPoint = Vector2.new(1, 0)
-			hint.Position = UDim2.new(1, -14, 0, 0)
-			hint.Size = UDim2.new(0.5, -14, 1, 0)
-			hint.TextXAlignment = Enum.TextXAlignment.Right
+			label.Size = UDim2.new(1, -28, 1, 0)
 			local press = Instance.new("UIScale")
 			press.Parent = b
 			b.Parent = holder
@@ -544,14 +539,15 @@ function Settings.new(shell: Page.Shell): Page.Page
 				b.ImageColor3 = Color3.new(1, 1, 1)
 				b.ImageTransparency = if on then 0 elseif over then 0.92 - Kit.LIFT else 0.92
 				label.TextColor3 = if on then Kit.C.inUseInk else Kit.C.tabInk
-				hint.TextColor3 = if on then Kit.C.inUseInk else Kit.C.sub
-				hint.TextTransparency = if on then 0.25 else 0
 			end)
 		end
 	end
 
-	-- One row that switches: green and its word when on (CLEAR UI).
-	local function switchRow(parent: Instance, order: number, label: string, onWord: string, offWord: string, get: () -> boolean, set: (boolean) -> (), touch: boolean, scroll: ScrollingFrame?)
+	-- One row that switches: green and ON when on, OFF when not (ARMS,
+	-- CLEAR UI). Each had a sentence at its right saying what it does
+	-- ("On: arms in DRIVER", "Hides all but a gear"); they went with the
+	-- other small lines (the owner, 2026-11-09: Page.STAT_ROW).
+	local function switchRow(parent: Instance, order: number, label: string, get: () -> boolean, set: (boolean) -> (), touch: boolean, scroll: ScrollingFrame?)
 		local holder = Kit.frame(parent, "Switch_" .. label)
 		holder.LayoutOrder = order
 		holder.AutomaticSize = Enum.AutomaticSize.Y
@@ -570,12 +566,12 @@ function Settings.new(shell: Page.Shell): Page.Page
 		local g = Kit.gradient(b, Kit.C.greenTop, Kit.C.greenBottom)
 		local name = Kit.text(b, "Label", label, if touch then 11 else 13, Enum.FontWeight.ExtraBold, true, Kit.C.tabInk)
 		name.Position = UDim2.fromOffset(14, 0)
-		name.Size = UDim2.new(0.4, -14, 1, 0)
-		local hint = Kit.text(b, "Hint", "", if touch then 10 else 12, Enum.FontWeight.SemiBold, false, Kit.C.sub)
-		hint.AnchorPoint = Vector2.new(1, 0)
-		hint.Position = UDim2.new(1, -14, 0, 0)
-		hint.Size = UDim2.new(0.6, -14, 1, 0)
-		hint.TextXAlignment = Enum.TextXAlignment.Right
+		name.Size = UDim2.new(0.7, -14, 1, 0)
+		local state = Kit.text(b, "State", "", if touch then 11 else 13, Enum.FontWeight.ExtraBold, true, Kit.C.sub)
+		state.AnchorPoint = Vector2.new(1, 0)
+		state.Position = UDim2.new(1, -16, 0, 0)
+		state.Size = UDim2.new(0.3, -16, 1, 0)
+		state.TextXAlignment = Enum.TextXAlignment.Right
 		local press = Instance.new("UIScale")
 		press.Parent = b
 		b.Parent = holder
@@ -601,9 +597,8 @@ function Settings.new(shell: Page.Shell): Page.Page
 			b.ImageColor3 = Color3.new(1, 1, 1)
 			b.ImageTransparency = if on then 0 elseif over then 0.92 - Kit.LIFT else 0.92
 			name.TextColor3 = if on then Kit.C.inUseInk else Kit.C.tabInk
-			hint.Text = if on then onWord else offWord
-			hint.TextColor3 = if on then Kit.C.inUseInk else Kit.C.sub
-			hint.TextTransparency = if on then 0.25 else 0
+			state.Text = if on then "ON" else "OFF"
+			state.TextColor3 = if on then Kit.C.inUseInk else Kit.C.sub
 		end)
 	end
 
@@ -633,7 +628,7 @@ function Settings.new(shell: Page.Shell): Page.Page
 		-- where a layout with an action slot would show one (the board
 		-- has none: its close is in the header).
 		foot = function(): Types.Foot
-			return { name = "", rare = false, note = "", action = "drive", price = 0, label = "DONE" }
+			return { name = "", rare = false, action = "drive", price = 0, label = "DONE" }
 		end,
 		action = function()
 			shell.hooks.close()
@@ -738,8 +733,8 @@ function Settings.new(shell: Page.Shell): Page.Page
 				if touch then
 					rows(column, VERSION, 3, touch, scroll)
 				end
-				switchRow(column, 4, "ARMS", if touch then "On: your arms on the wheel in DRIVER" else "On: arms in DRIVER", if touch then "Off: the wheel alone" else "Off: the wheel alone", CockpitArms.on, CockpitArms.set, touch, scroll)
-				switchRow(column, 5, "CLEAR UI", "On: only the gear stays", if touch then "Everything goes but a gear" else "Hides all but a gear", ClearUi.on, ClearUi.set, touch, scroll)
+				switchRow(column, 4, "ARMS", CockpitArms.on, CockpitArms.set, touch, scroll)
+				switchRow(column, 5, "CLEAR UI", ClearUi.on, ClearUi.set, touch, scroll)
 				if touch then
 					segment(column, SHOP, 6, driveInner, touch, scroll)
 				end

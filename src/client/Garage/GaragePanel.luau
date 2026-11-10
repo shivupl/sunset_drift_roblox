@@ -846,29 +846,28 @@ end
 -- What the action button does and the line that names it.
 local function foot(): Types.Foot
 	if tab == "cars" then
-		return { name = carName(carId), rare = false, note = layoutOf(carId), action = "drive", price = 0, entry = nil }
+		return { name = carName(carId), rare = false, action = "drive", price = 0, entry = nil }
 	end
 	local p = previewing
 	if p then
 		local item = CosmeticsConfig.find(p.id)
 		if item then
-			return { name = item.name, rare = item.rare == true, note = "Previewing", action = "buy", price = item.price, entry = entryOf(item) }
+			return { name = item.name, rare = item.rare == true, action = "buy", price = item.price, entry = entryOf(item) }
 		end
 	end
 	local draft = draftLook()
-	local onYour = `On your {carName(carId)}`
 	if tab == "plates" then
 		local key = slotValue(draft, "plate")
-		return { name = if key == "" then "My plate" else shownPlate(key), rare = false, note = onYour, action = "oncar", price = 0, entry = nil }
+		return { name = if key == "" then "My plate" else shownPlate(key), rare = false, action = "oncar", price = 0, entry = nil }
 	end
 	local cat = category()
 	if cat then
 		local item = CosmeticsConfig.find(slotValue(draft, cat))
 		if item then
-			return { name = item.name, rare = item.rare == true, note = onYour, action = "oncar", price = 0, entry = entryOf(item) }
+			return { name = item.name, rare = item.rare == true, action = "oncar", price = 0, entry = entryOf(item) }
 		end
 	end
-	return { name = "", rare = false, note = "", action = "none", price = 0, entry = nil }
+	return { name = "", rare = false, action = "none", price = 0, entry = nil }
 end
 
 ------------------------------------------------------------------------

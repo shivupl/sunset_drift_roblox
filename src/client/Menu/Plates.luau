@@ -64,11 +64,15 @@ local MESSAGES: { [string]: string } = {
 -- What each style's search box expects, as a hint, and the plate shown
 -- until a valid one is typed, so picking a style shows its design at once
 -- (owner, 2026-09-27).
-local HINTS: { [string]: { placeholder: string, empty: string, sample: string } } = {
-	SA = { placeholder = "ABJ 7   ·   حبأ ٧", empty = "3 letters and a number, Arabic or English", sample = "SA:ABJ-1234" },
-	DU = { placeholder = "A 12345", empty = "A code (A to Z, AA to EE) and up to 5 digits", sample = "DU:A-12345" },
-	AD = { placeholder = "20 10234", empty = "A code (1, 4 to 22, 50), a space, up to 5 digits", sample = "AD:20-10234" },
-	KW = { placeholder = "10 23456", empty = "A code (1 to 89), a space, up to 5 digits", sample = "KW:10-23456" },
+-- (Each had a sentence under the empty box too, "3 letters and a number,
+-- Arabic or English"; it went with the other small lines: the owner,
+-- 2026-11-09, Page.STAT_ROW. The box's placeholder shows the form, and a
+-- plate typed wrong still gets its reason under the box.)
+local HINTS: { [string]: { placeholder: string, sample: string } } = {
+	SA = { placeholder = "ABJ 7   ·   حبأ ٧", sample = "SA:ABJ-1234" },
+	DU = { placeholder = "A 12345", sample = "DU:A-12345" },
+	AD = { placeholder = "20 10234", sample = "AD:20-10234" },
+	KW = { placeholder = "10 23456", sample = "KW:10-23456" },
 }
 
 type Status = "hint" | "checking" | "free" | "taken" | "owned" | "error"
@@ -84,7 +88,7 @@ function Plates.new(shell: Page.Shell, remotes: Folder): Page.Page
 	-- server said it is free.
 	local typed: { key: string?, price: number?, free: boolean } = { key = nil, price = nil, free = false }
 	local status: Status = "hint"
-	local message = HINTS[style].empty
+	local message = ""
 	local statusLabel: TextLabel? = nil
 	-- The search box, to put a shelf plate in it.
 	local queryBox: TextBox? = nil
@@ -164,6 +168,8 @@ function Plates.new(shell: Page.Shell, remotes: Folder): Page.Page
 		if not l then
 			return
 		end
+		-- Nothing typed: no line (the list takes its room).
+		l.Visible = message ~= ""
 		l.Text = message
 		l.TextColor3 = if status == "free"
 			then Parts.C.sodium
@@ -195,7 +201,7 @@ function Plates.new(shell: Page.Shell, remotes: Folder): Page.Page
 		local mine = asked
 		typed = { key = nil, price = nil, free = false }
 		if query == "" then
-			setStatus("hint", HINTS[style].empty)
+			setStatus("hint", "")
 			return
 		end
 		local searching = style
@@ -446,7 +452,7 @@ function Plates.new(shell: Page.Shell, remotes: Folder): Page.Page
 		foot = function(): Types.Foot
 			local key, price = typed.key, typed.price
 			if key and price and typed.free and not owns(key) then
-				return { name = shown(key), rare = false, note = "Yours alone", action = "buy", price = price }
+				return { name = shown(key), rare = false, action = "buy", price = price }
 			end
 			-- Nothing to buy: the action stays, grey, saying why (the
 			-- garage's ON YOUR CAR), so no layout shows a hole there.
@@ -460,7 +466,6 @@ function Plates.new(shell: Page.Shell, remotes: Folder): Page.Page
 			return {
 				name = if fitted then shown(fitted) else "",
 				rare = false,
-				note = "On your car",
 				action = "oncar",
 				price = 0,
 				label = why,
@@ -617,52 +622,33 @@ function Plates.new(shell: Page.Shell, remotes: Folder): Page.Page
 							chip.Active = false
 						end
 					end
-					local rule = Kit.text(chips, "Repeat", `Repeats (77, AAA) cost x{PlateConfig.repeatMultiplier}`, 11, Enum.FontWeight.SemiBold, false, Kit.C.faint)
-					rule.LayoutOrder = 99
-					rule.AutomaticSize = Enum.AutomaticSize.X
-					rule.Size = UDim2.fromScale(0, 1)
-					rule.TextTruncate = Enum.TextTruncate.None
 				end
 				return { root = f, fills = false }
 			end
 		end,
 		stage = function(frame: Frame, touch: boolean, form: Page.StageForm?): Page.Stage
-			-- The plate, big, on a soft light; under it a line saying what
-			-- owning one means. In a tray (GRID) the plate at the left, the
-			-- line under the name the layout draws.
+			-- The plate, big, on a soft light, in the middle of the box
+			-- (which is the whole stage here: Showroom). In a tray (GRID)
+			-- the plate at the left. The line under it ("Plates are yours
+			-- alone...") went with the cars' blurbs (Page.STAT_ROW).
 			local tray = form == "tray"
-			local footH = Page.stageFoot(touch)
 			local holder = Kit.frame(frame, "Plate")
 			holder.Size = UDim2.fromScale(1, 1)
 			local spot = Kit.image(holder, "Spot", Art.spot, Kit.C.spot, 0.25)
 			spot.AnchorPoint = Vector2.new(0.5, 0.5)
 			local art = Kit.frame(holder, "Art")
 			art.AnchorPoint = Vector2.new(0.5, 0.5)
-			local line = Kit.text(holder, "Line", "Plates are yours alone: nobody else can own the same one", if touch then 11 else 13, Enum.FontWeight.SemiBold, false, Kit.C.sub)
 			if tray then
 				local w = Page.TRAY.pictureW
 				spot.Position = UDim2.new(0, w / 2, 0.5, 0)
 				spot.Size = UDim2.new(0, w * 1.1, 1.3, 0)
 				art.Position = UDim2.new(0, w / 2, 0.5, 0)
 				art.Size = UDim2.new(0, w - 16, 1, -18)
-				local x = w + Page.TRAY.gap
-				line.Position = UDim2.fromOffset(x, Page.TRAY.headH + 4)
-				line.Size = UDim2.new(0, Page.TRAY.textW, 1, -(Page.TRAY.headH + 6))
-				line.TextWrapped = true
-				line.TextYAlignment = Enum.TextYAlignment.Top
 			else
-				spot.Position = UDim2.new(0.5, 0, 0.5, -math.floor(footH / 2))
+				spot.Position = UDim2.fromScale(0.5, 0.5)
 				spot.Size = UDim2.fromScale(1, 1.1)
-				art.Position = UDim2.new(0.5, 0, 0.5, -math.floor(footH / 2))
-				art.Size = UDim2.new(0.74, 0, 1, -(footH + 56))
-				local lineH = if touch then 14 else 34
-				line.AnchorPoint = Vector2.new(0.5, 1)
-				line.Position = UDim2.new(0.5, 0, 1, -math.floor((footH - lineH) / 2))
-				line.Size = UDim2.new(1, if touch then 0 else -8, 0, lineH)
-				line.TextXAlignment = Enum.TextXAlignment.Center
-				-- A PC's panel is too narrow for the line whole (it was cut
-				-- at "the same..."): two lines.
-				line.TextWrapped = not touch
+				art.Position = UDim2.fromScale(0.5, 0.5)
+				art.Size = UDim2.new(0.74, 0, 1, -56)
 			end
 			local drawn: string? = nil
 			return {

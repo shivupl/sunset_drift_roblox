@@ -53,7 +53,6 @@ export type Action = "buy" | "drive" | "wait" | "oncar" | "none"
 export type Foot = {
 	name: string,
 	rare: boolean,
-	note: string,
 	action: Action,
 	price: number,
 	entry: Entry?, -- the item it names, for its swatch

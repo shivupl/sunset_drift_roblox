@@ -90,21 +90,20 @@ export type Page = {
 
 local Page = {}
 
--- The room under a tall stage's box, where the page draws the subject's
--- lines (SHOWROOM leaves it; Cars and Plates draw in it). A phone: one row,
--- the car's weight and length (52). A PC: the blurb in two lines over that
--- row (ui-polish, 2026-11-09: the blurb was one cut line across the box's
--- foot, under the CUSTOMIZE pill).
+-- The room under a tall stage's box on CARS, where the page draws the
+-- car's weight and length in one row (SHOWROOM leaves it; Cars draws in
+-- it). PLATES has nothing under its box, which takes the whole stage. The
+-- cars' blurbs and the plates' line were drawn here too; they went (the
+-- owner, 2026-11-09: "get rid of everywhere this small useless text that
+-- is typical of ai generated UIs"), and a PC's 40 px for them with them.
 Page.STAT_ROW = { touch = 52, pc = 60 }
-Page.BLURB_H = 40
 function Page.stageFoot(touch: boolean): number
-	return if touch then Page.STAT_ROW.touch else Page.STAT_ROW.pc + Page.BLURB_H
+	return if touch then Page.STAT_ROW.touch else Page.STAT_ROW.pc
 end
 
 -- A tray stage's columns, drawing pixels (GRID): the picture's width at
 -- the left, then the subject's name row (the layout draws it: the name,
--- its chip and star) over the page's line, `textW` wide; the page's stats
--- take the rest.
+-- its chip and star), `textW` wide; the page's stats take the rest.
 Page.TRAY = { pictureW = 176, headH = 36, textW = 300, gap = 14 }
 
 return Page

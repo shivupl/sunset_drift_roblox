@@ -391,15 +391,15 @@ cards need (`Entry.image`, `Entry.chip`, `EntryState.starred`,
 **SETTINGS is the BOARD** (`Menu/Looks/Board`, the canvas's "B. Settings";
 the owner, 2026-10-12: "implement this version that we had planned but
 remove the buttons at the bottom"): one panel in the showroom's frame, a
-header (SETTINGS إعدادات, "Time of day saves to your account", the
-close) and three columns the page draws (`Menu/Settings`). TIME OF DAY
+header (SETTINGS إعدادات and the close; its note, "Time of day saves
+to your account", went 2026-11-09: "No small lines" below) and three columns the page draws (`Menu/Settings`). TIME OF DAY
 down the left as art tiles (the sunset's band, the night's stars and a
 lamp), the chosen one edged green with a tick; HUD STYLE across the
 middle as cards, each a mock readout in the finish's own colours (the
 slide score and its multiplier, a speed dial with the needle low on the
 left); CAMERA on the right as slanted choices (CHASE, CLOSE, FAR:
-`CameraViews.set`); HUD LAYOUT under it as rows, a word on each
-(`Versions.blurb`); CLEAR UI under them, one row that switches; SCREEN
+`CameraViews.set`); HUD LAYOUT under it as rows (their words went
+2026-11-09); CLEAR UI under them, one row that switches; SCREEN
 LAYOUT (the garage's layout) last, only where there is more than one (a
 PC). The canvas's bottom bar (CARS, PLATES,
 SETTINGS, the note, the close) went: the words are the showroom's switch
@@ -739,7 +739,7 @@ the session's). A phone has SHOWROOM alone.
 | The header | The CARS \| PLATES switch, the count, the close; the sub-tabs and the search on a second row | One row: the switch, the sub-tabs, the search, the count, the close |
 | Cars | Three across (two before), 138 tall: nine showing | Four across, 138 tall: twelve showing, the whole roster |
 | Plates | Blocks five across | Blocks eight across |
-| The subject | The name, chip and star; the car in a box with IN USE top left and CUSTOMIZE top right; the blurb whole in two lines under the box; weight and length | The tray, 92 tall: the photo in a lit box, the name, chip, IN USE and star over the blurb, weight and length, CUSTOMIZE, the action |
+| The subject | The name, chip and star; the car in a box with IN USE top left and CUSTOMIZE bottom right; weight and length under the box | The tray, 92 tall: the photo in a lit box, the name, chip, IN USE and star, weight and length, CUSTOMIZE, the action |
 | Good for | Looking at one car | Scanning for a car; the arrows and ENTER |
 
 Their numbers are `Showroom.PC` and `Grid.PC`. A page draws its subject
@@ -788,6 +788,32 @@ the foot and the action still name what is picked, and a click previews
 or fits as before. Sweep the pointer over a palette and the car wears
 each colour. A touch screen has no pointer and no peek.
 
+### No small lines (the owner, 2026-11-09)
+
+"Get rid of everywhere this small useless text that is typical of ai
+generated UIs" (the car's blurb under its box), and of CUSTOMIZE, which
+the pass had moved to a PC's box's top right: "i liked how the customize
+thing was on the bottom before". So CUSTOMIZE is in the box's bottom
+right on a PC as on a phone, and a grey sentence that only describes is
+not drawn. **The rule: a small grey line is for state, a price, or a
+reason something can't be done; never for describing the thing.** Gone:
+
+| Where | The line |
+|---|---|
+| CARS, the stage | The car's blurb ("Tall, heavy, built for the sand..."); a PC's box is 40 px taller for it |
+| PLATES, the stage | "Plates are yours alone: nobody else can own the same one"; the box takes the whole stage |
+| PLATES, under the box | The style's form while nothing is typed ("3 letters and a number, Arabic or English"; the placeholder shows it); "Repeats (77, AAA) cost x2" after the tier chips |
+| SETTINGS | The header's "Time of day saves to your account"; the words on HUD LAYOUT's and PC LAYOUT's rows ("Score floats at the top", "Outlined keys"); ARMS' and CLEAR UI's sentences, now ON / OFF |
+| The garage, the foot line | "Previewing", "On your Kamri" beside the item's name (the action says it: BUY, ON YOUR CAR) |
+
+Kept, each for a reason: the plate typed's status under the box (its
+price, taken, why it is not a plate); the count in the menu's header;
+the garage's reasons ("This car's paint can't be changed yet") and its
+tyre line (how the showing tyre drives: the one place a drift mode is
+explained; the owner's call if it goes too); the BUY sheet's line; the
+key legend. `CarCatalog`'s `blurb` fields stay (the owner's file; the
+rig spec asks for one) and are drawn nowhere.
+
 ### Measured (Studio, 1098x668 as a PC; 844x346 as a phone)
 
 | | Before | After |
@@ -798,7 +824,7 @@ each colour. A touch screen has no pointer and no peek.
 | Plates showing, PC | 1 block of 264 px | 10 blocks of 5 across with their prices (SHELF) |
 | A phone's plate blocks | two across, 150 px in a 130 px list: cut above the name | three across, 93 px: one row whole, names and prices |
 | SETTINGS' rows past the panel | 38 px (PC), 145 px (phone) | 0: four columns (PC), a scrolling column (phone) |
-| The car's blurb, PC | cut at 50 of 76 letters, under CUSTOMIZE | whole, two lines under the box |
+| The car's blurb, PC | cut at 50 of 76 letters, under CUSTOMIZE | gone ("No small lines") |
 
 Checked in Play with real input: the arrows walk the cars and the items;
 ENTER spawns, previews, opens BUY; E and Q turn the pages; 2 picks
