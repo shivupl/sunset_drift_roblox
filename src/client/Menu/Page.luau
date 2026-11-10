@@ -47,12 +47,6 @@ export type Shell = {
 -- The subject drawn in the layout's stage, painted again on refresh.
 export type Stage = { refresh: () -> (), destroy: () -> () }
 
--- How a layout wants the subject drawn in its stage:
---   "tall"  the car or plate in a box, its lines under the box (SHOWROOM);
---   "tray"  a short wide strip: the picture at the left, its lines beside
---           it (GRID's tray along the panel's foot, a PC's).
-export type StageForm = "tall" | "tray"
-
 export type Page = {
 	tab: Types.TabDef,
 	-- How the world behind reads: blurred (BlurEffect size) and dimmed
@@ -81,7 +75,7 @@ export type Page = {
 	-- A search over the items: nil for none.
 	search: { get: () -> string, set: (q: string) -> () }?,
 	form: () -> Types.FormBuilder?,
-	stage: (stage: Frame, touch: boolean, form: StageForm?) -> Stage,
+	stage: (stage: Frame, touch: boolean) -> Stage,
 	-- The page comes up (the menu opens on it, or its word is tapped).
 	shown: () -> (),
 	-- Painted again with everything else: what the form shows chosen.
@@ -100,10 +94,5 @@ Page.STAT_ROW = { touch = 52, pc = 60 }
 function Page.stageFoot(touch: boolean): number
 	return if touch then Page.STAT_ROW.touch else Page.STAT_ROW.pc
 end
-
--- A tray stage's columns, drawing pixels (GRID): the picture's width at
--- the left, then the subject's name row (the layout draws it: the name,
--- its chip and star), `textW` wide; the page's stats take the rest.
-Page.TRAY = { pictureW = 176, headH = 36, textW = 300, gap = 14 }
 
 return Page

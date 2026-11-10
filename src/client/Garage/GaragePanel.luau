@@ -22,8 +22,10 @@
 --             panel), GLASS (the panel see-through), FRAME (on a shade, the
 --             blocks in an outlined tray). SHADES, EDGE, SHELF, CARD and
 --             WIDE were tried and went (2026-10-12: "remove other modes").
---   DOCK      (Looks/Dock) the categories as tabs in a dock along the bottom
---             with the action and EXIT; the items in a panel on the left.
+--   DOCK      the categories as tabs in a dock along the bottom; a PC's
+--             second layout until the owner kept SHOWCASE (2026-11-09:
+--             "current defaults are all good, keep those and remove the
+--             others"), and removed.
 --   SHADE     (Looks/Shade) the garage-ui-overhaul's shade and rail of words,
 --             the sub-tabs as words along the bottom. Parked (2026-10-12,
 --             the owner on the phone: "i liked those 2 mobile layouts the

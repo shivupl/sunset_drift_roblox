@@ -24,16 +24,13 @@ pass"), then:
   with a line of keycaps saying so; the cash tag is a PC's size (0.066 of the height, was a phone's 0.096);
   the top row's tabs are smoked so their words read over the sky; the panels take the screen (1232 wide,
   down to the legend).
-- **The menu on a PC, two looks** (Settings' MENU LAYOUT; `Menu/Looks/MenuLooks`): SHOWROOM (the picked car
-  first; three cards across) and GRID (new: the whole roster on one screen,
-  four across, the picked car in a tray along the foot).
-- **The shop (PLATES / STORE), two looks, PC and phone** (Settings' SHOP LAYOUT; `Menu/ShopLooks`): SHELF
-  (new: plates for sale under your own, a few from every price tier, a PC's tier chips to narrow them) and
-  COUNTER (search first, as it was).
+- **The menu, the shop and the garage on a PC: two looks each, then the owner's picks** (2026-11-09: "current
+  defaults are all good, keep those and remove the others"): SHOWROOM (three cards across) over GRID, the
+  SHELF (plates for sale under your own, a PC's tier chips to narrow them) over COUNTER, SHOWCASE over DOCK.
+  The others and their Settings rows were removed (UI_SYSTEM.md "The picks").
 - **Settings:** its third column ran out of the panel on both screens (554 px of rows in 516 on a PC, 411
   in 266 on a phone); a PC's board is four columns that fit, a phone's third column scrolls.
-- **The garage on a PC:** the same pointer and keys in SHOWCASE and DOCK; DOCK's blocks carry the price on
-  SHOWCASE's band.
+- **The garage on a PC:** the pointer and keys in SHOWCASE, the peek (the item under the pointer on the car).
 - **No small lines** (the owner, 2026-11-09: "get rid of everywhere this small useless text that is typical
   of ai generated UIs"): the cars' blurbs, the plates' line and idle form hint, Settings' note and row
   words, the garage's "Previewing" / "On your Kamri" are gone, and CUSTOMIZE is back in the box's bottom

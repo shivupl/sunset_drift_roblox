@@ -39,8 +39,7 @@ local function tabOf(ctx: Types.Ctx, id: string): Types.TabDef?
 end
 
 -- The CARS | PLATES switch: a dark track, the page showing a green half
--- with its Arabic. Returns its painter (the page showing lit). GRID draws
--- the same one.
+-- with its Arabic. Returns its painter (the page showing lit).
 function Showroom.switch(parent: GuiObject, ctx: Types.Ctx): () -> ()
 	local touch = ctx.touch
 	type Half = { b: TextButton, word: TextLabel, ar: TextLabel }

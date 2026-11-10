@@ -22,17 +22,13 @@
 --                  2026-10-13): everything on the screen goes but a gear.
 --   ARMS           a row that switches the driver's arms in first person
 --                  (CockpitArms; branch first-person-arms, an experiment).
---   GARAGE LAYOUT  only where there is more than one (a PC): the garage's
---                  layout (Layouts), slanted choices. It was SCREEN LAYOUT
---                  until the menu had looks of its own.
---   MENU LAYOUT    a PC only: the look of CARS and PLATES (MenuLooks:
---                  SHOWROOM, GRID).
---   SHOP LAYOUT    how the plate shop offers plates (ShopLooks: SHELF,
---                  COUNTER).
+-- GARAGE LAYOUT, MENU LAYOUT and SHOP LAYOUT went (the owner, 2026-11-09,
+-- of SHOWCASE, SHOWROOM and SHELF: "current defaults are all good, keep
+-- those and remove the others"): each screen has one look now.
 -- A phone has three columns, the third a list that scrolls (it ran out of
 -- the panel's foot once WHEEL TURN and ARMS joined it); a PC has four: the
 -- time of day, the HUD (its style and layout), driving (camera, wheel,
--- arms, clear UI), and its own (PC LAYOUT, GARAGE LAYOUT, MENU LAYOUT).
+-- arms, clear UI), and PC LAYOUT.
 -- The chosen tile or card is edged green with a tick; a chosen choice is
 -- the green slant.
 local Players = game:GetService("Players")
@@ -53,11 +49,8 @@ local ClearUi = require(Client:WaitForChild("ClearUi"))
 local Looks = Client:WaitForChild("Garage"):WaitForChild("Looks")
 local Types = require(Looks:WaitForChild("Types"))
 local Parts = require(Looks:WaitForChild("Parts"))
-local Layouts = require(Looks:WaitForChild("Layouts"))
 local Hover = require(Client:WaitForChild("Hover"))
 local Page = require(script.Parent:WaitForChild("Page"))
-local MenuLooks = require(script.Parent:WaitForChild("Looks"):WaitForChild("MenuLooks"))
-local ShopLooks = require(script.Parent:WaitForChild("ShopLooks"))
 
 local Settings = {}
 
@@ -149,54 +142,6 @@ local DESK: Row = {
 	end,
 	current = HudLab.currentDesk,
 	pick = HudLab.setDesk,
-}
-
--- The menu's look for CARS and PLATES (MenuLooks): a PC's, where there is
--- more than one.
-local MENU: Row = {
-	title = "MENU LAYOUT",
-	options = function()
-		local out: { Option } = {}
-		for _, l in MenuLooks.all() do
-			table.insert(out, { id = l.id, label = l.name })
-		end
-		return out
-	end,
-	current = function()
-		return MenuLooks.current().id
-	end,
-	pick = MenuLooks.set,
-}
-
--- How the plate shop offers plates (ShopLooks: SHELF, COUNTER).
-local SHOP: Row = {
-	title = "SHOP LAYOUT",
-	options = function()
-		local out: { Option } = {}
-		for _, l in ShopLooks.list do
-			table.insert(out, { id = l.id, label = l.name })
-		end
-		return out
-	end,
-	current = function()
-		return ShopLooks.current().id
-	end,
-	pick = ShopLooks.set,
-}
-
-local SCREEN: Row = {
-	title = "GARAGE LAYOUT",
-	options = function()
-		local out: { Option } = {}
-		for _, l in Layouts.all() do
-			table.insert(out, { id = l.id, label = l.name })
-		end
-		return out
-	end,
-	current = function()
-		return Layouts.current().id
-	end,
-	pick = Layouts.set,
 }
 
 -- The sky in each tile: the band of colour the time of day has, the
@@ -439,8 +384,8 @@ function Settings.new(shell: Page.Shell): Page.Page
 		end)
 	end
 
-	-- A row's choices as slanted tabs sharing the width (CAMERA, SCREEN
-	-- LAYOUT).
+	-- A row's choices as slanted tabs sharing the width (CAMERA, WHEEL
+	-- TURN).
 	local function segment(parent: Instance, row: Row, order: number, width: number, touch: boolean, scroll: ScrollingFrame?)
 		local section = Kit.frame(parent, "Segment_" .. row.title)
 		section.LayoutOrder = order
@@ -735,25 +680,14 @@ function Settings.new(shell: Page.Shell): Page.Page
 				end
 				switchRow(column, 4, "ARMS", CockpitArms.on, CockpitArms.set, touch, scroll)
 				switchRow(column, 5, "CLEAR UI", ClearUi.on, ClearUi.set, touch, scroll)
-				if touch then
-					segment(column, SHOP, 6, driveInner, touch, scroll)
-				end
 
-				-- A PC's own: the key guide's form, the garage's layout, the
-				-- menu's look.
+				-- A PC's own: the key guide's form.
 				if not touch then
 					local pc = Kit.frame(holder, "Screens")
 					pc.LayoutOrder = 4
 					pc.Size = UDim2.new(0, pcW, 1, 0)
 					Kit.list(pc, true, colGap)
 					rows(pc, DESK, 1, touch)
-					if #SCREEN.options() > 1 then
-						segment(pc, SCREEN, 2, pcW, touch)
-					end
-					if #MENU.options() > 1 then
-						segment(pc, MENU, 3, pcW, touch)
-					end
-					segment(pc, SHOP, 4, pcW, touch)
 				end
 
 				paint()
@@ -775,13 +709,13 @@ function Settings.new(shell: Page.Shell): Page.Page
 		shown = function() end,
 	}
 
-	-- A choice made elsewhere (U, Y, V, STYLE, VIEW, DOCK's LAYOUT button)
+	-- A choice made elsewhere (U, Y, V, K, STYLE, VIEW)
 	-- shows here.
 	Sky.changed = function()
 		paint()
 	end
 	local player = Players.LocalPlayer
-	for _, name in { "HudVariant", "HudLayout", "HudDesk", Layouts.ATTRIBUTE, MenuLooks.ATTRIBUTE, ShopLooks.ATTRIBUTE, CameraViews.ATTRIBUTE, ClearUi.ATTRIBUTE } do
+	for _, name in { "HudVariant", "HudLayout", "HudDesk", CameraViews.ATTRIBUTE, ClearUi.ATTRIBUTE } do
 		player:GetAttributeChangedSignal(name):Connect(paint)
 	end
 	return page

@@ -10,19 +10,18 @@
 --   GLASS     the same, the column see-through. A phone's only layout
 --             (2026-10-12), in three versions of its up/down control.
 --   FRAME     the same, the column on a shade, the items in a tray.
---   DOCK      the words as tabs in a dock along the bottom with the action
---             and EXIT, where the thumbs are; the items in a panel above.
+--   DOCK      (gone: the owner kept SHOWCASE on a PC, 2026-11-09, "current
+--             defaults are all good, keep those and remove the others")
 --
 -- The choice is the LocalPlayer attribute UiLayout (it lasts the session),
--- picked in Settings' SCREEN LAYOUT row (DOCK's LAYOUT button cycles it on
--- a PC; the one beside EXIT went, the owner's phone, 2026-10-12). The
--- garage's own GarageLayout went into it.
+-- once picked in Settings' SCREEN LAYOUT row; each screen has one layout
+-- now (a phone GLASS, a PC SHOWCASE), so the row went. The garage's own
+-- GarageLayout went into it.
 local Players = game:GetService("Players")
 
 local Kit = require(script.Parent.Parent.Parent:WaitForChild("CarPicker"):WaitForChild("Kit"))
 local Types = require(script.Parent:WaitForChild("Types"))
 local Showcase = require(script.Parent:WaitForChild("Showcase"))
-local Dock = require(script.Parent:WaitForChild("Dock"))
 
 local Layouts = {}
 
@@ -42,18 +41,17 @@ end
 -- Mobile view garage"), its column a little past the coins, its fades
 -- gone and a rail down the list's right edge in their place: of the three
 -- up/down controls tried (ARROWS, RAIL, MORE) they picked RAIL from their
--- phone. SHOWCASE, FRAME and DOCK stay on a PC.
+-- phone. SHOWCASE stays on a PC.
 local REACH = 24
 Layouts.phone = {
 	variant("glass", "GLASS", "glass", { reach = REACH, scroller = "rail" }),
 } :: { Types.Layout }
 
 -- A PC has SHOWCASE (at the bigger of three sizes tried, 2026-10-14;
--- Showcase's PC) and DOCK. GLASS and FRAME are off a PC's list (Showcase
--- still draws them; GLASS is the phone's).
+-- Showcase's PC). GLASS and FRAME are off a PC's list (Showcase still
+-- draws them; GLASS is the phone's).
 Layouts.pc = {
 	variant("showcase", "SHOWCASE", "column"),
-	{ id = "dock", name = "DOCK", build = Dock.build },
 } :: { Types.Layout }
 
 -- The layouts this screen cycles: a phone's or a PC's.

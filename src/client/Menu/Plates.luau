@@ -32,12 +32,12 @@ local Looks = Client:WaitForChild("Garage"):WaitForChild("Looks")
 local Types = require(Looks:WaitForChild("Types"))
 local Parts = require(Looks:WaitForChild("Parts"))
 local Page = require(script.Parent:WaitForChild("Page"))
-local ShopLooks = require(script.Parent:WaitForChild("ShopLooks"))
 local Hover = require(Client:WaitForChild("Hover"))
 
 local Plates = {}
 
--- The shelf (ShopLooks' SHELF): plates offered for sale under your own,
+-- The shelf: plates offered for sale under your own (the shop's one look
+-- since the owner kept SHELF over COUNTER, 2026-11-09),
 -- this many from each price tier of the style picked (a tier is a count of
 -- digits: PlateConfig.prices). The second of a tier is a repeat (77, 777)
 -- where the tier has one, so the shelf shows that those cost double
@@ -318,9 +318,6 @@ function Plates.new(shell: Page.Shell, remotes: Folder): Page.Page
 	end
 
 	local function shelf(): { string }
-		if ShopLooks.current().id ~= "shelf" then
-			return {}
-		end
 		local list = ideas[style]
 		if not list then
 			list = makeIdeas(style)
@@ -565,12 +562,10 @@ function Plates.new(shell: Page.Shell, remotes: Folder): Page.Page
 				statusLabel = line
 				paintStatus()
 				-- A PC's price tiers under the box: what a plate of the style
-				-- costs by its digits. On the SHELF a chip narrows the shelf
-				-- to its tier (again: all of them); on the COUNTER they are
-				-- to read. A phone has no room for the row: its shelf plates
-				-- carry their own prices.
+				-- costs by its digits; a chip narrows the shelf to its tier
+				-- (again: all of them). A phone has no room for the row: its
+				-- shelf plates carry their own prices.
 				if not touch then
-					local shelfLook = ShopLooks.current().id == "shelf"
 					local chips = Kit.frame(f, "Tiers")
 					chips.LayoutOrder = 2
 					chips.Size = UDim2.new(1, 0, 0, 30)
@@ -587,7 +582,7 @@ function Plates.new(shell: Page.Shell, remotes: Folder): Page.Page
 						chip.AutomaticSize = Enum.AutomaticSize.X
 						chip.Size = UDim2.fromOffset(0, 28)
 						Kit.corner(chip, 8)
-						local on = shelfLook and tier == t.digits
+						local on = tier == t.digits
 						local edge = Kit.stroke(chip, if on then Kit.C.green else Color3.new(1, 1, 1), if on then 2 else 1, if on then 0 else 0.88)
 						Kit.pad(chip, 0, 10, 0, 10)
 						Kit.list(chip, false, 6, Enum.VerticalAlignment.Center)
@@ -602,54 +597,41 @@ function Plates.new(shell: Page.Shell, remotes: Folder): Page.Page
 						price.Size = UDim2.fromScale(0, 1)
 						price.TextTruncate = Enum.TextTruncate.None
 						chip.Parent = chips
-						if shelfLook then
-							chip.Activated:Connect(function()
-								if shell.busy() then
-									return
-								end
-								shell.sound("tab")
-								tier = if tier == t.digits then nil else t.digits
-								shell.fill()
-								shell.refresh()
-							end)
-							Hover.watch(chip, function(over: boolean)
-								if not on then
-									chip.BackgroundTransparency = if over then 0.95 - Kit.LIFT else 0.95
-									edge.Transparency = if over then 0.7 else 0.88
-								end
-							end)
-						else
-							chip.Active = false
-						end
+						chip.Activated:Connect(function()
+							if shell.busy() then
+								return
+							end
+							shell.sound("tab")
+							tier = if tier == t.digits then nil else t.digits
+							shell.fill()
+							shell.refresh()
+						end)
+						Hover.watch(chip, function(over: boolean)
+							if not on then
+								chip.BackgroundTransparency = if over then 0.95 - Kit.LIFT else 0.95
+								edge.Transparency = if over then 0.7 else 0.88
+							end
+						end)
 					end
 				end
 				return { root = f, fills = false }
 			end
 		end,
-		stage = function(frame: Frame, touch: boolean, form: Page.StageForm?): Page.Stage
+		stage = function(frame: Frame, touch: boolean): Page.Stage
 			-- The plate, big, on a soft light, in the middle of the box
-			-- (which is the whole stage here: Showroom). In a tray (GRID)
-			-- the plate at the left. The line under it ("Plates are yours
-			-- alone...") went with the cars' blurbs (Page.STAT_ROW).
-			local tray = form == "tray"
+			-- (which is the whole stage here: Showroom). The line under it
+			-- ("Plates are yours alone...") went with the cars' blurbs
+			-- (Page.STAT_ROW).
 			local holder = Kit.frame(frame, "Plate")
 			holder.Size = UDim2.fromScale(1, 1)
 			local spot = Kit.image(holder, "Spot", Art.spot, Kit.C.spot, 0.25)
 			spot.AnchorPoint = Vector2.new(0.5, 0.5)
 			local art = Kit.frame(holder, "Art")
 			art.AnchorPoint = Vector2.new(0.5, 0.5)
-			if tray then
-				local w = Page.TRAY.pictureW
-				spot.Position = UDim2.new(0, w / 2, 0.5, 0)
-				spot.Size = UDim2.new(0, w * 1.1, 1.3, 0)
-				art.Position = UDim2.new(0, w / 2, 0.5, 0)
-				art.Size = UDim2.new(0, w - 16, 1, -18)
-			else
-				spot.Position = UDim2.fromScale(0.5, 0.5)
-				spot.Size = UDim2.fromScale(1, 1.1)
-				art.Position = UDim2.fromScale(0.5, 0.5)
-				art.Size = UDim2.new(0.74, 0, 1, -56)
-			end
+			spot.Position = UDim2.fromScale(0.5, 0.5)
+			spot.Size = UDim2.fromScale(1, 1.1)
+			art.Position = UDim2.fromScale(0.5, 0.5)
+			art.Size = UDim2.new(0.74, 0, 1, -56)
 			local drawn: string? = nil
 			return {
 				refresh = function()
@@ -677,15 +659,6 @@ function Plates.new(shell: Page.Shell, remotes: Folder): Page.Page
 			search()
 		end,
 	}
-
-	-- The shop's look picked in Settings: the list and the chips again.
-	player:GetAttributeChangedSignal(ShopLooks.ATTRIBUTE):Connect(function()
-		tier = nil
-		if shell.showing() == "plates" then
-			shell.fill()
-			shell.refresh()
-		end
-	end)
 
 	for _, name in { "Plates", "PlateEquipped", "PlateDefault" } do
 		player:GetAttributeChangedSignal(name):Connect(function()

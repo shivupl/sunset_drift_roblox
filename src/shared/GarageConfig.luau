@@ -32,11 +32,10 @@ GarageConfig.framingMargin = 1.15
 -- middle, so the panel on the left does not cover it.
 GarageConfig.screenOffset = 0.18
 -- The same per garage layout (GaragePanel, 2026-10-12: a phone has
--- SHOWCASE's variants, a PC DOCK as well; SHADE is parked): DOCK and
--- SHADE keep their panels on the left; SHOWCASE's variants put the car in
--- the middle between the words and the blocks down the right.
+-- SHOWCASE's variants; SHADE is parked; DOCK went 2026-11-09): SHADE keeps
+-- its panel on the left; SHOWCASE's variants put the car in the middle
+-- between the words and the blocks down the right.
 GarageConfig.layoutOffset = {
-	dock = 0.2,
 	showcase = -0.08, -- a PC's column 372 wide (2026-10-14; was -0.06 at 332)
 	glass = -0.06,
 	frame = -0.06,

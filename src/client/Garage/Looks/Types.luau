@@ -1,5 +1,5 @@
 --!strict
--- What a screen's controller and its layouts (Dock, Showcase, Shade)
+-- What a screen's controller and its layouts (Showcase, Shade)
 -- share. Two controllers draw through them: the garage panel (GaragePanel)
 -- and the menu (Menu: CARS, PLATES, SETTINGS), so every phone screen is the
 -- same frame (ui-flow, 2026-10-12: "string together the entire UI ... stop
@@ -141,9 +141,6 @@ export type View = {
 	-- items, under the title), for a controller that draws one (the menu's
 	-- car photo, its plate); the garage's car is the 3D one behind.
 	stage: Frame,
-	-- How the subject is drawn in it (the menu's Page.StageForm): "tray"
-	-- for a short wide strip (the menu's GRID); nil: the tall box.
-	stageForm: string?,
 	-- Its pieces slide in from the edges they live on (Parts.motion);
 	-- `switch` when coming from a screen in the same frame (the garage's
 	-- SHOP PLATES to the menu): only the content settles. outro slides them

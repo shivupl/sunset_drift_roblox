@@ -264,14 +264,13 @@ one to the next:
 | The action | Bottom right, the bottom row's height | SPAWN THIS CAR / RESPAWN; BUY with the price; DONE | BUY; DRIVE THIS; ON YOUR CAR |
 
 **The layouts** are complete: one choice (`Looks/Layouts`, the LocalPlayer
-attribute `UiLayout`) for every screen, picked in Settings' SCREEN LAYOUT
-row (DOCK on a PC also cycles it with its LAYOUT button; the button beside
-EXIT went, the owner's phone, 2026-10-12: "remove the layout button"). SHOWCASE (the words on a shade, a
-graphite column), GLASS (the column see-through), FRAME (the column on a
-shade, the blocks in a tray) and DOCK (the words as tabs in a dock along the
-bottom with LAYOUT, the action and EXIT; the column a panel on the left, the
-subject on the right). SHADE is parked; SHADES, EDGE, SHELF, CARD and WIDE
-were tried in the garage and removed.
+attribute `UiLayout`) for every screen. Each screen has one now: a phone
+GLASS (the column see-through), a PC SHOWCASE (the words on a shade, a
+graphite column). FRAME (the column on a shade, the blocks in a tray) is
+drawn by Showcase but on no list. DOCK (the words as tabs in a dock along
+the bottom) was a PC's second until the owner kept SHOWCASE (2026-11-09),
+and removed with Settings' row. SHADE is parked; SHADES, EDGE, SHELF,
+CARD and WIDE were tried in the garage and removed.
 
 **A phone has GLASS** (the owner, 2026-10-12: "lets go with 'glass' for
 Mobile view garage"); a PC keeps all four. On a phone its column reaches a
@@ -341,8 +340,8 @@ of 94, the swatch 56; WIDE 2 blocks of 156 across 352 with the swatch
 88.) Measured at 1257x683: rows 52.7, the column 350 wide with 101 px
 blocks, three rows whole and the fourth cut. The car sits a little
 further left under the wider column (`GarageConfig.layoutOffset`
-showcase -0.08, was -0.06). A PC's layouts are SHOWCASE and DOCK
-(Settings' SCREEN LAYOUT row); GLASS and FRAME are off a PC's list.
+showcase -0.08, was -0.06). A PC's layout is SHOWCASE; GLASS and FRAME
+are off a PC's list (DOCK went, 2026-11-09).
 
 **The price on a PC's blocks sits on a band** (`Parts.BoxMetrics.band`;
 the owner, 2026-10-14: "make a couple redesigned versions of the display
@@ -713,7 +712,7 @@ and words, in the driving HUD's key guide's own drawing (`KeyGuide.cap`,
 its ghost tone, 20 tall, the word 11 px at 0.45), so the keys read the
 same driving and in a menu. Under the menu's panels, centred, in the 40
 px strip the panels leave; in the garage's SHOWCASE along the foot
-between EXIT and the action; in DOCK over the dock's right end.
+between EXIT and the action.
 
 ### The cash and the top row on a PC
 
@@ -727,36 +726,41 @@ between EXIT and the action; in DOCK over the dock's right end.
   white and grey on near-clear glass washed out over the sunset sky. A
   phone's row is as it was.
 
-### The menu on a PC: two looks (`Menu/Looks/MenuLooks.luau`)
+### The picks (the owner, 2026-11-09)
 
-Settings' MENU LAYOUT row (a PC's; the LocalPlayer attribute `MenuLook`,
-the session's). A phone has SHOWROOM alone.
+Two looks were built for each of the menu, the plate shop and the garage
+on a PC, switchable in Settings. Shown the screenshots, the owner kept the
+defaults: "current defaults are all good, keep those and remove the
+others". So the menu is **SHOWROOM**, the shop **SHELF**, the garage
+**SHOWCASE**, and GRID, COUNTER and DOCK were removed with their Settings
+rows (MENU LAYOUT, SHOP LAYOUT, GARAGE LAYOUT) and attributes
+(`MenuLook`, `ShopLook`; `UiLayout` keeps one layout per screen). What
+they were, in short: GRID put every car on one screen four across with
+the picked car in a tray along the foot; COUNTER was the search-first
+shop listing only your own plates; DOCK put the categories in a dock
+along the bottom and the items in a panel on the left. They are in git
+before this commit.
 
-| | SHOWROOM | GRID |
-|---|---|---|
-| The idea | The picked car first: big on a stage at the left, the list beside it | The list first: every car on one screen, the picked one in a tray along the foot |
-| The frame | Two panels, 1232 wide together (380 the subject's), 12 from the top down to the legend's strip | One panel, 1232 wide, the same height |
-| The header | The CARS \| PLATES switch, the count, the close; the sub-tabs and the search on a second row | One row: the switch, the sub-tabs, the search, the count, the close |
-| Cars | Three across (two before), 138 tall: nine showing | Four across, 138 tall: twelve showing, the whole roster |
-| Plates | Blocks five across | Blocks eight across |
-| The subject | The name, chip and star; the car in a box with IN USE top left and CUSTOMIZE bottom right; weight and length under the box | The tray, 92 tall: the photo in a lit box, the name, chip, IN USE and star, weight and length, CUSTOMIZE, the action |
-| Good for | Looking at one car | Scanning for a car; the arrows and ENTER |
+### The menu on a PC (`Menu/Looks/Showroom.luau`)
 
-Their numbers are `Showroom.PC` and `Grid.PC`. A page draws its subject
-for either (`Page.StageForm`: "tall", or "tray" with `Page.TRAY`'s
-columns). SETTINGS is the BOARD in both, in the same frame.
+The picked car first: big on a stage at the left (380 wide) with its
+name, chip and star over a box (IN USE top left, CUSTOMIZE bottom right)
+and its weight and length under it, the action under that; the list
+beside it, cards three across (two before), 138 tall: nine showing; the
+plates' blocks five across. The two panels are 1232 wide together, 12
+from the top down to the legend's strip (`Showroom.PC`). SETTINGS is the
+BOARD, in the same frame.
 
-### The shop: two looks (`Menu/ShopLooks.luau`)
+### The shop: the shelf (`Menu/Plates.luau`)
 
-The plate shop is the menu's PLATES (the top row's STORE). Settings' SHOP
-LAYOUT row, on a PC and a phone (the attribute `ShopLook`).
-
-| | SHELF | COUNTER |
-|---|---|---|
-| The idea | Browse first: plates you could buy are on show, priced | Search first, as it was: you ask for the plate you want |
-| The list | Your plates, then two plates from each price tier of the style picked, dearest first, each with its price in sodium (the second of a tier a repeat, 77 or 777, at double) | Your plates |
-| A tap on a shelf plate | Puts it in the search box as if typed: the subject shows it, the server says whether it is still free, the action becomes BUY | |
-| A PC's tier chips, under the box | `1 DIGIT 500,000` to `4 DIGITS 20,000`, and the repeats' rule; a chip narrows the shelf to its tier (again: all) | The same chips, to read only |
+The plate shop is the menu's PLATES (the top row's STORE). Browse first:
+under your plates, two plates from each price tier of the style picked,
+dearest first, each with its price in sodium (the second of a tier a
+repeat, 77 or 777, at double). A tap on a shelf plate puts it in the
+search box as if typed: the subject shows it, the server says whether it
+is still free, the action becomes BUY. A PC has the tiers as chips under
+the box (`1 DIGIT 500,000` to `4 DIGITS 20,000`); a chip narrows the shelf
+to its tier (again: all).
 
 The shelf's plates are ideas, not stock: made on the client from the
 style's rules (`PlateText.normalise` passes each), new each time the shop
@@ -769,17 +773,14 @@ were cut above their names by the list's foot).
 
 A PC's board is four columns that fit the panel: TIME OF DAY; the HUD
 (HUD STYLE's cards over HUD LAYOUT's rows); driving (CAMERA, WHEEL TURN,
-ARMS, CLEAR UI); and a PC's own (PC LAYOUT, GARAGE LAYOUT (it was SCREEN
-LAYOUT until the menu had looks of its own), MENU LAYOUT, SHOP LAYOUT). A
-phone keeps three, the third a list that scrolls with the lists' rail
-and the finger (CAMERA, WHEEL TURN, HUD LAYOUT, ARMS, CLEAR UI, SHOP
-LAYOUT); a slanted choice in it counts as pressed only if the list did
+ARMS, CLEAR UI); and PC LAYOUT. A phone keeps three, the third a list
+that scrolls with the lists' rail and the finger (CAMERA, WHEEL TURN,
+HUD LAYOUT, ARMS, CLEAR UI); a slanted choice in it counts as pressed only if the list did
 not move under the finger.
 
 ### The garage on a PC
 
-SHOWCASE and DOCK both answer the pointer and the keys, with the legend.
-DOCK's blocks carry the price on SHOWCASE's band.
+SHOWCASE answers the pointer and the keys, with the legend.
 
 **The peek** (`GaragePanel`'s `setPeek`, `Types.Ctx.peek`): the item the
 pointer rests on shows on the turntable car, unpicked, after
@@ -820,7 +821,7 @@ rig spec asks for one) and are drawn nowhere.
 |---|---|---|
 | The cash tag, PC | 246x64 | 169x44, level with the top row's tabs |
 | The menu's panels, PC | 908x518 screen px of 1098x609 | 1057x565 |
-| Cars showing, PC | 6 (two across) | 9 in SHOWROOM, the roster's 11 in GRID |
+| Cars showing, PC | 6 (two across) | 9 (SHOWROOM, three across) |
 | Plates showing, PC | 1 block of 264 px | 10 blocks of 5 across with their prices (SHELF) |
 | A phone's plate blocks | two across, 150 px in a 130 px list: cut above the name | three across, 93 px: one row whole, names and prices |
 | SETTINGS' rows past the panel | 38 px (PC), 145 px (phone) | 0: four columns (PC), a scrolling column (phone) |

@@ -35,7 +35,7 @@ local Types = require(Looks:WaitForChild("Types"))
 local Parts = require(Looks:WaitForChild("Parts"))
 local Layouts = require(Looks:WaitForChild("Layouts"))
 local Keys = require(Looks:WaitForChild("Keys"))
-local MenuLooks = require(script:WaitForChild("Looks"):WaitForChild("MenuLooks"))
+local Showroom = require(script:WaitForChild("Looks"):WaitForChild("Showroom"))
 local Board = require(script:WaitForChild("Looks"):WaitForChild("Board"))
 local TopBar = require(script.Parent:WaitForChild("TopBar"))
 local GarageSounds = require(Client:WaitForChild("Garage"):WaitForChild("GarageSounds"))
@@ -233,7 +233,7 @@ local function drawStage()
 	end
 	local v = view
 	if v then
-		stageView = page().stage(v.stage, touch(), v.stageForm :: any)
+		stageView = page().stage(v.stage, touch())
 	end
 end
 
@@ -298,12 +298,13 @@ local openedAt = 0
 -- "lets go with showroom for the cars menu"), SETTINGS the BOARD (the
 -- canvas's "B. Settings": "implement this version that we had planned but
 -- remove the buttons at the bottom"). The screen's layout (Layouts) is
--- the garage's now.
--- A PC has a second look for CARS and PLATES, GRID (MenuLooks; ui-polish,
--- 2026-11-09), picked in Settings' MENU LAYOUT row.
+-- the garage's now. A PC had a second look for CARS and PLATES, GRID
+-- (ui-polish, 2026-11-09); it went when the owner kept SHOWROOM ("current
+-- defaults are all good, keep those and remove the others").
+local SHOWROOM: Types.Layout = { id = "showroom", name = "SHOWROOM", build = Showroom.build }
 local BOARD: Types.Layout = { id = "board", name = "BOARD", build = Board.build }
 local function layoutFor(id: string): Types.Layout
-	return if id == "settings" then BOARD else MenuLooks.current()
+	return if id == "settings" then BOARD else SHOWROOM
 end
 
 local function choosePage(id: string)
@@ -939,7 +940,7 @@ function Menu.start(h: Page.Hooks, remotes: Folder)
 			end
 		end)
 	end
-	for _, name in { Layouts.ATTRIBUTE, MenuLooks.ATTRIBUTE } do
+	for _, name in { Layouts.ATTRIBUTE } do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			if isOpen then
 				build(false)
