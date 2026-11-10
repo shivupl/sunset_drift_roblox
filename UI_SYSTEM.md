@@ -762,6 +762,14 @@ other variations (side etc)". The same two panels in each:
 | SETTINGS | the same, smaller | FULL (four columns need the width) | FULL |
 | Measured, 1098x668 Studio | 867x430 screen px | 695x565 | 1057x565 |
 
+**The tester's SIZE** (the owner: "can you make like a +/- thing to
+change the menu size so i can tell you what works best"): `− SIZE 82% +`
+at the right end of the legend's strip, under CARS, PLATES and (when the
+look is centred) SETTINGS. Each press is 5% of FULL's drawing size, 55%
+to 100% (`MenuLooks.SIZE`); it sets the attribute `MenuSize`, which
+overrides the look's shrink and caps the panels at FULL's 612 times it,
+so SIDE scales too. Temporary: it goes once the owner names a size.
+
 `Types.View.backdrop` is how a layout asks for less of the page's blur
 and dim; `Showroom.shrinkRoot` draws a root smaller (COMPACT, and the
 BOARD under it). A phone has its own frame and ignores the size.

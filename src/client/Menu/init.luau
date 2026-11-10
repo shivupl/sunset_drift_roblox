@@ -950,7 +950,7 @@ function Menu.start(h: Page.Hooks, remotes: Folder)
 			end
 		end)
 	end
-	for _, name in { Layouts.ATTRIBUTE, MenuLooks.ATTRIBUTE } do
+	for _, name in { Layouts.ATTRIBUTE, MenuLooks.ATTRIBUTE, MenuLooks.SIZE_ATTRIBUTE } do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			if isOpen then
 				build(false)

@@ -16,6 +16,13 @@
 --            whole height.
 --
 -- The choice is the LocalPlayer attribute MenuLook (it lasts the session).
+--
+-- A tester's size (the owner, the same day: "can you make like a +/- thing
+-- to change the menu size so i can tell you what works best"): the SIZE
+-- - and + under a PC's menu set the attribute MenuSize, a fraction of
+-- FULL's drawing size that overrides the look's `shrink`, and cap the
+-- panels at FULL's height (`FULL_H`) times it, so the whole frame scales
+-- in either look. Temporary: it goes once the owner names a size.
 local Players = game:GetService("Players")
 
 export type Look = {
@@ -55,6 +62,41 @@ local list: { Look } = {
 	{ id = "full", name = "FULL", width = 1232, left = 380, maxH = nil, shrink = 1, align = "center", cards = 3, cardH = 138, blocks = 5, searchW = 180, backdrop = 1 },
 }
 MenuLooks.list = list
+
+MenuLooks.SIZE_ATTRIBUTE = "MenuSize"
+-- The tester's steps: 5% a press, from 55% to 100% of FULL.
+MenuLooks.SIZE = { min = 0.55, max = 1, step = 0.05 }
+-- FULL's panels' height at the 1280x664 reference, drawing px: what a
+-- tester's size caps the height at, times the size.
+MenuLooks.FULL_H = 612
+
+-- The tester's size, if one is set.
+function MenuLooks.size(): number?
+	local v = Players.LocalPlayer:GetAttribute(MenuLooks.SIZE_ATTRIBUTE)
+	if type(v) ~= "number" then
+		return nil
+	end
+	return math.clamp(v, MenuLooks.SIZE.min, MenuLooks.SIZE.max)
+end
+
+-- How a look is drawn: its shrink and its height cap in drawing px (nil:
+-- the room's), the tester's size over the look's own.
+function MenuLooks.frame(look: Look): (number, number?)
+	local s = MenuLooks.size()
+	if s then
+		return s, look.maxH or MenuLooks.FULL_H
+	end
+	return look.shrink, look.maxH
+end
+
+-- One step bigger (+1) or smaller (-1), from what is drawn now.
+function MenuLooks.nudge(dir: number)
+	local now = MenuLooks.frame(MenuLooks.current())
+	local st = MenuLooks.SIZE.step
+	-- Snapped to the steps, so 0.82 goes to 0.85 or 0.80.
+	local snapped = if dir > 0 then math.floor(now / st + 1e-6) * st + st else math.ceil(now / st - 1e-6) * st - st
+	Players.LocalPlayer:SetAttribute(MenuLooks.SIZE_ATTRIBUTE, math.clamp(snapped, MenuLooks.SIZE.min, MenuLooks.SIZE.max))
+end
 
 function MenuLooks.current(): Look
 	local id = Players.LocalPlayer:GetAttribute(MenuLooks.ATTRIBUTE)

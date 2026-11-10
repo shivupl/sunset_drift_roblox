@@ -42,20 +42,29 @@ function Board.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- hold the columns, so SETTINGS is FULL there.
 	local look = MenuLooks.current()
 	local centred = not touch and look.align == "center"
-	if centred and look.shrink ~= 1 then
-		scale, room = Showroom.shrinkRoot(root, ctx.screen, scale, look.shrink)
+	local shrink, maxH = MenuLooks.frame(look)
+	if not centred then
+		shrink, maxH = 1, nil
+	end
+	if shrink ~= 1 then
+		scale, room = Showroom.shrinkRoot(root, ctx.screen, scale, shrink)
 	end
 	local w = if touch then math.min(748, room.X - 16) else math.min(Showroom.PC.width, room.X - 48)
 	-- Under the phone's top row, which stays up (ctx.top).
 	local y0 = (if touch then 8 else 12) + math.ceil(ctx.top or 0)
 	local roomH = room.Y - y0 - (if touch then 8 else Showroom.PC.foot)
-	local h = if centred then math.min(roomH, look.maxH or roomH) else roomH
+	local h = if centred then math.min(roomH, maxH or roomH) else roomH
 	y0 += math.floor((roomH - h) / 2)
 	local x0 = math.floor((room.X - w) / 2)
 	local padX = if touch then 12 else 16
 	local padY = if touch then 10 else 16
 
 	local panel, body = Kit.panel(root, "Settings", if touch then 14 else 16)
+	-- The tester's SIZE under the panel's right end, where it follows the
+	-- menu's size (not under SIDE, where SETTINGS stays FULL).
+	if centred then
+		Showroom.sizer(root, x0 + w, y0 + h + math.floor(Showroom.PC.foot / 2), shrink)
+	end
 	panel.Position = UDim2.fromOffset(x0, y0)
 	panel.Size = UDim2.fromOffset(w, h)
 	Kit.pad(body, padY, padX, padY, padX)

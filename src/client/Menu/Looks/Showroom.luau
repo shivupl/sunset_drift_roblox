@@ -144,6 +144,33 @@ function Showroom.customizeInner(parent: GuiObject, size: number, iconSize: numb
 	t.ZIndex = row.ZIndex
 end
 
+-- The tester's SIZE - 82% + (MenuLooks.nudge), anchored by its right end
+-- at (x, y) in the root. A PC's only. Returns its width.
+Showroom.SIZER_W = 150
+function Showroom.sizer(root: Frame, x: number, y: number, shrink: number)
+	local bar = Kit.frame(root, "Sizer")
+	bar.AnchorPoint = Vector2.new(1, 0.5)
+	bar.Position = UDim2.fromOffset(x, y)
+	bar.Size = UDim2.fromOffset(Showroom.SIZER_W, 28)
+	local l = Kit.list(bar, false, 6, Enum.VerticalAlignment.Center)
+	l.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	local minus = Kit.iconButton(bar, "Smaller", nil, 24, "−")
+	minus.LayoutOrder = 1
+	local word = Kit.text(bar, "Size", `SIZE {math.floor(shrink * 100 + 0.5)}%`, 12, Enum.FontWeight.ExtraBold, true, Kit.C.tabInk)
+	word.LayoutOrder = 2
+	word.AutomaticSize = Enum.AutomaticSize.X
+	word.Size = UDim2.fromScale(0, 1)
+	word.TextTruncate = Enum.TextTruncate.None
+	local plus = Kit.iconButton(bar, "Bigger", nil, 24, "+")
+	plus.LayoutOrder = 3
+	minus.Activated:Connect(function()
+		MenuLooks.nudge(-1)
+	end)
+	plus.Activated:Connect(function()
+		MenuLooks.nudge(1)
+	end)
+end
+
 function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local touch = ctx.touch
 	local root, room = Parts.root(gui, ctx, "Showroom")
@@ -151,8 +178,9 @@ function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- A PC's size (MenuLooks). COMPACT draws everything smaller: the root's
 	-- scale shrinks and its room in drawing pixels grows to match.
 	local look = MenuLooks.current()
-	if not touch and look.shrink ~= 1 then
-		scale, room = Showroom.shrinkRoot(root, ctx.screen, scale, look.shrink)
+	local shrink, maxH = MenuLooks.frame(look)
+	if not touch and shrink ~= 1 then
+		scale, room = Showroom.shrinkRoot(root, ctx.screen, scale, shrink)
 	end
 	-- A PC's FULL panels take the screen (ui-polish, 2026-11-09): 1232 wide
 	-- and down to the key legend's strip, where they were 1060x604 with 110
@@ -163,7 +191,7 @@ function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- Under the phone's top row, which stays up (ctx.top).
 	local y0 = (if touch then 8 else 12) + math.ceil(ctx.top or 0)
 	local roomH = room.Y - y0 - (if touch then 8 else Showroom.PC.foot)
-	local h = if touch then roomH else math.min(roomH, look.maxH or roomH)
+	local h = if touch then roomH else math.min(roomH, maxH or roomH)
 	-- A shorter frame sits in the middle of the room under the top row.
 	if not touch then
 		y0 += math.floor((roomH - h) / 2)
@@ -218,6 +246,10 @@ function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- The stage: the page draws the subject in it (Cars.stage, Plates.stage)
 	-- over the box, its stats in the row under it; the IN USE tag over the
 	-- box's top left, CUSTOMIZE in its bottom right.
+	if not touch then
+		Showroom.sizer(root, x0 + w, y0 + h + math.floor(Showroom.PC.foot / 2), shrink)
+	end
+
 	local stage = Kit.frame(left, "Stage")
 	stage.LayoutOrder = 2
 	stage.Size = UDim2.fromScale(1, 0)
@@ -375,9 +407,10 @@ function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local hints = if ctx.keys and not touch then ctx.keys() else nil
 		if hints and #hints > 0 then
 			local l = Keys.legend(root, hints)
-			-- Centred under the panels, in the legend's strip.
+			-- Centred under the panels, in the legend's strip, left of the
+			-- tester's SIZE at its right end.
 			l.AnchorPoint = Vector2.new(0.5, 0.5)
-			l.Position = UDim2.fromOffset(x0 + math.floor(w / 2), y0 + h + math.floor(Showroom.PC.foot / 2))
+			l.Position = UDim2.fromOffset(x0 + math.floor((w - Showroom.SIZER_W - 8) / 2), y0 + h + math.floor(Showroom.PC.foot / 2))
 			legend = l
 		end
 	end
