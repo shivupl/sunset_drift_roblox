@@ -1145,6 +1145,16 @@ Not live-reloadable either; restart the server.
 
 # Plates (`src/shared/PlateConfig.luau`)
 
+**The first plate's roll** (`roll`; the welcome, 2026-11-11, the owner: "a user selects what country plate they want for their first plate and then its like an rng thing"). Free, once per player, never sold or re-rolled for anything.
+
+| Field | What it does | Which way |
+|---|---|---|
+| `roll.digits[style]` | The share (%) of rolls that give a plate with that many digits: 90 the style's cheapest tier (KSA 4 digits, the others 5), 10 the next tier up. The welcome shows them | More on the short tiers gives away plates that sell for 60,000 and up |
+| `roll.tries` | Plates tried when a rolled one is already someone's (6) | |
+| `roll.spinSeconds` / `roll.spinPlates` | The reel: 3.4 s, 26 plates pass | Longer builds more suspense and makes a new player wait |
+
+Tried in Play (Studio, 2026-11-11): picked the Sonatta, rolled KSA and got `AVX 7111`: owned, fitted, on the spawned car; cash unchanged at 2,000,000; a second roll answered `rolled`, a second starter `owned`. On the phone view a Dubai roll gave `S 64504`.
+
 Number plates (docs/superpowers/specs/2026-09-26-number-plates-design.md).
 
 | Field | What it does | Which way |
@@ -1259,7 +1269,8 @@ Monetization (docs/superpowers/specs/2026-11-05-monetization-design.md). Robux b
 
 | Field | What it does | Which way |
 |---|---|---|
-| `cars[id]` | Cash price of each car; 0 is a starter every profile owns (the Kamri, `kamri07`, and the Hatch). 25,000 to 250,000 (the Batrol). `CarSpawner.canDrive` refuses a car not owned | The owner sets them against the earn rate below |
+| `cars[id]` | Cash price of each car, re-priced 2026-11-11 for today's catalog (the 5 Nov table named cars that are gone): Kamri, Sonatta and Akord 20,000 each, Kamri SE 35,000, Krown Vik 45,000, its Fleet 60,000, Tahu 90,000, Kruzer 80 120,000, Lekzas 160,000, Kruzer 300 200,000, Batrol 250,000. First guesses between the guide's anchors (second car 25,000, mid 80,000, top 250,000). 0 is free to everyone (the hidden generated Kamri only). `CarSpawner.canDrive` refuses a car not owned | The owner sets them against the earn rate below |
+| `starters` | The three cars a new player picks their first from, free, once (the welcome: `client/Welcome.luau`, `ShopAction "starter"`): the Kamri, the Sonatta, the Akord. The two not picked cost their price above | Any three catalog cars on the menu, the catalog's default among them (`Shop.spec`) |
 | `newCarPrice` | A catalog car missing from `cars` costs this (50,000), so a new car is never free by accident | |
 | `passes.double` / `passes.vip` | Game passes (129 and 449 R$; `passId` 0 until made). 2x Cash doubles banked cash; VIP is the chat tag, `vip.discount`, `vip.dailyCash` with each case and `vip.paint` | |
 | `vip.discount` | Off cars and cosmetics, not plates (0.15); `Shop.price` rounds down to 100 | |

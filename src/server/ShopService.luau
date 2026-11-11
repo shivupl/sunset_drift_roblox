@@ -23,6 +23,8 @@
 --     Store.setPrice, in one durable write. (A drop alone is bought through
 --     CosmeticsAction "buy", which checks the shelf.)
 --   * The wishlist: ("wish", itemId, on) stars or unstars a drop.
+--   * The starter car: ("starter", carId) picks one of ShopConfig.starters,
+--     free, once (Economy.chooseStarter; the welcome, 2026-11-11).
 --   * Policy: PolicyService's ArePaidRandomItemsRestricted and
 --     IsPaidItemTradingAllowed kept as attributes (PolicyRandomRestricted,
 --     PolicyTradingAllowed). Nothing paid is random, so nothing is gated by
@@ -234,6 +236,21 @@ local function buySet(player: Player, setId: any): Reply
 	return { status = "unavailable" }
 end
 
+-- The starter car: one of ShopConfig.starters, free, once. "owned": a
+-- starter was picked before.
+local function starter(player: Player, carId: any): Reply
+	if type(carId) ~= "string" or not Shop.isStarter(carId) or not ConfigLoader.catalog().cars[carId] then
+		return { status = "unknown" }
+	end
+	local outcome = Economy.chooseStarter(player, carId)
+	if outcome == "ok" then
+		return { status = "done" }
+	elseif outcome == "refused" then
+		return { status = "owned" }
+	end
+	return { status = "unavailable" }
+end
+
 -- Stars or unstars a drop (a cash drop or a Robux item) to be told when
 -- it is back on the shelf.
 local function wish(player: Player, id: any, on: any): Reply
@@ -266,6 +283,8 @@ local function action(player: Player, what: any, a: any, b: any): Reply
 			return buySet(player, a)
 		elseif what == "wish" then
 			return wish(player, a, b)
+		elseif what == "starter" then
+			return starter(player, a)
 		elseif what == "testBuy" and RunService:IsStudio() then
 			-- A Robux item or set, as its receipt would grant it.
 			local items: { string }? = nil

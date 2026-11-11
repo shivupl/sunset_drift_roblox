@@ -34,6 +34,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigLoader = require(Shared.ConfigLoader)
 local VehicleRig = require(Shared.VehicleRig)
 local LoadCover = require(script.Parent.LoadCover)
+local Welcome = require(script.Parent.Welcome)
 local Menu = require(script.Parent:WaitForChild("Menu"))
 local TopBar = require(script.Parent:WaitForChild("TopBar"))
 -- CUSTOMIZE's way to the garage (GarageView needs nothing of the menu, so
@@ -111,6 +112,11 @@ export type OpenOptions = Menu.OpenOptions
 -- it if the menu is open. The garage's SHOP PLATES opens PLATES with
 -- `switch`: the frame stays, and EXIT hands the garage back at once.
 function SpawnMenu.openTab(which: string, opts: OpenOptions?)
+	-- A new player's welcome (the starter car, the first plate) has the
+	-- screen until it is done.
+	if Welcome.isOpen() then
+		return
+	end
 	if not Menu.isOpen() then
 		modalBefore = UserInputService.ModalEnabled
 	end
@@ -207,10 +213,18 @@ function SpawnMenu.start(remotes: Folder)
 		TopBar.setOpen(Menu.group(id))
 	end)
 	paintOpen()
-	-- You start on foot: the menu comes in as the load cover goes (at once
-	-- if the world is built already).
+	-- You start on foot: as the load cover goes (at once if the world is
+	-- built already), a new player gets the welcome (Welcome: pick a
+	-- starter car, roll a first plate) and spawns in the car picked;
+	-- everyone else the menu, as before.
 	LoadCover.whenReady(function()
-		SpawnMenu.openTab("cars")
+		-- On its own thread: the welcome waits for the profile and the player.
+		task.spawn(Welcome.run, remotes, function(carId: string)
+			currentCarId = carId
+			requestSpawn(carId)
+		end, function()
+			SpawnMenu.openTab("cars")
+		end)
 	end)
 end
 

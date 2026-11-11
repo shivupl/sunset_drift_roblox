@@ -187,4 +187,32 @@ return function(t: T)
 	-- The existing styles are unchanged by the new runs
 	t.eq(PlateText.normalise("SA", "ABJ 12 34"), "SA:ABJ-1234", "saudi digits may still be spaced")
 	t.eq(PlateText.normalise("DU", "A 12 345"), "DU:A-12345", "dubai digits may still be spaced")
+
+	-- The first plate's roll (PlateConfig.roll; the owner, 2026-11-11: "a
+	-- user selects what country plate they want for their first plate and
+	-- then its like an rng thing"): a plate of the style and digits asked
+	-- for, every time, and digits only from the roll's table, in its shares.
+	local rollRng = Random.new(7)
+	for _, st in PlateText.STYLES do
+		local shares: { [number]: number } = PlateConfig.roll.digits[st.code] or {}
+		t.ok(next(shares) ~= nil, `roll: {st.code} has its digits`)
+		local total = 0
+		local least, most = math.huge, 0
+		for digits, share in shares do
+			total += share
+			least, most = math.min(least, digits), math.max(most, digits)
+			t.ok(PlateConfig.prices[st.code][digits] ~= nil, `roll: {st.code} {digits} digits is a tier`)
+			for _ = 1, 25 do
+				local rolled = PlateText.normalise(st.code, PlateText.randomText(st.code, digits, rollRng))
+				local parts = if rolled then PlateText.parts(rolled) else nil
+				t.ok(parts ~= nil and #parts.digits == digits, `roll: a {st.code} plate of {digits} digits`)
+				t.eq(if rolled then PlateText.styleOf(rolled) else nil, st.code, `roll: of the style {st.code}`)
+			end
+		end
+		t.eq(total, 100, `roll: {st.code}'s shares add to 100`)
+		-- The commonest plate has the most digits; the rare end the fewest.
+		t.eq(PlateText.rollDigits(st.code, 0), most, `roll: {st.code} the common end`)
+		t.eq(PlateText.rollDigits(st.code, 0.999999), least, `roll: {st.code} the rare end`)
+	end
+	t.eq(PlateText.rollDigits("nope", 0.5), nil, "roll: an unknown style rolls nothing")
 end

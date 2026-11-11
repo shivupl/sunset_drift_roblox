@@ -8,21 +8,42 @@ local ShopConfig = {}
 
 -- Cars, in cash (the owner's guide, 2026-11-05: "Second car 25,000 ~1.5 h,
 -- mid-tier 80,000 ~5 h, top car 250,000 ~15 h"; a good hour earns about
--- 16,000). 0 is a starter: everyone owns it. Before this every car was free.
--- The Kamri players see is kamri07, the catalog's default (the first car a
--- player spawns in); kamri is the hidden generated body, kept free too.
+-- 16,000 by the guide, two to three times that measured: TUNING.md "Shop").
+-- Before 5 Nov every car was free.
+--
+-- Re-priced for today's catalog, 2026-11-11 (the 5 Nov table still named
+-- the old catalog's hatch, pickup and cruiser, and left the five cars of
+-- the first-person search at newCarPrice): the same ladder, cheapest to
+-- dearest by how much car it is. The builder's first guesses between the
+-- guide's three anchors, for the owner to set. Shop.spec holds every car
+-- on the menu to a price here.
+--
+-- 0: free to everyone, not a pick (the hidden generated Kamri only).
 ShopConfig.cars = {
-	kamri07 = 0,
 	kamri = 0,
-	hatch = 0,
-	pickup = 25_000,
+	-- The three starters (below): free to whoever picks it, this to the rest.
+	kamri07 = 20_000,
+	sonatta = 20_000,
+	akord = 20_000,
+	kamri12 = 35_000,
 	krownvik = 45_000,
 	krownvikfleet = 60_000,
-	cruiser = 80_000,
+	tahu = 90_000,
 	kruzer80 = 120_000,
 	lekzas = 160_000,
+	kruzer300 = 200_000,
 	batrol = 250_000,
 } :: { [string]: number }
+
+-- The starter cars: a new player picks one of these, free, before
+-- anything else (client Welcome; ShopAction "starter"). The owner,
+-- 2026-11-11, of Driving Empire's "Choose a starter vehicle to begin!":
+-- "i like a lot of the aspects of these games - some examples are the
+-- 'chose your starter car' type stuff. for mine i want ... 1. chose
+-- starter car". Three sedans, the cars hajwala is done in, the catalog's
+-- default (the Kamri) among them. The two not picked are bought at their
+-- price above, like any car. Order: as the welcome shows them.
+ShopConfig.starters = { "kamri07", "sonatta", "akord" }
 
 -- A car the catalog gains before it is priced here.
 ShopConfig.newCarPrice = 50_000

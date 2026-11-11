@@ -10,16 +10,36 @@ local Tests = require(script.Parent)
 type T = Tests.T
 
 return function(t: T)
-	-- The Kamri players see is kamri07, the catalog's default car (kamri is
-	-- the hidden generated body); a player spawns in it, so it must be free.
-	t.eq(Shop.carPrice("kamri07"), 0, "cars: the Kamri (kamri07) is a starter")
-	t.eq(Shop.carPrice(ConfigLoader.resolveCarId(nil)), 0, "cars: the catalog's default car is a starter")
-	t.eq(Shop.carPrice("hatch"), 0, "cars: the Hatch is a starter")
+	-- Starters (the owner, 2026-11-11: "chose starter car"): three to pick
+	-- from, all in the catalog and on the menu, the catalog's default car
+	-- among them, each with a price for whoever did not pick it. Nobody
+	-- owns a car before picking; the one picked is owned like a bought one.
+	local cars = ConfigLoader.catalog().cars
+	t.eq(#ShopConfig.starters, 3, "starters: three to pick from")
+	t.ok(table.find(ShopConfig.starters, ConfigLoader.resolveCarId(nil)) ~= nil, "starters: the catalog's default car is one")
+	for _, id in ShopConfig.starters do
+		t.ok(cars[id] ~= nil and not (cars[id] :: any).hidden, `starters: {id} is a car on the menu`)
+		t.ok(Shop.isStarter(id), `starters: {id} can be picked`)
+		t.ok(Shop.carPrice(id) > 0, `starters: {id} has a price for the others`)
+		t.ok(not Shop.ownsCar({}, id), `starters: {id} is nobody's before the pick`)
+	end
+	t.ok(not Shop.isStarter("batrol"), "starters: the top car is not one")
+	-- Every car on the menu is priced here, and no price is for a car that
+	-- is gone (the 5 Nov table still had the old catalog's hatch and pickup).
+	for id, entry in cars do
+		t.ok(ShopConfig.cars[id] ~= nil, `cars: {id} is priced`)
+		if not (entry :: any).hidden then
+			t.ok(Shop.carPrice(id) > 0, `cars: {id} on the menu costs something`)
+		end
+	end
+	for id in ShopConfig.cars do
+		t.ok(cars[id] ~= nil, `cars: {id} is in the catalog`)
+	end
 	t.eq(Shop.carPrice("batrol"), 250000, "cars: the Batrol is the top car")
 	t.eq(Shop.carPrice("some_new_car"), ShopConfig.newCarPrice, "cars: a car not listed costs the default")
-	t.ok(Shop.ownsCar({}, "kamri07"), "cars: everyone owns the starters")
 	t.ok(not Shop.ownsCar({}, "batrol"), "cars: nobody owns the rest at first")
 	t.ok(Shop.ownsCar({ "batrol" }, "batrol"), "cars: a bought car is owned")
+	t.ok(Shop.ownsCar({}, "kamri"), "cars: the hidden generated Kamri stays free")
 
 	t.eq(Shop.price(10000, false), 10000, "vip: no pass, full price")
 	t.eq(Shop.price(10000, true), 8500, "vip: 15 % off")

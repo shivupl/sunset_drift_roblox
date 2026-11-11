@@ -357,6 +357,54 @@ function PlateText.random(rng: Random): string
 	return `SA:{table.concat(letters)}-{rng:NextInteger(1000, 9999)}`
 end
 
+-- A plate of `style` with `digits` digits, as a player would type it, at
+-- random (the first plate's roll, the shop's shelf). Its digits are not
+-- all alike unless chance makes them so. PlateText.normalise says whether
+-- it is a plate (a few are not: the caller tries again).
+function PlateText.randomText(style: string, digits: number, rng: Random): string
+	local number = tostring(rng:NextInteger(10 ^ (digits - 1), 10 ^ digits - 1))
+	if style == "DU" then
+		return `{string.char(rng:NextInteger(65, 90))} {number}`
+	elseif style == "AD" then
+		return `{rng:NextInteger(4, 22)} {number}`
+	elseif style == "KW" then
+		return `{rng:NextInteger(1, 89)} {number}`
+	end
+	local letters = ""
+	for _ = 1, 3 do
+		letters ..= SA_LETTERS[rng:NextInteger(1, #SA_LETTERS)].latin
+	end
+	return `{letters} {number}`
+end
+
+-- How many digits a roll of `style` gives for a uniform u in [0, 1)
+-- (PlateConfig.roll.digits): the commonest first, so a low u is the
+-- common plate and u near 1 the rare one. nil for a style with no roll.
+function PlateText.rollDigits(style: string, u: number): number?
+	local shares = PlateConfig.roll.digits[style]
+	if not shares then
+		return nil
+	end
+	local order: { number } = {}
+	local total = 0
+	for digits, share in shares do
+		table.insert(order, digits)
+		total += share
+	end
+	-- Most digits (the cheapest tier) first.
+	table.sort(order, function(a, b)
+		return a > b
+	end)
+	local at = math.clamp(u, 0, 0.999999) * total
+	for _, digits in order do
+		at -= shares[digits]
+		if at < 0 then
+			return digits
+		end
+	end
+	return order[#order]
+end
+
 -- What a plate costs in cash (PlateConfig). nil for anything not a valid key.
 function PlateText.price(key: string): number?
 	local p = PlateText.parts(key)

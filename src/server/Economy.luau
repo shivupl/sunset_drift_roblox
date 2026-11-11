@@ -73,6 +73,11 @@ export type Profile = {
 	-- drops starred to be told when they are back on the shelf (cosmetic
 	-- ids, at most StoreConfig.wishlistMax; one bought leaves the list).
 	wishlist: { string },
+	-- The welcome (2026-11-11; client Welcome): the starter car picked (a
+	-- catalog car id, nil until picked; it is in `cars` too) and whether
+	-- the first plate's free roll is used (PlateConfig.roll).
+	starter: string?,
+	rolled: boolean,
 }
 
 local Economy = {}
@@ -107,6 +112,8 @@ local function fresh(): Profile
 		case = { streak = 0, last = nil, grace = true },
 		scrap = 0,
 		wishlist = {},
+		starter = nil,
+		rolled = false,
 	}
 end
 
@@ -141,6 +148,8 @@ local function publish(player: Player)
 		end
 	end
 	player:SetAttribute("Wishlist", table.concat(wished, ","))
+	player:SetAttribute("Starter", p.starter or "")
+	player:SetAttribute("PlateRolled", p.rolled)
 end
 
 -- True if this profile may use the cosmetic: stock ids always, others once bought.
@@ -234,6 +243,11 @@ local function readProfile(raw: any): Profile
 			end
 		end
 	end
+	-- New 2026-11-11 (the welcome); an older profile has neither, and picks.
+	if type(raw.starter) == "string" and #raw.starter <= 64 then
+		p.starter = raw.starter
+	end
+	p.rolled = raw.rolled == true
 	if type(raw.pendingTxns) == "table" then
 		for _, t in raw.pendingTxns do
 			if type(t) == "table" and type(t.txn) == "string" and type(t.key) == "string" and (t.kind == "buy" or t.kind == "release") then
@@ -269,6 +283,8 @@ local function copyProfile(p: Profile): Profile
 	out.case = table.clone(p.case)
 	out.scrap = p.scrap
 	out.wishlist = table.clone(p.wishlist)
+	out.starter = p.starter
+	out.rolled = p.rolled
 	return out
 end
 
@@ -290,6 +306,14 @@ end
 local function encode(p: Profile, old: any): any
 	local out = copyProfile(p)
 	out.bestScore = math.max(p.bestScore, readProfile(old).bestScore)
+	-- The starter picked and the plate's roll, once stored, stay: a stale
+	-- write never un-picks them (a second free car, a second free plate).
+	if type(old) == "table" then
+		if out.starter == nil and type(old.starter) == "string" then
+			out.starter = old.starter
+		end
+		out.rolled = out.rolled or old.rolled == true
+	end
 	if type(old) == "table" and type(old.cosmetics) == "table" then
 		for _, id in old.cosmetics do
 			if type(id) == "string" and not table.find(out.cosmetics, id) then
@@ -368,6 +392,12 @@ local function unlock(player: Player)
 end
 
 local function loaded(player: Player, ok: boolean)
+	-- The profile's load is over, kept or not: the client's welcome waits
+	-- for this before it reads Starter and PlateRolled (they are published
+	-- once at zero while the read is in flight).
+	if player.Parent then
+		player:SetAttribute("ProfileReady", true)
+	end
 	local cb = Economy.onLoaded
 	if cb and player.Parent then
 		task.spawn(cb, player, ok)
@@ -615,6 +645,43 @@ function Economy.grantCosmetic(player: Player, id: string)
 	local p = profiles[player]
 	if p and CosmeticsConfig.find(id) and not profileOwns(p, id) then
 		table.insert(p.cosmetics, id)
+		publish(player)
+	end
+end
+
+-- Picks the player's starter car, once: it is theirs like a bought one.
+-- One durable write where the profile can be saved; where it cannot (no
+-- store, a failed load) the pick lasts the session, so a new player is
+-- never left without a car. "refused": a starter is picked already.
+function Economy.chooseStarter(player: Player, carId: string): PlateRegistry.Outcome
+	local function pick(p: Profile): boolean
+		if p.starter ~= nil then
+			return false
+		end
+		p.starter = carId
+		if not table.find(p.cars, carId) then
+			table.insert(p.cars, carId)
+		end
+		return true
+	end
+	if store and savable[player] then
+		return Economy.transact(player, pick)
+	end
+	local p = profiles[player]
+	if not p then
+		return "error"
+	end
+	local picked = pick(p)
+	publish(player)
+	return if picked then "ok" else "refused"
+end
+
+-- Marks the first plate's free roll used. Kept in memory; the next save
+-- writes it (the plate itself was a durable write of its own).
+function Economy.setRolled(player: Player)
+	local p = profiles[player]
+	if p and not p.rolled then
+		p.rolled = true
 		publish(player)
 	end
 end

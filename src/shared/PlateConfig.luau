@@ -51,6 +51,30 @@ local PlateConfig = {
 	defaultPicks = 3,
 	-- How often an unfinished plate transaction is retried (seconds).
 	retrySeconds = 30,
+	-- The first plate's roll (client Welcome, PlateAction "roll"; the owner,
+	-- 2026-11-11: "a license plate 'roll', a user selects what country plate
+	-- they want for their first plate and then its like an rng thing to get
+	-- a plate ... it rolls"). Free, once per player, never sold and never
+	-- re-rolled for anything: a paid roll would be a paid random item.
+	--   digits  by style, the share (%) of rolls that give a plate with that
+	--           many digits. Mostly the style's cheapest tier, the one
+	--           "everyone gets" (PlateConfig.prices), with a one in ten
+	--           chance of the next tier up; the short plates stay things to
+	--           buy. The welcome shows these shares. Each style's add to 100.
+	--   tries   plates tried before giving up when a rolled one is taken.
+	--   spinSeconds, spinPlates  the reel: how long it spins and how many
+	--           plates pass (the won one is the last to stop).
+	roll = {
+		digits = {
+			SA = { [4] = 90, [3] = 10 },
+			DU = { [5] = 90, [4] = 10 },
+			AD = { [5] = 90, [4] = 10 },
+			KW = { [5] = 90, [4] = 10 },
+		} :: { [string]: { [number]: number } },
+		tries = 6,
+		spinSeconds = 3.4,
+		spinPlates = 26,
+	},
 	-- Cash a new profile starts with in Studio's fake store, so buying can
 	-- be tried there. Never used on a live server.
 	studioCash = 2_000_000,

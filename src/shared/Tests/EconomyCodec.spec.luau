@@ -262,5 +262,21 @@ return function(t: T)
 	t.eq(count(wj.wishlist, "finish_chrome"), 1, "wishlist: no repeats")
 	t.ok(not has(wj.wishlist, "no_such_item") and not has(wj.wishlist, 7 :: any), "wishlist: junk is dropped")
 	t.eq(#wj.wishlist, StoreConfig.wishlistMax, "wishlist: capped")
+
+	-- The welcome (2026-11-11): the starter car picked and the first
+	-- plate's roll save and load, and a stale write never un-picks either
+	-- (or the player could pick a second free car, roll a second plate).
+	local s0 = codec.fresh()
+	t.eq(s0.starter, nil, "a fresh profile has picked no starter")
+	t.eq(s0.rolled, false, "a fresh profile has not rolled its plate")
+	fake.data[KEY] = { starter = "kamri07", rolled = true, cars = { "kamri07" } }
+	save(fake, s0)
+	local sb = codec.readProfile(FakeDataStore.copy(fake.data[KEY]))
+	t.eq(sb.starter, "kamri07", "starter: a stale write keeps the stored pick")
+	t.eq(sb.rolled, true, "roll: a stale write keeps the stored roll")
+	t.ok(has(sb.cars, "kamri07"), "starter: its car stays owned")
+	local sj = codec.readProfile({ starter = 7, rolled = "yes" })
+	t.eq(sj.starter, nil, "starter: junk reads as none")
+	t.eq(sj.rolled, false, "roll: junk reads as not rolled")
 	lab:Destroy()
 end

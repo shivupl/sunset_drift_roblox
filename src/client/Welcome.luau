@@ -1,0 +1,740 @@
+--!strict
+-- The welcome: a new player's first two choices, before the menu. The
+-- owner, 2026-11-11, of two reference recordings (DRIVE: Highway and
+-- Driving Empire, whose first screen is "Choose a starter vehicle to
+-- begin!"): "i like a lot of the aspects of these games ... for mine i
+-- want a couple things 1. chose starter car 2. a license plate 'roll', a
+-- user selects what country plate they want for their first plate and
+-- then its like an rng thing to get a plate ... it rolls".
+--
+--   1. CHOOSE YOUR STARTER CAR: the three of ShopConfig.starters as cards
+--      (photo, name, drive). A tap picks one; the green button under them
+--      says which and starts with it (two taps: the pick is for good). The
+--      car picked then stands alone in a glow, as Driving Empire's does.
+--   2. ROLL YOUR FIRST PLATE: the four plate styles as plates. A tap picks
+--      a country, with the roll's shares for it shown (PlateConfig.roll:
+--      free, once, never sold); ROLL spins a reel of that country's plates
+--      that stops on the one the server rolled, which is the player's
+--      alone and goes on the car. DRIVE then spawns the starter.
+--
+-- Both are free and both are the server's: ShopAction "starter" and
+-- PlateAction "roll" decide; this draws. A player with one step done
+-- already (a profile from before, a roll that could not be saved) gets
+-- only the other; with both done, the menu opens as it always did.
+-- In the menu's own look (Kit, Parts, the shelf's wash), no new skin.
+local Players = game:GetService("Players")
+local Lighting = game:GetService("Lighting")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
+local PlateConfig = require(Shared:WaitForChild("PlateConfig"))
+local PlateText = require(Shared:WaitForChild("PlateText"))
+local PlateStyles = require(Shared:WaitForChild("PlateStyles"))
+local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
+local DriftStyles = require(Shared:WaitForChild("DriftStyles"))
+
+local Client = script.Parent
+local Kit = require(Client:WaitForChild("CarPicker"):WaitForChild("Kit"))
+local Art = require(Client:WaitForChild("CarPicker"):WaitForChild("Art"))
+local Hover = require(Client:WaitForChild("Hover"))
+local Parts = require(Client:WaitForChild("Garage"):WaitForChild("Looks"):WaitForChild("Parts"))
+local GarageSounds = require(Client:WaitForChild("Garage"):WaitForChild("GarageSounds"))
+local Shelf = require(Client:WaitForChild("Menu"):WaitForChild("Shelf"))
+
+local Welcome = {}
+
+-- Over the menu (20) and the top bar, under the garage view's fade (50).
+local DISPLAY_ORDER = 45
+-- How long the welcome waits for the profile before giving the menu.
+local PROFILE_WAIT = 20
+-- The world behind: dimmed this much and blurred to this size.
+local DIM, BLUR = 0.3, 18
+
+-- A phone's and a PC's measures, drawing pixels: the panel, a car card's
+-- and a plate card's height, text sizes, the reel's plate.
+local SIZES = {
+	touch = { w = 700, h = 318, pad = 14, gap = 10, title = 20, carH = 176, plateH = 104, name = 15, button = 46, buttonText = 16, chipH = 20, chipText = 10, reelW = 250, reelPlate = 62, radius = 14 },
+	pc = { w = 960, h = 520, pad = 24, gap = 16, title = 30, carH = 300, plateH = 236, name = 22, button = 58, buttonText = 21, chipH = 26, chipText = 12, reelW = 380, reelPlate = 92, radius = 18 },
+}
+-- Seconds the picked car stands alone before the plates come.
+local REVEAL_SECONDS = 1.6
+
+-- Each style's plate on its card.
+local SAMPLES: { [string]: string } = {
+	SA = "SA:ABJ-1234",
+	DU = "DU:A-12345",
+	AD = "AD:20-10234",
+	KW = "KW:10-23456",
+}
+
+local MESSAGES: { [string]: string } = {
+	unavailable = "That didn't save. Try again in a moment",
+	busy = "One moment, then try again",
+}
+
+local open = false
+
+function Welcome.isOpen(): boolean
+	return open
+end
+
+local function invoke(remotes: Folder, name: string, ...: any): any
+	local fn = remotes:FindFirstChild(name)
+	if not fn or not fn:IsA("RemoteFunction") then
+		return { status = "unavailable" }
+	end
+	local args = table.pack(...)
+	local ok, reply = pcall(function()
+		return fn:InvokeServer(table.unpack(args, 1, args.n))
+	end)
+	return if ok and type(reply) == "table" then reply else { status = "unavailable" }
+end
+
+-- A plate as a player reads it, with its country: "KSA ABJ 1234".
+local function shown(key: string): string
+	local typed = PlateText.typed(key) or key
+	local code = PlateText.styleOf(key)
+	for _, st in PlateText.STYLES do
+		if st.code == code then
+			return `{st.name} {typed}`
+		end
+	end
+	return typed
+end
+
+type Button = { root: ImageButton, set: (text: string, live: boolean, color: Color3?) -> () }
+
+-- The action: the kit's slanted button, green to go, sodium for the roll.
+local function button(parent: GuiObject, h: number, text: number, onClick: () -> ()): Button
+	local b = Instance.new("ImageButton")
+	b.Name = "Action"
+	b.AutoButtonColor = false
+	b.BackgroundTransparency = 1
+	b.Image = Art.button
+	b.ScaleType = Enum.ScaleType.Slice
+	b.SliceCenter = Art.buttonSlice
+	b.SliceScale = h / Art.buttonH
+	b.Size = UDim2.new(1, 0, 0, h)
+	local label = Kit.text(b, "Label", "", text, Enum.FontWeight.Heavy, true)
+	label.Size = UDim2.fromScale(1, 1)
+	label.TextXAlignment = Enum.TextXAlignment.Center
+	b.Parent = parent
+	local live, base = false, Kit.C.greenTop
+	local function tint(over: boolean)
+		b.ImageColor3 = if live and over then base:Lerp(Color3.new(1, 1, 1), 0.18) else base
+	end
+	b.Activated:Connect(function()
+		if live then
+			onClick()
+		end
+	end)
+	Hover.watch(b, tint)
+	return {
+		root = b,
+		set = function(words: string, on: boolean, color: Color3?)
+			live = on
+			base = if on then (color or Kit.C.greenTop) else Parts.C.grey
+			label.Text = words
+			label.TextColor3 = if not on then Kit.C.tabInk elseif color then Parts.C.buyInk else Kit.C.text
+			b.ImageTransparency = if on then 0 else 0.55
+			tint(false)
+		end,
+	}
+end
+
+-- Runs the welcome's steps the player still has, then `spawn(carId)` with
+-- the starter just picked, or `menu()` when there was nothing to pick (or
+-- only the plate).
+function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> ())
+	local player = Players.LocalPlayer
+	local waited = 0
+	while player:GetAttribute("ProfileReady") ~= true and waited < PROFILE_WAIT do
+		waited += task.wait(0.1)
+	end
+	local needCar = player:GetAttribute("Starter") == ""
+	local needPlate = player:GetAttribute("PlateRolled") == false
+	if player:GetAttribute("ProfileReady") ~= true or not (needCar or needPlate) then
+		menu()
+		return
+	end
+
+	open = true
+	local touch = Kit.isTouch()
+	local m = if touch then SIZES.touch else SIZES.pc
+	local still = Shelf.calm()
+	local modalBefore = UserInputService.ModalEnabled
+	-- Roblox's own touch controls draw over any PlayerGui; modal hides them.
+	UserInputService.ModalEnabled = true
+
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "HajwalaWelcome"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.DisplayOrder = DISPLAY_ORDER
+	-- The world behind, dimmed; a button, so nothing under it is pressed.
+	local scrim = Instance.new("TextButton")
+	scrim.Name = "Scrim"
+	scrim.AutoButtonColor = false
+	scrim.Text = ""
+	scrim.BorderSizePixel = 0
+	scrim.BackgroundColor3 = Color3.new(0, 0, 0)
+	scrim.BackgroundTransparency = 1
+	scrim.Size = UDim2.fromScale(1, 1)
+	scrim:SetAttribute(Hover.BLOCK, true)
+	scrim.Parent = gui
+	gui.Parent = player:WaitForChild("PlayerGui")
+	local blur = Instance.new("BlurEffect")
+	blur.Name = "HajwalaWelcomeBlur"
+	blur.Size = 0
+	blur.Parent = Lighting
+	local ease = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	TweenService:Create(scrim, ease, { BackgroundTransparency = DIM }):Play()
+	TweenService:Create(blur, ease, { Size = BLUR }):Play()
+
+	-- The panel, in the middle, at the screen's scale.
+	local screen = Parts.screen(gui)
+	local s = Parts.scaleFor(touch, screen)
+	local room = screen / s
+	local w, h = math.min(m.w, room.X - 24), math.min(m.h, room.Y - 16)
+	local holder = Kit.frame(gui, "Holder")
+	holder.AnchorPoint = Vector2.new(0.5, 0.5)
+	holder.Position = UDim2.fromOffset(screen.X / 2, screen.Y / 2)
+	holder.Size = UDim2.fromOffset(w, h)
+	local scale = Instance.new("UIScale")
+	scale.Scale = s
+	scale.Parent = holder
+	local panelFrame, panel = Kit.panel(holder, "Panel", m.radius + 2)
+	panelFrame.Size = UDim2.fromScale(1, 1)
+	local innerW, innerH = w - 2 * m.pad, h - 2 * m.pad
+	local body = Kit.frame(panel, "Body")
+	body.Position = UDim2.fromOffset(m.pad, m.pad)
+	body.Size = UDim2.fromOffset(innerW, innerH)
+	if not still then
+		Parts.slideIn(holder, 0, 40)
+	end
+
+	-- The head: the step's words, its Arabic beside them, and a line under
+	-- for what went wrong (nothing while all is well).
+	local headH = m.title + 8
+	local head = Kit.frame(body, "Head")
+	head.Size = UDim2.new(1, 0, 0, headH)
+	local headList = Kit.list(head, false, 10, Enum.VerticalAlignment.Center)
+	headList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	local title = Kit.text(head, "Title", "", m.title, Enum.FontWeight.Heavy, true)
+	title.AutomaticSize = Enum.AutomaticSize.X
+	title.Size = UDim2.fromScale(0, 1)
+	title.TextTruncate = Enum.TextTruncate.None
+	local arabic = Kit.text(head, "Arabic", "", Parts.arabicSize(m.title - 4), Enum.FontWeight.Bold, false, Parts.C.sand)
+	arabic.LayoutOrder = 1
+	arabic.AutomaticSize = Enum.AutomaticSize.X
+	arabic.Size = UDim2.fromScale(0, 1)
+	arabic.TextTruncate = Enum.TextTruncate.None
+	local function say(en: string, ar: string)
+		title.Text, arabic.Text = en, ar
+	end
+	-- The step's content, between the head and the button.
+	local footY = innerH - m.button
+	local stage = Kit.frame(body, "Stage")
+	stage.Position = UDim2.fromOffset(0, headH + m.gap)
+	stage.Size = UDim2.fromOffset(innerW, footY - m.gap - headH - m.gap)
+	local stageH = footY - m.gap - headH - m.gap
+	local foot = Kit.frame(body, "Foot")
+	foot.Position = UDim2.fromOffset(0, footY)
+	foot.Size = UDim2.fromOffset(innerW, m.button)
+	local note = Kit.text(stage, "Note", "", if touch then 12 else 15, Enum.FontWeight.Bold, false, Parts.C.beacon)
+	note.AnchorPoint = Vector2.new(0.5, 1)
+	note.Position = UDim2.new(0.5, 0, 1, 0)
+	note.Size = UDim2.new(1, 0, 0, if touch then 16 else 20)
+	note.TextXAlignment = Enum.TextXAlignment.Center
+	note.ZIndex = 6
+
+	local function clear()
+		for _, c in stage:GetChildren() do
+			if c ~= note then
+				c:Destroy()
+			end
+		end
+		for _, c in foot:GetChildren() do
+			c:Destroy()
+		end
+		note.Text = ""
+	end
+
+	-- A card that is picked with a tap: washed in `color`, grows a little
+	-- and takes the green ring while it is the one picked.
+	type Pick = { card: Frame, scale: UIScale, edge: UIStroke, over: boolean }
+	local function pickCard(key: string, color: Color3, x: number, cw: number, ch: number, chosen: () -> string?, choose: (key: string) -> ()): Pick
+		local card = Kit.frame(stage, "Card_" .. key, Color3.new(1, 1, 1), 0)
+		card.AnchorPoint = Vector2.new(0.5, 0.5)
+		card.Position = UDim2.fromOffset(x + cw / 2, ch / 2 + 6)
+		card.Size = UDim2.fromOffset(cw, ch)
+		Kit.corner(card, m.radius)
+		Shelf.wash(card, color, 0.45)
+		local pick: Pick = { card = card, scale = Instance.new("UIScale"), edge = Kit.stroke(card, Color3.new(1, 1, 1), 1, 0.86), over = false }
+		pick.scale.Parent = card
+		local hit = Instance.new("TextButton")
+		hit.Name = "Hit"
+		hit.AutoButtonColor = false
+		hit.BackgroundTransparency = 1
+		hit.Text = ""
+		hit.Size = UDim2.fromScale(1, 1)
+		hit.ZIndex = 8
+		hit.Parent = card
+		hit.Activated:Connect(function()
+			if chosen() ~= key then
+				GarageSounds.play("tap")
+				choose(key)
+			end
+		end)
+		Hover.watch(hit, function(over: boolean)
+			pick.over = over
+			if chosen() ~= key then
+				TweenService:Create(pick.scale, Shelf.POP, { Scale = if over then 1.02 else 1 }):Play()
+				pick.edge.Transparency = if over then 0.6 else 0.86
+			end
+		end)
+		return pick
+	end
+	local function paintPick(pick: Pick, on: boolean)
+		pick.edge.Color = if on then Kit.C.green else Color3.new(1, 1, 1)
+		pick.edge.Thickness = if on then 2 else 1
+		pick.edge.Transparency = if on then 0 elseif pick.over then 0.6 else 0.86
+		TweenService:Create(pick.scale, Shelf.POP, { Scale = if on then 1.05 elseif pick.over then 1.02 else 1 }):Play()
+	end
+
+	local picked: string? = nil -- the starter picked in this welcome
+	local finish: () -> ()
+	local plateStep: () -> ()
+
+	------------------------------------------------------------------
+	-- 1. The starter car.
+	local function carStep()
+		clear()
+		say("CHOOSE YOUR STARTER CAR", "اختر سيارتك")
+		local cars = ConfigLoader.catalog().cars
+		local ids: { string } = {}
+		for _, id in ShopConfig.starters do
+			if cars[id] then
+				table.insert(ids, id)
+			end
+		end
+		local n = math.max(#ids, 1)
+		local ch = math.min(m.carH, stageH - 12)
+		local cw = math.floor((innerW - m.gap * (n - 1)) / n)
+		local chosen: string? = nil
+		local picks: { [string]: Pick } = {}
+		local working = false
+		local act: Button
+		local function paint()
+			for id, pick in picks do
+				paintPick(pick, id == chosen)
+			end
+			local entry = if chosen then cars[chosen] else nil
+			if working then
+				act.set("…", false)
+			elseif entry then
+				act.set(`START WITH THE {string.upper(entry.displayName)}`, true)
+			else
+				act.set("PICK A CAR", false)
+			end
+		end
+		act = button(foot, m.button, m.buttonText, function()
+			local id = chosen
+			if not id or working then
+				return
+			end
+			working = true
+			note.Text = ""
+			paint()
+			local reply = invoke(remotes, "ShopAction", "starter", id)
+			working = false
+			-- "owned": a starter was picked before (another device): go on.
+			if reply.status ~= "done" and reply.status ~= "owned" then
+				GarageSounds.play("error")
+				note.Text = MESSAGES[reply.status] or MESSAGES.unavailable
+				paint()
+				return
+			end
+			if reply.status == "done" then
+				picked = id
+			end
+			-- The car picked stands alone in a glow; the others go.
+			GarageSounds.play("buy")
+			say(`THE {string.upper(cars[id].displayName)} IS YOURS`, "مبروك")
+			act.root.Visible = false
+			for other, pick in picks do
+				if other ~= id then
+					pick.card.Visible = false
+				end
+			end
+			local mine = picks[id]
+			local glow = Kit.image(stage, "Glow", Art.spot, Parts.C.sodium, 0.35)
+			glow.AnchorPoint = Vector2.new(0.5, 0.5)
+			glow.Position = UDim2.fromOffset(innerW / 2, ch / 2 + 6)
+			glow.Size = UDim2.fromOffset(cw * 0.6, ch * 0.6)
+			glow.ZIndex = 0
+			local out = TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+			TweenService:Create(mine.card, out, { Position = UDim2.fromOffset(innerW / 2, ch / 2 + 6) }):Play()
+			TweenService:Create(mine.scale, out, { Scale = 1.05 }):Play()
+			TweenService:Create(glow, TweenInfo.new(0.7, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(cw * 2.2, ch * 2.2) }):Play()
+			Shelf.sweep(mine.card, m.radius, 0.2)
+			task.wait(REVEAL_SECONDS)
+			if needPlate then
+				plateStep()
+			else
+				finish()
+			end
+		end)
+		for i, id in ids do
+			local entry = cars[id]
+			local pick = pickCard(id, entry.body.paint, (i - 1) * (cw + m.gap), cw, ch, function()
+				return chosen
+			end, function(key: string)
+				chosen = key
+				paint()
+			end)
+			picks[id] = pick
+			local card = pick.card
+			-- The car's photo on a soft light, its name and drive under it.
+			local spot = Kit.image(card, "Spot", Art.spot, Kit.C.spot, 0.3)
+			spot.AnchorPoint = Vector2.new(0.5, 0.5)
+			spot.Position = UDim2.fromScale(0.5, 0.42)
+			spot.Size = UDim2.fromScale(1.1, 0.9)
+			local photo = Art.cars[id]
+			if photo then
+				local img = Kit.image(card, "Photo", photo)
+				img.AnchorPoint = Vector2.new(0.5, 0.5)
+				img.Position = UDim2.fromScale(0.5, 0.4)
+				img.Size = UDim2.fromScale(0.94, 0.66)
+				img.ScaleType = Enum.ScaleType.Fit
+				img.ZIndex = 2
+			end
+			local row = Kit.frame(card, "Name")
+			row.AnchorPoint = Vector2.new(0.5, 1)
+			row.Position = UDim2.new(0.5, 0, 1, -(if touch then 10 else 18))
+			row.Size = UDim2.new(1, -16, 0, m.name + 6)
+			row.ZIndex = 3
+			local rl = Kit.list(row, false, 8, Enum.VerticalAlignment.Center)
+			rl.HorizontalAlignment = Enum.HorizontalAlignment.Center
+			local name = Kit.text(row, "Text", entry.displayName, m.name, Enum.FontWeight.Heavy, true)
+			name.AutomaticSize = Enum.AutomaticSize.X
+			name.Size = UDim2.fromScale(0, 1)
+			name.TextTruncate = Enum.TextTruncate.None
+			local tuning = entry.tuning
+			local drive = DriftStyles.layoutOf({ drivetrain = (tuning and tuning.drivetrain) or {} })
+			local chip = Kit.chip(row, drive, m.chipH, m.chipText)
+			chip.LayoutOrder = 1
+			if not still then
+				Parts.slideIn(card, 0, 26, 0.12 + i * 0.07)
+			end
+		end
+		paint()
+	end
+
+	------------------------------------------------------------------
+	-- 2. The first plate: pick a country, roll.
+	local function reel(key: string, style: string)
+		clear()
+		say("ROLLING", "")
+		-- The reel: the country's plates in a column behind a window, the
+		-- rolled one the last to stop in its middle.
+		local plateH = m.reelPlate
+		local gap = math.floor(plateH * 0.22)
+		local step = plateH + gap
+		local winH = math.min(stageH - 8, step * 3 - gap)
+		local window = Kit.frame(stage, "Reel", Color3.fromHex("#0B0C0E"), 0.15)
+		window.AnchorPoint = Vector2.new(0.5, 0.5)
+		window.Position = UDim2.fromOffset(innerW / 2, stageH / 2)
+		window.Size = UDim2.fromOffset(m.reelW, winH)
+		window.ClipsDescendants = true
+		Kit.corner(window, m.radius)
+		local windowEdge = Kit.stroke(window, Color3.new(1, 1, 1), 1, 0.8)
+		local pop = Instance.new("UIScale")
+		pop.Parent = window
+		local strip = Kit.frame(window, "Strip")
+		local n = PlateConfig.roll.spinPlates
+		local rng = Random.new()
+		local digits: { number } = {}
+		local shares: { [number]: number } = PlateConfig.roll.digits[style] or {}
+		for d in shares do
+			table.insert(digits, d)
+		end
+		if #digits == 0 then
+			table.insert(digits, 4)
+		end
+		for i = 1, n + 1 do
+			local shownKey: string? = if i == n then key else nil
+			for _ = 1, 4 do
+				if shownKey then
+					break
+				end
+				shownKey = PlateText.normalise(style, PlateText.randomText(style, digits[rng:NextInteger(1, #digits)], rng))
+			end
+			local cell = Kit.frame(strip, `P{i}`)
+			cell.Position = UDim2.fromOffset(0, (i - 1) * step)
+			cell.Size = UDim2.fromOffset(m.reelW, plateH)
+			local art = Kit.frame(cell, "Art")
+			art.AnchorPoint = Vector2.new(0.5, 0.5)
+			art.Position = UDim2.fromScale(0.5, 0.5)
+			art.Size = UDim2.new(1, -24, 1, 0)
+			PlateStyles.draw(art, shownKey or SAMPLES[style], "short")
+		end
+		strip.Size = UDim2.fromOffset(m.reelW, (n + 1) * step)
+		-- The middle of the window is where a plate stops: two sodium marks.
+		for _, side in { 0, 1 } do
+			local mark = Kit.frame(window, "Mark", Parts.C.sodium, 0)
+			mark.AnchorPoint = Vector2.new(side, 0.5)
+			mark.Position = UDim2.fromScale(side, 0.5)
+			mark.Size = UDim2.fromOffset(4, plateH)
+			mark.ZIndex = 4
+			Kit.corner(mark, 2)
+		end
+		local function yFor(index: number): number
+			return winH / 2 - plateH / 2 - (index - 1) * step
+		end
+		strip.Position = UDim2.fromOffset(0, yFor(1))
+		local spin = if still then 0.6 else PlateConfig.roll.spinSeconds
+		local tween = TweenService:Create(strip, TweenInfo.new(spin, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(0, yFor(n)) })
+		-- A tick as each plate passes the middle, while it is slow enough
+		-- to hear them apart.
+		local last, lastTick = 1, 0
+		local ticking = RunService.RenderStepped:Connect(function()
+			local at = math.floor((winH / 2 - plateH / 2 - strip.Position.Y.Offset) / step + 0.5) + 1
+			if at ~= last then
+				last = at
+				if os.clock() - lastTick > 0.07 then
+					lastTick = os.clock()
+					GarageSounds.play("tab")
+				end
+			end
+		end)
+		tween:Play()
+		tween.Completed:Wait()
+		ticking:Disconnect()
+		-- It is yours: the window takes the green ring and a glow, the
+		-- plate is named, and DRIVE.
+		GarageSounds.play("buy")
+		windowEdge.Color = Kit.C.green
+		windowEdge.Thickness = 2
+		windowEdge.Transparency = 0
+		pop.Scale = 1.08
+		TweenService:Create(pop, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		local glow = Kit.image(stage, "Glow", Art.spot, Parts.C.sodium, 0.4)
+		glow.AnchorPoint = Vector2.new(0.5, 0.5)
+		glow.Position = UDim2.fromOffset(innerW / 2, stageH / 2)
+		glow.Size = UDim2.fromOffset(m.reelW, winH)
+		glow.ZIndex = 0
+		TweenService:Create(glow, TweenInfo.new(0.7, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(m.reelW * 2.4, winH * 2.4) }):Play()
+		-- The plates either side of it step back.
+		local sideH = (winH - plateH) / 2 - math.floor(gap / 2)
+		for _, side in { 0, 1 } do
+			local shade = Kit.frame(window, "Shade", Color3.new(0, 0, 0), 1)
+			shade.AnchorPoint = Vector2.new(0, side)
+			shade.Position = UDim2.fromScale(0, side)
+			shade.Size = UDim2.new(1, 0, 0, math.max(sideH, 0))
+			shade.ZIndex = 5
+			TweenService:Create(shade, TweenInfo.new(0.3), { BackgroundTransparency = 0.35 }):Play()
+		end
+		say(shown(key), "لوحتك")
+		local go = button(foot, m.button, m.buttonText, function()
+			finish()
+		end)
+		go.set(if picked then "DRIVE" else "DONE", true)
+	end
+
+	plateStep = function()
+		clear()
+		say("ROLL YOUR FIRST PLATE", "لوحتك الأولى")
+		local styles = PlateText.STYLES
+		local n = #styles
+		local ch = math.min(m.plateH, stageH - m.chipH - 24)
+		local cw = math.floor((innerW - m.gap * (n - 1)) / n)
+		local chosen: string? = nil
+		local picks: { [string]: Pick } = {}
+		local working, failed = false, false
+		local act: Button
+		local later: TextButton? = nil
+		-- The roll's shares for the country picked, as chips under the cards.
+		local odds = Kit.frame(stage, "Odds")
+		odds.AnchorPoint = Vector2.new(0.5, 0)
+		odds.Position = UDim2.fromOffset(innerW / 2, ch + 18)
+		odds.Size = UDim2.fromOffset(innerW, m.chipH)
+		local ol = Kit.list(odds, false, 8, Enum.VerticalAlignment.Center)
+		ol.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		local function paint()
+			for code, pick in picks do
+				paintPick(pick, code == chosen)
+			end
+			for _, c in odds:GetChildren() do
+				if c:IsA("GuiObject") then
+					c:Destroy()
+				end
+			end
+			local shares = if chosen then PlateConfig.roll.digits[chosen] else nil
+			if shares then
+				local order: { number } = {}
+				for d in shares do
+					table.insert(order, d)
+				end
+				table.sort(order, function(a, b)
+					return a > b
+				end)
+				for i, d in order do
+					local chip = Kit.chip(odds, `{d} DIGITS  {shares[d]}%`, m.chipH, m.chipText)
+					chip.LayoutOrder = i
+				end
+			end
+			if working then
+				act.set("…", false)
+			elseif chosen then
+				act.set("ROLL", true, Parts.C.sodium)
+			else
+				act.set("PICK A COUNTRY", false)
+			end
+			local l = later
+			if l then
+				l.Visible = failed and not working
+			end
+		end
+		-- After a roll that could not be made: the plate can wait for the
+		-- next visit (the welcome asks again), the car need not.
+		local skip = Instance.new("TextButton")
+		skip.Name = "Later"
+		skip.AutoButtonColor = false
+		skip.BorderSizePixel = 0
+		skip.BackgroundColor3 = Color3.new(1, 1, 1)
+		skip.BackgroundTransparency = 0.92
+		skip.Size = UDim2.new(0.28, -m.gap, 1, 0)
+		skip.Text = "LATER"
+		skip.TextSize = m.buttonText - 4
+		skip.TextColor3 = Kit.C.text
+		skip.FontFace = Kit.font(Enum.FontWeight.ExtraBold, true)
+		skip.Visible = false
+		Kit.corner(skip, 10)
+		Kit.stroke(skip, Color3.new(1, 1, 1), 1, 0.85)
+		skip.Parent = foot
+		skip.Activated:Connect(function()
+			if not working then
+				finish()
+			end
+		end)
+		later = skip
+		act = button(foot, m.button, m.buttonText, function()
+			local style = chosen
+			if not style or working then
+				return
+			end
+			working = true
+			note.Text = ""
+			paint()
+			local reply = invoke(remotes, "PlateAction", "roll", nil, style)
+			working = false
+			if reply.status == "done" and type(reply.key) == "string" then
+				reel(reply.key, style)
+			elseif reply.status == "rolled" then
+				finish()
+			else
+				GarageSounds.play("error")
+				failed = true
+				note.Text = MESSAGES[reply.status] or MESSAGES.unavailable
+				-- Room for LATER beside ROLL.
+				act.root.Position = UDim2.fromScale(0.28, 0)
+				act.root.Size = UDim2.new(0.72, 0, 0, m.button)
+				paint()
+			end
+		end)
+		for i, st in styles do
+			local pick = pickCard(st.code, Parts.C.sodium, (i - 1) * (cw + m.gap), cw, ch, function()
+				return chosen
+			end, function(key: string)
+				chosen = key
+				paint()
+			end)
+			picks[st.code] = pick
+			local art = Kit.frame(pick.card, "Plate")
+			art.AnchorPoint = Vector2.new(0.5, 0.5)
+			art.Position = UDim2.fromScale(0.5, 0.4)
+			art.Size = UDim2.new(1, -(if touch then 16 else 28), 0.5, 0)
+			art.ZIndex = 2
+			PlateStyles.draw(art, SAMPLES[st.code], "short")
+			local name = Kit.text(pick.card, "Name", st.name, m.name, Enum.FontWeight.Heavy, true)
+			name.AnchorPoint = Vector2.new(0.5, 1)
+			name.Position = UDim2.new(0.5, 0, 1, -(if touch then 8 else 16))
+			name.Size = UDim2.new(1, -8, 0, m.name + 4)
+			name.TextXAlignment = Enum.TextXAlignment.Center
+			name.ZIndex = 3
+			if not still then
+				Parts.slideIn(pick.card, 0, 26, 0.06 + i * 0.06)
+			end
+		end
+		paint()
+	end
+
+	finish = function()
+		if not open then
+			return -- done already (Studio's skip during a step)
+		end
+		open = false
+		UserInputService.ModalEnabled = modalBefore
+		local out = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		TweenService:Create(blur, out, { Size = 0 }):Play()
+		gui:Destroy()
+		task.delay(out.Time, function()
+			blur:Destroy()
+		end)
+		local car = picked
+		if car then
+			spawn(car)
+		else
+			menu()
+		end
+	end
+
+	-- Studio only: every Play there starts a new profile (the store is an
+	-- in-memory fake), so the welcome would come up on every test. SKIP
+	-- takes the catalog's default car and leaves the plate for later.
+	if RunService:IsStudio() then
+		local skip = Instance.new("TextButton")
+		skip.Name = "StudioSkip"
+		skip.AutoButtonColor = false
+		skip.BorderSizePixel = 0
+		skip.BackgroundColor3 = Kit.C.chip
+		skip.BackgroundTransparency = 0.2
+		skip.AnchorPoint = Vector2.new(1, 0)
+		skip.Position = UDim2.new(1, -8, 0, 8)
+		skip.Size = UDim2.fromOffset(if touch then 96 else 120, if touch then 22 else 26)
+		skip.Text = "SKIP (STUDIO)"
+		skip.TextSize = if touch then 9 else 11
+		skip.TextColor3 = Kit.C.tabInk
+		skip.FontFace = Kit.font(Enum.FontWeight.ExtraBold, true)
+		skip.ZIndex = 9
+		Kit.corner(skip, 8)
+		skip.Parent = panel
+		skip.Activated:Connect(function()
+			if not open then
+				return
+			end
+			if needCar and not picked then
+				local id = ConfigLoader.resolveCarId(nil)
+				local reply = invoke(remotes, "ShopAction", "starter", id)
+				if reply.status == "done" then
+					picked = id
+				end
+			end
+			finish()
+		end)
+	end
+
+	if needCar then
+		carStep()
+	else
+		plateStep()
+	end
+end
+
+return Welcome

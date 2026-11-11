@@ -28,6 +28,12 @@ and pass ids are 0 until the owner makes them (a live game then shows the cash s
 tab). TUNING.md "Store" and UI_SYSTEM.md "The store". It carries `ui-polish` and `monetization`, so
 merging it into `main` brings both; `drive-feel` and `drive-feel-scrappy` branch from `ui-polish` and do
 not have it.
+The same day, from two reference recordings the owner added (DRIVE: Highway, Driving Empire: "chose
+starter car ... a license plate roll"): **the welcome** (`client/Welcome.luau`). A new player picks one of
+three starter cars free (`ShopConfig.starters`: Kamri, Sonatta, Akord; the cars re-priced for today's
+catalog), then picks a country and rolls a first plate, free and once (`PlateConfig.roll`, `PlateAction
+"roll"`), and spawns in the car with the plate on. Notes on what the two games do:
+`docs/superpowers/specs/2026-11-11-welcome-design.md`.
 
 **`ui-polish` (2026-11-09, branched from `garage-aesthetics` at `fb048c9`, so it carries that branch's
 garage looks; local, not pushed or merged): the PC pass over the whole UI, and the shop.** The owner: "do

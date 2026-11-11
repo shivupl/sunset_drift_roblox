@@ -194,9 +194,68 @@ local function query(player: Player, input: any, styleArg: any): Reply
 	return { status = "ok", key = key, price = price, available = free }
 end
 
+-- The first plate's free roll (PlateConfig.roll): a plate of the style
+-- picked, at random, mostly of the style's cheapest tier; claimed on the
+-- registry at no cash like any bought plate, so it is the player's alone,
+-- and fitted. Once per player. Replies done (with the key), rolled (used
+-- already), unavailable, busy or invalid.
+local function roll(player: Player, styleArg: any): Reply
+	if not ready[player] then
+		return { status = "unavailable" }
+	end
+	local style = requestedStyle(styleArg)
+	if not style then
+		return { status = "invalid", reason = "Unknown plate style" }
+	end
+	local reg = registry
+	if not reg then
+		return { status = "unavailable" }
+	end
+	if readBudgetLow() then
+		return { status = "busy" }
+	end
+	local reply: Reply = { status = "busy" }
+	local ran, ok = exclusive(player, function()
+		local profile = Economy.profile(player)
+		if not profile or profile.rolled then
+			reply = { status = "rolled" }
+			return
+		end
+		local wallet = Economy.wallet(player)
+		local rng = Random.new()
+		reply = { status = "unavailable" }
+		for _ = 1, PlateConfig.roll.tries do
+			local digits = PlateText.rollDigits(style, rng:NextNumber())
+			local key = if digits then PlateText.normalise(style, PlateText.randomText(style, digits, rng)) else nil
+			if key and reg.available(key) ~= false then
+				local status = reg.buy(wallet, player.UserId, key, 0)
+				if status == "done" then
+					Economy.setRolled(player)
+					Economy.setEquipped(player, key)
+					reply = { status = "done", key = key }
+					return
+				elseif status ~= "taken" and status ~= "owned" then
+					return
+				end
+			end
+		end
+	end)
+	if ran and not ok then
+		reply = { status = "unavailable" }
+	end
+	return reply
+end
+
 local function action(player: Player, what: any, input: any, styleArg: any): Reply
 	if not allowed("action", player, PlateConfig.actionsPerSecond) then
 		return { status = "busy" }
+	end
+	if what == "roll" then
+		local reply = roll(player, styleArg)
+		if reply.status == "done" then
+			PlateService.refresh(player)
+		end
+		return reply
 	end
 	if what == "unequip" then
 		Economy.setEquipped(player, nil)

@@ -22,6 +22,7 @@ local WorldLights = require(script.WorldLights)
 local SpawnMenu = require(script.SpawnMenu)
 local Menu = require(script:WaitForChild("Menu"))
 local DailyPrompt = require(script:WaitForChild("DailyPrompt"))
+local Welcome = require(script:WaitForChild("Welcome"))
 local ChatTags = require(script:WaitForChild("ChatTags"))
 local TopBar = require(script.TopBar)
 local CameraViews = require(script.CameraViews)
@@ -203,7 +204,8 @@ TopBar.start({
 DailyPrompt.start(function()
 	SpawnMenu.openTab("case")
 end, function(): boolean
-	return Menu.isOpen()
+	-- Not over the menu, nor over a new player's welcome.
+	return Menu.isOpen() or Welcome.isOpen()
 end)
 ChatTags.start(remotes)
 -- Walking into the garage opens the customisation view; the lift bay's

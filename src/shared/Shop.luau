@@ -11,13 +11,15 @@ function Shop.carPrice(carId: string): number
 	return if p == nil then ShopConfig.newCarPrice else p
 end
 
+-- One of the cars a new player picks their first from (ShopConfig.starters).
 function Shop.isStarter(carId: string): boolean
-	return ShopConfig.cars[carId] == 0
+	return table.find(ShopConfig.starters, carId) ~= nil
 end
 
--- `owned` is the profile's bought cars; the starters are everyone's.
+-- `owned` is the profile's cars: the starter picked and the ones bought.
+-- A car priced 0 is everyone's (the hidden generated Kamri).
 function Shop.ownsCar(owned: { string }, carId: string): boolean
-	return Shop.isStarter(carId) or table.find(owned, carId) ~= nil
+	return ShopConfig.cars[carId] == 0 or table.find(owned, carId) ~= nil
 end
 
 -- A cash price with the VIP's discount, rounded down to 100.

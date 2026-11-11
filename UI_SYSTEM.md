@@ -910,6 +910,34 @@ DROPS (a drop not on today's shelf; on its day it is bought in the garage too).
 over its lists went, and the only words under a picked item are its clock and
 its return rule.
 
+## The welcome (2026-11-11)
+
+The owner, of two reference recordings (DRIVE: Highway, Driving Empire): "i
+like a lot of the aspects of these games ... 1. chose starter car 2. a license
+plate 'roll'". `src/client/Welcome.luau`; notes on the two games in
+`docs/superpowers/specs/2026-11-11-welcome-design.md`.
+
+A new player gets it once, before the menu, as the load cover goes: one panel
+in the middle over the dimmed, blurred world, in the menu's look (the shelf's
+washed cards, the slanted action).
+
+1. **CHOOSE YOUR STARTER CAR.** Three cards: photo, name, drive chip. A tap
+   picks (green ring, a step out); the green action names it, START WITH THE
+   KAMRI, and only that starts: two taps, since the pick is for good. The car
+   picked then stands alone in a sodium glow for a moment.
+2. **ROLL YOUR FIRST PLATE.** The four countries as their plates. A tap picks
+   one and shows the roll's shares for it as chips (4 DIGITS 90%, 3 DIGITS
+   10%). ROLL (sodium) spins a column of that country's plates behind a window
+   and stops on the one the server rolled; the window takes the green ring, the
+   plates either side step back, the head names the plate, and DRIVE spawns the
+   car with it on.
+
+Free, and the server's decisions. A player with one step done gets the other
+only. A roll that cannot be made offers LATER (the welcome asks again next
+visit). In Studio a SKIP button takes the default car, since every Play there
+is a new profile. The daily case's pill waits until the welcome is done. The
+four Arabic phrases on it are the builder's and want a native speaker's eye.
+
 ## Don'ts
 
 - No literal `Color3`, font or size in UI code: read `UITheme`.
