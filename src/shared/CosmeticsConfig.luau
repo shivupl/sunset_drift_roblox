@@ -70,6 +70,10 @@ export type Item = {
 	-- Flame only: the exhaust flame style (an ExhaustStyles id). Its tile in
 	-- the garage runs from flameCore to flameColor, the style's own colours.
 	flameStyle: string?,
+	-- Not sold for cash: from the daily case only (CaseConfig), or the VIP
+	-- pass's (ShopConfig.vip). Monetization, 2026-11-05.
+	caseOnly: boolean?,
+	vipOnly: boolean?,
 }
 
 -- Garage actions (buy, equip, plate) a player may send per second through
@@ -432,18 +436,18 @@ CosmeticsConfig.items = {
 	-- PAINT. The body colour. Stock keeps the catalog's own paint (no
 	-- override); every other swatch is a flat Color3 the applier paints on.
 	{ id = "paint_stock", category = "paint", name = "Factory", price = 0 },
-	{ id = "paint_pearl", category = "paint", name = "Pearl White", price = 15000, color = Color3.fromHex("#EDEAE2") },
-	{ id = "paint_sand", category = "paint", name = "Desert Sand", price = 15000, color = Color3.fromHex("#C9AE84") },
-	{ id = "paint_sodium", category = "paint", name = "Sodium Orange", price = 25000, color = Color3.fromHex("#F08A24") },
-	{ id = "paint_gold", category = "paint", name = "Dune Gold", price = 40000, color = Color3.fromHex("#B8913A") },
-	{ id = "paint_black", category = "paint", name = "Asphalt Black", price = 15000, color = Color3.fromHex("#16151A") },
-	{ id = "paint_green", category = "paint", name = "Gantry Green", price = 25000, color = Color3.fromHex("#145C38") },
-	{ id = "paint_red", category = "paint", name = "Beacon Red", price = 25000, color = Color3.fromHex("#B3161E") },
-	{ id = "paint_blue", category = "paint", name = "Night Blue", price = 25000, color = Color3.fromHex("#1B2A4E") },
-	{ id = "paint_violet", category = "paint", name = "Dusk Violet", price = 40000, rare = true, color = Color3.fromHex("#5A2E6E") },
-	{ id = "paint_silver", category = "paint", name = "Silver", price = 15000, color = Color3.fromHex("#A9ABAE") },
-	{ id = "paint_gunmetal", category = "paint", name = "Gunmetal", price = 20000, color = Color3.fromHex("#3D4046") },
-	{ id = "paint_rose", category = "paint", name = "Riyadh Rose", price = 40000, rare = true, color = Color3.fromHex("#C77D86") },
+	{ id = "paint_pearl", category = "paint", name = "Pearl White", price = 4000, color = Color3.fromHex("#EDEAE2") },
+	{ id = "paint_sand", category = "paint", name = "Desert Sand", price = 4000, color = Color3.fromHex("#C9AE84") },
+	{ id = "paint_sodium", category = "paint", name = "Sodium Orange", price = 6000, color = Color3.fromHex("#F08A24") },
+	{ id = "paint_gold", category = "paint", name = "Dune Gold", price = 10000, color = Color3.fromHex("#B8913A") },
+	{ id = "paint_black", category = "paint", name = "Asphalt Black", price = 4000, color = Color3.fromHex("#16151A") },
+	{ id = "paint_green", category = "paint", name = "Gantry Green", price = 6000, color = Color3.fromHex("#145C38") },
+	{ id = "paint_red", category = "paint", name = "Beacon Red", price = 6000, color = Color3.fromHex("#B3161E") },
+	{ id = "paint_blue", category = "paint", name = "Night Blue", price = 6000, color = Color3.fromHex("#1B2A4E") },
+	{ id = "paint_violet", category = "paint", name = "Dusk Violet", price = 10000, rare = true, color = Color3.fromHex("#5A2E6E") },
+	{ id = "paint_silver", category = "paint", name = "Silver", price = 4000, color = Color3.fromHex("#A9ABAE") },
+	{ id = "paint_gunmetal", category = "paint", name = "Gunmetal", price = 5000, color = Color3.fromHex("#3D4046") },
+	{ id = "paint_rose", category = "paint", name = "Riyadh Rose", price = 10000, rare = true, color = Color3.fromHex("#C77D86") },
 	-- Garage round 2 §4 (2026-09-28: "a handful more options, not many"):
 	-- four colours the list lacked: a clay, a teal, a pale blue and an olive.
 	-- Picked in the lit bay on the kamri07, whose lights lift and warm every
@@ -451,10 +455,19 @@ CosmeticsConfig.items = {
 	-- yellow as a second Sodium, so the clay is taken dark and brown and the
 	-- yellow was dropped for the blue; the first olive (#5C5A3C) read
 	-- mustard beside Dune Gold, so it is taken greener.
-	{ id = "paint_clay", category = "paint", name = "Najd Clay", price = 25000, color = Color3.fromHex("#6B4636") },
-	{ id = "paint_teal", category = "paint", name = "Oasis Teal", price = 25000, color = Color3.fromHex("#1E6B68") },
-	{ id = "paint_gulf", category = "paint", name = "Gulf Blue", price = 30000, color = Color3.fromHex("#7A9BB5") },
-	{ id = "paint_olive", category = "paint", name = "Wadi Olive", price = 20000, color = Color3.fromHex("#474E36") },
+	{ id = "paint_clay", category = "paint", name = "Najd Clay", price = 6000, color = Color3.fromHex("#6B4636") },
+	{ id = "paint_teal", category = "paint", name = "Oasis Teal", price = 6000, color = Color3.fromHex("#1E6B68") },
+	{ id = "paint_gulf", category = "paint", name = "Gulf Blue", price = 7500, color = Color3.fromHex("#7A9BB5") },
+	{ id = "paint_olive", category = "paint", name = "Wadi Olive", price = 5000, color = Color3.fromHex("#474E36") },
+	-- From the daily case only (CaseConfig; monetization, 2026-11-05): no
+	-- cash price, so Epic and Legendary drops are things money cannot buy.
+	-- The price is what they are worth, for the garage's word and scrap's
+	-- sense of value; caseOnly refuses the cash sale.
+	{ id = "paint_oud", category = "paint", name = "Oud", price = 15000, caseOnly = true, rare = true, color = Color3.fromHex("#4B1C1E") },
+	{ id = "paint_frost", category = "paint", name = "Frost Pearl", price = 15000, caseOnly = true, rare = true, color = Color3.fromHex("#DCE6EA") },
+	{ id = "paint_mirage", category = "paint", name = "Mirage", price = 50000, caseOnly = true, rare = true, color = Color3.fromHex("#C8A96A") },
+	-- The VIP pass's own paint (ShopConfig.vip.paint): owned with the pass.
+	{ id = "paint_vip", category = "paint", name = "Royal Maroon", price = 10000, vipOnly = true, rare = true, color = Color3.fromHex("#5B0F1F") },
 
 	-- FINISH. The paint's material, reflectance and darkening; stock is the
 	-- catalog's own material at reflectance 0.
@@ -481,50 +494,50 @@ CosmeticsConfig.items = {
 	-- On the cars PaintLooks is tried on (the Kamri, 2026-11-09), its look
 	-- paints each finish instead, retuned outdoors so the five read apart.
 	{ id = "finish_stock", category = "finish", name = "Factory", price = 0, reflectance = 0 },
-	{ id = "finish_gloss", category = "finish", name = "Gloss", price = 10000, material = Enum.Material.Glass, reflectance = 0 },
-	{ id = "finish_matte", category = "finish", name = "Matte", price = 30000, material = Enum.Material.SmoothPlastic, reflectance = 0, darken = 0.2, desaturate = 0.3 },
-	{ id = "finish_metallic", category = "finish", name = "Metallic", price = 45000, material = Enum.Material.Glass, reflectance = 0.05, darken = 0.25 },
-	{ id = "finish_chrome", category = "finish", name = "Chrome", price = 200000, rare = true, material = Enum.Material.Glass, reflectance = 0.15 },
+	{ id = "finish_gloss", category = "finish", name = "Gloss", price = 2500, material = Enum.Material.Glass, reflectance = 0 },
+	{ id = "finish_matte", category = "finish", name = "Matte", price = 7500, material = Enum.Material.SmoothPlastic, reflectance = 0, darken = 0.2, desaturate = 0.3 },
+	{ id = "finish_metallic", category = "finish", name = "Metallic", price = 11000, material = Enum.Material.Glass, reflectance = 0.05, darken = 0.25 },
+	{ id = "finish_chrome", category = "finish", name = "Chrome", price = 50000, rare = true, material = Enum.Material.Glass, reflectance = 0.15 },
 
 	-- RIMS.
 	{ id = "rims_stock", category = "rims", name = "Factory", price = 0 },
-	{ id = "rims_black", category = "rims", name = "Gloss Black", price = 12000, color = Color3.fromHex("#121214"), material = Enum.Material.SmoothPlastic, reflectance = 0.1 },
+	{ id = "rims_black", category = "rims", name = "Gloss Black", price = 3000, color = Color3.fromHex("#121214"), material = Enum.Material.SmoothPlastic, reflectance = 0.1 },
 	-- Chrome and gold on Glass, for the reason under FINISH (Foil and Metal
 	-- read flat in the bay; 2026-09-28).
-	{ id = "rims_chrome", category = "rims", name = "Chrome", price = 30000, color = Color3.fromHex("#B8BCC2"), material = Enum.Material.Glass, reflectance = 0.15 },
-	{ id = "rims_gold", category = "rims", name = "Gold", price = 60000, rare = true, color = Color3.fromHex("#B8892E"), material = Enum.Material.Glass, reflectance = 0.05 },
-	{ id = "rims_bronze", category = "rims", name = "Bronze", price = 35000, color = Color3.fromHex("#8C6A3F"), material = Enum.Material.Metal, reflectance = 0.1 },
-	{ id = "rims_gunmetal", category = "rims", name = "Gunmetal", price = 20000, color = Color3.fromHex("#3A3C40"), material = Enum.Material.Metal, reflectance = 0.08 },
-	{ id = "rims_white", category = "rims", name = "White", price = 20000, color = Color3.fromHex("#EDEDEA"), material = Enum.Material.SmoothPlastic, reflectance = 0.08 },
+	{ id = "rims_chrome", category = "rims", name = "Chrome", price = 7500, color = Color3.fromHex("#B8BCC2"), material = Enum.Material.Glass, reflectance = 0.15 },
+	{ id = "rims_gold", category = "rims", name = "Gold", price = 15000, rare = true, color = Color3.fromHex("#B8892E"), material = Enum.Material.Glass, reflectance = 0.05 },
+	{ id = "rims_bronze", category = "rims", name = "Bronze", price = 9000, color = Color3.fromHex("#8C6A3F"), material = Enum.Material.Metal, reflectance = 0.1 },
+	{ id = "rims_gunmetal", category = "rims", name = "Gunmetal", price = 5000, color = Color3.fromHex("#3A3C40"), material = Enum.Material.Metal, reflectance = 0.08 },
+	{ id = "rims_white", category = "rims", name = "White", price = 5000, color = Color3.fromHex("#EDEDEA"), material = Enum.Material.SmoothPlastic, reflectance = 0.08 },
 	-- Garage round 2 §4: two more, both on Glass at the gloss end of the
 	-- FINISH ladder (reflectance 0 keeps the colour, with the lit sheen).
-	{ id = "rims_red", category = "rims", name = "Candy Red", price = 25000, color = Color3.fromHex("#A3161C"), material = Enum.Material.Glass, reflectance = 0 },
-	{ id = "rims_champagne", category = "rims", name = "Champagne", price = 35000, color = Color3.fromHex("#C4AE84"), material = Enum.Material.Glass, reflectance = 0.05 },
+	{ id = "rims_red", category = "rims", name = "Candy Red", price = 6000, color = Color3.fromHex("#A3161C"), material = Enum.Material.Glass, reflectance = 0 },
+	{ id = "rims_champagne", category = "rims", name = "Champagne", price = 9000, color = Color3.fromHex("#C4AE84"), material = Enum.Material.Glass, reflectance = 0.05 },
 
 	-- HEAD (headlamp colour).
 	{ id = "head_stock", category = "head", name = "Factory", price = 0 },
-	{ id = "head_xenon", category = "head", name = "Xenon White", price = 20000, color = Color3.fromHex("#EAF2FF") },
-	{ id = "head_ice", category = "head", name = "Ice Blue", price = 30000, color = Color3.fromHex("#A8D4FF") },
-	{ id = "head_yellow", category = "head", name = "Halogen Yellow", price = 20000, color = Color3.fromHex("#FFD877") },
-	{ id = "head_amber", category = "head", name = "Amber", price = 25000, color = Color3.fromHex("#FFB347") },
+	{ id = "head_xenon", category = "head", name = "Xenon White", price = 5000, color = Color3.fromHex("#EAF2FF") },
+	{ id = "head_ice", category = "head", name = "Ice Blue", price = 7500, color = Color3.fromHex("#A8D4FF") },
+	{ id = "head_yellow", category = "head", name = "Halogen Yellow", price = 5000, color = Color3.fromHex("#FFD877") },
+	{ id = "head_amber", category = "head", name = "Amber", price = 6000, color = Color3.fromHex("#FFB347") },
 
 	-- TAIL (tail lamp colour).
 	{ id = "tail_stock", category = "tail", name = "Factory", price = 0 },
-	{ id = "tail_deep", category = "tail", name = "Deep Red", price = 15000, color = Color3.fromHex("#8A0508") },
-	{ id = "tail_smoked", category = "tail", name = "Smoked", price = 25000, color = Color3.fromHex("#4A0A0C") },
+	{ id = "tail_deep", category = "tail", name = "Deep Red", price = 4000, color = Color3.fromHex("#8A0508") },
+	{ id = "tail_smoked", category = "tail", name = "Smoked", price = 6000, color = Color3.fromHex("#4A0A0C") },
 
 	-- DECAL: the sun strip across the windscreen's top, with text, or none.
 	-- The player reads SUN STRIPS (garage round 3 §4); the category, slot key
 	-- and ids stay "decal" because profiles store them.
 	{ id = "decal_none", category = "decal", name = "None", price = 0 },
-	{ id = "decal_hajwala", category = "decal", name = "Hajwala Strip", price = 20000, text = "هجولة", stripColor = Color3.fromHex("#111111"), textColor = Color3.fromHex("#EDEAE2") },
-	{ id = "decal_sunset", category = "decal", name = "Sunset Drift", price = 20000, text = "SUNSET DRIFT", stripColor = Color3.fromHex("#111111"), textColor = Color3.fromHex("#FFBA5C") },
-	{ id = "decal_tarat", category = "decal", name = "Tarat", price = 25000, text = "طارت", stripColor = Color3.fromHex("#FFBA5C"), textColor = Color3.fromHex("#15130F") },
-	{ id = "decal_gradient", category = "decal", name = "Dusk Gradient", price = 50000, rare = true, text = "", stripColor = Color3.fromHex("#FFBA5C"), stripColor2 = Color3.fromHex("#5A2E6E") },
+	{ id = "decal_hajwala", category = "decal", name = "Hajwala Strip", price = 5000, text = "هجولة", stripColor = Color3.fromHex("#111111"), textColor = Color3.fromHex("#EDEAE2") },
+	{ id = "decal_sunset", category = "decal", name = "Sunset Drift", price = 5000, text = "SUNSET DRIFT", stripColor = Color3.fromHex("#111111"), textColor = Color3.fromHex("#FFBA5C") },
+	{ id = "decal_tarat", category = "decal", name = "Tarat", price = 6000, text = "طارت", stripColor = Color3.fromHex("#FFBA5C"), textColor = Color3.fromHex("#15130F") },
+	{ id = "decal_gradient", category = "decal", name = "Dusk Gradient", price = 12500, rare = true, text = "", stripColor = Color3.fromHex("#FFBA5C"), stripColor2 = Color3.fromHex("#5A2E6E") },
 	-- Garage round 2 §4: two more strips, a light one (the others are dark or
 	-- sodium) and the game's other move.
-	{ id = "decal_natl", category = "decal", name = "Natl", price = 25000, text = "نطل", stripColor = Color3.fromHex("#111111"), textColor = Color3.fromHex("#6FD39A") },
-	{ id = "decal_white", category = "decal", name = "White Strip", price = 20000, text = "HAJWALA", stripColor = Color3.fromHex("#EDEAE2"), textColor = Color3.fromHex("#15130F") },
+	{ id = "decal_natl", category = "decal", name = "Natl", price = 6000, text = "نطل", stripColor = Color3.fromHex("#111111"), textColor = Color3.fromHex("#6FD39A") },
+	{ id = "decal_white", category = "decal", name = "White Strip", price = 5000, text = "HAJWALA", stripColor = Color3.fromHex("#EDEAE2"), textColor = Color3.fromHex("#15130F") },
 
 	-- EXHAUST: tip count, tip colour/material, and the sound tweaks they buy
 	-- (engineVolume multiplies the engine sound, crackleChance the pops), and
@@ -535,15 +548,15 @@ CosmeticsConfig.items = {
 	-- #D8DADD Foil crinkled close up and bloomed near white under the garage
 	-- lights). tipMaterial is the knob.
 	{ id = "exhaust_stock", category = "exhaust", name = "Factory", price = 0, tips = 0, engineVolume = 1, crackleChance = 1, flameSize = 0.9, flameCore = Color3.fromHex("#6C8CFF"), flameColor = Color3.fromHex("#FF6A1A") },
-	{ id = "exhaust_single", category = "exhaust", name = "Single Chrome Tip", price = 15000, tips = 1, tipStyle = "rolled", tipColor = Color3.fromHex("#C2C6CC"), tipMaterial = Enum.Material.Metal, engineVolume = 1.1, crackleChance = 1.3, flameSize = 1.2, flameCore = Color3.fromHex("#3A6BFF"), flameColor = Color3.fromHex("#FF7A1E") },
-	{ id = "exhaust_twin", category = "exhaust", name = "Twin Chrome Tips", price = 30000, tips = 2, tipStyle = "rolled", tipColor = Color3.fromHex("#C2C6CC"), tipMaterial = Enum.Material.Metal, engineVolume = 1.2, crackleChance = 1.6, flameSize = 1.25, flameCore = Color3.fromHex("#3A6BFF"), flameColor = Color3.fromHex("#FF7A1E") },
-	{ id = "exhaust_quad", category = "exhaust", name = "Quad Tips", price = 60000, tips = 4, tipStyle = "quad", tipColor = Color3.fromHex("#2A2A2E"), tipMaterial = Enum.Material.Metal, engineVolume = 1.3, crackleChance = 2, flameSize = 1.4, flameCore = Color3.fromHex("#2E62FF"), flameColor = Color3.fromHex("#FF8A24") },
-	{ id = "exhaust_titanium", category = "exhaust", name = "Burnt Titanium Twin", price = 120000, rare = true, tips = 2, tipStyle = "slash", tipColor = Color3.fromHex("#6F5A8C"), tipMaterial = Enum.Material.Metal, engineVolume = 1.35, crackleChance = 2.5, flameSize = 1.5, flameCore = Color3.fromHex("#6A3CFF"), flameColor = Color3.fromHex("#FF6A2A") },
+	{ id = "exhaust_single", category = "exhaust", name = "Single Chrome Tip", price = 4000, tips = 1, tipStyle = "rolled", tipColor = Color3.fromHex("#C2C6CC"), tipMaterial = Enum.Material.Metal, engineVolume = 1.1, crackleChance = 1.3, flameSize = 1.2, flameCore = Color3.fromHex("#3A6BFF"), flameColor = Color3.fromHex("#FF7A1E") },
+	{ id = "exhaust_twin", category = "exhaust", name = "Twin Chrome Tips", price = 7500, tips = 2, tipStyle = "rolled", tipColor = Color3.fromHex("#C2C6CC"), tipMaterial = Enum.Material.Metal, engineVolume = 1.2, crackleChance = 1.6, flameSize = 1.25, flameCore = Color3.fromHex("#3A6BFF"), flameColor = Color3.fromHex("#FF7A1E") },
+	{ id = "exhaust_quad", category = "exhaust", name = "Quad Tips", price = 15000, tips = 4, tipStyle = "quad", tipColor = Color3.fromHex("#2A2A2E"), tipMaterial = Enum.Material.Metal, engineVolume = 1.3, crackleChance = 2, flameSize = 1.4, flameCore = Color3.fromHex("#2E62FF"), flameColor = Color3.fromHex("#FF8A24") },
+	{ id = "exhaust_titanium", category = "exhaust", name = "Burnt Titanium Twin", price = 30000, rare = true, tips = 2, tipStyle = "slash", tipColor = Color3.fromHex("#6F5A8C"), tipMaterial = Enum.Material.Metal, engineVolume = 1.35, crackleChance = 2.5, flameSize = 1.5, flameCore = Color3.fromHex("#6A3CFF"), flameColor = Color3.fromHex("#FF6A2A") },
 	-- Garage round 3 §1: one big oval rolled chrome tip, priced between the
 	-- twin and the quad. Its flame is the single's, a little bigger (1.3
 	-- against 1.2, still under the titanium's 1.5), and it pops a little
 	-- more; the sound between the single's and the twin's.
-	{ id = "exhaust_oval", category = "exhaust", name = "Big Oval Tip", price = 45000, tips = 1, tipStyle = "oval", tipColor = Color3.fromHex("#C2C6CC"), tipMaterial = Enum.Material.Metal, engineVolume = 1.15, crackleChance = 1.4, flameSize = 1.3, flameCore = Color3.fromHex("#3A6BFF"), flameColor = Color3.fromHex("#FF7A1E") },
+	{ id = "exhaust_oval", category = "exhaust", name = "Big Oval Tip", price = 11000, tips = 1, tipStyle = "oval", tipColor = Color3.fromHex("#C2C6CC"), tipMaterial = Enum.Material.Metal, engineVolume = 1.15, crackleChance = 1.4, flameSize = 1.3, flameCore = Color3.fromHex("#3A6BFF"), flameColor = Color3.fromHex("#FF7A1E") },
 
 	-- TINT (window film; garage round 2 §4, 2026-09-28: "window tint (glass
 	-- colour and transparency, per car, under PAINT as a third row)"). Each
@@ -561,9 +574,9 @@ CosmeticsConfig.items = {
 	-- every piece back as the car was built. The pieces are per car
 	-- (CarCosmeticMounts windows).
 	{ id = "tint_stock", category = "tint", name = "Factory", price = 0 },
-	{ id = "tint_light", category = "tint", name = "Light", price = 15000, glassColor = Color3.fromHex("#1C2328"), glassTransparency = 0.5, screenTransparency = 0.7 },
-	{ id = "tint_dark", category = "tint", name = "Dark", price = 25000, glassColor = Color3.fromHex("#121619"), glassTransparency = 0.3, screenTransparency = 0.62 },
-	{ id = "tint_limo", category = "tint", name = "Limo", price = 45000, rare = true, glassColor = Color3.fromHex("#0A0B0D"), glassTransparency = 0.12, screenTransparency = 0.55 },
+	{ id = "tint_light", category = "tint", name = "Light", price = 4000, glassColor = Color3.fromHex("#1C2328"), glassTransparency = 0.5, screenTransparency = 0.7 },
+	{ id = "tint_dark", category = "tint", name = "Dark", price = 6000, glassColor = Color3.fromHex("#121619"), glassTransparency = 0.3, screenTransparency = 0.62 },
+	{ id = "tint_limo", category = "tint", name = "Limo", price = 11000, rare = true, glassColor = Color3.fromHex("#0A0B0D"), glassTransparency = 0.12, screenTransparency = 0.55 },
 
 	-- TYRES: the drift mode (DriftStyles; garage-tyres-flames). Classic is
 	-- free and fits every car; the rest fit their own drivetrain only, and
@@ -572,15 +585,15 @@ CosmeticsConfig.items = {
 	-- so they are priced alike, a first guess at 25,000 for the owner to
 	-- weigh like every price here.
 	{ id = "tyre_classic", category = "tyre", name = "Classic", price = 0 },
-	{ id = "tyre_hajwala", category = "tyre", name = "Hajwala", price = 25000, driftStyle = "hajwala", layout = "RWD" },
-	{ id = "tyre_kick", category = "tyre", name = "Kick", price = 25000, driftStyle = "power", layout = "RWD" },
-	{ id = "tyre_angle", category = "tyre", name = "High Angle", price = 25000, driftStyle = "angle", layout = "RWD" },
-	{ id = "tyre_tafheet", category = "tyre", name = "Tafheet", price = 25000, driftStyle = "tafheet", layout = "FWD" },
-	{ id = "tyre_liftoff", category = "tyre", name = "Lift-Off", price = 25000, driftStyle = "liftoff", layout = "FWD" },
-	{ id = "tyre_pivot", category = "tyre", name = "Pivot", price = 25000, driftStyle = "pivot", layout = "FWD" },
-	{ id = "tyre_rally", category = "tyre", name = "Rally", price = 25000, driftStyle = "rally", layout = "AWD" },
-	{ id = "tyre_driftmode", category = "tyre", name = "Drift Mode", price = 25000, driftStyle = "driftmode", layout = "AWD" },
-	{ id = "tyre_tatweef", category = "tyre", name = "Tatweef", price = 25000, driftStyle = "tatweef", layout = "AWD" },
+	{ id = "tyre_hajwala", category = "tyre", name = "Hajwala", price = 6000, driftStyle = "hajwala", layout = "RWD" },
+	{ id = "tyre_kick", category = "tyre", name = "Kick", price = 6000, driftStyle = "power", layout = "RWD" },
+	{ id = "tyre_angle", category = "tyre", name = "High Angle", price = 6000, driftStyle = "angle", layout = "RWD" },
+	{ id = "tyre_tafheet", category = "tyre", name = "Tafheet", price = 6000, driftStyle = "tafheet", layout = "FWD" },
+	{ id = "tyre_liftoff", category = "tyre", name = "Lift-Off", price = 6000, driftStyle = "liftoff", layout = "FWD" },
+	{ id = "tyre_pivot", category = "tyre", name = "Pivot", price = 6000, driftStyle = "pivot", layout = "FWD" },
+	{ id = "tyre_rally", category = "tyre", name = "Rally", price = 6000, driftStyle = "rally", layout = "AWD" },
+	{ id = "tyre_driftmode", category = "tyre", name = "Drift Mode", price = 6000, driftStyle = "driftmode", layout = "AWD" },
+	{ id = "tyre_tatweef", category = "tyre", name = "Tatweef", price = 6000, driftStyle = "tatweef", layout = "AWD" },
 
 	-- FLAMES: the exhaust flame style (ExhaustStyles; garage-tyres-flames).
 	-- Classic, the garage round 2 flame, is free; the 2026-10-04 styles are
@@ -589,9 +602,9 @@ CosmeticsConfig.items = {
 	-- exhaust tips still scale whichever flame is on (crackleChance,
 	-- flameSize).
 	{ id = "flame_classic", category = "flame", name = "Classic", price = 0, flameStyle = "classic", flameCore = Color3.fromHex("#6C8CFF"), flameColor = Color3.fromHex("#FF6A1A") },
-	{ id = "flame_crackle", category = "flame", name = "Crackle", price = 20000, flameStyle = "crackle", flameCore = Color3.fromHex("#4A7BFF"), flameColor = Color3.fromHex("#FF8A2A") },
-	{ id = "flame_twostep", category = "flame", name = "2-Step", price = 30000, flameStyle = "twostep", flameCore = Color3.fromHex("#FFD27A"), flameColor = Color3.fromHex("#FF8A2A") },
-	{ id = "flame_blue", category = "flame", name = "Blue Flame", price = 40000, rare = true, flameStyle = "blue", flameCore = Color3.fromHex("#2E5BFF"), flameColor = Color3.fromHex("#B040FF") },
+	{ id = "flame_crackle", category = "flame", name = "Crackle", price = 5000, flameStyle = "crackle", flameCore = Color3.fromHex("#4A7BFF"), flameColor = Color3.fromHex("#FF8A2A") },
+	{ id = "flame_twostep", category = "flame", name = "2-Step", price = 7500, flameStyle = "twostep", flameCore = Color3.fromHex("#FFD27A"), flameColor = Color3.fromHex("#FF8A2A") },
+	{ id = "flame_blue", category = "flame", name = "Blue Flame", price = 10000, rare = true, flameStyle = "blue", flameCore = Color3.fromHex("#2E5BFF"), flameColor = Color3.fromHex("#B040FF") },
 } :: { Item }
 
 local byId: { [string]: Item } = {}

@@ -421,8 +421,16 @@ end
 -- carId and put them in it. Everything from the client is checked: an id
 -- the catalog does not have, a request while one is still building, or one
 -- inside the cooldown is ignored.
+-- Whether a player may drive a car (monetization, 2026-11-05: cars cost
+-- cash; the server's init sets this to Economy.ownsCar). nil: every car.
+CarSpawner.canDrive = nil :: ((player: Player, carId: string) -> boolean)?
+
 function CarSpawner.requestSpawn(player: Player, carId: any)
 	if type(carId) ~= "string" or #carId > 64 or not ConfigLoader.catalog().cars[carId] then
+		return
+	end
+	local can = CarSpawner.canDrive
+	if can and not can(player, carId) then
 		return
 	end
 	local now = os.clock()

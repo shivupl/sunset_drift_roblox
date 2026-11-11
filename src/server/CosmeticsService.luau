@@ -6,7 +6,8 @@
 --   ("equip", carId, slot, id)   fit an owned cosmetic to one car (stock id or nil clears);
 --                                a tyre only to a car of its drivetrain (garage-tyres-flames)
 --   ("plate", carId, plateKey?)  pick one of my plates for one car (nil clears)
--- status: done | owned | cash | unavailable | busy | unknown | notowned.
+-- status: done | owned | cash | unavailable | busy | unknown | notowned |
+-- notforsale (a case-only or VIP-only item, monetization 2026-11-05).
 --
 -- Same discipline as PlateService: nothing the client says is trusted (every
 -- argument is type-checked, the price always comes from CosmeticsConfig),
@@ -22,6 +23,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CosmeticsConfig = require(Shared:WaitForChild("CosmeticsConfig"))
 local CarLook = require(Shared:WaitForChild("CarLook"))
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
+local Shop = require(Shared:WaitForChild("Shop"))
 local Economy = require(script.Parent.Economy)
 local PlateService = require(script.Parent.PlateService)
 local Remotes = require(script.Parent.Remotes)
@@ -111,7 +113,12 @@ local function buy(player: Player, id: any): Reply
 	if not ready[player] then
 		return { status = "unavailable" }
 	end
-	local outcome = Economy.buyCosmetic(player, id, item.price)
+	-- From the daily case or the VIP pass only (monetization, 2026-11-05).
+	if item.caseOnly or item.vipOnly then
+		return { status = "notforsale" }
+	end
+	-- The VIP's discount (ShopService sets the attribute from the pass).
+	local outcome = Economy.buyCosmetic(player, id, Shop.price(item.price, player:GetAttribute("PassVip") == true))
 	if outcome == "ok" then
 		return { status = "done" }
 	elseif outcome == "refused" then

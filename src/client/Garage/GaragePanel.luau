@@ -94,6 +94,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local UITheme = require(Shared:WaitForChild("UITheme"))
 local CosmeticsConfig = require(Shared:WaitForChild("CosmeticsConfig"))
+local Shop = require(Shared:WaitForChild("Shop"))
 local CarLook = require(Shared:WaitForChild("CarLook"))
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
 local VehicleRig = require(Shared:WaitForChild("VehicleRig"))
@@ -665,13 +666,29 @@ local function category(): Category?
 	return (c :: any) :: Category?
 end
 
+-- What an item costs this player: the VIP's discount when they have the
+-- pass (monetization, 2026-11-05; the server charges the same, Shop.price).
+local function priceOf(item: CosmeticsConfig.Item): number
+	return Shop.price(item.price, player:GetAttribute("PassVip") == true)
+end
+
+-- Not sold for cash: the daily case's or the VIP pass's.
+local function notForSale(item: CosmeticsConfig.Item?): string?
+	if item and item.caseOnly then
+		return "CASE"
+	elseif item and item.vipOnly then
+		return "VIP"
+	end
+	return nil
+end
+
 local function entryOf(item: CosmeticsConfig.Item): Types.Entry
 	local cat = item.category
 	return {
 		key = item.id,
 		slot = cat,
 		name = item.name,
-		price = item.price,
+		price = priceOf(item),
 		rare = item.rare == true,
 		shape = if PALETTES[cat] then "swatch" elseif WIDE[cat] then "wide" else "row",
 		fades = true,
@@ -834,6 +851,8 @@ local function stateOf(e: Types.Entry): Types.EntryState
 		word, kind = "ON CAR", "oncar"
 	elseif owned then
 		word, kind = "✓ OWNED", "owned"
+	elseif notForSale(CosmeticsConfig.find(e.key)) then
+		word, kind = notForSale(CosmeticsConfig.find(e.key)) :: string, "note"
 	else
 		word, kind = money(e.price), "price"
 	end
@@ -854,7 +873,19 @@ local function foot(): Types.Foot
 	if p then
 		local item = CosmeticsConfig.find(p.id)
 		if item then
-			return { name = item.name, rare = item.rare == true, action = "buy", price = item.price, entry = entryOf(item) }
+			local only = notForSale(item)
+			if only then
+				-- Tried on, not bought: the action says where it comes from.
+				return {
+					name = item.name,
+					rare = item.rare == true,
+					action = "wait",
+					price = 0,
+					entry = entryOf(item),
+					label = if only == "CASE" then "FROM THE DAILY CASE" else "WITH THE VIP PASS",
+				}
+			end
+			return { name = item.name, rare = item.rare == true, action = "buy", price = priceOf(item), entry = entryOf(item) }
 		end
 	end
 	local draft = draftLook()
@@ -1212,7 +1243,7 @@ local function openSheet()
 		return
 	end
 	local item = CosmeticsConfig.find(p.id)
-	if not item then
+	if not item or notForSale(item) then
 		return
 	end
 	local working = false
@@ -1222,7 +1253,7 @@ local function openSheet()
 		refresh()
 	end
 	local function buy()
-		if working or cashNow() < item.price then
+		if working or cashNow() < priceOf(item) then
 			return
 		end
 		working = true
@@ -1283,7 +1314,7 @@ local function openSheet()
 		name = item.name,
 		rare = item.rare == true,
 		what = `{CATEGORY_NAMES[cat] or cat}, yours on every car`,
-		price = item.price,
+		price = priceOf(item),
 		entry = entryOf(item),
 	}, cancel, buy)
 	mine = {

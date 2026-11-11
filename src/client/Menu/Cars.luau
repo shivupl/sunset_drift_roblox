@@ -7,8 +7,10 @@
 -- starred ones) and every car as a square block; SPAWN THIS CAR (RESPAWN
 -- for the one you are in) is the action. Favourites last the session.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Shop = require(Shared:WaitForChild("Shop"))
 local VehicleRig = require(Shared:WaitForChild("VehicleRig"))
 local DriftStyles = require(Shared:WaitForChild("DriftStyles"))
 
@@ -45,11 +47,34 @@ local FILTERS: { Types.ViewDef } = {
 local KG_FROM, KG_SPAN = 1000, 1400
 local M_FROM, M_SPAN = 4.5, 2
 
-function Cars.new(shell: Page.Shell): Page.Page
+-- What a buy can answer (ShopService).
+local MESSAGES: { [string]: string } = {
+	cash = "Not enough cash. Nothing was charged",
+	owned = "You own this car already",
+	unavailable = "The dealer is unavailable right now. Nothing was charged",
+	busy = "One moment, then try again",
+	unknown = "That car is not for sale",
+}
+
+-- Cars cost cash (monetization, 2026-11-05): a car not owned shows its
+-- price; BUY opens the confirm sheet, and a car bought spawns. The starters
+-- are everyone's. What is owned comes from the Cars attribute the server
+-- sets; the server checks again before it spawns anything.
+function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
+	local player = Players.LocalPlayer
 	local filter = "all"
 	local query = ""
 	local selected = ""
 	local favs: { [string]: boolean } = {}
+
+	local function owned(id: string): boolean
+		local csv = tostring(player:GetAttribute("Cars") or "")
+		return Shop.ownsCar(string.split(csv, ","), id)
+	end
+
+	local function priceOf(id: string): number
+		return Shop.price(Shop.carPrice(id), player:GetAttribute("PassVip") == true)
+	end
 
 	local function list(): { Car }
 		local out: { Car } = {}
@@ -173,6 +198,15 @@ function Cars.new(shell: Page.Shell): Page.Page
 		stateOf = function(e: Types.Entry): Types.EntryState
 			local inUse = e.key == shell.hooks.current()
 			local c = find(e.key)
+			if not owned(e.key) then
+				return {
+					chosen = e.key == selected,
+					disabled = false,
+					word = Parts.money(priceOf(e.key)),
+					kind = "price",
+					starred = favs[e.key] == true,
+				}
+			end
 			return {
 				chosen = e.key == selected,
 				disabled = false,
@@ -191,6 +225,9 @@ function Cars.new(shell: Page.Shell): Page.Page
 			local c = picked()
 			local busy = shell.hooks.busy()
 			local now = c ~= nil and c.id == shell.hooks.current()
+			if c and not owned(c.id) then
+				return { name = c.name, rare = false, note = c.drive, action = "buy", price = priceOf(c.id) }
+			end
 			return {
 				name = if c then c.name else "",
 				rare = false,
@@ -201,7 +238,41 @@ function Cars.new(shell: Page.Shell): Page.Page
 		end,
 		action = function()
 			local c = picked()
-			if c and not shell.hooks.busy() then
+			if not c then
+				return
+			end
+			if not owned(c.id) then
+				local r = remotes
+				local action = if r then r:FindFirstChild("ShopAction") else nil
+				if not action or not action:IsA("RemoteFunction") then
+					shell.toast(MESSAGES.unavailable, "error")
+					return
+				end
+				local id, name = c.id, c.name
+				shell.sheet({
+					title = "BUY THIS CAR",
+					name = name,
+					rare = false,
+					what = "Yours to drive, every session",
+					price = priceOf(id),
+				}, function()
+					local ok, reply = pcall(function()
+						return action:InvokeServer("buyCar", id)
+					end)
+					local status = if ok and type(reply) == "table" then reply.status else "unavailable"
+					if status == "done" then
+						shell.sound("buy")
+						shell.toast(`Bought the {name}`, "done")
+						shell.hooks.spawn(id)
+					else
+						shell.sound("error")
+						shell.toast(MESSAGES[status] or MESSAGES.unavailable, "error")
+					end
+					shell.refresh()
+				end)
+				return
+			end
+			if not shell.hooks.busy() then
 				shell.hooks.spawn(c.id)
 			end
 		end,
@@ -351,6 +422,13 @@ function Cars.new(shell: Page.Shell): Page.Page
 			end
 		end,
 	}
+	for _, name in { "Cars", "PassVip", "Cash" } do
+		player:GetAttributeChangedSignal(name):Connect(function()
+			if shell.showing() == "cars" then
+				shell.refresh()
+			end
+		end)
+	end
 	return page
 end
 

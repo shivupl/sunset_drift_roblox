@@ -38,6 +38,8 @@ local PlateConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChil
 local SkyConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SkyConfig"))
 local CosmeticsConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CosmeticsConfig"))
 local CarLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CarLook"))
+local ShopConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ShopConfig"))
+local Shop = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Shop"))
 local ConfigLoader = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ConfigLoader"))
 local PlateRegistry = require(script.Parent.PlateRegistry)
 local Stores = require(script.Parent.Stores)
@@ -58,6 +60,14 @@ export type Profile = {
 	-- are everyone's), and each car's chosen look, keyed by catalog car id.
 	cosmetics: { string },
 	looks: { [string]: CarLook.Look },
+	-- Monetization (docs/superpowers/specs/2026-11-05-monetization-design.md):
+	-- the cars bought (the starters are everyone's and never listed), the
+	-- Robux purchases already granted (ShopService; newest last), the daily
+	-- case's streak (Cases.State) and the scrap its duplicates gave.
+	cars: { string },
+	receipts: { string },
+	case: { streak: number, last: number?, grace: boolean },
+	scrap: number,
 }
 
 local Economy = {}
@@ -78,7 +88,20 @@ local function key(player: Player): string
 end
 
 local function fresh(): Profile
-	return { cash = 0, bestScore = 0, plates = {}, equipped = nil, pendingTxns = {}, sky = nil, cosmetics = {}, looks = {} }
+	return {
+		cash = 0,
+		bestScore = 0,
+		plates = {},
+		equipped = nil,
+		pendingTxns = {},
+		sky = nil,
+		cosmetics = {},
+		looks = {},
+		cars = {},
+		receipts = {},
+		case = { streak = 0, last = nil, grace = true },
+		scrap = 0,
+	}
 end
 
 local function publish(player: Player)
@@ -99,6 +122,11 @@ local function publish(player: Player)
 	player:SetAttribute("Sky", p.sky)
 	player:SetAttribute("Cosmetics", table.concat(p.cosmetics, ","))
 	player:SetAttribute("Looks", HttpService:JSONEncode(p.looks))
+	player:SetAttribute("Cars", table.concat(p.cars, ","))
+	player:SetAttribute("Scrap", p.scrap)
+	player:SetAttribute("CaseStreak", p.case.streak)
+	player:SetAttribute("CaseLast", p.case.last)
+	player:SetAttribute("CaseGrace", p.case.grace)
 end
 
 -- True if this profile may use the cosmetic: stock ids always, others once bought.
@@ -152,6 +180,31 @@ local function readProfile(raw: any): Profile
 			end
 		end
 	end
+	-- New 2026-11-05 (monetization); an older profile has none of these.
+	if type(raw.cars) == "table" then
+		for _, id in raw.cars do
+			if type(id) == "string" and #id <= 64 and not table.find(p.cars, id) then
+				table.insert(p.cars, id)
+			end
+		end
+	end
+	if type(raw.receipts) == "table" then
+		for _, id in raw.receipts do
+			if type(id) == "string" and not table.find(p.receipts, id) then
+				table.insert(p.receipts, id)
+			end
+		end
+	end
+	if type(raw.case) == "table" then
+		local streak = tonumber(raw.case.streak)
+		local last = tonumber(raw.case.last)
+		p.case = {
+			streak = if streak then math.max(math.floor(streak), 0) else 0,
+			last = if last then math.floor(last) else nil,
+			grace = raw.case.grace ~= false,
+		}
+	end
+	p.scrap = math.max(math.floor(tonumber(raw.scrap) or 0), 0)
 	if type(raw.pendingTxns) == "table" then
 		for _, t in raw.pendingTxns do
 			if type(t) == "table" and type(t.txn) == "string" and type(t.key) == "string" and (t.kind == "buy" or t.kind == "release") then
@@ -182,6 +235,10 @@ local function copyProfile(p: Profile): Profile
 	for carId, look in p.looks do
 		out.looks[carId] = table.clone(look)
 	end
+	out.cars = table.clone(p.cars)
+	out.receipts = table.clone(p.receipts)
+	out.case = table.clone(p.case)
+	out.scrap = p.scrap
 	return out
 end
 
@@ -208,6 +265,25 @@ local function encode(p: Profile, old: any): any
 			if type(id) == "string" and not table.find(out.cosmetics, id) then
 				table.insert(out.cosmetics, id)
 			end
+		end
+	end
+	-- Bought cars and granted receipts merge like the cosmetics: a stale
+	-- write never un-owns a car, and never forgets a receipt (which Roblox
+	-- could then have granted twice). The receipts keep their newest.
+	if type(old) == "table" then
+		for _, field in { "cars", "receipts" } do
+			local stored = old[field]
+			if type(stored) == "table" then
+				local list: { string } = (out :: any)[field]
+				for _, id in stored do
+					if type(id) == "string" and not table.find(list, id) then
+						table.insert(list, 1, id)
+					end
+				end
+			end
+		end
+		while #out.receipts > ShopConfig.receiptsKept do
+			table.remove(out.receipts, 1)
 		end
 	end
 	if type(old) == "table" and type(old.looks) == "table" then
@@ -495,6 +571,22 @@ function Economy.setLook(player: Player, carId: string, slot: string, value: str
 	end
 	publish(player)
 	return true
+end
+
+-- True if the player may drive this car: a starter, or bought (Shop).
+function Economy.ownsCar(player: Player, carId: string): boolean
+	local p = profiles[player]
+	return Shop.ownsCar(if p then p.cars else {}, carId)
+end
+
+-- Gives the player a cosmetic in memory (the VIP pass's paint, granted on
+-- each join the pass is seen); the next save writes it.
+function Economy.grantCosmetic(player: Player, id: string)
+	local p = profiles[player]
+	if p and CosmeticsConfig.find(id) and not profileOwns(p, id) then
+		table.insert(p.cosmetics, id)
+		publish(player)
+	end
 end
 
 -- A copy of the player's look for one car ({} when nothing is chosen).

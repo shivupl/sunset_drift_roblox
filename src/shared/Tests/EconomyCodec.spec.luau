@@ -211,5 +211,32 @@ return function(t: T)
 	end
 	Economy.release(player)
 	t.eq(Economy.profile(player), nil, "release forgets the stand-in")
+
+	-- Monetization (2026-11-05): bought cars, receipts, the daily case's
+	-- streak and scrap save and load; cars and receipts merge with what is
+	-- stored, so a stale write never un-owns a car or forgets a receipt
+	-- (a forgotten receipt could be granted twice).
+	local m = codec.fresh()
+	t.eq(#m.cars, 0, "a fresh profile owns no bought cars")
+	t.eq(m.scrap, 0, "a fresh profile has no scrap")
+	t.eq(m.case.streak, 0, "a fresh profile has no streak")
+	table.insert(m.cars, "batrol")
+	table.insert(m.receipts, "r_new")
+	m.scrap = 120
+	m.case = { streak = 4, last = 20400, grace = false }
+	local storedM: any = { cars = { "lekzas", "batrol" }, receipts = { "r_old" }, scrap = 5 }
+	table.insert(storedM.cars, 2, 7)
+	fake.data[KEY] = storedM
+	save(fake, m)
+	local mb = codec.readProfile(FakeDataStore.copy(fake.data[KEY]))
+	t.ok(has(mb.cars, "batrol") and has(mb.cars, "lekzas"), "cars: a write merges the stored cars")
+	t.eq(count(mb.cars, "batrol"), 1, "cars: no duplicates")
+	t.ok(not has(mb.cars, 7 :: any), "cars: junk is dropped")
+	t.ok(has(mb.receipts, "r_new") and has(mb.receipts, "r_old"), "receipts: a write merges the stored ones")
+	t.eq(mb.scrap, 120, "scrap: the session's is written")
+	t.ok(mb.case.streak == 4 and mb.case.last == 20400 and mb.case.grace == false, "case: the streak saves and loads")
+	local junk = codec.readProfile({ scrap = -5, case = { streak = "x" } })
+	t.eq(junk.scrap, 0, "scrap: never negative")
+	t.eq(junk.case.streak, 0, "case: junk reads as no streak")
 	lab:Destroy()
 end

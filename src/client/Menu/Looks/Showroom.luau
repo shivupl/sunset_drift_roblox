@@ -430,7 +430,8 @@ function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local f = ctx.foot()
 		action.set(f)
 		local shown = #ctx.entries()
-		local what = if ctx.tab() == "cars" then "car" else "plate"
+		local tab = ctx.tab()
+		local what = if tab == "cars" then "car" elseif tab == "plates" then "plate" else "item"
 		count.Text = shown .. " " .. what .. (if shown == 1 then "" else "s")
 		name.Text = ctx.carName()
 		inUse.Visible = f.label == "RESPAWN"

@@ -519,7 +519,7 @@ turn of the car relative to where it is going, whatever the path did.
 | minBankPoints | Slides worth less than this bank silently, so a twitch does not flash the HUD. |
 | natlMinRollDeg / natlPointsPerSecond | Two wheels. Past the roll the run pays this many points per second at referenceSpeedKmh, scaled by speed, on top of any drift points, and the same grace window closes it. The server reads the roll off the replicated pose. 80 makes a natl at 90 km/h worth about what a 30-degree slide is; measured, a six-second ride banks about 430. |
 | spinBonusPoints | Paid, times the multiplier, each time the drift angle travels a full 360 inside one slide; a 720 pays twice. 500 is about what two seconds fully sideways at 100 km/h earns, so a Ta'geed is worth roughly double the same time in a plain slide. The HUD flashes "360!" beside the live counter. The sign flip a spin makes at 180 is not a chain transition; only a crossing through straight is. |
-| cashPerPoint | Points to cash. 0.01 = 1000 points is 10 cash. |
+| cashPerPoint | Points to cash. 0.1 = 1000 points is 100 cash (monetization, 2026-11-05: from 0.01, so a free player buys a cosmetic in an evening and a car in a week; prices were re-set against it, see `ShopConfig` below). The 2x Cash pass doubles what is banked (`ShopConfig.doubleCashMultiplier`). |
 
 Validation. These are not feel knobs; they decide what the server will pay out. The server
 scores every driven car from its own samples and never banks more than it saw.
@@ -1149,10 +1149,10 @@ Number plates (docs/superpowers/specs/2026-09-26-number-plates-design.md).
 
 | Field | What it does | Which way |
 |---|---|---|
-| `prices.SA[1..4]` | Saudi cash price by number of digits (500,000 / 200,000 / 75,000 / 20,000) | First guesses; the owner sets them against how fast cash is earned |
-| `prices.DU[1..5]` | Dubai cash price by number of digits (1,000,000 / 400,000 / 150,000 / 40,000 / 15,000); higher than Saudi as Dubai numbers are the prestige market | First guesses, as above |
-| `prices.AD[1..5]` | Abu Dhabi cash price by number of digits (900,000 / 350,000 / 125,000 / 35,000 / 12,000) | First guesses, as above |
-| `prices.KW[1..5]` | Kuwait cash price by number of digits (600,000 / 250,000 / 90,000 / 30,000 / 10,000) | First guesses, as above |
+| `prices.SA[1..4]` | Saudi cash price by number of digits (500,000 / 180,000 / 60,000 / 20,000; monetization 2026-11-05, from 500k / 200k / 75k / 20k) | Plates are the long chase: a 1-digit Saudi is weeks of play at `cashPerPoint` 0.1 |
+| `prices.DU[1..5]` | Dubai cash price by number of digits (1,000,000 / 360,000 / 120,000 / 40,000 / 15,000); higher than Saudi as Dubai numbers are the prestige market | Scaled with Saudi, as above |
+| `prices.AD[1..5]` | Abu Dhabi cash price by number of digits (900,000 / 315,000 / 100,000 / 35,000 / 12,000) | As above |
+| `prices.KW[1..5]` | Kuwait cash price by number of digits (600,000 / 225,000 / 72,000 / 30,000 / 10,000) | As above |
 | `repeatMultiplier` | Price multiplier for Saudi AAA letters or all-identical digits in either style (2) | Up to make those rarer |
 | `pendingSeconds` | How long a purchase holds a plate while cash is taken (120) | Down frees abandoned claims sooner; never below about 20 s — a purchase can queue behind the 6 s per-key write limit twice plus the lock |
 | `availabilityCacheSeconds` | How long a server trusts a "free" answer (30) | Down shows sold plates sooner, at a read per plate per search |
@@ -1176,7 +1176,8 @@ The garage's items (docs/superpowers/specs/2026-09-28-garage-design.md), read by
 | `actionsPerSecond` | Garage actions (buy, equip, plate) a player may send per second through `CosmeticsAction`; more get "busy" (4) | Each is one tap, so 4 is well above a person and below a script. Down if the DataStore budget runs short |
 | `CATEGORIES` | The look slots, in the order `CarLook.encode` writes them. `tint` (garage round 2) was added last, so every look string written before it encodes the same | Append only |
 | `items[].id` | The permanent id stored on profiles (in the `Looks` string) | Never rename a shipped id; only add |
-| `items[].price` | Cash price. 0 marks the category's free factory item (`stockId`), exactly one per category | First guesses in PlateConfig's economy (10,000 to 200,000 here); the owner sets them against how fast cash is earned |
+| `items[].price` | Cash price. 0 marks the category's free factory item (`stockId`), exactly one per category. Monetization (2026-11-05) set every other price to max(2,000, the old price / 4 to the nearest 500): 2,000 to 50,000 (chrome 50,000), tyres included. The VIP pass takes `ShopConfig.vip.discount` off at the till (`Shop.price`) | The owner sets them against how fast cash is earned (`ShopConfig` below) |
+| `items[].caseOnly` / `vipOnly` | Not for sale: from the daily case (`CaseConfig.items`) or the VIP pass only; the server answers `notforsale` and the garage shows CASE / VIP. Such an item still carries a nonzero nominal `price`, since price 0 means the free stock item | |
 | `items[].rare` | Shows the dusk diamond in the panel; nothing else | |
 | `items[].color` | Paint: the body colour. Rims: the rim colour. Head / tail: the lamp colour (a tail's brake lamp is `render.brakeBrighten` brighter) | |
 | `items[].material` / `reflectance` | Finish and rims: the material and reflectance painted pieces or rims take. Nil material keeps the car's own | Glass reflectance is steep: 0.04 already washes a colour (finish table above) |
@@ -1251,3 +1252,49 @@ Measured in Play (kamri07, harness, lifting at 110-125 km/h, 2026-10-05): Crackl
 **The owner's feel knobs for the flames:** `ExhaustStyles.default` (the free style; keep it the stock flame's `flameStyle`), the flames' prices in `CosmeticsConfig`, each style's `pattern` (`count`, `gapStart`/`gapEnd`, `jitter`: how much and how sputtery), `sounds.*.volume` (how loud), the layers' `size` and the classes' `size` (how big), `light.brightness`, the items' `flameSize` (bigger or smaller flames per exhaust), `trailGain` (how far flames reach at speed), and `crackleShiftChance` / `crackleLimiterPerSecond` (upshift and limiter pops; 0, off, by default per the owner's 2026-09-22 ruling).
 
 **The owner's feel knobs for the garage:** the look's key brightness in `GarageThemes` (hotter highlight, more bloom on white), which look is main (`GarageThemes.order`), `GarageConfig.fovDeg` (longer lens, farther eye; the wall limits it), the finish items' `material` / `reflectance` / `darken` / `desaturate` (the finish ladder above), and `GarageConfig.bakedGlow` (how much painted-on light the interior keeps per sky option).
+
+# Shop (`src/shared/ShopConfig.luau`, `Shop.luau`; server `ShopService`)
+
+Monetization (docs/superpowers/specs/2026-11-05-monetization-design.md). Robux buys cash and two passes; nothing bought touches handling, odds or the case.
+
+| Field | What it does | Which way |
+|---|---|---|
+| `cars[id]` | Cash price of each car; 0 is a starter every profile owns (the Kamri, `kamri07`, and the Hatch). 25,000 to 250,000 (the Batrol). `CarSpawner.canDrive` refuses a car not owned | The owner sets them against the earn rate below |
+| `newCarPrice` | A catalog car missing from `cars` costs this (50,000), so a new car is never free by accident | |
+| `cashPacks[]` | Developer products: `cash`, `robux`, `productId` (0 until made in the Creator Dashboard: the store shows SOON; Studio test-buys through `ShopAction testBuy`). 10k/25 R$, 35k/75, 110k/199, 320k/499, 750k/999 | Priced against play time, not the guide's numbers (those were set for the old 0.01 rate) |
+| `passes.double` / `passes.vip` | Game passes (129 and 449 R$; `passId` 0 until made). 2x Cash doubles banked cash; VIP is the chat tag, `vip.discount`, `vip.dailyCash` with each case and `vip.paint` | |
+| `vip.discount` | Off cars and cosmetics, not plates (0.15); `Shop.price` rounds down to 100 | |
+| `vip.dailyCash` | Cash added to each daily case a VIP opens (1,500): a fixed bonus, never better odds | |
+| `doubleCashMultiplier` | The 2x Cash pass's factor on banked cash (2) | |
+| `receiptsKept` | Purchase ids kept on a profile so a repeated `ProcessReceipt` grants once (100) | Up only if a player could have more than this many unacknowledged receipts |
+| `actionsPerSecond` | `ShopAction` calls per player per second (2) | |
+
+**Earn rate, measured** (Play, 2026-11-05, Pickup, harness with fixed inputs: full throttle 7 s from rest on the straight, then full lock and the handbrake 0.3 s, then the countersteer and throttle below held 8 s, then straight):
+
+| Countersteer / throttle | Entry | What the slide did | Points | Cash at 0.1 |
+|---|---|---|---|---|
+| -0.4 / 0.8 | 134 km/h | swung round to about 165 deg and held it, 134 down to 47 km/h | 2,399 | 239 |
+| -0.7 / 1.0 | 135 km/h | a full 360 and on round, 135 down to 48 km/h | 3,786 | 378 |
+| -0.2 / 0.6 | 134 km/h | straightened at once | 73 | 7 (under minBankPoints: not shown) |
+| 1.0 / 1.0 (no countersteer) | 36 km/h | spun out: the server drops it (`lastDrop` "spun out") | 0 | 0 |
+
+So a held slide pays about 30 to 47 cash a second at 0.1. A player sliding a third of an hour banks roughly 35,000 to 55,000 an hour, two to three times the guide's estimate (16,000), so cars and plates come about that much sooner than the guide's table (a Batrol in roughly 5 to 7 hours of play, not 15). Not changed: the owner's call. The knobs are `CarConfig.scoring.cashPerPoint` (all earning at once) or the prices here and in PlateConfig and CosmeticsConfig.
+
+Policy: on join `PolicyService` sets the Player attributes `PolicyRandomRestricted` and `PolicyTradingAllowed` (a failed lookup counts as restricted). Nothing paid is random today, so nothing reads them yet; any future paid random item must check the first.
+
+# Daily case (`src/shared/CaseConfig.luau`, `Cases.luau`; server `CaseService`)
+
+One free case a day (Riyadh midnight), cosmetics only, never sold.
+
+| Field | What it does | Which way |
+|---|---|---|
+| `baseOdds` | Tier chances on cycle day 1: common 60, uncommon 25, rare 11, epic 3.5, legendary 0.5 (%). Shown on the DAILY page | Published: change them and the page changes with them |
+| `streakStep` | Each streak day d multiplies the tiers above common by 1 + streakStep x (d - 1) (0.1: day 6 is x1.5), common takes the rest | Up for a steeper reward for coming back |
+| `cycleDays` / `floorTier` | The streak runs in 7-day cycles; day 7 is renormalised to `floorTier` and up (rare) | |
+| `resetUtcOffsetHours` | The day turns at midnight in this offset (3, Riyadh) | |
+| grace | One missed day is forgiven per cycle; the grace comes back on cycle day 7 (`Cases.claim`) | |
+| `scrap[tier]` | Scrap for a duplicate (5 / 15 / 50 / 150 / 500) | |
+| `craftDuplicates` | A case item costs this many duplicates of its tier in scrap to craft (10) | Down makes the scrap path faster |
+| `announceTier` | Tier and up that the server posts to every player's chat with name and plate (legendary) | |
+| `items[id]` | The case's pool: item id to tier. Tyres (drift styles), stock items and VIP-only items are never in it | Add a `caseOnly` item to `CosmeticsConfig` and its tier here |
+| `actionsPerSecond` | `CaseAction` calls per player per second (2) | |

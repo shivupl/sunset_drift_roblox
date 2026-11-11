@@ -245,7 +245,7 @@ the picker's plate and gear buttons dropped a player), the garage a third
 arrangement, the load cover a fourth, and the coins a different pill in the
 garage and missing in the menu.
 
-Now the menu (`src/client/Menu`: CARS, PLATES, SETTINGS) and the garage
+Now the menu (`src/client/Menu`: CARS, DAILY, STORE, PLATES, SETTINGS) and the garage
 (`Garage/GaragePanel`) are two controllers drawing through the same layouts
 (`Garage/Looks`), in the look the owner picked for the car picker
 (`CarPicker/Kit`: graphite panels with a dot texture, heavy italic
@@ -255,7 +255,7 @@ one to the next:
 
 | Anchor | Where | Menu | Garage |
 |---|---|---|---|
-| The words | Down the left on a shade (or the dock's tabs) | CARS, PLATES, SETTINGS | Its seven categories |
+| The words | Down the left on a shade (or the dock's tabs) | CARS, DAILY, STORE, PLATES, SETTINGS | Its seven categories |
 | EXIT, LAYOUT | Bottom left (or the dock's ends) | Closes the menu | Leaves the garage |
 | The coins | Where the driving HUD has them, drawn as the HUD draws them (`HudLab.coins`): the price tag below | | |
 | The title | Top, after the words: the place, small, then the subject, big | HAJWALA هجولة; the car or plate | GARAGE كراج; the car |
@@ -484,8 +484,8 @@ digits, 12/32 right, one atlas cell (80/150 of the digits' height, half
 the plate's) a character.
 
 The phone's **top bar** (`src/client/TopBar.luau`, 2026-10-11) is one row
-right of Roblox's own buttons: STORE (the plates page, until a store
-exists), GARAGE (the car menu, tinted green) and SETTINGS always, EXIT
+right of Roblox's own buttons: STORE (the menu's STORE page, monetization
+2026-11-05; the plates page before), GARAGE (the car menu, tinted green) and SETTINGS always, EXIT
 while driving (2026-10-14: "on mobile - need an exit car button"; the
 same pulse as E, a group apart from the places), CAMERA and STYLE while
 driving once they are back (RESET left the row 2026-10-13: "store,
