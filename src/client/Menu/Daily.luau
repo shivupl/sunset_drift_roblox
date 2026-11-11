@@ -1,7 +1,9 @@
 --!strict
--- The menu's DAILY CASE (docs/superpowers/specs/2026-11-05-monetization-design.md,
+-- The store's CASE, the daily case (docs/superpowers/specs/2026-11-05-monetization-design.md,
 -- "Daily case"; the owner, 2026-11-05: "Daily case with streak. Straight
--- D1/D7 mechanic"). Free, one a day, in the frame every screen shares.
+-- D1/D7 mechanic"). Free, one a day, in the frame every screen shares; a
+-- page of the store since 2026-11-11 (it was the menu's DAILY), with
+-- TODAY's first block calling it while it is unopened.
 --   * CASE: the week's streak across the stage (day 7 is Rare or better),
 --     today's odds by tier down the column (shown though a free case need
 --     not show them: a case players trust), and OPEN. The server rolls
@@ -344,7 +346,7 @@ function Daily.new(shell: Page.Shell, remotes: Folder): Page.Page
 
 	local page: Page.Page
 	page = {
-		tab = { id = "daily", label = "DAILY", arabic = "يومي", icon = Parts.ICON.decal },
+		tab = { id = "case", label = "CASE", arabic = "صندوق", icon = Parts.ICON.decal },
 		blur = 16,
 		dim = 0.5,
 		views = function()
@@ -360,13 +362,12 @@ function Daily.new(shell: Page.Shell, remotes: Folder): Page.Page
 				shell.refresh()
 			end
 		end,
+		-- (A line over each list, "Day 3 of 7 · 5-day streak · today's
+		-- odds" and what scrap is, went with the menu's other small lines:
+		-- the owner, 2026-11-09, Page.STAT_ROW. The week's boxes show the
+		-- day, the sub-tab says SCRAP and the subject's chip how much.)
 		note = function()
-			if view == "scrap" then
-				return `{scrap()} scrap. Duplicates turn to scrap; {CaseConfig.craftDuplicates} of a tier craft one you choose`
-			end
-			local streak, d = nextDay()
-			local head = if ready() then `Day {d} of {CaseConfig.cycleDays}` else `Opened. Day {d} of {CaseConfig.cycleDays}`
-			return `{head} · {streak}-day streak · today's odds`
+			return nil
 		end,
 		entries = function()
 			local out: { Types.Entry } = {}
@@ -411,35 +412,34 @@ function Daily.new(shell: Page.Shell, remotes: Folder): Page.Page
 				local id = pickedCraft
 				local tier = Cases.tierOf(id)
 				if not tier then
-					return { name = "", rare = false, note = "Pick an item to craft", action = "oncar", price = 0, label = "PICK AN ITEM" }
+					return { name = "", rare = false, action = "oncar", price = 0, label = "PICK AN ITEM" }
 				end
 				local cost = Cases.craftCost(tier)
-				local name, note = itemName(id), tierName(tier)
+				local name = itemName(id)
 				if owns(id) then
-					return { name = name, rare = false, note = note, action = "oncar", price = 0, label = "✓ OWNED" }
+					return { name = name, rare = false, action = "oncar", price = 0, label = "✓ OWNED" }
 				elseif scrap() < cost then
-					return { name = name, rare = false, note = note, action = "oncar", price = 0, label = `NEED {cost} SCRAP` }
+					return { name = name, rare = false, action = "oncar", price = 0, label = `NEED {cost} SCRAP` }
 				end
 				local armed = os.clock() - armedAt <= ARM_SECONDS
-				return { name = name, rare = tier == "legendary", note = note, action = "buy", price = 0, label = if armed then "TAP AGAIN TO CRAFT" else `CRAFT  ·  {cost} SCRAP` }
+				return { name = name, rare = tier == "legendary", action = "buy", price = 0, label = if armed then "TAP AGAIN TO CRAFT" else `CRAFT  ·  {cost} SCRAP` }
 			end
 			if rolling then
-				return { name = "DAILY CASE", rare = false, note = "Opening", action = "wait", price = 0, label = "OPENING…" }
+				return { name = "DAILY CASE", rare = false, action = "wait", price = 0, label = "OPENING…" }
 			end
 			local d = drop
 			if d then
 				local item = CosmeticsConfig.find(d.item)
 				local name = itemName(d.item)
 				if shell.hooks.current() and item then
-					return { name = name, rare = d.tier == "legendary", note = tierName(d.tier), action = "buy", price = 0, label = "PUT IT ON MY CAR" }
+					return { name = name, rare = d.tier == "legendary", action = "buy", price = 0, label = "PUT IT ON MY CAR" }
 				end
-				return { name = name, rare = d.tier == "legendary", note = tierName(d.tier), action = "oncar", price = 0, label = "IN YOUR GARAGE" }
+				return { name = name, rare = d.tier == "legendary", action = "oncar", price = 0, label = "IN YOUR GARAGE" }
 			end
 			if ready() then
-				local _, cd = nextDay()
-				return { name = "DAILY CASE", rare = false, note = `Day {cd}`, action = "buy", price = 0, label = "OPEN TODAY'S CASE" }
+				return { name = "DAILY CASE", rare = false, action = "buy", price = 0, label = "OPEN TODAY'S CASE" }
 			end
-			return { name = "DAILY CASE", rare = false, note = "Opened today", action = "oncar", price = 0, label = `NEXT CASE IN {countdown()}` }
+			return { name = "DAILY CASE", rare = false, action = "oncar", price = 0, label = `NEXT CASE IN {countdown()}` }
 		end,
 		action = function()
 			if view == "scrap" then
@@ -635,14 +635,14 @@ function Daily.new(shell: Page.Shell, remotes: Folder): Page.Page
 	task.spawn(function()
 		while true do
 			task.wait(1)
-			if shell.showing() == "daily" and not rolling then
+			if shell.showing() == "case" and not rolling then
 				shell.refresh()
 			end
 		end
 	end)
 	for _, name in { "CaseStreak", "CaseLast", "Scrap", "Cosmetics" } do
 		player:GetAttributeChangedSignal(name):Connect(function()
-			if shell.showing() == "daily" and not rolling then
+			if shell.showing() == "case" and not rolling then
 				if name == "Scrap" or name == "Cosmetics" then
 					shell.fill()
 				end

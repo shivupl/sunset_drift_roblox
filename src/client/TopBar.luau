@@ -13,8 +13,9 @@
 --
 -- The row is the kit's slanted tabs as glass (the owner, 2026-10-13, of
 -- the TABS row on their phone: "i am a big fan of this one but i think it
--- needs some work"; the canvas's row L): STORE (the plates page, until a
--- store exists), GARAGE (the car menu, ringed green) and SETTINGS, then
+-- needs some work"; the canvas's row L): STORE (the store's pages, TODAY
+-- first; it was the plates page until the store, 2026-11-11), GARAGE (the
+-- car menu, ringed green) and SETTINGS, then
 -- CAMERA and STYLE while you drive (RESET left the row: "store, garage,
 -- settings then camera, style buttons"). Sized to Roblox's pill: the tab
 -- 44 tall, the icon 18, the word 11 ("make sure the text and icon sizes
@@ -80,7 +81,8 @@ local ICONS = "rbxassetid://112507017361383"
 local GARAGE_ICONS = "rbxassetid://71924428072059"
 local ICON_CELL = 128
 
--- `page`: the menu page this button opens (lit while it shows); `driving`:
+-- `page`: the menu's group of pages this button opens (Menu.group; lit
+-- while one of them shows); `driving`:
 -- only while driving; `tool`: CAMERA and STYLE, the icon alone, off the
 -- phone's row for now (toolsUp); `key`: the keyboard key, worn as a
 -- keycap on a desktop's tab; `phone`: on a phone's row only.

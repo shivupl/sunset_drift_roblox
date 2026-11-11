@@ -1255,18 +1255,17 @@ Measured in Play (kamri07, harness, lifting at 110-125 km/h, 2026-10-05): Crackl
 
 # Shop (`src/shared/ShopConfig.luau`, `Shop.luau`; server `ShopService`)
 
-Monetization (docs/superpowers/specs/2026-11-05-monetization-design.md). Robux buys cash and two passes; nothing bought touches handling, odds or the case.
+Monetization (docs/superpowers/specs/2026-11-05-monetization-design.md). Robux buys two passes here and looks in the store (below); it never buys cash (the owner, 2026-11-11: "Direct items and passes"; the 5 Nov cash packs are gone). Nothing bought touches handling, odds or the case.
 
 | Field | What it does | Which way |
 |---|---|---|
 | `cars[id]` | Cash price of each car; 0 is a starter every profile owns (the Kamri, `kamri07`, and the Hatch). 25,000 to 250,000 (the Batrol). `CarSpawner.canDrive` refuses a car not owned | The owner sets them against the earn rate below |
 | `newCarPrice` | A catalog car missing from `cars` costs this (50,000), so a new car is never free by accident | |
-| `cashPacks[]` | Developer products: `cash`, `robux`, `productId` (0 until made in the Creator Dashboard: the store shows SOON; Studio test-buys through `ShopAction testBuy`). 10k/25 R$, 35k/75, 110k/199, 320k/499, 750k/999 | Priced against play time, not the guide's numbers (those were set for the old 0.01 rate) |
 | `passes.double` / `passes.vip` | Game passes (129 and 449 R$; `passId` 0 until made). 2x Cash doubles banked cash; VIP is the chat tag, `vip.discount`, `vip.dailyCash` with each case and `vip.paint` | |
 | `vip.discount` | Off cars and cosmetics, not plates (0.15); `Shop.price` rounds down to 100 | |
 | `vip.dailyCash` | Cash added to each daily case a VIP opens (1,500): a fixed bonus, never better odds | |
 | `doubleCashMultiplier` | The 2x Cash pass's factor on banked cash (2) | |
-| `receiptsKept` | Purchase ids kept on a profile so a repeated `ProcessReceipt` grants once (100) | Up only if a player could have more than this many unacknowledged receipts |
+| `receiptsKept` | Purchase ids kept on a profile so a repeated `ProcessReceipt` grants a Robux item or set once (100) | Up only if a player could have more than this many unacknowledged receipts |
 | `actionsPerSecond` | `ShopAction` calls per player per second (2) | |
 
 **Earn rate, measured** (Play, 2026-11-05, Pickup, harness with fixed inputs: full throttle 7 s from rest on the straight, then full lock and the handbrake 0.3 s, then the countersteer and throttle below held 8 s, then straight):
@@ -1281,6 +1280,45 @@ Monetization (docs/superpowers/specs/2026-11-05-monetization-design.md). Robux b
 So a held slide pays about 30 to 47 cash a second at 0.1. A player sliding a third of an hour banks roughly 35,000 to 55,000 an hour, two to three times the guide's estimate (16,000), so cars and plates come about that much sooner than the guide's table (a Batrol in roughly 5 to 7 hours of play, not 15). Not changed: the owner's call. The knobs are `CarConfig.scoring.cashPerPoint` (all earning at once) or the prices here and in PlateConfig and CosmeticsConfig.
 
 Policy: on join `PolicyService` sets the Player attributes `PolicyRandomRestricted` and `PolicyTradingAllowed` (a failed lookup counts as restricted). Nothing paid is random today, so nothing reads them yet; any future paid random item must check the first.
+
+# Store (`src/shared/StoreConfig.luau`, `Store.luau`; server `ShopService`, `CosmeticsService`; client `Menu/Today`, `Menu/Shelf`)
+
+The store (docs/superpowers/specs/2026-11-11-store-design.md, from ref/STORE_DESIGN.md): the top bar's STORE opens TODAY, PLATES, CASE and PASSES. The garage is the permanent catalogue; TODAY is the shelf that changes. Every server shows the same shelf: it comes from the server's clock and `seed`, nothing stored.
+
+| Field | What it does | Which way |
+|---|---|---|
+| `reset.hour` / `reset.utcOffsetHours` | The shelf changes every day at this hour on this clock (19:00, UTC+3: the evening in Riyadh). The daily case still turns at Riyadh's midnight (`CaseConfig`) | Later: the new shelf lands later in the evening |
+| `graceSeconds` | A drop (or the week's set) can still be bought this long after its time ended (60): the buyer was looking at it when the clock turned | Up: more forgiving |
+| `daily.cash` / `daily.robux` | Drops on the shelf a day: 4 cash, 2 Robux | Up: more to look at, and each drop is back sooner |
+| `seed` | Shuffles the rotation (20261111) | Changing it re-deals every day from then on: before launch only |
+| `setDiscount` | A cash set costs its missing parts' sum less this (0.35), rounded down to 100 | Up: sets cheaper |
+| `sets[]` | The featured sets, one a week in this order, from Thursday's reset. A cash set holds cash items; a Robux set (`robux`, `productId`) holds Robux items | Add a set: a table entry, no code |
+| `robuxLadder` | The only Robux prices an item or set may have (49, 99, 199, 399, 799); `Store.spec` holds them to it | |
+| `wishlistMax` | Drops a player may star to be told when they are back (12) | |
+| `seenPerSecond` | `StoreSeen` funnel events a player may send a second (2) | |
+
+**What is a drop** is the catalogue's: a `CosmeticsConfig` item with `drop = true` is sold for cash only on its days (8 rare items that were always on sale, and 8 new ones); one with `robux` (and `productId`, 0 until the owner makes the developer product) is sold for Robux only (5 new ones). A Robux item with no product is not offered in a live game and is test-bought in Studio. Everything else stays in the garage always; every category keeps at least two permanent items to earn (`Store.spec`).
+
+**The rotation, measured** (Studio, 2026-11-11, `Store.returnsWithin`): 16 cash drops in 4 slots are dealt in 4-day cycles, so a cash drop is back within 7 days; 5 Robux items in 2 slots, within 5 days (Studio; none in a live game until the products exist); 5 sets (4 without the Robux one), each back within 5 weeks. The store shows these numbers.
+
+**Server checks, tried in Play (2026-11-11, 2,000,000 Studio cash):**
+
+| Tried | Reply | Cash |
+|---|---|---|
+| Buy a drop on today's shelf (Cherry, 6,000) | `done` | 2,000,000 to 1,994,000 |
+| Buy it again | `owned` | unchanged |
+| Buy a drop not on today's shelf (Chrome) | `notinstock` | unchanged |
+| Buy a Robux item for cash (Lagoon) | `notforsale` | unchanged |
+| Buy the week's set (Blackout: 25,500 of parts) | `done` | 1,990,000 to 1,973,500 (16,500) |
+| Buy a set that is not the week's | `notinstock` | unchanged |
+| Star a drop, a permanent item, an owned item | `done`, `unknown`, `owned` | |
+| Studio test-buy of a Robux item and the Robux set | `done`: the items granted once | unchanged |
+
+**The new items' colours are unseen.** The 8 new drops and 5 Robux items are hex guesses nobody has looked at in the garage or outdoors (`CosmeticsConfig`, "NOT YET SEEN"). The owner's to look at.
+
+**The owner's knobs for the store:** the prices (`CosmeticsConfig` `price` and `robux`, `StoreConfig.sets`), `daily` (how much is on the shelf), `reset.hour`, `setDiscount`, which items are drops (`drop = true`), and the product ids (`productId`, `passId`: made in the Creator Dashboard).
+
+**How TODAY is drawn** (`Menu/Shelf.luau`, the owner, 2026-11-11: "not too blocky ... way more dynamic"): `SIZES` (a phone's and a PC's hero and card heights, cards across), `CARD_H` (the range a drop card stretches in to fill the panel), `MOTION` (`stagger` between pieces sliding in, `pop` of a picked card, `sweep` and `sweepEvery` of the light across a rare card, `bob` of the hero's dots, `glow` of the waiting case), `GROW_PX` (how far a picked card steps out). The loops stop with Roblox's Reduce Motion setting.
 
 # Daily case (`src/shared/CaseConfig.luau`, `Cases.luau`; server `CaseService`)
 

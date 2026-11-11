@@ -41,6 +41,7 @@ local CarLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("C
 local ShopConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ShopConfig"))
 local Shop = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Shop"))
 local ConfigLoader = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ConfigLoader"))
+local StoreConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StoreConfig"))
 local PlateRegistry = require(script.Parent.PlateRegistry)
 local Stores = require(script.Parent.Stores)
 
@@ -68,6 +69,10 @@ export type Profile = {
 	receipts: { string },
 	case: { streak: number, last: number?, grace: boolean },
 	scrap: number,
+	-- The store (docs/superpowers/specs/2026-11-11-store-design.md): the
+	-- drops starred to be told when they are back on the shelf (cosmetic
+	-- ids, at most StoreConfig.wishlistMax; one bought leaves the list).
+	wishlist: { string },
 }
 
 local Economy = {}
@@ -101,6 +106,7 @@ local function fresh(): Profile
 		receipts = {},
 		case = { streak = 0, last = nil, grace = true },
 		scrap = 0,
+		wishlist = {},
 	}
 end
 
@@ -127,6 +133,14 @@ local function publish(player: Player)
 	player:SetAttribute("CaseStreak", p.case.streak)
 	player:SetAttribute("CaseLast", p.case.last)
 	player:SetAttribute("CaseGrace", p.case.grace)
+	-- What is still wished for: a starred drop bought since is not.
+	local wished: { string } = {}
+	for _, id in p.wishlist do
+		if not table.find(p.cosmetics, id) then
+			table.insert(wished, id)
+		end
+	end
+	player:SetAttribute("Wishlist", table.concat(wished, ","))
 end
 
 -- True if this profile may use the cosmetic: stock ids always, others once bought.
@@ -205,6 +219,21 @@ local function readProfile(raw: any): Profile
 		}
 	end
 	p.scrap = math.max(math.floor(tonumber(raw.scrap) or 0), 0)
+	-- New 2026-11-11 (the store); an older profile has none. Ids the
+	-- catalog does not know, and ones owned since, are dropped.
+	if type(raw.wishlist) == "table" then
+		for _, id in raw.wishlist do
+			if
+				type(id) == "string"
+				and #p.wishlist < StoreConfig.wishlistMax
+				and CosmeticsConfig.find(id)
+				and not profileOwns(p, id)
+				and not table.find(p.wishlist, id)
+			then
+				table.insert(p.wishlist, id)
+			end
+		end
+	end
 	if type(raw.pendingTxns) == "table" then
 		for _, t in raw.pendingTxns do
 			if type(t) == "table" and type(t.txn) == "string" and type(t.key) == "string" and (t.kind == "buy" or t.kind == "release") then
@@ -239,6 +268,7 @@ local function copyProfile(p: Profile): Profile
 	out.receipts = table.clone(p.receipts)
 	out.case = table.clone(p.case)
 	out.scrap = p.scrap
+	out.wishlist = table.clone(p.wishlist)
 	return out
 end
 
@@ -587,6 +617,38 @@ function Economy.grantCosmetic(player: Player, id: string)
 		table.insert(p.cosmetics, id)
 		publish(player)
 	end
+end
+
+-- Stars or unstars a drop to be told when it is back (the store's
+-- wishlist). Kept in memory; the next save writes it. False if refused: an
+-- unknown or owned item, or a full list.
+function Economy.setWish(player: Player, id: string, on: boolean): boolean
+	local p = profiles[player]
+	if not p or not CosmeticsConfig.find(id) then
+		return false
+	end
+	-- Ones bought since they were starred make room first.
+	for i = #p.wishlist, 1, -1 do
+		if profileOwns(p, p.wishlist[i]) then
+			table.remove(p.wishlist, i)
+		end
+	end
+	local at = table.find(p.wishlist, id)
+	if on then
+		if profileOwns(p, id) then
+			return false
+		end
+		if not at then
+			if #p.wishlist >= StoreConfig.wishlistMax then
+				return false
+			end
+			table.insert(p.wishlist, id)
+		end
+	elseif at then
+		table.remove(p.wishlist, at)
+	end
+	publish(player)
+	return true
 end
 
 -- A copy of the player's look for one car ({} when nothing is chosen).

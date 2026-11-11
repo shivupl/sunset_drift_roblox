@@ -1,7 +1,15 @@
 --!strict
--- The menu: CARS, PLATES and SETTINGS (ui-flow, 2026-10-12, the owner:
+-- The menu: CARS, the STORE and SETTINGS (ui-flow, 2026-10-12, the owner:
 -- "string together the entire UI ... make a couple different complete
 -- layouts but just stop it from being so choppy and disconnected").
+--
+-- The store (2026-11-11, the owner: "right now its showing the plates but
+-- plates should be an element of the store as a whole"; ref/STORE_DESIGN.md,
+-- docs/superpowers/specs/2026-11-11-store-design.md) is a group of pages
+-- under the top bar's STORE: TODAY (the day's drops, the week's set, the
+-- free case's call), PLATES, CASE (the daily case) and PASSES. The top
+-- bar's GARAGE opens CARS and its gear SETTINGS: three groups (GROUPS), a
+-- page's header showing the pages of its own group.
 --
 -- It is drawn by the garage's layouts (Garage/Looks, the one the player
 -- picked: Layouts), so the menu and the garage are one frame: the words
@@ -43,7 +51,8 @@ local Page = require(script:WaitForChild("Page"))
 local Cars = require(script:WaitForChild("Cars"))
 local Plates = require(script:WaitForChild("Plates"))
 local Settings = require(script:WaitForChild("Settings"))
-local Store = require(script:WaitForChild("Store"))
+local Today = require(script:WaitForChild("Today"))
+local Passes = require(script:WaitForChild("Passes"))
 local Daily = require(script:WaitForChild("Daily"))
 
 local Menu = {}
@@ -79,9 +88,19 @@ local ctxNow: Types.Ctx? = nil
 local stageView: Page.Stage? = nil
 local toastFn: Parts.Toast? = nil
 local pages: { [string]: Page.Page } = {}
--- STORE and DAILY (the case) from monetization, 2026-11-05.
-local ORDER = { "cars", "daily", "store", "plates", "settings" }
-local tabs: { Types.TabDef } = {}
+-- The pages by the top bar's button that opens them, in the order their
+-- header shows them. The store's first is TODAY (STORE_DESIGN.md:
+-- "rotation tab first"); a page that has nothing to show is left out when
+-- the menu starts (PASSES with no pass made yet: "hide tabs with nothing
+-- in them").
+local GROUPS: { { id: string, pages: { string } } } = {
+	{ id = "cars", pages = { "cars" } },
+	{ id = "store", pages = { "today", "plates", "case", "passes" } },
+	{ id = "settings", pages = { "settings" } },
+}
+-- Each group's tabs, and the group each page is in (Menu.start).
+local tabsOf: { [string]: { Types.TabDef } } = {}
+local groupOf: { [string]: string } = {}
 local pageId = "cars"
 local isOpen = false
 -- Closed but still going out (its pieces sliding off): the screen is not
@@ -328,8 +347,9 @@ local function choosePage(id: string)
 	pageId = id
 	tellPage(id)
 	page().shown()
-	if layoutFor(was) ~= layoutFor(id) then
-		-- Another look: the screen built again, coming in from its edges.
+	if layoutFor(was) ~= layoutFor(id) or groupOf[was] ~= groupOf[id] then
+		-- Another look, or another group's pages in the header: the screen
+		-- built again, coming in from its edges.
 		build(false)
 		scene(true, SCENE_IN)
 		return
@@ -375,7 +395,8 @@ local function makeCtx(g: ScreenGui, cash: ScreenGui): Types.Ctx
 		screen = Parts.screen(g),
 		top = clearance(g),
 		title = { en = "HAJWALA", ar = "هجولة" },
-		tabs = tabs,
+		-- The header's pages: the showing page's group.
+		tabs = tabsOf[groupOf[pageId]] or {},
 		tab = function()
 			return pageId
 		end,
@@ -671,13 +692,33 @@ function Menu.page(): string
 	return pageId
 end
 
--- Opens on `id` (or switches to it if open already).
+-- The group a page is in ("cars", "store", "settings"): the top bar's
+-- button that stands for it.
+function Menu.group(id: string?): string?
+	return if id then groupOf[id] else nil
+end
+
+-- A page id, or a group's (the top bar's "store": its first page, TODAY,
+-- every time: the shelf that changed is what the store opens on).
+local function resolve(id: string?): string?
+	if id and pages[id] then
+		return id
+	end
+	local list = if id then tabsOf[id] else nil
+	if list and list[1] then
+		return list[1].id
+	end
+	return nil
+end
+
+-- Opens on `id`, a page or a group (or switches to it if open already).
 function Menu.open(id: string?, opts: OpenOptions?)
 	local g = gui
 	if not g then
 		return
 	end
 	local o: OpenOptions = opts or {}
+	id = resolve(id)
 	if id and pages[id] then
 		if isOpen then
 			choosePage(id)
@@ -868,15 +909,44 @@ function Menu.start(h: Page.Hooks, remotes: Folder)
 				build(false)
 			end
 		end,
+		open = function(id: string)
+			if isOpen then
+				choosePage(id)
+			end
+		end,
 	}
 	pages.cars = Cars.new(shell, remotes)
 	pages.plates = Plates.new(shell, remotes)
 	pages.settings = Settings.new(shell)
-	pages.store = Store.new(shell, remotes)
-	pages.daily = Daily.new(shell, remotes)
-	for _, id in ORDER do
-		table.insert(tabs, pages[id].tab)
+	pages.today = Today.new(shell, remotes)
+	pages.case = Daily.new(shell, remotes)
+	if Passes.any() then
+		pages.passes = Passes.new(shell, remotes)
 	end
+	for _, group in GROUPS do
+		local list: { Types.TabDef } = {}
+		for _, id in group.pages do
+			local pg = pages[id]
+			if pg then
+				table.insert(list, pg.tab)
+				groupOf[id] = group.id
+			end
+		end
+		tabsOf[group.id] = list
+	end
+	-- The store's funnel (ShopService's StoreSeen): told each time the
+	-- store comes up from somewhere else.
+	local inGroup: string? = nil
+	Menu.watchPage(function(id: string?)
+		local group = Menu.group(id)
+		if group == "store" and inGroup ~= "store" then
+			local seen = remotes:FindFirstChild("StoreSeen")
+			if seen and seen:IsA("RemoteEvent") then
+				seen:FireServer("open")
+			end
+		end
+		inGroup = group
+	end)
 	bindInput()
 	-- A PC's keyboard (Looks/Keys): the arrows pick a car as they go (it
 	-- costs nothing); on PLATES they move a ring, since a tap there fits a

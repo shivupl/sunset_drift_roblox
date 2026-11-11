@@ -95,6 +95,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local UITheme = require(Shared:WaitForChild("UITheme"))
 local CosmeticsConfig = require(Shared:WaitForChild("CosmeticsConfig"))
 local Shop = require(Shared:WaitForChild("Shop"))
+local Store = require(Shared:WaitForChild("Store"))
 local CarLook = require(Shared:WaitForChild("CarLook"))
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
 local VehicleRig = require(Shared:WaitForChild("VehicleRig"))
@@ -113,6 +114,7 @@ local GarageSounds = require(script.Parent:WaitForChild("GarageSounds"))
 local Looks = script.Parent:WaitForChild("Looks")
 local Types = require(Looks:WaitForChild("Types"))
 local Parts = require(Looks:WaitForChild("Parts"))
+local ItemArt = require(Looks:WaitForChild("ItemArt"))
 
 local GaragePanel = {}
 
@@ -123,7 +125,6 @@ type Tab = "cars" | "paint" | "rims" | "plates" | "lights" | "decal" | "exhaust"
 type Slot = string
 
 local player = Players.LocalPlayer
-local C = UITheme.color
 
 -- How far a finger may travel and still count as a tap rather than a
 -- scroll (the spawn menu's value; an input threshold, not a drawn size).
@@ -135,12 +136,6 @@ local BUSY_RETRIES = 4
 -- Draw order: the gui sits under the spawn menu (DisplayOrder 20) so SHOP
 -- PLATES can open that menu over the panel, and under GarageView's fade (50).
 local DISPLAY_ORDER = 15
--- A finish swatch's highlight: the car's paint is lifted toward white by
--- this much at the swatch's top corner for a shiny (Glass) finish, plus
--- FINISH_SHINE_PER_REFLECTANCE for each unit of reflectance, so Gloss,
--- Metallic and Chrome read as a ladder (0.35, 0.5, 0.8).
-local FINISH_SHINE = 0.35
-local FINISH_SHINE_PER_REFLECTANCE = 3
 
 -- The layout is the one every screen follows (Looks/Layouts, ui-flow).
 local Layouts = require(Looks:WaitForChild("Layouts"))
@@ -200,6 +195,8 @@ local MESSAGES: { [string]: string } = {
 	busy = "One moment, then try again",
 	unknown = "That item isn't available",
 	notowned = "You don't own that yet",
+	notinstock = "That drop has left the store. Nothing was charged",
+	notforsale = "That isn't sold here. Nothing was charged",
 }
 
 type Tap = {
@@ -471,62 +468,6 @@ end
 -- Swatches: what an item looks like, drawn in its box's swatch.
 ------------------------------------------------------------------------
 
-local function space(name: string): number
-	return UITheme.px((UITheme.space :: any)[name], touch)
-end
-
-local function tileBlank(tile: Frame)
-	-- Nothing to draw: a dark swatch, outlined by its ring.
-	tile.BackgroundColor3 = C.asphalt700
-end
-
--- n dots in a row across the swatch's middle (rims, lights, tips, tyres).
--- aspect: a dot this many times wider than tall (the Big Oval Tip).
-local function tileCircles(tile: Frame, n: number, color: Color3, aspect: number?)
-	tileBlank(tile)
-	local row = Instance.new("Frame")
-	row.Name = "Dots"
-	row.BackgroundTransparency = 1
-	row.Size = UDim2.fromScale(1, 1)
-	local l = Instance.new("UIListLayout")
-	l.FillDirection = Enum.FillDirection.Horizontal
-	l.SortOrder = Enum.SortOrder.LayoutOrder
-	l.Padding = UDim.new(0, space("xs"))
-	l.VerticalAlignment = Enum.VerticalAlignment.Center
-	l.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	l.Parent = row
-	row.Parent = tile
-	local dots: { Frame } = {}
-	for i = 1, n do
-		local dot = Instance.new("Frame")
-		dot.BackgroundColor3 = color
-		dot.BorderSizePixel = 0
-		dot.LayoutOrder = i
-		UIKit.corner(dot, "pill")
-		-- A dark tip (Quad Tips) would vanish on the swatch without an edge.
-		UIKit.stroke(dot, "asphalt500", UITheme.stroke.hairline)
-		dot.Parent = row
-		table.insert(dots, dot)
-	end
-	-- As big as fits: every dot across the swatch with a margin, and no
-	-- taller than three fifths of it.
-	local wide = aspect or 1
-	local function fit()
-		local size = tile.AbsoluteSize
-		if size.X < 1 or size.Y < 1 then
-			return
-		end
-		local room = size.X - 2 * space("sm") - (n - 1) * space("xs")
-		local d = math.floor(math.min(room / (n * wide), size.Y * 0.6))
-		d = math.max(d, 4)
-		for _, dot in dots do
-			dot.Size = UDim2.fromOffset(math.floor(d * wide), d)
-		end
-	end
-	fit()
-	tile:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
-end
-
 -- The paint the turntable car shows now: a finish is drawn on it.
 local function shownPaint(): Color3
 	local item = CarLook.item(draftLook(), "paint")
@@ -534,97 +475,8 @@ local function shownPaint(): Color3
 end
 
 local function drawItemTile(tile: Frame, item: CosmeticsConfig.Item)
-	local c = item.category
-	if c == "paint" then
-		if item.color then
-			tile.BackgroundColor3 = item.color
-		else
-			-- Factory: the car's own catalog paint.
-			tile.BackgroundColor3 = ConfigLoader.entry(carId).body.paint
-		end
-		-- A soft light across the top, so a colour reads as paint.
-		local g = Instance.new("UIGradient")
-		g.Rotation = 120
-		g.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(0.55, 0.55, 0.55))
-		g.Parent = tile
-	elseif c == "finish" then
-		-- The car's paint in this finish: darkened and greyed as the finish
-		-- does (CarCosmetics), with a highlight across a shiny one, so the
-		-- finishes read as a ladder at a glance (garage-ui-overhaul).
-		local h, s, v = shownPaint():ToHSV()
-		local base = Color3.fromHSV(h, s * (1 - (item.desaturate or 0)), v * (1 - (item.darken or 0)))
-		local shine = if item.material == Enum.Material.Glass then FINISH_SHINE + FINISH_SHINE_PER_REFLECTANCE * (item.reflectance or 0) else 0
-		tile.BackgroundColor3 = Color3.new(1, 1, 1)
-		local g = Instance.new("UIGradient")
-		g.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, base:Lerp(C.lens, shine)),
-			ColorSequenceKeypoint.new(0.5, base),
-			ColorSequenceKeypoint.new(1, base:Lerp(C.asphalt950, shine * 0.3)),
-		})
-		g.Rotation = 35
-		g.Parent = tile
-	elseif c == "rims" or c == "head" or c == "tail" then
-		if item.color then
-			tileCircles(tile, 1, item.color)
-		else
-			tileBlank(tile)
-		end
-	elseif c == "decal" then
-		if item.stripColor then
-			tile.BackgroundColor3 = item.stripColor
-			if item.stripColor2 then
-				local g = Instance.new("UIGradient")
-				g.Color = ColorSequence.new(item.stripColor, item.stripColor2)
-				g.Parent = tile
-			end
-			if item.text and item.text ~= "" then
-				local t = UIKit.text(tile, item.text, "label", "paint", touch, false)
-				t.TextColor3 = item.textColor or C.paint
-				t.AnchorPoint = Vector2.new(0.5, 0.5)
-				t.Position = UDim2.fromScale(0.5, 0.5)
-			end
-		else
-			tileBlank(tile)
-		end
-	elseif c == "exhaust" then
-		local n = item.tips or 0
-		if n > 0 and item.tipColor then
-			local style = if item.tipStyle then CosmeticsConfig.render.tipStyles[item.tipStyle] else nil
-			tileCircles(tile, n, item.tipColor, style and style.tileAspect)
-		else
-			tileBlank(tile)
-		end
-	elseif c == "tint" then
-		-- The film over sand, as the desert looks through a side window.
-		if item.glassColor and item.glassTransparency then
-			tile.BackgroundColor3 = C.sand
-			local film = Instance.new("Frame")
-			film.Name = "Film"
-			film.BorderSizePixel = 0
-			film.Size = UDim2.fromScale(1, 1)
-			film.BackgroundColor3 = item.glassColor
-			film.BackgroundTransparency = item.glassTransparency
-			film.Parent = tile
-		else
-			tileBlank(tile)
-		end
-	elseif c == "tyre" then
-		-- Every tyre looks alike: it is how it drives that differs (the note
-		-- over the list).
-		tileCircles(tile, 1, C.asphalt900)
-	elseif c == "flame" then
-		-- The style's colours, from the hot core at the mouth to its body.
-		if item.flameCore and item.flameColor then
-			tile.BackgroundColor3 = Color3.new(1, 1, 1)
-			local g = Instance.new("UIGradient")
-			g.Color = ColorSequence.new(item.flameCore, item.flameColor)
-			g.Parent = tile
-		else
-			tileBlank(tile)
-		end
-	else
-		tileBlank(tile)
-	end
+	-- Looks/ItemArt: the store's shelf draws its items the same way.
+	ItemArt.draw(tile, item, { factory = ConfigLoader.entry(carId).body.paint, paint = shownPaint(), touch = touch })
 end
 
 ------------------------------------------------------------------------
@@ -672,12 +524,28 @@ local function priceOf(item: CosmeticsConfig.Item): number
 	return Shop.price(item.price, player:GetAttribute("PassVip") == true)
 end
 
--- Not sold for cash: the daily case's or the VIP pass's.
+-- Not sold here, now: the daily case's, the VIP pass's, a Robux look
+-- (the store sells it) or a drop on a day the store's shelf does not have
+-- it (Store; a drop on today's shelf is bought here like any item).
+local NOT_FOR_SALE: { [string]: string } = {
+	CASE = "FROM THE DAILY CASE",
+	VIP = "WITH THE VIP PASS",
+	STORE = "IN THE STORE",
+	DROP = "IN THE STORE'S DROPS",
+}
 local function notForSale(item: CosmeticsConfig.Item?): string?
-	if item and item.caseOnly then
+	if not item then
+		return nil
+	end
+	local source = Store.source(item)
+	if source == "case" then
 		return "CASE"
-	elseif item and item.vipOnly then
+	elseif source == "vip" then
 		return "VIP"
+	elseif source == "robux" then
+		return "STORE"
+	elseif source == "drop" and not Store.inStock(item.id, workspace:GetServerTimeNow()) then
+		return "DROP"
 	end
 	return nil
 end
@@ -760,8 +628,10 @@ local function entries(): { Types.Entry }
 		if cat then
 			local layout = carLayout()
 			for _, item in CosmeticsConfig.inCategory(cat :: Category) do
-				-- Tyres: only the ones for this car's drivetrain.
-				if CosmeticsConfig.fits(item, layout) then
+				-- Tyres: only the ones for this car's drivetrain. A Robux
+				-- look nobody can buy yet (no product: Store.sellable) is
+				-- not shown unless it is owned.
+				if CosmeticsConfig.fits(item, layout) and (Store.sellable(item) or owns(item.id)) then
 					table.insert(out, entryOf(item))
 				end
 			end
@@ -882,7 +752,7 @@ local function foot(): Types.Foot
 					action = "wait",
 					price = 0,
 					entry = entryOf(item),
-					label = if only == "CASE" then "FROM THE DAILY CASE" else "WITH THE VIP PASS",
+					label = NOT_FOR_SALE[only],
 				}
 			end
 			return { name = item.name, rare = item.rare == true, action = "buy", price = priceOf(item), entry = entryOf(item) }
@@ -1642,6 +1512,42 @@ end
 -- so the HUD can't change unseen behind the garage.
 local OPEN_ATTRIBUTE = "GarageOpen"
 
+-- The store's TRY ON (Menu/Today): the item to show on the car as the
+-- garage opens, left on the player as "<item id>|<os.clock()>" (the menu
+-- cannot call this module: it requires the menu). One left by a visit that
+-- never arrived is ignored after TRY_SECONDS.
+local TRY_ATTRIBUTE = "GarageTryOn"
+local TRY_SECONDS = 20
+-- Where each category's items are: its tab and sub-tab (GarageConfig.views).
+local TRY_AT: { [string]: { tab: Tab, view: string } } = {
+	paint = { tab = "paint", view = "colour" },
+	finish = { tab = "paint", view = "finish" },
+	tint = { tab = "paint", view = "tint" },
+	rims = { tab = "rims", view = "rims" },
+	tyre = { tab = "rims", view = "tyres" },
+	head = { tab = "lights", view = "head" },
+	tail = { tab = "lights", view = "tail" },
+	decal = { tab = "decal", view = "decal" },
+	exhaust = { tab = "exhaust", view = "tips" },
+	flame = { tab = "exhaust", view = "flames" },
+}
+
+-- The item the store sent to be tried on, once.
+local function takeTryOn(): CosmeticsConfig.Item?
+	local p = Players.LocalPlayer
+	local raw = p:GetAttribute(TRY_ATTRIBUTE)
+	p:SetAttribute(TRY_ATTRIBUTE, nil)
+	if type(raw) ~= "string" then
+		return nil
+	end
+	local id, at = string.match(raw, "^(.-)|([%d%.]+)$")
+	local when = tonumber(at)
+	if not id or not when or os.clock() - when > TRY_SECONDS then
+		return nil
+	end
+	return CosmeticsConfig.find(id)
+end
+
 local function onEnter(id: string, preview: Model)
 	teardown()
 	inside = true
@@ -1654,6 +1560,18 @@ local function onEnter(id: string, preview: Model)
 	newEpoch()
 	lastApplied = nil
 	table.clear(subTab)
+	-- Sent from the store to try an item on: its tab, the item showing on
+	-- the car as a preview (or just its tab, when it is owned or this car
+	-- cannot show it).
+	local try = takeTryOn()
+	local tryAt = if try then TRY_AT[try.category] else nil
+	if try and tryAt then
+		tab = tryAt.tab
+		subTab[tab] = tryAt.view
+		if not owns(try.id) and shows(try.category) and CosmeticsConfig.fits(try, carLayout()) then
+			previewing = { slot = try.category :: string, id = try.id }
+		end
+	end
 	-- The spawn menu can be open over the view (it reopens on stepping out
 	-- of a car); the panel takes the screen.
 	SpawnMenu.close()
@@ -1677,6 +1595,10 @@ local function onEnter(id: string, preview: Model)
 		end
 	end)
 	focusView()
+	local shown = previewing
+	if shown then
+		autoPreview(shown.slot :: Category)
+	end
 end
 
 local function onLeave()

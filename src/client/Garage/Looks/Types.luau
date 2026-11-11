@@ -37,7 +37,9 @@ export type Entry = {
 }
 
 -- The word under an item's name (UI_SYSTEM.md "Shop items").
-export type WordKind = "oncar" | "owned" | "price" | "note" | "none"
+-- "robux": a price that is not cash (the store's R$ and FREE): drawn as a
+-- price, without the cash coin.
+export type WordKind = "oncar" | "owned" | "price" | "robux" | "note" | "none"
 export type EntryState = {
 	chosen: boolean, -- showing on the turntable car now
 	disabled: boolean,
@@ -65,7 +67,10 @@ export type Foot = {
 export type Form = { root: GuiObject, fills: boolean }
 -- `shade`: the column has no panel under it (FRAME), for the form's fades;
 -- `scroller`: the layout's up/down control (Parts.scroller), in their place.
-export type FormBuilder = (parent: Frame, width: number, shade: boolean, scroller: string?) -> Form
+-- `height`: the column's height in drawing pixels, where the layout knows
+-- it (SHOWROOM), for a form that fills it (the store's shelf sizes its
+-- rows to it).
+export type FormBuilder = (parent: Frame, width: number, shade: boolean, scroller: string?, height: number?) -> Form
 
 export type Actions = {
 	tab: (id: string) -> (),

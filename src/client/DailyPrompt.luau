@@ -2,7 +2,7 @@
 -- The daily case's call on screen (the owner's guide, 2026-11-05: "Opens
 -- from the garage or a prompt on join"): a sodium pill under the top bar,
 -- DAILY CASE READY with the streak day, while today's case is unopened and
--- the menu is closed. Tapping it opens the menu's DAILY page. It comes back
+-- the menu is closed. Tapping it opens the store's CASE page. It comes back
 -- when the day turns (midnight in Riyadh, the server's clock).
 local Players = game:GetService("Players")
 local GuiService = game:GetService("GuiService")
@@ -57,7 +57,9 @@ function DailyPrompt.start(open: () -> (), menuOpen: () -> boolean)
 		-- Only once the profile is in (CaseGrace is set with it).
 		local loaded = player:GetAttribute("CaseGrace") ~= nil
 		local ready = loaded and Cases.ready(st, today)
-		pill.Visible = ready and not menuOpen()
+		-- Not over the garage (GaragePanel's GarageOpen): it sat on the
+		-- panel's sub-tabs (seen 2026-11-11, trying an item on from the store).
+		pill.Visible = ready and not menuOpen() and player:GetAttribute("GarageOpen") ~= true
 		if ready then
 			local _, nxt = Cases.claim(st, today)
 			local d = Cases.cycleDay(nxt.streak)

@@ -1,7 +1,8 @@
 --!strict
--- What the store sells and what cars cost
--- (docs/superpowers/specs/2026-11-05-monetization-design.md). TUNING.md
--- "ShopConfig" says which way to move each. Tune with testers before
+-- What cars cost and the passes
+-- (docs/superpowers/specs/2026-11-05-monetization-design.md; the store's
+-- shelf is StoreConfig, docs/superpowers/specs/2026-11-11-store-design.md).
+-- TUNING.md "Shop" says which way to move each. Tune with testers before
 -- launch: a price is easy to lower and hard to raise.
 local ShopConfig = {}
 
@@ -26,24 +27,16 @@ ShopConfig.cars = {
 -- A car the catalog gains before it is priced here.
 ShopConfig.newCarPrice = 50_000
 
--- Robux products. productId / passId 0: not created yet in the Creator
--- Dashboard; the store shows SOON, and in Studio it can be test-bought
--- through the same grant as a real receipt.
+-- Robux passes. passId 0: not created yet in the Creator Dashboard; the
+-- store hides it in a live game, and in Studio it can be test-bought.
 --
--- Cash packs priced against hours of play, not the guide's table (its
--- 50,000 for 19 R$ is three hours at the new rate, and its 1,000,000 for
--- 199 R$ buys every car and a 1-digit plate): the smallest is about 40
--- minutes, the biggest about 45 hours, the cash per Robux growing with the
--- size. Up: cash is cheaper to buy, the grind matters less.
-export type CashPack = { id: string, name: string, cash: number, robux: number, productId: number }
-ShopConfig.cashPacks = {
-	{ id = "cash_10k", name = "Pocket Cash", cash = 10_000, robux = 25, productId = 0 },
-	{ id = "cash_35k", name = "Fuel Money", cash = 35_000, robux = 75, productId = 0 },
-	{ id = "cash_110k", name = "Weekend Run", cash = 110_000, robux = 199, productId = 0 },
-	{ id = "cash_320k", name = "Showroom", cash = 320_000, robux = 499, productId = 0 },
-	{ id = "cash_750k", name = "Sheikh's Garage", cash = 750_000, robux = 999, productId = 0 },
-} :: { CashPack }
-
+-- No cash packs (the owner, 2026-11-11, of the 5 Nov build's five packs
+-- against ref/STORE_DESIGN.md's "one earned currency, plus Robux priced
+-- directly": "Direct items and passes"). Cash is only ever earned, so
+-- nothing cash buys (plates, tyres, cars) can be bought with Robux through
+-- it, and no cash-priced thing counts as paid. Robux buys looks (the
+-- store's Robux drops and sets: CosmeticsConfig `robux`, StoreConfig.sets)
+-- and these passes.
 export type Pass = { id: string, name: string, blurb: string, robux: number, passId: number }
 ShopConfig.passes = {
 	double = { id = "double", name = "2x Cash", blurb = "Every slide banks double, forever", robux = 129, passId = 0 },

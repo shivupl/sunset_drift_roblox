@@ -1,5 +1,6 @@
 --!strict
--- What the menu (Menu) and its pages (Cars, Plates, Settings) share. The
+-- What the menu (Menu) and its pages (Cars, the store's Today, Plates,
+-- Daily and Passes, Settings) share. The
 -- menu owns the screen: the layout, the coins, the blur, taps, the confirm
 -- sheet; a page says what its column, its subject and its action are, as
 -- the garage panel does for its categories.
@@ -42,6 +43,8 @@ export type Shell = {
 	showing: () -> string?, -- the page up (its tab id), nil while closed
 	-- The layout changed (Settings' SCREENS row): build the screen again.
 	relayout: () -> (),
+	-- To another page (the store's TODAY sends its free case to CASE).
+	open: (id: string) -> (),
 }
 
 -- The subject drawn in the layout's stage, painted again on refresh.

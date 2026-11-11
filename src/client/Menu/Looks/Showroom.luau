@@ -1,6 +1,7 @@
 --!strict
 -- SHOWROOM: the car picker's two panels (the owner's favourite of its
--- looks), the menu's CARS and PLATES (2026-10-12; of PICKER, SHOWROOM and
+-- looks), the menu's CARS and the store's pages (PLATES since 2026-10-12,
+-- TODAY, CASE and PASSES since the store, 2026-11-11; of PICKER, SHOWROOM and
 -- FRAME tried, "lets go with showroom for the cars menu"; of the RAIL and
 -- SEGMENT ways to the pages and the STAGE and BUTTON CUSTOMIZE tried,
 -- "go with showroom segment stage"). On the left the subject: its name,
@@ -62,19 +63,18 @@ function Showroom.shrinkRoot(root: Frame, screen: Vector2, scale: number, shrink
 	return s, room
 end
 
-local function tabOf(ctx: Types.Ctx, id: string): Types.TabDef?
-	for _, t in ctx.tabs do
-		if t.id == id then
-			return t
-		end
-	end
-	return nil
-end
+-- A phone's header has room for every Arabic word with up to this many
+-- pages; with more (the store's four) only the page showing wears its
+-- Arabic, and the count beside the switch goes (Showroom.build).
+local PHONE_FULL_TABS = 2
 
--- The CARS | PLATES switch: a dark track, the page showing a green half
--- with its Arabic. Returns its painter (the page showing lit).
+-- The pages' switch: a dark track, the page showing a green half with its
+-- Arabic. The pages are the header's (ctx.tabs: the showing page's group,
+-- CARS alone or the store's TODAY | PLATES | CASE | PASSES). Returns its
+-- painter (the page showing lit).
 function Showroom.switch(parent: GuiObject, ctx: Types.Ctx): () -> ()
 	local touch = ctx.touch
+	local tight = touch and #ctx.tabs > PHONE_FULL_TABS
 	type Half = { b: TextButton, word: TextLabel, ar: TextLabel }
 	local halves: { [string]: Half } = {}
 	local track = Kit.frame(parent, "Switch", Color3.new(0, 0, 0), 0.55)
@@ -86,9 +86,9 @@ function Showroom.switch(parent: GuiObject, ctx: Types.Ctx): () -> ()
 	Kit.stroke(track, Color3.new(1, 1, 1), 1, 0.92)
 	Kit.pad(track, 3, 3, 3, 3)
 	Kit.list(track, false, 2, Enum.VerticalAlignment.Center)
-	for i, id in { "cars", "plates" } do
-		local d = tabOf(ctx, id)
-		if d then
+	for i, d in ctx.tabs do
+		local id = d.id
+		do
 			local b = Instance.new("TextButton")
 			b.Name = "Half_" .. id
 			b.LayoutOrder = i
@@ -140,6 +140,7 @@ function Showroom.switch(parent: GuiObject, ctx: Types.Ctx): () -> ()
 			end
 			hf.word.TextColor3 = if on then Kit.C.inUseInk else Kit.C.tabInk
 			hf.ar.TextColor3 = if on then Kit.C.inUseInk else Parts.C.sand
+			hf.ar.Visible = on or not tight
 		end
 	end
 end
@@ -301,7 +302,7 @@ function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	header.LayoutOrder = 1
 	header.Size = UDim2.new(1, 0, 0, headH)
 	Kit.list(header, false, 8, Enum.VerticalAlignment.Center)
-	-- The CARS | PLATES switch.
+	-- The pages' switch.
 	local titleHolder = Kit.frame(header, "TitleHolder")
 	titleHolder.LayoutOrder = 1
 	titleHolder.AutomaticSize = Enum.AutomaticSize.X
@@ -374,6 +375,9 @@ function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local subs: Parts.Picker? = nil
 	local form: Types.Form? = nil
 	local searchBox: Frame? = nil
+	-- The page's form has the whole column (the store's TODAY draws its
+	-- own shelf): no list, and no count of it.
+	local formFills = false
 
 	local function fill()
 		local s, f, sb = subs, form, searchBox
@@ -395,13 +399,21 @@ function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local sr = ctx.search
 		local hasSearch = sr ~= nil and sr.has()
 		searchHolder.Visible = hasSearch
+		-- A page with neither sub-tabs nor a search (the store's TODAY and
+		-- PASSES) has no row for them: its blocks start under the header.
+		filter.Visible = #defs > 1 or hasSearch
 		if hasSearch then
 			searchBox = Parts.searchBox(searchHolder, ctx, subH, if touch then 11 else 13)
 		end
 		local fills = false
 		local builder = if ctx.form then ctx.form() else nil
 		if builder then
-			local made = builder(right, inner, false, "rail")
+			-- The column's height under the header (and the sub-tabs' row,
+			-- when the page has one), for a form that fills it.
+			local padY = if touch then 10 else 16
+			local listGap = if touch then 8 else 12
+			local formH = h - 2 * padY - headH - listGap - (if #defs > 1 or hasSearch then subH + listGap else 0)
+			local made = builder(right, inner, false, "rail", formH)
 			made.root.LayoutOrder = 4
 			if made.fills then
 				Kit.fill(made.root)
@@ -409,6 +421,7 @@ function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			fills = made.fills
 			form = made
 		end
+		formFills = fills
 		local useCards = ctx.tab() == "cars"
 		cards.root.Visible = useCards and not fills
 		items.root.Visible = not useCards and not fills
@@ -433,6 +446,8 @@ function Showroom.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local tab = ctx.tab()
 		local what = if tab == "cars" then "car" elseif tab == "plates" then "plate" else "item"
 		count.Text = shown .. " " .. what .. (if shown == 1 then "" else "s")
+		-- A phone's header with the store's four pages has no room for it.
+		count.Visible = not (touch and #ctx.tabs > PHONE_FULL_TABS) and not formFills
 		name.Text = ctx.carName()
 		inUse.Visible = f.label == "RESPAWN"
 		local drive = ctx.carDrive()

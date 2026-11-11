@@ -1,13 +1,16 @@
 --!strict
--- The store's server half (docs/superpowers/specs/2026-11-05-monetization-design.md,
--- "Store"; ShopConfig, Shop).
+-- The shop's server half (docs/superpowers/specs/2026-11-05-monetization-design.md
+-- "Store" and docs/superpowers/specs/2026-11-11-store-design.md; ShopConfig,
+-- Shop, StoreConfig, Store).
 --
---   * Robux cash packs: MarketplaceService.ProcessReceipt grants a pack in
---     one durable profile write with the purchase id recorded (Shop.grant),
---     so a receipt Roblox sends again is answered PurchaseGranted without a
---     second grant, and a profile not loaded or not savable answers
---     NotProcessedYet (Roblox retries later). Nothing is granted before it
---     is saved.
+--   * Robux looks: a Robux item or a Robux set is one developer product
+--     (CosmeticsConfig `productId`, StoreConfig.sets). ProcessReceipt
+--     grants its items in one durable profile write with the purchase id
+--     recorded (Shop.grant), so a receipt Roblox sends again is answered
+--     PurchaseGranted without a second grant, and a profile not loaded or
+--     not savable answers NotProcessedYet (Roblox retries later). Nothing
+--     is granted before it is saved. A paid receipt is always granted,
+--     whatever the shelf shows by then. No product sells cash.
 --   * Passes (2x Cash, VIP): read on join and on a purchase in the session,
 --     published as the attributes PassDouble and PassVip, which ScoreService,
 --     CosmeticsService, CaseService and this read (attributes the server
@@ -15,16 +18,24 @@
 --     profile while the pass is seen.
 --   * Cars for cash: ShopAction ("buyCar", carId), the price from Shop
 --     (VIP's discount applied), in one durable write.
+--   * The featured set for cash: ("buySet", setId), only while it is the
+--     week's set (Store.setFeatured), for the parts not owned yet at
+--     Store.setPrice, in one durable write. (A drop alone is bought through
+--     CosmeticsAction "buy", which checks the shelf.)
+--   * The wishlist: ("wish", itemId, on) stars or unstars a drop.
 --   * Policy: PolicyService's ArePaidRandomItemsRestricted and
 --     IsPaidItemTradingAllowed kept as attributes (PolicyRandomRestricted,
 --     PolicyTradingAllowed). Nothing paid is random, so nothing is gated by
 --     them yet; trading must check the second before it ships.
---   * Studio only: ("testBuy", packId) grants a pack through the same grant
---     as a receipt, and ("testPass", "double" | "vip") toggles a pass, so the
---     flows can be tried before the products exist.
+--   * Studio only: ("testBuy", itemId | setId) grants a Robux item or set
+--     through the same grant as a receipt, and ("testPass", "double" |
+--     "vip") toggles a pass, so the flows can be tried before the products
+--     exist.
+--   * StoreSeen (client -> server: "open" | "view"): the store's funnel
+--     for analytics (Analytics), rate-limited; it changes nothing.
 --
 -- ShopAction replies { status }: done | owned | cash | unavailable | busy |
--- unknown.
+-- unknown | notinstock (a set that is not the week's).
 local Players = game:GetService("Players")
 local MarketplaceService = game:GetService("MarketplaceService")
 local PolicyService = game:GetService("PolicyService")
@@ -34,9 +45,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
 local Shop = require(Shared:WaitForChild("Shop"))
+local StoreConfig = require(Shared:WaitForChild("StoreConfig"))
+local Store = require(Shared:WaitForChild("Store"))
+local CosmeticsConfig = require(Shared:WaitForChild("CosmeticsConfig"))
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
 local Economy = require(script.Parent.Economy)
 local Remotes = require(script.Parent.Remotes)
+local Analytics = require(script.Parent.Analytics)
 
 type Reply = { status: string }
 
@@ -44,6 +59,15 @@ local ShopService = {}
 
 local budget: { [Player]: { at: number, n: number } } = {}
 local busy: { [Player]: boolean } = {}
+-- The funnel: each player's store visit (a new id each time it opens) and
+-- their StoreSeen budget.
+local visit: { [Player]: string } = {}
+local seenBudget: { [Player]: { at: number, n: number } } = {}
+
+-- The store's clock (os.time: UTC seconds, as CaseService's).
+ShopService.now = function(): number
+	return os.time()
+end
 
 local function allowed(player: Player): boolean
 	local now = os.clock()
@@ -108,12 +132,20 @@ local function checkPolicy(player: Player)
 	end
 end
 
--- Grants a pack once per purchase id. "ok" (granted now), "refused" (this
--- purchase was granted before), or "error" (not saved: try again later).
-function ShopService.grantPack(player: Player, purchaseId: string, pack: ShopConfig.CashPack): string
+-- Grants a Robux purchase's items once per purchase id. "ok" (granted
+-- now), "refused" (this purchase was granted before), or "error" (not
+-- saved: try again later).
+function ShopService.grant(player: Player, purchaseId: string, items: { string }): string
 	return Economy.transact(player, function(p: any): boolean
-		return Shop.grant(p, purchaseId, pack) == "granted"
+		return Shop.grant(p, purchaseId, items) == "granted"
 	end)
+end
+
+local function funnelPurchase(player: Player)
+	local v = visit[player]
+	if v then
+		Analytics.funnel(player, "Store", v, 3, "Purchased")
+	end
 end
 
 local function processReceipt(info: any): Enum.ProductPurchaseDecision
@@ -121,12 +153,15 @@ local function processReceipt(info: any): Enum.ProductPurchaseDecision
 	if not player then
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
-	local pack = Shop.packByProduct(info.ProductId)
-	if not pack then
+	local product = Store.product(info.ProductId)
+	if not product then
 		warn(`[Shop] receipt for an unknown product {tostring(info.ProductId)}`)
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
-	local outcome = ShopService.grantPack(player, tostring(info.PurchaseId), pack)
+	local outcome = ShopService.grant(player, tostring(info.PurchaseId), product.items)
+	if outcome == "ok" then
+		funnelPurchase(player)
+	end
 	if outcome == "ok" or outcome == "refused" then
 		return Enum.ProductPurchaseDecision.PurchaseGranted
 	end
@@ -150,6 +185,7 @@ local function buyCar(player: Player, carId: any): Reply
 		return true
 	end)
 	if outcome == "ok" then
+		Analytics.spent(player, price, "car_" .. carId)
 		return { status = "done" }
 	elseif outcome == "refused" then
 		return { status = if Economy.ownsCar(player, carId) then "owned" else "cash" }
@@ -157,7 +193,65 @@ local function buyCar(player: Player, carId: any): Reply
 	return { status = "unavailable" }
 end
 
-local function action(player: Player, what: any, a: any): Reply
+-- The week's featured set, for cash: the parts not owned yet, at the set's
+-- price, in one write. The price is worked out from the profile inside the
+-- write, so it is what the profile being written owes.
+local function buySet(player: Player, setId: any): Reply
+	local set = if type(setId) == "string" and #setId <= 64 then Store.set(setId) else nil
+	if not set or set.robux ~= nil then
+		return { status = "unknown" }
+	end
+	if not Store.setFeatured(set.id, ShopService.now()) then
+		return { status = "notinstock" }
+	end
+	local paid = 0
+	local outcome = Economy.transact(player, function(p: any): boolean
+		local function owns(id: string): boolean
+			return CosmeticsConfig.isStock(id) or table.find(p.cosmetics, id) ~= nil
+		end
+		local missing = Store.setMissing(set, owns)
+		local price = Store.setPrice(set, owns)
+		if #missing == 0 or p.cash < price then
+			return false
+		end
+		p.cash -= price
+		for _, id in missing do
+			table.insert(p.cosmetics, id)
+		end
+		paid = price
+		return true
+	end)
+	if outcome == "ok" then
+		Analytics.spent(player, paid, set.id)
+		funnelPurchase(player)
+		return { status = "done" }
+	elseif outcome == "refused" then
+		local all = #Store.setMissing(set, function(id: string): boolean
+			return Economy.owns(player, id)
+		end) == 0
+		return { status = if all then "owned" else "cash" }
+	end
+	return { status = "unavailable" }
+end
+
+-- Stars or unstars a drop (a cash drop or a Robux item) to be told when
+-- it is back on the shelf.
+local function wish(player: Player, id: any, on: any): Reply
+	local item = if type(id) == "string" and #id <= 64 then CosmeticsConfig.find(id) else nil
+	if not item or type(on) ~= "boolean" then
+		return { status = "unknown" }
+	end
+	local src = Store.source(item)
+	if src ~= "drop" and src ~= "robux" then
+		return { status = "unknown" }
+	end
+	if on and Economy.owns(player, item.id) then
+		return { status = "owned" }
+	end
+	return { status = if Economy.setWish(player, item.id, on) then "done" else "unavailable" }
+end
+
+local function action(player: Player, what: any, a: any, b: any): Reply
 	if not allowed(player) then
 		return { status = "busy" }
 	end
@@ -168,12 +262,26 @@ local function action(player: Player, what: any, a: any): Reply
 	local ok, reply = pcall(function(): Reply
 		if what == "buyCar" then
 			return buyCar(player, a)
+		elseif what == "buySet" then
+			return buySet(player, a)
+		elseif what == "wish" then
+			return wish(player, a, b)
 		elseif what == "testBuy" and RunService:IsStudio() then
-			local pack = if type(a) == "string" then Shop.pack(a) else nil
-			if not pack then
+			-- A Robux item or set, as its receipt would grant it.
+			local items: { string }? = nil
+			if type(a) == "string" then
+				local item = CosmeticsConfig.find(a)
+				local set = Store.set(a)
+				if item and item.robux then
+					items = { item.id }
+				elseif set and set.robux then
+					items = table.clone(set.items)
+				end
+			end
+			if not items then
 				return { status = "unknown" }
 			end
-			local outcome = ShopService.grantPack(player, "studio_" .. HttpService:GenerateGUID(false), pack)
+			local outcome = ShopService.grant(player, "studio_" .. HttpService:GenerateGUID(false), items)
 			return { status = if outcome == "ok" then "done" else "unavailable" }
 		elseif what == "testPass" and RunService:IsStudio() then
 			if type(a) ~= "string" or not ShopConfig.passes[a] then
@@ -201,10 +309,33 @@ function ShopService.start(remotes: Remotes.RemoteTable)
 			setPass(player, key, true)
 		end
 	end)
-	remotes.ShopAction.OnServerInvoke = function(player: Player, what: any, a: any): any
-		local ok, reply = pcall(action, player, what, a)
+	remotes.ShopAction.OnServerInvoke = function(player: Player, what: any, a: any, b: any): any
+		local ok, reply = pcall(action, player, what, a, b)
 		return if ok then reply else { status = "unavailable" }
 	end
+	-- The funnel's first two steps: the store opened, an item looked at.
+	remotes.StoreSeen.OnServerEvent:Connect(function(player: Player, what: any)
+		local now = os.clock()
+		local sb = seenBudget[player]
+		if not sb or now - sb.at >= 1 then
+			seenBudget[player] = { at = now, n = 1 }
+		else
+			sb.n += 1
+			if sb.n > StoreConfig.seenPerSecond then
+				return
+			end
+		end
+		if what == "open" then
+			local id = HttpService:GenerateGUID(false)
+			visit[player] = id
+			Analytics.funnel(player, "Store", id, 1, "Opened")
+		elseif what == "view" then
+			local id = visit[player]
+			if id then
+				Analytics.funnel(player, "Store", id, 2, "ItemViewed")
+			end
+		end
+	end)
 	local previous = Economy.onLoaded
 	Economy.onLoaded = function(player: Player, canSave: boolean)
 		if previous then
@@ -225,6 +356,8 @@ function ShopService.start(remotes: Remotes.RemoteTable)
 	Players.PlayerRemoving:Connect(function(player)
 		budget[player] = nil
 		busy[player] = nil
+		visit[player] = nil
+		seenBudget[player] = nil
 	end)
 end
 

@@ -245,7 +245,7 @@ the picker's plate and gear buttons dropped a player), the garage a third
 arrangement, the load cover a fourth, and the coins a different pill in the
 garage and missing in the menu.
 
-Now the menu (`src/client/Menu`: CARS, DAILY, STORE, PLATES, SETTINGS) and the garage
+Now the menu (`src/client/Menu`: CARS, the store's TODAY, PLATES, CASE and PASSES, SETTINGS) and the garage
 (`Garage/GaragePanel`) are two controllers drawing through the same layouts
 (`Garage/Looks`), in the look the owner picked for the car picker
 (`CarPicker/Kit`: graphite panels with a dot texture, heavy italic
@@ -255,7 +255,7 @@ one to the next:
 
 | Anchor | Where | Menu | Garage |
 |---|---|---|---|
-| The words | Down the left on a shade (or the dock's tabs) | CARS, DAILY, STORE, PLATES, SETTINGS | Its seven categories |
+| The words | Down the left on a shade (or the dock's tabs) | CARS; the store's TODAY, PLATES, CASE, PASSES; SETTINGS | Its seven categories |
 | EXIT, LAYOUT | Bottom left (or the dock's ends) | Closes the menu | Leaves the garage |
 | The coins | Where the driving HUD has them, drawn as the HUD draws them (`HudLab.coins`): the price tag below | | |
 | The title | Top, after the words: the place, small, then the subject, big | HAJWALA هجولة; the car or plate | GARAGE كراج; the car |
@@ -484,8 +484,8 @@ digits, 12/32 right, one atlas cell (80/150 of the digits' height, half
 the plate's) a character.
 
 The phone's **top bar** (`src/client/TopBar.luau`, 2026-10-11) is one row
-right of Roblox's own buttons: STORE (the menu's STORE page, monetization
-2026-11-05; the plates page before), GARAGE (the car menu, tinted green) and SETTINGS always, EXIT
+right of Roblox's own buttons: STORE (the store's pages, TODAY first: "The
+store" below; the plates page before), GARAGE (the car menu, tinted green) and SETTINGS always, EXIT
 while driving (2026-10-14: "on mobile - need an exit car button"; the
 same pulse as E, a group apart from the places), CAMERA and STYLE while
 driving once they are back (RESET left the row 2026-10-13: "store,
@@ -853,6 +853,62 @@ Checked in Play with real input: the arrows walk the cars and the items;
 ENTER spawns, previews, opens BUY; E and Q turn the pages; 2 picks
 DUBAI; C goes to the garage; BACKSPACE leaves it; a shelf plate tapped
 went into the box, came back "free to buy" and made the action BUY.
+
+## The store (2026-11-11)
+
+The owner: "right now its showing the plates but plates should be an element
+of the store as a whole ... construct a full store", then of the first build's
+even grid: "make everything aesthetic also, not too blocky or anything and way
+more dynamic". Design: `docs/superpowers/specs/2026-11-11-store-design.md`
+(from `ref/STORE_DESIGN.md`); numbers: TUNING.md "Store".
+
+**Pages.** The top bar's three buttons are three groups of pages
+(`Menu/init.luau` `GROUPS`): GARAGE is CARS; STORE is TODAY, PLATES, CASE and
+PASSES; the gear is SETTINGS. A page's header switch shows its own group's
+pages (CARS alone, or the store's four), Q and E step through them, and the
+top bar lights the group's button. STORE always opens on TODAY. A phone's
+header with more than two pages shows the Arabic on the lit page only and
+drops the count. PASSES is not there in a live game until a pass has an id.
+
+**TODAY is a shelf, not the block list** (`Menu/Shelf.luau`; what is on it,
+`Menu/Today.luau`). In the menu's own graphite, sodium and green:
+
+- The week's set is a wide hero: its name large, its parts as dots that
+  overlap and drift, the saving on a green slanted tag, the price on a sodium
+  one, the time it has left.
+- The free daily case stands beside it: FREE in a glow while it waits, the
+  time to the next one after.
+- A line with the drops' clock, and the store day running out along a bar.
+- Each drop is a card washed in its own colour: a paint is a glossy ball, a
+  strip a banner, lamps and rims a dot. A light crosses the rare ones. Its
+  price sits on a slanted sodium tag (the coin for cash, none for R$); OWNED is
+  green words.
+- The card picked steps out a little and takes the green ring; the left
+  panel's stage shows it large in the same shape, with ENDS IN and BACK WITHIN
+  N DAYS (the server's clock; the rule is real: `Store.returnsWithin`), the
+  wishlist star beside its name, and TRY ON, which opens the garage with the
+  item showing on your car before anything is paid.
+- Motion: the pieces slide up one after another the first time the store comes
+  up; picked, hovered and pressed cards scale; the sweep, the drift and the
+  glow loop. All loops stop with Roblox's Reduce Motion setting.
+
+PASSES draws its two passes as cards from the same pieces. CASE (the daily
+case) and PLATES (the SHELF) keep their own pages as they were.
+
+**Buying.** Cash: BUY opens the confirm sheet and only its BUY charges, as
+everywhere. Robux: BUY opens Roblox's own prompt, which is the confirm. The
+price and exactly what it buys (a set's parts by name) are on screen first.
+Nothing in the store is random, and nothing is charged from a single tap.
+
+**Words.** A block's word has a new kind, `robux` (`Types.WordKind`): a price
+that is not cash (R$ 99, FREE), drawn as a price without the cash coin. In the
+garage an item not sold there says where it comes from on the action: FROM
+THE DAILY CASE, WITH THE VIP PASS, IN THE STORE (a Robux look), IN THE STORE'S
+DROPS (a drop not on today's shelf; on its day it is bought in the garage too).
+
+**No small lines.** The store follows the menu's rule: the daily case's lines
+over its lists went, and the only words under a picked item are its clock and
+its return rule.
 
 ## Don'ts
 

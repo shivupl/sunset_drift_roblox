@@ -1,6 +1,7 @@
 --!strict
--- The store's rules, pure (ShopConfig; Shop.spec): car prices and
--- ownership, the VIP's discount, packs by id, and granting a receipt once.
+-- The shop's rules, pure (ShopConfig; Shop.spec): car prices and
+-- ownership, the VIP's discount, and granting a Robux receipt once. What
+-- is on the store's shelf is Store's.
 local ShopConfig = require(script.Parent.ShopConfig)
 
 local Shop = {}
@@ -27,35 +28,19 @@ function Shop.price(base: number, vip: boolean): number
 	return math.floor(base * (1 - ShopConfig.vip.discount) / 100) * 100
 end
 
-function Shop.pack(id: string): ShopConfig.CashPack?
-	for _, p in ShopConfig.cashPacks do
-		if p.id == id then
-			return p
-		end
-	end
-	return nil
-end
-
-function Shop.packByProduct(productId: number): ShopConfig.CashPack?
-	if productId == 0 then
-		return nil
-	end
-	for _, p in ShopConfig.cashPacks do
-		if p.productId == productId then
-			return p
-		end
-	end
-	return nil
-end
-
--- Grants a pack's cash on a profile once per purchase id. Mutates `p`
--- (cash, receipts) and returns "granted", or "duplicate" with `p`
--- unchanged.
-function Shop.grant(p: { cash: number, receipts: { string } }, purchaseId: string, pack: ShopConfig.CashPack): string
+-- Grants a Robux purchase's items on a profile once per purchase id.
+-- Mutates `p` (cosmetics, receipts) and returns "granted", or "duplicate"
+-- with `p` unchanged. An item owned already is left as it is (the purchase
+-- still counts as granted: Roblox must be told it was).
+function Shop.grant(p: { cosmetics: { string }, receipts: { string } }, purchaseId: string, items: { string }): string
 	if table.find(p.receipts, purchaseId) then
 		return "duplicate"
 	end
-	p.cash += pack.cash
+	for _, id in items do
+		if not table.find(p.cosmetics, id) then
+			table.insert(p.cosmetics, id)
+		end
+	end
 	table.insert(p.receipts, purchaseId)
 	while #p.receipts > ShopConfig.receiptsKept do
 		table.remove(p.receipts, 1)

@@ -7,7 +7,9 @@
 --                                a tyre only to a car of its drivetrain (garage-tyres-flames)
 --   ("plate", carId, plateKey?)  pick one of my plates for one car (nil clears)
 -- status: done | owned | cash | unavailable | busy | unknown | notowned |
--- notforsale (a case-only or VIP-only item, monetization 2026-11-05).
+-- notforsale (a case-only, VIP-only or Robux item, monetization 2026-11-05)
+-- | notinstock (a drop on a day the store's shelf does not have it; the
+-- store, 2026-11-11).
 --
 -- Same discipline as PlateService: nothing the client says is trusted (every
 -- argument is type-checked, the price always comes from CosmeticsConfig),
@@ -24,9 +26,11 @@ local CosmeticsConfig = require(Shared:WaitForChild("CosmeticsConfig"))
 local CarLook = require(Shared:WaitForChild("CarLook"))
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
 local Shop = require(Shared:WaitForChild("Shop"))
+local Store = require(Shared:WaitForChild("Store"))
 local Economy = require(script.Parent.Economy)
 local PlateService = require(script.Parent.PlateService)
 local Remotes = require(script.Parent.Remotes)
+local Analytics = require(script.Parent.Analytics)
 
 type Reply = { status: string }
 
@@ -113,13 +117,22 @@ local function buy(player: Player, id: any): Reply
 	if not ready[player] then
 		return { status = "unavailable" }
 	end
-	-- From the daily case or the VIP pass only (monetization, 2026-11-05).
-	if item.caseOnly or item.vipOnly then
+	-- From the daily case, the VIP pass or for Robux only (monetization,
+	-- 2026-11-05; the store, 2026-11-11): never for cash.
+	local source = Store.source(item)
+	if source == "case" or source == "vip" or source == "robux" then
 		return { status = "notforsale" }
 	end
+	-- A drop is sold only while the store's shelf has it (Store.inStock:
+	-- the server's clock, with the grace after a reset).
+	if source == "drop" and not Store.inStock(id, os.time()) then
+		return { status = "notinstock" }
+	end
 	-- The VIP's discount (ShopService sets the attribute from the pass).
-	local outcome = Economy.buyCosmetic(player, id, Shop.price(item.price, player:GetAttribute("PassVip") == true))
+	local price = Shop.price(item.price, player:GetAttribute("PassVip") == true)
+	local outcome = Economy.buyCosmetic(player, id, price)
 	if outcome == "ok" then
+		Analytics.spent(player, price, id)
 		return { status = "done" }
 	elseif outcome == "refused" then
 		return { status = if Economy.owns(player, id) then "owned" else "cash" }

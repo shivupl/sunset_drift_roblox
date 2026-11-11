@@ -18,7 +18,8 @@ export type RemoteTable = {
 	SetSky: RemoteEvent, -- client -> server (SkyConfig id): the time of day I picked, saved in my profile (SkyService)
 	CosmeticsAction: RemoteFunction, -- client -> server ("buy", id) | ("equip", carId, slot, id) | ("plate", carId, plateKey?) -> { status } (CosmeticsService)
 	GarageAction: RemoteFunction, -- client -> server ("driveIn" | "driveOut" | "release") -> { status } (GarageService)
-	ShopAction: RemoteFunction, -- client -> server ("buyCar", carId) | Studio only: ("testBuy", packId) | ("testPass", passKey) -> { status } (ShopService)
+	ShopAction: RemoteFunction, -- client -> server ("buyCar", carId) | ("buySet", setId) | ("wish", itemId, on) | Studio only: ("testBuy", itemId | setId) | ("testPass", passKey) -> { status } (ShopService)
+	StoreSeen: RemoteEvent, -- client -> server ("open" | "view"): the store's funnel for analytics, nothing else (ShopService)
 	CaseAction: RemoteFunction, -- client -> server ("open") | ("craft", itemId) -> { status, item, tier, duplicate, scrap, cash, streak } (CaseService)
 	CaseAnnounce: RemoteEvent, -- server -> every client (displayName, plateKey?, itemId, tier): a drop worth telling the server (CaseService)
 }
@@ -62,6 +63,7 @@ function Remotes.create(): RemoteTable
 		CosmeticsAction = fn("CosmeticsAction"),
 		GarageAction = fn("GarageAction"),
 		ShopAction = fn("ShopAction"),
+		StoreSeen = ev("StoreSeen"),
 		CaseAction = fn("CaseAction"),
 		CaseAnnounce = ev("CaseAnnounce"),
 	}

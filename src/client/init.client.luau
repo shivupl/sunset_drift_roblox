@@ -172,8 +172,8 @@ end)
 Sky.start(remotes)
 -- Players start on foot; the spawn menu opens and puts them in a car.
 SpawnMenu.start(remotes)
--- The top bar, right of Roblox's buttons: STORE (the plates page, until a
--- store exists), GARAGE (the car menu) and SETTINGS always, EXIT while
+-- The top bar, right of Roblox's buttons: STORE (the store's pages: TODAY,
+-- PLATES, CASE, PASSES), GARAGE (the car menu) and SETTINGS always, EXIT while
 -- driving (DRIFT too on a phone, the drift mode switch; CAMERA and STYLE
 -- too on a desktop, off the phone's row for now); a page's button closes it when it is the one up. RESET left the
 -- row (2026-10-13). A desktop's tabs wear their keys (M, F, V, U) and the
@@ -198,10 +198,10 @@ TopBar.start({
 	drift = if ArcadeFeels.phoneButton then DriftStyle.cycleFeel else nil,
 })
 -- Monetization (2026-11-05): the daily case's pill (on join and when the
--- day turns; it opens the menu's DAILY page), and chat's VIP tag and the
+-- day turns; it opens the store's CASE page), and chat's VIP tag and the
 -- case's Legendary line.
 DailyPrompt.start(function()
-	SpawnMenu.openTab("daily")
+	SpawnMenu.openTab("case")
 end, function(): boolean
 	return Menu.isOpen()
 end)

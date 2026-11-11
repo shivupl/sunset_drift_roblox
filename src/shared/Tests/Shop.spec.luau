@@ -1,7 +1,7 @@
 --!strict
--- The store's rules (Shop, ShopConfig; the monetization design, "Economy"
--- and "Store"): what cars cost, the VIP's discount, the packs, and a
--- receipt granted once.
+-- The shop's rules (Shop, ShopConfig; the monetization design, "Economy"
+-- and "Store"): what cars cost, the VIP's discount, no cash for sale, and
+-- a receipt granted once.
 local Shared = script.Parent.Parent
 local Shop = require(Shared.Shop)
 local ShopConfig = require(Shared.ShopConfig)
@@ -25,25 +25,21 @@ return function(t: T)
 	t.eq(Shop.price(10000, true), 8500, "vip: 15 % off")
 	t.eq(Shop.price(0, true), 0, "vip: free stays free")
 
-	-- Every pack and pass has a price, and the packs grow with the Robux.
-	local last = 0
-	for _, pack in ShopConfig.cashPacks do
-		t.ok(pack.robux > 0 and pack.cash > 0, `packs: {pack.id} priced`)
-		t.ok(pack.cash / pack.robux >= last, `packs: {pack.id} at least as much cash per Robux as the one before`)
-		last = pack.cash / pack.robux
-		t.eq(Shop.pack(pack.id), pack, `packs: {pack.id} found by id`)
+	-- Cash is never sold (the owner, 2026-11-11: "Direct items and passes").
+	t.eq((ShopConfig :: any).cashPacks, nil, "no cash packs")
+	for key, pass in ShopConfig.passes do
+		t.ok(pass.robux > 0, `passes: {key} priced`)
 	end
-	t.eq(Shop.pack("nope"), nil, "packs: an unknown id is nil")
 
-	-- A receipt is granted once.
-	local p = { cash = 100, receipts = {} }
-	local pack = ShopConfig.cashPacks[1]
-	t.eq(Shop.grant(p, "r1", pack), "granted", "receipt: first time granted")
-	t.eq(p.cash, 100 + pack.cash, "receipt: the cash")
-	t.eq(Shop.grant(p, "r1", pack), "duplicate", "receipt: the same purchase again is not")
-	t.eq(p.cash, 100 + pack.cash, "receipt: the cash once")
+	-- A receipt is granted once, and never takes away or doubles an item.
+	local p = { cosmetics = { "paint_pearl" }, receipts = {} :: { string } }
+	t.eq(Shop.grant(p, "r1", { "paint_lagoon", "paint_pearl" }), "granted", "receipt: first time granted")
+	t.eq(#p.cosmetics, 2, "receipt: the new item, the owned one once")
+	t.ok(table.find(p.cosmetics, "paint_lagoon") ~= nil, "receipt: the item")
+	t.eq(Shop.grant(p, "r1", { "rims_rosegold" }), "duplicate", "receipt: the same purchase again is not")
+	t.eq(#p.cosmetics, 2, "receipt: nothing from the repeat")
 	for i = 1, ShopConfig.receiptsKept + 10 do
-		Shop.grant(p, "x" .. i, pack)
+		Shop.grant(p, "x" .. i, { "paint_lagoon" })
 	end
 	t.eq(#p.receipts, ShopConfig.receiptsKept, "receipt: only the last ones kept")
 	t.eq(p.receipts[#p.receipts], "x" .. (ShopConfig.receiptsKept + 10), "receipt: the newest last")

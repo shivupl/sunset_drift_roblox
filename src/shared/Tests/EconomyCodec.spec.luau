@@ -20,6 +20,8 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Server = ServerScriptService:WaitForChild("Server")
 local Tests = require(script.Parent)
 type T = Tests.T
+local CosmeticsConfig = require(script.Parent.Parent.CosmeticsConfig)
+local StoreConfig = require(script.Parent.Parent.StoreConfig)
 
 local lab = Instance.new("Folder")
 lab.Name = "EconomyCodecLab"
@@ -238,5 +240,27 @@ return function(t: T)
 	local junk = codec.readProfile({ scrap = -5, case = { streak = "x" } })
 	t.eq(junk.scrap, 0, "scrap: never negative")
 	t.eq(junk.case.streak, 0, "case: junk reads as no streak")
+
+	-- The store's wishlist (2026-11-11): saves and loads; junk, unknown ids,
+	-- repeats and items owned are dropped; never longer than its cap.
+	local w = codec.fresh()
+	t.eq(#w.wishlist, 0, "a fresh profile wishes for nothing")
+	table.insert(w.cosmetics, "paint_violet")
+	w.wishlist = { "finish_chrome", "rims_gold" }
+	fake.data[KEY] = nil
+	save(fake, w)
+	local wb = codec.readProfile(FakeDataStore.copy(fake.data[KEY]))
+	t.ok(has(wb.wishlist, "finish_chrome") and has(wb.wishlist, "rims_gold"), "wishlist: saves and loads")
+	local many: { any } = { "paint_violet", "finish_chrome", "finish_chrome", "no_such_item", 7 }
+	for _, item in CosmeticsConfig.items do
+		if not CosmeticsConfig.isStock(item.id) then
+			table.insert(many, item.id)
+		end
+	end
+	local wj = codec.readProfile({ cosmetics = { "paint_violet" }, wishlist = many })
+	t.ok(not has(wj.wishlist, "paint_violet"), "wishlist: an owned item is dropped")
+	t.eq(count(wj.wishlist, "finish_chrome"), 1, "wishlist: no repeats")
+	t.ok(not has(wj.wishlist, "no_such_item") and not has(wj.wishlist, 7 :: any), "wishlist: junk is dropped")
+	t.eq(#wj.wishlist, StoreConfig.wishlistMax, "wishlist: capped")
 	lab:Destroy()
 end

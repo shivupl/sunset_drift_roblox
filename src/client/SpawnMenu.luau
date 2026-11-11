@@ -121,9 +121,10 @@ function SpawnMenu.openTab(which: string, opts: OpenOptions?)
 	paintOpen()
 end
 
--- The top row's buttons: the page opens, or closes if it is the one up.
+-- The top row's buttons: the page (or the group's, "store") opens, or
+-- closes if it is the one up.
 function SpawnMenu.toggleTab(which: string)
-	if Menu.isOpen() and Menu.page() == which then
+	if Menu.isOpen() and (Menu.page() == which or Menu.group(Menu.page()) == which) then
 		SpawnMenu.close()
 	else
 		SpawnMenu.openTab(which)
@@ -200,7 +201,11 @@ function SpawnMenu.start(remotes: Folder)
 		end
 		return Enum.ContextActionResult.Sink
 	end, false, Enum.KeyCode.M)
-	Menu.watchPage(TopBar.setOpen)
+	-- The top bar lights the button of the showing page's group (STORE for
+	-- any of the store's pages).
+	Menu.watchPage(function(id: string?)
+		TopBar.setOpen(Menu.group(id))
+	end)
 	paintOpen()
 	-- You start on foot: the menu comes in as the load cover goes (at once
 	-- if the world is built already).

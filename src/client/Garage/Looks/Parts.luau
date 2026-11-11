@@ -666,7 +666,7 @@ function Parts.box(parent: Instance, e: Types.Entry, m: BoxMetrics): Box
 				if c then
 					c.Visible = k == "price"
 				end
-				if k == "price" then
+				if k == "price" or k == "robux" then
 					word.FontFace = Parts.num(Enum.FontWeight.SemiBold)
 					word.TextSize = m.word + 5
 					word.TextColor3 = Parts.C.sodium
@@ -675,7 +675,7 @@ function Parts.box(parent: Instance, e: Types.Entry, m: BoxMetrics): Box
 					word.TextSize = m.word + 1
 					word.TextColor3 = if k == "note" then Kit.C.sub else Kit.C.green
 				end
-			elseif k == "price" then
+			elseif k == "price" or k == "robux" then
 				word.FontFace = Parts.num()
 				word.TextSize = m.word + 2
 				word.TextColor3 = Parts.C.sodium

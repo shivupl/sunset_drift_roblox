@@ -12,6 +12,23 @@ merged into `main` and deleted on 2026-09-27.
 `plates-dubai` (Dubai, Abu Dhabi and Kuwait plate styles; the Kamri's grille badge spot filled; Kamri and
 Lekzas front plates on the bumper) was merged into `main` and deleted on 2026-09-27.
 
+**`store` (2026-11-11, branched from `ui-polish` at `99ecab9` with `monetization` merged in; local, not
+pushed or merged): the full store.** The owner: "right now its showing the plates but plates should be an
+element of the store as a whole ... construct a full store for me ... use best roblox practices" (from
+`ref/STORE_DESIGN.md`), then "make everything asthetic also, not too blocky or anything and way more
+dynamic". Asked, they chose: build on `ui-polish`; Robux buys items and passes directly (the 5 Nov cash
+packs are gone); keep the daily case, cars for cash, the 10x earning and its prices, and the two passes.
+Design: `docs/superpowers/specs/2026-11-11-store-design.md`. The top bar's STORE opens TODAY (a hero for
+the week's set, the free case, the day's drops as cards: `Menu/Shelf.luau`), PLATES, CASE (it was DAILY)
+and PASSES. A rotation every server agrees on from the clock (`Store.luau`, `StoreConfig.luau`): 4 cash
+drops and 2 Robux looks a day, a set a week, each back within a published time; a wishlist; TRY ON into
+the garage; spending and the store's funnel logged (`Analytics.luau`). Sixteen drops (eight were the
+always-on rare items), five Robux looks and five sets; the thirteen new items' colours are unseen. Product
+and pass ids are 0 until the owner makes them (a live game then shows the cash shelf only and no PASSES
+tab). TUNING.md "Store" and UI_SYSTEM.md "The store". It carries `ui-polish` and `monetization`, so
+merging it into `main` brings both; `drive-feel` and `drive-feel-scrappy` branch from `ui-polish` and do
+not have it.
+
 **`ui-polish` (2026-11-09, branched from `garage-aesthetics` at `fb048c9`, so it carries that branch's
 garage looks; local, not pushed or merged): the PC pass over the whole UI, and the shop.** The owner: "do
 some research on my game as a whole and try to perfect the UI even more for both mobile and PC. i think
