@@ -35,6 +35,7 @@ local ConfigLoader = require(Shared.ConfigLoader)
 local VehicleRig = require(Shared.VehicleRig)
 local LoadCover = require(script.Parent.LoadCover)
 local Welcome = require(script.Parent.Welcome)
+local CameraRig = require(script.Parent.CameraRig)
 local Menu = require(script.Parent:WaitForChild("Menu"))
 local TopBar = require(script.Parent:WaitForChild("TopBar"))
 -- CUSTOMIZE's way to the garage (GarageView needs nothing of the menu, so
@@ -221,6 +222,8 @@ function SpawnMenu.start(remotes: Folder)
 		-- On its own thread: the welcome waits for the profile and the player.
 		task.spawn(Welcome.run, remotes, function(carId: string)
 			currentCarId = carId
+			-- The first drive: the camera arrives round the car's nose.
+			CameraRig.arrive()
 			requestSpawn(carId)
 		end, function()
 			SpawnMenu.openTab("cars")

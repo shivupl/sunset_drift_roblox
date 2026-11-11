@@ -932,6 +932,26 @@ washed cards, the slanted action).
    plates either side step back, the head names the plate, and DRIVE spawns the
    car with it on.
 
+**Motion** (the owner, 2026-11-11, on seeing it: "i really like the small
+effect/animations you have after you select the car ... continue to overall
+enhance the UI and fluidity of the whole experience, including where the car
+starts"). The welcome's vocabulary, used again wherever something is won:
+
+- A step's content leaves to the left as the next comes in from the right.
+- A button dips under a press.
+- The head's words land with a pop when they announce something won (THE
+  KAMRI IS YOURS, the plate's name), and a light crosses the thing once.
+- **The first drive.** On DRIVE the panel sinks as the screen goes dark; the
+  car is spawned under the dark (its drop onto its wheels unseen); the dark
+  lifts on the car's nose and the plate just rolled, and the camera comes
+  round behind it (`CarConfig.camera.arrival`: once, after the welcome only).
+- **In the store**, a purchase is marked the same way: the card bought jumps,
+  a sodium glow opens behind it and a light crosses it; the stage's picture
+  gets the glow, and a light crosses the picture each time another block is
+  picked (`Menu/Shelf.luau` `burst`, `sweep`, `celebrate`).
+
+All of it stops under Roblox's Reduce Motion setting.
+
 Free, and the server's decisions. A player with one step done gets the other
 only. A roll that cannot be made offers LATER (the welcome asks again next
 visit). In Studio a SKIP button takes the default car, since every Play there

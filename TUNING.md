@@ -310,6 +310,7 @@ key or button goes down.
 | Field | What it does |
 |---|---|
 | positionLag / directionLag | Smoothing rates (1/s). Lower = lazier camera. |
+| arrival.yawDeg / holdSeconds / rate / seconds | The first drive after the welcome only (2026-11-11): the chase camera starts 140° round the car from behind (by its nose, the new plate in view), waits 1.2 s while the welcome's dark cover lifts, then comes behind at 1.7 /s (in place of directionLag) for 2.6 s. Every other spawn starts behind the car as before. Not seen in Play yet | yawDeg 0 turns it off; more yawDeg starts further round the front; lower rate is a slower swing; longer hold shows the nose for longer |
 | profileBlendRate | How fast profile parameters cross-fade (1/s). |
 | minSpeedForSwingMps | Below this the camera ignores velocity direction. |
 | driftProfileEnterDeg / driftProfileExitDeg | Drift angle that switches to the drift profile and back (hysteresis). |
@@ -1329,7 +1330,7 @@ The store (docs/superpowers/specs/2026-11-11-store-design.md, from ref/STORE_DES
 
 **The owner's knobs for the store:** the prices (`CosmeticsConfig` `price` and `robux`, `StoreConfig.sets`), `daily` (how much is on the shelf), `reset.hour`, `setDiscount`, which items are drops (`drop = true`), and the product ids (`productId`, `passId`: made in the Creator Dashboard).
 
-**How TODAY is drawn** (`Menu/Shelf.luau`, the owner, 2026-11-11: "not too blocky ... way more dynamic"): `SIZES` (a phone's and a PC's hero and card heights, cards across), `CARD_H` (the range a drop card stretches in to fill the panel), `MOTION` (`stagger` between pieces sliding in, `pop` of a picked card, `sweep` and `sweepEvery` of the light across a rare card, `bob` of the hero's dots, `glow` of the waiting case), `GROW_PX` (how far a picked card steps out). The loops stop with Roblox's Reduce Motion setting.
+**How TODAY is drawn** (`Menu/Shelf.luau`, the owner, 2026-11-11: "not too blocky ... way more dynamic"): `SIZES` (a phone's and a PC's hero and card heights, cards across), `CARD_H` (the range a drop card stretches in to fill the panel), `MOTION` (`stagger` between pieces sliding in, `pop` of a picked card, `sweep` and `sweepEvery` of the light across a rare card, `bob` of the hero's dots, `glow` of the waiting case), `GROW_PX` (how far a picked card steps out), and for a purchase `MOTION.burst` / `burstGrow` (the glow that opens behind the card bought and the stage's picture) and `celebrate` (how far the card jumps). The loops stop with Roblox's Reduce Motion setting. The welcome's own times are in `client/Welcome.luau` (`PRESS`, `PAGE_OUT` / `PAGE_IN`, `HEAD_POP`, `COVER_IN` / `COVER_OUT`, `SEAT_WAIT`).
 
 # Daily case (`src/shared/CaseConfig.luau`, `Cases.luau`; server `CaseService`)
 

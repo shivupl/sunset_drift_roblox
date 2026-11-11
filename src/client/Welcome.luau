@@ -76,6 +76,27 @@ local MESSAGES: { [string]: string } = {
 	busy = "One moment, then try again",
 }
 
+-- Motion (the owner, 2026-11-11, of the starter car's reveal: "i really
+-- like the small effect/animations you have after you select the car ...
+-- continue to overall enhance the UI and fluidity of the whole
+-- experience"). Seconds.
+--   PRESS       a button dipping under a press and coming back.
+--   PAGE_OUT, PAGE_IN  a step's content leaving to the left and the next
+--               coming from the right (pageFrom: how far right it starts,
+--               as a share of the panel's width).
+--   HEAD_POP    the head's words landing when they announce something won.
+--   COVER_IN, COVER_OUT  the hand-off to the first drive: the screen goes
+--               dark as the panel leaves, and lifts once you are in the car
+--               (seatWait: how long it waits for that at most).
+local PRESS = TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local PAGE_OUT = TweenInfo.new(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+local PAGE_IN = TweenInfo.new(0.42, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+local PAGE_FROM = 0.3
+local HEAD_POP = TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+local COVER_IN = TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+local COVER_OUT = TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local SEAT_WAIT = 6
+
 local open = false
 
 function Welcome.isOpen(): boolean
@@ -118,12 +139,29 @@ local function button(parent: GuiObject, h: number, text: number, onClick: () ->
 	b.ScaleType = Enum.ScaleType.Slice
 	b.SliceCenter = Art.buttonSlice
 	b.SliceScale = h / Art.buttonH
+	-- From its middle, so it dips evenly under a press.
+	b.AnchorPoint = Vector2.new(0.5, 0.5)
+	b.Position = UDim2.fromScale(0.5, 0.5)
 	b.Size = UDim2.new(1, 0, 0, h)
 	local label = Kit.text(b, "Label", "", text, Enum.FontWeight.Heavy, true)
 	label.Size = UDim2.fromScale(1, 1)
 	label.TextXAlignment = Enum.TextXAlignment.Center
+	local dip = Instance.new("UIScale")
+	dip.Parent = b
 	b.Parent = parent
 	local live, base = false, Kit.C.greenTop
+	local function press(down: boolean)
+		TweenService:Create(dip, PRESS, { Scale = if down and live then Shelf.DOWN else 1 }):Play()
+	end
+	b.MouseButton1Down:Connect(function()
+		press(true)
+	end)
+	b.MouseButton1Up:Connect(function()
+		press(false)
+	end)
+	b.MouseLeave:Connect(function()
+		press(false)
+	end)
 	local function tint(over: boolean)
 		b.ImageColor3 = if live and over then base:Lerp(Color3.new(1, 1, 1), 0.18) else base
 	end
@@ -222,7 +260,11 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 	-- for what went wrong (nothing while all is well).
 	local headH = m.title + 8
 	local head = Kit.frame(body, "Head")
+	head.AnchorPoint = Vector2.new(0.5, 0.5)
+	head.Position = UDim2.new(0.5, 0, 0, headH / 2)
 	head.Size = UDim2.new(1, 0, 0, headH)
+	local headScale = Instance.new("UIScale")
+	headScale.Parent = head
 	local headList = Kit.list(head, false, 10, Enum.VerticalAlignment.Center)
 	headList.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	local title = Kit.text(head, "Title", "", m.title, Enum.FontWeight.Heavy, true)
@@ -234,35 +276,70 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 	arabic.AutomaticSize = Enum.AutomaticSize.X
 	arabic.Size = UDim2.fromScale(0, 1)
 	arabic.TextTruncate = Enum.TextTruncate.None
-	local function say(en: string, ar: string)
+	-- `won`: the words announce something won, and land with a pop.
+	local function say(en: string, ar: string, won: boolean?)
 		title.Text, arabic.Text = en, ar
+		if won and not still then
+			headScale.Scale = 1.2
+			TweenService:Create(headScale, HEAD_POP, { Scale = 1 }):Play()
+		end
 	end
 	-- The step's content, between the head and the button.
 	local footY = innerH - m.button
-	local stage = Kit.frame(body, "Stage")
-	stage.Position = UDim2.fromOffset(0, headH + m.gap)
-	stage.Size = UDim2.fromOffset(innerW, footY - m.gap - headH - m.gap)
 	local stageH = footY - m.gap - headH - m.gap
+	local host = Kit.frame(body, "StageHost")
+	host.Position = UDim2.fromOffset(0, headH + m.gap)
+	host.Size = UDim2.fromOffset(innerW, stageH)
 	local foot = Kit.frame(body, "Foot")
 	foot.Position = UDim2.fromOffset(0, footY)
 	foot.Size = UDim2.fromOffset(innerW, m.button)
-	local note = Kit.text(stage, "Note", "", if touch then 12 else 15, Enum.FontWeight.Bold, false, Parts.C.beacon)
-	note.AnchorPoint = Vector2.new(0.5, 1)
-	note.Position = UDim2.new(0.5, 0, 1, 0)
-	note.Size = UDim2.new(1, 0, 0, if touch then 16 else 20)
-	note.TextXAlignment = Enum.TextXAlignment.Center
-	note.ZIndex = 6
+	-- The step showing: a page in the host, with its line for what went
+	-- wrong (nothing while all is well).
+	local stage: Frame = nil :: any
+	local note: TextLabel = nil :: any
+	local pageSerial = 0
 
+	-- A new page for the next step: the one showing leaves to the left and
+	-- this comes in from the right. The host clips only while they pass
+	-- (a picked card steps out past its edge).
 	local function clear()
-		for _, c in stage:GetChildren() do
-			if c ~= note then
-				c:Destroy()
-			end
-		end
+		local old = stage
+		pageSerial += 1
+		local mine = pageSerial
+		local page = Kit.frame(host, "Stage")
+		page.Size = UDim2.fromScale(1, 1)
+		stage = page
+		local line = Kit.text(page, "Note", "", if touch then 12 else 15, Enum.FontWeight.Bold, false, Parts.C.beacon)
+		line.AnchorPoint = Vector2.new(0.5, 1)
+		line.Position = UDim2.new(0.5, 0, 1, 0)
+		line.Size = UDim2.new(1, 0, 0, if touch then 16 else 20)
+		line.TextXAlignment = Enum.TextXAlignment.Center
+		line.ZIndex = 6
+		note = line
 		for _, c in foot:GetChildren() do
 			c:Destroy()
 		end
-		note.Text = ""
+		if not old then
+			return
+		end
+		if still then
+			old:Destroy()
+			return
+		end
+		host.ClipsDescendants = true
+		local out = TweenService:Create(old, PAGE_OUT, { Position = UDim2.fromOffset(-innerW - 40, 0) })
+		out:Play()
+		out.Completed:Once(function()
+			old:Destroy()
+		end)
+		page.Position = UDim2.fromOffset(math.floor(innerW * PAGE_FROM), 0)
+		local into = TweenService:Create(page, PAGE_IN, { Position = UDim2.new() })
+		into:Play()
+		into.Completed:Once(function()
+			if pageSerial == mine then
+				host.ClipsDescendants = false
+			end
+		end)
 	end
 
 	-- A card that is picked with a tap: washed in `color`, grows a little
@@ -365,7 +442,7 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 			end
 			-- The car picked stands alone in a glow; the others go.
 			GarageSounds.play("buy")
-			say(`THE {string.upper(cars[id].displayName)} IS YOURS`, "مبروك")
+			say(`THE {string.upper(cars[id].displayName)} IS YOURS`, "مبروك", true)
 			act.root.Visible = false
 			for other, pick in picks do
 				if other ~= id then
@@ -540,7 +617,8 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 			shade.ZIndex = 5
 			TweenService:Create(shade, TweenInfo.new(0.3), { BackgroundTransparency = 0.35 }):Play()
 		end
-		say(shown(key), "لوحتك")
+		say(shown(key), "لوحتك", true)
+		Shelf.sweep(window, m.radius, 0.15, true)
 		local go = button(foot, m.button, m.buttonText, function()
 			finish()
 		end)
@@ -643,7 +721,7 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 				failed = true
 				note.Text = MESSAGES[reply.status] or MESSAGES.unavailable
 				-- Room for LATER beside ROLL.
-				act.root.Position = UDim2.fromScale(0.28, 0)
+				act.root.Position = UDim2.fromScale(0.64, 0.5)
 				act.root.Size = UDim2.new(0.72, 0, 0, m.button)
 				paint()
 			end
@@ -679,20 +757,58 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 		if not open then
 			return -- done already (Studio's skip during a step)
 		end
-		open = false
-		UserInputService.ModalEnabled = modalBefore
-		local out = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		TweenService:Create(blur, out, { Size = 0 }):Play()
-		gui:Destroy()
-		task.delay(out.Time, function()
-			blur:Destroy()
-		end)
 		local car = picked
-		if car then
-			spawn(car)
-		else
-			menu()
+		local function leave()
+			open = false
+			UserInputService.ModalEnabled = modalBefore
+			gui:Destroy()
+			blur:Destroy()
 		end
+		if not car or still then
+			-- Nothing to drive to (the plate only), or motion is reduced:
+			-- the welcome goes at once.
+			leave()
+			if car then
+				spawn(car)
+			else
+				menu()
+			end
+			return
+		end
+		-- The first drive. The panel sinks away as the screen goes dark; the
+		-- car is spawned under the dark (it drops onto its wheels and the
+		-- driver is seated there, unseen); the dark lifts once you are in
+		-- it, on the camera coming round the car (CameraRig.arrive).
+		for _, d in gui:GetDescendants() do
+			if d:IsA("GuiButton") and d ~= scrim then
+				d.Active = false
+			end
+		end
+		TweenService:Create(holder, COVER_IN, { Position = holder.Position + UDim2.fromOffset(0, 60) }):Play()
+		local dark = TweenService:Create(scrim, COVER_IN, { BackgroundTransparency = 0 })
+		dark:Play()
+		dark.Completed:Wait()
+		holder:Destroy()
+		blur.Size = 0
+		spawn(car)
+		local waited = 0
+		local function seated(): boolean
+			local character = player.Character
+			local hum = character and character:FindFirstChildOfClass("Humanoid")
+			return hum ~= nil and hum.SeatPart ~= nil
+		end
+		while not seated() and waited < SEAT_WAIT do
+			waited += task.wait(0.05)
+		end
+		-- A beat for the car to settle and the camera to take its place.
+		task.wait(0.25)
+		UserInputService.ModalEnabled = modalBefore
+		open = false
+		local lift = TweenService:Create(scrim, COVER_OUT, { BackgroundTransparency = 1 })
+		lift:Play()
+		lift.Completed:Wait()
+		gui:Destroy()
+		blur:Destroy()
 	end
 
 	-- Studio only: every Play there starts a new profile (the store is an

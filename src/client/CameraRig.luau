@@ -60,6 +60,12 @@ local current: Params? = nil
 local profileName = "normal"
 local lastState: VehicleState? = nil
 local lateralSign = 0 -- which side the lateral offset goes to, smoothed
+-- The first drive's arrival (camera.arrival): asked for by CameraRig.arrive
+-- before a car is spawned, used once by the next start; and how long of it
+-- is left to play.
+local arriveNext = false
+local arriveHold = 0
+local arriveLeft = 0
 local shakeTime = 0 -- seconds of simulated time, for the shake's noise
 local slideLook = 0 -- degrees the first-person view has turned into a slide
 local hidden = false -- the local character is hidden for first person
@@ -147,6 +153,12 @@ local function pickProfile(camCfg: typeof(ConfigLoader.current().camera)): strin
 	return if a > camCfg.driftProfileEnterDeg then "drift" else "normal"
 end
 
+-- The next car driven is an arrival (camera.arrival): the camera starts
+-- round by its nose and comes behind. Used once.
+function CameraRig.arrive()
+	arriveNext = true
+end
+
 function CameraRig.start(model: Model)
 	CameraRig.stop()
 	local chassis = model.PrimaryPart :: BasePart
@@ -168,6 +180,16 @@ function CameraRig.start(model: Model)
 	profileName = "normal"
 	lateralSign = 0
 	smoothedDir = flat(chassis.CFrame.LookVector)
+	arriveHold, arriveLeft = 0, 0
+	local arrival = cfg.camera.arrival
+	if arriveNext and arrival.yawDeg ~= 0 then
+		-- Begin round toward the car's nose; the follow below brings the
+		-- camera behind it.
+		smoothedDir = CFrame.Angles(0, math.rad(arrival.yawDeg), 0):VectorToWorldSpace(smoothedDir)
+		arriveHold = arrival.holdSeconds
+		arriveLeft = arrival.seconds
+	end
+	arriveNext = false
 	smoothedPos = chassis.Position - smoothedDir * ((current :: Params).distance / mps)
 		+ Vector3.yAxis * ((current :: Params).height / mps)
 	FreeLook.start()
@@ -202,7 +224,17 @@ function CameraRig.start(model: Model)
 				desired = blended.Unit
 			end
 		end
-		local dirAlpha = 1 - math.exp(-camCfg.directionLag * dt)
+		-- An arrival comes round at its own, slower rate.
+		local dirLag = camCfg.directionLag
+		if arriveHold > 0 then
+			-- It waits by the nose first.
+			arriveHold -= dt
+			dirLag = 0
+		elseif arriveLeft > 0 then
+			arriveLeft -= dt
+			dirLag = camCfg.arrival.rate
+		end
+		local dirAlpha = 1 - math.exp(-dirLag * dt)
 		local nextDir = smoothedDir:Lerp(desired, dirAlpha)
 		if nextDir.Magnitude > 0.1 then
 			smoothedDir = nextDir.Unit

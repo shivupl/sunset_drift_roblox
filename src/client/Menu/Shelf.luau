@@ -69,7 +69,9 @@ export type Model = {
 	tap: (target: GuiObject, scroll: ScrollingFrame?, onTap: () -> (), onDown: ((boolean) -> ())?) -> (),
 	busy: () -> boolean,
 }
-export type Built = { root: Frame, paint: () -> () }
+-- `celebrate`: the card `key` was just bought: it jumps, a glow opens
+-- behind it and a light crosses it once.
+export type Built = { root: Frame, paint: () -> (), celebrate: (key: string) -> () }
 
 -- A phone's and a PC's measures, drawing pixels.
 --   heroH, cardH   the top row's height and a drop card's.
@@ -90,7 +92,10 @@ local HERO_SHARE = 0.62
 --                and the pause between two.
 --   bob, bobPx   a hero dot's drift up and back, and how far.
 --   glow         the waiting case's glow, in and out.
-local MOTION = { stagger = 0.045, pop = 0.14, sweep = 1.1, sweepEvery = 3.4, bob = 1.9, bobPx = 3, glow = 1.3 }
+--   burst, burstGrow   the glow that opens from something just bought or
+--                won: how long it takes and how many times its size it ends.
+--   celebrate    how much bigger a card just bought jumps before it settles.
+local MOTION = { stagger = 0.045, pop = 0.14, sweep = 1.1, sweepEvery = 3.4, bob = 1.9, bobPx = 3, glow = 1.3, burst = 0.8, burstGrow = 3.2, celebrate = 1.12 }
 -- A card picked grows by GROW_PX on its longer side's every edge (so a
 -- wide hero and a small card step out the same distance, and neither
 -- leaves the shelf's INSET of room round the pieces); under a PC's
@@ -127,8 +132,9 @@ local function wash(o: GuiObject, color: Color3, depth: number)
 	g.Parent = o
 end
 
--- A light crossing a card, again and again.
-local function sweep(card: GuiObject, radius: number, delay: number)
+-- A light crossing a card, again and again (`once`: a single pass, for a
+-- moment that has just happened: a purchase, a pick).
+local function sweep(card: GuiObject, radius: number, delay: number, once: boolean?)
 	if calm() then
 		return
 	end
@@ -154,8 +160,34 @@ local function sweep(card: GuiObject, radius: number, delay: number)
 			local t = TweenService:Create(g, TweenInfo.new(MOTION.sweep, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { Offset = Vector2.new(1, 0) })
 			t:Play()
 			t.Completed:Wait()
+			if once then
+				s:Destroy()
+				return
+			end
 			task.wait(MOTION.sweepEvery)
 		end
+	end)
+end
+
+-- A glow that opens out from a point and is gone: the mark of something
+-- just won or bought (the welcome's car and plate, a store purchase). The
+-- owner, 2026-11-11, of the starter car's reveal: "i really like the small
+-- effect/animations you have after you select the car". `size`: where it
+-- starts, pixels; it grows to MOTION.burstGrow times that.
+local function burst(parent: GuiObject, at: UDim2, size: number, color: Color3, z: number?)
+	if calm() then
+		return
+	end
+	local g = Kit.image(parent, "Burst", Art.spot, color, 0.25)
+	g.AnchorPoint = Vector2.new(0.5, 0.5)
+	g.Position = at
+	g.Size = UDim2.fromOffset(size, size)
+	g.ZIndex = z or 0
+	local info = TweenInfo.new(MOTION.burst, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+	local t = TweenService:Create(g, info, { Size = UDim2.fromOffset(size * MOTION.burstGrow, size * MOTION.burstGrow), ImageTransparency = 1 })
+	t:Play()
+	t.Completed:Once(function()
+		g:Destroy()
 	end)
 end
 
@@ -233,6 +265,7 @@ end
 Shelf.calm = calm
 Shelf.wash = wash
 Shelf.sweep = sweep
+Shelf.burst = burst
 Shelf.tag = tag
 Shelf.POP = POP
 Shelf.DOWN = DOWN
@@ -542,7 +575,23 @@ function Shelf.build(parent: Frame, width: number, height: number?, model: Model
 		glow.Visible = cw2.kind ~= "plain"
 	end
 	paint()
-	return { root = root, paint = paint }
+	return {
+		root = root,
+		paint = paint,
+		celebrate = function(key: string)
+			for _, p in pieces do
+				if p.key == key then
+					local size = math.min(p.card.Size.X.Offset, p.card.Size.Y.Offset)
+					burst(scroll, p.card.Position, size, Parts.C.sodium, 0)
+					sweep(p.card, m.radius, 0, true)
+					if not still then
+						p.scale.Scale = MOTION.celebrate
+						TweenService:Create(p.scale, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 + p.grow }):Play()
+					end
+				end
+			end
+		end,
+	}
 end
 
 return Shelf

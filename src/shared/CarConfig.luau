@@ -846,6 +846,24 @@ local config = {
 	camera = {
 		positionLag = 8, -- 1/s, how fast the camera position catches up
 		directionLag = 4, -- 1/s, how fast the look direction catches up
+		-- The first drive's arrival (the welcome, 2026-11-11; the owner, of
+		-- the starter car's reveal: "continue to overall enhance the UI and
+		-- fluidity of the whole experience, including where the car starts").
+		-- The chase camera begins `yawDeg` round the car from behind it, so
+		-- the first thing a new player sees is their car's nose and the plate
+		-- they just rolled. It waits there `holdSeconds` (the welcome's dark
+		-- cover lifts in that time: Welcome's COVER_OUT), then comes round to
+		-- the driving view at `rate` (1/s, in place of directionLag) for
+		-- `seconds`. Once, after the welcome; every other spawn starts
+		-- behind the car as it always did. yawDeg 0 turns it off. A bigger
+		-- yawDeg starts further round the front; a lower rate makes the
+		-- swing slower; a longer hold shows the nose for longer.
+		arrival = {
+			yawDeg = 140,
+			holdSeconds = 1.2,
+			rate = 1.7,
+			seconds = 2.6,
+		},
 		profileBlendRate = 3, -- 1/s, how fast profile parameters cross-fade
 		minSpeedForSwingMps = 3, -- below this the camera ignores the velocity direction
 		driftProfileEnterDeg = 25, -- |drift angle| that switches to the drift profile

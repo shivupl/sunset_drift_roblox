@@ -115,6 +115,9 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 	-- next one slides its pieces in (the page has just come up).
 	local shelf: Shelf.Built? = nil
 	local introNext = false
+	-- The block just bought: the next shelf drawn (the one that shows it
+	-- OWNED) celebrates its card, and the stage its picture.
+	local bought: string? = nil
 	-- The store day the list was last built for: a new day builds it again.
 	local builtDay = -1
 	-- The wishlist's "back today" is said once a store day.
@@ -344,6 +347,7 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 		task.spawn(function()
 			local status = shopAction("testBuy", id)
 			if status == "done" then
+				bought = if Store.set(id) then SET .. id else id
 				shell.sound("buy")
 				shell.toast(`Studio: {name} granted (no Robux)`, "done")
 			else
@@ -500,6 +504,7 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 				}, function()
 					local status = shopAction("buySet", set.id)
 					if status == "done" then
+						bought = SET .. set.id
 						shell.sound("buy")
 						shell.toast(`Bought {set.name}`, "done")
 					else
@@ -527,6 +532,7 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 				}, function()
 					local status = cosmeticsAction("buy", item.id)
 					if status == "done" then
+						bought = item.id
 						shell.sound("buy")
 						shell.toast(`Bought {item.name}`, "done")
 					else
@@ -661,6 +667,11 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 				})
 				introNext = false
 				shelf = built
+				local won = bought
+				if won then
+					bought = nil
+					built.celebrate(won)
+				end
 				return { root = built.root, fills = true }
 			end
 		end,
@@ -742,6 +753,7 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 			end)
 
 			local drawn = ""
+			local drawnKey, drawnOwned = "", false
 			return {
 				refresh = function()
 					local key = picked()
@@ -750,6 +762,13 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 					if sig ~= drawn then
 						local first = drawn == ""
 						drawn = sig
+						-- The same block, owned now: it was just bought. A glow
+						-- opens behind the picture, as behind its card.
+						local ownedNow = if item then owns(item.id) elseif set then setOwned(set) else false
+						if key == drawnKey and ownedNow and not drawnOwned then
+							Shelf.burst(holder, picture.Position, if touch then 110 else 180, Parts.C.sodium, 0)
+						end
+						drawnKey, drawnOwned = key, ownedNow
 						for _, c in picture:GetChildren() do
 							if c:IsA("GuiObject") or c:IsA("UIGradient") then
 								c:Destroy()
@@ -778,6 +797,8 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 						end
 						if not first then
 							Parts.settle(picture, Parts.LIFT)
+							-- A light across it: a new thing is on the stand.
+							Shelf.sweep(picture, if ROUND[cat] then 999 else (if touch then 12 else 16), 0, true)
 						end
 					end
 					-- The clock: the server's, never the device's.
