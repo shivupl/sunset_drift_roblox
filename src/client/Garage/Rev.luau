@@ -11,7 +11,9 @@
 -- that is only tried on is heard before it is bought.
 --
 -- GaragePanel attaches it to each preview car and draws the button
--- (Rev.button); the view's lights follow the revs (GarageView.setGlow).
+-- (Rev.button). Sound only: the view's lights rose with the revs at first
+-- and that went with the garage's other light effects (the owner,
+-- 2026-11-11: "sparkles/light flashes etc" are "not great").
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -53,9 +55,6 @@ local climb = 0
 local wasDown = false
 local load = 0 -- the throttle the layers hear, eased
 local level = 0 -- the whole note's fade, 0 silent to 1
--- Called with the revs (0..1) every frame they change (the view's lights).
-local onRevs: ((revs: number) -> ())? = nil
-local lastRevs = -1
 
 local function down(): boolean
 	return held or os.clock() < blipUntil
@@ -122,14 +121,6 @@ local function step(dt: number)
 		v.sound.Volume = audio.masterVolume * exhaustVolume * math.sqrt(power) * (rest + (rev.gain - rest) * level)
 		v.sound.PlaybackSpeed = (rpm / v.refRpm) ^ audio.pitchExponent
 	end
-
-	if revs ~= lastRevs then
-		lastRevs = revs
-		local f = onRevs
-		if f then
-			f(revs)
-		end
-	end
 end
 
 -- Off the car: its sounds go, the revs are forgotten.
@@ -146,13 +137,6 @@ function Rev.detach()
 	table.clear(gains)
 	model, carId, lookOf = nil, nil, nil
 	held, blipUntil, climb, wasDown, load, level = false, 0, 0, false, 0, 0
-	if lastRevs ~= 0 then
-		lastRevs = 0
-		local f = onRevs
-		if f then
-			f(0)
-		end
-	end
 end
 
 -- On the turntable car `m` (a GarageView preview): `look` is what shows on
@@ -217,11 +201,6 @@ end
 -- The revs now, 0 at rest to 1.
 function Rev.revs(): number
 	return 1 - (1 - climb) * (1 - climb)
-end
-
--- `f` hears the revs whenever they change (0 once the car is gone).
-function Rev.watch(f: ((revs: number) -> ())?)
-	onRevs = f
 end
 
 -- The button: REV, held. Bottom left of `stage` (the room the layout

@@ -305,8 +305,6 @@ GarageConfig.bakedGlowSkip = { Fascia = true } :: { [string]: boolean }
 --   blipSeconds: an exhaust tip or flame tapped revs itself once, as if
 --     REV were held this long (ref: "auto-revs once (0.5 s blip)"); 0: no
 --     blip, only the pops.
---   glow: the view's lights are this much brighter at the top of the revs
---     (ref: "so the room breathes"); 0 turns that off.
 --   key: a PC holds this key.
 GarageConfig.rev = {
 	riseSeconds = 0.8,
@@ -317,33 +315,16 @@ GarageConfig.rev = {
 	gain = 1,
 	fadeSeconds = 0.08,
 	blipSeconds = 0.5,
-	glow = 0.25,
 	key = Enum.KeyCode.R,
 }
 
--- A part going on (ref §7, "Every change is animated ... in under 1
--- second"): the moment an item shows on the turntable car (tried on, fitted
--- or bought), a light crosses the part, sparks fall from it and the car's
--- outline flashes and fades. Nothing waits on it: the look is on the car
--- at once and a newer tap replaces the last one's lights.
---   glintSeconds: the light's pass across the part. On the whole car
---     (paint, finish) it runs nose to tail, so the colour reads as washed
---     on.
---   glintBrightness / glintRangeM / glintColor: the passing light.
---   glintSpanM: how far it travels on a close shot, centred on the part.
---   sparks: how many fall (ref: 8 to 12); 0: none.
---   outlineSeconds / outline: the outline's fade and where it starts (0 is
---     solid, 1 nothing; ref: 0.3 over 0.4 s).
-GarageConfig.swap = {
-	glintSeconds = 0.35,
-	glintBrightness = 3,
-	glintRangeM = 3.2,
-	glintColor = Color3.fromRGB(255, 236, 200), -- UITheme lens
-	glintSpanM = 1.4,
-	sparks = 10,
-	outlineSeconds = 0.4,
-	outline = 0.3,
-}
+-- A part going on is heard, by kind (swapSound). Its light across the
+-- part, sparks and outline flash (a `swap` table here, client
+-- Garage/SwapFx) were built and removed the same day: the owner,
+-- 2026-11-11, "the effects in the garage (sparkles/light flashes etc)" are
+-- "not great". So were the view's lights rising with the revs (rev.glow)
+-- and the tyre-smoke wipe on the way in and out (`wipe`: "the strange
+-- transitions are not great"); the plain fade (fadeSeconds) is back.
 -- What a part going on sounds like, by the panel's set (a GarageConfig.views
 -- id): a key of `sounds`. A set not listed plays `fit`, the impact wrench
 -- every fit had until now (ref §7: "rims get an air wrench ... paint a spray
@@ -381,7 +362,6 @@ GarageConfig.cantAfford = { px = 7, cycles = 3, seconds = 0.3 }
 --   tremblePx: the sealed card shakes this much while it charges, by
 --     tier (the card, not the camera: the owner had camera shake taken
 --     off the drive feels, 2026-11-10). 0: still.
---   sparks: how many fly from the card as it opens, by tier.
 --   popSeconds / outSeconds: the card's arrival and its going.
 --   boxSeconds: the daily case's shake before it opens.
 GarageConfig.reveal = {
@@ -391,25 +371,11 @@ GarageConfig.reveal = {
 	dim = 0.5,
 	dimFrom = "rare",
 	tremblePx = { common = 0, uncommon = 0, rare = 2, epic = 4, legendary = 6 } :: { [string]: number },
-	sparks = { common = 0, uncommon = 6, rare = 10, epic = 16, legendary = 26 } :: { [string]: number },
 	popSeconds = 0.32,
 	outSeconds = 0.18,
 	-- The daily case shakes this long before its lid goes and the reveal
 	-- plays (ref: "it shakes over 0.6 s, the lid bursts").
 	boxSeconds = 0.6,
-}
-
--- Entering and leaving behind tyre smoke (ref §10.4, "Smoke wipe"): smoke
--- rolls across the screen, the scene changes under it, and it clears.
---   coverSeconds / clearSeconds: across, and away (ref: 0.2 and 0.25).
---   puffs: how many clouds make the bank; more is denser and costs more.
---   color: the smoke. off = true goes back to the plain fade (fadeSeconds).
-GarageConfig.wipe = {
-	off = false,
-	coverSeconds = 0.22,
-	clearSeconds = 0.3,
-	puffs = 9,
-	color = Color3.fromRGB(196, 190, 180),
 }
 
 return GarageConfig

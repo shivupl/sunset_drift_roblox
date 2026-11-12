@@ -112,7 +112,6 @@ local CarArt = require(Client:WaitForChild("CarPicker"):WaitForChild("Art"))
 local GarageView = require(script.Parent:WaitForChild("GarageView"))
 local GarageSounds = require(script.Parent:WaitForChild("GarageSounds"))
 local Rev = require(script.Parent:WaitForChild("Rev"))
-local SwapFx = require(script.Parent:WaitForChild("SwapFx"))
 local Looks = script.Parent:WaitForChild("Looks")
 local Types = require(Looks:WaitForChild("Types"))
 local Parts = require(Looks:WaitForChild("Parts"))
@@ -1045,19 +1044,13 @@ local function autoPreview(slot: Category)
 	end
 end
 
--- A part has just gone on the turntable car (tried on, fitted, bought): its
--- sound by the set showing (GarageConfig.swapSound; `quiet`: none, the
--- purchase has its own), and the light over it (SwapFx, at the set's camera
--- shot).
-local function partOn(quiet: boolean?)
-	local v = currentView()
-	if not quiet then
-		GarageSounds.play(GarageConfig.swapSound[v.id] or "fit")
-	end
-	local m, at, along, span = GarageView.partSpot(v.shot)
-	if m and at and along and span then
-		SwapFx.play(m, at, along, span)
-	end
+-- A part has just gone on the turntable car (tried on or fitted): its
+-- sound by the set showing (GarageConfig.swapSound). A sound only: the
+-- light across the part, the sparks and the outline flash that came with it
+-- went the day they were built (the owner, 2026-11-11: "the effects in the
+-- garage (sparkles/light flashes etc)" are "not great").
+local function partOn()
+	GarageSounds.play(GarageConfig.swapSound[currentView().id] or "fit")
 end
 
 local function chooseItem(slot: Category, id: string)
@@ -1116,7 +1109,6 @@ local function chooseCar(id: string)
 	GarageSounds.play("tap")
 	previewing = nil
 	newEpoch()
-	SwapFx.stop()
 	GarageView.setCar(id)
 	previewModel = GarageView.preview()
 	carId = id
@@ -1187,10 +1179,9 @@ local function openSheet()
 			if status == "done" and inside and epoch == myEpoch then
 				GarageSounds.play("buy")
 				popCard(id)
-				-- Yours now (the server said so): the light over it on the
-				-- car, and its card by tier. An epic or better is answered
-				-- by the car itself: a rev, and the pops as it falls.
-				partOn(true)
+				-- Yours now (the server said so): its card by tier. An epic
+				-- or better is answered by the car itself: a rev, and the
+				-- pops as it falls.
 				local tier = Reveal.tierOf(id)
 				Reveal.item(id, entryOf(item).draw, {
 					onOpen = if tier == "epic" or tier == "legendary" then function()
@@ -1654,7 +1645,6 @@ local function onLeave()
 	inside = false
 	Players.LocalPlayer:SetAttribute(OPEN_ATTRIBUTE, nil)
 	Rev.detach()
-	SwapFx.stop()
 	-- Something tried on and not bought comes off with the view: say so
 	-- (ref §8.1).
 	if previewing ~= nil then
@@ -1780,10 +1770,6 @@ function GaragePanel.start(remotes: Folder)
 	GarageView.setLeaveButton(false)
 	GarageView.onEnter = onEnter
 	GarageView.onLeave = onLeave
-	-- The view's lights rise with the revs (GarageConfig.rev.glow).
-	Rev.watch(function(revs: number)
-		GarageView.setGlow(1 + GarageConfig.rev.glow * revs)
-	end)
 	bindInput()
 	-- A PC's keyboard (Looks/Keys). On MY CARS the arrows put each car on
 	-- the turntable as they reach it (it costs nothing); on the items they

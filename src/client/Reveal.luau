@@ -7,14 +7,16 @@
 -- How it plays: the screen dims (rare and up), a glow in the tier's colour
 -- builds where the card will be while a sealed card shakes (the charge,
 -- longer by tier: the wait is the point), then the card opens out with the
--- item on it, a light crosses it, sparks fly and the name pops. It is the
+-- item on it, a light crosses it and the name pops (sparks flew from it at
+-- first and went: the owner, 2026-11-11, of the day's effects: "sparkles/
+-- light flashes etc" are "not great"). It is the
 -- welcome's language (the owner, 2026-11-11: "i really like the small
 -- effect/animations you have after you select the car"): the thing won
 -- stands alone, a glow opens, a light sweeps, the words pop.
 --
 -- A tap anywhere jumps to the open card; a tap on the open card sends it
 -- away; left alone it goes after its hold. A tier seen before plays
--- shorter. Under Reduce Motion the card fades in, with no shake, sparks or
+-- shorter. Under Reduce Motion the card fades in, with no shake or
 -- sweep. A tier is told by its mark as well as its colour (ref §9: "never
 -- by colour alone"): a dot, a ring, a diamond, a star, a sun.
 local Players = game:GetService("Players")
@@ -391,25 +393,6 @@ function Reveal.show(info: Info)
 			tween(g, 0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, { Offset = Vector2.new(1, 0) }).Completed:Once(function()
 				sweep:Destroy()
 			end)
-			-- Sparks out from the card, in the tier's mark colour.
-			local rng = Random.new()
-			for _ = 1, cfg.sparks[tier] or 0 do
-				local s = math.floor(h * rng:NextNumber(0.018, 0.04))
-				local dot = Kit.frame(hit, "Spark", color:Lerp(Color3.new(1, 1, 1), 0.4), 0)
-				dot.AnchorPoint = Vector2.new(0.5, 0.5)
-				dot.Size = UDim2.fromOffset(s, s)
-				dot.Rotation = 45
-				dot.Position = UDim2.fromScale(0.5, 0.5)
-				local angle = rng:NextNumber(0, 2 * math.pi)
-				local far = h * rng:NextNumber(0.55, 1.05)
-				tween(dot, rng:NextNumber(0.45, 0.8), Enum.EasingStyle.Quint, Enum.EasingDirection.Out, {
-					Position = UDim2.new(0.5, math.cos(angle) * far, 0.5, math.sin(angle) * far * 0.8),
-					BackgroundTransparency = 1,
-					Rotation = 45 + rng:NextNumber(-90, 90),
-				}).Completed:Once(function()
-					dot:Destroy()
-				end)
-			end
 		end
 		local cb = info.onOpen
 		if cb then

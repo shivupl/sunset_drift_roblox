@@ -968,19 +968,17 @@ restyles before it were turned down):
 - **REV** (`Garage/Rev.luau`). A held button at the foot of the garage on every
   category, beside EXIT and away from BUY; a PC holds R. The turntable car's
   engine climbs in its own loops at the level of the exhaust showing (bought
-  or only tried on), the view's lights rise with it, and letting go from high
-  revs fires that exhaust's pops and flames. Tapping a tip or a flame revs the
+  or only tried on), and letting go from high revs fires that exhaust's pops
+  and flames. Tapping a tip or a flame revs the
   car once by itself. The tap-once REV on the EXHAUST row went.
-- **A part going on** (`Garage/SwapFx.luau`). Whenever an item shows on the car
-  (tried on, fitted, bought): its own sound (spray for paint and tint, a switch
-  for lamps, the wrench for wheels and exhaust), a light across the part,
-  sparks, and the car's outline flashing and fading. The look itself is on at
-  once; a newer tap replaces the lights, so browsing never waits.
+- **A part going on is heard.** Whenever an item shows on the car (tried on or
+  fitted): spray for paint and tint, a switch for lamps, the wrench for wheels
+  and exhaust (`GarageConfig.swapSound`).
 - **The reveal** (`src/client/Reveal.luau`). After the server says a thing is
   yours (a garage purchase, a store purchase, a Robux grant arriving, the daily
   case), a card of it comes up by tier: the screen dims, a glow in the tier's
   colour builds while a sealed card shakes, then it opens with the item, a
-  light crosses it, sparks fly and the name pops. Common and uncommon are short
+  light crosses it and the name pops. Common and uncommon are short
   and let taps through; rare and up take a tap to jump and another to dismiss.
   A tier seen before plays shorter. An epic or better bought in the garage is
   answered by the car: a rev and its pops.
@@ -1001,12 +999,18 @@ restyles before it were turned down):
   keeps the flat picture.
 - **Not enough cash.** BUY on the confirm sheet shakes the sheet with the error
   sound; the line already reads "Short N" in red.
-- **The smoke wipe.** Entering and leaving the garage, tyre smoke rolls across
-  as the screen darkens and on out as it clears (`GarageConfig.wipe`).
 - **Leaving with something tried on** says it came off.
 
-Under Reduce Motion: no smoke, no sparks, no passing light, no shake; the
-outline, the card and the sounds stay.
+Under Reduce Motion: no shake and no light across the card; the card and the
+sounds stay.
+
+**Built and removed the same day** (the owner, 2026-11-11: "the strange
+transitions are not great tbh, also the effects in the garage (sparkles/light
+flashes etc)"): tyre smoke wiping the garage in and out (the plain fade is
+back), the light, sparks and outline flash on a part going on, the view's
+lights rising with the revs, and sparks flying from the reveal card. Do not
+bring them back unasked: in the garage a change is heard and seen on the car,
+with nothing added over it.
 
 Not taken from the reference, and why: its palette and plate-shaped frames (a
 third restyle; the owner's call), flavour text on item cards (no small lines),

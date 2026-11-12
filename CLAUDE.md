@@ -19,7 +19,7 @@ A Roblox game about Saudi hajwala: highway drifting and two-wheel ("natl") drivi
 |---|---|---|
 | `src/server` | ServerScriptService/Server | Spawning, rigs, scoring, economy |
 | `src/server/World` | ServerScriptService/Server/World | The world build: RoadNetwork, Relief (terrain dunes and the shared `Relief.border` lookup), Fence, Scatter, DuneLife, Cityscape (skyline and aura), Station, Garage (the walk-in workshop), Lighting, City (`City/`) |
-| `src/client` | StarterPlayerScripts/Client | Input, camera, HUD, the menu (`Menu/`: CARS, the store's TODAY, PLATES, CASE and PASSES, SETTINGS; `Menu/Shelf` draws TODAY, `Menu/CarStage` your car on its stage), the reveal after anything becomes yours (`Reveal`), vehicle controller, effects, car looks (`CarCosmetics`), the garage view and panel (`Garage/`; `Garage/Looks` are the layouts both the menu and the garage draw through; `Garage/Rev` the held REV, `Garage/SwapFx` a part going on) |
+| `src/client` | StarterPlayerScripts/Client | Input, camera, HUD, the menu (`Menu/`: CARS, the store's TODAY, PLATES, CASE and PASSES, SETTINGS; `Menu/Shelf` draws TODAY, `Menu/CarStage` your car on its stage), the reveal after anything becomes yours (`Reveal`), vehicle controller, effects, car looks (`CarCosmetics`), the garage view and panel (`Garage/`; `Garage/Looks` are the layouts both the menu and the garage draw through; `Garage/Rev` the held REV) |
 | `src/shared` | ReplicatedStorage/Shared | CarConfig, CarCatalog, VehicleSim, VehicleRig, UITheme, CosmeticsConfig, GarageConfig, CarLook, tests |
 
 Where the settings live:
