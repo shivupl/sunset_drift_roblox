@@ -140,6 +140,9 @@ export type Ctx = {
 	info: (() -> string?)?,
 	second: (() -> string?)?,
 	stageless: (() -> boolean)?,
+	-- The page draws its own action in its form (PASSES: BUY sits under the
+	-- picked card), so the screen gives the form its foot's room too.
+	footless: (() -> boolean)?,
 }
 
 export type View = {

@@ -390,7 +390,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		if a == "buy" then
 			action.setKind("primary")
 			action.setEnabled(true)
-			action.setText(f.label or `{Loc.t("action.buy")}  <font face="Oswald" weight="bold">{Make.money(f.price)}</font>`)
+			action.setText(f.label or `{Loc.t("action.buy")}  {Make.money(f.price)}`)
 		elseif a == "drive" then
 			action.setKind("primary")
 			action.setEnabled(true)

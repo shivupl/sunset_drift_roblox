@@ -88,6 +88,8 @@ export type Page = {
 	-- `info`: a line beside the subject (how long a drop stays); `second`
 	-- and `secondAction`: a second button beside the action (TRY ON).
 	stageless: boolean?,
+	-- The form draws the page's action itself; the screen keeps no foot.
+	footless: boolean?,
 	info: (() -> string?)?,
 	second: (() -> string?)?,
 	secondAction: (() -> ())?,

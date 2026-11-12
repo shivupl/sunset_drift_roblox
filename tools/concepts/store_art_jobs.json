@@ -1,0 +1,26 @@
+{
+  "defaults": { "model": "recraft-ai/recraft-v4.1" },
+  "jobs": [
+    { "name": "pass_coins", "cutout": true, "out": "assets/generated/ui/store/pass_coins.png",
+      "what": "2x CASH pass art: a stack of gold palm coins",
+      "input": { "size": "1024x1024", "prompt": "Flat vector game icon, centred on a plain solid dark purple background: two neat stacks of thick round gold coins, one tall and one short, with two coins leaning against the front. Every coin face shows a simple embossed palm tree. Warm sand gold with a darker gold rim and soft flat shading, clean crisp edges, no outline glow, no sparkles, no text, no dollar signs, no shadow on the ground." } },
+    { "name": "pass_crown", "cutout": true, "out": "assets/generated/ui/store/pass_crown.png",
+      "what": "VIP pass art: a flat gold crown",
+      "input": { "size": "1024x1024", "prompt": "Flat vector game icon, centred on a plain solid dark purple background: a bold simple crown with three tall points and a thick band under it, in warm sand gold with two flat tones (a lighter left half and a darker right half on each point), clean crisp geometric edges, no jewels, no glow, no sparkles, no text, no shadow." } },
+    { "name": "perk_tag", "cutout": true, "out": "assets/generated/ui/store/perk_tag.png",
+      "what": "Perk icon: a price tag (15% off)",
+      "input": { "size": "1024x1024", "prompt": "A single flat solid icon centred on a plain solid dark purple background: a price tag tilted 45 degrees with one round hole, filled in one flat warm sand gold colour, thick simple shape, no outline, no text, no symbols on it, no shading, no glow, no shadow." } },
+    { "name": "perk_chat", "cutout": true, "out": "assets/generated/ui/store/perk_chat.png",
+      "what": "Perk icon: a chat bubble (VIP tag in chat)",
+      "input": { "size": "1024x1024", "prompt": "A single flat solid icon centred on a plain solid dark purple background: a rounded rectangular speech bubble with a small tail at the bottom left and three round dots cut out of its middle, filled in one flat warm sand gold colour, thick simple shape, no outline, no text, no shading, no glow, no shadow." } },
+    { "name": "perk_case", "cutout": true, "out": "assets/generated/ui/store/perk_case.png",
+      "what": "Perk icon: a toolbox (cash with the daily case)",
+      "input": { "size": "1024x1024", "prompt": "A single flat solid icon centred on a plain solid dark purple background: a simple toolbox seen from the front with a handle on top and one latch, filled in one flat warm sand gold colour, thick simple shape, no outline, no text, no shading, no glow, no shadow." } },
+    { "name": "perk_paint", "cutout": true, "out": "assets/generated/ui/store/perk_paint.png",
+      "what": "Perk icon: a paint bucket (the VIP paint)",
+      "input": { "size": "1024x1024", "prompt": "A single flat solid icon centred on a plain solid dark purple background: a tilted paint bucket pouring one drop of paint, filled in one flat warm sand gold colour, thick simple shape, no outline, no text, no shading, no glow, no shadow." } },
+    { "name": "perk_double", "cutout": true, "out": "assets/generated/ui/store/perk_double.png",
+      "what": "Perk icon: two coins (double cash)",
+      "input": { "size": "1024x1024", "prompt": "A single flat solid icon centred on a plain solid dark purple background: two round coins overlapping side by side, the front coin with a small palm tree cut out of its middle, filled in one flat warm sand gold colour, thick simple shape, no outline, no text, no dollar sign, no shading, no glow, no shadow." } }
+  ]
+}

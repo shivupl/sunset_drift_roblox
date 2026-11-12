@@ -3,10 +3,11 @@
 -- it was the 5 Nov STORE page's second sub-tab, beside cash packs that are
 -- gone: Robux buys looks and passes directly, never cash). 2x Cash and
 -- VIP, in the frame every screen shares.
---   * A pass is a poster (UI/Components/PosterCard, the overhaul,
---     2026-11-11): washed in its colour, what it gives listed on it, a line
---     each from ShopConfig's own numbers, its Robux along its foot. The
---     posters fill the store's screen; there is no stage.
+--   * A pass is a card (UI/Components/PassCard; the owner's picks of
+--     2026-11-12, concepts store_passes_A and C): its art (a stack of
+--     coins, a crown) beside its name, what it gives listed with an icon a
+--     line, from ShopConfig's own words and numbers, its Robux along its
+--     foot. The cards fill the store's panel; there is no stage.
 --   * BUY opens Roblox's own purchase prompt, which is the confirm: Roblox
 --     charges nothing without it. The pass lands when the server has seen
 --     it (ShopService), on the PassDouble / PassVip attributes.
@@ -34,14 +35,22 @@ local UI = Client:WaitForChild("UI")
 local Make = require(UI:WaitForChild("Make"))
 local Motion = require(UI:WaitForChild("Motion"))
 local Loc = require(UI:WaitForChild("Loc"))
-local PosterCard = require(UI:WaitForChild("Components"):WaitForChild("PosterCard"))
+local PassCard = require(UI:WaitForChild("Components"):WaitForChild("PassCard"))
+local Button = require(UI:WaitForChild("Components"):WaitForChild("Button"))
 
 local Passes = {}
 
--- The posters' gap and the room kept round them for a picked one's step
--- out, reference pixels; their height is the room the screen gives.
-local GAP = { touch = 10, pc = 16 }
-local INSET = 6
+-- The cards and BUY in the panel, measured off the concept (its panel's
+-- inner width is 955): the gap between the cards (a hairline down its
+-- middle), the room over them, the gap to BUY. BUY's height is ours, not
+-- the concept's 29: a finger needs Theme.minTarget.
+local LAYOUT = {
+	gap = 23 / 955,
+	top = 9 / 955,
+	buyGap = 13 / 955,
+	buyTouch = 44,
+	buyPc = 54,
+}
 
 local ORDER = { "double", "vip" }
 local ATTRIBUTE: { [string]: string } = { double = "PassDouble", vip = "PassVip" }
@@ -72,18 +81,22 @@ function Passes.any(): boolean
 	return #listed() > 0
 end
 
--- What a pass gives, a line each, from the numbers the server uses.
-local function perks(key: string): { string }
-	if key == "double" then
-		return { `{ShopConfig.doubleCashMultiplier}x cash from every slide` }
+-- Each pass's art.
+local ART: { [string]: string } = { double = Make.art.passCoins, vip = Make.art.passCrown }
+
+-- What a pass gives, a line each with its icon: 2x Cash in ShopConfig's own
+-- words, VIP from the numbers the server uses.
+local function perks(pass: ShopConfig.Pass): { PassCard.Line }
+	if pass.id == "double" then
+		return { { icon = Make.art.perkDouble, text = string.upper(pass.blurb) } }
 	end
 	local vip = ShopConfig.vip
 	local paint = CosmeticsConfig.find(vip.paint)
 	return {
-		`{vip.tag} tag in chat`,
-		`{math.floor(vip.discount * 100 + 0.5)}% off cars and parts`,
-		`+{Parts.money(vip.dailyCash)} cash with each daily case`,
-		`{if paint then paint.name else "VIP"} paint`,
+		{ icon = Make.art.perkChat, text = string.upper(`{vip.tag} tag in chat`) },
+		{ icon = Make.art.perkTag, text = `{math.floor(vip.discount * 100 + 0.5)}% OFF CARS AND PARTS` },
+		{ icon = Make.art.perkCase, text = `+{Parts.money(vip.dailyCash)} CASH WITH EVERY DAILY CASE` },
+		{ icon = Make.art.perkPaint, text = string.upper(`the {if paint then paint.name else "VIP"} paint`) },
 	}
 end
 
@@ -200,9 +213,9 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 			-- Roblox's prompt is the confirm; the grant is the server's.
 			MarketplaceService:PromptGamePassPurchase(player, pass.passId)
 		end,
+		-- Nothing at the foot but the action: the cards name the passes.
 		subject = function()
-			local pass = picked()
-			return if pass then string.upper(pass.name) else "PASSES", if pass then "PASS" else ""
+			return "", ""
 		end,
 		starred = function()
 			return nil
@@ -211,35 +224,49 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 		form = function()
 			return function(parent: Frame, width: number, _shade: boolean, _scroller: string?, height: number?): Types.Form
 				local touch = shell.touch()
-				local gap = if touch then GAP.touch else GAP.pc
 				local rtl = Loc.rtl()
 				local list = listed()
-				local n = math.max(#list, 1)
-				local h = math.max((height or 300) - 2 * INSET, 120)
+				local full = height or 300
 				local root = Make.frame(parent, "Passes")
-				root.Size = UDim2.fromOffset(width, height or h)
-				local cw = math.floor((width - 2 * INSET - gap * (n - 1)) / n)
-				type Piece = { id: string, poster: PosterCard.Poster }
+				root.Size = UDim2.fromOffset(width, full)
+				-- Two cards either side of a hairline, BUY under the picked
+				-- one and as wide as it (the concept's measures, as shares
+				-- of the panel's inner width).
+				local gap = math.floor(width * LAYOUT.gap + 0.5)
+				local top = math.floor(width * LAYOUT.top + 0.5)
+				local buyGap = math.floor(width * LAYOUT.buyGap + 0.5)
+				local buyH = if touch then LAYOUT.buyTouch else LAYOUT.buyPc
+				local cw = math.floor((width - gap) / 2)
+				local h = math.max(full - top - buyGap - buyH, 120)
+				local function cardX(i: number): number
+					local x = (i - 1) * (cw + gap)
+					return if rtl then width - x - cw else x
+				end
+				if #list > 1 then
+					local rule = Make.frame(root, "Rule", Theme.color.line, 0.2)
+					rule.Position = UDim2.fromOffset(math.floor(width / 2), top)
+					rule.Size = UDim2.fromOffset(1, h)
+				end
+				type Piece = { id: string, index: number, poster: PassCard.Card }
 				local pieces: { Piece } = {}
 				for i, pass in list do
 					local vip = pass.id == "vip"
-					local paint = CosmeticsConfig.find(ShopConfig.vip.paint)
-					local color = if vip and paint and paint.color then paint.color else Theme.color.gold
-					local poster = PosterCard.new(root, {
+					local poster = PassCard.new(root, {
 						width = cw,
 						height = h,
 						label = "PASS",
-						title = string.upper(pass.name),
-						color = color,
-						lines = perks(pass.id),
+						-- "2x CASH": the multiplier's x stays small, as the concept has it.
+						title = (string.gsub(string.upper(pass.name), "^(%d+)X ", "%1x ")),
+						-- The strip: the concept's green on 2x Cash, gold on VIP.
+						color = if vip then Theme.color.gold else Theme.color.owned,
+						art = ART[pass.id] or Make.art.passCoins,
+						lines = perks(pass),
 						rtl = rtl,
-						art = function() end,
 					})
 					poster.root.Name = "Card_" .. pass.id
-					local x = INSET + (i - 1) * (cw + gap)
-					poster.root.Position = UDim2.fromOffset(if rtl then width - x - cw else x, INSET)
+					poster.root.Position = UDim2.fromOffset(cardX(i), top)
 					Motion.arrive(poster.root, Vector2.new(0, Theme.slide * 0.6), (i - 1) * 0.04)
-					table.insert(pieces, { id = pass.id, poster = poster })
+					table.insert(pieces, { id = pass.id, index = i, poster = poster })
 					shell.tap(poster.root, nil, function()
 						if selected ~= pass.id then
 							selected = pass.id
@@ -248,6 +275,22 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 						end
 					end, poster.press)
 				end
+				local buy = Button.new(root, {
+					text = "",
+					kind = "primary",
+					width = cw,
+					height = buyH,
+					style = { font = Theme.type.button.font, size = math.floor(buyH * 0.44) },
+					sound = "",
+					onActivated = function()
+						if not shell.busy() then
+							shell.sound("tap")
+							page.action()
+						end
+					end,
+				})
+				buy.root.Name = "Buy"
+				local placed = false
 				local function paintNow()
 					if not root.Parent then
 						return
@@ -257,9 +300,21 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 						local mine = owns(p.id)
 						p.poster.set({
 							picked = p.id == selected,
-							word = if mine then "YOURS" else robux(if pass then pass.robux else 0),
-							wordKind = if mine then "yours" else "other",
+							word = if mine then "OWNED" else robux(if pass then pass.robux else 0),
+							owned = mine,
 						})
+						if p.id == selected then
+							local at = UDim2.fromOffset(cardX(p.index), top + h + buyGap)
+							if placed then
+								Motion.play(buy.root, Theme.motion.pick, { Position = at })
+							else
+								buy.root.Position = at
+								placed = true
+							end
+							buy.setKind(if mine then "secondary" else "primary")
+							buy.setEnabled(not mine)
+							buy.setText(if mine then "✓ YOURS" else `BUY {robux(if pass then pass.robux else 0)}`)
+						end
 					end
 				end
 				paintCards = paintNow
@@ -270,6 +325,8 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 		-- No stage: the posters say what each pass gives (the overhaul's
 		-- store screen, 2026-11-11).
 		stageless = true,
+		-- BUY is the form's own, under the picked card.
+		footless = true,
 		stage = function(_frame: Frame, _touch: boolean): Page.Stage
 			return { refresh = function() end, destroy = function() end }
 		end,

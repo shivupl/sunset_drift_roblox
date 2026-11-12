@@ -1048,10 +1048,18 @@ above the row (`GarageConfig.layoutLift`).
 
 **The store** (`client/UI/Screens/Store.luau`): laid out as the store
 references are, with no car on it (the owner: "use the refference images for
-store, garage obviously has car as hero but store? no need"). A header (✕,
-STORE المتجر, the tabs, the cash), the page's content, and a foot with what is
-picked (its name, chip, a gold line such as its clock, the wishlist star), a
-second button (TRY ON) and the action.
+store, garage obviously has car as hero but store? no need"). Its frame is
+the owner's pick of 2026-11-12, concept `store_passes_A` ("specifically make
+this uniform for all store tabs"), measured off the image (`FRAME`, shares of
+the frame's width): a slanted STORE المتجر block joined to the tabs as slanted
+blocks, the picked one light, block and tabs exactly as wide as the one dusk
+panel under them; the cash top right, level with the top row. There is no ×
+(the concept has none): the top row's lit STORE closes it, as a tap outside
+does. Inside the panel, the page's content and a foot with what is picked
+(its name, chip, a gold line such as its clock, the wishlist star), a second
+button (TRY ON) and the action; a page that draws its own action keeps no
+foot (`Page.footless`). The frame is 0.77 of a phone's width and 0.82 of a
+PC's, and its panel never taller than half its width.
 - TODAY (`Screens/StoreShelf.luau`): the week's set as a wide poster, the
   free case as a poster with a toolbox, the drops' clock, the day's drops as
   tall cards on glows of their rarity. The picked drop's clock is the foot's
@@ -1060,7 +1068,15 @@ second button (TRY ON) and the action.
   a PC) the price chips over a grid of plate cards.
 - CASE: the week as a track with a medal at day 7 over the toolbox on the
   feature panel; the odds as tier cards; SCRAP's items as cards.
-- PASSES: one poster per pass listing what it gives, its Robux along its foot.
+- PASSES (`Components/PassCard`, measured off the same concept: `K`): two
+  cards either side of a hairline. A strip of colour along the top (green on
+  2x Cash, gold on VIP), the art top left on a wash of that colour (a stack
+  of palm coins, a crown: concept `store_passes_C`'s art, in place of the
+  concept's painted cars, which were real makes), the name and PASS beside
+  it, what it gives a line each with a gold icon, the Robux along the foot,
+  the bottom corner cut. The picked card takes a light outline and BUY sits
+  under it, as wide as the card. BUY is 44 tall on a phone, not the
+  concept's 29: a finger needs it.
 
 **The car menu** (`client/UI/Screens/Cars.luau`): layout B of three the
 owner saw as mockups on a Design canvas ("Hajwala Car Menu", 2026-11-11: "B
@@ -1071,7 +1087,27 @@ filters (ALL, RWD, FWD, AWD, ★) over a grid of every car, three across. The
 action is BUY with the price, DRIVE THIS, or RESPAWN for the car you are in.
 The weight and length bars and the search box went.
 
-Two things learned building these, for the next screens:
+**The lettering** is Roboto Condensed bold italic for titles, tabs, buttons
+and numerals since 2026-11-12: it is what the picked concepts are set in, and
+the one of Roblox's own families that matches (tried beside Oswald, Titillium
+Web, Highway Gothic and Builder Sans). It was Montserrat heavy italic with
+Oswald numerals. One line each in `Theme` (`FAMILY`).
+
+**Concepts first** (the owner, 2026-11-11: "create a detailed concept through
+a generated image and then replicate that image exactly into roblox";
+2026-11-12: "match it 1:1"). `tools/concepts/replicate_concepts.py` makes the
+concepts with reference images attached and the art that ships (generated,
+cut out, trimmed by `trim.swift`, uploaded); `assets/generated/LOG.md` lists
+every run, the picks and the uploaded ids. A screen's measures are taken off
+its concept as shares, written as a table beside the code that uses them.
+
+Things learned building these, for the next screens:
+- **A card's coin is not named "Coin" in vain.** The top row keeps clear of
+  the cash by looking for a "Cash" frame and the "Coin" hanging off it; it
+  used to take any "Coin" on screen, and the overhaul's cards shrank the row
+  to its smallest (fixed 2026-11-12: a coin counts only inside a "Cash").
+- **The menu's gui starts under Roblox's top bar.** `ctx.topPx` is 0 there; a
+  piece level with the top row sits at a negative Y (the store's cash).
 - **Roblox's fonts have no ✕ or ⌕.** They draw as empty boxes. The close is ×;
   a search glass is an image (`Make.art.search`). ✓, ★ and ☆ do draw.
 - **A tap on a frame reaches the menu's tap-outside button.** The menu closes on

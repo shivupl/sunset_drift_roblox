@@ -77,18 +77,21 @@ Theme.plate = {
 	diamond = Color3.fromRGB(185, 242, 255),
 } :: { [string]: Color3 }
 
--- Type. Montserrat, heavy and italic, is the display face: the screens the
--- owner likes are set in it and it leans with the shapes (the spec's
--- default is Builder Sans for both; that is the body face here). Oswald
--- sets numerals: prices, cash, speed.
+-- Type. Roboto Condensed, bold and italic, is the display face and sets the
+-- numerals too: it is the lettering of the concepts the owner picked on
+-- 2026-11-12 ("replicate it as close as possible to the images ... match it
+-- 1:1"; of Roblox's own families it is the one that matches, tried beside
+-- Oswald, Titillium Web, Highway Gothic and Builder Sans). It was Montserrat
+-- heavy italic with Oswald numerals (2026-11-11). Builder Sans stays the
+-- body face. Roboto Condensed's heaviest weight is Bold.
 local FAMILY = {
-	display = "rbxasset://fonts/families/Montserrat.json",
+	display = "rbxasset://fonts/families/RobotoCondensed.json",
 	body = "rbxasset://fonts/families/BuilderSans.json",
-	number = "rbxasset://fonts/families/Oswald.json",
+	number = "rbxasset://fonts/families/RobotoCondensed.json",
 	-- Arabic: Roblox falls back to its own Arabic face for these code
 	-- points whatever family is asked for; named so one line changes it
 	-- once a face is picked on a device (the spec §10.2).
-	arabic = "rbxasset://fonts/families/Montserrat.json",
+	arabic = "rbxasset://fonts/families/RobotoCondensed.json",
 }
 export type TextStyle = { font: Font, size: number }
 local function style(family: string, weight: Enum.FontWeight, italic: boolean, size: number): TextStyle
@@ -98,14 +101,16 @@ end
 -- at a 1080-high screen, which is 5.8 at the phone reference: nothing here
 -- is under 10.
 Theme.type = {
-	hero = style(FAMILY.display, Enum.FontWeight.Heavy, true, 30), -- a screen's subject
-	title = style(FAMILY.display, Enum.FontWeight.ExtraBold, true, 18), -- a top bar's title, a card's name
-	button = style(FAMILY.display, Enum.FontWeight.Heavy, true, 16), -- the primary action
-	label = style(FAMILY.display, Enum.FontWeight.ExtraBold, true, 12), -- tabs, chips, small buttons
+	-- A condensed face reads smaller than Montserrat did at the same size:
+	-- these are about a sixth up on 2026-11-11's (30, 18, 16, 12).
+	hero = style(FAMILY.display, Enum.FontWeight.Bold, true, 34), -- a screen's subject
+	title = style(FAMILY.display, Enum.FontWeight.Bold, true, 21), -- a top bar's title, a card's name
+	button = style(FAMILY.display, Enum.FontWeight.Bold, true, 19), -- the primary action
+	label = style(FAMILY.display, Enum.FontWeight.Bold, true, 14), -- tabs, chips, small buttons
 	body = style(FAMILY.body, Enum.FontWeight.Medium, false, 13),
 	small = style(FAMILY.body, Enum.FontWeight.Bold, false, 11),
-	number = style(FAMILY.number, Enum.FontWeight.Bold, false, 14), -- prices
-	numberBig = style(FAMILY.number, Enum.FontWeight.Bold, false, 22), -- cash
+	number = style(FAMILY.number, Enum.FontWeight.Bold, true, 16), -- prices
+	numberBig = style(FAMILY.number, Enum.FontWeight.Bold, true, 24), -- cash
 	arabic = style(FAMILY.arabic, Enum.FontWeight.Bold, false, 14),
 } :: { [string]: TextStyle }
 

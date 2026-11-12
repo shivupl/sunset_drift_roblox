@@ -48,6 +48,9 @@ POLL_SECONDS = 3
 TIMEOUT_SECONDS = 300
 # Replicate answers 403 to urllib's default User-Agent (seen 2026-11-12); name ours.
 USER_AGENT = "concept-tool/1.0"
+# Cuts an asset out of its background (a job with "cutout": true). Official,
+# takes a URL; picked 2026-11-12 from a search of Replicate's removers.
+CUTOUT_MODEL = "bria/remove-background"
 
 
 def token() -> str:
@@ -111,38 +114,57 @@ def request(method: str, url: str, tok: str, body: dict | None = None, wait: boo
         raise RuntimeError(f"{method} {url}: {e.code} {e.read().decode(errors='replace')[:400]}") from None
 
 
+def wait_for(pred: dict, name: str, tok: str) -> str:
+    """Polls `pred` to its end and returns its first output's URL."""
+    start = time.time()
+    while pred["status"] in ("starting", "processing"):
+        if time.time() - start > TIMEOUT_SECONDS:
+            raise RuntimeError(f"{name}: timed out ({pred['id']})")
+        time.sleep(POLL_SECONDS)
+        pred = request("GET", f"{API}/predictions/{pred['id']}", tok)
+    if pred["status"] != "succeeded":
+        raise RuntimeError(f"{name}: {pred['status']} {pred.get('error')} ({pred['id']})")
+    return pred["output"] if isinstance(pred["output"], str) else pred["output"][0]
+
+
 def run_job(job: dict, defaults: dict, tok: str) -> tuple[dict, str, str]:
     model = job.get("model", defaults["model"])
     refs = [resolve(r) for r in job.get("refs", [])]
     missing = [str(r) for r in refs if not r.exists()]
     if missing:
         raise RuntimeError(f"missing refs: {missing}")
-    prompt = defaults.get("style", "") + "\n\n" + job["prompt"]
-    if refs:
-        prompt = defaults.get("refs_note", "") + "\n\n" + prompt
-    body = {"input": {
-        "prompt": prompt,
-        "aspect_ratio": job.get("aspect_ratio", defaults.get("aspect_ratio", "16:9")),
-        "resolution": defaults.get("resolution", "1K"),
-        "output_format": "png",
-        "image_input": [data_url(r) for r in refs],
-    }}
+    if "input" in job:
+        # Another model's own inputs, as written (a Recraft icon: prompt, size).
+        body = {"input": dict(job["input"])}
+    else:
+        prompt = defaults.get("style", "") + "\n\n" + job["prompt"]
+        if refs:
+            prompt = defaults.get("refs_note", "") + "\n\n" + prompt
+        body = {"input": {
+            "prompt": prompt,
+            "aspect_ratio": job.get("aspect_ratio", defaults.get("aspect_ratio", "16:9")),
+            "resolution": defaults.get("resolution", "1K"),
+            "output_format": "png",
+            "image_input": [data_url(r) for r in refs],
+        }}
     owner, name = model.split("/")
     pred = request("POST", f"{API}/models/{owner}/{name}/predictions", tok, body, wait=True)
-    start = time.time()
-    while pred["status"] in ("starting", "processing"):
-        if time.time() - start > TIMEOUT_SECONDS:
-            raise RuntimeError(f"{job['name']}: timed out ({pred['id']})")
-        time.sleep(POLL_SECONDS)
-        pred = request("GET", f"{API}/predictions/{pred['id']}", tok)
-    if pred["status"] != "succeeded":
-        raise RuntimeError(f"{job['name']}: {pred['status']} {pred.get('error')} ({pred['id']})")
-    url = pred["output"] if isinstance(pred["output"], str) else pred["output"][0]
+    url = wait_for(pred, job["name"], tok)
+    ids = pred["id"]
+    if job.get("cutout"):
+        # Background removal after (the brief): the first output's URL goes
+        # straight to the remover, so nothing is uploaded from here.
+        cut_owner, cut_name = CUTOUT_MODEL.split("/")
+        cut = request("POST", f"{API}/models/{cut_owner}/{cut_name}/predictions", tok,
+                      {"input": {"image_url": url}}, wait=True)
+        url = wait_for(cut, job["name"] + " cutout", tok)
+        ids += " + " + cut["id"]
+        model += " + " + CUTOUT_MODEL
     out = ROOT / job["out"]
     out.parent.mkdir(parents=True, exist_ok=True)
     with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": USER_AGENT}), timeout=120) as r:
         out.write_bytes(r.read())
-    return job, pred["id"], model
+    return job, ids, model
 
 
 def main() -> None:

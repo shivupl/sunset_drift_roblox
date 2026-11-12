@@ -4,7 +4,10 @@
 -- E, selection by inversion); the rest are quiet words. Vertical it is the
 -- garage's category rail, horizontal a screen's sub-tabs or bottom
 -- navigation. A tab may carry a second word (its Arabic), shown beside the
--- picked one only.
+-- picked one only. `slant` (a screen's main tabs, the store's: the owner's
+-- pick of 2026-11-12, concept store_passes_A) gives every tab its own
+-- slanted dark block, the picked one the light block in the same shape; a
+-- negative `gap` then nests the leaning edges.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
@@ -26,6 +29,8 @@ export type Props = {
 	gap: number?,
 	style: Theme.TextStyle?,
 	rtl: boolean?,
+	-- Each tab a slanted block (horizontal only).
+	slant: boolean?,
 	onPick: (id: string) -> (),
 }
 export type Bar = {
@@ -38,10 +43,19 @@ function TabBar.new(parent: Instance?, props: Props): Bar
 	local gap = props.gap or 4
 	local style = props.style or Theme.type.label
 	local root = Make.frame(parent, "TabBar")
-	local thumb = Make.frame(root, "Thumb", Theme.color.text, 0)
+	local slant = props.slant == true and not props.vertical
+	local thumb: GuiObject
+	if slant then
+		thumb = Make.slant(root, "Thumb", props.height, Theme.color.text)
+		-- Over the tabs' own blocks, under their words.
+		thumb.ZIndex = 2
+	else
+		local t = Make.frame(root, "Thumb", Theme.color.text, 0)
+		Make.corner(t, Theme.radius.sm)
+		thumb = t
+	end
 	thumb.Size = UDim2.fromOffset(props.width, props.height)
 	thumb.Visible = false
-	Make.corner(thumb, Theme.radius.sm)
 	if props.vertical then
 		-- A sunset bar down the block's leading edge marks the rail.
 		local bar = Make.frame(thumb, "Mark", Theme.color.accent, 0)
@@ -50,7 +64,7 @@ function TabBar.new(parent: Instance?, props: Props): Bar
 		bar.Size = UDim2.new(0, 4, 1, 0)
 	end
 
-	type Row = { id: string, button: TextButton, label: TextLabel, sub: TextLabel? }
+	type Row = { id: string, button: TextButton, label: TextLabel, sub: TextLabel?, back: ImageLabel? }
 	local rows: { Row } = {}
 	local picked: string? = nil
 
@@ -94,6 +108,10 @@ function TabBar.new(parent: Instance?, props: Props): Bar
 	local function set(tabs: { Tab })
 		for _, r in rows do
 			r.button:Destroy()
+			local back = r.back
+			if back then
+				back:Destroy()
+			end
 		end
 		table.clear(rows)
 		for i, t in tabs do
@@ -103,11 +121,17 @@ function TabBar.new(parent: Instance?, props: Props): Bar
 			b.AutoButtonColor = false
 			b.BackgroundTransparency = 1
 			b.Size = UDim2.fromOffset(props.width, props.height)
-			b.ZIndex = 2
+			b.ZIndex = if slant then 3 else 2
 			b.Parent = root
-			local padX = if props.vertical then 14 else 6
+			local back: ImageLabel? = nil
+			if slant then
+				local k = Make.slant(root, "Back_" .. t.id, props.height, Theme.color.panel, 0.08)
+				k.Size = UDim2.fromOffset(props.width, props.height)
+				back = k
+			end
+			local padX = if props.vertical then 14 elseif slant then Make.lean(props.height) + 4 else 6
 			local label = Make.text(b, "Label", t.label, style, Theme.color.textDim)
-			label.ZIndex = 2
+			label.ZIndex = if slant then 3 else 2
 			local sub: TextLabel? = nil
 			if t.sub and t.sub ~= "" and props.vertical then
 				-- The word, then its Arabic beside it on the picked tab.
@@ -137,7 +161,7 @@ function TabBar.new(parent: Instance?, props: Props): Bar
 					cap.Parent = label
 				end
 			end
-			local row: Row = { id = t.id, button = b, label = label, sub = sub }
+			local row: Row = { id = t.id, button = b, label = label, sub = sub, back = back }
 			table.insert(rows, row)
 			b.Activated:Connect(function()
 				Sound.play("tab")
@@ -154,6 +178,10 @@ function TabBar.new(parent: Instance?, props: Props): Bar
 		-- when it runs from the right).
 		for i, r in rows do
 			r.button.Position = place(i)
+			local back = r.back
+			if back then
+				back.Position = place(i)
+			end
 		end
 		local n = #rows
 		local along = n * (if props.vertical then props.height else props.width) + math.max(n - 1, 0) * gap

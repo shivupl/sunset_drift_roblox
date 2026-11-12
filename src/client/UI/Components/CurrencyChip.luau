@@ -1,7 +1,8 @@
 --!strict
--- The cash: the coin and the number, in a chip. The number counts to a new
--- value instead of jumping (the spec §6: "Count, don't jump"); the first
--- value shown lands at once.
+-- The cash: the coin and the number, on a slanted dark block (the owner's
+-- pick of 2026-11-12, concepts store_passes_A, garage_D and cars_C; it was a
+-- round pill). The number counts to a new value instead of jumping (the
+-- spec §6: "Count, don't jump"); the first value shown lands at once.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
@@ -18,17 +19,23 @@ export type Chip = {
 }
 
 function CurrencyChip.new(parent: Instance?, height: number): Chip
-	local root = Make.frame(parent, "Cash", Theme.color.ground, Theme.alpha.panel)
+	-- Named "Cash": the top row keeps clear of it (TopBar.cashLeft).
+	local root = Make.frame(parent, "Cash")
 	root.AutomaticSize = Enum.AutomaticSize.X
 	root.Size = UDim2.fromOffset(0, height)
-	Make.corner(root, Theme.radius.pill)
-	Make.stroke(root, Theme.color.gold, Theme.stroke.hair, 0.45)
-	Make.pad(root, 0, math.floor(height * 0.4), 0, 3)
-	Make.list(root, false, 6)
-	local coin = Make.image(root, "Coin", Make.art.coin)
+	Make.solid(root)
+	local back = Make.slant(root, "Back", height, Theme.color.panel, 0.08)
+	back.Size = UDim2.fromScale(1, 1)
+	local row = Make.frame(root, "Row")
+	row.AutomaticSize = Enum.AutomaticSize.X
+	row.Size = UDim2.fromOffset(0, height)
+	local lean = Make.lean(height)
+	Make.pad(row, 0, lean + 8, 0, lean + 2)
+	Make.list(row, false, 6)
+	local coin = Make.image(row, "Coin", Make.art.coin)
 	coin.LayoutOrder = 1
 	coin.Size = UDim2.fromOffset(height - 6, height - 6)
-	local number = Make.text(root, "Amount", "", Theme.type.numberBig, Theme.color.gold)
+	local number = Make.text(row, "Amount", "", Theme.type.numberBig, Theme.color.gold)
 	number.LayoutOrder = 2
 	number.AutomaticSize = Enum.AutomaticSize.X
 	number.Size = UDim2.fromOffset(0, height)

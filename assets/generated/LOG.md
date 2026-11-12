@@ -67,3 +67,32 @@ itself (jobs in `tools/concepts/*_jobs.json`) and appends a row here per run.
 | 2026-11-12 | google/nano-banana-2, 21:9 | gwgerksyv1rmy0d1svqaezhwww | ui/screens/store_today/store_today_C_alt3.png | the STORE, TODAY tab (the daily shelf): LAYOUT 3 'Big feature' (refs: store_today.jpg, Screenshot 2026-11-11 at 6.21.55 PM.png, Screenshot 2026-11-11 at 6.22.01 PM.png, Screenshot 2026-11-11 at 6.22.44 PM.png) |
 | 2026-11-12 | google/nano-banana-2, 21:9 | t4sy2hhyp1rmt0d1svqag1fjam | ui/screens/welcome/welcome_C_alt3.png | the WELCOME (choose your starter car): LAYOUT 3 'Three wide cards over the road' (refs: welcome.jpg, Screenshot 2026-11-11 at 6.23.46 PM.png, Screenshot 2026-11-11 at 6.23.50 PM.png, Screenshot 2026-11-11 at 6.22.44 PM.png) |
 | 2026-11-12 | google/nano-banana-2, 21:9 | nfsrs6z435rmw0d1svqba34bjw | ui/screens/store_passes/store_passes_D_alt4.png | the STORE, PASSES tab (two Robux passes): LAYOUT 4 'Compare' (refs: store_passes.jpg, Screenshot 2026-11-11 at 6.22.44 PM.png, Screenshot 2026-11-11 at 6.22.01 PM.png, Screenshot 2026-11-11 at 6.23.50 PM.png) |
+| 2026-11-12 | recraft-ai/recraft-v4.1 + bria/remove-background, None | 2k19te8759rmy0d1svzavyghxm + g8xs970r4drmr0d1svz94mdbt4 | ui/store/perk_tag.png | Perk icon: a price tag (15% off) (refs: none) |
+| 2026-11-12 | recraft-ai/recraft-v4.1 + bria/remove-background, None | 3es425g6vxrmt0d1svzafyvs84 + p9y01w8rxdrmt0d1svzb7w9v9g | ui/store/pass_crown.png | VIP pass art: a flat gold crown (refs: none) |
+| 2026-11-12 | recraft-ai/recraft-v4.1 + bria/remove-background, None | 4ntt7912f9rmr0d1svz89nwpn8 + 3gtx1s1jb5rmr0d1svzaqb9v74 | ui/store/perk_case.png | Perk icon: a toolbox (cash with the daily case) (refs: none) |
+| 2026-11-12 | recraft-ai/recraft-v4.1 + bria/remove-background, None | bd3nf9g74srmw0d1svzbhmvm8g + b5xs1y8tnhrmt0d1svzbgpqzqr | ui/store/pass_coins.png | 2x CASH pass art: a stack of gold palm coins (refs: none) |
+| 2026-11-12 | recraft-ai/recraft-v4.1 + bria/remove-background, None | m121xjr78drmw0d1svzb0tj1k0 + 5tak6x0q4xrmw0d1svz8jmghy0 | ui/store/perk_chat.png | Perk icon: a chat bubble (VIP tag in chat) (refs: none) |
+| 2026-11-12 | recraft-ai/recraft-v4.1 + bria/remove-background, None | p53v7q141srmw0d1svzbt2x2nw + m7z4cc9jvxrmr0d1svzbpn9ghw | ui/store/perk_paint.png | Perk icon: a paint bucket (the VIP paint) (refs: none) |
+| 2026-11-12 | recraft-ai/recraft-v4.1 + bria/remove-background, None | xy86pn96sxrmt0d1svz9b32hsw + v0f445hny5rmw0d1svz8ccm1rr | ui/store/perk_double.png | Perk icon: two coins (double cash) (refs: none) |
+
+## Shipped art (uploaded to Roblox under the owner's account)
+
+Each was generated above (`ui/store/*.png`), cut out, trimmed with `tools/concepts/trim.swift`
+into `ui/store/final/`, and uploaded through Studio. The ids are in `src/client/UI/Make.luau`.
+
+| File | Asset | Used for |
+|---|---|---|
+| ui/store/final/pass_coins.png | rbxassetid://129126996241138 | 2x Cash pass art |
+| ui/store/final/pass_crown.png | rbxassetid://72153880763680 | VIP pass art |
+| ui/store/final/perk_double.png | rbxassetid://78863153792918 | pass line icon (white, tinted) |
+| ui/store/final/perk_chat.png | rbxassetid://104557016332469 | pass line icon |
+| ui/store/final/perk_tag.png | rbxassetid://106404227933274 | pass line icon |
+| ui/store/final/perk_case.png | rbxassetid://134260433593992 | pass line icon |
+| ui/store/final/perk_paint.png | rbxassetid://124319055545302 | pass line icon |
+| ui/store/final/corner_cut.png | rbxassetid://132429211630014 | a card's cut corner (drawn, not generated) |
+
+## The owner's picks (2026-11-12), kept in `ui/picks/`
+
+store_passes_A (the store's frame, "uniform for all store tabs") with store_passes_C's art;
+store_today_B with store_today_D; cars_C; garage_D (phone; the PC keeps its layout, restyled).
+"replicate it as close as possible to the images", "match it 1:1".

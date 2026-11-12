@@ -18,8 +18,20 @@ Make.art = {
 	coin = "rbxassetid://117391161025187",
 	-- A magnifying glass (white, tinted): Roblox's fonts have no glyph for it.
 	search = "rbxassetid://81747364737978",
+	-- The passes' art and what-you-get icons (generated 2026-11-12:
+	-- assets/generated/LOG.md, tools/concepts/store_art_jobs.json). The art
+	-- is in its own gold; the icons are white, tinted here.
+	passCoins = "rbxassetid://129126996241138",
+	passCrown = "rbxassetid://72153880763680",
+	perkDouble = "rbxassetid://78863153792918",
+	perkChat = "rbxassetid://104557016332469",
+	perkTag = "rbxassetid://106404227933274",
+	perkCase = "rbxassetid://134260433593992",
+	perkPaint = "rbxassetid://124319055545302",
+	-- A white right triangle, its right angle bottom right: a card's cut
+	-- corner, tinted the colour of what is behind the card.
+	cornerCut = "rbxassetid://132429211630014",
 }
-
 function Make.frame(parent: Instance?, name: string, color: Color3?, transparency: number?): Frame
 	local f = Instance.new("Frame")
 	f.Name = name
@@ -103,6 +115,21 @@ function Make.scale(o: GuiObject): UIScale
 	local s = Instance.new("UIScale")
 	s.Parent = o
 	return s
+end
+
+-- How far a slanted shape of this height leans (the 9-slice's own lean:
+-- 22 px over its 104): neighbours overlap by this to sit edge to edge.
+function Make.lean(height: number): number
+	return math.floor(height * 22 / Make.art.slantHeight + 0.5)
+end
+
+-- The slanted shape as a background, tinted: a title block, a tab, a chip.
+function Make.slant(parent: Instance?, name: string, height: number, color: Color3, transparency: number?): ImageLabel
+	local i = Make.image(parent, name, Make.art.slant, color, transparency)
+	i.ScaleType = Enum.ScaleType.Slice
+	i.SliceCenter = Make.art.slantSlice
+	i.SliceScale = height / Make.art.slantHeight
+	return i
 end
 
 -- Marks `o` as part of a screen, not empty space: the menu closes on a

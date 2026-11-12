@@ -407,7 +407,15 @@ local function cashLeft(): number?
 	for _, screen in pg:GetChildren() do
 		if screen:IsA("ScreenGui") and screen.Enabled and screen ~= g then
 			for _, d in screen:GetDescendants() do
-				if d:IsA("GuiObject") and (d.Name == "Cash" or d.Name == "Coin") and d.Visible and d.AbsoluteSize.X > 0 then
+				-- A coin counts only when it hangs off a cash (its parent or
+				-- the row it sits in): the overhaul's cards carry coins of
+				-- their own, and the row shrank to clear the leftmost of
+				-- them (seen 2026-11-12, the store and the car menu).
+				local parent = d.Parent
+				local hangs = d.Name == "Coin"
+					and parent ~= nil
+					and (parent.Name == "Cash" or (parent.Parent ~= nil and parent.Parent.Name == "Cash"))
+				if d:IsA("GuiObject") and (d.Name == "Cash" or hangs) and d.Visible and d.AbsoluteSize.X > 0 then
 					local x = d.AbsolutePosition.X
 					if not left or x < left then
 						left = x
