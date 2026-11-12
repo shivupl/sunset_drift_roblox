@@ -196,7 +196,7 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 	local sideX = W - m.pad - sideW
 	local actionH = math.clamp(math.floor(H * K.action), m.actionMin, 68)
 	-- A picked poster steps out a little: the gap to the action allows it.
-	local caseH = H - 2 * m.pad - actionH - m.gap - 4
+	local caseH = H - 2 * m.pad - actionH - m.gap - 8
 	local leftW = sideX - m.gap - m.pad
 	local setW = math.min(leftW, math.floor(W * K.set))
 	local setH = math.clamp(math.floor(H * K.setH), m.setH[1], m.setH[2])

@@ -1341,8 +1341,17 @@ end
 -- PC the frame round the car, on a phone the side panel (the owner's pick
 -- of 2026-11-12, concept garage_D: "for phone this looks awsoem - pc i think
 -- i like what we have").
+-- A phone keeps both frames for now, the side panel first (the owner,
+-- 2026-11-12: "put both this one and the previous one for me to swithc
+-- between in the mean time"): LAYOUT in either goes to the other. The choice
+-- is the LocalPlayer attribute GarageFrame ("side" or "row"), for the
+-- session.
+local FRAME_ATTRIBUTE = "GarageFrame"
 local function layout(): Types.Layout
-	return if UIKit.isTouch() then GarageScreen.side else GarageScreen.layout
+	if UIKit.isTouch() and player:GetAttribute(FRAME_ATTRIBUTE) ~= "row" then
+		return GarageScreen.side
+	end
+	return GarageScreen.layout
 end
 
 local function setCollapsed(c: boolean)
@@ -1363,6 +1372,12 @@ local buildView: (snap: boolean, still: boolean?) -> ()
 -- built again by the attribute's change (GaragePanel.start).
 local function nextLayout()
 	if sheet then
+		return
+	end
+	if UIKit.isTouch() then
+		-- A phone's two frames of the garage (FRAME_ATTRIBUTE).
+		player:SetAttribute(FRAME_ATTRIBUTE, if player:GetAttribute(FRAME_ATTRIBUTE) == "row" then "side" else "row")
+		GarageSounds.play("tab")
 		return
 	end
 	local nxt = Layouts.advance()
@@ -1818,6 +1833,11 @@ function GaragePanel.start(remotes: Folder)
 	-- A layout picked here, in the menu or in Settings: every screen
 	-- follows it.
 	player:GetAttributeChangedSignal(Layouts.ATTRIBUTE):Connect(function()
+		if inside then
+			buildView(false)
+		end
+	end)
+	player:GetAttributeChangedSignal(FRAME_ATTRIBUTE):Connect(function()
 		if inside then
 			buildView(false)
 		end

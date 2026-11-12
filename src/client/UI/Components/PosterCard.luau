@@ -90,11 +90,13 @@ function PosterCard.new(parent: Instance?, props: Props): Poster
 	label.TextXAlignment = align
 	local title = Make.text(root, "Title", props.title, Theme.type.hero)
 	title.TextSize = titleSize
-	title.Position = UDim2.fromOffset(pad, pad + 12)
+	-- Without a label the title takes its place.
+	local labelH = if props.label == "" then 0 else 12
+	title.Position = UDim2.fromOffset(pad, pad + labelH)
 	title.Size = UDim2.new(1, -2 * pad, 0, titleSize + 6)
 	title.TextXAlignment = align
 	local clock = Make.text(root, "Clock", "", Theme.type.label, Theme.color.gold)
-	clock.Position = UDim2.fromOffset(pad, pad + 18 + titleSize)
+	clock.Position = UDim2.fromOffset(pad, pad + labelH + 6 + titleSize)
 	clock.Size = UDim2.new(1, -2 * pad, 0, 14)
 	clock.TextXAlignment = align
 
@@ -110,7 +112,7 @@ function PosterCard.new(parent: Instance?, props: Props): Poster
 	-- (seen 2026-11-11).
 	local lines = props.lines
 	local wide = w >= h * 1.5 and not (lines and #lines > 0)
-	local top = pad + 36 + titleSize
+	local top = pad + labelH + 24 + titleSize
 	local middle = Make.frame(root, "Art")
 	if wide then
 		local artW = math.floor(w * 0.5) - pad
@@ -152,11 +154,20 @@ function PosterCard.new(parent: Instance?, props: Props): Poster
 	end
 
 	-- The foot: the name's price (or what it is to you), a chip beside it.
-	local foot = Make.frame(root, "Foot", Theme.color.ground, 0.35)
-	foot.AnchorPoint = Vector2.new(0, 1)
-	foot.Position = UDim2.fromScale(0, 1)
-	foot.Size = UDim2.new(1, 0, 0, footH)
-	local row = Make.frame(foot, "Row")
+	-- Its fill is a rounded block taller than the foot, cut off square at the
+	-- foot's top: so the strip's bottom corners follow the card's (a square
+	-- strip stuck out past them, plain once the picked one turned light: the
+	-- owner's phone, 2026-11-12; Roblox does not clip to a rounded corner).
+	local footBox = Make.frame(root, "Foot")
+	footBox.AnchorPoint = Vector2.new(0, 1)
+	footBox.Position = UDim2.fromScale(0, 1)
+	footBox.Size = UDim2.new(1, 0, 0, footH)
+	footBox.ClipsDescendants = true
+	local foot = Make.frame(footBox, "Fill", Theme.color.ground, 0.35)
+	foot.Position = UDim2.fromOffset(0, -Theme.radius.lg)
+	foot.Size = UDim2.new(1, 0, 1, Theme.radius.lg)
+	Make.corner(foot, Theme.radius.lg)
+	local row = Make.frame(footBox, "Row")
 	row.AnchorPoint = Vector2.new(if rtl then 1 else 0, 0.5)
 	row.Position = UDim2.new(if rtl then 1 else 0, if rtl then -pad else pad, 0.5, 0)
 	row.AutomaticSize = Enum.AutomaticSize.X

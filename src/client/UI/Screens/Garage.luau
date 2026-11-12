@@ -131,8 +131,29 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	exit.root.Name = "Exit"
 	exit.root.Position = UDim2.fromOffset(X(0, exitW) - (if rtl then m.margin * 2 else 0), 0)
 
+	-- On a phone, LAYOUT beside it: to the garage's other frame (the side
+	-- panel), while a phone keeps both (the owner, 2026-11-12).
+	local swapW = 0
+	if touch then
+		swapW = 84
+		local swap = Button.new(top, {
+			text = Loc.t("garage.layout", nil, "LAYOUT"),
+			kind = "quiet",
+			width = swapW,
+			height = m.top,
+			style = Theme.type.label,
+			onActivated = function()
+				if not ctx.busy() then
+					ctx.act.nextLayout()
+				end
+			end,
+		})
+		swap.root.Name = "Layout"
+		swap.root.Position = UDim2.fromOffset(X(exitW + 2, swapW) - (if rtl then m.margin * 2 else 0), 0)
+		swapW += 2
+	end
 	-- The place (small, in both languages), then the car and its drive.
-	local titleX = exitW + m.gap + 4
+	local titleX = exitW + swapW + m.gap + 4
 	local titles = Make.frame(top, "Titles")
 	titles.AnchorPoint = Vector2.new(if rtl then 1 else 0, 0)
 	titles.Position = UDim2.new(if rtl then 1 else 0, if rtl then -titleX else titleX, 0, 0)
@@ -191,6 +212,8 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	scroll.CanvasSize = UDim2.new()
 	scroll.ScrollBarThickness = if touch then 0 else 3
 	scroll.ScrollBarImageColor3 = Theme.color.gold
+	-- At 0 thick a hairline still draws: cleared on a phone.
+	scroll.ScrollBarImageTransparency = if touch then 1 else 0
 	scroll.ElasticBehavior = Enum.ElasticBehavior.WhenScrollable
 	scroll.Parent = strip
 	local list = Make.list(scroll, false, m.gap, rtl)
@@ -521,6 +544,7 @@ local SIDE = {
 	iconSize = 26,
 	exitW = 104,
 	exitH = 40,
+	swapH = 34,
 	cols = 3,
 	-- A banner's card or a car's: two across.
 	wideCols = 2,
@@ -554,9 +578,13 @@ local function buildSide(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local panelX = room.X - panelW
 	local innerW = panelW - 2 * m.pad
 	local panel = Make.frame(root, "Panel", Theme.color.block, Theme.alpha.block)
-	-- Past the screen's top, foot and side: the panel is its whole edge.
+	-- Past the screen's top, foot and side: the panel is its whole edge, out
+	-- through a notch's strip too (the gui stops at the safe area, and
+	-- clipped the panel there with the world showing beside it: the owner's
+	-- phone, 2026-11-12; UIKit.edgeToEdge has the story).
+	gui.ClipToDeviceSafeArea = false
 	panel.Position = UDim2.fromOffset(panelX, -up)
-	panel.Size = UDim2.fromOffset(panelW + 80, room.Y + up + 80)
+	panel.Size = UDim2.fromOffset(panelW + room.X, room.Y + up + room.Y)
 	panel.ZIndex = 2
 	Make.solid(panel)
 	-- What stands in the panel, in the root's own measure.
@@ -647,16 +675,13 @@ local function buildSide(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	action.root.Name = "Action"
 	action.root.Position = UDim2.fromOffset(m.pad + revW + 2, footY)
 
-	-- The items: a grid that scrolls.
-	local gridY = subY + m.subH + m.gap
-	local gridH = footY - m.gap - gridY
+	-- The items: a grid that scrolls, under the sub-tabs' row (or in its
+	-- place, when a category has nothing to put on it: `fill`).
 	local inset = 5
 	local grid = Instance.new("ScrollingFrame")
 	grid.Name = "Grid"
 	grid.BackgroundTransparency = 1
 	grid.BorderSizePixel = 0
-	grid.Position = UDim2.fromOffset(m.pad - inset, gridY)
-	grid.Size = UDim2.fromOffset(innerW + 2 * inset, gridH)
 	grid.ScrollingDirection = Enum.ScrollingDirection.Y
 	grid.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	grid.CanvasSize = UDim2.new()
@@ -668,8 +693,6 @@ local function buildSide(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	cells.CellPadding = UDim2.fromOffset(m.gap, m.gap)
 	cells.Parent = grid
 	Make.pad(grid, inset, inset, inset, inset)
-	-- Two rows in sight.
-	local cardH = math.floor((gridH - 2 * inset - m.gap) / 2)
 
 	-- The rail: a tile a category, tucked under the panel's edge.
 	type Tile = { id: string, button: TextButton, icon: ImageLabel, label: TextLabel }
@@ -725,7 +748,7 @@ local function buildSide(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- EXIT, on the left under Roblox's buttons.
 	local exit = Button.new(root, {
 		text = "‹  " .. Loc.t("garage.exit"),
-		kind = "quiet",
+		kind = "block",
 		width = m.exitW,
 		height = m.exitH,
 		style = Theme.type.button,
@@ -737,6 +760,21 @@ local function buildSide(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	})
 	exit.root.Name = "Exit"
 	exit.root.Position = UDim2.fromOffset(4, m.top + 4)
+	-- LAYOUT, under it: to the garage's other frame, while a phone keeps both.
+	local swap = Button.new(root, {
+		text = Loc.t("garage.layout", nil, "LAYOUT"),
+		kind = "block",
+		width = m.exitW,
+		height = m.swapH,
+		style = Theme.type.label,
+		onActivated = function()
+			if not ctx.busy() then
+				ctx.act.nextLayout()
+			end
+		end,
+	})
+	swap.root.Name = "Layout"
+	swap.root.Position = UDim2.fromOffset(4, m.top + 4 + m.exitH + 6)
 
 	-- The car's room: everything left of the rail.
 	local stage = Make.frame(root, "Stage")
@@ -788,9 +826,19 @@ local function buildSide(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			bar.set(subTabs)
 			subs = bar
 		end
+		local noted = (ctx.note() or "") ~= ""
 		note.Visible = #defs <= 1
 		note.Position = UDim2.fromOffset(m.pad, subY)
 		note.Size = UDim2.fromOffset(rowW, m.subH)
+		-- With nothing on that row (MY CARS: no sub-tabs, no note, no SHOP
+		-- PLATES) the grid takes it: it stood empty over the cards on the
+		-- owner's phone (2026-11-12). Two rows in sight either way.
+		local rowUsed = #defs > 1 or extra == "shop" or noted
+		local gridY = if rowUsed then subY + m.subH + m.gap else subY
+		local gridH = footY - m.gap - gridY
+		grid.Position = UDim2.fromOffset(m.pad - inset, gridY)
+		grid.Size = UDim2.fromOffset(innerW + 2 * inset, gridH)
+		local cardH = math.floor((gridH - 2 * inset - m.gap) / 2)
 
 		local entries = ctx.entries()
 		local first = entries[1]
@@ -807,6 +855,9 @@ local function buildSide(gui: ScreenGui, ctx: Types.Ctx): Types.View
 				draw = e.draw,
 				round = e.shape == "swatch",
 				wide = e.shape == "wide" or e.shape == "car",
+				-- A car's photo as big as its card lets it be.
+				big = e.shape == "car",
+				still = true,
 			})
 			card.root.Name = "Item_" .. e.key
 			card.root.LayoutOrder = i
@@ -897,6 +948,7 @@ local function buildSide(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			Motion.arrive(piece, Vector2.new(Theme.slide, 0))
 		end
 		Motion.arrive(exit.root, Vector2.new(-Theme.slide, 0))
+		Motion.arrive(swap.root, Vector2.new(-Theme.slide, 0))
 	end
 
 	return {
@@ -904,7 +956,7 @@ local function buildSide(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		stage = stage,
 		revSlot = revSlot,
 		scale = s,
-		barFoot = m.top + m.exitH + 14,
+		barFoot = m.top + m.exitH + m.swapH + 20,
 		setCash = cash.set,
 		fill = fill,
 		refresh = refresh,

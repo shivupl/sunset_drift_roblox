@@ -17,7 +17,7 @@ local Hover = require(UI.Parent:WaitForChild("Hover"))
 
 local Button = {}
 
-export type Kind = "primary" | "secondary" | "quiet" | "light"
+export type Kind = "primary" | "secondary" | "quiet" | "light" | "block"
 export type Props = {
 	text: string,
 	kind: Kind?,
@@ -48,18 +48,24 @@ local FILL: { [string]: Color3 } = {
 	-- The light block with dark words (the car menu's CUSTOMIZE, concept
 	-- cars_C): a second action that must read over a picture.
 	light = Theme.color.text,
+	-- A header's dark block, all but solid (the phone garage's EXIT: the
+	-- see-through quiet one was lost over the garage's wall sign, the
+	-- owner's phone 2026-11-12).
+	block = Theme.color.block,
 }
 local OVER: { [string]: Color3 } = {
 	primary = Theme.color.accentHi,
 	secondary = Theme.color.line,
 	quiet = Theme.color.panelHi,
 	light = Color3.new(1, 1, 1),
+	block = Theme.color.panelHi,
 }
 local INK: { [string]: Color3 } = {
 	primary = Theme.color.accentInk,
 	secondary = Theme.color.text,
 	quiet = Theme.color.textDim,
 	light = Theme.color.ink,
+	block = Theme.color.text,
 }
 
 function Button.new(parent: Instance, props: Props): Button
@@ -89,7 +95,7 @@ function Button.new(parent: Instance, props: Props): Button
 		local lit = held and kind ~= "primary"
 		local fill = if lit then Theme.color.gold elseif over and enabled then OVER[kind] else FILL[kind]
 		b.ImageColor3 = fill
-		b.ImageTransparency = if enabled then (if kind == "quiet" then Theme.alpha.panel else 0) else Theme.alpha.off
+		b.ImageTransparency = if enabled then (if kind == "quiet" then Theme.alpha.panel elseif kind == "block" then Theme.alpha.block else 0) else Theme.alpha.off
 		label.TextColor3 = if not enabled then Theme.color.textOff elseif lit then Theme.color.goldInk else INK[kind]
 		label.TextTransparency = 0
 	end

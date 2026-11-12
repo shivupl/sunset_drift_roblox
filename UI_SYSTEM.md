@@ -1059,7 +1059,14 @@ frames, picked by touch (`GaragePanel.layout`):
   Ours, not the concept's: the panel is 0.36 of the width (the concept's is
   0.30: three cards across need it for names that read), an owned item says
   ✓ OWNED along its card's foot (the concept draws a badge in its corner),
-  and the panel keeps the right in every language. Measured as the owner's
+  and the panel keeps the right in every language. The panel runs out
+  through a notch's strip (`ClipToDeviceSafeArea` off), its cards do not grow
+  when picked (`ItemCard`'s `still`: grown, one ran over its neighbours), and
+  a category with nothing for the sub-tabs' row gives that row to the grid.
+- While the owner compares them a phone keeps both (2026-11-12: "put both
+  this one and the previous one for me to swithc between in the mean time"):
+  LAYOUT (under EXIT in the side panel, beside EXIT in the other) swaps them;
+  the choice is the LocalPlayer attribute `GarageFrame`, for the session. Measured as the owner's
   phone (724 x 354): the panel 259 wide, a card 74 x 105, a rail tile 48 x
   48, REV and the action 39 tall.
 
@@ -1193,6 +1200,9 @@ Things learned building these, for the next screens:
 - **The menu's gui starts under Roblox's top bar.** `ctx.topPx` is 0 there; a
   piece level with the top row sits at a negative Y (the cash, the car
   menu's title: `Chrome.rowMiddle`). Buttons there take taps.
+- **A square strip sticks out of a rounded card.** Roblox does not clip to a
+  UICorner: a strip along a card's foot is a rounded block taller than its
+  box, cut square at the top by the box's clip (`PosterCard`'s foot).
 - **A ScrollingFrame's bar at 0 thick still draws a hairline.** Its image is
   made clear too (the car menu's strip).
 - **Roblox's fonts have no ✕ or ⌕.** They draw as empty boxes. The close is ×;

@@ -44,6 +44,11 @@ export type Props = {
 	-- The picture is a brush stroke of this colour (a paint's swatch on the
 	-- store's TODAY: concept store_today_D), in place of `draw`.
 	stroke: Color3?,
+	-- Picked, the card does not grow (a tight grid: grown, it ran over its
+	-- neighbours and the grid's edge on the owner's phone, 2026-11-12).
+	still: boolean?,
+	-- The picture fills the art's room (a car's photo in the garage's grid).
+	big: boolean?,
 }
 export type Card = {
 	root: Frame,
@@ -95,7 +100,9 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 		swatch.Size = UDim2.fromScale(1, 1)
 		swatch.ScaleType = Enum.ScaleType.Fit
 	else
-		tile.Size = if props.wide then UDim2.fromOffset(math.min(w - 14, math.floor(side * 1.7)), math.floor(side * 0.62)) else UDim2.fromOffset(side, side)
+		tile.Size = if props.big then UDim2.fromOffset(w - 12, artH - 8)
+			elseif props.wide then UDim2.fromOffset(math.min(w - 14, math.floor(side * 1.7)), math.floor(side * 0.62))
+			else UDim2.fromOffset(side, side)
 		Make.corner(tile, if props.round then Theme.radius.pill else Theme.radius.sm)
 		Make.stroke(tile, Color3.new(1, 1, 1), Theme.stroke.hair, 0.75)
 		local ok, err = pcall(function(): any
@@ -189,6 +196,7 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 	end
 
 	local wasPicked = false
+	local grown = if props.still then 1 else Theme.pickScale
 	return {
 		root = root,
 		set = function(s: State)
@@ -196,14 +204,14 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 			paint()
 			if s.picked ~= wasPicked then
 				wasPicked = s.picked
-				Motion.play(scale, Theme.motion.pick, { Scale = if s.picked then Theme.pickScale else 1 })
+				Motion.play(scale, Theme.motion.pick, { Scale = if s.picked then grown else 1 })
 			end
 		end,
 		press = function(down: boolean)
 			if down then
 				Motion.play(scale, Theme.motion.pressDown, { Scale = Theme.pressScale })
 			else
-				Motion.play(scale, Theme.motion.pressUp, { Scale = if wasPicked then Theme.pickScale else 1 })
+				Motion.play(scale, Theme.motion.pressUp, { Scale = if wasPicked then grown else 1 })
 			end
 		end,
 		pop = function()
@@ -211,7 +219,7 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 				return
 			end
 			scale.Scale = Theme.pressScale
-			Motion.play(scale, Theme.motion.pop, { Scale = if wasPicked then Theme.pickScale else 1 })
+			Motion.play(scale, Theme.motion.pop, { Scale = if wasPicked then grown else 1 })
 		end,
 		focus = function(on: boolean)
 			focused = on
