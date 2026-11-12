@@ -81,6 +81,11 @@ local CATEGORY_WORDS: { [string]: string } = {
 	flame = "FLAMES",
 }
 
+-- The drawn case's colours: the painted toolbox's red and its steel
+-- fittings (Make.art.toolbox, sampled from the picture).
+local CASE_RED = Color3.fromRGB(196, 52, 44)
+local CASE_STEEL = Color3.fromRGB(196, 190, 184)
+
 type Drop = { item: string, tier: string, duplicate: boolean, scrap: number, cash: number }
 
 local function tierColor(tier: string): Color3
@@ -500,33 +505,39 @@ function Daily.new(shell: Page.Shell, remotes: Folder): Page.Page
 			box.Position = UDim2.fromScale(0.5, 0.5)
 			box.Size = UDim2.fromOffset(caseW, caseH + math.floor(caseH * 0.5))
 			local gold = Theme.color.gold
-			local body = Make.frame(box, "Body", gold:Lerp(Theme.color.ground, 0.62), 0)
+			-- The toolbox's red and steel, off the painted one on TODAY
+			-- (Make.art.toolbox): this page drew a brown and gold box, a
+			-- different case from the one the shelf promises (seen side by
+			-- side in the emulator, 2026-11-12). It stays drawn: its lid
+			-- lifts as it opens.
+			local red, redLid, steel = CASE_RED, CASE_RED:Lerp(Color3.new(0, 0, 0), 0.22), CASE_STEEL
+			local body = Make.frame(box, "Body", red, 0)
 			body.AnchorPoint = Vector2.new(0.5, 1)
 			body.Position = UDim2.fromScale(0.5, 1)
 			body.Size = UDim2.fromOffset(caseW, caseH)
 			Make.corner(body, Theme.radius.md)
-			Make.stroke(body, gold, Theme.stroke.hair, 0.3)
-			local band = Make.frame(body, "Band", Theme.color.ground, 0.45)
+			Make.stroke(body, redLid, Theme.stroke.hair, 0)
+			local band = Make.frame(body, "Band", Theme.color.ground, 0.6)
 			band.Position = UDim2.fromScale(0, 0.42)
 			band.Size = UDim2.new(1, 0, 0, math.max(3, math.floor(caseH * 0.07)))
-			local latch = Make.frame(body, "Latch", gold, 0)
+			local latch = Make.frame(body, "Latch", steel, 0)
 			latch.AnchorPoint = Vector2.new(0.5, 0)
 			latch.Position = UDim2.new(0.5, 0, 0, -2)
 			latch.Size = UDim2.fromOffset(math.floor(caseW * 0.14), math.floor(caseH * 0.3))
 			Make.corner(latch, 4)
-			local lid = Make.frame(box, "Lid", gold:Lerp(Theme.color.ground, 0.42), 0)
+			local lid = Make.frame(box, "Lid", redLid, 0)
 			lid.AnchorPoint = Vector2.new(0.5, 1)
 			local lidHome = UDim2.new(0.5, 0, 1, -caseH + 4)
 			lid.Position = lidHome
 			lid.Size = UDim2.fromOffset(caseW + 10, math.floor(caseH * 0.3))
 			Make.corner(lid, Theme.radius.sm)
-			Make.stroke(lid, gold, Theme.stroke.hair, 0.2)
+			Make.stroke(lid, red, Theme.stroke.hair, 0.2)
 			local handle = Make.frame(box, "Handle")
 			handle.AnchorPoint = Vector2.new(0.5, 1)
 			handle.Position = UDim2.new(0.5, 0, 1, -caseH - math.floor(caseH * 0.26))
 			handle.Size = UDim2.fromOffset(math.floor(caseW * 0.3), math.floor(caseH * 0.22))
 			Make.corner(handle, Theme.radius.sm)
-			Make.stroke(handle, gold:Lerp(Theme.color.ground, 0.42), 3, 0)
+			Make.stroke(handle, steel:Lerp(Theme.color.ground, 0.35), 3, 0)
 			local glowIn = Make.image(box, "Glow", Make.art.spot, gold, 1)
 			glowIn.AnchorPoint = Vector2.new(0.5, 0.5)
 			glowIn.Position = UDim2.new(0.5, 0, 1, -caseH)

@@ -137,7 +137,8 @@ def run_job(job: dict, defaults: dict, tok: str) -> tuple[dict, str, str]:
         # Another model's own inputs, as written (a Recraft icon: prompt, size).
         body = {"input": dict(job["input"])}
     else:
-        prompt = defaults.get("style", "") + "\n\n" + job["prompt"]
+        # A job may carry its own style (a round whose jobs differ in one clause of it).
+        prompt = job.get("style", defaults.get("style", "")) + "\n\n" + job["prompt"]
         if refs:
             prompt = defaults.get("refs_note", "") + "\n\n" + prompt
         body = {"input": {

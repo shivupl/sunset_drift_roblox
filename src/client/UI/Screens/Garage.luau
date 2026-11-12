@@ -499,7 +499,8 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			action.setText(f.label or Loc.t("action.onCar"))
 		end
 
-		carName.Text = ctx.carName()
+		-- In capitals, as the phone's frames and the car menu have it.
+		carName.Text = string.upper(ctx.carName())
 		local drive = ctx.carDrive()
 		chip.Visible = drive ~= ""
 		chipText.Text = drive

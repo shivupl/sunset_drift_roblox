@@ -26,7 +26,6 @@ local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -41,6 +40,7 @@ local Client = script.Parent
 local Kit = require(Client:WaitForChild("CarPicker"):WaitForChild("Kit"))
 local Art = require(Client:WaitForChild("CarPicker"):WaitForChild("Art"))
 local Hover = require(Client:WaitForChild("Hover"))
+local TouchControls = require(Client:WaitForChild("TouchControls"))
 local Parts = require(Client:WaitForChild("Garage"):WaitForChild("Looks"):WaitForChild("Parts"))
 local GarageSounds = require(Client:WaitForChild("Garage"):WaitForChild("GarageSounds"))
 local Shelf = require(Client:WaitForChild("Menu"):WaitForChild("Shelf"))
@@ -149,7 +149,7 @@ local function button(parent: GuiObject, h: number, text: number, onClick: () ->
 	local dip = Instance.new("UIScale")
 	dip.Parent = b
 	b.Parent = parent
-	local live, base = false, Kit.C.greenTop
+	local live, base = false, Kit.C.go
 	local function press(down: boolean)
 		TweenService:Create(dip, PRESS, { Scale = if down and live then Shelf.DOWN else 1 }):Play()
 	end
@@ -175,9 +175,9 @@ local function button(parent: GuiObject, h: number, text: number, onClick: () ->
 		root = b,
 		set = function(words: string, on: boolean, color: Color3?)
 			live = on
-			base = if on then (color or Kit.C.greenTop) else Parts.C.grey
+			base = if on then (color or Kit.C.go) else Kit.C.off
 			label.Text = words
-			label.TextColor3 = if not on then Kit.C.tabInk elseif color then Parts.C.buyInk else Kit.C.text
+			label.TextColor3 = if not on then Kit.C.tabInk elseif color then Parts.C.buyInk else Kit.C.goInk
 			b.ImageTransparency = if on then 0 else 0.55
 			tint(false)
 		end,
@@ -204,9 +204,9 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 	local touch = Kit.isTouch()
 	local m = if touch then SIZES.touch else SIZES.pc
 	local still = Shelf.calm()
-	local modalBefore = UserInputService.ModalEnabled
-	-- Roblox's own touch controls draw over any PlayerGui; modal hides them.
-	UserInputService.ModalEnabled = true
+	-- Roblox's own touch controls draw over any PlayerGui: hidden while this
+	-- is up (TouchControls; the drive that starts under it keeps them hidden).
+	TouchControls.hide("welcome")
 
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "HajwalaWelcome"
@@ -760,7 +760,7 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 		local car = picked
 		local function leave()
 			open = false
-			UserInputService.ModalEnabled = modalBefore
+			TouchControls.show("welcome")
 			gui:Destroy()
 			blur:Destroy()
 		end
@@ -802,7 +802,7 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 		end
 		-- A beat for the car to settle and the camera to take its place.
 		task.wait(0.25)
-		UserInputService.ModalEnabled = modalBefore
+		TouchControls.show("welcome")
 		open = false
 		local lift = TweenService:Create(scrim, COVER_OUT, { BackgroundTransparency = 1 })
 		lift:Play()

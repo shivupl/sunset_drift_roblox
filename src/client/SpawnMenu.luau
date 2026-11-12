@@ -22,19 +22,17 @@
 --
 -- PHONE FIRST. Roblox's own touch controls (the thumbstick, the jump button)
 -- are CoreGui and draw over any PlayerGui, so they took taps meant for the
--- menu: `UserInputService.ModalEnabled` hides them while it is open.
--- VehicleController holds it on for the whole drive (its thumbstick would
--- sit under our steer pad), so the menu remembers what it found and puts
--- that back: closing the menu in a car must not hand the thumbstick back
--- mid-drive.
+-- menu: hidden while it is open (TouchControls, which also keeps them
+-- hidden through a drive: closing the menu in a car must not hand the
+-- thumbstick back mid-drive).
 local ContextActionService = game:GetService("ContextActionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigLoader = require(Shared.ConfigLoader)
 local VehicleRig = require(Shared.VehicleRig)
 local LoadCover = require(script.Parent.LoadCover)
 local Welcome = require(script.Parent.Welcome)
+local TouchControls = require(script.Parent.TouchControls)
 local CameraRig = require(script.Parent.CameraRig)
 local Menu = require(script.Parent:WaitForChild("Menu"))
 local TopBar = require(script.Parent:WaitForChild("TopBar"))
@@ -49,7 +47,6 @@ local ACTION = "HJ_SpawnMenu"
 local remote: RemoteEvent? = nil
 local currentCarId: string? = nil
 local waitingUntil = 0
-local modalBefore = false
 -- The garage view hides the way back in (SpawnMenu.setOpenButtonHidden).
 local openButtonHidden = false
 
@@ -118,12 +115,9 @@ function SpawnMenu.openTab(which: string, opts: OpenOptions?)
 	if Welcome.isOpen() then
 		return
 	end
-	if not Menu.isOpen() then
-		modalBefore = UserInputService.ModalEnabled
-	end
 	-- Roblox's own touch controls are CoreGui and draw over any PlayerGui;
 	-- modal hides them so they cannot take taps meant for the menu.
-	UserInputService.ModalEnabled = true
+	TouchControls.hide("menu")
 	Menu.open(which, opts)
 	paintOpen()
 end
@@ -147,7 +141,7 @@ function SpawnMenu.close()
 		return
 	end
 	Menu.close()
-	UserInputService.ModalEnabled = modalBefore
+	TouchControls.show("menu")
 	paintOpen()
 end
 

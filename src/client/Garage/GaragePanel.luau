@@ -105,6 +105,7 @@ local PlateText = require(Shared:WaitForChild("PlateText"))
 local PlateStyles = require(Shared:WaitForChild("PlateStyles"))
 local Client = script.Parent.Parent
 local UIKit = require(Client:WaitForChild("UIKit"))
+local TouchControls = require(Client:WaitForChild("TouchControls"))
 local CarCosmetics = require(Client:WaitForChild("CarCosmetics"))
 local Reveal = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("RevealPlayer"))
 local SpawnMenu = require(Client:WaitForChild("SpawnMenu"))
@@ -242,7 +243,6 @@ local taps: { Tap } = {}
 local press: Press? = nil
 local sheet: Sheet? = nil
 local lastApplied: string? = nil
-local modalBefore = false
 -- Each category's sub-tab (GarageConfig.views), for this visit.
 local subTab: { [string]: string } = {}
 -- The cash as shown, and where it is heading: it counts down after a
@@ -1639,11 +1639,8 @@ local function onEnter(id: string, preview: Model)
 	-- of a car); the panel takes the screen.
 	SpawnMenu.close()
 	SpawnMenu.setOpenButtonHidden(true)
-	modalBefore = UserInputService.ModalEnabled
-	if UIKit.isTouch() then
-		-- Roblox's own touch controls draw over any PlayerGui.
-		UserInputService.ModalEnabled = true
-	end
+	-- Roblox's own touch controls draw over any PlayerGui.
+	TouchControls.hide("garage")
 	local g = buildGui()
 	gui = g
 	buildView(true)
@@ -1680,7 +1677,7 @@ local function onLeave()
 	previewing = nil
 	newEpoch()
 	SpawnMenu.setOpenButtonHidden(false)
-	UserInputService.ModalEnabled = modalBefore
+	TouchControls.show("garage")
 end
 
 ------------------------------------------------------------------------

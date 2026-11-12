@@ -20,7 +20,23 @@ local function rgb(hex: string): Color3
 	return Color3.fromHex(hex)
 end
 
-Kit.C = {
+-- The palette's roles, in two sets of colours.
+--
+-- GRAPHITE is the picker's own of 2026-10-11 (the header above). SUNSET is
+-- the same roles in the "Sunset hajwala" theme's colours (shared/UI/Theme):
+-- the overhaul rebuilt the store, the car menu, the garage and the HUD from
+-- that theme, and what still draws through this kit (SETTINGS, the welcome,
+-- the loading cover) stood out as another game's screens, grey and green
+-- between violet ones (side by side in Studio's device emulator, 2026-11-12;
+-- the owner: "make sure that things match from page to page"). So the kit
+-- wears the theme's colours and its face now; its shapes are its own until
+-- those screens are rebuilt.
+--
+-- The roles keep their first names. In SUNSET "green" is the picked thing,
+-- which the theme marks with a light block and dark words (`inUseInk`), and
+-- `go` is the one action, the theme's sunset orange.
+type Palette = { [string]: Color3 }
+local GRAPHITE: Palette = {
 	panelTop = rgb("#18191C"),
 	panelBottom = rgb("#0C0D0F"),
 	text = rgb("#FFFFFF"),
@@ -40,7 +56,42 @@ Kit.C = {
 	-- a step up.
 	greenLift = rgb("#62EDB2"),
 	graphiteLift = rgb("#4B4F58"),
+	-- The one action and the words on it.
+	go = rgb("#3BE59C"),
+	goInk = rgb("#FFFFFF"),
+	-- The words on the open tab's fill.
+	onInk = rgb("#FFFFFF"),
+	-- A control that is off, and a quiet button's fill.
+	off = rgb("#5A5D64"),
+	quiet = rgb("#3A3D44"),
 }
+local SUNSET: Palette = {
+	panelTop = rgb("#2A2038"), -- Theme's panel, a step up for the gradient's top
+	panelBottom = rgb("#1A1423"), -- Theme's ground
+	text = rgb("#FFF4E8"),
+	sub = rgb("#BFAF9F"),
+	faint = rgb("#7C6F7F"),
+	tabInk = rgb("#BFAF9F"),
+	green = rgb("#FFF4E8"),
+	greenTop = rgb("#FFF4E8"),
+	greenBottom = rgb("#F2E3D0"),
+	inUseInk = rgb("#1A1423"),
+	tileTop = rgb("#3A2C49"),
+	tileBottom = rgb("#221930"),
+	spot = rgb("#5E4A75"),
+	chip = rgb("#120D19"),
+	teal = rgb("#E8B86D"), -- Theme's sand gold
+	greenLift = rgb("#FFFFFF"),
+	graphiteLift = rgb("#4B3A5E"),
+	go = rgb("#FF7A3D"),
+	goInk = rgb("#1A1423"),
+	onInk = rgb("#1A1423"), -- dark on the light block
+	off = rgb("#4B3A5E"),
+	quiet = rgb("#32263F"),
+}
+-- Which the kit wears: "sunset", or "graphite" for the picker's own again.
+Kit.PALETTE = "sunset"
+Kit.C = if Kit.PALETTE == "graphite" then GRAPHITE else SUNSET
 
 -- How a faint piece lifts under a PC's pointer (Hover; ui-polish,
 -- 2026-11-09): glass this much less see-through, an outline at these
@@ -48,10 +99,23 @@ Kit.C = {
 Kit.LIFT = 0.08
 Kit.EDGE_LIFT = { 0.4, 0.68 }
 
-local FAMILY = "rbxasset://fonts/families/Montserrat.json"
+local MONTSERRAT = "rbxasset://fonts/families/Montserrat.json"
+-- The theme's display face (Theme.type). It has no weight over Bold, and a
+-- condensed face reads smaller than Montserrat at the same size (the theme's
+-- own sizes went up a sixth for it): `TYPE_SCALE` on every size the kit sets.
+local CONDENSED = "rbxasset://fonts/families/RobotoCondensed.json"
+local SUNSET_FACE = Kit.PALETTE ~= "graphite"
+Kit.TYPE_SCALE = if SUNSET_FACE then 1.14 else 1
 
 function Kit.font(weight: Enum.FontWeight, italic: boolean?): Font
-	return Font.new(FAMILY, weight, if italic then Enum.FontStyle.Italic else Enum.FontStyle.Normal)
+	local style = if italic then Enum.FontStyle.Italic else Enum.FontStyle.Normal
+	if SUNSET_FACE then
+		local w = if weight.Value >= Enum.FontWeight.SemiBold.Value then Enum.FontWeight.Bold
+			elseif weight.Value <= Enum.FontWeight.Light.Value then Enum.FontWeight.Light
+			else Enum.FontWeight.Regular
+		return Font.new(CONDENSED, w, style)
+	end
+	return Font.new(MONTSERRAT, weight, style)
 end
 
 function Kit.isTouch(): boolean
@@ -90,7 +154,7 @@ function Kit.text(parent: Instance, name: string, text: string, size: number, we
 	t.BackgroundTransparency = 1
 	t.BorderSizePixel = 0
 	t.Text = text
-	t.TextSize = size
+	t.TextSize = math.floor(size * Kit.TYPE_SCALE + 0.5)
 	t.FontFace = Kit.font(weight, italic)
 	t.TextColor3 = color or Kit.C.text
 	t.TextXAlignment = Enum.TextXAlignment.Left
@@ -260,7 +324,7 @@ function Kit.tabs(parent: Instance, defs: { TabDef }, h: number, size: number, g
 			it.g.Enabled = on
 			it.b.ImageColor3 = Color3.new(1, 1, 1)
 			it.b.ImageTransparency = if on then 0 elseif lift then 0.92 - Kit.LIFT else 0.92
-			local ink = if on or lift then Kit.C.text else Kit.C.tabInk
+			local ink = if on then Kit.C.onInk elseif lift then Kit.C.text else Kit.C.tabInk
 			local lbl, ico = it.label, it.icon
 			if lbl then
 				lbl.TextColor3 = ink

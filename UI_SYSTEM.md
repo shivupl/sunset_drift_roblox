@@ -1112,6 +1112,30 @@ frames, a PC's and a phone's two (`GaragePanel.layout`):
   phone (724 x 354): the panel 259 wide, a card 74 x 105, a rail tile 48 x
   48, REV and the action 39 tall.
 
+**Checked in Studio's device emulator, 2026-11-12** (every page, an 844 x 390
+phone with a notch; captures in `assets/generated/ui/refs/current/emu/`), and
+what it turned up:
+- Roblox's thumbstick stood on the steering arrows through a new player's
+  first drive. The welcome remembered "shown" when it opened on foot and put
+  that back after the starter car had hidden it. `client/TouchControls` owns
+  the switch now: a drive, the menu, the garage and the welcome each say
+  while they want the controls hidden, and they show only when nobody does.
+- The store's grid cut its second row under the action (on CASE two of the
+  five tiers' odds were out of sight) and a picked card grew over its
+  neighbour (PLATES). The grid fits its cards to whole rows (`ROW_MIN`,
+  `ROW_MAX` in `Screens/Store`) and its cards do not grow.
+- CASE drew a brown and gold box while TODAY's poster promises a red
+  toolbox: the drawn case wears the toolbox's red and steel (`CASE_RED`,
+  `CASE_STEEL` in `Menu/Daily`; it stays drawn because its lid lifts).
+- SETTINGS, the welcome and the loading cover were still the old kit's
+  graphite, green and Montserrat between the theme's violet screens. The kit
+  (`CarPicker/Kit`) wears the theme's colours and face now (`Kit.PALETTE`,
+  "sunset"; "graphite" brings the old ones back): its roles keep their names,
+  "green" being the picked thing (a light block, dark words) and `go` the
+  one action (orange). Their shapes are still the kit's.
+- The PC's garage frame wrote the car's name in lower case beside the
+  title; capitals, as everywhere else.
+
 **The store** (`client/UI/Screens/Store.luau`): laid out as the store
 references are, with no car on it (the owner: "use the refference images for
 store, garage obviously has car as hero but store? no need"). Its frame is

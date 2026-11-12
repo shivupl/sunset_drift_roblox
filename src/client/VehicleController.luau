@@ -2,13 +2,13 @@
 -- Runs VehicleSim on the car this client owns, every PreSimulation.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Types = require(Shared.Types)
 local ConfigLoader = require(Shared.ConfigLoader)
 local VehicleSim = require(Shared.VehicleSim)
 local VehicleRig = require(Shared.VehicleRig)
+local TouchControls = require(script.Parent.TouchControls)
 local Input = require(script.Parent.Input)
 local Keyboard = require(script.Parent.Input.Keyboard)
 local Gamepad = require(script.Parent.Input.Gamepad)
@@ -127,7 +127,7 @@ function VehicleController.start(model: Model, remotes: Folder)
 	sim = s
 	setJumpEnabled(false)
 	-- Roblox's own thumbstick and jump button would sit under our pad.
-	UserInputService.ModalEnabled = true
+	TouchControls.hide("drive")
 	Keyboard.bind()
 	Gamepad.bind()
 	Touch.bind()
@@ -222,7 +222,7 @@ function VehicleController.stop()
 	CarControls.stop()
 	AutoFlip.reset()
 	setJumpEnabled(true)
-	UserInputService.ModalEnabled = false
+	TouchControls.show("drive")
 	sim = nil
 	car = nil
 	carId = nil

@@ -1,0 +1,55 @@
+{
+  "defaults": {
+    "model": "google/nano-banana-2.1",
+    "resolution": "1K",
+    "aspect_ratio": "21:9",
+    "refs_note": "REFERENCE IMAGES, in order. Image 1 is a real screenshot of the game while driving, with its present top bar of flat dark blocks. Images 2 and 3 are two earlier concept styles for this bar that the game's owner liked best: image 2 one continuous rail, image 3 tabs hanging from the top edge. The owner said both could still use some work: take them further as described.",
+    "style": "Output: one sharp picture made of two wide strips stacked one over the other, with a thin plain dark gap between them. Each strip is the TOP THIRD of a landscape phone screen of the mobile racing game 'Hajwala', cropped tight so the top menu bar is large and easy to read. UPPER STRIP: driving, as image 1, with the dusk desert sky, palm tops and street lamps behind the bar. LOWER STRIP: the garage, a dim brick workshop with warm hanging lamps behind the bar. Draw ONLY the top bar in each strip and no other interface. KEEP unchanged at the left end of both strips Roblox's own controls: a round white button with a tilted dark square, then a white pill holding three dark icons. They are not ours. Upper strip, right of them, left to right: the words STORE and GARAGE (GARAGE is the lit one), a settings gear, a camera, the word EXIT, a circular arrow; the drift score, the number 12,480 with its multiplier x3; and at the far right the coin counter, a round gold coin with a palm tree and the number 19,674. Lower strip, in exactly the same style, heights and places: a back arrow with the title GARAGE just right of Roblox's controls, and the same coin counter 19,674 at the far right, nothing else. The two strips must plainly be the same game. The bar is slim, no taller than Roblox's own buttons, and every button is a clear tap target. THE LOOK, the same on every screen of this game so that the screens match each other. Surfaces are smoked dusk-violet glass, never flat opaque slabs: a little see-through so the scene behind glows through them, with a soft gradient from a lighter top to a darker foot, a thin sand-gold hairline along the top edge and a very faint diagonal pinstripe in the glass. Shapes lean: titles, tabs, chips and buttons are slanted blocks with softly rounded corners, and big panels have softly rounded corners. What is picked is a warm cream block with dark lettering. There is exactly one sunset-orange button on a screen, the main action. Prices and numbers are sand gold beside a round gold coin with a palm tree on it. A small green tick marks owned things and nothing else is green. Lettering is bold condensed italic capitals in warm cream; numerals are condensed bold italic. The light is a low sunset from the left: long shadows, paint catching the light, warm against the violet. Depth comes from layering, the subject in front of its panel or breaking out of it, and from real painted art in the hero spots; never from glow effects. RULES: no neon, no sparkles, no lens flares, no glowing outlines, no halo shadows; no small descriptive text, taglines, hints, captions or filler words beyond the content listed; no Arabic text anywhere; no real car makes, badges or logos (cars are plain family sedans and SUVs with blank grilles); every word and number listed must be present once, spelled as given, and readable; nothing may overlap anything else or be cut by the screen's edge. Never write colour names, colour codes, the names of these rules or any annotation as text in the image."
+  },
+  "jobs": [
+    {
+      "name": "bar_rail",
+      "out": "assets/generated/ui/screens/enhance/topbar_rail.png",
+      "what": "Enhance round, the top bar worked further from the owner's two liked styles (top_G, top_H: 'looked the best ... but could still use some work'): rail",
+      "refs": [
+        "assets/generated/ui/refs/current/emu/hud_drive.jpg",
+        "assets/generated/ui/screens/topbar/top_G_radio.png",
+        "assets/generated/ui/screens/topbar/top_H_tabs.png"
+      ],
+      "prompt": "VERSION 'Rail, worked further', from image 2. ONE bar only, never a second bar under it. A single slim rail of smoked glass with a fine outline runs from Roblox's controls to the right edge. Its buttons are soft keys set into it, the lit one a cream key with dark lettering. The drift score is set into the middle of the same rail as a slightly deeper window with sand gold numerals 12,480 and x3 on a small leaning cream tab. The coin counter is set into the rail's right end. The lower strip's rail carries the back arrow and GARAGE at its left end and the coin counter at its right, its middle clear glass."
+    },
+    {
+      "name": "bar_tabs",
+      "out": "assets/generated/ui/screens/enhance/topbar_tabs.png",
+      "what": "Enhance round, the top bar worked further from the owner's two liked styles (top_G, top_H: 'looked the best ... but could still use some work'): tabs",
+      "refs": [
+        "assets/generated/ui/refs/current/emu/hud_drive.jpg",
+        "assets/generated/ui/screens/topbar/top_G_radio.png",
+        "assets/generated/ui/screens/topbar/top_H_tabs.png"
+      ],
+      "prompt": "VERSION 'Hanging tabs, worked further', from image 3. Slanted see-through glass tabs hang from the very top edge of the screen, square at the top and softly rounded below, each with a sand gold line along its foot. The lit tab, GARAGE, is cream and hangs a little lower. The drift score is a wider tab in the top middle that hangs lowest, with 12,480 in large sand gold numerals and x3 on a leaning cream tab at its corner. The coin counter is a tab at the right end. In the lower strip the back arrow and GARAGE are one tab and the coin counter another."
+    },
+    {
+      "name": "bar_hung_rail",
+      "out": "assets/generated/ui/screens/enhance/topbar_hung_rail.png",
+      "what": "Enhance round, the top bar worked further from the owner's two liked styles (top_G, top_H: 'looked the best ... but could still use some work'): hung_rail",
+      "refs": [
+        "assets/generated/ui/refs/current/emu/hud_drive.jpg",
+        "assets/generated/ui/screens/topbar/top_G_radio.png",
+        "assets/generated/ui/screens/topbar/top_H_tabs.png"
+      ],
+      "prompt": "VERSION 'Hung rail', a cross of images 2 and 3. One continuous slim rail of smoked glass is flush with the very top edge of the screen and hangs from it, its foot softly rounded with a sand gold line. Leaning hairlines part its words and icons. The lit one, GARAGE, is a cream tab that drops a little below the rail's foot. The drift score is a tab that hangs from the rail's middle, lower than the rail, with 12,480 in sand gold and x3 on a cream tab. The coin counter closes the rail's right end and carries a small plus button on its end. The lower strip's rail carries the back arrow and GARAGE at the left and the coin counter with its plus at the right."
+    },
+    {
+      "name": "bar_keys",
+      "out": "assets/generated/ui/screens/enhance/topbar_keys.png",
+      "what": "Enhance round, the top bar worked further from the owner's two liked styles (top_G, top_H: 'looked the best ... but could still use some work'): keys",
+      "refs": [
+        "assets/generated/ui/refs/current/emu/hud_drive.jpg",
+        "assets/generated/ui/screens/topbar/top_G_radio.png",
+        "assets/generated/ui/screens/topbar/top_H_tabs.png"
+      ],
+      "prompt": "VERSION 'Rail of leaning keys', from image 2 with image 3's lean. A slim smoked glass rail with a fine outline, and inside it the buttons as leaning keys set edge to edge, each with a sand gold line along its foot; the icons (gear, camera, circular arrow) share one key split by hairlines. The lit key, GARAGE, is cream. The drift score sits in the rail's middle on a darker leaning window with sand gold segment numerals 12,480 and a small x3. The coin counter is the rail's right end, with a small round plus button after the number. The lower strip is the same rail with the back arrow and GARAGE as its first key and the coin counter with its plus at the right."
+    }
+  ]
+}

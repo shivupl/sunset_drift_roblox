@@ -52,6 +52,11 @@ local BLOCK_ALPHA = Theme.alpha.block
 -- The frame, measured off the concept (store_passes_A, 1584 x 672, its
 -- panel 1011 wide) as shares of the frame's width, so a phone and a PC keep
 -- its proportions.
+-- The grid fits its cards to whole rows (`fill`): a card is never squatter
+-- than this share of its own height, nor stretched past this.
+local ROW_MIN = 0.72
+local ROW_MAX = 1.3
+
 local FRAME = {
 	header = 77 / 1011, -- the header blocks' height
 	title = 270 / 1011, -- the STORE block's width
@@ -472,7 +477,19 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local usable = contentW - 12
 		cols = math.max(1, math.floor((usable + m.gap) / (cw + m.gap)))
 		cw = math.floor((usable - m.gap * (cols - 1)) / cols)
-		local ch = m.cardH
+		-- A whole number of rows in the grid's window: at the card's own
+		-- height the second row was cut by the action under it, and on CASE
+		-- that hid two of the five tiers' odds (Studio's device emulator,
+		-- 2026-11-12). The nearest count to what `cardH` tall cards give,
+		-- never so many that a card is squatter than `rowMin` of its height.
+		local window = math.max(bodyH - y, 0) - 12 -- the grid's own padding
+		local rows = math.max(1, math.floor((window + m.gap) / (m.cardH + m.gap) + 0.5))
+		local ch = math.floor((window - m.gap * (rows - 1)) / rows)
+		if rows > 1 and ch < m.cardH * ROW_MIN then
+			rows -= 1
+			ch = math.floor((window - m.gap * (rows - 1)) / rows)
+		end
+		ch = math.min(ch, math.floor(m.cardH * ROW_MAX))
 		layout.CellSize = UDim2.fromOffset(cw, ch)
 		for i, e in entries do
 			local card = ItemCard.new(grid, {
@@ -483,6 +500,9 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 				draw = e.draw,
 				round = e.shape == "swatch",
 				wide = e.shape == "wide",
+				-- A tight grid: grown, the picked card ran over its neighbour
+				-- (PLATES in the emulator, 2026-11-12; the garage's grid before).
+				still = true,
 			})
 			card.root.Name = "Item_" .. e.key
 			card.root.LayoutOrder = i
