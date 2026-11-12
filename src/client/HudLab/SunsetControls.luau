@@ -42,6 +42,13 @@ local K = {
 	press = 0.07,
 }
 
+-- The pedals' size against layout D's (0.2 x 0.5 and 0.37 x 0.23 of the
+-- screen's height). The owner, 2026-11-12, of them on their phone: "the
+-- pedals here can be reduced in size". At 0.75 the gas is 53 x 133 px and
+-- the brake 98 x 62 there, still more than a finger's target each way.
+-- SunsetHud reads it: the speed arc takes the room they give back.
+SunsetControls.PEDAL = 0.75
+
 local function place(o: GuiObject, x: number, y: number, w: number, h: number)
 	o.AnchorPoint = Vector2.new(0.5, 0.5)
 	o.Position = UDim2.fromScale(x, y)
@@ -167,6 +174,8 @@ function SunsetControls.build(gui: ScreenGui, api: any): any
 	local left = LayoutD.corner(root, "Left", false)
 	local right = LayoutD.corner(root, "Right", true)
 	local eb, er = LayoutD.EDGE_B, LayoutD.EDGE_R
+	local gasW, gasH = P.gasW * SunsetControls.PEDAL, P.gasH * SunsetControls.PEDAL
+	local brakeW, brakeH = P.brakeW * SunsetControls.PEDAL, P.brakeH * SunsetControls.PEDAL
 	local all: { Glass } = {}
 	local function add(g: Glass): Glass
 		table.insert(all, g)
@@ -237,12 +246,12 @@ function SunsetControls.build(gui: ScreenGui, api: any): any
 	local gas = W.pedal(right, "Gas", skin(SunsetArt.pedalGas, 0.45), t, function(v: number)
 		api.throttle(v)
 	end)
-	place(gas.root, 1 - er - P.gasW / 2, 1 - eb - P.gasH / 2, P.gasW, P.gasH)
-	local brakeX = 1 - er - P.gasW - P.gap - P.brakeW / 2
+	place(gas.root, 1 - er - gasW / 2, 1 - eb - gasH / 2, gasW, gasH)
+	local brakeX = 1 - er - gasW - P.gap - brakeW / 2
 	local brake = W.pedal(right, "Brake", skin(SunsetArt.pedalBrake, 0.5), t, function(v: number)
 		api.brake(v)
 	end)
-	place(brake.root, brakeX, 1 - eb - P.brakeH / 2, P.brakeW, P.brakeH)
+	place(brake.root, brakeX, 1 - eb - brakeH / 2, brakeW, brakeH)
 	local hand: Glass
 	hand = add(glass(right, "Hand", t, {
 		image = Art.icons,

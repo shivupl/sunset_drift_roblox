@@ -3,12 +3,21 @@
 -- ref/garage-store-presentation.md §11): the first screen rebuilt in the
 -- overhaul, from Theme and UI/Components only. Two frames: a PC's, below,
 -- and a phone's side panel (`buildSide`, the owner's pick of 2026-11-12).
--- On a PC the car is the hero and nothing stands over it:
+-- In the first (a PC's, and a phone's other frame) the car is the hero and
+-- nothing stands over it:
 --
---   top     EXIT, GARAGE كراج, the car's name and drive, the cash
---   left    the categories, a rail of words (the picked one a light block)
---   bottom  the category's sub-tabs, then its items in one row that
---           scrolls sideways
+--   top     level with Roblox's buttons, as on every screen (Chrome): the
+--           ‹ GARAGE كراج block, which is the way out, the car's name and
+--           drive beside it, the cash in the corner. The owner, 2026-11-12,
+--           of this frame on their phone: "the coins marker on top right
+--           should stay uniform everywhere ... as should some top bar menu
+--           items"; of its own bar (EXIT, LAYOUT, GARAGE, the car): "this
+--           stuff can be moved". It was a bar of its own under Roblox's row.
+--   left    the categories, a rail of words down the whole side (the picked
+--           one a light block); on a phone LAYOUT at its foot
+--   bottom  right of the rail ("the bottom bar should be more to the right
+--           to make room for buttons on the left"): the category's sub-tabs,
+--           then its items in one row that scrolls sideways
 --   right   REV (held) over the one big action: BUY, DRIVE THIS
 --
 -- It is a layout in the sense of Garage/Looks/Types: GaragePanel owns every
@@ -28,11 +37,11 @@ local Button = require(Components:WaitForChild("Button"))
 local Panel = require(Components:WaitForChild("Panel"))
 local ItemCard = require(Components:WaitForChild("ItemCard"))
 local TabBar = require(Components:WaitForChild("TabBar"))
-local CurrencyChip = require(Components:WaitForChild("CurrencyChip"))
 local Chrome = require(UI:WaitForChild("Chrome"))
 local RevealPlayer = require(Components:WaitForChild("RevealPlayer"))
 local Client = UI.Parent
 local Hover = require(Client:WaitForChild("Hover"))
+local TopBar = require(Client:WaitForChild("TopBar"))
 local Types = require(Client:WaitForChild("Garage"):WaitForChild("Looks"):WaitForChild("Types"))
 
 local Garage = {}
@@ -40,9 +49,9 @@ local Garage = {}
 -- The frame's measures, reference pixels, for a phone and for a PC.
 type Metrics = {
 	margin: number,
-	top: number, -- the top bar's height
 	railW: number,
 	railRow: number, -- a category's row at most; less when seven do not fit
+	swapH: number, -- LAYOUT, at the rail's foot on a phone
 	subH: number, -- the sub-tabs' height
 	subW: number,
 	cardW: number,
@@ -55,9 +64,11 @@ type Metrics = {
 }
 local PHONE: Metrics = {
 	margin = 10,
-	top = 40,
 	railW = 150,
-	railRow = 30,
+	-- A finger's row now the rail has the side's whole height (it was 30,
+	-- squeezed between the frame's own bar and the sub-tabs).
+	railRow = 44,
+	swapH = 36,
 	subH = 28,
 	subW = 96,
 	cardW = 84,
@@ -70,9 +81,9 @@ local PHONE: Metrics = {
 }
 local PC: Metrics = {
 	margin = 20,
-	top = 52,
 	railW = 196,
 	railRow = 42,
+	swapH = 0,
 	subH = 34,
 	subW = 124,
 	cardW = 108,
@@ -110,76 +121,57 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	Make.scale(root).Scale = s
 
 	----------------------------------------------------------------
-	-- The top bar.
+	-- The top: the title and the cash level with Roblox's buttons (Chrome),
+	-- the car and its drive beside the title.
 	----------------------------------------------------------------
+	local rowH = Chrome.rowHeight(touch)
+	local up = Chrome.rowMiddle(gui, s)
+	local rowLeft = TopBar.rowLeft()
+	local onRow = up ~= nil and rowLeft ~= nil
+	local middle = m.margin + math.floor(rowH / 2)
+	local titleX = m.margin
+	-- Where the frame's own pieces start: at the gui's top when the title
+	-- and the cash stand in Roblox's row over it.
+	local bodyY = m.margin
+	if up and rowLeft then
+		-- Beside Roblox's buttons, which keep to the left in every language.
+		middle = up
+		titleX = math.max((rowLeft - gui.AbsolutePosition.X) / s, 0)
+	else
+		-- No top bar over this gui: a row of the frame's own.
+		bodyY = m.margin + rowH + m.gap
+	end
+	local headRight = rtl and not onRow
+	-- A holder with no size: what stands in it is placed from the root's
+	-- corner, and comes in as one piece.
 	local top = Make.frame(root, "Top")
-	top.Position = UDim2.fromOffset(m.margin, m.margin)
-	top.Size = UDim2.fromOffset(room.X - 2 * m.margin, m.top)
-	local exitW = if touch then 92 else 112
-	local exit = Button.new(top, {
-		text = "×  " .. Loc.t("garage.exit"),
-		kind = "quiet",
-		width = exitW,
-		height = m.top,
-		style = Theme.type.label,
-		onActivated = function()
+	top.Size = UDim2.fromOffset(room.X, 0)
+	local head = Make.frame(top, "Head")
+	head.AnchorPoint = Vector2.new(if headRight then 1 else 0, 0.5)
+	head.Position = UDim2.fromOffset(if headRight then room.X - titleX else titleX, middle)
+	head.AutomaticSize = Enum.AutomaticSize.X
+	head.Size = UDim2.fromOffset(0, rowH)
+	Make.list(head, false, m.gap + 2, headRight)
+	local title = Chrome.title(head, {
+		key = "garage.title",
+		height = rowH,
+		rtl = headRight,
+		onBack = function()
 			if not ctx.busy() then
 				ctx.act.leave()
 			end
 		end,
 	})
-	exit.root.Name = "Exit"
-	exit.root.Position = UDim2.fromOffset(X(0, exitW) - (if rtl then m.margin * 2 else 0), 0)
-
-	-- On a phone, LAYOUT beside it: to the garage's other frame (the side
-	-- panel), while a phone keeps both (the owner, 2026-11-12).
-	local swapW = 0
-	if touch then
-		swapW = 84
-		local swap = Button.new(top, {
-			text = Loc.t("garage.layout", nil, "LAYOUT"),
-			kind = "quiet",
-			width = swapW,
-			height = m.top,
-			style = Theme.type.label,
-			onActivated = function()
-				if not ctx.busy() then
-					ctx.act.nextLayout()
-				end
-			end,
-		})
-		swap.root.Name = "Layout"
-		swap.root.Position = UDim2.fromOffset(X(exitW + 2, swapW) - (if rtl then m.margin * 2 else 0), 0)
-		swapW += 2
-	end
-	-- The place (small, in both languages), then the car and its drive.
-	local titleX = exitW + swapW + m.gap + 4
-	local titles = Make.frame(top, "Titles")
-	titles.AnchorPoint = Vector2.new(if rtl then 1 else 0, 0)
-	titles.Position = UDim2.new(if rtl then 1 else 0, if rtl then -titleX else titleX, 0, 0)
-	titles.AutomaticSize = Enum.AutomaticSize.X
-	titles.Size = UDim2.fromOffset(0, m.top)
-	Make.list(titles, false, m.gap, rtl)
-	local en, ar = Loc.both("garage.title")
-	local place = Make.text(titles, "Place", en, Theme.type.label, Theme.color.textDim)
-	place.LayoutOrder = if rtl then 5 else 1
-	place.AutomaticSize = Enum.AutomaticSize.X
-	place.Size = UDim2.fromOffset(0, m.top)
-	place.TextTruncate = Enum.TextTruncate.None
-	local placeAr = Make.text(titles, "PlaceAr", ar, Theme.type.arabic, Theme.color.gold)
-	placeAr.LayoutOrder = if rtl then 4 else 2
-	placeAr.AutomaticSize = Enum.AutomaticSize.X
-	placeAr.Size = UDim2.fromOffset(0, m.top)
-	placeAr.TextTruncate = Enum.TextTruncate.None
-	local carName = Make.text(titles, "Car", "", if touch then Theme.type.title else Theme.type.hero)
-	carName.LayoutOrder = 3
+	title.LayoutOrder = if headRight then 3 else 1
+	local carName = Make.text(head, "Car", "", if touch then Theme.type.title else Theme.type.hero)
+	carName.LayoutOrder = 2
 	carName.AutomaticSize = Enum.AutomaticSize.X
-	carName.Size = UDim2.fromOffset(0, m.top)
+	carName.Size = UDim2.fromOffset(0, rowH)
 	carName.TextTruncate = Enum.TextTruncate.None
-	local chip = Make.frame(titles, "Drive", Theme.color.ground, Theme.alpha.panel)
-	chip.LayoutOrder = if rtl then 2 else 4
+	local chip = Make.frame(head, "Drive", Theme.color.ground, Theme.alpha.panel)
+	chip.LayoutOrder = if headRight then 1 else 3
 	chip.AutomaticSize = Enum.AutomaticSize.X
-	chip.Size = UDim2.fromOffset(0, math.floor(m.top * 0.5))
+	chip.Size = UDim2.fromOffset(0, math.floor(rowH * 0.46))
 	Make.corner(chip, Theme.radius.pill)
 	Make.stroke(chip, Theme.color.line, Theme.stroke.hair, 0)
 	Make.pad(chip, 0, 9, 0, 9)
@@ -188,18 +180,41 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	chipText.Size = UDim2.fromScale(0, 1)
 	chipText.TextTruncate = Enum.TextTruncate.None
 
-	local cash = CurrencyChip.new(top, math.floor(m.top * 0.82))
-	cash.root.AnchorPoint = Vector2.new(if rtl then 0 else 1, 0.5)
-	cash.root.Position = UDim2.new(if rtl then 0 else 1, 0, 0.5, 0)
+	local cash = Chrome.cash(top, touch, headRight, room.X, middle)
+
+	-- On a phone, LAYOUT at the rail's foot: to the garage's other frame (the
+	-- side panel), while a phone keeps both (the owner, 2026-11-12).
+	local swapRoom = 0
+	local swapButton: Button.Button? = nil
+	if touch then
+		swapRoom = m.swapH + m.gap
+		local swap = Button.new(root, {
+			text = Loc.t("garage.layout", nil, "LAYOUT"),
+			kind = "block",
+			width = m.railW,
+			height = m.swapH,
+			style = Theme.type.label,
+			onActivated = function()
+				if not ctx.busy() then
+					ctx.act.nextLayout()
+				end
+			end,
+		})
+		swap.root.Name = "Layout"
+		swap.root.Position = UDim2.fromOffset(X(m.margin, m.railW), room.Y - m.margin - m.swapH)
+		swapButton = swap
+	end
 
 	----------------------------------------------------------------
 	-- The bottom: sub-tabs, the items' row, and the action beside it.
 	----------------------------------------------------------------
-	local rowW = room.X - 2 * m.margin - m.actionW - m.gap
+	-- The row starts right of the rail, which has the left side to itself.
+	local rowX = m.margin + m.railW + m.gap
+	local rowW = room.X - rowX - m.margin - m.actionW - m.gap
 	local stripH = m.cardH + 2 * m.gap
 	local stripY = room.Y - m.margin - stripH
 	local strip = Panel.new(root, "Strip", { glass = true })
-	strip.Position = UDim2.fromOffset(X(m.margin, rowW), stripY)
+	strip.Position = UDim2.fromOffset(X(rowX, rowW), stripY)
 	strip.Size = UDim2.fromOffset(rowW, stripH)
 	local scroll = Instance.new("ScrollingFrame")
 	scroll.Name = "Scroll"
@@ -259,7 +274,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		end,
 	})
 	shop.root.Name = "Extra"
-	shop.root.Position = UDim2.fromOffset(X(m.margin + rowW - shopW, shopW), subY)
+	shop.root.Position = UDim2.fromOffset(X(rowX + rowW - shopW, shopW), subY)
 	local note = Make.text(root, "Note", "", Theme.type.small, Theme.color.textDim)
 	note.TextXAlignment = if rtl then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right
 
@@ -286,8 +301,8 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	----------------------------------------------------------------
 	-- The rail: the categories.
 	----------------------------------------------------------------
-	local railTop = m.margin + m.top + m.gap
-	local railRoom = subY - m.gap - railTop
+	local railTop = bodyY
+	local railRoom = room.Y - m.margin - swapRoom - railTop
 	local n = math.max(#ctx.tabs, 1)
 	local railGap = 2
 	local railRow = math.min(m.railRow, math.floor((railRoom - (n - 1) * railGap) / n))
@@ -344,13 +359,13 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		end
 		subs.set(subTabs)
 		local subsW = subs.root.Size.X.Offset
-		subs.root.Position = UDim2.fromOffset(X(m.margin, subsW), subY)
+		subs.root.Position = UDim2.fromOffset(X(rowX, subsW), subY)
 		subs.root.Visible = #defs > 1
 		local extra = ctx.extra()
 		shop.root.Visible = extra == "shop"
 		-- The note takes what is left between the two.
-		local left = m.margin + (if #defs > 1 then subsW + m.gap else 0)
-		local right = m.margin + rowW - (if extra == "shop" then shopW + m.gap else 0)
+		local left = rowX + (if #defs > 1 then subsW + m.gap else 0)
+		local right = rowX + rowW - (if extra == "shop" then shopW + m.gap else 0)
 		note.Position = UDim2.fromOffset(X(left, math.max(right - left, 0)), subY)
 		note.Size = UDim2.fromOffset(math.max(right - left, 0), m.subH)
 
@@ -456,6 +471,9 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local side = if rtl then Theme.slide else -Theme.slide
 		Motion.arrive(top, Vector2.new(0, -Theme.slide))
 		Motion.arrive(rail.root, Vector2.new(side, 0))
+		if swapButton then
+			Motion.arrive(swapButton.root, Vector2.new(side, 0))
+		end
 		Motion.arrive(strip, Vector2.new(0, Theme.slide))
 		Motion.arrive(subs.root, Vector2.new(0, Theme.slide))
 		Motion.arrive(action.root, Vector2.new(0, Theme.slide))
@@ -467,8 +485,8 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		stage = stage,
 		revSlot = revSlot,
 		scale = s,
-		-- Where the top bar ends, reference pixels: a toast sits under it.
-		barFoot = m.margin + m.top + m.gap,
+		-- Where the top ends, reference pixels: a toast sits under it.
+		barFoot = bodyY,
 		setCash = cash.set,
 		fill = fill,
 		refresh = refresh,
@@ -511,14 +529,19 @@ end
 -- concept garage_D: "for phone this looks awsoem - pc i think i like what
 -- we have"). The car has the left two thirds to itself:
 --
---   panel   down the right side, from the screen's top: GARAGE on a light
---           block and the cash level with Roblox's buttons (the cash in the
---           screen's corner, as on every screen: Chrome); under them the
---           car's name and drive, the category's sub-tabs, its items as a
---           grid three across that scrolls, and REV beside the one action
+--   top     as on every screen (Chrome): the ‹ GARAGE كراج block beside
+--           Roblox's buttons, which is the way out, and the cash in the
+--           corner. (It was GARAGE on a light block at the panel's head and
+--           a separate EXIT under Roblox's buttons; the owner, 2026-11-12:
+--           "uniformity throughout all the UI menus everywhere is
+--           essential".)
+--   panel   down the right side, from the screen's top: the car's name and
+--           drive, the category's sub-tabs, its items as a grid three
+--           across that scrolls, and REV beside the one action
 --   rail    the categories as tiles on the panel's outer edge, each an icon
 --           over its word, the picked one light
---   EXIT    a dark block on the left, under Roblox's buttons
+--   LAYOUT  a dark block on the left, under Roblox's buttons: to the other
+--           frame, while a phone keeps both
 --
 -- The panel keeps the right in every language: Roblox's buttons keep the
 -- left, and the cash the corner.
@@ -542,9 +565,8 @@ local SIDE = {
 	foot = 10, -- under the action
 	rev = 0.32, -- REV's share of the foot
 	iconSize = 26,
-	exitW = 104,
-	exitH = 40,
-	swapH = 34,
+	exitW = 104, -- LAYOUT's width (EXIT's, before the title took its job)
+	swapH = 36,
 	cols = 3,
 	-- A banner's card or a car's: two across.
 	wideCols = 2,
@@ -593,18 +615,21 @@ local function buildSide(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	body.Size = UDim2.fromOffset(panelW, room.Y)
 	body.ZIndex = 3
 
-	-- The head: GARAGE on a light block, the cash in the corner.
-	local titleW = math.floor(rowH * 2.5)
-	local title = Make.slant(root, "Title", rowH, Theme.color.text, 0)
+	-- The head: the title beside Roblox's buttons, the cash in the corner.
+	local rowLeft = TopBar.rowLeft()
+	local title = Chrome.title(root, {
+		key = "garage.title",
+		height = rowH,
+		rtl = false,
+		onBack = function()
+			if not ctx.busy() then
+				ctx.act.leave()
+			end
+		end,
+	})
 	title.AnchorPoint = Vector2.new(0, 0.5)
-	title.Position = UDim2.fromOffset(panelX - Make.lean(rowH) + 4, middle)
-	title.Size = UDim2.fromOffset(titleW, rowH)
+	title.Position = UDim2.fromOffset(if onRow and rowLeft then math.max((rowLeft - gui.AbsolutePosition.X) / s, 0) else 4, middle)
 	title.ZIndex = 3
-	local titleText = Make.text(title, "Text", Loc.t("garage.title"), Theme.type.hero, Theme.color.ink)
-	titleText.TextSize = math.floor(rowH * 0.58)
-	titleText.Size = UDim2.fromScale(1, 1)
-	titleText.TextXAlignment = Enum.TextXAlignment.Center
-	titleText.ZIndex = 3
 	local cash = Chrome.cash(root, touch, false, room.X, middle)
 	cash.root.ZIndex = 3
 	for _, d in cash.root:GetDescendants() do
@@ -745,22 +770,9 @@ local function buildSide(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		end)
 	end
 
-	-- EXIT, on the left under Roblox's buttons.
-	local exit = Button.new(root, {
-		text = "‹  " .. Loc.t("garage.exit"),
-		kind = "block",
-		width = m.exitW,
-		height = m.exitH,
-		style = Theme.type.button,
-		onActivated = function()
-			if not ctx.busy() then
-				ctx.act.leave()
-			end
-		end,
-	})
-	exit.root.Name = "Exit"
-	exit.root.Position = UDim2.fromOffset(4, m.top + 4)
-	-- LAYOUT, under it: to the garage's other frame, while a phone keeps both.
+	-- LAYOUT, on the left under Roblox's buttons: to the garage's other
+	-- frame, while a phone keeps both.
+	local swapY = if onRow then m.top + 4 else m.top + rowH + m.gap
 	local swap = Button.new(root, {
 		text = Loc.t("garage.layout", nil, "LAYOUT"),
 		kind = "block",
@@ -774,7 +786,7 @@ local function buildSide(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		end,
 	})
 	swap.root.Name = "Layout"
-	swap.root.Position = UDim2.fromOffset(4, m.top + 4 + m.exitH + 6)
+	swap.root.Position = UDim2.fromOffset(4, swapY)
 
 	-- The car's room: everything left of the rail.
 	local stage = Make.frame(root, "Stage")
@@ -939,15 +951,16 @@ local function buildSide(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		end
 	end
 
-	-- Coming in: the panel and its rail from their side, EXIT from its.
+	-- Coming in: the panel and its rail from their side, the title and
+	-- LAYOUT from theirs.
 	local function intro(switch: boolean)
 		if switch then
 			return
 		end
-		for _, piece in { panel, body, title, rail, cash.root } :: { GuiObject } do
+		for _, piece in { panel, body, rail, cash.root } :: { GuiObject } do
 			Motion.arrive(piece, Vector2.new(Theme.slide, 0))
 		end
-		Motion.arrive(exit.root, Vector2.new(-Theme.slide, 0))
+		Motion.arrive(title, Vector2.new(-Theme.slide, 0))
 		Motion.arrive(swap.root, Vector2.new(-Theme.slide, 0))
 	end
 
@@ -956,7 +969,7 @@ local function buildSide(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		stage = stage,
 		revSlot = revSlot,
 		scale = s,
-		barFoot = m.top + m.exitH + m.swapH + 20,
+		barFoot = swapY + m.swapH + 10,
 		setCash = cash.set,
 		fill = fill,
 		refresh = refresh,

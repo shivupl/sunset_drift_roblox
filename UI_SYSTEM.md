@@ -1042,19 +1042,28 @@ screens right to left), and every rebuilt screen is drawn only from
 
 **The garage** (`client/UI/Screens/Garage.luau`): the car is the hero. Two
 frames, picked by touch (`GaragePanel.layout`):
-- A PC's (`layout`): a top bar (EXIT, GARAGE كراج, the car and its drive, the
-  cash), the categories as a rail of words on the left, the sub-tabs over one
-  row of items that scrolls sideways, REV over the action on the right. The
-  camera tips so the car sits above the row (`GarageConfig.layoutLift`). The
-  owner, 2026-11-12: "pc i think i like what we have".
+- Both wear the chrome every screen does (the owner, 2026-11-12, of the first
+  frame on their phone: "the coins marker on top right should stay uniform
+  everywhere ... as should some top bar menu items ... uniformity throughout
+  all the UI menus everywhere is essential"): the ‹ GARAGE كراج block beside
+  Roblox's buttons, which is the way out (`Chrome.title`; there is no
+  separate EXIT), and the cash in the screen's corner (`Chrome.cash`).
+- A PC's (`layout`): the car's name and drive beside the title; the
+  categories as a rail of words down the whole left side; right of the rail
+  ("the bottom bar should be more to the right to make room for buttons on
+  the left") the sub-tabs over one row of items that scrolls sideways; REV
+  over the action on the right. It had a bar of its own under Roblox's row
+  (EXIT, LAYOUT, GARAGE, the car, a smaller cash): "this stuff can be
+  moved". The camera tips so the car sits above the row
+  (`GarageConfig.layoutLift`). The owner, 2026-11-12: "pc i think i like
+  what we have".
 - A phone's (`side`, concept `garage_D`: "for phone this looks awsoem"): a
-  panel down the right side from the screen's top. GARAGE on a light block
-  and the cash level with Roblox's buttons (the cash in the screen's corner:
-  Chrome); the car's name and drive; the sub-tabs sharing one row; the items
+  panel down the right side from the screen's top: the car's name and
+  drive; the sub-tabs sharing one row; the items
   as a grid three across (two for cars and banners), two rows in sight, that
   scrolls; REV, a light block now, beside the action. The categories are
   tiles on the panel's outer edge, an icon over its word, the picked one
-  light. EXIT is a dark block on the left under Roblox's buttons. The car
+  light. The car
   sits in the middle of what is left (`GarageConfig.layoutOffset.sunsetSide`).
   Ours, not the concept's: the panel is 0.36 of the width (the concept's is
   0.30: three cards across need it for names that read), an owned item says
@@ -1065,7 +1074,8 @@ frames, picked by touch (`GaragePanel.layout`):
   a category with nothing for the sub-tabs' row gives that row to the grid.
 - While the owner compares them a phone keeps both (2026-11-12: "put both
   this one and the previous one for me to swithc between in the mean time"):
-  LAYOUT (under EXIT in the side panel, beside EXIT in the other) swaps them;
+  LAYOUT (a dark block on the left under Roblox's buttons in the side panel,
+  at the rail's foot in the other) swaps them;
   the choice is the LocalPlayer attribute `GarageFrame`, for the session. Measured as the owner's
   phone (724 x 354): the panel 259 wide, a card 74 x 105, a rail tile 48 x
   48, REV and the action 39 tall.
@@ -1220,7 +1230,13 @@ the pieces the owner picked off the HUD concepts on 2026-11-12, one crop each
   delays and which kinds show. The daily case's pill (`DailyPrompt`) went.
   In Studio the LocalPlayer attribute `PopoutNow` (a kind) shows one at once.
 - **Cash**: `Chrome.cash`, the chip every screen wears, in the same corner,
-  now up on foot too (`SunsetTop`).
+  now up on foot too (`SunsetTop`), and on SETTINGS, which is still the old
+  kit (`Parts.hudCash` draws the chip while SUNSET is on).
+- The pedals are 0.75 of layout D's (`SunsetControls.PEDAL`; the owner,
+  2026-11-12, on their phone: "the pedals here can be reduced in size").
+  The same day: "not a fan of the overall character of this HUD"; four more
+  concepts are in `assets/generated/ui/hud/drafts4/` (blocks, a cluster,
+  outlines, a round tach), waiting for a pick.
 - Ours, not the concepts': no edge glow or flash (the older versions keep
   theirs); the callouts (تخميسة!, ترفيع!, هجولة!) stay, in the overhaul's
   lettering; BEST and ANGLE under the score went (no small lines).

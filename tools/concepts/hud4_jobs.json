@@ -1,0 +1,59 @@
+{
+  "defaults": {
+    "model": "google/nano-banana-2",
+    "resolution": "1K",
+    "aspect_ratio": "21:9",
+    "refs_note": "REFERENCE IMAGES, in order. Image 1 is a real screenshot of our Roblox game 'Hajwala' on a phone while driving, as it is today. Images 2 and 3 are menu screens of the same game that the owner likes: every control you draw must look like it belongs to them. Any further image is another racing game, attached ONLY as a reference for technique (the shape of a gauge or a pedal, where it sits): do NOT copy its logos, words, colours, cars or artwork.",
+    "style": "Output: one polished UI concept screenshot of the game on a landscape phone, in-game view, sharp and readable. Keep image 1's world, camera and car exactly: a plain white family sedan with no badges or logos, seen from behind, beside a desert highway with palm trees at dusk, Roblox game look. KEEP FROM IMAGE 1, unchanged: Roblox's own round white buttons in the top left corner; right of them the row of flat dark slanted tabs STORE, GARAGE, a gear, a camera, EXIT and a circling arrow; and in the top right corner the dark slanted cash chip with a round gold palm coin and the number 19,674 in gold. REDRAW everything in the lower half: the steering arrows, the HAND button, the two pedals and the speed readout. In image 1 they are pale ghost shapes with no character; the owner does not like them. Give them the character of the menus in images 2 and 3: flat slanted parallelogram blocks in dark dusk-violet, crisp edges, cream lettering in a condensed bold italic sans, sand gold for numbers, a light cream block for what is picked or pressed, and exactly one sunset-orange element on the whole screen. The pedals are SMALL: together they take no more than a sixth of the screen's width, and the gas is no taller than a third of the screen. The middle of the screen stays clear for the car. RULES: no glow, no neon, no sparkles, no lens flares, no drop shadows, no blur; no small descriptive text or hints; no Arabic text; no real brands or logos. Never write colour names, colour codes, rule labels or any annotation as text in the image."
+  },
+  "jobs": [
+    {
+      "name": "drive_A",
+      "out": "assets/generated/ui/hud/drafts4/drive_A_blocks.png",
+      "what": "Phone driving HUD, round 4 (the owner: 'not a fan of the overall character of this HUD'): A, the menus' slanted blocks as controls",
+      "refs": [
+        "assets/generated/ui/refs/current/hud_phone_sunset.jpg",
+        "assets/generated/ui/refs/current/cars.jpg",
+        "assets/generated/ui/refs/current/store_today.jpg",
+        "materials/Screenshot 2026-11-11 at 6.27.04 PM.png"
+      ],
+      "prompt": "CHARACTER A 'Blocks'. Every control is one of the menus' slanted blocks. Bottom left: two dark slanted tiles side by side, each with one bold cream chevron, left and right. Bottom right: a small dark slanted brake plate with three cream grip bars and, right of it in the corner, a slightly taller dark slanted gas plate with cream grip bars; above the brake a small dark slanted tile that says HAND in cream. Bottom centre: one dark slanted block about a fifth of the screen wide with a big cream italic speed 128, small gold KM/H beside it, the gear 3 on a small light cream block at its right end, and along the block's bottom edge a thin rev line, cream with its last part orange."
+    },
+    {
+      "name": "drive_B",
+      "out": "assets/generated/ui/hud/drafts4/drive_B_cluster.png",
+      "what": "Phone driving HUD, round 4 (the owner: 'not a fan of the overall character of this HUD'): B, one instrument cluster in the bottom right",
+      "refs": [
+        "assets/generated/ui/refs/current/hud_phone_sunset.jpg",
+        "assets/generated/ui/refs/current/cars.jpg",
+        "assets/generated/ui/refs/current/store_today.jpg",
+        "materials/Screenshot 2026-11-11 at 6.20.53 PM.png"
+      ],
+      "prompt": "CHARACTER B 'Cluster'. The readout and the pedals are one compact group in the bottom right corner, like a car's own instrument binnacle. A dark slanted backing plate holds a thick segmented rev arc of short flat bars sweeping over the top, cream bars with the last few orange, and inside it a big cream italic speed 128 with small gold KM/H under it and the gear 3 on a small light cream block. Tucked under the arc, inside the same group: a small dark gas pedal with cream grip slots in the corner and a small wider brake pedal left of it. A small round dark HAND button with a cream handbrake symbol sits just left of the group. Bottom left: two solid dark discs with a bold cream arrow each, with a thin cream ring. Bottom centre stays empty."
+    },
+    {
+      "name": "drive_C",
+      "out": "assets/generated/ui/hud/drafts4/drive_C_outline.png",
+      "what": "Phone driving HUD, round 4 (the owner: 'not a fan of the overall character of this HUD'): C, crisp cream outlines, nothing filled",
+      "refs": [
+        "assets/generated/ui/refs/current/hud_phone_sunset.jpg",
+        "assets/generated/ui/refs/current/cars.jpg",
+        "assets/generated/ui/refs/current/store_today.jpg",
+        "materials/Screenshot 2026-11-11 at 6.19.20 PM.png"
+      ],
+      "prompt": "CHARACTER C 'Outline'. Nothing is filled: every control is drawn as a crisp cream outline two pixels thick over the world, in the menus' slanted shapes. Bottom left: two slanted outlined tiles with a solid cream chevron in each. Bottom right: a small slanted outlined gas pedal with three solid cream grip bars in the corner, a small wider outlined brake pedal left of it, and above the brake a small slanted outlined tile that says HAND. Bottom centre: a row of about twenty short slanted bars rising in height from left to right like a ramp, the first fourteen solid cream, the rest outlined, the last four orange; under the ramp a big cream italic speed 128 with a thin dark edge, small gold KM/H before it and a gold gear number 3 after a thin slanted divider."
+    },
+    {
+      "name": "drive_D",
+      "out": "assets/generated/ui/hud/drafts4/drive_D_tach.png",
+      "what": "Phone driving HUD, round 4 (the owner: 'not a fan of the overall character of this HUD'): D, a bold round tachometer between small solid controls",
+      "refs": [
+        "assets/generated/ui/refs/current/hud_phone_sunset.jpg",
+        "assets/generated/ui/refs/current/cars.jpg",
+        "assets/generated/ui/refs/current/store_today.jpg",
+        "materials/Screenshot 2026-11-11 at 6.19.04 PM.png"
+      ],
+      "prompt": "CHARACTER D 'Tach'. A proper gauge is the hero. Bottom centre: a round tachometer about a quarter of the screen's height across, a solid dark dusk-violet face with a thin cream rim, bold cream ticks and numerals 0 to 9 round its edge, the redline arc from 7 to 9 orange, a slim cream needle, the gear 3 in gold near the top of the face and a big cream italic speed 128 with small KM/H at its foot. Bottom left: two solid dark rounded-square keys with a bold cream chevron each. Bottom right: a small solid dark gas pedal with cream grip slots in the corner, a small wider brake pedal left of it, and above the brake a small solid dark rounded-square key that says HAND in cream. All the solid controls share one corner radius and one size of cream lettering."
+    }
+  ]
+}

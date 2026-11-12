@@ -27,6 +27,9 @@ local Art = require(CarPicker:WaitForChild("Art"))
 local UIKit = require(Client:WaitForChild("UIKit"))
 local LayoutD = require(Client:WaitForChild("HudLab"):WaitForChild("LayoutD"))
 local HudLab = require(Client:WaitForChild("HudLab"))
+local Versions = require(Client:WaitForChild("HudLab"):WaitForChild("Versions"))
+local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
+local Chrome = require(Client:WaitForChild("UI"):WaitForChild("Chrome"))
 local Types = require(script.Parent:WaitForChild("Types"))
 local GarageConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GarageConfig"))
 local GarageSounds = require(script.Parent.Parent:WaitForChild("GarageSounds"))
@@ -194,6 +197,38 @@ function Parts.cash(parent: Instance, h: number, size: number): Cash
 	}
 end
 
+-- With SUNSET's HUD on (HudLab/Versions), the cash an older screen shows
+-- (SETTINGS, until it is rebuilt) is the chip every screen of the overhaul
+-- wears, in the same corner level with Roblox's buttons (UI/Chrome; the
+-- owner, 2026-11-12: "the coins marker on top right should stay uniform
+-- everywhere"). Set up as HudLab/SunsetTop's: under Roblox's top bar, the
+-- chip lifted into the bar's row.
+local function sunsetCash(name: string, displayOrder: number, parent: Instance): (ScreenGui, Cash)
+	local g = Instance.new("ScreenGui")
+	g.Name = name
+	g.ResetOnSpawn = false
+	g.IgnoreGuiInset = false
+	g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	g.DisplayOrder = displayOrder
+	g.Parent = parent
+	local touch = Kit.isTouch()
+	local s, room = Theme.fit(touch, Parts.screen(g))
+	local root = Kit.frame(g, "Coins")
+	root.Size = UDim2.fromOffset(room.X, room.Y)
+	local scale = Instance.new("UIScale")
+	scale.Scale = s
+	scale.Parent = root
+	local up = Chrome.rowMiddle(g, s) or (math.floor(Chrome.rowHeight(touch) / 2) + 8)
+	local chip = Chrome.cash(root, touch, false, room.X, up)
+	return g, {
+		root = root,
+		-- The caller hands the amount as text ("25,000").
+		set = function(text: string)
+			chip.set(tonumber((string.gsub(text, "%D", ""))) or 0, true)
+		end,
+	}
+end
+
 -- The cash where the driving HUD has it, drawn as the HUD draws it
 -- (HudLab.coins: its coin, its chip, its digits, in its finish), in a gui
 -- set up as the HUD's, so the coins neither move nor change between
@@ -201,6 +236,9 @@ end
 -- coins thing stays in the same position as usuall"; ui-flow: the garage
 -- had its own Oswald pill and the menu none).
 function Parts.hudCash(name: string, displayOrder: number, parent: Instance): (ScreenGui, Cash)
+	if Versions.current().id == "sunset" then
+		return sunsetCash(name, displayOrder, parent)
+	end
 	local g = Instance.new("ScreenGui")
 	g.Name = name
 	g.ResetOnSpawn = false

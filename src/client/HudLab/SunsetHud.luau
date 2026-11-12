@@ -41,6 +41,7 @@ local LayoutD = require(HudLab:WaitForChild("LayoutD"))
 local R = require(HudLab:WaitForChild("Readouts"))
 local SunsetArt = require(HudLab:WaitForChild("SunsetArt"))
 local SunsetTop = require(HudLab:WaitForChild("SunsetTop"))
+local SunsetControls = require(HudLab:WaitForChild("SunsetControls"))
 local Desk = require(HudLab:WaitForChild("Desk"))
 local KeyGuide = require(HudLab:WaitForChild("KeyGuide"))
 local Client = HudLab.Parent
@@ -144,7 +145,7 @@ local function speedo(root: Frame, touch: boolean): (v: any, dt: number) -> ()
 		if touch then
 			local P = LayoutD.PLACES
 			local lo = size.Y * (P.steerX + 2 * P.big + P.gap) + K.arcClear
-			local hi = size.X - size.Y * (LayoutD.EDGE_R + P.gasW + P.gap + P.brakeW) - K.arcClear
+			local hi = size.X - size.Y * (LayoutD.EDGE_R + (P.gasW + P.brakeW) * SunsetControls.PEDAL + P.gap) - K.arcClear
 			w = math.max(math.min(w, hi - lo), size.Y * K.arcMin)
 			cx = math.clamp(cx, lo + w / 2, math.max(lo + w / 2, hi - w / 2))
 		else
