@@ -37,3 +37,14 @@ tier.uncommon,UNCOMMON,Rarity tier. UNREVIEWED,,UNCOMMON,غير شائع
 tier.rare,RARE,Rarity tier. UNREVIEWED,,RARE,نادر
 tier.epic,EPIC,Rarity tier. UNREVIEWED,,EPIC,ملحمي
 tier.legendary,LEGENDARY,Rarity tier. UNREVIEWED,,LEGENDARY,أسطوري
+store.title,STORE,Top bar title of the store. UNREVIEWED,,STORE,المتجر
+store.tab.today,TODAY,Store tab. UNREVIEWED,,TODAY,اليوم
+store.tab.plates,PLATES,Store tab. UNREVIEWED,,PLATES,لوحات
+store.tab.case,CASE,Store tab. UNREVIEWED,,CASE,صندوق
+store.tab.passes,PASSES,Store tab. UNREVIEWED,,PASSES,بطاقات
+store.view.case,CASE,Daily case sub-tab. UNREVIEWED,,CASE,الصندوق
+store.view.scrap,SCRAP,Daily case sub-tab. UNREVIEWED,,SCRAP,خردة
+store.view.sa,KSA,Plate style. UNREVIEWED,,KSA,السعودية
+store.view.du,DUBAI,Plate style. UNREVIEWED,,DUBAI,دبي
+store.view.ad,ABU DHABI,Plate style. UNREVIEWED,,ABU DHABI,أبوظبي
+store.view.kw,KUWAIT,Plate style. UNREVIEWED,,KUWAIT,الكويت

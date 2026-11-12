@@ -989,14 +989,6 @@ restyles before it were turned down):
   goes, and the drop's reveal plays. The reel that spun and landed went (the
   reference: "Never use a slot-machine or wheel visual"). The welcome's plate
   roll keeps its reel: the owner asked for that roll and liked it.
-- **The store's stage is your car** (`Menu/CarStage.luau`,
-  `StoreConfig.carStage`). With a car out, the thing picked on TODAY shows on a
-  copy of it in the stage, over the look saved on it: the whole car turning
-  for a paint or a finish, a wheel for rims, a corner for lamps, the tail for
-  an exhaust, and a set with every part on. It is a picture (one
-  ViewportFrame, the client's own); TRY ON still takes it to the garage. With
-  no car out, and for flames, tyres, tint, sun strips and the case, the stage
-  keeps the flat picture.
 - **Not enough cash.** BUY on the confirm sheet shakes the sheet with the error
   sound; the line already reads "Short N" in red.
 - **Leaving with something tried on** says it came off.
@@ -1018,6 +1010,57 @@ one-tap buying with hold-to-confirm (the confirm sheet is the owner's rule of
 2026-09-28), a 40 degree lens (the bay's walls: `GarageConfig.fovDeg`), its tab
 list, mood switch, build presets, right-to-left mirroring and the car on a lift
 outside for others to see. TUNING.md "Garage presentation" has the numbers.
+
+## The overhaul: "Sunset hajwala" (2026-11-11, branch ui-sunset)
+
+The owner's brief: "Overhaul the game's entire UI so it looks premium, smooth
+and cohesive, like a top mobile racing game, in our own 'Sunset hajwala'
+style." The direction, the audit and the owner's answers are in
+`docs/ui-direction.md`. The theme is `src/shared/UI/Theme.luau` (the spec's
+dusk palette: deep dusk ground, sunset orange for the one action, sand gold
+for prices and the picked thing, warm white text), the words come from
+`src/shared/UI/Strings.csv` through `client/UI/Loc` (Arabic marked
+UNREVIEWED; `ForceLocale = "ar"` on the LocalPlayer in Studio mirrors the
+screens right to left), and every rebuilt screen is drawn only from
+`client/UI/Components`. Where this section and the older ones above disagree
+(green as "go", the graphite surfaces), this one wins for the rebuilt screens.
+
+- **Selection is inversion.** The picked tab is a light block with dark words
+  that slides to the pick; a picked card's name strip turns light and the
+  card steps out. No green ring.
+- **One orange action per screen**, bottom right (bottom left in Arabic).
+  Nothing to do: it turns graphite and says where things stand.
+- **Rarity by colour and shape**: a dot, a ring, a diamond, a star, a sun
+  (`Components/TierMark`).
+- **Motion** comes from `Theme.motion` only, eased, never longer than 0.4 s on
+  a repeated action; numbers count to new values; everything lands at once
+  under Reduce Motion. No effects over the car or the whole screen (the
+  owner, 2026-11-11: "no tacky effects").
+- **The confirm** is `Components/Modal`, in the middle, for every purchase
+  (the owner: "keep confirm"). Without the cash it shakes with the error
+  sound.
+
+**The garage** (`client/UI/Screens/Garage.luau`): the car is the hero. A top
+bar (EXIT, GARAGE كراج, the car and its drive, the cash), the categories as a
+rail of words on the left, the sub-tabs over one row of items that scrolls
+sideways, REV over the action on the right. The camera tips so the car sits
+above the row (`GarageConfig.layoutLift`).
+
+**The store** (`client/UI/Screens/Store.luau`): laid out as the store
+references are, with no car on it (the owner: "use the refference images for
+store, garage obviously has car as hero but store? no need"). A header (✕,
+STORE المتجر, the tabs, the cash), the page's content, and a foot with what is
+picked (its name, chip, a gold line such as its clock, the wishlist star), a
+second button (TRY ON) and the action.
+- TODAY (`Screens/StoreShelf.luau`): the week's set as a wide poster, the
+  free case as a poster with a toolbox, the drops' clock, the day's drops as
+  tall cards on glows of their rarity. The picked drop's clock is the foot's
+  line; TRY ON is beside BUY. There is no stage.
+- PLATES: the plate big on a feature panel; the search, a status line and (on
+  a PC) the price chips over a grid of plate cards.
+- CASE: the week as a track with a medal at day 7 over the toolbox on the
+  feature panel; the odds as tier cards; SCRAP's items as cards.
+- PASSES: one poster per pass listing what it gives, its Robux along its foot.
 
 ## Don'ts
 

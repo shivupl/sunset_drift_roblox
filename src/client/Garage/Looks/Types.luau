@@ -34,6 +34,9 @@ export type Entry = {
 	-- (Parts.cards; the menu's CARS looks, 2026-10-12).
 	image: string?,
 	chip: string?,
+	-- Its rarity (a CaseConfig tier id), for a screen of the overhaul that
+	-- marks it (UI/Components/ItemCard); nil: none or work it out from key.
+	tier: string?,
 }
 
 -- The word under an item's name (UI_SYSTEM.md "Shop items").
@@ -45,7 +48,7 @@ export type EntryState = {
 	disabled: boolean,
 	word: string,
 	kind: WordKind,
-	starred: boolean?, -- its own star lit (a car card's)
+	starred: boolean?, -- its own star lit (a car card's, a wished drop's)
 }
 
 -- What the action button does now: BUY the preview, DRIVE THIS car (or
@@ -84,6 +87,7 @@ export type Actions = {
 	star: (() -> ())?, -- the favourite star tapped
 	starEntry: ((e: Entry) -> ())?, -- a card's own star tapped
 	customize: (() -> ())?, -- CUSTOMIZE on the picked car (the menu)
+	second: (() -> ())?, -- the second action beside the main one (the store's TRY ON)
 }
 
 export type Ctx = {
@@ -127,6 +131,15 @@ export type Ctx = {
 	-- A PC's pointer rests on an item (nil: it left): a controller may
 	-- show it on the subject without picking it (the garage's peek).
 	peek: ((e: Entry?) -> ())?,
+	-- The overhaul's screens (client UI/Screens, 2026-11-11):
+	-- `topPx`: real pixels from the gui's top that the top row covers (nil:
+	-- none); `info`: a line beside the subject (a drop's clock); `second`:
+	-- the second action's words, nil for none; `stageless`: the page draws
+	-- no stage (its content fills the screen).
+	topPx: number?,
+	info: (() -> string?)?,
+	second: (() -> string?)?,
+	stageless: (() -> boolean)?,
 }
 
 export type View = {

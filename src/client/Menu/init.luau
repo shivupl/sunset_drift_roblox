@@ -54,6 +54,14 @@ local Settings = require(script:WaitForChild("Settings"))
 local Today = require(script:WaitForChild("Today"))
 local Passes = require(script:WaitForChild("Passes"))
 local Daily = require(script:WaitForChild("Daily"))
+-- The overhaul (2026-11-11): the store's pages draw through its screen, and
+-- every page's confirm and toast are the theme's.
+local UIFolder = Client:WaitForChild("UI")
+local StoreScreen = require(UIFolder:WaitForChild("Screens"):WaitForChild("Store"))
+local Theme = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
+local Modal = require(UIFolder:WaitForChild("Components"):WaitForChild("Modal"))
+local Toast = require(UIFolder:WaitForChild("Components"):WaitForChild("Toast"))
+local RevealPlayer = require(UIFolder:WaitForChild("Components"):WaitForChild("RevealPlayer"))
 
 local Menu = {}
 
@@ -74,7 +82,7 @@ export type OpenOptions = {
 
 type Tap = { gui: GuiObject, scroll: ScrollingFrame?, onTap: () -> (), onDown: ((boolean) -> ())? }
 type Press = { tap: Tap, input: InputObject, origin: Vector2, canvas: Vector2, cancelled: boolean }
-type Sheet = { ui: Parts.Sheet, update: () -> () }
+type Sheet = { ui: Modal.Sheet, update: () -> () }
 
 local player = Players.LocalPlayer
 local hooks: Page.Hooks? = nil
@@ -86,7 +94,7 @@ local cashPill: Parts.Cash? = nil
 local view: Types.View? = nil
 local ctxNow: Types.Ctx? = nil
 local stageView: Page.Stage? = nil
-local toastFn: Parts.Toast? = nil
+local toastFn: Toast.Show? = nil
 local pages: { [string]: Page.Page } = {}
 -- The pages by the top bar's button that opens them, in the order their
 -- header shows them. The store's first is TODAY (STORE_DESIGN.md:
@@ -202,6 +210,10 @@ local function refresh()
 	if st then
 		st.refresh()
 	end
+	local own = v.setCash
+	if own then
+		own(cashNow())
+	end
 	local pill = cashPill
 	if pill then
 		pill.set(Parts.money(cashNow()))
@@ -260,7 +272,7 @@ local function drawStage()
 		old.destroy()
 	end
 	local v = view
-	if v then
+	if v and not page().stageless then
 		stageView = page().stage(v.stage, touch())
 	end
 end
@@ -289,7 +301,18 @@ local function openSheet(info: Parts.SheetInfo, buy: () -> ())
 		end
 		refresh()
 	end
-	local ui = Parts.sheet(g, ctx, info, done, function()
+	-- The theme's confirm (UI/Components/Modal), for every page.
+	local v = view
+	local scale = if v and v.scale then v.scale else (Theme.fit(ctx.touch, ctx.screen))
+	local e = info.entry
+	local ui = Modal.buy(g, scale, {
+		title = info.title,
+		name = info.name,
+		price = info.price,
+		tier = if e then (e.tier or (if e.slot ~= nil and e.slot ~= "plate" then RevealPlayer.tierOf(e.key) else nil)) else nil,
+		draw = if e then e.draw else nil,
+		round = e ~= nil and e.shape == "swatch",
+	}, done, function()
 		if working or cashNow() < info.price then
 			return
 		end
@@ -331,7 +354,13 @@ local openedAt = 0
 -- defaults are all good, keep those and remove the others").
 local SHOWROOM: Types.Layout = { id = "showroom", name = "SHOWROOM", build = Showroom.build }
 local BOARD: Types.Layout = { id = "board", name = "BOARD", build = Board.build }
+-- The store's pages draw through the overhaul's store screen (client
+-- UI/Screens/Store, 2026-11-11); CARS and SETTINGS keep theirs until they
+-- are rebuilt.
 local function layoutFor(id: string): Types.Layout
+	if groupOf[id] == "store" then
+		return StoreScreen.layout
+	end
 	return if id == "settings" then BOARD else SHOWROOM
 end
 
@@ -435,6 +464,21 @@ local function makeCtx(g: ScreenGui, cash: ScreenGui): Types.Ctx
 		form = function()
 			return page().form()
 		end,
+		info = function()
+			local f = page().info
+			return if f then f() else nil
+		end,
+		second = function()
+			local f = page().second
+			return if f then f() else nil
+		end,
+		stageless = function()
+			return page().stageless == true
+		end,
+		topPx = (function(): number?
+			local foot = TopBar.foot()
+			return if foot then math.max(0, foot - g.AbsolutePosition.Y) else nil
+		end)(),
 		act = {
 			tab = choosePage,
 			view = function(id: string)
@@ -464,6 +508,12 @@ local function makeCtx(g: ScreenGui, cash: ScreenGui): Types.Ctx
 			end,
 			nextLayout = nextLayout,
 			collapse = function() end,
+			second = function()
+				local f = page().secondAction
+				if f and not sheet then
+					f()
+				end
+			end,
 			star = function()
 				GarageSounds.play("tap")
 				page().star()
@@ -564,13 +614,22 @@ build = function(switch: boolean)
 		return
 	end
 	dropView()
-	local cg = makeCash()
+	local l = layoutFor(pageId)
+	-- The overhaul's screens carry their own cash chip.
+	local themed = l == StoreScreen.layout
+	local cg: ScreenGui
+	if themed then
+		dropCash()
+		cg = g
+	else
+		cg = makeCash()
+	end
 	local ctx = makeCtx(g, cg)
 	ctxNow = ctx
-	local t = Parts.toast(g, ctx)
-	toastFn = t
-	local v = layoutFor(pageId).build(g, ctx)
+	local v = l.build(g, ctx)
 	view = v
+	local t: Toast.Show = if v.scale then Toast.new(g, v.scale, v.barFoot or 60) else Parts.toast(g, ctx)
+	toastFn = t
 	builtFor = g.AbsoluteSize
 	v.fill()
 	drawStage()

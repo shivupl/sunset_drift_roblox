@@ -25,6 +25,8 @@ export type State = {
 	disabled: boolean,
 	word: string,
 	wordKind: WordKind,
+	-- On your wishlist: a gold star in its top corner.
+	starred: boolean?,
 }
 export type Props = {
 	width: number,
@@ -107,6 +109,13 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 		mark.Position = UDim2.fromOffset(5, 5)
 	end
 
+	local star = Make.text(root, "Star", "★", Theme.type.title, Theme.color.gold)
+	star.AnchorPoint = Vector2.new(1, 0)
+	star.Position = UDim2.new(1, -4, 0, 2)
+	star.Size = UDim2.fromOffset(18, 18)
+	star.TextXAlignment = Enum.TextXAlignment.Center
+	star.Visible = false
+
 	-- The name: a strip that turns light when the card is picked.
 	local strip = Make.frame(root, "Name", Theme.color.text, 1)
 	strip.Position = UDim2.fromOffset(0, artH)
@@ -161,6 +170,7 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 		word.FontFace = if kind == "price" or kind == "other" then Theme.type.number.font else Theme.type.small.font
 		word.TextSize = if kind == "price" or kind == "other" then Theme.type.number.size else Theme.type.small.size
 		word.TextColor3 = if kind == "yours" then Theme.color.owned elseif kind == "note" then Theme.color.textDim else Theme.color.gold
+		star.Visible = s.starred == true
 		local fade = if s.disabled then Theme.alpha.off else 0
 		tile.BackgroundTransparency = if props.image then 1 else fade
 		name.TextTransparency = fade

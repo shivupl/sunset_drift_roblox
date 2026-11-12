@@ -1327,10 +1327,6 @@ The store (docs/superpowers/specs/2026-11-11-store-design.md, from ref/STORE_DES
 | `robuxLadder` | The only Robux prices an item or set may have (49, 99, 199, 399, 799); `Store.spec` holds them to it | |
 | `wishlistMax` | Drops a player may star to be told when they are back (12) | |
 | `seenPerSecond` | `StoreSeen` funnel events a player may send a second (2) | |
-| `carStage.fovDeg` / `margin` | The stage car's lens (35, the reference's 35 to 45: narrow flatters a car) and the room round it at the whole-car framing (1.04) | A wider lens bends the car; a bigger margin makes it smaller |
-| `carStage.spinDegPerSec` | The whole-car framing turns round the car (7 a second, the reference's). Close views never turn; Reduce Motion holds it still | 0 holds it still |
-| `carStage.ambient` / `light` / `lightDirection` | The picture frame's own lighting: one fill and one direction, near white so a paint reads as its own colour (under the garage's warm lens colour a white Kamri came out cream) | Warmer or dimmer for mood, at the cost of true colour |
-| `carStage.views` / `show` / `setView` | Where the camera sits for each kind of item (`car`, `wheel`, `head`, `tail`, `rear`: yaw from the nose, pitch; the whole car fitted to the frame, or a close view `distance` car lengths from an aim point in the car's box) and which kind uses which. A kind missing from `show` keeps the flat picture: flames and tyres, and tint and sun strips, which the frame draws too faintly to tell apart | Measured in Studio, focused, the Kamri turning on the stage: 56.9 fps against 59.3 with it hidden |
 
 **What is a drop** is the catalogue's: a `CosmeticsConfig` item with `drop = true` is sold for cash only on its days (8 rare items that were always on sale, and 8 new ones); one with `robux` (and `productId`, 0 until the owner makes the developer product) is sold for Robux only (5 new ones). A Robux item with no product is not offered in a live game and is test-bought in Studio. Everything else stays in the garage always; every category keeps at least two permanent items to earn (`Store.spec`).
 

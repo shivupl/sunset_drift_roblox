@@ -25,14 +25,20 @@ local PlateConfig = require(Shared:WaitForChild("PlateConfig"))
 local PlateStyles = require(Shared:WaitForChild("PlateStyles"))
 local CarPlateMounts = require(Shared:WaitForChild("CarPlateMounts"))
 
+local Theme = require(Shared:WaitForChild("UI"):WaitForChild("Theme"))
+
 local Client = script.Parent.Parent
-local Kit = require(Client:WaitForChild("CarPicker"):WaitForChild("Kit"))
-local Art = require(Client:WaitForChild("CarPicker"):WaitForChild("Art"))
 local Looks = Client:WaitForChild("Garage"):WaitForChild("Looks")
 local Types = require(Looks:WaitForChild("Types"))
 local Parts = require(Looks:WaitForChild("Parts"))
 local Page = require(script.Parent:WaitForChild("Page"))
 local Hover = require(Client:WaitForChild("Hover"))
+-- The overhaul (2026-11-11): the search, its price chips and the plate on
+-- the feature panel are drawn from the theme (client UI).
+local UI = Client:WaitForChild("UI")
+local Make = require(UI:WaitForChild("Make"))
+local Motion = require(UI:WaitForChild("Motion"))
+local Loc = require(UI:WaitForChild("Loc"))
 
 local Plates = {}
 
@@ -172,10 +178,10 @@ function Plates.new(shell: Page.Shell, remotes: Folder): Page.Page
 		l.Visible = message ~= ""
 		l.Text = message
 		l.TextColor3 = if status == "free"
-			then Parts.C.sodium
-			elseif status == "taken" or status == "error" then Parts.C.beacon
-			elseif status == "owned" then Kit.C.green
-			else Kit.C.sub
+			then Theme.color.gold
+			elseif status == "taken" or status == "error" then Theme.color.error
+			elseif status == "owned" then Theme.color.owned
+			else Theme.color.textDim
 	end
 
 	local function setStatus(s: Status, text: string)
@@ -514,32 +520,36 @@ function Plates.new(shell: Page.Shell, remotes: Folder): Page.Page
 		form = function()
 			return function(parent: Frame, width: number): Types.Form
 				local touch = shell.touch()
+				local rtl = Loc.rtl()
 				local boxH = if touch then 34 else 40
-				local f = Kit.frame(parent, "Search")
-				f.Size = UDim2.fromOffset(width, 0)
-				f.AutomaticSize = Enum.AutomaticSize.Y
-				Kit.list(f, true, 4)
-				local field = Kit.frame(f, "Field", Color3.new(1, 1, 1), 0.93)
+				local lineH = if touch then 14 else 16
+				local chipsH = if touch then 0 else 30
+				-- A fixed height: the screen puts the plates under it.
+				local height = boxH + 4 + lineH + (if chipsH > 0 then 4 + chipsH else 0)
+				local f = Make.frame(parent, "Search")
+				f.Size = UDim2.fromOffset(width, height)
+				local field = Make.frame(f, "Field", Theme.color.panel, Theme.alpha.panel)
 				field.Size = UDim2.new(1, 0, 0, boxH)
-				Kit.corner(field, 9)
-				Kit.stroke(field, Color3.new(1, 1, 1), 1, 0.86)
-				local glass = Kit.image(field, "Icon", Art.search, Kit.C.green)
-				glass.AnchorPoint = Vector2.new(0, 0.5)
-				glass.Position = UDim2.new(0, 10, 0.5, 0)
-				glass.Size = UDim2.fromOffset(if touch then 14 else 16, if touch then 14 else 16)
+				Make.corner(field, Theme.radius.md)
+				local edge = Make.stroke(field, Theme.color.line, Theme.stroke.hair, 0)
+				local glass = Make.text(field, "Icon", "⌕", Theme.type.title, Theme.color.gold)
+				glass.AnchorPoint = Vector2.new(if rtl then 1 else 0, 0)
+				glass.Position = UDim2.new(if rtl then 1 else 0, if rtl then -8 else 8, 0, 0)
+				glass.Size = UDim2.new(0, 22, 1, 0)
+				glass.TextXAlignment = Enum.TextXAlignment.Center
 				local box = Instance.new("TextBox")
 				box.Name = "Query"
 				box.BackgroundTransparency = 1
 				box.ClearTextOnFocus = false
 				box.Text = query
 				box.PlaceholderText = HINTS[style].placeholder
-				box.PlaceholderColor3 = Kit.C.faint
-				box.TextColor3 = Kit.C.text
-				box.TextSize = if touch then 14 else 16
-				box.FontFace = Kit.font(Enum.FontWeight.Bold)
-				box.TextXAlignment = Enum.TextXAlignment.Left
-				box.Position = UDim2.fromOffset(if touch then 31 else 35, 0)
-				box.Size = UDim2.new(1, -(if touch then 38 else 44), 1, 0)
+				box.PlaceholderColor3 = Theme.color.textOff
+				box.TextColor3 = Theme.color.text
+				box.FontFace = Theme.type.title.font
+				box.TextSize = Theme.type.title.size
+				box.TextXAlignment = if rtl then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
+				box.Position = UDim2.fromOffset(if rtl then 8 else 36, 0)
+				box.Size = UDim2.new(1, -44, 1, 0)
 				box.Parent = field
 				queryBox = box
 				box:GetPropertyChangedSignal("Text"):Connect(function()
@@ -548,50 +558,54 @@ function Plates.new(shell: Page.Shell, remotes: Folder): Page.Page
 						search()
 					end
 				end)
-				-- Under the confirm sheet the box gives its focus back, so the
-				-- plate being bought cannot change under it.
+				-- Under the confirm the box gives its focus back, so the plate
+				-- being bought cannot change under it.
 				box.Focused:Connect(function()
 					if shell.busy() then
 						box:ReleaseFocus()
+						return
 					end
+					edge.Color = Theme.color.gold
 				end)
-				local line = Kit.text(f, "Status", "", if touch then 10 else 12, Enum.FontWeight.SemiBold, false, Kit.C.sub)
-				line.LayoutOrder = 1
-				line.Size = UDim2.new(1, 0, 0, if touch then 14 else 16)
-				line.Position = UDim2.fromOffset(4, 0)
+				box.FocusLost:Connect(function()
+					edge.Color = Theme.color.line
+				end)
+				local line = Make.text(f, "Status", "", Theme.type.small, Theme.color.textDim)
+				line.Position = UDim2.fromOffset(4, boxH + 4)
+				line.Size = UDim2.new(1, -8, 0, lineH)
+				line.TextXAlignment = if rtl then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
 				statusLabel = line
 				paintStatus()
 				-- A PC's price tiers under the box: what a plate of the style
 				-- costs by its digits; a chip narrows the shelf to its tier
 				-- (again: all of them). A phone has no room for the row: its
 				-- shelf plates carry their own prices.
-				if not touch then
-					local chips = Kit.frame(f, "Tiers")
-					chips.LayoutOrder = 2
-					chips.Size = UDim2.new(1, 0, 0, 30)
-					Kit.list(chips, false, 8, Enum.VerticalAlignment.Center)
+				if chipsH > 0 then
+					local chips = Make.frame(f, "Tiers")
+					chips.Position = UDim2.fromOffset(0, boxH + 4 + lineH + 4)
+					chips.Size = UDim2.new(1, 0, 0, chipsH)
+					Make.list(chips, false, 8, rtl)
 					for i, t in tiers(style) do
+						local on = tier == t.digits
 						local chip = Instance.new("TextButton")
 						chip.Name = "Tier_" .. t.digits
 						chip.LayoutOrder = i
 						chip.AutoButtonColor = false
 						chip.Text = ""
 						chip.BorderSizePixel = 0
-						chip.BackgroundColor3 = Color3.new(1, 1, 1)
-						chip.BackgroundTransparency = 0.95
+						chip.BackgroundColor3 = if on then Theme.color.text else Theme.color.panel
+						chip.BackgroundTransparency = if on then 0 else Theme.alpha.panel
 						chip.AutomaticSize = Enum.AutomaticSize.X
-						chip.Size = UDim2.fromOffset(0, 28)
-						Kit.corner(chip, 8)
-						local on = tier == t.digits
-						local edge = Kit.stroke(chip, if on then Kit.C.green else Color3.new(1, 1, 1), if on then 2 else 1, if on then 0 else 0.88)
-						Kit.pad(chip, 0, 10, 0, 10)
-						Kit.list(chip, false, 6, Enum.VerticalAlignment.Center)
-						local word = Kit.text(chip, "Digits", `{t.digits} {if t.digits == 1 then "DIGIT" else "DIGITS"}`, 11, Enum.FontWeight.ExtraBold, true, if on then Kit.C.text else Kit.C.sub)
+						chip.Size = UDim2.fromOffset(0, chipsH)
+						Make.corner(chip, Theme.radius.sm)
+						local chipEdge = Make.stroke(chip, Theme.color.line, Theme.stroke.hair, if on then 1 else 0)
+						Make.pad(chip, 0, 10, 0, 10)
+						Make.list(chip, false, 6, rtl)
+						local word = Make.text(chip, "Digits", `{t.digits} {if t.digits == 1 then "DIGIT" else "DIGITS"}`, Theme.type.label, if on then Theme.color.ink else Theme.color.textDim)
 						word.AutomaticSize = Enum.AutomaticSize.X
 						word.Size = UDim2.fromScale(0, 1)
 						word.TextTruncate = Enum.TextTruncate.None
-						local price = Kit.text(chip, "Price", money(t.price), 14, Enum.FontWeight.SemiBold, false, Parts.C.sodium)
-						price.FontFace = Parts.num()
+						local price = Make.text(chip, "Price", money(t.price), Theme.type.number, if on then Theme.color.ink else Theme.color.gold)
 						price.LayoutOrder = 1
 						price.AutomaticSize = Enum.AutomaticSize.X
 						price.Size = UDim2.fromScale(0, 1)
@@ -608,8 +622,7 @@ function Plates.new(shell: Page.Shell, remotes: Folder): Page.Page
 						end)
 						Hover.watch(chip, function(over: boolean)
 							if not on then
-								chip.BackgroundTransparency = if over then 0.95 - Kit.LIFT else 0.95
-								edge.Transparency = if over then 0.7 else 0.88
+								chipEdge.Color = if over then Theme.color.text else Theme.color.line
 							end
 						end)
 					end
@@ -618,20 +631,15 @@ function Plates.new(shell: Page.Shell, remotes: Folder): Page.Page
 			end
 		end,
 		stage = function(frame: Frame, touch: boolean): Page.Stage
-			-- The plate, big, on a soft light, in the middle of the box
-			-- (which is the whole stage here: Showroom). The line under it
-			-- ("Plates are yours alone...") went with the cars' blurbs
-			-- (Page.STAT_ROW).
-			local holder = Kit.frame(frame, "Plate")
+			-- The plate, big, in the middle of the feature panel (the store's
+			-- screen gives the panel its soft light).
+			local holder = Make.frame(frame, "Plate")
 			holder.Size = UDim2.fromScale(1, 1)
-			local spot = Kit.image(holder, "Spot", Art.spot, Kit.C.spot, 0.25)
-			spot.AnchorPoint = Vector2.new(0.5, 0.5)
-			local art = Kit.frame(holder, "Art")
+			local art = Make.frame(holder, "Art")
 			art.AnchorPoint = Vector2.new(0.5, 0.5)
-			spot.Position = UDim2.fromScale(0.5, 0.5)
-			spot.Size = UDim2.fromScale(1, 1.1)
-			art.Position = UDim2.fromScale(0.5, 0.5)
-			art.Size = UDim2.new(0.74, 0, 1, -56)
+			art.Position = UDim2.fromScale(0.5, 0.45)
+			art.Size = UDim2.new(0.86, 0, 0.6, 0)
+			local _ = touch
 			local drawn: string? = nil
 			return {
 				refresh = function()
@@ -642,7 +650,7 @@ function Plates.new(shell: Page.Shell, remotes: Folder): Page.Page
 						drawn = sig
 						PlateStyles.draw(art, key, format())
 						if not first then
-							Parts.settle(art, Parts.LIFT)
+							Motion.arrive(art, Vector2.new(0, Theme.slide * 0.4))
 						end
 					end
 				end,

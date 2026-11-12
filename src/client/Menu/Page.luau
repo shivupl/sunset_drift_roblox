@@ -83,6 +83,14 @@ export type Page = {
 	shown: () -> (),
 	-- Painted again with everything else: what the form shows chosen.
 	paint: () -> (),
+	-- The overhaul's store screen (client UI/Screens/Store, 2026-11-11):
+	-- `stageless`: no stage, the form fills the screen (TODAY, PASSES);
+	-- `info`: a line beside the subject (how long a drop stays); `second`
+	-- and `secondAction`: a second button beside the action (TRY ON).
+	stageless: boolean?,
+	info: (() -> string?)?,
+	second: (() -> string?)?,
+	secondAction: (() -> ())?,
 }
 
 local Page = {}

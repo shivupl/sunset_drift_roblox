@@ -3,9 +3,10 @@
 -- it was the 5 Nov STORE page's second sub-tab, beside cash packs that are
 -- gone: Robux buys looks and passes directly, never cash). 2x Cash and
 -- VIP, in the frame every screen shares.
---   * A pass is a card in the shelf's look (Menu/Shelf: washed in its
---     colour, a light across the VIP's); picked, the stage shows its Robux
---     and lists what it gives, each line from ShopConfig's own numbers.
+--   * A pass is a poster (UI/Components/PosterCard, the overhaul,
+--     2026-11-11): washed in its colour, what it gives listed on it, a line
+--     each from ShopConfig's own numbers, its Robux along its foot. The
+--     posters fill the store's screen; there is no stage.
 --   * BUY opens Roblox's own purchase prompt, which is the confirm: Roblox
 --     charges nothing without it. The pass lands when the server has seen
 --     it (ShopService), on the PassDouble / PassVip attributes.
@@ -22,25 +23,25 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
 local CosmeticsConfig = require(Shared:WaitForChild("CosmeticsConfig"))
 
+local Theme = require(Shared:WaitForChild("UI"):WaitForChild("Theme"))
+
 local Client = script.Parent.Parent
-local Kit = require(Client:WaitForChild("CarPicker"):WaitForChild("Kit"))
-local Art = require(Client:WaitForChild("CarPicker"):WaitForChild("Art"))
 local Looks = Client:WaitForChild("Garage"):WaitForChild("Looks")
 local Types = require(Looks:WaitForChild("Types"))
 local Parts = require(Looks:WaitForChild("Parts"))
 local Page = require(script.Parent:WaitForChild("Page"))
-local Shelf = require(script.Parent:WaitForChild("Shelf"))
-local Hover = require(Client:WaitForChild("Hover"))
-local TweenService = game:GetService("TweenService")
+local UI = Client:WaitForChild("UI")
+local Make = require(UI:WaitForChild("Make"))
+local Motion = require(UI:WaitForChild("Motion"))
+local Loc = require(UI:WaitForChild("Loc"))
+local PosterCard = require(UI:WaitForChild("Components"):WaitForChild("PosterCard"))
 
 local Passes = {}
 
--- A pass's card (the shelf's pieces: Menu/Shelf): its height, and how
--- far it grows when picked, a phone's and a PC's.
-local CARD = {
-	touch = { h = 104, gap = 8, inset = 7, radius = 14, name = 20, chipH = 20, chipText = 11, grow = 4 },
-	pc = { h = 210, gap = 12, inset = 10, radius = 18, name = 34, chipH = 26, chipText = 14, grow = 7 },
-}
+-- The posters' gap and the room kept round them for a picked one's step
+-- out, reference pixels; their height is the room the screen gives.
+local GAP = { touch = 10, pc = 16 }
+local INSET = 6
 
 local ORDER = { "double", "vip" }
 local ATTRIBUTE: { [string]: string } = { double = "PassDouble", vip = "PassVip" }
@@ -150,13 +151,11 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 					shape = "row",
 					fades = false,
 					draw = function(tile: Frame)
-						tile.BackgroundColor3 = Color3.fromHex("#2A2418")
-						local icon = Kit.image(tile, "Star", Art.star, Parts.C.sodium)
-						icon.AnchorPoint = Vector2.new(0.5, 0.5)
-						icon.Position = UDim2.fromScale(0.5, 0.5)
-						icon.Size = UDim2.fromScale(0.6, 0.6)
-						local square = Instance.new("UIAspectRatioConstraint")
-						square.Parent = icon
+						tile.BackgroundColor3 = Theme.color.panel
+						local star = Make.text(tile, "Star", "★", Theme.type.hero, Theme.color.gold)
+						star.Size = UDim2.fromScale(1, 1)
+						star.TextScaled = true
+						star.TextXAlignment = Enum.TextXAlignment.Center
 					end,
 				})
 			end
@@ -210,91 +209,57 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 		end,
 		star = function() end,
 		form = function()
-			return function(parent: Frame, width: number): Types.Form
+			return function(parent: Frame, width: number, _shade: boolean, _scroller: string?, height: number?): Types.Form
 				local touch = shell.touch()
-				local m = if touch then CARD.touch else CARD.pc
-				local root = Kit.frame(parent, "Passes")
-				root.Size = UDim2.fromOffset(width, 0)
+				local gap = if touch then GAP.touch else GAP.pc
+				local rtl = Loc.rtl()
 				local list = listed()
 				local n = math.max(#list, 1)
-				local cw = math.floor((width - 2 * m.inset - m.gap * (n - 1)) / n)
-				type Piece = { id: string, scale: UIScale, edge: UIStroke, tag: Shelf.Tag, over: boolean, down: boolean }
+				local h = math.max((height or 300) - 2 * INSET, 120)
+				local root = Make.frame(parent, "Passes")
+				root.Size = UDim2.fromOffset(width, height or h)
+				local cw = math.floor((width - 2 * INSET - gap * (n - 1)) / n)
+				type Piece = { id: string, poster: PosterCard.Poster }
 				local pieces: { Piece } = {}
-				local grow = 2 * m.grow / cw
-				local function scaleOf(p: Piece): number
-					return if p.down then Shelf.DOWN elseif p.id == selected then 1 + grow elseif p.over then 1 + grow / 2 else 1
-				end
 				for i, pass in list do
 					local vip = pass.id == "vip"
 					local paint = CosmeticsConfig.find(ShopConfig.vip.paint)
-					local color = if vip and paint and paint.color then paint.color else Parts.C.sodium
-					local f = Kit.frame(root, "Card_" .. pass.id, Color3.new(1, 1, 1), 0)
-					f.AnchorPoint = Vector2.new(0.5, 0.5)
-					f.Position = UDim2.fromOffset(m.inset + (i - 1) * (cw + m.gap) + cw / 2, m.inset + m.h / 2)
-					f.Size = UDim2.fromOffset(cw, m.h)
-					Kit.corner(f, m.radius)
-					Shelf.wash(f, color, 0.4)
-					local edge = Kit.stroke(f, Color3.new(1, 1, 1), 1, 0.86)
-					local scale = Instance.new("UIScale")
-					scale.Parent = f
-					if vip then
-						Shelf.sweep(f, m.radius, 0.8)
-					end
-					-- A star, large and leaning, in a glow at the card's far end.
-					local glow = Kit.image(f, "Glow", Art.spot, color, 0.4)
-					glow.AnchorPoint = Vector2.new(0.5, 0.5)
-					glow.Position = UDim2.new(1, -math.floor(m.h * 0.55), 0.5, 0)
-					glow.Size = UDim2.fromOffset(m.h * 1.5, m.h * 1.5)
-					glow.ZIndex = 1
-					local star = Kit.image(f, "Star", Art.star, Parts.C.sodium)
-					star.AnchorPoint = Vector2.new(0.5, 0.5)
-					star.Position = UDim2.new(1, -math.floor(m.h * 0.55), 0.5, 0)
-					star.Size = UDim2.fromOffset(math.floor(m.h * 0.5), math.floor(m.h * 0.5))
-					star.Rotation = -12
-					star.ZIndex = 2
-					local pad = if touch then 10 else 18
-					local name = Kit.text(f, "Name", string.upper(pass.name), m.name, Enum.FontWeight.Heavy, true)
-					name.Position = UDim2.fromOffset(pad, pad - 2)
-					name.Size = UDim2.new(1, -2 * pad, 0, m.name + 4)
-					name.ZIndex = 3
-					local tag = Shelf.tag(f, m.chipH, m.chipText)
-					tag.root.AnchorPoint = Vector2.new(0, 1)
-					tag.root.Position = UDim2.new(0, pad, 1, -pad)
-					local piece: Piece = { id = pass.id, scale = scale, edge = edge, tag = tag, over = false, down = false }
-					table.insert(pieces, piece)
-					local function settle()
-						TweenService:Create(scale, Shelf.POP, { Scale = scaleOf(piece) }):Play()
-					end
-					shell.tap(f, nil, function()
+					local color = if vip and paint and paint.color then paint.color else Theme.color.gold
+					local poster = PosterCard.new(root, {
+						width = cw,
+						height = h,
+						label = "PASS",
+						title = string.upper(pass.name),
+						color = color,
+						lines = perks(pass.id),
+						rtl = rtl,
+						art = function() end,
+					})
+					poster.root.Name = "Card_" .. pass.id
+					local x = INSET + (i - 1) * (cw + gap)
+					poster.root.Position = UDim2.fromOffset(if rtl then width - x - cw else x, INSET)
+					Motion.arrive(poster.root, Vector2.new(0, Theme.slide * 0.6), (i - 1) * 0.04)
+					table.insert(pieces, { id = pass.id, poster = poster })
+					shell.tap(poster.root, nil, function()
 						if selected ~= pass.id then
 							selected = pass.id
 							shell.sound("tap")
 							shell.refresh()
 						end
-					end, function(down: boolean)
-						piece.down = down
-						settle()
-					end)
-					Hover.watch(f, function(over: boolean)
-						piece.over = over
-						settle()
-					end)
+					end, poster.press)
 				end
 				local function paintNow()
 					if not root.Parent then
 						return
 					end
 					for _, p in pieces do
-						local on = p.id == selected
-						p.edge.Color = if on then Kit.C.green else Color3.new(1, 1, 1)
-						p.edge.Thickness = if on then 2 else 1
-						p.edge.Transparency = if on then 0 elseif p.over then 0.6 else 0.86
-						local to = scaleOf(p)
-						if math.abs(p.scale.Scale - to) > 0.001 then
-							TweenService:Create(p.scale, Shelf.POP, { Scale = to }):Play()
-						end
 						local pass = ShopConfig.passes[p.id]
-						p.tag.set(if owns(p.id) then { text = "✓ YOURS", kind = "owned" } else { text = robux(if pass then pass.robux else 0), kind = "robux" })
+						local mine = owns(p.id)
+						p.poster.set({
+							picked = p.id == selected,
+							word = if mine then "YOURS" else robux(if pass then pass.robux else 0),
+							wordKind = if mine then "yours" else "other",
+						})
 					end
 				end
 				paintCards = paintNow
@@ -302,60 +267,11 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 				return { root = root, fills = true }
 			end
 		end,
-		stage = function(frame: Frame, touch: boolean): Page.Stage
-			-- The pass: its Robux, big, on a soft light, and what it gives
-			-- under it, a line each.
-			local holder = Kit.frame(frame, "Pass")
-			holder.Size = UDim2.fromScale(1, 1)
-			local spot = Kit.image(holder, "Spot", Art.spot, Kit.C.spot, 0.25)
-			spot.AnchorPoint = Vector2.new(0.5, 0.5)
-			spot.Position = UDim2.fromScale(0.5, 0.3)
-			spot.Size = UDim2.fromScale(1, 0.8)
-			local big = Kit.text(holder, "Big", "", if touch then 30 else 42, Enum.FontWeight.Heavy, true, Parts.C.sodium)
-			big.FontFace = Parts.num(Enum.FontWeight.Bold)
-			big.AnchorPoint = Vector2.new(0.5, 0.5)
-			big.Position = UDim2.fromScale(0.5, 0.24)
-			big.Size = UDim2.new(1, 0, 0, if touch then 36 else 50)
-			big.TextXAlignment = Enum.TextXAlignment.Center
-			local list = Kit.frame(holder, "Perks")
-			list.AnchorPoint = Vector2.new(0.5, 0)
-			list.Position = UDim2.new(0.5, 0, 0.24, if touch then 26 else 38)
-			list.Size = UDim2.new(1, -(if touch then 20 else 32), 0, 0)
-			list.AutomaticSize = Enum.AutomaticSize.Y
-			Kit.list(list, true, if touch then 4 else 7)
-			local drawn = ""
-			return {
-				refresh = function()
-					local pass = picked()
-					local sig = if pass then pass.id else ""
-					if sig == drawn then
-						return
-					end
-					drawn = sig
-					big.Text = if pass then robux(pass.robux) else ""
-					for _, c in list:GetChildren() do
-						if c:IsA("GuiObject") then
-							c:Destroy()
-						end
-					end
-					if pass then
-						for i, line in perks(pass.id) do
-							local row = Kit.frame(list, `Perk{i}`)
-							row.LayoutOrder = i
-							row.Size = UDim2.new(1, 0, 0, if touch then 18 else 22)
-							local tick = Kit.text(row, "Tick", "✓", if touch then 13 else 16, Enum.FontWeight.Heavy, false, Kit.C.green)
-							tick.Size = UDim2.new(0, if touch then 18 else 22, 1, 0)
-							local words = Kit.text(row, "Words", line, if touch then 12 else 15, Enum.FontWeight.SemiBold, false, Kit.C.text)
-							words.Position = UDim2.fromOffset(if touch then 18 else 22, 0)
-							words.Size = UDim2.new(1, -(if touch then 18 else 22), 1, 0)
-						end
-					end
-					Parts.settle(big, Parts.LIFT)
-				end,
-				destroy = function()
-					holder:Destroy()
-				end,
-			}
+		-- No stage: the posters say what each pass gives (the overhaul's
+		-- store screen, 2026-11-11).
+		stageless = true,
+		stage = function(_frame: Frame, _touch: boolean): Page.Stage
+			return { refresh = function() end, destroy = function() end }
 		end,
 		paint = function()
 			local fn = paintCards

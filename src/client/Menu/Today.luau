@@ -3,7 +3,7 @@
 -- the owner, 2026-11-11: "construct a full store ... use best roblox
 -- practices", from ref/STORE_DESIGN.md's "rotation tab first"): the shelf
 -- that changes, in the frame every screen shares.
---   * On the shelf (Menu/Shelf draws it: a hero, cards, motion; the owner,
+--   * On the shelf (UI/Screens/StoreShelf draws it since the overhaul; Menu/Shelf before: the owner,
 --     2026-11-11: "not too blocky ... way more dynamic"): the week's
 --     featured set, the free daily case (it opens on CASE), and today's
 --     drops (Store.stock: cash ones, then Robux ones; a starred one that
@@ -33,17 +33,15 @@ local Cases = require(Shared:WaitForChild("Cases"))
 local CosmeticsConfig = require(Shared:WaitForChild("CosmeticsConfig"))
 
 local Client = script.Parent.Parent
-local Kit = require(Client:WaitForChild("CarPicker"):WaitForChild("Kit"))
-local Art = require(Client:WaitForChild("CarPicker"):WaitForChild("Art"))
-local Hover = require(Client:WaitForChild("Hover"))
 local Looks = Client:WaitForChild("Garage"):WaitForChild("Looks")
 local Types = require(Looks:WaitForChild("Types"))
 local Parts = require(Looks:WaitForChild("Parts"))
 local ItemArt = require(Looks:WaitForChild("ItemArt"))
 local Page = require(script.Parent:WaitForChild("Page"))
-local Shelf = require(script.Parent:WaitForChild("Shelf"))
+local Theme = require(Shared:WaitForChild("UI"):WaitForChild("Theme"))
+local Make = require(Client:WaitForChild("UI"):WaitForChild("Make"))
+local Shelf = require(Client:WaitForChild("UI"):WaitForChild("Screens"):WaitForChild("StoreShelf"))
 local Reveal = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("RevealPlayer"))
-local CarStage = require(script.Parent:WaitForChild("CarStage"))
 
 local Today = {}
 
@@ -215,11 +213,11 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 
 	-- A set's picture: its parts, up to four, in a square.
 	local function drawSet(tile: Frame, set: StoreConfig.Set, touch: boolean)
-		tile.BackgroundColor3 = Color3.fromHex("#15120C")
+		tile.BackgroundColor3 = Theme.color.ground
 		for i = 1, math.min(#set.items, 4) do
 			local item = CosmeticsConfig.find(set.items[i])
 			if item then
-				local cell = Kit.frame(tile, `Part{i}`, Color3.new(1, 1, 1), 0)
+				local cell = Make.frame(tile, `Part{i}`, Color3.new(1, 1, 1), 0)
 				cell.Position = UDim2.new(((i - 1) % 2) * 0.5, 1, ((i - 1) // 2) * 0.5, 1)
 				cell.Size = UDim2.new(0.5, -2, 0.5, -2)
 				cell.ClipsDescendants = true
@@ -229,8 +227,9 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 	end
 
 	local function drawCase(tile: Frame, size: number)
-		tile.BackgroundColor3 = Color3.fromHex("#2A2418")
-		local word = Kit.text(tile, "Free", "FREE", size, Enum.FontWeight.Heavy, true, Parts.C.sodium)
+		tile.BackgroundColor3 = Theme.color.panel
+		local word = Make.text(tile, "Free", "FREE", Theme.type.hero, Theme.color.gold)
+		word.TextSize = size
 		word.Size = UDim2.fromScale(1, 1)
 		word.TextXAlignment = Enum.TextXAlignment.Center
 	end
@@ -641,7 +640,7 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 					hero = {
 						key = e.key,
 						name = e.name,
-						color = color or Parts.C.sodium,
+						color = color or Theme.color.gold,
 						parts = parts,
 						off = if saved > 0 then `-{math.floor(saved * 100 + 0.5)}%` else "",
 					}
@@ -650,7 +649,7 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 					touch = touch,
 					intro = introNext,
 					hero = hero,
-					case = card(caseEntry(), Parts.C.sodium, "square"),
+					case = card(caseEntry(), Theme.color.gold, "square"),
 					drops = drop,
 					chosen = picked,
 					word = function(key: string): Shelf.Word
@@ -695,199 +694,41 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 				return { root = built.root, fills = true }
 			end
 		end,
-		stage = function(frame: Frame, touch: boolean): Page.Stage
-			-- The block picked, big on a soft light; under it how long it
-			-- stays and the rule that brings it back; TRY ON bottom right.
-			local holder = Kit.frame(frame, "Drop")
-			holder.Size = UDim2.fromScale(1, 1)
-			local spot = Kit.image(holder, "Spot", Art.spot, Kit.C.spot, 0.25)
-			spot.AnchorPoint = Vector2.new(0.5, 0.5)
-			spot.Position = UDim2.fromScale(0.5, 0.4)
-			spot.Size = UDim2.fromScale(1, 1)
-			local picture = Kit.frame(holder, "Picture", Color3.new(1, 1, 1), 0)
-			picture.AnchorPoint = Vector2.new(0.5, 0.5)
-			picture.Position = UDim2.fromScale(0.5, 0.36)
-			picture.Size = UDim2.fromScale(0.5, 0.5)
-			picture.ClipsDescendants = true
-			local square = Instance.new("UIAspectRatioConstraint")
-			square.AspectRatio = 1
-			square.AspectType = Enum.AspectType.FitWithinMaxSize
-			square.Parent = picture
-			-- Its corners follow the item's shape (below): a paint is a ball,
-			-- as on its card.
-			local corner = Instance.new("UICorner")
-			corner.CornerRadius = UDim.new(0, if touch then 12 else 16)
-			corner.Parent = picture
-			Kit.stroke(picture, Color3.new(1, 1, 1), 1, 0.8)
-			-- Your car wearing the thing picked, where there is a car out and
-			-- the thing shows on one (CarStage); the flat picture otherwise.
-			local carHolder = Kit.frame(holder, "Car")
-			carHolder.AnchorPoint = Vector2.new(0.5, 0.5)
-			carHolder.Position = UDim2.fromScale(0.5, 0.33)
-			carHolder.Size = UDim2.fromScale(1, 0.6)
-			carHolder.Visible = false
-			local carStage = CarStage.new(carHolder)
-			local lineH = if touch then 16 else 20
-			local lines = Kit.frame(holder, "Clock")
-			lines.AnchorPoint = Vector2.new(0.5, 0)
-			lines.Position = UDim2.new(0.5, 0, 0.36 + 0.25, if touch then 8 else 12)
-			lines.Size = UDim2.new(1, -12, 0, lineH * 2)
-			local ends = Kit.text(lines, "Ends", "", if touch then 13 else 16, Enum.FontWeight.ExtraBold, true, Parts.C.sodium)
-			ends.Size = UDim2.new(1, 0, 0, lineH)
-			ends.TextXAlignment = Enum.TextXAlignment.Center
-			local back = Kit.text(lines, "Back", "", if touch then 11 else 13, Enum.FontWeight.Bold, true, Kit.C.text)
-			back.Position = UDim2.fromOffset(0, lineH)
-			back.Size = UDim2.new(1, 0, 0, lineH)
-			back.TextXAlignment = Enum.TextXAlignment.Center
-			-- A set's parts by name, a line each (what exactly it buys, a
-			-- tick on the ones owned): under the clock on a PC, in the
-			-- rule's place on a phone, whose stage is short.
-			local partsText = if touch then 11 else 13
-			local parts = Kit.text(holder, "Parts", "", partsText, Enum.FontWeight.Bold, false, Kit.C.text)
-			parts.AnchorPoint = Vector2.new(0.5, 0)
-			parts.Position = UDim2.new(0.5, 0, 0.36 + 0.25, (if touch then 8 else 12) + (if touch then lineH else 2 * lineH + 6))
-			parts.Size = UDim2.new(1, -12, 0, (partsText + 4) * 4)
-			parts.TextXAlignment = Enum.TextXAlignment.Center
-			parts.TextYAlignment = Enum.TextYAlignment.Top
-			parts.TextWrapped = true
-			parts.TextTruncate = Enum.TextTruncate.None
-			parts.LineHeight = 1.15
-			-- TRY ON: the garage's CUSTOMIZE pill, for the item picked.
-			local pill = Instance.new("TextButton")
-			pill.Name = "TryOn"
-			pill.AutoButtonColor = false
-			pill.BorderSizePixel = 0
-			pill.BackgroundColor3 = Kit.C.chip
-			pill.BackgroundTransparency = 0.14
-			pill.AnchorPoint = Vector2.new(1, 1)
-			pill.Position = UDim2.new(1, -(if touch then 6 else 8), 1, -(if touch then 6 else 8))
-			pill.Size = UDim2.fromOffset(if touch then 84 else 100, if touch then 26 else 30)
-			pill.Text = "TRY ON"
-			pill.TextColor3 = Kit.C.text
-			pill.TextSize = if touch then 10 else 12
-			pill.FontFace = Kit.font(Enum.FontWeight.ExtraBold, true)
-			pill.ZIndex = 5
-			Kit.corner(pill, if touch then 13 else 15)
-			Kit.stroke(pill, Kit.C.green, 1, 0.3)
-			pill.Parent = holder
-			pill.Activated:Connect(function()
-				local item = itemOf(picked())
-				if item then
-					tryOn(item)
-				end
-			end)
-			Hover.watch(pill, function(over: boolean)
-				pill.BackgroundTransparency = if over then 0 else 0.14
-			end)
-
-			local drawn = ""
-			local drawnKey, drawnOwned = "", false
-			return {
-				refresh = function()
-					local key = picked()
-					local item, set = itemOf(key), setOf(key)
-					local sig = key .. "|" .. tostring(if item then owns(item.id) elseif set then #Store.setMissing(set, owns) else caseReady())
-					if sig ~= drawn then
-						local first = drawn == ""
-						drawn = sig
-						-- The same block, owned now: it was just bought. A glow
-						-- opens behind the picture, as behind its card.
-						local ownedNow = if item then owns(item.id) elseif set then setOwned(set) else false
-						if key == drawnKey and ownedNow and not drawnOwned then
-							Shelf.burst(holder, picture.Position, if touch then 110 else 180, Parts.C.sodium, 0)
-						end
-						drawnKey, drawnOwned = key, ownedNow
-						-- The car, when it can show this.
-						local onCar = false
-						if carStage then
-							if item then
-								local v = CarStage.viewFor(item.category :: string)
-								if v then
-									carStage.show({ item }, v)
-									onCar = true
-								end
-							elseif set then
-								local wears: { CosmeticsConfig.Item } = {}
-								for _, id in set.items do
-									local part = CosmeticsConfig.find(id)
-									if part then
-										table.insert(wears, part)
-									end
-								end
-								carStage.show(wears, StoreConfig.carStage.setView)
-								onCar = true
-							end
-						end
-						carHolder.Visible = onCar
-						picture.Visible = not onCar
-						if onCar and not first then
-							Parts.settle(carHolder, Parts.LIFT)
-						end
-						for _, c in picture:GetChildren() do
-							if c:IsA("GuiObject") or c:IsA("UIGradient") then
-								c:Destroy()
-							end
-						end
-						picture.BackgroundColor3 = Color3.new(1, 1, 1)
-						local cat = if item then item.category :: string else ""
-						corner.CornerRadius = if ROUND[cat] then UDim.new(0.5, 0) else UDim.new(0, if touch then 12 else 16)
-						square.AspectRatio = if WIDE[cat] then 1.7 else 1
-						if item then
-							ItemArt.draw(picture, item, art(touch))
-							-- What the item drew inside takes the ball's corners.
-							if ROUND[cat] then
-								for _, c in picture:GetChildren() do
-									if c:IsA("Frame") and not c:FindFirstChildOfClass("UICorner") then
-										local r = Instance.new("UICorner")
-										r.CornerRadius = UDim.new(0.5, 0)
-										r.Parent = c
-									end
-								end
-							end
-						elseif set then
-							drawSet(picture, set, touch)
-						elseif key == CASE then
-							drawCase(picture, if touch then 26 else 36)
-						end
-						if not first then
-							Parts.settle(picture, Parts.LIFT)
-							-- A light across it: a new thing is on the stand.
-							Shelf.sweep(picture, if ROUND[cat] then 999 else (if touch then 12 else 16), 0, true)
-						end
-					end
-					-- The clock: the server's, never the device's.
-					local t = now()
-					if item then
-						ends.Text = `ENDS IN {left(Store.untilReset(t))}`
-						local days = backWithin(item)
-						back.Text = if days > 0 then `BACK WITHIN {days} DAYS` else ""
-					elseif set then
-						ends.Text = `ENDS IN {left(Store.untilWeek(t))}`
-						local weeks = #Store.sets()
-						back.Text = if weeks > 1 and not touch then `BACK WITHIN {weeks} WEEKS` else ""
-					else
-						ends.Text = ""
-						back.Text = ""
-					end
-					local names: { string } = {}
-					if set then
-						for _, id in set.items do
-							local part = CosmeticsConfig.find(id)
-							if part then
-								table.insert(names, if owns(id) then `✓ {part.name}` else part.name)
-							end
-						end
-					end
-					parts.Text = table.concat(names, "\n")
-					pill.Visible = item ~= nil and not owns(item.id) and shell.hooks.customize ~= nil
-				end,
-				destroy = function()
-					if carStage then
-						carStage.destroy()
-					end
-					holder:Destroy()
-				end,
-			}
+		-- No stage in the store's screen (client UI/Screens/Store, 2026-11-11):
+		-- the shelf fills it, the card picked steps out, and its clock is
+		-- the foot's line. Until then the stage showed the pick big, and
+		-- for a few hours your car wearing it (Menu/CarStage; the owner:
+		-- "store? no need", so it went).
+		stageless = true,
+		stage = function(_frame: Frame, _touch: boolean): Page.Stage
+			return { refresh = function() end, destroy = function() end }
+		end,
+		info = function(): string?
+			local key = picked()
+			local item, set = itemOf(key), setOf(key)
+			local t = now()
+			if item and not owns(item.id) then
+				local days = backWithin(item)
+				local ends = `ENDS IN {left(Store.untilReset(t))}`
+				return if days > 0 then `{ends}  ·  BACK WITHIN {days} DAYS` else ends
+			elseif set and not setOwned(set) then
+				return `ENDS IN {left(Store.untilWeek(t))}`
+			end
+			return nil
+		end,
+		-- TRY ON: to the garage with the drop showing on your car.
+		second = function(): string?
+			local item = itemOf(picked())
+			if item and not owns(item.id) and shell.hooks.customize ~= nil then
+				return "TRY ON"
+			end
+			return nil
+		end,
+		secondAction = function()
+			local item = itemOf(picked())
+			if item then
+				tryOn(item)
+			end
 		end,
 		paint = function()
 			local s = shelf
