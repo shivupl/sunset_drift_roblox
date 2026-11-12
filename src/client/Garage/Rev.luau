@@ -222,7 +222,9 @@ function Rev.button(slot: GuiObject, busy: () -> boolean): Button.Button
 	local keyHeld = false
 	b = Button.new(slot, {
 		text = Loc.t("garage.rev"),
-		kind = "secondary",
+		-- The light block (concept garage_D, 2026-11-12; it was the dark
+		-- secondary, which sank into the phone's dark panel).
+		kind = "light",
 		width = w,
 		height = h,
 		onHold = function(on: boolean)

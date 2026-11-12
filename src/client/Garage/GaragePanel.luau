@@ -1337,11 +1337,12 @@ local function doExtra()
 	end
 end
 
--- The garage has one layout since the overhaul: the "Sunset hajwala"
--- screen (client UI/Screens/Garage), on a phone and a PC alike. SHOWCASE
--- and GLASS (Looks/Showcase) still draw the menu until it is rebuilt.
+-- The garage is the "Sunset hajwala" screen (client UI/Screens/Garage): on a
+-- PC the frame round the car, on a phone the side panel (the owner's pick
+-- of 2026-11-12, concept garage_D: "for phone this looks awsoem - pc i think
+-- i like what we have").
 local function layout(): Types.Layout
-	return GarageScreen.layout
+	return if UIKit.isTouch() then GarageScreen.side else GarageScreen.layout
 end
 
 local function setCollapsed(c: boolean)

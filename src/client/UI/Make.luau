@@ -49,6 +49,13 @@ Make.art = {
 	todayScene = "rbxassetid://92500305848133",
 	todaySceneSize = Vector2.new(1024, 434),
 	toolbox = "rbxassetid://117712959448429",
+	-- The garage's category icons, one sheet of 128 px cells in the order of
+	-- Garage/Looks/Parts.ICON (a tab's `icon` is its cell): white, tinted.
+	garageIcons = "rbxassetid://71924428072059",
+	garageIconCell = 128,
+	-- The margin round a cell's drawing (the top row crops its own sheet by
+	-- the same: TopBar's ICON_CROP).
+	garageIconCrop = 22,
 	stroke = "rbxassetid://88796412162372",
 }
 function Make.frame(parent: Instance?, name: string, color: Color3?, transparency: number?): Frame

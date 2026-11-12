@@ -1040,11 +1040,28 @@ screens right to left), and every rebuilt screen is drawn only from
   (the owner: "keep confirm"). Without the cash it shakes with the error
   sound.
 
-**The garage** (`client/UI/Screens/Garage.luau`): the car is the hero. A top
-bar (EXIT, GARAGE كراج, the car and its drive, the cash), the categories as a
-rail of words on the left, the sub-tabs over one row of items that scrolls
-sideways, REV over the action on the right. The camera tips so the car sits
-above the row (`GarageConfig.layoutLift`).
+**The garage** (`client/UI/Screens/Garage.luau`): the car is the hero. Two
+frames, picked by touch (`GaragePanel.layout`):
+- A PC's (`layout`): a top bar (EXIT, GARAGE كراج, the car and its drive, the
+  cash), the categories as a rail of words on the left, the sub-tabs over one
+  row of items that scrolls sideways, REV over the action on the right. The
+  camera tips so the car sits above the row (`GarageConfig.layoutLift`). The
+  owner, 2026-11-12: "pc i think i like what we have".
+- A phone's (`side`, concept `garage_D`: "for phone this looks awsoem"): a
+  panel down the right side from the screen's top. GARAGE on a light block
+  and the cash level with Roblox's buttons (the cash in the screen's corner:
+  Chrome); the car's name and drive; the sub-tabs sharing one row; the items
+  as a grid three across (two for cars and banners), two rows in sight, that
+  scrolls; REV, a light block now, beside the action. The categories are
+  tiles on the panel's outer edge, an icon over its word, the picked one
+  light. EXIT is a dark block on the left under Roblox's buttons. The car
+  sits in the middle of what is left (`GarageConfig.layoutOffset.sunsetSide`).
+  Ours, not the concept's: the panel is 0.36 of the width (the concept's is
+  0.30: three cards across need it for names that read), an owned item says
+  ✓ OWNED along its card's foot (the concept draws a badge in its corner),
+  and the panel keeps the right in every language. Measured as the owner's
+  phone (724 x 354): the panel 259 wide, a card 74 x 105, a rail tile 48 x
+  48, REV and the action 39 tall.
 
 **The store** (`client/UI/Screens/Store.luau`): laid out as the store
 references are, with no car on it (the owner: "use the refference images for

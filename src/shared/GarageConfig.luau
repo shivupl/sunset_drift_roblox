@@ -44,6 +44,10 @@ GarageConfig.layoutOffset = {
 	-- rail on the left, nothing on the right, so the car sits a little
 	-- right of the middle.
 	sunset = 0.04,
+	-- A phone's side panel (client UI/Screens/Garage `side`, 2026-11-12,
+	-- concept garage_D): the panel and its rail take the right four tenths,
+	-- so the car sits in the middle of what is left.
+	sunsetSide = -0.2,
 } :: { [string]: number }
 -- The same, up the screen: the car's middle sits this fraction of the
 -- screen's height above the centre, for a layout whose items run along
