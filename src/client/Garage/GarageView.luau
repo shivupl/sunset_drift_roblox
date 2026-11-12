@@ -150,6 +150,9 @@ local flashToken = 0
 -- (GaragePanel, GarageConfig.layoutOffset).
 local panelOpen = true
 local openOffset = GarageConfig.screenOffset
+-- How far up the screen the car's middle sits while the panel is open (a
+-- fraction of its height; GarageConfig.layoutLift, GarageView.setPanelLift).
+local openLift = 0
 local offsetFrom, offsetTo, offsetAt = 0, 0, -math.huge
 
 local gui: ScreenGui? = nil
@@ -823,7 +826,8 @@ local function cameraCFrame(g: Garage, p: Preview?, now: number): CFrame
 	-- panel on the left does not cover it.
 	local vp = if cam then cam.ViewportSize else Vector2.new(16, 9)
 	local tanH = tanV * vp.X / math.max(vp.Y, 1)
-	return cf * CFrame.Angles(0, math.atan(currentOffset(now) * 2 * tanH), 0)
+	local tip = if panelOpen then -math.atan(openLift * 2 * tanV) else 0
+	return cf * CFrame.Angles(0, math.atan(currentOffset(now) * 2 * tanH), 0) * CFrame.Angles(tip, 0, 0)
 end
 
 -- Where a close shot looks, in the world: the named hub, the exhaust
@@ -866,7 +870,8 @@ local function closeCFrame(g: Garage, p: Preview, sh: GarageConfig.Shot, now: nu
 	local tanV = math.tan(math.rad((sh.fovDeg or GarageConfig.fovDeg) / 2))
 	local vp = if cam then cam.ViewportSize else Vector2.new(16, 9)
 	local tanH = tanV * vp.X / math.max(vp.Y, 1)
-	return cf * CFrame.Angles(0, math.atan(currentOffset(now) * 2 * tanH), 0)
+	local tip = if panelOpen then -math.atan(openLift * 2 * tanV) else 0
+	return cf * CFrame.Angles(0, math.atan(currentOffset(now) * 2 * tanH), 0) * CFrame.Angles(tip, 0, 0)
 end
 
 -- The turntable angle that shows the camera a shot's side: angle 0 has the
@@ -1624,6 +1629,12 @@ end
 
 -- Where the car sits with the panel open, for the panel's layout: eased
 -- there, or at once with `snap` (the view just opened).
+-- The car's middle this fraction of the screen's height above the centre
+-- while the panel is open (a layout whose items run along the bottom).
+function GarageView.setPanelLift(lift: number)
+	openLift = lift
+end
+
 function GarageView.setPanelOffset(offset: number, snap: boolean?)
 	if offset == openOffset then
 		return

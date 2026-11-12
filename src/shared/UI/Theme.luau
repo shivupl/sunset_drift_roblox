@@ -1,0 +1,173 @@
+--!strict
+-- The UI's one theme: "Sunset hajwala" (docs/ui-direction.md; the owner's
+-- brief of 2026-11-11: "Overhaul the game's entire UI so it looks premium,
+-- smooth and cohesive ... in our own 'Sunset hajwala' style"). Colours,
+-- type, spacing, shapes, motion and sounds, from ref/garage-store-
+-- presentation.md §5.2, §6, §9 and §10 unless a line says otherwise. Every
+-- screen rebuilt in the overhaul draws from here through client
+-- UI/Components and holds no colour, size or timing of its own. The older
+-- tokens (UITheme, CarPicker/Kit's C, Looks/Parts' C) serve the screens not
+-- rebuilt yet and go when the last of them does.
+--
+-- The owner on the palette, 2026-11-11: "yes you may replace the palette,
+-- we can always change that". To try another, change `color` here: nothing
+-- else names a colour.
+local Theme = {}
+
+local function hex(s: string): Color3
+	return Color3.fromHex(s)
+end
+
+-- The spec's §10.1, plus what a working UI needs between its entries
+-- (marked "derived": mixed from the two it sits between).
+Theme.color = {
+	ground = hex("#1A1423"), -- deep dusk: the dim behind a screen, the darkest surface
+	panel = hex("#241B30"), -- a panel's fill
+	panelHi = hex("#32263F"), -- derived: a card on a panel, a hovered row
+	line = hex("#4B3A5E"), -- derived: hairlines and idle outlines
+	accent = hex("#FF7A3D"), -- sunset orange: the one primary action
+	accentHi = hex("#FF9A66"), -- derived: the accent under a pointer
+	accentInk = hex("#1A1423"), -- words on the accent
+	gold = hex("#E8B86D"), -- sand gold: prices, the picked thing
+	goldInk = hex("#241505"), -- derived: words on gold
+	text = hex("#FFF4E8"), -- primary text, and the light block of a picked tab
+	textDim = hex("#BFAF9F"), -- secondary text, the Arabic beside a title
+	textOff = hex("#7C6F7F"), -- derived: disabled words
+	ink = hex("#1A1423"), -- words on a light block
+	-- "Yours". The spec's highlight green is the flag's (#006C35), which
+	-- does not read on the dusk ground; this is that green lifted until it
+	-- does. Used small: the tick on OWNED and ON CAR, nothing else.
+	owned = hex("#4CD08B"),
+	error = hex("#DC3C3C"), -- can't afford, refused
+	scrim = hex("#0D0912"), -- derived: under a modal
+}
+
+-- How see-through each surface is (0 solid).
+Theme.alpha = {
+	panel = 0.15, -- the spec: panels at 85%
+	glass = 0.4, -- a panel the car must show through (the garage's strip)
+	scrim = 0.5, -- the dim under a modal or a reveal
+	off = 0.5, -- a disabled control
+}
+
+-- Rarity, by colour and by shape (the spec §9: "never by colour alone").
+-- The spec names four tiers; the game has five (CaseConfig.tiers), so
+-- `uncommon` sits between its grey and its blue.
+Theme.tier = {
+	common = Color3.fromRGB(184, 188, 196),
+	uncommon = Color3.fromRGB(95, 200, 190),
+	rare = Color3.fromRGB(63, 169, 255),
+	epic = Color3.fromRGB(176, 92, 255),
+	legendary = Color3.fromRGB(255, 184, 0),
+} :: { [string]: Color3 }
+Theme.tierOrder = { "common", "uncommon", "rare", "epic", "legendary" }
+Theme.tierMark = {
+	common = "dot",
+	uncommon = "ring",
+	rare = "diamond",
+	epic = "star",
+	legendary = "sun",
+} :: { [string]: string }
+
+-- Plate tiers (the spec §9).
+Theme.plate = {
+	bronze = Color3.fromRGB(205, 127, 50),
+	silver = Color3.fromRGB(192, 192, 192),
+	gold = Color3.fromRGB(255, 215, 0),
+	diamond = Color3.fromRGB(185, 242, 255),
+} :: { [string]: Color3 }
+
+-- Type. Montserrat, heavy and italic, is the display face: the screens the
+-- owner likes are set in it and it leans with the shapes (the spec's
+-- default is Builder Sans for both; that is the body face here). Oswald
+-- sets numerals: prices, cash, speed.
+local FAMILY = {
+	display = "rbxasset://fonts/families/Montserrat.json",
+	body = "rbxasset://fonts/families/BuilderSans.json",
+	number = "rbxasset://fonts/families/Oswald.json",
+	-- Arabic: Roblox falls back to its own Arabic face for these code
+	-- points whatever family is asked for; named so one line changes it
+	-- once a face is picked on a device (the spec §10.2).
+	arabic = "rbxasset://fonts/families/Montserrat.json",
+}
+export type TextStyle = { font: Font, size: number }
+local function style(family: string, weight: Enum.FontWeight, italic: boolean, size: number): TextStyle
+	return { font = Font.new(family, weight, if italic then Enum.FontStyle.Italic else Enum.FontStyle.Normal), size = size }
+end
+-- Sizes are reference pixels (see `ref` below). The spec's floor is 16 px
+-- at a 1080-high screen, which is 5.8 at the phone reference: nothing here
+-- is under 10.
+Theme.type = {
+	hero = style(FAMILY.display, Enum.FontWeight.Heavy, true, 30), -- a screen's subject
+	title = style(FAMILY.display, Enum.FontWeight.ExtraBold, true, 18), -- a top bar's title, a card's name
+	button = style(FAMILY.display, Enum.FontWeight.Heavy, true, 16), -- the primary action
+	label = style(FAMILY.display, Enum.FontWeight.ExtraBold, true, 12), -- tabs, chips, small buttons
+	body = style(FAMILY.body, Enum.FontWeight.Medium, false, 13),
+	small = style(FAMILY.body, Enum.FontWeight.Bold, false, 11),
+	number = style(FAMILY.number, Enum.FontWeight.Bold, false, 14), -- prices
+	numberBig = style(FAMILY.number, Enum.FontWeight.Bold, false, 22), -- cash
+	arabic = style(FAMILY.arabic, Enum.FontWeight.Bold, false, 14),
+} :: { [string]: TextStyle }
+
+-- Spacing, radii and strokes, in reference pixels.
+Theme.space = { xs = 4, sm = 8, md = 12, lg = 16, xl = 24, xxl = 32 }
+Theme.radius = { sm = 6, md = 10, lg = 14, pill = 999 }
+Theme.stroke = { hair = 1, picked = 2 }
+-- A finger's smallest target (the brief: at least 44 px).
+Theme.minTarget = 44
+
+-- The screens are drawn in reference pixels and scaled as one piece to the
+-- real screen, so every size keeps its proportion on any device.
+Theme.ref = {
+	phone = Vector2.new(844, 390),
+	pc = Vector2.new(1280, 720),
+}
+-- The scale for a screen of `size` pixels, and the room that leaves in
+-- reference pixels. Clamped: a tiny window does not shrink text past
+-- reading, a huge one does not blow it up.
+function Theme.fit(touch: boolean, size: Vector2): (number, Vector2)
+	local ref = if touch then Theme.ref.phone else Theme.ref.pc
+	local s = math.clamp(math.min(size.X / ref.X, size.Y / ref.Y), 0.6, 1.5)
+	return s, size / s
+end
+
+-- Motion (the spec §6: "No menu motion is linear", nothing over 0.4 s on a
+-- repeated action). Each is a TweenInfo's three parts.
+export type Move = { seconds: number, style: Enum.EasingStyle, dir: Enum.EasingDirection }
+local function move(seconds: number, s: Enum.EasingStyle, d: Enum.EasingDirection): Move
+	return { seconds = seconds, style = s, dir = d }
+end
+Theme.motion = {
+	panel = move(0.2, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), -- a panel or a tab's content sliding
+	pressDown = move(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+	pressUp = move(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+	pick = move(0.15, Enum.EasingStyle.Back, Enum.EasingDirection.Out), -- a card or tab becoming the picked one
+	count = move(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), -- a number counting to its new value
+	fade = move(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+	pop = move(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), -- a card arriving (a reveal)
+} :: { [string]: Move }
+-- A button shrinks to this under a press, a card grows to this when picked.
+Theme.pressScale = 0.94
+Theme.pickScale = 1.06
+-- How far a sliding piece travels, reference pixels.
+Theme.slide = 28
+-- "Can't afford" (the spec §6): the piece shakes this far, this many
+-- times, over this long.
+Theme.shake = { px = 7, cycles = 3, seconds = 0.3 }
+
+-- Sounds (the spec §5.2's volumes and pitch variance). The ids are the
+-- ones the garage has used since 2026-10-05, picked unheard: Roblox's own
+-- UI set and Pro Sound Effects' on the Creator Store.
+export type Sound = { id: string, volume: number, pitch: number }
+Theme.sound = {
+	tick = { id = "rbxassetid://15675032796", volume = 0.15, pitch = 0.05 }, -- a pointer coming onto a control
+	tab = { id = "rbxassetid://15675032796", volume = 0.25, pitch = 0.03 },
+	select = { id = "rbxassetid://15675059323", volume = 0.3, pitch = 0.05 },
+	equip = { id = "rbxassetid://9117704306", volume = 0.45, pitch = 0.06 }, -- the wrench
+	spray = { id = "rbxassetid://9113046623", volume = 0.4, pitch = 0.06 },
+	switch = { id = "rbxassetid://9119717523", volume = 0.45, pitch = 0.06 },
+	error = { id = "rbxassetid://15675075163", volume = 0.35, pitch = 0 },
+	cash = { id = "rbxassetid://9113728049", volume = 0.5, pitch = 0 },
+} :: { [string]: Sound }
+
+return Theme

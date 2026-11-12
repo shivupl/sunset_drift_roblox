@@ -27,13 +27,16 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GarageConfig = require(Shared:WaitForChild("GarageConfig"))
-local CaseConfig = require(Shared:WaitForChild("CaseConfig"))
 local Cases = require(Shared:WaitForChild("Cases"))
 local CosmeticsConfig = require(Shared:WaitForChild("CosmeticsConfig"))
+local Theme = require(Shared:WaitForChild("UI"):WaitForChild("Theme"))
 
-local Client = script.Parent
-local Kit = require(Client:WaitForChild("CarPicker"):WaitForChild("Kit"))
-local Art = require(Client:WaitForChild("CarPicker"):WaitForChild("Art"))
+-- A component since the overhaul (2026-11-11; it was client/Reveal): its
+-- colours, type and tier marks are the theme's.
+local UI = script.Parent.Parent
+local Make = require(UI:WaitForChild("Make"))
+local Loc = require(UI:WaitForChild("Loc"))
+local TierMark = require(script.Parent:WaitForChild("TierMark"))
 
 local Reveal = {}
 
@@ -61,11 +64,6 @@ local DISPLAY_ORDER = 70
 
 -- The kinds drawn as a ball, as on their shop cards (Menu/Today's ROUND).
 local ROUND: { [string]: boolean } = { paint = true, tint = true, rims = true, head = true, tail = true }
-
-local TIER_RANK: { [string]: number } = {}
-for i, id in CaseConfig.tiers do
-	TIER_RANK[id] = i
-end
 
 -- Tiers shown already this session: they play shorter.
 local seen: { [string]: boolean } = {}
@@ -100,7 +98,7 @@ function Reveal.top(ids: { string }, floor: string): string
 	local best = floor
 	for _, id in ids do
 		local t = Reveal.tierOf(id)
-		if (TIER_RANK[t] or 1) > (TIER_RANK[best] or 1) then
+		if TierMark.rank(t) > TierMark.rank(best) then
 			best = t
 		end
 	end
@@ -108,46 +106,12 @@ function Reveal.top(ids: { string }, floor: string): string
 end
 
 function Reveal.color(tier: string): Color3
-	return CaseConfig.tierColors[tier] or CaseConfig.tierColors.common
+	return TierMark.color(tier)
 end
 
--- A tier's mark, `size` pixels, centred in `parent`: a dot (common), a
--- ring (uncommon), a diamond (rare), a star (epic), a sun (legendary).
+-- A tier's mark (TierMark): a dot, a ring, a diamond, a star, a sun.
 function Reveal.mark(parent: GuiObject, tier: string, size: number): Frame
-	local c = Reveal.color(tier)
-	local holder = Kit.frame(parent, "Mark")
-	holder.Size = UDim2.fromOffset(size, size)
-	local function square(name: string, scale: number, turn: number): Frame
-		local f = Kit.frame(holder, name, c, 0)
-		f.AnchorPoint = Vector2.new(0.5, 0.5)
-		f.Position = UDim2.fromScale(0.5, 0.5)
-		f.Size = UDim2.fromOffset(math.floor(size * scale + 0.5), math.floor(size * scale + 0.5))
-		f.Rotation = turn
-		return f
-	end
-	local rank = TIER_RANK[tier] or 1
-	if rank <= 1 then
-		Kit.corner(square("Dot", 0.56, 0), 999)
-	elseif rank == 2 then
-		local ring = square("Ring", 0.66, 0)
-		ring.BackgroundTransparency = 1
-		Kit.corner(ring, 999)
-		Kit.stroke(ring, c, math.max(2, math.floor(size * 0.14)), 0)
-	elseif rank == 3 then
-		Kit.corner(square("Diamond", 0.6, 45), 2)
-	else
-		-- Two squares, one on its corner: eight points.
-		square("StarA", 0.58, 0)
-		square("StarB", 0.58, 45)
-		if rank >= 5 then
-			-- The sun: a ring round the star.
-			local ring = square("Halo", 0.98, 0)
-			ring.BackgroundTransparency = 1
-			Kit.corner(ring, 999)
-			Kit.stroke(ring, c, math.max(1, math.floor(size * 0.08)), 0.15)
-		end
-	end
-	return holder
+	return TierMark.new(parent, tier, size)
 end
 
 local function tween(o: Instance, seconds: number, style: Enum.EasingStyle, dir: Enum.EasingDirection, goal: { [string]: any }): Tween
@@ -171,15 +135,15 @@ function Reveal.show(info: Info)
 		return
 	end
 	local cfg = GarageConfig.reveal
-	local tier = if TIER_RANK[info.tier] then info.tier else "common"
-	local rank = TIER_RANK[tier]
+	local tier = if Theme.tier[info.tier] then info.tier else "common"
+	local rank = TierMark.rank(tier)
 	local color = Reveal.color(tier)
 	local still = calm()
 	local short = if seen[tier] then cfg.repeatShorten else 1
 	seen[tier] = true
 	local charge = (cfg.charge[tier] or 0) * short
 	local hold = (cfg.hold[tier] or 1) * short
-	local dims = rank >= (TIER_RANK[cfg.dimFrom] or 3)
+	local dims = rank >= TierMark.rank(cfg.dimFrom)
 
 	local gui = Instance.new("ScreenGui")
 	gui.Name = GUI_NAME
@@ -207,7 +171,7 @@ function Reveal.show(info: Info)
 	end
 	hit.Name = "Hit"
 	hit.BorderSizePixel = 0
-	hit.BackgroundColor3 = Color3.new(0, 0, 0)
+	hit.BackgroundColor3 = Theme.color.scrim
 	hit.BackgroundTransparency = 1
 	hit.Size = UDim2.fromScale(1, 1)
 	hit.Parent = gui
@@ -217,26 +181,26 @@ function Reveal.show(info: Info)
 	local h = math.clamp(math.floor(vp.Y * 0.46), 150, 360)
 	local w = math.floor(h * 0.78)
 
-	local glow = Kit.image(hit, "Glow", Art.spot, color, 1)
+	local glow = Make.image(hit, "Glow", Make.art.spot, color, 1)
 	glow.AnchorPoint = Vector2.new(0.5, 0.5)
 	glow.Position = UDim2.fromScale(0.5, 0.5)
 	glow.Size = UDim2.fromOffset(h * 0.6, h * 0.6)
 
-	local card = Kit.frame(hit, "Card", Color3.new(1, 1, 1), 0)
+	local card = Make.frame(hit, "Card", Color3.new(1, 1, 1), 0)
 	card.AnchorPoint = Vector2.new(0.5, 0.5)
 	card.Position = UDim2.fromScale(0.5, 0.5)
 	card.Size = UDim2.fromOffset(w, h)
 	card.ClipsDescendants = true
-	Kit.corner(card, math.floor(h * 0.07))
+	Make.corner(card, math.floor(h * 0.07))
 	local wash = Instance.new("UIGradient")
 	wash.Rotation = 62
 	wash.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, color:Lerp(Kit.C.tileBottom, 0.35)),
-		ColorSequenceKeypoint.new(0.62, Kit.C.tileBottom:Lerp(color, 0.1)),
-		ColorSequenceKeypoint.new(1, Kit.C.tileBottom),
+		ColorSequenceKeypoint.new(0, color:Lerp(Theme.color.panel, 0.35)),
+		ColorSequenceKeypoint.new(0.62, Theme.color.panel:Lerp(color, 0.1)),
+		ColorSequenceKeypoint.new(1, Theme.color.panel),
 	})
 	wash.Parent = card
-	local edge = Kit.stroke(card, color, 2, 0.1)
+	local edge = Make.stroke(card, color, 2, 0.1)
 	local scale = Instance.new("UIScale")
 	scale.Parent = card
 
@@ -246,11 +210,11 @@ function Reveal.show(info: Info)
 	seal.Position = UDim2.fromScale(0.5, 0.5)
 
 	-- Open: the thing, its name, its tier.
-	local open = Kit.frame(card, "Open")
+	local open = Make.frame(card, "Open")
 	open.Size = UDim2.fromScale(1, 1)
 	open.Visible = false
 	local tileSize = math.floor(h * 0.44)
-	local tile = Kit.frame(open, "Tile", Color3.new(1, 1, 1), 0)
+	local tile = Make.frame(open, "Tile", Color3.new(1, 1, 1), 0)
 	tile.AnchorPoint = Vector2.new(0.5, 0)
 	tile.Position = UDim2.new(0.5, 0, 0, math.floor(h * 0.1))
 	tile.Size = UDim2.fromOffset(tileSize, tileSize)
@@ -258,7 +222,7 @@ function Reveal.show(info: Info)
 	local tileCorner = Instance.new("UICorner")
 	tileCorner.CornerRadius = if info.round then UDim.new(0.5, 0) else UDim.new(0, math.floor(tileSize * 0.14))
 	tileCorner.Parent = tile
-	Kit.stroke(tile, Color3.new(1, 1, 1), 1.5, 0.7)
+	Make.stroke(tile, Color3.new(1, 1, 1), 1.5, 0.7)
 	local okDraw, err = pcall(function(): any
 		info.draw(tile)
 		return nil
@@ -277,7 +241,8 @@ function Reveal.show(info: Info)
 		end
 	end
 	local nameSize = math.max(13, math.floor(h * 0.085))
-	local name = Kit.text(open, "Name", info.name, nameSize, Enum.FontWeight.Heavy, true)
+	local name = Make.text(open, "Name", info.name, Theme.type.hero)
+	name.TextSize = nameSize
 	name.AnchorPoint = Vector2.new(0.5, 0)
 	name.Position = UDim2.new(0.5, 0, 0, math.floor(h * 0.62))
 	name.Size = UDim2.new(1, -16, 0, math.floor(nameSize * 1.25))
@@ -289,16 +254,18 @@ function Reveal.show(info: Info)
 	nameCap.Parent = name
 	local nameScale = Instance.new("UIScale")
 	nameScale.Parent = name
-	local row = Kit.frame(open, "Tier")
+	local row = Make.frame(open, "Tier")
 	row.AnchorPoint = Vector2.new(0.5, 0)
 	row.Position = UDim2.new(0.5, 0, 0, math.floor(h * 0.76))
 	row.AutomaticSize = Enum.AutomaticSize.X
 	row.Size = UDim2.fromOffset(0, math.floor(h * 0.1))
-	Kit.list(row, false, math.floor(h * 0.025), Enum.VerticalAlignment.Center)
+	Make.list(row, false, math.floor(h * 0.025))
 	local markSize = math.floor(h * 0.075)
 	Reveal.mark(row, tier, markSize).LayoutOrder = 1
 	local wordSize = math.max(11, math.floor(h * 0.058))
-	local word = Kit.text(row, "Word", info.line or (CaseConfig.tierNames[tier] or string.upper(tier)), wordSize, Enum.FontWeight.ExtraBold, true, color)
+	local word = Make.text(row, "Word", info.line or Loc.t("tier." .. tier, nil, string.upper(tier)), Theme.type.label, color)
+	word.TextSize = wordSize
+	word.TextTruncate = Enum.TextTruncate.None
 	word.LayoutOrder = 2
 	word.AutomaticSize = Enum.AutomaticSize.X
 	word.Size = UDim2.fromOffset(0, math.floor(wordSize * 1.3))
@@ -376,7 +343,7 @@ function Reveal.show(info: Info)
 		})
 		if not still then
 			-- A light across the card, once.
-			local sweep = Kit.frame(card, "Sweep", Color3.new(1, 1, 1), 0)
+			local sweep = Make.frame(card, "Sweep", Color3.new(1, 1, 1), 0)
 			sweep.Size = UDim2.fromScale(1, 1)
 			sweep.ZIndex = 5
 			local g = Instance.new("UIGradient")

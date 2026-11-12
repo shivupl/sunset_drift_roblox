@@ -173,7 +173,28 @@ ten is asked for first; every run logged in `assets/generated/LOG.md`. Two thing
 run is billed to your Replicate account, and each final image must be uploaded to Roblox under
 your account and pass moderation before the game can show it.
 
-## 4. Questions before Phase 2
+## 4. Decided (the owner, 2026-11-11)
+
+| Question | Answer |
+|---|---|
+| 1. The palette | "yes you may replace the palette, we can always change that" |
+| 2. Effects | "yes i agree with you, no tacky effects": the response lives on the control; nothing over the car or the screen; no smoke wipe |
+| 3. The store | **Not** the car-hero frame: "use the refference images for store, garage obviously has car as hero but store? no need". So the garage keeps the car as its hero, and the store is laid out like the store references (7, 8, 13, 14: a top bar, tabs, large poster cards) with no car on it |
+| 4. Buying | "keep confirm" |
+| 5. Tabs, and 6. Results | As recommended: Today, Cars, Plates, Case, Passes; the drive HUD now, Results when a mode ends |
+
+Questions 7 to 12 were not answered; the recommendations stand until the owner says otherwise.
+
+Calls made while building Phase 2, the owner's to overturn:
+- **Type.** Montserrat (heavy italic) stays the display face: it is what the screens the owner
+  likes are set in, and it slants with the shapes. Builder Sans (the spec's default) is the body
+  face. Oswald for numerals.
+- **OWNED green.** The spec's flag green (`#006C35`) is too dark to read on the dusk ground; the
+  tick uses a lighter green (`Theme.color.owned`).
+- **Sizing.** A screen is drawn in reference pixels (a phone 844 x 390, a PC 1280 x 720) under one
+  `UIScale` fitted to the real screen (`Theme.fit`), which is how it scales to any device.
+
+## 5. Questions put before Phase 2
 
 Each has a recommendation; answer only where you disagree.
 

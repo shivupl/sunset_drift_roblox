@@ -151,6 +151,14 @@ export type View = {
 	-- without them has no arrow keys.
 	cols: (() -> number)?,
 	focus: ((key: string?, quiet: boolean?) -> ())?,
+	-- A screen of the overhaul (client UI/Screens, 2026-11-11) carries its
+	-- own cash chip, REV's place, and the scale and top bar it was drawn
+	-- with (for the confirm and the toast drawn over it); the older layouts
+	-- leave these nil and the controller supplies its own.
+	setCash: ((amount: number, instant: boolean?) -> ())?,
+	revSlot: Frame?,
+	scale: number?,
+	barFoot: number?,
 }
 
 -- Where the car sits beside it is GarageConfig.layoutOffset[id].

@@ -106,7 +106,7 @@ local PlateStyles = require(Shared:WaitForChild("PlateStyles"))
 local Client = script.Parent.Parent
 local UIKit = require(Client:WaitForChild("UIKit"))
 local CarCosmetics = require(Client:WaitForChild("CarCosmetics"))
-local Reveal = require(Client:WaitForChild("Reveal"))
+local Reveal = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("RevealPlayer"))
 local SpawnMenu = require(Client:WaitForChild("SpawnMenu"))
 local CarArt = require(Client:WaitForChild("CarPicker"):WaitForChild("Art"))
 local GarageView = require(script.Parent:WaitForChild("GarageView"))
@@ -116,6 +116,12 @@ local Looks = script.Parent:WaitForChild("Looks")
 local Types = require(Looks:WaitForChild("Types"))
 local Parts = require(Looks:WaitForChild("Parts"))
 local ItemArt = require(Looks:WaitForChild("ItemArt"))
+-- The overhaul's garage (2026-11-11): the screen, and the confirm and the
+-- toast drawn over it, are the theme's.
+local UI = Client:WaitForChild("UI")
+local GarageScreen = require(UI:WaitForChild("Screens"):WaitForChild("Garage"))
+local Modal = require(UI:WaitForChild("Components"):WaitForChild("Modal"))
+local Toast = require(UI:WaitForChild("Components"):WaitForChild("Toast"))
 
 local GaragePanel = {}
 
@@ -162,19 +168,6 @@ local PALETTES: { [string]: boolean } = { paint = true, tint = true, rims = true
 -- List rows whose swatch is a banner.
 local WIDE: { [string]: boolean } = { decal = true }
 
--- What each category is called on the confirm sheet.
-local CATEGORY_NAMES: { [string]: string } = {
-	paint = "Paint colour",
-	finish = "Paint finish",
-	rims = "Wheel finish",
-	head = "Headlight colour",
-	tail = "Tail light colour",
-	decal = "Sun strip",
-	exhaust = "Exhaust",
-	tint = "Window tint",
-	tyre = "Tyres",
-	flame = "Exhaust flame",
-}
 -- The confirm sheet's title: BUY THIS <word>.
 local SHEET_WORDS: { [string]: string } = {
 	paint = "PAINT",
@@ -215,7 +208,7 @@ type Press = {
 	cancelled: boolean,
 }
 
-type Sheet = { ui: Parts.Sheet, update: () -> () }
+type Sheet = { ui: Modal.Sheet, update: () -> () }
 
 local remote: RemoteFunction? = nil
 local gui: ScreenGui? = nil
@@ -862,6 +855,13 @@ local function showCash()
 	cashTarget = target
 	cashToken += 1
 	local mine = cashToken
+	-- A screen with its own chip counts for itself (CurrencyChip).
+	local own = v.setCash
+	if own then
+		cashShown = target
+		own(target, from == nil)
+		return
+	end
 	local pill = cashPill
 	if not pill then
 		return
@@ -1222,13 +1222,14 @@ local function openSheet()
 		refresh()
 	end
 	local cat = item.category
-	local ui = Parts.sheet(g, ctx, {
+	local v = view
+	local ui = Modal.buy(g, if v and v.scale then v.scale else 1, {
 		title = `BUY THIS {SHEET_WORDS[cat] or "ITEM"}`,
 		name = item.name,
-		rare = item.rare == true,
-		what = `{CATEGORY_NAMES[cat] or cat}, yours on every car`,
 		price = priceOf(item),
-		entry = entryOf(item),
+		tier = Reveal.tierOf(item.id),
+		draw = entryOf(item).draw,
+		round = PALETTES[cat] == true,
 	}, cancel, buy)
 	mine = {
 		ui = ui,
@@ -1336,8 +1337,11 @@ local function doExtra()
 	end
 end
 
+-- The garage has one layout since the overhaul: the "Sunset hajwala"
+-- screen (client UI/Screens/Garage), on a phone and a PC alike. SHOWCASE
+-- and GLASS (Looks/Showcase) still draw the menu until it is rebuilt.
 local function layout(): Types.Layout
-	return Layouts.current()
+	return GarageScreen.layout
 end
 
 local function setCollapsed(c: boolean)
@@ -1454,21 +1458,20 @@ buildView = function(snap: boolean, still: boolean?)
 	end
 	-- Over the panel's gui: FRAME's right-hand shade runs up through the
 	-- corner and would dim it.
-	local cg, cp = Parts.hudCash("GarageCash", DISPLAY_ORDER + 1, player:WaitForChild("PlayerGui"))
-	cashGui, cashPill = cg, cp
 	local ctx = makeCtx(g)
-	-- Under a simulated screen (Parts.screen) the coins are not where the
-	-- layout is.
-	ctx.coins = if Parts.screen(g) == g.AbsoluteSize then Parts.coinAnchor(g, cg) else nil
 	ctxNow = ctx
 	local l = layout()
 	local v = l.build(g, ctx)
 	view = v
 	viewRoot = v.root
-	-- REV, held: in the room round the car, on every category.
-	Rev.button(v.stage, touch, function()
+	-- The cash is the screen's own chip, in its top bar.
+	cashGui, cashPill = nil, nil
+	-- REV, held: in the place the screen keeps for it, on every category.
+	Rev.button(v.revSlot or v.stage, function()
 		return sheet ~= nil or SpawnMenu.isOpen() or not inside
 	end)
+	toastFn = Toast.new(g, v.scale or 1, v.barFoot or 60)
+	GarageView.setPanelLift(GarageConfig.layoutLift[l.id] or 0)
 	collapsed = false
 	local r = restore
 	if r then
@@ -1483,7 +1486,6 @@ buildView = function(snap: boolean, still: boolean?)
 		-- Built again under the menu (a layout picked in its SETTINGS): it
 		-- stays hidden until the menu hands the screen back.
 		v.root.Visible = false
-		cg.Enabled = false
 	else
 		v.intro(still == true)
 	end
@@ -1618,10 +1620,6 @@ local function onEnter(id: string, preview: Model)
 	local g = buildGui()
 	gui = g
 	buildView(true)
-	local ctx = ctxNow
-	if ctx then
-		toastFn = Parts.toast(g, ctx)
-	end
 	-- A new screen size or Studio's phone mode lays it out again.
 	g:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		if gui == g then

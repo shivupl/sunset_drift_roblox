@@ -37,7 +37,7 @@ local Types = require(Looks:WaitForChild("Types"))
 local Parts = require(Looks:WaitForChild("Parts"))
 local Page = require(script.Parent:WaitForChild("Page"))
 local ItemArt = require(Looks:WaitForChild("ItemArt"))
-local Reveal = require(Client:WaitForChild("Reveal"))
+local Reveal = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("RevealPlayer"))
 local GarageConfig = require(Shared:WaitForChild("GarageConfig"))
 
 local Daily = {}

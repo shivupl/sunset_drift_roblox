@@ -42,7 +42,7 @@ local Parts = require(Looks:WaitForChild("Parts"))
 local ItemArt = require(Looks:WaitForChild("ItemArt"))
 local Page = require(script.Parent:WaitForChild("Page"))
 local Shelf = require(script.Parent:WaitForChild("Shelf"))
-local Reveal = require(Client:WaitForChild("Reveal"))
+local Reveal = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("RevealPlayer"))
 local CarStage = require(script.Parent:WaitForChild("CarStage"))
 
 local Today = {}

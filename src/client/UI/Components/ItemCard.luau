@@ -1,0 +1,202 @@
+--!strict
+-- An item's card: its picture on a soft glow of its rarity's colour, its
+-- name, and one line under it that is either its price or what it is to you
+-- (ON CAR, OWNED). The picked card's name strip turns to a light block with
+-- dark words and the card steps out a little (docs/ui-direction.md pattern
+-- E, selection by inversion). A card does not listen for taps itself: on a
+-- phone a button in a scrolling row swallows the drag, so the screen that
+-- owns the row tracks the finger and tells the card (`press`, `set`).
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
+local UI = script.Parent.Parent
+local Make = require(UI:WaitForChild("Make"))
+local Motion = require(UI:WaitForChild("Motion"))
+local TierMark = require(script.Parent:WaitForChild("TierMark"))
+
+local ItemCard = {}
+
+-- What the line under the name is: a cash price (with the coin), a price
+-- in another money (as written), "yours" (green tick), a plain note, or
+-- nothing.
+export type WordKind = "price" | "other" | "yours" | "note" | "none"
+export type State = {
+	picked: boolean,
+	disabled: boolean,
+	word: string,
+	wordKind: WordKind,
+}
+export type Props = {
+	width: number,
+	height: number,
+	name: string,
+	-- A CaseConfig tier id, or nil for a thing with no rarity (a car, a plate).
+	tier: string?,
+	-- Paints the picture on its tile (opaque, square unless `wide`).
+	draw: (tile: Frame) -> (),
+	-- The picture is a ball (a colour), a banner (wide), or a photo that
+	-- fills the tile's width (`image`).
+	round: boolean?,
+	wide: boolean?,
+	image: string?,
+}
+export type Card = {
+	root: Frame,
+	set: (s: State) -> (),
+	press: (down: boolean) -> (),
+	-- It has just been fitted or bought: it jumps and settles.
+	pop: () -> (),
+	-- A keyboard's ring round it.
+	focus: (on: boolean) -> (),
+}
+
+function ItemCard.new(parent: Instance?, props: Props): Card
+	local w, h = props.width, props.height
+	local footH = math.floor(h * 0.2)
+	local nameH = math.floor(h * 0.2)
+	local artH = h - footH - nameH
+
+	local root = Make.frame(parent, "Card", Theme.color.panelHi, 0)
+	root.Size = UDim2.fromOffset(w, h)
+	root.ClipsDescendants = true
+	Make.corner(root, Theme.radius.md)
+	local edge = Make.stroke(root, Theme.color.line, Theme.stroke.hair, 0.2)
+	local scale = Make.scale(root)
+
+	-- The rarity's glow behind the picture (the spec §10.3).
+	local tierColor = if props.tier then TierMark.color(props.tier) else Theme.color.line
+	local glow = Make.image(root, "Glow", Make.art.spot, tierColor, if props.tier then 0.45 else 0.8)
+	glow.AnchorPoint = Vector2.new(0.5, 0.5)
+	glow.Position = UDim2.new(0.5, 0, 0, artH / 2)
+	glow.Size = UDim2.fromOffset(w * 1.5, artH * 1.7)
+
+	local tile = Make.frame(root, "Tile", Color3.new(1, 1, 1), 0)
+	tile.AnchorPoint = Vector2.new(0.5, 0.5)
+	tile.Position = UDim2.new(0.5, 0, 0, artH / 2)
+	tile.ClipsDescendants = true
+	local side = math.floor(artH * 0.72)
+	if props.image then
+		tile.BackgroundTransparency = 1
+		tile.Size = UDim2.fromOffset(w - 8, artH - 6)
+		local photo = Make.image(tile, "Photo", props.image)
+		photo.Size = UDim2.fromScale(1, 1)
+		photo.ScaleType = Enum.ScaleType.Fit
+	else
+		tile.Size = if props.wide then UDim2.fromOffset(math.min(w - 14, math.floor(side * 1.7)), math.floor(side * 0.62)) else UDim2.fromOffset(side, side)
+		Make.corner(tile, if props.round then Theme.radius.pill else Theme.radius.sm)
+		Make.stroke(tile, Color3.new(1, 1, 1), Theme.stroke.hair, 0.75)
+		local ok, err = pcall(function(): any
+			props.draw(tile)
+			return nil
+		end)
+		if not ok then
+			warn(`[ItemCard] drawing {props.name}: {err}`)
+		end
+		if props.round then
+			-- What the item drew inside takes the ball's corners.
+			for _, c in tile:GetChildren() do
+				if c:IsA("Frame") and not c:FindFirstChildOfClass("UICorner") then
+					Make.corner(c, Theme.radius.pill)
+				end
+			end
+		end
+	end
+
+	if props.tier and TierMark.rank(props.tier) > 1 then
+		local mark = TierMark.new(root, props.tier, math.max(10, math.floor(h * 0.1)))
+		mark.Position = UDim2.fromOffset(5, 5)
+	end
+
+	-- The name: a strip that turns light when the card is picked.
+	local strip = Make.frame(root, "Name", Theme.color.text, 1)
+	strip.Position = UDim2.fromOffset(0, artH)
+	strip.Size = UDim2.fromOffset(w, nameH)
+	local name = Make.text(strip, "Text", props.name, Theme.type.label)
+	name.Position = UDim2.fromOffset(6, 0)
+	name.Size = UDim2.new(1, -12, 1, 0)
+	name.TextXAlignment = Enum.TextXAlignment.Center
+	name.TextScaled = true
+	local cap = Instance.new("UITextSizeConstraint")
+	cap.MaxTextSize = Theme.type.label.size
+	cap.MinTextSize = 8
+	cap.Parent = name
+
+	-- The line under it.
+	local foot = Make.frame(root, "Foot", Theme.color.ground, 0.35)
+	foot.Position = UDim2.fromOffset(0, artH + nameH)
+	foot.Size = UDim2.fromOffset(w, footH)
+	local row = Make.frame(foot, "Row")
+	row.AnchorPoint = Vector2.new(0.5, 0.5)
+	row.Position = UDim2.fromScale(0.5, 0.5)
+	row.AutomaticSize = Enum.AutomaticSize.X
+	row.Size = UDim2.fromOffset(0, footH)
+	Make.list(row, false, 4)
+	local coinSize = math.floor(footH * 0.6)
+	local coin = Make.image(row, "Coin", Make.art.coin)
+	coin.LayoutOrder = 1
+	coin.Size = UDim2.fromOffset(coinSize, coinSize)
+	local word = Make.text(row, "Word", "", Theme.type.number, Theme.color.gold)
+	word.LayoutOrder = 2
+	word.AutomaticSize = Enum.AutomaticSize.X
+	word.Size = UDim2.fromOffset(0, footH)
+	word.TextTruncate = Enum.TextTruncate.None
+
+	local focused = false
+	local last: State? = nil
+	local function paint()
+		local s = last
+		if not s then
+			return
+		end
+		local picked = s.picked
+		strip.BackgroundTransparency = if picked then 0 else 1
+		name.TextColor3 = if picked then Theme.color.ink else Theme.color.text
+		edge.Color = if focused then Theme.color.text elseif picked then Theme.color.gold else Theme.color.line
+		edge.Thickness = if picked or focused then Theme.stroke.picked else Theme.stroke.hair
+		edge.Transparency = if picked or focused then 0 else 0.2
+		local kind = s.wordKind
+		foot.Visible = kind ~= "none"
+		coin.Visible = kind == "price"
+		word.Text = if kind == "yours" then `✓ {s.word}` else s.word
+		word.FontFace = if kind == "price" or kind == "other" then Theme.type.number.font else Theme.type.small.font
+		word.TextSize = if kind == "price" or kind == "other" then Theme.type.number.size else Theme.type.small.size
+		word.TextColor3 = if kind == "yours" then Theme.color.owned elseif kind == "note" then Theme.color.textDim else Theme.color.gold
+		local fade = if s.disabled then Theme.alpha.off else 0
+		tile.BackgroundTransparency = if props.image then 1 else fade
+		name.TextTransparency = fade
+		word.TextTransparency = fade
+	end
+
+	local wasPicked = false
+	return {
+		root = root,
+		set = function(s: State)
+			last = s
+			paint()
+			if s.picked ~= wasPicked then
+				wasPicked = s.picked
+				Motion.play(scale, Theme.motion.pick, { Scale = if s.picked then Theme.pickScale else 1 })
+			end
+		end,
+		press = function(down: boolean)
+			if down then
+				Motion.play(scale, Theme.motion.pressDown, { Scale = Theme.pressScale })
+			else
+				Motion.play(scale, Theme.motion.pressUp, { Scale = if wasPicked then Theme.pickScale else 1 })
+			end
+		end,
+		pop = function()
+			if Motion.calm() then
+				return
+			end
+			scale.Scale = Theme.pressScale
+			Motion.play(scale, Theme.motion.pop, { Scale = if wasPicked then Theme.pickScale else 1 })
+		end,
+		focus = function(on: boolean)
+			focused = on
+			paint()
+		end,
+	}
+end
+
+return ItemCard

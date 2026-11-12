@@ -40,6 +40,18 @@ GarageConfig.layoutOffset = {
 	glass = -0.06,
 	frame = -0.06,
 	shade = 0.22,
+	-- The overhaul's frame (client UI/Screens/Garage, 2026-11-11): a narrow
+	-- rail on the left, nothing on the right, so the car sits a little
+	-- right of the middle.
+	sunset = 0.04,
+} :: { [string]: number }
+-- The same, up the screen: the car's middle sits this fraction of the
+-- screen's height above the centre, for a layout whose items run along
+-- the bottom (the overhaul's frame: the row and its sub-tabs take the
+-- bottom third). The camera tips down to do it; it does not rise, so the
+-- car is seen from the same height. A layout not listed: 0.
+GarageConfig.layoutLift = {
+	sunset = 0.1,
 } :: { [string]: number }
 
 -- The garage shell's parts hidden while the view is up, on this screen

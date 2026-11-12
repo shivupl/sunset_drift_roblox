@@ -17,7 +17,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
-local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
@@ -27,10 +26,9 @@ local GarageConfig = require(Shared:WaitForChild("GarageConfig"))
 
 local Client = script.Parent.Parent
 local ExhaustPops = require(Client:WaitForChild("ExhaustPops"))
-local Hover = require(Client:WaitForChild("Hover"))
-local Kit = require(Client:WaitForChild("CarPicker"):WaitForChild("Kit"))
-local Art = require(Client:WaitForChild("CarPicker"):WaitForChild("Art"))
-local Parts = require(script.Parent:WaitForChild("Looks"):WaitForChild("Parts"))
+local UI = Client:WaitForChild("UI")
+local Loc = require(UI:WaitForChild("Loc"))
+local Button = require(UI:WaitForChild("Components"):WaitForChild("Button"))
 
 local Rev = {}
 
@@ -203,95 +201,56 @@ function Rev.revs(): number
 	return 1 - (1 - climb) * (1 - climb)
 end
 
--- The button: REV, held. Bottom left of `stage` (the room the layout
--- leaves round the car), clear of the items and of BUY on the right (ref
--- §8.2: the buy button stays away from REV). A PC holds GarageConfig.rev.key
--- too. `busy`: a sheet is open, presses do nothing. Returns the button; it
--- goes with the stage.
-function Rev.button(stage: GuiObject, touch: boolean, busy: () -> boolean): GuiButton
-	-- EXIT's and the action's height (Showcase), so the foot of the screen
-	-- reads as one row.
-	local w, h = if touch then 92 else 112, if touch then 52 else 60
-	local b = Instance.new("ImageButton")
-	b.Name = "Rev"
-	b.AutoButtonColor = false
-	b.BackgroundTransparency = 1
-	b.Image = Art.button
-	b.ScaleType = Enum.ScaleType.Slice
-	b.SliceCenter = Art.buttonSlice
-	b.SliceScale = h / Art.buttonH
-	b.ImageColor3 = Parts.C.grey
-	b.AnchorPoint = Vector2.new(0, 1)
-	b.Position = UDim2.new(0, 0, 1, 0)
-	b.Size = UDim2.fromOffset(w, h)
-	b.ZIndex = 3
-	local label = Kit.text(b, "Label", "REV", if touch then 15 else 18, Enum.FontWeight.Heavy, true)
-	label.Size = UDim2.fromScale(1, 1)
-	label.TextXAlignment = Enum.TextXAlignment.Center
-	label.ZIndex = 4
-	-- The revs fill it from the left in sodium while they are up.
-	local fill = Kit.frame(b, "Fill", Parts.C.sodium, 0.25)
-	fill.AnchorPoint = Vector2.new(0, 1)
-	fill.Position = UDim2.new(0, 14, 1, -8)
-	fill.Size = UDim2.fromOffset(0, 3)
-	fill.ZIndex = 4
-	Kit.corner(fill, 2)
-	local scale = Instance.new("UIScale")
-	scale.Parent = b
-	b.Parent = stage
-
-	local pressed: InputObject? = nil
-	local over = false
-	local function paint()
-		local on = held
-		b.ImageColor3 = if on then Parts.C.sodium elseif over then Parts.C.grey:Lerp(Color3.new(1, 1, 1), 0.22) else Parts.C.grey
-		label.TextColor3 = if on then Parts.C.buyInk else Kit.C.text
-		TweenService:Create(scale, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = if on then 0.94 else 1 }):Play()
+-- The button: REV, held (UI/Components/Button, lit gold while it is held).
+-- It fills `slot`, the place the garage's screen keeps for it: over the
+-- action, a finger's width clear of BUY (ref §8.2: the buy button stays
+-- away from REV). A PC holds GarageConfig.rev.key too. `busy`: a sheet is
+-- open, presses do nothing. It goes with the slot.
+function Rev.button(slot: GuiObject, busy: () -> boolean): Button.Button
+	local size = slot.AbsoluteSize
+	local scale = 1
+	local s = slot:FindFirstAncestorWhichIsA("GuiObject")
+	local us = s and s:FindFirstChildOfClass("UIScale")
+	if us then
+		scale = us.Scale
 	end
-	local function set(on: boolean)
-		if on and busy() then
-			return
-		end
-		Rev.hold(on)
-		paint()
+	local w, h = size.X / scale, size.Y / scale
+	if w <= 0 or h <= 0 then
+		w, h = slot.Size.X.Offset, slot.Size.Y.Offset
 	end
-	b.InputBegan:Connect(function(input: InputObject)
-		local t = input.UserInputType
-		if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch then
-			pressed = input
-			set(true)
-		end
-	end)
-	-- Let go anywhere: a finger that slid off the button still ends the hold.
-	local ended = UserInputService.InputEnded:Connect(function(input: InputObject)
-		if pressed and (input == pressed or (pressed.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.MouseButton1)) then
-			pressed = nil
-			set(false)
-		end
-	end)
+	local b: Button.Button
+	local keyHeld = false
+	b = Button.new(slot, {
+		text = Loc.t("garage.rev"),
+		kind = "secondary",
+		width = w,
+		height = h,
+		onHold = function(on: boolean)
+			if on and busy() then
+				return
+			end
+			Rev.hold(on)
+		end,
+	})
+	b.root.Name = "Rev"
 	local key = GarageConfig.rev.key
 	local keyDown = UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-		if not processed and input.KeyCode == key then
-			set(true)
+		if not processed and input.KeyCode == key and not busy() then
+			keyHeld = true
+			Rev.hold(true)
+			b.setHeld(true)
 		end
 	end)
 	local keyUp = UserInputService.InputEnded:Connect(function(input: InputObject)
-		if input.KeyCode == key and pressed == nil then
-			set(false)
+		if input.KeyCode == key and keyHeld then
+			keyHeld = false
+			Rev.hold(false)
+			b.setHeld(false)
 		end
 	end)
-	Hover.watch(b, function(o: boolean)
-		over = o
-		paint()
-	end)
-	local bar = RunService.RenderStepped:Connect(function()
-		fill.Size = UDim2.fromOffset(math.floor((w - 34) * Rev.revs() + 0.5), 3)
-	end)
-	b.Destroying:Once(function()
-		ended:Disconnect()
+	b.root.Destroying:Once(function()
 		keyDown:Disconnect()
 		keyUp:Disconnect()
-		bar:Disconnect()
 		Rev.hold(false)
 	end)
 	return b

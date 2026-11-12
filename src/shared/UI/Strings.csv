@@ -1,0 +1,39 @@
+Key,Source,Context,Example,en,ar
+garage.title,GARAGE,Top bar title of the garage. UNREVIEWED,,GARAGE,كراج
+garage.exit,EXIT,Leaves the garage. UNREVIEWED,,EXIT,خروج
+garage.rev,REV,Held button that revs the engine. UNREVIEWED,,REV,REV
+garage.tab.cars,MY CARS,Garage category. UNREVIEWED,,MY CARS,سياراتي
+garage.tab.paint,PAINT,Garage category. UNREVIEWED,,PAINT,صبغ
+garage.tab.rims,WHEELS,Garage category. UNREVIEWED,,WHEELS,جنوط
+garage.tab.plates,PLATES,Garage category. UNREVIEWED,,PLATES,لوحات
+garage.tab.lights,LIGHTS,Garage category. UNREVIEWED,,LIGHTS,أنوار
+garage.tab.decal,SUN STRIPS,Garage category. UNREVIEWED,,SUN STRIPS,شريط
+garage.tab.exhaust,EXHAUST,Garage category. UNREVIEWED,,EXHAUST,اكزوز
+garage.view.cars,MY CARS,Garage sub-tab. UNREVIEWED,,MY CARS,سياراتي
+garage.view.colour,COLOUR,Garage sub-tab. UNREVIEWED,,COLOUR,اللون
+garage.view.finish,FINISH,Garage sub-tab. UNREVIEWED,,FINISH,اللمعة
+garage.view.tint,TINT,Garage sub-tab. UNREVIEWED,,TINT,تظليل
+garage.view.rims,RIMS,Garage sub-tab. UNREVIEWED,,RIMS,جنوط
+garage.view.tyres,TYRES,Garage sub-tab. UNREVIEWED,,TYRES,كفرات
+garage.view.plates,PLATES,Garage sub-tab. UNREVIEWED,,PLATES,لوحات
+garage.view.head,HEADLIGHTS,Garage sub-tab. UNREVIEWED,,HEADLIGHTS,أنوار أمامية
+garage.view.tail,TAIL LIGHTS,Garage sub-tab. UNREVIEWED,,TAIL LIGHTS,أنوار خلفية
+garage.view.decal,SUN STRIPS,Garage sub-tab. UNREVIEWED,,SUN STRIPS,شريط
+garage.view.tips,TIPS,Garage sub-tab. UNREVIEWED,,TIPS,شكمان
+garage.view.flames,FLAMES,Garage sub-tab. UNREVIEWED,,FLAMES,لهب
+garage.shopPlates,SHOP PLATES,Opens the plate shop. UNREVIEWED,,SHOP PLATES,متجر اللوحات
+action.buy,BUY,Primary action with a price after it. UNREVIEWED,,BUY,شراء
+action.drive,DRIVE THIS,Primary action: spawn this car. UNREVIEWED,,DRIVE THIS,سُق هذي
+action.onCar,ON YOUR CAR,Disabled action: the item shown is fitted. UNREVIEWED,,ON YOUR CAR,على سيارتك
+state.onCar,ON CAR,Card foot: fitted on this car. UNREVIEWED,,ON CAR,على السيارة
+state.owned,OWNED,Card foot: owned. UNREVIEWED,,OWNED,ملكك
+modal.cancel,CANCEL,Confirm sheet. UNREVIEWED,,CANCEL,إلغاء
+modal.price,Price,Confirm sheet row. UNREVIEWED,,Price,السعر
+modal.cash,Your cash,Confirm sheet row. UNREVIEWED,,Your cash,رصيدك
+modal.after,After,Confirm sheet row. UNREVIEWED,,After,بعد الشراء
+modal.short,Short {amount},Confirm sheet: not enough cash. UNREVIEWED,Short 2000,Short {amount},ينقصك {amount}
+tier.common,COMMON,Rarity tier. UNREVIEWED,,COMMON,عادي
+tier.uncommon,UNCOMMON,Rarity tier. UNREVIEWED,,UNCOMMON,غير شائع
+tier.rare,RARE,Rarity tier. UNREVIEWED,,RARE,نادر
+tier.epic,EPIC,Rarity tier. UNREVIEWED,,EPIC,ملحمي
+tier.legendary,LEGENDARY,Rarity tier. UNREVIEWED,,LEGENDARY,أسطوري
