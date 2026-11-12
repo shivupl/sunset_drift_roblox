@@ -1,0 +1,59 @@
+{
+  "defaults": {
+    "model": "google/nano-banana-2",
+    "resolution": "1K",
+    "aspect_ratio": "21:9",
+    "refs_note": "REFERENCE IMAGES, in order. Image 1 is a real screenshot of our Roblox game 'Hajwala' on a phone while driving: keep its world, camera, car and the places a thumb reaches (steering bottom left, pedals bottom right), but its UI is the OLD look and must be redrawn. Images 2 and 3 are screens we have already built in the NEW look: every UI element you draw must look like it belongs to them (the flat slanted blocks, the lettering, the dark cash chip). The remaining images are other racing games, attached ONLY as references for technique (gauge shapes, pedal shapes, placement): do NOT copy their logos, words, colours, cars or artwork.",
+    "style": "Output: one polished UI concept screenshot of the game on a landscape phone, in-game view, sharp and readable. Scene: third-person camera behind a plain white family sedan with no badges or logos, driving on orange desert sand toward a road with palm trees, a city skyline far off on the right, purple-orange dusk sky, Roblox game look. UI STYLE (exact, as in images 2 and 3): flat dark dusk-violet blocks, nearly solid, with crisp edges; tabs, chips and buttons are flat slanted parallelograms with no bevel, no gradient and no rounded pill shapes; a picked tab is a flat cream block with dark lettering; exactly one sunset-orange element on screen; sand gold for money and the drift score; warm cream lettering. Lettering: condensed bold italic sans in capitals, the same for numerals. The cash is a small dark slanted chip in the top right corner with a round gold coin that has a palm tree on it and the number 15,256 in gold (never a dollar sign). The top left corner holds Roblox's own round white buttons; leave them as they are. RULES: no glow, no neon, no sparkles, no lens flares, no drop shadows, no blur; no small descriptive text or hints; no Arabic text; no real brands or logos. Never write colour names, colour codes, rule labels or any annotation as text in the image."
+  },
+  "jobs": [
+    {
+      "name": "drive_A",
+      "out": "assets/generated/ui/hud/drafts3/drive_A_refined.png",
+      "what": "Phone driving HUD, round 3 (new look): A, today's layout kept and restyled",
+      "refs": [
+        "assets/generated/ui/refs/current/hud_phone.jpg",
+        "assets/generated/ui/refs/current/cars.jpg",
+        "assets/generated/ui/refs/current/store_today.jpg",
+        "materials/Screenshot 2026-11-11 at 6.19.04 PM.png"
+      ],
+      "prompt": "LAYOUT A 'Today's layout, restyled'. Keep every element where image 1 has it and redraw each in the new look. Top, right of Roblox's buttons: a row of small flat dark slanted tabs STORE, GARAGE, a gear icon, EXIT, DRIFT, each with a small cream icon. Top centre: the drift score as a flat dark slanted plate with a big gold italic 4,860 and a small cream x3 block, a thin angle line under it. Bottom centre: a round see-through dusk tachometer with thin cream ticks and numerals 0 to 9, only the redline arc orange, a gold gear number 2 at the top of the dial and a big cream italic speed 63 with small KM/H at its foot. Bottom left: two round see-through dark steer buttons with a cream arrow each. Bottom right: a tall narrow gas pedal in the corner and a wider shorter brake pedal left of it, drawn as flat dark plates with cream grip slots, and a round HAND button above the brake. "
+    },
+    {
+      "name": "drive_B",
+      "out": "assets/generated/ui/hud/drafts3/drive_B_block.png",
+      "what": "Phone driving HUD, round 3: B, a slanted readout block in place of the dial",
+      "refs": [
+        "assets/generated/ui/refs/current/hud_phone.jpg",
+        "assets/generated/ui/refs/current/cars.jpg",
+        "assets/generated/ui/refs/current/store_today.jpg",
+        "materials/Screenshot 2026-11-11 at 6.27.04 PM.png"
+      ],
+      "prompt": "LAYOUT B 'Slanted readout'. No round dial anywhere. Top, right of Roblox's buttons: a row of small flat dark slanted tabs STORE, GARAGE, a gear icon, EXIT, DRIFT, each with a small cream icon. Bottom centre between the thumbs: one flat dark slanted block about a fifth of the screen wide holding a big cream italic speed 63 with small KM/H, the gear 2 on a small flat cream block with dark lettering at its left end, and along the block's bottom edge a row of short thin rev bars, the last three orange. Top centre: the drift score on a matching smaller slanted block, gold italic 4,860 with a cream x3 block. Bottom left: two round see-through dark steer buttons with a cream arrow each. Bottom right: a tall narrow gas pedal in the corner and a wider shorter brake pedal left of it, drawn as flat dark plates with cream grip slots, and a round HAND button above the brake. The middle of the screen stays clear for the car."
+    },
+    {
+      "name": "drive_C",
+      "out": "assets/generated/ui/hud/drafts3/drive_C_arc.png",
+      "what": "Phone driving HUD, round 3: C, a half arc over the pedals (retaken: the first wrote the colour names GOLD and CREAM on the score tab)",
+      "refs": [
+        "assets/generated/ui/refs/current/hud_phone.jpg",
+        "assets/generated/ui/refs/current/cars.jpg",
+        "assets/generated/ui/refs/current/store_today.jpg",
+        "materials/Screenshot 2026-11-11 at 6.20.53 PM.png"
+      ],
+      "prompt": "LAYOUT C 'Arc over the pedals'. Top, right of Roblox's buttons: a row of small flat dark slanted tabs STORE, GARAGE, a gear icon, EXIT, DRIFT, each with a small cream icon. Right side, above the pedals: an open half arc of short thin flat bars sweeping from lower left up and over to the right, cream bars with the last few orange, and inside the arc a very big cream italic speed 63, small KM/H under it, and the gear 2 on a small flat cream block. Left side, middle height, above the steer buttons: the drift score on a flat dark slanted tab hanging off the screen's left edge. The tab holds exactly two things and no other words: the number 4,860 in large italic numerals coloured like the coin, and under it a small light block that says only x3. A thin angle line runs under them. Bottom left: two round see-through dark steer buttons with a cream arrow each. Bottom right: a tall narrow gas pedal in the corner and a wider shorter brake pedal left of it, drawn as flat dark plates with cream grip slots, and a round HAND button above the brake. Bottom centre stays completely clear."
+    },
+    {
+      "name": "drive_D",
+      "out": "assets/generated/ui/hud/drafts3/drive_D_quiet.png",
+      "what": "Phone driving HUD, round 3: D, the quietest: icons only on top, the score as the hero",
+      "refs": [
+        "assets/generated/ui/refs/current/hud_phone.jpg",
+        "assets/generated/ui/refs/current/cars.jpg",
+        "assets/generated/ui/refs/current/store_today.jpg",
+        "materials/Screenshot 2026-11-11 at 6.19.20 PM.png"
+      ],
+      "prompt": "LAYOUT D 'Quiet'. The least UI of all. Top, right of Roblox's buttons: the same row but as five small flat dark slanted tabs with a cream icon each and no words. Upper third, centred over the car, with no block behind it: the drift score as a large gold italic 4,860 with a thin dark outline so it reads over the sky, a small flat cream x3 block beside it, a thin angle line under it. Bottom centre: a small flat dark slanted tab with a cream italic speed 63 KM/H, the gear 2 on a tiny cream block, and one thin rev line under it with an orange tip. Bottom left: two round see-through dark steer buttons with a cream arrow each. Bottom right: a tall narrow gas pedal in the corner and a wider shorter brake pedal left of it, drawn as flat dark plates with cream grip slots, and a round HAND button above the brake. Everything is small and stays near the screen's edges."
+    }
+  ]
+}
