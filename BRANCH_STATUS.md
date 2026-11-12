@@ -12,6 +12,16 @@ merged into `main` and deleted on 2026-09-27.
 `plates-dubai` (Dubai, Abu Dhabi and Kuwait plate styles; the Kamri's grille badge spot filled; Kamri and
 Lekzas front plates on the bumper) was merged into `main` and deleted on 2026-09-27.
 
+**`ui-sunset` (2026-11-11, branched from `store` at `53ad962`; local, not pushed or merged): the UI
+overhaul, phase 1 only.** The owner's brief: "Overhaul the game's entire UI so it looks premium, smooth
+and cohesive, like a top mobile racing game, in our own 'Sunset hajwala' style", in four phases with a
+stop for approval after the first. So far one document, `docs/ui-direction.md`: the audit of every
+screen, what the twenty references in `materials/` teach, the direction (one car-hero frame for every
+menu screen, the spec's palette, one theme and one component set) and twelve questions for the owner.
+Nothing is built. `store` also gained, the same day, the presentation pass from
+`ref/garage-store-presentation.md` (held REV, the reveal by tier, the daily case as a toolbox, your car
+on the store's stage; the smoke wipe and the garage's light effects were built and removed).
+
 **`store` (2026-11-11, branched from `ui-polish` at `99ecab9` with `monetization` merged in; local, not
 pushed or merged): the full store.** The owner: "right now its showing the plates but plates should be an
 element of the store as a whole ... construct a full store for me ... use best roblox practices" (from
