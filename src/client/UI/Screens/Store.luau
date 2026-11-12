@@ -335,11 +335,20 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- The feature panel shown or not, and the content beside it.
 	-- The page draws its own action (PASSES): no foot, the form has its room.
 	local footless = false
+	-- The page's form is one picture, edge to edge in the panel (TODAY).
+	local bleed = false
 	local function layoutBody()
 		stageless = if ctx.stageless then ctx.stageless() else false
 		footless = if ctx.footless then ctx.footless() else false
+		bleed = if ctx.bleed then ctx.bleed() else false
 		subject.Visible = not footless
 		feature.Visible = not stageless
+		if bleed then
+			contentW = frameW
+			content.Position = UDim2.fromOffset(frameX, panelY)
+			content.Size = UDim2.fromOffset(frameW, panelH)
+			return
+		end
 		local contentX = left + (if stageless then 0 else featureW + m.gap)
 		contentW = innerW - (if stageless then 0 else featureW + m.gap)
 		content.Position = UDim2.fromOffset(X(contentX, contentW), bodyY)
@@ -433,7 +442,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local builder = if ctx.form then ctx.form() else nil
 		-- The form's room: the body's, and the foot's under it when the page
 		-- keeps none.
-		local formH = bodyH - y + (if footless then m.gap + m.foot else 0)
+		local formH = if bleed then panelH else bodyH - y + (if footless then m.gap + m.foot else 0)
 		formHolder.Position = UDim2.fromOffset(0, y)
 		formHolder.Size = UDim2.fromOffset(contentW, math.max(formH, 0))
 		if builder then
@@ -527,7 +536,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			action.setText(f.label or Loc.t("action.onCar"))
 		end
 		local sw = if ctx.second then ctx.second() else nil
-		second.root.Visible = sw ~= nil
+		second.root.Visible = sw ~= nil and not footless
 		if sw then
 			second.setText(sw)
 		end

@@ -1,0 +1,66 @@
+{
+  "defaults": {
+    "model": "google/nano-banana-2",
+    "resolution": "1K",
+    "aspect_ratio": "21:9",
+    "refs_note": "REFERENCE IMAGES. Image 1 is a car from our own game: paint THIS car (its body shape and proportions), with no badges, no logos, no brand marks and a blank number plate. Image 2 is a store screen mock-up: take only the kind of scene behind its panels (a desert highway with palms, a car sliding across it, painted like a polished mobile racing game's key art); do not copy its car, and draw none of its panels, buttons, words or numbers.",
+    "style": "Output: one painted illustration that fills the whole frame edge to edge. No text, no letters, no numbers, no UI, no panels, no buttons, no watermark, no border."
+  },
+  "jobs": [
+    {
+      "name": "scene_a",
+      "out": "assets/generated/ui/today/scene_a.png",
+      "what": "Store TODAY hero scene (store_today_B's backdrop with our Kamri): draft",
+      "refs": [
+        "assets/generated/ui/refs/cars/kamri12.png",
+        "assets/generated/ui/picks/store_today_B_hero.png"
+      ],
+      "prompt": "The car, in clean white paint, sliding sideways across a two-lane desert highway at dusk, seen from the front three-quarter and a little low, front wheels turned into the slide, a soft trail of tyre smoke behind it. Tall palm trees beside the road, low dunes, a warm orange glow low in a dusky purple sky. The car sits in the middle of the picture, a little right of centre, and takes about a third of the picture's width. Keep the top left quarter, the right fifth and the bottom quarter calm and a little darker (sky, palms, plain road and sand), because panels will be laid over those parts."
+    },
+    {
+      "name": "scene_pro",
+      "out": "assets/generated/ui/today/scene_pro.png",
+      "model": "google/nano-banana-pro",
+      "what": "Store TODAY hero scene: final quality take",
+      "refs": [
+        "assets/generated/ui/refs/cars/kamri12.png",
+        "assets/generated/ui/picks/store_today_B_hero.png"
+      ],
+      "prompt": "The car, in clean white paint, sliding sideways across a two-lane desert highway at dusk, seen from the front three-quarter and a little low, front wheels turned into the slide, a soft trail of tyre smoke behind it. Tall palm trees beside the road, low dunes, a warm orange glow low in a dusky purple sky. The car sits in the middle of the picture, a little right of centre, and takes about a third of the picture's width. Keep the top left quarter, the right fifth and the bottom quarter calm and a little darker (sky, palms, plain road and sand), because panels will be laid over those parts."
+    },
+    {
+      "name": "toolbox",
+      "out": "assets/generated/ui/today/toolbox.png",
+      "model": "google/nano-banana-pro",
+      "cutout": true,
+      "what": "Daily case art: a red toolbox (painted, cut out)",
+      "aspect_ratio": "4:3",
+      "refs": [
+        "assets/generated/ui/picks/store_today_B_hero.png"
+      ],
+      "prompt": "Ignore the first paragraph about a car. Paint one object alone on a plain flat white background: the closed red metal toolbox from the DAILY CASE panel of the mock-up, seen from the same front three-quarter angle, with a black carry handle on top and one silver latch on the front, lightly worn paint, soft studio light from the upper left, a faint contact shadow only. Stylised like a polished mobile game item, clean edges. The toolbox fills most of the frame. Nothing else in the picture."
+    },
+    {
+      "name": "stroke",
+      "out": "assets/generated/ui/today/stroke.png",
+      "model": "recraft-ai/recraft-v4.1",
+      "cutout": true,
+      "what": "A paint swatch's shape: one dry-brush stroke (store_today_D's swatches), to be whitened and tinted",
+      "input": {
+        "size": "1024x1024",
+        "prompt": "One single thick swatch of paint made with a wide flat brush, solid black on a plain white background: a short broad diagonal block of three overlapping brush passes, roughly square overall, with ragged dry-brush ends and slightly uneven edges. Flat solid black, no shading, no drips, no splatter, no text, centred, filling about two thirds of the frame."
+      }
+    },
+    {
+      "name": "scene_pro2",
+      "out": "assets/generated/ui/today/scene_pro2.png",
+      "model": "google/nano-banana-pro",
+      "what": "Store TODAY hero scene: final quality take 2 (the first drew dark boxes where the prompt said panels would go)",
+      "refs": [
+        "assets/generated/ui/refs/cars/kamri12.png",
+        "assets/generated/ui/picks/store_today_B_hero.png"
+      ],
+      "prompt": "The car, in clean white paint, sliding sideways across a wide two-lane desert highway at dusk, seen from the front three-quarter and a little low, front wheels turned into the slide, a soft trail of tyre smoke behind it. Tall palm trees beside the road, low dunes, a warm orange glow low in a dusky purple sky. Painted with rich light and depth, like the key art of a premium mobile racing game. The car sits a little above the middle of the picture and slightly right of centre, and takes about a third of the picture's width. The road runs on in front of the car, so the bottom third of the picture is plain dark asphalt; the top left of the picture is plain evening sky; the far right is a calm palm and dune. One continuous scene from edge to edge, with nothing drawn over it."
+    }
+  ]
+}

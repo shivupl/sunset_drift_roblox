@@ -93,6 +93,9 @@ into `ui/store/final/`, and uploaded through Studio. The ids are in `src/client/
 | ui/store/final/perk_case.png | rbxassetid://134260433593992 | pass line icon |
 | ui/store/final/perk_paint.png | rbxassetid://124319055545302 | pass line icon |
 | ui/store/final/corner_cut.png | rbxassetid://132429211630014 | a card's cut corner (drawn, not generated) |
+| ui/today/final/scene.png | rbxassetid://92500305848133 | the store's TODAY scene: our Kamri sliding on a dusk highway, 1024 x 434 (ui/today/scene_pro2.png, google/nano-banana-pro; the first pro take drew dark boxes where the prompt said panels would go) |
+| ui/today/final/toolbox.png | rbxassetid://117712959448429 | the daily case's red toolbox, cut out and trimmed, 512 x 442 |
+| ui/today/final/stroke.png | rbxassetid://88796412162372 | a brush stroke of paint, white (tinted in game): a colour's swatch on TODAY |
 | ui/cars/final/stage.png | rbxassetid://100291117124827 | the car menu's stage: an empty turntable in a dusk desert, 1024 x 434 (ui/cars/stage_b.png, the nano-banana-2 draft: of the three takes it kept the concept's dusk and its dark edges, which the lettering needs; the nano-banana-pro take is lit warmer and brighter) |
 
 ## The owner's picks (2026-11-12), kept in `ui/picks/`
@@ -105,3 +108,8 @@ store_today_B with store_today_D; cars_C; garage_D (phone; the PC keeps its layo
 | 2026-11-12 | google/nano-banana-2, 21:9 | h16dd00af1rmy0d1swmrj3yq2g | ui/cars/stage_b.png | Car menu stage backdrop: draft B (a wider, flatter turntable) (refs: cars_C_hero.jpg, game_scene.jpg) |
 | 2026-11-12 | google/nano-banana-2, 21:9 | qa6vfr8ac5rmw0d1swmr5cyfyw | ui/cars/stage_a.png | Car menu stage backdrop (cars_C's scene, emptied): draft A (refs: cars_C_hero.jpg, game_scene.jpg) |
 | 2026-11-12 | google/nano-banana-pro, 21:9 | zhzy220af1rmt0d1swmtxy36hc | ui/cars/stage_pro.png | Car menu stage backdrop: final quality take (refs: cars_C_hero.jpg, game_scene.jpg) |
+| 2026-11-12 | google/nano-banana-2, 21:9 | 9b2ckfbch5rmt0d1swx85wcxs8 | ui/today/scene_a.png | Store TODAY hero scene (store_today_B's backdrop with our Kamri): draft (refs: kamri12.png, store_today_B_hero.png) |
+| 2026-11-12 | google/nano-banana-pro + bria/remove-background, 4:3 | 4gm8x2vc7xrmt0d1swx9x5bvhr + sdkpcge1wdrmw0d1swx88snz20 | ui/today/toolbox.png | Daily case art: a red toolbox (painted, cut out) (refs: store_today_B_hero.png) |
+| 2026-11-12 | google/nano-banana-pro, 21:9 | 352zws3ch1rmr0d1swxbnrm764 | ui/today/scene_pro.png | Store TODAY hero scene: final quality take (refs: kamri12.png, store_today_B_hero.png) |
+| 2026-11-12 | recraft-ai/recraft-v4.1 + bria/remove-background, 21:9 | cz70stvdh1rmy0d1swx9m2c91c + 3tt5hkm02drmr0d1swx81w2mx0 | ui/today/stroke.png | A paint swatch's shape: one dry-brush stroke (store_today_D's swatches), to be whitened and tinted (refs: none) |
+| 2026-11-12 | google/nano-banana-pro, 21:9 | re4834wdg9rmy0d1swxvtzqc9c | ui/today/scene_pro2.png | Store TODAY hero scene: final quality take 2 (the first drew dark boxes where the prompt said panels would go) (refs: kamri12.png, store_today_B_hero.png) |

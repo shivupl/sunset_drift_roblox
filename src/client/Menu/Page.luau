@@ -93,6 +93,8 @@ export type Page = {
 	stageless: boolean?,
 	-- The form draws the page's action itself; the screen keeps no foot.
 	footless: boolean?,
+	-- The form fills the store's panel edge to edge (TODAY's scene).
+	bleed: boolean?,
 	info: (() -> string?)?,
 	second: (() -> string?)?,
 	secondAction: (() -> ())?,

@@ -41,6 +41,9 @@ export type Props = {
 	round: boolean?,
 	wide: boolean?,
 	image: string?,
+	-- The picture is a brush stroke of this colour (a paint's swatch on the
+	-- store's TODAY: concept store_today_D), in place of `draw`.
+	stroke: Color3?,
 }
 export type Card = {
 	root: Frame,
@@ -84,6 +87,13 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 		local photo = Make.image(tile, "Photo", props.image)
 		photo.Size = UDim2.fromScale(1, 1)
 		photo.ScaleType = Enum.ScaleType.Fit
+	elseif props.stroke then
+		tile.BackgroundTransparency = 1
+		local s = math.floor(math.min(artH * 0.92, w - 12))
+		tile.Size = UDim2.fromOffset(s, s)
+		local swatch = Make.image(tile, "Stroke", Make.art.stroke, props.stroke)
+		swatch.Size = UDim2.fromScale(1, 1)
+		swatch.ScaleType = Enum.ScaleType.Fit
 	else
 		tile.Size = if props.wide then UDim2.fromOffset(math.min(w - 14, math.floor(side * 1.7)), math.floor(side * 0.62)) else UDim2.fromOffset(side, side)
 		Make.corner(tile, if props.round then Theme.radius.pill else Theme.radius.sm)
@@ -173,7 +183,7 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 		word.TextColor3 = if kind == "yours" then Theme.color.owned elseif kind == "note" then Theme.color.textDim else Theme.color.gold
 		star.Visible = s.starred == true
 		local fade = if s.disabled then Theme.alpha.off else 0
-		tile.BackgroundTransparency = if props.image then 1 else fade
+		tile.BackgroundTransparency = if props.image or props.stroke then 1 else fade
 		name.TextTransparency = fade
 		word.TextTransparency = fade
 	end

@@ -8,16 +8,18 @@
 --     featured set, the free daily case (it opens on CASE), and today's
 --     drops (Store.stock: cash ones, then Robux ones; a starred one that
 --     is back comes first).
---   * Picked, the stage shows it big with how long it stays and the rule
---     that brings it back (Store.returnsWithin): a real clock, the
---     server's, and nothing leaves for good. TRY ON takes the item to the
---     garage, on your own car, before anything is paid.
+--   * Picked, the shelf's one action is the pick's (the shelf draws it,
+--     under the case, since the owner's pick of 2026-11-12, concept
+--     store_today_B: the page keeps no foot and its shelf fills the panel
+--     edge to edge). The shelf's clock is a real one, the server's, and
+--     nothing leaves for good (Store.returnsWithin). TRY ON takes the item
+--     to the garage, on your own car, before anything is paid.
 --   * BUY for cash opens the confirm sheet; only its BUY charges
 --     (UI_SYSTEM.md: nothing is ever charged from a single tap). BUY for
 --     Robux opens Roblox's own prompt, which is the confirm. Nothing here
 --     is random: the price and exactly what it buys are on screen first.
---   * The star beside the name puts a drop on your wishlist: the store
---     says so the day it is back.
+--   * The star beside TRY ON puts a drop on your wishlist: the store says
+--     so the day it is back.
 -- What you own, wish for and can afford comes from Player attributes the
 -- server sets; the server checks the shelf, the price and the cash again
 -- on every purchase (CosmeticsService, ShopService).
@@ -668,10 +670,41 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 					clock = function(): Shelf.Clock
 						local t = now()
 						return {
-							drops = `NEW DROPS IN {left(Store.untilReset(t))}`,
-							fraction = 1 - Store.untilReset(t) / 86400,
+							drops = left(Store.untilReset(t)),
 							hero = `ENDS IN {left(Store.untilWeek(t))}`,
 						}
+					end,
+					-- The one action follows the pick (the page's foot, as
+					-- the store's own foot showed it).
+					foot = function()
+						local f = page.foot()
+						if f.action == "buy" then
+							return { text = f.label or `BUY  {Parts.money(f.price)}`, enabled = true }
+						elseif f.action == "drive" then
+							return { text = f.label or "DRIVE THIS", enabled = true }
+						end
+						return { text = f.label or "ON YOUR CAR", enabled = false }
+					end,
+					act = function()
+						shell.sound("tap")
+						page.action()
+					end,
+					second = function(): string?
+						local f = page.second
+						return if f then f() else nil
+					end,
+					secondAct = function()
+						local f = page.secondAction
+						if f then
+							f()
+						end
+					end,
+					wish = function(): boolean?
+						return page.starred()
+					end,
+					star = function()
+						shell.sound("tap")
+						page.star()
 					end,
 					pick = function(key: string)
 						if selected ~= key then
@@ -700,6 +733,10 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 		-- for a few hours your car wearing it (Menu/CarStage; the owner:
 		-- "store? no need", so it went).
 		stageless = true,
+		-- The shelf is one picture across the store's panel, and draws the
+		-- action itself, under the case (concept store_today_B, 2026-11-12).
+		footless = true,
+		bleed = true,
 		stage = function(_frame: Frame, _touch: boolean): Page.Stage
 			return { refresh = function() end, destroy = function() end }
 		end,

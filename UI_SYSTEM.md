@@ -1066,10 +1066,25 @@ keeps no foot (`Page.footless`). Every slanted shape (blocks, tabs, the cash,
 buttons) is one flat, crisp 9-slice (`Make.art.slant`,
 `tools/concepts/slant.swift`); it was rounded and shaded like a raised
 button, which the concepts are not.
-- TODAY (`Screens/StoreShelf.luau`): the week's set as a wide poster, the
-  free case as a poster with a toolbox, the drops' clock, the day's drops as
-  tall cards on glows of their rarity. The picked drop's clock is the foot's
-  line; TRY ON is beside BUY. There is no stage.
+- TODAY (`Screens/StoreShelf.luau`): the owner's picks of 2026-11-12, concept
+  `store_today_B` ("looks awsome") with pieces of `store_today_D` ("could be
+  incorperated somehow"), inside the store's frame. One picture fills the
+  panel edge to edge (`Page.bleed`): a dusk highway with the game's own Kamri
+  sliding across it (`Make.art.todayScene`; the concept's car is a real make).
+  Over it: the week's set as a wide poster in the top corner; the free case
+  as a tall dark poster down the far side with a painted red toolbox (D's);
+  the one action under the case; NEW DROPS and when they change on a dark
+  chip; the day's drops in one row along the foot, a colour drawn as a brush
+  stroke of it (D's swatches, `ItemCard`'s `stroke`). Ours, not the
+  concepts': the action follows the pick (OPEN TODAY'S CASE, BUY 9,000, PUT
+  IT ON MY CAR: the concepts show it for the case alone and no way to buy a
+  drop); a drop you do not own shows its wishlist star and TRY ON at the end
+  of the NEW DROPS line; the side column is 0.26 of the width (the
+  concept's is 0.19: OPEN TODAY'S CASE has to fit its button on a phone); an
+  owned drop keeps the green ✓ OWNED along its foot (D draws a badge in its
+  corner as well). Measured as the owner's phone (724 x 354): the panel 582
+  x 278, a drop's card 72 x 85 with five and a half in sight (the row
+  scrolls), the action 150 x 37.
 - PLATES: the plate big on a feature panel; the search, a status line and (on
   a PC) the price chips over a grid of plate cards.
 - CASE: the week as a track with a medal at day 7 over the toolbox on the

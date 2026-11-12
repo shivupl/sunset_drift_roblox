@@ -1,17 +1,24 @@
 --!strict
--- The store's TODAY in the "Sunset hajwala" theme (docs/ui-direction.md):
--- what Menu/Today puts on the shelf, drawn from UI/Components only, laid out
--- as the store references are (posters across the top, a row of tall cards
--- under them; the owner, 2026-11-11: "use the refference images for
--- store").
---   * The week's set: a wide poster, its parts' colours overlapping in its
---     middle, the time it has left under its title, its price and saving
---     along its foot.
---   * The free daily case: a poster beside it, a toolbox in its middle.
---   * The drops' clock: when the shelf changes, and the day running out.
---   * The day's drops: a row of tall cards (ItemCard), each on a glow of
---     its rarity; a wished one carries a star.
--- The same Model as Menu/Shelf, the look it replaces on TODAY (the welcome
+-- The store's TODAY in the "Sunset hajwala" theme, built to the owner's
+-- picks of 2026-11-12: concept store_today_B ("looks awsome") with pieces of
+-- store_today_D ("could be incorperated somehow"), inside the store's own
+-- frame ("uniform for all store tabs"). What Menu/Today puts on the shelf,
+-- drawn from UI/Components only, over one picture that fills the frame's
+-- panel:
+--   * The scene: a dusk highway with the game's own Kamri sliding across it
+--     (Make.art.todayScene; the concept's car is a real make).
+--   * The week's set: a wide poster in the top corner, its parts' colours
+--     overlapping, the time it has left, its price and saving along its foot.
+--   * The free daily case: a tall poster down the far side, a red toolbox in
+--     its middle (D's), FREE along its foot.
+--   * The one action, under the case: OPEN TODAY'S CASE, or what the picked
+--     drop or set takes (BUY 9,000, PUT IT ON MY CAR). The concepts show it
+--     for the case alone and no way to buy a drop; here it follows the pick.
+--   * NEW DROPS and when they change, on a dark chip; at that line's far
+--     end, for a drop you do not own, its wishlist star and TRY ON.
+--   * The day's drops: one row of cards along the foot (ItemCard), a colour
+--     as a brush stroke of it (D's swatches).
+-- The same Model as Menu/Shelf, the look it replaced on TODAY (the welcome
 -- still draws through Menu/Shelf until it is rebuilt).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -21,9 +28,11 @@ local Make = require(UI:WaitForChild("Make"))
 local Motion = require(UI:WaitForChild("Motion"))
 local Loc = require(UI:WaitForChild("Loc"))
 local Components = UI:WaitForChild("Components")
+local Button = require(Components:WaitForChild("Button"))
 local ItemCard = require(Components:WaitForChild("ItemCard"))
 local PosterCard = require(Components:WaitForChild("PosterCard"))
 local RevealPlayer = require(Components:WaitForChild("RevealPlayer"))
+local Hover = require(UI.Parent:WaitForChild("Hover"))
 
 local StoreShelf = {}
 
@@ -45,8 +54,8 @@ export type Hero = {
 	off: string,
 }
 export type Clock = {
+	-- How long until the drops change ("6h 32m"), and the set's line.
 	drops: string,
-	fraction: number,
 	hero: string,
 }
 export type Model = {
@@ -60,21 +69,49 @@ export type Model = {
 	starred: (key: string) -> boolean,
 	clock: () -> Clock,
 	pick: (key: string) -> (),
+	-- The action for what is picked: its words, whether it can be pressed,
+	-- and the press.
+	foot: () -> { text: string, enabled: boolean },
+	act: () -> (),
+	-- A second action's words (TRY ON), nil for none, and its press.
+	second: () -> string?,
+	secondAct: () -> (),
+	-- The picked drop's wishlist star: on, off, or nil for none; its press.
+	wish: () -> boolean?,
+	star: () -> (),
 	tap: (target: GuiObject, scroll: ScrollingFrame?, onTap: () -> (), onDown: ((boolean) -> ())?) -> (),
 	busy: () -> boolean,
 }
 export type Built = { root: Frame, paint: () -> (), celebrate: (key: string) -> () }
 
--- Measures, reference pixels: the top row's height, the clock line's, the
--- gap, the drops in a row at most, a drop card's least and most height.
-local SIZES = {
-	touch = { heroH = 96, clockH = 20, gap = 8, across = 6, cardH = { 104, 180 } },
-	pc = { heroH = 200, clockH = 26, gap = 12, across = 6, cardH = { 170, 280 } },
+-- Measured off the concept (store_today_B: its panels span a box 1523 x
+-- 532), as shares of the room. The side column is wider than the concept's
+-- (0.19): the room here is narrower for its height, and OPEN TODAY'S CASE
+-- must fit its button at a size that reads.
+local K = {
+	side = 0.26, -- the case's column, of the width
+	set = 0.5, -- the set's poster, of the width (755 of 1523)
+	setH = 0.27, -- and of the height (135 of 532, a little up for its foot)
+	cardH = 0.31, -- a drop's card (138 of 532, up for a name that reads)
+	action = 0.135, -- the action (70 of 532)
+	-- The scene: which of the picture's spare width is cut when the room is
+	-- narrower than it (1: all from its leading side, which brings the car
+	-- toward the middle of what the posters leave clear).
+	sceneCut = 1,
 }
--- The set's share of the top row; the case has the rest.
-local HERO_SHARE = 0.64
--- A card picked grows; this much room is kept round the pieces for it.
+-- Reference pixels: the margin round the room, the gap between pieces, the
+-- least the side column, the action, the set and a drop's card may be (and
+-- the most), the NEW DROPS line and what stands at its end.
+local SIZES = {
+	touch = { pad = 10, gap = 8, sideMin = 172, actionMin = 44, setH = { 88, 112 }, cardH = { 96, 124 }, cardW = { 84, 124 }, lineH = 34, chipH = 24, secondW = 92 },
+	pc = { pad = 16, gap = 12, sideMin = 240, actionMin = 54, setH = { 110, 170 }, cardH = { 130, 200 }, cardW = { 112, 176 }, lineH = 40, chipH = 28, secondW = 120 },
+}
+-- A card picked grows; this much room is kept round the drops for it.
 local INSET = 6
+-- The longest words the action carries (OPEN TODAY'S CASE), and a capital's
+-- width as a share of its size (PassCard's EM), for a size that fits.
+local ACTION_LETTERS = 17
+local EM = 0.5
 
 local function kindOf(w: Word): ItemCard.WordKind
 	return if w.kind == "cash" then "price" elseif w.kind == "robux" then "other" elseif w.kind == "owned" then "yours" else "note"
@@ -82,43 +119,6 @@ end
 
 local function wordOf(w: Word): string
 	return if w.kind == "owned" then (string.gsub(w.text, "^✓%s*", "")) else w.text
-end
-
--- A small toolbox drawn from frames: the case's poster art.
-local function toolbox(holder: Frame, color: Color3)
-	local box = Make.frame(holder, "Toolbox")
-	box.AnchorPoint = Vector2.new(0.5, 0.5)
-	box.Position = UDim2.fromScale(0.5, 0.52)
-	box.Size = UDim2.fromScale(0.7, 0.8)
-	local ratio = Instance.new("UIAspectRatioConstraint")
-	ratio.AspectRatio = 1.6
-	ratio.Parent = box
-	local body = Make.frame(box, "Body", color:Lerp(Theme.color.ground, 0.55), 0)
-	body.AnchorPoint = Vector2.new(0.5, 1)
-	body.Position = UDim2.fromScale(0.5, 1)
-	body.Size = UDim2.fromScale(1, 0.66)
-	Make.corner(body, Theme.radius.sm)
-	Make.stroke(body, color, Theme.stroke.hair, 0.3)
-	local band = Make.frame(body, "Band", Theme.color.ground, 0.4)
-	band.Position = UDim2.fromScale(0, 0.4)
-	band.Size = UDim2.fromScale(1, 0.08)
-	local lid = Make.frame(box, "Lid", color:Lerp(Theme.color.ground, 0.35), 0)
-	lid.AnchorPoint = Vector2.new(0.5, 1)
-	lid.Position = UDim2.fromScale(0.5, 0.36)
-	lid.Size = UDim2.fromScale(1.06, 0.2)
-	Make.corner(lid, Theme.radius.sm)
-	Make.stroke(lid, color, Theme.stroke.hair, 0.2)
-	local latch = Make.frame(box, "Latch", color, 0)
-	latch.AnchorPoint = Vector2.new(0.5, 0)
-	latch.Position = UDim2.fromScale(0.5, 0.3)
-	latch.Size = UDim2.fromScale(0.14, 0.2)
-	Make.corner(latch, 3)
-	local handle = Make.frame(box, "Handle")
-	handle.AnchorPoint = Vector2.new(0.5, 1)
-	handle.Position = UDim2.fromScale(0.5, 0.17)
-	handle.Size = UDim2.fromScale(0.32, 0.17)
-	Make.corner(handle, Theme.radius.sm)
-	Make.stroke(handle, color:Lerp(Theme.color.ground, 0.35), 3, 0)
 end
 
 -- The set's parts as balls that overlap, in the poster's middle.
@@ -168,44 +168,52 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 	local touch = model.touch
 	local m = if touch then SIZES.touch else SIZES.pc
 	local rtl = Loc.rtl()
-	local room = height or 400
-	local w = width - 2 * INSET
-
-	local root = Make.frame(parent, "Shelf")
-	root.Size = UDim2.fromOffset(width, room)
-	local scroll = Instance.new("ScrollingFrame")
-	scroll.Name = "Scroll"
-	scroll.BackgroundTransparency = 1
-	scroll.BorderSizePixel = 0
-	scroll.Size = UDim2.fromScale(1, 1)
-	scroll.ScrollingDirection = Enum.ScrollingDirection.Y
-	scroll.ScrollBarThickness = if touch then 0 else 3
-	scroll.ScrollBarImageColor3 = Theme.color.gold
-	scroll.Parent = root
-
-	-- The drops' height: what the top row and the clock leave, between its
-	-- ends; on a phone it may need a scroll, never a cut card.
-	local over = 2 * INSET + m.heroH + m.gap + m.clockH + m.gap
-	local cardH = math.clamp(math.floor(room - over), m.cardH[1], m.cardH[2])
-	local across = m.across
-	local cardW = math.floor((w - m.gap * (across - 1)) / across)
-
-	local function X(x: number, cw: number): number
-		return INSET + (if rtl then w - x - cw else x)
+	local W, H = width, height or 400
+	local function X(x: number, w: number): number
+		return if rtl then W - x - w else x
 	end
 
-	type Shown = { key: string, item: ItemCard.Card? , poster: PosterCard.Poster?, root: Frame }
+	local root = Make.frame(parent, "Shelf")
+	root.Size = UDim2.fromOffset(W, H)
+
+	-- The scene, cut to the room's shape.
+	local scene = Make.image(root, "Scene", Make.art.todayScene)
+	scene.BackgroundColor3 = Theme.color.block
+	scene.BackgroundTransparency = 0
+	scene.Size = UDim2.fromScale(1, 1)
+	Make.corner(scene, Theme.radius.md)
+	local art = Make.art.todaySceneSize
+	local aspect = W / H
+	local bandW, bandH = art.X, art.X / aspect
+	if bandH > art.Y then
+		bandW, bandH = art.Y * aspect, art.Y
+	end
+	scene.ScaleType = Enum.ScaleType.Stretch
+	scene.ImageRectOffset = Vector2.new((art.X - bandW) * K.sceneCut, (art.Y - bandH) / 2)
+	scene.ImageRectSize = Vector2.new(bandW, bandH)
+
+	local sideW = math.max(m.sideMin, math.floor(W * K.side))
+	local sideX = W - m.pad - sideW
+	local actionH = math.clamp(math.floor(H * K.action), m.actionMin, 68)
+	-- A picked poster steps out a little: the gap to the action allows it.
+	local caseH = H - 2 * m.pad - actionH - m.gap - 4
+	local leftW = sideX - m.gap - m.pad
+	local setW = math.min(leftW, math.floor(W * K.set))
+	local setH = math.clamp(math.floor(H * K.setH), m.setH[1], m.setH[2])
+	local cardH = math.clamp(math.floor(H * K.cardH), m.cardH[1], m.cardH[2])
+	local rowY = H - m.pad - cardH
+	local lineY = rowY - INSET - m.lineH
+
+	type Shown = { key: string, item: ItemCard.Card?, poster: PosterCard.Poster?, root: Frame }
 	local shown: { Shown } = {}
 	local hero: PosterCard.Poster? = nil
-	local case: PosterCard.Poster
 
-	-- The top row.
-	local heroW = if model.hero then math.floor((w - m.gap) * HERO_SHARE) else 0
+	-- The week's set.
 	local h = model.hero
 	if h then
-		local p = PosterCard.new(scroll, {
-			width = heroW,
-			height = m.heroH,
+		local p = PosterCard.new(root, {
+			width = setW,
+			height = setH,
 			label = "SET",
 			title = h.name,
 			color = h.color,
@@ -217,56 +225,137 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 			end,
 		})
 		p.root.Name = "Card_" .. h.key
-		p.root.Position = UDim2.fromOffset(X(0, heroW), INSET)
+		p.root.Position = UDim2.fromOffset(X(m.pad, setW), m.pad)
 		hero = p
 		table.insert(shown, { key = h.key, poster = p, root = p.root })
-		model.tap(p.root, scroll, function()
+		model.tap(p.root, nil, function()
 			model.pick(h.key)
 		end, p.press)
 	end
-	local caseX = if model.hero then heroW + m.gap else 0
-	local caseW = w - caseX
-	case = PosterCard.new(scroll, {
-		width = caseW,
-		height = m.heroH,
-		label = "FREE",
-		title = model.case.name,
-		color = Theme.color.gold,
+
+	-- The daily case, and the action under it.
+	local case = PosterCard.new(root, {
+		width = sideW,
+		height = caseH,
+		label = "",
+		title = string.upper(model.case.name),
+		-- A dark card, as the concept's: the toolbox is its colour (a gold
+		-- wash turned the whole card brown, seen 2026-11-12).
+		color = Theme.color.line,
 		rtl = rtl,
 		art = function(holder: Frame)
-			toolbox(holder, Theme.color.gold)
+			local box = Make.image(holder, "Toolbox", Make.art.toolbox)
+			box.ScaleType = Enum.ScaleType.Fit
+			box.Size = UDim2.fromScale(1, 1)
 		end,
 	})
 	case.root.Name = "Card_" .. model.case.key
-	case.root.Position = UDim2.fromOffset(X(caseX, caseW), INSET)
+	case.root.Position = UDim2.fromOffset(X(sideX, sideW), m.pad)
 	table.insert(shown, { key = model.case.key, poster = case, root = case.root })
-	model.tap(case.root, scroll, function()
+	model.tap(case.root, nil, function()
 		model.pick(model.case.key)
 	end, case.press)
 
-	-- The clock: when the drops change, and the day running out.
-	local clockY = INSET + m.heroH + m.gap
-	local clockText = Make.text(scroll, "Clock", "", Theme.type.label, Theme.color.text)
-	clockText.Position = UDim2.fromOffset(X(0, math.floor(w * 0.4)), clockY)
-	clockText.Size = UDim2.fromOffset(math.floor(w * 0.4), m.clockH)
-	clockText.TextXAlignment = if rtl then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
-	local barW = math.floor(w * 0.58)
-	local bar = Make.frame(scroll, "Day", Theme.color.line, 0.2)
-	bar.AnchorPoint = Vector2.new(0, 0.5)
-	bar.Position = UDim2.fromOffset(X(w - barW, barW), clockY + m.clockH / 2)
-	bar.Size = UDim2.fromOffset(barW, 4)
-	Make.corner(bar, Theme.radius.pill)
-	local fill = Make.frame(bar, "Fill", Theme.color.gold, 0)
-	fill.AnchorPoint = Vector2.new(if rtl then 1 else 0, 0)
-	fill.Position = UDim2.fromScale(if rtl then 1 else 0, 0)
-	fill.Size = UDim2.fromScale(0, 1)
-	Make.corner(fill, Theme.radius.pill)
+	local lean = Make.lean(actionH)
+	local action = Button.new(root, {
+		text = "",
+		kind = "primary",
+		width = sideW,
+		height = actionH,
+		style = {
+			font = Theme.type.button.font,
+			size = math.min(math.floor(actionH * 0.42), math.floor((sideW - 2 * lean - 12) / (ACTION_LETTERS * EM))),
+		},
+		sound = "",
+		onActivated = function()
+			if not model.busy() then
+				model.act()
+			end
+		end,
+	})
+	action.root.Name = "Action"
+	action.root.Position = UDim2.fromOffset(X(sideX, sideW), H - m.pad - actionH)
 
-	-- The drops.
-	local dropY = clockY + m.clockH + m.gap
+	-- The line over the drops: when they change, on a dark chip; at its far
+	-- end the picked drop's star and TRY ON.
+	local chip = Make.frame(root, "Clock")
+	chip.AutomaticSize = Enum.AutomaticSize.X
+	chip.AnchorPoint = Vector2.new(if rtl then 1 else 0, 0.5)
+	chip.Position = UDim2.fromOffset(if rtl then W - m.pad else m.pad, lineY + math.floor(m.lineH / 2))
+	chip.Size = UDim2.fromOffset(0, m.chipH)
+	Make.solid(chip)
+	local chipBack = Make.slant(chip, "Back", m.chipH, Theme.color.block, Theme.alpha.block)
+	chipBack.Size = UDim2.fromScale(1, 1)
+	local chipLean = Make.lean(m.chipH)
+	local chipRow = Make.frame(chip, "Row")
+	chipRow.AutomaticSize = Enum.AutomaticSize.X
+	chipRow.Size = UDim2.fromOffset(0, m.chipH)
+	Make.pad(chipRow, 0, chipLean + 8, 0, chipLean + 6)
+	local clockText = Make.text(chipRow, "Text", "", Theme.type.label)
+	clockText.RichText = true
+	clockText.AutomaticSize = Enum.AutomaticSize.X
+	clockText.Size = UDim2.fromOffset(0, m.chipH)
+	clockText.TextTruncate = Enum.TextTruncate.None
+
+	local secondH = m.lineH - 2
+	local second = Button.new(root, {
+		text = "",
+		kind = "light",
+		width = m.secondW,
+		height = secondH,
+		style = Theme.type.label,
+		onActivated = function()
+			if not model.busy() then
+				model.secondAct()
+			end
+		end,
+	})
+	second.root.Name = "Second"
+	second.root.Position = UDim2.fromOffset(X(m.pad + leftW - m.secondW, m.secondW), lineY + 1)
+	second.root.Visible = false
+	local star = Instance.new("TextButton")
+	star.Name = "Star"
+	star.AutoButtonColor = false
+	star.BackgroundColor3 = Theme.color.block
+	star.BackgroundTransparency = Theme.alpha.block
+	star.BorderSizePixel = 0
+	star.Text = "☆"
+	star.FontFace = Theme.type.title.font
+	star.TextSize = math.floor(secondH * 0.62)
+	star.Size = UDim2.fromOffset(secondH + 6, secondH)
+	star.Position = UDim2.fromOffset(X(m.pad + leftW - m.secondW - 6 - (secondH + 6), secondH + 6), lineY + 1)
+	star.Visible = false
+	Make.corner(star, Theme.radius.sm)
+	Make.solid(star)
+	star.Parent = root
+	star.Activated:Connect(function()
+		if not model.busy() then
+			model.star()
+		end
+	end)
+	Hover.watch(star, function(over: boolean)
+		star.TextTransparency = if over then 0 else 0.1
+	end)
+
+	-- The drops: one row; more than fit scroll sideways.
+	local n = math.max(#model.drops, 1)
+	local cardW = math.clamp(math.floor((leftW - m.gap * (n - 1)) / n), m.cardW[1], m.cardW[2])
+	local total = #model.drops * cardW + math.max(#model.drops - 1, 0) * m.gap
+	local scroll = Instance.new("ScrollingFrame")
+	scroll.Name = "Drops"
+	scroll.BackgroundTransparency = 1
+	scroll.BorderSizePixel = 0
+	scroll.Position = UDim2.fromOffset(X(m.pad - INSET, leftW + 2 * INSET), rowY - INSET)
+	scroll.Size = UDim2.fromOffset(leftW + 2 * INSET, cardH + 2 * INSET)
+	scroll.ScrollingDirection = Enum.ScrollingDirection.X
+	scroll.CanvasSize = UDim2.fromOffset(total + 2 * INSET, 0)
+	-- No bar (at 0 thick a hairline still draws).
+	scroll.ScrollBarThickness = 0
+	scroll.ScrollBarImageTransparency = 1
+	scroll.Parent = root
+	local span = math.max(total, leftW)
 	for i, c in model.drops do
-		local col = (i - 1) % across
-		local line = math.floor((i - 1) / across)
+		local x = (i - 1) * (cardW + m.gap)
 		local card = ItemCard.new(scroll, {
 			width = cardW,
 			height = cardH,
@@ -275,16 +364,19 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 			draw = c.draw,
 			round = c.shape == "round",
 			wide = c.shape == "wide",
+			-- A colour is a brush stroke of it.
+			stroke = if c.shape == "round" then c.color else nil,
 		})
 		card.root.Name = "Card_" .. c.key
-		card.root.Position = UDim2.fromOffset(X(col * (cardW + m.gap), cardW), dropY + line * (cardH + m.gap))
+		card.root.Position = UDim2.fromOffset(INSET + (if rtl then span - x - cardW else x), INSET)
 		table.insert(shown, { key = c.key, item = card, root = card.root })
 		model.tap(card.root, scroll, function()
 			model.pick(c.key)
 		end, card.press)
 	end
-	local lines = math.max(math.ceil(#model.drops / across), 1)
-	scroll.CanvasSize = UDim2.fromOffset(0, dropY + lines * (cardH + m.gap) - m.gap + INSET)
+	if rtl then
+		scroll.CanvasPosition = Vector2.new(math.max(total - leftW, 0), 0)
+	end
 
 	-- Coming up: the pieces rise one after another.
 	if model.intro then
@@ -293,6 +385,7 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 		end
 	end
 
+	local dim = "#" .. Theme.color.textDim:ToHex()
 	local function paint()
 		local chosen = model.chosen()
 		local clock = model.clock()
@@ -312,8 +405,20 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 				})
 			end
 		end
-		clockText.Text = clock.drops
-		fill.Size = UDim2.fromScale(math.clamp(clock.fraction, 0, 1), 1)
+		clockText.Text = `NEW DROPS  <font color="{dim}">(refreshes in {clock.drops})</font>`
+		local f = model.foot()
+		action.setKind(if f.enabled then "primary" else "secondary")
+		action.setEnabled(f.enabled)
+		action.setText(f.text)
+		local sw = model.second()
+		second.root.Visible = sw ~= nil
+		if sw then
+			second.setText(sw)
+		end
+		local wish = model.wish()
+		star.Visible = wish ~= nil
+		star.Text = if wish then "★" else "☆"
+		star.TextColor3 = if wish then Theme.color.gold else Theme.color.text
 	end
 	paint()
 

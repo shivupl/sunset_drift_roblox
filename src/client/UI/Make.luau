@@ -42,6 +42,14 @@ Make.art = {
 	-- tools/concepts/cars_art_jobs.json), and its size in pixels.
 	carStage = "rbxassetid://100291117124827",
 	carStageSize = Vector2.new(1024, 434),
+	-- The store's TODAY (generated 2026-11-12: tools/concepts/
+	-- today_art_jobs.json): its scene, the game's Kamri sliding on a dusk
+	-- highway, and that picture's size; the daily case's red toolbox, cut
+	-- out; a brush stroke of paint (white, tinted: a colour's swatch).
+	todayScene = "rbxassetid://92500305848133",
+	todaySceneSize = Vector2.new(1024, 434),
+	toolbox = "rbxassetid://117712959448429",
+	stroke = "rbxassetid://88796412162372",
 }
 function Make.frame(parent: Instance?, name: string, color: Color3?, transparency: number?): Frame
 	local f = Instance.new("Frame")

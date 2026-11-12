@@ -147,6 +147,9 @@ export type Ctx = {
 	-- The page draws its own action in its form (PASSES: BUY sits under the
 	-- picked card), so the screen gives the form its foot's room too.
 	footless: (() -> boolean)?,
+	-- The page's form is one picture edge to edge (TODAY): it gets the
+	-- frame's whole panel, with no margin inside it.
+	bleed: (() -> boolean)?,
 }
 
 export type View = {

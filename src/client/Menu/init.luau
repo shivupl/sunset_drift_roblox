@@ -485,6 +485,9 @@ local function makeCtx(g: ScreenGui, cash: ScreenGui): Types.Ctx
 		footless = function()
 			return page().footless == true
 		end,
+		bleed = function()
+			return page().bleed == true
+		end,
 		topPx = (function(): number?
 			local foot = TopBar.foot()
 			return if foot then math.max(0, foot - g.AbsolutePosition.Y) else nil
