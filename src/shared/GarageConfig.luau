@@ -48,6 +48,11 @@ GarageConfig.layoutOffset = {
 	-- concept garage_D): the panel and its rail take the right four tenths,
 	-- so the car sits in the middle of what is left.
 	sunsetSide = -0.2,
+	-- A phone's "two thumbs" (`thumbs`, 2026-11-12, concept garage_C): the
+	-- categories' grid on the left is narrower than the items' panel on the
+	-- right (162 against 240 of 844), so the middle of what is left is a
+	-- twentieth of the screen left of its centre.
+	sunsetThumbs = -0.05,
 } :: { [string]: number }
 -- The same, up the screen: the car's middle sits this fraction of the
 -- screen's height above the centre, for a layout whose items run along

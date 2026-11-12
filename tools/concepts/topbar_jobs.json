@@ -1,0 +1,81 @@
+{
+  "defaults": {
+    "model": "google/nano-banana-2.1",
+    "resolution": "1K",
+    "aspect_ratio": "21:9",
+    "refs_note": "REFERENCE IMAGES, in order. Image 1 is a real screenshot of our Roblox game 'Hajwala' on a phone while driving, and image 2 one of its garage. The top menu bar runs along the top edge of both: use them for what is on the bar and for the two scenes; the bar's look is what you are redesigning.",
+    "style": "Output: one sharp picture made of two wide strips stacked one over the other, with a thin plain dark gap between them. Each strip is the TOP THIRD of a landscape phone screen of the game, cropped tight so the top menu bar is large and easy to read. UPPER STRIP: driving, as image 1, with the dusk desert sky, palm tops and street lamps behind the bar. LOWER STRIP: the garage, as image 2, with a dim brick workshop and warm hanging lamps behind the bar. Draw ONLY the top bar in each strip and no other interface: no pedals, no arrows, no speed readout, no lists, no panels, no car name. KEEP unchanged at the left end of both strips Roblox's own controls exactly as in the reference images: a round white button with a tilted dark square, then a white pill holding three dark icons. They are not ours and must not be restyled. REDESIGN everything to the right of them. Upper strip, left to right: the words STORE and GARAGE, a settings gear, a camera, the word EXIT, a circular arrow; then the drift score, the number 12,480 with its multiplier x3; and at the far right end the coin counter, a round gold coin with a palm tree on it and the number 19,674. Lower strip, in exactly the same style, the same heights and the same places: a back arrow with the title GARAGE just right of Roblox's controls, and the same coin counter 19,674 at the far right end, nothing else on it. The two strips must plainly be the same game: the same button shape, the same material, the same lettering, the same coin counter in the same corner. The present bar in the reference images is a row of flat dark slanted blocks, which the game's owner finds plain: give the bar the new character described below. Whatever its character, the bar stays slim, no taller than Roblox's own buttons, light on the screen and clear of the road, and every button is a clear tap target. The game's world is Saudi highway drifting at sunset, and its colours are deep dusk violet, warm cream, sand gold for numbers, and at most one small sunset-orange accent. Lettering is in capitals. RULES: no glow, no neon, no sparkles, no lens flares, no blur; no small descriptive text, captions or hints; no Arabic text; no real brands or logos. Never write colour names, colour codes, version names, rule labels or any annotation as text in the image."
+  },
+  "jobs": [
+    {
+      "name": "top_A",
+      "out": "assets/generated/ui/screens/topbar/top_A_capsules.png",
+      "what": "Top menu bar, new styles (the owner: 'im really not a fan and think it has to look way better ... try change up the overall style ... those menu buttons must remain somewhat uniform throughout all ui top menus'): A, dark capsules that match Roblox's own pill",
+      "refs": ["assets/generated/ui/refs/current/hud_phone_sunset.jpg", "assets/generated/ui/refs/current/garage_side_phone.jpg"],
+      "prompt": "VERSION A 'Capsules'. Everything is rounded like Roblox's own pill, the same height and the same full roundness, in see-through dusk violet with cream lettering in bold condensed italic. STORE and GARAGE share one capsule, split by a thin hairline. The gear, the camera, EXIT and the circular arrow share a second capsule, split by hairlines. The drift score has its own capsule in the middle of the bar: 12,480 in sand gold with x3 on a small round cream disc. The coin counter is a capsule at the right end. In the lower strip the back arrow and GARAGE sit in one capsule."
+    },
+    {
+      "name": "top_B",
+      "out": "assets/generated/ui/screens/topbar/top_B_rail.png",
+      "what": "Top menu bar, new styles: B, one continuous rail with the score built into its middle",
+      "refs": ["assets/generated/ui/refs/current/hud_phone_sunset.jpg", "assets/generated/ui/refs/current/garage_side_phone.jpg"],
+      "prompt": "VERSION B 'One rail'. A single slim continuous bar of see-through dusk violet with softly rounded ends runs from just right of Roblox's controls all the way to the right edge. Everything sits inside it: the words and icons in cream bold condensed italic, separated by thin upright hairlines, with no boxes of their own. The drift score is built into the middle of the rail, where the rail swells slightly taller into a rounded window: 12,480 in large sand gold numerals with x3 beside it on a small cream tab. The coin and 19,674 close the rail's right end. In the lower strip the same rail carries the back arrow and GARAGE at its left end and the coin counter at its right end, its middle left empty."
+    },
+    {
+      "name": "top_C",
+      "out": "assets/generated/ui/screens/topbar/top_C_barewords.png",
+      "what": "Top menu bar, new styles: C, no boxes at all, bare words and icons",
+      "refs": ["assets/generated/ui/refs/current/hud_phone_sunset.jpg", "assets/generated/ui/refs/current/garage_side_phone.jpg"],
+      "prompt": "VERSION C 'Bare words'. No boxes, plates or bars at all: the words and icons are drawn straight on the scene in cream bold condensed italic with a thin dark outline so they read over the sky, spaced generously in one line. Under GARAGE in the upper strip sits a short sand gold bar marking it as the lit one. The drift score stands in the middle of the bar as the largest thing on it: bare sand gold numerals 12,480 with a small cream x3 beside them. The coin counter is the bare gold coin and bare gold numerals at the right end. In the lower strip the back arrow and GARAGE are bare cream lettering."
+    },
+    {
+      "name": "top_D",
+      "out": "assets/generated/ui/screens/topbar/top_D_discs.png",
+      "what": "Top menu bar, new styles: D, round icon discs the size of Roblox's button, no words",
+      "refs": ["assets/generated/ui/refs/current/hud_phone_sunset.jpg", "assets/generated/ui/refs/current/garage_side_phone.jpg"],
+      "prompt": "VERSION D 'Icon discs'. Every button is a round disc the same size as Roblox's round white button, in see-through dusk violet with a thin cream ring and one simple cream icon, and no words: a shopping bag for the store, a car on a lift for the garage, the gear, the camera, a door with an arrow for exit, the circular arrow. The discs sit in one evenly spaced row. The drift score is a short capsule in the middle of the bar: 12,480 in sand gold with x3 on a small cream disc. The coin counter is a capsule at the right end. In the lower strip a single disc holds the back arrow, with the title GARAGE in bare cream bold condensed italic beside it."
+    },
+    {
+      "name": "top_E",
+      "out": "assets/generated/ui/screens/topbar/top_E_plates.png",
+      "what": "Top menu bar, new styles: E, every button a small pressed-metal number plate",
+      "refs": ["assets/generated/ui/refs/current/hud_phone_sunset.jpg", "assets/generated/ui/refs/current/garage_side_phone.jpg"],
+      "prompt": "VERSION E 'Number plates'. Every button is a small car number plate: a cream pressed-metal plate with rounded corners, a thin raised dark border, dark embossed condensed lettering and a tiny bolt at each end, a little sun-worn at the edges. The icon buttons are short square plates with the icon embossed. The drift score is a longer plate in the middle of the bar with 12,480 embossed on it and x3 on a small orange sticker at its corner. The coin counter is a plate in dark dusk violet with the gold coin and sand gold embossed numerals. In the lower strip the back arrow and GARAGE are one plate. The plates carry only the words and numbers given, no country marks, crests or emblems. Draw the bar once in each strip, in one row at one size, all six buttons present in the upper strip: never repeat a plate at a second, larger size (the first take did)."
+    },
+    {
+      "name": "top_F",
+      "out": "assets/generated/ui/screens/topbar/top_F_odometer.png",
+      "what": "Top menu bar, new styles: F, dash switches with the score as a mechanical odometer",
+      "refs": ["assets/generated/ui/refs/current/hud_phone_sunset.jpg", "assets/generated/ui/refs/current/garage_side_phone.jpg"],
+      "prompt": "VERSION F 'Odometer'. The bar is made of an old family sedan's dashboard parts. The buttons are a row of dark rounded rocker switches set side by side in one slim dark bezel, each with a cream legend or icon printed on it, the lit one pressed in with a small sand gold lamp. The drift score is a mechanical odometer set in the middle of the bar: a row of rolling number drums, cream numerals on dark drums, showing 12,480, the last drum cream with a dark numeral, in a small rounded bezel, with x3 on a little round lamp beside it. The coin counter is a matching small bezel window at the right end with the gold coin and sand gold drum numerals. In the lower strip the back arrow and GARAGE are one switch in the same bezel."
+    },
+    {
+      "name": "top_G",
+      "out": "assets/generated/ui/screens/topbar/top_G_radio.png",
+      "what": "Top menu bar, new styles: G, an old car stereo's faceplate with the score on its display",
+      "refs": ["assets/generated/ui/refs/current/hud_phone_sunset.jpg", "assets/generated/ui/refs/current/garage_side_phone.jpg"],
+      "prompt": "VERSION G 'Car radio'. The bar is the faceplate of an old car stereo: one slim dark faceplate with rounded corners running from Roblox's controls to the right edge. STORE, GARAGE, the gear, the camera, EXIT and the circular arrow are its preset keys, small rounded keys with cream legends, the lit one a cream key with dark lettering. In the middle of the faceplate is its display window, dark with amber segment numerals showing 12,480 and a small x3. At the right end a second, smaller display window holds the gold coin and 19,674 in the same amber numerals. In the lower strip the same faceplate has one key with the back arrow and GARAGE, and the coin window at the right end."
+    },
+    {
+      "name": "top_H",
+      "out": "assets/generated/ui/screens/topbar/top_H_tabs.png",
+      "what": "Top menu bar, new styles: H, tabs hanging from the screen's top edge, the score a deeper tab",
+      "refs": ["assets/generated/ui/refs/current/hud_phone_sunset.jpg", "assets/generated/ui/refs/current/garage_side_phone.jpg"],
+      "prompt": "VERSION H 'Hanging tabs'. The buttons hang from the very top edge of the screen like tabs: each is a see-through dusk violet tab flush with the top edge, square at the top and well rounded at its two bottom corners, with cream bold condensed italic lettering or a cream icon, set side by side with a hair of space between them. The lit one, GARAGE, is a cream tab with dark lettering. The drift score is a wider, deeper tab in the middle of the screen's top edge that hangs lower than the others, with 12,480 in large sand gold numerals and x3 on a small cream tab at its foot. The coin counter is a tab at the right end. In the lower strip the back arrow and GARAGE are one tab, and the coin tab is at the right end."
+    },
+    {
+      "name": "top_I",
+      "out": "assets/generated/ui/screens/topbar/top_I_sadu.png",
+      "what": "Top menu bar, new styles: I, soft dark blocks with a woven Sadu band along the foot",
+      "refs": ["assets/generated/ui/refs/current/hud_phone_sunset.jpg", "assets/generated/ui/refs/current/garage_side_phone.jpg"],
+      "prompt": "VERSION I 'Sadu trim'. The buttons are soft rounded rectangles of dusk violet with cream bold condensed italic lettering, and along the foot of each runs a narrow woven band in the manner of Bedouin Sadu weaving: a row of small triangles and diamonds in cream, sand gold and a little sunset orange. The band is thin and tidy, a trim and not a pattern over the whole button. The lit one, GARAGE, is a cream block with dark lettering and the same band. The drift score is a block in the middle of the bar with 12,480 in sand gold and x3 on a small cream diamond. The coin counter is a block at the right end with the same band. In the lower strip the back arrow and GARAGE are one block."
+    },
+    {
+      "name": "top_J",
+      "out": "assets/generated/ui/screens/topbar/top_J_softslant.png",
+      "what": "Top menu bar, new styles: J, the slant kept but softened, the score and the coins in one block",
+      "refs": ["assets/generated/ui/refs/current/hud_phone_sunset.jpg", "assets/generated/ui/refs/current/garage_side_phone.jpg"],
+      "prompt": "VERSION J 'Soft slant'. Keep the lean of the present blocks but make them softer and richer: leaning blocks with well rounded corners in see-through dusk violet, each with a thin sand gold line along its foot, cream bold condensed italic lettering, and the words and icons grouped into two joined runs instead of six loose blocks: STORE and GARAGE joined edge to edge, then the gear, the camera, EXIT and the circular arrow joined edge to edge. The lit one, GARAGE, is cream with dark lettering. The drift score and the coins are ONE block at the right end: on its left part 12,480 in sand gold with x3 on a small cream leaning tab, then a leaning hairline, then the gold coin and 19,674. In the lower strip the back arrow and GARAGE are one leaning block and the right end block holds only the coin and 19,674."
+    }
+  ]
+}

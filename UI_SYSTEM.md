@@ -1040,9 +1040,9 @@ screens right to left), and every rebuilt screen is drawn only from
   (the owner: "keep confirm"). Without the cash it shakes with the error
   sound.
 
-**The garage** (`client/UI/Screens/Garage.luau`): the car is the hero. Two
-frames, picked by touch (`GaragePanel.layout`):
-- Both wear the chrome every screen does (the owner, 2026-11-12, of the first
+**The garage** (`client/UI/Screens/Garage.luau`): the car is the hero. Three
+frames, a PC's and a phone's two (`GaragePanel.layout`):
+- All wear the chrome every screen does (the owner, 2026-11-12, of the first
   frame on their phone: "the coins marker on top right should stay uniform
   everywhere ... as should some top bar menu items ... uniformity throughout
   all the UI menus everywhere is essential"): the ‹ GARAGE كراج block beside
@@ -1057,7 +1057,30 @@ frames, picked by touch (`GaragePanel.layout`):
   moved". The camera tips so the car sits above the row
   (`GarageConfig.layoutLift`). The owner, 2026-11-12: "pc i think i like
   what we have".
-- A phone's (`side`, concept `garage_D`: "for phone this looks awsoem"): a
+- A phone's first (`thumbs`, concept `garage_C`; the owner, 2026-11-12: "for
+  mobile only - this could be good i think : maybe just find a way to clean
+  up the right side menu a bit"): the car in the middle with a column under
+  each thumb. Left, under Roblox's buttons, the categories as tiles two
+  across, an icon over its word, the picked one light, with LAYOUT in the
+  grid's spare cell. Right, under the cash and ending on its edge, one
+  panel: the sub-tabs across its head, then the items as flat rows
+  (`Components/ItemRow`: picture, name, price or ON CAR) parted by
+  hairlines. The car's name and drive stand bare under the top, REV beside
+  the action at the foot; the car sits in the middle of what is left
+  (`GarageConfig.layoutOffset.sunsetThumbs`). The clean-up of the concept's
+  right side (a strip of tabs over loose outlined cards, a scroll bar, the
+  last card cut by the screen's edge): one panel holds it all; a row has no
+  box of its own and the picked one is the only block (light, its words
+  dark: gold and green wash out on cream); the rows are fitted so a whole
+  number shows, and a small ⌄ at the panel's foot, which a tap pages, says
+  there are more in place of the bar. Ours, not the concept's: the panel is
+  0.26 of the width (the concept's 0.18 left a name 96 px on the owner's
+  phone), and SHOP PLATES is pinned at the panel's foot in PLATES. Measured
+  as the owner's phone (724 x 354): a tile 60 x 82, the panel 188 wide, a
+  row 178 x 40 with seven in sight (eight where a category has no
+  sub-tabs), REV and the action 41 tall; the grid, the panel and the action
+  all end 10 px from the bottom edge.
+- A phone's second (`side`, concept `garage_D`: "for phone this looks awsoem"): a
   panel down the right side from the screen's top: the car's name and
   drive; the sub-tabs sharing one row; the items
   as a grid three across (two for cars and banners), two rows in sight, that
@@ -1079,11 +1102,13 @@ frames, picked by touch (`GaragePanel.layout`):
   block of their own beside the title (bare, they sat on the car whenever
   the camera came in close); in the side panel the rail stops at the
   action's foot (it ran to the glass's edge).
-- While the owner compares them a phone keeps both (2026-11-12: "put both
-  this one and the previous one for me to swithc between in the mean time"):
-  LAYOUT (a dark block on the left under Roblox's buttons in the side panel,
-  at the rail's foot in the other) swaps them;
-  the choice is the LocalPlayer attribute `GarageFrame`, for the session. Measured as the owner's
+- While the owner compares them a phone keeps all three (2026-11-12, of the
+  first two: "put both this one and the previous one for me to swithc
+  between in the mean time"): LAYOUT (a tile of the grid in `thumbs`, a dark
+  block on the left under Roblox's buttons in the side panel, at the rail's
+  foot in the PC's) goes to the next; the choice is the LocalPlayer
+  attribute `GarageFrame` (`thumbs`, `side` or `row`; unset is `thumbs`),
+  for the session. Measured as the owner's
   phone (724 x 354): the panel 259 wide, a card 74 x 105, a rail tile 48 x
   48, REV and the action 39 tall.
 

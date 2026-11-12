@@ -1338,18 +1338,28 @@ local function doExtra()
 end
 
 -- The garage is the "Sunset hajwala" screen (client UI/Screens/Garage): on a
--- PC the frame round the car, on a phone the side panel (the owner's pick
--- of 2026-11-12, concept garage_D: "for phone this looks awsoem - pc i think
--- i like what we have").
--- A phone keeps both frames for now, the side panel first (the owner,
--- 2026-11-12: "put both this one and the previous one for me to swithc
--- between in the mean time"): LAYOUT in either goes to the other. The choice
--- is the LocalPlayer attribute GarageFrame ("side" or "row"), for the
--- session.
+-- PC the frame round the car, on a phone "two thumbs" (the owner's pick of
+-- 2026-11-12, concept garage_C: "for mobile only - this could be good i
+-- think"): the categories under the left thumb, the items under the right.
+-- A phone keeps its two earlier frames behind LAYOUT (the owner,
+-- 2026-11-12, of the first two: "put both this one and the previous one for
+-- me to swithc between in the mean time"): the side panel (concept
+-- garage_D) and the PC's row. The choice is the LocalPlayer attribute
+-- GarageFrame (one of FRAMES; anything else is the first), for the session.
 local FRAME_ATTRIBUTE = "GarageFrame"
+local FRAMES = { "thumbs", "side", "row" }
+local function frame(): string
+	local f = player:GetAttribute(FRAME_ATTRIBUTE)
+	return if typeof(f) == "string" and table.find(FRAMES, f) then f else FRAMES[1]
+end
 local function layout(): Types.Layout
-	if UIKit.isTouch() and player:GetAttribute(FRAME_ATTRIBUTE) ~= "row" then
-		return GarageScreen.side
+	if UIKit.isTouch() then
+		local f = frame()
+		if f == "side" then
+			return GarageScreen.side
+		elseif f == "thumbs" then
+			return GarageScreen.thumbs
+		end
 	end
 	return GarageScreen.layout
 end
@@ -1375,8 +1385,9 @@ local function nextLayout()
 		return
 	end
 	if UIKit.isTouch() then
-		-- A phone's two frames of the garage (FRAME_ATTRIBUTE).
-		player:SetAttribute(FRAME_ATTRIBUTE, if player:GetAttribute(FRAME_ATTRIBUTE) == "row" then "side" else "row")
+		-- A phone's frames of the garage, in turn (FRAME_ATTRIBUTE).
+		local at = table.find(FRAMES, frame()) or 1
+		player:SetAttribute(FRAME_ATTRIBUTE, FRAMES[at % #FRAMES + 1])
 		GarageSounds.play("tab")
 		return
 	end

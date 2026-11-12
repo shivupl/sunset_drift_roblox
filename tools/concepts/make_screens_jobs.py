@@ -68,7 +68,7 @@ for key, (title, refs, content, extra) in SCREENS.items():
 
 spec = {
     "defaults": {
-        "model": "google/nano-banana-2",
+        "model": "google/nano-banana-2.1",
         "resolution": "1K",
         "aspect_ratio": "21:9",
         "refs_note": "REFERENCE IMAGES, in order. Image 1 is this screen AS BUILT TODAY in our Roblox game 'Hajwala': keep its purpose, its content and its style family (dusk panels, slanted shapes, gold and orange), and improve it as the layout direction says. The remaining images are other racing games, attached ONLY as references for technique (layout, card shapes, hierarchy): do NOT copy their logos, words, colours, cars or artwork.",

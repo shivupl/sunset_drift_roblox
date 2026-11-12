@@ -119,6 +119,17 @@ in dark slanted blocks ("top menu like this ... with a camera icon also for view
 drive_C's block hanging off the left edge, for the store ("have the popouts come from here
 like this but for like store packs and purchase reminders"); the drift score in the top
 row ("have the drift counter thing at the top here where the speedometer is in this image").
+
+The phone garage, round 2 (2026-11-12): garage_C, "two thumbs" ("for mobile only - this could
+be good i think : maybe just find a way to clean up the right side menu a bit"). Built as
+`Garage.thumbs`; as built: `ui/refs/current/garage_thumbs_phone.jpg`.
+
+The top menu bar (2026-11-12, "im really not a fan and think it has to look way better ...
+those menu buttons must remain somewhat uniform throughout all ui top menus"): ten styles in
+`ui/screens/topbar/`, each picture the bar while driving over the bar in the garage; no pick
+yet. top_E's first take drew every plate twice (kept in `topbar/rejected/`); the second row
+for it below is the retake. These ten ran on nano-banana-2; from here drafts run on
+google/nano-banana-2.1 (the owner: "for future generatesions switch to Nano Banana 2.1").
 | 2026-11-12 | google/nano-banana-pro, 4:3 | qq3twpgxr9rmy0d1swartjm8er | ui/store/pass_double_scene.png | 2x Cash pass picture: our Kamri drifting in smoke (painted) (refs: kamri12.png, store_passes_A_refined.png) |
 | 2026-11-12 | google/nano-banana-pro, 4:3 | ss88ee0xkdrmy0d1swav4y0eyc | ui/store/pass_vip_scene.png | VIP pass picture: our Lekzas under a warm light (painted) (refs: lekzas.png, store_passes_A_refined.png) |
 | 2026-11-12 | google/nano-banana-2, 21:9 | h16dd00af1rmy0d1swmrj3yq2g | ui/cars/stage_b.png | Car menu stage backdrop: draft B (a wider, flatter turntable) (refs: cars_C_hero.jpg, game_scene.jpg) |
@@ -154,3 +165,14 @@ row ("have the drift counter thing at the top here where the speedometer is in t
 | 2026-11-12 | google/nano-banana-2, 21:9 | e59pb5tgzxrmt0d1t6x97cfver | ui/screens/coin/coin_C_coinbadge.png | The coin counter with a plus button (the owner: 'i want a + button or something also on that so that users can click it to be taken to a coin store'): C, a plus badge on the coin (refs: hud_phone_sunset.jpg, garage_side_phone.jpg) |
 | 2026-11-12 | google/nano-banana-2, 21:9 | q184t0thydrmr0d1t6x96w452c | ui/screens/coin/coin_B_goldend.png | The coin counter with a plus button (the owner: 'i want a + button or something also on that so that users can click it to be taken to a coin store'): B, a gold plus end (refs: hud_phone_sunset.jpg, garage_side_phone.jpg) |
 | 2026-11-12 | google/nano-banana-2, 21:9 | s9b23tjgwsrmy0d1t6xbzh54tm | ui/screens/coin/coin_D_roundplus.png | The coin counter with a plus button (the owner: 'i want a + button or something also on that so that users can click it to be taken to a coin store'): D, a round plus button after the number (refs: hud_phone_sunset.jpg, garage_side_phone.jpg) |
+| 2026-11-12 | google/nano-banana-2, 21:9 | 1xm7kp5019rmt0d1t7z9me138m | ui/screens/topbar/top_C_barewords.png | Top menu bar, new styles: C, no boxes at all, bare words and icons (refs: hud_phone_sunset.jpg, garage_side_phone.jpg) |
+| 2026-11-12 | google/nano-banana-2, 21:9 | 242ty2zxt1rmw0d1t7z8qptk6m | ui/screens/topbar/top_J_softslant.png | Top menu bar, new styles: J, the slant kept but softened, the score and the coins in one block (refs: hud_phone_sunset.jpg, garage_side_phone.jpg) |
+| 2026-11-12 | google/nano-banana-2, 21:9 | 2z3qbyy7enrmy0d1t7zbbf6wa4 | ui/screens/topbar/top_E_plates.png | Top menu bar, new styles: E, every button a small pressed-metal number plate (refs: hud_phone_sunset.jpg, garage_side_phone.jpg) |
+| 2026-11-12 | google/nano-banana-2, 21:9 | 7rwwfk7xtdrmt0d1t7z9vjvq8w | ui/screens/topbar/top_I_sadu.png | Top menu bar, new styles: I, soft dark blocks with a woven Sadu band along the foot (refs: hud_phone_sunset.jpg, garage_side_phone.jpg) |
+| 2026-11-12 | google/nano-banana-2, 21:9 | 9nb3cbpa79rmw0d1t7z9dr3wwr | ui/screens/topbar/top_F_odometer.png | Top menu bar, new styles: F, dash switches with the score as a mechanical odometer (refs: hud_phone_sunset.jpg, garage_side_phone.jpg) |
+| 2026-11-12 | google/nano-banana-2, 21:9 | g86k47pj3xrmt0d1t7z8wprycg | ui/screens/topbar/top_H_tabs.png | Top menu bar, new styles: H, tabs hanging from the screen's top edge, the score a deeper tab (refs: hud_phone_sunset.jpg, garage_side_phone.jpg) |
+| 2026-11-12 | google/nano-banana-2, 21:9 | hqksaaecexrmy0d1t7z8mwgmp8 | ui/screens/topbar/top_G_radio.png | Top menu bar, new styles: G, an old car stereo's faceplate with the score on its display (refs: hud_phone_sunset.jpg, garage_side_phone.jpg) |
+| 2026-11-12 | google/nano-banana-2, 21:9 | ms0p1c4zyhrmy0d1t7z8wr8cj4 | ui/screens/topbar/top_A_capsules.png | Top menu bar, new styles (the owner: 'im really not a fan and think it has to look way better ... try change up the overall style ... those menu buttons must remain somewhat uniform throughout all ui top menus'): A, dark capsules that match Roblox's own pill (refs: hud_phone_sunset.jpg, garage_side_phone.jpg) |
+| 2026-11-12 | google/nano-banana-2, 21:9 | xvvfj3x041rmy0d1t7zbxjf43r | ui/screens/topbar/top_B_rail.png | Top menu bar, new styles: B, one continuous rail with the score built into its middle (refs: hud_phone_sunset.jpg, garage_side_phone.jpg) |
+| 2026-11-12 | google/nano-banana-2, 21:9 | zv77qx500hrmt0d1t7zbbb9h1m | ui/screens/topbar/top_D_discs.png | Top menu bar, new styles: D, round icon discs the size of Roblox's button, no words (refs: hud_phone_sunset.jpg, garage_side_phone.jpg) |
+| 2026-11-12 | google/nano-banana-2, 21:9 | ps10qhcyesrmw0d1t7zrd6qx8c | ui/screens/topbar/top_E_plates.png | Top menu bar, new styles: E, every button a small pressed-metal number plate (refs: hud_phone_sunset.jpg, garage_side_phone.jpg) |
