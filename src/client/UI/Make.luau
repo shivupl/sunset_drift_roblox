@@ -8,21 +8,27 @@ local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"
 
 local Make = {}
 
--- Images every screen may use: the slanted, shaded button shape (a 9-slice,
--- white, tinted by ImageColor3), a soft disc, the coin.
+-- Images every screen may use: the slanted block (a 9-slice, white, tinted
+-- by ImageColor3: flat and crisp since 2026-11-12, as the picked concepts'
+-- blocks, tabs and buttons are; tools/concepts/slant.swift draws it. It was
+-- a rounded, shaded button shape), a soft disc, the coin.
 Make.art = {
-	slant = "rbxassetid://118789381950876",
-	slantSlice = Rect.new(40, 51, 222, 53),
-	slantHeight = 104,
+	slant = "rbxassetid://117032573241770",
+	slantSlice = Rect.new(78, 127, 434, 129),
+	slantHeight = 256,
+	-- How far it leans over that height.
+	slantLean = 60,
 	spot = "rbxassetid://94717258950017",
 	coin = "rbxassetid://117391161025187",
 	-- A magnifying glass (white, tinted): Roblox's fonts have no glyph for it.
 	search = "rbxassetid://81747364737978",
-	-- The passes' art and what-you-get icons (generated 2026-11-12:
-	-- assets/generated/LOG.md, tools/concepts/store_art_jobs.json). The art
-	-- is in its own gold; the icons are white, tinted here.
-	passCoins = "rbxassetid://129126996241138",
-	passCrown = "rbxassetid://72153880763680",
+	-- The passes' what-you-get icons (generated 2026-11-12:
+	-- assets/generated/LOG.md, tools/concepts/store_art_jobs.json): white,
+	-- tinted here.
+	-- The passes' pictures: the game's own cars, painted (2x Cash: the Kamri
+	-- sliding in its smoke; VIP: the Lekzas under a warm light).
+	passDouble = "rbxassetid://109647392396397",
+	passVip = "rbxassetid://84781019133615",
 	perkDouble = "rbxassetid://78863153792918",
 	perkChat = "rbxassetid://104557016332469",
 	perkTag = "rbxassetid://106404227933274",
@@ -117,10 +123,10 @@ function Make.scale(o: GuiObject): UIScale
 	return s
 end
 
--- How far a slanted shape of this height leans (the 9-slice's own lean:
--- 22 px over its 104): neighbours overlap by this to sit edge to edge.
+-- How far a slanted shape of this height leans: neighbours overlap by
+-- this to sit edge to edge.
 function Make.lean(height: number): number
-	return math.floor(height * 22 / Make.art.slantHeight + 0.5)
+	return math.floor(height * Make.art.slantLean / Make.art.slantHeight + 0.5)
 end
 
 -- The slanted shape as a background, tinted: a title block, a tab, a chip.

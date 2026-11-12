@@ -1,0 +1,19 @@
+{
+  "defaults": {
+    "model": "google/nano-banana-pro",
+    "resolution": "1K",
+    "aspect_ratio": "4:3",
+    "refs_note": "REFERENCE IMAGES. Image 1 is a car from our own game: paint THIS car (its body shape and proportions), with no badges, no logos, no brand marks and a blank number plate. Image 2 is a screen from our store: match the painting style, mood and colours of the two small car pictures on its cards (loose painterly digital illustration, dusk palette, soft light), but do not copy the cars in them.",
+    "style": "Output: one painted illustration that fills the whole frame edge to edge, no border, no frame, no text, no letters, no watermark, no UI."
+  },
+  "jobs": [
+    { "name": "pass_double_scene", "out": "assets/generated/ui/store/pass_double_scene.png",
+      "what": "2x Cash pass picture: our Kamri drifting in smoke (painted)",
+      "refs": ["assets/generated/ui/refs/cars/kamri12.png", "assets/generated/ui/picks/store_passes_A_refined.png"],
+      "prompt": "The car, in a warm grey-bronze paint, drifting hard sideways on a dusk road, seen from the front three-quarter, front wheels turned into the slide, a big rolling cloud of tyre smoke behind and beside it, curved tyre marks on the asphalt, low hazy evening light in muted sepia, sand and dusky purple. The car sits in the left two thirds of the picture; the right third is calm dark smoke and road so the picture can fade out on that side." },
+    { "name": "pass_vip_scene", "out": "assets/generated/ui/store/pass_vip_scene.png",
+      "what": "VIP pass picture: our Lekzas under a warm light (painted)",
+      "refs": ["assets/generated/ui/refs/cars/lekzas.png", "assets/generated/ui/picks/store_passes_A_refined.png"],
+      "prompt": "The car, in a champagne-bronze paint, parked still, seen from the front three-quarter, headlights on, polished, a soft warm spotlight pooling on the ground under it, against a dark dusky brown-purple background with nothing else in it. Calm, expensive, quiet. The car sits in the left two thirds of the picture; the right third is plain dark background so the picture can fade out on that side." }
+  ]
+}

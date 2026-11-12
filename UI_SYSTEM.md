@@ -1050,16 +1050,22 @@ above the row (`GarageConfig.layoutLift`).
 references are, with no car on it (the owner: "use the refference images for
 store, garage obviously has car as hero but store? no need"). Its frame is
 the owner's pick of 2026-11-12, concept `store_passes_A` ("specifically make
-this uniform for all store tabs"), measured off the image (`FRAME`, shares of
-the frame's width): a slanted STORE المتجر block joined to the tabs as slanted
-blocks, the picked one light, block and tabs exactly as wide as the one dusk
-panel under them; the cash top right, level with the top row. There is no ×
-(the concept has none): the top row's lit STORE closes it, as a tap outside
-does. Inside the panel, the page's content and a foot with what is picked
-(its name, chip, a gold line such as its clock, the wishlist star), a second
-button (TRY ON) and the action; a page that draws its own action keeps no
-foot (`Page.footless`). The frame is 0.77 of a phone's width and 0.82 of a
-PC's, and its panel never taller than half its width.
+this uniform for all store tabs", then twice "match it 1:1", phone first),
+measured off the image (`FRAME`, shares of the frame's width): a slanted
+‹ STORE المتجر block joined to the tabs as slanted blocks, the picked one
+light, block and tabs exactly as wide as the one dark panel under them; the
+cash alone top right. The top row is gone while the store is up
+(`TopBar.ALONE`), as in the concept, so the STORE block is the way back (the
+‹ is ours; the concept shows no way out). The frame is as wide as lets the
+concept's whole stack (header, panel, the margin under it) fill the screen's
+height: about 0.77 of an 844 x 390 phone, where the concept's is 0.64 of a
+wider screen. Inside the panel, the page's content and a foot with what is
+picked (its name, chip, a gold line such as its clock, the wishlist star), a
+second button (TRY ON) and the action; a page that draws its own action
+keeps no foot (`Page.footless`). Every slanted shape (blocks, tabs, the cash,
+buttons) is one flat, crisp 9-slice (`Make.art.slant`,
+`tools/concepts/slant.swift`); it was rounded and shaded like a raised
+button, which the concepts are not.
 - TODAY (`Screens/StoreShelf.luau`): the week's set as a wide poster, the
   free case as a poster with a toolbox, the drops' clock, the day's drops as
   tall cards on glows of their rarity. The picked drop's clock is the foot's
@@ -1070,13 +1076,16 @@ PC's, and its panel never taller than half its width.
   feature panel; the odds as tier cards; SCRAP's items as cards.
 - PASSES (`Components/PassCard`, measured off the same concept: `K`): two
   cards either side of a hairline. A strip of colour along the top (green on
-  2x Cash, gold on VIP), the art top left on a wash of that colour (a stack
-  of palm coins, a crown: concept `store_passes_C`'s art, in place of the
-  concept's painted cars, which were real makes), the name and PASS beside
-  it, what it gives a line each with a gold icon, the Robux along the foot,
-  the bottom corner cut. The picked card takes a light outline and BUY sits
-  under it, as wide as the card. BUY is 44 tall on a phone, not the
-  concept's 29: a finger needs it.
+  2x Cash, gold on VIP); a darker head with a painted picture at its leading
+  end fading out toward the name and PASS; what it gives a line each with a
+  gold icon; the Robux along the foot; the bottom corner cut on a steep
+  slant. The pictures are the game's own cars painted (the Kamri sliding,
+  the Lekzas under a light), in place of the concept's, which were real
+  makes. BUY sits under the picked card, as wide as it, and is what marks
+  the pick (the concept's cards carry no outline). Ours, not the concept's:
+  BUY is 44 tall on a phone (the concept's is 29; a finger needs it), a
+  tick shows only on a pass you own (the concept ticks both), and the Arabic
+  stays beside STORE.
 
 **The car menu** (`client/UI/Screens/Cars.luau`): layout B of three the
 owner saw as mockups on a Design canvas ("Hajwala Car Menu", 2026-11-11: "B

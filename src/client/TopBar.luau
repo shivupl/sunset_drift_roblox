@@ -219,6 +219,11 @@ local function drivingUp(): boolean
 end
 
 -- The menu page a button stands for is lit.
+-- The menu groups whose screen stands alone, the row gone while they are up
+-- (the owner, 2026-11-12, of the store's concept: "match it 1:1"). Before,
+-- the row stayed up over every menu page (2026-10-13).
+local ALONE: { [string]: boolean } = { store = true }
+
 local function litBy(spec: Spec): boolean
 	return spec.page ~= nil and spec.page == openPage
 end
@@ -230,7 +235,9 @@ local function paint()
 	end
 	local was = g.Enabled
 	local clear = ClearUi.on()
-	g.Enabled = shown
+	-- Gone while a screen that stands alone is up (the store: its concept
+	-- has nothing over it, and its STORE block is the way back).
+	g.Enabled = shown and not (openPage ~= nil and ALONE[openPage] == true)
 	local r = row
 	if r and g.Enabled and not was then
 		-- Back after the garage: down from above the screen, as the menu's

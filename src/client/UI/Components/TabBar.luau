@@ -125,7 +125,7 @@ function TabBar.new(parent: Instance?, props: Props): Bar
 			b.Parent = root
 			local back: ImageLabel? = nil
 			if slant then
-				local k = Make.slant(root, "Back_" .. t.id, props.height, Theme.color.panel, 0.08)
+				local k = Make.slant(root, "Back_" .. t.id, props.height, Theme.color.ground:Lerp(Theme.color.panel, 0.6), 0.04)
 				k.Size = UDim2.fromOffset(props.width, props.height)
 				back = k
 			end

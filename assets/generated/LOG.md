@@ -82,8 +82,11 @@ into `ui/store/final/`, and uploaded through Studio. The ids are in `src/client/
 
 | File | Asset | Used for |
 |---|---|---|
-| ui/store/final/pass_coins.png | rbxassetid://129126996241138 | 2x Cash pass art |
-| ui/store/final/pass_crown.png | rbxassetid://72153880763680 | VIP pass art |
+| ui/store/final/pass_double_scene.png | rbxassetid://109647392396397 | 2x Cash pass picture: the Kamri sliding (google/nano-banana-pro, from our own car photo) |
+| ui/store/final/pass_vip_scene.png | rbxassetid://84781019133615 | VIP pass picture: the Lekzas under a warm light |
+| ui/shapes/slant.png | rbxassetid://117032573241770 | the flat slanted block every tab, chip and button wears (drawn: tools/concepts/slant.swift) |
+| ui/store/final/pass_coins.png | rbxassetid://129126996241138 | spare: the first take's 2x Cash art (a coin stack), not used |
+| ui/store/final/pass_crown.png | rbxassetid://72153880763680 | spare: the first take's VIP art (a crown), not used |
 | ui/store/final/perk_double.png | rbxassetid://78863153792918 | pass line icon (white, tinted) |
 | ui/store/final/perk_chat.png | rbxassetid://104557016332469 | pass line icon |
 | ui/store/final/perk_tag.png | rbxassetid://106404227933274 | pass line icon |
@@ -96,3 +99,5 @@ into `ui/store/final/`, and uploaded through Studio. The ids are in `src/client/
 store_passes_A (the store's frame, "uniform for all store tabs") with store_passes_C's art;
 store_today_B with store_today_D; cars_C; garage_D (phone; the PC keeps its layout, restyled).
 "replicate it as close as possible to the images", "match it 1:1".
+| 2026-11-12 | google/nano-banana-pro, 4:3 | qq3twpgxr9rmy0d1swartjm8er | ui/store/pass_double_scene.png | 2x Cash pass picture: our Kamri drifting in smoke (painted) (refs: kamri12.png, store_passes_A_refined.png) |
+| 2026-11-12 | google/nano-banana-pro, 4:3 | ss88ee0xkdrmy0d1swav4y0eyc | ui/store/pass_vip_scene.png | VIP pass picture: our Lekzas under a warm light (painted) (refs: lekzas.png, store_passes_A_refined.png) |

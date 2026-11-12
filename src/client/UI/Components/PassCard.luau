@@ -1,10 +1,9 @@
 --!strict
--- A pass's card (the owner's picks of 2026-11-12: concept store_passes_A's
--- card, with store_passes_C's flat gold art and its light outline on the
--- picked one). A thin strip of the pass's colour along the top; its art top
--- left with the name big beside it; what it gives, a line each with an icon;
--- its price along the foot, its bottom corner cut. Picked, it takes a light
--- outline. Like ItemCard it does not listen for taps itself: the screen
+-- A pass's card (the owner's pick of 2026-11-12, concept store_passes_A,
+-- "match it 1:1"). A thin strip of the pass's colour along the top; under
+-- it a darker head with a painted picture at its leading end, fading out
+-- toward the name big beside it; what it gives, a line each with an icon;
+-- its price along the foot, its bottom corner cut. Like ItemCard it does not listen for taps itself: the screen
 -- that owns it tracks the finger (`press`).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -24,8 +23,9 @@ export type Props = {
 	title: string,
 	-- The strip along the top.
 	color: Color3,
-	-- The art's image.
+	-- The picture, and the part of it shown (its pixels; all of it if nil).
 	art: string,
+	artRect: Rect?,
 	lines: { Line },
 	rtl: boolean?,
 }
@@ -48,7 +48,7 @@ export type Card = {
 local K = {
 	strip = 6 / 353, -- the colour along the top
 	artW = 205 / 465, -- the art's box, from the card's top left corner
-	artH = 160 / 353,
+	artH = 155 / 353, -- under the strip
 	titleY = 72 / 353, -- the name's middle
 	titleSize = 56 / 353,
 	labelY = 110 / 353, -- PASS, under it
@@ -60,7 +60,8 @@ local K = {
 	priceY = 322 / 353,
 	priceSize = 32 / 353,
 	tick = 24 / 353,
-	cut = 36 / 353, -- the bottom right corner, cut off
+	cutW = 24 / 465, -- the bottom right corner, cut off on a steep slant
+	cutH = 61 / 353,
 }
 
 -- A capital's width in the display face, as a share of its size (Roboto
@@ -84,31 +85,41 @@ function PassCard.new(parent: Instance?, props: Props): Card
 	root.ClipsDescendants = true
 	Make.solid(root)
 	Make.corner(root, Theme.radius.sm)
-	local edge = Make.stroke(root, Theme.color.line, Theme.stroke.hair, 0)
+	-- No outline at rest (the concept's cards have none, and one would run
+	-- on round the cut corner); a keyboard's focus rings the card.
+	local edge = Make.stroke(root, Theme.color.text, Theme.stroke.picked, 0)
+	edge.Enabled = false
 	local scale = Make.scale(root)
 
 	local stripH = math.max(3, px(K.strip))
 	local artW, artH = math.floor(w * K.artW), px(K.artH)
-	-- Behind the art, the pass's colour washing out toward the name (the
-	-- concept has a painted scene there, fading the same way).
-	local wash = Make.frame(root, "Wash", props.color, 0)
-	wash.Position = UDim2.fromOffset(X(0, artW + px(0.2)), stripH)
-	wash.Size = UDim2.fromOffset(artW + px(0.2), artH)
+	-- The card's head, a step darker than its body: the picture at its
+	-- leading end, fading out toward the name.
+	local head = Make.frame(root, "Head", Theme.color.panel:Lerp(Theme.color.panelHi, 0.35), 0)
+	head.Position = UDim2.fromOffset(0, stripH)
+	head.Size = UDim2.new(1, 0, 0, artH)
+	local art = Make.image(root, "Art", props.art)
+	art.ScaleType = Enum.ScaleType.Crop
+	local rect = props.artRect
+	if rect then
+		art.ImageRectOffset = rect.Min
+		art.ImageRectSize = Vector2.new(rect.Width, rect.Height)
+	end
+	art.Position = UDim2.fromOffset(X(0, artW), stripH)
+	art.Size = UDim2.fromOffset(artW, artH)
 	local fade = Instance.new("UIGradient")
 	fade.Rotation = if rtl then 180 else 0
 	fade.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.72),
-		NumberSequenceKeypoint.new(0.6, 0.9),
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.78, 0),
 		NumberSequenceKeypoint.new(1, 1),
 	})
-	fade.Parent = wash
-	local artPad = px(0.03)
-	local art = Make.image(root, "Art", props.art)
-	art.ScaleType = Enum.ScaleType.Fit
-	art.Position = UDim2.fromOffset(X(artPad, artW - 2 * artPad), stripH + artPad)
-	art.Size = UDim2.fromOffset(artW - 2 * artPad, artH - 2 * artPad)
-	local strip = Make.frame(root, "Strip", props.color, 0)
+	fade.Parent = art
+	local strip = Make.frame(root, "Strip", Color3.new(1, 1, 1), 0)
 	strip.Size = UDim2.new(1, 0, 0, stripH)
+	local shade = Instance.new("UIGradient")
+	shade.Color = ColorSequence.new(props.color, props.color:Lerp(Theme.color.line, 0.45))
+	shade.Parent = strip
 
 	local textX = artW + px(0.01)
 	local textW = w - textX - px(0.08)
@@ -176,13 +187,11 @@ function PassCard.new(parent: Instance?, props: Props): Card
 
 	-- The cut corner: a triangle of the panel's colour over the card's own
 	-- (Roblox clips to boxes, not to a slant).
-	local cutS = px(K.cut)
-	local cut = Make.image(root, "Cut", Make.art.cornerCut, Theme.color.panel)
+	local cutW, cutH = math.max(6, math.floor(w * K.cutW + 0.5)), px(K.cutH)
+	local cut = Make.image(root, "Cut", Make.art.cornerCut, Theme.color.ground:Lerp(Theme.color.panel, 0.6))
 	cut.AnchorPoint = Vector2.new(if rtl then 0 else 1, 1)
 	cut.Position = UDim2.new(if rtl then 0 else 1, if rtl then -1 else 1, 1, 1)
-	cut.Size = UDim2.fromOffset(cutS, cutS)
-	-- Mirrored: a quarter turn puts the right angle bottom left.
-	cut.Rotation = if rtl then 90 else 0
+	cut.Size = UDim2.fromOffset(cutW, cutH)
 
 	local focused = false
 	local last: State? = nil
@@ -191,9 +200,9 @@ function PassCard.new(parent: Instance?, props: Props): Card
 		if not st then
 			return
 		end
-		local lit = st.picked or focused
-		edge.Color = if lit then Theme.color.text else Theme.color.line
-		edge.Thickness = if lit then Theme.stroke.picked else Theme.stroke.hair
+		-- The concept marks the picked card by BUY under it and nothing on
+		-- the card; a keyboard's focus still rings it.
+		edge.Enabled = focused
 		tick.Visible = st.owned
 		price.Text = if st.owned then `✓ {st.word}` else st.word
 		price.TextColor3 = if st.owned then Theme.color.owned else Theme.color.gold

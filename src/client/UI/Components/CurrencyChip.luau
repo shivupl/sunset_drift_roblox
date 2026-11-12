@@ -24,7 +24,7 @@ function CurrencyChip.new(parent: Instance?, height: number): Chip
 	root.AutomaticSize = Enum.AutomaticSize.X
 	root.Size = UDim2.fromOffset(0, height)
 	Make.solid(root)
-	local back = Make.slant(root, "Back", height, Theme.color.panel, 0.08)
+	local back = Make.slant(root, "Back", height, Theme.color.ground:Lerp(Theme.color.panel, 0.6), 0.04)
 	back.Size = UDim2.fromScale(1, 1)
 	local row = Make.frame(root, "Row")
 	row.AutomaticSize = Enum.AutomaticSize.X
@@ -34,12 +34,14 @@ function CurrencyChip.new(parent: Instance?, height: number): Chip
 	Make.list(row, false, 6)
 	local coin = Make.image(row, "Coin", Make.art.coin)
 	coin.LayoutOrder = 1
-	coin.Size = UDim2.fromOffset(height - 6, height - 6)
+	-- The concept's coin is 60 of the block's 84.
+	local coinS = math.floor(height * 0.72)
+	coin.Size = UDim2.fromOffset(coinS, coinS)
 	local number = Make.text(row, "Amount", "", Theme.type.numberBig, Theme.color.gold)
 	number.LayoutOrder = 2
 	number.AutomaticSize = Enum.AutomaticSize.X
 	number.Size = UDim2.fromOffset(0, height)
-	number.TextSize = math.min(Theme.type.numberBig.size, math.floor(height * 0.62))
+	number.TextSize = math.floor(height * 0.56)
 	number.TextTruncate = Enum.TextTruncate.None
 
 	local shown: number? = nil

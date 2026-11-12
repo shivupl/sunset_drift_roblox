@@ -6,12 +6,12 @@
 -- is the owner's pick of 2026-11-12 (concept store_passes_A: "specifically
 -- make this uniform for all store tabs"), the same on every tab:
 --
---   header  a slanted block, STORE المتجر, joined to the tabs (TODAY PLATES
---           CASE PASSES), each a slanted block, the picked one light; block
---           and tabs together are exactly as wide as the panel. The cash
---           top right, level with the top row. No × (the concept has
---           none): the top row's lit STORE closes the store, as a tap
---           outside it does.
+--   header  a slanted block, ‹ STORE المتجر, joined to the tabs (TODAY
+--           PLATES CASE PASSES), each a slanted block, the picked one light;
+--           block and tabs together are exactly as wide as the panel. The
+--           cash alone top right: the top row is gone while the store is up
+--           (TopBar.ALONE), as in the concept, so the STORE block is the way
+--           back (the ‹ is ours; the concept shows no way out).
 --   panel   one dusk panel under them, holding
 --   body    the page's content: TODAY's shelf and PASSES' cards fill it;
 --           PLATES and CASE keep a feature panel on the left (the plate big,
@@ -46,6 +46,11 @@ local GuiService = game:GetService("GuiService")
 
 local Store = {}
 
+-- The header's blocks and the panel: a step darker and more solid than a
+-- card (the concept's panel is near black-violet, its cards lighter on it).
+local BLOCK = Theme.color.ground:Lerp(Theme.color.panel, 0.6)
+local BLOCK_ALPHA = 0.04
+
 -- Roblox's top bar buttons, and the top row beside them, sit this share of
 -- the inset's height under its middle (58 px: the row spans 14 to 54).
 local TOP_ROW_DROP = 5 / 58
@@ -58,17 +63,21 @@ local FRAME = {
 	title = 270 / 1011, -- the STORE block's width
 	gap = 10 / 1011, -- header to panel
 	pad = 28 / 1011, -- inside the panel
-	-- The panel is never taller than this share of its width (the concept's
-	-- is 485 of 1011): a PC's screen has the height for more, and the cards
-	-- would stand tall and narrow.
-	tall = 0.5,
+	-- The panel's height, the concept's 485 of 1011: never taller.
+	tall = 485 / 1011,
+	-- From the header's top to the screen's foot (header, gap, panel, the
+	-- margin under it: 599 of 1011): the frame is as wide as lets all of
+	-- that fit the screen's height.
+	stack = 599 / 1011,
+	foot = 27 / 1011, -- under the panel
+	titleX = 50 / 270, -- where STORE starts in its block
 }
 type Metrics = {
 	margin: number,
-	-- The frame's share of the screen's width. The concept's is 0.64 of a
-	-- screen 2.36 wide to 1 high; a phone here is 2.16 and a PC 1.78, so the
-	-- frame takes more of the width to fill the same share of the height.
-	frameShare: number,
+	-- The most of the screen's width the frame may take. It is sized to
+	-- fill the height as the concept's does (0.64 of the width of a screen
+	-- 2.36 to 1; a phone here is nearer 2.1 to 1, so about 0.8 of it).
+	frameMax: number,
 	cash: number, -- the cash chip's height (the concept's: 84 of 672)
 	cashMargin: number, -- from the screen's edge
 	foot: number, -- the action's height, and the foot's
@@ -83,8 +92,8 @@ type Metrics = {
 }
 local PHONE: Metrics = {
 	margin = 10,
-	frameShare = 0.77,
-	cash = 44,
+	frameMax = 0.92,
+	cash = 48,
 	cashMargin = 13,
 	foot = 44,
 	actionW = 230,
@@ -98,7 +107,7 @@ local PHONE: Metrics = {
 }
 local PC: Metrics = {
 	margin = 24,
-	frameShare = 0.82,
+	frameMax = 0.82,
 	cash = 52,
 	cashMargin = 20,
 	foot = 58,
@@ -142,12 +151,12 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local y0 = m.margin + topRef
 	-- The frame: a column in the middle of the screen, the header's blocks
 	-- along its top and one panel under them.
-	local frameW = math.min(room.X - 2 * m.margin, math.floor(room.X * m.frameShare))
+	local frameW = math.min(math.floor(room.X * m.frameMax), math.floor((room.Y - y0) / FRAME.stack))
 	local frameX = math.floor((room.X - frameW) / 2)
 	local headerH = math.floor(frameW * FRAME.header + 0.5)
 	local pad = math.floor(frameW * FRAME.pad + 0.5)
 	local panelY = y0 + headerH + math.floor(frameW * FRAME.gap + 0.5)
-	local panelH = math.min(room.Y - m.margin - panelY, math.floor(frameW * FRAME.tall))
+	local panelH = math.min(room.Y - math.floor(frameW * FRAME.foot) - panelY, math.floor(frameW * FRAME.tall))
 	-- The content's box inside the panel.
 	local left = frameX + pad
 	local innerW = frameW - 2 * pad
@@ -164,15 +173,33 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- between them.
 	local nest = lean - 3
 	local titleW = math.floor(frameW * FRAME.title + 0.5)
-	local titleBlock = Make.slant(header, "Title", headerH, Theme.color.panel, 0.08)
+	-- The title's block is the way back out.
+	local titleBlock = Instance.new("ImageButton")
+	titleBlock.Name = "Title"
+	titleBlock.AutoButtonColor = false
+	titleBlock.BackgroundTransparency = 1
+	titleBlock.Image = Make.art.slant
+	titleBlock.ScaleType = Enum.ScaleType.Slice
+	titleBlock.SliceCenter = Make.art.slantSlice
+	titleBlock.SliceScale = headerH / Make.art.slantHeight
+	titleBlock.ImageColor3 = BLOCK
+	titleBlock.ImageTransparency = BLOCK_ALPHA
 	titleBlock.Position = UDim2.fromOffset(if rtl then frameW - titleW else 0, 0)
 	titleBlock.Size = UDim2.fromOffset(titleW, headerH)
+	titleBlock.Parent = header
+	local titleX = math.floor(titleW * FRAME.titleX)
+	local back = Make.text(titleBlock, "Back", if rtl then "›" else "‹", Theme.type.hero, Theme.color.textDim)
+	back.TextSize = math.floor(headerH * 0.6)
+	back.AnchorPoint = Vector2.new(if rtl then 1 else 0, 0)
+	back.Position = UDim2.new(if rtl then 1 else 0, if rtl then -(lean + 2) else lean + 2, 0, -2)
+	back.Size = UDim2.fromOffset(math.max(titleX - lean - 2, 8), headerH)
+	back.TextXAlignment = Enum.TextXAlignment.Center
 	local titles = Make.frame(titleBlock, "Titles")
-	titles.AnchorPoint = Vector2.new(0.5, 0)
-	titles.Position = UDim2.fromScale(0.5, 0)
+	titles.AnchorPoint = Vector2.new(if rtl then 1 else 0, 0)
+	titles.Position = UDim2.new(if rtl then 1 else 0, if rtl then -titleX else titleX, 0, 0)
 	titles.AutomaticSize = Enum.AutomaticSize.X
 	titles.Size = UDim2.fromOffset(0, headerH)
-	Make.list(titles, false, 8, rtl)
+	Make.list(titles, false, 6, rtl)
 	local en, ar = Loc.both("store.title")
 	local title = Make.text(titles, "Title", en, Theme.type.hero)
 	title.TextSize = math.floor(headerH * 0.62)
@@ -181,11 +208,19 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	title.Size = UDim2.fromOffset(0, headerH)
 	title.TextTruncate = Enum.TextTruncate.None
 	local titleAr = Make.text(titles, "TitleAr", ar, Theme.type.arabic, Theme.color.gold)
-	titleAr.TextSize = math.floor(headerH * 0.3)
+	titleAr.TextSize = math.floor(headerH * 0.28)
 	titleAr.LayoutOrder = 2
 	titleAr.AutomaticSize = Enum.AutomaticSize.X
 	titleAr.Size = UDim2.fromOffset(0, headerH)
 	titleAr.TextTruncate = Enum.TextTruncate.None
+	titleBlock.Activated:Connect(function()
+		if not ctx.busy() then
+			ctx.act.leave()
+		end
+	end)
+	Hover.watch(titleBlock, function(over: boolean)
+		back.TextColor3 = if over then Theme.color.text else Theme.color.textDim
+	end)
 
 	-- The tabs share what the title leaves, so the row ends on the panel's
 	-- edge.
@@ -230,7 +265,9 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	cash.root.AnchorPoint = Vector2.new(if rtl then 0 else 1, 0)
 	cash.root.Position = UDim2.fromOffset(if rtl then m.cashMargin else room.X - m.cashMargin, cashY)
 
-	local frame = Panel.new(root, "Frame", { radius = Theme.radius.lg })
+	local frame = Panel.new(root, "Frame", { radius = Theme.radius.md })
+	frame.BackgroundColor3 = BLOCK
+	frame.BackgroundTransparency = BLOCK_ALPHA + 0.04
 	frame.Position = UDim2.fromOffset(frameX, panelY)
 	frame.Size = UDim2.fromOffset(frameW, panelH)
 

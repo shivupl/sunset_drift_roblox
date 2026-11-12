@@ -3,11 +3,12 @@
 -- it was the 5 Nov STORE page's second sub-tab, beside cash packs that are
 -- gone: Robux buys looks and passes directly, never cash). 2x Cash and
 -- VIP, in the frame every screen shares.
---   * A pass is a card (UI/Components/PassCard; the owner's picks of
---     2026-11-12, concepts store_passes_A and C): its art (a stack of
---     coins, a crown) beside its name, what it gives listed with an icon a
---     line, from ShopConfig's own words and numbers, its Robux along its
---     foot. The cards fill the store's panel; there is no stage.
+--   * A pass is a card (UI/Components/PassCard; the owner's pick of
+--     2026-11-12, concept store_passes_A, "match it 1:1"): a painted
+--     picture of one of the game's cars beside its name, what it gives
+--     listed with an icon a line, from ShopConfig's own words and numbers,
+--     its Robux along its foot. The cards fill the store's panel; BUY sits
+--     under the picked one; there is no stage.
 --   * BUY opens Roblox's own purchase prompt, which is the confirm: Roblox
 --     charges nothing without it. The pass lands when the server has seen
 --     it (ShopService), on the PassDouble / PassVip attributes.
@@ -82,7 +83,13 @@ function Passes.any(): boolean
 end
 
 -- Each pass's art.
-local ART: { [string]: string } = { double = Make.art.passCoins, vip = Make.art.passCrown }
+local ART: { [string]: string } = { double = Make.art.passDouble, vip = Make.art.passVip }
+-- The part of each picture shown (of its 512 x 382): closed in on the car,
+-- which fills the picture's box as the concept's cars do.
+local ART_RECT: { [string]: Rect } = {
+	double = Rect.new(10, 62, 410, 362),
+	vip = Rect.new(0, 78, 400, 378),
+}
 
 -- What a pass gives, a line each with its icon: 2x Cash in ShopConfig's own
 -- words, VIP from the numbers the server uses.
@@ -259,7 +266,8 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 						title = (string.gsub(string.upper(pass.name), "^(%d+)X ", "%1x ")),
 						-- The strip: the concept's green on 2x Cash, gold on VIP.
 						color = if vip then Theme.color.gold else Theme.color.owned,
-						art = ART[pass.id] or Make.art.passCoins,
+						art = ART[pass.id] or Make.art.passDouble,
+						artRect = ART_RECT[pass.id],
 						lines = perks(pass),
 						rtl = rtl,
 					})
@@ -280,7 +288,7 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 					kind = "primary",
 					width = cw,
 					height = buyH,
-					style = { font = Theme.type.button.font, size = math.floor(buyH * 0.44) },
+					style = { font = Theme.type.button.font, size = math.floor(buyH * 0.56) },
 					sound = "",
 					onActivated = function()
 						if not shell.busy() then
