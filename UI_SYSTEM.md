@@ -1062,6 +1062,23 @@ second button (TRY ON) and the action.
   feature panel; the odds as tier cards; SCRAP's items as cards.
 - PASSES: one poster per pass listing what it gives, its Robux along its foot.
 
+**The car menu** (`client/UI/Screens/Cars.luau`): layout B of three the
+owner saw as mockups on a Design canvas ("Hajwala Car Menu", 2026-11-11: "B
+layout looks best"). A header (×, CARS سيارات, the cash), the car picked
+large on the left (its name, drive chip, star, and its price with the coin or
+✓ OWNED / IN USE), CUSTOMIZE under it, and on the right a panel with the
+filters (ALL, RWD, FWD, AWD, ★) over a grid of every car, three across. The
+action is BUY with the price, DRIVE THIS, or RESPAWN for the car you are in.
+The weight and length bars and the search box went.
+
+Two things learned building these, for the next screens:
+- **Roblox's fonts have no ✕ or ⌕.** They draw as empty boxes. The close is ×;
+  a search glass is an image (`Make.art.search`). ✓, ★ and ☆ do draw.
+- **A tap on a frame reaches the menu's tap-outside button.** The menu closes on
+  a tap that does not land on something marked solid (`Make.solid`, the
+  attribute the old kit's panels carry): every new panel, card and screen
+  region carries it.
+
 ## Don'ts
 
 - No literal `Color3`, font or size in UI code: read `UITheme`.

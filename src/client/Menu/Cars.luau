@@ -1,11 +1,12 @@
 --!strict
--- The menu's CARS: the car picker's SHOWROOM (the owner's favourite of its
--- three layouts) in the frame every screen shares. The picked car stands in
--- the middle on a soft light with its weight and length under it, level
--- with the bottom row; its name, drive and favourite star are the subject over it; the
--- column under the coins holds the drive filters (ALL, RWD, FWD, AWD, the
--- starred ones) and every car as a square block; SPAWN THIS CAR (RESPAWN
--- for the one you are in) is the action. Favourites last the session.
+-- The menu's CARS, drawn since the overhaul by client UI/Screens/Cars
+-- (layout B of the owner's mockups, 2026-11-11: "B layout looks best"): the
+-- car picked large on the left with its name, drive, star and price or
+-- OWNED; the drive filters (ALL, RWD, FWD, AWD, the starred ones) over a
+-- grid of every car on the right; DRIVE THIS (RESPAWN for the one you are
+-- in, BUY with the price for one not owned) is the action. Its weight and
+-- length bars went with it (the brief: names, prices and states only).
+-- Favourites last the session.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 
@@ -14,8 +15,12 @@ local Shop = require(Shared:WaitForChild("Shop"))
 local VehicleRig = require(Shared:WaitForChild("VehicleRig"))
 local DriftStyles = require(Shared:WaitForChild("DriftStyles"))
 
+local Theme = require(Shared:WaitForChild("UI"):WaitForChild("Theme"))
+
 local Client = script.Parent.Parent
-local Kit = require(Client:WaitForChild("CarPicker"):WaitForChild("Kit"))
+local UI = Client:WaitForChild("UI")
+local Make = require(UI:WaitForChild("Make"))
+local Motion = require(UI:WaitForChild("Motion"))
 local Art = require(Client:WaitForChild("CarPicker"):WaitForChild("Art"))
 local Looks = Client:WaitForChild("Garage"):WaitForChild("Looks")
 local Types = require(Looks:WaitForChild("Types"))
@@ -41,11 +46,6 @@ local FILTERS: { Types.ViewDef } = {
 	{ id = "awd", label = "AWD" },
 	{ id = "fav", label = "", star = true },
 }
-
--- The bars' ends: the lightest and heaviest, shortest and longest cars the
--- game has (the picker's stats).
-local KG_FROM, KG_SPAN = 1000, 1400
-local M_FROM, M_SPAN = 4.5, 2
 
 -- What a buy can answer (ShopService).
 local MESSAGES: { [string]: string } = {
@@ -136,9 +136,9 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 	local function drawPhoto(tile: Frame, c: Car)
 		local photo = c.photo
 		if photo then
-			-- The picker's photo on its dark stage.
-			tile.BackgroundColor3 = Kit.C.tileTop
-			local img = Kit.image(tile, "Photo", photo)
+			-- The car's photo on a card's ground.
+			tile.BackgroundColor3 = Theme.color.panelHi
+			local img = Make.image(tile, "Photo", photo)
 			img.ScaleType = Enum.ScaleType.Fit
 			img.Size = UDim2.fromScale(1, 1)
 		else
@@ -207,11 +207,12 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 					starred = favs[e.key] == true,
 				}
 			end
+			local _ = c
 			return {
 				chosen = e.key == selected,
 				disabled = false,
-				word = if inUse then "✓ IN USE" else (if c then c.drive else ""),
-				kind = if inUse then "owned" else "note",
+				word = if inUse then "IN USE" else "✓ OWNED",
+				kind = if inUse then "note" else "owned",
 				starred = favs[e.key] == true,
 			}
 		end,
@@ -233,7 +234,7 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 				rare = false,
 				action = if c == nil then "none" elseif busy then "wait" else "drive",
 				price = 0,
-				label = if busy then "…" elseif now then "RESPAWN" else "SPAWN THIS CAR",
+				label = if busy then "…" elseif now then "RESPAWN" else "DRIVE THIS",
 			}
 		end,
 		action = function()
@@ -309,104 +310,39 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 		form = function()
 			return nil
 		end,
+		-- Beside the name: OWNED, or IN USE for the car you are in (a car
+		-- not owned shows its price there instead: UI/Screens/Cars).
+		info = function(): string?
+			local c = picked()
+			if not c or not owned(c.id) then
+				return nil
+			end
+			return if c.id == shell.hooks.current() then "IN USE" else "✓ OWNED"
+		end,
 		stage = function(frame: Frame, touch: boolean): Page.Stage
-			-- The car on a soft light, the drive huge and faint behind it,
-			-- and its weight and length: in a row under the box
-			-- (Page.stageFoot), a phone's level with the bottom buttons. No
-			-- blurb (the owner, 2026-11-09: Page.STAT_ROW).
-			local rowH = if touch then Page.STAT_ROW.touch else Page.STAT_ROW.pc
-			local footH = Page.stageFoot(touch)
-			local holder = Kit.frame(frame, "Car")
-			holder.Size = UDim2.fromScale(1, 1)
-			local art = Kit.frame(holder, "Art")
-			art.Size = UDim2.new(1, 0, 1, -(footH + 6))
-			local spot = Kit.image(art, "Spot", Art.spot, Kit.C.spot, 0.2)
-			spot.AnchorPoint = Vector2.new(0.5, 0.5)
-			spot.Position = UDim2.fromScale(0.5, 0.48)
-			spot.Size = UDim2.fromScale(1.05, 1.25)
-			local mark = Kit.text(art, "Watermark", "", if touch then 120 else 180, Enum.FontWeight.Heavy, true)
-			mark.TextTransparency = 0.93
-			mark.AnchorPoint = Vector2.new(0.5, 0.5)
-			mark.Position = UDim2.fromScale(0.5, 0.46)
-			mark.Size = UDim2.fromScale(1, 0.7)
-			mark.TextXAlignment = Enum.TextXAlignment.Center
-			mark.TextTruncate = Enum.TextTruncate.None
-			local floor = Kit.image(art, "Floor", Art.spot, Color3.new(0, 0, 0), 0.35)
-			floor.AnchorPoint = Vector2.new(0.5, 1)
-			floor.Position = UDim2.fromScale(0.5, 0.97)
-			floor.Size = UDim2.fromScale(0.78, 0.16)
-			local photo = Kit.image(art, "Photo", "")
+			-- The car, large, on the soft floor the screen lays under it; a
+			-- new pick drives in from the side.
+			local photo = Make.image(frame, "Photo", "")
 			photo.ScaleType = Enum.ScaleType.Fit
 			photo.AnchorPoint = Vector2.new(0.5, 0.5)
 			photo.Position = UDim2.fromScale(0.5, 0.5)
-			photo.Size = UDim2.fromScale(0.94, 0.96)
-			-- The stats' room: the stage's bottom row.
-			local stats = Kit.frame(holder, "Stats")
-			stats.AnchorPoint = Vector2.new(0, 1)
-			stats.Position = UDim2.fromScale(0, 1)
-			stats.Size = UDim2.new(1, 0, 0, rowH)
-
-			-- Weight and length, side by side: the word, the value, a bar.
-			local sl = Kit.list(stats, false, if touch then 14 else 20, Enum.VerticalAlignment.Center)
-			sl.HorizontalAlignment = Enum.HorizontalAlignment.Center
-			local function stat(order: number, label: string): (TextLabel, ImageLabel)
-				local cell = Kit.frame(stats, label)
-				cell.LayoutOrder = order
-				cell.Size = UDim2.new(0.5, -(if touch then 7 else 10), 1, 0)
-				local l = Kit.text(cell, "Label", label, if touch then 10 else 12, Enum.FontWeight.Bold, false, Kit.C.sub)
-				l.Position = UDim2.fromOffset(0, if touch then 6 else 8)
-				l.Size = UDim2.new(0.38, 0, 0, if touch then 14 else 16)
-				local v = Kit.text(cell, "Value", "", if touch then 15 else 18, Enum.FontWeight.ExtraBold, true)
-				v.AnchorPoint = Vector2.new(1, 0)
-				v.Position = UDim2.new(1, 0, 0, if touch then 3 else 5)
-				v.Size = UDim2.new(0.62, 0, 0, if touch then 19 else 23)
-				v.TextXAlignment = Enum.TextXAlignment.Right
-				local barH = if touch then 8 else 10
-				local track = Kit.frame(cell, "Track", Color3.new(0, 0, 0), 0.45)
-				track.AnchorPoint = Vector2.new(0, 1)
-				track.Position = UDim2.new(0, 0, 1, -(if touch then 8 else 10))
-				track.Size = UDim2.new(1, 0, 0, barH)
-				track.ClipsDescendants = true
-				Kit.corner(track, math.floor(barH / 2))
-				Kit.stroke(track, Color3.new(1, 1, 1), 1, 0.8)
-				local bar = Kit.image(track, "Bar", Art.stripes)
-				bar.ScaleType = Enum.ScaleType.Tile
-				bar.TileSize = UDim2.fromOffset(8, 8)
-				bar.Size = UDim2.fromScale(0.5, 1)
-				Kit.corner(bar, math.floor(barH / 2))
-				return v, bar
-			end
-			local kgV, kgBar = stat(1, "Weight")
-			local mV, mBar = stat(2, "Length")
-
+			photo.Size = UDim2.fromScale(1, 1)
 			local shownId: string? = nil
 			return {
 				refresh = function()
 					local c = picked()
+					photo.Visible = c ~= nil
 					if not c then
-						holder.Visible = false
 						return
 					end
-					holder.Visible = true
 					photo.Image = c.photo or ""
-					mark.Text = c.drive
-					kgV.Text = Parts.money(c.kg) .. " kg"
-					mV.Text = string.format("%.1f m", c.lengthM)
-					local kgTo = UDim2.fromScale(math.clamp((c.kg - KG_FROM) / KG_SPAN, 0.06, 1), 1)
-					local mTo = UDim2.fromScale(math.clamp((c.lengthM - M_FROM) / M_SPAN, 0.06, 1), 1)
-					if shownId == nil then
-						kgBar.Size, mBar.Size = kgTo, mTo
-					elseif shownId ~= c.id then
-						-- A new car drives onto the stage; its bars run to
-						-- its numbers.
-						Parts.slideIn(photo, if touch then 36 else 54, 0)
-						game:GetService("TweenService"):Create(kgBar, Parts.SETTLE, { Size = kgTo }):Play()
-						game:GetService("TweenService"):Create(mBar, Parts.SETTLE, { Size = mTo }):Play()
+					if shownId ~= nil and shownId ~= c.id then
+						Motion.arrive(photo, Vector2.new(if touch then 30 else 48, 0))
 					end
 					shownId = c.id
 				end,
 				destroy = function()
-					holder:Destroy()
+					photo:Destroy()
 				end,
 			}
 		end,

@@ -48,3 +48,9 @@ store.view.sa,KSA,Plate style. UNREVIEWED,,KSA,السعودية
 store.view.du,DUBAI,Plate style. UNREVIEWED,,DUBAI,دبي
 store.view.ad,ABU DHABI,Plate style. UNREVIEWED,,ABU DHABI,أبوظبي
 store.view.kw,KUWAIT,Plate style. UNREVIEWED,,KUWAIT,الكويت
+cars.title,CARS,Top bar title of the car menu. UNREVIEWED,,CARS,سيارات
+cars.filter.all,ALL,Car filter. UNREVIEWED,,ALL,الكل
+cars.filter.rwd,RWD,Car filter: rear wheel drive. UNREVIEWED,,RWD,RWD
+cars.filter.fwd,FWD,Car filter: front wheel drive. UNREVIEWED,,FWD,FWD
+cars.filter.awd,AWD,Car filter: all wheel drive. UNREVIEWED,,AWD,AWD
+cars.customize,CUSTOMIZE,Goes to the garage with this car. UNREVIEWED,,CUSTOMIZE,تعديل

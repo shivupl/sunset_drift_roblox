@@ -112,20 +112,16 @@ local function swatch(tile: GuiObject, id: string)
 end
 
 -- A tier's picture on its odds card: its mark, large, on the tier's colour
--- deep in the dusk, and how many items it holds.
+-- deep in the dusk.
 local function tierArt(tile: Frame, tier: string)
 	local c = tierColor(tier)
 	tile.BackgroundColor3 = c:Lerp(Theme.color.panel, 0.78)
 	tile.BackgroundTransparency = 0
 	local mark = TierMark.new(tile, tier, 30)
 	mark.AnchorPoint = Vector2.new(0.5, 0.5)
-	mark.Position = UDim2.fromScale(0.5, 0.42)
-	local n = #Cases.pool(tier)
-	local count = Make.text(tile, "Count", `{n} item{if n == 1 then "" else "s"}`, Theme.type.small, c:Lerp(Color3.new(1, 1, 1), 0.35))
-	count.AnchorPoint = Vector2.new(0.5, 1)
-	count.Position = UDim2.new(0.5, 0, 1, -3)
-	count.Size = UDim2.new(1, -6, 0, 14)
-	count.TextXAlignment = Enum.TextXAlignment.Center
+	mark.Position = UDim2.fromScale(0.5, 0.5)
+	-- (Its item count went: it sat under the mark in a tile too small for
+	-- both, and the card already says the tier and its odds.)
 end
 
 function Daily.new(shell: Page.Shell, remotes: Folder): Page.Page
@@ -487,7 +483,8 @@ function Daily.new(shell: Page.Shell, remotes: Folder): Page.Page
 
 			-- The week: a track to day 7's medal (Rare or better).
 			local track = ProgressTrack.new(holder, {
-				width = w - 8,
+				-- Room at the ends for day 7's medal, a square on its corner.
+				width = w - 28,
 				steps = days,
 				medals = { [days] = tierColor(CaseConfig.floorTier) },
 			})

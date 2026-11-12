@@ -4,7 +4,7 @@
 -- not as the garage (the owner, 2026-11-11: "use the refference images for
 -- store, garage obviously has car as hero but store? no need"):
 --
---   header  ✕, STORE المتجر, the tabs (TODAY PLATES CASE PASSES), the cash
+--   header  ×, STORE المتجر, the tabs (TODAY PLATES CASE PASSES), the cash
 --   body    the page's content: TODAY's shelf and PASSES' posters fill it;
 --           PLATES and CASE keep a feature panel on the left (the plate big,
 --           the case and its week) with their cards beside it
@@ -114,8 +114,9 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local header = Make.frame(root, "Header")
 	header.Position = UDim2.fromOffset(m.margin, y0)
 	header.Size = UDim2.fromOffset(innerW, m.header)
+	Make.solid(header)
 	local close = Button.new(header, {
-		text = "✕",
+		text = "×",
 		kind = "quiet",
 		width = m.header + 8,
 		height = m.header,
@@ -221,6 +222,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local subject = Make.frame(root, "Subject")
 	subject.Position = UDim2.fromOffset(X(m.margin, subjectW), footY)
 	subject.Size = UDim2.fromOffset(subjectW, m.foot)
+	Make.solid(subject)
 	local nameRow = Make.frame(subject, "NameRow")
 	nameRow.Size = UDim2.new(1, 0, 0.6, 0)
 	Make.list(nameRow, false, 8, rtl)
@@ -271,12 +273,14 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	----------------------------------------------------------------
 	local bodyY = y0 + m.header + m.gap
 	local bodyH = footY - m.gap - bodyY
-	local stageless = if ctx.stageless then ctx.stageless() else false
-	local featureW = if stageless then 0 else math.floor(innerW * m.featureShare)
+	-- Whether the page showing has a stage: set again on every fill, since
+	-- moving between the store's tabs keeps this screen (Menu only rebuilds
+	-- it for another group), and TODAY has none where CASE has one.
+	local stageless = false
+	local featureW = math.floor(innerW * m.featureShare)
 	local feature = Panel.new(root, "Feature", { radius = Theme.radius.lg })
 	feature.Position = UDim2.fromOffset(X(m.margin, featureW), bodyY)
 	feature.Size = UDim2.fromOffset(featureW, bodyH)
-	feature.Visible = not stageless
 	feature.ClipsDescendants = true
 	-- The soft light behind what stands on it.
 	local spot = Make.image(feature, "Spot", Make.art.spot, Theme.color.gold, 0.82)
@@ -287,11 +291,19 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	stage.Position = UDim2.fromOffset(m.gap, m.gap)
 	stage.Size = UDim2.new(1, -2 * m.gap, 1, -2 * m.gap)
 
-	local contentX = m.margin + (if stageless then 0 else featureW + m.gap)
-	local contentW = innerW - (if stageless then 0 else featureW + m.gap)
+	local contentW = innerW
 	local content = Make.frame(root, "Content")
-	content.Position = UDim2.fromOffset(X(contentX, contentW), bodyY)
-	content.Size = UDim2.fromOffset(contentW, bodyH)
+	Make.solid(content)
+	-- The feature panel shown or not, and the content beside it.
+	local function layoutBody()
+		stageless = if ctx.stageless then ctx.stageless() else false
+		feature.Visible = not stageless
+		local contentX = m.margin + (if stageless then 0 else featureW + m.gap)
+		contentW = innerW - (if stageless then 0 else featureW + m.gap)
+		content.Position = UDim2.fromOffset(X(contentX, contentW), bodyY)
+		content.Size = UDim2.fromOffset(contentW, bodyH)
+	end
+	layoutBody()
 
 	local subs = TabBar.new(content, {
 		vertical = false,
@@ -339,6 +351,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local cols = 1
 
 	local function fill()
+		layoutBody()
 		for _, c in grid:GetChildren() do
 			if c:IsA("GuiObject") then
 				c:Destroy()

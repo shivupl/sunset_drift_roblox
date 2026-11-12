@@ -131,7 +131,10 @@ local function parts(holder: Frame, draws: { (tile: Frame) -> () })
 	row.AnchorPoint = Vector2.new(0.5, 0.5)
 	row.Position = UDim2.fromScale(0.5, 0.5)
 	row.Size = UDim2.fromScale(1, 1)
-	local size = holder.AbsoluteSize
+	-- The holder's size in the screen's own pixels (its Size: the poster
+	-- lays a wide card's art out in offsets; AbsoluteSize would carry the
+	-- screen's UIScale).
+	local size = Vector2.new(holder.Size.X.Offset, holder.Size.Y.Offset)
 	-- A ball as tall as the room, no wider than the row lets them overlap.
 	local h = math.max(size.Y, 30)
 	local d = math.min(h * 0.92, size.X / (1 + 0.7 * math.max(n - 1, 0)))
@@ -210,12 +213,7 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 			chip = h.off,
 			rtl = rtl,
 			art = function(holder: Frame)
-				-- Drawn once the holder has a size.
-				task.defer(function()
-					if holder.Parent then
-						parts(holder, h.parts)
-					end
-				end)
+				parts(holder, h.parts)
 			end,
 		})
 		p.root.Name = "Card_" .. h.key

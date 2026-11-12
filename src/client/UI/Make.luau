@@ -16,6 +16,8 @@ Make.art = {
 	slantHeight = 104,
 	spot = "rbxassetid://94717258950017",
 	coin = "rbxassetid://117391161025187",
+	-- A magnifying glass (white, tinted): Roblox's fonts have no glyph for it.
+	search = "rbxassetid://81747364737978",
 }
 
 function Make.frame(parent: Instance?, name: string, color: Color3?, transparency: number?): Frame
@@ -101,6 +103,16 @@ function Make.scale(o: GuiObject): UIScale
 	local s = Instance.new("UIScale")
 	s.Parent = o
 	return s
+end
+
+-- Marks `o` as part of a screen, not empty space: the menu closes on a
+-- tap outside its screen (Menu's "Outside" button, under everything), and
+-- it tells the two apart by this attribute on what is under the tap (the
+-- old kit's panels carry it too: CarPicker/Kit.panel). Frames do not stop a
+-- tap from reaching that button, Active or not.
+Make.SOLID = "Panel"
+function Make.solid(o: GuiObject)
+	o:SetAttribute(Make.SOLID, true)
 end
 
 -- 1,234,567

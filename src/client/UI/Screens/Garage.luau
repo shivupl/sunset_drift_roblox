@@ -115,7 +115,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	top.Size = UDim2.fromOffset(room.X - 2 * m.margin, m.top)
 	local exitW = if touch then 92 else 112
 	local exit = Button.new(top, {
-		text = "✕  " .. Loc.t("garage.exit"),
+		text = "×  " .. Loc.t("garage.exit"),
 		kind = "quiet",
 		width = exitW,
 		height = m.top,

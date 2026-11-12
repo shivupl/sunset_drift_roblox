@@ -532,11 +532,10 @@ function Plates.new(shell: Page.Shell, remotes: Folder): Page.Page
 				field.Size = UDim2.new(1, 0, 0, boxH)
 				Make.corner(field, Theme.radius.md)
 				local edge = Make.stroke(field, Theme.color.line, Theme.stroke.hair, 0)
-				local glass = Make.text(field, "Icon", "⌕", Theme.type.title, Theme.color.gold)
-				glass.AnchorPoint = Vector2.new(if rtl then 1 else 0, 0)
-				glass.Position = UDim2.new(if rtl then 1 else 0, if rtl then -8 else 8, 0, 0)
-				glass.Size = UDim2.new(0, 22, 1, 0)
-				glass.TextXAlignment = Enum.TextXAlignment.Center
+				local glass = Make.image(field, "Icon", Make.art.search, Theme.color.gold)
+				glass.AnchorPoint = Vector2.new(if rtl then 1 else 0, 0.5)
+				glass.Position = UDim2.new(if rtl then 1 else 0, if rtl then -12 else 12, 0.5, 0)
+				glass.Size = UDim2.fromOffset(16, 16)
 				local box = Instance.new("TextBox")
 				box.Name = "Query"
 				box.BackgroundTransparency = 1

@@ -58,6 +58,7 @@ local Daily = require(script:WaitForChild("Daily"))
 -- every page's confirm and toast are the theme's.
 local UIFolder = Client:WaitForChild("UI")
 local StoreScreen = require(UIFolder:WaitForChild("Screens"):WaitForChild("Store"))
+local CarsScreen = require(UIFolder:WaitForChild("Screens"):WaitForChild("Cars"))
 local Theme = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
 local Modal = require(UIFolder:WaitForChild("Components"):WaitForChild("Modal"))
 local Toast = require(UIFolder:WaitForChild("Components"):WaitForChild("Toast"))
@@ -360,6 +361,9 @@ local BOARD: Types.Layout = { id = "board", name = "BOARD", build = Board.build 
 local function layoutFor(id: string): Types.Layout
 	if groupOf[id] == "store" then
 		return StoreScreen.layout
+	elseif id == "cars" then
+		-- Layout B of the owner's mockups (2026-11-11).
+		return CarsScreen.layout
 	end
 	return if id == "settings" then BOARD else SHOWROOM
 end
@@ -616,7 +620,7 @@ build = function(switch: boolean)
 	dropView()
 	local l = layoutFor(pageId)
 	-- The overhaul's screens carry their own cash chip.
-	local themed = l == StoreScreen.layout
+	local themed = l == StoreScreen.layout or l == CarsScreen.layout
 	local cg: ScreenGui
 	if themed then
 		dropCash()

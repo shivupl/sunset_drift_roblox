@@ -14,6 +14,7 @@ export type Props = { glass: boolean?, radius: number?, line: boolean? }
 function Panel.new(parent: Instance?, name: string, props: Props?): Frame
 	local p = Make.frame(parent, name, Theme.color.panel, if props and props.glass then Theme.alpha.glass else Theme.alpha.panel)
 	Make.corner(p, if props and props.radius then props.radius else Theme.radius.lg)
+	Make.solid(p)
 	if not props or props.line ~= false then
 		Make.stroke(p, Theme.color.line, Theme.stroke.hair, 0.3)
 	end

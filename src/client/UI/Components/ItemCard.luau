@@ -61,6 +61,7 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 	local root = Make.frame(parent, "Card", Theme.color.panelHi, 0)
 	root.Size = UDim2.fromOffset(w, h)
 	root.ClipsDescendants = true
+	Make.solid(root)
 	Make.corner(root, Theme.radius.md)
 	local edge = Make.stroke(root, Theme.color.line, Theme.stroke.hair, 0.2)
 	local scale = Make.scale(root)

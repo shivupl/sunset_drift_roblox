@@ -62,6 +62,7 @@ function PosterCard.new(parent: Instance?, props: Props): Poster
 	local root = Make.frame(parent, "Poster", Color3.new(1, 1, 1), 0)
 	root.Size = UDim2.fromOffset(w, h)
 	root.ClipsDescendants = true
+	Make.solid(root)
 	Make.corner(root, Theme.radius.lg)
 	-- The wash: the thing's colour in the top corner, into the panel. A
 	-- colour too dark to show on the dusk (a black, a limo tint) washes as
@@ -103,12 +104,29 @@ function PosterCard.new(parent: Instance?, props: Props): Poster
 		mark.Position = UDim2.new(if rtl then 0 else 1, if rtl then pad else -pad, 0, pad)
 	end
 
-	-- The middle: the art, or the lines.
+	-- The middle: the art, or the lines. Under the title on a tall poster;
+	-- on a wide one (the week's set, the case) beside the words, as tall as
+	-- the card over its foot: under the title it was a sliver on a phone
+	-- (seen 2026-11-11).
+	local lines = props.lines
+	local wide = w >= h * 1.5 and not (lines and #lines > 0)
 	local top = pad + 36 + titleSize
 	local middle = Make.frame(root, "Art")
-	middle.Position = UDim2.fromOffset(pad, top)
-	middle.Size = UDim2.new(1, -2 * pad, 1, -(top + footH + 6))
-	local lines = props.lines
+	if wide then
+		local artW = math.floor(w * 0.5) - pad
+		middle.Position = UDim2.fromOffset(if rtl then pad else w - pad - artW, pad)
+		middle.Size = UDim2.fromOffset(artW, h - footH - pad - 4)
+		-- The words keep to their half.
+		for _, t in { label, title, clock } do
+			t.Size = UDim2.new(0.5, -pad, 0, t.Size.Y.Offset)
+			if rtl then
+				t.Position = UDim2.new(0.5, 0, 0, t.Position.Y.Offset)
+			end
+		end
+	else
+		middle.Position = UDim2.fromOffset(pad, top)
+		middle.Size = UDim2.new(1, -2 * pad, 1, -(top + footH + 6))
+	end
 	if lines and #lines > 0 then
 		Make.list(middle, true, 6)
 		for i, line in lines do
