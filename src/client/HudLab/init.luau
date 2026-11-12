@@ -1,5 +1,9 @@
 --!strict
--- The driving HUD and the phone controls: layout D (StreetHud.luau draws
+-- The driving HUD and the phone controls. Since the overhaul (2026-11-12)
+-- the version a player gets is SUNSET (Versions.luau): SunsetHud draws the
+-- HUD, SunsetControls the phone's controls, SunsetTop the cash, which stays
+-- up on foot too. What follows describes the versions before it, which stay
+-- to switch back to (Settings' HUD LAYOUT row, Y): layout D (StreetHud.luau draws
 -- the HUD, LayoutD.luau the controls) in one of its finishes (Finishes.luau:
 -- STREET D, SODIUM, CARBON). It began as a trial of HUD styles
 -- (hud-variants, 2026-10-07: PRO, MIDNIGHT, ARCADE, then KRUZER, STREET,
@@ -41,6 +45,9 @@ local Versions = require(script:WaitForChild("Versions"))
 local Desk = require(script:WaitForChild("Desk"))
 local StreetHud = require(script:WaitForChild("StreetHud"))
 local LayoutD = require(script:WaitForChild("LayoutD"))
+local SunsetHud = require(script:WaitForChild("SunsetHud"))
+local SunsetControls = require(script:WaitForChild("SunsetControls"))
+local SunsetTop = require(script:WaitForChild("SunsetTop"))
 local Coins = require(script:WaitForChild("Coins"))
 local TopBar = require(script.Parent:WaitForChild("TopBar"))
 local ClearUi = require(script.Parent:WaitForChild("ClearUi"))
@@ -208,7 +215,14 @@ local function buildControls()
 	dropControls()
 	local g = newGui("HajwalaHudLabControls", 5)
 	ctlGui = g
-	controls = LayoutD.build(g, api, finish())
+	controls = if version().id == "sunset" then SunsetControls.build(g, api) else LayoutD.build(g, api, finish())
+end
+
+-- SUNSET's cash is up whenever no screen covers the HUD's place: on foot
+-- and driving, not under a menu or the garage (they draw their own chip in
+-- the same spot), not with CLEAR UI on.
+local function paintTop()
+	SunsetTop.setShown(version().id == "sunset" and not covered and not ClearUi.on() and player:GetAttribute("GarageOpen") ~= true)
 end
 
 ------------------------------------------------------------------------
@@ -256,6 +270,7 @@ local function toast(text: string)
 end
 
 local function onSwitch(what: string)
+	paintTop()
 	dropHud()
 	if bound then
 		buildControls()
@@ -429,6 +444,7 @@ function HudLab.setCovered(on: boolean)
 			g.Enabled = not on and not ClearUi.on()
 		end
 	end
+	paintTop()
 end
 
 function HudLab.hide()
@@ -467,7 +483,7 @@ local function frame()
 			dropHud()
 			local g = newGui("HajwalaHudLab", 6)
 			hudGui = g
-			hud = StreetHud.build(g, isTouch(), f, ver)
+			hud = if ver.id == "sunset" then SunsetHud.build(g, isTouch()) else StreetHud.build(g, isTouch(), f, ver)
 			hudFor = key
 			if covered then
 				-- Its edge glow is a gui of its own, made enabled.
@@ -487,6 +503,9 @@ local function frame()
 end
 
 function HudLab.start()
+	SunsetTop.start()
+	paintTop()
+	player:GetAttributeChangedSignal("GarageOpen"):Connect(paintTop)
 	player:GetAttributeChangedSignal("HudVariant"):Connect(function()
 		onSwitch("style")
 	end)

@@ -198,6 +198,8 @@ export type PedalSkin = {
 	minValue: number,
 	depth: number, -- how far it sinks, fraction of its height
 	rest: number, -- its transparency with no thumb on it; solid under one
+	held: number?, -- its transparency under a thumb, when not solid (SUNSET's glass plates)
+	color: Color3?, -- its tint at rest (the art is white); none: as drawn
 }
 
 export type Pedal = {
@@ -236,9 +238,10 @@ function W.pedal(parent: Instance, name: string, skin: PedalSkin, t: Tracker, on
 		local d = Motion.step(press, if target > 0 then 0.6 + 0.4 * target else 0, dt)
 		plate.Position = UDim2.fromScale(0, skin.depth * d)
 		scale.Scale = 1 - 0.05 * d
-		-- Pressed down out of the light, and solid.
-		plate.ImageColor3 = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(150, 150, 156), d)
-		plate.ImageTransparency = skin.rest * (1 - math.clamp(d / 0.6, 0, 1))
+		-- Pressed down out of the light, and solid (or as solid as `held`).
+		local held = skin.held or 0
+		plate.ImageColor3 = (skin.color or Color3.new(1, 1, 1)):Lerp(Color3.fromRGB(150, 150, 156), if skin.color then 0.35 * d else d)
+		plate.ImageTransparency = held + (skin.rest - held) * (1 - math.clamp(d / 0.6, 0, 1))
 	end
 	return { root = root, plate = plate, update = update, value = function()
 		return target

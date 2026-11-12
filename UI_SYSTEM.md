@@ -1178,6 +1178,60 @@ hero and of a card).
   CUSTOMIZE and the action 150 x 42, a filter 55 x 34 (real pixels: the
   screen is drawn at 0.86 of its reference there).
 
+**The driving HUD** (`HudLab` version SUNSET: `SunsetHud`, `SunsetControls`,
+`SunsetTop`; the top row is `TopBar`; the pop-outs `Popouts`) is built from
+the pieces the owner picked off the HUD concepts on 2026-11-12, one crop each
+(`assets/generated/ui/hud/`):
+- **Controls** ("i like how sleak the controls are here, not obstrucing
+  anything"): layout D's places and behaviour, drawn with no bodies. The
+  arrows are bare chevrons, the pedals flat plates the road shows through
+  (their holes are holes), HAND and the NATL pair their icons alone. At rest
+  a pale wash (`K.rest`, `K.plateRest`); under a thumb they fill in; lit
+  (HAND held, the side the car is up on) sand gold. The art is drawn, not
+  generated (`tools/concepts/hud_art.swift`).
+- **Speed** ("this kind of positioned/shaped speedometer"): a shallow arc of
+  ticks at the bottom middle and under its crown KM/H, the speed, a hairline,
+  the gear. The ticks are the revs: lit up to the engine's, a taller gold
+  tick at the edge, the redline's four in the accent. On a phone the arc
+  takes the room the thumbs' controls leave and narrows on a squarer screen
+  (`K.arcWidth`, `K.arcMin`). A PC's stands in the bottom right corner
+  (`K.arcWidthDesk`): at the bottom middle its readout sat on the key guide,
+  and the owner wanted a PC's dial on the right (2026-10-14).
+- **Top row** ("top menu like this ... with a camera icon also for views"):
+  flat dark slanted blocks inside a hairline, STORE, GARAGE and EXIT as
+  words, the gear, a camera (the driving views, back on a phone's row), the
+  drift switch as its arrow. The tab of the page showing is the light block.
+  GARAGE's green went.
+- **Drift score** ("have the drift counter thing at the top here"): a block
+  in the top row between the tabs and the cash, up while a slide is live and
+  1.4 s after: the points in gold, the multiplier on a light chip, the
+  chain's grace as a line along its foot. On a PC the row keeps room for it
+  (`TopBar.setReserve`). On a phone there is none to give: Roblox's buttons
+  end at 216 px and the cash starts at 575 on the owner's, and the six tabs
+  fill that; so there the block hangs centred just under the row (the row is
+  never shrunk under 0.9 to make room).
+- **Pop-outs** ("have the popouts come from here like this but for like
+  store packs and purchase reminders"): a block that slides out from the
+  left edge under the top row with one line in gold and a light chip (DAILY
+  CASE / FREE, a starred drop / BACK TODAY, the week's set / THIS WEEK, NEW
+  DROPS / TODAY, a pass / its Robux price), a thin line under it running down
+  while it stays; a tap opens that page. One at a time, each once a session,
+  never over a slide or a menu, nothing to dismiss: `PopoutConfig` holds the
+  delays and which kinds show. The daily case's pill (`DailyPrompt`) went.
+  In Studio the LocalPlayer attribute `PopoutNow` (a kind) shows one at once.
+- **Cash**: `Chrome.cash`, the chip every screen wears, in the same corner,
+  now up on foot too (`SunsetTop`).
+- Ours, not the concepts': no edge glow or flash (the older versions keep
+  theirs); the callouts (تخميسة!, ترفيع!, هجولة!) stay, in the overhaul's
+  lettering; BEST and ANGLE under the score went (no small lines).
+- The versions before it (FLOW, SIDE, BOARD, with their finishes and a PC's
+  DASH layouts) stay under Settings' HUD LAYOUT row and Y, to switch back to.
+- Measured in Studio (a 1078 x 659 viewport as a phone): the arc 329 wide
+  between the arrows and the brake. With the cash where the owner's phone
+  has it (575) and the score's room asked for, the row shrank to 0.7 (tabs
+  28 px tall) and the block still did not fit, which is why a phone's hangs
+  under the row.
+
 **The lettering** is Roboto Condensed bold italic for titles, tabs, buttons
 and numerals since 2026-11-12: it is what the picked concepts are set in, and
 the one of Roblox's own families that matches (tried beside Oswald, Titillium

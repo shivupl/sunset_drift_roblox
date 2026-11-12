@@ -97,12 +97,26 @@ into `ui/store/final/`, and uploaded through Studio. The ids are in `src/client/
 | ui/today/final/toolbox.png | rbxassetid://117712959448429 | the daily case's red toolbox, cut out and trimmed, 512 x 442 |
 | ui/today/final/stroke.png | rbxassetid://88796412162372 | a brush stroke of paint, white (tinted in game): a colour's swatch on TODAY |
 | ui/cars/final/stage.png | rbxassetid://100291117124827 | the car menu's stage: an empty turntable in a dusk desert, 1024 x 434 (ui/cars/stage_b.png, the nano-banana-2 draft: of the three takes it kept the concept's dusk and its dark edges, which the lettering needs; the nano-banana-pro take is lit warmer and brighter) |
+| ui/hud/final/chevron.png | rbxassetid://82662539512780 | the SUNSET HUD's steer arrow, 256 (drawn by tools/concepts/hud_art.swift, not generated) |
+| ui/hud/final/pedal_gas.png | rbxassetid://96419032433325 | its gas pedal: a plate with drilled holes, 400 x 1000 (drawn) |
+| ui/hud/final/pedal_brake.png | rbxassetid://122650201800219 | its brake pedal: a plate with slanted slots, 640 x 404 (drawn) |
+| ui/hud/final/arc_main.png | rbxassetid://101985127111190 | its speed arc: the start bar and the ticks up to the redline, 1024 x 200 (drawn) |
+| ui/hud/final/arc_red.png | rbxassetid://76421597840300 | its speed arc: the redline's four ticks, same canvas (drawn) |
 
 ## The owner's picks (2026-11-12), kept in `ui/picks/`
 
 store_passes_A (the store's frame, "uniform for all store tabs") with store_passes_C's art;
 store_today_B with store_today_D; cars_C; garage_D (phone; the PC keeps its layout, restyled).
 "replicate it as close as possible to the images", "match it 1:1".
+
+The driving HUD (2026-11-12), picked as five crops from different concepts, not one image:
+the bare arrows and see-through pedals ("i like how sleak the controls are here, not
+obstrucing anything"); the shallow tick arc with KM/H, the speed and the gear under it
+("this kind of positioned/shaped speedometer"); the top row as STORE, GARAGE, a gear, EXIT
+in dark slanted blocks ("top menu like this ... with a camera icon also for views");
+drive_C's block hanging off the left edge, for the store ("have the popouts come from here
+like this but for like store packs and purchase reminders"); the drift score in the top
+row ("have the drift counter thing at the top here where the speedometer is in this image").
 | 2026-11-12 | google/nano-banana-pro, 4:3 | qq3twpgxr9rmy0d1swartjm8er | ui/store/pass_double_scene.png | 2x Cash pass picture: our Kamri drifting in smoke (painted) (refs: kamri12.png, store_passes_A_refined.png) |
 | 2026-11-12 | google/nano-banana-pro, 4:3 | ss88ee0xkdrmy0d1swav4y0eyc | ui/store/pass_vip_scene.png | VIP pass picture: our Lekzas under a warm light (painted) (refs: lekzas.png, store_passes_A_refined.png) |
 | 2026-11-12 | google/nano-banana-2, 21:9 | h16dd00af1rmy0d1swmrj3yq2g | ui/cars/stage_b.png | Car menu stage backdrop: draft B (a wider, flatter turntable) (refs: cars_C_hero.jpg, game_scene.jpg) |

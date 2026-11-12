@@ -37,7 +37,7 @@ judged from code and older pictures only.
 | **Confirm sheet** (`Parts.sheet`) | Clear and safe; plain. Sits bottom right, far from where the eye was. |
 | **Reveal** (`Reveal`) | New. Card, tier mark and name read well; the item tile is a flat swatch. |
 | **Welcome** (`Welcome`) | The owner likes it. Keep its flow and its reveal language; restyle to the theme. |
-| **Daily case pill** (`DailyPrompt`) | A sodium pill under the top row; competes with the row and has collided with other pieces before. |
+| **Daily case pill** (`DailyPrompt`) | A sodium pill under the top row; competes with the row and has collided with other pieces before. Replaced 2026-11-12 by the pop-outs from the left edge (`Popouts`). |
 | **Drive HUD** (`HudLab`: STREET D) | A round analogue dial bottom right; debug-looking score; a key strip along the foot on a PC. Three finishes × three layouts × three PC layouts still ship: variant sprawl. |
 | **Phone controls** (`HudLab/LayoutD`, `Widgets`) | Not re-shot. The owner's own layout; keep positions, restyle surfaces. |
 | **Score, chain, event shouts** (`ScoreLive`, `ScoreBoard`) | Not re-shot. To restyle with the HUD. |

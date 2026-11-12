@@ -55,3 +55,9 @@ cars.filter.rwd,RWD,Car filter: rear wheel drive. UNREVIEWED,,RWD,RWD
 cars.filter.fwd,FWD,Car filter: front wheel drive. UNREVIEWED,,FWD,FWD
 cars.filter.awd,AWD,Car filter: all wheel drive. UNREVIEWED,,AWD,AWD
 cars.customize,CUSTOMIZE,Goes to the garage with this car. UNREVIEWED,,CUSTOMIZE,تعديل
+popout.case,DAILY CASE,Pop-out from the screen's left edge: today's free case is waiting. UNREVIEWED,,DAILY CASE,الصندوق اليومي
+popout.free,FREE,Chip on the daily case pop-out. UNREVIEWED,,FREE,مجاني
+popout.back,BACK TODAY,Chip on a pop-out naming a starred item that is on today's shelf. UNREVIEWED,,BACK TODAY,عاد اليوم
+popout.week,THIS WEEK,Chip on a pop-out naming the week's featured set. UNREVIEWED,,THIS WEEK,هذا الأسبوع
+popout.drops,NEW DROPS,Pop-out: today's shelf has new items. UNREVIEWED,,NEW DROPS,جديد المتجر
+popout.today,TODAY,Chip on the new drops pop-out. UNREVIEWED,,TODAY,اليوم

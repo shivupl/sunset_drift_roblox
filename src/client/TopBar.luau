@@ -49,18 +49,34 @@
 -- inset and its room from where the cash is drawn (any "Cash" frame on
 -- screen, the HUD's or a menu's, and its hanging "Coin").
 --
--- The icons are art/topbar (one sheet, 128 px cells); STORE's is the
--- garage's plates cell.
+-- The icons are art/topbar (one sheet, 128 px cells).
+--
+-- Since the overhaul (the owner, 2026-11-12, of the HUD concepts: "top menu
+-- like this", a crop of STORE, GARAGE, a gear and EXIT as flat dark slanted
+-- blocks, "with a camera icon also for views") the row is the overhaul's
+-- own blocks, not glass: each tab the slanted block every screen's title
+-- and cash wear (Theme.color.block inside a hairline), STORE, GARAGE and
+-- EXIT their words alone in the display face, SETTINGS the gear, the views
+-- a camera (back on a phone's row, while driving), DRIFT its circling arrow.
+-- The tab of the page showing is the light block with dark words (UI_SYSTEM.md
+-- "selection is inversion"); GARAGE's green went. STYLE cycles the older
+-- HUD versions' finishes, so it is up only with one of those on a desktop.
+-- While SUNSET's HUD is up the row also keeps room before the cash for the
+-- drift score's block (setReserve; SunsetHud places it by rowEnd).
 local Players = game:GetService("Players")
 local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
 local Kit = require(script.Parent:WaitForChild("CarPicker"):WaitForChild("Kit"))
+local Make = require(script.Parent:WaitForChild("UI"):WaitForChild("Make"))
 local Hover = require(script.Parent:WaitForChild("Hover"))
-local Art = require(script.Parent:WaitForChild("CarPicker"):WaitForChild("Art"))
 local ClearUi = require(script.Parent:WaitForChild("ClearUi"))
 local KeyGuide = require(script.Parent:WaitForChild("HudLab"):WaitForChild("KeyGuide"))
+local Versions = require(script.Parent:WaitForChild("HudLab"):WaitForChild("Versions"))
 
 local TopBar = {}
 
@@ -82,34 +98,31 @@ local GARAGE_ICONS = "rbxassetid://71924428072059"
 local ICON_CELL = 128
 
 -- `page`: the menu's group of pages this button opens (Menu.group; lit
--- while one of them shows); `driving`:
--- only while driving; `tool`: CAMERA and STYLE, the icon alone, off the
--- phone's row for now (toolsUp); `key`: the keyboard key, worn as a
--- keycap on a desktop's tab; `phone`: on a phone's row only.
-type Spec = { id: string, label: string, icon: number, sheet: string, page: string?, driving: boolean, tool: boolean, key: string?, phone: boolean? }
+-- while one of them shows); `driving`: only while driving; `words`: the tab
+-- is its word (a place, EXIT), else its icon alone; `key`: the keyboard
+-- key, worn as a keycap on a desktop's tab; `phone`: on a phone's row only.
+type Spec = { id: string, label: string, icon: number, sheet: string, page: string?, driving: boolean, words: boolean, key: string?, phone: boolean? }
 local SPECS: { Spec } = {
-	{ id = "store", label = "STORE", icon = 3, sheet = GARAGE_ICONS, page = "store", driving = false, tool = false },
-	{ id = "garage", label = "GARAGE", icon = 0, sheet = ICONS, page = "cars", driving = false, tool = false, key = "M" },
-	{ id = "settings", label = "SETTINGS", icon = 4, sheet = ICONS, page = "settings", driving = false, tool = false },
+	{ id = "store", label = "STORE", icon = 3, sheet = GARAGE_ICONS, page = "store", driving = false, words = true },
+	{ id = "garage", label = "GARAGE", icon = 0, sheet = ICONS, page = "cars", driving = false, words = true, key = "M" },
+	{ id = "settings", label = "SETTINGS", icon = 4, sheet = ICONS, page = "settings", driving = false, words = false },
+	-- The driving view (the owner, 2026-11-12: "with a camera icon also for
+	-- views"; it was off the phone's row since 2026-10-13).
+	{ id = "view", label = "CAMERA", icon = 2, sheet = ICONS, driving = true, words = false, key = "V" },
 	-- Out of the car (the owner, 2026-10-14: "on mobile - need an exit car
-	-- button"; a desktop has F): the first driving tab, a group apart.
-	{ id = "exit", label = "EXIT", icon = 5, sheet = ICONS, driving = true, tool = false, key = "F" },
+	-- button"; a desktop has F).
+	{ id = "exit", label = "EXIT", icon = 5, sheet = ICONS, driving = true, words = true, key = "F" },
 	-- The drift mode switch (the owner, 2026-11-07: "make a switch drift
 	-- mode button for mobile first"): the arcade feels in turn, the new one
-	-- named on screen. RESET's circling arrow, free since RESET left. A
-	-- phone's only for now (Studio's keyboard has I).
-	{ id = "drift", label = "DRIFT", icon = 1, sheet = ICONS, driving = true, tool = false, phone = true },
-	{ id = "view", label = "CAMERA", icon = 2, sheet = ICONS, driving = true, tool = true, key = "V" },
-	{ id = "style", label = "STYLE", icon = 3, sheet = ICONS, driving = true, tool = true, key = "U" },
+	-- named on screen. RESET's circling arrow, alone since the overhaul (the
+	-- row has the drift score to leave room for). A phone's only for now
+	-- (Studio's keyboard has I).
+	{ id = "drift", label = "DRIFT", icon = 1, sheet = ICONS, driving = true, words = false, phone = true },
+	-- The older HUD versions' finishes (up()).
+	{ id = "style", label = "STYLE", icon = 3, sheet = ICONS, driving = true, words = false, key = "U" },
 }
 local SETTINGS_SPEC = SPECS[3]
 
--- CAMERA and STYLE on the row while driving: a desktop's (with their
--- keys); off the phone's for now (the owner, 2026-10-13: "forget the
--- style and camera buttons for now").
-local function toolsUp(): boolean
-	return not Kit.isTouch()
-end
 -- A desktop's tabs: 44 tall, content and all (the canvas "Hajwala desktop
 -- HUD"; a phone's follow Roblox's pill), the keycap half that (22).
 local DESK_TAB_H = 44
@@ -128,45 +141,26 @@ local MIN_H, MAX_H = 36, 48
 -- shorter round them (the owner, 2026-10-14: "buttons should be slightly
 -- vertically narrower (text and icon remain the same)"): 40 on 44.
 local TAB_SHARE = 40 / 44
--- Between tabs; between the places and the tools (the mock's 5 and 20).
-local GAP = 5
-local GROUP_GAP = 20
+-- Between tabs (the concept's are a sliver apart).
+local GAP = 4
 -- How far a press sinks.
 local PRESS = 0.92
--- The glass: the tab's white shape nearly clear over a second, fainter
--- copy of it (a tint: white, or green for GARAGE), so the tab reads a
--- shade lighter than the world through it.
-local GLASS = 0.9
-local RIM = 0.86
--- A desktop's tabs are smoked: a dark copy of the shape under the glass
--- (ui-polish, 2026-11-09). A phone's row sits over Roblox's dark top bar
--- strip and a thumb finds it by place; on a PC the row floats over the
--- sunset sky, where white words on near-clear glass washed out (EXIT,
--- CAMERA and STYLE read as grey smudges in a 1098x668 capture). 0.5: the
--- words read on the brightest sky and the road still shows through.
-local DESK_SMOKE = 0.5
--- The icon and the word, as shares of the tab's height (the canvas's row
--- L, measured in the browser: an 18 px icon and an 11 px word on a 44
--- tab, 16 of padding, 8 between them; the tools 42 wide with the icon
--- alone). Roblox draws the word narrower than the browser (no letter
--- spacing), so it is a size up.
--- The icon was 18 on 44 (0.41), the mock's; the owner wanted it bigger.
+-- The icon and the word, as shares of the tab's height. The word is the
+-- concept's: capitals a little under half the block's height, which in the
+-- display face is a size of 0.4 (it was 0.27 beside an icon).
 local ICON_SHARE = 0.5
-local WORD_SHARE = 0.27
-local PAD_SHARE = 0.36
-local TOOL_PAD_SHARE = 0.27
+local WORD_SHARE = 0.4
+-- The padding is what the slant needs and little more (0.34 and 0.27 ran
+-- the row 20 px past its room on the owner's phone, where Roblox's buttons
+-- end at 216 and the cash starts at 575).
+local PAD_SHARE = 0.3
+local TOOL_PAD_SHARE = 0.22
+-- Between a word or an icon and its keycap (a desktop).
 local WORD_GAP_SHARE = 0.18
 -- SETTINGS as the gear alone (the mock: a 20 px gear, 13 of padding; the
 -- gear bigger with the icons).
 local GEAR_ICON_SHARE = 0.55
-local GEAR_PAD_SHARE = 0.3
--- An icon's drawing sits inside its box (the sheet's margin and the
--- glyph's own) and the italic word's ink leans past its box's right, so
--- a centred pair reads right of centre (the owner's phone: 10 px clear
--- on the left of STORE, 8 on the right). The padding leans the other way
--- by this share of the height: 2 px on 40 or 44 (3 overshot, measured off
--- a Studio capture: 10 clear on the left, 12 on the right).
-local LEAN_SHARE = 0.045
+local GEAR_PAD_SHARE = 0.22
 -- The sheet's drawings sit inside a margin of their cell; the icon shows
 -- the cell cropped to the drawing, so an 18 px icon draws 18 px.
 local ICON_CROP = 22
@@ -176,7 +170,7 @@ local player = Players.LocalPlayer
 local gui: ScreenGui? = nil
 local row: Frame? = nil
 local actions: Actions? = nil
-type Button = { spec: Spec, b: ImageButton, fill: ImageLabel, gradient: UIGradient, icon: ImageLabel, label: TextLabel?, key: KeyGuide.Cap?, space: Frame?, smoke: ImageLabel?, hover: boolean? }
+type Button = { spec: Spec, b: ImageButton, fill: ImageLabel, icon: ImageLabel?, label: TextLabel?, key: KeyGuide.Cap?, hover: boolean? }
 local buttons: { Button } = {}
 local gear: TextButton? = nil
 local shown = true -- no garage view up
@@ -196,8 +190,14 @@ local scratch: TextLabel? = nil
 local MIN_SCALE = 0.7
 -- Room kept before the cash and past Roblox's inset.
 local MARGIN = 8
--- Whether a tab belongs on the row now: a driving tab only while the
--- phone controls are up, a tool only with TOOLS.
+-- More room kept before the cash, px: SUNSET's drift score stands there
+-- (setReserve). Kept only while the row can give it and stay at
+-- RESERVE_SCALE or more: a PC has the room; on a phone the tabs alone fill
+-- it (the score hangs under the row there), and shrinking them to 0.7 for a
+-- block that still did not fit made them 28 px tall.
+local reserve = 0
+local RESERVE_SCALE = 0.9
+-- Whether a tab belongs on the row now: a driving tab only while driving.
 local function up(spec: Spec): boolean
 	if spec.phone and not Kit.isTouch() then
 		return false
@@ -205,17 +205,11 @@ local function up(spec: Spec): boolean
 	if spec.id == "drift" and not (actions and actions.drift) then
 		return false
 	end
-	return (not spec.driving or driving) and (not spec.tool or toolsUp())
-end
-
--- Any driving tab up: the group gap before them is drawn.
-local function drivingUp(): boolean
-	for _, spec in SPECS do
-		if spec.driving and up(spec) then
-			return true
-		end
+	-- STYLE cycles the older versions' finishes: a desktop's, never SUNSET's.
+	if spec.id == "style" and (Kit.isTouch() or Versions.current().id == "sunset") then
+		return false
 	end
-	return false
+	return not spec.driving or driving
 end
 
 -- The menu page a button stands for is lit.
@@ -250,39 +244,32 @@ local function paint()
 	for _, it in buttons do
 		local spec = it.spec
 		it.b.Visible = not clear and up(spec)
-		local sp = it.space
-		if sp then
-			sp.Visible = it.b.Visible
-		end
 		local on = litBy(spec)
 		-- Behind the menu: every button but the lit one, all under a sheet.
 		local off = busy or (openPage ~= nil and not on)
-		local accent = spec.id == "garage"
-		-- The rim (the button's own image) and the fill over it.
-		it.b.ImageColor3 = if accent and not on then Kit.C.green else Color3.new(1, 1, 1)
-		it.b.ImageTransparency = if on then 1 elseif accent then (if off then 0.88 else 0.72) elseif off then 0.94 else RIM
-		it.gradient.Enabled = on
-		-- Under the pointer the glass lifts a step (a tab that can be
-		-- pressed now: not one shaded behind the menu).
+		-- Under the pointer the block lifts a step (a tab that can be pressed
+		-- now: not one shaded behind the menu).
 		local lift = it.hover == true and not off and not on
-		it.fill.ImageTransparency = if on then (if off then 0.5 else 0) elseif off then 0.96 elseif lift then GLASS - 0.12 else GLASS
-		local sm = it.smoke
-		if sm then
-			sm.ImageTransparency = if on then 1 elseif off then 0.8 else DESK_SMOKE
+		-- The hairline (the button's own shape) and the block inside it; lit,
+		-- both are the light block.
+		it.b.ImageColor3 = if on then Theme.color.text else Theme.color.line
+		it.b.ImageTransparency = if off then 0.6 else 0
+		it.fill.ImageColor3 = if on then Theme.color.text elseif lift then Theme.color.panelHi else Theme.color.block
+		it.fill.ImageTransparency = if off then 0.5 elseif on then 0 else Theme.alpha.block
+		local ink = if on then Theme.color.ink else Theme.color.text
+		local ic = it.icon
+		if ic then
+			ic.ImageColor3 = ink
+			ic.ImageTransparency = if off then 0.45 else 0
 		end
-		local ink = if on then Kit.C.inUseInk elseif accent then Kit.C.green else Kit.C.text
-		it.icon.ImageColor3 = ink
-		it.icon.ImageTransparency = if off then 0.45 else 0
 		local lb = it.label
 		if lb then
-			-- A desktop's driving tabs in full white: grey on glass over
-			-- the sky did not read (DESK_SMOKE).
-			lb.TextColor3 = if on then Kit.C.inUseInk elseif accent then Kit.C.green elseif spec.driving and Kit.isTouch() then Kit.C.tabInk else Kit.C.text
+			lb.TextColor3 = ink
 			lb.TextTransparency = if off then 0.45 else 0
 		end
 		local k = it.key
 		if k then
-			k.setTone(if on then KeyGuide.TONES.tabOn elseif accent then KeyGuide.TONES.tabGreen else KeyGuide.TONES.tab, if off then 0.45 else 0)
+			k.setTone(if on then KeyGuide.TONES.tabOn else KeyGuide.TONES.tab, if off then 0.45 else 0)
 		end
 	end
 	local ge = gear
@@ -316,19 +303,15 @@ local function iconOf(parent: GuiObject, spec: Spec, size: number): ImageLabel
 end
 
 local function slice(o: any)
-	o.Image = Art.tab
+	o.Image = Make.art.slant
 	o.ScaleType = Enum.ScaleType.Slice
-	o.SliceCenter = Art.tabSlice
-	o.SliceScale = h / Art.tabH
+	o.SliceCenter = Make.art.slantSlice
+	o.SliceScale = h / Make.art.slantHeight
 end
 
--- STORE, GARAGE, EXIT and DRIFT carry their words; SETTINGS is the gear alone, a
--- tool its icon alone. On a desktop every tab but SETTINGS has its word.
+-- STORE, GARAGE and EXIT are their words; the rest their icons alone.
 local function wordsFor(spec: Spec): boolean
-	if spec == SETTINGS_SPEC then
-		return false
-	end
-	return not Kit.isTouch() or not spec.tool
+	return spec.words
 end
 
 -- A desktop tab's key, as a keycap after its word (or its icon).
@@ -378,14 +361,14 @@ end
 
 -- What a tab would measure, built now.
 local function tabWidth(spec: Spec): number
-	local iconSize, wordSize, pad, _, gap = sizes()
+	local _, wordSize, pad, _, gap = sizes()
 	local key = keyFor(spec)
 	local keyW = if key then gap + keyWidth(key) else 0
 	if not wordsFor(spec) then
 		local alone, aPad = aloneSizes(spec)
 		return 2 * aPad + alone + keyW
 	end
-	return 2 * pad + iconSize + gap + wordWidth(spec.label, wordSize) + keyW
+	return 2 * pad + wordWidth(spec.label, wordSize) + keyW
 end
 
 -- What the row would measure, built now, with the driving tabs in or out.
@@ -397,9 +380,6 @@ local function naturalWidth(): number
 			total += tabWidth(spec)
 			n += 1
 		end
-	end
-	if drivingUp() then
-		total += GROUP_GAP - 2 * GAP
 	end
 	return total + GAP * (n - 1)
 end
@@ -454,10 +434,9 @@ local function room(): number
 	return limit - MARGIN - rest.X.Offset
 end
 
--- A slanted glass tab: the rim (the button's own shape), the fill inset a
--- pixel over it (green when lit), the icon and the word in it, the tab as
--- wide as they need. `words`: the word drawn (a place's; a tool has its
--- icon alone).
+-- A slanted tab: the hairline (the button's own shape), the dark block
+-- inset a pixel inside it, the word or the icon on it, the tab as wide as
+-- they need. `words`: the word drawn (a place, EXIT); else the icon alone.
 local function slantTab(parent: Frame, spec: Spec, order: number, fn: () -> (), words: boolean): Button
 	local b = Instance.new("ImageButton")
 	b.Name = spec.label
@@ -467,46 +446,36 @@ local function slantTab(parent: Frame, spec: Spec, order: number, fn: () -> (), 
 	b.AutomaticSize = Enum.AutomaticSize.X
 	b.Size = UDim2.fromOffset(0, h)
 	slice(b)
-	-- A desktop's smoke, under the glass (DESK_SMOKE).
-	local smoke: ImageLabel? = nil
-	if not Kit.isTouch() then
-		local sm = Kit.image(b, "Smoke", Art.tab, Color3.new(0, 0, 0), DESK_SMOKE)
-		slice(sm)
-		sm.Size = UDim2.fromScale(1, 1)
-		sm.ZIndex = 0
-		smoke = sm
-	end
-	local fill = Kit.image(b, "Fill", Art.tab, Color3.new(1, 1, 1), GLASS)
+	b.ImageColor3 = Theme.color.line
+	local fill = Make.image(b, "Fill", Make.art.slant, Theme.color.block, Theme.alpha.block)
 	slice(fill)
 	fill.Position = UDim2.fromOffset(1, 1)
 	fill.Size = UDim2.new(1, -2, 1, -2)
-	local gradient = Kit.gradient(fill, Kit.C.greenTop, Kit.C.greenBottom)
-	gradient.Enabled = false
 	local inner = Kit.frame(b, "Inner")
 	inner.AutomaticSize = Enum.AutomaticSize.X
 	inner.Size = UDim2.fromOffset(0, h)
 	inner.ZIndex = 2
-	local iconSize, wordSize, pad, _, gap = sizes()
-	-- The pair leaned left to read centred (less padding on the left,
-	-- more on the right); an icon alone is centred as it is.
-	local lean = if words then math.floor(ch * LEAN_SHARE + 0.5) else 0
-	if not words then
-		iconSize, pad = aloneSizes(spec)
-	end
-	Kit.pad(inner, 0, pad + lean, 0, pad - lean) -- top, right, bottom, left
+	local _, wordSize, pad, _, gap = sizes()
+	local aloneSize, alonePad = aloneSizes(spec)
+	local side = if words then pad else alonePad
+	Kit.pad(inner, 0, side, 0, side)
 	local l = Kit.list(inner, false, gap, Enum.VerticalAlignment.Center)
 	l.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	local icon = iconOf(inner, spec, iconSize)
-	icon.ZIndex = 2
+	local icon: ImageLabel? = nil
 	local label: TextLabel? = nil
 	if words then
-		local t = Kit.text(inner, "Label", spec.label, wordSize, Enum.FontWeight.ExtraBold, true)
+		local t = Make.text(inner, "Label", spec.label, Theme.type.label)
+		t.TextSize = wordSize
 		t.LayoutOrder = 1
 		t.AutomaticSize = Enum.AutomaticSize.X
-		t.Size = UDim2.fromOffset(0, wordSize + 2)
+		t.Size = UDim2.fromOffset(0, h)
 		t.TextTruncate = Enum.TextTruncate.None
 		t.ZIndex = 2
 		label = t
+	else
+		local i = iconOf(inner, spec, aloneSize)
+		i.ZIndex = 2
+		icon = i
 	end
 	local keyCap: KeyGuide.Cap? = nil
 	local key = keyFor(spec)
@@ -524,8 +493,8 @@ local function slantTab(parent: Frame, spec: Spec, order: number, fn: () -> (), 
 	pressable(b)
 	b.Activated:Connect(fn)
 	b.Parent = parent
-	local item: Button = { spec = spec, b = b, fill = fill, gradient = gradient, icon = icon, label = label, key = keyCap, smoke = smoke }
-	-- Under a mouse the tab's glass lifts (Hover; a desktop only).
+	local item: Button = { spec = spec, b = b, fill = fill, icon = icon, label = label, key = keyCap }
+	-- Under a mouse the tab's block lifts (Hover; a desktop only).
 	Hover.watch(b, function(over: boolean)
 		item.hover = over
 		paint()
@@ -560,13 +529,6 @@ local function smallDisc(parent: Frame, name: string, order: number, fn: () -> (
 	return b
 end
 
-local function spacer(parent: Frame, order: number, w: number): Frame
-	local f = Kit.frame(parent, "Space")
-	f.LayoutOrder = order
-	f.Size = UDim2.fromOffset(w, 1)
-	return f
-end
-
 -- The row built again for the height (fit).
 local function rebuild()
 	local r, a = row, actions
@@ -589,13 +551,7 @@ local function rebuild()
 		drift = a.drift or function() end,
 	}
 	for i, spec in SPECS do
-		local it = slantTab(r, spec, i, fns[spec.id], wordsFor(spec))
-		if spec.id == "exit" then
-			-- The driving tabs a little apart from the places; the spacer
-			-- goes with the first of them (paint hides them on foot).
-			it.space = spacer(r, i - 1, GROUP_GAP - 2 * GAP)
-		end
-		table.insert(buttons, it)
+		table.insert(buttons, slantTab(r, spec, i, fns[spec.id], wordsFor(spec)))
 	end
 	-- The gear: the SETTINGS icon alone, shown with CLEAR UI on.
 	local ge = smallDisc(r, "Gear", 90, a.settings)
@@ -614,9 +570,16 @@ local function refit()
 	end
 	local have = room()
 	local n = naturalWidth()
+	local function scaleFor(w: number): number
+		return if n > w and w > 0 then math.max(MIN_SCALE, w / n) else 1
+	end
+	local want = scaleFor(have - reserve)
+	if reserve > 0 and (want < RESERVE_SCALE or have - reserve <= 0) then
+		want = scaleFor(have)
+	end
 	local sc = rowScale
 	if sc then
-		sc.Scale = if n > have and have > 0 then math.max(MIN_SCALE, have / n) else 1
+		sc.Scale = want
 	end
 end
 
@@ -707,6 +670,25 @@ function TopBar.rowLeft(): number?
 	return g.AbsolutePosition.X + rest.X.Offset
 end
 
+-- Room the row keeps clear before the cash, px (SunsetHud: the drift
+-- score's block stands there while its HUD is up); 0 gives it back.
+function TopBar.setReserve(px: number)
+	if px ~= reserve then
+		reserve = px
+		scheduleRefit()
+	end
+end
+
+-- The row's right end as it is drawn now, AbsolutePosition's pixels; nil
+-- while the row is down.
+function TopBar.rowEnd(): number?
+	local g, r = gui, row
+	if not g or not r or not g.Enabled or ClearUi.on() then
+		return nil
+	end
+	return r.AbsolutePosition.X + r.AbsoluteSize.X
+end
+
 function TopBar.start(a: Actions)
 	actions = a
 	local g = Instance.new("ScreenGui")
@@ -726,7 +708,8 @@ function TopBar.start(a: Actions)
 	sc.Parent = r
 	rowScale = sc
 	-- Measures words as the tabs draw them.
-	local t = Kit.text(g, "Scratch", "", 12, Enum.FontWeight.ExtraBold, true)
+	local t = Make.text(g, "Scratch", "", Theme.type.label)
+	t.TextTruncate = Enum.TextTruncate.None
 	t.AutomaticSize = Enum.AutomaticSize.XY
 	t.Visible = false
 	scratch = t
@@ -737,6 +720,11 @@ function TopBar.start(a: Actions)
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(fit)
 	player:GetAttributeChangedSignal("ForceTouch"):Connect(fit)
 	player:GetAttributeChangedSignal("TopRowRoom"):Connect(scheduleRefit)
+	-- STYLE comes and goes with the HUD's version.
+	player:GetAttributeChangedSignal("HudLayout"):Connect(function()
+		paint()
+		scheduleRefit()
+	end)
 	ClearUi.changed(function()
 		paint()
 		scheduleRefit()

@@ -95,6 +95,24 @@ local STEER_BACK = 8
 local ICON_CELL = 192
 local ICON = { left = 0, right = 1, natlL = 2, natlR = 3, hand = 4 }
 
+-- The same places and steering for SUNSET's controls (SunsetControls): one
+-- layout, the owner's, in two looks.
+LayoutD.PLACES = {
+	steerX = STEER_X,
+	steerB = STEER_B,
+	big = BIG,
+	natl = NATL,
+	gap = GAP,
+	gasW = GAS_W,
+	gasH = GAS_H,
+	brakeW = BRAKE_W,
+	brakeH = BRAKE_H,
+	steerOut = STEER_OUT,
+	steerBack = STEER_BACK,
+	iconCell = ICON_CELL,
+	icon = ICON,
+}
+
 -- A square the screen's height tall in a corner: children are placed in
 -- fractions of the height from that side.
 function LayoutD.corner(parent: Instance, name: string, right: boolean): Frame

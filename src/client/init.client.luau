@@ -21,7 +21,7 @@ local ScoreController = require(script.ScoreController)
 local WorldLights = require(script.WorldLights)
 local SpawnMenu = require(script.SpawnMenu)
 local Menu = require(script:WaitForChild("Menu"))
-local DailyPrompt = require(script:WaitForChild("DailyPrompt"))
+local Popouts = require(script:WaitForChild("Popouts"))
 local Welcome = require(script:WaitForChild("Welcome"))
 local ChatTags = require(script:WaitForChild("ChatTags"))
 local TopBar = require(script.TopBar)
@@ -174,9 +174,10 @@ Sky.start(remotes)
 -- Players start on foot; the spawn menu opens and puts them in a car.
 SpawnMenu.start(remotes)
 -- The top bar, right of Roblox's buttons: STORE (the store's pages: TODAY,
--- PLATES, CASE, PASSES), GARAGE (the car menu) and SETTINGS always, EXIT while
--- driving (DRIFT too on a phone, the drift mode switch; CAMERA and STYLE
--- too on a desktop, off the phone's row for now); a page's button closes it when it is the one up. RESET left the
+-- PLATES, CASE, PASSES), GARAGE (the car menu) and SETTINGS always; the
+-- camera's views and EXIT while driving (DRIFT too on a phone, the drift
+-- mode switch; STYLE on a desktop with an older HUD version on); a page's
+-- button closes it when it is the one up. RESET left the
 -- row (2026-10-13). A desktop's tabs wear their keys (M, F, V, U) and the
 -- CARS button went (desktop-ui, 2026-10-14).
 TopBar.start({
@@ -198,11 +199,12 @@ TopBar.start({
 	-- DRIFT on a phone's row while driving: the next arcade feel.
 	drift = if ArcadeFeels.phoneButton then DriftStyle.cycleFeel else nil,
 })
--- Monetization (2026-11-05): the daily case's pill (on join and when the
--- day turns; it opens the store's CASE page), and chat's VIP tag and the
--- case's Legendary line.
-DailyPrompt.start(function()
-	SpawnMenu.openTab("case")
+-- The store's pop-outs, from the screen's left edge (PopoutConfig): the
+-- daily case waiting, a starred drop back, the week's set, new drops, a
+-- pass; a tap opens that page. They took over from the daily case's pill
+-- (2026-11-05). Then chat's VIP tag and the case's Legendary line.
+Popouts.start(function(tab: string)
+	SpawnMenu.openTab(tab)
 end, function(): boolean
 	-- Not over the menu, nor over a new player's welcome.
 	return Menu.isOpen() or Welcome.isOpen()
