@@ -1,0 +1,51 @@
+{
+  "defaults": {
+    "model": "google/nano-banana-2",
+    "resolution": "1K",
+    "aspect_ratio": "21:9",
+    "refs_note": "REFERENCE IMAGES, in order. Images 1 and 2 are real screenshots of the garage of our Roblox game 'Hajwala' on a phone, in its two present layouts. Use them for the look, the content and the fixed top bar; improve the layout.",
+    "style": "Output: one polished UI concept screenshot of the game's garage on a landscape phone, sharp and readable, made to be the best possible MOBILE garage screen: everything a thumb must reach sits near the left and right edges and the bottom, every tap target is big, nothing overlaps anything else, nothing is cut off by the screen's edges, and the car stays the hero with as much of the screen as possible. Keep the world of images 1 and 2: a plain white family sedan with no badges or logos on a round turntable in a dim brick workshop with warm lamps. KEEP, unchanged and in the same places as in images 1 and 2: Roblox's own round white buttons in the top left corner; right of them the dark slanted block with a small back arrow and the word GARAGE; and in the top right corner the dark slanted cash chip with a round gold palm coin and the number 19,674 in gold. KEEP the look of images 1 and 2 for everything you draw: flat dark dusk-violet slanted blocks and rounded dark cards, cream condensed bold italic lettering in capitals for titles and buttons, sand gold for prices with a small gold coin, a light cream block with dark lettering for whatever is picked, a small green tick with ON CAR for the fitted item, and exactly one sunset-orange button on the screen, the action BUY 4,000. CONTENT that must all be present and readable: the car's name KAMRI with a small FWD chip; seven categories MY CARS, PAINT, WHEELS, PLATES, LIGHTS, SUN STRIPS, EXHAUST, with PAINT picked; three sub-tabs COLOUR, FINISH, TINT with COLOUR picked; item cards with a round paint swatch, a name and a price: Factory (ON CAR), Pearl White 4,000, Desert Sand 4,000, Sodium Orange 6,000, Dune Gold 10,000, Asphalt Black 4,000; a light REV button; the orange BUY 4,000 button. RULES: no glow, no neon, no sparkles, no lens flares, no blur; no small descriptive text or hints; no Arabic text; no real brands or logos. Never write colour names, colour codes, rule labels or any annotation as text in the image."
+  },
+  "jobs": [
+    {
+      "name": "garage_A",
+      "out": "assets/generated/ui/screens/garage2/garage_A_dock.png",
+      "what": "Phone garage, round 2 (the owner: 'generate some more refference images using those 2 as prompt refferences to optimize the mobile experience'): A, a dock along the bottom",
+      "refs": [
+        "assets/generated/ui/refs/current/garage_row_phone.jpg",
+        "assets/generated/ui/refs/current/garage_side_phone.jpg"
+      ],
+      "prompt": "LAYOUT A 'Bottom dock'. The car has the whole upper two thirds of the screen to itself, with KAMRI and its FWD chip in small lettering just under the top bar on the left. Along the very bottom edge runs one dock: the seven categories as a row of equal square tiles, each a simple cream icon over its word, the picked one a light cream tile. Directly above the dock, one row: on the left the three sub-tabs as a compact segmented strip, then the item cards in a single row that scrolls sideways, each card whole, and at the right end of that row the REV button stacked over the orange BUY 4,000 button."
+    },
+    {
+      "name": "garage_B",
+      "out": "assets/generated/ui/screens/garage2/garage_B_panel.png",
+      "what": "Phone garage, round 2 (the owner: 'generate some more refference images using those 2 as prompt refferences to optimize the mobile experience'): B, the side panel tightened",
+      "refs": [
+        "assets/generated/ui/refs/current/garage_row_phone.jpg",
+        "assets/generated/ui/refs/current/garage_side_phone.jpg"
+      ],
+      "prompt": "LAYOUT B 'Side panel, tightened'. Like image 2, improved. A dark panel down the right side takes a little under a third of the screen's width, from the top bar to the bottom edge. Inside it, top to bottom: KAMRI with the FWD chip; the three sub-tabs as one segmented strip across the panel's width; the item cards in a grid two across with large swatches and clear names and prices, scrolling down; and pinned at the panel's foot, clear of the screen's bottom edge, the REV button beside the orange BUY 4,000 button. The seven categories are a column of square icon tiles standing on the panel's left edge, each a cream icon over its word, all seven fully on screen with a margin above and below, the picked one a light cream tile. The car fills everything left of them."
+    },
+    {
+      "name": "garage_C",
+      "out": "assets/generated/ui/screens/garage2/garage_C_twothumbs.png",
+      "what": "Phone garage, round 2 (the owner: 'generate some more refference images using those 2 as prompt refferences to optimize the mobile experience'): C, a rail for each thumb",
+      "refs": [
+        "assets/generated/ui/refs/current/garage_row_phone.jpg",
+        "assets/generated/ui/refs/current/garage_side_phone.jpg"
+      ],
+      "prompt": "LAYOUT C 'Two thumbs'. The car stands in the middle of the screen. Down the left edge, under Roblox's buttons, the seven categories are a narrow column of square icon tiles, each a cream icon over its word, the picked one a light cream tile, all seven fully on screen. Down the right edge, under the cash chip, a narrow column holds the item cards one under another as wide short rows, each with its swatch on the left, its name and its price, scrolling down. The three sub-tabs sit as a small segmented strip above that column. KAMRI and the FWD chip sit under the top bar in the middle. At the bottom in the middle, under the car, the REV button and the orange BUY 4,000 button stand side by side."
+    },
+    {
+      "name": "garage_D",
+      "out": "assets/generated/ui/screens/garage2/garage_D_strip.png",
+      "what": "Phone garage, round 2 (the owner: 'generate some more refference images using those 2 as prompt refferences to optimize the mobile experience'): D, the bottom row cleaned up",
+      "refs": [
+        "assets/generated/ui/refs/current/garage_row_phone.jpg",
+        "assets/generated/ui/refs/current/garage_side_phone.jpg"
+      ],
+      "prompt": "LAYOUT D 'Bottom row, cleaned'. Like image 1, improved. The seven categories are a narrow column of square icon tiles down the left edge, each a cream icon over its word, the picked one a light cream tile, all seven fully on screen. KAMRI and its FWD chip sit on a small dark slanted block just right of the GARAGE block in the top bar, never over the car. Along the bottom, starting right of the category column: the three sub-tabs as a segmented strip, and under them one row of five whole item cards with no card cut off, a small arrow tile at the row's end to show there are more. At the bottom right the REV button sits over the orange BUY 4,000 button. The car has all the room above the row."
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "defaults": {
+    "model": "google/nano-banana-2",
+    "resolution": "1K",
+    "aspect_ratio": "21:9",
+    "refs_note": "REFERENCE IMAGES, in order. Image 1 is a real screenshot of our Roblox game 'Hajwala' on a phone while driving, and image 2 one of its garage: the coin counter is the dark slanted chip in the top right corner of both.",
+    "style": "Output: one sharp close-up of the TOP RIGHT CORNER of a mobile racing game's screen, cropped tight so the coin counter is large and fills most of the picture's width, with a little of a dusk desert sky and palm tops behind it. The coin counter is the one in the top right corner of images 1 and 2: a flat dark dusk-violet slanted block with crisp edges, a round gold coin with a palm tree on it at its left end, and the number 19,674 in sand-gold condensed bold italic numerals. Keep that block, that coin and that lettering exactly; ADD a plus button to it so a player can tap it to get more coins. The plus button must be a clear tap target at least as tall as the block, and must look like part of the counter, not a separate thing. Draw only the counter with its plus button; no other interface. RULES: no glow, no neon, no sparkles, no lens flares, no drop shadows, no blur; no words other than the number; no Arabic text; no real brands or logos. Never write colour names, colour codes, rule labels or any annotation as text in the image."
+  },
+  "jobs": [
+    {
+      "name": "coin_A",
+      "out": "assets/generated/ui/screens/coin/coin_A_endblock.png",
+      "what": "The coin counter with a plus button (the owner: 'i want a + button or something also on that so that users can click it to be taken to a coin store'): A, a light plus block joined to the chip's end",
+      "refs": [
+        "assets/generated/ui/refs/current/hud_phone_sunset.jpg",
+        "assets/generated/ui/refs/current/garage_side_phone.jpg"
+      ],
+      "prompt": "VERSION A. The plus is a second slanted block joined edge to edge to the counter's right end, the same height and the same slant, in light cream with a bold dark plus sign: the counter reads as one piece with a light end."
+    },
+    {
+      "name": "coin_B",
+      "out": "assets/generated/ui/screens/coin/coin_B_goldend.png",
+      "what": "The coin counter with a plus button (the owner: 'i want a + button or something also on that so that users can click it to be taken to a coin store'): B, a gold plus end",
+      "refs": [
+        "assets/generated/ui/refs/current/hud_phone_sunset.jpg",
+        "assets/generated/ui/refs/current/garage_side_phone.jpg"
+      ],
+      "prompt": "VERSION B. The counter's right end is a short sand-gold slanted segment, the same height and slant as the dark block and part of the same shape, carrying a bold dark plus sign; the number sits between the coin and that gold end."
+    },
+    {
+      "name": "coin_C",
+      "out": "assets/generated/ui/screens/coin/coin_C_coinbadge.png",
+      "what": "The coin counter with a plus button (the owner: 'i want a + button or something also on that so that users can click it to be taken to a coin store'): C, a plus badge on the coin",
+      "refs": [
+        "assets/generated/ui/refs/current/hud_phone_sunset.jpg",
+        "assets/generated/ui/refs/current/garage_side_phone.jpg"
+      ],
+      "prompt": "VERSION C. The plus is a small round light cream badge with a bold dark plus sign, overlapping the lower right of the gold coin like a notification badge; the rest of the counter is unchanged and the whole counter is the tap target."
+    },
+    {
+      "name": "coin_D",
+      "out": "assets/generated/ui/screens/coin/coin_D_roundplus.png",
+      "what": "The coin counter with a plus button (the owner: 'i want a + button or something also on that so that users can click it to be taken to a coin store'): D, a round plus button after the number",
+      "refs": [
+        "assets/generated/ui/refs/current/hud_phone_sunset.jpg",
+        "assets/generated/ui/refs/current/garage_side_phone.jpg"
+      ],
+      "prompt": "VERSION D. Inside the dark block, after the number, sits a round button a little smaller than the block's height: a sunset-orange disc with a bold dark plus sign. The block is a little longer to hold it."
+    }
+  ]
+}

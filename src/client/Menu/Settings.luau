@@ -43,6 +43,7 @@ local Kit = require(Client:WaitForChild("CarPicker"):WaitForChild("Kit"))
 local Art = require(Client:WaitForChild("CarPicker"):WaitForChild("Art"))
 local Sky = require(Client:WaitForChild("Sky"))
 local HudLab = require(Client:WaitForChild("HudLab"))
+local SunsetSpeedos = require(Client:WaitForChild("HudLab"):WaitForChild("SunsetSpeedos"))
 local Finishes = require(Client:WaitForChild("HudLab"):WaitForChild("Finishes"))
 local CameraViews = require(Client:WaitForChild("CameraViews"))
 local SteeringWheels = require(Client:WaitForChild("SteeringWheels"))
@@ -118,6 +119,24 @@ local WHEEL: Row = {
 		return SteeringWheels.current().id
 	end,
 	pick = SteeringWheels.set,
+}
+
+-- SUNSET's speed readouts (HudLab/SunsetSpeedos), while the owner compares
+-- them (2026-11-12: "do one with the odometer like this ... and one like
+-- this").
+local SPEEDO: Row = {
+	title = "SPEEDOMETER",
+	options = function()
+		local out: { Option } = {}
+		for _, sp in SunsetSpeedos.list do
+			table.insert(out, { id = sp.id, label = sp.name })
+		end
+		return out
+	end,
+	current = function()
+		return SunsetSpeedos.current().id
+	end,
+	pick = SunsetSpeedos.set,
 }
 
 local VERSION: Row = {
@@ -676,12 +695,16 @@ function Settings.new(shell: Page.Shell): Page.Page
 				end
 				Kit.list(column :: any, true, colGap)
 				segment(column, CAMERA, 1, driveInner, touch, scroll)
-				segment(column, WHEEL, 2, driveInner, touch, scroll)
 				if touch then
-					rows(column, VERSION, 3, touch, scroll)
+					-- A phone's: second, where a thumb finds it without scrolling.
+					segment(column, SPEEDO, 2, driveInner, touch, scroll)
 				end
-				switchRow(column, 4, "ARMS", CockpitArms.on, CockpitArms.set, touch, scroll)
-				switchRow(column, 5, "CLEAR UI", ClearUi.on, ClearUi.set, touch, scroll)
+				segment(column, WHEEL, 3, driveInner, touch, scroll)
+				if touch then
+					rows(column, VERSION, 4, touch, scroll)
+				end
+				switchRow(column, 5, "ARMS", CockpitArms.on, CockpitArms.set, touch, scroll)
+				switchRow(column, 6, "CLEAR UI", ClearUi.on, ClearUi.set, touch, scroll)
 
 				-- A PC's own: the key guide's form.
 				if not touch then
@@ -690,6 +713,7 @@ function Settings.new(shell: Page.Shell): Page.Page
 					pc.Size = UDim2.new(0, pcW, 1, 0)
 					Kit.list(pc, true, colGap)
 					rows(pc, DESK, 1, touch)
+					segment(pc, SPEEDO, 2, pcW, touch, nil)
 				end
 
 				paint()
@@ -717,7 +741,7 @@ function Settings.new(shell: Page.Shell): Page.Page
 		paint()
 	end
 	local player = Players.LocalPlayer
-	for _, name in { "HudVariant", "HudLayout", "HudDesk", CameraViews.ATTRIBUTE, ClearUi.ATTRIBUTE } do
+	for _, name in { "HudVariant", "HudLayout", "HudDesk", SunsetSpeedos.ATTRIBUTE, CameraViews.ATTRIBUTE, ClearUi.ATTRIBUTE } do
 		player:GetAttributeChangedSignal(name):Connect(paint)
 	end
 	return page

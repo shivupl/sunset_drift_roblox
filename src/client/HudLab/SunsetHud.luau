@@ -3,13 +3,8 @@
 -- picked off the HUD concepts on 2026-11-12, piece by piece
 -- (assets/generated/ui/hud; UI_SYSTEM.md "The driving HUD"):
 --
---   Speed   "this kind of positioned/shaped speedometer": a shallow arc of
---           thin ticks at the bottom middle, between the thumbs (a PC's in
---           the bottom right corner, clear of the key guide), and under
---           its crown KM/H, the speed, a hairline, the gear. The ticks are
---           the revs: lit up to the engine's, a taller sand-gold tick at
---           its edge, the redline's ticks sunset orange. Nothing behind any
---           of it.
+--   Speed   one of SunsetSpeedos' (BARS, DIAL, ARC: the owner's crops, to
+--           switch between in Settings).
 --   Score   "have the drift counter thing at the top here where the
 --           speedometer is in this image": a slanted dark block in the top
 --           row, between the row's tabs (TopBar) and the cash, up while a
@@ -37,11 +32,9 @@ local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"
 local HudLab = script.Parent
 local W = require(HudLab:WaitForChild("Widgets"))
 local Motion = require(HudLab:WaitForChild("Motion"))
-local LayoutD = require(HudLab:WaitForChild("LayoutD"))
 local R = require(HudLab:WaitForChild("Readouts"))
-local SunsetArt = require(HudLab:WaitForChild("SunsetArt"))
 local SunsetTop = require(HudLab:WaitForChild("SunsetTop"))
-local SunsetControls = require(HudLab:WaitForChild("SunsetControls"))
+local SunsetSpeedos = require(HudLab:WaitForChild("SunsetSpeedos"))
 local Desk = require(HudLab:WaitForChild("Desk"))
 local KeyGuide = require(HudLab:WaitForChild("KeyGuide"))
 local Client = HudLab.Parent
@@ -51,41 +44,6 @@ local TopBar = require(Client:WaitForChild("TopBar"))
 local SunsetHud = {}
 
 local K = {
-	-- The arc's width, a share of the screen's height (the canvas of its
-	-- art, ticks and margins: the ticks span 0.92 of it). On the owner's
-	-- phone (724 x 354 under the top bar) the thumbs' controls leave 333 px
-	-- between them; 0.76 is 269.
-	arcWidth = 0.76,
-	-- On a squarer screen (a tablet) the thumbs' controls stand closer
-	-- together: the arc narrows to the room between them, this much clear
-	-- of each (px), never under `arcMin` of the height.
-	arcClear = 10,
-	arcMin = 0.4,
-	-- A PC's arc stands in the bottom right corner, a little smaller (the
-	-- owner of the PC screen, 2026-10-14: "the odometer and stuff should go
-	-- on the right"): at the bottom middle its readout sat on the key guide,
-	-- which runs from the left to the middle of a 1078 px window.
-	arcWidthDesk = 0.6,
-	-- The whole instrument's height over its width: the arc's canvas
-	-- (200 of 1024) and the readout hanging under its crown.
-	box = 0.29,
-	-- The readout's row, a share of the instrument's height, and its
-	-- lettering as shares of the arc's width (the concept: the speed's
-	-- capitals 0.09 of the arc's chord, KM/H well under half that).
-	readH = 0.46,
-	speed = 0.118,
-	kmh = 0.05,
-	gear = 0.1,
-	-- Where the hairline between the speed and the gear stands along the
-	-- width: a little right of the middle, so "KM/H 128 | 3" reads centred.
-	divider = 0.6,
-	-- How see-through the unlit ticks are (lit ones are solid).
-	tickOff = 0.72,
-	redOff = 0.55,
-	-- The marker: a taller, thicker tick, in the canvas's pixels.
-	markW = 7,
-	markLen = 52,
-	maxRpm = 9000,
 	-- The score's block: its height is the cash's; these are shares of it.
 	points = 0.58, -- the points' lettering
 	chipH = 0.52, -- the multiplier's light block
@@ -129,166 +87,13 @@ local function edge(t: TextLabel)
 end
 
 ------------------------------------------------------------------------
--- The speed: the arc and the readout under its crown.
-------------------------------------------------------------------------
-
-local function speedo(root: Frame, touch: boolean): (v: any, dt: number) -> ()
-	local A = SunsetArt.arc
-	local box = W.frame(root, "Speedo")
-	box.AnchorPoint = Vector2.new(0.5, 1)
-	-- At the bottom middle; on a phone, in the room the thumbs' controls
-	-- leave (LayoutD.PLACES: the arrows on the left, the brake on the right).
-	local function fitBox()
-		local size = root.AbsoluteSize
-		local w = size.Y * K.arcWidth
-		local cx = size.X / 2
-		if touch then
-			local P = LayoutD.PLACES
-			local lo = size.Y * (P.steerX + 2 * P.big + P.gap) + K.arcClear
-			local hi = size.X - size.Y * (LayoutD.EDGE_R + (P.gasW + P.brakeW) * SunsetControls.PEDAL + P.gap) - K.arcClear
-			w = math.max(math.min(w, hi - lo), size.Y * K.arcMin)
-			cx = math.clamp(cx, lo + w / 2, math.max(lo + w / 2, hi - w / 2))
-		else
-			w = size.Y * K.arcWidthDesk
-			cx = size.X - size.Y * LayoutD.EDGE_R - w / 2
-		end
-		box.Size = UDim2.fromOffset(math.floor(w), math.floor(w * K.box))
-		box.Position = UDim2.new(0, math.floor(cx), 1 - LayoutD.EDGE_B, 0)
-	end
-	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitBox)
-	fitBox()
-
-	-- The arc's canvas, at its own shape.
-	local arc = W.frame(box, "Arc")
-	arc.Size = UDim2.fromScale(1, (A.h / A.w) / K.box)
-	local function layer(parent: Instance, name: string, image: string, color: Color3, alpha: number): ImageLabel
-		local i = Make.image(parent, name, image, color, alpha)
-		i.Size = UDim2.fromScale(1, 1)
-		i.ScaleType = Enum.ScaleType.Stretch
-		return i
-	end
-	layer(arc, "Off", SunsetArt.arcMain, Theme.color.text, K.tickOff)
-	local redOff = layer(arc, "RedOff", SunsetArt.arcRed, Theme.color.accent, K.redOff)
-	-- The lit part: the same ticks, solid, shown from the left up to the
-	-- revs. The arc is shallow, so a straight cut at the marker's foot is a
-	-- cut between two ticks.
-	local clip = W.frame(arc, "Lit")
-	clip.ClipsDescendants = true
-	clip.Size = UDim2.fromScale(0.01, 1)
-	local lit = W.frame(clip, "Canvas")
-	layer(lit, "On", SunsetArt.arcMain, Theme.color.text, 0)
-	layer(lit, "RedOn", SunsetArt.arcRed, Theme.color.accent, 0)
-	local mark = W.frame(arc, "Mark", Theme.color.gold, 0)
-	mark.AnchorPoint = Vector2.new(0.5, 0.5)
-	mark.Size = UDim2.fromScale(K.markW / A.w, K.markLen / A.h)
-	mark.ZIndex = 3
-
-	-- The readout.
-	local read = W.frame(box, "Read")
-	read.AnchorPoint = Vector2.new(0, 1)
-	read.Position = UDim2.fromScale(0, 1)
-	read.Size = UDim2.fromScale(1, K.readH)
-	local leftOf = W.frame(read, "Speed")
-	leftOf.Size = UDim2.fromScale(K.divider, 1)
-	local ll = Make.list(leftOf, false, 0)
-	ll.HorizontalAlignment = Enum.HorizontalAlignment.Right
-	ll.VerticalAlignment = Enum.VerticalAlignment.Top
-	local kmh = text(leftOf, "Kmh", Theme.type.label, Theme.color.gold)
-	kmh.Text = "KM/H"
-	kmh.LayoutOrder = 1
-	kmh.AutomaticSize = Enum.AutomaticSize.X
-	kmh.TextYAlignment = Enum.TextYAlignment.Bottom
-	edge(kmh)
-	local speed = text(leftOf, "Value", Theme.type.hero, Theme.color.text)
-	speed.LayoutOrder = 2
-	speed.AutomaticSize = Enum.AutomaticSize.X
-	speed.TextYAlignment = Enum.TextYAlignment.Bottom
-	edge(speed)
-	local bar = W.frame(read, "Divider", Theme.color.textDim, 0.25)
-	bar.AnchorPoint = Vector2.new(0.5, 1)
-	bar.Rotation = 13
-	local rightOf = W.frame(read, "Gear")
-	rightOf.Position = UDim2.fromScale(K.divider, 0)
-	rightOf.Size = UDim2.fromScale(1 - K.divider, 1)
-	local gear = text(rightOf, "Value", Theme.type.hero, Theme.color.gold)
-	gear.TextYAlignment = Enum.TextYAlignment.Bottom
-	edge(gear)
-	local gearScale = Instance.new("UIScale")
-	gearScale.Parent = gear
-
-	-- Sizes follow the instrument's width (the screen's height).
-	local function relayout()
-		local w = box.AbsoluteSize.X
-		local rowH = read.AbsoluteSize.Y
-		if w < 1 or rowH < 1 then
-			return
-		end
-		local sSpeed = math.max(12, math.floor(w * K.speed + 0.5))
-		local sKmh = math.max(8, math.floor(w * K.kmh + 0.5))
-		local sGear = math.max(10, math.floor(w * K.gear + 0.5))
-		local pad = math.floor(w * 0.022 + 0.5)
-		speed.TextSize = sSpeed
-		speed.Size = UDim2.fromOffset(0, rowH)
-		kmh.TextSize = sKmh
-		-- Small lettering sits lower in its line than big: lifted so the
-		-- two stand on one baseline.
-		kmh.Size = UDim2.fromOffset(0, rowH - math.floor((sSpeed - sKmh) * 0.19 + 0.5))
-		ll.Padding = UDim.new(0, math.floor(w * 0.02 + 0.5))
-		local lp = leftOf:FindFirstChildOfClass("UIPadding") or Instance.new("UIPadding")
-		lp.PaddingRight = UDim.new(0, pad)
-		lp.Parent = leftOf
-		gear.TextSize = sGear
-		gear.Position = UDim2.fromOffset(pad, 0)
-		gear.Size = UDim2.new(1, -pad, 0, rowH - math.floor((sSpeed - sGear) * 0.19 + 0.5))
-		bar.Size = UDim2.fromOffset(math.max(1, math.floor(w * 0.006 + 0.5)), math.floor(sSpeed * 0.72))
-		bar.Position = UDim2.new(K.divider, 0, 1, -math.floor(sSpeed * 0.2))
-	end
-	box:GetPropertyChangedSignal("AbsoluteSize"):Connect(relayout)
-	relayout()
-
-	local revs = Motion.spring(0, 5, 0.85)
-	local gearPop = Motion.spring(1, 6, 0.5)
-	local lastGear = 0
-	local lastSpeed = -1
-	return function(v: any, dt: number)
-		-- Revs to degrees along the arc.
-		local f = math.clamp(Motion.step(revs, v.rpm / K.maxRpm, dt), 0, 1)
-		local deg = A.from + (A.to - A.from) * f
-		local a = math.rad(deg)
-		local x = A.cx + A.r * math.sin(a)
-		local edgeX = math.clamp((x + A.tickW / 2 + 1) / A.w, 0.01, 1)
-		clip.Size = UDim2.fromScale(edgeX, 1)
-		lit.Size = UDim2.fromScale(1 / edgeX, 1)
-		-- The marker stands a little proud of the ticks, its foot level with theirs.
-		local mr = A.r + (K.markLen - 34) / 2
-		mark.Position = UDim2.fromScale((A.cx + mr * math.sin(a)) / A.w, (A.cy - mr * math.cos(a)) / A.h)
-		mark.Rotation = deg
-		local red = deg >= A.red
-		mark.BackgroundColor3 = if red then Theme.color.accent else Theme.color.gold
-		redOff.ImageTransparency = K.redOff
-
-		local kmhNow = math.clamp(math.floor(v.speed + 0.5), 0, 999)
-		if kmhNow ~= lastSpeed then
-			lastSpeed = kmhNow
-			speed.Text = tostring(kmhNow)
-		end
-		if v.gear ~= lastGear then
-			lastGear = v.gear
-			gear.Text = if v.gear == -1 then "R" elseif v.gear == 0 then "N" else tostring(v.gear)
-			Motion.kick(gearPop, 5)
-		end
-		gearScale.Scale = Motion.step(gearPop, 1, dt)
-	end
-end
-
-------------------------------------------------------------------------
 
 function SunsetHud.build(gui: ScreenGui, touch: boolean): any
 	gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 	local root = W.frame(gui, "SunsetHud")
 	root.Size = UDim2.fromScale(1, 1)
 
-	local updateSpeed = speedo(root, touch)
+	local updateSpeed = SunsetSpeedos.build(root, touch)
 	local guide: KeyGuide.Guide? = if touch then nil else KeyGuide.build(root, Desk.current().guide)
 
 	------------------------------------------------------------------

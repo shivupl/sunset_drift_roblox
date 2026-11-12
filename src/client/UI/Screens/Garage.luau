@@ -151,7 +151,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	head.Position = UDim2.fromOffset(if headRight then room.X - titleX else titleX, middle)
 	head.AutomaticSize = Enum.AutomaticSize.X
 	head.Size = UDim2.fromOffset(0, rowH)
-	Make.list(head, false, m.gap + 2, headRight)
+	Make.list(head, false, 4, headRight)
 	local title = Chrome.title(head, {
 		key = "garage.title",
 		height = rowH,
@@ -162,18 +162,33 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			end
 		end,
 	})
-	title.LayoutOrder = if headRight then 3 else 1
-	local carName = Make.text(head, "Car", "", if touch then Theme.type.title else Theme.type.hero)
-	carName.LayoutOrder = 2
+	title.LayoutOrder = if headRight then 2 else 1
+	-- The car and its drive on a block of their own beside the title: bare
+	-- lettering there stood on the car itself whenever the camera came in
+	-- close (the owner's phone, 2026-11-12, the exhaust's view).
+	local carBlock = Make.frame(head, "CarBlock")
+	carBlock.LayoutOrder = if headRight then 1 else 2
+	carBlock.AutomaticSize = Enum.AutomaticSize.X
+	carBlock.Size = UDim2.fromOffset(0, rowH)
+	Make.solid(carBlock)
+	local carBack = Make.slant(carBlock, "Back", rowH, Theme.color.block, Theme.alpha.block)
+	carBack.Size = UDim2.fromScale(1, 1)
+	local carRow = Make.frame(carBlock, "Row")
+	carRow.AutomaticSize = Enum.AutomaticSize.X
+	carRow.Size = UDim2.fromOffset(0, rowH)
+	local carLean = Make.lean(rowH)
+	Make.pad(carRow, 0, carLean + 6, 0, carLean + 6)
+	Make.list(carRow, false, m.gap, headRight)
+	local carName = Make.text(carRow, "Car", "", if touch then Theme.type.title else Theme.type.hero)
+	carName.LayoutOrder = if headRight then 2 else 1
 	carName.AutomaticSize = Enum.AutomaticSize.X
 	carName.Size = UDim2.fromOffset(0, rowH)
 	carName.TextTruncate = Enum.TextTruncate.None
-	local chip = Make.frame(head, "Drive", Theme.color.ground, Theme.alpha.panel)
-	chip.LayoutOrder = if headRight then 1 else 3
+	local chip = Make.frame(carRow, "Drive", Theme.color.panelHi, 0)
+	chip.LayoutOrder = if headRight then 1 else 2
 	chip.AutomaticSize = Enum.AutomaticSize.X
 	chip.Size = UDim2.fromOffset(0, math.floor(rowH * 0.46))
-	Make.corner(chip, Theme.radius.pill)
-	Make.stroke(chip, Theme.color.line, Theme.stroke.hair, 0)
+	Make.corner(chip, Theme.radius.sm)
 	Make.pad(chip, 0, 9, 0, 9)
 	local chipText = Make.text(chip, "Text", "", Theme.type.small)
 	chipText.AutomaticSize = Enum.AutomaticSize.X
@@ -220,8 +235,11 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	scroll.Name = "Scroll"
 	scroll.BackgroundTransparency = 1
 	scroll.BorderSizePixel = 0
-	scroll.Position = UDim2.fromOffset(m.gap, 0)
-	scroll.Size = UDim2.new(1, -2 * m.gap, 1, 0)
+	-- The row's window stops short of the strip's far end, where MORE stands.
+	local moreW = if touch then 26 else 30
+	local windowW = rowW - 2 * m.gap - moreW
+	scroll.Position = UDim2.fromOffset(if rtl then m.gap + moreW else m.gap, 0)
+	scroll.Size = UDim2.fromOffset(windowW, stripH)
 	scroll.ScrollingDirection = Enum.ScrollingDirection.X
 	scroll.AutomaticCanvasSize = Enum.AutomaticSize.X
 	scroll.CanvasSize = UDim2.new()
@@ -244,6 +262,43 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			Motion.play(scroll, Theme.motion.panel, { CanvasPosition = Vector2.new(to, 0) })
 		end
 	end)
+
+	-- MORE: the row's far end, a › while there are cards past the window (a
+	-- tap brings the next ones in). The cards are fitted so the window holds
+	-- a whole number of them: a card cut in half by the strip's edge read as
+	-- the row overflowing (the owner's phone, 2026-11-12), and this says
+	-- "there are more" in its place.
+	local more = Instance.new("TextButton")
+	more.Name = "More"
+	more.AutoButtonColor = false
+	more.BackgroundTransparency = 1
+	more.Text = if rtl then "‹" else "›"
+	more.FontFace = Theme.type.hero.font
+	more.TextSize = if touch then 30 else 34
+	more.TextColor3 = Theme.color.text
+	more.AnchorPoint = Vector2.new(if rtl then 0 else 1, 0)
+	more.Position = UDim2.new(if rtl then 0 else 1, 0, 0, 0)
+	more.Size = UDim2.new(0, moreW + m.gap, 1, -6)
+	more.Parent = strip
+	local function paintMore()
+		local past = scroll.AbsoluteCanvasSize.X - scroll.AbsoluteSize.X - scroll.CanvasPosition.X
+		more.Visible = past > 4
+	end
+	scroll:GetPropertyChangedSignal("CanvasPosition"):Connect(paintMore)
+	scroll:GetPropertyChangedSignal("AbsoluteCanvasSize"):Connect(paintMore)
+	scroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(paintMore)
+	more.Activated:Connect(function()
+		local max = math.max(scroll.AbsoluteCanvasSize.X - scroll.AbsoluteSize.X, 0)
+		local to = math.clamp(scroll.CanvasPosition.X + scroll.AbsoluteSize.X, 0, max)
+		Motion.play(scroll, Theme.motion.panel, { CanvasPosition = Vector2.new(to, 0) })
+	end)
+	-- A card's width so that a whole number of them fills the window: the
+	-- nearest count to what `base` wide cards would give.
+	local function fitted(base: number): number
+		local inner = windowW - 12 -- the scroll's own padding
+		local count = math.max(1, math.floor((inner + m.gap) / (base + m.gap) + 0.35))
+		return math.floor((inner - (count - 1) * m.gap) / count)
+	end
 
 	-- Over the row: the sub-tabs, a note, and SHOP PLATES at the far end.
 	local subY = stripY - m.gap - m.subH
@@ -370,7 +425,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		note.Size = UDim2.fromOffset(math.max(right - left, 0), m.subH)
 
 		for i, e in ctx.entries() do
-			local w = if e.shape == "car" then math.floor(m.cardW * CAR) elseif e.shape == "wide" then math.floor(m.cardW * WIDE) else m.cardW
+			local w = fitted(if e.shape == "car" then math.floor(m.cardW * CAR) elseif e.shape == "wide" then math.floor(m.cardW * WIDE) else m.cardW)
 			local card = ItemCard.new(scroll, {
 				width = w,
 				height = m.cardH,
@@ -446,6 +501,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local drive = ctx.carDrive()
 		chip.Visible = drive ~= ""
 		chipText.Text = drive
+		carBlock.Visible = carName.Text ~= ""
 	end
 
 	-- Scrolls `key`'s card into the row's window.
@@ -724,9 +780,14 @@ local function buildSide(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local tiles: { Tile } = {}
 	local n = math.max(#ctx.tabs, 1)
 	local railGap = 3
-	local tileH = math.min(m.railTile, math.floor((room.Y - 8 - (n - 1) * railGap) / n))
+	-- From under the top to the action's foot, the same margin from the
+	-- screen's bottom edge as the action keeps: on the owner's phone the gui
+	-- runs to the very edge, and a rail fitted to its whole height put the
+	-- last tile's word on the glass's rim (2026-11-12).
+	local railRoom = room.Y - bodyY - m.foot
+	local tileH = math.min(m.railTile, math.floor((railRoom - (n - 1) * railGap) / n))
 	local railX = panelX - m.rail
-	local railY = math.floor((room.Y - (n * tileH + (n - 1) * railGap)) / 2)
+	local railY = bodyY + math.floor((railRoom - (n * tileH + (n - 1) * railGap)) / 2)
 	local rail = Make.frame(root, "Rail")
 	rail.Position = UDim2.fromOffset(railX, railY)
 	rail.Size = UDim2.fromOffset(m.rail + 10, n * tileH + (n - 1) * railGap)

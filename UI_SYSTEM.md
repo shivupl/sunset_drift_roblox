@@ -1072,6 +1072,13 @@ frames, picked by touch (`GaragePanel.layout`):
   through a notch's strip (`ClipToDeviceSafeArea` off), its cards do not grow
   when picked (`ItemCard`'s `still`: grown, one ran over its neighbours), and
   a category with nothing for the sub-tabs' row gives that row to the grid.
+- Fixed from the owner's phone, 2026-11-12 ("fix the overflowing here"): in
+  the first frame the row's cards are fitted so a whole number fills its
+  window, with a › at its end while there are more (a card cut by the
+  strip's edge read as overflow), and the car's name and drive stand on a
+  block of their own beside the title (bare, they sat on the car whenever
+  the camera came in close); in the side panel the rail stops at the
+  action's foot (it ran to the glass's edge).
 - While the owner compares them a phone keeps both (2026-11-12: "put both
   this one and the previous one for me to swithc between in the mean time"):
   LAYOUT (a dark block on the left under Roblox's buttons in the side panel,
@@ -1207,6 +1214,14 @@ the pieces the owner picked off the HUD concepts on 2026-11-12, one crop each
   (`K.arcWidth`, `K.arcMin`). A PC's stands in the bottom right corner
   (`K.arcWidthDesk`): at the bottom middle its readout sat on the key guide,
   and the owner wanted a PC's dial on the right (2026-10-14).
+  The owner then asked for two more to compare (2026-11-12: "do one with the
+  odometer like this ... and one like this", two crops): `SunsetSpeedos`
+  holds all three, picked in Settings' SPEEDOMETER row (attribute
+  `HudSpeedo`). BARS, the one a player gets: a half ring of thick bars over
+  the pedals on the right, the speed large inside it, the gear on a light
+  slanted chip. DIAL: a small round dial at the bottom middle, cut by the
+  screen's foot, a needle for the revs, the gear in a ring at its hub, the
+  speed beside it with its empty places dimmed. ARC: the first.
 - **Top row** ("top menu like this ... with a camera icon also for views"):
   flat dark slanted blocks inside a hairline, STORE, GARAGE and EXIT as
   words, the gear, a camera (the driving views, back on a phone's row), the

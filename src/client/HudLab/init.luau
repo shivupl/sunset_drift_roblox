@@ -478,7 +478,8 @@ local function frame()
 	if shown then
 		local f = finish()
 		local ver = version()
-		local key = f.id .. ":" .. ver.id .. (if isTouch() then ":touch" else ":desk:" .. Desk.current().id)
+		-- And SUNSET's speed readout (SunsetSpeedos): a new pick builds it.
+		local key = f.id .. ":" .. ver.id .. ":" .. tostring(player:GetAttribute("HudSpeedo")) .. (if isTouch() then ":touch" else ":desk:" .. Desk.current().id)
 		if hudFor ~= key then
 			dropHud()
 			local g = newGui("HajwalaHudLab", 6)

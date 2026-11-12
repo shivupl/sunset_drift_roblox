@@ -8,6 +8,8 @@ return {
 	pedalBrake = "rbxassetid://122650201800219", -- pedal_brake, 640x404: a plate with slanted slots
 	arcMain = "rbxassetid://101985127111190", -- arc_main, 1024x200: the start bar and the ticks up to the redline
 	arcRed = "rbxassetid://76421597840300", -- arc_red, 1024x200: the redline's ticks, on the same canvas
+	gaugeMain = "rbxassetid://75889944412551", -- gauge_main, 512: the round dial's rim and ticks, -140 to 50 degrees
+	gaugeRed = "rbxassetid://90729076982477", -- gauge_red, 512: its redline, 50 to 100 degrees, same canvas
 	-- The arc as hud_art.swift draws it, in its canvas's pixels (y down):
 	-- tick centres on a circle of radius `r` about (cx, cy), from `from` to
 	-- `to` degrees off straight up; the redline's ticks start at `red`.

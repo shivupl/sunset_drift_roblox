@@ -13,6 +13,8 @@
 // pedal_brake.png  640 x 404   a plate with four slanted slots and corner rivets
 // arc_main.png     1024 x 200  the arc's start bar and its ticks up to the redline
 // arc_red.png      1024 x 200  the redline's ticks, on the same canvas
+// gauge_main.png   512 x 512   the round dial's rim and ticks, -140 to 50 degrees
+// gauge_red.png    512 x 512   its redline, 50 to 100 degrees, on the same canvas
 //
 // The arc: tick centres on a circle of radius ARC_R about (512, ARC_CY),
 // y down, from -29 to 29 degrees off straight up. SunsetArt.arc repeats
@@ -113,3 +115,30 @@ canvas(1024, 200, { ctx in
 		tick(ctx, d)
 	}
 }, "arc_red.png")
+
+// The round dial (SunsetSpeedos "dial"; the owner's crop of 2026-11-12, a
+// thin rim over small ticks with a warm end): a rim on a circle of radius
+// 236 about the canvas's middle and ticks just inside it every ten degrees,
+// from -140 to 100 degrees off straight up; the last fifty are the redline.
+func gauge(_ ctx: CGContext, _ from: Double, _ to: Double) {
+	let c = CGPoint(x: 256, y: 256)
+	ctx.setLineWidth(6)
+	ctx.setLineCap(.butt)
+	// y is down here, so angles run clockwise as on a dial.
+	ctx.addArc(center: c, radius: 236, startAngle: (from - 90) * Double.pi / 180, endAngle: (to - 90) * Double.pi / 180, clockwise: false)
+	ctx.strokePath()
+	var d = (from / 10).rounded(.up) * 10
+	while d <= to + 0.01 {
+		if d > from + 0.01 || from == -140 {
+			let a = d * Double.pi / 180
+			ctx.saveGState()
+			ctx.translateBy(x: c.x + 208 * sin(a), y: c.y - 208 * cos(a))
+			ctx.rotate(by: a)
+			ctx.fill(CGRect(x: -2, y: -11, width: 4, height: 22))
+			ctx.restoreGState()
+		}
+		d += 10
+	}
+}
+canvas(512, 512, { ctx in gauge(ctx, -140, 50) }, "gauge_main.png")
+canvas(512, 512, { ctx in gauge(ctx, 50, 100) }, "gauge_red.png")
