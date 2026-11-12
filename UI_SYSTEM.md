@@ -958,6 +958,55 @@ visit). In Studio a SKIP button takes the default car, since every Play there
 is a new profile. The daily case's pill waits until the welcome is done. The
 four Arabic phrases on it are the builder's and want a native speaker's eye.
 
+## Garage and store presentation (2026-11-11)
+
+The owner: "work more on the UI as a whole including garage, store ... reffer
+to ... Garage store presentation" (`ref/garage-store-presentation.md`). What
+of it is built, in the look the screens already have (no new palette: the two
+restyles before it were turned down):
+
+- **REV** (`Garage/Rev.luau`). A held button at the foot of the garage on every
+  category, beside EXIT and away from BUY; a PC holds R. The turntable car's
+  engine climbs in its own loops at the level of the exhaust showing (bought
+  or only tried on), the view's lights rise with it, and letting go from high
+  revs fires that exhaust's pops and flames. Tapping a tip or a flame revs the
+  car once by itself. The tap-once REV on the EXHAUST row went.
+- **A part going on** (`Garage/SwapFx.luau`). Whenever an item shows on the car
+  (tried on, fitted, bought): its own sound (spray for paint and tint, a switch
+  for lamps, the wrench for wheels and exhaust), a light across the part,
+  sparks, and the car's outline flashing and fading. The look itself is on at
+  once; a newer tap replaces the lights, so browsing never waits.
+- **The reveal** (`src/client/Reveal.luau`). After the server says a thing is
+  yours (a garage purchase, a store purchase, a Robux grant arriving, the daily
+  case), a card of it comes up by tier: the screen dims, a glow in the tier's
+  colour builds while a sealed card shakes, then it opens with the item, a
+  light crosses it, sparks fly and the name pops. Common and uncommon are short
+  and let taps through; rare and up take a tap to jump and another to dismiss.
+  A tier seen before plays shorter. An epic or better bought in the garage is
+  answered by the car: a rev and its pops.
+- **Tier marks.** A tier is told by its shape as well as its colour
+  (`Reveal.mark`): a dot (common), a ring (uncommon), a diamond (rare), a star
+  (epic), a sun (legendary).
+- **The daily case** is a sealed toolbox on the stage. OPEN shakes it, the lid
+  goes, and the drop's reveal plays. The reel that spun and landed went (the
+  reference: "Never use a slot-machine or wheel visual"). The welcome's plate
+  roll keeps its reel: the owner asked for that roll and liked it.
+- **Not enough cash.** BUY on the confirm sheet shakes the sheet with the error
+  sound; the line already reads "Short N" in red.
+- **The smoke wipe.** Entering and leaving the garage, tyre smoke rolls across
+  as the screen darkens and on out as it clears (`GarageConfig.wipe`).
+- **Leaving with something tried on** says it came off.
+
+Under Reduce Motion: no smoke, no sparks, no passing light, no shake; the
+outline, the card and the sounds stay.
+
+Not taken from the reference, and why: its palette and plate-shaped frames (a
+third restyle; the owner's call), flavour text on item cards (no small lines),
+one-tap buying with hold-to-confirm (the confirm sheet is the owner's rule of
+2026-09-28), a 40 degree lens (the bay's walls: `GarageConfig.fovDeg`), its tab
+list, mood switch, build presets, right-to-left mirroring and the car on a lift
+outside for others to see. TUNING.md "Garage presentation" has the numbers.
+
 ## Don'ts
 
 - No literal `Color3`, font or size in UI code: read `UITheme`.

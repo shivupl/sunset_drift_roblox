@@ -42,6 +42,7 @@ local Parts = require(Looks:WaitForChild("Parts"))
 local ItemArt = require(Looks:WaitForChild("ItemArt"))
 local Page = require(script.Parent:WaitForChild("Page"))
 local Shelf = require(script.Parent:WaitForChild("Shelf"))
+local Reveal = require(Client:WaitForChild("Reveal"))
 
 local Today = {}
 
@@ -264,6 +265,25 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 		}
 	end
 
+	-- Just bought (the server said "done", or a Robux grant landed): the
+	-- next shelf celebrates its card, and its reveal plays by tier
+	-- (Reveal; a set's is its best item's, rare at least).
+	local function won(key: string)
+		bought = key
+		local set = if string.sub(key, 1, #SET) == SET then Store.set(string.sub(key, #SET + 1)) else nil
+		if set then
+			Reveal.show({ tier = Reveal.top(set.items, "rare"), name = set.name, draw = setEntry(set).draw })
+			return
+		end
+		local item = CosmeticsConfig.find(key)
+		if item then
+			Reveal.item(key, itemEntry(item).draw)
+		end
+	end
+	-- A Robux purchase sent to Roblox's prompt: revealed when the grant
+	-- arrives (the Cosmetics attribute), never before (ref §8.1).
+	local pending: string? = nil
+
 	local function caseEntry(): Types.Entry
 		return {
 			key = CASE,
@@ -341,13 +361,14 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 	-- Studio, one that does not yet is granted by the server's test grant.
 	local function buyRobux(id: string, productId: number, name: string)
 		if productId ~= 0 then
+			pending = if Store.set(id) then SET .. id else id
 			MarketplaceService:PromptProductPurchase(player, productId)
 			return
 		end
 		task.spawn(function()
 			local status = shopAction("testBuy", id)
 			if status == "done" then
-				bought = if Store.set(id) then SET .. id else id
+				won(if Store.set(id) then SET .. id else id)
 				shell.sound("buy")
 				shell.toast(`Studio: {name} granted (no Robux)`, "done")
 			else
@@ -504,9 +525,8 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 				}, function()
 					local status = shopAction("buySet", set.id)
 					if status == "done" then
-						bought = SET .. set.id
+						won(SET .. set.id)
 						shell.sound("buy")
-						shell.toast(`Bought {set.name}`, "done")
 					else
 						failed(status)
 					end
@@ -532,9 +552,8 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 				}, function()
 					local status = cosmeticsAction("buy", item.id)
 					if status == "done" then
-						bought = item.id
+						won(item.id)
 						shell.sound("buy")
-						shell.toast(`Bought {item.name}`, "done")
 					else
 						failed(status)
 					end
@@ -880,6 +899,15 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 	end)
 	for _, name in { "Cosmetics", "Wishlist", "PassVip", "CaseLast" } do
 		player:GetAttributeChangedSignal(name):Connect(function()
+			-- The Robux purchase waited for has been granted.
+			local p = pending
+			if p and name == "Cosmetics" then
+				local set = if string.sub(p, 1, #SET) == SET then Store.set(string.sub(p, #SET + 1)) else nil
+				if (set and #Store.setMissing(set, owns) == 0) or (not set and owns(p)) then
+					pending = nil
+					won(p)
+				end
+			end
 			if shell.showing() == "today" then
 				if name ~= "PassVip" then
 					shell.fill()

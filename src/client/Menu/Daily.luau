@@ -7,9 +7,13 @@
 --   * CASE: the week's streak across the stage (day 7 is Rare or better),
 --     today's odds by tier down the column (shown though a free case need
 --     not show them: a case players trust), and OPEN. The server rolls
---     (CaseService); here a reel spins and lands on what it rolled, then
---     the drop: its tier, NEW or the scrap a duplicate gave, the VIP's cash,
---     and PUT IT ON MY CAR when you are driving.
+--     (CaseService); here the sealed case shakes, its lid goes, and what it
+--     rolled comes up as a reveal by its tier (client Reveal), then the
+--     drop: its tier, NEW or the scrap a duplicate gave, the VIP's cash,
+--     and PUT IT ON MY CAR when you are driving. Until 2026-11-11 a reel
+--     spun and landed on the drop; ref/garage-store-presentation.md §9:
+--     "Never use a slot-machine or wheel visual", and a sealed toolbox in
+--     its place.
 --   * SCRAP: every item the case holds with what it costs in scrap; one not
 --     owned and affordable crafts on a second tap (nothing is spent from a
 --     single tap).
@@ -27,10 +31,14 @@ local CosmeticsConfig = require(Shared:WaitForChild("CosmeticsConfig"))
 
 local Client = script.Parent.Parent
 local Kit = require(Client:WaitForChild("CarPicker"):WaitForChild("Kit"))
+local Art = require(Client:WaitForChild("CarPicker"):WaitForChild("Art"))
 local Looks = Client:WaitForChild("Garage"):WaitForChild("Looks")
 local Types = require(Looks:WaitForChild("Types"))
 local Parts = require(Looks:WaitForChild("Parts"))
 local Page = require(script.Parent:WaitForChild("Page"))
+local ItemArt = require(Looks:WaitForChild("ItemArt"))
+local Reveal = require(Client:WaitForChild("Reveal"))
+local GarageConfig = require(Shared:WaitForChild("GarageConfig"))
 
 local Daily = {}
 
@@ -39,10 +47,9 @@ local VIEWS: { Types.ViewDef } = {
 	{ id = "scrap", label = "SCRAP" },
 }
 
--- The reel: this many tiles, the drop near the end, spinning this long.
-local REEL_TILES = 40
-local REEL_WIN_AT = 34
-local REEL_SECONDS = 3.6
+-- The reveal can be tapped away; if it never reports back, the page stops
+-- waiting for it after this.
+local REVEAL_WAIT = 8
 -- The craft's second tap must come within this.
 local ARM_SECONDS = 3
 
@@ -270,16 +277,39 @@ function Daily.new(shell: Page.Shell, remotes: Folder): Page.Page
 			scrap = tonumber(reply.scrap) or 0,
 			cash = tonumber(reply.cash) or 0,
 		}
+		-- The server has rolled and granted: the case shakes and opens, then
+		-- the drop's reveal by tier. Nothing here changes what was won.
 		local spin = stageSpin
 		if spin then
 			spin(d)
-			task.wait(REEL_SECONDS + 0.2)
+			task.wait(GarageConfig.reveal.boxSeconds)
+		end
+		shell.sound("buy")
+		local gone = false
+		local item = CosmeticsConfig.find(d.item)
+		Reveal.show({
+			tier = d.tier,
+			name = itemName(d.item),
+			line = if d.duplicate then `DUPLICATE  +{d.scrap} SCRAP` else nil,
+			round = item ~= nil and (item.category == "paint" or item.category == "tint" or item.category == "rims" or item.category == "head" or item.category == "tail"),
+			draw = function(tile: Frame)
+				if item then
+					local neutral = Color3.fromRGB(228, 226, 220)
+					ItemArt.draw(tile, item, { factory = neutral, paint = neutral, touch = shell.touch() })
+				else
+					swatch(tile, d.item)
+				end
+			end,
+			onDone = function()
+				gone = true
+			end,
+		})
+		local t0 = os.clock()
+		while not gone and os.clock() - t0 < REVEAL_WAIT do
+			task.wait(0.05)
 		end
 		rolling = false
 		drop = d
-		shell.sound("buy")
-		local extra = if d.duplicate then ` (duplicate: +{d.scrap} scrap)` else ""
-		shell.toast(`{tierName(d.tier)}: {itemName(d.item)}{extra}`, "done")
 		shell.refresh()
 	end
 
@@ -503,80 +533,132 @@ function Daily.new(shell: Page.Shell, remotes: Folder): Page.Page
 				boxes[i] = b
 			end
 
-			-- The reel: a clipped window, a marker down its middle.
+			-- The case: a sealed toolbox in the middle of the stage, its lid
+			-- on while today's is unopened. OPEN shakes it and the lid goes
+			-- (stageSpin), then the drop's reveal plays over the screen.
 			local tileW = if touch then 64 else 84
-			local window = Kit.frame(holder, "Reel", Color3.fromHex("#15120C"), 0.2)
-			window.AnchorPoint = Vector2.new(0.5, 0.5)
-			window.Position = UDim2.fromScale(0.5, 0.56)
-			window.Size = UDim2.new(0.92, 0, 0, tileW + 16)
-			window.ClipsDescendants = true
-			Kit.corner(window, 10)
-			local track = Kit.frame(window, "Track")
-			track.Size = UDim2.fromOffset(REEL_TILES * (tileW + 8), tileW)
-			track.Position = UDim2.fromOffset(0, 8)
-			local marker = Kit.frame(window, "Marker", Parts.C.sodium, 0)
-			marker.AnchorPoint = Vector2.new(0.5, 0)
-			marker.Position = UDim2.fromScale(0.5, 0)
-			marker.Size = UDim2.new(0, 3, 1, 0)
-			marker.ZIndex = 5
+			-- As wide as the stage lets it be, within reason: 2.5 tiles was
+			-- small in a PC's stage (seen 2026-11-11).
+			local stageW = frame.AbsoluteSize.X
+			local caseW = math.floor(math.clamp(if stageW > 0 then stageW * 0.62 else tileW * 3, tileW * 2.2, tileW * 4.2))
+			local caseH = math.floor(caseW * 0.5)
+			local box = Kit.frame(holder, "Box")
+			box.AnchorPoint = Vector2.new(0.5, 0.5)
+			box.Position = UDim2.fromScale(0.5, 0.56)
+			box.Size = UDim2.fromOffset(caseW, caseH + math.floor(caseH * 0.5))
+			local body = Kit.frame(box, "Body", Color3.new(1, 1, 1), 0)
+			body.AnchorPoint = Vector2.new(0.5, 1)
+			body.Position = UDim2.fromScale(0.5, 1)
+			body.Size = UDim2.fromOffset(caseW, caseH)
+			Kit.corner(body, 10)
+			Kit.gradient(body, Color3.fromHex("#4A3A1E"), Color3.fromHex("#241C10"))
+			Kit.stroke(body, Parts.C.sodium, 1.5, 0.45)
+			-- A band across it and the latch on the band.
+			local band = Kit.frame(body, "Band", Color3.new(0, 0, 0), 0.72)
+			band.Position = UDim2.fromScale(0, 0.42)
+			band.Size = UDim2.new(1, 0, 0, math.max(3, math.floor(caseH * 0.07)))
+			local latch = Kit.frame(body, "Latch", Parts.C.sodium, 0)
+			latch.AnchorPoint = Vector2.new(0.5, 0)
+			latch.Position = UDim2.new(0.5, 0, 0, -2)
+			latch.Size = UDim2.fromOffset(math.floor(caseW * 0.14), math.floor(caseH * 0.3))
+			Kit.corner(latch, 4)
+			local lid = Kit.frame(box, "Lid", Color3.new(1, 1, 1), 0)
+			lid.AnchorPoint = Vector2.new(0.5, 1)
+			local lidHome = UDim2.new(0.5, 0, 1, -caseH + 4)
+			lid.Position = lidHome
+			lid.Size = UDim2.fromOffset(caseW + 10, math.floor(caseH * 0.3))
+			Kit.corner(lid, 8)
+			Kit.gradient(lid, Color3.fromHex("#6A532B"), Color3.fromHex("#3A2D18"))
+			Kit.stroke(lid, Parts.C.sodium, 1.5, 0.3)
+			-- The handle: a hoop over the lid.
+			local handle = Kit.frame(box, "Handle")
+			handle.AnchorPoint = Vector2.new(0.5, 1)
+			handle.Position = UDim2.new(0.5, 0, 1, -caseH - math.floor(caseH * 0.26))
+			handle.Size = UDim2.fromOffset(math.floor(caseW * 0.3), math.floor(caseH * 0.22))
+			Kit.corner(handle, 8)
+			Kit.stroke(handle, Color3.fromHex("#6A532B"), 3, 0)
+			handle.ZIndex = 0
+			local glowIn = Kit.image(box, "Glow", Art.spot, Parts.C.sodium, 1)
+			glowIn.AnchorPoint = Vector2.new(0.5, 0.5)
+			glowIn.Position = UDim2.new(0.5, 0, 1, -caseH)
+			glowIn.Size = UDim2.fromOffset(caseW, caseW)
+			glowIn.ZIndex = 0
 
-			local function fillTrack(win: Drop?)
-				for _, c in track:GetChildren() do
-					c:Destroy()
-				end
-				local rng = Random.new()
-				local _, d = nextDay()
-				local odds = Cases.odds(if win then Cases.cycleDay(math.max(state().streak, 1)) else d)
-				for i = 1, REEL_TILES do
-					local id: string?
-					if win and i == REEL_WIN_AT then
-						id = win.item
-					else
-						id = Cases.pick(Cases.rollTier(odds, rng:NextNumber()), rng:NextNumber())
-					end
-					local t = Kit.frame(track, `T{i}`, Color3.new(0, 0, 0), 0)
-					t.Position = UDim2.fromOffset((i - 1) * (tileW + 8), 0)
-					t.Size = UDim2.fromOffset(tileW, tileW)
-					Kit.corner(t, 8)
-					if id then
-						swatch(t, id)
-						local label = Kit.text(t, "Name", itemName(id), if touch then 8 else 10, Enum.FontWeight.Bold, false, Kit.C.text)
-						label.AnchorPoint = Vector2.new(0, 1)
-						label.Position = UDim2.new(0, 3, 1, -2)
-						label.Size = UDim2.new(1, -6, 0, if touch then 20 else 24)
-						label.TextWrapped = true
-						label.TextStrokeTransparency = 0.4
-					end
-				end
+			local openToken = 0
+			-- Sealed (today's is unopened) or open and empty.
+			local function setSealed(sealed: boolean)
+				openToken += 1
+				box.Rotation = 0
+				box.Position = UDim2.fromScale(0.5, 0.56)
+				lid.Position = lidHome
+				lid.Rotation = 0
+				lid.Visible = sealed
+				handle.Visible = sealed
+				latch.Visible = sealed
+				glowIn.ImageTransparency = 1
+				body.BackgroundTransparency = if sealed then 0 else 0.35
 			end
 
-			-- The drop's word under the reel.
+			stageSpin = function(d: Drop)
+				setSealed(true)
+				local mine = openToken
+				local seconds = GarageConfig.reveal.boxSeconds
+				local c = tierColor(d.tier)
+				glowIn.ImageColor3 = c
+				local okCalm, isCalm = pcall(function(): boolean
+					return game:GetService("GuiService").ReducedMotionEnabled
+				end)
+				local calm = okCalm and isCalm
+				task.spawn(function()
+					local t0 = os.clock()
+					local rng = Random.new()
+					while openToken == mine and box.Parent do
+						local a = (os.clock() - t0) / seconds
+						if a >= 1 then
+							break
+						end
+						if not calm then
+							-- Harder as it comes to the end.
+							local r = 1 + 4 * a
+							box.Rotation = rng:NextNumber(-r, r) * 0.6
+							box.Position = UDim2.new(0.5, rng:NextNumber(-r, r), 0.56, rng:NextNumber(-r, r))
+						end
+						glowIn.ImageTransparency = 1 - 0.5 * a
+						task.wait()
+					end
+					if openToken ~= mine or not box.Parent then
+						return
+					end
+					-- The lid goes: up, turning, away.
+					box.Rotation = 0
+					box.Position = UDim2.fromScale(0.5, 0.56)
+					latch.Visible = false
+					handle.Visible = false
+					body.BackgroundTransparency = 0.35
+					local out = TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+					TweenService:Create(lid, out, { Position = lidHome + UDim2.fromOffset(caseW * 0.2, -caseH * 1.3), Rotation = 24, BackgroundTransparency = 1 }):Play()
+					TweenService:Create(glowIn, out, { Size = UDim2.fromOffset(caseW * 2.2, caseW * 2.2), ImageTransparency = 1 }):Play()
+					task.delay(0.36, function()
+						if openToken == mine and lid.Parent then
+							lid.Visible = false
+							lid.BackgroundTransparency = 0
+							glowIn.Size = UDim2.fromOffset(caseW, caseW)
+						end
+					end)
+				end)
+			end
+
+			-- The drop's word under the case.
 			local result = Kit.text(holder, "Result", "", if touch then 14 else 18, Enum.FontWeight.Heavy, true, Kit.C.text)
 			result.AnchorPoint = Vector2.new(0.5, 0)
-			result.Position = UDim2.new(0.5, 0, 0.56, math.floor(tileW / 2) + 18)
+			result.Position = UDim2.new(0.5, 0, 0.56, math.floor(caseH * 0.75) + 10)
 			result.Size = UDim2.new(1, -16, 0, if touch then 32 else 42)
 			result.TextWrapped = true
 			result.TextTruncate = Enum.TextTruncate.None
 			result.TextXAlignment = Enum.TextXAlignment.Center
 			result.RichText = true
 
-			fillTrack(nil)
-			track.Position = UDim2.new(0.5, -math.floor(tileW / 2) - 2 * (tileW + 8), 0, 8)
-
-			stageSpin = function(d: Drop)
-				fillTrack(d)
-				local startX = -math.floor(tileW / 2)
-				track.Position = UDim2.new(0.5, startX, 0, 8)
-				-- A little short of dead centre, as a real reel lands.
-				local jitter = Random.new():NextInteger(-math.floor(tileW * 0.3), math.floor(tileW * 0.3))
-				local endX = startX - (REEL_WIN_AT - 1) * (tileW + 8) + jitter
-				TweenService:Create(
-					track,
-					TweenInfo.new(REEL_SECONDS, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
-					{ Position = UDim2.new(0.5, endX, 0, 8) }
-				):Play()
-				result.Text = ""
-			end
+			setSealed(ready())
 
 			local function paintWeek()
 				local open = ready()
@@ -605,6 +687,10 @@ function Daily.new(shell: Page.Shell, remotes: Folder): Page.Page
 				refresh = function()
 					paintWeek()
 					local d = drop
+					-- Sealed again once a new day's case is ready.
+					if not rolling and not d and ready() and not lid.Visible then
+						setSealed(true)
+					end
 					if d and not rolling then
 						local c = tierColor(d.tier):ToHex()
 						local tail = if d.duplicate then `duplicate · +{d.scrap} scrap` else "NEW · yours for every car"

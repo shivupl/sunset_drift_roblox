@@ -106,11 +106,13 @@ local PlateStyles = require(Shared:WaitForChild("PlateStyles"))
 local Client = script.Parent.Parent
 local UIKit = require(Client:WaitForChild("UIKit"))
 local CarCosmetics = require(Client:WaitForChild("CarCosmetics"))
-local ExhaustPops = require(Client:WaitForChild("ExhaustPops"))
+local Reveal = require(Client:WaitForChild("Reveal"))
 local SpawnMenu = require(Client:WaitForChild("SpawnMenu"))
 local CarArt = require(Client:WaitForChild("CarPicker"):WaitForChild("Art"))
 local GarageView = require(script.Parent:WaitForChild("GarageView"))
 local GarageSounds = require(script.Parent:WaitForChild("GarageSounds"))
+local Rev = require(script.Parent:WaitForChild("Rev"))
+local SwapFx = require(script.Parent:WaitForChild("SwapFx"))
 local Looks = script.Parent:WaitForChild("Looks")
 local Types = require(Looks:WaitForChild("Types"))
 local Parts = require(Looks:WaitForChild("Parts"))
@@ -249,8 +251,6 @@ local press: Press? = nil
 local sheet: Sheet? = nil
 local lastApplied: string? = nil
 local modalBefore = false
--- REV's last burst runs until this os.clock(); taps before then do nothing.
-local revUntil = 0
 -- Each category's sub-tab (GarageConfig.views), for this visit.
 local subTab: { [string]: string } = {}
 -- The cash as shown, and where it is heading: it counts down after a
@@ -1000,15 +1000,34 @@ local function sendEquip(slot: Slot)
 	end)
 end
 
+-- REV on the car on the turntable now, heard with the exhaust showing on
+-- it (the draft, a peek included).
+local function attachRev()
+	local m = previewModel
+	if m and m.Parent then
+		Rev.attach(m, carId, function(): Look
+			local look = draftLook()
+			local pk = peek
+			if pk then
+				setSlot(look, pk.slot :: Slot, pk.id)
+			end
+			return look
+		end)
+	else
+		Rev.detach()
+	end
+end
+
 -- The camera to the view's part (GarageView.focus); arrived runs once it
 -- is there.
 local function focusView(arrived: (() -> ())?)
 	GarageView.focus(currentView().shot, arrived)
 end
 
--- What a tap shows besides the look: tips or a flame play a burst once
--- the camera is on the exhaust (a new tap starts a new one: ExhaustPops'
--- newest burst wins); a headlight colour blinks the lamps.
+-- What a tap shows besides the look: tips or a flame rev the car once the
+-- camera is on the exhaust, and it pops as the revs fall (Rev.blip; a new
+-- tap starts a new one: ExhaustPops' newest burst wins); a headlight colour
+-- blinks the lamps.
 local function autoPreview(slot: Category)
 	if slot == "exhaust" or slot == "flame" then
 		local m = previewModel
@@ -1019,10 +1038,25 @@ local function autoPreview(slot: Category)
 			if previewModel ~= m or not m.Parent then
 				return
 			end
-			revUntil = os.clock() + ExhaustPops.rev(m, draftLook())
+			Rev.blip()
 		end)
 	elseif slot == "head" then
 		GarageView.flashHeadlights()
+	end
+end
+
+-- A part has just gone on the turntable car (tried on, fitted, bought): its
+-- sound by the set showing (GarageConfig.swapSound; `quiet`: none, the
+-- purchase has its own), and the light over it (SwapFx, at the set's camera
+-- shot).
+local function partOn(quiet: boolean?)
+	local v = currentView()
+	if not quiet then
+		GarageSounds.play(GarageConfig.swapSound[v.id] or "fit")
+	end
+	local m, at, along, span = GarageView.partSpot(v.shot)
+	if m and at and along and span then
+		SwapFx.play(m, at, along, span)
 	end
 end
 
@@ -1039,27 +1073,30 @@ local function chooseItem(slot: Category, id: string)
 	end
 	-- Choosing any other item drops an unbought preview.
 	previewing = nil
+	local changed = true
 	if owns(id) then
 		if slotValue(draftLook(), slot) ~= id or want[slot] ~= nil then
-			GarageSounds.play("fit")
 			popCard(id)
 			want[slot] = id
 			sendEquip(slot)
 		else
+			changed = false
 			GarageSounds.play("tap")
 		end
 	else
-		GarageSounds.play("tap")
 		previewing = { slot = slot :: string, id = id }
 	end
 	refresh()
+	if changed then
+		partOn()
+	end
 	autoPreview(slot)
 end
 
 local function choosePlate(key: string)
 	previewing = nil
-	if slotValue(draftLook(), "plate") ~= key then
-		GarageSounds.play("fit")
+	local changed = slotValue(draftLook(), "plate") ~= key
+	if changed then
 		popCard(key)
 	else
 		GarageSounds.play("tap")
@@ -1067,6 +1104,9 @@ local function choosePlate(key: string)
 	want.plate = key
 	sendEquip("plate")
 	refresh()
+	if changed then
+		partOn()
+	end
 end
 
 local function chooseCar(id: string)
@@ -1076,10 +1116,12 @@ local function chooseCar(id: string)
 	GarageSounds.play("tap")
 	previewing = nil
 	newEpoch()
+	SwapFx.stop()
 	GarageView.setCar(id)
 	previewModel = GarageView.preview()
 	carId = id
 	lastApplied = nil
+	attachRev()
 	-- The items read the car (the Factory swatch, paint, plate art); MY CARS
 	-- itself only repaints, so its list keeps its scroll.
 	if tab ~= "cars" then
@@ -1145,6 +1187,16 @@ local function openSheet()
 			if status == "done" and inside and epoch == myEpoch then
 				GarageSounds.play("buy")
 				popCard(id)
+				-- Yours now (the server said so): the light over it on the
+				-- car, and its card by tier. An epic or better is answered
+				-- by the car itself: a rev, and the pops as it falls.
+				partOn(true)
+				local tier = Reveal.tierOf(id)
+				Reveal.item(id, entryOf(item).draw, {
+					onOpen = if tier == "epic" or tier == "legendary" then function()
+						Rev.blip()
+					end else nil,
+				})
 			end
 			-- The buy used one of the server's actions: a "busy" here is the
 			-- rate limit, retried like sendEquip's.
@@ -1166,7 +1218,7 @@ local function openSheet()
 						want[slot] = id
 						confirmed[slot] = id
 					end
-					toast(`Bought and fitted: {item.name}`, "done")
+					-- The reveal's card has said so; no toast on top of it.
 				else
 					toast(`Bought {item.name}. Tap it to fit it`, "info")
 				end
@@ -1286,23 +1338,7 @@ local function doExtra()
 	if sheet then
 		return
 	end
-	if tab == "exhaust" then
-		-- REV: a burst of pops and flames on the turntable car, with the
-		-- exhaust and flame on it now (bought or only previewing), so the
-		-- flame is part of what a player is choosing (garage round 2 §2).
-		local m = previewModel
-		if not m or not m.Parent or os.clock() < revUntil then
-			return -- the last burst is still going
-		end
-		GarageSounds.play("tap")
-		focusView(function()
-			local now = previewModel
-			if not now or now ~= m or not m.Parent then
-				return
-			end
-			revUntil = os.clock() + ExhaustPops.rev(m, draftLook())
-		end)
-	elseif tab == "plates" then
+	if tab == "plates" then
 		-- The menu's PLATES in the same frame: the garage hides under it
 		-- (SpawnMenu.watch) and EXIT brings it straight back.
 		SpawnMenu.openTab("plates", { switch = true })
@@ -1362,7 +1398,9 @@ local function makeCtx(g: ScreenGui): Types.Ctx
 			return currentView().id
 		end,
 		extra = function()
-			return if tab == "exhaust" then "rev" elseif tab == "plates" then "shop" else nil
+			-- REV was here on EXHAUST until 2026-11-11; it is Rev.button now,
+			-- on every category.
+			return if tab == "plates" then "shop" else nil
 		end,
 		note = noteText,
 		entries = entries,
@@ -1436,6 +1474,10 @@ buildView = function(snap: boolean, still: boolean?)
 	local v = l.build(g, ctx)
 	view = v
 	viewRoot = v.root
+	-- REV, held: in the room round the car, on every category.
+	Rev.button(v.stage, touch, function()
+		return sheet ~= nil or SpawnMenu.isOpen() or not inside
+	end)
 	collapsed = false
 	local r = restore
 	if r then
@@ -1560,6 +1602,7 @@ local function onEnter(id: string, preview: Model)
 	newEpoch()
 	lastApplied = nil
 	table.clear(subTab)
+	attachRev()
 	-- Sent from the store to try an item on: its tab, the item showing on
 	-- the car as a preview (or just its tab, when it is owned or this car
 	-- cannot show it).
@@ -1610,6 +1653,13 @@ local function onLeave()
 	end
 	inside = false
 	Players.LocalPlayer:SetAttribute(OPEN_ATTRIBUTE, nil)
+	Rev.detach()
+	SwapFx.stop()
+	-- Something tried on and not bought comes off with the view: say so
+	-- (ref §8.1).
+	if previewing ~= nil then
+		GarageView.say(GarageConfig.previewDroppedText)
+	end
 	teardown()
 	previewModel = nil
 	previewing = nil
@@ -1730,6 +1780,10 @@ function GaragePanel.start(remotes: Folder)
 	GarageView.setLeaveButton(false)
 	GarageView.onEnter = onEnter
 	GarageView.onLeave = onLeave
+	-- The view's lights rise with the revs (GarageConfig.rev.glow).
+	Rev.watch(function(revs: number)
+		GarageView.setGlow(1 + GarageConfig.rev.glow * revs)
+	end)
 	bindInput()
 	-- A PC's keyboard (Looks/Keys). On MY CARS the arrows put each car on
 	-- the turntable as they reach it (it costs nothing); on the items they

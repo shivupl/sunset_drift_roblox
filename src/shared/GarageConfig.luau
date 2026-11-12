@@ -231,6 +231,11 @@ GarageConfig.sounds = {
 	fit = { id = "rbxassetid://9117704306", volume = 0.3 }, -- Pneumatic Impact Wrench Drill On Off 4 (SFX), 1.1 s
 	buy = { id = "rbxassetid://9113728049", volume = 0.5 }, -- Cash Register 2 (SFX), 1.7 s
 	error = { id = "rbxassetid://15675075163", volume = 0.45 }, -- Roblox_UI_Delete
+	-- Parts going on, by kind (swapSound below; 2026-11-11, unheard like
+	-- the rest, Pro Sound Effects on the Creator Store): paint and tint,
+	-- and the lamps.
+	spray = { id = "rbxassetid://9113046623", volume = 0.4 }, -- Aerosol Spray Can 4 (SFX), 1.2 s
+	switch = { id = "rbxassetid://9119717523", volume = 0.5 }, -- Switch Click On Or Off Toggle Button 2 (SFX), 0.4 s
 } :: { [string]: { id: string, volume: number } }
 
 -- The panel's motion (garage-polish): a card shrinks to pressScale while
@@ -272,5 +277,139 @@ GarageConfig.aimHeightM = 0.6
 GarageConfig.bakedGlow = { sunset = 1, night = 0.5 } :: { [string]: number }
 -- Parts whose SurfaceGui glows on purpose (the sign) are left alone.
 GarageConfig.bakedGlowSkip = { Fascia = true } :: { [string]: boolean }
+
+------------------------------------------------------------------------
+-- Presentation (the owner, 2026-11-11: "work more on the UI as a whole
+-- including garage, store ... reffer to ... Garage store presentation";
+-- ref/garage-store-presentation.md). Its numbers are the starting values
+-- here; TUNING.md "Garage presentation" says which way each moves.
+------------------------------------------------------------------------
+
+-- REV (ref §5.1: "Every exhaust, horn and backfire item can be revved and
+-- heard instantly"): a button in the garage on every category, held. The
+-- turntable car's engine climbs while it is held and falls when it is let
+-- go, in the car's own engine loops (CarConfig.effects.engineAudio) at the
+-- level of the exhaust showing (bought or only tried on), and letting go
+-- from high revs fires that exhaust's pops and flames (ExhaustPops.rev,
+-- what the tap-once REV on the EXHAUST row did until now).
+--   riseSeconds / fallSeconds: rest to the top held, and back (ref: 0.8,
+--     0.6). Shorter is snappier; longer reads as a heavier engine.
+--   topFraction: of the car's redline the held revs climb to.
+--   popFrom: let go at or above this much of the climb (0..1) and the
+--     exhaust pops. Lower pops on a light blip too; above 1 never pops.
+--   restGain: the engine's level standing still, times its driving idle.
+--     0: silent until REV is held (a car driven in is idling outside, and
+--     two idles of one loop comb); raise for an idle in the room.
+--   gain: the revs' level, times the driving level.
+--   fadeSeconds: the note comes in and goes out over this (no click).
+--   blipSeconds: an exhaust tip or flame tapped revs itself once, as if
+--     REV were held this long (ref: "auto-revs once (0.5 s blip)"); 0: no
+--     blip, only the pops.
+--   glow: the view's lights are this much brighter at the top of the revs
+--     (ref: "so the room breathes"); 0 turns that off.
+--   key: a PC holds this key.
+GarageConfig.rev = {
+	riseSeconds = 0.8,
+	fallSeconds = 0.6,
+	topFraction = 0.9,
+	popFrom = 0.6,
+	restGain = 0,
+	gain = 1,
+	fadeSeconds = 0.08,
+	blipSeconds = 0.5,
+	glow = 0.25,
+	key = Enum.KeyCode.R,
+}
+
+-- A part going on (ref §7, "Every change is animated ... in under 1
+-- second"): the moment an item shows on the turntable car (tried on, fitted
+-- or bought), a light crosses the part, sparks fall from it and the car's
+-- outline flashes and fades. Nothing waits on it: the look is on the car
+-- at once and a newer tap replaces the last one's lights.
+--   glintSeconds: the light's pass across the part. On the whole car
+--     (paint, finish) it runs nose to tail, so the colour reads as washed
+--     on.
+--   glintBrightness / glintRangeM / glintColor: the passing light.
+--   glintSpanM: how far it travels on a close shot, centred on the part.
+--   sparks: how many fall (ref: 8 to 12); 0: none.
+--   outlineSeconds / outline: the outline's fade and where it starts (0 is
+--     solid, 1 nothing; ref: 0.3 over 0.4 s).
+GarageConfig.swap = {
+	glintSeconds = 0.35,
+	glintBrightness = 3,
+	glintRangeM = 3.2,
+	glintColor = Color3.fromRGB(255, 236, 200), -- UITheme lens
+	glintSpanM = 1.4,
+	sparks = 10,
+	outlineSeconds = 0.4,
+	outline = 0.3,
+}
+-- What a part going on sounds like, by the panel's set (a GarageConfig.views
+-- id): a key of `sounds`. A set not listed plays `fit`, the impact wrench
+-- every fit had until now (ref §7: "rims get an air wrench ... paint a spray
+-- hiss, lights an electrical click").
+GarageConfig.swapSound = {
+	colour = "spray",
+	finish = "spray",
+	tint = "spray",
+	head = "switch",
+	tail = "switch",
+	decal = "tap",
+} :: { [string]: string }
+
+-- Leaving with an item tried on and not bought (ref §8.1): this is said.
+GarageConfig.previewDroppedText = "Tried-on items came off. Buy one to keep it"
+
+-- BUY without the cash (ref §6, "Price can't afford"): the button shakes
+-- this far, this many times, over this long, and turns the warning red.
+GarageConfig.cantAfford = { px = 7, cycles = 3, seconds = 0.3 }
+
+-- The reveal (ref §9, "Every unlock gets a reveal beat, scaled by rarity"):
+-- the moment after something becomes yours (bought in the garage or the
+-- store, opened from the daily case) a card of it comes up, by tier
+-- (CaseConfig.tiers; an item the case does not hold is rare when marked
+-- rare, epic when sold for Robux, otherwise common). It only ever plays
+-- after the server has said the thing is yours. A tap at any point jumps
+-- to the card; another sends it away.
+--   charge: the wait before the card, seconds: the dim and the glow
+--     building (ref: none, 0.3, 0.6, 1.0; uncommon sits between). This is
+--     the anticipation; 0 for a tier shows its card at once.
+--   hold: how long the card then stays before going by itself.
+--   repeatShorten: a tier seen before this session plays its charge and
+--     hold times this (ref: 0.5).
+--   dim: how dark the screen goes behind it from `dimFrom` up (0 none).
+--   tremblePx: the sealed card shakes this much while it charges, by
+--     tier (the card, not the camera: the owner had camera shake taken
+--     off the drive feels, 2026-11-10). 0: still.
+--   sparks: how many fly from the card as it opens, by tier.
+--   popSeconds / outSeconds: the card's arrival and its going.
+--   boxSeconds: the daily case's shake before it opens.
+GarageConfig.reveal = {
+	charge = { common = 0, uncommon = 0.15, rare = 0.3, epic = 0.6, legendary = 1 } :: { [string]: number },
+	hold = { common = 0.9, uncommon = 1, rare = 1.3, epic = 1.6, legendary = 2 } :: { [string]: number },
+	repeatShorten = 0.5,
+	dim = 0.5,
+	dimFrom = "rare",
+	tremblePx = { common = 0, uncommon = 0, rare = 2, epic = 4, legendary = 6 } :: { [string]: number },
+	sparks = { common = 0, uncommon = 6, rare = 10, epic = 16, legendary = 26 } :: { [string]: number },
+	popSeconds = 0.32,
+	outSeconds = 0.18,
+	-- The daily case shakes this long before its lid goes and the reveal
+	-- plays (ref: "it shakes over 0.6 s, the lid bursts").
+	boxSeconds = 0.6,
+}
+
+-- Entering and leaving behind tyre smoke (ref §10.4, "Smoke wipe"): smoke
+-- rolls across the screen, the scene changes under it, and it clears.
+--   coverSeconds / clearSeconds: across, and away (ref: 0.2 and 0.25).
+--   puffs: how many clouds make the bank; more is denser and costs more.
+--   color: the smoke. off = true goes back to the plain fade (fadeSeconds).
+GarageConfig.wipe = {
+	off = false,
+	coverSeconds = 0.22,
+	clearSeconds = 0.3,
+	puffs = 9,
+	color = Color3.fromRGB(196, 190, 180),
+}
 
 return GarageConfig

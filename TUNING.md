@@ -860,6 +860,30 @@ The garage workshop (`Garage.luau`, WORLD.md "The garage"). Metres in a local fr
 | aimHeightM | A view light with no `aimM` aims at the turntable centre this high (the car's middle). The view's lights themselves are the interior look's (GarageThemes below; until 2026-11-09 four lights lived here: key 1, fill 1.5, rim 1.5, under 0.4). Each is scaled per sky option by 2^(default exposure - option exposure), so at night (+0.4 stops) they run at 0.76. |
 | bakedGlow / bakedGlowSkip | The interior's painted-on light per sky option: each panel's LightInfluence becomes 1 - (1 - built) * glow. Sunset 1 (as built), night 0.5. The sign (Fascia) is left alone. |
 
+### Garage presentation (`GarageConfig.rev`, `swap`, `swapSound`, `reveal`, `cantAfford`, `wipe`)
+The owner, 2026-11-11: "work more on the UI as a whole including garage, store ... reffer to ... Garage store presentation" (`ref/garage-store-presentation.md`). Its numbers are the starting values; the owner judges them in play. Client `Garage/Rev`, `Garage/SwapFx`, `Reveal`, `GarageView` (the wipe), `Garage/Looks/Parts` (the shake).
+| Field | What it does, and which way to move it |
+|---|---|
+| rev.riseSeconds / fallSeconds | REV held: rest to the top in 0.8 s, back in 0.6 s (the ref's). Shorter is snappier; longer reads as a heavier engine. |
+| rev.topFraction | How far up the redline the held revs climb: 0.9 (6,120 rpm on the Kamri; measured in Play, the high-load loop at pitch 1.18). |
+| rev.popFrom | Let go at or above this much of the climb and the exhaust on the car pops and flames (`ExhaustPops.rev`): 0.6. Lower pops on a light blip too; above 1 never pops. |
+| rev.restGain / gain | The engine's level at rest (0: silent until REV is held; raise for an idle in the room) and while revved (1: the driving level). |
+| rev.blipSeconds | An exhaust tip or flame tapped, and an epic or better bought: the car revs itself this long, then pops (0.5). 0: no blip. |
+| rev.glow | The view's lights are this much brighter at the top of the revs: 0.25 (measured: a light of 0.45 at 0.56). 0 turns it off. |
+| rev.key | A PC holds R. |
+| swap.glintSeconds / glintBrightness / glintRangeM / glintColor / glintSpanM | The light that crosses a part going on: 0.35 s, brightness 3, 3.2 m range, the lens colour; on a close shot it travels 1.4 m across the screen, on the whole car nose to tail. Brighter or longer for more show; 0 brightness removes it. |
+| swap.sparks | Sparks that fall from the part: 10. 0: none. |
+| swap.outline / outlineSeconds | The car's outline flashes at 0.3 transparency and fades over 0.4 s. outline 1: none. |
+| swapSound | The sound of a part going on by the panel's set: spray (colour, finish, tint), switch (head and tail lights), tap (sun strips); anything else the impact wrench (`fit`). The two new sounds are in `sounds`, picked unheard like the rest. |
+| reveal.charge / hold | The wait before a reveal's card and how long it stays, by tier: charge 0 / 0.15 / 0.3 / 0.6 / 1 s, hold 0.9 to 2 s (common to legendary). Longer charge is more anticipation; 0 shows the card at once. |
+| reveal.repeatShorten | A tier seen before this session plays its charge and hold times 0.5. 1: always in full. |
+| reveal.dim / dimFrom | From `rare` up the screen dims by 0.5 behind the card and takes the tap (jump, then away); lesser tiers stand aside and taps go through. |
+| reveal.tremblePx / sparks | The sealed card's shake while it charges (0, 0, 2, 4, 6 px: the card, never the camera) and the sparks as it opens (0 to 26), by tier. |
+| reveal.popSeconds / outSeconds / boxSeconds | The card's arrival (0.32 s), its going (0.18 s), and the daily case's shake before its lid goes (0.6 s). |
+| cantAfford | BUY on the confirm sheet without the cash: the sheet shakes 7 px, 3 swings, over 0.3 s, with the error sound. |
+| wipe | Entering and leaving behind tyre smoke: 9 soft clouds roll in over 0.22 s as the screen darkens and out over 0.3 s as it clears. `off = true` goes back to the plain 0.2 s fade. More puffs is denser. |
+| previewDroppedText | Said on leaving with an item tried on and not bought. |
+
 ## GarageThemes (the garage's interior looks; side variants)
 `src/shared/GarageThemes.luau`, built by client `Garage/GarageInterior` over the server's shell and applied by `GarageView` while the view is open. The owner, 2026-11-09: "work heavily on the garage aesthetics. 1. the garage interior making it more appealing, you can create multiple versions ... 2. the garage lighting - needs to be optimal and needs to be best to show car edits". **In Studio, T cycles the looks while the view is open** (Tungsten, Tungsten Bright, Tungsten Low, After Hours, Golden Bay, Studio, Gallery, Workshop), named on screen; the LocalPlayer attribute `GarageTheme` holds the choice; players get Tungsten. Once the owner picks, the rest go. Positions are view-frame metres (as GarageConfig); `room` holds the display bay's measured faces.
 

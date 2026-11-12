@@ -72,6 +72,7 @@ local WorldLights = require(Client:WaitForChild("WorldLights"))
 local Sky = require(Client:WaitForChild("Sky"))
 local VehicleController = require(Client:WaitForChild("VehicleController"))
 local GarageInterior = require(script.Parent:WaitForChild("GarageInterior"))
+local Art = require(Client:WaitForChild("CarPicker"):WaitForChild("Art"))
 
 local GarageView = {}
 
@@ -481,12 +482,15 @@ local function exposureScale(): number
 	return 2 ^ (base - chosen)
 end
 
+-- The revs' share (GarageView.setGlow): 1 at rest.
+local glow = 1
+
 local function scaleLights()
 	local folder = lightsFolder
 	if not folder then
 		return
 	end
-	local k = exposureScale()
+	local k = exposureScale() * glow
 	for _, light in folder:GetDescendants() do
 		local base = light:GetAttribute("BaseBrightness")
 		if light:IsA("Light") and type(base) == "number" then
@@ -780,10 +784,99 @@ local function notice(text: string)
 	end)
 end
 
+-- Tyre smoke over the fade (GarageConfig.wipe; ref §10.4 "Smoke wipe"):
+-- clouds roll in from the left as the screen goes dark, rest on it while
+-- the scene changes, and roll on out to the right as it clears. Soft
+-- discs (the picker's spot), so there is nothing to load.
+local smokeHolder: Frame? = nil
+local smokeRng = Random.new()
+
+local function calm(): boolean
+	local ok, on = pcall(function(): boolean
+		return game:GetService("GuiService").ReducedMotionEnabled
+	end)
+	return ok and on
+end
+
+local function smokeIn(screen: ScreenGui, seconds: number)
+	local old = smokeHolder
+	if old then
+		old:Destroy()
+	end
+	local w = GarageConfig.wipe
+	local holder = Instance.new("Frame")
+	holder.Name = "Smoke"
+	holder.BackgroundTransparency = 1
+	holder.Size = UDim2.fromScale(1, 1)
+	holder.ClipsDescendants = true
+	holder.ZIndex = 11 -- over the fade (10), under a notice (20)
+	holder.Parent = screen
+	smokeHolder = holder
+	local vp = screen.AbsoluteSize
+	for i = 1, w.puffs do
+		local size = vp.Y * smokeRng:NextNumber(0.8, 1.5)
+		local puff = Instance.new("ImageLabel")
+		puff.Name = "Puff"
+		puff.BackgroundTransparency = 1
+		puff.Image = Art.spot
+		puff.ImageColor3 = w.color
+		puff.ImageTransparency = 1
+		puff.AnchorPoint = Vector2.new(0.5, 0.5)
+		puff.Size = UDim2.fromOffset(size * 0.7, size * 0.7)
+		local y = vp.Y * smokeRng:NextNumber(0.05, 0.95)
+		-- Spread across the width, the later ones further along.
+		local x = vp.X * ((i - 0.5) / w.puffs + smokeRng:NextNumber(-0.08, 0.08))
+		puff.Position = UDim2.fromOffset(x - vp.X * 0.45, y)
+		puff.ZIndex = 11
+		puff.Parent = holder
+		local info = TweenInfo.new(seconds * smokeRng:NextNumber(0.9, 1.4), Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+		TweenService:Create(puff, info, {
+			Position = UDim2.fromOffset(x, y),
+			Size = UDim2.fromOffset(size, size),
+			ImageTransparency = smokeRng:NextNumber(0.45, 0.7),
+		}):Play()
+	end
+end
+
+local function smokeOut(seconds: number)
+	local holder = smokeHolder
+	smokeHolder = nil
+	if not holder then
+		return
+	end
+	local vp = holder.AbsoluteSize
+	local longest = 0
+	for _, puff in holder:GetChildren() do
+		if puff:IsA("ImageLabel") then
+			local t = seconds * smokeRng:NextNumber(1, 1.6)
+			longest = math.max(longest, t)
+			local at = puff.Position
+			TweenService:Create(puff, TweenInfo.new(t, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+				Position = at + UDim2.fromOffset(vp.X * 0.5, 0),
+				ImageTransparency = 1,
+			}):Play()
+		end
+	end
+	task.delay(longest + 0.05, function()
+		holder:Destroy()
+	end)
+end
+
 local function fade(to: number)
-	local _, f = ensureGui()
+	local screen, f = ensureGui()
 	f.Visible = true
-	local t = TweenService:Create(f, TweenInfo.new(GarageConfig.fadeSeconds, Enum.EasingStyle.Quad), { BackgroundTransparency = to })
+	local w = GarageConfig.wipe
+	local seconds = GarageConfig.fadeSeconds
+	if not w.off and not calm() then
+		if to < 1 then
+			seconds = w.coverSeconds
+			smokeIn(screen, seconds)
+		else
+			seconds = w.clearSeconds
+			smokeOut(seconds)
+		end
+	end
+	local t = TweenService:Create(f, TweenInfo.new(seconds, Enum.EasingStyle.Quad), { BackgroundTransparency = to })
 	t:Play()
 	t.Completed:Wait()
 	f.Visible = to < 1
@@ -1598,6 +1691,43 @@ function GarageView.flashHeadlights()
 end
 
 -- The car on the turntable, for CarCosmetics.apply.
+-- The view's lights times `k` (1: as built): the room breathes with the
+-- revs (Garage/Rev, GarageConfig.rev.glow).
+function GarageView.setGlow(k: number)
+	if k == glow then
+		return
+	end
+	glow = k
+	scaleLights()
+end
+
+-- Where the shot `key` looks on the turntable car, for a light passed over
+-- the part (Garage/SwapFx): the car, the point, the way across it (a unit
+-- vector) and how far, studs. The whole car (FULL, or a shot it lacks):
+-- its middle, nose to tail. A close shot: its aim, across the screen.
+function GarageView.partSpot(key: string): (Model?, Vector3?, Vector3?, number?)
+	local p = preview
+	if state ~= "inside" or not p or not p.model.Parent then
+		return nil, nil, nil, nil
+	end
+	local frame = p.handles.bodyMount.WorldCFrame
+	local sh = GarageConfig.shots[key]
+	if not sh then
+		local c = (p.lo + p.hi) / 2
+		-- Car space: -Z is the nose; the light runs from it to the tail.
+		return p.model, frame * c, frame:VectorToWorldSpace(Vector3.new(0, 0, 1)), p.hi.Z - p.lo.Z
+	end
+	local cam = Workspace.CurrentCamera
+	local across = if cam then cam.CFrame.RightVector else frame.RightVector
+	return p.model, aimPoint(p, sh), across, GarageConfig.swap.glintSpanM / mps()
+end
+
+-- A short line at the foot of the screen (the panel's own toast goes with
+-- the panel; this outlives it: what is said on the way out).
+function GarageView.say(text: string)
+	notice(text)
+end
+
 function GarageView.preview(): Model?
 	local p = preview
 	return if p then p.model else nil

@@ -28,6 +28,8 @@ local UIKit = require(Client:WaitForChild("UIKit"))
 local LayoutD = require(Client:WaitForChild("HudLab"):WaitForChild("LayoutD"))
 local HudLab = require(Client:WaitForChild("HudLab"))
 local Types = require(script.Parent:WaitForChild("Types"))
+local GarageConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GarageConfig"))
+local GarageSounds = require(script.Parent.Parent:WaitForChild("GarageSounds"))
 
 local Parts = {}
 
@@ -1909,8 +1911,39 @@ function Parts.sheet(gui: ScreenGui, ctx: Types.Ctx, info: SheetInfo, onCancel: 
 			onCancel()
 		end
 	end
+	-- BUY without the cash: the sheet shakes its head and the error sounds
+	-- (GarageConfig.cantAfford; the line already reads "Short N" in red).
+	local home = body.Position
+	local shaking = 0
+	local function refuse()
+		GarageSounds.play("error")
+		local c = GarageConfig.cantAfford
+		shaking += 1
+		local mine = shaking
+		local t0 = os.clock()
+		task.spawn(function()
+			while shaking == mine and body.Parent do
+				local a = (os.clock() - t0) / c.seconds
+				if a >= 1 then
+					break
+				end
+				-- Whole swings that die away, so it ends where it began.
+				local dx = math.sin(a * c.cycles * 2 * math.pi) * (1 - a) * c.px * s
+				body.Position = home + UDim2.fromOffset(math.floor(dx + 0.5), 0)
+				RunService.RenderStepped:Wait()
+			end
+			if shaking == mine and body.Parent then
+				body.Position = home
+			end
+		end)
+	end
 	local function pressBuy()
-		if not working and not lacking then
+		if working then
+			return
+		end
+		if lacking then
+			refuse()
+		else
 			onBuy()
 		end
 	end
