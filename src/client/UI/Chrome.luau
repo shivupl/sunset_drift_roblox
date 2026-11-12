@@ -88,6 +88,7 @@ function Chrome.title(parent: Instance?, props: TitleProps): ImageButton
 	block.ImageColor3 = Theme.color.block
 	block.ImageTransparency = Theme.alpha.block
 	Make.solid(block)
+	Make.sheen(block)
 
 	local row = Make.frame(block, "Row")
 	local list = Make.list(row, false, 6, rtl)

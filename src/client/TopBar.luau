@@ -451,6 +451,7 @@ local function slantTab(parent: Frame, spec: Spec, order: number, fn: () -> (), 
 	slice(fill)
 	fill.Position = UDim2.fromOffset(1, 1)
 	fill.Size = UDim2.new(1, -2, 1, -2)
+	Make.sheen(fill)
 	local inner = Kit.frame(b, "Inner")
 	inner.AutomaticSize = Enum.AutomaticSize.X
 	inner.Size = UDim2.fromOffset(0, h)

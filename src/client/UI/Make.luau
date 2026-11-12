@@ -149,12 +149,52 @@ function Make.lean(height: number): number
 	return math.floor(height * Make.art.slantLean / Make.art.slantHeight + 0.5)
 end
 
+-- A slanted block's finish (Theme.glass): smoked glass. It is solid along
+-- its top edge and grows see-through toward its foot, so the road or the
+-- workshop behind shows in its lower half; a light block (a picked tab,
+-- the orange action) stays solid. One UIGradient on the block's own image
+-- and nothing else: a first try laid a light wash and a gold hairline over
+-- the block as its children, and any scale-sized grandchild of a frame that
+-- sizes itself to its content (the cash, a top bar tab) stretched that
+-- frame to its parent's whole width (Studio's device emulator, 2026-11-12).
+function Make.sheen(o: ImageLabel | ImageButton)
+	local fall = Instance.new("UIGradient")
+	fall.Name = "Glass"
+	fall.Rotation = 90
+	fall.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(Theme.glass.solidTo, 0),
+		NumberSequenceKeypoint.new(1, Theme.glass.sheer),
+	})
+	fall.Parent = o
+	local function follow()
+		local c = o.ImageColor3
+		fall.Enabled = (c.R + c.G + c.B) / 3 < 0.45
+	end
+	o:GetPropertyChangedSignal("ImageColor3"):Connect(follow)
+	follow()
+end
+
+-- A flat dark surface's finish (Theme.glass), for a frame or a tile: its
+-- fill falls a little toward its foot. Returns the gradient (off while the
+-- surface is a light block: a picked tile).
+function Make.glass(o: GuiObject): UIGradient
+	local fall = Instance.new("UIGradient")
+	fall.Name = "Glass"
+	fall.Rotation = 90
+	local foot = Theme.glass.foot
+	fall.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(foot, foot, foot))
+	fall.Parent = o
+	return fall
+end
+
 -- The slanted shape as a background, tinted: a title block, a tab, a chip.
 function Make.slant(parent: Instance?, name: string, height: number, color: Color3, transparency: number?): ImageLabel
 	local i = Make.image(parent, name, Make.art.slant, color, transparency)
 	i.ScaleType = Enum.ScaleType.Slice
 	i.SliceCenter = Make.art.slantSlice
 	i.SliceScale = height / Make.art.slantHeight
+	Make.sheen(i)
 	return i
 end
 

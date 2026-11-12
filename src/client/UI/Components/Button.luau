@@ -83,6 +83,8 @@ function Button.new(parent: Instance, props: Props): Button
 	b.SliceCenter = Make.art.slantSlice
 	b.SliceScale = props.height / Make.art.slantHeight
 	b.Size = UDim2.fromOffset(props.width, props.height)
+	-- A dark kind is smoked glass; the orange and the light ones stay solid.
+	Make.sheen(b)
 	local label = Make.text(b, "Label", props.text, props.style or Theme.type.button)
 	label.Size = UDim2.fromScale(1, 1)
 	label.TextXAlignment = Enum.TextXAlignment.Center

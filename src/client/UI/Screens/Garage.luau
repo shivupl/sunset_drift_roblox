@@ -1178,7 +1178,7 @@ local function buildThumbs(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	----------------------------------------------------------------
 	-- The left: the categories, two across, and LAYOUT in the spare cell.
 	----------------------------------------------------------------
-	type Tile = { id: string, button: TextButton, icon: ImageLabel, label: TextLabel }
+	type Tile = { id: string, button: TextButton, icon: ImageLabel, label: TextLabel, glass: UIGradient }
 	local tiles: { Tile } = {}
 	local n = #ctx.tabs
 	local rows = math.max(math.ceil((n + 1) / 2), 1)
@@ -1228,7 +1228,7 @@ local function buildThumbs(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		icon.Position = UDim2.fromOffset(math.floor(m.tileW / 2), iconY)
 		icon.Size = UDim2.fromOffset(iconS, iconS)
 		local label = word(b, Loc.t("garage.tab." .. t.id, nil, t.label), iconY + iconS + 3)
-		table.insert(tiles, { id = t.id, button = b, icon = icon, label = label })
+		table.insert(tiles, { id = t.id, button = b, icon = icon, label = label, glass = Make.glass(b) })
 		b.Activated:Connect(function()
 			if not ctx.busy() then
 				ctx.act.tab(t.id)
@@ -1238,6 +1238,7 @@ local function buildThumbs(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- LAYOUT: a quieter tile, a word alone.
 	local swap = cell(n + 1, "Layout")
 	swap.BackgroundTransparency = Theme.alpha.glass
+	Make.glass(swap)
 	local swapWord = word(swap, Loc.t("garage.layout", nil, "LAYOUT"), math.floor((tileH - 15) / 2))
 	swapWord.TextColor3 = Theme.color.textDim
 	swap.Activated:Connect(function()
@@ -1347,7 +1348,10 @@ local function buildThumbs(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	carName.TextTruncate = Enum.TextTruncate.None
 	-- Bare lettering over the workshop: a thin dark edge keeps it readable
 	-- where the camera brings the car's pale roof up under it.
-	Make.stroke(carName, Theme.color.ground, 1.5, 0.35).LineJoinMode = Enum.LineJoinMode.Round
+	-- (On the letters, not round the label's box, which Make.stroke draws.)
+	local nameEdge = Make.stroke(carName, Theme.color.ground, 1.5, 0.35)
+	nameEdge.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	nameEdge.LineJoinMode = Enum.LineJoinMode.Round
 	local chip = Make.frame(head, "Drive", Theme.color.panelHi, 0)
 	chip.LayoutOrder = 2
 	chip.AutomaticSize = Enum.AutomaticSize.X
@@ -1468,6 +1472,7 @@ local function buildThumbs(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			local on = t.id == tab
 			t.button.BackgroundColor3 = if on then Theme.color.text else Theme.color.block
 			t.button.BackgroundTransparency = if on then 0 else Theme.alpha.block
+			t.glass.Enabled = not on
 			t.icon.ImageColor3 = if on then Theme.color.ink else Theme.color.text
 			t.label.TextColor3 = if on then Theme.color.ink else Theme.color.text
 		end

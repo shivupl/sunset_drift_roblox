@@ -120,6 +120,26 @@ Theme.type = {
 	arabic = style(FAMILY.arabic, Enum.FontWeight.Bold, false, 14),
 } :: { [string]: TextStyle }
 
+-- A surface's finish. The owner, 2026-11-12, of every screen: "feel a little
+-- more alive and unique. not so opaquely plain", the bar they liked best of
+-- ten concepts being smoked glass with a gold hairline (top_G, and the
+-- enhance round's LOOK: tools/concepts/make_enhance_jobs.py). Dark blocks
+-- and panels were one flat colour edge to edge. Now (Make.sheen, Make.glass):
+--   * a slanted dark block is smoked glass: solid for the first `solidTo`
+--     of its height, then growing see-through to `sheer` at its foot, so
+--     what is behind shows through its lower half (words stay readable:
+--     they sit on the solid part and carry their own weight);
+--   * a panel's fill falls to `foot` of its colour at its foot, and its
+--     outline runs from sand gold at the top (`rim` see-through) to the
+--     plain hairline.
+-- Subtle on purpose: no glow, nothing that moves.
+Theme.glass = {
+	solidTo = 0.3,
+	sheer = 0.38,
+	foot = 0.78,
+	rim = 0.35,
+}
+
 -- Spacing, radii and strokes, in reference pixels.
 Theme.space = { xs = 4, sm = 8, md = 12, lg = 16, xl = 24, xxl = 32 }
 Theme.radius = { sm = 6, md = 10, lg = 14, pill = 999 }

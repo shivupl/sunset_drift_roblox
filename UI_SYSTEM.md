@@ -1135,6 +1135,19 @@ what it turned up:
   one action (orange). Their shapes are still the kit's.
 - The PC's garage frame wrote the car's name in lower case beside the
   title; capitals, as everywhere else.
+- Dark surfaces were one flat colour edge to edge (the owner: "not so
+  opaquely plain"). `Theme.glass`: a slanted dark block is smoked glass,
+  solid at its top and see-through toward its foot (`Make.sheen`, one
+  gradient on the block's image; light blocks stay solid), and a panel's
+  fill falls toward its foot inside an outline that runs from sand gold to
+  the plain hairline (`Make.glass`, `Panel`). A first version laid a wash
+  and a gold line over each block as children: a scale-sized grandchild of
+  a frame that sizes itself to its content stretched that frame across its
+  parent (the cash, a top bar tab). Do not add GuiObjects under a slant.
+- Waiting for the owner's picks, not built: the enhance round
+  (`tools/concepts/make_enhance_jobs.py`, 26 pictures in
+  `assets/generated/ui/screens/enhance/`): two takes on every page in one
+  written look, and four of the top bar from the two styles they liked.
 
 **The store** (`client/UI/Screens/Store.luau`): laid out as the store
 references are, with no car on it (the owner: "use the refference images for
