@@ -1,0 +1,108 @@
+{
+  "defaults": {
+    "model": "google/nano-banana-2",
+    "resolution": "1K",
+    "aspect_ratio": "21:9",
+    "refs_note": "REFERENCE IMAGES, in order. Image 1 is a real screenshot of our Roblox game 'Hajwala': keep its world, camera, car and lighting, but IGNORE its old UI completely. Image 2 is our new UI style (dusk panels, slanted tabs, gold and orange): every UI element you draw must look like it belongs to that screen. The remaining images are other racing games, attached ONLY as references for technique (gauge shapes, placement, pedal shapes): do NOT copy their logos, words, colours, cars or artwork.",
+    "style": "Output: one polished UI concept screenshot of the game, in-game view, sharp and readable. Scene: third-person camera behind a plain white family sedan with no badges or logos on a wide desert highway at sunset, palm trees and tall curved street lamps, orange sand, purple-orange dusk sky, Roblox game look. UI STYLE (exact): panels #241B30 at 85% opacity, 1px hairlines #4B3A5E, panel corners 14px, buttons are slanted parallelograms leaning 12 degrees, ONE sunset orange accent #FF7A3D per screen, sand gold #E8B86D for money and the drift chain, cream text #FFF4E8, secondary text #BFAF9F. Type: heavy italic geometric sans in ALL CAPS for labels and buttons, condensed bold numerals for numbers. Selection is an inverted cream block with dark text. The money coin is a round gold coin with a palm tree on it (never a $ sign). RULES: no glow, no neon, no sparkles, no lens flares, no drop shadows, no blur; no small grey descriptive text or hints; no Arabic text; no real brands or logos. The top-left corner holds Roblox's own two small round dark buttons; leave them as they are.",
+    "_screens": "phone_*: landscape phone 844x390, touch controls. pc_*: 1280x720, keyboard. foot_*: phone, on foot out of the car. drift_*: phone, the moment a big drift chain is running."
+  },
+  "jobs": [
+    {
+      "name": "phone_A", "out": "assets/generated/ui/hud/drafts2/phone_A_tach.png",
+      "what": "Phone drive HUD A: round tach bottom centre, chain plate top centre",
+      "refs": ["assets/generated/ui/refs/game_scene.jpg", "assets/generated/ui/refs/style_car_menu.jpg", "materials/Screenshot 2026-11-11 at 6.19.04 PM.png", "materials/Screenshot 2026-11-11 at 6.19.20 PM.png", "materials/Screenshot 2026-11-11 at 6.20.03 PM.png"],
+      "prompt": "LAYOUT A 'Round tach'. The car is drifting sideways with tyre smoke. Top row right of Roblox's buttons: slanted dark tabs STORE, GARAGE, a gear icon, EXIT. Top right: cash chip, gold palm coin and 2,000,078. Top centre: the drift chain as a small slanted dark plate: big gold italic 12,480 and a round x3 badge, a thin bar under it. Bottom centre between the thumbs: a compact see-through round tachometer with a hairline arc and thin ticks, only the redline segment orange, the gear 4 in a ringed circle at the hub (like the Forza reference), a big italic speed 128 outside the arc's lower right with leading zeros dimmed and small KM/H. Bottom left: two round smoky see-through steer buttons with arrows, a small round NATL button above each. Bottom right: a tall narrow gas pedal in the corner and a wider shorter brake pedal left of it, pedal plates with grip slots (shapes like the mobile drift reference, but dusk and hairline, no cyan), a round HAND button above the brake."
+    },
+    {
+      "name": "phone_B", "out": "assets/generated/ui/hud/drafts2/phone_B_speed_right.png",
+      "what": "Phone drive HUD B: segmented speed arc over the pedals, chain on the left edge",
+      "refs": ["assets/generated/ui/refs/game_scene.jpg", "assets/generated/ui/refs/style_car_menu.jpg", "materials/Screenshot 2026-11-11 at 6.20.53 PM.png", "materials/Screenshot 2026-11-11 at 6.19.27 PM.png", "materials/Screenshot 2026-11-11 at 6.20.03 PM.png"],
+      "prompt": "LAYOUT B 'Speed over the pedals'. The car is drifting sideways with tyre smoke. Top row: slanted dark tabs STORE, GARAGE, a gear icon, EXIT. Top right: cash chip, gold palm coin and 2,000,078. Right side above the pedals: a segmented arc of short thin bars (the last few orange) around a huge italic speed 128, gear 4 as a small inverted cream chip, KM/H small (like the segmented arc reference, but flat, no glow). Left edge, middle height: the drift chain on a slanted dark tab, gold italic 12,480 over a big x3, a thin vertical bar for the slide angle. Bottom left: two round smoky see-through steer buttons with arrows, a small round NATL button above each. Bottom right: a tall narrow gas pedal in the corner, a wider shorter brake pedal left of it, pedal plates with grip slots, a round HAND button above the brake. Bottom centre left completely clear."
+    },
+    {
+      "name": "phone_C", "out": "assets/generated/ui/hud/drafts2/phone_C_strip.png",
+      "what": "Phone drive HUD C: speed, chain and cash in one top strip, bottom only controls",
+      "refs": ["assets/generated/ui/refs/game_scene.jpg", "assets/generated/ui/refs/style_car_menu.jpg", "materials/Screenshot 2026-11-11 at 6.19.04 PM.png", "materials/Screenshot 2026-11-11 at 6.27.04 PM.png", "materials/Screenshot 2026-11-11 at 6.20.03 PM.png"],
+      "prompt": "LAYOUT C 'One strip'. The car is drifting sideways with tyre smoke. Everything you read lives in ONE long slanted dark strip across the top, right of Roblox's buttons (like the resource bar reference): tabs STORE, GARAGE, gear icon, EXIT on its left; in its middle a big italic speed 128 KM/H with the gear 4 in a small ring and a thin hairline rev bar under it whose last part is orange (like the digital Forza reference); then the drift chain, gold 12,480 with an x3 badge; at its right end the gold palm coin and 2,000,078. Nothing else at the top. The bottom holds only the controls: two round smoky see-through steer buttons with arrows, a small round NATL button above each, bottom left; a tall narrow gas pedal in the corner, a wider shorter brake pedal left of it, pedal plates with grip slots, a round HAND button above the brake, bottom right. The middle and bottom centre stay clear."
+    },
+    {
+      "name": "phone_D", "out": "assets/generated/ui/hud/drafts2/phone_D_chain.png",
+      "what": "Phone drive HUD D: big gold chain over the car, small speed tab bottom centre",
+      "refs": ["assets/generated/ui/refs/game_scene.jpg", "assets/generated/ui/refs/style_car_menu.jpg", "materials/Screenshot 2026-11-11 at 6.19.04 PM.png", "materials/Screenshot 2026-11-11 at 6.20.03 PM.png"],
+      "prompt": "LAYOUT D 'Chain is the hero'. The car is drifting sideways with tyre smoke. Top row: slanted dark tabs STORE, GARAGE, a gear icon, EXIT. Top right: cash chip, gold palm coin and 2,000,078. Upper third, centred over the car, no panel behind it: the drift chain as a large gold italic number 12,480 with a cream slanted x3 block beside it and a thin hairline angle meter under it, a thin dark outline on the letters so it reads over the sky. Bottom centre between the thumbs: a small flat digital readout on a slanted dark tab: italic 128 KM/H, gear 4 in an inverted cream square, a thin rev line under it with an orange tip. Bottom left: two round smoky see-through steer buttons with arrows, a small round NATL button above each. Bottom right: a tall narrow gas pedal in the corner, a wider shorter brake pedal left of it, pedal plates with grip slots, a round HAND button above the brake."
+    },
+    {
+      "name": "pc_A", "aspect_ratio": "16:9", "out": "assets/generated/ui/hud/drafts2/pc_A_corner_dial.png",
+      "what": "PC drive HUD A: dial bottom right, keycap guide bottom left",
+      "refs": ["assets/generated/ui/refs/game_scene.jpg", "assets/generated/ui/refs/style_car_menu.jpg", "materials/Screenshot 2026-11-11 at 6.19.20 PM.png", "materials/Screenshot 2026-11-11 at 6.19.27 PM.png"],
+      "prompt": "PC SCREEN 1280x720, keyboard player, no touch controls. LAYOUT A 'Corner dial'. The car is drifting with tyre smoke. Top row right of Roblox's buttons: slanted dark tabs STORE, GARAGE, gear icon, EXIT, CAMERA, each tab with a small keycap letter (M, F, V). Top right: cash chip, gold palm coin and 2,000,078. Top centre: drift chain plate, gold 12,480 with an x3 badge. Bottom right corner: a see-through round tachometer with a hairline arc, thin ticks, only the redline orange, gear 4 ringed at the hub, the big italic speed 128 at its lower right. Bottom left: a single quiet row of small dark keycaps with one word each: WASD DRIVE, SPACE HAND, Q E NATL, R RESET."
+    },
+    {
+      "name": "pc_B", "aspect_ratio": "16:9", "out": "assets/generated/ui/hud/drafts2/pc_B_two_corners.png",
+      "what": "PC drive HUD B: chain gauge bottom left, speed gauge bottom right",
+      "refs": ["assets/generated/ui/refs/game_scene.jpg", "assets/generated/ui/refs/style_car_menu.jpg", "materials/Screenshot 2026-11-11 at 6.20.41 PM.png", "materials/Screenshot 2026-11-11 at 6.20.53 PM.png"],
+      "prompt": "PC SCREEN 1280x720, keyboard player, no touch controls. LAYOUT B 'Two corners' (gauges in both bottom corners, the middle of the screen clear, like the night racer reference but flat dusk style, no neon). The car is drifting with tyre smoke. Top row: slanted dark tabs STORE, GARAGE, gear icon, EXIT, CAMERA with small keycap letters. Top right: cash chip, gold palm coin and 2,000,078. Bottom left corner: the drift instrument: a hairline arc that fills gold with the slide angle, the chain gold 12,480 inside it and x3 big beside it. Bottom right corner: the speed instrument: segmented arc of thin bars with the last ones orange, big italic 128, KM/H, gear 4 as an inverted cream chip. No key guide on screen; a small keycap '?' under the right gauge."
+    },
+    {
+      "name": "pc_C", "aspect_ratio": "16:9", "out": "assets/generated/ui/hud/drafts2/pc_C_centre_cluster.png",
+      "what": "PC drive HUD C: one cluster bottom centre (speed, gear, chain)",
+      "refs": ["assets/generated/ui/refs/game_scene.jpg", "assets/generated/ui/refs/style_car_menu.jpg", "materials/Screenshot 2026-11-11 at 6.19.04 PM.png", "materials/Screenshot 2026-11-11 at 6.19.27 PM.png"],
+      "prompt": "PC SCREEN 1280x720, keyboard player, no touch controls. LAYOUT C 'Centre cluster'. The car is drifting with tyre smoke. Top row: slanted dark tabs STORE, GARAGE, gear icon, EXIT, CAMERA with small keycap letters. Top right: cash chip, gold palm coin and 2,000,078. Bottom centre under the car: one wide low slanted dark cluster: on its left the drift chain gold 12,480 with x3; in its middle the big italic speed 128 with leading zero dimmed and a long thin rev bar under it, orange at the end; on its right the gear 4 in a ringed circle. Bottom left, small and quiet: keycaps WASD, SPACE, Q E, R with one word each."
+    },
+    {
+      "name": "pc_D", "aspect_ratio": "16:9", "out": "assets/generated/ui/hud/drafts2/pc_D_minimal.png",
+      "what": "PC drive HUD D: minimal, speed and chain as bare type, no panels",
+      "refs": ["assets/generated/ui/refs/game_scene.jpg", "assets/generated/ui/refs/style_car_menu.jpg", "materials/Screenshot 2026-11-11 at 6.19.04 PM.png", "materials/Screenshot 2026-11-11 at 6.19.20 PM.png"],
+      "prompt": "PC SCREEN 1280x720, keyboard player, no touch controls. LAYOUT D 'Bare type'. The car is drifting with tyre smoke. As little chrome as possible. Top row: slanted dark tabs STORE, GARAGE, gear icon, EXIT, CAMERA, slim. Top right: gold palm coin and 2,000,078 with no panel. Bottom right, no panel at all: a hairline tach arc in cream with only the redline orange, and the speed as huge italic numerals 128 beside it with leading zeros dimmed, gear 4 small and ringed above them (like the Forza references), a thin dark outline on the type so it reads over the road. Top centre, no panel: gold italic 12,480 and a cream slanted x3 block. No key guide."
+    },
+    {
+      "name": "foot_A", "out": "assets/generated/ui/hud/drafts2/foot_A_prompt.png",
+      "what": "On-foot HUD A: today's top row, a DRIVE prompt over the parked car",
+      "refs": ["assets/generated/ui/refs/game_scene.jpg", "assets/generated/ui/refs/style_car_menu.jpg", "materials/Screenshot 2026-11-11 at 6.23.46 PM.png"],
+      "prompt": "ON FOOT: the player's blocky Roblox character stands beside the parked white sedan on the road shoulder, camera behind the character. LAYOUT A 'Prompt on the car'. Top row: slanted dark tabs STORE, GARAGE, gear icon. Top right: cash chip, gold palm coin and 2,000,078. Under the top row, centred: a slim gold slanted pill 'DAILY CASE READY' with a small toolbox icon. Floating over the car's door: a compact dark slanted prompt with an orange key-shaped circle and the word DRIVE. Bottom left: Roblox's round thumbstick, smoky. Bottom right: one round jump button, smoky."
+    },
+    {
+      "name": "foot_B", "out": "assets/generated/ui/hud/drafts2/foot_B_resource_bar.png",
+      "what": "On-foot HUD B: one resource bar across the top, daily case as a chip",
+      "refs": ["assets/generated/ui/refs/game_scene.jpg", "assets/generated/ui/refs/style_car_menu.jpg", "materials/Screenshot 2026-11-11 at 6.27.04 PM.png"],
+      "prompt": "ON FOOT: the player's blocky Roblox character walks beside the parked white sedan, camera behind the character. LAYOUT B 'Resource bar' (one bar across the top like the reference, in our dusk style). Right of Roblox's buttons, one long slanted dark bar: the player's level as a small slanted cream chip '12', tabs STORE and GARAGE, a gear icon; at its right end a toolbox chip with a small orange dot for the free daily case, then the gold palm coin and 2,000,078. Nothing else on screen except Roblox's smoky thumbstick bottom left, a round jump button bottom right, and a small slanted dark 'DRIVE' prompt over the car door."
+    },
+    {
+      "name": "foot_C", "out": "assets/generated/ui/hud/drafts2/foot_C_big_drive.png",
+      "what": "On-foot HUD C: one giant orange DRIVE button bottom right",
+      "refs": ["assets/generated/ui/refs/game_scene.jpg", "assets/generated/ui/refs/style_car_menu.jpg", "materials/Screenshot 2026-11-11 at 6.27.07 PM.png"],
+      "prompt": "ON FOOT: the player's blocky Roblox character stands near the parked white sedan, camera behind the character. LAYOUT C 'One big action' (like the reference's single giant primary button). Top row: slanted dark tabs STORE, GARAGE, gear icon; top right cash chip with the gold palm coin and 2,000,078. Bottom right: one big slanted sunset orange button DRIVE with a small steering wheel icon, above it a smaller round jump button. Bottom left: Roblox's smoky thumbstick. Over the STORE tab a tiny orange dot (the free daily case is ready). Nothing else."
+    },
+    {
+      "name": "foot_D", "out": "assets/generated/ui/hud/drafts2/foot_D_minimal.png",
+      "what": "On-foot HUD D: minimal, one menu button and the cash",
+      "refs": ["assets/generated/ui/refs/game_scene.jpg", "assets/generated/ui/refs/style_store.jpg", "materials/Screenshot 2026-11-11 at 6.23.46 PM.png"],
+      "prompt": "ON FOOT: the player's blocky Roblox character stands near the parked white sedan at sunset, camera behind the character. LAYOUT D 'Almost nothing'. Top: right of Roblox's buttons one slanted dark MENU tab with a small orange dot; top right the gold palm coin and 2,000,078 with no panel. Bottom left Roblox's smoky thumbstick, bottom right a round jump button. Over the car door a small slanted dark DRIVE prompt. Everything else is the world."
+    },
+    {
+      "name": "drift_A", "out": "assets/generated/ui/hud/drafts2/drift_A_stamp.png",
+      "what": "Drift moment A: move stamped left of the car, chain plate top centre",
+      "refs": ["assets/generated/ui/refs/game_scene.jpg", "assets/generated/ui/refs/style_car_menu.jpg", "materials/Screenshot 2026-11-11 at 6.19.04 PM.png"],
+      "prompt": "THE DRIFT MOMENT, phone 844x390: the car is in a big smoky slide, mid-chain. Show the usual phone HUD faintly (tabs, cash, steer buttons, pedals) and focus on the score. LAYOUT A 'Stamp'. Top centre: the chain plate, gold italic 48,900 and a round x5 badge whose thin ring is running down (the time left to keep the chain). Just left of the car, slightly rotated: the move just landed stamped in big cream heavy italic caps '360!' with a small gold '+2,500' under it. A thin angle meter under the chain plate."
+    },
+    {
+      "name": "drift_B", "out": "assets/generated/ui/hud/drafts2/drift_B_centre.png",
+      "what": "Drift moment B: big centred chain with the multiplier ring, move word over it",
+      "refs": ["assets/generated/ui/refs/game_scene.jpg", "assets/generated/ui/refs/style_car_menu.jpg", "materials/Screenshot 2026-11-11 at 6.20.53 PM.png"],
+      "prompt": "THE DRIFT MOMENT, phone 844x390: the car is in a big smoky slide, mid-chain. Show the usual phone HUD faintly (tabs, cash, steer buttons, pedals) and focus on the score. LAYOUT B 'Centre stack'. Upper middle, no panel: the move word '360!' in cream heavy italic, under it the chain gold italic 48,900 large, beside it a big ring with x5 inside, the ring's gold arc draining. Under them a slim slanted dark bar for the slide angle with a cream marker."
+    },
+    {
+      "name": "drift_C", "out": "assets/generated/ui/hud/drafts2/drift_C_ticker.png",
+      "what": "Drift moment C: move list ticking down the left side under the chain",
+      "refs": ["assets/generated/ui/refs/game_scene.jpg", "assets/generated/ui/refs/style_car_menu.jpg", "materials/Screenshot 2026-11-11 at 6.20.41 PM.png"],
+      "prompt": "THE DRIFT MOMENT, phone 844x390: the car is in a big smoky slide, mid-chain. Show the usual phone HUD faintly (tabs, cash, steer buttons, pedals) and focus on the score. LAYOUT C 'Ticker'. Left side, under the top row: the chain on a slanted dark tab, gold 48,900 and x5; under it a short stack of slanted dark rows, newest on top, each one move and its points: '360  +2,500', 'NATL  +1,200', 'DRIFT  +800', the older rows fading."
+    },
+    {
+      "name": "drift_D", "out": "assets/generated/ui/hud/drafts2/drift_D_banked.png",
+      "what": "Drift moment D: the chain banked, points turning into cash",
+      "refs": ["assets/generated/ui/refs/game_scene.jpg", "assets/generated/ui/refs/style_car_menu.jpg", "materials/Screenshot 2026-11-11 at 6.19.04 PM.png"],
+      "prompt": "THE DRIFT MOMENT, phone 844x390: the chain has just been BANKED as the car straightens. Show the usual phone HUD faintly (tabs, cash, steer buttons, pedals). LAYOUT D 'Banked'. Top centre: an inverted cream slanted block with dark heavy italic BANKED and gold 48,900 x5 beside it; under it a slanted dark chip with the gold palm coin and '+4,890'. The cash chip top right showing 2,004,968."
+    }
+  ]
+}
