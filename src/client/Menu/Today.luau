@@ -43,6 +43,7 @@ local ItemArt = require(Looks:WaitForChild("ItemArt"))
 local Page = require(script.Parent:WaitForChild("Page"))
 local Shelf = require(script.Parent:WaitForChild("Shelf"))
 local Reveal = require(Client:WaitForChild("Reveal"))
+local CarStage = require(script.Parent:WaitForChild("CarStage"))
 
 local Today = {}
 
@@ -718,6 +719,14 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 			corner.CornerRadius = UDim.new(0, if touch then 12 else 16)
 			corner.Parent = picture
 			Kit.stroke(picture, Color3.new(1, 1, 1), 1, 0.8)
+			-- Your car wearing the thing picked, where there is a car out and
+			-- the thing shows on one (CarStage); the flat picture otherwise.
+			local carHolder = Kit.frame(holder, "Car")
+			carHolder.AnchorPoint = Vector2.new(0.5, 0.5)
+			carHolder.Position = UDim2.fromScale(0.5, 0.33)
+			carHolder.Size = UDim2.fromScale(1, 0.6)
+			carHolder.Visible = false
+			local carStage = CarStage.new(carHolder)
 			local lineH = if touch then 16 else 20
 			local lines = Kit.frame(holder, "Clock")
 			lines.AnchorPoint = Vector2.new(0.5, 0)
@@ -788,6 +797,32 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 							Shelf.burst(holder, picture.Position, if touch then 110 else 180, Parts.C.sodium, 0)
 						end
 						drawnKey, drawnOwned = key, ownedNow
+						-- The car, when it can show this.
+						local onCar = false
+						if carStage then
+							if item then
+								local v = CarStage.viewFor(item.category :: string)
+								if v then
+									carStage.show({ item }, v)
+									onCar = true
+								end
+							elseif set then
+								local wears: { CosmeticsConfig.Item } = {}
+								for _, id in set.items do
+									local part = CosmeticsConfig.find(id)
+									if part then
+										table.insert(wears, part)
+									end
+								end
+								carStage.show(wears, StoreConfig.carStage.setView)
+								onCar = true
+							end
+						end
+						carHolder.Visible = onCar
+						picture.Visible = not onCar
+						if onCar and not first then
+							Parts.settle(carHolder, Parts.LIFT)
+						end
 						for _, c in picture:GetChildren() do
 							if c:IsA("GuiObject") or c:IsA("UIGradient") then
 								c:Destroy()
@@ -847,6 +882,9 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 					pill.Visible = item ~= nil and not owns(item.id) and shell.hooks.customize ~= nil
 				end,
 				destroy = function()
+					if carStage then
+						carStage.destroy()
+					end
 					holder:Destroy()
 				end,
 			}

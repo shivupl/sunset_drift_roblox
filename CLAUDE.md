@@ -6,7 +6,7 @@ A Roblox game about Saudi hajwala: highway drifting and two-wheel ("natl") drivi
 - **`BEHAVIOURS.md`:** general rules of thumb for Roblox development: engine traps, terrain, atmosphere, assets, performance, verification, working with the owner. Follow it, and add to it when the engine surprises you.
 - **`WORLD.md`:** how this world is built and why, with measured numbers.
 - **`TUNING.md`:** every config field, what it does and which way to move it.
-- **`ref/INDEX.md`:** the owner's four general design references and when to read each (`STORE_DESIGN.md` before store work).
+- **`ref/INDEX.md`:** the owner's four general design references and when to read each (`STORE_DESIGN.md` before store work). Beside them, `ref/garage-store-presentation.md` (2026-11-11): how the garage, the store and a reveal should look, sound and feel; read it before presentation work, then UI_SYSTEM.md "Garage and store presentation" for what of it is built and what was left out on purpose.
 - **`UI_SYSTEM.md`:** the UI's design tokens (`src/shared/UITheme.luau`) and the rules for using them: one sodium accent, bilingual titles, tap targets, shop item states.
 - **`DESIGN.md`:** the vehicle model (suspension, tyres).
 - **`RIG_SPEC.md`:** the car rig and body contract.
@@ -19,7 +19,7 @@ A Roblox game about Saudi hajwala: highway drifting and two-wheel ("natl") drivi
 |---|---|---|
 | `src/server` | ServerScriptService/Server | Spawning, rigs, scoring, economy |
 | `src/server/World` | ServerScriptService/Server/World | The world build: RoadNetwork, Relief (terrain dunes and the shared `Relief.border` lookup), Fence, Scatter, DuneLife, Cityscape (skyline and aura), Station, Garage (the walk-in workshop), Lighting, City (`City/`) |
-| `src/client` | StarterPlayerScripts/Client | Input, camera, HUD, the menu (`Menu/`: CARS, the store's TODAY, PLATES, CASE and PASSES, SETTINGS; `Menu/Shelf` draws TODAY), vehicle controller, effects, car looks (`CarCosmetics`), the garage view and panel (`Garage/`; `Garage/Looks` are the layouts both the menu and the garage draw through) |
+| `src/client` | StarterPlayerScripts/Client | Input, camera, HUD, the menu (`Menu/`: CARS, the store's TODAY, PLATES, CASE and PASSES, SETTINGS; `Menu/Shelf` draws TODAY, `Menu/CarStage` your car on its stage), the reveal after anything becomes yours (`Reveal`), vehicle controller, effects, car looks (`CarCosmetics`), the garage view and panel (`Garage/`; `Garage/Looks` are the layouts both the menu and the garage draw through; `Garage/Rev` the held REV, `Garage/SwapFx` a part going on) |
 | `src/shared` | ReplicatedStorage/Shared | CarConfig, CarCatalog, VehicleSim, VehicleRig, UITheme, CosmeticsConfig, GarageConfig, CarLook, tests |
 
 Where the settings live:

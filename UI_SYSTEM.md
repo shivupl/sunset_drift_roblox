@@ -991,6 +991,14 @@ restyles before it were turned down):
   goes, and the drop's reveal plays. The reel that spun and landed went (the
   reference: "Never use a slot-machine or wheel visual"). The welcome's plate
   roll keeps its reel: the owner asked for that roll and liked it.
+- **The store's stage is your car** (`Menu/CarStage.luau`,
+  `StoreConfig.carStage`). With a car out, the thing picked on TODAY shows on a
+  copy of it in the stage, over the look saved on it: the whole car turning
+  for a paint or a finish, a wheel for rims, a corner for lamps, the tail for
+  an exhaust, and a set with every part on. It is a picture (one
+  ViewportFrame, the client's own); TRY ON still takes it to the garage. With
+  no car out, and for flames, tyres, tint, sun strips and the case, the stage
+  keeps the flat picture.
 - **Not enough cash.** BUY on the confirm sheet shakes the sheet with the error
   sound; the line already reads "Short N" in red.
 - **The smoke wipe.** Entering and leaving the garage, tyre smoke rolls across
