@@ -40,6 +40,11 @@ Theme.color = {
 	owned = hex("#4CD08B"),
 	error = hex("#DC3C3C"), -- can't afford, refused
 	scrim = hex("#0D0912"), -- derived: under a modal
+	-- Derived: a header's slanted block (a title, a tab, the cash) and a
+	-- screen's frame, a step darker than a panel (the picked concepts' blocks
+	-- are near black-violet, their cards lighter on them): the ground, six
+	-- tenths of the way to the panel.
+	block = hex("#20182B"),
 }
 
 -- How see-through each surface is (0 solid).
@@ -48,6 +53,7 @@ Theme.alpha = {
 	glass = 0.4, -- a panel the car must show through (the garage's strip)
 	scrim = 0.5, -- the dim under a modal or a reveal
 	off = 0.5, -- a disabled control
+	block = 0.04, -- a header's block: all but solid
 }
 
 -- Rarity, by colour and by shape (the spec §9: "never by colour alone").

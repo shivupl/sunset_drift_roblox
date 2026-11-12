@@ -188,7 +188,7 @@ function PassCard.new(parent: Instance?, props: Props): Card
 	-- The cut corner: a triangle of the panel's colour over the card's own
 	-- (Roblox clips to boxes, not to a slant).
 	local cutW, cutH = math.max(6, math.floor(w * K.cutW + 0.5)), px(K.cutH)
-	local cut = Make.image(root, "Cut", Make.art.cornerCut, Theme.color.ground:Lerp(Theme.color.panel, 0.6))
+	local cut = Make.image(root, "Cut", Make.art.cornerCut, Theme.color.block)
 	cut.AnchorPoint = Vector2.new(if rtl then 0 else 1, 1)
 	cut.Position = UDim2.new(if rtl then 0 else 1, if rtl then -1 else 1, 1, 1)
 	cut.Size = UDim2.fromOffset(cutW, cutH)

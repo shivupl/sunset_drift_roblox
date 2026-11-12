@@ -1087,14 +1087,57 @@ button, which the concepts are not.
   tick shows only on a pass you own (the concept ticks both), and the Arabic
   stays beside STORE.
 
-**The car menu** (`client/UI/Screens/Cars.luau`): layout B of three the
-owner saw as mockups on a Design canvas ("Hajwala Car Menu", 2026-11-11: "B
-layout looks best"). A header (×, CARS سيارات, the cash), the car picked
-large on the left (its name, drive chip, star, and its price with the coin or
-✓ OWNED / IN USE), CUSTOMIZE under it, and on the right a panel with the
-filters (ALL, RWD, FWD, AWD, ★) over a grid of every car, three across. The
-action is BUY with the price, DRIVE THIS, or RESPAWN for the car you are in.
-The weight and length bars and the search box went.
+**What every screen wears** (`client/UI/Chrome.luau`; the owner, 2026-11-12,
+of the car menu on their phone: "have the coins thing stay at the top all the
+time ... try to synthesize/uniform the general ui menu"). The same on the
+store and the car menu, and what the next screens take:
+- **The cash** is one slanted chip in the screen's top corner, level with
+  Roblox's own buttons, wherever the screen's content is (`Chrome.cash`). It
+  keeps to the right in every language there: Roblox's buttons keep the left.
+- **The title** is a slanted dark block, ‹ TITLE and its Arabic in gold, and
+  a tap on it is the way back (`Chrome.title`). The top row is gone while a
+  screen is up (`TopBar.ALONE`: the store and the car menu), so nothing else
+  is. The store joins the block to its tabs; the car menu stands it beside
+  Roblox's buttons, where the top row was (`ctx.rowX`, `TopBar.rowLeft`).
+- **Blocks** (a title, a tab, the cash, a frame's panel) are `Theme.color.block`
+  at `Theme.alpha.block`; tabs and filters are `TabBar` with `slant`.
+- SETTINGS is not rebuilt yet: it keeps the old kit, the top row over it and
+  the HUD's gold cash, until its concept is picked. The driving HUD's cash is
+  the old gold tag too.
+
+**The car menu** (`client/UI/Screens/Cars.luau`): the owner's pick of
+2026-11-12, concept `cars_C` ("i belive i chose this one"; until then it drew
+layout B of three Design mockups), measured off the image (`K`, shares of the
+hero and of a card).
+- Top, level with Roblox's buttons: the ‹ CARS سيارات block and the cash
+  ("move the entire thing up and get rid of this row": the menu had a row of
+  its own under the top row for the ×, the title and the cash).
+- The hero: one wide picture, an empty turntable in a dusk desert
+  (`Make.art.carStage`, generated from the concept's own scene with the car
+  and the lettering taken out), with the picked car's photo standing on it.
+  Over it the car's name in capitals, its drive on a dark chip, the star, and
+  what it is to you on a chip (IN USE light, ✓ OWNED dark, its price with the
+  coin); CUSTOMIZE as a light block (`Button` kind `light`) on one side and
+  the action (RESPAWN, DRIVE THIS, BUY 45,000) on the other; the filters
+  (ALL, RWD, FWD, AWD, ★) as slanted tabs along its foot.
+- The strip: every car in one row that scrolls sideways (`Components/CarCard`):
+  its name, a tick when it is yours, its photo, its price in gold or IN USE;
+  the picked one outlined in gold on a warmer ground with a gold bar under
+  it. The strip brings the picked car into sight when the menu opens.
+- Behind it the theme's ground, nearly solid (`Page.dimColor`): the hero is
+  the scene, and the world showing beside it was noise.
+- Ours, not the concept's: the cash stands in the screen's corner (the
+  concept draws it inside the hero) and the title is the way back (the
+  concept has a × in the far corner), as on every screen; the action's words
+  are dark on the orange, as the store's BUY (the concept's are light); the
+  filters are 40 tall on a phone (the concept's are 29; the top row's own
+  tabs are the floor a finger was given); an owned car's card shows its tick
+  and no price (the concept's ticked cards still carry one); the car is ours
+  (the concept's is a real make).
+- Measured in Studio as the owner's phone (724 x 354 under the top bar): the
+  hero 703 x 221, the strip's cards 150 x 102 with four and a half in sight,
+  CUSTOMIZE and the action 150 x 42, a filter 55 x 34 (real pixels: the
+  screen is drawn at 0.86 of its reference there).
 
 **The lettering** is Roboto Condensed bold italic for titles, tabs, buttons
 and numerals since 2026-11-12: it is what the picked concepts are set in, and
@@ -1116,7 +1159,10 @@ Things learned building these, for the next screens:
   used to take any "Coin" on screen, and the overhaul's cards shrank the row
   to its smallest (fixed 2026-11-12: a coin counts only inside a "Cash").
 - **The menu's gui starts under Roblox's top bar.** `ctx.topPx` is 0 there; a
-  piece level with the top row sits at a negative Y (the store's cash).
+  piece level with the top row sits at a negative Y (the cash, the car
+  menu's title: `Chrome.rowMiddle`). Buttons there take taps.
+- **A ScrollingFrame's bar at 0 thick still draws a hairline.** Its image is
+  made clear too (the car menu's strip).
 - **Roblox's fonts have no ✕ or ⌕.** They draw as empty boxes. The close is ×;
   a search glass is an image (`Make.art.search`). ✓, ★ and ☆ do draw.
 - **A tap on a frame reaches the menu's tap-outside button.** The menu closes on

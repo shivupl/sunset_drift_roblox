@@ -93,6 +93,7 @@ into `ui/store/final/`, and uploaded through Studio. The ids are in `src/client/
 | ui/store/final/perk_case.png | rbxassetid://134260433593992 | pass line icon |
 | ui/store/final/perk_paint.png | rbxassetid://124319055545302 | pass line icon |
 | ui/store/final/corner_cut.png | rbxassetid://132429211630014 | a card's cut corner (drawn, not generated) |
+| ui/cars/final/stage.png | rbxassetid://100291117124827 | the car menu's stage: an empty turntable in a dusk desert, 1024 x 434 (ui/cars/stage_b.png, the nano-banana-2 draft: of the three takes it kept the concept's dusk and its dark edges, which the lettering needs; the nano-banana-pro take is lit warmer and brighter) |
 
 ## The owner's picks (2026-11-12), kept in `ui/picks/`
 
@@ -101,3 +102,6 @@ store_today_B with store_today_D; cars_C; garage_D (phone; the PC keeps its layo
 "replicate it as close as possible to the images", "match it 1:1".
 | 2026-11-12 | google/nano-banana-pro, 4:3 | qq3twpgxr9rmy0d1swartjm8er | ui/store/pass_double_scene.png | 2x Cash pass picture: our Kamri drifting in smoke (painted) (refs: kamri12.png, store_passes_A_refined.png) |
 | 2026-11-12 | google/nano-banana-pro, 4:3 | ss88ee0xkdrmy0d1swav4y0eyc | ui/store/pass_vip_scene.png | VIP pass picture: our Lekzas under a warm light (painted) (refs: lekzas.png, store_passes_A_refined.png) |
+| 2026-11-12 | google/nano-banana-2, 21:9 | h16dd00af1rmy0d1swmrj3yq2g | ui/cars/stage_b.png | Car menu stage backdrop: draft B (a wider, flatter turntable) (refs: cars_C_hero.jpg, game_scene.jpg) |
+| 2026-11-12 | google/nano-banana-2, 21:9 | qa6vfr8ac5rmw0d1swmr5cyfyw | ui/cars/stage_a.png | Car menu stage backdrop (cars_C's scene, emptied): draft A (refs: cars_C_hero.jpg, game_scene.jpg) |
+| 2026-11-12 | google/nano-banana-pro, 21:9 | zhzy220af1rmt0d1swmtxy36hc | ui/cars/stage_pro.png | Car menu stage backdrop: final quality take (refs: cars_C_hero.jpg, game_scene.jpg) |

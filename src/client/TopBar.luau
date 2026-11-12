@@ -220,9 +220,11 @@ end
 
 -- The menu page a button stands for is lit.
 -- The menu groups whose screen stands alone, the row gone while they are up
--- (the owner, 2026-11-12, of the store's concept: "match it 1:1"). Before,
--- the row stayed up over every menu page (2026-10-13).
-local ALONE: { [string]: boolean } = { store = true }
+-- (the owner, 2026-11-12, of the store's concept: "match it 1:1"; then of
+-- the car menu, whose title takes the row's place beside Roblox's buttons:
+-- "move the entire thing up and get rid of this row"). Before, the row
+-- stayed up over every menu page (2026-10-13).
+local ALONE: { [string]: boolean } = { store = true, cars = true }
 
 local function litBy(spec: Spec): boolean
 	return spec.page ~= nil and spec.page == openPage
@@ -692,6 +694,17 @@ function TopBar.foot(): number?
 		return nil
 	end
 	return g.AbsolutePosition.Y + rest.Y.Offset + ch / 2
+end
+
+-- Where the row starts, right of Roblox's own buttons, in AbsolutePosition's
+-- pixels, whether the row is up or not: a screen that stands alone puts its
+-- title there. nil before the row is built.
+function TopBar.rowLeft(): number?
+	local g = gui
+	if not g or not row then
+		return nil
+	end
+	return g.AbsolutePosition.X + rest.X.Offset
 end
 
 function TopBar.start(a: Actions)

@@ -36,24 +36,18 @@ local Button = require(Components:WaitForChild("Button"))
 local Panel = require(Components:WaitForChild("Panel"))
 local ItemCard = require(Components:WaitForChild("ItemCard"))
 local TabBar = require(Components:WaitForChild("TabBar"))
-local CurrencyChip = require(Components:WaitForChild("CurrencyChip"))
+local Chrome = require(UI:WaitForChild("Chrome"))
 local RevealPlayer = require(Components:WaitForChild("RevealPlayer"))
 local Client = UI.Parent
 local Hover = require(Client:WaitForChild("Hover"))
 local Types = require(Client:WaitForChild("Garage"):WaitForChild("Looks"):WaitForChild("Types"))
 
-local GuiService = game:GetService("GuiService")
-
 local Store = {}
 
 -- The header's blocks and the panel: a step darker and more solid than a
 -- card (the concept's panel is near black-violet, its cards lighter on it).
-local BLOCK = Theme.color.ground:Lerp(Theme.color.panel, 0.6)
-local BLOCK_ALPHA = 0.04
-
--- Roblox's top bar buttons, and the top row beside them, sit this share of
--- the inset's height under its middle (58 px: the row spans 14 to 54).
-local TOP_ROW_DROP = 5 / 58
+local BLOCK = Theme.color.block
+local BLOCK_ALPHA = Theme.alpha.block
 
 -- The frame, measured off the concept (store_passes_A, 1584 x 672, its
 -- panel 1011 wide) as shares of the frame's width, so a phone and a PC keep
@@ -78,8 +72,6 @@ type Metrics = {
 	-- fill the height as the concept's does (0.64 of the width of a screen
 	-- 2.36 to 1; a phone here is nearer 2.1 to 1, so about 0.8 of it).
 	frameMax: number,
-	cash: number, -- the cash chip's height (the concept's: 84 of 672)
-	cashMargin: number, -- from the screen's edge
 	foot: number, -- the action's height, and the foot's
 	actionW: number,
 	secondW: number,
@@ -93,8 +85,6 @@ type Metrics = {
 local PHONE: Metrics = {
 	margin = 10,
 	frameMax = 0.92,
-	cash = 48,
-	cashMargin = 13,
 	foot = 44,
 	actionW = 230,
 	secondW = 104,
@@ -108,8 +98,6 @@ local PHONE: Metrics = {
 local PC: Metrics = {
 	margin = 24,
 	frameMax = 0.82,
-	cash = 52,
-	cashMargin = 20,
 	foot = 58,
 	actionW = 300,
 	secondW = 150,
@@ -173,54 +161,21 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- between them.
 	local nest = lean - 3
 	local titleW = math.floor(frameW * FRAME.title + 0.5)
-	-- The title's block is the way back out.
-	local titleBlock = Instance.new("ImageButton")
-	titleBlock.Name = "Title"
-	titleBlock.AutoButtonColor = false
-	titleBlock.BackgroundTransparency = 1
-	titleBlock.Image = Make.art.slant
-	titleBlock.ScaleType = Enum.ScaleType.Slice
-	titleBlock.SliceCenter = Make.art.slantSlice
-	titleBlock.SliceScale = headerH / Make.art.slantHeight
-	titleBlock.ImageColor3 = BLOCK
-	titleBlock.ImageTransparency = BLOCK_ALPHA
+	-- The title's block is the way back out (Chrome: the same on every
+	-- screen).
+	local titleBlock = Chrome.title(header, {
+		key = "store.title",
+		height = headerH,
+		width = titleW,
+		titleX = math.floor(titleW * FRAME.titleX),
+		rtl = rtl,
+		onBack = function()
+			if not ctx.busy() then
+				ctx.act.leave()
+			end
+		end,
+	})
 	titleBlock.Position = UDim2.fromOffset(if rtl then frameW - titleW else 0, 0)
-	titleBlock.Size = UDim2.fromOffset(titleW, headerH)
-	titleBlock.Parent = header
-	local titleX = math.floor(titleW * FRAME.titleX)
-	local back = Make.text(titleBlock, "Back", if rtl then "›" else "‹", Theme.type.hero, Theme.color.textDim)
-	back.TextSize = math.floor(headerH * 0.6)
-	back.AnchorPoint = Vector2.new(if rtl then 1 else 0, 0)
-	back.Position = UDim2.new(if rtl then 1 else 0, if rtl then -(lean + 2) else lean + 2, 0, -2)
-	back.Size = UDim2.fromOffset(math.max(titleX - lean - 2, 8), headerH)
-	back.TextXAlignment = Enum.TextXAlignment.Center
-	local titles = Make.frame(titleBlock, "Titles")
-	titles.AnchorPoint = Vector2.new(if rtl then 1 else 0, 0)
-	titles.Position = UDim2.new(if rtl then 1 else 0, if rtl then -titleX else titleX, 0, 0)
-	titles.AutomaticSize = Enum.AutomaticSize.X
-	titles.Size = UDim2.fromOffset(0, headerH)
-	Make.list(titles, false, 6, rtl)
-	local en, ar = Loc.both("store.title")
-	local title = Make.text(titles, "Title", en, Theme.type.hero)
-	title.TextSize = math.floor(headerH * 0.62)
-	title.LayoutOrder = 1
-	title.AutomaticSize = Enum.AutomaticSize.X
-	title.Size = UDim2.fromOffset(0, headerH)
-	title.TextTruncate = Enum.TextTruncate.None
-	local titleAr = Make.text(titles, "TitleAr", ar, Theme.type.arabic, Theme.color.gold)
-	titleAr.TextSize = math.floor(headerH * 0.28)
-	titleAr.LayoutOrder = 2
-	titleAr.AutomaticSize = Enum.AutomaticSize.X
-	titleAr.Size = UDim2.fromOffset(0, headerH)
-	titleAr.TextTruncate = Enum.TextTruncate.None
-	titleBlock.Activated:Connect(function()
-		if not ctx.busy() then
-			ctx.act.leave()
-		end
-	end)
-	Hover.watch(titleBlock, function(over: boolean)
-		back.TextColor3 = if over then Theme.color.text else Theme.color.textDim
-	end)
 
 	-- The tabs share what the title leaves, so the row ends on the panel's
 	-- edge.
@@ -249,21 +204,13 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local tabsW = tabs.root.Size.X.Offset
 	tabs.root.Position = UDim2.fromOffset(if rtl then 0 else frameW - tabsW, 0)
 
-	-- The cash: the screen's top corner, level with the top row (which
-	-- keeps clear of it: TopBar.cashLeft). The menu's gui starts under
-	-- Roblox's top bar, so that is above this screen's own top; a gui that
-	-- starts at the screen's top instead keeps the cash level with the
-	-- header.
-	local cash = CurrencyChip.new(root, m.cash)
-	local inset = GuiService:GetGuiInset().Y
-	local cashY = y0 + math.floor((headerH - m.cash) / 2)
-	if not gui.IgnoreGuiInset and inset > 0 then
-		-- The row's middle: Roblox's own buttons sit a little under the
-		-- inset's (TOP_ROW_DROP of its height).
-		cashY = math.floor((-inset * (0.5 - TOP_ROW_DROP)) / s - m.cash / 2)
-	end
-	cash.root.AnchorPoint = Vector2.new(if rtl then 0 else 1, 0)
-	cash.root.Position = UDim2.fromOffset(if rtl then m.cashMargin else room.X - m.cashMargin, cashY)
+	-- The cash: the screen's top corner, level with Roblox's own buttons
+	-- (Chrome). The menu's gui starts under the top bar, so that is above
+	-- this screen's own top; a gui that starts at the screen's top instead
+	-- keeps the cash level with the header. Beside Roblox's buttons it keeps
+	-- to the right in every language (they keep to the left).
+	local rowMiddle = Chrome.rowMiddle(gui, s)
+	local cash = Chrome.cash(root, touch, rtl and rowMiddle == nil, room.X, rowMiddle or (y0 + math.floor(headerH / 2)))
 
 	local frame = Panel.new(root, "Frame", { radius = Theme.radius.md })
 	frame.BackgroundColor3 = BLOCK

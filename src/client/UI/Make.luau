@@ -37,6 +37,11 @@ Make.art = {
 	-- A white right triangle, its right angle bottom right: a card's cut
 	-- corner, tinted the colour of what is behind the card.
 	cornerCut = "rbxassetid://132429211630014",
+	-- The car menu's stage: an empty turntable in a dusk desert (generated
+	-- 2026-11-12 from the scene of concept cars_C: assets/generated/LOG.md,
+	-- tools/concepts/cars_art_jobs.json), and its size in pixels.
+	carStage = "rbxassetid://100291117124827",
+	carStageSize = Vector2.new(1024, 434),
 }
 function Make.frame(parent: Instance?, name: string, color: Color3?, transparency: number?): Frame
 	local f = Instance.new("Frame")

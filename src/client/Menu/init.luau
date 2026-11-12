@@ -185,6 +185,9 @@ local function scene(on: boolean, info: TweenInfo)
 	local dimTo, blurTo = backdrop()
 	local d, b = dim, blur
 	if d then
+		if on then
+			d.BackgroundColor3 = page().dimColor or Color3.new(0, 0, 0)
+		end
 		local t = TweenService:Create(d, info, { BackgroundTransparency = if on then dimTo else 1 })
 		table.insert(sceneTweens, t)
 		t:Play()
@@ -485,6 +488,10 @@ local function makeCtx(g: ScreenGui, cash: ScreenGui): Types.Ctx
 		topPx = (function(): number?
 			local foot = TopBar.foot()
 			return if foot then math.max(0, foot - g.AbsolutePosition.Y) else nil
+		end)(),
+		rowX = (function(): number?
+			local left = TopBar.rowLeft()
+			return if left then math.max(0, left - g.AbsolutePosition.X) else nil
 		end)(),
 		act = {
 			tab = choosePage,
@@ -813,6 +820,7 @@ function Menu.open(id: string?, opts: OpenOptions?)
 		local dimTo, blurTo = backdrop()
 		local d, b = dim, blur
 		if d then
+			d.BackgroundColor3 = page().dimColor or Color3.new(0, 0, 0)
 			d.BackgroundTransparency = dimTo
 		end
 		if b then

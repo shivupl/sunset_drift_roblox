@@ -56,6 +56,9 @@ export type Page = {
 	-- (the dim's transparency). SETTINGS keeps it clear: the sky changes.
 	blur: number,
 	dim: number,
+	-- The dim's colour (black when nil): the car menu's is the theme's
+	-- ground, nearly solid, as its concept's backdrop is.
+	dimColor: Color3?,
 	views: () -> { Types.ViewDef },
 	view: () -> string,
 	setView: (id: string) -> (),

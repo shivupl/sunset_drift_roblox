@@ -1,10 +1,11 @@
 --!strict
--- The menu's CARS, drawn since the overhaul by client UI/Screens/Cars
--- (layout B of the owner's mockups, 2026-11-11: "B layout looks best"): the
--- car picked large on the left with its name, drive, star and price or
--- OWNED; the drive filters (ALL, RWD, FWD, AWD, the starred ones) over a
--- grid of every car on the right; DRIVE THIS (RESPAWN for the one you are
--- in, BUY with the price for one not owned) is the action. Its weight and
+-- The menu's CARS, drawn since the overhaul by client UI/Screens/Cars (the
+-- owner's pick of 2026-11-12, concept cars_C; layout B of their mockups
+-- before it): the car picked large on a painted stage with its name, drive,
+-- star and price or OWNED; the drive filters (ALL, RWD, FWD, AWD, the
+-- starred ones) along the stage's foot; every car in a strip under it;
+-- DRIVE THIS (RESPAWN for the one you are in, BUY with the price for one
+-- not owned) is the action. Its weight and
 -- length bars went with it (the brief: names, prices and states only).
 -- Favourites last the session.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -149,8 +150,12 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 	local page: Page.Page
 	page = {
 		tab = { id = "cars", label = "CARS", arabic = "سيارات", icon = Parts.ICON.cars },
+		-- The concept's backdrop is the dusk ground, all but solid: the hero
+		-- is the scene, and the world behind it would only be noise (the
+		-- owner's phone, 2026-11-12: their own car showed through beside it).
 		blur = 16,
-		dim = 0.5,
+		dim = 0.05,
+		dimColor = Theme.color.ground,
 		views = function()
 			return FILTERS
 		end,
@@ -320,8 +325,8 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 			return if c.id == shell.hooks.current() then "IN USE" else "✓ OWNED"
 		end,
 		stage = function(frame: Frame, touch: boolean): Page.Stage
-			-- The car, large, on the soft floor the screen lays under it; a
-			-- new pick drives in from the side.
+			-- The car, large, standing on the stage the screen paints under
+			-- it; a new pick drives in from the side.
 			local photo = Make.image(frame, "Photo", "")
 			photo.ScaleType = Enum.ScaleType.Fit
 			photo.AnchorPoint = Vector2.new(0.5, 0.5)

@@ -1,0 +1,23 @@
+{
+  "defaults": {
+    "model": "google/nano-banana-2",
+    "resolution": "1K",
+    "aspect_ratio": "21:9",
+    "refs_note": "REFERENCE IMAGES. Image 1 is the middle of a car menu mock-up from our game: a car on a round turntable in a dusk desert, with buttons and words over it. Image 2 is a frame of the game itself, for the look of its world (sand, palms, evening sky).",
+    "style": "Output: one picture that fills the whole frame edge to edge. No car, no vehicle of any kind. No text, no letters, no numbers, no buttons, no labels, no icons, no coins, no watermark, no border, no frame."
+  },
+  "jobs": [
+    { "name": "stage_a", "out": "assets/generated/ui/cars/stage_a.png",
+      "what": "Car menu stage backdrop (cars_C's scene, emptied): draft A",
+      "refs": ["assets/generated/ui/refs/cars_C_hero.jpg", "assets/generated/ui/refs/game_scene.jpg"],
+      "prompt": "Repaint the background scene of image 1 as an empty stage. Remove the car completely and remove everything drawn over the scene. Keep the same scene, camera angle, colours and simple low-poly game look: a dark round asphalt turntable with one thin pale ring line painted near its rim, lying flat in the lower middle of the picture and seen from a low three-quarter height; warm sand desert floor around and behind it; a few palm trees along the horizon; a dusky blue-purple evening sky. The turntable is empty and evenly lit, its whole ring inside the picture with a little sand showing in front of it. Keep the sky plain near the top and the ground plain near the bottom, since those edges may be cropped." },
+    { "name": "stage_b", "out": "assets/generated/ui/cars/stage_b.png",
+      "what": "Car menu stage backdrop: draft B (a wider, flatter turntable)",
+      "refs": ["assets/generated/ui/refs/cars_C_hero.jpg", "assets/generated/ui/refs/game_scene.jpg"],
+      "prompt": "Repaint the background scene of image 1 as an empty stage. Remove the car completely and remove everything drawn over the scene. Keep the same colours and simple low-poly game look. A wide, very flat dark asphalt turntable (a low ellipse about half the picture's width) with one thin pale ring line near its rim sits in the middle of the picture a little below centre; warm sand around it; a low line of dunes and a few small palm trees far off along the horizon in the upper third; a calm dusky blue-purple evening sky with a faint warm glow low on the left. Nothing stands on the turntable. Soft, quiet, slightly darker toward the left and right edges." },
+    { "name": "stage_pro", "out": "assets/generated/ui/cars/stage_pro.png", "model": "google/nano-banana-pro",
+      "what": "Car menu stage backdrop: final quality take",
+      "refs": ["assets/generated/ui/refs/cars_C_hero.jpg", "assets/generated/ui/refs/game_scene.jpg"],
+      "prompt": "Repaint the background scene of image 1 as an empty stage. Remove the car completely and remove everything drawn over the scene. Keep the same scene, camera angle, colours and simple low-poly game look: a dark round asphalt turntable with one thin pale ring line painted near its rim, lying flat in the lower middle of the picture and seen from a low three-quarter height; warm sand desert floor around and behind it; a few palm trees along the horizon; a dusky blue-purple evening sky. The turntable is empty and evenly lit, its whole ring inside the picture with a little sand showing in front of it. Keep the sky plain near the top and the ground plain near the bottom, since those edges may be cropped." }
+  ]
+}

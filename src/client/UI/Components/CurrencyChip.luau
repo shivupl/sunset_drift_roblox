@@ -24,7 +24,7 @@ function CurrencyChip.new(parent: Instance?, height: number): Chip
 	root.AutomaticSize = Enum.AutomaticSize.X
 	root.Size = UDim2.fromOffset(0, height)
 	Make.solid(root)
-	local back = Make.slant(root, "Back", height, Theme.color.ground:Lerp(Theme.color.panel, 0.6), 0.04)
+	local back = Make.slant(root, "Back", height, Theme.color.block, Theme.alpha.block)
 	back.Size = UDim2.fromScale(1, 1)
 	local row = Make.frame(root, "Row")
 	row.AutomaticSize = Enum.AutomaticSize.X

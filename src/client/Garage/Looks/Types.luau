@@ -137,6 +137,10 @@ export type Ctx = {
 	-- the second action's words, nil for none; `stageless`: the page draws
 	-- no stage (its content fills the screen).
 	topPx: number?,
+	-- Real pixels from the gui's left to where the top row starts, right of
+	-- Roblox's own buttons (TopBar.rowLeft): a screen that stands alone puts
+	-- its title there (the car menu). nil: no top bar to stand beside.
+	rowX: number?,
 	info: (() -> string?)?,
 	second: (() -> string?)?,
 	stageless: (() -> boolean)?,

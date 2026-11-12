@@ -1,6 +1,7 @@
 --!strict
 -- The button: the slanted shape every action in the UI wears. Primary (the
--- sunset orange: one per screen), secondary, quiet, and off. It dips under
+-- sunset orange: one per screen), secondary, quiet, light (the light block
+-- with dark words, for a second action over a picture), and off. It dips under
 -- a press and comes back, lifts under a PC's pointer, and sounds when it
 -- acts (Theme.motion, Theme.sound). `onHold` makes it a held button (REV):
 -- it reports down and up instead of a click.
@@ -16,7 +17,7 @@ local Hover = require(UI.Parent:WaitForChild("Hover"))
 
 local Button = {}
 
-export type Kind = "primary" | "secondary" | "quiet"
+export type Kind = "primary" | "secondary" | "quiet" | "light"
 export type Props = {
 	text: string,
 	kind: Kind?,
@@ -44,16 +45,21 @@ local FILL: { [string]: Color3 } = {
 	primary = Theme.color.accent,
 	secondary = Theme.color.panelHi,
 	quiet = Theme.color.panel,
+	-- The light block with dark words (the car menu's CUSTOMIZE, concept
+	-- cars_C): a second action that must read over a picture.
+	light = Theme.color.text,
 }
 local OVER: { [string]: Color3 } = {
 	primary = Theme.color.accentHi,
 	secondary = Theme.color.line,
 	quiet = Theme.color.panelHi,
+	light = Color3.new(1, 1, 1),
 }
 local INK: { [string]: Color3 } = {
 	primary = Theme.color.accentInk,
 	secondary = Theme.color.text,
 	quiet = Theme.color.textDim,
+	light = Theme.color.ink,
 }
 
 function Button.new(parent: Instance, props: Props): Button
