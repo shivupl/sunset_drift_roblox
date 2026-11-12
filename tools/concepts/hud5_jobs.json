@@ -1,0 +1,51 @@
+{
+  "defaults": {
+    "model": "google/nano-banana-2",
+    "resolution": "1K",
+    "aspect_ratio": "21:9",
+    "refs_note": "REFERENCE IMAGES, in order. Image 1 is a real screenshot of our Roblox game 'Hajwala' on a phone while driving, as it is today. Image 2 is the same game's older HUD, whose controls were drawn as real machined car parts: the owner liked that they felt like real objects; go further that way, but older and more worn.",
+    "style": "Output: one polished UI concept screenshot of the game on a landscape phone, in-game view, sharp and readable. Keep image 1's world, camera and car exactly: a plain white family sedan with no badges or logos, seen from behind, beside a desert highway with palm trees at dusk, Roblox game look. KEEP FROM IMAGE 1, unchanged: Roblox's own round white buttons in the top left corner; right of them the row of dark tabs STORE, GARAGE, a gear, a camera, EXIT and a circling arrow; and in the top right corner the dark cash chip with a round gold palm coin and the number 19,674 in gold. REDRAW everything in the lower half: the two steering buttons, the HAND button, the gas and brake pedals and the speed readout. The owner finds the present ones, and clean flat geometric ones, too straight-edged and not rustic enough. Make them RUSTIC: they look like real, old, well-used parts of a desert car that has done many years of drifting, with rounded and slightly uneven edges, worn surfaces, scuffs, faded paint and a little sand and dust; warm and handmade, never glossy, never futuristic. No sharp slanted parallelograms and no perfectly straight ruled edges anywhere in the lower half. The pedals are SMALL: together they take no more than a sixth of the screen's width, and the gas is no taller than a third of the screen. Every control still reads at a glance and the numbers are large and clear. The middle of the screen stays clear for the car. RULES: no glow, no neon, no sparkles, no lens flares, no blur; no small descriptive text or hints; no Arabic text; no real brands or logos. Never write colour names, colour codes, rule labels or any annotation as text in the image."
+  },
+  "jobs": [
+    {
+      "name": "rustic_A",
+      "out": "assets/generated/ui/hud/drafts5/rustic_A_dashboard.png",
+      "what": "Phone driving HUD, round 5 (the owner of round 4: 'too straight edged and not rustic enough'): A, an old sedan's own dashboard parts",
+      "refs": [
+        "assets/generated/ui/refs/current/hud_phone_sunset.jpg",
+        "assets/generated/ui/refs/current/hud_phone.jpg"
+      ],
+      "prompt": "CHARACTER A 'Old dashboard'. Everything looks taken from a 1990s family sedan's dashboard after decades in the sun. Bottom centre: one small round instrument, a sun-faded cream dial face in a worn matt black bezel with a chipped rim, plain rounded black numerals 0 to 9 for the revs, a faded orange redline band from 7 to 9, a slim orange needle with a black hub, the gear 3 in a little square window, and under the dial a small rolling-drum counter like an old odometer showing the speed 128 with KM/H beside it. Bottom left: two round worn black rubber buttons like old horn pads, each with a rounded cream arrow whose paint is rubbed thin. Bottom right: a small black rubber gas pedal pad with rounded corners and worn ribs, shiny where a foot has polished it, a small wider rubber brake pad left of it, and above the brake a round worn knob that says HAND in rubbed cream lettering."
+    },
+    {
+      "name": "rustic_B",
+      "out": "assets/generated/ui/hud/drafts5/rustic_B_handpainted.png",
+      "what": "Phone driving HUD, round 5 (the owner of round 4: 'too straight edged and not rustic enough'): B, hand-painted like a roadside sign",
+      "refs": [
+        "assets/generated/ui/refs/current/hud_phone_sunset.jpg",
+        "assets/generated/ui/refs/current/hud_phone.jpg"
+      ],
+      "prompt": "CHARACTER B 'Hand-painted'. Everything is painted by hand with a brush, like the lettering on an old roadside workshop sign or a desert pickup's tailgate: thick cream and sand-gold enamel on dark weathered boards, visible brush strokes, wobbly rounded outlines, paint chipped and faded at the edges. Bottom centre: a hand-painted half-circle gauge on a rounded weathered board, uneven brush-stroke ticks for the revs with the last few in faded orange, a painted needle, and the speed 128 in large friendly brush numerals with KM/H small beside it and the gear 3 in a painted ring. Bottom left: two rounded weathered wooden paddles, each with a fat brush-painted arrow. Bottom right: a small rounded painted gas pedal and a small wider brake pedal, both dark boards with cream brush stripes, and above the brake a round painted badge that says HAND in brush lettering."
+    },
+    {
+      "name": "rustic_C",
+      "out": "assets/generated/ui/hud/drafts5/rustic_C_stamped.png",
+      "what": "Phone driving HUD, round 5 (the owner of round 4: 'too straight edged and not rustic enough'): C, stamped and sun-bleached steel",
+      "refs": [
+        "assets/generated/ui/refs/current/hud_phone_sunset.jpg",
+        "assets/generated/ui/refs/current/hud_phone.jpg"
+      ],
+      "prompt": "CHARACTER C 'Stamped steel'. Everything is pressed sheet steel that has lived outdoors: plates with soft rounded corners and rolled edges, embossed raised shapes, round rivets, paint bleached by the sun and worn through to bare metal on the high spots, a little rust and sand in the corners. Bottom centre: a small plaque shaped like an old pressed number plate with rounded corners and a raised border, the speed 128 embossed in large raised numerals with KM/H small beside it, the gear 3 on a round riveted tag hanging off its right end, and along its foot a row of small punched round holes for the revs, most of them filled cream and the last few filled faded orange. Bottom left: two round pressed-steel buttons with a raised embossed arrow each. Bottom right: a small pressed-steel gas pedal with raised round grip dimples, a small wider brake pedal left of it, and above the brake a round riveted steel tag embossed HAND."
+    },
+    {
+      "name": "rustic_D",
+      "out": "assets/generated/ui/hud/drafts5/rustic_D_leather.png",
+      "what": "Phone driving HUD, round 5 (the owner of round 4: 'too straight edged and not rustic enough'): D, stitched leather and brass, the quietest",
+      "refs": [
+        "assets/generated/ui/refs/current/hud_phone_sunset.jpg",
+        "assets/generated/ui/refs/current/hud_phone.jpg"
+      ],
+      "prompt": "CHARACTER D 'Leather and brass'. Soft and warm, like the worn interior of an old car: tan leather patches with rounded corners and hand stitching round their edges, creased and darkened where they are touched, with small dull brass fittings. Bottom centre: a small rounded leather patch with a stitched edge carrying a little brass-rimmed half dial, plain dark ticks for the revs with a faded orange end, a slim needle, the speed 128 in large warm cream numerals pressed into the leather with KM/H small beside it, and the gear 3 on a small round brass stud. Bottom left: two round stitched leather buttons with a pressed arrow each, worn smooth in the middle. Bottom right: a small rounded leather-wrapped gas pedal with a dull brass edge, a small wider brake pedal left of it, and above the brake a round brass-rimmed leather button pressed with HAND."
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "defaults": {
+    "model": "google/nano-banana-2",
+    "resolution": "1K",
+    "aspect_ratio": "21:9",
+    "refs_note": "REFERENCE IMAGES, in order. Image 1 is a real screenshot of our Roblox game 'Hajwala' on a phone while driving, as it is today. Image 2 is a menu of the same game: its buttons and chips are the same flat slanted blocks; the style you invent must be able to replace them there too.",
+    "style": "Output: one polished UI concept screenshot of the game on a landscape phone, in-game view, sharp and readable. Keep image 1's world, camera and car exactly: a plain white family sedan with no badges or logos, seen from behind, beside a desert highway with palm trees at dusk, Roblox game look. KEEP FROM IMAGE 1, exactly as they are, same place, same size, same pale see-through look: the two bare steering chevrons at the bottom left, the HAND handbrake symbol, and the two pale see-through pedal plates at the bottom right. The owner likes their simplicity. Keep Roblox's own round white buttons in the top left corner too. REDRAW ONLY THESE, all in one shared rustic style: (1) the row of buttons at the top, STORE, GARAGE, a gear, a camera, EXIT and a circling arrow; (2) the cash chip in the top right corner, a round gold palm coin and the number 19,674; (3) a drift score just under the top row in the middle, the number 4,860 with a small x3 tag; (4) a small notice hanging off the left edge of the screen under the top row that says DAILY CASE with a small tag that says FREE; (5) the speed readout at the bottom middle. In image 1 these are flat, crisp, straight-edged slanted blocks, and the owner finds them too straight-edged and not rustic enough. Make them RUSTIC: handmade, worn and warm, with soft, rounded, slightly uneven edges, never ruled straight lines, never sharp parallelograms, never glossy, never futuristic. Keep the dusk colours of image 1: dark dusk-violet grounds, warm cream lettering, sand gold for money and scores, and at most one faded orange accent. The speed readout is LOW-KEY: small and quiet, no big dial, no plate bigger than the cash chip; just the speed 128 with KM/H, the gear 3, and a slight hint of the revs. The middle of the screen stays clear for the car. RULES: no glow, no neon, no sparkles, no lens flares, no blur; no small descriptive text or hints; no Arabic text; no real brands or logos. Never write colour names, colour codes, rule labels or any annotation as text in the image."
+  },
+  "jobs": [
+    {
+      "name": "chrome_A",
+      "out": "assets/generated/ui/hud/drafts6/chrome_A_brush.png",
+      "what": "Phone HUD, round 6: controls kept, the buttons, chips and a low-key speed readout made rustic (the owner: 'keep current pedals and left/right and handbreak simplicity just odometer lowkey and buttons and stuff'): A, every block a stroke of paint",
+      "refs": [
+        "assets/generated/ui/refs/current/hud_phone_sunset.jpg",
+        "assets/generated/ui/refs/current/store_today.jpg"
+      ],
+      "prompt": "STYLE A 'Brush strokes'. Every button, chip and tag is one confident stroke of thick dark paint laid with a wide dry brush: ragged bristly ends, slightly wavy long edges, the paint a little thin in places. The lettering on them is hand-brushed cream sign-writing, bold and friendly. The picked or pressed one is a stroke of cream paint with dark lettering. The speed readout is only brush-written numerals standing directly on the scene with a thin dark edge: 128 with a small KM/H, a small 3 after a short brushed dash, and under them one thin brushed line whose end is faded orange."
+    },
+    {
+      "name": "chrome_B",
+      "out": "assets/generated/ui/hud/drafts6/chrome_B_signplate.png",
+      "what": "Phone HUD, round 6: controls kept, the buttons, chips and a low-key speed readout made rustic (the owner: 'keep current pedals and left/right and handbreak simplicity just odometer lowkey and buttons and stuff'): B, weathered enamel sign plates",
+      "refs": [
+        "assets/generated/ui/refs/current/hud_phone_sunset.jpg",
+        "assets/generated/ui/refs/current/store_today.jpg"
+      ],
+      "prompt": "STYLE B 'Old sign plates'. Every button, chip and tag is a small enamel-painted metal plate like an old road or workshop sign: rounded corners, a thin raised rim, the dark paint faded by sun, chipped at the edges with a little bare metal and rust showing, one small bolt head at each end. The lettering is slightly uneven painted cream capitals. The speed readout is one small plate of the same kind, no bigger than the cash chip, with 128 KM/H and a small round bolted tag with the gear 3; a row of tiny painted dots along its foot hints at the revs, the last dots faded orange."
+    },
+    {
+      "name": "chrome_C",
+      "out": "assets/generated/ui/hud/drafts6/chrome_C_stencil.png",
+      "what": "Phone HUD, round 6: controls kept, the buttons, chips and a low-key speed readout made rustic (the owner: 'keep current pedals and left/right and handbreak simplicity just odometer lowkey and buttons and stuff'): C, cloth tape and stencil paint",
+      "refs": [
+        "assets/generated/ui/refs/current/hud_phone_sunset.jpg",
+        "assets/generated/ui/refs/current/store_today.jpg"
+      ],
+      "prompt": "STYLE C 'Tape and stencil'. Every button, chip and tag is a strip of worn dark cloth tape stuck on by hand: soft frayed torn ends, slightly crooked, a few wrinkles, each at a very slightly different angle. The lettering is spray-stencilled cream capitals with soft edges and small stencil breaks. The speed readout has no backing at all: stencilled cream numerals 128 with a small KM/H and a small stencilled 3 in a rough sprayed circle, and under them a short row of small sprayed tick marks for the revs, the last few faded orange."
+    },
+    {
+      "name": "chrome_D",
+      "out": "assets/generated/ui/hud/drafts6/chrome_D_leathertag.png",
+      "what": "Phone HUD, round 6: controls kept, the buttons, chips and a low-key speed readout made rustic (the owner: 'keep current pedals and left/right and handbreak simplicity just odometer lowkey and buttons and stuff'): D, stitched leather tags",
+      "refs": [
+        "assets/generated/ui/refs/current/hud_phone_sunset.jpg",
+        "assets/generated/ui/refs/current/store_today.jpg"
+      ],
+      "prompt": "STYLE D 'Leather tags'. Every button, chip and tag is a small dark leather tag with rounded corners and a line of pale hand stitching just inside its edge, creased and worn lighter where a thumb touches it. The lettering is cream, pressed into the leather. The cash chip is a leather tag with a dull brass eyelet beside the coin. The speed readout is one small rounded leather tag, no bigger than the cash chip, with 128 KM/H pressed into it, the gear 3 on a small round brass stud, and a single line of stitches along its foot whose last stitches are faded orange for the revs."
+    }
+  ]
+}
