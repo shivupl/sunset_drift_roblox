@@ -98,6 +98,11 @@ export type Page = {
 	info: (() -> string?)?,
 	second: (() -> string?)?,
 	secondAction: (() -> ())?,
+	-- The screen's title, a Loc key (nil: the screen's own), and the way
+	-- back inside the page: true if it went up a level (the car menu's
+	-- dealership back to MY CARS), false if there is none and the menu shuts.
+	title: (() -> string)?,
+	back: (() -> boolean)?,
 }
 
 local Page = {}

@@ -9,6 +9,17 @@
 -- overhaul (the brief: names, prices and states only). Favourites last the
 -- session.
 --
+-- Two lists since 2026-11-13 (the owner: "for the 'garage' it should be my
+-- cars or smt and instead of showing all the other cars - there should be a
+-- + button from where you can click and then browse other cars in a
+-- dealership or something"). The menu opens on MY CARS: the cars you own
+-- and, last in the strip, a + card. The + opens the DEALERSHIP: the cars
+-- you do not own, each with its price, BUY behind the confirm sheet as it
+-- was. The title's way back goes from the dealership to MY CARS, and from
+-- MY CARS out of the menu. The dealership is this same screen with the
+-- other list for now: the owner asked for concepts of a window of its own
+-- (assets/generated/ui/screens/dealer/), and the + is where one will open.
+--
 -- A car's picture here is its painting (Make.painted: the game's own car
 -- painted in the concept's style, with its own painted shadow), on the
 -- cards and on the turntable; a car without one shows the older photo (the
@@ -27,6 +38,7 @@ local Client = script.Parent.Parent
 local UI = Client:WaitForChild("UI")
 local Make = require(UI:WaitForChild("Make"))
 local Motion = require(UI:WaitForChild("Motion"))
+local Loc = require(UI:WaitForChild("Loc"))
 local Art = require(Client:WaitForChild("CarPicker"):WaitForChild("Art"))
 local Looks = Client:WaitForChild("Garage"):WaitForChild("Looks")
 local Types = require(Looks:WaitForChild("Types"))
@@ -83,6 +95,8 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 	local query = ""
 	local selected = ""
 	local favs: { [string]: boolean } = {}
+	-- Which list is up: the cars you own, or the ones for sale.
+	local scope: "mine" | "dealer" = "mine"
 
 	local function owned(id: string): boolean
 		local csv = tostring(player:GetAttribute("Cars") or "")
@@ -131,8 +145,40 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 		return filter == "all" or string.lower(c.drive) == filter
 	end
 
+	-- The cars of the list that is up: yours, or the ones for sale.
+	local function inScope(): { Car }
+		local out: { Car } = {}
+		for _, c in list() do
+			if owned(c.id) == (scope == "mine") then
+				table.insert(out, c)
+			end
+		end
+		return out
+	end
+
+	local function anyForSale(): boolean
+		for _, c in list() do
+			if not owned(c.id) then
+				return true
+			end
+		end
+		return false
+	end
+
+	-- To the other list, on a car of it; the screen is built again for its
+	-- title.
+	local function enter(to: "mine" | "dealer")
+		scope = to
+		filter = "all"
+		query = ""
+		local cur = shell.hooks.current()
+		local first = inScope()[1]
+		selected = if to == "mine" and cur and owned(cur) then cur elseif first then first.id else ""
+		shell.relayout()
+	end
+
 	local function toggleFav(id: string)
-		if id == "" then
+		if id == "" or id == CarsScreen.PLUS then
 			return
 		end
 		if favs[id] then
@@ -193,11 +239,24 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 			if query ~= "" and #page.entries() == 0 then
 				return "No car matches that."
 			end
+			if scope == "dealer" and #inScope() == 0 then
+				return "You own every car."
+			end
 			return nil
+		end,
+		title = function()
+			return if scope == "dealer" then "cars.dealer" else "cars.mine"
+		end,
+		back = function()
+			if scope == "dealer" then
+				enter("mine")
+				return true
+			end
+			return false
 		end,
 		entries = function()
 			local out: { Types.Entry } = {}
-			for _, c in list() do
+			for _, c in inScope() do
 				if visible(c) then
 					table.insert(out, {
 						key = c.id,
@@ -215,9 +274,28 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 					})
 				end
 			end
+			-- Last on MY CARS, whatever the filter: the way to the cars for
+			-- sale (none once every car is owned).
+			if scope == "mine" and anyForSale() then
+				table.insert(out, {
+					key = CarsScreen.PLUS,
+					slot = nil,
+					name = Loc.t("cars.dealer", nil, "DEALERSHIP"),
+					price = 0,
+					rare = false,
+					shape = "car",
+					fades = false,
+					draw = function(_tile: Frame) end,
+					image = nil,
+					chip = nil,
+				})
+			end
 			return out
 		end,
 		stateOf = function(e: Types.Entry): Types.EntryState
+			if e.key == CarsScreen.PLUS then
+				return { chosen = false, disabled = false, word = "", kind = "none", starred = false }
+			end
 			local inUse = e.key == shell.hooks.current()
 			local c = find(e.key)
 			if not owned(e.key) then
@@ -239,6 +317,10 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 			}
 		end,
 		tap = function(e: Types.Entry)
+			if e.key == CarsScreen.PLUS then
+				enter("dealer")
+				return
+			end
 			if e.key ~= selected then
 				selected = e.key
 				shell.refresh()
@@ -397,11 +479,14 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 			-- On the car you are in; else the one picked last; else the first.
 			local look = CarsScreen.look()
 			page.blur, page.dim = look.blur, look.dim
+			-- The menu opens on MY CARS.
+			scope = "mine"
+			filter = "all"
 			local cur = shell.hooks.current()
 			if cur then
 				selected = cur
-			elseif selected == "" then
-				local first = list()[1]
+			elseif selected == "" or not owned(selected) then
+				local first = inScope()[1]
 				selected = if first then first.id else ""
 			end
 		end,
@@ -409,6 +494,10 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 	for _, name in { "Cars", "PassVip", "Cash" } do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			if shell.showing() == "cars" then
+				-- A car bought leaves the dealership's list for MY CARS'.
+				if name == "Cars" then
+					shell.fill()
+				end
 				shell.refresh()
 			end
 		end)

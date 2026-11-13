@@ -1500,6 +1500,25 @@ pane, of a card).
   hero, upright cards) is `Screens/CarsStage` with `Components/CarCardStage`,
   behind the LocalPlayer attribute `CarsLook = "stage"` (read when the menu
   opens), until the owner drops it. It shows the paintings too.
+- **MY CARS, and a + to the dealership** (the owner, 2026-11-13: "for the
+  'garage' it should be my cars or smt and instead of showing all the other
+  cars - there should be a + button from where you can click and then browse
+  other cars in a dealership or something. for the 'dealership' window just
+  generate some concepts"). The menu showed all eleven cars, owned or not.
+  Now it opens on MY CARS (the title's words; the Arabic is the garage
+  tile's): the strip holds the cars you own and, last, a + card named
+  DEALERSHIP (`CarCard`'s `plus`; none once every car is owned). The + opens
+  the cars you do not own, under the title DEALERSHIP, each with its price,
+  BUY behind the confirm sheet exactly as before; the title's ‹ goes from
+  there back to MY CARS, and from MY CARS out of the menu. The menu always
+  opens on MY CARS, on the car you are in. For now the dealership is this
+  same screen with the other list (`Menu/Cars.luau` `scope`; a page's
+  `title` and `back`, `Types.Ctx.titleKey` / `back`): the window of its own
+  is five concepts for the owner to pick from
+  (`assets/generated/ui/screens/dealer/`, `tools/concepts/dealer_jobs.json`),
+  and the + is where the picked one opens. DEALERSHIP has no Arabic yet (a
+  native speaker's to give). The top row's button that opens the menu still
+  says GARAGE: the owner's to rename if MY CARS should be its word too.
 - **Three looks with the game behind** (the owner, 2026-11-13, of the painted
   road: "this looks great, can you make a couple layout variants of it now
   where the background is like not fully that overlaid image but the game

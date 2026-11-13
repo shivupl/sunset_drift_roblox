@@ -50,6 +50,8 @@ store.view.du,DUBAI,Plate style. UNREVIEWED,,DUBAI,دبي
 store.view.ad,ABU DHABI,Plate style. UNREVIEWED,,ABU DHABI,أبوظبي
 store.view.kw,KUWAIT,Plate style. UNREVIEWED,,KUWAIT,الكويت
 cars.title,CARS,Top bar title of the car menu. UNREVIEWED,,CARS,سيارات
+cars.mine,MY CARS,Top bar title of the car menu: the cars the player owns. The Arabic is garage.tab.cars'. UNREVIEWED,,MY CARS,سياراتي
+cars.dealer,DEALERSHIP,Top bar title of the cars for sale and the name on the + card that opens it. No Arabic yet: wants a native speaker.,,DEALERSHIP,
 cars.filter.all,ALL,Car filter. UNREVIEWED,,ALL,الكل
 cars.filter.rwd,RWD,Car filter: rear wheel drive. UNREVIEWED,,RWD,RWD
 cars.filter.fwd,FWD,Car filter: front wheel drive. UNREVIEWED,,FWD,FWD

@@ -322,7 +322,8 @@ function WelcomePlate.build(model: Model): Built
 		ground.Size = UDim2.fromScale(1, 1)
 		local outline = Make.panel(card, "Edge", cardH, Theme.color.text, GLASS.cardEdge, true)
 		outline.Size = UDim2.fromScale(1, 1)
-		local plateW = face - 8
+		-- (Clear of the card's slanted sides at the plate's own height.)
+		local plateW = face - 16
 		local art = Make.frame(card, "Plate")
 		art.AnchorPoint = Vector2.new(0.5, 0.5)
 		art.Position = UDim2.fromScale(0.5, K.plateAt)

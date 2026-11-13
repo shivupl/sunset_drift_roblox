@@ -144,6 +144,12 @@ export type Ctx = {
 	info: (() -> string?)?,
 	second: (() -> string?)?,
 	stageless: (() -> boolean)?,
+	-- The screen's title, a Loc key, for a page with more than one (the car
+	-- menu: MY CARS, and the dealership its + card opens); nil: the screen's
+	-- own. `back`: the title's way back went up a level inside the page
+	-- (true), so the screen does not leave.
+	titleKey: (() -> string?)?,
+	back: (() -> boolean)?,
 	-- The page draws its own action in its form (PASSES: BUY sits under the
 	-- picked card), so the screen gives the form its foot's room too.
 	footless: (() -> boolean)?,

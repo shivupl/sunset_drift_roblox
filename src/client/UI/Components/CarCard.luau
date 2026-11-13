@@ -35,6 +35,10 @@ export type Props = {
 	image: string?,
 	paint: Color3?,
 	rtl: boolean?,
+	-- Not a car: the card that opens the dealership, a gold + where a car's
+	-- picture stands (the owner, 2026-11-13: "there should be a + button
+	-- from where you can click and then browse other cars in a dealership").
+	plus: boolean?,
 }
 export type Card = {
 	root: Frame,
@@ -110,6 +114,15 @@ function CarCard.new(parent: Instance?, props: Props): Card
 		photo.Position = UDim2.fromOffset(math.floor(w / 2), photoY)
 		photo.Size = UDim2.fromOffset(math.floor(w * K.photoW), photoH)
 		photo.ZIndex = 2
+	elseif props.plus then
+		local plus = Make.text(root, "Plus", "+", Theme.type.hero, Theme.color.gold)
+		plus.AnchorPoint = Vector2.new(0.5, 0.5)
+		plus.Position = UDim2.fromOffset(math.floor(w / 2), photoY)
+		plus.Size = UDim2.fromOffset(photoH, photoH)
+		plus.TextSize = photoH
+		plus.TextXAlignment = Enum.TextXAlignment.Center
+		plus.TextTruncate = Enum.TextTruncate.None
+		plus.ZIndex = 2
 	else
 		local block = Make.frame(root, "Paint", props.paint or Theme.color.line, 0)
 		block.AnchorPoint = Vector2.new(0.5, 0.5)

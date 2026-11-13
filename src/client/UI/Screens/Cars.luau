@@ -54,6 +54,10 @@ local CarsStage = require(script.Parent:WaitForChild("CarsStage"))
 
 local Cars = {}
 
+-- The key of the entry that is not a car: the + card at the end of MY CARS,
+-- which opens the dealership (Menu/Cars).
+Cars.PLUS = "+dealer"
+
 -- The menu before this one (concept cars_C, UI/Screens/CarsStage) comes
 -- back while this LocalPlayer attribute says "stage": an earlier look stays
 -- switchable until the owner drops it. Read when the menu opens.
@@ -321,13 +325,19 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		bodyY = m.top + rowH + m.gap
 	end
 	local title = Chrome.title(ui, {
-		key = "cars.title",
+		key = (if ctx.titleKey then ctx.titleKey() else nil) or "cars.title",
 		height = rowH,
 		rtl = rtl and not onRow,
 		onBack = function()
-			if not ctx.busy() then
-				ctx.act.leave()
+			if ctx.busy() then
+				return
 			end
+			-- Up a level inside the page (the dealership back to MY CARS),
+			-- or out of the menu.
+			if ctx.back and ctx.back() then
+				return
+			end
+			ctx.act.leave()
 		end,
 	})
 	local titleRight = rtl and not onRow
@@ -821,6 +831,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 				name = e.name,
 				image = e.image,
 				rtl = rtl,
+				plus = e.key == Cars.PLUS,
 			})
 			card.root.Name = "Item_" .. e.key
 			card.root.LayoutOrder = i
@@ -875,7 +886,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 				picked = st.chosen,
 				word = if kind == "none" then "" else st.word,
 				wordKind = kind,
-				owned = st.kind ~= "price",
+				owned = st.kind ~= "price" and item.entry.key ~= Cars.PLUS,
 				starred = st.starred,
 			})
 			if st.chosen then

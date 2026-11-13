@@ -543,6 +543,14 @@ makeCtx = function(g: ScreenGui, cash: ScreenGui, only: string?): Types.Ctx
 			local f = page().second
 			return if f then f() else nil
 		end,
+		titleKey = function()
+			local f = page().title
+			return if f then f() else nil
+		end,
+		back = function()
+			local f = page().back
+			return f ~= nil and f()
+		end,
 		stageless = function()
 			return page().stageless == true
 		end,
