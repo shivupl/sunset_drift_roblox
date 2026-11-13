@@ -29,7 +29,10 @@
 -- and the talk with the server (through the store's pages) and hands them
 -- here through `ctx`; this draws them and hands taps back. Mirrored in a
 -- right-to-left language.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
 local UI = script.Parent.Parent
@@ -48,6 +51,38 @@ local Hover = require(Client:WaitForChild("Hover"))
 local Types = require(Client:WaitForChild("Garage"):WaitForChild("Looks"):WaitForChild("Types"))
 
 local Store = {}
+
+-- The store as one strip (the owner, 2026-11-13: "for the store have one
+-- continuous kind of thing where it has the tabs up top but you can also
+-- scroll right for other pages (passes, plates etc)"; idea images
+-- assets/generated/ui/screens/store_flow, B and E). Every page of the store
+-- stands side by side on one sideways track, the game behind them all; a
+-- finger slides the track a page at a time, the tabs still jump to a page
+-- and follow the one in view, and the next page's edge shows at the
+-- screen's side. It is one of the looks the owner is choosing between, by
+-- the LocalPlayer attribute TODAY's LAYOUT chip walks (Menu/Today):
+-- "strip" draws this; anything else the store a page at a time.
+local FLOW_ATTRIBUTE = "StoreToday"
+function Store.strip(): boolean
+	return Players.LocalPlayer:GetAttribute(FLOW_ATTRIBUTE) == "strip"
+end
+-- `dim`, `blur`: the game behind every page of the strip (Menu's dim and
+-- blur; one measure, since the pages share the screen: a page at a time
+-- each has its own). `gap`: between two pages. `seconds`: a page sliding
+-- into view. `glass`: how see-through a page's panel is (a page at a time
+-- it is all but solid; here the road shows in it, as the idea images draw).
+-- `veil`: the dusk laid over a page that is not the one in view (its
+-- transparency), so the edges showing at the screen's sides read as waiting
+-- and the screen keeps one orange action (seen without it 2026-11-13: CASE's
+-- OPEN beside PASSES' BUY).
+Store.STRIP = { dim = 0.7, blur = 10, gap = 14, seconds = 0.32, glass = 0.2, veil = 0.45 }
+-- A finger's drag on the strip, real pixels but for the last two. `claim`:
+-- how far before the drag is taken for a sideways one (or given up as an
+-- up-and-down one, a page's own cards scrolling); `lean`: how many times
+-- farther across than up it must have gone by then; `pull`: the share of a
+-- page's width the rail must be dragged to go to the next page; `give`: how
+-- much of the drag the rail follows past its first or last page.
+local SWIPE = { claim = 10, lean = 1.5, pull = 0.14, give = 0.3 }
 
 -- The header's blocks and the panel: a step darker and more solid than a
 -- card (the concept's panel is near black-violet, its cards lighter on it).
@@ -150,9 +185,6 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local m = if touch then PHONE else PC
 	local s, room = Theme.fit(touch, ctx.screen)
 	local rtl = Loc.rtl()
-	local function X(x: number, w: number): number
-		return if rtl then room.X - x - w else x
-	end
 
 	local root = Make.frame(gui, "Store")
 	root.Size = UDim2.fromOffset(room.X, room.Y)
@@ -182,9 +214,16 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		headY = rowMiddle - math.floor(headerH / 2)
 		headW = math.max(room.X - (if touch then ROW.cash.phone else ROW.cash.pc) - headX, 120)
 	end
-	-- The content's box inside the panel.
-	local left = frameX + pad
+	-- The content's box inside the panel. A page is drawn in the panel's own
+	-- box (`section`), so from here on places are counted from its corner.
+	local left = pad
 	local innerW = frameW - 2 * pad
+	local function X(x: number, w: number): number
+		return if rtl then frameW - x - w else x
+	end
+	-- Every page side by side, or the one showing.
+	local of = ctx.of
+	local strip = of ~= nil and #ctx.tabs > 1 and Store.strip()
 
 	----------------------------------------------------------------
 	-- The header.
@@ -268,402 +307,698 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local cash = Chrome.cash(root, touch, rtl and rowMiddle == nil, room.X, rowMiddle or (y0 + math.floor(headerH / 2)))
 	cash.root.ZIndex = 5
 
-	local frame = Panel.new(root, "Frame", { radius = Theme.radius.md })
-	frame.BackgroundColor3 = BLOCK
-	frame.BackgroundTransparency = BLOCK_ALPHA + 0.04
-	frame.Position = UDim2.fromOffset(frameX, panelY)
-	frame.Size = UDim2.fromOffset(frameW, panelH)
+	-- One page: its panel, foot and body, in `holder` (the panel's box),
+	-- from `c`, the page's own context.
+	type Section = {
+		stage: Frame,
+		fill: () -> (),
+		refresh: () -> (),
+		pop: (key: string) -> (),
+		cols: () -> number,
+		focus: (key: string?, quiet: boolean?) -> (),
+		settle: (switch: boolean) -> (),
+	}
+	local function section(holder: Frame, c: Types.Ctx): Section
+		local frame = Panel.new(holder, "Frame", { radius = Theme.radius.md })
+		frame.BackgroundColor3 = BLOCK
+		frame.BackgroundTransparency = if strip then Store.STRIP.glass else BLOCK_ALPHA + 0.04
+		frame.Size = UDim2.fromOffset(frameW, panelH)
 
-	----------------------------------------------------------------
-	-- The foot: what is picked, and the actions.
-	----------------------------------------------------------------
-	local footY = panelY + panelH - pad - m.foot
-	local action = Button.new(root, {
-		text = "",
-		kind = "primary",
-		width = m.actionW,
-		height = m.foot,
-		sound = "",
-		onActivated = function()
-			if not ctx.busy() then
-				ctx.act.action()
-			end
-		end,
-	})
-	action.root.Name = "Action"
-	action.root.Position = UDim2.fromOffset(X(left + innerW - m.actionW, m.actionW), footY)
-	local second = Button.new(root, {
-		text = "",
-		kind = "secondary",
-		width = m.secondW,
-		height = m.foot - 8,
-		style = Theme.type.label,
-		onActivated = function()
-			local f = ctx.act.second
-			if f and not ctx.busy() then
+		----------------------------------------------------------------
+		-- The foot: what is picked, and the actions.
+		----------------------------------------------------------------
+		local footY = panelH - pad - m.foot
+		local action = Button.new(holder, {
+			text = "",
+			kind = "primary",
+			width = m.actionW,
+			height = m.foot,
+			sound = "",
+			onActivated = function()
+				if not c.busy() then
+					c.act.action()
+				end
+			end,
+		})
+		action.root.Name = "Action"
+		action.root.Position = UDim2.fromOffset(X(left + innerW - m.actionW, m.actionW), footY)
+		local second = Button.new(holder, {
+			text = "",
+			kind = "secondary",
+			width = m.secondW,
+			height = m.foot - 8,
+			style = Theme.type.label,
+			onActivated = function()
+				local f = c.act.second
+				if f and not c.busy() then
+					f()
+				end
+			end,
+		})
+		second.root.Name = "Second"
+		second.root.Position = UDim2.fromOffset(X(left + innerW - m.actionW - m.gap - m.secondW, m.secondW), footY + 4)
+		second.root.Visible = false
+
+		local subjectW = innerW - m.actionW - m.secondW - 2 * m.gap
+		local subject = Make.frame(holder, "Subject")
+		subject.Position = UDim2.fromOffset(X(left, subjectW), footY)
+		subject.Size = UDim2.fromOffset(subjectW, m.foot)
+		Make.solid(subject)
+		local nameRow = Make.frame(subject, "NameRow")
+		nameRow.Size = UDim2.new(1, 0, 0.6, 0)
+		Make.list(nameRow, false, 8, rtl)
+		local name = Make.text(nameRow, "Name", "", Theme.type.title)
+		name.LayoutOrder = 1
+		name.AutomaticSize = Enum.AutomaticSize.X
+		name.Size = UDim2.fromScale(0, 1)
+		name.TextTruncate = Enum.TextTruncate.None
+		local chip = Make.frame(nameRow, "Chip", Theme.color.ground, Theme.alpha.panel)
+		chip.LayoutOrder = 2
+		chip.AutomaticSize = Enum.AutomaticSize.X
+		chip.Size = UDim2.fromOffset(0, 18)
+		Make.corner(chip, Theme.radius.pill)
+		Make.stroke(chip, Theme.color.line, Theme.stroke.hair, 0)
+		Make.pad(chip, 0, 8, 0, 8)
+		local chipText = Make.text(chip, "Text", "", Theme.type.small)
+		chipText.AutomaticSize = Enum.AutomaticSize.X
+		chipText.Size = UDim2.fromScale(0, 1)
+		chipText.TextTruncate = Enum.TextTruncate.None
+		local star = Instance.new("TextButton")
+		star.Name = "Star"
+		star.LayoutOrder = 3
+		star.AutoButtonColor = false
+		star.BackgroundTransparency = 1
+		star.Text = "☆"
+		star.FontFace = Theme.type.title.font
+		star.TextSize = Theme.type.title.size + 2
+		star.TextColor3 = Theme.color.textDim
+		star.Size = UDim2.fromOffset(28, 28)
+		star.Parent = nameRow
+		star.Activated:Connect(function()
+			local f = c.act.star
+			if f and not c.busy() then
 				f()
 			end
-		end,
-	})
-	second.root.Name = "Second"
-	second.root.Position = UDim2.fromOffset(X(left + innerW - m.actionW - m.gap - m.secondW, m.secondW), footY + 4)
-	second.root.Visible = false
+		end)
+		Hover.watch(star, function(over: boolean)
+			star.TextTransparency = if over then 0 else 0.1
+		end)
+		local info = Make.text(subject, "Info", "", Theme.type.label, Theme.color.gold)
+		info.Position = UDim2.fromScale(0, 0.6)
+		info.Size = UDim2.new(1, 0, 0.4, 0)
+		info.TextXAlignment = if rtl then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
 
-	local subjectW = innerW - m.actionW - m.secondW - 2 * m.gap
-	local subject = Make.frame(root, "Subject")
-	subject.Position = UDim2.fromOffset(X(left, subjectW), footY)
-	subject.Size = UDim2.fromOffset(subjectW, m.foot)
-	Make.solid(subject)
-	local nameRow = Make.frame(subject, "NameRow")
-	nameRow.Size = UDim2.new(1, 0, 0.6, 0)
-	Make.list(nameRow, false, 8, rtl)
-	local name = Make.text(nameRow, "Name", "", Theme.type.title)
-	name.LayoutOrder = 1
-	name.AutomaticSize = Enum.AutomaticSize.X
-	name.Size = UDim2.fromScale(0, 1)
-	name.TextTruncate = Enum.TextTruncate.None
-	local chip = Make.frame(nameRow, "Chip", Theme.color.ground, Theme.alpha.panel)
-	chip.LayoutOrder = 2
-	chip.AutomaticSize = Enum.AutomaticSize.X
-	chip.Size = UDim2.fromOffset(0, 18)
-	Make.corner(chip, Theme.radius.pill)
-	Make.stroke(chip, Theme.color.line, Theme.stroke.hair, 0)
-	Make.pad(chip, 0, 8, 0, 8)
-	local chipText = Make.text(chip, "Text", "", Theme.type.small)
-	chipText.AutomaticSize = Enum.AutomaticSize.X
-	chipText.Size = UDim2.fromScale(0, 1)
-	chipText.TextTruncate = Enum.TextTruncate.None
-	local star = Instance.new("TextButton")
-	star.Name = "Star"
-	star.LayoutOrder = 3
-	star.AutoButtonColor = false
-	star.BackgroundTransparency = 1
-	star.Text = "☆"
-	star.FontFace = Theme.type.title.font
-	star.TextSize = Theme.type.title.size + 2
-	star.TextColor3 = Theme.color.textDim
-	star.Size = UDim2.fromOffset(28, 28)
-	star.Parent = nameRow
-	star.Activated:Connect(function()
-		local f = ctx.act.star
-		if f and not ctx.busy() then
-			f()
-		end
-	end)
-	Hover.watch(star, function(over: boolean)
-		star.TextTransparency = if over then 0 else 0.1
-	end)
-	local info = Make.text(subject, "Info", "", Theme.type.label, Theme.color.gold)
-	info.Position = UDim2.fromScale(0, 0.6)
-	info.Size = UDim2.new(1, 0, 0.4, 0)
-	info.TextXAlignment = if rtl then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
+		----------------------------------------------------------------
+		-- The body: the feature panel (when the page has a stage) and the
+		-- content beside it.
+		----------------------------------------------------------------
+		local bodyY = pad
+		local bodyH = footY - m.gap - bodyY
+		-- Whether the page showing has a stage: set again on every fill, since
+		-- moving between the store's tabs keeps this screen (Menu only rebuilds
+		-- it for another group), and TODAY has none where CASE has one.
+		local stageless = false
+		local featureW = math.floor(innerW * m.featureShare)
+		local feature = Panel.new(holder, "Feature", { radius = Theme.radius.md })
+		-- A raised card on the frame's panel.
+		feature.BackgroundColor3 = Theme.color.panelHi
+		feature.BackgroundTransparency = 0
+		feature.Position = UDim2.fromOffset(X(left, featureW), bodyY)
+		feature.Size = UDim2.fromOffset(featureW, bodyH)
+		feature.ClipsDescendants = true
+		-- The soft light behind what stands on it.
+		local spot = Make.image(feature, "Spot", Make.art.spot, Theme.color.gold, 0.82)
+		spot.AnchorPoint = Vector2.new(0.5, 0.5)
+		spot.Position = UDim2.fromScale(0.5, 0.45)
+		spot.Size = UDim2.fromScale(1.3, 1)
+		local stage = Make.frame(feature, "Stage")
+		stage.Position = UDim2.fromOffset(m.gap, m.gap)
+		stage.Size = UDim2.new(1, -2 * m.gap, 1, -2 * m.gap)
 
-	----------------------------------------------------------------
-	-- The body: the feature panel (when the page has a stage) and the
-	-- content beside it.
-	----------------------------------------------------------------
-	local bodyY = panelY + pad
-	local bodyH = footY - m.gap - bodyY
-	-- Whether the page showing has a stage: set again on every fill, since
-	-- moving between the store's tabs keeps this screen (Menu only rebuilds
-	-- it for another group), and TODAY has none where CASE has one.
-	local stageless = false
-	local featureW = math.floor(innerW * m.featureShare)
-	local feature = Panel.new(root, "Feature", { radius = Theme.radius.md })
-	-- A raised card on the frame's panel.
-	feature.BackgroundColor3 = Theme.color.panelHi
-	feature.BackgroundTransparency = 0
-	feature.Position = UDim2.fromOffset(X(left, featureW), bodyY)
-	feature.Size = UDim2.fromOffset(featureW, bodyH)
-	feature.ClipsDescendants = true
-	-- The soft light behind what stands on it.
-	local spot = Make.image(feature, "Spot", Make.art.spot, Theme.color.gold, 0.82)
-	spot.AnchorPoint = Vector2.new(0.5, 0.5)
-	spot.Position = UDim2.fromScale(0.5, 0.45)
-	spot.Size = UDim2.fromScale(1.3, 1)
-	local stage = Make.frame(feature, "Stage")
-	stage.Position = UDim2.fromOffset(m.gap, m.gap)
-	stage.Size = UDim2.new(1, -2 * m.gap, 1, -2 * m.gap)
-
-	local contentW = innerW
-	-- A page that fills the screen (`bleed`) has this box.
-	local bleedX = if touch then ROW.top.phone else ROW.top.pc
-	local bleedW = room.X - 2 * bleedX
-	local bleedH = room.Y - panelY - bleedX
-	local content = Make.frame(root, "Content")
-	Make.solid(content)
-	-- The feature panel shown or not, and the content beside it.
-	-- The page draws its own action (PASSES): no foot, the form has its room.
-	local footless = false
-	-- The page's form is one picture, edge to edge in the panel (TODAY).
-	local bleed = false
-	local function layoutBody()
-		stageless = if ctx.stageless then ctx.stageless() else false
-		footless = if ctx.footless then ctx.footless() else false
-		bleed = if ctx.bleed then ctx.bleed() else false
-		subject.Visible = not footless
-		feature.Visible = not stageless
-		frame.Visible = not bleed
-		if bleed then
-			-- The page is the screen: all the room under the header, and no
-			-- panel of the store's behind it.
-			contentW = bleedW
-			content.Position = UDim2.fromOffset(bleedX, panelY)
-			content.Size = UDim2.fromOffset(bleedW, bleedH)
-			return
-		end
-		local contentX = left + (if stageless then 0 else featureW + m.gap)
-		contentW = innerW - (if stageless then 0 else featureW + m.gap)
-		content.Position = UDim2.fromOffset(X(contentX, contentW), bodyY)
-		content.Size = UDim2.fromOffset(contentW, bodyH)
-	end
-	layoutBody()
-
-	local subs = TabBar.new(content, {
-		vertical = false,
-		width = m.subW,
-		height = m.subH,
-		gap = 4,
-		rtl = rtl,
-		onPick = function(id: string)
-			if not ctx.busy() then
-				ctx.act.view(id)
+		local contentW = innerW
+		-- A page that fills the screen (`bleed`) has this box: the room under
+		-- the header; in the strip, its own page's.
+		local bleedM = if touch then ROW.top.phone else ROW.top.pc
+		local bleedX = if strip then 0 else bleedM - frameX
+		local bleedW = if strip then frameW else room.X - 2 * bleedM
+		local bleedH = if strip then panelH else room.Y - panelY - bleedM
+		local content = Make.frame(holder, "Content")
+		Make.solid(content)
+		-- The feature panel shown or not, and the content beside it.
+		-- The page draws its own action (PASSES): no foot, the form has its room.
+		local footless = false
+		-- The page's form is one picture, edge to edge in the panel (TODAY).
+		local bleed = false
+		local function layoutBody()
+			stageless = if c.stageless then c.stageless() else false
+			footless = if c.footless then c.footless() else false
+			bleed = if c.bleed then c.bleed() else false
+			subject.Visible = not footless
+			feature.Visible = not stageless
+			frame.Visible = not bleed
+			if bleed then
+				-- The page is the screen: all the room under the header, and no
+				-- panel of the store's behind it.
+				contentW = bleedW
+				content.Position = UDim2.fromOffset(bleedX, 0)
+				content.Size = UDim2.fromOffset(bleedW, bleedH)
+				return
 			end
-		end,
-	})
-	subs.root.Name = "Subs"
-	local note = Make.text(content, "Note", "", Theme.type.small, Theme.color.textDim)
-	note.TextXAlignment = if rtl then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right
-
-	-- The form (a page's own top: the plate search) and the grid of cards.
-	local formHolder = Make.frame(content, "FormHolder")
-	local grid = Instance.new("ScrollingFrame")
-	grid.Name = "Grid"
-	grid.BackgroundTransparency = 1
-	grid.BorderSizePixel = 0
-	grid.ScrollingDirection = Enum.ScrollingDirection.Y
-	grid.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	grid.CanvasSize = UDim2.new()
-	grid.ScrollBarThickness = if touch then 0 else 3
-	grid.ScrollBarImageColor3 = Theme.color.gold
-	grid.Parent = content
-	local layout = Instance.new("UIGridLayout")
-	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.CellPadding = UDim2.fromOffset(m.gap, m.gap)
-	layout.HorizontalAlignment = if rtl then Enum.HorizontalAlignment.Right else Enum.HorizontalAlignment.Left
-	layout.Parent = grid
-	Make.pad(grid, 6, 6, 6, 6)
-
-	----------------------------------------------------------------
-	-- Filling and painting.
-	----------------------------------------------------------------
-	type Shown = { entry: Types.Entry, card: ItemCard.Card }
-	local shown: { Shown } = {}
-	local byKey: { [string]: Shown } = {}
-	local form: Types.Form? = nil
-	local ring: string? = nil
-	local cols = 1
-
-	local function fill()
+			local contentX = left + (if stageless then 0 else featureW + m.gap)
+			contentW = innerW - (if stageless then 0 else featureW + m.gap)
+			content.Position = UDim2.fromOffset(X(contentX, contentW), bodyY)
+			content.Size = UDim2.fromOffset(contentW, bodyH)
+		end
 		layoutBody()
-		for _, c in grid:GetChildren() do
-			if c:IsA("GuiObject") then
-				c:Destroy()
+
+		local subs = TabBar.new(content, {
+			vertical = false,
+			width = m.subW,
+			height = m.subH,
+			gap = 4,
+			rtl = rtl,
+			onPick = function(id: string)
+				if not c.busy() then
+					c.act.view(id)
+				end
+			end,
+		})
+		subs.root.Name = "Subs"
+		local note = Make.text(content, "Note", "", Theme.type.small, Theme.color.textDim)
+		note.TextXAlignment = if rtl then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right
+
+		-- The form (a page's own top: the plate search) and the grid of cards.
+		local formHolder = Make.frame(content, "FormHolder")
+		local grid = Instance.new("ScrollingFrame")
+		grid.Name = "Grid"
+		grid.BackgroundTransparency = 1
+		grid.BorderSizePixel = 0
+		grid.ScrollingDirection = Enum.ScrollingDirection.Y
+		grid.AutomaticCanvasSize = Enum.AutomaticSize.Y
+		grid.CanvasSize = UDim2.new()
+		grid.ScrollBarThickness = if touch then 0 else 3
+		grid.ScrollBarImageColor3 = Theme.color.gold
+		grid.Parent = content
+		local layout = Instance.new("UIGridLayout")
+		layout.SortOrder = Enum.SortOrder.LayoutOrder
+		layout.CellPadding = UDim2.fromOffset(m.gap, m.gap)
+		layout.HorizontalAlignment = if rtl then Enum.HorizontalAlignment.Right else Enum.HorizontalAlignment.Left
+		layout.Parent = grid
+		Make.pad(grid, 6, 6, 6, 6)
+
+		----------------------------------------------------------------
+		-- Filling and painting.
+		----------------------------------------------------------------
+		type Shown = { entry: Types.Entry, card: ItemCard.Card }
+		local shown: { Shown } = {}
+		local byKey: { [string]: Shown } = {}
+		local form: Types.Form? = nil
+		local ring: string? = nil
+		local cols = 1
+
+		local function fill()
+			layoutBody()
+			for _, c in grid:GetChildren() do
+				if c:IsA("GuiObject") then
+					c:Destroy()
+				end
 			end
-		end
-		local f = form
-		if f then
-			f.root:Destroy()
-			form = nil
-		end
-		table.clear(shown)
-		table.clear(byKey)
-		ring = nil
-		grid.CanvasPosition = Vector2.zero
+			local f = form
+			if f then
+				f.root:Destroy()
+				form = nil
+			end
+			table.clear(shown)
+			table.clear(byKey)
+			ring = nil
+			grid.CanvasPosition = Vector2.zero
 
-		local y = 0
-		local defs = ctx.views()
-		local subTabs: { TabBar.Tab } = {}
-		for _, d in defs do
-			table.insert(subTabs, { id = d.id, label = Loc.t("store.view." .. string.lower(d.id), nil, d.label) })
-		end
-		subs.set(subTabs)
-		subs.root.Visible = #defs > 1
-		if #defs > 1 then
-			local sw = subs.root.Size.X.Offset
-			subs.root.Position = UDim2.fromOffset(if rtl then contentW - sw else 0, 0)
-			note.Position = UDim2.fromOffset(if rtl then 0 else sw + m.gap, 0)
-			note.Size = UDim2.fromOffset(math.max(contentW - sw - m.gap, 0), m.subH)
-			y = m.subH + m.gap
-		else
-			note.Position = UDim2.fromOffset(0, 0)
-			note.Size = UDim2.fromOffset(contentW, m.subH)
-		end
-
-		-- The page's form, over the cards or in their place.
-		local fills = false
-		local builder = if ctx.form then ctx.form() else nil
-		-- The form's room: the body's, and the foot's under it when the page
-		-- keeps none.
-		local formH = if bleed then bleedH else bodyH - y + (if footless then m.gap + m.foot else 0)
-		formHolder.Position = UDim2.fromOffset(0, y)
-		formHolder.Size = UDim2.fromOffset(contentW, math.max(formH, 0))
-		if builder then
-			local made = builder(formHolder, contentW, false, nil, formH)
-			form = made
-			fills = made.fills
-			if fills then
-				made.root.Size = UDim2.fromOffset(contentW, formH)
+			local y = 0
+			local defs = c.views()
+			local subTabs: { TabBar.Tab } = {}
+			for _, d in defs do
+				table.insert(subTabs, { id = d.id, label = Loc.t("store.view." .. string.lower(d.id), nil, d.label) })
+			end
+			subs.set(subTabs)
+			subs.root.Visible = #defs > 1
+			if #defs > 1 then
+				local sw = subs.root.Size.X.Offset
+				subs.root.Position = UDim2.fromOffset(if rtl then contentW - sw else 0, 0)
+				note.Position = UDim2.fromOffset(if rtl then 0 else sw + m.gap, 0)
+				note.Size = UDim2.fromOffset(math.max(contentW - sw - m.gap, 0), m.subH)
+				y = m.subH + m.gap
 			else
-				-- A form over the cards says its own height (Size, not an
-				-- automatic size, which settles a frame late).
-				y += made.root.Size.Y.Offset + m.gap
+				note.Position = UDim2.fromOffset(0, 0)
+				note.Size = UDim2.fromOffset(contentW, m.subH)
+			end
+
+			-- The page's form, over the cards or in their place.
+			local fills = false
+			local builder = if c.form then c.form() else nil
+			-- The form's room: the body's, and the foot's under it when the page
+			-- keeps none.
+			local formH = if bleed then bleedH else bodyH - y + (if footless then m.gap + m.foot else 0)
+			formHolder.Position = UDim2.fromOffset(0, y)
+			formHolder.Size = UDim2.fromOffset(contentW, math.max(formH, 0))
+			if builder then
+				local made = builder(formHolder, contentW, false, nil, formH)
+				form = made
+				fills = made.fills
+				if fills then
+					made.root.Size = UDim2.fromOffset(contentW, formH)
+				else
+					-- A form over the cards says its own height (Size, not an
+					-- automatic size, which settles a frame late).
+					y += made.root.Size.Y.Offset + m.gap
+				end
+			end
+			grid.Visible = not fills
+			grid.Position = UDim2.fromOffset(0, y)
+			grid.Size = UDim2.fromOffset(contentW, math.max(bodyH - y, 0))
+			if fills then
+				return
+			end
+
+			local entries = c.entries()
+			local first = entries[1]
+			local wide = first ~= nil and (first.shape == "wide" or first.shape == "car")
+			local cw = if wide then math.floor(m.cardW * WIDE) else m.cardW
+			-- As many across as fit, then share the row's spare width out.
+			local usable = contentW - 12
+			cols = math.max(1, math.floor((usable + m.gap) / (cw + m.gap)))
+			cw = math.floor((usable - m.gap * (cols - 1)) / cols)
+			-- A whole number of rows in the grid's window: at the card's own
+			-- height the second row was cut by the action under it, and on CASE
+			-- that hid two of the five tiers' odds (Studio's device emulator,
+			-- 2026-11-12). The nearest count to what `cardH` tall cards give,
+			-- never so many that a card is squatter than `rowMin` of its height.
+			local window = math.max(bodyH - y, 0) - 12 -- the grid's own padding
+			local rows = math.max(1, math.floor((window + m.gap) / (m.cardH + m.gap) + 0.5))
+			local ch = math.floor((window - m.gap * (rows - 1)) / rows)
+			if rows > 1 and ch < m.cardH * ROW_MIN then
+				rows -= 1
+				ch = math.floor((window - m.gap * (rows - 1)) / rows)
+			end
+			ch = math.min(ch, math.floor(m.cardH * ROW_MAX))
+			layout.CellSize = UDim2.fromOffset(cw, ch)
+			-- The window is those rows and no more: where a card stopped at its
+			-- tallest, what was left under it showed a sliver of the next row
+			-- (PLATES in the taller panel, the emulator, 2026-11-12).
+			grid.Size = UDim2.fromOffset(contentW, rows * ch + m.gap * (rows - 1) + 12)
+			for i, e in entries do
+				local card = ItemCard.new(grid, {
+					width = cw,
+					height = ch,
+					name = e.name,
+					tier = tierOf(e),
+					draw = e.draw,
+					round = e.shape == "swatch",
+					wide = e.shape == "wide",
+					-- A tight grid: grown, the picked card ran over its neighbour
+					-- (PLATES in the emulator, 2026-11-12; the garage's grid before).
+					still = true,
+				})
+				card.root.Name = "Item_" .. e.key
+				card.root.LayoutOrder = i
+				local item: Shown = { entry = e, card = card }
+				table.insert(shown, item)
+				byKey[e.key] = item
+				c.tap(card.root, grid, function()
+					c.act.entry(e)
+				end, card.press)
 			end
 		end
-		grid.Visible = not fills
-		grid.Position = UDim2.fromOffset(0, y)
-		grid.Size = UDim2.fromOffset(contentW, math.max(bodyH - y, 0))
-		if fills then
+
+		local function refresh()
+			if #c.views() > 1 then
+				subs.pick(c.view())
+			end
+			note.Text = c.note() or ""
+			for _, item in shown do
+				local st = c.stateOf(item.entry)
+				local kind: ItemCard.WordKind = "none"
+				local word = st.word
+				if st.kind == "oncar" then
+					kind, word = "yours", Loc.t("state.onCar")
+				elseif st.kind == "owned" then
+					kind, word = "yours", (string.gsub(st.word, "^✓%s*", ""))
+				elseif st.kind == "price" then
+					kind = "price"
+				elseif st.kind == "robux" then
+					kind = "other"
+				elseif st.kind == "note" then
+					kind = "note"
+				end
+				item.card.set({ picked = st.chosen, disabled = st.disabled, word = word, wordKind = kind, starred = st.starred })
+			end
+
+			local f = c.foot()
+			local a = f.action
+			action.root.Visible = a ~= "none" and not footless
+			if a == "buy" then
+				action.setKind("primary")
+				action.setEnabled(true)
+				action.setText(f.label or `{Loc.t("action.buy")}  {Make.money(f.price)}`)
+			elseif a == "drive" then
+				action.setKind("primary")
+				action.setEnabled(true)
+				action.setText(f.label or Loc.t("action.drive"))
+			else
+				action.setKind("secondary")
+				action.setEnabled(false)
+				action.setText(f.label or Loc.t("action.onCar"))
+			end
+			local sw = if c.second then c.second() else nil
+			second.root.Visible = sw ~= nil and not footless
+			if sw then
+				second.setText(sw)
+			end
+
+			name.Text = c.carName()
+			local chipWord = c.carDrive()
+			chip.Visible = chipWord ~= ""
+			chipText.Text = chipWord
+			local starred = if c.starred then c.starred() else nil
+			star.Visible = starred ~= nil
+			star.Text = if starred then "★" else "☆"
+			star.TextColor3 = if starred then Theme.color.gold else Theme.color.textDim
+			info.Text = if c.info then (c.info() or "") else ""
+		end
+
+		local function reveal(item: Shown)
+			local c = item.card.root
+			local at = c.AbsolutePosition.Y - grid.AbsolutePosition.Y + grid.CanvasPosition.Y
+			local h = c.AbsoluteSize.Y
+			local win = grid.AbsoluteSize.Y
+			local pos = grid.CanvasPosition.Y
+			if at < pos then
+				Motion.play(grid, Theme.motion.panel, { CanvasPosition = Vector2.new(0, math.max(at - m.gap * s, 0)) })
+			elseif at + h > pos + win then
+				Motion.play(grid, Theme.motion.panel, { CanvasPosition = Vector2.new(0, at + h - win + m.gap * s) })
+			end
+		end
+
+		local function settle(switch: boolean)
+			if switch then
+				-- Another tab: only the content settles in.
+				Motion.arrive(content, Vector2.new(0, Theme.slide * 0.5))
+				if not stageless then
+					Motion.arrive(feature, Vector2.new(0, Theme.slide * 0.5))
+				end
+				return
+			end
+			Motion.arrive(frame, Vector2.new(0, Theme.slide))
+			Motion.arrive(content, Vector2.new(0, Theme.slide))
+			Motion.arrive(feature, Vector2.new(if rtl then Theme.slide else -Theme.slide, 0))
+			Motion.arrive(subject, Vector2.new(0, Theme.slide))
+			Motion.arrive(action.root, Vector2.new(0, Theme.slide))
+			Motion.arrive(second.root, Vector2.new(0, Theme.slide))
+		end
+
+		return {
+			stage = stage,
+			fill = fill,
+			refresh = refresh,
+			pop = function(key: string)
+				local item = byKey[key]
+				if item then
+					item.card.pop()
+				end
+			end,
+			cols = function(): number
+				return cols
+			end,
+			focus = function(key: string?, quiet: boolean?)
+				local old = if ring then byKey[ring] else nil
+				if old then
+					old.card.focus(false)
+				end
+				ring = nil
+				local item = if key then byKey[key] else nil
+				if item then
+					if not quiet then
+						ring = key
+						item.card.focus(true)
+					end
+					reveal(item)
+				end
+			end,
+			settle = settle,
+		}
+	end
+
+	----------------------------------------------------------------
+	-- The pages: the one showing in the panel's place, or all of them on
+	-- one sideways track.
+	----------------------------------------------------------------
+	local sections: { [string]: Section } = {}
+	local holders: { [string]: Frame } = {}
+	local stages: { [string]: Frame }? = nil
+	local track: Frame? = nil
+	-- The strip: brings a page into view (nil a page at a time).
+	local showPage: ((tab: string, instant: boolean?) -> ())? = nil
+	-- The one page of a store drawn a page at a time.
+	local single: Section? = nil
+	if strip and of then
+		-- The track is one page wide, in the panel's place; nothing clips
+		-- it, so the next page's edge shows at the screen's side and in a
+		-- notch's strip. The rail in it carries every page, a page and a
+		-- gap apart, and slides.
+		local t = Make.frame(root, "Track")
+		t.Position = UDim2.fromOffset(frameX, panelY)
+		t.Size = UDim2.fromOffset(frameW, panelH)
+		track = t
+		local n = #ctx.tabs
+		local step = frameW + Store.STRIP.gap
+		local rail = Make.frame(t, "Rail")
+		rail.Size = UDim2.fromOffset(n * step, panelH)
+		-- A finger sliding between two pages is not a tap outside the store.
+		Make.solid(rail)
+		-- Each page's place along the rail (0 the first; the last in a
+		-- right-to-left language), and the page at each place.
+		local place: { [string]: number } = {}
+		local idAt: { [number]: string } = {}
+		local each: { [string]: Frame } = {}
+		local veils: { [number]: Frame } = {}
+		local doors: { [number]: TextButton } = {}
+		for i, tab in ctx.tabs do
+			local at = if rtl then n - i else i - 1
+			place[tab.id] = at
+			idAt[at] = tab.id
+			local h = Make.frame(rail, "Page_" .. tab.id)
+			h.Position = UDim2.fromOffset(at * step, 0)
+			h.Size = UDim2.fromOffset(frameW, panelH)
+			holders[tab.id] = h
+			local sec = section(h, of(tab.id))
+			sections[tab.id] = sec
+			each[tab.id] = sec.stage
+			local veil = Make.frame(h, "Veil", Theme.color.ground, 1)
+			veil.Size = UDim2.fromScale(1, 1)
+			veil.ZIndex = 20
+			Make.corner(veil, Theme.radius.md)
+			veils[at] = veil
+			-- A tap anywhere on a page waiting at the side brings it into
+			-- view: an unseen button over it while it waits.
+			local door = Instance.new("TextButton")
+			door.Name = "Door"
+			door.AutoButtonColor = false
+			door.BackgroundTransparency = 1
+			door.Text = ""
+			door.Size = UDim2.fromScale(1, 1)
+			door.ZIndex = 21
+			door.Parent = h
+			local id = tab.id
+			door.Activated:Connect(function()
+				if id ~= ctx.tab() and not ctx.busy() then
+					ctx.act.tab(id)
+				end
+			end)
+			doors[at] = door
+		end
+		stages = each
+
+		local at = place[ctx.tab()] or 0
+		local tween: Tween? = nil
+		local function slide(to: number, instant: boolean?)
+			at = to
+			if tween then
+				tween:Cancel()
+				tween = nil
+			end
+			local goal = UDim2.fromOffset(-to * step, 0)
+			local still = instant or Motion.calm()
+			local info = TweenInfo.new(Store.STRIP.seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+			if still then
+				rail.Position = goal
+			else
+				local tw = TweenService:Create(rail, info, { Position = goal })
+				tween = tw
+				tw:Play()
+			end
+			for where, door in doors do
+				door.Visible = where ~= to
+			end
+			for where, veil in veils do
+				local rest = if where == to then 1 else Store.STRIP.veil
+				if still then
+					veil.BackgroundTransparency = rest
+				else
+					TweenService:Create(veil, info, { BackgroundTransparency = rest }):Play()
+				end
+			end
+		end
+		slide(at, true)
+		showPage = function(tab: string, instant: boolean?)
+			local to = place[tab]
+			if to and (to ~= at or instant) then
+				slide(to, instant)
+			end
+		end
+
+		-- A finger slides the rail: it follows the finger once the drag is
+		-- plainly sideways, and on letting go settles on the next page if
+		-- it was pulled far enough, else back. A drag that starts on a row
+		-- that scrolls sideways itself (TODAY's drops when there are more
+		-- than fit) is that row's.
+		type Drag = { input: InputObject, origin: Vector2, mine: boolean, dead: boolean }
+		local drag: Drag? = nil
+		local function sideways(position: Vector3): boolean
+			local ok, found = pcall(function()
+				return Players.LocalPlayer:WaitForChild("PlayerGui"):GetGuiObjectsAtPosition(position.X, position.Y)
+			end)
+			if not ok or not found then
+				return false
+			end
+			for _, o in found do
+				if o:IsA("ScrollingFrame") and o.ScrollingDirection ~= Enum.ScrollingDirection.Y and o.AbsoluteCanvasSize.X > o.AbsoluteWindowSize.X + 2 then
+					return true
+				end
+			end
+			return false
+		end
+		local wires: { RBXScriptConnection } = {}
+		table.insert(wires, UserInputService.InputBegan:Connect(function(io: InputObject)
+			if io.UserInputType ~= Enum.UserInputType.Touch or drag or ctx.busy() then
+				return
+			end
+			local y = io.Position.Y - t.AbsolutePosition.Y
+			if y < 0 or y > t.AbsoluteSize.Y or sideways(io.Position) then
+				return
+			end
+			drag = { input = io, origin = Vector2.new(io.Position.X, io.Position.Y), mine = false, dead = false }
+		end))
+		table.insert(wires, UserInputService.InputChanged:Connect(function(io: InputObject)
+			local d = drag
+			if not d or d.input ~= io or d.dead then
+				return
+			end
+			local dx, dy = io.Position.X - d.origin.X, io.Position.Y - d.origin.Y
+			if not d.mine then
+				if math.abs(dx) > SWIPE.claim and math.abs(dx) > SWIPE.lean * math.abs(dy) then
+					d.mine = true
+					if tween then
+						tween:Cancel()
+						tween = nil
+					end
+				elseif math.abs(dy) > SWIPE.claim then
+					d.dead = true
+					return
+				else
+					return
+				end
+			end
+			local off = dx / s
+			-- Past the first or the last page the rail gives a little.
+			if (at == 0 and off > 0) or (at == n - 1 and off < 0) then
+				off *= SWIPE.give
+			end
+			rail.Position = UDim2.fromOffset(math.floor(-at * step + off), 0)
+		end))
+		table.insert(wires, UserInputService.InputEnded:Connect(function(io: InputObject)
+			local d = drag
+			if not d or d.input ~= io then
+				return
+			end
+			drag = nil
+			if not d.mine then
+				return
+			end
+			local off = (io.Position.X - d.origin.X) / s
+			local to = at
+			if off < -frameW * SWIPE.pull then
+				to = math.min(at + 1, n - 1)
+			elseif off > frameW * SWIPE.pull then
+				to = math.max(at - 1, 0)
+			end
+			slide(to)
+			local id = idAt[to]
+			if id and id ~= ctx.tab() then
+				-- The tabs and the menu follow the page in view.
+				ctx.act.tab(id)
+			end
+		end))
+		root.Destroying:Once(function()
+			for _, w in wires do
+				w:Disconnect()
+			end
+		end)
+	else
+		local h = Make.frame(root, "Page")
+		h.Position = UDim2.fromOffset(frameX, panelY)
+		h.Size = UDim2.fromOffset(frameW, panelH)
+		single = section(h, ctx)
+	end
+	-- The page in view.
+	local function now(): Section?
+		return single or sections[ctx.tab()]
+	end
+
+	local filled: { [string]: boolean } = {}
+	local function fill()
+		local one = single
+		if one then
+			one.fill()
 			return
 		end
-
-		local entries = ctx.entries()
-		local first = entries[1]
-		local wide = first ~= nil and (first.shape == "wide" or first.shape == "car")
-		local cw = if wide then math.floor(m.cardW * WIDE) else m.cardW
-		-- As many across as fit, then share the row's spare width out.
-		local usable = contentW - 12
-		cols = math.max(1, math.floor((usable + m.gap) / (cw + m.gap)))
-		cw = math.floor((usable - m.gap * (cols - 1)) / cols)
-		-- A whole number of rows in the grid's window: at the card's own
-		-- height the second row was cut by the action under it, and on CASE
-		-- that hid two of the five tiers' odds (Studio's device emulator,
-		-- 2026-11-12). The nearest count to what `cardH` tall cards give,
-		-- never so many that a card is squatter than `rowMin` of its height.
-		local window = math.max(bodyH - y, 0) - 12 -- the grid's own padding
-		local rows = math.max(1, math.floor((window + m.gap) / (m.cardH + m.gap) + 0.5))
-		local ch = math.floor((window - m.gap * (rows - 1)) / rows)
-		if rows > 1 and ch < m.cardH * ROW_MIN then
-			rows -= 1
-			ch = math.floor((window - m.gap * (rows - 1)) / rows)
-		end
-		ch = math.min(ch, math.floor(m.cardH * ROW_MAX))
-		layout.CellSize = UDim2.fromOffset(cw, ch)
-		-- The window is those rows and no more: where a card stopped at its
-		-- tallest, what was left under it showed a sliver of the next row
-		-- (PLATES in the taller panel, the emulator, 2026-11-12).
-		grid.Size = UDim2.fromOffset(contentW, rows * ch + m.gap * (rows - 1) + 12)
-		for i, e in entries do
-			local card = ItemCard.new(grid, {
-				width = cw,
-				height = ch,
-				name = e.name,
-				tier = tierOf(e),
-				draw = e.draw,
-				round = e.shape == "swatch",
-				wide = e.shape == "wide",
-				-- A tight grid: grown, the picked card ran over its neighbour
-				-- (PLATES in the emulator, 2026-11-12; the garage's grid before).
-				still = true,
-			})
-			card.root.Name = "Item_" .. e.key
-			card.root.LayoutOrder = i
-			local item: Shown = { entry = e, card = card }
-			table.insert(shown, item)
-			byKey[e.key] = item
-			ctx.tap(card.root, grid, function()
-				ctx.act.entry(e)
-			end, card.press)
+		-- The page in view again, and any not yet built.
+		local at = ctx.tab()
+		for _, tab in ctx.tabs do
+			local sec = sections[tab.id]
+			if sec and (tab.id == at or not filled[tab.id]) then
+				filled[tab.id] = true
+				sec.fill()
+			end
 		end
 	end
 
 	local function refresh()
 		tabs.pick(ctx.tab())
-		if #ctx.views() > 1 then
-			subs.pick(ctx.view())
+		local one = single
+		if one then
+			one.refresh()
+			return
 		end
-		note.Text = ctx.note() or ""
-		for _, item in shown do
-			local st = ctx.stateOf(item.entry)
-			local kind: ItemCard.WordKind = "none"
-			local word = st.word
-			if st.kind == "oncar" then
-				kind, word = "yours", Loc.t("state.onCar")
-			elseif st.kind == "owned" then
-				kind, word = "yours", (string.gsub(st.word, "^✓%s*", ""))
-			elseif st.kind == "price" then
-				kind = "price"
-			elseif st.kind == "robux" then
-				kind = "other"
-			elseif st.kind == "note" then
-				kind = "note"
-			end
-			item.card.set({ picked = st.chosen, disabled = st.disabled, word = word, wordKind = kind, starred = st.starred })
-		end
-
-		local f = ctx.foot()
-		local a = f.action
-		action.root.Visible = a ~= "none" and not footless
-		if a == "buy" then
-			action.setKind("primary")
-			action.setEnabled(true)
-			action.setText(f.label or `{Loc.t("action.buy")}  {Make.money(f.price)}`)
-		elseif a == "drive" then
-			action.setKind("primary")
-			action.setEnabled(true)
-			action.setText(f.label or Loc.t("action.drive"))
-		else
-			action.setKind("secondary")
-			action.setEnabled(false)
-			action.setText(f.label or Loc.t("action.onCar"))
-		end
-		local sw = if ctx.second then ctx.second() else nil
-		second.root.Visible = sw ~= nil and not footless
-		if sw then
-			second.setText(sw)
-		end
-
-		name.Text = ctx.carName()
-		local c = ctx.carDrive()
-		chip.Visible = c ~= ""
-		chipText.Text = c
-		local starred = if ctx.starred then ctx.starred() else nil
-		star.Visible = starred ~= nil
-		star.Text = if starred then "★" else "☆"
-		star.TextColor3 = if starred then Theme.color.gold else Theme.color.textDim
-		info.Text = if ctx.info then (ctx.info() or "") else ""
-	end
-
-	local function reveal(item: Shown)
-		local c = item.card.root
-		local at = c.AbsolutePosition.Y - grid.AbsolutePosition.Y + grid.CanvasPosition.Y
-		local h = c.AbsoluteSize.Y
-		local win = grid.AbsoluteSize.Y
-		local pos = grid.CanvasPosition.Y
-		if at < pos then
-			Motion.play(grid, Theme.motion.panel, { CanvasPosition = Vector2.new(0, math.max(at - m.gap * s, 0)) })
-		elseif at + h > pos + win then
-			Motion.play(grid, Theme.motion.panel, { CanvasPosition = Vector2.new(0, at + h - win + m.gap * s) })
+		for _, sec in sections do
+			sec.refresh()
 		end
 	end
 
 	local function intro(switch: boolean)
+		local one = single
 		if switch then
-			-- Another tab: only the content settles in.
-			Motion.arrive(content, Vector2.new(0, Theme.slide * 0.5))
-			if not stageless then
-				Motion.arrive(feature, Vector2.new(0, Theme.slide * 0.5))
+			if one then
+				one.settle(true)
 			end
 			return
 		end
 		Motion.arrive(header, Vector2.new(0, -Theme.slide))
 		Motion.arrive(cash.root, Vector2.new(0, -Theme.slide))
-		Motion.arrive(frame, Vector2.new(0, Theme.slide))
-		Motion.arrive(content, Vector2.new(0, Theme.slide))
-		Motion.arrive(feature, Vector2.new(if rtl then Theme.slide else -Theme.slide, 0))
-		Motion.arrive(subject, Vector2.new(0, Theme.slide))
-		Motion.arrive(action.root, Vector2.new(0, Theme.slide))
-		Motion.arrive(second.root, Vector2.new(0, Theme.slide))
+		if one then
+			one.settle(false)
+		elseif track then
+			-- The track comes up as one (its pages are the pager's to place).
+			Motion.arrive(track, Vector2.new(0, Theme.slide))
+		end
 	end
 
 	-- Going: the whole screen fades as one (a CanvasGroup only for the
@@ -686,36 +1021,41 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		return Theme.motion.fade.seconds
 	end
 
+	local shownStage = now()
 	return {
 		root = root,
-		stage = stage,
+		stage = if shownStage then shownStage.stage else Make.frame(root, "Stage"),
+		stages = stages,
 		scale = s,
 		barFoot = panelY,
 		setCash = cash.set,
 		fill = fill,
 		refresh = refresh,
+		show = showPage,
+		pageOf = if showPage
+			then function(piece: GuiObject): string?
+				for id, h in holders do
+					if piece:IsDescendantOf(h) then
+						return id
+					end
+				end
+				return nil
+			end
+			else nil,
 		pop = function(key: string)
-			local item = byKey[key]
-			if item then
-				item.card.pop()
+			local sec = now()
+			if sec then
+				sec.pop(key)
 			end
 		end,
 		cols = function(): number
-			return cols
+			local sec = now()
+			return if sec then sec.cols() else 1
 		end,
 		focus = function(key: string?, quiet: boolean?)
-			local old = if ring then byKey[ring] else nil
-			if old then
-				old.card.focus(false)
-			end
-			ring = nil
-			local item = if key then byKey[key] else nil
-			if item then
-				if not quiet then
-					ring = key
-					item.card.focus(true)
-				end
-				reveal(item)
+			local sec = now()
+			if sec then
+				sec.focus(key, quiet)
 			end
 		end,
 		destroy = function()

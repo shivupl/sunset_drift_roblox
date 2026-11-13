@@ -53,10 +53,15 @@ local SET = "set:"
 
 -- The garage reads this to open on an item (GaragePanel's TRY_ATTRIBUTE).
 local TRY_ATTRIBUTE = "GarageTryOn"
--- Which of TODAY's two looks is drawn ("polish", "push": UI/Screens/
--- StoreShelf), on the LocalPlayer; unset is "polish". The page's LAYOUT chip
--- sets it while the owner chooses between them (2026-11-12).
+-- Which of the store's looks is drawn, on the LocalPlayer; unset is
+-- "polish". The page's LAYOUT chip walks them while the owner chooses
+-- (2026-11-12 the first two; 2026-11-13 the two with the game behind):
+-- "polish", "push" and "open" are TODAY's own (UI/Screens/StoreShelf);
+-- "strip" is the whole store as one sideways track (UI/Screens/Store),
+-- where TODAY is drawn as "push", the look whose pieces stand free on the
+-- road and leave the next page's edge in sight.
 local VARIANT_ATTRIBUTE = "StoreToday"
+local LOOKS = { "polish", "push", "open", "strip" }
 
 -- A finish is drawn across a paint: this silver, so the finishes read
 -- apart on the shelf whatever car you are in.
@@ -422,14 +427,18 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 	end
 
 	-- Which of the owner's two picks draws the page, while they choose.
+	local function lookAt(): number
+		return table.find(LOOKS, player:GetAttribute(VARIANT_ATTRIBUTE) :: any) or 1
+	end
 	local function variant(): Shelf.Variant
-		return if player:GetAttribute(VARIANT_ATTRIBUTE) == "push" then "push" else "polish"
+		local look = LOOKS[lookAt()]
+		return if look == "push" or look == "strip" then "push" elseif look == "open" then "open" else "polish"
 	end
 
 	local page: Page.Page
 	page = {
 		tab = { id = "today", label = "TODAY", arabic = "اليوم", icon = Parts.ICON.decal },
-		blur = 16,
+		blur = Shelf.BLUR[variant()],
 		dim = Shelf.DIM[variant()],
 		views = function()
 			return {}
@@ -660,11 +669,12 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 					touch = touch,
 					intro = introNext,
 					variant = variant(),
-					switchWord = if variant() == "push" then "2/2" else "1/2",
+					switchWord = `{lookAt()}/{#LOOKS}`,
 					switch = function()
 						shell.sound("tab")
-						player:SetAttribute(VARIANT_ATTRIBUTE, if variant() == "push" then "polish" else "push")
+						player:SetAttribute(VARIANT_ATTRIBUTE, LOOKS[lookAt() % #LOOKS + 1])
 						page.dim = Shelf.DIM[variant()]
+						page.blur = Shelf.BLUR[variant()]
 						introNext = true
 						shell.relayout()
 					end,

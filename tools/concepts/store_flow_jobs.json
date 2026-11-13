@@ -1,0 +1,71 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "resolution": "1K",
+  "aspect_ratio": "21:9",
+  "refs_note": "REFERENCE IMAGES, in order, all of this same game AS BUILT TODAY on a landscape phone. Image 1: the store's TODAY page (a set on offer, six new drops with their prices, the free daily case). Image 2: the store's PLATES page (number plates for sale). Image 3: the store's PASSES page (two passes). Image 4: the game's car menu drawn over the LIVE GAME instead of a painting: the real 3D highway at dusk, softly blurred and a little dimmed, shows behind smoked-glass pieces. Keep the store's content, words, prices and style from images 1 to 3; take the background treatment from image 4.",
+  "style": "Output: one polished UI screenshot of the STORE of 'Hajwala', a mobile game about Saudi highway drifting at sunset, on a landscape phone: sharp and readable. The background is the live game itself, softly blurred and a little dimmed: an empty desert highway at dusk with lamp posts, palms and a low orange sky, the player's white sedan seen from behind in the middle distance. It is NOT a painted poster and there is no big opaque panel covering the screen. Along the top, level with each other: a slanted dark block reading STORE with a small back chevron, then four slanted tabs TODAY, PLATES, CASE, PASSES (the picked one a warm cream block with dark lettering), and at the far right a dark chip with a gold coin and 2,000,000. Shapes lean: blocks and buttons are slanted with softly rounded corners, in smoked dusk-violet glass with a thin sand-gold hairline along the top edge. Exactly one sunset-orange button, the main action. Lettering is bold condensed italic capitals in warm cream; prices in sand gold with a small gold coin. No neon, no sparkles, no lens flares, no glowing outlines; no small descriptive text, taglines or hints; no Arabic text; no badges or logos on cars."
+ },
+ "jobs": [
+  {
+   "name": "flow_A_ribbon",
+   "out": "assets/generated/ui/screens/store_flow/flow_A_ribbon.png",
+   "what": "Store as one continuous thing over the game (the owner, 2026-11-13: 'for the store have one continuous kind of thing where it has the tabs up top but you can also scroll right for other pages (passes, plates etc)'): A, one ribbon of sections that scrolls sideways",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/store_today_now.jpg",
+    "assets/generated/ui/refs/current/emu/store_plates_now.jpg",
+    "assets/generated/ui/refs/current/emu/store_passes_now.jpg",
+    "assets/generated/ui/refs/current/emu/built_cars_open.jpg"
+   ],
+   "prompt": "The store is ONE continuous ribbon that scrolls sideways, not separate pages. Under the top row a single row of glass cards runs across the whole screen and off its right edge. It is in sections, each with a small slanted label above its first card: TODAY first (a wide set banner DESERT GOLD 24,000 with -35%, then the paint drops COPPER 9,000, BLUE FLAME 10,000, MINT 7,500 as tall cards, then the red toolbox DAILY CASE marked FREE), then the label PLATES with two number-plate cards, the second cut off by the right edge of the screen so it is plain there is more to the right. The tab TODAY is the cream one. The cards float over the blurred highway; the road and sky show between and above them. Bottom right, the one orange button OPEN TODAY'S CASE."
+  },
+  {
+   "name": "flow_B_pages_peek",
+   "out": "assets/generated/ui/screens/store_flow/flow_B_pages_peek.png",
+   "what": "Store as one continuous thing over the game: B, the pages side by side, the next one peeking in at the edge",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/store_today_now.jpg",
+    "assets/generated/ui/refs/current/emu/store_plates_now.jpg",
+    "assets/generated/ui/refs/current/emu/store_passes_now.jpg",
+    "assets/generated/ui/refs/current/emu/built_cars_open.jpg"
+   ],
+   "prompt": "The store's pages stand side by side like slanted panes of smoked glass on one sideways track. The PLATES page is the one in the middle of the screen, a large slanted glass pane about two thirds of the screen wide holding image 2's content (the big plate on the left, the two plate cards, the button). To its left the right-hand slice of the TODAY pane is still in view, cut by the screen's left edge, showing the edge of the red toolbox card; to its right the left-hand slice of the CASE pane comes in, cut by the screen's right edge. The side panes are a little dimmer. The tab PLATES is the cream one. Between and above the panes the blurred highway shows."
+  },
+  {
+   "name": "flow_C_low_shelf",
+   "out": "assets/generated/ui/screens/store_flow/flow_C_low_shelf.png",
+   "what": "Store as one continuous thing over the game: C, a low shelf of cards along the foot, the game above",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/store_today_now.jpg",
+    "assets/generated/ui/refs/current/emu/store_plates_now.jpg",
+    "assets/generated/ui/refs/current/emu/store_passes_now.jpg",
+    "assets/generated/ui/refs/current/emu/built_cars_low.jpg"
+   ],
+   "prompt": "The store keeps to the lower half of the screen so the game stays in view above it, as image 4 does. Along the foot runs one continuous shelf of slanted glass cards that scrolls sideways and runs off the right edge: the paint drops COPPER 9,000, BLUE FLAME 10,000, ELECTRIC BLUE 9,000, MINT 7,500, then the red toolbox DAILY CASE marked FREE, then a number-plate card half cut by the right edge. Just above the shelf one slim slanted glass bar: on its left the picked item's name COPPER in large capitals with a small gold price chip 9,000, on its right a cream button TRY ON and the orange button BUY 9,000. The picked card COPPER has a gold outline. The upper half of the screen is the blurred highway and sky with only the top row over it."
+  },
+  {
+   "name": "flow_D_today_over_game",
+   "out": "assets/generated/ui/screens/store_flow/flow_D_today_over_game.png",
+   "what": "Store TODAY with the game behind instead of its painting (the owner, 2026-11-13, of the car menu's game-background looks: 'do the same for the store page variants'): D, image 1's layout kept, the painting gone",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/store_today_now.jpg",
+    "assets/generated/ui/refs/current/emu/store_plates_now.jpg",
+    "assets/generated/ui/refs/current/emu/store_passes_now.jpg",
+    "assets/generated/ui/refs/current/emu/built_cars_open.jpg"
+   ],
+   "prompt": "Keep image 1's TODAY page: the same pieces in the same places (the set DESERT GOLD with its four round swatches, 24,000 and -35% top left; the row NEW DROPS of six tall cards along the bottom left; the DAILY CASE card with the red toolbox and FREE on the right, the orange button OPEN TODAY'S CASE under it). Change the background only: remove the painted sunset poster and the painted car and the big outlined frame round the left part. Each piece is now its own smoked-glass card floating over the live blurred highway, and the player's white sedan, seen from behind on the road, shows in the open middle of the screen where the painted car was. The tab TODAY is the cream one."
+  },
+  {
+   "name": "flow_E_sections_headed",
+   "out": "assets/generated/ui/screens/store_flow/flow_E_sections_headed.png",
+   "what": "Store as one continuous thing over the game: E, tall slanted section panes in a row, each headed by its name, mid-scroll between two",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/store_today_now.jpg",
+    "assets/generated/ui/refs/current/emu/store_plates_now.jpg",
+    "assets/generated/ui/refs/current/emu/store_passes_now.jpg",
+    "assets/generated/ui/refs/current/emu/built_cars_open.jpg"
+   ],
+   "prompt": "The store caught in the middle of a sideways scroll between two of its sections, to show it is one continuous strip. Three tall slanted smoked-glass panes stand in a row with narrow gaps, their slanted sides parallel: on the left the last third of the PLATES pane (a number-plate card and its price 500,000), in the middle the whole CASE pane (the red toolbox, a row of seven small day markers over it, the five tiers LEGENDARY, EPIC, RARE, UNCOMMON, COMMON as small cards, the orange button OPEN TODAY'S CASE), on the right the first third of the PASSES pane (the card 2x CASH with R$ 129) cut by the right edge. Each pane has its name in large capitals at its top left. In the top row the tab CASE is the cream one. The blurred highway shows in the gaps and above the panes."
+  }
+ ]
+}

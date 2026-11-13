@@ -94,7 +94,9 @@ local cashGui: ScreenGui? = nil
 local cashPill: Parts.Cash? = nil
 local view: Types.View? = nil
 local ctxNow: Types.Ctx? = nil
-local stageView: Page.Stage? = nil
+-- The subjects drawn in the layout's stage: one, or one a page where the
+-- screen draws every page of the group (View.stages).
+local stageViews: { Page.Stage } = {}
 local toastFn: Toast.Show? = nil
 local pages: { [string]: Page.Page } = {}
 -- The pages by the top bar's button that opens them, in the order their
@@ -177,6 +179,10 @@ end
 -- The page's dim and blur.
 local function backdrop(): (number, number)
 	local p = page()
+	if groupOf[pageId] == "store" and StoreScreen.strip() then
+		-- The store as one strip: one backdrop under all its pages.
+		return StoreScreen.STRIP.dim, StoreScreen.STRIP.blur
+	end
 	return p.dim, p.blur
 end
 
@@ -209,9 +215,16 @@ local function refresh()
 		return
 	end
 	v.refresh()
-	page().paint()
-	local st = stageView
-	if st then
+	if v.stages then
+		-- Every page of the group is on the screen.
+		local group: { Types.TabDef } = tabsOf[groupOf[pageId]] or {}
+		for _, t in group do
+			pages[t.id].paint()
+		end
+	else
+		page().paint()
+	end
+	for _, st in stageViews do
 		st.refresh()
 	end
 	local own = v.setCash
@@ -259,8 +272,20 @@ local function fill()
 	end
 	fillPending = false
 	press = nil
-	table.clear(taps)
-	v.fill()
+	if v.stages then
+		-- A strip of pages fills the one in view: the other pages' taps
+		-- stay, and what the fill destroyed goes from the list.
+		v.fill()
+		local g = gui
+		for i = #taps, 1, -1 do
+			if not g or not taps[i].gui:IsDescendantOf(g) then
+				table.remove(taps, i)
+			end
+		end
+	else
+		table.clear(taps)
+		v.fill()
+	end
 	-- The list is new: the keyboard's ring goes with the old one.
 	local k = keys
 	if k then
@@ -270,14 +295,23 @@ end
 
 -- The subject drawn again in the layout's stage.
 local function drawStage()
-	local old = stageView
-	stageView = nil
-	if old then
+	for _, old in stageViews do
 		old.destroy()
 	end
+	table.clear(stageViews)
 	local v = view
-	if v and not page().stageless then
-		stageView = page().stage(v.stage, touch())
+	if not v then
+		return
+	end
+	local each = v.stages
+	if each then
+		for id, frame in each do
+			if not pages[id].stageless then
+				table.insert(stageViews, pages[id].stage(frame, touch()))
+			end
+		end
+	elseif not page().stageless then
+		table.insert(stageViews, page().stage(v.stage, touch()))
 	end
 end
 
@@ -390,6 +424,19 @@ local function choosePage(id: string)
 		scene(true, SCENE_IN)
 		return
 	end
+	local strip = view
+	local show = if strip then strip.show else nil
+	if show then
+		-- Every page is on the screen already: this one slides into view,
+		-- built again now that it has been told it is showing (PLATES deals
+		-- its plates for sale then: built before, it showed one of them as
+		-- OWNED, seen 2026-11-13).
+		show(id)
+		fill()
+		refresh()
+		scene(true, SCENE_IN)
+		return
+	end
 	fill()
 	drawStage()
 	refresh()
@@ -425,7 +472,21 @@ local function clearance(g: ScreenGui): number?
 	return math.max(0, (foot - g.AbsolutePosition.Y) / s)
 end
 
-local function makeCtx(g: ScreenGui, cash: ScreenGui): Types.Ctx
+local makeCtx: (g: ScreenGui, cash: ScreenGui, only: string?) -> Types.Ctx
+makeCtx = function(g: ScreenGui, cash: ScreenGui, only: string?): Types.Ctx
+	-- `only`: one page's context whichever is showing (Ctx.of). A press on
+	-- a page of the strip that is not the one in view brings it into view
+	-- and does nothing more.
+	local function page(): Page.Page
+		return if only then pages[only] else pages[pageId]
+	end
+	local function here(): boolean
+		if only and only ~= pageId then
+			choosePage(only)
+			return false
+		end
+		return true
+	end
 	return {
 		touch = touch(),
 		screen = Parts.screen(g),
@@ -435,6 +496,9 @@ local function makeCtx(g: ScreenGui, cash: ScreenGui): Types.Ctx
 		tabs = tabsOf[groupOf[pageId]] or {},
 		tab = function()
 			return pageId
+		end,
+		of = if only then nil else function(id: string): Types.Ctx
+			return makeCtx(g, cash, id)
 		end,
 		views = function()
 			return page().views()
@@ -499,19 +563,19 @@ local function makeCtx(g: ScreenGui, cash: ScreenGui): Types.Ctx
 		act = {
 			tab = choosePage,
 			view = function(id: string)
-				if not sheet then
+				if not sheet and here() then
 					GarageSounds.play("tab")
 					page().setView(id)
 				end
 			end,
 			entry = function(e: Types.Entry)
-				if not sheet then
+				if not sheet and here() then
 					GarageSounds.play("tap")
 					page().tap(e)
 				end
 			end,
 			action = function()
-				if not sheet then
+				if not sheet and here() then
 					GarageSounds.play("tap")
 					page().action()
 				end
@@ -527,13 +591,15 @@ local function makeCtx(g: ScreenGui, cash: ScreenGui): Types.Ctx
 			collapse = function() end,
 			second = function()
 				local f = page().secondAction
-				if f and not sheet then
+				if f and not sheet and here() then
 					f()
 				end
 			end,
 			star = function()
-				GarageSounds.play("tap")
-				page().star()
+				if here() then
+					GarageSounds.play("tap")
+					page().star()
+				end
 			end,
 			starEntry = function(e: Types.Entry)
 				local fn = page().starEntry
@@ -594,11 +660,10 @@ local function dropView()
 	if oldToast then
 		oldToast:Destroy()
 	end
-	local st = stageView
-	stageView = nil
-	if st then
+	for _, st in stageViews do
 		st.destroy()
 	end
+	table.clear(stageViews)
 	local v = view
 	view = nil
 	if v then
@@ -747,7 +812,14 @@ local function bindInput()
 			down(false)
 		end
 		if tapped and isOpen then
-			p.tap.onTap()
+			-- On a page of the strip that is not the one in view: to it.
+			local v = view
+			local owner = if v and v.pageOf then v.pageOf(p.tap.gui) else nil
+			if owner and owner ~= pageId then
+				choosePage(owner)
+			else
+				p.tap.onTap()
+			end
 		end
 	end)
 end

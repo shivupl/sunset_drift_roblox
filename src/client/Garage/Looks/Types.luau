@@ -150,6 +150,10 @@ export type Ctx = {
 	-- The page's form is one picture edge to edge (TODAY): it gets the
 	-- frame's whole panel, with no margin inside it.
 	bleed: (() -> boolean)?,
+	-- The same context for one page of the tabs' group whichever is
+	-- showing, for a screen that draws them all side by side (the store as
+	-- one strip, UI/Screens/Store); nil: none.
+	of: ((tab: string) -> Ctx)?,
 }
 
 export type View = {
@@ -182,6 +186,14 @@ export type View = {
 	revSlot: Frame?,
 	scale: number?,
 	barFoot: number?,
+	-- A screen that draws every page of the group side by side (the store
+	-- as one strip): each page's stage by its tab's id, the page brought
+	-- into view (`instant`: no slide), and the page a piece of the screen
+	-- belongs to (nil: none of them). The controller draws every stage and
+	-- keeps its page in step with the one in view.
+	stages: { [string]: Frame }?,
+	show: ((tab: string, instant: boolean?) -> ())?,
+	pageOf: ((piece: GuiObject) -> string?)?,
 }
 
 -- Where the car sits beside it is GarageConfig.layoutOffset[id].

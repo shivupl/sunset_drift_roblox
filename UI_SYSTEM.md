@@ -1274,6 +1274,47 @@ button, which the concepts are not.
   corner as well). Measured as the owner's phone (724 x 354): the panel 582
   x 278, a drop's card 72 x 85 with five and a half in sight (the row
   scrolls), the action 150 x 37.
+  **Two more looks with the game behind, 2026-11-13** (the owner, of the
+  car menu's looks over the game: "ok looks good options, do the same for
+  the store page variants, also for the store have one continuous kind of
+  thing where it has the tabs up top but you can also scroll right for other
+  pages (passes,plates etc) you can first generate some idea image refs
+  also"). TODAY's LAYOUT chip now walks four values of `StoreToday`: `1/4`
+  polish (unset, the default), `2/4` push, and:
+  - `3/4` **open** (`StoreShelf`, idea image `store_flow/
+    flow_D_today_over_game`): polish with its painted scene left out, so the
+    game shows behind the pieces and the player's own car stands in the open
+    middle where the painted one was. Dim 0.75, blur 6 (`StoreShelf.DIM`,
+    `.BLUR`).
+  - `4/4` **strip** (`Screens/Store`, idea images `flow_B_pages_peek` and
+    `flow_E_sections_headed`): the whole store on one sideways rail. Every
+    page is built at once, each in the panel's box (750 wide on the emulated
+    phone), a page and 14 apart; the page in view is in the middle and the
+    next one's edge (44 reference pixels, and a notch's strip) shows at the
+    screen's side under a dusk veil. A finger's sideways drag moves the rail
+    with it and, let go past 14% of a page, settles on the next; the tabs
+    jump as before and follow the page in view; a tap on a waiting page
+    brings it in. TODAY is drawn as push there (its pieces stand free and
+    leave room for the next page's edge). One backdrop under all of it
+    (`Store.STRIP`: dim 0.7, blur 10), and the panels let the road show
+    (0.2 see-through against 0.08 a page at a time).
+    How it is wired: `Ctx.of(tab)` gives a page's own context whichever is
+    showing; the screen's `View.stages`, `.show` and `.pageOf` tell `Menu`
+    it draws every page (Menu draws every stage, paints every page, keeps
+    the other pages' taps through a fill, and sends a tap on a waiting page
+    to that page). A page is built again as it comes into view, after its
+    `shown()`: PLATES deals its plates for sale there, and built before it
+    showed one of them as OWNED.
+    Roblox's own `UIPageLayout` was tried first and dropped: it spaces pages
+    by its parent's width, not the page's, and took no notice of the
+    emulator's touch drags.
+  Seen in the phone emulator only: the strip dragged both ways, its tabs, a
+  tap on a waiting page, a for-sale plate picked after a drag, the Arabic
+  mirror at rest; `open` at rest. Not seen: a PC (no drag there: tabs
+  only), a real finger's feel, a purchase made from the strip. Captures
+  `built_today_open.jpg`, `built_store_strip_today.jpg`, `_plates.jpg`. The
+  other three idea images (a ribbon of sections, a low shelf) are not
+  built.
   **TODAY's two looks, 2026-11-12** (the owner, of the enhance round's
   `store_today_polish_G` and `store_today_push_H`: "start with implementing
   this 1:1 ... both versions for me to chose from"; a LAYOUT chip on the page

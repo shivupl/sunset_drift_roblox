@@ -48,7 +48,12 @@ local StoreShelf = {}
 
 export type Shape = "round" | "wide" | "square"
 export type Word = { text: string, kind: "cash" | "robux" | "owned" | "plain" }
-export type Variant = "polish" | "push"
+-- "open" (the owner, 2026-11-13, of the car menu's looks over the game: "do
+-- the same for the store page variants"; idea image store_flow/
+-- flow_D_today_over_game): "polish" with its painted scene taken away, so
+-- the game shows behind its pieces and the player's own car stands in the
+-- open middle where the painted one was.
+export type Variant = "polish" | "push" | "open"
 export type Card = {
 	key: string,
 	name: string,
@@ -639,7 +644,9 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 		-- far corner where there is none.
 		local roomLeft = bx - 6
 		switchBox = if roomLeft >= m.switchW then boxAt(bx - 6 - m.switchW, by + bh - m.switchH, m.switchW, m.switchH)
-			else boxAt(bx + bannerW - m.switchW - 30, by + 6, m.switchW, m.switchH)
+			-- (The banner's picture end, which is its right in every language:
+			-- mirrored, the chip lay over the set's name, seen 2026-11-13.)
+			else { x = setBox.x + bannerW - m.switchW - 30, y = by + 6, w = m.switchW, h = m.switchH }
 	else
 		local k = POLISH
 		local pad = math.max(10, math.floor(W * k.pad))
@@ -661,20 +668,22 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 		switchBox = boxAt(mainW - math.floor(pad * 0.6) - m.switchW, math.floor(H * k.setY), m.switchW, m.switchH)
 
 		-- The scene: the whole screen's, in two halves side by side, laid
-		-- so its frame is this room.
-		local art = Make.art.todayPlateSize
-		local scale = H / k.frameH * k.over
-		local sw, sh = art.X * scale, art.Y * scale
-		local sx = math.floor(mainW - k.carRight * scale)
-		local sy = math.floor(-k.frameTop * scale - H * k.lift)
-		local halfW = math.ceil(sw / 2)
-		local left = Make.image(root, "SceneLeft", Make.art.todayPlateLeft)
-		left.Position = UDim2.fromOffset(sx, sy)
-		left.Size = UDim2.fromOffset(halfW, math.ceil(sh))
-		local right = Make.image(root, "SceneRight", Make.art.todayPlateRight)
-		-- A pixel under the first, so no line of the road shows between.
-		right.Position = UDim2.fromOffset(sx + halfW - 1, sy)
-		right.Size = UDim2.fromOffset(halfW, math.ceil(sh))
+		-- so its frame is this room. "open" has none: the game is its scene.
+		if model.variant ~= "open" then
+			local art = Make.art.todayPlateSize
+			local scale = H / k.frameH * k.over
+			local sw, sh = art.X * scale, art.Y * scale
+			local sx = math.floor(mainW - k.carRight * scale)
+			local sy = math.floor(-k.frameTop * scale - H * k.lift)
+			local halfW = math.ceil(sw / 2)
+			local left = Make.image(root, "SceneLeft", Make.art.todayPlateLeft)
+			left.Position = UDim2.fromOffset(sx, sy)
+			left.Size = UDim2.fromOffset(halfW, math.ceil(sh))
+			local right = Make.image(root, "SceneRight", Make.art.todayPlateRight)
+			-- A pixel under the first, so no line of the road shows between.
+			right.Position = UDim2.fromOffset(sx + halfW - 1, sy)
+			right.Size = UDim2.fromOffset(halfW, math.ceil(sh))
+		end
 
 		-- The frame round everything, a faint line; and the gold-edged one
 		-- that holds the set and the drops, its foot shaded under them.
@@ -947,7 +956,10 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 end
 
 -- The dim behind each look (Page.dim: the dim's transparency): the scene
--- covers the world in "polish"; "push" shows the road, lit as its concept's.
-StoreShelf.DIM = { polish = 0.5, push = 0.7 }
+-- covers the world in "polish"; "push" shows the road, lit as its concept's;
+-- "open" shows the game, a little dusk over it and a light blur, as the car
+-- menu's looks over the game do (UI/Screens/Cars' LOOKS).
+StoreShelf.DIM = { polish = 0.5, push = 0.7, open = 0.75 }
+StoreShelf.BLUR = { polish = 16, push = 16, open = 6 }
 
 return StoreShelf
