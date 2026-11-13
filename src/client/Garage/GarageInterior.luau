@@ -51,7 +51,7 @@ type ViewHidden = { transparency: number, castShadow: boolean, guis: { [SurfaceG
 local viewHidden: { [BasePart]: ViewHidden } = {}
 -- GarageView's: repaint the interior's painted-on light (bakedScale changed).
 local rebake: () -> () = function() end
-type EnvSaved = { ambient: Color3, sky: { [string]: any }?, bloom: { [string]: number }? }
+type EnvSaved = { ambient: Color3, sky: { [string]: any }?, bloom: { [string]: number }?, atmosphere: { density: number, haze: number }? }
 local envSaved: EnvSaved? = nil
 
 local function mps(): number
@@ -655,29 +655,27 @@ local function column(f: Instance, x: number, z: number, c: { [string]: Color3 }
 	slab(f, "SteelColumnBase", Vector3.new(x - 0.19, r.floorY, z - 0.19), Vector3.new(x + 0.19, r.floorY + 0.05, z + 0.19), c.steel, Enum.Material.Metal)
 end
 
--- The evening outside the doors, painted on a lit card (Frames on a
--- SurfaceGui: no image). From its top: the sky falling to a pale horizon,
--- the sun's glow low on it, a line of far dunes, the ground, nearer dunes.
+-- The evening outside the doors: a glowing card (Neon: it blooms, and is
+-- as bright whatever lights the room) with the sky painted over it in
+-- Frames on a SurfaceGui, no image. The painted sky is solid at the card's
+-- top and thins toward the horizon, where the card's own glow comes
+-- through; under it a line of far dunes, the ground, nearer dunes. And on
+-- the floor inside each door, the low sun's streak.
 local function eveningSky(parent: Instance, t: GarageThemes.Theme, bay: GarageThemes.Bay)
 	local r = GarageThemes.room
 	local c = t.colors
 	local sk = bay.sky
 	local x = r.leftX - sk.outM
 	local foot = -1
-	local card = part(parent, "EveningSky", Vector3.new(0.1, sk.heightM, sk.widthM), CFrame.new(x, foot + sk.heightM / 2, sk.centreZ), c.skyMid)
-	card.Transparency = 1
+	local card = part(parent, "EveningSky", Vector3.new(0.1, sk.heightM, sk.widthM), CFrame.new(x, foot + sk.heightM / 2, sk.centreZ), c.skyGlow, Enum.Material.Neon)
 	local g = Instance.new("SurfaceGui")
-	-- The face toward the room. Seen from there its left is the end toward
-	-- the garage's front, its right the back wall's (the sun's).
+	-- The face toward the room.
 	g.Face = Enum.NormalId.Right
 	g.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
 	local ph = 320
 	local pw = math.floor(ph * sk.widthM / sk.heightM)
 	g.CanvasSize = Vector2.new(pw, ph)
 	g.LightInfluence = 0
-	-- Brighter than the room: at 1.3 the evening read as a dim orange wall
-	-- (the emulator, 2026-11-12).
-	g.Brightness = sk.brightness
 	g.ClipsDescendants = true
 	g.Parent = card
 	-- The horizon, down the card.
@@ -697,25 +695,15 @@ local function eveningSky(parent: Instance, t: GarageThemes.Theme, bay: GarageTh
 	fall.Rotation = 90
 	fall.Color = ColorSequence.new({
 		ColorSequenceKeypoint.new(0, c.skyTop),
-		ColorSequenceKeypoint.new(0.55, c.skyMid),
+		ColorSequenceKeypoint.new(0.6, c.skyMid),
 		ColorSequenceKeypoint.new(1, c.skyLow),
 	})
+	fall.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, sk.clear[1]),
+		NumberSequenceKeypoint.new(0.5, sk.clear[2]),
+		NumberSequenceKeypoint.new(1, sk.clear[3]),
+	})
 	fall.Parent = sky
-	-- The glow: many rings of the same faint light laid over each other,
-	-- brightest where they all are (six rings showed as six discs through
-	-- the far door, seen in the emulator 2026-11-12).
-	local rings = 16
-	for i = 1, rings do
-		local d = math.floor(ph * (0.14 + 2.0 * (i / rings) ^ 1.6))
-		local ring = frame("Glow", c.sunGlow, 2)
-		ring.AnchorPoint = Vector2.new(0.5, 0.5)
-		ring.Position = UDim2.new(sk.sunAt, 0, hf, -4)
-		ring.Size = UDim2.fromOffset(d, d)
-		ring.BackgroundTransparency = 0.94
-		local round = Instance.new("UICorner")
-		round.CornerRadius = UDim.new(0.5, 0)
-		round.Parent = ring
-	end
 	local rng = Random.new(1112)
 	local function dunes(name: string, color: Color3, z: number, count: number, wide: NumberRange, high: NumberRange, sink: number)
 		for i = 1, count do
@@ -742,6 +730,40 @@ local function eveningSky(parent: Instance, t: GarageThemes.Theme, bay: GarageTh
 	dunes("DuneNear", c.duneNear, 5, 5, NumberRange.new(pw * 0.2, pw * 0.34), NumberRange.new(ph * 0.08, ph * 0.14), 0.36)
 	-- The ground from the doors out to it (over the pad's asphalt).
 	slab(parent, "EveningGround", Vector3.new(x, r.floorY - 0.02, sk.centreZ - sk.widthM / 2), Vector3.new(r.leftX - bay.wallM - 0.02, r.floorY + 0.005, sk.centreZ + sk.widthM / 2), c.sand, Enum.Material.Sand)
+
+	-- The sun's streak inside each door: a strip on the floor from the
+	-- doorway along the light's way, as wide as the doorway is across it,
+	-- bright at the door and gone by its end. (It starts square to the
+	-- light, so a corner of it lies outside the wall, on the sand.)
+	local st = bay.streaks
+	local dir = Vector3.new(st.dir.X, 0, st.dir.Y)
+	for i, door in bay.doors do
+		local len = st.lengthM[i] or st.lengthM[#st.lengthM]
+		local wide = (door.z1 - door.z0) * math.abs(st.dir.X)
+		-- Over the floor, under the turntable's rim.
+		local centre = Vector3.new(r.leftX + 0.03, r.floorY + 0.016, (door.z0 + door.z1) / 2) + dir * (len / 2)
+		local strip = part(parent, "SunStreak", Vector3.new(wide, 0.004, len), CFrame.lookAt(centre, centre + dir), c.streak)
+		strip.Transparency = 1
+		local sg = Instance.new("SurfaceGui")
+		sg.Face = Enum.NormalId.Top
+		sg.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+		sg.CanvasSize = Vector2.new(64, 256)
+		sg.LightInfluence = 0
+		sg.Parent = strip
+		local fr = Instance.new("Frame")
+		fr.Size = UDim2.fromScale(1, 1)
+		fr.BorderSizePixel = 0
+		fr.BackgroundColor3 = c.streak
+		fr.Parent = sg
+		local fade = Instance.new("UIGradient")
+		fade.Rotation = 90
+		fade.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, st.clear),
+			NumberSequenceKeypoint.new(0.6, st.clear + (1 - st.clear) * 0.45),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		fade.Parent = fr
+	end
 end
 
 local function buildSundown(f: Folder, t: GarageThemes.Theme)
@@ -997,8 +1019,20 @@ local function applyEnv()
 		if b then
 			s.bloom = { Intensity = b.Intensity, Size = b.Size, Threshold = b.Threshold }
 		end
+		local air = Lighting:FindFirstChildOfClass("Atmosphere")
+		if air then
+			s.atmosphere = { density = air.Density, haze = air.Haze }
+		end
 		saves = s
 		envSaved = s
+	end
+	-- The world's haze, or the look's own air (the world's back for a look
+	-- that does not say: T may have come from one that did).
+	local air = Lighting:FindFirstChildOfClass("Atmosphere")
+	local wasAir = if saves then saves.atmosphere else nil
+	if air and wasAir then
+		local want = env.atmosphere or wasAir
+		air.Density, air.Haze = want.density, want.haze
 	end
 	local box = GarageThemes.skies[env.sky]
 	if sky and box and skyReady[env.sky] then
@@ -1067,6 +1101,10 @@ local function clearEnv()
 		local b = bloomEffect()
 		if b and s.bloom then
 			b.Intensity, b.Size, b.Threshold = s.bloom.Intensity, s.bloom.Size, s.bloom.Threshold
+		end
+		local air = Lighting:FindFirstChildOfClass("Atmosphere")
+		if air and s.atmosphere then
+			air.Density, air.Haze = s.atmosphere.density, s.atmosphere.haze
 		end
 	end
 	local t = theme()
@@ -1139,7 +1177,7 @@ function GarageInterior.lights(): { GarageThemes.Light }
 				brightness = pd.brightness,
 				rangeM = pd.rangeM,
 				angleDeg = pd.angleDeg,
-				color = t.colors.bulb,
+				color = t.colors.lamp or t.colors.bulb,
 			})
 		end
 	end

@@ -645,19 +645,27 @@ corner sits just left of the car, as the concept has them; the view opens
 on the same 3/4 front right (`GarageConfig.openFaceDeg`). **The doors are
 the view's own set:** while the view is open the shell's left wall, its
 lining, plinth and the AC unit on it are hidden on that client and stop
-casting shadows, and outside the doors stand a lit card of evening sky,
-sun glow and dunes (Frames on a SurfaceGui, no image; 75 x 18 m, 30 m out)
-and sand over the pad; with the view shut the wall is back and a steel
-shutter fills each doorway, so from outside the building is whole. The
-world's own sun is behind the back-left corner there ((-0.59, 0.07, -0.80)
-in the view frame, measured) but does not reach in: the warm light across
-the car's back and the floor is two of the look's own spots through the
-doors. Seen in Studio's phone emulator only (14 fps, low detail): there the
+casting shadows, and outside the doors stand a glowing card of evening sky
+and dunes (a Neon card, the sky painted over it in Frames on a SurfaceGui
+and thinning toward the horizon so the card's glow comes through; no
+image; 75 x 18 m, 30 m out) and sand over the pad; with the view shut the
+wall is back and a steel shutter fills each doorway, so from outside the
+building is whole. The world's own sun is behind the back-left corner there
+((-0.59, 0.07, -0.80) in the view frame, measured) but does not reach in:
+the warm light across the car's back and the floor is two of the look's
+own spots through the doors, and the sun's streak on the floor inside each
+door is painted (a strip along the light's way, fading out). **The room's
+light is near neutral and the world's haze is off in the view**
+(`env.atmosphere`: the world's evening Atmosphere, density 0.2 and haze
+0.9, orange, fogged the room; with it and a warm ambient and grade the
+first build was dim and orange from wall to wall, and the owner said
+"lighting is still off, reffer to the image again"). Leaving puts the haze
+back (checked: 0.2 / 0.9 again, the wall and shutters back). Seen in Studio's phone emulator only (14 fps, low detail): there the
 view's lights take about ten seconds to come up after the view opens,
-Tungsten's the same. Cost: 136 client parts while the view is open (the
-sky card and the ground among them; two shutters in their place while it
-is shut), five casting shadows (the left wall's brick), and 32 painted
-frames on the card.
+Tungsten's the same. Cost: 138 client parts while the view is open (the
+sky card, the ground and the two streaks among them; two shutters in their
+place while it is shut), five casting shadows (the left wall's brick), and
+18 painted frames.
 Until then the main look was Tungsten, one of three cozy looks the owner asked for
 after the first cut's workshop read "so bright/glowy" (Tungsten, After
 Hours, Golden Bay): the real workshop with red brick on the display bay's

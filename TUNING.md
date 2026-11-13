@@ -888,13 +888,17 @@ The owner, 2026-11-11: "work more on the UI as a whole including garage, store .
 | yawDeg | -30 | The view's eye, degrees round from the car's nose toward its right. Negative is the car's left: the doors on the screen's left. Toward 0 the eye goes to the door's axis and the back-left corner slides further left of the car. |
 | bay.doors | z -4.8..-1.2 and -0.2..3.8 | Each doorway along the left wall. Read off the concept from the eye: the far door fills 30 to 40% of the screen's width, the near one 4 to 27%. |
 | bay.doorHeightM | 3.9 | The doorways' height (the ceiling is 6.05). |
-| bay.sky | 30 m out, 75 x 18 m, sun at 0.95, brightness 2.2 | The evening outside. `sunAt` slides the glow along it (1: the back wall's end, where the world's sun is); `brightness` above 1 makes it glow. |
-| pendants | 0.9 over the car, 1.3 by the wall | Higher over the car flattens a white car; by the wall it lights the brick. |
-| lights[1] (the far door's sun on the car) | 1.1 | The warm rim on the car's back and roof. |
+| bay.sky | 30 m out, 75 x 18 m, clear 0 / 0.15 / 0.85 | The evening outside: a glowing card with the sky painted over it. `clear` is how far the paint lets the glow through at the top, the middle and the horizon: higher is a brighter, whiter sky in the doors. `colors.skyGlow` is the glow. |
+| bay.streaks | along (0.594, 0.805), 4.6 and 6 m, clear 0.45 | The sun's streak on the floor inside each door: its way across the floor, how far each reaches, how see-through at the door (lower is a brighter streak). |
+| pendants | 0.5 over the car, 1.5 by the wall; `colors.lamp` 255,244,230 | Higher over the car flattens a white car; by the wall it lights the brick. `lamp` is the light's colour (the bulbs glow `bulb`). |
+| lights[1] (the far door's sun on the car) | 1.0 | The warm rim on the car's back and roof. |
 | lights[2] (the near door's sun on the floor) | 2.6 | The warm patch on the floor beside the car. |
-| lights[3] (the panel on the eye's side) | 0.35 | The flank the screen shows. Higher flattens it. |
-| env.ambient | 98, 84, 72 | The room past the pools. |
-| colors.floor / ring / plate / foot | 128,118,106 / 112,106,102 / 86,81,78 / 44,41,40 | The floor and the turntable's three tones. |
+| lights[3] (the panel on the eye's side) | 0.4, white | The flank the screen shows. Higher flattens it. |
+| env.ambient | 108, 101, 94 | The room's own light, near neutral. Warmer and lower turns the whole room orange and dim. |
+| env.grade | brightness 0.03, contrast 0.12, saturation -0.04, tint 255,248,238 | The picture's finish. A warmer tint pushes the white car to peach. |
+| env.atmosphere | density 0, haze 0 | The world's haze while the view is open (the world's is 0.2 / 0.9). Above 0 the room fogs orange. |
+| colors.floor / brick | 150,146,140 / 150,92,66 | Grey concrete; lit warm brown brick. |
+| colors.ring / plate / foot | 96,92,90 / 70,66,64 / 44,41,40 | The turntable's three tones. |
 
 Seen in Studio's phone emulator on a factory-white Kamri (2026-11-12), first try against now:
 | Field | First try | Now | Why |
@@ -909,6 +913,18 @@ Seen in Studio's phone emulator on a factory-white Kamri (2026-11-12), first try
 | the sun's glow | 6 rings | 16 fainter rings | The six showed as six discs through the far door. |
 | turntable ring / plate | 30 / 50 grey | 112 / 86 | With the foot they were one black disc; the rim is Metal and shows the dark studio sky. |
 | turntable foot | 0.42 m wide, over the rim | 0.3 m, under the rim's top | A black moat round the car. |
+Second pass the same day, after the owner saw it ("ok better but lighting is still off, reffer to the image again"): the concept is bright and near neutral with the orange only where the sun is; the build was dim and orange all over.
+| Field | Was | Now | Why |
+|---|---|---|---|
+| env.atmosphere | the world's (0.2 / 0.9, orange) | 0 / 0 | The haze fogged the room: the single largest part of the orange. |
+| env.ambient | 98,84,72 | 108,101,94 | Near neutral: the floor reads grey, the car white. |
+| env.grade tint / saturation | 255,238,218 / 0.04 | 255,248,238 / -0.04 | The warm tint made a white car peach and the brick a hot red. |
+| pendants' light | the bulb's orange, 0.9 | near white, 0.5 | White light on the car; lower, so its panels and nose read. |
+| the low floor light | 0.2, warm | none | It showed as an orange spot on the plate under the car. |
+| the sky outside | painted, brightness 2.2 | a Neon card under the paint | A SurfaceGui's Brightness changed nothing; the Neon glows and blooms as the concept's doors do. |
+| the sun on the floor | a spot only | painted streaks inside each door | The spot is a soft patch; the concept has streaks. |
+| colors.floor | 128,118,106 | 150,146,140 | Brown under the old light; grey concrete now. |
+| colors.brick | 128,72,52 | 150,92,66 | A dark saturated red; the concept's is a lit warm brown. |
 Not judged: a PC's framing, other paints than white, the Night sky option, a real phone.
 
 **The cozy looks (the main ones from 2026-11-09 to 2026-11-12).** On the first cut's Workshop look the owner said: "this one where it looks like an actual garage is the direction i want to head but why is it so bright/glowy? i wanted a more cozy kind of aesthetic ... with more ambient mechanic shop vibes. make some more variations". What glowed: a 1.4 softbox and two 1+ spots on a white car under the world's bloom (threshold 1.1), and the turntable ring as Neon. Research before building (warm 2700-3000 K light in layers; pools of light from visible fixtures, pendants with warm bulbs; a dim room with a faint cool fill from outside; lived-in clutter; from This Old House and Simple Lighting on garage lighting, and 80.lv on lighting closed game interiors) gave three looks over the real workshop, lit by its own lamps:

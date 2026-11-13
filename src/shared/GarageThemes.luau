@@ -77,6 +77,12 @@ export type Env = {
 	-- Depth of field: the background softens behind the car, which stays
 	-- sharp (focus follows the camera's distance to the car).
 	dof: { farIntensity: number, inFocusRadiusM: number }?,
+	-- The world's Atmosphere while the view is open (put back after): its
+	-- Density and Haze. The world's evening haze (0.2 and 0.9, orange) fogs
+	-- a room too: with it Sundown was dim and orange from wall to wall (the
+	-- owner, 2026-11-12: "lighting is still off, reffer to the image
+	-- again"). A look that does not say keeps the world's.
+	atmosphere: { density: number, haze: number }?,
 }
 
 -- A hanging enamel lamp (the cozy looks): its shade's centre in the view
@@ -97,20 +103,23 @@ export type ShopLight = { positionM: Vector3, aimM: Vector3, lengthM: number, br
 --     40% of the screen's width, the near one 4 to 27%), and their height
 --   wallM    the brick wall's thickness (the doors' reveals)
 --   columnsX steel columns against the back wall
---   sky      what stands outside the doors while the view is open: a lit
---     card of evening sky and far dunes this far out from the wall, this
---     wide and high, its middle at this z; `sunAt` is where along it the
---     sun's glow sits (0 the end toward the garage's front, 1 its back:
---     the world's own sun is behind the back-left corner, measured
---     2026-11-12, (-0.59, 0.07, -0.80) in the view frame), `horizonM` the
---     horizon's height on it (the eye's), `brightness` how bright it is
---     lit (1: as painted; above, it glows)
+--   sky      what stands outside the doors while the view is open: a
+--     glowing card of evening sky and far dunes this far out from the wall,
+--     this wide and high, its middle at this z; `horizonM` is the horizon's
+--     height on it (the eye's); `clear` how far the painted sky lets the
+--     card's own glow through, at its top, its middle and the horizon
+--   streaks  the low sun on the floor inside each door: the way it falls
+--     across the floor (view-frame x and z, a unit; the world's own sun,
+--     measured 2026-11-12, is (-0.59, 0.07, -0.80) from the bay, so its
+--     light runs the other way), how far each door's reaches, and how
+--     see-through it is at the door (it fades out along its length)
 export type Bay = {
 	doors: { { z0: number, z1: number } },
 	doorHeightM: number,
 	wallM: number,
 	columnsX: { number },
-	sky: { outM: number, widthM: number, heightM: number, centreZ: number, sunAt: number, horizonM: number, brightness: number },
+	sky: { outM: number, widthM: number, heightM: number, centreZ: number, horizonM: number, clear: { number } },
+	streaks: { dir: Vector2, lengthM: { number }, clear: number },
 }
 
 -- Text on the back wall: a painted tin sign, or glowing neon.
@@ -189,10 +198,13 @@ GarageThemes.themes = {
 		kind = "sundown",
 		yawDeg = -30,
 		colors = {
-			brick = Color3.fromRGB(128, 72, 52),
-			-- Sealed concrete, warm grey. 92/84/76 rendered near black under
-			-- this look's light (the emulator, 2026-11-12).
-			floor = Color3.fromRGB(128, 118, 106),
+			-- 150/92/66: at 128/72/52 the walls were a dark saturated red; the
+			-- concept's brick is a lit warm brown.
+			brick = Color3.fromRGB(150, 92, 66),
+			-- Sealed concrete, grey as the concept's. 92/84/76 rendered near
+			-- black under this look's light, 128/118/106 brown (the emulator,
+			-- 2026-11-12).
+			floor = Color3.fromRGB(150, 146, 140),
 			ceiling = Color3.fromRGB(34, 29, 26),
 			steel = Color3.fromRGB(40, 37, 37), -- columns, door frames, beams
 			shutter = Color3.fromRGB(112, 108, 102),
@@ -200,11 +212,14 @@ GarageThemes.themes = {
 			-- round its foot. Darker (30 and 50) the three read as one black
 			-- disc under the car; the rim is Metal, which shows the dark
 			-- studio sky, so it is this light to read as steel at all.
-			ring = Color3.fromRGB(112, 106, 102),
-			plate = Color3.fromRGB(86, 81, 78),
+			ring = Color3.fromRGB(96, 92, 90),
+			plate = Color3.fromRGB(70, 66, 64),
 			foot = Color3.fromRGB(44, 41, 40),
 			shade = Color3.fromRGB(32, 34, 36), -- dark enamel
 			bulb = Color3.fromRGB(255, 204, 140),
+			-- What the pendants throw: near white, so a white car is white
+			-- under them (the bulbs themselves glow warm).
+			lamp = Color3.fromRGB(255, 244, 230),
 			cord = Color3.fromRGB(22, 22, 24),
 			chestRed = Color3.fromRGB(150, 32, 26),
 			chestBlack = Color3.fromRGB(32, 32, 36),
@@ -219,15 +234,17 @@ GarageThemes.themes = {
 			can3 = Color3.fromRGB(40, 78, 140),
 			can4 = Color3.fromRGB(46, 96, 58),
 			drum = Color3.fromRGB(38, 70, 110),
-			-- Outside: the ground, and the sky card from its top to the
-			-- horizon, the sun's glow on it, the far and the near dunes.
+			-- Outside: the ground; the sky card's own glow (Neon) and the
+			-- sky painted over it from its top to the horizon; the far and
+			-- the near dunes; the sun's streak on the floor inside.
 			sand = Color3.fromRGB(150, 108, 74),
-			skyTop = Color3.fromRGB(206, 120, 78),
-			skyMid = Color3.fromRGB(250, 170, 92),
-			skyLow = Color3.fromRGB(255, 226, 166),
-			sunGlow = Color3.fromRGB(255, 246, 214),
+			skyGlow = Color3.fromRGB(255, 226, 170),
+			skyTop = Color3.fromRGB(222, 128, 80),
+			skyMid = Color3.fromRGB(255, 176, 100),
+			skyLow = Color3.fromRGB(255, 226, 170),
 			duneFar = Color3.fromRGB(176, 112, 72),
 			duneNear = Color3.fromRGB(118, 74, 50),
+			streak = Color3.fromRGB(255, 190, 120),
 		},
 		bay = {
 			doors = { { z0 = -4.8, z1 = -1.2 }, { z0 = -0.2, z1 = 3.8 } },
@@ -235,21 +252,26 @@ GarageThemes.themes = {
 			wallM = 0.4,
 			columnsX = { -2.1, 2.1 },
 			-- 75 m of card from z -50 to 25 covers what both doors show from
-			-- every shot's eye; the sun's glow sits where the world's sun is
-			-- from the full framing's eye (z -48 on the card).
-			sky = { outM = 30, widthM = 75, heightM = 18, centreZ = -12.5, sunAt = 0.95, horizonM = 1.6, brightness = 2.2 },
+			-- every shot's eye. The card glows (Neon) and the painted sky
+			-- over it thins toward the horizon, so the doors are the
+			-- brightest thing in the room, as the concept's: painted alone
+			-- (a SurfaceGui's Brightness changed nothing in the emulator) the
+			-- evening was a dim orange wall.
+			sky = { outM = 30, widthM = 75, heightM = 18, centreZ = -12.5, horizonM = 1.6, clear = { 0, 0.15, 0.85 } },
+			streaks = { dir = Vector2.new(0.594, 0.805), lengthM = { 4.6, 6 }, clear = 0.45 },
 		},
 		-- Hung high, as the concept's: two over the car (the pools on its
 		-- roof and the turntable), three back along the wall. Seen in the
 		-- emulator on a factory-white Kamri, 2026-11-12: at 1.5 over the car
-		-- with the door's sun at 2.2 the car was one flat white; 0.9 and 1.1
-		-- leave it some shape. 1.3 by the wall lights the brick.
+		-- with the door's sun at 2.2 the car was one flat white; at 0.5 with
+		-- the room's own light up (env.ambient) its panels and nose read.
+		-- 1.5 by the wall lights the brick.
 		pendants = {
-			{ positionM = Vector3.new(-1.2, 4.3, 0.4), brightness = 0.9, rangeM = 10, angleDeg = 70 },
-			{ positionM = Vector3.new(1.6, 4.3, 0.2), brightness = 0.9, rangeM = 10, angleDeg = 70 },
-			{ positionM = Vector3.new(-3.9, 4.5, -3.6), brightness = 1.3, rangeM = 9, angleDeg = 80 },
-			{ positionM = Vector3.new(0.6, 4.5, -4.2), brightness = 1.3, rangeM = 9, angleDeg = 80 },
-			{ positionM = Vector3.new(4.4, 4.5, -3.4), brightness = 1.3, rangeM = 9, angleDeg = 80 },
+			{ positionM = Vector3.new(-1.2, 4.3, 0.4), brightness = 0.5, rangeM = 10, angleDeg = 70 },
+			{ positionM = Vector3.new(1.6, 4.3, 0.2), brightness = 0.5, rangeM = 10, angleDeg = 70 },
+			{ positionM = Vector3.new(-3.9, 4.5, -3.6), brightness = 1.5, rangeM = 9, angleDeg = 80 },
+			{ positionM = Vector3.new(0.6, 4.5, -4.2), brightness = 1.5, rangeM = 9, angleDeg = 80 },
+			{ positionM = Vector3.new(4.4, 4.5, -3.4), brightness = 1.5, rangeM = 9, angleDeg = 80 },
 		},
 		bakedGlowView = 0,
 		floorReflectView = 0.06,
@@ -257,26 +279,28 @@ GarageThemes.themes = {
 		lights = {
 			-- The low sun through the far door, onto the car's back and roof
 			-- (a light of the look's own: the world's sun does not reach in,
-			-- seen with the shell's wall out of its way). 1.1: see `pendants`.
-			{ type = "SpotLight", positionM = Vector3.new(-7.6, 2.3, -4.1), aimM = Vector3.new(0, 0.8, 0), brightness = 1.1, rangeM = 16, angleDeg = 42, color = Color3.fromRGB(255, 168, 96), shadows = true },
+			-- seen with the shell's wall out of its way). 1.0: see `pendants`.
+			{ type = "SpotLight", positionM = Vector3.new(-7.6, 2.3, -4.1), aimM = Vector3.new(0, 0.8, 0), brightness = 1.0, rangeM = 16, angleDeg = 42, color = Color3.fromRGB(255, 168, 96), shadows = true },
 			-- And through the near door, across the floor beside the car
 			-- (2.6: at 1.5 the floor there was as dark as the rest).
 			{ type = "SpotLight", positionM = Vector3.new(-8.2, 2.6, 2.0), aimM = Vector3.new(-1.5, 0, 1.6), brightness = 2.6, rangeM = 14, angleDeg = 48, color = Color3.fromRGB(255, 176, 104), shadows = true },
-			-- A soft neutral panel high on the eye's side: the flank the
-			-- screen shows reads as the paint's own colour. 0.35: at 0.7 it
-			-- flattened a white flank.
-			{ type = "SurfaceLight", positionM = Vector3.new(5.0, 3.4, 5.6), brightness = 0.35, rangeM = 12, angleDeg = 80, color = Color3.fromRGB(255, 240, 222), sizeM = 3 },
-			-- Low and warm off the floor: sills, wheels.
-			{ type = "PointLight", positionM = Vector3.new(1.2, 0.3, 2.8), brightness = 0.2, rangeM = 4.5, angleDeg = 0, color = Color3.fromRGB(255, 200, 150) },
+			-- A soft white panel high on the eye's side: the flank the screen
+			-- shows reads as the paint's own colour. 0.4: at 0.7 it flattened
+			-- a white flank. (A low warm light off the floor, as the other
+			-- looks have, showed here as an orange spot on the plate under
+			-- the car: none.)
+			{ type = "SurfaceLight", positionM = Vector3.new(5.0, 3.4, 5.6), brightness = 0.4, rangeM = 12, angleDeg = 80, color = Color3.fromRGB(255, 250, 244), sizeM = 3 },
 		},
 		env = {
 			sky = "dark",
-			-- 98/84/72: at 80/66/56 the floor and the far brick were black
-			-- (the emulator); at 112/96/84 a white car lost its shading.
-			ambient = Color3.fromRGB(98, 84, 72),
+			-- 108/101/94, near neutral: the room is bright and the white car
+			-- white, as the concept's. Warm and lower (98/84/72, under a warm
+			-- grade and the world's haze) everything was one dim orange.
+			ambient = Color3.fromRGB(108, 101, 94),
 			bloom = { intensity = 0.5, size = 22, threshold = 1.4 },
-			grade = { brightness = 0, contrast = 0.1, saturation = 0.04, tint = Color3.fromRGB(255, 238, 218) },
+			grade = { brightness = 0.03, contrast = 0.12, saturation = -0.04, tint = Color3.fromRGB(255, 248, 238) },
 			dof = { farIntensity = 0.12, inFocusRadiusM = 5 },
+			atmosphere = { density = 0, haze = 0 },
 		},
 	},
 	-- THE COZY LOOKS (2026-11-09). The owner, on the Workshop look: "this one
