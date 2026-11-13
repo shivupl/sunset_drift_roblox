@@ -1,0 +1,29 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "resolution": "1K",
+  "aspect_ratio": "21:9",
+  "refs_note": "REFERENCE IMAGE: image 1 is the picture to edit.",
+  "style": "Output: one polished UI screenshot. This is an EDIT of image 1: keep image 1's scene, light, layout, lettering, panels, numbers and finish exactly as they are, pixel for pixel where nothing is said to change, and change only what the text below names. RULES: no real car makes, badges, emblems or logos anywhere: every grille is plain horizontal bars with nothing in its middle; no new words; no Arabic text; no neon, sparkles or glows."
+ },
+ "jobs": [
+  {
+   "name": "dealer_B_lot_fix",
+   "out": "assets/generated/ui/screens/dealer/dealer_B_lot.png",
+   "what": "Dealership concepts, B corrected under \"No real brands\": the first take drew a small oval emblem in the Lekzas' grille",
+   "refs": [
+    "assets/generated/ui/screens/dealer/first_takes/dealer_B_lot.png"
+   ],
+   "prompt": "Image 1 shows five cars parked on a lot. The silver sedan fourth from the left has a small oval emblem in the middle of its grille: remove it, so the grille is plain horizontal bars. Check the other four cars' grilles and boot lids and remove any emblem or badge the same way. Change nothing else."
+  },
+  {
+   "name": "dealer_C_posters_fix",
+   "out": "assets/generated/ui/screens/dealer/dealer_C_posters.png",
+   "what": "Dealership concepts, C corrected: the first take drew the KRUZER 300 as a sedan (it is a big SUV) and small emblems in two grilles",
+   "refs": [
+    "assets/generated/ui/screens/dealer/first_takes/dealer_C_posters.png"
+   ],
+   "prompt": "Image 1 shows eight car cards in two rows. On the card named KRUZER 300 (bottom row, third) the car is drawn as a silver sedan: that is wrong. Replace only that car with a big boxy white SUV seen three-quarter front, the same kind and size as the SUV on the BATROL card beside it but with a different plain grille, standing in the same place on its card. On the LEKZAS card and the BATROL card remove the small emblem in the middle of the grille, so each grille is plain bars. Keep every name, price, coin, card and the button exactly as they are."
+  }
+ ]
+}
