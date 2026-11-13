@@ -1412,6 +1412,34 @@ pane, of a card).
   hero, upright cards) is `Screens/CarsStage` with `Components/CarCardStage`,
   behind the LocalPlayer attribute `CarsLook = "stage"` (read when the menu
   opens), until the owner drops it. It shows the paintings too.
+- **Three looks with the game behind** (the owner, 2026-11-13, of the painted
+  road: "this looks great, can you make a couple layout variants of it now
+  where the background is like not fully that overlaid image but the game
+  background"). The same attribute picks them, and a LAYOUT chip in the far
+  corner under the top row walks all four (`1/4` is the painted road, the
+  default until the owner picks; remove the chip and the losers then). They
+  are `LOOKS` in `Screens/Cars.luau`:
+
+  | `CarsLook` | What it is | Dim / blur of the game |
+  |---|---|---|
+  | unset, `road` | the painted road across the whole screen | 0.05 / 16 |
+  | `open` | the same layout, no painting | 0.78 / 5 |
+  | `side` | the pane at 58% of the width at the near side, the filters out on the game level with the actions | 0.78 / 5 |
+  | `low` | no pane or turntable: one glass bar on the cards, the car standing on its near end, its name and chips beside it, CUSTOMIZE and the action at its far end, the filters over that | 0.82 / 4 |
+
+  The dim is Menu's, in the theme's ground (`Menu/Cars` sets the page's
+  `dim` and `blur` from the look and builds the screen again when the
+  attribute changes). At 0.5 / 8, tried first, the sunset went grey. Over the
+  game the pane is nearer solid (`GLASS.worldPane` 0.06 to 0.12 at its foot,
+  against 0.14 to 0.34 on the painting): the player's own car, which the
+  camera keeps in the middle of the screen, showed through it in the picked
+  car's place. That car is the cost of these looks: it stands behind the
+  pane in `open`, half out from under it in `side`, and over the bar in
+  `low`. A fourth look, the layout with the pane taken away, was dropped
+  unseen by the owner: the painted car hung in the air over the real one.
+  Seen in the emulator only, each with an owned and an unowned car, `low`
+  right-to-left as well; captures `built_cars_open.jpg`, `_side`, `_low`
+  beside the others.
 - Seen only in Studio's phone emulator (851 x 391) as of 2026-11-12: not on a
   PC's window, not right-to-left on a real phone.
 - Measured in Studio as the owner's phone (724 x 354 under the top bar): the

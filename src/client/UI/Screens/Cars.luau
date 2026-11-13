@@ -59,6 +59,83 @@ local Cars = {}
 -- switchable until the owner drops it. Read when the menu opens.
 local LOOK_ATTRIBUTE = "CarsLook"
 
+-- The looks the owner is choosing between, by the same attribute (the
+-- owner, 2026-11-13, of the painted road: "this looks great, can you make a
+-- couple layout variants of it now where the background is like not fully
+-- that overlaid image but the game background"). The screen's LAYOUT chip
+-- walks them in this order; unset is the first.
+--
+--   road   the concept's painted road across the whole screen (2026-11-12)
+--   open   the same layout with the game behind it and no painting
+--   side   the pane smaller, at the near side, the game open beside it and
+--          the filters out on it, level with the actions
+--   low    no pane or turntable: one glass bar over the cards with the car
+--          standing on its near end, its name, the actions at its far end,
+--          the filters over that; the top of the screen is the game's
+--
+-- A fourth, the layout as it is with the pane taken away, was tried and
+-- dropped the same day: the painted car on its turntable hung in the air
+-- over the player's own car, which the game's camera keeps in the middle
+-- of the screen.
+--
+-- `dim` and `blur` are the world behind (Menu's dim, in the theme's ground,
+-- and its BlurEffect): the painted road hides the world all but whole; the
+-- others leave the game to be seen, a little dusk over it (at 0.5 and 8,
+-- tried first, the sunset went grey mud). `paneMaxW`: the most of the
+-- room's width the pane takes.
+export type Look = {
+	id: string,
+	world: boolean, -- the game shows behind: no painted road
+	docked: boolean, -- the pane stands at the near side, not the middle
+	low: boolean, -- a bar over the cards in place of the pane
+	paneMaxW: number,
+	dim: number,
+	blur: number,
+}
+local LOOKS: { Look } = {
+	{ id = "road", world = false, docked = false, low = false, paneMaxW = 0.7, dim = 0.05, blur = 16 },
+	{ id = "open", world = true, docked = false, low = false, paneMaxW = 0.7, dim = 0.78, blur = 5 },
+	{ id = "side", world = true, docked = true, low = false, paneMaxW = 0.58, dim = 0.78, blur = 5 },
+	{ id = "low", world = true, docked = false, low = true, paneMaxW = 1, dim = 0.82, blur = 4 },
+}
+-- The low look's bar, as shares of its height but for the first three: its
+-- height as a share of the room under the top row, and the least and most
+-- that may be (a phone's must hold a finger's action; a PC's stays a bar).
+local LOW = {
+	bar = 0.19,
+	barMin = 68,
+	barMax = 104,
+	car = 3.0, -- the car's width
+	carIn = 0.1, -- from the bar's slanted near side to the car's room
+	carFoot = 0.82, -- the line its lowest tyre stands on, down the bar
+	nameY = 0.09,
+	name = 0.42, -- the name's size
+	nameRoom = 0.3, -- of the bar's width, at most
+	chip = 0.33,
+	actionH = 0.66,
+	actionW = 2.2,
+	actionIn = 0.12, -- from the bar's slanted far side to the action
+	between = 8, -- pixels between the two actions' slanted sides
+}
+-- The LAYOUT chip, in the far corner under the top row (the store's TODAY
+-- wears the same chip while its two looks are compared): a finger's height.
+local CHIP = { w = 64, h = 40, label = 10, word = 16 }
+
+-- The look the attribute names, and its place in the order (the old stage
+-- look, which this screen does not draw, counts as the first).
+local function lookNow(): (Look, number)
+	local id = Players.LocalPlayer:GetAttribute(LOOK_ATTRIBUTE)
+	for i, l in LOOKS do
+		if l.id == id then
+			return l, i
+		end
+	end
+	return LOOKS[1], 1
+end
+function Cars.look(): Look
+	return (lookNow())
+end
+
 -- Measured off the concept (cars_polish_G, 1584 x 672: the room under its
 -- top row 575 tall, its pane 918 x 337, a card 285 x 150), as shares, so a
 -- phone and a PC keep its proportions.
@@ -124,6 +201,10 @@ local GLASS = {
 	pane = 0.14, -- the pane, at its top
 	paneFoot = 0.34, -- and at its foot, where the road shows under the car
 	edge = 0.72, -- its outline, a pale hairline
+	-- Over the game the pane is nearer solid: through it as it is over the
+	-- painted road, the player's own car behind showed in the picked car's.
+	worldPane = 0.06,
+	worldPaneFoot = 0.12,
 	rim = 0.15, -- the gold hairline along its top, and under the top row
 	top = { 0.5, 0.72 }, -- the band behind the top row: its top, its foot
 	foot = 0.4, -- the shade under the cards, at the screen's foot
@@ -206,6 +287,7 @@ local function beyond(gui: ScreenGui, size: Vector2): (number, number, number, n
 end
 
 local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
+	local look, lookAt = lookNow()
 	local touch = ctx.touch
 	local m = if touch then PHONE else PC
 	local s, room = Theme.fit(touch, ctx.screen)
@@ -262,23 +344,33 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local scene = Make.frame(root, "Scene")
 	scene.Size = UDim2.fromScale(1, 1)
 	scene.ZIndex = 1
-	local art = Make.art.carsPlateSize
-	local k = math.max(fullW / art.X, fullH / art.Y)
-	local plateW, plateH = art.X * k, art.Y * k
-	-- The road's middle under the pane's; the picture's top at the screen's
-	-- (a screen wider than the picture shows its middle band).
-	local plateX = math.floor(math.clamp(room.X / 2 - K.roadX * plateW, room.X + rightIn - plateW, -leftIn))
-	local plateY = math.floor(-topIn - (plateH - fullH) * 0.4)
-	local halfW = math.ceil(plateW / 2)
-	local plate = Make.frame(scene, "Road")
-	plate.Position = UDim2.fromOffset(plateX, plateY)
-	plate.Size = UDim2.fromOffset(halfW * 2, math.ceil(plateH))
-	local plateLeft = Make.image(plate, "Left", Make.art.carsPlateLeft)
-	plateLeft.Size = UDim2.fromOffset(halfW, math.ceil(plateH))
-	local plateRight = Make.image(plate, "Right", Make.art.carsPlateRight)
-	-- A pixel under the first, so no line shows between them.
-	plateRight.Position = UDim2.fromOffset(halfW - 1, 0)
-	plateRight.Size = UDim2.fromOffset(halfW, math.ceil(plateH))
+	-- The scene's pictures and shades, each with how see-through it rests
+	-- (sceneTo fades them in and out).
+	local sceneParts: { { o: GuiObject, prop: string, rest: number } } = {}
+	local function fades(o: GuiObject, prop: string)
+		table.insert(sceneParts, { o = o, prop = prop, rest = 0 })
+	end
+	if not look.world then
+		local art = Make.art.carsPlateSize
+		local k = math.max(fullW / art.X, fullH / art.Y)
+		local plateW, plateH = art.X * k, art.Y * k
+		-- The road's middle under the pane's; the picture's top at the
+		-- screen's (a screen wider than the picture shows its middle band).
+		local plateX = math.floor(math.clamp(room.X / 2 - K.roadX * plateW, room.X + rightIn - plateW, -leftIn))
+		local plateY = math.floor(-topIn - (plateH - fullH) * 0.4)
+		local halfW = math.ceil(plateW / 2)
+		local plate = Make.frame(scene, "Road")
+		plate.Position = UDim2.fromOffset(plateX, plateY)
+		plate.Size = UDim2.fromOffset(halfW * 2, math.ceil(plateH))
+		local plateLeft = Make.image(plate, "Left", Make.art.carsPlateLeft)
+		plateLeft.Size = UDim2.fromOffset(halfW, math.ceil(plateH))
+		local plateRight = Make.image(plate, "Right", Make.art.carsPlateRight)
+		-- A pixel under the first, so no line shows between them.
+		plateRight.Position = UDim2.fromOffset(halfW - 1, 0)
+		plateRight.Size = UDim2.fromOffset(halfW, math.ceil(plateH))
+		fades(plateLeft, "ImageTransparency")
+		fades(plateRight, "ImageTransparency")
+	end
 
 	-- The band behind the top row, and the gold hairline under it.
 	local lineY = if onRow then math.max(bodyY - 5, 0) else bodyY - math.floor(m.gap / 2)
@@ -300,6 +392,8 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		NumberSequenceKeypoint.new(1, 1),
 	})
 	lineFade.Parent = line
+	fades(band, "BackgroundTransparency")
+	fades(line, "BackgroundTransparency")
 
 	----------------------------------------------------------------
 	-- The measures: the pane's slot and the strip, under the top row.
@@ -319,10 +413,21 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local stripY = math.min(bodyY + math.floor(bodyH * K.stripY), room.Y - stripH - 2) - CARD_INSET
 	local slotY = bodyY + math.floor(bodyH * K.paneY)
 	local slotH = math.min(math.floor(bodyH * K.paneH), stripY - m.gap - slotY)
-	local paneW = math.floor(math.min(slotH * K.paneAspect, room.X * K.paneMaxW))
+	local paneW = math.floor(math.min(slotH * K.paneAspect, room.X * look.paneMaxW))
 	local paneH = math.floor(paneW / K.paneAspect)
-	local paneX = math.floor((room.X - paneW) / 2)
+	-- In the middle of the road; docked, at the near side (the far one in a
+	-- right-to-left language), the game open beside it.
+	local paneX = if not look.docked then math.floor((room.X - paneW) / 2)
+		elseif rtl then room.X - m.margin - paneW
+		else m.margin
 	local paneY = slotY + math.floor((slotH - paneH) / 2)
+	if look.low then
+		-- The bar: across the room, on the cards.
+		paneH = math.clamp(math.floor(bodyH * LOW.bar), LOW.barMin, LOW.barMax)
+		paneW = room.X - 2 * m.margin
+		paneX = m.margin
+		paneY = stripY - m.gap - paneH
+	end
 	local lean = Make.lean(paneH)
 	local function px(share: number): number
 		return math.floor(paneH * share + 0.5)
@@ -337,6 +442,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	shadeFall.Rotation = 90
 	shadeFall.Transparency = NumberSequence.new(1, GLASS.foot)
 	shadeFall.Parent = shade
+	fades(shade, "BackgroundTransparency")
 
 	----------------------------------------------------------------
 	-- The hero: the pane, the turntable, the car, and what is said.
@@ -346,12 +452,14 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local hero = Make.frame(ui, "Hero")
 	hero.Position = UDim2.fromOffset(paneX, paneY)
 	hero.Size = UDim2.fromOffset(paneW, paneH)
-	local pane = Make.panel(hero, "Pane", paneH, Theme.color.panelHi, GLASS.pane)
+	local glassTop = if look.world then GLASS.worldPane else GLASS.pane
+	local glassFoot = if look.world then GLASS.worldPaneFoot else GLASS.paneFoot
+	local pane = Make.panel(hero, "Pane", paneH, Theme.color.panelHi, glassTop)
 	pane.Size = UDim2.fromScale(1, 1)
 	Make.solid(pane)
 	local paneFall = Instance.new("UIGradient")
 	paneFall.Rotation = 90
-	paneFall.Transparency = NumberSequence.new(0, (GLASS.paneFoot - GLASS.pane) / (1 - GLASS.pane))
+	paneFall.Transparency = NumberSequence.new(0, (glassFoot - glassTop) / (1 - glassTop))
 	paneFall.Parent = pane
 	local paneEdge = Make.panel(hero, "Edge", paneH, Theme.color.text, GLASS.edge, true)
 	paneEdge.Size = UDim2.fromScale(1, 1)
@@ -389,6 +497,13 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local carW = px(K.car)
 	local carFoot = px(K.carFoot)
 	local carX = midX + px(K.carX)
+	if look.low then
+		-- On the bar's near end, its roof over the bar's top.
+		carW = math.floor(paneH * LOW.car)
+		carFoot = math.floor(paneH * LOW.carFoot)
+		local carLeft = lean + math.floor(paneH * LOW.carIn)
+		carX = (if rtl then paneW - carLeft - carW else carLeft) + math.floor(carW / 2)
+	end
 	local tableW = math.floor(carW * K.table)
 	local tableH = math.floor(tableW / K.tableFlat)
 	local tableX, tableY = carX + math.floor(carW * K.tableX), carFoot - math.floor(carW * K.tableUp)
@@ -397,23 +512,58 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	tableShade.Position = UDim2.fromOffset(tableX + math.floor(tableW * 0.03), tableY + math.floor(tableH * 0.3))
 	tableShade.Size = UDim2.fromOffset(math.floor(tableW * 1.2), math.floor(tableH * 1.1))
 	tableShade.ZIndex = 2
+	tableShade.Visible = not look.low
 	local turntable = Make.image(hero, "Turntable", Make.art.carsTurntable)
 	turntable.AnchorPoint = Vector2.new(0.5, 0.5)
 	turntable.Position = UDim2.fromOffset(tableX, tableY)
 	turntable.Size = UDim2.fromOffset(tableW, tableH)
 	turntable.ZIndex = 2
+	turntable.Visible = not look.low
 	local stage = Make.frame(hero, "Stage")
 	stage.AnchorPoint = Vector2.new(0.5, 1)
 	stage.Position = UDim2.fromOffset(carX, carFoot)
 	stage.Size = UDim2.fromOffset(carW, carFoot - 4)
 	stage.ZIndex = 3
 
+	-- The two actions' measures come first: on the bar the name's room ends
+	-- where they begin.
+	local actionH = math.clamp(px(K.actionH), m.actionMin, 76)
+	local actionW = math.clamp(px(K.actionW), m.actionMinW, 290)
+	local actionY = math.min(px(K.actionY), paneH - math.max(6, px(0.03)) - actionH)
+	local actionIn = px(K.actionIn)
+	local actionX = beside(false, actionY, actionH, actionW, actionIn, true)
+	local customX = beside(true, actionY, actionH, actionW, actionIn, true)
+	if look.low then
+		-- Both at the bar's far end, CUSTOMIZE on the action's near side.
+		actionH = math.max(m.actionMin, math.floor(paneH * LOW.actionH))
+		actionW = math.clamp(math.floor(paneH * LOW.actionW), m.actionMinW, 240)
+		actionY = math.floor((paneH - actionH) / 2)
+		actionX = beside(false, actionY, actionH, actionW, math.floor(paneH * LOW.actionIn), true)
+		local step = actionW - Make.lean(actionH) + LOW.between
+		customX = if rtl then actionX + step else actionX - step
+	end
+
 	local pad = px(K.pad)
 	local nameS = math.clamp(px(K.name), 28, 66)
 	local nameY = px(K.nameY)
 	local nameW = math.floor(paneW * K.nameRoom)
+	local nameX = beside(true, nameY, nameS, nameW, pad, false)
+	if look.low then
+		-- Beside the car, as far as CUSTOMIZE.
+		nameS = math.clamp(math.floor(paneH * LOW.name), 26, 46)
+		nameY = math.floor(paneH * LOW.nameY)
+		local carEnd = math.floor(carW / 2) + 6
+		if rtl then
+			local farEnd = customX + actionW + 10
+			nameW = math.max(math.min(math.floor(paneW * LOW.nameRoom), carX - carEnd - farEnd), 60)
+			nameX = carX - carEnd - nameW
+		else
+			nameW = math.max(math.min(math.floor(paneW * LOW.nameRoom), customX - 10 - carX - carEnd), 60)
+			nameX = carX + carEnd
+		end
+	end
 	local name = Make.text(hero, "Name", "", Theme.type.hero)
-	name.Position = UDim2.fromOffset(beside(true, nameY, nameS, nameW, pad, false), nameY)
+	name.Position = UDim2.fromOffset(nameX, nameY)
 	name.Size = UDim2.fromOffset(nameW, nameS)
 	name.TextXAlignment = if rtl then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
 	name.ZIndex = 4
@@ -425,7 +575,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	nameCap.Parent = name
 
 	-- A chip: a slanted block as wide as what it says.
-	local chipH = math.clamp(px(K.chip), 24, 38)
+	local chipH = if look.low then math.clamp(math.floor(paneH * LOW.chip), 24, 34) else math.clamp(px(K.chip), 24, 38)
 	local chipLean = Make.lean(chipH)
 	local function chip(parent: Instance, chipName: string): (Frame, ImageLabel, TextLabel, ImageLabel)
 		local c = Make.frame(parent, chipName)
@@ -452,8 +602,15 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	end
 	local chipY = math.max(px(K.chipY), nameY + nameS + 2)
 	local chipsW = math.floor(paneW * 0.42)
+	local chipsX = beside(true, chipY, chipH, chipsW, pad - 4, true)
+	if look.low then
+		-- Under the name, from the same side.
+		chipY = nameY + nameS + 2
+		chipsW = nameW
+		chipsX = nameX
+	end
 	local chips = Make.frame(hero, "Chips")
-	chips.Position = UDim2.fromOffset(beside(true, chipY, chipH, chipsW, pad - 4, true), chipY)
+	chips.Position = UDim2.fromOffset(chipsX, chipY)
 	chips.Size = UDim2.fromOffset(chipsW, chipH)
 	chips.ZIndex = 4
 	Make.list(chips, false, 1, rtl)
@@ -491,10 +648,6 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 
 	-- The one action at the pane's far foot, CUSTOMIZE at its near foot, the
 	-- filters over the action.
-	local actionH = math.clamp(px(K.actionH), m.actionMin, 76)
-	local actionW = math.clamp(px(K.actionW), m.actionMinW, 290)
-	local actionY = math.min(px(K.actionY), paneH - math.max(6, px(0.03)) - actionH)
-	local actionIn = px(K.actionIn)
 	local actionStyle: Theme.TextStyle = { font = Theme.type.button.font, size = math.floor(actionH * 0.44) }
 	local custom: Button.Button? = nil
 	local go = ctx.act.customize
@@ -513,7 +666,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		})
 		b.root.Name = "Customize"
 		b.root.ZIndex = 5
-		b.root.Position = UDim2.fromOffset(beside(true, actionY, actionH, actionW, actionIn, true), actionY)
+		b.root.Position = UDim2.fromOffset(customX, actionY)
 		custom = b
 	end
 	local action = Button.new(hero, {
@@ -531,12 +684,19 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	})
 	action.root.Name = "Action"
 	action.root.ZIndex = 5
-	action.root.Position = UDim2.fromOffset(beside(false, actionY, actionH, actionW, actionIn, true), actionY)
+	action.root.Position = UDim2.fromOffset(actionX, actionY)
 
 	local filterH = math.clamp(px(K.filterH), m.filterMin, 52)
 	local filterW = math.clamp(px(K.filterW), m.filterMinW, 110)
 	local filterNest = Make.lean(filterH) - 3
 	local filterY = math.min(px(K.filterY), actionY - 6 - filterH)
+	if look.low then
+		-- Over the bar.
+		filterY = -m.gap - filterH
+	elseif look.docked then
+		-- Out on the game, level with the actions.
+		filterY = actionY + math.floor((actionH - filterH) / 2)
+	end
 	local filters = TabBar.new(hero, {
 		vertical = false,
 		slant = true,
@@ -559,11 +719,46 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	end
 	filters.set(filterTabs)
 	local filtersW = filters.root.Size.X.Offset
-	-- Their end past the pane's corner, as far as the room goes.
-	local out = px(K.filterOut)
+	-- Their end past the pane's corner, as far as the room goes; at the
+	-- room's far margin where the pane is docked or a bar.
+	local out = if look.low or look.docked then room.X else px(K.filterOut)
 	local filtersX = if rtl then math.max(-out, m.margin - paneX)
 		else math.min(paneW + out, room.X - m.margin - paneX) - filtersW
 	filters.root.Position = UDim2.fromOffset(filtersX, filterY)
+
+	----------------------------------------------------------------
+	-- LAYOUT: to the next look, while the owner chooses between them. It
+	-- only says which; the CARS page hears the attribute and builds the
+	-- screen again (Menu/Cars).
+	----------------------------------------------------------------
+	local swap = Instance.new("TextButton")
+	swap.Name = "Layout"
+	swap.AutoButtonColor = false
+	swap.BackgroundColor3 = Theme.color.block
+	swap.BackgroundTransparency = Theme.alpha.block
+	swap.BorderSizePixel = 0
+	swap.Text = ""
+	swap.Position = UDim2.fromOffset(if rtl then m.margin else room.X - m.margin - CHIP.w, bodyY + m.gap)
+	swap.Size = UDim2.fromOffset(CHIP.w, CHIP.h)
+	Make.corner(swap, Theme.radius.sm)
+	Make.stroke(swap, Theme.color.line, Theme.stroke.hair, 0.2)
+	Make.solid(swap)
+	swap.Parent = ui
+	local swapLabel = Make.text(swap, "Label", Loc.t("garage.layout", nil, "LAYOUT"), Theme.type.label, Theme.color.textDim)
+	swapLabel.TextSize = CHIP.label
+	swapLabel.Size = UDim2.new(1, 0, 0.42, 0)
+	swapLabel.Position = UDim2.fromScale(0, 0.1)
+	swapLabel.TextXAlignment = Enum.TextXAlignment.Center
+	local swapWord = Make.text(swap, "Word", `{lookAt}/{#LOOKS}`, Theme.type.title)
+	swapWord.TextSize = CHIP.word
+	swapWord.Size = UDim2.new(1, 0, 0.5, 0)
+	swapWord.Position = UDim2.fromScale(0, 0.44)
+	swapWord.TextXAlignment = Enum.TextXAlignment.Center
+	swap.Activated:Connect(function()
+		if not ctx.busy() then
+			Players.LocalPlayer:SetAttribute(LOOK_ATTRIBUTE, LOOKS[lookAt % #LOOKS + 1].id)
+		end
+	end)
 
 	----------------------------------------------------------------
 	-- The strip: every car, in a row.
@@ -743,14 +938,6 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		end
 	end
 
-	-- The scene's pictures and shades, each with how see-through it rests.
-	local sceneParts: { { o: GuiObject, prop: string, rest: number } } = {
-		{ o = plateLeft, prop = "ImageTransparency", rest = 0 },
-		{ o = plateRight, prop = "ImageTransparency", rest = 0 },
-		{ o = band, prop = "BackgroundTransparency", rest = 0 },
-		{ o = line, prop = "BackgroundTransparency", rest = 0 },
-		{ o = shade, prop = "BackgroundTransparency", rest = 0 },
-	}
 	local function sceneTo(on: boolean, instant: boolean)
 		for _, p in sceneParts do
 			local goal = { [p.prop] = if on then p.rest else 1 }

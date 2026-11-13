@@ -32,6 +32,7 @@ local Looks = Client:WaitForChild("Garage"):WaitForChild("Looks")
 local Types = require(Looks:WaitForChild("Types"))
 local Parts = require(Looks:WaitForChild("Parts"))
 local Page = require(script.Parent:WaitForChild("Page"))
+local CarsScreen = require(UI:WaitForChild("Screens"):WaitForChild("Cars"))
 
 local Cars = {}
 
@@ -165,11 +166,12 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 	local page: Page.Page
 	page = {
 		tab = { id = "cars", label = "CARS", arabic = "سيارات", icon = Parts.ICON.cars },
-		-- The concept's backdrop is the dusk ground, all but solid: the hero
-		-- is the scene, and the world behind it would only be noise (the
-		-- owner's phone, 2026-11-12: their own car showed through beside it).
-		blur = 16,
-		dim = 0.05,
+		-- The world behind, by the screen's look (UI/Screens/Cars' LOOKS): the
+		-- painted road's backdrop is the dusk ground, all but solid (the
+		-- owner's phone, 2026-11-12: their own car showed through beside it);
+		-- the looks that came after (2026-11-13) show the game, dusk-tinted.
+		blur = CarsScreen.look().blur,
+		dim = CarsScreen.look().dim,
 		dimColor = Theme.color.ground,
 		views = function()
 			return FILTERS
@@ -393,6 +395,8 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 		paint = function() end,
 		shown = function()
 			-- On the car you are in; else the one picked last; else the first.
+			local look = CarsScreen.look()
+			page.blur, page.dim = look.blur, look.dim
 			local cur = shell.hooks.current()
 			if cur then
 				selected = cur
@@ -409,6 +413,15 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 			end
 		end)
 	end
+	-- The screen's LAYOUT chip (or the attribute set by hand) names another
+	-- look: its backdrop, and the screen built again.
+	player:GetAttributeChangedSignal("CarsLook"):Connect(function()
+		local look = CarsScreen.look()
+		page.blur, page.dim = look.blur, look.dim
+		if shell.showing() == "cars" then
+			shell.relayout()
+		end
+	end)
 	return page
 end
 
