@@ -7,10 +7,15 @@
 -- user selects what country plate they want for their first plate and
 -- then its like an rng thing to get a plate ... it rolls".
 --
---   1. CHOOSE YOUR STARTER CAR: the three of ShopConfig.starters as cards
---      (photo, name, drive). A tap picks one; the green button under them
---      says which and starts with it (two taps: the pick is for good). The
---      car picked then stands alone in a glow, as Driving Empire's does.
+--   1. CHOOSE YOUR STARTER CAR: the three of ShopConfig.starters parked on
+--      the highway's shoulder, one painted scene across the whole screen
+--      with a name plate under each car (UI/Screens/WelcomeCars: the
+--      owner's pick of 2026-11-12, concept welcome_push_H). A tap picks
+--      one; the action says which and takes it (two taps: the pick is for
+--      good). Its plate then stands alone under THE KAMRI IS YOURS. Before
+--      that pick the three were cards in the panel (photo, name, drive),
+--      the car picked standing alone in a glow, as Driving Empire's does:
+--      the LocalPlayer attribute WelcomeCars = "cards" brings them back.
 --   2. ROLL YOUR FIRST PLATE: the four plate styles as plates. A tap picks
 --      a country, with the roll's shares for it shown (PlateConfig.roll:
 --      free, once, never sold); ROLL spins a reel of that country's plates
@@ -44,6 +49,7 @@ local TouchControls = require(Client:WaitForChild("TouchControls"))
 local Parts = require(Client:WaitForChild("Garage"):WaitForChild("Looks"):WaitForChild("Parts"))
 local GarageSounds = require(Client:WaitForChild("Garage"):WaitForChild("GarageSounds"))
 local Shelf = require(Client:WaitForChild("Menu"):WaitForChild("Shelf"))
+local WelcomeCars = require(Client:WaitForChild("UI"):WaitForChild("Screens"):WaitForChild("WelcomeCars"))
 
 local Welcome = {}
 
@@ -62,6 +68,9 @@ local SIZES = {
 }
 -- Seconds the picked car stands alone before the plates come.
 local REVEAL_SECONDS = 1.6
+-- The starter step's older look, the cards in the panel, when the
+-- LocalPlayer has this attribute set to "cards"; unset, the painted scene.
+local CARS_ATTRIBUTE = "WelcomeCars"
 
 -- Each style's plate on its card.
 local SAMPLES: { [string]: string } = {
@@ -387,9 +396,108 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 	local picked: string? = nil -- the starter picked in this welcome
 	local finish: () -> ()
 	local plateStep: () -> ()
+	-- The starter step's scene, while it is up (a gui of its own, over this one).
+	local sceneUp: WelcomeCars.Built? = nil
+
+	-- Studio only: every Play there starts a new profile (the store is an
+	-- in-memory fake), so the welcome would come up on every test. SKIP
+	-- takes the catalog's default car and leaves the plate for later.
+	local function skipNow()
+		if not open then
+			return
+		end
+		if needCar and not picked then
+			local id = ConfigLoader.resolveCarId(nil)
+			local reply = invoke(remotes, "ShopAction", "starter", id)
+			if reply.status == "done" then
+				picked = id
+			end
+		end
+		finish()
+	end
 
 	------------------------------------------------------------------
-	-- 1. The starter car.
+	-- 1. The starter car: the three parked on the shoulder, one scene
+	-- across the screen (UI/Screens/WelcomeCars). The panel waits hidden.
+	local function carScene()
+		local cars = ConfigLoader.catalog().cars
+		local list: { WelcomeCars.Car } = {}
+		for _, id in ShopConfig.starters do
+			local entry = cars[id]
+			if entry then
+				local tuning = entry.tuning
+				table.insert(list, {
+					id = id,
+					name = entry.displayName,
+					drive = DriftStyles.layoutOf({ drivetrain = (tuning and tuning.drivetrain) or {} }),
+				})
+			end
+		end
+		holder.Visible = false
+		local chosen: string? = nil
+		local working = false
+		local scene: WelcomeCars.Built
+		scene = WelcomeCars.build({
+			touch = touch,
+			safe = gui,
+			displayOrder = DISPLAY_ORDER + 1,
+			cars = list,
+			skip = if RunService:IsStudio() then skipNow else nil,
+			chosen = function()
+				return chosen
+			end,
+			pick = function(id: string)
+				if working or chosen == id then
+					return
+				end
+				GarageSounds.play("tap")
+				chosen = id
+				scene.paint(false, "")
+			end,
+			act = function()
+				local id = chosen
+				if not id or working then
+					return
+				end
+				working = true
+				scene.paint(true, "")
+				local reply = invoke(remotes, "ShopAction", "starter", id)
+				working = false
+				-- "owned": a starter was picked before (another device): go on.
+				if reply.status ~= "done" and reply.status ~= "owned" then
+					GarageSounds.play("error")
+					scene.paint(false, MESSAGES[reply.status] or MESSAGES.unavailable)
+					return
+				end
+				if reply.status == "done" then
+					picked = id
+				end
+				-- Its plate stands alone under the news; then the scene goes
+				-- dark, and the plates come in the panel or the drive starts.
+				GarageSounds.play("buy")
+				scene.won(id, `THE {string.upper(cars[id].displayName)} IS YOURS`, "مبروك")
+				task.wait(REVEAL_SECONDS)
+				task.wait(scene.cover())
+				if sceneUp ~= scene then
+					return
+				end
+				sceneUp = nil
+				scrim.BackgroundTransparency = 0
+				scene.destroy()
+				if needPlate then
+					holder.Visible = true
+					TweenService:Create(scrim, ease, { BackgroundTransparency = DIM }):Play()
+					plateStep()
+				else
+					finish()
+				end
+			end,
+		})
+		sceneUp = scene
+	end
+
+	------------------------------------------------------------------
+	-- 1, as it was: the starters as cards in the panel (CARS_ATTRIBUTE).
 	local function carStep()
 		clear()
 		say("CHOOSE YOUR STARTER CAR", "اختر سيارتك")
@@ -758,6 +866,12 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 			return -- done already (Studio's skip during a step)
 		end
 		local car = picked
+		-- The starter step's scene, if it is still up (Studio's SKIP).
+		local sc = sceneUp
+		if sc then
+			sceneUp = nil
+			sc.destroy()
+		end
 		local function leave()
 			open = false
 			TouchControls.show("welcome")
@@ -811,9 +925,7 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 		blur:Destroy()
 	end
 
-	-- Studio only: every Play there starts a new profile (the store is an
-	-- in-memory fake), so the welcome would come up on every test. SKIP
-	-- takes the catalog's default car and leaves the plate for later.
+	-- Studio's SKIP on the panel (the scene draws its own).
 	if RunService:IsStudio() then
 		local skip = Instance.new("TextButton")
 		skip.Name = "StudioSkip"
@@ -831,25 +943,15 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 		skip.ZIndex = 9
 		Kit.corner(skip, 8)
 		skip.Parent = panel
-		skip.Activated:Connect(function()
-			if not open then
-				return
-			end
-			if needCar and not picked then
-				local id = ConfigLoader.resolveCarId(nil)
-				local reply = invoke(remotes, "ShopAction", "starter", id)
-				if reply.status == "done" then
-					picked = id
-				end
-			end
-			finish()
-		end)
+		skip.Activated:Connect(skipNow)
 	end
 
-	if needCar then
+	if not needCar then
+		plateStep()
+	elseif player:GetAttribute(CARS_ATTRIBUTE) == "cards" then
 		carStep()
 	else
-		plateStep()
+		carScene()
 	end
 end
 

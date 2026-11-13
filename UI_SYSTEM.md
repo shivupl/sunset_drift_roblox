@@ -925,6 +925,30 @@ washed cards, the slanted action).
    picks (green ring, a step out); the green action names it, START WITH THE
    KAMRI, and only that starts: two taps, since the pick is for good. The car
    picked then stands alone in a sodium glow for a moment.
+   **Since 2026-11-12 the step is a scene, not cards** (the owner's pick from
+   the enhance round, concept `welcome_push_H`: "then do the same for this
+   ... reiterate and view until literally 1:1"; `UI/Screens/WelcomeCars`).
+   One painted picture fills the whole screen, a notch's strips and the top
+   row too: the game's three starters parked in a row on the highway's
+   shoulder at sunset (`Make.art.welcomePlateLeft/Right`: the concept with
+   its labels taken off and its three look-alike sedans repainted as the
+   Kamri, the Sonatta and the Akord, no badges; two halves, since an upload
+   is shrunk to 1024 across). Over it: the title on a slanted dark block
+   hanging from the screen's top beside Roblox's buttons, its words level
+   with them; under each car a slanted name plate with its drive on a gold
+   chip, solid to its foot (smoked glass let the bright road through); the
+   picked plate is the light block with dark words, and a tap on the car
+   itself picks too; the one action bottom right, DRIVE KAMRI (PICK A CAR
+   and off until a car is picked: the concept draws the Kamri picked, but
+   the pick is for good, so nothing is picked for the player). Taken, the
+   car's plate stands alone under THE KAMRI IS YOURS, the screen goes dark,
+   and the plates come in the panel as before. It draws in a gui of its own
+   with `ScreenInsets.None` and keeps every control inside the safe area
+   (`SCENE` and `SIZE` in the module: where each car and its plate are in
+   the picture, the pieces as shares of the room). The cards are kept: the
+   LocalPlayer attribute `WelcomeCars = "cards"` draws the step as it was.
+   On the emulated phone: the title's block 561 x 76 reference pixels, a
+   plate 211 x 56 (the nearest car's 244), the action 278 x 62.
 2. **ROLL YOUR FIRST PLATE.** The four countries as their plates. A tap picks
    one and shows the roll's shares for it as chips (4 DIGITS 90%, 3 DIGITS
    10%). ROLL (sodium) spins a column of that country's plates behind a window

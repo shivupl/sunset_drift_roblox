@@ -1,0 +1,18 @@
+{
+  "defaults": {
+    "model": "google/nano-banana-2.1",
+    "resolution": "1K",
+    "aspect_ratio": "16:9",
+    "refs_note": "REFERENCE IMAGES. Image 1 is a mock-up of a game's welcome screen: three white cars parked in a row on the shoulder of a desert highway at sunset, with interface labels laid over the picture. Image 2 shows the game's own three starter cars as they really look, left to right: the first car, the second car, the third car.",
+    "style": "Output: one painted illustration that fills the whole frame edge to edge, in the painting style, colours and light of image 1's scene. No text, no letters, no numbers, no UI, no panels, no labels, no buttons, no icons, no watermark, no border."
+  },
+  "jobs": [
+    {
+      "name": "welcome_plate",
+      "out": "assets/generated/ui/welcome/plate.png",
+      "what": "The welcome, the owner's pick 'push' (welcome_push_H): its scene alone, labels taken off, the three cars repainted as the game's own starters, to stand behind the built screen",
+      "refs": ["assets/generated/ui/screens/enhance/welcome_push_H.png", "assets/generated/ui/picks/welcome_cars_row.jpg"],
+      "prompt": "Paint the scene of image 1 as a clean illustration with nothing laid over it: no title bar, no round buttons, no name plates under the cars, no orange button, no words. Same camera, same light, same place: the low golden sun at the far left, the pale dunes along the horizon, the dark highway with its lane lines running away to the right, the rippled sand at the bottom left corner. Three cars stand exactly where the three cars of image 1 stand, at the same sizes and the same three-quarter front angles, each a little farther away than the last, but each is repainted as its own car from image 2: nearest and largest, at the left, the first car of image 2; in the middle, the second car of image 2; farthest, at the right, the third car of image 2. Keep each car's own body shape, roof line, grille, headlights and wheels as image 2 shows them, so the three are plainly three different models. White paint, warm sunset light on their sides. No badges, no logos, no emblems on the grilles, blank number plates. Your frame is taller than image 1: keep the whole width of image 1's scene, and add more of the same sky above it and more of the same dark road below it."
+    }
+  ]
+}

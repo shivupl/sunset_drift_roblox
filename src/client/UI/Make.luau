@@ -66,6 +66,14 @@ Make.art = {
 	todayBannerEdge = "rbxassetid://106256684609390",
 	todayBannerSize = Vector2.new(1024, 298),
 	todayBannerLean = 40,
+	-- The welcome's starter cars (UI/Screens/WelcomeCars; generated
+	-- 2026-11-12 from the owner's pick welcome_push_H with its labels taken
+	-- off and its cars repainted as the game's three starters: tools/
+	-- concepts/welcome_art_jobs.json): the whole screen's scene, 1376 x 768,
+	-- as two halves side by side.
+	welcomePlateLeft = "rbxassetid://78042659602909",
+	welcomePlateRight = "rbxassetid://112815085453684",
+	welcomePlateSize = Vector2.new(1376, 768),
 	-- The garage's category icons, one sheet of 128 px cells in the order of
 	-- Garage/Looks/Parts.ICON (a tab's `icon` is its cell): white, tinted.
 	garageIcons = "rbxassetid://71924428072059",
