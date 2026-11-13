@@ -1127,6 +1127,15 @@ what it turned up:
 - CASE drew a brown and gold box while TODAY's poster promises a red
   toolbox: the drawn case wears the toolbox's red and steel (`CASE_RED`,
   `CASE_STEEL` in `Menu/Daily`; it stays drawn because its lid lifts).
+- Opened, the case was an empty faded box with the drop only named under
+  it, and a long name ("Halogen Yellow") wrapped and pushed the small line
+  below it out of the panel. The drop now stands in the opened case, behind
+  its front wall, ringed in its tier's colour (`WON_SIDE`, `WON_SUNK` in
+  `Menu/Daily`; put there, not animated), until the page is left; the line
+  under it says only NEW or DUPLICATE and what a duplicate paid, since the
+  row under the stage has the name and the tier, and it scales to its room.
+  Checked through a whole opening: the shake, the lid, the reveal card, the
+  drop in the case, and the spent case after ("Next case in ...").
 - SETTINGS, the welcome and the loading cover were still the old kit's
   graphite, green and Montserrat between the theme's violet screens. The kit
   (`CarPicker/Kit`) wears the theme's colours and face now (`Kit.PALETTE`,

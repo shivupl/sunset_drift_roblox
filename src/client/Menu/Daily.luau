@@ -85,6 +85,16 @@ local CATEGORY_WORDS: { [string]: string } = {
 -- fittings (Make.art.toolbox, sampled from the picture).
 local CASE_RED = Color3.fromRGB(196, 52, 44)
 local CASE_STEEL = Color3.fromRGB(196, 190, 184)
+-- What the case gave, standing in the opened case until the page is left:
+-- the open case was an empty faded box with the drop only named under it
+-- (seen in the emulator, 2026-11-12). Its side against the case's height,
+-- and how much of it stays down behind the case's front wall. It is put
+-- there, not animated: the reveal card has just played.
+-- (0.8 and 0.35 first: the case's wall cut a ball's middle off.)
+local WON_SIDE = 0.75
+local WON_SUNK = 0.25
+-- The categories whose picture is a ball (the reveal card's rule).
+local WON_ROUND: { [string]: boolean } = { paint = true, tint = true, rims = true, head = true, tail = true }
 
 type Drop = { item: string, tier: string, duplicate: boolean, scrap: number, cash: number }
 
@@ -602,6 +612,56 @@ function Daily.new(shell: Page.Shell, remotes: Folder): Page.Page
 				end)
 			end
 
+			-- The drop, in the opened case: behind the front wall, over the glow.
+			local won: Frame? = nil
+			local wonId = ""
+			local function setWon(d: Drop?)
+				local id = if d then d.item else ""
+				if id == wonId then
+					return
+				end
+				wonId = id
+				if won then
+					won:Destroy()
+					won = nil
+				end
+				if not d then
+					body.BackgroundTransparency = if lid.Visible then 0 else 0.35
+					return
+				end
+				body.BackgroundTransparency = 0
+				local item = CosmeticsConfig.find(d.item)
+				local side = math.floor(caseH * WON_SIDE)
+				local tile = Make.frame(box, "Won", Color3.new(1, 1, 1), 0)
+				tile.AnchorPoint = Vector2.new(0.5, 1)
+				tile.Position = UDim2.new(0.5, 0, 1, -caseH + math.floor(side * WON_SUNK))
+				tile.Size = UDim2.fromOffset(side, side)
+				tile.ClipsDescendants = true
+				tile.ZIndex = 0
+				local round = item ~= nil and WON_ROUND[item.category :: string] == true
+				local corner = Instance.new("UICorner")
+				corner.CornerRadius = if round then UDim.new(0.5, 0) else UDim.new(0, math.floor(side * 0.14))
+				corner.Parent = tile
+				if item then
+					local neutral = Color3.fromRGB(228, 226, 220)
+					ItemArt.draw(tile, item, { factory = neutral, paint = neutral, touch = touch })
+				else
+					swatch(tile, d.item)
+				end
+				if round then
+					for _, c in tile:GetChildren() do
+						if c:IsA("Frame") and not c:FindFirstChildOfClass("UICorner") then
+							local r = Instance.new("UICorner")
+							r.CornerRadius = UDim.new(0.5, 0)
+							r.Parent = c
+						end
+					end
+				end
+				local edge = tile:FindFirstChildOfClass("UIStroke") or Make.stroke(tile, tierColor(d.tier), Theme.stroke.picked, 0)
+				edge.Color = tierColor(d.tier)
+				won = tile
+			end
+
 			-- The drop's word under the case.
 			local result = Make.text(holder, "Result", "", Theme.type.title)
 			result.AnchorPoint = Vector2.new(0.5, 1)
@@ -611,6 +671,13 @@ function Daily.new(shell: Page.Shell, remotes: Folder): Page.Page
 			result.TextTruncate = Enum.TextTruncate.None
 			result.TextXAlignment = Enum.TextXAlignment.Center
 			result.RichText = true
+			-- It fits its room whatever it says: a long name once wrapped and
+			-- pushed the line under it out of the panel (emulator, 2026-11-12).
+			result.TextScaled = true
+			local resultCap = Instance.new("UITextSizeConstraint")
+			resultCap.MaxTextSize = result.TextSize
+			resultCap.MinTextSize = 9
+			resultCap.Parent = result
 
 			setSealed(ready())
 
@@ -628,14 +695,19 @@ function Daily.new(shell: Page.Shell, remotes: Folder): Page.Page
 					if not rolling and not d and ready() and not lid.Visible then
 						setSealed(true)
 					end
+					setWon(if rolling then nil else d)
 					if d and not rolling then
+						-- Only what the row under the stage does not say: that row
+						-- has the name and the tier, so this is new or duplicate
+						-- and what a duplicate paid, in the tier's colour. (It
+						-- repeated both over a small grey line; the owner wants
+						-- no small descriptive text.)
 						local c = tierColor(d.tier):ToHex()
-						local tail = if d.duplicate then `duplicate · +{d.scrap} scrap` else "NEW · yours for every car"
+						local tail = if d.duplicate then `DUPLICATE · +{d.scrap} SCRAP` else "NEW"
 						if d.cash > 0 then
-							tail ..= ` · +{Make.money(d.cash)} VIP cash`
+							tail ..= ` · +{Make.money(d.cash)} VIP CASH`
 						end
-						local small = math.floor(result.TextSize * 0.7)
-						result.Text = `<font color="#{c}">{tierName(d.tier)}</font>  {itemName(d.item)}\n<font size="{small}" transparency="0.35">{tail}</font>`
+						result.Text = `<font color="#{c}">{tail}</font>`
 					elseif not rolling then
 						result.Text = if ready() then "" else `Next case in {countdown()}`
 					end
