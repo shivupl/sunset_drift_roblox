@@ -1349,34 +1349,71 @@ store and the car menu, and what the next screens take:
   the old gold tag too.
 
 **The car menu** (`client/UI/Screens/Cars.luau`): the owner's pick of
-2026-11-12, concept `cars_C` ("i belive i chose this one"; until then it drew
-layout B of three Design mockups), measured off the image (`K`, shares of the
-hero and of a card).
-- Top, level with Roblox's buttons: the ‹ CARS سيارات block and the cash
-  ("move the entire thing up and get rid of this row": the menu had a row of
-  its own under the top row for the ×, the title and the cash).
-- The hero: one wide picture, an empty turntable in a dusk desert
-  (`Make.art.carStage`, generated from the concept's own scene with the car
-  and the lettering taken out), with the picked car's photo standing on it.
-  Over it the car's name in capitals, its drive on a dark chip, the star, and
-  what it is to you on a chip (IN USE light, ✓ OWNED dark, its price with the
-  coin); CUSTOMIZE as a light block (`Button` kind `light`) on one side and
-  the action (RESPAWN, DRIVE THIS, BUY 45,000) on the other; the filters
-  (ALL, RWD, FWD, AWD, ★) as slanted tabs along its foot.
-- The strip: every car in one row that scrolls sideways (`Components/CarCard`):
-  its name, a tick when it is yours, its photo, its price in gold or IN USE;
-  the picked one outlined in gold on a warmer ground with a gold bar under
-  it. The strip brings the picked car into sight when the menu opens.
-- Behind it the theme's ground, nearly solid (`Page.dimColor`): the hero is
-  the scene, and the world showing beside it was noise.
-- Ours, not the concept's: the cash stands in the screen's corner (the
-  concept draws it inside the hero) and the title is the way back (the
-  concept has a × in the far corner), as on every screen; the action's words
-  are dark on the orange, as the store's BUY (the concept's are light); the
-  filters are 40 tall on a phone (the concept's are 29; the top row's own
-  tabs are the floor a finger was given); an owned car's card shows its tick
-  and no price (the concept's ticked cards still carry one); the car is ours
-  (the concept's is a real make).
+2026-11-12, concept `cars_polish_G` ("ok now implement this for the garage car
+menu ... use principles/ideas from how you made the inital car select menu to
+make this really well and good quality"). Built the welcome's way, as layers,
+and measured off the image (`K`: shares of the room under the top row, of the
+pane, of a card).
+- **The scene** is the concept's own desert road at sunset with every panel,
+  the car and the turntable taken off (`Make.art.carsPlate*`, two halves),
+  across the whole screen: under the top bar and into a notch's strips. The
+  screen measures how far the screen runs past the menu's room against an
+  empty gui with no insets (`HajwalaScreenProbe`). The road's middle stands
+  under the pane's. A shaded band with a gold hairline is behind the top row,
+  and a shade under the cards.
+- **Top**, level with Roblox's buttons: the ‹ CARS سيارات block and the cash
+  (`Chrome`).
+- **The hero** is a slanted pane of smoked glass (`Make.panel`: the slant drawn
+  1000 px tall, so a pane half a phone's screen high keeps crisp sides, with
+  the same lean for its height as every button and tab on it). On it:
+  - the turntable, its own cut-out picture (`Make.art.carsTurntable`), with a
+    soft shadow on the road;
+  - the car picked, painted, standing on its own painted shadow (below);
+  - its name in capitals, its drive on a dark chip, the star on a chip of its
+    own, and what it is to you on a chip (IN USE light, ✓ OWNED dark, its
+    price with the coin);
+  - CUSTOMIZE as a light block at the pane's near foot and the action
+    (RESPAWN, DRIVE THIS, BUY 45,000) at its far foot;
+  - the filters (ALL, RWD, FWD, AWD, ★) over the action, running out past
+    the pane's side as the concept's do.
+- **The strip**: every car on a slanted glass card (`Components/CarCard`) in a
+  row that scrolls sideways across the whole screen: the car's picture, its
+  name in capitals at the foot, its price with the coin beside it; IN USE
+  with a green tick in the top corner for the car you are in, the tick alone
+  for one you own, a gold star in the other corner for a starred one. The
+  picked card is lighter, in a gold outline. Five show across a phone, as
+  the concept's (a card narrows a little to fit them: `K.cardsAcross`); the
+  strip brings the picked car into sight when the menu opens.
+- **The cars are paintings** (`Make.painted`, one per car id): the game's own
+  car painted in the concept's style and light from its render in
+  `art/carmenu/out`, standing on a plain grey floor, cut out, and its shadow
+  lifted off that floor as a second picture (`tools/concepts/
+  ground_shadow.swift`; jobs in `tools/concepts/cars2_art_jobs.json`). The
+  same painting is on the card and on the turntable. A car without one shows
+  the older photo (`CarPicker/Art.cars`), hung so its tyres meet the
+  turntable (`PHOTO` in `Menu/Cars`). **A new car needs a painting**: add its
+  job, run it, lift the shadow, upload both, add its entry.
+- **Motion**: the road fades up as the menu opens and the pieces settle onto
+  it; a new pick rolls onto the turntable from a short way along it with its
+  shadow (`ROLL_IN` in `Menu/Cars`) and nothing fades or grows (the welcome's
+  lessons). Under Reduce Motion everything is simply there.
+- Ours, not the concept's:
+  - the turntable is rounder than the concept's. Its disc is seen from a
+    bumper's height; the cars were painted from about a door handle's, and on
+    a disc that flat their far tyres hung off its back edge (`K.tableFlat`,
+    `K.tableUp`);
+  - the actions are 46 tall and the filters 40 on a phone (the concept's are
+    about 31 and 26 there): a finger's floor;
+  - the title is the way back and carries its Arabic, as on every screen;
+  - an owned car's card shows its tick and no price;
+  - a car's name shrinks to the room its price leaves on a card, and the
+    longest takes two lines.
+- **The look before it** (concept `cars_C`: one painted stage picture as the
+  hero, upright cards) is `Screens/CarsStage` with `Components/CarCardStage`,
+  behind the LocalPlayer attribute `CarsLook = "stage"` (read when the menu
+  opens), until the owner drops it. It shows the paintings too.
+- Seen only in Studio's phone emulator (851 x 391) as of 2026-11-12: not on a
+  PC's window, not right-to-left on a real phone.
 - Measured in Studio as the owner's phone (724 x 354 under the top bar): the
   hero 703 x 221, the strip's cards 150 x 102 with four and a half in sight,
   CUSTOMIZE and the action 150 x 42, a filter 55 x 34 (real pixels: the

@@ -1,32 +1,41 @@
 --!strict
 -- The car menu in the "Sunset hajwala" theme, built to the owner's pick of
--- 2026-11-12 (concept cars_C, assets/generated/ui/picks: "i belive i chose
--- this one"; before it this drew layout B of their three mockups). From
--- Theme, Chrome and UI/Components only.
+-- 2026-11-12 (concept cars_polish_G, assets/generated/ui/screens/enhance:
+-- "ok now implement this for the garage car menu ... use principles/ideas
+-- from how you made the inital car select menu"; concept cars_C before it,
+-- and layout B of their three mockups before that). From Theme, Chrome and
+-- UI/Components only.
 --
---   top     level with Roblox's own buttons, where the top row was (it is
---           gone while the menu is up: TopBar.ALONE): the title's block,
---           ‹ CARS سيارات, which is the way back, and the cash in the corner
---           ("have the coins thing stay at the top all the time ... move the
---           entire thing up and get rid of this row")
---   hero    one wide picture, a turntable in a dusk desert, with the car
---           picked standing on it; over it the car's name, its drive, the
---           star and what it is to you (IN USE, OWNED, its price);
---           CUSTOMIZE, a light block, on one side and the one big action
---           (RESPAWN, DRIVE THIS, BUY 45,000) on the other; the filters
---           (ALL RWD FWD AWD ★) as slanted tabs along its foot
---   strip   every car in a row that scrolls sideways: its name, a tick when
---           it is yours, its photo, its price or IN USE; the picked one
---           outlined in gold with a gold bar under it
+-- Built the welcome's way (UI/Screens/WelcomeCars), as layers:
 --
--- The concept draws the cash inside the hero and a × in the far corner; the
--- cash stands in the screen's corner here as on every screen, and the title
--- is the way back as the store's is (Chrome).
+--   scene   the concept's own desert road at sunset with everything taken
+--           off it, across the whole screen, under the top bar and into a
+--           notch's strips (Make.art.carsPlate*)
+--   top     level with Roblox's own buttons: the title's block, ‹ CARS,
+--           which is the way back, and the cash in the corner (Chrome), on
+--           a shaded band with a gold hairline under it
+--   hero    a slanted pane of smoked glass in the middle of the road. On it
+--           the turntable (its own cut-out picture), and on that the car
+--           picked, painted, standing on its own painted shadow (Menu/Cars
+--           draws it into `stage`); the car's name, its drive, the star and
+--           what it is to you (IN USE, OWNED, its price); CUSTOMIZE, a light
+--           block, at the pane's near foot and the one big action (RESPAWN,
+--           DRIVE THIS, BUY 45,000) at its far foot; the filters (ALL RWD
+--           FWD AWD ★) over the action, running out past the pane's side
+--   strip   every car on a slanted glass card in a row that scrolls
+--           sideways (Components/CarCard)
+--
+-- Every size is a share measured off the concept (`K`), with a finger's
+-- floor under the things that are tapped: the concept draws its filters and
+-- actions smaller than a phone's thumb.
 --
 -- A layout in the sense of Garage/Looks/Types, fed by Menu and the CARS
--- page (Menu/Cars), which draws the car's photo into `stage`. Mirrored in a
--- right-to-left language, but for the top, which keeps to Roblox's buttons.
+-- page (Menu/Cars). Mirrored in a right-to-left language, but for the top,
+-- which keeps to Roblox's buttons, and the slant, which leans one way.
+local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
 local UI = script.Parent.Parent
@@ -41,83 +50,160 @@ local TabBar = require(Components:WaitForChild("TabBar"))
 local Client = UI.Parent
 local Hover = require(Client:WaitForChild("Hover"))
 local Types = require(Client:WaitForChild("Garage"):WaitForChild("Looks"):WaitForChild("Types"))
+local CarsStage = require(script.Parent:WaitForChild("CarsStage"))
 
 local Cars = {}
 
--- Measured off the concept (cars_C, 1584 x 672: its hero 1500 x 362, a card
--- 250 x 170), as shares, so a phone and a PC keep its proportions.
+-- The menu before this one (concept cars_C, UI/Screens/CarsStage) comes
+-- back while this LocalPlayer attribute says "stage": an earlier look stays
+-- switchable until the owner drops it. Read when the menu opens.
+local LOOK_ATTRIBUTE = "CarsLook"
+
+-- Measured off the concept (cars_polish_G, 1584 x 672: the room under its
+-- top row 575 tall, its pane 918 x 337, a card 285 x 150), as shares, so a
+-- phone and a PC keep its proportions.
 local K = {
-	-- The cards' height, of the room under the top (170 of 577).
-	strip = 170 / 577,
-	cardAspect = 250 / 170,
-	-- Of the hero's height:
-	name = 60 / 362, -- the car's name
-	chip = 44 / 362, -- the drive and state chips
-	actionH = 70 / 362,
-	actionY = 227 / 362, -- the actions' top
-	filterH = 45 / 362,
-	-- Of the hero's width:
-	actionW = 266 / 1500,
-	filterW = 127 / 1500,
-	padX = 28 / 1500,
-	-- The car: its box's width, and how far up the hero its top may reach.
-	carW = 0.52,
-	carTop = 0.03,
-	-- The stage picture (Make.art.carStage): the middle of the band shown
-	-- when the hero is wider than it, and the line the car's wheels stand
-	-- on, as shares of the picture's height. Set so the turntable sits low
-	-- in the hero with its near rim at the foot, as the concept's does, and
-	-- the car's wheels just clear the filters (seen at 724 x 354: with the
-	-- band lower, 0.52, the car stood a fifth smaller than the concept's).
-	stageMid = 0.44,
-	stageGround = 0.71,
+	-- Of the room under the top row:
+	paneY = 31 / 575, -- the pane's top
+	paneH = 337 / 575,
+	stripY = 398 / 575, -- the cards' top
+	stripH = 150 / 575,
+	-- The pane's width for its height, and the most of the room's width it
+	-- may take (a PC's room is taller for its width than the concept's: the
+	-- pane keeps its shape and stands smaller in its slot).
+	paneAspect = 918 / 337,
+	paneMaxW = 0.7,
+	-- A card's width for its height, its lean included, and the gap between
+	-- two cards' slanted sides as a share of that width.
+	cardAspect = 285 / 150,
+	cardGap = 22 / 285,
+	-- The concept shows five cards across. Where five nearly fit the room a
+	-- card is narrowed until they do, down to this width for its height (a
+	-- phone); where they are far from fitting (a PC's taller room) the cards
+	-- keep their shape and the strip scrolls.
+	cardsAcross = 5,
+	cardAspectMin = 1.6,
+	-- Of the pane's height:
+	pad = 18 / 337, -- from the pane's slanted side to the words
+	nameY = 8 / 337,
+	name = 84 / 337, -- the name's size
+	chipY = 80 / 337,
+	chip = 32 / 337,
+	car = 397 / 337, -- the car's width
+	carFoot = 268 / 337, -- the line its lowest tyre stands on
+	carX = -13 / 337, -- its middle, from the pane's
+	-- The turntable: its width for the car's, and where its middle stands
+	-- from the car's lowest tyre, as shares of the car's width (up, and
+	-- along). The concept's disc is flatter and lower (seen from a bumper's
+	-- height); the cars were painted from a door handle's, and on a disc
+	-- that flat their far tyres hung off its back edge (seen 2026-11-12).
+	-- This is the disc those tyres all stand on.
+	table = 1.36,
+	tableUp = 0.105,
+	tableX = -0.01,
+	filterY = 210 / 337,
+	filterH = 45 / 337,
+	filterW = 95 / 337,
+	-- How far the filters' end stands past the pane's corner.
+	filterOut = 229 / 337,
+	actionY = 266 / 337,
+	actionH = 56 / 337,
+	actionW = 218 / 337,
+	actionIn = 22 / 337, -- from the pane's slanted side to an action's
+	-- Of the pane's width: the room the name has before the car's roof.
+	nameRoom = 0.3,
+	-- The turntable's width over its height as drawn (its painting's is
+	-- 3.3: a touch flatter, as the cars' ground is seen).
+	tableFlat = 3.6,
+	-- The scene (Make.art.carsPlate*): where across the picture the road's
+	-- middle is, which stands under the pane's.
+	roadX = 792 / 1584,
 }
+-- The pane and what lies on the scene. Each is how see-through (0 solid).
+local GLASS = {
+	pane = 0.14, -- the pane, at its top
+	paneFoot = 0.34, -- and at its foot, where the road shows under the car
+	edge = 0.72, -- its outline, a pale hairline
+	rim = 0.15, -- the gold hairline along its top, and under the top row
+	top = { 0.5, 0.72 }, -- the band behind the top row: its top, its foot
+	foot = 0.4, -- the shade under the cards, at the screen's foot
+	tableShade = 0.45, -- the turntable's shadow on the road
+}
+-- The scene coming up with the menu, and going with it.
+local SCENE_FADE = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+-- How far the screen is taken to run past the menu's room on each side
+-- before it has been measured (the first frames of a session), real pixels:
+-- more than any phone's notch.
+local UNMEASURED = { side = 90, foot = 50 }
+
 type Metrics = {
 	margin: number,
-	top: number, -- above the hero, under Roblox's row
-	gap: number, -- hero to strip
-	foot: number, -- under the strip
-	radius: number,
+	top: number, -- above the pane's slot, under Roblox's row
+	gap: number,
 	cardMin: number,
 	cardMax: number,
-	cardGap: number,
-	-- The smallest an action and a filter may be: a finger's target on a
-	-- phone (the concept's filters are 29 px there; the top row's own tabs,
-	-- which the owner settled at 40 on 2026-10-14, are the floor).
+	-- The smallest an action, a filter and the star may be: a finger's
+	-- target on a phone (the concept's filters are 26 px there; the top
+	-- row's own tabs, which the owner settled at 40 on 2026-10-14, are the
+	-- floor).
 	actionMin: number,
+	actionMinW: number,
 	filterMin: number,
-	starW: number,
+	filterMinW: number,
+	starMin: number,
 }
 local PHONE: Metrics = {
 	margin = 12,
 	top = 6,
 	gap = 8,
-	foot = 6,
-	radius = 18,
-	cardMin = 100,
+	cardMin = 84,
 	cardMax = 136,
-	cardGap = 8,
 	actionMin = 46,
+	actionMinW = 150,
 	filterMin = 40,
-	starW = 44,
+	filterMinW = 58,
+	starMin = 40,
 }
 local PC: Metrics = {
 	margin = 28,
 	top = 8,
 	gap = 12,
-	foot = 14,
-	radius = 22,
-	cardMin = 130,
+	cardMin = 120,
 	cardMax = 190,
-	cardGap = 12,
 	actionMin = 52,
+	actionMinW = 190,
 	filterMin = 36,
-	starW = 40,
+	filterMinW = 70,
+	starMin = 32,
 }
--- Round a card in the strip: room for its outline, and under it for the
--- picked one's gold bar.
+-- Round a card in the strip: room for its outline.
 local CARD_INSET = 3
-local MARK_ROOM = 9
+
+-- The whole screen. The menu's gui stops at the safe area and under the top
+-- bar; a gui with no insets, empty, is what tells how far the screen runs
+-- past it (the welcome measures against its own the same way).
+local probe: ScreenGui? = nil
+task.spawn(function()
+	local g = Instance.new("ScreenGui")
+	g.Name = "HajwalaScreenProbe"
+	g.ResetOnSpawn = false
+	g.ScreenInsets = Enum.ScreenInsets.None
+	g.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	probe = g
+end)
+
+-- How far the screen runs past `gui`'s room (`size`, from its top left) on
+-- the left, the top, the right and the foot, real pixels.
+local function beyond(gui: ScreenGui, size: Vector2): (number, number, number, number)
+	local p = probe
+	if p and p.AbsoluteSize.X > 1 then
+		local at = gui.AbsolutePosition - p.AbsolutePosition
+		local full = p.AbsoluteSize
+		return math.max(at.X, 0), math.max(at.Y, 0), math.max(full.X - at.X - size.X, 0), math.max(full.Y - at.Y - size.Y, 0)
+	end
+	local top = if gui.IgnoreGuiInset then 0 else GuiService:GetGuiInset().Y
+	return UNMEASURED.side, top, UNMEASURED.side, UNMEASURED.foot
+end
 
 local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local touch = ctx.touch
@@ -128,10 +214,10 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local root = Make.frame(gui, "Cars")
 	root.Size = UDim2.fromOffset(room.X, room.Y)
 	Make.scale(root).Scale = s
-	local innerW = room.X - 2 * m.margin
-	local function X(x: number, w: number): number
-		return if rtl then innerW - x - w else x
-	end
+	-- Everything but the scene: it goes out as one (outro).
+	local ui = Make.frame(root, "UI")
+	ui.Size = UDim2.fromScale(1, 1)
+	ui.ZIndex = 2
 
 	----------------------------------------------------------------
 	-- The top: the title and the cash, level with Roblox's buttons.
@@ -152,7 +238,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		-- No top bar over this gui: a row of the screen's own.
 		bodyY = m.top + rowH + m.gap
 	end
-	local title = Chrome.title(root, {
+	local title = Chrome.title(ui, {
 		key = "cars.title",
 		height = rowH,
 		rtl = rtl and not onRow,
@@ -165,64 +251,182 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local titleRight = rtl and not onRow
 	title.AnchorPoint = Vector2.new(if titleRight then 1 else 0, 0.5)
 	title.Position = UDim2.fromOffset(if titleRight then room.X - titleX else titleX, middle)
-	local cash = Chrome.cash(root, touch, rtl and not onRow, room.X, middle)
+	local cash = Chrome.cash(ui, touch, rtl and not onRow, room.X, middle)
 
 	----------------------------------------------------------------
-	-- The hero: the stage, the car on it, and what is said over it.
+	-- The scene: the road, across the whole screen.
 	----------------------------------------------------------------
-	local cardH = math.clamp(math.floor((room.Y - bodyY) * K.strip), m.cardMin, m.cardMax)
+	local leftPx, topPx, rightPx, footPx = beyond(gui, ctx.screen)
+	local leftIn, topIn, rightIn, footIn = leftPx / s, topPx / s, rightPx / s, footPx / s
+	local fullW, fullH = room.X + leftIn + rightIn, room.Y + topIn + footIn
+	local scene = Make.frame(root, "Scene")
+	scene.Size = UDim2.fromScale(1, 1)
+	scene.ZIndex = 1
+	local art = Make.art.carsPlateSize
+	local k = math.max(fullW / art.X, fullH / art.Y)
+	local plateW, plateH = art.X * k, art.Y * k
+	-- The road's middle under the pane's; the picture's top at the screen's
+	-- (a screen wider than the picture shows its middle band).
+	local plateX = math.floor(math.clamp(room.X / 2 - K.roadX * plateW, room.X + rightIn - plateW, -leftIn))
+	local plateY = math.floor(-topIn - (plateH - fullH) * 0.4)
+	local halfW = math.ceil(plateW / 2)
+	local plate = Make.frame(scene, "Road")
+	plate.Position = UDim2.fromOffset(plateX, plateY)
+	plate.Size = UDim2.fromOffset(halfW * 2, math.ceil(plateH))
+	local plateLeft = Make.image(plate, "Left", Make.art.carsPlateLeft)
+	plateLeft.Size = UDim2.fromOffset(halfW, math.ceil(plateH))
+	local plateRight = Make.image(plate, "Right", Make.art.carsPlateRight)
+	-- A pixel under the first, so no line shows between them.
+	plateRight.Position = UDim2.fromOffset(halfW - 1, 0)
+	plateRight.Size = UDim2.fromOffset(halfW, math.ceil(plateH))
+
+	-- The band behind the top row, and the gold hairline under it.
+	local lineY = if onRow then math.max(bodyY - 5, 0) else bodyY - math.floor(m.gap / 2)
+	local band = Make.frame(scene, "TopBand", Theme.color.ground, 0)
+	band.Position = UDim2.fromOffset(math.floor(-leftIn) - 2, math.floor(-topIn) - 2)
+	band.Size = UDim2.fromOffset(math.ceil(fullW) + 4, math.ceil(topIn) + 2 + lineY)
+	local bandFall = Instance.new("UIGradient")
+	bandFall.Rotation = 90
+	bandFall.Transparency = NumberSequence.new(GLASS.top[1], GLASS.top[2])
+	bandFall.Parent = band
+	local line = Make.frame(scene, "TopLine", Theme.color.gold, 0)
+	line.Position = UDim2.fromOffset(math.floor(-leftIn), lineY)
+	line.Size = UDim2.fromOffset(math.ceil(fullW), 1)
+	local lineFade = Instance.new("UIGradient")
+	lineFade.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.2, GLASS.rim),
+		NumberSequenceKeypoint.new(0.8, GLASS.rim),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	lineFade.Parent = line
+
+	----------------------------------------------------------------
+	-- The measures: the pane's slot and the strip, under the top row.
+	----------------------------------------------------------------
+	local bodyH = room.Y - bodyY
+	local cardH = math.clamp(math.floor(bodyH * K.stripH), m.cardMin, m.cardMax)
+	local cardLean = Make.lean(cardH)
 	local cardW = math.floor(cardH * K.cardAspect)
-	local stripH = cardH + 2 * CARD_INSET + MARK_ROOM
-	local stripY = room.Y - m.foot - stripH
-	local heroH = stripY - m.gap - bodyY
-	local hero = Make.image(root, "Hero", Make.art.carStage)
-	hero.BackgroundColor3 = Theme.color.block
-	hero.BackgroundTransparency = 0
-	hero.Position = UDim2.fromOffset(m.margin, bodyY)
-	hero.Size = UDim2.fromOffset(innerW, heroH)
-	Make.corner(hero, m.radius)
-	Make.solid(hero)
-	-- The band of the picture the hero's shape shows.
-	local art = Make.art.carStageSize
-	local aspect = innerW / heroH
-	local bandW, bandH = art.X, art.X / aspect
-	if bandH > art.Y then
-		bandW, bandH = art.Y * aspect, art.Y
+	do
+		local n = K.cardsAcross
+		local fit = math.floor((room.X - 2 * m.margin + (n - 1) * cardLean) / (n + (n - 1) * K.cardGap))
+		if fit < cardW and fit >= cardH * K.cardAspectMin then
+			cardW = fit
+		end
 	end
-	local bandY = math.clamp(art.Y * K.stageMid - bandH / 2, 0, art.Y - bandH)
-	hero.ScaleType = Enum.ScaleType.Stretch
-	hero.ImageRectOffset = Vector2.new((art.X - bandW) / 2, bandY)
-	hero.ImageRectSize = Vector2.new(bandW, bandH)
-
+	local stripH = cardH + 2 * CARD_INSET
+	local stripY = math.min(bodyY + math.floor(bodyH * K.stripY), room.Y - stripH - 2) - CARD_INSET
+	local slotY = bodyY + math.floor(bodyH * K.paneY)
+	local slotH = math.min(math.floor(bodyH * K.paneH), stripY - m.gap - slotY)
+	local paneW = math.floor(math.min(slotH * K.paneAspect, room.X * K.paneMaxW))
+	local paneH = math.floor(paneW / K.paneAspect)
+	local paneX = math.floor((room.X - paneW) / 2)
+	local paneY = slotY + math.floor((slotH - paneH) / 2)
+	local lean = Make.lean(paneH)
 	local function px(share: number): number
-		return math.floor(heroH * share + 0.5)
+		return math.floor(paneH * share + 0.5)
 	end
-	local padX = math.max(14, math.floor(innerW * K.padX))
-	local padY = math.max(8, px(0.035))
 
-	-- The car, its wheels on the turntable.
-	local ground = math.floor((art.Y * K.stageGround - bandY) / bandH * heroH)
-	local carH = ground - px(K.carTop)
-	local carW = math.floor(innerW * K.carW)
-	local shadow = Make.image(hero, "Shadow", Make.art.spot, Color3.new(0, 0, 0), 0.5)
-	shadow.AnchorPoint = Vector2.new(0.5, 0.5)
-	shadow.Position = UDim2.new(0.5, 0, 0, ground - px(0.03))
-	shadow.Size = UDim2.fromOffset(math.floor(carH * 1.9), px(0.2))
+	-- The shade under the cards, to the screen's foot.
+	local shadeY = stripY - math.floor(cardH * 0.5)
+	local shade = Make.frame(scene, "FootShade", Theme.color.ground, 0)
+	shade.Position = UDim2.fromOffset(math.floor(-leftIn) - 2, shadeY)
+	shade.Size = UDim2.fromOffset(math.ceil(fullW) + 4, math.ceil(room.Y + footIn - shadeY) + 2)
+	local shadeFall = Instance.new("UIGradient")
+	shadeFall.Rotation = 90
+	shadeFall.Transparency = NumberSequence.new(1, GLASS.foot)
+	shadeFall.Parent = shade
+
+	----------------------------------------------------------------
+	-- The hero: the pane, the turntable, the car, and what is said.
+	----------------------------------------------------------------
+	-- The pane's box; nothing is clipped to it (the filters run out past
+	-- its side).
+	local hero = Make.frame(ui, "Hero")
+	hero.Position = UDim2.fromOffset(paneX, paneY)
+	hero.Size = UDim2.fromOffset(paneW, paneH)
+	local pane = Make.panel(hero, "Pane", paneH, Theme.color.panelHi, GLASS.pane)
+	pane.Size = UDim2.fromScale(1, 1)
+	Make.solid(pane)
+	local paneFall = Instance.new("UIGradient")
+	paneFall.Rotation = 90
+	paneFall.Transparency = NumberSequence.new(0, (GLASS.paneFoot - GLASS.pane) / (1 - GLASS.pane))
+	paneFall.Parent = pane
+	local paneEdge = Make.panel(hero, "Edge", paneH, Theme.color.text, GLASS.edge, true)
+	paneEdge.Size = UDim2.fromScale(1, 1)
+	-- The gold hairline along the pane's top, fading toward its corners.
+	local rim = Make.frame(hero, "Rim", Theme.color.gold, 0)
+	rim.Position = UDim2.fromOffset(lean + 6, 0)
+	rim.Size = UDim2.fromOffset(paneW - lean - 12, 1)
+	local rimFade = Instance.new("UIGradient")
+	rimFade.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.12, GLASS.rim),
+		NumberSequenceKeypoint.new(0.7, GLASS.rim),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	rimFade.Parent = rim
+
+	-- Where a piece stands across the pane: `w` wide, `gap` in from the
+	-- pane's slanted side over the heights it spans (`y` to `y + h`), on the
+	-- near side (the left; the right in a right-to-left language) or the
+	-- far one. The left side stands farthest in at a piece's top, the right
+	-- one at its foot; a slanted piece leans with the side, so its box
+	-- starts where the side is at its other end.
+	local function beside(near: boolean, y: number, h: number, w: number, gap: number, slanted: boolean): number
+		if near ~= rtl then
+			local edge = lean * (1 - (if slanted then y + h else y) / paneH)
+			return math.floor(edge + gap)
+		end
+		local edge = lean * ((if slanted then y else y + h) / paneH)
+		return math.floor(paneW - edge - gap - w)
+	end
+
+	-- The turntable on the road, its shadow under it, and the car's room on
+	-- it: as wide as a car stands, its foot the line the lowest tyre is on.
+	local midX = math.floor(paneW / 2)
+	local carW = px(K.car)
+	local carFoot = px(K.carFoot)
+	local carX = midX + px(K.carX)
+	local tableW = math.floor(carW * K.table)
+	local tableH = math.floor(tableW / K.tableFlat)
+	local tableX, tableY = carX + math.floor(carW * K.tableX), carFoot - math.floor(carW * K.tableUp)
+	local tableShade = Make.image(hero, "TableShade", Make.art.spot, Color3.new(0, 0, 0), GLASS.tableShade)
+	tableShade.AnchorPoint = Vector2.new(0.5, 0.5)
+	tableShade.Position = UDim2.fromOffset(tableX + math.floor(tableW * 0.03), tableY + math.floor(tableH * 0.3))
+	tableShade.Size = UDim2.fromOffset(math.floor(tableW * 1.2), math.floor(tableH * 1.1))
+	tableShade.ZIndex = 2
+	local turntable = Make.image(hero, "Turntable", Make.art.carsTurntable)
+	turntable.AnchorPoint = Vector2.new(0.5, 0.5)
+	turntable.Position = UDim2.fromOffset(tableX, tableY)
+	turntable.Size = UDim2.fromOffset(tableW, tableH)
+	turntable.ZIndex = 2
 	local stage = Make.frame(hero, "Stage")
 	stage.AnchorPoint = Vector2.new(0.5, 1)
-	stage.Position = UDim2.new(0.5, 0, 0, ground)
-	stage.Size = UDim2.fromOffset(carW, carH)
+	stage.Position = UDim2.fromOffset(carX, carFoot)
+	stage.Size = UDim2.fromOffset(carW, carFoot - 4)
+	stage.ZIndex = 3
 
-	local nameS = math.clamp(px(K.name), 30, 60)
+	local pad = px(K.pad)
+	local nameS = math.clamp(px(K.name), 28, 66)
+	local nameY = px(K.nameY)
+	local nameW = math.floor(paneW * K.nameRoom)
 	local name = Make.text(hero, "Name", "", Theme.type.hero)
-	name.TextSize = nameS
-	name.Position = UDim2.fromOffset(X(padX, math.floor(innerW * 0.45)), padY)
-	name.Size = UDim2.fromOffset(math.floor(innerW * 0.45), nameS + 4)
+	name.Position = UDim2.fromOffset(beside(true, nameY, nameS, nameW, pad, false), nameY)
+	name.Size = UDim2.fromOffset(nameW, nameS)
 	name.TextXAlignment = if rtl then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
-	name.ZIndex = 2
+	name.ZIndex = 4
+	-- A long name (Krown Vik Fleet) shrinks to its room, clear of the roof.
+	name.TextScaled = true
+	local nameCap = Instance.new("UITextSizeConstraint")
+	nameCap.MaxTextSize = nameS
+	nameCap.MinTextSize = 16
+	nameCap.Parent = name
 
 	-- A chip: a slanted block as wide as what it says.
-	local chipH = math.clamp(px(K.chip), 26, 40)
+	local chipH = math.clamp(px(K.chip), 24, 38)
+	local chipLean = Make.lean(chipH)
 	local function chip(parent: Instance, chipName: string): (Frame, ImageLabel, TextLabel, ImageLabel)
 		local c = Make.frame(parent, chipName)
 		c.AutomaticSize = Enum.AutomaticSize.X
@@ -232,8 +436,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local row = Make.frame(c, "Row")
 		row.AutomaticSize = Enum.AutomaticSize.X
 		row.Size = UDim2.fromOffset(0, chipH)
-		local lean = Make.lean(chipH)
-		Make.pad(row, 0, lean + 7, 0, lean + 5)
+		Make.pad(row, 0, chipLean + 7, 0, chipLean + 5)
 		Make.list(row, false, 5)
 		local coin = Make.image(row, "Coin", Make.art.coin)
 		coin.LayoutOrder = 1
@@ -247,24 +450,33 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		text.TextTruncate = Enum.TextTruncate.None
 		return c, back, text, coin
 	end
-	local chipsW = math.floor(innerW * 0.45)
+	local chipY = math.max(px(K.chipY), nameY + nameS + 2)
+	local chipsW = math.floor(paneW * 0.42)
 	local chips = Make.frame(hero, "Chips")
-	chips.Position = UDim2.fromOffset(X(padX - 2, chipsW), padY + nameS + 6)
+	chips.Position = UDim2.fromOffset(beside(true, chipY, chipH, chipsW, pad - 4, true), chipY)
 	chips.Size = UDim2.fromOffset(chipsW, chipH)
-	chips.ZIndex = 2
-	Make.list(chips, false, 2, rtl)
+	chips.ZIndex = 4
+	Make.list(chips, false, 1, rtl)
 	local drive, _, driveText = chip(chips, "Drive")
 	drive.LayoutOrder = if rtl then 3 else 1
+	-- The star: a chip of its own, with a finger's room round it.
+	local starW = chipH + chipLean + 4
+	local starChip = Make.frame(chips, "Star")
+	starChip.LayoutOrder = 2
+	starChip.Size = UDim2.fromOffset(starW, chipH)
+	local starBack = Make.slant(starChip, "Back", chipH, Theme.color.block, 0)
+	starBack.Size = UDim2.fromScale(1, 1)
 	local star = Instance.new("TextButton")
-	star.Name = "Star"
-	star.LayoutOrder = 2
+	star.Name = "Tap"
 	star.AutoButtonColor = false
 	star.BackgroundTransparency = 1
 	star.Text = "☆"
 	star.FontFace = Theme.type.title.font
-	star.TextSize = math.floor(chipH * 0.95)
-	star.Size = UDim2.fromOffset(m.starW, math.max(chipH, m.starW))
-	star.Parent = chips
+	star.TextSize = math.floor(chipH * 0.78)
+	star.AnchorPoint = Vector2.new(0.5, 0.5)
+	star.Position = UDim2.fromScale(0.5, 0.5)
+	star.Size = UDim2.fromOffset(math.max(starW, m.starMin), math.max(chipH, m.starMin))
+	star.Parent = starChip
 	star.Activated:Connect(function()
 		local f = ctx.act.star
 		if f and not ctx.busy() then
@@ -277,37 +489,12 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local state, stateBack, stateText, stateCoin = chip(chips, "State")
 	state.LayoutOrder = if rtl then 1 else 3
 
-	-- The filters along the hero's foot, and the actions over them.
-	local filterH = math.clamp(px(K.filterH), m.filterMin, 52)
-	local filterW = math.clamp(math.floor(innerW * K.filterW), 62, 120)
-	local filterNest = Make.lean(filterH) - 3
-	local filters = TabBar.new(hero, {
-		vertical = false,
-		slant = true,
-		width = filterW,
-		height = filterH,
-		gap = -filterNest,
-		style = { font = Theme.type.label.font, size = math.floor(filterH * 0.46) },
-		rtl = rtl,
-		onPick = function(id: string)
-			if not ctx.busy() then
-				ctx.act.view(id)
-			end
-		end,
-	})
-	filters.root.Name = "Filters"
-	filters.root.ZIndex = 2
-	local filterTabs: { TabBar.Tab } = {}
-	for _, d in ctx.views() do
-		table.insert(filterTabs, { id = d.id, label = if d.star then "★" else Loc.t("cars.filter." .. d.id, nil, d.label) })
-	end
-	filters.set(filterTabs)
-	local filtersW = filters.root.Size.X.Offset
-	filters.root.Position = UDim2.fromOffset(X(innerW - padX - filtersW, filtersW), heroH - filterH)
-
+	-- The one action at the pane's far foot, CUSTOMIZE at its near foot, the
+	-- filters over the action.
 	local actionH = math.clamp(px(K.actionH), m.actionMin, 76)
-	local actionW = math.clamp(math.floor(innerW * K.actionW), 176, 290)
-	local actionY = math.min(px(K.actionY), heroH - filterH - 6 - actionH)
+	local actionW = math.clamp(px(K.actionW), m.actionMinW, 290)
+	local actionY = math.min(px(K.actionY), paneH - math.max(6, px(0.03)) - actionH)
+	local actionIn = px(K.actionIn)
 	local actionStyle: Theme.TextStyle = { font = Theme.type.button.font, size = math.floor(actionH * 0.44) }
 	local custom: Button.Button? = nil
 	local go = ctx.act.customize
@@ -325,8 +512,8 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			end,
 		})
 		b.root.Name = "Customize"
-		b.root.ZIndex = 2
-		b.root.Position = UDim2.fromOffset(X(padX - 4, actionW), actionY)
+		b.root.ZIndex = 5
+		b.root.Position = UDim2.fromOffset(beside(true, actionY, actionH, actionW, actionIn, true), actionY)
 		custom = b
 	end
 	local action = Button.new(hero, {
@@ -343,8 +530,40 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		end,
 	})
 	action.root.Name = "Action"
-	action.root.ZIndex = 2
-	action.root.Position = UDim2.fromOffset(X(innerW - padX + 4 - actionW, actionW), actionY)
+	action.root.ZIndex = 5
+	action.root.Position = UDim2.fromOffset(beside(false, actionY, actionH, actionW, actionIn, true), actionY)
+
+	local filterH = math.clamp(px(K.filterH), m.filterMin, 52)
+	local filterW = math.clamp(px(K.filterW), m.filterMinW, 110)
+	local filterNest = Make.lean(filterH) - 3
+	local filterY = math.min(px(K.filterY), actionY - 6 - filterH)
+	local filters = TabBar.new(hero, {
+		vertical = false,
+		slant = true,
+		width = filterW,
+		height = filterH,
+		gap = -filterNest,
+		style = { font = Theme.type.label.font, size = math.floor(filterH * 0.46) },
+		rtl = rtl,
+		onPick = function(id: string)
+			if not ctx.busy() then
+				ctx.act.view(id)
+			end
+		end,
+	})
+	filters.root.Name = "Filters"
+	filters.root.ZIndex = 5
+	local filterTabs: { TabBar.Tab } = {}
+	for _, d in ctx.views() do
+		table.insert(filterTabs, { id = d.id, label = if d.star then "★" else Loc.t("cars.filter." .. d.id, nil, d.label) })
+	end
+	filters.set(filterTabs)
+	local filtersW = filters.root.Size.X.Offset
+	-- Their end past the pane's corner, as far as the room goes.
+	local out = px(K.filterOut)
+	local filtersX = if rtl then math.max(-out, m.margin - paneX)
+		else math.min(paneW + out, room.X - m.margin - paneX) - filtersW
+	filters.root.Position = UDim2.fromOffset(filtersX, filterY)
 
 	----------------------------------------------------------------
 	-- The strip: every car, in a row.
@@ -353,25 +572,29 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	strip.Name = "Strip"
 	strip.BackgroundTransparency = 1
 	strip.BorderSizePixel = 0
-	strip.Position = UDim2.fromOffset(m.margin, stripY)
-	strip.Size = UDim2.fromOffset(innerW, stripH)
+	-- Across the whole screen, so a card going off its side leaves at the
+	-- screen's edge, not at a notch's.
+	strip.Position = UDim2.fromOffset(math.floor(-leftIn), stripY)
+	strip.Size = UDim2.fromOffset(math.ceil(fullW), stripH)
 	strip.ScrollingDirection = Enum.ScrollingDirection.X
 	strip.AutomaticCanvasSize = Enum.AutomaticSize.X
 	strip.CanvasSize = UDim2.new()
-	-- No bar: the picked card's gold bar is the strip's only line (at 0 thick
-	-- a hairline still drew under the cards, seen 2026-11-12).
+	-- No bar (at 0 thick a hairline still drew under the cards, seen
+	-- 2026-11-12).
 	strip.ScrollBarThickness = 0
 	strip.ScrollBarImageTransparency = 1
+	-- A tap that lands between two cards is not a tap outside the menu.
 	Make.solid(strip)
-	strip.Parent = root
+	strip.Parent = ui
 	local cards = Make.frame(strip, "Cards")
 	cards.AutomaticSize = Enum.AutomaticSize.X
 	cards.Size = UDim2.fromOffset(0, stripH)
-	Make.list(cards, false, m.cardGap, rtl).VerticalAlignment = Enum.VerticalAlignment.Top
-	Make.pad(cards, CARD_INSET, CARD_INSET, 0, CARD_INSET)
-	local note = Make.text(root, "Note", "", Theme.type.body, Theme.color.textDim)
+	-- Slanted sides nest: each card starts under the last one's lean.
+	Make.list(cards, false, math.floor(cardW * K.cardGap) - cardLean, rtl).VerticalAlignment = Enum.VerticalAlignment.Top
+	Make.pad(cards, CARD_INSET, m.margin + math.floor(rightIn), 0, m.margin + math.floor(leftIn))
+	local note = Make.text(ui, "Note", "", Theme.type.body, Theme.color.text)
 	note.Position = UDim2.fromOffset(m.margin, stripY + math.floor(cardH / 2) - 10)
-	note.Size = UDim2.fromOffset(innerW, 20)
+	note.Size = UDim2.fromOffset(room.X - 2 * m.margin, 20)
 	note.TextXAlignment = Enum.TextXAlignment.Center
 
 	----------------------------------------------------------------
@@ -423,10 +646,12 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local win = strip.AbsoluteSize.X
 		local pos = strip.CanvasPosition.X
 		local to: number? = nil
-		if at < pos then
-			to = math.max(at - 8 * s, 0)
-		elseif at + w > pos + win then
-			to = at + w - win + 8 * s
+		-- Into the room, clear of a notch's strip on either side.
+		local near, far = (m.margin + leftIn) * s, (m.margin + rightIn) * s
+		if at < pos + near then
+			to = math.max(at - near, 0)
+		elseif at + w > pos + win - far then
+			to = at + w - win + far
 		end
 		if to then
 			if instant then
@@ -483,7 +708,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		drive.Visible = d ~= ""
 		driveText.Text = d
 		local starred = if ctx.starred then ctx.starred() else nil
-		star.Visible = starred ~= nil
+		starChip.Visible = starred ~= nil
 		star.Text = if starred then "★" else "☆"
 		star.TextColor3 = if starred then Theme.color.gold else Theme.color.text
 
@@ -518,11 +743,33 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		end
 	end
 
+	-- The scene's pictures and shades, each with how see-through it rests.
+	local sceneParts: { { o: GuiObject, prop: string, rest: number } } = {
+		{ o = plateLeft, prop = "ImageTransparency", rest = 0 },
+		{ o = plateRight, prop = "ImageTransparency", rest = 0 },
+		{ o = band, prop = "BackgroundTransparency", rest = 0 },
+		{ o = line, prop = "BackgroundTransparency", rest = 0 },
+		{ o = shade, prop = "BackgroundTransparency", rest = 0 },
+	}
+	local function sceneTo(on: boolean, instant: boolean)
+		for _, p in sceneParts do
+			local goal = { [p.prop] = if on then p.rest else 1 }
+			if instant or Motion.calm() then
+				(p.o :: any)[p.prop] = goal[p.prop]
+			else
+				TweenService:Create(p.o, SCENE_FADE, goal):Play()
+			end
+		end
+	end
+
 	local function intro(switch: boolean)
 		if switch then
 			Motion.arrive(strip, Vector2.new(0, Theme.slide * 0.5))
 			return
 		end
+		-- The road comes up out of the dusk; the pieces settle onto it.
+		sceneTo(false, true)
+		sceneTo(true, false)
 		Motion.arrive(title, Vector2.new(0, -Theme.slide))
 		Motion.arrive(hero, Vector2.new(0, -Theme.slide * 0.5))
 		Motion.arrive(strip, Vector2.new(0, Theme.slide))
@@ -532,15 +779,24 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		if Motion.calm() then
 			return 0
 		end
+		-- The pieces fade as one, in a group that reaches up over the top
+		-- row (the title and the cash stand above the gui's own top); the
+		-- road fades under them.
+		local over = math.ceil(topIn)
 		local group = Instance.new("CanvasGroup")
 		group.Name = "Going"
 		group.BackgroundTransparency = 1
 		group.BorderSizePixel = 0
-		group.Size = UDim2.fromScale(1, 1)
-		group.Parent = gui
-		root.Parent = group
+		group.Position = UDim2.fromOffset(0, -over)
+		group.Size = UDim2.new(1, 0, 1, over)
+		group.ZIndex = 2
+		group.Parent = root
+		ui.Position = UDim2.fromOffset(0, over)
+		ui.Size = UDim2.new(1, 0, 1, -over)
+		ui.Parent = group
 		Motion.play(group, Theme.motion.fade, { GroupTransparency = 1 })
-		return Theme.motion.fade.seconds
+		sceneTo(false, false)
+		return math.max(Theme.motion.fade.seconds, SCENE_FADE.Time)
 	end
 
 	return {
@@ -577,11 +833,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			end
 		end,
 		destroy = function()
-			local p = root.Parent
 			root:Destroy()
-			if p and p:IsA("CanvasGroup") then
-				p:Destroy()
-			end
 		end,
 		intro = intro,
 		outro = outro,
@@ -591,7 +843,12 @@ end
 Cars.layout = {
 	id = "cars",
 	name = "CARS",
-	build = build,
+	build = function(gui: ScreenGui, ctx: Types.Ctx): Types.View
+		if Players.LocalPlayer:GetAttribute(LOOK_ATTRIBUTE) == "stage" then
+			return CarsStage.layout.build(gui, ctx)
+		end
+		return build(gui, ctx)
+	end,
 } :: Types.Layout
 
 return Cars

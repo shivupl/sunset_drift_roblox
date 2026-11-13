@@ -365,7 +365,7 @@ local function layoutFor(id: string): Types.Layout
 	if groupOf[id] == "store" then
 		return StoreScreen.layout
 	elseif id == "cars" then
-		-- Layout B of the owner's mockups (2026-11-11).
+		-- The owner's pick of 2026-11-12 (concept cars_polish_G).
 		return CarsScreen.layout
 	end
 	return if id == "settings" then BOARD else SHOWROOM

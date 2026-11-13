@@ -1,13 +1,18 @@
 --!strict
 -- The menu's CARS, drawn since the overhaul by client UI/Screens/Cars (the
--- owner's pick of 2026-11-12, concept cars_C; layout B of their mockups
--- before it): the car picked large on a painted stage with its name, drive,
--- star and price or OWNED; the drive filters (ALL, RWD, FWD, AWD, the
--- starred ones) along the stage's foot; every car in a strip under it;
--- DRIVE THIS (RESPAWN for the one you are in, BUY with the price for one
--- not owned) is the action. Its weight and
--- length bars went with it (the brief: names, prices and states only).
--- Favourites last the session.
+-- owner's pick of 2026-11-12, concept cars_polish_G; cars_C and layout B of
+-- their mockups before it): the car picked, painted, on a turntable in the
+-- road with its name, drive, star and price or OWNED; the drive filters
+-- (ALL, RWD, FWD, AWD, the starred ones) beside it; every car in a strip
+-- under it; DRIVE THIS (RESPAWN for the one you are in, BUY with the price
+-- for one not owned) is the action. Its weight and length bars went with the
+-- overhaul (the brief: names, prices and states only). Favourites last the
+-- session.
+--
+-- A car's picture here is its painting (Make.painted: the game's own car
+-- painted in the concept's style, with its own painted shadow), on the
+-- cards and on the turntable; a car without one shows the older photo (the
+-- game's car rendered on green: CarPicker/Art.cars).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 
@@ -39,6 +44,16 @@ type Car = {
 	photo: string?,
 	paint: Color3,
 }
+
+-- The older photo standing in for a painting on the turntable: the car
+-- fills about nine tenths of its 720 x 400 picture, its tyres standing this
+-- far down it, so it is drawn this much wider than a painting's room and
+-- hung from that line.
+local PHOTO = { wide = 1.1, aspect = 400 / 720, foot = 0.9 }
+-- A new pick rolls onto the turntable from this far along it, reference
+-- pixels (Theme.motion.panel; nothing fades: the welcome's lesson, a car
+-- that arrives drives).
+local ROLL_IN = { touch = 36, pc = 56 }
 
 local FILTERS: { Types.ViewDef } = {
 	{ id = "all", label = "ALL" },
@@ -193,7 +208,7 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 						draw = function(tile: Frame)
 							drawPhoto(tile, c)
 						end,
-						image = c.photo,
+						image = if Make.painted[c.id] then Make.painted[c.id].image else c.photo,
 						chip = c.drive,
 					})
 				end
@@ -325,29 +340,53 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 			return if c.id == shell.hooks.current() then "IN USE" else "✓ OWNED"
 		end,
 		stage = function(frame: Frame, touch: boolean): Page.Stage
-			-- The car, large, standing on the stage the screen paints under
-			-- it; a new pick drives in from the side.
-			local photo = Make.image(frame, "Photo", "")
+			-- The screen's room for the car: as wide as a car stands, its
+			-- foot the line the car's lowest tyre is on (the turntable's
+			-- top). The car's box hangs from that line; its painted shadow
+			-- lies under it, placed by the painting's own measure.
+			local home = UDim2.fromScale(0.5, 1)
+			local box = Make.frame(frame, "Car")
+			box.SizeConstraint = Enum.SizeConstraint.RelativeXX
+			box.Position = home
+			local shadow = Make.image(box, "Shadow", "")
+			local photo = Make.image(box, "Photo", "")
 			photo.ScaleType = Enum.ScaleType.Fit
-			photo.AnchorPoint = Vector2.new(0.5, 0.5)
-			photo.Position = UDim2.fromScale(0.5, 0.5)
 			photo.Size = UDim2.fromScale(1, 1)
+			photo.ZIndex = 2
 			local shownId: string? = nil
 			return {
 				refresh = function()
 					local c = picked()
-					photo.Visible = c ~= nil
+					box.Visible = c ~= nil
 					if not c then
 						return
 					end
-					photo.Image = c.photo or ""
-					if shownId ~= nil and shownId ~= c.id then
-						Motion.arrive(photo, Vector2.new(if touch then 30 else 48, 0))
+					local art = Make.painted[c.id]
+					if art then
+						box.AnchorPoint = Vector2.new(0.5, 1)
+						box.Size = UDim2.fromScale(1, art.size.Y / art.size.X)
+						photo.Image = art.image
+						local sb = art.shadowBox
+						shadow.Image = art.shadow
+						shadow.Position = UDim2.fromScale(sb.x, sb.y)
+						shadow.Size = UDim2.fromScale(sb.w, sb.h)
+						shadow.Visible = true
+					else
+						box.AnchorPoint = Vector2.new(0.5, PHOTO.foot)
+						box.Size = UDim2.fromScale(PHOTO.wide, PHOTO.wide * PHOTO.aspect)
+						photo.Image = c.photo or ""
+						shadow.Visible = false
+					end
+					if shownId ~= nil and shownId ~= c.id and not Motion.calm() then
+						box.Position = home + UDim2.fromOffset(if touch then ROLL_IN.touch else ROLL_IN.pc, 0)
+						Motion.play(box, Theme.motion.panel, { Position = home })
+					else
+						box.Position = home
 					end
 					shownId = c.id
 				end,
 				destroy = function()
-					photo:Destroy()
+					box:Destroy()
 				end,
 			}
 		end,

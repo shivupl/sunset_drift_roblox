@@ -1,10 +1,13 @@
 --!strict
--- A car's card in the car menu's strip (the owner's pick of 2026-11-12,
--- concept cars_C): its name along the top, a tick in the corner when it is
--- yours, its photo, and in the bottom corner its price in gold or IN USE.
--- The picked card wears a gold outline on a warmer ground, with a gold bar
--- under it. Like ItemCard it does not listen for taps itself:
--- the screen that owns the strip tracks the finger (`press`).
+-- A car's card in the car menu's strip, as the owner's pick of 2026-11-12
+-- draws it (concept cars_polish_G; cars_C's upright card before it): a
+-- slanted pane of smoked glass, the car's picture in its upper part, its
+-- name in capitals at the bottom left and its price with the coin at the
+-- bottom right. The car you are in says IN USE with a green tick in the top
+-- corner; one you own shows the tick alone; a starred one a gold star in the
+-- other corner. The picked card is lighter, in a gold outline. Like ItemCard
+-- it does not listen for taps itself: the screen that owns the strip tracks
+-- the finger (`press`).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
@@ -28,7 +31,7 @@ export type Props = {
 	width: number,
 	height: number,
 	name: string,
-	-- Its photo; without one, a block of its paint.
+	-- Its picture; without one, a block of its paint.
 	image: string?,
 	paint: Color3?,
 	rtl: boolean?,
@@ -41,99 +44,157 @@ export type Card = {
 	focus: (on: boolean) -> (),
 }
 
--- The card measured off the concept (cars_C: a card 250 x 170), as shares
--- of its height.
+-- The card measured off the concept (cars_polish_G: a card 285 x 150 with
+-- its lean), as shares of its height.
 local K = {
-	pad = 12 / 170,
-	name = 27 / 170, -- the name's size
-	tick = 26 / 170,
-	photoY = 0.54, -- the photo's middle
-	photoH = 0.56,
-	word = 28 / 170, -- the price's size
-	wordY = 142 / 170, -- its middle
+	name = 30 / 150, -- the name's size
+	line = 128 / 150, -- the middle of the line the name and the price stand on
+	word = 22 / 150, -- the price's size
+	coin = 19 / 150,
+	use = 20 / 150, -- IN USE's size
+	tick = 22 / 150,
+	top = 20 / 150, -- the middle of the top corner's line
+	photoY = 0.44, -- the picture's middle
+	photoH = 0.6,
+	photoW = 0.6, -- of the card's width
+	pad = 9 / 150, -- from the slanted side to the words
 }
--- The picked card's ground: the card's own, warmed a step toward the gold
--- of its outline (the concept's picked card is a brown-violet).
-local PICKED_WARMTH = 0.14
+-- The pane: a panel's dark violet, a little see-through so the road shows
+-- in it; the picked one a step toward the light block and all but solid.
+-- `edge`: how see-through its pale outline is (the picked one's is gold,
+-- solid).
+local GLASS = { idle = 0.1, picked = 0.04, lift = 0.2, edge = 0.62 }
+-- The pane's shade: solid at its foot, where the words are, a little
+-- clearer toward its top.
+local FALL = { top = 0.14, foot = 0 }
 
 function CarCard.new(parent: Instance?, props: Props): Card
 	local w, h = props.width, props.height
 	local rtl = props.rtl == true
-	local near = if rtl then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
-	local far = if rtl then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right
 	local function px(share: number): number
 		return math.floor(h * share + 0.5)
 	end
+	local lean = Make.lean(h)
 	local pad = px(K.pad)
 
-	local root = Make.frame(parent, "CarCard", Theme.color.panelHi, 0)
+	local root = Make.frame(parent, "CarCard")
 	root.Size = UDim2.fromOffset(w, h)
 	Make.solid(root)
-	Make.corner(root, Theme.radius.md)
-	local edge = Make.stroke(root, Theme.color.line, Theme.stroke.hair, 0.2)
 	local scale = Make.scale(root)
 
+	local back = Make.panel(root, "Back", h, Theme.color.panel, GLASS.idle)
+	back.Size = UDim2.fromScale(1, 1)
+	local fall = Instance.new("UIGradient")
+	fall.Rotation = 90
+	fall.Transparency = NumberSequence.new(FALL.top, FALL.foot)
+	fall.Parent = back
+	local edge = Make.panel(root, "Edge", h, Theme.color.text, GLASS.edge, true)
+	edge.Size = UDim2.fromScale(1, 1)
+	edge.ZIndex = 3
+
+	-- The slanted sides, at a height: how far in the left one stands and
+	-- how far in the right one, from the card's box.
+	local function leftAt(y: number): number
+		return math.floor(lean * (1 - y / h))
+	end
+	local function rightAt(y: number): number
+		return math.floor(lean * (y / h))
+	end
+
 	local photoH = px(K.photoH)
+	local photoY = px(K.photoY)
 	if props.image then
 		local photo = Make.image(root, "Photo", props.image)
 		photo.ScaleType = Enum.ScaleType.Fit
 		photo.AnchorPoint = Vector2.new(0.5, 0.5)
-		photo.Position = UDim2.new(0.5, 0, 0, px(K.photoY))
-		photo.Size = UDim2.fromOffset(w - 2 * pad, photoH)
+		photo.Position = UDim2.fromOffset(math.floor(w / 2), photoY)
+		photo.Size = UDim2.fromOffset(math.floor(w * K.photoW), photoH)
+		photo.ZIndex = 2
 	else
 		local block = Make.frame(root, "Paint", props.paint or Theme.color.line, 0)
 		block.AnchorPoint = Vector2.new(0.5, 0.5)
-		block.Position = UDim2.new(0.5, 0, 0, px(K.photoY))
-		block.Size = UDim2.fromOffset(math.floor(w * 0.5), math.floor(photoH * 0.5))
+		block.Position = UDim2.fromOffset(math.floor(w / 2), photoY)
+		block.Size = UDim2.fromOffset(math.floor(w * 0.4), math.floor(photoH * 0.5))
+		block.ZIndex = 2
 		Make.corner(block, Theme.radius.sm)
 	end
 
-	local tickS = math.max(12, px(K.tick))
+	-- The foot's line: the name from the near side, the price from the far.
+	local lineY = px(K.line)
 	local nameS = math.max(12, px(K.name))
-	local name = Make.text(root, "Name", props.name, Theme.type.title)
-	name.Position = UDim2.fromOffset(pad, pad - 3)
-	name.TextXAlignment = near
-	-- A long name (Krown Vik Fleet) shrinks to its room rather than being
-	-- cut; the room is what the corner's marks leave (paint).
+	local nearIn = leftAt(lineY + nameS / 2) + pad
+	local farIn = rightAt(lineY + nameS / 2) + pad
+	local name = Make.text(root, "Name", string.upper(props.name), Theme.type.title)
+	name.AnchorPoint = Vector2.new(0, 1)
+	name.ZIndex = 4
+	name.TextXAlignment = if rtl then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
+	name.TextYAlignment = Enum.TextYAlignment.Bottom
+	-- A long name shrinks to its room rather than being cut, and the
+	-- longest (Krown Vik Fleet beside its price) takes two lines, up from
+	-- the foot's line: the room is what the price leaves (paint), a line
+	-- and a half high.
 	name.TextScaled = true
 	local cap = Instance.new("UITextSizeConstraint")
 	cap.MaxTextSize = nameS
 	cap.MinTextSize = 9
 	cap.Parent = name
 
-	-- The corner: the tick when it is yours, the star when you starred it.
-	local marks = Make.frame(root, "Marks")
-	marks.AnchorPoint = Vector2.new(if rtl then 0 else 1, 0)
-	marks.Position = UDim2.new(if rtl then 0 else 1, if rtl then pad - 2 else -(pad - 2), 0, pad - 4)
-	marks.AutomaticSize = Enum.AutomaticSize.X
-	marks.Size = UDim2.fromOffset(0, tickS + 4)
-	local row = Make.list(marks, false, 2, not rtl)
-	row.VerticalAlignment = Enum.VerticalAlignment.Center
-	local star = Make.text(marks, "Star", "★", Theme.type.title, Theme.color.gold)
-	star.LayoutOrder = 1
-	star.TextSize = math.floor(tickS * 0.85)
-	star.Size = UDim2.fromOffset(tickS, tickS + 4)
-	star.TextXAlignment = Enum.TextXAlignment.Center
-	local tick = Make.text(marks, "Tick", "✓", Theme.type.title, Theme.color.owned)
-	tick.LayoutOrder = 2
-	tick.TextSize = tickS
-	tick.Size = UDim2.fromOffset(tickS, tickS + 4)
-	tick.TextXAlignment = Enum.TextXAlignment.Center
-
-	local wordS = math.max(12, px(K.word))
-	local word = Make.text(root, "Word", "", Theme.type.numberBig, Theme.color.gold)
-	word.AnchorPoint = Vector2.new(0, 0.5)
-	word.Position = UDim2.fromOffset(pad, px(K.wordY))
-	word.Size = UDim2.fromOffset(w - 2 * pad, wordS + 4)
-	word.TextXAlignment = far
+	local wordS = math.max(11, px(K.word))
+	local coinS = math.max(10, px(K.coin))
+	local price = Make.frame(root, "Price")
+	price.AnchorPoint = Vector2.new(if rtl then 0 else 1, 0.5)
+	price.Position = UDim2.fromOffset(if rtl then nearIn else w - farIn, lineY)
+	price.AutomaticSize = Enum.AutomaticSize.X
+	price.Size = UDim2.fromOffset(0, wordS + 4)
+	price.ZIndex = 4
+	Make.list(price, false, 3, not rtl)
+	local word = Make.text(price, "Word", "", Theme.type.numberBig, Theme.color.gold)
+	word.LayoutOrder = if rtl then 2 else 1
+	word.TextSize = wordS
+	word.AutomaticSize = Enum.AutomaticSize.X
+	word.Size = UDim2.fromOffset(0, wordS + 4)
 	word.TextTruncate = Enum.TextTruncate.None
+	local coin = Make.image(price, "Coin", Make.art.coin)
+	coin.LayoutOrder = if rtl then 1 else 2
+	coin.Size = UDim2.fromOffset(coinS, coinS)
 
-	-- The gold bar under the picked card (the strip leaves room for it).
-	local mark = Make.frame(root, "Mark", Theme.color.gold, 0)
-	mark.Position = UDim2.fromOffset(0, h + 5)
-	mark.Size = UDim2.fromOffset(w, 3)
-	Make.corner(mark, Theme.radius.pill)
-	mark.Visible = false
+	-- The top corner on the far side: IN USE and the tick.
+	local topY = px(K.top)
+	local tickS = math.max(11, px(K.tick))
+	local useS = math.max(10, px(K.use))
+	local marks = Make.frame(root, "Marks")
+	marks.AnchorPoint = Vector2.new(if rtl then 0 else 1, 0.5)
+	marks.Position = UDim2.fromOffset(if rtl then leftAt(topY) + pad else w - rightAt(topY) - pad, topY)
+	marks.AutomaticSize = Enum.AutomaticSize.X
+	marks.Size = UDim2.fromOffset(0, tickS + 2)
+	marks.ZIndex = 4
+	Make.list(marks, false, 4, not rtl)
+	local use = Make.text(marks, "Use", "", Theme.type.label, Theme.color.owned)
+	use.LayoutOrder = if rtl then 2 else 1
+	use.TextSize = useS
+	use.AutomaticSize = Enum.AutomaticSize.X
+	use.Size = UDim2.fromOffset(0, tickS + 2)
+	use.TextTruncate = Enum.TextTruncate.None
+	-- The tick on a green disc.
+	local disc = Make.frame(marks, "Tick", Theme.color.owned, 0)
+	disc.LayoutOrder = if rtl then 1 else 2
+	disc.Size = UDim2.fromOffset(tickS, tickS)
+	Make.corner(disc, Theme.radius.pill)
+	local tick = Make.text(disc, "Mark", "✓", Theme.type.title, Theme.color.ink)
+	tick.TextSize = math.floor(tickS * 0.78)
+	tick.Size = UDim2.fromScale(1, 1)
+	tick.TextXAlignment = Enum.TextXAlignment.Center
+	tick.TextTruncate = Enum.TextTruncate.None
+
+	-- The top corner on the near side: the star of a starred car.
+	local star = Make.text(root, "Star", "★", Theme.type.title, Theme.color.gold)
+	star.AnchorPoint = Vector2.new(if rtl then 1 else 0, 0.5)
+	star.Position = UDim2.fromOffset(if rtl then w - rightAt(topY) - pad else leftAt(topY) + pad, topY)
+	star.TextSize = tickS
+	star.Size = UDim2.fromOffset(tickS + 2, tickS + 2)
+	star.TextXAlignment = Enum.TextXAlignment.Center
+	star.TextTruncate = Enum.TextTruncate.None
+	star.ZIndex = 4
 
 	local focused = false
 	local last: State? = nil
@@ -143,22 +204,24 @@ function CarCard.new(parent: Instance?, props: Props): Card
 			return
 		end
 		local picked = s.picked
-		root.BackgroundColor3 = if picked then Theme.color.panelHi:Lerp(Theme.color.gold, PICKED_WARMTH) else Theme.color.panelHi
-		edge.Color = if focused then Theme.color.text elseif picked then Theme.color.gold else Theme.color.line
-		edge.Thickness = if picked or focused then Theme.stroke.picked else Theme.stroke.hair
-		edge.Transparency = if picked or focused then 0 else 0.2
-		mark.Visible = picked
-		tick.Visible = s.owned
+		back.ImageColor3 = if picked then Theme.color.panel:Lerp(Theme.color.text, GLASS.lift) else Theme.color.panel
+		back.ImageTransparency = if picked then GLASS.picked else GLASS.idle
+		edge.ImageColor3 = if picked and not focused then Theme.color.gold else Theme.color.text
+		edge.ImageTransparency = if picked or focused then 0 else GLASS.edge
+		marks.Visible = s.owned
+		use.Visible = s.wordKind == "use"
+		use.Text = if s.wordKind == "use" then s.word else ""
 		star.Visible = s.starred == true
-		local marksW = (if s.owned then tickS + 2 else 0) + (if s.starred then tickS + 2 else 0)
-		name.Size = UDim2.fromOffset(w - 2 * pad - marksW, nameS + 4)
-		name.Position = UDim2.fromOffset(if rtl then pad + marksW else pad, pad - 3)
-		word.Visible = s.wordKind ~= "none"
-		word.Text = s.word
-		-- A price is the big gold numeral; IN USE is quieter, in the text's
-		-- own colour.
-		word.TextSize = if s.wordKind == "price" then wordS else math.max(11, math.floor(wordS * 0.78))
-		word.TextColor3 = if s.wordKind == "price" then Theme.color.gold else Theme.color.text
+		local priced = s.wordKind == "price"
+		price.Visible = priced
+		word.Text = if priced then s.word else ""
+		-- The price's width, by its letters (it lays out a frame later, and
+		-- the name's room is wanted now): a numeral is about half its size
+		-- wide in this face.
+		local priceW = if priced then math.ceil(#s.word * wordS * 0.46) + coinS + 7 else 0
+		local room = math.max(w - nearIn - farIn - priceW, 20)
+		name.Size = UDim2.fromOffset(room, math.floor(nameS * 1.5))
+		name.Position = UDim2.fromOffset(if rtl then w - farIn - room else nearIn, lineY + math.floor(nameS / 2) + 1)
 	end
 
 	return {

@@ -115,6 +115,25 @@ Make.art = {
 			shadowBox = { x = 0, y = 0.7005, w = 1.3107, h = 0.5652 },
 		},
 	},
+	-- The car menu as the owner's pick of 2026-11-12 draws it (concept
+	-- cars_polish_G: "ok now implement this for the garage car menu ... use
+	-- principles/ideas from how you made the inital car select menu"), built
+	-- the welcome's way, as layers (tools/concepts/cars2_art_jobs.json,
+	-- assets/generated/LOG.md): the whole screen's scene with every panel,
+	-- the car and the turntable taken off, 1584 x 672, in two halves; the
+	-- turntable alone, cut out.
+	carsPlateLeft = "rbxassetid://103411978501643",
+	carsPlateRight = "rbxassetid://107552786932665",
+	carsPlateSize = Vector2.new(1584, 672),
+	carsTurntable = "rbxassetid://132739821816398",
+	carsTurntableSize = Vector2.new(1024, 311),
+	-- The slanted block drawn large, for a panel or a card (Make.panel:
+	-- tools/concepts/panel.swift): its fill and its outline, 9-slices 1000
+	-- tall with the slant's own lean.
+	panel = "rbxassetid://98166784320344",
+	panelEdge = "rbxassetid://110980332324012",
+	panelSlice = Rect.new(280, 499, 284, 501),
+	panelHeight = 1000,
 	-- The garage's category icons, one sheet of 128 px cells in the order of
 	-- Garage/Looks/Parts.ICON (a tab's `icon` is its cell): white, tinted.
 	garageIcons = "rbxassetid://71924428072059",
@@ -124,6 +143,89 @@ Make.art = {
 	garageIconCrop = 22,
 	stroke = "rbxassetid://88796412162372",
 }
+-- A car as the car menu paints it: the game's own car painted in the
+-- concept's style and light, standing on a plain floor (the welcome's
+-- method). `image` is the car cut out and trimmed to its outline (`size`);
+-- `shadow` its own painted shadow lifted off that floor (tools/concepts/
+-- ground_shadow.swift), whose box `shadowBox` gives in the car's width and
+-- height from the car's top left corner. The menu's older photos (CarPicker/
+-- Art.cars: the game's car rendered on green) stand in for a car without
+-- one.
+export type Painted = {
+	image: string,
+	size: Vector2,
+	shadow: string,
+	shadowBox: { x: number, y: number, w: number, h: number },
+}
+Make.painted = {
+	kamri07 = {
+		image = "rbxassetid://112309992439953",
+		size = Vector2.new(900, 441),
+		shadow = "rbxassetid://78356340660658",
+		shadowBox = { x = 0, y = 0.6196, w = 1, h = 0.4234 },
+	},
+	sonatta = {
+		image = "rbxassetid://113648175073060",
+		size = Vector2.new(900, 415),
+		shadow = "rbxassetid://86186645907950",
+		shadowBox = { x = 0, y = 0.6074, w = 1.1255, h = 0.4499 },
+	},
+	akord = {
+		image = "rbxassetid://73381186079504",
+		size = Vector2.new(900, 411),
+		shadow = "rbxassetid://140507876009892",
+		shadowBox = { x = -0.0194, y = 0.6358, w = 1.0229, h = 0.5087 },
+	},
+	kamri12 = {
+		image = "rbxassetid://75201087484474",
+		size = Vector2.new(900, 426),
+		shadow = "rbxassetid://136158457691730",
+		shadowBox = { x = 0, y = 0.6266, w = 1.0429, h = 0.5804 },
+	},
+	krownvik = {
+		image = "rbxassetid://93491905673253",
+		size = Vector2.new(900, 364),
+		shadow = "rbxassetid://139707637078234",
+		shadowBox = { x = 0, y = 0.688, w = 1, h = 0.5278 },
+	},
+	krownvikfleet = {
+		image = "rbxassetid://100140774680120",
+		size = Vector2.new(900, 374),
+		shadow = "rbxassetid://97218051474017",
+		shadowBox = { x = 0, y = 0.6113, w = 1, h = 0.437 },
+	},
+	tahu = {
+		image = "rbxassetid://71415686115507",
+		size = Vector2.new(900, 453),
+		shadow = "rbxassetid://103974743355820",
+		shadowBox = { x = 0, y = 0.6621, w = 1, h = 0.3709 },
+	},
+	kruzer80 = {
+		image = "rbxassetid://126924241810730",
+		size = Vector2.new(900, 501),
+		shadow = "rbxassetid://116423373255113",
+		shadowBox = { x = 0, y = 0.6731, w = 1, h = 0.352 },
+	},
+	lekzas = {
+		image = "rbxassetid://71423260625454",
+		size = Vector2.new(900, 401),
+		shadow = "rbxassetid://90648340410845",
+		shadowBox = { x = 0, y = 0.652, w = 1.0884, h = 0.498 },
+	},
+	kruzer300 = {
+		image = "rbxassetid://79740503538177",
+		size = Vector2.new(900, 467),
+		shadow = "rbxassetid://79935653732000",
+		shadowBox = { x = 0, y = 0.7186, w = 1, h = 0.3118 },
+	},
+	batrol = {
+		image = "rbxassetid://92123453991098",
+		size = Vector2.new(900, 497),
+		shadow = "rbxassetid://102076888586978",
+		shadowBox = { x = 0, y = 0.6401, w = 1, h = 0.4113 },
+	},
+} :: { [string]: Painted }
+
 function Make.frame(parent: Instance?, name: string, color: Color3?, transparency: number?): Frame
 	local f = Instance.new("Frame")
 	f.Name = name
@@ -261,6 +363,18 @@ function Make.slant(parent: Instance?, name: string, height: number, color: Colo
 	i.SliceCenter = Make.art.slantSlice
 	i.SliceScale = height / Make.art.slantHeight
 	Make.sheen(i)
+	return i
+end
+
+-- The slanted shape large: a panel's or a card's ground (`edge`: its
+-- outline instead), with the same lean for its height as Make.slant, so its
+-- sides run parallel to the buttons and tabs laid on it. No finish of its
+-- own: the screen sets its tint and how see-through it is.
+function Make.panel(parent: Instance?, name: string, height: number, color: Color3, transparency: number?, edge: boolean?): ImageLabel
+	local i = Make.image(parent, name, if edge then Make.art.panelEdge else Make.art.panel, color, transparency)
+	i.ScaleType = Enum.ScaleType.Slice
+	i.SliceCenter = Make.art.panelSlice
+	i.SliceScale = height / Make.art.panelHeight
 	return i
 end
 

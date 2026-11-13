@@ -1,0 +1,187 @@
+{
+  "defaults": {
+    "model": "google/nano-banana-2.1",
+    "resolution": "1K",
+    "aspect_ratio": "21:9",
+    "refs_note": "REFERENCE IMAGES are attached. The text below says what each one is.",
+    "style": "Output: one painted illustration, in the same realistic painting style, colours and warm dusk light as the mock-up's scene. No text, no letters, no numbers, no UI, no panels, no cards, no buttons, no icons, no coins, no watermark, no border, no frame."
+  },
+  "jobs": [
+    {
+      "name": "plate",
+      "out": "assets/generated/ui/cars2/plate.png",
+      "what": "The car menu, the owner's pick cars_polish_G ('ok now implement this for the garage car menu'): its scene alone, every panel, the car and the turntable taken off, to stand behind the built screen",
+      "refs": [
+        "assets/generated/ui/screens/enhance/cars_polish_G.png"
+      ],
+      "prompt": "Image 1 is a mock-up of a game's car menu: interface panels laid over a painted desert road at sunset. Give back the painted scene alone, the same size and framing, filling the whole frame edge to edge. Take away every interface element: the top bar with its round buttons, the word CARS, the coin counter and the thin gold line under them, the big dark slanted glass panel in the middle, the car's name and the small chips under it, the white car, the round turntable the car stands on, the two buttons, the row of small filter tabs, the row of five car cards along the bottom, every outline and every word. Where they were, continue the scene that is behind them: the dark two-lane desert highway with double yellow centre lines running from the bottom middle of the frame straight away to the horizon in the middle of the picture, its white edge lines, the low sun just above the dunes at the far left, the palm trees at the left throwing long shadows across the sand and the road, smaller palms farther along the road, the steel guardrail along the right side of the road, the rippled dunes on both sides, the warm dusk sky going from gold at the left to violet at the top. The road is empty: no cars, no people, no platform, no objects on it. Nothing else changes."
+    },
+    {
+      "name": "turntable",
+      "out": "assets/generated/ui/cars2/turntable_cut.png",
+      "keep": "assets/generated/ui/cars2/turntable_floor.png",
+      "cutout": true,
+      "aspect_ratio": "21:9",
+      "what": "The car menu's turntable alone, cut out, to stand on the scene under each car",
+      "refs": [
+        "assets/generated/ui/cars2/ref_hero.png"
+      ],
+      "style": "Output: one painted object alone on a perfectly plain, flat, even white background, in the same realistic painting style as image 1. No text, no letters, no numbers, no UI, no watermark, no border, no scenery, no car, no shadow on the background.",
+      "prompt": "Image 1 shows a white car standing on a low round display turntable. Paint the turntable alone, with no car on it: a low round platform, its top a flat matte dark charcoal disc with a faint violet tint, a thin slightly lighter bevelled rim round the top, and a short dark side wall under the rim. It is seen from the same low viewpoint as in image 1, so it reads as a wide flat ellipse about five and a half times as wide as it is tall. The top is empty and clean: nothing on it, no shadow of a car, no marks. A low warm sun far off to the left puts a soft warm highlight on the left of the rim and the left of the side wall; the right side is in soft shade. The whole turntable is inside the frame with a margin all round and fills most of the frame's width."
+    },
+    {
+      "name": "car_kamri07",
+      "out": "assets/generated/ui/cars2/kamri07_cut.png",
+      "keep": "assets/generated/ui/cars2/kamri07_floor.png",
+      "cutout": true,
+      "aspect_ratio": "16:9",
+      "what": "The car menu's cars painted in the picked concept's style, each standing on a plain floor with its own shadow (the welcome's method: tools/concepts/ground_shadow.swift lifts the shadow off): the Kamri",
+      "refs": [
+        "art/carmenu/out/car_kamri07.png",
+        "assets/generated/ui/cars2/ref_hero.png"
+      ],
+      "style": "Output: one painted car standing on a perfectly flat, perfectly even light grey studio floor that fills the whole frame edge to edge: no horizon, no wall, no gradient, no vignette, no texture, no reflections, no platform, the same plain light grey everywhere except in the car's shadow. Realistic painting style as image 2. No text, no letters, no numbers, no UI, no watermark, no border.",
+      "prompt": "Image 1 is a simple render of a white four-door sedan from our own game. Image 2 shows the painting style, the viewpoint and the light to use (ignore its turntable and its background). Paint the car of image 1 as a realistic, finely detailed painting in the style of image 2: keep image 1's car exactly, its body shape and proportions, its grille of horizontal chrome bars, its headlight shapes, its sunroof, its door mirrors and its five-spoke wheels, in clean white paint with dark tinted glass. Show it from the viewpoint of image 2: a front three-quarter view with the FRONT of the car at the LEFT of the frame and the boot at the right, the camera at about the height of the door handles, so the roof is seen nearly edge on. Do not mirror it. The light is image 2's: a calm dusk, a low warm sun far off to the left and a little behind the car, giving a soft warm glow along the front and the left edges of the car and cool soft shade on its side. The car stands on the plain light grey floor and throws one soft neutral dark grey shadow: deepest under the body and where each tyre touches the floor, spreading a short way to the right of the car and toward the viewer, no farther than half the car's height. All four tyres plainly rest on the floor. No other shadow, no second light. Headlights off. No badges, no logos, no writing, a blank number plate. The whole car and its whole shadow are inside the frame with a margin all round; the car fills about two thirds of the frame's width."
+    },
+    {
+      "name": "car_sonatta",
+      "out": "assets/generated/ui/cars2/sonatta_cut.png",
+      "keep": "assets/generated/ui/cars2/sonatta_floor.png",
+      "cutout": true,
+      "aspect_ratio": "16:9",
+      "what": "The car menu's cars painted in the picked concept's style, each standing on a plain floor with its own shadow (the welcome's method: tools/concepts/ground_shadow.swift lifts the shadow off): the Sonatta",
+      "refs": [
+        "art/carmenu/out/car_sonatta.png",
+        "assets/generated/ui/cars2/ref_hero.png"
+      ],
+      "style": "Output: one painted car standing on a perfectly flat, perfectly even light grey studio floor that fills the whole frame edge to edge: no horizon, no wall, no gradient, no vignette, no texture, no reflections, no platform, the same plain light grey everywhere except in the car's shadow. Realistic painting style as image 2. No text, no letters, no numbers, no UI, no watermark, no border.",
+      "prompt": "Image 1 is a simple render of a white four-door family sedan from our own game (ignore its glowing headlights and its dark background). Image 2 shows the painting style, the viewpoint and the light to use (ignore its turntable, its background and the car in it: it is a different car). Paint the car of image 1 as a realistic, finely detailed painting in the style of image 2: keep image 1's car exactly, its body shape and proportions, its black mesh grille, its headlight shapes, its door mirrors and its silver multi-spoke wheels, in clean white paint with dark tinted glass. Show it from the viewpoint of image 2: a front three-quarter view with the FRONT of the car at the LEFT of the frame and the rear at the right, the camera at about the height of the door handles, so the roof is seen nearly edge on. Do not mirror it. The light is image 2's: a calm dusk, a low warm sun far off to the left and a little behind the car, giving a soft warm glow along the front and the left edges of the car and cool soft shade on its side. The car stands on the plain light grey floor and throws one soft neutral dark grey shadow: deepest under the body and where each tyre touches the floor, spreading a short way to the right of the car and toward the viewer, no farther than half the car's height. All four tyres plainly rest on the floor. No other shadow, no second light. Headlights off. No badges, no logos, no emblems, no writing, a blank number plate. The whole car and its whole shadow are inside the frame with a margin all round; the car fills about two thirds of the frame's width."
+    },
+    {
+      "name": "car_akord",
+      "out": "assets/generated/ui/cars2/akord_cut.png",
+      "keep": "assets/generated/ui/cars2/akord_floor.png",
+      "cutout": true,
+      "aspect_ratio": "16:9",
+      "what": "The car menu's cars painted in the picked concept's style, each standing on a plain floor with its own shadow (the welcome's method: tools/concepts/ground_shadow.swift lifts the shadow off): the Akord",
+      "refs": [
+        "art/carmenu/out/car_akord.png",
+        "assets/generated/ui/cars2/ref_hero.png"
+      ],
+      "style": "Output: one painted car standing on a perfectly flat, perfectly even light grey studio floor that fills the whole frame edge to edge: no horizon, no wall, no gradient, no vignette, no texture, no reflections, no platform, the same plain light grey everywhere except in the car's shadow. Realistic painting style as image 2. No text, no letters, no numbers, no UI, no watermark, no border.",
+      "prompt": "Image 1 is a simple render of a white four-door family sedan from our own game (ignore its glowing headlights and its dark background). Image 2 shows the painting style, the viewpoint and the light to use (ignore its turntable, its background and the car in it: it is a different car). Paint the car of image 1 as a realistic, finely detailed painting in the style of image 2: keep image 1's car exactly, its body shape and proportions, its grille of chrome bars, its headlight shapes, its sunroof, its door mirrors and its silver multi-spoke wheels, in clean white paint with dark tinted glass. Show it from the viewpoint of image 2: a front three-quarter view with the FRONT of the car at the LEFT of the frame and the rear at the right, the camera at about the height of the door handles, so the roof is seen nearly edge on. Do not mirror it. The light is image 2's: a calm dusk, a low warm sun far off to the left and a little behind the car, giving a soft warm glow along the front and the left edges of the car and cool soft shade on its side. The car stands on the plain light grey floor and throws one soft neutral dark grey shadow: deepest under the body and where each tyre touches the floor, spreading a short way to the right of the car and toward the viewer, no farther than half the car's height. All four tyres plainly rest on the floor. No other shadow, no second light. Headlights off. No badges, no logos, no emblems, no writing, a blank number plate. The whole car and its whole shadow are inside the frame with a margin all round; the car fills about two thirds of the frame's width."
+    },
+    {
+      "name": "car_kamri12",
+      "out": "assets/generated/ui/cars2/kamri12_cut.png",
+      "keep": "assets/generated/ui/cars2/kamri12_floor.png",
+      "cutout": true,
+      "aspect_ratio": "16:9",
+      "what": "The car menu's cars painted in the picked concept's style, each standing on a plain floor with its own shadow (the welcome's method: tools/concepts/ground_shadow.swift lifts the shadow off): the Kamri SE",
+      "refs": [
+        "art/carmenu/out/car_kamri12.png",
+        "assets/generated/ui/cars2/ref_hero.png"
+      ],
+      "style": "Output: one painted car standing on a perfectly flat, perfectly even light grey studio floor that fills the whole frame edge to edge: no horizon, no wall, no gradient, no vignette, no texture, no reflections, no platform, the same plain light grey everywhere except in the car's shadow. Realistic painting style as image 2. No text, no letters, no numbers, no UI, no watermark, no border.",
+      "prompt": "Image 1 is a simple render of a white four-door sedan from our own game (ignore its glowing headlights and its dark background). Image 2 shows the painting style, the viewpoint and the light to use (ignore its turntable, its background and the car in it: it is a different car). Paint the car of image 1 as a realistic, finely detailed painting in the style of image 2: keep image 1's car exactly, its body shape and proportions, its slim grille and wide lower intake, its swept headlight shapes, its sunroof, its door mirrors and its five-spoke wheels, in clean white paint with dark tinted glass. Show it from the viewpoint of image 2: a front three-quarter view with the FRONT of the car at the LEFT of the frame and the rear at the right, the camera at about the height of the door handles, so the roof is seen nearly edge on. Do not mirror it. The light is image 2's: a calm dusk, a low warm sun far off to the left and a little behind the car, giving a soft warm glow along the front and the left edges of the car and cool soft shade on its side. The car stands on the plain light grey floor and throws one soft neutral dark grey shadow: deepest under the body and where each tyre touches the floor, spreading a short way to the right of the car and toward the viewer, no farther than half the car's height. All four tyres plainly rest on the floor. No other shadow, no second light. Headlights off. No badges, no logos, no emblems, no writing, a blank number plate. The whole car and its whole shadow are inside the frame with a margin all round; the car fills about two thirds of the frame's width."
+    },
+    {
+      "name": "car_krownvik",
+      "out": "assets/generated/ui/cars2/krownvik_cut.png",
+      "keep": "assets/generated/ui/cars2/krownvik_floor.png",
+      "cutout": true,
+      "aspect_ratio": "16:9",
+      "what": "The car menu's cars painted in the picked concept's style, each standing on a plain floor with its own shadow (the welcome's method: tools/concepts/ground_shadow.swift lifts the shadow off): the Krown Vik",
+      "refs": [
+        "art/carmenu/out/car_krownvik.png",
+        "assets/generated/ui/cars2/ref_hero.png"
+      ],
+      "style": "Output: one painted car standing on a perfectly flat, perfectly even light grey studio floor that fills the whole frame edge to edge: no horizon, no wall, no gradient, no vignette, no texture, no reflections, no platform, the same plain light grey everywhere except in the car's shadow. Realistic painting style as image 2. No text, no letters, no numbers, no UI, no watermark, no border.",
+      "prompt": "Image 1 is a simple render of a big, long, boxy white four-door sedan of an older style from our own game (ignore its glowing headlights and its dark background). Image 2 shows the painting style, the viewpoint and the light to use (ignore its turntable, its background and the car in it: it is a different car). Paint the car of image 1 as a realistic, finely detailed painting in the style of image 2: keep image 1's car exactly, its body shape and proportions, its upright chrome grille, its rectangular headlights, its long flat bonnet and boot, its door mirrors and its plain silver wheels, in clean white paint. Show it from the viewpoint of image 2: a front three-quarter view with the FRONT of the car at the LEFT of the frame and the rear at the right, the camera at about the height of the door handles, so the roof is seen nearly edge on. Do not mirror it. The light is image 2's: a calm dusk, a low warm sun far off to the left and a little behind the car, giving a soft warm glow along the front and the left edges of the car and cool soft shade on its side. The car stands on the plain light grey floor and throws one soft neutral dark grey shadow: deepest under the body and where each tyre touches the floor, spreading a short way to the right of the car and toward the viewer, no farther than half the car's height. All four tyres plainly rest on the floor. No other shadow, no second light. Headlights off. No badges, no logos, no emblems, no writing, a blank number plate. The whole car and its whole shadow are inside the frame with a margin all round; the car fills about two thirds of the frame's width."
+    },
+    {
+      "name": "car_krownvikfleet",
+      "out": "assets/generated/ui/cars2/krownvikfleet_cut.png",
+      "keep": "assets/generated/ui/cars2/krownvikfleet_floor.png",
+      "cutout": true,
+      "aspect_ratio": "16:9",
+      "what": "The car menu's cars painted in the picked concept's style, each standing on a plain floor with its own shadow (the welcome's method: tools/concepts/ground_shadow.swift lifts the shadow off): the Krown Vik Fleet",
+      "refs": [
+        "art/carmenu/out/car_krownvikfleet.png",
+        "assets/generated/ui/cars2/ref_hero.png"
+      ],
+      "style": "Output: one painted car standing on a perfectly flat, perfectly even light grey studio floor that fills the whole frame edge to edge: no horizon, no wall, no gradient, no vignette, no texture, no reflections, no platform, the same plain light grey everywhere except in the car's shadow. Realistic painting style as image 2. No text, no letters, no numbers, no UI, no watermark, no border.",
+      "prompt": "Image 1 is a simple render of a big, long, boxy white four-door sedan of an older style, the plain fleet version from our own game (ignore its glowing headlights and its dark background). Image 2 shows the painting style, the viewpoint and the light to use (ignore its turntable, its background and the car in it: it is a different car). Paint the car of image 1 as a realistic, finely detailed painting in the style of image 2: keep image 1's car exactly, its body shape and proportions, its black grille, its rectangular headlights, its long flat bonnet and boot, its door mirrors and its plain black steel wheels with small chrome centre caps, in clean white paint; no light bar, no markings. Show it from the viewpoint of image 2: a front three-quarter view with the FRONT of the car at the LEFT of the frame and the rear at the right, the camera at about the height of the door handles, so the roof is seen nearly edge on. Do not mirror it. The light is image 2's: a calm dusk, a low warm sun far off to the left and a little behind the car, giving a soft warm glow along the front and the left edges of the car and cool soft shade on its side. The car stands on the plain light grey floor and throws one soft neutral dark grey shadow: deepest under the body and where each tyre touches the floor, spreading a short way to the right of the car and toward the viewer, no farther than half the car's height. All four tyres plainly rest on the floor. No other shadow, no second light. Headlights off. No badges, no logos, no emblems, no writing, a blank number plate. The whole car and its whole shadow are inside the frame with a margin all round; the car fills about two thirds of the frame's width."
+    },
+    {
+      "name": "car_tahu",
+      "out": "assets/generated/ui/cars2/tahu_cut.png",
+      "keep": "assets/generated/ui/cars2/tahu_floor.png",
+      "cutout": true,
+      "aspect_ratio": "16:9",
+      "what": "The car menu's cars painted in the picked concept's style, each standing on a plain floor with its own shadow (the welcome's method: tools/concepts/ground_shadow.swift lifts the shadow off): the Tahu",
+      "refs": [
+        "art/carmenu/out/car_tahu.png",
+        "assets/generated/ui/cars2/ref_hero.png"
+      ],
+      "style": "Output: one painted car standing on a perfectly flat, perfectly even light grey studio floor that fills the whole frame edge to edge: no horizon, no wall, no gradient, no vignette, no texture, no reflections, no platform, the same plain light grey everywhere except in the car's shadow. Realistic painting style as image 2. No text, no letters, no numbers, no UI, no watermark, no border.",
+      "prompt": "Image 1 is a simple render of a big white full-size SUV from our own game (ignore its glowing headlights and its dark background). Image 2 shows the painting style, the viewpoint and the light to use (ignore its turntable, its background and the car in it: it is a different car). Paint the car of image 1 as a realistic, finely detailed painting in the style of image 2: keep image 1's car exactly, its body shape and proportions, its tall upright body, its split chrome grille, its stacked headlights, its roof rack, its door mirrors and its silver wheels, in clean white paint with dark tinted glass. Show it from the viewpoint of image 2: a front three-quarter view with the FRONT of the car at the LEFT of the frame and the rear at the right, the camera at about the height of the door handles, so the roof is seen nearly edge on. Do not mirror it. The light is image 2's: a calm dusk, a low warm sun far off to the left and a little behind the car, giving a soft warm glow along the front and the left edges of the car and cool soft shade on its side. The car stands on the plain light grey floor and throws one soft neutral dark grey shadow: deepest under the body and where each tyre touches the floor, spreading a short way to the right of the car and toward the viewer, no farther than half the car's height. All four tyres plainly rest on the floor. No other shadow, no second light. Headlights off. No badges, no logos, no emblems, no writing, a blank number plate. The whole car and its whole shadow are inside the frame with a margin all round; the car fills about two thirds of the frame's width."
+    },
+    {
+      "name": "car_kruzer80",
+      "out": "assets/generated/ui/cars2/kruzer80_cut.png",
+      "keep": "assets/generated/ui/cars2/kruzer80_floor.png",
+      "cutout": true,
+      "aspect_ratio": "16:9",
+      "what": "The car menu's cars painted in the picked concept's style, each standing on a plain floor with its own shadow (the welcome's method: tools/concepts/ground_shadow.swift lifts the shadow off): the Kruzer 80",
+      "refs": [
+        "art/carmenu/out/car_kruzer80.png",
+        "assets/generated/ui/cars2/ref_hero.png"
+      ],
+      "style": "Output: one painted car standing on a perfectly flat, perfectly even light grey studio floor that fills the whole frame edge to edge: no horizon, no wall, no gradient, no vignette, no texture, no reflections, no platform, the same plain light grey everywhere except in the car's shadow. Realistic painting style as image 2. No text, no letters, no numbers, no UI, no watermark, no border.",
+      "prompt": "Image 1 is a simple render of a white, boxy, older off-road 4x4 station wagon, lifted on tall tyres from our own game (ignore its glowing headlights and its dark background). Image 2 shows the painting style, the viewpoint and the light to use (ignore its turntable, its background and the car in it: it is a different car). Paint the car of image 1 as a realistic, finely detailed painting in the style of image 2: keep image 1's car exactly, its body shape and proportions, its upright boxy body, its simple dark grille with rectangular headlights, its black bumper, the thin dark stripe along its side, its door mirrors and its black steel wheels with chunky tyres, in clean white paint. Show it from the viewpoint of image 2: a front three-quarter view with the FRONT of the car at the LEFT of the frame and the rear at the right, the camera at about the height of the door handles, so the roof is seen nearly edge on. Do not mirror it. The light is image 2's: a calm dusk, a low warm sun far off to the left and a little behind the car, giving a soft warm glow along the front and the left edges of the car and cool soft shade on its side. The car stands on the plain light grey floor and throws one soft neutral dark grey shadow: deepest under the body and where each tyre touches the floor, spreading a short way to the right of the car and toward the viewer, no farther than half the car's height. All four tyres plainly rest on the floor. No other shadow, no second light. Headlights off. No badges, no logos, no emblems, no writing, a blank number plate. The whole car and its whole shadow are inside the frame with a margin all round; the car fills about two thirds of the frame's width."
+    },
+    {
+      "name": "car_lekzas",
+      "out": "assets/generated/ui/cars2/lekzas_cut.png",
+      "keep": "assets/generated/ui/cars2/lekzas_floor.png",
+      "cutout": true,
+      "aspect_ratio": "16:9",
+      "what": "The car menu's cars painted in the picked concept's style, each standing on a plain floor with its own shadow (the welcome's method: tools/concepts/ground_shadow.swift lifts the shadow off): the Lekzas",
+      "refs": [
+        "art/carmenu/out/car_lekzas.png",
+        "assets/generated/ui/cars2/ref_hero.png"
+      ],
+      "style": "Output: one painted car standing on a perfectly flat, perfectly even light grey studio floor that fills the whole frame edge to edge: no horizon, no wall, no gradient, no vignette, no texture, no reflections, no platform, the same plain light grey everywhere except in the car's shadow. Realistic painting style as image 2. No text, no letters, no numbers, no UI, no watermark, no border.",
+      "prompt": "Image 1 is a simple render of a large luxury four-door sedan in champagne gold (a pale tan metallic) from our own game (ignore its glowing headlights and its dark background). Image 2 shows the painting style, the viewpoint and the light to use (ignore its turntable, its background and the car in it: it is a different car). Paint the car of image 1 as a realistic, finely detailed painting in the style of image 2: keep image 1's car exactly, its body shape and proportions, its upright chrome grille, its large headlight shapes, its long smooth body, its door mirrors and its silver multi-spoke wheels, in the same champagne gold paint, not white. Show it from the viewpoint of image 2: a front three-quarter view with the FRONT of the car at the LEFT of the frame and the rear at the right, the camera at about the height of the door handles, so the roof is seen nearly edge on. Do not mirror it. The light is image 2's: a calm dusk, a low warm sun far off to the left and a little behind the car, giving a soft warm glow along the front and the left edges of the car and cool soft shade on its side. The car stands on the plain light grey floor and throws one soft neutral dark grey shadow: deepest under the body and where each tyre touches the floor, spreading a short way to the right of the car and toward the viewer, no farther than half the car's height. All four tyres plainly rest on the floor. No other shadow, no second light. Headlights off. No badges, no logos, no emblems, no writing, a blank number plate. The whole car and its whole shadow are inside the frame with a margin all round; the car fills about two thirds of the frame's width."
+    },
+    {
+      "name": "car_kruzer300",
+      "out": "assets/generated/ui/cars2/kruzer300_cut.png",
+      "keep": "assets/generated/ui/cars2/kruzer300_floor.png",
+      "cutout": true,
+      "aspect_ratio": "16:9",
+      "what": "The car menu's cars painted in the picked concept's style, each standing on a plain floor with its own shadow (the welcome's method: tools/concepts/ground_shadow.swift lifts the shadow off): the Kruzer 300",
+      "refs": [
+        "art/carmenu/out/car_kruzer300.png",
+        "assets/generated/ui/cars2/ref_hero.png"
+      ],
+      "style": "Output: one painted car standing on a perfectly flat, perfectly even light grey studio floor that fills the whole frame edge to edge: no horizon, no wall, no gradient, no vignette, no texture, no reflections, no platform, the same plain light grey everywhere except in the car's shadow. Realistic painting style as image 2. No text, no letters, no numbers, no UI, no watermark, no border.",
+      "prompt": "Image 1 is a simple render of a big modern white SUV from our own game (ignore its glowing headlights and its dark background). Image 2 shows the painting style, the viewpoint and the light to use (ignore its turntable, its background and the car in it: it is a different car). Paint the car of image 1 as a realistic, finely detailed painting in the style of image 2: keep image 1's car exactly, its body shape and proportions, its tall body, its very large chrome grille of horizontal bars, its slim headlights, its roof rails, its door mirrors and its silver multi-spoke wheels, in clean white paint with dark tinted glass. Show it from the viewpoint of image 2: a front three-quarter view with the FRONT of the car at the LEFT of the frame and the rear at the right, the camera at about the height of the door handles, so the roof is seen nearly edge on. Do not mirror it. The light is image 2's: a calm dusk, a low warm sun far off to the left and a little behind the car, giving a soft warm glow along the front and the left edges of the car and cool soft shade on its side. The car stands on the plain light grey floor and throws one soft neutral dark grey shadow: deepest under the body and where each tyre touches the floor, spreading a short way to the right of the car and toward the viewer, no farther than half the car's height. All four tyres plainly rest on the floor. No other shadow, no second light. Headlights off. No badges, no logos, no emblems, no writing, a blank number plate. The whole car and its whole shadow are inside the frame with a margin all round; the car fills about two thirds of the frame's width."
+    },
+    {
+      "name": "car_batrol",
+      "out": "assets/generated/ui/cars2/batrol_cut.png",
+      "keep": "assets/generated/ui/cars2/batrol_floor.png",
+      "cutout": true,
+      "aspect_ratio": "16:9",
+      "what": "The car menu's cars painted in the picked concept's style, each standing on a plain floor with its own shadow (the welcome's method: tools/concepts/ground_shadow.swift lifts the shadow off): the Batrol",
+      "refs": [
+        "art/carmenu/out/car_batrol.png",
+        "assets/generated/ui/cars2/ref_hero.png"
+      ],
+      "style": "Output: one painted car standing on a perfectly flat, perfectly even light grey studio floor that fills the whole frame edge to edge: no horizon, no wall, no gradient, no vignette, no texture, no reflections, no platform, the same plain light grey everywhere except in the car's shadow. Realistic painting style as image 2. No text, no letters, no numbers, no UI, no watermark, no border.",
+      "prompt": "Image 1 is a simple render of a big, boxy white off-road SUV from our own game (ignore its glowing headlights and its dark background). Image 2 shows the painting style, the viewpoint and the light to use (ignore its turntable, its background and the car in it: it is a different car). Paint the car of image 1 as a realistic, finely detailed painting in the style of image 2: keep image 1's car exactly, its body shape and proportions, its tall upright body, its chrome grille with a thick centre bar, its square headlights, its sunroof, its door mirrors and its silver wheels, in clean white paint with dark tinted glass. Show it from the viewpoint of image 2: a front three-quarter view with the FRONT of the car at the LEFT of the frame and the rear at the right, the camera at about the height of the door handles, so the roof is seen nearly edge on. Do not mirror it. The light is image 2's: a calm dusk, a low warm sun far off to the left and a little behind the car, giving a soft warm glow along the front and the left edges of the car and cool soft shade on its side. The car stands on the plain light grey floor and throws one soft neutral dark grey shadow: deepest under the body and where each tyre touches the floor, spreading a short way to the right of the car and toward the viewer, no farther than half the car's height. All four tyres plainly rest on the floor. No other shadow, no second light. Headlights off. No badges, no logos, no emblems, no writing, a blank number plate. The whole car and its whole shadow are inside the frame with a margin all round; the car fills about two thirds of the frame's width."
+    }
+  ]
+}
