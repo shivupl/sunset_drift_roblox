@@ -889,15 +889,32 @@ The owner, 2026-11-11: "work more on the UI as a whole including garage, store .
 | bay.doors | z -4.8..-1.2 and -0.2..3.8 | Each doorway along the left wall. Read off the concept from the eye: the far door fills 30 to 40% of the screen's width, the near one 4 to 27%. |
 | bay.doorHeightM | 3.9 | The doorways' height (the ceiling is 6.05). |
 | bay.sky | 30 m out, 75 x 18 m, clear 0 / 0.15 / 0.85 | The evening outside: a glowing card with the sky painted over it. `clear` is how far the paint lets the glow through at the top, the middle and the horizon: higher is a brighter, whiter sky in the doors. `colors.skyGlow` is the glow. |
-| bay.streaks | along (0.594, 0.805), 4.6 and 6 m, clear 0.45 | The sun's streak on the floor inside each door: its way across the floor, how far each reaches, how see-through at the door (lower is a brighter streak). |
-| pendants | 0.5 over the car, 1.5 by the wall; `colors.lamp` 255,244,230 | Higher over the car flattens a white car; by the wall it lights the brick. `lamp` is the light's colour (the bulbs glow `bulb`). |
-| lights[1] (the far door's sun on the car) | 1.0 | The warm rim on the car's back and roof. |
-| lights[2] (the near door's sun on the floor) | 2.6 | The warm patch on the floor beside the car. |
-| lights[3] (the panel on the eye's side) | 0.4, white | The flank the screen shows. Higher flattens it. |
-| env.ambient | 108, 101, 94 | The room's own light, near neutral. Warmer and lower turns the whole room orange and dim. |
-| env.grade | brightness 0.03, contrast 0.12, saturation -0.04, tint 255,248,238 | The picture's finish. A warmer tint pushes the white car to peach. |
+| bay.streaks | none (was along (0.594, 0.805), 4.6 and 6 m, clear 0.45) | A painted streak of sun on the floor inside each door, for a look whose sun does not come in. Sundown's does since 2026-11-13 (`env.sun`), so it has none. |
+| env.sun | toM (-0.875, 0.277, 0.398); clockTime 8.32, latitude 84.5; brightness 1.7; colour 255,150,70; exposure -0.25 | **The view's own sun, through the doors** (below). `brightness` is how hard it lights what it reaches: at 3 the lit side of a white car was white. `color` is its orange. `exposure` is the whole picture's (the world's sunset is -0.3). `toM` is the way to the sun from the turntable; the hour and the latitude put it there. |
+| pendants | 0.3 over the car, 1.5 by the wall; `colors.lamp` 255,244,230 | Higher over the car flattens a white car (0.5 until 2026-11-13: the flank stood at 254 of 255); by the wall it lights the brick. `lamp` is the light's colour (the bulbs glow `bulb`). |
+| lights[1] (warm air from the far door) | 0.6 (1.0 before the sun) | Warm light round the car's back and roof. |
+| lights[2] (warm air from the near door) | 1.0 (2.6 before the sun) | Warm light on the floor beside the car. |
+| lights[3] (the panel on the eye's side) | 0.2, white (0.4 before) | The flank the screen shows. Higher flattens it. |
+| env.ambient | 88, 78, 70 (108, 101, 94 before) | The room's own light. Higher flattens the car and lights the brick from wall to wall; at 64/56/52 the floor in front of the car was black. |
+| env.grade | brightness 0, contrast 0.14, saturation -0.16, tint 255,240,224 | The picture's finish. Higher saturation turns the brick and the floor red under the evening's light. |
+| env.bloom / env.dof | 0.45, 20, 1.5 / far 0.16 | The glow round the doors and the lamps (0.8 / 24 / 1.1 bled the doors across the wall); how soft the room is behind the car. |
 | env.atmosphere | density 0, haze 0 | The world's haze while the view is open (the world's is 0.2 / 0.9). Above 0 the room fogs orange. |
-| colors.floor / brick | 150,146,140 / 150,92,66 | Grey concrete; lit warm brown brick. |
+| colors.floor / brick | 150,146,140 / 142,104,82 | Grey concrete; warm brown brick (150,92,66 came out three parts red to one green under the evening's light, the concept's two to one). |
+| colors.skyGlow | 232,138,84 | The evening in the doors: orange at the top to gold at the horizon. At 255,226,170 the doors were two white panels. |
+
+**The garage's sun (2026-11-13).** The owner, of the game beside the flow round's `garage_1_paint`: "continue to work on the lighting and stuff of the garage - you can see a clear difference here ... make sure it matches way more". The place's lighting is ShadowMap, where a lamp adds light to whatever is near it whichever way the surface faces: under lamps alone a car has no lit side and no shaded one, and a white car at Sundown's old levels was one flat white. Only the sun lights by the way a surface faces and casts shadows. So Sundown brings it in: while the view is open the client sets `Lighting.ClockTime` and `GeographicLatitude` so the sun stands outside the door wall, 16 degrees up and a little to the eye's side, with its own strength, colour and exposure (`GarageInterior.applyEnv`; `Sky.hold` keeps the player's sky from putting its hour back; all of it is restored on leaving). Its light comes through the two doorways, whose brick casts the shadows, crosses the floor under the car to the back and far walls, and gives the car a lit side, a shaded side and a shadow that turn with it on the turntable. The room's own light came down with it (the rows above).
+
+Measured on the emulated phone, a factory-white Kamri side on, by region of the capture against the concept (`assets/generated/ui/refs/current/emu/built_garage_sun.jpg`):
+
+| Region | Before (2026-11-12 values) | Now | Concept `garage_1_paint` |
+|---|---|---|---|
+| The car's flank | 254, 209, 157 at the first try, flat white in the owner's capture | 226, 178, 135 | 224, 163, 112 |
+| Floor in front of the car | 110, 67, 37 | 76, 48, 29 | 71, 53, 48 |
+| Back wall | 86, 22, 3 | 74, 24, 7 before the brick's new colour | 60, 32, 17 |
+
+(The "before" column's floor and wall are the first try with the sun in, not the 2026-11-12 look, which was not measured this way.)
+
+**Finding the hour and the latitude again** (they hold only while the garage faces the way it does in the world; in Studio the view warns if the sun stands more than about 5 degrees from `toM`): with the view open, in the Client datamodel, tick `SkyFree`, then sweep `Lighting.GeographicLatitude` over 60 to 90 and `Lighting.ClockTime` over 6 to 14 for the largest `Lighting:GetSunDirection():Dot(target)`, where `target` is `toM` taken through the garage's view frame (view-frame +x is world -z and +z is world +x as the garage stands now). A sun aimed further toward the eye than about half as far along the wall as into the room misses the near doorway. Not checked: the other looks under T (they have no `sun` and keep the player's sky), a PC window, Reduce Motion, the night sky option.
 | colors.ring / plate / foot | 96,92,90 / 70,66,64 / 44,41,40 | The turntable's three tones. |
 
 Seen in Studio's phone emulator on a factory-white Kamri (2026-11-12), first try against now:

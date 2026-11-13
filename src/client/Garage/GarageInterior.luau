@@ -19,6 +19,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GarageThemes = require(Shared:WaitForChild("GarageThemes"))
 local GarageConfig = require(Shared:WaitForChild("GarageConfig"))
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
+local Sky = require(script.Parent.Parent:WaitForChild("Sky"))
 
 local GarageInterior = {}
 
@@ -51,8 +52,13 @@ type ViewHidden = { transparency: number, castShadow: boolean, guis: { [SurfaceG
 local viewHidden: { [BasePart]: ViewHidden } = {}
 -- GarageView's: repaint the interior's painted-on light (bakedScale changed).
 local rebake: () -> () = function() end
-type EnvSaved = { ambient: Color3, sky: { [string]: any }?, bloom: { [string]: number }?, atmosphere: { density: number, haze: number }? }
+type SunSaved = { clockTime: number, latitude: number, brightness: number, color: Color3, exposure: number }
+type EnvSaved = { ambient: Color3, sky: { [string]: any }?, bloom: { [string]: number }?, atmosphere: { density: number, haze: number }?, sun: SunSaved? }
 local envSaved: EnvSaved? = nil
+-- A look's sun must stand within this of where its config says (the dot of
+-- the two ways, about 5 degrees), or Studio is told: the hour and latitude
+-- hold only while the garage faces the way it did when they were found.
+local SUN_TRUE = 0.996
 
 local function mps(): number
 	return ConfigLoader.current().units.metersPerStud
@@ -736,6 +742,9 @@ local function eveningSky(parent: Instance, t: GarageThemes.Theme, bay: GarageTh
 	-- bright at the door and gone by its end. (It starts square to the
 	-- light, so a corner of it lies outside the wall, on the sand.)
 	local st = bay.streaks
+	if not st then
+		return
+	end
 	local dir = Vector3.new(st.dir.X, 0, st.dir.Y)
 	for i, door in bay.doors do
 		local len = st.lengthM[i] or st.lengthM[#st.lengthM]
@@ -997,6 +1006,21 @@ local function bloomEffect(): BloomEffect?
 	return Lighting:FindFirstChildOfClass("BloomEffect")
 end
 
+-- The world's sun back, and the player's sky with it.
+local function restoreSun(s: EnvSaved)
+	local was = s.sun
+	if not was then
+		return
+	end
+	s.sun = nil
+	Lighting.GeographicLatitude = was.latitude
+	Lighting.ColorShift_Top = was.color
+	Lighting.ClockTime = was.clockTime
+	Lighting.Brightness = was.brightness
+	Lighting.ExposureCompensation = was.exposure
+	Sky.hold(false)
+end
+
 local function applyEnv()
 	local t = theme()
 	local env = t.env
@@ -1033,6 +1057,36 @@ local function applyEnv()
 	if air and wasAir then
 		local want = env.atmosphere or wasAir
 		air.Density, air.Haze = want.density, want.haze
+	end
+	-- The look's own sun, or the world's back (T may have come from a look
+	-- that had one).
+	local sun = env.sun
+	local kept: EnvSaved = saves :: EnvSaved
+	if sun then
+		if not kept.sun then
+			kept.sun = {
+				clockTime = Lighting.ClockTime,
+				latitude = Lighting.GeographicLatitude,
+				brightness = Lighting.Brightness,
+				color = Lighting.ColorShift_Top,
+				exposure = Lighting.ExposureCompensation,
+			}
+		end
+		Sky.hold(true)
+		Lighting.GeographicLatitude = sun.latitude
+		Lighting.ClockTime = sun.clockTime
+		Lighting.Brightness = sun.brightness
+		Lighting.ColorShift_Top = sun.color
+		Lighting.ExposureCompensation = sun.exposure
+		local g = current
+		if g and RunService:IsStudio() then
+			local to = g.viewFrame:VectorToObjectSpace(Lighting:GetSunDirection())
+			if to:Dot(sun.toM.Unit) < SUN_TRUE then
+				warn(`[Garage] the look's sun stands at {to}, not {sun.toM}: find its hour and latitude again (UI_SYSTEM.md "The garage's sun")`)
+			end
+		end
+	else
+		restoreSun(kept)
 	end
 	local box = GarageThemes.skies[env.sky]
 	if sky and box and skyReady[env.sky] then
@@ -1091,6 +1145,7 @@ local function clearEnv()
 	local s = envSaved
 	envSaved = nil
 	if s then
+		restoreSun(s)
 		Lighting.Ambient = s.ambient
 		local sky = Lighting:FindFirstChildOfClass("Sky")
 		if sky and s.sky then
@@ -1128,6 +1183,12 @@ end
 
 function GarageInterior.themeId(): string
 	return themeId
+end
+
+-- The look sets the view's exposure itself (a sun of its own): its lights
+-- are as its config says under either of the player's skies.
+function GarageInterior.ownsExposure(): boolean
+	return theme().env.sun ~= nil
 end
 
 -- The view's eye for this look, degrees round from the car's nose toward

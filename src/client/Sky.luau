@@ -42,8 +42,12 @@ local function free(): boolean
 	return RunService:IsStudio() and Players.LocalPlayer:GetAttribute(FREE_ATTRIBUTE) == true
 end
 
+-- A view that sets the hour and the exposure itself (the garage's, with a
+-- look that has a sun of its own) holds this off while it is open.
+local held = false
+
 local function apply()
-	if free() then
+	if free() or held then
 		return
 	end
 	local hour = PaintLooks.sunClockTime(Players.LocalPlayer:GetAttribute(PaintLooks.ATTRIBUTE), chosen.id) or chosen.clockTime
@@ -69,6 +73,15 @@ end
 
 function Sky.current(): string
 	return chosen.id
+end
+
+-- `on`: Lighting's hour, brightness and exposure are another's until it is
+-- let go, when the player's choice is put back.
+function Sky.hold(on: boolean)
+	held = on
+	if not on then
+		apply()
+	end
 end
 
 -- The player picked this option in the menu.

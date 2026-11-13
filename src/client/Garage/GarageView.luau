@@ -479,6 +479,9 @@ end
 -- The view lights' brightness factor under the player's sky option (see
 -- GarageConfig.aimHeightM's note): the same exposure on the car whichever sky.
 local function exposureScale(): number
+	if GarageInterior.ownsExposure() then
+		return 1
+	end
 	local base = SkyConfig.resolve(nil).exposureCompensation
 	local chosen = SkyConfig.resolve(Sky.current()).exposureCompensation
 	return 2 ^ (base - chosen)
