@@ -152,6 +152,13 @@ def run_job(job: dict, defaults: dict, tok: str) -> tuple[dict, str, str]:
     pred = request("POST", f"{API}/models/{owner}/{name}/predictions", tok, body, wait=True)
     url = wait_for(pred, job["name"], tok)
     ids = pred["id"]
+    if job.get("keep"):
+        # The picture as painted, kept beside its cut-out (a car's shadow is
+        # read off the floor it was painted on: tools/concepts/ground_shadow.swift).
+        keep = ROOT / job["keep"]
+        keep.parent.mkdir(parents=True, exist_ok=True)
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": USER_AGENT}), timeout=120) as r:
+            keep.write_bytes(r.read())
     if job.get("cutout"):
         # Background removal after (the brief): the first output's URL goes
         # straight to the remover, so nothing is uploaded from here.

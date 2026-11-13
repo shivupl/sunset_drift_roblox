@@ -962,12 +962,18 @@ washed cards, the slanted action).
    its headlights come on and its starter is heard (the shared starter sound
    at 0.55 of its drive volume); the others dim to 0.82. Taken, the other
    two pull away along their lanes, fading out past half way, and the
-   player's stands alone. Sand blows low across the road. Each car throws
-   its own shadow, drawn from its outline (`tools/concepts/shadow.swift`:
-   the outline dropped under the car as a dark rim on every lower edge, and
-   laid long across the road away from the sun); soft ellipses left the
-   cars looking pasted on ("make sure they actually kind of look like
-   they're on the road a bit more"). Parked, a car is still: the layers
+   player's stands alone. Sand blows low across the road. Each car stands
+   on its own painted shadow: it was painted standing on a plain grey floor
+   under the scene's low sun (`tools/concepts/welcome_ground_jobs.json`),
+   and `tools/concepts/ground_shadow.swift` lifts whatever is darker than
+   that floor outside the car into a black layer with that darkness as its
+   alpha (the tyres' contact, the dark under the body, the long shadow away
+   from the sun), read clear of the cut-out's soft edge so it does not line
+   the roof. Two drawn kinds came first and neither read as a car on the
+   road: soft ellipses ("make sure they actually kind of look like they're
+   on the road a bit more"), then the car's outline dropped under it and
+   laid flat ("still doesnt look like actually realistic enought you added
+   some wierd ass shaddow under the car"). Parked, a car is still: the layers
    drifted slowly against each other in the first build, which read as the
    cars "randomly inching left to right", and that is gone. Nothing
    sparkles or flashes. Under Reduce Motion the cars stand parked; if the

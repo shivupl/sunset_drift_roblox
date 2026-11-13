@@ -77,21 +77,40 @@ Make.art = {
 	-- The same scene as moving layers (the owner, 2026-11-12: "see if there
 	-- is a way you can make dynamic ... a mix of different/sepperated images
 	-- and physical stuff"; tools/concepts/welcome_layers_jobs.json): the
-	-- road with no cars on it, in two halves, and each starter cut out on
-	-- its own (trimmed to its outline: its size; `lamps`: its headlights as
-	-- shares of that; `shadow`: its shadow on the road, drawn from its own
-	-- outline by tools/concepts/shadow.swift, whose box welcomeShadow gives
-	-- in the car's width and height), in ShopConfig.starters' order.
-	-- The shadow picture's box: from `x` of the car's width left of it and
-	-- `y` of its height down, `pad` of its width past each end and `reach` of
-	-- its height to the right, `h` of its height tall (shadow.swift's own).
-	welcomeShadow = { x = -0.06, y = 0, pad = 0.06, reach = 0.85, h = 1.26 },
+	-- road with no cars on it, in two halves, and each starter on its own,
+	-- in ShopConfig.starters' order. Each car was painted standing on a plain
+	-- floor under the scene's low sun (welcome_ground_jobs.json) and is two
+	-- pictures: `image`, the car cut out and trimmed to its outline (`size`;
+	-- `lamps`: its headlights as shares of that), and `shadow`, its own
+	-- painted shadow lifted off that floor (tools/concepts/
+	-- ground_shadow.swift), whose box `shadowBox` gives in the car's width
+	-- and height from the car's top left corner. The shadows were first soft
+	-- ellipses, then drawn from each car's outline; neither read as a car
+	-- standing on the road (the owner, twice, 2026-11-12).
 	welcomeBgLeft = "rbxassetid://114959496240262",
 	welcomeBgRight = "rbxassetid://76744432018239",
 	welcomeCars = {
-		{ image = "rbxassetid://94421507834443", shadow = "rbxassetid://96969683259013", size = Vector2.new(900, 554), lamps = { Vector2.new(0.55, 0.6), Vector2.new(0.93, 0.51) } },
-		{ image = "rbxassetid://125720063253414", shadow = "rbxassetid://101950035922495", size = Vector2.new(900, 465), lamps = { Vector2.new(0.7, 0.59), Vector2.new(0.94, 0.54) } },
-		{ image = "rbxassetid://138872411624076", shadow = "rbxassetid://100769953447470", size = Vector2.new(900, 423), lamps = { Vector2.new(0.73, 0.555), Vector2.new(0.945, 0.58) } },
+		{
+			image = "rbxassetid://117270272110990",
+			size = Vector2.new(774, 454),
+			lamps = { Vector2.new(0.562, 0.6), Vector2.new(0.959, 0.518) },
+			shadow = "rbxassetid://121641671572192",
+			shadowBox = { x = 0, y = 0.6476, w = 1.4419, h = 0.6013 },
+		},
+		{
+			image = "rbxassetid://118283225819925",
+			size = Vector2.new(900, 436),
+			lamps = { Vector2.new(0.718, 0.609), Vector2.new(0.975, 0.545) },
+			shadow = "rbxassetid://109743661084389",
+			shadowBox = { x = 0, y = 0.6614, w = 1.3469, h = 0.525 },
+		},
+		{
+			image = "rbxassetid://120800390432570",
+			size = Vector2.new(900, 389),
+			lamps = { Vector2.new(0.756, 0.556), Vector2.new(0.976, 0.52) },
+			shadow = "rbxassetid://78113208194883",
+			shadowBox = { x = 0, y = 0.7005, w = 1.3107, h = 0.5652 },
+		},
 	},
 	-- The garage's category icons, one sheet of 128 px cells in the order of
 	-- Garage/Looks/Parts.ICON (a tab's `icon` is its cell): white, tinted.

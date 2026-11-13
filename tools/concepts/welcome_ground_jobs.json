@@ -1,0 +1,50 @@
+{
+  "defaults": {
+    "model": "google/nano-banana-2.1",
+    "resolution": "1K",
+    "aspect_ratio": "16:9",
+    "refs_note": "REFERENCE IMAGE. Image 1 is one car from our own game's welcome screen, cut out of its scene (ignore the plain background behind it).",
+    "style": "Output: one painted car standing on a perfectly flat, perfectly even light grey studio floor that fills the whole frame edge to edge: no horizon, no wall, no gradient, no vignette, no texture, no reflections, the same plain light grey everywhere except in the car's shadow. Same painting style as image 1. No text, no letters, no numbers, no UI, no watermark, no border."
+  },
+  "jobs": [
+    {
+      "name": "ground_car1",
+      "out": "assets/generated/ui/welcome/ground/car1_cut.png",
+      "keep": "assets/generated/ui/welcome/ground/car1_floor.png",
+      "cutout": true,
+      "aspect_ratio": "16:9",
+      "what": "The welcome's Kamri painted standing on a plain floor with its own shadow, kept whole and cut out (the owner, 2026-11-12, of the shadows drawn from the outline: 'still doesnt look like actually realistic enought you added some wierd ass shaddow under the car'): the shadow is lifted off the floor as a layer",
+      "refs": [
+        "assets/generated/ui/welcome/layers/final/car1.png"
+      ],
+      "style": "Output: one painted car standing on a perfectly flat, perfectly even light grey studio floor that fills the whole frame edge to edge: no horizon, no wall, no gradient, no vignette, no texture, no reflections, the same plain light grey everywhere except in the car's shadow. Same painting style as image 1. No text, no letters, no numbers, no UI, no watermark, no border.",
+      "prompt": "Image 1 is a white sedan. Paint that same car again, unchanged: the same body, grille, headlights, sunroof and wheels, from exactly the same front three-quarter angle, its front toward the right of the frame, in the same warm low sunlight. It stands on the plain light grey floor. A low warm sun is far off to the left and a little behind the car, so the car throws one long soft shadow across the floor toward the right and slightly toward the viewer, about as long as the car is tall. Under the car the floor is in deep shadow, darkest where each of the tyres touches it, and all four tyres plainly rest on the floor. The shadow is a neutral dark grey with soft edges; there is no other shadow, no second light. Headlights off. No badges, no logos, a blank number plate. The whole car and its whole shadow are inside the frame with a margin all round, the car in the left two thirds of the frame."
+    },
+    {
+      "name": "ground_car2",
+      "out": "assets/generated/ui/welcome/ground/car2_cut.png",
+      "keep": "assets/generated/ui/welcome/ground/car2_floor.png",
+      "cutout": true,
+      "aspect_ratio": "16:9",
+      "what": "The welcome's Sonatta painted standing on a plain floor with its own shadow, kept whole and cut out (the owner, 2026-11-12, of the shadows drawn from the outline: 'still doesnt look like actually realistic enought you added some wierd ass shaddow under the car'): the shadow is lifted off the floor as a layer",
+      "refs": [
+        "assets/generated/ui/welcome/layers/final/car2.png"
+      ],
+      "style": "Output: one painted car standing on a perfectly flat, perfectly even light grey studio floor that fills the whole frame edge to edge: no horizon, no wall, no gradient, no vignette, no texture, no reflections, the same plain light grey everywhere except in the car's shadow. Same painting style as image 1. No text, no letters, no numbers, no UI, no watermark, no border.",
+      "prompt": "Image 1 is a white sedan. Paint that same car again, unchanged: the same body, grille, headlights, sunroof and wheels, from exactly the same front three-quarter angle, its front toward the right of the frame, in the same warm low sunlight. It has a dark mesh grille. It stands on the plain light grey floor. A low warm sun is far off to the left and a little behind the car, so the car throws one long soft shadow across the floor toward the right and slightly toward the viewer, about as long as the car is tall. Under the car the floor is in deep shadow, darkest where each of the tyres touches it, and all four tyres plainly rest on the floor. The shadow is a neutral dark grey with soft edges; there is no other shadow, no second light. Headlights off. No badges, no logos, a blank number plate. The whole car and its whole shadow are inside the frame with a margin all round, the car in the left two thirds of the frame."
+    },
+    {
+      "name": "ground_car3",
+      "out": "assets/generated/ui/welcome/ground/car3_cut.png",
+      "keep": "assets/generated/ui/welcome/ground/car3_floor.png",
+      "cutout": true,
+      "aspect_ratio": "16:9",
+      "what": "The welcome's Akord painted standing on a plain floor with its own shadow, kept whole and cut out (the owner, 2026-11-12, of the shadows drawn from the outline: 'still doesnt look like actually realistic enought you added some wierd ass shaddow under the car'): the shadow is lifted off the floor as a layer",
+      "refs": [
+        "assets/generated/ui/welcome/layers/final/car3.png"
+      ],
+      "style": "Output: one painted car standing on a perfectly flat, perfectly even light grey studio floor that fills the whole frame edge to edge: no horizon, no wall, no gradient, no vignette, no texture, no reflections, the same plain light grey everywhere except in the car's shadow. Same painting style as image 1. No text, no letters, no numbers, no UI, no watermark, no border.",
+      "prompt": "Image 1 is a white sedan. Paint that same car again, unchanged: the same body, grille, headlights, sunroof and wheels, from exactly the same front three-quarter angle, its front toward the right of the frame, in the same warm low sunlight. It has a chrome bar grille. It stands on the plain light grey floor. A low warm sun is far off to the left and a little behind the car, so the car throws one long soft shadow across the floor toward the right and slightly toward the viewer, about as long as the car is tall. Under the car the floor is in deep shadow, darkest where each of the tyres touches it, and all four tyres plainly rest on the floor. The shadow is a neutral dark grey with soft edges; there is no other shadow, no second light. Headlights off. No badges, no logos, a blank number plate. The whole car and its whole shadow are inside the frame with a margin all round, the car in the left two thirds of the frame."
+    }
+  ]
+}

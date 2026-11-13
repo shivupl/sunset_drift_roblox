@@ -24,10 +24,12 @@
 --             light the road ahead, its starter is heard; the others dim;
 --   leaves    when another is taken: it pulls away along its lane, past the
 --             screen's edge, and the player's stands alone.
--- Sand blows low across the road behind them, and each car throws its own
--- shadow on it (drawn from its outline: a soft ellipse under each read as a
--- car pasted on the picture; the owner: "make sure they actually kind of
--- look like they're on the road a bit more"). Parked, a car stands still:
+-- Sand blows low across the road behind them, and each car stands on its
+-- own painted shadow (Make.art.welcomeCars: the car was painted on a plain
+-- floor under the scene's sun and its shadow lifted off that floor; the
+-- owner, of two drawn kinds before it: "make sure they actually kind of
+-- look like they're on the road a bit more", then "still doesnt look like
+-- actually realistic enought"). Parked, a car stands still:
 -- the layers drifted slowly against each other at first, which read as the
 -- cars "randomly inching left to right" (the owner, 2026-11-12), so that
 -- went. What a car does is what a car does: nothing sparkles
@@ -150,8 +152,6 @@ local SIZE = {
 --     as it pulls away, and the share of the way from which it fades out
 --     (the nearest car grows toward the camera and never clears the screen's
 --     edge, so a car that only ran to the edge popped out in sight).
---   tint      the cut-out cars are a cooler white than the painted road's
---     light: each is tinted this.
 --   wisps     sand blowing low across the road: how many, reference pixels a
 --     second, how see-through.
 --   puff      dust off the tyres as a car stops or pulls away: how many, how
@@ -173,7 +173,6 @@ local LIVE = {
 	leaveSeconds = 1.1,
 	squat = 0.9,
 	fadeFrom = 0.5,
-	tint = Color3.fromRGB(255, 244, 230),
 	wisps = { count = 3, speed = 46, clear = 0.9 },
 	puff = { count = 3, seconds = 0.7, clear = 0.62 },
 }
@@ -295,12 +294,13 @@ function WelcomeCars.build(model: Model): Built
 		local holder = Make.frame(stage, "Body_" .. car.id)
 		holder.AnchorPoint = Vector2.new(0.5, 1)
 		holder.ZIndex = 10 - i
-		-- Its shadow, its own outline's: pressed dark under it and thrown
-		-- long across the road away from the sun (Make.art.welcomeShadow).
-		local box = Make.art.welcomeShadow
+		-- Its own painted shadow, lifted off the floor it was painted on
+		-- (Make.art.welcomeCars): dark where the tyres touch and under the
+		-- body, long across the road away from the sun.
+		local shadowBox = cut.shadowBox
 		local shadow = Make.image(holder, "Shadow", cut.shadow)
-		shadow.Position = UDim2.fromScale(box.x, box.y)
-		shadow.Size = UDim2.fromScale(1 + 2 * box.pad + box.reach * cut.size.Y / cut.size.X, box.h)
+		shadow.Position = UDim2.fromScale(shadowBox.x, shadowBox.y)
+		shadow.Size = UDim2.fromScale(shadowBox.w, shadowBox.h)
 		-- The light its lamps throw on the road ahead (it faces the near
 		-- right), under the car.
 		local pool = Make.image(holder, "Pool", Make.art.spot, LAMP_COLOR, 1)
@@ -418,7 +418,7 @@ function WelcomeCars.build(model: Model): Built
 			c.holder.Size = UDim2.fromOffset(w, w / c.aspect)
 			c.image.Rotation = pitch
 			local shade = 1 - (1 - LIVE.shade) * c.dim
-			c.image.ImageColor3 = Color3.new(LIVE.tint.R * shade, LIVE.tint.G * shade, LIVE.tint.B * shade)
+			c.image.ImageColor3 = Color3.new(shade, shade, shade)
 			for n, lamp in c.lamps do
 				lamp.ImageTransparency = 1 - (1 - LIVE.lamp.on) * c.lights * (if n == 1 then 1 else 0.8)
 			end
