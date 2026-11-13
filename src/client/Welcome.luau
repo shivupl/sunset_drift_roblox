@@ -71,6 +71,10 @@ local REVEAL_SECONDS = 1.6
 -- The starter step's older look, the cards in the panel, when the
 -- LocalPlayer has this attribute set to "cards"; unset, the painted scene.
 local CARS_ATTRIBUTE = "WelcomeCars"
+-- A picked starter is heard starting (the shared starter sound of
+-- CarConfig.effects.engineAudio), at this share of its volume in a drive:
+-- it is a menu's answer, not a car you are sitting in.
+local STARTER_GAIN = 0.55
 
 -- Each style's plate on its card.
 local SAMPLES: { [string]: string } = {
@@ -436,6 +440,12 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 		holder.Visible = false
 		local chosen: string? = nil
 		local working = false
+		local audio = ConfigLoader.current().effects.engineAudio
+		local starter = Instance.new("Sound")
+		starter.Name = "Starter"
+		starter.SoundId = audio.startSoundId
+		starter.Volume = audio.startVolume * STARTER_GAIN
+		starter.Parent = gui
 		local scene: WelcomeCars.Built
 		scene = WelcomeCars.build({
 			touch = touch,
@@ -452,6 +462,9 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 				end
 				GarageSounds.play("tap")
 				chosen = id
+				starter:Stop()
+				starter.TimePosition = 0
+				starter:Play()
 				scene.paint(false, "")
 			end,
 			act = function()
@@ -951,7 +964,23 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 	elseif player:GetAttribute(CARS_ATTRIBUTE) == "cards" then
 		carStep()
 	else
-		carScene()
+		-- A scene that cannot be built must not keep a new player out of the
+		-- game: the cards in the panel are drawn in its place.
+		local ok, err = pcall(function(): any
+			carScene()
+			return nil
+		end)
+		if not ok then
+			warn(`[Welcome] the starter scene failed, drawing the cards: {err}`)
+			sceneUp = nil
+			local pg = player:FindFirstChildOfClass("PlayerGui")
+			local stray = if pg then pg:FindFirstChild("HajwalaWelcomeScene") else nil
+			if stray then
+				stray:Destroy()
+			end
+			holder.Visible = true
+			carStep()
+		end
 	end
 end
 

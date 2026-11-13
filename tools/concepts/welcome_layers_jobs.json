@@ -1,0 +1,56 @@
+{
+  "defaults": {
+    "model": "google/nano-banana-2.1",
+    "resolution": "1K",
+    "aspect_ratio": "16:9",
+    "refs_note": "REFERENCE IMAGE. Image 1 is a painting from our own game's welcome screen.",
+    "style": "Output: one painted illustration in the same painting style as image 1. No text, no letters, no numbers, no UI, no watermark, no border."
+  },
+  "jobs": [
+    {
+      "name": "layers_bg",
+      "out": "assets/generated/ui/welcome/layers/bg.png",
+      "what": "The welcome as moving layers (the owner, 2026-11-12: 'see if there is a way you can make dynamic ... a mix of different/sepperated images and physical stuff'): the scene with no cars, to stand behind three separate car images",
+      "refs": [
+        "assets/generated/ui/welcome/plate.png"
+      ],
+      "prompt": "Repaint image 1 exactly as it is, the same size and framing, but with the three cars taken away and their long shadows on the road taken away too. Where they stood, continue what is behind them: the dark empty highway with its white edge line and lane lines, the far carriageway, the pale dunes on the horizon, the warm low sun at the far left, the rippled sand at the bottom left corner. Nothing else changes. The road is empty: no cars, no people, no objects on it."
+    },
+    {
+      "name": "layers_car1",
+      "out": "assets/generated/ui/welcome/layers/car1.png",
+      "cutout": true,
+      "what": "The welcome as moving layers: the Kamri alone, cut out",
+      "aspect_ratio": "3:2",
+      "refs": [
+        "assets/generated/ui/picks/welcome_car1.png"
+      ],
+      "style": "Output: one painted car alone on a plain flat mid-grey background, in the same painting style as image 1. No text, no letters, no numbers, no UI, no watermark, no border, no road, no scenery, no shadow on the ground.",
+      "prompt": "Paint the white sedan of image 1 again, alone and complete: the same car, the same body shape, grille, headlights, sunroof and wheels, seen from exactly the same front three-quarter angle and height, lit by the same warm low sunlight from the left with the same warm glow along its left side. Headlights off. No badges, no logos, a blank number plate. The whole car is in the frame with a small margin all round, and fills most of the frame."
+    },
+    {
+      "name": "layers_car2",
+      "out": "assets/generated/ui/welcome/layers/car2.png",
+      "cutout": true,
+      "what": "The welcome as moving layers: the Sonatta alone, cut out",
+      "aspect_ratio": "3:2",
+      "refs": [
+        "assets/generated/ui/picks/welcome_car2.png"
+      ],
+      "style": "Output: one painted car alone on a plain flat mid-grey background, in the same painting style as image 1. No text, no letters, no numbers, no UI, no watermark, no border, no road, no scenery, no shadow on the ground.",
+      "prompt": "Image 1 shows a white sedan in the middle of the picture; the bonnet of another car hides its rear corner at the left edge, ignore that other car. Paint the middle sedan again, alone and complete, its hidden rear corner finished to match: the same car, the same body shape, dark mesh grille, headlights, sunroof and wheels, seen from exactly the same front three-quarter angle and height, lit by the same warm low sunlight from the left. Headlights off. No badges, no logos, a blank number plate. The whole car is in the frame with a small margin all round, and fills most of the frame."
+    },
+    {
+      "name": "layers_car3",
+      "out": "assets/generated/ui/welcome/layers/car3.png",
+      "cutout": true,
+      "what": "The welcome as moving layers: the Akord alone, cut out (retake: the first came back mirrored)",
+      "aspect_ratio": "3:2",
+      "refs": [
+        "assets/generated/ui/picks/welcome_car3.png"
+      ],
+      "style": "Output: one painted car alone on a plain flat mid-grey background, in the same painting style as image 1. No text, no letters, no numbers, no UI, no watermark, no border, no road, no scenery, no shadow on the ground.",
+      "prompt": "Image 1 shows a white sedan in the middle of the picture, its front pointing toward the right of the picture; part of another car hides its rear corner at the left edge, ignore that other car. Paint the middle sedan again, alone and complete, its hidden rear corner finished to match. It must face the same way as in image 1: the front of the car, with the grille and headlights, at the RIGHT of your frame, the boot at the left, the driver's side toward the viewer. Do not mirror it. The same car, the same body shape, chrome bar grille, headlights, sunroof and wheels, seen from exactly the same front three-quarter angle and height, lit by the same warm low sunlight coming from the left, so its rear and side carry the warm glow. Headlights off. No badges, no logos, a blank number plate. The whole car is in the frame with a small margin all round, and fills most of the frame."
+    }
+  ]
+}

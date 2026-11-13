@@ -1,0 +1,65 @@
+{
+  "defaults": {
+    "model": "google/nano-banana-2.1",
+    "resolution": "1K",
+    "aspect_ratio": "21:9",
+    "refs_note": "REFERENCE IMAGE. Image 1 is this game's welcome screen as built today, on a landscape phone.",
+    "style": "Output: one polished UI screenshot of this same screen of 'Hajwala', a mobile game about Saudi highway drifting at sunset, on a landscape phone: sharp and readable. Shapes lean: labels and buttons are slanted blocks with softly rounded corners, in smoked dusk-violet glass with a thin sand-gold hairline along the top edge. What is picked is a warm cream block with dark lettering. There is exactly one sunset-orange button, the main action. Lettering is bold condensed italic capitals in warm cream. No neon, no sparkles, no lens flares, no glowing outlines; no small descriptive text, taglines or hints; no Arabic text; no badges or logos on the cars."
+  },
+  "jobs": [
+    {
+      "name": "wb_A_small_tags",
+      "out": "assets/generated/ui/screens/welcome_buttons/wb_A_small_tags.png",
+      "what": "Welcome, smaller ways to present the car names and the action (the owner, 2026-11-12: 'for the way the big buttons are presented, need more options they look too huge rn'): A, the same tags at half the size",
+      "refs": [
+        "assets/generated/ui/refs/current/emu/built_welcome_pick.jpg"
+      ],
+      "prompt": "Keep image 1's scene exactly as it is: the same three white cars in the same places on the highway shoulder at sunset, the same dunes and sun, the same title block CHOOSE YOUR STARTER CAR at the top, the same phone screen. Change ONLY how the three cars' names (KAMRI, SONATTA, AKORD, each with a small FWD mark) and the one action button are presented. In image 1 those name plates and the orange button are too big and heavy: they cover the road and crowd the cars. Make them clearly smaller and lighter, so the cars are the stars. The Kamri is the picked car and the action reads DRIVE KAMRI. The same slanted name tags as image 1, in the same places just under each car's front, but about half as wide and half as tall, each no wider than a third of its car. The picked one is cream. The orange DRIVE KAMRI button stays bottom right at about 60 percent of its size in image 1."
+    },
+    {
+      "name": "wb_B_roof_pins",
+      "out": "assets/generated/ui/screens/welcome_buttons/wb_B_roof_pins.png",
+      "what": "Welcome, smaller ways to present the car names and the action (the owner, 2026-11-12: 'for the way the big buttons are presented, need more options they look too huge rn'): B, small pins over the roofs",
+      "refs": [
+        "assets/generated/ui/refs/current/emu/built_welcome_pick.jpg"
+      ],
+      "prompt": "Keep image 1's scene exactly as it is: the same three white cars in the same places on the highway shoulder at sunset, the same dunes and sun, the same title block CHOOSE YOUR STARTER CAR at the top, the same phone screen. Change ONLY how the three cars' names (KAMRI, SONATTA, AKORD, each with a small FWD mark) and the one action button are presented. In image 1 those name plates and the orange button are too big and heavy: they cover the road and crowd the cars. Make them clearly smaller and lighter, so the cars are the stars. The Kamri is the picked car and the action reads DRIVE KAMRI. No blocks under the cars. Instead a small slanted label floats just above each car's roof, joined to the car by a short thin line like a map pin: the name in small capitals with the tiny FWD mark beside it. The picked car's pin is cream, the others dark glass. The road under the cars is left clear. The orange DRIVE KAMRI button is compact, bottom right."
+    },
+    {
+      "name": "wb_C_bottom_dock",
+      "out": "assets/generated/ui/screens/welcome_buttons/wb_C_bottom_dock.png",
+      "what": "Welcome, smaller ways to present the car names and the action (the owner, 2026-11-12: 'for the way the big buttons are presented, need more options they look too huge rn'): C, one slim dock along the bottom",
+      "refs": [
+        "assets/generated/ui/refs/current/emu/built_welcome_pick.jpg"
+      ],
+      "prompt": "Keep image 1's scene exactly as it is: the same three white cars in the same places on the highway shoulder at sunset, the same dunes and sun, the same title block CHOOSE YOUR STARTER CAR at the top, the same phone screen. Change ONLY how the three cars' names (KAMRI, SONATTA, AKORD, each with a small FWD mark) and the one action button are presented. In image 1 those name plates and the orange button are too big and heavy: they cover the road and crowd the cars. Make them clearly smaller and lighter, so the cars are the stars. The Kamri is the picked car and the action reads DRIVE KAMRI. No labels on or under the cars at all. One slim bar runs along the bottom of the screen, about a tenth of the screen's height: three slanted segments side by side reading KAMRI, SONATTA, AKORD, each with a tiny FWD mark, the picked segment cream; and at the bar's right end, joined to it, the orange DRIVE KAMRI button the same height as the bar. A small gold chevron on the road in front of the picked car shows which one it is."
+    },
+    {
+      "name": "wb_D_bare_words",
+      "out": "assets/generated/ui/screens/welcome_buttons/wb_D_bare_words.png",
+      "what": "Welcome, smaller ways to present the car names and the action (the owner, 2026-11-12: 'for the way the big buttons are presented, need more options they look too huge rn'): D, bare words with a gold underline",
+      "refs": [
+        "assets/generated/ui/refs/current/emu/built_welcome_pick.jpg"
+      ],
+      "prompt": "Keep image 1's scene exactly as it is: the same three white cars in the same places on the highway shoulder at sunset, the same dunes and sun, the same title block CHOOSE YOUR STARTER CAR at the top, the same phone screen. Change ONLY how the three cars' names (KAMRI, SONATTA, AKORD, each with a small FWD mark) and the one action button are presented. In image 1 those name plates and the orange button are too big and heavy: they cover the road and crowd the cars. Make them clearly smaller and lighter, so the cars are the stars. The Kamri is the picked car and the action reads DRIVE KAMRI. No blocks behind the names. Each car's name is written in bold italic capitals directly over the road just under the car, small, with a short sand-gold underline and the tiny FWD mark after it. Only the picked car's name sits on a small cream block. The orange DRIVE KAMRI button is compact, bottom right."
+    },
+    {
+      "name": "wb_E_number_plates",
+      "out": "assets/generated/ui/screens/welcome_buttons/wb_E_number_plates.png",
+      "what": "Welcome, smaller ways to present the car names and the action (the owner, 2026-11-12: 'for the way the big buttons are presented, need more options they look too huge rn'): E, names as small number plates",
+      "refs": [
+        "assets/generated/ui/refs/current/emu/built_welcome_pick.jpg"
+      ],
+      "prompt": "Keep image 1's scene exactly as it is: the same three white cars in the same places on the highway shoulder at sunset, the same dunes and sun, the same title block CHOOSE YOUR STARTER CAR at the top, the same phone screen. Change ONLY how the three cars' names (KAMRI, SONATTA, AKORD, each with a small FWD mark) and the one action button are presented. In image 1 those name plates and the orange button are too big and heavy: they cover the road and crowd the cars. Make them clearly smaller and lighter, so the cars are the stars. The Kamri is the picked car and the action reads DRIVE KAMRI. Each car's name is shown on a small licence plate, the size of a real number plate relative to its car: a white rectangular pressed-metal plate with a thin dark border and dark embossed capitals, standing on the road just in front of the car's bumper, slightly tilted with the ground. The picked car's plate has a gold border. The tiny FWD mark is a small chip at the plate's corner. The orange DRIVE KAMRI button is compact, bottom right."
+    },
+    {
+      "name": "wb_F_side_list",
+      "out": "assets/generated/ui/screens/welcome_buttons/wb_F_side_list.png",
+      "what": "Welcome, smaller ways to present the car names and the action (the owner, 2026-11-12: 'for the way the big buttons are presented, need more options they look too huge rn'): F, a slim list down the right edge",
+      "refs": [
+        "assets/generated/ui/refs/current/emu/built_welcome_pick.jpg"
+      ],
+      "prompt": "Keep image 1's scene exactly as it is: the same three white cars in the same places on the highway shoulder at sunset, the same dunes and sun, the same title block CHOOSE YOUR STARTER CAR at the top, the same phone screen. Change ONLY how the three cars' names (KAMRI, SONATTA, AKORD, each with a small FWD mark) and the one action button are presented. In image 1 those name plates and the orange button are too big and heavy: they cover the road and crowd the cars. Make them clearly smaller and lighter, so the cars are the stars. The Kamri is the picked car and the action reads DRIVE KAMRI. No labels on or under the cars. A slim column sits at the right edge of the screen, about a fifth of the screen's width: three short slanted rows stacked, KAMRI, SONATTA, AKORD, each with a tiny FWD mark, the picked row cream; under them, the same width, the orange DRIVE button. A small gold chevron above the picked car's roof shows which one it is."
+    }
+  ]
+}

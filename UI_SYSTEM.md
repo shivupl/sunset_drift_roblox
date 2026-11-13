@@ -949,6 +949,31 @@ washed cards, the slanted action).
    LocalPlayer attribute `WelcomeCars = "cards"` draws the step as it was.
    On the emulated phone: the title's block 561 x 76 reference pixels, a
    plate 211 x 56 (the nearest car's 244), the action 278 x 62.
+   **The scene moves** (the owner, the same day, of the one still picture:
+   "see if there is a way you can make dynamic ... a mix of
+   different/sepperated images and physical stuff maybe"; then, seeing it,
+   "wow ok that looks great"). It is layers (`LIVE` in the module,
+   `Make.art.welcomeBg*` and `welcomeCars`): the road with no cars, and each
+   starter cut out as an image of its own. A car arrives out of the low sun
+   along its lane (the line from the road's vanishing point through where it
+   stands; its size is its share of the way along it), brakes with its nose
+   dipping 1.3 degrees and rocking back, and lifts a little dust; its name
+   plate comes up as it stops. Picked, it rolls 4.5% further along its lane,
+   its headlights come on and its starter is heard (the shared starter sound
+   at 0.55 of its drive volume); the others dim to 0.82. Taken, the other
+   two pull away along their lanes, fading out past half way, and the
+   player's stands alone. Sand blows low across the road. Each car throws
+   its own shadow, drawn from its outline (`tools/concepts/shadow.swift`:
+   the outline dropped under the car as a dark rim on every lower edge, and
+   laid long across the road away from the sun); soft ellipses left the
+   cars looking pasted on ("make sure they actually kind of look like
+   they're on the road a bit more"). Parked, a car is still: the layers
+   drifted slowly against each other in the first build, which read as the
+   cars "randomly inching left to right", and that is gone. Nothing
+   sparkles or flashes. Under Reduce Motion the cars stand parked; if the
+   scene cannot be built the cards are drawn instead. Measured in the
+   emulator: the nearest car runs in over 1.7 s from 60 px wide to 309, and
+   does not move a pixel after it has settled.
 2. **ROLL YOUR FIRST PLATE.** The four countries as their plates. A tap picks
    one and shows the roll's shares for it as chips (4 DIGITS 90%, 3 DIGITS
    10%). ROLL (sodium) spins a column of that country's plates behind a window

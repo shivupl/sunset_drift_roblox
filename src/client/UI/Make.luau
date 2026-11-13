@@ -74,6 +74,25 @@ Make.art = {
 	welcomePlateLeft = "rbxassetid://78042659602909",
 	welcomePlateRight = "rbxassetid://112815085453684",
 	welcomePlateSize = Vector2.new(1376, 768),
+	-- The same scene as moving layers (the owner, 2026-11-12: "see if there
+	-- is a way you can make dynamic ... a mix of different/sepperated images
+	-- and physical stuff"; tools/concepts/welcome_layers_jobs.json): the
+	-- road with no cars on it, in two halves, and each starter cut out on
+	-- its own (trimmed to its outline: its size; `lamps`: its headlights as
+	-- shares of that; `shadow`: its shadow on the road, drawn from its own
+	-- outline by tools/concepts/shadow.swift, whose box welcomeShadow gives
+	-- in the car's width and height), in ShopConfig.starters' order.
+	-- The shadow picture's box: from `x` of the car's width left of it and
+	-- `y` of its height down, `pad` of its width past each end and `reach` of
+	-- its height to the right, `h` of its height tall (shadow.swift's own).
+	welcomeShadow = { x = -0.06, y = 0, pad = 0.06, reach = 0.85, h = 1.26 },
+	welcomeBgLeft = "rbxassetid://114959496240262",
+	welcomeBgRight = "rbxassetid://76744432018239",
+	welcomeCars = {
+		{ image = "rbxassetid://94421507834443", shadow = "rbxassetid://96969683259013", size = Vector2.new(900, 554), lamps = { Vector2.new(0.55, 0.6), Vector2.new(0.93, 0.51) } },
+		{ image = "rbxassetid://125720063253414", shadow = "rbxassetid://101950035922495", size = Vector2.new(900, 465), lamps = { Vector2.new(0.7, 0.59), Vector2.new(0.94, 0.54) } },
+		{ image = "rbxassetid://138872411624076", shadow = "rbxassetid://100769953447470", size = Vector2.new(900, 423), lamps = { Vector2.new(0.73, 0.555), Vector2.new(0.945, 0.58) } },
+	},
 	-- The garage's category icons, one sheet of 128 px cells in the order of
 	-- Garage/Looks/Parts.ICON (a tab's `icon` is its cell): white, tinted.
 	garageIcons = "rbxassetid://71924428072059",
