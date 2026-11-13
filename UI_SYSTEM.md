@@ -935,20 +935,26 @@ washed cards, the slanted action).
    Kamri, the Sonatta and the Akord, no badges; two halves, since an upload
    is shrunk to 1024 across). Over it: the title on a slanted dark block
    hanging from the screen's top beside Roblox's buttons, its words level
-   with them; under each car a slanted name plate with its drive on a gold
-   chip, solid to its foot (smoked glass let the bright road through); the
-   picked plate is the light block with dark words, and a tap on the car
-   itself picks too; the one action bottom right, DRIVE KAMRI (PICK A CAR
+   with them; over each car's roof a pin, a small slanted block with its
+   name and its drive on a gold chip and a stem down to the roof, solid to
+   its foot (smoked glass let the bright road through); the picked pin is
+   the light block with dark words, and a tap on the car itself picks too
+   (the names stood under the cars at first, on plates a quarter of the
+   screen wide: "the big buttons ... look too huge rn - generate some
+   options"; of six the owner took `wb_B_roof_pins`, "well go with the roof
+   one"; a pin is as wide as its words and rides on its car's roof as the
+   car moves); the one action bottom right, DRIVE KAMRI (PICK A CAR
    and off until a car is picked: the concept draws the Kamri picked, but
    the pick is for good, so nothing is picked for the player). Taken, the
-   car's plate stands alone under THE KAMRI IS YOURS, the screen goes dark,
-   and the plates come in the panel as before. It draws in a gui of its own
+   cars drive off under THE KAMRI IS YOURS (below), the screen goes dark
+   behind the last, and the plates come in the panel as before. It draws in a gui of its own
    with `ScreenInsets.None` and keeps every control inside the safe area
-   (`SCENE` and `SIZE` in the module: where each car and its plate are in
-   the picture, the pieces as shares of the room). The cards are kept: the
+   (`SCENE` and `SIZE` in the module: where each car is in the picture, the
+   pieces as shares of the room; a car's roof point is in
+   `Make.art.welcomeCars`). The cards are kept: the
    LocalPlayer attribute `WelcomeCars = "cards"` draws the step as it was.
    On the emulated phone: the title's block 561 x 76 reference pixels, a
-   plate 211 x 56 (the nearest car's 244), the action 278 x 62.
+   pin's block 118 to 138 x 35 over a 17 px stem, the action 204 x 58.
    **The scene moves** (the owner, the same day, of the one still picture:
    "see if there is a way you can make dynamic ... a mix of
    different/sepperated images and physical stuff maybe"; then, seeing it,
@@ -957,12 +963,27 @@ washed cards, the slanted action).
    starter cut out as an image of its own. A car arrives out of the low sun
    along its lane (the line from the road's vanishing point through where it
    stands; its size is its share of the way along it), brakes with its nose
-   dipping 1.3 degrees and rocking back, and lifts a little dust; its name
-   plate comes up as it stops. Picked, it rolls 4.5% further along its lane,
+   dipping 1.3 degrees and rocking back, and lifts a little dust; its pin
+   comes up as it stops, and the action with the last car. Picked, it rolls 4.5% further along its lane,
    its headlights come on and its starter is heard (the shared starter sound
-   at 0.55 of its drive volume); the others dim to 0.82. Taken, the other
-   two pull away along their lanes, fading out past half way, and the
-   player's stands alone. Sand blows low across the road. Each car stands
+   at 0.55 of its drive volume); the others dim to 0.82. **Taken, they
+   drive off** (`LIVE.leave`): the other two pull away one after the other
+   (0.2 s apart, the nearest first), lamps on, the nose up 0.9 degrees, dust
+   left on the road behind the back wheel; the player's stands alone for
+   0.15 s once they are off the screen, then drives off the same way, and
+   the dark starts 0.55 s after it sets off. A car is pushed toward the
+   camera at one steady rate (`accel`, 1.2 of the nearest car's distance to
+   the camera per second squared) and its size is one over what is left of
+   its way, so it creeps, then rushes past and off the screen's right edge;
+   nothing fades. Each is heard pulling away (the drive's low-load engine
+   loop rising and dying away, `PULL` in `Welcome.luau`; not heard by
+   anyone when written). In the first build the two grew and faded where
+   they stood, then the picture stood still for 1.6 s and faded to dark:
+   "improve the drive away animation its like a bit of a slidehow right
+   now" (the owner, 2026-11-12). `LIVE.leave.own = false` keeps the
+   player's car standing. In Studio the LocalPlayer attribute `WelcomeRate`
+   is the scene's clock (0.1: a tenth of the speed; 0: still), for judging
+   or capturing the motion. Sand blows low across the road. Each car stands
    on its own painted shadow: it was painted standing on a plain grey floor
    under the scene's low sun (`tools/concepts/welcome_ground_jobs.json`),
    and `tools/concepts/ground_shadow.swift` lifts whatever is darker than
@@ -976,8 +997,9 @@ washed cards, the slanted action).
    some wierd ass shaddow under the car"). Parked, a car is still: the layers
    drifted slowly against each other in the first build, which read as the
    cars "randomly inching left to right", and that is gone. Nothing
-   sparkles or flashes. Under Reduce Motion the cars stand parked; if the
-   scene cannot be built the cards are drawn instead. Measured in the
+   sparkles or flashes. Under Reduce Motion the cars stand parked, and taken,
+   the others are gone and the player's stands 1.6 s; if the scene cannot be
+   built the cards are drawn instead. Measured in the
    emulator: the nearest car runs in over 1.7 s from 60 px wide to 309, and
    does not move a pixel after it has settled.
 2. **ROLL YOUR FIRST PLATE.** The four countries as their plates. A tap picks

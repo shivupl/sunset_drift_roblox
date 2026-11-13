@@ -8,9 +8,13 @@
 -- the highway at sunset. Over it:
 --   the title   a slanted dark block hanging from the screen's top, beside
 --               Roblox's buttons, its words level with them
---   a plate     under each car: its name and its drive on a slanted block.
---               The picked one is the light block with dark words
---               (selection by inversion). A tap on a car or its plate picks
+--   a pin       over each car's roof: its name and its drive on a small
+--               slanted block, a stem down to the roof. The picked one is
+--               the light block with dark words (selection by inversion). A
+--               tap on a car or its pin picks. (Under each car at first, a
+--               quarter of the screen wide: "the big buttons ... look too
+--               huge rn - generate some options"; of the six the owner took
+--               this one, 2026-11-12: "well go with the roof one".)
 --   the action  bottom right: DRIVE KAMRI, the one orange button
 -- The scene moves (the owner, the same day, of the first build, one still
 -- picture: "see if there is a way you can make dynamic if that makes sense,
@@ -22,8 +26,15 @@
 --             off its tyres;
 --   answers   a pick: it rolls forward a little, its headlights come on and
 --             light the road ahead, its starter is heard; the others dim;
---   leaves    when another is taken: it pulls away along its lane, past the
---             screen's edge, and the player's stands alone.
+--   leaves    when one is taken: the other two pull away one after the
+--             other, lamps on, dust off the back wheels, faster and faster
+--             past the camera and off the screen; the player's stands alone
+--             for a beat, then drives off the same way and the scene goes
+--             dark behind it. (They grew and faded where they stood at
+--             first, a zoom and a fade and then a still picture: the owner,
+--             2026-11-12, "improve the drive away animation its like a bit
+--             of a slidehow right now". Nothing fades now: a car is on the
+--             screen until it has driven off it.)
 -- Sand blows low across the road behind them, and each car stands on its
 -- own painted shadow (Make.art.welcomeCars: the car was painted on a plain
 -- floor under the scene's sun and its shadow lifted off that floor; the
@@ -35,7 +46,10 @@
 -- went. What a car does is what a car does: nothing sparkles
 -- or flashes (the owner's rule for the garage, 2026-11-11). Under Roblox's
 -- Reduce Motion the cars stand parked and only the lamps and the dimming
--- answer.
+-- answer; taken, the others are gone and the player's stands.
+--
+-- In Studio the LocalPlayer attribute `WelcomeRate` is the scene's clock
+-- (1 unset; 0.1 a tenth of the speed; 0 stands it still, for a capture).
 --
 -- It draws in a gui of its own that covers the whole screen (a notch's
 -- strips and the top bar too), and keeps everything a finger must reach
@@ -45,6 +59,7 @@ local Players = game:GetService("Players")
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
@@ -73,14 +88,16 @@ export type Model = {
 	act: () -> (),
 	-- Studio only: a small SKIP in the corner (Welcome's), nil for none.
 	skip: (() -> ())?,
+	-- A car sets off (`own`: the player's): Welcome's to be heard.
+	leaving: ((id: string, own: boolean) -> ())?,
 }
 export type Built = {
 	gui: ScreenGui,
 	-- Painted again: the pick, the action's words (`working`: the server is
 	-- being asked) and a line for what went wrong ("" for nothing).
 	paint: (working: boolean, note: string) -> (),
-	-- The car is the player's: its plate stays, the others and the action
-	-- go, and the title says so.
+	-- The car is the player's: the title says so, the others drive off and
+	-- then it does. Yields until the scene is ready to go dark.
 	won: (id: string, en: string, ar: string) -> (),
 	-- The screen goes dark; returns the seconds that takes.
 	cover: () -> number,
@@ -92,7 +109,6 @@ export type Built = {
 --     it stands (a share of the height: the concept's is 0.34).
 --   tall     the picture is laid at least this many times the screen's
 --     height, so it reaches under a phone's home bar.
---   spots    each starter's plate: the middle of its top edge.
 --   cars     each starter's box, for a tap on the car itself.
 --   rest     where each car stands: the middle of its foot on the road, and
 --     its width.
@@ -105,29 +121,25 @@ local SCENE = {
 		{ x = 760, y = 524, w = 472 },
 		{ x = 1042, y = 478, w = 418 },
 	},
-	spots = {
-		{ x = 440, y = 612 },
-		{ x = 815, y = 528 },
-		{ x = 1150, y = 492 },
-	},
 	cars = {
 		Rect.new(150, 310, 645, 600),
 		Rect.new(525, 298, 995, 520),
 		Rect.new(835, 292, 1250, 475),
 	},
 }
--- Shares of the room (the concept's, 1584 x 672): the title's block (how
+-- Shares of the room (the concepts', 1584 x 672): the title's block (how
 -- far down the screen it hangs, and what it keeps clear at the far end), a
--- plate's height and width (the nearest car's is the wider), the action,
--- and the margins round it.
+-- pin's block and the stem under it down to the roof (shares of the room's
+-- height; the block is as wide as its words: the concept's is 0.074 high,
+-- which on a phone put the drive's letters under 7 px), the action, and the
+-- margins round it.
 local SIZE = {
 	title = 0.168,
 	titleRight = 0.04,
-	tagH = 0.125,
-	tagW = 0.25,
-	tagWide = 0.29,
-	actionW = 0.33,
-	actionH = 0.14,
+	tagH = 0.09,
+	stem = 0.046,
+	actionW = 0.28,
+	actionH = 0.15,
 	marginX = 0.03,
 	marginY = 0.05,
 }
@@ -147,11 +159,23 @@ local SIZE = {
 --   shade     an unpicked car's brightness while another is picked.
 --   lamp, pool   the headlights' glow and the light on the road ahead, as
 --     shares of the car's width; how see-through each is fully on.
---   leaveTo, leaveSeconds, squat, fadeFrom   leaving: how far along its
---     lane each ends, how long that takes, how many degrees the nose lifts
---     as it pulls away, and the share of the way from which it fades out
---     (the nearest car grows toward the camera and never clears the screen's
---     edge, so a car that only ran to the edge popped out in sight).
+--   leave     driving off. A car pulls away at one steady push toward the
+--     camera, so on the screen it creeps, then rushes past: its size is one
+--     over what is left of its way to the camera, as a real one's is.
+--       accel   the push, in the nearest car's distance to the camera per
+--         second squared (1.2: the nearest is off the screen in 1.1 s)
+--       gap     the second of the others sets off this long after the first
+--       squat, squatSeconds   the nose lifts this many degrees as it pulls,
+--         and is level again after this long
+--       own     the player's own drives off too, last (false: it stands)
+--       beat    it stands alone this long once the others are off the screen
+--       coverAfter   the dark starts this long after it sets off (the dark
+--         takes COVER: the nearest car is twice its size as it closes)
+--       stand   own = false: how long it stands before the dark
+--       calmHold   Reduce Motion: how long it stands before the dark
+--       trail   dust off the back wheel as it pulls: for how long, one cloud
+--         every so often, where the wheel meets the road (shares of the
+--         car's box), how long a cloud lasts
 --   wisps     sand blowing low across the road: how many, reference pixels a
 --     second, how see-through.
 --   puff      dust off the tyres as a car stops or pulls away: how many, how
@@ -169,10 +193,18 @@ local LIVE = {
 	shade = 0.82,
 	lamp = { size = 0.2, on = 0.15 },
 	pool = { size = 0.8, on = 0.6 },
-	leaveTo = { 2.2, 2, 1.6 },
-	leaveSeconds = 1.1,
-	squat = 0.9,
-	fadeFrom = 0.5,
+	leave = {
+		accel = 1.2,
+		gap = 0.2,
+		squat = 0.9,
+		squatSeconds = 0.6,
+		own = true,
+		beat = 0.15,
+		coverAfter = 0.55,
+		stand = 0.7,
+		calmHold = 1.6,
+		trail = { seconds = 0.6, every = 0.06, at = Vector2.new(0.09, 0.73), life = 0.7 },
+	},
 	wisps = { count = 3, speed = 46, clear = 0.9 },
 	puff = { count = 3, seconds = 0.7, clear = 0.62 },
 }
@@ -185,8 +217,12 @@ local EM = 0.5
 -- Roblox's buttons sit this share of the inset's height under its middle
 -- (Chrome's TOP_ROW_DROP).
 local TOP_ROW_DROP = 5 / 58
--- The picked plate steps out by this.
+-- The picked pin steps out by this; a pin comes up from this size.
 local PICK_SCALE = 1.05
+local PIN_FROM = 0.6
+-- A capital of the pins' face is about this share of its size wide (only
+-- where the engine cannot measure the words).
+local PIN_EM = 0.66
 local COVER = TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 
 function WelcomeCars.build(model: Model): Built
@@ -270,6 +306,19 @@ function WelcomeCars.build(model: Model): Built
 	end
 
 	-- The cars, the farthest first so the nearest is drawn over it.
+	type Tag = {
+		id: string,
+		root: Frame,
+		back: ImageLabel,
+		rim: Frame,
+		stem: Frame,
+		dot: Frame,
+		name: TextLabel,
+		chip: ImageLabel,
+		chipText: TextLabel,
+		scale: UIScale,
+		picked: boolean,
+	}
 	type Live = {
 		id: string,
 		holder: Frame,
@@ -279,11 +328,22 @@ function WelcomeCars.build(model: Model): Built
 		pool: ImageLabel,
 		rest: { x: number, y: number, w: number },
 		aspect: number,
+		-- Where its pin stands: a point on its roof, shares of its box.
+		roof: Vector2,
+		-- Its way to the camera, in the nearest car's (the same car is as
+		-- much smaller as it is farther).
+		depth: number,
+		tag: Tag?,
 		forward: number,
 		lights: number,
 		dim: number,
 		stopped: boolean,
+		-- Driving off: when it sets off (the scene's clock), that it has, when
+		-- its next cloud of dust is due, and that it is off the screen.
 		leftAt: number?,
+		leaving: boolean,
+		dustAt: number,
+		gone: boolean,
 	}
 	local lives: { Live } = {}
 	for i, car in model.cars do
@@ -330,11 +390,17 @@ function WelcomeCars.build(model: Model): Built
 			pool = pool,
 			rest = rest,
 			aspect = cut.size.X / cut.size.Y,
+			roof = cut.roof,
+			depth = SCENE.rest[1].w / rest.w,
+			tag = nil,
 			forward = 0,
 			lights = 0,
 			dim = 0,
 			stopped = false,
 			leftAt = nil,
+			leaving = false,
+			dustAt = 0,
+			gone = false,
 		})
 	end
 
@@ -365,11 +431,38 @@ function WelcomeCars.build(model: Model): Built
 		end
 	end
 
+	-- One cloud left on the road where a pulling wheel was: it swells, drifts
+	-- back and clears.
+	local function dust(x: number, y: number, w: number, z: number)
+		local cloud = Make.image(stage, "Dust", Make.art.spot, SAND_COLOR, LIVE.puff.clear)
+		cloud.AnchorPoint = Vector2.new(0.5, 0.5)
+		cloud.Position = UDim2.fromOffset(x, y)
+		cloud.Size = UDim2.fromOffset(w * 0.12, w * 0.08)
+		cloud.ZIndex = z
+		local t = TweenService:Create(cloud, TweenInfo.new(LIVE.leave.trail.life, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Size = UDim2.fromOffset(w * 0.36, w * 0.2),
+			Position = UDim2.fromOffset(x - w * 0.06, y - w * 0.05),
+			ImageTransparency = 1,
+		})
+		t:Play()
+		t.Completed:Once(function()
+			cloud:Destroy()
+		end)
+	end
+
 	-- Every frame: where each car is on its lane, how it sits, what is lit.
-	local t0 = os.clock()
+	-- `now` is the scene's own clock (Studio's `WelcomeRate` slows or stops it).
+	local now = 0
 	local taken: string? = nil
+	local done = false
+	local stoppedCount = 0
+	-- Set once the pins and the action are built (under this in the file).
+	local showAction: (() -> ())? = nil
+	local rightEdge = room.X + rightIn
+	local studio = RunService:IsStudio()
 	local function step(dt: number)
-		local now = os.clock() - t0
+		local rate = if studio then player:GetAttribute("WelcomeRate") else nil
+		now += dt * (if typeof(rate) == "number" then math.max(rate, 0) else 1)
 		for _, w in wisps do
 			local a = (w.at + now * w.speed / (room.X * 1.6)) % 1
 			w.image.Position = UDim2.fromOffset(-room.X * 0.3 + room.X * 1.6 * a, room.Y * w.y + room.X * 1.6 * (a - 0.5) * 0.18)
@@ -377,6 +470,9 @@ function WelcomeCars.build(model: Model): Built
 		local chosen = taken or model.chosen()
 		local blend = 1 - math.exp(-dt * LIVE.ease)
 		for i, c in lives do
+			if c.gone then
+				continue
+			end
 			-- Along its lane: the run in, then where it stands.
 			local a = if calm then 1 else math.clamp((now - LIVE.startAt[i]) / LIVE.seconds, 0, 1)
 			local along = LIVE.from + (1 - LIVE.from) * (1 - (1 - a) ^ 4)
@@ -388,34 +484,77 @@ function WelcomeCars.build(model: Model): Built
 				else
 					local since = now - LIVE.startAt[i] - LIVE.seconds
 					pitch = LIVE.dip * math.exp(-LIVE.dipDecay * since) * math.cos(LIVE.dipRock * since)
-					if not c.stopped then
-						c.stopped = true
-						puff(c, -0.3)
+				end
+			end
+			if a >= 1 and not c.stopped then
+				-- It has pulled in: dust off its tyres, its pin comes up, and
+				-- with the last car the action.
+				c.stopped = true
+				stoppedCount += 1
+				puff(c, -0.3)
+				local tag = c.tag
+				if tag and not taken then
+					tag.root.Visible = true
+					if not calm then
+						local rest = if tag.picked then PICK_SCALE else 1
+						tag.scale.Scale = rest * PIN_FROM
+						Motion.play(tag.scale, Theme.motion.pick, { Scale = rest })
+					end
+				end
+				if stoppedCount == #lives and showAction and not taken then
+					showAction()
+				end
+			end
+			-- Driving off: one steady push toward the camera; the nose up as
+			-- it pulls.
+			local leftAt = c.leftAt
+			local away = 0
+			if leftAt and now >= leftAt then
+				away = now - leftAt
+				if not c.leaving then
+					c.leaving = true
+					if c.tag then
+						c.tag.root.Visible = false
+					end
+					local heard = model.leaving
+					if heard then
+						task.spawn(heard, c.id, c.id == taken)
 					end
 				end
 			end
-			-- Picked: forward a little, lamps on; the others dim.
+			-- Picked: forward a little, lamps on; the others dim. A car that
+			-- drives has its lamps on and is not dimmed (the nearest passes
+			-- right by the camera: dimmed, it went by grey).
 			local mine = chosen == c.id
 			c.forward += ((if mine then 1 else 0) - c.forward) * blend
-			c.lights += ((if mine then 1 else 0) - c.lights) * blend
-			c.dim += ((if chosen ~= nil and not mine then 1 else 0) - c.dim) * blend
+			c.lights += ((if mine or c.leaving then 1 else 0) - c.lights) * blend
+			c.dim += ((if chosen ~= nil and not mine and not c.leaving then 1 else 0) - c.dim) * blend
 			along *= 1 + LIVE.forward * c.forward
-			-- Leaving: away along the lane, the nose up as it pulls.
-			local leftAt = c.leftAt
-			if leftAt then
-				local b = math.clamp((now - leftAt) / LIVE.leaveSeconds, 0, 1)
-				along *= 1 + (LIVE.leaveTo[i] - 1) * b * b
-				pitch -= LIVE.squat * math.sin(math.pi * math.min(b * 2.5, 1))
-				c.holder.Visible = b < 1
-				local gone = math.clamp((b - LIVE.fadeFrom) / (1 - LIVE.fadeFrom), 0, 1)
-				c.image.ImageTransparency = gone
-				c.shadow.ImageTransparency = gone
+			if c.leaving then
+				-- (Never quite to the camera: it is off the screen long before.)
+				local run = math.min(LIVE.leave.accel * away * away / 2, c.depth * 0.97)
+				along *= c.depth / (c.depth - run)
+				pitch -= LIVE.leave.squat * math.sin(math.pi * math.min(away / LIVE.leave.squatSeconds, 1))
 			end
 			local gx = LIVE.vanish.X + (c.rest.x - LIVE.vanish.X) * along
 			local gy = LIVE.vanish.Y + (c.rest.y - LIVE.vanish.Y) * along
 			local w = c.rest.w * k * along
-			c.holder.Position = UDim2.fromOffset(px + gx * k, py + gy * k)
-			c.holder.Size = UDim2.fromOffset(w, w / c.aspect)
+			local h = w / c.aspect
+			local x, y = px + gx * k, py + gy * k
+			if c.leaving then
+				if x - w / 2 > rightEdge or away > 4 then
+					c.gone = true
+					c.holder.Visible = false
+					continue
+				end
+				local trail = LIVE.leave.trail
+				if away <= trail.seconds and now >= c.dustAt then
+					c.dustAt = now + trail.every
+					dust(x - w / 2 + trail.at.X * w, y - h + trail.at.Y * h, w, c.holder.ZIndex)
+				end
+			end
+			c.holder.Position = UDim2.fromOffset(x, y)
+			c.holder.Size = UDim2.fromOffset(w, h)
 			c.image.Rotation = pitch
 			local shade = 1 - (1 - LIVE.shade) * c.dim
 			c.image.ImageColor3 = Color3.new(shade, shade, shade)
@@ -423,13 +562,13 @@ function WelcomeCars.build(model: Model): Built
 				lamp.ImageTransparency = 1 - (1 - LIVE.lamp.on) * c.lights * (if n == 1 then 1 else 0.8)
 			end
 			c.pool.ImageTransparency = 1 - (1 - LIVE.pool.on) * c.lights
+			-- Its pin rides on its roof (whole pixels: its words stay sharp).
+			local tag = c.tag
+			if tag and tag.root.Visible then
+				tag.root.Position = UDim2.fromOffset(math.floor(x - w / 2 + c.roof.X * w + 0.5), math.floor(y - h + c.roof.Y * h + 0.5))
+			end
 		end
 	end
-	step(0)
-	local stepping = RunService.RenderStepped:Connect(step)
-	gui.Destroying:Once(function()
-		stepping:Disconnect()
-	end)
 
 	------------------------------------------------------------------
 	-- The title: a block hanging from the screen's top, from Roblox's
@@ -483,23 +622,41 @@ function WelcomeCars.build(model: Model): Built
 	say(en, ar)
 
 	------------------------------------------------------------------
-	-- A plate under each car.
+	-- A pin over each car's roof.
 	------------------------------------------------------------------
-	type Tag = { id: string, root: Frame, back: ImageLabel, rim: Frame, name: TextLabel, chip: ImageLabel, chipText: TextLabel, scale: UIScale, picked: boolean }
 	local tags: { Tag } = {}
 	local tagH = math.floor(room.Y * SIZE.tagH)
+	local stemH = math.floor(room.Y * SIZE.stem)
 	local lean = Make.lean(tagH)
-	local function hit(name: string, x: number, y: number, w: number, h: number, id: string, tag: Tag?): TextButton
+	local nameSize = math.floor(tagH * 0.58)
+	local chipH = math.floor(tagH * 0.46)
+	local chipW = math.floor(chipH * 2.1)
+	-- How wide these words are at this size.
+	local function wide(text: string, font: Font, size: number): number
+		local ask = Instance.new("GetTextBoundsParams")
+		ask.Text = text
+		ask.Font = font
+		ask.Size = size
+		ask.Width = 4000
+		local ok, bounds = pcall(function(): Vector2
+			return TextService:GetTextBoundsAsync(ask)
+		end)
+		return if ok then bounds.X else (utf8.len(text) or #text) * size * PIN_EM
+	end
+	local function hit(parent: GuiObject, name: string, position: UDim2, size: UDim2, id: string, tag: Tag?): TextButton
 		local b = Instance.new("TextButton")
 		b.Name = name
 		b.AutoButtonColor = false
 		b.BackgroundTransparency = 1
 		b.Text = ""
-		b.Position = UDim2.fromOffset(x, y)
-		b.Size = UDim2.fromOffset(w, h)
-		b.Parent = root
+		b.Position = position
+		b.Size = size
+		b.ZIndex = 5
+		b.Parent = parent
 		b.Activated:Connect(function()
-			model.pick(id)
+			if not done then
+				model.pick(id)
+			end
 		end)
 		if tag then
 			local function press(down: boolean)
@@ -519,68 +676,64 @@ function WelcomeCars.build(model: Model): Built
 		return b
 	end
 	for i, car in model.cars do
-		local spot, box = SCENE.spots[i], SCENE.cars[i]
-		if not spot or not box then
+		local box, live = SCENE.cars[i], lives[i]
+		if not box or not live then
 			break
 		end
-		local tw = math.floor(room.X * (if i == 1 then SIZE.tagWide else SIZE.tagW))
-		local x = math.clamp(math.floor(px + spot.x * k - tw / 2), 10, math.floor(room.X - 10 - tw))
-		local y = math.floor(py + spot.y * k)
-		-- The car itself, under its plate in the order of things.
-		hit("Car_" .. car.id, px + box.Min.X * k, py + box.Min.Y * k, box.Width * k, box.Height * k, car.id, nil)
+		-- The car itself.
+		hit(root, "Car_" .. car.id, UDim2.fromOffset(px + box.Min.X * k, py + box.Min.Y * k), UDim2.fromOffset(box.Width * k, box.Height * k), car.id, nil)
 
+		local label = string.upper(car.name)
+		local nameW = math.ceil(wide(label, Theme.type.hero.font, nameSize)) + 4
+		local tw = nameW + chipW + 2 * lean + 24
+		-- Its foot is the point on the roof: `step` moves it there, and it
+		-- steps out about that point.
 		local tag = Make.frame(root, "Plate_" .. car.id)
-		tag.AnchorPoint = Vector2.new(0.5, 0.5)
-		tag.Position = UDim2.fromOffset(x + tw / 2, y + tagH / 2)
-		tag.Size = UDim2.fromOffset(tw, tagH)
+		tag.AnchorPoint = Vector2.new(0.5, 1)
+		tag.Size = UDim2.fromOffset(tw, tagH + stemH)
+		tag.Visible = false
 		local scale = Make.scale(tag)
+		local stem = Make.frame(tag, "Stem", Theme.color.block)
+		stem.AnchorPoint = Vector2.new(0.5, 0)
+		stem.Position = UDim2.new(0.5, 0, 0, tagH - 1)
+		stem.Size = UDim2.fromOffset(2, stemH + 1)
+		local dot = Make.frame(tag, "Dot", Theme.color.block)
+		dot.AnchorPoint = Vector2.new(0.5, 0.5)
+		dot.Position = UDim2.fromScale(0.5, 1)
+		dot.Size = UDim2.fromOffset(6, 6)
+		Make.corner(dot, 3)
 		-- Solid to its foot (not Make.slant's smoked glass: over the bright
-		-- road a plate's lower half let the road through, and its words with
+		-- road a block's lower half let the road through, and its words with
 		-- it; seen in the emulator, 2026-11-12).
 		local tagBack = Make.image(tag, "Back", Make.art.slant, Theme.color.block, Theme.alpha.block)
 		tagBack.ScaleType = Enum.ScaleType.Slice
 		tagBack.SliceCenter = Make.art.slantSlice
 		tagBack.SliceScale = tagH / Make.art.slantHeight
 		tagBack.Size = UDim2.fromOffset(tw, tagH)
-		-- A gold hairline along its top edge (the concept's resting plates).
+		-- A gold hairline along its top edge (the concept's resting pins).
 		local rim = Make.frame(tag, "Rim", Theme.color.gold, 0.35)
 		rim.Position = UDim2.fromOffset(lean + 3, 0)
 		rim.Size = UDim2.fromOffset(tw - lean - 8, 1)
-		local nameSize = math.floor(tagH * 0.54)
-		local chipH = math.floor(tagH * 0.4)
-		local chipW = math.floor(chipH * 2.1)
-		local name = Make.text(tag, "Name", string.upper(car.name), Theme.type.hero, cream)
+		local name = Make.text(tag, "Name", label, Theme.type.hero, cream)
 		name.TextSize = nameSize
-		name.Position = UDim2.fromOffset(lean + 14, 0)
-		name.Size = UDim2.fromOffset(tw - 2 * lean - 30 - chipW, tagH)
-		name.TextScaled = true
-		local cap = Instance.new("UITextSizeConstraint")
-		cap.MaxTextSize = nameSize
-		cap.MinTextSize = 10
-		cap.Parent = name
+		name.Position = UDim2.fromOffset(lean + 9, 0)
+		name.Size = UDim2.fromOffset(nameW, tagH)
+		name.TextTruncate = Enum.TextTruncate.None
 		local chip = Make.slant(tag, "Drive", chipH, Theme.color.gold)
 		chip.AnchorPoint = Vector2.new(1, 0.5)
-		chip.Position = UDim2.fromOffset(tw - lean - 10, math.floor(tagH * 0.6))
+		chip.Position = UDim2.fromOffset(tw - lean - 7, math.floor(tagH * 0.54))
 		chip.Size = UDim2.fromOffset(chipW, chipH)
 		local chipText = Make.text(tag, "DriveText", car.drive, Theme.type.label, Theme.color.goldInk)
-		chipText.TextSize = math.floor(chipH * 0.66)
+		chipText.TextSize = math.max(9, math.floor(chipH * 0.68))
 		chipText.AnchorPoint = Vector2.new(1, 0.5)
 		chipText.Position = chip.Position
 		chipText.Size = chip.Size
 		chipText.TextXAlignment = Enum.TextXAlignment.Center
-		local t: Tag = { id = car.id, root = tag, back = tagBack, rim = rim, name = name, chip = chip, chipText = chipText, scale = scale, picked = false }
+		local t: Tag = { id = car.id, root = tag, back = tagBack, rim = rim, stem = stem, dot = dot, name = name, chip = chip, chipText = chipText, scale = scale, picked = false }
 		table.insert(tags, t)
-		hit("Hit_" .. car.id, x, y, tw, tagH, car.id, t)
-		-- Its plate comes up as the car pulls in, not before.
-		if not calm then
-			tag.Visible = false
-			task.delay((LIVE.startAt[i] or 0) + LIVE.seconds * 0.7, function()
-				if tag.Parent and not taken then
-					tag.Visible = true
-					Motion.arrive(tag, Vector2.new(0, Theme.slide))
-				end
-			end)
-		end
+		live.tag = t
+		-- A finger's worth, whatever the block's size.
+		hit(tag, "Hit_" .. car.id, UDim2.fromOffset(-6, math.min(0, tagH + stemH - 44)), UDim2.new(1, 12, 0, math.max(44, tagH + stemH)), car.id, t)
 	end
 
 	------------------------------------------------------------------
@@ -610,15 +763,11 @@ function WelcomeCars.build(model: Model): Built
 	})
 	action.root.Name = "Action"
 	action.root.Position = UDim2.fromOffset(ax, ay)
-	-- With the last car.
-	if not calm then
-		action.root.Visible = false
-		task.delay(LIVE.startAt[#LIVE.startAt] + LIVE.seconds * 0.8, function()
-			if action.root.Parent and not taken then
-				action.root.Visible = true
-				Motion.arrive(action.root, Vector2.new(0, Theme.slide))
-			end
-		end)
+	-- It comes up once the last car has pulled in (`step`).
+	action.root.Visible = false
+	showAction = function()
+		action.root.Visible = true
+		Motion.arrive(action.root, Vector2.new(0, Theme.slide))
 	end
 	local note = Make.text(root, "Note", "", Theme.type.label, Theme.color.error)
 	note.AnchorPoint = Vector2.new(1, 1)
@@ -647,7 +796,6 @@ function WelcomeCars.build(model: Model): Built
 		skip.Activated:Connect(skipNow)
 	end
 
-	local done = false
 	local function paint(working: boolean, line: string)
 		if done then
 			return
@@ -657,6 +805,8 @@ function WelcomeCars.build(model: Model): Built
 			local on = t.id == chosen
 			t.back.ImageColor3 = if on then Theme.color.text else Theme.color.block
 			t.rim.Visible = not on
+			t.stem.BackgroundColor3 = t.back.ImageColor3
+			t.dot.BackgroundColor3 = t.back.ImageColor3
 			t.name.TextColor3 = if on then Theme.color.ink else cream
 			t.chip.ImageColor3 = if on then Theme.color.ink else Theme.color.gold
 			t.chipText.TextColor3 = if on then Theme.color.text else Theme.color.goldInk
@@ -683,32 +833,75 @@ function WelcomeCars.build(model: Model): Built
 	end
 	paint(false, "")
 
+	-- Everything is built: the scene runs.
+	step(0)
+	local stepping = RunService.RenderStepped:Connect(step)
+	gui.Destroying:Once(function()
+		stepping:Disconnect()
+	end)
+
+	-- How long a car that sets off now is on the screen: until its near
+	-- (left) edge has passed the screen's right.
+	local function clearSeconds(c: Live): number
+		local reach = (rightEdge - px - LIVE.vanish.X * k) / (k * (c.rest.x - LIVE.vanish.X - c.rest.w / 2))
+		local grow = math.max(reach / (1 + LIVE.forward * c.forward), 1)
+		return math.sqrt(2 * c.depth * (1 - 1 / grow) / LIVE.leave.accel)
+	end
+
 	return {
 		gui = gui,
 		paint = paint,
 		won = function(id: string, text: string, arabic: string)
 			done = true
 			say(text, arabic)
-			-- The others pull away; the player's stands alone, lamps on.
 			taken = id
-			local now = os.clock() - t0
-			for _, c in lives do
-				if c.id ~= id then
-					c.leftAt = now
-					puff(c, -0.3)
-				end
-			end
 			action.root.Visible = false
 			note.Text = ""
-			for _, t in tags do
-				t.root.Visible = t.id == id
-			end
 			for _, c in root:GetChildren() do
 				if c:IsA("TextButton") then
 					c.Active = false
-					-- (Studio's SKIP goes; the cars' and plates' are clear.)
+					-- (Studio's SKIP goes; the cars' are clear.)
 					c.Visible = c.BackgroundTransparency == 1
 				end
+			end
+			local leave = LIVE.leave
+			if calm then
+				-- Nothing drives: the others are gone, the player's stands.
+				for _, c in lives do
+					if c.id ~= id then
+						c.gone = true
+						c.holder.Visible = false
+						if c.tag then
+							c.tag.root.Visible = false
+						end
+					end
+				end
+				task.wait(leave.calmHold)
+				return
+			end
+			-- The others pull away, the nearest first (its lane is the
+			-- clearest); then the player's own, and the dark behind it.
+			local at, clear = now, now
+			local own: Live? = nil
+			for _, c in lives do
+				if c.id == id then
+					own = c
+				else
+					c.leftAt = at
+					if c.tag then
+						c.tag.root.Visible = false
+					end
+					clear = math.max(clear, at + clearSeconds(c))
+					at += leave.gap
+				end
+			end
+			local dark = clear + leave.stand
+			if own and leave.own then
+				own.leftAt = clear + leave.beat
+				dark = clear + leave.beat + leave.coverAfter
+			end
+			while now < dark and gui.Parent do
+				RunService.RenderStepped:Wait()
 			end
 		end,
 		cover = function(): number

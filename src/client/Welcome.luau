@@ -66,7 +66,8 @@ local SIZES = {
 	touch = { w = 700, h = 318, pad = 14, gap = 10, title = 20, carH = 176, plateH = 104, name = 15, button = 46, buttonText = 16, chipH = 20, chipText = 10, reelW = 250, reelPlate = 62, radius = 14 },
 	pc = { w = 960, h = 520, pad = 24, gap = 16, title = 30, carH = 300, plateH = 236, name = 22, button = 58, buttonText = 21, chipH = 26, chipText = 12, reelW = 380, reelPlate = 92, radius = 18 },
 }
--- Seconds the picked car stands alone before the plates come.
+-- Seconds the picked car stands alone before the plates come (the cards;
+-- the scene's own exit is WelcomeCars' LIVE.leave).
 local REVEAL_SECONDS = 1.6
 -- The starter step's older look, the cards in the panel, when the
 -- LocalPlayer has this attribute set to "cards"; unset, the painted scene.
@@ -75,6 +76,12 @@ local CARS_ATTRIBUTE = "WelcomeCars"
 -- CarConfig.effects.engineAudio), at this share of its volume in a drive:
 -- it is a menu's answer, not a car you are sitting in.
 local STARTER_GAIN = 0.55
+-- A starter driving off the scene is heard pulling away: the drive's own
+-- low-load engine loop (engineAudio.layers.lowLoad), rising from `from` to
+-- `to` of its speed and dying away over `seconds`, at `gain` of its volume
+-- in a drive (`others`: the two that are not the player's, quieter still).
+-- Set by nobody's ear yet: the owner's to judge.
+local PULL = { gain = 0.5, others = 0.6, from = 0.7, to = 1.5, seconds = 1.3 }
 
 -- Each style's plate on its card.
 local SAMPLES: { [string]: string } = {
@@ -456,6 +463,24 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 			chosen = function()
 				return chosen
 			end,
+			leaving = function(_id: string, own: boolean)
+				local layer = audio.layers.lowLoad
+				local pull = Instance.new("Sound")
+				pull.Name = "PullAway"
+				pull.SoundId = layer.soundId
+				pull.Looped = true
+				pull.Volume = audio.masterVolume * layer.volume * PULL.gain * (if own then 1 else PULL.others)
+				pull.PlaybackSpeed = PULL.from
+				-- In the welcome's own gui: it dies away under the dark,
+				-- after the scene is gone.
+				pull.Parent = gui
+				pull:Play()
+				local fade = TweenInfo.new(PULL.seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+				TweenService:Create(pull, fade, { PlaybackSpeed = PULL.to, Volume = 0 }):Play()
+				task.delay(PULL.seconds + 0.1, function()
+					pull:Destroy()
+				end)
+			end,
 			pick = function(id: string)
 				if working or chosen == id then
 					return
@@ -485,11 +510,14 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 				if reply.status == "done" then
 					picked = id
 				end
-				-- Its plate stands alone under the news; then the scene goes
-				-- dark, and the plates come in the panel or the drive starts.
+				-- The others drive off, then the player's own, under the
+				-- news; the scene goes dark behind it, and the plates come in
+				-- the panel or the drive starts.
 				GarageSounds.play("buy")
 				scene.won(id, `THE {string.upper(cars[id].displayName)} IS YOURS`, "مبروك")
-				task.wait(REVEAL_SECONDS)
+				if sceneUp ~= scene then
+					return
+				end
 				task.wait(scene.cover())
 				if sceneUp ~= scene then
 					return
