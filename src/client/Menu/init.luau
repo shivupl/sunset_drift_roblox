@@ -984,6 +984,9 @@ function Menu.start(h: Page.Hooks, remotes: Folder)
 		relayout = function()
 			if isOpen then
 				build(false)
+				-- The page's dim may have changed with its layout (TODAY's
+				-- two looks).
+				scene(true, SCENE_IN)
 			end
 		end,
 		open = function(id: string)

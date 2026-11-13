@@ -1,25 +1,36 @@
 --!strict
--- The store's TODAY in the "Sunset hajwala" theme, built to the owner's
--- picks of 2026-11-12: concept store_today_B ("looks awsome") with pieces of
--- store_today_D ("could be incorperated somehow"), inside the store's own
--- frame ("uniform for all store tabs"). What Menu/Today puts on the shelf,
--- drawn from UI/Components only, over one picture that fills the frame's
--- panel:
---   * The scene: a dusk highway with the game's own Kamri sliding across it
---     (Make.art.todayScene; the concept's car is a real make).
---   * The week's set: a wide poster in the top corner, its parts' colours
---     overlapping, the time it has left, its price and saving along its foot.
---   * The free daily case: a tall poster down the far side, a red toolbox in
---     its middle (D's), FREE along its foot.
---   * The one action, under the case: OPEN TODAY'S CASE, or what the picked
---     drop or set takes (BUY 9,000, PUT IT ON MY CAR). The concepts show it
---     for the case alone and no way to buy a drop; here it follows the pick.
---   * NEW DROPS and when they change, on a dark chip; at that line's far
---     end, for a drop you do not own, its wishlist star and TRY ON.
---   * The day's drops: one row of cards along the foot (ItemCard), a colour
---     as a brush stroke of it (D's swatches).
--- The same Model as Menu/Shelf, the look it replaced on TODAY (the welcome
--- still draws through Menu/Shelf until it is rebuilt).
+-- The store's TODAY in the "Sunset hajwala" theme: what Menu/Today puts on
+-- the shelf, drawn as the owner's two picks of 2026-11-12 from the enhance
+-- round ("lets leave the top menu bar for last, for now start with
+-- implementing this 1:1 ... both versions for me to chose from"). The page
+-- is the screen: it has all the room under the store's header, and no panel
+-- of the store's behind it.
+--
+--   "polish" (concept store_today_polish_G: the layout TODAY had, built
+--   2026-11-12 from store_today_B and D, with a richer finish). One painted
+--   scene behind everything, edge to edge on the screen: a dusk highway,
+--   palms, the game's own Kamri sliding across it. Over it one gold-edged
+--   frame holding the week's set (a wide card in its top corner: the parts'
+--   colours overlapping, the time left, the price and saving along its
+--   foot), NEW DROPS and when they change on a dark slanted chip, and the
+--   day's drops in one row along its foot; beside the frame the free daily
+--   case, a tall card with the red toolbox, and under it the one action.
+--
+--   "push" (concept store_today_push_H). No scene behind and no frame: the
+--   blurred road shows between the pieces. The week's set is a slanted
+--   banner with its own picture, the time left on a tab at its top corner,
+--   the parts as a row of balls under the name and the price on a slanted
+--   block at its foot; the drops are taller cards with a gold top edge; the
+--   case is a dark card, FREE in gold along its foot.
+--
+-- In both, the one action is under the case: OPEN TODAY'S CASE, or what the
+-- picked drop or set takes (BUY 9,000, PUT IT ON MY CAR). The concepts show
+-- it for the case alone and no way to buy a drop; here it follows the pick.
+-- At the far end of the NEW DROPS line, for a drop you do not own, stand
+-- its wishlist star and TRY ON. A small LAYOUT chip swaps the two while the
+-- owner chooses (it goes with the one not picked).
+--
+-- The same Model as Menu/Shelf (the welcome still draws through that).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
@@ -30,7 +41,6 @@ local Loc = require(UI:WaitForChild("Loc"))
 local Components = UI:WaitForChild("Components")
 local Button = require(Components:WaitForChild("Button"))
 local ItemCard = require(Components:WaitForChild("ItemCard"))
-local PosterCard = require(Components:WaitForChild("PosterCard"))
 local RevealPlayer = require(Components:WaitForChild("RevealPlayer"))
 local Hover = require(UI.Parent:WaitForChild("Hover"))
 
@@ -38,6 +48,7 @@ local StoreShelf = {}
 
 export type Shape = "round" | "wide" | "square"
 export type Word = { text: string, kind: "cash" | "robux" | "owned" | "plain" }
+export type Variant = "polish" | "push"
 export type Card = {
 	key: string,
 	name: string,
@@ -61,6 +72,11 @@ export type Clock = {
 export type Model = {
 	touch: boolean,
 	intro: boolean,
+	-- Which of the two looks, what the chip that swaps them says ("1/2")
+	-- and its press.
+	variant: Variant,
+	switchWord: string,
+	switch: () -> (),
 	hero: Hero?,
 	case: Card,
 	drops: { Card },
@@ -84,27 +100,59 @@ export type Model = {
 }
 export type Built = { root: Frame, paint: () -> (), celebrate: (key: string) -> () }
 
--- Measured off the concept (store_today_B: its panels span a box 1523 x
--- 532), as shares of the room. The side column is wider than the concept's
--- (0.19): the room here is narrower for its height, and OPEN TODAY'S CASE
--- must fit its button at a size that reads.
-local K = {
-	side = 0.26, -- the case's column, of the width
-	set = 0.5, -- the set's poster, of the width (755 of 1523)
-	setH = 0.27, -- and of the height (135 of 532, a little up for its foot)
-	cardH = 0.31, -- a drop's card (138 of 532, up for a name that reads)
-	action = 0.135, -- the action (70 of 532)
-	-- The scene: which of the picture's spare width is cut when the room is
-	-- narrower than it (1: all from its leading side, which brings the car
-	-- toward the middle of what the posters leave clear).
-	sceneCut = 1,
+-- "polish", measured off store_today_polish_G (1584 x 672; its frame is the
+-- box from 90,125 to 1495,650: 1405 x 525) as shares of the room.
+local POLISH = {
+	pad = 0.016, -- inside the frame, of the width
+	side = 0.252, -- the case's column, of the width
+	setW = 0.489, -- the set's card
+	setH = 0.343,
+	setY = 0.032,
+	lineY = 0.552, -- NEW DROPS: its top, and its chip's height
+	lineH = 0.082,
+	cardH = 0.314, -- a drop's card
+	actionH = 0.147,
+	caseGap = 0.028, -- the case to the action, of the height
+	-- The scene. The room is the picture's box of `frameH` pixels from
+	-- `frameTop` down; it is laid `over` times larger than that, since it
+	-- must reach past the room to the screen's own edges (the top row, a
+	-- notch's strips, a phone's home bar), lifted `lift` of the height, and
+	-- so across that the car's tail (`carRight`, its pixels) ends on the
+	-- frame's edge, as the concept draws it.
+	frameTop = 125,
+	frameH = 525,
+	carRight = 1105,
+	over = 1.06,
+	lift = 0.02,
+	-- The frame's fill falls dark toward its foot, under the drops: this
+	-- see-through at its top, this at its foot.
+	shade = { top = 1, foot = 0.45 },
 }
--- Reference pixels: the margin round the room, the gap between pieces, the
--- least the side column, the action, the set and a drop's card may be (and
--- the most), the NEW DROPS line and what stands at its end.
+-- "push", off store_today_push_H (its pieces span 265,140 to 1335,640: a
+-- block 1070 x 500) as shares of that block. The block keeps the concept's
+-- shape, as tall as the room less `margin` of it above and below.
+local PUSH = {
+	aspect = 1070 / 500,
+	margin = 0.04,
+	side = 0.257, -- the case's column, of the block's width
+	sideGap = 0.019, -- the banner to that column
+	bannerH = 0.45, -- of the block's height
+	lineY = 0.514, -- NEW DROPS: its middle
+	cardY = 0.56, -- the drops' top
+	cardGap = 0.0103, -- between drops, of the width
+	cardInset = 0.012, -- the drops start this far in
+	cardsW = 0.719, -- and span this much
+	caseH = 0.816,
+	actionH = 0.15,
+	-- The world behind is clearer than a store page's (the concept's road is
+	-- lit): Menu/Today sets its dim by this.
+}
+-- Reference pixels that do not follow the room: the least the case's column
+-- and the action may be, the NEW DROPS line's second button, the star, and
+-- the chip that swaps the two looks.
 local SIZES = {
-	touch = { pad = 10, gap = 8, sideMin = 172, actionMin = 44, setH = { 88, 112 }, cardH = { 96, 124 }, cardW = { 84, 124 }, lineH = 34, chipH = 24, secondW = 92 },
-	pc = { pad = 16, gap = 12, sideMin = 240, actionMin = 54, setH = { 110, 170 }, cardH = { 130, 200 }, cardW = { 112, 176 }, lineH = 40, chipH = 28, secondW = 120 },
+	touch = { sideMin = 172, actionMin = 44, secondW = 92, switchW = 48, switchH = 44 },
+	pc = { sideMin = 240, actionMin = 54, secondW = 120, switchW = 64, switchH = 46 },
 }
 -- A card picked grows; this much room is kept round the drops for it.
 local INSET = 6
@@ -112,6 +160,14 @@ local INSET = 6
 -- width as a share of its size (PassCard's EM), for a size that fits.
 local ACTION_LETTERS = 17
 local EM = 0.5
+-- A colour too dark to show on the dusk (a black, a limo tint) washes as the
+-- panel's lighter step instead (PosterCard's rule).
+local DARK_VALUE = 0.22
+
+type Box = { x: number, y: number, w: number, h: number }
+-- What a big card is told on every paint.
+type PieceState = { picked: boolean, word: string, kind: ItemCard.WordKind, clock: string? }
+type Piece = { root: Frame, set: (s: PieceState) -> (), press: (down: boolean) -> (), pop: () -> () }
 
 local function kindOf(w: Word): ItemCard.WordKind
 	return if w.kind == "cash" then "price" elseif w.kind == "robux" then "other" elseif w.kind == "owned" then "yours" else "note"
@@ -121,34 +177,69 @@ local function wordOf(w: Word): string
 	return if w.kind == "owned" then (string.gsub(w.text, "^✓%s*", "")) else w.text
 end
 
--- The set's parts as balls that overlap, in the poster's middle.
-local function parts(holder: Frame, draws: { (tile: Frame) -> () })
-	local n = #draws
-	if n == 0 then
-		return
+local function washOf(color: Color3): Color3
+	local _, _, value = color:ToHSV()
+	return if value < DARK_VALUE then Theme.color.line else color
+end
+
+-- An outline that runs from sand gold along the top to the plain hairline
+-- (Panel's finish).
+local function goldEdge(o: GuiObject, thickness: number): (UIStroke, UIGradient)
+	local edge = Make.stroke(o, Color3.new(1, 1, 1), thickness, 0.05)
+	local run = Instance.new("UIGradient")
+	run.Rotation = 90
+	run.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Theme.color.gold),
+		ColorSequenceKeypoint.new(0.5, Theme.color.line),
+		ColorSequenceKeypoint.new(1, Theme.color.line),
+	})
+	run.Parent = edge
+	return edge, run
+end
+
+-- How a big card answers a pick and a press: it steps out a little picked,
+-- dips under a finger (PosterCard's, pattern E).
+local function lift(root: GuiObject): ((on: boolean) -> (), (down: boolean) -> (), () -> ())
+	local scale = Make.scale(root)
+	local was = false
+	local function rest(): number
+		return if was then 1 + (Theme.pickScale - 1) / 2 else 1
 	end
-	local row = Make.frame(holder, "Parts")
-	row.AnchorPoint = Vector2.new(0.5, 0.5)
-	row.Position = UDim2.fromScale(0.5, 0.5)
-	row.Size = UDim2.fromScale(1, 1)
-	-- The holder's size in the screen's own pixels (its Size: the poster
-	-- lays a wide card's art out in offsets; AbsoluteSize would carry the
-	-- screen's UIScale).
-	local size = Vector2.new(holder.Size.X.Offset, holder.Size.Y.Offset)
-	-- A ball as tall as the room, no wider than the row lets them overlap.
-	local h = math.max(size.Y, 30)
-	local d = math.min(h * 0.92, size.X / (1 + 0.7 * math.max(n - 1, 0)))
-	local step = d * 0.7
-	local span = d + step * (n - 1)
+	return function(on: boolean)
+		if on ~= was then
+			was = on
+			Motion.play(scale, Theme.motion.pick, { Scale = rest() })
+		end
+	end, function(down: boolean)
+		if down then
+			Motion.play(scale, Theme.motion.pressDown, { Scale = rest() * Theme.pressScale })
+		else
+			Motion.play(scale, Theme.motion.pressUp, { Scale = rest() })
+		end
+	end, function()
+		if Motion.calm() then
+			return
+		end
+		scale.Scale = rest() * Theme.pressScale
+		Motion.play(scale, Theme.motion.pop, { Scale = rest() })
+	end
+end
+
+-- The set's parts as balls that overlap, `d` across, from `x` (the row's
+-- leading edge) with their middles on `y`.
+local function balls(holder: GuiObject, draws: { (tile: Frame) -> () }, x: number, y: number, d: number, fromRight: boolean)
+	local n = #draws
+	local step = math.floor(d * 0.66)
+	local span = d + step * math.max(n - 1, 0)
 	for i, draw in draws do
-		local ball = Make.frame(row, `Part{i}`, Color3.new(1, 1, 1), 0)
+		local ball = Make.frame(holder, `Part{i}`, Color3.new(1, 1, 1), 0)
 		ball.AnchorPoint = Vector2.new(0, 0.5)
-		ball.Position = UDim2.new(0.5, math.floor(-span / 2 + step * (i - 1)), 0.5, 0)
+		ball.Position = UDim2.fromOffset((if fromRight then x - span else x) + step * (i - 1), y)
 		ball.Size = UDim2.fromOffset(d, d)
 		ball.ZIndex = 1 + i
 		ball.ClipsDescendants = true
 		Make.corner(ball, Theme.radius.pill)
-		Make.stroke(ball, Theme.color.panel, 3, 0)
+		Make.stroke(ball, Theme.color.ground, math.max(2, math.floor(d * 0.05)), 0)
 		pcall(function(): any
 			draw(ball)
 			return nil
@@ -164,107 +255,480 @@ local function parts(holder: Frame, draws: { (tile: Frame) -> () })
 	end
 end
 
+-- A price's row: the coin, the word, a chip (a set's saving). Returns the
+-- row and what paints it.
+local function priceRow(parent: GuiObject, height: number, chipText: string, rtl: boolean): (Frame, (st: PieceState, onLight: boolean) -> ())
+	local row = Make.frame(parent, "Price")
+	row.AutomaticSize = Enum.AutomaticSize.X
+	row.Size = UDim2.fromOffset(0, height)
+	Make.list(row, false, math.max(5, math.floor(height * 0.18)), rtl)
+	local coinSize = math.floor(height * 0.56)
+	local coin = Make.image(row, "Coin", Make.art.coin)
+	coin.LayoutOrder = 1
+	coin.Size = UDim2.fromOffset(coinSize, coinSize)
+	local word = Make.text(row, "Word", "", Theme.type.number, Theme.color.gold)
+	word.LayoutOrder = 2
+	word.TextSize = math.floor(height * 0.52)
+	word.AutomaticSize = Enum.AutomaticSize.X
+	word.Size = UDim2.fromOffset(0, height)
+	word.TextTruncate = Enum.TextTruncate.None
+	local chip: TextLabel? = nil
+	if chipText ~= "" then
+		local c = Make.text(row, "Chip", chipText, Theme.type.label, Theme.color.goldInk)
+		c.LayoutOrder = 3
+		c.TextSize = math.floor(height * 0.4)
+		c.BackgroundColor3 = Theme.color.gold
+		c.BackgroundTransparency = 0
+		c.AutomaticSize = Enum.AutomaticSize.X
+		c.Size = UDim2.fromOffset(0, math.floor(height * 0.62))
+		c.TextTruncate = Enum.TextTruncate.None
+		Make.corner(c, Theme.radius.sm)
+		Make.pad(c, 0, 7, 0, 7)
+		chip = c
+	end
+	return row, function(st: PieceState, onLight: boolean)
+		coin.Visible = st.kind == "price"
+		word.Text = if st.kind == "yours" then `✓ {st.word}` else st.word
+		word.TextColor3 = if st.kind == "yours" then Theme.color.owned
+			elseif onLight then Theme.color.ink
+			elseif st.kind == "note" then Theme.color.textDim
+			else Theme.color.gold
+		if chip then
+			chip.Visible = st.kind ~= "yours"
+		end
+	end
+end
+
+-- A foot strip whose bottom corners follow its card's: a rounded block
+-- taller than the strip, cut off square at the strip's top (PosterCard's;
+-- Roblox does not clip to a rounded corner).
+local function footStrip(card: GuiObject, height: number, radius: number): (Frame, Frame)
+	local box = Make.frame(card, "Foot")
+	box.AnchorPoint = Vector2.new(0, 1)
+	box.Position = UDim2.fromScale(0, 1)
+	box.Size = UDim2.new(1, 0, 0, height)
+	box.ClipsDescendants = true
+	local fill = Make.frame(box, "Fill", Theme.color.ground, 0.4)
+	fill.Position = UDim2.fromOffset(0, -radius)
+	fill.Size = UDim2.new(1, 0, 1, radius)
+	Make.corner(fill, radius)
+	return box, fill
+end
+
+----------------------------------------------------------------------
+-- The week's set.
+----------------------------------------------------------------------
+
+-- "polish": a wide card, the set's colour washing in from its leading side.
+local function setCard(root: Frame, h: Hero, b: Box, rtl: boolean): Piece
+	local radius = Theme.radius.lg - 2
+	local card = Make.frame(root, "Card_" .. h.key, Color3.new(1, 1, 1), 0)
+	card.Position = UDim2.fromOffset(b.x, b.y)
+	card.Size = UDim2.fromOffset(b.w, b.h)
+	Make.solid(card)
+	Make.corner(card, radius)
+	local color = washOf(h.color)
+	local wash = Instance.new("UIGradient")
+	wash.Rotation = if rtl then 180 else 0
+	wash.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, color:Lerp(Theme.color.ground, 0.4)),
+		ColorSequenceKeypoint.new(0.5, color:Lerp(Theme.color.panel, 0.72)),
+		ColorSequenceKeypoint.new(1, Theme.color.panel),
+	})
+	wash.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.06),
+		NumberSequenceKeypoint.new(0.6, 0.16),
+		NumberSequenceKeypoint.new(1, 0.3),
+	})
+	wash.Parent = card
+	local edge, run = goldEdge(card, Theme.stroke.hair)
+
+	local pad = math.max(10, math.floor(b.h * 0.13))
+	local footH = math.floor(b.h * 0.317)
+	local topH = b.h - footH
+	local align = if rtl then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
+	local half = math.floor(b.w * 0.56)
+	local function line(name: string, text: string, style: Theme.TextStyle, color: Color3?, size: number, y: number): TextLabel
+		local t = Make.text(card, name, text, style, color)
+		t.TextSize = size
+		t.AnchorPoint = Vector2.new(0, 0.5)
+		t.Position = UDim2.fromOffset(if rtl then b.w - pad - half else pad, y)
+		t.Size = UDim2.fromOffset(half, size + 4)
+		t.TextXAlignment = align
+		return t
+	end
+	local titleSize = math.floor(b.h * 0.2)
+	line("Label", "SET", Theme.type.label, Theme.color.textDim, math.max(11, math.floor(b.h * 0.105)), math.floor(topH * 0.2))
+	local title = line("Title", string.upper(h.name), Theme.type.hero, nil, titleSize, math.floor(topH * 0.51))
+	title.TextScaled = true
+	local cap = Instance.new("UITextSizeConstraint")
+	cap.MaxTextSize = titleSize
+	cap.MinTextSize = 10
+	cap.Parent = title
+	local clock = line("Clock", "", Theme.type.label, Theme.color.gold, math.max(12, math.floor(b.h * 0.115)), math.floor(topH * 0.83))
+
+	-- The parts, over the far half.
+	local d = math.floor(math.min(topH * 0.74, (b.w - half - pad) / 3))
+	balls(card, h.parts, if rtl then pad else b.w - pad, math.floor(topH / 2), d, not rtl)
+
+	local _, fill = footStrip(card, footH, radius)
+	local row, paintRow = priceRow(card, footH, h.off, rtl)
+	row.AnchorPoint = Vector2.new(if rtl then 1 else 0, 1)
+	row.Position = UDim2.new(if rtl then 1 else 0, if rtl then -pad else pad, 1, 0)
+
+	local picked, press, pop = lift(card)
+	return {
+		root = card,
+		set = function(st: PieceState)
+			fill.BackgroundColor3 = if st.picked then Theme.color.text else Theme.color.ground
+			fill.BackgroundTransparency = if st.picked then 0 else 0.4
+			run.Enabled = not st.picked
+			edge.Color = if st.picked then Theme.color.gold else Color3.new(1, 1, 1)
+			edge.Thickness = if st.picked then Theme.stroke.picked else Theme.stroke.hair
+			paintRow(st, st.picked)
+			clock.Text = st.clock or ""
+			picked(st.picked)
+		end,
+		press = press,
+		pop = pop,
+	}
+end
+
+-- "push": a slanted banner with its own picture.
+local function setBanner(root: Frame, h: Hero, b: Box): Piece
+	local card = Make.frame(root, "Card_" .. h.key)
+	card.Position = UDim2.fromOffset(b.x, b.y)
+	card.Size = UDim2.fromOffset(b.w, b.h)
+	Make.solid(card)
+	local art = Make.image(card, "Art", Make.art.todayBanner)
+	art.Size = UDim2.fromScale(1, 1)
+	-- The set's colour, over the picture's leading third.
+	local wash = Make.image(card, "Wash", Make.art.todayBannerMask, washOf(h.color):Lerp(Theme.color.ground, 0.45))
+	wash.Size = UDim2.fromScale(1, 1)
+	local fade = Instance.new("UIGradient")
+	fade.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.2),
+		NumberSequenceKeypoint.new(0.28, 0.5),
+		NumberSequenceKeypoint.new(0.5, 1),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	fade.Parent = wash
+	local edge = Make.image(card, "Edge", Make.art.todayBannerEdge)
+	edge.Size = UDim2.fromScale(1, 1)
+	local run = Instance.new("UIGradient")
+	run.Rotation = 90
+	run.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Theme.color.gold),
+		ColorSequenceKeypoint.new(0.6, Theme.color.line),
+		ColorSequenceKeypoint.new(1, Theme.color.line),
+	})
+	run.Parent = edge
+
+	-- The banner leans: its side is this far right of its foot's at `y`.
+	local leanPx = b.h * Make.art.todayBannerLean / Make.art.todayBannerSize.Y
+	local function leanAt(y: number): number
+		return math.floor(leanPx * (1 - y / b.h))
+	end
+	local pad = math.floor(b.h * 0.1)
+
+	-- The time left: a dark tab in the top corner.
+	local tabH = math.max(20, math.floor(b.h * 0.165))
+	local tab = Make.frame(card, "Clock")
+	tab.AutomaticSize = Enum.AutomaticSize.X
+	tab.Position = UDim2.fromOffset(leanAt(0) - 2, 1)
+	tab.Size = UDim2.fromOffset(0, tabH)
+	local tabBack = Make.slant(tab, "Back", tabH, Theme.color.block, Theme.alpha.block)
+	tabBack.Size = UDim2.fromScale(1, 1)
+	local tabLean = Make.lean(tabH)
+	-- (The padding is on a row of its own: on the tab it would move the
+	-- tab's back too.)
+	local tabRow = Make.frame(tab, "Row")
+	tabRow.AutomaticSize = Enum.AutomaticSize.X
+	tabRow.Size = UDim2.fromOffset(0, tabH)
+	Make.pad(tabRow, 0, tabLean + 8, 0, tabLean + 8)
+	local clock = Make.text(tabRow, "Text", "", Theme.type.label)
+	clock.TextSize = math.max(11, math.floor(tabH * 0.52))
+	clock.AutomaticSize = Enum.AutomaticSize.X
+	clock.Size = UDim2.fromOffset(0, tabH)
+	clock.TextTruncate = Enum.TextTruncate.None
+
+	local titleSize = math.floor(b.h * 0.2)
+	local titleY = math.floor(b.h * 0.32)
+	local title = Make.text(card, "Title", string.upper(h.name), Theme.type.hero)
+	title.TextSize = titleSize
+	title.AnchorPoint = Vector2.new(0, 0.5)
+	title.Position = UDim2.fromOffset(leanAt(titleY) + pad, titleY)
+	title.Size = UDim2.fromOffset(math.floor(b.w * 0.5), titleSize + 6)
+	title.TextScaled = true
+	local cap = Instance.new("UITextSizeConstraint")
+	cap.MaxTextSize = titleSize
+	cap.MinTextSize = 10
+	cap.Parent = title
+
+	-- The parts: a row of balls under the name.
+	local d = math.floor(b.h * 0.25)
+	local ballsY = math.floor(b.h * 0.59)
+	balls(card, h.parts, leanAt(ballsY) + pad - 2, ballsY, d, false)
+
+	-- The price, on a dark slanted block along the foot.
+	local priceH = math.floor(b.h * 0.21)
+	local block = Make.frame(card, "PriceBlock")
+	block.AutomaticSize = Enum.AutomaticSize.X
+	block.AnchorPoint = Vector2.new(0, 1)
+	block.Position = UDim2.new(0, 3, 1, -3)
+	block.Size = UDim2.fromOffset(0, priceH)
+	local blockBack = Make.slant(block, "Back", priceH, Theme.color.block, Theme.alpha.block)
+	blockBack.Size = UDim2.fromScale(1, 1)
+	local blockLean = Make.lean(priceH)
+	local row, paintRow = priceRow(block, priceH, h.off, false)
+	Make.pad(row, 0, blockLean + 10, 0, blockLean + pad - 3)
+
+	local picked, press, pop = lift(card)
+	return {
+		root = card,
+		set = function(st: PieceState)
+			blockBack.ImageColor3 = if st.picked then Theme.color.text else Theme.color.block
+			run.Enabled = not st.picked
+			edge.ImageColor3 = if st.picked then Theme.color.gold else Color3.new(1, 1, 1)
+			paintRow(st, st.picked)
+			clock.Text = st.clock or ""
+			picked(st.picked)
+		end,
+		press = press,
+		pop = pop,
+	}
+end
+
+----------------------------------------------------------------------
+-- The free daily case.
+----------------------------------------------------------------------
+
+-- A tall dark card: its name, the red toolbox, its word along the foot.
+-- "polish" picked turns the foot to a light block with dark words; "push"
+-- keeps the foot dark, its word in gold in the middle, and a picked card's
+-- outline goes gold all round.
+local function caseCard(root: Frame, c: Card, b: Box, push: boolean, rtl: boolean): Piece
+	local radius = Theme.radius.lg
+	local card = Make.frame(root, "Card_" .. c.key, Color3.new(1, 1, 1), 0)
+	card.Position = UDim2.fromOffset(b.x, b.y)
+	card.Size = UDim2.fromOffset(b.w, b.h)
+	card.ClipsDescendants = true
+	Make.solid(card)
+	Make.corner(card, radius)
+	local wash = Instance.new("UIGradient")
+	wash.Rotation = 62
+	wash.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Theme.color.panelHi),
+		ColorSequenceKeypoint.new(0.5, Theme.color.panel),
+		ColorSequenceKeypoint.new(1, Theme.color.block),
+	})
+	wash.Transparency = NumberSequence.new(if push then 0.04 else 0.1)
+	wash.Parent = card
+	local edge, run = goldEdge(card, if push then Theme.stroke.hair else Theme.stroke.picked)
+
+	local pad = math.max(10, math.floor(b.w * 0.075))
+	local footH = math.floor(b.h * (if push then 0.15 else 0.16))
+	local titleSize = math.floor(math.min(b.h * 0.105, (b.w - 2 * pad) / (10 * 0.5)))
+	local title = Make.text(card, "Title", string.upper(c.name), Theme.type.hero)
+	title.TextSize = titleSize
+	title.AnchorPoint = Vector2.new(0, 0.5)
+	title.Position = UDim2.fromOffset(pad, math.floor(b.h * 0.135))
+	title.Size = UDim2.new(1, -2 * pad, 0, titleSize + 6)
+	title.TextXAlignment = if rtl then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
+	title.TextScaled = true
+	local cap = Instance.new("UITextSizeConstraint")
+	cap.MaxTextSize = titleSize
+	cap.MinTextSize = 10
+	cap.Parent = title
+
+	local boxTop = math.floor(b.h * 0.25)
+	local box = Make.image(card, "Toolbox", Make.art.toolbox)
+	box.ScaleType = Enum.ScaleType.Fit
+	box.Position = UDim2.fromOffset(pad, boxTop)
+	box.Size = UDim2.fromOffset(b.w - 2 * pad, b.h - footH - boxTop - math.floor(b.h * 0.04))
+
+	local _, fill = footStrip(card, footH, radius)
+	local word = Make.text(card, "Word", "", Theme.type.hero, Theme.color.gold)
+	word.TextSize = math.floor(footH * 0.5)
+	word.AnchorPoint = Vector2.new(0, 1)
+	word.Position = UDim2.new(0, pad, 1, 0)
+	word.Size = UDim2.new(1, -2 * pad, 0, footH)
+	word.TextXAlignment = if push then Enum.TextXAlignment.Center elseif rtl then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
+	word.TextScaled = true
+	local wordCap = Instance.new("UITextSizeConstraint")
+	wordCap.MaxTextSize = math.floor(footH * 0.5)
+	wordCap.MinTextSize = 9
+	wordCap.Parent = word
+
+	local picked, press, pop = lift(card)
+	return {
+		root = card,
+		set = function(st: PieceState)
+			local light = st.picked and not push
+			fill.BackgroundColor3 = if light then Theme.color.text else Theme.color.ground
+			fill.BackgroundTransparency = if light then 0 else 0.4
+			word.Text = st.word
+			word.TextColor3 = if light then Theme.color.ink elseif st.kind == "note" then Theme.color.textDim else Theme.color.gold
+			-- Picked, the outline is gold all round; resting, "push" fades
+			-- it to the hairline and "polish" keeps a quieter gold.
+			run.Enabled = not st.picked
+			edge.Color = if st.picked then Theme.color.gold else Color3.new(1, 1, 1)
+			edge.Thickness = if st.picked then Theme.stroke.picked else Theme.stroke.hair
+			picked(st.picked)
+		end,
+		press = press,
+		pop = pop,
+	}
+end
+
 function StoreShelf.build(parent: Frame, width: number, height: number?, model: Model): Built
 	local touch = model.touch
 	local m = if touch then SIZES.touch else SIZES.pc
 	local rtl = Loc.rtl()
 	local W, H = width, height or 400
+	local push = model.variant == "push"
 	local function X(x: number, w: number): number
 		return if rtl then W - x - w else x
+	end
+	local function boxAt(x: number, y: number, w: number, h: number): Box
+		return { x = X(x, w), y = y, w = w, h = h }
 	end
 
 	local root = Make.frame(parent, "Shelf")
 	root.Size = UDim2.fromOffset(W, H)
 
-	-- The scene, cut to the room's shape.
-	local scene = Make.image(root, "Scene", Make.art.todayScene)
-	scene.BackgroundColor3 = Theme.color.block
-	scene.BackgroundTransparency = 0
-	scene.Size = UDim2.fromScale(1, 1)
-	Make.corner(scene, Theme.radius.md)
-	local art = Make.art.todaySceneSize
-	local aspect = W / H
-	local bandW, bandH = art.X, art.X / aspect
-	if bandH > art.Y then
-		bandW, bandH = art.Y * aspect, art.Y
+	------------------------------------------------------------------
+	-- Where everything stands.
+	------------------------------------------------------------------
+	local setBox: Box, caseBox: Box, actionBox: Box
+	-- The NEW DROPS line (its top and height), the drops' row and a drop's
+	-- width, the gap between drops, and where the layout's chip stands.
+	local leftX: number, leftW: number, lineY: number, lineH: number
+	local rowY: number, cardH: number, gap: number
+	local switchBox: Box
+	if push then
+		local k = PUSH
+		local bh = math.floor(H * (1 - 2 * k.margin))
+		local bw = math.floor(bh * k.aspect)
+		if bw > W then
+			bw = W
+			bh = math.floor(bw / k.aspect)
+		end
+		local bx, by = math.floor((W - bw) / 2), math.floor((H - bh) / 2)
+		local sideW = math.max(m.sideMin, math.floor(bw * k.side))
+		local sideX = bx + bw - sideW
+		local bannerW = sideX - math.floor(bw * k.sideGap) - bx
+		local actionH = math.max(m.actionMin, math.floor(bh * k.actionH))
+		setBox = boxAt(bx, by, bannerW, math.floor(bh * k.bannerH))
+		caseBox = boxAt(sideX, by, sideW, math.floor(bh * k.caseH))
+		actionBox = boxAt(sideX, by + bh - actionH, sideW, actionH)
+		leftX = bx + math.floor(bw * k.cardInset)
+		leftW = math.min(math.floor(bw * k.cardsW), sideX - 4 - leftX)
+		lineH = math.max(24, math.floor(bh * 0.08))
+		lineY = by + math.floor(bh * k.lineY) - math.floor(lineH / 2)
+		rowY = by + math.floor(bh * k.cardY)
+		cardH = by + bh - rowY
+		gap = math.max(6, math.floor(bw * k.cardGap))
+		-- The whole block counts as the screen: a tap between its pieces
+		-- does not close the store.
+		local block = Make.frame(root, "Block")
+		block.Position = UDim2.fromOffset(bx, by)
+		block.Size = UDim2.fromOffset(bw, bh)
+		Make.solid(block)
+		-- The chip: in the margin beside the block, or over the banner's
+		-- far corner where there is none.
+		local roomLeft = bx - 6
+		switchBox = if roomLeft >= m.switchW then boxAt(bx - 6 - m.switchW, by + bh - m.switchH, m.switchW, m.switchH)
+			else boxAt(bx + bannerW - m.switchW - 30, by + 6, m.switchW, m.switchH)
+	else
+		local k = POLISH
+		local pad = math.max(10, math.floor(W * k.pad))
+		local sideW = math.max(m.sideMin, math.floor(W * k.side))
+		local sideX = W - pad - sideW
+		local mainW = sideX - pad
+		local actionH = math.max(m.actionMin, math.floor(H * k.actionH))
+		local actionY = H - pad - actionH
+		setBox = boxAt(pad, math.floor(H * k.setY), math.min(math.floor(W * k.setW), mainW - 2 * pad), math.floor(H * k.setH))
+		caseBox = boxAt(sideX, 0, sideW, actionY - math.floor(H * k.caseGap))
+		actionBox = boxAt(sideX, actionY, sideW, actionH)
+		leftX = pad
+		leftW = mainW - pad - math.floor(pad * 0.6)
+		lineH = math.max(24, math.floor(H * k.lineH))
+		lineY = math.floor(H * k.lineY)
+		cardH = math.floor(H * k.cardH)
+		rowY = H - pad - cardH
+		gap = math.max(6, math.floor(pad * 0.7))
+		switchBox = boxAt(mainW - math.floor(pad * 0.6) - m.switchW, math.floor(H * k.setY), m.switchW, m.switchH)
+
+		-- The scene: the whole screen's, in two halves side by side, laid
+		-- so its frame is this room.
+		local art = Make.art.todayPlateSize
+		local scale = H / k.frameH * k.over
+		local sw, sh = art.X * scale, art.Y * scale
+		local sx = math.floor(mainW - k.carRight * scale)
+		local sy = math.floor(-k.frameTop * scale - H * k.lift)
+		local halfW = math.ceil(sw / 2)
+		local left = Make.image(root, "SceneLeft", Make.art.todayPlateLeft)
+		left.Position = UDim2.fromOffset(sx, sy)
+		left.Size = UDim2.fromOffset(halfW, math.ceil(sh))
+		local right = Make.image(root, "SceneRight", Make.art.todayPlateRight)
+		-- A pixel under the first, so no line of the road shows between.
+		right.Position = UDim2.fromOffset(sx + halfW - 1, sy)
+		right.Size = UDim2.fromOffset(halfW, math.ceil(sh))
+
+		-- The frame round everything, a faint line; and the gold-edged one
+		-- that holds the set and the drops, its foot shaded under them.
+		local outer = Make.frame(root, "Outer")
+		outer.Size = UDim2.fromOffset(W, H)
+		Make.corner(outer, Theme.radius.lg)
+		Make.stroke(outer, Theme.color.line, Theme.stroke.hair, 0.35)
+		Make.solid(outer)
+		local main = Make.frame(root, "Main", Theme.color.ground, 0)
+		main.Position = UDim2.fromOffset(X(0, mainW), 0)
+		main.Size = UDim2.fromOffset(mainW, H)
+		Make.corner(main, Theme.radius.lg)
+		local shade = Instance.new("UIGradient")
+		shade.Rotation = 90
+		shade.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, k.shade.top),
+			NumberSequenceKeypoint.new(0.5, k.shade.top),
+			NumberSequenceKeypoint.new(1, k.shade.foot),
+		})
+		shade.Parent = main
+		goldEdge(main, Theme.stroke.hair + 0.5)
 	end
-	scene.ScaleType = Enum.ScaleType.Stretch
-	scene.ImageRectOffset = Vector2.new((art.X - bandW) * K.sceneCut, (art.Y - bandH) / 2)
-	scene.ImageRectSize = Vector2.new(bandW, bandH)
 
-	local sideW = math.max(m.sideMin, math.floor(W * K.side))
-	local sideX = W - m.pad - sideW
-	local actionH = math.clamp(math.floor(H * K.action), m.actionMin, 68)
-	-- A picked poster steps out a little: the gap to the action allows it.
-	local caseH = H - 2 * m.pad - actionH - m.gap - 8
-	local leftW = sideX - m.gap - m.pad
-	local setW = math.min(leftW, math.floor(W * K.set))
-	local setH = math.clamp(math.floor(H * K.setH), m.setH[1], m.setH[2])
-	local cardH = math.clamp(math.floor(H * K.cardH), m.cardH[1], m.cardH[2])
-	local rowY = H - m.pad - cardH
-	local lineY = rowY - INSET - m.lineH
-
-	type Shown = { key: string, item: ItemCard.Card?, poster: PosterCard.Poster?, root: Frame }
+	type Shown = { key: string, item: ItemCard.Card?, piece: Piece?, root: Frame }
 	local shown: { Shown } = {}
-	local hero: PosterCard.Poster? = nil
+	local heroKey: string? = nil
 
 	-- The week's set.
 	local h = model.hero
 	if h then
-		local p = PosterCard.new(root, {
-			width = setW,
-			height = setH,
-			label = "SET",
-			title = h.name,
-			color = h.color,
-			tier = "rare",
-			chip = h.off,
-			rtl = rtl,
-			art = function(holder: Frame)
-				parts(holder, h.parts)
-			end,
-		})
-		p.root.Name = "Card_" .. h.key
-		p.root.Position = UDim2.fromOffset(X(m.pad, setW), m.pad)
-		hero = p
-		table.insert(shown, { key = h.key, poster = p, root = p.root })
+		local p = if push then setBanner(root, h, setBox) else setCard(root, h, setBox, rtl)
+		heroKey = h.key
+		table.insert(shown, { key = h.key, piece = p, root = p.root })
 		model.tap(p.root, nil, function()
 			model.pick(h.key)
 		end, p.press)
 	end
 
 	-- The daily case, and the action under it.
-	local case = PosterCard.new(root, {
-		width = sideW,
-		height = caseH,
-		label = "",
-		title = string.upper(model.case.name),
-		-- A dark card, as the concept's: the toolbox is its colour (a gold
-		-- wash turned the whole card brown, seen 2026-11-12).
-		color = Theme.color.line,
-		rtl = rtl,
-		art = function(holder: Frame)
-			local box = Make.image(holder, "Toolbox", Make.art.toolbox)
-			box.ScaleType = Enum.ScaleType.Fit
-			box.Size = UDim2.fromScale(1, 1)
-		end,
-	})
-	case.root.Name = "Card_" .. model.case.key
-	case.root.Position = UDim2.fromOffset(X(sideX, sideW), m.pad)
-	table.insert(shown, { key = model.case.key, poster = case, root = case.root })
+	local case = caseCard(root, model.case, caseBox, push, rtl)
+	table.insert(shown, { key = model.case.key, piece = case, root = case.root })
 	model.tap(case.root, nil, function()
 		model.pick(model.case.key)
 	end, case.press)
 
-	local lean = Make.lean(actionH)
+	local lean = Make.lean(actionBox.h)
 	local action = Button.new(root, {
 		text = "",
 		kind = "primary",
-		width = sideW,
-		height = actionH,
+		width = actionBox.w,
+		height = actionBox.h,
 		style = {
 			font = Theme.type.button.font,
-			size = math.min(math.floor(actionH * 0.42), math.floor((sideW - 2 * lean - 12) / (ACTION_LETTERS * EM))),
+			size = math.min(math.floor(actionBox.h * 0.42), math.floor((actionBox.w - 2 * lean - 12) / (ACTION_LETTERS * EM))),
 		},
 		sound = "",
 		onActivated = function()
@@ -274,30 +738,35 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 		end,
 	})
 	action.root.Name = "Action"
-	action.root.Position = UDim2.fromOffset(X(sideX, sideW), H - m.pad - actionH)
+	action.root.Position = UDim2.fromOffset(actionBox.x, actionBox.y)
 
-	-- The line over the drops: when they change, on a dark chip; at its far
-	-- end the picked drop's star and TRY ON.
+	-- The line over the drops: when they change ("polish": on a dark
+	-- slanted chip); at its far end the picked drop's star and TRY ON.
+	local chipH = lineH
 	local chip = Make.frame(root, "Clock")
 	chip.AutomaticSize = Enum.AutomaticSize.X
-	chip.AnchorPoint = Vector2.new(if rtl then 1 else 0, 0.5)
-	chip.Position = UDim2.fromOffset(if rtl then W - m.pad else m.pad, lineY + math.floor(m.lineH / 2))
-	chip.Size = UDim2.fromOffset(0, m.chipH)
-	Make.solid(chip)
-	local chipBack = Make.slant(chip, "Back", m.chipH, Theme.color.block, Theme.alpha.block)
-	chipBack.Size = UDim2.fromScale(1, 1)
-	local chipLean = Make.lean(m.chipH)
+	chip.AnchorPoint = Vector2.new(if rtl then 1 else 0, 0)
+	chip.Position = UDim2.fromOffset(if rtl then W - leftX else leftX, lineY)
+	chip.Size = UDim2.fromOffset(0, chipH)
+	local chipLean = Make.lean(chipH)
+	if not push then
+		Make.solid(chip)
+		local chipBack = Make.slant(chip, "Back", chipH, Theme.color.block, Theme.alpha.block)
+		chipBack.Size = UDim2.fromScale(1, 1)
+	end
 	local chipRow = Make.frame(chip, "Row")
 	chipRow.AutomaticSize = Enum.AutomaticSize.X
-	chipRow.Size = UDim2.fromOffset(0, m.chipH)
-	Make.pad(chipRow, 0, chipLean + 8, 0, chipLean + 6)
+	chipRow.Size = UDim2.fromOffset(0, chipH)
+	Make.pad(chipRow, 0, chipLean + 8, 0, if push then 8 else chipLean + 6)
 	local clockText = Make.text(chipRow, "Text", "", Theme.type.label)
+	clockText.TextSize = math.max(12, math.floor(chipH * 0.5))
 	clockText.RichText = true
 	clockText.AutomaticSize = Enum.AutomaticSize.X
-	clockText.Size = UDim2.fromOffset(0, m.chipH)
+	clockText.Size = UDim2.fromOffset(0, chipH)
 	clockText.TextTruncate = Enum.TextTruncate.None
 
-	local secondH = m.lineH - 2
+	local secondH = math.max(lineH - 2, 26)
+	local secondY = lineY + math.floor((lineH - secondH) / 2)
 	local second = Button.new(root, {
 		text = "",
 		kind = "light",
@@ -311,7 +780,7 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 		end,
 	})
 	second.root.Name = "Second"
-	second.root.Position = UDim2.fromOffset(X(m.pad + leftW - m.secondW, m.secondW), lineY + 1)
+	second.root.Position = UDim2.fromOffset(X(leftX + leftW - m.secondW, m.secondW), secondY)
 	second.root.Visible = false
 	local star = Instance.new("TextButton")
 	star.Name = "Star"
@@ -323,7 +792,7 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 	star.FontFace = Theme.type.title.font
 	star.TextSize = math.floor(secondH * 0.62)
 	star.Size = UDim2.fromOffset(secondH + 6, secondH)
-	star.Position = UDim2.fromOffset(X(m.pad + leftW - m.secondW - 6 - (secondH + 6), secondH + 6), lineY + 1)
+	star.Position = UDim2.fromOffset(X(leftX + leftW - m.secondW - 6 - (secondH + 6), secondH + 6), secondY)
 	star.Visible = false
 	Make.corner(star, Theme.radius.sm)
 	Make.solid(star)
@@ -337,15 +806,18 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 		star.TextTransparency = if over then 0 else 0.1
 	end)
 
-	-- The drops: one row; more than fit scroll sideways.
+	-- The drops: one row, sharing its width; more than fit scroll sideways.
 	local n = math.max(#model.drops, 1)
-	local cardW = math.clamp(math.floor((leftW - m.gap * (n - 1)) / n), m.cardW[1], m.cardW[2])
-	local total = #model.drops * cardW + math.max(#model.drops - 1, 0) * m.gap
+	-- (Six drops still share the row: a day's own five and one back from a
+	-- wishlist. A seventh scrolls.)
+	local least = math.floor(cardH * (if push then 0.5 else 0.7))
+	local cardW = math.max(least, math.floor((leftW - gap * (n - 1)) / n))
+	local total = #model.drops * cardW + math.max(#model.drops - 1, 0) * gap
 	local scroll = Instance.new("ScrollingFrame")
 	scroll.Name = "Drops"
 	scroll.BackgroundTransparency = 1
 	scroll.BorderSizePixel = 0
-	scroll.Position = UDim2.fromOffset(X(m.pad - INSET, leftW + 2 * INSET), rowY - INSET)
+	scroll.Position = UDim2.fromOffset(X(leftX - INSET, leftW + 2 * INSET), rowY - INSET)
 	scroll.Size = UDim2.fromOffset(leftW + 2 * INSET, cardH + 2 * INSET)
 	scroll.ScrollingDirection = Enum.ScrollingDirection.X
 	scroll.CanvasSize = UDim2.fromOffset(total + 2 * INSET, 0)
@@ -355,20 +827,24 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 	scroll.Parent = root
 	local span = math.max(total, leftW)
 	for i, c in model.drops do
-		local x = (i - 1) * (cardW + m.gap)
+		local x = (i - 1) * (cardW + gap)
 		local card = ItemCard.new(scroll, {
 			width = cardW,
 			height = cardH,
-			name = c.name,
+			name = string.upper(c.name),
 			tier = RevealPlayer.tierOf(c.key),
 			draw = c.draw,
 			round = c.shape == "round",
 			wide = c.shape == "wide",
 			-- A colour is a brush stroke of it.
 			stroke = if c.shape == "round" then c.color else nil,
+			rim = push,
 		})
 		card.root.Name = "Card_" .. c.key
-		card.root.Position = UDim2.fromOffset(INSET + (if rtl then span - x - cardW else x), INSET)
+		-- About its middle, so a picked card grows evenly into the room
+		-- kept round the row (from its corner a tall card's foot was cut).
+		card.root.AnchorPoint = Vector2.new(0.5, 0.5)
+		card.root.Position = UDim2.fromOffset(INSET + (if rtl then span - x - cardW else x) + math.floor(cardW / 2), INSET + math.floor(cardH / 2))
 		table.insert(shown, { key = c.key, item = card, root = card.root })
 		model.tap(card.root, scroll, function()
 			model.pick(c.key)
@@ -377,6 +853,36 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 	if rtl then
 		scroll.CanvasPosition = Vector2.new(math.max(total - leftW, 0), 0)
 	end
+
+	-- The chip that swaps the two looks, while the owner chooses.
+	local swap = Instance.new("TextButton")
+	swap.Name = "Layout"
+	swap.AutoButtonColor = false
+	swap.BackgroundColor3 = Theme.color.block
+	swap.BackgroundTransparency = Theme.alpha.block
+	swap.BorderSizePixel = 0
+	swap.Text = ""
+	swap.Position = UDim2.fromOffset(switchBox.x, switchBox.y)
+	swap.Size = UDim2.fromOffset(switchBox.w, switchBox.h)
+	Make.corner(swap, Theme.radius.sm)
+	Make.stroke(swap, Theme.color.line, Theme.stroke.hair, 0.2)
+	Make.solid(swap)
+	swap.Parent = root
+	local swapLabel = Make.text(swap, "Label", "LAYOUT", Theme.type.label, Theme.color.textDim)
+	swapLabel.TextSize = 10
+	swapLabel.Size = UDim2.new(1, 0, 0.42, 0)
+	swapLabel.Position = UDim2.fromScale(0, 0.1)
+	swapLabel.TextXAlignment = Enum.TextXAlignment.Center
+	local swapWord = Make.text(swap, "Word", model.switchWord, Theme.type.title)
+	swapWord.TextSize = 16
+	swapWord.Size = UDim2.new(1, 0, 0.5, 0)
+	swapWord.Position = UDim2.fromScale(0, 0.44)
+	swapWord.TextXAlignment = Enum.TextXAlignment.Center
+	swap.Activated:Connect(function()
+		if not model.busy() then
+			model.switch()
+		end
+	end)
 
 	-- Coming up: the pieces rise one after another.
 	if model.intro then
@@ -395,13 +901,13 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 			if item then
 				item.set({ picked = sh.key == chosen, disabled = false, word = wordOf(w2), wordKind = kindOf(w2), starred = model.starred(sh.key) })
 			end
-			local poster = sh.poster
-			if poster then
-				poster.set({
+			local piece = sh.piece
+			if piece then
+				piece.set({
 					picked = sh.key == chosen,
 					word = wordOf(w2),
-					wordKind = kindOf(w2),
-					clock = if poster == hero then clock.hero else nil,
+					kind = kindOf(w2),
+					clock = if sh.key == heroKey then clock.hero else nil,
 				})
 			end
 		end
@@ -428,16 +934,20 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 		celebrate = function(key: string)
 			for _, sh in shown do
 				if sh.key == key then
-					local item, poster = sh.item, sh.poster
+					local item, piece = sh.item, sh.piece
 					if item then
 						item.pop()
-					elseif poster then
-						poster.pop()
+					elseif piece then
+						piece.pop()
 					end
 				end
 			end
 		end,
 	}
 end
+
+-- The dim behind each look (Page.dim: the dim's transparency): the scene
+-- covers the world in "polish"; "push" shows the road, lit as its concept's.
+StoreShelf.DIM = { polish = 0.5, push = 0.7 }
 
 return StoreShelf

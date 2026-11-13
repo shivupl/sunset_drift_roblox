@@ -49,6 +49,23 @@ Make.art = {
 	todayScene = "rbxassetid://92500305848133",
 	todaySceneSize = Vector2.new(1024, 434),
 	toolbox = "rbxassetid://117712959448429",
+	-- TODAY as the owner's two picks of 2026-11-12 draw it (generated from
+	-- the picked concepts with their panels taken off: tools/concepts/
+	-- today2_art_jobs.json, assets/generated/LOG.md). "polish": the whole
+	-- screen's scene, 1584 x 672, as two halves laid side by side (an upload
+	-- is shrunk to 1024 across: whole, it was soft over a phone's screen).
+	todayPlateLeft = "rbxassetid://130112127316098",
+	todayPlateRight = "rbxassetid://71319248709756",
+	todayPlateSize = Vector2.new(1584, 672),
+	-- "push": the week's set as a slanted banner. Its picture, cut to the
+	-- slant (tools/concepts/banner.swift: Roblox cannot clip to one), and
+	-- the same outline as a white fill and a white edge, tinted here; their
+	-- size and how far they lean over their height.
+	todayBanner = "rbxassetid://98956846346607",
+	todayBannerMask = "rbxassetid://93819015851118",
+	todayBannerEdge = "rbxassetid://106256684609390",
+	todayBannerSize = Vector2.new(1024, 298),
+	todayBannerLean = 40,
 	-- The garage's category icons, one sheet of 128 px cells in the order of
 	-- Garage/Looks/Parts.ICON (a tab's `icon` is its cell): white, tinted.
 	garageIcons = "rbxassetid://71924428072059",

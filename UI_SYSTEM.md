@@ -1197,6 +1197,45 @@ button, which the concepts are not.
   corner as well). Measured as the owner's phone (724 x 354): the panel 582
   x 278, a drop's card 72 x 85 with five and a half in sight (the row
   scrolls), the action 150 x 37.
+  **TODAY's two looks, 2026-11-12** (the owner, of the enhance round's
+  `store_today_polish_G` and `store_today_push_H`: "start with implementing
+  this 1:1 ... both versions for me to chose from"; a LAYOUT chip on the page
+  swaps them, LocalPlayer attribute `StoreToday`, and goes with the one not
+  picked):
+  - Both draw the store's header in the top row, beside Roblox's buttons and
+    up to the cash, as the car menu's title is (`ROW` in `Screens/Store`): on
+    a phone the row has about 410 reference pixels for it, so STORE is the
+    tabs' size, without its Arabic there, and the tabs' words are sized to
+    fit the longest (17 where the header over the panel had 22). The top
+    bar's own style is not touched (the owner: "leave the top menu bar for
+    last"). The panel under it takes the height that frees on every tab
+    (750 x 360 reference pixels on the emulated phone, from 638 x 306); a
+    page that fills the screen (`Page.bleed`, TODAY) gets all the room
+    under the header and no panel of the store's.
+  - "polish" (the layout above, richer): one scene behind everything, edge
+    to edge on the screen (`Make.art.todayPlateLeft/Right`: the concept with
+    its panels taken off, in two halves because an upload is shrunk to 1024
+    across), laid so the car's tail ends on the gold-edged frame's edge
+    (`POLISH` in `Screens/StoreShelf`). The frame holds the set's card, the
+    NEW DROPS chip and the drops; the case stands beside it, flush with its
+    top, the action under it. On the emulated phone: the box 838 x 366, the
+    set's card 410 x 125, a drop 89 x 115 with six across, the case 211 x
+    293, the action 211 x 54.
+  - "push": no scene and no frame, the blurred road between the pieces (its
+    dim is lighter: `StoreShelf.DIM`). The set is a slanted banner with its
+    own picture (`Make.art.todayBanner`, cut to the slant by
+    `tools/concepts/banner.swift` since Roblox cannot clip to one, with the
+    same outline as a white fill for the set's colour wash and a white edge
+    for its outline), the time left on a tab at its corner, the parts as a
+    row of balls under the name, the price on a slanted block at its foot;
+    the drops are taller cards with a gold top edge (`ItemCard`'s `rim`);
+    the case keeps a dark foot with its word in gold. The block keeps the
+    concept's shape (1070 x 500) at 0.92 of the room's height: 728 x 340 on
+    the emulated phone.
+  - Ours in both, as before: the action follows the pick, the star and TRY
+    ON stand at the end of the NEW DROPS line, six drops share the row and a
+    seventh scrolls. The set's parts are the items' own pictures (the
+    concepts' are four plain metal discs).
 - PLATES: the plate big on a feature panel; the search, a status line and (on
   a PC) the price chips over a grid of plate cards.
 - CASE: the week as a track with a medal at day 7 over the toolbox on the

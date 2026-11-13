@@ -68,6 +68,11 @@ export type TitleProps = {
 	-- block is a share of its frame); nil: as wide as its words need.
 	width: number?,
 	titleX: number?,
+	-- The title's words as a share of the block's height (nil: TITLE.size);
+	-- false leaves the Arabic out (the store's block in a phone's top row,
+	-- which it shares with four tabs).
+	size: number?,
+	arabic: boolean?,
 	rtl: boolean,
 	onBack: () -> (),
 }
@@ -107,7 +112,7 @@ function Chrome.title(parent: Instance?, props: TitleProps): ImageButton
 		row.Size = UDim2.fromOffset(0, h)
 	end
 	local back = Make.text(row, "Back", if rtl then "›" else "‹", Theme.type.hero, Theme.color.textDim)
-	back.TextSize = math.floor(h * TITLE.back)
+	back.TextSize = math.floor(h * (if props.size then props.size * 1.1 else TITLE.back))
 	-- The list's gap is taken back, so the words start at `titleX`.
 	back.Size = UDim2.fromOffset(backW - 6, h)
 	back.TextXAlignment = Enum.TextXAlignment.Center
@@ -116,7 +121,7 @@ function Chrome.title(parent: Instance?, props: TitleProps): ImageButton
 	Make.pad(back, 0, 0, 4, 0)
 	local en, ar = Loc.both(props.key)
 	local title = Make.text(row, "Title", en, Theme.type.hero)
-	title.TextSize = math.floor(h * TITLE.size)
+	title.TextSize = math.floor(h * (props.size or TITLE.size))
 	title.AutomaticSize = Enum.AutomaticSize.X
 	title.Size = UDim2.fromOffset(0, h)
 	title.TextTruncate = Enum.TextTruncate.None
@@ -125,6 +130,7 @@ function Chrome.title(parent: Instance?, props: TitleProps): ImageButton
 	titleAr.AutomaticSize = Enum.AutomaticSize.X
 	titleAr.Size = UDim2.fromOffset(0, h)
 	titleAr.TextTruncate = Enum.TextTruncate.None
+	titleAr.Visible = props.arabic ~= false
 	-- A row runs the same way in every language; mirrored, the ‹ goes last.
 	back.LayoutOrder = if rtl then 3 else 0
 	title.LayoutOrder = 1

@@ -1,0 +1,29 @@
+{
+  "defaults": {
+    "model": "google/nano-banana-2.1",
+    "resolution": "1K",
+    "aspect_ratio": "21:9",
+    "refs_note": "REFERENCE IMAGE. Image 1 is a mock-up of a game's store screen: interface panels laid over a painted scene. You are to give back the painted scene alone.",
+    "style": "Output: one painted illustration that fills the whole frame edge to edge, in the same painting style, colours and light as the scene in image 1. No text, no letters, no numbers, no UI, no panels, no cards, no buttons, no icons, no coins, no watermark, no border, no frame."
+  },
+  "jobs": [
+    {
+      "name": "polish_plate",
+      "out": "assets/generated/ui/today2/polish_plate.png",
+      "what": "Store TODAY, the owner's pick 'polish' (store_today_polish_G): its scene alone, every panel taken off, to stand behind the built screen",
+      "refs": [
+        "assets/generated/ui/screens/enhance/store_today_polish_G.png"
+      ],
+      "prompt": "Repaint image 1 with every interface element taken away: the top bar and its round buttons, the gold-edged set card, the row of five item cards, the dark label over them, the daily case card with the red toolbox, the orange button, every outline and every word. Where they were, continue the scene that is behind them: the dusky purple and orange sky, the low dunes, the palm trees, the dark two-lane highway running across the bottom. Keep the white sedan exactly where it is in image 1, the same size, the same three-quarter front angle, with its headlights on and the faint dust behind it; show the whole car, wheels on the road. Keep the palms that stand behind the car and at the right. The car has no badges and no logos and a blank number plate."
+    },
+    {
+      "name": "push_banner",
+      "out": "assets/generated/ui/today2/push_banner.png",
+      "what": "Store TODAY, the owner's pick 'push' (store_today_push_H): the set banner's picture alone, words and discs taken off",
+      "refs": [
+        "assets/generated/ui/picks/today_push_banner.png"
+      ],
+      "prompt": "Image 1 is a wide banner from the screen. Paint its picture again as a clean illustration with no writing on it: the white sedan sliding at the right with its headlights on and a little tyre smoke behind it, the road with yellow centre lines under it, palm trees and dunes behind it in the middle, a dusky purple and pink evening sky. The left third is a calm warm golden haze, dark gold fading into the scene, with nothing in it. Do not paint the round discs, the coin, the label or the banner's outline. The banner's content sits across the middle of your frame as one wide band; above it paint more of the same sky and below it more of the same road, so the picture fills the frame. The car has no badges and no logos and a blank number plate."
+    }
+  ]
+}

@@ -53,6 +53,10 @@ local SET = "set:"
 
 -- The garage reads this to open on an item (GaragePanel's TRY_ATTRIBUTE).
 local TRY_ATTRIBUTE = "GarageTryOn"
+-- Which of TODAY's two looks is drawn ("polish", "push": UI/Screens/
+-- StoreShelf), on the LocalPlayer; unset is "polish". The page's LAYOUT chip
+-- sets it while the owner chooses between them (2026-11-12).
+local VARIANT_ATTRIBUTE = "StoreToday"
 
 -- A finish is drawn across a paint: this silver, so the finishes read
 -- apart on the shelf whatever car you are in.
@@ -417,11 +421,16 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 		end
 	end
 
+	-- Which of the owner's two picks draws the page, while they choose.
+	local function variant(): Shelf.Variant
+		return if player:GetAttribute(VARIANT_ATTRIBUTE) == "push" then "push" else "polish"
+	end
+
 	local page: Page.Page
 	page = {
 		tab = { id = "today", label = "TODAY", arabic = "اليوم", icon = Parts.ICON.decal },
 		blur = 16,
-		dim = 0.5,
+		dim = Shelf.DIM[variant()],
 		views = function()
 			return {}
 		end,
@@ -650,6 +659,15 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 				local built = Shelf.build(parent, width, height, {
 					touch = touch,
 					intro = introNext,
+					variant = variant(),
+					switchWord = if variant() == "push" then "2/2" else "1/2",
+					switch = function()
+						shell.sound("tab")
+						player:SetAttribute(VARIANT_ATTRIBUTE, if variant() == "push" then "polish" else "push")
+						page.dim = Shelf.DIM[variant()]
+						introNext = true
+						shell.relayout()
+					end,
 					hero = hero,
 					case = card(caseEntry(), Theme.color.gold, "square"),
 					drops = drop,

@@ -7,11 +7,16 @@
 -- make this uniform for all store tabs"), the same on every tab:
 --
 --   header  a slanted block, ‹ STORE المتجر, joined to the tabs (TODAY
---           PLATES CASE PASSES), each a slanted block, the picked one light;
---           block and tabs together are exactly as wide as the panel. The
---           cash alone top right: the top row is gone while the store is up
---           (TopBar.ALONE), as in the concept, so the STORE block is the way
---           back (the ‹ is ours; the concept shows no way out).
+--           PLATES CASE PASSES), each a slanted block, the picked one light.
+--           It stands in the top row, beside Roblox's own buttons and up to
+--           the cash, as the car menu's title does (the owner's picks of
+--           2026-11-12, store_today_polish_G and store_today_push_H, both
+--           draw it there: the panel under it takes the height that frees).
+--           Where a gui has no top row over it, block and tabs sit over the
+--           panel, exactly as wide as it. The cash alone top right: the top
+--           row is gone while the store is up (TopBar.ALONE), so the STORE
+--           block is the way back (the ‹ is ours; the concepts show no way
+--           out).
 --   panel   one dusk panel under them, holding
 --   body    the page's content: TODAY's shelf and PASSES' cards fill it;
 --           PLATES and CASE keep a feature panel on the left (the plate big,
@@ -70,6 +75,20 @@ local FRAME = {
 	stack = 599 / 1011,
 	foot = 27 / 1011, -- under the panel
 	titleX = 50 / 270, -- where STORE starts in its block
+}
+-- The header in the top row: what it keeps clear at its far end for the
+-- cash (the chip with eight digits, its margin and a gap: reference pixels),
+-- the title's words and the tabs' as shares of the row's height (the
+-- concepts write STORE the size of the tabs' words there), and a capital's
+-- width as a share of its size, for a size that fits the longest tab.
+local ROW = {
+	cash = { phone = 186, pc = 230 },
+	title = 0.46,
+	tab = 0.46,
+	em = 0.54,
+	-- The page's own margin under the row, and round a page that fills the
+	-- screen (TODAY).
+	top = { phone = 10, pc = 14 },
 }
 type Metrics = {
 	margin: number,
@@ -142,14 +161,27 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- Under the top row, which stays up over the menu.
 	local topRef = math.ceil((ctx.topPx or 0) / s)
 	local y0 = m.margin + topRef
-	-- The frame: a column in the middle of the screen, the header's blocks
-	-- along its top and one panel under them.
-	local frameW = math.min(math.floor(room.X * m.frameMax), math.floor((room.Y - y0) / FRAME.stack))
+	-- The header in the top row, when this gui has one over it.
+	local rowMiddle = Chrome.rowMiddle(gui, s)
+	local rowX = ctx.rowX
+	local onRow = rowMiddle ~= nil and rowX ~= nil
+	-- The frame: a column in the middle of the screen, one panel, and the
+	-- header's blocks along its top unless they are in the top row.
+	local stack = if onRow then FRAME.tall + FRAME.foot else FRAME.stack
+	local frameW = math.min(math.floor(room.X * m.frameMax), math.floor((room.Y - y0) / stack))
 	local frameX = math.floor((room.X - frameW) / 2)
-	local headerH = math.floor(frameW * FRAME.header + 0.5)
+	local headerH = if onRow then Chrome.rowHeight(touch) else math.floor(frameW * FRAME.header + 0.5)
 	local pad = math.floor(frameW * FRAME.pad + 0.5)
-	local panelY = y0 + headerH + math.floor(frameW * FRAME.gap + 0.5)
+	local panelY = if onRow then y0 else y0 + headerH + math.floor(frameW * FRAME.gap + 0.5)
 	local panelH = math.min(room.Y - math.floor(frameW * FRAME.foot) - panelY, math.floor(frameW * FRAME.tall))
+	-- The header's own box: the row from Roblox's buttons to the cash, or
+	-- the frame's width over the panel.
+	local headX, headY, headW = frameX, y0, frameW
+	if rowMiddle and rowX then
+		headX = math.ceil(rowX / s)
+		headY = rowMiddle - math.floor(headerH / 2)
+		headW = math.max(room.X - (if touch then ROW.cash.phone else ROW.cash.pc) - headX, 120)
+	end
 	-- The content's box inside the panel.
 	local left = frameX + pad
 	local innerW = frameW - 2 * pad
@@ -158,21 +190,34 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- The header.
 	----------------------------------------------------------------
 	local header = Make.frame(root, "Header")
-	header.Position = UDim2.fromOffset(frameX, y0)
-	header.Size = UDim2.fromOffset(frameW, headerH)
+	header.Position = UDim2.fromOffset(headX, headY)
+	header.Size = UDim2.fromOffset(headW, headerH)
+	-- Over a page that paints the whole screen (TODAY's scene), as the cash is.
+	header.ZIndex = 5
 	Make.solid(header)
 	local lean = Make.lean(headerH)
 	-- Neighbouring blocks' leaning edges nest, a hairline of the scene
 	-- between them.
 	local nest = lean - 3
 	local titleW = math.floor(frameW * FRAME.title + 0.5)
+	local titleX = math.floor(titleW * FRAME.titleX)
+	if onRow then
+		-- As wide as its word needs at the tabs' size, and no Arabic beside
+		-- it on a phone: the row is short there, and the tabs' words read
+		-- before the title's second language does.
+		local word = Loc.both("store.title")
+		titleX = lean + 24
+		titleW = titleX + math.ceil(utf8.len(word) :: number * ROW.em * headerH * ROW.title) + lean + 12
+	end
 	-- The title's block is the way back out (Chrome: the same on every
 	-- screen).
 	local titleBlock = Chrome.title(header, {
 		key = "store.title",
 		height = headerH,
 		width = titleW,
-		titleX = math.floor(titleW * FRAME.titleX),
+		titleX = titleX,
+		size = if onRow then ROW.title else nil,
+		arabic = not (onRow and touch),
 		rtl = rtl,
 		onBack = function()
 			if not ctx.busy() then
@@ -180,19 +225,25 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			end
 		end,
 	})
-	titleBlock.Position = UDim2.fromOffset(if rtl then frameW - titleW else 0, 0)
+	titleBlock.Position = UDim2.fromOffset(if rtl then headW - titleW else 0, 0)
 
 	-- The tabs share what the title leaves, so the row ends on the panel's
-	-- edge.
+	-- edge (or where the cash's room starts).
 	local count = math.max(#ctx.tabs, 1)
-	local tabW = math.floor((frameW - titleW + count * nest) / count)
+	local tabW = math.floor((headW - titleW + count * nest) / count)
+	-- Their words: the header's size, or what the longest fits its tab at.
+	local longest = 1
+	for _, t in ctx.tabs do
+		longest = math.max(longest, utf8.len(Loc.t("store.tab." .. t.id, nil, t.label)) :: number)
+	end
+	local tabSize = math.min(math.floor(headerH * ROW.tab), math.floor((tabW - 2 * lean - 6) / (longest * ROW.em)))
 	local tabs = TabBar.new(header, {
 		vertical = false,
 		slant = true,
 		width = tabW,
 		height = headerH,
 		gap = -nest,
-		style = { font = Theme.type.title.font, size = math.floor(headerH * 0.46) },
+		style = { font = Theme.type.title.font, size = if onRow then tabSize else math.floor(headerH * 0.46) },
 		rtl = rtl,
 		onPick = function(id: string)
 			if not ctx.busy() then
@@ -207,15 +258,15 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	end
 	tabs.set(tabDefs)
 	local tabsW = tabs.root.Size.X.Offset
-	tabs.root.Position = UDim2.fromOffset(if rtl then 0 else frameW - tabsW, 0)
+	tabs.root.Position = UDim2.fromOffset(if rtl then 0 else headW - tabsW, 0)
 
 	-- The cash: the screen's top corner, level with Roblox's own buttons
 	-- (Chrome). The menu's gui starts under the top bar, so that is above
 	-- this screen's own top; a gui that starts at the screen's top instead
 	-- keeps the cash level with the header. Beside Roblox's buttons it keeps
 	-- to the right in every language (they keep to the left).
-	local rowMiddle = Chrome.rowMiddle(gui, s)
 	local cash = Chrome.cash(root, touch, rtl and rowMiddle == nil, room.X, rowMiddle or (y0 + math.floor(headerH / 2)))
+	cash.root.ZIndex = 5
 
 	local frame = Panel.new(root, "Frame", { radius = Theme.radius.md })
 	frame.BackgroundColor3 = BLOCK
@@ -335,6 +386,10 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	stage.Size = UDim2.new(1, -2 * m.gap, 1, -2 * m.gap)
 
 	local contentW = innerW
+	-- A page that fills the screen (`bleed`) has this box.
+	local bleedX = if touch then ROW.top.phone else ROW.top.pc
+	local bleedW = room.X - 2 * bleedX
+	local bleedH = room.Y - panelY - bleedX
 	local content = Make.frame(root, "Content")
 	Make.solid(content)
 	-- The feature panel shown or not, and the content beside it.
@@ -348,10 +403,13 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		bleed = if ctx.bleed then ctx.bleed() else false
 		subject.Visible = not footless
 		feature.Visible = not stageless
+		frame.Visible = not bleed
 		if bleed then
-			contentW = frameW
-			content.Position = UDim2.fromOffset(frameX, panelY)
-			content.Size = UDim2.fromOffset(frameW, panelH)
+			-- The page is the screen: all the room under the header, and no
+			-- panel of the store's behind it.
+			contentW = bleedW
+			content.Position = UDim2.fromOffset(bleedX, panelY)
+			content.Size = UDim2.fromOffset(bleedW, bleedH)
 			return
 		end
 		local contentX = left + (if stageless then 0 else featureW + m.gap)
@@ -447,7 +505,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local builder = if ctx.form then ctx.form() else nil
 		-- The form's room: the body's, and the foot's under it when the page
 		-- keeps none.
-		local formH = if bleed then panelH else bodyH - y + (if footless then m.gap + m.foot else 0)
+		local formH = if bleed then bleedH else bodyH - y + (if footless then m.gap + m.foot else 0)
 		formHolder.Position = UDim2.fromOffset(0, y)
 		formHolder.Size = UDim2.fromOffset(contentW, math.max(formH, 0))
 		if builder then
@@ -491,6 +549,10 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		end
 		ch = math.min(ch, math.floor(m.cardH * ROW_MAX))
 		layout.CellSize = UDim2.fromOffset(cw, ch)
+		-- The window is those rows and no more: where a card stopped at its
+		-- tallest, what was left under it showed a sliver of the next row
+		-- (PLATES in the taller panel, the emulator, 2026-11-12).
+		grid.Size = UDim2.fromOffset(contentW, rows * ch + m.gap * (rows - 1) + 12)
 		for i, e in entries do
 			local card = ItemCard.new(grid, {
 				width = cw,

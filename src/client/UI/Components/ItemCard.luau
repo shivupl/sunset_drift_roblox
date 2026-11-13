@@ -49,6 +49,9 @@ export type Props = {
 	still: boolean?,
 	-- The picture fills the art's room (a car's photo in the garage's grid).
 	big: boolean?,
+	-- Its outline runs from sand gold along the top to the plain hairline
+	-- (the store's TODAY, concept store_today_push_H).
+	rim: boolean?,
 }
 export type Card = {
 	root: Frame,
@@ -72,6 +75,18 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 	Make.solid(root)
 	Make.corner(root, Theme.radius.md)
 	local edge = Make.stroke(root, Theme.color.line, Theme.stroke.hair, 0.2)
+	local rim: UIGradient? = nil
+	if props.rim then
+		local run = Instance.new("UIGradient")
+		run.Rotation = 90
+		run.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Theme.color.gold),
+			ColorSequenceKeypoint.new(0.45, Theme.color.line),
+			ColorSequenceKeypoint.new(1, Theme.color.line),
+		})
+		run.Parent = edge
+		rim = run
+	end
 	local scale = Make.scale(root)
 
 	-- The rarity's glow behind the picture (the spec §10.3).
@@ -139,8 +154,12 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 	strip.Position = UDim2.fromOffset(0, artH)
 	strip.Size = UDim2.fromOffset(w, nameH)
 	local name = Make.text(strip, "Text", props.name, Theme.type.label)
-	name.Position = UDim2.fromOffset(6, 0)
-	name.Size = UDim2.new(1, -12, 1, 0)
+	-- One line: no taller than a line of its largest size, so a long name
+	-- shrinks instead of wrapping onto a second (a tall card's strip had
+	-- room for two: TODAY's "push", 2026-11-12).
+	name.AnchorPoint = Vector2.new(0, 0.5)
+	name.Position = UDim2.new(0, 6, 0.5, 0)
+	name.Size = UDim2.new(1, -12, 0, math.min(nameH, Theme.type.label.size + 4))
 	name.TextXAlignment = Enum.TextXAlignment.Center
 	name.TextScaled = true
 	local cap = Instance.new("UITextSizeConstraint")
@@ -178,9 +197,12 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 		local picked = s.picked
 		strip.BackgroundTransparency = if picked then 0 else 1
 		name.TextColor3 = if picked then Theme.color.ink else Theme.color.text
-		edge.Color = if focused then Theme.color.text elseif picked then Theme.color.gold else Theme.color.line
+		edge.Color = if focused then Theme.color.text elseif picked then Theme.color.gold elseif rim then Color3.new(1, 1, 1) else Theme.color.line
 		edge.Thickness = if picked or focused then Theme.stroke.picked else Theme.stroke.hair
 		edge.Transparency = if picked or focused then 0 else 0.2
+		if rim then
+			rim.Enabled = not (picked or focused)
+		end
 		local kind = s.wordKind
 		foot.Visible = kind ~= "none"
 		coin.Visible = kind == "price"
