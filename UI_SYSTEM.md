@@ -1055,6 +1055,47 @@ washed cards, the slanted action).
    through pick, roll, the plate fitted and the drive off; the Akord's
    stance, the car-alone entry, a PC window and Reduce Motion were not run.
    Captures: `assets/generated/ui/refs/current/emu/built_plate_*.jpg`.
+   **One grid for the three steps (2026-11-13, later the same day;** the
+   owner: "improve the overall stylization, alignment etc of the first
+   sequence as a whole (except the very first car selected part) generate
+   some images and compare to current"). Four frames were generated from the
+   picked `plate_1_pick` (`assets/generated/ui/screens/seq/`,
+   `tools/concepts/seq_polish_jobs.json`): `seq_A_pick` kept the one row of
+   four, `seq_B_pick` laid the countries two across and two down, and
+   `seq_B_rolling` and `seq_B_yours` follow B through the roll. B is built,
+   because of what the first build got wrong against its own concept:
+   - **The plates were too small to read.** A phone's safe area and the
+     car's nose leave the pane about 480 px of a 1222 px capture, not the
+     concept's half screen, so four slanted cards across had 78 px plates.
+     Two across they are 123 px. On a phone the name stands under its plate,
+     where it has the card's width; where a card is wide enough for a name
+     of `K.nameMin` of its height beside the plate (a PC window), it stands
+     beside it, as B draws it. `WelcomePlate = "row"` brings the row back.
+   - **Each step had its own layout.** Now the pane has one grid that no
+     step moves: a cream tab on its top edge (PICK A COUNTRY, then the
+     country), a stage (the cards, then the reel in exactly their place),
+     and a foot (the shares on the left, the action on the right). The reel
+     no longer closes down, the shares stay through the roll, ROLL stays
+     where it is, unlit, and DRIVE takes its place. Everything keeps one
+     margin (`K.pad`) from the pane's sides and foot, along its lean.
+   - **The won plate said its number twice.** The number at the foot is
+     gone; the share the plate landed in turns light instead (the chip's
+     count of digits against the key's), so a 10% roll is seen to be one.
+   - **A picked card grew** over its neighbours and the pane's edge. In a
+     grid it inverts and stays its size.
+   - **The pane was a flat slab** (5% see-through). It is 20% at its top
+     and 34% at its foot, so the road shows in it as in the concept; every
+     word on it stands on a card, a chip or a button of its own.
+   - **The plate on the bumper was stretched into the painted holder**, 48
+     px wide with a heavy edge. It keeps the plate's own shape at
+     `SCENE.plateGrow` (1.5) of the holder's width (`Stage.shape`), with a
+     thin dark edge: 69 px on the Kamri.
+   Seen on the emulated phone with the Kamri (pane right, KSA, a 3-digit
+   roll) and the Sonatta (pane left, Kuwait) through pick, roll, the plate
+   fitted and, for the Kamri, the drive off. Not run: the Akord, `"row"`, the
+   name-beside layout (a PC window), a failed roll's LATER, Reduce Motion.
+   The title block was left as the first step has it. Captures:
+   `assets/generated/ui/refs/current/emu/seq_*.jpg`.
 
 **Motion** (the owner, 2026-11-11, on seeing it: "i really like the small
 effect/animations you have after you select the car ... continue to overall

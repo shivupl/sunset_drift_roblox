@@ -117,6 +117,9 @@ export type Stage = {
 	-- The plate's place on the bumper, in the root's pixels: its middle, its
 	-- size, and how far it is turned.
 	holder: () -> (Vector2, Vector2, number),
+	-- The plate that will be fitted is this wide for its height: its place
+	-- takes that shape (SCENE.plateGrow). Call it before `holder` is read.
+	shape: (aspect: number) -> (),
 	-- The plate is fitted: `draw` paints it into its place, and the car rocks.
 	wear: (draw: (into: Frame) -> ()) -> (),
 	-- The car drives off. Yields until the scene is ready to go dark.
@@ -175,6 +178,12 @@ local SCENE = {
 		{ side = "left", along = 1.2 },
 		{ side = "left", along = 1.03 },
 	} :: { { side: "left" | "right", along: number } },
+	-- A fitted plate is this much wider than the holder painted on the
+	-- bumper (Make.art.welcomeCars' `plate`), at the plate's own shape: the
+	-- painted holders are the size of a real one seen from there, on which a
+	-- plate cannot be told from a sticker (the first build stretched it into
+	-- the holder's box). The picked frames draw it about this much larger.
+	plateGrow = 1.5,
 }
 -- Shares of the room (the concepts', 1584 x 672): the title's block (how
 -- far down the screen it hangs, and what it keeps clear at the far end), a
@@ -1065,6 +1074,16 @@ function WelcomeCars.build(model: Model): Built
 					local p = mine.plate
 					local middle = (p.AbsolutePosition + p.AbsoluteSize / 2 - root.AbsolutePosition) / s
 					return middle, p.AbsoluteSize / s, p.Rotation
+				end,
+				shape = function(aspect: number)
+					local p = mine.plate
+					-- As wide as the holder and `plateGrow` more; its height
+					-- follows from the plate's shape.
+					p.Size = UDim2.fromScale(p.Size.X.Scale * SCENE.plateGrow, 1)
+					local keep = Instance.new("UIAspectRatioConstraint")
+					keep.AspectRatio = aspect
+					keep.DominantAxis = Enum.DominantAxis.Width
+					keep.Parent = p
 				end,
 				wear = function(draw: (into: Frame) -> ())
 					draw(mine.plate)

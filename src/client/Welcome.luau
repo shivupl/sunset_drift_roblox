@@ -27,6 +27,8 @@
 --      was a panel over the dimmed game, cut to from the dark the car had
 --      driven into: the LocalPlayer attribute WelcomePlate = "panel" brings
 --      that back, and it is what is drawn if the scene cannot be.
+--      ("row": the scene's pane with its first build's one row of four
+--      narrow cards, not the two by two the pane has had since the same day.)
 --
 -- Both are free and both are the server's: ShopAction "starter" and
 -- PlateAction "roll" decide; this draws. A player with one step done
@@ -82,7 +84,7 @@ local REVEAL_SECONDS = 1.6
 local CARS_ATTRIBUTE = "WelcomeCars"
 -- The plate step's older look, the panel over the dimmed game, when the
 -- LocalPlayer has this attribute set to "panel"; unset, beside the car in
--- the starter cars' scene.
+-- the starter cars' scene ("row": there, with the cards four across).
 local PLATE_ATTRIBUTE = "WelcomePlate"
 -- A picked starter is heard starting (the shared starter sound of
 -- CarConfig.effects.engineAudio), at this share of its volume in a drive:
@@ -862,6 +864,7 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 			left = stage.left,
 			right = stage.right,
 			styles = styles,
+			across = if player:GetAttribute(PLATE_ATTRIBUTE) == "row" then 4 else nil,
 			chosen = function()
 				return chosen
 			end,
@@ -892,6 +895,8 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 							style = st
 						end
 					end
+					local shape = PlateStyles.sizeOf(key, "short")
+					stage.shape(shape.X / shape.Y)
 					scene.say("ROLLING", "")
 					pane.spin(key, style, if still then 0.6 else PlateConfig.roll.spinSeconds)
 					if sceneUp ~= scene then
@@ -911,7 +916,8 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 					if sceneUp ~= scene then
 						return
 					end
-					pane.ready(PlateText.typed(key) or key, if picked then "DRIVE" else "DONE")
+					local parts = PlateText.parts(key)
+					pane.ready(if parts then #parts.digits else nil, if picked then "DRIVE" else "DONE")
 				elseif reply.status == "rolled" then
 					away()
 				else

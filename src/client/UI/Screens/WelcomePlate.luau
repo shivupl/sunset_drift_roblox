@@ -9,21 +9,35 @@
 -- (WelcomeCars.plates) and this draws beside it, on the side it leaves free:
 --   the pane    a slanted pane of smoked glass, as the car menu's. It slides
 --               in from its side of the screen once the others have gone.
---   pick        the four countries' plates as slanted cards on it, coming up
---               one after the other; the picked one is the light block with
---               dark words (selection by inversion). Under them the roll's
---               shares for that country (PlateConfig.roll: free, once, never
---               sold) and ROLL, the one orange action. Nothing is picked for
---               the player: the plate is theirs for good, as the car is.
---   rolling     the cards go; the country's name hangs on the pane's top edge
---               and the pane holds the reel: that country's plates run past
---               two gold marks, a tick for each, and slow onto the one the
---               server rolled.
---   yours       the reel closes down on it: it steps out in a gold outline,
---               the plates either side fall back. A plate of the same number
---               leaves the reel for the car's bumper and is fitted there (the
---               wrench; the car rocks: WelcomeCars' `wear`). Its number
---               stands at the pane's foot beside DRIVE.
+--               The three steps share ONE GRID on it (the owner, 2026-11-13,
+--               of the first build: "improve the overall stylization,
+--               alignment etc of the first sequence as a whole"; the frames
+--               seq_B_pick, seq_B_rolling and seq_B_yours are the target):
+--                 the tab    a cream block on its top edge: PICK A COUNTRY,
+--                            then the country
+--                 the stage  one box, the same edges in every step: the
+--                            countries' cards, then the reel in their place
+--                 the foot   the roll's shares on the left, the action on
+--                            the right; neither moves from step to step
+--               One margin from the pane's sides and foot, along its lean.
+--   pick        the four countries' plates as slanted cards, two across and
+--               two down so a plate is large enough to read on a phone (four
+--               across they were a sixteenth of the screen wide; `across = 4`
+--               brings that row back), coming up one after the other; the
+--               picked one is the light block with dark words (selection by
+--               inversion). In the foot the roll's shares for that country
+--               (PlateConfig.roll: free, once, never sold) and ROLL, the one
+--               orange action. Nothing is picked for the player: the plate
+--               is theirs for good, as the car is.
+--   rolling     the cards go and the reel stands exactly where they stood:
+--               that country's plates run past two gold marks, a tick for
+--               each, and slow onto the one the server rolled. The shares
+--               stay; ROLL stays, unlit.
+--   yours       it steps out in a gold outline, the plates either side fall
+--               back, and the share it landed in turns light. A plate of the
+--               same number leaves the reel for the car's bumper and is
+--               fitted there (the wrench; the car rocks: WelcomeCars'
+--               `wear`). Where ROLL was, DRIVE.
 -- DRIVE: the pane slides away and the car drives off wearing it.
 -- Nothing glows, sparkles or flashes (the owner's rule, 2026-11-11). Under
 -- Roblox's Reduce Motion nothing slides or travels: the reel still turns,
@@ -59,6 +73,8 @@ export type Model = {
 	left: number,
 	right: number,
 	styles: { Style },
+	-- How many cards across (2 when nil; 4 is the first build's one row).
+	across: number?,
 	chosen: () -> string?,
 	pick: (code: string) -> (),
 	roll: () -> (),
@@ -76,80 +92,89 @@ export type Built = {
 	-- A plate leaves the reel for `to` (its middle, its size and its turn, in
 	-- the root's pixels). Yields until it is there; `fitted` then runs.
 	lift: (to: () -> (Vector2, Vector2, number), fitted: () -> ()) -> (),
-	-- The plate's number at the pane's foot, and the action that ends it.
-	ready: (number: string, action: string) -> (),
+	-- The plate is the player's: the share it landed in (its count of digits)
+	-- turns light, and the action that ends the step stands where ROLL did.
+	ready: (digits: number?, action: string) -> (),
 	-- The pane slides away. Yields until it is gone.
 	leave: () -> (),
 }
 
 -- The pane, as shares (the concepts are 1584 x 672; the pane 798 x 433 at
--- 712, 182 in plate_1_pick).
+-- 712, 182 in seq_B_pick).
 --   y, h      its top and its height, of the room's height
 --   w, margin its width and what it keeps from the screen's edge, of the
---             room's width; gap (reference pixels) and carAt: it stands this
---             clear of the car, whose nose is level with the side this share
---             of the lean in
+--             room's width (the concept keeps 74; on a phone the car's nose
+--             bounds the pane's near side, so it takes the far side's room
+--             for its plates); gap (reference pixels) and carAt: it stands
+--             this clear of the car, whose nose is level with the side this
+--             share of the lean in
 -- Of the pane's height:
---   pad       from a side or the foot to what stands on it
---   cardY, cardH   the countries' cards; plateAt, nameAt: a card's plate and
---             its name, down the card; cardGap (reference pixels) between two
---   footY, footH   the foot's row: the shares, the action
+--   pad       from a side or the foot to what stands on it: the one margin
+--   tabH      the tab on the top edge
+--   stageY, stageH   the stage: the cards, then the reel
+--   footY, footH     the foot's row: the shares, the action
 --   chipH     a share's chip
---   tabH      the country's name on the top edge while it rolls
---   reelY, reelH, reelWon   the reel's top, its height rolling and its height
---             once it has stopped (the foot's row is under it then)
+-- A card (cardGap, reference pixels, between two):
+--   plateH    its plate's height, of the card's, when the name stands beside
+--             it; nameMin: the name's least size there, of the card's
+--             height. Smaller than that (a phone) and the name goes under
+--             the plate instead, where it has the card's whole width.
+--   nameBeside, nameUnder   the name's greatest size, of the card's height
 -- Of the pane's width:
 --   actionW, laterW   the action and LATER
---   reelW     the reel; reelPlate: a plate in it, of the reel's width;
---             reelGap: between two plates, of a plate's height
+-- The reel:
+--   reelPlate, reelTall   a plate in it, of the stage's width and at most
+--             this much of its height; reelGap: between two plates, of a
+--             plate's height
 local K = {
 	y = 182 / 672,
 	h = 433 / 672,
 	w = 798 / 1584,
-	margin = 74 / 1584,
+	margin = 40 / 1584,
 	gap = 10,
 	carAt = 0.25,
 	pad = 24 / 433,
-	cardY = 52 / 433,
-	cardH = 190 / 433,
-	plateAt = 0.41,
-	nameAt = 0.83,
-	cardGap = 5,
-	footY = 338 / 433,
-	footH = 77 / 433,
-	chipH = 46 / 433,
 	tabH = 44 / 433,
-	reelY = 38 / 433,
-	reelH = 348 / 433,
-	reelWon = 284 / 433,
+	stageY = 52 / 433,
+	stageH = 262 / 433,
+	footY = 340 / 433,
+	footH = 73 / 433,
+	chipH = 46 / 433,
+	cardGap = 8,
+	plateH = 0.56,
+	nameMin = 0.2,
+	nameBeside = 0.24,
+	nameUnder = 0.21,
 	actionW = 232 / 798,
 	laterW = 150 / 798,
-	reelW = 440 / 798,
-	reelPlate = 0.6,
-	reelGap = 0.22,
+	reelPlate = 0.5,
+	reelTall = 0.48,
+	reelGap = 0.2,
 }
 -- How see-through each piece is (0 solid): the pane at its top and its
--- foot (nearer solid than the car menu's: its words stand over a bright
--- road), its outline and the gold hairline along its top, a resting card
--- and its outline, the reel's window, the plates either side of the won one.
+-- foot (the road shows in it, as in the concept; its words all stand on
+-- cards, chips and buttons of their own, never on the bare glass), its
+-- outline and the gold hairline along its top, a resting card and its
+-- outline, the reel's ground and its outline, the plates either side of the
+-- won one.
 local GLASS = {
-	pane = 0.05,
-	paneFoot = 0.16,
+	pane = 0.2,
+	paneFoot = 0.34,
 	edge = 0.72,
 	rim = 0.25,
-	card = 0.04,
+	card = 0.1,
 	cardEdge = 0.7,
-	reel = 0.06,
+	reel = 0.05,
 	reelEdge = 0.45,
-	fallBack = 0.45,
+	fallBack = 0.5,
 }
 -- Motion. Seconds.
 --   slide     how far the pane comes from and goes to (reference pixels), and
 --             how long it takes to go
 --   cardFrom, cardEvery   a card comes up from this size, each this long
 --             after the one before
+--   reelFrom  the reel comes up from this size, where the cards stood
 --   wonScale  the won plate steps out to this size
---   close     the reel closing down on it
 --   lift      the plate's way from the reel to the bumper (0: it is on the
 --             car at once)
 local MOVE = {
@@ -157,8 +182,8 @@ local MOVE = {
 	leave = 0.22,
 	cardFrom = 0.6,
 	cardEvery = 0.07,
-	wonScale = 1.22,
-	close = 0.28,
+	reelFrom = 0.96,
+	wonScale = 1.14,
 	lift = 0.5,
 }
 -- A capital's width as a share of its size (the store's EM), for words that
@@ -181,9 +206,16 @@ local function fill(art: Frame?)
 	end
 end
 
--- Draws the plate `key` into a bumper's place (WelcomeCars' `wear`).
+-- Draws the plate `key` into a bumper's place (WelcomeCars' `wear`, which
+-- has given that place the plate's own shape: stretched to the painted
+-- holder's it read as a sticker, not a plate). A thin dark edge, as pressed
+-- metal has, so it stands off white paint.
 function WelcomePlate.fit(into: Frame, key: string)
-	fill(PlateStyles.draw(into, key, "short"))
+	local art = PlateStyles.draw(into, key, "short")
+	if art then
+		Make.corner(art, 2)
+		Make.stroke(art, Theme.color.ink, 1, 0.3)
+	end
 end
 
 local function wide(text: string, font: Font, size: number): number
@@ -255,18 +287,47 @@ function WelcomePlate.build(model: Model): Built
 		Motion.arrive(pane, Vector2.new(if right then MOVE.slide else -MOVE.slide, 0))
 	end
 
+	-- The grid. A slanted box of a height that keeps the one margin from the
+	-- pane's sides: where it starts and how wide its frame is.
 	local pad = math.floor(H * K.pad)
+	local function span(y: number, h: number): (number, number)
+		local x = math.floor(nearX(y + h)) + pad
+		return x, math.floor(farX(y)) - pad - x
+	end
+	local stageY, stageH = math.floor(H * K.stageY), math.floor(H * K.stageH)
+	local stageX, stageW = span(stageY, stageH)
 	local footY, footH = math.floor(H * K.footY), math.floor(H * K.footH)
+	local footX, footW = span(footY, footH)
 
 	------------------------------------------------------------------
-	-- The action, at the foot's far end: ROLL, then DRIVE. Over it a line
-	-- for what went wrong.
+	-- The tab, on the middle of the pane's top edge.
+	------------------------------------------------------------------
+	local tabH = math.floor(H * K.tabH)
+	local tabSize = math.floor(tabH * 0.6)
+	local tab = Make.slant(pane, "Tab", tabH, Theme.color.text)
+	tab.AnchorPoint = Vector2.new(0.5, 0.5)
+	tab.Position = UDim2.fromOffset(math.floor(lean + (W - lean) / 2), 0)
+	tab.ZIndex = 3
+	local tabWords = Make.text(tab, "Words", "", Theme.type.hero, Theme.color.ink)
+	tabWords.TextSize = tabSize
+	tabWords.Size = UDim2.fromScale(1, 1)
+	tabWords.TextXAlignment = Enum.TextXAlignment.Center
+	tabWords.TextTruncate = Enum.TextTruncate.None
+	local function head(text: string)
+		tabWords.Text = text
+		tab.Size = UDim2.fromOffset(math.ceil(wide(text, Theme.type.hero.font, tabSize)) + 2 * Make.lean(tabH) + 28, tabH)
+	end
+	head("PICK A COUNTRY")
+
+	------------------------------------------------------------------
+	-- The foot: the action at its far end (ROLL, then DRIVE), a line over it
+	-- for what went wrong, the shares at its near end.
 	------------------------------------------------------------------
 	local actionW = math.floor(W * K.actionW)
-	local actionX = math.floor(farX(footY) - pad - actionW)
+	local actionX = footX + footW - actionW
 	local mode: "roll" | "reel" | "drive" = "roll"
 	local action = Button.new(pane, {
-		text = "",
+		text = "ROLL",
 		kind = "primary",
 		width = actionW,
 		height = footH,
@@ -284,118 +345,21 @@ function WelcomePlate.build(model: Model): Built
 	action.root.Position = UDim2.fromOffset(actionX, footY)
 	local note = Make.text(pane, "Note", "", Theme.type.label, Theme.color.error)
 	note.AnchorPoint = Vector2.new(1, 1)
-	note.Position = UDim2.fromOffset(actionX + actionW, footY - 4)
+	note.Position = UDim2.fromOffset(actionX + actionW, footY - 3)
 	note.Size = UDim2.fromOffset(W - 2 * pad - lean, 16)
 	note.TextXAlignment = Enum.TextXAlignment.Right
 	note.TextTruncate = Enum.TextTruncate.None
+	note.ZIndex = 5
 
-	------------------------------------------------------------------
-	-- Pick: the countries' cards, the shares, LATER.
-	------------------------------------------------------------------
-	local picker = Make.frame(pane, "Pick")
-	picker.Size = UDim2.fromScale(1, 1)
-	local cardY, cardH = math.floor(H * K.cardY), math.floor(H * K.cardH)
-	local cardLean = Make.lean(cardH)
-	-- (The row keeps half the pad from the sides: a slanted card's face is
-	-- narrow, and its plate must be read.)
-	local rowX = nearX(cardY + cardH) + math.floor(pad / 2)
-	local rowW = farX(cardY) - math.floor(pad / 2) - rowX
-	local n = math.max(#model.styles, 1)
-	-- Slanted, a card overlaps the next by its lean less the gap between them.
-	local over = cardLean - K.cardGap
-	local cardW = math.floor((rowW + (n - 1) * over) / n)
-	local face = cardW - cardLean
-	local longest = 4
-	for _, st in model.styles do
-		longest = math.max(longest, utf8.len(st.name) :: number)
-	end
-	local nameSize = math.min(math.floor(cardH * 0.17), math.floor((face - 4) / (longest * EM)))
-	type Card = { code: string, fill: ImageLabel, edge: ImageLabel, name: TextLabel, scale: UIScale, picked: boolean }
-	local cards: { Card } = {}
-	for i, st in model.styles do
-		local card = Make.frame(picker, "Card_" .. st.code)
-		card.AnchorPoint = Vector2.new(0.5, 0.5)
-		card.Position = UDim2.fromOffset(math.floor(rowX + (i - 1) * (cardW - over) + cardW / 2), cardY + math.floor(cardH / 2))
-		card.Size = UDim2.fromOffset(cardW, cardH)
-		local scale = Make.scale(card)
-		local ground = Make.panel(card, "Fill", cardH, Theme.color.panelHi, GLASS.card)
-		ground.Size = UDim2.fromScale(1, 1)
-		local outline = Make.panel(card, "Edge", cardH, Theme.color.text, GLASS.cardEdge, true)
-		outline.Size = UDim2.fromScale(1, 1)
-		-- (Clear of the card's slanted sides at the plate's own height.)
-		local plateW = face - 16
-		local art = Make.frame(card, "Plate")
-		art.AnchorPoint = Vector2.new(0.5, 0.5)
-		art.Position = UDim2.fromScale(0.5, K.plateAt)
-		art.Size = UDim2.fromOffset(plateW, math.ceil(plateW / 2) + 2)
-		-- Its own edge, so it reads on the light block of the picked card.
-		local drawn = PlateStyles.draw(art, st.sample, "short")
-		if drawn then
-			Make.corner(drawn, 3)
-			Make.stroke(drawn, Theme.color.ink, 1, 0.25)
-		end
-		local name = Make.text(card, "Name", string.upper(st.name), Theme.type.hero, cream)
-		name.TextSize = nameSize
-		name.AnchorPoint = Vector2.new(0.5, 0.5)
-		name.Position = UDim2.fromScale(0.5, K.nameAt)
-		name.Size = UDim2.fromOffset(cardW, nameSize + 6)
-		name.TextXAlignment = Enum.TextXAlignment.Center
-		name.TextTruncate = Enum.TextTruncate.None
-		local c: Card = { code = st.code, fill = ground, edge = outline, name = name, scale = scale, picked = false }
-		table.insert(cards, c)
-		local hit = Instance.new("TextButton")
-		hit.Name = "Hit"
-		hit.AutoButtonColor = false
-		hit.BackgroundTransparency = 1
-		hit.Text = ""
-		hit.Size = UDim2.fromScale(1, 1)
-		hit.ZIndex = 5
-		hit.Parent = card
-		local function press(down: boolean)
-			local rest = if c.picked then Theme.pickScale else 1
-			Motion.play(scale, if down then Theme.motion.pressDown else Theme.motion.pressUp, { Scale = if down then rest * Theme.pressScale else rest })
-		end
-		hit.MouseButton1Down:Connect(function()
-			press(true)
-		end)
-		hit.MouseButton1Up:Connect(function()
-			press(false)
-		end)
-		hit.MouseLeave:Connect(function()
-			press(false)
-		end)
-		hit.Activated:Connect(function()
-			if mode == "roll" and model.chosen() ~= st.code then
-				Sound.play("select")
-				model.pick(st.code)
-			end
-		end)
-		-- It comes up after the one before it, once the pane is in.
-		if not calm then
-			scale.Scale = MOVE.cardFrom
-			card.Visible = false
-			task.delay(Theme.motion.panel.seconds * 0.6 + (i - 1) * MOVE.cardEvery, function()
-				if card.Parent then
-					card.Visible = true
-					Motion.play(scale, Theme.motion.pop, { Scale = if c.picked then Theme.pickScale else 1 })
-				end
-			end)
-		end
-	end
-
-	-- The shares, at the foot's near end: a chip for each count of digits.
 	local chipH = math.floor(H * K.chipH)
 	local chipY = footY + math.floor((footH - chipH) / 2)
-	local chipX = math.floor(nearX(chipY + chipH) + pad)
+	local chipX = span(chipY, chipH)
 	local chipRoom = actionX - 10 - chipX
-	local chips = Make.frame(picker, "Shares")
+	local chips = Make.frame(pane, "Shares")
 	chips.Position = UDim2.fromOffset(chipX, chipY)
 	chips.Size = UDim2.fromOffset(chipRoom, chipH)
-	-- Before a country is picked: what to do, where the shares will stand.
-	local ask = Make.text(picker, "Ask", "PICK A COUNTRY", Theme.type.label, Theme.color.textDim)
-	ask.TextSize = math.floor(chipH * 0.56)
-	ask.Position = UDim2.fromOffset(chipX + 6, chipY)
-	ask.Size = UDim2.fromOffset(chipRoom, chipH)
+	type Chip = { block: ImageLabel, words: TextLabel, plain: string }
+	local chipOf: { [number]: Chip } = {}
 	local shownFor: string? = nil
 	local function shares(code: string?)
 		if code == shownFor then
@@ -403,8 +367,8 @@ function WelcomePlate.build(model: Model): Built
 		end
 		shownFor = code
 		chips:ClearAllChildren()
+		table.clear(chipOf)
 		local odds = if code then PlateConfig.roll.digits[code] else nil
-		ask.Visible = odds == nil
 		if not odds then
 			return
 		end
@@ -444,7 +408,143 @@ function WelcomePlate.build(model: Model): Built
 			words.Size = UDim2.fromScale(1, 1)
 			words.TextXAlignment = Enum.TextXAlignment.Center
 			words.TextTruncate = Enum.TextTruncate.None
+			chipOf[d] = { block = chip, words = words, plain = `{d} DIGITS  {odds[d]}%` }
 			x += each[i] - chipLean + 6
+		end
+	end
+
+	------------------------------------------------------------------
+	-- Pick: the countries' cards on the stage, LATER.
+	------------------------------------------------------------------
+	local picker = Make.frame(pane, "Pick")
+	picker.Size = UDim2.fromScale(1, 1)
+	local n = math.max(#model.styles, 1)
+	local across = math.clamp(model.across or 2, 1, n)
+	local rows = math.ceil(n / across)
+	local cardH = math.floor((stageH - (rows - 1) * K.cardGap) / rows)
+	local cardLean = Make.lean(cardH)
+	-- Slanted, a card overlaps the next by its lean less the gap between them.
+	local over = cardLean - K.cardGap
+	local _, rowW = span(stageY, cardH)
+	local cardW = math.floor((rowW + (across - 1) * over) / across)
+	local face = cardW - cardLean
+	local inner = math.max(6, math.floor(cardH * 0.09))
+	-- One plate box and one size of name for every card, so the four match:
+	-- the widest plate's shape, the longest name (or its longest word, where
+	-- it may take two lines).
+	local widest, longWord, longName = 1, 3, 3
+	for _, st in model.styles do
+		local shape = PlateStyles.sizeOf(st.sample, "short")
+		widest = math.max(widest, shape.X / shape.Y)
+		longName = math.max(longName, utf8.len(st.name) :: number)
+		for _, word in string.split(st.name, " ") do
+			longWord = math.max(longWord, utf8.len(word) :: number)
+		end
+	end
+	-- Beside the plate, the name has what the plate leaves of the card's face.
+	local plateH = math.floor(cardH * K.plateH)
+	local plateW = math.min(math.floor(plateH * widest), math.floor(face * 0.56))
+	local nameRoom = face - plateW - 3 * inner - math.floor(cardLean / 2)
+	local nameSize = math.min(math.floor(cardH * K.nameBeside), math.floor(nameRoom / (longWord * EM)))
+	local beside = across <= 2 and nameSize >= math.floor(cardH * K.nameMin)
+	if not beside then
+		-- Under it, the name has the face; the plate, the rest of the height.
+		nameSize = math.min(math.floor(cardH * K.nameUnder), math.floor((face - 2 * inner) / (longName * EM)))
+		plateH = cardH - 2 * inner - nameSize - 8
+		plateW = math.min(math.floor(plateH * widest), face - 2 * inner - math.floor(cardLean * plateH / cardH))
+		plateH = math.min(plateH, plateW)
+	end
+	-- A card's middle at a height: its sides lean, so what stands on it
+	-- follows them.
+	local function midAt(y: number): number
+		return cardW / 2 + cardLean * (0.5 - y / cardH)
+	end
+	type Card = { code: string, fill: ImageLabel, edge: ImageLabel, name: TextLabel, scale: UIScale, picked: boolean }
+	local cards: { Card } = {}
+	for i, st in model.styles do
+		local col, row = (i - 1) % across, (i - 1) // across
+		local y = stageY + row * (cardH + K.cardGap)
+		local x = span(y, cardH) + col * (cardW - over)
+		local card = Make.frame(picker, "Card_" .. st.code)
+		card.AnchorPoint = Vector2.new(0.5, 0.5)
+		card.Position = UDim2.fromOffset(x + math.floor(cardW / 2), y + math.floor(cardH / 2))
+		card.Size = UDim2.fromOffset(cardW, cardH)
+		local scale = Make.scale(card)
+		local ground = Make.panel(card, "Fill", cardH, Theme.color.panelHi, GLASS.card)
+		ground.Size = UDim2.fromScale(1, 1)
+		local outline = Make.panel(card, "Edge", cardH, Theme.color.text, GLASS.cardEdge, true)
+		outline.Size = UDim2.fromScale(1, 1)
+		local art = Make.frame(card, "Plate")
+		art.AnchorPoint = Vector2.new(0.5, 0.5)
+		art.Size = UDim2.fromOffset(plateW, plateH)
+		local name = Make.text(card, "Name", string.upper(st.name), Theme.type.hero, cream)
+		name.TextSize = nameSize
+		name.AnchorPoint = Vector2.new(0.5, 0.5)
+		name.TextXAlignment = Enum.TextXAlignment.Center
+		name.TextTruncate = Enum.TextTruncate.None
+		if beside then
+			-- The plate against the card's near side, the name in what is left.
+			local plateX = cardLean * (0.5 + plateH / (2 * cardH)) + inner
+			art.Position = UDim2.fromOffset(math.floor(plateX + plateW / 2), math.floor(cardH / 2))
+			local nameH = 2 * nameSize + 4
+			local from = plateX + plateW + inner
+			local to = cardW - cardLean * (0.5 + nameH / (2 * cardH)) - inner
+			name.TextWrapped = true
+			name.Position = UDim2.fromOffset(math.floor((from + to) / 2), math.floor(cardH / 2))
+			name.Size = UDim2.fromOffset(math.floor(to - from), nameH)
+		else
+			local plateY = inner + plateH / 2
+			art.Position = UDim2.fromOffset(math.floor(midAt(plateY)), math.floor(plateY))
+			local nameY = cardH - inner - nameSize / 2 - 1
+			name.Position = UDim2.fromOffset(math.floor(midAt(nameY)), math.floor(nameY))
+			name.Size = UDim2.fromOffset(face, nameSize + 6)
+		end
+		-- Its own edge, so it reads on the light block of the picked card.
+		local drawn = PlateStyles.draw(art, st.sample, "short")
+		if drawn then
+			Make.corner(drawn, 3)
+			Make.stroke(drawn, Theme.color.ink, 1, 0.25)
+		end
+		local c: Card = { code = st.code, fill = ground, edge = outline, name = name, scale = scale, picked = false }
+		table.insert(cards, c)
+		local hit = Instance.new("TextButton")
+		hit.Name = "Hit"
+		hit.AutoButtonColor = false
+		hit.BackgroundTransparency = 1
+		hit.Text = ""
+		hit.Size = UDim2.fromScale(1, 1)
+		hit.ZIndex = 5
+		hit.Parent = card
+		-- (A picked card does not grow, as one in a strip does: in a grid it
+		-- would lie over its neighbours and the pane's edge.)
+		local function press(down: boolean)
+			Motion.play(scale, if down then Theme.motion.pressDown else Theme.motion.pressUp, { Scale = if down then Theme.pressScale else 1 })
+		end
+		hit.MouseButton1Down:Connect(function()
+			press(true)
+		end)
+		hit.MouseButton1Up:Connect(function()
+			press(false)
+		end)
+		hit.MouseLeave:Connect(function()
+			press(false)
+		end)
+		hit.Activated:Connect(function()
+			if mode == "roll" and model.chosen() ~= st.code then
+				Sound.play("select")
+				model.pick(st.code)
+			end
+		end)
+		-- It comes up after the one before it, once the pane is in.
+		if not calm then
+			scale.Scale = MOVE.cardFrom
+			card.Visible = false
+			task.delay(Theme.motion.panel.seconds * 0.6 + (i - 1) * MOVE.cardEvery, function()
+				if card.Parent then
+					card.Visible = true
+					Motion.play(scale, Theme.motion.pop, { Scale = 1 })
+				end
+			end)
 		end
 	end
 
@@ -470,21 +570,17 @@ function WelcomePlate.build(model: Model): Built
 		local chosen = model.chosen()
 		for _, c in cards do
 			local on = c.code == chosen
+			c.picked = on
 			c.fill.ImageColor3 = if on then Theme.color.text else Theme.color.panelHi
 			c.fill.ImageTransparency = if on then 0 else GLASS.card
 			c.edge.ImageColor3 = if on then Theme.color.gold else Theme.color.text
 			c.edge.ImageTransparency = if on then 0.2 else GLASS.cardEdge
 			c.name.TextColor3 = if on then Theme.color.ink else cream
-			if on ~= c.picked then
-				c.picked = on
-				Motion.play(c.scale, Theme.motion.pick, { Scale = if on then Theme.pickScale else 1 })
-			end
 		end
 		local showLater = failed and not working
 		later.root.Visible = showLater
 		chips.Visible = not showLater
 		shares(chosen)
-		ask.Visible = chosen == nil and not showLater
 		action.setKind(if working or not chosen then "secondary" else "primary")
 		action.setEnabled(chosen ~= nil and not working)
 		action.setText(if working then "…" else "ROLL")
@@ -492,61 +588,54 @@ function WelcomePlate.build(model: Model): Built
 	end
 
 	------------------------------------------------------------------
-	-- The reel.
+	-- The reel, where the cards stood.
 	------------------------------------------------------------------
 	local wonCell: Frame? = nil
 	local wonKey = ""
-	local reelX = 0
 
 	local function spin(key: string, style: Style, seconds: number)
 		mode = "reel"
 		picker:Destroy()
-		action.root.Visible = false
+		chips.Visible = true
+		shares(style.code)
+		-- ROLL stays where it is, unlit: nothing on the pane jumps.
+		action.setText("ROLL")
+		action.setKind("secondary")
+		action.setEnabled(false)
 		note.Text = ""
 		wonKey = key
+		head(string.upper(style.name))
 
-		local reelW = math.floor(W * K.reelW)
-		local tall, short = math.floor(H * K.reelH), math.floor(H * K.reelWon)
-		local reelY = math.floor(H * K.reelY)
-		-- Across the pane's middle at the reel's own height.
-		local midX = math.floor(nearX(reelY + tall / 2) + (W - lean) / 2)
-		reelX = midX - math.floor(reelW / 2)
-
-		-- The country, on the pane's top edge over the reel.
-		local tabH = math.floor(H * K.tabH)
-		local tabText = string.upper(style.name)
-		local tabSize = math.floor(tabH * 0.6)
-		local tabW = math.ceil(wide(tabText, Theme.type.hero.font, tabSize)) + 2 * Make.lean(tabH) + 28
-		local tab = Make.slant(pane, "Country", tabH, Theme.color.text)
-		tab.AnchorPoint = Vector2.new(0.5, 0.5)
-		tab.Position = UDim2.fromOffset(midX, 0)
-		tab.Size = UDim2.fromOffset(tabW, tabH)
-		tab.ZIndex = 3
-		local tabWords = Make.text(tab, "Words", tabText, Theme.type.hero, Theme.color.ink)
-		tabWords.TextSize = tabSize
-		tabWords.Size = UDim2.fromScale(1, 1)
-		tabWords.TextXAlignment = Enum.TextXAlignment.Center
-
-		local box = Make.frame(pane, "Reel")
-		box.AnchorPoint = Vector2.new(0.5, 0)
-		box.Position = UDim2.fromOffset(midX, reelY)
-		box.Size = UDim2.fromOffset(reelW, tall)
-		local window = Make.frame(box, "Window", REEL_COLOR, GLASS.reel)
-		window.Size = UDim2.fromScale(1, 1)
+		local bayLean = Make.lean(stageH)
+		local bay = Make.frame(pane, "Reel")
+		bay.AnchorPoint = Vector2.new(0.5, 0.5)
+		bay.Position = UDim2.fromOffset(stageX + math.floor(stageW / 2), stageY + math.floor(stageH / 2))
+		bay.Size = UDim2.fromOffset(stageW, stageH)
+		local ground = Make.panel(bay, "Ground", stageH, REEL_COLOR, GLASS.reel)
+		ground.Size = UDim2.fromScale(1, 1)
+		-- The plates are cut by a box inside the bay's slanted sides (a frame
+		-- can only cut square): they run down its middle and never reach them.
+		local window = Make.frame(bay, "Window")
+		window.Position = UDim2.fromOffset(bayLean, 2)
+		window.Size = UDim2.fromOffset(stageW - 2 * bayLean, stageH - 4)
 		window.ClipsDescendants = true
-		Make.corner(window, Theme.radius.md)
-		Make.stroke(window, Theme.color.gold, 1, GLASS.reelEdge)
-		-- The plates hang from the window's middle, so it can close down on
-		-- the one that stops there.
+		local outline = Make.panel(bay, "Edge", stageH, Theme.color.gold, GLASS.reelEdge, true)
+		outline.Size = UDim2.fromScale(1, 1)
+		outline.ZIndex = 4
+		-- The plates hang from the window's middle.
 		local mid = Make.frame(window, "Middle")
 		mid.Position = UDim2.fromScale(0.5, 0.5)
 		mid.Size = UDim2.fromOffset(0, 0)
 		local strip = Make.frame(mid, "Strip")
 		strip.Size = UDim2.fromOffset(0, 0)
-		local plateW = math.floor(reelW * K.reelPlate)
 		local shape = PlateStyles.sizeOf(key, "short")
-		local plateH = math.floor(plateW * shape.Y / shape.X)
-		local step = plateH + math.floor(plateH * K.reelGap)
+		local plateWide = math.min(
+			math.floor(stageW * K.reelPlate),
+			math.floor(stageH * K.reelTall * shape.X / shape.Y),
+			math.floor((stageW - 2 * bayLean - 16) / MOVE.wonScale)
+		)
+		local plateTall = math.floor(plateWide * shape.Y / shape.X)
+		local step = plateTall + math.floor(plateTall * K.reelGap)
 		local count = PlateConfig.roll.spinPlates
 		local rng = Random.new()
 		local digits: { number } = {}
@@ -568,24 +657,27 @@ function WelcomePlate.build(model: Model): Built
 			local cell = Make.frame(strip, `P{i}`)
 			cell.AnchorPoint = Vector2.new(0.5, 0.5)
 			cell.Position = UDim2.fromOffset(0, (i - 1) * step)
-			cell.Size = UDim2.fromOffset(plateW, plateH)
-			PlateStyles.draw(cell, shown or style.sample, "short")
+			cell.Size = UDim2.fromOffset(plateWide, plateTall)
+			local drawn = PlateStyles.draw(cell, shown or style.sample, "short")
+			if drawn then
+				Make.corner(drawn, 4)
+			end
 			if i == count then
 				wonCell = cell
 			end
 		end
-		-- Where a plate stops: a gold mark on each side of the reel.
+		-- Where a plate stops: a short gold mark inside each of the bay's sides.
 		for _, side in { 0, 1 } do
-			local mark = Make.frame(box, "Mark", Theme.color.gold, 0)
-			mark.AnchorPoint = Vector2.new(0.5, 0.5)
-			mark.Position = UDim2.fromScale(side, 0.5)
-			mark.Size = UDim2.fromOffset(4, math.floor(plateH * 0.9))
+			local mark = Make.frame(bay, "Mark", Theme.color.gold, 0)
+			mark.AnchorPoint = Vector2.new(side, 0.5)
+			mark.Position = UDim2.new(side, (if side == 0 then 1 else -1) * (math.floor(bayLean / 2) + 10), 0.5, 0)
+			mark.Size = UDim2.fromOffset(14, 3)
 			mark.ZIndex = 3
 			Make.corner(mark, 2)
 		end
 		if not calm then
-			local scale = Make.scale(box)
-			scale.Scale = 0.9
+			local scale = Make.scale(bay)
+			scale.Scale = MOVE.reelFrom
 			Motion.play(scale, Theme.motion.pop, { Scale = 1 })
 		end
 
@@ -606,12 +698,12 @@ function WelcomePlate.build(model: Model): Built
 		turning:Play()
 		turning.Completed:Wait()
 		ticking:Disconnect()
-		if not box.Parent then
+		if not bay.Parent then
 			return
 		end
 
-		-- It is the player's: it steps out in a gold outline, the plates
-		-- either side fall back, and the reel closes down on it.
+		-- It is the player's: it steps out in a gold outline and the plates
+		-- either side fall back. The bay keeps its size.
 		local won = wonCell :: Frame
 		won.ZIndex = 3
 		local ring = Make.frame(won, "Ring")
@@ -621,9 +713,9 @@ function WelcomePlate.build(model: Model): Built
 		Make.corner(ring, Theme.radius.sm)
 		Make.stroke(ring, Theme.color.gold, 2, 0)
 		local out = Make.scale(won)
-		local half = math.ceil(plateH * MOVE.wonScale / 2) + 8
+		local half = math.ceil(plateTall * MOVE.wonScale / 2) + 8
 		for _, side in { 0, 1 } do
-			local shade = Make.frame(window, "FallBack", Color3.new(0, 0, 0), 1)
+			local shade = Make.frame(window, "FallBack", REEL_COLOR, 1)
 			shade.AnchorPoint = Vector2.new(0, side)
 			shade.Position = UDim2.fromScale(0, side)
 			shade.Size = UDim2.new(1, 0, 0.5, -half)
@@ -632,12 +724,9 @@ function WelcomePlate.build(model: Model): Built
 		end
 		if calm then
 			out.Scale = MOVE.wonScale
-			box.Size = UDim2.fromOffset(reelW, short)
 		else
 			Motion.play(out, Theme.motion.pop, { Scale = MOVE.wonScale })
-			local closing = TweenService:Create(box, TweenInfo.new(MOVE.close, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(reelW, short) })
-			closing:Play()
-			closing.Completed:Wait()
+			task.wait(Theme.motion.pop.seconds)
 		end
 	end
 
@@ -669,23 +758,21 @@ function WelcomePlate.build(model: Model): Built
 		fitted()
 	end
 
-	local function ready(plate: string, words: string)
+	local function ready(digits: number?, words: string)
 		mode = "drive"
-		-- The number, from the reel's near side to the action.
-		local size = math.floor(footH * 0.6)
-		local roomFor = actionX - 12 - reelX
-		size = math.min(size, math.floor(roomFor / (math.max(utf8.len(plate) :: number, 1) * EM)))
-		local text = Make.text(pane, "Number", plate, Theme.type.hero, cream)
-		text.TextSize = size
-		text.Position = UDim2.fromOffset(reelX, footY)
-		text.Size = UDim2.fromOffset(roomFor, footH)
-		text.TextTruncate = Enum.TextTruncate.None
+		-- The share it landed in is the light block (its odds in dark: gold
+		-- does not read on cream).
+		local chip = if digits then chipOf[digits] else nil
+		if chip then
+			chip.block.ImageColor3 = Theme.color.text
+			chip.block.ImageTransparency = 0
+			chip.words.RichText = false
+			chip.words.Text = chip.plain
+			chip.words.TextColor3 = Theme.color.ink
+		end
+		action.setText(words)
 		action.setKind("primary")
 		action.setEnabled(true)
-		action.setText(words)
-		action.root.Visible = true
-		Motion.arrive(text, Vector2.new(0, Theme.slide))
-		Motion.arrive(action.root, Vector2.new(0, Theme.slide))
 	end
 
 	local function leave()
