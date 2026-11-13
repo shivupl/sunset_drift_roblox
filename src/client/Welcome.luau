@@ -20,7 +20,13 @@
 --      a country, with the roll's shares for it shown (PlateConfig.roll:
 --      free, once, never sold); ROLL spins a reel of that country's plates
 --      that stops on the one the server rolled, which is the player's
---      alone and goes on the car. DRIVE then spawns the starter.
+--      alone and goes on the car. DRIVE then spawns the starter. Since
+--      2026-11-13 it is rolled in the starter cars' own scene, beside the
+--      car just taken, which stays on the road for it (UI/Screens/
+--      WelcomePlate: the owner's pick of the flow round's three frames). It
+--      was a panel over the dimmed game, cut to from the dark the car had
+--      driven into: the LocalPlayer attribute WelcomePlate = "panel" brings
+--      that back, and it is what is drawn if the scene cannot be.
 --
 -- Both are free and both are the server's: ShopAction "starter" and
 -- PlateAction "roll" decide; this draws. A player with one step done
@@ -50,6 +56,8 @@ local Parts = require(Client:WaitForChild("Garage"):WaitForChild("Looks"):WaitFo
 local GarageSounds = require(Client:WaitForChild("Garage"):WaitForChild("GarageSounds"))
 local Shelf = require(Client:WaitForChild("Menu"):WaitForChild("Shelf"))
 local WelcomeCars = require(Client:WaitForChild("UI"):WaitForChild("Screens"):WaitForChild("WelcomeCars"))
+local WelcomePlate = require(Client:WaitForChild("UI"):WaitForChild("Screens"):WaitForChild("WelcomePlate"))
+local Sound = require(Client:WaitForChild("UI"):WaitForChild("Sound"))
 
 local Welcome = {}
 
@@ -72,6 +80,10 @@ local REVEAL_SECONDS = 1.6
 -- The starter step's older look, the cards in the panel, when the
 -- LocalPlayer has this attribute set to "cards"; unset, the painted scene.
 local CARS_ATTRIBUTE = "WelcomeCars"
+-- The plate step's older look, the panel over the dimmed game, when the
+-- LocalPlayer has this attribute set to "panel"; unset, beside the car in
+-- the starter cars' scene.
+local PLATE_ATTRIBUTE = "WelcomePlate"
 -- A picked starter is heard starting (the shared starter sound of
 -- CarConfig.effects.engineAudio), at this share of its volume in a drive:
 -- it is a menu's answer, not a car you are sitting in.
@@ -407,6 +419,7 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 	local picked: string? = nil -- the starter picked in this welcome
 	local finish: () -> ()
 	local plateStep: () -> ()
+	local plateScene: (scene: WelcomeCars.Built, id: string) -> ()
 	-- The starter step's scene, while it is up (a gui of its own, over this one).
 	local sceneUp: WelcomeCars.Built? = nil
 
@@ -430,7 +443,7 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 	------------------------------------------------------------------
 	-- 1. The starter car: the three parked on the shoulder, one scene
 	-- across the screen (UI/Screens/WelcomeCars). The panel waits hidden.
-	local function carScene()
+	local function starterList(): { WelcomeCars.Car }
 		local cars = ConfigLoader.catalog().cars
 		local list: { WelcomeCars.Car } = {}
 		for _, id in ShopConfig.starters do
@@ -444,6 +457,48 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 				})
 			end
 		end
+		return list
+	end
+	-- A car of the scene sets off (`own`: the player's): heard pulling away.
+	local function pullAway(_id: string, own: boolean)
+		local audio = ConfigLoader.current().effects.engineAudio
+		local layer = audio.layers.lowLoad
+		local pull = Instance.new("Sound")
+		pull.Name = "PullAway"
+		pull.SoundId = layer.soundId
+		pull.Looped = true
+		pull.Volume = audio.masterVolume * layer.volume * PULL.gain * (if own then 1 else PULL.others)
+		pull.PlaybackSpeed = PULL.from
+		-- In the welcome's own gui: it dies away under the dark, after the
+		-- scene is gone.
+		pull.Parent = gui
+		pull:Play()
+		local fade = TweenInfo.new(PULL.seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		TweenService:Create(pull, fade, { PlaybackSpeed = PULL.to, Volume = 0 }):Play()
+		task.delay(PULL.seconds + 0.1, function()
+			pull:Destroy()
+		end)
+	end
+	-- The plate is rolled beside the car, in its scene (PLATE_ATTRIBUTE).
+	local function plateOnScene(): boolean
+		return player:GetAttribute(PLATE_ATTRIBUTE) ~= "panel"
+	end
+	-- The scene goes dark and is gone, the welcome's own dark under it.
+	-- False if it was gone already (Studio's SKIP).
+	local function sceneOff(scene: WelcomeCars.Built): boolean
+		task.wait(scene.cover())
+		if sceneUp ~= scene then
+			return false
+		end
+		sceneUp = nil
+		scrim.BackgroundTransparency = 0
+		scene.destroy()
+		return true
+	end
+
+	local function carScene()
+		local cars = ConfigLoader.catalog().cars
+		local list = starterList()
 		holder.Visible = false
 		local chosen: string? = nil
 		local working = false
@@ -463,24 +518,7 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 			chosen = function()
 				return chosen
 			end,
-			leaving = function(_id: string, own: boolean)
-				local layer = audio.layers.lowLoad
-				local pull = Instance.new("Sound")
-				pull.Name = "PullAway"
-				pull.SoundId = layer.soundId
-				pull.Looped = true
-				pull.Volume = audio.masterVolume * layer.volume * PULL.gain * (if own then 1 else PULL.others)
-				pull.PlaybackSpeed = PULL.from
-				-- In the welcome's own gui: it dies away under the dark,
-				-- after the scene is gone.
-				pull.Parent = gui
-				pull:Play()
-				local fade = TweenInfo.new(PULL.seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-				TweenService:Create(pull, fade, { PlaybackSpeed = PULL.to, Volume = 0 }):Play()
-				task.delay(PULL.seconds + 0.1, function()
-					pull:Destroy()
-				end)
-			end,
+			leaving = pullAway,
 			pick = function(id: string)
 				if working or chosen == id then
 					return
@@ -510,21 +548,31 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 				if reply.status == "done" then
 					picked = id
 				end
-				-- The others drive off, then the player's own, under the
-				-- news; the scene goes dark behind it, and the plates come in
-				-- the panel or the drive starts.
+				-- The others drive off under the news. With a plate to roll the
+				-- player's own stays on the road for it (plateScene); else it
+				-- drives off after them, the scene goes dark behind it, and the
+				-- plates come in the panel or the drive starts.
 				GarageSounds.play("buy")
-				scene.won(id, `THE {string.upper(cars[id].displayName)} IS YOURS`, "مبروك")
+				local stay = needPlate and plateOnScene()
+				scene.won(id, `THE {string.upper(cars[id].displayName)} IS YOURS`, "مبروك", stay)
 				if sceneUp ~= scene then
 					return
 				end
-				task.wait(scene.cover())
-				if sceneUp ~= scene then
+				if stay then
+					-- A pane that cannot be built must not keep the player
+					-- from their plate: the panel is drawn in its place.
+					local ok, err = pcall(function(): any
+						plateScene(scene, id)
+						return nil
+					end)
+					if ok or sceneUp ~= scene then
+						return
+					end
+					warn(`[Welcome] the plate scene failed, drawing the panel: {err}`)
+				end
+				if not sceneOff(scene) then
 					return
 				end
-				sceneUp = nil
-				scrim.BackgroundTransparency = 0
-				scene.destroy()
 				if needPlate then
 					holder.Visible = true
 					TweenService:Create(scrim, ease, { BackgroundTransparency = DIM }):Play()
@@ -774,6 +822,138 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 		go.set(if picked then "DRIVE" else "DONE", true)
 	end
 
+	-- 2, beside the car in its scene (UI/Screens/WelcomePlate draws it).
+	plateScene = function(scene: WelcomeCars.Built, id: string)
+		scene.say("ROLL YOUR FIRST PLATE", "لوحتك الأولى")
+		local stage = scene.plates(id)
+		if sceneUp ~= scene then
+			return
+		end
+		local styles: { WelcomePlate.Style } = {}
+		for _, st in PlateText.STYLES do
+			table.insert(styles, { code = st.code, name = st.name, sample = SAMPLES[st.code] })
+		end
+		local chosen: string? = nil
+		local working, failed, going = false, false, false
+		local pane: WelcomePlate.Built
+		-- The pane goes, the car drives off, the dark, and the drive (or the
+		-- menu, for a player whose car this was already).
+		local function away()
+			if going or working then
+				return
+			end
+			going = true
+			pane.leave()
+			if sceneUp ~= scene then
+				return
+			end
+			stage.leave()
+			if sceneUp ~= scene then
+				return
+			end
+			if sceneOff(scene) then
+				finish()
+			end
+		end
+		pane = WelcomePlate.build({
+			root = stage.root,
+			room = stage.room,
+			side = stage.side,
+			left = stage.left,
+			right = stage.right,
+			styles = styles,
+			chosen = function()
+				return chosen
+			end,
+			pick = function(code: string)
+				if working or going then
+					return
+				end
+				chosen = code
+				pane.paint(false, "", failed)
+			end,
+			roll = function()
+				local code = chosen
+				if not code or working or going then
+					return
+				end
+				working = true
+				pane.paint(true, "", failed)
+				local reply = invoke(remotes, "PlateAction", "roll", nil, code)
+				working = false
+				if sceneUp ~= scene then
+					return
+				end
+				if reply.status == "done" and type(reply.key) == "string" then
+					local key: string = reply.key
+					local style: WelcomePlate.Style = styles[1]
+					for _, st in styles do
+						if st.code == code then
+							style = st
+						end
+					end
+					scene.say("ROLLING", "")
+					pane.spin(key, style, if still then 0.6 else PlateConfig.roll.spinSeconds)
+					if sceneUp ~= scene then
+						return
+					end
+					GarageSounds.play("buy")
+					scene.say("YOUR PLATE", "لوحتك")
+					pane.lift(stage.holder, function()
+						if sceneUp == scene then
+							stage.wear(function(into: Frame)
+								WelcomePlate.fit(into, key)
+							end)
+							-- The wrench.
+							Sound.play("equip")
+						end
+					end)
+					if sceneUp ~= scene then
+						return
+					end
+					pane.ready(PlateText.typed(key) or key, if picked then "DRIVE" else "DONE")
+				elseif reply.status == "rolled" then
+					away()
+				else
+					GarageSounds.play("error")
+					failed = true
+					pane.paint(false, MESSAGES[reply.status] or MESSAGES.unavailable, true)
+				end
+			end,
+			later = away,
+			drive = away,
+		})
+		pane.paint(false, "", false)
+	end
+
+	-- 2 for a player who has a starter and no plate yet: that car alone on
+	-- the road, the plate rolled beside it. False if it is not a car the
+	-- scene has a picture of (the panel is drawn then).
+	local function plateOnly(): boolean
+		local id = player:GetAttribute("Starter")
+		if type(id) ~= "string" or not table.find(ShopConfig.starters, id) then
+			return false
+		end
+		holder.Visible = false
+		local scene = WelcomeCars.build({
+			touch = touch,
+			safe = gui,
+			displayOrder = DISPLAY_ORDER + 1,
+			cars = starterList(),
+			skip = if RunService:IsStudio() then skipNow else nil,
+			chosen = function(): string?
+				return id
+			end,
+			pick = function(_id: string) end,
+			act = function() end,
+			leaving = pullAway,
+			only = id,
+		})
+		sceneUp = scene
+		plateScene(scene, id)
+		return true
+	end
+
 	plateStep = function()
 		clear()
 		say("ROLL YOUR FIRST PLATE", "لوحتك الأولى")
@@ -988,7 +1168,25 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 	end
 
 	if not needCar then
-		plateStep()
+		-- The plate only: beside the player's starter on the road, or in the
+		-- panel (PLATE_ATTRIBUTE, a starter the scene has no picture of, or a
+		-- scene that cannot be built).
+		local ok, drawn = true, false
+		if plateOnScene() then
+			ok, drawn = pcall(plateOnly)
+		end
+		if not ok or not drawn then
+			if not ok then
+				warn(`[Welcome] the plate scene failed, drawing the panel: {drawn}`)
+			end
+			local sc = sceneUp
+			if sc then
+				sceneUp = nil
+				sc.destroy()
+			end
+			holder.Visible = true
+			plateStep()
+		end
 	elseif player:GetAttribute(CARS_ATTRIBUTE) == "cards" then
 		carStep()
 	else

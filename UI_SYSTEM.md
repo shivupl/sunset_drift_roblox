@@ -1008,6 +1008,53 @@ washed cards, the slanted action).
    and stops on the one the server rolled; the window takes the green ring, the
    plates either side step back, the head names the plate, and DRIVE spawns the
    car with it on.
+   **Since 2026-11-13 the plate is rolled in the starter cars' own scene**
+   (the owner's pick of the flow round's `plate_1_pick`, `plate_2_rolling`,
+   `plate_3_yours`: "go ahead and implement your suggested plate roll
+   workflow it looks good", and, while it was built, "use same level and
+   depth as you did with the inital car select animation";
+   `UI/Screens/WelcomePlate`, with `WelcomeCars`' `won(..., stay)` and
+   `plates`). The step was a flat panel over the dimmed game, cut to from
+   the dark the car had driven into. Now only the other two cars drive off:
+   the player's stays on the road and a slanted pane of smoked glass slides
+   in on the side it leaves free.
+   - **Pick.** The four countries as slanted cards that come up one after
+     the other; the picked one is the light block with dark words. At the
+     pane's foot the roll's shares as chips (PICK A COUNTRY stands there
+     until one is picked) and ROLL, the one orange action. Nothing is picked
+     for the player, as with the car: the concept draws KSA picked, but the
+     plate is theirs for good.
+   - **Rolling.** The cards go, the country's name hangs on the pane's top
+     edge, and the pane holds the reel: that country's plates run past two
+     gold marks with a tick for each and slow onto the server's.
+   - **Yours.** The reel closes down on it: it steps out in a gold outline
+     and the plates either side fall back. A plate of the same number leaves
+     the reel for the car's bumper and is fitted there (the wrench; the nose
+     is pushed down and rocks back, `LIVE.fit`). The plate's place on each
+     car is measured off its picture (`Make.art.welcomeCars[i].plate`). Its
+     number stands at the pane's foot beside DRIVE.
+   - **DRIVE.** The pane slides away and the car drives off wearing its
+     plate, as the others did; the dark, then the first drive.
+   Where the car stands is `SCENE.stance`: the Kamri, nearest, stays at the
+   left with the pane on its right (the concept's frame); the Sonatta, in
+   the middle, would stand under any pane, so it rolls a fifth further along
+   its lane toward the camera (nose up as it pulls, down as it brakes, dust
+   as it stops) and the pane takes the left, as it does for the Akord. The
+   pane keeps clear of the car's box, so it is as wide as the car leaves it.
+   A player who has a starter and no plate yet (a roll that could not be
+   made, LATER) gets the scene with that car alone, arriving along its lane
+   (`only`). Nothing glows or flashes. Under Reduce Motion nothing slides or
+   travels: the reel turns for 0.6 s and the plate is on the car at once.
+   The panel is kept: the LocalPlayer attribute `WelcomePlate = "panel"`
+   draws the step as it was, and it is what is drawn if the scene cannot be
+   built or the starter is not one of the three painted. Knobs, all in
+   `WelcomePlate.luau`: `K` (the pane's pieces as shares of the concept),
+   `GLASS` (how see-through each is), `MOVE` (`lift = 0` puts the plate on
+   the car without its trip from the reel). Seen on the emulated phone
+   2026-11-13 with the Kamri (pane right) and the Sonatta (pane left)
+   through pick, roll, the plate fitted and the drive off; the Akord's
+   stance, the car-alone entry, a PC window and Reduce Motion were not run.
+   Captures: `assets/generated/ui/refs/current/emu/built_plate_*.jpg`.
 
 **Motion** (the owner, 2026-11-11, on seeing it: "i really like the small
 effect/animations you have after you select the car ... continue to overall

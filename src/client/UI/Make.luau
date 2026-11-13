@@ -86,7 +86,10 @@ Make.art = {
 	-- ground_shadow.swift), whose box `shadowBox` gives in the car's width
 	-- and height from the car's top left corner. The shadows were first soft
 	-- ellipses, then drawn from each car's outline; neither read as a car
-	-- standing on the road (the owner, twice, 2026-11-12).
+	-- standing on the road (the owner, twice, 2026-11-12). `plate`: the blank
+	-- plate painted on its front bumper, measured off the picture (its middle
+	-- and its size as shares of the car's, and how far it is turned, degrees):
+	-- the first plate rolled in the welcome is fitted there.
 	welcomeBgLeft = "rbxassetid://114959496240262",
 	welcomeBgRight = "rbxassetid://76744432018239",
 	welcomeCars = {
@@ -95,6 +98,7 @@ Make.art = {
 			size = Vector2.new(774, 454),
 			lamps = { Vector2.new(0.562, 0.6), Vector2.new(0.959, 0.518) },
 			roof = Vector2.new(0.43, 0.03),
+			plate = { x = 0.837, y = 0.777, w = 0.098, h = 0.095, turn = -9.5 },
 			shadow = "rbxassetid://121641671572192",
 			shadowBox = { x = 0, y = 0.6476, w = 1.4419, h = 0.6013 },
 		},
@@ -103,6 +107,7 @@ Make.art = {
 			size = Vector2.new(900, 436),
 			lamps = { Vector2.new(0.718, 0.609), Vector2.new(0.975, 0.545) },
 			roof = Vector2.new(0.44, 0.03),
+			plate = { x = 0.911, y = 0.752, w = 0.066, h = 0.096, turn = -9 },
 			shadow = "rbxassetid://109743661084389",
 			shadowBox = { x = 0, y = 0.6614, w = 1.3469, h = 0.525 },
 		},
@@ -111,6 +116,7 @@ Make.art = {
 			size = Vector2.new(900, 389),
 			lamps = { Vector2.new(0.756, 0.556), Vector2.new(0.976, 0.52) },
 			roof = Vector2.new(0.43, 0.03),
+			plate = { x = 0.949, y = 0.748, w = 0.051, h = 0.092, turn = -10.5 },
 			shadow = "rbxassetid://78113208194883",
 			shadowBox = { x = 0, y = 0.7005, w = 1.3107, h = 0.5652 },
 		},

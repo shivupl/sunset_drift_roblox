@@ -48,6 +48,17 @@
 -- Reduce Motion the cars stand parked and only the lamps and the dimming
 -- answer; taken, the others are gone and the player's stands.
 --
+-- The first plate is rolled in this same scene (the owner's pick of
+-- 2026-11-13, the flow round's plate_1 to plate_3: "go ahead and implement
+-- your suggested plate roll workflow", and "use same level and depth as you
+-- did with the inital car select animation"). `won` with `stay` leaves the
+-- player's car where it stands; `plates` rolls it to where it leaves a side
+-- of the road free (SCENE.stance) and hands that room to UI/Screens/
+-- WelcomePlate, which draws the pane and the reel there. The plate won is
+-- fitted on the car's own bumper (Make.art.welcomeCars' `plate`): the car
+-- rocks as it is fitted, and drives off wearing it. `only` brings the scene
+-- up with one car alone, for a player who has a starter and no plate yet.
+--
 -- In Studio the LocalPlayer attribute `WelcomeRate` is the scene's clock
 -- (1 unset; 0.1 a tenth of the speed; 0 stands it still, for a capture).
 --
@@ -90,15 +101,41 @@ export type Model = {
 	skip: (() -> ())?,
 	-- A car sets off (`own`: the player's): Welcome's to be heard.
 	leaving: ((id: string, own: boolean) -> ())?,
+	-- A starter that is the player's already: the scene comes up with it
+	-- alone, arriving at its plate stance, with no pins and no action.
+	only: string?,
+}
+-- The room the first plate is rolled in, beside the player's car.
+export type Stage = {
+	-- The safe area, in reference pixels, and its size.
+	root: Frame,
+	room: Vector2,
+	-- The side of the road the car leaves free, and the car's own box there.
+	side: "left" | "right",
+	left: number,
+	right: number,
+	-- The plate's place on the bumper, in the root's pixels: its middle, its
+	-- size, and how far it is turned.
+	holder: () -> (Vector2, Vector2, number),
+	-- The plate is fitted: `draw` paints it into its place, and the car rocks.
+	wear: (draw: (into: Frame) -> ()) -> (),
+	-- The car drives off. Yields until the scene is ready to go dark.
+	leave: () -> (),
 }
 export type Built = {
 	gui: ScreenGui,
 	-- Painted again: the pick, the action's words (`working`: the server is
 	-- being asked) and a line for what went wrong ("" for nothing).
 	paint: (working: boolean, note: string) -> (),
+	-- The title's words.
+	say: (en: string, ar: string) -> (),
 	-- The car is the player's: the title says so, the others drive off and
-	-- then it does. Yields until the scene is ready to go dark.
-	won: (id: string, en: string, ar: string) -> (),
+	-- then it does. Yields until the scene is ready to go dark. With `stay`
+	-- it stands where it is, for its plate, and this yields until the others
+	-- are off the screen.
+	won: (id: string, en: string, ar: string, stay: boolean?) -> (),
+	-- The player's car takes its plate stance. Yields until it stands there.
+	plates: (id: string) -> Stage,
 	-- The screen goes dark; returns the seconds that takes.
 	cover: () -> number,
 	destroy: () -> (),
@@ -126,6 +163,18 @@ local SCENE = {
 		Rect.new(525, 298, 995, 520),
 		Rect.new(835, 292, 1250, 475),
 	},
+	-- Where each stands for its plate: the side of the road it leaves free
+	-- for the pane, and how much further along its lane it rolls to do so
+	-- (1: where it is). The nearest stands at the left as it is, the pane on
+	-- its right (the concept's own frame); the middle one would stand under
+	-- any pane, so it rolls a fifth further along its lane, toward the camera
+	-- and the right, as the far one already stands, and the pane takes the
+	-- left.
+	stance = {
+		{ side = "right", along = 1 },
+		{ side = "left", along = 1.2 },
+		{ side = "left", along = 1.03 },
+	} :: { { side: "left" | "right", along: number } },
 }
 -- Shares of the room (the concepts', 1584 x 672): the title's block (how
 -- far down the screen it hangs, and what it keeps clear at the far end), a
@@ -207,6 +256,14 @@ local LIVE = {
 	},
 	wisps = { count = 3, speed = 46, clear = 0.9 },
 	puff = { count = 3, seconds = 0.7, clear = 0.62 },
+	--   stance    rolling to where it stands for its plate (SCENE.stance): how
+	--     long the roll takes, and how many degrees the nose lifts as it pulls
+	--     and dips as it brakes.
+	--   fit       the plate being fitted on the bumper: the nose is pushed down
+	--     this many degrees and rocks back (how fast it dies, 1/s, and how fast
+	--     it rocks, rad/s). Small: a hand on a bumper, not a kerb.
+	stance = { seconds = 1.1, rock = 0.7 },
+	fit = { dip = 0.9, decay = 6, rock = 13 },
 }
 -- The headlights' warm white and the sand in the air.
 local LAMP_COLOR = Color3.fromRGB(255, 238, 200)
@@ -321,8 +378,14 @@ function WelcomeCars.build(model: Model): Built
 	}
 	type Live = {
 		id: string,
+		-- Where it stands in the picture (ShopConfig.starters' order).
+		slot: number,
 		holder: Frame,
+		-- The car itself, its lamps and its plate: what pitches as one.
+		body: Frame,
 		image: ImageLabel,
+		-- Its plate's place on the bumper (empty until one is fitted).
+		plate: Frame,
 		shadow: ImageLabel,
 		lamps: { ImageLabel },
 		pool: ImageLabel,
@@ -344,12 +407,25 @@ function WelcomeCars.build(model: Model): Built
 		leaving: boolean,
 		dustAt: number,
 		gone: boolean,
+		-- When it sets off along its lane (the scene's clock).
+		startAt: number,
+		-- Its plate stance: when it set off for it, how far along its lane
+		-- that is, and that it stands there.
+		stanceAt: number?,
+		stanceTo: number,
+		settled: boolean,
+		-- When a plate was fitted (the scene's clock): it rocks from then.
+		knockAt: number?,
 	}
 	local lives: { Live } = {}
+	local only = model.only
 	for i, car in model.cars do
 		local rest, cut = SCENE.rest[i], Make.art.welcomeCars[i]
 		if not rest or not cut then
 			break
+		end
+		if only and car.id ~= only then
+			continue
 		end
 		local holder = Make.frame(stage, "Body_" .. car.id)
 		holder.AnchorPoint = Vector2.new(0.5, 1)
@@ -367,12 +443,21 @@ function WelcomeCars.build(model: Model): Built
 		pool.AnchorPoint = Vector2.new(0.5, 0.5)
 		pool.Position = UDim2.fromScale(1.02, 1.0)
 		pool.Size = UDim2.fromScale(LIVE.pool.size, LIVE.pool.size * 0.3 * cut.size.X / cut.size.Y)
-		local image = Make.image(holder, "Car", cut.image)
+		local body = Make.frame(holder, "Body")
+		body.Size = UDim2.fromScale(1, 1)
+		body.ZIndex = 2
+		local image = Make.image(body, "Car", cut.image)
 		image.Size = UDim2.fromScale(1, 1)
-		image.ZIndex = 2
+		local plate = Make.frame(body, "Plate")
+		plate.AnchorPoint = Vector2.new(0.5, 0.5)
+		plate.Position = UDim2.fromScale(cut.plate.x, cut.plate.y)
+		plate.Size = UDim2.fromScale(cut.plate.w, cut.plate.h)
+		plate.Rotation = cut.plate.turn
+		plate.ZIndex = 2
+		plate.Visible = false
 		local lamps: { ImageLabel } = {}
 		for n, at in cut.lamps do
-			local lamp = Make.image(holder, `Lamp{n}`, Make.art.spot, LAMP_COLOR, 1)
+			local lamp = Make.image(body, `Lamp{n}`, Make.art.spot, LAMP_COLOR, 1)
 			lamp.AnchorPoint = Vector2.new(0.5, 0.5)
 			lamp.Position = UDim2.fromScale(at.X, at.Y)
 			-- Round on the screen whatever the car's shape; the far lamp smaller.
@@ -381,10 +466,15 @@ function WelcomeCars.build(model: Model): Built
 			lamp.ZIndex = 3
 			table.insert(lamps, lamp)
 		end
+		-- Alone, it arrives at its plate stance.
+		local stance = SCENE.stance[i]
 		table.insert(lives, {
 			id = car.id,
+			slot = i,
 			holder = holder,
+			body = body,
 			image = image,
+			plate = plate,
 			shadow = shadow,
 			lamps = lamps,
 			pool = pool,
@@ -401,6 +491,11 @@ function WelcomeCars.build(model: Model): Built
 			leaving = false,
 			dustAt = 0,
 			gone = false,
+			startAt = if only then LIVE.startAt[1] else LIVE.startAt[i],
+			stanceAt = if only then -1000 else nil,
+			stanceTo = if only and stance then stance.along else 1,
+			settled = only ~= nil,
+			knockAt = nil,
 		})
 	end
 
@@ -453,8 +548,8 @@ function WelcomeCars.build(model: Model): Built
 	-- Every frame: where each car is on its lane, how it sits, what is lit.
 	-- `now` is the scene's own clock (Studio's `WelcomeRate` slows or stops it).
 	local now = 0
-	local taken: string? = nil
-	local done = false
+	local taken: string? = only
+	local done = only ~= nil
 	local stoppedCount = 0
 	-- Set once the pins and the action are built (under this in the file).
 	local showAction: (() -> ())? = nil
@@ -469,12 +564,12 @@ function WelcomeCars.build(model: Model): Built
 		end
 		local chosen = taken or model.chosen()
 		local blend = 1 - math.exp(-dt * LIVE.ease)
-		for i, c in lives do
+		for _, c in lives do
 			if c.gone then
 				continue
 			end
 			-- Along its lane: the run in, then where it stands.
-			local a = if calm then 1 else math.clamp((now - LIVE.startAt[i]) / LIVE.seconds, 0, 1)
+			local a = if calm then 1 else math.clamp((now - c.startAt) / LIVE.seconds, 0, 1)
 			local along = LIVE.from + (1 - LIVE.from) * (1 - (1 - a) ^ 4)
 			local pitch = 0
 			if not calm then
@@ -482,7 +577,7 @@ function WelcomeCars.build(model: Model): Built
 					local b = math.clamp((a - 0.45) / 0.55, 0, 1)
 					pitch = LIVE.dip * b * b * (3 - 2 * b)
 				else
-					local since = now - LIVE.startAt[i] - LIVE.seconds
+					local since = now - c.startAt - LIVE.seconds
 					pitch = LIVE.dip * math.exp(-LIVE.dipDecay * since) * math.cos(LIVE.dipRock * since)
 				end
 			end
@@ -504,6 +599,29 @@ function WelcomeCars.build(model: Model): Built
 				if stoppedCount == #lives and showAction and not taken then
 					showAction()
 				end
+			end
+			-- To its plate stance: further along its lane, the nose up as it
+			-- pulls and down as it brakes, dust off its tyres as it stops.
+			local stanceAt = c.stanceAt
+			if stanceAt then
+				local p = if calm then 1 else math.clamp((now - stanceAt) / LIVE.stance.seconds, 0, 1)
+				along *= 1 + (c.stanceTo - 1) * p * p * (3 - 2 * p)
+				local far = c.stanceTo > 1.05
+				if far and p < 1 then
+					pitch -= LIVE.stance.rock * math.sin(2 * math.pi * p)
+				end
+				if p >= 1 and not c.settled then
+					c.settled = true
+					if far then
+						puff(c, -0.3)
+					end
+				end
+			end
+			-- A plate fitted on its bumper: the nose is pushed down and rocks back.
+			local knockAt = c.knockAt
+			if knockAt then
+				local since = now - knockAt
+				pitch += LIVE.fit.dip * math.exp(-LIVE.fit.decay * since) * math.sin(LIVE.fit.rock * since)
 			end
 			-- Driving off: one steady push toward the camera; the nose up as
 			-- it pulls.
@@ -555,7 +673,7 @@ function WelcomeCars.build(model: Model): Built
 			end
 			c.holder.Position = UDim2.fromOffset(x, y)
 			c.holder.Size = UDim2.fromOffset(w, h)
-			c.image.Rotation = pitch
+			c.body.Rotation = pitch
 			local shade = 1 - (1 - LIVE.shade) * c.dim
 			c.image.ImageColor3 = Color3.new(shade, shade, shade)
 			for n, lamp in c.lamps do
@@ -677,7 +795,8 @@ function WelcomeCars.build(model: Model): Built
 	end
 	for i, car in model.cars do
 		local box, live = SCENE.cars[i], lives[i]
-		if not box or not live then
+		-- (A car alone is the player's already: nothing to pick.)
+		if not box or not live or only then
 			break
 		end
 		-- The car itself.
@@ -851,7 +970,8 @@ function WelcomeCars.build(model: Model): Built
 	return {
 		gui = gui,
 		paint = paint,
-		won = function(id: string, text: string, arabic: string)
+		say = say,
+		won = function(id: string, text: string, arabic: string, stay: boolean?)
 			done = true
 			say(text, arabic)
 			taken = id
@@ -876,7 +996,9 @@ function WelcomeCars.build(model: Model): Built
 						end
 					end
 				end
-				task.wait(leave.calmHold)
+				if not stay then
+					task.wait(leave.calmHold)
+				end
 				return
 			end
 			-- The others pull away, the nearest first (its lane is the
@@ -895,6 +1017,13 @@ function WelcomeCars.build(model: Model): Built
 					at += leave.gap
 				end
 			end
+			if stay then
+				-- It stands for its plate: only the others go.
+				while now < clear and gui.Parent do
+					RunService.RenderStepped:Wait()
+				end
+				return
+			end
 			local dark = clear + leave.stand
 			if own and leave.own then
 				own.leftAt = clear + leave.beat
@@ -903,6 +1032,59 @@ function WelcomeCars.build(model: Model): Built
 			while now < dark and gui.Parent do
 				RunService.RenderStepped:Wait()
 			end
+		end,
+		plates = function(id: string): Stage
+			local own: Live? = nil
+			for _, c in lives do
+				if c.id == id then
+					own = c
+				end
+			end
+			assert(own, "the scene has no such car")
+			local mine: Live = own
+			local stance = SCENE.stance[mine.slot]
+			assert(stance, "the car has no plate stance")
+			if mine.tag then
+				mine.tag.root.Visible = false
+			end
+			if not mine.stanceAt then
+				mine.stanceAt = now
+				mine.stanceTo = stance.along
+			end
+			while gui.Parent and not (mine.stopped and mine.settled) do
+				RunService.RenderStepped:Wait()
+			end
+			local at, size = mine.holder.Position, mine.holder.Size
+			return {
+				root = root,
+				room = room,
+				side = stance.side,
+				left = at.X.Offset - size.X.Offset / 2,
+				right = at.X.Offset + size.X.Offset / 2,
+				holder = function(): (Vector2, Vector2, number)
+					local p = mine.plate
+					local middle = (p.AbsolutePosition + p.AbsoluteSize / 2 - root.AbsolutePosition) / s
+					return middle, p.AbsoluteSize / s, p.Rotation
+				end,
+				wear = function(draw: (into: Frame) -> ())
+					draw(mine.plate)
+					mine.plate.Visible = true
+					if not calm then
+						mine.knockAt = now
+					end
+				end,
+				leave = function()
+					if calm or not LIVE.leave.own then
+						task.wait(LIVE.leave.stand)
+						return
+					end
+					mine.leftAt = now
+					local dark = now + LIVE.leave.coverAfter
+					while now < dark and gui.Parent do
+						RunService.RenderStepped:Wait()
+					end
+				end,
+			}
 		end,
 		cover = function(): number
 			local dark = Make.frame(gui, "Dark", Color3.new(0, 0, 0), 1)
