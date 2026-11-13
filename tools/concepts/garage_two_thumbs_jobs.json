@@ -1,0 +1,41 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "resolution": "1K",
+  "aspect_ratio": "21:9",
+  "refs_note": "REFERENCE IMAGES, in order, all of this same game on a landscape phone. Image 1: the garage AS BUILT TODAY in its two-thumb layout, which the owner wants kept and made better: on the left, under the left thumb, a block of square category tiles two across (MY CARS, PAINT, WHEELS, PLATES, LIGHTS, SUN STRIPS, EXHAUST), PAINT picked; on the right, under the right thumb, a panel with sub-tabs COLOUR, FINISH, TINT and a list of paints with prices (Factory ON CAR, Pearl White 4,000, Desert Sand 4,000, Sodium Orange 6,000, Dune Gold 10,000, Asphalt Black 4,000, Gantry Green 6,000); in the middle the white Kamri sedan on a turntable in a brick workshop with two open doors, its name KAMRI and FWD above it, REV and the action button below; top row with a GARAGE title block and the cash 2,000,000. Its LIGHTING IS BAD and must be fixed: the white car is blown out to a flat white shape with no shading, the walls glow orange and everything is hazy. Image 2: the game's car menu, for the smoked-glass pieces and slanted buttons.",
+  "style": "Output: one polished UI screenshot of the GARAGE of 'Hajwala', a mobile game about Saudi highway drifting at sunset, on a landscape phone held in two hands: everything that is tapped sits within reach of a thumb at the left or right edge, and the car in the middle stays clear. The white Kamri sedan stands on a round turntable in a brick workshop bay with two tall open doors behind it. THE CAR MUST BE LIT WELL: its white paint shows clear shading, soft reflections along its side, dark glass, defined wheels and a contact shadow on the turntable; nothing is blown out or hazy. Keep the top row of image 1: Roblox's round buttons, the slanted block with a back chevron and GARAGE, the cash chip 2,000,000 at the right. Above the car its name KAMRI with a small FWD chip. Shapes lean: blocks and buttons are slanted with softly rounded corners, in smoked dusk-violet glass with a thin sand-gold hairline along the top edge. What is picked is a warm cream block with dark lettering. There is exactly one sunset-orange button, the main action. Lettering is bold condensed italic capitals in warm cream; prices in sand gold with a small gold coin. No neon, no sparkles, no lens flares, no glowing outlines; no small descriptive text, taglines or hints; no Arabic script anywhere (number plates show Latin capitals and digits only); no badges or logos on cars."
+ },
+ "jobs": [
+  {
+   "name": "garage2_A_same_layout_sunset",
+   "what": "Garage in the two-thumb layout with its lighting redone (the owner, 2026-11-13: 'please make some UI refference images for the following: plate picker/rolling - needs to be way better (after chosing car initially). overall menu hud uniformity ... garage with a 2 finger layout like this ... btw garage lighting needs major work'): A, image 1's layout kept, warm sunset through the doors",
+   "prompt": "Keep image 1's layout exactly: the two-across block of square category tiles at the left edge (MY CARS, PAINT, WHEELS, PLATES, LIGHTS, SUN STRIPS, EXHAUST, each an icon over its word, PAINT the cream one), the paint list panel at the right edge with COLOUR, FINISH, TINT over it (COLOUR cream; rows Factory ON CAR, Pearl White 4,000, Desert Sand 4,000, Sodium Orange 6,000, Dune Gold 10,000, each with a round colour swatch), and under the car a cream REV button and the dim action ON YOUR CAR. Lighting: late golden sun comes in low through the two open doors behind the car and rakes across the concrete floor in long warm bars; the brick walls are dark and rich, not glowing; two hanging lamps give a soft cool fill from above so the car's near side reads clearly; the car is the brightest thing but fully shaded and detailed.",
+   "out": "assets/generated/ui/screens/garage_two_thumbs/garage2_A_same_layout_sunset.png",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/owner_garage_two_thumbs.png",
+    "assets/generated/ui/refs/current/emu/built_cars.jpg"
+   ]
+  },
+  {
+   "name": "garage2_B_thumb_arcs_night",
+   "what": "Garage in a two-thumb layout with its lighting redone: B, tiles and swatches fanned round the two bottom corners, a night workshop",
+   "prompt": "A bolder two-thumb layout. Bottom left corner: the seven categories as round dark keys with an icon each, fanned in a quarter circle round the corner where the left thumb rests, PAINT the cream one, its word PAINT beside it. Right edge: the paints as a single column of large round colour swatches curving gently with the thumb's reach, each with its price beside it in gold (4,000, 4,000, 6,000, 10,000), the one on the car ringed in cream; over the column the small tabs COLOUR, FINISH, TINT. Bottom middle, the cream REV button and the orange button BUY 6,000. Lighting: night outside the open doors, deep blue; inside, a strip light over the car gives a clean white key from above and a warm work lamp at the left a soft orange rim; the floor is dark polished concrete with the car's reflection faint in it.",
+   "out": "assets/generated/ui/screens/garage_two_thumbs/garage2_B_thumb_arcs_night.png",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/owner_garage_two_thumbs.png",
+    "assets/generated/ui/refs/current/emu/built_cars.jpg"
+   ]
+  },
+  {
+   "name": "garage2_C_rails_studio",
+   "what": "Garage in a two-thumb layout with its lighting redone: C, one slim rail each side so the car is bigger, bright even light",
+   "prompt": "A leaner two-thumb layout that gives the car more room. Left edge: ONE narrow vertical rail of seven slanted tiles, an icon over a short word each (CARS, PAINT, WHEELS, PLATES, LIGHTS, STRIPS, EXHAUST), PAINT the cream one. Right edge: a panel two swatches wide, a grid of round paint swatches each with its name under it and its price in gold (PEARL WHITE 4,000, DESERT SAND 4,000, SODIUM ORANGE 6,000, DUNE GOLD 10,000, ASPHALT BLACK 4,000, GANTRY GREEN 6,000), the one on the car marked with a small green tick; the tabs COLOUR, FINISH, TINT over it. The car is larger than in image 1, filling the middle. Bottom middle, the cream REV button and the dim action ON YOUR CAR. Lighting: bright, even, neutral daylight workshop, soft shadows, the sunset sky visible but not glaring through the doors; clean and clear like a car configurator.",
+   "out": "assets/generated/ui/screens/garage_two_thumbs/garage2_C_rails_studio.png",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/owner_garage_two_thumbs.png",
+    "assets/generated/ui/refs/current/emu/built_cars.jpg"
+   ]
+  }
+ ]
+}

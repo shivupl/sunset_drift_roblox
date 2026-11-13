@@ -1,0 +1,47 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "resolution": "1K",
+  "aspect_ratio": "4:3",
+  "refs_note": "REFERENCE IMAGES, in order, all of this same game on a landscape phone. Image 1: the top row the owner wants on EVERY screen, cropped from the car menu: Roblox's own round dark buttons on the left, then one slanted dark title block with a small back chevron, the screen's name CARS and a small second word, and at the far right a slanted dark chip with a gold coin and 2,000,000. Image 2: the driving screen as built, whose top row is different (separate blocks STORE, GARAGE, a gear, a camera, EXIT, a restart arrow). Image 3: the store as built, whose top row has a STORE block joined to four tabs TODAY, PLATES, CASE, PASSES. Image 4: the garage as built.",
+  "style": "Output: ONE image holding TWO landscape phone screenshots of 'Hajwala', a mobile game about Saudi highway drifting at sunset, stacked one above the other with a thin dark gap between them: the upper one is the DRIVING screen (the white sedan from behind on an empty dusk highway, a round speedometer low on the right, two pedals bottom right, two steering arrows bottom left), the lower one is the STORE on its PLATES page (a smoked-glass panel with number plates for sale over the blurred highway). The point of the image is the TOP ROW: both screenshots must wear one and the same top row system, the same height, the same block shapes, the same places, so a player always finds the way back and the cash in the same spot. Roblox's own round dark buttons stay at the far left of both. Shapes lean: blocks and buttons are slanted with softly rounded corners, in smoked dusk-violet glass with a thin sand-gold hairline along the top edge. What is picked is a warm cream block with dark lettering. There is exactly one sunset-orange button, the main action. Lettering is bold condensed italic capitals in warm cream; prices in sand gold with a small gold coin. No neon, no sparkles, no lens flares, no glowing outlines; no small descriptive text, taglines or hints; no Arabic script anywhere (number plates show Latin capitals and digits only); no badges or logos on cars."
+ },
+ "jobs": [
+  {
+   "name": "top_A_title_block",
+   "what": "One uniform top row on every screen (the owner, 2026-11-13: 'please make some UI refference images for the following: plate picker/rolling - needs to be way better (after chosing car initially). overall menu hud uniformity ... garage with a 2 finger layout like this ... btw garage lighting needs major work'): A, image 1's title block everywhere, the driving screen's buttons in the same blocks",
+   "prompt": "Use image 1's row exactly. LOWER screenshot (store): after Roblox's buttons, the slanted title block with a back chevron and STORE, then joined to it the four slanted tabs TODAY, PLATES, CASE, PASSES with PLATES the cream one, then the cash chip 2,000,000 at the far right. UPPER screenshot (driving): the very same row, same height and slant, but in place of a title the blocks are STORE, GARAGE, a gear, a camera, EXIT, and the same cash chip at the far right in exactly the same spot. A thin sand-gold hairline runs under the row across the whole width in both.",
+   "out": "assets/generated/ui/screens/top_row/top_A_title_block.png",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/owner_top_row.png",
+    "assets/generated/ui/refs/current/emu/hud_drive_now.jpg",
+    "assets/generated/ui/refs/current/emu/store_plates_now.jpg",
+    "assets/generated/ui/refs/current/emu/owner_garage_two_thumbs.png"
+   ]
+  },
+  {
+   "name": "top_B_one_rail",
+   "what": "One uniform top row on every screen: B, a single glass rail from Roblox's buttons to the cash",
+   "prompt": "In both screenshots the top row is ONE continuous slim rail of smoked glass with slanted ends, running from just right of Roblox's buttons to the far right edge, a sand-gold hairline along its foot. Inside it, words separated by thin slanted dividers, and at its right end the gold coin and 2,000,000 as part of the same rail. UPPER (driving): STORE, GARAGE, a gear, a camera, EXIT. LOWER (store): a back chevron and STORE first, then TODAY, PLATES, CASE, PASSES, the word PLATES sitting on a cream slanted block. Same height and place in both.",
+   "out": "assets/generated/ui/screens/top_row/top_B_one_rail.png",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/owner_top_row.png",
+    "assets/generated/ui/refs/current/emu/hud_drive_now.jpg",
+    "assets/generated/ui/refs/current/emu/store_plates_now.jpg",
+    "assets/generated/ui/refs/current/emu/owner_garage_two_thumbs.png"
+   ]
+  },
+  {
+   "name": "top_C_tabs_hang",
+   "what": "One uniform top row on every screen: C, the row is only title and cash; a screen's tabs hang under it",
+   "prompt": "In both screenshots the top row holds only two things besides Roblox's buttons: one slanted dark block on the left and the cash chip 2,000,000 on the right, with a thin sand-gold hairline between them across the screen. LOWER (store): the block reads STORE with a back chevron, and the store's four tabs TODAY, PLATES, CASE, PASSES hang just under the hairline as a row of smaller slanted tabs starting under the title, PLATES the cream one. UPPER (driving): the block is a slanted MENU block of the same size in the same place, and under the hairline hang the same small slanted tabs STORE, GARAGE, a gear, a camera, EXIT. Same sizes and places in both.",
+   "out": "assets/generated/ui/screens/top_row/top_C_tabs_hang.png",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/owner_top_row.png",
+    "assets/generated/ui/refs/current/emu/hud_drive_now.jpg",
+    "assets/generated/ui/refs/current/emu/store_plates_now.jpg",
+    "assets/generated/ui/refs/current/emu/owner_garage_two_thumbs.png"
+   ]
+  }
+ ]
+}

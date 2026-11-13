@@ -1,0 +1,63 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "resolution": "1K",
+  "aspect_ratio": "21:9",
+  "refs_note": "REFERENCE IMAGES, in order, all of this same game on a landscape phone. Image 1: the first-plate step AS BUILT TODAY, which is too plain and must be made far better: a flat dark panel, four country plates (KSA, DUBAI, ABU DHABI, KUWAIT), the odds chips 4 DIGITS 90% and 3 DIGITS 10%, the ROLL button. Image 2: the same step after the roll: a reel of plates stopped on the player's plate KSA BHG 1673, the button DRIVE. Image 3: the step just before it, where the player picked the white Kamri sedan on a painted desert highway at sunset: the look and quality this step must match. Image 4: the game's car menu, for the smoked-glass pieces and slanted buttons.",
+  "style": "Output: one polished UI screenshot of the FIRST PLATE step of 'Hajwala', a mobile game about Saudi highway drifting at sunset, on a landscape phone: sharp and readable, painted in the same rich style as image 3 (golden-hour desert highway, dunes, long shadows). The player has just been given a white Kamri sedan and now gets one free number plate: they pick a country, press ROLL, a reel of plates spins and stops on theirs. Shapes lean: blocks and buttons are slanted with softly rounded corners, in smoked dusk-violet glass with a thin sand-gold hairline along the top edge. What is picked is a warm cream block with dark lettering. There is exactly one sunset-orange button, the main action. Lettering is bold condensed italic capitals in warm cream; prices in sand gold with a small gold coin. No neon, no sparkles, no lens flares, no glowing outlines; no small descriptive text, taglines or hints; no Arabic script anywhere (number plates show Latin capitals and digits only); no badges or logos on cars."
+ },
+ "jobs": [
+  {
+   "name": "plate_A_bumper_pick",
+   "aspect_ratio": "21:9",
+   "what": "First plate step, way better (the owner, 2026-11-13: 'please make some UI refference images for the following: plate picker/rolling - needs to be way better (after chosing car initially). overall menu hud uniformity ... garage with a 2 finger layout like this ... btw garage lighting needs major work'): A, picking the country at the car's own bumper",
+   "prompt": "The camera has come down low behind the white Kamri on the painted highway at sunset: its rear bumper and boot fill the middle of the screen, large and close, with an EMPTY plate holder in the middle of the bumper, outlined in sand gold. Top middle, a slanted dark title block: ROLL YOUR FIRST PLATE. Along the bottom, a row of four slanted smoked-glass cards, each with a real-looking number plate on it and its name under it: KSA, DUBAI, ABU DHABI, KUWAIT; the KSA card is the cream picked one. Just above that row, two small chips: 4 DIGITS 90% and 3 DIGITS 10%. Bottom right, the one orange button: ROLL. The sun is low on the left, the road runs away past the car.",
+   "out": "assets/generated/ui/screens/plate_roll/plate_A_bumper_pick.png",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/plate_pick_now.jpg",
+    "assets/generated/ui/refs/current/emu/plate_won_now.jpg",
+    "assets/generated/ui/refs/current/emu/built_welcome_pins.jpg",
+    "assets/generated/ui/refs/current/emu/built_cars.jpg"
+   ]
+  },
+  {
+   "name": "plate_B_bumper_reel",
+   "aspect_ratio": "21:9",
+   "what": "First plate step, way better: B, the roll itself, the reel in the car's plate holder",
+   "prompt": "The roll in motion, seen low behind the white Kamri on the painted highway at sunset, its rear bumper large in the middle of the screen. In the bumper's plate holder a tall slot-machine reel window stands, framed in dark metal with a sand-gold edge: three white number plates stacked in it, the top and bottom ones motion-blurred and half cut off, the middle one sharp between two short gold marks at the window's sides. Top middle, a slanted dark title block: ROLLING. Under the reel a single small cream chip: KSA. No button on screen while it rolls. The four country cards are gone.",
+   "out": "assets/generated/ui/screens/plate_roll/plate_B_bumper_reel.png",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/plate_pick_now.jpg",
+    "assets/generated/ui/refs/current/emu/plate_won_now.jpg",
+    "assets/generated/ui/refs/current/emu/built_welcome_pins.jpg",
+    "assets/generated/ui/refs/current/emu/built_cars.jpg"
+   ]
+  },
+  {
+   "name": "plate_C_won_on_car",
+   "aspect_ratio": "21:9",
+   "what": "First plate step, way better: C, the plate won, mounted on the car",
+   "prompt": "The roll is over: the white Kamri seen from low behind on the painted highway at sunset, its rear large in the middle of the screen, and on its bumper the new white number plate reading BHG 1673 with a narrow KSA strip at its right end, crisp, catching the low sun. Top middle, a slanted dark title block: YOUR PLATE. Bottom left, a slanted cream block with dark lettering BHG 1673 and a small dark chip KSA. Bottom right, the one orange button: DRIVE. Nothing else on screen.",
+   "out": "assets/generated/ui/screens/plate_roll/plate_C_won_on_car.png",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/plate_pick_now.jpg",
+    "assets/generated/ui/refs/current/emu/plate_won_now.jpg",
+    "assets/generated/ui/refs/current/emu/built_welcome_pins.jpg",
+    "assets/generated/ui/refs/current/emu/built_cars.jpg"
+   ]
+  },
+  {
+   "name": "plate_D_pane_flow",
+   "aspect_ratio": "21:9",
+   "what": "First plate step, way better: D, the whole step on one glass pane beside the car, as the car menu is laid out",
+   "prompt": "Laid out like image 4's car menu. The painted highway at sunset fills the screen. On the left third the white Kamri stands three-quarter from behind, its plate holder empty. On the right two thirds, one large slanted pane of smoked glass: at its top the title ROLL YOUR FIRST PLATE; under it a row of four number plates as cards named KSA, DUBAI, ABU DHABI, KUWAIT, the KSA one cream; under them the two chips 4 DIGITS 90% and 3 DIGITS 10%; at the pane's foot, on the right, the one orange button ROLL. The road and dunes show round the pane.",
+   "out": "assets/generated/ui/screens/plate_roll/plate_D_pane_flow.png",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/plate_pick_now.jpg",
+    "assets/generated/ui/refs/current/emu/plate_won_now.jpg",
+    "assets/generated/ui/refs/current/emu/built_welcome_pins.jpg",
+    "assets/generated/ui/refs/current/emu/built_cars.jpg"
+   ]
+  }
+ ]
+}
