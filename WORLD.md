@@ -625,7 +625,40 @@ either).
 TUNING.md "GarageThemes"). The owner asked for the interior and its lighting
 to read like a AAA garage. Each client dresses the display bay over the
 shell, so every player sees the same room; nothing collides or replicates.
-The main look is Tungsten, one of three cozy looks the owner asked for
+**The main look since 2026-11-12 is Sundown** (the owner, of the concept
+`garage_thumbs_polish_G`: "try to replicate this interior for the garage ...
+keep the current ui but the interior and positioning try to replicate as
+best you can"): a brick workshop at the end of the day. The display bay's
+left wall is brick with two roller doors open in it (3.6 and 4 m wide, 3.9
+high, steel frames, the rolled shutters' boxes over them), the evening
+outside; brick on the back wall and behind the line of columns (the lift
+bay is out of the picture); a sealed concrete floor; a dark ceiling with
+three steel beams; steel columns in the corner, between the doors and on
+the back wall; five dark enamel pendants hung at 4.3 to 4.5 m; along the
+back wall a bench with cans and a red toolbox under a board shelf, a tyre
+hung up, a red roll cab, a black tool chest and a low cabinet; tyres
+stacked by the doors, a drum and cartons in the far corner; the turntable
+in a steel rim with a dark line round its foot. **The eye is on the car's
+other side** for this look (`yawDeg` -30 in the look: about (4.1, 1.5, 7.0)
+in the view frame), so the doors fill the screen's left and the back-left
+corner sits just left of the car, as the concept has them; the view opens
+on the same 3/4 front right (`GarageConfig.openFaceDeg`). **The doors are
+the view's own set:** while the view is open the shell's left wall, its
+lining, plinth and the AC unit on it are hidden on that client and stop
+casting shadows, and outside the doors stand a lit card of evening sky,
+sun glow and dunes (Frames on a SurfaceGui, no image; 75 x 18 m, 30 m out)
+and sand over the pad; with the view shut the wall is back and a steel
+shutter fills each doorway, so from outside the building is whole. The
+world's own sun is behind the back-left corner there ((-0.59, 0.07, -0.80)
+in the view frame, measured) but does not reach in: the warm light across
+the car's back and the floor is two of the look's own spots through the
+doors. Seen in Studio's phone emulator only (14 fps, low detail): there the
+view's lights take about ten seconds to come up after the view opens,
+Tungsten's the same. Cost: 136 client parts while the view is open (the
+sky card and the ground among them; two shutters in their place while it
+is shut), five casting shadows (the left wall's brick), and 32 painted
+frames on the card.
+Until then the main look was Tungsten, one of three cozy looks the owner asked for
 after the first cut's workshop read "so bright/glowy" (Tungsten, After
 Hours, Golden Bay): the real workshop with red brick on the display bay's
 back wall, a pegboard, oil-can shelves, a tin sign and a clock, lit by three

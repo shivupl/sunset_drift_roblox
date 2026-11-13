@@ -816,7 +816,7 @@ local function cameraCFrame(g: Garage, p: Preview?, now: number): CFrame
 	local flat = math.sqrt(math.max(d * d - dy * dy, 0))
 	-- Round from the nose (toward the door, +Z) to the car's right, which
 	-- faces -X of the frame while the nose faces the door.
-	local yaw = math.rad(GarageConfig.yawDeg)
+	local yaw = math.rad(GarageInterior.yawDeg())
 	local eye = g.viewFrame * Vector3.new(-math.sin(yaw) * flat, eyeY, math.cos(yaw) * flat)
 	local centre = g.viewFrame * Vector3.new(0, centreY, 0)
 	local cf = CFrame.lookAt(eye, centre)
@@ -861,7 +861,7 @@ end
 local function closeCFrame(g: Garage, p: Preview, sh: GarageConfig.Shot, now: number): CFrame
 	local cam = Workspace.CurrentCamera
 	local s = mps()
-	local yaw = math.rad(GarageConfig.yawDeg)
+	local yaw = math.rad(GarageInterior.yawDeg())
 	local bearing = g.viewFrame:VectorToWorldSpace(Vector3.new(-math.sin(yaw), 0, math.cos(yaw)))
 	local aim = aimPoint(p, sh)
 	local flat = aim + bearing * (sh.distanceM / s)
@@ -877,7 +877,7 @@ end
 -- The turntable angle that shows the camera a shot's side: angle 0 has the
 -- nose to the door, with the camera yawDeg round toward the car's right.
 local function shotAngle(sh: GarageConfig.Shot): number
-	return math.rad(sh.faceDeg - GarageConfig.yawDeg)
+	return math.rad(sh.faceDeg - GarageInterior.yawDeg())
 end
 
 -- Switches the shot; the move starts from wherever the camera is.
@@ -1302,7 +1302,9 @@ local function enter(g: Garage, carIdArg: string?)
 		makeLights(g)
 		GarageInterior.viewOpen()
 		plateHome = g.turntable.CFrame
-		angle = 0
+		-- The car's 3/4 front right to the eye, whichever side the look's
+		-- eye is on.
+		angle = math.rad(GarageConfig.openFaceDeg - GarageInterior.yawDeg())
 		-- The full framing, placed at once (no move from the world camera).
 		shot = GarageConfig.FULL
 		moveFrom, moveAt, onArrive = nil, -math.huge, nil

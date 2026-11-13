@@ -24,7 +24,14 @@ GarageConfig.fovDeg = 50
 GarageConfig.eyeHeightM = 1.5
 -- Degrees round from the car's nose toward its right: 3/4 front right.
 -- 30, not the spec's 35, keeps the eye clear of the side wall's rack.
+-- An interior look may put the eye elsewhere (GarageThemes' `yawDeg`:
+-- Sundown's is -30, the car's left, so its open doors are on the screen's
+-- left); this is the eye of a look that does not say.
 GarageConfig.yawDeg = 30
+-- The side of the car the view opens on, degrees round from its nose toward
+-- its right, wherever the eye is: 3/4 front right, the nose toward the
+-- screen's right (the concept's car, and what every look showed at yaw 30).
+GarageConfig.openFaceDeg = 30
 -- Distance is computed from the car's bounding box; this is the margin
 -- round it, so every car fits whatever its size.
 GarageConfig.framingMargin = 1.15

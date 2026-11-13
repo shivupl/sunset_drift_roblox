@@ -17,6 +17,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GarageThemes = require(Shared:WaitForChild("GarageThemes"))
+local GarageConfig = require(Shared:WaitForChild("GarageConfig"))
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
 
 local GarageInterior = {}
@@ -40,6 +41,14 @@ type Saved = { part: BasePart, transparency: number, color: Color3, material: En
 local saved: { [BasePart]: Saved } = {}
 local floorParts: { BasePart } = {}
 local viewOpen = false
+-- What a look shows only while the view is open (what stands outside
+-- Sundown's doors) and only while it is shut (the doors' shutters), each
+-- kept out of the tree the rest of the time; and the shell's parts it hides
+-- for the view alone, with what they were.
+local viewOnly: Folder? = nil
+local shutOnly: Folder? = nil
+type ViewHidden = { transparency: number, castShadow: boolean, guis: { [SurfaceGui]: boolean } }
+local viewHidden: { [BasePart]: ViewHidden } = {}
 -- GarageView's: repaint the interior's painted-on light (bakedScale changed).
 local rebake: () -> () = function() end
 type EnvSaved = { ambient: Color3, sky: { [string]: any }?, bloom: { [string]: number }? }
@@ -159,12 +168,35 @@ local function shellFor(t: GarageThemes.Theme)
 	local folder = g.folder
 	local ring = folder:FindFirstChild("TurntableRing", true)
 	if ring and ring:IsA("BasePart") and t.colors.ring then
-		restyle(ring, t.colors.ring, Enum.Material.Neon)
+		-- Lit amber in the studios; Sundown's is a steel rim.
+		restyle(ring, t.colors.ring, if t.kind == "sundown" then Enum.Material.Metal else Enum.Material.Neon)
 	end
 	if t.colors.plate then
 		restyle(g.turntable, t.colors.plate, Enum.Material.Metal, true)
 	end
 	if t.kind == "workshop" then
+		return
+	end
+	if t.kind == "sundown" then
+		-- The whole display bay is this look's: the photo backdrop, the strip
+		-- fittings and the shell's dressing there go (its own walls, lamps
+		-- and props stand in their place).
+		for _, name in { "Backdrop", "BackdropCove" } do
+			local p = folder:FindFirstChild(name, true)
+			if p and p:IsA("BasePart") then
+				hide(p)
+			end
+		end
+		for _, fname in { "Strips", "Dressing" } do
+			local f = folder:FindFirstChild(fname)
+			if f then
+				for _, d in f:GetDescendants() do
+					if d:IsA("BasePart") and inDisplayBay(d) then
+						hide(d)
+					end
+				end
+			end
+		end
 		return
 	end
 	if t.kind == "cozy" then
@@ -580,11 +612,333 @@ local function buildGallery(f: Folder, t: GarageThemes.Theme)
 	slab(f, "LightBoxFrame", Vector3.new(3.6, y - 0.06, -3.2), Vector3.new(3.75, y - 0.03, 4.0), c.trim)
 end
 
+------------------------------------------------------------------------
+-- Sundown: a brick workshop, its doors open on the evening.
+------------------------------------------------------------------------
+
+-- A tyre lying flat, its middle at `at`: stacks are these.
+local function tyreFlat(f: Instance, at: Vector3, c: { [string]: Color3 })
+	cylinder(f, "Tyre", 0.64, 0.22, at, c.tyre, Enum.Material.Rubber)
+	-- Its rim, sunk in the middle.
+	cylinder(f, "TyreHub", 0.36, 0.225, at, c.hub, Enum.Material.Metal)
+end
+
+local function tyreStack(f: Instance, x: number, z: number, count: number, c: { [string]: Color3 })
+	local r = GarageThemes.room
+	local rng = Random.new(math.floor(x * 31 + z * 17))
+	for i = 1, count do
+		-- Not quite in line, as stacked by hand.
+		local off = Vector3.new(rng:NextNumber(-0.03, 0.03), 0, rng:NextNumber(-0.03, 0.03))
+		tyreFlat(f, Vector3.new(x, r.floorY + 0.012 + 0.22 * (i - 0.5), z) + off, c)
+	end
+end
+
+-- A chest of drawers on the back wall: its body between x0 and x1, `deep`
+-- out from the wall, `rows` drawer fronts with a bright handle each.
+local function chest(f: Instance, name: string, x0: number, x1: number, y0: number, y1: number, deep: number, rows: number, body: Color3, c: { [string]: Color3 })
+	local r = GarageThemes.room
+	local z0 = r.backZ + 0.1
+	local z1 = z0 + deep
+	slab(f, name, Vector3.new(x0, y0, z0), Vector3.new(x1, y1, z1), body, Enum.Material.Metal)
+	local rowH = (y1 - y0 - 0.06) / rows
+	for i = 1, rows do
+		local ya = y0 + 0.03 + (i - 1) * rowH
+		slab(f, name .. "Drawer", Vector3.new(x0 + 0.03, ya + 0.012, z1), Vector3.new(x1 - 0.03, ya + rowH - 0.012, z1 + 0.012), body:Lerp(Color3.new(0, 0, 0), 0.12), Enum.Material.Metal)
+		slab(f, name .. "Handle", Vector3.new(x0 + 0.1, ya + rowH - 0.05, z1 + 0.012), Vector3.new(x1 - 0.1, ya + rowH - 0.03, z1 + 0.03), c.handle, Enum.Material.Metal)
+	end
+end
+
+-- A steel column, floor to ceiling, on a base plate.
+local function column(f: Instance, x: number, z: number, c: { [string]: Color3 })
+	local r = GarageThemes.room
+	slab(f, "SteelColumn", Vector3.new(x - 0.11, r.floorY, z - 0.11), Vector3.new(x + 0.11, r.ceilingY, z + 0.11), c.steel, Enum.Material.Metal)
+	slab(f, "SteelColumnBase", Vector3.new(x - 0.19, r.floorY, z - 0.19), Vector3.new(x + 0.19, r.floorY + 0.05, z + 0.19), c.steel, Enum.Material.Metal)
+end
+
+-- The evening outside the doors, painted on a lit card (Frames on a
+-- SurfaceGui: no image). From its top: the sky falling to a pale horizon,
+-- the sun's glow low on it, a line of far dunes, the ground, nearer dunes.
+local function eveningSky(parent: Instance, t: GarageThemes.Theme, bay: GarageThemes.Bay)
+	local r = GarageThemes.room
+	local c = t.colors
+	local sk = bay.sky
+	local x = r.leftX - sk.outM
+	local foot = -1
+	local card = part(parent, "EveningSky", Vector3.new(0.1, sk.heightM, sk.widthM), CFrame.new(x, foot + sk.heightM / 2, sk.centreZ), c.skyMid)
+	card.Transparency = 1
+	local g = Instance.new("SurfaceGui")
+	-- The face toward the room. Seen from there its left is the end toward
+	-- the garage's front, its right the back wall's (the sun's).
+	g.Face = Enum.NormalId.Right
+	g.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+	local ph = 320
+	local pw = math.floor(ph * sk.widthM / sk.heightM)
+	g.CanvasSize = Vector2.new(pw, ph)
+	g.LightInfluence = 0
+	-- Brighter than the room: at 1.3 the evening read as a dim orange wall
+	-- (the emulator, 2026-11-12).
+	g.Brightness = sk.brightness
+	g.ClipsDescendants = true
+	g.Parent = card
+	-- The horizon, down the card.
+	local hf = 1 - (sk.horizonM - foot) / sk.heightM
+	local function frame(name: string, color: Color3, z: number): Frame
+		local fr = Instance.new("Frame")
+		fr.Name = name
+		fr.BorderSizePixel = 0
+		fr.BackgroundColor3 = color
+		fr.ZIndex = z
+		fr.Parent = g
+		return fr
+	end
+	local sky = frame("Sky", Color3.new(1, 1, 1), 1)
+	sky.Size = UDim2.fromScale(1, hf)
+	local fall = Instance.new("UIGradient")
+	fall.Rotation = 90
+	fall.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, c.skyTop),
+		ColorSequenceKeypoint.new(0.55, c.skyMid),
+		ColorSequenceKeypoint.new(1, c.skyLow),
+	})
+	fall.Parent = sky
+	-- The glow: many rings of the same faint light laid over each other,
+	-- brightest where they all are (six rings showed as six discs through
+	-- the far door, seen in the emulator 2026-11-12).
+	local rings = 16
+	for i = 1, rings do
+		local d = math.floor(ph * (0.14 + 2.0 * (i / rings) ^ 1.6))
+		local ring = frame("Glow", c.sunGlow, 2)
+		ring.AnchorPoint = Vector2.new(0.5, 0.5)
+		ring.Position = UDim2.new(sk.sunAt, 0, hf, -4)
+		ring.Size = UDim2.fromOffset(d, d)
+		ring.BackgroundTransparency = 0.94
+		local round = Instance.new("UICorner")
+		round.CornerRadius = UDim.new(0.5, 0)
+		round.Parent = ring
+	end
+	local rng = Random.new(1112)
+	local function dunes(name: string, color: Color3, z: number, count: number, wide: NumberRange, high: NumberRange, sink: number)
+		for i = 1, count do
+			local w = rng:NextNumber(wide.Min, wide.Max)
+			local h = rng:NextNumber(high.Min, high.Max)
+			local dune = frame(name, color, z)
+			dune.AnchorPoint = Vector2.new(0.5, 0.5)
+			-- Sunk so only its crown is over the horizon.
+			dune.Position = UDim2.new((i - 0.5 + rng:NextNumber(-0.3, 0.3)) / count, 0, hf, math.floor(h * sink))
+			dune.Size = UDim2.fromOffset(w, h)
+			local round = Instance.new("UICorner")
+			round.CornerRadius = UDim.new(0.5, 0)
+			round.Parent = dune
+		end
+	end
+	dunes("DuneFar", c.duneFar, 3, 9, NumberRange.new(pw * 0.14, pw * 0.26), NumberRange.new(ph * 0.1, ph * 0.2), 0.3)
+	local ground = frame("Ground", Color3.new(1, 1, 1), 4)
+	ground.Position = UDim2.fromScale(0, hf)
+	ground.Size = UDim2.fromScale(1, 1 - hf)
+	local dusk = Instance.new("UIGradient")
+	dusk.Rotation = 90
+	dusk.Color = ColorSequence.new(c.duneNear, c.duneNear:Lerp(Color3.new(0, 0, 0), 0.35))
+	dusk.Parent = ground
+	dunes("DuneNear", c.duneNear, 5, 5, NumberRange.new(pw * 0.2, pw * 0.34), NumberRange.new(ph * 0.08, ph * 0.14), 0.36)
+	-- The ground from the doors out to it (over the pad's asphalt).
+	slab(parent, "EveningGround", Vector3.new(x, r.floorY - 0.02, sk.centreZ - sk.widthM / 2), Vector3.new(r.leftX - bay.wallM - 0.02, r.floorY + 0.005, sk.centreZ + sk.widthM / 2), c.sand, Enum.Material.Sand)
+end
+
+local function buildSundown(f: Folder, t: GarageThemes.Theme)
+	local r = GarageThemes.room
+	local c = t.colors
+	local bay = t.bay
+	if not bay then
+		return
+	end
+	local top = r.floorY + 0.012
+	-- The floor: sealed concrete over the shell's.
+	local fl = slab(f, "ThemeFloor", Vector3.new(r.leftX, top - 0.02, r.backZ), Vector3.new(r.splitX, top, r.frontZ), c.floor, Enum.Material.Concrete)
+	fl.Reflectance = t.floorReflect
+	table.insert(floorParts, fl)
+	-- The turntable's footing: a thin dark line on the floor round the rim
+	-- (0.42 m of it read as a black moat round the car). Its top is between
+	-- the floor's and the rim's, which is 15 mm under the plate's: a hair
+	-- higher and it covered the rim (the emulator, 2026-11-12).
+	cylinder(f, "TurntableFoot", (r.turntableRadiusM + 0.3) * 2, 0.012, Vector3.new(0, top - 0.0045, 0), c.foot, Enum.Material.Metal)
+	-- The ceiling, dark, and three steel beams across under it.
+	slab(f, "ThemeCeiling", Vector3.new(r.leftX, r.ceilingY, r.backZ), Vector3.new(r.splitX, r.ceilingY + 0.02, r.frontZ), c.ceiling)
+	for _, z in { -3.2, 0.6, 4.4 } do
+		slab(f, "CeilingBeam", Vector3.new(r.leftX, r.ceilingY - 0.26, z - 0.09), Vector3.new(r.splitX, r.ceilingY, z + 0.09), c.steel, Enum.Material.Metal)
+	end
+	-- The back wall: brick over the shell's.
+	local zb = r.backZ + 0.09
+	slab(f, "Brick", Vector3.new(r.leftX, r.floorY, r.backZ + 0.03), Vector3.new(r.splitX, r.ceilingY, zb), c.brick, Enum.Material.Brick)
+
+	-- The bay's right side: brick behind the line of columns, so the lift
+	-- bay beyond (pale block, the lift) is not in the picture's right edge.
+	local sideX = r.splitX + 0.17
+	slab(f, "Brick", Vector3.new(sideX, r.floorY, r.backZ), Vector3.new(sideX + 0.1, r.ceilingY, r.frontZ), c.brick, Enum.Material.Brick)
+
+	-- The left wall: brick, as thick as the shell's wall it stands in (the
+	-- shell's is hidden while the view is open, so the doors' reveals are
+	-- this wall's own), with the two doorways.
+	local x1 = r.leftX + 0.03
+	local x0 = x1 - bay.wallM
+	local function brick(za: number, zc: number, ya: number, yb: number)
+		local p = slab(f, "Brick", Vector3.new(x0, ya, za), Vector3.new(x1, yb, zc), c.brick, Enum.Material.Brick)
+		-- The low sun comes in by the doors only.
+		p.CastShadow = true
+	end
+	local at = r.backZ
+	for _, door in bay.doors do
+		brick(at, door.z0, r.floorY, r.ceilingY)
+		brick(door.z0, door.z1, bay.doorHeightM, r.ceilingY)
+		at = door.z1
+		-- Its steel frame, and the rolled shutter's box over it.
+		local hy = bay.doorHeightM
+		slab(f, "DoorJamb", Vector3.new(x1, r.floorY, door.z0 - 0.12), Vector3.new(x1 + 0.05, hy + 0.22, door.z0), c.steel, Enum.Material.Metal)
+		slab(f, "DoorJamb", Vector3.new(x1, r.floorY, door.z1), Vector3.new(x1 + 0.05, hy + 0.22, door.z1 + 0.12), c.steel, Enum.Material.Metal)
+		slab(f, "DoorLintel", Vector3.new(x1, hy, door.z0 - 0.12), Vector3.new(x1 + 0.07, hy + 0.22, door.z1 + 0.12), c.steel, Enum.Material.Metal)
+		slab(f, "ShutterBox", Vector3.new(x1, hy + 0.22, door.z0), Vector3.new(x1 + 0.3, hy + 0.66, door.z1), c.steel, Enum.Material.Metal)
+	end
+	brick(at, r.frontZ, r.floorY, r.ceilingY)
+	-- (A piece of this wall that is not there casts no shadow either: see
+	-- viewSet, which hides the shell's.)
+	-- Steel columns: the corner, the pier between the doors, the back wall.
+	column(f, x1 + 0.13, zb + 0.13, c)
+	for i = 1, #bay.doors - 1 do
+		column(f, x1 + 0.13, (bay.doors[i].z1 + bay.doors[i + 1].z0) / 2, c)
+	end
+	for _, x in bay.columnsX do
+		column(f, x, zb + 0.13, c)
+	end
+
+	-- The doors shut (the view closed): a steel shutter in each.
+	local shut = Instance.new("Folder")
+	shut.Name = "Shutters"
+	for _, door in bay.doors do
+		slab(shut, "Shutter", Vector3.new(x1 - 0.1, r.floorY, door.z0), Vector3.new(x1 - 0.06, bay.doorHeightM, door.z1), c.shutter, Enum.Material.Metal)
+	end
+	shutOnly = shut
+	-- The doors open (the view): the evening outside.
+	local out = Instance.new("Folder")
+	out.Name = "Outside"
+	eveningSky(out, t, bay)
+	viewOnly = out
+
+	for _, pd in t.pendants or ({} :: { GarageThemes.Pendant }) do
+		pendant(f, pd, c)
+	end
+
+	-- Along the back wall, from the corner: a bench, a tyre hung up, a red
+	-- roll cab, a black chest, a low cabinet with a box on it.
+	local bx0, bx1, bd = -5.3, -3.3, 0.62
+	for _, x in { bx0 + 0.04, bx1 - 0.04 } do
+		for _, z in { zb + 0.05, zb + bd - 0.05 } do
+			slab(f, "BenchLeg", Vector3.new(x - 0.03, r.floorY, z - 0.03), Vector3.new(x + 0.03, 0.86, z + 0.03), c.shelf, Enum.Material.Metal)
+		end
+	end
+	slab(f, "BenchTop", Vector3.new(bx0, 0.86, zb), Vector3.new(bx1, 0.92, zb + bd), c.wood, Enum.Material.Wood)
+	slab(f, "BenchShelf", Vector3.new(bx0 + 0.04, 0.24, zb + 0.03), Vector3.new(bx1 - 0.04, 0.27, zb + bd - 0.03), c.shelf, Enum.Material.Metal)
+	slab(f, "BenchBox", Vector3.new(bx0 + 0.2, 0.27, zb + 0.1), Vector3.new(bx0 + 0.75, 0.6, zb + 0.5), c.box)
+	slab(f, "BenchBox", Vector3.new(bx0 + 0.95, 0.27, zb + 0.12), Vector3.new(bx0 + 1.35, 0.5, zb + 0.48), c.box)
+	local cans = { c.can1, c.can2, c.can3, c.can4 }
+	local rng = Random.new(5131)
+	local cx = bx0 + 0.25
+	while cx < bx1 - 0.7 do
+		local h = 0.16 + rng:NextNumber() * 0.12
+		cylinder(f, "OilCan", 0.11, h, Vector3.new(cx, 0.92 + h / 2, zb + 0.16 + rng:NextNumber() * 0.2), cans[rng:NextInteger(1, #cans)])
+		cx += 0.16 + rng:NextNumber() * 0.22
+	end
+	-- A red hand toolbox at the bench's end, and a board shelf over it.
+	slab(f, "Toolbox", Vector3.new(bx1 - 0.6, 0.92, zb + 0.12), Vector3.new(bx1 - 0.12, 1.14, zb + 0.4), c.chestRed, Enum.Material.Metal)
+	slab(f, "WallShelf", Vector3.new(bx0 + 0.1, 1.72, zb), Vector3.new(bx1 - 0.1, 1.76, zb + 0.3), c.wood, Enum.Material.Wood)
+	cx = bx0 + 0.3
+	while cx < bx1 - 0.3 do
+		local h = 0.14 + rng:NextNumber() * 0.12
+		cylinder(f, "OilCan", 0.1, h, Vector3.new(cx, 1.76 + h / 2, zb + 0.15), cans[rng:NextInteger(1, #cans)])
+		cx += 0.2 + rng:NextNumber() * 0.3
+	end
+	-- The tyre on the wall: a cylinder turned to face the room.
+	local hung = part(f, "Tyre", Vector3.new(0.22, 0.66, 0.66), CFrame.new(-0.9, 2.0, zb + 0.12) * CFrame.Angles(0, math.rad(90), 0), c.tyre, Enum.Material.Rubber)
+	hung.Shape = Enum.PartType.Cylinder
+	local hungHub = part(f, "TyreHub", Vector3.new(0.225, 0.37, 0.37), CFrame.new(-0.9, 2.0, zb + 0.12) * CFrame.Angles(0, math.rad(90), 0), c.hub, Enum.Material.Metal)
+	hungHub.Shape = Enum.PartType.Cylinder
+	chest(f, "RollCab", 0.25, 1.4, 0.1, 1.0, 0.5, 5, c.chestRed, c)
+	for _, x in { 0.36, 1.29 } do
+		cylinder(f, "Castor", 0.1, 0.1, Vector3.new(x, 0.03, zb + 0.3), c.tyre, Enum.Material.Rubber)
+	end
+	chest(f, "ToolChest", 2.5, 3.6, r.floorY, 1.55, 0.52, 7, c.chestBlack, c)
+	chest(f, "Cabinet", 3.85, 4.9, r.floorY, 0.9, 0.5, 3, c.chestBlack, c)
+	slab(f, "CabinetBox", Vector3.new(4.0, 0.9, zb + 0.08), Vector3.new(4.5, 1.22, zb + 0.44), c.box)
+	-- Tyres stacked by the doors, a drum and boxes in the far corner.
+	tyreStack(f, x1 + 0.6, (bay.doors[1].z1 + bay.doors[#bay.doors].z0) / 2 + 0.1, 4, c)
+	tyreStack(f, x1 + 0.62, bay.doors[#bay.doors].z1 + 0.75, 3, c)
+	tyreStack(f, 5.5, zb + 1.5, 3, c)
+	cylinder(f, "Drum", 0.58, 0.88, Vector3.new(5.6, r.floorY + 0.44, zb + 0.5), c.drum, Enum.Material.Metal)
+	slab(f, "Carton", Vector3.new(5.05, r.floorY, zb + 0.1), Vector3.new(5.25, 0.5, zb + 0.6), c.box)
+end
+
+-- The view's own set, on or off: what stands outside a look's doors is in
+-- the tree only while the view is open, its shutters only while it is not,
+-- and the shell's wall the doors are cut in is hidden for the view alone
+-- (from outside the building stays whole).
+local function viewSet(open: boolean)
+	local f = built
+	local out, shut = viewOnly, shutOnly
+	if out then
+		out.Parent = if open then f else nil
+	end
+	if shut then
+		shut.Parent = if open then nil else f
+	end
+	for p, h in viewHidden do
+		if p.Parent then
+			p.Transparency = h.transparency
+			p.CastShadow = h.castShadow
+			for gui, on in h.guis do
+				gui.Enabled = on
+			end
+		end
+	end
+	table.clear(viewHidden)
+	local g = current
+	if not open or not g or not f or theme().kind ~= "sundown" then
+		return
+	end
+	local r = GarageThemes.room
+	for _, d in g.folder:GetDescendants() do
+		if d:IsA("BasePart") and not d:IsDescendantOf(f) then
+			local v = viewPos(d)
+			-- The left wall, its lining and plinth, and what hangs on its
+			-- outside (the AC unit).
+			local wall = (d.Name == "WallSide" or d.Name == "Lining" or d.Name == "Plinth") and math.abs(v.X - r.leftX) < 0.5
+			local hung = d.Parent ~= nil and d.Parent.Name == "Outside" and v.X < r.leftX - 0.2 and v.Z < r.frontZ
+			if wall or hung then
+				local guis: { [SurfaceGui]: boolean } = {}
+				for _, ch in d:GetChildren() do
+					if ch:IsA("SurfaceGui") then
+						guis[ch] = ch.Enabled
+						ch.Enabled = false
+					end
+				end
+				viewHidden[d] = { transparency = d.Transparency, castShadow = d.CastShadow, guis = guis }
+				d.Transparency = 1
+				-- A wall that is not seen does not shade the doors' light.
+				d.CastShadow = false
+			end
+		end
+	end
+end
+
 local function build()
 	local g = current
 	if not g or not g.folder.Parent then
 		return
 	end
+	viewSet(false)
+	for _, held in { viewOnly, shutOnly } :: { Folder? } do
+		if held then
+			held:Destroy()
+		end
+	end
+	viewOnly, shutOnly = nil, nil
 	local old = built
 	if old then
 		old:Destroy()
@@ -593,7 +947,9 @@ local function build()
 	local t = theme()
 	local f = Instance.new("Folder")
 	f.Name = FOLDER
-	if t.kind == "cozy" then
+	if t.kind == "sundown" then
+		buildSundown(f, t)
+	elseif t.kind == "cozy" then
 		buildCozy(f, t)
 	elseif t.kind == "studio" then
 		buildStudio(f, t)
@@ -603,6 +959,7 @@ local function build()
 	shellFor(t)
 	f.Parent = g.folder
 	built = f
+	viewSet(viewOpen)
 	if viewOpen then
 		for _, p in floorParts do
 			p.Reflectance = t.floorReflectView
@@ -735,6 +1092,12 @@ function GarageInterior.themeId(): string
 	return themeId
 end
 
+-- The view's eye for this look, degrees round from the car's nose toward
+-- its right (GarageThemes' `yawDeg`, else GarageConfig's).
+function GarageInterior.yawDeg(): number
+	return theme().yawDeg or GarageConfig.yawDeg
+end
+
 -- The view's lights for this look (GarageView makes them).
 function GarageInterior.lights(): { GarageThemes.Light }
 	local t = theme()
@@ -796,6 +1159,7 @@ end
 -- following the camera's distance to the turntable.
 function GarageInterior.viewOpen()
 	viewOpen = true
+	viewSet(true)
 	applyEnv()
 	rebake()
 	local g = current
@@ -817,6 +1181,7 @@ end
 
 function GarageInterior.viewClose()
 	viewOpen = false
+	viewSet(false)
 	clearEnv()
 	rebake()
 end
