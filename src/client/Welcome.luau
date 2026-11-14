@@ -867,6 +867,12 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 		local working, failed, going = false, false, false
 		local pane: WelcomePlate.Built
 		local back: () -> ()
+		-- The way back, wherever it is drawn (WelcomeCars.backLook): in the
+		-- scene, or on the pane.
+		local function wayBack(f: (() -> ())?)
+			scene.backable(f)
+			pane.backable(f)
+		end
 		-- The pane goes, the car drives off, the dark, and the drive (or the
 		-- menu, for a player whose car this was already).
 		local function away()
@@ -874,7 +880,7 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 				return
 			end
 			going = true
-			scene.backable(nil)
+			wayBack(nil)
 			-- (A car still waiting is the player's now: a welcome left
 			-- without a roll still gives it.)
 			grant()
@@ -897,7 +903,7 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 				return
 			end
 			going = true
-			scene.backable(nil)
+			wayBack(nil)
 			pane.leave()
 			if sceneUp ~= scene then
 				return
@@ -932,14 +938,14 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 				working = true
 				pane.paint(true, "", failed)
 				-- The car is the player's now; there is no way back after this.
-				scene.backable(nil)
+				wayBack(nil)
 				local given, status = grant()
 				if not given then
 					working = false
 					GarageSounds.play("error")
 					pane.paint(false, MESSAGES[status or ""] or MESSAGES.unavailable, false)
 					if canBack and sceneUp == scene then
-						scene.backable(back)
+						wayBack(back)
 					end
 					return
 				end
@@ -992,7 +998,7 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 		})
 		pane.paint(false, "", false)
 		if canBack then
-			scene.backable(back)
+			wayBack(back)
 		end
 	end
 

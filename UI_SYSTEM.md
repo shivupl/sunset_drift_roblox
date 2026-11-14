@@ -1184,6 +1184,22 @@ washed cards, the slanted action).
    starter given on ROLL: `Starter` was "" until then), DRIVE into the car.
    Not run: the Sonatta, a PC window, Reduce Motion, a failed grant.
    Captures: `emu/seq3_*.jpg`.
+   **Where the way back stands, three places (the same day; the owner: "put
+   the back button somewhere else perhaps? make a couple variations for
+   where i could put it").** The LocalPlayer attribute `WelcomeBack` picks
+   (`WelcomeCars.BACK_LOOKS`); in Studio a chip beside SKIP walks them:
+   `corner` (default), a dark block of its own, ‹ BACK, under Roblox's
+   buttons at the screen's top left (`SIZE.backH`, `backGap`); `tab`,
+   ‹ BACK on the pane's top edge at its near end, the PICK A COUNTRY tab
+   moving to the middle of what is left (WelcomePlate's `backable`);
+   `title`, the ‹ in the title as above. All three go once ROLL is tapped.
+   And the Akord stands 2.5% of the room's width further right than where
+   it and the pane are centred (`SCENE.stance[3].nudge`; "have this car a
+   tiny bit more to the right"): its tail was tucked under the pane's top
+   corner. The pane stays where it was, so the gap between them grows.
+   Seen on the emulated phone with the Akord: each place drawn, `tab`'s
+   BACK and the title's tapped back to the cars. Captures:
+   `emu/back_corner.jpg`, `back_tab.jpg`, `back_title.jpg`.
 
 **Motion** (the owner, 2026-11-11, on seeing it: "i really like the small
 effect/animations you have after you select the car ... continue to overall

@@ -85,6 +85,23 @@ local TopBar = require(Client:WaitForChild("TopBar"))
 
 local WelcomeCars = {}
 
+-- Where the plate step's way back to the cars stands (the owner, 2026-11-13,
+-- of the ‹ in the title: "put the back button somewhere else perhaps? make a
+-- couple variations for where i could put it"). The LocalPlayer attribute
+-- `WelcomeBack` picks; in Studio a chip beside SKIP walks them.
+--   corner  a block of its own, ‹ BACK, under Roblox's buttons at the
+--           screen's top left: where a phone's back is looked for
+--   tab     ‹ BACK on the pane's top edge, beside its PICK A COUNTRY tab:
+--           with the step it leaves (WelcomePlate draws it)
+--   title   the ‹ before the title's words, the block the way back, as every
+--           menu's title is (the first build)
+WelcomeCars.BACK_ATTRIBUTE = "WelcomeBack"
+WelcomeCars.BACK_LOOKS = { "corner", "tab", "title" }
+function WelcomeCars.backLook(): string
+	local v = Players.LocalPlayer:GetAttribute(WelcomeCars.BACK_ATTRIBUTE)
+	return if type(v) == "string" and table.find(WelcomeCars.BACK_LOOKS, v) then v else WelcomeCars.BACK_LOOKS[1]
+end
+
 export type Car = { id: string, name: string, drive: string }
 export type Model = {
 	touch: boolean,
@@ -193,8 +210,13 @@ local SCENE = {
 	stance = {
 		{ side = "right", along = 0.92 },
 		{ side = "left", along = 1.2 },
-		{ side = "left", along = 1.03 },
-	} :: { { side: "left" | "right", along: number } },
+		{ side = "left", along = 1.03, nudge = 0.025 },
+	} :: { { side: "left" | "right", along: number, nudge: number? } },
+	-- `nudge`: the car alone stands this share of the room's width further
+	-- right than where it and the pane are centred; the pane stays where it
+	-- would have stood, so the gap between them grows by as much (the Akord:
+	-- its tail was tucked under the pane's top corner; the owner, 2026-11-13,
+	-- "have this car a tiny bit more to the right").
 	-- Those `along`s are where a car stands when nothing says how wide the
 	-- pane is. Told that (`plates`' `beside`), it stands where it and the pane
 	-- are centred on the screen together, but never nearer the camera or
@@ -230,6 +252,10 @@ local SIZE = {
 	actionH = 0.15,
 	marginX = 0.03,
 	marginY = 0.05,
+	-- The way back as a block of its own ("corner"): its height, and how far
+	-- under the title's foot it stands, shares of the room's height.
+	backH = 0.1,
+	backGap = 0.035,
 }
 -- How the scene moves. Lengths are the picture's pixels unless said.
 --   vanish    where the road's lines meet, off the picture's left edge (read
@@ -1069,6 +1095,80 @@ function WelcomeCars.build(model: Model): Built
 		skip.Activated:Connect(skipNow)
 	end
 
+	-- The way back as a block of its own (`backLook` "corner"): under
+	-- Roblox's buttons, at the screen's left, below the title's foot.
+	local cornerH = math.floor(room.Y * SIZE.backH)
+	local cornerText = "‹  BACK"
+	local cornerSize = math.floor(cornerH * 0.5)
+	local corner = Button.new(root, {
+		text = cornerText,
+		kind = "block",
+		width = math.ceil(wide(cornerText, Theme.type.button.font, cornerSize)) + 2 * Make.lean(cornerH) + 24,
+		height = cornerH,
+		style = { font = Theme.type.button.font, size = cornerSize },
+		round = true,
+		onActivated = function()
+			local f = onBack
+			if f then
+				f()
+			end
+		end,
+	})
+	corner.root.Name = "Back"
+	corner.root.Position = UDim2.fromOffset(math.floor(room.X * SIZE.marginX), titleFoot + math.floor(room.Y * SIZE.backGap))
+	corner.root.Visible = false
+	corner.root.ZIndex = 6
+	-- Shows the way back where `backLook` says (nil: nowhere).
+	local function placeBack()
+		local look = WelcomeCars.backLook()
+		local on = onBack ~= nil
+		local inTitle = on and look == "title"
+		local inCorner = on and look == "corner"
+		if corner.root.Visible ~= inCorner then
+			corner.root.Visible = inCorner
+			if inCorner and not calm then
+				local home = corner.root.Position
+				corner.root.Position = home + UDim2.fromOffset(0, -ACTION_RISE)
+				TweenService:Create(corner.root, ACTION_IN, { Position = home }):Play()
+			end
+		end
+		backHit.Visible = inTitle
+		if backMark.Visible ~= inTitle then
+			backMark.Visible = inTitle
+			say(words.Text, wordsAr.Text)
+		end
+	end
+	player:GetAttributeChangedSignal(WelcomeCars.BACK_ATTRIBUTE):Connect(placeBack)
+	-- Studio only: a chip beside SKIP walks the places (inside a frame of
+	-- its own: `won` stills the root's own buttons).
+	if studio then
+		local box = Make.frame(root, "StudioBackLook")
+		box.Position = UDim2.fromOffset(128, room.Y - 36)
+		box.Size = UDim2.fromOffset(130, 26)
+		local chip = Instance.new("TextButton")
+		chip.Name = "Chip"
+		chip.AutoButtonColor = false
+		chip.BorderSizePixel = 0
+		chip.BackgroundColor3 = Theme.color.block
+		chip.BackgroundTransparency = 0.2
+		chip.Size = UDim2.fromScale(1, 1)
+		chip.TextSize = 11
+		chip.TextColor3 = Theme.color.textDim
+		chip.FontFace = Theme.type.label.font
+		Make.corner(chip, Theme.radius.sm)
+		chip.Parent = box
+		local function label()
+			chip.Text = "BACK: " .. string.upper(WelcomeCars.backLook())
+		end
+		label()
+		player:GetAttributeChangedSignal(WelcomeCars.BACK_ATTRIBUTE):Connect(label)
+		chip.Activated:Connect(function()
+			local looks = WelcomeCars.BACK_LOOKS
+			local at = table.find(looks, WelcomeCars.backLook()) or 1
+			player:SetAttribute(WelcomeCars.BACK_ATTRIBUTE, looks[at % #looks + 1])
+		end)
+	end
+
 	local function paint(working: boolean, line: string)
 		if done then
 			return
@@ -1209,10 +1309,12 @@ function WelcomeCars.build(model: Model): Built
 			-- the car's nose cut by its right: "make sure this is somehow a
 			-- little more centered".)
 			local to = stance.along
+			local nudge = if beside then (stance.nudge or 0) * room.X else 0
 			if beside then
 				local centre = (room.X + (if stance.side == "left" then beside else -beside)) / 2
 				-- (It is the picked car: rolled its `forward` further.)
 				local reach = (1 + LIVE.forward) * (mine.rest.x - LIVE.vanish.X)
+				centre += nudge
 				to = math.clamp(((centre - px) / k - LIVE.vanish.X) / reach, SCENE.alongLimit.min, SCENE.alongLimit.max)
 			end
 			if mine.stanceAt and mine.stanceAt < 0 then
@@ -1237,8 +1339,9 @@ function WelcomeCars.build(model: Model): Built
 				root = root,
 				room = room,
 				side = stance.side,
-				left = at.X - width / 2,
-				right = at.X + width / 2,
+				-- (Where the pane keeps clear of: the car's box before its nudge.)
+				left = at.X - width / 2 - nudge,
+				right = at.X + width / 2 - nudge,
 				holder = function(): (Vector2, Vector2, number)
 					local p = mine.plate
 					local middle = (p.AbsolutePosition + p.AbsoluteSize / 2 - root.AbsolutePosition) / s
@@ -1277,12 +1380,7 @@ function WelcomeCars.build(model: Model): Built
 		end,
 		backable = function(f: (() -> ())?)
 			onBack = f
-			local on = f ~= nil
-			if backMark.Visible ~= on then
-				backMark.Visible = on
-				backHit.Visible = on
-				say(words.Text, wordsAr.Text)
-			end
+			placeBack()
 		end,
 		reopen = function()
 			local was = taken

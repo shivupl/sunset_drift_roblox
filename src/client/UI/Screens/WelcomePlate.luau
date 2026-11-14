@@ -60,6 +60,7 @@ local Make = require(UI:WaitForChild("Make"))
 local Motion = require(UI:WaitForChild("Motion"))
 local Sound = require(UI:WaitForChild("Sound"))
 local Button = require(UI:WaitForChild("Components"):WaitForChild("Button"))
+local WelcomeCars = require(script.Parent:WaitForChild("WelcomeCars"))
 
 local WelcomePlate = {}
 
@@ -97,6 +98,9 @@ export type Built = {
 	ready: (digits: number?, action: string) -> (),
 	-- The pane slides away. Yields until it is gone.
 	leave: () -> (),
+	-- The way back to the cars, drawn on the pane's top edge beside its tab
+	-- where WelcomeCars.backLook() is "tab" (nil takes it away).
+	backable: (onBack: (() -> ())?) -> (),
 }
 
 -- The pane, as shares (the concepts are 1584 x 672; the pane 798 x 433 at
@@ -347,9 +351,41 @@ function WelcomePlate.build(model: Model): Built
 	tabWords.Size = UDim2.fromScale(1, 1)
 	tabWords.TextXAlignment = Enum.TextXAlignment.Center
 	tabWords.TextTruncate = Enum.TextTruncate.None
+	-- The way back on the top edge, at its near end ("tab"); the tab then
+	-- stands in the middle of what that leaves of the edge.
+	local onBack: (() -> ())? = nil
+	local backText = "‹  BACK"
+	local backSize = math.floor(tabH * 0.5)
+	local backW = math.ceil(wide(backText, Theme.type.button.font, backSize)) + 2 * Make.lean(tabH) + 18
+	local backChip = Button.new(pane, {
+		text = backText,
+		kind = "block",
+		width = backW,
+		height = tabH,
+		style = { font = Theme.type.button.font, size = backSize },
+		round = true,
+		onActivated = function()
+			local f = onBack
+			if f then
+				f()
+			end
+		end,
+	})
+	backChip.root.Name = "Back"
+	backChip.root.AnchorPoint = Vector2.new(0, 0.5)
+	backChip.root.Position = UDim2.fromOffset(lean + pad, 0)
+	backChip.root.ZIndex = 3
+	backChip.root.Visible = false
+	local function placeTab()
+		local w = tab.Size.X.Offset
+		local from = if backChip.root.Visible then lean + pad + backW + 8 else lean
+		local to = if backChip.root.Visible then W - pad else W
+		tab.Position = UDim2.fromOffset(math.floor(math.max((from + to) / 2, from + w / 2)), 0)
+	end
 	local function head(text: string)
 		tabWords.Text = text
 		tab.Size = UDim2.fromOffset(math.ceil(wide(text, Theme.type.hero.font, tabSize)) + 2 * Make.lean(tabH) + 28, tabH)
+		placeTab()
 	end
 	head("PICK A COUNTRY")
 
@@ -841,12 +877,28 @@ function WelcomePlate.build(model: Model): Built
 		pane:Destroy()
 	end
 
+	local function placeBack()
+		local on = onBack ~= nil and mode == "roll" and WelcomeCars.backLook() == "tab"
+		if backChip.root.Visible ~= on then
+			backChip.root.Visible = on
+			placeTab()
+		end
+	end
+	local watching = game:GetService("Players").LocalPlayer:GetAttributeChangedSignal(WelcomeCars.BACK_ATTRIBUTE):Connect(placeBack)
+	pane.Destroying:Once(function()
+		watching:Disconnect()
+	end)
+
 	return {
 		paint = paint,
 		spin = spin,
 		lift = lift,
 		ready = ready,
 		leave = leave,
+		backable = function(f: (() -> ())?)
+			onBack = f
+			placeBack()
+		end,
 	}
 end
 
