@@ -115,11 +115,15 @@ export type Built = {
 --   footY, footH     the foot's row: the shares, the action
 --   chipH     a share's chip
 -- A card (cardGap, reference pixels, between two):
---   plateH    its plate's height, of the card's, when the name stands beside
---             it; nameMin: the name's least size there, of the card's
---             height. Smaller than that (a phone) and the name goes under
---             the plate instead, where it has the card's whole width.
---   nameBeside, nameUnder   the name's greatest size, of the card's height
+--   plateFace the plate's width beside its name, of the card's face (the
+--             frame's is a half; the name has the rest); plateH: and its
+--             height at most, of the card's
+--   nameBeside   the name's greatest size there, of the card's height; it
+--             is as large as lets the longest word stand in its room (a
+--             name of two words takes two lines, as the frame's ABU DHABI)
+--   nameMin   under this, of the card's height, the name goes under the
+--             plate instead, where it has the card's whole width (a card
+--             too narrow for both: four across); nameUnder: its size there
 -- Of the pane's width:
 --   actionW, laterW   the action and LATER
 -- The reel:
@@ -134,16 +138,17 @@ local K = {
 	gap = 10,
 	carAt = 0.25,
 	pad = 24 / 433,
-	tabH = 44 / 433,
+	tabH = 52 / 433,
 	stageY = 52 / 433,
 	stageH = 262 / 433,
 	footY = 340 / 433,
 	footH = 73 / 433,
 	chipH = 46 / 433,
 	cardGap = 8,
+	plateFace = 0.5,
 	plateH = 0.56,
-	nameMin = 0.2,
-	nameBeside = 0.24,
+	nameBeside = 0.27,
+	nameMin = 0.13,
 	nameUnder = 0.21,
 	actionW = 232 / 798,
 	laterW = 150 / 798,
@@ -154,18 +159,20 @@ local K = {
 -- How see-through each piece is (0 solid): the pane at its top and its
 -- foot (the road shows in it, as in the concept; its words all stand on
 -- cards, chips and buttons of their own, never on the bare glass), its
--- outline and the gold hairline along its top, a resting card and its
--- outline, the reel's ground and its outline, the plates either side of the
--- won one.
+-- outline and the gold hairline along its top, a resting card at its top
+-- and its foot (glass, as the pane) and its outline, a chip's outline, the
+-- reel's ground and its gold outline, the plates either side of the won one.
 local GLASS = {
 	pane = 0.2,
 	paneFoot = 0.34,
 	edge = 0.72,
 	rim = 0.25,
-	card = 0.1,
-	cardEdge = 0.7,
+	card = 0.08,
+	cardFoot = 0.3,
+	cardEdge = 0.6,
+	chipEdge = 0.72,
 	reel = 0.05,
-	reelEdge = 0.45,
+	reelEdge = 0.2,
 	fallBack = 0.5,
 }
 -- Motion. Seconds.
@@ -381,12 +388,12 @@ function WelcomePlate.build(model: Model): Built
 		end)
 		-- As large as the chip takes, or as lets them all stand in the room.
 		local chipLean = Make.lean(chipH)
-		local size = math.floor(chipH * 0.56)
+		local size = math.floor(chipH * 0.58)
 		local font = Theme.type.label.font
 		local function widths(at: number): ({ number }, number)
 			local each, sum = {}, 0
 			for i, d in order do
-				local w = math.ceil(wide(`{d} DIGITS  {odds[d]}%`, font, at)) + 2 * chipLean + 14
+				local w = math.ceil(wide(`{d} DIGITS  {odds[d]}%`, font, at)) + 2 * chipLean + 8
 				each[i] = w
 				sum += w - (if i > 1 then chipLean - 6 else 0)
 			end
@@ -399,9 +406,11 @@ function WelcomePlate.build(model: Model): Built
 		end
 		local x = 0
 		for i, d in order do
-			local chip = Make.slant(chips, `D{d}`, chipH, Theme.color.block, Theme.alpha.block)
+			local chip = Make.card(chips, `D{d}`, chipH, Theme.color.block, Theme.alpha.block)
 			chip.Position = UDim2.fromOffset(x, 0)
 			chip.Size = UDim2.fromOffset(each[i], chipH)
+			local line = Make.card(chip, "Edge", chipH, Theme.color.text, GLASS.chipEdge, true)
+			line.Size = UDim2.fromScale(1, 1)
 			local words = Make.text(chip, "Words", `{d} DIGITS  <font color="#{Theme.color.gold:ToHex()}">{odds[d]}%</font>`, Theme.type.label, cream)
 			words.RichText = true
 			words.TextSize = size
@@ -431,25 +440,26 @@ function WelcomePlate.build(model: Model): Built
 	local inner = math.max(6, math.floor(cardH * 0.09))
 	-- One plate box and one size of name for every card, so the four match:
 	-- the widest plate's shape, the longest name (or its longest word, where
-	-- it may take two lines).
-	local widest, longWord, longName = 1, 3, 3
+	-- it may take two lines), measured in the name's own face.
+	local nameFont = Theme.type.hero.font
+	local widest, longWord, longName = 1, 0, 0
 	for _, st in model.styles do
 		local shape = PlateStyles.sizeOf(st.sample, "short")
 		widest = math.max(widest, shape.X / shape.Y)
-		longName = math.max(longName, utf8.len(st.name) :: number)
-		for _, word in string.split(st.name, " ") do
-			longWord = math.max(longWord, utf8.len(word) :: number)
+		longName = math.max(longName, wide(string.upper(st.name), nameFont, 100) / 100)
+		for _, word in string.split(string.upper(st.name), " ") do
+			longWord = math.max(longWord, wide(word, nameFont, 100) / 100)
 		end
 	end
 	-- Beside the plate, the name has what the plate leaves of the card's face.
-	local plateH = math.floor(cardH * K.plateH)
-	local plateW = math.min(math.floor(plateH * widest), math.floor(face * 0.56))
+	local plateW = math.floor(face * K.plateFace)
+	local plateH = math.min(math.floor(cardH * K.plateH), math.floor(plateW / widest * 1.2))
 	local nameRoom = face - plateW - 3 * inner - math.floor(cardLean / 2)
-	local nameSize = math.min(math.floor(cardH * K.nameBeside), math.floor(nameRoom / (longWord * EM)))
+	local nameSize = math.min(math.floor(cardH * K.nameBeside), math.floor(nameRoom / longWord))
 	local beside = across <= 2 and nameSize >= math.floor(cardH * K.nameMin)
 	if not beside then
 		-- Under it, the name has the face; the plate, the rest of the height.
-		nameSize = math.min(math.floor(cardH * K.nameUnder), math.floor((face - 2 * inner) / (longName * EM)))
+		nameSize = math.min(math.floor(cardH * K.nameUnder), math.floor((face - 2 * inner) / longName))
 		plateH = cardH - 2 * inner - nameSize - 8
 		plateW = math.min(math.floor(plateH * widest), face - 2 * inner - math.floor(cardLean * plateH / cardH))
 		plateH = math.min(plateH, plateW)
@@ -459,7 +469,7 @@ function WelcomePlate.build(model: Model): Built
 	local function midAt(y: number): number
 		return cardW / 2 + cardLean * (0.5 - y / cardH)
 	end
-	type Card = { code: string, fill: ImageLabel, edge: ImageLabel, name: TextLabel, scale: UIScale, picked: boolean }
+	type Card = { code: string, fill: ImageLabel, sheer: UIGradient, edge: ImageLabel, name: TextLabel, scale: UIScale, picked: boolean }
 	local cards: { Card } = {}
 	for i, st in model.styles do
 		local col, row = (i - 1) % across, (i - 1) // across
@@ -470,9 +480,15 @@ function WelcomePlate.build(model: Model): Built
 		card.Position = UDim2.fromOffset(x + math.floor(cardW / 2), y + math.floor(cardH / 2))
 		card.Size = UDim2.fromOffset(cardW, cardH)
 		local scale = Make.scale(card)
-		local ground = Make.panel(card, "Fill", cardH, Theme.color.panelHi, GLASS.card)
+		local ground = Make.card(card, "Fill", cardH, Theme.color.panelHi, GLASS.card)
 		ground.Size = UDim2.fromScale(1, 1)
-		local outline = Make.panel(card, "Edge", cardH, Theme.color.text, GLASS.cardEdge, true)
+		-- Glass, as the pane: more see-through toward its foot (off while it
+		-- is the picked card's light block).
+		local sheer = Instance.new("UIGradient")
+		sheer.Rotation = 90
+		sheer.Transparency = NumberSequence.new(0, (GLASS.cardFoot - GLASS.card) / (1 - GLASS.card))
+		sheer.Parent = ground
+		local outline = Make.card(card, "Edge", cardH, Theme.color.text, GLASS.cardEdge, true)
 		outline.Size = UDim2.fromScale(1, 1)
 		local art = Make.frame(card, "Plate")
 		art.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -505,7 +521,7 @@ function WelcomePlate.build(model: Model): Built
 			Make.corner(drawn, 3)
 			Make.stroke(drawn, Theme.color.ink, 1, 0.25)
 		end
-		local c: Card = { code = st.code, fill = ground, edge = outline, name = name, scale = scale, picked = false }
+		local c: Card = { code = st.code, fill = ground, sheer = sheer, edge = outline, name = name, scale = scale, picked = false }
 		table.insert(cards, c)
 		local hit = Instance.new("TextButton")
 		hit.Name = "Hit"
@@ -573,8 +589,9 @@ function WelcomePlate.build(model: Model): Built
 			c.picked = on
 			c.fill.ImageColor3 = if on then Theme.color.text else Theme.color.panelHi
 			c.fill.ImageTransparency = if on then 0 else GLASS.card
+			c.sheer.Enabled = not on
 			c.edge.ImageColor3 = if on then Theme.color.gold else Theme.color.text
-			c.edge.ImageTransparency = if on then 0.2 else GLASS.cardEdge
+			c.edge.ImageTransparency = if on then 0 else GLASS.cardEdge
 			c.name.TextColor3 = if on then Theme.color.ink else cream
 		end
 		local showLater = failed and not working
@@ -611,15 +628,15 @@ function WelcomePlate.build(model: Model): Built
 		bay.AnchorPoint = Vector2.new(0.5, 0.5)
 		bay.Position = UDim2.fromOffset(stageX + math.floor(stageW / 2), stageY + math.floor(stageH / 2))
 		bay.Size = UDim2.fromOffset(stageW, stageH)
-		local ground = Make.panel(bay, "Ground", stageH, REEL_COLOR, GLASS.reel)
+		local ground = Make.card(bay, "Ground", stageH, REEL_COLOR, GLASS.reel)
 		ground.Size = UDim2.fromScale(1, 1)
 		-- The plates are cut by a box inside the bay's slanted sides (a frame
 		-- can only cut square): they run down its middle and never reach them.
 		local window = Make.frame(bay, "Window")
-		window.Position = UDim2.fromOffset(bayLean, 2)
-		window.Size = UDim2.fromOffset(stageW - 2 * bayLean, stageH - 4)
+		window.Position = UDim2.fromOffset(bayLean, 3)
+		window.Size = UDim2.fromOffset(stageW - 2 * bayLean, stageH - 6)
 		window.ClipsDescendants = true
-		local outline = Make.panel(bay, "Edge", stageH, Theme.color.gold, GLASS.reelEdge, true)
+		local outline = Make.card(bay, "Edge", stageH, Theme.color.gold, GLASS.reelEdge, true)
 		outline.Size = UDim2.fromScale(1, 1)
 		outline.ZIndex = 4
 		-- The plates hang from the window's middle.
@@ -671,7 +688,7 @@ function WelcomePlate.build(model: Model): Built
 			local mark = Make.frame(bay, "Mark", Theme.color.gold, 0)
 			mark.AnchorPoint = Vector2.new(side, 0.5)
 			mark.Position = UDim2.new(side, (if side == 0 then 1 else -1) * (math.floor(bayLean / 2) + 10), 0.5, 0)
-			mark.Size = UDim2.fromOffset(14, 3)
+			mark.Size = UDim2.fromOffset(18, 4)
 			mark.ZIndex = 3
 			Make.corner(mark, 2)
 		end

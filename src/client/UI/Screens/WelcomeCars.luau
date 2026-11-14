@@ -168,13 +168,18 @@ local SCENE = {
 	},
 	-- Where each stands for its plate: the side of the road it leaves free
 	-- for the pane, and how much further along its lane it rolls to do so
-	-- (1: where it is). The nearest stands at the left as it is, the pane on
-	-- its right (the concept's own frame); the middle one would stand under
+	-- (1: where it is). The nearest stands at the left, the pane on its right
+	-- (the concept's own frame), and backs up a twelfth of its lane for it:
+	-- where it parked and a little more. As it stood after rolling forward
+	-- for the player's pick it was 38% of a phone's screen wide against the
+	-- frame's 35%, and its nose is the pane's near bound, so the pane had
+	-- four fifths of the frame's width and its plates were small or its
+	-- names were. The middle one would stand under
 	-- any pane, so it rolls a fifth further along its lane, toward the camera
 	-- and the right, as the far one already stands, and the pane takes the
 	-- left.
 	stance = {
-		{ side = "right", along = 1 },
+		{ side = "right", along = 0.92 },
 		{ side = "left", along = 1.2 },
 		{ side = "left", along = 1.03 },
 	} :: { { side: "left" | "right", along: number } },
@@ -184,6 +189,12 @@ local SCENE = {
 	-- plate cannot be told from a sticker (the first build stretched it into
 	-- the holder's box). The picked frames draw it about this much larger.
 	plateGrow = 1.5,
+	-- Until it is fitted the holder is empty and dark, as the picked frames
+	-- draw it (the paintings have a blank white plate there, on which a white
+	-- plate arriving is hardly seen): a dark block this much larger than the
+	-- painted blank, this see-through, coming up over this long as the car
+	-- takes its stance.
+	holder = { grow = 1.14, color = Color3.fromRGB(26, 22, 30), alpha = 0.06, seconds = 0.5 },
 }
 -- Shares of the room (the concepts', 1584 x 672): the title's block (how
 -- far down the screen it hangs, and what it keeps clear at the far end), a
@@ -393,8 +404,10 @@ function WelcomeCars.build(model: Model): Built
 		-- The car itself, its lamps and its plate: what pitches as one.
 		body: Frame,
 		image: ImageLabel,
-		-- Its plate's place on the bumper (empty until one is fitted).
+		-- Its plate's place on the bumper (empty until one is fitted), and the
+		-- dark of the empty holder (clear until the car stands for its plate).
 		plate: Frame,
+		empty: Frame,
 		shadow: ImageLabel,
 		lamps: { ImageLabel },
 		pool: ImageLabel,
@@ -462,8 +475,15 @@ function WelcomeCars.build(model: Model): Built
 		plate.Position = UDim2.fromScale(cut.plate.x, cut.plate.y)
 		plate.Size = UDim2.fromScale(cut.plate.w, cut.plate.h)
 		plate.Rotation = cut.plate.turn
-		plate.ZIndex = 2
+		plate.ZIndex = 3
 		plate.Visible = false
+		local empty = Make.frame(body, "Holder", SCENE.holder.color, 1)
+		empty.AnchorPoint = Vector2.new(0.5, 0.5)
+		empty.Position = plate.Position
+		empty.Size = UDim2.fromScale(cut.plate.w * SCENE.holder.grow, cut.plate.h * SCENE.holder.grow)
+		empty.Rotation = cut.plate.turn
+		empty.ZIndex = 2
+		Make.corner(empty, 2)
 		local lamps: { ImageLabel } = {}
 		for n, at in cut.lamps do
 			local lamp = Make.image(body, `Lamp{n}`, Make.art.spot, LAMP_COLOR, 1)
@@ -484,6 +504,7 @@ function WelcomeCars.build(model: Model): Built
 			body = body,
 			image = image,
 			plate = plate,
+			empty = empty,
 			shadow = shadow,
 			lamps = lamps,
 			pool = pool,
@@ -1060,6 +1081,11 @@ function WelcomeCars.build(model: Model): Built
 				mine.stanceAt = now
 				mine.stanceTo = stance.along
 			end
+			if calm then
+				mine.empty.BackgroundTransparency = SCENE.holder.alpha
+			else
+				TweenService:Create(mine.empty, TweenInfo.new(SCENE.holder.seconds), { BackgroundTransparency = SCENE.holder.alpha }):Play()
+			end
 			while gui.Parent and not (mine.stopped and mine.settled) do
 				RunService.RenderStepped:Wait()
 			end
@@ -1088,6 +1114,7 @@ function WelcomeCars.build(model: Model): Built
 				wear = function(draw: (into: Frame) -> ())
 					draw(mine.plate)
 					mine.plate.Visible = true
+					mine.empty.Visible = false
 					if not calm then
 						mine.knockAt = now
 					end

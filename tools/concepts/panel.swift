@@ -12,10 +12,22 @@
 //
 // Each 564 x 1000, leaning 234 px, corners 22 px, the line 5 px. Slice both
 // at Rect(280, 499, 284, 501): the caps hold the whole slanted ends.
+//
+// A card is the same shape drawn for a block a few fingers high (the first
+// plate's country cards, its reel and its chips: Make.card): at a hundred
+// pixels the panel's corners are two pixels and its line half of one, where
+// the picked frames (seq_B_pick) round a card by a twelfth of its height.
+//
+//   swift tools/concepts/panel.swift outDir card 84 12
+//
+//   card_fill.png, card_edge.png   corners 84 px, the line 12 px
 import AppKit
 
 let out = CommandLine.arguments[1]
-let w = 564.0, h = 1000.0, lean = 1000.0 * 60.0 / 256.0, r = 22.0, line = 5.0
+let name = CommandLine.arguments.count > 2 ? CommandLine.arguments[2] : "panel"
+let r = CommandLine.arguments.count > 3 ? Double(CommandLine.arguments[3])! : 22.0
+let line = CommandLine.arguments.count > 4 ? Double(CommandLine.arguments[4])! : 5.0
+let w = 564.0, h = 1000.0, lean = 1000.0 * 60.0 / 256.0
 
 func shape(inset i: Double) -> CGPath {
     // CoreGraphics' origin is bottom left: the top edge sits to the right.
@@ -43,10 +55,10 @@ func save(_ ctx: CGContext, _ name: String) {
 let fill = canvas()
 fill.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
 fill.addPath(shape(inset: 0)); fill.fillPath()
-save(fill, "panel_fill.png")
+save(fill, name + "_fill.png")
 
 let edge = canvas()
 edge.setStrokeColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
 edge.setLineWidth(line)
 edge.addPath(shape(inset: line / 2)); edge.strokePath()
-save(edge, "panel_edge.png")
+save(edge, name + "_edge.png")

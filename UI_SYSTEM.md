@@ -1096,6 +1096,36 @@ washed cards, the slanted action).
    name-beside layout (a PC window), a failed roll's LATER, Reduce Motion.
    The title block was left as the first step has it. Captures:
    `assets/generated/ui/refs/current/emu/seq_*.jpg`.
+   **Nearer the generated frames (the same day; the owner: "try to match the
+   plate thing a bit more to the genereated version").** Against
+   `seq_B_pick` the build above still had the name under its plate, sharp
+   two-pixel corners, no outlines to speak of and a narrower pane. Now:
+   - **The plate is on the card's left and the name on its right**, as the
+     frame draws it; a name of two words takes two lines (ABU DHABI). The
+     plate is `K.plateFace` (a half) of the card's face and the name as
+     large as its longest word allows in the rest, measured in its own
+     font. Under `K.nameMin` of the card's height the name goes back under
+     the plate (the four-across row).
+   - **The Kamri backs up a twelfth of its lane for the pane**
+     (`SCENE.stance`, 0.92): after rolling forward for the pick it was 38%
+     of the screen wide against the frame's 35%, and its nose bounds the
+     pane. The pane is 522 px of the 1222 px capture, from 480.
+   - **Cards, chips and the reel's bay are `Make.card`**: the panel's shape
+     with corners a twelfth of its height and an outline that is still a
+     line at a hundred pixels (`panel.swift outDir card 84 12`). A resting
+     card is glass like the pane, more see-through toward its foot; the
+     bay's gold outline is 80% solid, from 55%.
+   - **The holder on the bumper is dark and empty** until the plate is
+     fitted (`SCENE.holder`), as the frames draw it: the paintings have a
+     white blank there, on which a white plate arriving was hardly seen.
+   - The tab is a fifth taller (`K.tabH`).
+   Cost: a card's plate is 98 px, from 123 with the name under it (78 in
+   the first build); the name is the larger for it. Kept from the game and
+   not the frame: the system's lean (60 in 256; the frame's is gentler, and
+   a pane at another angle would sit skew to its own button and to the
+   title), the game's own plates and Button. Seen on the emulated phone with
+   the Kamri (KSA, through the roll and the drive off) and the Akord (pane
+   left, pick only). Captures: `emu/seq2_*.jpg`.
 
 **Motion** (the owner, 2026-11-11, on seeing it: "i really like the small
 effect/animations you have after you select the car ... continue to overall

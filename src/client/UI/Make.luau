@@ -140,6 +140,11 @@ Make.art = {
 	panelEdge = "rbxassetid://110980332324012",
 	panelSlice = Rect.new(280, 499, 284, 501),
 	panelHeight = 1000,
+	-- The same shape for a block a few fingers high (Make.card): corners a
+	-- twelfth of its height and a line that is still a line at that size
+	-- (panel.swift's `card 84 12`). Sliced as the panel.
+	card = "rbxassetid://111700204060237",
+	cardEdge = "rbxassetid://95365150985201",
 	-- The garage's category icons, one sheet of 128 px cells in the order of
 	-- Garage/Looks/Parts.ICON (a tab's `icon` is its cell): white, tinted.
 	garageIcons = "rbxassetid://71924428072059",
@@ -378,6 +383,19 @@ end
 -- own: the screen sets its tint and how see-through it is.
 function Make.panel(parent: Instance?, name: string, height: number, color: Color3, transparency: number?, edge: boolean?): ImageLabel
 	local i = Make.image(parent, name, if edge then Make.art.panelEdge else Make.art.panel, color, transparency)
+	i.ScaleType = Enum.ScaleType.Slice
+	i.SliceCenter = Make.art.panelSlice
+	i.SliceScale = height / Make.art.panelHeight
+	return i
+end
+
+-- The slanted shape for a card, a chip or a bay on a panel: Make.panel's
+-- with rounder corners and a heavier outline, which is what a block of a
+-- hundred pixels needs to read as rounded and outlined at all (the first
+-- plate's cards, built to seq_B_pick). Same lean, so it sits parallel to the
+-- panel it stands on.
+function Make.card(parent: Instance?, name: string, height: number, color: Color3, transparency: number?, edge: boolean?): ImageLabel
+	local i = Make.image(parent, name, if edge then Make.art.cardEdge else Make.art.card, color, transparency)
 	i.ScaleType = Enum.ScaleType.Slice
 	i.SliceCenter = Make.art.panelSlice
 	i.SliceScale = height / Make.art.panelHeight
