@@ -1,0 +1,38 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "resolution": "1K",
+  "aspect_ratio": "21:9",
+  "refs_note": "REFERENCE IMAGE: image 1 is the picture to edit.",
+  "style": "Output: one polished UI screenshot. This is an EDIT of image 1: keep image 1's scene, light, layout, lettering, panels, numbers and finish exactly as they are, pixel for pixel where nothing is said to change, and change only what the text below names. RULES: no real car makes, badges, emblems or logos anywhere: every grille is plain horizontal bars with nothing in its middle; no new words; no Arabic text; no neon, sparkles or glows."
+ },
+ "jobs": [
+  {
+   "name": "dealer_I_walkaround_fix",
+   "out": "assets/generated/ui/screens/dealer2/dealer_I_walkaround.png",
+   "what": "Dealership round two, I corrected under \"No real brands\": the first take drew a small gold emblem on the grille of the car at the left edge",
+   "refs": [
+    "assets/generated/ui/screens/dealer2/first_takes/dealer_I_walkaround.png"
+   ],
+   "prompt": "Image 1 shows a white SUV from behind in the middle of a desert road, and at the far left edge the nose of another white SUV. That car at the left edge has a small gold emblem in the middle of the bar across its grille: remove it, so the bar is plain white like the rest of the nose, with nothing on it. Check every other car for an emblem or badge and remove any the same way. Change nothing else."
+  },
+  {
+   "name": "dealer_G_views_fix",
+   "out": "assets/generated/ui/screens/dealer2/dealer_G_views.png",
+   "what": "Dealership round two, G corrected: two cards in the foot row had their name and price printed over each other",
+   "refs": [
+    "assets/generated/ui/screens/dealer2/first_takes/dealer_G_views.png"
+   ],
+   "prompt": "Image 1 has a row of eight small car cards along its foot. On the fifth card (the cream one) the name KRUZER 80 and the price 120,000 are printed over each other, and on the seventh card the name KRUZER 300 and the price 200,000 are printed over each other. Fix only those two cards: on each, the name in two short lines at the left (KRUZER over 80; KRUZER over 300) and the price with its small coin at the right, clear of the name, as the third card sets KROWN VIK FLEET and 60,000. Check every car for an emblem or badge and remove any. Change nothing else."
+  },
+  {
+   "name": "dealer_I_walkaround_fix2",
+   "out": "assets/generated/ui/screens/dealer2/dealer_I_walkaround.png",
+   "what": "Dealership round two, I corrected again under \"No real brands\": the first correction left the gold emblem on the left car's grille",
+   "refs": [
+    "assets/generated/ui/screens/dealer2/first_takes/dealer_I_walkaround.png"
+   ],
+   "prompt": "Image 1 shows a white SUV from behind in the middle of a desert road. At the far left edge, half off the screen, is the front of another white SUV. REDRAW ONLY THAT CAR'S GRILLE: it is now one plain rectangle of five thin black horizontal slats, with no bar across it and no gold shape, cross, bowtie, emblem, badge or logo of any kind on it or near it; the paint round the grille is plain white. Nothing gold remains anywhere on that car. Change nothing else in the picture."
+  }
+ ]
+}
