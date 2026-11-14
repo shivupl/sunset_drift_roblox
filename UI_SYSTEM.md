@@ -1590,6 +1590,66 @@ pane, of a card).
   and the + is where the picked one opens. DEALERSHIP has no Arabic yet (a
   native speaker's to give). The top row's button that opens the menu still
   says GARAGE: the owner's to rename if MY CARS should be its word too.
+- **The dealership as a showroom** (the owner, 2026-11-13, of ten concepts,
+  with `dealer_F_turntable` and `dealer_J_inside` attached: "ok implement
+  these 2 ontop of current dealership options"). The + card now opens a
+  showroom where the car for sale stands in three dimensions on a turntable
+  and is turned by dragging it; the list above stays as the third look. The
+  LocalPlayer attribute `DealerLook` names the look and a LAYOUT chip on each
+  walks them (`Dealer.LOOKS`): `floor` (F, the default), `inside` (J),
+  `list`. Remove the chip and the losers when the owner picks.
+  - **What it is.** The garage's own view opened as the dealership
+    (`GarageView.visit(id, "dealer")`): the same turntable, drag, flick and
+    idle turn, with a car you do not own built on this client alone
+    (`staticCar`, as the garage shows a car you are not in). So going there
+    is going to the garage, as CUSTOMIZE does: on foot you stand at its door
+    when you leave; driving your own car it is parked there and you are put
+    back in it. `client/Dealer.luau` is the garage panel's counterpart for
+    that mode (it takes the screen, holds the pick, hands the screen back);
+    `UI/Screens/Dealer.luau` draws it.
+  - **The room.** `GarageThemes.themes.showroom` (kind `showroom`,
+    `GarageInterior.buildShowroom`), forced while the dealership is open
+    whatever the player's garage look is (`GarageInterior.force`) and never
+    offered among the garage's looks: glass for the left and back walls with
+    a desert at dusk painted behind each (two generated paintings, each cut
+    in two tiles; `assets/generated/ui/showroom/`), a dark polished floor, a
+    row of pendants, the turntable ringed in gold. Its light is Sundown's
+    real sun with more ambient. The left painting is mirrored so its sun
+    stands at the picture's left edge as the concepts have it; the real sun
+    is about 50 degrees further forward, which keeps the car's seen side lit.
+  - **F, `floor`.** A slanted pane on the right (it runs off the screen's
+    edge, as drawn): name, drive, price, BUY. The cars for sale in a strip
+    under it. The car left of centre (`GarageConfig.dealer.offset`).
+  - **J, `inside`.** A tall pane: OUTSIDE and INSIDE, a picture window, the
+    name, the price, BUY; the strip under the car. INSIDE puts the eye at
+    the driver's (`CarCockpits`, as the DRIVER camera does; through the
+    view's short fade), the glass cleared, the car still turning so the
+    showroom passes the windscreen. The window shows the other of the two
+    views: a copy of the turntable car in a ViewportFrame with the desert's
+    painting behind it (`Dealer.luau` `WINDOW`). A car with no cockpit entry
+    shows neither tabs nor window.
+  - **The arc.** Under the car a gold line follows the turntable's near rim
+    as the eye sees it (`GarageView.rim`), with a grip where the car's nose
+    points (`noseSide`) and a chevron at each end that turns the car 45
+    degrees. It is drawn, not a sentence: a drag that starts on it turns the
+    car as a drag on the car does (`PassThrough`).
+  - **Buying.** BUY is the one orange action, behind the same confirm sheet
+    (`Modal.buy`), and the server decides (`ShopAction` "buyCar"). A car
+    bought is driven: the view closes and the car is asked for, as the list
+    does. The title's way back closes the view and opens MY CARS again.
+  - **Run on the emulated phone 2026-11-13**, from a drive: + card to F;
+    picking a car (the turntable's car changes); the confirm sheet; a buy in
+    Studio's test store (2,000,000 to 1,880,000, seated in the Kruzer 80);
+    LAYOUT to J; INSIDE and back; LAYOUT to the list and the list's chip
+    back to the showroom; the way back to MY CARS. Not run: on foot, a PC
+    window, a failed buy, a car without a cockpit, Reduce Motion. Once the
+    look moved on without a tap on its chip; a single tap afterwards moved
+    it once, and the chip now rests 0.4 s after each rebuild. Captures:
+    `assets/generated/ui/refs/current/emu/dealer_*.jpg`.
+  - **Departures from the concepts.** The game's cars and its showroom, not
+    the paintings'; no "SELECTED" word on the picked card (the model's own
+    addition); the pane's lean is the game's. OUTSIDE and INSIDE have no
+    Arabic.
 - **Three looks with the game behind** (the owner, 2026-11-13, of the painted
   road: "this looks great, can you make a couple layout variants of it now
   where the background is like not fully that overlaid image but the game

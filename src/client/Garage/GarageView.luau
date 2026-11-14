@@ -56,12 +56,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GarageConfig = require(Shared:WaitForChild("GarageConfig"))
+local GarageThemes = require(Shared:WaitForChild("GarageThemes"))
 local VehicleRig = require(Shared:WaitForChild("VehicleRig"))
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
 local BodyBuilder = require(Shared:WaitForChild("BodyBuilder"))
 local CarLook = require(Shared:WaitForChild("CarLook"))
 local CarLamps = require(Shared:WaitForChild("CarLamps"))
 local CarPlateMounts = require(Shared:WaitForChild("CarPlateMounts"))
+local CarCockpits = require(Shared:WaitForChild("CarCockpits"))
 local UITheme = require(Shared:WaitForChild("UITheme"))
 local SkyConfig = require(Shared:WaitForChild("SkyConfig"))
 local Client = script.Parent.Parent
@@ -79,6 +81,10 @@ local GarageView = {}
 -- before the fade lifts; onLeave once the player stands outside again.
 GarageView.onEnter = nil :: ((carId: string, preview: Model) -> ())?
 GarageView.onLeave = nil :: (() -> ())?
+-- The same two for the dealership (the view opened with `visit(id,
+-- "dealer")`): its own screen takes the place of the panel.
+GarageView.onDealerEnter = nil :: ((carId: string, preview: Model) -> ())?
+GarageView.onDealerLeave = nil :: (() -> ())?
 
 local player = Players.LocalPlayer
 
@@ -112,6 +118,15 @@ type Preview = {
 }
 
 local state: "outside" | "entering" | "inside" | "leaving" = "outside"
+-- What the view is open as: the garage, or the dealership (the showroom in
+-- place of the player's look, a car not owned, UI/Screens/Dealer in place of
+-- the panel). `wantMode` is what the next entering will be (visit sets it;
+-- walking or driving in is always the garage).
+export type Mode = "garage" | "dealer"
+local mode: Mode = "garage"
+local wantMode: Mode = "garage"
+-- The dealership's INSIDE: the eye is at the driver's.
+local cabin = false
 local garage: Garage? = nil
 local preview: Preview? = nil
 local lightsFolder: Folder? = nil
@@ -906,6 +921,32 @@ local function setShot(key: string)
 	end
 end
 
+-- The driver's eye in the car on the turntable (CarCockpits, as the DRIVER
+-- camera places it: CameraRig), looking ahead; nil for a car with none.
+local function cabinCFrame(p: Preview): CFrame?
+	local cockpit = CarCockpits.of(p.carId)
+	local mount = p.handles.bodyMount
+	if not cockpit or not mount.Parent then
+		return nil
+	end
+	local e = cockpit.eyeM
+	local f = VehicleRig.scaleOf(ConfigLoader.entry(p.carId)) / mps()
+	local eye = mount.WorldCFrame * Vector3.new(e[1] * f, e[2] * f, e[3] * f)
+	return CFrame.new(eye) * mount.WorldCFrame.Rotation * CFrame.Angles(math.rad(GarageConfig.dealer.cabin.pitchDeg), 0, 0)
+end
+
+-- Clears the turntable car's glass for the cabin view, or puts it back.
+local function clearGlass(p: Preview?, amount: number)
+	local body = if p then p.model:FindFirstChild(VehicleRig.BODY) else nil
+	if body then
+		for _, d in body:GetChildren() do
+			if d:IsA("BasePart") and string.sub(d.Name, 1, 5) == "Glass" then
+				d.LocalTransparencyModifier = amount
+			end
+		end
+	end
+end
+
 local function step(dt: number)
 	local g = garage
 	if state ~= "inside" or not g or not g.folder.Parent then
@@ -946,6 +987,15 @@ local function step(dt: number)
 	if cam then
 		local want = if sh and p then closeCFrame(g, p, sh, now) else cameraCFrame(g, p, now)
 		local wantFov = if sh then sh.fovDeg or GarageConfig.fovDeg else GarageConfig.fovDeg
+		local seat = if cabin and p then cabinCFrame(p) else nil
+		if seat then
+			-- Turned as the turntable's framing is, so the windscreen's middle
+			-- sits where the car's did, clear of the pane.
+			wantFov = GarageConfig.dealer.cabin.fovDeg
+			local vp = cam.ViewportSize
+			local tanH = math.tan(math.rad(wantFov / 2)) * vp.X / math.max(vp.Y, 1)
+			want = seat * CFrame.Angles(0, math.atan(currentOffset(now) * 2 * tanH), 0)
+		end
 		-- The move: from where the camera was to the shot's live framing
 		-- (the aim follows the car as the turntable turns), eased.
 		local info = UITheme.motion.camera
@@ -1175,6 +1225,9 @@ local function restore(outside: boolean)
 	restoreCamera()
 	setHidden(false)
 	setShellHidden(false)
+	-- The player's own look back in the room (after the shell is as the
+	-- view found it: the showroom hides more of it than their look does).
+	GarageInterior.force(nil)
 	setControls(true)
 	local b = leaveButton
 	if b then
@@ -1204,7 +1257,7 @@ local function restoreEssentials()
 			warn("[GarageView]", err)
 		end
 	end
-	for _, step in { { setHidden, false }, { setShellHidden, false }, { setControls, true } } :: { { any } } do
+	for _, step in { { setHidden, false }, { setShellHidden, false }, { GarageInterior.force, nil }, { setControls, true } } :: { { any } } do
 		local ok, err = pcall(step[1], step[2])
 		if not ok then
 			warn("[GarageView]", err)
@@ -1221,6 +1274,8 @@ local function leaveNow(outside: boolean)
 		return
 	end
 	state = "leaving"
+	local was = mode
+	cabin = false
 	local driven = drivenIn
 	drivenIn = false
 	if seatedNow() then
@@ -1257,7 +1312,8 @@ local function leaveNow(outside: boolean)
 	forgetFov()
 	pcall(fade, 1)
 	state = "outside"
-	local cb = GarageView.onLeave
+	mode = "garage"
+	local cb = if was == "dealer" then GarageView.onDealerLeave else GarageView.onLeave
 	if cb then
 		task.spawn(cb)
 	end
@@ -1268,6 +1324,8 @@ local function enter(g: Garage, carIdArg: string?)
 		return
 	end
 	state = "entering"
+	mode, wantMode = wantMode, "garage"
+	cabin = false
 	local _, hum = characterParts()
 	if hum then
 		-- Hooked before anything else, so a death or a seat during the fade in
@@ -1295,6 +1353,9 @@ local function enter(g: Garage, carIdArg: string?)
 		fade(0)
 		setControls(false)
 		setHidden(true)
+		-- The dealership's showroom in place of the player's look (before
+		-- the shell is hidden and the lights are made: both read the look).
+		GarageInterior.force(if mode == "dealer" then "showroom" else nil)
 		setShellHidden(true)
 		local cam = Workspace.CurrentCamera
 		if cam then
@@ -1347,7 +1408,7 @@ local function enter(g: Garage, carIdArg: string?)
 			return
 		end
 		-- Studio's T: the next interior look (GarageThemes).
-		if input.KeyCode == Enum.KeyCode.T and not processed and RunService:IsStudio() and (state :: string) == "inside" then
+		if input.KeyCode == Enum.KeyCode.T and not processed and RunService:IsStudio() and (state :: string) == "inside" and mode == "garage" then
 			local t = GarageInterior.cycle()
 			notice(`GARAGE: {string.upper(t.name)} ({t.blurb})`)
 			return
@@ -1379,7 +1440,7 @@ local function enter(g: Garage, carIdArg: string?)
 	if b then
 		b.Visible = leaveButtonWanted
 	end
-	local cb = GarageView.onEnter
+	local cb = if mode == "dealer" then GarageView.onDealerEnter else GarageView.onEnter
 	if cb then
 		task.spawn(cb, carId, built.model)
 	end
@@ -1428,6 +1489,7 @@ local function watchThreshold()
 	wasInDoor = now
 	if now and was == false then
 		wasInDoor = nil
+		wantMode = "garage"
 		task.spawn(enter, g)
 	end
 end
@@ -1439,6 +1501,10 @@ end
 local function driveIn(g: Garage, carId: string, afar: boolean?)
 	if state ~= "outside" then
 		return
+	end
+	if not afar then
+		-- Driven in at the door: the garage, whatever a visit last asked for.
+		wantMode = "garage"
 	end
 	state = "entering"
 	-- Black first, while the server parks the car, so the jump to the apron
@@ -1558,7 +1624,91 @@ function GarageView.setCar(carId: string)
 	if state ~= "inside" or not g then
 		return
 	end
-	buildPreview(g, ConfigLoader.resolveCarId(carId))
+	local p = buildPreview(g, ConfigLoader.resolveCarId(carId))
+	if cabin then
+		-- Still inside, in the new car; out if it has no driver's eye.
+		cabin = p ~= nil and cabinCFrame(p) ~= nil
+		clearGlass(p, if cabin then GarageConfig.dealer.cabin.clearGlass else 0)
+	end
+end
+
+-- What the view is open as (the garage when it is not open).
+function GarageView.mode(): Mode
+	return mode
+end
+
+-- The dealership's INSIDE and OUTSIDE: the eye goes to the driver's, or
+-- back to the turntable's framing, through the view's own short fade (a
+-- move between the two would pass through the door). False if the car on
+-- the turntable has no driver's eye (CarCockpits) or the view is not open.
+function GarageView.hasCabin(): boolean
+	local p = preview
+	return state == "inside" and p ~= nil and cabinCFrame(p) ~= nil
+end
+
+function GarageView.inCabin(): boolean
+	return cabin
+end
+
+function GarageView.setCabin(on: boolean): boolean
+	if state ~= "inside" or on == cabin then
+		return state == "inside"
+	end
+	if on and not GarageView.hasCabin() then
+		return false
+	end
+	task.spawn(function()
+		pcall(fade, 0)
+		if (state :: string) == "inside" then
+			cabin = on
+			clearGlass(preview, if on then GarageConfig.dealer.cabin.clearGlass else 0)
+			-- Placed at once: no move from the other view.
+			moveFrom, moveAt = nil, -math.huge
+			fovFrom = if on then GarageConfig.dealer.cabin.fovDeg else GarageConfig.fovDeg
+		end
+		pcall(fade, 1)
+	end)
+	return true
+end
+
+-- Where the car's nose points across the screen: 0 at the eye, 1 to the
+-- screen's right, -1 to its left (its sine: a nose turned away comes back
+-- the way it went). For a control that shows the turn (the dealership's
+-- arc). And a nudge by `deg` (its chevrons), which holds the idle spin off
+-- as a drag does.
+function GarageView.noseSide(): number
+	return math.sin(angle + math.rad(GarageInterior.yawDeg()))
+end
+
+-- A circle on the floor round the turntable, `out` times its radius, as the
+-- eye sees it: its left end, its nearest point and its right end, in the
+-- pixels a ScreenGui's AbsolutePosition is in. nil when the view is not
+-- open or the eye is in the cabin.
+function GarageView.rim(out: number): (Vector2?, Vector2?, Vector2?)
+	local g, cam = garage, Workspace.CurrentCamera
+	if state ~= "inside" or not g or not cam or cabin then
+		return nil, nil, nil
+	end
+	local r = GarageThemes.room.turntableRadiusM * out / mps()
+	local c = g.viewFrame.Position
+	local toEye = cam.CFrame.Position - c
+	local near = Vector3.new(toEye.X, 0, toEye.Z).Unit
+	local side = cam.CFrame.RightVector
+	local right = Vector3.new(side.X, 0, side.Z).Unit
+	local function seen(at: Vector3): Vector2
+		local v = cam:WorldToScreenPoint(at)
+		return Vector2.new(v.X, v.Y)
+	end
+	return seen(c - right * r), seen(c + near * r), seen(c + right * r)
+end
+
+function GarageView.turnBy(deg: number)
+	if state ~= "inside" then
+		return
+	end
+	releaseVel = 0
+	lastDrag = os.clock()
+	angle = (angle + math.rad(deg)) % (2 * math.pi)
 end
 
 -- Shows a shot (GarageConfig.shots, or GarageConfig.FULL), and runs
@@ -1705,10 +1855,11 @@ local function streamInGarage(): Garage?
 	return g
 end
 
-function GarageView.visit(carId: string?): boolean
+function GarageView.visit(carId: string?, as: Mode?): boolean
 	if state ~= "outside" then
 		return false
 	end
+	wantMode = as or "garage"
 	local g = streamInGarage()
 	if not g then
 		notice(GarageConfig.visit.noGarageText)

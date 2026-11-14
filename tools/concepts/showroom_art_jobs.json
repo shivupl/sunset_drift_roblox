@@ -1,0 +1,29 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "resolution": "2K",
+  "aspect_ratio": "21:9",
+  "refs_note": "REFERENCE IMAGE: image 1 shows the place and the painting style; take none of its interior, car or interface.",
+  "style": "Output: one wide painted landscape, the backdrop a game's car showroom looks out on: a painting in the same hand, light and colours as the desert seen through the glass in image 1. It is ONLY the landscape: no window frames, no glass, no building, no floor, no ceiling, no lamps, no car, no people, no road, no text, no logos, no user interface of any kind. The horizon is a level line one third of the way up the picture from the bottom, at the same height all the way across, and the picture reads continuously from its left edge to its right edge with nothing cut off. Soft and a little out of focus, as a distant background is; no lens flares, no sparkles."
+ },
+ "jobs": [
+  {
+   "name": "outside_back",
+   "what": "Dealership showroom (the owner's picks F and J, 2026-11-13: \"ok implement these 2 ontop of current dealership options\"): what is seen through the back glass, a painted panorama for a card behind it",
+   "refs": [
+    "assets/generated/ui/screens/dealer2/dealer_F_turntable.png"
+   ],
+   "out": "assets/generated/ui/showroom/outside_back.png",
+   "prompt": "Image 1 is a showroom whose glass walls look out on a desert at dusk. Paint that desert alone, as seen through its BACK wall: rolling sand dunes in warm amber and rose with long violet shadows, and seven or eight date palms standing singly and in twos at different distances across the width, their fronds dark against the sky. The sun is NOT in the picture: it is out of frame to the left, so the sky is a deep dusk violet at the right and top, warming through rose to a bright golden orange at the left edge near the horizon, and every dune and palm is lit from the left."
+  },
+  {
+   "name": "outside_left",
+   "what": "Dealership showroom: what is seen through the left glass, toward the sunset",
+   "refs": [
+    "assets/generated/ui/screens/dealer2/dealer_F_turntable.png"
+   ],
+   "out": "assets/generated/ui/showroom/outside_left.png",
+   "prompt": "Image 1 is a showroom whose glass walls look out on a desert at dusk. Paint that desert alone, as seen through its LEFT wall, looking toward the sunset: the low sun, a soft warm disc, sits just over the dunes a third of the way in from the LEFT edge, the sky round it bright gold falling to orange, rose and dusk violet toward the right and the top; rolling sand dunes in amber with long shadows reaching toward the viewer; five or six date palms standing singly at different distances, dark against the bright sky."
+  }
+ ]
+}

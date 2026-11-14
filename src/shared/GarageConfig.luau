@@ -406,4 +406,24 @@ GarageConfig.reveal = {
 	boxSeconds = 0.6,
 }
 
+-- The dealership (GarageView's "dealer" mode, UI/Screens/Dealer: the
+-- owner's picks of 2026-11-13, concepts dealer_F_turntable and
+-- dealer_J_inside). The same turntable, drag and spin as the garage, in the
+-- showroom (GarageThemes' `showroom`), with a car the player does not own.
+--   offset    where the car's middle sits, of the screen's width right of
+--             centre, per layout: left of centre in both, clear of the pane
+--             on the right (F's pane is wider; J's strip of cars is under
+--             the car, so it sits a little higher: `lift`, of the height)
+--   stepDeg   a tap on one of the arc's chevrons turns the car this far
+--   cabin     INSIDE: the eye at the driver's (CarCockpits), looking this far
+--             down, at this field of view, the glass cleared this much (the
+--             driver's view does the same: CameraRig); the car goes on
+--             turning, so the showroom passes the windscreen
+GarageConfig.dealer = {
+	offset = { floor = -0.16, inside = -0.2 },
+	lift = { floor = 0.02, inside = 0.07 },
+	stepDeg = 45,
+	cabin = { pitchDeg = -3, fovDeg = 74, clearGlass = 0.6 },
+}
+
 return GarageConfig

@@ -140,12 +140,42 @@ export type Bay = {
 }
 
 -- Text on the back wall: a painted tin sign, or glowing neon.
+-- The dealership's showroom (kind "showroom"): the display bay with glass
+-- for its left and back walls and a painted desert behind each.
+--   wallM, paneM, mullionM   the glass wall: how thick, a pane's width, a
+--             mullion's; sillM and headM the steel under and over the glass;
+--             transomM a bar across it at that height
+--   clear     the glass's Transparency
+--   outM      how far behind a wall its painting stands; heightM its height;
+--             horizonM where the painting's horizon (horizonAt of the way up
+--             it) stands over the floor: the eye's height, so the dunes
+--             meet the eye
+--   left, back   each painting's width along its wall and its image, cut
+--             into tiles left to right as seen from the room (an image
+--             uploads at 1024 px a side at most, so a wide one goes up in
+--             pieces)
+export type Glass = {
+	wallM: number,
+	paneM: number,
+	mullionM: number,
+	sillM: number,
+	headM: number,
+	transomM: number,
+	clear: number,
+	outM: number,
+	heightM: number,
+	horizonM: number,
+	horizonAt: number,
+	left: { widthM: number, tiles: { string } },
+	back: { widthM: number, tiles: { string } },
+}
+
 export type Sign = { text: string, arabic: string?, positionM: Vector3, sizeM: Vector2, neon: boolean, color: Color3, background: Color3? }
 
 export type Theme = {
 	name: string,
 	blurb: string,
-	kind: string, -- the builder: "sundown" | "cozy" | "studio" | "gallery" | "workshop"
+	kind: string, -- the builder: "sundown" | "showroom" | "cozy" | "studio" | "gallery" | "workshop"
 	colors: { [string]: Color3 },
 	-- The view's eye for this look, degrees round from the car's nose toward
 	-- its right (GarageConfig.yawDeg when not given): negative puts it on
@@ -154,6 +184,8 @@ export type Theme = {
 	yawDeg: number?,
 	-- Sundown's room.
 	bay: Bay?,
+	-- The showroom's glass walls.
+	glass: Glass?,
 	-- The cozy looks' dressing.
 	pendants: { Pendant }?,
 	-- A lamp on an arm over the back wall's sign and pegboard; its light
@@ -739,6 +771,94 @@ GarageThemes.themes.tungstenBright = brighter("Tungsten Bright", "Tungsten with 
 	panel = 1.0,
 	grade = { brightness = 0.03, contrast = 0.1, saturation = 0.06, tint = Color3.fromRGB(255, 244, 230) },
 })
+
+-- The dealership's showroom (the owner's picks of 2026-11-13, concepts
+-- dealer_F_turntable and dealer_J_inside: "ok implement these 2 ontop of
+-- current dealership options"): the display bay as a car showroom at dusk.
+-- Glass for the left and back walls with the desert painted behind them, a
+-- dark polished floor, a dark ceiling with a row of warm pendants, the
+-- turntable ringed in gold. It is not one of the garage's looks (not in
+-- `order`, so Studio's T and the GarageTheme attribute never reach it):
+-- GarageView forces it while the dealership is open (GarageInterior.force).
+-- Its light is Sundown's (with more ambient), sun and all, because the room
+-- and the eye are the same and that light was matched to a car on this turntable the same day:
+-- the sun comes in through the left glass as it does through Sundown's
+-- doors, from ahead of the car and out of the picture's left, so the side
+-- of the car the eye sees is the lit one and the mullions lay their shadows
+-- across the floor.
+do
+	local sundown = GarageThemes.themes.sundown
+	GarageThemes.themes.showroom = {
+		name = "Showroom",
+		blurb = "The dealership: glass on the desert at dusk",
+		kind = "showroom",
+		yawDeg = sundown.yawDeg,
+		colors = {
+			-- (46, 43, 48 first: under this exposure it was black, and the
+			-- sun's patches on it could not be seen.)
+			floor = Color3.fromRGB(86, 80, 88),
+			ceiling = Color3.fromRGB(40, 36, 40),
+			steel = Color3.fromRGB(28, 27, 30), -- mullions, sills, beams
+			wall = Color3.fromRGB(40, 36, 42), -- the side toward the lift bay
+			glass = Color3.fromRGB(170, 190, 205),
+			ring = Color3.fromRGB(206, 164, 98), -- the turntable's rim, sand gold
+			gold = Color3.fromRGB(206, 164, 98),
+			plate = Color3.fromRGB(44, 42, 46),
+			foot = Color3.fromRGB(22, 21, 23),
+			shade = Color3.fromRGB(26, 26, 28),
+			bulb = Color3.fromRGB(255, 204, 140),
+			lamp = Color3.fromRGB(255, 240, 222),
+			cord = Color3.fromRGB(18, 18, 20),
+			sand = Color3.fromRGB(168, 120, 80),
+			sky = Color3.fromRGB(236, 150, 92), -- behind a painting that has not loaded
+		},
+		glass = {
+			wallM = 0.12,
+			paneM = 3.05,
+			mullionM = 0.12,
+			sillM = 0.16,
+			headM = 0.5,
+			transomM = 4.3,
+			clear = 0.93,
+			outM = 16,
+			heightM = 21,
+			horizonM = 1.5,
+			horizonAt = 0.44,
+			-- Generated 2026-11-13 (tools/concepts/showroom_art_jobs.json,
+			-- assets/generated/ui/showroom/), each cut in two. The left one
+			-- is mirrored: as painted its sky by the corner was dusk violet
+			-- against the back one's gold. Mirrored, the two skies meet warm,
+			-- and its sun stands behind the left glass at the picture's left
+			-- edge, where the frames have it; the real sun is some 50 degrees
+			-- further forward (above), which a painting forgives.
+			left = { widthM = 50, tiles = { "rbxassetid://92400503006288", "rbxassetid://96576776732736" } },
+			back = { widthM = 50, tiles = { "rbxassetid://137687170411260", "rbxassetid://81830949341357" } },
+		},
+		pendants = {
+			-- Over the car, low: the car is the sun's.
+			{ positionM = Vector3.new(-1.2, 4.6, 0.4), brightness = 0.3, rangeM = 10, angleDeg = 70 },
+			{ positionM = Vector3.new(1.6, 4.6, 0.2), brightness = 0.3, rangeM = 10, angleDeg = 70 },
+			-- A row along the back glass, as the frames draw it.
+			{ positionM = Vector3.new(-4.4, 4.7, -4.3), brightness = 1.2, rangeM = 9, angleDeg = 80 },
+			{ positionM = Vector3.new(-1.5, 4.7, -4.3), brightness = 1.2, rangeM = 9, angleDeg = 80 },
+			{ positionM = Vector3.new(1.4, 4.7, -4.3), brightness = 1.2, rangeM = 9, angleDeg = 80 },
+			{ positionM = Vector3.new(4.3, 4.7, -4.3), brightness = 1.2, rangeM = 9, angleDeg = 80 },
+		},
+		bakedGlowView = 0,
+		-- Polished: it shows the studio sky's soft panels as a sheen.
+		floorReflectView = 0.22,
+		floorReflect = 0,
+		lights = sundown.lights,
+		env = (function(): Env
+			local env = table.clone(sundown.env)
+			-- A showroom is a lit room, where Sundown is a workshop at dusk:
+			-- with Sundown's ambient (88, 78, 70) the floor and the car's
+			-- shaded side were near black against the bright glass.
+			env.ambient = Color3.fromRGB(128, 112, 104)
+			return env
+		end)(),
+	}
+end
 
 -- Sundown first (the main look, 2026-11-12), then the cozy looks (the
 -- owner's direction of 2026-11-09, Tungsten the main one until Sundown);

@@ -168,6 +168,15 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 	-- To the other list, on a car of it; the screen is built again for its
 	-- title.
 	local function enter(to: "mine" | "dealer")
+		if to == "dealer" then
+			-- The showroom (client Dealer) is the dealership unless its look
+			-- says the list here is (DealerLook): it takes the screen and
+			-- closes the menu as it opens.
+			local go = shell.hooks.dealer
+			if go and go(nil) then
+				return
+			end
+		end
 		scope = to
 		filter = "all"
 		query = ""
@@ -502,6 +511,16 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 			end
 		end)
 	end
+	-- The dealership's LAYOUT chip, tapped on the list here: on to the
+	-- showroom, with the car picked.
+	player:GetAttributeChangedSignal("DealerLook"):Connect(function()
+		if shell.showing() == "cars" and scope == "dealer" and player:GetAttribute("DealerLook") ~= "list" then
+			local go = shell.hooks.dealer
+			if go and go(if selected ~= "" then selected else nil) then
+				scope = "mine"
+			end
+		end
+	end)
 	-- The screen's LAYOUT chip (or the attribute set by hand) names another
 	-- look: its backdrop, and the screen built again.
 	player:GetAttributeChangedSignal("CarsLook"):Connect(function()

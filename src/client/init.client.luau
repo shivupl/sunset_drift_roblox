@@ -41,6 +41,7 @@ local PaintLook = require(script.PaintLook)
 local TireSmoke = require(script.TireSmoke)
 local GarageView = require(script.Garage.GarageView)
 local GaragePanel = require(script.Garage.GaragePanel)
+local Dealer = require(script.Dealer)
 
 print("[Hajwala] client boot")
 -- A phone plays in landscape only (the owner, 2026-10-14: "when i startup
@@ -215,3 +216,4 @@ ChatTags.start(remotes)
 GarageView.start()
 -- The panel down the view's left side: preview, buy with a confirm, equip.
 GaragePanel.start(remotes)
+Dealer.start(remotes)

@@ -42,6 +42,8 @@ type Saved = { part: BasePart, transparency: number, color: Color3, material: En
 local saved: { [BasePart]: Saved } = {}
 local floorParts: { BasePart } = {}
 local viewOpen = false
+-- The look built in place of the player's (GarageInterior.force), or nil.
+local forced: string? = nil
 -- What a look shows only while the view is open (what stands outside
 -- Sundown's doors) and only while it is shut (the doors' shutters), each
 -- kept out of the tree the rest of the time; and the shell's parts it hides
@@ -175,7 +177,7 @@ local function shellFor(t: GarageThemes.Theme)
 	local ring = folder:FindFirstChild("TurntableRing", true)
 	if ring and ring:IsA("BasePart") and t.colors.ring then
 		-- Lit amber in the studios; Sundown's is a steel rim.
-		restyle(ring, t.colors.ring, if t.kind == "sundown" then Enum.Material.Metal else Enum.Material.Neon)
+		restyle(ring, t.colors.ring, if t.kind == "sundown" or t.kind == "showroom" then Enum.Material.Metal else Enum.Material.Neon)
 	end
 	if t.colors.plate then
 		restyle(g.turntable, t.colors.plate, Enum.Material.Metal, true)
@@ -183,7 +185,7 @@ local function shellFor(t: GarageThemes.Theme)
 	if t.kind == "workshop" then
 		return
 	end
-	if t.kind == "sundown" then
+	if t.kind == "sundown" or t.kind == "showroom" then
 		-- The whole display bay is this look's: the photo backdrop, the strip
 		-- fittings and the shell's dressing there go (its own walls, lamps
 		-- and props stand in their place).
@@ -906,6 +908,120 @@ local function buildSundown(f: Folder, t: GarageThemes.Theme)
 	slab(f, "Carton", Vector3.new(5.05, r.floorY, zb + 0.1), Vector3.new(5.25, 0.5, zb + 0.6), c.box)
 end
 
+-- A painting on a card (the showroom's desert): its tiles side by side on
+-- the face toward the room, unlit by the room's light. `along` is the
+-- card's width axis and `face` the face that looks at the room.
+local function painting(parent: Instance, name: string, sizeM: Vector3, at: Vector3, face: Enum.NormalId, tiles: { string }, ground: Color3)
+	-- Neon behind it, as Sundown's evening: it is as bright whatever lights
+	-- the room, and it is what shows until the tiles have loaded.
+	local card = part(parent, name, sizeM, CFrame.new(at), ground, Enum.Material.Neon)
+	local g = Instance.new("SurfaceGui")
+	g.Face = face
+	g.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+	g.CanvasSize = Vector2.new(2048, 1024)
+	g.LightInfluence = 0
+	g.Parent = card
+	for i, id in tiles do
+		local tile = Instance.new("ImageLabel")
+		tile.Name = `Tile{i}`
+		tile.BackgroundTransparency = 1
+		tile.BorderSizePixel = 0
+		tile.Image = id
+		tile.ScaleType = Enum.ScaleType.Stretch
+		tile.Position = UDim2.fromScale((i - 1) / #tiles, 0)
+		-- A hair over its share, so no seam shows between two.
+		tile.Size = UDim2.new(1 / #tiles, 2, 1, 0)
+		tile.Parent = g
+	end
+end
+
+-- The dealership's showroom (GarageThemes' `showroom`): the display bay
+-- with glass for its left and back walls, the desert painted behind them.
+local function buildShowroom(f: Folder, t: GarageThemes.Theme)
+	local r = GarageThemes.room
+	local c = t.colors
+	local gl = t.glass
+	if not gl then
+		return
+	end
+	local top = r.floorY + 0.012
+	-- The floor: dark and polished.
+	local fl = slab(f, "ThemeFloor", Vector3.new(r.leftX, top - 0.02, r.backZ), Vector3.new(r.splitX, top, r.frontZ), c.floor, Enum.Material.SmoothPlastic)
+	fl.Reflectance = t.floorReflect
+	table.insert(floorParts, fl)
+	-- The turntable's footing: a dark plinth's edge on the floor, and a gold
+	-- line round the rim (heights as Sundown's: under the rim, over the floor).
+	cylinder(f, "TurntableFoot", (r.turntableRadiusM + 0.55) * 2, 0.012, Vector3.new(0, top - 0.0055, 0), c.foot, Enum.Material.Metal)
+	cylinder(f, "TurntableGold", (r.turntableRadiusM + 0.14) * 2, 0.012, Vector3.new(0, top - 0.0045, 0), c.gold, Enum.Material.Metal)
+	-- The ceiling, dark, and steel beams across under it.
+	slab(f, "ThemeCeiling", Vector3.new(r.leftX, r.ceilingY, r.backZ), Vector3.new(r.splitX, r.ceilingY + 0.02, r.frontZ), c.ceiling)
+	for _, z in { -3.2, 0.6, 4.4 } do
+		slab(f, "CeilingBeam", Vector3.new(r.leftX, r.ceilingY - 0.2, z - 0.07), Vector3.new(r.splitX, r.ceilingY, z + 0.07), c.steel, Enum.Material.Metal)
+	end
+	-- The side toward the lift bay: a plain dark wall.
+	local sideX = r.splitX + 0.17
+	slab(f, "SideWall", Vector3.new(sideX, r.floorY, r.backZ), Vector3.new(sideX + 0.1, r.ceilingY, r.frontZ), c.wall)
+	-- And the front, behind the eye: from the driver's seat (INSIDE) the
+	-- windscreen passes it as the car turns, and without it that was the
+	-- garage's own doorway on the daylight outside, the player's car parked
+	-- in it (seen 2026-11-13).
+	slab(f, "FrontWall", Vector3.new(r.leftX, r.floorY, r.frontZ - 0.16), Vector3.new(r.splitX, r.ceilingY, r.frontZ - 0.06), c.wall)
+
+	-- A glass wall between two corners of the floor: the pane, a sill, a
+	-- head, a transom, and a mullion every `paneM`. Only the steel shades
+	-- the sun's light.
+	local function glassWall(a: Vector3, b: Vector3)
+		local run = b - a
+		local len = run.Magnitude
+		local dir = run.Unit
+		-- Outward: the wall's thickness stands outside the room's line.
+		local out = Vector3.new(dir.Z, 0, -dir.X)
+		local thick = out * gl.wallM
+		local function bar(name: string, from: Vector3, to: Vector3, y0: number, y1: number)
+			local p = slab(f, name, Vector3.new(from.X, y0, from.Z), Vector3.new(to.X, y1, to.Z) + thick, c.steel, Enum.Material.Metal)
+			p.CastShadow = true
+		end
+		-- Not the Glass material: a SurfaceGui behind a Glass part is not
+		-- drawn at all (seen 2026-11-13: the paintings were loaded and the
+		-- walls showed their cards' bare glow), so the pane is plain and
+		-- nearly clear.
+		local pane = slab(f, "Glass", Vector3.new(a.X, r.floorY, a.Z) + thick * 0.3, Vector3.new(b.X, r.ceilingY, b.Z) + thick * 0.6, c.glass)
+		pane.Transparency = gl.clear
+		bar("GlassSill", a, b, r.floorY, r.floorY + gl.sillM)
+		bar("GlassHead", a, b, r.ceilingY - gl.headM, r.ceilingY)
+		bar("GlassTransom", a, b, gl.transomM - 0.04, gl.transomM + 0.04)
+		local count = math.max(1, math.floor(len / gl.paneM + 0.5))
+		for i = 0, count do
+			local at = a + dir * (len * i / count)
+			local half = dir * (gl.mullionM / 2)
+			bar("GlassMullion", at - half, at + half, r.floorY, r.ceilingY)
+		end
+	end
+	local corner = Vector3.new(r.leftX, 0, r.backZ)
+	-- (Left: outward is -X. Back: outward is -Z.)
+	glassWall(Vector3.new(r.leftX, 0, r.frontZ), corner)
+	glassWall(corner, Vector3.new(r.splitX, 0, r.backZ))
+
+	for _, pd in t.pendants or ({} :: { GarageThemes.Pendant }) do
+		pendant(f, pd, c)
+	end
+
+	-- Outside (the view open): the sand out to the paintings, and the
+	-- desert at dusk on a card behind each wall, its horizon at the eye.
+	local out = Instance.new("Folder")
+	out.Name = "Outside"
+	local far = gl.outM
+	slab(out, "ShowroomSand", Vector3.new(r.leftX - far, r.floorY - 0.02, r.backZ - far), Vector3.new(r.splitX + 4, r.floorY + 0.004, r.frontZ + far), c.sand, Enum.Material.Sand)
+	local footY = gl.horizonM - gl.heightM * gl.horizonAt
+	local midY = footY + gl.heightM / 2
+	-- (Seen from the room, the left card's left is toward the front, +Z,
+	-- and the back card's left is toward the left wall, -X; the two meet
+	-- behind the corner.)
+	painting(out, "DesertLeft", Vector3.new(0.1, gl.heightM, gl.left.widthM), Vector3.new(r.leftX - far, midY, r.backZ - far + gl.left.widthM / 2), Enum.NormalId.Right, gl.left.tiles, c.sky)
+	painting(out, "DesertBack", Vector3.new(gl.back.widthM, gl.heightM, 0.1), Vector3.new(r.leftX - far + gl.back.widthM / 2, midY, r.backZ - far), Enum.NormalId.Back, gl.back.tiles, c.sky)
+	viewOnly = out
+end
+
 -- The view's own set, on or off: what stands outside a look's doors is in
 -- the tree only while the view is open, its shutters only while it is not,
 -- and the shell's wall the doors are cut in is hidden for the view alone
@@ -930,7 +1046,8 @@ local function viewSet(open: boolean)
 	end
 	table.clear(viewHidden)
 	local g = current
-	if not open or not g or not f or theme().kind ~= "sundown" then
+	local kind = theme().kind
+	if not open or not g or not f or (kind ~= "sundown" and kind ~= "showroom") then
 		return
 	end
 	local r = GarageThemes.room
@@ -941,7 +1058,10 @@ local function viewSet(open: boolean)
 			-- outside (the AC unit).
 			local wall = (d.Name == "WallSide" or d.Name == "Lining" or d.Name == "Plinth") and math.abs(v.X - r.leftX) < 0.5
 			local hung = d.Parent ~= nil and d.Parent.Name == "Outside" and v.X < r.leftX - 0.2 and v.Z < r.frontZ
-			if wall or hung then
+			-- The showroom's back wall is glass too: the shell's back wall of
+			-- the display bay, and what stands or hangs behind it.
+			local back = kind == "showroom" and v.X < r.splitX + 0.4 and (math.abs(v.Z - r.backZ) < 0.6 and d.Size.Y > 1 / mps() or v.Z < r.backZ - 0.6)
+			if wall or hung or back then
 				local guis: { [SurfaceGui]: boolean } = {}
 				for _, ch in d:GetChildren() do
 					if ch:IsA("SurfaceGui") then
@@ -980,6 +1100,8 @@ local function build()
 	f.Name = FOLDER
 	if t.kind == "sundown" then
 		buildSundown(f, t)
+	elseif t.kind == "showroom" then
+		buildShowroom(f, t)
 	elseif t.kind == "cozy" then
 		buildCozy(f, t)
 	elseif t.kind == "studio" then
@@ -1185,6 +1307,18 @@ function GarageInterior.themeId(): string
 	return themeId
 end
 
+-- The dealership's showroom while it is open (GarageView): `id` is built
+-- in place of the player's look, and nil puts theirs back. Call it with the
+-- view shut; the view's opening grades and lights whatever is built.
+function GarageInterior.force(id: string?)
+	forced = if id and GarageThemes.themes[id] then id else nil
+	local want = forced or GarageThemes.resolve(Players.LocalPlayer:GetAttribute(GarageThemes.ATTRIBUTE))
+	if want ~= themeId then
+		themeId = want
+		build()
+	end
+end
+
 -- The look sets the view's exposure itself (a sun of its own): its lights
 -- are as its config says under either of the player's skies.
 function GarageInterior.ownsExposure(): boolean
@@ -1358,6 +1492,10 @@ function GarageInterior.start(relight: () -> (), repaint: () -> ())
 	end)
 	themeId = GarageThemes.resolve(player:GetAttribute(GarageThemes.ATTRIBUTE))
 	player:GetAttributeChangedSignal(GarageThemes.ATTRIBUTE):Connect(function()
+		if forced then
+			-- The dealership has the room: theirs is built when it closes.
+			return
+		end
 		themeId = GarageThemes.resolve(player:GetAttribute(GarageThemes.ATTRIBUTE))
 		build()
 		if viewOpen then

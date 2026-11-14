@@ -18,6 +18,10 @@ export type Hooks = {
 	-- CUSTOMIZE: to the garage with the car picked (GarageView.visit); nil
 	-- hides the button.
 	customize: ((carId: string?) -> ())?,
+	-- The + card's showroom (client Dealer) with a car on its turntable.
+	-- False if the dealership is the menu's own list just now, or it could
+	-- not open: the list is shown then.
+	dealer: ((carId: string?) -> boolean)?,
 }
 
 -- What a page gets from the menu.

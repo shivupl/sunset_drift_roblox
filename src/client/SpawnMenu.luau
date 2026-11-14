@@ -184,6 +184,13 @@ function SpawnMenu.setCurrent(carId: string?)
 	Menu.refresh()
 end
 
+-- The showroom's opener (client Dealer, which requires this module, so it
+-- hands itself in): the menu's + card asks it first.
+local dealerOpen: ((carId: string?) -> boolean)? = nil
+function SpawnMenu.onDealer(open: (carId: string?) -> boolean)
+	dealerOpen = open
+end
+
 function SpawnMenu.start(remotes: Folder)
 	remote = remotes:WaitForChild("SpawnCar") :: RemoteEvent
 	Menu.start({
@@ -195,6 +202,10 @@ function SpawnMenu.start(remotes: Folder)
 		busy = busy,
 		close = SpawnMenu.close,
 		customize = GarageView.visit,
+		dealer = function(carId: string?): boolean
+			local go = dealerOpen
+			return go ~= nil and go(carId)
+		end,
 	}, remotes)
 	ContextActionService:BindAction(ACTION, function(_, state: Enum.UserInputState)
 		if state == Enum.UserInputState.Begin then
