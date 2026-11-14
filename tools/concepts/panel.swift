@@ -21,13 +21,25 @@
 //   swift tools/concepts/panel.swift outDir card 84 12
 //
 //   card_fill.png, card_edge.png   corners 84 px, the line 12 px
+//
+// A round block is the same shape for a button, a chip or a tab a finger
+// high, rounded as the picked frames round theirs, by about a sixth of its
+// height (seq_B_pick's ROLL, its chips and its PICK A COUNTRY). Corners that
+// large reach past the middle of a 564 wide picture, where the 9-slice
+// stretches it, so it is drawn 1000 wide and sliced at its own middle:
+//
+//   swift tools/concepts/panel.swift outDir round 170 24 1000
+//
+//   round_fill.png, round_edge.png   corners 170 px, the line 24 px; slice
+//   at Rect(498, 499, 502, 501) (Make.art.roundSlice)
 import AppKit
 
 let out = CommandLine.arguments[1]
 let name = CommandLine.arguments.count > 2 ? CommandLine.arguments[2] : "panel"
 let r = CommandLine.arguments.count > 3 ? Double(CommandLine.arguments[3])! : 22.0
 let line = CommandLine.arguments.count > 4 ? Double(CommandLine.arguments[4])! : 5.0
-let w = 564.0, h = 1000.0, lean = 1000.0 * 60.0 / 256.0
+let w = CommandLine.arguments.count > 5 ? Double(CommandLine.arguments[5])! : 564.0
+let h = 1000.0, lean = 1000.0 * 60.0 / 256.0
 
 func shape(inset i: Double) -> CGPath {
     // CoreGraphics' origin is bottom left: the top edge sits to the right.

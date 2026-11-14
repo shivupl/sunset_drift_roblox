@@ -1126,6 +1126,64 @@ washed cards, the slanted action).
    title), the game's own plates and Button. Seen on the emulated phone with
    the Kamri (KSA, through the roll and the drive off) and the Akord (pane
    left, pick only). Captures: `emu/seq2_*.jpg`.
+   **A way back, the frame's buttons, no jerks, centred (the same day; the
+   owner, four points).**
+   - **"include a back button here"** (the plate step): its title is the way
+     back while the plate is not rolled, as a menu's title is (‹ before the
+     words, a tap anywhere on the block; `WelcomeCars`' `backable`). The ‹ is
+     1.6 times the words (`BACK_SIZE`): at their size it was a speck. Back,
+     the pane slides off, the car backs to where it parked and the other two
+     come back up the road and park as they first came (`reopen`); the pick
+     stays. For that the starter is no longer asked of the server on DRIVE
+     KAMRI: where the plate is rolled beside the car, `Welcome` holds it
+     (`pending`) and asks on ROLL, or as the welcome ends without a roll
+     (LATER after a failed roll, Studio's SKIP, the panel drawn instead).
+     Once ROLL is tapped the ‹ goes. A player who leaves the game before
+     rolling has no starter yet and sees the welcome again from the cars.
+     No server change. The car-alone entry (`only`: the car is theirs
+     already) has no way back.
+   - **"make sure the button styles match this more 1:1"** (`seq_B_pick`):
+     colours read off the frame's pixels (`FACE`): a resting card is a warm
+     grey falling darker to its foot (#72626C to #453843, from the panel's
+     violet at 8% see-through), chips the same a step darker, the picked
+     card and the tab a warm cream (#F7E8C7), ROLL an orange lighter at its
+     top (#F9A75F to #FA895E). ROLL, the chips, the tab and LATER are rounded
+     by a sixth of their height, as the frame rounds them: `Make.round`, a
+     new art drawn 1000 wide so corners that large stay out of the 9-slice's
+     stretched middle (`panel.swift outDir round 170 24 1000`), and
+     Button's `round` and `face` (a painted fall; off it stays orange,
+     faded, words too). Before a country is picked ROLL is that faded
+     orange, where it was a grey block that read as no button. The chips
+     still come with the pick (their counts of digits are the country's).
+   - **"remove the little jerks ... after the first cars roll in and ...
+     after u select"**: three causes, all gone. A frame's pixel offset is a
+     whole number, so a car easing to a stop crept its last few pixels a
+     pixel at a time (measured: the picked car's last steps 2, 1, 1 px
+     apart); the cars and their pins now stand at shares of the room, which
+     are not rounded. The nose rocked back and forth after the stop, kicked
+     straight into the rock; it now eases back to level with no swing
+     (`LIVE.dipSettle`; measured 1.29° to 0 in 0.9 s, never below 0). The
+     pick's roll forward was at its fastest the instant it was tapped; it is
+     a spring from still that settles without overshoot (`LIVE.roll`;
+     measured 32, 43, 99 px/s over its first frames, then easing out). The
+     pins sprang past their size and back in 0.15 s on arriving and on a
+     pick; they ease in 0.4 s and 0.3 s, rising 8 px into place, and the
+     action rises 14 px in 0.45 s.
+   - **"make sure this is somehow a little more centered"**: the pane was
+     pinned to the screen's far edge, so beside the Akord it stood against
+     the left with a third of the screen between it and the car, whose nose
+     the screen cut. Now the pane stands against the car at its gap and the
+     car stands where the two are centred (`plates`' `beside`, told by
+     `WelcomePlate.beside`; a car's middle is a straight line in how far
+     along its lane it is, so it is found at once, within
+     `SCENE.alongLimit`). Measured on the emulated phone: the Akord's pair
+     180 px from the left and 177 from the right of the 1222 px capture,
+     the Kamri's 128 and 132.
+   Seen on the emulated phone: the Akord picked, the plate step, KSA
+   picked, back, the cars returning, the Kamri picked, Dubai rolled (the
+   starter given on ROLL: `Starter` was "" until then), DRIVE into the car.
+   Not run: the Sonatta, a PC window, Reduce Motion, a failed grant.
+   Captures: `emu/seq3_*.jpg`.
 
 **Motion** (the owner, 2026-11-11, on seeing it: "i really like the small
 effect/animations you have after you select the car ... continue to overall

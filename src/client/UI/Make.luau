@@ -145,6 +145,14 @@ Make.art = {
 	-- (panel.swift's `card 84 12`). Sliced as the panel.
 	card = "rbxassetid://111700204060237",
 	cardEdge = "rbxassetid://95365150985201",
+	-- The same shape for a button, a chip or a tab a finger high (Make.round,
+	-- Button's `round`): corners a sixth of its height, as the picked frames
+	-- round their ROLL, chips and tab (seq_B_pick). Drawn 1000 wide so those
+	-- corners stay out of the stretched middle (panel.swift's
+	-- `round 170 24 1000`); sliced at its own middle.
+	round = "rbxassetid://131839912401050",
+	roundEdge = "rbxassetid://139644013128780",
+	roundSlice = Rect.new(498, 499, 502, 501),
 	-- The garage's category icons, one sheet of 128 px cells in the order of
 	-- Garage/Looks/Parts.ICON (a tab's `icon` is its cell): white, tinted.
 	garageIcons = "rbxassetid://71924428072059",
@@ -400,6 +408,32 @@ function Make.card(parent: Instance?, name: string, height: number, color: Color
 	i.SliceCenter = Make.art.panelSlice
 	i.SliceScale = height / Make.art.panelHeight
 	return i
+end
+
+-- The slanted shape for a button, a chip or a tab, rounder than a card's
+-- (`edge`: its outline). Same lean as every block.
+function Make.round(parent: Instance?, name: string, height: number, color: Color3, transparency: number?, edge: boolean?): ImageLabel
+	local i = Make.image(parent, name, if edge then Make.art.roundEdge else Make.art.round, color, transparency)
+	i.ScaleType = Enum.ScaleType.Slice
+	i.SliceCenter = Make.art.roundSlice
+	i.SliceScale = height / Make.art.panelHeight
+	return i
+end
+
+-- A vertical fall from `top` (the image's own tint) to `foot`: a UIGradient
+-- that darkens toward the foot by the ratio of the two (a gradient can only
+-- multiply). Returns it, so a screen can switch it off (a picked block).
+function Make.fall(o: ImageLabel | ImageButton, top: Color3, foot: Color3): UIGradient
+	(o :: any).ImageColor3 = top
+	local g = Instance.new("UIGradient")
+	g.Name = "Fall"
+	g.Rotation = 90
+	local function ratio(a: number, b: number): number
+		return if a > 0 then math.clamp(b / a, 0, 1) else 1
+	end
+	g.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(ratio(top.R, foot.R), ratio(top.G, foot.G), ratio(top.B, foot.B)))
+	g.Parent = o
+	return g
 end
 
 -- Marks `o` as part of a screen, not empty space: the menu closes on a

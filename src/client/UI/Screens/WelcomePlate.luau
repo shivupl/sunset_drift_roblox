@@ -167,13 +167,26 @@ local GLASS = {
 	paneFoot = 0.34,
 	edge = 0.72,
 	rim = 0.25,
-	card = 0.08,
-	cardFoot = 0.3,
-	cardEdge = 0.6,
+	card = 0.04,
+	cardFoot = 0.12,
+	cardEdge = 0.75,
 	chipEdge = 0.72,
 	reel = 0.05,
 	reelEdge = 0.2,
 	fallBack = 0.5,
+}
+-- The picked frame's own colours, read off its pixels (seq_B_pick; the
+-- owner, 2026-11-13: "make sure the button styles match this more 1:1"):
+-- a resting card is a warm grey falling darker toward its foot (where ours
+-- was the panel's violet, see-through), a chip the same a step darker, the
+-- picked card and the tab a warm cream, ROLL an orange lighter at its top.
+-- The button, the chips and the tab are rounded by a sixth of their height
+-- (Make.round), the cards by a twelfth (Make.card).
+local FACE = {
+	card = { top = Color3.fromHex("#72626C"), foot = Color3.fromHex("#453843") },
+	chip = { top = Color3.fromHex("#473940"), foot = Color3.fromHex("#392F3C") },
+	light = Color3.fromHex("#F7E8C7"),
+	roll = { top = Color3.fromHex("#F9A75F"), foot = Color3.fromHex("#FA895E") },
 }
 -- Motion. Seconds.
 --   slide     how far the pane comes from and goes to (reference pixels), and
@@ -237,6 +250,14 @@ local function wide(text: string, font: Font, size: number): number
 	return if ok then bounds.X else (utf8.len(text) or #text) * size * EM
 end
 
+-- How far the pane reaches from the car's side, in the room's reference
+-- pixels: its width and its gap to the car (less the lean it tucks under the
+-- car's nose). The scene stands the car so the two are centred.
+function WelcomePlate.beside(room: Vector2): number
+	local H = math.floor(room.Y * K.h)
+	return math.floor(room.X * K.w) + K.gap - Make.lean(H) * K.carAt
+end
+
 function WelcomePlate.build(model: Model): Built
 	local root, room = model.root, model.room
 	local calm = Motion.calm()
@@ -250,13 +271,19 @@ function WelcomePlate.build(model: Model): Built
 	local margin = math.floor(room.X * K.margin)
 	local X: number, W: number
 	local right = model.side == "right"
+	-- Against the car, at the one gap; the car stands where the two are
+	-- centred on the screen (WelcomeCars' `plates`, told `WelcomePlate.
+	-- beside`). It was pinned to the screen's far edge, so beside a car that
+	-- stood off the middle the gap was a third of the screen (the owner,
+	-- 2026-11-13: "make sure this is somehow a little more centered").
 	if right then
 		local far = math.floor(room.X) - margin
-		X = math.max(far - full, math.floor(model.right + K.gap - lean * K.carAt))
-		W = far - X
+		X = math.floor(model.right + K.gap - lean * K.carAt)
+		W = math.min(full, far - X)
 	else
-		X = margin
-		W = math.min(full, math.floor(model.left - K.gap + lean * K.carAt) - X)
+		local near = math.floor(model.left - K.gap + lean * K.carAt)
+		X = math.max(margin, near - full)
+		W = near - X
 	end
 	-- Where the pane's sides are at a height: it leans as every block does,
 	-- its top to the right.
@@ -311,7 +338,7 @@ function WelcomePlate.build(model: Model): Built
 	------------------------------------------------------------------
 	local tabH = math.floor(H * K.tabH)
 	local tabSize = math.floor(tabH * 0.6)
-	local tab = Make.slant(pane, "Tab", tabH, Theme.color.text)
+	local tab = Make.round(pane, "Tab", tabH, FACE.light, 0)
 	tab.AnchorPoint = Vector2.new(0.5, 0.5)
 	tab.Position = UDim2.fromOffset(math.floor(lean + (W - lean) / 2), 0)
 	tab.ZIndex = 3
@@ -338,8 +365,10 @@ function WelcomePlate.build(model: Model): Built
 		kind = "primary",
 		width = actionW,
 		height = footH,
-		style = { font = Theme.type.button.font, size = math.floor(footH * 0.52) },
+		style = { font = Theme.type.button.font, size = math.floor(footH * 0.56) },
 		sound = "",
+		round = true,
+		face = FACE.roll,
 		onActivated = function()
 			if mode == "roll" then
 				model.roll()
@@ -406,10 +435,11 @@ function WelcomePlate.build(model: Model): Built
 		end
 		local x = 0
 		for i, d in order do
-			local chip = Make.card(chips, `D{d}`, chipH, Theme.color.block, Theme.alpha.block)
+			local chip = Make.round(chips, `D{d}`, chipH, FACE.chip.top, Theme.alpha.block)
+			Make.fall(chip, FACE.chip.top, FACE.chip.foot)
 			chip.Position = UDim2.fromOffset(x, 0)
 			chip.Size = UDim2.fromOffset(each[i], chipH)
-			local line = Make.card(chip, "Edge", chipH, Theme.color.text, GLASS.chipEdge, true)
+			local line = Make.round(chip, "Edge", chipH, Theme.color.text, GLASS.chipEdge, true)
 			line.Size = UDim2.fromScale(1, 1)
 			local words = Make.text(chip, "Words", `{d} DIGITS  <font color="#{Theme.color.gold:ToHex()}">{odds[d]}%</font>`, Theme.type.label, cream)
 			words.RichText = true
@@ -480,14 +510,12 @@ function WelcomePlate.build(model: Model): Built
 		card.Position = UDim2.fromOffset(x + math.floor(cardW / 2), y + math.floor(cardH / 2))
 		card.Size = UDim2.fromOffset(cardW, cardH)
 		local scale = Make.scale(card)
-		local ground = Make.card(card, "Fill", cardH, Theme.color.panelHi, GLASS.card)
+		local ground = Make.card(card, "Fill", cardH, FACE.card.top, GLASS.card)
 		ground.Size = UDim2.fromScale(1, 1)
-		-- Glass, as the pane: more see-through toward its foot (off while it
+		-- Darker and a little more see-through toward its foot (off while it
 		-- is the picked card's light block).
-		local sheer = Instance.new("UIGradient")
-		sheer.Rotation = 90
+		local sheer = Make.fall(ground, FACE.card.top, FACE.card.foot)
 		sheer.Transparency = NumberSequence.new(0, (GLASS.cardFoot - GLASS.card) / (1 - GLASS.card))
-		sheer.Parent = ground
 		local outline = Make.card(card, "Edge", cardH, Theme.color.text, GLASS.cardEdge, true)
 		outline.Size = UDim2.fromScale(1, 1)
 		local art = Make.frame(card, "Plate")
@@ -573,6 +601,7 @@ function WelcomePlate.build(model: Model): Built
 		width = laterW,
 		height = footH,
 		style = { font = Theme.type.button.font, size = math.floor(footH * 0.4) },
+		round = true,
 		onActivated = model.later,
 	})
 	later.root.Name = "Later"
@@ -587,7 +616,7 @@ function WelcomePlate.build(model: Model): Built
 		for _, c in cards do
 			local on = c.code == chosen
 			c.picked = on
-			c.fill.ImageColor3 = if on then Theme.color.text else Theme.color.panelHi
+			c.fill.ImageColor3 = if on then FACE.light else FACE.card.top
 			c.fill.ImageTransparency = if on then 0 else GLASS.card
 			c.sheer.Enabled = not on
 			c.edge.ImageColor3 = if on then Theme.color.gold else Theme.color.text
@@ -598,7 +627,9 @@ function WelcomePlate.build(model: Model): Built
 		later.root.Visible = showLater
 		chips.Visible = not showLater
 		shares(chosen)
-		action.setKind(if working or not chosen then "secondary" else "primary")
+		-- Always the orange, faded until a country is picked (the frame's ROLL
+		-- is the orange; a grey block read as no button at all).
+		action.setKind("primary")
 		action.setEnabled(chosen ~= nil and not working)
 		action.setText(if working then "…" else "ROLL")
 		note.Text = line
@@ -617,7 +648,7 @@ function WelcomePlate.build(model: Model): Built
 		shares(style.code)
 		-- ROLL stays where it is, unlit: nothing on the pane jumps.
 		action.setText("ROLL")
-		action.setKind("secondary")
+		action.setKind("primary")
 		action.setEnabled(false)
 		note.Text = ""
 		wonKey = key
@@ -781,8 +812,12 @@ function WelcomePlate.build(model: Model): Built
 		-- does not read on cream).
 		local chip = if digits then chipOf[digits] else nil
 		if chip then
-			chip.block.ImageColor3 = Theme.color.text
+			chip.block.ImageColor3 = FACE.light
 			chip.block.ImageTransparency = 0
+			local f = chip.block:FindFirstChild("Fall")
+			if f and f:IsA("UIGradient") then
+				f.Enabled = false
+			end
 			chip.words.RichText = false
 			chip.words.Text = chip.plain
 			chip.words.TextColor3 = Theme.color.ink

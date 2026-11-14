@@ -31,7 +31,11 @@
 --      narrow cards, not the two by two the pane has had since the same day.)
 --
 -- Both are free and both are the server's: ShopAction "starter" and
--- PlateAction "roll" decide; this draws. A player with one step done
+-- PlateAction "roll" decide; this draws. Where the plate is rolled beside
+-- the car in its scene, the starter is asked for only when ROLL is tapped
+-- (or the welcome ends without a roll): until then the plate step's title is
+-- the way back to the cars, and a car not yet the player's can still be
+-- swapped for another (the owner, 2026-11-13: "include a back button here"). A player with one step done
 -- already (a profile from before, a roll that could not be saved) gets
 -- only the other; with both done, the menu opens as it always did.
 -- In the menu's own look (Kit, Parts, the shelf's wash), no new skin.
@@ -419,9 +423,30 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 	end
 
 	local picked: string? = nil -- the starter picked in this welcome
+	-- A starter taken on the scene that the server has not been asked for
+	-- yet: its plate step can still go back to the cars.
+	local pending: string? = nil
 	local finish: () -> ()
 	local plateStep: () -> ()
-	local plateScene: (scene: WelcomeCars.Built, id: string) -> ()
+	local plateScene: (scene: WelcomeCars.Built, id: string, canBack: boolean) -> ()
+	-- Asks the server for the starter waiting (`pending`). False and the
+	-- reply's status if it could not be given.
+	local function grant(): (boolean, string?)
+		local id = pending
+		if not id then
+			return true, nil
+		end
+		local reply = invoke(remotes, "ShopAction", "starter", id)
+		-- "owned": a starter was picked before (another device): go on.
+		if reply.status ~= "done" and reply.status ~= "owned" then
+			return false, reply.status
+		end
+		pending = nil
+		if reply.status == "done" then
+			picked = id
+		end
+		return true, nil
+	end
 	-- The starter step's scene, while it is up (a gui of its own, over this one).
 	local sceneUp: WelcomeCars.Built? = nil
 
@@ -433,11 +458,11 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 			return
 		end
 		if needCar and not picked then
-			local id = ConfigLoader.resolveCarId(nil)
-			local reply = invoke(remotes, "ShopAction", "starter", id)
-			if reply.status == "done" then
-				picked = id
+			-- The car taken on the scene, if one waits; else the default.
+			if not pending then
+				pending = ConfigLoader.resolveCarId(nil)
 			end
+			grant()
 		end
 		finish()
 	end
@@ -537,25 +562,26 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 				if not id or working then
 					return
 				end
-				working = true
-				scene.paint(true, "")
-				local reply = invoke(remotes, "ShopAction", "starter", id)
-				working = false
-				-- "owned": a starter was picked before (another device): go on.
-				if reply.status ~= "done" and reply.status ~= "owned" then
-					GarageSounds.play("error")
-					scene.paint(false, MESSAGES[reply.status] or MESSAGES.unavailable)
-					return
-				end
-				if reply.status == "done" then
-					picked = id
+				-- With a plate to roll beside it, the car is the player's when
+				-- they roll (or leave without): until then they can go back.
+				local stay = needPlate and plateOnScene()
+				pending = id
+				if not stay then
+					working = true
+					scene.paint(true, "")
+					local ok, status = grant()
+					working = false
+					if not ok then
+						GarageSounds.play("error")
+						scene.paint(false, MESSAGES[status or ""] or MESSAGES.unavailable)
+						return
+					end
 				end
 				-- The others drive off under the news. With a plate to roll the
 				-- player's own stays on the road for it (plateScene); else it
 				-- drives off after them, the scene goes dark behind it, and the
 				-- plates come in the panel or the drive starts.
 				GarageSounds.play("buy")
-				local stay = needPlate and plateOnScene()
 				scene.won(id, `THE {string.upper(cars[id].displayName)} IS YOURS`, "مبروك", stay)
 				if sceneUp ~= scene then
 					return
@@ -564,13 +590,15 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 					-- A pane that cannot be built must not keep the player
 					-- from their plate: the panel is drawn in its place.
 					local ok, err = pcall(function(): any
-						plateScene(scene, id)
+						plateScene(scene, id, true)
 						return nil
 					end)
 					if ok or sceneUp ~= scene then
 						return
 					end
 					warn(`[Welcome] the plate scene failed, drawing the panel: {err}`)
+					scene.backable(nil)
+					grant()
 				end
 				if not sceneOff(scene) then
 					return
@@ -825,9 +853,9 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 	end
 
 	-- 2, beside the car in its scene (UI/Screens/WelcomePlate draws it).
-	plateScene = function(scene: WelcomeCars.Built, id: string)
+	plateScene = function(scene: WelcomeCars.Built, id: string, canBack: boolean)
 		scene.say("ROLL YOUR FIRST PLATE", "لوحتك الأولى")
-		local stage = scene.plates(id)
+		local stage = scene.plates(id, WelcomePlate.beside(scene.room))
 		if sceneUp ~= scene then
 			return
 		end
@@ -838,6 +866,7 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 		local chosen: string? = nil
 		local working, failed, going = false, false, false
 		local pane: WelcomePlate.Built
+		local back: () -> ()
 		-- The pane goes, the car drives off, the dark, and the drive (or the
 		-- menu, for a player whose car this was already).
 		local function away()
@@ -845,6 +874,10 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 				return
 			end
 			going = true
+			scene.backable(nil)
+			-- (A car still waiting is the player's now: a welcome left
+			-- without a roll still gives it.)
+			grant()
 			pane.leave()
 			if sceneUp ~= scene then
 				return
@@ -856,6 +889,22 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 			if sceneOff(scene) then
 				finish()
 			end
+		end
+		-- Back to the cars: the pane slides away and the scene goes back to
+		-- the pick, the car still picked and still not asked for.
+		back = function()
+			if going or working then
+				return
+			end
+			going = true
+			scene.backable(nil)
+			pane.leave()
+			if sceneUp ~= scene then
+				return
+			end
+			pending = nil
+			scene.reopen()
+			scene.paint(false, "")
 		end
 		pane = WelcomePlate.build({
 			root = stage.root,
@@ -882,6 +931,18 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 				end
 				working = true
 				pane.paint(true, "", failed)
+				-- The car is the player's now; there is no way back after this.
+				scene.backable(nil)
+				local given, status = grant()
+				if not given then
+					working = false
+					GarageSounds.play("error")
+					pane.paint(false, MESSAGES[status or ""] or MESSAGES.unavailable, false)
+					if canBack and sceneUp == scene then
+						scene.backable(back)
+					end
+					return
+				end
 				local reply = invoke(remotes, "PlateAction", "roll", nil, code)
 				working = false
 				if sceneUp ~= scene then
@@ -930,6 +991,9 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 			drive = away,
 		})
 		pane.paint(false, "", false)
+		if canBack then
+			scene.backable(back)
+		end
 	end
 
 	-- 2 for a player who has a starter and no plate yet: that car alone on
@@ -956,7 +1020,7 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 			only = id,
 		})
 		sceneUp = scene
-		plateScene(scene, id)
+		plateScene(scene, id, false)
 		return true
 	end
 

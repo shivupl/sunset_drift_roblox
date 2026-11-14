@@ -127,6 +127,8 @@ export type Stage = {
 }
 export type Built = {
 	gui: ScreenGui,
+	-- The safe area's size in reference pixels (what `plates` centres in).
+	room: Vector2,
 	-- Painted again: the pick, the action's words (`working`: the server is
 	-- being asked) and a line for what went wrong ("" for nothing).
 	paint: (working: boolean, note: string) -> (),
@@ -138,7 +140,17 @@ export type Built = {
 	-- are off the screen.
 	won: (id: string, en: string, ar: string, stay: boolean?) -> (),
 	-- The player's car takes its plate stance. Yields until it stands there.
-	plates: (id: string) -> Stage,
+	-- `beside`: the reference pixels the pane takes beside the car; the car
+	-- then stands where the two of them are centred on the screen (nil:
+	-- SCENE.stance's own `along`).
+	plates: (id: string, beside: number?) -> Stage,
+	-- The title is the way back (‹, and a tap on its block) while `onBack`
+	-- is set; nil takes it away.
+	backable: (onBack: (() -> ())?) -> (),
+	-- Back to the pick, from the plate stance: the player's car backs to
+	-- where it parked, the others come back up the road and park, the pins
+	-- and the action come back. The pick stays.
+	reopen: () -> (),
 	-- The screen goes dark; returns the seconds that takes.
 	cover: () -> number,
 	destroy: () -> (),
@@ -183,6 +195,13 @@ local SCENE = {
 		{ side = "left", along = 1.2 },
 		{ side = "left", along = 1.03 },
 	} :: { { side: "left" | "right", along: number } },
+	-- Those `along`s are where a car stands when nothing says how wide the
+	-- pane is. Told that (`plates`' `beside`), it stands where it and the pane
+	-- are centred on the screen together, but never nearer the camera or
+	-- farther from it than this (shares of its lane, as `along`): a car much
+	-- smaller than parked reads as gone away, and one much larger runs off
+	-- the screen.
+	alongLimit = { min = 0.8, max = 1.25 },
 	-- A fitted plate is this much wider than the holder painted on the
 	-- bumper (Make.art.welcomeCars' `plate`), at the plate's own shape: the
 	-- painted holders are the size of a real one seen from there, on which a
@@ -220,11 +239,17 @@ local SIZE = {
 --   from, startAt, seconds   arriving: the share of its lane each starts at,
 --     when each sets off (seconds from the screen coming up, the nearest
 --     car first) and how long the run takes.
---   dip, dipDecay, dipRock   braking: the nose goes down this many degrees
---     over the last of the run, then rocks back (how fast it dies, 1/s, and
---     how fast it rocks, rad/s).
---   forward, ease   picked: it rolls this share further along its lane; the
---     roll, the lamps and the dimming all ease at this rate (1/s).
+--   dip, dipSettle   braking: the nose goes down this many degrees over the
+--     last of the run, then comes back level at this rate (1/s), easing out
+--     of the dip and into level with no swing past it. (It rocked back and
+--     forth at first, kicking straight into the rock as the car stopped: one
+--     of "the little jerks ... after the first cars roll in", the owner,
+--     2026-11-13.)
+--   forward, roll, ease   picked: it rolls this share further along its
+--     lane, on a spring of this rate (1/s) that sets off from still and
+--     settles without overshoot (it eased at first, at its fastest the
+--     moment it was tapped: a lurch, "after u select", the same message); the
+--     lamps and the dimming ease at `ease` (1/s).
 --   shade     an unpicked car's brightness while another is picked.
 --   lamp, pool   the headlights' glow and the light on the road ahead, as
 --     shares of the car's width; how see-through each is fully on.
@@ -255,9 +280,9 @@ local LIVE = {
 	startAt = { 0.25, 0.6, 0.95 },
 	seconds = 1.7,
 	dip = 1.3,
-	dipDecay = 5,
-	dipRock = 10,
+	dipSettle = 7,
 	forward = 0.045,
+	roll = 7,
 	ease = 8,
 	shade = 0.82,
 	lamp = { size = 0.2, on = 0.15 },
@@ -294,9 +319,22 @@ local EM = 0.5
 -- Roblox's buttons sit this share of the inset's height under its middle
 -- (Chrome's TOP_ROW_DROP).
 local TOP_ROW_DROP = 5 / 58
--- The picked pin steps out by this; a pin comes up from this size.
+-- The picked pin steps out by this; a pin comes up from this size, rising
+-- from this far under its place (reference pixels). Both ease out with no
+-- overshoot: they sprang past and back in 0.15 s at first (Theme.motion.pick,
+-- from six tenths of their size), the rest of the owner's "little jerks"
+-- (2026-11-13).
 local PICK_SCALE = 1.05
-local PIN_FROM = 0.6
+local PIN_FROM = 0.88
+local PIN_RISE = 8
+local PIN_IN: Theme.Move = { seconds = 0.4, style = Enum.EasingStyle.Quint, dir = Enum.EasingDirection.Out }
+local PIN_PICK: Theme.Move = { seconds = 0.3, style = Enum.EasingStyle.Quint, dir = Enum.EasingDirection.Out }
+-- The action comes up once the cars stand, as gently, from this far under
+-- its place (reference pixels).
+local ACTION_IN = TweenInfo.new(0.45, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+local ACTION_RISE = 14
+-- The title's ‹ (while there is a way back), as a share of its words' size.
+local BACK_SIZE = 1.6
 -- A capital of the pins' face is about this share of its size wide (only
 -- where the engine cannot measure the words).
 local PIN_EM = 0.66
@@ -395,6 +433,8 @@ function WelcomeCars.build(model: Model): Built
 		chipText: TextLabel,
 		scale: UIScale,
 		picked: boolean,
+		-- When it came up (the scene's clock): it rises into place from then.
+		shownAt: number,
 	}
 	type Live = {
 		id: string,
@@ -420,6 +460,8 @@ function WelcomeCars.build(model: Model): Built
 		depth: number,
 		tag: Tag?,
 		forward: number,
+		-- How fast `forward` is changing (the spring's).
+		forwardV: number,
 		lights: number,
 		dim: number,
 		stopped: boolean,
@@ -431,13 +473,20 @@ function WelcomeCars.build(model: Model): Built
 		gone: boolean,
 		-- When it sets off along its lane (the scene's clock).
 		startAt: number,
-		-- Its plate stance: when it set off for it, how far along its lane
-		-- that is, and that it stands there.
+		-- Its plate stance: when it set off for it (or back from it), how far
+		-- along its lane it set off from and goes to (1: where it parked),
+		-- where it is on that way now, and that it stands there.
 		stanceAt: number?,
+		stanceFrom: number,
 		stanceTo: number,
+		stanceNow: number,
 		settled: boolean,
 		-- When a plate was fitted (the scene's clock): it rocks from then.
 		knockAt: number?,
+		-- Where its foot's middle is and how wide it is, in the room's pixels
+		-- (`step`; its frame holds them as shares, see there).
+		at: Vector2,
+		width: number,
 	}
 	local lives: { Live } = {}
 	local only = model.only
@@ -514,6 +563,7 @@ function WelcomeCars.build(model: Model): Built
 			depth = SCENE.rest[1].w / rest.w,
 			tag = nil,
 			forward = 0,
+			forwardV = 0,
 			lights = 0,
 			dim = 0,
 			stopped = false,
@@ -523,9 +573,13 @@ function WelcomeCars.build(model: Model): Built
 			gone = false,
 			startAt = if only then LIVE.startAt[1] else LIVE.startAt[i],
 			stanceAt = if only then -1000 else nil,
+			stanceFrom = 1,
 			stanceTo = if only and stance then stance.along else 1,
+			stanceNow = 1,
 			settled = only ~= nil,
 			knockAt = nil,
+			at = Vector2.zero,
+			width = 0,
 		})
 	end
 
@@ -535,8 +589,8 @@ function WelcomeCars.build(model: Model): Built
 		if calm then
 			return
 		end
-		local at = c.holder.Position
-		local w = c.holder.Size.X.Offset
+		local at = UDim2.fromOffset(c.at.X, c.at.Y)
+		local w = c.width
 		for n = 1, LIVE.puff.count do
 			local cloud = Make.image(stage, "Dust", Make.art.spot, SAND_COLOR, LIVE.puff.clear)
 			cloud.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -583,6 +637,16 @@ function WelcomeCars.build(model: Model): Built
 	local stoppedCount = 0
 	-- Set once the pins and the action are built (under this in the file).
 	local showAction: (() -> ())? = nil
+	-- A pin comes up: it grows a little and rises into its place (`step`).
+	local function showTag(tag: Tag)
+		tag.root.Visible = true
+		tag.shownAt = now
+		if not calm then
+			local rest = if tag.picked then PICK_SCALE else 1
+			tag.scale.Scale = rest * PIN_FROM
+			Motion.play(tag.scale, PIN_IN, { Scale = rest })
+		end
+	end
 	local rightEdge = room.X + rightIn
 	local studio = RunService:IsStudio()
 	local function step(dt: number)
@@ -607,8 +671,9 @@ function WelcomeCars.build(model: Model): Built
 					local b = math.clamp((a - 0.45) / 0.55, 0, 1)
 					pitch = LIVE.dip * b * b * (3 - 2 * b)
 				else
-					local since = now - c.startAt - LIVE.seconds
-					pitch = LIVE.dip * math.exp(-LIVE.dipDecay * since) * math.cos(LIVE.dipRock * since)
+					-- Level again: eased out of the dip, no swing past level.
+					local since = (now - c.startAt - LIVE.seconds) * LIVE.dipSettle
+					pitch = LIVE.dip * (1 + since) * math.exp(-since)
 				end
 			end
 			if a >= 1 and not c.stopped then
@@ -619,26 +684,24 @@ function WelcomeCars.build(model: Model): Built
 				puff(c, -0.3)
 				local tag = c.tag
 				if tag and not taken then
-					tag.root.Visible = true
-					if not calm then
-						local rest = if tag.picked then PICK_SCALE else 1
-						tag.scale.Scale = rest * PIN_FROM
-						Motion.play(tag.scale, Theme.motion.pick, { Scale = rest })
-					end
+					showTag(tag)
 				end
 				if stoppedCount == #lives and showAction and not taken then
 					showAction()
 				end
 			end
-			-- To its plate stance: further along its lane, the nose up as it
-			-- pulls and down as it brakes, dust off its tyres as it stops.
+			-- To its plate stance (or back from it to where it parked): along
+			-- its lane, the nose up as it pulls and down as it brakes (the
+			-- other way round backing), dust off its tyres as it stops.
 			local stanceAt = c.stanceAt
 			if stanceAt then
 				local p = if calm then 1 else math.clamp((now - stanceAt) / LIVE.stance.seconds, 0, 1)
-				along *= 1 + (c.stanceTo - 1) * p * p * (3 - 2 * p)
-				local far = c.stanceTo > 1.05
+				local way = c.stanceTo - c.stanceFrom
+				c.stanceNow = c.stanceFrom + way * p * p * (3 - 2 * p)
+				along *= c.stanceNow
+				local far = math.abs(way) > 0.05
 				if far and p < 1 then
-					pitch -= LIVE.stance.rock * math.sin(2 * math.pi * p)
+					pitch -= LIVE.stance.rock * math.sin(2 * math.pi * p) * math.sign(way)
 				end
 				if p >= 1 and not c.settled then
 					c.settled = true
@@ -674,7 +737,15 @@ function WelcomeCars.build(model: Model): Built
 			-- drives has its lamps on and is not dimmed (the nearest passes
 			-- right by the camera: dimmed, it went by grey).
 			local mine = chosen == c.id
-			c.forward += ((if mine then 1 else 0) - c.forward) * blend
+			if calm then
+				c.forward, c.forwardV = if mine then 1 else 0, 0
+			else
+				-- A spring that is just not springy: off from still, no overshoot.
+				local w = LIVE.roll
+				local pull = w * w * ((if mine then 1 else 0) - c.forward) - 2 * w * c.forwardV
+				c.forwardV += pull * math.min(dt, 1 / 30)
+				c.forward += c.forwardV * math.min(dt, 1 / 30)
+			end
 			c.lights += ((if mine or c.leaving then 1 else 0) - c.lights) * blend
 			c.dim += ((if chosen ~= nil and not mine and not c.leaving then 1 else 0) - c.dim) * blend
 			along *= 1 + LIVE.forward * c.forward
@@ -701,8 +772,16 @@ function WelcomeCars.build(model: Model): Built
 					dust(x - w / 2 + trail.at.X * w, y - h + trail.at.Y * h, w, c.holder.ZIndex)
 				end
 			end
-			c.holder.Position = UDim2.fromOffset(x, y)
-			c.holder.Size = UDim2.fromOffset(w, h)
+			-- As shares of the room, not pixels: a frame's pixel offset is a
+			-- whole number, so a car easing to a stop crept the last of the
+			-- way a pixel at a time, a stutter at the end of every arrival and
+			-- of the roll forward on a pick (measured 2026-11-13: the
+			-- picked car's last steps 2, 1, 1 px apart; the owner's "little
+			-- jerks"). A share is not rounded.
+			c.at = Vector2.new(x, y)
+			c.width = w
+			c.holder.Position = UDim2.fromScale(x / room.X, y / room.Y)
+			c.holder.Size = UDim2.fromScale(w / room.X, h / room.Y)
 			c.body.Rotation = pitch
 			local shade = 1 - (1 - LIVE.shade) * c.dim
 			c.image.ImageColor3 = Color3.new(shade, shade, shade)
@@ -710,10 +789,14 @@ function WelcomeCars.build(model: Model): Built
 				lamp.ImageTransparency = 1 - (1 - LIVE.lamp.on) * c.lights * (if n == 1 then 1 else 0.8)
 			end
 			c.pool.ImageTransparency = 1 - (1 - LIVE.pool.on) * c.lights
-			-- Its pin rides on its roof (whole pixels: its words stay sharp).
+			-- Its pin rides on its roof, as a share as the car is: in whole
+			-- pixels (to keep its words sharp, which under the screen's own
+			-- scale they were not anyway) it stepped while the car glided.
 			local tag = c.tag
 			if tag and tag.root.Visible then
-				tag.root.Position = UDim2.fromOffset(math.floor(x - w / 2 + c.roof.X * w + 0.5), math.floor(y - h + c.roof.Y * h + 0.5))
+				local q = math.clamp((now - tag.shownAt) / PIN_IN.seconds, 0, 1)
+				local rise = if calm then 0 else PIN_RISE * (1 - q) ^ 5
+				tag.root.Position = UDim2.fromScale((x - w / 2 + c.roof.X * w) / room.X, (y - h + c.roof.Y * h + rise) / room.Y)
 			end
 		end
 	end
@@ -746,6 +829,37 @@ function WelcomeCars.build(model: Model): Built
 	rowList.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	-- The concept's title is a warm cream, not the plain light of a label.
 	local cream = Theme.color.text:Lerp(Theme.color.gold, 0.4)
+	-- The way back, while there is one (`backable`): the menus' ‹ before the
+	-- words, and a tap anywhere on the block, as on every menu's title
+	-- (Chrome.title; the owner, 2026-11-13, of the plate step: "include a
+	-- back button here").
+	local backMark = Make.text(row, "Back", "‹", Theme.type.hero, Theme.color.textDim)
+	backMark.AutomaticSize = Enum.AutomaticSize.X
+	backMark.Size = UDim2.fromOffset(0, titleFoot)
+	backMark.TextTruncate = Enum.TextTruncate.None
+	backMark.LayoutOrder = 0
+	backMark.Visible = false
+	-- The glyph sits low in its line: lifted to the words' middle (Chrome's).
+	Make.pad(backMark, 0, 6, 6, 0)
+	local backHit = Instance.new("TextButton")
+	backHit.Name = "BackHit"
+	backHit.AutoButtonColor = false
+	backHit.BackgroundTransparency = 1
+	backHit.Text = ""
+	backHit.Size = UDim2.fromScale(1, 1)
+	backHit.ZIndex = 5
+	backHit.Visible = false
+	backHit.Parent = title
+	local onBack: (() -> ())? = nil
+	backHit.Activated:Connect(function()
+		local f = onBack
+		if f then
+			f()
+		end
+	end)
+	Hover.watch(backHit, function(over: boolean)
+		backMark.TextColor3 = if over then Theme.color.text else Theme.color.textDim
+	end)
 	local words = Make.text(row, "Words", en, Theme.type.hero, cream)
 	words.AutomaticSize = Enum.AutomaticSize.X
 	words.Size = UDim2.fromOffset(0, titleFoot)
@@ -759,10 +873,14 @@ function WelcomeCars.build(model: Model): Built
 	local function say(text: string, arabic: string)
 		-- As large as the block's height takes, or as fits its width with
 		-- the Arabic beside it.
-		local letters = math.max(utf8.len(text) :: number, 1) + math.max(utf8.len(arabic) :: number, 0) * 0.45 + 1
+		local letters = math.max(utf8.len(text) :: number, 1) + math.max(utf8.len(arabic) :: number, 0) * 0.45 + 1 + (if backMark.Visible then 2 else 0)
 		local size = math.min(math.floor(titleFoot * 0.52), math.floor(inner / (letters * EM)))
 		words.Text = text
 		words.TextSize = size
+		-- The glyph is small for its size in this face: half as large again
+		-- as the words, so it reads as the way back (at the words' size it
+		-- was a speck beside them, seen in the emulator 2026-11-13).
+		backMark.TextSize = math.floor(size * BACK_SIZE)
 		wordsAr.Text = arabic
 		wordsAr.TextSize = math.max(11, math.floor(size * 0.45))
 		wordsAr.Visible = arabic ~= ""
@@ -878,7 +996,7 @@ function WelcomeCars.build(model: Model): Built
 		chipText.Position = chip.Position
 		chipText.Size = chip.Size
 		chipText.TextXAlignment = Enum.TextXAlignment.Center
-		local t: Tag = { id = car.id, root = tag, back = tagBack, rim = rim, stem = stem, dot = dot, name = name, chip = chip, chipText = chipText, scale = scale, picked = false }
+		local t: Tag = { id = car.id, root = tag, back = tagBack, rim = rim, stem = stem, dot = dot, name = name, chip = chip, chipText = chipText, scale = scale, picked = false, shownAt = -1000 }
 		table.insert(tags, t)
 		live.tag = t
 		-- A finger's worth, whatever the block's size.
@@ -915,8 +1033,14 @@ function WelcomeCars.build(model: Model): Built
 	-- It comes up once the last car has pulled in (`step`).
 	action.root.Visible = false
 	showAction = function()
+		if action.root.Visible then
+			return
+		end
 		action.root.Visible = true
-		Motion.arrive(action.root, Vector2.new(0, Theme.slide))
+		if not calm then
+			action.root.Position = UDim2.fromOffset(ax, ay + ACTION_RISE)
+			TweenService:Create(action.root, ACTION_IN, { Position = UDim2.fromOffset(ax, ay) }):Play()
+		end
 	end
 	local note = Make.text(root, "Note", "", Theme.type.label, Theme.color.error)
 	note.AnchorPoint = Vector2.new(1, 1)
@@ -961,7 +1085,7 @@ function WelcomeCars.build(model: Model): Built
 			t.chipText.TextColor3 = if on then Theme.color.text else Theme.color.goldInk
 			if on ~= t.picked then
 				t.picked = on
-				Motion.play(t.scale, Theme.motion.pick, { Scale = if on then PICK_SCALE else 1 })
+				Motion.play(t.scale, PIN_PICK, { Scale = if on then PICK_SCALE else 1 })
 			end
 		end
 		local name = if chosen then names[chosen] else nil
@@ -999,6 +1123,7 @@ function WelcomeCars.build(model: Model): Built
 
 	return {
 		gui = gui,
+		room = room,
 		paint = paint,
 		say = say,
 		won = function(id: string, text: string, arabic: string, stay: boolean?)
@@ -1063,7 +1188,7 @@ function WelcomeCars.build(model: Model): Built
 				RunService.RenderStepped:Wait()
 			end
 		end,
-		plates = function(id: string): Stage
+		plates = function(id: string, beside: number?): Stage
 			local own: Live? = nil
 			for _, c in lives do
 				if c.id == id then
@@ -1077,9 +1202,27 @@ function WelcomeCars.build(model: Model): Built
 			if mine.tag then
 				mine.tag.root.Visible = false
 			end
-			if not mine.stanceAt then
+			-- Where along its lane the car and the pane beside it are centred:
+			-- its middle on the screen is a straight line in how far along it
+			-- is (`step`), so that is found at once. (The owner, 2026-11-13, of
+			-- the far car's plate step, the pane against the screen's left and
+			-- the car's nose cut by its right: "make sure this is somehow a
+			-- little more centered".)
+			local to = stance.along
+			if beside then
+				local centre = (room.X + (if stance.side == "left" then beside else -beside)) / 2
+				-- (It is the picked car: rolled its `forward` further.)
+				local reach = (1 + LIVE.forward) * (mine.rest.x - LIVE.vanish.X)
+				to = math.clamp(((centre - px) / k - LIVE.vanish.X) / reach, SCENE.alongLimit.min, SCENE.alongLimit.max)
+			end
+			if mine.stanceAt and mine.stanceAt < 0 then
+				-- Alone, it arrives there: it has not set off yet.
+				mine.stanceTo = to
+			else
 				mine.stanceAt = now
-				mine.stanceTo = stance.along
+				mine.stanceFrom = mine.stanceNow
+				mine.stanceTo = to
+				mine.settled = false
 			end
 			if calm then
 				mine.empty.BackgroundTransparency = SCENE.holder.alpha
@@ -1089,13 +1232,13 @@ function WelcomeCars.build(model: Model): Built
 			while gui.Parent and not (mine.stopped and mine.settled) do
 				RunService.RenderStepped:Wait()
 			end
-			local at, size = mine.holder.Position, mine.holder.Size
+			local at, width = mine.at, mine.width
 			return {
 				root = root,
 				room = room,
 				side = stance.side,
-				left = at.X.Offset - size.X.Offset / 2,
-				right = at.X.Offset + size.X.Offset / 2,
+				left = at.X - width / 2,
+				right = at.X + width / 2,
 				holder = function(): (Vector2, Vector2, number)
 					local p = mine.plate
 					local middle = (p.AbsolutePosition + p.AbsoluteSize / 2 - root.AbsolutePosition) / s
@@ -1131,6 +1274,61 @@ function WelcomeCars.build(model: Model): Built
 					end
 				end,
 			}
+		end,
+		backable = function(f: (() -> ())?)
+			onBack = f
+			local on = f ~= nil
+			if backMark.Visible ~= on then
+				backMark.Visible = on
+				backHit.Visible = on
+				say(words.Text, wordsAr.Text)
+			end
+		end,
+		reopen = function()
+			local was = taken
+			done = false
+			taken = nil
+			say(en, ar)
+			note.Text = ""
+			-- What `won` stilled: the cars' taps and Studio's SKIP.
+			for _, c in root:GetChildren() do
+				if c:IsA("TextButton") then
+					c.Active = true
+					c.Visible = true
+				end
+			end
+			-- The others come back up the road as they first came, one after
+			-- the other; the player's backs to where it parked, its pin with it.
+			local at = now
+			for _, c in lives do
+				if c.id == was then
+					c.stanceAt = now
+					c.stanceFrom = c.stanceNow
+					c.stanceTo = 1
+					c.settled = false
+					if calm then
+						c.empty.BackgroundTransparency = 1
+					else
+						TweenService:Create(c.empty, TweenInfo.new(SCENE.holder.seconds), { BackgroundTransparency = 1 }):Play()
+					end
+					if c.tag then
+						showTag(c.tag)
+					end
+				elseif c.gone or c.leaving then
+					c.gone = false
+					c.leaving = false
+					c.leftAt = nil
+					c.holder.Visible = true
+					c.startAt = at
+					at += LIVE.startAt[2] - LIVE.startAt[1]
+					if c.stopped then
+						c.stopped = false
+						stoppedCount -= 1
+					end
+					c.dustAt = 0
+					c.forward, c.forwardV, c.lights = 0, 0, 0
+				end
+			end
 		end,
 		cover = function(): number
 			local dark = Make.frame(gui, "Dark", Color3.new(0, 0, 0), 1)

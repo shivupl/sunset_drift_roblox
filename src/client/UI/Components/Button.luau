@@ -28,6 +28,13 @@ export type Props = {
 	sound: string?,
 	onActivated: (() -> ())?,
 	onHold: ((down: boolean) -> ())?,
+	-- Rounder corners, as a finger-high block in the picked frames has
+	-- (Make.round; the first plate's ROLL, seq_B_pick).
+	round: boolean?,
+	-- The orange as those frames paint it: lighter at its top than its foot
+	-- (Make.fall), and when off still orange, faded, its words too, so it
+	-- reads as the action to come. Only while it is primary.
+	face: { top: Color3, foot: Color3 }?,
 }
 export type Button = {
 	root: ImageButton,
@@ -78,13 +85,26 @@ function Button.new(parent: Instance, props: Props): Button
 	b.Name = "Button"
 	b.AutoButtonColor = false
 	b.BackgroundTransparency = 1
-	b.Image = Make.art.slant
 	b.ScaleType = Enum.ScaleType.Slice
-	b.SliceCenter = Make.art.slantSlice
-	b.SliceScale = props.height / Make.art.slantHeight
+	if props.round then
+		b.Image = Make.art.round
+		b.SliceCenter = Make.art.roundSlice
+		b.SliceScale = props.height / Make.art.panelHeight
+	else
+		b.Image = Make.art.slant
+		b.SliceCenter = Make.art.slantSlice
+		b.SliceScale = props.height / Make.art.slantHeight
+	end
 	b.Size = UDim2.fromOffset(props.width, props.height)
 	-- A dark kind is smoked glass; the orange and the light ones stay solid.
-	Make.sheen(b)
+	-- A painted face is its own fall instead (one gradient to an image).
+	local face = props.face
+	local fall: UIGradient? = nil
+	if face then
+		fall = Make.fall(b, face.top, face.foot)
+	else
+		Make.sheen(b)
+	end
 	local label = Make.text(b, "Label", props.text, props.style or Theme.type.button)
 	label.Size = UDim2.fromScale(1, 1)
 	label.TextXAlignment = Enum.TextXAlignment.Center
@@ -95,11 +115,18 @@ function Button.new(parent: Instance, props: Props): Button
 
 	local function paint()
 		local lit = held and kind ~= "primary"
+		local painted = face ~= nil and kind == "primary"
 		local fill = if lit then Theme.color.gold elseif over and enabled then OVER[kind] else FILL[kind]
+		if painted and face then
+			fill = if over and enabled then face.top:Lerp(Color3.new(1, 1, 1), 0.15) else face.top
+		end
+		if fall then
+			fall.Enabled = painted
+		end
 		b.ImageColor3 = fill
 		b.ImageTransparency = if enabled then (if kind == "quiet" then Theme.alpha.panel elseif kind == "block" then Theme.alpha.block else 0) else Theme.alpha.off
-		label.TextColor3 = if not enabled then Theme.color.textOff elseif lit then Theme.color.goldInk else INK[kind]
-		label.TextTransparency = 0
+		label.TextColor3 = if painted then INK[kind] elseif not enabled then Theme.color.textOff elseif lit then Theme.color.goldInk else INK[kind]
+		label.TextTransparency = if painted and not enabled then Theme.alpha.off else 0
 	end
 	paint()
 
