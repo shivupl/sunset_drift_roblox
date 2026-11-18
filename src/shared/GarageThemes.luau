@@ -71,6 +71,11 @@ export type Env = {
 	-- Lighting.Ambient: what the room's unlit faces show. Low reads as a dark
 	-- room with the car lit; high flattens it.
 	ambient: Color3,
+	-- Lighting.OutdoorAmbient while the view is open (put back after): what a
+	-- face open to the sky shows. A room of glass is open to it, and the
+	-- world's (128/110/100) lit the showroom's white car flat (2026-11-17).
+	-- nil keeps the world's.
+	outdoorAmbient: Color3?,
 	-- Over the world's bloom while the view is open.
 	bloom: { intensity: number, size: number, threshold: number },
 	grade: { brightness: number, contrast: number, saturation: number, tint: Color3 },
@@ -166,9 +171,19 @@ export type Glass = {
 	heightM: number,
 	horizonM: number,
 	horizonAt: number,
-	left: { widthM: number, tiles: { string } },
-	back: { widthM: number, tiles: { string } },
+	left: Painting,
+	back: Painting,
+	-- The floor's reflection of each glass wall: how far it reaches into the
+	-- room, how see-through, and its picture (tools/concepts/reflect.swift).
+	reflect: { depthM: number, clear: number, left: string, back: string }?,
+	-- The thin gold line round the turntable's top: how far in from its edge,
+	-- and how wide.
+	inlay: { inM: number, lineM: number }?,
 }
+
+-- A wall of the showroom's painted outside: `cols` x `rows` tiles, row by
+-- row from the top left as seen from the room, each `tilePx` pixels.
+export type Painting = { widthM: number, cols: number, rows: number, tilePx: Vector2, tiles: { string } }
 
 export type Sign = { text: string, arabic: string?, positionM: Vector3, sizeM: Vector2, neon: boolean, color: Color3, background: Color3? }
 
@@ -796,14 +811,25 @@ do
 		colors = {
 			-- (46, 43, 48 first: under this exposure it was black, and the
 			-- sun's patches on it could not be seen.)
-			floor = Color3.fromRGB(86, 80, 88),
-			ceiling = Color3.fromRGB(40, 36, 40),
+			-- 74/70/78 and 78/70/76 since 2026-11-17, under the showroom's own
+			-- light below: the concept's floor reads a dark warm grey (sampled
+			-- 54/47/43 to 105/90/95 with the glass in it), its ceiling 58/44/49.
+			-- (74/70/78 went near black once the door lights were gone.)
+			floor = Color3.fromRGB(100, 94, 100),
+			-- (78/70/76: black, lit only by the ambient; the concept's reads
+			-- 58/44/49.)
+			ceiling = Color3.fromRGB(140, 126, 132),
 			steel = Color3.fromRGB(28, 27, 30), -- mullions, sills, beams
 			wall = Color3.fromRGB(40, 36, 42), -- the side toward the lift bay
 			glass = Color3.fromRGB(170, 190, 205),
-			ring = Color3.fromRGB(206, 164, 98), -- the turntable's rim, sand gold
-			gold = Color3.fromRGB(206, 164, 98),
-			plate = Color3.fromRGB(44, 42, 46),
+			-- The turntable: its top a steel grey (the concept's disc reads
+			-- 140/120/114 lit), the rim under its edge dark so only the thin
+			-- gold line shows (the gold rim was a thick orange band in the
+			-- sun), and that line a paler sand.
+			ring = Color3.fromRGB(34, 32, 38),
+			gold = Color3.fromRGB(196, 164, 112),
+			-- (112/104/108: near black as Metal under the dark studio sky.)
+			plate = Color3.fromRGB(168, 158, 158),
 			foot = Color3.fromRGB(22, 21, 23),
 			shade = Color3.fromRGB(26, 26, 28),
 			bulb = Color3.fromRGB(255, 204, 140),
@@ -824,20 +850,46 @@ do
 			heightM = 21,
 			horizonM = 1.5,
 			horizonAt = 0.44,
-			-- Generated 2026-11-13 (tools/concepts/showroom_art_jobs.json,
-			-- assets/generated/ui/showroom/), each cut in two. The left one
-			-- is mirrored: as painted its sky by the corner was dusk violet
-			-- against the back one's gold. Mirrored, the two skies meet warm,
-			-- and its sun stands behind the left glass at the picture's left
-			-- edge, where the frames have it; the real sun is some 50 degrees
-			-- further forward (above), which a painting forgives.
-			left = { widthM = 50, tiles = { "rbxassetid://92400503006288", "rbxassetid://96576776732736" } },
-			back = { widthM = 50, tiles = { "rbxassetid://137687170411260", "rbxassetid://81830949341357" } },
+			-- Generated 2026-11-17 (tools/concepts/showroom_art2_jobs.json,
+			-- assets/generated/ui/showroom/outside2_*.png), each cut into four
+			-- across and two down (assets/generated/ui/showroom/tiles2/), one
+			-- card a tile (GarageInterior's `painting`). The first pair
+			-- (2026-11-13, two tiles a wall on one card) was dusk violet
+			-- behind the car and drawn as a smear; the concept's glass is
+			-- bright gold with the low sun in the left wall near the corner,
+			-- the back wall brightest at that same corner, which these are.
+			left = {
+				widthM = 50,
+				cols = 4,
+				rows = 2,
+				tilePx = Vector2.new(792, 672),
+				tiles = {
+					"rbxassetid://136179859531733", "rbxassetid://137127763662197", "rbxassetid://104286237875591", "rbxassetid://136906171796151",
+					"rbxassetid://89391368704931", "rbxassetid://95106294742919", "rbxassetid://109276172270706", "rbxassetid://104319043838516",
+				},
+			},
+			-- 3.4 m and 15%: the concept's warm streaks reach about two thirds
+			-- of the way from the back glass to the turntable.
+			reflect = { depthM = 3.4, clear = 0.15, left = "rbxassetid://93212349507021", back = "rbxassetid://104643566051138" },
+			-- The concept's disc has its gold line a hand in from the edge.
+			inlay = { inM = 0.16, lineM = 0.035 },
+			back = {
+				widthM = 50,
+				cols = 4,
+				rows = 2,
+				tilePx = Vector2.new(792, 672),
+				tiles = {
+					"rbxassetid://109660790821838", "rbxassetid://85739650206026", "rbxassetid://77572611914241", "rbxassetid://136836796638893",
+					"rbxassetid://97101409604531", "rbxassetid://72939469715812", "rbxassetid://84135271660443", "rbxassetid://91796829458585",
+				},
+			},
 		},
 		pendants = {
-			-- Over the car, low: the car is the sun's.
-			{ positionM = Vector3.new(-1.2, 4.6, 0.4), brightness = 0.3, rangeM = 10, angleDeg = 70 },
-			{ positionM = Vector3.new(1.6, 4.6, 0.2), brightness = 0.3, rangeM = 10, angleDeg = 70 },
+			-- Over the car, low: the car is the sun's. (0.3 until 2026-11-17: a
+			-- white hotspot on the disc in front of the car, where the
+			-- concept's disc is evenly lit.)
+			{ positionM = Vector3.new(-1.2, 4.6, 0.4), brightness = 0.12, rangeM = 10, angleDeg = 70 },
+			{ positionM = Vector3.new(1.6, 4.6, 0.2), brightness = 0.12, rangeM = 10, angleDeg = 70 },
 			-- A row along the back glass, as the frames draw it.
 			{ positionM = Vector3.new(-4.4, 4.7, -4.3), brightness = 1.2, rangeM = 9, angleDeg = 80 },
 			{ positionM = Vector3.new(-1.5, 4.7, -4.3), brightness = 1.2, rangeM = 9, angleDeg = 80 },
@@ -846,15 +898,49 @@ do
 		},
 		bakedGlowView = 0,
 		-- Polished: it shows the studio sky's soft panels as a sheen.
-		floorReflectView = 0.22,
+		floorReflectView = 0.1,
 		floorReflect = 0,
-		lights = sundown.lights,
+		-- Its own light since 2026-11-17 (the owner, of F beside its
+		-- concept: "why does it looks so so bad ... until its 1:1 including
+		-- the lighting"): none of Sundown's. Its soft panel at the eye made a
+		-- white car's face one flat white, and its two door lights (neutral
+		-- or warm) lit the flank the camera sees as evenly as the sun lit the
+		-- roof: with all three off the car has a lit roof and edges, grey
+		-- shaded sides and its rear in shadow, as the concept's. The pendants
+		-- and the sun light the room.
+		lights = {},
 		env = (function(): Env
 			local env = table.clone(sundown.env)
-			-- A showroom is a lit room, where Sundown is a workshop at dusk:
-			-- with Sundown's ambient (88, 78, 70) the floor and the car's
-			-- shaded side were near black against the bright glass.
-			env.ambient = Color3.fromRGB(128, 112, 104)
+			-- What made it "so so bad", each measured on the emulated phone
+			-- against dealer_F_turntable (2026-11-17):
+			-- * The car's face to the camera was lit by the sun and Sundown's
+			--   panel at a half-grey ambient (128/112/104): one flat orange-
+			--   white (its flank 222/174/120 for the concept's 180/160/149).
+			--   The sun now stands behind the car, through the back-left
+			--   glass, 12 degrees up (the concept's backlight): the face we
+			--   see is in the room's light, the roof and the edges in the
+			--   sun's. Ambient lower and neutral; the sun's colour paler.
+			-- * The garage's depth of field softened everything past the car:
+			--   the desert outside was a smear behind clean glass. None.
+			-- * The garage's warm grade tinted the white car and the glass
+			--   orange. Near neutral.
+			-- (86/80/88 first: the white flank read lavender; 88/84/84 left it
+			-- a little dark, 138/125/116 against the concept's 180/160/149.)
+			env.ambient = Color3.fromRGB(100, 96, 96)
+			env.outdoorAmbient = Color3.fromRGB(86, 80, 86)
+			env.dof = nil
+			env.grade = { brightness = 0, contrast = 0.12, saturation = -0.12, tint = Color3.fromRGB(255, 250, 246) }
+			env.bloom = { intensity = 0.3, size = 16, threshold = 2 }
+			-- Found by a sweep of the hour and the latitude for the nearest to
+			-- `toM` (UI_SYSTEM.md "The garage's sun"): 0.9999.
+			env.sun = {
+				toM = Vector3.new(-0.684, 0.208, -0.699),
+				clockTime = 16.88,
+				latitude = 66,
+				brightness = 2.2,
+				color = Color3.fromRGB(255, 228, 200),
+				exposure = 0,
+			}
 			return env
 		end)(),
 	}

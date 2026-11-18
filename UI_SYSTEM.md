@@ -1721,9 +1721,53 @@ pane, of a card).
     it once, and the chip now rests 0.4 s after each rebuild. Captures:
     `assets/generated/ui/refs/current/emu/dealer_*.jpg`.
   - **Departures from the concepts.** The game's cars and its showroom, not
-    the paintings'; no "SELECTED" word on the picked card (the model's own
-    addition); the pane's lean is the game's. OUTSIDE and INSIDE have no
-    Arabic.
+    the paintings'; the pane's lean is the game's. OUTSIDE and INSIDE have
+    no Arabic. (No SELECTED at first; it is there since 2026-11-17, below.)
+  - **Toward 1:1 with F, the room and its light (2026-11-17;** the owner,
+    beside F's concept: "why does it looks so so bad? ... keep going and
+    trying differnt things until its 1:1 including the lighting - create
+    physical assets, tune lighting, generate images etc"). Measured by
+    region on the emulated phone against `dealer_F_turntable`:
+
+    | Region | Before | Now | Concept |
+    |---|---|---|---|
+    | The car's flank (shaded side) | 222/174/120, flat | 136/125/119, shaded | 180/160/149 |
+    | Floor | 30/13/9 | 55/41/46 | 54/47/43 |
+    | Sky through the glass | 77/50/73, a smear | 173/146/100, sharp | bright gold |
+    | Turntable top | 16/6/6 | 59/45/39 | 140/120/114 |
+
+    What was wrong, and what was done:
+    - **The desert was a smear.** One SurfaceGui across a 50 m wall is drawn
+      at a resolution of its own, whatever the picture; and the garage's
+      depth of field softened it again. Each wall is now a grid of cards,
+      four by two, one 792 x 672 tile each (GarageInterior's `painting`,
+      GarageThemes' `Painting`), and the showroom has no depth of field.
+    - **The view was dusk violet behind the car.** New paintings
+      (`showroom_art2_jobs.json`, `assets/generated/ui/showroom/outside2_*`):
+      bright gold, the low sun in the left wall near the corner.
+    - **The car was one flat orange-white.** A half-grey ambient, the
+      world's outdoor ambient (a glass room is open to the sky), Sundown's
+      soft panel at the eye, its two door lights on the flank and its warm
+      grade. Now the showroom has its own sun behind the car through the
+      back-left glass, 12 degrees up (lat 66, 16.88 h), paler, no lights of
+      its own, a lower neutral ambient and outdoor ambient (`env.
+      outdoorAmbient`, new, put back on leaving) and a near-neutral grade:
+      the roof and edges in the sun, grey shaded sides, the rear in shadow.
+    - **The floor was one dark field.** ShadowMap reflects only the sky, so
+      each glass wall lays its reflection on the floor: the painting upside
+      down, blurred and fading into the room (`tools/concepts/reflect.swift`,
+      `gl.reflect`), 3.4 m deep.
+    - **The turntable was black in a black moat with a thick orange band.**
+      No moat; the rim under its edge dark; the top a steel grey with a thin
+      gold inlay a hand in from the edge (`gl.inlay`); the pendants over the
+      car at 0.12, from 0.3 (a hotspot on the disc).
+    - **The picked card** in the strip is the light block with SELECTED, as
+      F draws it (CarCard's `invert`; the car menu keeps its look).
+    Seen on the emulated phone, the Batrol turning. Not yet like F: the
+    paint has no reflections (SmoothPlastic white), the disc does not stand
+    proud of the floor, the pendants are smaller than F's domes, and the
+    left painting is drawn flatter than the back one. Captures:
+    `emu/dealer2_before.jpg`, `dealer2_floor_front.jpg`, `dealer2_floor_rear.jpg`.
 - **Three looks with the game behind** (the owner, 2026-11-13, of the painted
   road: "this looks great, can you make a couple layout variants of it now
   where the background is like not fully that overlaid image but the game

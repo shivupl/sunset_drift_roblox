@@ -55,7 +55,7 @@ local viewHidden: { [BasePart]: ViewHidden } = {}
 -- GarageView's: repaint the interior's painted-on light (bakedScale changed).
 local rebake: () -> () = function() end
 type SunSaved = { clockTime: number, latitude: number, brightness: number, color: Color3, exposure: number }
-type EnvSaved = { ambient: Color3, sky: { [string]: any }?, bloom: { [string]: number }?, atmosphere: { density: number, haze: number }?, sun: SunSaved? }
+type EnvSaved = { ambient: Color3, outdoor: Color3, sky: { [string]: any }?, bloom: { [string]: number }?, atmosphere: { density: number, haze: number }?, sun: SunSaved? }
 local envSaved: EnvSaved? = nil
 -- A look's sun must stand within this of where its config says (the dot of
 -- the two ways, about 5 degrees), or Studio is told: the hour and latitude
@@ -908,30 +908,52 @@ local function buildSundown(f: Folder, t: GarageThemes.Theme)
 	slab(f, "Carton", Vector3.new(5.05, r.floorY, zb + 0.1), Vector3.new(5.25, 0.5, zb + 0.6), c.box)
 end
 
--- A painting on a card (the showroom's desert): its tiles side by side on
--- the face toward the room, unlit by the room's light. `along` is the
--- card's width axis and `face` the face that looks at the room.
-local function painting(parent: Instance, name: string, sizeM: Vector3, at: Vector3, face: Enum.NormalId, tiles: { string }, ground: Color3)
-	-- Neon behind it, as Sundown's evening: it is as bright whatever lights
-	-- the room, and it is what shows until the tiles have loaded.
-	local card = part(parent, name, sizeM, CFrame.new(at), ground, Enum.Material.Neon)
-	local g = Instance.new("SurfaceGui")
-	g.Face = face
-	g.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
-	g.CanvasSize = Vector2.new(2048, 1024)
-	g.LightInfluence = 0
-	g.Parent = card
-	for i, id in tiles do
-		local tile = Instance.new("ImageLabel")
-		tile.Name = `Tile{i}`
-		tile.BackgroundTransparency = 1
-		tile.BorderSizePixel = 0
-		tile.Image = id
-		tile.ScaleType = Enum.ScaleType.Stretch
-		tile.Position = UDim2.fromScale((i - 1) / #tiles, 0)
-		-- A hair over its share, so no seam shows between two.
-		tile.Size = UDim2.new(1 / #tiles, 2, 1, 0)
-		tile.Parent = g
+-- A painting on a wall of cards (the showroom's desert): a grid of tiles,
+-- `cols` across and `rows` down, row by row from the top left as seen from
+-- the room, each on a card of its own, unlit by the room's light. One card
+-- per tile: a SurfaceGui is drawn at a resolution of its own, and one
+-- across a 50 m wall was a smear whatever the picture (seen 2026-11-17: the
+-- owner, "why does it looks so so bad"); a card a tile wide shows the
+-- tile's own pixels. `face` is the face that looks at the room.
+local function painting(parent: Instance, name: string, sizeM: Vector3, at: Vector3, face: Enum.NormalId, wall: GarageThemes.Painting, ground: Color3)
+	-- (View-frame metres throughout, as `part` takes them; a card's faces
+	-- are the view frame's.)
+	local n = Vector3.FromNormalId(face)
+	-- Seen from the room (looking along -n), the picture's right.
+	local right = Vector3.yAxis:Cross(n)
+	local across = math.abs(right:Dot(sizeM))
+	local tall = sizeM.Y
+	local w, h = across / wall.cols, tall / wall.rows
+	-- Behind the cards, its sky's colour: what shows until they have loaded.
+	part(parent, name, sizeM, CFrame.new(at), ground)
+	local thin = 0.02
+	local front = math.abs(n:Dot(sizeM)) / 2 + thin
+	for row = 0, wall.rows - 1 do
+		for col = 0, wall.cols - 1 do
+			local id = wall.tiles[row * wall.cols + col + 1]
+			if not id then
+				continue
+			end
+			local u = (col + 0.5) * w - across / 2
+			local v = tall / 2 - (row + 0.5) * h
+			-- (A hair over its share each way, so no seam shows between two.)
+			local size = Vector3.new(math.abs(right.X), 0, math.abs(right.Z)) * (w + 0.02) + Vector3.yAxis * (h + 0.02) + Vector3.new(math.abs(n.X), 0, math.abs(n.Z)) * thin
+			local card = part(parent, name .. "Tile", size, CFrame.new(at + right * u + Vector3.yAxis * v + n * front), ground)
+			local g = Instance.new("SurfaceGui")
+			g.Face = face
+			g.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+			g.CanvasSize = wall.tilePx
+			g.LightInfluence = 0
+			local tile = Instance.new("ImageLabel")
+			tile.Name = "Tile"
+			tile.BackgroundTransparency = 1
+			tile.BorderSizePixel = 0
+			tile.Image = id
+			tile.ScaleType = Enum.ScaleType.Stretch
+			tile.Size = UDim2.fromScale(1, 1)
+			tile.Parent = g
+			g.Parent = card
+		end
 	end
 end
 
@@ -949,10 +971,22 @@ local function buildShowroom(f: Folder, t: GarageThemes.Theme)
 	local fl = slab(f, "ThemeFloor", Vector3.new(r.leftX, top - 0.02, r.backZ), Vector3.new(r.splitX, top, r.frontZ), c.floor, Enum.Material.SmoothPlastic)
 	fl.Reflectance = t.floorReflect
 	table.insert(floorParts, fl)
-	-- The turntable's footing: a dark plinth's edge on the floor, and a gold
-	-- line round the rim (heights as Sundown's: under the rim, over the floor).
-	cylinder(f, "TurntableFoot", (r.turntableRadiusM + 0.55) * 2, 0.012, Vector3.new(0, top - 0.0055, 0), c.foot, Enum.Material.Metal)
+	-- A gold line round the turntable's rim (heights as Sundown's: under the
+	-- rim, over the floor). No dark footing: it was a black moat round the
+	-- car, where the concept's disc stands straight on the polished floor.
 	cylinder(f, "TurntableGold", (r.turntableRadiusM + 0.14) * 2, 0.012, Vector3.new(0, top - 0.0045, 0), c.gold, Enum.Material.Metal)
+	-- And the concept's inlay: a thin gold line round the disc's top, just in
+	-- from its edge (`gl.inlay`), as a gold disc under a plate-coloured one.
+	-- (Round, so it need not turn with the disc.)
+	local g = current
+	local inlay = gl.inlay
+	if g and inlay then
+		local tt = g.turntable
+		local face = g.viewFrame:PointToObjectSpace(tt.Position + Vector3.new(0, tt.Size.X / 2, 0)).Y * mps()
+		local rr = r.turntableRadiusM - inlay.inM
+		cylinder(f, "TurntableInlay", rr * 2, 0.004, Vector3.new(0, face + 0.002, 0), c.gold, Enum.Material.Metal)
+		cylinder(f, "TurntableInlayTop", (rr - inlay.lineM) * 2, 0.004, Vector3.new(0, face + 0.004, 0), c.plate, Enum.Material.Metal)
+	end
 	-- The ceiling, dark, and steel beams across under it.
 	slab(f, "ThemeCeiling", Vector3.new(r.leftX, r.ceilingY, r.backZ), Vector3.new(r.splitX, r.ceilingY + 0.02, r.frontZ), c.ceiling)
 	for _, z in { -3.2, 0.6, 4.4 } do
@@ -997,10 +1031,49 @@ local function buildShowroom(f: Folder, t: GarageThemes.Theme)
 			bar("GlassMullion", at - half, at + half, r.floorY, r.ceilingY)
 		end
 	end
+	-- The polished floor's reflection of a glass wall (`gl.reflect`): the
+	-- outside upside down and blurred, fading from the wall's foot into the
+	-- room (tools/concepts/reflect.swift). The place is ShadowMap, where a
+	-- floor reflects only the sky; the concept's floor carries the glass's
+	-- light, and without it the floor was one dark field (2026-11-17).
+	local function reflection(a: Vector3, b: Vector3, image: string)
+		local rf = gl.reflect
+		if not rf then
+			return
+		end
+		local run = b - a
+		local len = run.Magnitude
+		local along = run.Unit
+		-- Into the room: the glass wall's outward, turned round.
+		local inward = -Vector3.new(along.Z, 0, -along.X)
+		local mid = (a + b) / 2 + inward * (rf.depthM / 2)
+		-- Its own axes: x along the wall as seen from the room, z into the
+		-- room, so the picture's top edge (the wall's foot) lies at the wall.
+		local x = Vector3.yAxis:Cross(inward)
+		local cf = CFrame.fromMatrix(Vector3.new(mid.X, top + 0.003, mid.Z), x, Vector3.yAxis, inward)
+		local p = part(f, "GlassReflection", Vector3.new(len, 0.004, rf.depthM), cf, c.floor)
+		p.Transparency = 1
+		local g = Instance.new("SurfaceGui")
+		g.Face = Enum.NormalId.Top
+		g.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+		g.CanvasSize = Vector2.new(1024, 320)
+		g.LightInfluence = 0
+		local im = Instance.new("ImageLabel")
+		im.BackgroundTransparency = 1
+		im.Size = UDim2.fromScale(1, 1)
+		im.Image = image
+		im.ImageTransparency = rf.clear
+		im.Parent = g
+		g.Parent = p
+	end
 	local corner = Vector3.new(r.leftX, 0, r.backZ)
 	-- (Left: outward is -X. Back: outward is -Z.)
 	glassWall(Vector3.new(r.leftX, 0, r.frontZ), corner)
 	glassWall(corner, Vector3.new(r.splitX, 0, r.backZ))
+	if gl.reflect then
+		reflection(Vector3.new(r.leftX, 0, r.frontZ), corner, gl.reflect.left)
+		reflection(corner, Vector3.new(r.splitX, 0, r.backZ), gl.reflect.back)
+	end
 
 	for _, pd in t.pendants or ({} :: { GarageThemes.Pendant }) do
 		pendant(f, pd, c)
@@ -1017,8 +1090,8 @@ local function buildShowroom(f: Folder, t: GarageThemes.Theme)
 	-- (Seen from the room, the left card's left is toward the front, +Z,
 	-- and the back card's left is toward the left wall, -X; the two meet
 	-- behind the corner.)
-	painting(out, "DesertLeft", Vector3.new(0.1, gl.heightM, gl.left.widthM), Vector3.new(r.leftX - far, midY, r.backZ - far + gl.left.widthM / 2), Enum.NormalId.Right, gl.left.tiles, c.sky)
-	painting(out, "DesertBack", Vector3.new(gl.back.widthM, gl.heightM, 0.1), Vector3.new(r.leftX - far + gl.back.widthM / 2, midY, r.backZ - far), Enum.NormalId.Back, gl.back.tiles, c.sky)
+	painting(out, "DesertLeft", Vector3.new(0.1, gl.heightM, gl.left.widthM), Vector3.new(r.leftX - far, midY, r.backZ - far + gl.left.widthM / 2), Enum.NormalId.Right, gl.left, c.sky)
+	painting(out, "DesertBack", Vector3.new(gl.back.widthM, gl.heightM, 0.1), Vector3.new(r.leftX - far + gl.back.widthM / 2, midY, r.backZ - far), Enum.NormalId.Back, gl.back, c.sky)
 	viewOnly = out
 end
 
@@ -1149,7 +1222,7 @@ local function applyEnv()
 	local sky = Lighting:FindFirstChildOfClass("Sky")
 	local saves = envSaved
 	if not saves then
-		local s: EnvSaved = { ambient = Lighting.Ambient }
+		local s: EnvSaved = { ambient = Lighting.Ambient, outdoor = Lighting.OutdoorAmbient }
 		if sky then
 			s.sky = {
 				SkyboxBk = sky.SkyboxBk,
@@ -1218,6 +1291,9 @@ local function applyEnv()
 		sky.CelestialBodiesShown = false
 	end
 	Lighting.Ambient = env.ambient
+	-- A look's own outdoor ambient, or the world's (T may come from one
+	-- that had one).
+	Lighting.OutdoorAmbient = env.outdoorAmbient or (saves :: EnvSaved).outdoor
 	local b = bloomEffect()
 	if b then
 		b.Intensity, b.Size, b.Threshold = env.bloom.intensity, env.bloom.size, env.bloom.threshold
@@ -1269,6 +1345,7 @@ local function clearEnv()
 	if s then
 		restoreSun(s)
 		Lighting.Ambient = s.ambient
+		Lighting.OutdoorAmbient = s.outdoor
 		local sky = Lighting:FindFirstChildOfClass("Sky")
 		if sky and s.sky then
 			for k, v in s.sky do

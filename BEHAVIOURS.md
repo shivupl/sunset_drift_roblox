@@ -270,3 +270,6 @@ Add to them whenever the engine surprises you, and correct them when one turns o
 | A feature was tuned before its feel was agreed, then removed. | Get the feel spec in the owner's words first; keep features revertible. |
 | Something was made so subtle it disappeared from the player's view. | Check the player's eye view whenever toning something down. |
 | A two-axis gradient fade silently did nothing. | Verify each effect in isolation; fall back to simple stepped geometry. |
+
+- **A SurfaceGui has a resolution of its own (2026-11-17).** One SurfaceGui spread across a 50 m wall drew its 1024-pixel images as a smear, sharp as the images were; a card per tile (one SurfaceGui each) shows the tile's own pixels. Split a large painted surface into cards of a tile each.
+- **A glass room is lit by OutdoorAmbient, not Ambient alone (2026-11-17).** Faces open to the sky take `Lighting.OutdoorAmbient`; the world's (128/110/100) flattened a white car in the showroom after Ambient was lowered. Set both, and put both back.

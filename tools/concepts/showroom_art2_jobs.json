@@ -1,0 +1,30 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "resolution": "2K",
+  "aspect_ratio": "21:9",
+  "refs_note": "REFERENCE IMAGE: image 1 shows the place and the painting style; take none of its interior, car or interface."
+ },
+ "jobs": [
+  {
+   "name": "outside2_left",
+   "what": "Showroom outside, second pass (the owner, 2026-11-17, of dealership F beside its concept: 'why does it looks so so bad ... keep going and trying differnt things until its 1:1 including the lighting'): the first pair was dusk violet behind the car and soft; the concept's glass is bright gold with the low sun in it: the LEFT wall, the sun in it",
+   "refs": [
+    "assets/generated/ui/screens/dealer2/dealer_F_turntable.png"
+   ],
+   "out": "assets/generated/ui/showroom/outside2_left.png",
+   "prompt": "Image 1 is a showroom whose glass walls look out on the desert at golden hour. Paint that desert alone as seen through its LEFT glass wall, the bright one in image 1: the low sun, a soft round warm-white disc with a gentle gold halo, sits just above the dune line about 60 percent of the way from the left edge; the sky round it is bright gold, warming to amber and peach, and only at the very top and the far left a soft dusty rose; never dark, never violet. Rolling golden sand dunes with clear ridges and long soft shadows reaching toward the viewer; six date palms standing singly and in a pair at different distances, the nearer ones taller, their fronds and trunks dark warm brown silhouettes against the bright sky, as image 1 has them.",
+   "style": "Output: one wide painted landscape, the backdrop a game's car showroom looks out on, in the same hand, light and colours as the desert seen through the glass in image 1. It is ONLY the landscape: no window frames, no glass, no building, no floor, no ceiling, no lamps, no car, no people, no road, no text, no logos, no user interface of any kind. The horizon is a level line 40 percent of the way up the picture from the bottom, at the same height all the way across, and the picture reads continuously from its left edge to its right edge. CRISP AND DETAILED, as a matte painting seen through clean glass: sharp palm fronds, clear dune ridges, fine sand texture; no blur, no haze over the whole, no lens flares, no sparkles, no light rays."
+  },
+  {
+   "name": "outside2_back",
+   "what": "Showroom outside, second pass (the owner, 2026-11-17, of dealership F beside its concept: 'why does it looks so so bad ... keep going and trying differnt things until its 1:1 including the lighting'): the first pair was dusk violet behind the car and soft; the concept's glass is bright gold with the low sun in it: the BACK wall, the sun just off its left edge",
+   "refs": [
+    "assets/generated/ui/screens/dealer2/dealer_F_turntable.png"
+   ],
+   "out": "assets/generated/ui/showroom/outside2_back.png",
+   "prompt": "Image 1 is a showroom whose glass walls look out on the desert at golden hour. Paint that desert alone as seen through its BACK glass wall, the one behind the car in image 1: the sun is just out of the picture beyond its LEFT edge, so the sky is brightest gold at the left edge, warming through amber and peach across the picture to a soft warm rose at the right and the top; never dark violet. Rolling golden sand dunes with clear ridges, lit from the left, their shadows falling to the right; seven date palms at different distances spread across the width, singly and in pairs, dark warm silhouettes, as image 1 has them; the far dunes fade gently into the warm sky.",
+   "style": "Output: one wide painted landscape, the backdrop a game's car showroom looks out on, in the same hand, light and colours as the desert seen through the glass in image 1. It is ONLY the landscape: no window frames, no glass, no building, no floor, no ceiling, no lamps, no car, no people, no road, no text, no logos, no user interface of any kind. The horizon is a level line 40 percent of the way up the picture from the bottom, at the same height all the way across, and the picture reads continuously from its left edge to its right edge. CRISP AND DETAILED, as a matte painting seen through clean glass: sharp palm fronds, clear dune ridges, fine sand texture; no blur, no haze over the whole, no lens flares, no sparkles, no light rays."
+  }
+ ]
+}

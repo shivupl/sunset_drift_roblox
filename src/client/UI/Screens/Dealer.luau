@@ -394,6 +394,7 @@ function Dealer.build(gui: ScreenGui, model: Model): View
 			height = cardH,
 			name = car.name,
 			image = car.image,
+			invert = true,
 		})
 		card.root.Name = "Car_" .. car.id
 		card.root.LayoutOrder = i

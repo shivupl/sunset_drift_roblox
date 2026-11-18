@@ -39,6 +39,11 @@ export type Props = {
 	-- picture stands (the owner, 2026-11-13: "there should be a + button
 	-- from where you can click and then browse other cars in a dealership").
 	plus: boolean?,
+	-- The picked card as the light block with dark words, SELECTED in its
+	-- top corner (the dealership, concept dealer_F_turntable; the owner,
+	-- 2026-11-17: "why does it looks so so bad ... until its 1:1"). The car
+	-- menu keeps its lighter pane in a gold outline.
+	invert: boolean?,
 }
 export type Card = {
 	root: Frame,
@@ -71,6 +76,10 @@ local GLASS = { idle = 0.1, picked = 0.04, lift = 0.2, edge = 0.62 }
 -- The pane's shade: solid at its foot, where the words are, a little
 -- clearer toward its top.
 local FALL = { top = 0.14, foot = 0 }
+-- The inverted picked card's cream (the concept's, read off its pixels) and
+-- how large SELECTED is, of the card's height.
+local CREAM = Color3.fromHex("#F4E8CC")
+local FLAG = 17 / 150
 
 function CarCard.new(parent: Instance?, props: Props): Card
 	local w, h = props.width, props.height
@@ -209,6 +218,21 @@ function CarCard.new(parent: Instance?, props: Props): Card
 	star.TextTruncate = Enum.TextTruncate.None
 	star.ZIndex = 4
 
+	-- SELECTED, in the top far corner of an inverted picked card.
+	local flag: TextLabel? = nil
+	if props.invert then
+		local f = Make.text(root, "Selected", "SELECTED", Theme.type.label, Theme.color.ink)
+		f.TextSize = math.max(9, px(FLAG))
+		f.AnchorPoint = Vector2.new(if rtl then 0 else 1, 0.5)
+		f.Position = UDim2.fromOffset(if rtl then leftAt(topY) + pad else w - rightAt(topY) - pad, topY)
+		f.Size = UDim2.fromOffset(math.floor(w * 0.6), tickS + 2)
+		f.TextXAlignment = if rtl then Enum.TextXAlignment.Left else Enum.TextXAlignment.Right
+		f.TextTruncate = Enum.TextTruncate.None
+		f.ZIndex = 4
+		f.Visible = false
+		flag = f
+	end
+
 	local focused = false
 	local last: State? = nil
 	local function paint()
@@ -217,10 +241,18 @@ function CarCard.new(parent: Instance?, props: Props): Card
 			return
 		end
 		local picked = s.picked
-		back.ImageColor3 = if picked then Theme.color.panel:Lerp(Theme.color.text, GLASS.lift) else Theme.color.panel
-		back.ImageTransparency = if picked then GLASS.picked else GLASS.idle
+		local light = picked and props.invert == true
+		back.ImageColor3 = if light then CREAM elseif picked then Theme.color.panel:Lerp(Theme.color.text, GLASS.lift) else Theme.color.panel
+		back.ImageTransparency = if light then 0 elseif picked then GLASS.picked else GLASS.idle
+		fall.Enabled = not light
 		edge.ImageColor3 = if picked and not focused then Theme.color.gold else Theme.color.text
 		edge.ImageTransparency = if picked or focused then 0 else GLASS.edge
+		name.TextColor3 = if light then Theme.color.ink else Theme.color.text
+		word.TextColor3 = if light then Theme.color.goldInk else Theme.color.gold
+		local f = flag
+		if f then
+			f.Visible = light
+		end
 		marks.Visible = s.owned
 		use.Visible = s.wordKind == "use"
 		use.Text = if s.wordKind == "use" then s.word else ""
