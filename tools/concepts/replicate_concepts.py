@@ -107,11 +107,18 @@ def request(method: str, url: str, tok: str, body: dict | None = None, wait: boo
         headers["Prefer"] = "wait=60"
     req = urllib.request.Request(url, method=method, headers=headers,
                                  data=json.dumps(body).encode() if body is not None else None)
-    try:
-        with urllib.request.urlopen(req, timeout=120) as r:
-            return json.loads(r.read())
-    except urllib.error.HTTPError as e:
-        raise RuntimeError(f"{method} {url}: {e.code} {e.read().decode(errors='replace')[:400]}") from None
+    for attempt in range(6):
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                return json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            if e.code == 429 and attempt < 5:
+                time.sleep(12 * (attempt + 1))  # rate limited: wait and send again
+                req = urllib.request.Request(url, method=method, headers=headers,
+                                             data=json.dumps(body).encode() if body is not None else None)
+                continue
+            raise RuntimeError(f"{method} {url}: {e.code} {e.read().decode(errors='replace')[:400]}") from None
+    raise RuntimeError(f"{method} {url}: still rate limited")
 
 
 def wait_for(pred: dict, name: str, tok: str) -> str:
@@ -180,6 +187,10 @@ def main() -> None:
     ap.add_argument("jobs")
     ap.add_argument("--only", nargs="*", help="job names to run")
     ap.add_argument("--dry-run", action="store_true", help="check refs and sizes, send nothing")
+    # The account rate-limits to about 6 requests a minute, burst 1 (seen 2026-11-12):
+    # a big round runs with --workers 1 --gap 12.
+    ap.add_argument("--workers", type=int, default=4, help="jobs at once")
+    ap.add_argument("--gap", type=float, default=0, help="seconds between job starts")
     a = ap.parse_args()
     spec = json.loads(Path(a.jobs).read_text())
     defaults, jobs = spec["defaults"], spec["jobs"]
@@ -193,8 +204,12 @@ def main() -> None:
         return
     tok = token()
     rows, failed = [], []
-    with futures.ThreadPoolExecutor(max_workers=4) as pool:
-        running = [pool.submit(run_job, j, defaults, tok) for j in jobs]
+    with futures.ThreadPoolExecutor(max_workers=a.workers) as pool:
+        running = []
+        for i, j in enumerate(jobs):
+            if i and a.gap:
+                time.sleep(a.gap)
+            running.append(pool.submit(run_job, j, defaults, tok))
         for f in futures.as_completed(running):
             try:
                 job, pid, model = f.result()

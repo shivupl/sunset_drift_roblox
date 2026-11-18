@@ -1,0 +1,274 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "resolution": "1K",
+  "aspect_ratio": "21:9",
+  "refs_note": "REFERENCE IMAGES are attached in the order the text below numbers them.",
+  "style": "Output: one polished in-game screenshot of 'Hajwala', a Roblox mobile game about Saudi highway drifting at sunset, on a landscape phone (wide 21:9 frame), finished like the menus of a top console racing game. Image 1 is the game as it looks now: keep its content, its words and what each control does.\n\nWHAT MAKES IT LOOK EXPENSIVE (apply all of it): one motivated key light with soft real shadows and contact shadows under every object; filmic tone mapping with deep clean blacks, no clipped whites and no muddy colour cast over the whole frame; reflections of the room in metal, glass and car paint, a clear-coat highlight on paint; ambient occlusion in corners; a gentle depth of field that keeps the subject crisp; fine surface detail (worn edges, brushed metal, fabric weave) at close range. Interface: crisp and calm on a strict grid with generous margins; panels are dark glass (#241B30, a soft top-to-bottom gradient, a 1 px light edge on top, a soft shadow under); ONE heavy italic condensed display face in capitals for titles, tabs and buttons, a plain sans for small text, bold condensed numerals for prices; colours: dusk #1A1423, cream text #FFF4E8, sand gold #E8B86D for prices and the picked thing, ONE sunset-orange #FF7A3D primary button per screen; buttons lean like parallelograms; selection is shown by inversion (a cream block with dark text), never a green ring.\n\nKEEP: Roblox's own controls at the top left (a round dark logo button and a dark rounded bar with three icons) exactly where image 1 has them, and the top row's title block with its back chevron at the left and the gold coin cash chip at the top right reading 2,000,000. RULES: no real car brands or badges on any car (the cars are the game's own: plain white or tan sedans and SUVs); no Arabic lettering anywhere you add (leave image 1's Arabic out rather than redraw it); no small grey descriptive blurbs, taglines or stats; no neon glow over everything, no sparkles, no lens flares, no light rays drawn for decoration; tap targets large enough for a thumb; everything must be buildable from rectangles, rounded corners, outlines, gradients, pictures and text."
+ },
+ "jobs": [
+  {
+   "name": "case_A",
+   "what": "Enhance round two (the owner, 2026-11-18: 'why does it look so much better in claude design ... enhance the entire ui ... make multiple variations of each'): case, take A",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/case_owner_card.png",
+    "assets/generated/ui/refs/case_handoff/proto_6_card.png",
+    "assets/generated/ui/refs/case_handoff/proto_3_open.png"
+   ],
+   "out": "assets/generated/ui/screens/enhance2/case_A.png",
+   "prompt": "THE PAGE: the free DAILY CASE opening. A red steel toolbox on a wooden workbench in a dark brick workshop under one hanging lamp; the lid is open and a car-paint swatch (a rounded card of glossy metallic paint) hovers above it; the result card at the right reads the item's name in big cream capitals (SILVER), its rarity word and chip (COMMON), and two buttons: EQUIP (cream) and COLLECT (orange). Image 1 is the game now: the whole frame is drowned in magenta, the latches glow white, the card is a flat grey slab with dim text. Images 2 and 3 are the same scene as the owner's design prototype renders it: that is the quality bar (its card: dark glass, crisp white title, the rarity in its colour beside a small filled chip; its light: dark room, the lamp's warm pool on the bench, purple light only from inside the box). Show the moment after the reveal.\n\nTAKE A, FAITHFUL: the same layout, camera and composition as image 1, element for element. Change only the finish: light, materials, shadows, tone and the polish of each panel and button, so the two pictures could be laid over each other."
+  },
+  {
+   "name": "case_B",
+   "what": "Enhance round two (the owner, 2026-11-18: 'why does it look so much better in claude design ... enhance the entire ui ... make multiple variations of each'): case, take B",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/case_owner_card.png",
+    "assets/generated/ui/refs/case_handoff/proto_6_card.png",
+    "assets/generated/ui/refs/case_handoff/proto_3_open.png"
+   ],
+   "out": "assets/generated/ui/screens/enhance2/case_B.png",
+   "prompt": "THE PAGE: the free DAILY CASE opening. A red steel toolbox on a wooden workbench in a dark brick workshop under one hanging lamp; the lid is open and a car-paint swatch (a rounded card of glossy metallic paint) hovers above it; the result card at the right reads the item's name in big cream capitals (SILVER), its rarity word and chip (COMMON), and two buttons: EQUIP (cream) and COLLECT (orange). Image 1 is the game now: the whole frame is drowned in magenta, the latches glow white, the card is a flat grey slab with dim text. Images 2 and 3 are the same scene as the owner's design prototype renders it: that is the quality bar (its card: dark glass, crisp white title, the rarity in its colour beside a small filled chip; its light: dark room, the lamp's warm pool on the bench, purple light only from inside the box). Show the moment after the reveal.\n\nTAKE B, CINEMATIC: the same elements as image 1, but the shot and the light pushed as far as a console racing game's menu would: a lower, longer-lens camera, a strong low sun or key light raking across the subject, rich warm-and-cool contrast, the interface tightened around the subject so the scene breathes."
+  },
+  {
+   "name": "case_C",
+   "what": "Enhance round two (the owner, 2026-11-18: 'why does it look so much better in claude design ... enhance the entire ui ... make multiple variations of each'): case, take C",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/case_owner_card.png",
+    "assets/generated/ui/refs/case_handoff/proto_6_card.png",
+    "assets/generated/ui/refs/case_handoff/proto_3_open.png"
+   ],
+   "out": "assets/generated/ui/screens/enhance2/case_C.png",
+   "prompt": "THE PAGE: the free DAILY CASE opening. A red steel toolbox on a wooden workbench in a dark brick workshop under one hanging lamp; the lid is open and a car-paint swatch (a rounded card of glossy metallic paint) hovers above it; the result card at the right reads the item's name in big cream capitals (SILVER), its rarity word and chip (COMMON), and two buttons: EQUIP (cream) and COLLECT (orange). Image 1 is the game now: the whole frame is drowned in magenta, the latches glow white, the card is a flat grey slab with dim text. Images 2 and 3 are the same scene as the owner's design prototype renders it: that is the quality bar (its card: dark glass, crisp white title, the rarity in its colour beside a small filled chip; its light: dark room, the lamp's warm pool on the bench, purple light only from inside the box). Show the moment after the reveal.\n\nTAKE C, BOLD: the same page and the same content, rearranged into a fresh layout that a top racing game might use for it (a different place for the list, the hero and the action), still with the top row as described."
+  },
+  {
+   "name": "store_today_A",
+   "what": "Enhance round two (the owner, 2026-11-18: 'why does it look so much better in claude design ... enhance the entire ui ... make multiple variations of each'): store_today, take A",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/owner_store_strip.png"
+   ],
+   "out": "assets/generated/ui/screens/enhance2/store_today_A.png",
+   "prompt": "THE PAGE: the store's TODAY tab, on one sideways rail. Left: this week's set banner (DESERT GOLD, the sedan in gold paint, the set's pieces as round icons, the price with its discount chip, the time left); under it the six daily drops as tall cards (a paint swatch, the name, the price in coins or R$); beside them the DAILY CASE card with the red toolbox, FREE and the orange OPEN TODAY'S CASE; the plates page begins at the right edge. Image 1 is the owner's phone (draw the game's screen only, not the phone).\n\nTAKE A, FAITHFUL: the same layout, camera and composition as image 1, element for element. Change only the finish: light, materials, shadows, tone and the polish of each panel and button, so the two pictures could be laid over each other."
+  },
+  {
+   "name": "store_today_B",
+   "what": "Enhance round two (the owner, 2026-11-18: 'why does it look so much better in claude design ... enhance the entire ui ... make multiple variations of each'): store_today, take B",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/owner_store_strip.png"
+   ],
+   "out": "assets/generated/ui/screens/enhance2/store_today_B.png",
+   "prompt": "THE PAGE: the store's TODAY tab, on one sideways rail. Left: this week's set banner (DESERT GOLD, the sedan in gold paint, the set's pieces as round icons, the price with its discount chip, the time left); under it the six daily drops as tall cards (a paint swatch, the name, the price in coins or R$); beside them the DAILY CASE card with the red toolbox, FREE and the orange OPEN TODAY'S CASE; the plates page begins at the right edge. Image 1 is the owner's phone (draw the game's screen only, not the phone).\n\nTAKE B, CINEMATIC: the same elements as image 1, but the shot and the light pushed as far as a console racing game's menu would: a lower, longer-lens camera, a strong low sun or key light raking across the subject, rich warm-and-cool contrast, the interface tightened around the subject so the scene breathes."
+  },
+  {
+   "name": "store_today_C",
+   "what": "Enhance round two (the owner, 2026-11-18: 'why does it look so much better in claude design ... enhance the entire ui ... make multiple variations of each'): store_today, take C",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/owner_store_strip.png"
+   ],
+   "out": "assets/generated/ui/screens/enhance2/store_today_C.png",
+   "prompt": "THE PAGE: the store's TODAY tab, on one sideways rail. Left: this week's set banner (DESERT GOLD, the sedan in gold paint, the set's pieces as round icons, the price with its discount chip, the time left); under it the six daily drops as tall cards (a paint swatch, the name, the price in coins or R$); beside them the DAILY CASE card with the red toolbox, FREE and the orange OPEN TODAY'S CASE; the plates page begins at the right edge. Image 1 is the owner's phone (draw the game's screen only, not the phone).\n\nTAKE C, BOLD: the same page and the same content, rearranged into a fresh layout that a top racing game might use for it (a different place for the list, the hero and the action), still with the top row as described."
+  },
+  {
+   "name": "store_plates_A",
+   "what": "Enhance round two (the owner, 2026-11-18: 'why does it look so much better in claude design ... enhance the entire ui ... make multiple variations of each'): store_plates, take A",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/built_store_strip_plates.jpg"
+   ],
+   "out": "assets/generated/ui/screens/enhance2/store_plates_A.png",
+   "prompt": "THE PAGE: the store's PLATES tab: region tabs (KSA, DUBAI, ABU DHABI, KUWAIT), a search box, the big plate preview at the left with its name ELB 6, a grid of plate cards with their price, and the orange BUY 500,000. Draw plates as plain white licence plates with Latin letters and numbers only.\n\nTAKE A, FAITHFUL: the same layout, camera and composition as image 1, element for element. Change only the finish: light, materials, shadows, tone and the polish of each panel and button, so the two pictures could be laid over each other."
+  },
+  {
+   "name": "store_plates_B",
+   "what": "Enhance round two (the owner, 2026-11-18: 'why does it look so much better in claude design ... enhance the entire ui ... make multiple variations of each'): store_plates, take B",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/built_store_strip_plates.jpg"
+   ],
+   "out": "assets/generated/ui/screens/enhance2/store_plates_B.png",
+   "prompt": "THE PAGE: the store's PLATES tab: region tabs (KSA, DUBAI, ABU DHABI, KUWAIT), a search box, the big plate preview at the left with its name ELB 6, a grid of plate cards with their price, and the orange BUY 500,000. Draw plates as plain white licence plates with Latin letters and numbers only.\n\nTAKE B, CINEMATIC: the same elements as image 1, but the shot and the light pushed as far as a console racing game's menu would: a lower, longer-lens camera, a strong low sun or key light raking across the subject, rich warm-and-cool contrast, the interface tightened around the subject so the scene breathes."
+  },
+  {
+   "name": "store_plates_C",
+   "what": "Enhance round two (the owner, 2026-11-18: 'why does it look so much better in claude design ... enhance the entire ui ... make multiple variations of each'): store_plates, take C",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/built_store_strip_plates.jpg"
+   ],
+   "out": "assets/generated/ui/screens/enhance2/store_plates_C.png",
+   "prompt": "THE PAGE: the store's PLATES tab: region tabs (KSA, DUBAI, ABU DHABI, KUWAIT), a search box, the big plate preview at the left with its name ELB 6, a grid of plate cards with their price, and the orange BUY 500,000. Draw plates as plain white licence plates with Latin letters and numbers only.\n\nTAKE C, BOLD: the same page and the same content, rearranged into a fresh layout that a top racing game might use for it (a different place for the list, the hero and the action), still with the top row as described."
+  },
+  {
+   "name": "store_passes_A",
+   "what": "Enhance round two (the owner, 2026-11-18: 'why does it look so much better in claude design ... enhance the entire ui ... make multiple variations of each'): store_passes, take A",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/store_passes_now.jpg"
+   ],
+   "out": "assets/generated/ui/screens/enhance2/store_passes_A.png",
+   "prompt": "THE PAGE: the store's PASSES tab: two pass cards side by side, 2x CASH (a drifting sedan in smoke, one benefit line, R$ 129, the orange BUY R$ 129) and VIP (a gold-lit sedan, four short benefit lines with small icons, R$ 449).\n\nTAKE A, FAITHFUL: the same layout, camera and composition as image 1, element for element. Change only the finish: light, materials, shadows, tone and the polish of each panel and button, so the two pictures could be laid over each other."
+  },
+  {
+   "name": "store_passes_B",
+   "what": "Enhance round two (the owner, 2026-11-18: 'why does it look so much better in claude design ... enhance the entire ui ... make multiple variations of each'): store_passes, take B",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/store_passes_now.jpg"
+   ],
+   "out": "assets/generated/ui/screens/enhance2/store_passes_B.png",
+   "prompt": "THE PAGE: the store's PASSES tab: two pass cards side by side, 2x CASH (a drifting sedan in smoke, one benefit line, R$ 129, the orange BUY R$ 129) and VIP (a gold-lit sedan, four short benefit lines with small icons, R$ 449).\n\nTAKE B, CINEMATIC: the same elements as image 1, but the shot and the light pushed as far as a console racing game's menu would: a lower, longer-lens camera, a strong low sun or key light raking across the subject, rich warm-and-cool contrast, the interface tightened around the subject so the scene breathes."
+  },
+  {
+   "name": "store_passes_C",
+   "what": "Enhance round two (the owner, 2026-11-18: 'why does it look so much better in claude design ... enhance the entire ui ... make multiple variations of each'): store_passes, take C",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/store_passes_now.jpg"
+   ],
+   "out": "assets/generated/ui/screens/enhance2/store_passes_C.png",
+   "prompt": "THE PAGE: the store's PASSES tab: two pass cards side by side, 2x CASH (a drifting sedan in smoke, one benefit line, R$ 129, the orange BUY R$ 129) and VIP (a gold-lit sedan, four short benefit lines with small icons, R$ 449).\n\nTAKE C, BOLD: the same page and the same content, rearranged into a fresh layout that a top racing game might use for it (a different place for the list, the hero and the action), still with the top row as described."
+  },
+  {
+   "name": "cars_A",
+   "what": "Enhance round two (the owner, 2026-11-18: 'why does it look so much better in claude design ... enhance the entire ui ... make multiple variations of each'): cars, take A",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/built_cars_road.jpg"
+   ],
+   "out": "assets/generated/ui/screens/enhance2/cars_A.png",
+   "prompt": "THE PAGE: the car menu: the picked car (SONATTA, a white family sedan) large on a turntable on a desert road at sunset, its name huge, its drive chip FWD, a star, IN USE; filters ALL RWD FWD AWD and a star; CUSTOMIZE (cream) and RESPAWN (orange); a strip of car cards along the bottom with names and prices.\n\nTAKE A, FAITHFUL: the same layout, camera and composition as image 1, element for element. Change only the finish: light, materials, shadows, tone and the polish of each panel and button, so the two pictures could be laid over each other."
+  },
+  {
+   "name": "cars_B",
+   "what": "Enhance round two (the owner, 2026-11-18: 'why does it look so much better in claude design ... enhance the entire ui ... make multiple variations of each'): cars, take B",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/built_cars_road.jpg"
+   ],
+   "out": "assets/generated/ui/screens/enhance2/cars_B.png",
+   "prompt": "THE PAGE: the car menu: the picked car (SONATTA, a white family sedan) large on a turntable on a desert road at sunset, its name huge, its drive chip FWD, a star, IN USE; filters ALL RWD FWD AWD and a star; CUSTOMIZE (cream) and RESPAWN (orange); a strip of car cards along the bottom with names and prices.\n\nTAKE B, CINEMATIC: the same elements as image 1, but the shot and the light pushed as far as a console racing game's menu would: a lower, longer-lens camera, a strong low sun or key light raking across the subject, rich warm-and-cool contrast, the interface tightened around the subject so the scene breathes."
+  },
+  {
+   "name": "cars_C",
+   "what": "Enhance round two (the owner, 2026-11-18: 'why does it look so much better in claude design ... enhance the entire ui ... make multiple variations of each'): cars, take C",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/built_cars_road.jpg"
+   ],
+   "out": "assets/generated/ui/screens/enhance2/cars_C.png",
+   "prompt": "THE PAGE: the car menu: the picked car (SONATTA, a white family sedan) large on a turntable on a desert road at sunset, its name huge, its drive chip FWD, a star, IN USE; filters ALL RWD FWD AWD and a star; CUSTOMIZE (cream) and RESPAWN (orange); a strip of car cards along the bottom with names and prices.\n\nTAKE C, BOLD: the same page and the same content, rearranged into a fresh layout that a top racing game might use for it (a different place for the list, the hero and the action), still with the top row as described."
+  },
+  {
+   "name": "dealership_A",
+   "what": "Enhance round two (the owner, 2026-11-18: 'why does it look so much better in claude design ... enhance the entire ui ... make multiple variations of each'): dealership, take A",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/dealer2_floor_front.jpg"
+   ],
+   "out": "assets/generated/ui/screens/enhance2/dealership_A.png",
+   "prompt": "THE PAGE: the dealership showroom: a white SUV (BATROL) on a round turntable in a glass showroom with the desert sunset outside, its name huge at the right, AWD, the price 250,000 and the orange BUY 250,000, a drag-to-turn arc under the car, a strip of other cars to buy along the bottom.\n\nTAKE A, FAITHFUL: the same layout, camera and composition as image 1, element for element. Change only the finish: light, materials, shadows, tone and the polish of each panel and button, so the two pictures could be laid over each other."
+  },
+  {
+   "name": "dealership_B",
+   "what": "Enhance round two (the owner, 2026-11-18: 'why does it look so much better in claude design ... enhance the entire ui ... make multiple variations of each'): dealership, take B",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/dealer2_floor_front.jpg"
+   ],
+   "out": "assets/generated/ui/screens/enhance2/dealership_B.png",
+   "prompt": "THE PAGE: the dealership showroom: a white SUV (BATROL) on a round turntable in a glass showroom with the desert sunset outside, its name huge at the right, AWD, the price 250,000 and the orange BUY 250,000, a drag-to-turn arc under the car, a strip of other cars to buy along the bottom.\n\nTAKE B, CINEMATIC: the same elements as image 1, but the shot and the light pushed as far as a console racing game's menu would: a lower, longer-lens camera, a strong low sun or key light raking across the subject, rich warm-and-cool contrast, the interface tightened around the subject so the scene breathes."
+  },
+  {
+   "name": "dealership_C",
+   "what": "Enhance round two (the owner, 2026-11-18: 'why does it look so much better in claude design ... enhance the entire ui ... make multiple variations of each'): dealership, take C",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/dealer2_floor_front.jpg"
+   ],
+   "out": "assets/generated/ui/screens/enhance2/dealership_C.png",
+   "prompt": "THE PAGE: the dealership showroom: a white SUV (BATROL) on a round turntable in a glass showroom with the desert sunset outside, its name huge at the right, AWD, the price 250,000 and the orange BUY 250,000, a drag-to-turn arc under the car, a strip of other cars to buy along the bottom.\n\nTAKE C, BOLD: the same page and the same content, rearranged into a fresh layout that a top racing game might use for it (a different place for the list, the hero and the action), still with the top row as described."
+  },
+  {
+   "name": "garage_A",
+   "what": "Enhance round two (the owner, 2026-11-18: 'why does it look so much better in claude design ... enhance the entire ui ... make multiple variations of each'): garage, take A",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/garage_thumbs.jpg",
+    "assets/generated/ui/refs/current/emu/built_garage_sundown_wheel.jpg"
+   ],
+   "out": "assets/generated/ui/screens/enhance2/garage_A.png",
+   "prompt": "THE PAGE: the garage (customization): the player's white sedan (KAMRI) on a turntable in a brick workshop bay with evening light through open doors; at the left a column of category tiles (MY CARS, PAINT, WHEELS, PLATES, LIGHTS, SUN STRIPS, EXHAUST); at the right a list for the open category with tabs (COLOUR, FINISH, TINT) and rows (a round swatch, the name, the price), the fitted row shown by inversion; REV and ON YOUR CAR at the bottom. Image 2 is the same garage on the WHEELS category.\n\nTAKE A, FAITHFUL: the same layout, camera and composition as image 1, element for element. Change only the finish: light, materials, shadows, tone and the polish of each panel and button, so the two pictures could be laid over each other."
+  },
+  {
+   "name": "garage_B",
+   "what": "Enhance round two (the owner, 2026-11-18: 'why does it look so much better in claude design ... enhance the entire ui ... make multiple variations of each'): garage, take B",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/garage_thumbs.jpg",
+    "assets/generated/ui/refs/current/emu/built_garage_sundown_wheel.jpg"
+   ],
+   "out": "assets/generated/ui/screens/enhance2/garage_B.png",
+   "prompt": "THE PAGE: the garage (customization): the player's white sedan (KAMRI) on a turntable in a brick workshop bay with evening light through open doors; at the left a column of category tiles (MY CARS, PAINT, WHEELS, PLATES, LIGHTS, SUN STRIPS, EXHAUST); at the right a list for the open category with tabs (COLOUR, FINISH, TINT) and rows (a round swatch, the name, the price), the fitted row shown by inversion; REV and ON YOUR CAR at the bottom. Image 2 is the same garage on the WHEELS category.\n\nTAKE B, CINEMATIC: the same elements as image 1, but the shot and the light pushed as far as a console racing game's menu would: a lower, longer-lens camera, a strong low sun or key light raking across the subject, rich warm-and-cool contrast, the interface tightened around the subject so the scene breathes."
+  },
+  {
+   "name": "garage_C",
+   "what": "Enhance round two (the owner, 2026-11-18: 'why does it look so much better in claude design ... enhance the entire ui ... make multiple variations of each'): garage, take C",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/garage_thumbs.jpg",
+    "assets/generated/ui/refs/current/emu/built_garage_sundown_wheel.jpg"
+   ],
+   "out": "assets/generated/ui/screens/enhance2/garage_C.png",
+   "prompt": "THE PAGE: the garage (customization): the player's white sedan (KAMRI) on a turntable in a brick workshop bay with evening light through open doors; at the left a column of category tiles (MY CARS, PAINT, WHEELS, PLATES, LIGHTS, SUN STRIPS, EXHAUST); at the right a list for the open category with tabs (COLOUR, FINISH, TINT) and rows (a round swatch, the name, the price), the fitted row shown by inversion; REV and ON YOUR CAR at the bottom. Image 2 is the same garage on the WHEELS category.\n\nTAKE C, BOLD: the same page and the same content, rearranged into a fresh layout that a top racing game might use for it (a different place for the list, the hero and the action), still with the top row as described."
+  },
+  {
+   "name": "mycars_A",
+   "what": "Enhance round two (the owner, 2026-11-18: 'why does it look so much better in claude design ... enhance the entire ui ... make multiple variations of each'): mycars, take A",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/built_mycars.jpg"
+   ],
+   "out": "assets/generated/ui/screens/enhance2/mycars_A.png",
+   "prompt": "THE PAGE: MY CARS: the player's own car (AKORD) large on the road at sunset with its name, drive chip and IN USE; CUSTOMIZE and RESPAWN; the strip at the bottom holds the owned car's card and a + DEALERSHIP card that leads to cars for sale.\n\nTAKE A, FAITHFUL: the same layout, camera and composition as image 1, element for element. Change only the finish: light, materials, shadows, tone and the polish of each panel and button, so the two pictures could be laid over each other."
+  },
+  {
+   "name": "mycars_B",
+   "what": "Enhance round two (the owner, 2026-11-18: 'why does it look so much better in claude design ... enhance the entire ui ... make multiple variations of each'): mycars, take B",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/built_mycars.jpg"
+   ],
+   "out": "assets/generated/ui/screens/enhance2/mycars_B.png",
+   "prompt": "THE PAGE: MY CARS: the player's own car (AKORD) large on the road at sunset with its name, drive chip and IN USE; CUSTOMIZE and RESPAWN; the strip at the bottom holds the owned car's card and a + DEALERSHIP card that leads to cars for sale.\n\nTAKE B, CINEMATIC: the same elements as image 1, but the shot and the light pushed as far as a console racing game's menu would: a lower, longer-lens camera, a strong low sun or key light raking across the subject, rich warm-and-cool contrast, the interface tightened around the subject so the scene breathes."
+  },
+  {
+   "name": "mycars_C",
+   "what": "Enhance round two (the owner, 2026-11-18: 'why does it look so much better in claude design ... enhance the entire ui ... make multiple variations of each'): mycars, take C",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/built_mycars.jpg"
+   ],
+   "out": "assets/generated/ui/screens/enhance2/mycars_C.png",
+   "prompt": "THE PAGE: MY CARS: the player's own car (AKORD) large on the road at sunset with its name, drive chip and IN USE; CUSTOMIZE and RESPAWN; the strip at the bottom holds the owned car's card and a + DEALERSHIP card that leads to cars for sale.\n\nTAKE C, BOLD: the same page and the same content, rearranged into a fresh layout that a top racing game might use for it (a different place for the list, the hero and the action), still with the top row as described."
+  },
+  {
+   "name": "settings_A",
+   "what": "Enhance round two (the owner, 2026-11-18: 'why does it look so much better in claude design ... enhance the entire ui ... make multiple variations of each'): settings, take A",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/settings_after.jpg"
+   ],
+   "out": "assets/generated/ui/screens/enhance2/settings_A.png",
+   "prompt": "THE PAGE: SETTINGS over the live game: time of day as two picture cards (Sunset, Night), the speedometer style as three gauge cards, and choice rows for CAMERA (CHASE, CLOSE, FAR, DRIVER), SPEEDOMETER (BARS, DIAL, ARC), WHEEL TURN (REAL, HALF, QUARTER) and HUD LAYOUT; the picked choice in each row shown by inversion.\n\nTAKE A, FAITHFUL: the same layout, camera and composition as image 1, element for element. Change only the finish: light, materials, shadows, tone and the polish of each panel and button, so the two pictures could be laid over each other."
+  },
+  {
+   "name": "settings_B",
+   "what": "Enhance round two (the owner, 2026-11-18: 'why does it look so much better in claude design ... enhance the entire ui ... make multiple variations of each'): settings, take B",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/settings_after.jpg"
+   ],
+   "out": "assets/generated/ui/screens/enhance2/settings_B.png",
+   "prompt": "THE PAGE: SETTINGS over the live game: time of day as two picture cards (Sunset, Night), the speedometer style as three gauge cards, and choice rows for CAMERA (CHASE, CLOSE, FAR, DRIVER), SPEEDOMETER (BARS, DIAL, ARC), WHEEL TURN (REAL, HALF, QUARTER) and HUD LAYOUT; the picked choice in each row shown by inversion.\n\nTAKE B, CINEMATIC: the same elements as image 1, but the shot and the light pushed as far as a console racing game's menu would: a lower, longer-lens camera, a strong low sun or key light raking across the subject, rich warm-and-cool contrast, the interface tightened around the subject so the scene breathes."
+  },
+  {
+   "name": "settings_C",
+   "what": "Enhance round two (the owner, 2026-11-18: 'why does it look so much better in claude design ... enhance the entire ui ... make multiple variations of each'): settings, take C",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/settings_after.jpg"
+   ],
+   "out": "assets/generated/ui/screens/enhance2/settings_C.png",
+   "prompt": "THE PAGE: SETTINGS over the live game: time of day as two picture cards (Sunset, Night), the speedometer style as three gauge cards, and choice rows for CAMERA (CHASE, CLOSE, FAR, DRIVER), SPEEDOMETER (BARS, DIAL, ARC), WHEEL TURN (REAL, HALF, QUARTER) and HUD LAYOUT; the picked choice in each row shown by inversion.\n\nTAKE C, BOLD: the same page and the same content, rearranged into a fresh layout that a top racing game might use for it (a different place for the list, the hero and the action), still with the top row as described."
+  },
+  {
+   "name": "case_D",
+   "what": "Enhance round two (the owner, 2026-11-18: 'why does it look so much better in claude design ... enhance the entire ui ... make multiple variations of each'): case, take D (warm workshop)",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/case_owner_card.png",
+    "assets/generated/ui/refs/case_handoff/proto_6_card.png",
+    "assets/generated/ui/refs/case_handoff/proto_3_open.png"
+   ],
+   "out": "assets/generated/ui/screens/enhance2/case_D.png",
+   "prompt": "THE PAGE: the free DAILY CASE opening. A red steel toolbox on a wooden workbench in a dark brick workshop under one hanging lamp; the lid is open and a car-paint swatch (a rounded card of glossy metallic paint) hovers above it; the result card at the right reads the item's name in big cream capitals (SILVER), its rarity word and chip (COMMON), and two buttons: EQUIP (cream) and COLLECT (orange). Image 1 is the game now: the whole frame is drowned in magenta, the latches glow white, the card is a flat grey slab with dim text. Images 2 and 3 are the same scene as the owner's design prototype renders it: that is the quality bar (its card: dark glass, crisp white title, the rarity in its colour beside a small filled chip; its light: dark room, the lamp's warm pool on the bench, purple light only from inside the box). Show the moment after the reveal.\n\nTAKE D, WARM WORKSHOP: the same scene and card, but lit as the game's sunset world: warm tungsten lamp light and the last orange daylight through a small high window, cool blue in the shadows, and the reveal coloured by the item's own rarity (grey-silver light for COMMON) instead of a fixed purple; nothing magenta."
+  }
+ ]
+}
