@@ -20,6 +20,7 @@
 -- announceTier is told to every client (CaseAnnounce) with the player's name
 -- and plate.
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Cases = require(Shared:WaitForChild("Cases"))
@@ -58,6 +59,9 @@ local function owns(p: any, id: string): boolean
 	return CosmeticsConfig.isStock(id) or table.find(p.cosmetics, id) ~= nil
 end
 
+-- CaseConfig.unlimitedInStudio: every open is today's first.
+local UNLIMITED = CaseConfig.unlimitedInStudio and RunService:IsStudio()
+
 local function open(player: Player): Reply
 	local today = Cases.day(CaseService.now())
 	local u1, u2 = rng:NextNumber(), rng:NextNumber()
@@ -65,6 +69,10 @@ local function open(player: Player): Reply
 	local result: Reply = { status = "claimed" }
 	local outcome = Economy.transact(player, function(p: any): boolean
 		local ok, st = Cases.claim(p.case, today)
+		if UNLIMITED then
+			-- Rolled on the next streak day's odds; nothing about the day kept.
+			ok, st = true, { streak = p.case.streak + 1, last = p.case.last, grace = p.case.grace }
+		end
 		if not ok then
 			return false
 		end
@@ -73,7 +81,9 @@ local function open(player: Player): Reply
 		if not id then
 			return false
 		end
-		p.case = st
+		if not UNLIMITED then
+			p.case = st
+		end
 		local dup = owns(p, id)
 		local scrap = 0
 		if dup then

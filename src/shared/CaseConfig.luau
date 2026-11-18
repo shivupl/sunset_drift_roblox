@@ -41,6 +41,13 @@ CaseConfig.floorTier = "rare"
 -- The day turns at midnight in Riyadh.
 CaseConfig.resetUtcOffsetHours = 3
 
+-- Testing (the owner, 2026-11-18: "for testing purposes make the daily cases
+-- unlimited"): in Studio the free case opens as often as you like. The day is
+-- not marked as claimed and the streak does not move, so OPEN stays ready;
+-- the roll, the grant and the scrap are as ever. Studio only: a live server
+-- keeps one a day whatever this says. false brings the limit back to Studio.
+CaseConfig.unlimitedInStudio = true
+
 -- A duplicate's scrap by tier, and crafting a chosen item costs this many
 -- duplicates of its tier (the guide: "10 duplicates -> 1 chosen Rare").
 CaseConfig.scrap = { common = 5, uncommon = 15, rare = 50, epic = 150, legendary = 500 } :: { [string]: number }
