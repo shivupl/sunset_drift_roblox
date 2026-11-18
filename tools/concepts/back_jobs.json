@@ -1,0 +1,82 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "resolution": "1K",
+  "aspect_ratio": "21:9",
+  "refs_note": "REFERENCE IMAGES are attached in the order the text below numbers them."
+ },
+ "jobs": [
+  {
+   "name": "back_A_round",
+   "what": "Back button placements, round two (the owner, 2026-11-17, of corner/tab/title: 'need more/better variations'): a round icon button under Roblox's logo",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/seq3_pick_left.jpg",
+    "assets/generated/ui/refs/current/emu/owner_plate_step.png",
+    "assets/generated/ui/screens/seq/seq_B_pick.png"
+   ],
+   "out": "assets/generated/ui/screens/back/back_A_round.png",
+   "prompt": "Image 1 is this screen as it now runs in the game. ADD ONE THING, the way back to the previous step: a round button exactly the size of Roblox's round logo button, directly under it at the top left with the same gap as between Roblox's two controls, made of the smoked dusk-violet glass with a thin sand-gold rim, holding one bold cream left-pointing chevron. No words on it.",
+   "style": "Output: one polished UI screenshot of 'Hajwala', a mobile game about Saudi highway drifting at sunset, on a landscape phone, with the finish of a top console racing game's menus: sharp and readable. This is an EDIT of image 1: keep image 1's scene, light, the white sedan, the glass pane with its four country cards, its PICK A COUNTRY tab and its faded orange ROLL button exactly as they are, pixel for pixel where nothing is said to change. Image 2 is the owner's phone showing this same screen: draw Roblox's own controls exactly as image 2 shows them at the top left (a round dark logo button and a dark rounded bar with three icons), and the slanted dark title block ROLL YOUR FIRST PLATE with its small gold Arabic as image 2 has it, but WITHOUT the small arrow before the title's words. Image 3 is the picked design frame for this screen: the standard for finish. THE LOOK: smoked dusk-violet glass with a lighter top and darker foot and a thin sand-gold hairline along top edges; shapes lean, every slanted side parallel; rounded corners; lettering bold condensed italic capitals in warm cream; what is picked is a warm cream block with dark lettering. RULES: no neon, no sparkles, no lens flares, no glowing outlines; no small descriptive text or hints beyond the words named; no Arabic beyond image 2's title; no real car makes, badges or logos; the ROLL button stays the only orange on the screen; nothing overlaps anything else or is cut by the screen's edge; no phone bezel, the image is the screen itself, edge to edge. Never write colour names, rules or annotations as text in the image."
+  },
+  {
+   "name": "back_B_steps",
+   "what": "Back button placements, round two (the owner, 2026-11-17, of corner/tab/title: 'need more/better variations'): a two-step track hanging under the title: CAR then PLATE",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/seq3_pick_left.jpg",
+    "assets/generated/ui/refs/current/emu/owner_plate_step.png",
+    "assets/generated/ui/screens/seq/seq_B_pick.png"
+   ],
+   "out": "assets/generated/ui/screens/back/back_B_steps.png",
+   "prompt": "Image 1 is this screen as it now runs in the game. ADD ONE THING, the way back to the previous step: hanging from the foot of the title block, centred under it, a short slim slanted glass strip showing the welcome's two steps as a track: on its left a small cream left chevron and the word CAR in dim cream, a short sand-gold line joining it to a small sand-gold dot, and on its right the word PLATE in bright cream, marking it as the current step. The strip is about a third of the title block's width and half its height.",
+   "style": "Output: one polished UI screenshot of 'Hajwala', a mobile game about Saudi highway drifting at sunset, on a landscape phone, with the finish of a top console racing game's menus: sharp and readable. This is an EDIT of image 1: keep image 1's scene, light, the white sedan, the glass pane with its four country cards, its PICK A COUNTRY tab and its faded orange ROLL button exactly as they are, pixel for pixel where nothing is said to change. Image 2 is the owner's phone showing this same screen: draw Roblox's own controls exactly as image 2 shows them at the top left (a round dark logo button and a dark rounded bar with three icons), and the slanted dark title block ROLL YOUR FIRST PLATE with its small gold Arabic as image 2 has it, but WITHOUT the small arrow before the title's words. Image 3 is the picked design frame for this screen: the standard for finish. THE LOOK: smoked dusk-violet glass with a lighter top and darker foot and a thin sand-gold hairline along top edges; shapes lean, every slanted side parallel; rounded corners; lettering bold condensed italic capitals in warm cream; what is picked is a warm cream block with dark lettering. RULES: no neon, no sparkles, no lens flares, no glowing outlines; no small descriptive text or hints beyond the words named; no Arabic beyond image 2's title; no real car makes, badges or logos; the ROLL button stays the only orange on the screen; nothing overlaps anything else or is cut by the screen's edge; no phone bezel, the image is the screen itself, edge to edge. Never write colour names, rules or annotations as text in the image."
+  },
+  {
+   "name": "back_C_change_car",
+   "what": "Back button placements, round two (the owner, 2026-11-17, of corner/tab/title: 'need more/better variations'): a CHANGE CAR chip with a small picture of the car",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/seq3_pick_left.jpg",
+    "assets/generated/ui/refs/current/emu/owner_plate_step.png",
+    "assets/generated/ui/screens/seq/seq_B_pick.png"
+   ],
+   "out": "assets/generated/ui/screens/back/back_C_change_car.png",
+   "prompt": "Image 1 is this screen as it now runs in the game. ADD ONE THING, the way back to the previous step: at the top left, under Roblox's two controls and aligned with their left edge, a slanted smoked-glass chip as tall as Roblox's controls holding, from left to right, a small cream left chevron, a small side-view picture of the same white sedan as on the road, and the words CHANGE CAR in cream italic capitals.",
+   "style": "Output: one polished UI screenshot of 'Hajwala', a mobile game about Saudi highway drifting at sunset, on a landscape phone, with the finish of a top console racing game's menus: sharp and readable. This is an EDIT of image 1: keep image 1's scene, light, the white sedan, the glass pane with its four country cards, its PICK A COUNTRY tab and its faded orange ROLL button exactly as they are, pixel for pixel where nothing is said to change. Image 2 is the owner's phone showing this same screen: draw Roblox's own controls exactly as image 2 shows them at the top left (a round dark logo button and a dark rounded bar with three icons), and the slanted dark title block ROLL YOUR FIRST PLATE with its small gold Arabic as image 2 has it, but WITHOUT the small arrow before the title's words. Image 3 is the picked design frame for this screen: the standard for finish. THE LOOK: smoked dusk-violet glass with a lighter top and darker foot and a thin sand-gold hairline along top edges; shapes lean, every slanted side parallel; rounded corners; lettering bold condensed italic capitals in warm cream; what is picked is a warm cream block with dark lettering. RULES: no neon, no sparkles, no lens flares, no glowing outlines; no small descriptive text or hints beyond the words named; no Arabic beyond image 2's title; no real car makes, badges or logos; the ROLL button stays the only orange on the screen; nothing overlaps anything else or is cut by the screen's edge; no phone bezel, the image is the screen itself, edge to edge. Never write colour names, rules or annotations as text in the image."
+  },
+  {
+   "name": "back_D_pane_tab",
+   "what": "Back button placements, round two (the owner, 2026-11-17, of corner/tab/title: 'need more/better variations'): a pull tab on the pane's left edge",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/seq3_pick_left.jpg",
+    "assets/generated/ui/refs/current/emu/owner_plate_step.png",
+    "assets/generated/ui/screens/seq/seq_B_pick.png"
+   ],
+   "out": "assets/generated/ui/screens/back/back_D_pane_tab.png",
+   "prompt": "Image 1 is this screen as it now runs in the game. ADD ONE THING, the way back to the previous step: on the glass pane's left slanted edge, at its middle height, a narrow tab sticks out to the left from behind the pane like a folder tab, in the same smoked glass with a sand-gold hairline, holding a bold cream left chevron above the word CARS written in small cream capitals turned to read upward along the tab.",
+   "style": "Output: one polished UI screenshot of 'Hajwala', a mobile game about Saudi highway drifting at sunset, on a landscape phone, with the finish of a top console racing game's menus: sharp and readable. This is an EDIT of image 1: keep image 1's scene, light, the white sedan, the glass pane with its four country cards, its PICK A COUNTRY tab and its faded orange ROLL button exactly as they are, pixel for pixel where nothing is said to change. Image 2 is the owner's phone showing this same screen: draw Roblox's own controls exactly as image 2 shows them at the top left (a round dark logo button and a dark rounded bar with three icons), and the slanted dark title block ROLL YOUR FIRST PLATE with its small gold Arabic as image 2 has it, but WITHOUT the small arrow before the title's words. Image 3 is the picked design frame for this screen: the standard for finish. THE LOOK: smoked dusk-violet glass with a lighter top and darker foot and a thin sand-gold hairline along top edges; shapes lean, every slanted side parallel; rounded corners; lettering bold condensed italic capitals in warm cream; what is picked is a warm cream block with dark lettering. RULES: no neon, no sparkles, no lens flares, no glowing outlines; no small descriptive text or hints beyond the words named; no Arabic beyond image 2's title; no real car makes, badges or logos; the ROLL button stays the only orange on the screen; nothing overlaps anything else or is cut by the screen's edge; no phone bezel, the image is the screen itself, edge to edge. Never write colour names, rules or annotations as text in the image."
+  },
+  {
+   "name": "back_E_under_car",
+   "what": "Back button placements, round two (the owner, 2026-11-17, of corner/tab/title: 'need more/better variations'): a quiet CHANGE CAR button under the car",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/seq3_pick_left.jpg",
+    "assets/generated/ui/refs/current/emu/owner_plate_step.png",
+    "assets/generated/ui/screens/seq/seq_B_pick.png"
+   ],
+   "out": "assets/generated/ui/screens/back/back_E_under_car.png",
+   "prompt": "Image 1 is this screen as it now runs in the game. ADD ONE THING, the way back to the previous step: at the bottom right of the screen, under the white sedan on the road, a slanted smoked dusk-violet glass button with a thin sand-gold hairline, the same height as the ROLL button, reading CHANGE CAR in cream italic capitals with a small left chevron before the words. It is dark glass, not orange.",
+   "style": "Output: one polished UI screenshot of 'Hajwala', a mobile game about Saudi highway drifting at sunset, on a landscape phone, with the finish of a top console racing game's menus: sharp and readable. This is an EDIT of image 1: keep image 1's scene, light, the white sedan, the glass pane with its four country cards, its PICK A COUNTRY tab and its faded orange ROLL button exactly as they are, pixel for pixel where nothing is said to change. Image 2 is the owner's phone showing this same screen: draw Roblox's own controls exactly as image 2 shows them at the top left (a round dark logo button and a dark rounded bar with three icons), and the slanted dark title block ROLL YOUR FIRST PLATE with its small gold Arabic as image 2 has it, but WITHOUT the small arrow before the title's words. Image 3 is the picked design frame for this screen: the standard for finish. THE LOOK: smoked dusk-violet glass with a lighter top and darker foot and a thin sand-gold hairline along top edges; shapes lean, every slanted side parallel; rounded corners; lettering bold condensed italic capitals in warm cream; what is picked is a warm cream block with dark lettering. RULES: no neon, no sparkles, no lens flares, no glowing outlines; no small descriptive text or hints beyond the words named; no Arabic beyond image 2's title; no real car makes, badges or logos; the ROLL button stays the only orange on the screen; nothing overlaps anything else or is cut by the screen's edge; no phone bezel, the image is the screen itself, edge to edge. Never write colour names, rules or annotations as text in the image."
+  },
+  {
+   "name": "back_F_roof_pin",
+   "what": "Back button placements, round two (the owner, 2026-11-17, of corner/tab/title: 'need more/better variations'): the car's roof pin comes back as the way to change it",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/seq3_pick_left.jpg",
+    "assets/generated/ui/refs/current/emu/owner_plate_step.png",
+    "assets/generated/ui/screens/seq/seq_B_pick.png"
+   ],
+   "out": "assets/generated/ui/screens/back/back_F_roof_pin.png",
+   "prompt": "Image 1 is this screen as it now runs in the game. ADD ONE THING, the way back to the previous step: over the white sedan's roof, as on the previous screen where each car had one, a small slanted name pin on a thin stem down to the roof: a dark smoked-glass block reading AKORD in cream italic capitals, and beside the name a small cream chip with a dark circular-arrows swap icon, so the pin reads as tap to change the car.",
+   "style": "Output: one polished UI screenshot of 'Hajwala', a mobile game about Saudi highway drifting at sunset, on a landscape phone, with the finish of a top console racing game's menus: sharp and readable. This is an EDIT of image 1: keep image 1's scene, light, the white sedan, the glass pane with its four country cards, its PICK A COUNTRY tab and its faded orange ROLL button exactly as they are, pixel for pixel where nothing is said to change. Image 2 is the owner's phone showing this same screen: draw Roblox's own controls exactly as image 2 shows them at the top left (a round dark logo button and a dark rounded bar with three icons), and the slanted dark title block ROLL YOUR FIRST PLATE with its small gold Arabic as image 2 has it, but WITHOUT the small arrow before the title's words. Image 3 is the picked design frame for this screen: the standard for finish. THE LOOK: smoked dusk-violet glass with a lighter top and darker foot and a thin sand-gold hairline along top edges; shapes lean, every slanted side parallel; rounded corners; lettering bold condensed italic capitals in warm cream; what is picked is a warm cream block with dark lettering. RULES: no neon, no sparkles, no lens flares, no glowing outlines; no small descriptive text or hints beyond the words named; no Arabic beyond image 2's title; no real car makes, badges or logos; the ROLL button stays the only orange on the screen; nothing overlaps anything else or is cut by the screen's edge; no phone bezel, the image is the screen itself, edge to edge. Never write colour names, rules or annotations as text in the image."
+  }
+ ]
+}

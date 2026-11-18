@@ -1,0 +1,90 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "resolution": "2K",
+  "aspect_ratio": "16:9",
+  "refs_note": "REFERENCE IMAGES are attached in the order the text below numbers them."
+ },
+ "jobs": [
+  {
+   "name": "uni_A_rail",
+   "what": "Top row uniformity ideas (the owner, 2026-11-17: 'generate ideas (images) for uniformity'): one glass rail on every screen",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/owner_top_row.png",
+    "assets/generated/ui/screens/enhance/topbar_tabs.png",
+    "assets/generated/ui/screens/enhance/topbar_rail.png",
+    "assets/generated/ui/refs/current/emu/hud_drive_now.jpg",
+    "assets/generated/ui/refs/current/emu/built_cars_road.jpg",
+    "assets/generated/ui/refs/current/emu/built_today_polish.jpg",
+    "assets/generated/ui/refs/current/emu/garage_thumbs.jpg"
+   ],
+   "out": "assets/generated/ui/screens/uniform/uni_A_rail.png",
+   "prompt": "Image 1 is the owner's crop of the top row as it is now on the car menu. Images 2 and 3 are the two top bar designs the owner liked best (hanging tabs, and one glass rail). Images 4 to 7 are four screens of the game as they are now. THE TOP ROW HERE: ONE long slanted glass rail from just right of Roblox's controls to the screen's right margin, as image 3 draws it, on all four screens. Driving, inside the rail: soft keys STORE, GARAGE (GARAGE as the cream current key), a gear icon, a camera icon, then the cash at the rail's right end; the drift score hangs under the rail's middle as in image 3. On the three menu screens the SAME rail holds, at its left, a cream left chevron and the screen's title (CARS, STORE, GARAGE) with its small gold Arabic, the store's page tabs TODAY, PLATES, CASE, PASSES as soft keys in the rail's middle on the store screen only, and the cash at the rail's right end exactly where it is when driving.",
+   "style": "Output: ONE design sheet for 'Hajwala', a mobile game about Saudi highway drifting at sunset: four landscape phone screens laid out two across and two down on a plain very dark violet background with an even gap between them, each screen edge to edge with no phone bezel and no labels or captions anywhere on the sheet. Top left: driving on the desert highway at sunset (from image 4). Top right: the car menu (from image 5). Bottom left: the store (from image 6). Bottom right: the garage with a car on display (from image 7). Keep each screen's own content as its source image has it, refined to the finish of a top console racing game's menus. THE POINT OF THE SHEET IS ONE TOP ROW, IDENTICAL ON ALL FOUR SCREENS: the same height, the same distance from the top edge, the same material, the same lettering, the same cash display in the same top right place, beside Roblox's own controls at the top left (a round dark logo button and a dark rounded bar with three icons, exactly as image 1 shows them, on every screen). THE LOOK: smoked dusk-violet glass, see-through, lighter at the top and darker at the foot, with a thin sand-gold hairline; shapes lean and every slanted side is parallel; lettering is bold condensed italic capitals in warm cream; numbers in sand gold; what is picked or current is a warm cream block with dark lettering; the cash is a gold coin with a palm on it and the number. RULES: no neon, no sparkles, no lens flares, no glowing outlines; no small descriptive text, taglines or hints; no Arabic except a small gold Arabic word beside a menu's title where image 1 has one; no real car makes, badges or logos; at most one sunset-orange button per screen; nothing overlaps anything else or is cut by a screen's edge. Never write colour names, rules or annotations as text in the image."
+  },
+  {
+   "name": "uni_B_tabs",
+   "what": "Top row uniformity ideas (the owner, 2026-11-17: 'generate ideas (images) for uniformity'): hanging tabs on every screen",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/owner_top_row.png",
+    "assets/generated/ui/screens/enhance/topbar_tabs.png",
+    "assets/generated/ui/screens/enhance/topbar_rail.png",
+    "assets/generated/ui/refs/current/emu/hud_drive_now.jpg",
+    "assets/generated/ui/refs/current/emu/built_cars_road.jpg",
+    "assets/generated/ui/refs/current/emu/built_today_polish.jpg",
+    "assets/generated/ui/refs/current/emu/garage_thumbs.jpg"
+   ],
+   "out": "assets/generated/ui/screens/uniform/uni_B_tabs.png",
+   "prompt": "Image 1 is the owner's crop of the top row as it is now on the car menu. Images 2 and 3 are the two top bar designs the owner liked best (hanging tabs, and one glass rail). Images 4 to 7 are four screens of the game as they are now. THE TOP ROW HERE: HANGING TABS from the screen's top edge on all four screens, as image 2 draws them: see-through slanted glass tabs that hang down from the very top edge, the current one cream and dropping a little lower. Driving: tabs STORE, GARAGE, a gear icon, a camera icon, and at the far right a cash tab; the drift score in its own glass block under the middle. On the menus: the first tab right of Roblox's controls is the way back, a cream left chevron with the screen's title (CARS, STORE, GARAGE) and its small gold Arabic; the store also hangs its page tabs TODAY, PLATES, CASE, PASSES beside it, TODAY cream; the cash tab hangs at the far right exactly where it is when driving.",
+   "style": "Output: ONE design sheet for 'Hajwala', a mobile game about Saudi highway drifting at sunset: four landscape phone screens laid out two across and two down on a plain very dark violet background with an even gap between them, each screen edge to edge with no phone bezel and no labels or captions anywhere on the sheet. Top left: driving on the desert highway at sunset (from image 4). Top right: the car menu (from image 5). Bottom left: the store (from image 6). Bottom right: the garage with a car on display (from image 7). Keep each screen's own content as its source image has it, refined to the finish of a top console racing game's menus. THE POINT OF THE SHEET IS ONE TOP ROW, IDENTICAL ON ALL FOUR SCREENS: the same height, the same distance from the top edge, the same material, the same lettering, the same cash display in the same top right place, beside Roblox's own controls at the top left (a round dark logo button and a dark rounded bar with three icons, exactly as image 1 shows them, on every screen). THE LOOK: smoked dusk-violet glass, see-through, lighter at the top and darker at the foot, with a thin sand-gold hairline; shapes lean and every slanted side is parallel; lettering is bold condensed italic capitals in warm cream; numbers in sand gold; what is picked or current is a warm cream block with dark lettering; the cash is a gold coin with a palm on it and the number. RULES: no neon, no sparkles, no lens flares, no glowing outlines; no small descriptive text, taglines or hints; no Arabic except a small gold Arabic word beside a menu's title where image 1 has one; no real car makes, badges or logos; at most one sunset-orange button per screen; nothing overlaps anything else or is cut by a screen's edge. Never write colour names, rules or annotations as text in the image."
+  },
+  {
+   "name": "uni_C_blocks",
+   "what": "Top row uniformity ideas (the owner, 2026-11-17: 'generate ideas (images) for uniformity'): two separate blocks: title on the left, cash on the right",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/owner_top_row.png",
+    "assets/generated/ui/screens/enhance/topbar_tabs.png",
+    "assets/generated/ui/screens/enhance/topbar_rail.png",
+    "assets/generated/ui/refs/current/emu/hud_drive_now.jpg",
+    "assets/generated/ui/refs/current/emu/built_cars_road.jpg",
+    "assets/generated/ui/refs/current/emu/built_today_polish.jpg",
+    "assets/generated/ui/refs/current/emu/garage_thumbs.jpg"
+   ],
+   "out": "assets/generated/ui/screens/uniform/uni_C_blocks.png",
+   "prompt": "Image 1 is the owner's crop of the top row as it is now on the car menu. Images 2 and 3 are the two top bar designs the owner liked best (hanging tabs, and one glass rail). Images 4 to 7 are four screens of the game as they are now. THE TOP ROW HERE: just TWO pieces on every screen, as image 1 has them but finished: a slanted glass block beside Roblox's controls and a slanted glass cash block at the top right, both the height of Roblox's controls and level with them, each with a sand-gold hairline along its top. Driving, the left block holds three soft keys STORE, GARAGE and a gear icon side by side; on the menus the same block holds a cream left chevron, the screen's title (CARS, STORE, GARAGE) and its small gold Arabic. The store's page tabs TODAY, PLATES, CASE, PASSES sit in a separate slim row of their own under the top row on the store screen only. The drift score while driving stands under the top row in the middle.",
+   "style": "Output: ONE design sheet for 'Hajwala', a mobile game about Saudi highway drifting at sunset: four landscape phone screens laid out two across and two down on a plain very dark violet background with an even gap between them, each screen edge to edge with no phone bezel and no labels or captions anywhere on the sheet. Top left: driving on the desert highway at sunset (from image 4). Top right: the car menu (from image 5). Bottom left: the store (from image 6). Bottom right: the garage with a car on display (from image 7). Keep each screen's own content as its source image has it, refined to the finish of a top console racing game's menus. THE POINT OF THE SHEET IS ONE TOP ROW, IDENTICAL ON ALL FOUR SCREENS: the same height, the same distance from the top edge, the same material, the same lettering, the same cash display in the same top right place, beside Roblox's own controls at the top left (a round dark logo button and a dark rounded bar with three icons, exactly as image 1 shows them, on every screen). THE LOOK: smoked dusk-violet glass, see-through, lighter at the top and darker at the foot, with a thin sand-gold hairline; shapes lean and every slanted side is parallel; lettering is bold condensed italic capitals in warm cream; numbers in sand gold; what is picked or current is a warm cream block with dark lettering; the cash is a gold coin with a palm on it and the number. RULES: no neon, no sparkles, no lens flares, no glowing outlines; no small descriptive text, taglines or hints; no Arabic except a small gold Arabic word beside a menu's title where image 1 has one; no real car makes, badges or logos; at most one sunset-orange button per screen; nothing overlaps anything else or is cut by a screen's edge. Never write colour names, rules or annotations as text in the image."
+  },
+  {
+   "name": "uni_D_strip",
+   "what": "Top row uniformity ideas (the owner, 2026-11-17: 'generate ideas (images) for uniformity'): a full-width glass header strip with a gold underline",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/owner_top_row.png",
+    "assets/generated/ui/screens/enhance/topbar_tabs.png",
+    "assets/generated/ui/screens/enhance/topbar_rail.png",
+    "assets/generated/ui/refs/current/emu/hud_drive_now.jpg",
+    "assets/generated/ui/refs/current/emu/built_cars_road.jpg",
+    "assets/generated/ui/refs/current/emu/built_today_polish.jpg",
+    "assets/generated/ui/refs/current/emu/garage_thumbs.jpg"
+   ],
+   "out": "assets/generated/ui/screens/uniform/uni_D_strip.png",
+   "prompt": "Image 1 is the owner's crop of the top row as it is now on the car menu. Images 2 and 3 are the two top bar designs the owner liked best (hanging tabs, and one glass rail). Images 4 to 7 are four screens of the game as they are now. THE TOP ROW HERE: a full-width smoked glass HEADER STRIP across the top of every screen, behind Roblox's controls, from the left edge to the right edge, as tall as Roblox's controls plus a small margin, with a thin sand-gold line along its foot. In it, right of Roblox's controls: driving, the keys STORE, GARAGE and a gear icon as plain cream words with the current one underlined in sand gold; on the menus, a cream left chevron and the screen's title (CARS, STORE, GARAGE) with its small gold Arabic, and on the store the page tabs TODAY, PLATES, CASE, PASSES in the strip's middle, the current one with a sand-gold underline. The cash stands at the strip's right end on every screen.",
+   "style": "Output: ONE design sheet for 'Hajwala', a mobile game about Saudi highway drifting at sunset: four landscape phone screens laid out two across and two down on a plain very dark violet background with an even gap between them, each screen edge to edge with no phone bezel and no labels or captions anywhere on the sheet. Top left: driving on the desert highway at sunset (from image 4). Top right: the car menu (from image 5). Bottom left: the store (from image 6). Bottom right: the garage with a car on display (from image 7). Keep each screen's own content as its source image has it, refined to the finish of a top console racing game's menus. THE POINT OF THE SHEET IS ONE TOP ROW, IDENTICAL ON ALL FOUR SCREENS: the same height, the same distance from the top edge, the same material, the same lettering, the same cash display in the same top right place, beside Roblox's own controls at the top left (a round dark logo button and a dark rounded bar with three icons, exactly as image 1 shows them, on every screen). THE LOOK: smoked dusk-violet glass, see-through, lighter at the top and darker at the foot, with a thin sand-gold hairline; shapes lean and every slanted side is parallel; lettering is bold condensed italic capitals in warm cream; numbers in sand gold; what is picked or current is a warm cream block with dark lettering; the cash is a gold coin with a palm on it and the number. RULES: no neon, no sparkles, no lens flares, no glowing outlines; no small descriptive text, taglines or hints; no Arabic except a small gold Arabic word beside a menu's title where image 1 has one; no real car makes, badges or logos; at most one sunset-orange button per screen; nothing overlaps anything else or is cut by a screen's edge. Never write colour names, rules or annotations as text in the image."
+  },
+  {
+   "name": "uni_E_round",
+   "what": "Top row uniformity ideas (the owner, 2026-11-17: 'generate ideas (images) for uniformity'): rounded slanted pills, a + on the cash",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/owner_top_row.png",
+    "assets/generated/ui/screens/enhance/topbar_tabs.png",
+    "assets/generated/ui/screens/enhance/topbar_rail.png",
+    "assets/generated/ui/refs/current/emu/hud_drive_now.jpg",
+    "assets/generated/ui/refs/current/emu/built_cars_road.jpg",
+    "assets/generated/ui/refs/current/emu/built_today_polish.jpg",
+    "assets/generated/ui/refs/current/emu/garage_thumbs.jpg"
+   ],
+   "out": "assets/generated/ui/screens/uniform/uni_E_round.png",
+   "prompt": "Image 1 is the owner's crop of the top row as it is now on the car menu. Images 2 and 3 are the two top bar designs the owner liked best (hanging tabs, and one glass rail). Images 4 to 7 are four screens of the game as they are now. THE TOP ROW HERE: separate slanted PILLS with generously rounded corners, the same rounded slanted shape as Roblox's controls but leaning, all the same height as Roblox's controls and level with them, with even gaps. Driving: pills STORE, GARAGE, and a round gear pill. On the menus: the first pill is the way back, a cream left chevron with the screen's title (CARS, STORE, GARAGE) and its small gold Arabic; on the store, the page tabs TODAY, PLATES, CASE, PASSES are one long pill split into segments, TODAY the cream segment. At the top right on every screen one cash pill with the gold coin, the number, and a small round cream + at its right end.",
+   "style": "Output: ONE design sheet for 'Hajwala', a mobile game about Saudi highway drifting at sunset: four landscape phone screens laid out two across and two down on a plain very dark violet background with an even gap between them, each screen edge to edge with no phone bezel and no labels or captions anywhere on the sheet. Top left: driving on the desert highway at sunset (from image 4). Top right: the car menu (from image 5). Bottom left: the store (from image 6). Bottom right: the garage with a car on display (from image 7). Keep each screen's own content as its source image has it, refined to the finish of a top console racing game's menus. THE POINT OF THE SHEET IS ONE TOP ROW, IDENTICAL ON ALL FOUR SCREENS: the same height, the same distance from the top edge, the same material, the same lettering, the same cash display in the same top right place, beside Roblox's own controls at the top left (a round dark logo button and a dark rounded bar with three icons, exactly as image 1 shows them, on every screen). THE LOOK: smoked dusk-violet glass, see-through, lighter at the top and darker at the foot, with a thin sand-gold hairline; shapes lean and every slanted side is parallel; lettering is bold condensed italic capitals in warm cream; numbers in sand gold; what is picked or current is a warm cream block with dark lettering; the cash is a gold coin with a palm on it and the number. RULES: no neon, no sparkles, no lens flares, no glowing outlines; no small descriptive text, taglines or hints; no Arabic except a small gold Arabic word beside a menu's title where image 1 has one; no real car makes, badges or logos; at most one sunset-orange button per screen; nothing overlaps anything else or is cut by a screen's edge. Never write colour names, rules or annotations as text in the image."
+  }
+ ]
+}
