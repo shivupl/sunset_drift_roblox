@@ -1,0 +1,20 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "resolution": "2K",
+  "aspect_ratio": "16:9",
+  "refs_note": "REFERENCE IMAGE: image 1 is the picture to edit."
+ },
+ "jobs": [
+  {
+   "name": "case_B_shutter_fix",
+   "what": "No real brands: the last frame's sedan drew an oval maker's emblem on its grille",
+   "refs": [
+    "assets/generated/ui/screens/case_anim/first_takes/case_B_shutter.png"
+   ],
+   "out": "assets/generated/ui/screens/case_anim/case_B_shutter.png",
+   "prompt": "Edit image 1. Remove every badge, emblem and logo from the cars in all four frames, above all the oval emblem in the middle of the violet sedan's front grille in the bottom right frame: the grille there is plain horizontal slats with nothing in its middle. Change nothing else at all: the same four frames, layout, light, colours, text and buttons, pixel for pixel.",
+   "style": "Output: the same storyboard sheet as image 1, edited only as said."
+  }
+ ]
+}

@@ -1,0 +1,62 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "resolution": "2K",
+  "aspect_ratio": "16:9",
+  "refs_note": "REFERENCE IMAGES are attached in the order the text below numbers them."
+ },
+ "jobs": [
+  {
+   "name": "case_A_bench",
+   "what": "Case opening animation references (the owner, 2026-11-17: 'including some case animation refferences (sepperate) for opening cases that look highlight engaging'): the toolbox on the workbench",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/store_case_after.jpg",
+    "assets/generated/ui/refs/current/emu/owner_store_strip.png",
+    "assets/generated/ui/refs/current/emu/built_garage_sundown.jpg",
+    "materials/Screenshot 2026-11-11 at 6.22.30 PM.png"
+   ],
+   "out": "assets/generated/ui/screens/case_anim/case_A_bench.png",
+   "prompt": "THE ANIMATION: THE WORKBENCH. Frame 1: the red toolbox sits on a worn wooden workbench under one warm pendant lamp in the garage, the camera low and close, the room dim. Frame 2: the camera has pushed in; the toolbox has jolted, its two chrome latches flipped open, a little dust lifted off the bench, the lamp swinging slightly. Frame 3: the lid is thrown open and a cool violet light from inside the box falls up across the lid and the wall behind, the room now tinted by the tier; the item rises out on a folded shop cloth. Frame 4: the item, a glossy violet painted metal panel, stands upright on the bench in front of the open box, sharp, with a slanted glass card beside it reading NEBULA, a violet EPIC chip, and the cream EQUIP and orange COLLECT buttons.",
+   "style": "Output: ONE storyboard sheet for 'Hajwala', a mobile game about Saudi highway drifting at sunset: FOUR frames of one animation, laid out two across and two down, read left to right then top to bottom, each frame a landscape phone screen edge to edge with an even dark gap between frames, no frame numbers, labels or captions. The frames show the free DAILY CASE (a red metal toolbox) being opened and what it gave. The case's five tiers and their colours: COMMON warm grey, UNCOMMON teal, RARE blue, EPIC violet, LEGENDARY sand gold; here it gives an EPIC item. Image 1 is the case page as it is now; image 2 is the store; image 3 is the game's garage, the brick workshop at night with warm pendant lamps. Image 4 is another racing game, for technique only. ENGAGING THROUGH STAGING AND MOTION, NOT EFFECTS: anticipation, weight, a camera that moves, light that changes with the tier, a clear payoff; real objects behaving as real objects. The item is shown as real painted art (here a glossy violet painted metal panel and its name NEBULA, or a rendered wheel). The last frame shows the item's name, its tier and two buttons: a cream EQUIP and the orange COLLECT (the only orange). RULES: no sparkles, no lens flares, no glowing rings, no confetti, no light rays bursting; no fake odds or near-miss teasing; no real car makes, badges or logos; no Arabic; lettering bold condensed italic capitals in warm cream on smoked dusk-violet glass. Never write colour names, rules or annotations as text in the image."
+  },
+  {
+   "name": "case_B_shutter",
+   "what": "Case opening animation references (the owner, 2026-11-17: 'including some case animation refferences (sepperate) for opening cases that look highlight engaging'): a garage shutter rises on the item",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/store_case_after.jpg",
+    "assets/generated/ui/refs/current/emu/owner_store_strip.png",
+    "assets/generated/ui/refs/current/emu/built_garage_sundown.jpg",
+    "materials/Screenshot 2026-11-11 at 6.22.30 PM.png"
+   ],
+   "out": "assets/generated/ui/screens/case_anim/case_B_shutter.png",
+   "prompt": "THE ANIMATION: THE SHUTTER. Frame 1: a closed corrugated roller shutter of a garage bay fills the screen, the red toolbox emblem painted on it, warm light leaking under its foot. Frame 2: the shutter has rolled up a third; a band of coloured light floods out from under it across the floor, its colour still a neutral warm white. Frame 3: the shutter is up two thirds and the floor light has turned violet, the tier's colour; the outline of a car on a turntable is seen inside. Frame 4: the bay fully open: the game's white sedan on its turntable now wearing the new violet paint NEBULA, lit violet from the floor, with the slanted glass card NEBULA, the EPIC chip, EQUIP and the orange COLLECT.",
+   "style": "Output: ONE storyboard sheet for 'Hajwala', a mobile game about Saudi highway drifting at sunset: FOUR frames of one animation, laid out two across and two down, read left to right then top to bottom, each frame a landscape phone screen edge to edge with an even dark gap between frames, no frame numbers, labels or captions. The frames show the free DAILY CASE (a red metal toolbox) being opened and what it gave. The case's five tiers and their colours: COMMON warm grey, UNCOMMON teal, RARE blue, EPIC violet, LEGENDARY sand gold; here it gives an EPIC item. Image 1 is the case page as it is now; image 2 is the store; image 3 is the game's garage, the brick workshop at night with warm pendant lamps. Image 4 is another racing game, for technique only. ENGAGING THROUGH STAGING AND MOTION, NOT EFFECTS: anticipation, weight, a camera that moves, light that changes with the tier, a clear payoff; real objects behaving as real objects. The item is shown as real painted art (here a glossy violet painted metal panel and its name NEBULA, or a rendered wheel). The last frame shows the item's name, its tier and two buttons: a cream EQUIP and the orange COLLECT (the only orange). RULES: no sparkles, no lens flares, no glowing rings, no confetti, no light rays bursting; no fake odds or near-miss teasing; no real car makes, badges or logos; no Arabic; lettering bold condensed italic capitals in warm cream on smoked dusk-violet glass. Never write colour names, rules or annotations as text in the image."
+  },
+  {
+   "name": "case_C_reel",
+   "what": "Case opening animation references (the owner, 2026-11-17: 'including some case animation refferences (sepperate) for opening cases that look highlight engaging'): the toolbox opens into a reel that settles",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/store_case_after.jpg",
+    "assets/generated/ui/refs/current/emu/owner_store_strip.png",
+    "assets/generated/ui/refs/current/emu/built_garage_sundown.jpg",
+    "materials/Screenshot 2026-11-11 at 6.22.30 PM.png"
+   ],
+   "out": "assets/generated/ui/screens/case_anim/case_C_reel.png",
+   "prompt": "THE ANIMATION: THE REEL. Frame 1: the case page, the toolbox centred on its dark stage, the orange OPEN pressed, the box tipping forward. Frame 2: the box has opened toward the camera and from it a horizontal reel of slanted item cards slides across the screen fast, the cards motion-blurred, each with a thin tier-coloured stripe at its foot, under a fixed sand-gold marker at the screen's centre. Frame 3: the reel slowing, the cards sharp, the card under the marker a violet EPIC card, the cards either side dimming. Frame 4: that card has lifted out of the reel and turned to face the camera, large, the reel dimmed behind it: the painted violet panel NEBULA, the EPIC chip, EQUIP and the orange COLLECT.",
+   "style": "Output: ONE storyboard sheet for 'Hajwala', a mobile game about Saudi highway drifting at sunset: FOUR frames of one animation, laid out two across and two down, read left to right then top to bottom, each frame a landscape phone screen edge to edge with an even dark gap between frames, no frame numbers, labels or captions. The frames show the free DAILY CASE (a red metal toolbox) being opened and what it gave. The case's five tiers and their colours: COMMON warm grey, UNCOMMON teal, RARE blue, EPIC violet, LEGENDARY sand gold; here it gives an EPIC item. Image 1 is the case page as it is now; image 2 is the store; image 3 is the game's garage, the brick workshop at night with warm pendant lamps. Image 4 is another racing game, for technique only. ENGAGING THROUGH STAGING AND MOTION, NOT EFFECTS: anticipation, weight, a camera that moves, light that changes with the tier, a clear payoff; real objects behaving as real objects. The item is shown as real painted art (here a glossy violet painted metal panel and its name NEBULA, or a rendered wheel). The last frame shows the item's name, its tier and two buttons: a cream EQUIP and the orange COLLECT (the only orange). RULES: no sparkles, no lens flares, no glowing rings, no confetti, no light rays bursting; no fake odds or near-miss teasing; no real car makes, badges or logos; no Arabic; lettering bold condensed italic capitals in warm cream on smoked dusk-violet glass. Never write colour names, rules or annotations as text in the image."
+  },
+  {
+   "name": "case_D_cover",
+   "what": "Case opening animation references (the owner, 2026-11-17: 'including some case animation refferences (sepperate) for opening cases that look highlight engaging'): the cover pulled off the car",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/store_case_after.jpg",
+    "assets/generated/ui/refs/current/emu/owner_store_strip.png",
+    "assets/generated/ui/refs/current/emu/built_garage_sundown.jpg",
+    "materials/Screenshot 2026-11-11 at 6.22.30 PM.png"
+   ],
+   "out": "assets/generated/ui/screens/case_anim/case_D_cover.png",
+   "prompt": "THE ANIMATION: THE COVER. Frame 1: in the garage under one warm spotlight, the game's car stands under a fitted dark cloth car cover with the toolbox emblem printed on its bonnet. Frame 2: the cover's front corner lifts and ripples as if pulled from off screen, the camera dipping low to the front wheel. Frame 3: the cover flies back over the roof in a long fold, revealing the bonnet painted a deep glossy violet, the spotlight now tinted violet. Frame 4: the car stands uncovered in its new violet paint NEBULA, the camera at a three-quarter hero angle, the cover crumpled on the floor behind, with the slanted glass card NEBULA, the EPIC chip, EQUIP and the orange COLLECT.",
+   "style": "Output: ONE storyboard sheet for 'Hajwala', a mobile game about Saudi highway drifting at sunset: FOUR frames of one animation, laid out two across and two down, read left to right then top to bottom, each frame a landscape phone screen edge to edge with an even dark gap between frames, no frame numbers, labels or captions. The frames show the free DAILY CASE (a red metal toolbox) being opened and what it gave. The case's five tiers and their colours: COMMON warm grey, UNCOMMON teal, RARE blue, EPIC violet, LEGENDARY sand gold; here it gives an EPIC item. Image 1 is the case page as it is now; image 2 is the store; image 3 is the game's garage, the brick workshop at night with warm pendant lamps. Image 4 is another racing game, for technique only. ENGAGING THROUGH STAGING AND MOTION, NOT EFFECTS: anticipation, weight, a camera that moves, light that changes with the tier, a clear payoff; real objects behaving as real objects. The item is shown as real painted art (here a glossy violet painted metal panel and its name NEBULA, or a rendered wheel). The last frame shows the item's name, its tier and two buttons: a cream EQUIP and the orange COLLECT (the only orange). RULES: no sparkles, no lens flares, no glowing rings, no confetti, no light rays bursting; no fake odds or near-miss teasing; no real car makes, badges or logos; no Arabic; lettering bold condensed italic capitals in warm cream on smoked dusk-violet glass. Never write colour names, rules or annotations as text in the image."
+  }
+ ]
+}
