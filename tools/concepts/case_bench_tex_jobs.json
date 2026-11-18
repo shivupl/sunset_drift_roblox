@@ -1,0 +1,39 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "resolution": "1K",
+  "aspect_ratio": "1:1",
+  "refs_note": "REFERENCE IMAGE 1 is a storyboard of the scene these surfaces are for; match its materials, colours and wear exactly.",
+  "style": "Output: ONE flat, seamless, tileable texture photographed straight on, filling the whole square edge to edge, evenly lit with no shading, no vignette, no perspective, no shadows, no objects, no text, no logos, no borders. Its left edge must continue into its right edge and its top into its bottom."
+ },
+ "jobs": [
+  {
+   "name": "tex_box_red",
+   "what": "The daily case on the workbench (the owner, 2026-11-17: 'can you make this animation exactly: [case_A_bench] 1:1'): the toolbox's worn red paint",
+   "refs": ["assets/generated/ui/screens/case_anim/case_A_bench.png"],
+   "out": "assets/generated/ui/case_bench/tex_box_red.png",
+   "prompt": "Worn red enamel paint on sheet steel, as on the old red metal toolbox in the reference: a deep slightly orange red, satin, with fine scuffs, small chips and scratches showing dark steel and a little rust, faint grime, subtle mottling. Mostly intact paint; the wear is light and spread evenly, no big bare patches."
+  },
+  {
+   "name": "tex_bench_wood",
+   "what": "The daily case on the workbench: the bench top's worn planks",
+   "refs": ["assets/generated/ui/screens/case_anim/case_A_bench.png"],
+   "out": "assets/generated/ui/case_bench/tex_bench_wood.png",
+   "prompt": "The top of the old wooden workbench in the reference, seen from above: four weathered planks running left to right, warm mid brown, the grain open and scratched, dark gaps between the planks, oil stains, dents, worn paler where hands rest. Planks run exactly horizontally across the square."
+  },
+  {
+   "name": "tex_brick",
+   "what": "The daily case on the workbench: the workshop's brick walls",
+   "refs": ["assets/generated/ui/screens/case_anim/case_A_bench.png"],
+   "out": "assets/generated/ui/case_bench/tex_brick.png",
+   "prompt": "The old brick wall of the workshop in the reference: dark red-brown bricks in running bond, about eight courses top to bottom and three bricks across, worn faces, recessed dark grey mortar, a little soot and dust. Muted, slightly desaturated, not orange."
+  },
+  {
+   "name": "tex_cloth",
+   "what": "The daily case on the workbench: the dark shop cloth",
+   "refs": ["assets/generated/ui/screens/case_anim/case_A_bench.png"],
+   "out": "assets/generated/ui/case_bench/tex_cloth.png",
+   "prompt": "The dark shop rag in the reference: heavy cotton cloth, dark charcoal brown, soft woven texture with faint creases and oily smudges, slightly mottled."
+  }
+ ]
+}

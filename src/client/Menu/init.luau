@@ -1074,6 +1074,14 @@ function Menu.start(h: Page.Hooks, remotes: Folder)
 				choosePage(id)
 			end
 		end,
+		aside = function(on: boolean)
+			local g = gui
+			if g then
+				g.Enabled = isOpen and not on
+			end
+			TopBar.setShown(not on)
+			scene(isOpen and not on, if on then TweenInfo.new(0) else SCENE_IN)
+		end,
 	}
 	pages.cars = Cars.new(shell, remotes)
 	pages.plates = Plates.new(shell, remotes)

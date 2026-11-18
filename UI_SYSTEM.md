@@ -1905,6 +1905,57 @@ Things learned building these, for the next screens:
   attribute the old kit's panels carry): every new panel, card and screen
   region carries it.
 
+## The daily case on the workbench (2026-11-17)
+
+The owner picked concept case_A_bench of the case-opening references
+("can you make this animation exactly ... 1:1"). OPEN on CASE now plays it
+as a real scene (`client/CaseBench.luau`, every number in
+`shared/CaseBenchConfig.luau`): the menu stands aside (`Page.Shell.aside`:
+its gui, dim, blur and the top row), the car camera holds off
+(`CameraRig.HELD`, a LocalPlayer attribute), and a small workshop built on
+this client far above the map takes the camera for four beats:
+
+1. The red toolbox on a worn bench under one pendant lamp, the camera low
+   and close, DAILY CASE along the foot.
+2. Pushed in; the box jolts (one for common and uncommon, two for rare and
+   epic, three for legendary), its latches flip, dust lifts off the bench,
+   the lamp swings.
+3. The lid is thrown back to its stop and bounces once; light in the tier's
+   colour comes up inside and on the walls; a rag hangs over the front.
+4. The item rises out and stands on a rag on the bench (a paint as a glossy
+   curled panel in its colour, anything else as a plate with its picture),
+   the camera back and right, the glass card beside it: the name, the tier,
+   a chip (NEW, or what a duplicate paid), EQUIP (when you are in a car) and
+   COLLECT.
+
+A tap before the card jumps to it; Reduce Motion opens at the card. Either
+button fades to black, puts the room's light, the camera and the menu back,
+and CASE shows the drop as before (EQUIP fits it, as PUT IT ON MY CAR does).
+The server has rolled before any of it plays.
+
+Made to the concept, measured against it in Studio's phone emulator:
+- **The box, lamp and rags are generated meshes** (Studio's mesh generator;
+  ids in `CaseBenchConfig.meshes`), loaded on the client; part-built ones
+  stand in if they cannot be had. The bench, brick and rag surfaces are
+  nano-banana-2.1 textures made from the concept
+  (`tools/concepts/case_bench_tex_jobs.json`).
+- **Light:** the pendant is the only lamp seen, but an unseen key above the
+  camera lights the box's face and the bench in front (the pendant hangs
+  behind the box, which alone shadowed the bench black); dim warm lamps
+  wash the walls; the world's sunset grading, sun shafts and focus are off
+  while it plays. See BEHAVIOURS.md for the three ShadowMap traps it hit.
+- **The set is four times life size** (`CaseBenchConfig.scale`) so the
+  lamp's light falls smoothly.
+- **The old way stays:** the LocalPlayer attribute `CaseLook` = "card" brings
+  back the drawn box's shake and the reveal card.
+- **Studio:** `CaseBenchAt` (a number) holds the scene at that second, to
+  judge or capture a beat; `require(CaseBench).preview(tier, itemId)` plays
+  it without the server.
+
+Not like the concept yet: the box's inside is its shut top under a rag (the
+generated body is closed); rims and the other non-paint items stand as a
+plate with their picture, not as the thing itself.
+
 ## Don'ts
 
 - No literal `Color3`, font or size in UI code: read `UITheme`.

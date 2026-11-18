@@ -133,6 +133,9 @@ local function viewed(camCfg: typeof(ConfigLoader.current().camera), name: strin
 	return out
 end
 
+-- The LocalPlayer attribute that holds the car camera off the camera.
+CameraRig.HELD = "CameraHeld"
+
 -- Called by VehicleController every physics step.
 function CameraRig.setState(state: VehicleState)
 	lastState = state
@@ -201,6 +204,13 @@ function CameraRig.start(model: Model)
 	conn = RunService.RenderStepped:Connect(function(_renderDt: number)
 		local dt = simDt
 		simDt = 0
+		-- Someone else has the camera for a while (the daily case's bench,
+		-- CaseBench): the LocalPlayer attribute, so a copy of this module
+		-- required elsewhere obeys it too. The car camera picks up where
+		-- the car is when it is given back.
+		if game:GetService("Players").LocalPlayer:GetAttribute(CameraRig.HELD) == true then
+			return
+		end
 		local c = ConfigLoader.current()
 		local camCfg = c.camera
 		local metersPerStud = c.units.metersPerStud

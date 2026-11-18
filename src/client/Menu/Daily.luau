@@ -46,6 +46,7 @@ local Page = require(script.Parent:WaitForChild("Page"))
 local ItemArt = require(Looks:WaitForChild("ItemArt"))
 local Reveal = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("RevealPlayer"))
 local GarageConfig = require(Shared:WaitForChild("GarageConfig"))
+local CaseBench = require(Client:WaitForChild("CaseBench"))
 
 local Daily = {}
 
@@ -260,8 +261,41 @@ function Daily.new(shell: Page.Shell, remotes: Folder): Page.Page
 			scrap = tonumber(reply.scrap) or 0,
 			cash = tonumber(reply.cash) or 0,
 		}
-		-- The server has rolled and granted: the case shakes and opens, then
-		-- the drop's reveal by tier. Nothing here changes what was won.
+		-- The server has rolled and granted. Nothing here changes what was
+		-- won. On the bench (the owner's pick, 2026-11-17, concept
+		-- case_A_bench): the toolbox on its workbench jolts and opens and
+		-- the drop stands beside it with its card, the menu aside meanwhile.
+		if CaseBench.look() == "bench" then
+			local done, equip = false, false
+			local item = CosmeticsConfig.find(d.item)
+			local chip = if d.duplicate then `+{d.scrap} SCRAP` else "NEW"
+			shell.aside(true)
+			CaseBench.play({
+				tier = d.tier,
+				item = d.item,
+				chip = chip,
+				canEquip = shell.hooks.current() ~= nil and item ~= nil,
+				onLeaving = function()
+					shell.aside(false)
+				end,
+				onClose = function(e: boolean)
+					equip = e
+					done = true
+				end,
+			})
+			while not done do
+				task.wait(0.05)
+			end
+			rolling = false
+			drop = d
+			shell.refresh()
+			if equip then
+				equipDrop()
+			end
+			return
+		end
+		-- The card (CaseLook "card"): the case shakes and opens on the
+		-- stage, then the drop's reveal by tier.
 		local spin = stageSpin
 		if spin then
 			spin(d)
