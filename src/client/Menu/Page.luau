@@ -49,7 +49,7 @@ export type Shell = {
 	relayout: () -> (),
 	-- To another page (the store's TODAY sends its free case to CASE).
 	open: (id: string) -> (),
-	-- A page takes the whole screen for a while (CASE's bench, CaseBench):
+	-- A page takes the whole screen for a while (CASE's case opening):
 	-- the menu, its dim and blur and the top row step aside, and come back.
 	aside: (on: boolean) -> (),
 }

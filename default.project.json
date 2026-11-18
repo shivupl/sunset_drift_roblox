@@ -11,6 +11,12 @@
       "Shared": {
         "$path": "src/shared"
       },
+      "CaseOpening": {
+        "$path": "src/case/CaseOpening.lua"
+      },
+      "CaseCard": {
+        "$path": "src/case/CaseCard.lua"
+      },
       "CarLooks": {
         "$className": "Folder",
         "Kamri_Body": {
@@ -48,6 +54,9 @@
       "StarterPlayerScripts": {
         "Client": {
           "$path": "src/client"
+        },
+        "CaseClient": {
+          "$path": "src/case/CaseClient.client.lua"
         }
       }
     },

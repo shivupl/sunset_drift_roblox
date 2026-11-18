@@ -204,8 +204,8 @@ function CameraRig.start(model: Model)
 	conn = RunService.RenderStepped:Connect(function(_renderDt: number)
 		local dt = simDt
 		simDt = 0
-		-- Someone else has the camera for a while (the daily case's bench,
-		-- CaseBench): the LocalPlayer attribute, so a copy of this module
+		-- Someone else has the camera for a while (the daily case opening,
+		-- ReplicatedStorage.CaseOpening): the LocalPlayer attribute, so a copy of this module
 		-- required elsewhere obeys it too. The car camera picks up where
 		-- the car is when it is given back.
 		if game:GetService("Players").LocalPlayer:GetAttribute(CameraRig.HELD) == true then

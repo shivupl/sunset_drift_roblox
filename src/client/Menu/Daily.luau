@@ -46,9 +46,61 @@ local Page = require(script.Parent:WaitForChild("Page"))
 local ItemArt = require(Looks:WaitForChild("ItemArt"))
 local Reveal = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("RevealPlayer"))
 local GarageConfig = require(Shared:WaitForChild("GarageConfig"))
-local CaseBench = require(Client:WaitForChild("CaseBench"))
+local Sky = require(Client:WaitForChild("Sky"))
+local Lighting = game:GetService("Lighting")
+local Workspace = game:GetService("Workspace")
 
 local Daily = {}
+
+-- Plays the owner's CaseOpening module in its scene, with the game held off
+-- around it: the menu and top bar aside, the car camera stood off
+-- (CameraRig.HELD), the player's sky held (Sky resets the hour and brightness
+-- the module sets), and the world's own grading, sun shafts, focus, blur and
+-- haze off (the sunset grade turned the bench's room red, 2026-11-17).
+-- Everything is put back on COLLECT, before `data.onCollect` runs.
+local function playOpening(module: ModuleScript, scene: Instance, data: { [string]: any })
+	local CaseOpening = (require :: any)(module)
+	local player = game:GetService("Players").LocalPlayer
+	local shell = data.shell
+	data.shell = nil
+	local off: { [Instance]: boolean } = {}
+	for _, fx in Lighting:GetChildren() do
+		if (fx:IsA("ColorCorrectionEffect") or fx:IsA("SunRaysEffect") or fx:IsA("DepthOfFieldEffect") or fx:IsA("BlurEffect") or fx:IsA("BloomEffect")) and fx.Enabled and string.sub(fx.Name, 1, 5) ~= "Case_" then
+			off[fx] = true
+			fx.Enabled = false
+		end
+	end
+	local air = Lighting:FindFirstChildOfClass("Atmosphere")
+	local density = air and air.Density
+	if air then
+		air.Density = 0
+	end
+	Sky.hold(true)
+	player:SetAttribute("CameraHeld", true)
+	if shell then
+		shell.aside(true)
+	end
+	local collect = data.onCollect
+	data.onCollect = function()
+		for fx in off do
+			if fx.Parent then
+				(fx :: any).Enabled = true
+			end
+		end
+		if air and density then
+			air.Density = density
+		end
+		Sky.hold(false)
+		player:SetAttribute("CameraHeld", nil)
+		if shell then
+			shell.aside(false)
+		end
+		if collect then
+			collect()
+		end
+	end
+	CaseOpening.Play(scene, data)
+end
 
 local VIEWS: { Types.ViewDef } = {
 	{ id = "case", label = "CASE" },
@@ -262,24 +314,30 @@ function Daily.new(shell: Page.Shell, remotes: Folder): Page.Page
 			cash = tonumber(reply.cash) or 0,
 		}
 		-- The server has rolled and granted. Nothing here changes what was
-		-- won. On the bench (the owner's pick, 2026-11-17, concept
-		-- case_A_bench): the toolbox on its workbench jolts and opens and
-		-- the drop stands beside it with its card, the menu aside meanwhile.
-		if CaseBench.look() == "bench" then
-			local done, equip = false, false
+		-- won. The owner's case opening (2026-11-18,
+		-- design_handoff_roblox_case_opening 2: ReplicatedStorage.CaseOpening
+		-- and CaseCard, played in workspace.CaseScene): the toolbox hops, its
+		-- latches snap, the lid flies open and the item rises and spins over
+		-- it, the card beside; EQUIP puts it on the car there and then,
+		-- COLLECT closes. The menu stands aside meanwhile, and what of the
+		-- game's own light would fight the scene's is held off (playOpening).
+		local scene = Workspace:FindFirstChild("CaseScene")
+		local opening = ReplicatedStorage:FindFirstChild("CaseOpening")
+		if scene and opening and opening:IsA("ModuleScript") then
+			local done, equipped = false, false
 			local item = CosmeticsConfig.find(d.item)
-			local chip = if d.duplicate then `+{d.scrap} SCRAP` else "NEW"
-			shell.aside(true)
-			CaseBench.play({
-				tier = d.tier,
-				item = d.item,
-				chip = chip,
-				canEquip = shell.hooks.current() ~= nil and item ~= nil,
-				onLeaving = function()
-					shell.aside(false)
+			playOpening(opening, scene, {
+				shell = shell,
+				name = itemName(d.item),
+				rarity = string.upper(string.sub(d.tier, 1, 1)) .. string.sub(d.tier, 2),
+				onEquip = function(on: boolean)
+					if on and not equipped and item and shell.hooks.current() then
+						drop = d
+						equipDrop()
+						equipped = drop == nil
+					end
 				end,
-				onClose = function(e: boolean)
-					equip = e
+				onCollect = function()
 					done = true
 				end,
 			})
@@ -287,15 +345,12 @@ function Daily.new(shell: Page.Shell, remotes: Folder): Page.Page
 				task.wait(0.05)
 			end
 			rolling = false
-			drop = d
+			drop = if equipped then nil else d
 			shell.refresh()
-			if equip then
-				equipDrop()
-			end
 			return
 		end
-		-- The card (CaseLook "card"): the case shakes and opens on the
-		-- stage, then the drop's reveal by tier.
+		-- No CaseScene in this place: the case shakes and opens on the stage,
+		-- then the drop's reveal by tier.
 		local spin = stageSpin
 		if spin then
 			spin(d)
