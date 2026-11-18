@@ -1301,7 +1301,10 @@ function CaseBench.play(info: Info)
 		if set.lidWash.BackgroundTransparency ~= washTo then
 			set.lidWash.BackgroundTransparency = washTo
 		end
-		grade.TintColor = Color3.new(1, 1, 1):Lerp(tier, glowCfg.tint * g)
+		local tint = Config.env.tint:Lerp(tier, glowCfg.tint * g)
+		if grade.TintColor ~= tint then
+			grade.TintColor = tint
+		end
 
 		-- The item: up out of the box, then over to stand on the bench,
 		-- turning to the camera as it goes; the cloth spreads under it.

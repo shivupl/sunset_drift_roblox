@@ -196,8 +196,8 @@ CaseBenchConfig.sun = {
 	toward = Vector3.new(0.221, 0.922, 0.317),
 	clockTime = 11.1,
 	latitude = 42,
-	brightness = 1.9,
-	color = Color3.fromRGB(255, 204, 156),
+	brightness = 1.6,
+	color = Color3.fromRGB(255, 220, 186),
 	hole = Vector2.new(17, 12),
 	pool = Vector3.new(0.8, 0, 0.6),
 }
@@ -263,8 +263,11 @@ CaseBenchConfig.env = {
 	exposure = 0.1,
 	diffuse = 0.1,
 	specular = 0.7,
-	contrast = 0.12,
-	saturation = 0.05,
+	-- Cooler and quieter than the sun's warm pool alone: side by side the
+	-- concept's frames are muted with a violet-grey air, ours were orange.
+	contrast = 0.14,
+	saturation = -0.18,
+	tint = Color3.fromRGB(236, 230, 248),
 	-- (At 1.6 the lit box's edges haloed red.)
 	bloom = { intensity = 0.5, size = 24, threshold = 2.2 },
 	-- Depth of field: the box sharp, the wall soft (the concept's).
