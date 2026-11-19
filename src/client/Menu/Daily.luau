@@ -50,10 +50,19 @@ local Sky = require(Client:WaitForChild("Sky"))
 local CaseLook = require(Client:WaitForChild("CaseLook"))
 local CaseFx = require(Client:WaitForChild("CaseFx"))
 local CaseTop = require(Client:WaitForChild("UI"):WaitForChild("Screens"):WaitForChild("CaseTop"))
+local StoreCase = require(Client:WaitForChild("UI"):WaitForChild("Screens"):WaitForChild("StoreCase"))
+local StoreScreen = require(Client:WaitForChild("UI"):WaitForChild("Screens"):WaitForChild("Store"))
 local Lighting = game:GetService("Lighting")
 local Workspace = game:GetService("Workspace")
 
 local Daily = {}
+
+-- Opens today's case from anywhere in the menu (the store's TODAY: the
+-- owner, 2026-11-19, of the toolbox there: "just have it go from the main
+-- page to the actual case opening page we built before. skip the odds etc").
+-- Set once the page exists; false when there is nothing to open (today's is
+-- taken, one is opening).
+Daily.open = nil :: (() -> boolean)?
 
 local function showTier(rolled: string): string
 	local forced = if game:GetService("RunService"):IsStudio() then Players.LocalPlayer:GetAttribute("CaseTier") else nil
@@ -150,6 +159,15 @@ local function playOpening(module: ModuleScript, scene: Instance, data: { [strin
 		ctrl:Stop()
 	end)
 end
+
+-- The LocalPlayer attribute that brings back the page as a fan of tier
+-- cards over the open toolbox, reached from TODAY by the toolbox flying to it
+-- (UI/Screens/StoreCase, UI/CaseFlight: built 2026-11-19 to the owner's pick
+-- of the concepts store6/open_mid and open_end, and dropped the same day on
+-- sight: "looks shitty right now, actually just have it go from the main
+-- page to the actual case opening page"). Set to "fan" for that; unset, the
+-- page is the store's panel as before and TODAY's toolbox opens the case.
+local LOOK_ATTRIBUTE = "StoreCase"
 
 local VIEWS: { Types.ViewDef } = {
 	{ id = "case", label = "CASE" },
@@ -250,6 +268,16 @@ function Daily.new(shell: Page.Shell, remotes: Folder): Page.Page
 	local armedAt = 0
 	-- The stage's hooks, set while it is drawn.
 	local stageSpin: ((d: Drop) -> ())? = nil
+	-- "fan": the page as drawn now, and whether its next build is the page
+	-- coming into view (its tiers fly out then).
+	local built: StoreCase.Built? = nil
+	local arriveNext = false
+
+	-- Whether the page draws itself (the "fan" look, on the store's rail).
+	-- Its SCRAP view keeps the store's own panel and list.
+	local function staged(): boolean
+		return StoreScreen.strip() and player:GetAttribute(LOOK_ATTRIBUTE) == "fan"
+	end
 
 	local function now(): number
 		return workspace:GetServerTimeNow()
@@ -444,6 +472,14 @@ function Daily.new(shell: Page.Shell, remotes: Folder): Page.Page
 		shell.refresh()
 	end
 
+	Daily.open = function(): boolean
+		if rolling or not ready() then
+			return false
+		end
+		task.spawn(openCase)
+		return true
+	end
+
 	local function craft()
 		local id = pickedCraft
 		local tier = Cases.tierOf(id)
@@ -513,7 +549,8 @@ function Daily.new(shell: Page.Shell, remotes: Folder): Page.Page
 		blur = 16,
 		dim = 0.5,
 		views = function()
-			return VIEWS
+			-- ("fan": the CASE view draws the two tabs itself.)
+			return if staged() and view == "case" then {} else VIEWS
 		end,
 		view = function()
 			return view
@@ -521,6 +558,8 @@ function Daily.new(shell: Page.Shell, remotes: Folder): Page.Page
 		setView = function(id: string)
 			if id ~= view and (id == "case" or id == "scrap") then
 				view = id
+				local own = staged() and view == "case"
+				page.footless, page.bleed = own, own
 				shell.fill()
 				shell.refresh()
 			end
@@ -625,7 +664,57 @@ function Daily.new(shell: Page.Shell, remotes: Folder): Page.Page
 		end,
 		star = function() end,
 		form = function()
-			return nil
+			if not (staged() and view == "case") then
+				return nil
+			end
+			return function(parent: Frame, width: number, _shade: boolean, _scroller: string?, height: number?): Types.Form
+				local tiers: { StoreCase.Tier } = {}
+				for _, tier in CaseConfig.tiers do
+					table.insert(tiers, { key = tier, name = tierName(tier), color = tierColor(tier) })
+				end
+				local arrive = arriveNext
+				arriveNext = false
+				local made = StoreCase.build(parent, width, height, {
+					touch = shell.touch(),
+					title = "DAILY CASE",
+					chip = function(): string
+						local d = drop
+						if d and not rolling then
+							return `{string.upper(itemName(d.item))}  ·  {if d.duplicate then `+{d.scrap} SCRAP` else "NEW"}`
+						end
+						return if ready() then "FREE - EVERY DAY" else `NEXT CASE IN {countdown()}`
+					end,
+					tiers = tiers,
+					chance = function(key: string): string
+						local _, d = nextDay()
+						return percent(Cases.odds(d)[key] or 0)
+					end,
+					days = CaseConfig.cycleDays,
+					streak = function(): (number, number?)
+						local open = ready()
+						local _, today = nextDay()
+						return if open then today - 1 else today, if open then today else nil
+					end,
+					views = { { id = "case", label = "CASE" }, { id = "scrap", label = "SCRAP" } },
+					view = view,
+					setView = function(id: string)
+						shell.sound("tab")
+						page.setView(id)
+					end,
+					foot = function()
+						local f = page.foot()
+						return { text = f.label or "", enabled = f.action == "buy" }
+					end,
+					act = function()
+						shell.sound("tap")
+						page.action()
+					end,
+					arrive = arrive,
+					busy = shell.busy,
+				})
+				built = made
+				return { root = made.root, fills = true }
+			end
 		end,
 		stage = function(frame: Frame, touch: boolean): Page.Stage
 			local holder = Make.frame(frame, "Case")
@@ -866,10 +955,24 @@ function Daily.new(shell: Page.Shell, remotes: Folder): Page.Page
 				end,
 			}
 		end,
-		paint = function() end,
+		paint = function()
+			local b = built
+			if b and b.root.Parent then
+				b.paint()
+			end
+		end,
 		shown = function()
 			drop = nil
+			arriveNext = true
+			local own = staged() and view == "case"
+			page.stageless, page.footless, page.bleed = staged(), own, own
 		end,
+		-- "fan": the CASE view is the page itself across the store's panel,
+		-- its action its own; the SCRAP view keeps the panel, the list and
+		-- the foot, with no feature panel beside them.
+		stageless = staged(),
+		footless = staged(),
+		bleed = staged(),
 	}
 
 	-- The countdown ticks while the page is up; the day turning makes the

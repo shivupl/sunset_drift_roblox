@@ -32,7 +32,6 @@
 --
 -- The same Model as Menu/Shelf (the welcome still draws through that).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 local ContentProvider = game:GetService("ContentProvider")
 
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
@@ -43,6 +42,7 @@ local Loc = require(UI:WaitForChild("Loc"))
 local Components = UI:WaitForChild("Components")
 local Button = require(Components:WaitForChild("Button"))
 local ItemCard = require(Components:WaitForChild("ItemCard"))
+local CaseFlight = require(UI:WaitForChild("CaseFlight"))
 local DropCard = require(Components:WaitForChild("DropCard"))
 local RevealPlayer = require(Components:WaitForChild("RevealPlayer"))
 local Hover = require(UI.Parent:WaitForChild("Hover"))
@@ -63,9 +63,13 @@ export type Word = { text: string, kind: "cash" | "robux" | "owned" | "plain" }
 -- of the drops: "colors should be shown like this ... mods/accesories like
 -- this ... when u click on it it should open another like confirm
 -- page/popup"). "push" where it stands, with three changes. The daily case
--- has no card: its name, the toolbox standing free on a pool of light, its
--- word, the action; a tap on the toolbox or the action lifts its lid, then
--- the action runs. The drops are DropCards (a wet swatch for a colour, the
+-- has no card and no button: its name with its chip, the toolbox standing
+-- free on a pool of light, a finger open, and the week's marks under it; a
+-- tap anywhere on it runs the case's action, which opens today's case
+-- (2026-11-19, the owner's pick of store6/today_a; until then it had the
+-- word FREE and the action under it, and its lid lifted where it stood;
+-- `flies` sends the toolbox to the CASE page instead, a look the owner
+-- dropped). The drops are DropCards (a wet swatch for a colour, the
 -- thing itself for a part, what kind of thing it is beside its rarity's
 -- mark). And nothing on the shelf is "picked": a tap on a drop or the set
 -- opens it (`open`), so the action is always the case's, and the NEW DROPS
@@ -101,6 +105,7 @@ export type Clock = {
 	drops: string,
 	hero: string,
 }
+export type Week = { days: number, at: () -> (number, number?) }
 export type Model = {
 	touch: boolean,
 	intro: boolean,
@@ -121,6 +126,12 @@ export type Model = {
 	-- lifted (its sound).
 	open: ((key: string) -> ())?,
 	lift: (() -> ())?,
+	-- "stage": the daily case's week, for its marks under the toolbox: how
+	-- many days, and how many are behind the player and the one in reach.
+	week: Week?,
+	-- "stage": the case's tap sends the toolbox flying to the CASE page (the
+	-- "fan" look of that page); otherwise the action just runs.
+	flies: boolean?,
 	-- The action for what is picked: its words, whether it can be pressed,
 	-- and the press.
 	foot: () -> { text: string, enabled: boolean },
@@ -617,42 +628,54 @@ local function caseCard(root: Frame, c: Card, b: Box, push: boolean, rtl: boolea
 	}
 end
 
--- "stage": no card. The case's name, the toolbox standing free on a pool of
--- warm light, its word under it. `open` lifts the lid (three pictures of the
--- one toolbox: shut, a finger open, open, with the light inside coming up),
--- then calls `done`; the toolbox shuts again a moment later, by when the
--- store has gone to CASE. Shares of the column: off today_2_stage_tier.
+-- "stage": no card and, since 2026-11-19, no button (the owner, of the
+-- concept store6/today_a: "do this kind of [its case: the name with its chip,
+-- the toolbox a finger open, the week's seven marks]"). The case's name with
+-- its chip beside it, the toolbox standing free on a pool of warm light, a
+-- finger open while today's case waits, and under it the week's days. The
+-- whole of it is the tap: today's case opens (Menu/Today). Shares of the
+-- column, which is the
+-- block's whole height: off today_a (its block is 140 to 640 down, 500).
 local STAGE = {
-	titleY = 0.075,
-	titleSize = 0.135,
-	boxY = 0.2, -- the toolbox's box: from here ...
-	boxH = 0.6, -- ... at most this tall, and this much wider than the column
+	-- The column, of the block's width ("push" keeps PUSH.side, 0.257: the
+	-- name and its chip side by side need the room; the banner and the drops
+	-- give it, about a sixteenth of their width).
+	side = 0.3,
+	-- The name and its chip, one row: its middle, the name's size, and the
+	-- most the row may span, in column widths (it may reach a little past
+	-- the column into the gap beside the banner).
+	titleY = 0.05,
+	titleSize = 0.088,
+	row = 1.12,
+	chipH = 0.72, -- of the name's size
+	chipGap = 0.25,
+	boxY = 0.16, -- the toolbox's box: from here ...
+	boxH = 0.55, -- ... at most this tall, and this much wider than the column
 	boxW = 1.16,
 	-- The shut toolbox's picture, whose shape the box takes.
 	aspect = 512 / 442,
-	wordY = 0.9,
-	wordSize = 0.105,
+	-- The week: its marks' middle and its numbers', how far across the marks
+	-- run (in toolbox widths), a mark's size (the one in reach is `lit`
+	-- times that), the line between two.
+	weekY = 0.865,
+	weekWordY = 0.94,
+	weekW = 1.08,
+	mark = 0.05,
+	lit = 1.25,
+	weekLine = 0.005,
+	weekWord = 0.05,
 	-- The warm light the toolbox stands in (tuned live in the emulator,
 	-- 2026-11-18, against the concept): its colour; a pool on the road at
 	-- the toolbox's foot and a wider glow behind it, each with its middle
-	-- and size in the toolbox's box, how see-through at rest and with the
-	-- lid up. Both reach far past the toolbox: a glow its own size hides
-	-- behind it (seen: nothing showed at 1.6 wide).
+	-- and size in the toolbox's box, and how see-through. Both reach far past
+	-- the toolbox: a glow its own size hides behind it (seen: nothing showed
+	-- at 1.6 wide).
 	light = Color3.fromRGB(255, 176, 92),
-	pool = { at = Vector2.new(0.5, 0.93), size = Vector2.new(2.5, 0.95), rest = 0.15, lit = 0 },
-	back = { at = Vector2.new(0.5, 0.55), size = Vector2.new(2.4, 2.2), rest = 0.45, lit = 0.15 },
-	-- With the lid up both grow by this.
-	swell = 1.15,
+	pool = { at = Vector2.new(0.5, 0.93), size = Vector2.new(2.5, 0.95), rest = 0.15 },
+	back = { at = Vector2.new(0.5, 0.55), size = Vector2.new(2.4, 2.2), rest = 0.45 },
 	-- Its shadow on the road: how dark (its transparency), its size in the
 	-- box's, where its middle stands.
 	shadow = { alpha = 0.05, size = Vector2.new(1, 0.22), at = Vector2.new(0.52, 0.92) },
-	-- The lid: when the second and third pictures come (seconds), how long
-	-- each swap fades, when `done` runs, when it shuts again.
-	ajarAt = 0,
-	openAt = 0.1,
-	fade = 0.07,
-	doneAt = 0.42,
-	shutAt = 1.2,
 	-- Each picture's box in the shut one's, so the three toolboxes' bodies
 	-- lie on each other (measured off the trimmed pictures, 512 x 442, 512 x
 	-- 436 and 512 x 489: their bodies' left edges and feet): left, top,
@@ -664,24 +687,43 @@ local STAGE = {
 	},
 }
 type StagePiece = Piece & { open: (done: () -> ()) -> () }
-local function caseStage(root: Frame, c: Card, b: Box, lift: (() -> ())?): StagePiece
+local function caseStage(root: Frame, c: Card, b: Box, lift: (() -> ())?, week: Week?, rtl: boolean, flies: boolean): StagePiece
 	local holder = Make.frame(root, "Card_" .. c.key)
 	holder.Position = UDim2.fromOffset(b.x, b.y)
 	holder.Size = UDim2.fromOffset(b.w, b.h)
 	Make.solid(holder)
 
-	local titleSize = math.floor(math.min(b.h * STAGE.titleSize, b.w / (10 * 0.48)))
-	local title = Make.text(holder, "Title", string.upper(c.name), Theme.type.hero)
+	-- The name and its chip: sized so the two fit the row.
+	local name = string.upper(c.name)
+	local chipWords = 16 -- FREE - EVERY DAY, the longest the chip says
+	local rowW = b.w * STAGE.row
+	local titleSize = math.floor(math.min(b.h * STAGE.titleSize, rowW / (#name * 0.55 + STAGE.chipGap + chipWords * 0.5 * STAGE.chipH * 0.56 + STAGE.chipH * 0.8)))
+	local chipH = math.max(14, math.floor(titleSize * STAGE.chipH))
+	local row = Make.frame(holder, "Name")
+	row.AnchorPoint = Vector2.new(0.5, 0.5)
+	row.Position = UDim2.fromOffset(b.w / 2, math.floor(b.h * STAGE.titleY))
+	row.AutomaticSize = Enum.AutomaticSize.X
+	row.Size = UDim2.fromOffset(0, titleSize + 6)
+	local list = Make.list(row, false, math.floor(titleSize * STAGE.chipGap), rtl)
+	list.VerticalAlignment = Enum.VerticalAlignment.Center
+	local title = Make.text(row, "Title", name, Theme.type.hero)
+	title.LayoutOrder = 1
 	title.TextSize = titleSize
-	title.AnchorPoint = Vector2.new(0.5, 0.5)
-	title.Position = UDim2.fromOffset(b.w / 2, math.floor(b.h * STAGE.titleY))
-	title.Size = UDim2.fromOffset(b.w + 20, titleSize + 6)
-	title.TextXAlignment = Enum.TextXAlignment.Center
-	title.TextScaled = true
-	local cap = Instance.new("UITextSizeConstraint")
-	cap.MaxTextSize = titleSize
-	cap.MinTextSize = 10
-	cap.Parent = title
+	title.AutomaticSize = Enum.AutomaticSize.X
+	title.Size = UDim2.fromOffset(0, titleSize + 6)
+	title.TextTruncate = Enum.TextTruncate.None
+	local chip = Make.frame(row, "Chip")
+	chip.LayoutOrder = 2
+	chip.AutomaticSize = Enum.AutomaticSize.X
+	chip.Size = UDim2.fromOffset(0, chipH)
+	Make.corner(chip, Theme.radius.pill)
+	Make.stroke(chip, Theme.color.text, 1.2, 0.25)
+	Make.pad(chip, 0, math.floor(chipH * 0.4), 0, math.floor(chipH * 0.4))
+	local chipText = Make.text(chip, "Text", "", Theme.type.label, Theme.color.text)
+	chipText.TextSize = math.max(8, math.floor(chipH * 0.56))
+	chipText.AutomaticSize = Enum.AutomaticSize.X
+	chipText.Size = UDim2.fromScale(0, 1)
+	chipText.TextTruncate = Enum.TextTruncate.None
 
 	local boxW = math.floor(math.min(b.w * STAGE.boxW, b.h * STAGE.boxH * STAGE.aspect))
 	local boxH = math.floor(boxW / STAGE.aspect)
@@ -690,76 +732,126 @@ local function caseStage(root: Frame, c: Card, b: Box, lift: (() -> ())?): Stage
 	box.Position = UDim2.fromOffset(b.w / 2, math.floor(b.h * STAGE.boxY))
 	box.Size = UDim2.fromOffset(boxW, boxH)
 	local scale = Make.scale(box)
-	type Light = { at: Vector2, size: Vector2, rest: number, lit: number }
-	local function light(name: string, k: Light): ImageLabel
-		local l = Make.image(box, name, Make.art.glow, STAGE.light, k.rest)
+	type Light = { at: Vector2, size: Vector2, rest: number }
+	local function light(lightName: string, k: Light): ImageLabel
+		local l = Make.image(box, lightName, Make.art.glow, STAGE.light, k.rest)
 		l.AnchorPoint = Vector2.new(0.5, 0.5)
 		l.Position = UDim2.fromScale(k.at.X, k.at.Y)
 		l.Size = UDim2.fromScale(k.size.X, k.size.Y)
 		return l
 	end
-	local back = light("Back", STAGE.back)
-	local pool = light("Light", STAGE.pool)
+	light("Back", STAGE.back)
+	light("Light", STAGE.pool)
 	local shadow = Make.image(box, "Shadow", Make.art.spot, Color3.new(0, 0, 0), STAGE.shadow.alpha)
 	shadow.AnchorPoint = Vector2.new(0.5, 0.5)
 	shadow.Position = UDim2.fromScale(STAGE.shadow.at.X, STAGE.shadow.at.Y)
 	shadow.Size = UDim2.fromScale(STAGE.shadow.size.X, STAGE.shadow.size.Y)
-	local function frame(name: string, image: string, r: Rect, shown: boolean): ImageLabel
-		local i = Make.image(box, name, image, nil, if shown then 0 else 1)
+	local function frame(frameName: string, image: string, r: Rect, shown: boolean): ImageLabel
+		local i = Make.image(box, frameName, image, nil, if shown then 0 else 1)
 		i.Position = UDim2.fromScale(r.Min.X, r.Min.Y)
 		i.Size = UDim2.fromScale(r.Width, r.Height)
 		i.ZIndex = 2
 		return i
 	end
-	local shut = frame("Shut", Make.art.toolbox, STAGE.frames.shut, true)
-	local ajar = frame("Ajar", Make.art.toolboxAjar, STAGE.frames.ajar, false)
-	local open = frame("Open", Make.art.toolboxOpen, STAGE.frames.open, false)
-	-- A picture that is not showing is not fetched: these two are asked for
-	-- now, or the first lift would swap to nothing (seen 2026-11-18: IsLoaded
-	-- false on both until shown).
+	local shut = frame("Shut", Make.art.toolbox, STAGE.frames.shut, false)
+	local ajar = frame("Ajar", Make.art.toolboxAjar, STAGE.frames.ajar, true)
+	-- The pictures the flight to CASE swaps to are not on the page, so they
+	-- are not fetched until asked for (seen 2026-11-18: IsLoaded false until
+	-- shown): asked for now, or the lid would come up as nothing.
 	task.spawn(function()
+		local ahead: { Instance } = { shut, ajar }
+		for _, image in { Make.art.toolboxOpen, Make.art.caseBox } do
+			local i = Instance.new("ImageLabel")
+			i.Image = image
+			table.insert(ahead, i)
+		end
 		pcall(function()
-			ContentProvider:PreloadAsync({ ajar, open })
+			ContentProvider:PreloadAsync(ahead)
 		end)
 	end)
 
-	local wordSize = math.floor(b.h * STAGE.wordSize)
-	local word = Make.text(holder, "Word", "", Theme.type.hero, Theme.color.gold)
-	word.TextSize = wordSize
-	word.AnchorPoint = Vector2.new(0.5, 0.5)
-	word.Position = UDim2.fromOffset(b.w / 2, math.floor(b.h * STAGE.wordY))
-	word.Size = UDim2.fromOffset(b.w + 20, wordSize + 6)
-	word.TextXAlignment = Enum.TextXAlignment.Center
-	word.TextScaled = true
-	local wordCap = Instance.new("UITextSizeConstraint")
-	wordCap.MaxTextSize = wordSize
-	wordCap.MinTextSize = 9
-	wordCap.Parent = word
-
-	local fade = TweenInfo.new(STAGE.fade, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-	local function swap(from: ImageLabel, to: ImageLabel)
-		TweenService:Create(to, fade, { ImageTransparency = 0 }):Play()
-		TweenService:Create(from, fade, { ImageTransparency = 1 }):Play()
-	end
-	local busy = false
-	local function rest()
-		shut.ImageTransparency, ajar.ImageTransparency, open.ImageTransparency = 0, 1, 1
-		for l, k in { [pool] = STAGE.pool, [back] = STAGE.back } do
-			l.ImageTransparency = k.rest
-			l.Size = UDim2.fromScale(k.size.X, k.size.Y)
+	-- The week's days: a mark each, joined by a line, the last a square on
+	-- its corner; behind the player filled gold, the one in reach filled
+	-- light and larger.
+	type Mark = { dot: Frame, ring: UIStroke, word: TextLabel }
+	local marks: { Mark } = {}
+	if week and week.days > 1 then
+		local n = week.days
+		local size = math.max(8, math.floor(b.h * STAGE.mark))
+		local span = boxW * STAGE.weekW - size
+		local x0 = b.w / 2 - span / 2
+		local y = math.floor(b.h * STAGE.weekY)
+		local thick = math.max(1, math.floor(b.h * STAGE.weekLine + 0.5))
+		local wordSize = math.max(9, math.floor(b.h * STAGE.weekWord))
+		local function xOf(i: number): number
+			local a = (i - 1) / (n - 1)
+			return x0 + span * (if rtl then 1 - a else a)
 		end
-		scale.Scale = 1
-		busy = false
+		for i = 1, n do
+			local last = i == n
+			if i < n then
+				local from, to = math.min(xOf(i), xOf(i + 1)), math.max(xOf(i), xOf(i + 1))
+				local line = Make.frame(holder, "Line" .. i, Theme.color.text, 0.35)
+				line.AnchorPoint = Vector2.new(0, 0.5)
+				line.Position = UDim2.fromOffset(from + size / 2, y)
+				line.Size = UDim2.fromOffset(to - from - size, thick)
+			end
+			local dot = Make.frame(holder, "Day" .. i, Theme.color.text, 1)
+			dot.AnchorPoint = Vector2.new(0.5, 0.5)
+			dot.Position = UDim2.fromOffset(xOf(i), y)
+			dot.Size = UDim2.fromOffset(if last then size * 0.86 else size, if last then size * 0.86 else size)
+			if last then
+				dot.Rotation = 45
+			else
+				Make.corner(dot, Theme.radius.pill)
+			end
+			local ring = Make.stroke(dot, Theme.color.text, 1.4, 0.15)
+			Make.scale(dot)
+			local word = Make.text(holder, "Word" .. i, tostring(i), Theme.type.title, Theme.color.textDim)
+			word.TextSize = wordSize
+			word.AnchorPoint = Vector2.new(0.5, 0.5)
+			word.Position = UDim2.fromOffset(xOf(i), math.floor(b.h * STAGE.weekWordY))
+			word.Size = UDim2.fromOffset(size * 2, wordSize + 4)
+			word.TextXAlignment = Enum.TextXAlignment.Center
+			marks[i] = { dot = dot, ring = ring, word = word }
+		end
+	end
+
+	-- Whether today's case waits: the toolbox a finger open, or shut.
+	local ready = true
+	local hidden = false
+	local function show()
+		shut.ImageTransparency = if hidden or ready then 1 else 0
+		ajar.ImageTransparency = if hidden or not ready then 1 else 0
+		shadow.ImageTransparency = if hidden then 1 else STAGE.shadow.alpha
 	end
 
 	return {
 		root = holder,
 		set = function(st: PieceState)
-			word.Text = st.word
-			word.TextColor3 = if st.kind == "note" then Theme.color.textDim else Theme.color.gold
+			-- (The word is FREE while today's waits, else when the next comes.)
+			ready = st.kind ~= "note"
+			chipText.Text = if ready then "FREE - EVERY DAY" else st.word
+			show()
+			if week then
+				local done, reach = week.at()
+				for i, mk in marks do
+					local lit = i == reach or (reach == nil and i == done)
+					local behind = i <= done and not lit
+					mk.dot.BackgroundTransparency = if lit or behind then 0 else 1
+					mk.dot.BackgroundColor3 = if behind then Theme.color.gold else Theme.color.text
+					mk.ring.Color = if behind then Theme.color.gold else Theme.color.text
+					mk.ring.Transparency = if lit or behind then 0 else 0.15
+					mk.word.TextColor3 = if lit then Theme.color.text else Theme.color.textDim
+					local sc = mk.dot:FindFirstChildOfClass("UIScale")
+					if sc then
+						sc.Scale = if lit then STAGE.lit else 1
+					end
+				end
+			end
 		end,
 		press = function(down: boolean)
-			if busy then
+			if hidden then
 				return
 			end
 			if down then
@@ -769,38 +861,31 @@ local function caseStage(root: Frame, c: Card, b: Box, lift: (() -> ())?): Stage
 			end
 		end,
 		pop = function() end,
+		-- `done` is the case's action. `flies`: it changes the page, and the
+		-- toolbox leaves for the CASE page first.
 		open = function(done: () -> ())
-			if busy then
+			if hidden then
 				return
 			end
-			if Motion.calm() then
+			if not flies then
 				done()
 				return
 			end
-			busy = true
-			task.delay(STAGE.ajarAt, function()
-				if lift then
-					lift()
-				end
-				swap(shut, ajar)
-				scale.Scale = 1
-				TweenService:Create(scale, TweenInfo.new(STAGE.doneAt, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1.06 }):Play()
-				for l, k in { [pool] = STAGE.pool, [back] = STAGE.back } do
-					TweenService:Create(l, TweenInfo.new(STAGE.doneAt, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-						ImageTransparency = k.lit,
-						Size = UDim2.fromScale(k.size.X * STAGE.swell, k.size.Y * STAGE.swell),
-					}):Play()
-				end
-			end)
-			task.delay(STAGE.openAt, function()
-				swap(ajar, open)
-			end)
-			task.delay(STAGE.doneAt, done)
-			task.delay(STAGE.shutAt, function()
-				if holder.Parent then
-					rest()
-				end
-			end)
+			if lift and not Motion.calm() then
+				lift()
+			end
+			scale.Scale = 1
+			CaseFlight.fly({
+				box = box,
+				ajar = { image = Make.art.toolboxAjar, rect = STAGE.frames.ajar },
+				open = { image = Make.art.toolboxOpen, rect = STAGE.frames.open },
+				hide = function(on: boolean)
+					hidden = on
+					if holder.Parent then
+						show()
+					end
+				end,
+			}, done)
 		end,
 	}
 end
@@ -840,15 +925,16 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 			bh = math.floor(bw / k.aspect)
 		end
 		local bx, by = math.floor((W - bw) / 2), math.floor((H - bh) / 2)
-		local sideW = math.max(m.sideMin, math.floor(bw * k.side))
+		local sideW = math.max(m.sideMin, math.floor(bw * (if stage then STAGE.side else k.side)))
 		local sideX = bx + bw - sideW
 		local bannerW = sideX - math.floor(bw * k.sideGap) - bx
 		local actionH = math.max(m.actionMin, math.floor(bh * k.actionH))
 		setBox = boxAt(bx, by, bannerW, math.floor(bh * k.bannerH))
-		caseBox = boxAt(sideX, by, sideW, math.floor(bh * k.caseH))
+		-- ("stage": the case has no action under it, and the block's height.)
+		caseBox = boxAt(sideX, by, sideW, if stage then bh else math.floor(bh * k.caseH))
 		actionBox = boxAt(sideX, by + bh - actionH, sideW, actionH)
 		leftX = bx + math.floor(bw * k.cardInset)
-		leftW = math.min(math.floor(bw * k.cardsW), sideX - 4 - leftX)
+		leftW = math.min(math.floor(bw * k.cardsW), (if stage then sideX - math.floor(bw * k.sideGap) else sideX - 4) - leftX)
 		lineH = math.max(24, math.floor(bh * 0.08))
 		lineY = by + math.floor(bh * k.lineY) - math.floor(lineH / 2)
 		rowY = by + math.floor(bh * k.cardY)
@@ -949,7 +1035,7 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 
 	-- The daily case, and the action under it. "stage": a tap on either
 	-- lifts the toolbox's lid, then the action runs.
-	local staged = if stage then caseStage(root, model.case, caseBox, model.lift) else nil
+	local staged = if stage then caseStage(root, model.case, caseBox, model.lift, model.week, rtl, model.flies == true) else nil
 	local case: Piece = staged or caseCard(root, model.case, caseBox, push, rtl)
 	table.insert(shown, { key = model.case.key, piece = case, root = case.root })
 	local function act()
@@ -989,6 +1075,8 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 	})
 	action.root.Name = "Action"
 	action.root.Position = UDim2.fromOffset(actionBox.x, actionBox.y)
+	-- ("stage" since 2026-11-19: the case itself is the tap.)
+	action.root.Visible = not stage
 
 	-- The line over the drops: when they change ("polish": on a dark
 	-- slanted chip); at its far end the picked drop's star and TRY ON.

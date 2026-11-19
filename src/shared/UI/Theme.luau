@@ -57,19 +57,17 @@ Theme.alpha = {
 }
 
 -- Rarity, by colour and by shape (the spec §9: "never by colour alone").
--- The spec names four tiers; the game has five (CaseConfig.tiers), so
--- `uncommon` sits between its grey and its blue.
+-- Four tiers, as the spec names and the game has (CaseConfig.tiers; there
+-- was a fifth, uncommon, until 2026-11-19).
 Theme.tier = {
 	common = Color3.fromRGB(184, 188, 196),
-	uncommon = Color3.fromRGB(95, 200, 190),
 	rare = Color3.fromRGB(63, 169, 255),
 	epic = Color3.fromRGB(176, 92, 255),
 	legendary = Color3.fromRGB(255, 184, 0),
 } :: { [string]: Color3 }
-Theme.tierOrder = { "common", "uncommon", "rare", "epic", "legendary" }
+Theme.tierOrder = { "common", "rare", "epic", "legendary" }
 Theme.tierMark = {
 	common = "dot",
-	uncommon = "ring",
 	rare = "diamond",
 	epic = "star",
 	legendary = "sun",

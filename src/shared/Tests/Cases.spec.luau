@@ -61,22 +61,21 @@ return function(t: T)
 		end
 		t.near(sum, 100, 1e-6, `odds: day {d} sums to 100`)
 	end
-	t.near(Cases.odds(1).common, 60, 1e-9, "odds: day 1 is the base")
+	t.near(Cases.odds(1).common, 85, 1e-9, "odds: day 1 is the base")
 	t.near(Cases.odds(1).legendary, 0.5, 1e-9, "odds: day 1 legendary 0.5 %")
-	t.near(Cases.odds(6).uncommon, 37.5, 1e-9, "odds: day 6 is +50 % on every tier above common")
-	t.near(Cases.odds(6).common, 40, 1e-9, "odds: day 6 common takes what is left")
+	t.near(Cases.odds(6).rare, 16.5, 1e-9, "odds: day 6 is +50 % on every tier above common")
+	t.near(Cases.odds(6).common, 77.5, 1e-9, "odds: day 6 common takes what is left")
 	t.ok(Cases.odds(3).rare > Cases.odds(2).rare, "odds: the streak raises them day by day")
 	local o7 = Cases.odds(7)
 	t.eq(o7.common, 0, "odds: day 7 no common")
-	t.eq(o7.uncommon, 0, "odds: day 7 no uncommon")
 	t.near(o7.rare + o7.epic + o7.legendary, 100, 1e-6, "odds: day 7 rare or better")
 	t.near(o7.legendary, 0.5 / 15 * 100, 1e-6, "odds: day 7 in the base ratio")
 
 	-- The roll: u walks the tiers in order.
 	local o = Cases.odds(1)
 	t.eq(Cases.rollTier(o, 0), "common", "roll: the bottom is common")
-	t.eq(Cases.rollTier(o, 0.5999), "common", "roll: under 60 % is common")
-	t.eq(Cases.rollTier(o, 0.6), "uncommon", "roll: from 60 % uncommon")
+	t.eq(Cases.rollTier(o, 0.8499), "common", "roll: under 85 % is common")
+	t.eq(Cases.rollTier(o, 0.85), "rare", "roll: from 85 % rare")
 	t.eq(Cases.rollTier(o, 0.9999), "legendary", "roll: the top is legendary")
 	t.eq(Cases.rollTier(o7, 0), "rare", "roll: day 7 never under rare")
 

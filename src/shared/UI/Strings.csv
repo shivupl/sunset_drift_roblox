@@ -34,7 +34,6 @@ modal.cash,Your cash,Confirm sheet row. UNREVIEWED,,Your cash,رصيدك
 modal.after,After,Confirm sheet row. UNREVIEWED,,After,بعد الشراء
 modal.short,Short {amount},Confirm sheet: not enough cash. UNREVIEWED,Short 2000,Short {amount},ينقصك {amount}
 tier.common,COMMON,Rarity tier. UNREVIEWED,,COMMON,عادي
-tier.uncommon,UNCOMMON,Rarity tier. UNREVIEWED,,UNCOMMON,غير شائع
 tier.rare,RARE,Rarity tier. UNREVIEWED,,RARE,نادر
 tier.epic,EPIC,Rarity tier. UNREVIEWED,,EPIC,ملحمي
 tier.legendary,LEGENDARY,Rarity tier. UNREVIEWED,,LEGENDARY,أسطوري

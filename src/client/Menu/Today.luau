@@ -51,6 +51,7 @@ local Types = require(Looks:WaitForChild("Types"))
 local Parts = require(Looks:WaitForChild("Parts"))
 local ItemArt = require(Looks:WaitForChild("ItemArt"))
 local Page = require(script.Parent:WaitForChild("Page"))
+local Daily = require(script.Parent:WaitForChild("Daily"))
 local Theme = require(Shared:WaitForChild("UI"):WaitForChild("Theme"))
 local Make = require(Client:WaitForChild("UI"):WaitForChild("Make"))
 local Shelf = require(Client:WaitForChild("UI"):WaitForChild("Screens"):WaitForChild("StoreShelf"))
@@ -208,6 +209,30 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 			last = tonumber(player:GetAttribute("CaseLast")),
 			grace = player:GetAttribute("CaseGrace") ~= false,
 		}, Cases.day(now()))
+	end
+
+	-- The case's week, for its marks on the shelf: how many days are behind
+	-- the player and the one in reach (nil: today's is taken), as the CASE
+	-- page counts them.
+	local function caseWeek(): (number, number?)
+		local st: Cases.State = {
+			streak = tonumber(player:GetAttribute("CaseStreak")) or 0,
+			last = tonumber(player:GetAttribute("CaseLast")),
+			grace = player:GetAttribute("CaseGrace") ~= false,
+		}
+		local day = Cases.day(now())
+		if not Cases.ready(st, day) then
+			return Cases.cycleDay(st.streak), nil
+		end
+		local _, nxt = Cases.claim(st, day)
+		local today = Cases.cycleDay(nxt.streak)
+		return today - 1, today
+	end
+
+	-- The CASE page as a fan of tier cards, with the toolbox flying to it
+	-- (Menu/Daily's attribute; the look the owner dropped, kept switchable).
+	local function fan(): boolean
+		return player:GetAttribute("StoreCase") == "fan"
 	end
 
 	local function featured(): StoreConfig.Set?
@@ -489,6 +514,21 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 			else "polish"
 	end
 
+	-- A tap on the daily case. "stage": today's case opens there and then, in
+	-- its own room (the owner, 2026-11-19: "just have it go from the main
+	-- page to the actual case opening page we built before. skip the odds
+	-- etc"); the menu comes back to TODAY after it. With today's taken, or in
+	-- the other looks, the CASE page.
+	local function goCase()
+		if variant() == "stage" and not fan() and caseReady() then
+			local open = Daily.open
+			if open and open() then
+				return
+			end
+		end
+		shell.open("case")
+	end
+
 	-- The daily case's lid lifting ("stage"): the opening's own lid sound.
 	local function lidSound()
 		local cfg = CaseConfig.show.sounds.lid
@@ -728,7 +768,7 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 			if variant() == "stage" then
 				-- Nothing is picked: the case goes to its page, a drop opens.
 				if e.key == CASE then
-					shell.open("case")
+					goCase()
 				else
 					openThing(e.key)
 				end
@@ -777,7 +817,7 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 		action = function()
 			local key = picked()
 			if key == CASE then
-				shell.open("case")
+				goCase()
 				return
 			end
 			local set = setOf(key)
@@ -1004,6 +1044,8 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 					end,
 					open = openThing,
 					lift = lidSound,
+					week = { days = CaseConfig.cycleDays, at = caseWeek },
+					flies = fan(),
 					tap = shell.tap,
 					busy = shell.busy,
 				})

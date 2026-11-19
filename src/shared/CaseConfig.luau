@@ -6,11 +6,14 @@
 -- ever change them. TUNING.md "CaseConfig".
 local CaseConfig = {}
 
-CaseConfig.tiers = { "common", "uncommon", "rare", "epic", "legendary" }
+-- Four tiers (the owner, 2026-11-19, of the CASE page's fan of tier cards:
+-- "remove uncommon, just common, rare, epic, legendary"). There were five;
+-- what was uncommon is common now (`items`), and its chance went to common
+-- (`baseOdds`), so rare and up drop exactly as often as before.
+CaseConfig.tiers = { "common", "rare", "epic", "legendary" }
 
 CaseConfig.tierNames = {
 	common = "COMMON",
-	uncommon = "UNCOMMON",
 	rare = "RARE",
 	epic = "EPIC",
 	legendary = "LEGENDARY",
@@ -21,14 +24,16 @@ CaseConfig.tierNames = {
 -- prices and the chosen thing.
 CaseConfig.tierColors = {
 	common = Color3.fromHex("#B9AE9C"),
-	uncommon = Color3.fromHex("#5FB3B3"),
 	rare = Color3.fromHex("#5C8FE0"),
 	epic = Color3.fromHex("#B06CE0"),
 	legendary = Color3.fromHex("#FFBA5C"),
 } :: { [string]: Color3 }
 
--- Percentages on day 1 of the streak (the owner's guide).
-CaseConfig.baseOdds = { common = 60, uncommon = 25, rare = 11, epic = 3.5, legendary = 0.5 } :: { [string]: number }
+-- Percentages on day 1 of the streak (the owner's guide, which had common
+-- 60 and uncommon 25: with uncommon gone, 2026-11-19, common is both, so
+-- the three tiers above it keep the guide's chances. To make the case more
+-- generous, take from common and give to rare).
+CaseConfig.baseOdds = { common = 85, rare = 11, epic = 3.5, legendary = 0.5 } :: { [string]: number }
 
 -- Each streak day after the first multiplies every tier above common by
 -- 1 + streakStep x (day - 1); common takes what is left (the guide: "day 2
@@ -56,7 +61,7 @@ CaseConfig.unlimited = true
 
 -- A duplicate's scrap by tier, and crafting a chosen item costs this many
 -- duplicates of its tier (the guide: "10 duplicates -> 1 chosen Rare").
-CaseConfig.scrap = { common = 5, uncommon = 15, rare = 50, epic = 150, legendary = 500 } :: { [string]: number }
+CaseConfig.scrap = { common = 5, rare = 50, epic = 150, legendary = 500 } :: { [string]: number }
 CaseConfig.craftDuplicates = 10
 
 -- Drops at this tier and up are told to the whole server in chat.
@@ -82,28 +87,28 @@ CaseConfig.items = {
 	tail_deep = "common",
 	tint_light = "common",
 	exhaust_single = "common",
-	-- Uncommon
-	paint_sodium = "uncommon",
-	paint_green = "uncommon",
-	paint_red = "uncommon",
-	paint_blue = "uncommon",
-	paint_clay = "uncommon",
-	paint_teal = "uncommon",
-	paint_gulf = "uncommon",
-	finish_matte = "uncommon",
-	rims_red = "uncommon",
-	rims_chrome = "uncommon",
-	head_amber = "uncommon",
-	head_ice = "uncommon",
-	tail_smoked = "uncommon",
-	decal_hajwala = "uncommon",
-	decal_sunset = "uncommon",
-	decal_tarat = "uncommon",
-	decal_natl = "uncommon",
-	decal_white = "uncommon",
-	tint_dark = "uncommon",
-	exhaust_twin = "uncommon",
-	flame_crackle = "uncommon",
+	-- Common too since 2026-11-19 (they were uncommon)
+	paint_sodium = "common",
+	paint_green = "common",
+	paint_red = "common",
+	paint_blue = "common",
+	paint_clay = "common",
+	paint_teal = "common",
+	paint_gulf = "common",
+	finish_matte = "common",
+	rims_red = "common",
+	rims_chrome = "common",
+	head_amber = "common",
+	head_ice = "common",
+	tail_smoked = "common",
+	decal_hajwala = "common",
+	decal_sunset = "common",
+	decal_tarat = "common",
+	decal_natl = "common",
+	decal_white = "common",
+	tint_dark = "common",
+	exhaust_twin = "common",
+	flame_crackle = "common",
 	-- Rare
 	paint_gold = "rare",
 	paint_violet = "rare",
@@ -330,7 +335,7 @@ CaseConfig.look = {
 CaseConfig.show = {
 	-- How much of each effect a tier gets (sizes, counts, strengths are
 	-- written for 1). Up: a bigger moment for that tier.
-	power = { common = 0.4, uncommon = 0.55, rare = 0.7, epic = 0.85, legendary = 1 } :: { [string]: number },
+	power = { common = 0.4, rare = 0.7, epic = 0.85, legendary = 1 } :: { [string]: number },
 	-- Lights and glows are the tier's colour at full brightness with its
 	-- saturation times this (the tier colours are UI colours: as light, and
 	-- under the scene's grade, they read grey. Rare's first rays were white).

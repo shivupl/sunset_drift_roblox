@@ -1248,13 +1248,13 @@ restyles before it were turned down):
   yours (a garage purchase, a store purchase, a Robux grant arriving, the daily
   case), a card of it comes up by tier: the screen dims, a glow in the tier's
   colour builds while a sealed card shakes, then it opens with the item, a
-  light crosses it and the name pops. Common and uncommon are short
-  and let taps through; rare and up take a tap to jump and another to dismiss.
+  light crosses it and the name pops. Common is short
+  and lets taps through; rare and up take a tap to jump and another to dismiss.
   A tier seen before plays shorter. An epic or better bought in the garage is
   answered by the car: a rev and its pops.
 - **Tier marks.** A tier is told by its shape as well as its colour
-  (`Reveal.mark`): a dot (common), a ring (uncommon), a diamond (rare), a star
-  (epic), a sun (legendary).
+  (`Reveal.mark`): a dot (common), a diamond (rare), a star (epic), a sun
+  (legendary). Four tiers since 2026-11-19; uncommon and its ring went.
 - **The daily case** is a sealed toolbox on the stage. OPEN shakes it, the lid
   goes, and the drop's reveal plays. The reel that spun and landed went (the
   reference: "Never use a slot-machine or wheel visual"). The welcome's plate
@@ -1978,6 +1978,39 @@ somewhere, mod/paint, etc".
   the lid's sound by ear, a Robux drop's prompt, the set's sheet, right to
   left, on foot.
 - **Still to do from the same picks:** CASE and PASSES have no pick.
+
+### The case on TODAY, and four tiers (2026-11-19)
+
+The owner picked the case as concept `store6/today_a` draws it ("do this kind
+of"): **DAILY CASE with its chip beside it** (FREE - EVERY DAY, or NEXT IN 5h
+3m once today's is taken), **the toolbox a finger open** (shut once taken) and
+**the week's seven marks** under it (behind you gold, the one in reach light
+and larger, day 7 a square on its corner). No word FREE and no button: the
+whole of it is the tap. The column is 0.30 of the block (`STAGE.side`; "push"
+keeps 0.257), so the banner and the drops are about a sixteenth narrower.
+
+**The tap opens today's case there and then**, in its own room (`Daily.open`,
+called by `Menu/Today`'s `goCase`), and COLLECT comes back to TODAY. The owner,
+of what was built first: "looks shitty right now, actually just have it go from
+the main page to the actual case opening page we built before. skip the odds
+etc". With today's case taken the tap goes to the CASE page.
+
+What was built first, kept behind the LocalPlayer attribute **`StoreCase` =
+"fan"**: the CASE page as a fan of tier cards over the open toolbox
+(`UI/Screens/StoreCase`, to `screens/store7/case4_end`), reached by TODAY's
+toolbox flying across to it, its lid coming up (`UI/CaseFlight`), the cards
+then flying out of it on beams of their tier's colour (`case4_mid`). In Studio
+the attribute **`StoreRate`** slows that flight, the burst and the rail's slide
+(0.1: a tenth of the speed). Capture: `emu/built_store_case_fan.jpg`. Unset,
+the CASE tab is the store's panel as before.
+
+**Four tiers** (the owner, of the fan: "remove uncommon, just common, rare,
+epic, legendary"): `CaseConfig.tiers`, `Theme.tier`, the reveal's tables.
+What was uncommon is common, and common's chance is 85% (60 + 25), so rare,
+epic and legendary drop as often as before (TUNING.md `baseOdds`).
+
+Capture: `emu/built_store_today_case.jpg`. Not checked: a PC, right to left,
+the look with today's case taken (the limit is off: `CaseConfig.unlimited`).
 
 ### PLATES as the poster (2026-11-19)
 

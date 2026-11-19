@@ -1419,12 +1419,12 @@ One free case a day (Riyadh midnight), cosmetics only, never sold.
 
 | Field | What it does | Which way |
 |---|---|---|
-| `baseOdds` | Tier chances on cycle day 1: common 60, uncommon 25, rare 11, epic 3.5, legendary 0.5 (%). Shown on the DAILY page | Published: change them and the page changes with them |
+| `baseOdds` | Tier chances on cycle day 1: common 85, rare 11, epic 3.5, legendary 0.5 (%). Four tiers since 2026-11-19 (the owner: "remove uncommon"): until then common 60 and uncommon 25, and what was uncommon is common now (`items`), so rare and up drop as often as before. More generous: take from common, give to rare. Shown on the CASE page | Published: change them and the page changes with them |
 | `streakStep` | Each streak day d multiplies the tiers above common by 1 + streakStep x (d - 1) (0.1: day 6 is x1.5), common takes the rest | Up for a steeper reward for coming back |
 | `cycleDays` / `floorTier` | The streak runs in 7-day cycles; day 7 is renormalised to `floorTier` and up (rare) | |
 | `resetUtcOffsetHours` | The day turns at midnight in this offset (3, Riyadh) | |
 | grace | One missed day is forgiven per cycle; the grace comes back on cycle day 7 (`Cases.claim`) | |
-| `scrap[tier]` | Scrap for a duplicate (5 / 15 / 50 / 150 / 500) | |
+| `scrap[tier]` | Scrap for a duplicate (common 5, rare 50, epic 150, legendary 500) | |
 | `craftDuplicates` | A case item costs this many duplicates of its tier in scrap to craft (10) | Down makes the scrap path faster |
 | `announceTier` | Tier and up that the server posts to every player's chat with name and plate (legendary) | |
 | `items[id]` | The case's pool: item id to tier. Tyres (drift styles), stock items and VIP-only items are never in it | Add a `caseOnly` item to `CosmeticsConfig` and its tier here |

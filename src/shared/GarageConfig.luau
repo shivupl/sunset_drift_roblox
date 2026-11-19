@@ -381,7 +381,7 @@ GarageConfig.cantAfford = { px = 7, cycles = 3, seconds = 0.3 }
 -- after the server has said the thing is yours. A tap at any point jumps
 -- to the card; another sends it away.
 --   charge: the wait before the card, seconds: the dim and the glow
---     building (ref: none, 0.3, 0.6, 1.0; uncommon sits between). This is
+--     building (ref: none, 0.3, 0.6, 1.0). This is
 --     the anticipation; 0 for a tier shows its card at once.
 --   hold: how long the card then stays before going by itself.
 --   repeatShorten: a tier seen before this session plays its charge and
@@ -393,12 +393,12 @@ GarageConfig.cantAfford = { px = 7, cycles = 3, seconds = 0.3 }
 --   popSeconds / outSeconds: the card's arrival and its going.
 --   boxSeconds: the daily case's shake before it opens.
 GarageConfig.reveal = {
-	charge = { common = 0, uncommon = 0.15, rare = 0.3, epic = 0.6, legendary = 1 } :: { [string]: number },
-	hold = { common = 0.9, uncommon = 1, rare = 1.3, epic = 1.6, legendary = 2 } :: { [string]: number },
+	charge = { common = 0, rare = 0.3, epic = 0.6, legendary = 1 } :: { [string]: number },
+	hold = { common = 0.9, rare = 1.3, epic = 1.6, legendary = 2 } :: { [string]: number },
 	repeatShorten = 0.5,
 	dim = 0.5,
 	dimFrom = "rare",
-	tremblePx = { common = 0, uncommon = 0, rare = 2, epic = 4, legendary = 6 } :: { [string]: number },
+	tremblePx = { common = 0, rare = 2, epic = 4, legendary = 6 } :: { [string]: number },
 	popSeconds = 0.32,
 	outSeconds = 0.18,
 	-- The daily case shakes this long before its lid goes and the reveal

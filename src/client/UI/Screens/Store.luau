@@ -48,6 +48,7 @@ local Chrome = require(UI:WaitForChild("Chrome"))
 local RevealPlayer = require(Components:WaitForChild("RevealPlayer"))
 local Client = UI.Parent
 local Hover = require(Client:WaitForChild("Hover"))
+local CaseFlight = require(UI:WaitForChild("CaseFlight"))
 local Types = require(Client:WaitForChild("Garage"):WaitForChild("Looks"):WaitForChild("Types"))
 
 local Store = {}
@@ -832,7 +833,8 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			end
 			local goal = UDim2.fromOffset(-to * step, 0)
 			local still = instant or Motion.calm()
-			local info = TweenInfo.new(Store.STRIP.seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+			-- (In Studio `StoreRate` slows it, with the case's flight: CaseFlight.rate.)
+			local info = TweenInfo.new(Store.STRIP.seconds / CaseFlight.rate(), Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 			if still then
 				rail.Position = goal
 			else
