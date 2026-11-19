@@ -1986,8 +1986,14 @@ of"): **DAILY CASE with its chip beside it** (FREE - EVERY DAY, or NEXT IN 5h
 3m once today's is taken), **the toolbox a finger open** (shut once taken) and
 **the week's seven marks** under it (behind you gold, the one in reach light
 and larger, day 7 a square on its corner). No word FREE and no button: the
-whole of it is the tap. The column is 0.30 of the block with a gap of 0.028
-beside it (`STAGE.side`, `sideGap`; "push" keeps 0.257 and 0.019).
+whole of it is the tap. The banner and the drops are as wide as "push" makes
+them (the owner: "extend the image thing to its origional length", after a
+pass that had narrowed them for the case); the case stands 0.04 of the block
+past the banner and reaches up to 0.05 past the block into the margin, the
+block and that reach centred on the page together (`STAGE.caseGap`, `reach`,
+`edge`). A little more room than "push" between the banner, the NEW DROPS line
+and the drops, and between drops ("increase overall spacing in this page a
+bit": `STAGE.lineY` 0.53, `cardY` 0.585, `cardGap` 0.016).
 
 **Six drops, as picked** (`StoreConfig.daily`, 4 for cash and 2 for Robux).
 The same day the owner asked for four ("cut this down from 6 to 4"), then for

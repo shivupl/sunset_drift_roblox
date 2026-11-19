@@ -637,16 +637,24 @@ end
 -- column, which is the
 -- block's whole height: off today_a (its block is 140 to 640 down, 500).
 local STAGE = {
-	-- The column, of the block's width, and the gap between it and the
-	-- banner ("push" keeps PUSH.side and sideGap, 0.257 and 0.019): the name
-	-- and its chip side by side need the room. Six drops share the row beside
-	-- it, as they did when the owner picked this page ("make this page what it
-	-- was before you made it from 6 boxes to 3/4", 2026-11-19, of a day when
-	-- the column was 0.34, the gap 0.04 and the shelf dealt four); the gap is
-	-- a little wider than "push"'s and the week's marks keep inside the
-	-- toolbox's width, so the first mark no longer touches the last drop.
-	side = 0.3,
-	sideGap = 0.028,
+	-- The banner and the drops under it are as wide as "push" makes them
+	-- (PUSH.side, sideGap: the owner, 2026-11-19, "extend the image thing
+	-- [the set's banner] to its origional length", after a day when the case's
+	-- column was widened into it). The case stands `caseGap` of the block's
+	-- width past the banner and may reach `reach` past the block's own edge,
+	-- into the margin, for the room its name and chip need; the block and
+	-- that reach are centred together on the page, never nearer its edges
+	-- than `edge` (reference pixels).
+	caseGap = 0.04,
+	reach = 0.05,
+	edge = 6,
+	-- A little more room than "push" between the banner, the NEW DROPS line
+	-- and the drops, and between two drops (the same request: "increase
+	-- overall spacing in this page a bit"): the line's middle and the drops'
+	-- top, of the block's height, and the gap between drops, of its width.
+	lineY = 0.53,
+	cardY = 0.585,
+	cardGap = 0.016,
 	-- A drop's card is never wider than this for its height, the shape it has
 	-- when six share the row: fewer than fill the row that way are spaced
 	-- evenly across it, first and last on its ends.
@@ -656,7 +664,7 @@ local STAGE = {
 	-- column widths.
 	titleY = 0.038,
 	titleSize = 0.088,
-	row = 1.06,
+	row = 1.12,
 	chipH = 0.72, -- of the name's size
 	chipGap = 0.25,
 	boxY = 0.185, -- the toolbox's box: from here ...
@@ -936,23 +944,32 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 			bh = math.floor(bw / k.aspect)
 		end
 		local bx, by = math.floor((W - bw) / 2), math.floor((H - bh) / 2)
-		local sideW = math.max(m.sideMin, math.floor(bw * (if stage then STAGE.side else k.side)))
+		if stage then
+			bx = math.max(STAGE.edge, math.floor((W - bw * (1 + STAGE.reach)) / 2))
+		end
+		local sideW = math.max(m.sideMin, math.floor(bw * k.side))
 		local sideX = bx + bw - sideW
-		local sideGap = math.floor(bw * (if stage then STAGE.sideGap else k.sideGap))
-		local bannerW = sideX - sideGap - bx
+		local bannerW = sideX - math.floor(bw * k.sideGap) - bx
 		local actionH = math.max(m.actionMin, math.floor(bh * k.actionH))
 		setBox = boxAt(bx, by, bannerW, math.floor(bh * k.bannerH))
-		-- ("stage": the case has no action under it, and the block's height.)
-		caseBox = boxAt(sideX, by, sideW, if stage then bh else math.floor(bh * k.caseH))
+		if stage then
+			-- The case: no action under it, the block's height, from past the
+			-- banner to a little past the block (STAGE.caseGap, reach).
+			local caseX = bx + bannerW + math.floor(bw * STAGE.caseGap)
+			local caseR = math.min(W - STAGE.edge, bx + bw + math.floor(bw * STAGE.reach))
+			caseBox = boxAt(caseX, by, caseR - caseX, bh)
+		else
+			caseBox = boxAt(sideX, by, sideW, math.floor(bh * k.caseH))
+		end
 		actionBox = boxAt(sideX, by + bh - actionH, sideW, actionH)
 		-- ("stage": the drops span the banner exactly, edge to edge under it.)
 		leftX = if stage then bx else bx + math.floor(bw * k.cardInset)
 		leftW = if stage then bannerW else math.min(math.floor(bw * k.cardsW), sideX - 4 - leftX)
 		lineH = math.max(24, math.floor(bh * 0.08))
-		lineY = by + math.floor(bh * k.lineY) - math.floor(lineH / 2)
-		rowY = by + math.floor(bh * k.cardY)
+		lineY = by + math.floor(bh * (if stage then STAGE.lineY else k.lineY)) - math.floor(lineH / 2)
+		rowY = by + math.floor(bh * (if stage then STAGE.cardY else k.cardY))
 		cardH = by + bh - rowY
-		gap = math.max(6, math.floor(bw * k.cardGap))
+		gap = math.max(6, math.floor(bw * (if stage then STAGE.cardGap else k.cardGap)))
 		-- The whole block counts as the screen: a tap between its pieces
 		-- does not close the store.
 		local block = Make.frame(root, "Block")
