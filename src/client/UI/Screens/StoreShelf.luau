@@ -638,32 +638,30 @@ end
 -- block's whole height: off today_a (its block is 140 to 640 down, 500).
 local STAGE = {
 	-- The column, of the block's width, and the gap between it and the
-	-- banner ("push" keeps PUSH.side and sideGap, 0.257 and 0.019). As
-	-- today_a draws them: the name and its chip side by side need the room,
-	-- and the toolbox must stand clear of the drops (at 0.3 and 0.019 the
-	-- week's first mark touched the last drop: the owner's phone, 2026-11-19,
-	-- "improve overall spacing and alignment"). The drops are four since then
-	-- (StoreConfig.daily), so the narrower shelf still gives each more room.
-	side = 0.34,
-	sideGap = 0.04,
-	-- A drop's card: this wide for its height, the shape a card had when six
-	-- shared the row. The four there are now keep it and are spaced evenly
-	-- across the row, first and last on its ends (the owner, 2026-11-19, of
-	-- four cards stretched to fill it: "no dont chop it down to 4, like space
-	-- the 4 into where the 6 were"). More cards than fit that way share the
-	-- row's width as before.
+	-- banner ("push" keeps PUSH.side and sideGap, 0.257 and 0.019): the name
+	-- and its chip side by side need the room. Six drops share the row beside
+	-- it, as they did when the owner picked this page ("make this page what it
+	-- was before you made it from 6 boxes to 3/4", 2026-11-19, of a day when
+	-- the column was 0.34, the gap 0.04 and the shelf dealt four); the gap is
+	-- a little wider than "push"'s and the week's marks keep inside the
+	-- toolbox's width, so the first mark no longer touches the last drop.
+	side = 0.3,
+	sideGap = 0.028,
+	-- A drop's card is never wider than this for its height, the shape it has
+	-- when six share the row: fewer than fill the row that way are spaced
+	-- evenly across it, first and last on its ends.
 	card = 0.54,
 	-- The name and its chip, one row: its middle (so the name's top is level
 	-- with the banner's), the name's size, and the most the row may span, in
 	-- column widths.
 	titleY = 0.038,
 	titleSize = 0.088,
-	row = 1,
+	row = 1.06,
 	chipH = 0.72, -- of the name's size
 	chipGap = 0.25,
 	boxY = 0.185, -- the toolbox's box: from here ...
 	boxH = 0.6, -- ... at most this tall, and this share of the column's width
-	boxW = 0.9,
+	boxW = 0.96,
 	-- The shut toolbox's picture, whose shape the box takes.
 	aspect = 512 / 442,
 	-- The week: its marks' middle and its numbers', how far across the marks
@@ -672,7 +670,7 @@ local STAGE = {
 	-- (The numbers' foot is level with the drops' foot.)
 	weekY = 0.905,
 	weekWordY = 0.977,
-	weekW = 0.94,
+	weekW = 0.92,
 	mark = 0.05,
 	lit = 1.25,
 	weekLine = 0.005,

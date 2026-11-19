@@ -1986,23 +1986,20 @@ of"): **DAILY CASE with its chip beside it** (FREE - EVERY DAY, or NEXT IN 5h
 3m once today's is taken), **the toolbox a finger open** (shut once taken) and
 **the week's seven marks** under it (behind you gold, the one in reach light
 and larger, day 7 a square on its corner). No word FREE and no button: the
-whole of it is the tap. The column is 0.34 of the block with a gap of 0.04
+whole of it is the tap. The column is 0.30 of the block with a gap of 0.028
 beside it (`STAGE.side`, `sideGap`; "push" keeps 0.257 and 0.019).
 
-**Spacing, the same day** (the owner, from a phone: "improve overall spacing
-and alignment and some small issues (cutoffs/gaps etc)", "cut this down from 6
-to 4"): the shelf deals **four drops** a day, three for cash and one for Robux
-(`StoreConfig.daily`); the drops span the banner edge to edge; the case
-stands clear of them (at 0.30 and 0.019 the week's first mark touched the last
-drop); the name's top is level with the banner's and the week's numbers' foot
-with the drops'; a drop's name shrinks to fit and is never cut (MIDNIGHT
-PURPLE read "MIDNIGHT...").
-
-**The four drops keep a card's shape from when there were six** and are
-spaced evenly across the row, first and last on its ends (`STAGE.card`, 0.54
-wide for its height). Stretched to fill the row they read as chopped down
-(the owner: "no dont chop it down to 4, like space the 4 into where the 6
-were").
+**Six drops, as picked** (`StoreConfig.daily`, 4 for cash and 2 for Robux).
+The same day the owner asked for four ("cut this down from 6 to 4"), then for
+the four spaced out, then: "make this page what it was before you made it
+from 6 boxes to 3/4". What stays of that day's spacing pass ("improve overall
+spacing and alignment and some small issues (cutoffs/gaps etc)"): the drops
+span the banner edge to edge; the week's marks keep inside the toolbox's
+width, so the first no longer touches the last drop; the name's top is level
+with the banner's and the week's numbers' foot with the drops'; a drop's name
+shrinks to fit and is never cut (MIDNIGHT PURPLE read "MIDNIGHT..."). A card
+is never wider than 0.54 of its height (`STAGE.card`): fewer drops than fill
+the row are spaced evenly across it.
 
 **The tap opens today's case there and then**, in its own room (`Daily.open`,
 called by `Menu/Today`'s `goCase`), and COLLECT comes back to TODAY. The owner,

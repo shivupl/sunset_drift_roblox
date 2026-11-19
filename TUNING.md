@@ -1382,7 +1382,7 @@ The store (docs/superpowers/specs/2026-11-11-store-design.md, from ref/STORE_DES
 |---|---|---|
 | `reset.hour` / `reset.utcOffsetHours` | The shelf changes every day at this hour on this clock (19:00, UTC+3: the evening in Riyadh). The daily case still turns at Riyadh's midnight (`CaseConfig`) | Later: the new shelf lands later in the evening |
 | `graceSeconds` | A drop (or the week's set) can still be bought this long after its time ended (60): the buyer was looking at it when the clock turned | Up: more forgiving |
-| `daily.cash` / `daily.robux` | Drops on the shelf a day: 3 cash, 1 Robux (four in all since 2026-11-19, the owner: "cut this down from 6 to 4"; it was 4 and 2). Measured: a cash drop is back within 11 days (it was 7, 16 in the pool), a Robux one within 9 (it was 5, 5 in the pool) | Up: more to look at, and each drop is back sooner |
+| `daily.cash` / `daily.robux` | Drops on the shelf a day: 4 cash, 2 Robux (3 and 1 for part of 2026-11-19, put back the same day at the owner's word; measured then: a cash drop back within 11 days against 7, a Robux one within 9 against 5) | Up: more to look at, and each drop is back sooner |
 | `seed` | Shuffles the rotation (20261111) | Changing it re-deals every day from then on: before launch only |
 | `setDiscount` | A cash set costs its missing parts' sum less this (0.35), rounded down to 100 | Up: sets cheaper |
 | `sets[]` | The featured sets, one a week in this order, from Thursday's reset. A cash set holds cash items; a Robux set (`robux`, `productId`) holds Robux items | Add a set: a table entry, no code |
@@ -1505,7 +1505,7 @@ How the paintings were made: `tools/case_scene/README.md`.
 | `canvas` | The painting's size and where the reveal frame sits in it | Fixed by the painting |
 | `backdrop.depth` / `bench.depth` | Studs from that camera to the room's panels (68: between the back wall and the bench's far edge) and the bench's (38: just behind the box and its open lid, about 31 and 37) | Nearer: the room shifts more as the camera moves |
 | `*.brightness` | The panels' SurfaceGui brightness (0.85: a touch deeper than painted, as in the concepts) | Up brighter |
-| `*.rightPad` | Frame widths the last column is stretched for wider screens (0.15) | |
+| `*.rightPad` | Frame widths a wall runs on past the painting's right edge, for wider screens (0.15): a narrow panel of its own carrying the painting's last 96 pixels (until 2026-11-19 the last column itself was stretched that much, and read as a flat rectangle beside the shelf's post) | |
 | `backstop` | A dark solid wall behind everything (90 studs): what an early beat finds past the painting's edge | |
 | `exposure` / `grade` | ExposureCompensation (-0.3) and Case_Color brightness 0.03, saturation -0.2 while the case plays. The tiles are corrected for exactly these (measured: stored 34, 68, 102, 136, 170, 204, 255 showed 12, 45, 86, 128, 164, 192, 221) | Change them and redo the cuts |
 | `dof` | Case_DOF far 0.08, radius 10 (the opening's own 0.22, 3 blurred the room away). Off since 2026-11-19 (`config.DepthOfField = false`): on the emulated phone the blur drew the box, a little out of focus once the swatch is up, as coarse blocks; that was the "pixelated box" | |

@@ -161,8 +161,9 @@ CaseConfig.look = {
 	-- painted, and pre-saturated by 1.25 against the grade's -0.2. Change the
 	-- grade or the exposure and the cuts need redoing. Made from
 	-- plate_extend_clean.png (the wrench where the box stands painted out:
-	-- it poked from under the box's corner and made it float). `rightPad` stretches the
-	-- last column for screens wider than the painting's frame.
+	-- it poked from under the box's corner and made it float). `rightPad`: how far
+	-- (frame widths) a wall runs on past the painting's right edge, for screens
+	-- wider than the painting's frame.
 	-- The room, at the back wall's distance. (Its last column is cut from
 	-- plate_extend_clean2.png since 2026-11-19: a dark radiator painted against
 	-- the wall there stood beside the drop's card as a black square, "some

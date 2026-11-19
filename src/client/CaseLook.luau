@@ -125,6 +125,12 @@ local function asset(id: number): string
 	return "rbxassetid://" .. tostring(id)
 end
 
+-- A wall picture reaches this many canvas pixels past its panel's edge, and
+-- the strip that carries a wall on past the painting's right edge is the
+-- painting's last this many pixels (see `wall`).
+local BLEED = 1
+local PAD_PIXELS = 96
+
 local function part(name: string, size: Vector3, cf: CFrame, parent: Instance): Part
 	local p = Instance.new("Part")
 	p.Name = name
@@ -297,9 +303,20 @@ function CaseLook.enter(scene: Instance, opening: any, info: Info): (() -> (), S
 	-- sharp as the room (laid flat on the bench top it blurred at that angle).
 	-- One panel per column of tiles: a SurfaceGui canvas past about 2048
 	-- pixels across draws nothing. The panels' +X points to the camera's
-	-- left, so the first column sits at the +X end. The last column is
-	-- stretched `rightPad` frame widths further, for screens wider than the
-	-- painting's frame and the hold's drift.
+	-- left, so the first column sits at the +X end. Past the last column a
+	-- narrow panel of its own carries the painting's last `PAD_PIXELS` on for
+	-- `rightPad` frame widths, for screens wider than the painting's frame and
+	-- the hold's drift. (Until 2026-11-19 the last column itself was stretched
+	-- that much wider, so its picture was a third wider than painted and
+	-- softer for it: and that column starts exactly at the painted shelf's
+	-- post, so everything right of the post read as one flat rectangle, "a gap
+	-- where the effects dont apply over" to the owner. It was not the order
+	-- the panels are drawn in: with that panel off, or half as wide, or
+	-- changed places with its neighbour, the show's ring lay over the bench
+	-- the same.)
+	-- A picture is laid a pixel past its canvas all round: at a panel's very
+	-- edge it fades to clear, and two such edges side by side showed the dark
+	-- backstop between them as a thin line down the room.
 	local cam = revealCamera(base, S)
 	local th = math.tan(math.rad(look.camera.fov / 2))
 	local c = look.canvas
@@ -321,13 +338,23 @@ function CaseLook.enter(scene: Instance, opening: any, info: Info): (() -> (), S
 		local height = (v1 - v0) * unitH
 		local left = (u1 - u0) * unitW / 2
 		for k = 1, cols do
-			local w = colW + (if k == cols then W.rightPad * unitW else 0)
-			local x = left - (k - 1) * colW - w / 2
-			local col = part(name .. k, Vector3.new(w, height, 0.1), panelCF * CFrame.new(x, 0, 0), folder)
+			local x = left - (k - 1) * colW - colW / 2
+			local col = part(name .. k, Vector3.new(colW, height, 0.1), panelCF * CFrame.new(x, 0, 0), folder)
 			local g = surface(col, Enum.NormalId.Front, Vector2.new(tw, c.H - W.top))
 			g.Brightness = W.brightness
 			for r = 1, rows do
-				picture(W.tiles[r][k], Vector2.new(0, (r - 1) * tr), Vector2.new(tw, tr), g)
+				picture(W.tiles[r][k], Vector2.new(-BLEED, (r - 1) * tr - (if r == 1 then BLEED else 0)), Vector2.new(tw + 2 * BLEED, tr + (if r == 1 or r == rows then BLEED else 0)), g)
+			end
+		end
+		if W.rightPad > 0 then
+			local w = W.rightPad * unitW
+			local pad = part(name .. "Pad", Vector3.new(w, height, 0.1), panelCF * CFrame.new(left - cols * colW - w / 2, 0, 0), folder)
+			local g = surface(pad, Enum.NormalId.Front, Vector2.new(PAD_PIXELS, c.H - W.top))
+			g.Brightness = W.brightness
+			for r = 1, rows do
+				local p = picture(W.tiles[r][cols], Vector2.new(-BLEED, (r - 1) * tr), Vector2.new(PAD_PIXELS + 2 * BLEED, tr), g)
+				p.ImageRectOffset = Vector2.new(tw - PAD_PIXELS, 0)
+				p.ImageRectSize = Vector2.new(PAD_PIXELS, tr)
 			end
 		end
 	end
