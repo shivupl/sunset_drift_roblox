@@ -863,8 +863,9 @@ more dynamic". Design: `docs/superpowers/specs/2026-11-11-store-design.md`
 (from `ref/STORE_DESIGN.md`); numbers: TUNING.md "Store".
 
 **Pages.** The top bar's three buttons are three groups of pages
-(`Menu/init.luau` `GROUPS`): GARAGE is CARS; STORE is TODAY, PLATES, CASE and
-PASSES; the gear is SETTINGS. A page's header switch shows its own group's
+(`Menu/init.luau` `GROUPS`): GARAGE is CARS; STORE is TODAY, CASE, PLATES and
+PASSES (CASE second since 2026-11-19, the owner: "rearrange the pages to put
+cases before plates"); the gear is SETTINGS. A page's header switch shows its own group's
 pages (CARS alone, or the store's four), Q and E step through them, and the
 top bar lights the group's button. STORE always opens on TODAY. A phone's
 header with more than two pages shows the Arabic on the lit page only and

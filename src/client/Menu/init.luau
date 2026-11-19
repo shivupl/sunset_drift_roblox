@@ -104,9 +104,12 @@ local pages: { [string]: Page.Page } = {}
 -- "rotation tab first"); a page that has nothing to show is left out when
 -- the menu starts (PASSES with no pass made yet: "hide tabs with nothing
 -- in them").
+-- CASE stands second, beside TODAY (the owner, 2026-11-19: "rearrange the
+-- pages to put cases before plates"): TODAY's toolbox leads to it, and on
+-- the store's one rail it is the page whose edge waits at TODAY's side.
 local GROUPS: { { id: string, pages: { string } } } = {
 	{ id = "cars", pages = { "cars" } },
-	{ id = "store", pages = { "today", "plates", "case", "passes" } },
+	{ id = "store", pages = { "today", "case", "plates", "passes" } },
 	{ id = "settings", pages = { "settings" } },
 }
 -- Each group's tabs, and the group each page is in (Menu.start).
