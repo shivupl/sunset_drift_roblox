@@ -2015,6 +2015,52 @@ pages beside the one in view only while it is dragged or slides
 A swipe and the tabs still move between pages; a tap on a waiting edge no
 longer does, as there is none. Capture of the slide: `emu/built_store_slide.jpg`.
 
+**The set's banner opens where it stands** (the owner, the same day: "for the
+upper thing when u click it it should expand down ... and display all the items
+that come in that pack and push the other shop items out of the way"; of the
+five reference frames `screens/store8/set_a` to `set_e`, "this: [set_c]"). A tap
+on the banner no longer opens the set's sheet. Its two slanted sides run on
+down to the foot of the page's left side, so the panel's foot stands left of
+the banner's; the set's parts leave their row of balls for a list down its
+leading side, each with its name (a wheel or a lamp as its own picture, the one
+a drop's card shows; a paint's disc with a sheen; a part you own with the green
+tick); the price drops to a dark band along the foot, BUY SET at its far end;
+NEW DROPS and the drops are pushed down off the page by as much as the banner
+grew, and a small NEW DROPS tab at the page's foot brings them back, as does a
+tap anywhere on the panel but BUY SET.
+- **Where it lives:** `setBanner` in `Screens/StoreShelf`, its shares in the
+  `OPEN` table beside it; `Menu/Today` gives it the set's parts (`Hero.items`)
+  and the buy (`heroBuy`: a cash set is charged by BUY SET's press, as a
+  sheet's action charges a drop; a Robux one goes to Roblox's prompt). The
+  page built again while it stands opened builds it opened; leaving the page
+  shuts it.
+- **Its pictures** (`Make.art.todaySet*`): the panel's own painting
+  (`store8/set_c_art`, the concept's picture with the list and words taken
+  off), cut to the slant by `tools/concepts/banner.swift` with its fill and
+  edge, 1024 x 632 leaning 85; and the dark behind the list and along the
+  foot as one white picture to tint (`tools/concepts/panel_shade.swift`,
+  whose shares are `OPEN`'s: keep the two agreeing).
+- **The move** is one, shared by every piece (`OPEN.seconds` 0.5, quint out):
+  the window on the panel grows downward, a hairline at its lower edge; the
+  panel's painting starts `artRise` higher, where the banner's car is, so the
+  car slides down instead of jumping; the banner's own picture gives way in
+  the first `fade`; the names come in over the last of it. It was 0.32 with
+  each piece on its own until the owner's "make the animation/transition
+  smoother, also the text/style needs to match more of the refference", which
+  also took the names from 0.062 to 0.082 of the panel's height, the discs
+  from 0.125 to 0.137, the price's row from 0.105 to 0.125, and gave BUY SET
+  the reference's sand falling to orange (`OPEN.buyFace`). Reduce Motion: at
+  once. Opened, the panel does not dip under a finger. `StoreRate` slows it.
+- **Measured on the emulated phone:** the banner 434 x 127, the panel 458 x
+  282 (its foot 24 left of the banner's), BUY SET 137 x 44, the tab 84 x 20.
+- **The LocalPlayer attribute `StoreSet`** = "sheet" brings back the sheet.
+- **Not checked:** a press of BUY SET (it spends cash), a PC's window, RTL, a
+  narrow phone (the panel's foot may pass the page's left edge), Reduce Motion.
+  The third disc keeps the sun strip's own art, its word on amber, where the
+  reference drew a plain strip on a dark disc.
+- Captures: `emu/built_store_set_open.jpg`, `emu/built_store_set_opening.jpg`
+  (a third of the way, slowed).
+
 **The tap opens today's case there and then**, in its own room (`Daily.open`,
 called by `Menu/Today`'s `goCase`), and COLLECT comes back to TODAY. The owner,
 of what was built first: "looks shitty right now, actually just have it go from
