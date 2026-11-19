@@ -77,6 +77,11 @@ local TRY_ATTRIBUTE = "GarageTryOn"
 -- from it the attribute is the way back (Studio: Players > you).
 local VARIANT_ATTRIBUTE = "StoreToday"
 local AHEAD_ATTRIBUTE = "StoreDayAhead"
+-- "stage": a tap on the week's set opens its banner where it stands (the
+-- owner's pick of 2026-11-19, concept store8/set_c: the set's parts listed,
+-- BUY SET, the drops pushed down). "sheet" brings back what the tap did
+-- before: the set's sheet, your car wearing it, as a drop's tap still opens.
+local SET_ATTRIBUTE = "StoreSet"
 local LOOKS = { "stage", "strip", "polish", "push", "open" }
 
 -- A finish is drawn across a paint: this silver, so the finishes read
@@ -174,6 +179,9 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 	-- next one slides its pieces in (the page has just come up).
 	local shelf: Shelf.Built? = nil
 	local introNext = false
+	-- "stage": the set's banner stands opened (a tap on it), so the page
+	-- built again while it does (a purchase, a turned phone) builds it so.
+	local setOpen = false
 	-- The block just bought: the next shelf drawn (the one that shows it
 	-- OWNED) celebrates its card, and the stage its picture.
 	local bought: string? = nil
@@ -580,6 +588,35 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 	-- car wearing it, what it is, its price, and the action that buys it
 	-- (Modal.item through the menu; a cash price is charged by that action
 	-- alone, a Robux one by Roblox's own prompt after it).
+	-- The week's set bought where its banner stands opened ("stage": BUY SET
+	-- on the panel a tap on the banner opens). A cash set is charged by this
+	-- press, as the sheet's action charges a drop; a Robux one goes to
+	-- Roblox's own prompt.
+	local buyingSet = false
+	local function buySet()
+		local set = featured()
+		if not set or buyingSet or shell.busy() or setOwned(set) then
+			return
+		end
+		shell.sound("tap")
+		if set.robux then
+			buyRobux(set.id, set.productId or 0, set.name)
+			return
+		end
+		buyingSet = true
+		task.spawn(function()
+			local status = shopAction("buySet", set.id)
+			buyingSet = false
+			if status == "done" then
+				won(SET .. set.id)
+				shell.sound("buy")
+			else
+				failed(status)
+			end
+			shell.refresh()
+		end)
+	end
+
 	local function openThing(key: string)
 		if shell.busy() then
 			return
@@ -952,6 +989,7 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 				local set = featured()
 				if set then
 					local parts: { (tile: Frame) -> () } = {}
+					local listed: { Shelf.Part } = {}
 					local color: Color3? = nil
 					local sum = 0
 					for _, id in set.items do
@@ -959,9 +997,24 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 						if item then
 							color = color or item.color
 							sum += if set.robux then (item.robux or 0) else item.price
-							table.insert(parts, function(tile: Frame)
+							local function draw(tile: Frame)
 								ItemArt.draw(tile, item, art(touch))
-							end)
+							end
+							table.insert(parts, draw)
+							-- (Its picture as a drop's card draws it, where
+							-- that is one picture: a wheel, a lamp.)
+							local pic = pictured(card(itemEntry(item), colorOf(item), "square"), item)
+							local plain = pic.box == nil and pic.over == nil
+							table.insert(listed, {
+								name = item.name,
+								draw = draw,
+								owned = function(): boolean
+									return owns(item.id)
+								end,
+								object = if plain then pic.object else nil,
+								tint = if plain then pic.tint else nil,
+								shine = item.category == "paint" or item.category == "finish",
+							})
 						end
 					end
 					local e = setEntry(set)
@@ -972,6 +1025,9 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 						color = color or Theme.color.gold,
 						parts = parts,
 						off = if saved > 0 then `-{math.floor(saved * 100 + 0.5)}%` else "",
+						-- (`StoreSet` = "sheet": the banner's tap opens the
+						-- set's sheet instead, as it did until 2026-11-19.)
+						items = if staged and player:GetAttribute(SET_ATTRIBUTE) ~= "sheet" then listed else nil,
 					}
 				end
 				local built = Shelf.build(parent, width, height, {
@@ -1052,6 +1108,15 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 						end
 					end,
 					open = openThing,
+					heroBuy = buySet,
+					heroOpen = setOpen,
+					heroOpened = function(open: boolean)
+						setOpen = open
+						shell.sound("tap")
+						if open then
+							seen("view")
+						end
+					end,
 					lift = lidSound,
 					week = { days = CaseConfig.cycleDays, at = caseWeek },
 					flies = fan(),
@@ -1116,6 +1181,7 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 		end,
 		shown = function()
 			introNext = true
+			setOpen = false
 			builtDay = Store.day(now())
 			-- A starred drop that is back: said once a store day.
 			if saidDay ~= builtDay then

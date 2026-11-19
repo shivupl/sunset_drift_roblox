@@ -6,8 +6,9 @@ panel: "for the upper thing when u click it it should expand down kind of into
 something like this [the sketch] and display all the items that come in that pack
 and push the other shop items out of the way. make some refference photos for now".
 
-Reference frames only, nothing built: five ways the opened banner could look, each
-an edit of the page as built (refs/today_now.jpg), and one half-way frame.
+Five ways the opened banner could look, each an edit of the page as built
+(refs/today_now.jpg), and one half-way frame. The owner picked set_c ("this: [set_c]"),
+so the last job is the picture its build needs: the panel's painting alone.
 
     python3 tools/concepts/make_store8_jobs.py
     python3 tools/concepts/replicate_concepts.py tools/concepts/store8_jobs.json --workers 1 --gap 12
@@ -102,10 +103,31 @@ JOBS = [
          + CASE_STAYS),
 ]
 
+# The build of set_c. The panel's painting with everything laid over it taken off (as
+# today2/push_banner.png was made for the closed banner), cut to the panel's slant by
+# tools/concepts/banner.swift.
+ART = dict(name="set_c_art", refs=[REFS + "set_c_panel.png", "assets/generated/ui/today2/push_banner.png"],
+           out="assets/generated/ui/store8/set_c_art.png", aspect_ratio="3:2", resolution="2K",
+           style="Output: one painting filling the whole rectangular frame edge to edge. No text, no numbers, no "
+           "interface, no border, no frame, no watermark.",
+           prompt="Image 1 is a panel from a game's store screen: a painting of a dusk desert highway with a white sedan, "
+           "with a title, a list of four rows, a price and a button laid over it. Image 2 is the same game's painting of "
+           "that scene with nothing over it, and shows the exact style, colours and light to paint in. Paint the picture "
+           "of image 1's panel ALONE, in the style of image 2. REMOVE everything laid over it: the words, the four rows "
+           "with their discs and names, the dark plate behind them, the dark band along the bottom, the price, the "
+           "button, the gold frame and outline, the slanted edges. Paint the road, sand and sky that are behind them. "
+           "The composition is image 1's: the white sedan in the UPPER RIGHT part of the picture, about a third of the "
+           "picture wide, a three-quarter front view with its nose pointing left, sliding with a little dust at its rear "
+           "wheel; behind it tall palms and soft dunes under a pink and purple dusk sky; the dark asphalt road with its "
+           "double yellow line running from the lower right corner up toward the left. The whole left half of the "
+           "picture and its whole lower third are open road, sand and sky with nothing important in them. The sedan is "
+           "the same car as image 2: no badge, no emblem, a blank grille centre, no number plate lettering. No real "
+           "brands. No sparkles, no lens flares.")
+
 jobs = []
-for j in JOBS:
+for j in JOBS + [ART]:
     j = dict(j)
-    j["style"] = EDIT
+    j.setdefault("style", EDIT)
     j["what"] = f"{WHY}: {j['name']}"
     jobs.append(j)
 spec = {"defaults": {"model": "google/nano-banana-2.1", "resolution": "1K", "aspect_ratio": "21:9",

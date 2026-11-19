@@ -120,6 +120,20 @@ Make.art = {
 	todayBannerEdge = "rbxassetid://106256684609390",
 	todayBannerSize = Vector2.new(1024, 298),
 	todayBannerLean = 40,
+	-- "stage": that banner opened by a tap (the owner's pick of 2026-11-19,
+	-- concept store8/set_c): the same slant carried on down to the foot of
+	-- the page's left side, so it leans further over its greater height. Its
+	-- own painting (store8/set_c_art: the concept's picture with the list and
+	-- words taken off, the car larger and the road under it), cut the same
+	-- way, with its fill and edge; and its dark parts as one white picture
+	-- (tools/concepts/panel_shade.swift): the plate behind the list of the
+	-- set's items and the band along the foot.
+	todaySet = "rbxassetid://115733967202634",
+	todaySetMask = "rbxassetid://134124273156308",
+	todaySetEdge = "rbxassetid://140182052728249",
+	todaySetShade = "rbxassetid://89656817882931",
+	todaySetSize = Vector2.new(1024, 632),
+	todaySetLean = 85,
 	-- The welcome's starter cars (UI/Screens/WelcomeCars; generated
 	-- 2026-11-12 from the owner's pick welcome_push_H with its labels taken
 	-- off and its cars repainted as the game's three starters: tools/

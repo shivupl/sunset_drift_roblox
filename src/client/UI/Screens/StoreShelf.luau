@@ -33,6 +33,7 @@
 -- The same Model as Menu/Shelf (the welcome still draws through that).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ContentProvider = game:GetService("ContentProvider")
+local TweenService = game:GetService("TweenService")
 
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
 local UI = script.Parent.Parent
@@ -93,12 +94,21 @@ export type Card = {
 	box: Rect?,
 	over: DropCard.Over?,
 }
+-- One of a set's parts, for the list its banner shows opened.
+-- (`object`: a part with a picture of its own, a wheel or a lamp, tinted
+-- `tint`. In the list its disc shows that; in the banner's row of balls every
+-- part is `draw`'s, as on the garage's tiles.)
+-- `shine`: a paint, whose disc catches the light.
+export type Part = { name: string, draw: (tile: Frame) -> (), owned: () -> boolean, object: string?, tint: Color3?, shine: boolean? }
 export type Hero = {
 	key: string,
 	name: string,
 	color: Color3,
 	parts: { (tile: Frame) -> () },
 	off: string,
+	-- "stage": with these a tap on the banner opens it where it stands (the
+	-- list of the set's parts, BUY SET); without, the tap is `open`'s.
+	items: { Part }?,
 }
 export type Clock = {
 	-- How long until the drops change ("6h 32m"), and the set's line.
@@ -126,6 +136,12 @@ export type Model = {
 	-- lifted (its sound).
 	open: ((key: string) -> ())?,
 	lift: (() -> ())?,
+	-- "stage", a set with `items`: BUY SET's press on the opened banner;
+	-- whether the banner starts opened (the page built again while it was),
+	-- and its being opened or shut by a tap.
+	heroBuy: (() -> ())?,
+	heroOpen: boolean?,
+	heroOpened: ((open: boolean) -> ())?,
 	-- "stage": the daily case's week, for its marks under the toolbox: how
 	-- many days, and how many are behind the player and the one in reach.
 	week: Week?,
@@ -216,6 +232,83 @@ type Box = { x: number, y: number, w: number, h: number }
 type PieceState = { picked: boolean, word: string, kind: ItemCard.WordKind, clock: string? }
 type Piece = { root: Frame, set: (s: PieceState) -> (), press: (down: boolean) -> (), pop: () -> () }
 
+-- "stage": the set's banner opened by a tap (the owner, 2026-11-19, of the
+-- concept store8/set_c: "for the upper thing when u click it it should expand
+-- down ... and display all the items that come in that pack and push the
+-- other shop items out of the way"; then, of the five reference frames,
+-- "this: [set_c]"). The banner's two slanted sides run on down to the foot of
+-- the page's left side; the set's parts leave their row of balls for a list
+-- down its leading side, each with its name; the price drops to a dark band
+-- along the foot with BUY SET at its far end; and NEW DROPS and the drops
+-- are pushed down off the page, a small tab at the page's foot bringing them
+-- back (a tap on the panel does the same). Shares of the opened panel's
+-- height, and of its width where said. `listTop`, `listFoot` and `footTop`
+-- are also tools/concepts/panel_shade.swift's, which draws the dark behind
+-- them: keep the two agreeing.
+local OPEN = {
+	-- The lower edge coming down and the drops going, seconds; the banner's
+	-- own picture giving way to the panel's. (0.32 and 0.18 at first, each
+	-- piece on its own: the owner, 2026-11-19, "make the animation/transition
+	-- smoother". Now one longer move that every piece shares, fast off the
+	-- tap and long in settling.)
+	seconds = 0.5,
+	fade = 0.24,
+	-- The panel's picture has its car lower than the banner's: it starts
+	-- this far up, where the banner's car is, and comes down with the edge,
+	-- so the car slides instead of jumping.
+	artRise = 0.099,
+	-- The names come in over the last of the move (from this share of it),
+	-- and go in the first of it shutting.
+	namesFrom = 0.35,
+	listTop = 0.235,
+	listFoot = 0.815,
+	footTop = 0.83,
+	-- A part's disc, its middle from the panel's left (of the width), and
+	-- where its name starts and how tall its letters are.
+	-- (The type and the discs measured against the reference again after the
+	-- first build read small beside it, the owner: "the text/style needs to
+	-- match more of the refference": names 0.062 to 0.082, discs 0.125 to
+	-- 0.137, the price's row 0.105 to 0.125.)
+	disc = 0.137,
+	discX = 0.124,
+	nameX = 0.195,
+	nameW = 0.4,
+	name = 0.082,
+	-- The hairlines between the list's rows, of the width.
+	lineFrom = 0.075,
+	lineTo = 0.6,
+	-- The foot: the price's row, where it starts (of the width), and BUY
+	-- SET (of the width; a finger high at least).
+	price = 0.125,
+	priceX = 0.03,
+	-- A part's own picture on its disc, of the disc.
+	object = 0.84,
+	buyW = 0.3,
+	buyMin = 40,
+	-- BUY SET as the reference paints it: sand at its top falling to orange,
+	-- its words half its height.
+	buyFace = { top = Color3.fromHex("#FFCB85"), foot = Color3.fromHex("#F2954C") },
+	buyWord = 0.5,
+	-- A paint's disc catches the light: a white sheen across it, this
+	-- see-through at its brightest.
+	sheen = 0.55,
+	-- The tab that brings the drops back: its height in pixels, and how far
+	-- under the panel.
+	tab = 24,
+	tabGap = 4,
+}
+
+-- A move that takes `seconds` (none: at once).
+local function glide(o: Instance, seconds: number, goal: { [string]: any })
+	if seconds <= 0 then
+		for k, v in goal do
+			(o :: any)[k] = v
+		end
+		return
+	end
+	TweenService:Create(o, TweenInfo.new(seconds, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), goal):Play()
+end
+
 local function kindOf(w: Word): ItemCard.WordKind
 	return if w.kind == "cash" then "price" elseif w.kind == "robux" then "other" elseif w.kind == "owned" then "yours" else "note"
 end
@@ -274,7 +367,8 @@ end
 
 -- The set's parts as balls that overlap, `d` across, from `x` (the row's
 -- leading edge) with their middles on `y`.
-local function balls(holder: GuiObject, draws: { (tile: Frame) -> () }, x: number, y: number, d: number, fromRight: boolean)
+local function balls(holder: GuiObject, draws: { (tile: Frame) -> () }, x: number, y: number, d: number, fromRight: boolean): { Frame }
+	local out: { Frame } = {}
 	local n = #draws
 	local step = math.floor(d * 0.66)
 	local span = d + step * math.max(n - 1, 0)
@@ -299,7 +393,9 @@ local function balls(holder: GuiObject, draws: { (tile: Frame) -> () }, x: numbe
 				end
 			end
 		end
+		table.insert(out, ball)
 	end
+	return out
 end
 
 -- A price's row: the coin, the word, a chip (a set's saving). Returns the
@@ -442,40 +538,135 @@ local function setCard(root: Frame, h: Hero, b: Box, rtl: boolean): Piece
 end
 
 -- "push": a slanted banner with its own picture.
-local function setBanner(root: Frame, h: Hero, b: Box): Piece
-	local card = Make.frame(root, "Card_" .. h.key)
-	card.Position = UDim2.fromOffset(b.x, b.y)
-	card.Size = UDim2.fromOffset(b.w, b.h)
-	Make.solid(card)
-	local art = Make.image(card, "Art", Make.art.todayBanner)
-	art.Size = UDim2.fromScale(1, 1)
-	-- The set's colour, over the picture's leading third.
-	local wash = Make.image(card, "Wash", Make.art.todayBannerMask, washOf(h.color):Lerp(Theme.color.ground, 0.45))
-	wash.Size = UDim2.fromScale(1, 1)
-	local fade = Instance.new("UIGradient")
-	fade.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.2),
-		NumberSequenceKeypoint.new(0.28, 0.5),
-		NumberSequenceKeypoint.new(0.5, 1),
-		NumberSequenceKeypoint.new(1, 1),
-	})
-	fade.Parent = wash
-	local edge = Make.image(card, "Edge", Make.art.todayBannerEdge)
-	edge.Size = UDim2.fromScale(1, 1)
-	local run = Instance.new("UIGradient")
-	run.Rotation = 90
-	run.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Theme.color.gold),
-		ColorSequenceKeypoint.new(0.6, Theme.color.line),
-		ColorSequenceKeypoint.new(1, Theme.color.line),
-	})
-	run.Parent = edge
+-- What a banner that opens is told: how tall it stands opened, the set's
+-- parts for its list, BUY SET's press, and what makes a control on it take
+-- its own taps (else the banner under it would take them and shut).
+type Opens = { height: number, items: { Part }, buy: () -> (), own: (o: GuiObject) -> () }
+-- `hit` is what a tap on the banner lands on (the banner, or the whole panel
+-- once opened); `open` opens or shuts it over `seconds`.
+type SetPiece = Piece & { hit: GuiObject, open: ((on: boolean, seconds: number) -> ())? }
 
+local function setBanner(root: Frame, h: Hero, b: Box, opens: Opens?): SetPiece
 	-- The banner leans: its side is this far right of its foot's at `y`.
 	local leanPx = b.h * Make.art.todayBannerLean / Make.art.todayBannerSize.Y
 	local function leanAt(y: number): number
 		return math.floor(leanPx * (1 - y / b.h))
 	end
+	-- Opened, its two slanted sides run on down: the panel's foot stands `dx`
+	-- left of the banner's, and the panel is `PW` by `PH`. (Not opening, the
+	-- panel is the banner.)
+	local PH = if opens then opens.height else b.h
+	local dx = math.floor(leanPx * PH / b.h - leanPx + 0.5)
+	local PW = b.w + dx
+	-- Everything stands in the panel's box; the banner is its top right part.
+	-- (The box turns about the banner's middle, so the banner dips under a
+	-- finger where it stands.)
+	local cx, cy = dx + math.floor(b.w / 2), math.floor(b.h / 2)
+	local holder = Make.frame(root, "Card_" .. h.key)
+	holder.AnchorPoint = Vector2.new(cx / PW, cy / PH)
+	holder.Position = UDim2.fromOffset(b.x - dx + cx, b.y + cy)
+	holder.Size = UDim2.fromOffset(PW, PH)
+	-- (Under everything else: BUY SET, over it, takes its own taps.)
+	local hit = Make.frame(holder, "Hit")
+	hit.Position = UDim2.fromOffset(dx, 0)
+	hit.Size = UDim2.fromOffset(b.w, b.h)
+	Make.solid(hit)
+
+	local washColor = washOf(h.color):Lerp(Theme.color.ground, 0.45)
+	-- The set's colour, over a picture's leading third.
+	local function washed(image: ImageLabel)
+		local fade = Instance.new("UIGradient")
+		fade.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.2),
+			NumberSequenceKeypoint.new(0.28, 0.5),
+			NumberSequenceKeypoint.new(0.5, 1),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		fade.Parent = image
+	end
+	-- An outline gold along its top, the plain hairline below.
+	local function edged(image: ImageLabel): UIGradient
+		local run = Instance.new("UIGradient")
+		run.Rotation = 90
+		run.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Theme.color.gold),
+			ColorSequenceKeypoint.new(0.6, Theme.color.line),
+			ColorSequenceKeypoint.new(1, Theme.color.line),
+		})
+		run.Parent = image
+		return run
+	end
+
+	-- The opened panel, under the banner: a window on it that grows downward.
+	local window: Frame? = nil
+	local openArt: ImageLabel? = nil
+	local buy: Button.Button? = nil
+	local names: { TextLabel } = {}
+	if opens then
+		local w = Make.frame(holder, "Open")
+		w.Size = UDim2.fromOffset(PW, b.h)
+		w.ClipsDescendants = true
+		w.Visible = false
+		window = w
+		local function layer(name: string, image: string, color: Color3?): ImageLabel
+			local i = Make.image(w, name, image, color)
+			i.Size = UDim2.fromOffset(PW, PH)
+			return i
+		end
+		local painting = layer("Art", Make.art.todaySet)
+		painting.Position = UDim2.fromOffset(0, -math.floor(PH * OPEN.artRise))
+		openArt = painting
+		washed(layer("Wash", Make.art.todaySetMask, washColor))
+		layer("Shade", Make.art.todaySetShade, Theme.color.ground)
+		local n = math.max(#opens.items, 1)
+		local rowH = PH * (OPEN.listFoot - OPEN.listTop) / n
+		for i = 1, n - 1 do
+			local line = Make.frame(w, `Line{i}`, Theme.color.line, 0.3)
+			line.Position = UDim2.fromOffset(math.floor(PW * OPEN.lineFrom), math.floor(PH * OPEN.listTop + rowH * i))
+			line.Size = UDim2.fromOffset(math.floor(PW * (OPEN.lineTo - OPEN.lineFrom)), 1)
+			local out = Instance.new("UIGradient")
+			out.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0),
+				NumberSequenceKeypoint.new(0.7, 0),
+				NumberSequenceKeypoint.new(1, 1),
+			})
+			out.Parent = line
+		end
+		edged(layer("Edge", Make.art.todaySetEdge))
+		-- BUY SET: at the far end of the foot's band, inside the panel's
+		-- slanted side.
+		local bandH = PH - math.floor(PH * OPEN.footTop)
+		local buyH = math.max(OPEN.buyMin, bandH - 6)
+		local buyW = math.floor(PW * OPEN.buyW)
+		local button = Button.new(w, {
+			text = "BUY SET",
+			kind = "primary",
+			width = buyW,
+			height = buyH,
+			style = { font = Theme.type.button.font, size = math.min(math.floor(buyH * OPEN.buyWord), math.floor((buyW - 2 * Make.lean(buyH) - 8) / (7 * EM))) },
+			face = OPEN.buyFace,
+			sound = "",
+			onActivated = opens.buy,
+		})
+		button.root.Name = "Buy"
+		button.root.Position = UDim2.fromOffset(b.w - math.floor(leanPx) + 3 - buyW, PH - 3 - buyH)
+		opens.own(button.root)
+		buy = button
+	end
+
+	-- The banner as it stands shut: its picture, the set's colour over its
+	-- leading third, its outline. (Everything on it is laid out in its box.)
+	local card = Make.frame(holder, "Shut")
+	card.Position = UDim2.fromOffset(dx, 0)
+	card.Size = UDim2.fromOffset(b.w, b.h)
+	local art = Make.image(card, "Art", Make.art.todayBanner)
+	art.Size = UDim2.fromScale(1, 1)
+	local wash = Make.image(card, "Wash", Make.art.todayBannerMask, washColor)
+	wash.Size = UDim2.fromScale(1, 1)
+	washed(wash)
+	local edge = Make.image(card, "Edge", Make.art.todayBannerEdge)
+	edge.Size = UDim2.fromScale(1, 1)
+	local run = edged(edge)
 	local pad = math.floor(b.h * 0.1)
 
 	-- The time left: a dark tab in the top corner.
@@ -515,7 +706,7 @@ local function setBanner(root: Frame, h: Hero, b: Box): Piece
 	-- The parts: a row of balls under the name.
 	local d = math.floor(b.h * 0.25)
 	local ballsY = math.floor(b.h * 0.59)
-	balls(card, h.parts, leanAt(ballsY) + pad - 2, ballsY, d, false)
+	local discs = balls(card, h.parts, leanAt(ballsY) + pad - 2, ballsY, d, false)
 
 	-- The price, on a dark slanted block along the foot.
 	local priceH = math.floor(b.h * 0.21)
@@ -530,9 +721,188 @@ local function setBanner(root: Frame, h: Hero, b: Box): Piece
 	local row, paintRow = priceRow(block, priceH, h.off, false)
 	Make.pad(row, 0, blockLean + 10, 0, blockLean + pad - 3)
 
-	local picked, press, pop = lift(card)
+	-- Opening: the balls go to their rows down the panel's leading side, a
+	-- name beside each; the price to the foot's band; the banner's picture
+	-- gives way to the panel's as the window on that grows.
+	local open: ((on: boolean, seconds: number) -> ())? = nil
+	local w = window
+	if opens and w then
+		local n = math.max(#opens.items, 1)
+		local rowH = PH * (OPEN.listFoot - OPEN.listTop) / n
+		local discOpen = math.min(PH * OPEN.disc, rowH - 6)
+		type Mover = { o: GuiObject, scale: UIScale, home: UDim2, away: UDim2, grown: number }
+		local movers: { Mover } = {}
+		-- A part's own picture, and the dark disc behind it, over its ball.
+		local pictures: { { back: Frame, image: ImageLabel } } = {}
+		local sheens: { Frame } = {}
+		-- The window's lower edge, a hairline between the panel's two slanted
+		-- sides while it moves (the panel's own outline has its foot's).
+		local fullLean = dx + leanPx
+		local lip = Make.frame(holder, "Lip", Theme.color.gold, 1)
+		local function lipAt(y: number): (UDim2, UDim2)
+			local left = fullLean * (1 - y / PH) + 6
+			local right = PW - fullLean * y / PH - 6
+			return UDim2.fromOffset(math.floor(left), math.floor(y) - 1), UDim2.fromOffset(math.floor(right - left), 1)
+		end
+		for i, disc in discs do
+			local y = PH * OPEN.listTop + rowH * (i - 0.5)
+			local shown = opens.items[i]
+			local object = if shown then shown.object else nil
+			if shown and shown.shine then
+				local sheen = Make.frame(disc, "Sheen", Color3.new(1, 1, 1), 1)
+				sheen.Size = UDim2.fromScale(1, 1)
+				sheen.ZIndex = disc.ZIndex
+				Make.corner(sheen, Theme.radius.pill)
+				local across = Instance.new("UIGradient")
+				across.Rotation = 55
+				across.Transparency = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 1),
+					NumberSequenceKeypoint.new(0.3, OPEN.sheen),
+					NumberSequenceKeypoint.new(0.5, 1),
+					NumberSequenceKeypoint.new(0.75, 0.8),
+					NumberSequenceKeypoint.new(1, 1),
+				})
+				across.Parent = sheen
+				table.insert(sheens, sheen)
+			end
+			if shown and object then
+				local back = Make.frame(disc, "ObjectBack", Theme.color.ground, 1)
+				back.Size = UDim2.fromScale(1, 1)
+				back.ZIndex = disc.ZIndex
+				Make.corner(back, Theme.radius.pill)
+				local image = Make.image(disc, "Object", object, shown.tint, 1)
+				image.AnchorPoint = Vector2.new(0.5, 0.5)
+				image.Position = UDim2.fromScale(0.5, 0.5)
+				image.Size = UDim2.fromScale(OPEN.object, OPEN.object)
+				image.ScaleType = Enum.ScaleType.Fit
+				image.ZIndex = disc.ZIndex
+				table.insert(pictures, { back = back, image = image })
+			end
+			table.insert(movers, {
+				o = disc :: GuiObject,
+				scale = Make.scale(disc),
+				home = disc.Position,
+				-- (A disc grows about its leading side's middle.)
+				away = UDim2.fromOffset(math.floor(PW * OPEN.discX - discOpen / 2) - dx, math.floor(y)),
+				grown = discOpen / d,
+			})
+			local part = opens.items[i]
+			if part then
+				local name = Make.text(card, `Name{i}`, string.upper(part.name), Theme.type.title)
+				name.TextSize = math.max(11, math.floor(PH * OPEN.name))
+				name.AnchorPoint = Vector2.new(0, 0.5)
+				name.Position = UDim2.fromOffset(math.floor(PW * OPEN.nameX) - dx, math.floor(y))
+				name.Size = UDim2.fromOffset(math.floor(PW * OPEN.nameW), math.floor(rowH))
+				name.RichText = true
+				name.TextTransparency = 1
+				names[i] = name
+			end
+		end
+		local bandH = PH - math.floor(PH * OPEN.footTop)
+		local grown = PH * OPEN.price / priceH
+		table.insert(movers, {
+			o = block :: GuiObject,
+			scale = Make.scale(block),
+			home = block.Position,
+			away = UDim2.fromOffset(math.floor(PW * OPEN.priceX) - dx, PH - math.floor((bandH - priceH * grown) / 2)),
+			grown = grown,
+		})
+		local opened = false
+		open = function(on: boolean, seconds: number)
+			opened = on
+			if on then
+				w.Visible = true
+			end
+			hit.Position = UDim2.fromOffset(if on then 0 else dx, 0)
+			hit.Size = if on then UDim2.fromOffset(PW, PH) else UDim2.fromOffset(b.w, b.h)
+			glide(w, seconds, { Size = UDim2.fromOffset(PW, if on then PH else b.h) })
+			local a = openArt
+			if a then
+				glide(a, seconds, { Position = UDim2.fromOffset(0, if on then 0 else -math.floor(PH * OPEN.artRise)) })
+			end
+			if seconds > 0 then
+				local fromPos, fromSize = lipAt(if on then b.h else PH)
+				local toPos, toSize = lipAt(if on then PH else b.h)
+				lip.Position, lip.Size, lip.BackgroundTransparency = fromPos, fromSize, 0.25
+				glide(lip, seconds, { Position = toPos, Size = toSize, BackgroundTransparency = 1 })
+			end
+			for _, mv in movers do
+				glide(mv.o, seconds, { Position = if on then mv.away else mv.home })
+				glide(mv.scale, seconds, { Scale = if on then mv.grown else 1 })
+			end
+			-- (The names: in over the last of it, out in the first.)
+			local wait = if on then seconds * OPEN.namesFrom else 0
+			local span = if on then seconds - wait else seconds * OPEN.namesFrom
+			local function named()
+				if opened == on then
+					for _, name in names do
+						glide(name, span, { TextTransparency = if on then 0 else 1 })
+					end
+				end
+			end
+			if wait > 0 then
+				task.delay(wait, named)
+			else
+				named()
+			end
+			for _, pic in pictures do
+				glide(pic.back, seconds, { BackgroundTransparency = if on then 0 else 1 })
+				glide(pic.image, seconds, { ImageTransparency = if on then 0 else 1 })
+			end
+			for _, sheen in sheens do
+				glide(sheen, seconds, { BackgroundTransparency = if on then 0 else 1 })
+			end
+			glide(blockBack, seconds, { ImageTransparency = if on then 1 else Theme.alpha.block })
+			-- The banner's own picture: gone early going down, back late
+			-- coming up, so the panel's is whole behind it either way.
+			local fade = math.min(seconds, OPEN.fade * seconds / OPEN.seconds)
+			local function picture()
+				if opened == on then
+					for _, image in { art, wash, edge } do
+						glide(image, fade, { ImageTransparency = if on then 1 else 0 })
+					end
+				end
+			end
+			if on or seconds <= 0 then
+				picture()
+			else
+				task.delay(seconds - fade, picture)
+			end
+			if not on then
+				local function shut()
+					if not opened then
+						w.Visible = false
+					end
+				end
+				if seconds <= 0 then
+					shut()
+				else
+					task.delay(seconds, shut)
+				end
+			end
+		end
+	end
+
+	local picked, dip, pop = lift(holder)
+	-- (Shut, the banner dips under a finger. Opened it does not: the whole
+	-- panel shrinking under the tap that shuts it read as a jolt.)
+	local isOpen = false
+	local function press(down: boolean)
+		if not isOpen or not down then
+			dip(down)
+		end
+	end
+	local opener = open
+	if opener then
+		open = function(on: boolean, seconds: number)
+			isOpen = on
+			opener(on, seconds)
+		end
+	end
 	return {
-		root = card,
+		root = holder,
+		hit = hit :: GuiObject,
+		open = open,
 		set = function(st: PieceState)
 			blockBack.ImageColor3 = if st.picked then Theme.color.text else Theme.color.block
 			run.Enabled = not st.picked
@@ -540,6 +910,16 @@ local function setBanner(root: Frame, h: Hero, b: Box): Piece
 			paintRow(st, st.picked)
 			clock.Text = st.clock or ""
 			picked(st.picked)
+			if buy then
+				buy.root.Visible = st.kind ~= "yours"
+			end
+			if opens then
+				local tick = `  <font color="#{Theme.color.owned:ToHex()}">✓</font>`
+				for i, name in names do
+					local part = opens.items[i]
+					name.Text = string.upper(part.name) .. (if part.owned() then tick else "")
+				end
+			end
 		end,
 		press = press,
 		pop = pop,
@@ -936,6 +1316,9 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 	local leftX: number, leftW: number, lineY: number, lineH: number
 	local rowY: number, cardH: number, gap: number
 	local switchBox: Box
+	-- "stage": how tall the set's banner stands opened (the block), and the
+	-- block's foot.
+	local openH, blockFoot = 0, H
 	if push then
 		local k = PUSH
 		local bh = math.floor(H * (1 - 2 * k.margin))
@@ -948,6 +1331,7 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 		if stage then
 			bx = math.max(STAGE.edge, math.floor((W - bw * (1 + STAGE.reach)) / 2))
 		end
+		openH, blockFoot = bh, by + bh
 		local sideW = math.max(m.sideMin, math.floor(bw * k.side))
 		local sideX = bx + bw - sideW
 		local bannerW = sideX - math.floor(bw * k.sideGap) - bx
@@ -1049,15 +1433,71 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 	local shown: { Shown } = {}
 	local heroKey: string? = nil
 
-	-- The week's set.
+	-- The week's set. "stage", with its parts listed: a tap opens the banner
+	-- where it stands, and the rest of the page's left side is pushed down
+	-- off it (`pushRest`, set where that is built); another shuts it.
+	local heroOpen = false
+	local heroSet: SetPiece? = nil
+	local pushRest: ((on: boolean, seconds: number) -> ())? = nil
+	local function openHero(on: boolean, instant: boolean)
+		local p = heroSet
+		local open = if p then p.open else nil
+		if not open or on == heroOpen then
+			return
+		end
+		heroOpen = on
+		local seconds = if instant or Motion.calm() then 0 else OPEN.seconds / CaseFlight.rate()
+		open(on, seconds)
+		if pushRest then
+			pushRest(on, seconds)
+		end
+	end
+	local function tapHero(on: boolean)
+		if model.busy() then
+			return
+		end
+		openHero(on, false)
+		local said = model.heroOpened
+		if said then
+			said(on)
+		end
+	end
 	local h = model.hero
 	if h then
-		local p = if push then setBanner(root, h, setBox) else setCard(root, h, setBox, rtl)
+		local p: Piece
+		local target: GuiObject
+		if push then
+			local items, buy = h.items, model.heroBuy
+			local opens: Opens? = nil
+			if stage and items and #items > 0 and buy then
+				opens = {
+					height = openH,
+					items = items,
+					buy = function()
+						if not model.busy() then
+							buy()
+						end
+					end,
+					own = function(o: GuiObject)
+						model.tap(o, nil, function() end)
+					end,
+				}
+			end
+			local banner = setBanner(root, h, setBox, opens)
+			heroSet = banner
+			p, target = banner, banner.hit
+		else
+			p = setCard(root, h, setBox, rtl)
+			target = p.root
+		end
 		heroKey = h.key
 		table.insert(shown, { key = h.key, piece = p, root = p.root })
-		model.tap(p.root, nil, function()
+		local opening = heroSet ~= nil and heroSet.open ~= nil
+		model.tap(target, nil, function()
 			local open = model.open
-			if stage and open then
+			if opening then
+				tapHero(not heroOpen)
+			elseif stage and open then
 				open(h.key)
 			else
 				model.pick(h.key)
@@ -1247,6 +1687,84 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 	end
 	if rtl then
 		scroll.CanvasPosition = Vector2.new(math.max(total - leftW, 0), 0)
+	end
+
+	-- The set's banner opened pushes NEW DROPS and the drops down off the
+	-- page by as much as it grew; a small tab under it, at the page's foot,
+	-- says where they went and brings them back.
+	if heroSet and heroSet.open then
+		local tabH = OPEN.tab
+		local tab = Make.frame(root, "DropsTab")
+		tab.AutomaticSize = Enum.AutomaticSize.X
+		tab.AnchorPoint = Vector2.new(0.5, 0)
+		tab.Position = UDim2.fromOffset(setBox.x + math.floor(setBox.w / 2), blockFoot + OPEN.tabGap)
+		tab.Size = UDim2.fromOffset(0, tabH)
+		tab.Visible = false
+		Make.solid(tab)
+		local tabBack = Make.slant(tab, "Back", tabH, Theme.color.block, Theme.alpha.block)
+		tabBack.Size = UDim2.fromScale(1, 1)
+		local tabLean = Make.lean(tabH)
+		local tabRow = Make.frame(tab, "Row")
+		tabRow.AutomaticSize = Enum.AutomaticSize.X
+		tabRow.Size = UDim2.fromOffset(0, tabH)
+		Make.pad(tabRow, 0, tabLean + 8, 0, tabLean + 10)
+		Make.list(tabRow, false, 4, false)
+		local tabWord = Make.text(tabRow, "Text", "NEW DROPS", Theme.type.label)
+		tabWord.LayoutOrder = 1
+		tabWord.TextSize = math.max(11, math.floor(tabH * 0.5))
+		tabWord.AutomaticSize = Enum.AutomaticSize.X
+		tabWord.Size = UDim2.fromOffset(0, tabH)
+		tabWord.TextTruncate = Enum.TextTruncate.None
+		-- (A glyph, not the top row's "back" mark turned: a label in a list
+		-- kept its Rotation at 0 on screen, seen 2026-11-19.)
+		local arrow = Make.text(tabRow, "Arrow", "▼", Theme.type.label)
+		arrow.LayoutOrder = 2
+		arrow.TextSize = math.max(8, math.floor(tabH * 0.36))
+		arrow.Size = UDim2.fromOffset(math.floor(tabH * 0.6), tabH)
+		arrow.TextXAlignment = Enum.TextXAlignment.Center
+		model.tap(tab, nil, function()
+			tapHero(false)
+		end)
+
+		local grew = openH - setBox.h
+		local chipHome, scrollHome = chip.Position, scroll.Position
+		pushRest = function(on: boolean, seconds: number)
+			local by = UDim2.fromOffset(0, if on then grew else 0)
+			if not on then
+				chip.Visible = true
+				scroll.Visible = true
+			end
+			glide(chip, seconds, { Position = chipHome + by })
+			glide(scroll, seconds, { Position = scrollHome + by })
+			if not on then
+				tab.Visible = false
+			end
+			-- (Gone once they are down: a drop under the page's foot is not
+			-- to be tapped. The tab comes as they go.)
+			local function gone()
+				if heroOpen then
+					chip.Visible = false
+					scroll.Visible = false
+					tab.Visible = true
+					tabBack.ImageTransparency, tabWord.TextTransparency, arrow.TextTransparency = 1, 1, 1
+					local t = if seconds > 0 then 0.18 else 0
+					glide(tabBack, t, { ImageTransparency = Theme.alpha.block })
+					glide(tabWord, t, { TextTransparency = 0 })
+					glide(arrow, t, { TextTransparency = 0 })
+				end
+			end
+			if not on then
+				return
+			elseif seconds <= 0 then
+				gone()
+			else
+				-- (The move is all but over well before its last frame.)
+				task.delay(seconds * 0.6, gone)
+			end
+		end
+		if model.heroOpen then
+			openHero(true, true)
+		end
 	end
 
 	-- The chip that swaps the two looks, while the owner chooses.
