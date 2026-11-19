@@ -96,7 +96,7 @@ local OFFER: { [string]: () -> Offer? } = {
 		if not ready then
 			return nil
 		end
-		return { key = `case:{day}`, title = Loc.t("popout.case"), chip = Loc.t("popout.free"), tab = "case" }
+		return { key = `case:{day}`, title = Loc.t("popout.case"), chip = Loc.t("popout.free"), tab = "today" }
 	end,
 	wish = function(): Offer?
 		local day = Store.day(now())

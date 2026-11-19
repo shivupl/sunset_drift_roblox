@@ -104,9 +104,15 @@ local pages: { [string]: Page.Page } = {}
 -- "rotation tab first"); a page that has nothing to show is left out when
 -- the menu starts (PASSES with no pass made yet: "hide tabs with nothing
 -- in them").
--- CASE stands second, beside TODAY (the owner, 2026-11-19: "rearrange the
--- pages to put cases before plates"): TODAY's toolbox leads to it, and on
--- the store's one rail it is the page whose edge waits at TODAY's side.
+-- CASE is not a page of the store (the owner, 2026-11-19: "remove the case
+-- tab from the store", after "just have it go from the main page to the
+-- actual case opening page"): the daily case lives on TODAY, whose toolbox
+-- opens it. The page itself is still made (Menu/Daily owns the opening), and
+-- a caller that asks for it is given TODAY (`resolve`). With the LocalPlayer
+-- attribute `StoreCase` set when the menu starts ("fan", or "tab" for the
+-- store's panel) it is a tab again, second, beside TODAY, where the owner
+-- had put it that morning ("rearrange the pages to put cases before plates").
+local CASE_TAB_ATTRIBUTE = "StoreCase"
 local GROUPS: { { id: string, pages: { string } } } = {
 	{ id = "cars", pages = { "cars" } },
 	{ id = "store", pages = { "today", "case", "plates", "passes" } },
@@ -919,6 +925,12 @@ end
 -- every time: the shelf that changed is what the store opens on).
 local function resolve(id: string?): string?
 	if id and pages[id] then
+		-- A page that is in no group (CASE) is not a screen: its group's
+		-- first page, which is where the daily case now is.
+		if not groupOf[id] then
+			local first = tabsOf.store and tabsOf.store[1]
+			return if first then first.id else nil
+		end
 		return id
 	end
 	local list = if id then tabsOf[id] else nil
@@ -1132,7 +1144,7 @@ function Menu.start(h: Page.Hooks, remotes: Folder)
 			end
 		end,
 		open = function(id: string)
-			if isOpen then
+			if isOpen and groupOf[id] then
 				choosePage(id)
 			end
 		end,
@@ -1155,9 +1167,10 @@ function Menu.start(h: Page.Hooks, remotes: Folder)
 	end
 	for _, group in GROUPS do
 		local list: { Types.TabDef } = {}
+		local caseTab = Players.LocalPlayer:GetAttribute(CASE_TAB_ATTRIBUTE)
 		for _, id in group.pages do
 			local pg = pages[id]
-			if pg then
+			if pg and (id ~= "case" or (type(caseTab) == "string" and caseTab ~= "")) then
 				table.insert(list, pg.tab)
 				groupOf[id] = group.id
 			end

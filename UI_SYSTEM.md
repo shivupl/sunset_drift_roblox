@@ -1993,16 +1993,24 @@ keeps 0.257), so the banner and the drops are about a sixteenth narrower.
 called by `Menu/Today`'s `goCase`), and COLLECT comes back to TODAY. The owner,
 of what was built first: "looks shitty right now, actually just have it go from
 the main page to the actual case opening page we built before. skip the odds
-etc". With today's case taken the tap goes to the CASE page.
+etc". With today's case taken the tap says when the next comes (a toast).
 
-What was built first, kept behind the LocalPlayer attribute **`StoreCase` =
-"fan"**: the CASE page as a fan of tier cards over the open toolbox
+**The store has no CASE tab** (the owner, the same day: "remove the case tab
+from the store"): its pages are TODAY, PLATES, PASSES. `Menu/Daily` is still
+made, since it owns the opening, and anything that asks the menu for "case"
+(the HUD's pop-out now asks for "today") is given TODAY. **Scrap has nowhere
+to be spent meanwhile**: the SCRAP view, where duplicates' scrap crafts an
+item, was on that page. Duplicates still pay scrap.
+
+What was built first, kept behind the LocalPlayer attribute **`StoreCase`**,
+read when the menu starts: "tab" brings the CASE tab back as the store's
+panel (with SCRAP), and **"fan"** brings it back as a fan of tier cards
+over the open toolbox
 (`UI/Screens/StoreCase`, to `screens/store7/case4_end`), reached by TODAY's
 toolbox flying across to it, its lid coming up (`UI/CaseFlight`), the cards
 then flying out of it on beams of their tier's colour (`case4_mid`). In Studio
 the attribute **`StoreRate`** slows that flight, the burst and the rail's slide
-(0.1: a tenth of the speed). Capture: `emu/built_store_case_fan.jpg`. Unset,
-the CASE tab is the store's panel as before.
+(0.1: a tenth of the speed). Capture: `emu/built_store_case_fan.jpg`.
 
 **Four tiers** (the owner, of the fan: "remove uncommon, just common, rare,
 epic, legendary"): `CaseConfig.tiers`, `Theme.tier`, the reveal's tables.

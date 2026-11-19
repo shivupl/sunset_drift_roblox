@@ -517,12 +517,21 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 	-- A tap on the daily case. "stage": today's case opens there and then, in
 	-- its own room (the owner, 2026-11-19: "just have it go from the main
 	-- page to the actual case opening page we built before. skip the odds
-	-- etc"); the menu comes back to TODAY after it. With today's taken, or in
-	-- the other looks, the CASE page.
+	-- etc"); the menu comes back to TODAY after it. With today's taken it
+	-- says when the next comes: the store has no CASE page to go to ("remove
+	-- the case tab from the store"). Where that page is a tab again
+	-- (`StoreCase`), the other looks and the "fan" go to it.
 	local function goCase()
-		if variant() == "stage" and not fan() and caseReady() then
-			local open = Daily.open
-			if open and open() then
+		local tab = player:GetAttribute("StoreCase")
+		local hasTab = type(tab) == "string" and tab ~= ""
+		if (variant() == "stage" or not hasTab) and not fan() then
+			if caseReady() then
+				local open = Daily.open
+				if open and open() then
+					return
+				end
+			elseif not hasTab then
+				shell.toast(`Next case in {left(Cases.untilNext(now()))}`, "info")
 				return
 			end
 		end
