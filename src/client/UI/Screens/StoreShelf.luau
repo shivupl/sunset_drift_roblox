@@ -648,6 +648,11 @@ local STAGE = {
 	caseGap = 0.04,
 	reach = 0.05,
 	edge = 6,
+	-- And the case's whole column a little further right, this share of the
+	-- block's width (the owner, 2026-11-19: "move this a bit little more to
+	-- the right"); it may then reach a few pixels into the gap before the
+	-- next page.
+	shift = 0.02,
 	-- A little more room than "push" between the banner, the NEW DROPS line
 	-- and the drops, and between two drops (the same request: "increase
 	-- overall spacing in this page a bit"): the line's middle and the drops'
@@ -655,10 +660,6 @@ local STAGE = {
 	lineY = 0.53,
 	cardY = 0.585,
 	cardGap = 0.016,
-	-- A drop's card is never wider than this for its height, the shape it has
-	-- when six share the row: fewer than fill the row that way are spaced
-	-- evenly across it, first and last on its ends.
-	card = 0.54,
 	-- The name and its chip, one row: its middle (so the name's top is level
 	-- with the banner's), the name's size, and the most the row may span, in
 	-- column widths.
@@ -955,8 +956,9 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 		if stage then
 			-- The case: no action under it, the block's height, from past the
 			-- banner to a little past the block (STAGE.caseGap, reach).
-			local caseX = bx + bannerW + math.floor(bw * STAGE.caseGap)
-			local caseR = math.min(W - STAGE.edge, bx + bw + math.floor(bw * STAGE.reach))
+			local shift = math.floor(bw * STAGE.shift)
+			local caseX = bx + bannerW + math.floor(bw * STAGE.caseGap) + shift
+			local caseR = math.min(W - STAGE.edge, bx + bw + math.floor(bw * STAGE.reach)) + shift
 			caseBox = boxAt(caseX, by, caseR - caseX, bh)
 		else
 			caseBox = boxAt(sideX, by, sideW, math.floor(bh * k.caseH))
@@ -1180,13 +1182,9 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 	-- wishlist. A seventh scrolls.)
 	local least = math.floor(cardH * (if push then 0.5 else 0.7))
 	local cardW = math.max(least, math.floor((leftW - gap * (n - 1)) / n))
-	-- From one card's left edge to the next's.
+	-- From one card's left edge to the next's. (The drops share the row's
+	-- width whatever their count: four are bigger than six, in the same row.)
 	local step = cardW + gap
-	local slim = math.floor(cardH * STAGE.card)
-	if stage and n > 1 and slim < cardW then
-		cardW = slim
-		step = (leftW - cardW) / (n - 1)
-	end
 	local total = math.floor((#model.drops - 1) * step) + cardW
 	local scroll = Instance.new("ScrollingFrame")
 	scroll.Name = "Drops"

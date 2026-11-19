@@ -1382,7 +1382,7 @@ The store (docs/superpowers/specs/2026-11-11-store-design.md, from ref/STORE_DES
 |---|---|---|
 | `reset.hour` / `reset.utcOffsetHours` | The shelf changes every day at this hour on this clock (19:00, UTC+3: the evening in Riyadh). The daily case still turns at Riyadh's midnight (`CaseConfig`) | Later: the new shelf lands later in the evening |
 | `graceSeconds` | A drop (or the week's set) can still be bought this long after its time ended (60): the buyer was looking at it when the clock turned | Up: more forgiving |
-| `daily.cash` / `daily.robux` | Drops on the shelf a day: 4 cash, 2 Robux (3 and 1 for part of 2026-11-19, put back the same day at the owner's word; measured then: a cash drop back within 11 days against 7, a Robux one within 9 against 5) | Up: more to look at, and each drop is back sooner |
+| `daily.cash` / `daily.robux` | Drops on the shelf a day: 3 cash, 1 Robux (the owner, 2026-11-19: four bigger boxes in the row six shared; it was 4 and 2). Measured: a cash drop is back within 11 days (it was 7, 16 in the pool), a Robux one within 9 (it was 5, 5 in the pool) | Up: more to look at, and each drop is back sooner |
 | `seed` | Shuffles the rotation (20261111) | Changing it re-deals every day from then on: before launch only |
 | `setDiscount` | A cash set costs its missing parts' sum less this (0.35), rounded down to 100 | Up: sets cheaper |
 | `sets[]` | The featured sets, one a week in this order, from Thursday's reset. A cash set holds cash items; a Robux set (`robux`, `productId`) holds Robux items | Add a set: a table entry, no code |

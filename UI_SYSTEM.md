@@ -1995,17 +1995,17 @@ block and that reach centred on the page together (`STAGE.caseGap`, `reach`,
 and the drops, and between drops ("increase overall spacing in this page a
 bit": `STAGE.lineY` 0.53, `cardY` 0.585, `cardGap` 0.016).
 
-**Six drops, as picked** (`StoreConfig.daily`, 4 for cash and 2 for Robux).
-The same day the owner asked for four ("cut this down from 6 to 4"), then for
-the four spaced out, then: "make this page what it was before you made it
-from 6 boxes to 3/4". What stays of that day's spacing pass ("improve overall
-spacing and alignment and some small issues (cutoffs/gaps etc)"): the drops
-span the banner edge to edge; the week's marks keep inside the toolbox's
-width, so the first no longer touches the last drop; the name's top is level
-with the banner's and the week's numbers' foot with the drops'; a drop's name
-shrinks to fit and is never cut (MIDNIGHT PURPLE read "MIDNIGHT..."). A card
-is never wider than 0.54 of its height (`STAGE.card`): fewer drops than fill
-the row are spaced evenly across it.
+**Four drops, each bigger, in the row six shared** (`StoreConfig.daily`, 3 for
+cash and 1 for Robux; the owner, 2026-11-19: "make each box bigger and reduce
+it from 6 to 4 boxes while maintaing the exact space its taking up as a
+whole", after the same day's four spaced out and six put back). From that
+day's spacing pass ("improve overall spacing and alignment and some small
+issues (cutoffs/gaps etc)"): the drops span the banner edge to edge; the
+week's marks keep inside the toolbox's width; the name's top is level with
+the banner's and the week's numbers' foot with the drops'; a drop's name
+shrinks to fit and is never cut (MIDNIGHT PURPLE read "MIDNIGHT..."). The
+case's column sits a little further right (`STAGE.shift` 0.02: "move this a
+bit little more to the right").
 
 **The tap opens today's case there and then**, in its own room (`Daily.open`,
 called by `Menu/Today`'s `goCase`), and COLLECT comes back to TODAY. The owner,
