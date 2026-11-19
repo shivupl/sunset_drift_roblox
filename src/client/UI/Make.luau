@@ -72,6 +72,22 @@ Make.art = {
 	objHead = "rbxassetid://79005065551615",
 	objTail = "rbxassetid://84078304797576",
 	objGlass = "rbxassetid://128121466349112",
+	-- The store's PLATES (the owner's pick of 2026-11-19, concept store4/
+	-- plates_1_poster; generated that day: tools/concepts/
+	-- store_art4_jobs.json, cut to their slants by tools/concepts/
+	-- banner.swift). The banner: the game's sedan from behind on the dusk
+	-- highway with a blank plate, and its outline (white, tinted); its size
+	-- and how far it leans over its height. The poster: the blank plate
+	-- close up, square on, and its outline. PlateStyles draws the plate
+	-- being looked at on each blank one (UI/Screens/StorePlates' PLATE_AT).
+	platesBanner = "rbxassetid://79650373993708",
+	platesBannerEdge = "rbxassetid://95603865814412",
+	platesBannerSize = Vector2.new(1024, 250),
+	platesBannerLean = 34,
+	platesPoster = "rbxassetid://135535550622413",
+	platesPosterEdge = "rbxassetid://104593735383681",
+	platesPosterSize = Vector2.new(512, 800),
+	platesPosterLean = 36,
 	-- TODAY as the owner's two picks of 2026-11-12 draw it (generated from
 	-- the picked concepts with their panels taken off: tools/concepts/
 	-- today2_art_jobs.json, assets/generated/LOG.md). "polish": the whole

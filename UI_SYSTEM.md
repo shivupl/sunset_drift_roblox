@@ -1976,8 +1976,49 @@ somewhere, mod/paint, etc".
   the reveal), the toolbox to CASE. **Not checked:** a real phone, a PC window,
   the lid's sound by ear, a Robux drop's prompt, the set's sheet, right to
   left, on foot.
-- **Still to do from the same picks:** PLATES as `store3/plates_A` with the
-  plate standing free (`store4/plates_2_stage`); CASE and PASSES have no pick.
+- **Still to do from the same picks:** CASE and PASSES have no pick.
+
+### PLATES as the poster (2026-11-19)
+
+The owner, of `store4/plates_1_poster`: "this one ... do this one". Built as
+`UI/Screens/StorePlates`, drawn by `Menu/Plates` whenever `StoreToday` is unset
+or `stage` (any other value keeps the page as it was: the plate on the store
+screen's stage, the regions as sub-tabs, a grid, a foot).
+
+- **One block with TODAY.** The page stands in TODAY's block (`StoreShelf`'s
+  PUSH shape and margin) and its cards start at the same height (0.56), so the
+  two pages' rows stand level as the rail slides.
+- **The banner:** a painting of the game's sedan from behind with a blank
+  plate (`Make.art.platesBanner`, 1024 x 250, leaning 34), the plate's
+  characters big at its left with its region's chip, its price on a leaning
+  tag at its far foot (ON CAR or YOURS in green for one you own). The
+  characters shrink for a long plate so they stay clear of the car
+  (`K.nameW`).
+- **The poster:** the blank plate close up and square on
+  (`Make.art.platesPoster`, 512 x 800, leaning 36), with the page's one action
+  as its foot: BUY and the price, or grey and saying why not (ON YOUR CAR,
+  TAKEN, CHECKING, YOURS, CAN'T BUY). BUY still opens the confirm sheet.
+- **Every plate is the game's own drawing.** `PlateStyles.draw` lays the plate
+  being looked at on each painting's blank one (`PLATE_AT`: the blank's box as
+  shares of the picture, measured off the generated paintings), in the format
+  of the car you are in. The concept's plates carried Arabic the image model
+  drew; none of it is used. The first poster painting had its plate skewed in
+  perspective, which a flat drawing cannot follow, so it was painted again
+  square on.
+- **One line:** the regions (the picked one a cream block; the page's own
+  buttons, since the store screen's sub-tabs are not drawn for a page that
+  draws itself) and the search box, with what the page says of the plate typed
+  at the box's far end (nothing for a free plate: its price is on the banner).
+- **The cards** are `DropCard`s holding the plate, its characters and its
+  price or what it is to you; the one the banner shows has the gold outline
+  (one card, where the list before lit both the plate on the car and the plate
+  asked for). At least 0.74 as wide as tall, so four and a bit show on a phone
+  and the row scrolls.
+- **Checked** on the emulated phone (733 x 391): the page, a tap on a plate
+  for sale (banner, poster and action follow), the confirm sheet, a purchase
+  (2,000,000 to 1,500,000, the plate ON CAR). **Not checked:** the other three
+  regions, typing in the box on a phone's keyboard, a long-format car, a PC
+  window, right to left, a real phone.
 
 ## The daily case opening (the owner's scripts, 2026-11-18)
 

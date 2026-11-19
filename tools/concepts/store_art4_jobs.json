@@ -1,0 +1,41 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "resolution": "1K",
+  "aspect_ratio": "21:9",
+  "refs_note": "REFERENCE IMAGES are attached in the order the text below numbers them.",
+  "style": "Output: one painted illustration that fills the whole frame edge to edge, painted like a polished mobile racing game's key art. No text, no letters, no numbers, no UI, no panels, no buttons, no watermark, no border. No real car brands, no badges, no logos."
+ },
+ "jobs": [
+  {
+   "name": "plates_banner",
+   "refs": [
+    "assets/generated/ui/store6/refs/banner_ref.png"
+   ],
+   "aspect_ratio": "21:9",
+   "prompt": "Image 1 is a wide banner from a game's store screen. Paint its picture again as a clean illustration with nothing written on it: the white sedan at the right seen from the rear three-quarter, standing on a two-lane desert highway that curves away, its red tail lamps lit, a little dust at its tyres; palm trees and low dunes behind it in the middle; a dusky orange, pink and violet evening sky. On the car's boot lid, where the number plate goes, paint a BLANK plate: a plain flat white rectangle a little more than twice as wide as it is tall, with a thin dark edge and nothing on it at all, facing the viewer squarely enough to be read as a rectangle. The left third of the picture is a calm warm golden haze, dark gold fading into the scene, with nothing in it. Do not paint the big letters, the small chip, the coin, the price or the banner's outline. The banner's content sits across the middle of your frame as one wide band; above it paint more of the same sky and below it more of the same road, so the picture fills the frame.",
+   "what": "Store PLATES build (owner 2026-11-19, of store4/plates_1_poster: 'this one ... do this one'): plates_banner",
+   "out": "assets/generated/ui/store6/plates_banner.png"
+  },
+  {
+   "name": "plates_poster",
+   "refs": [
+    "assets/generated/ui/store6/refs/poster_ref.png"
+   ],
+   "aspect_ratio": "3:4",
+   "prompt": "Image 1 is a tall poster from a game's store screen: a close view of a number plate on a white car's rear bumper in low sunset light. Paint its picture again as a clean illustration with nothing written on it: the same close view of the back of a white sedan, glossy paint catching warm orange sunset light from the left, a red tail lamp just in view at the upper right, the bumper's curve below. In the middle of the frame, in the plate recess of the boot lid, a BLANK number plate: a plain flat white pressed-metal plate, a little more than twice as wide as it is tall, with a thin raised dark border and a small bolt near each end, and nothing on it at all: no letters, no numbers, no symbols. The plate is seen almost straight on, level, not tilted, and is about two thirds as wide as the frame. Do not paint the words, the chip, the orange button or the poster's outline.",
+   "what": "Store PLATES build (owner 2026-11-19, of store4/plates_1_poster: 'this one ... do this one'): plates_poster",
+   "out": "assets/generated/ui/store6/plates_poster.png"
+  },
+  {
+   "name": "plates_poster_square",
+   "refs": [
+    "assets/generated/ui/store6/plates_poster.png"
+   ],
+   "aspect_ratio": "3:4",
+   "what": "Store PLATES build (owner 2026-11-19, of store4/plates_1_poster: 'this one ... do this one'): the poster's painting with its plate seen square on, so the game's own flat drawing of a plate can lie on it",
+   "out": "assets/generated/ui/store6/plates_poster_square.png",
+   "prompt": "Image 1 is a painting of a blank number plate on the back of a white car in sunset light, seen from one side so the plate is skewed. Paint the same thing again in the same painted style, the same warm orange light and the same colours, but with the camera DIRECTLY behind the car, looking straight at the plate: the blank plate is a true rectangle with level top and bottom edges and upright sides, exactly centred left to right, a little above the middle of the frame, about two thirds as wide as the frame and a little more than twice as wide as it is tall. It stays a plain flat white plate with a thin raised dark border and a small bolt in each corner, and nothing on it at all: no letters, no numbers, no symbols. Round it the boot lid's recess, the glossy white paint catching orange light, a red tail lamp at each upper corner of the frame, the bumper's curve below."
+  }
+ ]
+}

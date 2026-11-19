@@ -39,8 +39,18 @@ local UI = Client:WaitForChild("UI")
 local Make = require(UI:WaitForChild("Make"))
 local Motion = require(UI:WaitForChild("Motion"))
 local Loc = require(UI:WaitForChild("Loc"))
+local StorePlates = require(UI:WaitForChild("Screens"):WaitForChild("StorePlates"))
 
 local Plates = {}
+
+-- The store's look, on the LocalPlayer (Menu/Today walks it): unset or
+-- "stage" is the owner's pick of 2026-11-19 for this page (concept store4/
+-- plates_1_poster, "this one ... do this one"; UI/Screens/StorePlates): the
+-- page draws itself, a banner with the plate on the car, the regions and the
+-- search on one line, a row of plate cards and a poster with the action.
+-- Any other value keeps the page as it was (the store screen's own panel:
+-- the plate on a stage, the regions as sub-tabs, a grid, a foot).
+local LOOK_ATTRIBUTE = "StoreToday"
 
 -- The shelf: plates offered for sale under your own (the shop's one look
 -- since the owner kept SHELF over COUNTER, 2026-11-09),
@@ -107,6 +117,14 @@ function Plates.new(shell: Page.Shell, remotes: Folder): Page.Page
 	local function money(n: number): string
 		return Parts.money(n)
 	end
+
+	local function staged(): boolean
+		local look = player:GetAttribute(LOOK_ATTRIBUTE)
+		return look == nil or look == "" or look == "stage"
+	end
+	-- The page drawn now ("stage"), painted again on every refresh.
+	local built: StorePlates.Built? = nil
+	local introNext = false
 
 	-- A plate as a player reads it, with its country: "KSA ABJ 7".
 	local function shown(key: string): string
@@ -385,6 +403,10 @@ function Plates.new(shell: Page.Shell, remotes: Folder): Page.Page
 		dim = 0.5,
 		views = function()
 			local out: { Types.ViewDef } = {}
+			if staged() then
+				-- The page draws its regions itself.
+				return out
+			end
 			for _, st in PlateText.STYLES do
 				table.insert(out, { id = st.code, label = st.name })
 			end
@@ -518,6 +540,107 @@ function Plates.new(shell: Page.Shell, remotes: Folder): Page.Page
 		end,
 		star = function() end,
 		form = function()
+			if staged() then
+				return function(parent: Frame, width: number, _shade: boolean, _scroller: string?, height: number?): Types.Form
+					statusLabel = nil
+					local byKey: { [string]: Types.Entry } = {}
+					local cards: { StorePlates.Card } = {}
+					for _, e in page.entries() do
+						byKey[e.key] = e
+						-- A card's name is the plate's characters alone (the list
+						-- before named an owned one with its region too).
+						local name = if e.key == "" then e.name else (PlateText.typed(e.key) or e.name)
+						table.insert(cards, { key = e.key, name = name, draw = e.draw, picked = false, word = "", kind = "none" })
+					end
+					local styles: { { id: string, label: string } } = {}
+					for _, st in PlateText.STYLES do
+						table.insert(styles, { id = st.code, label = st.name })
+					end
+					local made = StorePlates.build(parent, width, height, {
+						touch = shell.touch(),
+						intro = introNext,
+						format = format(),
+						styles = styles,
+						style = style,
+						setStyle = function(id: string)
+							shell.sound("tab")
+							page.setView(id)
+						end,
+						placeholder = HINTS[style].placeholder,
+						query = query,
+						box = function(box: TextBox)
+							queryBox = box
+							box:GetPropertyChangedSignal("Text"):Connect(function()
+								if box.Text ~= query then
+									query = box.Text
+									search()
+								end
+							end)
+						end,
+						status = function(): (string, Color3)
+							-- (A free plate's price is on the banner and the action.)
+							return if status == "free" then "" else message,
+								if status == "free" then Theme.color.gold
+									elseif status == "taken" or status == "error" then Theme.color.error
+									elseif status == "owned" then Theme.color.owned
+									else Theme.color.textDim
+						end,
+						subject = function(): StorePlates.Subject
+							local key = subjectKey()
+							local price = typed.price
+							local mine = owns(key) or onCar() == key
+							local buying = typed.key == key and price ~= nil and not mine
+							return {
+								key = key,
+								name = PlateText.typed(key) or key,
+								region = styleName(PlateText.styleOf(key)),
+								tag = if buying and price then money(price) elseif onCar() == key then "ON CAR" elseif mine then "YOURS" else "",
+								coin = buying,
+								owned = mine,
+							}
+						end,
+						cards = cards,
+						state = function(key: string)
+							local e = byKey[key]
+							if not e then
+								return { picked = false, word = "", kind = "none" :: any }
+							end
+							local st = page.stateOf(e)
+							local kind: any = if st.kind == "price" then "price"
+								elseif st.kind == "oncar" or st.kind == "owned" then "yours"
+								else "note"
+							-- One card is picked: the plate the banner shows (the list
+							-- before lit both the one on the car and the one asked for).
+							local shownKey = subjectKey()
+							local picked = if key == "" then default() == shownKey else key == shownKey
+							return { picked = picked, word = (string.gsub(st.word, "^✓%s*", "")), kind = kind }
+						end,
+						pick = function(key: string)
+							local e = byKey[key]
+							if e and not shell.busy() then
+								shell.sound("tap")
+								page.tap(e)
+							end
+						end,
+						foot = function()
+							local f = page.foot()
+							if f.action == "buy" then
+								return { text = `BUY  {money(f.price)}`, enabled = true }
+							end
+							return { text = f.label or "ON YOUR CAR", enabled = false }
+						end,
+						act = function()
+							shell.sound("tap")
+							page.action()
+						end,
+						tap = shell.tap,
+						busy = shell.busy,
+					})
+					introNext = false
+					built = made
+					return { root = made.root, fills = true }
+				end
+			end
 			return function(parent: Frame, width: number): Types.Form
 				local touch = shell.touch()
 				local rtl = Loc.rtl()
@@ -658,13 +781,25 @@ function Plates.new(shell: Page.Shell, remotes: Folder): Page.Page
 				end,
 			}
 		end,
-		paint = function() end,
+		paint = function()
+			local b = built
+			if b and b.root.Parent and staged() then
+				b.paint()
+			end
+		end,
 		shown = function()
 			-- A new shelf each time the shop comes up.
 			table.clear(ideas)
 			tier = nil
+			introNext = true
+			page.stageless, page.footless, page.bleed = staged(), staged(), staged()
 			search()
 		end,
+		-- "stage": the page draws itself across the store's panel, its plate
+		-- on the banner and its action on the poster.
+		stageless = staged(),
+		footless = staged(),
+		bleed = staged(),
 	}
 
 	for _, name in { "Plates", "PlateEquipped", "PlateDefault" } do

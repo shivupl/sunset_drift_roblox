@@ -17,8 +17,10 @@
 --     hairline; a soft glow of the thing's own colour sits low behind it.
 --
 -- The same Card as ItemCard's (root, set, press, pop, focus), so a screen
--- can hold either. It is never "picked": a tap opens the thing (the store's
--- item sheet), so it only dips under a finger.
+-- can hold either. On TODAY it is never "picked": a tap opens the thing (the
+-- store's item sheet), so it only dips under a finger. Where a screen does
+-- pick its cards (PLATES), the picked one's outline goes gold; it does not
+-- grow.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
@@ -241,11 +243,14 @@ function DropCard.new(parent: Instance?, props: Props): ItemCard.Card
 	word.TextTruncate = Enum.TextTruncate.None
 	local priceSize = math.min(Theme.type.number.size, math.floor(tagH * 0.62))
 
-	local focused = false
+	-- A keyboard's ring round it, or (where a screen does pick its cards:
+	-- the store's PLATES) the picked one's gold outline.
+	local focused, picked = false, false
 	local function ring()
-		edge.Thickness = if focused then Theme.stroke.picked else (if ranked then Theme.stroke.hair + 0.5 else Theme.stroke.hair)
-		edge.Color = if focused then Theme.color.text else Color3.new(1, 1, 1)
-		run.Enabled = not focused
+		local lit = focused or picked
+		edge.Thickness = if lit then Theme.stroke.picked else (if ranked then Theme.stroke.hair + 0.5 else Theme.stroke.hair)
+		edge.Color = if focused then Theme.color.text elseif picked then Theme.color.gold else Color3.new(1, 1, 1)
+		run.Enabled = not lit
 	end
 
 	return {
@@ -259,6 +264,10 @@ function DropCard.new(parent: Instance?, props: Props): ItemCard.Card
 			word.TextSize = if k == "price" or k == "other" then priceSize else math.min(Theme.type.small.size, priceSize)
 			word.TextColor3 = if k == "yours" then Theme.color.owned elseif k == "note" then Theme.color.textDim else Theme.color.gold
 			star.Visible = s.starred == true
+			if s.picked ~= picked then
+				picked = s.picked
+				ring()
+			end
 		end,
 		press = function(down: boolean)
 			if down then
