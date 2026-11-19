@@ -163,15 +163,18 @@ CaseConfig.look = {
 	-- plate_extend_clean.png (the wrench where the box stands painted out:
 	-- it poked from under the box's corner and made it float). `rightPad` stretches the
 	-- last column for screens wider than the painting's frame.
-	-- The room, at the back wall's distance:
+	-- The room, at the back wall's distance. (Its last column is cut from
+	-- plate_extend_clean2.png since 2026-11-19: a dark radiator painted against
+	-- the wall there stood beside the drop's card as a black square, "some
+	-- weird square gap in bottom right" to the owner; it is bricks now.)
 	backdrop = {
 		depth = 68,
 		top = 0,
 		brightness = 0.85, -- a touch darker than painted: the concepts' room is deeper
 		rightPad = 0.15,
 		tiles = {
-			{ 105841890719636, 76271005117577, 83653523135045, 132288317775735 },
-			{ 86970846380916, 111313331806547, 93110477959408, 108422963410494 },
+			{ 105841890719636, 76271005117577, 83653523135045, 108239506635339 },
+			{ 86970846380916, 111313331806547, 93110477959408, 83451427738393 },
 		},
 	},
 	-- The bench: the painting from row 760 down, cut along the bench's edge,

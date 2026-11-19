@@ -1998,6 +1998,12 @@ drop); the name's top is level with the banner's and the week's numbers' foot
 with the drops'; a drop's name shrinks to fit and is never cut (MIDNIGHT
 PURPLE read "MIDNIGHT...").
 
+**The four drops keep a card's shape from when there were six** and are
+spaced evenly across the row, first and last on its ends (`STAGE.card`, 0.54
+wide for its height). Stretched to fill the row they read as chopped down
+(the owner: "no dont chop it down to 4, like space the 4 into where the 6
+were").
+
 **The tap opens today's case there and then**, in its own room (`Daily.open`,
 called by `Menu/Today`'s `goCase`), and COLLECT comes back to TODAY. The owner,
 of what was built first: "looks shitty right now, actually just have it go from

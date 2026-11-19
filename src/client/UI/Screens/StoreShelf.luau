@@ -646,6 +646,13 @@ local STAGE = {
 	-- (StoreConfig.daily), so the narrower shelf still gives each more room.
 	side = 0.34,
 	sideGap = 0.04,
+	-- A drop's card: this wide for its height, the shape a card had when six
+	-- shared the row. The four there are now keep it and are spaced evenly
+	-- across the row, first and last on its ends (the owner, 2026-11-19, of
+	-- four cards stretched to fill it: "no dont chop it down to 4, like space
+	-- the 4 into where the 6 were"). More cards than fit that way share the
+	-- row's width as before.
+	card = 0.54,
 	-- The name and its chip, one row: its middle (so the name's top is level
 	-- with the banner's), the name's size, and the most the row may span, in
 	-- column widths.
@@ -1158,7 +1165,14 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 	-- wishlist. A seventh scrolls.)
 	local least = math.floor(cardH * (if push then 0.5 else 0.7))
 	local cardW = math.max(least, math.floor((leftW - gap * (n - 1)) / n))
-	local total = #model.drops * cardW + math.max(#model.drops - 1, 0) * gap
+	-- From one card's left edge to the next's.
+	local step = cardW + gap
+	local slim = math.floor(cardH * STAGE.card)
+	if stage and n > 1 and slim < cardW then
+		cardW = slim
+		step = (leftW - cardW) / (n - 1)
+	end
+	local total = math.floor((#model.drops - 1) * step) + cardW
 	local scroll = Instance.new("ScrollingFrame")
 	scroll.Name = "Drops"
 	scroll.BackgroundTransparency = 1
@@ -1173,7 +1187,7 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 	scroll.Parent = root
 	local span = math.max(total, leftW)
 	for i, c in model.drops do
-		local x = (i - 1) * (cardW + gap)
+		local x = math.floor((i - 1) * step)
 		local card = if stage
 			then DropCard.new(scroll, {
 				width = cardW,

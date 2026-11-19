@@ -15,6 +15,11 @@ welcome's starter scene matched its concept (client `CaseLook.luau`, numbers in
    box 1358, 230, 1810 x 768 of 3168 x 1344); `case_plate_extend` fills the grey.
    The wrench where the box stands was painted out with
    `swift patch.swift plate_extend.png plate_extend_clean.png 1735 922 195 36 230 0 14`.
+   A dark radiator painted against the right wall was painted out the same way
+   (2026-11-19: it stood beside the drop's card as a black square), into
+   `plate_extend_clean2.png`, which the room's last column of tiles is cut from:
+   `patch ... 2750 660 340 125 0 -150 12`, then `2750 780 340 58 0 -130 10`
+   and `2880 832 215 24 0 -130 8`.
 3. **Tone-corrected.** An unlit SurfaceGui in this scene does not show as stored:
    the world's exposure, the case's grade (`CaseConfig.look.grade`) and Roblox's tone
    curve crush the darks. `ramp.swift` makes a 16-step grey strip; shown on an unlit
