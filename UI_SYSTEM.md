@@ -2007,6 +2007,14 @@ shrinks to fit and is never cut (MIDNIGHT PURPLE read "MIDNIGHT..."). The
 case's column sits a little further right (`STAGE.shift` 0.02: "move this a
 bit little more to the right").
 
+**No page edges at rest** (the owner, the same day, of PLATES showing at
+TODAY's side: "find a way to make this more seemless (the next page) instead
+of sticking out like that and taking up page"): the store's rail shows the
+pages beside the one in view only while it is dragged or slides
+(`Store.STRIP.peek` false), so the next page comes in from the screen's edge.
+A swipe and the tabs still move between pages; a tap on a waiting edge no
+longer does, as there is none. Capture of the slide: `emu/built_store_slide.jpg`.
+
 **The tap opens today's case there and then**, in its own room (`Daily.open`,
 called by `Menu/Today`'s `goCase`), and COLLECT comes back to TODAY. The owner,
 of what was built first: "looks shitty right now, actually just have it go from

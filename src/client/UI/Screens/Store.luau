@@ -82,6 +82,13 @@ end
 -- and the screen keeps one orange action (seen without it 2026-11-13: CASE's
 -- OPEN beside PASSES' BUY).
 Store.STRIP = { dim = 0.7, blur = 10, gap = 14, seconds = 0.32, glass = 0.2, veil = 0.45 }
+-- Whether the pages beside the one in view show at the screen's sides while
+-- it rests. Off since 2026-11-19 (the owner, of PLATES' edge beside TODAY:
+-- "find a way to make this more seemless (the next page) instead of sticking
+-- out like that and taking up page"): a neighbour shows only while the rail
+-- is dragged or slides, so it comes in from the screen's edge and the page in
+-- view has the screen to itself. true brings the edges back (with `veil`).
+Store.STRIP.peek = false
 -- A finger's drag on the strip, real pixels but for the last two. `claim`:
 -- how far before the drag is taken for a sideways one (or given up as an
 -- up-and-down one, a page's own cards scrolling); `lean`: how many times
@@ -825,6 +832,13 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 
 		local at = place[ctx.tab()] or 0
 		local tween: Tween? = nil
+		-- The pages showing: every one while the rail moves; at rest the one
+		-- in view alone, unless the edges peek (Store.STRIP.peek).
+		local function showAll(all: boolean)
+			for id, h in holders do
+				h.Visible = all or Store.STRIP.peek or place[id] == at
+			end
+		end
 		local function slide(to: number, instant: boolean?)
 			at = to
 			if tween then
@@ -837,9 +851,17 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			local info = TweenInfo.new(Store.STRIP.seconds / CaseFlight.rate(), Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 			if still then
 				rail.Position = goal
+				showAll(false)
 			else
+				showAll(true)
 				local tw = TweenService:Create(rail, info, { Position = goal })
 				tween = tw
+				tw.Completed:Connect(function(state: Enum.PlaybackState)
+					if state == Enum.PlaybackState.Completed and tween == tw then
+						tween = nil
+						showAll(false)
+					end
+				end)
 				tw:Play()
 			end
 			for where, door in doors do
@@ -907,6 +929,8 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 						tween:Cancel()
 						tween = nil
 					end
+					-- The neighbours come in with the finger.
+					showAll(true)
 				elseif math.abs(dy) > SWIPE.claim then
 					d.dead = true
 					return
