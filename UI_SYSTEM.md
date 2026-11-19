@@ -1681,6 +1681,20 @@ pane, of a card).
     back in it. `client/Dealer.luau` is the garage panel's counterpart for
     that mode (it takes the screen, holds the pick, hands the screen back);
     `UI/Screens/Dealer.luau` draws it.
+  - **FLOOR painted (2026-11-18, `client/DealerRoom`, `GarageConfig.dealer.room`).**
+    The owner: "use a similar approach for the dealership" (the daily case's
+    layers). In the floor look the showroom is enhance concept dealership_A
+    painted from the view's own eye: every car is framed from one eye
+    (`GarageView.setFixedEye`, 8.6 m from its middle) and fitted by the field
+    of view, so one painting holds for all of them; the painting stands on a
+    wall of unlit panels behind the car, its floor projected onto the floor
+    plane from the same eye (it also covers the road under the showroom); the
+    showroom's own parts, painted outside and turntable are hidden while it is
+    up (and cast no shadows), the car turns on the painted turntable with a
+    contact shadow, and the car is lit by the room rather than the sky (lower
+    environment light and ambient). INSIDE keeps the 3D showroom below. Not
+    done: the concept's mirror reflection of the car in the floor (the floor
+    has to be solid to hide the road, so a copy under it cannot show).
   - **The room.** `GarageThemes.themes.showroom` (kind `showroom`,
     `GarageInterior.buildShowroom`), forced while the dealership is open
     whatever the player's garage look is (`GarageInterior.force`) and never

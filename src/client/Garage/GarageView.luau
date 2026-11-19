@@ -820,10 +820,24 @@ local function currentOffset(now: number): number
 	return offsetFrom + (offsetTo - offsetFrom) * TweenService:GetValue(a, info.EasingStyle, info.EasingDirection)
 end
 
+-- The dealership's painted room (DealerRoom) is painted from one eye, so
+-- while it is up every car is framed from that eye (`fixedEye`, studs from
+-- the car's middle) and fitted by the field of view instead of by distance.
+local fixedEye: number? = nil
+
+local function fitFov(p: Preview?): number
+	if fixedEye and mode == "dealer" and not cabin then
+		local s = mps()
+		local radius = if p then p.radius else 2.5 / s
+		return math.deg(2 * math.atan(radius * GarageConfig.framingMargin / fixedEye))
+	end
+	return GarageConfig.fovDeg
+end
+
 local function cameraCFrame(g: Garage, p: Preview?, now: number): CFrame
 	local cam = Workspace.CurrentCamera
 	local s = mps()
-	local tanV = math.tan(math.rad(GarageConfig.fovDeg / 2))
+	local tanV = math.tan(math.rad(fitFov(p) / 2))
 	local radius = if p then p.radius else 2.5 / s
 	local centreY = if p then p.centreY else GarageConfig.aimHeightM / s
 	-- Far enough that the body's bounding sphere, with the margin, fits
@@ -986,7 +1000,7 @@ local function step(dt: number)
 	local cam = Workspace.CurrentCamera
 	if cam then
 		local want = if sh and p then closeCFrame(g, p, sh, now) else cameraCFrame(g, p, now)
-		local wantFov = if sh then sh.fovDeg or GarageConfig.fovDeg else GarageConfig.fovDeg
+		local wantFov = if sh then sh.fovDeg or GarageConfig.fovDeg else fitFov(p)
 		local seat = if cabin and p then cabinCFrame(p) else nil
 		if seat then
 			-- Turned as the turntable's framing is, so the windscreen's middle
@@ -1650,6 +1664,12 @@ function GarageView.inCabin(): boolean
 	return cabin
 end
 
+-- DealerRoom: frame every car from one eye this many studs from its middle
+-- (nil: by distance, as the garage does).
+function GarageView.setFixedEye(studs: number?)
+	fixedEye = studs
+end
+
 function GarageView.setCabin(on: boolean): boolean
 	if state ~= "inside" or on == cabin then
 		return state == "inside"
@@ -1764,6 +1784,19 @@ function GarageView.say(text: string)
 end
 
 -- The car on the turntable, for CarCosmetics.apply.
+-- The turntable's top centre, -Z into the garage (DealerRoom places its
+-- painting from it); nil before the garage is found.
+function GarageView.viewFrame(): CFrame?
+	local g = garage
+	return if g then g.viewFrame else nil
+end
+
+-- The turntable part itself (DealerRoom hides it under its painting).
+function GarageView.turntablePart(): BasePart?
+	local g = garage
+	return if g then g.turntable else nil
+end
+
 function GarageView.preview(): Model?
 	local p = preview
 	return if p then p.model else nil

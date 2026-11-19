@@ -1,0 +1,30 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "resolution": "2K",
+  "aspect_ratio": "21:9",
+  "refs_note": "REFERENCE IMAGES are attached in the order the text below numbers them.",
+  "style": "Output: one photoreal still for a game scene's painted background layer. No interface of any kind: no text, no cards, no buttons, no icons, no logos, no watermark. No cars or vehicles anywhere. No real brands. No Arabic or any lettering. No lens flares or decorative light rays."
+ },
+ "jobs": [
+  {
+   "name": "dealer_plate_eye",
+   "what": "Dealership floor look in layers (owner 2026-11-18: 'use a similar approach for the dealership'): the empty showroom from the view's fixed eye, repainted in dealership_A's look; the car stays 3D",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/dealer_empty_eye.png",
+    "assets/generated/ui/screens/enhance2/dealership_A.png"
+   ],
+   "out": "assets/generated/ui/dealer_layers/plate_eye.png",
+   "prompt": "Image 1 is the game's empty car showroom from the exact camera that will be used: keep its camera exactly (position, angle, lens), keep every wall, window mullion, pillar, ceiling lamp and the round turntable exactly where image 1 has them. Repaint it in image 2's look and light: a premium glass car showroom at golden-hour sunset, warm low sun through the tall windows, palms and dunes outside, a polished dark floor with soft glossy reflections of the windows and the lamps, the turntable a polished dark disc with a thin warm rim light and a soft pool of light on it, warm pendant lamps glowing, deep clean shadows, filmic contrast. The turntable is EMPTY (no car on it, nothing on it). Keep the right part of the frame calm and dark (an interface panel sits there). Image 1 has a glitch in the windows left of centre: a pale lilac square and a mismatched band of dunes above it where the outside view does not line up; ignore it and paint one continuous sunset view of dunes and palms through every window, the sun low at the left."
+  },
+  {
+   "name": "dealer_plate_extend",
+   "what": "Dealership layers: the showroom plate extended on every side (wider screens, bigger cars)",
+   "refs": [
+    "assets/generated/ui/dealer_layers/canvas_extend.png"
+   ],
+   "out": "assets/generated/ui/dealer_layers/plate_extend.png",
+   "prompt": "Image 1 is a photo of a glass car showroom at sunset placed on a flat grey frame. Fill ALL of the flat grey border with more of the same room as one continuous photo, same camera, same lens, same light: more windows, mullions, sky and dunes to the left and top, more dark ceiling with the pendant lamps' cords at the top, more of the dark wood-panelled wall at the right, more polished reflective floor at the bottom. Keep every pixel of the existing photo exactly where it is and unchanged; the new parts must line up seamlessly with its edges. The round turntable stays empty."
+  }
+ ]
+}

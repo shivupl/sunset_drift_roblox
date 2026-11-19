@@ -44,6 +44,7 @@ local VehicleRig = require(Shared:WaitForChild("VehicleRig"))
 local Client = script.Parent
 local SpawnMenu = require(Client:WaitForChild("SpawnMenu"))
 local TopBar = require(Client:WaitForChild("TopBar"))
+local DealerRoom = require(Client:WaitForChild("DealerRoom"))
 local TouchControls = require(Client:WaitForChild("TouchControls"))
 local Garage = Client:WaitForChild("Garage")
 local GarageView = require(Garage:WaitForChild("GarageView"))
@@ -320,6 +321,7 @@ local function build()
 	end
 	local look: Look = Dealer.look()
 	local screenLook: Screen.Look = if look == "inside" then "inside" else "floor"
+	DealerRoom.set(screenLook == "floor")
 	local cars = forSale()
 	local found = false
 	for _, c in cars do
@@ -453,6 +455,7 @@ local function onLeave()
 	SpawnMenu.setOpenButtonHidden(false)
 	TouchControls.show("dealer")
 	GarageView.setPanelLift(0)
+	DealerRoom.set(false, true)
 	local next = after
 	after = { menu = false, drive = nil }
 	if next.drive then

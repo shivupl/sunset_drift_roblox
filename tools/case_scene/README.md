@@ -33,3 +33,14 @@ welcome's starter scene matched its concept (client `CaseLook.luau`, numbers in
 
 Uploads go through Studio's `upload_image` from a local http server
 (`python3 -m http.server <port> --bind 127.0.0.1` in the folder of cuts).
+
+## The dealership's floor look
+
+The same method (client `DealerRoom.luau`, `GarageConfig.dealer.room`): the empty
+showroom captured from the fixed eye (`refs/current/emu/dealer_empty_eye.png`),
+repainted in dealership_A's look (`tools/concepts/dealer_layers_jobs.json`,
+`dealer_plate_eye`), extended (`dealer_plate_extend`), cut in 4 x 2 wall tiles, and
+its floor projected onto the floor plane with
+`swift floorbake.swift plate_extend.png out -0.107 -40 52 -40.3 21.4` (writes four
+1024 cuts in a Top-face SurfaceGui's own axes). Every cut goes through
+`dealerlut.swift` (the showroom's measured curve and its grades' tint).

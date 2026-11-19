@@ -1430,6 +1430,23 @@ One free case a day (Riyadh midnight), cosmetics only, never sold.
 | `items[id]` | The case's pool: item id to tier. Tyres (drift styles), stock items and VIP-only items are never in it | Add a `caseOnly` item to `CosmeticsConfig` and its tier here |
 | `actionsPerSecond` | `CaseAction` calls per player per second (2) | |
 
+## The dealership's painted floor look (`GarageConfig.dealer.room`, client `DealerRoom.luau`)
+
+The floor look (DealerLook "floor") painted to enhance concept dealership_A, the
+case room's way (TUNING.md "The case room"; tools: `tools/case_scene/README.md`,
+`floorbake.swift`, `dealerlut.swift`).
+
+| Field | What it does | Which way |
+|---|---|---|
+| `eyeDistanceM` | Every car is framed from this far from its middle (8.6: the Batrol's own framing, 30.8 studs) and fitted by the field of view instead of by distance | Change it and the painting must be redone from the new eye |
+| `camera` / `fov` / `aspect` | The eye the painting was made from, in the turntable's frame, its field of view (50) and the emulated phone's frame (1222 x 562) | Fixed by the painting |
+| `canvas` | The painting's size and the frame's box in it; y 171, not the generated 134, lifts the painting so its turntable sits under the real car | Up: the painting moves down |
+| `wall` | The painting on panels 55 studs from the eye (behind every car), brightness, the outer columns stretched 0.1 frame widths. Cuts corrected for the showroom's measured curve and tint (stored 51, 85, 119, 153, 187, 221, 255 showed 12, 63, 116, 162, 196, 221, 239) | |
+| `floor` | The painting's floor projected onto the floor plane, over x -40..52, z -40.3..21.15 of the turntable's frame, y -0.097, in four panels (a 2048 canvas drew nothing; a Top-face SurfaceGui draws its x toward the part's -Z and its y toward +X) | |
+| `envDiffuse` / `envSpecular` / `ambient` / `outdoorAmbient` | 0.15 / 0.25 / 70, 58, 56 / 60, 52, 54 while the painting is up: the showroom's sky (1 / 1) and ambient (100, 96, 96) lit the white cars flat and lavender | Up: flatter, brighter cars |
+| `shadow` | The car's contact shadow (the case's image) at its own footprint, 0.15 see-through | Lower: darker |
+| `backstop` | A dark solid wall behind the painting | |
+
 ## The case room (`CaseConfig.look`, client `CaseLook.luau`)
 
 The owner, 2026-11-18, of the enhance concepts beside the game: "combine lighting,
