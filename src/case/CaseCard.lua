@@ -107,6 +107,11 @@ function CaseCard.new(player)
 		BackgroundColor3 = Color3.fromHex("3A3441"), TextColor3 = Color3.new(1, 1, 1), FontFace = font(Enum.FontWeight.Bold), TextScaled = true }, rar)
 	make("UICorner", { CornerRadius = UDim.new(0.22, 0) }, self.badge)
 	make("UIPadding", { PaddingTop = UDim.new(0.2, 0), PaddingBottom = UDim.new(0.18, 0), PaddingLeft = UDim.new(0.1, 0), PaddingRight = UDim.new(0.1, 0) }, self.badge)
+	-- Hajwala: NEW / DUPLICATE +SCRAP, in the card's gold, beside the rarity
+	self.note = make("TextLabel", { LayoutOrder = 3, Size = UDim2.fromScale(0.5, 1), BorderSizePixel = 0, Text = "NEW", Visible = false,
+		BackgroundColor3 = Color3.fromHex("3A3441"), BackgroundTransparency = 1, TextColor3 = Color3.fromHex("E2B872"),
+		FontFace = font(Enum.FontWeight.Bold), TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left }, rar)
+	make("UIPadding", { PaddingTop = UDim.new(0.2, 0), PaddingBottom = UDim.new(0.18, 0) }, self.note)
 
 	-- case_C: the buttons 1008..1480 x 465..575, EQUIP a little narrower than COLLECT, their
 	-- leaning edges overlapping
@@ -158,7 +163,10 @@ function CaseCard:Show(data)
 	local r = CaseCard.Rarity[rarity] or CaseCard.Rarity.Epic
 	self.title.Text = string.upper(data.name or "NEBULA")
 	self.rarText.Text, self.rarText.TextColor3 = string.upper(rarity), r.text
-	self.badge.Text, self.badge.TextColor3 = string.upper(rarity), r.text
+	self.badge.Text, self.badge.TextColor3 = string.upper(rarity), data.color or r.text -- Hajwala: the game's own tier colour when given
+	-- Hajwala: a second chip beside the rarity: NEW, or what a duplicate turned into
+	self.note.Visible = data.note ~= nil
+	if data.note then self.note.Text = data.note end
 	self.equipped = false
 	self.equipLabel.Text = "EQUIP"
 
@@ -194,6 +202,8 @@ function CaseCard:Show(data)
 	task.defer(function() -- the chip hugs its word
 		local w = self.badge.TextBounds.X
 		if w > 0 then self.badge.Size = UDim2.new(0, math.ceil(w / 0.8) + 4, 1, 0) end
+		local n = self.note.TextBounds.X
+		if n > 0 then self.note.Size = UDim2.new(0, math.ceil(n) + 4, 1, 0) end
 	end)
 end
 

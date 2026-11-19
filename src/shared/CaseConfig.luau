@@ -47,6 +47,12 @@ CaseConfig.resetUtcOffsetHours = 3
 -- the roll, the grant and the scrap are as ever. Studio only: a live server
 -- keeps one a day whatever this says. false brings the limit back to Studio.
 CaseConfig.unlimitedInStudio = true
+-- The same everywhere, a live server too (the owner, 2026-11-19: "make it so
+-- that there is no opening limit for now /testing purposes"): OPEN is always
+-- ready, the day is never marked and the streak never moves. Every open still
+-- rolls and grants for real, so this hands out the whole case to whoever
+-- taps: false before the game is opened to players.
+CaseConfig.unlimited = true
 
 -- A duplicate's scrap by tier, and crafting a chosen item costs this many
 -- duplicates of its tier (the guide: "10 duplicates -> 1 chosen Rare").
@@ -221,10 +227,18 @@ CaseConfig.look = {
 		-- the violet from inside the box the concepts show (every take draws
 		-- it, whatever the tier); short, since this place's lights pass
 		-- through walls and a longer one turned the box's outside lavender
-		BoxLight = { color = Color3.fromRGB(150, 95, 255), base = 3, range = 9 },
+		-- (2026-11-19: three quarters of the way to the drop's tier colour, as
+		-- every effect of the opening now is)
+		BoxLight = { color = Color3.fromRGB(150, 95, 255), base = 3, range = 9, tier = 0.75 },
 	} :: { [string]: { color: Color3, base: number, range: number?, tier: number? } },
 	-- Written over CaseOpening.Config while the case plays.
 	config = {
+		-- the sun's hour and strength while the case plays (`sun` below), and
+		-- the focus blur off: on the phone emulator it drew the box, a little
+		-- out of focus once the swatch is up, as coarse blocks (2026-11-19)
+		ClockTime = 10.75,
+		Brightness = 2.2,
+		DepthOfField = false,
 		Ambient = Color3.fromRGB(24, 22, 28),
 		AmbientOpen = Color3.fromRGB(28, 25, 32),
 		OutdoorAmbient = Color3.fromRGB(12, 10, 10),
@@ -235,54 +249,61 @@ CaseConfig.look = {
 		BloomIdle = 0.25,
 		BloomOpen = 0.35,
 	} :: { [string]: any },
+	-- The sun as the lamp (2026-11-19). This place's lighting is ShadowMap,
+	-- where a lamp lights whatever is near it whichever way it faces: under
+	-- the scene's lamps alone the box had no lit side and no shaded one, which
+	-- is most of why it read flat (TUNING.md "The garage's sun" found the same
+	-- for cars). Only the sun shades by the way a surface faces. So while the
+	-- case plays the sun stands where the lamp hangs: `to` is the way to it
+	-- from the box in the box's own space (+y up, -z toward the camera, +x the
+	-- camera's left), `latitude` and config.ClockTime the hour that puts it
+	-- there as the scene stands in the place (in Studio the look warns when it
+	-- is more than about 5 degrees off: find them again by sweeping both for
+	-- the largest Lighting:GetSunDirection():Dot(to in world space)). The
+	-- hidden room and lamp stop casting shadows meanwhile.
+	sun = {
+		to = Vector3.new(0.3, 0.8, -0.5),
+		latitude = -6,
+		color = Color3.fromRGB(255, 214, 170), -- tungsten
+	},
 	-- The box's walls darken toward the bench (an unlit gradient on the
 	-- body's faces, from `start` of the way down to `dark` at the foot), as
 	-- the concepts' box sits in its own shadow.
 	skirt = { part = "body_walls", start = 0.45, dark = 0.3 },
 	-- The box's latches, hinge and handle (its parts without a painted look).
 	fittings = { material = Enum.Material.Metal, color = Color3.fromHex("#5E5A57") },
-	-- The swatch: dark metal edges and, on both faces, a generated chrome
-	-- pillow (assets/generated/ui/case_layers/swatch_chrome.png, cut to its
-	-- rounded shape) tinted by the drop's paint; white leaves it silver.
+	-- The swatch: a polished sample chip of what dropped (2026-11-19; it was
+	-- one chrome pillow whatever the drop, so GLOSS BLACK came up silver).
+	-- Dark metal edges and, on both faces, the drop drawn flat the way the
+	-- store's tiles draw it (a paint its colour, a finish its sheen on a
+	-- neutral paint, rims and lamps a disc of their colour, tips their dots, a
+	-- decal its stripe, a tint its film over sand, a flame its colours), under
+	-- the gloss of a polished pillow: `lo` darkens where polished metal shows
+	-- the dark room, `hi` whitens where it shows the lamp (both split from
+	-- assets/generated/ui/case_layers/swatch_chrome.png by tools/case_scene/
+	-- chip.swift). A band of light crosses the face as the chip turns.
 	swatch = {
 		material = Enum.Material.Metal,
 		color = Color3.fromHex("#3A3A3E"),
-		face = 95996789574682, -- tone-corrected like the room
-		canvas = Vector2.new(512, 683),
-		lightInfluence = 0, -- lit, the box's violet washed the whole face
-		brightness = 1.5, -- the concept's swatch is near 190 grey; at 1 it showed near 100
-		-- a paint: its colour under the chrome, the chrome tinted `toward`
-		-- white by that much and this see-through over it
-		paint = { toward = 0.5, see = 0.4 },
-		-- the box's violet caught on its lower edge, as in the concepts
-		glow = { color = Color3.fromRGB(150, 95, 255), from = 0.7, alpha = 0.45, corner = 0.29 },
+		hi = 74918213790383,
+		lo = 135885154470414,
+		canvas = Vector2.new(512, 710),
+		corner = 0.29, -- of the canvas width
+		brightness = 1.6, -- unlit faces show darker than stored under this scene's grade
+		plate = Color3.fromRGB(34, 31, 40), -- under a drop that is not a whole colour
+		neutral = Color3.fromRGB(228, 226, 220), -- the paint a finish is shown on
+		-- the band of light: how far across the face it travels per radian the
+		-- chip turns, its strength, and its width (of the face)
+		sheen = { perRadian = 0.55, alpha = 0.55, width = 0.22 },
+		-- the box's light caught on the lower edge (the tier's colour)
+		glow = { from = 0.7, alpha = 0.45 },
 	},
-	-- The effects (CaseLook 3c). Violet ones scale with the box's light
-	-- (CaseOpening's BoxLight brightness over its base, capped at `cap`);
-	-- `alpha` is their see-through at full light. Studs; `back`/`ahead` move
-	-- along the box's depth (+ is away from the camera).
-	fx = {
-		glow = 79504697373101, -- a soft white ellipse
-		nebula = 80327599523299, -- violet cloud for the open box's inside
-		violet = Color3.fromRGB(150, 95, 255),
-		cap = 1.2,
-		inside = { size = Vector2.new(10.6, 5.0), lift = 4.9, back = 0, alpha = 0 },
-		plume = { size = Vector2.new(20, 15), lift = 7, alpha = 0.25 },
-		spill = { size = Vector2.new(26, 14), ahead = -4, alpha = 0.3 },
-		-- painting pixels (x, y) of the lamp's bulb and the window
-		halos = {
-			{ x = 2183, y = 238, depth = 66, size = 26, color = Color3.fromRGB(255, 205, 150), alpha = 0.25 },
-			{ x = 2471, y = 341, depth = 66, size = 18, color = Color3.fromRGB(255, 185, 140), alpha = 0.4 },
-		},
-		glitter = {
-			size = Vector3.new(9, 10, 4),
-			rate = 30,
-			life = NumberRange.new(1.4, 2.6),
-			speed = NumberRange.new(0.2, 0.8),
-			rise = 0.6,
-			sizes = { 0.25, 0.45 },
-			colors = { Color3.fromRGB(235, 220, 255), Color3.fromRGB(170, 120, 255) },
-		},
+	-- Warm halos on the painted lamp and window: painting pixels (x, y),
+	-- `depth` studs out, a little in front of the painting.
+	glow = 79504697373101, -- a soft white ellipse
+	halos = {
+		{ x = 2183, y = 238, depth = 66, size = 26, color = Color3.fromRGB(255, 205, 150), alpha = 0.25 },
+		{ x = 2471, y = 341, depth = 66, size = 18, color = Color3.fromRGB(255, 185, 140), alpha = 0.4 },
 	},
 	-- Dust drifting in the lamp's light over the bench (the concepts' motes):
 	-- a box of space centred `lift` studs over the toolbox's foot.
@@ -298,6 +319,102 @@ CaseConfig.look = {
 		alpha = 0.35,
 		emission = 0.7,
 	},
+}
+
+-- The show around the opening (client/CaseFx.luau; the owner, 2026-11-19:
+-- "have another look at the case opening animation and really enhance/polish
+-- it completely", after "effects are lacking big time"). Everything is timed
+-- off the owner's timeline (CaseOpening.T and its curves) and coloured by the
+-- drop's tier, so the light under the lid tells the tier before it opens.
+-- TUNING.md "The case's show".
+CaseConfig.show = {
+	-- How much of each effect a tier gets (sizes, counts, strengths are
+	-- written for 1). Up: a bigger moment for that tier.
+	power = { common = 0.4, uncommon = 0.55, rare = 0.7, epic = 0.85, legendary = 1 } :: { [string]: number },
+	-- Lights and glows are the tier's colour at full brightness with its
+	-- saturation times this (the tier colours are UI colours: as light, and
+	-- under the scene's grade, they read grey. Rare's first rays were white).
+	-- The hottest parts (rays, the column, the ring) are that colour `pale`
+	-- of the way to white.
+	saturate = 1.5,
+	pale = 0.22,
+	-- The screen goes to black on OPEN, holds until the room's paintings are
+	-- fetched (at most `wait`) and have been drawn under it for `hold`, then
+	-- clears over `fadeIn`; COLLECT goes through black the same way. Before,
+	-- the first opening of a session showed the room black and the box
+	-- unpainted for a second or more. The first opening of a session holds
+	-- for `first` instead: the box's painted look is only made ready once the
+	-- box is first drawn, and no call says when it is (fetching its maps
+	-- ahead does not do it). Measured in a fresh Studio session on the phone
+	-- emulator: still unpainted 2 s after the tap, painted by 3.5 s. The top
+	-- row (DAILY CASE, the cash) stands on the black meanwhile.
+	curtain = { out = 0.16, hold = 0.35, first = 2.3, wait = 3, fadeIn = 0.5, leave = 0.2 },
+	-- Dark corners over the whole show (the prototype's): see-through at
+	-- full strength.
+	vignette = { image = 83232270805840, alpha = 0.25 },
+	images = {
+		glow = 79504697373101,
+		rays = 90574982467446,
+		ring = 86080994138692,
+		pillar = 128124612000197,
+		star = 134016909072676,
+		puff = 98861064319650,
+		dot = 102938579830516,
+	},
+	-- Studs, in the box's own space (+y up from its foot, -z toward the
+	-- camera). `alpha` is how solid at full strength (0..1).
+	-- the lid's seam glowing as the box rattles
+	-- (in front of the box's front wall, which is 2.84 from its middle: a
+	-- glow behind it was cut off by the lid), with a hot line through it
+	-- (17 x 4 lay over the lid and half the front as a milky haze on a pale tier)
+	seam = { at = Vector3.new(0, 5.05, -3.0), size = Vector2.new(14, 2.2), alpha = 0.9, line = Vector2.new(12, 0.7) },
+	-- the open box's inside
+	inside = { at = Vector3.new(0, 4.9, 0), size = Vector2.new(10.6, 5.0), alpha = 0.75, core = 0.5 },
+	-- light poured on the bench in front of the box
+	spill = { ahead = -4, size = Vector2.new(28, 15), alpha = 0.6 },
+	-- the glow standing over the open box
+	plume = { at = Vector3.new(0, 7, 0), size = Vector2.new(22, 17), alpha = 0.55 },
+	-- the column of light out of the box as it opens: `kick` at the opening, `stay` after
+	pillar = { at = Vector3.new(0, 4.6, 0), size = Vector2.new(13, 30), kick = 0.9, stay = 0.22 },
+	-- the screen's flash at the opening (alpha at power 1) and how fast it goes
+	flash = { alpha = 0.34, decay = 7 },
+	-- the ring across the bench at the opening: from `from` to `to` studs over `seconds`
+	ring = { from = 9, to = 46, seconds = 0.7, alpha = 0.7 },
+	-- sparks thrown out of the box at the opening
+	-- (0.55 across read as snow on the phone)
+	sparks = { count = 90, speed = NumberRange.new(14, 34), life = NumberRange.new(0.5, 1.2), size = 0.34, gravity = 38, spread = 38 },
+	-- smoke rolling out of the box after it
+	smoke = { count = 9, life = NumberRange.new(1.6, 2.8), size = { 3, 9 }, alpha = 0.82, rise = 3 },
+	-- rays turning behind the swatch once it is up: two layers, degrees a second
+	rays = { size = 30, alpha = 0.5, spin = 14, back = 2.2, second = { scale = 0.66, spin = -22, alpha = 0.4 } },
+	-- a soft halo behind the swatch
+	halo = { size = 17, alpha = 0.5 },
+	-- glitter drifting round the swatch, and glints that flare and go
+	glitter = {
+		size = Vector3.new(9, 10, 4),
+		rise = 80, -- a second while the swatch climbs
+		rate = 22, -- after
+		life = NumberRange.new(1.2, 2.4),
+		speed = NumberRange.new(0.3, 1.2),
+		lift = 0.7,
+		sizes = { 0.28, 0.5 },
+	},
+	glints = { rate = 5, life = NumberRange.new(0.45, 0.8), size = 2.6, box = Vector3.new(8, 9, 1) },
+	-- Pro Sound Effects clips from the Creator Store, picked by name and by
+	-- their loudness over time read in Studio (unheard): `from` skips the
+	-- clip's silent lead-in (seconds), `lead` starts it that long before its
+	-- beat so its loud part lands on it. Volume 0 silences one.
+	sounds = {
+		hop = { id = 9120189160, volume = 0.7, from = 0.27 }, -- "Toolbox Impact Wood Metal Hits" 15
+		rattle = { id = 9116797024, volume = 0.55, from = 0.2 }, -- "Metal Rattle Thick Shake" 2
+		latch = { id = 9125921376, volume = 1, from = 0.57 }, -- "Seat Belt Latch Unlatch Metal Clicks" 9
+		suck = { id = 9125807267, volume = 0.6, from = 0.28, lead = 0.3 }, -- "Rising Whoosh Hissing Suck Burst" 4
+		lid = { id = 9120188628, volume = 0.75, from = 0.08 }, -- "Toolbox Impact Wood Metal Hits" 9
+		whoosh = { id = 9126229267, volume = 0.22, from = 0, lead = 0.1 }, -- "Whoosh By Fast Airy Swooshing" 1
+		chime = { id = 9116394756, volume = 1.4, from = 0.3 }, -- "Magic Glows Soft Clusters Of Chiming Hits" 3
+	} :: { [string]: { id: number, volume: number, from: number, lead: number? } },
+	-- each hop's landing, louder and lower as they grow
+	hops = { { volume = 0.5, pitch = 1.2 }, { volume = 0.75, pitch = 1.08 }, { volume = 1, pitch = 0.96 } },
 }
 
 return CaseConfig

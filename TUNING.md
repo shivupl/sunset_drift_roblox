@@ -1429,6 +1429,48 @@ One free case a day (Riyadh midnight), cosmetics only, never sold.
 | `announceTier` | Tier and up that the server posts to every player's chat with name and plate (legendary) | |
 | `items[id]` | The case's pool: item id to tier. Tyres (drift styles), stock items and VIP-only items are never in it | Add a `caseOnly` item to `CosmeticsConfig` and its tier here |
 | `actionsPerSecond` | `CaseAction` calls per player per second (2) | |
+| `unlimitedInStudio` | In Studio the case opens as often as you like; the day is not marked, the streak does not move | false: Studio keeps one a day |
+| `unlimited` | The same on a live server too (the owner, 2026-11-19: "no opening limit for now /testing purposes"). `Cases.ready` answers true, so OPEN, TODAY's block and the pop-out all show it ready; after COLLECT the page goes straight back to OPEN. Every open still rolls and grants | **false before players are let in**: it hands out the whole case |
+
+## The case's show (`CaseConfig.show`, client `CaseFx.luau`)
+
+The owner, 2026-11-19: "i dont really like the direction we're heading - please have
+another look at the case opening animation and really enhance/polish it completely".
+What was found wrong on the emulated phone, and what answers it:
+
+| Found | Cause | Now |
+|---|---|---|
+| The box drawn in coarse blocks once the swatch is up | Case_DOF: the box a little out of focus is drawn from a low-resolution blur | The blur is off (`look.config.DepthOfField`) |
+| The box flat, no lit side | ShadowMap: lamps do not shade by the way a surface faces | The sun stands in for the lamp (`look.sun`) |
+| The first opening of a session starts on a black room and an unpainted box | Pictures are drawn late the first time; the box's painted look is only made ready once it is first drawn | Through black, held 2.3 s the first time and 0.35 s after (`curtain`) |
+| No sound at all | The owner's timeline has none | Seven clips on the timeline's beats (`sounds`) |
+| The swatch a silver pillow whatever dropped | One generated chrome face | The drop itself, polished (`look.swatch`) |
+| Every tier the same violet | The concepts draw violet | Every light and effect in the drop's tier colour; the lid's seam glows in it while the box rattles, so the tier is told before the box opens |
+| No squash and stretch, a still handle | Left out of the owner's port ("Roblox models only scale uniformly") | Ported: the box's parts are placed one by one (CaseOpening, marked Hajwala) |
+| No way past the 4 s wait | | A tap anywhere jumps to the latches (`ctrl:Skip`) |
+| The rising swatch leaves the top of the frame | The camera key at open + 1 s aimed at 1.12 m | Aimed at 1.2 m from 1.4 back |
+
+| Field | What it does | Which way |
+|---|---|---|
+| `power[tier]` | How much of every effect a tier gets: 0.4 / 0.55 / 0.7 / 0.85 / 1. Sizes, counts and strengths are written for 1 | Up: a bigger moment for that tier |
+| `saturate` / `pale` | Light is the tier's colour at full brightness with its saturation x1.5 (as UI colours they read grey as light: rare's first rays were white); rays, the column and the ring are that 0.22 of the way to white | |
+| `curtain` | To black in 0.16 s on OPEN; held until the paintings are fetched (3 s at most) and drawn under it for 0.35 s (2.3 s the first opening of a session: measured unpainted at 2 s, painted by 3.5 s); cleared over 0.5 s; 0.2 s to black on COLLECT. The top row stands on the black on the way in | `first` down if a real phone paints sooner |
+| `vignette` | Dark corners over the show, 0.25 see-through at their darkest | Up: lighter corners |
+| `seam` | The lid's seam glowing while the box rattles and just before it opens: a glow 14 x 2.2 studs and a hot line 12 x 0.7, standing on the box's front (a picture facing the eye was cut by the lid). Strength is CaseOpening's own leak curve | |
+| `inside` / `spill` / `plume` | The open box's inside, light on the bench in front, a glow over the opening; they follow how open the box is and its pulse | `alpha` up: stronger |
+| `pillar` | A column of light out of the box: `kick` 0.9 at the opening, `stay` 0.22 after | |
+| `flash` | The screen in the tier's colour at the opening: 0.34 solid at power 1, gone in about 0.4 s | `alpha` down for a calmer opening |
+| `ring` | A ring across the bench from 9 to 46 studs in 0.7 s | |
+| `sparks` | 90 at power 1, thrown up at 14 to 34 studs a second, falling | 0.55 across read as snow on the phone; 0.34 now |
+| `smoke` | 9 puffs rolling up out of the box | |
+| `rays` / `halo` | Rays turning behind the swatch once it is up (two layers, 14 and -22 degrees a second), and a soft glow | |
+| `glitter` / `glints` | Dust of light round the swatch (80 a second while it climbs, 22 after) and four-point glints that flare and go (5 a second) | |
+| `sounds` | Pro Sound Effects clips, picked by name and by their loudness over time read in Studio; **unheard**. `from` skips a clip's silent lead-in, `lead` starts it early so its loud part lands on the beat (the rising rush peaks on the lid opening) | Volume 0 silences one |
+| `hops` | Each landing louder and lower: 0.5 / 0.75 / 1 of the clip, pitch 1.2 / 1.08 / 0.96 | |
+
+In Studio, on the LocalPlayer: `CaseRate` is the clock's speed (0 holds the frame),
+`CaseSeek` jumps the clock to that second, `CaseTier` plays the show as that tier
+whatever was rolled (the card and the drop stay true).
 
 ## The dealership's painted floor look (`GarageConfig.dealer.room`, client `DealerRoom.luau`)
 
@@ -1466,13 +1508,14 @@ How the paintings were made: `tools/case_scene/README.md`.
 | `*.rightPad` | Frame widths the last column is stretched for wider screens (0.15) | |
 | `backstop` | A dark solid wall behind everything (90 studs): what an early beat finds past the painting's edge | |
 | `exposure` / `grade` | ExposureCompensation (-0.3) and Case_Color brightness 0.03, saturation -0.2 while the case plays. The tiles are corrected for exactly these (measured: stored 34, 68, 102, 136, 170, 204, 255 showed 12, 45, 86, 128, 164, 192, 221) | Change them and redo the cuts |
-| `dof` | Case_DOF far 0.08, radius 10 (the opening's own 0.22, 3 blurred the room away) | Up blurs the room |
+| `dof` | Case_DOF far 0.08, radius 10 (the opening's own 0.22, 3 blurred the room away). Off since 2026-11-19 (`config.DepthOfField = false`): on the emulated phone the blur drew the box, a little out of focus once the swatch is up, as coarse blocks; that was the "pixelated box" | |
+| `sun` | The sun as the lamp (2026-11-19). The place is ShadowMap, where lamps light without regard to the way a surface faces, so the box had no lit side: flat. While the case plays the sun stands where the lamp hangs: `to` (0.3, 0.8, -0.5 in the box's space: up, toward the camera, to its left), by `latitude` -6 and `config.ClockTime` 10.75, strength `config.Brightness` 2.2, tungsten `color`. The hidden room and lamp stop casting shadows meanwhile. In Studio the look warns when the sun is over about 5 degrees off | Find the hour again by sweeping latitude and ClockTime for the largest `Lighting:GetSunDirection():Dot(to in world space)` |
 | `shadow` | The box's contact shadow: full under the 11.5 x 5.7 footprint, a tight ring, a soft tail; grows 0.12 and fades 0.15 per stud the box hops | Darker grounds harder |
 | `skirt` | The box's walls darken toward the bench: unlit gradient from 0.45 down to 0.3 see-through at the foot | Lower `dark` darker |
 | `lights` | Colour and BaseBrightness of each `Case_` light: warm lamp 3, rim 0.6, cool 0.5, reveal 0.7 (lerped 0.4 to the tier colour), the purple room lights 0, BoxLight violet 3 with range 9 (longer turned the box's outside lavender: this place's lights pass through walls) | |
 | `config` | Written over CaseOpening.Config: dark ambient 24, 22, 28 (open 28, 25, 32), neutral tints, bloom 0.25 / 0.35 | |
-| `swatch` | Dark metal edges and a generated chrome face on both sides, unlit, brightness 1.5; a paint shows as its colour under the chrome (`paint.toward` 0.5, `see` 0.4); the violet `glow` on its lower edge | |
-| `fx` | The concepts' effects. `inside` (the open box's violet cloud at its rim), `plume` (a violet glow over the opening, 20 x 15 studs, 0.25 see-through at full light), `spill` (violet on the bench in front, 0.3) scale with BoxLight's brightness over its base, so they come and pulse with the owner's timeline. `halos`: warm glows on the painted lamp (0.25) and window (0.4). `glitter`: 30 a second round the swatch while it shows | Each `alpha` down: stronger |
+| `swatch` | A polished sample chip of the drop (2026-11-19; it was one chrome pillow whatever dropped, so GLOSS BLACK came up silver). Dark metal edges; on both faces the drop drawn flat as the store's tiles draw it (a paint its colour, a finish on `neutral` paint, rims and lamps a disc on the dark `plate`, tips their dots, a decal its stripe, a tint its film over sand, a flame its colours) under a polished pillow's gloss: `lo` darkens, `hi` whitens (tools/case_scene/chip.swift splits them from swatch_chrome.png). A matte finish takes a tenth of the highlights. `sheen`: a band of light that crosses the face 0.55 face-widths per radian the chip turns from the eye. `glow`: the tier's colour on its lower edge. Unlit, `brightness` 1.6 | |
+| `halos` | Warm glows on the painted lamp (0.25 see-through) and window (0.4) | Each `alpha` down: stronger |
 | `motes` | Dust in the lamp's light: 10 a second in a 26 x 18 x 14 box over the bench | |
 | `sky` | Faces cut from the painting, swapped in for Lighting's sky while the case plays (what metal reflects) | |
 | `fittings` | The box's latches, hinge and handle: Metal #5E5A57 | |

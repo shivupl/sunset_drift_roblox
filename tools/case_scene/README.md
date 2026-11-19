@@ -30,6 +30,13 @@ welcome's starter scene matched its concept (client `CaseLook.luau`, numbers in
    contact shadow; `shadow.swift` the card's soft shadow; `glow.swift` a soft ellipse
    (plume, spill, halos); `nebula.swift` the open box's violet inside; `dot.swift` the
    dust and glitter.
+6. **The show (2026-11-19).** `fx.swift <kind> out W H` draws the effect textures
+   (`rays`, `ring`, `pillar`, `star`, `puff`, `vignette`), white with alpha;
+   `chip.swift` splits the generated chrome swatch into the gloss a polished pillow
+   adds to any colour under it (`hi` white where it is bright, `lo` black where it
+   is dark; an optional preview on a given colour):
+   `swift chip.swift swatch_chrome.png chip_hi.png chip_lo.png 140 110 1512 2096 0.29 512 710 preview.png 120 40 220`.
+   Ids: `CaseConfig.show.images`, `CaseConfig.look.swatch`.
 
 Uploads go through Studio's `upload_image` from a local http server
 (`python3 -m http.server <port> --bind 127.0.0.1` in the folder of cuts).

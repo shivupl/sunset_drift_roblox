@@ -48,18 +48,27 @@ local Reveal = require(Client:WaitForChild("UI"):WaitForChild("Components"):Wait
 local GarageConfig = require(Shared:WaitForChild("GarageConfig"))
 local Sky = require(Client:WaitForChild("Sky"))
 local CaseLook = require(Client:WaitForChild("CaseLook"))
+local CaseFx = require(Client:WaitForChild("CaseFx"))
 local CaseTop = require(Client:WaitForChild("UI"):WaitForChild("Screens"):WaitForChild("CaseTop"))
 local Lighting = game:GetService("Lighting")
 local Workspace = game:GetService("Workspace")
 
 local Daily = {}
 
+local function showTier(rolled: string): string
+	local forced = if game:GetService("RunService"):IsStudio() then Players.LocalPlayer:GetAttribute("CaseTier") else nil
+	return if type(forced) == "string" and CaseConfig.tierColors[forced] then forced else rolled
+end
+
 -- Plays the owner's CaseOpening module in its scene, with the game held off
 -- around it: the menu and top bar aside, the car camera stood off
 -- (CameraRig.HELD), the player's sky held (Sky resets the hour and brightness
 -- the module sets), and the world's own grading, sun shafts, focus, blur and
 -- haze off (the sunset grade turned the bench's room red, 2026-11-17).
--- Everything is put back on COLLECT, before `data.onCollect` runs.
+-- Everything is put back on COLLECT, before `data.onCollect` runs. The
+-- screen goes through black on the way in and on the way out (CaseFx), and
+-- the show around the opening plays with it: sounds, light in the drop's
+-- tier colour, sparks.
 local function playOpening(module: ModuleScript, scene: Instance, data: { [string]: any })
 	local CaseOpening = (require :: any)(module)
 	local player = game:GetService("Players").LocalPlayer
@@ -69,7 +78,11 @@ local function playOpening(module: ModuleScript, scene: Instance, data: { [strin
 	-- and bench, the lights to the painting), put back on COLLECT.
 	local lookInfo = data.look
 	data.look = nil
-	local leave = if lookInfo then CaseLook.enter(scene, CaseOpening, lookInfo) else nil
+	local show = CaseFx.open(CaseOpening) -- to black; the opening's clock held
+	local leave: (() -> ())?, stage: CaseLook.Stage? = nil, nil
+	if lookInfo then
+		leave, stage = CaseLook.enter(scene, CaseOpening, lookInfo)
+	end
 	local off: { [Instance]: boolean } = {}
 	for _, fx in Lighting:GetChildren() do
 		if (fx:IsA("ColorCorrectionEffect") or fx:IsA("SunRaysEffect") or fx:IsA("DepthOfFieldEffect") or fx:IsA("BlurEffect") or fx:IsA("BloomEffect")) and fx.Enabled and string.sub(fx.Name, 1, 5) ~= "Case_" then
@@ -89,32 +102,46 @@ local function playOpening(module: ModuleScript, scene: Instance, data: { [strin
 	end
 	local collect = data.onCollect
 	local topDown: (() -> ())? = nil
+	local leaving, left = false, false
 	data.onCollect = function()
-		if topDown then
-			topDown()
-			topDown = nil
-		end
-		if leave then
-			leave()
-		end
-		for fx in off do
-			if fx.Parent then
-				(fx :: any).Enabled = true
+		-- (Whoever calls this stops the opening when it returns: a second
+		-- tap waits for the first to be through the black.)
+		if leaving then
+			while not left do
+				task.wait()
 			end
+			return
 		end
-		if air and density then
-			air.Density = density
-		end
-		Sky.hold(false)
-		player:SetAttribute("CameraHeld", nil)
-		if shell then
-			shell.aside(false)
-		end
-		if collect then
-			collect()
-		end
+		leaving = true
+		show.close(function()
+			if topDown then
+				topDown()
+				topDown = nil
+			end
+			if leave then
+				leave()
+			end
+			for fx in off do
+				if fx.Parent then
+					(fx :: any).Enabled = true
+				end
+			end
+			if air and density then
+				air.Density = density
+			end
+			Sky.hold(false)
+			player:SetAttribute("CameraHeld", nil)
+			if shell then
+				shell.aside(false)
+			end
+			if collect then
+				collect()
+			end
+		end)
+		left = true
 	end
 	local ctrl = CaseOpening.Play(scene, data)
+	show.play(ctrl, stage, if lookInfo then lookInfo.tier else "common")
 	-- The top row every screen wears (CaseTop); its title closes the
 	-- opening as COLLECT does: the drop is already granted, this only skips
 	-- the rest of the show.
@@ -352,10 +379,14 @@ function Daily.new(shell: Page.Shell, remotes: Folder): Page.Page
 				shell = shell,
 				name = itemName(d.item),
 				rarity = string.upper(string.sub(d.tier, 1, 1)) .. string.sub(d.tier, 2),
-				look = {
-					tier = d.tier,
-					color = if item and item.category == "paint" then item.color else nil,
-				},
+				-- the card's rarity chip in the game's own tier colour, and what
+				-- the drop is to the player beside it
+				color = CaseConfig.tierColors[d.tier],
+				note = if d.duplicate then `DUPLICATE  +{d.scrap} SCRAP` else "NEW",
+				-- (Studio: the LocalPlayer attribute CaseTier names a tier to
+				-- play the show in instead, for seeing a legendary's without
+				-- rolling one; the drop and the card stay what was rolled.)
+				look = { tier = showTier(d.tier), item = item },
 				onEquip = function(on: boolean)
 					if on and not equipped and item and shell.hooks.current() then
 						drop = d
@@ -371,7 +402,9 @@ function Daily.new(shell: Page.Shell, remotes: Folder): Page.Page
 				task.wait(0.05)
 			end
 			rolling = false
-			drop = if equipped then nil else d
+			-- (While the limit is off for testing the page goes straight back
+			-- to OPEN: the drop standing in the case would hold the button.)
+			drop = if equipped or CaseConfig.unlimited then nil else d
 			shell.refresh()
 			return
 		end

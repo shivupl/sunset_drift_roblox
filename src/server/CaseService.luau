@@ -59,8 +59,9 @@ local function owns(p: any, id: string): boolean
 	return CosmeticsConfig.isStock(id) or table.find(p.cosmetics, id) ~= nil
 end
 
--- CaseConfig.unlimitedInStudio: every open is today's first.
-local UNLIMITED = CaseConfig.unlimitedInStudio and RunService:IsStudio()
+-- CaseConfig.unlimited (everywhere) or unlimitedInStudio: every open is
+-- today's first.
+local UNLIMITED = CaseConfig.unlimited or (CaseConfig.unlimitedInStudio and RunService:IsStudio())
 
 local function open(player: Player): Reply
 	local today = Cases.day(CaseService.now())

@@ -34,9 +34,10 @@ function Cases.cycleDay(streak: number): number
 	return (math.max(streak, 1) - 1) % CaseConfig.cycleDays + 1
 end
 
--- Whether today's case is still to open.
+-- Whether today's case is still to open (always, while CaseConfig.unlimited
+-- holds the limit off for testing).
 function Cases.ready(st: State, today: number): boolean
-	return st.last ~= today
+	return CaseConfig.unlimited or st.last ~= today
 end
 
 -- A claim today: (false, st) if today's is already claimed, else (true, the

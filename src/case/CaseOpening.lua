@@ -12,6 +12,16 @@
 
   All motion is one timeline (t = seconds since Play), ported 1:1 from the HTML prototype.
   Run SetupScene.lua in the Command Bar first.
+
+  Hajwala, 2026-11-19 (the owner: "have another look at the case opening animation and really
+  enhance/polish it completely"); every change is marked "Hajwala":
+    * the prototype's squash and stretch, which the port left out ("Roblox models only scale
+      uniformly"): the box's parts are placed one by one each frame, so the box can be squashed
+      along its own height (boxPose's sq, the prototype's numbers) and widened to keep its volume;
+    * the handle rattles and swings as in the prototype;
+    * ctrl:Time(), ctrl:Seek(t) and ctrl:Skip() (a tap jumps the wait to the latches), and
+      CaseOpening.Rate (the clock's speed; Studio's CaseRate attribute sets it, 0 holds a frame);
+    * CaseOpening.HopLand, the hops' landing times, for whoever times sounds and effects to them.
 ]]
 
 local RunService = game:GetService("RunService")
@@ -29,7 +39,13 @@ CaseOpening.Config = {
 	EnvironmentDiffuseScale = 0.25, EnvironmentSpecularScale = 0.6,
 	TintIdle = Color3.fromRGB(255, 248, 240), TintOpen = Color3.fromRGB(246, 238, 255),
 	BloomIdle = 0.42, BloomOpen = 0.62,
+	-- Hajwala: the focus blur on or off (on the phone emulator it drew the box, a little out of
+	-- focus once the swatch is up, as coarse blocks), and whether a squashed box widens to keep
+	-- its volume.
+	DepthOfField = true, SquashWiden = true,
 }
+-- Hajwala: the clock's speed (1 = real time; 0 holds the frame).
+CaseOpening.Rate = 1
 local CFG = CaseOpening.Config
 
 local T = { shake = 1.8, latch = 3.9, open = 4.2, rise = 4.85 }
@@ -51,11 +67,12 @@ local HOPS = { { 1.8, 0.014, 0.03 }, { 2.35, 0.022, -0.045 }, { 2.85, 0.032, 0.0
 local function hopDur(A) return 0.18 + A * 4 end
 local HOP_LAND = {}
 for i, h in ipairs(HOPS) do HOP_LAND[i] = h[1] + hopDur(h[2]) end
+CaseOpening.HopLand = HOP_LAND -- Hajwala: for sounds and effects timed to the landings
 local function rattleK(t) return sstep(3.2, 3.42, t) * (1 - sstep(3.8, 3.84, t)) * (0.35 + 0.65 * sstep(3.2, 3.8, t)) end
 
--- box offset in metres (prototype axes) + tilt
+-- box offset in metres (prototype axes) + tilt + squash (Hajwala: sq, the prototype's)
 local function boxPose(t)
-	local x, y, rx, rz = 0, 0, 0, 0
+	local x, y, rx, rz, sq = 0, 0, 0, 0, 1
 	for _, h in ipairs(HOPS) do
 		local ht, A, tilt = h[1], h[2], h[3]
 		local D = hopDur(A)
@@ -64,9 +81,16 @@ local function boxPose(t)
 			y += A * 4 * a * (1 - a)
 			local s = math.sin(a * pi)
 			rz += tilt * s; rx += tilt * 0.3 * s
+			sq += 0.03 * (A / 0.03) * math.sin(a * pi) * (1 - a)
 		elseif a >= 1 then
 			local b = t - ht - D
-			if b < 1.2 then rz += tilt * 0.3 * math.exp(-12 * b) * math.sin(b * 40) end
+			if b < 1.2 then
+				rz += tilt * 0.3 * math.exp(-12 * b) * math.sin(b * 40)
+				sq -= 0.055 * (A / 0.03) * math.exp(-16 * b) * math.cos(b * 30)
+			end
+		elseif a > -0.5 / (D * 8) and a <= 0 then
+			local q = (t - ht + 0.07) / 0.07
+			if q > 0 then sq -= 0.03 * math.sin(q * pi / 2) end
 		end
 	end
 	local k = rattleK(t)
@@ -75,7 +99,19 @@ local function boxPose(t)
 	rz += math.sin(t * 47 * f) * 0.022 * k
 	rx += math.sin(t * 33.3 * f) * 0.011 * k
 	x += math.sin(t * 39 * f) * 0.004 * k
-	return x, y, rx, rz
+	if t < T.open then
+		sq -= 0.035 * sstep(T.open - 0.2, T.open - 0.03, t)
+	else
+		local a = t - T.open
+		sq = 1 + 0.035 * math.exp(-8 * a) * math.sin(a * 24)
+	end
+	return x, y, rx, rz, sq
+end
+-- Hajwala: the prototype's handle, rattling with the box and swinging as the lid flies
+local function handleAngle(t)
+	local a = math.sin(t * 29) * 0.12 * rattleK(t)
+	if t > T.open then a += math.exp(-3 * (t - T.open)) * math.sin((t - T.open) * 14) * 0.25 end
+	return a
 end
 
 -- positive = open
@@ -151,7 +187,7 @@ local CAM_M = {
 	{ 0, { 0.34, 1.5, 2.05 }, { 0.06, 1.17, 0 } },
 	{ 1.8, { 0.3, 1.46, 1.9 }, { 0.05, 1.15, 0 } },
 	{ 3.85, { 0.16, 1.38, 1.55 }, { 0.03, 1.1, 0.05 } },
-	{ T.open + 1.0, { 0.06, 1.5, 1.32 }, { 0, 1.12, 0.04 } },
+	{ T.open + 1.0, { 0.06, 1.5, 1.4 }, { 0, 1.2, 0.04 } }, -- Hajwala: it was 1.32 back and aimed at 1.12: the rising swatch left the top of a phone's frame
 	{ T.spin, { 0.04, 1.42, 1.36 }, { 0, 1.33, 0 } },
 	{ T.move, { -0.14, 1.46, 1.42 }, { 0.12, 1.3, 0.02 } },
 	{ T.move + 0.9, { -0.15, 1.45, 1.58 }, { 0.27, 1.24, 0.06 } },
@@ -186,6 +222,19 @@ local function cameraAt(st, t)
 	return pos, tgt
 end
 
+-- Hajwala: the timeline's own curves, for the effects played around it (client/CaseFx), so
+-- their numbers stay here: the rattle's strength, the light leaking under the lid before it
+-- opens, how open the box is (0..1), the dimming while the swatch spins, the opening's kick.
+CaseOpening.Curves = {
+	rattle = rattleK,
+	leak = function(t)
+		return t < T.open and (rattleK(t) * math.max(0, math.sin(t * 21)) * 0.5 + sstep(T.open - 0.18, T.open - 0.03, t) * 0.8) or 0
+	end,
+	open = function(t) return sstep(T.open, T.open + 0.35, t) end,
+	focus = function(t) return sstep(T.spin - 0.2, T.spin + 0.3, t) * (1 - sstep(T.move + 0.2, T.land + 0.4, t)) end,
+	kick = function(t) return punch(t - T.open) end,
+}
+
 -- ── scene state ──────────────────────────────────────────────
 local function findAll(parent, names)
 	local want, out = {}, {}
@@ -211,6 +260,32 @@ local function getState(scene)
 	for i, l in ipairs(findAll(toolbox, { "LatchL", "LatchR", "latch_lever" })) do
 		st.latches[i] = { obj = l, rel = rel(l), seed = i * 2.1, t0 = T.latch + (i - 1) * 0.08 }
 	end
+	-- Hajwala: every part of the box by where it rests in the box's own space, and what it
+	-- turns with (the lid, the handle on the lid, a latch), so a frame can place each one.
+	local handle = st.lid and findAll(st.lid, { "handle" })[1]
+	st.parts, st.list, st.cfs = {}, {}, {}
+	local hLow, hHigh
+	for _, d in ipairs(toolbox:GetDescendants()) do
+		if d:IsA("BasePart") then
+			local e = { part = d, size = d.Size, rel = st.baseCF:ToObjectSpace(d.CFrame) }
+			if handle and d:IsDescendantOf(handle) then
+				e.group = "handle"
+				local p = e.rel.Position
+				hLow = hLow and hLow:Min(p) or p
+				hHigh = hHigh and hHigh:Max(p) or p
+			elseif st.lid and (d == st.lid or d:IsDescendantOf(st.lid)) then
+				e.group = "lid"
+			else
+				for i, l in ipairs(st.latches) do
+					if d == l.obj or d:IsDescendantOf(l.obj) then e.group = i end
+				end
+			end
+			table.insert(st.parts, e)
+			table.insert(st.list, d)
+		end
+	end
+	-- the handle swings about its foot on the lid
+	if hLow then st.handleAt = Vector3.new((hLow.X + hHigh.X) / 2, hLow.Y, (hLow.Z + hHigh.Z) / 2) end
 	st.swatch = scene:FindFirstChild("Swatch")
 	if st.swatch then
 		st.swatchRot = rel(st.swatch).Rotation
@@ -242,8 +317,12 @@ local function getState(scene)
 	return st
 end
 
-local function hinge(boxCF, rel, angle)
-	return boxCF * CFrame.new(rel.Position) * CFrame.Angles(angle, 0, 0) * rel.Rotation
+-- Hajwala: a turn about the box's width through a point, in the box's own space
+local function about(at, angle)
+	return CFrame.new(at) * CFrame.Angles(angle, 0, 0) * CFrame.new(-at)
+end
+local function stretched(v, wide, tall)
+	return math.sqrt((v.X * wide) ^ 2 + (v.Y * tall) ^ 2 + (v.Z * wide) ^ 2)
 end
 local function setLight(st, name, k)
 	local l = st.lights[name]
@@ -253,11 +332,34 @@ end
 -- one frame of the timeline
 local function apply(st, t, prevT, cam, card)
 	local S = st.S
-	local x, y, rx, rz = boxPose(t)
+	local x, y, rx, rz, sq = boxPose(t)
 	local boxCF = st.baseCF * CFrame.new(-x * S, y * S, 0) * CFrame.Angles(-rx, 0, -rz)
-	st.toolbox:PivotTo(boxCF)
-	if st.lid then st.lid:PivotTo(hinge(boxCF, st.lidRel, lidAngle(t))) end
-	for _, l in ipairs(st.latches) do l.obj:PivotTo(hinge(boxCF, l.rel, -latchAngle(t, l.t0, l.seed))) end
+	-- Hajwala: each part placed from where it rests (the lid, the handle and the latches turned
+	-- about their hinges first), squashed along the box's height from its foot and widened to
+	-- keep its volume. It was toolbox:PivotTo and a PivotTo each for the lid and the latches.
+	local wide = (CFG.SquashWiden and sq > 0) and 1 / math.sqrt(sq) or 1
+	local lidX = st.lidRel and about(st.lidRel.Position, lidAngle(t))
+	local handleX = (lidX and st.handleAt) and lidX * about(st.handleAt, handleAngle(t))
+	local latchX = {}
+	for i, l in ipairs(st.latches) do latchX[i] = about(l.rel.Position, -latchAngle(t, l.t0, l.seed)) end
+	local resize = math.abs(sq - 1) > 1e-4 or st.squashed
+	st.squashed = math.abs(sq - 1) > 1e-4
+	for i, e in ipairs(st.parts) do
+		local l, g = e.rel, e.group
+		if g == "lid" then
+			l = lidX * l
+		elseif g == "handle" then
+			l = (handleX or lidX) * l
+		elseif g then
+			l = latchX[g] * l
+		end
+		local p = l.Position
+		st.cfs[i] = boxCF * CFrame.new(p.X * wide, p.Y * sq, p.Z * wide) * l.Rotation
+		if resize then
+			e.part.Size = Vector3.new(e.size.X * stretched(l.XVector, wide, sq), e.size.Y * stretched(l.YVector, wide, sq), e.size.Z * stretched(l.ZVector, wide, sq))
+		end
+	end
+	workspace:BulkMoveTo(st.list, st.cfs, Enum.BulkMoveMode.FireCFrameChanged)
 
 	if st.lamp then
 		local sx, sz = swing(t)
@@ -321,7 +423,7 @@ local LIGHT_KEYS = { "ClockTime", "Brightness", "Ambient", "OutdoorAmbient", "En
 local function setEffects(on)
 	for _, n in ipairs({ "Case_Bloom", "Case_DOF", "Case_Color" }) do
 		local e = Lighting:FindFirstChild(n)
-		if e then e.Enabled = on end
+		if e then e.Enabled = on and (n ~= "Case_DOF" or CFG.DepthOfField ~= false) end -- Hajwala: the blur's switch
 	end
 end
 
@@ -360,6 +462,17 @@ function CaseOpening.Play(scene, data)
 		cam.FieldOfView = saved.fov
 	end
 	function ctrl:Replay() t, prevT, shown = 0, -1, false; card:Hide() end
+	-- Hajwala: the clock read, set, and jumped past the wait to the latches (a tap; true if it jumped)
+	function ctrl:Time() return t end
+	function ctrl:Seek(nt)
+		t, prevT = nt, nt - 0.001
+		if nt < T.card then shown = false; card:Hide() end
+	end
+	function ctrl:Skip()
+		if stopped or t < 0.25 or t >= T.latch - 0.06 then return false end
+		t, prevT = T.latch - 0.06, T.latch - 0.061
+		return true
+	end
 
 	card.OnEquip = data.onEquip
 	card.OnCollect = function()
@@ -368,7 +481,7 @@ function CaseOpening.Play(scene, data)
 	end
 
 	conn = RunService.RenderStepped:Connect(function(dt)
-		t += math.min(dt, 0.1)
+		t += math.min(dt, 0.1) * (CaseOpening.Rate or 1) -- Hajwala: Rate
 		apply(st, t, prevT, cam, card)
 		if not shown and t >= T.card then shown = true; card:Show(data) end
 		prevT = t

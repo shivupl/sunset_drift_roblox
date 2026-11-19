@@ -1964,9 +1964,30 @@ first handoff (CaseWorkshop) are gone.
   text is crisp; big name; one rarity chip; leaning EQUIP / COLLECT), and the top
   row every screen wears stands over it (`UI/Screens/CaseTop`: DAILY CASE, which
   closes like COLLECT, and the cash). Tuning: TUNING.md "The case room"; how the
-  paintings were made: `tools/case_scene/README.md`. In Studio the box can show black
-  for some seconds the first time it is seen in a session (its maps are fetched at
-  start; drawing them the first time is slow in the emulator).
+  paintings were made: `tools/case_scene/README.md`. (The box showing black or
+  unpainted the first time it is seen in a session is covered since 2026-11-19 by
+  the show's black lead-in.)
+- **The show (2026-11-19, `CaseFx`, `CaseConfig.show`).** The owner: "i dont really
+  like the direction we're heading - please have another look at the case opening
+  animation and really enhance/polish it completely". Looked at again on the
+  emulated phone, the opening had a blocky, flat box, no sound, one silver swatch
+  for every drop, the same violet for every tier, and a first frame of black room
+  and unpainted box. Now: the screen goes through black into the scene and out of
+  it; the sun stands in for the lamp so the box has a lit side (ShadowMap lamps
+  cannot give one); the focus blur that drew the box in blocks is off; the
+  prototype's squash and stretch and rattling handle are in (the owner's
+  CaseOpening places the box's parts one by one; every change there is marked
+  "Hajwala"); the swatch is a polished chip of the drop itself; every light is the
+  drop's tier colour, starting with the lid's seam glowing while the box rattles,
+  then a flash, a column of light, sparks, smoke and a ring at the opening, rays,
+  glitter and glints round the swatch, each scaled by the tier; there is sound on
+  every beat; a tap skips the wait; the card says NEW or what a duplicate turned
+  into, its rarity in the game's own tier colour (the owner's table had uncommon
+  green, which in this UI means "yours"). The painted room, bench and card of
+  2026-11-18 stay. Tuning and what was measured: TUNING.md "The case's show".
+  Not checked: any of it on a real phone; the sounds by ear (they were picked by
+  name and loudness curve); a PC window; Reduce Motion (the flash and the camera
+  kick play regardless).
 - **Lighting.Technology:** their setup sets Future, which a script cannot; the place
   is on ShadowMap, where the scene's lamps take seconds to come up (the first
   beats are near black in Studio). Future is a place-wide change (the world's
