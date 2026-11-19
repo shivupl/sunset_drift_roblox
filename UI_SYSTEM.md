@@ -2054,8 +2054,15 @@ tap anywhere on the panel but BUY SET.
 - **Measured on the emulated phone:** the banner 434 x 127, the panel 458 x
   282 (its foot 24 left of the banner's), BUY SET 137 x 44, the tab 84 x 20.
 - **The LocalPlayer attribute `StoreSet`** = "sheet" brings back the sheet.
-- **Not checked:** a press of BUY SET (it spends cash), a PC's window, RTL, a
-  narrow phone (the panel's foot may pass the page's left edge), Reduce Motion.
+- **A narrow phone, measured not seen** (`ScreenSim` 568 x 320 inside the
+  emulator, 2026-11-19; the Mac's screen was off, so no capture): the panel is
+  374 x 230 with its left edge 9 px inside the screen (31 px on the emulated
+  phone), nothing over it clips, BUY SET is 112 x 36 and the tab 67 x 16, its
+  foot at 266 of 320. So the panel fits, but BUY SET falls under the 44 px
+  tap height there and the tab is small on both (a tap on the panel closes it
+  too).
+- **Not checked:** a press of BUY SET (it spends cash), a PC's window, RTL,
+  Reduce Motion.
   The third disc keeps the sun strip's own art, its word on amber, where the
   reference drew a plain strip on a dark disc.
 - Captures: `emu/built_store_set_open.jpg`, `emu/built_store_set_opening.jpg`
