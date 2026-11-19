@@ -61,10 +61,15 @@ local Store = {}
 -- and follow the one in view, and the next page's edge shows at the
 -- screen's side. It is one of the looks the owner is choosing between, by
 -- the LocalPlayer attribute TODAY's LAYOUT chip walks (Menu/Today):
--- "strip" draws this; anything else the store a page at a time.
+-- "strip" draws this; "polish", "push" and "open" the store a page at a
+-- time. Unset, or "stage", is the strip too: the owner's pick of 2026-11-18
+-- ("i like this concept [TODAY on the strip] a lot"), with TODAY drawn as
+-- its "stage" (UI/Screens/StoreShelf).
 local FLOW_ATTRIBUTE = "StoreToday"
+local PAGED: { [string]: boolean } = { polish = true, push = true, open = true }
 function Store.strip(): boolean
-	return Players.LocalPlayer:GetAttribute(FLOW_ATTRIBUTE) == "strip"
+	local look = Players.LocalPlayer:GetAttribute(FLOW_ATTRIBUTE)
+	return not (type(look) == "string" and PAGED[look])
 end
 -- `dim`, `blur`: the game behind every page of the strip (Menu's dim and
 -- blur; one measure, since the pages share the screen: a page at a time

@@ -7,6 +7,7 @@
 local Looks = script.Parent.Parent:WaitForChild("Garage"):WaitForChild("Looks")
 local Types = require(Looks:WaitForChild("Types"))
 local Parts = require(Looks:WaitForChild("Parts"))
+local Modal = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("Modal"))
 local VehicleRig = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("VehicleRig"))
 
 export type Hooks = {
@@ -39,6 +40,11 @@ export type Shell = {
 	-- The confirm sheet; `buy` runs on its BUY (it may yield) and the sheet
 	-- closes after it.
 	sheet: (info: Parts.SheetInfo, buy: () -> ()) -> (),
+	-- A thing on the shelf, opened on the car (Modal.item): its action
+	-- `act` runs on the sheet's own button (it may yield) and the sheet
+	-- closes after it; `second` (TRY ON) once it has closed; `star` leaves
+	-- it open.
+	item: (info: Modal.ItemInfo, acts: { act: () -> (), second: (() -> ())?, star: (() -> ())? }) -> (),
 	-- A press and tap on `target`, tracked by the menu (a button in a
 	-- phone's ScrollingFrame loses Activated and blocks the scroll), for
 	-- things built in a form; registered again on every fill.

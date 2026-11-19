@@ -1,0 +1,117 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "resolution": "1K",
+  "aspect_ratio": "1:1",
+  "refs_note": "REFERENCE IMAGES are attached in the order the text below numbers them.",
+  "style": ""
+ },
+ "jobs": [
+  {
+   "name": "toolbox_ajar",
+   "refs": [
+    "assets/generated/ui/today/final/toolbox.png"
+   ],
+   "aspect_ratio": "4:3",
+   "cutout": true,
+   "style": "Output: one object alone on a plain flat pure white background. No text, no watermark, no border, no shadow on the ground.",
+   "prompt": "Image 1 is a closed red steel toolbox. Repaint image 1 exactly: the same toolbox, the same camera angle, the same size and place in the frame, the same worn red paint, black handle and silver latch. CHANGE ONLY THIS: the latch is undone and the lid is lifted a little, hinged along its back edge, open about fifteen degrees, so a thin wedge of the inside shows along the front, lit warm gold from within. No glow or light outside the box.",
+   "what": "Store TODAY build (owner 2026-11-18: 'colors should be shown like this [wet swatch], mods/accesories like this [the object itself] ... the case shoudl be closed - if u click it it should open up'): toolbox_ajar",
+   "out": "assets/generated/ui/store5/toolbox_ajar.png"
+  },
+  {
+   "name": "toolbox_open",
+   "refs": [
+    "assets/generated/ui/today/final/toolbox.png"
+   ],
+   "aspect_ratio": "4:3",
+   "cutout": true,
+   "style": "Output: one object alone on a plain flat pure white background. No text, no watermark, no border, no shadow on the ground.",
+   "prompt": "Image 1 is a closed red steel toolbox. Repaint image 1 exactly: the same toolbox, the same camera angle, the same size and place of its lower body in the frame, the same worn red paint, black handle and silver latch. CHANGE ONLY THIS: the lid is open, hinged along its back edge and tipped back about fifty degrees, the handle still on the lid; the inside of the box is filled with warm golden light, bright at its middle. No glow or light outside the box, and nothing coming out of it.",
+   "what": "Store TODAY build (owner 2026-11-18: 'colors should be shown like this [wet swatch], mods/accesories like this [the object itself] ... the case shoudl be closed - if u click it it should open up'): toolbox_open",
+   "out": "assets/generated/ui/store5/toolbox_open.png"
+  },
+  {
+   "name": "swatch_wet",
+   "refs": [
+    "assets/generated/ui/store5/refs/swatch_ref.png"
+   ],
+   "aspect_ratio": "1:1",
+   "cutout": true,
+   "style": "Paint one object alone on a plain flat pure white background, like a polished mobile racing game's item art: realistic, crisp, soft key light from the upper left, a little rim light, no shadow on the ground, the object centred and filling about four fifths of the frame. No text, no letters, no numbers, no logos, no brand marks, no watermark, no border, nothing else in the picture.",
+   "prompt": "Image 1 shows three paint swatches on store cards: take only their kind of shape and wet gloss. The object: ONE swatch of wet car paint laid on with two overlapping strokes of a wide flat brush, a rough leaning square with dry-brush ragged ends, in plain neutral mid grey (no colour at all). It is wet and glossy: one long bright streak of reflected light runs diagonally across it with a small drip-shaped bright spot beside it, and its lower right edge falls a little darker. Flat seen from straight on, no card, no frame.",
+   "what": "Store TODAY build (owner 2026-11-18: 'colors should be shown like this [wet swatch], mods/accesories like this [the object itself] ... the case shoudl be closed - if u click it it should open up'): swatch_wet",
+   "out": "assets/generated/ui/store5/swatch_wet.png"
+  },
+  {
+   "name": "obj_tip",
+   "refs": [],
+   "aspect_ratio": "1:1",
+   "cutout": true,
+   "style": "Paint one object alone on a plain flat pure white background, like a polished mobile racing game's item art: realistic, crisp, soft key light from the upper left, a little rim light, no shadow on the ground, the object centred and filling about four fifths of the frame. No text, no letters, no numbers, no logos, no brand marks, no watermark, no border, nothing else in the picture.",
+   "prompt": "The object: one car exhaust tip, a short round pipe of polished stainless steel with a rolled lip, seen from the rear three-quarter so its dark open mouth faces the lower right. Bright neutral silver steel with clean reflections and no colour cast, a short length of pipe behind it.",
+   "what": "Store TODAY build (owner 2026-11-18: 'colors should be shown like this [wet swatch], mods/accesories like this [the object itself] ... the case shoudl be closed - if u click it it should open up'): obj_tip",
+   "out": "assets/generated/ui/store5/obj_tip.png"
+  },
+  {
+   "name": "obj_flame",
+   "refs": [],
+   "aspect_ratio": "4:3",
+   "cutout": false,
+   "style": "Output: one image on a pure black background, black to every edge. Monochrome: white and greys only, no colour at all. No text, no watermark, no border.",
+   "prompt": "One jet of exhaust flame alone on pure black: a tight afterburner flame that starts as a narrow white-hot root at the left edge of the frame, at its middle height, and shoots to the right and a little downward, widening into licking tongues and thin wisps that fade to dark grey before the right edge. Painted like a game's effect art, soft and bright at its core. Nothing else: no pipe, no car, no smoke, no sparks.",
+   "what": "Store TODAY build (owner 2026-11-18: 'colors should be shown like this [wet swatch], mods/accesories like this [the object itself] ... the case shoudl be closed - if u click it it should open up'): obj_flame",
+   "out": "assets/generated/ui/store5/obj_flame.png"
+  },
+  {
+   "name": "obj_wheel",
+   "refs": [],
+   "aspect_ratio": "1:1",
+   "cutout": true,
+   "style": "Paint one object alone on a plain flat pure white background, like a polished mobile racing game's item art: realistic, crisp, soft key light from the upper left, a little rim light, no shadow on the ground, the object centred and filling about four fifths of the frame. No text, no letters, no numbers, no logos, no brand marks, no watermark, no border, nothing else in the picture.",
+   "prompt": "The object: one car wheel with its tyre, an alloy rim with five twin spokes in bright neutral silver with clean reflections and no colour cast, a plain blank centre cap, a black low-profile tyre with a smooth blank sidewall, seen from a front three-quarter so the rim's face is nearly round.",
+   "what": "Store TODAY build (owner 2026-11-18: 'colors should be shown like this [wet swatch], mods/accesories like this [the object itself] ... the case shoudl be closed - if u click it it should open up'): obj_wheel",
+   "out": "assets/generated/ui/store5/obj_wheel.png"
+  },
+  {
+   "name": "obj_tyre",
+   "refs": [],
+   "aspect_ratio": "1:1",
+   "cutout": true,
+   "style": "Paint one object alone on a plain flat pure white background, like a polished mobile racing game's item art: realistic, crisp, soft key light from the upper left, a little rim light, no shadow on the ground, the object centred and filling about four fifths of the frame. No text, no letters, no numbers, no logos, no brand marks, no watermark, no border, nothing else in the picture.",
+   "prompt": "The object: one wide performance car tyre standing upright on a plain dark steel wheel, turned so its tread faces the lower left and the grooves of the tread pattern show clearly, the black rubber catching a soft highlight. A smooth blank sidewall.",
+   "what": "Store TODAY build (owner 2026-11-18: 'colors should be shown like this [wet swatch], mods/accesories like this [the object itself] ... the case shoudl be closed - if u click it it should open up'): obj_tyre",
+   "out": "assets/generated/ui/store5/obj_tyre.png"
+  },
+  {
+   "name": "obj_head",
+   "refs": [],
+   "aspect_ratio": "1:1",
+   "cutout": true,
+   "style": "Paint one object alone on a plain flat pure white background, like a polished mobile racing game's item art: realistic, crisp, soft key light from the upper left, a little rim light, no shadow on the ground, the object centred and filling about four fifths of the frame. No text, no letters, no numbers, no logos, no brand marks, no watermark, no border, nothing else in the picture.",
+   "prompt": "The object: one modern car headlamp unit alone, taken off the car, switched on: a clear lens over a round projector and a thin daytime light bar, shining bright neutral white, in a housing of light silver and dark grey, seen from the front three-quarter. Neutral white and grey only, no colour cast, no beam or glow outside the lamp.",
+   "what": "Store TODAY build (owner 2026-11-18: 'colors should be shown like this [wet swatch], mods/accesories like this [the object itself] ... the case shoudl be closed - if u click it it should open up'): obj_head",
+   "out": "assets/generated/ui/store5/obj_head.png"
+  },
+  {
+   "name": "obj_tail",
+   "refs": [],
+   "aspect_ratio": "1:1",
+   "cutout": true,
+   "style": "Paint one object alone on a plain flat pure white background, like a polished mobile racing game's item art: realistic, crisp, soft key light from the upper left, a little rim light, no shadow on the ground, the object centred and filling about four fifths of the frame. No text, no letters, no numbers, no logos, no brand marks, no watermark, no border, nothing else in the picture.",
+   "prompt": "The object: one car tail lamp unit alone, taken off the car, switched on: a wide lens with a bright glowing light bar inside, drawn in neutral white and light grey only (it will be coloured later, so no red and no colour at all), with a thin chrome surround, seen from the rear three-quarter. No beam or glow outside the lamp.",
+   "what": "Store TODAY build (owner 2026-11-18: 'colors should be shown like this [wet swatch], mods/accesories like this [the object itself] ... the case shoudl be closed - if u click it it should open up'): obj_tail",
+   "out": "assets/generated/ui/store5/obj_tail.png"
+  },
+  {
+   "name": "obj_glass",
+   "refs": [],
+   "aspect_ratio": "1:1",
+   "cutout": true,
+   "style": "Paint one object alone on a plain flat pure white background, like a polished mobile racing game's item art: realistic, crisp, soft key light from the upper left, a little rim light, no shadow on the ground, the object centred and filling about four fifths of the frame. No text, no letters, no numbers, no logos, no brand marks, no watermark, no border, nothing else in the picture.",
+   "prompt": "The object: one pane of car side-window glass alone, the front door glass of a sedan (a low wide shape with a sloped front edge and a rounded top corner), in light neutral grey glass with soft diagonal reflections across it and a thin darker edge, tilted a little toward the viewer.",
+   "what": "Store TODAY build (owner 2026-11-18: 'colors should be shown like this [wet swatch], mods/accesories like this [the object itself] ... the case shoudl be closed - if u click it it should open up'): obj_glass",
+   "out": "assets/generated/ui/store5/obj_glass.png"
+  }
+ ]
+}

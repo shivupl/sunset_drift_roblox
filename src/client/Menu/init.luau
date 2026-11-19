@@ -371,6 +371,64 @@ local function openSheet(info: Parts.SheetInfo, buy: () -> ())
 	mine.update()
 end
 
+-- A thing on the shelf, opened (Modal.item; the store's TODAY since
+-- 2026-11-18: a tap on a drop opens it on the car, and this sheet's action
+-- is the one that spends). `act` may yield (a purchase): the sheet waits on
+-- it and closes after; `second` (TRY ON) runs once the sheet has closed;
+-- `star` leaves it open.
+local function openItem(info: Modal.ItemInfo, acts: { act: () -> (), second: (() -> ())?, star: (() -> ())? })
+	local g, ctx = gui, ctxNow
+	if sheet or not isOpen or not g or not ctx then
+		return
+	end
+	local working = false
+	local mine: Sheet
+	local function done()
+		closeSheet(mine)
+		if fillPending then
+			fill()
+		end
+		refresh()
+	end
+	local v = view
+	local scale = if v and v.scale then v.scale else (Theme.fit(ctx.touch, ctx.screen))
+	local ui = Modal.item(g, scale, info, {
+		close = done,
+		act = function()
+			if working or (info.priceKind == "cash" and cashNow() < info.price) then
+				return
+			end
+			working = true
+			mine.update()
+			acts.act()
+			working = false
+			done()
+		end,
+		second = function()
+			done()
+			local f = acts.second
+			if f then
+				f()
+			end
+		end,
+		star = function()
+			local f = acts.star
+			if f then
+				f()
+			end
+		end,
+	})
+	mine = {
+		ui = ui,
+		update = function()
+			ui.update(cashNow(), working)
+		end,
+	}
+	sheet = mine
+	TopBar.setBusy(true)
+	mine.update()
+end
+
 ------------------------------------------------------------------------
 -- The screen: the layout, built for the page showing.
 ------------------------------------------------------------------------
@@ -1055,6 +1113,7 @@ function Menu.start(h: Page.Hooks, remotes: Folder)
 			table.insert(taps, { gui = target, scroll = scroll, onTap = onTap, onDown = onDown })
 		end,
 		sheet = openSheet,
+		item = openItem,
 		busy = function()
 			return sheet ~= nil or not isOpen
 		end,

@@ -19,6 +19,9 @@ Make.art = {
 	-- How far it leans over that height.
 	slantLean = 60,
 	spot = "rbxassetid://94717258950017",
+	-- A light's glow (white, tinted; the daily case's own: CaseConfig.look.glow):
+	-- brighter and wider than `spot`, which is a soft shade.
+	glow = "rbxassetid://79504697373101",
 	coin = "rbxassetid://117391161025187",
 	-- A magnifying glass (white, tinted): Roblox's fonts have no glyph for it.
 	search = "rbxassetid://81747364737978",
@@ -49,6 +52,26 @@ Make.art = {
 	todayScene = "rbxassetid://92500305848133",
 	todaySceneSize = Vector2.new(1024, 434),
 	toolbox = "rbxassetid://117712959448429",
+	-- TODAY's "stage" (the owner's pick of 2026-11-18; generated that day:
+	-- tools/concepts/store_art3_jobs.json, cut into layers by tools/concepts/
+	-- layers.swift). The same toolbox a finger open and open, for its lid
+	-- lifting. A wet swatch of paint as three layers: its shape (white,
+	-- tinted the paint), its shading (black) and its wet highlights (white).
+	-- The parts a drop can be, each alone and neutral so it takes an item's
+	-- colour as a tint: an exhaust tip, a wheel, a tyre, a headlamp, a tail
+	-- lamp, a pane of glass; and a flame (white on clear, tinted).
+	toolboxAjar = "rbxassetid://89618802417603",
+	toolboxOpen = "rbxassetid://106047033592683",
+	swatchBase = "rbxassetid://128888274095344",
+	swatchLo = "rbxassetid://115978168733772",
+	swatchHi = "rbxassetid://116294048152228",
+	objTip = "rbxassetid://72303748139695",
+	objFlame = "rbxassetid://139734722021234",
+	objWheel = "rbxassetid://114549687576930",
+	objTyre = "rbxassetid://114447051672995",
+	objHead = "rbxassetid://79005065551615",
+	objTail = "rbxassetid://84078304797576",
+	objGlass = "rbxassetid://128121466349112",
 	-- TODAY as the owner's two picks of 2026-11-12 draw it (generated from
 	-- the picked concepts with their panels taken off: tools/concepts/
 	-- today2_art_jobs.json, assets/generated/LOG.md). "polish": the whole

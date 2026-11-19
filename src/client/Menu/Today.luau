@@ -20,10 +20,20 @@
 --     is random: the price and exactly what it buys are on screen first.
 --   * The star beside TRY ON puts a drop on your wishlist: the store says
 --     so the day it is back.
+--   * Since 2026-11-18 the page's default look is "stage" (the owner's
+--     pick; UI_SYSTEM.md "The store's TODAY as stage"): nothing on the
+--     shelf is picked. A tap on a drop or the set opens it on your car
+--     (`openThing`, Modal.item), and that sheet's action is the one that
+--     buys, with TRY ON and the star beside it; the action under the case
+--     is always the case's, and a tap on the toolbox lifts its lid and
+--     goes to CASE. The bullets above describe the looks before it, which
+--     stay behind the StoreToday attribute.
 -- What you own, wish for and can afford comes from Player attributes the
 -- server sets; the server checks the shelf, the price and the cash again
 -- on every purchase (CosmeticsService, ShopService).
 local Players = game:GetService("Players")
+local SoundService = game:GetService("SoundService")
+local RunService = game:GetService("RunService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -33,6 +43,7 @@ local StoreConfig = require(Shared:WaitForChild("StoreConfig"))
 local Shop = require(Shared:WaitForChild("Shop"))
 local Cases = require(Shared:WaitForChild("Cases"))
 local CosmeticsConfig = require(Shared:WaitForChild("CosmeticsConfig"))
+local CaseConfig = require(Shared:WaitForChild("CaseConfig"))
 
 local Client = script.Parent.Parent
 local Looks = Client:WaitForChild("Garage"):WaitForChild("Looks")
@@ -44,6 +55,7 @@ local Theme = require(Shared:WaitForChild("UI"):WaitForChild("Theme"))
 local Make = require(Client:WaitForChild("UI"):WaitForChild("Make"))
 local Shelf = require(Client:WaitForChild("UI"):WaitForChild("Screens"):WaitForChild("StoreShelf"))
 local Reveal = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("RevealPlayer"))
+local CarPreview = require(Client:WaitForChild("UI"):WaitForChild("CarPreview"))
 
 local Today = {}
 
@@ -54,14 +66,17 @@ local SET = "set:"
 -- The garage reads this to open on an item (GaragePanel's TRY_ATTRIBUTE).
 local TRY_ATTRIBUTE = "GarageTryOn"
 -- Which of the store's looks is drawn, on the LocalPlayer; unset is
--- "polish". The page's LAYOUT chip walks them while the owner chooses
--- (2026-11-12 the first two; 2026-11-13 the two with the game behind):
--- "polish", "push" and "open" are TODAY's own (UI/Screens/StoreShelf);
--- "strip" is the whole store as one sideways track (UI/Screens/Store),
--- where TODAY is drawn as "push", the look whose pieces stand free on the
--- road and leave the next page's edge in sight.
+-- "stage", the owner's pick of 2026-11-18 from the store's reference rounds
+-- (store4/today_2_stage_tier): the whole store as one sideways track
+-- (UI/Screens/Store) with TODAY as StoreShelf's "stage" (the case standing
+-- free, the drops as DropCards, a tap opening a drop on your car). The
+-- looks before it stay behind the attribute, and their LAYOUT chip still
+-- walks them all: "strip" (the track with TODAY as "push"), and TODAY a
+-- page at a time as "polish", "push" and "open". "stage" has no chip, so
+-- from it the attribute is the way back (Studio: Players > you).
 local VARIANT_ATTRIBUTE = "StoreToday"
-local LOOKS = { "polish", "push", "open", "strip" }
+local AHEAD_ATTRIBUTE = "StoreDayAhead"
+local LOOKS = { "stage", "strip", "polish", "push", "open" }
 
 -- A finish is drawn across a paint: this silver, so the finishes read
 -- apart on the shelf whatever car you are in.
@@ -83,6 +98,38 @@ local CATEGORY_WORDS: { [string]: string } = {
 	tyre = "TYRES",
 	flame = "FLAMES",
 }
+
+-- The same, short enough for a drop's card ("stage": the owner, 2026-11-18,
+-- "it should indicate somewhere, mod/paint, etc").
+local CARD_WORDS: { [string]: string } = {
+	paint = "PAINT",
+	finish = "FINISH",
+	rims = "RIMS",
+	head = "LIGHTS",
+	tail = "TAIL LIGHTS",
+	decal = "SUN STRIP",
+	exhaust = "EXHAUST",
+	tint = "TINT",
+	tyre = "TYRES",
+	flame = "FLAME",
+}
+-- A drop's picture on its card ("stage"). `finish`: how wet the silver
+-- swatch reads for a shiny (Glass) finish, plus `perReflectance` for each
+-- unit of its reflectance, for the factory's and for a matte (CaseLook's
+-- chip reads finishes the same way). `tip`, `flame`: a flame is the tip,
+-- small in the picture's top corner, with its flame leaving the tip's
+-- mouth (the tip's picture points down and right): the tip's box, the
+-- flame's root, size and turn, as shares of the picture's square.
+-- `glass`: a tint's pane is its film's colour lifted this far toward white,
+-- since a limo's black would not show on the dusk.
+local PICTURE = {
+	finish = { shiny = 0.7, perReflectance = 2, factory = 0.45, matte = 0.08 },
+	tip = Rect.new(0, 0, 0.68, 0.57),
+	flame = { at = Vector2.new(0.46, 0.42), size = Vector2.new(0.95, 0.72), turn = 28 },
+	glass = 0.22,
+}
+-- Which side of the car an opened drop is seen from (CarPreview).
+local REAR: { [string]: boolean } = { exhaust = true, flame = true, tail = true }
 
 local MESSAGES: { [string]: string } = {
 	cash = "Not enough cash. Nothing was charged",
@@ -168,8 +215,12 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 	end
 
 	-- Today's drops: the starred ones first, then as the shelf has them.
+	-- (Studio: the LocalPlayer attribute StoreDayAhead shows the shelf of
+	-- that many days on, to see other kinds of drop's cards and pictures;
+	-- the server still sells only today's.)
 	local function drops(): { string }
-		local shelf = Store.drops(Store.day(now()))
+		local ahead = if RunService:IsStudio() then tonumber(player:GetAttribute(AHEAD_ATTRIBUTE)) or 0 else 0
+		local shelf = Store.drops(Store.day(now()) + math.floor(ahead))
 		local out: { string } = {}
 		for _, id in shelf do
 			if wished(id) and not owns(id) then
@@ -432,7 +483,201 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 	end
 	local function variant(): Shelf.Variant
 		local look = LOOKS[lookAt()]
-		return if look == "push" or look == "strip" then "push" elseif look == "open" then "open" else "polish"
+		return if look == "stage" then "stage"
+			elseif look == "push" or look == "strip" then "push"
+			elseif look == "open" then "open"
+			else "polish"
+	end
+
+	-- The daily case's lid lifting ("stage"): the opening's own lid sound.
+	local function lidSound()
+		local cfg = CaseConfig.show.sounds.lid
+		local s = Instance.new("Sound")
+		s.Name = "StoreCaseLid"
+		s.SoundId = `rbxassetid://{cfg.id}`
+		s.Volume = cfg.volume
+		s.Parent = SoundService
+		s.TimePosition = cfg.from
+		s:Play()
+		s.Ended:Once(function()
+			s:Destroy()
+		end)
+	end
+
+	-- A drop's wishlist star, for one not owned yet.
+	local function wish(item: CosmeticsConfig.Item)
+		if owns(item.id) then
+			return
+		end
+		local on = not wished(item.id)
+		task.spawn(function()
+			local status = shopAction("wish", item.id, on)
+			if status == "done" then
+				if on then
+					local days = backWithin(item)
+					shell.toast(
+						if days > 0 then `On your wishlist. It comes back within {days} days` else "On your wishlist",
+						"info"
+					)
+				end
+			elseif on then
+				shell.toast("Your wishlist is full", "error")
+			end
+			shell.refresh()
+		end)
+	end
+
+	-- A drop or the week's set, opened ("stage": a tap on its card): the
+	-- car wearing it, what it is, its price, and the action that buys it
+	-- (Modal.item through the menu; a cash price is charged by that action
+	-- alone, a Robux one by Roblox's own prompt after it).
+	local function openThing(key: string)
+		if shell.busy() then
+			return
+		end
+		seen("view")
+		shell.sound("tap")
+		local set = setOf(key)
+		if set then
+			local wear: { [string]: string } = {}
+			local color: Color3? = nil
+			for _, id in set.items do
+				local it = CosmeticsConfig.find(id)
+				if it then
+					wear[it.category :: string] = it.id
+					color = color or it.color
+				end
+			end
+			local owned = setOwned(set)
+			local cash = if owned or set.robux then 0 else Store.setPrice(set, owns)
+			shell.item({
+				kind = "SET",
+				name = set.name,
+				tier = Reveal.top(set.items, "rare"),
+				color = color or Theme.color.gold,
+				price = cash,
+				priceText = if owned then "OWNED" elseif set.robux then robux(set.robux) else Parts.money(cash),
+				priceKind = if owned then "owned" elseif set.robux then "robux" else "cash",
+				action = if owned then "IN YOUR GARAGE" elseif set.robux then `BUY  {robux(set.robux)}` else `BUY  {Parts.money(cash)}`,
+				enabled = not owned,
+				preview = function(box: Frame)
+					return CarPreview.show(box, wear, "front", nil)
+				end,
+				draw = setEntry(set).draw,
+			}, {
+				act = function()
+					if set.robux then
+						buyRobux(set.id, set.productId or 0, set.name)
+						return
+					end
+					local status = shopAction("buySet", set.id)
+					if status == "done" then
+						won(SET .. set.id)
+						shell.sound("buy")
+					else
+						failed(status)
+					end
+				end,
+			})
+			return
+		end
+		local item = itemOf(key)
+		if not item then
+			return
+		end
+		local cat = item.category :: string
+		local owned = owns(item.id)
+		local cash = if owned or item.robux then 0 else Shop.price(item.price, vip())
+		local inCar = shell.hooks.current() ~= nil
+		local flame: CarPreview.Flame? = nil
+		if cat == "flame" and item.flameColor then
+			flame = { image = Make.art.objFlame, tint = item.flameColor, core = item.flameCore }
+		end
+		shell.item({
+			kind = CATEGORY_WORDS[cat] or "ITEM",
+			name = item.name,
+			tier = Reveal.tierOf(item.id),
+			color = colorOf(item),
+			price = cash,
+			priceText = if owned then "OWNED" elseif item.robux then robux(item.robux) else Parts.money(cash),
+			priceKind = if owned then "owned" elseif item.robux then "robux" else "cash",
+			action = if owned then (if inCar then "PUT IT ON MY CAR" else "IN YOUR GARAGE")
+				elseif item.robux then `BUY  {robux(item.robux)}`
+				else `BUY  {Parts.money(cash)}`,
+			enabled = not owned or inCar,
+			second = if not owned and shell.hooks.customize ~= nil then "TRY ON" else nil,
+			starred = function(): boolean?
+				return if owns(item.id) then nil else wished(item.id)
+			end,
+			preview = function(box: Frame)
+				return CarPreview.show(box, { [cat] = item.id }, if REAR[cat] then "rear" else "front", flame)
+			end,
+			draw = itemEntry(item).draw,
+			round = ROUND[cat] == true,
+		}, {
+			act = function()
+				if owns(item.id) then
+					fit(item)
+				elseif item.robux then
+					buyRobux(item.id, item.productId or 0, item.name)
+				else
+					local status = cosmeticsAction("buy", item.id)
+					if status == "done" then
+						won(item.id)
+						shell.sound("buy")
+					else
+						failed(status)
+					end
+				end
+			end,
+			second = function()
+				tryOn(item)
+			end,
+			star = function()
+				shell.sound("tap")
+				wish(item)
+			end,
+		})
+	end
+
+	-- A drop's picture on its card ("stage").
+	local function pictured(c: Shelf.Card, item: CosmeticsConfig.Item): Shelf.Card
+		local cat = item.category :: string
+		c.kind = CARD_WORDS[cat] or ""
+		if cat == "paint" then
+			c.swatch, c.gloss = item.color or SHELF_PAINT, 1
+		elseif cat == "finish" then
+			local k = PICTURE.finish
+			c.swatch = SHELF_PAINT
+			c.gloss = if item.material == Enum.Material.Glass then math.clamp(k.shiny + k.perReflectance * (item.reflectance or 0), 0, 1)
+				elseif CosmeticsConfig.isStock(item.id) then k.factory
+				else k.matte
+		elseif cat == "rims" then
+			c.object, c.tint = Make.art.objWheel, item.color
+		elseif cat == "tyre" then
+			c.object = Make.art.objTyre
+		elseif cat == "head" then
+			c.object, c.tint = Make.art.objHead, item.color
+		elseif cat == "tail" then
+			c.object, c.tint = Make.art.objTail, item.color
+		elseif cat == "exhaust" then
+			c.object, c.tint = Make.art.objTip, item.tipColor
+		elseif cat == "flame" then
+			local k = PICTURE.flame
+			c.object, c.box = Make.art.objTip, PICTURE.tip
+			c.over = {
+				image = Make.art.objFlame,
+				tint = item.flameColor or Theme.color.accent,
+				core = item.flameCore,
+				at = k.at,
+				size = k.size,
+				turn = k.turn,
+			}
+		elseif cat == "tint" then
+			c.object = Make.art.objGlass
+			c.tint = (item.glassColor or Theme.color.line):Lerp(Color3.new(1, 1, 1), PICTURE.glass)
+		end
+		return c
 	end
 
 	local page: Page.Page
@@ -480,6 +725,15 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 			}
 		end,
 		tap = function(e: Types.Entry)
+			if variant() == "stage" then
+				-- Nothing is picked: the case goes to its page, a drop opens.
+				if e.key == CASE then
+					shell.open("case")
+				else
+					openThing(e.key)
+				end
+				return
+			end
 			if selected ~= e.key then
 				selected = e.key
 				seen("view")
@@ -628,6 +882,11 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 		form = function()
 			return function(parent: Frame, width: number, _shade: boolean, _scroller: string?, height: number?): Types.Form
 				local touch = shell.touch()
+				local staged = variant() == "stage"
+				if staged then
+					-- Nothing on the shelf is picked: the action is the case's.
+					selected = CASE
+				end
 				local function card(e: Types.Entry, color: Color3, shape: Shelf.Shape): Shelf.Card
 					return { key = e.key, name = e.name, rare = e.rare, color = color, shape = shape, draw = e.draw }
 				end
@@ -636,7 +895,8 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 					local item = CosmeticsConfig.find(id)
 					if item then
 						local cat = item.category :: string
-						table.insert(drop, card(itemEntry(item), colorOf(item), if ROUND[cat] then "round" elseif WIDE[cat] then "wide" else "square"))
+						local c = card(itemEntry(item), colorOf(item), if ROUND[cat] then "round" elseif WIDE[cat] then "wide" else "square")
+						table.insert(drop, if staged then pictured(c, item) else c)
 					end
 				end
 				local hero: Shelf.Hero? = nil
@@ -742,6 +1002,8 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 							shell.refresh()
 						end
 					end,
+					open = openThing,
+					lift = lidSound,
 					tap = shell.tap,
 					busy = shell.busy,
 				})
@@ -839,6 +1101,12 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 				end
 				shell.refresh()
 			end
+		end
+	end)
+	player:GetAttributeChangedSignal(AHEAD_ATTRIBUTE):Connect(function()
+		if shell.showing() == "today" then
+			shell.fill()
+			shell.refresh()
 		end
 	end)
 	for _, name in { "Cosmetics", "Wishlist", "PassVip", "CaseLast" } do

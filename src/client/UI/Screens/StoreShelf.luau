@@ -32,6 +32,8 @@
 --
 -- The same Model as Menu/Shelf (the welcome still draws through that).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local ContentProvider = game:GetService("ContentProvider")
 
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
 local UI = script.Parent.Parent
@@ -41,6 +43,7 @@ local Loc = require(UI:WaitForChild("Loc"))
 local Components = UI:WaitForChild("Components")
 local Button = require(Components:WaitForChild("Button"))
 local ItemCard = require(Components:WaitForChild("ItemCard"))
+local DropCard = require(Components:WaitForChild("DropCard"))
 local RevealPlayer = require(Components:WaitForChild("RevealPlayer"))
 local Hover = require(UI.Parent:WaitForChild("Hover"))
 
@@ -53,7 +56,21 @@ export type Word = { text: string, kind: "cash" | "robux" | "owned" | "plain" }
 -- flow_D_today_over_game): "polish" with its painted scene taken away, so
 -- the game shows behind its pieces and the player's own car stands in the
 -- open middle where the painted one was.
-export type Variant = "polish" | "push" | "open"
+--
+-- "stage" (the owner's pick of 2026-11-18 from the store's reference rounds,
+-- concept store4/today_2_stage_tier: "this looks good, the case shoudl be
+-- closed - if u click it it should open up and take u to the 'cases' page";
+-- of the drops: "colors should be shown like this ... mods/accesories like
+-- this ... when u click on it it should open another like confirm
+-- page/popup"). "push" where it stands, with three changes. The daily case
+-- has no card: its name, the toolbox standing free on a pool of light, its
+-- word, the action; a tap on the toolbox or the action lifts its lid, then
+-- the action runs. The drops are DropCards (a wet swatch for a colour, the
+-- thing itself for a part, what kind of thing it is beside its rarity's
+-- mark). And nothing on the shelf is "picked": a tap on a drop or the set
+-- opens it (`open`), so the action is always the case's, and the NEW DROPS
+-- line carries no star, no TRY ON and no LAYOUT chip.
+export type Variant = "polish" | "push" | "open" | "stage"
 export type Card = {
 	key: string,
 	name: string,
@@ -61,6 +78,16 @@ export type Card = {
 	color: Color3,
 	shape: Shape,
 	draw: (tile: Frame) -> (),
+	-- "stage": what kind of thing it is (PAINT, EXHAUST), and its picture:
+	-- a swatch of `swatch` (how wet: `gloss`), or the part `object` tinted
+	-- `tint` with `over` laid on it; with neither, `draw`.
+	kind: string?,
+	swatch: Color3?,
+	gloss: number?,
+	object: string?,
+	tint: Color3?,
+	box: Rect?,
+	over: DropCard.Over?,
 }
 export type Hero = {
 	key: string,
@@ -90,6 +117,10 @@ export type Model = {
 	starred: (key: string) -> boolean,
 	clock: () -> Clock,
 	pick: (key: string) -> (),
+	-- "stage": a tap on a drop or the set opens it; the case's lid has just
+	-- lifted (its sound).
+	open: ((key: string) -> ())?,
+	lift: (() -> ())?,
 	-- The action for what is picked: its words, whether it can be pressed,
 	-- and the press.
 	foot: () -> { text: string, enabled: boolean },
@@ -586,12 +617,201 @@ local function caseCard(root: Frame, c: Card, b: Box, push: boolean, rtl: boolea
 	}
 end
 
+-- "stage": no card. The case's name, the toolbox standing free on a pool of
+-- warm light, its word under it. `open` lifts the lid (three pictures of the
+-- one toolbox: shut, a finger open, open, with the light inside coming up),
+-- then calls `done`; the toolbox shuts again a moment later, by when the
+-- store has gone to CASE. Shares of the column: off today_2_stage_tier.
+local STAGE = {
+	titleY = 0.075,
+	titleSize = 0.135,
+	boxY = 0.2, -- the toolbox's box: from here ...
+	boxH = 0.6, -- ... at most this tall, and this much wider than the column
+	boxW = 1.16,
+	-- The shut toolbox's picture, whose shape the box takes.
+	aspect = 512 / 442,
+	wordY = 0.9,
+	wordSize = 0.105,
+	-- The warm light the toolbox stands in (tuned live in the emulator,
+	-- 2026-11-18, against the concept): its colour; a pool on the road at
+	-- the toolbox's foot and a wider glow behind it, each with its middle
+	-- and size in the toolbox's box, how see-through at rest and with the
+	-- lid up. Both reach far past the toolbox: a glow its own size hides
+	-- behind it (seen: nothing showed at 1.6 wide).
+	light = Color3.fromRGB(255, 176, 92),
+	pool = { at = Vector2.new(0.5, 0.93), size = Vector2.new(2.5, 0.95), rest = 0.15, lit = 0 },
+	back = { at = Vector2.new(0.5, 0.55), size = Vector2.new(2.4, 2.2), rest = 0.45, lit = 0.15 },
+	-- With the lid up both grow by this.
+	swell = 1.15,
+	-- Its shadow on the road: how dark (its transparency), its size in the
+	-- box's, where its middle stands.
+	shadow = { alpha = 0.05, size = Vector2.new(1, 0.22), at = Vector2.new(0.52, 0.92) },
+	-- The lid: when the second and third pictures come (seconds), how long
+	-- each swap fades, when `done` runs, when it shuts again.
+	ajarAt = 0,
+	openAt = 0.1,
+	fade = 0.07,
+	doneAt = 0.42,
+	shutAt = 1.2,
+	-- Each picture's box in the shut one's, so the three toolboxes' bodies
+	-- lie on each other (measured off the trimmed pictures, 512 x 442, 512 x
+	-- 436 and 512 x 489: their bodies' left edges and feet): left, top,
+	-- right, bottom as shares. The open one's lid stands above the box.
+	frames = {
+		shut = Rect.new(0, 0, 1, 1),
+		ajar = Rect.new(0, 0.009, 1, 0.995),
+		open = Rect.new(0.003, -0.129, 1.018, 0.994),
+	},
+}
+type StagePiece = Piece & { open: (done: () -> ()) -> () }
+local function caseStage(root: Frame, c: Card, b: Box, lift: (() -> ())?): StagePiece
+	local holder = Make.frame(root, "Card_" .. c.key)
+	holder.Position = UDim2.fromOffset(b.x, b.y)
+	holder.Size = UDim2.fromOffset(b.w, b.h)
+	Make.solid(holder)
+
+	local titleSize = math.floor(math.min(b.h * STAGE.titleSize, b.w / (10 * 0.48)))
+	local title = Make.text(holder, "Title", string.upper(c.name), Theme.type.hero)
+	title.TextSize = titleSize
+	title.AnchorPoint = Vector2.new(0.5, 0.5)
+	title.Position = UDim2.fromOffset(b.w / 2, math.floor(b.h * STAGE.titleY))
+	title.Size = UDim2.fromOffset(b.w + 20, titleSize + 6)
+	title.TextXAlignment = Enum.TextXAlignment.Center
+	title.TextScaled = true
+	local cap = Instance.new("UITextSizeConstraint")
+	cap.MaxTextSize = titleSize
+	cap.MinTextSize = 10
+	cap.Parent = title
+
+	local boxW = math.floor(math.min(b.w * STAGE.boxW, b.h * STAGE.boxH * STAGE.aspect))
+	local boxH = math.floor(boxW / STAGE.aspect)
+	local box = Make.frame(holder, "Toolbox")
+	box.AnchorPoint = Vector2.new(0.5, 0)
+	box.Position = UDim2.fromOffset(b.w / 2, math.floor(b.h * STAGE.boxY))
+	box.Size = UDim2.fromOffset(boxW, boxH)
+	local scale = Make.scale(box)
+	type Light = { at: Vector2, size: Vector2, rest: number, lit: number }
+	local function light(name: string, k: Light): ImageLabel
+		local l = Make.image(box, name, Make.art.glow, STAGE.light, k.rest)
+		l.AnchorPoint = Vector2.new(0.5, 0.5)
+		l.Position = UDim2.fromScale(k.at.X, k.at.Y)
+		l.Size = UDim2.fromScale(k.size.X, k.size.Y)
+		return l
+	end
+	local back = light("Back", STAGE.back)
+	local pool = light("Light", STAGE.pool)
+	local shadow = Make.image(box, "Shadow", Make.art.spot, Color3.new(0, 0, 0), STAGE.shadow.alpha)
+	shadow.AnchorPoint = Vector2.new(0.5, 0.5)
+	shadow.Position = UDim2.fromScale(STAGE.shadow.at.X, STAGE.shadow.at.Y)
+	shadow.Size = UDim2.fromScale(STAGE.shadow.size.X, STAGE.shadow.size.Y)
+	local function frame(name: string, image: string, r: Rect, shown: boolean): ImageLabel
+		local i = Make.image(box, name, image, nil, if shown then 0 else 1)
+		i.Position = UDim2.fromScale(r.Min.X, r.Min.Y)
+		i.Size = UDim2.fromScale(r.Width, r.Height)
+		i.ZIndex = 2
+		return i
+	end
+	local shut = frame("Shut", Make.art.toolbox, STAGE.frames.shut, true)
+	local ajar = frame("Ajar", Make.art.toolboxAjar, STAGE.frames.ajar, false)
+	local open = frame("Open", Make.art.toolboxOpen, STAGE.frames.open, false)
+	-- A picture that is not showing is not fetched: these two are asked for
+	-- now, or the first lift would swap to nothing (seen 2026-11-18: IsLoaded
+	-- false on both until shown).
+	task.spawn(function()
+		pcall(function()
+			ContentProvider:PreloadAsync({ ajar, open })
+		end)
+	end)
+
+	local wordSize = math.floor(b.h * STAGE.wordSize)
+	local word = Make.text(holder, "Word", "", Theme.type.hero, Theme.color.gold)
+	word.TextSize = wordSize
+	word.AnchorPoint = Vector2.new(0.5, 0.5)
+	word.Position = UDim2.fromOffset(b.w / 2, math.floor(b.h * STAGE.wordY))
+	word.Size = UDim2.fromOffset(b.w + 20, wordSize + 6)
+	word.TextXAlignment = Enum.TextXAlignment.Center
+	word.TextScaled = true
+	local wordCap = Instance.new("UITextSizeConstraint")
+	wordCap.MaxTextSize = wordSize
+	wordCap.MinTextSize = 9
+	wordCap.Parent = word
+
+	local fade = TweenInfo.new(STAGE.fade, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	local function swap(from: ImageLabel, to: ImageLabel)
+		TweenService:Create(to, fade, { ImageTransparency = 0 }):Play()
+		TweenService:Create(from, fade, { ImageTransparency = 1 }):Play()
+	end
+	local busy = false
+	local function rest()
+		shut.ImageTransparency, ajar.ImageTransparency, open.ImageTransparency = 0, 1, 1
+		for l, k in { [pool] = STAGE.pool, [back] = STAGE.back } do
+			l.ImageTransparency = k.rest
+			l.Size = UDim2.fromScale(k.size.X, k.size.Y)
+		end
+		scale.Scale = 1
+		busy = false
+	end
+
+	return {
+		root = holder,
+		set = function(st: PieceState)
+			word.Text = st.word
+			word.TextColor3 = if st.kind == "note" then Theme.color.textDim else Theme.color.gold
+		end,
+		press = function(down: boolean)
+			if busy then
+				return
+			end
+			if down then
+				Motion.play(scale, Theme.motion.pressDown, { Scale = Theme.pressScale })
+			else
+				Motion.play(scale, Theme.motion.pressUp, { Scale = 1 })
+			end
+		end,
+		pop = function() end,
+		open = function(done: () -> ())
+			if busy then
+				return
+			end
+			if Motion.calm() then
+				done()
+				return
+			end
+			busy = true
+			task.delay(STAGE.ajarAt, function()
+				if lift then
+					lift()
+				end
+				swap(shut, ajar)
+				scale.Scale = 1
+				TweenService:Create(scale, TweenInfo.new(STAGE.doneAt, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1.06 }):Play()
+				for l, k in { [pool] = STAGE.pool, [back] = STAGE.back } do
+					TweenService:Create(l, TweenInfo.new(STAGE.doneAt, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+						ImageTransparency = k.lit,
+						Size = UDim2.fromScale(k.size.X * STAGE.swell, k.size.Y * STAGE.swell),
+					}):Play()
+				end
+			end)
+			task.delay(STAGE.openAt, function()
+				swap(ajar, open)
+			end)
+			task.delay(STAGE.doneAt, done)
+			task.delay(STAGE.shutAt, function()
+				if holder.Parent then
+					rest()
+				end
+			end)
+		end,
+	}
+end
+
 function StoreShelf.build(parent: Frame, width: number, height: number?, model: Model): Built
 	local touch = model.touch
 	local m = if touch then SIZES.touch else SIZES.pc
 	local rtl = Loc.rtl()
 	local W, H = width, height or 400
-	local push = model.variant == "push"
+	local stage = model.variant == "stage"
+	local push = model.variant == "push" or stage
 	local function X(x: number, w: number): number
 		return if rtl then W - x - w else x
 	end
@@ -718,15 +938,40 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 		heroKey = h.key
 		table.insert(shown, { key = h.key, piece = p, root = p.root })
 		model.tap(p.root, nil, function()
-			model.pick(h.key)
+			local open = model.open
+			if stage and open then
+				open(h.key)
+			else
+				model.pick(h.key)
+			end
 		end, p.press)
 	end
 
-	-- The daily case, and the action under it.
-	local case = caseCard(root, model.case, caseBox, push, rtl)
+	-- The daily case, and the action under it. "stage": a tap on either
+	-- lifts the toolbox's lid, then the action runs.
+	local staged = if stage then caseStage(root, model.case, caseBox, model.lift) else nil
+	local case: Piece = staged or caseCard(root, model.case, caseBox, push, rtl)
 	table.insert(shown, { key = model.case.key, piece = case, root = case.root })
+	local function act()
+		if model.busy() then
+			return
+		end
+		if staged and model.foot().enabled then
+			staged.open(function()
+				if root.Parent and not model.busy() then
+					model.act()
+				end
+			end)
+		else
+			model.act()
+		end
+	end
 	model.tap(case.root, nil, function()
-		model.pick(model.case.key)
+		if staged then
+			act()
+		else
+			model.pick(model.case.key)
+		end
 	end, case.press)
 
 	local lean = Make.lean(actionBox.h)
@@ -740,11 +985,7 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 			size = math.min(math.floor(actionBox.h * 0.42), math.floor((actionBox.w - 2 * lean - 12) / (ACTION_LETTERS * EM))),
 		},
 		sound = "",
-		onActivated = function()
-			if not model.busy() then
-				model.act()
-			end
-		end,
+		onActivated = act,
 	})
 	action.root.Name = "Action"
 	action.root.Position = UDim2.fromOffset(actionBox.x, actionBox.y)
@@ -837,7 +1078,24 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 	local span = math.max(total, leftW)
 	for i, c in model.drops do
 		local x = (i - 1) * (cardW + gap)
-		local card = ItemCard.new(scroll, {
+		local card = if stage
+			then DropCard.new(scroll, {
+				width = cardW,
+				height = cardH,
+				name = string.upper(c.name),
+				tier = RevealPlayer.tierOf(c.key),
+				kind = c.kind or "",
+				color = c.color,
+				swatch = c.swatch,
+				gloss = c.gloss,
+				object = c.object,
+				tint = c.tint,
+				box = c.box,
+				over = c.over,
+				draw = c.draw,
+				wide = c.shape == "wide",
+			})
+			else ItemCard.new(scroll, {
 			width = cardW,
 			height = cardH,
 			name = string.upper(c.name),
@@ -856,7 +1114,12 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 		card.root.Position = UDim2.fromOffset(INSET + (if rtl then span - x - cardW else x) + math.floor(cardW / 2), INSET + math.floor(cardH / 2))
 		table.insert(shown, { key = c.key, item = card, root = card.root })
 		model.tap(card.root, scroll, function()
-			model.pick(c.key)
+			local open = model.open
+			if stage and open then
+				open(c.key)
+			else
+				model.pick(c.key)
+			end
 		end, card.press)
 	end
 	if rtl then
@@ -877,6 +1140,7 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 	Make.stroke(swap, Theme.color.line, Theme.stroke.hair, 0.2)
 	Make.solid(swap)
 	swap.Parent = root
+	swap.Visible = not stage
 	local swapLabel = Make.text(swap, "Label", "LAYOUT", Theme.type.label, Theme.color.textDim)
 	swapLabel.TextSize = 10
 	swapLabel.Size = UDim2.new(1, 0, 0.42, 0)
@@ -902,7 +1166,8 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 
 	local dim = "#" .. Theme.color.textDim:ToHex()
 	local function paint()
-		local chosen = model.chosen()
+		-- ("stage": nothing on the shelf is picked.)
+		local chosen = if stage then "" else model.chosen()
 		local clock = model.clock()
 		for _, sh in shown do
 			local w2 = model.word(sh.key)
@@ -925,12 +1190,12 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 		action.setKind(if f.enabled then "primary" else "secondary")
 		action.setEnabled(f.enabled)
 		action.setText(f.text)
-		local sw = model.second()
+		local sw = if stage then nil else model.second()
 		second.root.Visible = sw ~= nil
 		if sw then
 			second.setText(sw)
 		end
-		local wish = model.wish()
+		local wish = if stage then nil else model.wish()
 		star.Visible = wish ~= nil
 		star.Text = if wish then "★" else "☆"
 		star.TextColor3 = if wish then Theme.color.gold else Theme.color.text
@@ -959,7 +1224,7 @@ end
 -- covers the world in "polish"; "push" shows the road, lit as its concept's;
 -- "open" shows the game, a little dusk over it and a light blur, as the car
 -- menu's looks over the game do (UI/Screens/Cars' LOOKS).
-StoreShelf.DIM = { polish = 0.5, push = 0.7, open = 0.75 }
-StoreShelf.BLUR = { polish = 16, push = 16, open = 6 }
+StoreShelf.DIM = { polish = 0.5, push = 0.7, open = 0.75, stage = 0.7 }
+StoreShelf.BLUR = { polish = 16, push = 16, open = 6, stage = 16 }
 
 return StoreShelf

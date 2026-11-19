@@ -1919,6 +1919,66 @@ Things learned building these, for the next screens:
   attribute the old kit's panels carry): every new panel, card and screen
   region carries it.
 
+## The store's TODAY as "stage" (2026-11-18)
+
+The owner's picks from two reference rounds (the concepts page
+https://claude.ai/artifact/XUKJTd83XEf3V3WZ8NWCxv; images in
+`assets/generated/ui/screens/store3` and `store4`, jobs
+`tools/concepts/make_store3_jobs.py` and `make_store4_jobs.py`): "i like this
+concept [TODAY on the one-rail strip] a lot", then of
+`store4/today_2_stage_tier`: "this looks good, the case shoudl be closed - if u
+click it it should open up and take u to the 'cases' page", and of the drops:
+"colors should be shown like this [the wet swatch], mods/accesories like this
+[the thing itself] ... when u click on it it should open another like confirm
+page/popup with this showing [the car wearing it] ... also it should indicate
+somewhere, mod/paint, etc".
+
+- **The default look.** `StoreToday` unset (or `stage`) is the strip
+  (`Screens/Store`: the whole store on one rail) with TODAY drawn as
+  `StoreShelf`'s `stage`. The looks before it stay behind the attribute:
+  `strip` (the rail with TODAY as `push`), and `polish`, `push`, `open` a page
+  at a time; their LAYOUT chip still walks all five. `stage` has no chip, so
+  the attribute is the way back from it.
+- **The daily case stands free** (`caseStage`, `STAGE`): its name, the red
+  toolbox on a pool of warm light with a shadow under it, FREE, the action. A
+  tap on the toolbox or on the action lifts the lid (three pictures of the one
+  toolbox, lined up by their bodies: `Make.art.toolbox`, `toolboxAjar`,
+  `toolboxOpen`; 0.42 s, with the opening's own lid sound) and then goes to
+  CASE. Reduce Motion skips the lift. The light needed `Make.art.glow` reaching
+  2.4 times the toolbox's width: a glow the toolbox's own size hides behind it.
+- **A drop's card is a `DropCard`** (`UI/Components/DropCard`): a colour is one
+  wet swatch tinted the paint (three layers cut from one grey swatch by
+  `tools/concepts/layers.swift`: shape, shading, highlights; a finish is the
+  silver swatch more or less wet); a part is a picture of the part tinted the
+  item's colour (`Make.art.obj*`: tip, wheel, tyre, headlamp, tail lamp, glass);
+  a flame is the tip with its flame; a sun strip keeps its own drawing. Top
+  left: the rarity's mark and the kind of thing (`CARD_WORDS` in `Menu/Today`).
+  The outline's top is the rarity's colour; the price is on a leaning tag.
+- **Nothing on the shelf is picked.** A tap on a drop or on the week's set
+  opens it (`Modal.item` through `shell.item`): at the left your own car
+  wearing it (`UI/CarPreview`), at the right its kind, rarity, name and price,
+  the one action (BUY, or PUT IT ON MY CAR once owned), TRY ON and the
+  wishlist's star. This sheet is the confirm: a cash price is charged by its
+  action alone, a Robux one by Roblox's prompt after it. The action under the
+  case is therefore always the case's.
+- **The car in the sheet** is the car you are driving: dressed in the look to
+  show, copied into a ViewportFrame, and dressed back in the same step (a
+  ViewportFrame solves no welds, so a car built inside one would fall apart).
+  Tail-side things (exhaust, flame, tail lamps) are seen from the rear. A
+  ViewportFrame draws no particles, so a flame is a picture laid at the car's
+  exhaust outlet. On foot there is no car to copy: the sheet shows the thing's
+  own drawing instead.
+- **Studio:** the LocalPlayer attribute `StoreDayAhead` (a number) shows the
+  shelf of that many days on, to see the other kinds of card; the server still
+  sells only today's.
+- **Checked** on the emulated phone (733 x 391): the page, a paint's sheet, a
+  flame's sheet, a cash purchase (2,000,000 to 1,992,000, the card to OWNED,
+  the reveal), the toolbox to CASE. **Not checked:** a real phone, a PC window,
+  the lid's sound by ear, a Robux drop's prompt, the set's sheet, right to
+  left, on foot.
+- **Still to do from the same picks:** PLATES as `store3/plates_A` with the
+  plate standing free (`store4/plates_2_stage`); CASE and PASSES have no pick.
+
 ## The daily case opening (the owner's scripts, 2026-11-18)
 
 The owner designed the case opening themselves (design_handoff_roblox_case_opening,
