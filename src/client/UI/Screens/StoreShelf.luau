@@ -637,29 +637,35 @@ end
 -- column, which is the
 -- block's whole height: off today_a (its block is 140 to 640 down, 500).
 local STAGE = {
-	-- The column, of the block's width ("push" keeps PUSH.side, 0.257: the
-	-- name and its chip side by side need the room; the banner and the drops
-	-- give it, about a sixteenth of their width).
-	side = 0.3,
-	-- The name and its chip, one row: its middle, the name's size, and the
-	-- most the row may span, in column widths (it may reach a little past
-	-- the column into the gap beside the banner).
-	titleY = 0.05,
+	-- The column, of the block's width, and the gap between it and the
+	-- banner ("push" keeps PUSH.side and sideGap, 0.257 and 0.019). As
+	-- today_a draws them: the name and its chip side by side need the room,
+	-- and the toolbox must stand clear of the drops (at 0.3 and 0.019 the
+	-- week's first mark touched the last drop: the owner's phone, 2026-11-19,
+	-- "improve overall spacing and alignment"). The drops are four since then
+	-- (StoreConfig.daily), so the narrower shelf still gives each more room.
+	side = 0.34,
+	sideGap = 0.04,
+	-- The name and its chip, one row: its middle (so the name's top is level
+	-- with the banner's), the name's size, and the most the row may span, in
+	-- column widths.
+	titleY = 0.038,
 	titleSize = 0.088,
-	row = 1.12,
+	row = 1,
 	chipH = 0.72, -- of the name's size
 	chipGap = 0.25,
-	boxY = 0.16, -- the toolbox's box: from here ...
-	boxH = 0.55, -- ... at most this tall, and this much wider than the column
-	boxW = 1.16,
+	boxY = 0.185, -- the toolbox's box: from here ...
+	boxH = 0.6, -- ... at most this tall, and this share of the column's width
+	boxW = 0.9,
 	-- The shut toolbox's picture, whose shape the box takes.
 	aspect = 512 / 442,
 	-- The week: its marks' middle and its numbers', how far across the marks
 	-- run (in toolbox widths), a mark's size (the one in reach is `lit`
 	-- times that), the line between two.
-	weekY = 0.865,
-	weekWordY = 0.94,
-	weekW = 1.08,
+	-- (The numbers' foot is level with the drops' foot.)
+	weekY = 0.905,
+	weekWordY = 0.977,
+	weekW = 0.94,
 	mark = 0.05,
 	lit = 1.25,
 	weekLine = 0.005,
@@ -927,14 +933,16 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 		local bx, by = math.floor((W - bw) / 2), math.floor((H - bh) / 2)
 		local sideW = math.max(m.sideMin, math.floor(bw * (if stage then STAGE.side else k.side)))
 		local sideX = bx + bw - sideW
-		local bannerW = sideX - math.floor(bw * k.sideGap) - bx
+		local sideGap = math.floor(bw * (if stage then STAGE.sideGap else k.sideGap))
+		local bannerW = sideX - sideGap - bx
 		local actionH = math.max(m.actionMin, math.floor(bh * k.actionH))
 		setBox = boxAt(bx, by, bannerW, math.floor(bh * k.bannerH))
 		-- ("stage": the case has no action under it, and the block's height.)
 		caseBox = boxAt(sideX, by, sideW, if stage then bh else math.floor(bh * k.caseH))
 		actionBox = boxAt(sideX, by + bh - actionH, sideW, actionH)
-		leftX = bx + math.floor(bw * k.cardInset)
-		leftW = math.min(math.floor(bw * k.cardsW), (if stage then sideX - math.floor(bw * k.sideGap) else sideX - 4) - leftX)
+		-- ("stage": the drops span the banner exactly, edge to edge under it.)
+		leftX = if stage then bx else bx + math.floor(bw * k.cardInset)
+		leftW = if stage then bannerW else math.min(math.floor(bw * k.cardsW), sideX - 4 - leftX)
 		lineH = math.max(24, math.floor(bh * 0.08))
 		lineY = by + math.floor(bh * k.lineY) - math.floor(lineH / 2)
 		rowY = by + math.floor(bh * k.cardY)

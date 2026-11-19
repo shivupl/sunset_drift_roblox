@@ -211,9 +211,12 @@ function DropCard.new(parent: Instance?, props: Props): ItemCard.Card
 	name.Size = UDim2.fromOffset(w - 10, math.min(nameH, Theme.type.label.size + 4))
 	name.TextXAlignment = Enum.TextXAlignment.Center
 	name.TextScaled = true
+	-- A long name shrinks to fit, it is never cut (MIDNIGHT PURPLE read
+	-- "MIDNIGHT..." on a narrow card: the owner's phone, 2026-11-19).
+	name.TextTruncate = Enum.TextTruncate.None
 	local cap = Instance.new("UITextSizeConstraint")
 	cap.MaxTextSize = Theme.type.label.size
-	cap.MinTextSize = 8
+	cap.MinTextSize = 6
 	cap.Parent = name
 
 	-- The price: a dark leaning tag on the card's foot. (Its row is the

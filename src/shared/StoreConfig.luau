@@ -25,10 +25,14 @@ StoreConfig.graceSeconds = 60
 -- Drops on TODAY's shelf: `cash` of the cash drops and `robux` of the
 -- Robux items, a day. STORE_DESIGN.md: "4-6 drops, a mix". Up: more to
 -- look at each day, and every drop comes back sooner (Store.returnsWithin:
--- with 16 cash drops and 4 slots, within 7 days).
+-- with 16 cash drops and 4 slots, within 7 days). Four in all since
+-- 2026-11-19 (the owner, of TODAY's row of six: "cut this down from 6 to
+-- 4"): three for cash and one for Robux; it was four and two. Measured: a
+-- cash drop is back within 11 days now (16 in the pool), a Robux one within
+-- 9 (5 in the pool).
 StoreConfig.daily = {
-	cash = 4,
-	robux = 2,
+	cash = 3,
+	robux = 1,
 }
 
 -- Shuffles the rotation. Changing it re-deals every day's shelf from now
