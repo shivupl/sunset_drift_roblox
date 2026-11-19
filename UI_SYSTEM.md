@@ -1937,6 +1937,22 @@ first handoff (CaseWorkshop) are gone.
   fits the drop on the car there and then; COLLECT puts it all back and the page
   shows the drop as before. Without a CaseScene the old drawn shake and reveal
   card play.
+- **The room in layers (2026-11-18, `CaseLook`, `CaseConfig.look`).** Asked to make
+  it match the enhance concepts (`assets/generated/ui/screens/enhance2/case_A..C`),
+  the opening now plays inside: the case_D room repainted from the opening's own
+  last camera and extended (a wall of unlit panels at the back wall's distance),
+  the painted bench on a second wall just behind the box, the place's room and lamp
+  body hidden, the lights set to the painting (warm lamp, no purple wash), a contact
+  shadow and a darkening skirt so the box sits on the bench, a chrome face on the
+  swatch in the drop's paint, and the concepts' effects (violet from inside the box,
+  on the bench and under the swatch, glitter, dust, halos on the lamp and window).
+  The owner's CaseCard is restyled to case_C (glass with its gradient inside, so the
+  text is crisp; big name; one rarity chip; leaning EQUIP / COLLECT), and the top
+  row every screen wears stands over it (`UI/Screens/CaseTop`: DAILY CASE, which
+  closes like COLLECT, and the cash). Tuning: TUNING.md "The case room"; how the
+  paintings were made: `tools/case_scene/README.md`. In Studio the box can show black
+  for some seconds the first time it is seen in a session (its maps are fetched at
+  start; drawing them the first time is slow in the emulator).
 - **Lighting.Technology:** their setup sets Future, which a script cannot; the place
   is on ShadowMap, where the scene's lamps take seconds to come up (the first
   beats are near black in Studio). Future is a place-wide change (the world's

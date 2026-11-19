@@ -1,0 +1,49 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "resolution": "2K",
+  "aspect_ratio": "21:9",
+  "refs_note": "REFERENCE IMAGES are attached in the order the text below numbers them.",
+  "style": "Output: one photoreal still for a game scene's painted background layer. No interface of any kind: no text, no cards, no buttons, no icons, no logos, no watermark. No real brands. No Arabic or any lettering. No sparkles, lens flares or decorative light rays."
+ },
+ "jobs": [
+  {
+   "name": "case_plate_game_cam",
+   "what": "Case opening hybrid (owner 2026-11-18: 'combine lighting, models, and piece image generation to replicate it better ... like the starter car selection'): the room painted for the game's own reveal camera, toolbox and swatch removed (they stay 3D)",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/case_owner_card.png",
+    "assets/generated/ui/screens/enhance2/case_D.png"
+   ],
+   "out": "assets/generated/ui/case_layers/plate_game_cam.png",
+   "prompt": "Image 1 is the game's camera at the moment of the reveal: keep its camera exactly (position, angle, lens, where the workbench edge and the back wall sit in the frame). Image 2 is how that room should look: repaint image 1's room in image 2's look and light: a dark brick workshop with a pegboard of tools, shelves with boxes, a small high window with the last orange daylight, one hanging lamp with a warm tungsten pool of light on a worn wooden workbench, cool blue in the shadows, filmic tone, deep clean blacks, nothing magenta or purple. REMOVE the red toolbox, the floating card and every interface element: where the toolbox stood is the empty, lit wooden bench top with the lamp's warm pool centred there. Keep the right third of the frame calm and dark (an interface card will sit there)."
+  },
+  {
+   "name": "case_plate_concept_cam",
+   "what": "Case opening hybrid: the case_D room itself with the toolbox, swatch and interface removed (for a camera matched to the concept)",
+   "refs": [
+    "assets/generated/ui/screens/enhance2/case_D.png"
+   ],
+   "out": "assets/generated/ui/case_layers/plate_concept_cam.png",
+   "prompt": "Repaint image 1 exactly, same camera, same room, same light, with every interface element taken away (the result card, the buttons, the title, the cash chip, the round Roblox buttons at the top left) and the red toolbox and the floating metal swatch removed too: where the toolbox stood is the empty, lit wooden bench top with the lamp's warm pool of light on it. Fill what the card covered with more of the same room (dark brick, shelves), calm and dark."
+  },
+  {
+   "name": "case_plate_extend",
+   "what": "Case opening hybrid: the reveal plate extended left, up and down so every camera beat of the opening stays inside the painting",
+   "refs": [
+    "assets/generated/ui/case_layers/canvas_extend.png"
+   ],
+   "out": "assets/generated/ui/case_layers/plate_extend.png",
+   "prompt": "Image 1 is a photo of a dark brick workshop placed on a flat grey canvas. Fill ALL of the flat grey area with more of the same room, as one continuous photo taken with the same camera, same lens, same light: to the LEFT continue the pegboard wall of hanging tools, then more brick wall, a tall metal tool chest and a pillar in the far left; ABOVE continue the dark brick wall up to a shadowy wooden ceiling with joists, the hanging lamp's cord rising to it; BELOW continue the same worn wooden workbench top toward the camera. Keep every pixel of the existing photo exactly where it is and unchanged; the new parts must line up seamlessly with its edges (the bench edge, the brick courses, the pegboard). Same warm lamp light in the middle, darker and cooler toward the edges. No people, no toolbox on the bench, no text."
+  },
+  {
+   "name": "case_swatch_chrome",
+   "what": "Case opening hybrid: the swatch's face, a polished chrome pillow tile like case_A/B/C's, laid on the 3D swatch and tinted by the drop's paint",
+   "refs": [
+    "assets/generated/ui/screens/enhance2/case_C.png"
+   ],
+   "out": "assets/generated/ui/case_layers/swatch_chrome.png",
+   "aspect_ratio": "3:4",
+   "prompt": "Image 1 shows a floating polished silver paint swatch above a toolbox. Make a straight-on front view of exactly that swatch alone: a softly pillowed rounded-rectangle tile of mirror-polished chrome silver, upright, its rounded rectangle filling the whole frame edge to edge with only a thin margin, reflecting a dim warm workshop: a bright soft highlight across the upper part, a darker band of room reflection across the middle, a warm faint glow low down, crisp bright rim along the bevelled edge. Pure flat black background outside the tile. No shadow, no text, nothing else."
+  }
+ ]
+}

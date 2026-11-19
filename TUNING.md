@@ -1429,3 +1429,33 @@ One free case a day (Riyadh midnight), cosmetics only, never sold.
 | `announceTier` | Tier and up that the server posts to every player's chat with name and plate (legendary) | |
 | `items[id]` | The case's pool: item id to tier. Tyres (drift styles), stock items and VIP-only items are never in it | Add a `caseOnly` item to `CosmeticsConfig` and its tier here |
 | `actionsPerSecond` | `CaseAction` calls per player per second (2) | |
+
+## The case room (`CaseConfig.look`, client `CaseLook.luau`)
+
+The owner, 2026-11-18, of the enhance concepts beside the game: "combine lighting,
+models, and piece image generation to replicate it better ... just like we did for
+the origional starter car selection", then "build it 1:1 with same level of clairty
+and detail and lighting as take a or b or c", "still doesnt look like its actually on
+the table", "effects are lacking big time". The owner's CaseOpening still plays every
+beat; CaseLook wraps it in layers while it plays and puts everything back on COLLECT.
+How the paintings were made: `tools/case_scene/README.md`.
+
+| Field | What it does | Which way |
+|---|---|---|
+| `camera` | CaseOpening's last camera key (prototype metres), its FOV, and the aspect of the frame the painting was made for (the emulator's 1222 x 562) | Change only if the owner's camera keys change; then the paintings need redoing |
+| `canvas` | The painting's size and where the reveal frame sits in it | Fixed by the painting |
+| `backdrop.depth` / `bench.depth` | Studs from that camera to the room's panels (68: between the back wall and the bench's far edge) and the bench's (38: just behind the box and its open lid, about 31 and 37) | Nearer: the room shifts more as the camera moves |
+| `*.brightness` | The panels' SurfaceGui brightness (0.85: a touch deeper than painted, as in the concepts) | Up brighter |
+| `*.rightPad` | Frame widths the last column is stretched for wider screens (0.15) | |
+| `backstop` | A dark solid wall behind everything (90 studs): what an early beat finds past the painting's edge | |
+| `exposure` / `grade` | ExposureCompensation (-0.3) and Case_Color brightness 0.03, saturation -0.2 while the case plays. The tiles are corrected for exactly these (measured: stored 34, 68, 102, 136, 170, 204, 255 showed 12, 45, 86, 128, 164, 192, 221) | Change them and redo the cuts |
+| `dof` | Case_DOF far 0.08, radius 10 (the opening's own 0.22, 3 blurred the room away) | Up blurs the room |
+| `shadow` | The box's contact shadow: full under the 11.5 x 5.7 footprint, a tight ring, a soft tail; grows 0.12 and fades 0.15 per stud the box hops | Darker grounds harder |
+| `skirt` | The box's walls darken toward the bench: unlit gradient from 0.45 down to 0.3 see-through at the foot | Lower `dark` darker |
+| `lights` | Colour and BaseBrightness of each `Case_` light: warm lamp 3, rim 0.6, cool 0.5, reveal 0.7 (lerped 0.4 to the tier colour), the purple room lights 0, BoxLight violet 3 with range 9 (longer turned the box's outside lavender: this place's lights pass through walls) | |
+| `config` | Written over CaseOpening.Config: dark ambient 24, 22, 28 (open 28, 25, 32), neutral tints, bloom 0.25 / 0.35 | |
+| `swatch` | Dark metal edges and a generated chrome face on both sides, unlit, brightness 1.5; a paint shows as its colour under the chrome (`paint.toward` 0.5, `see` 0.4); the violet `glow` on its lower edge | |
+| `fx` | The concepts' effects. `inside` (the open box's violet cloud at its rim), `plume` (a violet glow over the opening, 20 x 15 studs, 0.25 see-through at full light), `spill` (violet on the bench in front, 0.3) scale with BoxLight's brightness over its base, so they come and pulse with the owner's timeline. `halos`: warm glows on the painted lamp (0.25) and window (0.4). `glitter`: 30 a second round the swatch while it shows | Each `alpha` down: stronger |
+| `motes` | Dust in the lamp's light: 10 a second in a 26 x 18 x 14 box over the bench | |
+| `sky` | Faces cut from the painting, swapped in for Lighting's sky while the case plays (what metal reflects) | |
+| `fittings` | The box's latches, hinge and handle: Metal #5E5A57 | |

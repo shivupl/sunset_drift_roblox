@@ -47,6 +47,8 @@ local ItemArt = require(Looks:WaitForChild("ItemArt"))
 local Reveal = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("RevealPlayer"))
 local GarageConfig = require(Shared:WaitForChild("GarageConfig"))
 local Sky = require(Client:WaitForChild("Sky"))
+local CaseLook = require(Client:WaitForChild("CaseLook"))
+local CaseTop = require(Client:WaitForChild("UI"):WaitForChild("Screens"):WaitForChild("CaseTop"))
 local Lighting = game:GetService("Lighting")
 local Workspace = game:GetService("Workspace")
 
@@ -63,6 +65,11 @@ local function playOpening(module: ModuleScript, scene: Instance, data: { [strin
 	local player = game:GetService("Players").LocalPlayer
 	local shell = data.shell
 	data.shell = nil
+	-- The room in layers around the owner's scene (CaseLook: painted room
+	-- and bench, the lights to the painting), put back on COLLECT.
+	local lookInfo = data.look
+	data.look = nil
+	local leave = if lookInfo then CaseLook.enter(scene, CaseOpening, lookInfo) else nil
 	local off: { [Instance]: boolean } = {}
 	for _, fx in Lighting:GetChildren() do
 		if (fx:IsA("ColorCorrectionEffect") or fx:IsA("SunRaysEffect") or fx:IsA("DepthOfFieldEffect") or fx:IsA("BlurEffect") or fx:IsA("BloomEffect")) and fx.Enabled and string.sub(fx.Name, 1, 5) ~= "Case_" then
@@ -81,7 +88,15 @@ local function playOpening(module: ModuleScript, scene: Instance, data: { [strin
 		shell.aside(true)
 	end
 	local collect = data.onCollect
+	local topDown: (() -> ())? = nil
 	data.onCollect = function()
+		if topDown then
+			topDown()
+			topDown = nil
+		end
+		if leave then
+			leave()
+		end
 		for fx in off do
 			if fx.Parent then
 				(fx :: any).Enabled = true
@@ -99,7 +114,14 @@ local function playOpening(module: ModuleScript, scene: Instance, data: { [strin
 			collect()
 		end
 	end
-	CaseOpening.Play(scene, data)
+	local ctrl = CaseOpening.Play(scene, data)
+	-- The top row every screen wears (CaseTop); its title closes the
+	-- opening as COLLECT does: the drop is already granted, this only skips
+	-- the rest of the show.
+	topDown = CaseTop.show(function()
+		data.onCollect()
+		ctrl:Stop()
+	end)
 end
 
 local VIEWS: { Types.ViewDef } = {
@@ -330,6 +352,10 @@ function Daily.new(shell: Page.Shell, remotes: Folder): Page.Page
 				shell = shell,
 				name = itemName(d.item),
 				rarity = string.upper(string.sub(d.tier, 1, 1)) .. string.sub(d.tier, 2),
+				look = {
+					tier = d.tier,
+					color = if item and item.category == "paint" then item.color else nil,
+				},
 				onEquip = function(on: boolean)
 					if on and not equipped and item and shell.hooks.current() then
 						drop = d
