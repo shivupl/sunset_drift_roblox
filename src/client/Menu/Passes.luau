@@ -73,10 +73,15 @@ local POSTER = {
 -- 2x CASH's painting as layers, back to front, placed off the concept (the
 -- car 0.35 to 0.82 of the card's width and 0.17 to 0.43 of its height; the
 -- smoke from behind its rear wheels up past the card's top and right side),
--- and what a tap does to each. "A little", the owner's word: the car slips
--- 2% of the card along its nose and its tail steps out 2 degrees; the big
--- cloud swells a tenth and rolls up and away; the low smoke is thrown back.
--- The smoke comes back slower than it went, as smoke hangs.
+-- and how each arrives (`enter`). The scene is the painting's own: the car
+-- comes in a slide along the road, from where the road is far and small at
+-- the card's left to its place, its tail out and coming round as it stops;
+-- the big cloud rises from its rear tyres as it gets there, and the low
+-- smoke is laid last. It plays once as the page comes up and again on a
+-- tap. (It was a twitch of a few pixels on a tap, which the owner called
+-- "pretty random/horrible": "make it lok like the car is sliding in or
+-- something".) The knobs: how far away the car starts (`dx`, `dy`, `grow`),
+-- how long its slide is (`seconds`), how far its tail is out (`turn`).
 local DOUBLE_LAYERS: { PassPoster.Layer } = {
 	{
 		name = "SmokeBack",
@@ -85,9 +90,9 @@ local DOUBLE_LAYERS: { PassPoster.Layer } = {
 		y = 0.41,
 		w = 0.70,
 		aspect = Make.art.passSmokeBackSize.X / Make.art.passSmokeBackSize.Y,
-		-- (Where the cloud leaves the tyres: it swells from there.)
+		-- (Where the cloud leaves the tyres: it rises from there.)
 		anchor = Vector2.new(0.15, 0.9),
-		kick = { dx = 0.012, dy = -0.02, turn = 3, grow = 1.1, out = 0.3, back = 1.2 },
+		enter = { dx = 0, dy = 0, grow = 0.4, turn = -4, clear = 1, wait = 0.38, seconds = 1.0, how = "swell" },
 	},
 	{
 		name = "Car",
@@ -98,7 +103,7 @@ local DOUBLE_LAYERS: { PassPoster.Layer } = {
 		aspect = Make.art.passDoubleCarSize.X / Make.art.passDoubleCarSize.Y,
 		anchor = Vector2.new(0.5, 0.5),
 		under = { image = Make.art.passDoubleShadow, box = Make.art.passDoubleShadowBox },
-		kick = { dx = 0.02, dy = 0.012, turn = -2, grow = 1, out = 0.14, back = 0.5 },
+		enter = { dx = -0.25, dy = -0.05, grow = 0.58, turn = -7, clear = 1, wait = 0, seconds = 0.75, how = "slide" },
 	},
 	{
 		name = "SmokeFront",
@@ -110,7 +115,7 @@ local DOUBLE_LAYERS: { PassPoster.Layer } = {
 		-- (Mirrored: thick at the rear tyre, thinning away behind the car.)
 		flip = Make.art.passSmokeFrontSize,
 		anchor = Vector2.new(1, 0.5),
-		kick = { dx = -0.03, dy = -0.005, turn = -2, grow = 1.18, out = 0.25, back = 1.0 },
+		enter = { dx = 0, dy = 0, grow = 0.35, turn = 0, clear = 1, wait = 0.5, seconds = 0.8, how = "swell" },
 	},
 }
 local SCENE: { [string]: string } = { double = Make.art.passDoubleScene, vip = Make.art.passVipScene }
@@ -174,6 +179,12 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 	local first = listed()[1]
 	local selected = if first then first.id else ORDER[1]
 	local posters = player:GetAttribute(LOOK_ATTRIBUTE) ~= "cards"
+	-- The posters whose scene has played since the page came up, and what
+	-- plays the scenes of the posters standing now (the store's pages are
+	-- built side by side on one rail, so the page coming up does not always
+	-- build it).
+	local arrived: { [string]: boolean } = {}
+	local playScenes: (() -> ())? = nil
 
 	local function owns(key: string): boolean
 		return player:GetAttribute(ATTRIBUTE[key]) == true
@@ -364,9 +375,15 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 						-- (The picked card is drawn over the other.)
 						card.root.ZIndex = if pass.id == selected then 2 else 1
 						table.insert(cards, { id = pass.id, card = card })
-						-- A tap picks the card and stirs its painting; the
-						-- page is not built again for it, so the painting
-						-- can move.
+						-- (Its scene plays once as the page comes up, not on
+						-- every build of it: a refresh builds it again.)
+						if not arrived[pass.id] then
+							arrived[pass.id] = true
+							card.arrive(false)
+						end
+						-- A tap picks the card and plays its painting's
+						-- scene; the page is not built again for it, so the
+						-- painting can move.
 						shell.tap(card.root, nil, function()
 							if selected ~= pass.id then
 								selected = pass.id
@@ -376,13 +393,21 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 								paintNow()
 							end
 							shell.sound("tap")
-							card.kick()
+							card.arrive(true)
 						end, card.press)
 						-- (BUY takes its own taps: the card under it does
 						-- not answer them too.)
 						shell.tap(card.buy.root, nil, function() end)
 					end
 					paintCards = paintNow
+					playScenes = function()
+						for _, p in cards do
+							if p.card.root.Parent then
+								arrived[p.id] = true
+								p.card.arrive(false)
+							end
+						end
+					end
 					paintNow()
 					return { root = root, fills = true }
 				end
@@ -496,7 +521,13 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 				fn()
 			end
 		end,
-		shown = function() end,
+		shown = function()
+			table.clear(arrived)
+			local play = playScenes
+			if play then
+				play()
+			end
+		end,
 	}
 
 	for _, name in { "PassDouble", "PassVip" } do

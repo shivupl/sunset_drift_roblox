@@ -2237,17 +2237,30 @@ attribute `StorePasses` = "cards", read as the menu starts.
   is raised toward a bright 0.8, not left dark, or the cloud wears a dark
   line against the sky). The big cloud stands over the card's outline and
   rises 8% of the card past its top.
-- **A tap** picks the poster and kicks its layers (`kick`; each layer's
-  numbers are its `kick` in `DOUBLE_LAYERS`): the car slips 2% of the card
-  along its nose and turns 2 degrees in 0.14 s and is back in 0.5; the big
-  cloud swells to 1.1, turns 3 degrees and rolls up and away in 0.3 s and
-  settles over 1.2; the low smoke is thrown back, to 1.18, and settles over
-  1.0. Measured in Play on the emulated phone: the car 6 px and 2 degrees,
-  the cloud to 1.10 and 3 degrees. The page is not built again for a pick,
-  so the layers keep moving through it. Reduce Motion: no kick. The poster
-  does not dip under a finger. VIP's painting is one picture and does not
-  move. How much is "a little" is the owner's call: the knobs are those
-  `kick` rows.
+- **The painting's scene** (`arrive`; each layer's start and timing is its
+  `enter` in `DOUBLE_LAYERS`). It plays once as the page comes up and again
+  on a tap, which also picks the poster. One thing happens, and it is what
+  the painting shows: the car comes in a slide along the road, from where
+  the road is far and small at the card's left (a quarter of the card away,
+  0.58 of its size, its tail 7 degrees out) to its place in 0.75 s, losing
+  speed evenly as a sliding thing does (quad out), its tail coming round a
+  touch past and back; the big cloud rises from its rear tyres from 0.38 s,
+  from 0.4 of its size and clear, and is whole about a second later; the
+  low smoke is laid from 0.5 s. Played again while the layers stand in
+  their places, they clear over 0.1 s first, so nothing is seen to jump
+  back. Measured in Play on the emulated phone: the car 90 px in 0.75 s
+  (half the way in the first 0.2), at rest by 0.86 s; the cloud whole by
+  1.3 s. The page is not built again for a pick, so the scene plays through
+  it; a refresh that builds the page again does not replay it (`arrived`).
+  Reduce Motion: no scene, the painting stands whole. The poster does not
+  dip under a finger. VIP's painting is one picture and does not move.
+  `StoreRate` slows it in Studio. **The first build twitched instead**: on a
+  tap each layer went a few pixels out and back (the car 6 px and 2
+  degrees, the cloud to 1.1). The owner: "make it lok like the car is
+  sliding in or something - this looks pretty random/horrible". The lesson:
+  a small motion with no cause reads as a glitch; a layer that moves should
+  do what the picture says it is doing, start to finish. How long and how
+  far is the owner's call: the knobs are those `enter` rows.
 - **Measured on the emulated phone:** a poster 307 x 274 (the one not picked
   292 x 260), BUY 44 high.
 - **Not checked:** a press of BUY (in Studio it switches the pass on with no
@@ -2255,7 +2268,9 @@ attribute `StorePasses` = "cards", read as the menu starts.
   window, RTL (the posters swap sides; their words stay as they are),
   Reduce Motion, the motion by eye at full speed.
 - Captures: `emu/built_store_passes_posters.jpg`,
-  `emu/built_store_passes_posters_vip.jpg` (VIP picked).
+  `emu/built_store_passes_posters_vip.jpg` (VIP picked),
+  `emu/built_store_passes_slide_1.jpg` and `_2.jpg` (the scene slowed: the
+  car on its way in, then at its place with the smoke starting).
 
 ## The daily case opening (the owner's scripts, 2026-11-18)
 
