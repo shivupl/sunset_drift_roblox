@@ -44,6 +44,7 @@
 -- point on it (a wheel hub, the exhaust outlets, a point in the body's
 -- box), the move eased over UITheme.motion.camera. A drag goes back out to
 -- the full shot.
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -145,6 +146,10 @@ local lastMove = 0
 local releaseVel = 0
 local releaseAt = -math.huge
 local lastDrag = -math.huge
+-- The side the full framing holds the car at in place of the idle spin
+-- (GarageView.setStill; the pins frame, GarageConfig.pins.faceDeg); nil: it
+-- spins.
+local stillDeg: number? = nil
 -- The shot showing (GarageConfig.shots, or GarageConfig.FULL), and the
 -- move into it: the camera and lens when it began, and when. onArrive runs
 -- once the move is done and the turntable is at the shot's angle; a drag,
@@ -981,7 +986,15 @@ local function step(dt: number)
 			angle += releaseVel * left * dt
 		end
 		if now - lastDrag >= GarageConfig.resumeAfterSeconds then
-			angle += math.rad(GarageConfig.spinDegPerSec) * dt
+			-- (The garage's own: the dealership turns its car as it likes.)
+			local hold = if mode == "garage" then stillDeg else nil
+			if hold then
+				-- Back to its pose, the shortest way round, eased.
+				local delta = (math.rad(hold - GarageInterior.yawDeg()) - angle + math.pi) % (2 * math.pi) - math.pi
+				angle += delta * (1 - math.exp(-dt / GarageConfig.pins.homeSeconds))
+			else
+				angle += math.rad(GarageConfig.spinDegPerSec) * dt
+			end
 		end
 	end
 	angle %= 2 * math.pi
@@ -1821,6 +1834,69 @@ end
 -- while the panel is open (a layout whose items run along the bottom).
 function GarageView.setPanelLift(lift: number)
 	openLift = lift
+end
+
+-- The full framing holds the car at `deg` (a shot's faceDeg) in place of the
+-- idle spin, turning back to it after a drag; nil: the spin again. `snap`:
+-- there at once (a frame built as the view opens).
+function GarageView.setStill(deg: number?, snap: boolean?)
+	stillDeg = deg
+	if deg and snap and shot == GarageConfig.FULL and not dragging then
+		angle = math.rad(deg - GarageInterior.yawDeg()) % (2 * math.pi)
+	end
+end
+
+-- Where the full framing puts the car's middle on the screen (the panel's
+-- offset and lift taken), in the pixels a ScreenGui's AbsolutePosition is
+-- in: where it stands whatever the camera is doing now.
+function GarageView.middle(): Vector2?
+	local cam = Workspace.CurrentCamera
+	if not cam then
+		return nil
+	end
+	local vp = cam.ViewportSize
+	return Vector2.new(vp.X * (0.5 + openOffset), vp.Y * (0.5 - openLift)) - GuiService:GetGuiInset()
+end
+
+-- A point on the turntable car (GarageConfig.Spot) as the eye sees it, in
+-- the pixels a ScreenGui's AbsolutePosition is in; nil when the view is not
+-- open, the eye is in the cabin or the point is behind it.
+function GarageView.spot(sp: GarageConfig.Spot): Vector2?
+	local p, cam = preview, Workspace.CurrentCamera
+	if state ~= "inside" or not p or not p.model.Parent or not cam or cabin then
+		return nil
+	end
+	local mount = p.handles.bodyMount.WorldCFrame
+	-- The flank the eye is on: +1 the car's right.
+	local side = if not sp.near or mount:PointToObjectSpace(cam.CFrame.Position).X >= 0 then 1 else -1
+	local at: Vector3? = nil
+	if sp.aim == "hub" and sp.hub then
+		local name = if sp.near then string.sub(sp.hub, 1, 1) .. (if side > 0 then "R" else "L") else sp.hub
+		local hub = p.handles.hubs[name]
+		if hub and hub.part.Parent then
+			at = hub.part.Position
+		end
+	elseif sp.aim == "outlets" then
+		local outlets = CarCosmetics.outlets(p.model)
+		if #outlets > 0 then
+			local sum = Vector3.zero
+			for _, a in outlets do
+				sum += a.WorldPosition
+			end
+			at = sum / #outlets
+		end
+	end
+	if not at then
+		local lo, hi = p.lo, p.hi
+		local c, half = (lo + hi) / 2, (hi - lo) / 2
+		-- Car space: +X the car's right, -Z its nose (aimPoint).
+		at = mount * Vector3.new(c.X + sp.box.x * side * half.X, lo.Y + sp.box.y * (hi.Y - lo.Y), c.Z - sp.box.z * half.Z)
+	end
+	local v = cam:WorldToScreenPoint(at :: Vector3)
+	if v.Z <= 0 then
+		return nil
+	end
+	return Vector2.new(v.X, v.Y)
 end
 
 function GarageView.setPanelOffset(offset: number, snap: boolean?)

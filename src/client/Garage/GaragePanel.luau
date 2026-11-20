@@ -1344,10 +1344,13 @@ end
 -- A phone keeps its two earlier frames behind LAYOUT (the owner,
 -- 2026-11-12, of the first two: "put both this one and the previous one for
 -- me to swithc between in the mean time"): the side panel (concept
--- garage_D) and the PC's row. The choice is the LocalPlayer attribute
+-- garage_D) and the PC's row. Since 2026-11-19 a phone's first is "pins"
+-- (the owner, of concept garage_k_pins_on_car: "build this one"): the
+-- categories pinned to the car, the items in one panel on the right; the
+-- three before it stay behind LAYOUT. The choice is the LocalPlayer attribute
 -- GarageFrame (one of FRAMES; anything else is the first), for the session.
 local FRAME_ATTRIBUTE = "GarageFrame"
-local FRAMES = { "thumbs", "side", "row" }
+local FRAMES = { "pins", "thumbs", "side", "row" }
 local function frame(): string
 	local f = player:GetAttribute(FRAME_ATTRIBUTE)
 	return if typeof(f) == "string" and table.find(FRAMES, f) then f else FRAMES[1]
@@ -1355,7 +1358,9 @@ end
 local function layout(): Types.Layout
 	if UIKit.isTouch() then
 		local f = frame()
-		if f == "side" then
+		if f == "pins" then
+			return GarageScreen.pins
+		elseif f == "side" then
 			return GarageScreen.side
 		elseif f == "thumbs" then
 			return GarageScreen.thumbs
@@ -1458,6 +1463,13 @@ local function makeCtx(g: ScreenGui): Types.Ctx
 		end,
 		-- A PC's peek: the item under the pointer on the turntable car.
 		peek = if touch then nil else setPeek,
+		spot = function(id: string): Vector2?
+			if id == "middle" then
+				return GarageView.middle()
+			end
+			local sp = GarageConfig.pins.spots[id]
+			return if sp then GarageView.spot(sp) else nil
+		end,
 	}
 end
 
@@ -1506,6 +1518,8 @@ buildView = function(snap: boolean, still: boolean?)
 	end
 	GarageView.setPanelOpen(true)
 	GarageView.setPanelOffset(GarageConfig.layoutOffset[l.id] or GarageConfig.screenOffset, snap)
+	-- The pins frame's labels stand still, so its car does too.
+	GarageView.setStill(if l.id == GarageScreen.pins.id then GarageConfig.pins.faceDeg else nil, snap)
 	cashShown, cashTarget = nil, nil
 	fillTab()
 	refresh()
@@ -1846,6 +1860,11 @@ function GaragePanel.start(remotes: Folder)
 		end
 	end)
 	player:GetAttributeChangedSignal(FRAME_ATTRIBUTE):Connect(function()
+		if inside then
+			buildView(false)
+		end
+	end)
+	player:GetAttributeChangedSignal("GarageScroll"):Connect(function()
 		if inside then
 			buildView(false)
 		end

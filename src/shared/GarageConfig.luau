@@ -60,6 +60,13 @@ GarageConfig.layoutOffset = {
 	-- right (162 against 240 of 844), so the middle of what is left is a
 	-- twentieth of the screen left of its centre.
 	sunsetThumbs = -0.05,
+	-- A phone's "pins" (`pins`, 2026-11-19, concept garage_k_pins_on_car):
+	-- only the items' panel stands at a side (the right), and the categories
+	-- are pinned round the car, so the car sits where the concept's does: its
+	-- middle at 0.44 of the screen's width.
+	-- (-0.06 is the concept's; a little further so EXHAUST's label clears
+	-- both the car's tail and the panel.)
+	sunsetPins = -0.075,
 } :: { [string]: number }
 -- The same, up the screen: the car's middle sits this fraction of the
 -- screen's height above the centre, for a layout whose items run along
@@ -216,6 +223,43 @@ GarageConfig.shots = {
 } :: { [string]: Shot }
 -- The shot with no close-up: the full framing above, the turntable turning.
 GarageConfig.FULL = "full"
+
+-- A phone's "pins" frame (client UI/Screens/Garage `pins`; the owner,
+-- 2026-11-19, of concept garage_k_pins_on_car: "build this one"): each
+-- category is a label pinned to the part of the car it changes, a thin line
+-- from the label to the part.
+--   faceDeg: the labels stand still, so the car must too: in this frame the
+--     full framing holds the car at this side (degrees round from its nose
+--     toward its right, as a shot's faceDeg) in place of the idle spin. -35
+--     is the concept's: the nose to the screen's left, the near flank in
+--     sight. A drag still turns it; resumeAfterSeconds after the last one it
+--     turns back (where the spin would have come back), eased over
+--     homeSeconds (the time constant, as focus.easeSeconds).
+--   spots: by category, the point its line ends on, written as a shot's aim
+--     is (`aim`, `hub`, `box`). `near`: on the flank the eye is on, whichever
+--     that is (box.x's sign and the hub's side follow the eye), so a line
+--     never runs through the car to its far side.
+export type Spot = { aim: string, hub: string?, box: { x: number, y: number, z: number }, near: boolean? }
+GarageConfig.pins = {
+	faceDeg = -35,
+	homeSeconds = 0.3,
+	spots = {
+		-- The door's skin, under the glass.
+		paint = { aim = "box", box = { x = 1, y = 0.5, z = -0.15 }, near = true },
+		-- The front wheel on the near flank: the one in sight at this pose,
+		-- and the one WHEELS' close shot shows, so the line holds there too
+		-- (the rear one, the concept's, is behind the body at -35).
+		rims = { aim = "hub", hub = "FR", box = { x = 1, y = 0.22, z = 0.62 }, near = true },
+		-- The front plate.
+		plates = { aim = "box", box = { x = 0, y = 0.3, z = 1 } },
+		-- The near headlight.
+		lights = { aim = "box", box = { x = 0.8, y = 0.5, z = 0.97 }, near = true },
+		-- The windscreen's top edge.
+		decal = { aim = "box", box = { x = 0, y = 0.9, z = 0.28 } },
+		-- The pipes.
+		exhaust = { aim = "outlets", box = { x = 0, y = 0.22, z = -1 } },
+	} :: { [string]: Spot },
+}
 
 -- Moving between shots: the camera takes UITheme.motion.camera (0.8 s,
 -- Sine in-out) from wherever it was; the turntable eases to the shot's

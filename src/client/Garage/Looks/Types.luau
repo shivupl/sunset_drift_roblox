@@ -156,6 +156,11 @@ export type Ctx = {
 	-- The page's form is one picture edge to edge (TODAY): it gets the
 	-- frame's whole panel, with no margin inside it.
 	bleed: (() -> boolean)?,
+	-- Where a category's part of the subject is on the screen now, in the
+	-- pixels a ScreenGui's AbsolutePosition is in, for a layout that pins the
+	-- categories to the car (the garage's "pins"; GarageView.spot); nil: no
+	-- such part, or out of sight.
+	spot: ((tab: string) -> Vector2?)?,
 	-- The same context for one page of the tabs' group whichever is
 	-- showing, for a screen that draws them all side by side (the store as
 	-- one strip, UI/Screens/Store); nil: none.

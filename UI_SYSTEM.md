@@ -1377,10 +1377,61 @@ frames, a PC's and a phone's two (`GaragePanel.layout`):
   between in the mean time"): LAYOUT (a tile of the grid in `thumbs`, a dark
   block on the left under Roblox's buttons in the side panel, at the rail's
   foot in the PC's) goes to the next; the choice is the LocalPlayer
-  attribute `GarageFrame` (`thumbs`, `side` or `row`; unset is `thumbs`),
-  for the session. Measured as the owner's
+  attribute `GarageFrame` (`pins`, `thumbs`, `side` or `row`; unset is
+  `pins` since 2026-11-19, below), for the session. Measured as the owner's
   phone (724 x 354): the panel 259 wide, a card 74 x 105, a rail tile 48 x
   48, REV and the action 39 tall.
+
+**A phone's garage as pins on the car (2026-11-19).** After three rounds of
+layout references (garage3, garage4, garage5 on the references page) the
+owner sent `garage_k_pins_on_car` back: "build this one". It is
+`buildPins` in `UI/Screens/Garage`, a phone's first frame; the three before
+it stay behind LAYOUT. Capture: `emu/built_garage_pins.jpg`.
+- **The categories are labels pinned to the car.** PAINT at the door, WHEELS
+  at a wheel, LIGHTS at a headlight, PLATES at the front plate, SUN STRIPS at
+  the windscreen's top, EXHAUST at the pipes: a dark leaning label each, the
+  picked one light and 1.22 times the size, a thin gold line and a dot on its
+  part. MY CARS is no part of the car: a tile at the bottom left, REV beside
+  it.
+- **The labels stand still; the lines follow.** A thing to tap must not
+  move, so each label keeps its place round the car's middle on the screen
+  (`PINS.slots`) and only its line's end follows the part as the eye sees it
+  (`GarageView.spot`, a point written as a shot's aim is:
+  `GarageConfig.pins.spots`). So the car holds a pose in this frame in
+  place of the idle spin (`GarageConfig.pins.faceDeg`, -35: the nose to the
+  left). A drag still turns it, and it turns back where the spin would have
+  come back.
+- **A line is not drawn across the car.** Turned nose-on by a drag, four of
+  the six ran through the body. A line longer than `PINS.reach`, or to a part
+  well past the car's middle from its label's side (`PINS.cross`), is left
+  out; its label stays. In a category's close shot the labels keep their
+  places with only the line that still reaches its part (WHEELS to the wheel
+  in the shot: `emu/built_garage_pins_wheels.jpg`).
+- **The items are one panel on the right**: the sub-tabs across its head,
+  cards two across (a banner's or a car's card one across), and a foot with
+  what is showing, its price while it is to be bought, and the one action.
+- **That it scrolls.** The owner, of the first build (two whole rows, nothing
+  to say there were more): "make it more apparent that the options on the
+  right are scrollable (make a couple variations)". Three, the LocalPlayer
+  attribute `GarageScroll` (in Studio a SCROLL chip under LAYOUT walks
+  them); the owner is choosing:
+  - `peek` (unset): the rows are shorter, so 0.42 of a third shows under the
+    second and sinks into the panel's colour (`emu/built_garage_pins.jpg`).
+  - `arrow`: two whole rows and a gold ⌄ under them; a tap brings the next
+    two (`emu/built_garage_pins_arrow.jpg`).
+  - `bar`: two whole rows and a track down their right, its gold thumb the
+    window's place in the list (`emu/built_garage_pins_bar.jpg`).
+  Each shows only while there is more to scroll to.
+- **Moved off the concept:** PLATES and EXHAUST stand further out (the
+  game's car is larger on the screen than the picture's, and at the
+  concept's places they covered its nose and tail); WHEELS points at the
+  front wheel (the rear one is behind the body at this pose).
+- **Measured on the emulated phone (733 x 391, drawn at 0.85):** the panel
+  204 x 319, a card 93 x 88 (`peek`), a pin's label 79 x 25 inside a tap room
+  79 x 44, the action 104 x 42, MY CARS 59 x 52, REV 88 x 40. The sub-tabs
+  are 25 tall, as in the other frames.
+- **Not checked:** a press of BUY, RTL, the other cars (the spots are shares
+  of each car's own box), the owner's phone.
 
 **Checked in Studio's device emulator, 2026-11-12** (every page, an 844 x 390
 phone with a notch; captures in `assets/generated/ui/refs/current/emu/`), and

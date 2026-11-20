@@ -1,10 +1,10 @@
 --!strict
 -- The garage's screen in the "Sunset hajwala" theme (docs/ui-direction.md;
 -- ref/garage-store-presentation.md §11): the first screen rebuilt in the
--- overhaul, from Theme and UI/Components only. Three frames: a PC's, below,
--- and a phone's two: "two thumbs" (`buildThumbs`, the owner's pick of
--- 2026-11-12 and a phone's first) and the side panel (`buildSide`, the pick
--- before it). In the first (a PC's, and a phone's third) the car is the
+-- overhaul, from Theme and UI/Components only. Four frames: a PC's, below,
+-- and a phone's three: "pins" (`buildPins`, the owner's pick of 2026-11-19
+-- and a phone's first), "two thumbs" (`buildThumbs`, the pick of
+-- 2026-11-12) and the side panel (`buildSide`, the pick before it). In the first (a PC's, and a phone's third) the car is the
 -- hero and nothing stands over it:
 --
 --   top     level with Roblox's buttons, as on every screen (Chrome): the
@@ -27,6 +27,8 @@
 -- whole frame mirrors: the rail on the right, the action on the left, the
 -- row running from the right (the car, the camera and numbers do not).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
 
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
 local UI = script.Parent.Parent
@@ -1597,6 +1599,820 @@ local function buildThumbs(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	}
 end
 
+------------------------------------------------------------------------
+-- The phone's garage, "pins" (the owner's pick of 2026-11-19, concept
+-- garage_k_pins_on_car: "build this one"; a phone's first frame since). The
+-- categories are not a column: each is a label pinned to the part of the car
+-- it changes.
+--
+--   top     as on every screen (Chrome): the ‹ GARAGE كراج block beside
+--           Roblox's buttons, which is the way out, and the cash in the
+--           corner; the car's name and drive over the car
+--   pins    PAINT at the door, WHEELS at a wheel, LIGHTS at a headlight,
+--           PLATES at the bumper, SUN STRIPS at the windscreen's top, EXHAUST
+--           at the pipes: a dark leaning label each, the picked one light
+--           and larger, with a thin gold line to its part. The labels stand
+--           still (a thing to tap must not move) and the lines' ends follow
+--           the car, so the car holds its pose in this frame
+--           (GarageConfig.pins; GaragePanel tells the view). A line whose
+--           part is out of the picture (a close shot) is not drawn.
+--   right   under the cash, ONE panel: the sub-tabs across its head, the
+--           items as cards two across (two whole rows in sight), and its
+--           foot: what is showing and its price beside the one action
+--   left    at the foot: MY CARS, the one category that is no part of the
+--           car, as a tile, and REV beside it. LAYOUT (to a phone's other
+--           frames, while it keeps them) is a quiet block under the title.
+--
+-- Its sides are the same in every language: Roblox's buttons keep the left
+-- and the cash the right.
+------------------------------------------------------------------------
+
+-- Measured off the concept (1584 x 672), in reference pixels.
+local PINS = {
+	margin = 10,
+	-- The panel's right edge is the cash's over it (Chrome's 13).
+	right = 13,
+	top = 6, -- under Roblox's row
+	foot = 10, -- from the screen's bottom edge
+	gap = 8,
+	-- The panel: the concept's is 0.24 of the screen wide, where two cards
+	-- across left "Sodium Orange" 84 px on the owner's phone; at 0.28 a card
+	-- is 104 wide.
+	panel = 0.28,
+	panelMin = 220,
+	panelMax = 270,
+	pad = 7,
+	subH = 30,
+	cardGap = 6,
+	-- That there is more under the cards in sight (the owner, 2026-11-19, of
+	-- the frame as first built, two whole rows and nothing to say so: "make
+	-- it more apparent that the options on the right are scrollable (make a
+	-- couple variations)"). SCROLL below picks which says it.
+	--   peek: the rows are shorter, so this share of a third shows under the
+	--     second, sinking into a fade `fadeH` high.
+	--   arrow: a ⌄ `moreH` high under two whole rows; a tap brings the next.
+	--   bar: a track `barW` wide down the cards' right, its gold thumb the
+	--     window's place in the list.
+	peek = 0.42,
+	fadeH = 30,
+	moreH = 22,
+	barW = 5,
+	barGap = 5,
+	-- Its foot: the name and price, then the action over this share of it.
+	-- (50: at 44 the action was 37 px tall on the emulated phone, where
+	-- this frame is drawn at 0.85.)
+	footH = 50,
+	action = 0.54,
+	actionSize = 17,
+	-- The bottom left: MY CARS' tile and REV.
+	tileW = 70,
+	tileH = 62,
+	iconSize = 26,
+	revW = 104,
+	revH = 48,
+	swapW = 84,
+	swapH = 30,
+	-- The car's name.
+	nameSize = 28,
+	nameH = 34,
+	nameGap = 14,
+	-- A pin: the label as drawn, and the taller room that takes its tap (a
+	-- finger's 44 on the emulated phone, where this frame is drawn at 0.85;
+	-- at 44 here it was 37 there).
+	pinH = 30,
+	pinHit = 52,
+	pinIcon = 17,
+	pinGap = 6,
+	pinPad = 9,
+	-- The picked pin stands this much larger (the concept's PAINT).
+	pick = 1.22,
+	line = 1.5,
+	lineAlpha = 0.25,
+	dot = 6,
+	-- A line is not drawn when it would run across the car: longer than
+	-- `reach` (the longest at the car's pose is 61, and WHEELS' in its close
+	-- shot 80), or to a part more than `cross` past the car's middle from its
+	-- label's side. Turned nose-on by a drag, four of the six ran through the
+	-- body (Play, 2026-11-19). (cross: WHEELS' wheel at the pose is 17 past
+	-- the middle from its label and must show; turned nose-on it is 56.)
+	reach = 100,
+	cross = 30,
+	-- Where each label's middle stands from the car's middle on the screen
+	-- (the concept's, 844 wide): the nose is to the left.
+	-- (PLATES and EXHAUST stand further out than the concept's: the game's
+	-- car is larger on the screen, and at the concept's places they covered
+	-- its nose and its tail.)
+	slots = {
+		decal = Vector2.new(-4, -98),
+		lights = Vector2.new(-162, -36),
+		plates = Vector2.new(-206, 40),
+		paint = Vector2.new(112, -62),
+		exhaust = Vector2.new(176, 16),
+		rims = Vector2.new(94, 80),
+	} :: { [string]: Vector2 },
+}
+
+-- How the pins frame says its cards scroll (PINS.peek and on): the
+-- LocalPlayer attribute GarageScroll, one of these; anything else is the
+-- first. In Studio a SCROLL chip beside LAYOUT walks them.
+local SCROLL_ATTRIBUTE = "GarageScroll"
+local SCROLLS = { "peek", "arrow", "bar" }
+local function scrollCue(): string
+	local v = Players.LocalPlayer:GetAttribute(SCROLL_ATTRIBUTE)
+	return if typeof(v) == "string" and table.find(SCROLLS, v) then v else SCROLLS[1]
+end
+
+local function buildPins(gui: ScreenGui, ctx: Types.Ctx): Types.View
+	local touch = ctx.touch
+	local m = PINS
+	local s, room = Theme.fit(touch, ctx.screen)
+
+	local root = Make.frame(gui, "Garage")
+	root.Size = UDim2.fromOffset(room.X, room.Y)
+	Make.scale(root).Scale = s
+
+	-- The head: the title beside Roblox's buttons, the cash in the corner;
+	-- with no top bar over this gui, a row of the frame's own.
+	local rowH = Chrome.rowHeight(touch)
+	local onRow = Chrome.rowMiddle(gui, s)
+	local rowLeft = TopBar.rowLeft()
+	local middle = m.top + math.floor(rowH / 2)
+	local bodyY = m.top
+	if onRow then
+		middle = onRow
+	else
+		bodyY = m.top + rowH + m.gap
+	end
+	local title = Chrome.title(root, {
+		key = "garage.title",
+		height = rowH,
+		rtl = false,
+		onBack = function()
+			if not ctx.busy() then
+				ctx.act.leave()
+			end
+		end,
+	})
+	title.AnchorPoint = Vector2.new(0, 0.5)
+	title.Position = UDim2.fromOffset(if onRow and rowLeft then math.max((rowLeft - gui.AbsolutePosition.X) / s, 0) else 4, middle)
+	local cash = Chrome.cash(root, touch, false, room.X, middle)
+	local sideRoom = room.Y - bodyY - m.foot
+
+	----------------------------------------------------------------
+	-- The right: one panel. Sub-tabs, cards, foot.
+	----------------------------------------------------------------
+	local panelW = math.clamp(math.floor(room.X * m.panel), m.panelMin, m.panelMax)
+	local panelX = room.X - m.right - panelW
+	local panelH = sideRoom
+	local innerW = panelW - 2 * m.pad
+	local panel = Panel.new(root, "Panel", { radius = Theme.radius.lg })
+	panel.Position = UDim2.fromOffset(panelX, bodyY)
+	panel.Size = UDim2.fromOffset(panelW, panelH)
+	local subHolder = Make.frame(panel, "Subs")
+	subHolder.Position = UDim2.fromOffset(m.pad, m.pad)
+	subHolder.Size = UDim2.fromOffset(innerW, m.subH)
+	local subs: TabBar.Bar? = nil
+	local note = Make.text(panel, "Note", "", Theme.type.small, Theme.color.textDim)
+	note.Position = UDim2.fromOffset(m.pad + 4, m.pad)
+	note.TextWrapped = true
+	-- SHOP PLATES, on the head's row in the one category that has it (it
+	-- has no sub-tabs).
+	local shop = Button.new(panel, {
+		text = Loc.t("garage.shopPlates"),
+		kind = "secondary",
+		width = innerW,
+		height = m.subH,
+		style = Theme.type.label,
+		onActivated = function()
+			if not ctx.busy() then
+				ctx.act.extra()
+			end
+		end,
+	})
+	shop.root.Name = "Extra"
+	shop.root.Position = UDim2.fromOffset(m.pad, m.pad)
+
+	-- The foot: what is showing, its price under it, and the action.
+	local footY = panelH - m.pad - m.footH
+	local actionW = math.floor(innerW * m.action)
+	local action = Button.new(panel, {
+		text = "",
+		kind = "primary",
+		width = actionW,
+		height = m.footH,
+		style = { font = Theme.type.button.font, size = m.actionSize },
+		sound = "",
+		onActivated = function()
+			if not ctx.busy() then
+				ctx.act.action()
+			end
+		end,
+	})
+	action.root.Name = "Action"
+	action.root.Position = UDim2.fromOffset(panelW - m.pad - actionW, footY)
+	local wordW = innerW - actionW - 6
+	local footName = Make.text(panel, "Showing", "", Theme.type.label)
+	footName.Size = UDim2.fromOffset(wordW - 2, 16)
+	footName.TextScaled = true
+	local footCap = Instance.new("UITextSizeConstraint")
+	footCap.MaxTextSize = Theme.type.label.size
+	footCap.MinTextSize = 8
+	footCap.Parent = footName
+	local priceRow = Make.frame(panel, "Price")
+	priceRow.Size = UDim2.fromOffset(wordW - 2, 16)
+	Make.list(priceRow, false, 4).VerticalAlignment = Enum.VerticalAlignment.Center
+	local coin = Make.image(priceRow, "Coin", Make.art.coin)
+	coin.LayoutOrder = 1
+	coin.Size = UDim2.fromOffset(13, 13)
+	local price = Make.text(priceRow, "Amount", "", Theme.type.number, Theme.color.gold)
+	price.LayoutOrder = 2
+	price.AutomaticSize = Enum.AutomaticSize.X
+	price.Size = UDim2.fromOffset(0, 16)
+	price.TextSize = 14
+	price.TextTruncate = Enum.TextTruncate.None
+
+	-- The items: a grid that scrolls, two whole rows in sight.
+	local inset = 4
+	local grid = Instance.new("ScrollingFrame")
+	grid.Name = "Grid"
+	grid.BackgroundTransparency = 1
+	grid.BorderSizePixel = 0
+	grid.ScrollingDirection = Enum.ScrollingDirection.Y
+	grid.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	grid.CanvasSize = UDim2.new()
+	grid.ScrollBarThickness = 0
+	grid.ScrollBarImageTransparency = 1
+	grid.ElasticBehavior = Enum.ElasticBehavior.WhenScrollable
+	grid.Parent = panel
+	local cells = Instance.new("UIGridLayout")
+	cells.SortOrder = Enum.SortOrder.LayoutOrder
+	cells.CellPadding = UDim2.fromOffset(m.cardGap, m.cardGap)
+	cells.Parent = grid
+	Make.pad(grid, inset, inset, inset, inset)
+
+	-- That the cards scroll (PINS.peek and on). Each piece shows only while
+	-- there is something to scroll to.
+	local cue = scrollCue()
+	-- peek: the panel's own colour rising over the last row's foot.
+	local fade = Make.frame(panel, "More", Theme.color.panel, 0)
+	fade.Active = false
+	fade.ZIndex = 2
+	fade.Visible = false
+	local fadeFall = Instance.new("UIGradient")
+	fadeFall.Rotation = 90
+	fadeFall.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.75, 0.15),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	fadeFall.Parent = fade
+	-- arrow: › on its side.
+	local more = Instance.new("TextButton")
+	more.Name = "MoreArrow"
+	more.AutoButtonColor = false
+	more.BackgroundTransparency = 1
+	more.Text = ""
+	more.Visible = false
+	more.Parent = panel
+	local moreMark = Make.text(more, "Mark", "›", Theme.type.title, Theme.color.gold)
+	moreMark.AnchorPoint = Vector2.new(0.5, 0.5)
+	moreMark.Position = UDim2.fromScale(0.5, 0.5)
+	moreMark.Size = UDim2.fromOffset(m.moreH + 18, m.moreH + 18)
+	moreMark.TextSize = m.moreH + 18
+	moreMark.TextXAlignment = Enum.TextXAlignment.Center
+	moreMark.Rotation = 90
+	more.Activated:Connect(function()
+		local max = math.max(grid.AbsoluteCanvasSize.Y - grid.AbsoluteSize.Y, 0)
+		local to = math.clamp(grid.CanvasPosition.Y + grid.AbsoluteSize.Y, 0, max)
+		Motion.play(grid, Theme.motion.panel, { CanvasPosition = Vector2.new(0, to) })
+	end)
+	-- bar: the track and its thumb.
+	local track = Make.frame(panel, "MoreBar", Theme.color.line, 0.3)
+	track.Visible = false
+	Make.corner(track, Theme.radius.pill)
+	local thumb = Make.frame(track, "Thumb", Theme.color.gold, 0)
+	Make.corner(thumb, Theme.radius.pill)
+	local function paintMore()
+		local win = grid.AbsoluteSize.Y
+		local all = grid.AbsoluteCanvasSize.Y
+		local at = grid.CanvasPosition.Y
+		local scrolls = all - win > 4
+		local below = all - win - at > 4
+		fade.Visible = cue == "peek" and below
+		more.Visible = cue == "arrow" and below
+		track.Visible = cue == "bar" and scrolls
+		if scrolls and all > 0 then
+			local share = math.clamp(win / all, 0.1, 1)
+			thumb.Size = UDim2.fromScale(1, share)
+			thumb.Position = UDim2.fromScale(0, math.clamp(at / (all - win), 0, 1) * (1 - share))
+		end
+	end
+	grid:GetPropertyChangedSignal("CanvasPosition"):Connect(paintMore)
+	grid:GetPropertyChangedSignal("AbsoluteCanvasSize"):Connect(paintMore)
+	grid:GetPropertyChangedSignal("AbsoluteSize"):Connect(paintMore)
+
+	----------------------------------------------------------------
+	-- The bottom left: MY CARS, the category that is no part of the car,
+	-- and REV. LAYOUT under the title.
+	----------------------------------------------------------------
+	type Tile = { id: string, button: TextButton, icon: ImageLabel, label: TextLabel, glass: UIGradient }
+	local tiles: { Tile } = {}
+	local sheet, crop = Make.art.garageIconCell, Make.art.garageIconCrop
+	local function iconOf(parent: Instance, cell: number, size: number): ImageLabel
+		local icon = Make.image(parent, "Icon", Make.art.garageIcons)
+		-- The cell cut to its drawing (the sheet keeps a margin round each).
+		icon.ImageRectSize = Vector2.new(sheet - 2 * crop, sheet - 2 * crop)
+		icon.ImageRectOffset = Vector2.new(cell * sheet + crop, crop)
+		icon.Size = UDim2.fromOffset(size, size)
+		return icon
+	end
+	local footRow = room.Y - m.foot
+	local tileX = m.margin
+	local revX = m.margin
+	for _, t in ctx.tabs do
+		if not m.slots[t.id] then
+			local b = Instance.new("TextButton")
+			b.Name = "Tab_" .. t.id
+			b.Text = ""
+			b.AutoButtonColor = false
+			b.BorderSizePixel = 0
+			b.BackgroundColor3 = Theme.color.block
+			b.BackgroundTransparency = Theme.alpha.block
+			b.Position = UDim2.fromOffset(tileX, footRow - m.tileH)
+			b.Size = UDim2.fromOffset(m.tileW, m.tileH)
+			Make.corner(b, Theme.radius.md)
+			Make.solid(b)
+			b.Parent = root
+			local iconY = math.floor((m.tileH - m.iconSize - 17) / 2)
+			local icon = iconOf(b, t.icon, m.iconSize)
+			icon.AnchorPoint = Vector2.new(0.5, 0)
+			icon.Position = UDim2.fromOffset(math.floor(m.tileW / 2), iconY)
+			local label = Make.text(b, "Label", Loc.t("garage.tab." .. t.id, nil, t.label), Theme.type.label)
+			label.Position = UDim2.fromOffset(3, iconY + m.iconSize + 2)
+			label.Size = UDim2.fromOffset(m.tileW - 6, 15)
+			label.TextXAlignment = Enum.TextXAlignment.Center
+			label.TextScaled = true
+			local cap = Instance.new("UITextSizeConstraint")
+			cap.MaxTextSize = 13
+			cap.MinTextSize = 8
+			cap.Parent = label
+			table.insert(tiles, { id = t.id, button = b, icon = icon, label = label, glass = Make.glass(b) })
+			b.Activated:Connect(function()
+				if not ctx.busy() then
+					ctx.act.tab(t.id)
+				end
+			end)
+			tileX += m.tileW + m.gap
+			revX = tileX
+		end
+	end
+	local revSlot = Make.frame(root, "RevSlot")
+	revSlot.Position = UDim2.fromOffset(revX, footRow - m.revH)
+	revSlot.Size = UDim2.fromOffset(m.revW, m.revH)
+	local swap = Button.new(root, {
+		text = Loc.t("garage.layout", nil, "LAYOUT"),
+		kind = "quiet",
+		width = m.swapW,
+		height = m.swapH,
+		style = Theme.type.label,
+		onActivated = function()
+			if not ctx.busy() then
+				ctx.act.nextLayout()
+			end
+		end,
+	})
+	swap.root.Name = "Layout"
+	swap.root.Position = UDim2.fromOffset(m.margin, bodyY + 4)
+	if RunService:IsStudio() then
+		-- The owner's chip while the scroll cues are compared.
+		local walk = Button.new(root, {
+			text = "SCROLL",
+			kind = "quiet",
+			width = m.swapW,
+			height = m.swapH,
+			style = Theme.type.label,
+			onActivated = function()
+				if not ctx.busy() then
+					local at = table.find(SCROLLS, cue) or 1
+					Players.LocalPlayer:SetAttribute(SCROLL_ATTRIBUTE, SCROLLS[at % #SCROLLS + 1])
+				end
+			end,
+		})
+		walk.root.Name = "ScrollCue"
+		walk.root.Position = UDim2.fromOffset(m.margin, bodyY + 4 + m.swapH + 4)
+	end
+
+	----------------------------------------------------------------
+	-- The middle: the car's name over it, and the pins round it.
+	----------------------------------------------------------------
+	local stageW = math.max(panelX - m.gap, 0)
+	local stage = Make.frame(root, "Stage")
+	stage.Position = UDim2.fromOffset(0, bodyY)
+	stage.Size = UDim2.fromOffset(stageW, math.max(room.Y - bodyY, 0))
+	local head = Make.frame(root, "Car")
+	head.AnchorPoint = Vector2.new(0.5, 0)
+	head.Position = UDim2.fromOffset(math.floor(stageW / 2), bodyY)
+	head.AutomaticSize = Enum.AutomaticSize.X
+	head.Size = UDim2.fromOffset(0, m.nameH)
+	Make.list(head, false, m.nameGap).VerticalAlignment = Enum.VerticalAlignment.Center
+	local carName = Make.text(head, "Name", "", Theme.type.hero)
+	carName.LayoutOrder = 1
+	carName.AutomaticSize = Enum.AutomaticSize.X
+	carName.Size = UDim2.fromOffset(0, m.nameH)
+	carName.TextSize = m.nameSize
+	carName.TextTruncate = Enum.TextTruncate.None
+	-- Bare lettering over the workshop: a thin dark edge keeps it readable.
+	local nameEdge = Make.stroke(carName, Theme.color.ground, 1.5, 0.35)
+	nameEdge.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	nameEdge.LineJoinMode = Enum.LineJoinMode.Round
+	local chip = Make.frame(head, "Drive", Theme.color.panelHi, 0)
+	chip.LayoutOrder = 2
+	chip.AutomaticSize = Enum.AutomaticSize.X
+	chip.Size = UDim2.fromOffset(0, 22)
+	Make.corner(chip, Theme.radius.sm)
+	Make.pad(chip, 0, 9, 0, 9)
+	local chipText = Make.text(chip, "Text", "", Theme.type.label)
+	chipText.AutomaticSize = Enum.AutomaticSize.X
+	chipText.Size = UDim2.fromScale(0, 1)
+	chipText.TextTruncate = Enum.TextTruncate.None
+
+	-- A pin: its line and the dot on the part under it, the label over
+	-- them. Lines and dots are not in the way of a drag (GarageView.overUi).
+	type Pin = {
+		id: string,
+		slot: Vector2,
+		button: TextButton,
+		block: ImageLabel,
+		icon: ImageLabel,
+		label: TextLabel,
+		scale: UIScale,
+		line: Frame,
+		dot: Frame,
+		on: boolean,
+	}
+	local pins: { Pin } = {}
+	local lean = Make.lean(m.pinH)
+	for _, t in ctx.tabs do
+		local slot = m.slots[t.id]
+		if slot then
+			local line = Make.frame(root, "Line_" .. t.id, Theme.color.gold, m.lineAlpha)
+			line.AnchorPoint = Vector2.new(0.5, 0.5)
+			line.Visible = false
+			line:SetAttribute("PassThrough", true)
+			local dot = Make.frame(root, "Dot_" .. t.id, Theme.color.gold, 0)
+			dot.AnchorPoint = Vector2.new(0.5, 0.5)
+			dot.Size = UDim2.fromOffset(m.dot, m.dot)
+			dot.Visible = false
+			dot:SetAttribute("PassThrough", true)
+			Make.corner(dot, Theme.radius.pill)
+
+			local b = Instance.new("TextButton")
+			b.Name = "Tab_" .. t.id
+			b.Text = ""
+			b.AutoButtonColor = false
+			b.BackgroundTransparency = 1
+			b.AnchorPoint = Vector2.new(0.5, 0.5)
+			b.AutomaticSize = Enum.AutomaticSize.X
+			b.Size = UDim2.fromOffset(0, m.pinHit)
+			b.ZIndex = 2
+			b.Parent = root
+			local block = Make.slant(b, "Block", m.pinH, Theme.color.block, Theme.alpha.block)
+			block.Position = UDim2.fromOffset(0, math.floor((m.pinHit - m.pinH) / 2))
+			block.AutomaticSize = Enum.AutomaticSize.X
+			block.Size = UDim2.fromOffset(0, m.pinH)
+			Make.solid(block)
+			local row = Make.frame(block, "Row")
+			row.AutomaticSize = Enum.AutomaticSize.X
+			row.Size = UDim2.fromOffset(0, m.pinH)
+			Make.list(row, false, m.pinGap).VerticalAlignment = Enum.VerticalAlignment.Center
+			Make.pad(row, 0, lean + m.pinPad, 0, lean + m.pinPad)
+			local icon = iconOf(row, t.icon, m.pinIcon)
+			icon.LayoutOrder = 1
+			local label = Make.text(row, "Label", Loc.t("garage.tab." .. t.id, nil, t.label), Theme.type.label)
+			label.LayoutOrder = 2
+			label.AutomaticSize = Enum.AutomaticSize.X
+			label.Size = UDim2.fromOffset(0, m.pinH)
+			label.TextTruncate = Enum.TextTruncate.None
+			b.Activated:Connect(function()
+				if not ctx.busy() then
+					ctx.act.tab(t.id)
+				end
+			end)
+			table.insert(pins, {
+				id = t.id,
+				slot = slot,
+				button = b,
+				block = block,
+				icon = icon,
+				label = label,
+				scale = Make.scale(b),
+				line = line,
+				dot = dot,
+				on = false,
+			})
+		end
+	end
+
+	-- The labels stand round the car's middle on the screen; each line runs
+	-- from its label's edge to its part as the eye sees it now.
+	local placedAt: Vector2? = nil
+	local spot = ctx.spot
+	local function lay()
+		local origin = root.AbsolutePosition
+		local k = root.AbsoluteSize.X / math.max(room.X, 1)
+		if k <= 0 then
+			return
+		end
+		local seen = if spot then spot("middle") else nil
+		local mid = if seen then (seen - origin) / k else Vector2.new(stageW / 2, bodyY + (room.Y - bodyY) / 2)
+		local at = Vector2.new(math.floor(mid.X + 0.5), math.floor(mid.Y + 0.5))
+		if at ~= placedAt then
+			placedAt = at
+			for _, pin in pins do
+				pin.button.Position = UDim2.fromOffset(at.X + pin.slot.X, at.Y + pin.slot.Y)
+			end
+			head.Position = UDim2.fromOffset(at.X, bodyY)
+		end
+		for _, pin in pins do
+			local part = if spot then spot(pin.id) else nil
+			local shown = false
+			if part then
+				local to = (part - origin) / k
+				local from = at + pin.slot
+				local d = to - from
+				-- From the label's edge, not its middle.
+				local grown = pin.scale.Scale
+				local hw = pin.block.AbsoluteSize.X / k / 2
+				local hh = m.pinH * grown / 2
+				local t = math.min(if d.X ~= 0 then hw / math.abs(d.X) else math.huge, if d.Y ~= 0 then hh / math.abs(d.Y) else math.huge)
+				local inStage = to.X > 0 and to.X < stageW and to.Y > bodyY and to.Y < room.Y
+				-- Its part on its label's side of the car's middle.
+				local side = if math.abs(pin.slot.X) > 40 then math.sign(pin.slot.X) else 0
+				local sameSide = side == 0 or (to.X - at.X) * side > -m.cross
+				if t < 1 and inStage and sameSide and d.Magnitude * (1 - t) <= m.reach then
+					local a = from + d * t
+					local run = to - a
+					pin.line.Position = UDim2.fromOffset((a.X + to.X) / 2, (a.Y + to.Y) / 2)
+					pin.line.Size = UDim2.fromOffset(run.Magnitude, m.line)
+					pin.line.Rotation = math.deg(math.atan2(run.Y, run.X))
+					pin.dot.Position = UDim2.fromOffset(to.X, to.Y)
+					shown = true
+				end
+			end
+			pin.line.Visible = shown
+			pin.dot.Visible = shown
+		end
+	end
+	local stepping = RunService.RenderStepped:Connect(lay)
+
+	----------------------------------------------------------------
+	-- Filling and painting.
+	----------------------------------------------------------------
+	type Shown = { entry: Types.Entry, card: ItemCard.Card }
+	local shown: { Shown } = {}
+	local byKey: { [string]: Shown } = {}
+	local ring: string? = nil
+	local cols = 2
+
+	local function fill()
+		for _, c in grid:GetChildren() do
+			if c:IsA("GuiObject") then
+				c:Destroy()
+			end
+		end
+		table.clear(shown)
+		table.clear(byKey)
+		ring = nil
+		grid.CanvasPosition = Vector2.zero
+
+		local old = subs
+		if old then
+			old.root:Destroy()
+			subs = nil
+		end
+		local defs = ctx.views()
+		if #defs > 1 then
+			local bar = TabBar.new(subHolder, {
+				vertical = false,
+				width = math.floor((innerW - 4 * (#defs - 1)) / #defs),
+				height = m.subH,
+				gap = 4,
+				onPick = function(id: string)
+					if not ctx.busy() then
+						ctx.act.view(id)
+					end
+				end,
+			})
+			local subTabs: { TabBar.Tab } = {}
+			for _, d in defs do
+				table.insert(subTabs, { id = d.id, label = Loc.t("garage.view." .. d.id, nil, d.label) })
+			end
+			bar.set(subTabs)
+			subs = bar
+		end
+		local hasShop = #defs <= 1 and ctx.extra() == "shop"
+		shop.root.Visible = hasShop
+		local noted = #defs <= 1 and not hasShop and (ctx.note() or "") ~= ""
+		note.Visible = noted
+		note.Size = UDim2.fromOffset(innerW - 8, m.subH)
+
+		-- With nothing on the head's row (MY CARS) the cards take it.
+		local entries = ctx.entries()
+		local first = entries[1]
+		-- A banner's card (a plate, a sun strip) or a car's: one across.
+		local wide = first ~= nil and (first.shape == "wide" or first.shape == "car")
+		cols = if wide then 1 else 2
+		-- More than the two rows in sight: the cue takes its room.
+		local over = #entries > 2 * cols
+		local gridY = m.pad + (if #defs > 1 or hasShop or noted then m.subH + m.pad else 0)
+		local gridH = footY - m.pad - gridY - (if over and cue == "arrow" then m.moreH else 0)
+		local gridW = innerW - (if over and cue == "bar" then m.barW + m.barGap else 0)
+		grid.Position = UDim2.fromOffset(m.pad - inset, gridY - inset)
+		grid.Size = UDim2.fromOffset(gridW + 2 * inset, gridH + 2 * inset)
+		local cardH = if over and cue == "peek" then math.floor((gridH - 2 * m.cardGap) / (2 + m.peek)) else math.floor((gridH - m.cardGap) / 2)
+		fade.Position = UDim2.fromOffset(1, gridY + gridH + inset - m.fadeH)
+		fade.Size = UDim2.fromOffset(panelW - 2, m.fadeH)
+		more.Position = UDim2.fromOffset(0, gridY + gridH)
+		more.Size = UDim2.fromOffset(panelW, m.moreH + m.pad)
+		track.Position = UDim2.fromOffset(panelW - m.pad - m.barW, gridY)
+		track.Size = UDim2.fromOffset(m.barW, gridH)
+		local cw = math.floor((gridW - m.cardGap * (cols - 1)) / cols)
+		cells.CellSize = UDim2.fromOffset(cw, cardH)
+		for i, e in entries do
+			local card = ItemCard.new(grid, {
+				width = cw,
+				height = cardH,
+				name = e.name,
+				tier = tierOf(e),
+				draw = e.draw,
+				round = e.shape == "swatch",
+				wide = e.shape == "wide" or e.shape == "car",
+				big = e.shape == "car",
+				still = true,
+			})
+			card.root.Name = "Item_" .. e.key
+			card.root.LayoutOrder = i
+			local item: Shown = { entry = e, card = card }
+			table.insert(shown, item)
+			byKey[e.key] = item
+			ctx.tap(card.root, grid, function()
+				ctx.act.entry(e)
+			end, card.press)
+		end
+		paintMore()
+	end
+
+	local function refresh()
+		local tab = ctx.tab()
+		for _, t in tiles do
+			local on = t.id == tab
+			t.button.BackgroundColor3 = if on then Theme.color.text else Theme.color.block
+			t.button.BackgroundTransparency = if on then 0 else Theme.alpha.block
+			t.glass.Enabled = not on
+			t.icon.ImageColor3 = if on then Theme.color.ink else Theme.color.text
+			t.label.TextColor3 = if on then Theme.color.ink else Theme.color.text
+		end
+		for _, pin in pins do
+			local on = pin.id == tab
+			pin.block.ImageColor3 = if on then Theme.color.text else Theme.color.block
+			pin.block.ImageTransparency = if on then 0 else Theme.alpha.block
+			pin.icon.ImageColor3 = if on then Theme.color.ink else Theme.color.text
+			pin.label.TextColor3 = if on then Theme.color.ink else Theme.color.text
+			pin.button.ZIndex = if on then 3 else 2
+			if on ~= pin.on then
+				pin.on = on
+				Motion.play(pin.scale, Theme.motion.pick, { Scale = if on then m.pick else 1 })
+			end
+		end
+		local bar = subs
+		if bar then
+			bar.pick(ctx.view())
+		end
+		note.Text = ctx.note() or ""
+		for _, item in shown do
+			local st = ctx.stateOf(item.entry)
+			local kind: ItemCard.WordKind = "none"
+			local w = st.word
+			if st.kind == "oncar" then
+				kind, w = "yours", Loc.t("state.onCar")
+			elseif st.kind == "owned" then
+				-- A car's "DRIVING" comes ready-worded; an item's is OWNED.
+				kind = "yours"
+				w = if item.entry.slot == nil then (string.gsub(st.word, "^✓%s*", "")) else Loc.t("state.owned")
+			elseif st.kind == "price" then
+				kind = "price"
+			elseif st.kind == "robux" then
+				kind = "other"
+			elseif st.kind == "note" then
+				kind = "note"
+			end
+			item.card.set({ picked = st.chosen, disabled = st.disabled, word = w, wordKind = kind })
+		end
+
+		local f = ctx.foot()
+		local a = f.action
+		action.root.Visible = a ~= "none"
+		if a == "buy" then
+			action.setKind("primary")
+			action.setEnabled(true)
+			action.setText(f.label or `{Loc.t("action.buy")}  {Make.money(f.price)}`)
+		elseif a == "drive" then
+			action.setKind("primary")
+			action.setEnabled(true)
+			action.setText(f.label or Loc.t("action.drive"))
+		else
+			action.setKind("secondary")
+			action.setEnabled(false)
+			action.setText(f.label or Loc.t("action.onCar"))
+		end
+		-- What is showing: its name, and its price while it is to be bought.
+		local priced = a == "buy" and f.price > 0
+		footName.Text = string.upper(f.name)
+		footName.Position = UDim2.fromOffset(m.pad + 2, footY + (if priced then math.floor(m.footH / 2) - 17 else math.floor((m.footH - 16) / 2)))
+		priceRow.Visible = priced
+		priceRow.Position = UDim2.fromOffset(m.pad + 2, footY + math.floor(m.footH / 2) + 1)
+		price.Text = Make.money(f.price)
+
+		carName.Text = string.upper(ctx.carName())
+		local drive = ctx.carDrive()
+		chip.Visible = drive ~= ""
+		chipText.Text = drive
+	end
+
+	local function reveal(item: Shown)
+		local c = item.card.root
+		local at = c.AbsolutePosition.Y - grid.AbsolutePosition.Y + grid.CanvasPosition.Y
+		local h = c.AbsoluteSize.Y
+		local win = grid.AbsoluteSize.Y
+		local pos = grid.CanvasPosition.Y
+		if at < pos then
+			Motion.play(grid, Theme.motion.panel, { CanvasPosition = Vector2.new(0, math.max(at - inset * s, 0)) })
+		elseif at + h > pos + win then
+			Motion.play(grid, Theme.motion.panel, { CanvasPosition = Vector2.new(0, at + h - win + inset * s) })
+		end
+	end
+
+	-- Coming in: the panel from its side, the title from its, the name from
+	-- above, the foot's pieces from below. The pins are simply there.
+	local function intro(switch: boolean)
+		if switch then
+			return
+		end
+		Motion.arrive(title, Vector2.new(-Theme.slide, 0))
+		Motion.arrive(swap.root, Vector2.new(-Theme.slide, 0))
+		Motion.arrive(panel, Vector2.new(Theme.slide, 0))
+		Motion.arrive(cash.root, Vector2.new(Theme.slide, 0))
+		for _, t in tiles do
+			Motion.arrive(t.button, Vector2.new(0, Theme.slide))
+		end
+		Motion.arrive(revSlot, Vector2.new(0, Theme.slide))
+	end
+
+	return {
+		root = root,
+		stage = stage,
+		revSlot = revSlot,
+		scale = s,
+		-- A toast sits under the car's name.
+		barFoot = bodyY + m.nameH + 6,
+		setCash = cash.set,
+		fill = fill,
+		refresh = refresh,
+		pop = function(key: string)
+			local item = byKey[key]
+			if item then
+				item.card.pop()
+			end
+		end,
+		cols = function(): number
+			return cols
+		end,
+		focus = function(key: string?, quiet: boolean?)
+			local old = if ring then byKey[ring] else nil
+			if old then
+				old.card.focus(false)
+			end
+			ring = nil
+			local item = if key then byKey[key] else nil
+			if item then
+				if not quiet then
+					ring = key
+					item.card.focus(true)
+				end
+				reveal(item)
+			end
+		end,
+		destroy = function()
+			stepping:Disconnect()
+			root:Destroy()
+		end,
+		intro = intro,
+		outro = function(): number
+			return 0
+		end,
+	}
+end
+
 Garage.layout = {
 	id = "sunset",
 	name = "SUNSET",
@@ -1614,6 +2430,11 @@ Garage.thumbs = {
 	id = "sunsetThumbs",
 	name = "SUNSET THUMBS",
 	build = buildThumbs,
+} :: Types.Layout
+Garage.pins = {
+	id = "sunsetPins",
+	name = "SUNSET PINS",
+	build = buildPins,
 } :: Types.Layout
 
 return Garage
