@@ -2040,17 +2040,60 @@ tap anywhere on the panel but BUY SET.
   edge, 1024 x 632 leaning 85; and the dark behind the list and along the
   foot as one white picture to tint (`tools/concepts/panel_shade.swift`,
   whose shares are `OPEN`'s: keep the two agreeing).
-- **The move** is one, shared by every piece (`OPEN.seconds` 0.5, quint out):
-  the window on the panel grows downward, a hairline at its lower edge; the
-  panel's painting starts `artRise` higher, where the banner's car is, so the
-  car slides down instead of jumping; the banner's own picture gives way in
-  the first `fade`; the names come in over the last of it. It was 0.32 with
-  each piece on its own until the owner's "make the animation/transition
-  smoother, also the text/style needs to match more of the refference", which
-  also took the names from 0.062 to 0.082 of the panel's height, the discs
-  from 0.125 to 0.137, the price's row from 0.105 to 0.125, and gave BUY SET
-  the reference's sand falling to orange (`OPEN.buyFace`). Reduce Motion: at
-  once. Opened, the panel does not dip under a finger. `StoreRate` slows it.
+- **The move** is one, shared by every piece (`OPEN.seconds` 0.4, cubic out,
+  `glide`): the window on the panel grows downward; the panel's painting
+  starts `artRise` higher, where the banner's car is, so the car slides down
+  instead of jumping; the banner's own picture gives way in the first `fade`;
+  the names come in from `namesFrom` of it. It was 0.32 with each piece on its
+  own until the owner's "make the animation/transition smoother, also the
+  text/style needs to match more of the refference", which also took the
+  names from 0.062 to 0.082 of the panel's height, the discs from 0.125 to
+  0.137, the price's row from 0.105 to 0.125, and gave BUY SET the
+  reference's sand falling to orange (`OPEN.buyFace`). Reduce Motion: at
+  once. `StoreRate` slows it.
+- **Its edges** (the owner, 2026-11-19, of the 0.5 s quint build: "the edges
+  ... during the animation also it lags a bit", "generally edges alignment
+  needs to be improved", "some golden edge leak happens"). What each was and
+  how it stands now, so the next slanted piece does not repeat it:
+  - *Blocks in a slanted shape's corners lean as that shape does.* The clock's
+    tab, the price's block and BUY SET were the 13 degree block every screen
+    wears, set 2 or 3 px inside a banner whose sides lean 7.6: a wedge of the
+    banner showed between the two (BUY SET stood 3 px from the panel's side at
+    its top, 8 at its foot). They are `Make.chip`'s now
+    (`tools/concepts/chip.swift`: the banner's lean, each corner its own
+    radius): the tab is the banner's upper left corner and the block its
+    lower left, flush, under the banner's outline, which is drawn over them;
+    BUY SET (`Button`'s `banner`) stands `OPEN.buyGap` 3 px inside the panel's
+    side, its foot and the band's top alike. A block is placed a pixel in,
+    never out: the outline covers a gap, not a spill.
+  - *The moving edge is the panel's real foot.* Both sides lean alike, so the
+    panel's foot (its lower edge and both rounded corners) is the same shape
+    at any height: the lowest `OPEN.foot` of the outline is a piece of its own
+    (`Foot`, a crop of the outline's picture) that is the banner's foot shut,
+    the panel's opened, and rides the window's lower edge between. Before, a
+    straight hairline short of both sides moved over the window's square cut
+    while the banner's own foot faded where it stood.
+  - *A slanted picture slides along its slant.* The panel's painting waited
+    `artRise` straight up, so its slanted side stood 4 px left of the banner's
+    at every height: a stripe of the painting's sand down the banner's left
+    side until it had come down (the "golden edge leak"). It waits up along
+    the slant now. And it is two copies: one still, where it ends, and one
+    that slides in a window starting under the top corners (`OPEN.artTop`),
+    because one picture sliding under the window's straight top showed a
+    square 3 px tip past each rounded corner.
+  - *One outline colour where two outlines stand.* The panel's outline was
+    gold for 0.6 of its own height, past the banner's foot, so the banner's
+    lower left turned gold the moment the panel's outline took over. It is
+    gold as far down as the banner's own is (`EDGE_GOLD`) and plain below.
+  - *The lag was the curve, not the frame rate:* 60 frames a second through
+    the move before and after (16.7 ms a frame, none over 18 while it moves).
+    Quint out over 0.5 s spent its last 220 ms moving the edge under a pixel
+    a frame, a crawl in whole-pixel steps (nine frames for the last 12 px);
+    cubic out over 0.4 s moves 156 px in 21 frames with four at a pixel or
+    less. And the banner no longer dips under the finger that opens it: the
+    dip shrank it for the press and its spring back overshot while the panel
+    was already opening, so every edge moved twice. Its answer to a tap is
+    the opening (a banner that opens a sheet still dips).
 - **Measured on the emulated phone:** the banner 434 x 127, the panel 458 x
   282 (its foot 24 left of the banner's), BUY SET 137 x 44, the tab 84 x 20.
 - **The LocalPlayer attribute `StoreSet`** = "sheet" brings back the sheet.
@@ -2065,8 +2108,8 @@ tap anywhere on the panel but BUY SET.
   Reduce Motion.
   The third disc keeps the sun strip's own art, its word on amber, where the
   reference drew a plain strip on a dark disc.
-- Captures: `emu/built_store_set_open.jpg`, `emu/built_store_set_opening.jpg`
-  (a third of the way, slowed).
+- Captures: `emu/built_store_set_shut.jpg`, `emu/built_store_set_opening.jpg`
+  (part of the way, slowed), `emu/built_store_set_open.jpg`.
 
 **The tap opens today's case there and then**, in its own room (`Daily.open`,
 called by `Menu/Today`'s `goCase`), and COLLECT comes back to TODAY. The owner,

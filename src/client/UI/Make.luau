@@ -120,6 +120,24 @@ Make.art = {
 	todayBannerEdge = "rbxassetid://106256684609390",
 	todayBannerSize = Vector2.new(1024, 298),
 	todayBannerLean = 40,
+	-- Blocks that lean as that banner does (tools/concepts/chip.swift; the
+	-- slanted block every other screen wears leans 13 degrees against the
+	-- banner's 7.6, which left a wedge between a block in the banner's corner
+	-- and the banner's own side: the owner, 2026-11-19, "generally edges
+	-- alignment needs to be improved"). `price` has the banner's own lower
+	-- left corner and `clock` its upper left, each for a block that share of
+	-- the banner's height (the corner's radius is drawn for it), their sides
+	-- on the banner's edges square; `button` is a button on the opened
+	-- panel, its sides parallel to the panel's. 512 x 256 each.
+	chipPrice = "rbxassetid://126677040604611",
+	chipPriceSlice = Rect.new(104, 127, 462, 129),
+	chipPriceShare = 0.21,
+	chipClock = "rbxassetid://120322327429248",
+	chipClockSlice = Rect.new(120, 127, 462, 129),
+	chipClockShare = 0.165,
+	chipButton = "rbxassetid://134548882224765",
+	chipButtonSlice = Rect.new(60, 127, 452, 129),
+	chipHeight = 256,
 	-- "stage": that banner opened by a tap (the owner's pick of 2026-11-19,
 	-- concept store8/set_c): the same slant carried on down to the foot of
 	-- the page's left side, so it leans further over its greater height. Its
@@ -451,6 +469,25 @@ function Make.slant(parent: Instance?, name: string, height: number, color: Colo
 	i.SliceScale = height / Make.art.slantHeight
 	Make.sheen(i)
 	return i
+end
+
+-- A block that leans as the store's banner does (Make.art.chip*), tinted:
+-- `which` its corner of the banner, or a button on the banner's panel. No
+-- finish of its own. Its side is `Make.bannerLean(height)` right of its
+-- foot's.
+function Make.chip(parent: Instance?, name: string, which: "price" | "clock" | "button", height: number, color: Color3, transparency: number?): ImageLabel
+	local art = Make.art
+	local i = Make.image(parent, name, if which == "price" then art.chipPrice elseif which == "clock" then art.chipClock else art.chipButton, color, transparency)
+	i.ScaleType = Enum.ScaleType.Slice
+	i.SliceCenter = if which == "price" then art.chipPriceSlice elseif which == "clock" then art.chipClockSlice else art.chipButtonSlice
+	i.SliceScale = height / art.chipHeight
+	return i
+end
+
+-- How far the banner's slant leans over this height (not rounded: a block
+-- placed by it must meet the banner's side).
+function Make.bannerLean(height: number): number
+	return height * Make.art.todayBannerLean / Make.art.todayBannerSize.Y
 end
 
 -- The slanted shape large: a panel's or a card's ground (`edge`: its

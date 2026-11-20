@@ -35,6 +35,9 @@ export type Props = {
 	-- (Make.fall), and when off still orange, faded, its words too, so it
 	-- reads as the action to come. Only while it is primary.
 	face: { top: Color3, foot: Color3 }?,
+	-- Its sides parallel to the store's banner (Make.chip's "button"), for a
+	-- button that stands on that banner's panel.
+	banner: boolean?,
 }
 export type Button = {
 	root: ImageButton,
@@ -86,7 +89,11 @@ function Button.new(parent: Instance, props: Props): Button
 	b.AutoButtonColor = false
 	b.BackgroundTransparency = 1
 	b.ScaleType = Enum.ScaleType.Slice
-	if props.round then
+	if props.banner then
+		b.Image = Make.art.chipButton
+		b.SliceCenter = Make.art.chipButtonSlice
+		b.SliceScale = props.height / Make.art.chipHeight
+	elseif props.round then
 		b.Image = Make.art.round
 		b.SliceCenter = Make.art.roundSlice
 		b.SliceScale = props.height / Make.art.panelHeight

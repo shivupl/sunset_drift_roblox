@@ -249,20 +249,34 @@ local OPEN = {
 	-- The lower edge coming down and the drops going, seconds; the banner's
 	-- own picture giving way to the panel's. (0.32 and 0.18 at first, each
 	-- piece on its own: the owner, 2026-11-19, "make the animation/transition
-	-- smoother". Now one longer move that every piece shares, fast off the
-	-- tap and long in settling.)
-	seconds = 0.5,
-	fade = 0.24,
+	-- smoother". Then one 0.5 s move that every piece shares, on a quint
+	-- curve; of that, "it lags a bit": measured at a steady 60 frames a
+	-- second, so the lag was the curve, whose last 220 ms moved the edge
+	-- under a pixel a frame, a crawl in whole-pixel steps. A cubic curve over
+	-- 0.4 s crawls for 90 ms. The curve is `glide`'s.)
+	seconds = 0.4,
+	fade = 0.2,
 	-- The panel's picture has its car lower than the banner's: it starts
 	-- this far up, where the banner's car is, and comes down with the edge,
 	-- so the car slides instead of jumping.
 	artRise = 0.099,
+	-- The strip along the panel's top that does not slide: its rounded
+	-- corners (13 of 632) and a little more.
+	artTop = 16 / 632,
 	-- The names come in over the last of the move (from this share of it),
 	-- and go in the first of it shutting.
-	namesFrom = 0.35,
+	namesFrom = 0.2,
 	listTop = 0.235,
 	listFoot = 0.815,
 	footTop = 0.83,
+	-- The outline's foot: the lowest strip of the panel's outline (its lower
+	-- edge and both rounded corners), of the panel's height. It is a piece of
+	-- its own that rides the lower edge down, so the moving edge is the
+	-- panel's real foot.
+	foot = 40 / 632,
+	-- BUY SET stands this far inside the panel's side, its foot and the
+	-- band's top, pixels.
+	buyGap = 3,
 	-- A part's disc, its middle from the panel's left (of the width), and
 	-- where its name starts and how tall its letters are.
 	-- (The type and the discs measured against the reference again after the
@@ -306,7 +320,7 @@ local function glide(o: Instance, seconds: number, goal: { [string]: any })
 		end
 		return
 	end
-	TweenService:Create(o, TweenInfo.new(seconds, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), goal):Play()
+	TweenService:Create(o, TweenInfo.new(seconds, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out), goal):Play()
 end
 
 local function kindOf(w: Word): ItemCard.WordKind
@@ -541,6 +555,9 @@ end
 -- What a banner that opens is told: how tall it stands opened, the set's
 -- parts for its list, BUY SET's press, and what makes a control on it take
 -- its own taps (else the banner under it would take them and shut).
+-- The banner's outline is gold along its top and the plain hairline from
+-- this share of its height down.
+local EDGE_GOLD = 0.6
 type Opens = { height: number, items: { Part }, buy: () -> (), own: (o: GuiObject) -> () }
 -- `hit` is what a tap on the banner lands on (the banner, or the whole panel
 -- once opened); `open` opens or shuts it over `seconds`.
@@ -558,6 +575,9 @@ local function setBanner(root: Frame, h: Hero, b: Box, opens: Opens?): SetPiece
 	local PH = if opens then opens.height else b.h
 	local dx = math.floor(leanPx * PH / b.h - leanPx + 0.5)
 	local PW = b.w + dx
+	-- The outline's foot is a piece of its own while the banner can open
+	-- (OPEN.foot): this tall.
+	local footH = if opens then math.floor(PH * OPEN.foot + 0.5) else 0
 	-- Everything stands in the panel's box; the banner is its top right part.
 	-- (The box turns about the banner's middle, so the banner dips under a
 	-- finger where it stands.)
@@ -584,19 +604,31 @@ local function setBanner(root: Frame, h: Hero, b: Box, opens: Opens?): SetPiece
 		})
 		fade.Parent = image
 	end
-	-- An outline gold along its top, the plain hairline below.
-	local function edged(image: ImageLabel): UIGradient
+	-- An outline gold along its top, the plain hairline from `plainFrom` of
+	-- its height down.
+	local function edged(image: ImageLabel, plainFrom: number): UIGradient
 		local run = Instance.new("UIGradient")
 		run.Rotation = 90
 		run.Color = ColorSequence.new({
 			ColorSequenceKeypoint.new(0, Theme.color.gold),
-			ColorSequenceKeypoint.new(0.6, Theme.color.line),
+			ColorSequenceKeypoint.new(plainFrom, Theme.color.line),
 			ColorSequenceKeypoint.new(1, Theme.color.line),
 		})
 		run.Parent = image
 		return run
 	end
 
+	-- Where the panel's picture waits, risen (OPEN.artRise): up along the
+	-- slant, not straight up. (Straight up, its slanted side stood 4 px left
+	-- of the banner's at every height, a stripe of the painting's sand down
+	-- the banner's left side until the picture had come down: the owner,
+	-- 2026-11-19, "some golden edge leak happens".)
+	local artUp = math.floor(PH * OPEN.artRise)
+	-- (It slides in a window of its own that starts under the panel's top
+	-- corners, this far down: its places are in that window.)
+	local artTop = math.ceil(PH * OPEN.artTop)
+	local artRisen = UDim2.fromOffset(math.floor(artUp * (dx + leanPx) / PH + 0.5), -artUp - artTop)
+	local artHome = UDim2.fromOffset(0, -artTop)
 	-- The opened panel, under the banner: a window on it that grows downward.
 	local window: Frame? = nil
 	local openArt: ImageLabel? = nil
@@ -613,8 +645,18 @@ local function setBanner(root: Frame, h: Hero, b: Box, opens: Opens?): SetPiece
 			i.Size = UDim2.fromOffset(PW, PH)
 			return i
 		end
-		local painting = layer("Art", Make.art.todaySet)
-		painting.Position = UDim2.fromOffset(0, -math.floor(PH * OPEN.artRise))
+		-- The picture stands still where it ends; what slides is a second
+		-- copy over it, seen only below the top corners. (One picture sliding
+		-- under the window's straight top edge showed a square corner past
+		-- each of the banner's rounded ones, a 3 px tip, until it settled.)
+		layer("Art", Make.art.todaySet)
+		local below = Make.frame(w, "Slide")
+		below.Position = UDim2.fromOffset(0, artTop)
+		below.Size = UDim2.fromOffset(PW, PH - artTop)
+		below.ClipsDescendants = true
+		local painting = Make.image(below, "Art", Make.art.todaySet)
+		painting.Size = UDim2.fromOffset(PW, PH)
+		painting.Position = artRisen
 		openArt = painting
 		washed(layer("Wash", Make.art.todaySetMask, washColor))
 		layer("Shade", Make.art.todaySetShade, Theme.color.ground)
@@ -632,24 +674,40 @@ local function setBanner(root: Frame, h: Hero, b: Box, opens: Opens?): SetPiece
 			})
 			out.Parent = line
 		end
-		edged(layer("Edge", Make.art.todaySetEdge))
-		-- BUY SET: at the far end of the foot's band, inside the panel's
-		-- slanted side.
+		-- (Its outline less the foot, which rides the lower edge.)
+		local outline = layer("Edge", Make.art.todaySetEdge)
+		outline.Size = UDim2.fromOffset(PW, PH - footH)
+		outline.ImageRectSize = Vector2.new(Make.art.todaySetSize.X, Make.art.todaySetSize.Y * (1 - footH / PH))
+		-- (Gold as far down as the banner's own outline is and no further,
+		-- so the two are one colour wherever both stand. Its gold ran 0.6 of
+		-- the panel's height, past the banner's foot: as the panel's outline
+		-- took over, the banner's lower left turned gold beside a plain foot,
+		-- the owner, 2026-11-19, "some golden edge leak happens".)
+		edged(outline, EDGE_GOLD * (b.h - footH) / (PH - footH))
+		-- BUY SET: at the far end of the foot's band, its sides parallel to
+		-- the panel's and the same distance inside its side, its foot and the
+		-- band's top. (It leaned 13 degrees as every other button does, the
+		-- panel 7.6: 3 px from the panel's side at its top, 8 at its foot.)
+		local gap = OPEN.buyGap
 		local bandH = PH - math.floor(PH * OPEN.footTop)
-		local buyH = math.max(OPEN.buyMin, bandH - 6)
+		local buyH = math.max(OPEN.buyMin, bandH - 2 * gap)
 		local buyW = math.floor(PW * OPEN.buyW)
+		local buyTop = PH - gap - buyH
+		-- (The panel's right side at the button's top.)
+		local sideAt = PW - (dx + leanPx) * buyTop / PH
 		local button = Button.new(w, {
 			text = "BUY SET",
 			kind = "primary",
 			width = buyW,
 			height = buyH,
-			style = { font = Theme.type.button.font, size = math.min(math.floor(buyH * OPEN.buyWord), math.floor((buyW - 2 * Make.lean(buyH) - 8) / (7 * EM))) },
+			style = { font = Theme.type.button.font, size = math.min(math.floor(buyH * OPEN.buyWord), math.floor((buyW - 2 * Make.bannerLean(buyH) - 8) / (7 * EM))) },
 			face = OPEN.buyFace,
+			banner = true,
 			sound = "",
 			onActivated = opens.buy,
 		})
 		button.root.Name = "Buy"
-		button.root.Position = UDim2.fromOffset(b.w - math.floor(leanPx) + 3 - buyW, PH - 3 - buyH)
+		button.root.Position = UDim2.fromOffset(math.floor(sideAt - gap - buyW), buyTop)
 		opens.own(button.root)
 		buy = button
 	end
@@ -664,26 +722,37 @@ local function setBanner(root: Frame, h: Hero, b: Box, opens: Opens?): SetPiece
 	local wash = Make.image(card, "Wash", Make.art.todayBannerMask, washColor)
 	wash.Size = UDim2.fromScale(1, 1)
 	washed(wash)
+	-- (Over the two blocks in its corners, whose outer sides are its own.
+	-- Less its foot while it can open: the panel's foot piece is that.)
 	local edge = Make.image(card, "Edge", Make.art.todayBannerEdge)
-	edge.Size = UDim2.fromScale(1, 1)
-	local run = edged(edge)
+	edge.Size = UDim2.fromScale(1, 1 - footH / b.h)
+	edge.ImageRectSize = Vector2.new(Make.art.todayBannerSize.X, Make.art.todayBannerSize.Y * (1 - footH / b.h))
+	edge.ZIndex = 2
+	local run = edged(edge, EDGE_GOLD)
 	local pad = math.floor(b.h * 0.1)
 
-	-- The time left: a dark tab in the top corner.
-	local tabH = math.max(20, math.floor(b.h * 0.165))
+	-- The time left: a dark tab that is the banner's top corner. (It and the
+	-- price's block were the 13 degree block every screen wears, set 2 or 3
+	-- px inside the banner, whose side leans 7.6: a wedge of the banner
+	-- showed between the two, the owner, 2026-11-19, of both, "generally
+	-- edges alignment needs to be improved". Now Make.chip's: the banner's
+	-- lean, its own corner, flush under its outline. A block is placed a
+	-- pixel in, never out: the outline covers a gap, not a spill.)
+	local tabH = math.max(20, math.floor(b.h * Make.art.chipClockShare))
 	local tab = Make.frame(card, "Clock")
 	tab.AutomaticSize = Enum.AutomaticSize.X
-	tab.Position = UDim2.fromOffset(leanAt(0) - 2, 1)
+	tab.Position = UDim2.fromOffset(math.ceil(leanPx - Make.bannerLean(tabH)), 0)
 	tab.Size = UDim2.fromOffset(0, tabH)
-	local tabBack = Make.slant(tab, "Back", tabH, Theme.color.block, Theme.alpha.block)
+	local tabBack = Make.chip(tab, "Back", "clock", tabH, Theme.color.block, Theme.alpha.block)
 	tabBack.Size = UDim2.fromScale(1, 1)
-	local tabLean = Make.lean(tabH)
+	Make.sheen(tabBack)
+	local tabLean = math.ceil(Make.bannerLean(tabH))
 	-- (The padding is on a row of its own: on the tab it would move the
 	-- tab's back too.)
 	local tabRow = Make.frame(tab, "Row")
 	tabRow.AutomaticSize = Enum.AutomaticSize.X
 	tabRow.Size = UDim2.fromOffset(0, tabH)
-	Make.pad(tabRow, 0, tabLean + 8, 0, tabLean + 8)
+	Make.pad(tabRow, 0, tabLean + 10, 0, tabLean + 10)
 	local clock = Make.text(tabRow, "Text", "", Theme.type.label)
 	clock.TextSize = math.max(11, math.floor(tabH * 0.52))
 	clock.AutomaticSize = Enum.AutomaticSize.X
@@ -708,23 +777,26 @@ local function setBanner(root: Frame, h: Hero, b: Box, opens: Opens?): SetPiece
 	local ballsY = math.floor(b.h * 0.59)
 	local discs = balls(card, h.parts, leanAt(ballsY) + pad - 2, ballsY, d, false)
 
-	-- The price, on a dark slanted block along the foot.
-	local priceH = math.floor(b.h * 0.21)
+	-- The price, on a dark block that is the banner's lower corner.
+	local priceH = math.floor(b.h * Make.art.chipPriceShare)
 	local block = Make.frame(card, "PriceBlock")
 	block.AutomaticSize = Enum.AutomaticSize.X
 	block.AnchorPoint = Vector2.new(0, 1)
-	block.Position = UDim2.new(0, 3, 1, -3)
+	block.Position = UDim2.fromScale(0, 1)
 	block.Size = UDim2.fromOffset(0, priceH)
-	local blockBack = Make.slant(block, "Back", priceH, Theme.color.block, Theme.alpha.block)
+	local blockBack = Make.chip(block, "Back", "price", priceH, Theme.color.block, Theme.alpha.block)
 	blockBack.Size = UDim2.fromScale(1, 1)
-	local blockLean = Make.lean(priceH)
+	Make.sheen(blockBack)
+	local blockLean = math.ceil(Make.bannerLean(priceH))
 	local row, paintRow = priceRow(block, priceH, h.off, false)
-	Make.pad(row, 0, blockLean + 10, 0, blockLean + pad - 3)
+	-- (Its words start under the balls' leading side.)
+	Make.pad(row, 0, blockLean + 10, 0, pad + 2)
 
 	-- Opening: the balls go to their rows down the panel's leading side, a
 	-- name beside each; the price to the foot's band; the banner's picture
 	-- gives way to the panel's as the window on that grows.
 	local open: ((on: boolean, seconds: number) -> ())? = nil
+	local footPiece: ImageLabel? = nil
 	local w = window
 	if opens and w then
 		local n = math.max(#opens.items, 1)
@@ -735,15 +807,21 @@ local function setBanner(root: Frame, h: Hero, b: Box, opens: Opens?): SetPiece
 		-- A part's own picture, and the dark disc behind it, over its ball.
 		local pictures: { { back: Frame, image: ImageLabel } } = {}
 		local sheens: { Frame } = {}
-		-- The window's lower edge, a hairline between the panel's two slanted
-		-- sides while it moves (the panel's own outline has its foot's).
-		local fullLean = dx + leanPx
-		local lip = Make.frame(holder, "Lip", Theme.color.gold, 1)
-		local function lipAt(y: number): (UDim2, UDim2)
-			local left = fullLean * (1 - y / PH) + 6
-			local right = PW - fullLean * y / PH - 6
-			return UDim2.fromOffset(math.floor(left), math.floor(y) - 1), UDim2.fromOffset(math.floor(right - left), 1)
-		end
+		-- The outline's foot: the panel's lower edge and both its rounded
+		-- corners, one piece that is the banner's foot shut and the panel's
+		-- opened and rides the window's lower edge between the two (both
+		-- sides lean alike, so the foot is the same shape at any height: it
+		-- only shifts along the slant). The moving edge was a straight
+		-- hairline short of both sides, over the window's square cut, while
+		-- the banner's own foot faded where it stood: the owner, 2026-11-19,
+		-- of "the edges ... during the animation".
+		local foot = Make.image(holder, "Foot", Make.art.todaySetEdge, Theme.color.line)
+		foot.Size = UDim2.fromOffset(PW, footH)
+		foot.ImageRectSize = Vector2.new(Make.art.todaySetSize.X, Make.art.todaySetSize.Y * footH / PH)
+		foot.ImageRectOffset = Vector2.new(0, Make.art.todaySetSize.Y * (1 - footH / PH))
+		local footShut, footOpen = UDim2.fromOffset(dx, b.h - footH), UDim2.fromOffset(0, PH - footH)
+		foot.Position = footShut
+		footPiece = foot
 		for i, disc in discs do
 			local y = PH * OPEN.listTop + rowH * (i - 0.5)
 			local shown = opens.items[i]
@@ -818,14 +896,9 @@ local function setBanner(root: Frame, h: Hero, b: Box, opens: Opens?): SetPiece
 			glide(w, seconds, { Size = UDim2.fromOffset(PW, if on then PH else b.h) })
 			local a = openArt
 			if a then
-				glide(a, seconds, { Position = UDim2.fromOffset(0, if on then 0 else -math.floor(PH * OPEN.artRise)) })
+				glide(a, seconds, { Position = if on then artHome else artRisen })
 			end
-			if seconds > 0 then
-				local fromPos, fromSize = lipAt(if on then b.h else PH)
-				local toPos, toSize = lipAt(if on then PH else b.h)
-				lip.Position, lip.Size, lip.BackgroundTransparency = fromPos, fromSize, 0.25
-				glide(lip, seconds, { Position = toPos, Size = toSize, BackgroundTransparency = 1 })
-			end
+			glide(foot, seconds, { Position = if on then footOpen else footShut })
 			for _, mv in movers do
 				glide(mv.o, seconds, { Position = if on then mv.away else mv.home })
 				glide(mv.scale, seconds, { Scale = if on then mv.grown else 1 })
@@ -884,19 +957,13 @@ local function setBanner(root: Frame, h: Hero, b: Box, opens: Opens?): SetPiece
 	end
 
 	local picked, dip, pop = lift(holder)
-	-- (Shut, the banner dips under a finger. Opened it does not: the whole
-	-- panel shrinking under the tap that shuts it read as a jolt.)
-	local isOpen = false
+	-- (A banner that opens does not dip under a finger: the dip shrank it for
+	-- the length of the press and its spring back overshot while the panel
+	-- was already opening, so every edge moved twice. Its answer to a tap is
+	-- the opening. One that opens a sheet dips as every card does.)
 	local function press(down: boolean)
-		if not isOpen or not down then
+		if not open then
 			dip(down)
-		end
-	end
-	local opener = open
-	if opener then
-		open = function(on: boolean, seconds: number)
-			isOpen = on
-			opener(on, seconds)
 		end
 	end
 	return {
@@ -907,6 +974,9 @@ local function setBanner(root: Frame, h: Hero, b: Box, opens: Opens?): SetPiece
 			blockBack.ImageColor3 = if st.picked then Theme.color.text else Theme.color.block
 			run.Enabled = not st.picked
 			edge.ImageColor3 = if st.picked then Theme.color.gold else Color3.new(1, 1, 1)
+			if footPiece then
+				footPiece.ImageColor3 = if st.picked then Theme.color.gold else Theme.color.line
+			end
 			paintRow(st, st.picked)
 			clock.Text = st.clock or ""
 			picked(st.picked)
