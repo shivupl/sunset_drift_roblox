@@ -632,6 +632,69 @@ local function entries(): { Types.Entry }
 	return out
 end
 
+-- What a category has on the turntable car now, drawn small beside its word
+-- (Types.Ctx.fitted): the first of its sets, the plate, the car itself. The
+-- draft, so a paint being tried shows.
+local FIRST_SET: { [string]: Category } = { paint = "paint", rims = "rims", lights = "head", decal = "decal", exhaust = "exhaust" }
+local function fittedOf(id: string): Types.Entry?
+	if id == "cars" then
+		local photo = CarArt.cars[carId]
+		if not photo then
+			return nil
+		end
+		return {
+			key = carId,
+			slot = nil,
+			name = "",
+			price = 0,
+			rare = false,
+			shape = "car",
+			fades = false,
+			draw = function(tile: Frame)
+				tile.BackgroundTransparency = 1
+				local edge = tile:FindFirstChildOfClass("UIStroke")
+				if edge then
+					edge:Destroy()
+				end
+				local img = Instance.new("ImageLabel")
+				img.Name = "Photo"
+				img.BackgroundTransparency = 1
+				img.Image = photo
+				img.ScaleType = Enum.ScaleType.Fit
+				img.Size = UDim2.fromScale(1, 1)
+				img.Parent = tile
+			end,
+		}
+	elseif id == "plates" then
+		local choice = draftLook().plate or ""
+		local key = plateKeyFor(choice)
+		local format: PlateStyles.Format = plateFormat()
+		return {
+			key = `plate:{key or ""}:{format}`,
+			slot = "plate",
+			name = "",
+			price = 0,
+			rare = false,
+			shape = "wide",
+			fades = false,
+			draw = function(tile: Frame)
+				tile.BackgroundTransparency = 1
+				local edge = tile:FindFirstChildOfClass("UIStroke")
+				if edge then
+					edge:Destroy()
+				end
+				PlateStyles.draw(tile, key, format)
+			end,
+		}
+	end
+	local set = FIRST_SET[id]
+	if not set then
+		return nil
+	end
+	local item = CosmeticsConfig.find(slotValue(draftLook(), set))
+	return if item then entryOf(item) else nil
+end
+
 -- The line under the sub-tabs: why a set can't be fitted, or how the tyres
 -- drive.
 local function noteText(): string?
@@ -1350,7 +1413,7 @@ end
 -- three before it stay behind LAYOUT. The choice is the LocalPlayer attribute
 -- GarageFrame (one of FRAMES; anything else is the first), for the session.
 local FRAME_ATTRIBUTE = "GarageFrame"
-local FRAMES = { "pins", "thumbs", "side", "row" }
+local FRAMES = { "sheets", "pins", "thumbs", "side", "row" }
 local function frame(): string
 	local f = player:GetAttribute(FRAME_ATTRIBUTE)
 	return if typeof(f) == "string" and table.find(FRAMES, f) then f else FRAMES[1]
@@ -1358,7 +1421,9 @@ end
 local function layout(): Types.Layout
 	if UIKit.isTouch() then
 		local f = frame()
-		if f == "pins" then
+		if f == "sheets" then
+			return GarageScreen.sheets
+		elseif f == "pins" then
 			return GarageScreen.pins
 		elseif f == "side" then
 			return GarageScreen.side
@@ -1463,6 +1528,7 @@ local function makeCtx(g: ScreenGui): Types.Ctx
 		end,
 		-- A PC's peek: the item under the pointer on the turntable car.
 		peek = if touch then nil else setPeek,
+		fitted = fittedOf,
 		spot = function(id: string): Vector2?
 			if id == "middle" then
 				return GarageView.middle()
@@ -1518,6 +1584,7 @@ buildView = function(snap: boolean, still: boolean?)
 	end
 	GarageView.setPanelOpen(true)
 	GarageView.setPanelOffset(GarageConfig.layoutOffset[l.id] or GarageConfig.screenOffset, snap)
+	GarageView.setFraming(GarageConfig.layoutFraming[l.id] or 1)
 	-- The pins frame's labels stand still, so its car does too.
 	GarageView.setStill(if l.id == GarageScreen.pins.id then GarageConfig.pins.faceDeg else nil, snap)
 	cashShown, cashTarget = nil, nil
@@ -1865,6 +1932,11 @@ function GaragePanel.start(remotes: Folder)
 		end
 	end)
 	player:GetAttributeChangedSignal("GarageScroll"):Connect(function()
+		if inside then
+			buildView(false)
+		end
+	end)
+	player:GetAttributeChangedSignal("GarageSheets"):Connect(function()
 		if inside then
 			buildView(false)
 		end

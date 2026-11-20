@@ -150,6 +150,9 @@ local lastDrag = -math.huge
 -- (GarageView.setStill; the pins frame, GarageConfig.pins.faceDeg); nil: it
 -- spins.
 local stillDeg: number? = nil
+-- How much further back than the full shot's fit the eye stands, for a
+-- layout that leaves the car less room (GarageConfig.layoutFraming).
+local framing = 1
 -- The shot showing (GarageConfig.shots, or GarageConfig.FULL), and the
 -- move into it: the camera and lens when it began, and when. onArrive runs
 -- once the move is done and the turntable is at the shot's angle; a drag,
@@ -847,7 +850,7 @@ local function cameraCFrame(g: Garage, p: Preview?, now: number): CFrame
 	local centreY = if p then p.centreY else GarageConfig.aimHeightM / s
 	-- Far enough that the body's bounding sphere, with the margin, fits
 	-- the vertical field of view; every car fits whatever its size.
-	local d = radius * GarageConfig.framingMargin / tanV
+	local d = radius * GarageConfig.framingMargin * framing / tanV
 	local eyeY = GarageConfig.eyeHeightM / s
 	local dy = eyeY - centreY
 	local flat = math.sqrt(math.max(d * d - dy * dy, 0))
@@ -1839,6 +1842,12 @@ end
 -- The full framing holds the car at `deg` (a shot's faceDeg) in place of the
 -- idle spin, turning back to it after a drag; nil: the spin again. `snap`:
 -- there at once (a frame built as the view opens).
+-- The full shot's distance for the layout showing: `k` times the fit
+-- (GarageConfig.layoutFraming; 1 as it was).
+function GarageView.setFraming(k: number)
+	framing = k
+end
+
 function GarageView.setStill(deg: number?, snap: boolean?)
 	stillDeg = deg
 	if deg and snap and shot == GarageConfig.FULL and not dragging then

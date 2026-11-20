@@ -55,6 +55,10 @@ GarageConfig.layoutOffset = {
 	-- concept garage_D): the panel and its rail take the right four tenths,
 	-- so the car sits in the middle of what is left.
 	sunsetSide = -0.2,
+	-- A phone's two sheets (`sheets`, 2026-11-20): the categories' sheet on
+	-- the left is a little narrower than the items' on the right, so the
+	-- car's room between them sits a touch left of the screen's middle.
+	sunsetSheets = -0.02,
 	-- A phone's "two thumbs" (`thumbs`, 2026-11-12, concept garage_C): the
 	-- categories' grid on the left is narrower than the items' panel on the
 	-- right (162 against 240 of 844), so the middle of what is left is a
@@ -139,6 +143,16 @@ GarageConfig.driveIn = {
 	blockedText = "Someone's parked out front. Try again in a moment.",
 	holdSeconds = 2,
 }
+
+-- How much further back than the fit the full shot's eye stands, by the
+-- panel's layout (GarageView.setFraming); a layout not listed is 1. A
+-- phone's two sheets leave the car 0.42 of the screen's width between them:
+-- at 1 a car turned side-on reached under both (the Kamri spanned 0.37 of
+-- the width with its ends behind the sheets, emulator 2026-11-20). Larger =
+-- a smaller car.
+GarageConfig.layoutFraming = {
+	sunsetSheets = 1.22,
+} :: { [string]: number }
 
 -- CUSTOMIZE in the car menu takes you to the garage from anywhere (the
 -- owner, 2026-10-14: "clicking customize should take me to the actual

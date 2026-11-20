@@ -265,6 +265,14 @@ Make.art = {
 	-- cut to the slant on its near side by tools/concepts/ribbon.swift).
 	carsRibbon = "rbxassetid://86379267612256",
 	carsRibbonSize = Vector2.new(1024, 146),
+	-- The sunset heads of the garage's two sheets (UI/Screens/Garage
+	-- `sheets`, the owner's pick of 2026-11-20): straight crops of two of the
+	-- paintings made for the bar above (`mycars_ribbon`, `mycars_ribbon_far_2`;
+	-- assets/generated/ui/garage_sheets/final), 550 x 126 each. `Car` has the
+	-- sun at its left and stands over the categories; `Item` is the dusk end
+	-- and stands over the items.
+	sheetHeadCar = "rbxassetid://90472115849472",
+	sheetHeadItem = "rbxassetid://75889022295144",
 	-- The slanted block drawn large, for a panel or a card (Make.panel:
 	-- tools/concepts/panel.swift): its fill and its outline, 9-slices 1000
 	-- tall with the slant's own lean.

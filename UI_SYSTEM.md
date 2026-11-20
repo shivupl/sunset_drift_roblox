@@ -1377,10 +1377,62 @@ frames, a PC's and a phone's two (`GaragePanel.layout`):
   between in the mean time"): LAYOUT (a tile of the grid in `thumbs`, a dark
   block on the left under Roblox's buttons in the side panel, at the rail's
   foot in the PC's) goes to the next; the choice is the LocalPlayer
-  attribute `GarageFrame` (`pins`, `thumbs`, `side` or `row`; unset is
-  `pins` since 2026-11-19, below), for the session. Measured as the owner's
+  attribute `GarageFrame` (`sheets`, `pins`, `thumbs`, `side` or `row`; unset
+  is `sheets` since 2026-11-20 and was `pins` from 2026-11-19, both below),
+  for the session. Measured as the owner's
   phone (724 x 354): the panel 259 wide, a card 74 x 105, a rail tile 48 x
   48, REV and the action 39 tall.
+
+**A phone's garage as two sheets (2026-11-20).** The owner, of the pins
+frame brought to life (garage6): "i mean they look better but i am talking
+full redo type for a 2 thumb layout"; then, of two of the five redesigns that
+round produced (`screens/garage7/garage7_b_leaning_doors` and
+`garage7_a_build_sheet`): "implement mix of these 2 ... but straight not
+slanted - create a couple versions if needed". It is `Garage.sheets`
+(`buildSheets`), the first of `GarageFrame`'s values, so what an unset
+attribute draws; LAYOUT still walks to `pins`, `thumbs`, `side` and `row`.
+No concept image of the mix itself was made first (the image account was out
+of credit): the two picked pictures were the brief.
+
+- **The left sheet, the left thumb's:** a sunset head carrying the car's name
+  and its drive (7B), then every category as a wide row: its icon and word
+  (7B) and at the row's far end what the car has there now, drawn small (7A).
+  The picked row is the cream block. What is fitted comes from
+  `Types.Ctx.fitted` (`GaragePanel`'s `fittedOf`): the first set of the
+  category in the draft look, so a paint being tried shows; the plate; the
+  car's own picture for MY CARS. A stock part draws as an empty outline.
+- **The right sheet, the right thumb's:** the sub-tabs, the items as cards,
+  and the one action along the whole foot (7A). Two versions, the
+  LocalPlayer attribute `GarageSheets` (in Studio a SHEET chip beside LAYOUT
+  walks them); the owner is choosing:
+  - `head` (unset): a sunset head names what is showing, with its price on a
+    dark chip while it is to be bought (7B), and the cards stand two across
+    (`emu/built_garage_sheets.jpg`).
+  - `plain`: no head, the cards three across (7A's sheet;
+    `emu/built_garage_sheets_plain.jpg`). A long name shrinks to its card
+    there (Sodium Orange beside Dune Gold), which reads uneven.
+- **Straight.** Sheets, rows and the action are rounded blocks; nothing
+  leans but REV and the top row's own blocks, which stand free. `Button` has
+  `straight` for it.
+- **The heads** are straight crops of two paintings made for the car menu's
+  bar (`Make.art.sheetHeadCar`, `sheetHeadItem`, 550 x 126 each). Each
+  picture is rounded with its sheet and stands taller than its window, which
+  cuts its lower corners off square; its foot sinks into the sheet's colour.
+- **That the cards scroll:** the pins frame's pick, a third row peeking
+  beside a gold bar.
+- **The car** has 0.42 of the screen's width between the sheets, so the full
+  shot's eye stands 1.22 of the fit back (`GarageConfig.layoutFraming`,
+  `GarageView.setFraming`): at the fit a car turned side-on reached under
+  both sheets. It turns on its own as in the frames before the pins.
+- **Measured on the emulated phone (733 x 391, drawn at 0.85):** the left
+  sheet 183 x 321, a row 172 x 36, the right sheet 212 x 321, a card 94 x 76
+  (`head`) or 61 x 91 (`plain`), the action 202 x 44, the sub-tabs 26 tall,
+  the car's room 307 wide, REV 89 x 41. A row is under a finger's 44: seven
+  rows and a head in 321 leave 36 each (41 with no head).
+- **Not checked:** the other categories' cards in this frame (wheels, plates
+  and its SHOP PLATES, lights, sun strips, exhaust, MY CARS), a close shot
+  between the sheets, a press of BUY, a long car name on the head, other
+  cars, a narrow phone, right to left, the owner's phone.
 
 **A phone's garage as pins on the car (2026-11-19).** After three rounds of
 layout references (garage3, garage4, garage5 on the references page) the

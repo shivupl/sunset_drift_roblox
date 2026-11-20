@@ -161,6 +161,11 @@ export type Ctx = {
 	-- categories to the car (the garage's "pins"; GarageView.spot); nil: no
 	-- such part, or out of sight.
 	spot: ((tab: string) -> Vector2?)?,
+	-- What a category has on the subject now (the first of its sets: a
+	-- paint's colour, the rims, the plate, the car itself), as an entry whose
+	-- `draw` paints it small, for a layout that shows it beside the
+	-- category's word (the garage's "sheets"); nil: nothing to show.
+	fitted: ((tab: string) -> Entry?)?,
 	-- The same context for one page of the tabs' group whichever is
 	-- showing, for a screen that draws them all side by side (the store as
 	-- one strip, UI/Screens/Store); nil: none.

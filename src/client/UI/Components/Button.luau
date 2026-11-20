@@ -41,6 +41,10 @@ export type Props = {
 	-- Its sides parallel to the PLATES poster's (Make.art.chipPoster), for
 	-- the button that stands on that poster.
 	poster: boolean?,
+	-- Not slanted: a rounded block, for an action that fills the foot of a
+	-- straight panel (the garage's sheets; the owner, 2026-11-20: "but
+	-- straight not slanted").
+	straight: boolean?,
 }
 export type Button = {
 	root: ImageButton,
@@ -92,7 +96,12 @@ function Button.new(parent: Instance, props: Props): Button
 	b.AutoButtonColor = false
 	b.BackgroundTransparency = 1
 	b.ScaleType = Enum.ScaleType.Slice
-	if props.poster then
+	if props.straight then
+		b.Image = ""
+		b.BackgroundTransparency = 0
+		b.BorderSizePixel = 0
+		Make.corner(b, Theme.radius.md)
+	elseif props.poster then
 		b.Image = Make.art.chipPoster
 		b.SliceCenter = Make.art.chipPosterSlice
 		b.SliceScale = props.height / Make.art.chipHeight
@@ -137,8 +146,13 @@ function Button.new(parent: Instance, props: Props): Button
 		if fall then
 			fall.Enabled = painted
 		end
+		local sheer = if enabled then (if kind == "quiet" then Theme.alpha.panel elseif kind == "block" then Theme.alpha.block else 0) else Theme.alpha.off
 		b.ImageColor3 = fill
-		b.ImageTransparency = if enabled then (if kind == "quiet" then Theme.alpha.panel elseif kind == "block" then Theme.alpha.block else 0) else Theme.alpha.off
+		b.ImageTransparency = sheer
+		if props.straight then
+			b.BackgroundColor3 = fill
+			b.BackgroundTransparency = sheer
+		end
 		label.TextColor3 = if painted then INK[kind] elseif not enabled then Theme.color.textOff elseif lit then Theme.color.goldInk else INK[kind]
 		label.TextTransparency = if painted and not enabled then Theme.alpha.off else 0
 	end
