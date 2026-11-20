@@ -55,16 +55,17 @@ local LAYOUT = {
 }
 
 -- The page as two leaning posters over the game, no panel round them (the
--- owner's pick of 2026-11-19, concept store9/passes_h_breakout: "liks this
--- but animate the purple smoke/car when u click a little"). The LocalPlayer
+-- owner's pick of 2026-11-19, concept store9/passes_h_breakout; its moving
+-- and its smoke out of the card were tried and taken out: DOUBLE_LAYERS).
+-- The LocalPlayer
 -- attribute `StorePasses` = "cards", set when the menu starts, brings back
 -- the two cards in the store's panel that stood here until then.
 local LOOK_ATTRIBUTE = "StorePasses"
--- The posters in the page's room: the room kept over them for 2x CASH's
--- smoke (of the room's height), under them, and between them (of the
--- room's width); BUY's height.
+-- The posters in the page's room: the room kept over and under them (of
+-- the room's height; 0.085 over them while 2x CASH's smoke rose out of its
+-- card) and between them (of the room's width); BUY's height.
 local POSTER = {
-	over = 0.085,
+	over = 0.02,
 	under = 0.02,
 	gap = 0.022,
 	buyTouch = 44,
@@ -72,14 +73,13 @@ local POSTER = {
 }
 -- 2x CASH's painting as layers, back to front, placed off the concept (the
 -- car 0.35 to 0.82 of the card's width and 0.17 to 0.43 of its height; the
--- smoke behind it from its rear wheels). Nothing moves. The big cloud stands
--- inside the card (`w`: its top 3% of the card under the card's, its side
--- inside the card's) until the card is tapped, and from then stands at its
--- `spill` width, rising 8% of the card past its top as the concept's does.
--- (The owner, 2026-11-19, of two tries at moving them, a twitch on a tap
--- and then the car sliding in with the smoke rising: "it still looks bad,
--- just make it non animated, have the smoke not spill out - only when u
--- click it".)
+-- smoke behind it from its rear wheels). Nothing moves, and all of it stands
+-- inside the card: the big cloud's top is 3% of the card under the card's,
+-- its side inside the card's. (The concept's cloud rose out past the card's
+-- top. The owner, 2026-11-19, took that out after four tries at it: the
+-- layers twitching on a tap, the car sliding in, the cloud jumping out of
+-- the card on a tap, then easing out: "yea this looks stupid just remove
+-- the overflow smoke thing entirely".)
 local DOUBLE_LAYERS: { PassPoster.Layer } = {
 	{
 		name = "SmokeBack",
@@ -87,9 +87,8 @@ local DOUBLE_LAYERS: { PassPoster.Layer } = {
 		x = 0.40,
 		y = 0.41,
 		w = 0.54,
-		spill = 0.70,
 		aspect = Make.art.passSmokeBackSize.X / Make.art.passSmokeBackSize.Y,
-		-- (Where the cloud leaves the tyres: it is bigger from there.)
+		-- (Where the cloud leaves the tyres.)
 		anchor = Vector2.new(0.15, 0.9),
 	},
 	{
@@ -175,10 +174,6 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 	local first = listed()[1]
 	local selected = if first then first.id else ORDER[1]
 	local posters = player:GetAttribute(LOOK_ATTRIBUTE) ~= "cards"
-	-- The poster that has been tapped since the page came up (nil: none):
-	-- its smoke has left the card. Picked is not tapped: 2x CASH is picked
-	-- as the page comes up, its smoke inside.
-	local tapped: string? = nil
 
 	local function owns(key: string): boolean
 		return player:GetAttribute(ATTRIBUTE[key]) == true
@@ -306,9 +301,9 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 				root.Size = UDim2.fromOffset(width, full)
 				if posters then
 					-- Two leaning posters side by side, as tall as the room
-					-- less what 2x CASH's smoke rises into, their facing
-					-- sides parallel and `gap` apart; narrower where the
-					-- room is not wide enough for them at that height.
+					-- allows, their facing sides parallel and `gap` apart;
+					-- narrower where the room is not wide enough for them
+					-- at that height.
 					local over = math.floor(full * POSTER.over + 0.5)
 					local gap = math.floor(width * POSTER.gap + 0.5)
 					local n = math.max(#list, 1)
@@ -339,7 +334,6 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 								word = if mine then "OWNED" else cost,
 								owned = mine,
 								buy = if mine then "✓ YOURS" else `BUY {cost}`,
-								spilled = p.id == tapped,
 							})
 						end
 					end
@@ -370,15 +364,17 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 						-- (The picked card is drawn over the other.)
 						card.root.ZIndex = if pass.id == selected then 2 else 1
 						table.insert(cards, { id = pass.id, card = card })
-						-- A tap picks the card, and its smoke leaves it.
+						-- A tap picks the card. (The page is not built again
+						-- for it: the cards only change places.)
 						shell.tap(card.root, nil, function()
-							selected = pass.id
-							tapped = pass.id
-							for _, p in cards do
-								p.card.root.ZIndex = if p.id == selected then 2 else 1
+							if selected ~= pass.id then
+								selected = pass.id
+								for _, p in cards do
+									p.card.root.ZIndex = if p.id == selected then 2 else 1
+								end
+								paintNow()
+								shell.sound("tap")
 							end
-							paintNow()
-							shell.sound("tap")
 						end, card.press)
 						-- (BUY takes its own taps: the card under it does
 						-- not answer them too.)
@@ -498,13 +494,7 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 				fn()
 			end
 		end,
-		shown = function()
-			tapped = nil
-			local paint = paintCards
-			if paint then
-				paint()
-			end
-		end,
+		shown = function() end,
 	}
 
 	for _, name in { "PassDouble", "PassVip" } do

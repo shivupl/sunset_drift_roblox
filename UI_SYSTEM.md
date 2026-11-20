@@ -2215,7 +2215,7 @@ attribute `StorePasses` = "cards", read as the menu starts.
 
 - **The page** has no panel (`bleed`): two leaning posters stand over the
   game, their facing sides parallel and a gap apart, as tall as the page's
-  room less what 2x CASH's smoke rises into (`POSTER` in `Menu/Passes`).
+  room (`POSTER` in `Menu/Passes`).
 - **A poster** (`Components/PassPoster`, its shares `K`, measured off the
   concept's picked card): a parallelogram leaning as the store's banner does
   (7.6 degrees), a gold outline, its painting across the top 0.6 fading into
@@ -2231,44 +2231,35 @@ attribute `StorePasses` = "cards", read as the menu starts.
   the card's fill and outline and each painting already cut to the slant
   (`tools/concepts/passcard.swift`, 1024 x 912); the paintings are the game's
   own cars with no badge (the concept's carried a maker's emblem). 2x CASH's
-  is layers (`DOUBLE_LAYERS`; cut apart so they could move, and it is what
-  lets the cloud stand at two sizes): the road at sunset with no car,
+  is layers (`DOUBLE_LAYERS`; cut apart so they could move, which was taken
+  out, below; they stay layers so each can be placed and sized): the road at sunset with no car,
   the Kamri cut out with its shadow lifted off the floor it was painted on
   (`ground_shadow.swift`), and two clouds of smoke painted on black and keyed
   (`tools/concepts/smoke.swift`: a pixel's alpha is its brightness; its rim
   is raised toward a bright 0.8, not left dark, or the cloud wears a dark
   line against the sky). The big cloud stands over the card's outline.
-- **A poster is a still picture, and a tap lets the smoke out.** The big
-  cloud stands inside the card (0.54 of the card wide, its top 3% of the
-  card under the card's) until the card is tapped; from then it stands at
-  its `spill` width (0.70), rising 8% of the card past its top as the
-  concept's does. It eases between the two both ways (`SPILL` in
-  `PassPoster`: 0.4 s, sine in and out; it switched at once at first, the
-  owner: "it should ease in/ out though right?"), growing from its tyres
-  and going back when the other poster is tapped. Measured in Play: 194 to
-  252 px wide in 0.36 s, 2 px a frame in its first and last thirds and 3.6
-  in its middle, the same going back. Reduce Motion: at once. Picked is not
-  tapped: 2x CASH is picked as the page comes up, its smoke inside
-  (`tapped` in `Menu/Passes`, cleared as the page comes up; `State.spilled`).
-  The page is not built again for a pick. VIP's painting is one picture.
-  **Two tries at moving the layers were taken out the same day:** a tap
-  that sent each layer a few pixels out and back ("make it lok like the car
-  is sliding in or something - this looks pretty random/horrible"), then the
-  car sliding in along the road with the smoke rising behind it ("it still
-  looks bad, just make it non animated, have the smoke not spill out - only
-  when u click it"). The lesson for this store: a painted poster stays a
-  still picture; a tap changes what it shows, eased, and sets nothing else
-  moving.
-  The pick itself still steps the card forward, as every picked card does.
-- **Measured on the emulated phone:** a poster 307 x 274 (the one not picked
-  292 x 260), BUY 44 high.
+- **A poster is a still picture.** Nothing on it moves and nothing leaves
+  the card: the big cloud stands inside it (0.54 of the card wide, its top
+  10 px under the card's on the emulated phone). A tap picks the poster and
+  does nothing else; the page is not built again for a pick. **The concept's
+  smoke rose out past the card's top, and four tries at it were taken out
+  the same day**, in the owner's words: the layers a few pixels out and
+  back on a tap ("make it lok like the car is sliding in or something -
+  this looks pretty random/horrible"); the car sliding in along the road,
+  the smoke rising behind it ("it still looks bad, just make it non
+  animated, have the smoke not spill out - only when u click it"); the
+  cloud standing larger, out of the card, once tapped ("it should ease in/
+  out though right?"); that eased over 0.4 s ("yea this looks stupid just
+  remove the overflow smoke thing entirely"). The lesson for this store: a
+  painted poster stays a still picture inside its own outline. The pick
+  itself still steps the card forward, as every picked card does.
+- **Measured on the emulated phone:** a poster 330 x 295 (the one not picked
+  314 x 280), BUY 38 high on the screen (44 in the menu's own units, as the
+  store's other buttons are).
 - **Not checked:** a press of BUY (in Studio it switches the pass on with no
   way back from the page), a pass owned, one pass listed alone, a PC's
   window, RTL (the posters swap sides; their words stay as they are).
-- Captures: `emu/built_store_passes_posters.jpg` (as the page comes up),
-  `emu/built_store_passes_posters_tapped.jpg` (2x CASH tapped, its smoke
-  out), `emu/built_store_passes_posters_vip.jpg` (VIP picked; taken before
-  the smoke was held inside).
+- Capture: `emu/built_store_passes_posters.jpg`.
 
 ## The daily case opening (the owner's scripts, 2026-11-18)
 

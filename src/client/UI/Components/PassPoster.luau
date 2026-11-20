@@ -6,9 +6,7 @@
 -- over the painting's foot; what it gives, a line each with an icon; its
 -- price; and, on the picked card, BUY along its foot. Things in the painting
 -- can be layers of their own (2x CASH: its car and two clouds of tyre smoke,
--- the big one inside the card until the card is tapped, then rising out past
--- its top: `State.spilled`, eased between the two). Nothing else on it
--- moves. Like ItemCard it does not
+-- all inside the card). Nothing on it moves. Like ItemCard it does not
 -- listen for taps itself: the screen that owns it tracks the finger
 -- (`press`).
 --
@@ -31,8 +29,6 @@ export type Line = { icon: string, text: string }
 -- (of the card's width) and its picture's shape. `under`: another picture
 -- that goes where it goes but does not turn or grow (a car's shadow), in a
 -- box given in shares of the layer's own. `flip`: mirrored left to right.
--- `spill`: how wide it is instead once the card is tapped (the cloud that
--- then leaves the card).
 export type Layer = {
 	name: string,
 	image: string,
@@ -43,7 +39,6 @@ export type Layer = {
 	anchor: Vector2,
 	flip: Vector2?, -- the picture's size in pixels, to mirror it
 	under: { image: string, box: Rect }?,
-	spill: number?,
 }
 export type Props = {
 	-- The card's box: `width` is `height * PassPoster.ASPECT`.
@@ -65,9 +60,6 @@ export type State = {
 	owned: boolean,
 	-- BUY's words.
 	buy: string,
-	-- The card has been tapped: its layers that spill stand at their
-	-- `spill` size.
-	spilled: boolean,
 }
 export type Card = {
 	root: Frame,
@@ -116,9 +108,6 @@ local K = {
 	dim = 0.5,
 }
 
--- The smoke leaving its card, and going back in: eased both ways.
-local SPILL: Theme.Move = { seconds = 0.4, style = Enum.EasingStyle.Sine, dir = Enum.EasingDirection.InOut }
-
 -- A capital's width in the display face, as a share of its size (PassCard's
 -- measure).
 local EM = 0.5
@@ -159,9 +148,6 @@ function PassPoster.new(parent: Instance?, props: Props): Card
 	local edge = whole("Edge", Make.art.passCardEdge, Theme.color.gold)
 
 	-- The painting's own pieces, over the outline (the smoke leaves the card).
-	-- (Those that spill, with their two sizes.)
-	type Spills = { holder: Frame, held: UDim2, out: UDim2 }
-	local spills: { Spills } = {}
 	local layers: { Layer } = props.layers or {}
 	for _, layer in layers do
 		local lw = math.floor(w * layer.w + 0.5)
@@ -182,15 +168,6 @@ function PassPoster.new(parent: Instance?, props: Props): Card
 		if flip then
 			image.ImageRectOffset = Vector2.new(flip.X, 0)
 			image.ImageRectSize = Vector2.new(-flip.X, flip.Y)
-		end
-		local spill = layer.spill
-		if spill then
-			local sw = math.floor(w * spill + 0.5)
-			table.insert(spills, {
-				holder = holder,
-				held = holder.Size,
-				out = UDim2.fromOffset(sw, math.floor(sw / layer.aspect + 0.5)),
-			})
 		end
 	end
 
@@ -283,7 +260,6 @@ function PassPoster.new(parent: Instance?, props: Props): Card
 	local focused = false
 	local last: State? = nil
 	local stood: boolean? = nil
-	local spilledWas: boolean? = nil
 	local function paint()
 		local st = last
 		if not st then
@@ -302,21 +278,6 @@ function PassPoster.new(parent: Instance?, props: Props): Card
 		priceAt(if st.picked then overBuy else h * K.priceFoot)
 		price.Text = if st.owned then `✓ {st.word}` else st.word
 		price.TextColor3 = if st.owned then Theme.color.owned else Theme.color.gold
-		-- The smoke eases out of the card and back into it: the cloud
-		-- grows from its tyres slow, fast, slow (SPILL). As the card is
-		-- first painted, at once. (It changed size at once at first; the
-		-- owner, 2026-11-19: "it should ease in/ out though right?")
-		if spilledWas ~= st.spilled then
-			for _, sp in spills do
-				local size = if st.spilled then sp.out else sp.held
-				if spilledWas == nil then
-					sp.holder.Size = size
-				else
-					Motion.play(sp.holder, SPILL, { Size = size })
-				end
-			end
-			spilledWas = st.spilled
-		end
 		-- The picked card stands forward.
 		if stood ~= st.picked then
 			local to = if st.picked then 1 else K.back
