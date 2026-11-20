@@ -1429,10 +1429,15 @@ of credit): the two picked pictures were the brief.
   (`head`) or 61 x 91 (`plain`), the action 202 x 44, the sub-tabs 26 tall,
   the car's room 307 wide, REV 89 x 41. A row is under a finger's 44: seven
   rows and a head in 321 leave 36 each (41 with no head).
-- **Not checked:** the other categories' cards in this frame (wheels, plates
-  and its SHOP PLATES, lights, sun strips, exhaust, MY CARS), a close shot
-  between the sheets, a press of BUY, a long car name on the head, other
-  cars, a narrow phone, right to left, the owner's phone.
+- **Checked in the emulator, `head`:** PAINT (a tap on a paint moves the
+  head, the price, PAINT's swatch and the action), WHEELS, PLATES with SHOP
+  PLATES, SUN STRIPS and MY CARS: each one's cards and its close shot, which
+  stands in the room between the sheets (the wheel, the rear plate, the
+  windscreen). The head and the action go on naming a paint tried and not
+  bought while another category shows, as in every frame.
+- **Not checked:** LIGHTS and EXHAUST, `plain` beyond PAINT, a press of BUY,
+  a long car name on the head, other cars, a narrow phone, right to left,
+  the owner's phone.
 
 **A phone's garage as pins on the car (2026-11-19).** After three rounds of
 layout references (garage3, garage4, garage5 on the references page) the
