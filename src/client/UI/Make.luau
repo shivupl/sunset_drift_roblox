@@ -146,7 +146,17 @@ Make.art = {
 	-- way, with its fill and edge; and its dark parts as one white picture
 	-- (tools/concepts/panel_shade.swift): the plate behind the list of the
 	-- set's items and the band along the foot.
-	todaySet = "rbxassetid://115733967202634",
+	-- (The painting is cut 82 rows lower in set_c_art than it first was
+	-- (`115733967202634`), its foot made up by tools/concepts/tall.swift,
+	-- and `todaySetShut` is the banner's own picture while it can open: the
+	-- same rows of the same painting at the same size, 1024 x 298 leaning 40
+	-- as `todayBanner`, whose fill and edge it wears. So opening changes no
+	-- pixel of the picture; the panel only shows more of it. The banner had
+	-- its own painting (`todayBanner`) with a smaller car elsewhere, and the
+	-- panel's slid down 28 px to meet it: the owner, 2026-11-19, "i dont
+	-- want it to look like the picture is resizing/lagging".)
+	todaySet = "rbxassetid://111235280519850",
+	todaySetShut = "rbxassetid://96396154354146",
 	todaySetMask = "rbxassetid://134124273156308",
 	todaySetEdge = "rbxassetid://140182052728249",
 	todaySetShade = "rbxassetid://89656817882931",

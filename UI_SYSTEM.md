@@ -2040,11 +2040,31 @@ tap anywhere on the panel but BUY SET.
   edge, 1024 x 632 leaning 85; and the dark behind the list and along the
   foot as one white picture to tint (`tools/concepts/panel_shade.swift`,
   whose shares are `OPEN`'s: keep the two agreeing).
+- **One picture, shut and opened** (the owner, 2026-11-19: "smoothen out the
+  image change ... i dont want it to look like the picture is
+  resizing/lagging"). The banner had its own painting (`todayBanner`), its
+  car smaller and elsewhere, which gave way to the panel's while the panel's
+  slid 28 px to meet it: two cars crossing and a picture trailing the edge.
+  Now a banner that can open wears `todaySetShut`: the same rows of the same
+  painting at the same size as the panel's top, so opening changes no pixel
+  of the picture and nothing in it moves; the panel shows more road. The
+  cuts, to keep the two agreeing if either is made again (the painting is
+  1264 x 848; the banner is 0.4485 of the panel's height and 0.9552 of its
+  width on the emulated phone):
+  `tall.swift set_c_art.png set_c_art_tall.png 96 52` (the panel's band
+  starts 82 rows lower than it first did, so the car stands where a banner
+  shows it whole; the rows that adds are the painting's last 52 stretched,
+  under the foot's band),
+  `banner.swift set_c_art_tall.png final 0 150 1264 780 1024 632 85 13 setopen2`
+  and `banner.swift set_c_art_tall.png final 57 150 1207 350 1024 298 40 14 setshut`.
+  Opened, the car stands 28 px higher than in the first build. A banner that
+  opens a sheet (`StoreSet` "sheet") and the looks before "stage" keep
+  `todayBanner`.
 - **The move** is one, shared by every piece (`OPEN.seconds` 0.4, cubic out,
-  `glide`): the window on the panel grows downward; the panel's painting
-  starts `artRise` higher, where the banner's car is, so the car slides down
-  instead of jumping; the banner's own picture gives way in the first `fade`;
-  the names come in from `namesFrom` of it. It was 0.32 with each piece on its
+  `glide`): the window on the panel grows downward; the banner's own picture
+  and wash give way in the first `fade` (the picture to the same picture, so
+  only the dark behind the list is seen to come); the names come in from
+  `namesFrom` of it. It was 0.32 with each piece on its
   own until the owner's "make the animation/transition smoother, also the
   text/style needs to match more of the refference", which also took the
   names from 0.062 to 0.082 of the panel's height, the discs from 0.125 to
@@ -2073,14 +2093,13 @@ tap anywhere on the panel but BUY SET.
     the panel's opened, and rides the window's lower edge between. Before, a
     straight hairline short of both sides moved over the window's square cut
     while the banner's own foot faded where it stood.
-  - *A slanted picture slides along its slant.* The panel's painting waited
-    `artRise` straight up, so its slanted side stood 4 px left of the banner's
-    at every height: a stripe of the painting's sand down the banner's left
-    side until it had come down (the "golden edge leak"). It waits up along
-    the slant now. And it is two copies: one still, where it ends, and one
-    that slides in a window starting under the top corners (`OPEN.artTop`),
-    because one picture sliding under the window's straight top showed a
-    square 3 px tip past each rounded corner.
+  - *A slanted picture that slides, slides along its slant.* The panel's
+    painting waited 28 px straight up, so its slanted side stood 4 px left of
+    the banner's at every height: a stripe of the painting's sand down the
+    banner's left side until it had come down (the "golden edge leak"). And
+    under the window's straight top its square corner showed 3 px past each
+    rounded one. The picture no longer slides at all (above); a piece that
+    must, moves along the slant and keeps a still strip under the corners.
   - *One outline colour where two outlines stand.* The panel's outline was
     gold for 0.6 of its own height, past the banner's foot, so the banner's
     lower left turned gold the moment the panel's outline took over. It is

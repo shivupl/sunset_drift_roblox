@@ -256,13 +256,11 @@ local OPEN = {
 	-- 0.4 s crawls for 90 ms. The curve is `glide`'s.)
 	seconds = 0.4,
 	fade = 0.2,
-	-- The panel's picture has its car lower than the banner's: it starts
-	-- this far up, where the banner's car is, and comes down with the edge,
-	-- so the car slides instead of jumping.
-	artRise = 0.099,
-	-- The strip along the panel's top that does not slide: its rounded
-	-- corners (13 of 632) and a little more.
-	artTop = 16 / 632,
+	-- (The picture does not move or change: the banner's is the top of the
+	-- panel's, Make.art.todaySetShut. It was another painting that gave way
+	-- to the panel's, which slid 0.099 of the panel's height to bring its
+	-- car to where the banner's had been; the owner, 2026-11-19: "i dont
+	-- want it to look like the picture is resizing/lagging".)
 	-- The names come in over the last of the move (from this share of it),
 	-- and go in the first of it shutting.
 	namesFrom = 0.2,
@@ -618,20 +616,8 @@ local function setBanner(root: Frame, h: Hero, b: Box, opens: Opens?): SetPiece
 		return run
 	end
 
-	-- Where the panel's picture waits, risen (OPEN.artRise): up along the
-	-- slant, not straight up. (Straight up, its slanted side stood 4 px left
-	-- of the banner's at every height, a stripe of the painting's sand down
-	-- the banner's left side until the picture had come down: the owner,
-	-- 2026-11-19, "some golden edge leak happens".)
-	local artUp = math.floor(PH * OPEN.artRise)
-	-- (It slides in a window of its own that starts under the panel's top
-	-- corners, this far down: its places are in that window.)
-	local artTop = math.ceil(PH * OPEN.artTop)
-	local artRisen = UDim2.fromOffset(math.floor(artUp * (dx + leanPx) / PH + 0.5), -artUp - artTop)
-	local artHome = UDim2.fromOffset(0, -artTop)
 	-- The opened panel, under the banner: a window on it that grows downward.
 	local window: Frame? = nil
-	local openArt: ImageLabel? = nil
 	local buy: Button.Button? = nil
 	local names: { TextLabel } = {}
 	if opens then
@@ -645,19 +631,7 @@ local function setBanner(root: Frame, h: Hero, b: Box, opens: Opens?): SetPiece
 			i.Size = UDim2.fromOffset(PW, PH)
 			return i
 		end
-		-- The picture stands still where it ends; what slides is a second
-		-- copy over it, seen only below the top corners. (One picture sliding
-		-- under the window's straight top edge showed a square corner past
-		-- each of the banner's rounded ones, a 3 px tip, until it settled.)
 		layer("Art", Make.art.todaySet)
-		local below = Make.frame(w, "Slide")
-		below.Position = UDim2.fromOffset(0, artTop)
-		below.Size = UDim2.fromOffset(PW, PH - artTop)
-		below.ClipsDescendants = true
-		local painting = Make.image(below, "Art", Make.art.todaySet)
-		painting.Size = UDim2.fromOffset(PW, PH)
-		painting.Position = artRisen
-		openArt = painting
 		washed(layer("Wash", Make.art.todaySetMask, washColor))
 		layer("Shade", Make.art.todaySetShade, Theme.color.ground)
 		local n = math.max(#opens.items, 1)
@@ -717,7 +691,8 @@ local function setBanner(root: Frame, h: Hero, b: Box, opens: Opens?): SetPiece
 	local card = Make.frame(holder, "Shut")
 	card.Position = UDim2.fromOffset(dx, 0)
 	card.Size = UDim2.fromOffset(b.w, b.h)
-	local art = Make.image(card, "Art", Make.art.todayBanner)
+	-- (A banner that opens shows the top of its panel's painting.)
+	local art = Make.image(card, "Art", if opens then Make.art.todaySetShut else Make.art.todayBanner)
 	art.Size = UDim2.fromScale(1, 1)
 	local wash = Make.image(card, "Wash", Make.art.todayBannerMask, washColor)
 	wash.Size = UDim2.fromScale(1, 1)
@@ -894,10 +869,6 @@ local function setBanner(root: Frame, h: Hero, b: Box, opens: Opens?): SetPiece
 			hit.Position = UDim2.fromOffset(if on then 0 else dx, 0)
 			hit.Size = if on then UDim2.fromOffset(PW, PH) else UDim2.fromOffset(b.w, b.h)
 			glide(w, seconds, { Size = UDim2.fromOffset(PW, if on then PH else b.h) })
-			local a = openArt
-			if a then
-				glide(a, seconds, { Position = if on then artHome else artRisen })
-			end
 			glide(foot, seconds, { Position = if on then footOpen else footShut })
 			for _, mv in movers do
 				glide(mv.o, seconds, { Position = if on then mv.away else mv.home })
