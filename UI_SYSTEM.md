@@ -1412,10 +1412,14 @@ it stay behind LAYOUT. Capture: `emu/built_garage_pins.jpg`.
   what is showing, its price while it is to be bought, and the one action.
 - **That it scrolls.** The owner, of the first build (two whole rows, nothing
   to say there were more): "make it more apparent that the options on the
-  right are scrollable (make a couple variations)". Three, the LocalPlayer
-  attribute `GarageScroll` (in Studio a SCROLL chip under LAYOUT walks
-  them); the owner is choosing:
-  - `peek` (unset): the rows are shorter, so 0.42 of a third shows under the
+  right are scrollable (make a couple variations)". Three were built, and
+  of the peek's and the bar's captures the owner wrote on 2026-11-20 "make
+  it a combo of these". The LocalPlayer attribute `GarageScroll` (in Studio
+  a SCROLL chip under LAYOUT walks them):
+  - `both` (unset, the owner's pick): the peek and the bar together
+    (`emu/built_garage_pins_both.jpg`). The bar is drawn over the peek's
+    fade, so it stays whole to its foot.
+  - `peek`: the rows are shorter, so 0.42 of a third shows under the
     second and sinks into the panel's colour (`emu/built_garage_pins.jpg`).
   - `arrow`: two whole rows and a gold ⌄ under them; a tap brings the next
     two (`emu/built_garage_pins_arrow.jpg`).
@@ -1427,10 +1431,13 @@ it stay behind LAYOUT. Capture: `emu/built_garage_pins.jpg`.
   concept's places they covered its nose and tail); WHEELS points at the
   front wheel (the rear one is behind the body at this pose).
 - **Measured on the emulated phone (733 x 391, drawn at 0.85):** the panel
-  204 x 319, a card 93 x 88 (`peek`), a pin's label 79 x 25 inside a tap room
+  204 x 319, a card 90 x 89 (`both`; 93 x 88 with `peek` alone), the bar
+  4 x 227, a pin's label 79 x 25 inside a tap room
   79 x 44, the action 104 x 42, MY CARS 59 x 52, REV 88 x 40. The sub-tabs
   are 25 tall, as in the other frames.
-- **Not checked:** a press of BUY, RTL, the other cars (the spots are shares
+- **Not checked:** `both` scrolled to its end (the fade going and the thumb
+  reaching the foot were each seen in `peek` and `bar`, and that code is the
+  same), a press of BUY, RTL, the other cars (the spots are shares
   of each car's own box), the owner's phone.
 
 **Checked in Studio's device emulator, 2026-11-12** (every page, an 844 x 390

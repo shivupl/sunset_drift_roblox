@@ -1653,6 +1653,9 @@ local PINS = {
 	--   arrow: a ⌄ `moreH` high under two whole rows; a tap brings the next.
 	--   bar: a track `barW` wide down the cards' right, its gold thumb the
 	--     window's place in the list.
+	--   both: the peek and the bar together, the owner's pick of the three
+	--     (2026-11-20, of the peek's and the bar's captures: "make it a combo
+	--     of these").
 	peek = 0.42,
 	fadeH = 30,
 	moreH = 22,
@@ -1714,9 +1717,9 @@ local PINS = {
 
 -- How the pins frame says its cards scroll (PINS.peek and on): the
 -- LocalPlayer attribute GarageScroll, one of these; anything else is the
--- first. In Studio a SCROLL chip beside LAYOUT walks them.
+-- first, the owner's pick. In Studio a SCROLL chip beside LAYOUT walks them.
 local SCROLL_ATTRIBUTE = "GarageScroll"
-local SCROLLS = { "peek", "arrow", "bar" }
+local SCROLLS = { "both", "peek", "arrow", "bar" }
 local function scrollCue(): string
 	local v = Players.LocalPlayer:GetAttribute(SCROLL_ATTRIBUTE)
 	return if typeof(v) == "string" and table.find(SCROLLS, v) then v else SCROLLS[1]
@@ -1853,6 +1856,8 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- That the cards scroll (PINS.peek and on). Each piece shows only while
 	-- there is something to scroll to.
 	local cue = scrollCue()
+	local peeks = cue == "peek" or cue == "both"
+	local bars = cue == "bar" or cue == "both"
 	-- peek: the panel's own colour rising over the last row's foot.
 	local fade = Make.frame(panel, "More", Theme.color.panel, 0)
 	fade.Active = false
@@ -1889,8 +1894,11 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- bar: the track and its thumb.
 	local track = Make.frame(panel, "MoreBar", Theme.color.line, 0.3)
 	track.Visible = false
+	-- Over the peek's fade, which crosses the panel: the bar stays whole.
+	track.ZIndex = 3
 	Make.corner(track, Theme.radius.pill)
 	local thumb = Make.frame(track, "Thumb", Theme.color.gold, 0)
+	thumb.ZIndex = 3
 	Make.corner(thumb, Theme.radius.pill)
 	local function paintMore()
 		local win = grid.AbsoluteSize.Y
@@ -1898,9 +1906,9 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local at = grid.CanvasPosition.Y
 		local scrolls = all - win > 4
 		local below = all - win - at > 4
-		fade.Visible = cue == "peek" and below
+		fade.Visible = peeks and below
 		more.Visible = cue == "arrow" and below
-		track.Visible = cue == "bar" and scrolls
+		track.Visible = bars and scrolls
 		if scrolls and all > 0 then
 			local share = math.clamp(win / all, 0.1, 1)
 			thumb.Size = UDim2.fromScale(1, share)
@@ -2226,10 +2234,10 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local over = #entries > 2 * cols
 		local gridY = m.pad + (if #defs > 1 or hasShop or noted then m.subH + m.pad else 0)
 		local gridH = footY - m.pad - gridY - (if over and cue == "arrow" then m.moreH else 0)
-		local gridW = innerW - (if over and cue == "bar" then m.barW + m.barGap else 0)
+		local gridW = innerW - (if over and bars then m.barW + m.barGap else 0)
 		grid.Position = UDim2.fromOffset(m.pad - inset, gridY - inset)
 		grid.Size = UDim2.fromOffset(gridW + 2 * inset, gridH + 2 * inset)
-		local cardH = if over and cue == "peek" then math.floor((gridH - 2 * m.cardGap) / (2 + m.peek)) else math.floor((gridH - m.cardGap) / 2)
+		local cardH = if over and peeks then math.floor((gridH - 2 * m.cardGap) / (2 + m.peek)) else math.floor((gridH - m.cardGap) / 2)
 		fade.Position = UDim2.fromOffset(1, gridY + gridH + inset - m.fadeH)
 		fade.Size = UDim2.fromOffset(panelW - 2, m.fadeH)
 		more.Position = UDim2.fromOffset(0, gridY + gridH)
