@@ -2208,7 +2208,8 @@ screen's stage, the regions as sub-tabs, a grid, a foot).
 The owner, of six more PASSES references (`screens/store9/`, asked for as
 "this type colors/poping: [passes_B] [passes_D_split] with this similar shape
 type: [passes_A]"), of `passes_h_breakout`: "liks this but animate the purple
-smoke/car when u click a little". Built as the page's look; the cards in the
+smoke/car when u click a little" (the moving was later taken out: below).
+Built as the page's look; the cards in the
 store's panel (above, `Components/PassCard`) stay behind the LocalPlayer
 attribute `StorePasses` = "cards", read as the menu starts.
 
@@ -2230,47 +2231,38 @@ attribute `StorePasses` = "cards", read as the menu starts.
   the card's fill and outline and each painting already cut to the slant
   (`tools/concepts/passcard.swift`, 1024 x 912); the paintings are the game's
   own cars with no badge (the concept's carried a maker's emblem). 2x CASH's
-  is layers so it can move (`DOUBLE_LAYERS`): the road at sunset with no car,
+  is layers (`DOUBLE_LAYERS`; cut apart so they could move, and it is what
+  lets the cloud stand at two sizes): the road at sunset with no car,
   the Kamri cut out with its shadow lifted off the floor it was painted on
   (`ground_shadow.swift`), and two clouds of smoke painted on black and keyed
   (`tools/concepts/smoke.swift`: a pixel's alpha is its brightness; its rim
   is raised toward a bright 0.8, not left dark, or the cloud wears a dark
-  line against the sky). The big cloud stands over the card's outline and
-  rises 8% of the card past its top.
-- **The painting's scene** (`arrive`; each layer's start and timing is its
-  `enter` in `DOUBLE_LAYERS`). It plays once as the page comes up and again
-  on a tap, which also picks the poster. One thing happens, and it is what
-  the painting shows: the car comes in a slide along the road, from where
-  the road is far and small at the card's left (a quarter of the card away,
-  0.58 of its size, its tail 7 degrees out) to its place in 0.75 s, losing
-  speed evenly as a sliding thing does (quad out), its tail coming round a
-  touch past and back; the big cloud rises from its rear tyres from 0.38 s,
-  from 0.4 of its size and clear, and is whole about a second later; the
-  low smoke is laid from 0.5 s. Played again while the layers stand in
-  their places, they clear over 0.1 s first, so nothing is seen to jump
-  back. Measured in Play on the emulated phone: the car 90 px in 0.75 s
-  (half the way in the first 0.2), at rest by 0.86 s; the cloud whole by
-  1.3 s. The page is not built again for a pick, so the scene plays through
-  it; a refresh that builds the page again does not replay it (`arrived`).
-  Reduce Motion: no scene, the painting stands whole. The poster does not
-  dip under a finger. VIP's painting is one picture and does not move.
-  `StoreRate` slows it in Studio. **The first build twitched instead**: on a
-  tap each layer went a few pixels out and back (the car 6 px and 2
-  degrees, the cloud to 1.1). The owner: "make it lok like the car is
-  sliding in or something - this looks pretty random/horrible". The lesson:
-  a small motion with no cause reads as a glitch; a layer that moves should
-  do what the picture says it is doing, start to finish. How long and how
-  far is the owner's call: the knobs are those `enter` rows.
+  line against the sky). The big cloud stands over the card's outline.
+- **Nothing on a poster moves, and a tap lets the smoke out.** The big
+  cloud stands inside the card (0.54 of the card wide, its top 3% of the
+  card under the card's) until the card is tapped; from then it stands at
+  its `spill` width (0.70), rising 8% of the card past its top as the
+  concept's does, at once, with no move between the two. Picked is not
+  tapped: 2x CASH is picked as the page comes up, its smoke inside
+  (`tapped` in `Menu/Passes`, cleared as the page comes up; `State.spilled`).
+  The page is not built again for a pick. VIP's painting is one picture.
+  **Two tries at moving the layers were taken out the same day:** a tap
+  that sent each layer a few pixels out and back ("make it lok like the car
+  is sliding in or something - this looks pretty random/horrible"), then the
+  car sliding in along the road with the smoke rising behind it ("it still
+  looks bad, just make it non animated, have the smoke not spill out - only
+  when u click it"). The lesson for this store: a painted poster stays a
+  still picture; a tap changes what it shows, it does not set it moving.
+  The pick itself still steps the card forward, as every picked card does.
 - **Measured on the emulated phone:** a poster 307 x 274 (the one not picked
   292 x 260), BUY 44 high.
 - **Not checked:** a press of BUY (in Studio it switches the pass on with no
   way back from the page), a pass owned, one pass listed alone, a PC's
-  window, RTL (the posters swap sides; their words stay as they are),
-  Reduce Motion, the motion by eye at full speed.
-- Captures: `emu/built_store_passes_posters.jpg`,
-  `emu/built_store_passes_posters_vip.jpg` (VIP picked),
-  `emu/built_store_passes_slide_1.jpg` and `_2.jpg` (the scene slowed: the
-  car on its way in, then at its place with the smoke starting).
+  window, RTL (the posters swap sides; their words stay as they are).
+- Captures: `emu/built_store_passes_posters.jpg` (as the page comes up),
+  `emu/built_store_passes_posters_tapped.jpg` (2x CASH tapped, its smoke
+  out), `emu/built_store_passes_posters_vip.jpg` (VIP picked; taken before
+  the smoke was held inside).
 
 ## The daily case opening (the owner's scripts, 2026-11-18)
 

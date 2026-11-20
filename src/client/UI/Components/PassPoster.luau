@@ -6,49 +6,32 @@
 -- over the painting's foot; what it gives, a line each with an icon; its
 -- price; and, on the picked card, BUY along its foot. Things in the painting
 -- can be layers of their own (2x CASH: its car and two clouds of tyre smoke,
--- the big one rising out past the card's top and side), and they arrive:
--- `arrive` plays the painting's scene (the car slides in along its road and
--- stops, its smoke rising behind it as it does), once as the page comes up
--- and again on a tap. Like ItemCard it does not listen for taps itself: the
--- screen that owns it tracks the finger (`press`).
+-- the big one inside the card until the card is tapped, then rising out past
+-- its top: `State.spilled`). Nothing on it moves. Like ItemCard it does not
+-- listen for taps itself: the screen that owns it tracks the finger
+-- (`press`).
 --
 -- Roblox cannot clip to a slant, so the card's fill, outline and painting
 -- are pictures already cut to it (tools/concepts/passcard.swift), and the
 -- card keeps their shape: `PassPoster.ASPECT` wide for its height.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
 local UI = script.Parent.Parent
 local Make = require(UI:WaitForChild("Make"))
 local Motion = require(UI:WaitForChild("Motion"))
 local Button = require(script.Parent:WaitForChild("Button"))
-local CaseFlight = require(UI:WaitForChild("CaseFlight"))
 
 local PassPoster = {}
 
 export type Line = { icon: string, text: string }
--- How a layer arrives: where it starts from (this far from its place, in
--- shares of the card's width and height; this size; turned this many
--- degrees; this see-through), how long after the scene starts it sets off
--- (`wait`, seconds), and how long it takes to reach its place. A thing that
--- slides to a stop loses speed evenly (`slide`: quad out, a steady friction);
--- smoke swells fast and settles long (`swell`: quart out).
-export type Enter = {
-	dx: number,
-	dy: number,
-	grow: number,
-	turn: number,
-	clear: number,
-	wait: number,
-	seconds: number,
-	how: "slide" | "swell",
-}
 -- A thing in the painting that is a picture of its own: where its `anchor`
 -- point stands in the card (shares of its width and height), how wide it is
 -- (of the card's width) and its picture's shape. `under`: another picture
 -- that goes where it goes but does not turn or grow (a car's shadow), in a
 -- box given in shares of the layer's own. `flip`: mirrored left to right.
+-- `spill`: how wide it is instead once the card is tapped (the cloud that
+-- then leaves the card).
 export type Layer = {
 	name: string,
 	image: string,
@@ -59,7 +42,7 @@ export type Layer = {
 	anchor: Vector2,
 	flip: Vector2?, -- the picture's size in pixels, to mirror it
 	under: { image: string, box: Rect }?,
-	enter: Enter?,
+	spill: number?,
 }
 export type Props = {
 	-- The card's box: `width` is `height * PassPoster.ASPECT`.
@@ -81,6 +64,9 @@ export type State = {
 	owned: boolean,
 	-- BUY's words.
 	buy: string,
+	-- The card has been tapped: its layers that spill stand at their
+	-- `spill` size.
+	spilled: boolean,
 }
 export type Card = {
 	root: Frame,
@@ -88,9 +74,6 @@ export type Card = {
 	set: (s: State) -> (),
 	press: (down: boolean) -> (),
 	focus: (on: boolean) -> (),
-	-- The painting's scene plays: its layers arrive. `again`: they are in
-	-- their places now (a tap), so they clear first.
-	arrive: (again: boolean) -> (),
 }
 
 -- The card's shape: tools/concepts/passcard.swift's 1024 x 912.
@@ -132,11 +115,6 @@ local K = {
 	dim = 0.5,
 }
 
--- The painting's scene played again: its layers clear over this long first,
--- seconds; and a sliding thing that starts clear is solid within this long.
-local LEAD = 0.1
-local SEEN = 0.12
-
 -- A capital's width in the display face, as a share of its size (PassCard's
 -- measure).
 local EM = 0.5
@@ -177,8 +155,9 @@ function PassPoster.new(parent: Instance?, props: Props): Card
 	local edge = whole("Edge", Make.art.passCardEdge, Theme.color.gold)
 
 	-- The painting's own pieces, over the outline (the smoke leaves the card).
-	type Moving = { holder: Frame, image: ImageLabel, under: ImageLabel?, scale: UIScale, home: UDim2, enter: Enter }
-	local moving: { Moving } = {}
+	-- (Those that spill, with their two sizes.)
+	type Spills = { holder: Frame, held: UDim2, out: UDim2 }
+	local spills: { Spills } = {}
 	local layers: { Layer } = props.layers or {}
 	for _, layer in layers do
 		local lw = math.floor(w * layer.w + 0.5)
@@ -188,34 +167,25 @@ function PassPoster.new(parent: Instance?, props: Props): Card
 		holder.Position = UDim2.fromOffset(math.floor(w * layer.x + 0.5), math.floor(h * layer.y + 0.5))
 		holder.Size = UDim2.fromOffset(lw, lh)
 		local under = layer.under
-		local shadow: ImageLabel? = nil
 		if under then
-			local sh = Make.image(holder, "Under", under.image)
-			sh.Position = UDim2.fromScale(under.box.Min.X, under.box.Min.Y)
-			sh.Size = UDim2.fromScale(under.box.Width, under.box.Height)
-			shadow = sh
+			local shadow = Make.image(holder, "Under", under.image)
+			shadow.Position = UDim2.fromScale(under.box.Min.X, under.box.Min.Y)
+			shadow.Size = UDim2.fromScale(under.box.Width, under.box.Height)
 		end
-		-- (The holder goes and grows, about the layer's anchor, and what is
-		-- under the picture with it; only the picture turns, so a shadow
-		-- stays flat on its road.)
 		local image = Make.image(holder, "Image", layer.image)
-		image.AnchorPoint = layer.anchor
-		image.Position = UDim2.fromScale(layer.anchor.X, layer.anchor.Y)
 		image.Size = UDim2.fromScale(1, 1)
 		local flip = layer.flip
 		if flip then
 			image.ImageRectOffset = Vector2.new(flip.X, 0)
 			image.ImageRectSize = Vector2.new(-flip.X, flip.Y)
 		end
-		local enter = layer.enter
-		if enter then
-			table.insert(moving, {
+		local spill = layer.spill
+		if spill then
+			local sw = math.floor(w * spill + 0.5)
+			table.insert(spills, {
 				holder = holder,
-				image = image,
-				under = shadow,
-				scale = Make.scale(holder),
-				home = holder.Position,
-				enter = enter,
+				held = holder.Size,
+				out = UDim2.fromOffset(sw, math.floor(sw / layer.aspect + 0.5)),
 			})
 		end
 	end
@@ -327,6 +297,10 @@ function PassPoster.new(parent: Instance?, props: Props): Card
 		priceAt(if st.picked then overBuy else h * K.priceFoot)
 		price.Text = if st.owned then `✓ {st.word}` else st.word
 		price.TextColor3 = if st.owned then Theme.color.owned else Theme.color.gold
+		-- (At once: nothing on the card moves.)
+		for _, sp in spills do
+			sp.holder.Size = if st.spilled then sp.out else sp.held
+		end
 		-- The picked card stands forward.
 		if stood ~= st.picked then
 			local to = if st.picked then 1 else K.back
@@ -336,79 +310,6 @@ function PassPoster.new(parent: Instance?, props: Props): Card
 				Motion.play(scale, Theme.motion.pick, { Scale = to })
 			end
 			stood = st.picked
-		end
-	end
-
-	-- The painting's scene. Each layer is put where it starts from and comes
-	-- to its place; played again while they stand in their places, they
-	-- clear first (LEAD), so nothing jumps back in sight. (It was a twitch on
-	-- a tap, each layer a few pixels out and back: the owner, 2026-11-19,
-	-- "make it lok like the car is sliding in or something - this looks
-	-- pretty random/horrible". One thing happens now, and it is what the
-	-- painting shows: a car arriving in a slide.)
-	local played = 0
-	local function arrive(again: boolean)
-		if Motion.calm() or #moving == 0 then
-			return
-		end
-		played += 1
-		local mine = played
-		-- (In Studio the store's clock, `StoreRate`, slows the scene.)
-		local rate = CaseFlight.rate()
-		local function start()
-			if mine ~= played or not root.Parent then
-				return
-			end
-			for _, m in moving do
-				local e = m.enter
-				m.holder.Position = m.home + UDim2.fromOffset(math.floor(w * e.dx + 0.5), math.floor(h * e.dy + 0.5))
-				m.scale.Scale = e.grow
-				m.image.Rotation = e.turn
-				m.image.ImageTransparency = e.clear
-				local shadow = m.under
-				if shadow then
-					shadow.ImageTransparency = e.clear
-				end
-				task.delay(e.wait / rate, function()
-					if mine ~= played or not m.holder.Parent then
-						return
-					end
-					local seconds = e.seconds / rate
-					local go = TweenInfo.new(
-						seconds,
-						if e.how == "slide" then Enum.EasingStyle.Quad else Enum.EasingStyle.Quart,
-						Enum.EasingDirection.Out
-					)
-					TweenService:Create(m.holder, go, { Position = m.home }):Play()
-					TweenService:Create(m.scale, go, { Scale = 1 }):Play()
-					-- (Seen at once: a thing that is moving is not see-through.)
-					local seen = TweenInfo.new(if e.how == "slide" then math.min(seconds, SEEN / rate) else seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-					TweenService:Create(m.image, seen, { ImageTransparency = 0 }):Play()
-					if shadow then
-						TweenService:Create(shadow, seen, { ImageTransparency = 0 }):Play()
-					end
-					-- (A slide's tail comes round last and a touch past: the
-					-- weight settling.)
-					TweenService:Create(m.image, TweenInfo.new(
-						seconds * (if e.how == "slide" then 1.15 else 1),
-						if e.how == "slide" then Enum.EasingStyle.Back else Enum.EasingStyle.Quart,
-						Enum.EasingDirection.Out
-					), { Rotation = 0 }):Play()
-				end)
-			end
-		end
-		if again then
-			local out = TweenInfo.new(LEAD / rate, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-			for _, m in moving do
-				TweenService:Create(m.image, out, { ImageTransparency = 1 }):Play()
-				local shadow = m.under
-				if shadow then
-					TweenService:Create(shadow, out, { ImageTransparency = 1 }):Play()
-				end
-			end
-			task.delay(LEAD / rate, start)
-		else
-			start()
 		end
 	end
 
@@ -426,7 +327,6 @@ function PassPoster.new(parent: Instance?, props: Props): Card
 			focused = on
 			paint()
 		end,
-		arrive = arrive,
 	}
 end
 
