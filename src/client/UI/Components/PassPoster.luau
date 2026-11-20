@@ -228,7 +228,10 @@ function PassPoster.new(parent: Instance?, props: Props): Card
 	local buyH = props.buyHeight
 	local buyTop = h - px(K.buyFoot) - buyH
 	local buyInset = math.floor(w * K.buyInset + 0.5)
-	local buyW = math.floor(w - lean - 2 * buyInset)
+	-- (Its box also holds its own lean: without it BUY stood that much
+	-- nearer the card's left side than its right, 13 px against 18 on the
+	-- emulated phone.)
+	local buyW = math.floor(w - lean - 2 * buyInset + Make.bannerLean(buyH))
 	local buy = Button.new(root, {
 		text = "",
 		kind = "primary",

@@ -38,6 +38,9 @@ export type Props = {
 	-- Its sides parallel to the store's banner (Make.chip's "button"), for a
 	-- button that stands on that banner's panel.
 	banner: boolean?,
+	-- Its sides parallel to the PLATES poster's (Make.art.chipPoster), for
+	-- the button that stands on that poster.
+	poster: boolean?,
 }
 export type Button = {
 	root: ImageButton,
@@ -89,7 +92,11 @@ function Button.new(parent: Instance, props: Props): Button
 	b.AutoButtonColor = false
 	b.BackgroundTransparency = 1
 	b.ScaleType = Enum.ScaleType.Slice
-	if props.banner then
+	if props.poster then
+		b.Image = Make.art.chipPoster
+		b.SliceCenter = Make.art.chipPosterSlice
+		b.SliceScale = props.height / Make.art.chipHeight
+	elseif props.banner then
 		b.Image = Make.art.chipButton
 		b.SliceCenter = Make.art.chipButtonSlice
 		b.SliceScale = props.height / Make.art.chipHeight

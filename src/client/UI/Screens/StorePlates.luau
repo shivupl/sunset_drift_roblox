@@ -100,6 +100,12 @@ local K = {
 	-- width (the car stands in its far half).
 	nameW = 0.36,
 	actionH = 0.15,
+	-- The action stands this share of the poster's width inside its sides
+	-- and its foot, its own sides parallel to them (Button's `poster`). The
+	-- concept's ran a little past both sides, and so did the first build:
+	-- the owner, 2026-11-20, "make sure no overflowing and that they are
+	-- integrated/lined up well".
+	actionInset = 0.04,
 	-- The soft violet the concept's plate cards glow.
 	glow = Color3.fromRGB(122, 86, 176),
 }
@@ -408,7 +414,13 @@ function StorePlates.build(parent: Frame, width: number, height: number?, model:
 	headRegion.Position = UDim2.new(1, -math.floor(posterW * 0.07), 0, headY)
 
 	local actionH = math.max(m.actionMin, math.floor(bh * K.actionH))
-	local actionW = posterW - math.ceil(posterLean) + Make.lean(actionH)
+	local actionGap = math.max(4, math.floor(posterW * K.actionInset + 0.5))
+	-- How far the action's own sides lean, and its foot on the poster.
+	local actionLean = posterLean * actionH / bh
+	local actionFoot = bh - actionGap
+	-- As wide as the poster is between its sides, less the gap each side
+	-- (its box also holds its own lean).
+	local actionW = math.floor(posterW - posterLean - 2 * actionGap + actionLean)
 	local action = Button.new(root, {
 		text = "",
 		kind = "primary",
@@ -416,8 +428,9 @@ function StorePlates.build(parent: Frame, width: number, height: number?, model:
 		height = actionH,
 		style = {
 			font = Theme.type.button.font,
-			size = math.min(math.floor(actionH * 0.42), math.floor((actionW - 2 * Make.lean(actionH) - 12) / (ACTION_LETTERS * EM))),
+			size = math.min(math.floor(actionH * 0.42), math.floor((actionW - 2 * actionLean - 12) / (ACTION_LETTERS * EM))),
 		},
+		poster = true,
 		sound = "",
 		onActivated = function()
 			if not model.busy() then
@@ -426,7 +439,8 @@ function StorePlates.build(parent: Frame, width: number, height: number?, model:
 		end,
 	})
 	action.root.Name = "Action"
-	action.root.Position = UDim2.fromOffset(posterX - math.floor(Make.lean(actionH) / 2), by + bh - actionH)
+	-- (Its box's left is its foot's: the poster's side there, and the gap.)
+	action.root.Position = UDim2.fromOffset(posterX + math.ceil(posterLean * (1 - actionFoot / bh)) + actionGap, by + actionFoot - actionH)
 	table.insert(shownPieces, action.root)
 
 	if model.intro then

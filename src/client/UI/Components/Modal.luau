@@ -147,7 +147,10 @@ function Modal.buy(gui: ScreenGui, scale: number, info: BuyInfo, onCancel: () ->
 	buttons.LayoutOrder = 7
 	buttons.Size = UDim2.new(1, 0, 0, Theme.minTarget + 4)
 	buttons.ZIndex = 22
-	local half = math.floor((WIDTH - 32 - 8) / 2)
+	-- The pair stand edge to edge, 8 between their slanted sides (their
+	-- boxes overlap by the lean; apart, the gap was 8 and the lean).
+	local pairLean = Make.lean(Theme.minTarget + 4)
+	local half = math.floor((WIDTH - 32 - 8 + pairLean) / 2)
 	local working, lacking = false, false
 	local buy: Button.Button
 	local function pressCancel()
@@ -186,7 +189,7 @@ function Modal.buy(gui: ScreenGui, scale: number, info: BuyInfo, onCancel: () ->
 		onActivated = pressBuy,
 	})
 	buy.root.Name = "Buy"
-	buy.root.Position = UDim2.fromOffset(half + 8, 0)
+	buy.root.Position = UDim2.fromOffset(half + 8 - pairLean, 0)
 	buy.root.ZIndex = 22
 	buy.label.ZIndex = 23
 	Motion.arrive(panel, Vector2.new(0, Theme.slide))
@@ -492,15 +495,20 @@ function Modal.item(gui: ScreenGui, scale: number, info: ItemInfo, acts: ItemAct
 	act.root.ZIndex = 22
 	act.label.ZIndex = 23
 	local second: Button.Button? = nil
-	local star: TextButton? = nil
+	local star: Button.Button? = nil
 	if secondH > 0 then
-		local starW = if info.starred then secondH + 8 else 0
+		-- The star is a slanted block as TRY ON is, the two edge to edge with
+		-- 6 between their sides and its right on the action's (it was a square
+		-- box: a wedge between it and TRY ON's slanted side, 6 px at the top
+		-- and 14 at the foot).
+		local secondLean = Make.lean(secondH)
+		local starW = if info.starred then secondH + 8 + secondLean else 0
 		local word = info.second
 		if word then
 			local b = Button.new(panel, {
 				text = word,
 				kind = "light",
-				width = colW - (if starW > 0 then starW + 6 else 0),
+				width = colW - (if starW > 0 then starW + 6 - secondLean else 0),
 				height = secondH,
 				style = Theme.type.label,
 				onActivated = function()
@@ -516,27 +524,25 @@ function Modal.item(gui: ScreenGui, scale: number, info: ItemInfo, acts: ItemAct
 			second = b
 		end
 		if info.starred then
-			local s = Instance.new("TextButton")
-			s.Name = "Star"
-			s.AutoButtonColor = false
-			s.BackgroundColor3 = Theme.color.block
-			s.BackgroundTransparency = Theme.alpha.block
-			s.BorderSizePixel = 0
-			s.Text = "☆"
-			s.FontFace = Theme.type.title.font
-			s.TextSize = math.floor(secondH * 0.62)
-			s.AnchorPoint = Vector2.new(1, 0)
-			s.Position = UDim2.fromOffset(ITEM.w - pad, buttonsY + buttonH + 6)
-			s.Size = UDim2.fromOffset(starW, secondH)
-			s.ZIndex = 22
-			Make.corner(s, Theme.radius.sm)
-			Make.stroke(s, Theme.color.line, Theme.stroke.hair, 0.2)
-			s.Parent = panel
-			s.Activated:Connect(function()
-				if not working then
-					acts.star()
-				end
-			end)
+			local s = Button.new(panel, {
+				text = "☆",
+				-- (The raised block: the header's dark one is the sheet's own
+				-- colour and did not show on it.)
+				kind = "secondary",
+				width = starW,
+				height = secondH,
+				style = { font = Theme.type.title.font, size = math.floor(secondH * 0.62) },
+				sound = "",
+				onActivated = function()
+					if not working then
+						acts.star()
+					end
+				end,
+			})
+			s.root.Name = "Star"
+			s.root.Position = UDim2.fromOffset(colX + colW - starW, buttonsY + buttonH + 6)
+			s.root.ZIndex = 22
+			s.label.ZIndex = 23
 			star = s
 		end
 	end
@@ -565,9 +571,10 @@ function Modal.item(gui: ScreenGui, scale: number, info: ItemInfo, acts: ItemAct
 			local s, read = star, info.starred
 			if s and read then
 				local on = read()
-				s.Visible = on ~= nil
-				s.Text = if on then "★" else "☆"
-				s.TextColor3 = if on then Theme.color.gold else Theme.color.text
+				s.root.Visible = on ~= nil
+				-- (Gold in the words themselves: the button repaints its
+				-- label's colour under a pointer.)
+				s.setText(if on then `<font color="#{Theme.color.gold:ToHex()}">★</font>` else "☆")
 			end
 		end,
 	}

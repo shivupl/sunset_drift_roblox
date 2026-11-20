@@ -160,6 +160,14 @@ Make.art = {
 	chipButton = "rbxassetid://134548882224765",
 	chipButtonSlice = Rect.new(60, 127, 452, 129),
 	chipHeight = 256,
+	-- A button that leans as the PLATES poster does (36 over 800, 2.6
+	-- degrees; chip.swift `20 20 20 20 36 800`, store9/final). The poster's
+	-- BUY was the 13 degree block, as wide as the poster: its foot stood 5 px
+	-- out past the poster's left side and its top 3 past the right (the
+	-- owner, 2026-11-20, of a capture of it: "make sure no overflowing and
+	-- that they are integrated/lined up well").
+	chipPoster = "rbxassetid://92651349328083",
+	chipPosterSlice = Rect.new(36, 127, 476, 129),
 	-- "stage": that banner opened by a tap (the owner's pick of 2026-11-19,
 	-- concept store8/set_c): the same slant carried on down to the foot of
 	-- the page's left side, so it leans further over its greater height. Its

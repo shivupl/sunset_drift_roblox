@@ -2237,7 +2237,7 @@ screen's stage, the regions as sub-tabs, a grid, a foot).
   (`K.nameW`).
 - **The poster:** the blank plate close up and square on
   (`Make.art.platesPoster`, 512 x 800, leaning 36), with the page's one action
-  as its foot: BUY and the price, or grey and saying why not (ON YOUR CAR,
+  inside its foot (since 2026-11-20; "A button stands inside its card" below): BUY and the price, or grey and saying why not (ON YOUR CAR,
   TAKEN, CHECKING, YOURS, CAN'T BUY). BUY still opens the confirm sheet.
 - **Every plate is the game's own drawing.** `PlateStyles.draw` lays the plate
   being looked at on each painting's blank one (`PLATE_AT`: the blank's box as
@@ -2260,6 +2260,44 @@ screen's stage, the regions as sub-tabs, a grid, a foot).
   (2,000,000 to 1,500,000, the plate ON CAR). **Not checked:** the other three
   regions, typing in the box on a phone's keyboard, a long-format car, a PC
   window, right to left, a real phone.
+
+### A button stands inside its card (2026-11-20)
+
+The owner, of a capture of the PLATES poster's BUY: "go over and look at all
+these type buttons overall everywhere and make sure no overflowing and that
+they are integrated/lined up well". Every page was walked on the emulated
+phone and each action's corners enlarged. The rule the pages already kept,
+and the four places that broke it:
+
+- **The rule.** An action stands inside the card or pane it belongs to, the
+  same gap from both sides and the foot, its sides parallel to the card's. A
+  card that leans other than the 13 degrees of `Make.slant` gets a button drawn
+  with its own lean (`Button`'s `banner`, `poster`; `tools/concepts/chip.swift`
+  draws one for any lean). A box holding a leaning button is wider than the
+  button looks by the button's own lean: add it when fitting a button between
+  two leaning sides, and overlap neighbours by it so their sides are one gap
+  apart.
+- **PLATES' poster** (`emu/built_store_plates_button.jpg`). The poster leans
+  2.6 degrees and its BUY was the 13 degree block, as wide as the poster, as
+  the concept drew it: the foot stood 5 px past the poster's left side and
+  the top 3 past its right, with the poster's round corners showing
+  under it. It is `Make.art.chipPoster` now (the poster's lean), 7 px inside
+  both sides and the foot (`K.actionInset`, 0.04 of the poster's width).
+- **PASSES' poster** (`emu/built_store_passes_button.jpg`). BUY stood 13 px
+  from the card's left side and 18 from its right (its box was fitted without
+  its own lean). 13 and 13 now.
+- **The item sheet** (`emu/built_store_sheet_star.jpg`). The wishlist's star
+  was a square box beside TRY ON's leaning side: 6 px apart at the top, 14 at
+  the foot. It is a leaning block (`Button`, the raised colour: the header's
+  dark block is the sheet's own colour and did not show), 6 px from TRY ON all
+  the way down, its right on BUY's.
+- **The confirm sheet.** CANCEL and BUY stood 8 px and the lean apart (their
+  boxes did not overlap). 8 now. Not seen on screen: it opens on a purchase.
+- **Looked at and left:** TODAY's set (BUY SET), the car menu (CUSTOMIZE and
+  the action; its filters run past the pane on purpose), the dealership's
+  floor layout, the garage's pins frame, the welcome's two screens.
+  **Not looked at:** the dealership's other two layouts, the garage's older
+  frames, the driving HUD and its pop-outs, a PC window.
 
 ### PASSES as leaning posters (2026-11-19)
 
