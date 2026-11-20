@@ -32,6 +32,28 @@ Make.art = {
 	-- sliding in its smoke; VIP: the Lekzas under a warm light).
 	passDouble = "rbxassetid://109647392396397",
 	passVip = "rbxassetid://84781019133615",
+	-- The passes as leaning posters (the owner's pick of 2026-11-19, concept
+	-- store9/passes_h_breakout; UI/Components/PassPoster). The card's fill
+	-- and outline, white, 1024 x 912 leaning as the store's banner does, and
+	-- each pass's painting cut to the card across its top
+	-- (tools/concepts/passcard.swift; the paintings and their layers are
+	-- tools/concepts/passes_art_jobs.json). 2x CASH's car and smoke are
+	-- pictures of their own so a tap can move them: the Kamri cut out with
+	-- its shadow lifted off the floor it was painted on (ground_shadow.swift;
+	-- the shadow's box in the car's is `passDoubleShadowBox`), and two clouds
+	-- of smoke keyed off black (smoke.swift). VIP's painting is the Lekzas.
+	passCardFill = "rbxassetid://102097075836181",
+	passCardEdge = "rbxassetid://87266808766581",
+	passDoubleScene = "rbxassetid://111845449618983",
+	passVipScene = "rbxassetid://128476854671526",
+	passDoubleCar = "rbxassetid://84981036714181",
+	passDoubleCarSize = Vector2.new(900, 482),
+	passDoubleShadow = "rbxassetid://113519611429077",
+	passDoubleShadowBox = Rect.new(0, 0.6085, 1, 0.6085 + 0.4651),
+	passSmokeBack = "rbxassetid://105985312719620",
+	passSmokeBackSize = Vector2.new(1024, 707),
+	passSmokeFront = "rbxassetid://79999461816582",
+	passSmokeFrontSize = Vector2.new(900, 300),
 	perkDouble = "rbxassetid://78863153792918",
 	perkChat = "rbxassetid://104557016332469",
 	perkTag = "rbxassetid://106404227933274",

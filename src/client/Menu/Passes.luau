@@ -37,6 +37,7 @@ local Make = require(UI:WaitForChild("Make"))
 local Motion = require(UI:WaitForChild("Motion"))
 local Loc = require(UI:WaitForChild("Loc"))
 local PassCard = require(UI:WaitForChild("Components"):WaitForChild("PassCard"))
+local PassPoster = require(UI:WaitForChild("Components"):WaitForChild("PassPoster"))
 local Button = require(UI:WaitForChild("Components"):WaitForChild("Button"))
 
 local Passes = {}
@@ -52,6 +53,67 @@ local LAYOUT = {
 	buyTouch = 44,
 	buyPc = 54,
 }
+
+-- The page as two leaning posters over the game, no panel round them (the
+-- owner's pick of 2026-11-19, concept store9/passes_h_breakout: "liks this
+-- but animate the purple smoke/car when u click a little"). The LocalPlayer
+-- attribute `StorePasses` = "cards", set when the menu starts, brings back
+-- the two cards in the store's panel that stood here until then.
+local LOOK_ATTRIBUTE = "StorePasses"
+-- The posters in the page's room: the room kept over them for 2x CASH's
+-- smoke (of the room's height), under them, and between them (of the
+-- room's width); BUY's height.
+local POSTER = {
+	over = 0.085,
+	under = 0.02,
+	gap = 0.022,
+	buyTouch = 44,
+	buyPc = 54,
+}
+-- 2x CASH's painting as layers, back to front, placed off the concept (the
+-- car 0.35 to 0.82 of the card's width and 0.17 to 0.43 of its height; the
+-- smoke from behind its rear wheels up past the card's top and right side),
+-- and what a tap does to each. "A little", the owner's word: the car slips
+-- 2% of the card along its nose and its tail steps out 2 degrees; the big
+-- cloud swells a tenth and rolls up and away; the low smoke is thrown back.
+-- The smoke comes back slower than it went, as smoke hangs.
+local DOUBLE_LAYERS: { PassPoster.Layer } = {
+	{
+		name = "SmokeBack",
+		image = Make.art.passSmokeBack,
+		x = 0.40,
+		y = 0.41,
+		w = 0.70,
+		aspect = Make.art.passSmokeBackSize.X / Make.art.passSmokeBackSize.Y,
+		-- (Where the cloud leaves the tyres: it swells from there.)
+		anchor = Vector2.new(0.15, 0.9),
+		kick = { dx = 0.012, dy = -0.02, turn = 3, grow = 1.1, out = 0.3, back = 1.2 },
+	},
+	{
+		name = "Car",
+		image = Make.art.passDoubleCar,
+		x = 0.60,
+		y = 0.315,
+		w = 0.50,
+		aspect = Make.art.passDoubleCarSize.X / Make.art.passDoubleCarSize.Y,
+		anchor = Vector2.new(0.5, 0.5),
+		under = { image = Make.art.passDoubleShadow, box = Make.art.passDoubleShadowBox },
+		kick = { dx = 0.02, dy = 0.012, turn = -2, grow = 1, out = 0.14, back = 0.5 },
+	},
+	{
+		name = "SmokeFront",
+		image = Make.art.passSmokeFront,
+		x = 0.45,
+		y = 0.425,
+		w = 0.36,
+		aspect = Make.art.passSmokeFrontSize.X / Make.art.passSmokeFrontSize.Y,
+		-- (Mirrored: thick at the rear tyre, thinning away behind the car.)
+		flip = Make.art.passSmokeFrontSize,
+		anchor = Vector2.new(1, 0.5),
+		kick = { dx = -0.03, dy = -0.005, turn = -2, grow = 1.18, out = 0.25, back = 1.0 },
+	},
+}
+local SCENE: { [string]: string } = { double = Make.art.passDoubleScene, vip = Make.art.passVipScene }
 
 local ORDER = { "double", "vip" }
 local ATTRIBUTE: { [string]: string } = { double = "PassDouble", vip = "PassVip" }
@@ -111,6 +173,7 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 	local player = Players.LocalPlayer
 	local first = listed()[1]
 	local selected = if first then first.id else ORDER[1]
+	local posters = player:GetAttribute(LOOK_ATTRIBUTE) ~= "cards"
 
 	local function owns(key: string): boolean
 		return player:GetAttribute(ATTRIBUTE[key]) == true
@@ -236,6 +299,93 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 				local full = height or 300
 				local root = Make.frame(parent, "Passes")
 				root.Size = UDim2.fromOffset(width, full)
+				if posters then
+					-- Two leaning posters side by side, as tall as the room
+					-- less what 2x CASH's smoke rises into, their facing
+					-- sides parallel and `gap` apart; narrower where the
+					-- room is not wide enough for them at that height.
+					local over = math.floor(full * POSTER.over + 0.5)
+					local gap = math.floor(width * POSTER.gap + 0.5)
+					local n = math.max(#list, 1)
+					local h = full - over - math.floor(full * POSTER.under + 0.5)
+					local function span(height: number): number
+						local w = height * PassPoster.ASPECT
+						return n * w - (n - 1) * (Make.bannerLean(height) - gap)
+					end
+					if span(h) > width then
+						h = math.floor(h * width / span(h))
+					end
+					local w = math.floor(h * PassPoster.ASPECT)
+					local step = w - Make.bannerLean(h) + gap
+					local x0 = (width - span(h)) / 2
+					local y0 = over + (full - over - h) / 2
+					type Poster = { id: string, card: PassPoster.Card }
+					local cards: { Poster } = {}
+					local function paintNow()
+						if not root.Parent then
+							return
+						end
+						for _, p in cards do
+							local pass = ShopConfig.passes[p.id]
+							local mine = owns(p.id)
+							local cost = robux(if pass then pass.robux else 0)
+							p.card.set({
+								picked = p.id == selected,
+								word = if mine then "OWNED" else cost,
+								owned = mine,
+								buy = if mine then "✓ YOURS" else `BUY {cost}`,
+							})
+						end
+					end
+					for i, pass in list do
+						local at = if rtl then n + 1 - i else i
+						local card = PassPoster.new(root, {
+							width = w,
+							height = h,
+							label = "PASS",
+							-- "2x CASH": the multiplier's x stays small, as the concept has it.
+							title = (string.gsub(string.upper(pass.name), "^(%d+)X ", "%1x ")),
+							scene = SCENE[pass.id] or Make.art.passDoubleScene,
+							layers = if pass.id == "double" then DOUBLE_LAYERS else nil,
+							lines = perks(pass),
+							buyHeight = if touch then POSTER.buyTouch else POSTER.buyPc,
+							onBuy = function()
+								if not shell.busy() then
+									shell.sound("tap")
+									page.action()
+								end
+							end,
+						})
+						card.root.Name = "Card_" .. pass.id
+						card.root.Position = UDim2.fromOffset(
+							math.floor(x0 + (at - 1) * step + w / 2),
+							math.floor(y0 + h / 2)
+						)
+						-- (The picked card is drawn over the other.)
+						card.root.ZIndex = if pass.id == selected then 2 else 1
+						table.insert(cards, { id = pass.id, card = card })
+						-- A tap picks the card and stirs its painting; the
+						-- page is not built again for it, so the painting
+						-- can move.
+						shell.tap(card.root, nil, function()
+							if selected ~= pass.id then
+								selected = pass.id
+								for _, p in cards do
+									p.card.root.ZIndex = if p.id == selected then 2 else 1
+								end
+								paintNow()
+							end
+							shell.sound("tap")
+							card.kick()
+						end, card.press)
+						-- (BUY takes its own taps: the card under it does
+						-- not answer them too.)
+						shell.tap(card.buy.root, nil, function() end)
+					end
+					paintCards = paintNow
+					paintNow()
+					return { root = root, fills = true }
+				end
 				-- Two cards either side of a hairline, BUY under the picked
 				-- one and as wide as it (the concept's measures, as shares
 				-- of the panel's inner width).
@@ -335,6 +485,8 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 		stageless = true,
 		-- BUY is the form's own, under the picked card.
 		footless = true,
+		-- The posters stand over the game with no panel round them.
+		bleed = posters,
 		stage = function(_frame: Frame, _touch: boolean): Page.Stage
 			return { refresh = function() end, destroy = function() end }
 		end,

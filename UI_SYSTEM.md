@@ -2203,6 +2203,60 @@ screen's stage, the regions as sub-tabs, a grid, a foot).
   regions, typing in the box on a phone's keyboard, a long-format car, a PC
   window, right to left, a real phone.
 
+### PASSES as leaning posters (2026-11-19)
+
+The owner, of six more PASSES references (`screens/store9/`, asked for as
+"this type colors/poping: [passes_B] [passes_D_split] with this similar shape
+type: [passes_A]"), of `passes_h_breakout`: "liks this but animate the purple
+smoke/car when u click a little". Built as the page's look; the cards in the
+store's panel (above, `Components/PassCard`) stay behind the LocalPlayer
+attribute `StorePasses` = "cards", read as the menu starts.
+
+- **The page** has no panel (`bleed`): two leaning posters stand over the
+  game, their facing sides parallel and a gap apart, as tall as the page's
+  room less what 2x CASH's smoke rises into (`POSTER` in `Menu/Passes`).
+- **A poster** (`Components/PassPoster`, its shares `K`, measured off the
+  concept's picked card): a parallelogram leaning as the store's banner does
+  (7.6 degrees), a gold outline, its painting across the top 0.6 fading into
+  the glass, the name large over the painting's foot with PASS small beside
+  it, what it gives a line each with a gold icon, the Robux at its foot. The
+  picked poster stands forward (the other at 0.95, its outline dimmed) and
+  carries BUY along its foot, its sides parallel to the card's
+  (`Button`'s `banner`), with the price over it where the lines leave room.
+  Ours, not the concept's, which shows BUY on the one-line card only: VIP's
+  four lines sit higher and closer (`K.many`) so that picked, a finger-high
+  BUY fits under them on a phone, and its price is then BUY's own words.
+- **Its pictures** (`Make.art.pass*`, `tools/concepts/passes_art_jobs.json`):
+  the card's fill and outline and each painting already cut to the slant
+  (`tools/concepts/passcard.swift`, 1024 x 912); the paintings are the game's
+  own cars with no badge (the concept's carried a maker's emblem). 2x CASH's
+  is layers so it can move (`DOUBLE_LAYERS`): the road at sunset with no car,
+  the Kamri cut out with its shadow lifted off the floor it was painted on
+  (`ground_shadow.swift`), and two clouds of smoke painted on black and keyed
+  (`tools/concepts/smoke.swift`: a pixel's alpha is its brightness; its rim
+  is raised toward a bright 0.8, not left dark, or the cloud wears a dark
+  line against the sky). The big cloud stands over the card's outline and
+  rises 8% of the card past its top.
+- **A tap** picks the poster and kicks its layers (`kick`; each layer's
+  numbers are its `kick` in `DOUBLE_LAYERS`): the car slips 2% of the card
+  along its nose and turns 2 degrees in 0.14 s and is back in 0.5; the big
+  cloud swells to 1.1, turns 3 degrees and rolls up and away in 0.3 s and
+  settles over 1.2; the low smoke is thrown back, to 1.18, and settles over
+  1.0. Measured in Play on the emulated phone: the car 6 px and 2 degrees,
+  the cloud to 1.10 and 3 degrees. The page is not built again for a pick,
+  so the layers keep moving through it. Reduce Motion: no kick. The poster
+  does not dip under a finger. VIP's painting is one picture and does not
+  move. How much is "a little" is the owner's call: the knobs are those
+  `kick` rows.
+- **Measured on the emulated phone:** a poster 307 x 274 (the one not picked
+  292 x 260), BUY 44 high.
+- **Not checked:** a press of BUY (in Studio it switches the pass on with no
+  way back from the page), a pass owned, one pass listed alone, a PC's
+  window, RTL (the posters swap sides; their words stay as they are),
+  Reduce Motion, the motion by eye at full speed.
+- Captures: `emu/built_store_passes_posters.jpg`,
+  `emu/built_store_passes_posters_vip.jpg` (VIP picked).
+
 ## The daily case opening (the owner's scripts, 2026-11-18)
 
 The owner designed the case opening themselves (design_handoff_roblox_case_opening,
