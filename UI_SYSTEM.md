@@ -2238,11 +2238,16 @@ attribute `StorePasses` = "cards", read as the menu starts.
   (`tools/concepts/smoke.swift`: a pixel's alpha is its brightness; its rim
   is raised toward a bright 0.8, not left dark, or the cloud wears a dark
   line against the sky). The big cloud stands over the card's outline.
-- **Nothing on a poster moves, and a tap lets the smoke out.** The big
+- **A poster is a still picture, and a tap lets the smoke out.** The big
   cloud stands inside the card (0.54 of the card wide, its top 3% of the
   card under the card's) until the card is tapped; from then it stands at
   its `spill` width (0.70), rising 8% of the card past its top as the
-  concept's does, at once, with no move between the two. Picked is not
+  concept's does. It eases between the two both ways (`SPILL` in
+  `PassPoster`: 0.4 s, sine in and out; it switched at once at first, the
+  owner: "it should ease in/ out though right?"), growing from its tyres
+  and going back when the other poster is tapped. Measured in Play: 194 to
+  252 px wide in 0.36 s, 2 px a frame in its first and last thirds and 3.6
+  in its middle, the same going back. Reduce Motion: at once. Picked is not
   tapped: 2x CASH is picked as the page comes up, its smoke inside
   (`tapped` in `Menu/Passes`, cleared as the page comes up; `State.spilled`).
   The page is not built again for a pick. VIP's painting is one picture.
@@ -2252,7 +2257,8 @@ attribute `StorePasses` = "cards", read as the menu starts.
   car sliding in along the road with the smoke rising behind it ("it still
   looks bad, just make it non animated, have the smoke not spill out - only
   when u click it"). The lesson for this store: a painted poster stays a
-  still picture; a tap changes what it shows, it does not set it moving.
+  still picture; a tap changes what it shows, eased, and sets nothing else
+  moving.
   The pick itself still steps the card forward, as every picked card does.
 - **Measured on the emulated phone:** a poster 307 x 274 (the one not picked
   292 x 260), BUY 44 high.

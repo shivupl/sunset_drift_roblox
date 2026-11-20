@@ -7,7 +7,8 @@
 -- price; and, on the picked card, BUY along its foot. Things in the painting
 -- can be layers of their own (2x CASH: its car and two clouds of tyre smoke,
 -- the big one inside the card until the card is tapped, then rising out past
--- its top: `State.spilled`). Nothing on it moves. Like ItemCard it does not
+-- its top: `State.spilled`, eased between the two). Nothing else on it
+-- moves. Like ItemCard it does not
 -- listen for taps itself: the screen that owns it tracks the finger
 -- (`press`).
 --
@@ -114,6 +115,9 @@ local K = {
 	back = 0.95,
 	dim = 0.5,
 }
+
+-- The smoke leaving its card, and going back in: eased both ways.
+local SPILL: Theme.Move = { seconds = 0.4, style = Enum.EasingStyle.Sine, dir = Enum.EasingDirection.InOut }
 
 -- A capital's width in the display face, as a share of its size (PassCard's
 -- measure).
@@ -279,6 +283,7 @@ function PassPoster.new(parent: Instance?, props: Props): Card
 	local focused = false
 	local last: State? = nil
 	local stood: boolean? = nil
+	local spilledWas: boolean? = nil
 	local function paint()
 		local st = last
 		if not st then
@@ -297,9 +302,20 @@ function PassPoster.new(parent: Instance?, props: Props): Card
 		priceAt(if st.picked then overBuy else h * K.priceFoot)
 		price.Text = if st.owned then `✓ {st.word}` else st.word
 		price.TextColor3 = if st.owned then Theme.color.owned else Theme.color.gold
-		-- (At once: nothing on the card moves.)
-		for _, sp in spills do
-			sp.holder.Size = if st.spilled then sp.out else sp.held
+		-- The smoke eases out of the card and back into it: the cloud
+		-- grows from its tyres slow, fast, slow (SPILL). As the card is
+		-- first painted, at once. (It changed size at once at first; the
+		-- owner, 2026-11-19: "it should ease in/ out though right?")
+		if spilledWas ~= st.spilled then
+			for _, sp in spills do
+				local size = if st.spilled then sp.out else sp.held
+				if spilledWas == nil then
+					sp.holder.Size = size
+				else
+					Motion.play(sp.holder, SPILL, { Size = size })
+				end
+			end
+			spilledWas = st.spilled
 		end
 		-- The picked card stands forward.
 		if stood ~= st.picked then
