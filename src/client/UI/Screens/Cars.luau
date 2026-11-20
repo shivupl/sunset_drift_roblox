@@ -76,6 +76,13 @@ local LOOK_ATTRIBUTE = "CarsLook"
 --   low    no pane or turntable: one glass bar over the cards with the car
 --          standing on its near end, its name, the actions at its far end,
 --          the filters over that; the top of the screen is the game's
+--   ribbon `low` with the bar painted as a ribbon of sunset, the car larger
+--          on it and each card washed with the same dusk. The owner's pick
+--          (2026-11-20, of `open` and `low`: "i like these 2 the most ... try
+--          to generate more variations but make them a bit more alive", then
+--          of concept mycars_h_bar_panorama: "implement this one ... but
+--          remove the the images for the smaller boxes. but something else"),
+--          so it is the first and what an unset attribute draws.
 --
 -- A fourth, the layout as it is with the pane taken away, was tried and
 -- dropped the same day: the painted car on its turntable hung in the air
@@ -92,15 +99,17 @@ export type Look = {
 	world: boolean, -- the game shows behind: no painted road
 	docked: boolean, -- the pane stands at the near side, not the middle
 	low: boolean, -- a bar over the cards in place of the pane
+	ribbon: boolean, -- that bar painted as a sunset (RIBBON)
 	paneMaxW: number,
 	dim: number,
 	blur: number,
 }
 local LOOKS: { Look } = {
-	{ id = "road", world = false, docked = false, low = false, paneMaxW = 0.7, dim = 0.05, blur = 16 },
-	{ id = "open", world = true, docked = false, low = false, paneMaxW = 0.7, dim = 0.78, blur = 5 },
-	{ id = "side", world = true, docked = true, low = false, paneMaxW = 0.58, dim = 0.78, blur = 5 },
-	{ id = "low", world = true, docked = false, low = true, paneMaxW = 1, dim = 0.82, blur = 4 },
+	{ id = "ribbon", world = true, docked = false, low = true, ribbon = true, paneMaxW = 1, dim = 0.82, blur = 4 },
+	{ id = "road", world = false, docked = false, low = false, ribbon = false, paneMaxW = 0.7, dim = 0.05, blur = 16 },
+	{ id = "open", world = true, docked = false, low = false, ribbon = false, paneMaxW = 0.7, dim = 0.78, blur = 5 },
+	{ id = "side", world = true, docked = true, low = false, ribbon = false, paneMaxW = 0.58, dim = 0.78, blur = 5 },
+	{ id = "low", world = true, docked = false, low = true, ribbon = false, paneMaxW = 1, dim = 0.82, blur = 4 },
 }
 -- The low look's bar, as shares of its height but for the first three: its
 -- height as a share of the room under the top row, and the least and most
@@ -120,6 +129,19 @@ local LOW = {
 	actionW = 2.2,
 	actionIn = 0.12, -- from the bar's slanted far side to the action
 	between = 8, -- pixels between the two actions' slanted sides
+}
+-- The ribbon look, where it differs from the low one (concept
+-- mycars_h_bar_panorama). The painting (Make.art.carsRibbon) stands on the
+-- bar's near end at the bar's height, cut to its slant, and fades into the
+-- bar's own dark over the last `fade` of its length, so the actions stand on
+-- plain dark and one picture serves a bar of any length.
+local RIBBON = {
+	car = 3.3, -- the car's width, of the bar's height (the concept's)
+	fade = 0.22,
+	-- The bar under the painting, all but solid: the actions' footing.
+	pane = 0.03,
+	paneFoot = 0.06,
+	edge = 0, -- its outline, gold (a hairline under a pixel wide: solid, it is faint)
 }
 -- The LAYOUT chip, in the far corner under the top row (the store's TODAY
 -- wears the same chip while its two looks are compared): a finger's height.
@@ -462,8 +484,12 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local hero = Make.frame(ui, "Hero")
 	hero.Position = UDim2.fromOffset(paneX, paneY)
 	hero.Size = UDim2.fromOffset(paneW, paneH)
-	local glassTop = if look.world then GLASS.worldPane else GLASS.pane
-	local glassFoot = if look.world then GLASS.worldPaneFoot else GLASS.paneFoot
+	-- The bar's painting: where a language reads right to left the car is at
+	-- the bar's other end, which the picture is not cut for, so the bar stays
+	-- glass there.
+	local painted = look.ribbon and not rtl
+	local glassTop = if painted then RIBBON.pane elseif look.world then GLASS.worldPane else GLASS.pane
+	local glassFoot = if painted then RIBBON.paneFoot elseif look.world then GLASS.worldPaneFoot else GLASS.paneFoot
 	local pane = Make.panel(hero, "Pane", paneH, Theme.color.panelHi, glassTop)
 	pane.Size = UDim2.fromScale(1, 1)
 	Make.solid(pane)
@@ -471,7 +497,24 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	paneFall.Rotation = 90
 	paneFall.Transparency = NumberSequence.new(0, (glassFoot - glassTop) / (1 - glassTop))
 	paneFall.Parent = pane
-	local paneEdge = Make.panel(hero, "Edge", paneH, Theme.color.text, GLASS.edge, true)
+	if painted then
+		local art = Make.art.carsRibbonSize
+		local whole = paneH * art.X / art.Y
+		-- No further than the bar's far side at its foot: a short bar (a narrow
+		-- phone) shows the painting's near part, uncut.
+		local shownW = math.min(math.floor(whole), paneW - lean)
+		local ribbon = Make.image(hero, "Ribbon", Make.art.carsRibbon)
+		ribbon.Size = UDim2.fromOffset(shownW, paneH)
+		ribbon.ImageRectSize = Vector2.new(math.floor(art.X * shownW / whole), art.Y)
+		local ribbonFade = Instance.new("UIGradient")
+		ribbonFade.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0),
+			NumberSequenceKeypoint.new(1 - RIBBON.fade, 0),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		ribbonFade.Parent = ribbon
+	end
+	local paneEdge = Make.panel(hero, "Edge", paneH, if painted then Theme.color.gold else Theme.color.text, if painted then RIBBON.edge else GLASS.edge, true)
 	paneEdge.Size = UDim2.fromScale(1, 1)
 	-- The gold hairline along the pane's top, fading toward its corners.
 	local rim = Make.frame(hero, "Rim", Theme.color.gold, 0)
@@ -509,7 +552,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local carX = midX + px(K.carX)
 	if look.low then
 		-- On the bar's near end, its roof over the bar's top.
-		carW = math.floor(paneH * LOW.car)
+		carW = math.floor(paneH * (if look.ribbon then RIBBON.car else LOW.car))
 		carFoot = math.floor(paneH * LOW.carFoot)
 		local carLeft = lean + math.floor(paneH * LOW.carIn)
 		carX = (if rtl then paneW - carLeft - carW else carLeft) + math.floor(carW / 2)
@@ -842,6 +885,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 				image = e.image,
 				rtl = rtl,
 				plus = e.key == Cars.PLUS,
+				dusk = look.ribbon and e.key ~= Cars.PLUS,
 			})
 			card.root.Name = "Item_" .. e.key
 			card.root.LayoutOrder = i

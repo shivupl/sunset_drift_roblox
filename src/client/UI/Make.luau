@@ -259,6 +259,12 @@ Make.art = {
 	carsPlateSize = Vector2.new(1584, 672),
 	carsTurntable = "rbxassetid://132739821816398",
 	carsTurntableSize = Vector2.new(1024, 311),
+	-- The painting on MY CARS' bar in its "ribbon" look (the owner's pick of
+	-- 2026-11-20, concept mycars_h_bar_panorama; generated that day, tools/
+	-- concepts/mycars_art_jobs.json `mycars_ribbon_far_2`, its lower 226 rows
+	-- cut to the slant on its near side by tools/concepts/ribbon.swift).
+	carsRibbon = "rbxassetid://86379267612256",
+	carsRibbonSize = Vector2.new(1024, 146),
 	-- The slanted block drawn large, for a panel or a card (Make.panel:
 	-- tools/concepts/panel.swift): its fill and its outline, 9-slices 1000
 	-- tall with the slant's own lean.

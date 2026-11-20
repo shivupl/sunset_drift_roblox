@@ -44,6 +44,12 @@ export type Props = {
 	-- 2026-11-17: "why does it looks so so bad ... until its 1:1"). The car
 	-- menu keeps its lighter pane in a gold outline.
 	invert: boolean?,
+	-- The pane washed with dusk: the rose of the car menu's painted bar at
+	-- its top, falling to the pane's own colour (DUSK). Stands where the
+	-- concept (mycars_h_bar_panorama) gave each card a sunset painting, which
+	-- the owner took out, 2026-11-20: "remove the the images for the smaller
+	-- boxes. but something else". A gradient, no picture.
+	dusk: boolean?,
 }
 export type Card = {
 	root: Frame,
@@ -76,6 +82,11 @@ local GLASS = { idle = 0.1, picked = 0.04, lift = 0.2, edge = 0.62 }
 -- The pane's shade: solid at its foot, where the words are, a little
 -- clearer toward its top.
 local FALL = { top = 0.14, foot = 0 }
+-- The dusk wash: the bar's painting's sky down the pane, its orange at the
+-- top, its rose by `midAt` and the pane's own colour from `at` on, so the
+-- name's line stays on plain dark. Both colours are the painting's, a step
+-- darker (as painted, the whole card went pink: first build, 2026-11-20).
+local DUSK = { top = Color3.fromRGB(196, 92, 70), mid = Color3.fromRGB(128, 52, 86), midAt = 0.3, at = 0.68 }
 -- The inverted picked card's cream (the concept's, read off its pixels) and
 -- how large SELECTED is, of the card's height.
 local CREAM = Color3.fromHex("#F4E8CC")
@@ -242,7 +253,20 @@ function CarCard.new(parent: Instance?, props: Props): Card
 		end
 		local picked = s.picked
 		local light = picked and props.invert == true
-		back.ImageColor3 = if light then CREAM elseif picked then Theme.color.panel:Lerp(Theme.color.text, GLASS.lift) else Theme.color.panel
+		local ground = if picked then Theme.color.panel:Lerp(Theme.color.text, GLASS.lift) else Theme.color.panel
+		if props.dusk and not light then
+			-- The gradient carries the colours; the picture stays white.
+			back.ImageColor3 = Color3.new(1, 1, 1)
+			fall.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, DUSK.top),
+				ColorSequenceKeypoint.new(DUSK.midAt, DUSK.mid),
+				ColorSequenceKeypoint.new(DUSK.at, ground),
+				ColorSequenceKeypoint.new(1, ground),
+			})
+		else
+			back.ImageColor3 = if light then CREAM else ground
+			fall.Color = ColorSequence.new(Color3.new(1, 1, 1))
+		end
 		back.ImageTransparency = if light then 0 elseif picked then GLASS.picked else GLASS.idle
 		fall.Enabled = not light
 		edge.ImageColor3 = if picked and not focused then Theme.color.gold else Theme.color.text

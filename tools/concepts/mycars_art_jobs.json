@@ -1,0 +1,47 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "resolution": "1K",
+  "aspect_ratio": "21:9",
+  "refs_note": "REFERENCE IMAGES are attached in the order the text below numbers them.",
+  "style": "IMAGE 1 is a screenshot of a game menu. Low on it is one long leaning bar painted as a ribbon of desert sunset, with a car, words and buttons laid over it. Paint ONLY THAT RIBBON'S PAINTING, clean, with nothing laid over it, in the same flat richly coloured illustrated style and the same colours as image 1's ribbon.\n\nTHE PICTURE: a 21:9 frame. The painting is ONE WIDE HORIZONTAL BAND across the middle of the frame, from the frame's left edge to its right edge, one quarter of the frame tall. Above the band and below it the frame is plain flat black. Everything described is inside the band.\n\nINSIDE THE BAND, left to right: at the far left a low round pale-orange sun sitting on the horizon with one small palm silhouette beside it, the sky round it bright warm orange. Along the band's foot a flat dark desert floor. Moving right the sky goes from orange through rose and magenta; in the middle of the band a group of two dark palm silhouettes standing on a low dune, and behind them soft dune ridges in dusty purple. At the right third the sky deepens to dark aubergine violet and the dunes sink into it, so the band's right end is almost plain dark aubergine.\n\nRULES: no car, no road signs, no people, no buildings, no lettering of any kind, no numbers, no buttons, no frames, no outlines round the band, no lens flares, no sparkles, no stars. Flat clean illustrated shapes with soft gradients, as image 1's ribbon is painted."
+ },
+ "jobs": [
+  {
+   "name": "mycars_ribbon",
+   "what": "MY CARS build (the owner, 2026-11-20, of mycars_h_bar_panorama: 'implement this one'): the bar's painting alone: mycars_ribbon",
+   "refs": [
+    "assets/generated/ui/screens/mycars/mycars_h_bar_panorama.png"
+   ],
+   "out": "assets/generated/ui/mycars/mycars_ribbon.png",
+   "prompt": ""
+  },
+  {
+   "name": "mycars_ribbon_2",
+   "what": "MY CARS build (the owner, 2026-11-20, of mycars_h_bar_panorama: 'implement this one'): the bar's painting alone: mycars_ribbon_2",
+   "refs": [
+    "assets/generated/ui/screens/mycars/mycars_h_bar_panorama.png"
+   ],
+   "out": "assets/generated/ui/mycars/mycars_ribbon_2.png",
+   "prompt": "A second take: the palms a little smaller and the dunes lower, leaving more open sky."
+  },
+  {
+   "name": "mycars_ribbon_far",
+   "what": "MY CARS build (the owner, 2026-11-20, of mycars_h_bar_panorama: 'implement this one'): the bar's painting alone: mycars_ribbon_far",
+   "refs": [
+    "assets/generated/ui/screens/mycars/mycars_h_bar_panorama.png"
+   ],
+   "out": "assets/generated/ui/mycars/mycars_ribbon_far.png",
+   "prompt": "PLACEMENT CHANGE, this overrides the text above: the group of two palm silhouettes on its low dune stands THREE QUARTERS of the way along the band from the left, not in the middle. Between the sun and those palms there is only open glowing sky over the flat desert floor with very low faint dunes far away. Only the last fifth of the band, right of the palms, is dark aubergine."
+  },
+  {
+   "name": "mycars_ribbon_far_2",
+   "what": "MY CARS build (the owner, 2026-11-20, of mycars_h_bar_panorama: 'implement this one'): the bar's painting alone: mycars_ribbon_far_2",
+   "refs": [
+    "assets/generated/ui/screens/mycars/mycars_h_bar_panorama.png"
+   ],
+   "out": "assets/generated/ui/mycars/mycars_ribbon_far_2.png",
+   "prompt": "PLACEMENT CHANGE, this overrides the text above: the group of two palm silhouettes on its low dune stands THREE QUARTERS of the way along the band from the left, not in the middle. Between the sun and those palms there is only open glowing sky over the flat desert floor with very low faint dunes far away. Only the last fifth of the band, right of the palms, is dark aubergine. The band is a third of the frame tall."
+  }
+ ]
+}

@@ -1845,13 +1845,15 @@ pane, of a card).
   road: "this looks great, can you make a couple layout variants of it now
   where the background is like not fully that overlaid image but the game
   background"). The same attribute picks them, and a LAYOUT chip in the far
-  corner under the top row walks all four (`1/4` is the painted road, the
-  default until the owner picks; remove the chip and the losers then). They
+  corner under the top row walks them all (the painted road was the default
+  until the owner's pick of 2026-11-20; remove the chip and the losers once
+  that pick is settled). They
   are `LOOKS` in `Screens/Cars.luau`:
 
   | `CarsLook` | What it is | Dim / blur of the game |
   |---|---|---|
-  | unset, `road` | the painted road across the whole screen | 0.05 / 16 |
+  | unset, `ribbon` | `low` with its bar painted as a ribbon of sunset: the owner's pick of 2026-11-20 (below) | 0.82 / 4 |
+  | `road` | the painted road across the whole screen (the default until 2026-11-20) | 0.05 / 16 |
   | `open` | the same layout, no painting | 0.78 / 5 |
   | `side` | the pane at 58% of the width at the near side, the filters out on the game level with the actions | 0.78 / 5 |
   | `low` | no pane or turntable: one glass bar on the cards, the car standing on its near end, its name and chips beside it, CUSTOMIZE and the action at its far end, the filters over that | 0.82 / 4 |
@@ -1869,6 +1871,36 @@ pane, of a card).
   Seen in the emulator only, each with an owned and an unowned car, `low`
   right-to-left as well; captures `built_cars_open.jpg`, `_side`, `_low`
   beside the others.
+- **The bar as a ribbon of sunset (2026-11-20).** The owner, of `open` and
+  `low`: "i like these 2 the most ... try to generate more variations but make
+  them a bit more alive"; then, of concept `screens/mycars/
+  mycars_h_bar_panorama`: "implement this one ... but remove the the images
+  for the smaller boxes. but something else". It is the look `ribbon`, first
+  in `LOOKS`, so an unset `CarsLook` draws it and the chip reads `1/5`
+  (`emu/built_cars_ribbon.jpg`):
+  - *The bar* is `low`'s, nearly solid (`RIBBON.pane`), with a painting on
+    its near end (`Make.art.carsRibbon`, 1024 x 146: a low sun, dunes and two
+    palms, generated without car or words and cut to the bar's slant on its
+    near side by `tools/concepts/ribbon.swift`). The painting stands at the
+    bar's height and fades into the bar's dark over its last 0.22
+    (`RIBBON.fade`, a UIGradient), so the two actions stand on plain dark and
+    one picture serves a bar of any length; on a bar shorter than the picture
+    its near part shows, uncut (`ImageRectSize`). The bar's outline is gold.
+  - *The car* is 3.3 bar heights wide (`RIBBON.car`; `low`'s is 3.0).
+  - *The cards carry no picture of their own.* Where the concept gave each a
+    sunset painting, `CarCard`'s `dusk` washes the pane with the painting's
+    sky by a gradient: its orange at the top, its rose by 0.3 of the way
+    down, the pane's own colour from 0.68 (`DUSK`), so the name stays on
+    plain dark. The + card stays plain. (This is my reading of "something
+    else": no picture, the same dusk.)
+  - *Right to left* the car is at the bar's other end, which the picture is
+    not cut for: the bar stays glass there, as `low`.
+  - *Measured on the emulated phone (733 x 391):* the bar 712 x 61, the
+    painting 430 x 61, the car's room 202 wide, CUSTOMIZE and the action
+    135 x 40 (as in `low`), a card 149 x 85, the filters 34 tall.
+  - *Not checked:* a second owned car and a long name over the palms, an
+    unowned car, the dealership's list (which draws through this screen, so
+    its cards are washed too), a narrow phone, a PC's window, right to left.
 - Seen only in Studio's phone emulator (851 x 391) as of 2026-11-12: not on a
   PC's window, not right-to-left on a real phone.
 - Measured in Studio as the owner's phone (724 x 354 under the top bar): the
