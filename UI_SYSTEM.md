@@ -1431,13 +1431,18 @@ of credit): the two picked pictures were the brief.
   rows and a head in 321 leave 36 each (41 with no head).
 - **Checked in the emulator, `head`:** PAINT (a tap on a paint moves the
   head, the price, PAINT's swatch and the action), WHEELS, PLATES with SHOP
-  PLATES, SUN STRIPS and MY CARS: each one's cards and its close shot, which
-  stands in the room between the sheets (the wheel, the rear plate, the
-  windscreen). The head and the action go on naming a paint tried and not
-  bought while another category shows, as in every frame.
-- **Not checked:** LIGHTS and EXHAUST, `plain` beyond PAINT, a press of BUY,
-  a long car name on the head, other cars, a narrow phone, right to left,
-  the owner's phone.
+  PLATES, SUN STRIPS, LIGHTS, EXHAUST and MY CARS: each one's cards and its
+  close shot, which stands in the room between the sheets (the wheel, the
+  rear plate, the windscreen, the lit headlight, the pipes). The head and
+  the action go on naming a paint tried and not bought while another
+  category shows, as in every frame. In EXHAUST's shot the car's roof
+  reaches up behind the LAYOUT chip.
+- **Checked in the emulator, `plain`:** PAINT and WHEELS. With a paint tried
+  and not bought, WHEELS shows `BUY 6,000` with nothing on the sheet saying
+  what it buys: `plain` has no head to name it.
+- **Not checked:** `plain`'s other categories, a press of BUY, a long car
+  name on the head, other cars, a narrow phone, right to left, the owner's
+  phone.
 
 **A phone's garage as pins on the car (2026-11-19).** After three rounds of
 layout references (garage3, garage4, garage5 on the references page) the
