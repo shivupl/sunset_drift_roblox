@@ -2046,9 +2046,17 @@ Oswald numerals. One line each in `Theme` (`FAMILY`).
 
 **Concepts first** (the owner, 2026-11-11: "create a detailed concept through
 a generated image and then replicate that image exactly into roblox";
-2026-11-12: "match it 1:1"). `tools/concepts/replicate_concepts.py` makes the
-concepts with reference images attached and the art that ships (generated,
-cut out, trimmed by `trim.swift`, uploaded); `assets/generated/LOG.md` lists
+2026-11-12: "match it 1:1"). `tools/concepts/runcomfy_concepts.py` makes the
+concepts with reference images attached, on RunComfy since 2026-11-22 (the
+owner: "i want to change my image generation from replicate to runcomfy");
+it reads the same jobs files as `replicate_concepts.py`, which made every
+image before that day and still makes the art that needs cutting out
+(RunComfy had no still-image background remover): generated, cut out, trimmed
+by `trim.swift`, uploaded. Nano Banana 2.1 there is $0.039 an image at 1K,
+$0.059 at 2K, and each reference adds $0.0008 (the catalogue, 2026-11-22);
+the token is one line in `~/.config/runcomfy/token`. Not yet proven with a
+paid request: that RunComfy takes references as data URLs, the way the script
+sends them. `assets/generated/LOG.md` lists
 every run, the picks and the uploaded ids. A screen's measures are taken off
 its concept as shares, written as a table beside the code that uses them.
 

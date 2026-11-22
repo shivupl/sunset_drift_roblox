@@ -170,7 +170,8 @@ half in each.
 Likely list, about 35 pieces: 8 tab and category icons, 5 tier marks and 4 plate medals, 4 metal
 card borders, the toolbox, 2 pass posters, 2 background textures, 7 part icons. Each batch over
 ten is asked for first; every run logged in `assets/generated/LOG.md`. Two things to know: each
-run is billed to your Replicate account, and each final image must be uploaded to Roblox under
+run is billed to your Replicate account (to your RunComfy account since 2026-11-22, when
+generation moved there: `tools/concepts/runcomfy_concepts.py`), and each final image must be uploaded to Roblox under
 your account and pass moderation before the game can show it.
 
 ## 4. Decided (the owner, 2026-11-11)
