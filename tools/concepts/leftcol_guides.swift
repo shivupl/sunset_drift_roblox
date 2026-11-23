@@ -18,12 +18,20 @@
 // game. A layout is now given in the game's own pixels and the model is asked
 // to fill boxes.
 //
-//   swift tools/concepts/leftcol_guides.swift capture.jpg top_row.png layouts.json out_dir
+//   swift tools/concepts/leftcol_guides.swift capture.jpg top_row.png layouts.json out_dir [topbar_icons.png row_icons.png]
 //
 // layouts.json: { "<key>": [ { "kind": "store" | "garage" | "tool" | "exit",
 // "x", "y", "w", "h" } ] } ("disc" and "pill": a round tool and a round-ended EXIT), in the phone screen's pixels (the 733 x 391
 // emulator's, notch strips included: x = the safe area's x + 59, y = the
 // playfield's y + 58).
+//
+// The key "_base" is not a layout: its boxes are drawn on base.jpg and under
+// every guide. With the two icon sheets given (art/topbar/out/topbar_icons.png
+// and assets/generated/ui/toprow/final/row_icons.png) a box of kind "icon"
+// ({ "sheet": "top" | "row", "cell": n }) is a finished round tool as the
+// game's "sizes" look draws it, a near-black disc with its white icon, so
+// that a round about STORE and GARAGE alone (make_tiles_jobs.py) leaves the
+// tools out of the model's hands: it miscounted them in the round before.
 import AppKit
 
 let a = CommandLine.arguments
@@ -39,6 +47,11 @@ let capture = load(a[1])
 let top = load(a[2])
 let layouts = try! JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: a[3]))) as! [String: [[String: Any]]]
 let outDir = a[4]
+let sheets: [String: CGImage] = a.count >= 7 ? ["top": load(a[5]), "row": load(a[6])] : [:]
+// TopBar's ICON_CELL and ICON_CROP: a sheet's cell and the margin round its drawing.
+let ICON_CELL = 128.0, ICON_CROP = 22.0
+// A round tool's icon is this share of its disc (an 18 px icon in a 36 px disc).
+let ICON_SHARE = 0.5
 
 // The capture is the whole 851 x 391 screen (733 and two 59 px notch strips).
 let SCREEN_H = 391.0
@@ -110,10 +123,21 @@ func render(_ boxes: [[String: Any]]?) -> CGImage {
         "disc": CGColor(red: 1, green: 1, blue: 1, alpha: 1),
         "pill": CGColor(red: 1, green: 1, blue: 1, alpha: 1),
     ]
-    for b in boxes ?? [] {
+    for b in (layouts["_base"] ?? []) + (boxes ?? []) {
         let n = { (key: String) in (b[key] as! NSNumber).doubleValue }
         let r = CGRect(x: pad + n("x") * k, y: n("y") * k, width: n("w") * k, height: n("h") * k)
         let kind = b["kind"] as! String
+        if kind == "icon" {
+            // TopBar's DISC_COLOR at its 0.08 transparency, and the icon white.
+            ctx.setFillColor(CGColor(red: 18 / 255, green: 18 / 255, blue: 21 / 255, alpha: 0.92))
+            ctx.fillEllipse(in: r)
+            let sheet = sheets[b["sheet"] as! String]!
+            let side = ICON_CELL - 2 * ICON_CROP
+            let cell = sheet.cropping(to: CGRect(x: n("cell") * ICON_CELL + ICON_CROP, y: ICON_CROP, width: side, height: side))!
+            let size = r.width * ICON_SHARE
+            draw(cell, CGRect(x: r.midX - size / 2, y: r.midY - size / 2, width: size, height: size))
+            continue
+        }
         // A round tool and its pill are drawn round: as boxes they were miscounted.
         let corner = (kind == "disc" || kind == "pill") ? r.height / 2 : 3
         ctx.setFillColor(fills[kind]!)
@@ -130,7 +154,7 @@ func write(_ image: CGImage, _ name: String) {
 }
 
 write(render(nil), "base.jpg")
-for (key, boxes) in layouts {
+for (key, boxes) in layouts where key != "_base" {
     write(render(boxes), "guide_\(key).jpg")
 }
-print("wrote base.jpg and \(layouts.count) guides, \(Int(W)) x \(Int(H)), \(String(format: "%.3f", k)) px per screen px, pad \(Int(pad))")
+print("wrote base.jpg and \(layouts.filter { $0.key != "_base" }.count) guides, \(Int(W)) x \(Int(H)), \(String(format: "%.3f", k)) px per screen px, pad \(Int(pad))")

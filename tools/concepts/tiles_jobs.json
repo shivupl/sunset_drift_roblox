@@ -1,0 +1,99 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "aspect_ratio": "21:9",
+  "resolution": "1K",
+  "style": "Output: one in-game screenshot of 'Hajwala', a Roblox mobile game about Saudi highway drifting at sunset, on a landscape phone (a wide 21:9 frame; draw the game's screen only, never a phone or hands around it).\n\nIMAGE 1 is the game's real driving screen as it is today. REPRODUCE IMAGE 1 EXACTLY. Same framing and camera; the same white sedan at the same size in the same place; the same road, sky, palms and street lamps; and every control it shows, each at the same size and in the same place: at the top left Roblox's own controls (a round near-black button with a tilted white square, then a near-black pill of three white line icons) and right of them the game's four small round near-black buttons (a gear, a camera, a circular arrow, a cross); the dark score block with 12,480 and x3 in the top middle; the cash chip with its gold coin and 2,000,000 at the top right; the round speedometer with 0 KM/H; the handbrake mark; the two pedals at the bottom right; the two steering arrows at the bottom left. All of these are FINISHED: copy them unchanged. Do not zoom in, crop, re-frame, move, enlarge, shrink, restyle, recolour or redraw any of them, and add no other button to the top row.\n\nTHE ONLY CHANGE: you ADD exactly TWO small buttons at the left edge, directly under Roblox's round button: STORE, and under it GARAGE. Two, no more: neither is drawn twice.\n\nIMAGE 2 is a SIZE GUIDE: it is image 1 with two flat coloured boxes painted on it. The flat ORANGE box is exactly where STORE goes and exactly how big it is; the flat VIOLET box under it is GARAGE. Draw each finished button so it fills its box and no more: the same place, the same width, the same height. They are SMALL on purpose, about as wide as Roblox's round button above them: never bigger than their boxes. The flat boxes themselves must not be in your picture: no flat orange or flat violet rectangle remains.\n\nIMAGE 3 is a close-up, enlarged, of two tiles the game's owner liked: a small square STORE tile with a shopping bag above its word, and a small square GARAGE tile with a small car seen from the side above its word. Your two buttons are of that family: as small as the guide's boxes, with the same simple flat icons (a shopping bag for STORE, a small car seen from the side for GARAGE) and the same heavy condensed italic capitals. How the tile is filled, edged and lettered is what changes, as THE DESIGN below says: follow THE DESIGN where it differs from image 3.\n\nTHE FINISH: one family with the cash chip in image 1: deep aubergine smoked glass, thin sand-gold hairlines, warm cream lettering, and warm sunset colour used with restraint: STORE is the warm one (sunset orange), GARAGE the cool one (violet). Clean and simple, hand-made and friendly. The two are SEPARATE shapes with clear air between them. Not dressed up as objects: no metal, no chrome, no bolts, no road signs. No effects: no sparkles, no particles, no lens flares, no neon, no halo shadows.\n\nRULES: draw the design described under THE DESIGN below and only it; the only words you add are the ones THE DESIGN names, each once, spelled as given and readable; no small descriptive text, taglines, hints or captions; no Arabic text; no real car makes, badges or logos; nothing may overlap anything else or be cut by the screen's edge. Never write colour names, colour codes, the names of these rules or any annotation as text in the image.\n\nTHE DESIGN:",
+  "refs_note": ""
+ },
+ "jobs": [
+  {
+   "name": "tiles_a_clean",
+   "out": "assets/generated/ui/screens/tiles/tiles_a_clean.png",
+   "refs": [
+    "assets/generated/ui/screens/tiles/guides/base.jpg",
+    "assets/generated/ui/screens/tiles/guides/guide_a_clean.jpg",
+    "assets/generated/ui/screens/tiles/guides/liked_tiles.png"
+   ],
+   "what": "Square tile variations for the left column (the owner, 2026-11-22, of leftcol2's F: 'make more of this square tiles variations'): A, the liked tiles tidied: dark glass, an outline in each one's colour, a coloured icon over a cream word",
+   "prompt": "VERSION 'Clean'. The tiles of image 3, drawn cleanly: two square tiles with softly round corners of deep aubergine glass. STORE has a thin sunset orange outline and an orange bag; GARAGE a thin violet outline and a violet car. No glow outside the tiles; inside each, the faintest warmth of its colour at the foot. The words are cream. Each tile has its icon above its word: the words are STORE and GARAGE. SIZE: each tile is barely wider than Roblox's round button and stands directly UNDER that button, its left edge in line with the button's left edge, exactly on the guide's boxes; both tiles end above the middle of the screen."
+  },
+  {
+   "name": "tiles_b_painted",
+   "out": "assets/generated/ui/screens/tiles/tiles_b_painted.png",
+   "refs": [
+    "assets/generated/ui/screens/tiles/guides/base.jpg",
+    "assets/generated/ui/screens/tiles/guides/guide_b_painted.jpg",
+    "assets/generated/ui/screens/tiles/guides/liked_tiles.png"
+   ],
+   "what": "Square tile variations for the left column (the owner, 2026-11-22, of leftcol2's F: 'make more of this square tiles variations'): B, painted tiles: STORE orange going to rose, GARAGE rose going to violet, cream icon and word",
+   "prompt": "VERSION 'Painted'. Two square tiles with softly round corners, painted and matte, not dark: STORE is warm sunset orange at its top going to rose at its foot, GARAGE rose at its top going to violet at its foot. Icons and words are warm cream. A thin sand-gold hairline round each. No outline in colour, no glow. Each tile has its icon above its word: the words are STORE and GARAGE. SIZE: each tile is barely wider than Roblox's round button and stands directly UNDER that button, its left edge in line with the button's left edge, exactly on the guide's boxes; both tiles end above the middle of the screen."
+  },
+  {
+   "name": "tiles_c_foot_line",
+   "out": "assets/generated/ui/screens/tiles/tiles_c_foot_line.png",
+   "refs": [
+    "assets/generated/ui/screens/tiles/guides/base.jpg",
+    "assets/generated/ui/screens/tiles/guides/guide_c_foot_line.jpg",
+    "assets/generated/ui/screens/tiles/guides/liked_tiles.png"
+   ],
+   "what": "Square tile variations for the left column (the owner, 2026-11-22, of leftcol2's F: 'make more of this square tiles variations'): C, dark tiles with no outline, a short line of colour along each one's foot",
+   "prompt": "VERSION 'Foot line'. Two square tiles with softly round corners of deep aubergine smoked glass exactly like the cash chip, with no coloured outline at all. The only colour is a short thick line along the inside of each tile's foot: sunset orange in STORE, violet in GARAGE. Icons and words are warm cream. Calm and quiet. Each tile has its icon above its word: the words are STORE and GARAGE."
+  },
+  {
+   "name": "tiles_d_label_band",
+   "out": "assets/generated/ui/screens/tiles/tiles_d_label_band.png",
+   "refs": [
+    "assets/generated/ui/screens/tiles/guides/base.jpg",
+    "assets/generated/ui/screens/tiles/guides/guide_d_label_band.jpg",
+    "assets/generated/ui/screens/tiles/guides/liked_tiles.png"
+   ],
+   "what": "Square tile variations for the left column (the owner, 2026-11-22, of leftcol2's F: 'make more of this square tiles variations'): D, the word on a band of colour across each tile's foot, the icon large above it",
+   "prompt": "VERSION 'Label band'. Two square tiles with softly round corners of deep aubergine glass with a thin sand-gold hairline. The lower third of each tile is a solid band of its colour, edge to edge, carrying the word in dark aubergine lettering: a sunset orange band with STORE, a violet band with GARAGE. Above the band, on the dark glass, the icon is large and warm cream. Each tile has its icon above its word: the words are STORE and GARAGE."
+  },
+  {
+   "name": "tiles_e_cut_corner",
+   "out": "assets/generated/ui/screens/tiles/tiles_e_cut_corner.png",
+   "refs": [
+    "assets/generated/ui/screens/tiles/guides/base.jpg",
+    "assets/generated/ui/screens/tiles/guides/guide_e_cut_corner.jpg",
+    "assets/generated/ui/screens/tiles/guides/liked_tiles.png"
+   ],
+   "what": "Square tile variations for the left column (the owner, 2026-11-22, of leftcol2's F: 'make more of this square tiles variations'): E, tiles with one corner cut off at the game's lean",
+   "prompt": "VERSION 'Cut corner'. Two square tiles of deep aubergine glass whose TOP RIGHT corner is cut off at a slant, a small straight diagonal cut, while the other three corners are softly round: a small nod to the leaning cash chip, in a tile that itself stands straight. STORE has a thin sunset orange outline that follows the cut and an orange bag; GARAGE a thin violet outline and a violet car. The words are cream. Each tile has its icon above its word: the words are STORE and GARAGE."
+  },
+  {
+   "name": "tiles_f_sunset_fade",
+   "out": "assets/generated/ui/screens/tiles/tiles_f_sunset_fade.png",
+   "refs": [
+    "assets/generated/ui/screens/tiles/guides/base.jpg",
+    "assets/generated/ui/screens/tiles/guides/guide_f_sunset_fade.jpg",
+    "assets/generated/ui/screens/tiles/guides/liked_tiles.png"
+   ],
+   "what": "Square tile variations for the left column (the owner, 2026-11-22, of leftcol2's F: 'make more of this square tiles variations'): F, each tile a small dusk: its colour at the top fading down into dark glass",
+   "prompt": "VERSION 'Sunset fade'. Two square tiles with softly round corners and a thin sand-gold hairline. Each is filled like a small dusk sky: its colour at the very top, fading smoothly down into deep aubergine by the middle, dark at the foot. STORE fades from sunset orange, GARAGE from violet. The icon sits in the coloured upper part in warm cream; the word sits on the dark lower part in warm cream. Each tile has its icon above its word: the words are STORE and GARAGE."
+  },
+  {
+   "name": "tiles_g_icon_only",
+   "out": "assets/generated/ui/screens/tiles/tiles_g_icon_only.png",
+   "refs": [
+    "assets/generated/ui/screens/tiles/guides/base.jpg",
+    "assets/generated/ui/screens/tiles/guides/guide_g_icon_only.jpg",
+    "assets/generated/ui/screens/tiles/guides/liked_tiles.png"
+   ],
+   "what": "Square tile variations for the left column (the owner, 2026-11-22, of leftcol2's F: 'make more of this square tiles variations'): G, icon only: smaller tiles the size of Roblox's button, no words",
+   "prompt": "VERSION 'Icon only'. Two square tiles with softly round corners, each exactly the size of Roblox's round button above them, of deep aubergine glass with a thin outline in its colour (sunset orange, violet). Each holds ONE large icon that fills most of the tile: an orange shopping bag in the first, a violet car seen from the side in the second. There are NO words on or near these two tiles: add no word at all."
+  },
+  {
+   "name": "tiles_h_word_under",
+   "out": "assets/generated/ui/screens/tiles/tiles_h_word_under.png",
+   "refs": [
+    "assets/generated/ui/screens/tiles/guides/base.jpg",
+    "assets/generated/ui/screens/tiles/guides/guide_h_word_under.jpg",
+    "assets/generated/ui/screens/tiles/guides/liked_tiles.png"
+   ],
+   "what": "Square tile variations for the left column (the owner, 2026-11-22, of leftcol2's F: 'make more of this square tiles variations'): H, app-icon tiles: a small painted tile with its word standing bare under it",
+   "prompt": "VERSION 'Word under'. Each button is a small square tile with generously round corners, like an app's icon, with its word standing bare directly under it, small, in warm cream, with no box behind the word; tile and word together fill the guide's box. STORE's tile is painted warm sunset orange going to rose with a cream bag; GARAGE's rose going to violet with a cream car. The words are STORE and GARAGE."
+  }
+ ]
+}
