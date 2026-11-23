@@ -48,6 +48,7 @@ local Chrome = require(UI:WaitForChild("Chrome"))
 local RevealPlayer = require(Components:WaitForChild("RevealPlayer"))
 local Client = UI.Parent
 local Hover = require(Client:WaitForChild("Hover"))
+local TopBar = require(Client:WaitForChild("TopBar"))
 local CaseFlight = require(UI:WaitForChild("CaseFlight"))
 local Types = require(Client:WaitForChild("Garage"):WaitForChild("Looks"):WaitForChild("Types"))
 
@@ -134,6 +135,8 @@ local ROW = {
 	title = 0.46,
 	tab = 0.46,
 	em = 0.54,
+	-- Between tabs that stand apart, px (the top row's "colours" look).
+	apart = 4,
 	-- The page's own margin under the row, and round a page that fills the
 	-- screen (TODAY).
 	top = { phone = 10, pc = 14 },
@@ -279,10 +282,16 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	})
 	titleBlock.Position = UDim2.fromOffset(if rtl then headW - titleW else 0, 0)
 
+	-- The tabs as the top row's look has them (TopBar.tabColors, read as the
+	-- screen is built): joined with their leaning edges nested, as they
+	-- were, with or without a line of sunset under each, or apart, each its
+	-- own painted block with a gap before it.
+	local tabKind, tabFeet, tabWash = TopBar.tabColors()
+	local tabGap = if tabKind == "apart" then -ROW.apart else nest
 	-- The tabs share what the title leaves, so the row ends on the panel's
 	-- edge (or where the cash's room starts).
 	local count = math.max(#ctx.tabs, 1)
-	local tabW = math.floor((headW - titleW + count * nest) / count)
+	local tabW = math.floor((headW - titleW + count * tabGap) / count)
 	-- Their words: the header's size, or what the longest fits its tab at.
 	local longest = 1
 	for _, t in ctx.tabs do
@@ -294,7 +303,9 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		slant = true,
 		width = tabW,
 		height = headerH,
-		gap = -nest,
+		gap = -tabGap,
+		feet = if tabKind == "feet" then tabFeet else nil,
+		washes = if tabKind == "apart" then tabWash else nil,
 		style = { font = Theme.type.title.font, size = if onRow then tabSize else math.floor(headerH * 0.46) },
 		rtl = rtl,
 		onPick = function(id: string)

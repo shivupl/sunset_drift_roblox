@@ -31,6 +31,12 @@ export type Props = {
 	rtl: boolean?,
 	-- Each tab a slanted block (horizontal only).
 	slant: boolean?,
+	-- Slanted tabs only, each tab's in turn (the top row's looks of
+	-- 2026-11-22, TopBar.tabColors): a line of colour along each block's
+	-- foot, or each block painted with its two colours (the picked tab is
+	-- the light block either way).
+	feet: { Color3 }?,
+	washes: { { Color3 } }?,
 	onPick: (id: string) -> (),
 }
 export type Bar = {
@@ -64,7 +70,7 @@ function TabBar.new(parent: Instance?, props: Props): Bar
 		bar.Size = UDim2.new(0, 4, 1, 0)
 	end
 
-	type Row = { id: string, button: TextButton, label: TextLabel, sub: TextLabel?, back: ImageLabel? }
+	type Row = { id: string, button: TextButton, label: TextLabel, sub: TextLabel?, back: ImageLabel?, foot: Frame?, washed: boolean }
 	local rows: { Row } = {}
 	local picked: string? = nil
 
@@ -82,7 +88,8 @@ function TabBar.new(parent: Instance?, props: Props): Bar
 	local function paint()
 		for _, r in rows do
 			local on = r.id == picked
-			r.label.TextColor3 = if on then Theme.color.ink else Theme.color.textDim
+			-- On a painted block the words are the light ones, not the dim.
+			r.label.TextColor3 = if on then Theme.color.ink elseif r.washed then Theme.color.text else Theme.color.textDim
 			local sub = r.sub
 			if sub then
 				sub.Visible = on
@@ -112,6 +119,10 @@ function TabBar.new(parent: Instance?, props: Props): Bar
 			if back then
 				back:Destroy()
 			end
+			local foot = r.foot
+			if foot then
+				foot:Destroy()
+			end
 		end
 		table.clear(rows)
 		for i, t in tabs do
@@ -124,10 +135,31 @@ function TabBar.new(parent: Instance?, props: Props): Bar
 			b.ZIndex = if slant then 3 else 2
 			b.Parent = root
 			local back: ImageLabel? = nil
-			if slant then
+			local foot: Frame? = nil
+			local wash = if slant and props.washes then props.washes[(i - 1) % #props.washes + 1] else nil
+			if slant and wash then
+				-- Painted: its two colours along it, no glass finish (one
+				-- gradient to an image).
+				local k = Make.image(root, "Back_" .. t.id, Make.art.slant, Color3.new(1, 1, 1), 0)
+				k.ScaleType = Enum.ScaleType.Slice
+				k.SliceCenter = Make.art.slantSlice
+				k.SliceScale = props.height / Make.art.slantHeight
+				k.Size = UDim2.fromOffset(props.width, props.height)
+				local g = Instance.new("UIGradient")
+				g.Color = ColorSequence.new(wash[1], wash[2])
+				g.Parent = k
+				back = k
+			elseif slant then
 				local k = Make.slant(root, "Back_" .. t.id, props.height, Theme.color.block, Theme.alpha.block)
 				k.Size = UDim2.fromOffset(props.width, props.height)
 				back = k
+			end
+			if slant and props.feet then
+				-- Over the picked tab's light block too (the thumb is 2).
+				local f = Make.frame(root, "Foot_" .. t.id, props.feet[(i - 1) % #props.feet + 1], 0)
+				f.Size = UDim2.fromOffset(props.width - Make.lean(props.height) - 9, 2)
+				f.ZIndex = 3
+				foot = f
 			end
 			local padX = if props.vertical then 14 elseif slant then Make.lean(props.height) + 4 else 6
 			local label = Make.text(b, "Label", t.label, style, Theme.color.textDim)
@@ -161,14 +193,14 @@ function TabBar.new(parent: Instance?, props: Props): Bar
 					cap.Parent = label
 				end
 			end
-			local row: Row = { id = t.id, button = b, label = label, sub = sub, back = back }
+			local row: Row = { id = t.id, button = b, label = label, sub = sub, back = back, foot = foot, washed = wash ~= nil }
 			table.insert(rows, row)
 			b.Activated:Connect(function()
 				Sound.play("tab")
 				props.onPick(t.id)
 			end)
 			Hover.watch(b, function(over: boolean)
-				if row.id ~= picked then
+				if row.id ~= picked and not row.washed then
 					label.TextColor3 = if over then Theme.color.text else Theme.color.textDim
 				end
 			end)
@@ -181,6 +213,12 @@ function TabBar.new(parent: Instance?, props: Props): Bar
 			local back = r.back
 			if back then
 				back.Position = place(i)
+			end
+			-- The line along the block's foot, which is the slant's near end:
+			-- it stops short of the lean.
+			local foot = r.foot
+			if foot then
+				foot.Position = place(i) + UDim2.fromOffset(5, props.height - 4)
 			end
 		end
 		local n = #rows

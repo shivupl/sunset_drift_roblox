@@ -48,6 +48,14 @@ local K = {
 	points = 0.58, -- the points' lettering
 	chipH = 0.52, -- the multiplier's light block
 	chipText = 0.38,
+	-- The top row's other looks (TopBar.look().score; the owner's picks of
+	-- 2026-11-22, concepts topbar4 C and G): the multiplier bare beside the
+	-- points, and the points with no block at all, larger.
+	multBare = 0.46,
+	pointsBare = 0.86,
+	-- How far the bare multiplier's words are pushed down their line, so
+	-- they stand on the large points' baseline and do not read as a power.
+	multDrop = 0.24,
 	-- The least width it keeps in the row, and the room the top row leaves
 	-- for it (TopBar.setReserve), in block heights: "88,888 x3" and its
 	-- slants.
@@ -77,13 +85,14 @@ end
 
 -- A thin dark edge, so pale lettering reads over bright sand as over the
 -- road (the concepts' own: "a thin dark outline so it reads over the sky").
-local function edge(t: TextLabel)
+local function edge(t: TextLabel): UIStroke
 	local s = Instance.new("UIStroke")
 	s.Color = Theme.color.ground
 	s.Thickness = 1.5
 	s.Transparency = 0.45
 	s.LineJoinMode = Enum.LineJoinMode.Round
 	s.Parent = t
+	return s
 end
 
 ------------------------------------------------------------------------
@@ -152,6 +161,37 @@ function SunsetHud.build(gui: ScreenGui, touch: boolean): any
 	track.Size = UDim2.new(1, -(lean + 8), 0, 2)
 	local fill = W.frame(track, "Fill", Theme.color.gold, 0)
 	fill.Size = UDim2.fromScale(0, 1)
+
+	-- The score as the top row's look has it: its block with the multiplier
+	-- on a light chip ("block"), the multiplier bare beside the points
+	-- ("plain"), or no block, the points large on the scene with a dark
+	-- edge ("bare"). The chain's line stays under all three: it is the one
+	-- thing that says how long the chain has left.
+	local pointsEdge, multEdge = edge(points), edge(mult)
+	local function applyLook()
+		local kind = TopBar.look().score
+		local bare = kind == "bare"
+		back.Visible = not bare
+		chipBack.Visible = kind == "block"
+		mult.TextColor3 = if kind == "block" then Theme.color.ink elseif bare then Theme.color.gold else Theme.color.text
+		mult.TextSize = math.floor(h * (if kind == "block" then K.chipText else K.multBare))
+		points.TextSize = math.floor(h * (if bare then K.pointsBare else K.points))
+		pointsEdge.Enabled = bare
+		multEdge.Enabled = bare
+		-- Off its chip the multiplier takes the whole line's height.
+		local multH = if kind == "block" then chipH else h
+		chip.Size = UDim2.fromOffset(0, multH)
+		mult.Size = UDim2.fromOffset(0, multH)
+		local multPad = mult:FindFirstChildOfClass("UIPadding")
+		if multPad then
+			multPad.PaddingTop = UDim.new(0, if bare then math.floor(h * K.multDrop) else 0)
+		end
+		-- With no block the chain's line has no ground of its own: only its
+		-- gold shows.
+		track.BackgroundTransparency = if bare then 1 else 0
+	end
+	applyLook()
+	local lookConn = TopBar.lookChanged(applyLook)
 
 	-- The top row keeps this much clear before the cash.
 	TopBar.setReserve(math.floor(h * K.reserve) + 2 * K.gap)
@@ -304,6 +344,7 @@ function SunsetHud.build(gui: ScreenGui, touch: boolean): any
 		update = update,
 		event = event,
 		destroy = function()
+			lookConn:Disconnect()
 			TopBar.setReserve(0)
 			root:Destroy()
 		end,

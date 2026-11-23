@@ -1713,6 +1713,64 @@ store and the car menu, and what the next screens take:
   the HUD's gold cash, until its concept is picked. The driving HUD's cash is
   the old gold tag too.
 
+**The driving row's three looks (2026-11-22).** The row of buttons beside
+Roblox's own while driving (`client/TopBar.luau`). The owner, after four
+concept rounds turned down ("the other and main need a lot of work", "the
+buttons should be sepperate", "look at other games"), picked three of the
+topbar4 round together: "implement these 3 in game 1:1". They are built as
+looks of the one row, with the row as it was kept as a fourth: the
+LocalPlayer attribute `TopRow`, walked by a ROW chip under Roblox's buttons
+while driving (the car menu's LAYOUT chip's kind, 64 x 40).
+
+| `TopRow` | Concept | STORE and GARAGE | Tools (gear, camera, drift) and EXIT | Drift score | Store's tabs |
+|---|---|---|---|---|---|
+| unset / `finished` | topbar4 H | the dark leaning block every title and the cash are, an icon before the word, a 2 px line of colour along the foot (orange, violet) | smaller dark leaning blocks, icons alone; EXIT its word | its dark block, the multiplier on a light chip | joined as before, a line of sunset under each (orange, rose, violet) |
+| `colours` | topbar4 C | painted: STORE orange to rose, GARAGE rose to violet, icon and word in cream | as `finished` | its dark block, the multiplier bare beside the points | apart (4 px), each painted in turn; the picked one the light block |
+| `sizes` | topbar4 G | STORE painted and full size, GARAGE dark at 88% | round near-black discs the kind of Roblox's own button; EXIT a cross, no word | no block: the points large with a dark edge, the multiplier small on their baseline | joined as before |
+| `plain` | | the row until 2026-11-22: words alone, edge to edge | | as `finished` | joined as before |
+
+What the three share comes from looking at other games' rows that day
+(Driving Empire and Car Dealership Tycoon on Roblox; Asphalt Legends Unite,
+CSR Racing 2, Need for Speed No Limits; observations only, nothing copied):
+a place to go carries an icon and is bigger than a tool, tools are icons
+alone, and buttons stand in groups by what they do. So the three run places,
+then tools, then EXIT, with 9 px between groups where the plain row ran
+STORE, GARAGE, gear, camera, EXIT, drift edge to edge. The icons are a
+second sheet (`tools/concepts/row_icons.swift`: a bag, a car side on, a
+cross; filled, as the concepts'). The store reads its tabs' look as it is
+built (`TopBar.tabColors`, `TabBar`'s `feet` and `washes`); SUNSET's score
+follows the look live (`TopBar.lookChanged`).
+
+Measured on the emulated phone (733 x 391, the row's room 404 px):
+
+| Look | Row | STORE | GARAGE | A tool | EXIT | Scale at 404 | Scale at 343 (the owner's phone's room) | Tallest button at 343 |
+|---|---|---|---|---|---|---|---|---|
+| `finished`, `colours` | 381 px | 89 x 40 | 99 x 40 | 34 to 36 x 40 | 50 x 40 | 1.00 | 0.90 | 36 px |
+| `sizes` | 353 px | 86 x 40 | 85 x 35 | 36 x 36 | 36 x 36 | 1.00 | 0.96 | 38 px |
+| `plain` | 349 px | 68 x 40 | 78 x 40 | 42 to 44 x 40 | 54 x 40 | 1.00 | 0.98 | 39 px |
+
+Every button is under a finger's 44, as the plain row's were (40): the row is
+sized to Roblox's own pill. The grouped looks cost a tenth of the row's size
+on the owner's phone for the two icons and the two gaps.
+- **Checked in the emulator:** each look while driving (captures
+  `built_row_finished.jpg`, `built_row_colours.jpg`, `built_row_sizes.jpg`,
+  each with a still copy of the score holding sample numbers); the store's
+  tabs in `finished` and `colours` (`built_store_tabs_finished.jpg`,
+  `built_store_tabs_colours.jpg`), with PLATES picked in `colours`; SETTINGS
+  open in `sizes` (its disc turns the light block, the rest shade, the chip
+  goes); the row's fit with `TopRowRoom` 343.
+- **Not checked:** the score during a real slide in the new looks (where it
+  stands is unchanged code, but it was seen only as a still copy); a PC's
+  row, whose tabs wear keycaps; right to left; the store's tabs in `sizes`;
+  the owner's phone.
+- **Off the concepts:** the concepts draw EXIT before the reset arrow in C
+  and H and drop the row's sixth button in places; the game's circling arrow
+  is the drift mode switch and stands with the tools, EXIT last and apart.
+  The chain's line stays under the score in every look, with only its gold
+  showing where there is no block: it is what says how long a chain has
+  left. H's concept left the store's tabs joined and G's did too, so only
+  `colours` parts them.
+
 **The car menu** (`client/UI/Screens/Cars.luau`): the owner's pick of
 2026-11-12, concept `cars_polish_G` ("ok now implement this for the garage car
 menu ... use principles/ideas from how you made the inital car select menu to

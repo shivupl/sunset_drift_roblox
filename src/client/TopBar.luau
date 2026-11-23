@@ -63,6 +63,15 @@
 -- HUD versions' finishes, so it is up only with one of those on a desktop.
 -- While SUNSET's HUD is up the row also keeps room before the cash for the
 -- drift score's block (setReserve; SunsetHud places it by rowEnd).
+--
+-- Since 2026-11-22 the row has three looks the owner picked together from
+-- the topbar4 concepts ("implement these 3 in game 1:1"; of the row above:
+-- "the other and main need a lot of work", "the buttons should be
+-- sepperate"), and that row kept as a fourth (LOOKS, the LocalPlayer
+-- attribute TopRow, walked by the ROW chip under Roblox's buttons while
+-- driving). What the three share, taken from other games' rows: the two
+-- places carry an icon, the tools are smaller, and the buttons stand in
+-- groups (places, tools, EXIT) with a gap between.
 local Players = game:GetService("Players")
 local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
@@ -95,33 +104,94 @@ export type Actions = {
 local ICONS = "rbxassetid://112507017361383"
 -- The garage's sheet (Parts.ICONS): STORE is its plates cell, 3.
 local GARAGE_ICONS = "rbxassetid://71924428072059"
+-- tools/concepts/row_icons.swift (assets/generated/ui/toprow/final): a
+-- shopping bag, a car side on, a cross; filled, as the picked concepts'.
+local ROW_ICONS = "rbxassetid://100841325250393"
 local ICON_CELL = 128
 
 -- `page`: the menu's group of pages this button opens (Menu.group; lit
 -- while one of them shows); `driving`: only while driving; `words`: the tab
 -- is its word (a place, EXIT), else its icon alone; `key`: the keyboard
 -- key, worn as a keycap on a desktop's tab; `phone`: on a phone's row only.
-type Spec = { id: string, label: string, icon: number, sheet: string, page: string?, driving: boolean, words: boolean, key: string?, phone: boolean? }
+-- `group`: what the button is for (a place to go, a tool, the way out of
+-- the car): the looks since 2026-11-22 stand each group apart; `mark`: its
+-- cell in ROW_ICONS, the icon a place wears beside its word in those looks
+-- (EXIT's is the cross it becomes as a disc).
+type Group = "place" | "tool" | "exit"
+type Spec = { id: string, label: string, icon: number, sheet: string, page: string?, driving: boolean, words: boolean, key: string?, phone: boolean?, group: Group, mark: number? }
 local SPECS: { Spec } = {
-	{ id = "store", label = "STORE", icon = 3, sheet = GARAGE_ICONS, page = "store", driving = false, words = true },
-	{ id = "garage", label = "GARAGE", icon = 0, sheet = ICONS, page = "cars", driving = false, words = true, key = "M" },
-	{ id = "settings", label = "SETTINGS", icon = 4, sheet = ICONS, page = "settings", driving = false, words = false },
+	{ id = "store", label = "STORE", icon = 3, sheet = GARAGE_ICONS, page = "store", driving = false, words = true, group = "place", mark = 0 },
+	{ id = "garage", label = "GARAGE", icon = 0, sheet = ICONS, page = "cars", driving = false, words = true, key = "M", group = "place", mark = 1 },
+	{ id = "settings", label = "SETTINGS", icon = 4, sheet = ICONS, page = "settings", driving = false, words = false, group = "tool" },
 	-- The driving view (the owner, 2026-11-12: "with a camera icon also for
 	-- views"; it was off the phone's row since 2026-10-13).
-	{ id = "view", label = "CAMERA", icon = 2, sheet = ICONS, driving = true, words = false, key = "V" },
+	{ id = "view", label = "CAMERA", icon = 2, sheet = ICONS, driving = true, words = false, key = "V", group = "tool" },
 	-- Out of the car (the owner, 2026-10-14: "on mobile - need an exit car
 	-- button"; a desktop has F).
-	{ id = "exit", label = "EXIT", icon = 5, sheet = ICONS, driving = true, words = true, key = "F" },
+	{ id = "exit", label = "EXIT", icon = 5, sheet = ICONS, driving = true, words = true, key = "F", group = "exit", mark = 2 },
 	-- The drift mode switch (the owner, 2026-11-07: "make a switch drift
 	-- mode button for mobile first"): the arcade feels in turn, the new one
 	-- named on screen. RESET's circling arrow, alone since the overhaul (the
 	-- row has the drift score to leave room for). A phone's only for now
 	-- (Studio's keyboard has I).
-	{ id = "drift", label = "DRIFT", icon = 1, sheet = ICONS, driving = true, words = false, phone = true },
+	{ id = "drift", label = "DRIFT", icon = 1, sheet = ICONS, driving = true, words = false, phone = true, group = "tool" },
 	-- The older HUD versions' finishes (up()).
-	{ id = "style", label = "STYLE", icon = 3, sheet = ICONS, driving = true, words = false, key = "U" },
+	{ id = "style", label = "STYLE", icon = 3, sheet = ICONS, driving = true, words = false, key = "U", group = "tool" },
 }
 local SETTINGS_SPEC = SPECS[3]
+
+-- The row's looks. `icons`: a place wears its icon before its word.
+-- `wash`: the places whose block is painted with their two colours and not
+-- dark. `foot`: a line of the place's colour along its block's foot.
+-- `discs`: the tools and EXIT are round, as Roblox's own button beside
+-- them, EXIT a cross and no word. `second`: GARAGE's size as a share of
+-- STORE's. `grouped`: places, tools, EXIT, a gap between (else the row in
+-- SPECS' order, edge to edge). `score`: how SUNSET's drift score is drawn
+-- with it (SunsetHud): "block" its dark block with the multiplier on a
+-- light chip, "plain" the block with the multiplier bare beside the
+-- points, "bare" no block at all, the points large on the scene. `tabs`:
+-- the store's tabs (UI/Screens/Store): "feet" joined as they were with a
+-- line of sunset under each, "apart" separate blocks painted in turn,
+-- "joined" as they were.
+--   finished  concept topbar4 H: the dark blocks every title and the cash
+--             are, finished. The default: the nearest to the block and the
+--             cash the owner called "perfectly fine".
+--   colours   concept topbar4 C: STORE orange, GARAGE rose to violet.
+--   sizes     concept topbar4 G: sized by what matters, STORE biggest and
+--             orange, the tools and EXIT small discs.
+--   plain     the row as it was until 2026-11-22.
+export type Look = {
+	id: string,
+	icons: boolean,
+	wash: { [string]: boolean },
+	foot: boolean,
+	discs: boolean,
+	second: number,
+	grouped: boolean,
+	score: "block" | "plain" | "bare",
+	tabs: "feet" | "apart" | "joined",
+}
+local LOOK_ATTRIBUTE = "TopRow"
+local LOOKS: { Look } = {
+	{ id = "finished", icons = true, wash = {}, foot = true, discs = false, second = 1, grouped = true, score = "block", tabs = "feet" },
+	{ id = "colours", icons = true, wash = { store = true, garage = true }, foot = false, discs = false, second = 1, grouped = true, score = "plain", tabs = "apart" },
+	{ id = "sizes", icons = true, wash = { store = true }, foot = false, discs = true, second = 0.88, grouped = true, score = "bare", tabs = "joined" },
+	{ id = "plain", icons = false, wash = {}, foot = false, discs = false, second = 1, grouped = false, score = "block", tabs = "joined" },
+}
+-- A place's two colours, near end to far (measured off concept C's blocks),
+-- and the one its foot's line and its icon's outline take (concept H's).
+local WASH: { [string]: { Color3 } } = {
+	store = { Color3.fromRGB(238, 138, 82), Color3.fromRGB(204, 96, 98) },
+	garage = { Color3.fromRGB(196, 92, 112), Color3.fromRGB(110, 72, 150) },
+}
+local FOOT: { [string]: Color3 } = {
+	store = Theme.color.accent,
+	garage = Color3.fromRGB(140, 100, 230),
+}
+-- The store's tabs in turn, as one sunset across them: a line's colour
+-- ("feet") or a block's two ("apart"; the picked tab is the light block).
+local TAB_FEET: { Color3 } = { Theme.color.accent, Color3.fromRGB(214, 98, 110), Color3.fromRGB(140, 100, 230) }
+local TAB_WASH: { { Color3 } } = { WASH.store, { Color3.fromRGB(214, 104, 108), Color3.fromRGB(176, 82, 116) }, { Color3.fromRGB(132, 78, 150), Color3.fromRGB(92, 62, 142) } }
 
 -- A desktop's tabs: 44 tall, content and all (the canvas "Hajwala desktop
 -- HUD"; a phone's follow Roblox's pill), the keycap half that (22).
@@ -164,15 +234,39 @@ local GEAR_PAD_SHARE = 0.22
 -- The sheet's drawings sit inside a margin of their cell; the icon shows
 -- the cell cropped to the drawing, so an 18 px icon draws 18 px.
 local ICON_CROP = 22
+-- The grouped looks (shares of the pill's height, 44 on a phone). A place's
+-- icon and the gap before its word; its padding and a tool's, both less
+-- than the plain row's so six buttons, two icons and two group gaps still
+-- fit between Roblox's buttons and the cash (216 to 575 on the owner's
+-- phone); the gap between groups; a disc's width as a share of the tab's
+-- height; the foot line's thickness, px.
+local GROUPED = { placeIcon = 0.48, placeGap = 0.1, placePad = 0.24, toolPad = 0.13, groupGap = 0.2, disc = 0.9, foot = 2 }
+-- Roblox's own round button, which a disc stands beside (read off the
+-- owner's phone: near black, all but solid).
+local DISC_COLOR, DISC_ALPHA = Color3.fromRGB(18, 18, 21), 0.08
+-- A washed block's outline: sand gold, most of the way see-through.
+local WASH_RIM = 0.45
+-- The ROW chip (the car menu's LAYOUT chip's measures, 64 x 40 with 10 and
+-- 16 px words at a 44 px pill): its size and its two lines' as shares of the
+-- pill's height, how far in from the screen's near edge it stands (Roblox's
+-- own round button's) and how far under the top bar, px.
+local CHIP = { w = 1.45, h = 0.9, label = 0.23, word = 0.36, x = 12, drop = 6 }
 
 local player = Players.LocalPlayer
 
 local gui: ScreenGui? = nil
 local row: Frame? = nil
 local actions: Actions? = nil
-type Button = { spec: Spec, b: ImageButton, fill: ImageLabel, icon: ImageLabel?, label: TextLabel?, key: KeyGuide.Cap?, hover: boolean? }
+-- `tone`: the button painted for its state (lit: its page shows; off:
+-- shaded behind the menu; lift: under a pointer). `width`: what it measures,
+-- built now (its AbsoluteSize lags a frame behind).
+type Button = { spec: Spec, b: GuiButton, tone: (on: boolean, off: boolean, lift: boolean) -> (), width: number, hover: boolean? }
 local buttons: { Button } = {}
+-- The gaps between groups: each shows while the group after it has a button up.
+local gaps: { { frame: Frame, before: Group } } = {}
 local gear: TextButton? = nil
+local chip: TextButton? = nil
+local chipWord: TextLabel? = nil
 local shown = true -- no garage view up
 local driving = false
 local openPage: string? = nil -- the menu page showing, or nil
@@ -212,6 +306,42 @@ local function up(spec: Spec): boolean
 	return not spec.driving or driving
 end
 
+-- The look in use: TopRow's, or the first.
+local function lookIndex(): number
+	local want = player:GetAttribute(LOOK_ATTRIBUTE)
+	for i, l in LOOKS do
+		if l.id == want then
+			return i
+		end
+	end
+	return 1
+end
+
+function TopBar.look(): Look
+	return LOOKS[lookIndex()]
+end
+
+-- Runs `fn` when the look changes (SunsetHud's score, the store's tabs).
+function TopBar.lookChanged(fn: () -> ()): RBXScriptConnection
+	return player:GetAttributeChangedSignal(LOOK_ATTRIBUTE):Connect(fn)
+end
+
+-- The store's tabs in the look in use: how they stand, and each tab's
+-- colours in turn.
+function TopBar.tabColors(): (string, { Color3 }, { { Color3 } })
+	return TopBar.look().tabs, TAB_FEET, TAB_WASH
+end
+
+-- Whether any button of `group` is up.
+local function groupUp(group: Group): boolean
+	for _, spec in SPECS do
+		if spec.group == group and up(spec) then
+			return true
+		end
+	end
+	return false
+end
+
 -- The menu page a button stands for is lit.
 -- The menu groups whose screen stands alone, the row gone while they are up
 -- (the owner, 2026-11-12, of the store's concept: "match it 1:1"; then of
@@ -249,27 +379,18 @@ local function paint()
 		local off = busy or (openPage ~= nil and not on)
 		-- Under the pointer the block lifts a step (a tab that can be pressed
 		-- now: not one shaded behind the menu).
-		local lift = it.hover == true and not off and not on
-		-- The hairline (the button's own shape) and the block inside it; lit,
-		-- both are the light block.
-		it.b.ImageColor3 = if on then Theme.color.text else Theme.color.line
-		it.b.ImageTransparency = if off then 0.6 else 0
-		it.fill.ImageColor3 = if on then Theme.color.text elseif lift then Theme.color.panelHi else Theme.color.block
-		it.fill.ImageTransparency = if off then 0.5 elseif on then 0 else Theme.alpha.block
-		local ink = if on then Theme.color.ink else Theme.color.text
-		local ic = it.icon
-		if ic then
-			ic.ImageColor3 = ink
-			ic.ImageTransparency = if off then 0.45 else 0
-		end
-		local lb = it.label
-		if lb then
-			lb.TextColor3 = ink
-			lb.TextTransparency = if off then 0.45 else 0
-		end
-		local k = it.key
-		if k then
-			k.setTone(if on then KeyGuide.TONES.tabOn else KeyGuide.TONES.tab, if off then 0.45 else 0)
+		it.tone(on, off, it.hover == true and not off and not on)
+	end
+	for _, gp in gaps do
+		gp.frame.Visible = not clear and groupUp(gp.before)
+	end
+	-- The ROW chip: while driving with nothing over the game.
+	local cp = chip
+	if cp then
+		cp.Visible = driving and openPage == nil and not clear and not busy
+		local w = chipWord
+		if w then
+			w.Text = `{lookIndex()}/{#LOOKS}`
 		end
 	end
 	local ge = gear
@@ -294,19 +415,24 @@ local function pressable(b: GuiButton)
 	end)
 end
 
-local function iconOf(parent: GuiObject, spec: Spec, size: number): ImageLabel
-	local icon = Kit.image(parent, "Icon", spec.sheet)
+local function cellOf(parent: GuiObject, sheet: string, cell: number, size: number): ImageLabel
+	local icon = Kit.image(parent, "Icon", sheet)
 	icon.ImageRectSize = Vector2.new(ICON_CELL - 2 * ICON_CROP, ICON_CELL - 2 * ICON_CROP)
-	icon.ImageRectOffset = Vector2.new(spec.icon * ICON_CELL + ICON_CROP, ICON_CROP)
+	icon.ImageRectOffset = Vector2.new(cell * ICON_CELL + ICON_CROP, ICON_CROP)
 	icon.Size = UDim2.fromOffset(size, size)
 	return icon
 end
 
-local function slice(o: any)
+local function iconOf(parent: GuiObject, spec: Spec, size: number): ImageLabel
+	return cellOf(parent, spec.sheet, spec.icon, size)
+end
+
+-- The slanted shape at `height` (a tab's own: GARAGE is shorter in "sizes").
+local function slice(o: any, height: number)
 	o.Image = Make.art.slant
 	o.ScaleType = Enum.ScaleType.Slice
 	o.SliceCenter = Make.art.slantSlice
-	o.SliceScale = h / Make.art.slantHeight
+	o.SliceScale = height / Make.art.slantHeight
 end
 
 -- STORE, GARAGE and EXIT are their words; the rest their icons alone.
@@ -359,29 +485,23 @@ local function keyWidth(letter: string): number
 	return KeyGuide.width(letter, keySize())
 end
 
--- What a tab would measure, built now.
-local function tabWidth(spec: Spec): number
-	local _, wordSize, pad, _, gap = sizes()
-	local key = keyFor(spec)
-	local keyW = if key then gap + keyWidth(key) else 0
-	if not wordsFor(spec) then
-		local alone, aPad = aloneSizes(spec)
-		return 2 * aPad + alone + keyW
-	end
-	return 2 * pad + wordWidth(spec.label, wordSize) + keyW
-end
-
 -- What the row would measure, built now, with the driving tabs in or out.
 local function naturalWidth(): number
 	local total = 0
 	local n = 0
-	for _, spec in SPECS do
-		if up(spec) then
-			total += tabWidth(spec)
+	for _, it in buttons do
+		if up(it.spec) then
+			total += it.width
 			n += 1
 		end
 	end
-	return total + GAP * (n - 1)
+	for _, gp in gaps do
+		if groupUp(gp.before) then
+			total += gp.frame.Size.X.Offset
+			n += 1
+		end
+	end
+	return total + GAP * math.max(n - 1, 0)
 end
 
 -- The left edge of the cash on screen, from any "Cash" frame showing
@@ -434,49 +554,84 @@ local function room(): number
 	return limit - MARGIN - rest.X.Offset
 end
 
--- A slanted tab: the hairline (the button's own shape), the dark block
--- inset a pixel inside it, the word or the icon on it, the tab as wide as
--- they need. `words`: the word drawn (a place, EXIT); else the icon alone.
-local function slantTab(parent: Frame, spec: Spec, order: number, fn: () -> (), words: boolean): Button
+-- A slanted tab: the hairline (the button's own shape), the block inset a
+-- pixel inside it, the word or the icon on it, the tab as wide as they
+-- need. `words`: the word drawn (a place, EXIT); else the icon alone. In a
+-- grouped look a place wears its icon before its word, its block may be
+-- painted (`wash`) or carry a line along its foot, and `k` scales the
+-- whole tab (GARAGE in "sizes").
+local function slantTab(parent: Frame, spec: Spec, order: number, fn: () -> (), words: boolean, look: Look): Button
+	local k = if spec.id == "garage" then look.second else 1
+	local th = math.floor(h * k + 0.5)
+	local washed = look.wash[spec.id] == true and WASH[spec.id] ~= nil
 	local b = Instance.new("ImageButton")
 	b.Name = spec.label
 	b.LayoutOrder = order
 	b.AutoButtonColor = false
 	b.BackgroundTransparency = 1
 	b.AutomaticSize = Enum.AutomaticSize.X
-	b.Size = UDim2.fromOffset(0, h)
-	slice(b)
+	b.Size = UDim2.fromOffset(0, th)
+	slice(b, th)
 	b.ImageColor3 = Theme.color.line
 	local fill = Make.image(b, "Fill", Make.art.slant, Theme.color.block, Theme.alpha.block)
-	slice(fill)
+	slice(fill, th)
 	fill.Position = UDim2.fromOffset(1, 1)
 	fill.Size = UDim2.new(1, -2, 1, -2)
-	Make.sheen(fill)
+	local wash: UIGradient? = nil
+	if washed then
+		-- Its two colours along it; no glass finish (one gradient to an image).
+		local g = Instance.new("UIGradient")
+		g.Name = "Wash"
+		g.Color = ColorSequence.new(WASH[spec.id][1], WASH[spec.id][2])
+		g.Parent = fill
+		wash = g
+	else
+		Make.sheen(fill)
+	end
 	local inner = Kit.frame(b, "Inner")
 	inner.AutomaticSize = Enum.AutomaticSize.X
-	inner.Size = UDim2.fromOffset(0, h)
+	inner.Size = UDim2.fromOffset(0, th)
 	inner.ZIndex = 2
-	local _, wordSize, pad, _, gap = sizes()
+	local _, wordSize0, pad0, toolPad0, gap = sizes()
 	local aloneSize, alonePad = aloneSizes(spec)
+	local wordSize = math.max(8, math.floor(wordSize0 * k + 0.5))
+	local pad = if look.grouped then math.floor(ch * GROUPED.placePad * k + 0.5) else pad0
+	if look.grouped and not words then
+		alonePad = math.floor(ch * GROUPED.toolPad + 0.5)
+	end
+	local _ = toolPad0
 	local side = if words then pad else alonePad
 	Kit.pad(inner, 0, side, 0, side)
-	local l = Kit.list(inner, false, gap, Enum.VerticalAlignment.Center)
+	local markGap = math.floor(ch * GROUPED.placeGap * k + 0.5)
+	local l = Kit.list(inner, false, if words and look.icons then markGap else gap, Enum.VerticalAlignment.Center)
 	l.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	local icon: ImageLabel? = nil
 	local label: TextLabel? = nil
+	local width = 2 * side
 	if words then
+		local mark = spec.mark
+		if look.icons and mark and spec.group == "place" then
+			local markSize = math.floor(ch * GROUPED.placeIcon * k + 0.5)
+			local i = cellOf(inner, ROW_ICONS, mark, markSize)
+			i.LayoutOrder = 0
+			i.ZIndex = 2
+			icon = i
+			width += markSize + markGap
+		end
 		local t = Make.text(inner, "Label", spec.label, Theme.type.label)
 		t.TextSize = wordSize
 		t.LayoutOrder = 1
 		t.AutomaticSize = Enum.AutomaticSize.X
-		t.Size = UDim2.fromOffset(0, h)
+		t.Size = UDim2.fromOffset(0, th)
 		t.TextTruncate = Enum.TextTruncate.None
 		t.ZIndex = 2
 		label = t
+		width += wordWidth(spec.label, wordSize)
 	else
 		local i = iconOf(inner, spec, aloneSize)
 		i.ZIndex = 2
 		icon = i
+		width += aloneSize
 	end
 	local keyCap: KeyGuide.Cap? = nil
 	local key = keyFor(spec)
@@ -490,12 +645,98 @@ local function slantTab(parent: Frame, spec: Spec, order: number, fn: () -> (), 
 			end
 		end
 		keyCap = cap
+		width += (if words and look.icons then markGap else gap) + keyWidth(key)
+	end
+	-- The line along its foot (the foot is the slant's near end: the line
+	-- stops short of the lean), in the place's colour.
+	local foot: Frame? = nil
+	local footColor = FOOT[spec.id]
+	if look.foot and footColor and spec.group == "place" then
+		local f = Kit.frame(b, "Foot", footColor, 0)
+		f.AnchorPoint = Vector2.new(0, 1)
+		f.Position = UDim2.new(0, 5, 1, -2)
+		f.Size = UDim2.new(1, -(Make.lean(th) + 9), 0, GROUPED.foot)
+		f.ZIndex = 3
+		foot = f
 	end
 	pressable(b)
 	b.Activated:Connect(fn)
 	b.Parent = parent
-	local item: Button = { spec = spec, b = b, fill = fill, icon = icon, label = label, key = keyCap }
+	local function tone(on: boolean, off: boolean, lift: boolean)
+		-- The hairline (the button's own shape) and the block inside it; lit,
+		-- both are the light block.
+		local w = wash
+		if w then
+			w.Enabled = not on
+			b.ImageColor3 = if on then Theme.color.text else Theme.color.gold
+			b.ImageTransparency = if off then 0.7 elseif on then 0 else WASH_RIM
+			fill.ImageColor3 = if on then Theme.color.text elseif lift then Color3.new(1, 1, 1) else Color3.new(0.94, 0.94, 0.94)
+			fill.ImageTransparency = if off then 0.5 else 0
+		else
+			-- A place's outline takes a little of its colour where it has a line.
+			local rim = if foot and footColor then Theme.color.line:Lerp(footColor, 0.45) else Theme.color.line
+			b.ImageColor3 = if on then Theme.color.text else rim
+			b.ImageTransparency = if off then 0.6 else 0
+			fill.ImageColor3 = if on then Theme.color.text elseif lift then Theme.color.panelHi else Theme.color.block
+			fill.ImageTransparency = if off then 0.5 elseif on then 0 else Theme.alpha.block
+		end
+		local ink = if on then Theme.color.ink else Theme.color.text
+		local ic = icon
+		if ic then
+			ic.ImageColor3 = ink
+			ic.ImageTransparency = if off then 0.45 else 0
+		end
+		local lb = label
+		if lb then
+			lb.TextColor3 = ink
+			lb.TextTransparency = if off then 0.45 else 0
+		end
+		local f = foot
+		if f then
+			f.BackgroundTransparency = if off then 0.6 else 0
+		end
+		local kc = keyCap
+		if kc then
+			kc.setTone(if on then KeyGuide.TONES.tabOn else KeyGuide.TONES.tab, if off then 0.45 else 0)
+		end
+	end
+	local item: Button = { spec = spec, b = b, tone = tone, width = width }
 	-- Under a mouse the tab's block lifts (Hover; a desktop only).
+	Hover.watch(b, function(over: boolean)
+		item.hover = over
+		paint()
+	end)
+	return item
+end
+
+-- A tool or EXIT as a round disc, Roblox's own button's kind ("sizes"):
+-- the icon alone, EXIT its cross.
+local function discTab(parent: Frame, spec: Spec, order: number, fn: () -> ()): Button
+	local d = math.floor(h * GROUPED.disc + 0.5)
+	local b = Instance.new("ImageButton")
+	b.Name = spec.label
+	b.LayoutOrder = order
+	b.AutoButtonColor = false
+	b.BorderSizePixel = 0
+	b.BackgroundColor3 = DISC_COLOR
+	b.BackgroundTransparency = DISC_ALPHA
+	b.Size = UDim2.fromOffset(d, d)
+	Kit.corner(b, math.floor(d / 2))
+	local size = math.floor(d * (if spec == SETTINGS_SPEC then 0.6 else 0.54) + 0.5)
+	local mark = spec.mark
+	local icon = if spec.group == "exit" and mark then cellOf(b, ROW_ICONS, mark, size) else iconOf(b, spec, size)
+	icon.AnchorPoint = Vector2.new(0.5, 0.5)
+	icon.Position = UDim2.fromScale(0.5, 0.5)
+	pressable(b)
+	b.Activated:Connect(fn)
+	b.Parent = parent
+	local function tone(on: boolean, off: boolean, lift: boolean)
+		b.BackgroundColor3 = if on then Theme.color.text elseif lift then Theme.color.panelHi else DISC_COLOR
+		b.BackgroundTransparency = if off then 0.6 elseif on then 0 else DISC_ALPHA
+		icon.ImageColor3 = if on then Theme.color.ink else Theme.color.text
+		icon.ImageTransparency = if off then 0.45 else 0
+	end
+	local item: Button = { spec = spec, b = b, tone = tone, width = d }
 	Hover.watch(b, function(over: boolean)
 		item.hover = over
 		paint()
@@ -551,8 +792,24 @@ local function rebuild()
 		style = a.style,
 		drift = a.drift or function() end,
 	}
+	local look = TopBar.look()
+	table.clear(gaps)
+	-- In a grouped look the tools stand before EXIT, a gap between groups.
+	local rank: { [Group]: number } = { place = 0, tool = 100, exit = 200 }
 	for i, spec in SPECS do
-		table.insert(buttons, slantTab(r, spec, i, fns[spec.id], wordsFor(spec)))
+		local order = if look.grouped then rank[spec.group] + i else i
+		local item = if look.discs and spec.group ~= "place" then discTab(r, spec, order, fns[spec.id]) else slantTab(r, spec, order, fns[spec.id], wordsFor(spec), look)
+		table.insert(buttons, item)
+	end
+	if look.grouped then
+		local function gapBefore(group: Group)
+			local f = Kit.frame(r, "Gap")
+			f.LayoutOrder = rank[group] - 1
+			f.Size = UDim2.fromOffset(math.max(math.floor(ch * GROUPED.groupGap + 0.5) - GAP, 0), 1)
+			table.insert(gaps, { frame = f, before = group })
+		end
+		gapBefore("tool")
+		gapBefore("exit")
 	end
 	-- The gear: the SETTINGS icon alone, shown with CLEAR UI on.
 	local ge = smallDisc(r, "Gear", 90, a.settings)
@@ -614,6 +871,18 @@ local function fit()
 	rest = UDim2.fromOffset(bar.Min.X + 8, bar.Min.Y + math.floor(bar.Height * PILL_TOP + 0.5) + math.clamp(math.floor(bar.Height * PILL_H + 0.5), MIN_H, MAX_H) / 2)
 	r.Position = rest
 	r.Size = UDim2.fromOffset(0, h)
+	-- The ROW chip: under Roblox's own buttons, at the screen's near edge.
+	local cp = chip
+	if cp then
+		local cw, chh = math.floor(ch * CHIP.w + 0.5), math.floor(ch * CHIP.h + 0.5)
+		cp.Size = UDim2.fromOffset(cw, chh)
+		cp.Position = UDim2.fromOffset(CHIP.x, bar.Min.Y + bar.Height + CHIP.drop)
+		for _, d in cp:GetChildren() do
+			if d:IsA("TextLabel") then
+				d.TextSize = math.floor(ch * (if d.Name == "Label" then CHIP.label else CHIP.word) + 0.5)
+			end
+		end
+	end
 	rebuild()
 	refit()
 end
@@ -730,6 +999,33 @@ function TopBar.start(a: Actions)
 		paint()
 		scheduleRefit()
 	end)
+	-- ROW: to the next look, while the owner chooses between them (the car
+	-- menu's LAYOUT chip's kind), under Roblox's buttons while driving.
+	local cp = Instance.new("TextButton")
+	cp.Name = "RowLook"
+	cp.AutoButtonColor = false
+	cp.BackgroundColor3 = Theme.color.block
+	cp.BackgroundTransparency = Theme.alpha.block
+	cp.BorderSizePixel = 0
+	cp.Text = ""
+	cp.Visible = false
+	Make.corner(cp, Theme.radius.sm)
+	Make.stroke(cp, Theme.color.line, Theme.stroke.hair, 0.2)
+	local cpLabel = Make.text(cp, "Label", "ROW", Theme.type.label, Theme.color.textDim)
+	cpLabel.Size = UDim2.new(1, 0, 0.42, 0)
+	cpLabel.Position = UDim2.fromScale(0, 0.1)
+	cpLabel.TextXAlignment = Enum.TextXAlignment.Center
+	local cpWord = Make.text(cp, "Word", "", Theme.type.title)
+	cpWord.Size = UDim2.new(1, 0, 0.5, 0)
+	cpWord.Position = UDim2.fromScale(0, 0.44)
+	cpWord.TextXAlignment = Enum.TextXAlignment.Center
+	cp.Activated:Connect(function()
+		player:SetAttribute(LOOK_ATTRIBUTE, LOOKS[lookIndex() % #LOOKS + 1].id)
+	end)
+	cp.Parent = g
+	chip = cp
+	chipWord = cpWord
+	player:GetAttributeChangedSignal(LOOK_ATTRIBUTE):Connect(fit)
 	-- The cash comes and goes with the HUD and the menus.
 	pg.ChildAdded:Connect(scheduleRefit)
 	pg.ChildRemoved:Connect(scheduleRefit)
