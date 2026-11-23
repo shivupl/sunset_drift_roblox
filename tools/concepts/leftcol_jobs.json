@@ -1,0 +1,92 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "aspect_ratio": "21:9",
+  "resolution": "1K",
+  "style": "Output: one in-game screenshot of 'Hajwala', a Roblox mobile game about Saudi highway drifting at sunset, on a landscape phone (a wide 21:9 frame; draw the game's screen only, never a phone or hands around it). It is the DRIVING screen: the whole screen, as in image 1.\n\nWHAT STAYS EXACTLY AS IN IMAGE 1. Copy these, do not redesign or move them: the scene (a dusk desert highway seen from behind a plain white sedan, palms, street lamps, a sign gantry); the round speedometer low on the right with 0 KM/H; the two pedals at the bottom right; the two steering arrows at the bottom left; and the cash at the top right, one dark aubergine leaning chip with a round gold coin with a palm tree on it and the number 2,000,000.\nAlso unchanged, at the top left, Roblox's own controls exactly as in image 2: a round near-black button with a tilted white square, then a near-black pill of white line icons. Never restyle, recolour, enclose or move them.\n\nWHAT YOU ARE DESIGNING: the game's own six buttons, which in image 1 are a row of identical dark slabs along the top. Replace that row with this arrangement:\n- THE TWO PLACES, STORE and GARAGE, leave the top row and stand at the LEFT EDGE of the screen, directly below Roblox's controls, as the design below describes. Each has a simple icon (a shopping bag for STORE, a small car seen from the side for GARAGE) and its word. They are the biggest buttons on the screen and they are SEPARATE: two shapes with clear air between them, never joined, never on a shared plate.\n- THE THREE TOOLS, a settings gear, a camera and a circular arrow (reset), stay in the top row just right of Roblox's controls: three separate small buttons with icons only.\n- EXIT, which leaves the car, is one more small separate button after the tools.\n- In the top middle, with no box: the drift score, the number 12,480 with its multiplier x3, in sand-gold italic numerals.\nROOM: the two places end well ABOVE the steering arrows, with clear road between them and the arrows; nothing touches or covers the arrows, the car, the speedometer or the pedals. The left column is narrow: no wider than Roblox's controls above it.\n\nTHE FINISH: one family with the cash chip: deep aubergine smoked glass, thin sand-gold hairlines, the game's heavy condensed italic capitals in warm cream, and warm sunset colour used with restraint: STORE is the warm one (sunset orange), GARAGE the cool one (violet). Clean and simple, hand-made and friendly, never six identical machine-cut parts. The buttons must NOT be dressed up as objects: no car stereo, no road signs, no car lamp, no metal, no chrome, no bolts. No effects: no sparkles, no particles, no lens flares, no neon, no glowing outlines, no halo shadows.\n\nRULES: draw the design described under THE DESIGN below and only it; no small descriptive text, taglines, hints, captions or filler words beyond the content listed; no Arabic text beyond what the scene's own road sign shows in image 1; no real car makes, badges or logos; every word and number listed must be present once, spelled as given, and readable; each button appears once; nothing may overlap anything else or be cut by the screen's edge. Never write colour names, colour codes, the names of these rules or any annotation as text in the image.\n\nTHE DESIGN:",
+  "refs_note": ""
+ },
+ "jobs": [
+  {
+   "name": "leftcol_a_square_tiles",
+   "out": "assets/generated/ui/screens/leftcol/leftcol_a_square_tiles.png",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/hud_drive_1122.jpg",
+    "assets/generated/ui/refs/current/emu/owner_top_row.png",
+    "assets/generated/ui/screens/topbar4/topbar4_b_left_column.png"
+   ],
+   "what": "Left column variations for the driving screen (the owner, 2026-11-22, of topbar4's B: 'something like this would also be great ... make some more left col variations', with H, C and G 'also great'): A, the liked take refined: two square tiles, smaller, with room above the steering arrows",
+   "prompt": "VERSION 'Square tiles', image 3 refined. STORE and GARAGE are two upright square tiles with round corners, stacked one under the other at the left edge, each about as wide as Roblox's round button and pill together are tall twice over: small enough that the lower tile ends in the upper half of the screen. Each tile is deep aubergine glass with a thin outline in its own colour (sunset orange for STORE, violet for GARAGE), a soft glow of that colour rising inside from the foot, a large icon in that colour, and the word under the icon in cream. The three tools are three small circles like Roblox's round button, in dark glass with cream icons; EXIT is a small round-ended pill in dark glass.\n\nIMAGE 3 is an earlier take of this left column that the game's owner liked: its two square tiles under Roblox's controls, its small round tools and its EXIT pill in the top row. This design is that one, refined as described."
+  },
+  {
+   "name": "leftcol_b_leaning_blocks",
+   "out": "assets/generated/ui/screens/leftcol/leftcol_b_leaning_blocks.png",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/hud_drive_1122.jpg",
+    "assets/generated/ui/refs/current/emu/owner_top_row.png"
+   ],
+   "what": "Left column variations for the driving screen (the owner, 2026-11-22, of topbar4's B: 'something like this would also be great ... make some more left col variations', with H, C and G 'also great'): B, two leaning blocks painted orange and violet, icon beside word, stacked",
+   "prompt": "VERSION 'Leaning blocks'. STORE and GARAGE are two wide, low LEANING blocks with softly round corners, the same lean as the cash chip, stacked one under the other at the left edge with a small gap. Each has its icon before its word on one line. They are painted, not dark: STORE warm sunset orange going to rose, GARAGE rose going to violet, matte, with cream lettering and a thin sand-gold hairline. The three tools are three separate small dark aubergine leaning chips with cream icons; EXIT is a small dark leaning chip with its word."
+  },
+  {
+   "name": "leftcol_c_dark_rows",
+   "out": "assets/generated/ui/screens/leftcol/leftcol_c_dark_rows.png",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/hud_drive_1122.jpg",
+    "assets/generated/ui/refs/current/emu/owner_top_row.png"
+   ],
+   "what": "Left column variations for the driving screen (the owner, 2026-11-22, of topbar4's B: 'something like this would also be great ... make some more left col variations', with H, C and G 'also great'): C, two dark leaning blocks with an icon and a line of sunset under each, stacked",
+   "prompt": "VERSION 'Dark rows'. STORE and GARAGE are two wide, low dark aubergine LEANING blocks exactly in the cash chip's glass, stacked one under the other at the left edge with a small gap. Each has its icon before its word on one line, in cream, and a short line of colour along its foot: sunset orange under STORE, violet under GARAGE. The three tools are three separate smaller dark leaning blocks with icons only; EXIT is a small dark leaning block with its word. Calm and quiet: the colour is only in the two lines and the two icons."
+  },
+  {
+   "name": "leftcol_d_by_importance",
+   "out": "assets/generated/ui/screens/leftcol/leftcol_d_by_importance.png",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/hud_drive_1122.jpg",
+    "assets/generated/ui/refs/current/emu/owner_top_row.png"
+   ],
+   "what": "Left column variations for the driving screen (the owner, 2026-11-22, of topbar4's B: 'something like this would also be great ... make some more left col variations', with H, C and G 'also great'): D, sized by importance: a large orange STORE tile, a smaller GARAGE tile under it",
+   "prompt": "VERSION 'By importance'. The two places are deliberately not the same size. STORE is the larger: an upright tile with round corners painted warm sunset orange going to rose, with a large cream shopping bag icon and its word under the icon. Under it, after a small gap, GARAGE is clearly smaller: a tile of deep aubergine glass with a violet outline, a violet car icon and its word. The three tools are three tiny separate circles in dark glass with cream icons, set close together; EXIT is a small round-ended pill."
+  },
+  {
+   "name": "leftcol_e_side_by_side",
+   "out": "assets/generated/ui/screens/leftcol/leftcol_e_side_by_side.png",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/hud_drive_1122.jpg",
+    "assets/generated/ui/refs/current/emu/owner_top_row.png"
+   ],
+   "what": "Left column variations for the driving screen (the owner, 2026-11-22, of topbar4's B: 'something like this would also be great ... make some more left col variations', with H, C and G 'also great'): E, the two places side by side in one short row under Roblox's controls",
+   "prompt": "VERSION 'Side by side'. Instead of a tall column, STORE and GARAGE sit NEXT TO each other in one short row directly under Roblox's controls, at the left edge: two separate upright tiles with round corners, each with its icon above its word, with a small gap between them. Together they are no wider than Roblox's controls above them, so the left edge below them stays empty road all the way down to the steering arrows. STORE is deep aubergine glass with a sunset orange outline, glow and icon; GARAGE the same with violet. The three tools are three small circles like Roblox's round button; EXIT is a small round-ended pill."
+  },
+  {
+   "name": "leftcol_f_edge_tabs",
+   "out": "assets/generated/ui/screens/leftcol/leftcol_f_edge_tabs.png",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/hud_drive_1122.jpg",
+    "assets/generated/ui/refs/current/emu/owner_top_row.png"
+   ],
+   "what": "Left column variations for the driving screen (the owner, 2026-11-22, of topbar4's B: 'something like this would also be great ... make some more left col variations', with H, C and G 'also great'): F, two tabs that stick out from the screen's left edge, round on their right side only",
+   "prompt": "VERSION 'Edge tabs'. STORE and GARAGE are two tabs that grow out of the screen's very left edge, like the edges of drawers: each is flat where it meets the edge and generously round at its two right corners, wide and low, stacked one under the other with a small gap. Each has its icon before its word on one line. STORE is painted warm sunset orange going to rose, GARAGE violet, matte, with cream lettering. The three tools are three small circles like Roblox's round button in dark glass; EXIT is a small round-ended pill in dark glass."
+  },
+  {
+   "name": "leftcol_g_discs",
+   "out": "assets/generated/ui/screens/leftcol/leftcol_g_discs.png",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/hud_drive_1122.jpg",
+    "assets/generated/ui/refs/current/emu/owner_top_row.png"
+   ],
+   "what": "Left column variations for the driving screen (the owner, 2026-11-22, of topbar4's B: 'something like this would also be great ... make some more left col variations', with H, C and G 'also great'): G, two round discs with the word beside each, stacked",
+   "prompt": "VERSION 'Discs'. STORE and GARAGE are two circles stacked one under the other at the left edge, each a little larger than Roblox's round button and no more: deep aubergine glass with a thin outline in its colour (sunset orange for STORE, violet for GARAGE), a soft glow of that colour inside and a cream icon. Each circle's word stands bare to the right of it, in cream. The three tools are three smaller circles of the same kind without colour; EXIT is a small round-ended pill. Everything round, nothing leaning."
+  },
+  {
+   "name": "leftcol_h_picture_tiles",
+   "out": "assets/generated/ui/screens/leftcol/leftcol_h_picture_tiles.png",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/hud_drive_1122.jpg",
+    "assets/generated/ui/refs/current/emu/owner_top_row.png"
+   ],
+   "what": "Left column variations for the driving screen (the owner, 2026-11-22, of topbar4's B: 'something like this would also be great ... make some more left col variations', with H, C and G 'also great'): H, two small picture tiles: each place painted as a tiny sunset scene, the word along its foot",
+   "prompt": "VERSION 'Picture tiles'. STORE and GARAGE are two upright tiles with round corners and a thin sand-gold hairline, stacked one under the other at the left edge, each no wider than Roblox's controls. Each tile is a tiny PAINTING in the game's sunset colours, with its word in cream along a dark band at the tile's foot: the STORE tile shows a red metal toolbox on warm orange ground; the GARAGE tile shows a plain white sedan in a brick workshop doorway against a violet dusk sky. The three tools are three small circles like Roblox's round button in dark glass with cream icons; EXIT is a small round-ended pill in dark glass."
+  }
+ ]
+}
