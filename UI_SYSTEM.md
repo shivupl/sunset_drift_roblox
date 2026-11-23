@@ -2054,9 +2054,10 @@ image before that day and still makes the art that needs cutting out
 (RunComfy had no still-image background remover): generated, cut out, trimmed
 by `trim.swift`, uploaded. Nano Banana 2.1 there is $0.039 an image at 1K,
 $0.059 at 2K, and each reference adds $0.0008 (the catalogue, 2026-11-22);
-the token is one line in `~/.config/runcomfy/token`. Not yet proven with a
-paid request: that RunComfy takes references as data URLs, the way the script
-sends them. `assets/generated/LOG.md` lists
+the token is one line in `~/.config/runcomfy/token`. RunComfy's docs ask for
+references as public links, but it takes them as data URLs, the way the
+script sends them (nine requests with four references each, 2026-11-22,
+$0.0422 each). `assets/generated/LOG.md` lists
 every run, the picks and the uploaded ids. A screen's measures are taken off
 its concept as shares, written as a table beside the code that uses them.
 

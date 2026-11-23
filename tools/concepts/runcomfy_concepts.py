@@ -23,10 +23,10 @@ What it does not do:
 - A job with "cutout": RunComfy's catalogue had no still-image background
   remover on 2026-11-22 (only video ones), so those jobs stay with
   replicate_concepts.py.
-- References are sent as base64 data URLs, as they are to Replicate. RunComfy's
-  Model API docs ask for public HTTPS URLs; its price quote took a data URL
-  without complaint, but no paid request had been sent with one when this was
-  written. If the API refuses them, the error it gives is printed.
+
+References are sent as base64 data URLs, as they are to Replicate. RunComfy's
+Model API docs ask for public HTTPS URLs, but data URLs go through (the
+topbar2 round, 2026-11-22: four references a job, $0.0422 a job).
 
 Standard library only (urllib, sips on macOS for shrinking and converting).
 """
