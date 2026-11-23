@@ -1,0 +1,99 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "aspect_ratio": "16:9",
+  "resolution": "1K",
+  "style": "Output: one sharp picture made of TWO wide strips stacked one over the other, with a thin plain near-black gap between them. Each strip is the TOP HALF of a landscape phone screen of 'Hajwala', a Roblox mobile game about Saudi highway drifting at sunset. Draw the game's screen only, never a phone around it.\n\n- STRIP 1, DRIVING, as image 1: the dusk desert highway seen from behind a plain white sedan, palms, street lamps, a sign gantry. The top half of the round speedometer may show at the lower right as in image 1. No pedals, no steering arrows.\n- STRIP 2, THE STORE PAGE, as image 2: the same highway softly blurred behind, with the top of the store's banner and cards just entering at the strip's foot as in image 2.\n\nWHAT STAYS EXACTLY AS IT IS, in both strips. These parts are finished and the game's owner likes them: copy them, do not redesign them.\n- Roblox's own controls at the far left, as in image 3: a round near-black button with a tilted white square, then a near-black pill of white line icons. Never restyle, recolour, enclose or move them.\n- The cash at the far right, as in images 1 and 2: one dark aubergine leaning chip with a round gold coin with a palm tree on it and the number 2,000,000 in sand-gold italic numerals.\n- In strip 2 only, just right of Roblox's controls: the dark aubergine leaning block with a small chevron and the word BACK, exactly as in image 2.\n\nWHAT YOU ARE DESIGNING: the game's own buttons, which today are a row of identical flat dark slabs (image 1) that the owner calls robotic.\n- STRIP 1 has six buttons: STORE, GARAGE, a settings gear, a camera, EXIT, and a circular arrow (reset). STORE and GARAGE are the two PLACES a player goes to. The gear, the camera and the circular arrow are small TOOLS. EXIT leaves the car. Also in strip 1, in the top middle: the drift score, the number 12,480 with its multiplier x3.\n- STRIP 2 has three buttons after the BACK block: the store's tabs TODAY, PLATES and PASSES, with TODAY the picked one. They are drawn in the same button style as strip 1's two places, so the two strips are plainly one game.\n\nEVERY BUTTON IS SEPARATE: its own shape with clear air round it. Never join buttons into one bar, one capsule, one strip or one segmented control, and never put them on a shared backing plate.\n\nWHAT GOOD GAMES DO, to follow: every button is its own shape; a place to go carries a simple ICON as well as its word (a shopping bag for STORE, a small car seen from the side for GARAGE) and is bigger than a tool; tools are icon-only and small; buttons are grouped by what they do with a clear gap between groups; a little colour tells buttons apart. The result should look hand-made and friendly, with a clear order of importance, never like six identical machine-cut parts.\n\nTHE FINISH: the same family as the BACK block and the cash chip beside them: deep aubergine smoked glass, a thin sand-gold hairline, the game's heavy condensed italic capitals in warm cream, sand-gold numerals, and warm sunset colour (orange, rose, violet) used with restraint. What is picked is warm cream with dark lettering. No green. Clean and simple: few parts, no decoration. The buttons must NOT be dressed up as objects: no car stereo, no road signs, no car lamp, no metal, no chrome, no bolts. No effects: no sparkles, no particles, no lens flares, no neon, no glowing outlines, no halo shadows.\n\nRULES: draw the design described under THE DESIGN below and only it; no small descriptive text, taglines, hints, captions or filler words beyond the content listed; no Arabic text anywhere; no real car makes, badges or logos; every word and number listed for a strip must be present once in that strip, spelled as given, and readable; each button appears once; nothing may overlap anything else or be cut by a strip's edge. Never write colour names, colour codes, strip names, the names of these rules or any annotation as text in the image.\n\nTHE DESIGN:",
+  "refs_note": ""
+ },
+ "jobs": [
+  {
+   "name": "topbar4_a_icon_tiles",
+   "out": "assets/generated/ui/screens/topbar4/topbar4_a_icon_tiles.png",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/hud_drive_1122.jpg",
+    "assets/generated/ui/refs/current/emu/built_store_back.jpg",
+    "assets/generated/ui/refs/current/emu/owner_top_row.png"
+   ],
+   "what": "Driving row and the store's tabs as separate buttons, after a look at other games (the owner, 2026-11-22, of the topbar3 round: 'again all suck, the buttons should be sepperate ... look at other games ... the other and main need a lot of work'): A, places as two tiles with an icon over the word, tools as small discs, all in the top row",
+   "prompt": "VERSION 'Icon over word'. All in one row level with Roblox's controls. STORE and GARAGE are two separate upright tiles with round corners, a little taller than Roblox's pill, each with its icon ABOVE its word, in deep aubergine glass with a warm sunset wash rising from the foot. Then a clear gap. Then the three tools as three separate small circles, the size and shape of Roblox's round button but in aubergine glass with cream icons. Then a clear gap. Then EXIT as a small separate round-ended pill in muted rose. The score sits below the row in the middle with no box, 12,480 in large sand-gold numerals and x3 on a small cream chip. In strip 2 the three tabs are three separate tiles of the same kind with only their words, TODAY cream."
+  },
+  {
+   "name": "topbar4_b_left_column",
+   "out": "assets/generated/ui/screens/topbar4/topbar4_b_left_column.png",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/hud_drive_1122.jpg",
+    "assets/generated/ui/refs/current/emu/built_store_back.jpg",
+    "assets/generated/ui/refs/current/emu/owner_top_row.png"
+   ],
+   "what": "Driving row and the store's tabs as separate buttons, after a look at other games (the owner, 2026-11-22, of the topbar3 round: 'again all suck, the buttons should be sepperate ... look at other games ... the other and main need a lot of work'): B, places as square icon tiles down the left edge, tools as discs in the top row",
+   "prompt": "VERSION 'Left column', the way many Roblox games do it. The top row stays almost empty. STORE and GARAGE are two separate square tiles with round corners, stacked one under the other down the LEFT edge of the screen, directly below Roblox's controls, each with a large icon and its word under the icon, in deep aubergine glass with a sunset wash, STORE warmer and GARAGE more violet. In the top row, just right of Roblox's controls, are only the three tools as three separate small circles like Roblox's round button, and after a gap EXIT as a small round-ended pill. The score sits in the top middle with no box. In strip 2 the three tabs are three separate tiles of the same kind in a row after the BACK block, TODAY cream."
+  },
+  {
+   "name": "topbar4_c_two_colours",
+   "out": "assets/generated/ui/screens/topbar4/topbar4_c_two_colours.png",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/hud_drive_1122.jpg",
+    "assets/generated/ui/refs/current/emu/built_store_back.jpg",
+    "assets/generated/ui/refs/current/emu/owner_top_row.png"
+   ],
+   "what": "Driving row and the store's tabs as separate buttons, after a look at other games (the owner, 2026-11-22, of the topbar3 round: 'again all suck, the buttons should be sepperate ... look at other games ... the other and main need a lot of work'): C, places as two leaning blocks of the BACK block's family, each in its own sunset colour",
+   "prompt": "VERSION 'Two colours'. STORE and GARAGE are two separate leaning blocks shaped exactly like the BACK block of image 2 (the same lean, the same round corners), each a little wider than its word and carrying its small icon before the word, but not dark: STORE is painted warm sunset orange going to rose, GARAGE rose going to violet, both matte with cream lettering and a thin sand-gold hairline. Then a clear gap. The three tools are three separate, smaller, dark aubergine leaning chips with cream icons. Then a gap and EXIT as a small dark leaning chip. The score sits below the row in the middle on a small dark leaning chip. In strip 2 the three tabs are three separate leaning blocks: TODAY cream with dark lettering, PLATES and PASSES in the rose and the violet."
+  },
+  {
+   "name": "topbar4_d_chunky",
+   "out": "assets/generated/ui/screens/topbar4/topbar4_d_chunky.png",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/hud_drive_1122.jpg",
+    "assets/generated/ui/refs/current/emu/built_store_back.jpg",
+    "assets/generated/ui/refs/current/emu/owner_top_row.png"
+   ],
+   "what": "Driving row and the store's tabs as separate buttons, after a look at other games (the owner, 2026-11-22, of the topbar3 round: 'again all suck, the buttons should be sepperate ... look at other games ... the other and main need a lot of work'): D, chunky pressable buttons with a darker lip along the foot, icon and word",
+   "prompt": "VERSION 'Chunky'. Every button is a separate thick rounded rectangle with a darker lip along its foot, so it reads as a real button that can be pressed down. STORE and GARAGE are the two widest, each with its icon before its word, STORE in warm sunset orange-rose and GARAGE in violet, with cream lettering. After a clear gap the three tools are three separate small square buttons with round corners in deep aubergine with cream icons, each with its own lip. After a gap EXIT is a small button in muted rose. The score sits below the row in the middle with no box. In strip 2 the three tabs are three separate chunky buttons of the same kind: TODAY cream with dark lettering, the other two deep aubergine."
+  },
+  {
+   "name": "topbar4_e_discs_labels",
+   "out": "assets/generated/ui/screens/topbar4/topbar4_e_discs_labels.png",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/hud_drive_1122.jpg",
+    "assets/generated/ui/refs/current/emu/built_store_back.jpg",
+    "assets/generated/ui/refs/current/emu/owner_top_row.png"
+   ],
+   "what": "Driving row and the store's tabs as separate buttons, after a look at other games (the owner, 2026-11-22, of the topbar3 round: 'again all suck, the buttons should be sepperate ... look at other games ... the other and main need a lot of work'): E, every button a round disc like Roblox's own with its word under it",
+   "prompt": "VERSION 'Discs'. Every button is a separate circle the size of Roblox's round button, in deep aubergine glass with a thin sand-gold hairline and a cream icon inside: a shopping bag, a car, a gear, a camera, a door with an arrow, a circular arrow. Under the two places only, the words STORE and GARAGE sit small and bare beneath their circles; under the door, the word EXIT. The two places' circles are a little larger and carry a warm sunset wash. Clear even gaps, with a wider gap between the places and the tools. The score sits in the top middle with no box. In strip 2 the three tabs are three separate round-ended pills with their words, TODAY cream."
+  },
+  {
+   "name": "topbar4_f_outlines",
+   "out": "assets/generated/ui/screens/topbar4/topbar4_f_outlines.png",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/hud_drive_1122.jpg",
+    "assets/generated/ui/refs/current/emu/built_store_back.jpg",
+    "assets/generated/ui/refs/current/emu/owner_top_row.png"
+   ],
+   "what": "Driving row and the store's tabs as separate buttons, after a look at other games (the owner, 2026-11-22, of the topbar3 round: 'again all suck, the buttons should be sepperate ... look at other games ... the other and main need a lot of work'): F, light outline buttons: a gold outline, an icon and a word, the sky showing through",
+   "prompt": "VERSION 'Outlines'. Every button is a separate shape drawn only as a thin sand-gold outline with softly round corners and a very faint dark tint inside, so the sky shows through it. STORE and GARAGE are the larger two, each with its icon before its word in warm cream. After a clear gap the three tools are three separate small outlined circles with cream icons. After a gap EXIT is a small outlined pill. Nothing is filled except what is picked. The score sits below the row in the middle with no box, in large sand-gold numerals. In strip 2 the three tabs are three separate outlined shapes of the same kind; TODAY, the picked one, is the only filled one, warm cream with dark lettering."
+  },
+  {
+   "name": "topbar4_g_by_importance",
+   "out": "assets/generated/ui/screens/topbar4/topbar4_g_by_importance.png",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/hud_drive_1122.jpg",
+    "assets/generated/ui/refs/current/emu/built_store_back.jpg",
+    "assets/generated/ui/refs/current/emu/owner_top_row.png"
+   ],
+   "what": "Driving row and the store's tabs as separate buttons, after a look at other games (the owner, 2026-11-22, of the topbar3 round: 'again all suck, the buttons should be sepperate ... look at other games ... the other and main need a lot of work'): G, sized by importance: STORE biggest, GARAGE next, tools tiny, EXIT a small cross",
+   "prompt": "VERSION 'By importance'. The buttons are separate and deliberately NOT the same size. STORE is the biggest: a wide leaning block in warm sunset orange-rose with a shopping bag icon and its word in cream. GARAGE is next, a little smaller, a leaning block in deep aubergine glass with a car icon and its word. Then a clear gap. The three tools are three tiny separate circles in dark glass with cream icons, set close together. EXIT is the smallest: a tiny separate circle with a cross and no word, at the end. The score sits below the row in the middle with no box. In strip 2 the three tabs are three separate leaning blocks, TODAY the biggest and cream, PLATES and PASSES smaller in deep aubergine."
+  },
+  {
+   "name": "topbar4_h_blocks_finished",
+   "out": "assets/generated/ui/screens/topbar4/topbar4_h_blocks_finished.png",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/hud_drive_1122.jpg",
+    "assets/generated/ui/refs/current/emu/built_store_back.jpg",
+    "assets/generated/ui/refs/current/emu/owner_top_row.png"
+   ],
+   "what": "Driving row and the store's tabs as separate buttons, after a look at other games (the owner, 2026-11-22, of the topbar3 round: 'again all suck, the buttons should be sepperate ... look at other games ... the other and main need a lot of work'): H, today's separate dark blocks finished: icons, groups, a sunset line under each",
+   "prompt": "VERSION 'Finished blocks', the nearest to the BACK block and the cash, which the owner likes as they are. The buttons stay separate dark aubergine leaning blocks exactly like the BACK block of image 2: the same glass, the same lean, the same hairline. What changes: STORE and GARAGE each gain their small icon before the word and a short line of sunset colour along their foot, orange under STORE and violet under GARAGE; they are a little wider than the rest. After a clear gap the three tools are three separate smaller blocks with icons only. After a gap EXIT is a small block. The score sits below the row in the middle on a small leaning chip. In strip 2 the three tabs are three separate blocks of the same kind, each with a line of sunset along its foot, TODAY cream with dark lettering."
+  }
+ ]
+}
