@@ -39,6 +39,7 @@ local Loc = require(UI:WaitForChild("Loc"))
 local Motion = require(UI:WaitForChild("Motion"))
 local Sound = require(UI:WaitForChild("Sound"))
 local ClearUi = require(script.Parent:WaitForChild("ClearUi"))
+local TopBar = require(script.Parent:WaitForChild("TopBar"))
 local ScoreController = require(script.Parent:WaitForChild("ScoreController"))
 
 local Popouts = {}
@@ -60,6 +61,10 @@ local K = {
 	-- The block runs this far off the screen's edge, so no left end shows
 	-- (a phone's notch strip is screen too).
 	bleed = 260,
+	-- Screen pixels kept under the top row's left column (TopBar.columnFoot:
+	-- STORE and GARAGE as tiles at this edge, 2026-11-22), which the block
+	-- would otherwise slide in behind.
+	columnClear = 10,
 }
 
 local PASS_ATTRIBUTE: { [string]: string } = { double = "PassDouble", vip = "PassVip" }
@@ -198,6 +203,10 @@ function Popouts.start(open: (tab: string) -> (), blocked: () -> boolean)
 		root.Size = UDim2.fromOffset(room.X, room.Y)
 		Make.scale(root).Scale = s
 		local top = math.floor(room.Y * (if isTouch then PopoutConfig.top.phone else PopoutConfig.top.pc))
+		local columnFoot = TopBar.columnFoot()
+		if columnFoot then
+			top = math.max(top, math.ceil((columnFoot + K.columnClear - gui.AbsolutePosition.Y) / s))
+		end
 		local lean = Make.lean(K.height)
 
 		local c = Make.frame(root, "Popout")

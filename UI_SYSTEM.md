@@ -1774,6 +1774,92 @@ on the owner's phone for the two icons and the two gaps.
   left. H's concept left the store's tabs joined and G's did too, so only
   `colours` parts them.
 
+**The left column's tiles (2026-11-22).** The same day the owner moved the two
+places off the row on a phone. Of a left column in the topbar4 concepts:
+"something like this would also be great"; of its first round: "be mindful of
+size"; of the second: "make more of this square tiles variations"; then "do
+more in the gradiant type style"; and of three of those (gradtiles D, E and
+A): "implement this 1:1". They are three more looks of `TopBar`, the first the
+default. With those in the game: "cool make some more variations in game for
+the side tiles one, clean an non distracting, sepperating store from my
+cars/garage maybe", so four quieter looks follow them, with no paint, built
+straight in the game (no concept round). The three row looks and the plain
+row are kept behind all of them: `TopRow` now walks eleven.
+
+| `TopRow` | Concept | The tile | Edge | Word |
+|---|---|---|---|---|
+| unset / `tile_foot` | gradtiles D | painted from its top left corner to its bottom right (STORE orange to rose, GARAGE rose to violet); the lower 16 px a near-black aubergine foot | 1 px sand, 6 px corners | on the foot, 11 |
+| `tile_ring` | gradtiles E | a dark of the tile's own warmth, all but solid | the paint: 2 px, sand gold down to orange rose (STORE), rose down to mauve (GARAGE), 8 px corners | under the icon, 13 |
+| `tile_clean` | gradtiles A | painted top to foot, leaning a little across | 1.5 px peach, 7 px corners | under the icon, 12 |
+| `tile_glass` | | no paint: the dark glass block the cash and the score are; icon and word in the row's light | the block's hairline, 7 px corners | under the icon, 12 |
+| `tile_line` | | that glass with a 2 px line of the place's colour along its foot (the `finished` row's blocks as tiles), the only colour | as `tile_glass` | under the icon, 12 |
+| `tile_discs` | | two 44 px discs the kind of Roblox's own button and the tools beside it, near black, the icon alone | none | none |
+| `tile_split` | | STORE and GARAGE parted: GARAGE alone in the column as `tile_glass`; STORE a dark leaning block with its bag, in the top bar 6 px before the cash it spends (89 x 40, level with the cash) | | |
+
+In all three the row beside Roblox's buttons is the `sizes` look's discs: the
+gear, the camera, the drift switch's arrow, then EXIT as a cross after a gap.
+The score keeps its dark block and the store's tabs their lines of sunset, as
+in `finished`. A desktop has no column: there a tile look draws the
+`finished` row, keycaps and all.
+
+How the sizes were set. The first left-column concepts re-framed the screen
+(a bigger car, smaller steering arrows), so their columns looked smaller than
+they would be. From the second round on, every button was given its box in
+the game's pixels and painted onto a capture of the game as built
+(`tools/concepts/leftcol_guides.swift`), and the model filled the boxes. The
+tiles' numbers below are measured off those pictures, 1.72 picture pixels to a
+screen pixel: colours sampled at ten points a tile, edges counted across.
+
+| | On the emulated phone (733 x 391) |
+|---|---|
+| A tile | 52 x 52 (a finger's 44 and more; the row's buttons are 36 to 40) |
+| The column | x 12 (Roblox's round button's edge), 6 px under the top bar; STORE y 6 to 58, GARAGE y 64 to 116 |
+| What it clears | the two lean buttons, which start at y 135 when they show, and the steering arrows at 211 |
+| The row | 165 px: three 36 px discs, 13 px, EXIT's disc; the room is 404, so it is never scaled |
+| The ROW chip | beside the column (x 72), where it stood before |
+| The icons | the bag 20 px wide, the car 34, in cream (250 228 196): two new cells of the row's second sheet (`row_icons.swift`: the bag with its two dots and a heavier, lower handle; the car with a taller cabin and ring wheels) |
+
+- **A tile is made of frames:** a face with a UICorner and a UIGradient, a
+  UIStroke round it with a gradient of its own (the stroke draws outside its
+  frame, so the face is inset by it and the tile keeps its 52), an icon and a
+  word. D's foot is two blocks, a rounded one and a square one over its top
+  corners, since a frame does not clip its children to its corners.
+- **When the tiles show:** with nothing over the game. A menu page or a
+  confirm sheet takes them down (they stand on the screen, where the settings
+  page hangs; the row's own buttons stay and shade as before), as do the
+  garage, the store and the car menu, which take the whole row. CLEAR UI
+  hides them with the row.
+- **The store's pop-outs** slide in from the same edge, a fifth of the way
+  down on a phone, which is behind the column. While the tiles are up a
+  pop-out starts 10 px under the column's foot (`TopBar.columnFoot`,
+  `Popouts` `K.columnClear`).
+- **STORE beside the cash** (`tile_split`, the look's `wallet`) is the row's
+  own slanted block, off the row: placed from wherever the cash is drawn (as
+  the row's room is), and its width and a gap come off the row's room (404 px
+  less 99 on the emulated phone, against a row of 165).
+- **Checked:** every look captured while driving in the emulator
+  (`built_tiles_foot.jpg`, `_ring`, `_clean`, `_glass`, `_line`, `_discs`,
+  `_split` in `assets/generated/ui/refs/current/emu/`), the three painted ones
+  enlarged beside their concepts; the column and the row's places and sizes,
+  read off the gui (the table above); the words' widths against the concepts'
+  (D 26 and 32.5 px for 27 and 34, E 30.5 and 38.5 for 30 and 38, A 28.5 and
+  35.5 for 29.5 and 37); STORE's block against the cash (both at y -45, 40
+  tall, 6 px apart); the welcome covers the column as it covers the row; a tap
+  on the STORE tile opens the store (the owner's, as they tried it).
+- **Changed after the first look at it:** the bag and the car were redrawn
+  once (the bag squarer at the shoulder, the car's cabin lower: a taller one
+  read as a toy beside the concepts'); `tile_line`'s line went from 4 px up
+  the foot, where it underlined the word, to 2.
+- **Not checked:** a pop-out under the column; the lean buttons showing beside
+  it; a narrower phone, where the pill and so the tiles are smaller (they
+  scale with it: 43 px at a 36 px pill, under a finger's 44); right to left;
+  the owner's phone, where Roblox's round button may not stand exactly at
+  x 12.
+- **Off the concepts:** the concepts' tiles are 1 to 3 px bigger than their
+  52 px boxes (E's 53 x 55); the built ones are 52. E's fill is drawn solid (the concept's reads the same
+  over sky and over road, so it was painted, not see-through). The concepts
+  have no ROW chip; it goes when a look is settled.
+
 **The car menu** (`client/UI/Screens/Cars.luau`): the owner's pick of
 2026-11-12, concept `cars_polish_G` ("ok now implement this for the garage car
 menu ... use principles/ideas from how you made the inital car select menu to

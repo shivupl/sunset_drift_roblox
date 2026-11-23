@@ -72,6 +72,26 @@
 -- driving). What the three share, taken from other games' rows: the two
 -- places carry an icon, the tools are smaller, and the buttons stand in
 -- groups (places, tools, EXIT) with a gap between.
+--
+-- The same day the two places left the row on a phone. The owner, of a left
+-- column in those concepts: "something like this would also be great", then
+-- of its rounds: "be mindful of size", "make more of this square tiles
+-- variations", "do more in the gradiant type style", and of three of those
+-- (gradtiles D, E and A): "implement this 1:1". So three more looks, the
+-- first of them the default: STORE and GARAGE are two small square tiles
+-- stacked at the screen's near edge under Roblox's round button (TILES), and
+-- the row keeps the tools and EXIT as discs. The tiles show with nothing
+-- over the game (a menu page or a sheet takes them down: they stand on the
+-- screen, not in the top bar). A desktop has no column: there a tile look is
+-- the "finished" row, keycaps and all.
+--
+-- Then, with those in the game: "cool make some more variations in game for
+-- the side tiles one, clean an non distracting, sepperating store from my
+-- cars/garage maybe". Four quieter looks follow the three, with no paint:
+-- the tiles as the dark glass the cash and the score are, the same with a
+-- line of each place's colour, the two as bare discs the kind of Roblox's own
+-- button, and one that parts them: GARAGE alone under Roblox's button, STORE
+-- as a dark leaning chip beside the cash it spends (`wallet`).
 local Players = game:GetService("Players")
 local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
@@ -106,7 +126,9 @@ local ICONS = "rbxassetid://112507017361383"
 local GARAGE_ICONS = "rbxassetid://71924428072059"
 -- tools/concepts/row_icons.swift (assets/generated/ui/toprow/final): a
 -- shopping bag, a car side on, a cross; filled, as the picked concepts'.
-local ROW_ICONS = "rbxassetid://100841325250393"
+-- Then the tiles' bag (two dots, a heavier handle) and car (ring wheels),
+-- cells 3 and 4. (The three-cell sheet was 100841325250393.)
+local ROW_ICONS = "rbxassetid://136971088146220"
 local ICON_CELL = 128
 
 -- `page`: the menu's group of pages this button opens (Menu.group; lit
@@ -160,6 +182,20 @@ local SETTINGS_SPEC = SPECS[3]
 --   sizes     concept topbar4 G: sized by what matters, STORE biggest and
 --             orange, the tools and EXIT small discs.
 --   plain     the row as it was until 2026-11-22.
+-- `tiles`: on a phone the two places stand as square tiles in a column
+-- under Roblox's round button, drawn this way (TILES), and the row is the
+-- tools and EXIT:
+--   tile_foot   concept gradtiles D: the paint holds the icon, the word on
+--               a dark foot. The default: the first of the owner's three.
+--   tile_ring   concept gradtiles E: dark, the paint as the tile's edge.
+--   tile_clean  concept gradtiles A: painted top to foot, a thin gold edge.
+--   tile_glass  no paint: the dark glass block the cash and the score are.
+--   tile_line   that glass with a line of the place's colour along its foot
+--               (the "finished" row's blocks, as tiles).
+--   tile_discs  no words: two discs the kind of Roblox's own button.
+--   tile_split  `wallet`: GARAGE alone in the column as glass, STORE a dark
+--               leaning chip in the top bar beside the cash.
+export type TileKind = "foot" | "ring" | "clean" | "glass" | "line" | "disc"
 export type Look = {
 	id: string,
 	icons: boolean,
@@ -170,9 +206,20 @@ export type Look = {
 	grouped: boolean,
 	score: "block" | "plain" | "bare",
 	tabs: "feet" | "apart" | "joined",
+	tiles: TileKind?,
+	wallet: boolean?,
 }
 local LOOK_ATTRIBUTE = "TopRow"
+-- What a tile look draws on a desktop (no column there).
+local DESK_LOOK = "finished"
 local LOOKS: { Look } = {
+	{ id = "tile_foot", icons = true, wash = {}, foot = false, discs = true, second = 1, grouped = true, score = "block", tabs = "feet", tiles = "foot" },
+	{ id = "tile_ring", icons = true, wash = {}, foot = false, discs = true, second = 1, grouped = true, score = "block", tabs = "feet", tiles = "ring" },
+	{ id = "tile_clean", icons = true, wash = {}, foot = false, discs = true, second = 1, grouped = true, score = "block", tabs = "feet", tiles = "clean" },
+	{ id = "tile_glass", icons = true, wash = {}, foot = false, discs = true, second = 1, grouped = true, score = "block", tabs = "feet", tiles = "glass" },
+	{ id = "tile_line", icons = true, wash = {}, foot = false, discs = true, second = 1, grouped = true, score = "block", tabs = "feet", tiles = "line" },
+	{ id = "tile_discs", icons = true, wash = {}, foot = false, discs = true, second = 1, grouped = true, score = "block", tabs = "feet", tiles = "disc" },
+	{ id = "tile_split", icons = true, wash = {}, foot = false, discs = true, second = 1, grouped = true, score = "block", tabs = "feet", tiles = "glass", wallet = true },
 	{ id = "finished", icons = true, wash = {}, foot = true, discs = false, second = 1, grouped = true, score = "block", tabs = "feet" },
 	{ id = "colours", icons = true, wash = { store = true, garage = true }, foot = false, discs = false, second = 1, grouped = true, score = "plain", tabs = "apart" },
 	{ id = "sizes", icons = true, wash = { store = true }, foot = false, discs = true, second = 0.88, grouped = true, score = "bare", tabs = "joined" },
@@ -252,6 +299,198 @@ local WASH_RIM = 0.45
 -- own round button's) and how far under the top bar, px.
 local CHIP = { w = 1.45, h = 0.9, label = 0.23, word = 0.36, x = 12, drop = 6 }
 
+-- The left column's tiles, in pixels at a 44 px pill (`pill`; they scale
+-- with it), measured off the three concepts, which were drawn onto a
+-- capture of the game with each tile given a 52 px box
+-- (tools/concepts/make_gradtiles_jobs.py). `side`: a tile; `gap`: between
+-- the two; `chipGap`: from the column to the ROW chip, which stands beside
+-- it. `cream`: the icons and the words (sampled: 250 226 192). `icon`: each
+-- place's cell in ROW_ICONS, its size as a share of the tile (the bag draws
+-- 20 px wide, the car 34), and how far the drawing's middle sits under its
+-- cell's (a share of the icon's size), so a centre below is the drawing's.
+local TILE = {
+	pill = 44,
+	side = 52,
+	gap = 6,
+	chipGap = 8,
+	cream = Color3.fromRGB(250, 228, 196),
+	icon = {
+		store = { cell = 3, size = 32 / 52, sink = 0.036 },
+		garage = { cell = 4, size = 40 / 52, sink = 0.081 },
+	} :: { [string]: { cell: number, size: number, sink: number } },
+}
+-- One kind of tile. `radius`, `edge`: its corner and its outline's
+-- thickness. `fill`: each place's two colours, from the gradient's near end
+-- to its far end, `turn` the gradient's angle (0 across, 90 down) and
+-- `alpha` the fill's transparency. `rim`: the outline's colours, top to
+-- foot. `band`: the dark foot's height (0: none) in `bandColor`. `iconAt`,
+-- `wordAt`: the middle of each place's icon and of the word, shares of the
+-- tile's height from its top. `word`: the lettering's size (set so STORE and
+-- GARAGE measure what the concept's do: 27 and 34 px in D, 30 and 38 in E,
+-- 29 and 37 in A; at 11 they are 26 and 32.5); 0: no word. `ink`: the icon
+-- and the word. `side`: the tile's own side where it is not TILE.side.
+-- `line`: a line of the place's colour (FOOT) along the foot.
+type Tile = {
+	side: number?,
+	ink: Color3,
+	line: boolean?,
+	radius: number,
+	edge: number,
+	fill: { [string]: { Color3 } },
+	turn: { [string]: number },
+	alpha: number,
+	rim: { [string]: { Color3 } },
+	band: number,
+	bandColor: Color3,
+	iconAt: { [string]: number },
+	wordAt: number,
+	word: number,
+}
+local TILES: { [TileKind]: Tile } = {
+	-- D: orange to rose (STORE) and rose to violet (GARAGE) from the top left
+	-- corner to the bottom right, a sand hairline, the word on a foot of near
+	-- black aubergine three tenths of the tile.
+	foot = {
+		ink = TILE.cream,
+		radius = 6,
+		edge = 1,
+		fill = {
+			store = { Color3.fromRGB(252, 147, 30), Color3.fromRGB(186, 65, 134) },
+			garage = { Color3.fromRGB(223, 96, 85), Color3.fromRGB(122, 92, 255) },
+		},
+		turn = { store = 40, garage = 45 },
+		alpha = 0,
+		rim = {
+			store = { Color3.fromRGB(234, 184, 124), Color3.fromRGB(224, 194, 160) },
+			garage = { Color3.fromRGB(230, 178, 150), Color3.fromRGB(204, 182, 156) },
+		},
+		band = 16,
+		bandColor = Color3.fromRGB(34, 26, 42),
+		iconAt = { store = 0.38, garage = 0.41 },
+		wordAt = 0.845,
+		word = 11,
+	},
+	-- E: the paint is the edge, 2 px, sand gold down to orange rose (STORE)
+	-- and rose down to mauve (GARAGE); inside it a dark of the same warmth,
+	-- all but solid (the concept's reads the same over sky and over road).
+	ring = {
+		ink = TILE.cream,
+		radius = 8,
+		edge = 2,
+		fill = {
+			store = { Color3.fromRGB(114, 85, 54), Color3.fromRGB(92, 44, 38) },
+			garage = { Color3.fromRGB(88, 52, 54), Color3.fromRGB(60, 28, 100) },
+		},
+		turn = { store = 90, garage = 90 },
+		alpha = 0.04,
+		rim = {
+			store = { Color3.fromRGB(238, 188, 126), Color3.fromRGB(216, 144, 114) },
+			garage = { Color3.fromRGB(228, 165, 148), Color3.fromRGB(166, 112, 160) },
+		},
+		band = 0,
+		bandColor = Color3.new(),
+		iconAt = { store = 0.375, garage = 0.445 },
+		wordAt = 0.795,
+		word = 13,
+	},
+	-- A: painted top to foot, leaning a little across, a thin peach edge.
+	clean = {
+		ink = TILE.cream,
+		radius = 7,
+		edge = 1.5,
+		fill = {
+			store = { Color3.fromRGB(255, 147, 50), Color3.fromRGB(191, 88, 98) },
+			garage = { Color3.fromRGB(214, 119, 95), Color3.fromRGB(142, 80, 198) },
+		},
+		turn = { store = 60, garage = 60 },
+		alpha = 0,
+		rim = {
+			store = { Color3.fromRGB(242, 176, 124), Color3.fromRGB(228, 170, 132) },
+			garage = { Color3.fromRGB(238, 176, 146), Color3.fromRGB(216, 174, 156) },
+		},
+		band = 0,
+		bandColor = Color3.new(),
+		iconAt = { store = 0.36, garage = 0.445 },
+		wordAt = 0.8,
+		word = 12,
+	},
+	-- The quiet ones (the owner: "clean an non distracting"): no paint. The
+	-- block every title, the cash and the score are, inside its hairline, the
+	-- icon and the word in the row's own light.
+	glass = {
+		ink = Theme.color.text,
+		radius = 7,
+		edge = 1,
+		fill = {
+			store = { Theme.color.block, Theme.color.block },
+			garage = { Theme.color.block, Theme.color.block },
+		},
+		turn = { store = 90, garage = 90 },
+		alpha = Theme.alpha.block,
+		rim = {
+			store = { Theme.color.line, Theme.color.line },
+			garage = { Theme.color.line, Theme.color.line },
+		},
+		band = 0,
+		bandColor = Color3.new(),
+		iconAt = { store = 0.36, garage = 0.445 },
+		wordAt = 0.8,
+		word = 12,
+	},
+	-- That glass with the "finished" row's line of colour, the only colour.
+	line = {
+		ink = Theme.color.text,
+		line = true,
+		radius = 7,
+		edge = 1,
+		fill = {
+			store = { Theme.color.block, Theme.color.block },
+			garage = { Theme.color.block, Theme.color.block },
+		},
+		turn = { store = 90, garage = 90 },
+		alpha = Theme.alpha.block,
+		rim = {
+			store = { Theme.color.line, Theme.color.line },
+			garage = { Theme.color.line, Theme.color.line },
+		},
+		band = 0,
+		bandColor = Color3.new(),
+		-- The icon and the word a little higher than the plain glass's, to
+		-- keep the word clear of the line (4 px up the foot, it underlined it).
+		iconAt = { store = 0.335, garage = 0.415 },
+		wordAt = 0.74,
+		word = 12,
+	},
+	-- Two discs as Roblox's own button above them and the tools beside it:
+	-- its size (the pill's height), its near black, the icon alone.
+	disc = {
+		side = 44,
+		ink = Theme.color.text,
+		radius = 22,
+		edge = 0,
+		fill = {
+			store = { DISC_COLOR, DISC_COLOR },
+			garage = { DISC_COLOR, DISC_COLOR },
+		},
+		turn = { store = 90, garage = 90 },
+		alpha = DISC_ALPHA,
+		rim = {
+			store = { DISC_COLOR, DISC_COLOR },
+			garage = { DISC_COLOR, DISC_COLOR },
+		},
+		band = 0,
+		bandColor = Color3.new(),
+		iconAt = { store = 0.5, garage = 0.5 },
+		wordAt = 0,
+		word = 0,
+	},
+}
+-- STORE beside the cash (`wallet`): the "finished" row's block without its
+-- line, the bag before the word. And the room kept between it and the cash,
+-- px.
+local WALLET_LOOK: Look = { id = "wallet", icons = true, wash = {}, foot = false, discs = false, second = 1, grouped = true, score = "block", tabs = "feet" }
+local WALLET_GAP = 6
+
 local player = Players.LocalPlayer
 
 local gui: ScreenGui? = nil
@@ -260,11 +499,22 @@ local actions: Actions? = nil
 -- `tone`: the button painted for its state (lit: its page shows; off:
 -- shaded behind the menu; lift: under a pointer). `width`: what it measures,
 -- built now (its AbsoluteSize lags a frame behind).
-type Button = { spec: Spec, b: GuiButton, tone: (on: boolean, off: boolean, lift: boolean) -> (), width: number, hover: boolean? }
+-- `aside`: not on the row (a tile in the left column, STORE beside the cash):
+-- no part of the row's width. `onScreen`: it stands on the screen under the
+-- top bar (a tile), so it is down while a page or a sheet is up.
+type Button = { spec: Spec, b: GuiButton, tone: (on: boolean, off: boolean, lift: boolean) -> (), width: number, hover: boolean?, aside: boolean?, onScreen: boolean? }
 local buttons: { Button } = {}
 -- The gaps between groups: each shows while the group after it has a button up.
 local gaps: { { frame: Frame, before: Group } } = {}
 local gear: TextButton? = nil
+-- The left column (a tile look's two places) and where its top stands, in
+-- the gui's pixels (fit).
+local column: Frame? = nil
+local columnList: UIListLayout? = nil
+local columnTop = 0
+-- STORE's place beside the cash (a `wallet` look) and what it measures there.
+local wallet: Frame? = nil
+local walletWidth = 0
 local chip: TextButton? = nil
 local chipWord: TextLabel? = nil
 local shown = true -- no garage view up
@@ -321,6 +571,32 @@ function TopBar.look(): Look
 	return LOOKS[lookIndex()]
 end
 
+-- The kind of tile the two places stand as now, or nil: a tile look's, on a
+-- phone.
+local function tileKind(): TileKind?
+	return if Kit.isTouch() then TopBar.look().tiles else nil
+end
+
+-- The look the row itself is drawn with: on a desktop a tile look's is
+-- DESK_LOOK's.
+local function rowLook(): Look
+	local look = TopBar.look()
+	if look.tiles and not Kit.isTouch() then
+		for _, l in LOOKS do
+			if l.id == DESK_LOOK then
+				return l
+			end
+		end
+	end
+	return look
+end
+
+-- A tile's side and the gap between two, at this pill.
+local function tileSizes(kind: TileKind): (number, number)
+	local k = ch / TILE.pill
+	return math.floor((TILES[kind].side or TILE.side) * k + 0.5), math.floor(TILE.gap * k + 0.5)
+end
+
 -- Runs `fn` when the look changes (SunsetHud's score, the store's tabs).
 function TopBar.lookChanged(fn: () -> ()): RBXScriptConnection
 	return player:GetAttributeChangedSignal(LOOK_ATTRIBUTE):Connect(fn)
@@ -373,7 +649,7 @@ local function paint()
 	end
 	for _, it in buttons do
 		local spec = it.spec
-		it.b.Visible = not clear and up(spec)
+		it.b.Visible = not clear and up(spec) and not (it.onScreen and (openPage ~= nil or busy))
 		local on = litBy(spec)
 		-- Behind the menu: every button but the lit one, all under a sheet.
 		local off = busy or (openPage ~= nil and not on)
@@ -490,7 +766,7 @@ local function naturalWidth(): number
 	local total = 0
 	local n = 0
 	for _, it in buttons do
-		if up(it.spec) then
+		if up(it.spec) and not it.aside then
 			total += it.width
 			n += 1
 		end
@@ -505,14 +781,17 @@ local function naturalWidth(): number
 end
 
 -- The left edge of the cash on screen, from any "Cash" frame showing
--- (the HUD's, a menu's) and the coin hanging off it; nil with none.
-local function cashLeft(): number?
+-- (the HUD's, a menu's) and the coin hanging off it; nil with none. And the
+-- middle of that cash's block, top to foot (what stands beside it lines up
+-- with it).
+local function cashLeft(): (number?, number?)
 	local pg = player:FindFirstChildOfClass("PlayerGui")
 	local g = gui
 	if not pg then
-		return nil
+		return nil, nil
 	end
 	local left: number? = nil
+	local mid: number? = nil
 	for _, screen in pg:GetChildren() do
 		if screen:IsA("ScreenGui") and screen.Enabled and screen ~= g then
 			for _, d in screen:GetDescendants() do
@@ -529,11 +808,14 @@ local function cashLeft(): number?
 					if not left or x < left then
 						left = x
 					end
+					if d.Name == "Cash" then
+						mid = d.AbsolutePosition.Y + d.AbsoluteSize.Y / 2
+					end
 				end
 			end
 		end
 	end
-	return left
+	return left, mid
 end
 
 -- The room the row has, in its pixels: from where it rests to the cash
@@ -551,7 +833,9 @@ local function room(): number
 	if c then
 		limit = math.min(limit, c)
 	end
-	return limit - MARGIN - rest.X.Offset
+	-- STORE beside the cash takes its width off the row's room.
+	local kept = if walletWidth > 0 then walletWidth + WALLET_GAP + GAP else 0
+	return limit - MARGIN - rest.X.Offset - kept
 end
 
 -- A slanted tab: the hairline (the button's own shape), the block inset a
@@ -744,6 +1028,107 @@ local function discTab(parent: Frame, spec: Spec, order: number, fn: () -> ()): 
 	return item
 end
 
+-- A place as a square tile in the left column (TILES): its face inside its
+-- outline (a stroke draws outside its frame, so the face is inset by it and
+-- the tile keeps its side), the icon over the word.
+local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), kind: TileKind): Button
+	local t = TILES[kind]
+	local k = ch / TILE.pill
+	local side = tileSizes(kind)
+	local edge = t.edge * k
+	local inset = math.ceil(edge)
+	local radius = math.max(math.floor(t.radius * k + 0.5) - inset, 1)
+	local b = Instance.new("TextButton")
+	b.Name = spec.label
+	b.LayoutOrder = order
+	b.AutoButtonColor = false
+	b.Text = ""
+	b.BackgroundTransparency = 1
+	b.Size = UDim2.fromOffset(side, side)
+	local face = Kit.frame(b, "Face", Color3.new(1, 1, 1), t.alpha)
+	face.Position = UDim2.fromOffset(inset, inset)
+	face.Size = UDim2.new(1, -2 * inset, 1, -2 * inset)
+	Kit.corner(face, radius)
+	local fill = t.fill[spec.id]
+	local paintOn = Instance.new("UIGradient")
+	paintOn.Color = ColorSequence.new(fill[1], fill[2])
+	paintOn.Rotation = t.turn[spec.id]
+	paintOn.Parent = face
+	local rim: UIStroke? = nil
+	if edge > 0 then
+		local st = Kit.stroke(face, Color3.new(1, 1, 1), edge, 0)
+		local rimPaint = Instance.new("UIGradient")
+		rimPaint.Color = ColorSequence.new(t.rim[spec.id][1], t.rim[spec.id][2])
+		rimPaint.Rotation = 90
+		rimPaint.Parent = st
+		rim = st
+	end
+	-- The dark foot: round where the tile's foot is, square where it meets
+	-- the paint (a second block over its own top corners; a frame does not
+	-- clip its children to its corners).
+	local band: { Frame } = {}
+	if t.band > 0 then
+		local bh = math.max(math.floor(t.band * k + 0.5), 2 * radius + 1)
+		local foot = Kit.frame(face, "Foot", t.bandColor, 0)
+		foot.AnchorPoint = Vector2.new(0, 1)
+		foot.Position = UDim2.fromScale(0, 1)
+		foot.Size = UDim2.new(1, 0, 0, bh)
+		Kit.corner(foot, radius)
+		local top = Kit.frame(face, "FootTop", t.bandColor, 0)
+		top.AnchorPoint = Vector2.new(0, 1)
+		top.Position = UDim2.new(0, 0, 1, -(bh - radius - 1))
+		top.Size = UDim2.new(1, 0, 0, radius + 1)
+		band = { foot, top }
+	end
+	-- The line of the place's colour, inside the foot, clear of the corners.
+	local footColor = FOOT[spec.id]
+	if t.line and footColor then
+		local f = Kit.frame(face, "Line", footColor, 0)
+		f.AnchorPoint = Vector2.new(0.5, 1)
+		f.Position = UDim2.new(0.5, 0, 1, -math.floor(2 * k + 0.5))
+		f.Size = UDim2.new(1, -2 * (radius + 1), 0, GROUPED.foot)
+		table.insert(band, f)
+	end
+	local art = TILE.icon[spec.id]
+	local size = math.floor(side * art.size + 0.5)
+	local icon = cellOf(face, ROW_ICONS, art.cell, size)
+	icon.AnchorPoint = Vector2.new(0.5, 0.5)
+	icon.Position = UDim2.new(0.5, 0, 0, math.floor(side * t.iconAt[spec.id] - size * art.sink + 0.5) - inset)
+	icon.ImageColor3 = t.ink
+	icon.ZIndex = 2
+	local label: TextLabel? = nil
+	if t.word > 0 then
+		local l = Make.text(face, "Label", spec.label, Theme.type.label, t.ink)
+		l.TextSize = math.max(8, math.floor(t.word * k + 0.5))
+		l.TextXAlignment = Enum.TextXAlignment.Center
+		l.TextTruncate = Enum.TextTruncate.None
+		l.AnchorPoint = Vector2.new(0.5, 0.5)
+		l.Size = UDim2.new(1, 0, 0, l.TextSize + 4)
+		l.Position = UDim2.new(0.5, 0, 0, math.floor(side * t.wordAt + 0.5) - inset)
+		l.ZIndex = 2
+		label = l
+	end
+	pressable(b)
+	b.Activated:Connect(fn)
+	b.Parent = parent
+	-- A tile is up only with nothing over the game, so it is never lit; it
+	-- shades with the row (a sheet coming up).
+	local function tone(_on: boolean, off: boolean, _lift: boolean)
+		face.BackgroundTransparency = if off then 0.5 else t.alpha
+		if rim then
+			rim.Transparency = if off then 0.6 else 0
+		end
+		for _, f in band do
+			f.BackgroundTransparency = if off then 0.5 else 0
+		end
+		icon.ImageTransparency = if off then 0.45 else 0
+		if label then
+			label.TextTransparency = if off then 0.45 else 0
+		end
+	end
+	return { spec = spec, b = b, tone = tone, width = 0, aside = true, onScreen = true }
+end
+
 -- A small round graphite button: the gear (CLEAR UI's way back).
 local function smallDisc(parent: Frame, name: string, order: number, fn: () -> ()): TextButton
 	local d = math.floor(ch * 0.84)
@@ -783,6 +1168,20 @@ local function rebuild()
 		end
 	end
 	table.clear(buttons)
+	local col = column
+	local wal = wallet
+	local function empty(holder: Frame?)
+		if holder then
+			for _, c in holder:GetChildren() do
+				if c:IsA("GuiObject") then
+					c:Destroy()
+				end
+			end
+		end
+	end
+	empty(col)
+	empty(wal)
+	walletWidth = 0
 	local fns: { [string]: () -> () } = {
 		store = a.store,
 		garage = a.garage,
@@ -792,13 +1191,35 @@ local function rebuild()
 		style = a.style,
 		drift = a.drift or function() end,
 	}
-	local look = TopBar.look()
+	local look = rowLook()
+	local tiles = tileKind()
+	local list = columnList
+	if list and tiles then
+		local _, tileGap = tileSizes(tiles :: TileKind)
+		list.Padding = UDim.new(0, tileGap)
+	end
+	if wal then
+		wal.Size = UDim2.fromOffset(0, h)
+	end
 	table.clear(gaps)
 	-- In a grouped look the tools stand before EXIT, a gap between groups.
 	local rank: { [Group]: number } = { place = 0, tool = 100, exit = 200 }
 	for i, spec in SPECS do
 		local order = if look.grouped then rank[spec.group] + i else i
-		local item = if look.discs and spec.group ~= "place" then discTab(r, spec, order, fns[spec.id]) else slantTab(r, spec, order, fns[spec.id], wordsFor(spec), look)
+		local item: Button
+		local place = spec.group == "place"
+		if tiles ~= nil and wal and place and TopBar.look().wallet and spec.id == "store" then
+			-- STORE beside the cash: a block of the row's kind, off the row.
+			item = slantTab(wal, spec, i, fns[spec.id], true, WALLET_LOOK)
+			item.aside = true
+			walletWidth = item.width
+		elseif tiles ~= nil and col and place then
+			item = tileTab(col, spec, i, fns[spec.id], tiles :: TileKind)
+		elseif look.discs and not place then
+			item = discTab(r, spec, order, fns[spec.id])
+		else
+			item = slantTab(r, spec, order, fns[spec.id], wordsFor(spec), look)
+		end
 		table.insert(buttons, item)
 	end
 	if look.grouped then
@@ -808,7 +1229,10 @@ local function rebuild()
 			f.Size = UDim2.fromOffset(math.max(math.floor(ch * GROUPED.groupGap + 0.5) - GAP, 0), 1)
 			table.insert(gaps, { frame = f, before = group })
 		end
-		gapBefore("tool")
+		-- With the places in the column the tools come first: no gap before them.
+		if not tiles then
+			gapBefore("tool")
+		end
 		gapBefore("exit")
 	end
 	-- The gear: the SETTINGS icon alone, shown with CLEAR UI on.
@@ -838,6 +1262,19 @@ local function refit()
 	local sc = rowScale
 	if sc then
 		sc.Scale = want
+	end
+	-- STORE beside the cash: its far end a gap before the cash (or Roblox's
+	-- inset's end), level with the row.
+	local wal = wallet
+	if wal then
+		local limit = GuiService.TopbarInset.Max.X
+		local c, mid = cashLeft()
+		if c then
+			limit = math.min(limit, c)
+		end
+		local g = gui
+		local y = if mid and g then mid - g.AbsolutePosition.Y else rest.Y.Offset
+		wal.Position = UDim2.fromOffset(limit - WALLET_GAP, y)
 	end
 end
 
@@ -871,12 +1308,21 @@ local function fit()
 	rest = UDim2.fromOffset(bar.Min.X + 8, bar.Min.Y + math.floor(bar.Height * PILL_TOP + 0.5) + math.clamp(math.floor(bar.Height * PILL_H + 0.5), MIN_H, MAX_H) / 2)
 	r.Position = rest
 	r.Size = UDim2.fromOffset(0, h)
-	-- The ROW chip: under Roblox's own buttons, at the screen's near edge.
+	-- The left column: under Roblox's own round button, at the screen's near
+	-- edge.
+	columnTop = bar.Min.Y + bar.Height + CHIP.drop
+	local col = column
+	if col then
+		col.Position = UDim2.fromOffset(CHIP.x, columnTop)
+	end
+	-- The ROW chip: there too, or beside the column when the tiles are up.
 	local cp = chip
 	if cp then
 		local cw, chh = math.floor(ch * CHIP.w + 0.5), math.floor(ch * CHIP.h + 0.5)
+		local kind = tileKind()
+		local aside = if kind then (tileSizes(kind :: TileKind)) + TILE.chipGap else 0
 		cp.Size = UDim2.fromOffset(cw, chh)
-		cp.Position = UDim2.fromOffset(CHIP.x, bar.Min.Y + bar.Height + CHIP.drop)
+		cp.Position = UDim2.fromOffset(CHIP.x + aside, columnTop)
 		for _, d in cp:GetChildren() do
 			if d:IsA("TextLabel") then
 				d.TextSize = math.floor(ch * (if d.Name == "Label" then CHIP.label else CHIP.word) + 0.5)
@@ -940,6 +1386,21 @@ function TopBar.rowLeft(): number?
 	return g.AbsolutePosition.X + rest.X.Offset
 end
 
+-- The left column's foot, in AbsolutePosition's pixels, while its tiles are
+-- up; nil with none (a look without tiles, a desktop, a page or a sheet up,
+-- CLEAR UI). What slides in from that edge (Popouts) starts under it.
+function TopBar.columnFoot(): number?
+	local g = gui
+	local kind = tileKind()
+	if not g or not g.Enabled or ClearUi.on() or openPage ~= nil or busy or not kind then
+		return nil
+	end
+	local side, gap = tileSizes(kind :: TileKind)
+	-- One tile where STORE stands beside the cash.
+	local n = if TopBar.look().wallet then 1 else 2
+	return g.AbsolutePosition.Y + columnTop + n * side + (n - 1) * gap
+end
+
 -- Room the row keeps clear before the cash, px (SunsetHud: the drift
 -- score's block stands there while its HUD is up); 0 gives it back.
 function TopBar.setReserve(px: number)
@@ -977,6 +1438,16 @@ function TopBar.start(a: Actions)
 	local sc = Instance.new("UIScale")
 	sc.Parent = r
 	rowScale = sc
+	-- The left column: a tile look's two places, one under the other.
+	local col = Kit.frame(g, "Column")
+	col.AutomaticSize = Enum.AutomaticSize.XY
+	columnList = Kit.list(col, true, TILE.gap)
+	column = col
+	-- STORE's place beside the cash (a `wallet` look): its far end is placed.
+	local wal = Kit.frame(g, "Wallet")
+	wal.AnchorPoint = Vector2.new(1, 0.5)
+	wal.AutomaticSize = Enum.AutomaticSize.X
+	wallet = wal
 	-- Measures words as the tabs draw them.
 	local t = Make.text(g, "Scratch", "", Theme.type.label)
 	t.TextTruncate = Enum.TextTruncate.None
