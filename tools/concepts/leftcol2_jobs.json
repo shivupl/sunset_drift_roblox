@@ -1,0 +1,91 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "aspect_ratio": "21:9",
+  "resolution": "1K",
+  "style": "Output: one in-game screenshot of 'Hajwala', a Roblox mobile game about Saudi highway drifting at sunset, on a landscape phone (a wide 21:9 frame; draw the game's screen only, never a phone or hands around it).\n\nIMAGE 1 is the game's real driving screen as it is today, with the game's own six buttons taken off. REPRODUCE IMAGE 1 EXACTLY. Same framing and camera; the same white sedan at the same size in the same place; the same road, sky, palms and street lamps; and every control it shows, each at the same size and in the same place: Roblox's own controls at the top left (a round near-black button with a tilted white square, then a near-black pill of three white line icons), the dark score block with 12,480 and x3 in the top middle, the cash chip with its gold coin and 2,000,000 at the top right, the round speedometer with 0 KM/H, the handbrake mark, the two pedals at the bottom right, and the two steering arrows at the bottom left. Do not zoom in, crop, re-frame, move, enlarge, shrink, restyle or redraw any of it. The ONLY change you make is to ADD the game's six buttons.\n\nIMAGE 2 is a SIZE GUIDE: it is image 1 with flat coloured boxes painted on it. Each flat box marks exactly where one button goes and exactly how big it is:\n- the flat ORANGE box is the STORE button;\n- the flat VIOLET box is the GARAGE button;\n- the three small flat WHITE shapes in the top row are the three tools, in this order from the left: a settings gear, a camera, a circular arrow;\n- the wider flat WHITE shape after them is EXIT.\nDraw each finished button so it fills its box and no more: the same place, the same width, the same height. These buttons are SMALL on purpose: never make one bigger than its box, never let one spread over the road. The flat boxes themselves must not be in your picture: no flat orange, flat violet or flat white shape remains anywhere.\n\nCOUNT THEM: the game adds exactly SIX buttons and no more. The left column has exactly TWO (STORE once, GARAGE once). The top row, right of Roblox's controls, has exactly FOUR: one gear, one camera, one circular arrow, then EXIT. No empty button, no fourth icon, no button drawn twice.\n\nTHE SIX BUTTONS. STORE has a simple shopping bag icon and the word STORE. GARAGE has a simple icon of a small car seen from the side and the word GARAGE. The three tools have an icon only, no word. EXIT has the word EXIT only. All six are SEPARATE shapes with clear air between them: never joined, never on a shared plate or bar.\n\nTHE FINISH: one family with the cash chip in image 1: deep aubergine smoked glass, thin sand-gold hairlines, the game's heavy condensed italic capitals in warm cream, and warm sunset colour used with restraint: STORE is the warm one (sunset orange), GARAGE the cool one (violet). Clean and simple, hand-made and friendly. The buttons must NOT be dressed up as objects: no car stereo, no road signs, no car lamp, no metal, no chrome, no bolts. No effects: no sparkles, no particles, no lens flares, no neon, no glowing outlines, no halo shadows.\n\nRULES: draw the design described under THE DESIGN below and only it; no small descriptive text, taglines, hints, captions or filler words; no Arabic text; no real car makes, badges or logos; the words STORE, GARAGE and EXIT each appear once, spelled as given, and readable; each button appears once; nothing may overlap anything else or be cut by the screen's edge. Never write colour names, colour codes, the names of these rules or any annotation as text in the image.\n\nTHE DESIGN:",
+  "refs_note": ""
+ },
+ "jobs": [
+  {
+   "name": "leftcol2_a_row_blocks",
+   "out": "assets/generated/ui/screens/leftcol2/leftcol2_a_row_blocks.png",
+   "refs": [
+    "assets/generated/ui/screens/leftcol2/guides/base.jpg",
+    "assets/generated/ui/screens/leftcol2/guides/guide_a_row_blocks.jpg"
+   ],
+   "what": "Left column variations at true size (the owner, 2026-11-22, of the first left-column round: 'generate some more left column variations, be mindful of size and whatnot tho'): A, the built row's blocks moved to the left edge: two dark leaning blocks, icon and word, a line of sunset under each",
+   "prompt": "VERSION 'Row blocks'. STORE and GARAGE are two low dark aubergine LEANING blocks exactly in the cash chip's glass and lean, the same width, stacked one under the other with a small gap. Each has its icon before its word on one line, in cream, and a thin line of colour along its foot: sunset orange under STORE, violet under GARAGE. Calm: the colour is only in the two lines. The three tools are three separate small dark aubergine leaning chips (the cash chip's lean and glass) with cream icons; EXIT is one more such chip with its word."
+  },
+  {
+   "name": "leftcol2_b_two_colours",
+   "out": "assets/generated/ui/screens/leftcol2/leftcol2_b_two_colours.png",
+   "refs": [
+    "assets/generated/ui/screens/leftcol2/guides/base.jpg",
+    "assets/generated/ui/screens/leftcol2/guides/guide_b_two_colours.jpg"
+   ],
+   "what": "Left column variations at true size (the owner, 2026-11-22, of the first left-column round: 'generate some more left column variations, be mindful of size and whatnot tho'): B, the same two blocks painted: STORE orange going to rose, GARAGE rose going to violet",
+   "prompt": "VERSION 'Two colours'. STORE and GARAGE are two low LEANING blocks with the cash chip's lean, the same width, stacked one under the other with a small gap. Each has its icon before its word on one line. They are painted, not dark: STORE warm sunset orange going to rose, GARAGE rose going to violet, matte, with cream lettering and a thin sand-gold hairline. The three tools are three separate small dark aubergine leaning chips (the cash chip's lean and glass) with cream icons; EXIT is one more such chip with its word."
+  },
+  {
+   "name": "leftcol2_c_stair",
+   "out": "assets/generated/ui/screens/leftcol2/leftcol2_c_stair.png",
+   "refs": [
+    "assets/generated/ui/screens/leftcol2/guides/base.jpg",
+    "assets/generated/ui/screens/leftcol2/guides/guide_c_stair.jpg"
+   ],
+   "what": "Left column variations at true size (the owner, 2026-11-22, of the first left-column round: 'generate some more left column variations, be mindful of size and whatnot tho'): C, the two blocks as a stair: the upper stands a little right of the lower, so their leaning ends make one line",
+   "prompt": "VERSION 'Stair'. STORE and GARAGE are two low dark aubergine LEANING blocks in the cash chip's glass, the same width, stacked with a small gap, and the upper one (STORE) stands a little further right than the lower one (GARAGE), exactly as the guide's boxes do, so that the leaning left ends of the two blocks fall on one slanted line, like two steps. Each has its icon before its word on one line; the icons are coloured (a sunset orange bag, a violet car) and the words cream. The three tools are three separate small dark aubergine leaning chips (the cash chip's lean and glass) with cream icons; EXIT is one more such chip with its word."
+  },
+  {
+   "name": "leftcol2_d_by_importance",
+   "out": "assets/generated/ui/screens/leftcol2/leftcol2_d_by_importance.png",
+   "refs": [
+    "assets/generated/ui/screens/leftcol2/guides/base.jpg",
+    "assets/generated/ui/screens/leftcol2/guides/guide_d_by_importance.jpg"
+   ],
+   "what": "Left column variations at true size (the owner, 2026-11-22, of the first left-column round: 'generate some more left column variations, be mindful of size and whatnot tho'): D, sized by importance: a painted STORE, a smaller dark GARAGE under it",
+   "prompt": "VERSION 'By importance'. The two places are deliberately not the same size, exactly as the guide's boxes are not. STORE is the larger: a low block with softly round corners painted warm sunset orange going to rose, with a cream shopping bag icon before its word. Under it, after a small gap, GARAGE is clearly smaller and quieter: a low block of deep aubergine glass with a thin violet outline, a violet car icon before its word in cream. The three tools are three separate small circles of dark aubergine glass with cream icons, like Roblox's round button beside them; EXIT is a small round-ended pill of the same glass with its word."
+  },
+  {
+   "name": "leftcol2_e_side_by_side",
+   "out": "assets/generated/ui/screens/leftcol2/leftcol2_e_side_by_side.png",
+   "refs": [
+    "assets/generated/ui/screens/leftcol2/guides/base.jpg",
+    "assets/generated/ui/screens/leftcol2/guides/guide_e_side_by_side.jpg"
+   ],
+   "what": "Left column variations at true size (the owner, 2026-11-22, of the first left-column round: 'generate some more left column variations, be mindful of size and whatnot tho'): E, two small square tiles side by side in one short row under Roblox's controls",
+   "prompt": "VERSION 'Side by side'. STORE and GARAGE are two small square tiles with round corners NEXT TO each other in one short row directly under Roblox's controls, with a small gap between them, so the left edge below them stays empty road all the way down to the steering arrows. The tiles are SMALL, exactly the guide's two boxes: each only a little wider than Roblox's round button, and the two together clearly narrower than Roblox's controls above them. Each tile has its icon above its word. STORE is deep aubergine glass with a thin sunset orange outline, a soft orange glow rising inside from its foot and an orange icon; GARAGE the same with violet. The words are cream. The three tools are three separate small circles of dark aubergine glass with cream icons, like Roblox's round button beside them; EXIT is a small round-ended pill of the same glass with its word."
+  },
+  {
+   "name": "leftcol2_f_square_tiles",
+   "out": "assets/generated/ui/screens/leftcol2/leftcol2_f_square_tiles.png",
+   "refs": [
+    "assets/generated/ui/screens/leftcol2/guides/base.jpg",
+    "assets/generated/ui/screens/leftcol2/guides/guide_f_square_tiles.jpg"
+   ],
+   "what": "Left column variations at true size (the owner, 2026-11-22, of the first left-column round: 'generate some more left column variations, be mindful of size and whatnot tho'): F, two small square tiles stacked, the first liked take at a size that fits",
+   "prompt": "VERSION 'Square tiles'. STORE and GARAGE are two SMALL square tiles with round corners, stacked one under the other with a small gap, each exactly its guide box: barely wider than Roblox's round button above it, which is small. Both tiles are in the picture, STORE above GARAGE, and both end in the top half of the screen. Each tile has its icon above its word. STORE is deep aubergine glass with a thin sunset orange outline, a soft orange glow rising inside from its foot and an orange icon; GARAGE the same with violet. The words are cream. The three tools are three separate small circles of dark aubergine glass with cream icons, like Roblox's round button beside them; EXIT is a small round-ended pill of the same glass with its word."
+  },
+  {
+   "name": "leftcol2_g_discs_beside",
+   "out": "assets/generated/ui/screens/leftcol2/leftcol2_g_discs_beside.png",
+   "refs": [
+    "assets/generated/ui/screens/leftcol2/guides/base.jpg",
+    "assets/generated/ui/screens/leftcol2/guides/guide_g_discs_beside.jpg"
+   ],
+   "what": "Left column variations at true size (the owner, 2026-11-22, of the first left-column round: 'generate some more left column variations, be mindful of size and whatnot tho'): G, two discs the size of Roblox's round button, the word standing bare beside each",
+   "prompt": "VERSION 'Discs'. STORE and GARAGE are two circles stacked one under the other with a small gap, each the same size as Roblox's round button above them and no bigger: deep aubergine glass with a thin outline in its colour (sunset orange for STORE, violet for GARAGE) and a cream icon inside. Each circle's word stands bare to the right of it, in cream, with no box behind the word; circle and word together fill the guide's box. Everything round, nothing leaning. The three tools are three separate small circles of dark aubergine glass with cream icons, like Roblox's round button beside them; EXIT is a small round-ended pill of the same glass with its word."
+  },
+  {
+   "name": "leftcol2_h_discs_under",
+   "out": "assets/generated/ui/screens/leftcol2/leftcol2_h_discs_under.png",
+   "refs": [
+    "assets/generated/ui/screens/leftcol2/guides/base.jpg",
+    "assets/generated/ui/screens/leftcol2/guides/guide_h_discs_under.jpg"
+   ],
+   "what": "Left column variations at true size (the owner, 2026-11-22, of the first left-column round: 'generate some more left column variations, be mindful of size and whatnot tho'): H, two discs side by side, each with its word under it",
+   "prompt": "VERSION 'Discs in a row'. STORE and GARAGE are two SMALL circles NEXT TO each other in one short row directly under Roblox's controls, in the top quarter of the screen, each the size of Roblox's round button and no bigger, exactly the guide's boxes: STORE's circle is painted warm sunset orange going to rose with a cream bag icon, GARAGE's rose going to violet with a cream car icon. Each circle's word stands bare directly under it, small, in cream, with no box behind it; circle and word together fill the guide's box. The left edge below them stays empty road down to the steering arrows. The three tools are three separate small circles of dark aubergine glass with cream icons, like Roblox's round button beside them; EXIT is a small round-ended pill of the same glass with its word."
+  }
+ ]
+}
