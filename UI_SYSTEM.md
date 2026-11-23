@@ -1759,10 +1759,13 @@ on the owner's phone for the two icons and the two gaps.
   `built_store_tabs_colours.jpg`), with PLATES picked in `colours`; SETTINGS
   open in `sizes` (its disc turns the light block, the rest shade, the chip
   goes); the row's fit with `TopRowRoom` 343.
-- **Not checked:** the score during a real slide in the new looks (where it
-  stands is unchanged code, but it was seen only as a still copy); a PC's
-  row, whose tabs wear keycaps; right to left; the store's tabs in `sizes`;
-  the owner's phone.
+- **The score in a real slide** (the harness: 4.5 s of throttle, then full
+  steer and the handbrake; read off the gui, not captured): it shows in each
+  look, centred on the screen (366) and 5 px under the row's foot: 110 x 40
+  in `finished` (block and chip), 112 x 40 in `colours` (block, no chip),
+  136 x 41 in `sizes` (no block, points at 35 px against 23).
+- **Not checked:** a PC's row, whose tabs wear keycaps; right to left; the
+  store's tabs in `sizes`; the owner's phone.
 - **Off the concepts:** the concepts draw EXIT before the reset arrow in C
   and H and drop the row's sixth button in places; the game's circling arrow
   is the drift mode switch and stands with the tools, EXIT last and apart.
