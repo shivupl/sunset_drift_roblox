@@ -92,6 +92,12 @@
 -- line of each place's colour, the two as bare discs the kind of Roblox's own
 -- button, and one that parts them: GARAGE alone under Roblox's button, STORE
 -- as a dark leaning chip beside the cash it spends (`wallet`).
+--
+-- 2026-11-23, the owner, of the ROW chip's eleven: "narrow main menu hud down
+-- to layout 1, and 1+ 9(only for the in store buttons)". So the chip walks
+-- two (WALK): look 1, the dark-foot tiles, and the same with the store's tabs
+-- as look 9 ("colours") has them, apart and painted. The other ten stay in
+-- LOOKS, reached by the TopRow attribute alone.
 local Players = game:GetService("Players")
 local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
@@ -187,6 +193,9 @@ local SETTINGS_SPEC = SPECS[3]
 -- tools and EXIT:
 --   tile_foot   concept gradtiles D: the paint holds the icon, the word on
 --               a dark foot. The default: the first of the owner's three.
+--   tile_foot_apart  tile_foot with the store's tabs as "colours" has them
+--               (the owner, 2026-11-23: "1+ 9(only for the in store
+--               buttons)"); nothing else of "colours".
 --   tile_ring   concept gradtiles E: dark, the paint as the tile's edge.
 --   tile_clean  concept gradtiles A: painted top to foot, a thin gold edge.
 --   tile_glass  no paint: the dark glass block the cash and the score are.
@@ -210,10 +219,14 @@ export type Look = {
 	wallet: boolean?,
 }
 local LOOK_ATTRIBUTE = "TopRow"
+-- The looks the ROW chip walks, in turn (the owner's two of 2026-11-23); the
+-- first is what an unset TopRow draws.
+local WALK: { string } = { "tile_foot", "tile_foot_apart" }
 -- What a tile look draws on a desktop (no column there).
 local DESK_LOOK = "finished"
 local LOOKS: { Look } = {
 	{ id = "tile_foot", icons = true, wash = {}, foot = false, discs = true, second = 1, grouped = true, score = "block", tabs = "feet", tiles = "foot" },
+	{ id = "tile_foot_apart", icons = true, wash = {}, foot = false, discs = true, second = 1, grouped = true, score = "block", tabs = "apart", tiles = "foot" },
 	{ id = "tile_ring", icons = true, wash = {}, foot = false, discs = true, second = 1, grouped = true, score = "block", tabs = "feet", tiles = "ring" },
 	{ id = "tile_clean", icons = true, wash = {}, foot = false, discs = true, second = 1, grouped = true, score = "block", tabs = "feet", tiles = "clean" },
 	{ id = "tile_glass", icons = true, wash = {}, foot = false, discs = true, second = 1, grouped = true, score = "block", tabs = "feet", tiles = "glass" },
@@ -567,6 +580,12 @@ local function lookIndex(): number
 	return 1
 end
 
+-- Where the look in use stands in the chip's walk; 0 when it is one the chip
+-- does not walk (set by the attribute).
+local function walkIndex(): number
+	return table.find(WALK, LOOKS[lookIndex()].id) or 0
+end
+
 function TopBar.look(): Look
 	return LOOKS[lookIndex()]
 end
@@ -666,7 +685,8 @@ local function paint()
 		cp.Visible = driving and openPage == nil and not clear and not busy
 		local w = chipWord
 		if w then
-			w.Text = `{lookIndex()}/{#LOOKS}`
+			local at = walkIndex()
+			w.Text = if at > 0 then `{at}/{#WALK}` else `-/{#WALK}`
 		end
 	end
 	local ge = gear
@@ -1491,7 +1511,7 @@ function TopBar.start(a: Actions)
 	cpWord.Position = UDim2.fromScale(0, 0.44)
 	cpWord.TextXAlignment = Enum.TextXAlignment.Center
 	cp.Activated:Connect(function()
-		player:SetAttribute(LOOK_ATTRIBUTE, LOOKS[lookIndex() % #LOOKS + 1].id)
+		player:SetAttribute(LOOK_ATTRIBUTE, WALK[walkIndex() % #WALK + 1])
 	end)
 	cp.Parent = g
 	chip = cp
