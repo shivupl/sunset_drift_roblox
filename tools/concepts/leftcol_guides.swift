@@ -21,7 +21,8 @@
 //   swift tools/concepts/leftcol_guides.swift capture.jpg top_row.png layouts.json out_dir [topbar_icons.png row_icons.png]
 //
 // layouts.json: { "<key>": [ { "kind": "store" | "garage" | "tool" | "exit",
-// "x", "y", "w", "h" } ] } ("disc" and "pill": a round tool and a round-ended EXIT), in the phone screen's pixels (the 733 x 391
+// "x", "y", "w", "h" } ] } ("disc" and "pill": a round tool and a round-ended EXIT;
+// any box may carry "round": true), in the phone screen's pixels (the 733 x 391
 // emulator's, notch strips included: x = the safe area's x + 59, y = the
 // playfield's y + 58).
 //
@@ -44,7 +45,9 @@ func load(_ path: String) -> CGImage {
 }
 
 let capture = load(a[1])
-let top = load(a[2])
+// "-" for the top-row picture: Roblox's controls are not pasted in (the
+// garage round: its title block stands where the phone's wider pill would).
+let top: CGImage? = a[2] == "-" ? nil : load(a[2])
 let layouts = try! JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: a[3]))) as! [String: [[String: Any]]]
 let outDir = a[4]
 let sheets: [String: CGImage] = a.count >= 7 ? ["top": load(a[5]), "row": load(a[6])] : [:]
@@ -107,12 +110,14 @@ func render(_ boxes: [[String: Any]]?) -> CGImage {
     }
     let ring = place(CGRect(x: circle.cx - circle.r, y: circle.cy - circle.r, width: circle.r * 2, height: circle.r * 2))
     let lozenge = place(pill)
-    ctx.saveGState()
-    ctx.addEllipse(in: ring)
-    ctx.addPath(CGPath(roundedRect: lozenge, cornerWidth: lozenge.height / 2, cornerHeight: lozenge.height / 2, transform: nil))
-    ctx.clip()
-    draw(top, CGRect(x: ox, y: oy, width: Double(top.width) * f, height: Double(top.height) * f))
-    ctx.restoreGState()
+    if let top = top {
+        ctx.saveGState()
+        ctx.addEllipse(in: ring)
+        ctx.addPath(CGPath(roundedRect: lozenge, cornerWidth: lozenge.height / 2, cornerHeight: lozenge.height / 2, transform: nil))
+        ctx.clip()
+        draw(top, CGRect(x: ox, y: oy, width: Double(top.width) * f, height: Double(top.height) * f))
+        ctx.restoreGState()
+    }
 
     // The layout's boxes, flat, in the colours the prompt names.
     let fills: [String: CGColor] = [
@@ -122,6 +127,14 @@ func render(_ boxes: [[String: Any]]?) -> CGImage {
         "exit": CGColor(red: 1, green: 1, blue: 1, alpha: 1),
         "disc": CGColor(red: 1, green: 1, blue: 1, alpha: 1),
         "pill": CGColor(red: 1, green: 1, blue: 1, alpha: 1),
+        // The garage round's (make_garage8_jobs.py): a category, an item, a
+        // sub-tab, the action, the picked item's name and price, an arrow.
+        "cat": CGColor(red: 0.55, green: 0.30, blue: 0.95, alpha: 1),
+        "item": CGColor(red: 0.05, green: 0.78, blue: 0.72, alpha: 1),
+        "sub": CGColor(red: 1.0, green: 0.86, blue: 0.10, alpha: 1),
+        "action": CGColor(red: 1.0, green: 0.48, blue: 0.10, alpha: 1),
+        "info": CGColor(red: 1, green: 1, blue: 1, alpha: 1),
+        "nav": CGColor(red: 0.20, green: 0.55, blue: 1.0, alpha: 1),
     ]
     for b in (layouts["_base"] ?? []) + (boxes ?? []) {
         let n = { (key: String) in (b[key] as! NSNumber).doubleValue }
@@ -139,7 +152,7 @@ func render(_ boxes: [[String: Any]]?) -> CGImage {
             continue
         }
         // A round tool and its pill are drawn round: as boxes they were miscounted.
-        let corner = (kind == "disc" || kind == "pill") ? r.height / 2 : 3
+        let corner = (kind == "disc" || kind == "pill" || (b["round"] as? Bool) == true) ? r.height / 2 : 3
         ctx.setFillColor(fills[kind]!)
         ctx.addPath(CGPath(roundedRect: r, cornerWidth: corner, cornerHeight: corner, transform: nil))
         ctx.fillPath()

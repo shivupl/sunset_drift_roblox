@@ -1,0 +1,91 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "aspect_ratio": "21:9",
+  "resolution": "1K",
+  "style": "Output: one in-game screenshot of the GARAGE of 'Hajwala', a Roblox mobile game about Saudi highway drifting at sunset, on a landscape phone (a wide 21:9 frame; draw the game's screen only, never a phone or hands around it). The garage is where a player paints and fits out a car.\n\nIMAGE 1 is the game's real garage as it is today, with its controls taken off. REPRODUCE IMAGE 1 EXACTLY: the same brick workshop bay, lamps and sunset doors; the same plain sedan on its round turntable at the same size, in the same place, from the same side; and the top row exactly as it is, each piece at the same size and place: the dark leaning block with a small chevron and the word BACK, any dark block beside it with the car's name, and the dark leaning cash chip with a gold coin and 2,000,000 at the top right. Do not zoom in, crop, re-frame, move, restyle or redraw any of it. Two changes only: (1) where THE DESIGN says a paint has been tapped, the car's body is repainted that colour and nothing else about the car changes; (2) you ADD the garage's controls.\n\nIMAGE 2 is a SIZE GUIDE: it is image 1 with flat coloured boxes painted on it. Each flat box is exactly where one control goes and exactly how big it is, and its colour says what it is:\n- flat VIOLET: a CATEGORY (a part of the car to change);\n- flat TEAL: an ITEM (one paint);\n- flat YELLOW: a SUB-TAB;\n- flat BLUE: an ARROW button;\n- flat WHITE: the PICKED item's name and price;\n- flat ORANGE: the ACTION button.\nDraw each finished control so it fills its box and no more: the same place, the same width, the same height. Count the boxes of each colour and draw exactly that many controls of that kind: no more, no fewer. The flat boxes themselves must not be in your picture: no flat violet, teal, yellow, blue, white or orange shape remains. Outside the boxes nothing is added: no extra panel, bar, label or button, and the rest of the room and the car stay clear.\n\nTHE FINISH: calm and clear before anything else. One family with the cash chip in image 1: deep aubergine smoked glass, thin sand-gold hairlines, the game's heavy condensed italic capitals in warm cream, softly round corners. What is PICKED is a cream block with dark lettering. A paint is shown as a swatch of real glossy car lacquer with one soft highlight. There is exactly ONE sunset-orange thing on the whole screen: the action button. Big, few, well spaced: generous air between controls, lettering large enough to read at arm's length. No effects: no sparkles, no particles, no lens flares, no neon, no glowing outlines, no halo shadows.\n\nRULES: draw the design described under THE DESIGN below and only it; the only words you add are the ones THE DESIGN names, each once, spelled as given and readable; no small descriptive text, taglines, hints, stats or captions; no Arabic text other than what image 1's top row already shows; prices are a small gold coin and the number in gold; no real car makes, badges or logos; nothing may overlap anything else, cover the car or its wheels, or be cut by the screen's edge. Never write colour names, colour codes, the names of these rules or any annotation as text in the image.\n\nTHE DESIGN:",
+  "refs_note": ""
+ },
+ "jobs": [
+  {
+   "name": "garage8_a_pick_a_part",
+   "out": "assets/generated/ui/screens/garage8/garage8_a_pick_a_part.png",
+   "refs": [
+    "assets/generated/ui/screens/garage8/guides_high/base.jpg",
+    "assets/generated/ui/screens/garage8/guides_high/guide_a_pick_a_part.jpg"
+   ],
+   "what": "Garage layouts for a phone, for ease and clarity (the owner, 2026-11-22: 'generate some better layouts for the garage again, still not a fan of the ease and clairty on phone'): A, one strip, step one: seven big parts along the bottom, each showing what is fitted, nothing else on screen",
+   "prompt": "VERSION 'One strip, step one: pick a part'. The whole interface is ONE row of seven big tiles along the bottom of the screen (the seven violet boxes), and nothing else: no tabs, no second row, no action button. Each tile is dark aubergine glass with a large simple line icon in its upper half and its word under the icon: MY CARS (a key), PAINT (a paint drop), WHEELS (a wheel), PLATES (a number plate), LIGHTS (a headlamp), SUN STRIPS (a windscreen strip), EXHAUST (an exhaust tip). In the top right corner of each tile, a small round preview of what the car has there now (PAINT: a white lacquer dot; WHEELS: a small grey alloy; PLATES: a tiny blank cream plate; LIGHTS: a pale lamp; SUN STRIPS: a small dark strip; EXHAUST: a small chrome tip; MY CARS: none). No tile is picked: all seven are the same dark glass. The car keeps the white paint of image 1."
+  },
+  {
+   "name": "garage8_b_pick_a_paint",
+   "out": "assets/generated/ui/screens/garage8/garage8_b_pick_a_paint.png",
+   "refs": [
+    "assets/generated/ui/screens/garage8/guides_high/base.jpg",
+    "assets/generated/ui/screens/garage8/guides_high/guide_b_pick_a_paint.jpg"
+   ],
+   "what": "Garage layouts for a phone, for ease and clarity (the owner, 2026-11-22: 'generate some better layouts for the garage again, still not a fan of the ease and clairty on phone'): B, one strip, step two: the same strip is now six paints, a chip at its near end goes back, one BUY",
+   "prompt": "VERSION 'One strip, step two: pick a paint'. The player tapped PAINT, and the same bottom row now holds paints. The violet box at the row's left end is the way back: a cream block with a small back chevron, a paint drop icon and the word PAINT. The six teal boxes are six paints, each a tile of dark glass filled almost to its edges by a glossy lacquer swatch, with only its price under the swatch (a gold coin and the number): Factory (white, a small green tick instead of a price), Pearl White 4,000, Desert Sand 4,000, Sodium Orange 6,000, Dune Gold 10,000, Asphalt Black 4,000. The three yellow boxes are the three sub-tabs, small round-ended chips in a row: COLOUR (picked: cream), FINISH and TINT (dark glass). The player has tapped SODIUM ORANGE: its control is the picked one (a cream edge), and THE CAR IS NOW PAINTED SODIUM ORANGE, a warm solid orange. The white box holds the picked paint and nothing else, with no box of its own behind it: the name SODIUM ORANGE in large cream capitals with a gold coin and 6,000 beside it. The orange box is the one action button, big and plain, sunset orange with dark lettering: BUY."
+  },
+  {
+   "name": "garage8_c_dock_and_strip",
+   "out": "assets/generated/ui/screens/garage8/garage8_c_dock_and_strip.png",
+   "refs": [
+    "assets/generated/ui/screens/garage8/guides_high/base.jpg",
+    "assets/generated/ui/screens/garage8/guides_high/guide_c_dock_and_strip.jpg"
+   ],
+   "what": "Garage layouts for a phone, for ease and clarity (the owner, 2026-11-22: 'generate some better layouts for the garage again, still not a fan of the ease and clairty on phone'): C, a dock of the seven parts along the bottom edge, one strip of paints over it",
+   "prompt": "VERSION 'Dock and strip'. Two rows along the bottom. The lower row, on the screen's bottom edge, is a dock of the seven parts (the seven violet boxes): each a low tile with a small line icon above its word: MY CARS (a key), PAINT (a paint drop), WHEELS (a wheel), PLATES (a number plate), LIGHTS (a headlamp), SUN STRIPS (a windscreen strip), EXHAUST (an exhaust tip). PAINT is the picked one (cream). The row above it (the seven teal boxes) is seven paints, each a tile filled by a glossy lacquer swatch with its price under it: Factory (white, a small green tick instead of a price), Pearl White 4,000, Desert Sand 4,000, Sodium Orange 6,000, Dune Gold 10,000, Asphalt Black 4,000, Gantry Green 6,000. The three yellow boxes are the three sub-tabs, small round-ended chips in a row: COLOUR (picked: cream), FINISH and TINT (dark glass). The player has tapped SODIUM ORANGE: its control is the picked one (a cream edge), and THE CAR IS NOW PAINTED SODIUM ORANGE, a warm solid orange. The white box holds the picked paint and nothing else, with no box of its own behind it: the name SODIUM ORANGE in large cream capitals with a gold coin and 6,000 beside it. The orange box is the one action button, big and plain, sunset orange with dark lettering: BUY."
+  },
+  {
+   "name": "garage8_d_rail_and_strip",
+   "out": "assets/generated/ui/screens/garage8/garage8_d_rail_and_strip.png",
+   "refs": [
+    "assets/generated/ui/screens/garage8/guides_high/base.jpg",
+    "assets/generated/ui/screens/garage8/guides_high/guide_d_rail_and_strip.jpg"
+   ],
+   "what": "Garage layouts for a phone, for ease and clarity (the owner, 2026-11-22: 'generate some better layouts for the garage again, still not a fan of the ease and clairty on phone'): D, the seven parts as small tiles down the left edge, one strip of paints along the bottom",
+   "prompt": "VERSION 'Rail and strip'. The seven parts stand down the screen's left edge as seven small tiles, one under another (the seven violet boxes), each dark glass with a line icon above a small word: MY CARS (a key), PAINT (a paint drop), WHEELS (a wheel), PLATES (a number plate), LIGHTS (a headlamp), SUN STRIPS (a windscreen strip), EXHAUST (an exhaust tip). PAINT is the picked one (cream). Along the bottom, the six teal boxes are six paints, each a tile filled by a glossy lacquer swatch with its price under it: Factory (white, a small green tick instead of a price), Pearl White 4,000, Desert Sand 4,000, Sodium Orange 6,000, Dune Gold 10,000, Asphalt Black 4,000. The paint tiles are DARK AUBERGINE glass round their swatches, never teal, and the picked paint's name stands on the room itself with no white box behind it: nothing of the guide's flat teal or flat white is left. The three yellow boxes are the three sub-tabs, small round-ended chips in a row: COLOUR (picked: cream), FINISH and TINT (dark glass). The player has tapped SODIUM ORANGE: its control is the picked one (a cream edge), and THE CAR IS NOW PAINTED SODIUM ORANGE, a warm solid orange. The white box holds the picked paint and nothing else, with no box of its own behind it: the name SODIUM ORANGE in large cream capitals with a gold coin and 6,000 beside it. The orange box is the one action button, big and plain, sunset orange with dark lettering: BUY."
+  },
+  {
+   "name": "garage8_e_right_drawer",
+   "out": "assets/generated/ui/screens/garage8/garage8_e_right_drawer.png",
+   "refs": [
+    "assets/generated/ui/screens/garage8/guides_left/base.jpg",
+    "assets/generated/ui/screens/garage8/guides_left/guide_e_right_drawer.jpg"
+   ],
+   "what": "Garage layouts for a phone, for ease and clarity (the owner, 2026-11-22: 'generate some better layouts for the garage again, still not a fan of the ease and clairty on phone'): E, everything in one drawer under the right thumb: step through the parts with two arrows, six paints, BUY",
+   "prompt": "VERSION 'Right drawer'. Everything is in one column at the right of the screen; the car has the rest. Behind the column, one plain panel of deep aubergine smoked glass from the top of the boxes to the bottom, a little wider than them. At its top, the part being changed, stepped through with two arrows: the two blue boxes are a left chevron and a right chevron on dark round-cornered buttons, and the violet box between them is a cream block with a paint drop icon and the word PAINT. Under it the three yellow boxes are the three sub-tabs: COLOUR (picked: cream), FINISH and TINT (dark glass). The six teal boxes are six paints, three across and two down, each a tile filled by a glossy lacquer swatch with its name small under it: Factory, Pearl White, Desert Sand, Sodium Orange, Dune Gold, Asphalt Black. The player has tapped SODIUM ORANGE: its tile has a cream edge, and THE CAR IS NOW PAINTED SODIUM ORANGE, a warm solid orange. The orange box at the panel's foot is the one action button, sunset orange with dark lettering: BUY, then a small coin and 6,000."
+  },
+  {
+   "name": "garage8_f_one_at_a_time",
+   "out": "assets/generated/ui/screens/garage8/garage8_f_one_at_a_time.png",
+   "refs": [
+    "assets/generated/ui/screens/garage8/guides_high/base.jpg",
+    "assets/generated/ui/screens/garage8/guides_high/guide_f_one_at_a_time.jpg"
+   ],
+   "what": "Garage layouts for a phone, for ease and clarity (the owner, 2026-11-22: 'generate some better layouts for the garage again, still not a fan of the ease and clairty on phone'): F, one paint at a time: a left arrow, the paint's card, a right arrow, BUY",
+   "prompt": "VERSION 'One at a time'. No list of paints at all: the player steps through them one by one and watches the car. Along the bottom, from the left: the violet box is the part being changed, a dark glass block with a paint drop icon, the word PAINT and a small down chevron (a tap opens the other parts). The two blue boxes are two large round arrow buttons of dark glass, a left chevron and a right chevron. Between them the white box is the paint now on show, a card of dark glass: a round glossy orange lacquer swatch at its left, the name SODIUM ORANGE in large cream capitals, a gold coin and 6,000 under the name, and a row of nine tiny dots under that with the fourth one cream. The orange box is the one action button, big, sunset orange with dark lettering: BUY. The three yellow boxes above the card are the three sub-tabs: COLOUR (picked: cream), FINISH and TINT (dark glass). THE CAR IS PAINTED SODIUM ORANGE, a warm solid orange."
+  },
+  {
+   "name": "garage8_g_store_grammar",
+   "out": "assets/generated/ui/screens/garage8/garage8_g_store_grammar.png",
+   "refs": [
+    "assets/generated/ui/screens/garage8/guides_high/base.jpg",
+    "assets/generated/ui/screens/garage8/guides_high/guide_g_store_grammar.jpg"
+   ],
+   "what": "Garage layouts for a phone, for ease and clarity (the owner, 2026-11-22: 'generate some better layouts for the garage again, still not a fan of the ease and clairty on phone'): G, the store's grammar: the seven parts as word tabs under the top row, paints as cards along the bottom",
+   "prompt": "VERSION 'Like the store'. The garage reads the way the game's store does: tabs of words at the top, cards at the bottom. The seven violet boxes just under the top row are seven tabs side by side, words only, no icons, leaning like the BACK block: MY CARS, PAINT, WHEELS, PLATES, LIGHTS, SUN STRIPS, EXHAUST. PAINT is the picked one (cream with dark lettering); the others are dark glass. Along the bottom, the five teal boxes are five paint cards of dark glass, each with a large round glossy lacquer swatch, the paint's name under it and its price under the name: Factory (white; a small green tick and ON CAR instead of a price), Pearl White 4,000, Desert Sand 4,000, Sodium Orange 6,000, Dune Gold 10,000. The three yellow boxes are the three sub-tabs, small round-ended chips in a row: COLOUR (picked: cream), FINISH and TINT (dark glass). The player has tapped SODIUM ORANGE: its control is the picked one (a cream edge), and THE CAR IS NOW PAINTED SODIUM ORANGE, a warm solid orange. The white box holds the picked paint and nothing else, with no box of its own behind it: the name SODIUM ORANGE in large cream capitals with a gold coin and 6,000 beside it. The orange box is the one action button, big and plain, sunset orange with dark lettering: BUY."
+  },
+  {
+   "name": "garage8_h_palette",
+   "out": "assets/generated/ui/screens/garage8/garage8_h_palette.png",
+   "refs": [
+    "assets/generated/ui/screens/garage8/guides_high/base.jpg",
+    "assets/generated/ui/screens/garage8/guides_high/guide_h_palette.jpg"
+   ],
+   "what": "Garage layouts for a phone, for ease and clarity (the owner, 2026-11-22: 'generate some better layouts for the garage again, still not a fan of the ease and clairty on phone'): H, paint as a palette: eleven bare lacquer dots in one row, every colour in view, a dock of parts under it",
+   "prompt": "VERSION 'Palette'. Paint is not cards: it is one row of eleven bare round dots of glossy car lacquer (the eleven teal circles), every colour in view at once with no names and no prices on them, from the left: white, pearl white, sand, orange, gold, black, deep green, red, night blue, silver, gunmetal. The fourth, orange, is the picked one: a cream ring round it. Under the dots, on the screen's bottom edge, a dock of the seven parts (the seven violet boxes): each a low tile with a small line icon above its word: MY CARS (a key), PAINT (a paint drop), WHEELS (a wheel), PLATES (a number plate), LIGHTS (a headlamp), SUN STRIPS (a windscreen strip), EXHAUST (an exhaust tip). PAINT is the picked one (cream). The three yellow boxes are the three sub-tabs, small round-ended chips in a row: COLOUR (picked: cream), FINISH and TINT (dark glass). THE CAR IS NOW PAINTED SODIUM ORANGE, a warm solid orange. The white box holds the picked paint and nothing else, with no box of its own behind it: the name SODIUM ORANGE in large cream capitals with a gold coin and 6,000 beside it. The orange box is the one action button, big and plain, sunset orange with dark lettering: BUY."
+  }
+ ]
+}
