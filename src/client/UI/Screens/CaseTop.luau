@@ -49,6 +49,7 @@ function CaseTop.show(onBack: () -> ()): () -> ()
 	local done = false
 	local title = Chrome.title(root, {
 		key = "case.title",
+		named = true, -- the opening is not a menu page: it keeps its name
 		height = rowH,
 		arabic = false, -- the concepts' block carries the English only
 		rtl = false,

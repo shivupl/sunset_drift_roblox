@@ -257,7 +257,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		-- As wide as its word needs at the tabs' size, and no Arabic beside
 		-- it on a phone: the row is short there, and the tabs' words read
 		-- before the title's second language does.
-		local word = Loc.both("store.title")
+		local word = Loc.both(Chrome.shownKey("store.title"))
 		titleX = lean + 24
 		titleW = titleX + math.ceil(utf8.len(word) :: number * ROW.em * headerH * ROW.title) + lean + 12
 	end

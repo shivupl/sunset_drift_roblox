@@ -1691,8 +1691,19 @@ store and the car menu, and what the next screens take:
 - **The cash** is one slanted chip in the screen's top corner, level with
   Roblox's own buttons, wherever the screen's content is (`Chrome.cash`). It
   keeps to the right in every language there: Roblox's buttons keep the left.
-- **The title** is a slanted dark block, ‹ TITLE and its Arabic in gold, and
-  a tap on it is the way back (`Chrome.title`). The top row is gone while a
+- **The title** is a slanted dark block, ‹ BACK and its Arabic in gold, and
+  a tap on it is the way back (`Chrome.title`). It named its screen (‹ GARAGE,
+  ‹ MY CARS, ‹ STORE) until 2026-11-22, when the owner wrote of their phone's
+  car menu "it should say 'back' or 'exit' not garage", then "this looks
+  perfectly fine, just the word change": so the block is as it was and only
+  its word changed, on the car menu, the dealership, the store and every
+  garage frame (seen on the emulated phone: `built_cars_back.jpg`,
+  `built_garage_back.jpg`, `built_store_back.jpg`). BACK and not EXIT because
+  EXIT on the driving row leaves the car; the Arabic beside it is رجوع
+  (`chrome.back`, unreviewed). The daily case's opening keeps DAILY CASE
+  (`named`): it is not a menu page. The LocalPlayer attribute `ChromeTitle`
+  = "name" brings each screen's own name back. Not checked: the dealership,
+  right to left, a PC. The top row is gone while a
   screen is up (`TopBar.ALONE`: the store and the car menu), so nothing else
   is. The store joins the block to its tabs; the car menu stands it beside
   Roblox's buttons, where the top row was (`ctx.rowX`, `TopBar.rowLeft`).

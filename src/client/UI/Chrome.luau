@@ -5,13 +5,18 @@
 --
 --   the cash   one slanted chip in the screen's top corner, level with
 --              Roblox's own buttons, wherever the screen's content is
---   the title  a slanted dark block, ‹ TITLE and its Arabic, which is the
+--   the title  a slanted dark block, ‹ BACK and its Arabic, which is the
 --              way back out (the top row is gone while a screen is up:
---              TopBar.ALONE)
+--              TopBar.ALONE). It named its screen (‹ GARAGE, ‹ MY CARS)
+--              until the owner, 2026-11-22, of their phone's car menu: "it
+--              should say 'back' or 'exit' not garage", then "this looks
+--              perfectly fine, just the word change". BACK and not EXIT
+--              because EXIT on the driving row leaves the car.
 --
 -- A screen places the title itself: the store joins it to its tabs, the car
 -- menu stands it beside Roblox's buttons (`row`), where the top row was.
 local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
@@ -32,6 +37,12 @@ local CASH = { phone = { height = 48, margin = 13 }, pc = { height = 52, margin 
 -- The title's words as shares of its block's height (the store's block,
 -- measured off concept store_passes_A).
 local TITLE = { size = 0.62, arabic = 0.28, back = 0.6 }
+
+-- What the title block says on every menu, and the LocalPlayer attribute
+-- that brings each screen's own name back ("name": as it was until
+-- 2026-11-22), read as a screen is built.
+local BACK_KEY = "chrome.back"
+local TITLE_ATTRIBUTE = "ChromeTitle"
 
 -- The height of a block that stands level with Roblox's buttons: the cash's.
 function Chrome.rowHeight(touch: boolean): number
@@ -61,8 +72,13 @@ function Chrome.cash(root: GuiObject, touch: boolean, rtl: boolean, roomX: numbe
 end
 
 export type TitleProps = {
-	-- The Strings key of the title (its English and its Arabic).
+	-- The Strings key of the screen's name (its English and its Arabic). It
+	-- shows only where the block is a name and not a way back (`named`), or
+	-- while `ChromeTitle` is "name": otherwise the block says BACK.
 	key: string,
+	-- True: the block names what is on screen (the daily case's opening,
+	-- which is not a menu page) and keeps its own words.
+	named: boolean?,
 	height: number,
 	-- A set width, with the words starting `titleX` along it (the store's
 	-- block is a share of its frame); nil: as wide as its words need.
@@ -77,8 +93,15 @@ export type TitleProps = {
 	onBack: () -> (),
 }
 
--- The title's block: ‹, the title, its Arabic beside it in gold. A tap on
--- any of it goes back.
+-- The Strings key a title block shows for a screen whose name is `key`: a
+-- screen that sizes its block to its word (the store's row) measures this.
+function Chrome.shownKey(key: string, named: boolean?): string
+	local own = named or Players.LocalPlayer:GetAttribute(TITLE_ATTRIBUTE) == "name"
+	return if own then key else BACK_KEY
+end
+
+-- The title's block: ‹, BACK (or the screen's name), its Arabic beside it
+-- in gold. A tap on any of it goes back.
 function Chrome.title(parent: Instance?, props: TitleProps): ImageButton
 	local h, rtl = props.height, props.rtl
 	local lean = Make.lean(h)
@@ -119,7 +142,7 @@ function Chrome.title(parent: Instance?, props: TitleProps): ImageButton
 	back.TextTruncate = Enum.TextTruncate.None
 	-- The glyph sits low in its line: lifted to the words' middle.
 	Make.pad(back, 0, 0, 4, 0)
-	local en, ar = Loc.both(props.key)
+	local en, ar = Loc.both(Chrome.shownKey(props.key, props.named))
 	local title = Make.text(row, "Title", en, Theme.type.hero)
 	title.TextSize = math.floor(h * (props.size or TITLE.size))
 	title.AutomaticSize = Enum.AutomaticSize.X
