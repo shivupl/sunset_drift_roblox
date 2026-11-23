@@ -1819,14 +1819,17 @@ screen pixel: colours sampled at ten points a tile, edges counted across.
 | The ROW chip | beside the column (x 72), where it stood before |
 | The icons | the bag 20 px wide, the car 34, in cream (250 228 196): two new cells of the row's second sheet (`row_icons.swift`: the bag with its two dots and a heavier, lower handle; the car with a taller cabin and ring wheels) |
 
-**Narrowed to two (2026-11-23).** The owner, of the chip's eleven: "narrow
+**Narrowed to the left columns (2026-11-23).** The owner, of the chip's eleven: "narrow
 main menu hud down to layout 1, and 1+ 9(only for the in store buttons)". The
-ROW chip now walks two (`TopBar` `WALK`): `tile_foot`, and `tile_foot_apart`,
+ROW chip then walked two (`TopBar` `WALK`): `tile_foot`, and `tile_foot_apart`,
 which is `tile_foot` with the store's tabs as look 9 (`colours`) has them:
 apart, each painted in turn, the picked one cream. Nothing else of `colours`
-comes with it (the score keeps its block and chip). The other ten looks stay
-in `LOOKS` and are reached by setting `TopRow` alone; with one of those on,
-the chip reads `-/2` and a tap goes to the first. Checked in the emulator: a
+comes with it (the score keeps its block and chip). Then: "sorry put the
+other left column layouts also", so the chip walks eight: those two, then
+`tile_ring`, `tile_clean`, `tile_glass`, `tile_line`, `tile_discs` and
+`tile_split`. The four row looks stay in `LOOKS` and are reached by setting
+`TopRow` alone; with one of those on, the chip reads `-/8` and a tap goes to
+the first. Checked in the emulator: a
 tap on the chip goes 1/2 to 2/2, the driving screen is the same in both
 (`built_tiles_walk_2.jpg`), and the store opened in the second has its tabs
 apart and painted (`built_store_tabs_tile_apart.jpg`).

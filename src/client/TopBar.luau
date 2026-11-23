@@ -96,8 +96,10 @@
 -- 2026-11-23, the owner, of the ROW chip's eleven: "narrow main menu hud down
 -- to layout 1, and 1+ 9(only for the in store buttons)". So the chip walks
 -- two (WALK): look 1, the dark-foot tiles, and the same with the store's tabs
--- as look 9 ("colours") has them, apart and painted. The other ten stay in
--- LOOKS, reached by the TopRow attribute alone.
+-- as look 9 ("colours") has them, apart and painted. Then: "sorry put the
+-- other left column layouts also", so the six other tile looks follow those
+-- two on the chip. The four row looks stay in LOOKS, reached by the TopRow
+-- attribute alone.
 local Players = game:GetService("Players")
 local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
@@ -219,9 +221,10 @@ export type Look = {
 	wallet: boolean?,
 }
 local LOOK_ATTRIBUTE = "TopRow"
--- The looks the ROW chip walks, in turn (the owner's two of 2026-11-23); the
--- first is what an unset TopRow draws.
-local WALK: { string } = { "tile_foot", "tile_foot_apart" }
+-- The looks the ROW chip walks, in turn: the owner's two of 2026-11-23, then
+-- the other left columns ("sorry put the other left column layouts also").
+-- The first is what an unset TopRow draws. The four row looks are off it.
+local WALK: { string } = { "tile_foot", "tile_foot_apart", "tile_ring", "tile_clean", "tile_glass", "tile_line", "tile_discs", "tile_split" }
 -- What a tile look draws on a desktop (no column there).
 local DESK_LOOK = "finished"
 local LOOKS: { Look } = {
