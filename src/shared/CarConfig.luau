@@ -887,13 +887,24 @@ local config = {
 		-- metres. lateralOffset is toward the lifted side while on two wheels
 		-- (so the airborne wheels are in frame), toward the outside of the
 		-- slide otherwise. rollFollow tilts the horizon with the car's roll.
+		--
+		-- Sliding, the camera stays where it is and looks down the road
+		-- (the weave, 2026-11-27): in the owner's clips it sits behind the
+		-- car along the way it is going, the road stays put and the car turns
+		-- in the frame, which is what shows a 30 degree slide as one. So
+		-- driftSwing is 0.85 gripping and sliding (0.3 and 0.7 before: a slide
+		-- under 25 degrees turned the camera 70% of the way with the nose and
+		-- read as a corner), and the drift profile sits where normal does (it
+		-- pulled back to 8.5 m and up to 3.0 m with a wider view, which made
+		-- the car smaller just as it slid, in and out with every swing). The
+		-- feels from before the weave keep the camera they had (ArcadeFeels).
 		profiles = {
 			normal = {
 				distance = 7.5,
 				height = 2.6,
 				lookHeight = 0.8,
 				lateralOffset = 0,
-				driftSwing = 0.3, -- 0 follow heading, 1 follow velocity
+				driftSwing = 0.85, -- 0 follow heading, 1 follow velocity
 				-- The view widens with speed: 81 at 100 km/h, 92 at 200, 96 by
 				-- 236 (was 0.08 up to 85 at 190; speed-feel, 2026-10-05). A wider
 				-- view streams the roadside past faster at the edges.
@@ -903,14 +914,14 @@ local config = {
 				rollFollow = 0,
 			},
 			drift = {
-				distance = 8.5,
-				height = 3.0,
+				distance = 7.5,
+				height = 2.6,
 				lookHeight = 0.8,
 				lateralOffset = 0,
-				driftSwing = 0.7,
-				baseFov = 74,
-				fovPerKmh = 0.1,
-				maxFov = 98,
+				driftSwing = 0.85,
+				baseFov = 70,
+				fovPerKmh = 0.11,
+				maxFov = 96,
 				rollFollow = 0,
 			},
 			twoWheel = {
@@ -1769,13 +1780,25 @@ local config = {
 	-- `{"arcade":{"enabled":false}}` drives the old model for comparison.
 	-- Accelerations are in g and per second, so every car shares them and
 	-- keeps its own engine, gearbox, brakes, springs and weight.
+	--
+	-- The tune is the weave since 2026-11-27 (the owner, with three clips of
+	-- a sim car cutting through highway traffic, ig_vids: "study those videos
+	-- and then replicate that exact drivestyle in my game ... replicate it to
+	-- be exactly like those refference videos"): shallower slides that swap
+	-- sides quickly and carve a lane each swing. What the clips timed at, and
+	-- what this measures, is in TUNING.md "arcade". The tune before it (55
+	-- degree slides that run on down the road) is the feel "hajwala" in
+	-- ArcadeFeels, number for number.
 	arcade = {
 		enabled = true,
 		-- Sideways grip in g. Gripping the car corners up to gripG and then
-		-- slides; sliding the path bends at driftG. Lower driftG = wider,
-		-- longer slides; higher = tighter ones that turn more. 0.55 bent a held
-		-- slide 34 m across the road in 2.5 s at 127 km/h; hajwala slides
-		-- run down the highway.
+		-- slides; sliding the path bends at driftG toward the nose. Lower
+		-- driftG = wider, longer slides; higher = tighter ones that turn more.
+		-- 0.55 bent a held slide 34 m across the road in 2.5 s at 127 km/h;
+		-- hajwala slides run down the highway, and so do the clips': their
+		-- car goes past a truck a lane away at 40 degrees for a second and a
+		-- half without closing on it (0.8 was tried for the weave first, on a
+		-- misreading of them, and put one left-right 26 m across).
 		gripG = 1.1,
 		driftG = 0.3,
 		-- ...that is the highway's (fastKmh and up). In town (slowKmh and
@@ -1797,38 +1820,87 @@ local config = {
 		gripKeepSpeed = 0.25,
 		-- Gripping, the wheel asks for the yaw a car at that steer angle
 		-- makes, capped here. Hard over at speed this is more than the
-		-- tyres can follow, which is how a slide starts with no button.
-		maxYawRateDegPerSec = 75,
+		-- tyres can follow, which is how a slide starts with no button. 110
+		-- with steerAsk 8: the clips' car is at 25 degrees 0.35 s after
+		-- leaving straight (75 and 3.5 took 0.5 s to 21).
+		maxYawRateDegPerSec = 110,
 		-- Up to slideFromSteer of the wheel it asks no more yaw than the
 		-- tyres can follow at that speed: a clean turn. From there the ask
 		-- climbs to steerAsk times that at full lock, so holding the key down
 		-- swings the tail out at once. A flat 1.7 slid nothing at 0.5,
 		-- crept to 9 degrees in 1.5 s at 0.7, and made full lock sluggish.
 		-- Lower slideFromSteer = slides start with less wheel.
-		steerAsk = 3.5,
-		slideFromSteer = 0.5,
+		steerAsk = 8,
+		slideFromSteer = 0.3,
 		-- How quickly the nose reaches what the wheel asks, seconds: the
-		-- car's weight. Sliding it is heavier, so the swing reads.
-		yawResponseSeconds = 0.12,
-		driftYawResponseSeconds = 0.2,
-		maxYawAccelDegPerSec2 = 400,
-		-- Sliding, full lock holds the nose this far off the path; half lock
-		-- half of it. The other way swings it across; centred straightens.
-		driftAngleDeg = 55,
+		-- car's weight. Sliding it was heavier (0.2) while the swing had no
+		-- pace of its own; swingRateDegPerSec is that now.
+		yawResponseSeconds = 0.1,
+		driftYawResponseSeconds = 0.09,
+		maxYawAccelDegPerSec2 = 700,
+		-- Sliding, full lock held opens the nose this far off the path; half
+		-- lock half of it. The other way swings it across; centred
+		-- straightens. The clips' slides run 25 to 40 degrees (55 before).
+		driftAngleDeg = 42,
+		-- It lands at angleStartShare of that and opens to all of it over
+		-- angleBuildSeconds of sliding that way: in the clips a swing lands
+		-- near 25 and is at 40 half a second on. 1 = the angle is there at
+		-- once and sits (a flat trace).
+		angleStartShare = 0.55,
+		angleBuildSeconds = 0.35,
 		-- Off the gas the angle tightens to this share of it; on the gas it
 		-- opens back out. Lower = the pedal matters more.
-		liftAngleScale = 0.65,
+		liftAngleScale = 0.7,
 		-- How long the nose takes to settle on that angle. Shorter is
 		-- twitchier, longer is lazier and more swingy.
-		angleResponseSeconds = 0.4,
+		angleResponseSeconds = 0.16,
+		-- The swing's pace: sliding, the nose closes on its angle no faster
+		-- than this, so across is one even sweep (the clips: 55 degrees in
+		-- 0.65 s, 40 back to straight in 0.4 s). 0 = no pace, the angle is
+		-- chased as hard as angleResponseSeconds asks.
+		swingRateDegPerSec = 140,
+		-- ...and a spin's: past finishTurnFromDeg, where a let-go finishes
+		-- the turn, the nose comes round at up to this instead (the tune
+		-- before had no pace and its spins peaked at 370).
+		spinRateDegPerSec = 360,
+		-- The line: sliding at highway speed, a push square to the path of up
+		-- to lineG against however far the path has turned since the slide
+		-- began (all of it from lineFullDeg; a slide's own memory of that
+		-- forgets over lineForgetSeconds, and gripping it is gone in
+		-- lineGripForgetSeconds, so each slide starts from the way the car is
+		-- going then), so a weave runs on down its lane and a slide held one
+		-- way runs on down the road, as the clips' car does. What bends a
+		-- slide is driftG and the engine, which pushes along the nose: on
+		-- full gas at 130 km/h that is another 0.3 g. Four even 1.4 s holds
+		-- from 130 km/h on full gas, Kamri, how far across the car got: 13 m
+		-- at 0.3 from 1.5 degrees forgetting over 6 s; 5 m at 0.6 from 2.5;
+		-- 3.2 m at 0.7 from 3 over 12 s; 2.2 m at this (35 m with no line, six
+		-- 1.2 s holds from 150: a carriageway is 32 m). The highway is a
+		-- 3.6 km straight; under lineSlowKmh the line is off and a slide takes
+		-- its corner, and it is all there from lineFastKmh (on the slide's own
+		-- 50 to 110 it straightened a slide leaving a town corner on the gas:
+		-- full lock from 50 km/h turned the path 25 degrees in 2.5 s, 59
+		-- before the line). 0 = off. Lower lineG = each slide takes the car
+		-- further across (the feel "carve"); lower lineFullDeg = it comes in
+		-- sooner.
+		lineG = 1.0,
+		lineFullDeg = 3,
+		lineForgetSeconds = 12,
+		lineGripForgetSeconds = 1,
+		lineSlowKmh = 90,
+		lineFastKmh = 130,
 		-- A slide starts past slideStartDeg above slideMinKmh and ends under
 		-- slideKeepDeg. Only the tyres' grip moves with it, and it eases:
 		-- lost over gripLoseSeconds, back over gripReturnSeconds.
-		slideStartDeg = 9,
-		slideKeepDeg = 5,
+		slideStartDeg = 5,
+		slideKeepDeg = 3,
+		-- The wheel thrown this far over at speed lets the tyres go at once
+		-- (a key or a phone's arrow is there in 0.15 s), so a slide starts as
+		-- a swing does and the path is not bent on the way in. Over 1 = never.
+		slideAtSteer = 0.6,
 		slideMinKmh = 35,
 		gripLoseSeconds = 0.1,
-		gripReturnSeconds = 0.4,
+		gripReturnSeconds = 0.3,
 		-- The lever: the wheel spins the car at up to this rate (a held lever
 		-- goes all the way round), and it slows the car by handbrakeDecel m/s².
 		handbrakeSpinDegPerSec = 200,

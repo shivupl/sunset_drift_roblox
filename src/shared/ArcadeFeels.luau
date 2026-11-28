@@ -3,7 +3,9 @@
 -- driving: the owner decides by driving, not from a description, so the main
 -- tune ships with a few others beside it (keep-design-variations). Studio's I
 -- cycles them (client DriftStyle); the LocalPlayer attribute ArcadeFeel names
--- one. Each is a partial config merged over the car's styled config. Once the
+-- one. Each is a partial config merged over the car's styled config: its
+-- `arcade` numbers and, since the weave, how the camera frames its slides
+-- (`camera`, which CameraRig takes from the driven car's config). Once the
 -- owner picks, the rest go.
 local ArcadeFeels = {}
 
@@ -13,35 +15,98 @@ export type Feel = {
 	over: { [string]: any },
 }
 
+-- The tune before the weave (CarConfig.arcade until 2026-11-27), number for
+-- number: 55 degree slides that settle over a second and run on down the
+-- road. The older feels below were variants of it, so each is this plus its
+-- own numbers.
+local HAJWALA = {
+	maxYawRateDegPerSec = 75,
+	steerAsk = 3.5,
+	slideFromSteer = 0.5,
+	yawResponseSeconds = 0.12,
+	driftYawResponseSeconds = 0.2,
+	maxYawAccelDegPerSec2 = 400,
+	driftAngleDeg = 55,
+	angleStartShare = 1,
+	liftAngleScale = 0.65,
+	angleResponseSeconds = 0.4,
+	swingRateDegPerSec = 0,
+	lineG = 0,
+	slideStartDeg = 9,
+	slideKeepDeg = 5,
+	slideAtSteer = 2,
+	gripReturnSeconds = 0.4,
+}
+
+-- ...and its camera: part of the way round with the nose, and back and up
+-- for a slide past 25 degrees.
+local HAJWALA_CAMERA = {
+	profiles = {
+		normal = { driftSwing = 0.3 },
+		drift = { distance = 8.5, height = 3.0, driftSwing = 0.7, baseFov = 74, fovPerKmh = 0.1, maxFov = 98 },
+	},
+}
+
+local function hajwala(over: { [string]: any }): { [string]: any }
+	local out = table.clone(HAJWALA)
+	for k, v in over do
+		out[k] = v
+	end
+	return out
+end
+
 ArcadeFeels.feels = {
+	-- The weave (the owner's clips of a sim car cutting through traffic,
+	-- 2026-11-27): slides that land near 25 degrees and open to 40, swap
+	-- sides in two thirds of a second and run on down their lane.
 	main = {
-		name = "Main",
+		name = "Weave",
 		blurb = "The tune in CarConfig.arcade",
 		over = {},
+	},
+	-- The same swing with more carve: each slide takes the car across a
+	-- lane, so a left-right is a lane change and back.
+	carve = {
+		name = "Weave Carve",
+		blurb = "The weave, crossing lanes",
+		over = { arcade = { driftG = 0.45, lineG = 0.5, lineFullDeg = 4 } },
+	},
+	-- The clips' widest moments as the rule: further round and a beat
+	-- slower across.
+	wild = {
+		name = "Weave Wild",
+		blurb = "Wider, heavier swings",
+		over = { arcade = { driftAngleDeg = 54, angleStartShare = 0.6, angleBuildSeconds = 0.9, swingRateDegPerSec = 120 } },
+	},
+	-- The drive until 2026-11-27.
+	hajwala = {
+		name = "Hajwala",
+		blurb = "The drive before the weave",
+		over = { arcade = hajwala({}), camera = HAJWALA_CAMERA },
 	},
 	-- Bigger angles that settle slower and run straighter: the long
 	-- one-sided hajwala slide.
 	wide = {
 		name = "Wide",
 		blurb = "Bigger, floatier slides",
-		over = { arcade = { driftAngleDeg = 70, angleResponseSeconds = 0.55, driftG = 0.22, handbrakeSpinDegPerSec = 170 } },
+		over = { arcade = hajwala({ driftAngleDeg = 70, angleResponseSeconds = 0.55, driftG = 0.22, handbrakeSpinDegPerSec = 170 }), camera = HAJWALA_CAMERA },
 	},
 	-- Smaller angles that come quicker and let go sooner: twitchy and
 	-- precise.
 	snappy = {
 		name = "Snappy",
 		blurb = "Quick, tight slides",
-		over = { arcade = { driftAngleDeg = 45, angleResponseSeconds = 0.25, driftYawResponseSeconds = 0.14, gripReturnSeconds = 0.25 } },
+		over = { arcade = hajwala({ driftAngleDeg = 45, angleResponseSeconds = 0.25, driftYawResponseSeconds = 0.14, gripReturnSeconds = 0.25 }), camera = HAJWALA_CAMERA },
 	},
 	-- The tyre model with its assists, as it was before the arcade drive.
 	classic = {
 		name = "Old tyres",
 		blurb = "The drive before the arcade one",
-		over = { arcade = { enabled = false } },
+		over = { arcade = { enabled = false }, camera = HAJWALA_CAMERA },
 	},
 } :: { [string]: Feel }
 
-ArcadeFeels.order = { "main", "wide", "snappy", "classic" }
+ArcadeFeels.order = { "main", "carve", "wild", "hajwala", "wide", "snappy", "classic" }
 
 -- The phone's switch: a DRIFT tab on the top row while driving on a phone
 -- (TopBar), cycling the feels as I does in Studio, but in any server, so

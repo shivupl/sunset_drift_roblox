@@ -15,9 +15,20 @@ Lekzas front plates on the bumper) was merged into `main` and deleted on 2026-09
 **`drive-rework` (2026-11-27, branched from `ui-sunset`'s head of that day; local, not pushed or merged):
 the driving, reworked.** The owner, setting the UI aside for a while: "make a new short term branch on top
 of this - i want to rework the driving". Short-lived: it carries all of `ui-sunset` (so `store`,
-`ui-polish` and `monetization` under it) and is meant to go back into it. Nothing is on it yet; the brief
-for the rework is the owner's to give. The drive as it stands is the arcade one (`CarConfig.arcade`,
-`VehicleSim/Arcade.luau`; TUNING.md).
+`ui-polish` and `monetization` under it) and is meant to go back into it. The brief came the same day with three clips of a sim car cutting through highway traffic
+(`ig_vids/`, untracked: 100 MB of screen recordings): "study those videos and then replicate that
+exact drivestyle in my game ... you can make a coupel variations". Built as the arcade drive's new
+tune, **the weave** (`CarConfig.arcade`, four laws added to `VehicleSim/Arcade.luau`: the swing's
+pace, an angle that opens while held, the thrown wheel letting go at once, and a line that keeps a
+weave in its lane; the camera stays put and looks down the road in a slide): slides that land near
+25 degrees and open to 40, across in two thirds of a second, straight in 0.4 s, six even swings
+within 3 m of their lane where the tune before went 68 m. TUNING.md "arcade" has the clips' timings
+and the measured tables. Feels on I and the phone's DRIFT tab: Weave (main), Weave Carve, Weave Wild,
+then the tune before it as Hajwala with Wide, Snappy and Old tyres as they were. Waiting on the
+owner's drive of it: which feel stays, and the knobs TUNING.md names (`driftAngleDeg`,
+`swingRateDegPerSec`, `lineG`). Not done: any traffic to cut through (the clips' other half), a
+closer camera (CLOSE on the CAM button is the nearest to the clips' framing), any car but the Kamri
+measured on it.
 
 **Where `ui-sunset` stands, 2026-11-27 (the owner: "take note of all these UI changes and ill come back to
 them in a bit").** All of it is local and unpushed. What is settled, and what waits for the owner:

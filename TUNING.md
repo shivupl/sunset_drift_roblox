@@ -75,7 +75,70 @@ Every difference is within run-to-run spread, so the numbers above still describ
 
 The drive since 2026-11-06 (the owner: "it needs to feel really good for like the 10 year olds that are going to play this"). While `arcade.enabled` is on it replaces the tyres and every drift assist below it (steering's throw and flick, handbrake grip, drift, line, the slip model); suspension, the engine and gearbox, brakes, effects and scoring are unchanged, and two-wheel driving (any `twoWheel` mode but idle) still runs on the tyres. Studio comparison: DriftLab `{"arcade":{"enabled":false}}` drives the old model.
 
-How it drives: the car goes where its nose points as fast as the tyres let it (`alignRate`, capped at `gripG`); the wheel turns the nose. Up to `slideFromSteer` of the wheel the car only asks for the turn the tyres can follow; past it the ask climbs to `steerAsk` times that, so holding the key down steps the tail out with no button. Sliding, the tyres hold `driftG`, the wheel sets the angle (`driftAngleDeg` at full lock and full gas, `liftAngleScale` of it off the gas), the other way swings it across, centred straightens. The handbrake spins it (`handbrakeSpinDegPerSec`); let go far round and it finishes the turn (`finishTurnFromDeg`).
+How it drives: the car goes where its nose points as fast as the tyres let it (`alignRate`, capped at `gripG`); the wheel turns the nose. Up to `slideFromSteer` of the wheel the car only asks for the turn the tyres can follow; past it the ask climbs to `steerAsk` times that, and from `slideAtSteer` the tyres let go at once, so holding the key down steps the tail out with no button. Sliding, the tyres hold `driftG`, the wheel sets the angle (`driftAngleDeg` at full lock and full gas, `liftAngleScale` of it off the gas), the other way swings it across, centred straightens. The handbrake spins it (`handbrakeSpinDegPerSec`); let go far round and it finishes the turn (`finishTurnFromDeg`).
+
+### The weave (the tune since 2026-11-27)
+
+The owner, with three clips of a sim car cutting through highway traffic (`ig_vids/`, the top half of each): "study those videos and then replicate that exact drivestyle in my game ... replicate it to be exactly like those refference videos". What the clips show, timed frame by frame (60 fps recordings; angles read off the car's outline, good to about 5 degrees):
+
+| In the clips | Measured |
+|---|---|
+| Speed | 140 to 165 km/h on the dash, 5th gear, never dropping in a slide |
+| A slide | 25 to 40 degrees, held 1 to 2 s a side |
+| Out of straight | 25 degrees 0.35 to 0.4 s after the nose starts to go |
+| Across | 30 degrees one way, straight 0.3 s later, 25 the other way 0.35 s after that |
+| Held | still opening: 25 as it lands, 40 half a second to a second on |
+| Let go | 40 degrees to straight in 0.4 s, and it stays there |
+| The path | runs on down its lane: it passes a truck a lane away at 40 degrees for 1.5 s without closing on it, and stays within a lane or two for a whole clip |
+| The camera | behind the car along the way it is going: the road stays put and the car turns in the frame |
+
+What the tune before did against that (the feel "hajwala" now): 55 degrees, 1.0 s across, 0.7 s to straighten, a flat angle once there, and a left-right-left that left the road (below). Four laws were added to `Arcade.luau`, each off for a feel that leaves its number neutral:
+
+- **The swing has a pace** (`swingRateDegPerSec`): sliding, the nose closes on its angle no faster than this, so across is one even sweep. A spin (past `finishTurnFromDeg`) comes round at `spinRateDegPerSec` instead.
+- **The angle opens while held** (`angleStartShare`, `angleBuildSeconds`): a slide lands at that share of `driftAngleDeg` and opens to all of it, timed from when it lands.
+- **The thrown wheel lets go at once** (`slideAtSteer`): the tyres no longer hold `gripG` for the first third of a second of a slide, which bent the path 4 degrees its way before it began.
+- **The line** (`lineG`, `lineFullDeg`, `lineForgetSeconds`, `lineGripForgetSeconds`, `lineSlowKmh`, `lineFastKmh`): sliding at highway speed, a push square to the path against however far the path has turned since the slide began. It reads the car's real direction of travel (`courseDeg`), because half of what bends a slide on full gas is the engine pushing along the nose. Off under `lineSlowKmh`: a slide in town still takes its corner.
+
+The camera's part is in `camera.profiles` (`driftSwing` 0.85 gripping and sliding; the drift profile sits where normal does), and the older feels keep the camera they had.
+
+Measured on the Kamri (front drive), Play, the harness with the keyboard's steer ramp (4/s out, 8/s back), full gas, 2026-11-27. Nose angles are off the path; "across" is how far the car got sideways from where the inputs began.
+
+| Input | Weave (the tune) | Hajwala (the tune before) |
+|---|---|---|
+| From 150 km/h, hold left 1.2 s | 8° at 0.3 s, 23° at 0.5 s, 31° at 0.7 s, 37° at 1.0 s, 39° at 1.2 s | not run on the car; the laws alone on a flat road: 2° at 0.3 s, 8° at 0.5 s, 17° at 0.7 s, 38° at 1.0 s, 49° at 1.2 s |
+| ...then right for 1.2 s | 39° left at 1.3 s, through straight at 1.65 s, 25° right at 2.0 s, 35° at 2.4 s; yaw peak 137°/s | +50° to -53° in 1.0 s from 100 km/h (2026-11-06); yaw peak 157°/s in the six holds below |
+| ...then let go (at 2.4 s) | 35° at 2.5 s, 7° at 2.8 s, 1° at 2.9 s, 1° past straight | 46° to 1° in 0.7 s from 100 km/h (2026-11-06) |
+| Six even 1.2 s holds from 150 km/h (left first) | 1.9 to 2.9 m across (five runs), path within 2° | 68 m across (a carriageway is 32 m) |
+| Four even 1.4 s holds from 130 km/h | 3.2 to 3.5 m (three runs) | not run |
+| Hold right 3 s from 150 km/h | 41° held, 3.6 m across, path turned 2° | — |
+| From 100 km/h: right 2 s, left 2 s, centred | +41°, -40°, straight; 8.6 m across (the line is still coming in under 130 km/h) | +53°, -54°, straight; 55 m across |
+| Full lock held, then off the gas | 40° on the gas, 29° off it; 166 to 152 km/h in 1.5 s | — |
+| Steer 0.3 / 0.5 at 100 km/h, gas 0.6 | 1° (clean turn, path 13° in 2.5 s) / 15° | 1° / 1-2° (2026-11-06) |
+| A 0.12 s tap at 150 km/h | no slide; 1.4 m across, path 1° | — |
+| Lever + full lock held from 80 km/h, gas 0.5 | 360 in 1.7 s at 54 km/h; let go at 3 s, it finished at 720 | 360 in 1.8 s at 55 km/h; finished at 810 |
+| Town: full lock 2.5 s from 50 km/h, gas 0.5 | 34°, path turned 49° | 42°, path turned 55° |
+| Launch | 0-100 in 3.3 s | 3.3 s (2026-11-06) |
+
+Speed through a weave on full gas: 152 to 241 km/h over the six holds (the Kamri is still accelerating; the clips' cars sit at a steady speed).
+
+Passes on the way: `driftG` 0.8 first, on a misreading of the clips as a lane a swing (on the laws alone one left-right went 26 m across; the clips run on down their lane, so it is 0.3 as it was); no line at all (35 m across in four 1.2 s holds from 150 km/h); the line pushing against a bend summed from its own pushes (23 to 27 m: it could not see the engine's push); the line from 0.3 g and 1.5 degrees forgetting over 6 s (13 m on the four 1.4 s holds from 130 km/h), 0.6 from 2.5 (5 m), 1.0 from 3 over 12 s (this); the bend worked out as the yaw less the change in the nose's angle (one run in three went 12 m: it was out by half the yaw gained each step, which only cancels while frames are all the same length); the line on the slide's own 50 to 110 km/h (a town slide on the gas turned 25 degrees for 49); the swing's pace on a spin too (the lever's 360 took 2.4 s and was down to 33 km/h).
+
+Side variants to compare by driving (`src/shared/ArcadeFeels.luau`; Studio's I cycles them, on a phone the top row's DRIFT tab while driving, in any server while `ArcadeFeels.phoneButton` is true (false takes the tab away once a feel is picked), or set the LocalPlayer attribute `ArcadeFeel`). Same harness; "weave" is the six even 1.2 s holds from 150 km/h, "100" is right 2 s, left 2 s, centred from 100 km/h:
+
+| Feel | 100: held / swung | 100: across | Weave: across |
+|---|---|---|---|
+| Weave (`main`) | +41° / -40° | 8.6 m | 1.9 to 2.9 m |
+| Weave Carve (`carve`: `driftG` 0.45, `lineG` 0.5 from 4 degrees) | +41° / -40° | 25 m | 8.3 m |
+| Weave Wild (`wild`: `driftAngleDeg` 54, opening over 0.9 s, `swingRateDegPerSec` 120) | +48° / -43° | 9.1 m | 3.1 m |
+| Hajwala (`hajwala`: the tune until 2026-11-27, with its camera) | +53° / -54° | 55 m | 68 m |
+| Wide, Snappy (variants of Hajwala, as before) | 61° / 40° on 2026-11-06 | not run | not run |
+| Old tyres (`arcade.enabled` false) | no slide, then spun out, on 2026-11-06 | not run | not run |
+
+Knobs for feel: wider or tighter slides `driftAngleDeg`; how shallow one lands and how long it takes to open `angleStartShare`, `angleBuildSeconds`; how fast it swings across `swingRateDegPerSec`; how fast it settles `angleResponseSeconds`; how soon a key press becomes a slide `slideAtSteer`, `steerAsk`; how far a slide takes the car across `lineG` (lower = further) and `driftG`; how hard the lever spins it `handbrakeSpinDegPerSec`, `spinRateDegPerSec`; speed kept in a slide `keepSpeed` and `driftDragG`.
+
+Not measured: any car but the Kamri on this tune (the laws are in g and per second, and the tune before held within 4 degrees across six cars); a phone's real frame rate (the spec runs the weave at 20 and 12 frames a second on the laws alone and it holds); a gamepad's part-steer beyond 0.3 and 0.5.
+
+### The tune before (2026-11-06 to 2026-11-27, the feel "hajwala")
 
 Measured on the Kamri (front drive), Play, fixed inputs from 100 km/h (2026-11-06):
 
@@ -95,16 +158,7 @@ Measured on the Kamri (front drive), Play, fixed inputs from 100 km/h (2026-11-0
 
 Earlier passes: a single `driftG` 0.3 bent a full-lock slide at 50 km/h only 12°/s, into a town wall sideways (now `driftGSlow` 0.75 under `slowKmh`); `driftG` 0.55 bent a held slide 34 m across the road in 2.5 s (now 0.3: 23 m); `driftDragG` 0.08 let a held slide gain 14 km/h (now 0.3: holds); a flat `steerAsk` 1.7 slid every lane change at 0.3 steer when it was the raw wheel geometry, and crept at 0.7.
 
-Side variants to compare by driving (`src/shared/ArcadeFeels.luau`; Studio's I cycles them, on a phone the top row's DRIFT tab while driving, in any server while `ArcadeFeels.phoneButton` is true (false takes the tab away once a feel is picked), or set the LocalPlayer attribute `ArcadeFeel`), same inputs (full lock 2 s, full the other way 2 s, centred) from 100 km/h:
-
-| Feel | Held | Swung across | Speed after 5.5 s |
-|---|---|---|---|
-| Main | +49° | -51° | 146 km/h |
-| Wide (`driftAngleDeg` 70, `angleResponseSeconds` 0.55, `driftG` 0.22) | +61° | -63° | 138 km/h |
-| Snappy (`driftAngleDeg` 45, `angleResponseSeconds` 0.25) | +40° | -41° | 154 km/h |
-| Old tyres (`arcade.enabled` false) | +1° (no slide) | spun out to ±175° | 88 km/h |
-
-Knobs for feel: wider or tighter slides `driftAngleDeg`; how fast the angle settles `angleResponseSeconds`; how much the path bends in a slide `driftG`; how much wheel starts a slide `slideFromSteer`; how hard the lever spins it `handbrakeSpinDegPerSec`; speed kept in a slide `keepSpeed` and `driftDragG`.
+Its side variants on 2026-11-06, same inputs (full lock 2 s, full the other way 2 s, centred) from 100 km/h: Main +49° / -51°, 146 km/h after 5.5 s; Wide (`driftAngleDeg` 70, `angleResponseSeconds` 0.55, `driftG` 0.22) +61° / -63°, 138 km/h; Snappy (`driftAngleDeg` 45, `angleResponseSeconds` 0.25) +40° / -41°, 154 km/h; Old tyres +1° (no slide), spun out to ±175°, 88 km/h.
 
 ## tires.front / tires.rear
 Part 2 set the rear (1.06) above the front (1.05): a rear that out-grips the front pushes wide

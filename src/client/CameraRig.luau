@@ -59,6 +59,10 @@ local smoothedPos = Vector3.zero
 local current: Params? = nil
 local profileName = "normal"
 local lastState: VehicleState? = nil
+-- The driven car's own camera settings: the shared ones with its drive
+-- feel's over them (ArcadeFeels: a feel can say how its slides are framed).
+-- Nil = the shared ones.
+local carCamera: typeof(ConfigLoader.current().camera)? = nil
 local lateralSign = 0 -- which side the lateral offset goes to, smoothed
 -- The first drive's arrival (camera.arrival): asked for by CameraRig.arrive
 -- before a car is spawned, used once by the next start; and how long of it
@@ -136,6 +140,12 @@ end
 -- The LocalPlayer attribute that holds the car camera off the camera.
 CameraRig.HELD = "CameraHeld"
 
+-- The driven car's camera settings (VehicleController, from the config its
+-- sim drives on), or nil for the shared ones.
+function CameraRig.setCamera(camera: typeof(ConfigLoader.current().camera)?)
+	carCamera = camera
+end
+
 -- Called by VehicleController every physics step.
 function CameraRig.setState(state: VehicleState)
 	lastState = state
@@ -212,7 +222,7 @@ function CameraRig.start(model: Model)
 			return
 		end
 		local c = ConfigLoader.current()
-		local camCfg = c.camera
+		local camCfg = carCamera or c.camera
 		local metersPerStud = c.units.metersPerStud
 		local params = current :: Params
 

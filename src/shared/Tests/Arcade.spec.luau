@@ -39,6 +39,7 @@ return function(t: T)
 					gravity = 9.81,
 					grounded = 1,
 					dt = dt,
+					courseDeg = math.deg(math.atan2(vy, vx)),
 				})
 				-- Hold the speed (the engine's job) so the laws alone are tested.
 				local ax = out.longAccel * fx - out.latAccel * fy
@@ -60,7 +61,7 @@ return function(t: T)
 	t.ok(gentle < cfg.slideStartDeg, `0.4 steer at 100 km/h is a clean turn (nose {gentle})`)
 
 	local full = drive(100, { { 2, { s = 1, t = 1 } }, { 2, { s = 0 } } })
-	t.ok(full[1] > 35 and full[1] < 70, `full lock at 100 km/h holds a slide (nose {full[1]})`)
+	t.ok(full[1] > 30 and full[1] < 50, `full lock at 100 km/h holds a slide (nose {full[1]})`)
 	t.ok(math.abs(full[2]) < 5, `let go and it straightens (nose {full[2]})`)
 
 	local flick = drive(100, { { 1.5, { s = 1, t = 1 } }, { 2, { s = -1, t = 1 } } })
@@ -68,6 +69,13 @@ return function(t: T)
 
 	local _, spun = drive(80, { { 2, { s = 1, h = true } } })
 	t.ok(spun > 150, `the lever with full lock brings it round (largest nose {spun})`)
+	-- ...and all the way, at a spin's pace, not a swing's: lever and lock
+	-- for 1.4 s and the nose is three quarters of the way round (at the
+	-- swing's pace it was at 200 degrees, and the 360 took a third longer);
+	-- let go, and it is back in front and settled a second on.
+	local round = drive(80, { { 1.4, { s = 1, h = true, t = 0.5 } }, { 1, { s = 0, t = 0.5 } } })
+	t.ok(round[1] > -90 and round[1] < 0, `the lever's spin is three quarters round in 1.4 s (nose {round[1]}: -90 is 270 round)`)
+	t.ok(math.abs(round[2]) < 8, `the lever's spin finishes its turn (nose {round[2]} a second after letting go)`)
 
 	local still = Arcade.step(cfg, Arcade.new(), {
 		throttle = 0,
@@ -81,9 +89,142 @@ return function(t: T)
 		gravity = 9.81,
 		grounded = 1,
 		dt = 1 / 60,
+		courseDeg = 0,
 	})
 	t.near(still.yawAccelDeg, 0, 1e-9, "parked, the lever and the wheel do not spin it")
 	t.ok(not still.drifting, "parked is not a slide")
+
+	-- The weave (2026-11-27): what the owner's clips timed at, frame by frame
+	-- (ig_vids; TUNING.md "arcade"), as the laws alone give it at the clips'
+	-- 150 km/h. `sample` runs fixed inputs and returns the nose angle, the
+	-- distance gone sideways (m, + = right) and the yaw rate every frame.
+	type Sample = { t: number, nose: number, y: number, yaw: number }
+	local function sample(c: Arcade.Config, kmh: number, phases: { { any } }, frame: number?): { Sample }
+		local st = Arcade.new()
+		local heading, vx, vy, yawRate, y, now = 0, kmh / 3.6, 0, 0, 0, 0
+		local dt = frame or 1 / 60
+		local out: { Sample } = {}
+		for _, ph in phases do
+			for _ = 1, math.floor(ph[1] / dt + 0.5) do
+				local fx, fy = math.cos(heading), math.sin(heading)
+				local o = Arcade.step(c, st, {
+					throttle = 1,
+					steer = ph[2],
+					handbrake = false,
+					vLong = vx * fx + vy * fy,
+					vLat = -vx * fy + vy * fx,
+					yawRateDeg = yawRate,
+					lockDeg = 38,
+					wheelbaseM = 2.7,
+					gravity = 9.81,
+					grounded = 1,
+					dt = dt,
+					courseDeg = math.deg(math.atan2(vy, vx)),
+				})
+				vx += (o.longAccel * fx - o.latAccel * fy) * dt
+				vy += (o.longAccel * fy + o.latAccel * fx) * dt
+				-- The engine holds the speed, as the clips' cars do.
+				local sp = math.sqrt(vx * vx + vy * vy)
+				vx, vy = vx / sp * kmh / 3.6, vy / sp * kmh / 3.6
+				yawRate += o.yawAccelDeg * dt
+				heading += math.rad(yawRate) * dt
+				y += vy * dt
+				now += dt
+				table.insert(out, { t = now, nose = o.noseDeg, y = y, yaw = yawRate })
+			end
+		end
+		return out
+	end
+	local function at(samples: { Sample }, seconds: number): Sample
+		return samples[math.clamp(math.floor(seconds * 60 + 0.5), 1, #samples)]
+	end
+	local function r(n: number): number
+		return math.floor(n * 10 + 0.5) / 10
+	end
+
+	-- Hold right 1.5 s, hold left 2 s, let go 1.2 s.
+	local w = sample(cfg, 150, { { 1.5, 1 }, { 2, -1 }, { 1.2, 0 } })
+	-- Out of straight: the clips' car is at 25 degrees 0.35 to 0.4 s on.
+	t.ok(at(w, 0.45).nose >= 20, `weave: 20 degrees out 0.45 s after the wheel goes over (nose {r(at(w, 0.45).nose)})`)
+	-- It lands shallow and opens: near 25, then 40 half a second on.
+	t.ok(at(w, 0.45).nose < 32, `weave: a slide lands shallow (nose {r(at(w, 0.45).nose)} at 0.45 s)`)
+	t.ok(at(w, 1).nose > 35 and at(w, 1.5).nose < 46, `weave: held, it opens to about 40 (nose {r(at(w, 1).nose)} at 1 s, {r(at(w, 1.5).nose)} at 1.5 s)`)
+	t.ok(at(w, 1).nose - at(w, 0.45).nose >= 6, `weave: a held slide is still opening, not sat on a stop ({r(at(w, 0.45).nose)} then {r(at(w, 1).nose)})`)
+	-- It runs on down its lane: under a lane (5.3 m) sideways in the hold.
+	t.ok(math.abs(at(w, 1.5).y) < 5.3, `weave: a 1.5 s slide stays in a lane's width ({r(at(w, 1.5).y)} m sideways)`)
+	-- Across: straight 0.3 s after it starts back, 25 the other side 0.35 s
+	-- after that.
+	local zero, across, peak = nil :: number?, nil :: number?, 0
+	for _, smp in w do
+		if smp.t > 1.5 and smp.t <= 3.5 then
+			if not zero and smp.nose <= 0 then
+				zero = smp.t - 1.5
+			end
+			if not across and smp.nose <= -20 then
+				across = smp.t - 1.5
+			end
+			peak = math.max(peak, math.abs(smp.yaw))
+		end
+	end
+	-- (The clips: 30 degrees to straight in 0.3 s, 40 in 0.4 s. This starts
+	-- from 41.)
+	t.ok(zero ~= nil and (zero :: number) <= 0.47, `weave: the swing is through straight 0.45 s after the wheel goes over (took {zero and r(zero * 10) / 10})`)
+	t.ok(across ~= nil and (across :: number) <= 0.75, `weave: and 20 degrees the other side inside 0.75 s (took {across and r(across)})`)
+	t.ok(peak >= 90 and peak <= 170, `weave: the swing is one sweep at the clips' pace, about 110 degrees a second (peak {r(peak)})`)
+	t.ok(at(w, 3.5).nose < -34, `weave: the other side opens to about 40 too (nose {r(at(w, 3.5).nose)})`)
+	-- Let go: 40 to straight in 0.4 s, and it stays there.
+	t.ok(math.abs(at(w, 3.5 + 0.5).nose) < 4, `weave: let go, it is straight inside half a second (nose {r(at(w, 4).nose)})`)
+	local wobble = 0
+	for _, smp in w do
+		if smp.t > 3.5 then
+			wobble = math.max(wobble, smp.nose)
+		end
+	end
+	t.ok(wobble < 3, `weave: and does not swing past straight (went {r(wobble)} the other way)`)
+
+	-- A weave runs on down the road: even holds each way, eight of them,
+	-- and the car is still within two lanes of where it began (the clips'
+	-- car stays within a lane or two for a whole clip; without the line and
+	-- the thrown wheel this went 19 m).
+	local even = sample(cfg, 150, { { 1.2, -1 }, { 1.2, 1 }, { 1.2, -1 }, { 1.2, 1 }, { 1.2, -1 }, { 1.2, 1 }, { 1.2, -1 }, { 1.2, 1 }, { 1, 0 } })
+	local widest = 0
+	for _, smp in even do
+		widest = math.max(widest, math.abs(smp.y))
+	end
+	t.ok(widest < 10.6, `weave: eight even swings stay within two lanes (went {r(widest)} m across)`)
+	-- A slide held one way runs on down the highway (a lane and a half in
+	-- 3 s at most, the laws alone), and in town, where the line is off, it
+	-- still takes its corner.
+	local long = sample(cfg, 150, { { 3, 1 } })
+	t.ok(at(long, 3).y > 0 and at(long, 3).y < 8, `weave: a slide held one way runs on down the road ({r(at(long, 3).y)} m across in 3 s)`)
+	local town = sample(cfg, 45, { { 2.5, 1 } })
+	t.ok(at(town, 2.5).y > 8, `weave: in town a held slide still turns ({r(at(town, 2.5).y)} m across in 2.5 s at 45 km/h)`)
+
+	-- A slow phone: the same weave at 20 and at 12 frames a second (the sim
+	-- steps once a frame) is still a weave, not a spin. The weave's numbers
+	-- are quicker than the tune before it (the yaw answers in 0.09 s), and
+	-- a step longer than twice that would overshoot further every frame.
+	for _, fps in { 20, 12 } do
+		local slow = sample(cfg, 150, { { 1.2, -1 }, { 1.2, 1 }, { 1.2, -1 }, { 1.2, 1 }, { 1, 0 } }, 1 / fps)
+		local furthest, last = 0, slow[#slow]
+		for _, smp in slow do
+			furthest = math.max(furthest, math.abs(smp.nose))
+		end
+		t.ok(furthest < 55, `weave at {fps} frames a second: the nose never goes past its slide (went to {r(furthest)})`)
+		t.ok(math.abs(last.nose) < 4, `weave at {fps} frames a second: let go, it is straight (nose {r(last.nose)})`)
+	end
+
+	-- The tune before the weave is the feel "hajwala", number for number:
+	-- what the main tune was pinned to still holds for it.
+	local ArcadeFeelsOld = require(script.Parent.Parent.ArcadeFeels)
+	local old = table.clone(cfg) :: any
+	for k, v in ArcadeFeelsOld.feels.hajwala.over.arcade do
+		old[k] = v
+	end
+	local oldHeld = sample(old :: Arcade.Config, 100, { { 2, 1 }, { 2, -1 }, { 2, 0 } })
+	t.ok(at(oldHeld, 2).nose > 45 and at(oldHeld, 2).nose < 70, `hajwala feel: full lock holds its 55 degree slide (nose {r(at(oldHeld, 2).nose)})`)
+	t.ok(at(oldHeld, 4).nose < -45, `hajwala feel: and swings it across (nose {r(at(oldHeld, 4).nose)})`)
+	t.ok(math.abs(at(oldHeld, 6).nose) < 5, `hajwala feel: and straightens (nose {r(at(oldHeld, 6).nose)})`)
 
 	-- Every side variant only names arcade keys that exist, with the type
 	-- the main tune gives them: a typo would merge in silently and do nothing.
@@ -92,9 +233,23 @@ return function(t: T)
 		local feel = ArcadeFeels.feels[id]
 		t.ok(feel ~= nil, `feel {id} is defined`)
 		for section, values in feel.over do
-			t.ok(section == "arcade", `feel {id} only changes arcade (found {section})`)
-			for k, v in values do
-				t.ok(type((cfg :: any)[k]) == type(v), `feel {id}: arcade.{k} exists and is a {type(v)}`)
+			t.ok(section == "arcade" or section == "camera", `feel {id} only changes arcade and camera (found {section})`)
+			if section == "arcade" then
+				for k, v in values do
+					t.ok(type((cfg :: any)[k]) == type(v), `feel {id}: arcade.{k} exists and is a {type(v)}`)
+				end
+			else
+				-- The camera: profiles' numbers only, each one that exists.
+				for k, profiles in values do
+					t.ok(k == "profiles", `feel {id}: camera changes profiles only (found {k})`)
+					for name, numbers in profiles do
+						local profile = (CarConfig.camera.profiles :: any)[name]
+						t.ok(profile ~= nil, `feel {id}: camera profile {name} exists`)
+						for field, v in numbers do
+							t.ok(type(profile[field]) == type(v), `feel {id}: camera.profiles.{name}.{field} exists and is a {type(v)}`)
+						end
+					end
+				end
 			end
 		end
 	end

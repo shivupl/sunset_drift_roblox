@@ -28,6 +28,43 @@
 --   * A slide keeps its speed: most of the sideways speed the tyres take
 --     away is handed back along the path (keepSpeed).
 --
+-- The weave (2026-11-27). The owner, with three clips of a sim car cutting
+-- through highway traffic at 140 to 160 km/h (ig_vids): "study those videos
+-- and then replicate that exact drivestyle in my game". Timed off them frame
+-- by frame: a slide of 25 to 40 degrees held one to two seconds, the other
+-- way across in about 0.65 s (30 degrees left, straight 0.3 s later, 25
+-- right 0.35 s after that), the angle still opening to 40 for the next half
+-- second of the hold, 40 back to straight in 0.4 s with no wobble, the speed
+-- never dropping, and the car running on down its lane the whole time (it
+-- goes past a truck a lane away at 40 degrees without closing on it). These
+-- make that out of the laws above, each off for a feel that leaves its
+-- number at the neutral value:
+--
+--   * The swing has a pace. Sliding, the nose closes on its angle no faster
+--     than swingRateDegPerSec (0 = no cap), so a swing across is one even
+--     sweep through straight, not a lunge that dies away. A spin (past
+--     finishTurnFromDeg) comes round at its own, spinRateDegPerSec.
+--   * The angle opens while the slide is held. It lands at angleStartShare
+--     of driftAngleDeg and opens to all of it over angleBuildSeconds, so a
+--     held slide is still moving (a flat trace reads as a limit stop) and a
+--     quick left-right stays shallow.
+--   * It starts sooner: the wheel thrown past slideAtSteer lets the tyres
+--     go at once (and steerAsk, slideFromSteer, slideStartDeg are keener);
+--     and it settles sooner (angleResponseSeconds, driftYawResponseSeconds).
+--   * A weave runs on down the road. Sliding, the tyres bend the path
+--     toward the nose (driftG), so the first slide of a left-right-left
+--     leaves the whole weave pointing a few degrees its way: equal holds
+--     each side took the car 35 m across in six seconds (a carriageway is
+--     32 m), where the clips' car stays within a lane or two for a whole
+--     clip. So the slide also pushes back against however far the path has
+--     lately turned (bend, which forgets over lineForgetSeconds sliding
+--     and lineGripForgetSeconds gripping), by up to lineG: a weave centres
+--     on the way the car was going when it began, and a slide held one way
+--     runs on down the road. Highway speeds only (lineSlowKmh up; in town a
+--     slide still takes its corner), sliding only, square to the path so it
+--     costs no speed, and at the centre of mass so the angle is untouched.
+--     lineG 0 = off.
+--
 -- Pure: no Roblox instances. VehicleSim turns the accelerations into forces.
 local Arcade = {}
 
@@ -51,8 +88,19 @@ export type Config = {
 	driftAngleDeg: number,
 	liftAngleScale: number,
 	angleResponseSeconds: number,
+	swingRateDegPerSec: number,
+	spinRateDegPerSec: number,
+	angleStartShare: number,
+	angleBuildSeconds: number,
+	lineG: number,
+	lineFullDeg: number,
+	lineForgetSeconds: number,
+	lineGripForgetSeconds: number,
+	lineSlowKmh: number,
+	lineFastKmh: number,
 	slideStartDeg: number,
 	slideKeepDeg: number,
+	slideAtSteer: number,
 	slideMinKmh: number,
 	gripLoseSeconds: number,
 	gripReturnSeconds: number,
@@ -67,6 +115,9 @@ export type Config = {
 export type State = {
 	grip: number, -- 1 = the tyres hold, 0 = fully sliding
 	drifting: boolean,
+	held: number, -- -1..1: how long the car has been sliding, and which way (+ = nose right), eased over angleBuildSeconds
+	bend: number, -- deg, + = right: how far the path has lately turned (forgets over lineForgetSeconds)
+	lastCourse: number?, -- the way the car was travelling a step ago, while moving
 }
 
 export type Input = {
@@ -81,6 +132,9 @@ export type Input = {
 	gravity: number, -- m/s²
 	grounded: number, -- 0..1, the share of wheels on the ground
 	dt: number,
+	-- The way the car is travelling over the ground, degrees, + = further
+	-- right (any zero): what the line reads the path's turn from.
+	courseDeg: number,
 }
 
 export type Output = {
@@ -94,7 +148,7 @@ export type Output = {
 }
 
 function Arcade.new(): State
-	return { grip = 1, drifting = false }
+	return { grip = 1, drifting = false, held = 0, bend = 0 }
 end
 
 local function lerp(a: number, b: number, t: number): number
@@ -118,12 +172,18 @@ function Arcade.step(cfg: Config, state: State, inp: Input): Output
 
 	-- 1. Sliding or not. Only moves the tyres' grip, which eases.
 	local slideAngle = math.abs(nose)
+	-- The wheel thrown past slideAtSteer at speed lets the tyres go at once,
+	-- before the nose is out: waiting for slideStartDeg, the tyres held
+	-- gripG for the first third of a second of every slide and bent the
+	-- path 4 degrees its way, and a weave never got that back (23 m across
+	-- in six seconds of even holds). Over 1 = never: the nose has to be out.
+	local thrown = forward and kmh >= cfg.slideMinKmh and math.abs(steer) >= cfg.slideAtSteer
 	if inp.handbrake and kmh >= cfg.slideMinKmh * 0.4 and forward then
 		state.drifting = true
 	elseif not state.drifting then
-		state.drifting = forward and kmh >= cfg.slideMinKmh and slideAngle >= cfg.slideStartDeg
+		state.drifting = thrown or (forward and kmh >= cfg.slideMinKmh and slideAngle >= cfg.slideStartDeg)
 	else
-		state.drifting = kmh >= cfg.slideMinKmh * 0.6 and slideAngle >= cfg.slideKeepDeg
+		state.drifting = thrown or (kmh >= cfg.slideMinKmh * 0.6 and slideAngle >= cfg.slideKeepDeg)
 	end
 	local gripTarget = if state.drifting then 0 else 1
 	local tau = if gripTarget < state.grip then cfg.gripLoseSeconds else cfg.gripReturnSeconds
@@ -139,6 +199,32 @@ function Arcade.step(cfg: Config, state: State, inp: Input): Output
 	-- the corner (driftGSlow); on the highway (fastKmh and over) it runs on
 	-- down the road (driftG).
 	local fast = math.clamp((kmh - cfg.slowKmh) / math.max(cfg.fastKmh - cfg.slowKmh, 1), 0, 1)
+	-- How far the path has lately turned (the line's), as it really went:
+	-- the change in the way the car is travelling. Read, not summed from the
+	-- pushes below, because the engine pushes along the nose too (as much of
+	-- a slide's bend as the tyres on full gas, and a line that could not see
+	-- it left a weave 27 m across where the laws alone gave 6); and read
+	-- from the velocity itself, not worked out as the yaw less the change in
+	-- the nose's angle, which was out by half the yaw gained in every step
+	-- (it cancels over a swing only while every frame is as long as the
+	-- last: one weave in three lost a degree and a half to it and went 12 m
+	-- across where the others went 3). Only highway speeds count
+	-- (lineSlowKmh up to lineFastKmh: a corner in town is a turn, not a
+	-- wander), it never holds more than twice lineFullDeg, and gripping it
+	-- is forgotten in lineGripForgetSeconds: a slide starts from the way the
+	-- car is going then, whatever it did on the way there.
+	local highway = math.clamp((kmh - cfg.lineSlowKmh) / math.max(cfg.lineFastKmh - cfg.lineSlowKmh, 1), 0, 1)
+	if speed > 3 and forward then
+		local last = state.lastCourse
+		if last then
+			state.bend += math.clamp(wrap(inp.courseDeg - last), -5, 5) * highway
+		end
+		state.lastCourse = inp.courseDeg
+	else
+		state.lastCourse = nil
+	end
+	local most = 2 * cfg.lineFullDeg
+	state.bend = math.clamp(state.bend, -most, most) * math.exp(-dt / math.max(lerp(cfg.lineForgetSeconds, cfg.lineGripForgetSeconds, grip), 1e-3))
 	local slideG = lerp(cfg.driftGSlow, cfg.driftG, fast)
 	local capG = lerp(slideG, cfg.gripG, grip)
 	-- Past 60 degrees the tyres are scrubbing sideways and bite harder, so
@@ -158,6 +244,15 @@ function Arcade.step(cfg: Config, state: State, inp: Input): Output
 	end
 	if inp.handbrake and speed > 0.5 then
 		longAccel -= cfg.handbrakeDecel * inp.grounded * (if vLong >= 0 then 1 else -1)
+	end
+	-- The line: sliding on the highway, a push square to the path against
+	-- however far it has lately turned.
+	if cfg.lineG > 0 and forward and speed > 1 then
+		local back = -math.clamp(state.bend / math.max(cfg.lineFullDeg, 1e-3), -1, 1)
+		local push = back * cfg.lineG * inp.gravity * loose * highway * inp.grounded
+		local noseRad = math.rad(nose)
+		latAccel += push * math.cos(noseRad)
+		longAccel += push * math.sin(noseRad)
 	end
 	-- How fast the path is turning, + = right, from the push just worked out.
 	local pathRate = if speed > 1 then math.deg((latAccel * vLong - longAccel * vLat) / (speed * speed)) else 0
@@ -187,14 +282,38 @@ function Arcade.step(cfg: Config, state: State, inp: Input): Output
 	local gripYaw = math.clamp(geometric, -limit, limit)
 	-- The gas widens it: full throttle holds driftAngle, a lift tightens it
 	-- toward liftAngleScale of that, so the angle breathes with the pedal.
-	local wantNose = steer * cfg.driftAngleDeg * lerp(cfg.liftAngleScale, 1, math.clamp(inp.throttle, 0, 1))
+	-- ...and the hold opens it: it arrives at angleStartShare of it and
+	-- reaches all of it once the car has been sliding that way a while
+	-- (held follows the side the nose is out on, so the opening starts as
+	-- the slide lands, not as the wheel goes over: timed from the wheel, a
+	-- slide landed at 34 of its 42 degrees already). A swing across starts
+	-- from the other side's hold, so it lands shallow and opens again.
+	local side = math.clamp(nose / math.max(cfg.driftAngleDeg * cfg.angleStartShare, 1), -1, 1) * loose
+	state.held += (side - state.held) * (1 - math.exp(-dt / math.max(cfg.angleBuildSeconds, 1e-3)))
+	local build = math.clamp(state.held * (if steer >= 0 then 1 else -1), 0, 1)
+	local open = lerp(math.clamp(cfg.angleStartShare, 0, 1), 1, build)
+	local wantNose = steer * cfg.driftAngleDeg * open * lerp(cfg.liftAngleScale, 1, math.clamp(inp.throttle, 0, 1))
 	local err = wrap(wantNose - nose)
 	-- Far round and still turning: finish the turn the way it is going
 	-- rather than unwinding it.
 	if slideAngle >= cfg.finishTurnFromDeg and inp.yawRateDeg * err < 0 then
 		err += if err < 0 then 360 else -360
 	end
-	local driftYaw = pathRate + err / math.max(cfg.angleResponseSeconds, 1e-3)
+	local chase = err / math.max(cfg.angleResponseSeconds, 1e-3)
+	if cfg.swingRateDegPerSec > 0 then
+		-- The swing's pace; one already turning faster keeps its rate. A
+		-- spin is not a swing: far enough round to be finished the way it
+		-- is going, it comes round at spinRateDegPerSec (at the swing's
+		-- pace the lever's 360 from 80 km/h took 2.4 s for 1.8 and was down
+		-- to 33 km/h for 55; with no pace at all the weave's quick angle
+		-- threw it past straight).
+		local pace = math.max(cfg.swingRateDegPerSec, math.abs(inp.yawRateDeg - pathRate))
+		if slideAngle >= cfg.finishTurnFromDeg then
+			pace = math.max(pace, cfg.spinRateDegPerSec)
+		end
+		chase = math.clamp(chase, -pace, pace)
+	end
+	local driftYaw = pathRate + chase
 	local yawTarget = lerp(driftYaw, gripYaw, grip)
 	if inp.handbrake and forward then
 		-- The lever: the wheel spins it, slower near a standstill.

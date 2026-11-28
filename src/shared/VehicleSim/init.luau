@@ -289,6 +289,8 @@ function VehicleSim.arcadeForces(
 		gravity = g,
 		grounded = grounded,
 		dt = dt,
+		-- Over the ground, clockwise from above (+ = further right).
+		courseDeg = math.deg(math.atan2(vel.X, -vel.Z)),
 	})
 
 	-- Engine and brakes, from the car's own drivetrain. The launch is
