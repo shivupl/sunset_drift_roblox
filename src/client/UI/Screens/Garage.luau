@@ -3258,6 +3258,22 @@ local TILES_BARE: { [string]: boolean } = { paint = true }
 -- concepts, GarageRail "wide" and GarageTiles "opened", keep their own look).
 local POLISH_ATTRIBUTE = "GaragePolish"
 local POLISHES = { "plain", "rim", "gold", "glass", "gloss" }
+-- The ones the LOOK chip walks: "gloss" lights the flat discs' balls, which
+-- the store's pictures have replaced (ART_LOOKS); it is reached by the
+-- attribute alone, with GarageArt "flat".
+local POLISH_WALK = { "plain", "rim", "gold", "glass" }
+-- How the right side's cards show an item, the LocalPlayer attribute
+-- GarageArt: unset or "store", the store's pictures (ItemPicture: a wet
+-- swatch of a colour, the wheel, the lamp, the tip, the pane itself; the
+-- owner, 2026-11-27: "for the images and whatnot for each of the items - do
+-- it like you did for the store item"); "flat", the discs and dots of
+-- before (Looks/ItemArt).
+local ART_ATTRIBUTE = "GarageArt"
+local ART_LOOKS = { "store", "flat" }
+local function artLook(): string
+	local v = Players.LocalPlayer:GetAttribute(ART_ATTRIBUTE)
+	return if typeof(v) == "string" and table.find(ART_LOOKS, v) then v else ART_LOOKS[1]
+end
 local function polishLook(): string
 	local v = Players.LocalPlayer:GetAttribute(POLISH_ATTRIBUTE)
 	return if typeof(v) == "string" and table.find(POLISHES, v) then v else POLISHES[1]
@@ -3293,8 +3309,9 @@ end
 -- thoughts on the first); three variations of that panel built in the game
 -- (the owner, the same day, of the polished frame: "work on some right side
 -- variations"; tilesCards says where each departs); and "opened", the sheet
--- of concept garage11 F built first. A RIGHT chip at the stage's head walks
--- them while the owner chooses.
+-- of concept garage11 F built first. The owner settled on the first the
+-- same day ("keep it like it was ebfore but just polish it"), so the chip
+-- that walked them is gone and the attribute alone reaches the others.
 --   rows3    the same cards, three rows of them in sight where two were
 --   balls    a paint is its ball and its price, three across and three
 --            rows in sight: the panel's foot already names the one showing
@@ -3771,6 +3788,7 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 	-- the lines that read these.)
 	local sight = if variant == "rows3" or variant == "balls" then 3 else 2
 	local stacked = variant == "buywide"
+	local pictured = artLook() == "store"
 	local subH = if stacked then CARDS.subH else m.subH
 	local lineH = if stacked then CARDS.lineH else 0
 	local panelW = math.clamp(math.floor(room.X * m.panel), m.panelMin, m.panelMax)
@@ -4004,6 +4022,12 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 		local cardH = if over and peeks then math.floor((gridH - sight * m.cardGap) / (sight + m.peek)) else math.floor((gridH - (sight - 1) * m.cardGap) / sight)
 		fade.Position = UDim2.fromOffset(1, gridY + gridH + inset - m.fadeH)
 		fade.Size = UDim2.fromOffset(panelW - 2, m.fadeH)
+		-- (Not buildPins': a loose end tied, 2026-11-27. The panel's fill
+		-- falls toward its foot (Theme.glass.foot); the fade was the panel's
+		-- flat colour and stood as a paler band over the foot. It takes the
+		-- fill's tone at its own height.)
+		local tone = 1 - (1 - Theme.glass.foot) * math.clamp((gridY + gridH + inset) / panelH, 0, 1)
+		fade.BackgroundColor3 = Theme.color.panel:Lerp(Color3.new(0, 0, 0), 1 - tone)
 		more.Position = UDim2.fromOffset(0, gridY + gridH)
 		more.Size = UDim2.fromOffset(panelW, m.moreH + m.pad)
 		track.Position = UDim2.fromOffset(panelW - m.pad - m.barW, gridY)
@@ -4019,6 +4043,8 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 				draw = e.draw,
 				round = e.shape == "swatch",
 				bare = balls,
+				-- (Not buildPins': the store's pictures, ART_LOOKS.)
+				picture = if pictured and not balls then e.picture else nil,
 				wide = e.shape == "wide" or e.shape == "car",
 				big = e.shape == "car",
 				still = true,
@@ -4478,9 +4504,9 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	revSlot.Size = UDim2.fromOffset(m.revW, m.revH)
 	-- LOOK: the polishes in turn, while the owner chooses between them.
 	local chipY = bodyY + 2
-	local lookAt = table.find(POLISHES, polish) or 1
+	local lookAt = table.find(POLISH_WALK, polish) or 1
 	local lookWalk = Button.new(root, {
-		text = `LOOK {lookAt}/{#POLISHES}`,
+		text = `LOOK {lookAt}/{#POLISH_WALK}`,
 		kind = "quiet",
 		width = m.swapW,
 		height = m.swapH,
@@ -4488,7 +4514,7 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		straight = true,
 		onActivated = function()
 			if not ctx.busy() then
-				Players.LocalPlayer:SetAttribute(POLISH_ATTRIBUTE, POLISHES[lookAt % #POLISHES + 1])
+				Players.LocalPlayer:SetAttribute(POLISH_ATTRIBUTE, POLISH_WALK[lookAt % #POLISH_WALK + 1])
 			end
 		end,
 	})
@@ -4514,24 +4540,10 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		swap.root.Position = UDim2.fromOffset(stageX, chipY)
 		chipY += m.swapH + 4
 	end
-	-- RIGHT: the right side's looks in turn, while the owner chooses.
-	local rightAt = table.find(TILES_LOOKS, look) or 1
-	local walk = Button.new(root, {
-		text = `RIGHT {rightAt}/{#TILES_LOOKS}`,
-		kind = "quiet",
-		width = m.swapW,
-		height = m.swapH,
-		style = Theme.type.label,
-		straight = true,
-		onActivated = function()
-			if not ctx.busy() then
-				Players.LocalPlayer:SetAttribute(TILES_ATTRIBUTE, TILES_LOOKS[rightAt % #TILES_LOOKS + 1])
-			end
-		end,
-	})
-	walk.root.Name = "SheetLook"
-	walk.root.Position = UDim2.fromOffset(stageX, chipY)
-	chipY += m.swapH + 4
+	-- (The right side's looks, TILES_LOOKS, had a RIGHT chip here until the
+	-- owner settled on the first, 2026-11-27: "for the right side - keep it
+	-- like it was ebfore but just polish it"; the attribute still reaches
+	-- them.)
 	if RunService:IsStudio() then
 		-- The owner's chip while the two lefts are kept.
 		local leftWalk = Button.new(root, {

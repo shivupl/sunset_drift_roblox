@@ -108,6 +108,7 @@ local UIKit = require(Client:WaitForChild("UIKit"))
 local TouchControls = require(Client:WaitForChild("TouchControls"))
 local CarCosmetics = require(Client:WaitForChild("CarCosmetics"))
 local Reveal = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("RevealPlayer"))
+local ItemPicture = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("ItemPicture"))
 local SpawnMenu = require(Client:WaitForChild("SpawnMenu"))
 local CarArt = require(Client:WaitForChild("CarPicker"):WaitForChild("Art"))
 local GarageView = require(script.Parent:WaitForChild("GarageView"))
@@ -555,6 +556,9 @@ local function entryOf(item: CosmeticsConfig.Item): Types.Entry
 		draw = function(tile: Frame)
 			drawItemTile(tile, item)
 		end,
+		-- A finish is laid on the paint the car shows; a thing with no colour
+		-- of its own (the factory's paint) takes the car's.
+		picture = ItemPicture.of(item, if cat == "finish" then shownPaint() else ConfigLoader.entry(carId).body.paint),
 	}
 end
 
@@ -1959,6 +1963,11 @@ function GaragePanel.start(remotes: Folder)
 		end
 	end)
 	player:GetAttributeChangedSignal("GaragePolish"):Connect(function()
+		if inside then
+			buildView(false)
+		end
+	end)
+	player:GetAttributeChangedSignal("GarageArt"):Connect(function()
 		if inside then
 			buildView(false)
 		end

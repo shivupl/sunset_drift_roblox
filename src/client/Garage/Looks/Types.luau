@@ -7,6 +7,8 @@
 -- choice and the talk with the server; a layout draws them and hands taps
 -- back.
 
+local ItemPicture = require(script.Parent.Parent.Parent:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("ItemPicture"))
+
 local Types = {}
 
 -- A category: the rail's, the dock's or the word list's. Its icon is a cell
@@ -34,6 +36,10 @@ export type Entry = {
 	-- (Parts.cards; the menu's CARS looks, 2026-10-12).
 	image: string?,
 	chip: string?,
+	-- Its picture the store's way (UI/Components/ItemPicture: a wet swatch,
+	-- the part itself), for a layout that shows it in place of `draw`; nil: a
+	-- thing with no such picture (a car, a plate, a sun strip).
+	picture: ItemPicture.Picture?,
 	-- Its rarity (a CaseConfig tier id), for a screen of the overhaul that
 	-- marks it (UI/Components/ItemCard); nil: none or work it out from key.
 	tier: string?,

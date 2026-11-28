@@ -56,6 +56,7 @@ local Theme = require(Shared:WaitForChild("UI"):WaitForChild("Theme"))
 local Make = require(Client:WaitForChild("UI"):WaitForChild("Make"))
 local Shelf = require(Client:WaitForChild("UI"):WaitForChild("Screens"):WaitForChild("StoreShelf"))
 local Reveal = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("RevealPlayer"))
+local ItemPicture = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("ItemPicture"))
 local CarPreview = require(Client:WaitForChild("UI"):WaitForChild("CarPreview"))
 
 local Today = {}
@@ -119,21 +120,8 @@ local CARD_WORDS: { [string]: string } = {
 	tyre = "TYRES",
 	flame = "FLAME",
 }
--- A drop's picture on its card ("stage"). `finish`: how wet the silver
--- swatch reads for a shiny (Glass) finish, plus `perReflectance` for each
--- unit of its reflectance, for the factory's and for a matte (CaseLook's
--- chip reads finishes the same way). `tip`, `flame`: a flame is the tip,
--- small in the picture's top corner, with its flame leaving the tip's
--- mouth (the tip's picture points down and right): the tip's box, the
--- flame's root, size and turn, as shares of the picture's square.
--- `glass`: a tint's pane is its film's colour lifted this far toward white,
--- since a limo's black would not show on the dusk.
-local PICTURE = {
-	finish = { shiny = 0.7, perReflectance = 2, factory = 0.45, matte = 0.08 },
-	tip = Rect.new(0, 0, 0.68, 0.57),
-	flame = { at = Vector2.new(0.46, 0.42), size = Vector2.new(0.95, 0.72), turn = 28 },
-	glass = 0.22,
-}
+-- (A drop's picture on its card, "stage", is ItemPicture's: the garage's
+-- cards show the same items the same way.)
 -- Which side of the car an opened drop is seen from (CarPreview).
 local REAR: { [string]: boolean } = { exhaust = true, flame = true, tail = true }
 
@@ -730,38 +718,11 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 	local function pictured(c: Shelf.Card, item: CosmeticsConfig.Item): Shelf.Card
 		local cat = item.category :: string
 		c.kind = CARD_WORDS[cat] or ""
-		if cat == "paint" then
-			c.swatch, c.gloss = item.color or SHELF_PAINT, 1
-		elseif cat == "finish" then
-			local k = PICTURE.finish
-			c.swatch = SHELF_PAINT
-			c.gloss = if item.material == Enum.Material.Glass then math.clamp(k.shiny + k.perReflectance * (item.reflectance or 0), 0, 1)
-				elseif CosmeticsConfig.isStock(item.id) then k.factory
-				else k.matte
-		elseif cat == "rims" then
-			c.object, c.tint = Make.art.objWheel, item.color
-		elseif cat == "tyre" then
-			c.object = Make.art.objTyre
-		elseif cat == "head" then
-			c.object, c.tint = Make.art.objHead, item.color
-		elseif cat == "tail" then
-			c.object, c.tint = Make.art.objTail, item.color
-		elseif cat == "exhaust" then
-			c.object, c.tint = Make.art.objTip, item.tipColor
-		elseif cat == "flame" then
-			local k = PICTURE.flame
-			c.object, c.box = Make.art.objTip, PICTURE.tip
-			c.over = {
-				image = Make.art.objFlame,
-				tint = item.flameColor or Theme.color.accent,
-				core = item.flameCore,
-				at = k.at,
-				size = k.size,
-				turn = k.turn,
-			}
-		elseif cat == "tint" then
-			c.object = Make.art.objGlass
-			c.tint = (item.glassColor or Theme.color.line):Lerp(Color3.new(1, 1, 1), PICTURE.glass)
+		-- The shelf's silver where a thing has no colour of its own.
+		local picture = ItemPicture.of(item, SHELF_PAINT)
+		if picture then
+			c.swatch, c.gloss = picture.swatch, picture.gloss
+			c.object, c.tint, c.box, c.over = picture.object, picture.tint, picture.box, picture.over
 		end
 		return c
 	end

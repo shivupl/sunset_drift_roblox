@@ -1474,6 +1474,44 @@ captured (`refs/current/emu/garage_right_rows3_1127.jpg`, `_balls`,
 parts' pages under the variants, a polish and a variant together beyond
 "plain", the owner's phone.
 
+**The right side settled, and its items shown the store's way (the same
+day).** The owner, of those variations: "for the right side - keep it like it
+was ebfore but just polish it - go through it tie up loose ends and for the
+images and whatnot for each of the items - do it like you did for the store
+item". So `GarageTiles` stays "cards" (the RIGHT chip is gone; the attribute
+still reaches the others), and:
+
+- **A card's picture is the store's** (`UI/Components/ItemPicture`, new: what
+  a cosmetic's picture is, `of`, and its drawing, `paint`, moved there out of
+  `Menu/Today` and `DropCard`, which now both go through it, so the store and
+  the garage cannot show one item two ways). A paint is the wet swatch in its
+  colour; a finish is that swatch in the paint the car shows, as wet as the
+  finish is; a rim, a tyre, a headlamp, a tail lamp, a tip and a tint's pane
+  are the part itself, tinted; a flame is the tip with its flame. A sun
+  strip, a plate and a car paint themselves as before. `GaragePanel` puts it
+  on each entry (`Types.Entry.picture`), `ItemCard` draws it when given
+  (`picture`), and the LocalPlayer attribute `GarageArt` = "flat" brings the
+  discs and dots back.
+- **Loose ends tied:** a picture's square is 0.98 of the art's room
+  (`PICTURE_SHARE`: at 1.08 a tyre's top touched its card's edge and a
+  swatch's foot ran under the picked card's name); the fade under the peeking
+  row takes the panel's own tone at that height (it was the panel's flat
+  colour and stood as a paler band over the foot); an item the car cannot
+  show is veiled (`PICTURE_VEIL`), since a picture is several images and has
+  no one transparency to fade.
+- **LOOK walks four**, not five: "gloss" lit the flat discs, which the
+  pictures replaced.
+- **Left as they are, noted:** a sub-tab is 25 px tall on the emulated phone
+  (the pins panel's own; "buywide" has it at 34); a rarity's mark stands on
+  the corner of a flame's picture.
+
+Checked on the emulator, every page of the panel
+(`refs/current/emu/garage_art_pages_1127.jpg`: the discs before, then COLOUR,
+FINISH, TINT, RIMS, TYRES, HEADLIGHTS, TAIL LIGHTS, TIPS, FLAMES), SUN STRIPS
+and PLATES unchanged, and the store's TODAY after the move (its swatches and
+rim as before). Not checked: an item the car cannot show (the veil), MY CARS
+in this run, the owner's phone.
+
 | Piece | What it is | On the emulated phone |
 |---|---|---|
 | MY CARS | one wide tile over the parts, its key and words in sand gold: it is no part of the car | 122 x 47 |

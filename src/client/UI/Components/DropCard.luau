@@ -29,6 +29,7 @@ local Make = require(UI:WaitForChild("Make"))
 local Motion = require(UI:WaitForChild("Motion"))
 local TierMark = require(script.Parent:WaitForChild("TierMark"))
 local ItemCard = require(script.Parent:WaitForChild("ItemCard"))
+local ItemPicture = require(script.Parent:WaitForChild("ItemPicture"))
 
 local DropCard = {}
 
@@ -36,7 +37,8 @@ local DropCard = {}
 -- its left middle: where that root stands in the picture's square and how
 -- large it is, as shares; how far it is turned (degrees, clockwise); and its
 -- two colours (the outer one, and a smaller copy at its root).
-export type Over = { image: string, tint: Color3, core: Color3?, at: Vector2, size: Vector2, turn: number }
+-- (ItemPicture's: what a thing's picture is, and its drawing, live there.)
+export type Over = ItemPicture.Over
 export type Props = {
 	width: number,
 	height: number,
@@ -150,43 +152,15 @@ function DropCard.new(parent: Instance?, props: Props): ItemCard.Card
 	art.AnchorPoint = Vector2.new(0.5, 0.5)
 	art.Position = UDim2.fromOffset(w / 2, artY + artH / 2)
 	art.Size = UDim2.fromOffset(side, side)
-	local function layer(name: string, image: string, color: Color3?, alpha: number?): ImageLabel
-		local l = Make.image(art, name, image, color, alpha)
-		l.Size = UDim2.fromScale(1, 1)
-		l.ScaleType = Enum.ScaleType.Fit
-		return l
-	end
-	local swatch, object = props.swatch, props.object
-	if swatch then
-		layer("Base", Make.art.swatchBase, swatch)
-		layer("Shade", Make.art.swatchLo, Color3.new(0, 0, 0))
-		layer("Wet", Make.art.swatchHi, Color3.new(1, 1, 1), 1 - math.clamp(props.gloss or 1, 0, 1))
-	elseif object then
-		local o = layer("Object", object, props.tint)
-		local box = props.box
-		if box then
-			o.Position = UDim2.fromScale(box.Min.X, box.Min.Y)
-			o.Size = UDim2.fromScale(box.Width, box.Height)
-		end
-		local over = props.over
-		if over then
-			-- (A GuiObject turns about its middle: the middle is placed so
-			-- the picture's root stays where `at` says.)
-			local turn = math.rad(over.turn)
-			local function flame(name: string, color: Color3, grow: number)
-				local f = Make.image(art, name, over.image, color)
-				f.ScaleType = Enum.ScaleType.Stretch
-				f.AnchorPoint = Vector2.new(0.5, 0.5)
-				local fw, fh = over.size.X * grow, over.size.Y * grow
-				f.Position = UDim2.fromScale(over.at.X + fw / 2 * math.cos(turn), over.at.Y + fw / 2 * math.sin(turn))
-				f.Size = UDim2.fromScale(fw, fh)
-				f.Rotation = over.turn
-			end
-			flame("Over", over.tint, 1)
-			if over.core then
-				flame("Core", over.core, 0.6)
-			end
-		end
+	if props.swatch or props.object then
+		ItemPicture.paint(art, {
+			swatch = props.swatch,
+			gloss = props.gloss,
+			object = props.object,
+			tint = props.tint,
+			box = props.box,
+			over = props.over,
+		})
 	elseif props.draw then
 		local tile = Make.frame(art, "Tile", Color3.new(1, 1, 1), 0)
 		tile.AnchorPoint = Vector2.new(0.5, 0.5)

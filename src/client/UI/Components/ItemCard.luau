@@ -13,6 +13,7 @@ local UI = script.Parent.Parent
 local Make = require(UI:WaitForChild("Make"))
 local Motion = require(UI:WaitForChild("Motion"))
 local TierMark = require(script.Parent:WaitForChild("TierMark"))
+local ItemPicture = require(script.Parent:WaitForChild("ItemPicture"))
 
 local ItemCard = {}
 
@@ -52,6 +53,11 @@ export type Props = {
 	-- Its outline runs from sand gold along the top to the plain hairline
 	-- (the store's TODAY, concept store_today_push_H).
 	rim: boolean?,
+	-- Its picture the store's way (ItemPicture: a wet swatch of a colour, the
+	-- part itself), in place of `draw` (the garage's "tiles" frame; the
+	-- owner, 2026-11-27: "for the images and whatnot for each of the items -
+	-- do it like you did for the store item").
+	picture: ItemPicture.Picture?,
 	-- A colour as a swatch and nothing else (the garage's "tiles" frame,
 	-- concept garage11 F; the owner, 2026-11-27: "implement the right side
 	-- like this"): no name, the picture fills the card down to its foot,
@@ -73,6 +79,13 @@ export type Card = {
 -- its swatch, its price's size (16 did not fit "10,000" beside its coin in a
 -- card three across on a phone) and its tick's.
 local BARE = { foot = 0.3, inset = 4, price = 14, tick = 18 }
+-- A picture's square (Props.picture) as a share of the art's height (at
+-- 1.08 a tyre's top touched the card's edge and a swatch's foot ran under
+-- the picked card's name: the emulator, 2026-11-27); and the veil over it
+-- while its item is off (the card's own colour, this see-through: a picture
+-- is several images and has no one transparency to fade).
+local PICTURE_SHARE = 0.98
+local PICTURE_VEIL = 0.45
 
 function ItemCard.new(parent: Instance?, props: Props): Card
 	local w, h = props.width, props.height
@@ -110,6 +123,7 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 	glow.Position = UDim2.new(0.5, 0, 0, artH / 2)
 	glow.Size = UDim2.fromOffset(w * 1.5, artH * 1.7)
 
+	local veil: Frame? = nil
 	local tile = Make.frame(root, "Tile", Color3.new(1, 1, 1), 0)
 	tile.AnchorPoint = Vector2.new(0.5, 0.5)
 	tile.Position = UDim2.new(0.5, 0, 0, artH / 2)
@@ -121,6 +135,19 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 		local photo = Make.image(tile, "Photo", props.image)
 		photo.Size = UDim2.fromScale(1, 1)
 		photo.ScaleType = Enum.ScaleType.Fit
+	elseif props.picture then
+		-- A square as tall as the art's room (a hand's breadth off the card's
+		-- sides), bare: the picture is its own shape.
+		tile.BackgroundTransparency = 1
+		tile.ClipsDescendants = false
+		local s = math.floor(math.min(artH * PICTURE_SHARE, w - 8))
+		tile.Size = UDim2.fromOffset(s, s)
+		ItemPicture.paint(tile, props.picture)
+		local off = Make.frame(tile, "Veil", Theme.color.panelHi, PICTURE_VEIL)
+		off.Size = UDim2.fromScale(1, 1)
+		off.ZIndex = 2
+		off.Visible = false
+		veil = off
 	elseif props.stroke then
 		tile.BackgroundTransparency = 1
 		local s = math.floor(math.min(artH * 0.92, w - 12))
@@ -241,7 +268,10 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 		word.TextColor3 = if kind == "yours" then Theme.color.owned elseif kind == "note" then Theme.color.textDim else Theme.color.gold
 		star.Visible = s.starred == true
 		local fade = if s.disabled then Theme.alpha.off else 0
-		tile.BackgroundTransparency = if props.image or props.stroke then 1 else fade
+		tile.BackgroundTransparency = if props.image or props.stroke or props.picture then 1 else fade
+		if veil then
+			veil.Visible = s.disabled
+		end
 		name.TextTransparency = fade
 		word.TextTransparency = fade
 	end
