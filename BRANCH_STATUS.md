@@ -12,6 +12,34 @@ merged into `main` and deleted on 2026-09-27.
 `plates-dubai` (Dubai, Abu Dhabi and Kuwait plate styles; the Kamri's grille badge spot filled; Kamri and
 Lekzas front plates on the bumper) was merged into `main` and deleted on 2026-09-27.
 
+**`drive-rework` (2026-11-27, branched from `ui-sunset`'s head of that day; local, not pushed or merged):
+the driving, reworked.** The owner, setting the UI aside for a while: "make a new short term branch on top
+of this - i want to rework the driving". Short-lived: it carries all of `ui-sunset` (so `store`,
+`ui-polish` and `monetization` under it) and is meant to go back into it. Nothing is on it yet; the brief
+for the rework is the owner's to give. The drive as it stands is the arcade one (`CarConfig.arcade`,
+`VehicleSim/Arcade.luau`; TUNING.md).
+
+**Where `ui-sunset` stands, 2026-11-27 (the owner: "take note of all these UI changes and ill come back to
+them in a bit").** All of it is local and unpushed. What is settled, and what waits for the owner:
+- **A phone's garage** is `GarageFrame` "tiles": two thumbs' grid of tiles at the left and the pins frame's
+  panel at the right, each made from that frame's own code, the panel's cards showing every item the
+  store's way (`UI/Components/ItemPicture`, shared with the store's drops). UI_SYSTEM.md "A phone's garage
+  as tiles and an opened sheet" has the whole day's turns. **Waiting:** which polish of the left tiles
+  stays (`GaragePolish` "plain" / "rim" / "gold" / "glass", walked by the LOOK chip over the car); then make
+  it the default and take the LOOK chip and the Studio LEFT chip away. The owner's phone has not seen the
+  item pictures or the card-corner fix. A sub-tab is 25 px tall there, left alone on purpose. Kept behind
+  attributes, not wanted now: `GarageRail` "wide", `GarageTiles` "opened" / "rows3" / "balls" / "buywide",
+  `GarageArt` "flat", and the five older frames behind LAYOUT.
+- **The driving screen's top row** has STORE and GARAGE as two tiles in a column under Roblox's button,
+  eight looks on the ROW chip (`TopRow`; UI_SYSTEM.md "The left column's tiles"). **Waiting:** which look
+  stays; then make it the default and take the ROW chip away. Not seen: a store pop-out under the column
+  (`Popouts` was moved to clear it).
+- **Concept rounds closed without a build:** garage8, garage9, garage10 (layouts), garage12 (finishes: "too
+  agressive ... just a polish"). The owner's word that day, kept in memory: polish a settled screen as small
+  variations in the game, not as generated pictures.
+- **Before launch:** `CaseConfig.unlimited = false`.
+- The references page with every round and every built capture: claude.ai/artifact/XUKJTd83XEf3V3WZ8NWCxv.
+
 **`ui-sunset` (2026-11-11, branched from `store` at `53ad962`; local, not pushed or merged): the UI
 overhaul, phase 1 only.** The owner's brief: "Overhaul the game's entire UI so it looks premium, smooth
 and cohesive, like a top mobile racing game, in our own 'Sunset hajwala' style", in four phases with a
