@@ -52,6 +52,12 @@ export type Props = {
 	-- Its outline runs from sand gold along the top to the plain hairline
 	-- (the store's TODAY, concept store_today_push_H).
 	rim: boolean?,
+	-- A colour as a swatch and nothing else (the garage's "tiles" frame,
+	-- concept garage11 F; the owner, 2026-11-27: "implement the right side
+	-- like this"): no name, the picture fills the card down to its foot,
+	-- which carries the price alone, or a tick alone on what is yours; the
+	-- picked one's edge is the light block's colour.
+	bare: boolean?,
 }
 export type Card = {
 	root: Frame,
@@ -63,10 +69,17 @@ export type Card = {
 	focus: (on: boolean) -> (),
 }
 
+-- A bare card (Props.bare): its foot's share of the card, the margin round
+-- its swatch, its price's size (16 did not fit "10,000" beside its coin in a
+-- card three across on a phone) and its tick's.
+local BARE = { foot = 0.3, inset = 4, price = 14, tick = 18 }
+
 function ItemCard.new(parent: Instance?, props: Props): Card
 	local w, h = props.width, props.height
-	local footH = math.floor(h * 0.2)
-	local nameH = math.floor(h * 0.2)
+	local bare = props.bare == true
+	-- A bare card's foot is taller: a coin and a price must read in it alone.
+	local footH = math.floor(h * (if bare then BARE.foot else 0.2))
+	local nameH = if bare then 0 else math.floor(h * 0.2)
 	local artH = h - footH - nameH
 
 	local root = Make.frame(parent, "Card", Theme.color.panelHi, 0)
@@ -92,6 +105,7 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 	-- The rarity's glow behind the picture (the spec §10.3).
 	local tierColor = if props.tier then TierMark.color(props.tier) else Theme.color.line
 	local glow = Make.image(root, "Glow", Make.art.spot, tierColor, if props.tier then 0.45 else 0.8)
+	glow.Visible = not bare
 	glow.AnchorPoint = Vector2.new(0.5, 0.5)
 	glow.Position = UDim2.new(0.5, 0, 0, artH / 2)
 	glow.Size = UDim2.fromOffset(w * 1.5, artH * 1.7)
@@ -115,9 +129,14 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 		swatch.Size = UDim2.fromScale(1, 1)
 		swatch.ScaleType = Enum.ScaleType.Fit
 	else
-		tile.Size = if props.big then UDim2.fromOffset(w - 12, artH - 8)
+		tile.Size = if bare then UDim2.fromOffset(w - 2 * BARE.inset, artH - BARE.inset)
+			elseif props.big then UDim2.fromOffset(w - 12, artH - 8)
 			elseif props.wide then UDim2.fromOffset(math.min(w - 14, math.floor(side * 1.7)), math.floor(side * 0.62))
 			else UDim2.fromOffset(side, side)
+		if bare then
+			-- From the card's top edge, the same margin as at its sides.
+			tile.Position = UDim2.new(0.5, 0, 0, BARE.inset + (artH - BARE.inset) / 2)
+		end
 		Make.corner(tile, if props.round then Theme.radius.pill else Theme.radius.sm)
 		Make.stroke(tile, Color3.new(1, 1, 1), Theme.stroke.hair, 0.75)
 		local ok, err = pcall(function(): any
@@ -127,11 +146,12 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 		if not ok then
 			warn(`[ItemCard] drawing {props.name}: {err}`)
 		end
-		if props.round then
-			-- What the item drew inside takes the ball's corners.
+		if props.round or bare then
+			-- What the item drew inside takes the ball's corners (a bare
+			-- card's swatch: its tile's).
 			for _, c in tile:GetChildren() do
 				if c:IsA("Frame") and not c:FindFirstChildOfClass("UICorner") then
-					Make.corner(c, Theme.radius.pill)
+					Make.corner(c, if props.round then Theme.radius.pill else Theme.radius.sm)
 				end
 			end
 		end
@@ -153,6 +173,7 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 	local strip = Make.frame(root, "Name", Theme.color.text, 1)
 	strip.Position = UDim2.fromOffset(0, artH)
 	strip.Size = UDim2.fromOffset(w, nameH)
+	strip.Visible = not bare
 	local name = Make.text(strip, "Text", props.name, Theme.type.label)
 	-- One line: no taller than a line of its largest size, so a long name
 	-- shrinks instead of wrapping onto a second (a tall card's strip had
@@ -168,7 +189,7 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 	cap.Parent = name
 
 	-- The line under it.
-	local foot = Make.frame(root, "Foot", Theme.color.ground, 0.35)
+	local foot = Make.frame(root, "Foot", Theme.color.ground, if bare then 1 else 0.35)
 	foot.Position = UDim2.fromOffset(0, artH + nameH)
 	foot.Size = UDim2.fromOffset(w, footH)
 	local row = Make.frame(foot, "Row")
@@ -197,7 +218,10 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 		local picked = s.picked
 		strip.BackgroundTransparency = if picked then 0 else 1
 		name.TextColor3 = if picked then Theme.color.ink else Theme.color.text
-		edge.Color = if focused then Theme.color.text elseif picked then Theme.color.gold elseif rim then Color3.new(1, 1, 1) else Theme.color.line
+		edge.Color = if focused then Theme.color.text
+			elseif picked then (if bare then Theme.color.text else Theme.color.gold)
+			elseif rim then Color3.new(1, 1, 1)
+			else Theme.color.line
 		edge.Thickness = if picked or focused then Theme.stroke.picked else Theme.stroke.hair
 		edge.Transparency = if picked or focused then 0 else 0.2
 		if rim then
@@ -206,9 +230,11 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 		local kind = s.wordKind
 		foot.Visible = kind ~= "none"
 		coin.Visible = kind == "price"
-		word.Text = if kind == "yours" then `✓ {s.word}` else s.word
+		word.Text = if kind == "yours" then (if bare then "✓" else `✓ {s.word}`) else s.word
 		word.FontFace = if kind == "price" or kind == "other" then Theme.type.number.font else Theme.type.small.font
-		word.TextSize = if kind == "price" or kind == "other" then Theme.type.number.size else Theme.type.small.size
+		word.TextSize = if bare then (if kind == "yours" then BARE.tick else BARE.price)
+			elseif kind == "price" or kind == "other" then Theme.type.number.size
+			else Theme.type.small.size
 		word.TextColor3 = if kind == "yours" then Theme.color.owned elseif kind == "note" then Theme.color.textDim else Theme.color.gold
 		star.Visible = s.starred == true
 		local fade = if s.disabled then Theme.alpha.off else 0

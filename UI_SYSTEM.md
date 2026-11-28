@@ -1383,6 +1383,61 @@ frames, a PC's and a phone's two (`GaragePanel.layout`):
   phone (724 x 354): the panel 259 wide, a card 74 x 105, a rail tile 48 x
   48, REV and the action 39 tall.
 
+**A phone's garage as tiles and an opened sheet (2026-11-27).** The owner had
+the "two thumbs" frame on their phone and asked for "better variations of
+this" in the style of the garage10 pictures; of the eight the garage11 round
+drew over a capture of that frame (`tools/concepts/make_garage11_jobs.py`,
+whose docstring holds what two thumbs measured): "implement the right side
+like this [F, the opened sheet]: left like this [A, tidied tiles]". It is
+`Garage.tiles` (`buildTiles`, measures in `TILES`), the first of
+`GarageFrame`'s values since, so what an unset attribute gives a phone; the
+five frames before it stay behind LAYOUT.
+
+| Piece | What it is | On the emulated phone |
+|---|---|---|
+| MY CARS | one wide tile over the parts, its key and words in sand gold: it is no part of the car | 122 x 47 |
+| A part's tile | an icon over its word, a sand-gold hairline (`TILES.edge`); the picked one a light block | 59 x 87, two across, three rows (the rail 122 x 319) |
+| The sheet | two thumbs' panel, all but solid (`TILES.sheet`) | 190 x 319 |
+| Its head | a light block: the part small over the kind large (PAINT over COLOUR) and a ‹ | 178 x 40 |
+| A colour | `ItemCard`'s `bare`: the swatch, and under it the price alone, or a tick alone on what is yours; the picked one's edge is the light block's colour | 52 x 57, three across beside the bar, three rows and a third in sight (of 26 paints) |
+| Anything else | a card that keeps its name, two across (a banner or a car: one) | 81 x 85, two rows and a third in sight |
+| The action | the sheet's whole foot, straight: BUY, the coin, the price | 178 x 48 |
+| REV | where it stood | 92 x 40 at 197, 283 |
+
+Two thumbs measured, the same day: a sub-tab 57 x 25, a paint's row 180 x 37
+with seven in sight, the action 240 px from the row it acted on. Corners are
+`TILES.corner` (6): the concepts' are nearly square, and the theme's 10 read
+as pills beside them in a close-up.
+
+- **The head folds the sheet.** The concept's ‹ has to go somewhere: a tap on
+  the head puts the part's kinds in the cards' place, a row each (COLOUR,
+  FINISH, TINT), under the part's name as a plain heading; a tap on a row
+  opens it again. A part with one kind has its name on the head, no ‹, and
+  nothing to fold. Another part always arrives opened. The fold lives in the
+  frame (`folded`), since the panel fills nothing when the kind showing is
+  tapped again.
+- **Only a colour is bare** (`TILES_BARE`: the `paint` slot). A rim or a lamp
+  is drawn as a dot of its colour and a finish as a fall of the car's paint:
+  without their names they say nothing, so they keep the named card.
+- **That the cards scroll** is the pins frame's pick: a row peeking (a third
+  of one, `TILES.peek`) beside a gold bar. The concept drew three whole rows
+  and no sign of the other seventeen paints.
+- **Off the concepts, on purpose:** LAYOUT, which neither picture has, is a
+  quiet block at the stage's head, as the sheets frame has it, while a phone
+  keeps its other frames. REV stands where it stood beside two thumbs'
+  action, which is where the concepts were drawn over it. The pictures' tile
+  icons are the model's drawings; the tiles keep the game's own sheet
+  (`Make.art.garageIcons`).
+- **Checked** on the emulated phone (captures `refs/current/emu/
+  garage_tiles_buy_1127.jpg`, `garage_tiles_folded_1127.jpg`,
+  `garage_tiles_wheels_1127.jpg`; the frame before it,
+  `garage_thumbs_1127.jpg`): a paint tapped and BUY with its price; the head
+  folding to COLOUR, FINISH, TINT and FINISH opening; WHEELS (RIMS and TYRES
+  behind its head), PLATES with SHOP PLATES over its one card, MY CARS with
+  DRIVE THIS; a close-up of both columns beside the concepts' crops.
+  **Not checked:** a buy carried through, the owner's own phone, a narrower
+  phone, a right-to-left language, the LAYOUT walk through the other five.
+
 **A phone's garage as two sheets (2026-11-20).** The owner, of the pins
 frame brought to life (garage6): "i mean they look better but i am talking
 full redo type for a 2 thumb layout"; then, of two of the five redesigns that

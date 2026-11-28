@@ -64,6 +64,9 @@ GarageConfig.layoutOffset = {
 	-- right (162 against 240 of 844), so the middle of what is left is a
 	-- twentieth of the screen left of its centre.
 	sunsetThumbs = -0.05,
+	-- A phone's "tiles" (`tiles`, 2026-11-27, concepts garage11 A and F): two
+	-- thumbs' columns at two thumbs' widths, so the car stands where it did.
+	sunsetTiles = -0.05,
 	-- A phone's "pins" (`pins`, 2026-11-19, concept garage_k_pins_on_car):
 	-- only the items' panel stands at a side (the right), and the categories
 	-- are pinned round the car, so the car sits where the concept's does: its

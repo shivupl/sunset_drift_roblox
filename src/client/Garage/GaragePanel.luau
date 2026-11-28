@@ -1410,10 +1410,15 @@ end
 -- garage_D) and the PC's row. Since 2026-11-19 a phone's first is "pins"
 -- (the owner, of concept garage_k_pins_on_car: "build this one"): the
 -- categories pinned to the car, the items in one panel on the right; the
--- three before it stay behind LAYOUT. The choice is the LocalPlayer attribute
--- GarageFrame (one of FRAMES; anything else is the first), for the session.
+-- three before it stay behind LAYOUT. Since 2026-11-27 a phone's first is
+-- "tiles" (the owner, of the garage11 round, which redrew two thumbs as they
+-- had it on their phone: "implement the right side like this [F]: left like
+-- this [A]"): two thumbs' bones with MY CARS wide over the parts' tiles and
+-- the items in one opened sheet that holds the action. The choice is the
+-- LocalPlayer attribute GarageFrame (one of FRAMES; anything else is the
+-- first), for the session.
 local FRAME_ATTRIBUTE = "GarageFrame"
-local FRAMES = { "sheets", "pins", "thumbs", "side", "row" }
+local FRAMES = { "tiles", "sheets", "pins", "thumbs", "side", "row" }
 local function frame(): string
 	local f = player:GetAttribute(FRAME_ATTRIBUTE)
 	return if typeof(f) == "string" and table.find(FRAMES, f) then f else FRAMES[1]
@@ -1421,7 +1426,9 @@ end
 local function layout(): Types.Layout
 	if UIKit.isTouch() then
 		local f = frame()
-		if f == "sheets" then
+		if f == "tiles" then
+			return GarageScreen.tiles
+		elseif f == "sheets" then
 			return GarageScreen.sheets
 		elseif f == "pins" then
 			return GarageScreen.pins
