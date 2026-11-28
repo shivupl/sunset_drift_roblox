@@ -1393,6 +1393,25 @@ like this [F, the opened sheet]: left like this [A, tidied tiles]". It is
 `GarageFrame`'s values since, so what an unset attribute gives a phone; the
 five frames before it stay behind LAYOUT.
 
+**Its right side is the pins frame's panel (the same day).** The owner, of
+the opened sheet as built, with a picture of the pins frame on their phone:
+"actually make the right side like this exactly". So the frame's right side
+is one of two, the LocalPlayer attribute `GarageTiles`:
+
+| `GarageTiles` | The right side | On the emulated phone |
+|---|---|---|
+| unset or "cards" | the pins frame's panel: sub-tabs across its head, cards two across with their names, a third row peeking beside a gold bar (`GarageScroll`), and its foot, what is showing and its price beside the leaning action (`tilesCards`) | panel 204 x 319, a card 89 x 88, the action 104 x 42 |
+| "opened" | the sheet of concept F, built first (`tilesOpened`): the table and the notes below describe it | panel 190 x 319 |
+
+`tilesCards` is `buildPins`' own panel code and reads its measures from
+`PINS`, so it is that panel and not a likeness of it; a change to one is owed
+to the other. The left (MY CARS wide over the parts' tiles) and the middle are
+the same under both. In Studio a SHEET chip under LAYOUT walks the two.
+Checked on the emulator: a paint tapped and BUY in the foot
+(`refs/current/emu/garage_tiles_cards_1127.jpg`), and the chip there and back.
+Not checked under "cards": the other parts' pages, which are the pins
+frame's own.
+
 | Piece | What it is | On the emulated phone |
 |---|---|---|
 | MY CARS | one wide tile over the parts, its key and words in sand gold: it is no part of the car | 122 x 47 |
