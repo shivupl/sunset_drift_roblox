@@ -47,7 +47,8 @@
 --   * The angle opens while the slide is held. It lands at angleStartShare
 --     of driftAngleDeg and opens to all of it over angleBuildSeconds, so a
 --     held slide is still moving (a flat trace reads as a limit stop) and a
---     quick left-right stays shallow.
+--     quick left-right stays shallow. A swing across lands shallower still
+--     (flickDipShare, fading over flickBuildSeconds).
 --   * It starts sooner: the wheel thrown past slideAtSteer lets the tyres
 --     go at once (and steerAsk, slideFromSteer, slideStartDeg are keener);
 --     and it settles sooner (angleResponseSeconds, driftYawResponseSeconds).
@@ -92,6 +93,8 @@ export type Config = {
 	spinRateDegPerSec: number,
 	angleStartShare: number,
 	angleBuildSeconds: number,
+	flickDipShare: number,
+	flickBuildSeconds: number,
 	lineG: number,
 	lineFullDeg: number,
 	lineForgetSeconds: number,
@@ -118,6 +121,8 @@ export type State = {
 	held: number, -- -1..1: how long the car has been sliding, and which way (+ = nose right), eased over angleBuildSeconds
 	bend: number, -- deg, + = right: how far the path has lately turned (forgets over lineForgetSeconds)
 	lastCourse: number?, -- the way the car was travelling a step ago, while moving
+	cross: number, -- 1 as a slide swings through straight from a held slide the other way, then fading over flickBuildSeconds
+	lastSide: number, -- which side the nose was out on a step ago (-1, 0, 1)
 }
 
 export type Input = {
@@ -148,7 +153,7 @@ export type Output = {
 }
 
 function Arcade.new(): State
-	return { grip = 1, drifting = false, held = 0, bend = 0 }
+	return { grip = 1, drifting = false, held = 0, bend = 0, cross = 0, lastSide = 0 }
 end
 
 local function lerp(a: number, b: number, t: number): number
@@ -289,9 +294,27 @@ function Arcade.step(cfg: Config, state: State, inp: Input): Output
 	-- slide landed at 34 of its 42 degrees already). A swing across starts
 	-- from the other side's hold, so it lands shallow and opens again.
 	local side = math.clamp(nose / math.max(cfg.driftAngleDeg * cfg.angleStartShare, 1), -1, 1) * loose
+	-- A swing across lands shallower still. In the clips a slide out of
+	-- straight is at 25 degrees a quarter of a second after the nose goes,
+	-- but one that has just swung through straight from the other side
+	-- takes 0.45 to 0.6 s to reach 25 (the car's swing being caught), and
+	-- is at 40 a second on. So as the nose crosses straight out of a held
+	-- slide the angle drops by flickDipShare of driftAngleDeg, and that
+	-- fades over flickBuildSeconds. 0 = a swing lands as a slide does.
+	local nowSide = if nose > 0.5 then 1 elseif nose < -0.5 then -1 else state.lastSide
+	if nowSide ~= state.lastSide then
+		if state.lastSide ~= 0 and state.held * nowSide < 0 then
+			state.cross = math.clamp(math.abs(state.held), 0, 1) * loose
+		end
+		state.lastSide = nowSide
+	end
+	if grip > 0.9 and slideAngle < 0.5 then
+		state.lastSide = 0
+	end
+	state.cross *= math.exp(-dt / math.max(cfg.flickBuildSeconds, 1e-3))
 	state.held += (side - state.held) * (1 - math.exp(-dt / math.max(cfg.angleBuildSeconds, 1e-3)))
 	local build = math.clamp(state.held * (if steer >= 0 then 1 else -1), 0, 1)
-	local open = lerp(math.clamp(cfg.angleStartShare, 0, 1), 1, build)
+	local open = math.max(lerp(math.clamp(cfg.angleStartShare, 0, 1), 1, build) - cfg.flickDipShare * state.cross, 0.1)
 	local wantNose = steer * cfg.driftAngleDeg * open * lerp(cfg.liftAngleScale, 1, math.clamp(inp.throttle, 0, 1))
 	local err = wrap(wantNose - nose)
 	-- Far round and still turning: finish the turn the way it is going

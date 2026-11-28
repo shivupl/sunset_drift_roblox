@@ -1845,9 +1845,21 @@ local config = {
 		-- It lands at angleStartShare of that and opens to all of it over
 		-- angleBuildSeconds of sliding that way: in the clips a swing lands
 		-- near 25 and is at 40 half a second on. 1 = the angle is there at
-		-- once and sits (a flat trace).
-		angleStartShare = 0.55,
-		angleBuildSeconds = 0.35,
+		-- once and sits (a flat trace). Two slides out of straight read off
+		-- the clips at 15 frames a second, from when the nose starts to go:
+		-- 26 degrees at 0.3 s, 32 at 0.45 s, 36 at 0.7 s, 39 at 1.0 s (the
+		-- two averaged); 0.55 and 0.35 s gave 23, 29, 35, 39.
+		angleStartShare = 0.62,
+		angleBuildSeconds = 0.3,
+		-- A swing through straight from a held slide lands shallower by this
+		-- share of driftAngleDeg, fading over flickBuildSeconds. Two swings
+		-- read off the clips, from the frame the car is straight: 15 degrees
+		-- at 0.3 to 0.36 s, 25 at 0.45 and 0.66 s, 40 at 0.95 s (one of them;
+		-- the other was at 30 at 0.9 s). Without it: 25 at 0.29 s. With it,
+		-- on the car: 15 at 0.2 s, 17 at 0.32 s, 23 at 0.52 s, 30 at 0.72 s,
+		-- 35 at 0.9 s, 40 at 1.3 s.
+		flickDipShare = 0.55,
+		flickBuildSeconds = 0.35,
 		-- Off the gas the angle tightens to this share of it; on the gas it
 		-- opens back out. Lower = the pedal matters more.
 		liftAngleScale = 0.7,
@@ -1855,10 +1867,12 @@ local config = {
 		-- twitchier, longer is lazier and more swingy.
 		angleResponseSeconds = 0.16,
 		-- The swing's pace: sliding, the nose closes on its angle no faster
-		-- than this, so across is one even sweep (the clips: 55 degrees in
-		-- 0.65 s, 40 back to straight in 0.4 s). 0 = no pace, the angle is
-		-- chased as hard as angleResponseSeconds asks.
-		swingRateDegPerSec = 140,
+		-- than this, so across is one even sweep (the clips: 25 to 30 degrees
+		-- to straight in 0.25 to 0.3 s, 40 to straight in 0.4 to 0.45 s). 0 =
+		-- no pace, the angle is chased as hard as angleResponseSeconds asks.
+		-- (140 first: read off a recording the same way as the clips, 40 to
+		-- straight took 0.35 s.)
+		swingRateDegPerSec = 125,
 		-- ...and a spin's: past finishTurnFromDeg, where a let-go finishes
 		-- the turn, the nose comes round at up to this instead (the tune
 		-- before had no pace and its spins peaked at 370).
@@ -1909,8 +1923,14 @@ local config = {
 		-- way it was going rather than unwinding it (a 360, not a 180 back).
 		finishTurnFromDeg = 110,
 		-- Speed a slide bleeds sideways, in g at 90 degrees. 0.08 let a held
-		-- 52 degree slide on 0.8 gas gain 14 km/h, which reads as ice.
-		driftDragG = 0.3,
+		-- 52 degree slide on 0.8 gas gain 14 km/h, which reads as ice. The
+		-- clips' dash, read three times a second: a slide on the gas gains 0
+		-- to 7 km/h a second against 12 to 20 on a straight, one off it loses
+		-- 8 to 13, and the car stays between 155 and 180 km/h. At 0.3 a 38
+		-- degree slide on full gas gained 10 to 12 km/h a second on the Kamri
+		-- (20 on a straight) and a weave ran from 150 to 240 km/h in eight
+		-- seconds.
+		driftDragG = 0.5,
 		-- The most the engine and the brakes put down, in g.
 		launchG = 0.95,
 		brakeG = 1.1,

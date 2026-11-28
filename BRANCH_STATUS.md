@@ -23,7 +23,12 @@ pace, an angle that opens while held, the thrown wheel letting go at once, and a
 weave in its lane; the camera stays put and looks down the road in a slide): slides that land near
 25 degrees and open to 40, across in two thirds of a second, straight in 0.4 s, six even swings
 within 3 m of their lane where the tune before went 68 m. TUNING.md "arcade" has the clips' timings
-and the measured tables. Feels on I and the phone's DRIFT tab: Weave (main), Weave Carve, Weave Wild,
+and the measured tables. Then, asked to "test it to make sure it drives exactly like the videos - if
+not - rework it", the same manoeuvres were driven with real touch input, recorded and read the clips'
+way, frame by frame: the slide in and the return already matched; a swing across landed too soon
+(now shallower, `flickDipShare`), the swing was a touch quick (`swingRateDegPerSec` 125) and a slide
+cost too little speed against the clips' dash (`driftDragG` 0.5). TUNING.md "Tested against the
+clips" has the side-by-side numbers and what still differs. Feels on I and the phone's DRIFT tab: Weave (main), Weave Carve, Weave Wild,
 then the tune before it as Hajwala with Wide, Snappy and Old tyres as they were. Waiting on the
 owner's drive of it: which feel stays, and the knobs TUNING.md names (`driftAngleDeg`,
 `swingRateDegPerSec`, `lineG`). Not done: any traffic to cut through (the clips' other half), a

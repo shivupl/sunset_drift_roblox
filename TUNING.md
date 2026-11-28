@@ -83,7 +83,7 @@ The owner, with three clips of a sim car cutting through highway traffic (`ig_vi
 
 | In the clips | Measured |
 |---|---|
-| Speed | 140 to 165 km/h on the dash, 5th gear, never dropping in a slide |
+| Speed | 155 to 180 km/h through clip 2 and 148 to 201 through clip 4, 5th gear (the rig's dash, read three times a second). A slide on the gas gains 0 to 7 km/h a second, one off it loses 8 to 13 (21 with the brakes), a straight gains 12 to 20. (First written here as "never dropping in a slide", from three frames: wrong.) |
 | A slide | 25 to 40 degrees, held 1 to 2 s a side |
 | Out of straight | 25 degrees 0.35 to 0.4 s after the nose starts to go |
 | Across | 30 degrees one way, straight 0.3 s later, 25 the other way 0.35 s after that |
@@ -92,16 +92,56 @@ The owner, with three clips of a sim car cutting through highway traffic (`ig_vi
 | The path | runs on down its lane: it passes a truck a lane away at 40 degrees for 1.5 s without closing on it, and stays within a lane or two for a whole clip |
 | The camera | behind the car along the way it is going: the road stays put and the car turns in the frame |
 
+### Tested against the clips (2026-11-27, second pass)
+
+The owner, after the first pass: "test it to make sure it drives exactly like the videos - if not - rework it". The test: the same manoeuvres driven on the emulated phone with real input (the gas held on W, the steer arrows held by touch), recorded, and read the same way as the clips, at 15 frames a second with both lined up on the frame the nose passes 5 degrees (a slide's first few degrees cannot be seen in either, so "from when it starts" reads late by about 0.07 s; the first pass compared the game's true start with the clips' seen one and came out 3 degrees slow when it was not). The game's numbers are its real nose angle off the path at those moments. Clip angles are read off the car's outline, good to about 5 degrees. (A sheet of matched frames went to the owner with the hand-over; it is not in the repo, being frames of someone else's clips.)
+
+| Into a slide, after the nose passes 5° | Clip 4, 2.6 s | Clip 4, 7.1 s | Game |
+|---|---|---|---|
+| 0.1 s | 14° | 12° | 17° |
+| 0.2 s | 25° | 20° | 25° |
+| 0.3 s | 32° | 26° | 30° |
+| 0.4 s | 35° | 30° | 33° |
+| 0.5 s | 38° | 31° | 35° |
+| 0.7 s | 40° | 33° | 38° |
+| 0.9 to 1.1 s | 40° | 34° to 38° | 40° |
+
+| Back to straight | Clips (three) | Game |
+|---|---|---|
+| 40° to 5° | 0.36 s | 0.4 s |
+| 40° to straight | 0.40 to 0.45 s | 0.45 to 0.5 s, then 1° past |
+
+| Swing across, after the frame it is straight | Clip 2, 6.7 s | Clip 2, 2.7 s | Game |
+|---|---|---|---|
+| the last 25 to 30° before straight | 0.30 s | 0.25 s | 0.27 s |
+| 0.2 s | 15° | 8° | 15° |
+| 0.3 s | 20° | 15° | 17° |
+| 0.45 to 0.5 s | 25° | 20° | 23° |
+| 0.7 s | 32° | 27° | 30° |
+| 0.9 s | 40° | 30° | 35° |
+
+| Speed, km/h a second | Clips | Game (Kamri, full gas unless said) |
+|---|---|---|
+| A straight at 150 to 190 km/h | +12 to +20 | +18 to +25 |
+| A slide on the gas | 0 to +7 | +10.5 at 150 km/h, +2.1 at 185 km/h; +3.3 over a 3 s hold from 150 |
+| A slide off the gas | -8 to -13 | -12.1 |
+
+What the test changed: the slide opens a little sooner (`angleStartShare` 0.62, `angleBuildSeconds` 0.3, from 0.55 and 0.35); a swing across lands shallower than a slide out of straight (`flickDipShare`, `flickBuildSeconds`: it had reached 25 degrees 0.29 s after straight where the clips take 0.45 to 0.66 s); the swing is a touch slower (`swingRateDegPerSec` 125 from 140: read the clips' way, 40 degrees to straight had taken 0.35 s); and a slide costs more speed (`driftDragG` 0.5 from 0.3, by the table above: at 0.3 a slide on the gas gained 13.6 km/h a second at 150 km/h and 5.3 at 185, and lost 9.4 off it).
+
+After it, same harness as the tables below: six even 1.2 s holds from 150 km/h stay within 1.4 and 2.5 m (two runs), four 1.4 s holds from 130 within 3.0 m, a 3 s hold goes 2.9 m across and 150 to 160 km/h, the lever's 360 from 80 km/h takes 1.7 s with 53 km/h left, and a town slide from 50 km/h turns its path 50 degrees. The rows below that give angles at times are the first pass's and are a few hundredths of a second out against these.
+
+Still different from the clips, and left: a weave held flat on the gas climbs (150 to 233 km/h over six holds), because the clips' driver lifts or brakes into about half the slides and a key cannot; the Kamri pulls harder on a straight than the clips' cars above 150 km/h (the engine's, not the slide's); the clips' camera sits closer and lower (CLOSE is the nearest view); there is no traffic. Keyboard steering does nothing on a device with a touch screen while the touch controls are up (they claim the steering), which is how it was before.
+
 What the tune before did against that (the feel "hajwala" now): 55 degrees, 1.0 s across, 0.7 s to straighten, a flat angle once there, and a left-right-left that left the road (below). Four laws were added to `Arcade.luau`, each off for a feel that leaves its number neutral:
 
 - **The swing has a pace** (`swingRateDegPerSec`): sliding, the nose closes on its angle no faster than this, so across is one even sweep. A spin (past `finishTurnFromDeg`) comes round at `spinRateDegPerSec` instead.
-- **The angle opens while held** (`angleStartShare`, `angleBuildSeconds`): a slide lands at that share of `driftAngleDeg` and opens to all of it, timed from when it lands.
+- **The angle opens while held** (`angleStartShare`, `angleBuildSeconds`): a slide lands at that share of `driftAngleDeg` and opens to all of it, timed from when it lands. A swing across lands shallower still (`flickDipShare` of `driftAngleDeg` less, fading over `flickBuildSeconds`).
 - **The thrown wheel lets go at once** (`slideAtSteer`): the tyres no longer hold `gripG` for the first third of a second of a slide, which bent the path 4 degrees its way before it began.
 - **The line** (`lineG`, `lineFullDeg`, `lineForgetSeconds`, `lineGripForgetSeconds`, `lineSlowKmh`, `lineFastKmh`): sliding at highway speed, a push square to the path against however far the path has turned since the slide began. It reads the car's real direction of travel (`courseDeg`), because half of what bends a slide on full gas is the engine pushing along the nose. Off under `lineSlowKmh`: a slide in town still takes its corner.
 
 The camera's part is in `camera.profiles` (`driftSwing` 0.85 gripping and sliding; the drift profile sits where normal does), and the older feels keep the camera they had.
 
-Measured on the Kamri (front drive), Play, the harness with the keyboard's steer ramp (4/s out, 8/s back), full gas, 2026-11-27. Nose angles are off the path; "across" is how far the car got sideways from where the inputs began.
+Measured on the Kamri (front drive), Play, the harness with the keyboard's steer ramp (4/s out, 8/s back), full gas, 2026-11-27, first pass (before the test above moved four numbers). Nose angles are off the path; "across" is how far the car got sideways from where the inputs began.
 
 | Input | Weave (the tune) | Hajwala (the tune before) |
 |---|---|---|
@@ -134,7 +174,7 @@ Side variants to compare by driving (`src/shared/ArcadeFeels.luau`; Studio's I c
 | Wide, Snappy (variants of Hajwala, as before) | 61° / 40° on 2026-11-06 | not run | not run |
 | Old tyres (`arcade.enabled` false) | no slide, then spun out, on 2026-11-06 | not run | not run |
 
-Knobs for feel: wider or tighter slides `driftAngleDeg`; how shallow one lands and how long it takes to open `angleStartShare`, `angleBuildSeconds`; how fast it swings across `swingRateDegPerSec`; how fast it settles `angleResponseSeconds`; how soon a key press becomes a slide `slideAtSteer`, `steerAsk`; how far a slide takes the car across `lineG` (lower = further) and `driftG`; how hard the lever spins it `handbrakeSpinDegPerSec`, `spinRateDegPerSec`; speed kept in a slide `keepSpeed` and `driftDragG`.
+Knobs for feel: wider or tighter slides `driftAngleDeg`; how shallow one lands and how long it takes to open `angleStartShare`, `angleBuildSeconds` (and after a swing across `flickDipShare`, `flickBuildSeconds`); how fast it swings across `swingRateDegPerSec`; how fast it settles `angleResponseSeconds`; how soon a key press becomes a slide `slideAtSteer`, `steerAsk`; how far a slide takes the car across `lineG` (lower = further) and `driftG`; how hard the lever spins it `handbrakeSpinDegPerSec`, `spinRateDegPerSec`; speed kept in a slide `keepSpeed` and `driftDragG`.
 
 Not measured: any car but the Kamri on this tune (the laws are in g and per second, and the tune before held within 4 degrees across six cars); a phone's real frame rate (the spec runs the weave at 20 and 12 frames a second on the laws alone and it holds); a gamepad's part-steer beyond 0.3 and 0.5.
 
