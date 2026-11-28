@@ -148,6 +148,14 @@ Steering with the arrows after it, from 150 km/h on full gas (press right, then 
 
 After it, same harness: six even 1.2 s holds from 150 km/h get 6.1 m across toward the first slide's side and are coming back (4.3 m at the end; 1.4 to 2.5 m before the arrows could steer), a 3 s hold goes 6.4 m across and gains 3.6 km/h a second, the lever's 360 from 80 km/h takes 1.8 s with 52 km/h left and finishes at 720, and a town slide from 50 km/h turns its path 49 degrees. The rows further down that give angles at times, and the feels' table, are the first pass's: a few hundredths of a second and a few metres out against these.
 
+The weave's variants on this build, same harness from 150 km/h on full gas (the older feels were not re-run: nothing in them changed):
+
+| Feel | Slide held 3 s | Six even 1.2 s holds, furthest across | 1 s press: path turned, across 2 s on | 3 s hold: across |
+|---|---|---|---|---|
+| Weave (`main`) | 41° | 6.1 m | 2.5°, 5.6 m | 6.4 m |
+| Weave Carve (`carve`) | 41° | 10.6 m | 5.1°, 10.7 m | 11.4 m |
+| Weave Wild (`wild`) | 52° | 6.9 m | 2.6°, 5.6 m | 6.1 m |
+
 Still different from the clips, and left: a weave held flat on the gas climbs (150 to 238 km/h over six holds), because the clips' driver lifts or brakes into about half the slides and a key cannot; the Kamri pulls harder on a straight than the clips' cars above 150 km/h (the engine's, not the slide's); the clips' camera sits closer and lower (CLOSE is the nearest view); there is no traffic. Keyboard steering does nothing on a device with a touch screen while the touch controls are up (they claim the steering), which is how it was before.
 
 A lesson from the test itself: the harness's reset had been setting the car down inside the road (the Kamri's chassis rests 3.6 studs above it; `PivotTo` at 3 studs sprang it up and sometimes left it a few degrees crooked, at 1.5 studs it threw it 29 studs into the air). Runs that "went 12 m across one time in three" in the first pass were partly that. Set it down at 3.7 studs and measure sideways travel from the car's own direction when the inputs begin.
