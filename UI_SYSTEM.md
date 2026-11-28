@@ -1428,6 +1428,30 @@ thumbs' left and the pins frame's right
 (`refs/current/emu/garage_tiles_grid_cards_1127.jpg`). In Studio a LEFT chip
 beside SHEET walks the two lefts; both chips were tried there and back.
 
+**Polished, five ways, in the game (the same day).** Six finishes were drawn
+for the settled frame (garage12, `tools/concepts/make_garage12_jobs.py`); the
+owner: "no these are too agressive changes, just a polish - dont generate
+images actually work on the variations in the studio". So the polish is built
+straight into the frame as looks of it, the LocalPlayer attribute
+`GaragePolish` (`POLISHES`, numbers in `POLISH`), and a LOOK chip at the
+stage's head walks them on a phone too while the owner chooses:
+
+| `GaragePolish` | What changes | Nothing else does |
+|---|---|---|
+| unset or "plain" | nothing: the two frames as joined | |
+| "rim" | every tile wears the panel's own outline, sand gold along its top falling to the plain hairline | so the left and the right read as one set |
+| "gold" | rim, and the idle tiles' icons are sand gold over their cream words | the picked tile stays ink on cream |
+| "glass" | rim, and an idle tile is 0.3 see-through (0.04) and the panel 0.34 (0.15) | the cards stay solid: every word keeps a dark ground |
+| "gloss" | rim, and a paint's ball carries one soft highlight, up and to the left | only the `paint` slot's balls |
+
+They reach two thumbs' grid and the pins panel only: in `tilesCards` the two
+lines the polish adds are marked as not `buildPins`'. No size or place
+changes under any of them. Checked on the emulator: each of the four set and
+captured (`refs/current/emu/garage_polish_rim_1127.jpg`, `_gold`, `_glass`,
+`_gloss`), a close-up strip of all five side by side, and the chip from 5/5
+round to 1/5. Not checked: the owner's phone, and "glass" over a bright part
+of the room other than the sunset door behind MY CARS.
+
 | Piece | What it is | On the emulated phone |
 |---|---|---|
 | MY CARS | one wide tile over the parts, its key and words in sand gold: it is no part of the car | 122 x 47 |

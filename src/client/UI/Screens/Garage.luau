@@ -3242,6 +3242,52 @@ local TILES = {
 -- without its name it is nothing).
 local TILES_BARE: { [string]: boolean } = { paint = true }
 
+-- The settled frame, polished (the owner, 2026-11-27, of six finishes drawn
+-- for it, garage12: "no these are too agressive changes, just a polish - dont
+-- generate images actually work on the variations in the studio"). Small
+-- things only, each a look of the same frame, the LocalPlayer attribute
+-- GaragePolish (anything else: the first); a LOOK chip at the stage's head
+-- walks them while the owner chooses:
+--   plain  as the two frames it was joined from are
+--   rim    the tiles wear the panel's own outline (sand gold along the top,
+--          falling to the plain hairline), so the two sides read as one set
+--   gold   rim, and the tiles' icons sand gold over their cream words
+--   glass  rim, and the tiles and the panel smokier: the room shows through
+--   gloss  rim, and a paint's ball catches the light: one soft highlight
+-- They reach two thumbs' grid and the pins panel only (the sides built from
+-- concepts, GarageRail "wide" and GarageTiles "opened", keep their own look).
+local POLISH_ATTRIBUTE = "GaragePolish"
+local POLISHES = { "plain", "rim", "gold", "glass", "gloss" }
+local function polishLook(): string
+	local v = Players.LocalPlayer:GetAttribute(POLISH_ATTRIBUTE)
+	return if typeof(v) == "string" and table.find(POLISHES, v) then v else POLISHES[1]
+end
+local POLISH = {
+	-- "glass": how see-through an idle tile and the panel are (a tile is
+	-- 0.04 and a panel 0.15 otherwise; the cards stay solid, so every word
+	-- still has a dark ground).
+	tileGlass = 0.3,
+	panelGlass = 0.34,
+	-- "gloss": the highlight on a paint's ball, a soft white spot this
+	-- see-through, this share of the ball across, centred here on it (up and
+	-- to the left, where the workshop's lamps are).
+	shine = 0.45,
+	shineSize = 0.66,
+	shineAt = Vector2.new(0.36, 0.3),
+}
+-- A panel's outline (Panel.new's) on another surface.
+local function rimOf(o: GuiObject)
+	local edge = Make.stroke(o, Color3.new(1, 1, 1), Theme.stroke.hair, Theme.glass.rim)
+	local run = Instance.new("UIGradient")
+	run.Rotation = 90
+	run.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Theme.color.gold),
+		ColorSequenceKeypoint.new(0.35, Theme.color.line),
+		ColorSequenceKeypoint.new(1, Theme.color.line),
+	})
+	run.Parent = edge
+end
+
 -- The frame's right side, the LocalPlayer attribute GarageTiles: unset or
 -- "cards", the pins frame's panel (the owner's pick of 2026-11-27, second
 -- thoughts on the first); "opened", the sheet of concept garage11 F built
@@ -3704,8 +3750,9 @@ end
 -- with their names, a third row peeking beside a gold bar (GarageScroll),
 -- and its foot, what is showing and its price beside the leaning action.
 -- The code is buildPins' own, so the two cannot drift apart unnoticed: a
--- change to one is owed to the other.
-local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2, bodyY: number, sideRoom: number): TilesSide
+-- change to one is owed to the other. `polish` (POLISHES) adds the two
+-- marked lines and nothing else.
+local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2, bodyY: number, sideRoom: number, polish: string): TilesSide
 	local m = PINS
 	local panelW = math.clamp(math.floor(room.X * m.panel), m.panelMin, m.panelMax)
 	local panelX = room.X - m.right - panelW
@@ -3714,6 +3761,10 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 	local panel = Panel.new(root, "Panel", { radius = Theme.radius.lg })
 	panel.Position = UDim2.fromOffset(panelX, bodyY)
 	panel.Size = UDim2.fromOffset(panelW, panelH)
+	-- (The polish, not buildPins': POLISHES.)
+	if polish == "glass" then
+		panel.BackgroundTransparency = POLISH.panelGlass
+	end
 	local subHolder = Make.frame(panel, "Subs")
 	subHolder.Position = UDim2.fromOffset(m.pad, m.pad)
 	subHolder.Size = UDim2.fromOffset(innerW, m.subH)
@@ -3945,6 +3996,17 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 				still = true,
 			})
 			card.root.Name = "Item_" .. e.key
+			-- (The polish, not buildPins': a paint's ball catches the light.)
+			if polish == "gloss" and e.slot == "paint" then
+				local ball = card.root:FindFirstChild("Tile")
+				if ball and ball:IsA("Frame") then
+					local shine = Make.image(ball, "Shine", Make.art.spot, Color3.new(1, 1, 1), POLISH.shine)
+					shine.AnchorPoint = Vector2.new(0.5, 0.5)
+					shine.Position = UDim2.fromScale(POLISH.shineAt.X, POLISH.shineAt.Y)
+					shine.Size = UDim2.fromScale(POLISH.shineSize, POLISH.shineSize)
+					shine.ZIndex = 2
+				end
+			end
 			card.root.LayoutOrder = i
 			local item: Shown = { entry = e, card = card }
 			table.insert(shown, item)
@@ -4061,8 +4123,8 @@ type TilesRail = { root: Frame, width: number, swaps: boolean, refresh: () -> ()
 -- grid: "ok then left this looks better ... add it"): every category a tile,
 -- two across, MY CARS the first of them, LAYOUT in the spare cell, no
 -- hairlines. The code is buildThumbs' own: a change to one is owed to the
--- other.
-local function tilesGrid(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom: number): TilesRail
+-- other. `polish` (POLISHES) is laid over it afterwards.
+local function tilesGrid(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom: number, polish: string): TilesRail
 	local m = THUMBS
 	type Tile = { id: string, button: TextButton, icon: ImageLabel, label: TextLabel, glass: UIGradient }
 	local tiles: { Tile } = {}
@@ -4132,6 +4194,18 @@ local function tilesGrid(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom: n
 		end
 	end)
 
+	-- The polish: every tile's outline, LAYOUT's too; an idle tile's glass
+	-- and its icon's colour.
+	if polish ~= "plain" then
+		for _, c in grid:GetChildren() do
+			if c:IsA("TextButton") then
+				rimOf(c)
+			end
+		end
+	end
+	local idleAlpha = if polish == "glass" then POLISH.tileGlass else Theme.alpha.block
+	local idleIcon = if polish == "gold" then Theme.color.gold else Theme.color.text
+
 	return {
 		root = grid,
 		width = gridW,
@@ -4141,9 +4215,9 @@ local function tilesGrid(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom: n
 			for _, t in tiles do
 				local on = t.id == tab
 				t.button.BackgroundColor3 = if on then Theme.color.text else Theme.color.block
-				t.button.BackgroundTransparency = if on then 0 else Theme.alpha.block
+				t.button.BackgroundTransparency = if on then 0 else idleAlpha
 				t.glass.Enabled = not on
-				t.icon.ImageColor3 = if on then Theme.color.ink else Theme.color.text
+				t.icon.ImageColor3 = if on then Theme.color.ink else idleIcon
 				t.label.TextColor3 = if on then Theme.color.ink else Theme.color.text
 			end
 		end,
@@ -4318,14 +4392,15 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	----------------------------------------------------------------
 	-- The left: two thumbs' grid, or MY CARS wide over the parts (RAIL_LOOKS).
 	----------------------------------------------------------------
+	local polish = polishLook()
 	local railing = railLook()
-	local rail = if railing == "wide" then tilesWide(root, ctx, bodyY, sideRoom) else tilesGrid(root, ctx, bodyY, sideRoom)
+	local rail = if railing == "wide" then tilesWide(root, ctx, bodyY, sideRoom) else tilesGrid(root, ctx, bodyY, sideRoom, polish)
 
 	----------------------------------------------------------------
 	-- The right: the pins frame's panel, or the opened sheet (TILES_LOOKS).
 	----------------------------------------------------------------
 	local look = tilesLook()
-	local side = if look == "opened" then tilesOpened(root, ctx, s, room, bodyY, sideRoom) else tilesCards(root, ctx, s, room, bodyY, sideRoom)
+	local side = if look == "opened" then tilesOpened(root, ctx, s, room, bodyY, sideRoom) else tilesCards(root, ctx, s, room, bodyY, sideRoom, polish)
 
 	----------------------------------------------------------------
 	-- The middle: the car's name over it, REV under it, LAYOUT at its head.
@@ -4367,8 +4442,26 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local revSlot = Make.frame(root, "RevSlot")
 	revSlot.Position = UDim2.fromOffset(stageMid - math.floor(math.min(m.pairW, stageW) / 2), room.Y - m.foot - m.revH)
 	revSlot.Size = UDim2.fromOffset(m.revW, m.revH)
-	-- LAYOUT here only where the left has none among its tiles.
+	-- LOOK: the polishes in turn, while the owner chooses between them.
 	local chipY = bodyY + 2
+	local lookAt = table.find(POLISHES, polish) or 1
+	local lookWalk = Button.new(root, {
+		text = `LOOK {lookAt}/{#POLISHES}`,
+		kind = "quiet",
+		width = m.swapW,
+		height = m.swapH,
+		style = Theme.type.label,
+		straight = true,
+		onActivated = function()
+			if not ctx.busy() then
+				Players.LocalPlayer:SetAttribute(POLISH_ATTRIBUTE, POLISHES[lookAt % #POLISHES + 1])
+			end
+		end,
+	})
+	lookWalk.root.Name = "PolishLook"
+	lookWalk.root.Position = UDim2.fromOffset(stageX, chipY)
+	chipY += m.swapH + 4
+	-- LAYOUT here only where the left has none among its tiles.
 	if not rail.swaps then
 		local swap = Button.new(root, {
 			text = Loc.t("garage.layout", nil, "LAYOUT"),
