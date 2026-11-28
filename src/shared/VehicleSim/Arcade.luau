@@ -64,7 +64,8 @@
 --     runs on down the road. Highway speeds only (lineSlowKmh up; in town a
 --     slide still takes its corner), sliding only, square to the path so it
 --     costs no speed, and at the centre of mass so the angle is untouched.
---     lineG 0 = off.
+--     lineG 0 = off. The line itself walks toward the side the nose is out
+--     on (lineWalkDegPerSec), so a held slide still takes the car that way.
 --
 -- Pure: no Roblox instances. VehicleSim turns the accelerations into forces.
 local Arcade = {}
@@ -101,6 +102,8 @@ export type Config = {
 	lineGripForgetSeconds: number,
 	lineSlowKmh: number,
 	lineFastKmh: number,
+	lineWalkDegPerSec: number,
+	lineWalkSeconds: number,
 	slideStartDeg: number,
 	slideKeepDeg: number,
 	slideAtSteer: number,
@@ -121,6 +124,7 @@ export type State = {
 	held: number, -- -1..1: how long the car has been sliding, and which way (+ = nose right), eased over angleBuildSeconds
 	bend: number, -- deg, + = right: how far the path has lately turned (forgets over lineForgetSeconds)
 	lastCourse: number?, -- the way the car was travelling a step ago, while moving
+	walk: number, -- deg, + = right: how far a held slide has walked its line toward the nose's side
 	cross: number, -- 1 as a slide swings through straight from a held slide the other way, then fading over flickBuildSeconds
 	lastSide: number, -- which side the nose was out on a step ago (-1, 0, 1)
 }
@@ -153,7 +157,7 @@ export type Output = {
 }
 
 function Arcade.new(): State
-	return { grip = 1, drifting = false, held = 0, bend = 0, cross = 0, lastSide = 0 }
+	return { grip = 1, drifting = false, held = 0, bend = 0, walk = 0, cross = 0, lastSide = 0 }
 end
 
 local function lerp(a: number, b: number, t: number): number
@@ -228,8 +232,20 @@ function Arcade.step(cfg: Config, state: State, inp: Input): Output
 	else
 		state.lastCourse = nil
 	end
+	-- The line walks toward the side the nose is out on, lineWalkDegPerSec
+	-- of a held slide: with a key or a phone's arrow a slide is the only
+	-- steering there is past a tap, and a line that held the path where it
+	-- was left a held arrow sliding the car straight on (1 m a second
+	-- across, and back to its old way on letting go). The walk forgets over
+	-- lineWalkSeconds, so one held slide turns the car's way a few degrees
+	-- and no further, and a weave, whose first slide would otherwise leave
+	-- every swing after it off to that side, comes back to its lane.
+	state.walk += (math.clamp(nose / 10, -1, 1) * cfg.lineWalkDegPerSec * (1 - grip) * highway - state.walk / math.max(cfg.lineWalkSeconds, 1e-3)) * dt
 	local most = 2 * cfg.lineFullDeg
-	state.bend = math.clamp(state.bend, -most, most) * math.exp(-dt / math.max(lerp(cfg.lineForgetSeconds, cfg.lineGripForgetSeconds, grip), 1e-3))
+	local forget = math.exp(-dt / math.max(lerp(cfg.lineForgetSeconds, cfg.lineGripForgetSeconds, grip), 1e-3))
+	state.bend = math.clamp(state.bend, -most, most) * forget
+	-- (Gripping, the walk goes with the bend: the car's way now is the line.)
+	state.walk *= lerp(1, forget, grip)
 	local slideG = lerp(cfg.driftGSlow, cfg.driftG, fast)
 	local capG = lerp(slideG, cfg.gripG, grip)
 	-- Past 60 degrees the tyres are scrubbing sideways and bite harder, so
@@ -253,7 +269,7 @@ function Arcade.step(cfg: Config, state: State, inp: Input): Output
 	-- The line: sliding on the highway, a push square to the path against
 	-- however far it has lately turned.
 	if cfg.lineG > 0 and forward and speed > 1 then
-		local back = -math.clamp(state.bend / math.max(cfg.lineFullDeg, 1e-3), -1, 1)
+		local back = -math.clamp((state.bend - state.walk) / math.max(cfg.lineFullDeg, 1e-3), -1, 1)
 		local push = back * cfg.lineG * inp.gravity * loose * highway * inp.grounded
 		local noseRad = math.rad(nose)
 		latAccel += push * math.cos(noseRad)

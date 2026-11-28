@@ -199,11 +199,15 @@ return function(t: T)
 		widest = math.max(widest, math.abs(smp.y))
 	end
 	t.ok(widest < 10.6, `weave: eight even swings stay within two lanes (went {r(widest)} m across)`)
-	-- A slide held one way runs on down the highway (a lane and a half in
-	-- 3 s at most, the laws alone), and in town, where the line is off, it
-	-- still takes its corner.
-	local long = sample(cfg, 150, { { 3, 1 } })
-	t.ok(at(long, 3).y > 0 and at(long, 3).y < 8, `weave: a slide held one way runs on down the road ({r(at(long, 3).y)} m across in 3 s)`)
+	-- A slide held one way runs on down the highway but eases the car its
+	-- way (the arrows' steering: under a lane in the clips' 1.5 s, a lane or
+	-- two in 3 s), and letting go keeps the way it has turned: a second on,
+	-- the car is still moving across, not back on its old line.
+	local long = sample(cfg, 150, { { 3, 1 }, { 1.5, 0 } })
+	t.ok(at(long, 1.5).y > 0 and at(long, 1.5).y < 5.3, `weave: a 1.5 s slide stays inside a lane ({r(at(long, 1.5).y)} m across)`)
+	t.ok(at(long, 3).y > 3 and at(long, 3).y < 11, `weave: a slide held 3 s takes the car a lane or two its way ({r(at(long, 3).y)} m across)`)
+	local kept = math.deg(math.asin(math.clamp((at(long, 4.5).y - at(long, 4).y) / (150 / 3.6 * 0.5), -1, 1)))
+	t.ok(kept > 2, `weave: let go, the car keeps the way the slide turned it ({r(kept)} degrees off its old line a second on)`)
 	local town = sample(cfg, 45, { { 2.5, 1 } })
 	t.ok(at(town, 2.5).y > 8, `weave: in town a held slide still turns ({r(at(town, 2.5).y)} m across in 2.5 s at 45 km/h)`)
 

@@ -1835,8 +1835,13 @@ local config = {
 		-- How quickly the nose reaches what the wheel asks, seconds: the
 		-- car's weight. Sliding it was heavier (0.2) while the swing had no
 		-- pace of its own; swingRateDegPerSec is that now.
+		-- (0.07 sliding with angleResponseSeconds 0.2: at 0.09 and 0.16 the
+		-- nose came back 1.3 degrees past straight on letting go, the car
+		-- followed it, and a slide gave back the 2 degrees it had turned the
+		-- car's way. The clips' slides also land softly: 12, 8, 4 degrees over
+		-- the last fifth of a second.)
 		yawResponseSeconds = 0.1,
-		driftYawResponseSeconds = 0.09,
+		driftYawResponseSeconds = 0.07,
 		maxYawAccelDegPerSec2 = 700,
 		-- Sliding, full lock held opens the nose this far off the path; half
 		-- lock half of it. The other way swings it across; centred
@@ -1865,7 +1870,7 @@ local config = {
 		liftAngleScale = 0.7,
 		-- How long the nose takes to settle on that angle. Shorter is
 		-- twitchier, longer is lazier and more swingy.
-		angleResponseSeconds = 0.16,
+		angleResponseSeconds = 0.2,
 		-- The swing's pace: sliding, the nose closes on its angle no faster
 		-- than this, so across is one even sweep (the clips: 25 to 30 degrees
 		-- to straight in 0.25 to 0.3 s, 40 to straight in 0.4 to 0.45 s). 0 =
@@ -1903,6 +1908,22 @@ local config = {
 		lineGripForgetSeconds = 1,
 		lineSlowKmh = 90,
 		lineFastKmh = 130,
+		-- ...and the line walks toward the side the nose is out on, this many
+		-- degrees for each second of a held slide: the arrows' steering at
+		-- highway speed. At 0 a held arrow slid the car straight on (a 1 s
+		-- press turned the path 1.4 degrees the wrong way once it was over, a
+		-- 2 s one moved the car 2.5 m) where a key or an arrow has nothing
+		-- but a tap and a slide to steer with. The walk forgets over
+		-- lineWalkSeconds: one held slide turns the car's way by up to the two
+		-- multiplied (4 degrees) and little further, and a weave comes back
+		-- toward its lane instead of running off to its first slide's side.
+		-- On the Kamri from 150 km/h: a 0.2 s press turns the path 1.8
+		-- degrees, 1 s 2.5 (5.6 m across over the next 2 s), 2 s 3.7; six
+		-- even 1.2 s holds get 6.1 m across (7.6 m forgetting over 3 s; 1.4 to
+		-- 2.5 m with no walk, and no steering). Higher lineWalkDegPerSec = a
+		-- slide takes the car across sooner, and a weave wanders further.
+		lineWalkDegPerSec = 2,
+		lineWalkSeconds = 2,
 		-- A slide starts past slideStartDeg above slideMinKmh and ends under
 		-- slideKeepDeg. Only the tyres' grip moves with it, and it eases:
 		-- lost over gripLoseSeconds, back over gripReturnSeconds.

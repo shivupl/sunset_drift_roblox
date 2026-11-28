@@ -52,7 +52,7 @@ World code works in metres; convert with `ctx.s(m)` (studs = m / 0.28). The road
 - **Driving harness** (Client datamodel):
   - Set `InputOverride = true` on the LocalPlayer, then `OvThrottle`, `OvSteer`, `OvBrake` (numbers) and `OvHandbrake`, `OvLeanLeft`, `OvLeanRight` (booleans).
   - Spawn with `ReplicatedStorage.Remotes.SpawnCar:FireServer(id)`; the car is `Humanoid.SeatPart.Parent.Parent`.
-  - Reset the car from the client with `PivotTo` and zeroed velocities, and turn `InputOverride` off afterwards.
+  - Reset the car from the client with `PivotTo` and zeroed velocities, and turn `InputOverride` off afterwards. Set it down at its resting height (the Kamri's chassis sits 3.6 studs above the road: `PivotTo` at the ray hit + 3.7): lower and the springs throw it (at + 3 it sometimes launched a few degrees crooked, at + 1.5 it went 29 studs into the air and landed backwards), and do not hold the brake while it settles (a standstill brake then gas is the standing launch). Measure sideways travel from the car's own direction when the inputs begin, not from the road's.
   - Live config reload: set `OvReload = true` from the Client datamodel.
   - Trying drift numbers live: set the LocalPlayer attribute `DriftLab` to a JSON partial config (`{"line":{"hold":0.8}}`); it is merged over the car's styled config at once (Studio only), and `""` turns it off. `DriftStyleAny` forces a mode on any car.
   - The override bypasses the keyboard's steer ramp (4/s out, 8/s back); ramp `OvSteer` per frame to measure what a keyboard player gets.

@@ -27,8 +27,12 @@ and the measured tables. Then, asked to "test it to make sure it drives exactly 
 not - rework it", the same manoeuvres were driven with real touch input, recorded and read the clips'
 way, frame by frame: the slide in and the return already matched; a swing across landed too soon
 (now shallower, `flickDipShare`), the swing was a touch quick (`swingRateDegPerSec` 125) and a slide
-cost too little speed against the clips' dash (`driftDragG` 0.5). TUNING.md "Tested against the
-clips" has the side-by-side numbers and what still differs. Feels on I and the phone's DRIFT tab: Weave (main), Weave Carve, Weave Wild,
+cost too little speed against the clips' dash (`driftDragG` 0.5). The same test found that a held
+arrow could not steer the car at highway speed (the line held the path where it was, and the nose
+swinging past straight gave back what little a slide turned it): the line now walks toward the
+nose's side (`lineWalkDegPerSec`) and the slide lands softly, so a 1 s press turns the car 2.5
+degrees and keeps it. TUNING.md "Tested against the clips" has the side-by-side numbers and what
+still differs. Feels on I and the phone's DRIFT tab: Weave (main), Weave Carve, Weave Wild,
 then the tune before it as Hajwala with Wide, Snappy and Old tyres as they were. Waiting on the
 owner's drive of it: which feel stays, and the knobs TUNING.md names (`driftAngleDeg`,
 `swingRateDegPerSec`, `lineG`). Not done: any traffic to cut through (the clips' other half), a
