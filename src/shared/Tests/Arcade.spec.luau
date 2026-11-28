@@ -94,7 +94,7 @@ return function(t: T)
 	t.near(still.yawAccelDeg, 0, 1e-9, "parked, the lever and the wheel do not spin it")
 	t.ok(not still.drifting, "parked is not a slide")
 
-	-- The weave (2026-11-27): what the owner's clips timed at, frame by frame
+	-- The weave (2026-11-27, read again 2026-11-28): what the owner's clips timed at, frame by frame
 	-- (ig_vids; TUNING.md "arcade"), as the laws alone give it at the clips'
 	-- 150 km/h. `sample` runs fixed inputs and returns the nose angle, the
 	-- distance gone sideways (m, + = right) and the yaw rate every frame.
@@ -144,43 +144,41 @@ return function(t: T)
 
 	-- Hold right 1.5 s, hold left 2 s, let go 1.2 s.
 	local w = sample(cfg, 150, { { 1.5, 1 }, { 2, -1 }, { 1.2, 0 } })
-	-- Out of straight: the clips' car is at 25 degrees 0.35 to 0.4 s on.
-	t.ok(at(w, 0.45).nose >= 20, `weave: 20 degrees out 0.45 s after the wheel goes over (nose {r(at(w, 0.45).nose)})`)
-	-- It lands shallow and opens: near 25, then 40 half a second on.
-	t.ok(at(w, 0.45).nose < 36, `weave: a slide lands shallow (nose {r(at(w, 0.45).nose)} at 0.45 s)`)
-	t.ok(at(w, 1).nose > 35 and at(w, 1.5).nose < 46, `weave: held, it opens to about 40 (nose {r(at(w, 1).nose)} at 1 s, {r(at(w, 1.5).nose)} at 1.5 s)`)
-	t.ok(at(w, 1).nose - at(w, 0.45).nose >= 5, `weave: a held slide is still opening, not sat on a stop ({r(at(w, 0.45).nose)} then {r(at(w, 1).nose)})`)
+	-- The slide (2026-11-28): 40 degrees held, most of it in half a second,
+	-- no slow opening after that (the opening read on 2026-11-27 was the
+	-- camera turning after the car).
+	local t5 = 0
+	for _, smp in w do
+		if smp.nose >= 5 then
+			t5 = smp.t
+			break
+		end
+	end
+	t.ok(at(w, t5 + 0.3).nose > 20 and at(w, t5 + 0.3).nose < 34, `weave: a slide is most of the way in at 0.3 s (nose {r(at(w, t5 + 0.3).nose)})`)
+	t.ok(at(w, 1.5).nose > 36 and at(w, 1.5).nose < 44, `weave: held, a slide sits at about 40 (nose {r(at(w, 1.5).nose)} at 1.5 s)`)
+	t.ok(math.abs(at(w, 1.5).nose - at(w, t5 + 0.8).nose) < 4, `weave: it gets there and holds (nose {r(at(w, t5 + 0.8).nose)} at 0.8 s in, {r(at(w, 1.5).nose)} at 1.5 s)`)
 	-- It runs on down its lane: under a lane (5.3 m) sideways in the hold.
 	t.ok(math.abs(at(w, 1.5).y) < 5.3, `weave: a 1.5 s slide stays in a lane's width ({r(at(w, 1.5).y)} m sideways)`)
-	-- Across: straight 0.3 s after it starts back, 25 the other side 0.35 s
-	-- after that.
+	-- Across: one sweep from one side's slide to the other's.
 	local zero, across, peak = nil :: number?, nil :: number?, 0
 	for _, smp in w do
 		if smp.t > 1.5 and smp.t <= 3.5 then
 			if not zero and smp.nose <= 0 then
 				zero = smp.t - 1.5
 			end
-			if not across and smp.nose <= -20 then
+			if not across and smp.nose <= -34 then
 				across = smp.t - 1.5
 			end
 			peak = math.max(peak, math.abs(smp.yaw))
 		end
 	end
-	-- (The clips: 25 to 30 degrees to straight in 0.25 to 0.3 s, 40 in 0.4
-	-- to 0.45 s. This starts from 41.)
-	t.ok(zero ~= nil and (zero :: number) <= 0.55, `weave: the swing is through straight half a second after the wheel goes over (took {zero and r(zero * 10) / 10})`)
-	-- The far side lands shallow and opens: read off two swings in the
-	-- clips, from the frame the car is straight, 15 degrees at 0.3 to
-	-- 0.36 s, 25 at 0.45 and 0.66 s, 30 to 40 at 0.9 s.
-	local z = 1.5 + (zero or 0)
-	t.ok(-at(w, z + 0.3).nose > 8 and -at(w, z + 0.3).nose < 24, `weave: a swing lands shallow (nose {r(-at(w, z + 0.3).nose)} 0.3 s after straight)`)
-	t.ok(-at(w, z + 0.6).nose > 20 and -at(w, z + 0.6).nose < 34, `weave: and is near 25 soon after (nose {r(-at(w, z + 0.6).nose)} 0.6 s after straight)`)
-	t.ok(-at(w, z + 1).nose > 32, `weave: and opens on (nose {r(-at(w, z + 1).nose)} 1 s after straight)`)
-	t.ok(across ~= nil, "weave: the swing reaches 20 degrees the other side")
-	t.ok(peak >= 90 and peak <= 170, `weave: the swing is one sweep at the clips' pace, about 110 degrees a second (peak {r(peak)})`)
-	t.ok(at(w, 3.5).nose < -34, `weave: the other side opens to about 40 too (nose {r(at(w, 3.5).nose)})`)
-	-- Let go: 40 to straight in 0.4 s, and it stays there.
-	t.ok(math.abs(at(w, 3.5 + 0.5).nose) < 4, `weave: let go, it is straight inside half a second (nose {r(at(w, 4).nose)})`)
+	t.ok(zero ~= nil and (zero :: number) <= 0.6, `weave: the swing is through straight 0.6 s after the wheel goes over (took {zero and r(zero * 10) / 10})`)
+	t.ok(across ~= nil and (across :: number) <= 1.2, `weave: and most of the way round the other side in 1.2 s (took {across and r(across * 10) / 10})`)
+	t.ok(peak >= 80 and peak <= 180, `weave: the swing is one sweep (peak yaw {r(peak)} degrees a second)`)
+	t.ok(at(w, 3.5).nose < -36, `weave: the other side holds its 40 too (nose {r(at(w, 3.5).nose)})`)
+	-- Let go: 40 to straight, the last few degrees easing out (in the frame,
+	-- with the camera following, it is under 2 degrees 0.5 s on, as in clip 4).
+	t.ok(math.abs(at(w, 3.5 + 0.9).nose) < 4, `weave: let go, it is straight inside 0.9 s (nose {r(at(w, 4.4).nose)})`)
 	local wobble = 0
 	for _, smp in w do
 		if smp.t > 3.5 then

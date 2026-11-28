@@ -888,23 +888,31 @@ local config = {
 		-- (so the airborne wheels are in frame), toward the outside of the
 		-- slide otherwise. rollFollow tilts the horizon with the car's roll.
 		--
-		-- Sliding, the camera stays where it is and looks down the road
-		-- (the weave, 2026-11-27): in the owner's clips it sits behind the
-		-- car along the way it is going, the road stays put and the car turns
-		-- in the frame, which is what shows a 30 degree slide as one. So
-		-- driftSwing is 0.85 gripping and sliding (0.3 and 0.7 before: a slide
-		-- under 25 degrees turned the camera 70% of the way with the nose and
-		-- read as a corner), and the drift profile sits where normal does (it
-		-- pulled back to 8.5 m and up to 3.0 m with a wider view, which made
-		-- the car smaller just as it slid, in and out with every swing). The
-		-- feels from before the weave keep the camera they had (ArcadeFeels).
+		-- Sliding, the camera follows the clips' (ig_vids; the owner,
+		-- 2026-11-28, of the first try: "still doesnt seem the same as the
+		-- video"). Read off them with the road's vanishing point: in a held
+		-- slide their camera looks 0.37 of the slide's angle toward the nose
+		-- and the car sits 0.21 of it off centre, the other way, at the same
+		-- size, so the road turns in the frame and the car swings out to the
+		-- side. Here: it follows from 0.2 of the way to the nose (driftSwing
+		-- 0.8) and looks a further noseLook toward it; measured on the Kamri
+		-- at 46 degrees, 0.35 and 0.24. (2026-11-27 had it looking straight
+		-- down the road, driftSwing 0.85 and no noseLook: the car turned in a
+		-- still frame, which the clips never show.) The drift profile sits
+		-- where normal does. The feels from before the weave keep the camera
+		-- they had (ArcadeFeels).
 		profiles = {
 			normal = {
 				distance = 7.5,
 				height = 2.6,
 				lookHeight = 0.8,
 				lateralOffset = 0,
-				driftSwing = 0.85, -- 0 follow heading, 1 follow velocity
+				driftSwing = 0.8, -- 0 follow heading, 1 follow velocity
+				-- The look turns this share of the way toward the car's nose
+				-- (CameraRig): the clips' camera looks 0.37 of a slide's angle
+				-- toward the nose while it follows from 0.15 of it, so the road
+				-- turns in the frame and the car sits off centre.
+				noseLook = 0.26,
 				-- The view widens with speed: 81 at 100 km/h, 92 at 200, 96 by
 				-- 236 (was 0.08 up to 85 at 190; speed-feel, 2026-10-05). A wider
 				-- view streams the roadside past faster at the edges.
@@ -918,7 +926,8 @@ local config = {
 				height = 2.6,
 				lookHeight = 0.8,
 				lateralOffset = 0,
-				driftSwing = 0.85,
+				driftSwing = 0.8,
+				noseLook = 0.26,
 				baseFov = 70,
 				fovPerKmh = 0.11,
 				maxFov = 96,
@@ -930,6 +939,7 @@ local config = {
 				lookHeight = 1.0,
 				lateralOffset = 2.5,
 				driftSwing = 0.15,
+				noseLook = 0,
 				baseFov = 72,
 				fovPerKmh = 0.07,
 				maxFov = 90,
@@ -964,7 +974,17 @@ local config = {
 		-- the owner, 2026-11-07). Its distance and heights are unused; only
 		-- the cars in CarCockpits have it, and V skips it on the rest.
 		views = {
-			{ id = "chase", name = "CHASE", distance = 6.2, height = 1.75, lookHeight = 0.15, baseFov = 66, maxFov = 88, firstPerson = false },
+			-- CHASE since 2026-11-28 is the owner's clips' camera (ig_vids),
+			-- framed off them (each clip's frame is 1180 x 1300): in a straight
+			-- line the car's rear is 0.38 of the frame's height across, the
+			-- horizon halfway down (the camera looks level), the bumper's foot
+			-- 0.89 down and the roof 0.58, which puts the camera about 3 m
+			-- behind the bumper and 2.1 m up with a 75 degree view; and the
+			-- view does not widen with speed. distance is at rest: at 150 km/h
+			-- positionLag and followAhead leave it about 1.8 m further back.
+			{ id = "chase", name = "CHASE", distance = 4.35, height = 1.35, lookHeight = 1.35, baseFov = 75, maxFov = 75, firstPerson = false },
+			-- The CHASE view until then.
+			{ id = "high", name = "HIGH", distance = 6.2, height = 1.75, lookHeight = 0.15, baseFov = 66, maxFov = 88, firstPerson = false },
 			{ id = "close", name = "CLOSE", distance = 5.3, height = 1.35, lookHeight = -0.25, baseFov = 64, maxFov = 84, firstPerson = false },
 			{ id = "far", name = "FAR", distance = 7.5, height = 2.6, lookHeight = 0.8, baseFov = 70, maxFov = 96, firstPerson = false },
 			{ id = "driver", name = "DRIVER", distance = 6.2, height = 1.75, lookHeight = 0.15, baseFov = 66, maxFov = 88, firstPerson = true },
@@ -1845,16 +1865,22 @@ local config = {
 		maxYawAccelDegPerSec2 = 700,
 		-- Sliding, full lock held opens the nose this far off the path; half
 		-- lock half of it. The other way swings it across; centred
-		-- straightens. The clips' slides run 25 to 40 degrees (55 before).
-		driftAngleDeg = 42,
+		-- straightens. What the clips show is the car turned in the frame
+		-- while the camera turns about 0.37 of the slide toward the nose
+		-- (2026-11-28, matched pose by pose against game frames of known
+		-- angle): 20 to 22 degrees in the frame in clip 4 (the S2000, a
+		-- slide of about 33), 30 to 32 in clip 2 (the Supra, about 47). 40
+		-- sits between them, 25 to 26 in the frame; the feels "tight" and
+		-- "wide" are the two clips. (42 on 2026-11-27 with a camera looking
+		-- down the road showed 35 in the frame; 55 before that.)
+		driftAngleDeg = 40,
 		-- It lands at angleStartShare of that and opens to all of it over
-		-- angleBuildSeconds of sliding that way: in the clips a swing lands
-		-- near 25 and is at 40 half a second on. 1 = the angle is there at
-		-- once and sits (a flat trace). Two slides out of straight read off
-		-- the clips at 15 frames a second, from when the nose starts to go:
-		-- 26 degrees at 0.3 s, 32 at 0.45 s, 36 at 0.7 s, 39 at 1.0 s (the
-		-- two averaged); 0.55 and 0.35 s gave 23, 29, 35, 39.
-		angleStartShare = 0.62,
+		-- angleBuildSeconds of sliding that way. 1 = the angle is there at
+		-- once. The clips' slides do not open: from the nose passing 5
+		-- degrees they are at 25 at 0.15 s, 34 at 0.25 s, 40 at 0.35 s, 44
+		-- at 0.45 s and 47 at 0.55 s, and then sit. (The opening read on
+		-- 2026-11-27, 0.62 over 0.3 s, was the camera turning after the car.)
+		angleStartShare = 1,
 		angleBuildSeconds = 0.3,
 		-- A swing through straight from a held slide lands shallower by this
 		-- share of driftAngleDeg, fading over flickBuildSeconds. Two swings
@@ -1863,13 +1889,23 @@ local config = {
 		-- the other was at 30 at 0.9 s). Without it: 25 at 0.29 s. With it,
 		-- on the car: 15 at 0.2 s, 17 at 0.32 s, 23 at 0.52 s, 30 at 0.72 s,
 		-- 35 at 0.9 s, 40 at 1.3 s.
-		flickDipShare = 0.55,
+		-- (0.55 on 2026-11-27, from reading the camera's turn as the car's:
+		-- off now.)
+		flickDipShare = 0,
 		flickBuildSeconds = 0.35,
 		-- Off the gas the angle tightens to this share of it; on the gas it
 		-- opens back out. Lower = the pedal matters more.
 		liftAngleScale = 0.7,
 		-- How long the nose takes to settle on that angle. Shorter is
 		-- twitchier, longer is lazier and more swingy.
+		-- 0.2 with swingRateDegPerSec 85: in the frame a slide is at 0.45,
+		-- 0.72, 0.87 and 0.98 of its angle 0.1, 0.2, 0.3 and 0.4 s after it
+		-- shows (clip 4: 0.45, 0.59, 0.70, 0.80), and a swing across lands at
+		-- 0.2, 0.45, 0.57 and 0.9 of it 0.1 to 0.4 s after straight (clip 2:
+		-- 0.25 to 0.45 at 0.2 s, 0.5 to 0.6 at 0.3, 0.7 at 0.45). The pace
+		-- slows the swing, not the response: at 0.35 a 0.2 s tap at 150 km/h
+		-- left the nose out 4 degrees for half a second, the tyres followed
+		-- it, and the car went 10 m across (3 m now, as before).
 		angleResponseSeconds = 0.2,
 		-- The swing's pace: sliding, the nose closes on its angle no faster
 		-- than this, so across is one even sweep (the clips: 25 to 30 degrees
@@ -1877,7 +1913,7 @@ local config = {
 		-- no pace, the angle is chased as hard as angleResponseSeconds asks.
 		-- (140 first: read off a recording the same way as the clips, 40 to
 		-- straight took 0.35 s.)
-		swingRateDegPerSec = 125,
+		swingRateDegPerSec = 85,
 		-- ...and a spin's: past finishTurnFromDeg, where a let-go finishes
 		-- the turn, the nose comes round at up to this instead (the tune
 		-- before had no pace and its spins peaked at 370).

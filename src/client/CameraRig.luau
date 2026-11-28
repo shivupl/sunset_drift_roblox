@@ -43,6 +43,7 @@ type Params = {
 	fovPerKmh: number,
 	maxFov: number,
 	rollFollow: number,
+	noseLook: number,
 }
 
 local conn: RBXScriptConnection? = nil
@@ -122,7 +123,16 @@ end
 local function viewed(camCfg: typeof(ConfigLoader.current().camera), name: string, out: Params): Params
 	local p = (camCfg.profiles :: any)[name] :: Params
 	local n = camCfg.profiles.normal
-	local v = CameraViews.chase()
+	-- The view as the driven car's config has it (a drive feel or DriftLab
+	-- can move it), found by the id of the one picked.
+	local picked = CameraViews.chase()
+	local v = picked
+	for _, cand in camCfg.views do
+		if cand.id == picked.id then
+			v = cand
+			break
+		end
+	end
 	local far = v.distance / n.distance
 	local up = v.height / n.height
 	out.distance = p.distance * far
@@ -134,6 +144,7 @@ local function viewed(camCfg: typeof(ConfigLoader.current().camera), name: strin
 	out.maxFov = p.maxFov + (v.maxFov - n.maxFov)
 	out.fovPerKmh = p.fovPerKmh * (v.maxFov - v.baseFov) / math.max(n.maxFov - n.baseFov, 1e-3)
 	out.rollFollow = p.rollFollow
+	out.noseLook = p.noseLook
 	return out
 end
 
@@ -285,6 +296,17 @@ function CameraRig.start(model: Model)
 		smoothedPos = smoothedPos:Lerp(targetPos, posAlpha)
 
 		local look = pos + Vector3.yAxis * (params.lookHeight / metersPerStud)
+		-- Toward the nose: the camera looks noseLook of the way from the car
+		-- to where its nose points, as seen from where it follows (the owner's
+		-- clips, 2026-11-28: in a held slide the road's vanishing point sits
+		-- 37% of the slide's angle off centre and the car 21% the other way,
+		-- so the camera turns toward the nose and the car slides off centre).
+		-- It turns about the camera's own position, so the car keeps its size.
+		if params.noseLook > 1e-3 and speedMps > camCfg.minSpeedForSwingMps then
+			local toNose = math.atan2(smoothedDir:Cross(heading).Y, smoothedDir:Dot(heading))
+			toNose = math.clamp(toNose, -math.rad(100), math.rad(100))
+			look = smoothedPos + CFrame.Angles(0, toNose * params.noseLook, 0) * (look - smoothedPos)
+		end
 		-- Free look: the camera swings round the car from where the follow
 		-- put it, yaw about the vertical through the look point, pitch up or
 		-- down from its height there. The follow itself carries on, so letting

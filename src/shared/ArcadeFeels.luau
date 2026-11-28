@@ -44,8 +44,8 @@ local HAJWALA = {
 -- for a slide past 25 degrees.
 local HAJWALA_CAMERA = {
 	profiles = {
-		normal = { driftSwing = 0.3 },
-		drift = { distance = 8.5, height = 3.0, driftSwing = 0.7, baseFov = 74, fovPerKmh = 0.1, maxFov = 98 },
+		normal = { driftSwing = 0.3, noseLook = 0 },
+		drift = { distance = 8.5, height = 3.0, driftSwing = 0.7, noseLook = 0, baseFov = 74, fovPerKmh = 0.1, maxFov = 98 },
 	},
 }
 
@@ -59,8 +59,9 @@ end
 
 ArcadeFeels.feels = {
 	-- The weave (the owner's clips of a sim car cutting through traffic,
-	-- 2026-11-27): slides that land near 25 degrees and open to 40, swap
-	-- sides in two thirds of a second and run on down their lane.
+	-- 2026-11-27, read again 2026-11-28 with the camera's own turn taken
+	-- out): 40 degree slides, about 26 in the frame with the camera turning
+	-- toward the nose, the car running on down its lane.
 	main = {
 		name = "Weave",
 		blurb = "The tune in CarConfig.arcade",
@@ -73,12 +74,37 @@ ArcadeFeels.feels = {
 		blurb = "The weave, crossing lanes",
 		over = { arcade = { driftG = 0.45, lineG = 0.5, lineFullDeg = 4 } },
 	},
-	-- The clips' widest moments as the rule: further round and a beat
-	-- slower across.
+	-- Clip 4's S2000: 33 degree slides, 20 to 22 in the frame, coming in
+	-- over half a second.
+	tight = {
+		name = "Weave Tight",
+		blurb = "Clip 4: smaller, softer slides",
+		over = { arcade = { driftAngleDeg = 33, swingRateDegPerSec = 70 } },
+	},
+	-- Clip 2's Supra: 47 degree slides, 30 to 32 in the frame, quicker.
 	wild = {
-		name = "Weave Wild",
-		blurb = "Wider, heavier swings",
-		over = { arcade = { driftAngleDeg = 54, angleStartShare = 0.6, angleBuildSeconds = 0.9, swingRateDegPerSec = 120 } },
+		name = "Weave Wide",
+		blurb = "Clip 2: bigger, quicker slides",
+		over = { arcade = { driftAngleDeg = 47, angleResponseSeconds = 0.17, swingRateDegPerSec = 120 } },
+	},
+	-- The weave as it was on 2026-11-27, read off the car's outline alone:
+	-- slides that land near 25 and open to 41, and the camera looking
+	-- straight down the road. Kept to compare (the owner: "still doesnt
+	-- seem the same as the video").
+	weave27 = {
+		name = "Weave 27 Nov",
+		blurb = "The first weave",
+		over = {
+			arcade = {
+				driftAngleDeg = 42,
+				angleStartShare = 0.62,
+				angleBuildSeconds = 0.3,
+				flickDipShare = 0.55,
+				angleResponseSeconds = 0.2,
+				swingRateDegPerSec = 125,
+			},
+			camera = { profiles = { normal = { driftSwing = 0.85, noseLook = 0 }, drift = { driftSwing = 0.85, noseLook = 0 } } },
+		},
 	},
 	-- The drive until 2026-11-27.
 	hajwala = {
@@ -108,7 +134,7 @@ ArcadeFeels.feels = {
 	},
 } :: { [string]: Feel }
 
-ArcadeFeels.order = { "main", "carve", "wild", "hajwala", "wide", "snappy", "classic" }
+ArcadeFeels.order = { "main", "tight", "wild", "carve", "weave27", "hajwala", "wide", "snappy", "classic" }
 
 -- The phone's switch: a DRIFT tab on the top row while driving on a phone
 -- (TopBar), cycling the feels as I does in Studio, but in any server, so
