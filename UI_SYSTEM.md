@@ -1499,6 +1499,16 @@ still reaches the others), and:
   colour and stood as a paler band over the foot); an item the car cannot
   show is veiled (`PICTURE_VEIL`), since a picture is several images and has
   no one transparency to fade.
+- **A card's foot band keeps inside the card** (`ItemCard`, every screen that
+  uses it). The owner, of the build on their phone: "there is still some
+  overflow stuff that seems to be occuring in the boxes". The dark band
+  under a card's name was a square block in a round-cornered card, so its two
+  lower corners stood out past the outline, plainest on a picked card's gold
+  one. A UICorner rounds a frame and does not cut what is inside it, so the
+  band is now a rounded block one radius taller than the foot, hung from the
+  foot's bottom edge inside a window that cuts its upper corners off square.
+  Checked at four times size, a picked card and an idle one, one across and
+  two (`refs/current/emu/garage_card_corners_1127.jpg`).
 - **LOOK walks four**, not five: "gloss" lit the flat discs, which the
   pictures replaced.
 - **Left as they are, noted:** a sub-tab is 25 px tall on the emulated phone

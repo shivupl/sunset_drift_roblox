@@ -219,9 +219,22 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 	cap.Parent = name
 
 	-- The line under it.
-	local foot = Make.frame(root, "Foot", Theme.color.ground, if bare then 1 else 0.35)
+	-- Its dark band takes the card's own lower corners: a square band in a
+	-- round-cornered card stood out past the outline at both of them (the
+	-- owner's phone, 2026-11-27: "there is still some overflow stuff that
+	-- seems to be occuring in the boxes"; a UICorner rounds a frame, it does
+	-- not cut what is inside it). The band is a rounded block taller than the
+	-- foot by one radius, hung from the foot's bottom edge inside a window
+	-- that cuts its upper corners off square.
+	local foot = Make.frame(root, "Foot")
 	foot.Position = UDim2.fromOffset(0, artH + nameH)
 	foot.Size = UDim2.fromOffset(w, footH)
+	foot.ClipsDescendants = true
+	local band = Make.frame(foot, "Band", Theme.color.ground, if bare then 1 else 0.35)
+	band.AnchorPoint = Vector2.new(0, 1)
+	band.Position = UDim2.fromScale(0, 1)
+	band.Size = UDim2.new(1, 0, 1, Theme.radius.md)
+	Make.corner(band, Theme.radius.md)
 	local row = Make.frame(foot, "Row")
 	row.AnchorPoint = Vector2.new(0.5, 0.5)
 	row.Position = UDim2.fromScale(0.5, 0.5)
