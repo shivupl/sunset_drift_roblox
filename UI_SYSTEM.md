@@ -1412,6 +1412,22 @@ Checked on the emulator: a paint tapped and BUY in the foot
 Not checked under "cards": the other parts' pages, which are the pins
 frame's own.
 
+**Its left side is two thumbs' grid (the same day again).** The owner, of the
+wide MY CARS as built beside that panel, with a picture of two thumbs' tiles:
+"ok then left this looks better ... add it". So the left is one of two as
+well, the LocalPlayer attribute `GarageRail`:
+
+| `GarageRail` | The left side | On the emulated phone |
+|---|---|---|
+| unset or "grid" | two thumbs' tiles (`tilesGrid`): every category a tile two across, MY CARS the first, LAYOUT in the spare cell, no hairlines | rail 122 x 317, a tile 59 x 76 |
+| "wide" | the left of concept A, built first (`tilesWide`): MY CARS wide over six hairlined tiles, LAYOUT a quiet block at the stage's head | rail 122 x 319, a tile 59 x 87 |
+
+`tilesGrid` is `buildThumbs`' own grid code and reads `THUMBS`. What an unset
+phone now opens to is therefore two frames the owner already had, joined: two
+thumbs' left and the pins frame's right
+(`refs/current/emu/garage_tiles_grid_cards_1127.jpg`). In Studio a LEFT chip
+beside SHEET walks the two lefts; both chips were tried there and back.
+
 | Piece | What it is | On the emulated phone |
 |---|---|---|
 | MY CARS | one wide tile over the parts, its key and words in sand gold: it is no part of the car | 122 x 47 |

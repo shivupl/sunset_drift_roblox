@@ -3127,7 +3127,10 @@ end
 -- the parts under the left thumb, the items under the right, the car
 -- between.
 --
---   left    MY CARS, which is no part of the car, as one wide tile; under
+--   left    two thumbs' grid (tilesGrid, below), since the owner's second
+--           thoughts the same day; or, behind GarageRail, what was built
+--           first:
+--           MY CARS, which is no part of the car, as one wide tile; under
 --           it the car's parts as tiles two across, an icon over its word,
 --           each with a sand-gold hairline; the picked one light. No LAYOUT
 --           among them.
@@ -4049,45 +4052,109 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 	}
 end
 
-local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
-	local touch = ctx.touch
-	local m = TILES
-	local s, room = Theme.fit(touch, ctx.screen)
+-- The tiles frame's left side, one of two (RAIL_LOOKS), and what the frame
+-- needs of it. `swaps`: LAYOUT is among its tiles.
+type TilesRail = { root: Frame, width: number, swaps: boolean, refresh: () -> () }
 
-	local root = Make.frame(gui, "Garage")
-	root.Size = UDim2.fromOffset(room.X, room.Y)
-	Make.scale(root).Scale = s
-
-	-- The head: the title beside Roblox's buttons, the cash in the corner;
-	-- with no top bar over this gui, a row of the frame's own.
-	local rowH = Chrome.rowHeight(touch)
-	local onRow = Chrome.rowMiddle(gui, s)
-	local rowLeft = TopBar.rowLeft()
-	local middle = m.top + math.floor(rowH / 2)
-	local bodyY = m.top
-	if onRow then
-		middle = onRow
-	else
-		bodyY = m.top + rowH + m.gap
+-- "grid": two thumbs' tiles exactly, measures and all (THUMBS; the owner,
+-- 2026-11-27, of the wide MY CARS as built, with a picture of two thumbs'
+-- grid: "ok then left this looks better ... add it"): every category a tile,
+-- two across, MY CARS the first of them, LAYOUT in the spare cell, no
+-- hairlines. The code is buildThumbs' own: a change to one is owed to the
+-- other.
+local function tilesGrid(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom: number): TilesRail
+	local m = THUMBS
+	type Tile = { id: string, button: TextButton, icon: ImageLabel, label: TextLabel, glass: UIGradient }
+	local tiles: { Tile } = {}
+	local n = #ctx.tabs
+	local rows = math.max(math.ceil((n + 1) / 2), 1)
+	local tileH = math.min(m.tileH, math.floor((sideRoom - (rows - 1) * m.tileGap) / rows))
+	local gridW = 2 * m.tileW + m.tileGap
+	local grid = Make.frame(root, "Rail")
+	grid.Position = UDim2.fromOffset(m.margin, bodyY)
+	grid.Size = UDim2.fromOffset(gridW, rows * tileH + (rows - 1) * m.tileGap)
+	local function cell(i: number, name: string): TextButton
+		local b = Instance.new("TextButton")
+		b.Name = name
+		b.Text = ""
+		b.AutoButtonColor = false
+		b.BorderSizePixel = 0
+		b.BackgroundColor3 = Theme.color.block
+		b.BackgroundTransparency = Theme.alpha.block
+		b.Position = UDim2.fromOffset(((i - 1) % 2) * (m.tileW + m.tileGap), ((i - 1) // 2) * (tileH + m.tileGap))
+		b.Size = UDim2.fromOffset(m.tileW, tileH)
+		Make.corner(b, Theme.radius.md)
+		Make.solid(b)
+		b.Parent = grid
+		return b
 	end
-	local title = Chrome.title(root, {
-		key = "garage.title",
-		height = rowH,
-		rtl = false,
-		onBack = function()
+	local function word(b: TextButton, text: string, y: number): TextLabel
+		local label = Make.text(b, "Label", text, Theme.type.label)
+		label.Position = UDim2.fromOffset(3, y)
+		label.Size = UDim2.fromOffset(m.tileW - 6, 15)
+		label.TextXAlignment = Enum.TextXAlignment.Center
+		label.TextScaled = true
+		local cap = Instance.new("UITextSizeConstraint")
+		cap.MaxTextSize = 13
+		cap.MinTextSize = 8
+		cap.Parent = label
+		return label
+	end
+	local iconS = math.min(m.iconSize, tileH - 26)
+	local iconY = math.floor((tileH - iconS - 18) / 2)
+	for i, t in ctx.tabs do
+		local b = cell(i, "Tab_" .. t.id)
+		local icon = Make.image(b, "Icon", Make.art.garageIcons)
+		-- The cell cut to its drawing (the sheet keeps a margin round each).
+		local sheet, crop = Make.art.garageIconCell, Make.art.garageIconCrop
+		icon.ImageRectSize = Vector2.new(sheet - 2 * crop, sheet - 2 * crop)
+		icon.ImageRectOffset = Vector2.new(t.icon * sheet + crop, crop)
+		icon.AnchorPoint = Vector2.new(0.5, 0)
+		icon.Position = UDim2.fromOffset(math.floor(m.tileW / 2), iconY)
+		icon.Size = UDim2.fromOffset(iconS, iconS)
+		local label = word(b, Loc.t("garage.tab." .. t.id, nil, t.label), iconY + iconS + 3)
+		table.insert(tiles, { id = t.id, button = b, icon = icon, label = label, glass = Make.glass(b) })
+		b.Activated:Connect(function()
 			if not ctx.busy() then
-				ctx.act.leave()
+				ctx.act.tab(t.id)
+			end
+		end)
+	end
+	-- LAYOUT: a quieter tile, a word alone.
+	local swap = cell(n + 1, "Layout")
+	swap.BackgroundTransparency = Theme.alpha.glass
+	Make.glass(swap)
+	local swapWord = word(swap, Loc.t("garage.layout", nil, "LAYOUT"), math.floor((tileH - 15) / 2))
+	swapWord.TextColor3 = Theme.color.textDim
+	swap.Activated:Connect(function()
+		if not ctx.busy() then
+			ctx.act.nextLayout()
+		end
+	end)
+
+	return {
+		root = grid,
+		width = gridW,
+		swaps = true,
+		refresh = function()
+			local tab = ctx.tab()
+			for _, t in tiles do
+				local on = t.id == tab
+				t.button.BackgroundColor3 = if on then Theme.color.text else Theme.color.block
+				t.button.BackgroundTransparency = if on then 0 else Theme.alpha.block
+				t.glass.Enabled = not on
+				t.icon.ImageColor3 = if on then Theme.color.ink else Theme.color.text
+				t.label.TextColor3 = if on then Theme.color.ink else Theme.color.text
 			end
 		end,
-	})
-	title.AnchorPoint = Vector2.new(0, 0.5)
-	title.Position = UDim2.fromOffset(if onRow and rowLeft then math.max((rowLeft - gui.AbsolutePosition.X) / s, 0) else 4, middle)
-	local cash = Chrome.cash(root, touch, false, room.X, middle)
-	local sideRoom = room.Y - bodyY - m.foot
+	}
+end
 
-	----------------------------------------------------------------
-	-- The left: MY CARS wide, the parts two across under it.
-	----------------------------------------------------------------
+-- "wide": the left of concept garage11 A, the frame's first (2026-11-27,
+-- replaced the same day; kept behind GarageRail): MY CARS as one wide tile
+-- over the parts, each with a sand-gold hairline.
+local function tilesWide(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom: number): TilesRail
+	local m = TILES
 	-- `idle`: its icon's and word's colour while it is not the picked one.
 	type Tile = { id: string, button: TextButton, icon: ImageLabel, label: TextLabel, glass: UIGradient, idle: Color3 }
 	local tiles: { Tile } = {}
@@ -4182,6 +4249,78 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		listen(b, t.id)
 	end
 
+	return {
+		root = rail,
+		width = gridW,
+		swaps = false,
+		refresh = function()
+			local tab = ctx.tab()
+			for _, t in tiles do
+				local on = t.id == tab
+				t.button.BackgroundColor3 = if on then Theme.color.text else Theme.color.block
+				t.button.BackgroundTransparency = if on then 0 else Theme.alpha.block
+				t.glass.Enabled = not on
+				t.icon.ImageColor3 = if on then Theme.color.ink else t.idle
+				t.label.TextColor3 = if on then Theme.color.ink else t.idle
+			end
+		end,
+	}
+end
+
+-- The frame's left side, the LocalPlayer attribute GarageRail: unset or
+-- "grid", two thumbs' tiles (the owner's pick of 2026-11-27, second thoughts
+-- on the first); "wide", the left of concept garage11 A built first. In
+-- Studio a LEFT chip beside SHEET walks them.
+local RAIL_ATTRIBUTE = "GarageRail"
+local RAIL_LOOKS = { "grid", "wide" }
+local function railLook(): string
+	local v = Players.LocalPlayer:GetAttribute(RAIL_ATTRIBUTE)
+	return if typeof(v) == "string" and table.find(RAIL_LOOKS, v) then v else RAIL_LOOKS[1]
+end
+
+
+local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
+	local touch = ctx.touch
+	local m = TILES
+	local s, room = Theme.fit(touch, ctx.screen)
+
+	local root = Make.frame(gui, "Garage")
+	root.Size = UDim2.fromOffset(room.X, room.Y)
+	Make.scale(root).Scale = s
+
+	-- The head: the title beside Roblox's buttons, the cash in the corner;
+	-- with no top bar over this gui, a row of the frame's own.
+	local rowH = Chrome.rowHeight(touch)
+	local onRow = Chrome.rowMiddle(gui, s)
+	local rowLeft = TopBar.rowLeft()
+	local middle = m.top + math.floor(rowH / 2)
+	local bodyY = m.top
+	if onRow then
+		middle = onRow
+	else
+		bodyY = m.top + rowH + m.gap
+	end
+	local title = Chrome.title(root, {
+		key = "garage.title",
+		height = rowH,
+		rtl = false,
+		onBack = function()
+			if not ctx.busy() then
+				ctx.act.leave()
+			end
+		end,
+	})
+	title.AnchorPoint = Vector2.new(0, 0.5)
+	title.Position = UDim2.fromOffset(if onRow and rowLeft then math.max((rowLeft - gui.AbsolutePosition.X) / s, 0) else 4, middle)
+	local cash = Chrome.cash(root, touch, false, room.X, middle)
+	local sideRoom = room.Y - bodyY - m.foot
+
+	----------------------------------------------------------------
+	-- The left: two thumbs' grid, or MY CARS wide over the parts (RAIL_LOOKS).
+	----------------------------------------------------------------
+	local railing = railLook()
+	local rail = if railing == "wide" then tilesWide(root, ctx, bodyY, sideRoom) else tilesGrid(root, ctx, bodyY, sideRoom)
+
 	----------------------------------------------------------------
 	-- The right: the pins frame's panel, or the opened sheet (TILES_LOOKS).
 	----------------------------------------------------------------
@@ -4191,7 +4330,7 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	----------------------------------------------------------------
 	-- The middle: the car's name over it, REV under it, LAYOUT at its head.
 	----------------------------------------------------------------
-	local stageX = m.margin + gridW + m.gap
+	local stageX = m.margin + rail.width + m.gap
 	local stageW = math.max(side.x - m.gap - stageX, 0)
 	local stageMid = stageX + math.floor(stageW / 2)
 	local stage = Make.frame(root, "Stage")
@@ -4228,23 +4367,45 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local revSlot = Make.frame(root, "RevSlot")
 	revSlot.Position = UDim2.fromOffset(stageMid - math.floor(math.min(m.pairW, stageW) / 2), room.Y - m.foot - m.revH)
 	revSlot.Size = UDim2.fromOffset(m.revW, m.revH)
-	local swap = Button.new(root, {
-		text = Loc.t("garage.layout", nil, "LAYOUT"),
-		kind = "quiet",
-		width = m.swapW,
-		height = m.swapH,
-		style = Theme.type.label,
-		straight = true,
-		onActivated = function()
-			if not ctx.busy() then
-				ctx.act.nextLayout()
-			end
-		end,
-	})
-	swap.root.Name = "Layout"
-	swap.root.Position = UDim2.fromOffset(stageX, bodyY + 2)
+	-- LAYOUT here only where the left has none among its tiles.
+	local chipY = bodyY + 2
+	if not rail.swaps then
+		local swap = Button.new(root, {
+			text = Loc.t("garage.layout", nil, "LAYOUT"),
+			kind = "quiet",
+			width = m.swapW,
+			height = m.swapH,
+			style = Theme.type.label,
+			straight = true,
+			onActivated = function()
+				if not ctx.busy() then
+					ctx.act.nextLayout()
+				end
+			end,
+		})
+		swap.root.Name = "Layout"
+		swap.root.Position = UDim2.fromOffset(stageX, chipY)
+		chipY += m.swapH + 4
+	end
 	if RunService:IsStudio() then
-		-- The owner's chip while the two right sides are kept.
+		-- The owner's chips while the two right sides and the two lefts are
+		-- kept.
+		local leftWalk = Button.new(root, {
+			text = "LEFT",
+			kind = "quiet",
+			width = m.swapW,
+			height = m.swapH,
+			style = Theme.type.label,
+			straight = true,
+			onActivated = function()
+				if not ctx.busy() then
+					local at = table.find(RAIL_LOOKS, railing) or 1
+					Players.LocalPlayer:SetAttribute(RAIL_ATTRIBUTE, RAIL_LOOKS[at % #RAIL_LOOKS + 1])
+				end
+			end,
+		})
+		leftWalk.root.Name = "RailLook"
+		leftWalk.root.Position = UDim2.fromOffset(stageX, chipY + m.swapH + 4)
 		local walk = Button.new(root, {
 			text = "SHEET",
 			kind = "quiet",
@@ -4260,22 +4421,14 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			end,
 		})
 		walk.root.Name = "SheetLook"
-		walk.root.Position = UDim2.fromOffset(stageX, bodyY + 2 + m.swapH + 4)
+		walk.root.Position = UDim2.fromOffset(stageX, chipY)
 	end
 
 	----------------------------------------------------------------
-	-- Painting: the tiles here, the rest by the side.
+	-- Painting: the tiles by the left, the items by the right.
 	----------------------------------------------------------------
 	local function refresh()
-		local tab = ctx.tab()
-		for _, t in tiles do
-			local on = t.id == tab
-			t.button.BackgroundColor3 = if on then Theme.color.text else Theme.color.block
-			t.button.BackgroundTransparency = if on then 0 else Theme.alpha.block
-			t.glass.Enabled = not on
-			t.icon.ImageColor3 = if on then Theme.color.ink else t.idle
-			t.label.TextColor3 = if on then Theme.color.ink else t.idle
-		end
+		rail.refresh()
 		side.refresh()
 		carName.Text = string.upper(ctx.carName())
 		local drive = ctx.carDrive()
@@ -4289,7 +4442,7 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		if switch then
 			return
 		end
-		Motion.arrive(rail, Vector2.new(-Theme.slide, 0))
+		Motion.arrive(rail.root, Vector2.new(-Theme.slide, 0))
 		Motion.arrive(title, Vector2.new(-Theme.slide, 0))
 		Motion.arrive(side.panel, Vector2.new(Theme.slide, 0))
 		Motion.arrive(cash.root, Vector2.new(Theme.slide, 0))
