@@ -3290,10 +3290,22 @@ end
 
 -- The frame's right side, the LocalPlayer attribute GarageTiles: unset or
 -- "cards", the pins frame's panel (the owner's pick of 2026-11-27, second
--- thoughts on the first); "opened", the sheet of concept garage11 F built
--- first. In Studio a SHEET chip under LAYOUT walks them.
+-- thoughts on the first); three variations of that panel built in the game
+-- (the owner, the same day, of the polished frame: "work on some right side
+-- variations"; tilesCards says where each departs); and "opened", the sheet
+-- of concept garage11 F built first. A RIGHT chip at the stage's head walks
+-- them while the owner chooses.
+--   rows3    the same cards, three rows of them in sight where two were
+--   balls    a paint is its ball and its price, three across and three
+--            rows in sight: the panel's foot already names the one showing
+--   buywide  the action is the foot's whole width under the name and price,
+--            and the tabs a finger high
 local TILES_ATTRIBUTE = "GarageTiles"
-local TILES_LOOKS = { "cards", "opened" }
+local TILES_LOOKS = { "cards", "rows3", "balls", "buywide", "opened" }
+-- "buywide": the tabs' height (30 is 25 px on the emulated phone; 40 is 34),
+-- the line over the action that carries the name and the price, and the
+-- name's share of that line.
+local CARDS = { subH = 40, lineH = 22, nameShare = 0.62 }
 local function tilesLook(): string
 	local v = Players.LocalPlayer:GetAttribute(TILES_ATTRIBUTE)
 	return if typeof(v) == "string" and table.find(TILES_LOOKS, v) then v else TILES_LOOKS[1]
@@ -3751,9 +3763,16 @@ end
 -- and its foot, what is showing and its price beside the leaning action.
 -- The code is buildPins' own, so the two cannot drift apart unnoticed: a
 -- change to one is owed to the other. `polish` (POLISHES) adds the two
--- marked lines and nothing else.
-local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2, bodyY: number, sideRoom: number, polish: string): TilesSide
+-- lines marked as its own, and `variant` (TILES_LOOKS) departs where marked;
+-- as "cards" it is that panel untouched.
+local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2, bodyY: number, sideRoom: number, polish: string, variant: string): TilesSide
 	local m = PINS
+	-- (The variants, not buildPins': TILES_LOOKS. They depart here and at
+	-- the lines that read these.)
+	local sight = if variant == "rows3" or variant == "balls" then 3 else 2
+	local stacked = variant == "buywide"
+	local subH = if stacked then CARDS.subH else m.subH
+	local lineH = if stacked then CARDS.lineH else 0
 	local panelW = math.clamp(math.floor(room.X * m.panel), m.panelMin, m.panelMax)
 	local panelX = room.X - m.right - panelW
 	local panelH = sideRoom
@@ -3767,7 +3786,7 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 	end
 	local subHolder = Make.frame(panel, "Subs")
 	subHolder.Position = UDim2.fromOffset(m.pad, m.pad)
-	subHolder.Size = UDim2.fromOffset(innerW, m.subH)
+	subHolder.Size = UDim2.fromOffset(innerW, subH)
 	local subs: TabBar.Bar? = nil
 	local note = Make.text(panel, "Note", "", Theme.type.small, Theme.color.textDim)
 	note.Position = UDim2.fromOffset(m.pad + 4, m.pad)
@@ -3778,7 +3797,7 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 		text = Loc.t("garage.shopPlates"),
 		kind = "secondary",
 		width = innerW,
-		height = m.subH,
+		height = subH,
 		style = Theme.type.label,
 		onActivated = function()
 			if not ctx.busy() then
@@ -3791,7 +3810,7 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 
 	-- The foot: what is showing, its price under it, and the action.
 	local footY = panelH - m.pad - m.footH
-	local actionW = math.floor(innerW * m.action)
+	local actionW = if stacked then innerW else math.floor(innerW * m.action)
 	local action = Button.new(panel, {
 		text = "",
 		kind = "primary",
@@ -3807,7 +3826,7 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 	})
 	action.root.Name = "Action"
 	action.root.Position = UDim2.fromOffset(panelW - m.pad - actionW, footY)
-	local wordW = innerW - actionW - 6
+	local wordW = if stacked then math.floor(innerW * CARDS.nameShare) else innerW - actionW - 6
 	local footName = Make.text(panel, "Showing", "", Theme.type.label)
 	footName.Size = UDim2.fromOffset(wordW - 2, 16)
 	footName.TextScaled = true
@@ -3817,7 +3836,13 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 	footCap.Parent = footName
 	local priceRow = Make.frame(panel, "Price")
 	priceRow.Size = UDim2.fromOffset(wordW - 2, 16)
-	Make.list(priceRow, false, 4).VerticalAlignment = Enum.VerticalAlignment.Center
+	local priceList = Make.list(priceRow, false, 4)
+	if stacked then
+		-- At the line's far end, opposite the name.
+		priceRow.AnchorPoint = Vector2.new(1, 0)
+		priceRow.Size = UDim2.fromOffset(innerW - wordW - 6, 16)
+		priceList.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	end
 	local coin = Make.image(priceRow, "Coin", Make.art.coin)
 	coin.LayoutOrder = 1
 	coin.Size = UDim2.fromOffset(13, 13)
@@ -3940,7 +3965,7 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 			local bar = TabBar.new(subHolder, {
 				vertical = false,
 				width = math.floor((innerW - 4 * (#defs - 1)) / #defs),
-				height = m.subH,
+				height = subH,
 				gap = 4,
 				onPick = function(id: string)
 					if not ctx.busy() then
@@ -3959,22 +3984,24 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 		shop.root.Visible = hasShop
 		local noted = #defs <= 1 and not hasShop and (ctx.note() or "") ~= ""
 		note.Visible = noted
-		note.Size = UDim2.fromOffset(innerW - 8, m.subH)
+		note.Size = UDim2.fromOffset(innerW - 8, subH)
 
 		-- With nothing on the head's row (MY CARS) the cards take it.
 		local entries = ctx.entries()
 		local first = entries[1]
 		-- A banner's card (a plate, a sun strip) or a car's: one across.
 		local wide = first ~= nil and (first.shape == "wide" or first.shape == "car")
-		cols = if wide then 1 else 2
-		-- More than the two rows in sight: the cue takes its room.
-		local over = #entries > 2 * cols
-		local gridY = m.pad + (if #defs > 1 or hasShop or noted then m.subH + m.pad else 0)
-		local gridH = footY - m.pad - gridY - (if over and cue == "arrow" then m.moreH else 0)
+		-- (A variant: a paint as its ball alone, three across.)
+		local balls = variant == "balls" and first ~= nil and first.slot == "paint"
+		cols = if wide then 1 elseif balls then 3 else 2
+		-- More than the rows in sight: the cue takes its room.
+		local over = #entries > sight * cols
+		local gridY = m.pad + (if #defs > 1 or hasShop or noted then subH + m.pad else 0)
+		local gridH = footY - m.pad - gridY - lineH - (if over and cue == "arrow" then m.moreH else 0)
 		local gridW = innerW - (if over and bars then m.barW + m.barGap else 0)
 		grid.Position = UDim2.fromOffset(m.pad - inset, gridY - inset)
 		grid.Size = UDim2.fromOffset(gridW + 2 * inset, gridH + 2 * inset)
-		local cardH = if over and peeks then math.floor((gridH - 2 * m.cardGap) / (2 + m.peek)) else math.floor((gridH - m.cardGap) / 2)
+		local cardH = if over and peeks then math.floor((gridH - sight * m.cardGap) / (sight + m.peek)) else math.floor((gridH - (sight - 1) * m.cardGap) / sight)
 		fade.Position = UDim2.fromOffset(1, gridY + gridH + inset - m.fadeH)
 		fade.Size = UDim2.fromOffset(panelW - 2, m.fadeH)
 		more.Position = UDim2.fromOffset(0, gridY + gridH)
@@ -3991,6 +4018,7 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 				tier = tierOf(e),
 				draw = e.draw,
 				round = e.shape == "swatch",
+				bare = balls,
 				wide = e.shape == "wide" or e.shape == "car",
 				big = e.shape == "car",
 				still = true,
@@ -4063,9 +4091,15 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 		-- What is showing: its name, and its price while it is to be bought.
 		local priced = a == "buy" and f.price > 0
 		footName.Text = string.upper(f.name)
-		footName.Position = UDim2.fromOffset(m.pad + 2, footY + (if priced then math.floor(m.footH / 2) - 17 else math.floor((m.footH - 16) / 2)))
 		priceRow.Visible = priced
-		priceRow.Position = UDim2.fromOffset(m.pad + 2, footY + math.floor(m.footH / 2) + 1)
+		if stacked then
+			-- One line over the action: the name, and the price at its far end.
+			footName.Position = UDim2.fromOffset(m.pad + 2, footY - lineH)
+			priceRow.Position = UDim2.fromOffset(panelW - m.pad - 2, footY - lineH)
+		else
+			footName.Position = UDim2.fromOffset(m.pad + 2, footY + (if priced then math.floor(m.footH / 2) - 17 else math.floor((m.footH - 16) / 2)))
+			priceRow.Position = UDim2.fromOffset(m.pad + 2, footY + math.floor(m.footH / 2) + 1)
+		end
 		price.Text = Make.money(f.price)
 	end
 
@@ -4400,7 +4434,7 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- The right: the pins frame's panel, or the opened sheet (TILES_LOOKS).
 	----------------------------------------------------------------
 	local look = tilesLook()
-	local side = if look == "opened" then tilesOpened(root, ctx, s, room, bodyY, sideRoom) else tilesCards(root, ctx, s, room, bodyY, sideRoom, polish)
+	local side = if look == "opened" then tilesOpened(root, ctx, s, room, bodyY, sideRoom) else tilesCards(root, ctx, s, room, bodyY, sideRoom, polish, look)
 
 	----------------------------------------------------------------
 	-- The middle: the car's name over it, REV under it, LAYOUT at its head.
@@ -4480,9 +4514,26 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		swap.root.Position = UDim2.fromOffset(stageX, chipY)
 		chipY += m.swapH + 4
 	end
+	-- RIGHT: the right side's looks in turn, while the owner chooses.
+	local rightAt = table.find(TILES_LOOKS, look) or 1
+	local walk = Button.new(root, {
+		text = `RIGHT {rightAt}/{#TILES_LOOKS}`,
+		kind = "quiet",
+		width = m.swapW,
+		height = m.swapH,
+		style = Theme.type.label,
+		straight = true,
+		onActivated = function()
+			if not ctx.busy() then
+				Players.LocalPlayer:SetAttribute(TILES_ATTRIBUTE, TILES_LOOKS[rightAt % #TILES_LOOKS + 1])
+			end
+		end,
+	})
+	walk.root.Name = "SheetLook"
+	walk.root.Position = UDim2.fromOffset(stageX, chipY)
+	chipY += m.swapH + 4
 	if RunService:IsStudio() then
-		-- The owner's chips while the two right sides and the two lefts are
-		-- kept.
+		-- The owner's chip while the two lefts are kept.
 		local leftWalk = Button.new(root, {
 			text = "LEFT",
 			kind = "quiet",
@@ -4498,23 +4549,7 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			end,
 		})
 		leftWalk.root.Name = "RailLook"
-		leftWalk.root.Position = UDim2.fromOffset(stageX, chipY + m.swapH + 4)
-		local walk = Button.new(root, {
-			text = "SHEET",
-			kind = "quiet",
-			width = m.swapW,
-			height = m.swapH,
-			style = Theme.type.label,
-			straight = true,
-			onActivated = function()
-				if not ctx.busy() then
-					local at = table.find(TILES_LOOKS, look) or 1
-					Players.LocalPlayer:SetAttribute(TILES_ATTRIBUTE, TILES_LOOKS[at % #TILES_LOOKS + 1])
-				end
-			end,
-		})
-		walk.root.Name = "SheetLook"
-		walk.root.Position = UDim2.fromOffset(stageX, chipY)
+		leftWalk.root.Position = UDim2.fromOffset(stageX, chipY)
 	end
 
 	----------------------------------------------------------------

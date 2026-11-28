@@ -129,7 +129,10 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 		swatch.Size = UDim2.fromScale(1, 1)
 		swatch.ScaleType = Enum.ScaleType.Fit
 	else
-		tile.Size = if bare then UDim2.fromOffset(w - 2 * BARE.inset, artH - BARE.inset)
+		-- A bare ball (round): as big a circle as the swatch's room holds.
+		local ball = math.min(w - 2 * BARE.inset, artH - BARE.inset)
+		tile.Size = if bare and props.round then UDim2.fromOffset(ball, ball)
+			elseif bare then UDim2.fromOffset(w - 2 * BARE.inset, artH - BARE.inset)
 			elseif props.big then UDim2.fromOffset(w - 12, artH - 8)
 			elseif props.wide then UDim2.fromOffset(math.min(w - 14, math.floor(side * 1.7)), math.floor(side * 0.62))
 			else UDim2.fromOffset(side, side)

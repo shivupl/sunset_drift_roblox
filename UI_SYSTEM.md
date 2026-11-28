@@ -1452,6 +1452,28 @@ captured (`refs/current/emu/garage_polish_rim_1127.jpg`, `_gold`, `_glass`,
 round to 1/5. Not checked: the owner's phone, and "glass" over a bright part
 of the room other than the sunset door behind MY CARS.
 
+**Three variations of the right side, in the game (the same day).** The owner,
+of the polished frame: "work on some right side variations". They are more
+values of `GarageTiles`, each the pins panel with one thing changed
+(`tilesCards` marks where a variant departs from `buildPins`' code; as "cards"
+it is that panel untouched). A RIGHT chip under LOOK walks all five on a phone
+too; LEFT stays a Studio chip. Measured on the emulated phone, PAINT's COLOUR
+(26 paints):
+
+| `GarageTiles` | What changes | A card | Whole cards in view | A tab | The action |
+|---|---|---|---|---|---|
+| unset or "cards" | nothing: the pins panel | 89 x 88 | 4 | 61 x 25 | 104 x 42 |
+| "rows3" | three rows in sight where two were | 89 x 61 | 6 | 61 x 25 | 104 x 42 |
+| "balls" | a paint is its ball and its price, three across and three rows (`ItemCard`'s `bare` with `round`); the foot already names the one showing. Anything that is not a paint keeps its named card | 58 x 61 | 9 | 61 x 25 | 104 x 42 |
+| "buywide" | the action is the foot's whole width, under one line with the name and the price; the tabs are a finger high (`CARDS`) | 89 x 77 | 4 | 61 x 34 | 192 x 42 |
+| "opened" | the sheet of concept F | | | | |
+
+Checked on the emulator with a paint tapped: each of the three set and
+captured (`refs/current/emu/garage_right_rows3_1127.jpg`, `_balls`,
+`_buywide`), and the chip from 4/5 through 5/5 to 1/5. Not checked: the other
+parts' pages under the variants, a polish and a variant together beyond
+"plain", the owner's phone.
+
 | Piece | What it is | On the emulated phone |
 |---|---|---|
 | MY CARS | one wide tile over the parts, its key and words in sand gold: it is no part of the car | 122 x 47 |
