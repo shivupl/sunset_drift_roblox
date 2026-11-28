@@ -32,7 +32,13 @@ arrow could not steer the car at highway speed (the line held the path where it 
 swinging past straight gave back what little a slide turned it): the line now walks toward the
 nose's side (`lineWalkDegPerSec`) and the slide lands softly, so a 1 s press turns the car 2.5
 degrees and keeps it. TUNING.md "Tested against the clips" has the side-by-side numbers and what
-still differs. Feels on I and the phone's DRIFT tab: Weave (main), Weave Carve, Weave Wild,
+still differs. Then (2026-11-28) "still doesnt seem the same as the video, remove all pervious
+bias": read again measuring the camera's own turn, the clips' camera turns toward the car's nose
+and the car sits off centre, so the angle read off the outline had been the car's turn in a
+turning frame. CHASE is now the clips' camera (closer, level, fixed 75 degree view, following the
+path and looking toward the nose; the old CHASE is HIGH), the slide 40 degrees with no opening, and
+the feels Weave Tight (clip 4, 33) and Weave Wide (clip 2, 47) beside it; Weave 27 Nov keeps the
+first weave. TUNING.md "Read again from scratch". Feels on I and the phone's DRIFT tab: Weave (main), Weave Carve, Weave Wild,
 then the tune before it as Hajwala with Wide, Snappy and Old tyres as they were. Waiting on the
 owner's drive of it: which feel stays, and the knobs TUNING.md names (`driftAngleDeg`,
 `swingRateDegPerSec`, `lineG`). Not done: any traffic to cut through (the clips' other half), a

@@ -92,7 +92,36 @@ The owner, with three clips of a sim car cutting through highway traffic (`ig_vi
 | The path | runs on down its lane: it passes a truck a lane away at 40 degrees for 1.5 s without closing on it, and stays within a lane or two for a whole clip |
 | The camera | behind the car along the way it is going: the road stays put and the car turns in the frame |
 
-### Tested against the clips (2026-11-27, second pass)
+### Read again from scratch (2026-11-28)
+
+The owner, after the tested weave: "continue if needed - still doesnt seem the same as the video, remove all pervious bias etc". Both earlier passes had read the slide's angle off the car's outline. Read again, measuring the same things the same way on the clips and on recordings of the game:
+
+- **How far the camera turns.** The far scenery's sideways shift between frames (phase correlation on a band above the horizon), and the road's vanishing point. The clips' camera turns with the car: through clip 4's first slide it turned 26 degrees in all, about 8 of them before the tail stepped out (the driver turning in) and some of them the road's own long left-hand curve (the camera drifts left about 5 degrees a second over the whole clip). Against the road in a held slide it sits about 10 to 14 degrees toward the nose.
+- **How far the car turns in the frame.** Matched pose by pose against game frames whose angle is known from the sim: clip 4 (the S2000) about 10, 12, 15, 17 and 20 degrees 0.1, 0.2, 0.3, 0.4 and 0.6 s after it shows, then 20 to 22 held; clip 2 (the Supra) 30 to 32 held. Back to straight in clip 4: 22, 15, 10, 5, 2 over 0.5 s.
+- **Where the car sits.** In a held slide the clips' car is about 15 degrees off centre, away from the nose, at the same size.
+
+So what the first passes measured, 25 opening to 40, was the car's turn in a camera that was itself turning; the opening was the camera catching up, and the angle against the path was larger. The game's camera looked straight down the road, so the same 41 degree slide showed as about 35 in the frame, the car stayed centred and the road did not move. Two things changed:
+
+| | Clip 4 | Clip 2 | Game (main, held at 165 km/h) | Game before (27 Nov) |
+|---|---|---|---|---|
+| Car's turn in the frame, held | 20 to 22° | 30 to 32° | 20° (32 against the path, gas eased) to 24° (40, full gas) | about 35° |
+| Camera off the path, held | about 10 to 14° | not read | 14° | 0 to 6° |
+| Car off centre, held | about 15° | small | 14° | 0 |
+| Car's rear across the frame, straight | 0.38 of the height | similar | 0.39 at 160 km/h | about 0.27 (CHASE then) |
+| View widening with speed | none | none | none (75° fixed) | 66 → 88° |
+
+- **The camera** (`camera.views` CHASE, `camera.profiles` `driftSwing` 1 and `noseLook` 0.4; HIGH is the old CHASE).
+- **The slide**: 40 degrees against the path (`driftAngleDeg`; clip 4 is about 33, clip 2 about 47, and the feels "tight" and "wild" are those two), no opening (`angleStartShare` 1, `flickDipShare` 0), and the swing slowed by its pace rather than the response (`angleResponseSeconds` 0.2, `swingRateDegPerSec` 85): a slower response left the nose out a few degrees after a 0.2 s tap and the car went 10 m across (3 m now, as before).
+
+In the frame, the game's main feel against the clips, from the moment the car has turned 5 degrees (harness with the keyboard's ramp, full gas): 12, 16, 21, 23, 24 at 0.1 to 0.5 s, then 24 held (clip 4: 10, 13, 15.5, 17.5, 19, then 20 to 22; the game gets there about 0.1 s sooner). Back to straight from 21 with the gas eased: 16, 10, 6, 2, 1 at 0.1 to 0.5 s (clip 4 from 22: 15, 10, 5, 2). The feels, held in the frame on full gas: Weave Tight 20 (clip 4: 20 to 22), Weave 24, Weave Wide 28 to 29 (clip 2: 30 to 32). A 0.2 s tap moves the car 3.0 m in Tight, 2.0 m in Wide.
+
+On the road, main feel, Kamri, from 150 km/h on full gas: six even 1.2 s holds 6.8 m across at most (150 to 228 km/h); a 0.2 s press turns the path 1.9 degrees (3.0 m in 2 s), 1 s 3.1 (6.1 m), 2 s 3.9 (10.2 m); a 3 s hold 6.5 m and 150 to 161 km/h; on the gas a slide gains about 12 km/h a second at 150 km/h, off it loses 12; the lever's 360 from 80 km/h 1.7 s with 53 km/h left; a town slide from 50 km/h turns its path 48 degrees.
+
+Still different: the clips' cars are a short S2000 and a Supra, the Kamri is longer and taller, so at the same angle its side shows more; the clips' drivers turn in before the tail steps out and ease the gas through a slide, which a key does not; the clips' roads curve; no traffic.
+
+Some of the readings in the section below were wrong in the way described above (the "slow opening", the swing's shallow landing, the slide's angle); its speed readings off the dash stand.
+
+### Tested against the clips (2026-11-27, second pass; partly wrong, see above)
 
 The owner, after the first pass: "test it to make sure it drives exactly like the videos - if not - rework it". The test: the same manoeuvres driven on the emulated phone with real input (the gas held on W, the steer arrows held by touch), recorded, and read the same way as the clips, at 15 frames a second with both lined up on the frame the nose passes 5 degrees (a slide's first few degrees cannot be seen in either, so "from when it starts" reads late by about 0.07 s; the first pass compared the game's true start with the clips' seen one and came out 3 degrees slow when it was not). The game's numbers are its real nose angle off the path at those moments. Clip angles are read off the car's outline, good to about 5 degrees. (A sheet of matched frames went to the owner with the hand-over; it is not in the repo, being frames of someone else's clips.)
 
@@ -445,7 +474,8 @@ The two-wheel profile is active while lifting or balanced; the drift profile pas
 |---|---|
 | distance / height / lookHeight | Where the camera sits and aims, metres. |
 | lateralOffset | Sideways offset: toward the lifted side on two wheels (airborne wheels in frame), toward the outside of the slide in the drift profile. |
-| driftSwing | 0 looks along the heading, 1 along the velocity direction. |
+| driftSwing | 0 follows from behind the heading, 1 from behind the velocity direction. 1 in normal and drift since 2026-11-28 (the clips' camera). |
+| noseLook | The look turns this share of the way from the car toward where its nose points, about the camera's own position (CameraRig), so in a slide the road turns in the frame and the car sits off centre. 0.4 in normal and drift since 2026-11-28 (the clips: 2026-11-28 in "arcade"); 0 on two wheels and in the feels from before the weave. |
 | maxHorizontalFov (camera) | The widest the view may get across: 126 degrees, what a 16:9 screen sees at 96 vertical. The profiles' FOVs are vertical, so without it a 19.5:9 phone saw 135 across; it stops at 84 vertical there. |
 | baseFov / fovPerKmh / maxFov | Speed-widened field of view (vertical, degrees). Normal 70 + 0.11 per km/h up to 96 (81 at 100, 92 at 200), drift 74 + 0.1 to 98, two-wheel 72 + 0.07 to 90; it was 0.08 up to 85 (speed-feel, 2026-10-05). A wider view streams the roadside past faster at the edges; the car looks smaller. |
 | rollFollow | Fraction of the car's roll applied as horizon tilt. Two-wheel profile only, by default. |
@@ -456,10 +486,12 @@ Views to drive in, cycled with **V** or the phone's CAM button (left of STYLE); 
 Heights are from the chassis's centre (1.0 m above the road on the Krown Vik Fleet). Closer in at the old height and aim, the car ran off the bottom of the screen (CLOSE at 5 m, 1.7 up, aim 0.8: its tail at 1.35 of the screen's height), so each view's height and aim (lookHeight; below 0 aims under the chassis's centre) were fitted in Studio on the Krown Vik Fleet, the biggest box (6.5 m with mirrors and tips), to keep the whole car on screen with the horizon showing. Measured parked, as fractions of the screen's height from the top:
 
 | View | distance / height / lookHeight (m) | baseFov → maxFov | Car on screen | Horizon |
-|---|---|---|---|---|
-| CHASE (start) | 6.2 / 1.75 / 0.15 | 66 → 88 | 0.41-0.88 | 0.30 |
+| CHASE (start, since 2026-11-28) | 4.35 / 1.35 / 1.35 | 75 fixed | rear 0.39 of the height across at 160 km/h, bumper's foot 0.89, roof 0.55 | 0.50 |
+| HIGH (CHASE until 2026-11-28) | 6.2 / 1.75 / 0.15 | 66 → 88 | 0.41-0.88 | 0.30 |
 | CLOSE | 5.3 / 1.35 / -0.25 | 64 → 84 | 0.34-0.96 | 0.26 |
 | FAR | 7.5 / 2.6 / 0.8 | 70 → 96 (the old camera) | 0.49-0.83 | 0.33 |
+
+CHASE since 2026-11-28 is the owner's clips' camera (ig_vids; "arcade" below): each clip's frame is 1180 x 1300, and on a straight its car's rear is 0.38 of the frame's height across, the horizon level through the middle, the bumper's foot 0.89 down and the roof 0.58; the view does not widen with speed. Its distance is at rest: at 160 km/h positionLag and followAhead leave the camera about 1.8 m further back, which is where it was fitted (a run at 240 km/h shows the car smaller).
 
 Closer: smaller distance. Lower: smaller height. Car higher on screen: smaller lookHeight (aims lower). Less zoomed out: smaller baseFov and maxFov. The car's tail sits behind the bottom-middle tacho in every view.
 

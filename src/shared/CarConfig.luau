@@ -894,9 +894,12 @@ local config = {
 		-- slide their camera looks 0.37 of the slide's angle toward the nose
 		-- and the car sits 0.21 of it off centre, the other way, at the same
 		-- size, so the road turns in the frame and the car swings out to the
-		-- side. Here: it follows from 0.2 of the way to the nose (driftSwing
-		-- 0.8) and looks a further noseLook toward it; measured on the Kamri
-		-- at 46 degrees, 0.35 and 0.24. (2026-11-27 had it looking straight
+		-- side. Here: it follows from straight behind the car's path
+		-- (driftSwing 1) and looks noseLook of the way toward the nose. In a
+		-- slide held at 165 km/h (35 degrees): the camera 14 degrees off the
+		-- path, the car 21 in the frame and 14 off centre (clip 4 at the same
+		-- moment: about 10, 20 to 22 and 15; at 0.8 and 0.26 the car sat only
+		-- 8 off centre). (2026-11-27 had it looking straight
 		-- down the road, driftSwing 0.85 and no noseLook: the car turned in a
 		-- still frame, which the clips never show.) The drift profile sits
 		-- where normal does. The feels from before the weave keep the camera
@@ -907,12 +910,11 @@ local config = {
 				height = 2.6,
 				lookHeight = 0.8,
 				lateralOffset = 0,
-				driftSwing = 0.8, -- 0 follow heading, 1 follow velocity
+				driftSwing = 1.0, -- 0 follow heading, 1 follow velocity
 				-- The look turns this share of the way toward the car's nose
-				-- (CameraRig): the clips' camera looks 0.37 of a slide's angle
-				-- toward the nose while it follows from 0.15 of it, so the road
-				-- turns in the frame and the car sits off centre.
-				noseLook = 0.26,
+				-- (CameraRig), so the road turns in the frame and the car sits
+				-- off centre, as in the clips.
+				noseLook = 0.4,
 				-- The view widens with speed: 81 at 100 km/h, 92 at 200, 96 by
 				-- 236 (was 0.08 up to 85 at 190; speed-feel, 2026-10-05). A wider
 				-- view streams the roadside past faster at the edges.
@@ -926,8 +928,8 @@ local config = {
 				height = 2.6,
 				lookHeight = 0.8,
 				lateralOffset = 0,
-				driftSwing = 0.8,
-				noseLook = 0.26,
+				driftSwing = 1.0,
+				noseLook = 0.4,
 				baseFov = 70,
 				fovPerKmh = 0.11,
 				maxFov = 96,
