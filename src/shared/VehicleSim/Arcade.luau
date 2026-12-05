@@ -104,6 +104,8 @@ export type Config = {
 	lineFastKmh: number,
 	lineWalkDegPerSec: number,
 	lineWalkSeconds: number,
+	steerPathG: number,
+	steerPathGSlow: number,
 	slideStartDeg: number,
 	slideKeepDeg: number,
 	slideAtSteer: number,
@@ -255,13 +257,44 @@ function Arcade.step(cfg: Config, state: State, inp: Input): Output
 	local cap = capG * inp.gravity * inp.grounded
 	local latAccel = math.clamp(-vLat * (1 - math.exp(-rate * dt)) / dt, -cap, cap)
 	local longAccel = 0
+	-- The wheel steers the path (2026-12-05). The owner, of the weave: "they
+	-- are not like the video and do not grant the same level of control".
+	-- Measured on it: a right-then-left lane change left the path 2.3 degrees
+	-- off and the car 12 m across in 3.5 s, because going in the path bent at
+	-- the tyres' full grip and coming back only at the slide's (0.3 g) while
+	-- the line pushed against both. In the clips the car is placed: it takes
+	-- a lane in about a second at 30-40 degrees and is straight in it after.
+	-- So sliding, the path bends by the wheel, not toward the nose: the wheel
+	-- over pushes it square to the path at steerPathG (steerPathGSlow in town),
+	-- the same strength either way, nothing once the wheel is centred. The
+	-- nose still chases the wheel's angle, so the slide looks as before; it no
+	-- longer drags the path round with it. Not on the lever, nor far round
+	-- (past 60 degrees the old law brings the car round to follow its nose),
+	-- so spins are unchanged. 0 = off (the path follows the nose, capped).
+	local steerShare = 0
+	if cfg.steerPathG > 0 and forward and speed > 1 and not inp.handbrake then
+		steerShare = loose * (1 - math.clamp((slideAngle - 60) / 30, 0, 1))
+		latAccel *= 1 - steerShare
+		local pathG = lerp(cfg.steerPathGSlow, cfg.steerPathG, fast)
+		local push = steer * pathG * inp.gravity * steerShare * inp.grounded
+		-- Square to the path, to its right: vLong / speed of it across the
+		-- body, -vLat / speed of it along the nose.
+		latAccel += push * vLong / speed
+		longAccel -= push * vLat / speed
+	end
 	if forward and speed > 1 then
 		local vLat2 = vLat + latAccel * dt
 		local lost = speed - math.sqrt(vLong * vLong + vLat2 * vLat2)
 		local keep = lerp(cfg.keepSpeed, cfg.gripKeepSpeed, grip)
 		longAccel += keep * math.max(lost, 0) / dt
-		-- A little drag sideways, more the further round.
-		longAccel -= cfg.driftDragG * inp.gravity * math.abs(math.sin(math.rad(nose))) * loose * inp.grounded
+		-- A little drag sideways, more the further round. Along the nose it
+		-- also pushes the path away from the nose (at 37 degrees a third of
+		-- it goes sideways), which the old law's bend toward the nose hid;
+		-- where the wheel steers the path it acts along the path, so it only
+		-- costs speed and the wheel alone moves the car across.
+		local drag = cfg.driftDragG * inp.gravity * math.abs(math.sin(math.rad(nose))) * loose * inp.grounded
+		longAccel -= drag * (1 - steerShare) + drag * steerShare * vLong / speed
+		latAccel -= drag * steerShare * vLat / speed
 	end
 	if inp.handbrake and speed > 0.5 then
 		longAccel -= cfg.handbrakeDecel * inp.grounded * (if vLong >= 0 then 1 else -1)

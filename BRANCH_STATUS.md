@@ -38,10 +38,14 @@ and the car sits off centre, so the angle read off the outline had been the car'
 turning frame. CHASE is now the clips' camera (closer, level, fixed 75 degree view, following the
 path and looking toward the nose; the old CHASE is HIGH), the slide 40 degrees with no opening, and
 the feels Weave Tight (clip 4, 33) and Weave Wide (clip 2, 47) beside it; Weave 27 Nov keeps the
-first weave. TUNING.md "Read again from scratch". Feels on I and the phone's DRIFT tab: Weave (main), Weave Carve, Weave Wild,
-then the tune before it as Hajwala with Wide, Snappy and Old tyres as they were. Waiting on the
-owner's drive of it: which feel stays, and the knobs TUNING.md names (`driftAngleDeg`,
-`swingRateDegPerSec`, `lineG`). Not done: any traffic to cut through (the clips' other half), a
+first weave. TUNING.md "Read again from scratch". Then (2026-12-05) "they are not like the video and do
+not grant the same level of control": sliding, the wheel now steers the path (`steerPathG`, the line
+off), so a right, a beat, a left takes a lane and lands straight in it (3.2 m, -0.3 degrees; the 28 Nov
+weave 0 m) and a held slide goes where it points. TUNING.md "The wheel steers the path". Feels on I and
+the phone's DRIFT tab: Weave (main), Weave Sharp, Weave Tight, Weave Wide, Weave 28 Nov, Weave Carve,
+Weave 27 Nov, then the tune before it as Hajwala with Wide, Snappy and Old tyres as they were. Waiting on
+the owner's drive of it: which feel stays, and the knobs TUNING.md names (`steerPathG`, `driftAngleDeg`,
+`swingRateDegPerSec`). Not done: any traffic to cut through (the clips' other half), a
 closer camera (CLOSE on the CAM button is the nearest to the clips' framing), any car but the Kamri
 measured on it.
 

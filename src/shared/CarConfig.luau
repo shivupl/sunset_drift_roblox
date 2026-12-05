@@ -1940,7 +1940,10 @@ local config = {
 		-- before the line). 0 = off. Lower lineG = each slide takes the car
 		-- further across (the feel "carve"); lower lineFullDeg = it comes in
 		-- sooner.
-		lineG = 1.0,
+		-- Off since 2026-12-05 (was 1.0), when the wheel took over steering
+		-- the path (steerPathG below): it held the car in its lane where the
+		-- owner wanted to place it. The feel "weave28" keeps it on.
+		lineG = 0,
 		lineFullDeg = 3,
 		lineForgetSeconds = 12,
 		lineGripForgetSeconds = 1,
@@ -1962,6 +1965,27 @@ local config = {
 		-- slide takes the car across sooner, and a weave wanders further.
 		lineWalkDegPerSec = 2,
 		lineWalkSeconds = 2,
+		-- Sliding, the wheel steers the path instead of the path following
+		-- the nose: full lock pushes it square to the path at steerPathG
+		-- (steerPathGSlow in town, slowKmh and under), the same either way,
+		-- nothing with the wheel centred (Arcade.luau, 2026-12-05). 0 = off,
+		-- and then driftG, the line and its walk bend the path.
+		-- The owner, 2026-12-05, of the weave: "they are not like the video
+		-- and do not grant the same level of control". On the Kamri from 150
+		-- km/h with the phone's arrow ramp, the weave of 2026-11-28 against
+		-- this (0.55 / 0.9, line off):
+		--   right 0.6 s then left 0.4 s: 1.8 m across in 3.5 s, path out 2.5
+		--     degrees at most (a lane is 3.5 m) | 3.5 m by 1.4 s, path 5
+		--   right 0.5 s then left 0.5 s: one lane over (3.2 m) and straight
+		--     in it, path back to 0.1 degrees
+		--   right held 1.5 s: the path turns 14 degrees (a held slide goes
+		--     where it points; the line held it to 4)
+		--   town, 60 km/h, full lock 2 s: the path turns 48 degrees (44)
+		-- The clips' car crosses a lane in about a second at 30 to 40 degrees,
+		-- its path 4 to 5 degrees off the road. Higher = each slide takes the
+		-- car further across; lower = it runs on down its lane more.
+		steerPathG = 0.55,
+		steerPathGSlow = 0.9,
 		-- A slide starts past slideStartDeg above slideMinKmh and ends under
 		-- slideKeepDeg. Only the tyres' grip moves with it, and it eases:
 		-- lost over gripLoseSeconds, back over gripReturnSeconds.
@@ -1988,8 +2012,13 @@ local config = {
 		-- 8 to 13, and the car stays between 155 and 180 km/h. At 0.3 a 38
 		-- degree slide on full gas gained 10 to 12 km/h a second on the Kamri
 		-- (20 on a straight) and a weave ran from 150 to 240 km/h in eight
-		-- seconds.
-		driftDragG = 0.5,
+		-- seconds. 0.5 with the line (weave28) gained 9 to 10 km/h a second in
+		-- a held 39 degree slide from 150 km/h; once the wheel steers the path
+		-- (which costs no speed, where the old law bending the path toward the
+		-- nose did) 0.5 gained the same and a town slide went from 60 to 120
+		-- km/h in 2.4 s. At 0.9 the highway slide gains 2 to 4 km/h a second
+		-- against 20 on the straight (1.2 lost 1 to 2).
+		driftDragG = 0.9,
 		-- The most the engine and the brakes put down, in g.
 		launchG = 0.95,
 		brakeG = 1.1,

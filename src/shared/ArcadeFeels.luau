@@ -34,6 +34,7 @@ local HAJWALA = {
 	swingRateDegPerSec = 0,
 	driftDragG = 0.3,
 	lineG = 0,
+	steerPathG = 0,
 	slideStartDeg = 9,
 	slideKeepDeg = 5,
 	slideAtSteer = 2,
@@ -57,22 +58,36 @@ local function hajwala(over: { [string]: any }): { [string]: any }
 	return out
 end
 
+-- The weave as it was on 2026-11-28, before the wheel steered the path: the
+-- path bends toward the nose at driftG and the line holds a highway slide in
+-- its lane. The 28 Nov feels below are this plus their own numbers.
+local WEAVE28 = { steerPathG = 0, lineG = 1.0, driftDragG = 0.5 }
+
+local function weave28(over: { [string]: any }): { [string]: any }
+	local out = table.clone(WEAVE28)
+	for k, v in over do
+		out[k] = v
+	end
+	return out
+end
+
 ArcadeFeels.feels = {
-	-- The weave (the owner's clips of a sim car cutting through traffic,
-	-- 2026-11-27, read again 2026-11-28 with the camera's own turn taken
-	-- out): 40 degree slides, about 26 in the frame with the camera turning
-	-- toward the nose, the car running on down its lane.
+	-- The weave, placed (2026-12-05; the owner, of the 28 Nov weave: "not
+	-- like the video and do not grant the same level of control"): the same
+	-- 40 degree slides and camera, but sliding the wheel steers the path, so
+	-- a right-left takes a lane and lands straight in it, as the clips' car
+	-- does, and a held slide goes where it points.
 	main = {
 		name = "Weave",
 		blurb = "The tune in CarConfig.arcade",
 		over = {},
 	},
-	-- The same swing with more carve: each slide takes the car across a
-	-- lane, so a left-right is a lane change and back.
-	carve = {
-		name = "Weave Carve",
-		blurb = "The weave, crossing lanes",
-		over = { arcade = { driftG = 0.45, lineG = 0.5, lineFullDeg = 4 } },
+	-- More path for the same wheel, and the nose a little quicker: each
+	-- slide takes the car further across.
+	sharp = {
+		name = "Weave Sharp",
+		blurb = "The weave, steering harder",
+		over = { arcade = { steerPathG = 0.75, steerPathGSlow = 1.05, angleResponseSeconds = 0.15, swingRateDegPerSec = 110 } },
 	},
 	-- Clip 4's S2000: 33 degree slides, 20 to 22 in the frame, coming in
 	-- over half a second.
@@ -87,6 +102,20 @@ ArcadeFeels.feels = {
 		blurb = "Clip 2: bigger, quicker slides",
 		over = { arcade = { driftAngleDeg = 47, angleResponseSeconds = 0.17, swingRateDegPerSec = 120 } },
 	},
+	-- The weave of 2026-11-28 (the line on, the wheel not steering the path):
+	-- kept to compare.
+	weave28 = {
+		name = "Weave 28 Nov",
+		blurb = "The weave before it steered the path",
+		over = { arcade = weave28({}) },
+	},
+	-- The 28 Nov weave with more carve: each slide takes the car across a
+	-- lane, so a left-right is a lane change and back.
+	carve = {
+		name = "Weave Carve",
+		blurb = "The 28 Nov weave, crossing lanes",
+		over = { arcade = weave28({ driftG = 0.45, lineG = 0.5, lineFullDeg = 4 }) },
+	},
 	-- The weave as it was on 2026-11-27, read off the car's outline alone:
 	-- slides that land near 25 and open to 41, and the camera looking
 	-- straight down the road. Kept to compare (the owner: "still doesnt
@@ -96,6 +125,9 @@ ArcadeFeels.feels = {
 		blurb = "The first weave",
 		over = {
 			arcade = {
+				steerPathG = 0,
+				lineG = 1.0,
+				driftDragG = 0.5,
 				driftAngleDeg = 42,
 				angleStartShare = 0.62,
 				angleBuildSeconds = 0.3,
@@ -134,7 +166,7 @@ ArcadeFeels.feels = {
 	},
 } :: { [string]: Feel }
 
-ArcadeFeels.order = { "main", "tight", "wild", "carve", "weave27", "hajwala", "wide", "snappy", "classic" }
+ArcadeFeels.order = { "main", "sharp", "tight", "wild", "weave28", "carve", "weave27", "hajwala", "wide", "snappy", "classic" }
 
 -- The phone's switch: a DRIFT tab on the top row while driving on a phone
 -- (TopBar), cycling the feels as I does in Studio, but in any server, so

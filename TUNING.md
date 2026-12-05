@@ -89,8 +89,29 @@ The owner, with three clips of a sim car cutting through highway traffic (`ig_vi
 | Across | 30 degrees one way, straight 0.3 s later, 25 the other way 0.35 s after that |
 | Held | still opening: 25 as it lands, 40 half a second to a second on |
 | Let go | 40 degrees to straight in 0.4 s, and it stays there |
-| The path | runs on down its lane: it passes a truck a lane away at 40 degrees for 1.5 s without closing on it, and stays within a lane or two for a whole clip |
+| The path | runs on down its lane: it passes a truck a lane away at 40 degrees for 1.5 s without closing on it, and stays within a lane or two for a whole clip (2026-12-05: half right; a slide is also how it changes lanes, one lane a slide, see below) |
 | The camera | behind the car along the way it is going: the road stays put and the car turns in the frame |
+
+### The wheel steers the path (2026-12-05)
+
+The owner, after driving: "the drift modes u made - they are not like the video and do not grant the same level of control". Watched again, the clips' slide is how the car changes lanes: it takes a lane in about a second at 30 to 40 degrees, its path 4 to 5 degrees off the road, and is straight in the new lane after. The 28 Nov weave could not do that: sliding, its path bent toward the nose at `driftG` (0.3 g) while the line pushed it back, so the wheel set the car's angle and hardly moved it; and going in, the path bent at the tyres' full grip, coming back only at the slide's, so a lane change was lopsided.
+
+Now, sliding, the wheel pushes the path square to itself at `steerPathG` (0.55 g; `steerPathGSlow` 0.9 in town), the same strength either way and nothing with the wheel centred; the nose still chases the wheel's angle as before, so the slide looks the same. Not on the lever, nor past 60 degrees (spins unchanged). The slide's drag acts along the path for that share (along the nose it pushed the path away from the nose, at 37 degrees a third of it sideways). The line is off (`lineG` 0). `driftDragG` 0.9 (from 0.5): the new push costs no speed, and at 0.5 a town slide went 60 to 120 km/h in 2.4 s.
+
+Kamri, harness with the phone's arrow ramp (4.5/s out, 8/s back), full gas:
+
+| From 150 km/h | Weave 28 Nov | Weave now |
+|---|---|---|
+| Right 0.5 s, a beat, left 0.5 s | 0.0 m across, path -1.2° after | 3.2 m (a lane), -0.3° |
+| Right 0.5 s, left 0.5 s at once | | 5.8 m, 2.1° (the engine pushes along the nose while it is still out; a tap straightens it) |
+| Right held 1.5 s | 2.1 m, path 3.1° | 7.4 m, 14.9° |
+| Held 39° slide, speed | +9 to 10 km/h a second | +2 to 4 (clips 0 to 7; a straight +20) |
+| Town, 60 km/h, full lock 2 s | path 44° | 48° |
+| Lever 1.4 s from 80 km/h | 387° round | 383° |
+
+Feels: Weave (main), Weave Sharp (`steerPathG` 0.75, quicker nose), Weave Tight and Weave Wide (the clips' two angles, steering the path), Weave 28 Nov and Weave Carve (the line, path following the nose), then the older ones. Higher `steerPathG` = each slide takes the car further across; lower = it runs on down its lane.
+
+Also found: Studio had reopened (after a sign-in) on an old saved copy of the place without Rojo connected, so the drive tested that day was likely the build from before the weave; and the Kamri still runs on to 240 km/h on the straight (the clips stay at 155 to 180).
 
 ### Read again from scratch (2026-11-28)
 
