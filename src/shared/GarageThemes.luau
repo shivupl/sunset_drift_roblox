@@ -1247,6 +1247,103 @@ GarageThemes.themes.pitBay = detailRoom("Pit Lane", "Detail Bay's light in a rac
 	dressing = "pit",
 })
 
+-- THE WORKING GARAGES (2026-12-06). The owner, of the rooms so far: "5 or 1
+-- looks good... make some more variations that actually look like a
+-- garage/workshop". 5 is Bay Lights, 1 Detail Bay: each of these is one of
+-- those two lights over a real shop's kit (GarageInterior's dressService,
+-- dressTuning, dressOld: a two-post lift, a tool wall over a bench with a
+-- vise, shelving, a compressor, the hose reel and the extinguisher, jack
+-- stands and a creeper, oil on the floor, banded columns, a rim wall, an
+-- engine on a stand, a tyre changer, an engine hoist, drums).
+local KIT: { [string]: Color3 } = {
+	pegboard = Color3.fromRGB(196, 170, 128),
+	tool = Color3.fromRGB(150, 152, 158),
+	vise = Color3.fromRGB(40, 70, 120),
+	rag = Color3.fromRGB(190, 60, 40),
+	lift = Color3.fromRGB(28, 74, 150),
+	caution = Color3.fromRGB(232, 184, 40),
+	compressor = Color3.fromRGB(176, 40, 30),
+	hose = Color3.fromRGB(220, 170, 30),
+	stain = Color3.fromRGB(20, 18, 16),
+	machine = Color3.fromRGB(176, 36, 30),
+	engine = Color3.fromRGB(90, 92, 96),
+	rimSilver = Color3.fromRGB(196, 198, 204),
+	rimBlack = Color3.fromRGB(36, 36, 40),
+	rimBronze = Color3.fromRGB(150, 110, 60),
+	rimCap = Color3.fromRGB(120, 122, 128),
+	hoist = Color3.fromRGB(176, 40, 30),
+	signText = Color3.fromRGB(255, 244, 232),
+	signBack = Color3.fromRGB(36, 27, 48),
+	neon = Color3.fromRGB(255, 122, 61),
+}
+type ShopLook = {
+	colors: { [string]: Color3 }?,
+	dressing: string,
+	floorReflectView: number?,
+	-- Over the base look's sun: its colour and strength; and the room's
+	-- ambient.
+	sunColor: Color3?,
+	sunBrightness: number?,
+	ambient: Color3?,
+}
+local function shop(baseId: string, name: string, blurb: string, o: ShopLook): Theme
+	local base = GarageThemes.themes[baseId]
+	local t = table.clone(base)
+	local colors = table.clone(base.colors)
+	for k, v in KIT do
+		colors[k] = v
+	end
+	local over: { [string]: Color3 } = o.colors or {}
+	for k, v in over do
+		colors[k] = v
+	end
+	t.name = name
+	t.blurb = blurb
+	t.colors = colors
+	t.dressing = o.dressing
+	t.floorReflectView = o.floorReflectView or base.floorReflectView
+	local env = table.clone(base.env)
+	local sun = env.sun
+	if sun then
+		local s2 = table.clone(sun)
+		s2.color = o.sunColor or sun.color
+		s2.brightness = o.sunBrightness or sun.brightness
+		env.sun = s2
+	end
+	env.ambient = o.ambient or env.ambient
+	env.outdoorAmbient = o.ambient or env.outdoorAmbient
+	t.env = env
+	return t
+end
+
+-- SERVICE BAY (Bay Lights' light): a working repair shop. The lift behind
+-- the car, the tool wall and the bench, the roll cab, the compressor,
+-- stained concrete.
+GarageThemes.themes.serviceBay = shop("bayLights", "Service Bay", "A working repair shop: the lift, the tool wall, the bench", {
+	colors = { floor = Color3.fromRGB(118, 114, 108) },
+	dressing = "service",
+})
+
+-- TUNING SHOP (Detail Bay's light): a performance shop. A wall of rims, an
+-- engine on a stand, the tyre changer, two roll cabs, the lit sign.
+GarageThemes.themes.tuningShop = shop("detailBay", "Tuning Shop", "A performance shop: the rim wall, an engine on a stand, the tyre machine", {
+	dressing = "tuning",
+})
+
+-- OLD GARAGE (Bay Lights' light, warmer): an older shop, crowded and worn.
+-- Darker brick and concrete, an engine hoist, drums, tyres everywhere, the
+-- floor dark with oil.
+GarageThemes.themes.oldGarage = shop("bayLights", "Old Garage", "An older shop, crowded: the hoist, the drums, oil on the floor", {
+	colors = {
+		brick = Color3.fromRGB(120, 86, 66),
+		floor = Color3.fromRGB(104, 98, 90),
+	},
+	dressing = "old",
+	sunColor = Color3.fromRGB(255, 228, 190),
+	sunBrightness = 1.5,
+	ambient = Color3.fromRGB(60, 52, 46),
+})
+
 -- Sundown first (the main look, 2026-11-12), then the cozy looks (the
 -- owner's direction of 2026-11-09, Tungsten the main one until Sundown);
 -- the first cut's three after them, kept to compare.
@@ -1255,11 +1352,13 @@ GarageThemes.themes.pitBay = detailRoom("Pit Lane", "Detail Bay's light in a rac
 -- Detail Bay since the owner's pick of its light, the same day; its rooms
 -- first on the ROOM chip.
 GarageThemes.MAIN = "detailBay"
-GarageThemes.order = { "detailBay", "carbonBay", "villaBay", "pitBay", "bayLights", "nightShift", "sundown", "tungsten", "tungstenBright", "tungstenLow", "afterHours", "goldenBay", "studio", "gallery", "workshop" }
+GarageThemes.order = { "detailBay", "bayLights", "serviceBay", "tuningShop", "oldGarage", "carbonBay", "villaBay", "pitBay", "nightShift", "sundown", "tungsten", "tungstenBright", "tungstenLow", "afterHours", "goldenBay", "studio", "gallery", "workshop" }
 -- The ones the garage's ROOM chip walks on a phone (the owner, 2026-12-06:
 -- "make it indoor and make maybe a couple variations"); T in Studio walks
 -- every look.
-GarageThemes.walk = { "detailBay", "carbonBay", "villaBay", "pitBay", "bayLights", "nightShift", "sundown" }
+-- Since the owner's "5 or 1" (2026-12-06): Detail Bay and Bay Lights, then
+-- the working garages, then the rest.
+GarageThemes.walk = { "detailBay", "bayLights", "serviceBay", "tuningShop", "oldGarage", "carbonBay", "villaBay", "pitBay", "nightShift", "sundown" }
 
 function GarageThemes.resolve(id: any): string
 	if type(id) == "string" and GarageThemes.themes[id] then
