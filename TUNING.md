@@ -92,6 +92,21 @@ The owner, with three clips of a sim car cutting through highway traffic (`ig_vi
 | The path | runs on down its lane: it passes a truck a lane away at 40 degrees for 1.5 s without closing on it, and stays within a lane or two for a whole clip (2026-12-05: half right; a slide is also how it changes lanes, one lane a slide, see below) |
 | The camera | behind the car along the way it is going: the road stays put and the car turns in the frame |
 
+### Hajwala again, with more control (2026-12-05, third pass)
+
+The owner, after the clips' camera and the gentler weave: "still sucks. literally i want the old hajwala feel i had before this with more control". The main tune is the drive until 2026-11-27 again (55 degree slides that start from a turn and swing, its camera: CHASE at 6.2 / 1.75 / 0.15, 66 widening to 88, the profiles' swing 0.3 and 0.7 and the drift profile back and up), with three changes for control: the nose answers sooner (`angleResponseSeconds` 0.25 from 0.4, `driftYawResponseSeconds` 0.12 from 0.2, `maxYawAccelDegPerSec2` 650 from 400), sliding the wheel steers the path (`steerPathG` 0.45, town 0.85; `driftDragG` 0.6 from 0.3 to keep a slide's speed as it was), and the nose slows in time to land where the wheel wants it (`yawBrakeShare` 0.8, a new law: it turns no faster than it can still stop from).
+
+Kamri, harness with the phone's arrow ramp, full gas:
+
+| | Hajwala Old (the feel "hajwala") | Hajwala (main) |
+|---|---|---|
+| 0.6 s tap at 150 km/h: the car's turn | 11.4°, still sliding at 1.4 s and turning on after the arrow was let go | 5.8°, done and straight by 1.4 s |
+| Right 0.5 s, left 0.5 s at 150 | 10.8 m across, 1.6° off after | 7.0 m, 2.1° |
+| Lever 360 from 80 km/h | 54° past straight | 26° past |
+| Full lock held | 55° | 55° |
+
+Feels: Hajwala (main), Hajwala More (`steerPathG` 0.65, nose quicker still), Hajwala Old (exactly the old drive), then the weave's (Weave, Sharp, Quick, Tight, Wide, 28 Nov, Carve, 27 Nov; their numbers in `ArcadeFeels` WEAVE, with the weave's camera profiles) and Wide, Snappy, Old tyres. The CAM button: CHASE (the hajwala camera), CLIP (the clips' camera, below), CHASE 28, CLOSE, FAR, DRIVER.
+
 ### The clips' camera and a gentler slide (2026-12-05, second pass)
 
 The owner, of the steering-the-path build: "it really really still doesnt feel the same at all- lot of wierd camera modvements and ratios. needs to be way more fluid and ideal for the cutting up type stuff". Clip 2 (a tunnel weave) shows the camera plainly: the tunnel's vanishing point stays within a few degrees of where it was while the car swings about 15% of the frame each way and turns in it. Solved from a straight-line frame of the Supra (its width and height, where its bumper, roof and the vanishing point sit): the camera is 3.1 m behind the rear bumper, 1.9 m up, with a 75 degree view, looking about 2.5 degrees down; it does not move nearer or further with speed. The game's CHASE turned toward the nose at once each frame and its distance changed with speed (2 m behind the bumper parked, 3.8 m at 150 km/h). CHASE is now that camera: `camera.clip` (turns late and smoothly, slides sideways late, keeps its place), at 5.2 m behind the Kamri's centre and 1.15 m above it (the Kamri is taller than the Supra). CHASE 28 keeps the follow before. Side by side with clip 2 through a weave, car size, height in the frame, the road holding still and the car swinging across it now agree.
@@ -516,7 +531,7 @@ Views to drive in, cycled with **V** or the phone's CAM button (left of STYLE); 
 Heights are from the chassis's centre (1.0 m above the road on the Krown Vik Fleet). Closer in at the old height and aim, the car ran off the bottom of the screen (CLOSE at 5 m, 1.7 up, aim 0.8: its tail at 1.35 of the screen's height), so each view's height and aim (lookHeight; below 0 aims under the chassis's centre) were fitted in Studio on the Krown Vik Fleet, the biggest box (6.5 m with mirrors and tips), to keep the whole car on screen with the horizon showing. Measured parked, as fractions of the screen's height from the top:
 
 | View | distance / height / lookHeight (m) | baseFov → maxFov | Car on screen | Horizon |
-| CHASE (start, since 2026-12-05; the clips' follow, `camera.clip`) | 5.2 / 1.15 / - (looks 2.5° down, not at the car) | 75 fixed | parked, rear 0.43 of the height across, bumper's foot 0.83; the same at any speed | 0.48 |
+| CLIP (CHASE for part of 2026-12-05; the clips' follow, `camera.clip`) | 5.2 / 1.15 / - (looks 2.5° down, not at the car) | 75 fixed | parked, rear 0.43 of the height across, bumper's foot 0.83; the same at any speed | 0.48 |
 | CHASE 28 (CHASE 2026-11-28 to 12-05) | 4.35 / 1.35 / 1.35 | 75 fixed | rear 0.39 of the height across at 160 km/h, bumper's foot 0.89, roof 0.55 | 0.50 |
 | HIGH (CHASE until 2026-11-28) | 6.2 / 1.75 / 0.15 | 66 → 88 | 0.41-0.88 | 0.30 |
 | CLOSE | 5.3 / 1.35 / -0.25 | 64 → 84 | 0.34-0.96 | 0.26 |

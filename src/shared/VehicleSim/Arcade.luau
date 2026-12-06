@@ -106,6 +106,7 @@ export type Config = {
 	lineWalkSeconds: number,
 	steerPathG: number,
 	steerPathGSlow: number,
+	yawBrakeShare: number,
 	slideStartDeg: number,
 	slideKeepDeg: number,
 	slideAtSteer: number,
@@ -372,6 +373,16 @@ function Arcade.step(cfg: Config, state: State, inp: Input): Output
 		err += if err < 0 then 360 else -360
 	end
 	local chase = err / math.max(cfg.angleResponseSeconds, 1e-3)
+	-- It slows in time (2026-12-05): the nose can shed its turn no faster
+	-- than maxYawAccelDegPerSec2, so it turns no faster than it can still
+	-- stop from by the time it arrives (using yawBrakeShare of that, to
+	-- spare some). Without it the hajwala tune with control came out of
+	-- the lever's 360 at 470 degrees a second and went 77 past straight (the
+	-- old tune 43). 0 = off.
+	if cfg.yawBrakeShare > 0 then
+		local stopFrom = math.sqrt(2 * cfg.maxYawAccelDegPerSec2 * cfg.yawBrakeShare * math.abs(err))
+		chase = math.clamp(chase, -stopFrom, stopFrom)
+	end
 	if cfg.swingRateDegPerSec > 0 then
 		-- The swing's pace; one already turning faster keeps its rate. A
 		-- spin is not a swing: far enough round to be finished the way it

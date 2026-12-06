@@ -61,7 +61,9 @@ return function(t: T)
 	t.ok(gentle < cfg.slideStartDeg, `0.4 steer at 100 km/h is a clean turn (nose {gentle})`)
 
 	local full = drive(100, { { 2, { s = 1, t = 1 } }, { 2, { s = 0 } } })
-	t.ok(full[1] > 30 and full[1] < 50, `full lock at 100 km/h holds a slide (nose {full[1]})`)
+	-- (35 to 70 again since 2026-12-05, the main tune being hajwala's 55;
+	-- 30 to 50 for the weave's 40.)
+	t.ok(full[1] > 35 and full[1] < 70, `full lock at 100 km/h holds a slide (nose {full[1]})`)
 	t.ok(math.abs(full[2]) < 5, `let go and it straightens (nose {full[2]})`)
 
 	local flick = drive(100, { { 1.5, { s = 1, t = 1 } }, { 2, { s = -1, t = 1 } } })
@@ -143,7 +145,13 @@ return function(t: T)
 	end
 
 	-- Hold right 1.5 s, hold left 2 s, let go 1.2 s.
-	local w = sample(cfg, 150, { { 1.5, 1 }, { 2, -1 }, { 1.2, 0 } })
+	-- The weave is a feel since 2026-12-05 (the main tune went back to
+	-- hajwala, with more control): what it was timed at still holds for it.
+	local weave = table.clone(cfg) :: any
+	for k, v in require(script.Parent.Parent.ArcadeFeels).feels.weave.over.arcade do
+		weave[k] = v
+	end
+	local w = sample(weave, 150, { { 1.5, 1 }, { 2, -1 }, { 1.2, 0 } })
 	-- The slide (2026-11-28; 34 since 2026-12-05, 40 before): held at its
 	-- angle, most of it in half a second, no slow opening after that.
 	local t5 = 0
@@ -212,7 +220,7 @@ return function(t: T)
 		end
 		return out
 	end
-	local lane = sample(cfg, 150, ramped({ { 0, 0.5, 1 }, { 0.9, 1.4, -1 } }, 3))
+	local lane = sample(weave, 150, ramped({ { 0, 0.5, 1 }, { 0.9, 1.4, -1 } }, 3))
 	local laneY = at(lane, 3).y
 	local drift = math.deg(math.asin(math.clamp((at(lane, 3).y - at(lane, 2.5).y) / (150 / 3.6 * 0.5), -1, 1)))
 	-- (This sim has no suspension or gearbox, and gives 0.8 m where the game
@@ -222,12 +230,12 @@ return function(t: T)
 	-- A slide held one way goes where it points (the line held it to a few
 	-- degrees), and letting go keeps the way it has turned: a second on, the
 	-- car is still moving across, not back on its old line.
-	local long = sample(cfg, 150, { { 3, 1 }, { 1.5, 0 } })
+	local long = sample(weave, 150, { { 3, 1 }, { 1.5, 0 } })
 	t.ok(at(long, 1.5).y > 3, `weave: a 1.5 s slide takes the car into the next lane ({r(at(long, 1.5).y)} m across)`)
 	t.ok(at(long, 3).y > 10, `weave: a slide held 3 s turns the car its way ({r(at(long, 3).y)} m across)`)
 	local kept = math.deg(math.asin(math.clamp((at(long, 4.5).y - at(long, 4).y) / (150 / 3.6 * 0.5), -1, 1)))
 	t.ok(kept > 2, `weave: let go, the car keeps the way the slide turned it ({r(kept)} degrees off its old line a second on)`)
-	local town = sample(cfg, 45, { { 2.5, 1 } })
+	local town = sample(weave, 45, { { 2.5, 1 } })
 	t.ok(at(town, 2.5).y > 8, `weave: in town a held slide still turns ({r(at(town, 2.5).y)} m across in 2.5 s at 45 km/h)`)
 
 	-- A slow phone: the same weave at 20 and at 12 frames a second (the sim
@@ -235,7 +243,7 @@ return function(t: T)
 	-- are quicker than the tune before it (the yaw answers in 0.09 s), and
 	-- a step longer than twice that would overshoot further every frame.
 	for _, fps in { 20, 12 } do
-		local slow = sample(cfg, 150, { { 1.2, -1 }, { 1.2, 1 }, { 1.2, -1 }, { 1.2, 1 }, { 1, 0 } }, 1 / fps)
+		local slow = sample(weave, 150, { { 1.2, -1 }, { 1.2, 1 }, { 1.2, -1 }, { 1.2, 1 }, { 1, 0 } }, 1 / fps)
 		local furthest, last = 0, slow[#slow]
 		for _, smp in slow do
 			furthest = math.max(furthest, math.abs(smp.nose))
@@ -255,6 +263,23 @@ return function(t: T)
 	t.ok(at(oldHeld, 2).nose > 45 and at(oldHeld, 2).nose < 70, `hajwala feel: full lock holds its 55 degree slide (nose {r(at(oldHeld, 2).nose)})`)
 	t.ok(at(oldHeld, 4).nose < -45, `hajwala feel: and swings it across (nose {r(at(oldHeld, 4).nose)})`)
 	t.ok(math.abs(at(oldHeld, 6).nose) < 5, `hajwala feel: and straightens (nose {r(at(oldHeld, 6).nose)})`)
+
+	-- The main tune since 2026-12-05: hajwala with more control (the owner:
+	-- "i want the old hajwala feel i had before this with more control").
+	-- Its 55 degree slide, but a tap is answered and done: a 0.6 s press on
+	-- the phone's arrow and the car stops turning once the slide is over
+	-- (the old tune went on from 7.4 to 10.8 degrees), straight by 1.3 s
+	-- (the old tune's nose was still 7.5 out).
+	local mainHeld = sample(cfg, 150, { { 2.5, 1 } })
+	t.ok(at(mainHeld, 2).nose > 50 and at(mainHeld, 2).nose < 60, `main: full lock holds hajwala's 55 degree slide (nose {r(at(mainHeld, 2).nose)})`)
+	local mainTap = sample(cfg, 150, ramped({ { 0, 0.6, 1 } }, 3))
+	local function pathAt(s: { Sample }, seconds: number): number
+		local a, b = at(s, seconds - 0.1), at(s, seconds)
+		return math.deg(math.asin(math.clamp((b.y - a.y) / (150 / 3.6 * 0.1), -1, 1)))
+	end
+	local turnedOn = pathAt(mainTap, 3) - pathAt(mainTap, 1)
+	t.ok(math.abs(turnedOn) < 1.5, `main: a tap's turn is done once its slide is (the path moved {r(turnedOn)} degrees after 1 s)`)
+	t.ok(math.abs(at(mainTap, 1.3).nose) < 3, `main: and its slide is straight by 1.3 s (nose {r(at(mainTap, 1.3).nose)})`)
 
 	-- Every side variant only names arcade keys that exist, with the type
 	-- the main tune gives them: a typo would merge in silently and do nothing.

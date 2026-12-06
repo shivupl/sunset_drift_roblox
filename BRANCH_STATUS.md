@@ -41,11 +41,14 @@ the feels Weave Tight (clip 4, 33) and Weave Wide (clip 2, 47) beside it; Weave 
 first weave. TUNING.md "Read again from scratch". Then (2026-12-05) "they are not like the video and do
 not grant the same level of control": sliding, the wheel now steers the path (`steerPathG`, the line
 off), so a right, a beat, a left takes a lane and lands straight in it (3.2 m, -0.3 degrees; the 28 Nov
-weave 0 m) and a held slide goes where it points. TUNING.md "The wheel steers the path". Feels on I and
-the phone's DRIFT tab: Weave (main), Weave Sharp, Weave Tight, Weave Wide, Weave 28 Nov, Weave Carve,
-Weave 27 Nov, then the tune before it as Hajwala with Wide, Snappy and Old tyres as they were. Waiting on
-the owner's drive of it: which feel stays, and the knobs TUNING.md names (`steerPathG`, `driftAngleDeg`,
-`swingRateDegPerSec`). Not done: any traffic to cut through (the clips' other half), a
+weave 0 m) and a held slide goes where it points. TUNING.md "The wheel steers the path". The same day the CHASE camera followed the clips' way and the slide went
+gentler ("lot of wierd camera modvements and ratios"), and then, "still sucks. literally i want the old
+hajwala feel i had before this with more control": the main tune is the old hajwala tune again, its
+camera too, with the nose answering sooner, the wheel steering the path and the nose slowing in time
+(TUNING.md "Hajwala again, with more control"). Feels on I and the phone's DRIFT tab: Hajwala (main),
+Hajwala More, Hajwala Old, the weave's eight, Wide, Snappy, Old tyres; CAM: CHASE, CLIP (the clips'
+camera), CHASE 28, CLOSE, FAR, DRIVER. Waiting on the owner's drive: the knobs are `steerPathG`,
+`angleResponseSeconds`, `yawBrakeShare`. Not done: any traffic to cut through (the clips' other half), a
 closer camera (CLOSE on the CAM button is the nearest to the clips' framing), any car but the Kamri
 measured on it.
 
