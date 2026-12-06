@@ -5,16 +5,17 @@
 -- multiple versions ... 2. the garage lighting - needs to be optimal and needs
 -- to be best to show car edits ... quality work reflective of a tripleA title".
 --
--- Side variants per keep-design-variations: SUNDOWN is the main look since
--- 2026-11-12 (the owner, of the concept garage_thumbs_polish_G: "try to
--- replicate this interior for the garage ... keep the current ui but the
--- interior and positioning try to replicate as best you can"); Tungsten (the
--- main look until then: the owner chose the garage direction over the
--- studios, below, then that look, brighter), Tungsten Bright and Tungsten
--- Low (brighter still, and its first, darker cut), After Hours, Golden Bay,
--- and the first cut's Studio, Gallery and Workshop are the others. In
--- Studio, T cycles them while the garage view is open (the LocalPlayer
--- attribute GarageTheme holds the choice); players get Sundown.
+-- DETAIL BAY is the main look since 2026-12-06; it, Bay Lights, the working
+-- garages and the fresh rooms (below) are the indoor looks, Sundown's brick
+-- room with its doors shut and the sun let in from overhead, and are what
+-- the ROOM chip in a phone's garage walks (`walk`). Sundown (main 2026-11-12
+-- to 12-06, its doors open on the evening) was removed with four others
+-- that day; its table stays as SUNDOWN, the rooms' base and the
+-- dealership's light. Tungsten (main until 2026-11-12), Tungsten Bright,
+-- Tungsten Low, After Hours, Golden Bay, and the first cut's Studio,
+-- Gallery and Workshop remain behind T. In Studio, T cycles every look
+-- while the garage view is open (the LocalPlayer attribute GarageTheme
+-- holds the choice); players get Detail Bay.
 --
 -- The client (Garage/GarageInterior) builds the dressing on every client from
 -- this, over the server's shell (WorldConfig.garage), and while the view is
@@ -116,32 +117,19 @@ export type Pendant = { positionM: Vector3, brightness: number, rangeM: number, 
 -- dark"). Its SpotLight shines from the tubes toward aimM (GarageInterior.lights).
 export type ShopLight = { positionM: Vector3, aimM: Vector3, lengthM: number, brightness: number, rangeM: number, angleDeg: number, color: Color3 }
 
--- Sundown's bay: a brick workshop with two roller doors open in the display
--- bay's left wall, the evening outside them.
+-- Sundown's bay: a brick workshop with two roller doors in the display
+-- bay's left wall (shut in the view since 2026-12-06, when Sundown, which
+-- opened them on the evening, was removed).
 --   doors    each opening along the left wall, view-frame z from and to
 --     (read off the concept from the view's eye: the far door fills 30 to
 --     40% of the screen's width, the near one 4 to 27%), and their height
 --   wallM    the brick wall's thickness (the doors' reveals)
 --   columnsX steel columns against the back wall
---   sky      what stands outside the doors while the view is open: a
---     glowing card of evening sky and far dunes this far out from the wall,
---     this wide and high, its middle at this z; `horizonM` is the horizon's
---     height on it (the eye's); `clear` how far the painted sky lets the
---     card's own glow through, at its top, its middle and the horizon
---   streaks  the low sun painted on the floor inside each door, for a
---     look whose sun does not come in (none for one with `env.sun`, which
---     lays the real thing there): the way it falls across the floor
---     (view-frame x and z, a unit; the world's own sun, measured 2026-11-12,
---     is (-0.59, 0.07, -0.80) from the bay, so its light runs the other
---     way), how far each door's reaches, and how see-through it is at the
---     door (it fades out along its length)
 export type Bay = {
 	doors: { { z0: number, z1: number } },
 	doorHeightM: number,
 	wallM: number,
 	columnsX: { number },
-	sky: { outM: number, widthM: number, heightM: number, centreZ: number, horizonM: number, clear: { number } },
-	streaks: { dir: Vector2, lengthM: { number }, clear: number }?,
 }
 
 -- Text on the back wall: a painted tin sign, or glowing neon.
@@ -217,10 +205,8 @@ export type Theme = {
 	floorMaterial: Enum.Material?,
 	wallMaterial: Enum.Material?,
 	-- Sundown's room's dressing: "workshop" (unset: the bench, the roll cab,
-	-- the chests, the tyres), "villa" or "pit" (GarageInterior's dressVilla,
-	-- dressPit); and a glowing line along the walls' foot.
+	-- the chests, the tyres) or one of GarageInterior's working garages.
 	dressing: string?,
-	cove: Color3?,
 	-- The showroom's glass walls.
 	glass: Glass?,
 	-- The cozy looks' dressing.
@@ -343,16 +329,6 @@ GarageThemes.themes = {
 			doorHeightM = 3.9,
 			wallM = 0.4,
 			columnsX = { -2.1, 2.1 },
-			-- 75 m of card from z -50 to 25 covers what both doors show from
-			-- every shot's eye. The card glows (Neon) and the painted sky
-			-- over it thins toward the horizon, so the doors are the
-			-- brightest thing in the room, as the concept's: painted alone
-			-- (a SurfaceGui's Brightness changed nothing in the emulator) the
-			-- evening was a dim orange wall.
-			sky = { outM = 30, widthM = 75, heightM = 18, centreZ = -12.5, horizonM = 1.6, clear = { 0, 0.15, 0.85 } },
-			-- No painted streaks (they were { dir = (0.594, 0.805), lengthM =
-			-- { 4.6, 6 }, clear = 0.45 }): the view's sun comes through the
-			-- doors now and lays its own light across the floor (`env.sun`).
 		},
 		-- Hung high, as the concept's: two over the car (the pools on its
 		-- roof and the turntable), three back along the wall. Seen in the
@@ -968,6 +944,13 @@ do
 	}
 end
 
+-- Sundown is no longer a look (the owner, 2026-12-06: "remove variations 6
+-- onwards", of the ROOM chip, where it was the last): its brick room is the
+-- one every indoor look is built in, and its light the dealership's (above),
+-- so its table stays here as their base, out of `themes`.
+local SUNDOWN: Theme = GarageThemes.themes.sundown
+;(GarageThemes.themes :: any).sundown = nil
+
 -- THE INDOOR LOOKS (2026-12-06). The owner, of Sundown on their phone: "the
 -- garage itself, lighting needs a lot of work as the overall car color etc
 -- is flat. make it indoor and make maybe a couple variations - higher
@@ -993,7 +976,7 @@ type IndoorLook = {
 	env: Env,
 }
 local function indoor(name: string, blurb: string, o: IndoorLook): Theme
-	local s = GarageThemes.themes.sundown
+	local s = SUNDOWN
 	local colors = table.clone(s.colors)
 	local over: { [string]: Color3 } = o.colors or {}
 	for k, v in over do
@@ -1025,7 +1008,6 @@ end
 -- nearest to `toM`, 2026-12-06; all within 0.001 of it). The eye is at the
 -- car's front right (+X, +Z) and looks to the back left.
 local OVERHEAD = { toM = Vector3.new(0.198, 0.899, 0.392), clockTime = 10.43, latitude = 12.1 } -- 64 up, from the eye's side
-local SIDE_HIGH = { toM = Vector3.new(0.569, 0.788, -0.235), clockTime = 13.11, latitude = -11.2 } -- 52 up, from the right and a little behind
 local ZENITH = { toM = Vector3.new(0.055, 0.961, 0.27), clockTime = 10.955, latitude = 20.35 } -- 74 up, nearly straight down
 
 -- What the eye's side gets besides the sun: Sundown's soft white panel.
@@ -1063,43 +1045,6 @@ GarageThemes.themes.bayLights = indoor("Bay Lights", "The workshop with the door
 		dof = { farIntensity = 0.16, inFocusRadiusM = 5 },
 		atmosphere = { density = 0, haze = 0 },
 		sun = { toM = OVERHEAD.toM, clockTime = OVERHEAD.clockTime, latitude = OVERHEAD.latitude, brightness = 1.6, color = Color3.fromRGB(255, 246, 234), exposure = -0.15 },
-	},
-})
-
--- NIGHT SHIFT: the same bay late, the room dark and warm, one bank of
--- battens on at the car's right throwing a cool light across its roof and
--- side, the shop's sign lit on the back wall.
-GarageThemes.themes.nightShift = indoor("Night Shift", "The bay late at night: one bank of lights on, the sign lit", {
-	colors = {
-		brick = Color3.fromRGB(116, 84, 68),
-		floor = Color3.fromRGB(100, 96, 92),
-		tube = Color3.fromRGB(226, 236, 255),
-	},
-	battens = {
-		{ positionM = Vector3.new(3.6, 5.2, -0.6), lengthM = 3.2 },
-		{ positionM = Vector3.new(4.6, 5.2, -0.6), lengthM = 3.2 },
-	},
-	signs = {
-		-- Over the bench, clear of the columns; at 2 x 1 m behind the car
-		-- it was too small to read (seen 2026-12-06).
-		{ text = "HAJWALA", arabic = "هجولة", positionM = Vector3.new(-3.4, 3.0, -5.93), sizeM = Vector2.new(2.6, 1.3), neon = true, color = Color3.fromRGB(255, 140, 64) },
-	},
-	pendants = {
-		{ positionM = Vector3.new(-3.9, 4.5, -3.6), brightness = 1.4, rangeM = 8, angleDeg = 70 },
-		{ positionM = Vector3.new(0.6, 4.5, -4.2), brightness = 0, rangeM = 8, angleDeg = 70 },
-		{ positionM = Vector3.new(4.4, 4.5, -3.4), brightness = 1.4, rangeM = 8, angleDeg = 70 },
-	},
-	floorReflectView = 0.12,
-	lights = { FILL },
-	env = {
-		sky = "dark",
-		ambient = Color3.fromRGB(42, 38, 38),
-		outdoorAmbient = Color3.fromRGB(42, 38, 38),
-		bloom = { intensity = 0.9, size = 24, threshold = 1.1 },
-		grade = { brightness = 0, contrast = 0.18, saturation = -0.06, tint = Color3.fromRGB(255, 238, 224) },
-		dof = { farIntensity = 0.2, inFocusRadiusM = 5 },
-		atmosphere = { density = 0, haze = 0 },
-		sun = { toM = SIDE_HIGH.toM, clockTime = SIDE_HIGH.clockTime, latitude = SIDE_HIGH.latitude, brightness = 1.5, color = Color3.fromRGB(236, 240, 255), exposure = -0.2 },
 	},
 })
 
@@ -1147,106 +1092,6 @@ GarageThemes.themes.detailBay = indoor("Detail Bay", "A detailing studio: white 
 	},
 })
 
--- DETAIL BAY'S ROOMS (2026-12-06). The owner, of the three indoor looks:
--- "room 3s lighting is the best just need some more variants of the actual
--- room setting etc". Each is Detail Bay to the light (its sun, sky, washes,
--- fill, grading and honeycomb, untouched) in another room: its walls, floor
--- and dressing.
-type RoomLook = {
-	colors: { [string]: Color3 }?,
-	wallMaterial: Enum.Material?,
-	floorMaterial: Enum.Material?,
-	floorReflectView: number?,
-	dressing: string?,
-	cove: Color3?,
-}
-local function detailRoom(name: string, blurb: string, o: RoomLook): Theme
-	local base = GarageThemes.themes.detailBay
-	local t = table.clone(base)
-	local colors = table.clone(base.colors)
-	local over: { [string]: Color3 } = o.colors or {}
-	for k, v in over do
-		colors[k] = v
-	end
-	t.name = name
-	t.blurb = blurb
-	t.colors = colors
-	t.wallMaterial = o.wallMaterial or base.wallMaterial
-	t.floorMaterial = o.floorMaterial or base.floorMaterial
-	t.floorReflectView = o.floorReflectView or base.floorReflectView
-	t.dressing = o.dressing
-	t.cove = o.cove
-	return t
-end
-
--- CARBON: the same workshop in charcoal and black, an orange line of light
--- where the walls meet the floor.
-GarageThemes.themes.carbonBay = detailRoom("Carbon", "Detail Bay's light in a charcoal workshop", {
-	colors = {
-		brick = Color3.fromRGB(52, 52, 56),
-		floor = Color3.fromRGB(44, 45, 48),
-		ceiling = Color3.fromRGB(34, 34, 37),
-		steel = Color3.fromRGB(64, 64, 68),
-		shutter = Color3.fromRGB(58, 58, 62),
-		chestRed = Color3.fromRGB(32, 32, 36),
-		wood = Color3.fromRGB(46, 40, 36),
-	},
-	-- The light studio sky in a dark room: at Detail Bay's 0.16 the floor
-	-- read pale grey under black walls (seen 2026-12-06).
-	floorReflectView = 0.05,
-	cove = Color3.fromRGB(255, 122, 61),
-})
-
--- VILLA: a Riyadh villa's garage: limestone, a marble floor, a mashrabiya
--- lit from behind, gold trim, a console with lanterns under a brass
--- plaque, palms in pots.
-GarageThemes.themes.villaBay = detailRoom("Villa", "Detail Bay's light in a Riyadh villa's garage", {
-	colors = {
-		brick = Color3.fromRGB(222, 204, 176),
-		-- Warm polished stone: at 206,194,176 the floor came out near white
-		-- under the light from above (seen 2026-12-06).
-		floor = Color3.fromRGB(150, 136, 118),
-		ceiling = Color3.fromRGB(214, 200, 178),
-		steel = Color3.fromRGB(196, 178, 150),
-		shutter = Color3.fromRGB(150, 122, 92),
-		wood = Color3.fromRGB(96, 64, 40),
-		glow = Color3.fromRGB(255, 190, 120),
-		screenShade = Color3.fromRGB(60, 40, 26),
-		gold = Color3.fromRGB(200, 160, 92),
-		plaque = Color3.fromRGB(46, 34, 26),
-		pot = Color3.fromRGB(176, 150, 118),
-		trunk = Color3.fromRGB(110, 84, 58),
-		leaf = Color3.fromRGB(72, 108, 60),
-	},
-	-- Smooth plaster and polished stone: Limestone and Marble's textures
-	-- read rough and icy on the phone (seen 2026-12-06).
-	wallMaterial = Enum.Material.Plaster,
-	floorMaterial = Enum.Material.SmoothPlastic,
-	floorReflectView = 0.12,
-	dressing = "villa",
-	cove = Color3.fromRGB(255, 196, 128),
-})
-
--- PIT LANE: a race team's bay: grey walls with an orange stripe, a rack
--- of tyres, an orange roll cab, yellow lines on the floor, the team's
--- board.
-GarageThemes.themes.pitBay = detailRoom("Pit Lane", "Detail Bay's light in a race team's bay", {
-	colors = {
-		brick = Color3.fromRGB(190, 192, 196),
-		floor = Color3.fromRGB(88, 90, 94),
-		ceiling = Color3.fromRGB(176, 178, 182),
-		steel = Color3.fromRGB(70, 72, 76),
-		shutter = Color3.fromRGB(150, 152, 156),
-		stripe = Color3.fromRGB(255, 122, 61),
-		stripe2 = Color3.fromRGB(36, 27, 48),
-		chestOrange = Color3.fromRGB(232, 104, 44),
-		line = Color3.fromRGB(232, 184, 40),
-		board = Color3.fromRGB(36, 27, 48),
-		boardText = Color3.fromRGB(255, 244, 232),
-	},
-	dressing = "pit",
-})
-
 -- THE WORKING GARAGES (2026-12-06). The owner, of the rooms so far: "5 or 1
 -- looks good... make some more variations that actually look like a
 -- garage/workshop". 5 is Bay Lights, 1 Detail Bay: each of these is one of
@@ -1275,6 +1120,24 @@ local KIT: { [string]: Color3 } = {
 	signText = Color3.fromRGB(255, 244, 232),
 	signBack = Color3.fromRGB(36, 27, 48),
 	neon = Color3.fromRGB(255, 122, 61),
+	-- The fresh rooms' (2026-12-06).
+	primer = Color3.fromRGB(128, 130, 134),
+	panelRed = Color3.fromRGB(180, 40, 34),
+	paper = Color3.fromRGB(176, 140, 96),
+	grate = Color3.fromRGB(60, 62, 66),
+	team1 = Color3.fromRGB(255, 122, 61),
+	team2 = Color3.fromRGB(36, 27, 48),
+	rugRed = Color3.fromRGB(150, 36, 30),
+	rugBlack = Color3.fromRGB(34, 28, 26),
+	rugWhite = Color3.fromRGB(232, 222, 204),
+	cushion = Color3.fromRGB(150, 40, 34),
+	cushion2 = Color3.fromRGB(110, 30, 28),
+	brass = Color3.fromRGB(200, 160, 92),
+	ember = Color3.fromRGB(255, 120, 40),
+	leather = Color3.fromRGB(70, 44, 32),
+	gold = Color3.fromRGB(222, 180, 84),
+	pumpRed = Color3.fromRGB(190, 36, 30),
+	globe = Color3.fromRGB(255, 240, 220),
 }
 type ShopLook = {
 	colors: { [string]: Color3 }?,
@@ -1344,6 +1207,40 @@ GarageThemes.themes.oldGarage = shop("bayLights", "Old Garage", "An older shop, 
 	ambient = Color3.fromRGB(60, 52, 46),
 })
 
+-- THE FRESH ROOMS (2026-12-06). The owner: "remove variations 6 onwards.
+-- then make fresh variants while maintaining the lighting i like". Each is
+-- Detail Bay's or Bay Lights' light again, in a room unlike the three above.
+
+-- BODY SHOP (Detail Bay's light): a paint and panel shop. Doors and bonnets
+-- on stands, a wall of paint tins, extraction fans, masking paper, floor
+-- grates.
+GarageThemes.themes.bodyShop = shop("detailBay", "Body Shop", "A paint and panel shop: panels on stands, fans, paper, paint", {
+	dressing = "body",
+})
+
+-- DRIFT TEAM (Bay Lights' light): a team's garage. A wall of used tyres,
+-- banners from the beams, spare bumpers, the team's board.
+GarageThemes.themes.driftTeam = shop("bayLights", "Drift Team", "A team's garage: the tyre wall, banners, spare bumpers", {
+	colors = { floor = Color3.fromRGB(112, 108, 102) },
+	dressing = "team",
+})
+
+-- MAJLIS GARAGE (Bay Lights' light, warm as Old Garage's): the car guys'
+-- place to sit. A Sadu rug, floor seating, a dallah, incense, a lit sign.
+GarageThemes.themes.majlisGarage = shop("bayLights", "Majlis Garage", "Floor seating on a Sadu rug, a dallah and incense, the tools behind", {
+	dressing = "majlis",
+	sunColor = Color3.fromRGB(255, 228, 190),
+	sunBrightness = 1.5,
+	ambient = Color3.fromRGB(64, 56, 50),
+})
+
+-- COLLECTOR'S GARAGE (Detail Bay's light): a private garage kept clean. A
+-- leather sofa under framed posters, trophies, an old fuel pump lit, a
+-- neon sign.
+GarageThemes.themes.collector = shop("detailBay", "Collector", "A private garage: a sofa, posters, trophies, an old fuel pump", {
+	dressing = "collector",
+})
+
 -- Sundown first (the main look, 2026-11-12), then the cozy looks (the
 -- owner's direction of 2026-11-09, Tungsten the main one until Sundown);
 -- the first cut's three after them, kept to compare.
@@ -1352,13 +1249,14 @@ GarageThemes.themes.oldGarage = shop("bayLights", "Old Garage", "An older shop, 
 -- Detail Bay since the owner's pick of its light, the same day; its rooms
 -- first on the ROOM chip.
 GarageThemes.MAIN = "detailBay"
-GarageThemes.order = { "detailBay", "bayLights", "serviceBay", "tuningShop", "oldGarage", "carbonBay", "villaBay", "pitBay", "nightShift", "sundown", "tungsten", "tungstenBright", "tungstenLow", "afterHours", "goldenBay", "studio", "gallery", "workshop" }
+GarageThemes.order = { "detailBay", "bayLights", "serviceBay", "tuningShop", "oldGarage", "bodyShop", "driftTeam", "majlisGarage", "collector", "tungsten", "tungstenBright", "tungstenLow", "afterHours", "goldenBay", "studio", "gallery", "workshop" }
 -- The ones the garage's ROOM chip walks on a phone (the owner, 2026-12-06:
 -- "make it indoor and make maybe a couple variations"); T in Studio walks
 -- every look.
 -- Since the owner's "5 or 1" (2026-12-06): Detail Bay and Bay Lights, then
--- the working garages, then the rest.
-GarageThemes.walk = { "detailBay", "bayLights", "serviceBay", "tuningShop", "oldGarage", "carbonBay", "villaBay", "pitBay", "nightShift", "sundown" }
+-- the working garages; the ones after them were removed the same day
+-- ("remove variations 6 onwards").
+GarageThemes.walk = { "detailBay", "bayLights", "serviceBay", "tuningShop", "oldGarage", "bodyShop", "driftTeam", "majlisGarage", "collector" }
 
 function GarageThemes.resolve(id: any): string
 	if type(id) == "string" and GarageThemes.themes[id] then
