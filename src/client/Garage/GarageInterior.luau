@@ -777,6 +777,25 @@ local function eveningSky(parent: Instance, t: GarageThemes.Theme, bay: GarageTh
 	end
 end
 
+-- A twin-tube shop batten on two chains: a steel housing and two glowing
+-- tubes under it (Neon, so they bloom), running along X or Z.
+local function batten(f: Folder, bt: GarageThemes.Batten, c: { [string]: Color3 })
+	local r = GarageThemes.room
+	local at, half = bt.positionM, bt.lengthM / 2
+	local along = if bt.alongX then Vector3.new(1, 0, 0) else Vector3.new(0, 0, 1)
+	local across = if bt.alongX then Vector3.new(0, 0, 1) else Vector3.new(1, 0, 0)
+	local size = along * bt.lengthM + across * 0.16 + Vector3.new(0, 0.05, 0)
+	part(f, "BattenHousing", size, CFrame.new(at), c.steel, Enum.Material.Metal)
+	for _, side in { -0.04, 0.04 } do
+		local tube = part(f, "BattenTube", along * (bt.lengthM - 0.08) + across * 0.034 + Vector3.new(0, 0.034, 0), CFrame.new(at + across * side - Vector3.new(0, 0.04, 0)), c.tube or c.bulb, Enum.Material.Neon)
+		tube.Transparency = 0.05
+	end
+	for _, e in { -1, 1 } do
+		local hang = at + along * (half - 0.25) * e
+		slab(f, "BattenChain", Vector3.new(hang.X - 0.006, at.Y + 0.025, hang.Z - 0.006), Vector3.new(hang.X + 0.006, r.ceilingY, hang.Z + 0.006), c.cord)
+	end
+end
+
 local function buildSundown(f: Folder, t: GarageThemes.Theme)
 	local r = GarageThemes.room
 	local c = t.colors
@@ -785,8 +804,9 @@ local function buildSundown(f: Folder, t: GarageThemes.Theme)
 		return
 	end
 	local top = r.floorY + 0.012
+	local wallMat = t.wallMaterial or Enum.Material.Brick
 	-- The floor: sealed concrete over the shell's.
-	local fl = slab(f, "ThemeFloor", Vector3.new(r.leftX, top - 0.02, r.backZ), Vector3.new(r.splitX, top, r.frontZ), c.floor, Enum.Material.Concrete)
+	local fl = slab(f, "ThemeFloor", Vector3.new(r.leftX, top - 0.02, r.backZ), Vector3.new(r.splitX, top, r.frontZ), c.floor, t.floorMaterial or Enum.Material.Concrete)
 	fl.Reflectance = t.floorReflect
 	table.insert(floorParts, fl)
 	-- The turntable's footing: a thin dark line on the floor round the rim
@@ -801,12 +821,12 @@ local function buildSundown(f: Folder, t: GarageThemes.Theme)
 	end
 	-- The back wall: brick over the shell's.
 	local zb = r.backZ + 0.09
-	slab(f, "Brick", Vector3.new(r.leftX, r.floorY, r.backZ + 0.03), Vector3.new(r.splitX, r.ceilingY, zb), c.brick, Enum.Material.Brick)
+	slab(f, "Brick", Vector3.new(r.leftX, r.floorY, r.backZ + 0.03), Vector3.new(r.splitX, r.ceilingY, zb), c.brick, wallMat)
 
 	-- The bay's right side: brick behind the line of columns, so the lift
 	-- bay beyond (pale block, the lift) is not in the picture's right edge.
 	local sideX = r.splitX + 0.17
-	slab(f, "Brick", Vector3.new(sideX, r.floorY, r.backZ), Vector3.new(sideX + 0.1, r.ceilingY, r.frontZ), c.brick, Enum.Material.Brick)
+	slab(f, "Brick", Vector3.new(sideX, r.floorY, r.backZ), Vector3.new(sideX + 0.1, r.ceilingY, r.frontZ), c.brick, wallMat)
 
 	-- The left wall: brick, as thick as the shell's wall it stands in (the
 	-- shell's is hidden while the view is open, so the doors' reveals are
@@ -814,7 +834,7 @@ local function buildSundown(f: Folder, t: GarageThemes.Theme)
 	local x1 = r.leftX + 0.03
 	local x0 = x1 - bay.wallM
 	local function brick(za: number, zc: number, ya: number, yb: number)
-		local p = slab(f, "Brick", Vector3.new(x0, ya, za), Vector3.new(x1, yb, zc), c.brick, Enum.Material.Brick)
+		local p = slab(f, "Brick", Vector3.new(x0, ya, za), Vector3.new(x1, yb, zc), c.brick, wallMat)
 		-- The low sun comes in by the doors only.
 		p.CastShadow = true
 	end
@@ -857,6 +877,18 @@ local function buildSundown(f: Folder, t: GarageThemes.Theme)
 
 	for _, pd in t.pendants or ({} :: { GarageThemes.Pendant }) do
 		pendant(f, pd, c)
+	end
+	-- The indoor looks' ceilings: where their overhead light seems to come
+	-- from (the light itself is the look's sun, env.sun).
+	for _, bt in t.battens or ({} :: { GarageThemes.Batten }) do
+		batten(f, bt, c)
+	end
+	local hex = t.hexGrid
+	if hex then
+		honeycomb(f, hex.x0, hex.x1, hex.z0, hex.z1, hex.y, hex.edgeM, hex.barM, c.led)
+	end
+	for _, sg in t.signs or ({} :: { GarageThemes.Sign }) do
+		sign(f, sg)
 	end
 
 	-- Along the back wall, from the corner: a bench, a tyre hung up, a red
@@ -1102,11 +1134,13 @@ end
 local function viewSet(open: boolean)
 	local f = built
 	local out, shut = viewOnly, shutOnly
+	-- An indoor look keeps its doors shut in the view too.
+	local indoor = theme().indoor == true
 	if out then
-		out.Parent = if open then f else nil
+		out.Parent = if open and not indoor then f else nil
 	end
 	if shut then
-		shut.Parent = if open then nil else f
+		shut.Parent = if open and not indoor then nil else f
 	end
 	for p, h in viewHidden do
 		if p.Parent then
@@ -1134,7 +1168,17 @@ local function viewSet(open: boolean)
 			-- The showroom's back wall is glass too: the shell's back wall of
 			-- the display bay, and what stands or hangs behind it.
 			local back = kind == "showroom" and v.X < r.splitX + 0.4 and (math.abs(v.Z - r.backZ) < 0.6 and d.Size.Y > 1 / mps() or v.Z < r.backZ - 0.6)
-			if wall or hung or back then
+			-- An indoor look's sun is its ceiling's light: the shell's roof
+			-- and everything beyond the turntable (its walls, the lift bay)
+			-- let it through, still seen. The car on the turntable, inside
+			-- that, keeps its shadow.
+			local over = indoor and (v.Y > r.ceilingY - 0.5 or Vector2.new(v.X, v.Z).Magnitude > r.turntableRadiusM + 0.5)
+			if over and not (wall or hung or back) then
+				if d.CastShadow then
+					viewHidden[d] = { transparency = d.Transparency, castShadow = true, guis = {} }
+					d.CastShadow = false
+				end
+			elseif wall or hung or back then
 				local guis: { [SurfaceGui]: boolean } = {}
 				for _, ch in d:GetChildren() do
 					if ch:IsA("SurfaceGui") then

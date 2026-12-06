@@ -48,6 +48,7 @@ local Client = UI.Parent
 local Hover = require(Client:WaitForChild("Hover"))
 local TopBar = require(Client:WaitForChild("TopBar"))
 local Types = require(Client:WaitForChild("Garage"):WaitForChild("Looks"):WaitForChild("Types"))
+local GarageThemes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GarageThemes"))
 
 local Garage = {}
 
@@ -1739,6 +1740,38 @@ local function artLook(): string
 	return if typeof(v) == "string" and table.find(ART_LOOKS, v) then v else ART_LOOKS[1]
 end
 
+-- ROOM: the garage's interior looks in turn (GarageThemes.walk: Sundown and
+-- the indoor looks of 2026-12-06), while the owner chooses between them on
+-- their phone. The room is rebuilt by the attribute (GarageInterior); the
+-- chip's count follows it.
+local function roomChip(root: Frame, ctx: Types.Ctx, w: number, h: number, straight: boolean?): Button.Button
+	local walk = GarageThemes.walk
+	local function at(): number
+		return table.find(walk, GarageThemes.resolve(Players.LocalPlayer:GetAttribute(GarageThemes.ATTRIBUTE))) or 1
+	end
+	local chip = Button.new(root, {
+		text = `ROOM {at()}/{#walk}`,
+		kind = "quiet",
+		width = w,
+		height = h,
+		style = Theme.type.label,
+		straight = straight,
+		onActivated = function()
+			if not ctx.busy() then
+				Players.LocalPlayer:SetAttribute(GarageThemes.ATTRIBUTE, walk[at() % #walk + 1])
+			end
+		end,
+	})
+	chip.root.Name = "Room"
+	local conn = Players.LocalPlayer:GetAttributeChangedSignal(GarageThemes.ATTRIBUTE):Connect(function()
+		chip.setText(`ROOM {at()}/{#walk}`)
+	end)
+	chip.root.Destroying:Connect(function()
+		conn:Disconnect()
+	end)
+	return chip
+end
+
 local function buildPins(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local touch = ctx.touch
 	local m = PINS
@@ -2005,6 +2038,7 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	})
 	swap.root.Name = "Layout"
 	swap.root.Position = UDim2.fromOffset(m.margin, bodyY + 4)
+	roomChip(root, ctx, m.swapW, m.swapH).root.Position = UDim2.fromOffset(m.margin, bodyY + 4 + m.swapH + 4)
 	if RunService:IsStudio() then
 		-- The owner's chip while the scroll cues are compared.
 		local walk = Button.new(root, {
@@ -2021,7 +2055,7 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			end,
 		})
 		walk.root.Name = "ScrollCue"
-		walk.root.Position = UDim2.fromOffset(m.margin, bodyY + 4 + m.swapH + 4)
+		walk.root.Position = UDim2.fromOffset(m.margin, bodyY + 4 + 2 * (m.swapH + 4))
 	end
 
 	----------------------------------------------------------------
@@ -4531,6 +4565,8 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	})
 	lookWalk.root.Name = "PolishLook"
 	lookWalk.root.Position = UDim2.fromOffset(stageX, chipY)
+	chipY += m.swapH + 4
+	roomChip(root, ctx, m.swapW, m.swapH, true).root.Position = UDim2.fromOffset(stageX, chipY)
 	chipY += m.swapH + 4
 	-- LAYOUT here only where the left has none among its tiles.
 	if not rail.swaps then

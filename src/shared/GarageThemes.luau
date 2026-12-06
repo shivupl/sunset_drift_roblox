@@ -183,6 +183,10 @@ export type Glass = {
 
 -- A wall of the showroom's painted outside: `cols` x `rows` tiles, row by
 -- row from the top left as seen from the room, each `tilePx` pixels.
+-- A twin-tube batten hung from the ceiling on two chains: its centre, its
+-- length, and which way it runs (along view-frame X, else along Z).
+export type Batten = { positionM: Vector3, lengthM: number, alongX: boolean? }
+
 export type Painting = { widthM: number, cols: number, rows: number, tilePx: Vector2, tiles: { string } }
 
 export type Sign = { text: string, arabic: string?, positionM: Vector3, sizeM: Vector2, neon: boolean, color: Color3, background: Color3? }
@@ -199,6 +203,19 @@ export type Theme = {
 	yawDeg: number?,
 	-- Sundown's room.
 	bay: Bay?,
+	-- Sundown's room with its doors shut (the indoor looks, 2026-12-06):
+	-- the shutters stay down while the view is open, nothing outside is
+	-- shown, and the shell's roof and outer walls cast no shadow, so the
+	-- look's sun (env.sun) falls in from overhead as the ceiling's light.
+	indoor: boolean?,
+	-- What hangs from an indoor look's ceiling: twin-tube shop battens, or
+	-- a detailing studio's honeycomb of LED bars.
+	battens: { Batten }?,
+	hexGrid: { x0: number, x1: number, z0: number, z1: number, y: number, edgeM: number, barM: number }?,
+	-- The floor's and the walls' materials in Sundown's room (Concrete and
+	-- Brick when not given).
+	floorMaterial: Enum.Material?,
+	wallMaterial: Enum.Material?,
 	-- The showroom's glass walls.
 	glass: Glass?,
 	-- The cozy looks' dressing.
@@ -946,11 +963,196 @@ do
 	}
 end
 
+-- THE INDOOR LOOKS (2026-12-06). The owner, of Sundown on their phone: "the
+-- garage itself, lighting needs a lot of work as the overall car color etc
+-- is flat. make it indoor and make maybe a couple variations - higher
+-- quality". Sundown's car is shaped by one thing only, the low sun through
+-- its doors (`Env.sun`'s note: under ShadowMap a lamp lights every face
+-- alike), so a car turned away from the doors was one flat tone. These shut
+-- the doors and bring that sun in from overhead instead, through a roof
+-- that casts no shadow while the view is open (`indoor`): a ceiling's light
+-- as a photo studio's, the roof and the bonnet lit, the flanks falling off
+-- below them, a hard contact shadow under the car, all turning with it on
+-- the turntable. The fixtures on the ceiling are where that light seems to
+-- come from. Same room, clutter and eye as Sundown.
+type IndoorLook = {
+	colors: { [string]: Color3 }?,
+	battens: { Batten }?,
+	hexGrid: { x0: number, x1: number, z0: number, z1: number, y: number, edgeM: number, barM: number }?,
+	signs: { Sign }?,
+	floorMaterial: Enum.Material?,
+	wallMaterial: Enum.Material?,
+	pendants: { Pendant },
+	floorReflectView: number,
+	lights: { Light },
+	env: Env,
+}
+local function indoor(name: string, blurb: string, o: IndoorLook): Theme
+	local s = GarageThemes.themes.sundown
+	local colors = table.clone(s.colors)
+	local over: { [string]: Color3 } = o.colors or {}
+	for k, v in over do
+		colors[k] = v
+	end
+	return {
+		name = name,
+		blurb = blurb,
+		kind = "sundown",
+		yawDeg = s.yawDeg,
+		colors = colors,
+		bay = s.bay,
+		indoor = true,
+		battens = o.battens,
+		hexGrid = o.hexGrid,
+		signs = o.signs,
+		floorMaterial = o.floorMaterial,
+		wallMaterial = o.wallMaterial,
+		pendants = o.pendants,
+		bakedGlowView = 0,
+		floorReflectView = o.floorReflectView,
+		floorReflect = 0,
+		lights = o.lights,
+		env = o.env,
+	}
+end
+
+-- The suns, found by the same sweep as Sundown's (hour and latitude for the
+-- nearest to `toM`, 2026-12-06; all within 0.001 of it). The eye is at the
+-- car's front right (+X, +Z) and looks to the back left.
+local OVERHEAD = { toM = Vector3.new(0.198, 0.899, 0.392), clockTime = 10.43, latitude = 12.1 } -- 64 up, from the eye's side
+local SIDE_HIGH = { toM = Vector3.new(0.569, 0.788, -0.235), clockTime = 13.11, latitude = -11.2 } -- 52 up, from the right and a little behind
+local ZENITH = { toM = Vector3.new(0.055, 0.961, 0.27), clockTime = 10.955, latitude = 20.35 } -- 74 up, nearly straight down
+
+-- What the eye's side gets besides the sun: Sundown's soft white panel.
+local FILL: Light = { type = "SurfaceLight", positionM = Vector3.new(5.0, 3.4, 5.6), brightness = 0.2, rangeM = 12, angleDeg = 80, color = Color3.fromRGB(255, 250, 244), sizeM = 3 }
+
+-- BAY LIGHTS: the workshop after the doors come down, three twin-tube
+-- battens over the car, neutral white from above, the pendants warm along
+-- the back wall.
+GarageThemes.themes.bayLights = indoor("Bay Lights", "The workshop with the doors down, white light from the battens overhead", {
+	colors = {
+		-- A shade darker than Sundown's: the sun lies on all of it now.
+		floor = Color3.fromRGB(128, 124, 118),
+		tube = Color3.fromRGB(246, 248, 255),
+	},
+	battens = {
+		{ positionM = Vector3.new(-2.2, 5.35, 0.4), lengthM = 3.6 },
+		{ positionM = Vector3.new(0, 5.35, 0.4), lengthM = 3.6 },
+		{ positionM = Vector3.new(2.2, 5.35, 0.4), lengthM = 3.6 },
+	},
+	pendants = {
+		{ positionM = Vector3.new(-3.9, 4.5, -3.6), brightness = 1.0, rangeM = 9, angleDeg = 80 },
+		{ positionM = Vector3.new(0.6, 4.5, -4.2), brightness = 1.0, rangeM = 9, angleDeg = 80 },
+		{ positionM = Vector3.new(4.4, 4.5, -3.4), brightness = 1.0, rangeM = 9, angleDeg = 80 },
+	},
+	floorReflectView = 0.08,
+	lights = { FILL },
+	env = {
+		sky = "dark",
+		ambient = Color3.fromRGB(64, 60, 58),
+		-- The room as either: with the roof not shading, a face may count as
+		-- open to the sky.
+		outdoorAmbient = Color3.fromRGB(64, 60, 58),
+		bloom = { intensity = 0.5, size = 18, threshold = 1.4 },
+		grade = { brightness = 0, contrast = 0.12, saturation = -0.04, tint = Color3.fromRGB(255, 248, 240) },
+		dof = { farIntensity = 0.16, inFocusRadiusM = 5 },
+		atmosphere = { density = 0, haze = 0 },
+		sun = { toM = OVERHEAD.toM, clockTime = OVERHEAD.clockTime, latitude = OVERHEAD.latitude, brightness = 1.6, color = Color3.fromRGB(255, 246, 234), exposure = -0.15 },
+	},
+})
+
+-- NIGHT SHIFT: the same bay late, the room dark and warm, one bank of
+-- battens on at the car's right throwing a cool light across its roof and
+-- side, the shop's sign lit on the back wall.
+GarageThemes.themes.nightShift = indoor("Night Shift", "The bay late at night: one bank of lights on, the sign lit", {
+	colors = {
+		brick = Color3.fromRGB(116, 84, 68),
+		floor = Color3.fromRGB(100, 96, 92),
+		tube = Color3.fromRGB(226, 236, 255),
+	},
+	battens = {
+		{ positionM = Vector3.new(3.6, 5.2, -0.6), lengthM = 3.2 },
+		{ positionM = Vector3.new(4.6, 5.2, -0.6), lengthM = 3.2 },
+	},
+	signs = {
+		-- Over the bench, clear of the columns; at 2 x 1 m behind the car
+		-- it was too small to read (seen 2026-12-06).
+		{ text = "HAJWALA", arabic = "هجولة", positionM = Vector3.new(-3.4, 3.0, -5.93), sizeM = Vector2.new(2.6, 1.3), neon = true, color = Color3.fromRGB(255, 140, 64) },
+	},
+	pendants = {
+		{ positionM = Vector3.new(-3.9, 4.5, -3.6), brightness = 1.4, rangeM = 8, angleDeg = 70 },
+		{ positionM = Vector3.new(0.6, 4.5, -4.2), brightness = 0, rangeM = 8, angleDeg = 70 },
+		{ positionM = Vector3.new(4.4, 4.5, -3.4), brightness = 1.4, rangeM = 8, angleDeg = 70 },
+	},
+	floorReflectView = 0.12,
+	lights = { FILL },
+	env = {
+		sky = "dark",
+		ambient = Color3.fromRGB(42, 38, 38),
+		outdoorAmbient = Color3.fromRGB(42, 38, 38),
+		bloom = { intensity = 0.9, size = 24, threshold = 1.1 },
+		grade = { brightness = 0, contrast = 0.18, saturation = -0.06, tint = Color3.fromRGB(255, 238, 224) },
+		dof = { farIntensity = 0.2, inFocusRadiusM = 5 },
+		atmosphere = { density = 0, haze = 0 },
+		sun = { toM = SIDE_HIGH.toM, clockTime = SIDE_HIGH.clockTime, latitude = SIDE_HIGH.latitude, brightness = 1.5, color = Color3.fromRGB(236, 240, 255), exposure = -0.2 },
+	},
+})
+
+-- DETAIL BAY: the bay as a detailing studio, painted white block, a dark
+-- glossy floor, the honeycomb of LED bars over the car, clean daylight
+-- straight down.
+GarageThemes.themes.detailBay = indoor("Detail Bay", "A detailing studio: white walls, glossy floor, the honeycomb lights", {
+	colors = {
+		brick = Color3.fromRGB(226, 224, 220),
+		floor = Color3.fromRGB(62, 64, 68),
+		ceiling = Color3.fromRGB(208, 206, 202),
+		steel = Color3.fromRGB(176, 178, 182),
+		shutter = Color3.fromRGB(196, 196, 200),
+		foot = Color3.fromRGB(30, 30, 32),
+		led = Color3.fromRGB(255, 255, 255),
+	},
+	hexGrid = { x0 = -3.2, x1 = 3.2, z0 = -2.8, z1 = 3.6, y = 5.6, edgeM = 0.55, barM = 0.045 },
+	floorMaterial = Enum.Material.SmoothPlastic,
+	-- Painted plaster: white Brick read as patchy grey-blue block (seen
+	-- 2026-12-06).
+	wallMaterial = Enum.Material.Plaster,
+	pendants = {},
+	-- The studio sky's panels in the epoxy (0.22 was a mirror).
+	floorReflectView = 0.16,
+	-- The light from above barely reaches a wall (it faces sideways), so
+	-- the white plaster read mid grey (seen 2026-12-06). Lamps light what
+	-- is near them whichever way it faces (Env.sun's note): three washes,
+	-- each aimed down a wall and away from the car (its cone misses the
+	-- turntable), white the walls without flattening the car.
+	lights = {
+		FILL,
+		{ type = "SpotLight", positionM = Vector3.new(-2.8, 5.4, -4.7), aimM = Vector3.new(-2.8, 1.6, -6.06), brightness = 1.6, rangeM = 8, angleDeg = 70, color = Color3.fromRGB(255, 252, 248) },
+		{ type = "SpotLight", positionM = Vector3.new(2.8, 5.4, -4.7), aimM = Vector3.new(2.8, 1.6, -6.06), brightness = 1.6, rangeM = 8, angleDeg = 70, color = Color3.fromRGB(255, 252, 248) },
+		{ type = "SpotLight", positionM = Vector3.new(-4.8, 5.4, 0.6), aimM = Vector3.new(-6.16, 1.6, 0.6), brightness = 1.6, rangeM = 8, angleDeg = 70, color = Color3.fromRGB(255, 252, 248) },
+	},
+	env = {
+		sky = "light",
+		ambient = Color3.fromRGB(92, 92, 96),
+		outdoorAmbient = Color3.fromRGB(92, 92, 96),
+		bloom = { intensity = 0.35, size = 16, threshold = 1.8 },
+		grade = { brightness = 0, contrast = 0.1, saturation = 0, tint = Color3.fromRGB(255, 255, 255) },
+		dof = { farIntensity = 0.16, inFocusRadiusM = 5 },
+		atmosphere = { density = 0, haze = 0 },
+		sun = { toM = ZENITH.toM, clockTime = ZENITH.clockTime, latitude = ZENITH.latitude, brightness = 1.7, color = Color3.fromRGB(255, 252, 248), exposure = -0.25 },
+	},
+})
+
 -- Sundown first (the main look, 2026-11-12), then the cozy looks (the
 -- owner's direction of 2026-11-09, Tungsten the main one until Sundown);
 -- the first cut's three after them, kept to compare.
-GarageThemes.MAIN = "sundown"
-GarageThemes.order = { "sundown", "tungsten", "tungstenBright", "tungstenLow", "afterHours", "goldenBay", "studio", "gallery", "workshop" }
+-- Bay Lights is the main look since 2026-12-06 (the owner: "make it
+-- indoor"); Sundown stays, last on the ROOM chip.
+GarageThemes.MAIN = "bayLights"
+GarageThemes.order = { "bayLights", "nightShift", "detailBay", "sundown", "tungsten", "tungstenBright", "tungstenLow", "afterHours", "goldenBay", "studio", "gallery", "workshop" }
+-- The ones the garage's ROOM chip walks on a phone (the owner, 2026-12-06:
+-- "make it indoor and make maybe a couple variations"); T in Studio walks
+-- every look.
+GarageThemes.walk = { "bayLights", "nightShift", "detailBay", "sundown" }
 
 function GarageThemes.resolve(id: any): string
 	if type(id) == "string" and GarageThemes.themes[id] then
