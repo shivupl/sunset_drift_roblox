@@ -216,6 +216,11 @@ export type Theme = {
 	-- Brick when not given).
 	floorMaterial: Enum.Material?,
 	wallMaterial: Enum.Material?,
+	-- Sundown's room's dressing: "workshop" (unset: the bench, the roll cab,
+	-- the chests, the tyres), "villa" or "pit" (GarageInterior's dressVilla,
+	-- dressPit); and a glowing line along the walls' foot.
+	dressing: string?,
+	cove: Color3?,
 	-- The showroom's glass walls.
 	glass: Glass?,
 	-- The cozy looks' dressing.
@@ -1142,17 +1147,119 @@ GarageThemes.themes.detailBay = indoor("Detail Bay", "A detailing studio: white 
 	},
 })
 
+-- DETAIL BAY'S ROOMS (2026-12-06). The owner, of the three indoor looks:
+-- "room 3s lighting is the best just need some more variants of the actual
+-- room setting etc". Each is Detail Bay to the light (its sun, sky, washes,
+-- fill, grading and honeycomb, untouched) in another room: its walls, floor
+-- and dressing.
+type RoomLook = {
+	colors: { [string]: Color3 }?,
+	wallMaterial: Enum.Material?,
+	floorMaterial: Enum.Material?,
+	floorReflectView: number?,
+	dressing: string?,
+	cove: Color3?,
+}
+local function detailRoom(name: string, blurb: string, o: RoomLook): Theme
+	local base = GarageThemes.themes.detailBay
+	local t = table.clone(base)
+	local colors = table.clone(base.colors)
+	local over: { [string]: Color3 } = o.colors or {}
+	for k, v in over do
+		colors[k] = v
+	end
+	t.name = name
+	t.blurb = blurb
+	t.colors = colors
+	t.wallMaterial = o.wallMaterial or base.wallMaterial
+	t.floorMaterial = o.floorMaterial or base.floorMaterial
+	t.floorReflectView = o.floorReflectView or base.floorReflectView
+	t.dressing = o.dressing
+	t.cove = o.cove
+	return t
+end
+
+-- CARBON: the same workshop in charcoal and black, an orange line of light
+-- where the walls meet the floor.
+GarageThemes.themes.carbonBay = detailRoom("Carbon", "Detail Bay's light in a charcoal workshop", {
+	colors = {
+		brick = Color3.fromRGB(52, 52, 56),
+		floor = Color3.fromRGB(44, 45, 48),
+		ceiling = Color3.fromRGB(34, 34, 37),
+		steel = Color3.fromRGB(64, 64, 68),
+		shutter = Color3.fromRGB(58, 58, 62),
+		chestRed = Color3.fromRGB(32, 32, 36),
+		wood = Color3.fromRGB(46, 40, 36),
+	},
+	-- The light studio sky in a dark room: at Detail Bay's 0.16 the floor
+	-- read pale grey under black walls (seen 2026-12-06).
+	floorReflectView = 0.05,
+	cove = Color3.fromRGB(255, 122, 61),
+})
+
+-- VILLA: a Riyadh villa's garage: limestone, a marble floor, a mashrabiya
+-- lit from behind, gold trim, a console with lanterns under a brass
+-- plaque, palms in pots.
+GarageThemes.themes.villaBay = detailRoom("Villa", "Detail Bay's light in a Riyadh villa's garage", {
+	colors = {
+		brick = Color3.fromRGB(222, 204, 176),
+		-- Warm polished stone: at 206,194,176 the floor came out near white
+		-- under the light from above (seen 2026-12-06).
+		floor = Color3.fromRGB(150, 136, 118),
+		ceiling = Color3.fromRGB(214, 200, 178),
+		steel = Color3.fromRGB(196, 178, 150),
+		shutter = Color3.fromRGB(150, 122, 92),
+		wood = Color3.fromRGB(96, 64, 40),
+		glow = Color3.fromRGB(255, 190, 120),
+		screenShade = Color3.fromRGB(60, 40, 26),
+		gold = Color3.fromRGB(200, 160, 92),
+		plaque = Color3.fromRGB(46, 34, 26),
+		pot = Color3.fromRGB(176, 150, 118),
+		trunk = Color3.fromRGB(110, 84, 58),
+		leaf = Color3.fromRGB(72, 108, 60),
+	},
+	-- Smooth plaster and polished stone: Limestone and Marble's textures
+	-- read rough and icy on the phone (seen 2026-12-06).
+	wallMaterial = Enum.Material.Plaster,
+	floorMaterial = Enum.Material.SmoothPlastic,
+	floorReflectView = 0.12,
+	dressing = "villa",
+	cove = Color3.fromRGB(255, 196, 128),
+})
+
+-- PIT LANE: a race team's bay: grey walls with an orange stripe, a rack
+-- of tyres, an orange roll cab, yellow lines on the floor, the team's
+-- board.
+GarageThemes.themes.pitBay = detailRoom("Pit Lane", "Detail Bay's light in a race team's bay", {
+	colors = {
+		brick = Color3.fromRGB(190, 192, 196),
+		floor = Color3.fromRGB(88, 90, 94),
+		ceiling = Color3.fromRGB(176, 178, 182),
+		steel = Color3.fromRGB(70, 72, 76),
+		shutter = Color3.fromRGB(150, 152, 156),
+		stripe = Color3.fromRGB(255, 122, 61),
+		stripe2 = Color3.fromRGB(36, 27, 48),
+		chestOrange = Color3.fromRGB(232, 104, 44),
+		line = Color3.fromRGB(232, 184, 40),
+		board = Color3.fromRGB(36, 27, 48),
+		boardText = Color3.fromRGB(255, 244, 232),
+	},
+	dressing = "pit",
+})
+
 -- Sundown first (the main look, 2026-11-12), then the cozy looks (the
 -- owner's direction of 2026-11-09, Tungsten the main one until Sundown);
 -- the first cut's three after them, kept to compare.
 -- Bay Lights is the main look since 2026-12-06 (the owner: "make it
 -- indoor"); Sundown stays, last on the ROOM chip.
-GarageThemes.MAIN = "bayLights"
-GarageThemes.order = { "bayLights", "nightShift", "detailBay", "sundown", "tungsten", "tungstenBright", "tungstenLow", "afterHours", "goldenBay", "studio", "gallery", "workshop" }
+-- Detail Bay since the owner's pick of its light, the same day; its rooms
+-- first on the ROOM chip.
+GarageThemes.MAIN = "detailBay"
+GarageThemes.order = { "detailBay", "carbonBay", "villaBay", "pitBay", "bayLights", "nightShift", "sundown", "tungsten", "tungstenBright", "tungstenLow", "afterHours", "goldenBay", "studio", "gallery", "workshop" }
 -- The ones the garage's ROOM chip walks on a phone (the owner, 2026-12-06:
 -- "make it indoor and make maybe a couple variations"); T in Studio walks
 -- every look.
-GarageThemes.walk = { "bayLights", "nightShift", "detailBay", "sundown" }
+GarageThemes.walk = { "detailBay", "carbonBay", "villaBay", "pitBay", "bayLights", "nightShift", "sundown" }
 
 function GarageThemes.resolve(id: any): string
 	if type(id) == "string" and GarageThemes.themes[id] then

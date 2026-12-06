@@ -777,6 +777,130 @@ local function eveningSky(parent: Instance, t: GarageThemes.Theme, bay: GarageTh
 	end
 end
 
+-- A diagonal lattice in the back wall's plane (a mashrabiya), clipped to
+-- the rectangle x0..x1, y0..y1: bars both ways `step` apart, `depth` out
+-- from the wall at zb.
+local function lattice(f: Instance, x0: number, x1: number, y0: number, y1: number, zb: number, step: number, color: Color3)
+	local z = zb + 0.06
+	for _, sense in { 1, -1 } do
+		-- Lines y = sense * x + k across the rectangle.
+		local kLo = if sense == 1 then y0 - x1 else y0 + x0
+		local kHi = if sense == 1 then y1 - x0 else y1 + x1
+		local k = kLo + step / 2
+		while k < kHi do
+			-- Where the line is inside the rectangle, by x.
+			local xa = math.max(x0, if sense == 1 then y0 - k else k - y1)
+			local xb = math.min(x1, if sense == 1 then y1 - k else k - y0)
+			if xb - xa > 0.02 then
+				local a = Vector3.new(xa, sense * xa + k, z)
+				local b = Vector3.new(xb, sense * xb + k, z)
+				local len = (b - a).Magnitude
+				part(f, "LatticeBar", Vector3.new(len, 0.035, 0.05), CFrame.new((a + b) / 2) * CFrame.Angles(0, 0, math.rad(45 * sense)), color, Enum.Material.Wood)
+			end
+			k += step
+		end
+	end
+end
+
+-- A palm in a pot: the pot, the trunk, and blades fanned round its top,
+-- each tipped down.
+local function palm(f: Instance, at: Vector3, heightM: number, c: { [string]: Color3 })
+	cylinder(f, "PalmPot", 0.56, 0.62, at + Vector3.new(0, 0.31, 0), c.pot, Enum.Material.Limestone)
+	cylinder(f, "PalmTrunk", 0.11, heightM, at + Vector3.new(0, 0.62 + heightM / 2, 0), c.trunk, Enum.Material.Wood)
+	local top = at + Vector3.new(0, 0.62 + heightM, 0)
+	for i = 0, 7 do
+		local yaw = math.rad(i * 45 + (if i % 2 == 0 then 0 else 20))
+		local droop = math.rad(if i % 2 == 0 then 28 else 12)
+		part(f, "PalmBlade", Vector3.new(0.85, 0.02, 0.2), CFrame.new(top) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(0, 0, -droop) * CFrame.new(0.4, 0, 0), c.leaf)
+	end
+end
+
+-- VILLA: a Riyadh villa's garage. A mashrabiya lit from behind on the back
+-- wall, gold trim along the walls' foot, a low console with two lanterns
+-- under a brass plaque, a palm in each far corner (the owner, 2026-12-06,
+-- of Detail Bay: "lighting is the best just need some more variants of
+-- the actual room setting").
+local function dressVilla(f: Folder, t: GarageThemes.Theme, zb: number, x1: number)
+	local r = GarageThemes.room
+	local c = t.colors
+	-- The screen, between the corner and the first column: its warm light
+	-- behind, the lattice, a frame round it.
+	local sx0, sx1, sy0, sy1 = -5.5, -2.6, 0.7, 3.7
+	local glow = slab(f, "ScreenGlow", Vector3.new(sx0, sy0, zb), Vector3.new(sx1, sy1, zb + 0.02), c.glow, Enum.Material.Neon)
+	glow.Transparency = 0.2
+	slab(f, "ScreenBack", Vector3.new(sx0, sy0, zb + 0.021), Vector3.new(sx1, sy1, zb + 0.03), c.screenShade)
+	lattice(f, sx0, sx1, sy0, sy1, zb, 0.26, c.wood)
+	local fw = 0.09
+	slab(f, "ScreenFrame", Vector3.new(sx0 - fw, sy0 - fw, zb), Vector3.new(sx1 + fw, sy0, zb + 0.1), c.wood, Enum.Material.Wood)
+	slab(f, "ScreenFrame", Vector3.new(sx0 - fw, sy1, zb), Vector3.new(sx1 + fw, sy1 + fw, zb + 0.1), c.wood, Enum.Material.Wood)
+	slab(f, "ScreenFrame", Vector3.new(sx0 - fw, sy0, zb), Vector3.new(sx0, sy1, zb + 0.1), c.wood, Enum.Material.Wood)
+	slab(f, "ScreenFrame", Vector3.new(sx1, sy0, zb), Vector3.new(sx1 + fw, sy1, zb + 0.1), c.wood, Enum.Material.Wood)
+	-- Gold along the foot of the back and the door walls.
+	slab(f, "Skirting", Vector3.new(r.leftX, r.floorY, zb), Vector3.new(r.splitX, r.floorY + 0.12, zb + 0.02), c.gold, Enum.Material.Metal)
+	slab(f, "Skirting", Vector3.new(x1, r.floorY, r.backZ), Vector3.new(x1 + 0.02, r.floorY + 0.12, r.frontZ), c.gold, Enum.Material.Metal)
+	-- The console and its lanterns, the plaque over them.
+	local cx0, cx1 = 2.6, 4.6
+	slab(f, "Console", Vector3.new(cx0, 0.32, zb), Vector3.new(cx1, 0.42, zb + 0.42), c.wood, Enum.Material.Wood)
+	for _, x in { cx0 + 0.08, cx1 - 0.12 } do
+		slab(f, "ConsoleLeg", Vector3.new(x, r.floorY, zb + 0.04), Vector3.new(x + 0.04, 0.32, zb + 0.38), c.gold, Enum.Material.Metal)
+	end
+	for _, x in { cx0 + 0.45, cx1 - 0.45 } do
+		slab(f, "LanternBase", Vector3.new(x - 0.1, 0.42, zb + 0.11), Vector3.new(x + 0.1, 0.46, zb + 0.31), c.gold, Enum.Material.Metal)
+		local glass = slab(f, "LanternGlass", Vector3.new(x - 0.08, 0.46, zb + 0.13), Vector3.new(x + 0.08, 0.74, zb + 0.29), c.gold, Enum.Material.Glass)
+		glass.Transparency = 0.5
+		local flame = part(f, "LanternFlame", Vector3.new(0.06, 0.12, 0.06), CFrame.new(x, 0.58, zb + 0.21), c.glow, Enum.Material.Neon)
+		flame.Shape = Enum.PartType.Ball
+		slab(f, "LanternCap", Vector3.new(x - 0.1, 0.74, zb + 0.11), Vector3.new(x + 0.1, 0.79, zb + 0.31), c.gold, Enum.Material.Metal)
+	end
+	sign(f, { text = "HAJWALA", arabic = "هجولة", positionM = Vector3.new((cx0 + cx1) / 2, 2.4, zb + 0.04), sizeM = Vector2.new(1.9, 0.95), neon = false, color = c.gold, background = c.plaque })
+	palm(f, Vector3.new(5.6, r.floorY, zb + 0.6), 1.5, c)
+	palm(f, Vector3.new(x1 + 0.55, r.floorY, r.frontZ - 1.0), 1.7, c)
+end
+
+-- PIT LANE: a race team's bay. An orange stripe along the walls, a rack of
+-- tyres stood up behind the bench corner, an orange roll cab and cabinet,
+-- painted lines on the floor, the team's board on the wall, tyres stacked
+-- by the doors.
+local function dressPit(f: Folder, t: GarageThemes.Theme, zb: number, x1: number)
+	local r = GarageThemes.room
+	local c = t.colors
+	local top = r.floorY + 0.012
+	-- The stripe: an orange band over a thin dark one, along the back wall
+	-- and the bay's right side.
+	slab(f, "Stripe", Vector3.new(r.leftX, 1.1, zb), Vector3.new(r.splitX, 1.36, zb + 0.012), c.stripe)
+	slab(f, "Stripe", Vector3.new(r.leftX, 1.4, zb), Vector3.new(r.splitX, 1.47, zb + 0.012), c.stripe2)
+	local sideX = r.splitX + 0.17
+	slab(f, "Stripe", Vector3.new(sideX - 0.012, 1.1, r.backZ), Vector3.new(sideX, 1.36, r.frontZ), c.stripe)
+	slab(f, "Stripe", Vector3.new(sideX - 0.012, 1.4, r.backZ), Vector3.new(sideX, 1.47, r.frontZ), c.stripe2)
+	-- The tyre rack: two steel shelves, four tyres stood up on each.
+	local rx0, rx1 = -5.7, -2.7
+	for _, y in { 0.05, 0.88 } do
+		slab(f, "RackShelf", Vector3.new(rx0, y, zb), Vector3.new(rx1, y + 0.04, zb + 0.42), c.steel, Enum.Material.Metal)
+		for i = 0, 3 do
+			local at = CFrame.new(rx0 + 0.42 + i * 0.72, y + 0.04 + 0.32, zb + 0.22) * CFrame.Angles(0, math.rad(90), 0)
+			local tyre = part(f, "RackTyre", Vector3.new(0.24, 0.64, 0.64), at, c.tyre, Enum.Material.Rubber)
+			tyre.Shape = Enum.PartType.Cylinder
+			local hub = part(f, "RackHub", Vector3.new(0.245, 0.38, 0.38), at, c.hub, Enum.Material.Metal)
+			hub.Shape = Enum.PartType.Cylinder
+		end
+	end
+	for _, x in { rx0, rx1 - 0.05 } do
+		slab(f, "RackPost", Vector3.new(x, r.floorY, zb), Vector3.new(x + 0.05, 1.75, zb + 0.42), c.steel, Enum.Material.Metal)
+	end
+	-- The team's cab and cabinet.
+	chest(f, "ToolChest", 2.5, 3.6, r.floorY, 1.2, 0.52, 6, c.chestOrange, c)
+	chest(f, "Cabinet", 3.85, 4.9, r.floorY, 0.9, 0.5, 3, c.chestBlack, c)
+	sign(f, { text = "HAJWALA", arabic = "هجولة", positionM = Vector3.new(3.7, 2.55, zb + 0.04), sizeM = Vector2.new(2.0, 1.0), neon = false, color = c.boardText, background = c.board })
+	-- The bay's lines on the floor, either side of the turntable and
+	-- across behind it.
+	for _, x in { -3.7, 3.7 } do
+		slab(f, "FloorLine", Vector3.new(x - 0.06, top, -3.9), Vector3.new(x + 0.06, top + 0.004, r.frontZ - 0.4), c.line)
+	end
+	slab(f, "FloorLine", Vector3.new(-3.7, top, -3.9), Vector3.new(3.7, top + 0.004, -3.78), c.line)
+	tyreStack(f, x1 + 0.6, r.frontZ - 1.2, 4, c)
+	tyreStack(f, 5.5, zb + 1.5, 3, c)
+end
+
 -- A twin-tube shop batten on two chains: a steel housing and two glowing
 -- tubes under it (Neon, so they bloom), running along X or Z.
 local function batten(f: Folder, bt: GarageThemes.Batten, c: { [string]: Color3 })
@@ -889,6 +1013,25 @@ local function buildSundown(f: Folder, t: GarageThemes.Theme)
 	end
 	for _, sg in t.signs or ({} :: { GarageThemes.Sign }) do
 		sign(f, sg)
+	end
+	-- A glowing line where the back and the side walls meet the floor.
+	local cove = t.cove
+	if cove then
+		for _, run in { { Vector3.new(r.leftX + 0.4, top, zb), Vector3.new(r.splitX, top + 0.035, zb + 0.03) }, { Vector3.new(r.splitX + 0.14, top, r.backZ + 0.4), Vector3.new(r.splitX + 0.17, top + 0.035, r.frontZ) } } do
+			local line = slab(f, "CoveLed", run[1], run[2], cove, Enum.Material.Neon)
+			line.Transparency = 0.15
+		end
+	end
+
+	-- The room's dressing (GarageThemes `dressing`): the workshop's, below,
+	-- unless the look has its own.
+	local dressing = t.dressing or "workshop"
+	if dressing == "villa" then
+		dressVilla(f, t, zb, x1)
+		return
+	elseif dressing == "pit" then
+		dressPit(f, t, zb, x1)
+		return
 	end
 
 	-- Along the back wall, from the corner: a bench, a tyre hung up, a red
