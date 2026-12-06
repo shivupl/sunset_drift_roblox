@@ -3,8 +3,10 @@
 -- CarConfig.camera. Sits behind the car, lags, swings toward the velocity
 -- direction in a slide so the angle is visible, and on two wheels moves to
 -- the lifted side and tilts with the lean. Profile parameters cross-fade.
--- The view (CameraViews: CHASE, CLOSE, FAR) moves all three
--- closer or farther, higher or lower, narrower or wider; free look
+-- The view (CameraViews: CHASE, the HAJWALA ones, CLOSE, FAR...) moves all
+-- three closer or farther, higher or lower, narrower or wider, and can
+-- follow a point toward the nose down the car's path (pivot, pathFollow),
+-- so the front holds still in the frame and the back swings out; free look
 -- (FreeLook) swings the camera round the car on top of it all.
 -- With speed the view widens and a faint shake comes in, and the follow
 -- carries part of the car's velocity so a fast car does not shrink to a
@@ -44,6 +46,7 @@ type Params = {
 	maxFov: number,
 	rollFollow: number,
 	noseLook: number,
+	pivot: number,
 }
 
 local conn: RBXScriptConnection? = nil
@@ -107,8 +110,11 @@ local function flat(v: Vector3): Vector3
 	return if f.Magnitude > 1e-4 then f.Unit else Vector3.new(0, 0, -1)
 end
 
-local function copy(p: Params): Params
-	return table.clone(p)
+-- A profile from the config as Params (the view's pivot, 0 until viewed).
+local function copy(p: typeof(ConfigLoader.current().camera.profiles.normal)): Params
+	local out = table.clone(p) :: any
+	out.pivot = 0
+	return out :: Params
 end
 
 local function lerpParams(a: Params, b: Params, t: number)
@@ -139,7 +145,11 @@ local function viewed(camCfg: typeof(ConfigLoader.current().camera), name: strin
 	out.height = p.height * up
 	out.lookHeight = p.lookHeight + (v.lookHeight - n.lookHeight)
 	out.lateralOffset = p.lateralOffset * far
-	out.driftSwing = p.driftSwing
+	-- A HAJWALA view takes the swing toward the car's path (not on two
+	-- wheels, which frames the lifted side its own way).
+	local follow = if name == "twoWheel" then 0 else v.pathFollow
+	out.driftSwing = p.driftSwing + (1 - p.driftSwing) * follow
+	out.pivot = v.pivot
 	out.baseFov = p.baseFov + (v.baseFov - n.baseFov)
 	out.maxFov = p.maxFov + (v.maxFov - n.maxFov)
 	out.fovPerKmh = p.fovPerKmh * (v.maxFov - v.baseFov) / math.max(n.maxFov - n.baseFov, 1e-3)
@@ -241,9 +251,12 @@ function CameraRig.start(model: Model)
 		profileName = pickProfile(camCfg)
 		lerpParams(params, viewed(camCfg, profileName, target), 1 - math.exp(-camCfg.profileBlendRate * dt))
 
-		local pos = chassis.Position
 		local cf = chassis.CFrame
 		local heading = flat(cf.LookVector)
+		-- The point followed and looked at: the car's middle, or pivot m
+		-- toward its nose (a HAJWALA view), so the car swings about it in
+		-- the frame.
+		local pos = chassis.Position + heading * (params.pivot / metersPerStud)
 		local vel = chassis.AssemblyLinearVelocity * metersPerStud
 		local speedMps = vel.Magnitude
 

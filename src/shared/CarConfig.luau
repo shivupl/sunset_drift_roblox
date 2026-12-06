@@ -980,18 +980,39 @@ local config = {
 		-- DRIVER is first person from the driver's seat (camera.firstPerson;
 		-- the owner, 2026-11-07). Its distance and heights are unused; only
 		-- the cars in CarCockpits have it, and V skips it on the rest.
+		--
+		-- `pivot` (m ahead of the chassis's centre) is the point the camera
+		-- follows and looks at, and `pathFollow` takes the profiles' swing
+		-- that share of the rest of the way to the car's path (1: the camera
+		-- straight behind where the car is going, whatever the nose does).
+		-- Both 0: the camera as it always was, on the car's middle. The
+		-- HAJWALA views (the owner, 2026-12-05: "make some more car angles
+		-- that resemble more the hajwala games where it looks like the front
+		-- is moving and back is swinging") follow the front axle down the
+		-- path, so in a slide the front stays where it is in the frame and
+		-- the back swings out across it. A bigger pivot holds the nose
+		-- stiller and swings the back further; a lower pathFollow turns the
+		-- camera with the car again.
 		views = {
 			-- CHASE is the hajwala camera again since 2026-12-05 (the CHASE
 			-- view until 2026-11-28), the owner wanting the old feel back.
 			-- CLIP, the owner's clips' camera (a fixed place behind the car,
 			-- turning late), was removed the same day at the owner's word
 			-- ("can u remove the clip camera angle"); it is in git at 016475b.
-			{ id = "chase", name = "CHASE", distance = 6.2, height = 1.75, lookHeight = 0.15, baseFov = 66, maxFov = 88, firstPerson = false },
+			{ id = "chase", name = "CHASE", distance = 6.2, height = 1.75, lookHeight = 0.15, baseFov = 66, maxFov = 88, pivot = 0, pathFollow = 0, firstPerson = false },
+			-- The front axle, the camera down the path, at CHASE's height.
+			{ id = "hajwala", name = "HAJWALA", distance = 6.8, height = 1.9, lookHeight = 0.3, baseFov = 66, maxFov = 88, pivot = 1.4, pathFollow = 1, firstPerson = false },
+			-- Lower and nearer, on the bonnet's front: the swing at its
+			-- biggest across the frame.
+			{ id = "hajwalaLow", name = "HAJWALA LOW", distance = 6.0, height = 1.3, lookHeight = 0.5, baseFov = 70, maxFov = 90, pivot = 2.0, pathFollow = 1, firstPerson = false },
+			-- Higher and further back, turning a little with the car: the
+			-- swing seen from above, the road ahead in view.
+			{ id = "hajwalaHigh", name = "HAJWALA HIGH", distance = 8.0, height = 3.0, lookHeight = 0.2, baseFov = 64, maxFov = 86, pivot = 1.4, pathFollow = 0.8, firstPerson = false },
 			-- The CHASE view from 2026-11-28 to 12-05.
-			{ id = "chase28", name = "CHASE 28", distance = 4.35, height = 1.35, lookHeight = 1.35, baseFov = 75, maxFov = 75, firstPerson = false },
-			{ id = "close", name = "CLOSE", distance = 5.3, height = 1.35, lookHeight = -0.25, baseFov = 64, maxFov = 84, firstPerson = false },
-			{ id = "far", name = "FAR", distance = 7.5, height = 2.6, lookHeight = 0.8, baseFov = 70, maxFov = 96, firstPerson = false },
-			{ id = "driver", name = "DRIVER", distance = 6.2, height = 1.75, lookHeight = 0.15, baseFov = 66, maxFov = 88, firstPerson = true },
+			{ id = "chase28", name = "CHASE 28", distance = 4.35, height = 1.35, lookHeight = 1.35, baseFov = 75, maxFov = 75, pivot = 0, pathFollow = 0, firstPerson = false },
+			{ id = "close", name = "CLOSE", distance = 5.3, height = 1.35, lookHeight = -0.25, baseFov = 64, maxFov = 84, pivot = 0, pathFollow = 0, firstPerson = false },
+			{ id = "far", name = "FAR", distance = 7.5, height = 2.6, lookHeight = 0.8, baseFov = 70, maxFov = 96, pivot = 0, pathFollow = 0, firstPerson = false },
+			{ id = "driver", name = "DRIVER", distance = 6.2, height = 1.75, lookHeight = 0.15, baseFov = 66, maxFov = 88, pivot = 0, pathFollow = 0, firstPerson = true },
 		},
 		-- The DRIVER view (CameraRig; the owner, 2026-11-07: "work on the
 		-- first person view for all of them and the steering wheel moving

@@ -559,6 +559,27 @@ CHASE 28 (CHASE from 2026-11-28 to 12-05) was fitted to the owner's clips (ig_vi
 
 Closer: smaller distance. Lower: smaller height. Car higher on screen: smaller lookHeight (aims lower). Less zoomed out: smaller baseFov and maxFov. The car's tail sits behind the bottom-middle tacho in every view.
 
+**The HAJWALA views** (2026-12-05; the owner: "make some more car angles that resemble more the hajwala games where it looks like the front is moving and back is swinging"). Two fields every view has, 0 on the others:
+- `pivot`: metres toward the nose from the chassis's centre that the camera follows and looks at. On the front axle (1.4) the car turns about its front in the frame, so the front holds still and the back sweeps across. Bigger: the nose stiller, the back's swing bigger.
+- `pathFollow`: takes the profiles' driftSwing that share of the rest of the way to 1, the camera straight behind the car's path whatever the nose does (not on two wheels). Lower: the camera turns with the car again and the swing shrinks.
+
+| View | distance / height / lookHeight (m) | FOV | pivot | pathFollow |
+|---|---|---|---|---|
+| HAJWALA | 6.8 / 1.9 / 0.3 | 66 → 88 | 1.4 | 1 |
+| HAJWALA LOW | 6.0 / 1.3 / 0.5 | 70 → 90 | 2.0 | 1 |
+| HAJWALA HIGH | 8.0 / 3.0 / 0.2 | 64 → 86 | 1.4 | 0.8 |
+
+Measured on the Kamri (Hajwala feel, phone ramp, 150 km/h, full lock right 1.5 s then left 1.5 s; peak slide 55 to 57 degrees). The nose and the tail bumper's place across the screen (0 the left edge, 1 the right), every frame from the first steer:
+
+| View | Nose across | Nose's travel (summed) | Tail across | Tail's travel (summed) |
+|---|---|---|---|---|
+| CHASE | 0.45-0.55 | 0.20 | 0.43-0.57 | 0.28 |
+| HAJWALA | 0.48-0.52 | 0.09 | 0.37-0.62 | 0.51 |
+| HAJWALA LOW | 0.49-0.51 | 0.03 | 0.32-0.67 | 0.71 |
+| HAJWALA HIGH | 0.48-0.52 | 0.08 | 0.40-0.60 | 0.42 |
+
+In CHASE the whole car shifts about the middle; in the HAJWALA views the nose stays within a few hundredths of the centre and the tail swings nearly twice (HAJWALA) to two and a half times (LOW) as far, staying on screen.
+
 **DRIVER** is the fourth view, first person (`camera.firstPerson` below). It is only for cars in `CarCockpits`; on any other car (only the generated Kamri, off the menu, since 2026-11-08) the view in use is CHASE and V skips DRIVER, while `CamView` keeps it for the next car with a cabin.
 
 ### camera.firstPerson (client `CameraRig`, `SteeringWheels`; `CarCockpits`)
