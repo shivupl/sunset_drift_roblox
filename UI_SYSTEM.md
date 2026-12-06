@@ -1393,6 +1393,18 @@ like this [F, the opened sheet]: left like this [A, tidied tiles]". It is
 `GarageFrame`'s values since, so what an unset attribute gives a phone; the
 five frames before it stay behind LAYOUT.
 
+**Narrowed to two, 2026-12-06.** The owner, with captures of the pins frame
+and of this one (LOOK 2/4) on their phone: "narrow it down to these 2 ... (all
+variants of that one). for both use the right hand side from this [tiles]".
+So LAYOUT walks only `tiles` and `pins` (`GaragePanel`'s `FRAME_WALK`);
+`sheets`, `thumbs`, `side` and `row` stay, reached by `GarageFrame` alone.
+The tiles frame keeps every polish on its LOOK chip. The pins frame's panel
+now draws its cards as the tiles frame's do: the store's pictures
+(`GarageArt`, `ItemPicture`) where it had the flat discs, and the fade over
+its foot takes the panel's fill at its height (tilesCards' fix of 11-27). Not
+yet seen on the owner's phone: the Studio session would not take clicks that
+day, so no capture was made.
+
 **Its right side is the pins frame's panel (the same day).** The owner, of
 the opened sheet as built, with a picture of the pins frame on their phone:
 "actually make the right side like this exactly". So the frame's right side

@@ -1420,9 +1420,12 @@ end
 -- this [A]"): two thumbs' bones with MY CARS wide over the parts' tiles and
 -- the items in one opened sheet that holds the action. The choice is the
 -- LocalPlayer attribute GarageFrame (one of FRAMES; anything else is the
--- first), for the session.
+-- first), for the session. On 2026-12-06 the owner narrowed them to two,
+-- "tiles" and "pins", each with the tiles' right side: LAYOUT walks those
+-- (FRAME_WALK) and the rest are reached by the attribute alone.
 local FRAME_ATTRIBUTE = "GarageFrame"
 local FRAMES = { "tiles", "sheets", "pins", "thumbs", "side", "row" }
+local FRAME_WALK = { "tiles", "pins" }
 local function frame(): string
 	local f = player:GetAttribute(FRAME_ATTRIBUTE)
 	return if typeof(f) == "string" and table.find(FRAMES, f) then f else FRAMES[1]
@@ -1467,8 +1470,8 @@ local function nextLayout()
 	end
 	if UIKit.isTouch() then
 		-- A phone's frames of the garage, in turn (FRAME_ATTRIBUTE).
-		local at = table.find(FRAMES, frame()) or 1
-		player:SetAttribute(FRAME_ATTRIBUTE, FRAMES[at % #FRAMES + 1])
+		local at = table.find(FRAME_WALK, frame()) or 0
+		player:SetAttribute(FRAME_ATTRIBUTE, FRAME_WALK[at % #FRAME_WALK + 1])
 		GarageSounds.play("tab")
 		return
 	end

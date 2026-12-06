@@ -29,7 +29,10 @@ them in a bit").** All of it is local and unpushed. What is settled, and what wa
   it the default and take the LOOK chip and the Studio LEFT chip away. The owner's phone has not seen the
   item pictures or the card-corner fix. A sub-tab is 25 px tall there, left alone on purpose. Kept behind
   attributes, not wanted now: `GarageRail` "wide", `GarageTiles` "opened" / "rows3" / "balls" / "buywide",
-  `GarageArt` "flat", and the five older frames behind LAYOUT.
+  `GarageArt` "flat", and the four older frames by `GarageFrame` alone. **2026-12-06** (back from
+  drive-rework): the owner narrowed the frames to two, "tiles" (every LOOK polish kept) and "pins", both
+  with the tiles' right side, so LAYOUT walks only those and pins' cards show the item pictures. **Waiting:**
+  tiles or pins, and the polish.
 - **The driving screen's top row** has STORE and GARAGE as two tiles in a column under Roblox's button,
   eight looks on the ROW chip (`TopRow`; UI_SYSTEM.md "The left column's tiles"). **Waiting:** which look
   stays; then make it the default and take the ROW chip away. Not seen: a store pop-out under the column

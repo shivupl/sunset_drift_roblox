@@ -1726,6 +1726,19 @@ local function scrollCue(): string
 	return if typeof(v) == "string" and table.find(SCROLLS, v) then v else SCROLLS[1]
 end
 
+-- How the right side's cards show an item, the LocalPlayer attribute
+-- GarageArt: unset or "store", the store's pictures (ItemPicture: a wet
+-- swatch of a colour, the wheel, the lamp, the tip, the pane itself; the
+-- owner, 2026-11-27: "for the images and whatnot for each of the items - do
+-- it like you did for the store item"); "flat", the discs and dots of
+-- before (Looks/ItemArt).
+local ART_ATTRIBUTE = "GarageArt"
+local ART_LOOKS = { "store", "flat" }
+local function artLook(): string
+	local v = Players.LocalPlayer:GetAttribute(ART_ATTRIBUTE)
+	return if typeof(v) == "string" and table.find(ART_LOOKS, v) then v else ART_LOOKS[1]
+end
+
 local function buildPins(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local touch = ctx.touch
 	local m = PINS
@@ -2241,12 +2254,20 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local cardH = if over and peeks then math.floor((gridH - 2 * m.cardGap) / (2 + m.peek)) else math.floor((gridH - m.cardGap) / 2)
 		fade.Position = UDim2.fromOffset(1, gridY + gridH + inset - m.fadeH)
 		fade.Size = UDim2.fromOffset(panelW - 2, m.fadeH)
+		-- The fade takes the panel's fill at its own height (tilesCards' fix
+		-- of 2026-11-27, brought here 2026-12-06 with the pictures below).
+		local tone = 1 - (1 - Theme.glass.foot) * math.clamp((gridY + gridH + inset) / panelH, 0, 1)
+		fade.BackgroundColor3 = Theme.color.panel:Lerp(Color3.new(0, 0, 0), 1 - tone)
 		more.Position = UDim2.fromOffset(0, gridY + gridH)
 		more.Size = UDim2.fromOffset(panelW, m.moreH + m.pad)
 		track.Position = UDim2.fromOffset(panelW - m.pad - m.barW, gridY)
 		track.Size = UDim2.fromOffset(m.barW, gridH)
 		local cw = math.floor((gridW - m.cardGap * (cols - 1)) / cols)
 		cells.CellSize = UDim2.fromOffset(cw, cardH)
+		-- The store's pictures, as the tiles frame's cards show them (the
+		-- owner, 2026-12-06, of pins and tiles: "for both use the right hand
+		-- side from this [tiles]"); GarageArt "flat" brings the discs back.
+		local pictured = artLook() == "store"
 		for i, e in entries do
 			local card = ItemCard.new(grid, {
 				width = cw,
@@ -2255,6 +2276,7 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx): Types.View
 				tier = tierOf(e),
 				draw = e.draw,
 				round = e.shape == "swatch",
+				picture = if pictured then e.picture else nil,
 				wide = e.shape == "wide" or e.shape == "car",
 				big = e.shape == "car",
 				still = true,
@@ -3262,18 +3284,6 @@ local POLISHES = { "plain", "rim", "gold", "glass", "gloss" }
 -- the store's pictures have replaced (ART_LOOKS); it is reached by the
 -- attribute alone, with GarageArt "flat".
 local POLISH_WALK = { "plain", "rim", "gold", "glass" }
--- How the right side's cards show an item, the LocalPlayer attribute
--- GarageArt: unset or "store", the store's pictures (ItemPicture: a wet
--- swatch of a colour, the wheel, the lamp, the tip, the pane itself; the
--- owner, 2026-11-27: "for the images and whatnot for each of the items - do
--- it like you did for the store item"); "flat", the discs and dots of
--- before (Looks/ItemArt).
-local ART_ATTRIBUTE = "GarageArt"
-local ART_LOOKS = { "store", "flat" }
-local function artLook(): string
-	local v = Players.LocalPlayer:GetAttribute(ART_ATTRIBUTE)
-	return if typeof(v) == "string" and table.find(ART_LOOKS, v) then v else ART_LOOKS[1]
-end
 local function polishLook(): string
 	local v = Players.LocalPlayer:GetAttribute(POLISH_ATTRIBUTE)
 	return if typeof(v) == "string" and table.find(POLISHES, v) then v else POLISHES[1]
@@ -4022,10 +4032,11 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 		local cardH = if over and peeks then math.floor((gridH - sight * m.cardGap) / (sight + m.peek)) else math.floor((gridH - (sight - 1) * m.cardGap) / sight)
 		fade.Position = UDim2.fromOffset(1, gridY + gridH + inset - m.fadeH)
 		fade.Size = UDim2.fromOffset(panelW - 2, m.fadeH)
-		-- (Not buildPins': a loose end tied, 2026-11-27. The panel's fill
-		-- falls toward its foot (Theme.glass.foot); the fade was the panel's
-		-- flat colour and stood as a paler band over the foot. It takes the
-		-- fill's tone at its own height.)
+		-- (A loose end tied here 2026-11-27, and in buildPins since
+		-- 2026-12-06. The panel's fill falls toward its foot
+		-- (Theme.glass.foot); the fade was the panel's flat colour and stood
+		-- as a paler band over the foot. It takes the fill's tone at its own
+		-- height.)
 		local tone = 1 - (1 - Theme.glass.foot) * math.clamp((gridY + gridH + inset) / panelH, 0, 1)
 		fade.BackgroundColor3 = Theme.color.panel:Lerp(Color3.new(0, 0, 0), 1 - tone)
 		more.Position = UDim2.fromOffset(0, gridY + gridH)
@@ -4043,7 +4054,7 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 				draw = e.draw,
 				round = e.shape == "swatch",
 				bare = balls,
-				-- (Not buildPins': the store's pictures, ART_LOOKS.)
+				-- (buildPins shows them too since 2026-12-06; balls are bare.)
 				picture = if pictured and not balls then e.picture else nil,
 				wide = e.shape == "wide" or e.shape == "car",
 				big = e.shape == "car",
