@@ -92,6 +92,14 @@ The owner, with three clips of a sim car cutting through highway traffic (`ig_vi
 | The path | runs on down its lane: it passes a truck a lane away at 40 degrees for 1.5 s without closing on it, and stays within a lane or two for a whole clip (2026-12-05: half right; a slide is also how it changes lanes, one lane a slide, see below) |
 | The camera | behind the car along the way it is going: the road stays put and the car turns in the frame |
 
+### The clips' camera and a gentler slide (2026-12-05, second pass)
+
+The owner, of the steering-the-path build: "it really really still doesnt feel the same at all- lot of wierd camera modvements and ratios. needs to be way more fluid and ideal for the cutting up type stuff". Clip 2 (a tunnel weave) shows the camera plainly: the tunnel's vanishing point stays within a few degrees of where it was while the car swings about 15% of the frame each way and turns in it. Solved from a straight-line frame of the Supra (its width and height, where its bumper, roof and the vanishing point sit): the camera is 3.1 m behind the rear bumper, 1.9 m up, with a 75 degree view, looking about 2.5 degrees down; it does not move nearer or further with speed. The game's CHASE turned toward the nose at once each frame and its distance changed with speed (2 m behind the bumper parked, 3.8 m at 150 km/h). CHASE is now that camera: `camera.clip` (turns late and smoothly, slides sideways late, keeps its place), at 5.2 m behind the Kamri's centre and 1.15 m above it (the Kamri is taller than the Supra). CHASE 28 keeps the follow before. Side by side with clip 2 through a weave, car size, height in the frame, the road holding still and the car swinging across it now agree.
+
+With the camera turning little, the car's turn in the frame is most of its slide, and 40 degrees showed 27 to 35 there, against the clips' 20 to 30, swinging up to 66 degrees a second against their 30 to 50. The main slide is now 34 degrees (`driftAngleDeg`), `angleResponseSeconds` 0.25 and `swingRateDegPerSec` 65: a cut shows 22 to 28 in the frame. Weave Quick keeps 40 / 0.2 / 85; Weave Tight is 28 / 55, Weave Wide 44 / 0.2 / 100.
+
+On a phone held sideways the car fills the same share of the screen's height as of the clips' frame, with more road at each side; the clips are a square cut from a wide recording.
+
 ### The wheel steers the path (2026-12-05)
 
 The owner, after driving: "the drift modes u made - they are not like the video and do not grant the same level of control". Watched again, the clips' slide is how the car changes lanes: it takes a lane in about a second at 30 to 40 degrees, its path 4 to 5 degrees off the road, and is straight in the new lane after. The 28 Nov weave could not do that: sliding, its path bent toward the nose at `driftG` (0.3 g) while the line pushed it back, so the wheel set the car's angle and hardly moved it; and going in, the path bent at the tyres' full grip, coming back only at the slide's, so a lane change was lopsided.
@@ -487,6 +495,7 @@ key or button goes down.
 | minSpeedForSwingMps | Below this the camera ignores velocity direction. |
 | driftProfileEnterDeg / driftProfileExitDeg | Drift angle that switches to the drift profile and back (hysteresis). |
 | followAhead | The follow carries this share of the car's own velocity, so at a steady speed the camera trails only (1 - followAhead) of v / positionLag. 0.7 (speed-feel, 2026-10-05): at 0 it trailed 8.4 m extra at 240 km/h and the car shrank to a speck; under acceleration it still pulls back. 0 is the old follow. |
+| clip.turnRate / noseShare / sideRate / pitchDeg | The clips' follow, for views with `follow = "clip"` (CHASE since 2026-12-05). The camera keeps a fixed place behind the car (the view's distance and height along the way it faces) and looks the way it faces, not at the car. It faces the car's path and `noseShare` (0.3) of the way on to its nose, coming round at `turnRate` (2.2 /s), so it turns late and smoothly; sideways it catches up at `sideRate` (3.5 /s), so a cut carries the car across the frame and back; it looks `pitchDeg` (2.5) down. Through a four-cut weave at 160 km/h it turned at most 7 degrees and the car swung about the frame as clip 2's does. The follow before (positionLag, followAhead, noseLook) turned toward the nose at once each frame, so every flick jerked the view, and its distance changed with speed (2 m behind the bumper parked, 3.8 m at 150 km/h); the owner: "lot of wierd camera modvements and ratios" | Higher turnRate = the road swings with the car more; higher noseShare = the view leans into a held slide; lower sideRate = the car swings further across the frame |
 | shake | A faint pitch and yaw shake with speed, from fromKmh to fullKmh, up to maxDeg, at about hz (130 / 320 / 0.2 / 7; 300 / 0.18 before the extra 10%). Subtle: the car must never look unstable. 0 maxDeg is off. |
 
 ### camera.profiles.normal / drift / twoWheel
@@ -507,7 +516,8 @@ Views to drive in, cycled with **V** or the phone's CAM button (left of STYLE); 
 Heights are from the chassis's centre (1.0 m above the road on the Krown Vik Fleet). Closer in at the old height and aim, the car ran off the bottom of the screen (CLOSE at 5 m, 1.7 up, aim 0.8: its tail at 1.35 of the screen's height), so each view's height and aim (lookHeight; below 0 aims under the chassis's centre) were fitted in Studio on the Krown Vik Fleet, the biggest box (6.5 m with mirrors and tips), to keep the whole car on screen with the horizon showing. Measured parked, as fractions of the screen's height from the top:
 
 | View | distance / height / lookHeight (m) | baseFov → maxFov | Car on screen | Horizon |
-| CHASE (start, since 2026-11-28) | 4.35 / 1.35 / 1.35 | 75 fixed | rear 0.39 of the height across at 160 km/h, bumper's foot 0.89, roof 0.55 | 0.50 |
+| CHASE (start, since 2026-12-05; the clips' follow, `camera.clip`) | 5.2 / 1.15 / - (looks 2.5° down, not at the car) | 75 fixed | parked, rear 0.43 of the height across, bumper's foot 0.83; the same at any speed | 0.48 |
+| CHASE 28 (CHASE 2026-11-28 to 12-05) | 4.35 / 1.35 / 1.35 | 75 fixed | rear 0.39 of the height across at 160 km/h, bumper's foot 0.89, roof 0.55 | 0.50 |
 | HIGH (CHASE until 2026-11-28) | 6.2 / 1.75 / 0.15 | 66 → 88 | 0.41-0.88 | 0.30 |
 | CLOSE | 5.3 / 1.35 / -0.25 | 64 → 84 | 0.34-0.96 | 0.26 |
 | FAR | 7.5 / 2.6 / 0.8 | 70 → 96 (the old camera) | 0.49-0.83 | 0.33 |

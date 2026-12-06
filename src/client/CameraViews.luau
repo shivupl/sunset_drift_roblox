@@ -23,6 +23,10 @@ export type View = {
 	baseFov: number,
 	maxFov: number,
 	firstPerson: boolean,
+	-- How it follows: "lag" (the chase camera's spring follow, looking at
+	-- the car) or "clip" (the owner's clips' camera, CarConfig.camera.clip:
+	-- a fixed place behind the car, turning late with its path).
+	follow: string,
 }
 
 local ATTRIBUTE = "CamView"

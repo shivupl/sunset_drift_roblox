@@ -976,20 +976,56 @@ local config = {
 		-- the owner, 2026-11-07). Its distance and heights are unused; only
 		-- the cars in CarCockpits have it, and V skips it on the rest.
 		views = {
-			-- CHASE since 2026-11-28 is the owner's clips' camera (ig_vids),
-			-- framed off them (each clip's frame is 1180 x 1300): in a straight
-			-- line the car's rear is 0.38 of the frame's height across, the
-			-- horizon halfway down (the camera looks level), the bumper's foot
-			-- 0.89 down and the roof 0.58, which puts the camera about 3 m
-			-- behind the bumper and 2.1 m up with a 75 degree view; and the
-			-- view does not widen with speed. distance is at rest: at 150 km/h
-			-- positionLag and followAhead leave it about 1.8 m further back.
-			{ id = "chase", name = "CHASE", distance = 4.35, height = 1.35, lookHeight = 1.35, baseFov = 75, maxFov = 75, firstPerson = false },
+			-- CHASE since 2026-12-05 is the owner's clips' camera, followed the
+			-- clips' way (follow "clip", camera.clip below). Its place, solved
+			-- from a straight-line frame of clip 2 (the Supra, 1.81 m wide and
+			-- 1.28 tall; its rear 0.385 of the frame's height across, the
+			-- bumper's foot 0.84 down, the roof 0.56, the tunnel's vanishing
+			-- point 0.47): 3.1 m behind the rear bumper, 1.9 m above the road,
+			-- a 75 degree view, looking 2.5 degrees down. Here from the
+			-- chassis's centre, which on the Kamri is 2.4 m ahead of its
+			-- bumper and 1.0 m up: 5.5 back, 0.95 up. It stays there at any
+			-- speed. (2026-11-28 to 12-05: 4.35 and 1.35 with the lag follow,
+			-- 2 m behind the bumper parked, 3.8 m at 150 km/h, and nearer or
+			-- further with every change of speed; the owner: "lot of wierd
+			-- camera modvements and ratios".) The view does not widen with
+			-- speed. On a phone held sideways the car fills the same share
+			-- of the screen's height as of the clips' frame, with more road
+			-- at each side (the clips are a square cut from a wide recording).
+			-- (Height 1.15 rather than 0.95: the Kamri is 0.2 m taller than
+			-- the Supra, and at 0.95 its roof met the horizon, where the
+			-- clip's sits clearly under it. Distance 5.2 rather than 5.5: side
+			-- by side with clip 2 through a weave, its car sat a little bigger
+			-- and lower in the frame.)
+			{ id = "chase", name = "CHASE", distance = 5.2, height = 1.15, lookHeight = 0, baseFov = 75, maxFov = 75, firstPerson = false, follow = "clip" },
+			-- The CHASE view from 2026-11-28 to 12-05, with the lag follow.
+			{ id = "chase28", name = "CHASE 28", distance = 4.35, height = 1.35, lookHeight = 1.35, baseFov = 75, maxFov = 75, firstPerson = false, follow = "lag" },
 			-- The CHASE view until then.
-			{ id = "high", name = "HIGH", distance = 6.2, height = 1.75, lookHeight = 0.15, baseFov = 66, maxFov = 88, firstPerson = false },
-			{ id = "close", name = "CLOSE", distance = 5.3, height = 1.35, lookHeight = -0.25, baseFov = 64, maxFov = 84, firstPerson = false },
-			{ id = "far", name = "FAR", distance = 7.5, height = 2.6, lookHeight = 0.8, baseFov = 70, maxFov = 96, firstPerson = false },
-			{ id = "driver", name = "DRIVER", distance = 6.2, height = 1.75, lookHeight = 0.15, baseFov = 66, maxFov = 88, firstPerson = true },
+			{ id = "high", name = "HIGH", distance = 6.2, height = 1.75, lookHeight = 0.15, baseFov = 66, maxFov = 88, firstPerson = false, follow = "lag" },
+			{ id = "close", name = "CLOSE", distance = 5.3, height = 1.35, lookHeight = -0.25, baseFov = 64, maxFov = 84, firstPerson = false, follow = "lag" },
+			{ id = "far", name = "FAR", distance = 7.5, height = 2.6, lookHeight = 0.8, baseFov = 70, maxFov = 96, firstPerson = false, follow = "lag" },
+			{ id = "driver", name = "DRIVER", distance = 6.2, height = 1.75, lookHeight = 0.15, baseFov = 66, maxFov = 88, firstPerson = true, follow = "lag" },
+		},
+		-- The clips' follow (views with follow = "clip"; CameraRig). The
+		-- camera keeps its place behind the car (the view's distance and
+		-- height, along the way it faces) and looks the way it faces, not
+		-- at the car. It faces the car's path and noseShare of the way on
+		-- toward its nose, coming round at turnRate (1/s), so it turns late
+		-- and smoothly: a quick cut turns the car in the frame while the road
+		-- stays put, a held slide brings the road round a little. Sideways it
+		-- catches up at sideRate (1/s), so a lane change carries the car
+		-- across the frame and back. Read off clip 2 (a tunnel weave): the
+		-- vanishing point stays within a few degrees of where it was while
+		-- the car swings about 15% of the frame's width each way; off clip 4
+		-- (28 Nov): in a held slide the road comes 10 to 14 degrees toward
+		-- the nose. Higher turnRate = the road swings with the car more;
+		-- higher noseShare = the view leans further into a held slide; lower
+		-- sideRate = the car swings further across the frame in a cut.
+		clip = {
+			turnRate = 2.2,
+			noseShare = 0.3,
+			sideRate = 3.5,
+			pitchDeg = 2.5,
 		},
 		-- The DRIVER view (CameraRig; the owner, 2026-11-07: "work on the
 		-- first person view for all of them and the steering wheel moving
@@ -1875,7 +1911,12 @@ local config = {
 		-- sits between them, 25 to 26 in the frame; the feels "tight" and
 		-- "wide" are the two clips. (42 on 2026-11-27 with a camera looking
 		-- down the road showed 35 in the frame; 55 before that.)
-		driftAngleDeg = 40,
+		-- 34 since 2026-12-05 (was 40, now the feel "quick"): with the camera
+		-- turning late and little (camera.clip) the car's turn in the frame is
+		-- most of its slide, and 40 showed 27 to 35 there, more than the
+		-- clips' 20 to 30; the owner wanted it "way more fluid and ideal for
+		-- the cutting up". At 34 a cut shows 22 to 28.
+		driftAngleDeg = 34,
 		-- It lands at angleStartShare of that and opens to all of it over
 		-- angleBuildSeconds of sliding that way. 1 = the angle is there at
 		-- once. The clips' slides do not open: from the nose passing 5
@@ -1908,14 +1949,17 @@ local config = {
 		-- slows the swing, not the response: at 0.35 a 0.2 s tap at 150 km/h
 		-- left the nose out 4 degrees for half a second, the tyres followed
 		-- it, and the car went 10 m across (3 m now, as before).
-		angleResponseSeconds = 0.2,
+		-- 0.25 since 2026-12-05 (with swingRateDegPerSec 65): the clips' cars
+		-- swing 30 to 50 degrees a second in the frame; at 0.2 and 85 the
+		-- Kamri swung up to 66.
+		angleResponseSeconds = 0.25,
 		-- The swing's pace: sliding, the nose closes on its angle no faster
 		-- than this, so across is one even sweep (the clips: 25 to 30 degrees
 		-- to straight in 0.25 to 0.3 s, 40 to straight in 0.4 to 0.45 s). 0 =
 		-- no pace, the angle is chased as hard as angleResponseSeconds asks.
 		-- (140 first: read off a recording the same way as the clips, 40 to
 		-- straight took 0.35 s.)
-		swingRateDegPerSec = 85,
+		swingRateDegPerSec = 65,
 		-- ...and a spin's: past finishTurnFromDeg, where a let-go finishes
 		-- the turn, the nose comes round at up to this instead (the tune
 		-- before had no pace and its spins peaked at 370).

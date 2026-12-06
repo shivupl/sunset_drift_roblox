@@ -61,7 +61,7 @@ end
 -- The weave as it was on 2026-11-28, before the wheel steered the path: the
 -- path bends toward the nose at driftG and the line holds a highway slide in
 -- its lane. The 28 Nov feels below are this plus their own numbers.
-local WEAVE28 = { steerPathG = 0, lineG = 1.0, driftDragG = 0.5 }
+local WEAVE28 = { steerPathG = 0, lineG = 1.0, driftDragG = 0.5, driftAngleDeg = 40, angleResponseSeconds = 0.2, swingRateDegPerSec = 85 }
 
 local function weave28(over: { [string]: any }): { [string]: any }
 	local out = table.clone(WEAVE28)
@@ -89,18 +89,24 @@ ArcadeFeels.feels = {
 		blurb = "The weave, steering harder",
 		over = { arcade = { steerPathG = 0.75, steerPathGSlow = 1.05, angleResponseSeconds = 0.15, swingRateDegPerSec = 110 } },
 	},
-	-- Clip 4's S2000: 33 degree slides, 20 to 22 in the frame, coming in
-	-- over half a second.
+	-- The main weave's slide before 2026-12-05's gentler one: 40 degrees,
+	-- swinging quicker.
+	quick = {
+		name = "Weave Quick",
+		blurb = "Bigger, quicker slides",
+		over = { arcade = { driftAngleDeg = 40, angleResponseSeconds = 0.2, swingRateDegPerSec = 85 } },
+	},
+	-- Clip 4's S2000: smaller, softer slides (about 20 in the frame).
 	tight = {
 		name = "Weave Tight",
 		blurb = "Clip 4: smaller, softer slides",
-		over = { arcade = { driftAngleDeg = 33, swingRateDegPerSec = 70 } },
+		over = { arcade = { driftAngleDeg = 28, swingRateDegPerSec = 55 } },
 	},
-	-- Clip 2's Supra: 47 degree slides, 30 to 32 in the frame, quicker.
+	-- Clip 2's Supra: bigger slides (about 30 in the frame), quicker.
 	wild = {
 		name = "Weave Wide",
 		blurb = "Clip 2: bigger, quicker slides",
-		over = { arcade = { driftAngleDeg = 47, angleResponseSeconds = 0.17, swingRateDegPerSec = 120 } },
+		over = { arcade = { driftAngleDeg = 44, angleResponseSeconds = 0.2, swingRateDegPerSec = 100 } },
 	},
 	-- The weave of 2026-11-28 (the line on, the wheel not steering the path):
 	-- kept to compare.
@@ -166,7 +172,7 @@ ArcadeFeels.feels = {
 	},
 } :: { [string]: Feel }
 
-ArcadeFeels.order = { "main", "sharp", "tight", "wild", "weave28", "carve", "weave27", "hajwala", "wide", "snappy", "classic" }
+ArcadeFeels.order = { "main", "sharp", "quick", "tight", "wild", "weave28", "carve", "weave27", "hajwala", "wide", "snappy", "classic" }
 
 -- The phone's switch: a DRIFT tab on the top row while driving on a phone
 -- (TopBar), cycling the feels as I does in Studio, but in any server, so
