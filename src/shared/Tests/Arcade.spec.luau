@@ -96,9 +96,8 @@ return function(t: T)
 	t.near(still.yawAccelDeg, 0, 1e-9, "parked, the lever and the wheel do not spin it")
 	t.ok(not still.drifting, "parked is not a slide")
 
-	-- The weave (2026-11-27, read again 2026-11-28): what the owner's clips timed at, frame by frame
-	-- (ig_vids; TUNING.md "arcade"), as the laws alone give it at the clips'
-	-- 150 km/h. `sample` runs fixed inputs and returns the nose angle, the
+	-- The laws alone at highway speed (written for the weave, 2026-11-27, now
+	-- a removed feel). `sample` runs fixed inputs and returns the nose angle, the
 	-- distance gone sideways (m, + = right) and the yaw rate every frame.
 	type Sample = { t: number, nose: number, y: number, yaw: number }
 	local function sample(c: Arcade.Config, kmh: number, phases: { { any } }, frame: number?): { Sample }
@@ -144,65 +143,7 @@ return function(t: T)
 		return math.floor(n * 10 + 0.5) / 10
 	end
 
-	-- Hold right 1.5 s, hold left 2 s, let go 1.2 s.
-	-- The weave is a feel since 2026-12-05 (the main tune went back to
-	-- hajwala, with more control): what it was timed at still holds for it.
-	local weave = table.clone(cfg) :: any
-	for k, v in require(script.Parent.Parent.ArcadeFeels).feels.weave.over.arcade do
-		weave[k] = v
-	end
-	local w = sample(weave, 150, { { 1.5, 1 }, { 2, -1 }, { 1.2, 0 } })
-	-- The slide (2026-11-28; 34 since 2026-12-05, 40 before): held at its
-	-- angle, most of it in half a second, no slow opening after that.
-	local t5 = 0
-	for _, smp in w do
-		if smp.nose >= 5 then
-			t5 = smp.t
-			break
-		end
-	end
-	t.ok(at(w, t5 + 0.3).nose > 20 and at(w, t5 + 0.3).nose < 34, `weave: a slide is most of the way in at 0.3 s (nose {r(at(w, t5 + 0.3).nose)})`)
-	t.ok(at(w, 1.5).nose > 30 and at(w, 1.5).nose < 38, `weave: held, a slide sits at about 34 (nose {r(at(w, 1.5).nose)} at 1.5 s)`)
-	t.ok(math.abs(at(w, 1.5).nose - at(w, t5 + 0.8).nose) < 4, `weave: it gets there and holds (nose {r(at(w, t5 + 0.8).nose)} at 0.8 s in, {r(at(w, 1.5).nose)} at 1.5 s)`)
-	-- It takes the car across, not off the road: a lane or two (under 9 m)
-	-- in the hold. (Under 5.3 m while the line held it, to 2026-12-05.)
-	t.ok(math.abs(at(w, 1.5).y) < 9, `weave: a 1.5 s slide takes the car a lane or two across ({r(at(w, 1.5).y)} m sideways)`)
-	-- Across: one sweep from one side's slide to the other's.
-	local zero, across, peak = nil :: number?, nil :: number?, 0
-	for _, smp in w do
-		if smp.t > 1.5 and smp.t <= 3.5 then
-			if not zero and smp.nose <= 0 then
-				zero = smp.t - 1.5
-			end
-			if not across and smp.nose <= -29 then
-				across = smp.t - 1.5
-			end
-			peak = math.max(peak, math.abs(smp.yaw))
-		end
-	end
-	-- (Gentler since 2026-12-05: the clips' cars swing 30 to 50 degrees a
-	-- second in the frame; 0.6 s and a peak of 80 to 180 before.)
-	t.ok(zero ~= nil and (zero :: number) <= 0.75, `weave: the swing is through straight 0.75 s after the wheel goes over (took {zero and r(zero * 10) / 10})`)
-	t.ok(across ~= nil and (across :: number) <= 1.2, `weave: and most of the way round the other side in 1.2 s (took {across and r(across * 10) / 10})`)
-	t.ok(peak >= 50 and peak <= 150, `weave: the swing is one sweep (peak yaw {r(peak)} degrees a second)`)
-	t.ok(at(w, 3.5).nose < -30, `weave: the other side holds its 34 too (nose {r(at(w, 3.5).nose)})`)
-	-- Let go: 40 to straight, the last few degrees easing out (in the frame,
-	-- with the camera following, it is under 2 degrees 0.5 s on, as in clip 4).
-	t.ok(math.abs(at(w, 3.5 + 0.9).nose) < 4, `weave: let go, it is straight inside 0.9 s (nose {r(at(w, 4.4).nose)})`)
-	local wobble = 0
-	for _, smp in w do
-		if smp.t > 3.5 then
-			wobble = math.max(wobble, smp.nose)
-		end
-	end
-	t.ok(wobble < 3, `weave: and does not swing past straight (went {r(wobble)} the other way)`)
-
-	-- The car is placed (2026-12-05: the owner wanted the control the clips'
-	-- driver has, where the 28 Nov weave held every slide in its lane). A
-	-- right, a beat, then an even left on the phone's arrows (4.5/s out, 8/s
-	-- back) is a lane change: the car ends toward the next lane and straight,
-	-- not still drifting across. (On the Kamri in the game this is 3 to 5 m and under a
-	-- degree off; the 28 Nov weave 0 m.)
+	-- The phone's arrows: 4.5/s out, 8/s back.
 	local function ramped(presses: { { number } }, total: number): { { any } }
 		local out: { { any } } = {}
 		local s, dt = 0, 1 / 60
@@ -220,36 +161,18 @@ return function(t: T)
 		end
 		return out
 	end
-	local lane = sample(weave, 150, ramped({ { 0, 0.5, 1 }, { 0.9, 1.4, -1 } }, 3))
-	local laneY = at(lane, 3).y
-	local drift = math.deg(math.asin(math.clamp((at(lane, 3).y - at(lane, 2.5).y) / (150 / 3.6 * 0.5), -1, 1)))
-	-- (This sim has no suspension or gearbox, and gives 0.8 m where the game
-	-- gives 3 to 5; the 28 Nov weave gives -0.1 m here.)
-	t.ok(laneY > 0.5 and laneY < 6, `weave: a right-left takes the car toward the next lane ({r(laneY)} m)`)
-	t.ok(math.abs(drift) < 2, `weave: and it lands about straight ({r(drift)} degrees off the road after)`)
-	-- A slide held one way goes where it points (the line held it to a few
-	-- degrees), and letting go keeps the way it has turned: a second on, the
-	-- car is still moving across, not back on its old line.
-	local long = sample(weave, 150, { { 3, 1 }, { 1.5, 0 } })
-	t.ok(at(long, 1.5).y > 3, `weave: a 1.5 s slide takes the car into the next lane ({r(at(long, 1.5).y)} m across)`)
-	t.ok(at(long, 3).y > 10, `weave: a slide held 3 s turns the car its way ({r(at(long, 3).y)} m across)`)
-	local kept = math.deg(math.asin(math.clamp((at(long, 4.5).y - at(long, 4).y) / (150 / 3.6 * 0.5), -1, 1)))
-	t.ok(kept > 2, `weave: let go, the car keeps the way the slide turned it ({r(kept)} degrees off its old line a second on)`)
-	local town = sample(weave, 45, { { 2.5, 1 } })
-	t.ok(at(town, 2.5).y > 8, `weave: in town a held slide still turns ({r(at(town, 2.5).y)} m across in 2.5 s at 45 km/h)`)
-
-	-- A slow phone: the same weave at 20 and at 12 frames a second (the sim
-	-- steps once a frame) is still a weave, not a spin. The weave's numbers
-	-- are quicker than the tune before it (the yaw answers in 0.09 s), and
-	-- a step longer than twice that would overshoot further every frame.
+	-- A slow phone: the main tune at 20 and at 12 frames a second (the sim
+	-- steps once a frame) still swings and lands, not a spin. (Run on the
+	-- weave until the owner narrowed the feels to the three hajwala ones,
+	-- 2026-12-05.)
 	for _, fps in { 20, 12 } do
-		local slow = sample(weave, 150, { { 1.2, -1 }, { 1.2, 1 }, { 1.2, -1 }, { 1.2, 1 }, { 1, 0 } }, 1 / fps)
+		local slow = sample(cfg, 150, { { 1.2, -1 }, { 1.2, 1 }, { 1.2, -1 }, { 1.2, 1 }, { 2, 0 } }, 1 / fps)
 		local furthest, last = 0, slow[#slow]
 		for _, smp in slow do
 			furthest = math.max(furthest, math.abs(smp.nose))
 		end
-		t.ok(furthest < 55, `weave at {fps} frames a second: the nose never goes past its slide (went to {r(furthest)})`)
-		t.ok(math.abs(last.nose) < 4, `weave at {fps} frames a second: let go, it is straight (nose {r(last.nose)})`)
+		t.ok(furthest < 75, `main at {fps} frames a second: the nose never goes far past its slide (went to {r(furthest)})`)
+		t.ok(math.abs(last.nose) < 5, `main at {fps} frames a second: let go, it is straight (nose {r(last.nose)})`)
 	end
 
 	-- The tune before the weave is the feel "hajwala", number for number:

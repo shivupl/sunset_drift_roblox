@@ -105,7 +105,7 @@ Kamri, harness with the phone's arrow ramp, full gas:
 | Lever 360 from 80 km/h | 54° past straight | 26° past |
 | Full lock held | 55° | 55° |
 
-Feels: Hajwala (main), Hajwala More (`steerPathG` 0.65, nose quicker still), Hajwala Old (exactly the old drive), then the weave's (Weave, Sharp, Quick, Tight, Wide, 28 Nov, Carve, 27 Nov; their numbers in `ArcadeFeels` WEAVE, with the weave's camera profiles) and Wide, Snappy, Old tyres. The CAM button: CHASE (the hajwala camera), CLIP (the clips' camera, below), CHASE 28, CLOSE, FAR, DRIVER.
+Feels: Hajwala (main), Hajwala More (`steerPathG` 0.65, nose quicker still), Hajwala Old (exactly the old drive). The owner then: "narrow it down to these 3 now": the weave's eight feels, Wide, Snappy and Old tyres were removed the same day (their numbers are in git, `ArcadeFeels.luau` at 0356564), with the spec's weave tests; the spec's slow-phone check (20 and 12 frames a second) now runs on the main tune. The sections below record the weave as it was measured. The CAM button: CHASE (the hajwala camera), CLIP (the clips' camera, below), CHASE 28, CLOSE, FAR, DRIVER.
 
 ### The clips' camera and a gentler slide (2026-12-05, second pass)
 

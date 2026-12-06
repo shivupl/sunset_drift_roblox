@@ -902,8 +902,8 @@ local config = {
 		-- 8 off centre). (2026-11-27 had it looking straight
 		-- down the road, driftSwing 0.85 and no noseLook: the car turned in a
 		-- still frame, which the clips never show.) The drift profile sits
-		-- where normal does. The feels from before the weave keep the camera
-		-- they had (ArcadeFeels).
+		-- where normal does. Hajwala Old keeps the camera it had
+		-- (ArcadeFeels).
 		profiles = {
 			normal = {
 				distance = 7.5,
@@ -912,7 +912,7 @@ local config = {
 				lateralOffset = 0,
 				-- 0 follow heading, 1 follow velocity. 0.3 again since
 				-- 2026-12-05 (the hajwala camera; the weave's 1 and noseLook
-				-- 0.4 are its feels' camera, ArcadeFeels.WEAVE_CAMERA).
+				-- 0.4 were its feels' camera, ArcadeFeels at 0356564).
 				driftSwing = 0.3,
 				-- The look turns this share of the way toward the car's nose
 				-- (CameraRig), so the road turns in the frame and the car sits
@@ -1858,7 +1858,7 @@ local config = {
 		-- until 2026-11-27, the feel "hajwala") with more control. The owner,
 		-- after the weave: "still sucks. literally i want the old hajwala feel
 		-- i had before this with more control". The weave's numbers are in
-		-- ArcadeFeels (WEAVE); the comments below keep their history.
+		-- git (ArcadeFeels at 0356564); the comments below keep their history.
 		enabled = true,
 		-- Sideways grip in g. Gripping the car corners up to gripG and then
 		-- slides; sliding the path bends at driftG toward the nose. Lower
@@ -1892,7 +1892,7 @@ local config = {
 		-- tyres can follow, which is how a slide starts with no button. 110
 		-- with steerAsk 8: the clips' car is at 25 degrees 0.35 s after
 		-- leaving straight (75 and 3.5 took 0.5 s to 21).
-		-- 75 (Hajwala with control, 2026-12-05; the weave's own number in ArcadeFeels.WEAVE.)
+		-- 75 (Hajwala with control, 2026-12-05; the weave's number is in git, ArcadeFeels at 0356564.)
 		maxYawRateDegPerSec = 75,
 		-- Up to slideFromSteer of the wheel it asks no more yaw than the
 		-- tyres can follow at that speed: a clean turn. From there the ask
@@ -1900,7 +1900,7 @@ local config = {
 		-- swings the tail out at once. A flat 1.7 slid nothing at 0.5,
 		-- crept to 9 degrees in 1.5 s at 0.7, and made full lock sluggish.
 		-- Lower slideFromSteer = slides start with less wheel.
-		-- 3.5 and 0.5 (Hajwala with control, 2026-12-05; the weave's own number in ArcadeFeels.WEAVE.)
+		-- 3.5 and 0.5 (Hajwala with control, 2026-12-05; the weave's number is in git, ArcadeFeels at 0356564.)
 		steerAsk = 3.5,
 		slideFromSteer = 0.5,
 		-- How quickly the nose reaches what the wheel asks, seconds: the
@@ -1911,7 +1911,7 @@ local config = {
 		-- followed it, and a slide gave back the 2 degrees it had turned the
 		-- car's way. The clips' slides also land softly: 12, 8, 4 degrees over
 		-- the last fifth of a second.)
-		-- 0.12, 0.12, 650 (Hajwala with control, 2026-12-05; the weave's own number in ArcadeFeels.WEAVE.) The old tune's 0.2 and 400
+		-- 0.12, 0.12, 650 (Hajwala with control, 2026-12-05; the weave's number is in git, ArcadeFeels at 0356564.) The old tune's 0.2 and 400
 		-- left a 0.6 s tap's slide going for 1.8 s and the car still turning
 		-- a second after the arrow was let go; 0.12 and 650 with
 		-- angleResponseSeconds 0.25 settle it by 1.3 s.
@@ -1933,7 +1933,7 @@ local config = {
 		-- most of its slide, and 40 showed 27 to 35 there, more than the
 		-- clips' 20 to 30; the owner wanted it "way more fluid and ideal for
 		-- the cutting up". At 34 a cut shows 22 to 28.
-		-- 55 (Hajwala with control, 2026-12-05; the weave's own number in ArcadeFeels.WEAVE.)
+		-- 55 (Hajwala with control, 2026-12-05; the weave's number is in git, ArcadeFeels at 0356564.)
 		driftAngleDeg = 55,
 		-- It lands at angleStartShare of that and opens to all of it over
 		-- angleBuildSeconds of sliding that way. 1 = the angle is there at
@@ -1956,7 +1956,7 @@ local config = {
 		flickBuildSeconds = 0.35,
 		-- Off the gas the angle tightens to this share of it; on the gas it
 		-- opens back out. Lower = the pedal matters more.
-		-- 0.65 (Hajwala with control, 2026-12-05; the weave's own number in ArcadeFeels.WEAVE.)
+		-- 0.65 (Hajwala with control, 2026-12-05; the weave's number is in git, ArcadeFeels at 0356564.)
 		liftAngleScale = 0.65,
 		-- How long the nose takes to settle on that angle. Shorter is
 		-- twitchier, longer is lazier and more swingy.
@@ -1971,7 +1971,7 @@ local config = {
 		-- 0.25 since 2026-12-05 (with swingRateDegPerSec 65): the clips' cars
 		-- swing 30 to 50 degrees a second in the frame; at 0.2 and 85 the
 		-- Kamri swung up to 66.
-		-- 0.25 (Hajwala with control, 2026-12-05; the weave's own number in ArcadeFeels.WEAVE.) The old tune's 0.4 is the feel "hajwala".
+		-- 0.25 (Hajwala with control, 2026-12-05; the weave's number is in git, ArcadeFeels at 0356564.) The old tune's 0.4 is the feel "hajwala".
 		angleResponseSeconds = 0.25,
 		-- The swing's pace: sliding, the nose closes on its angle no faster
 		-- than this, so across is one even sweep (the clips: 25 to 30 degrees
@@ -1979,7 +1979,7 @@ local config = {
 		-- no pace, the angle is chased as hard as angleResponseSeconds asks.
 		-- (140 first: read off a recording the same way as the clips, 40 to
 		-- straight took 0.35 s.)
-		-- 0, no pace (Hajwala with control, 2026-12-05; the weave's own number in ArcadeFeels.WEAVE.)
+		-- 0, no pace (Hajwala with control, 2026-12-05; the weave's number is in git, ArcadeFeels at 0356564.)
 		swingRateDegPerSec = 0,
 		-- ...and a spin's: past finishTurnFromDeg, where a let-go finishes
 		-- the turn, the nose comes round at up to this instead (the tune
@@ -2049,7 +2049,7 @@ local config = {
 		-- The clips' car crosses a lane in about a second at 30 to 40 degrees,
 		-- its path 4 to 5 degrees off the road. Higher = each slide takes the
 		-- car further across; lower = it runs on down its lane more.
-		-- 0.45 / 0.85 (Hajwala with control, 2026-12-05; the weave's own number in ArcadeFeels.WEAVE.) On the Kamri from 150 km/h, a
+		-- 0.45 / 0.85 (Hajwala with control, 2026-12-05; the weave's number is in git, ArcadeFeels at 0356564.) On the Kamri from 150 km/h, a
 		-- 0.6 s tap: the old tune turned the car 11 degrees, still turning a
 		-- second after the arrow was let go, and straight at 1.8 s; this, 6.6
 		-- degrees, straight at 1.3 s. The feel "more" is 0.65.
@@ -2062,18 +2062,18 @@ local config = {
 		-- A slide starts past slideStartDeg above slideMinKmh and ends under
 		-- slideKeepDeg. Only the tyres' grip moves with it, and it eases:
 		-- lost over gripLoseSeconds, back over gripReturnSeconds.
-		-- 9 and 5 (Hajwala with control, 2026-12-05; the weave's own number in ArcadeFeels.WEAVE.)
+		-- 9 and 5 (Hajwala with control, 2026-12-05; the weave's number is in git, ArcadeFeels at 0356564.)
 		slideStartDeg = 9,
 		slideKeepDeg = 5,
 		-- The wheel thrown this far over at speed lets the tyres go at once
 		-- (a key or a phone's arrow is there in 0.15 s), so a slide starts as
 		-- a swing does and the path is not bent on the way in. Over 1 = never.
-		-- 2, never (Hajwala with control, 2026-12-05; the weave's own number in ArcadeFeels.WEAVE.): a slide starts from a turn, the
+		-- 2, never (Hajwala with control, 2026-12-05; the weave's number is in git, ArcadeFeels at 0356564.): a slide starts from a turn, the
 		-- old swing.
 		slideAtSteer = 2,
 		slideMinKmh = 35,
 		gripLoseSeconds = 0.1,
-		-- 0.4 (Hajwala with control, 2026-12-05; the weave's own number in ArcadeFeels.WEAVE.)
+		-- 0.4 (Hajwala with control, 2026-12-05; the weave's number is in git, ArcadeFeels at 0356564.)
 		gripReturnSeconds = 0.4,
 		-- The lever: the wheel spins the car at up to this rate (a held lever
 		-- goes all the way round), and it slows the car by handbrakeDecel m/s².
@@ -2095,7 +2095,7 @@ local config = {
 		-- nose did) 0.5 gained the same and a town slide went from 60 to 120
 		-- km/h in 2.4 s. At 0.9 the highway slide gains 2 to 4 km/h a second
 		-- against 20 on the straight (1.2 lost 1 to 2).
-		-- 0.6 (Hajwala with control, 2026-12-05; the weave's own number in ArcadeFeels.WEAVE.): the old tune's 0.3 lost speed through the
+		-- 0.6 (Hajwala with control, 2026-12-05; the weave's number is in git, ArcadeFeels at 0356564.): the old tune's 0.3 lost speed through the
 		-- path bending toward the nose, which steering the path does not.
 		driftDragG = 0.6,
 		-- The most the engine and the brakes put down, in g.

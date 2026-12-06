@@ -46,7 +46,8 @@ gentler ("lot of wierd camera modvements and ratios"), and then, "still sucks. l
 hajwala feel i had before this with more control": the main tune is the old hajwala tune again, its
 camera too, with the nose answering sooner, the wheel steering the path and the nose slowing in time
 (TUNING.md "Hajwala again, with more control"). Feels on I and the phone's DRIFT tab: Hajwala (main),
-Hajwala More, Hajwala Old, the weave's eight, Wide, Snappy, Old tyres; CAM: CHASE, CLIP (the clips'
+Hajwala More, Hajwala Old (narrowed to these three by the owner the same day; the rest in git at
+0356564); CAM: CHASE, CLIP (the clips'
 camera), CHASE 28, CLOSE, FAR, DRIVER. Waiting on the owner's drive: the knobs are `steerPathG`,
 `angleResponseSeconds`, `yawBrakeShare`. Not done: any traffic to cut through (the clips' other half), a
 closer camera (CLOSE on the CAM button is the nearest to the clips' framing), any car but the Kamri
