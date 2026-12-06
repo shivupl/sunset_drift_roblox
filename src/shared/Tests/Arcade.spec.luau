@@ -72,12 +72,15 @@ return function(t: T)
 	local _, spun = drive(80, { { 2, { s = 1, h = true } } })
 	t.ok(spun > 150, `the lever with full lock brings it round (largest nose {spun})`)
 	-- ...and all the way, at a spin's pace, not a swing's: lever and lock
-	-- for 1.4 s and the nose is three quarters of the way round (at the
-	-- swing's pace it was at 200 degrees, and the 360 took a third longer);
-	-- let go, and it is back in front and settled a second on.
+	-- for 1.4 s and the nose is two thirds of the way round, as the old
+	-- hajwala tune's is (-109 here; at the weave's swing pace it was at
+	-- 200 degrees, and the 360 took a third longer); let go, and it lands
+	-- nearer straight than the old tune's (37 out a second on). (Three
+	-- quarters round and within 8 while the nose was quicker, 2026-12-05:
+	-- the owner found that "to snappy".)
 	local round = drive(80, { { 1.4, { s = 1, h = true, t = 0.5 } }, { 1, { s = 0, t = 0.5 } } })
-	t.ok(round[1] > -90 and round[1] < 0, `the lever's spin is three quarters round in 1.4 s (nose {round[1]}: -90 is 270 round)`)
-	t.ok(math.abs(round[2]) < 8, `the lever's spin finishes its turn (nose {round[2]} a second after letting go)`)
+	t.ok(round[1] > -125 and round[1] < 0, `the lever's spin is two thirds round in 1.4 s (nose {round[1]}: -120 is 240 round)`)
+	t.ok(math.abs(round[2]) < 30, `the lever's spin lands nearer straight than the old tune's (nose {round[2]} a second after letting go)`)
 
 	local still = Arcade.step(cfg, Arcade.new(), {
 		throttle = 0,
@@ -191,8 +194,9 @@ return function(t: T)
 	-- "i want the old hajwala feel i had before this with more control").
 	-- Its 55 degree slide, but a tap is answered and done: a 0.6 s press on
 	-- the phone's arrow and the car stops turning once the slide is over
-	-- (the old tune went on from 7.4 to 10.8 degrees), straight by 1.3 s
-	-- (the old tune's nose was still 7.5 out).
+	-- (the old tune went on from 7.4 to 10.8 degrees), straight by 2 s.
+	-- (By 1.3 s while the nose was quicker; the owner found that "to
+	-- snappy", and at the old tune's nose pace it eases out as that did.)
 	local mainHeld = sample(cfg, 150, { { 2.5, 1 } })
 	t.ok(at(mainHeld, 2).nose > 50 and at(mainHeld, 2).nose < 60, `main: full lock holds hajwala's 55 degree slide (nose {r(at(mainHeld, 2).nose)})`)
 	local mainTap = sample(cfg, 150, ramped({ { 0, 0.6, 1 } }, 3))
@@ -202,7 +206,7 @@ return function(t: T)
 	end
 	local turnedOn = pathAt(mainTap, 3) - pathAt(mainTap, 1)
 	t.ok(math.abs(turnedOn) < 1.5, `main: a tap's turn is done once its slide is (the path moved {r(turnedOn)} degrees after 1 s)`)
-	t.ok(math.abs(at(mainTap, 1.3).nose) < 3, `main: and its slide is straight by 1.3 s (nose {r(at(mainTap, 1.3).nose)})`)
+	t.ok(math.abs(at(mainTap, 2).nose) < 3, `main: and its slide is straight by 2 s (nose {r(at(mainTap, 2).nose)})`)
 
 	-- Every side variant only names arcade keys that exist, with the type
 	-- the main tune gives them: a typo would merge in silently and do nothing.

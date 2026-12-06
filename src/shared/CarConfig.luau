@@ -983,55 +983,15 @@ local config = {
 		views = {
 			-- CHASE is the hajwala camera again since 2026-12-05 (the CHASE
 			-- view until 2026-11-28), the owner wanting the old feel back.
-			{ id = "chase", name = "CHASE", distance = 6.2, height = 1.75, lookHeight = 0.15, baseFov = 66, maxFov = 88, firstPerson = false, follow = "lag" },
-			-- CLIP (CHASE for part of 2026-12-05) is the owner's clips' camera,
-			-- followed the clips' way (follow "clip", camera.clip below). Its place, solved
-			-- from a straight-line frame of clip 2 (the Supra, 1.81 m wide and
-			-- 1.28 tall; its rear 0.385 of the frame's height across, the
-			-- bumper's foot 0.84 down, the roof 0.56, the tunnel's vanishing
-			-- point 0.47): 3.1 m behind the rear bumper, 1.9 m above the road,
-			-- a 75 degree view, looking 2.5 degrees down. Here from the
-			-- chassis's centre, which on the Kamri is 2.4 m ahead of its
-			-- bumper and 1.0 m up: 5.5 back, 0.95 up. It stays there at any
-			-- speed. (2026-11-28 to 12-05: 4.35 and 1.35 with the lag follow,
-			-- 2 m behind the bumper parked, 3.8 m at 150 km/h, and nearer or
-			-- further with every change of speed; the owner: "lot of wierd
-			-- camera modvements and ratios".) The view does not widen with
-			-- speed. On a phone held sideways the car fills the same share
-			-- of the screen's height as of the clips' frame, with more road
-			-- at each side (the clips are a square cut from a wide recording).
-			-- (Height 1.15 rather than 0.95: the Kamri is 0.2 m taller than
-			-- the Supra, and at 0.95 its roof met the horizon, where the
-			-- clip's sits clearly under it. Distance 5.2 rather than 5.5: side
-			-- by side with clip 2 through a weave, its car sat a little bigger
-			-- and lower in the frame.)
-			{ id = "clip", name = "CLIP", distance = 5.2, height = 1.15, lookHeight = 0, baseFov = 75, maxFov = 75, firstPerson = false, follow = "clip" },
-			-- The CHASE view from 2026-11-28 to 12-05, with the lag follow.
-			{ id = "chase28", name = "CHASE 28", distance = 4.35, height = 1.35, lookHeight = 1.35, baseFov = 75, maxFov = 75, firstPerson = false, follow = "lag" },
-			{ id = "close", name = "CLOSE", distance = 5.3, height = 1.35, lookHeight = -0.25, baseFov = 64, maxFov = 84, firstPerson = false, follow = "lag" },
-			{ id = "far", name = "FAR", distance = 7.5, height = 2.6, lookHeight = 0.8, baseFov = 70, maxFov = 96, firstPerson = false, follow = "lag" },
-			{ id = "driver", name = "DRIVER", distance = 6.2, height = 1.75, lookHeight = 0.15, baseFov = 66, maxFov = 88, firstPerson = true, follow = "lag" },
-		},
-		-- The clips' follow (views with follow = "clip"; CameraRig). The
-		-- camera keeps its place behind the car (the view's distance and
-		-- height, along the way it faces) and looks the way it faces, not
-		-- at the car. It faces the car's path and noseShare of the way on
-		-- toward its nose, coming round at turnRate (1/s), so it turns late
-		-- and smoothly: a quick cut turns the car in the frame while the road
-		-- stays put, a held slide brings the road round a little. Sideways it
-		-- catches up at sideRate (1/s), so a lane change carries the car
-		-- across the frame and back. Read off clip 2 (a tunnel weave): the
-		-- vanishing point stays within a few degrees of where it was while
-		-- the car swings about 15% of the frame's width each way; off clip 4
-		-- (28 Nov): in a held slide the road comes 10 to 14 degrees toward
-		-- the nose. Higher turnRate = the road swings with the car more;
-		-- higher noseShare = the view leans further into a held slide; lower
-		-- sideRate = the car swings further across the frame in a cut.
-		clip = {
-			turnRate = 2.2,
-			noseShare = 0.3,
-			sideRate = 3.5,
-			pitchDeg = 2.5,
+			-- CLIP, the owner's clips' camera (a fixed place behind the car,
+			-- turning late), was removed the same day at the owner's word
+			-- ("can u remove the clip camera angle"); it is in git at 016475b.
+			{ id = "chase", name = "CHASE", distance = 6.2, height = 1.75, lookHeight = 0.15, baseFov = 66, maxFov = 88, firstPerson = false },
+			-- The CHASE view from 2026-11-28 to 12-05.
+			{ id = "chase28", name = "CHASE 28", distance = 4.35, height = 1.35, lookHeight = 1.35, baseFov = 75, maxFov = 75, firstPerson = false },
+			{ id = "close", name = "CLOSE", distance = 5.3, height = 1.35, lookHeight = -0.25, baseFov = 64, maxFov = 84, firstPerson = false },
+			{ id = "far", name = "FAR", distance = 7.5, height = 2.6, lookHeight = 0.8, baseFov = 70, maxFov = 96, firstPerson = false },
+			{ id = "driver", name = "DRIVER", distance = 6.2, height = 1.75, lookHeight = 0.15, baseFov = 66, maxFov = 88, firstPerson = true },
 		},
 		-- The DRIVER view (CameraRig; the owner, 2026-11-07: "work on the
 		-- first person view for all of them and the steering wheel moving
@@ -1914,10 +1874,15 @@ local config = {
 		-- 0.12, 0.12, 650 (Hajwala with control, 2026-12-05; the weave's number is in git, ArcadeFeels at 0356564.) The old tune's 0.2 and 400
 		-- left a 0.6 s tap's slide going for 1.8 s and the car still turning
 		-- a second after the arrow was let go; 0.12 and 650 with
-		-- angleResponseSeconds 0.25 settle it by 1.3 s.
+		-- angleResponseSeconds 0.25 settle it by 1.3 s. The owner, after
+		-- driving it: "its to snappy ... not as fluid as my other one":
+		-- the nose's old 0.2 and 400 are back (the swing's peak yaw 170
+		-- degrees a second again, against 267 at 0.12 / 650 and the old
+		-- tune's 155), and the wheel steering the path (steerPathG) keeps
+		-- the tap settling: straight by 2 s, its turn done.
 		yawResponseSeconds = 0.12,
-		driftYawResponseSeconds = 0.12,
-		maxYawAccelDegPerSec2 = 650,
+		driftYawResponseSeconds = 0.2,
+		maxYawAccelDegPerSec2 = 400,
 		-- Sliding, full lock held opens the nose this far off the path; half
 		-- lock half of it. The other way swings it across; centred
 		-- straightens. What the clips show is the car turned in the frame
@@ -1971,8 +1936,10 @@ local config = {
 		-- 0.25 since 2026-12-05 (with swingRateDegPerSec 65): the clips' cars
 		-- swing 30 to 50 degrees a second in the frame; at 0.2 and 85 the
 		-- Kamri swung up to 66.
-		-- 0.25 (Hajwala with control, 2026-12-05; the weave's number is in git, ArcadeFeels at 0356564.) The old tune's 0.4 is the feel "hajwala".
-		angleResponseSeconds = 0.25,
+		-- 0.4 (the old tune's, back the same day as "Hajwala with control"
+		-- went to 0.25, the owner finding that "to snappy"; the weave's
+		-- number is in git, ArcadeFeels at 0356564). The feel "quick" is 0.32.
+		angleResponseSeconds = 0.4,
 		-- The swing's pace: sliding, the nose closes on its angle no faster
 		-- than this, so across is one even sweep (the clips: 25 to 30 degrees
 		-- to straight in 0.25 to 0.3 s, 40 to straight in 0.4 to 0.45 s). 0 =
@@ -2052,9 +2019,13 @@ local config = {
 		-- 0.45 / 0.85 (Hajwala with control, 2026-12-05; the weave's number is in git, ArcadeFeels at 0356564.) On the Kamri from 150 km/h, a
 		-- 0.6 s tap: the old tune turned the car 11 degrees, still turning a
 		-- second after the arrow was let go, and straight at 1.8 s; this, 6.6
-		-- degrees, straight at 1.3 s. The feel "more" is 0.65.
-		steerPathG = 0.45,
-		steerPathGSlow = 0.85,
+		-- degrees, straight at 1.3 s. 0.6 / 1.0 since the nose went back to
+		-- the old tune's pace (the owner: "to snappy"): with more of the turn
+		-- in the path, less is in the nose, so a swing is smoother (peak yaw
+		-- acceleration 416 against 577 at 0.45) and a right-left lands 6.0 m
+		-- across (old tune 10.1).
+		steerPathG = 0.6,
+		steerPathGSlow = 1.0,
 		-- The nose turns no faster than it can stop from by the time it is
 		-- where the wheel wants it, at this share of maxYawAccelDegPerSec2
 		-- (Arcade.luau, 2026-12-05). 0 = off (the old tune and the weave).

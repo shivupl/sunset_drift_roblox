@@ -8,7 +8,8 @@
 -- CameraRig takes from the driven car's config). Once the owner picks, the
 -- rest go: on 2026-12-05 the owner narrowed them to the three hajwala ones
 -- ("narrow it down to these 3 now"); the weave's feels, Wide, Snappy and
--- the old tyres are in git (this file at 0356564).
+-- the old tyres are in git (this file at 0356564). The same day "Hajwala
+-- More" made way for "Hajwala Quick", the main tune going smoother.
 local ArcadeFeels = {}
 
 export type Feel = {
@@ -54,20 +55,23 @@ local HAJWALA_CAMERA = {
 }
 
 ArcadeFeels.feels = {
-	-- Hajwala with more control (2026-12-05): the old tune's 55 degree
-	-- slides, swing and camera, but the arrows are answered sooner and the
-	-- wheel steers the path, so a tap turns the car and stops turning it.
+	-- Hajwala with control, smooth (2026-12-05): the old tune's 55 degree
+	-- slides, swing, camera and nose pace, the wheel steering the path so
+	-- a tap turns the car and stops turning it, the nose slowing in time to
+	-- land. (The first "with control" answered quicker, at 0.25 / 0.12 /
+	-- 650, and with a "More" beside it; the owner: "its to snappy ... not
+	-- as fluid as my other one".)
 	main = {
 		name = "Hajwala",
 		blurb = "The tune in CarConfig.arcade",
 		over = {},
 	},
-	-- More of the same: the wheel steers the path harder and the nose
-	-- answers quicker still.
-	more = {
-		name = "Hajwala More",
-		blurb = "Hajwala, more control",
-		over = { arcade = { steerPathG = 0.65, steerPathGSlow = 1.0, angleResponseSeconds = 0.2, driftYawResponseSeconds = 0.1, maxYawAccelDegPerSec2 = 800 } },
+	-- Between the two: the nose a little quicker than the old tune's, not
+	-- as quick as the first "with control".
+	quick = {
+		name = "Hajwala Quick",
+		blurb = "Hajwala, a little quicker",
+		over = { arcade = { angleResponseSeconds = 0.32, driftYawResponseSeconds = 0.16, maxYawAccelDegPerSec2 = 520 } },
 	},
 	-- The drive until 2026-11-27, exactly.
 	hajwala = {
@@ -77,7 +81,7 @@ ArcadeFeels.feels = {
 	},
 } :: { [string]: Feel }
 
-ArcadeFeels.order = { "main", "more", "hajwala" }
+ArcadeFeels.order = { "main", "quick", "hajwala" }
 
 -- The phone's switch: a DRIFT tab on the top row while driving on a phone
 -- (TopBar), cycling the feels as I does in Studio, but in any server, so

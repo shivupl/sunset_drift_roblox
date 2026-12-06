@@ -105,7 +105,27 @@ Kamri, harness with the phone's arrow ramp, full gas:
 | Lever 360 from 80 km/h | 54° past straight | 26° past |
 | Full lock held | 55° | 55° |
 
-Feels: Hajwala (main), Hajwala More (`steerPathG` 0.65, nose quicker still), Hajwala Old (exactly the old drive). The owner then: "narrow it down to these 3 now": the weave's eight feels, Wide, Snappy and Old tyres were removed the same day (their numbers are in git, `ArcadeFeels.luau` at 0356564), with the spec's weave tests; the spec's slow-phone check (20 and 12 frames a second) now runs on the main tune. The sections below record the weave as it was measured. The CAM button: CHASE (the hajwala camera), CLIP (the clips' camera, below), CHASE 28, CLOSE, FAR, DRIVER.
+Feels: Hajwala (main), Hajwala More (`steerPathG` 0.65, nose quicker still), Hajwala Old (exactly the old drive). The owner then: "narrow it down to these 3 now": the weave's eight feels, Wide, Snappy and Old tyres were removed the same day (their numbers are in git, `ArcadeFeels.luau` at 0356564), with the spec's weave tests; the spec's slow-phone check (20 and 12 frames a second) now runs on the main tune. The sections below record the weave as it was measured.
+
+### Smoother, and CLIP removed (2026-12-05, fourth pass)
+
+The owner, after driving the three: "the new ones turning and control is easier but its to snappy if that makes sense? like not as fluid as my other one". Of the three control changes, the quicker nose was the snap: the slide reached its angle in 0.25 s (0.4 before) and the nose turned at up to 650 degrees a second per second (400). The nose's pace is the old tune's again (`angleResponseSeconds` 0.4, `driftYawResponseSeconds` 0.2, `maxYawAccelDegPerSec2` 400); the wheel steering the path stays, a little stronger (`steerPathG` 0.6, town 1.0, from 0.45 and 0.85), and the nose still slows in time to land (`yawBrakeShare` 0.8). With more of each turn in the path, less is in the nose, so the swing is smoother still.
+
+On the Kamri with the harness and the phone's arrow ramp. "Snap" is the nose's peak turn rate and how fast that rate changes (from the heading every 0.1 s; one run each, so the second number varies by about 100 run to run):
+
+| | Old (feel "hajwala") | First "with control" (0356564) | Hajwala now (main) | Hajwala Quick (`quick`) |
+|---|---|---|---|---|
+| 0.6 s tap at 150: the car's turn at 1.4 s / 2.4 s | 9.5° / 11.0° (still turning) | 6.6° / 5.9° | 7.0° / 7.3° (done) | 6.9° / 6.5° |
+| the tap's snap | 57 °/s, 301 °/s² | 66, 531 | 54, 296 | 59, 395 |
+| Right 0.5 s, left 0.5 s at 150: across after | 10.1 m | 6.7 m | 6.0 m | 6.2 m |
+| the right-left's snap | 89, 394 | 125, 652 | 92, 403 | 104, 606 |
+| Full lock 1.5 s, then the other way: snap | 155, 396 | 267, 1079 | 170, 416 | 197, 738 |
+| Handbrake 360 from 80: furthest past straight | 49° | 26° (its own run, earlier) | 29° | 35° |
+| Full-lock slide | 55° | 55° | 55° | 55° |
+
+So Hajwala now swings as smoothly as the old tune (its snap numbers match the old tune's) while a tap's turn ends when it should and a right-left is a lane change (6 m, the old tune 10 m). Hajwala Quick (`angleResponseSeconds` 0.32, `driftYawResponseSeconds` 0.16, `maxYawAccelDegPerSec2` 520) sits between, for if the main one feels lazy. Feels: Hajwala, Hajwala Quick, Hajwala Old (Hajwala More, quicker than the first "with control", went). In the spec's sim the lever's spin is at the old tune's pace (-113 at 1.4 s against its -109; it was -58 with the quicker nose) and lands nearer straight (23 a second on, the old tune 37); its spec tests are set there now. If it feels lazy: `angleResponseSeconds` down (0.32 is Quick); if the car still goes too far on a tap: `steerPathG` up.
+
+The owner also: "can u remove the "clip" camera angle". CLIP and its follow (`camera.clip`, a view's `follow`) are gone (in git at 016475b); the CAM button is CHASE, CHASE 28, CLOSE, FAR, DRIVER. CHASE (the hajwala camera) sits behind the car and aims between where the car points and where it is going: `driftSwing` 0.3 driving (mostly behind the car's back), 0.7 in a slide (mostly along its path, so the car's side shows as its tail swings out), turning toward that at `directionLag`.
 
 ### The clips' camera and a gentler slide (2026-12-05, second pass)
 
@@ -510,7 +530,6 @@ key or button goes down.
 | minSpeedForSwingMps | Below this the camera ignores velocity direction. |
 | driftProfileEnterDeg / driftProfileExitDeg | Drift angle that switches to the drift profile and back (hysteresis). |
 | followAhead | The follow carries this share of the car's own velocity, so at a steady speed the camera trails only (1 - followAhead) of v / positionLag. 0.7 (speed-feel, 2026-10-05): at 0 it trailed 8.4 m extra at 240 km/h and the car shrank to a speck; under acceleration it still pulls back. 0 is the old follow. |
-| clip.turnRate / noseShare / sideRate / pitchDeg | The clips' follow, for views with `follow = "clip"` (CHASE since 2026-12-05). The camera keeps a fixed place behind the car (the view's distance and height along the way it faces) and looks the way it faces, not at the car. It faces the car's path and `noseShare` (0.3) of the way on to its nose, coming round at `turnRate` (2.2 /s), so it turns late and smoothly; sideways it catches up at `sideRate` (3.5 /s), so a cut carries the car across the frame and back; it looks `pitchDeg` (2.5) down. Through a four-cut weave at 160 km/h it turned at most 7 degrees and the car swung about the frame as clip 2's does. The follow before (positionLag, followAhead, noseLook) turned toward the nose at once each frame, so every flick jerked the view, and its distance changed with speed (2 m behind the bumper parked, 3.8 m at 150 km/h); the owner: "lot of wierd camera modvements and ratios" | Higher turnRate = the road swings with the car more; higher noseShare = the view leans into a held slide; lower sideRate = the car swings further across the frame |
 | shake | A faint pitch and yaw shake with speed, from fromKmh to fullKmh, up to maxDeg, at about hz (130 / 320 / 0.2 / 7; 300 / 0.18 before the extra 10%). Subtle: the car must never look unstable. 0 maxDeg is off. |
 
 ### camera.profiles.normal / drift / twoWheel
@@ -531,13 +550,12 @@ Views to drive in, cycled with **V** or the phone's CAM button (left of STYLE); 
 Heights are from the chassis's centre (1.0 m above the road on the Krown Vik Fleet). Closer in at the old height and aim, the car ran off the bottom of the screen (CLOSE at 5 m, 1.7 up, aim 0.8: its tail at 1.35 of the screen's height), so each view's height and aim (lookHeight; below 0 aims under the chassis's centre) were fitted in Studio on the Krown Vik Fleet, the biggest box (6.5 m with mirrors and tips), to keep the whole car on screen with the horizon showing. Measured parked, as fractions of the screen's height from the top:
 
 | View | distance / height / lookHeight (m) | baseFov → maxFov | Car on screen | Horizon |
-| CLIP (CHASE for part of 2026-12-05; the clips' follow, `camera.clip`) | 5.2 / 1.15 / - (looks 2.5° down, not at the car) | 75 fixed | parked, rear 0.43 of the height across, bumper's foot 0.83; the same at any speed | 0.48 |
 | CHASE 28 (CHASE 2026-11-28 to 12-05) | 4.35 / 1.35 / 1.35 | 75 fixed | rear 0.39 of the height across at 160 km/h, bumper's foot 0.89, roof 0.55 | 0.50 |
-| HIGH (CHASE until 2026-11-28) | 6.2 / 1.75 / 0.15 | 66 → 88 | 0.41-0.88 | 0.30 |
+| CHASE (until 2026-11-28 and again since 12-05; HIGH, its duplicate, removed) | 6.2 / 1.75 / 0.15 | 66 → 88 | 0.41-0.88 | 0.30 |
 | CLOSE | 5.3 / 1.35 / -0.25 | 64 → 84 | 0.34-0.96 | 0.26 |
 | FAR | 7.5 / 2.6 / 0.8 | 70 → 96 (the old camera) | 0.49-0.83 | 0.33 |
 
-CHASE since 2026-11-28 is the owner's clips' camera (ig_vids; "arcade" below): each clip's frame is 1180 x 1300, and on a straight its car's rear is 0.38 of the frame's height across, the horizon level through the middle, the bumper's foot 0.89 down and the roof 0.58; the view does not widen with speed. Its distance is at rest: at 160 km/h positionLag and followAhead leave the camera about 1.8 m further back, which is where it was fitted (a run at 240 km/h shows the car smaller).
+CHASE 28 (CHASE from 2026-11-28 to 12-05) was fitted to the owner's clips (ig_vids; "arcade" below): each clip's frame is 1180 x 1300, and on a straight its car's rear is 0.38 of the frame's height across, the horizon level through the middle, the bumper's foot 0.89 down and the roof 0.58; the view does not widen with speed. Its distance is at rest: at 160 km/h positionLag and followAhead leave the camera about 1.8 m further back, which is where it was fitted (a run at 240 km/h shows the car smaller).
 
 Closer: smaller distance. Lower: smaller height. Car higher on screen: smaller lookHeight (aims lower). Less zoomed out: smaller baseFov and maxFov. The car's tail sits behind the bottom-middle tacho in every view.
 

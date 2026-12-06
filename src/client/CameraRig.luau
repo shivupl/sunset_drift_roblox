@@ -71,11 +71,6 @@ local lateralSign = 0 -- which side the lateral offset goes to, smoothed
 local arriveNext = false
 local arriveHold = 0
 local arriveLeft = 0
--- The clips' follow (camera.clip): the way the camera faces and where it
--- is. Kept in step with the spring follow while another view is on, so a
--- switch starts where the camera was.
-local clipDir = Vector3.new(0, 0, -1)
-local clipPos = Vector3.zero
 local shakeTime = 0 -- seconds of simulated time, for the shake's noise
 local slideLook = 0 -- degrees the first-person view has turned into a slide
 local hidden = false -- the local character is hidden for first person
@@ -221,7 +216,6 @@ function CameraRig.start(model: Model)
 	arriveNext = false
 	smoothedPos = chassis.Position - smoothedDir * ((current :: Params).distance / mps)
 		+ Vector3.yAxis * ((current :: Params).height / mps)
-	clipDir, clipPos = smoothedDir, smoothedPos
 	FreeLook.start()
 
 	simDt = 0
@@ -318,47 +312,6 @@ function CameraRig.start(model: Model)
 		-- down from its height there. The follow itself carries on, so letting
 		-- go eases back to a camera that kept up.
 		local eye = smoothedPos
-		-- The clips' follow (CarConfig.camera.clip; the owner, 2026-12-05,
-		-- of the follow above with noseLook: "lot of wierd camera
-		-- modvements and ratios"). That one turned toward the nose at once,
-		-- every frame, so each flick of the tail jerked the view, and its
-		-- distance breathed with every change of speed. This one keeps its
-		-- place behind the car and turns late. Not while an arrival plays.
-		local chaseView = CameraViews.chase()
-		local follow = "lag"
-		for _, cand in camCfg.views do
-			if cand.id == chaseView.id then
-				follow = cand.follow
-				break
-			end
-		end
-		if follow == "clip" and arriveHold <= 0 and arriveLeft <= 0 then
-			local cl = camCfg.clip
-			local aim = heading
-			if speedMps > camCfg.minSpeedForSwingMps and vel:Dot(cf.LookVector) > 0 then
-				local leaned = flat(vel):Lerp(heading, cl.noseShare)
-				if leaned.Magnitude > 0.1 then
-					aim = leaned.Unit
-				end
-			end
-			local turned = clipDir:Lerp(aim, 1 - math.exp(-cl.turnRate * dt))
-			if turned.Magnitude > 0.1 then
-				clipDir = flat(turned)
-			end
-			-- Its place: along the way it faces, at once; sideways, late.
-			local want = pos - clipDir * (params.distance / metersPerStud) + Vector3.yAxis * (params.height / metersPerStud)
-			local side = Vector3.new(-clipDir.Z, 0, clipDir.X)
-			local err = want - clipPos
-			local across = side * err:Dot(side)
-			clipPos += (err - across) + across * (1 - math.exp(-cl.sideRate * dt))
-			eye = clipPos
-			-- It looks the way it faces, a little down; the point it looks
-			-- at is the car's distance on, so free look swings round the car.
-			local down = math.rad(cl.pitchDeg)
-			look = eye + (clipDir * math.cos(down) - Vector3.yAxis * math.sin(down)) * (params.distance / metersPerStud)
-		else
-			clipDir, clipPos = smoothedDir, smoothedPos
-		end
 		local yaw, pitch = FreeLook.step(dt)
 
 		local fp = camCfg.firstPerson
