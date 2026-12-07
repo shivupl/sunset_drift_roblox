@@ -3016,6 +3016,14 @@ variations. change the icons also etc".
   Seen on the emulated phone: tile_foot, tile_discs, tile_line,
   tile_widepaint; the wrench tapped, and BACK. Not seen: a pop-out under the
   three, a PC window, a real phone.
+- **Three designs picked to try (the same day): "ok implement these ones in
+  game", B25, B26 and B11.** The ROW chip walks only these: `tile_painted`
+  (the default: 36 px squares, 10 round, 6 apart, the sunset paint, no edge,
+  white icons), `tile_dark` (the same in the dark glass with a hairline, cream
+  icons), `tile_discs` (38 px, the tools' near black). The earlier looks stay
+  by `TopRow` alone. Each seen on the emulated phone by tapping the chip. More
+  concepts of B15 (a bright tile, a thick dark outline) are on the page, B37
+  on.
 
 ## Don'ts
 

@@ -150,7 +150,7 @@ local PLACE_ICONS = "rbxassetid://131602547593398"
 local PLACE_CELL = 256
 local PLACES: { [string]: { cell: number, size: number } } = {
 	store = { cell = 0, size = 0.6 },
-	garage = { cell = 1, size = 0.64 },
+	garage = { cell = 1, size = 0.61 },
 	-- The wrench (the owner, 2026-12-07: "add a button with this icon also ...
 	-- that takes you straight to customize garage with the current car you're
 	-- driving"): Font Awesome Free's, CC BY 4.0, which asks for a credit.
@@ -237,7 +237,12 @@ local SETTINGS_SPEC = SPECS[4]
 --   tile_wide   the glass as two wide short blocks, the icon before the word
 --               (the row's own blocks, stood in the column).
 --   tile_widepaint  those wide blocks in tile_foot's paint.
-export type TileKind = "foot" | "ring" | "clean" | "glass" | "line" | "disc" | "cream" | "gold" | "accent" | "wide" | "widepaint"
+-- Then the owner's picks of 2026-12-07, built to the page's mockups (with
+-- tile_discs, its B11):
+--   tile_painted  B25: small round-cornered squares in the sunset paint, no
+--               edge, the icon white. The default.
+--   tile_dark   B26: the same squares in the dark glass, the icon cream.
+export type TileKind = "foot" | "ring" | "clean" | "glass" | "line" | "disc" | "cream" | "gold" | "accent" | "wide" | "widepaint" | "painted" | "dark"
 export type Look = {
 	id: string,
 	icons: boolean,
@@ -253,27 +258,19 @@ export type Look = {
 }
 local LOOK_ATTRIBUTE = "TopRow"
 local WORDS_ATTRIBUTE = "TileWords"
--- The looks the ROW chip walks, in turn: the owner's two of 2026-11-23, then
--- the other left columns ("sorry put the other left column layouts also").
--- The first is what an unset TopRow draws. The four row looks are off it.
+-- The looks the ROW chip walks, in turn: the owner's three of 2026-12-07
+-- ("ok implement these ones in game": B25, B26 and B11 of the picks page).
+-- The first is what an unset TopRow draws. The rest are reached by TopRow.
 local WALK: { string } = {
-	"tile_foot",
-	"tile_foot_apart",
-	"tile_ring",
-	"tile_clean",
-	"tile_glass",
-	"tile_line",
+	"tile_painted",
+	"tile_dark",
 	"tile_discs",
-	"tile_split",
-	"tile_cream",
-	"tile_gold",
-	"tile_accent",
-	"tile_wide",
-	"tile_widepaint",
 }
 -- What a tile look draws on a desktop (no column there).
 local DESK_LOOK = "finished"
 local LOOKS: { Look } = {
+	{ id = "tile_painted", icons = true, wash = {}, foot = false, discs = true, second = 1, grouped = true, score = "block", tabs = "feet", tiles = "painted" },
+	{ id = "tile_dark", icons = true, wash = {}, foot = false, discs = true, second = 1, grouped = true, score = "block", tabs = "feet", tiles = "dark" },
 	{ id = "tile_foot", icons = true, wash = {}, foot = false, discs = true, second = 1, grouped = true, score = "block", tabs = "feet", tiles = "foot" },
 	{ id = "tile_foot_apart", icons = true, wash = {}, foot = false, discs = true, second = 1, grouped = true, score = "block", tabs = "apart", tiles = "foot" },
 	{ id = "tile_ring", icons = true, wash = {}, foot = false, discs = true, second = 1, grouped = true, score = "block", tabs = "feet", tiles = "ring" },
@@ -409,8 +406,13 @@ local TILE = {
 -- place's own ink where it is not `ink`; `iconInk`: the icon's where it is
 -- not the word's. `wide`, `tall`: a wide tile's width and height as shares
 -- of TILE.side, the icon before the word.
+-- `small`, `gap`, `lone`: a small tile's side, the gap under it and its
+-- icon's size where they are not TILE's.
 type Tile = {
 	side: number?,
+	small: number?,
+	gap: number?,
+	lone: number?,
 	ink: Color3,
 	inks: { [string]: Color3 }?,
 	iconInk: Color3?,
@@ -552,6 +554,7 @@ local TILES: { [TileKind]: Tile } = {
 	-- its size (the pill's height), its near black, the icon alone.
 	disc = {
 		side = 44,
+		lone = 0.97,
 		ink = Theme.color.text,
 		radius = 22,
 		edge = 0,
@@ -564,6 +567,58 @@ local TILES: { [TileKind]: Tile } = {
 		rim = {
 			store = { DISC_COLOR, DISC_COLOR },
 			garage = { DISC_COLOR, DISC_COLOR },
+		},
+		band = 0,
+		bandColor = Color3.new(),
+		iconAt = { store = 0.5, garage = 0.5 },
+		wordAt = 0,
+		word = 0,
+	},
+	-- B25 of the picks page, its numbers at the phone's scale (36 px, 10 round,
+	-- 6 apart); the wrench's two colours are the mockup's, sampled.
+	painted = {
+		side = 38,
+		small = 36,
+		gap = 6,
+		lone = 1.02,
+		ink = Color3.new(1, 1, 1),
+		radius = 10,
+		edge = 0,
+		fill = {
+			store = { Color3.fromRGB(252, 147, 30), Color3.fromRGB(186, 65, 134) },
+			garage = { Color3.fromRGB(223, 96, 85), Color3.fromRGB(122, 92, 255) },
+			customize = { Color3.fromRGB(232, 82, 152), Color3.fromRGB(32, 127, 229) },
+		},
+		turn = { store = 45, garage = 45 },
+		alpha = 0,
+		rim = {
+			store = { Color3.new(1, 1, 1), Color3.new(1, 1, 1) },
+			garage = { Color3.new(1, 1, 1), Color3.new(1, 1, 1) },
+		},
+		band = 0,
+		bandColor = Color3.new(),
+		iconAt = { store = 0.5, garage = 0.5 },
+		wordAt = 0,
+		word = 0,
+	},
+	-- B26: the same in the dark glass.
+	dark = {
+		side = 38,
+		small = 36,
+		gap = 6,
+		lone = 1.02,
+		ink = Theme.color.text,
+		radius = 10,
+		edge = 1,
+		fill = {
+			store = { Theme.color.block, Theme.color.block },
+			garage = { Theme.color.block, Theme.color.block },
+		},
+		turn = { store = 90, garage = 90 },
+		alpha = 0.07,
+		rim = {
+			store = { Theme.color.line, Theme.color.line },
+			garage = { Theme.color.line, Theme.color.line },
 		},
 		band = 0,
 		bandColor = Color3.new(),
@@ -807,8 +862,8 @@ end
 local function tileSizes(kind: TileKind): (number, number, number)
 	local k = ch / TILE.pill
 	local t = TILES[kind]
-	local side = (if smallTiles(kind) then TILE.small else t.side or TILE.side) * k
-	return math.floor(side * (t.wide or 1) + 0.5), math.floor(TILE.gap * k + 0.5), math.floor(side * (t.tall or 1) + 0.5)
+	local side = (if smallTiles(kind) then t.small or TILE.small else t.side or TILE.side) * k
+	return math.floor(side * (t.wide or 1) + 0.5), math.floor((t.gap or TILE.gap) * k + 0.5), math.floor(side * (t.tall or 1) + 0.5)
 end
 
 -- Runs `fn` when the look changes (SunsetHud's score, the store's tabs).
@@ -1323,7 +1378,7 @@ local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), k
 	local ink = (t.inks and t.inks[paintId]) or t.ink
 	local wide = t.wide ~= nil
 	-- A wide tile's icon is a share of its height; a square's, of its side.
-	local size = if wide then math.floor(side * TILE.wideIcon * share / 0.6 + 0.5) else math.floor(side * share * (if alone then TILE.lone else 1) + 0.5)
+	local size = if wide then math.floor(side * TILE.wideIcon * share / 0.6 + 0.5) else math.floor(side * share * (if alone then t.lone or TILE.lone else 1) + 0.5)
 	local icon = placeIcon(face, spec.id, size)
 	if alone then
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
