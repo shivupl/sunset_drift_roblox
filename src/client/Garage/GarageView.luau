@@ -88,11 +88,6 @@ GarageView.onDealerEnter = nil :: ((carId: string, preview: Model) -> ())?
 GarageView.onDealerLeave = nil :: (() -> ())?
 
 local player = Players.LocalPlayer
--- A shot by key (GarageConfig.shot: EXHAUST's as the ExhaustAngle attribute
--- picks).
-local function shotOf(key: string): GarageConfig.Shot?
-	return GarageConfig.shot(key, player:GetAttribute(GarageConfig.EXHAUST_ANGLE))
-end
 
 local RENDER_STEP = "GarageView"
 local LEAVE_ACTION = "GarageLeave"
@@ -494,7 +489,7 @@ local function buildPreview(g: Garage, carId: string): Preview?
 	}
 	preview = p
 	-- The shot's lamps on the new car (the tail shot's brake lights).
-	local sh = shotOf(shot)
+	local sh = GarageConfig.shots[shot]
 	m:SetAttribute(CarLamps.BRAKE, sh ~= nil and sh.brake == true)
 	CarLamps.apply(m)
 	return p
@@ -934,7 +929,7 @@ local function setShot(key: string)
 	moveFrom = lastCam
 	fovFrom = lastFov
 	moveAt = os.clock()
-	local sh = shotOf(key)
+	local sh = GarageConfig.shots[key]
 	if not sh then
 		-- Back to the full framing: spin again straight away, not after the
 		-- drag pause.
@@ -980,7 +975,7 @@ local function step(dt: number)
 		return
 	end
 	local now = os.clock()
-	local sh = shotOf(shot)
+	local sh = GarageConfig.shots[shot]
 	local atAngle = true
 	if sh and not dragging then
 		-- A close shot holds the car at its angle: the shortest way round,

@@ -1404,7 +1404,9 @@ LocalPlayer attribute `ExhaustAngle` picks one (`GarageConfig.shot`, read by
 `GarageView`); an ANGLE chip at the stage's head (tiles) or under LAYOUT
 (pins) walks them, and the panel moves the camera there at once. Seen in
 Play on the Kamri with the tiles layout's offset, lightly (the owner asked
-for light testing).
+for light testing). The owner's picks the same day: "1 for flames 2 for
+tips". So EXHAUST's tabs have a shot each, `shots.exhaustFlames` (A) and
+`shots.exhaustTips` (B); C, the attribute and the ANGLE chip are gone.
 
 **Narrowed to two, 2026-12-06.** The owner, with captures of the pins frame
 and of this one (LOOK 2/4) on their phone: "narrow it down to these 2 ... (all

@@ -237,37 +237,22 @@ GarageConfig.shots = {
 	-- edge; Play, Kamri, titanium, 2026-09-28). Low: from 0.8 m the Krown
 	-- Vik's factory pipe was hidden under its bumper (Play, 2026-10-05).
 	exhaust = { faceDeg = 195, aim = "outlets", box = { x = 0, y = 0.2, z = -1 }, distanceM = 3, eyeHeightM = 0.45 },
+	-- EXHAUST's two tabs since the owner's picks of 2026-12-06 ("the current
+	-- exhaust angle sucks, can you imrpove it to something like this from the
+	-- side [a rear 3/4 of the right flank, the eye about roof high] but maybe
+	-- closer", then of three angles built: "1 for flames 2 for tips"). Both
+	-- on the right flank's side of the rear, a flame needing room behind
+	-- the car and a tip the closest look. A third, more from the side (120
+	-- degrees, 3 m, 0.8 m up), was not taken. The shot above stays for
+	-- anything that asks for "exhaust".
+	-- Flames: the picture's angle, closer. 128 degrees: at 145 the rear
+	-- filled it, the flank a sliver (Play, Kamri, the tiles layout's
+	-- offset).
+	exhaustFlames = { faceDeg = 128, aim = "outlets", box = { x = 0, y = 0.2, z = -1 }, distanceM = 3.4, eyeHeightM = 1.0 },
+	-- Tips: the same side, low and close, the tips large. 2.7 m: at 2.4 the
+	-- roof was cut off.
+	exhaustTips = { faceDeg = 135, aim = "outlets", box = { x = 0, y = 0.2, z = -1 }, distanceM = 2.7, eyeHeightM = 0.55 },
 } :: { [string]: Shot }
--- EXHAUST's shot, three ways while the owner chooses (2026-12-06: "the
--- current exhaust angle sucks, can you imrpove it to something like this
--- from the side [a rear 3/4 of the right flank, the eye about roof high]
--- but maybe closer etc. make a couple variations"). The LocalPlayer
--- attribute ExhaustAngle picks one (anything else: the first); the ANGLE
--- chip in a phone's garage walks them. `shots.exhaust` above is the angle
--- before them, reached as "old".
---   a  the picture's angle, closer: the rear and the right flank, the eye a
---      metre up
---   b  the same side, low and close: the tips fill more of the frame
---   c  more from the side: the flank's line running back to the tips
-GarageConfig.exhaustAngles = {
-	-- 128: at 145 the rear filled it, the flank a sliver (Play, Kamri, the
-	-- tiles layout's offset, 2026-12-06).
-	a = { faceDeg = 128, aim = "outlets", box = { x = 0, y = 0.2, z = -1 }, distanceM = 3.4, eyeHeightM = 1.0 },
-	-- 135 to stay on A's side; 2.7: at 2.4 the roof was cut off.
-	b = { faceDeg = 135, aim = "outlets", box = { x = 0, y = 0.2, z = -1 }, distanceM = 2.7, eyeHeightM = 0.55 },
-	c = { faceDeg = 120, aim = "outlets", box = { x = 0, y = 0.2, z = -1 }, distanceM = 3.0, eyeHeightM = 0.8 },
-	old = GarageConfig.shots.exhaust,
-} :: { [string]: Shot }
-GarageConfig.exhaustAngleOrder = { "a", "b", "c" }
-GarageConfig.EXHAUST_ANGLE = "ExhaustAngle"
--- A shot by key, EXHAUST's as ExhaustAngle picks.
-function GarageConfig.shot(key: string, angle: any): Shot?
-	if key == "exhaust" then
-		local pick = if type(angle) == "string" then GarageConfig.exhaustAngles[angle] else nil
-		return pick or GarageConfig.exhaustAngles[GarageConfig.exhaustAngleOrder[1]]
-	end
-	return GarageConfig.shots[key]
-end
 -- The shot with no close-up: the full framing above, the turntable turning.
 GarageConfig.FULL = "full"
 
@@ -332,7 +317,7 @@ GarageConfig.views = {
 	plates = { { id = "plates", label = "PLATES", shot = "plate" } },
 	lights = { { id = "head", label = "HEADLIGHTS", shot = "head" }, { id = "tail", label = "TAIL LIGHTS", shot = "tail" } },
 	decal = { { id = "decal", label = "SUN STRIPS", shot = "windscreen" } },
-	exhaust = { { id = "tips", label = "TIPS", shot = "exhaust" }, { id = "flames", label = "FLAMES", shot = "exhaust" } },
+	exhaust = { { id = "tips", label = "TIPS", shot = "exhaustTips" }, { id = "flames", label = "FLAMES", shot = "exhaustFlames" } },
 } :: { [string]: { View } }
 
 -- A headlight colour tapped: the lamps blink this many times, off for

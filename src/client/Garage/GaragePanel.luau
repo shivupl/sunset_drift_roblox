@@ -1965,14 +1965,6 @@ function GaragePanel.start(remotes: Folder)
 			buildView(false)
 		end
 	end)
-	-- A new exhaust angle (the ANGLE chip): the camera goes to it if EXHAUST
-	-- is showing, and the chip's count follows.
-	player:GetAttributeChangedSignal(GarageConfig.EXHAUST_ANGLE):Connect(function()
-		if inside then
-			focusView()
-			buildView(false, true)
-		end
-	end)
 	player:GetAttributeChangedSignal("GaragePolish"):Connect(function()
 		if inside then
 			buildView(false)

@@ -31,8 +31,8 @@ them in a bit").** All of it is local and unpushed. What is settled, and what wa
   `GarageArt` "flat", and the four older frames by `GarageFrame` alone. **2026-12-06** (back from
   drive-rework): the owner narrowed the frames to two, "tiles" (every LOOK polish kept) and "pins", both
   with the tiles' right side, so LAYOUT walks only those and pins' cards show the item pictures. **Waiting:**
-  tiles or pins (LAYOUT still walks the two), and EXHAUST's angle (A / B / C on the ANGLE chip,
-  `ExhaustAngle`; UI_SYSTEM.md "EXHAUST's angle"). The same day the garage went indoor (Sundown's room, doors shut, the light from overhead) and, after
+  tiles or pins (LAYOUT still walks the two). EXHAUST's angles are picked: flames A, tips B
+  (UI_SYSTEM.md "EXHAUST's angle"). The same day the garage went indoor (Sundown's room, doors shut, the light from overhead) and, after
   rounds of rooms, was narrowed by the owner to four, then to Majlis Garage, the main look (Old Garage, Body Shop and
   Collector behind T and the GarageTheme attribute; the ROOM chip gone; TUNING.md "Narrowed to four"). 
 - **The driving screen's top row** has STORE and GARAGE as two tiles in a column under Roblox's button,
