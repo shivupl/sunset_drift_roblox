@@ -2988,8 +2988,16 @@ variations. change the icons also etc".
   open-source sets (Lucide, Phosphor, Tabler, Material Symbols, Font Awesome
   Free, Ionicons, Heroicons) and eight button designs drawn over a capture,
   on the page claude.ai/artifact/A5k88Lufd7xcsiB7G5m2XR (built by a script in
-  the session's scratch folder, not kept); waiting for an icon pair and a
-  design, then the ICONS chip and the drawn sheet go.
+  the session's scratch folder, not kept); 40 more garage icons were added on
+  2026-12-07.
+- **Icons picked (2026-12-07): "store - s21 , garage - g5".** Ionicons'
+  `storefront` and Phosphor's filled `car` (both MIT), in
+  `assets/generated/ui/toprow/final/place_icons.png` (rbxassetid
+  80812076184503; `PLACES` in `TopBar`), on every look, the desktop's row
+  too. The ICONS chip, the `TileIcons` attribute and the drawn sheet are gone.
+  Seen on the emulated phone: tile_foot, tile_glass, tile_wide and the
+  "finished" row. The button design (B1 to B8 on the page) is still to pick;
+  the ROW chip stays until then.
 
 ## Don'ts
 

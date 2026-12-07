@@ -135,51 +135,22 @@ local GARAGE_ICONS = "rbxassetid://71924428072059"
 -- tools/concepts/row_icons.swift (assets/generated/ui/toprow/final): a
 -- shopping bag, a car side on, a cross; filled, as the picked concepts'.
 -- Then the tiles' bag (two dots, a heavier handle) and car (ring wheels),
--- cells 3 and 4. (The three-cell sheet was 100841325250393.)
+-- cells 3 and 4: only EXIT's cross is drawn since 2026-12-07. (The three-cell sheet was 100841325250393.)
 local ROW_ICONS = "rbxassetid://136971088146220"
--- tools/concepts/tile_icons.swift (assets/generated/ui/toprow/final): four
--- more pairs for the tiles, a STORE and a GARAGE icon each: a price tag and
--- a wrench, a cart and a garage door, a shop's awning and a steering wheel,
--- a coin stack and a car from the front (the owner, 2026-12-06: "change the
--- icons also").
-local TILE_ICONS = "rbxassetid://137564891396223"
-local ICON_CELL = 128
-
--- The tiles' icons, a pair to a set, walked by the ICONS chip (the
--- LocalPlayer attribute `TileIcons` names one, unset the first). Each
--- place's: its sheet and cell, its size as a share of the tile's side (the
--- bag draws 20 px wide, the car 34) and how far the drawing's middle sits
--- under its cell's (a share of the icon's size), so a centre below is the
--- drawing's.
-type IconArt = { sheet: string, cell: number, size: number, sink: number }
-local ICON_SETS: { { id: string, store: IconArt, garage: IconArt } } = {
-	{
-		id = "bag",
-		store = { sheet = ROW_ICONS, cell = 3, size = 32 / 52, sink = 0.036 },
-		garage = { sheet = ROW_ICONS, cell = 4, size = 40 / 52, sink = 0.081 },
-	},
-	{
-		id = "tag",
-		store = { sheet = TILE_ICONS, cell = 0, size = 0.6, sink = 0 },
-		garage = { sheet = TILE_ICONS, cell = 1, size = 0.58, sink = 0 },
-	},
-	{
-		id = "cart",
-		store = { sheet = TILE_ICONS, cell = 2, size = 0.62, sink = 0 },
-		garage = { sheet = TILE_ICONS, cell = 3, size = 0.6, sink = 0 },
-	},
-	{
-		id = "shop",
-		store = { sheet = TILE_ICONS, cell = 4, size = 0.58, sink = 0 },
-		garage = { sheet = TILE_ICONS, cell = 5, size = 0.6, sink = 0 },
-	},
-	{
-		id = "coins",
-		store = { sheet = TILE_ICONS, cell = 6, size = 0.62, sink = 0 },
-		garage = { sheet = TILE_ICONS, cell = 7, size = 0.62, sink = 0 },
-	},
+-- STORE's and GARAGE's icons (the owner, 2026-12-06: "dont make the icons -
+-- find already existing ones out there"; their picks of 2026-12-07, "store -
+-- s21 , garage - g5"): Ionicons' `storefront` and Phosphor's filled `car`,
+-- both MIT, white, a 256 px cell each
+-- (assets/generated/ui/toprow/final/place_icons.png, its SVGs in src/).
+-- `size`: the cell as a share of a tile's side (the drawings fill 0.89 of
+-- its width; the shop is taller than the car, so it stands a little smaller).
+local PLACE_ICONS = "rbxassetid://80812076184503"
+local PLACE_CELL = 256
+local PLACES: { [string]: { cell: number, size: number } } = {
+	store = { cell = 0, size = 0.6 },
+	garage = { cell = 1, size = 0.64 },
 }
-local ICONS_ATTRIBUTE = "TileIcons"
+local ICON_CELL = 128
 
 -- `page`: the menu's group of pages this button opens (Menu.group; lit
 -- while one of them shows); `driving`: only while driving; `words`: the tab
@@ -192,8 +163,8 @@ local ICONS_ATTRIBUTE = "TileIcons"
 type Group = "place" | "tool" | "exit"
 type Spec = { id: string, label: string, icon: number, sheet: string, page: string?, driving: boolean, words: boolean, key: string?, phone: boolean?, group: Group, mark: number? }
 local SPECS: { Spec } = {
-	{ id = "store", label = "STORE", icon = 3, sheet = GARAGE_ICONS, page = "store", driving = false, words = true, group = "place", mark = 0 },
-	{ id = "garage", label = "GARAGE", icon = 0, sheet = ICONS, page = "cars", driving = false, words = true, key = "M", group = "place", mark = 1 },
+	{ id = "store", label = "STORE", icon = 3, sheet = GARAGE_ICONS, page = "store", driving = false, words = true, group = "place" },
+	{ id = "garage", label = "GARAGE", icon = 0, sheet = ICONS, page = "cars", driving = false, words = true, key = "M", group = "place" },
 	{ id = "settings", label = "SETTINGS", icon = 4, sheet = ICONS, page = "settings", driving = false, words = false, group = "tool" },
 	-- The driving view (the owner, 2026-11-12: "with a camera icon also for
 	-- views"; it was off the phone's row since 2026-10-13).
@@ -392,7 +363,7 @@ local CHIP = { w = 1.45, h = 0.9, label = 0.23, word = 0.36, x = 12, drop = 6 }
 -- (tools/concepts/make_gradtiles_jobs.py). `side`: a tile; `gap`: between
 -- the two; `chipGap`: from the column to the ROW chip, which stands beside
 -- it. `cream`: the icons and the words (sampled: 250 226 192). The icons
--- are ICON_SETS'. `wideIcon`, `widePad`: a wide tile's icon and the room
+-- are PLACES'. `wideIcon`, `widePad`: a wide tile's icon and the room
 -- before it, shares of its height.
 local TILE = {
 	pill = 44,
@@ -480,7 +451,7 @@ local TILES: { [TileKind]: Tile } = {
 		},
 		band = 0,
 		bandColor = Color3.new(),
-		iconAt = { store = 0.375, garage = 0.445 },
+		iconAt = { store = 0.375, garage = 0.39 },
 		wordAt = 0.795,
 		word = 13,
 	},
@@ -501,7 +472,7 @@ local TILES: { [TileKind]: Tile } = {
 		},
 		band = 0,
 		bandColor = Color3.new(),
-		iconAt = { store = 0.36, garage = 0.445 },
+		iconAt = { store = 0.36, garage = 0.39 },
 		wordAt = 0.8,
 		word = 12,
 	},
@@ -524,7 +495,7 @@ local TILES: { [TileKind]: Tile } = {
 		},
 		band = 0,
 		bandColor = Color3.new(),
-		iconAt = { store = 0.36, garage = 0.445 },
+		iconAt = { store = 0.36, garage = 0.39 },
 		wordAt = 0.8,
 		word = 12,
 	},
@@ -548,7 +519,7 @@ local TILES: { [TileKind]: Tile } = {
 		bandColor = Color3.new(),
 		-- The icon and the word a little higher than the plain glass's, to
 		-- keep the word clear of the line (4 px up the foot, it underlined it).
-		iconAt = { store = 0.335, garage = 0.415 },
+		iconAt = { store = 0.335, garage = 0.36 },
 		wordAt = 0.74,
 		word = 12,
 	},
@@ -592,7 +563,7 @@ local TILES: { [TileKind]: Tile } = {
 		},
 		band = 0,
 		bandColor = Color3.new(),
-		iconAt = { store = 0.36, garage = 0.445 },
+		iconAt = { store = 0.36, garage = 0.39 },
 		wordAt = 0.8,
 		word = 12,
 	},
@@ -614,7 +585,7 @@ local TILES: { [TileKind]: Tile } = {
 		},
 		band = 0,
 		bandColor = Color3.new(),
-		iconAt = { store = 0.36, garage = 0.445 },
+		iconAt = { store = 0.36, garage = 0.39 },
 		wordAt = 0.8,
 		word = 12,
 	},
@@ -637,7 +608,7 @@ local TILES: { [TileKind]: Tile } = {
 		},
 		band = 0,
 		bandColor = Color3.new(),
-		iconAt = { store = 0.36, garage = 0.445 },
+		iconAt = { store = 0.36, garage = 0.39 },
 		wordAt = 0.8,
 		word = 12,
 	},
@@ -721,11 +692,6 @@ local wallet: Frame? = nil
 local walletWidth = 0
 local chip: TextButton? = nil
 local chipWord: TextLabel? = nil
--- Under it, the ICONS chip (the tiles' icons, ICON_SETS), while the owner
--- chooses. (A CASH chip walked CurrencyChip.LOOKS until the owner picked the
--- pill, 2026-12-06: "ok cash do 1"; `CashLook` still reaches the others.)
-local iconChip: TextButton? = nil
-local iconWord: TextLabel? = nil
 local shown = true -- no garage view up
 local driving = false
 local openPage: string? = nil -- the menu page showing, or nil
@@ -814,17 +780,6 @@ local function tileSizes(kind: TileKind): (number, number, number)
 	return math.floor(side * (t.wide or 1) + 0.5), math.floor(TILE.gap * k + 0.5), math.floor(side * (t.tall or 1) + 0.5)
 end
 
--- The tiles' icons in use: TileIcons' set, or the first.
-local function iconSet(): { id: string, store: IconArt, garage: IconArt }
-	local want = player:GetAttribute(ICONS_ATTRIBUTE)
-	for _, set in ICON_SETS do
-		if set.id == want then
-			return set
-		end
-	end
-	return ICON_SETS[1]
-end
-
 -- Runs `fn` when the look changes (SunsetHud's score, the store's tabs).
 function TopBar.lookChanged(fn: () -> ()): RBXScriptConnection
 	return player:GetAttributeChangedSignal(LOOK_ATTRIBUTE):Connect(fn)
@@ -897,19 +852,6 @@ local function paint()
 			local at = walkIndex()
 			w.Text = if at > 0 then `{at}/{#WALK}` else `-/{#WALK}`
 		end
-		local ic, iw = iconChip, iconWord
-		if ic and iw then
-			-- The icons are the tiles': only with tiles up.
-			ic.Visible = cp.Visible and tileKind() ~= nil
-			local id = iconSet().id
-			local at = 1
-			for i, set in ICON_SETS do
-				if set.id == id then
-					at = i
-				end
-			end
-			iw.Text = `{at}/{#ICON_SETS}`
-		end
 	end
 	local ge = gear
 	if ge then
@@ -943,6 +885,15 @@ end
 
 local function iconOf(parent: GuiObject, spec: Spec, size: number): ImageLabel
 	return cellOf(parent, spec.sheet, spec.icon, size)
+end
+
+-- A place's own icon, its whole cell.
+local function placeIcon(parent: GuiObject, id: string, size: number): ImageLabel
+	local icon = Kit.image(parent, "Icon", PLACE_ICONS)
+	icon.ImageRectSize = Vector2.new(PLACE_CELL, PLACE_CELL)
+	icon.ImageRectOffset = Vector2.new(PLACES[id].cell * PLACE_CELL, 0)
+	icon.Size = UDim2.fromOffset(size, size)
+	return icon
 end
 
 -- The slanted shape at `height` (a tab's own: GARAGE is shorter in "sizes").
@@ -1135,10 +1086,9 @@ local function slantTab(parent: Frame, spec: Spec, order: number, fn: () -> (), 
 	local label: TextLabel? = nil
 	local width = 2 * side
 	if words then
-		local mark = spec.mark
-		if look.icons and mark and spec.group == "place" then
+		if look.icons and spec.group == "place" then
 			local markSize = math.floor(ch * GROUPED.placeIcon * k + 0.5)
-			local i = cellOf(inner, ROW_ICONS, mark, markSize)
+			local i = placeIcon(inner, spec.id, markSize)
 			i.LayoutOrder = 0
 			i.ZIndex = 2
 			icon = i
@@ -1331,19 +1281,19 @@ local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), k
 		f.Size = UDim2.new(1, -2 * (radius + 1), 0, GROUPED.foot)
 		table.insert(band, f)
 	end
-	local art = (iconSet() :: any)[spec.id] :: IconArt
+	local share = PLACES[spec.id].size
 	local ink = (t.inks and t.inks[spec.id]) or t.ink
 	local wide = t.wide ~= nil
 	-- A wide tile's icon is a share of its height; a square's, of its side.
-	local size = if wide then math.floor(side * TILE.wideIcon * art.size / 0.6 + 0.5) else math.floor(side * art.size + 0.5)
-	local icon = cellOf(face, art.sheet, art.cell, size)
+	local size = if wide then math.floor(side * TILE.wideIcon * share / 0.6 + 0.5) else math.floor(side * share + 0.5)
+	local icon = placeIcon(face, spec.id, size)
 	if wide then
 		local x = math.floor(side * TILE.widePad + 0.5)
 		icon.AnchorPoint = Vector2.new(0, 0.5)
-		icon.Position = UDim2.new(0, x - inset, 0, math.floor(side / 2 - size * art.sink + 0.5) - inset)
+		icon.Position = UDim2.new(0, x - inset, 0, math.floor(side / 2 + 0.5) - inset)
 	else
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
-		icon.Position = UDim2.new(0.5, 0, 0, math.floor(side * t.iconAt[spec.id] - size * art.sink + 0.5) - inset)
+		icon.Position = UDim2.new(0.5, 0, 0, math.floor(side * t.iconAt[spec.id] + 0.5) - inset)
 	end
 	icon.ImageColor3 = t.iconInk or ink
 	icon.ZIndex = 2
@@ -1581,15 +1531,11 @@ local function fit()
 		local cw, chh = math.floor(ch * CHIP.w + 0.5), math.floor(ch * CHIP.h + 0.5)
 		local kind = tileKind()
 		local aside = if kind then (tileSizes(kind :: TileKind)) + TILE.chipGap else 0
-		-- ROW, then ICONS under it.
-		for n, c in { cp, iconChip } :: { TextButton? } do
-			local c2 = c :: TextButton
-			c2.Size = UDim2.fromOffset(cw, chh)
-			c2.Position = UDim2.fromOffset(CHIP.x + aside, columnTop + (n - 1) * (chh + CHIP.drop))
-			for _, d in c2:GetChildren() do
-				if d:IsA("TextLabel") then
-					d.TextSize = math.floor(ch * (if d.Name == "Label" then CHIP.label else CHIP.word) + 0.5)
-				end
+		cp.Size = UDim2.fromOffset(cw, chh)
+		cp.Position = UDim2.fromOffset(CHIP.x + aside, columnTop)
+		for _, d in cp:GetChildren() do
+			if d:IsA("TextLabel") then
+				d.TextSize = math.floor(ch * (if d.Name == "Label" then CHIP.label else CHIP.word) + 0.5)
 			end
 		end
 	end
@@ -1763,18 +1709,6 @@ function TopBar.start(a: Actions)
 	chip, chipWord = lookChip("RowLook", "ROW", function()
 		player:SetAttribute(LOOK_ATTRIBUTE, WALK[walkIndex() % #WALK + 1])
 	end)
-	-- ICONS: the tiles' icons.
-	iconChip, iconWord = lookChip("TileIcons", "ICONS", function()
-		local id = iconSet().id
-		local at = 1
-		for i, set in ICON_SETS do
-			if set.id == id then
-				at = i
-			end
-		end
-		player:SetAttribute(ICONS_ATTRIBUTE, ICON_SETS[at % #ICON_SETS + 1].id)
-	end)
-	player:GetAttributeChangedSignal(ICONS_ATTRIBUTE):Connect(fit)
 	player:GetAttributeChangedSignal(LOOK_ATTRIBUTE):Connect(fit)
 	-- The cash comes and goes with the HUD and the menus.
 	pg.ChildAdded:Connect(scheduleRefit)
