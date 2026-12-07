@@ -176,14 +176,11 @@ local function shellFor(t: GarageThemes.Theme)
 	local folder = g.folder
 	local ring = folder:FindFirstChild("TurntableRing", true)
 	if ring and ring:IsA("BasePart") and t.colors.ring then
-		-- Lit amber in the studios; Sundown's is a steel rim.
+		-- A steel rim (the studios, removed 2026-12-06, lit theirs amber).
 		restyle(ring, t.colors.ring, if t.kind == "sundown" or t.kind == "showroom" then Enum.Material.Metal else Enum.Material.Neon)
 	end
 	if t.colors.plate then
 		restyle(g.turntable, t.colors.plate, Enum.Material.Metal, true)
-	end
-	if t.kind == "workshop" then
-		return
 	end
 	if t.kind == "sundown" or t.kind == "showroom" then
 		-- The whole display bay is this look's: the photo backdrop, the strip
@@ -207,71 +204,11 @@ local function shellFor(t: GarageThemes.Theme)
 		end
 		return
 	end
-	if t.kind == "cozy" then
-		-- The real workshop: the photo backdrop goes so its back wall shows,
-		-- and the strip fittings glow low and warm (or sit dark) instead of
-		-- lighting the room flat.
-		for _, name in { "Backdrop", "BackdropCove" } do
-			local p = folder:FindFirstChild(name, true)
-			if p and p:IsA("BasePart") then
-				hide(p)
-			end
-		end
-		local strips = folder:FindFirstChild("Strips")
-		if strips and t.colors.strip then
-			for _, d in strips:GetDescendants() do
-				if d:IsA("BasePart") and d.Name == "StripLens" then
-					restyle(d, t.colors.strip, Enum.Material.Neon, true)
-					d.Transparency = 0.15
-				end
-			end
-		end
-		return
-	end
-	-- Studio and Gallery dress the whole display bay: the shell's backdrop,
-	-- the workshop's strip fittings and the display bay's dressing go.
-	for _, name in { "Backdrop", "BackdropCove" } do
-		local p = folder:FindFirstChild(name, true)
-		if p and p:IsA("BasePart") then
-			hide(p)
-		end
-	end
-	for _, fname in { "Strips", "Dressing" } do
-		local f = folder:FindFirstChild(fname)
-		if f then
-			for _, d in f:GetDescendants() do
-				if d:IsA("BasePart") and inDisplayBay(d) then
-					hide(d)
-				end
-			end
-		end
-	end
 end
 
 ------------------------------------------------------------------------
 -- The dressing.
 ------------------------------------------------------------------------
-
--- The floor and the room's skin: a slab over the shell's floor, panels just
--- inside its walls and under its roof, so the shell does not show.
-local function skin(f: Folder, t: GarageThemes.Theme, wallColor: Color3)
-	local r = GarageThemes.room
-	local c = t.colors
-	local top = r.floorY + 0.012
-	local fl = slab(f, "ThemeFloor", Vector3.new(r.leftX, top - 0.02, r.backZ), Vector3.new(r.splitX, top, r.frontZ), c.floor)
-	fl.Reflectance = t.floorReflect
-	table.insert(floorParts, fl)
-	local inset = 0.03
-	slab(f, "ThemeWall", Vector3.new(r.leftX, r.floorY, r.backZ + inset), Vector3.new(r.splitX, r.ceilingY, r.backZ + inset + 0.02), wallColor)
-	slab(f, "ThemeWall", Vector3.new(r.leftX + inset, r.floorY, r.backZ), Vector3.new(r.leftX + inset + 0.02, r.ceilingY, r.frontZ), wallColor)
-	-- The front wall round the open door.
-	local fz = r.frontZ - inset
-	local hw = r.door.halfWidthM
-	slab(f, "ThemeWall", Vector3.new(r.leftX, r.floorY, fz), Vector3.new(-hw, r.ceilingY, fz - 0.02), wallColor)
-	slab(f, "ThemeWall", Vector3.new(hw, r.floorY, fz), Vector3.new(r.splitX, r.ceilingY, fz - 0.02), wallColor)
-	slab(f, "ThemeWall", Vector3.new(-hw, r.door.heightM, fz), Vector3.new(hw, r.ceilingY, fz - 0.02), wallColor)
-	slab(f, "ThemeCeiling", Vector3.new(r.leftX, r.ceilingY, r.backZ), Vector3.new(r.splitX, r.ceilingY + 0.02, r.frontZ), c.ceiling)
-end
 
 -- A honeycomb of LED bars over the turntable (flat-topped hexagons, edge
 -- `edgeM`), clipped to the rectangle, hung at y. The look of a detailing
@@ -317,28 +254,6 @@ local function honeycomb(f: Folder, x0: number, x1: number, z0: number, z1: numb
 	return n
 end
 
--- Text glowing on a wall: a thin board with a SurfaceGui, facing +Z (the
--- room) when on the back wall.
-local function wallText(f: Folder, at: Vector3, sizeM: Vector2, text: string, color: Color3, cf: CFrame?)
-	local board = part(f, "ThemeSign", Vector3.new(sizeM.X, sizeM.Y, 0.02), cf or CFrame.new(at), color)
-	board.Transparency = 1
-	local g = Instance.new("SurfaceGui")
-	g.Face = Enum.NormalId.Back
-	g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	g.PixelsPerStud = 40
-	g.LightInfluence = 0
-	g.Brightness = 1.4
-	g.Parent = board
-	local label = Instance.new("TextLabel")
-	label.BackgroundTransparency = 1
-	label.Size = UDim2.fromScale(1, 1)
-	label.Text = text
-	label.TextScaled = true
-	label.FontFace = FONT
-	label.TextColor3 = color
-	label.Parent = g
-end
-
 -- A part turned so a Cylinder (its axis along X) stands upright.
 local UPRIGHT = CFrame.Angles(0, 0, math.rad(90))
 
@@ -360,71 +275,6 @@ local function pendant(f: Folder, pd: GarageThemes.Pendant, c: { [string]: Color
 	cylinder(f, "LampShade", 0.56, 0.03, at - Vector3.new(0, 0.08, 0), c.shade, Enum.Material.Metal)
 	local bulb = part(f, "LampBulb", Vector3.new(0.12, 0.12, 0.12), CFrame.new(at - Vector3.new(0, 0.1, 0)), c.bulb, if pd.brightness > 0 then Enum.Material.Neon else Enum.Material.Glass)
 	bulb.Shape = Enum.PartType.Ball
-end
-
--- The back wall of a working shop: a pegboard of tools, a steel shelf of oil
--- cans and boxes, a clock.
-local function shopWall(f: Folder, c: { [string]: Color3 })
-	local r = GarageThemes.room
-	-- The brick face over the shell's back wall, then everything in front.
-	if c.brick then
-		local brick = slab(f, "Brick", Vector3.new(r.leftX, r.floorY, r.backZ + 0.03), Vector3.new(r.splitX, r.ceilingY, r.backZ + 0.05), c.brick, Enum.Material.Brick)
-		brick.CastShadow = false
-	end
-	local z = r.backZ + 0.07
-	-- Pegboard, 2 m by 1.2 m, and its tools hung on it.
-	local px, py = -3.9, 1.0
-	slab(f, "Pegboard", Vector3.new(px - 1.0, py, z), Vector3.new(px + 1.0, py + 1.2, z + 0.02), c.pegboard)
-	local tz = z + 0.04
-	local function tool(x: number, y: number, w: number, h: number, col: Color3)
-		slab(f, "Tool", Vector3.new(px + x - w / 2, py + y, tz - 0.01), Vector3.new(px + x + w / 2, py + y + h, tz + 0.01), col, Enum.Material.Metal)
-	end
-	-- Spanners, longest first.
-	tool(-0.8, 0.25, 0.04, 0.42, c.tool)
-	tool(-0.7, 0.3, 0.04, 0.36, c.tool)
-	tool(-0.6, 0.35, 0.035, 0.3, c.tool)
-	tool(-0.5, 0.4, 0.03, 0.25, c.tool)
-	-- A hammer.
-	tool(-0.15, 0.3, 0.05, 0.5, c.tool)
-	tool(-0.15, 0.72, 0.24, 0.08, c.tool)
-	-- Screwdrivers with red handles.
-	for i, x in { 0.2, 0.32, 0.44 } do
-		local len = 0.3 - (i - 1) * 0.04
-		tool(x, 0.3, 0.025, len, c.tool)
-		tool(x, 0.3 + len, 0.05, 0.14, c.toolRed)
-	end
-	-- A rack of sockets.
-	for _, y in { 0.25, 0.45, 0.65 } do
-		tool(0.75, y, 0.3, 0.06, c.tool)
-	end
-	-- A steel shelf, 1.6 m wide, three boards of cans and boxes.
-	local sx, sw, sd = 3.4, 1.6, 0.45
-	for _, ux in { sx - sw / 2, sx + sw / 2 } do
-		slab(f, "ShelfPost", Vector3.new(ux - 0.025, r.floorY, z), Vector3.new(ux + 0.025, 2.0, z + sd), c.shelf, Enum.Material.Metal)
-	end
-	local rng = Random.new(4127)
-	local cans = { c.can1, c.can2, c.can3, c.can4 }
-	for _, y in { 0.35, 1.0, 1.65 } do
-		slab(f, "ShelfBoard", Vector3.new(sx - sw / 2, y - 0.03, z), Vector3.new(sx + sw / 2, y, z + sd), c.shelf, Enum.Material.Metal)
-		local x = sx - sw / 2 + 0.12
-		while x < sx + sw / 2 - 0.12 do
-			if rng:NextNumber() < 0.25 then
-				-- A cardboard box.
-				local bw = 0.3
-				slab(f, "ShelfBox", Vector3.new(x, y, z + 0.06), Vector3.new(x + bw, y + 0.24, z + 0.4), Color3.fromRGB(150, 112, 74))
-				x += bw + 0.06
-			else
-				local h = 0.16 + rng:NextNumber() * 0.1
-				cylinder(f, "OilCan", 0.11, h, Vector3.new(x + 0.06, y + h / 2, z + 0.2), cans[rng:NextInteger(1, #cans)], Enum.Material.SmoothPlastic)
-				x += 0.15
-			end
-		end
-	end
-	-- A plain wall clock.
-	local clock = part(f, "Clock", Vector3.new(0.04, 0.36, 0.36), CFrame.new(1.4, 3.6, z + 0.03) * CFrame.Angles(0, math.rad(90), 0), c.clock)
-	clock.Shape = Enum.PartType.Cylinder
-	slab(f, "ClockHand", Vector3.new(1.39, 3.6, z + 0.06), Vector3.new(1.41, 3.74, z + 0.07), c.tool)
-	slab(f, "ClockHand", Vector3.new(1.4, 3.59, z + 0.06), Vector3.new(1.5, 3.61, z + 0.07), c.tool)
 end
 
 -- A sign on the back wall: a painted tin sign (lit by the room) or neon
@@ -459,165 +309,6 @@ local function sign(f: Folder, sg: GarageThemes.Sign)
 	else
 		label(sg.text, 0.05, 0.9)
 	end
-end
-
--- Dust drifting in the light over the turntable.
-local function dust(f: Folder)
-	local box = part(f, "DustVolume", Vector3.new(6, 3, 6), CFrame.new(0, 2, 0.5), Color3.new(1, 1, 1))
-	box.Transparency = 1
-	local e = Instance.new("ParticleEmitter")
-	e.Shape = Enum.ParticleEmitterShape.Box
-	e.ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward
-	e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
-	e.Rate = 14
-	e.Lifetime = NumberRange.new(6, 10)
-	e.Speed = NumberRange.new(0.02, 0.08)
-	e.SpreadAngle = Vector2.new(180, 180)
-	e.Size = NumberSequence.new(0.03 / mps())
-	e.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 1),
-		NumberSequenceKeypoint.new(0.2, 0.5),
-		NumberSequenceKeypoint.new(0.8, 0.5),
-		NumberSequenceKeypoint.new(1, 1),
-	})
-	e.Color = ColorSequence.new(Color3.fromRGB(255, 220, 170))
-	e.LightEmission = 0.3
-	e.LightInfluence = 1
-	e.Parent = box
-end
-
--- A caged lamp on an arm off the back wall (its light is in lights()).
-local function wallLamp(f: Folder, at: Vector3, c: { [string]: Color3 }, lit: boolean)
-	local r = GarageThemes.room
-	slab(f, "LampArm", Vector3.new(at.X - 0.015, at.Y + 0.1, r.backZ + 0.05), Vector3.new(at.X + 0.015, at.Y + 0.13, at.Z + 0.02), c.cord, Enum.Material.Metal)
-	cylinder(f, "LampShade", 0.3, 0.14, at, c.shade, Enum.Material.Metal)
-	local bulb = part(f, "LampBulb", Vector3.new(0.09, 0.09, 0.09), CFrame.new(at - Vector3.new(0, 0.08, 0)), c.bulb, if lit then Enum.Material.Neon else Enum.Material.Glass)
-	bulb.Shape = Enum.PartType.Ball
-end
-
--- A twin-tube shop light on two chains: a dark steel housing along X, two
--- tubes under it (Neon, so they glow like the bulbs). Its light is in lights().
-local function shopLight(f: Folder, sl: GarageThemes.ShopLight, c: { [string]: Color3 })
-	local r = GarageThemes.room
-	local at = sl.positionM
-	local half = sl.lengthM / 2
-	for _, dx in { -half + 0.15, half - 0.15 } do
-		slab(f, "ShopLightChain", Vector3.new(at.X + dx - 0.008, at.Y + 0.04, at.Z - 0.008), Vector3.new(at.X + dx + 0.008, r.ceilingY + 0.3, at.Z + 0.008), c.cord, Enum.Material.Metal)
-	end
-	slab(f, "ShopLightHousing", Vector3.new(at.X - half, at.Y, at.Z - 0.11), Vector3.new(at.X + half, at.Y + 0.05, at.Z + 0.11), c.shelf or c.cord, Enum.Material.Metal)
-	for _, dz in { -0.05, 0.05 } do
-		local tube = part(f, "ShopLightTube", Vector3.new(sl.lengthM - 0.08, 0.035, 0.035), CFrame.new(at + Vector3.new(0, -0.02, dz)), sl.color, if sl.brightness > 0 then Enum.Material.Neon else Enum.Material.Glass)
-		tube.Shape = Enum.PartType.Cylinder
-	end
-end
-
-local function buildCozy(f: Folder, t: GarageThemes.Theme)
-	local c = t.colors
-	local wl = t.wallLamp
-	if wl then
-		wallLamp(f, wl.positionM, c, wl.brightness > 0)
-	end
-	local pendants = t.pendants
-	if pendants then
-		for _, pd in pendants do
-			pendant(f, pd, c)
-		end
-	end
-	for _, sl in t.shopLights or ({} :: { GarageThemes.ShopLight }) do
-		shopLight(f, sl, c)
-	end
-	shopWall(f, c)
-	local signs = t.signs
-	if signs then
-		for _, sg in signs do
-			sign(f, sg)
-		end
-	end
-	if t.dust then
-		dust(f)
-	end
-end
-
-local function buildStudio(f: Folder, t: GarageThemes.Theme)
-	local r = GarageThemes.room
-	local c = t.colors
-	skin(f, t, c.wall)
-	local bz = r.backZ + 0.06
-	-- The back wall: a lighter panel behind the turntable, and either side
-	-- of it a tall softbox in a dark frame (the same boxes the studio sky
-	-- puts in the paint, so what the car reflects is in the room).
-	slab(f, "WallPanel", Vector3.new(-2.4, 0.3, bz), Vector3.new(2.4, r.ceilingY - 0.5, bz + 0.02), c.wallPanel)
-	local function softbox(name: string, lo: Vector3, hi: Vector3, frame: Vector3)
-		slab(f, name .. "Frame", lo - frame, hi + frame - Vector3.new(0, 0, frame.Z), c.trim)
-		local face = slab(f, name, lo, hi, c.softbox, Enum.Material.Neon)
-		face.Transparency = 0.35
-	end
-	for _, x in { -3.6, 3.6 } do
-		softbox("Softbox", Vector3.new(x - 0.3, 0.7, bz + 0.03), Vector3.new(x + 0.3, 4.5, bz + 0.06), Vector3.new(0.06, 0.06, 0.03))
-	end
-	-- The left wall: two more, for the close shots that look that way.
-	local lx = r.leftX + 0.06
-	for _, z in { -1.4, 3.8 } do
-		softbox("Softbox", Vector3.new(lx + 0.03, 0.7, z - 0.3), Vector3.new(lx + 0.06, 4.5, z + 0.3), Vector3.new(0.03, 0.06, 0.06))
-	end
-	-- An amber cove line where the walls meet the floor: the walls float.
-	for _, cove in { { Vector3.new(r.leftX + 0.05, 0, bz), Vector3.new(r.splitX, 0.04, bz + 0.03) }, { Vector3.new(lx, 0, r.backZ), Vector3.new(lx + 0.03, 0.04, r.frontZ - 0.1) } } do
-		local line = slab(f, "CoveLed", cove[1], cove[2], c.ring, Enum.Material.Neon)
-		line.Transparency = 0.2
-	end
-	-- The partition to the workshop on the column line: a solid base, smoked
-	-- glass to above head height, solid to the ceiling.
-	local sx = r.splitX
-	slab(f, "PartitionBase", Vector3.new(sx - 0.08, r.floorY, r.backZ), Vector3.new(sx, 1.0, r.frontZ), c.wall)
-	local glass = slab(f, "PartitionGlass", Vector3.new(sx - 0.05, 1.0, r.backZ), Vector3.new(sx - 0.03, 3.4, r.frontZ), c.glass, Enum.Material.Glass)
-	glass.Transparency = 0.45
-	glass.Reflectance = 0.1
-	slab(f, "PartitionHead", Vector3.new(sx - 0.08, 3.4, r.backZ), Vector3.new(sx, r.ceilingY, r.frontZ), c.wall)
-	slab(f, "PartitionTrim", Vector3.new(sx - 0.1, 0.98, r.backZ), Vector3.new(sx - 0.07, 1.02, r.frontZ), c.trim, Enum.Material.Metal)
-	slab(f, "PartitionTrim", Vector3.new(sx - 0.1, 3.38, r.backZ), Vector3.new(sx - 0.07, 3.42, r.frontZ), c.trim, Enum.Material.Metal)
-	-- The honeycomb over the turntable. Hung at 4.5 m it filled the top of
-	-- the full framing and pressed down on the car; at 5.5 it left the
-	-- frame (measured live 2026-11-09). 5.1 keeps its near edge in the top
-	-- of the frame.
-	honeycomb(f, -3.4, 3.4, -3.0, 3.8, 5.1, 0.55, 0.045, c.led)
-	-- The game's name, small and lit, on the panel behind the car.
-	wallText(f, Vector3.new(0, 4.25, bz + 0.05), Vector2.new(1.7, 0.46), "HAJWALA", c.ring)
-	wallText(f, Vector3.new(0, 3.8, bz + 0.05), Vector2.new(1.0, 0.34), "هجولة", c.led)
-end
-
-local function buildGallery(f: Folder, t: GarageThemes.Theme)
-	local r = GarageThemes.room
-	local c = t.colors
-	skin(f, t, c.wall)
-	-- The cyclorama: the back wall curves into the floor (a quarter circle
-	-- of radius 1.4 m in slats), so the backdrop has no corner line.
-	local rad = 1.4
-	local n = 8
-	local bz = r.backZ + 0.05
-	for i = 0, n - 1 do
-		local a0 = math.rad(90 * i / n)
-		local a1 = math.rad(90 * (i + 1) / n)
-		-- Centre of the curve at (y = rad, z = bz + rad); the arc runs from
-		-- the floor (a = 0) to the wall (a = 90).
-		local p0 = Vector3.new(0, rad - rad * math.cos(a0), bz + rad - rad * math.sin(a0))
-		local p1 = Vector3.new(0, rad - rad * math.cos(a1), bz + rad - rad * math.sin(a1))
-		local mid = (p0 + p1) / 2
-		local len = (p1 - p0).Magnitude + 0.02
-		local width = r.splitX - r.leftX
-		local centre = Vector3.new((r.leftX + r.splitX) / 2, mid.Y, mid.Z)
-		-- -Z along the arc, so the slat's length follows the curve.
-		part(f, "Cyc", Vector3.new(width, 0.02, len), CFrame.lookAt(centre, centre + (p1 - p0)), c.wall)
-	end
-	-- The partition: a plain white wall, so the room is all studio.
-	slab(f, "Partition", Vector3.new(r.splitX - 0.08, r.floorY, r.backZ), Vector3.new(r.splitX, r.ceilingY, r.frontZ), c.wall)
-	-- The light box: one broad glowing panel over the turntable, framed.
-	local y = r.ceilingY - 0.04
-	local panel = slab(f, "LightBox", Vector3.new(-3.6, y - 0.03, -3.2), Vector3.new(3.6, y, 4.0), c.led, Enum.Material.Neon)
-	panel.Transparency = 0.15
-	slab(f, "LightBoxFrame", Vector3.new(-3.75, y - 0.06, -3.35), Vector3.new(3.75, y - 0.03, -3.2), c.trim)
-	slab(f, "LightBoxFrame", Vector3.new(-3.75, y - 0.06, 4.0), Vector3.new(3.75, y - 0.03, 4.15), c.trim)
-	slab(f, "LightBoxFrame", Vector3.new(-3.75, y - 0.06, -3.2), Vector3.new(-3.6, y - 0.03, 4.0), c.trim)
-	slab(f, "LightBoxFrame", Vector3.new(3.6, y - 0.06, -3.2), Vector3.new(3.75, y - 0.03, 4.0), c.trim)
 end
 
 ------------------------------------------------------------------------
@@ -774,32 +465,6 @@ local function shelving(f: Instance, x0: number, x1: number, zb: number, seed: n
 	end
 end
 
--- A two-post car lift: two posts, a beam over them, a carriage on each with
--- its two arms swung out on the floor toward the room, and the power unit.
-local function carLift(f: Instance, xa: number, xb: number, z: number, c: { [string]: Color3 })
-	local r = GarageThemes.room
-	local h = 3.7
-	for i, x in { xa, xb } do
-		slab(f, "LiftBase", Vector3.new(x - 0.3, r.floorY, z - 0.32), Vector3.new(x + 0.3, r.floorY + 0.04, z + 0.32), c.lift, Enum.Material.Metal)
-		slab(f, "LiftPost", Vector3.new(x - 0.15, r.floorY, z - 0.2), Vector3.new(x + 0.15, h, z + 0.2), c.lift, Enum.Material.Metal)
-		slab(f, "LiftCarriage", Vector3.new(x - 0.19, 0.18, z - 0.24), Vector3.new(x + 0.19, 0.62, z + 0.24), c.steel, Enum.Material.Metal)
-		local inward = if i == 1 then 1 else -1
-		for _, s in { -1, 1 } do
-			local a = Vector3.new(x + inward * 0.12, 0.22, z + s * 0.12)
-			local b = Vector3.new(x + inward * 0.85, 0.22, z + s * 0.12 + 0.95)
-			local len = (b - a).Magnitude
-			part(f, "LiftArm", Vector3.new(0.1, 0.07, len), CFrame.lookAt((a + b) / 2, b), c.steel, Enum.Material.Metal)
-			cylinder(f, "LiftPad", 0.14, 0.05, b + Vector3.new(0, 0.06, 0), c.tyre, Enum.Material.Rubber)
-		end
-		-- A yellow and black band at the post's foot.
-		for k = 0, 3 do
-			slab(f, "LiftStripe", Vector3.new(x - 0.155, 0.7 + k * 0.12, z + 0.2), Vector3.new(x + 0.155, 0.76 + k * 0.12, z + 0.205), if k % 2 == 0 then c.caution else c.tyre)
-		end
-	end
-	slab(f, "LiftBeam", Vector3.new(xa - 0.15, h, z - 0.12), Vector3.new(xb + 0.15, h + 0.16, z + 0.12), c.lift, Enum.Material.Metal)
-	slab(f, "LiftPower", Vector3.new(xb + 0.15, 1.1, z - 0.15), Vector3.new(xb + 0.4, 1.6, z + 0.15), c.steel, Enum.Material.Metal)
-end
-
 -- An air compressor on the floor: a horizontal tank on four little wheels,
 -- the motor and the pump on top, a coiled hose.
 local function compressor(f: Instance, at: Vector3, c: { [string]: Color3 })
@@ -864,53 +529,6 @@ local function stains(f: Instance, spots: { Vector3 }, seed: number, c: { [strin
 	end
 end
 
--- Yellow and black bands round a back-wall column's foot.
-local function cautionColumn(f: Instance, x: number, zb: number, c: { [string]: Color3 })
-	local z = zb + 0.13
-	for k = 0, 7 do
-		slab(f, "CautionBand", Vector3.new(x - 0.116, 0.06 + k * 0.15, z - 0.116), Vector3.new(x + 0.116, 0.21 + k * 0.15, z + 0.116), if k % 2 == 0 then c.caution else c.tyre)
-	end
-end
-
--- A tyre changer: its cabinet, the turntable on top, the column at its back
--- with the head on an arm, a tyre waiting beside it.
-local function tyreChanger(f: Instance, at: Vector3, c: { [string]: Color3 })
-	slab(f, "ChangerBody", at + Vector3.new(-0.32, 0, -0.42), at + Vector3.new(0.32, 0.72, 0.42), c.machine, Enum.Material.Metal)
-	cylinder(f, "ChangerTable", 0.6, 0.06, at + Vector3.new(0, 0.75, 0.05), c.steel, Enum.Material.Metal)
-	slab(f, "ChangerColumn", at + Vector3.new(-0.08, 0.72, -0.42), at + Vector3.new(0.08, 1.75, -0.28), c.machine, Enum.Material.Metal)
-	slab(f, "ChangerArm", at + Vector3.new(-0.05, 1.6, -0.36), at + Vector3.new(0.05, 1.68, 0.1), c.steel, Enum.Material.Metal)
-	slab(f, "ChangerHead", at + Vector3.new(-0.03, 1.15, 0.04), at + Vector3.new(0.03, 1.6, 0.1), c.steel, Enum.Material.Metal)
-	tyreFlat(f, at + Vector3.new(0.75, 0.012, 0.2), c)
-end
-
--- An engine on a stand: the stand's T foot, its post and head, the block
--- on it with the rocker cover, the pulley at its front.
-local function engineStand(f: Instance, at: Vector3, c: { [string]: Color3 })
-	slab(f, "StandFoot", at + Vector3.new(-0.05, 0, -0.45), at + Vector3.new(0.05, 0.06, 0.45), c.caution, Enum.Material.Metal)
-	slab(f, "StandFoot", at + Vector3.new(-0.45, 0, -0.05), at + Vector3.new(0.05, 0.06, 0.05), c.caution, Enum.Material.Metal)
-	slab(f, "StandPost", at + Vector3.new(-0.05, 0.06, -0.05), at + Vector3.new(0.05, 0.7, 0.05), c.caution, Enum.Material.Metal)
-	slab(f, "EngineBlock", at + Vector3.new(0.1, 0.5, -0.3), at + Vector3.new(0.6, 0.95, 0.3), c.engine, Enum.Material.Metal)
-	slab(f, "EngineHead", at + Vector3.new(0.14, 0.95, -0.28), at + Vector3.new(0.56, 1.08, 0.28), c.engine, Enum.Material.Metal)
-	slab(f, "RockerCover", at + Vector3.new(0.18, 1.08, -0.26), at + Vector3.new(0.52, 1.16, 0.26), c.chestRed, Enum.Material.Metal)
-	local pulley = part(f, "Pulley", Vector3.new(0.05, 0.2, 0.2), CFrame.new(at + Vector3.new(0.35, 0.68, 0.33)) * CFrame.Angles(0, math.rad(90), 0), c.tool, Enum.Material.Metal)
-	pulley.Shape = Enum.PartType.Cylinder
-end
-
--- Rims hung on the back wall in rows, alternating finishes, each on a peg.
-local function rimWall(f: Instance, x0: number, cols: number, rows: number, y0: number, zb: number, c: { [string]: Color3 })
-	local finishes = { c.rimSilver, c.rimBlack, c.rimBronze }
-	for row = 0, rows - 1 do
-		for col = 0, cols - 1 do
-			local at = Vector3.new(x0 + col * 0.66, y0 + row * 0.66, zb + 0.08)
-			local face = CFrame.new(at) * CFrame.Angles(0, math.rad(90), 0)
-			local rim = part(f, "DisplayRim", Vector3.new(0.09, 0.52, 0.52), face, finishes[(row + col) % #finishes + 1], Enum.Material.Metal)
-			rim.Shape = Enum.PartType.Cylinder
-			local lip = part(f, "DisplayRimLip", Vector3.new(0.1, 0.18, 0.18), face, c.rimCap, Enum.Material.Metal)
-			lip.Shape = Enum.PartType.Cylinder
-		end
-	end
-end
-
 -- An engine hoist: its V of legs on castors, the post, the boom out over
 -- the legs with a chain and hook.
 local function engineHoist(f: Instance, at: Vector3, c: { [string]: Color3 })
@@ -933,57 +551,6 @@ local function drums(f: Instance, at: Vector3, c: { [string]: Color3 })
 	cylinder(f, "Drum", 0.58, 0.88, Vector3.new(at.X, r.floorY + 0.44, at.Z), c.drum, Enum.Material.Metal)
 	cylinder(f, "Drum", 0.58, 0.88, Vector3.new(at.X + 0.62, r.floorY + 0.44, at.Z + 0.1), c.chestRed, Enum.Material.Metal)
 	cylinder(f, "Drum", 0.58, 0.88, Vector3.new(at.X + 0.3, r.floorY + 0.44, at.Z + 0.6), c.can4, Enum.Material.Metal)
-end
-
--- SERVICE BAY: a working repair shop. A two-post lift behind the car, the
--- tool wall over a bench with a vise, shelving, the red roll cab, a
--- compressor, the hose reel and extinguisher on the door wall, jack stands
--- and a creeper, oil on the floor, the columns banded.
-local function dressService(f: Folder, t: GarageThemes.Theme, zb: number, x1: number)
-	local r = GarageThemes.room
-	local c = t.colors
-	workbench(f, -5.8, -3.6, zb, c)
-	toolWall(f, -5.8, -3.6, 1.15, 2.45, zb, c)
-	shelving(f, -1.8, -0.4, zb, 11, c)
-	carLift(f, 0.4, 3.4, zb + 1.0, c)
-	chest(f, "RollCab", 4.0, 5.1, 0.1, 1.0, 0.5, 5, c.chestRed, c)
-	for _, x in { 4.18, 4.92 } do
-		cylinder(f, "Castor", 0.1, 0.1, Vector3.new(x, 0.03, zb + 0.3), c.tyre, Enum.Material.Rubber)
-	end
-	slab(f, "RollCabTop", Vector3.new(4.0, 1.0, zb + 0.1), Vector3.new(5.1, 1.04, zb + 0.62), c.chestBlack, Enum.Material.Metal)
-	cautionColumn(f, -2.1, zb, c)
-	cautionColumn(f, 2.1, zb, c)
-	compressor(f, Vector3.new(5.4, r.floorY, 4.8), c)
-	wallKit(f, x1, c)
-	floorKit(f, Vector3.new(-4.9, r.floorY, -4.4), c)
-	tyreStack(f, x1 + 0.6, r.frontZ - 1.2, 4, c)
-	tyreStack(f, 5.7, zb + 1.9, 3, c)
-	stains(f, { Vector3.new(-3.6, 0, -3.2), Vector3.new(1.9, 0, -3.6), Vector3.new(3.4, 0, 3.4), Vector3.new(-2.8, 0, 3.0) }, 21, c)
-	sign(f, { text = "HAJWALA GARAGE", arabic = "كراج هجولة", positionM = Vector3.new(-1.1, 2.95, zb + 0.04), sizeM = Vector2.new(1.6, 0.7), neon = false, color = c.signText, background = c.signBack })
-end
-
--- TUNING SHOP: a performance shop, cleaner. A wall of rims on display, an
--- engine on a stand, the tyre changer, two red roll cabs side by side, the
--- shop's lit sign, shelving of parts.
-local function dressTuning(f: Folder, t: GarageThemes.Theme, zb: number, x1: number)
-	local r = GarageThemes.room
-	local c = t.colors
-	-- The show pieces on the back wall's right half, beside the car from
-	-- the view's eye (its left half is behind the car): the rims over the
-	-- roll cabs, the lit sign over them; the tool wall and the bench go
-	-- behind the car.
-	chest(f, "RollCab", 2.5, 3.6, 0.1, 1.0, 0.5, 5, c.chestRed, c)
-	chest(f, "RollCab", 3.7, 4.8, 0.1, 1.0, 0.5, 5, c.chestRed, c)
-	rimWall(f, 2.75, 4, 3, 1.45, zb, c)
-	sign(f, { text = "HAJWALA TUNING", arabic = "هجولة", positionM = Vector3.new(3.7, 3.6, zb + 0.04), sizeM = Vector2.new(2.4, 0.8), neon = true, color = c.neon })
-	workbench(f, -5.8, -3.6, zb, c)
-	toolWall(f, -5.8, -3.6, 1.15, 2.45, zb, c)
-	shelving(f, -1.8, -0.4, zb, 31, c)
-	engineStand(f, Vector3.new(4.4, r.floorY, -2.6), c)
-	tyreChanger(f, Vector3.new(5.4, r.floorY, -3.9), c)
-	compressor(f, Vector3.new(5.4, r.floorY, 4.8), c)
-	wallKit(f, x1, c)
-	tyreStack(f, x1 + 0.6, r.frontZ - 1.2, 4, c)
 end
 
 -- OLD GARAGE: an older shop, crowded and worn. Wooden shelves packed to
@@ -1055,37 +622,6 @@ end
 local function floorGrate(f: Instance, x: number, z0: number, z1: number, c: { [string]: Color3 })
 	local top = GarageThemes.room.floorY + 0.012
 	slab(f, "FloorGrate", Vector3.new(x - 0.25, top, z0), Vector3.new(x + 0.25, top + 0.004, z1), c.grate, Enum.Material.DiamondPlate)
-end
-
--- A wall of used tyres: stacks side by side, of a few heights.
-local function tyreWall(f: Instance, x0: number, x1: number, z: number, seed: number, c: { [string]: Color3 })
-	local rng = Random.new(seed)
-	local x = x0
-	while x <= x1 do
-		tyreStack(f, x, z + (rng:NextNumber() - 0.5) * 0.1, rng:NextInteger(3, 6), c)
-		x += 0.72
-	end
-end
-
--- A banner hung from a ceiling beam: a long cloth in two colours, a bar at
--- its top.
-local function banner(f: Instance, at: Vector3, lengthM: number, a: Color3, b: Color3, c: { [string]: Color3 })
-	local r = GarageThemes.room
-	local top = r.ceilingY - 0.3
-	slab(f, "BannerBar", Vector3.new(at.X - 0.5, top - 0.04, at.Z - 0.02), Vector3.new(at.X + 0.5, top, at.Z + 0.02), c.steel, Enum.Material.Metal)
-	slab(f, "Banner", Vector3.new(at.X - 0.45, top - lengthM, at.Z - 0.005), Vector3.new(at.X + 0.45, top - 0.04, at.Z + 0.005), a, Enum.Material.Fabric)
-	slab(f, "BannerStripe", Vector3.new(at.X - 0.45, top - lengthM * 0.62, at.Z + 0.005), Vector3.new(at.X + 0.45, top - lengthM * 0.48, at.Z + 0.008), b, Enum.Material.Fabric)
-end
-
--- Spare bumpers hung on the back wall, one over another.
-local function bumperWall(f: Instance, x0: number, y0: number, zb: number, colors: { Color3 })
-	for i, col in colors do
-		local y = y0 + (i - 1) * 0.42
-		local p = part(f, "Bumper", Vector3.new(1.7, 0.3, 0.2), CFrame.new(x0 + 0.85, y, zb + 0.14), col, Enum.Material.SmoothPlastic)
-		p.Shape = Enum.PartType.Block
-		local lip = part(f, "BumperLip", Vector3.new(1.5, 0.06, 0.24), CFrame.new(x0 + 0.85, y - 0.15, zb + 0.15), Color3.fromRGB(28, 28, 30))
-		lip.Shape = Enum.PartType.Block
-	end
 end
 
 -- A Sadu rug: a dark ground with bands of red and white across it.
@@ -1225,30 +761,6 @@ local function dressBody(f: Folder, t: GarageThemes.Theme, zb: number, x1: numbe
 	compressor(f, Vector3.new(5.4, r.floorY, 4.8), c)
 	wallKit(f, x1, c)
 	sign(f, { text = "HAJWALA BODY & PAINT", arabic = "هجولة", positionM = Vector3.new(4.0, 2.4, zb + 0.04), sizeM = Vector2.new(2.4, 0.8), neon = false, color = c.signText, background = c.signBack })
-end
-
--- DRIFT TEAM: a team's garage. A wall of used tyres, the team's banners
--- hung from the beams, spare bumpers on the wall, the team's board, the
--- roll cab and the bench behind the car.
-local function dressTeam(f: Folder, t: GarageThemes.Theme, zb: number, x1: number)
-	local r = GarageThemes.room
-	local c = t.colors
-	-- On the back wall's right half, beside the car from the view's eye (its
-	-- left half is behind the car): the tyre wall, the bumpers over it, the
-	-- board beside them.
-	tyreWall(f, 2.3, 5.9, zb + 0.5, 71, c)
-	bumperWall(f, 3.9, 2.05, zb, { c.team1, c.rugWhite, c.panelRed, c.team2 })
-	sign(f, { text = "HAJWALA DRIFT TEAM", arabic = "فريق هجولة", positionM = Vector3.new(2.6, 2.75, zb + 0.04), sizeM = Vector2.new(1.9, 0.8), neon = false, color = c.team1, background = c.team2 })
-	for i, x in { -3.6, -1.2, 1.2, 3.6 } do
-		banner(f, Vector3.new(x, 0, -3.2), 1.6, if i % 2 == 1 then c.team1 else c.team2, if i % 2 == 1 then c.team2 else c.team1, c)
-	end
-	workbench(f, -5.8, -3.6, zb, c)
-	toolWall(f, -5.8, -3.6, 1.15, 2.45, zb, c)
-	chest(f, "RollCab", -3.2, -2.3, 0.1, 1.0, 0.5, 5, c.team1, c)
-	floorKit(f, Vector3.new(5.0, r.floorY, 2.6), c)
-	wallKit(f, x1, c)
-	tyreStack(f, x1 + 0.6, r.frontZ - 1.2, 6, c)
-	stains(f, { Vector3.new(2.4, 0, -3.4), Vector3.new(-3.0, 0, 3.0) }, 73, c)
 end
 
 -- MAJLIS GARAGE: the car guys' place to sit. A Sadu rug before floor
@@ -1401,79 +913,19 @@ local function buildSundown(f: Folder, t: GarageThemes.Theme)
 	for _, sg in t.signs or ({} :: { GarageThemes.Sign }) do
 		sign(f, sg)
 	end
-	-- The room's dressing (GarageThemes `dressing`): the workshop's, below,
-	-- unless the look has its own.
-	local dressing = t.dressing or "workshop"
-	if dressing == "service" then
-		dressService(f, t, zb, x1)
-		return
-	elseif dressing == "tuning" then
-		dressTuning(f, t, zb, x1)
-		return
-	elseif dressing == "old" then
+	-- The room's dressing (GarageThemes `dressing`): the owner's four
+	-- (2026-12-06: "narrow down to 5 6 8 9"). A look with none (the bases,
+	-- Detail Bay and Bay Lights) is the bare room.
+	local dressing = t.dressing
+	if dressing == "old" then
 		dressOld(f, t, zb, x1)
-		return
 	elseif dressing == "body" then
 		dressBody(f, t, zb, x1)
-		return
-	elseif dressing == "team" then
-		dressTeam(f, t, zb, x1)
-		return
 	elseif dressing == "majlis" then
 		dressMajlis(f, t, zb, x1)
-		return
 	elseif dressing == "collector" then
 		dressCollector(f, t, zb, x1)
-		return
 	end
-
-	-- Along the back wall, from the corner: a bench, a tyre hung up, a red
-	-- roll cab, a black chest, a low cabinet with a box on it.
-	local bx0, bx1, bd = -5.3, -3.3, 0.62
-	for _, x in { bx0 + 0.04, bx1 - 0.04 } do
-		for _, z in { zb + 0.05, zb + bd - 0.05 } do
-			slab(f, "BenchLeg", Vector3.new(x - 0.03, r.floorY, z - 0.03), Vector3.new(x + 0.03, 0.86, z + 0.03), c.shelf, Enum.Material.Metal)
-		end
-	end
-	slab(f, "BenchTop", Vector3.new(bx0, 0.86, zb), Vector3.new(bx1, 0.92, zb + bd), c.wood, Enum.Material.Wood)
-	slab(f, "BenchShelf", Vector3.new(bx0 + 0.04, 0.24, zb + 0.03), Vector3.new(bx1 - 0.04, 0.27, zb + bd - 0.03), c.shelf, Enum.Material.Metal)
-	slab(f, "BenchBox", Vector3.new(bx0 + 0.2, 0.27, zb + 0.1), Vector3.new(bx0 + 0.75, 0.6, zb + 0.5), c.box)
-	slab(f, "BenchBox", Vector3.new(bx0 + 0.95, 0.27, zb + 0.12), Vector3.new(bx0 + 1.35, 0.5, zb + 0.48), c.box)
-	local cans = { c.can1, c.can2, c.can3, c.can4 }
-	local rng = Random.new(5131)
-	local cx = bx0 + 0.25
-	while cx < bx1 - 0.7 do
-		local h = 0.16 + rng:NextNumber() * 0.12
-		cylinder(f, "OilCan", 0.11, h, Vector3.new(cx, 0.92 + h / 2, zb + 0.16 + rng:NextNumber() * 0.2), cans[rng:NextInteger(1, #cans)])
-		cx += 0.16 + rng:NextNumber() * 0.22
-	end
-	-- A red hand toolbox at the bench's end, and a board shelf over it.
-	slab(f, "Toolbox", Vector3.new(bx1 - 0.6, 0.92, zb + 0.12), Vector3.new(bx1 - 0.12, 1.14, zb + 0.4), c.chestRed, Enum.Material.Metal)
-	slab(f, "WallShelf", Vector3.new(bx0 + 0.1, 1.72, zb), Vector3.new(bx1 - 0.1, 1.76, zb + 0.3), c.wood, Enum.Material.Wood)
-	cx = bx0 + 0.3
-	while cx < bx1 - 0.3 do
-		local h = 0.14 + rng:NextNumber() * 0.12
-		cylinder(f, "OilCan", 0.1, h, Vector3.new(cx, 1.76 + h / 2, zb + 0.15), cans[rng:NextInteger(1, #cans)])
-		cx += 0.2 + rng:NextNumber() * 0.3
-	end
-	-- The tyre on the wall: a cylinder turned to face the room.
-	local hung = part(f, "Tyre", Vector3.new(0.22, 0.66, 0.66), CFrame.new(-0.9, 2.0, zb + 0.12) * CFrame.Angles(0, math.rad(90), 0), c.tyre, Enum.Material.Rubber)
-	hung.Shape = Enum.PartType.Cylinder
-	local hungHub = part(f, "TyreHub", Vector3.new(0.225, 0.37, 0.37), CFrame.new(-0.9, 2.0, zb + 0.12) * CFrame.Angles(0, math.rad(90), 0), c.hub, Enum.Material.Metal)
-	hungHub.Shape = Enum.PartType.Cylinder
-	chest(f, "RollCab", 0.25, 1.4, 0.1, 1.0, 0.5, 5, c.chestRed, c)
-	for _, x in { 0.36, 1.29 } do
-		cylinder(f, "Castor", 0.1, 0.1, Vector3.new(x, 0.03, zb + 0.3), c.tyre, Enum.Material.Rubber)
-	end
-	chest(f, "ToolChest", 2.5, 3.6, r.floorY, 1.55, 0.52, 7, c.chestBlack, c)
-	chest(f, "Cabinet", 3.85, 4.9, r.floorY, 0.9, 0.5, 3, c.chestBlack, c)
-	slab(f, "CabinetBox", Vector3.new(4.0, 0.9, zb + 0.08), Vector3.new(4.5, 1.22, zb + 0.44), c.box)
-	-- Tyres stacked by the doors, a drum and boxes in the far corner.
-	tyreStack(f, x1 + 0.6, (bay.doors[1].z1 + bay.doors[#bay.doors].z0) / 2 + 0.1, 4, c)
-	tyreStack(f, x1 + 0.62, bay.doors[#bay.doors].z1 + 0.75, 3, c)
-	tyreStack(f, 5.5, zb + 1.5, 3, c)
-	cylinder(f, "Drum", 0.58, 0.88, Vector3.new(5.6, r.floorY + 0.44, zb + 0.5), c.drum, Enum.Material.Metal)
-	slab(f, "Carton", Vector3.new(5.05, r.floorY, zb + 0.1), Vector3.new(5.25, 0.5, zb + 0.6), c.box)
 end
 
 -- A painting on a wall of cards (the showroom's desert): a grid of tiles,
@@ -1759,12 +1211,6 @@ local function build()
 		buildSundown(f, t)
 	elseif t.kind == "showroom" then
 		buildShowroom(f, t)
-	elseif t.kind == "cozy" then
-		buildCozy(f, t)
-	elseif t.kind == "studio" then
-		buildStudio(f, t)
-	elseif t.kind == "gallery" then
-		buildGallery(f, t)
 	end
 	shellFor(t)
 	f.Parent = g.folder
@@ -1996,32 +1442,6 @@ end
 function GarageInterior.lights(): { GarageThemes.Light }
 	local t = theme()
 	local out = table.clone(t.lights)
-	local wl = t.wallLamp
-	if wl and wl.brightness > 0 then
-		table.insert(out, {
-			type = "SpotLight",
-			positionM = wl.positionM - Vector3.new(0, 0.1, 0),
-			aimM = wl.aimM,
-			brightness = wl.brightness,
-			rangeM = wl.rangeM,
-			angleDeg = wl.angleDeg,
-			color = t.colors.bulb,
-		})
-	end
-	for _, sl in t.shopLights or ({} :: { GarageThemes.ShopLight }) do
-		if sl.brightness > 0 then
-			table.insert(out, {
-				type = "SpotLight",
-				positionM = sl.positionM - Vector3.new(0, 0.06, 0),
-				aimM = sl.aimM,
-				brightness = sl.brightness,
-				rangeM = sl.rangeM,
-				angleDeg = sl.angleDeg,
-				color = sl.color,
-				shadows = true,
-			})
-		end
-	end
 	for _, pd in t.pendants or ({} :: { GarageThemes.Pendant }) do
 		if pd.brightness > 0 then
 			-- Straight down from the bulb, warm like it.

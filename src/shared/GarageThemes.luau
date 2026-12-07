@@ -111,12 +111,6 @@ export type Env = {
 -- to the look's own (GarageInterior.lights).
 export type Pendant = { positionM: Vector3, brightness: number, rangeM: number, angleDeg: number }
 
--- A twin-tube shop light hung on chains over the camera's side of the car:
--- the key light that shows the paint, from a fixture you can see (the
--- owner, 2026-11-09, on Tungsten: "the lighting could use some work, too
--- dark"). Its SpotLight shines from the tubes toward aimM (GarageInterior.lights).
-export type ShopLight = { positionM: Vector3, aimM: Vector3, lengthM: number, brightness: number, rangeM: number, angleDeg: number, color: Color3 }
-
 -- Sundown's bay: a brick workshop with two roller doors in the display
 -- bay's left wall (shut in the view since 2026-12-06, when Sundown, which
 -- opened them on the evening, was removed).
@@ -182,7 +176,7 @@ export type Sign = { text: string, arabic: string?, positionM: Vector3, sizeM: V
 export type Theme = {
 	name: string,
 	blurb: string,
-	kind: string, -- the builder: "sundown" | "showroom" | "cozy" | "studio" | "gallery" | "workshop"
+	kind: string, -- the builder: "sundown" (every look's room) | "showroom" (the dealership)
 	colors: { [string]: Color3 },
 	-- The view's eye for this look, degrees round from the car's nose toward
 	-- its right (GarageConfig.yawDeg when not given): negative puts it on
@@ -205,18 +199,13 @@ export type Theme = {
 	floorMaterial: Enum.Material?,
 	wallMaterial: Enum.Material?,
 	-- Sundown's room's dressing: "workshop" (unset: the bench, the roll cab,
-	-- the chests, the tyres) or one of GarageInterior's working garages.
+	-- the chests, the tyres) or one of GarageInterior's rooms.
 	dressing: string?,
 	-- The showroom's glass walls.
 	glass: Glass?,
-	-- The cozy looks' dressing.
+	-- Enamel pendants hung from the ceiling, and signs on the back wall.
 	pendants: { Pendant }?,
-	-- A lamp on an arm over the back wall's sign and pegboard; its light
-	-- shines from positionM toward aimM, warm like the bulbs.
-	wallLamp: { positionM: Vector3, aimM: Vector3, brightness: number, rangeM: number, angleDeg: number }?,
 	signs: { Sign }?,
-	shopLights: { ShopLight }?,
-	dust: boolean?, -- motes drifting in the light (Golden Bay)
 	-- The interior's painted-on light while the view is open, as a factor
 	-- on GarageConfig.bakedGlow: below 1 the shell stops lighting itself, so
 	-- the room is lit by the look's lights and keeps its shadows.
@@ -248,10 +237,6 @@ GarageThemes.skies = {
 function GarageThemes.skyImage(id: number): string
 	return `rbxassetid://{id}`
 end
-
-local COOL = Color3.fromRGB(236, 242, 255)
-local NEUTRAL = Color3.fromRGB(255, 250, 242)
-local WARM = Color3.fromRGB(255, 226, 186)
 
 GarageThemes.themes = {
 	-- SUNDOWN, the main look (2026-11-12): the concept garage_thumbs_polish_G
@@ -410,380 +395,7 @@ GarageThemes.themes = {
 			},
 		},
 	},
-	-- THE COZY LOOKS (2026-11-09). The owner, on the Workshop look: "this one
-	-- where it looks like an actual garage is the direction i want to head
-	-- but why is it so bright/glowy? i wanted a more cozy kind of aesthetic
-	-- ... with more ambient mechanic shop vibes. make some more variations".
-	-- What made it glow: a 1.4 softbox and two 1+ spots on a white car under
-	-- the world's bloom (threshold 1.1), and the turntable ring as Neon. The
-	-- research (warm 2700-3000 K light in layers, pools from visible
-	-- fixtures, dim ambient, a faint cool fill from outside, lived-in
-	-- clutter; TUNING.md "GarageThemes") gives these: the real workshop
-	-- walls, its own lamps doing the lighting, warm and low, and bloom only
-	-- on the bulbs.
-	--
-	-- Tungsten Low: the first Tungsten (179b805), kept to compare. Three
-	-- enamel pendants over the car in warm pools, the shell's strips dimmed
-	-- to a warm glow, a pegboard, oil-can shelves, a tin sign and a clock on
-	-- the back wall, a faint dusk-blue fill from the door. The owner picked
-	-- this look and found it "too dark"; Tungsten (below) is it brighter.
-	tungstenLow = {
-		name = "Tungsten Low",
-		blurb = "The first Tungsten: warm pools only, a dark room",
-		kind = "cozy",
-		colors = {
-			strip = Color3.fromRGB(176, 132, 84), -- the shell's strip lenses, a warm low glow
-			shade = Color3.fromRGB(38, 62, 50), -- green enamel
-			bulb = Color3.fromRGB(255, 198, 130),
-			cord = Color3.fromRGB(24, 24, 26),
-			pegboard = Color3.fromRGB(132, 100, 66),
-			tool = Color3.fromRGB(46, 48, 52),
-			toolRed = Color3.fromRGB(150, 34, 28),
-			shelf = Color3.fromRGB(70, 72, 76),
-			can1 = Color3.fromRGB(176, 40, 30),
-			can2 = Color3.fromRGB(214, 168, 40),
-			can3 = Color3.fromRGB(40, 78, 140),
-			can4 = Color3.fromRGB(46, 96, 58),
-			clock = Color3.fromRGB(232, 226, 210),
-			mat = Color3.fromRGB(30, 30, 32),
-			-- The display bay's back wall: with the photo backdrop gone the
-			-- shell shows its outside sandstone there, which read as a dirt
-			-- wall; red brick reads as a workshop (measured live 2026-11-09).
-			brick = Color3.fromRGB(122, 70, 52),
-		},
-		-- 1.6, measured live: at 1.1, with the shell's painted-on light still
-		-- on, the room lit flat and the lamps made no pools; with that light
-		-- off (bakedGlowView 0) 2.2 burned a white car, 1.6 gave a warm pool
-		-- with the paint still reading.
-		pendants = {
-			{ positionM = Vector3.new(-1.7, 3.5, 0.2), brightness = 1.6, rangeM = 9, angleDeg = 75 },
-			{ positionM = Vector3.new(0, 3.5, 0.2), brightness = 1.6, rangeM = 9, angleDeg = 75 },
-			{ positionM = Vector3.new(1.7, 3.5, 0.2), brightness = 1.6, rangeM = 9, angleDeg = 75 },
-		},
-		-- A caged lamp on an arm over the sign and pegboard, lighting the
-		-- wall down (the room's own fixtures light the room).
-		-- 1.2: from 0.9 to 1.6 made little difference live (the light grazes
-		-- the brick), so it stays moderate.
-		wallLamp = { positionM = Vector3.new(-2.6, 4.1, -5.55), aimM = Vector3.new(-2.6, 1.2, -6.0), brightness = 1.2, rangeM = 7, angleDeg = 70 },
-		signs = {
-			{ text = "HAJWALA MOTORS", arabic = "هجولة", positionM = Vector3.new(-1.2, 2.9, -5.93), sizeM = Vector2.new(2.2, 0.9), neon = false, color = Color3.fromRGB(236, 226, 200), background = Color3.fromRGB(34, 64, 52) },
-		},
-		-- The shell's painted-on light off in the view: at 0.35 it lit the
-		-- room flat and took the pools away.
-		bakedGlowView = 0,
-		floorReflectView = 0.03,
-		floorReflect = 0,
-		lights = {
-			-- A soft warm panel along the camera side, low: the long line down
-			-- the doors, so paint still reads between the pendants' pools.
-			{ type = "SurfaceLight", positionM = Vector3.new(-5.4, 1.4, 1.2), brightness = 0.45, rangeM = 9, angleDeg = 80, color = Color3.fromRGB(255, 214, 170), sizeM = 2 },
-			-- Dusk through the open door, behind the camera: faint and blue, so
-			-- the shadow side is cool against the warm lamps.
-			{ type = "SpotLight", positionM = Vector3.new(0, 3.2, 8.8), brightness = 0.35, rangeM = 14, angleDeg = 70, color = Color3.fromRGB(150, 176, 220) },
-			-- A pool over the lift car beyond the columns, so the workshop
-			-- behind has a lit corner of its own.
-			{ type = "SpotLight", positionM = Vector3.new(11.5, 4.6, -1.5), aimM = Vector3.new(11.5, 0, -1.5), brightness = 0.8, rangeM = 9, angleDeg = 80, color = Color3.fromRGB(255, 196, 130) },
-			-- Low and warm off the floor: sills, wheels.
-			{ type = "PointLight", positionM = Vector3.new(0, 0.3, 3.0), brightness = 0.2, rangeM = 4.5, angleDeg = 0, color = Color3.fromRGB(255, 200, 150) },
-		},
-		env = {
-			sky = "dark",
-			-- 66/54/44: at 44/36/30 with the painted-on light off the room
-			-- went black past the pool (pegboard, shelf gone).
-			ambient = Color3.fromRGB(66, 54, 44),
-			bloom = { intensity = 0.45, size = 18, threshold = 1.6 },
-			grade = { brightness = -0.02, contrast = 0.1, saturation = 0.06, tint = Color3.fromRGB(255, 238, 220) },
-			dof = { farIntensity = 0.12, inFocusRadiusM = 5 },
-		},
-	},
-	-- After Hours: the shop shut for the night. One lamp over the car, the
-	-- strips off, moonlight through the high window and the door, a red neon
-	-- sign on the back wall. Moodiest; the car is the lit thing.
-	afterHours = {
-		name = "After Hours",
-		blurb = "One lamp, moonlight, a neon sign",
-		kind = "cozy",
-		colors = {
-			strip = Color3.fromRGB(60, 58, 54), -- off
-			shade = Color3.fromRGB(24, 24, 26),
-			bulb = Color3.fromRGB(255, 206, 150),
-			cord = Color3.fromRGB(20, 20, 22),
-			pegboard = Color3.fromRGB(112, 86, 58),
-			tool = Color3.fromRGB(40, 42, 46),
-			toolRed = Color3.fromRGB(130, 30, 26),
-			shelf = Color3.fromRGB(60, 62, 66),
-			can1 = Color3.fromRGB(150, 36, 28),
-			can2 = Color3.fromRGB(190, 150, 36),
-			can3 = Color3.fromRGB(36, 70, 128),
-			can4 = Color3.fromRGB(40, 86, 52),
-			clock = Color3.fromRGB(210, 206, 196),
-			mat = Color3.fromRGB(26, 26, 28),
-			brick = Color3.fromRGB(96, 58, 46),
-		},
-		pendants = {
-			{ positionM = Vector3.new(0, 3.6, 0.2), brightness = 1.6, rangeM = 10, angleDeg = 85 },
-		},
-		wallLamp = { positionM = Vector3.new(-4.0, 3.6, -5.55), aimM = Vector3.new(-4.0, 1.0, -6.0), brightness = 0.5, rangeM = 6, angleDeg = 70 },
-		signs = {
-			{ text = "هجولة", positionM = Vector3.new(-2.2, 3.1, -5.93), sizeM = Vector2.new(1.8, 0.8), neon = true, color = Color3.fromRGB(255, 70, 90) },
-		},
-		bakedGlowView = 0,
-		floorReflectView = 0.04,
-		floorReflect = 0,
-		lights = {
-			-- Moonlight from the door, behind the camera: the cool side.
-			{ type = "SpotLight", positionM = Vector3.new(0, 3.4, 8.8), brightness = 0.55, rangeM = 15, angleDeg = 60, color = Color3.fromRGB(120, 150, 210) },
-			-- The neon's red spill on the wall and the car's flank toward it.
-			-- 0.4: at 0.6 it bathed the whole wall and a red car in red (live).
-			{ type = "PointLight", positionM = Vector3.new(-2.2, 3.1, -5.5), brightness = 0.4, rangeM = 5, angleDeg = 0, color = Color3.fromRGB(255, 60, 80) },
-			-- A soft warm line down the doors, very low.
-			{ type = "SurfaceLight", positionM = Vector3.new(-5.4, 1.4, 1.2), brightness = 0.3, rangeM = 9, angleDeg = 80, color = Color3.fromRGB(255, 214, 170), sizeM = 2 },
-			-- The bench lamp beyond the columns, a small warm pool.
-			{ type = "SpotLight", positionM = Vector3.new(9.7, 2.4, -5.6), aimM = Vector3.new(9.7, 0.9, -5.9), brightness = 0.7, rangeM = 5, angleDeg = 80, color = Color3.fromRGB(255, 190, 120) },
-		},
-		env = {
-			sky = "dark",
-			ambient = Color3.fromRGB(34, 36, 46),
-			bloom = { intensity = 0.6, size = 20, threshold = 1.5 },
-			grade = { brightness = -0.03, contrast = 0.14, saturation = 0.05, tint = Color3.fromRGB(240, 242, 255) },
-			dof = { farIntensity = 0.14, inFocusRadiusM = 5 },
-		},
-	},
-	-- Golden Bay: the shutter up at the end of the day, the low sun coming in
-	-- through the door across the floor and the car, dust drifting in it, the
-	-- inside left in warm shade.
-	goldenBay = {
-		name = "Golden Bay",
-		blurb = "Evening sun through the door, dust in the air",
-		kind = "cozy",
-		colors = {
-			strip = Color3.fromRGB(120, 96, 70), -- off but catching the light
-			shade = Color3.fromRGB(70, 42, 30), -- rust-red enamel
-			bulb = Color3.fromRGB(150, 120, 90), -- unlit
-			cord = Color3.fromRGB(24, 24, 26),
-			pegboard = Color3.fromRGB(138, 104, 68),
-			tool = Color3.fromRGB(48, 50, 54),
-			toolRed = Color3.fromRGB(156, 36, 30),
-			shelf = Color3.fromRGB(74, 76, 80),
-			can1 = Color3.fromRGB(180, 44, 32),
-			can2 = Color3.fromRGB(220, 172, 44),
-			can3 = Color3.fromRGB(44, 82, 146),
-			can4 = Color3.fromRGB(50, 100, 62),
-			clock = Color3.fromRGB(236, 228, 210),
-			mat = Color3.fromRGB(32, 30, 30),
-			brick = Color3.fromRGB(132, 78, 56),
-		},
-		-- Unlit: brightness 0 adds no light (they stay as fixtures).
-		pendants = {
-			{ positionM = Vector3.new(-1.7, 3.6, 0.2), brightness = 0, rangeM = 1, angleDeg = 60 },
-			{ positionM = Vector3.new(1.7, 3.6, 0.2), brightness = 0, rangeM = 1, angleDeg = 60 },
-		},
-		signs = {
-			{ text = "HAJWALA MOTORS", arabic = "هجولة", positionM = Vector3.new(-1.2, 2.9, -5.93), sizeM = Vector2.new(2.2, 0.9), neon = false, color = Color3.fromRGB(240, 228, 200), background = Color3.fromRGB(120, 40, 30) },
-		},
-		dust = true,
-		bakedGlowView = 0,
-		floorReflectView = 0.03,
-		floorReflect = 0,
-		lights = {
-			-- The sun through the door: low, warm, from the front left, across
-			-- the car and onto the floor and back wall.
-			{ type = "SpotLight", positionM = Vector3.new(-1.5, 2.6, 9.0), aimM = Vector3.new(0.6, 0.3, -2.0), brightness = 2.2, rangeM = 16.8, angleDeg = 40, color = Color3.fromRGB(255, 166, 92) },
-			-- Its bounce off the floor and walls, everywhere, warm and dim.
-			{ type = "SurfaceLight", positionM = Vector3.new(0, 5.6, 0.4), aimM = Vector3.new(0, 0, 0.4), brightness = 0.4, rangeM = 12, angleDeg = 120, color = Color3.fromRGB(255, 196, 150), sizeM = 4 },
-			-- The shade side, cool: sky from the high window.
-			{ type = "SurfaceLight", positionM = Vector3.new(5.6, 2.6, -1.0), brightness = 0.3, rangeM = 9, angleDeg = 80, color = Color3.fromRGB(150, 170, 210), sizeM = 2 },
-		},
-		env = {
-			sky = "dark",
-			ambient = Color3.fromRGB(62, 48, 38),
-			bloom = { intensity = 0.55, size = 24, threshold = 1.3 },
-			grade = { brightness = 0, contrast = 0.08, saturation = 0.1, tint = Color3.fromRGB(255, 232, 205) },
-			dof = { farIntensity = 0.12, inFocusRadiusM = 5 },
-		},
-	},
-	-- A dark detailing studio: black epoxy floor, charcoal walls with upright
-	-- LED strips, a honeycomb LED grid over the turntable, a lit amber ring
-	-- round it, and a smoked glass wall to the workshop beyond. Dark rooms
-	-- make paint read: the car is the brightest thing on screen.
-	studio = {
-		name = "Studio",
-		blurb = "Dark detailing studio, honeycomb lights",
-		kind = "studio",
-		-- Measured live 2026-11-09: walls at 30/31/34 with ambient 34 read as
-		-- a black void (only the lights and the ring showed); 46/48/54 under
-		-- ambient 58 and a wash down the back wall reads as a dark room.
-		-- Neon glows by its colour: the UI's sodium (255/186/92) rendered as
-		-- a hard yellow ring, 214/118/36 at 20% transparency as amber.
-		colors = {
-			floor = Color3.fromRGB(28, 29, 32),
-			wall = Color3.fromRGB(46, 48, 54),
-			wallPanel = Color3.fromRGB(56, 58, 64),
-			ceiling = Color3.fromRGB(16, 16, 18),
-			led = Color3.fromRGB(196, 202, 214),
-			softbox = Color3.fromRGB(206, 212, 224),
-			ring = Color3.fromRGB(214, 118, 36),
-			plate = Color3.fromRGB(40, 42, 46),
-			glass = Color3.fromRGB(20, 22, 26),
-			trim = Color3.fromRGB(70, 72, 78),
-		},
-		floorReflectView = 0.09,
-		floorReflect = 0.02,
-		lights = {
-			-- The honeycomb's light: a broad soft panel straight down.
-			{ type = "SurfaceLight", positionM = Vector3.new(0, 5.4, 0.4), aimM = Vector3.new(0, 0, 0.4), brightness = 1.6, rangeM = 14, angleDeg = 110, color = COOL, sizeM = 4 },
-			-- Two side strips at shoulder height, either side: the long
-			-- highlight down the doors that shows a car's lines.
-			{ type = "SurfaceLight", positionM = Vector3.new(-5.4, 1.6, 0.2), brightness = 0.9, rangeM = 9, angleDeg = 70, color = COOL, sizeM = 2 },
-			{ type = "SurfaceLight", positionM = Vector3.new(5.6, 1.6, 0.2), brightness = 0.9, rangeM = 9, angleDeg = 70, color = COOL, sizeM = 2 },
-			-- The key, on the camera's side, high: shape and the paint's sheen.
-			-- 0.7, from 1: a factory white car blew out to flat white.
-			{ type = "SpotLight", positionM = Vector3.new(-3.2, 4.2, 5.2), brightness = 0.7, rangeM = 16, angleDeg = 60, color = NEUTRAL },
-			-- A rim from behind and above: the roofline off the dark wall.
-			{ type = "SpotLight", positionM = Vector3.new(1.4, 4.6, -5.2), brightness = 1.6, rangeM = 13, angleDeg = 55, color = COOL },
-			-- A wash down the back wall from where it meets the ceiling, so
-			-- the wall behind the car reads (bright at the top, falling off).
-			{ type = "SurfaceLight", positionM = Vector3.new(-0.5, 5.8, -5.3), aimM = Vector3.new(-0.5, 0, -5.9), brightness = 1.2, rangeM = 9, angleDeg = 80, color = COOL, sizeM = 4 },
-			-- Low and warm off the amber ring: sills, wheels, tyres.
-			{ type = "PointLight", positionM = Vector3.new(0, 0.3, 3.2), brightness = 0.35, rangeM = 5, angleDeg = 0, color = WARM },
-		},
-		env = {
-			sky = "dark",
-			ambient = Color3.fromRGB(58, 60, 68),
-			bloom = { intensity = 0.7, size = 22, threshold = 1.15 },
-			grade = { brightness = 0.02, contrast = 0.12, saturation = 0.08, tint = Color3.fromRGB(250, 252, 255) },
-			dof = { farIntensity = 0.18, inFocusRadiusM = 5 },
-		},
-	},
-	-- A white photo studio: a curved white backdrop (cyclorama) that has no
-	-- corner, a pale floor, one big overhead light box. Bright and even; dark
-	-- paints and tints read best here.
-	gallery = {
-		name = "Gallery",
-		blurb = "White cyclorama, overhead light box",
-		kind = "gallery",
-		colors = {
-			floor = Color3.fromRGB(196, 196, 194),
-			wall = Color3.fromRGB(226, 226, 224),
-			ceiling = Color3.fromRGB(214, 214, 212),
-			led = Color3.fromRGB(246, 248, 252),
-			ring = Color3.fromRGB(240, 242, 246),
-			plate = Color3.fromRGB(150, 152, 156),
-			trim = Color3.fromRGB(180, 180, 178),
-		},
-		floorReflectView = 0.06,
-		floorReflect = 0,
-		lights = {
-			{ type = "SurfaceLight", positionM = Vector3.new(0, 5.7, 0.4), aimM = Vector3.new(0, 0, 0.4), brightness = 1.3, rangeM = 14, angleDeg = 120, color = NEUTRAL, sizeM = 5 },
-			{ type = "SurfaceLight", positionM = Vector3.new(-5.4, 2.2, 1.5), brightness = 0.6, rangeM = 10, angleDeg = 90, color = NEUTRAL, sizeM = 3 },
-			{ type = "SurfaceLight", positionM = Vector3.new(5.6, 2.2, 1.5), brightness = 0.6, rangeM = 10, angleDeg = 90, color = NEUTRAL, sizeM = 3 },
-			{ type = "SpotLight", positionM = Vector3.new(-3.2, 4.2, 5.2), brightness = 0.7, rangeM = 16, angleDeg = 70, color = NEUTRAL },
-			{ type = "PointLight", positionM = Vector3.new(0, 0.3, 3.2), brightness = 0.3, rangeM = 5, angleDeg = 0, color = NEUTRAL },
-		},
-		env = {
-			sky = "light",
-			ambient = Color3.fromRGB(120, 120, 124),
-			bloom = { intensity = 0.5, size = 20, threshold = 1.3 },
-			grade = { brightness = 0.02, contrast = 0.06, saturation = 0.04, tint = Color3.fromRGB(255, 255, 255) },
-			dof = { farIntensity = 0.12, inFocusRadiusM = 6 },
-		},
-	},
-	-- The workshop as built (the shell, the lift bay, the tools), with the
-	-- view's lighting brought up to the others: the dark studio sky for the
-	-- paint, the amber ring, a warmer three-point rig.
-	workshop = {
-		name = "Workshop",
-		blurb = "The working garage, relit",
-		kind = "workshop",
-		colors = {
-			ring = Color3.fromRGB(214, 118, 36), -- Studio's amber (the UI's sodium read hard yellow as Neon)
-			plate = Color3.fromRGB(60, 62, 66),
-		},
-		floorReflectView = 0.05,
-		floorReflect = 0,
-		lights = {
-			{ type = "SurfaceLight", positionM = Vector3.new(0, 4.6, 0.3), aimM = Vector3.new(0, 0, 0.3), brightness = 1.4, rangeM = 12, angleDeg = 120, color = NEUTRAL, sizeM = 3 },
-			{ type = "SpotLight", positionM = Vector3.new(-3.2, 4.2, 5.2), brightness = 1, rangeM = 16, angleDeg = 60, color = WARM },
-			{ type = "SpotLight", positionM = Vector3.new(1.6, 3.8, -4.2), brightness = 1.5, rangeM = 12, angleDeg = 60, color = WARM },
-			{ type = "SurfaceLight", positionM = Vector3.new(-5.4, 1.6, 0.2), brightness = 0.6, rangeM = 9, angleDeg = 70, color = NEUTRAL, sizeM = 2 },
-			{ type = "PointLight", positionM = Vector3.new(0, 0.35, 2.9), brightness = 0.4, rangeM = 5, angleDeg = 0, color = WARM },
-		},
-		env = {
-			sky = "dark",
-			ambient = Color3.fromRGB(70, 66, 62),
-			bloom = { intensity = 0.8, size = 24, threshold = 1.1 },
-			grade = { brightness = 0, contrast = 0.08, saturation = 0.06, tint = Color3.fromRGB(255, 250, 244) },
-			dof = { farIntensity = 0.15, inFocusRadiusM = 5 },
-		},
-	},
 } :: { [string]: Theme }
-
--- TUNGSTEN, the main look: Tungsten Low's room, brighter. The owner,
--- 2026-11-09, on Tungsten Low: "ok this one looks good ... but the lighting
--- could use some work, too dark i think" (the camera side of a white Kamri
--- read muddy beige, the room black past the pools). Measured live on the
--- turntable (Kamri in factory white and Beacon Red, the paint framing):
---   ambient 66/54/44 -> 84/74/64: the brick, sign, bench and floor read.
---     At 104/92/80 (Tungsten Bright) the room reads fully, but every face
---     of the car gets the same light and a red flank went flat.
---   pendants 1.6 -> 2.0: a brighter pool on the roof and the turntable.
---   a neutral shop light over the camera's side (new), 0.6: the flank
---     reads white, not beige. At 1.0 with the panel at 1.0 a white flank
---     burned and red went flat; at 0.45 it barely lifted the flank.
---   grade: brightness -0.02 -> 0, saturation 0.06 -> -0.06, contrast
---     0.1 -> 0.12, tint less orange: red reads red, not neon, under the
---     warm bulbs.
--- Knobs: env.ambient (the room), the shop light's brightness (the car).
-local function brighter(name: string, blurb: string, o: { ambient: Color3, shop: number, panel: number, grade: { brightness: number, contrast: number, saturation: number, tint: Color3 } }): Theme
-	local low = GarageThemes.themes.tungstenLow
-	local t = table.clone(low)
-	t.name = name
-	t.blurb = blurb
-	-- 2.0: 2.2 burned a white car's roof with the room dark (Tungsten Low);
-	-- 2.0 keeps a pool on the roof without burning it.
-	t.pendants = {
-		{ positionM = Vector3.new(-1.7, 3.5, 0.2), brightness = 2.0, rangeM = 9, angleDeg = 75 },
-		{ positionM = Vector3.new(0, 3.5, 0.2), brightness = 2.0, rangeM = 9, angleDeg = 75 },
-		{ positionM = Vector3.new(1.7, 3.5, 0.2), brightness = 2.0, rangeM = 9, angleDeg = 75 },
-	}
-	-- Hung between the car and the full framing's eye (about -4.1, 1.5, 7.0),
-	-- aimed down at the car's flank; neutral, so the paint's own colour
-	-- reads under the warm bulbs.
-	t.shopLights = {
-		{ positionM = Vector3.new(-1, 4.6, 4.6), aimM = Vector3.new(0, 0.5, 0), lengthM = 1.4, brightness = o.shop, rangeM = 9, angleDeg = 70, color = Color3.fromRGB(255, 242, 226) },
-	}
-	t.lights = {
-		-- The warm panel along the camera side, a little less orange than
-		-- Tungsten Low's.
-		{ type = "SurfaceLight", positionM = Vector3.new(-5.4, 1.4, 1.2), brightness = o.panel, rangeM = 9, angleDeg = 80, color = Color3.fromRGB(255, 230, 200), sizeM = 2 },
-		low.lights[2], -- dusk through the door
-		low.lights[3], -- the lift car's pool
-		low.lights[4], -- low off the floor
-	}
-	t.env = {
-		sky = "dark",
-		ambient = o.ambient,
-		bloom = low.env.bloom,
-		grade = o.grade,
-		dof = low.env.dof,
-	}
-	return t
-end
-
-GarageThemes.themes.tungsten = brighter("Tungsten", "Warm pendant lamps and a shop light, a lived-in workshop", {
-	ambient = Color3.fromRGB(84, 74, 64),
-	shop = 0.6,
-	panel = 0.45,
-	grade = { brightness = 0, contrast = 0.12, saturation = -0.06, tint = Color3.fromRGB(255, 244, 230) },
-})
--- Tungsten Bright: the first brighter pass, kept as the other side of the
--- feel call. The whole room lit; the car flatter.
-GarageThemes.themes.tungstenBright = brighter("Tungsten Bright", "Tungsten with the room fully lit", {
-	ambient = Color3.fromRGB(104, 92, 80),
-	shop = 1.0,
-	panel = 1.0,
-	grade = { brightness = 0.03, contrast = 0.1, saturation = 0.06, tint = Color3.fromRGB(255, 244, 230) },
-})
 
 -- The dealership's showroom (the owner's picks of 2026-11-13, concepts
 -- dealer_F_turntable and dealer_J_inside: "ok implement these 2 ontop of
@@ -1105,17 +717,10 @@ local KIT: { [string]: Color3 } = {
 	tool = Color3.fromRGB(150, 152, 158),
 	vise = Color3.fromRGB(40, 70, 120),
 	rag = Color3.fromRGB(190, 60, 40),
-	lift = Color3.fromRGB(28, 74, 150),
 	caution = Color3.fromRGB(232, 184, 40),
 	compressor = Color3.fromRGB(176, 40, 30),
 	hose = Color3.fromRGB(220, 170, 30),
 	stain = Color3.fromRGB(20, 18, 16),
-	machine = Color3.fromRGB(176, 36, 30),
-	engine = Color3.fromRGB(90, 92, 96),
-	rimSilver = Color3.fromRGB(196, 198, 204),
-	rimBlack = Color3.fromRGB(36, 36, 40),
-	rimBronze = Color3.fromRGB(150, 110, 60),
-	rimCap = Color3.fromRGB(120, 122, 128),
 	hoist = Color3.fromRGB(176, 40, 30),
 	signText = Color3.fromRGB(255, 244, 232),
 	signBack = Color3.fromRGB(36, 27, 48),
@@ -1179,20 +784,6 @@ local function shop(baseId: string, name: string, blurb: string, o: ShopLook): T
 	return t
 end
 
--- SERVICE BAY (Bay Lights' light): a working repair shop. The lift behind
--- the car, the tool wall and the bench, the roll cab, the compressor,
--- stained concrete.
-GarageThemes.themes.serviceBay = shop("bayLights", "Service Bay", "A working repair shop: the lift, the tool wall, the bench", {
-	colors = { floor = Color3.fromRGB(118, 114, 108) },
-	dressing = "service",
-})
-
--- TUNING SHOP (Detail Bay's light): a performance shop. A wall of rims, an
--- engine on a stand, the tyre changer, two roll cabs, the lit sign.
-GarageThemes.themes.tuningShop = shop("detailBay", "Tuning Shop", "A performance shop: the rim wall, an engine on a stand, the tyre machine", {
-	dressing = "tuning",
-})
-
 -- OLD GARAGE (Bay Lights' light, warmer): an older shop, crowded and worn.
 -- Darker brick and concrete, an engine hoist, drums, tyres everywhere, the
 -- floor dark with oil.
@@ -1218,13 +809,6 @@ GarageThemes.themes.bodyShop = shop("detailBay", "Body Shop", "A paint and panel
 	dressing = "body",
 })
 
--- DRIFT TEAM (Bay Lights' light): a team's garage. A wall of used tyres,
--- banners from the beams, spare bumpers, the team's board.
-GarageThemes.themes.driftTeam = shop("bayLights", "Drift Team", "A team's garage: the tyre wall, banners, spare bumpers", {
-	colors = { floor = Color3.fromRGB(112, 108, 102) },
-	dressing = "team",
-})
-
 -- MAJLIS GARAGE (Bay Lights' light, warm as Old Garage's): the car guys'
 -- place to sit. A Sadu rug, floor seating, a dallah, incense, a lit sign.
 GarageThemes.themes.majlisGarage = shop("bayLights", "Majlis Garage", "Floor seating on a Sadu rug, a dallah and incense, the tools behind", {
@@ -1241,112 +825,25 @@ GarageThemes.themes.collector = shop("detailBay", "Collector", "A private garage
 	dressing = "collector",
 })
 
--- THE EARLIER INTERIORS, RELIT (2026-12-06). The owner: "can you include
--- all the different interior versions we have had in the game but match the
--- lighting to what it is now". The looks from before Sundown keep their
--- rooms (walls, floors, props, fixtures) and take the light of now: Bay
--- Lights' for the cozy looks and the workshop, Detail Bay's for the studio
--- and the gallery. Their grading, sky and sun are the base's; their own
--- view lights (softboxes and spots over the car, which lit a car flat under
--- ShadowMap) give way to the base's; the lamps you can see (pendants, shop
--- lights, the wall lamp) stay lit but at 0.5 at most, a warm pool, not the
--- car's light. Their eye is on the car's other side (GarageConfig.yawDeg,
--- where the indoor rooms' is Sundown's -30), so Bay Lights' sun and the
--- fill panel are mirrored across to it: the sun the same 64 degrees up,
--- from the eye's side (the same sweep, within 0.001).
-local OVERHEAD_MIRROR = { toM = Vector3.new(-0.198, 0.899, 0.392), clockTime = 10.43, latitude = 34.9 }
-local FILL_MIRROR: Light = table.clone(FILL)
-FILL_MIRROR.positionM = Vector3.new(-FILL.positionM.X, FILL.positionM.Y, FILL.positionM.Z)
-local LAMP_CAP = 0.5
-local function relight(id: string, baseId: string)
-	local t = GarageThemes.themes[id]
-	local base = GarageThemes.themes[baseId]
-	local env = table.clone(base.env)
-	local sun = env.sun
-	if sun and baseId == "bayLights" then
-		local s2 = table.clone(sun)
-		s2.toM, s2.clockTime, s2.latitude = OVERHEAD_MIRROR.toM, OVERHEAD_MIRROR.clockTime, OVERHEAD_MIRROR.latitude
-		env.sun = s2
-	end
-	t.env = env
-	t.indoor = true
-	t.bakedGlowView = 0
-	local lights: { Light } = {}
-	for _, l in base.lights do
-		table.insert(lights, if l == FILL then FILL_MIRROR else l)
-	end
-	t.lights = lights
-	local pendants = t.pendants
-	if pendants then
-		local out: { Pendant } = {}
-		for _, pd in pendants do
-			local p2 = table.clone(pd)
-			p2.brightness = math.min(pd.brightness, LAMP_CAP)
-			table.insert(out, p2)
-		end
-		t.pendants = out
-	end
-	local shops = t.shopLights
-	if shops then
-		local out: { ShopLight } = {}
-		for _, sl in shops do
-			local s2 = table.clone(sl)
-			s2.brightness = math.min(sl.brightness, LAMP_CAP)
-			table.insert(out, s2)
-		end
-		t.shopLights = out
-	end
-	local wl = t.wallLamp
-	if wl then
-		local w2 = table.clone(wl)
-		w2.brightness = math.min(wl.brightness, LAMP_CAP)
-		t.wallLamp = w2
-	end
-end
-for _, id in { "tungsten", "tungstenBright", "tungstenLow", "afterHours", "goldenBay", "workshop" } do
-	-- (All six, the three off the ROOM chip too, so T shows them as now.)
-	relight(id, "bayLights")
-end
-for _, id in { "studio", "gallery" } do
-	relight(id, "detailBay")
-end
-
--- Sundown first (the main look, 2026-11-12), then the cozy looks (the
--- owner's direction of 2026-11-09, Tungsten the main one until Sundown);
--- the first cut's three after them, kept to compare.
--- Bay Lights is the main look since 2026-12-06 (the owner: "make it
--- indoor"); Sundown stays, last on the ROOM chip.
--- Detail Bay since the owner's pick of its light, the same day; its rooms
--- first on the ROOM chip.
-GarageThemes.MAIN = "detailBay"
-GarageThemes.order = { "detailBay", "bayLights", "serviceBay", "tuningShop", "oldGarage", "bodyShop", "driftTeam", "majlisGarage", "collector", "tungsten", "tungstenBright", "tungstenLow", "afterHours", "goldenBay", "studio", "gallery", "workshop" }
--- The ones the garage's ROOM chip walks on a phone (the owner, 2026-12-06:
--- "make it indoor and make maybe a couple variations"); T in Studio walks
--- every look.
--- Since the owner's "5 or 1" (2026-12-06): Detail Bay and Bay Lights, then
--- the working garages; the ones after them were removed the same day
--- ("remove variations 6 onwards").
-GarageThemes.walk = {
-	"detailBay",
-	"bayLights",
-	"serviceBay",
-	"tuningShop",
-	"oldGarage",
-	"bodyShop",
-	"driftTeam",
-	"majlisGarage",
-	"collector",
-	-- The earlier interiors, relit (2026-12-06: "include all the different
-	-- interior versions we have had in the game but match the lighting").
-	-- Tungsten Bright, Tungsten Low and Golden Bay are Tungsten's room and
-	-- differed only in their light: relit they are Tungsten again (Golden
-	-- Bay's sign red, its pendants dark), so they stay behind T.
-	"tungsten",
-	"afterHours",
-	"studio",
-	"gallery",
-	"workshop",
+-- NARROWED TO FOUR (2026-12-06). The owner, of the fourteen on the ROOM
+-- chip: "narrow down to 5 6 8 9", Old Garage, Body Shop, Majlis Garage and
+-- Collector. The rest were removed (in git before this commit): Service
+-- Bay, Tuning Shop and Drift Team, and the earlier interiors (Tungsten and
+-- its Bright and Low, After Hours, Golden Bay, Studio, Gallery, Workshop).
+-- Detail Bay and Bay Lights are the light the four are built from, so like
+-- Sundown their tables stay, out of the looks.
+GarageThemes.base = {
+	detailBay = GarageThemes.themes.detailBay,
+	bayLights = GarageThemes.themes.bayLights,
 }
+;(GarageThemes.themes :: any).detailBay = nil
+;(GarageThemes.themes :: any).bayLights = nil
+
+-- Old Garage is the main look (the first of the owner's four); the ROOM chip
+-- in a phone's garage and Studio's T walk the four in the owner's order.
+GarageThemes.MAIN = "oldGarage"
+GarageThemes.order = { "oldGarage", "bodyShop", "majlisGarage", "collector" }
+GarageThemes.walk = GarageThemes.order
 
 function GarageThemes.resolve(id: any): string
 	if type(id) == "string" and GarageThemes.themes[id] then

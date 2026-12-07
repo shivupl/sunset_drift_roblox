@@ -32,11 +32,9 @@ them in a bit").** All of it is local and unpushed. What is settled, and what wa
   `GarageArt` "flat", and the four older frames by `GarageFrame` alone. **2026-12-06** (back from
   drive-rework): the owner narrowed the frames to two, "tiles" (every LOOK polish kept) and "pins", both
   with the tiles' right side, so LAYOUT walks only those and pins' cards show the item pictures. **Waiting:**
-  tiles or pins, and the polish. The same day the garage went indoor (Sundown's room, doors shut, the light from overhead): after the
-  owner's picks it is Detail Bay (main) and Bay Lights, three working garages and four fresh rooms on the
-  ROOM chip, then five earlier interiors relit (Tungsten, After Hours, Studio, Gallery, Workshop), all
-  under those two lights; Sundown and four others removed (TUNING.md "The indoor looks"
-  onward). **Waiting:** which room stays.
+  tiles or pins, and the polish. The same day the garage went indoor (Sundown's room, doors shut, the light from overhead) and, after
+  rounds of rooms, was narrowed by the owner to four: Old Garage (main), Body Shop, Majlis Garage, Collector,
+  on the ROOM chip (TUNING.md "Narrowed to four"). **Waiting:** which of the four stays.
 - **The driving screen's top row** has STORE and GARAGE as two tiles in a column under Roblox's button,
   eight looks on the ROW chip (`TopRow`; UI_SYSTEM.md "The left column's tiles"). **Waiting:** which look
   stays; then make it the default and take the ROW chip away. Not seen: a store pop-out under the column
