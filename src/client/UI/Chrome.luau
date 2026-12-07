@@ -43,9 +43,6 @@ local TITLE = { size = 0.62, arabic = 0.28, back = 0.6 }
 -- 2026-11-22), read as a screen is built.
 local BACK_KEY = "chrome.back"
 local TITLE_ATTRIBUTE = "ChromeTitle"
--- The LocalPlayer attribute that brings the slanted cash back ("slant": as it
--- was until 2026-12-06), read as a screen is built; unset, the pill.
-local CASH_ATTRIBUTE = "CashLook"
 
 -- The height of a block that stands level with Roblox's buttons: the cash's.
 function Chrome.rowHeight(touch: boolean): number
@@ -68,8 +65,8 @@ end
 -- that is; the screen's own header's when Chrome.rowMiddle has none).
 function Chrome.cash(root: GuiObject, touch: boolean, rtl: boolean, roomX: number, middle: number): CurrencyChip.Chip
 	local m = if touch then CASH.phone else CASH.pc
-	local look: CurrencyChip.Look = if Players.LocalPlayer:GetAttribute(CASH_ATTRIBUTE) == "slant" then "slant" else "pill"
-	local chip = CurrencyChip.new(root, m.height, look)
+	-- In the look `CashLook` names, drawn again as it changes (the CASH chip).
+	local chip = CurrencyChip.new(root, m.height, nil, true)
 	chip.root.AnchorPoint = Vector2.new(if rtl then 0 else 1, 0)
 	chip.root.Position = UDim2.fromOffset(if rtl then m.margin else roomX - m.margin, middle - math.floor(m.height / 2))
 	return chip

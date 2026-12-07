@@ -2922,7 +2922,7 @@ first handoff (CaseWorkshop) are gone.
   beats are near black in Studio). Future is a place-wide change (the world's
   look and phone cost too), the owner's to make in Lighting's Properties.
 
-### The cash as a pill (2026-12-06)
+### The cash as a pill, and its looks (2026-12-06)
 
 The owner, of the slanted chip in the top corner: "the coin counter top right
 i hate it". Every take drawn before (the coin round of 2026-11-12, the top
@@ -2943,10 +2943,43 @@ coin of the first round]".
   101981017536077). The flat coin (`Make.art.coin`) stays on prices.
 - **Where:** every screen's cash, through `Chrome.cash`. The dealership's
   price is a `CurrencyChip` too and keeps the slanted look.
-- **The look before it:** the LocalPlayer attribute `CashLook` = "slant",
-  read as a screen is built.
+- **More looks, switchable (the same day; the owner on seeing the pill: "make
+  some more variations that match the rest of the game - let me switch
+  between the variations").** The LocalPlayer attribute `CashLook` names one
+  of `CurrencyChip.LOOKS`, walked by a CASH chip under the ROW chip while
+  driving; every screen's cash redraws itself when it changes (`follow`).
+  Each borrows something the screen already draws: `pill` (above, the
+  default), `glass` (the glass tiles' block and hairline, gold number),
+  `line` (that with a sand-gold line along its foot), `roblox` (Roblox's own
+  near-black round button), `paint` (the STORE tile's paint as a square
+  holding the coin, joined to the tile's dark foot), `ring` (the ringed
+  tiles), `gold` (the gold chips, the coin on a dark seat), `cream` (the picked
+  tab's inversion), `slant` (the cash before 2026-12-06).
 - **Seen:** the emulated phone, driving and on the store's TODAY. Not seen: a
   PC window, right to left, a real phone, the count running.
+
+### The left column's tiles: five more looks and new icons (2026-12-06)
+
+The owner, the same day: "same for the left side menu options, make more
+variations. change the icons also etc".
+
+- **Five more looks on the ROW chip** (`TopBar` TILES, after the eight; the
+  chip now walks 13): `tile_cream` (the picked tab's inversion: cream, icon and
+  word dark), `tile_gold` (the glass with a sand-gold edge and a gold icon),
+  `tile_accent` (STORE in the primary action's orange, GARAGE glass),
+  `tile_wide` (the glass as two wide short blocks, the icon before the word),
+  `tile_widepaint` (those in tile_foot's paint). A tile now has a width and a
+  height (`wide`, `tall`), its inks per place (`inks`, `iconInk`).
+- **Icons on an ICONS chip** (under CASH, with tiles up; the LocalPlayer
+  attribute `TileIcons`): `bag` (the bag and the car, as they were), `tag` (a
+  price tag and a wrench), `cart` (a cart and a garage door), `shop` (a shop's
+  awning and a steering wheel), `coins` (a coin stack and a car from the
+  front). The four new pairs are drawn by `tools/concepts/tile_icons.swift`
+  (one 8-cell sheet, filled, on the same 24-unit grid as the others;
+  rbxassetid 137564891396223) and work with every tile look.
+- **Seen:** the emulated phone, each look and each set, the chips tapped.
+  Not seen: a real phone, the store's tabs with the new looks, a PC (no
+  column there).
 
 ## Don'ts
 
