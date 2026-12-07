@@ -839,11 +839,12 @@ GarageThemes.base = {
 ;(GarageThemes.themes :: any).detailBay = nil
 ;(GarageThemes.themes :: any).bayLights = nil
 
--- Old Garage is the main look (the first of the owner's four); the ROOM chip
--- in a phone's garage and Studio's T walk the four in the owner's order.
-GarageThemes.MAIN = "oldGarage"
-GarageThemes.order = { "oldGarage", "bodyShop", "majlisGarage", "collector" }
-GarageThemes.walk = GarageThemes.order
+-- Majlis Garage is the main look, the owner's pick of the four (2026-12-06:
+-- "lets go with room 3"): the garage's ROOM chip that walked them is gone,
+-- and the other three are reached by Studio's T and the GarageTheme
+-- attribute alone.
+GarageThemes.MAIN = "majlisGarage"
+GarageThemes.order = { "majlisGarage", "oldGarage", "bodyShop", "collector" }
 
 function GarageThemes.resolve(id: any): string
 	if type(id) == "string" and GarageThemes.themes[id] then

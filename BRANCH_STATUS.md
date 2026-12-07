@@ -24,17 +24,16 @@ them in a bit").** All of it is local and unpushed. What is settled, and what wa
 - **A phone's garage** is `GarageFrame` "tiles": two thumbs' grid of tiles at the left and the pins frame's
   panel at the right, each made from that frame's own code, the panel's cards showing every item the
   store's way (`UI/Components/ItemPicture`, shared with the store's drops). UI_SYSTEM.md "A phone's garage
-  as tiles and an opened sheet" has the whole day's turns. **Waiting:** which polish of the left tiles
-  stays (`GaragePolish` "plain" / "rim" / "gold" / "glass", walked by the LOOK chip over the car); then make
-  it the default and take the LOOK chip and the Studio LEFT chip away. The owner's phone has not seen the
+  as tiles and an opened sheet" has the whole day's turns. Its polish is "glass", the owner's pick of
+  2026-12-06 (`GaragePolish`; the LOOK chip and the Studio LEFT chip gone). The owner's phone has not seen the
   item pictures or the card-corner fix. A sub-tab is 25 px tall there, left alone on purpose. Kept behind
   attributes, not wanted now: `GarageRail` "wide", `GarageTiles` "opened" / "rows3" / "balls" / "buywide",
   `GarageArt` "flat", and the four older frames by `GarageFrame` alone. **2026-12-06** (back from
   drive-rework): the owner narrowed the frames to two, "tiles" (every LOOK polish kept) and "pins", both
   with the tiles' right side, so LAYOUT walks only those and pins' cards show the item pictures. **Waiting:**
-  tiles or pins, and the polish. The same day the garage went indoor (Sundown's room, doors shut, the light from overhead) and, after
-  rounds of rooms, was narrowed by the owner to four: Old Garage (main), Body Shop, Majlis Garage, Collector,
-  on the ROOM chip (TUNING.md "Narrowed to four"). **Waiting:** which of the four stays.
+  tiles or pins (LAYOUT still walks the two). The same day the garage went indoor (Sundown's room, doors shut, the light from overhead) and, after
+  rounds of rooms, was narrowed by the owner to four, then to Majlis Garage, the main look (Old Garage, Body Shop and
+  Collector behind T and the GarageTheme attribute; the ROOM chip gone; TUNING.md "Narrowed to four"). 
 - **The driving screen's top row** has STORE and GARAGE as two tiles in a column under Roblox's button,
   eight looks on the ROW chip (`TopRow`; UI_SYSTEM.md "The left column's tiles"). **Waiting:** which look
   stays; then make it the default and take the ROW chip away. Not seen: a store pop-out under the column

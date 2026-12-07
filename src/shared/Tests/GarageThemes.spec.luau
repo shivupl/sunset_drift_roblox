@@ -1,7 +1,7 @@
 --!strict
 -- The garage's interior looks (GarageThemes), as the owner narrowed them on
--- 2026-12-06 ("narrow down to 5 6 8 9"): the four rooms in the cycle and the
--- main one first; an unknown choice falls back to it; every look is indoor
+-- 2026-12-06 ("narrow down to 5 6 8 9", then "lets go with room 3"): the
+-- four rooms in Studio's cycle, Majlis Garage the main one and first; an unknown choice falls back to it; every look is indoor
 -- (Sundown's room, its doors shut, its sun let in from overhead) with a
 -- dressing of its own; its lights stay inside the room and inside the light
 -- budget (the view suspends the lamp pool, and a client holds at most
@@ -15,15 +15,16 @@ type T = Tests.T
 
 local MAX_LIGHTS = 10 -- 12, less the campfire, less one spare
 local TYPES = { SpotLight = true, SurfaceLight = true, PointLight = true }
-local FOUR = { "oldGarage", "bodyShop", "majlisGarage", "collector" }
+-- Majlis Garage first: the owner's pick (2026-12-06, "lets go with room 3").
+local FOUR = { "majlisGarage", "oldGarage", "bodyShop", "collector" }
 
 return function(t: T)
 	t.eq(#GarageThemes.order, #FOUR, "four looks in the cycle")
 	for i, id in FOUR do
 		t.eq(GarageThemes.order[i], id, `{id} is look {i}, in the owner's order`)
 	end
+	t.eq(GarageThemes.MAIN, "majlisGarage", "Majlis Garage is the main look")
 	t.eq(GarageThemes.MAIN, GarageThemes.order[1], "the main look is first in the cycle")
-	t.eq(GarageThemes.walk, GarageThemes.order, "the ROOM chip walks the cycle")
 	local listed: { [string]: boolean } = {}
 	for _, id in GarageThemes.order do
 		listed[id] = true

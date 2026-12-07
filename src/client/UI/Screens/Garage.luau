@@ -48,7 +48,6 @@ local Client = UI.Parent
 local Hover = require(Client:WaitForChild("Hover"))
 local TopBar = require(Client:WaitForChild("TopBar"))
 local Types = require(Client:WaitForChild("Garage"):WaitForChild("Looks"):WaitForChild("Types"))
-local GarageThemes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GarageThemes"))
 
 local Garage = {}
 
@@ -1740,38 +1739,6 @@ local function artLook(): string
 	return if typeof(v) == "string" and table.find(ART_LOOKS, v) then v else ART_LOOKS[1]
 end
 
--- ROOM: the garage's interior looks in turn (GarageThemes.walk: Sundown and
--- the indoor looks of 2026-12-06), while the owner chooses between them on
--- their phone. The room is rebuilt by the attribute (GarageInterior); the
--- chip's count follows it.
-local function roomChip(root: Frame, ctx: Types.Ctx, w: number, h: number, straight: boolean?): Button.Button
-	local walk = GarageThemes.walk
-	local function at(): number
-		return table.find(walk, GarageThemes.resolve(Players.LocalPlayer:GetAttribute(GarageThemes.ATTRIBUTE))) or 1
-	end
-	local chip = Button.new(root, {
-		text = `ROOM {at()}/{#walk}`,
-		kind = "quiet",
-		width = w,
-		height = h,
-		style = Theme.type.label,
-		straight = straight,
-		onActivated = function()
-			if not ctx.busy() then
-				Players.LocalPlayer:SetAttribute(GarageThemes.ATTRIBUTE, walk[at() % #walk + 1])
-			end
-		end,
-	})
-	chip.root.Name = "Room"
-	local conn = Players.LocalPlayer:GetAttributeChangedSignal(GarageThemes.ATTRIBUTE):Connect(function()
-		chip.setText(`ROOM {at()}/{#walk}`)
-	end)
-	chip.root.Destroying:Connect(function()
-		conn:Disconnect()
-	end)
-	return chip
-end
-
 local function buildPins(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local touch = ctx.touch
 	local m = PINS
@@ -2038,7 +2005,6 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	})
 	swap.root.Name = "Layout"
 	swap.root.Position = UDim2.fromOffset(m.margin, bodyY + 4)
-	roomChip(root, ctx, m.swapW, m.swapH).root.Position = UDim2.fromOffset(m.margin, bodyY + 4 + m.swapH + 4)
 	if RunService:IsStudio() then
 		-- The owner's chip while the scroll cues are compared.
 		local walk = Button.new(root, {
@@ -2055,7 +2021,7 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			end,
 		})
 		walk.root.Name = "ScrollCue"
-		walk.root.Position = UDim2.fromOffset(m.margin, bodyY + 4 + 2 * (m.swapH + 4))
+		walk.root.Position = UDim2.fromOffset(m.margin, bodyY + 4 + m.swapH + 4)
 	end
 
 	----------------------------------------------------------------
@@ -3302,8 +3268,9 @@ local TILES_BARE: { [string]: boolean } = { paint = true }
 -- for it, garage12: "no these are too agressive changes, just a polish - dont
 -- generate images actually work on the variations in the studio"). Small
 -- things only, each a look of the same frame, the LocalPlayer attribute
--- GaragePolish (anything else: the first); a LOOK chip at the stage's head
--- walks them while the owner chooses:
+-- GaragePolish; the owner chose "glass" on 2026-12-06 ("look 4 for that
+-- layout"), so it is what an unset attribute gives and the LOOK chip that
+-- walked them is gone; the others are reached by the attribute alone:
 --   plain  as the two frames it was joined from are
 --   rim    the tiles wear the panel's own outline (sand gold along the top,
 --          falling to the plain hairline), so the two sides read as one set
@@ -3314,13 +3281,12 @@ local TILES_BARE: { [string]: boolean } = { paint = true }
 -- concepts, GarageRail "wide" and GarageTiles "opened", keep their own look).
 local POLISH_ATTRIBUTE = "GaragePolish"
 local POLISHES = { "plain", "rim", "gold", "glass", "gloss" }
--- The ones the LOOK chip walks: "gloss" lights the flat discs' balls, which
--- the store's pictures have replaced (ART_LOOKS); it is reached by the
--- attribute alone, with GarageArt "flat".
-local POLISH_WALK = { "plain", "rim", "gold", "glass" }
+-- ("gloss" lights the flat discs' balls, which the store's pictures have
+-- replaced, ART_LOOKS: with GarageArt "flat".)
+local POLISH_MAIN = "glass"
 local function polishLook(): string
 	local v = Players.LocalPlayer:GetAttribute(POLISH_ATTRIBUTE)
-	return if typeof(v) == "string" and table.find(POLISHES, v) then v else POLISHES[1]
+	return if typeof(v) == "string" and table.find(POLISHES, v) then v else POLISH_MAIN
 end
 local POLISH = {
 	-- "glass": how see-through an idle tile and the panel are (a tile is
@@ -4547,27 +4513,10 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local revSlot = Make.frame(root, "RevSlot")
 	revSlot.Position = UDim2.fromOffset(stageMid - math.floor(math.min(m.pairW, stageW) / 2), room.Y - m.foot - m.revH)
 	revSlot.Size = UDim2.fromOffset(m.revW, m.revH)
-	-- LOOK: the polishes in turn, while the owner chooses between them.
+	-- (A LOOK chip walked the polishes and a ROOM chip the garage's rooms
+	-- here until the owner's picks of 2026-12-06: "lets go with room 3 and
+	-- look 4 for that layout", Majlis Garage and "glass".)
 	local chipY = bodyY + 2
-	local lookAt = table.find(POLISH_WALK, polish) or 1
-	local lookWalk = Button.new(root, {
-		text = `LOOK {lookAt}/{#POLISH_WALK}`,
-		kind = "quiet",
-		width = m.swapW,
-		height = m.swapH,
-		style = Theme.type.label,
-		straight = true,
-		onActivated = function()
-			if not ctx.busy() then
-				Players.LocalPlayer:SetAttribute(POLISH_ATTRIBUTE, POLISH_WALK[lookAt % #POLISH_WALK + 1])
-			end
-		end,
-	})
-	lookWalk.root.Name = "PolishLook"
-	lookWalk.root.Position = UDim2.fromOffset(stageX, chipY)
-	chipY += m.swapH + 4
-	roomChip(root, ctx, m.swapW, m.swapH, true).root.Position = UDim2.fromOffset(stageX, chipY)
-	chipY += m.swapH + 4
 	-- LAYOUT here only where the left has none among its tiles.
 	if not rail.swaps then
 		local swap = Button.new(root, {
@@ -4591,25 +4540,8 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- owner settled on the first, 2026-11-27: "for the right side - keep it
 	-- like it was ebfore but just polish it"; the attribute still reaches
 	-- them.)
-	if RunService:IsStudio() then
-		-- The owner's chip while the two lefts are kept.
-		local leftWalk = Button.new(root, {
-			text = "LEFT",
-			kind = "quiet",
-			width = m.swapW,
-			height = m.swapH,
-			style = Theme.type.label,
-			straight = true,
-			onActivated = function()
-				if not ctx.busy() then
-					local at = table.find(RAIL_LOOKS, railing) or 1
-					Players.LocalPlayer:SetAttribute(RAIL_ATTRIBUTE, RAIL_LOOKS[at % #RAIL_LOOKS + 1])
-				end
-			end,
-		})
-		leftWalk.root.Name = "RailLook"
-		leftWalk.root.Position = UDim2.fromOffset(stageX, chipY)
-	end
+	-- (A Studio LEFT chip walked the two lefts, GarageRail, until the polish
+	-- was picked, 2026-12-06; the attribute still reaches "wide".)
 
 	----------------------------------------------------------------
 	-- Painting: the tiles by the left, the items by the right.

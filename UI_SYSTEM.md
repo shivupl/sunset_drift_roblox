@@ -1445,15 +1445,19 @@ for the settled frame (garage12, `tools/concepts/make_garage12_jobs.py`); the
 owner: "no these are too agressive changes, just a polish - dont generate
 images actually work on the variations in the studio". So the polish is built
 straight into the frame as looks of it, the LocalPlayer attribute
-`GaragePolish` (`POLISHES`, numbers in `POLISH`), and a LOOK chip at the
-stage's head walks them on a phone too while the owner chooses:
+`GaragePolish` (`POLISHES`, numbers in `POLISH`). A LOOK chip at the
+stage's head walked them on a phone too until the owner chose "glass" on
+2026-12-06 ("lets go with room 3 and look 4 for that layout"): it is what an
+unset attribute gives (`POLISH_MAIN`), and the LOOK chip, the ROOM chip
+beside it and the Studio LEFT chip are gone; the others are reached by the
+attribute alone.
 
 | `GaragePolish` | What changes | Nothing else does |
 |---|---|---|
-| unset or "plain" | nothing: the two frames as joined | |
+| "plain" | nothing: the two frames as joined | |
 | "rim" | every tile wears the panel's own outline, sand gold along its top falling to the plain hairline | so the left and the right read as one set |
 | "gold" | rim, and the idle tiles' icons are sand gold over their cream words | the picked tile stays ink on cream |
-| "glass" | rim, and an idle tile is 0.3 see-through (0.04) and the panel 0.34 (0.15) | the cards stay solid: every word keeps a dark ground |
+| unset or "glass" | rim, and an idle tile is 0.3 see-through (0.04) and the panel 0.34 (0.15) | the cards stay solid: every word keeps a dark ground |
 | "gloss" | rim, and a paint's ball carries one soft highlight, up and to the left | only the `paint` slot's balls |
 
 They reach two thumbs' grid and the pins panel only: in `tilesCards` the two
