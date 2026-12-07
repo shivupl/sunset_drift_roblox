@@ -3024,6 +3024,17 @@ variations. change the icons also etc".
   by `TopRow` alone. Each seen on the emulated phone by tapping the chip. More
   concepts of B15 (a bright tile, a thick dark outline) are on the page, B37
   on.
+- **Lower, further right, a tiny bit bigger, and colour schemes (the same
+  day, the owner of those three: "i like them").** The squares are 39 px, 4
+  apart (36 and 6 before), the discs 40, 3 apart (38 and 5); the column stands
+  10 px further right and 5 lower (`TILE.right`, `TILE.down`). The NATL pair
+  went 6 px down to make the room (`natlDrop` in SunsetControls): the last
+  tile ends at 136, NATL starts at 136. `SCHEMES` holds eleven colour schemes
+  beside each look's own; a COLOR chip under ROW walks them (the LocalPlayer
+  attribute `TileColors`: trio, dusk, store, gold, sand, sign, green, tail,
+  signal, night, teal). The painted squares take a scheme as paint, the dark
+  squares and the discs as their icons' colour. Type checked only; not seen in
+  the game (the owner: "no testing required for this one").
 
 ## Don'ts
 

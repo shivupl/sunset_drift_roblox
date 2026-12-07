@@ -380,6 +380,11 @@ local CHIP = { w = 1.45, h = 0.9, label = 0.23, word = 0.36, x = 12, drop = 6 }
 -- far past its far edge a small tile still takes a tap, px; above and below
 -- it takes half the gap. The LocalPlayer attribute `TileWords` (true) brings
 -- the 52 px tiles with their words back; the third then stands over NATL.
+-- `right`, `down`: the column in from Roblox's own button's near edge and
+-- under where the ROW chip stands without tiles, px (the owner, 2026-12-07:
+-- "move it a bit lower if possible and a little more to the right. also make
+-- them a tiny bit bigger"). SunsetControls' NATL pair went 6 px down for it;
+-- any lower and the last tile stands over NATL.
 local TILE = {
 	pill = 44,
 	side = 52,
@@ -387,6 +392,8 @@ local TILE = {
 	reach = 8,
 	lone = 1.12,
 	gap = 5,
+	right = 10,
+	down = 5,
 	chipGap = 8,
 	cream = Color3.fromRGB(250, 228, 196),
 	wideIcon = 0.62,
@@ -554,6 +561,8 @@ local TILES: { [TileKind]: Tile } = {
 	-- its size (the pill's height), its near black, the icon alone.
 	disc = {
 		side = 44,
+		small = 40,
+		gap = 3,
 		lone = 0.97,
 		ink = Theme.color.text,
 		radius = 22,
@@ -574,15 +583,15 @@ local TILES: { [TileKind]: Tile } = {
 		wordAt = 0,
 		word = 0,
 	},
-	-- B25 of the picks page, its numbers at the phone's scale (36 px, 10 round,
-	-- 6 apart); the wrench's two colours are the mockup's, sampled.
+	-- B25 of the picks page (36 px, 10 round, 6 apart there; a tiny bit bigger
+	-- since, the owner's word); the wrench's two colours are the mockup's, sampled.
 	painted = {
-		side = 38,
-		small = 36,
-		gap = 6,
+		side = 39,
+		small = 39,
+		gap = 4,
 		lone = 1.02,
 		ink = Color3.new(1, 1, 1),
-		radius = 10,
+		radius = 11,
 		edge = 0,
 		fill = {
 			store = { Color3.fromRGB(252, 147, 30), Color3.fromRGB(186, 65, 134) },
@@ -603,12 +612,12 @@ local TILES: { [TileKind]: Tile } = {
 	},
 	-- B26: the same in the dark glass.
 	dark = {
-		side = 38,
-		small = 36,
-		gap = 6,
+		side = 39,
+		small = 39,
+		gap = 4,
 		lone = 1.02,
 		ink = Theme.color.text,
-		radius = 10,
+		radius = 11,
 		edge = 1,
 		fill = {
 			store = { Theme.color.block, Theme.color.block },
@@ -741,6 +750,88 @@ local TILES: { [TileKind]: Tile } = {
 		word = 13,
 	},
 }
+
+-- Colour schemes for the owner's three picks (2026-12-07: "implement some
+-- more color scheems"), walked by the COLOR chip under ROW, or the
+-- LocalPlayer attribute `TileColors` (an id here; unset, the look's own
+-- colours). `fill` and `ink`: the painted squares' paint and their icons;
+-- `icon`: the icons on the dark squares and the discs.
+local COLORS_ATTRIBUTE = "TileColors"
+type Scheme = {
+	id: string,
+	ink: Color3,
+	fill: { [string]: { Color3 } },
+	icon: { [string]: Color3 },
+}
+local SCHEME_KINDS: { [string]: boolean } = { painted = true, dark = true, disc = true }
+local SCHEMES: { Scheme } = {
+	{
+		id = "trio",
+		ink = Color3.fromHex("#FFFFFF"),
+		fill = { store = { Color3.fromHex("#FF9A4A"), Color3.fromHex("#F0641F") }, garage = { Color3.fromHex("#A183FF"), Color3.fromHex("#6E47E0") }, customize = { Color3.fromHex("#58B0FF"), Color3.fromHex("#1E72E0") } },
+		icon = { store = Color3.fromHex("#FF9A4A"), garage = Color3.fromHex("#A88CFF"), customize = Color3.fromHex("#62B4FF") },
+	},
+	{
+		id = "dusk",
+		ink = Color3.fromHex("#FFFFFF"),
+		fill = { store = { Color3.fromHex("#FFC23F"), Color3.fromHex("#FF8A35") }, garage = { Color3.fromHex("#FF7E3C"), Color3.fromHex("#EC4F7C") }, customize = { Color3.fromHex("#E04A88"), Color3.fromHex("#7B4FF0") } },
+		icon = { store = Color3.fromHex("#FFC04A"), garage = Color3.fromHex("#FF7A52"), customize = Color3.fromHex("#E86AB0") },
+	},
+	{
+		id = "store",
+		ink = Color3.fromHex("#FFFFFF"),
+		fill = { store = { Color3.fromHex("#FC931E"), Color3.fromHex("#BA4186") }, garage = { Color3.fromHex("#34283F"), Color3.fromHex("#20182B") }, customize = { Color3.fromHex("#34283F"), Color3.fromHex("#20182B") } },
+		icon = { store = Color3.fromHex("#FF9440"), garage = Color3.fromHex("#FFF4E8"), customize = Color3.fromHex("#FFF4E8") },
+	},
+	{
+		id = "gold",
+		ink = Color3.fromHex("#24192E"),
+		fill = { store = { Color3.fromHex("#F7D48A"), Color3.fromHex("#C88F3A") }, garage = { Color3.fromHex("#F7D48A"), Color3.fromHex("#C88F3A") }, customize = { Color3.fromHex("#F7D48A"), Color3.fromHex("#C88F3A") } },
+		icon = { store = Color3.fromHex("#E8B86D"), garage = Color3.fromHex("#E8B86D"), customize = Color3.fromHex("#E8B86D") },
+	},
+	{
+		id = "sand",
+		ink = Color3.fromHex("#24192E"),
+		fill = { store = { Color3.fromHex("#FBEBCF"), Color3.fromHex("#DDBD8C") }, garage = { Color3.fromHex("#FBEBCF"), Color3.fromHex("#DDBD8C") }, customize = { Color3.fromHex("#FBEBCF"), Color3.fromHex("#DDBD8C") } },
+		icon = { store = Color3.fromHex("#EBD3A6"), garage = Color3.fromHex("#EBD3A6"), customize = Color3.fromHex("#EBD3A6") },
+	},
+	{
+		id = "sign",
+		ink = Color3.fromHex("#FFFFFF"),
+		fill = { store = { Color3.fromHex("#2F66D8"), Color3.fromHex("#143C9C") }, garage = { Color3.fromHex("#2F66D8"), Color3.fromHex("#143C9C") }, customize = { Color3.fromHex("#2F66D8"), Color3.fromHex("#143C9C") } },
+		icon = { store = Color3.fromHex("#7FB0FF"), garage = Color3.fromHex("#7FB0FF"), customize = Color3.fromHex("#7FB0FF") },
+	},
+	{
+		id = "green",
+		ink = Color3.fromHex("#FFFFFF"),
+		fill = { store = { Color3.fromHex("#2BB673"), Color3.fromHex("#0B6B40") }, garage = { Color3.fromHex("#2BB673"), Color3.fromHex("#0B6B40") }, customize = { Color3.fromHex("#2BB673"), Color3.fromHex("#0B6B40") } },
+		icon = { store = Color3.fromHex("#4CD08B"), garage = Color3.fromHex("#4CD08B"), customize = Color3.fromHex("#4CD08B") },
+	},
+	{
+		id = "tail",
+		ink = Color3.fromHex("#FFFFFF"),
+		fill = { store = { Color3.fromHex("#FF5A48"), Color3.fromHex("#B01526") }, garage = { Color3.fromHex("#FF5A48"), Color3.fromHex("#B01526") }, customize = { Color3.fromHex("#FF5A48"), Color3.fromHex("#B01526") } },
+		icon = { store = Color3.fromHex("#FF6A5A"), garage = Color3.fromHex("#FF6A5A"), customize = Color3.fromHex("#FF6A5A") },
+	},
+	{
+		id = "signal",
+		ink = Color3.fromHex("#FFFFFF"),
+		fill = { store = { Color3.fromHex("#FF5A48"), Color3.fromHex("#C41F2C") }, garage = { Color3.fromHex("#FFC552"), Color3.fromHex("#EE9A1C") }, customize = { Color3.fromHex("#3CCB7F"), Color3.fromHex("#12844C") } },
+		icon = { store = Color3.fromHex("#FF6A5A"), garage = Color3.fromHex("#FFC04A"), customize = Color3.fromHex("#4CD08B") },
+	},
+	{
+		id = "night",
+		ink = Color3.fromHex("#FFFFFF"),
+		fill = { store = { Color3.fromHex("#9B7BFF"), Color3.fromHex("#4C2FB5") }, garage = { Color3.fromHex("#9B7BFF"), Color3.fromHex("#4C2FB5") }, customize = { Color3.fromHex("#9B7BFF"), Color3.fromHex("#4C2FB5") } },
+		icon = { store = Color3.fromHex("#B8A0FF"), garage = Color3.fromHex("#B8A0FF"), customize = Color3.fromHex("#B8A0FF") },
+	},
+	{
+		id = "teal",
+		ink = Color3.fromHex("#FFFFFF"),
+		fill = { store = { Color3.fromHex("#35D6C4"), Color3.fromHex("#14749C") }, garage = { Color3.fromHex("#35D6C4"), Color3.fromHex("#14749C") }, customize = { Color3.fromHex("#35D6C4"), Color3.fromHex("#14749C") } },
+		icon = { store = Color3.fromHex("#63E0D2"), garage = Color3.fromHex("#63E0D2"), customize = Color3.fromHex("#63E0D2") },
+	},
+}
 -- STORE beside the cash (`wallet`): the "finished" row's block without its
 -- line, the bag before the word. And the room kept between it and the cash,
 -- px.
@@ -767,6 +858,8 @@ local gear: TextButton? = nil
 -- the gui's pixels (fit).
 local column: Frame? = nil
 local columnList: UIListLayout? = nil
+local colorChip: TextButton? = nil
+local colorWord: TextLabel? = nil
 local columnTop = 0
 -- STORE's place beside the cash (a `wallet` look) and what it measures there.
 local wallet: Frame? = nil
@@ -821,6 +914,22 @@ local function lookIndex(): number
 		end
 	end
 	return 1
+end
+
+-- The colour scheme in use: 1 is the look's own colours, 2 on are SCHEMES'.
+local function schemeIndex(): number
+	local id = player:GetAttribute(COLORS_ATTRIBUTE)
+	for i, s in SCHEMES do
+		if s.id == id then
+			return i + 1
+		end
+	end
+	return 1
+end
+
+-- The scheme this kind of tile wears, or nil for its own colours.
+local function schemeOf(kind: TileKind): Scheme?
+	return if SCHEME_KINDS[kind] then SCHEMES[schemeIndex() - 1] else nil
 end
 
 -- Where the look in use stands in the chip's walk; 0 when it is one the chip
@@ -938,6 +1047,13 @@ local function paint()
 			local at = walkIndex()
 			w.Text = if at > 0 then `{at}/{#WALK}` else `-/{#WALK}`
 		end
+	end
+	-- The COLOR chip: with it, over the looks that wear a scheme.
+	local cc, cw = colorChip, colorWord
+	if cc and cw then
+		local kind = tileKind()
+		cc.Visible = driving and openPage == nil and not clear and not busy and kind ~= nil and SCHEME_KINDS[kind :: TileKind] == true
+		cw.Text = `{schemeIndex()}/{#SCHEMES + 1}`
 	end
 	local ge = gear
 	if ge then
@@ -1333,7 +1449,8 @@ local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), k
 	face.Position = UDim2.fromOffset(inset, above + inset)
 	face.Size = UDim2.fromOffset(width - 2 * inset, side - 2 * inset)
 	Kit.corner(face, radius)
-	local fill = t.fill[paintId]
+	local scheme = schemeOf(kind)
+	local fill = if scheme and kind == "painted" then scheme.fill[spec.id] else t.fill[paintId]
 	local paintOn = Instance.new("UIGradient")
 	paintOn.Color = ColorSequence.new(fill[1], fill[2])
 	paintOn.Rotation = t.turn[paintId] or t.turn.garage
@@ -1391,7 +1508,7 @@ local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), k
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
 		icon.Position = UDim2.new(0.5, 0, 0, math.floor(side * (t.iconAt[spec.id] or t.iconAt.store) + 0.5) - inset)
 	end
-	icon.ImageColor3 = t.iconInk or ink
+	icon.ImageColor3 = if scheme then (if kind == "painted" then scheme.ink else scheme.icon[spec.id]) else t.iconInk or ink
 	icon.ZIndex = 2
 	local label: TextLabel? = nil
 	if t.word > 0 and not alone then
@@ -1617,7 +1734,7 @@ local function fit()
 	r.Size = UDim2.fromOffset(0, h)
 	-- The left column: under Roblox's own round button, at the screen's near
 	-- edge.
-	columnTop = bar.Min.Y + bar.Height + CHIP.drop
+	columnTop = bar.Min.Y + bar.Height + CHIP.drop + (if tileKind() then TILE.down else 0)
 	local col = column
 	if col then
 		local kind = tileKind()
@@ -1626,25 +1743,30 @@ local function fit()
 			local _, between = tileSizes(kind :: TileKind)
 			tileGap = between
 		end
-		col.Position = UDim2.fromOffset(CHIP.x, columnTop - math.floor(tileGap / 2))
+		col.Position = UDim2.fromOffset(CHIP.x + TILE.right, columnTop - math.floor(tileGap / 2))
 	end
 	-- The ROW chip: there too, or beside the column when the tiles are up.
-	local cp = chip
-	if cp then
-		local cw, chh = math.floor(ch * CHIP.w + 0.5), math.floor(ch * CHIP.h + 0.5)
-		local kind = tileKind()
-		local aside = 0
-		if kind then
-			aside = (tileSizes(kind :: TileKind)) + TILE.reach + TILE.chipGap
+	local cw, chh = math.floor(ch * CHIP.w + 0.5), math.floor(ch * CHIP.h + 0.5)
+	local kind = tileKind()
+	local aside = 0
+	if kind then
+		aside = TILE.right + (tileSizes(kind :: TileKind)) + TILE.reach + TILE.chipGap
+	end
+	-- COLOR stands under ROW.
+	local function lay(cp: TextButton?, nth: number)
+		if not cp then
+			return
 		end
 		cp.Size = UDim2.fromOffset(cw, chh)
-		cp.Position = UDim2.fromOffset(CHIP.x + aside, columnTop)
+		cp.Position = UDim2.fromOffset(CHIP.x + aside, columnTop + nth * (chh + TILE.chipGap))
 		for _, d in cp:GetChildren() do
 			if d:IsA("TextLabel") then
 				d.TextSize = math.floor(ch * (if d.Name == "Label" then CHIP.label else CHIP.word) + 0.5)
 			end
 		end
 	end
+	lay(chip, 0)
+	lay(colorChip, 1)
 	rebuild()
 	refit()
 end
@@ -1815,6 +1937,12 @@ function TopBar.start(a: Actions)
 	chip, chipWord = lookChip("RowLook", "ROW", function()
 		player:SetAttribute(LOOK_ATTRIBUTE, WALK[walkIndex() % #WALK + 1])
 	end)
+	-- COLOR: the colour schemes (SCHEMES), the look's own first.
+	colorChip, colorWord = lookChip("ColorLook", "COLOR", function()
+		local after = SCHEMES[schemeIndex()]
+		player:SetAttribute(COLORS_ATTRIBUTE, if after then after.id else nil)
+	end)
+	player:GetAttributeChangedSignal(COLORS_ATTRIBUTE):Connect(fit)
 	player:GetAttributeChangedSignal(LOOK_ATTRIBUTE):Connect(fit)
 	player:GetAttributeChangedSignal(WORDS_ATTRIBUTE):Connect(fit)
 	-- The cash comes and goes with the HUD and the menus.

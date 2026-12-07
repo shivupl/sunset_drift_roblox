@@ -40,6 +40,10 @@ local K = {
 	icon = 0.6,
 	-- How far a press shrinks a control.
 	press = 0.07,
+	-- The NATL pair under HAND's line, a share of the height (6 px on a
+	-- phone): room for the top row's left column, which the owner wanted
+	-- lower (2026-12-07). They end just above the steering pad.
+	natlDrop = 0.015,
 }
 
 -- The pedals' size against layout D's (0.2 x 0.5 and 0.37 x 0.23 of the
@@ -234,8 +238,8 @@ function SunsetControls.build(gui: ScreenGui, api: any): any
 			api.leanRight(down)
 		end,
 	}))
-	place(natlL.root, xL, rowY, P.natl, P.natl)
-	place(natlR.root, xR, rowY, P.natl, P.natl)
+	place(natlL.root, xL, rowY + K.natlDrop, P.natl, P.natl)
+	place(natlR.root, xR, rowY + K.natlDrop, P.natl, P.natl)
 	natlL.setShown(false)
 	natlR.setShown(false)
 
