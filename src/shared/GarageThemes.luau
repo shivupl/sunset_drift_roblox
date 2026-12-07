@@ -1241,6 +1241,76 @@ GarageThemes.themes.collector = shop("detailBay", "Collector", "A private garage
 	dressing = "collector",
 })
 
+-- THE EARLIER INTERIORS, RELIT (2026-12-06). The owner: "can you include
+-- all the different interior versions we have had in the game but match the
+-- lighting to what it is now". The looks from before Sundown keep their
+-- rooms (walls, floors, props, fixtures) and take the light of now: Bay
+-- Lights' for the cozy looks and the workshop, Detail Bay's for the studio
+-- and the gallery. Their grading, sky and sun are the base's; their own
+-- view lights (softboxes and spots over the car, which lit a car flat under
+-- ShadowMap) give way to the base's; the lamps you can see (pendants, shop
+-- lights, the wall lamp) stay lit but at 0.5 at most, a warm pool, not the
+-- car's light. Their eye is on the car's other side (GarageConfig.yawDeg,
+-- where the indoor rooms' is Sundown's -30), so Bay Lights' sun and the
+-- fill panel are mirrored across to it: the sun the same 64 degrees up,
+-- from the eye's side (the same sweep, within 0.001).
+local OVERHEAD_MIRROR = { toM = Vector3.new(-0.198, 0.899, 0.392), clockTime = 10.43, latitude = 34.9 }
+local FILL_MIRROR: Light = table.clone(FILL)
+FILL_MIRROR.positionM = Vector3.new(-FILL.positionM.X, FILL.positionM.Y, FILL.positionM.Z)
+local LAMP_CAP = 0.5
+local function relight(id: string, baseId: string)
+	local t = GarageThemes.themes[id]
+	local base = GarageThemes.themes[baseId]
+	local env = table.clone(base.env)
+	local sun = env.sun
+	if sun and baseId == "bayLights" then
+		local s2 = table.clone(sun)
+		s2.toM, s2.clockTime, s2.latitude = OVERHEAD_MIRROR.toM, OVERHEAD_MIRROR.clockTime, OVERHEAD_MIRROR.latitude
+		env.sun = s2
+	end
+	t.env = env
+	t.indoor = true
+	t.bakedGlowView = 0
+	local lights: { Light } = {}
+	for _, l in base.lights do
+		table.insert(lights, if l == FILL then FILL_MIRROR else l)
+	end
+	t.lights = lights
+	local pendants = t.pendants
+	if pendants then
+		local out: { Pendant } = {}
+		for _, pd in pendants do
+			local p2 = table.clone(pd)
+			p2.brightness = math.min(pd.brightness, LAMP_CAP)
+			table.insert(out, p2)
+		end
+		t.pendants = out
+	end
+	local shops = t.shopLights
+	if shops then
+		local out: { ShopLight } = {}
+		for _, sl in shops do
+			local s2 = table.clone(sl)
+			s2.brightness = math.min(sl.brightness, LAMP_CAP)
+			table.insert(out, s2)
+		end
+		t.shopLights = out
+	end
+	local wl = t.wallLamp
+	if wl then
+		local w2 = table.clone(wl)
+		w2.brightness = math.min(wl.brightness, LAMP_CAP)
+		t.wallLamp = w2
+	end
+end
+for _, id in { "tungsten", "tungstenBright", "tungstenLow", "afterHours", "goldenBay", "workshop" } do
+	-- (All six, the three off the ROOM chip too, so T shows them as now.)
+	relight(id, "bayLights")
+end
+for _, id in { "studio", "gallery" } do
+	relight(id, "detailBay")
+end
+
 -- Sundown first (the main look, 2026-11-12), then the cozy looks (the
 -- owner's direction of 2026-11-09, Tungsten the main one until Sundown);
 -- the first cut's three after them, kept to compare.
@@ -1256,7 +1326,27 @@ GarageThemes.order = { "detailBay", "bayLights", "serviceBay", "tuningShop", "ol
 -- Since the owner's "5 or 1" (2026-12-06): Detail Bay and Bay Lights, then
 -- the working garages; the ones after them were removed the same day
 -- ("remove variations 6 onwards").
-GarageThemes.walk = { "detailBay", "bayLights", "serviceBay", "tuningShop", "oldGarage", "bodyShop", "driftTeam", "majlisGarage", "collector" }
+GarageThemes.walk = {
+	"detailBay",
+	"bayLights",
+	"serviceBay",
+	"tuningShop",
+	"oldGarage",
+	"bodyShop",
+	"driftTeam",
+	"majlisGarage",
+	"collector",
+	-- The earlier interiors, relit (2026-12-06: "include all the different
+	-- interior versions we have had in the game but match the lighting").
+	-- Tungsten Bright, Tungsten Low and Golden Bay are Tungsten's room and
+	-- differed only in their light: relit they are Tungsten again (Golden
+	-- Bay's sign red, its pendants dark), so they stay behind T.
+	"tungsten",
+	"afterHours",
+	"studio",
+	"gallery",
+	"workshop",
+}
 
 function GarageThemes.resolve(id: any): string
 	if type(id) == "string" and GarageThemes.themes[id] then

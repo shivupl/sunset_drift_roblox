@@ -948,6 +948,18 @@ From the view's eye (front right, 1.5 m up) the back wall's left half is behind 
 
 The ROOM chip walks Detail Bay, Bay Lights, the three working garages, then these four. Seen 2026-12-06 from a camera set at the view's eye on the navy Kamri.
 
+**The earlier interiors, relit (2026-12-06): Tungsten, After Hours, Studio, Gallery, Workshop.** The owner: "can you include all the different interior versions we have had in the game but match the lighting to what it is now". The looks from before Sundown keep their rooms and take the light of now (`relight` in `GarageThemes`): Bay Lights' for the cozy looks and the workshop, Detail Bay's for the studio and the gallery. Their grading, studio sky, sun and view lights are the base's (their own softboxes and spots over the car lit it flat under ShadowMap); the lamps you can see stay lit at 0.5 at most (`LAMP_CAP`). Their eye is on the car's other side (`GarageConfig.yawDeg` 30, against the indoor rooms' -30), so Bay Lights' sun is mirrored across to it (`OVERHEAD_MIRROR`: 64 degrees up from the eye's side, hour 10.43 and latitude 34.9 by the same sweep, within 0.001) and so is the fill panel. `GarageInterior`'s `viewSet` lets an indoor look of any room (not only Sundown's) take its sun through the shell. They come last on the ROOM chip.
+
+| Room | Light | What it is |
+|---|---|---|
+| Tungsten | Bay Lights, mirrored | The cozy workshop: brick back wall, enamel pendants, the HAJWALA MOTORS tin sign, a pegboard, the clock; the lift bay open beside it with a car up on the lift |
+| After Hours | Bay Lights, mirrored | Tungsten's room with a red neon هجولة and one pendant |
+| Studio | Detail Bay | Dark walls, tall softboxes, an orange cove line and turntable ring, smoked glass to the workshop, the honeycomb |
+| Gallery | Detail Bay | The white infinity cove |
+| Workshop | Bay Lights, mirrored | The building's own shell, plain, the orange turntable ring, the lift bay beside it |
+
+Tungsten Bright, Tungsten Low and Golden Bay are relit too but stay behind T: they are Tungsten's room and differed only in their light. Sundown and the four removed the same day are not brought back; the dealership's showroom keeps its own light. Seen 2026-12-06 from a camera at each look's eye on the navy Kamri.
+
 **Finding the hour and the latitude again** (they hold only while the garage faces the way it does in the world; in Studio the view warns if the sun stands more than about 5 degrees from `toM`): with the view open, in the Client datamodel, tick `SkyFree`, then sweep `Lighting.GeographicLatitude` over 60 to 90 and `Lighting.ClockTime` over 6 to 14 for the largest `Lighting:GetSunDirection():Dot(target)`, where `target` is `toM` taken through the garage's view frame (view-frame +x is world -z and +z is world +x as the garage stands now). A sun aimed further toward the eye than about half as far along the wall as into the room misses the near doorway. Not checked: the other looks under T (they have no `sun` and keep the player's sky), a PC window, Reduce Motion, the night sky option.
 | colors.ring / plate / foot | 96,92,90 / 70,66,64 / 44,41,40 | The turntable's three tones. |
 

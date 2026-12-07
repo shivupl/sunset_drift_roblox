@@ -1690,7 +1690,11 @@ local function viewSet(open: boolean)
 	table.clear(viewHidden)
 	local g = current
 	local kind = theme().kind
-	if not open or not g or not f or (kind ~= "sundown" and kind ~= "showroom") then
+	-- Sundown's room and the showroom hide the shell's left wall; an indoor
+	-- look of any room lets its sun through the shell (below).
+	local indoorLook = theme().indoor == true
+	local ownWalls = kind == "sundown" or kind == "showroom"
+	if not open or not g or not f or (not ownWalls and not indoorLook) then
 		return
 	end
 	local r = GarageThemes.room
@@ -1699,8 +1703,8 @@ local function viewSet(open: boolean)
 			local v = viewPos(d)
 			-- The left wall, its lining and plinth, and what hangs on its
 			-- outside (the AC unit).
-			local wall = (d.Name == "WallSide" or d.Name == "Lining" or d.Name == "Plinth") and math.abs(v.X - r.leftX) < 0.5
-			local hung = d.Parent ~= nil and d.Parent.Name == "Outside" and v.X < r.leftX - 0.2 and v.Z < r.frontZ
+			local wall = ownWalls and (d.Name == "WallSide" or d.Name == "Lining" or d.Name == "Plinth") and math.abs(v.X - r.leftX) < 0.5
+			local hung = ownWalls and d.Parent ~= nil and d.Parent.Name == "Outside" and v.X < r.leftX - 0.2 and v.Z < r.frontZ
 			-- The showroom's back wall is glass too: the shell's back wall of
 			-- the display bay, and what stands or hangs behind it.
 			local back = kind == "showroom" and v.X < r.splitX + 0.4 and (math.abs(v.Z - r.backZ) < 0.6 and d.Size.Y > 1 / mps() or v.Z < r.backZ - 0.6)

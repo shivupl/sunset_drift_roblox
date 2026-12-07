@@ -34,7 +34,8 @@ them in a bit").** All of it is local and unpushed. What is settled, and what wa
   with the tiles' right side, so LAYOUT walks only those and pins' cards show the item pictures. **Waiting:**
   tiles or pins, and the polish. The same day the garage went indoor (Sundown's room, doors shut, the light from overhead): after the
   owner's picks it is Detail Bay (main) and Bay Lights, three working garages and four fresh rooms on the
-  ROOM chip, all under those two lights; Sundown and four others removed (TUNING.md "The indoor looks"
+  ROOM chip, then five earlier interiors relit (Tungsten, After Hours, Studio, Gallery, Workshop), all
+  under those two lights; Sundown and four others removed (TUNING.md "The indoor looks"
   onward). **Waiting:** which room stays.
 - **The driving screen's top row** has STORE and GARAGE as two tiles in a column under Roblox's button,
   eight looks on the ROW chip (`TopRow`; UI_SYSTEM.md "The left column's tiles"). **Waiting:** which look
