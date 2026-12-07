@@ -1,0 +1,82 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "resolution": "1K",
+  "aspect_ratio": "21:9",
+  "refs_note": "REFERENCE IMAGES are attached in the order the text below numbers them."
+ },
+ "jobs": [
+  {
+   "name": "coin2_A_pill",
+   "what": "Coin counter, round two (the owner, 2026-12-06: 'these all look really ai, can you generate some more and leave the slated look alone for now'): pill",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/hud_drive_now.jpg"
+   ],
+   "out": "assets/generated/ui/screens/coin2/coin2_A_pill.png",
+   "prompt": "Image 1 is a real screenshot of our Roblox racing game on a phone. Reproduce image 1 EXACTLY, pixel for pixel: same road, car, sign, sky, the same top row of dark buttons, the same speedometer and pedals. Change ONE thing only: the cash counter at the top right (the dark slanted block with the gold coin and 2,000,000). Replace it with the new counter described below, in the same place and about the same size (no taller than the buttons beside it). The new counter is NOT slanted or leaning: its sides are straight up and down. It must look like real shipped mobile game interface, drawn flat and crisp the way a UI designer builds it in vector: clean solid shapes, sharp edges, simple flat colours. No embossing, no bevels, no metallic shine, no glow, no lens flare, no 3D rendering, no texture, no drop shadow halos. The coin is a simple flat icon: a sand-gold circle with a thin darker ring and a tiny simple palm mark, like an app icon, not a realistic coin. The number reads 2,000,000 in a bold, clean condensed sans-serif with straight upright letters, not italic. Colours: deep dusk purple-black, warm cream white, sand gold. Add nothing else to the picture and do not change any other button. THE NEW COUNTER: a rounded pill (fully round ends), dark translucent purple-black, the flat coin icon at its left end slightly larger than the pill so it overlaps the pill's edge, the number in cream white after it"
+  },
+  {
+   "name": "coin2_B_bare",
+   "what": "Coin counter, round two (the owner, 2026-12-06: 'these all look really ai, can you generate some more and leave the slated look alone for now'): bare",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/hud_drive_now.jpg"
+   ],
+   "out": "assets/generated/ui/screens/coin2/coin2_B_bare.png",
+   "prompt": "Image 1 is a real screenshot of our Roblox racing game on a phone. Reproduce image 1 EXACTLY, pixel for pixel: same road, car, sign, sky, the same top row of dark buttons, the same speedometer and pedals. Change ONE thing only: the cash counter at the top right (the dark slanted block with the gold coin and 2,000,000). Replace it with the new counter described below, in the same place and about the same size (no taller than the buttons beside it). The new counter is NOT slanted or leaning: its sides are straight up and down. It must look like real shipped mobile game interface, drawn flat and crisp the way a UI designer builds it in vector: clean solid shapes, sharp edges, simple flat colours. No embossing, no bevels, no metallic shine, no glow, no lens flare, no 3D rendering, no texture, no drop shadow halos. The coin is a simple flat icon: a sand-gold circle with a thin darker ring and a tiny simple palm mark, like an app icon, not a realistic coin. The number reads 2,000,000 in a bold, clean condensed sans-serif with straight upright letters, not italic. Colours: deep dusk purple-black, warm cream white, sand gold. Add nothing else to the picture and do not change any other button. THE NEW COUNTER: no box or background at all: just the flat coin icon and the number in sand gold, sitting straight on the sky with a very soft, tight dark outline on the digits so they read over anything, like the credits counter in a modern open-world racing game"
+  },
+  {
+   "name": "coin2_C_outline",
+   "what": "Coin counter, round two (the owner, 2026-12-06: 'these all look really ai, can you generate some more and leave the slated look alone for now'): outline",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/hud_drive_now.jpg"
+   ],
+   "out": "assets/generated/ui/screens/coin2/coin2_C_outline.png",
+   "prompt": "Image 1 is a real screenshot of our Roblox racing game on a phone. Reproduce image 1 EXACTLY, pixel for pixel: same road, car, sign, sky, the same top row of dark buttons, the same speedometer and pedals. Change ONE thing only: the cash counter at the top right (the dark slanted block with the gold coin and 2,000,000). Replace it with the new counter described below, in the same place and about the same size (no taller than the buttons beside it). The new counter is NOT slanted or leaning: its sides are straight up and down. It must look like real shipped mobile game interface, drawn flat and crisp the way a UI designer builds it in vector: clean solid shapes, sharp edges, simple flat colours. No embossing, no bevels, no metallic shine, no glow, no lens flare, no 3D rendering, no texture, no drop shadow halos. The coin is a simple flat icon: a sand-gold circle with a thin darker ring and a tiny simple palm mark, like an app icon, not a realistic coin. The number reads 2,000,000 in a bold, clean condensed sans-serif with straight upright letters, not italic. Colours: deep dusk purple-black, warm cream white, sand gold. Add nothing else to the picture and do not change any other button. THE NEW COUNTER: a plain rectangle with small rounded corners, no fill at all (the sky shows through), outlined by a thin 2-pixel cream line; the coin icon and the number in cream inside it"
+  },
+  {
+   "name": "coin2_D_plus_square",
+   "what": "Coin counter, round two (the owner, 2026-12-06: 'these all look really ai, can you generate some more and leave the slated look alone for now'): plus square",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/hud_drive_now.jpg"
+   ],
+   "out": "assets/generated/ui/screens/coin2/coin2_D_plus_square.png",
+   "prompt": "Image 1 is a real screenshot of our Roblox racing game on a phone. Reproduce image 1 EXACTLY, pixel for pixel: same road, car, sign, sky, the same top row of dark buttons, the same speedometer and pedals. Change ONE thing only: the cash counter at the top right (the dark slanted block with the gold coin and 2,000,000). Replace it with the new counter described below, in the same place and about the same size (no taller than the buttons beside it). The new counter is NOT slanted or leaning: its sides are straight up and down. It must look like real shipped mobile game interface, drawn flat and crisp the way a UI designer builds it in vector: clean solid shapes, sharp edges, simple flat colours. No embossing, no bevels, no metallic shine, no glow, no lens flare, no 3D rendering, no texture, no drop shadow halos. The coin is a simple flat icon: a sand-gold circle with a thin darker ring and a tiny simple palm mark, like an app icon, not a realistic coin. The number reads 2,000,000 in a bold, clean condensed sans-serif with straight upright letters, not italic. Colours: deep dusk purple-black, warm cream white, sand gold. Add nothing else to the picture and do not change any other button. THE NEW COUNTER: three square-cornered pieces butted together in one straight row: a sand-gold square holding the coin mark in dark purple, a dark rectangle holding the number in cream, and a cream square holding a bold dark + (it opens the coin shop)"
+  },
+  {
+   "name": "coin2_E_light",
+   "what": "Coin counter, round two (the owner, 2026-12-06: 'these all look really ai, can you generate some more and leave the slated look alone for now'): light",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/hud_drive_now.jpg"
+   ],
+   "out": "assets/generated/ui/screens/coin2/coin2_E_light.png",
+   "prompt": "Image 1 is a real screenshot of our Roblox racing game on a phone. Reproduce image 1 EXACTLY, pixel for pixel: same road, car, sign, sky, the same top row of dark buttons, the same speedometer and pedals. Change ONE thing only: the cash counter at the top right (the dark slanted block with the gold coin and 2,000,000). Replace it with the new counter described below, in the same place and about the same size (no taller than the buttons beside it). The new counter is NOT slanted or leaning: its sides are straight up and down. It must look like real shipped mobile game interface, drawn flat and crisp the way a UI designer builds it in vector: clean solid shapes, sharp edges, simple flat colours. No embossing, no bevels, no metallic shine, no glow, no lens flare, no 3D rendering, no texture, no drop shadow halos. The coin is a simple flat icon: a sand-gold circle with a thin darker ring and a tiny simple palm mark, like an app icon, not a realistic coin. The number reads 2,000,000 in a bold, clean condensed sans-serif with straight upright letters, not italic. Colours: deep dusk purple-black, warm cream white, sand gold. Add nothing else to the picture and do not change any other button. THE NEW COUNTER: an inverted pill: warm cream-white fill with fully round ends, the number in deep dusk purple, the flat gold coin icon on the left; calm and clean, like a light chip in a modern phone app"
+  },
+  {
+   "name": "coin2_F_plus_round",
+   "what": "Coin counter, round two (the owner, 2026-12-06: 'these all look really ai, can you generate some more and leave the slated look alone for now'): plus round",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/hud_drive_now.jpg"
+   ],
+   "out": "assets/generated/ui/screens/coin2/coin2_F_plus_round.png",
+   "prompt": "Image 1 is a real screenshot of our Roblox racing game on a phone. Reproduce image 1 EXACTLY, pixel for pixel: same road, car, sign, sky, the same top row of dark buttons, the same speedometer and pedals. Change ONE thing only: the cash counter at the top right (the dark slanted block with the gold coin and 2,000,000). Replace it with the new counter described below, in the same place and about the same size (no taller than the buttons beside it). The new counter is NOT slanted or leaning: its sides are straight up and down. It must look like real shipped mobile game interface, drawn flat and crisp the way a UI designer builds it in vector: clean solid shapes, sharp edges, simple flat colours. No embossing, no bevels, no metallic shine, no glow, no lens flare, no 3D rendering, no texture, no drop shadow halos. The coin is a simple flat icon: a sand-gold circle with a thin darker ring and a tiny simple palm mark, like an app icon, not a realistic coin. The number reads 2,000,000 in a bold, clean condensed sans-serif with straight upright letters, not italic. Colours: deep dusk purple-black, warm cream white, sand gold. Add nothing else to the picture and do not change any other button. THE NEW COUNTER: a dark rounded rectangle (soft 8-pixel corners) with the coin icon and the number in sand gold, and a separate small round sand-gold button with a dark + floating just to its right with a small gap between them"
+  },
+  {
+   "name": "coin2_G_underline",
+   "what": "Coin counter, round two (the owner, 2026-12-06: 'these all look really ai, can you generate some more and leave the slated look alone for now'): underline",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/hud_drive_now.jpg"
+   ],
+   "out": "assets/generated/ui/screens/coin2/coin2_G_underline.png",
+   "prompt": "Image 1 is a real screenshot of our Roblox racing game on a phone. Reproduce image 1 EXACTLY, pixel for pixel: same road, car, sign, sky, the same top row of dark buttons, the same speedometer and pedals. Change ONE thing only: the cash counter at the top right (the dark slanted block with the gold coin and 2,000,000). Replace it with the new counter described below, in the same place and about the same size (no taller than the buttons beside it). The new counter is NOT slanted or leaning: its sides are straight up and down. It must look like real shipped mobile game interface, drawn flat and crisp the way a UI designer builds it in vector: clean solid shapes, sharp edges, simple flat colours. No embossing, no bevels, no metallic shine, no glow, no lens flare, no 3D rendering, no texture, no drop shadow halos. The coin is a simple flat icon: a sand-gold circle with a thin darker ring and a tiny simple palm mark, like an app icon, not a realistic coin. The number reads 2,000,000 in a bold, clean condensed sans-serif with straight upright letters, not italic. Colours: deep dusk purple-black, warm cream white, sand gold. Add nothing else to the picture and do not change any other button. THE NEW COUNTER: minimal: the number in large cream white with the flat coin icon after it on the right, sitting on a thin sand-gold line that runs under both; no box, a soft dark wash fading behind it only enough to read"
+  },
+  {
+   "name": "coin2_H_tab",
+   "what": "Coin counter, round two (the owner, 2026-12-06: 'these all look really ai, can you generate some more and leave the slated look alone for now'): tab",
+   "refs": [
+    "assets/generated/ui/refs/current/emu/hud_drive_now.jpg"
+   ],
+   "out": "assets/generated/ui/screens/coin2/coin2_H_tab.png",
+   "prompt": "Image 1 is a real screenshot of our Roblox racing game on a phone. Reproduce image 1 EXACTLY, pixel for pixel: same road, car, sign, sky, the same top row of dark buttons, the same speedometer and pedals. Change ONE thing only: the cash counter at the top right (the dark slanted block with the gold coin and 2,000,000). Replace it with the new counter described below, in the same place and about the same size (no taller than the buttons beside it). The new counter is NOT slanted or leaning: its sides are straight up and down. It must look like real shipped mobile game interface, drawn flat and crisp the way a UI designer builds it in vector: clean solid shapes, sharp edges, simple flat colours. No embossing, no bevels, no metallic shine, no glow, no lens flare, no 3D rendering, no texture, no drop shadow halos. The coin is a simple flat icon: a sand-gold circle with a thin darker ring and a tiny simple palm mark, like an app icon, not a realistic coin. The number reads 2,000,000 in a bold, clean condensed sans-serif with straight upright letters, not italic. Colours: deep dusk purple-black, warm cream white, sand gold. Add nothing else to the picture and do not change any other button. THE NEW COUNTER: a tab that hangs down from the very top edge of the screen: a dark purple-black rectangle with square top corners attached to the screen's edge and rounded bottom corners, a thin sand-gold line along its bottom edge, the coin icon and the number in cream inside"
+  }
+ ]
+}

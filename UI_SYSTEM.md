@@ -2922,6 +2922,32 @@ first handoff (CaseWorkshop) are gone.
   beats are near black in Studio). Future is a place-wide change (the world's
   look and phone cost too), the owner's to make in Lighting's Properties.
 
+### The cash as a pill (2026-12-06)
+
+The owner, of the slanted chip in the top corner: "the coin counter top right
+i hate it". Every take drawn before (the coin round of 2026-11-12, the top
+bar's, the top row's and both uniformity rounds) was gathered on one page, and
+was "really ai"; eight fresh takes, none slanted, were drawn into a real
+capture of the driving screen (`tools/concepts/coin2_jobs.json`,
+`assets/generated/ui/screens/coin2/`). The owner: "lets do something like this
+[coin2_A_pill] but with the better looking gold coin like this [the struck
+coin of the first round]".
+
+- **What it is** (`UI/Components/CurrencyChip`, look "pill"): a dark pill with
+  round ends (`Theme.color.block`, 0.12 see-through), the gold coin over its
+  left end, as tall as the chip and so a little taller than the pill (0.8 of
+  it), the number upright in cream (the cash's numerals, not italic). Measures
+  off the concept: `PILL` in the module.
+- **The coin** was cut out of concept `coin/coin_A_endblock.png` as a circle
+  (`assets/generated/ui/coin/coin_gold.png`, 256 px, rbxassetid
+  101981017536077). The flat coin (`Make.art.coin`) stays on prices.
+- **Where:** every screen's cash, through `Chrome.cash`. The dealership's
+  price is a `CurrencyChip` too and keeps the slanted look.
+- **The look before it:** the LocalPlayer attribute `CashLook` = "slant",
+  read as a screen is built.
+- **Seen:** the emulated phone, driving and on the store's TODAY. Not seen: a
+  PC window, right to left, a real phone, the count running.
+
 ## Don'ts
 
 - No literal `Color3`, font or size in UI code: read `UITheme`.
