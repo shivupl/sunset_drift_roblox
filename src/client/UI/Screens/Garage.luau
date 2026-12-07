@@ -48,6 +48,7 @@ local Client = UI.Parent
 local Hover = require(Client:WaitForChild("Hover"))
 local TopBar = require(Client:WaitForChild("TopBar"))
 local Types = require(Client:WaitForChild("Garage"):WaitForChild("Looks"):WaitForChild("Types"))
+local GarageConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GarageConfig"))
 
 local Garage = {}
 
@@ -1739,6 +1740,30 @@ local function artLook(): string
 	return if typeof(v) == "string" and table.find(ART_LOOKS, v) then v else ART_LOOKS[1]
 end
 
+-- ANGLE: EXHAUST's camera angles in turn (GarageConfig.exhaustAngles), while
+-- the owner chooses (2026-12-06: "the current exhaust angle sucks ... make a
+-- couple variations"). The panel moves the camera and builds the screen
+-- again when the attribute changes, so the count is read once here.
+local function angleChip(root: Frame, ctx: Types.Ctx, w: number, h: number, straight: boolean?): Button.Button
+	local order = GarageConfig.exhaustAngleOrder
+	local at = table.find(order, Players.LocalPlayer:GetAttribute(GarageConfig.EXHAUST_ANGLE)) or 1
+	local chip = Button.new(root, {
+		text = `ANGLE {at}/{#order}`,
+		kind = "quiet",
+		width = w,
+		height = h,
+		style = Theme.type.label,
+		straight = straight,
+		onActivated = function()
+			if not ctx.busy() then
+				Players.LocalPlayer:SetAttribute(GarageConfig.EXHAUST_ANGLE, order[at % #order + 1])
+			end
+		end,
+	})
+	chip.root.Name = "ExhaustAngle"
+	return chip
+end
+
 local function buildPins(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local touch = ctx.touch
 	local m = PINS
@@ -2005,6 +2030,7 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	})
 	swap.root.Name = "Layout"
 	swap.root.Position = UDim2.fromOffset(m.margin, bodyY + 4)
+	angleChip(root, ctx, m.swapW, m.swapH).root.Position = UDim2.fromOffset(m.margin, bodyY + 4 + m.swapH + 4)
 	if RunService:IsStudio() then
 		-- The owner's chip while the scroll cues are compared.
 		local walk = Button.new(root, {
@@ -2021,7 +2047,7 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			end,
 		})
 		walk.root.Name = "ScrollCue"
-		walk.root.Position = UDim2.fromOffset(m.margin, bodyY + 4 + m.swapH + 4)
+		walk.root.Position = UDim2.fromOffset(m.margin, bodyY + 4 + 2 * (m.swapH + 4))
 	end
 
 	----------------------------------------------------------------
@@ -4517,6 +4543,8 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- here until the owner's picks of 2026-12-06: "lets go with room 3 and
 	-- look 4 for that layout", Majlis Garage and "glass".)
 	local chipY = bodyY + 2
+	angleChip(root, ctx, m.swapW, m.swapH, true).root.Position = UDim2.fromOffset(stageX, chipY)
+	chipY += m.swapH + 4
 	-- LAYOUT here only where the left has none among its tiles.
 	if not rail.swaps then
 		local swap = Button.new(root, {

@@ -1393,6 +1393,19 @@ like this [F, the opened sheet]: left like this [A, tidied tiles]". It is
 `GarageFrame`'s values since, so what an unset attribute gives a phone; the
 five frames before it stay behind LAYOUT.
 
+**EXHAUST's angle, three ways, 2026-12-06.** The owner, with a capture of a
+rear 3/4 of the right flank: "the current exhaust angle sucks, can you
+imrpove it to something like this from the side ... but maybe closer etc.
+make a couple variations". `GarageConfig.exhaustAngles`: A the picture's
+angle closer (128 degrees round, 3.4 m, eye 1 m; the first, so what an unset
+attribute gives), B the same side low and close (135, 2.7 m, 0.55 m), C more
+from the side (120, 3 m, 0.8 m); the shot before them is "old". The
+LocalPlayer attribute `ExhaustAngle` picks one (`GarageConfig.shot`, read by
+`GarageView`); an ANGLE chip at the stage's head (tiles) or under LAYOUT
+(pins) walks them, and the panel moves the camera there at once. Seen in
+Play on the Kamri with the tiles layout's offset, lightly (the owner asked
+for light testing).
+
 **Narrowed to two, 2026-12-06.** The owner, with captures of the pins frame
 and of this one (LOOK 2/4) on their phone: "narrow it down to these 2 ... (all
 variants of that one). for both use the right hand side from this [tiles]".

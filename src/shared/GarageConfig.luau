@@ -238,6 +238,36 @@ GarageConfig.shots = {
 	-- Vik's factory pipe was hidden under its bumper (Play, 2026-10-05).
 	exhaust = { faceDeg = 195, aim = "outlets", box = { x = 0, y = 0.2, z = -1 }, distanceM = 3, eyeHeightM = 0.45 },
 } :: { [string]: Shot }
+-- EXHAUST's shot, three ways while the owner chooses (2026-12-06: "the
+-- current exhaust angle sucks, can you imrpove it to something like this
+-- from the side [a rear 3/4 of the right flank, the eye about roof high]
+-- but maybe closer etc. make a couple variations"). The LocalPlayer
+-- attribute ExhaustAngle picks one (anything else: the first); the ANGLE
+-- chip in a phone's garage walks them. `shots.exhaust` above is the angle
+-- before them, reached as "old".
+--   a  the picture's angle, closer: the rear and the right flank, the eye a
+--      metre up
+--   b  the same side, low and close: the tips fill more of the frame
+--   c  more from the side: the flank's line running back to the tips
+GarageConfig.exhaustAngles = {
+	-- 128: at 145 the rear filled it, the flank a sliver (Play, Kamri, the
+	-- tiles layout's offset, 2026-12-06).
+	a = { faceDeg = 128, aim = "outlets", box = { x = 0, y = 0.2, z = -1 }, distanceM = 3.4, eyeHeightM = 1.0 },
+	-- 135 to stay on A's side; 2.7: at 2.4 the roof was cut off.
+	b = { faceDeg = 135, aim = "outlets", box = { x = 0, y = 0.2, z = -1 }, distanceM = 2.7, eyeHeightM = 0.55 },
+	c = { faceDeg = 120, aim = "outlets", box = { x = 0, y = 0.2, z = -1 }, distanceM = 3.0, eyeHeightM = 0.8 },
+	old = GarageConfig.shots.exhaust,
+} :: { [string]: Shot }
+GarageConfig.exhaustAngleOrder = { "a", "b", "c" }
+GarageConfig.EXHAUST_ANGLE = "ExhaustAngle"
+-- A shot by key, EXHAUST's as ExhaustAngle picks.
+function GarageConfig.shot(key: string, angle: any): Shot?
+	if key == "exhaust" then
+		local pick = if type(angle) == "string" then GarageConfig.exhaustAngles[angle] else nil
+		return pick or GarageConfig.exhaustAngles[GarageConfig.exhaustAngleOrder[1]]
+	end
+	return GarageConfig.shots[key]
+end
 -- The shot with no close-up: the full framing above, the turntable turning.
 GarageConfig.FULL = "full"
 
