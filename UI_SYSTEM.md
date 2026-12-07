@@ -2955,6 +2955,8 @@ coin of the first round]".
   holding the coin, joined to the tile's dark foot), `ring` (the ringed
   tiles), `gold` (the gold chips, the coin on a dark seat), `cream` (the picked
   tab's inversion), `slant` (the cash before 2026-12-06).
+- **Picked (the same day): the pill.** "ok cash do 1": the CASH chip went; the
+  eight others stay reachable by `CashLook` alone.
 - **Seen:** the emulated phone, driving and on the store's TODAY. Not seen: a
   PC window, right to left, a real phone, the count running.
 
@@ -2970,7 +2972,7 @@ variations. change the icons also etc".
   `tile_wide` (the glass as two wide short blocks, the icon before the word),
   `tile_widepaint` (those in tile_foot's paint). A tile now has a width and a
   height (`wide`, `tall`), its inks per place (`inks`, `iconInk`).
-- **Icons on an ICONS chip** (under CASH, with tiles up; the LocalPlayer
+- **Icons on an ICONS chip** (under ROW, with tiles up; the LocalPlayer
   attribute `TileIcons`): `bag` (the bag and the car, as they were), `tag` (a
   price tag and a wrench), `cart` (a cart and a garage door), `shop` (a shop's
   awning and a steering wheel), `coins` (a coin stack and a car from the
@@ -2980,6 +2982,14 @@ variations. change the icons also etc".
 - **Seen:** the emulated phone, each look and each set, the chips tapped.
   Not seen: a real phone, the store's tabs with the new looks, a PC (no
   column there).
+- **Then (the same day): "icons and row need a lot of work. dont make the
+  icons - find already existing ones out there. present in an artifact. same
+  for the buttons on the left side menu".** 53 store and garage icons from
+  open-source sets (Lucide, Phosphor, Tabler, Material Symbols, Font Awesome
+  Free, Ionicons, Heroicons) and eight button designs drawn over a capture,
+  on the page claude.ai/artifact/A5k88Lufd7xcsiB7G5m2XR (built by a script in
+  the session's scratch folder, not kept); waiting for an icon pair and a
+  design, then the ICONS chip and the drawn sheet go.
 
 ## Don'ts
 

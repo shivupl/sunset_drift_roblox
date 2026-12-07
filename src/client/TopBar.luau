@@ -114,7 +114,6 @@ local Hover = require(script.Parent:WaitForChild("Hover"))
 local ClearUi = require(script.Parent:WaitForChild("ClearUi"))
 local KeyGuide = require(script.Parent:WaitForChild("HudLab"):WaitForChild("KeyGuide"))
 local Versions = require(script.Parent:WaitForChild("HudLab"):WaitForChild("Versions"))
-local CurrencyChip = require(script.Parent:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("CurrencyChip"))
 
 local TopBar = {}
 
@@ -722,10 +721,9 @@ local wallet: Frame? = nil
 local walletWidth = 0
 local chip: TextButton? = nil
 local chipWord: TextLabel? = nil
--- Under it, the CASH chip (the cash's looks, CurrencyChip.LOOKS) and the
--- ICONS chip (the tiles' icons, ICON_SETS), while the owner chooses.
-local cashChip: TextButton? = nil
-local cashWord: TextLabel? = nil
+-- Under it, the ICONS chip (the tiles' icons, ICON_SETS), while the owner
+-- chooses. (A CASH chip walked CurrencyChip.LOOKS until the owner picked the
+-- pill, 2026-12-06: "ok cash do 1"; `CashLook` still reaches the others.)
 local iconChip: TextButton? = nil
 local iconWord: TextLabel? = nil
 local shown = true -- no garage view up
@@ -898,11 +896,6 @@ local function paint()
 		if w then
 			local at = walkIndex()
 			w.Text = if at > 0 then `{at}/{#WALK}` else `-/{#WALK}`
-		end
-		local cc, cw = cashChip, cashWord
-		if cc and cw then
-			cc.Visible = cp.Visible
-			cw.Text = `{table.find(CurrencyChip.LOOKS, CurrencyChip.current()) or 1}/{#CurrencyChip.LOOKS}`
 		end
 		local ic, iw = iconChip, iconWord
 		if ic and iw then
@@ -1588,8 +1581,8 @@ local function fit()
 		local cw, chh = math.floor(ch * CHIP.w + 0.5), math.floor(ch * CHIP.h + 0.5)
 		local kind = tileKind()
 		local aside = if kind then (tileSizes(kind :: TileKind)) + TILE.chipGap else 0
-		-- ROW, then CASH and ICONS under it.
-		for n, c in { cp, cashChip, iconChip } :: { TextButton? } do
+		-- ROW, then ICONS under it.
+		for n, c in { cp, iconChip } :: { TextButton? } do
 			local c2 = c :: TextButton
 			c2.Size = UDim2.fromOffset(cw, chh)
 			c2.Position = UDim2.fromOffset(CHIP.x + aside, columnTop + (n - 1) * (chh + CHIP.drop))
@@ -1770,12 +1763,6 @@ function TopBar.start(a: Actions)
 	chip, chipWord = lookChip("RowLook", "ROW", function()
 		player:SetAttribute(LOOK_ATTRIBUTE, WALK[walkIndex() % #WALK + 1])
 	end)
-	-- CASH: every screen's cash redraws itself (CurrencyChip, `follow`).
-	cashChip, cashWord = lookChip("CashLook", "CASH", function()
-		local looks = CurrencyChip.LOOKS
-		local at = table.find(looks, CurrencyChip.current()) or 1
-		player:SetAttribute(CurrencyChip.ATTRIBUTE, looks[at % #looks + 1])
-	end)
 	-- ICONS: the tiles' icons.
 	iconChip, iconWord = lookChip("TileIcons", "ICONS", function()
 		local id = iconSet().id
@@ -1788,7 +1775,6 @@ function TopBar.start(a: Actions)
 		player:SetAttribute(ICONS_ATTRIBUTE, ICON_SETS[at % #ICON_SETS + 1].id)
 	end)
 	player:GetAttributeChangedSignal(ICONS_ATTRIBUTE):Connect(fit)
-	player:GetAttributeChangedSignal(CurrencyChip.ATTRIBUTE):Connect(paint)
 	player:GetAttributeChangedSignal(LOOK_ATTRIBUTE):Connect(fit)
 	-- The cash comes and goes with the HUD and the menus.
 	pg.ChildAdded:Connect(scheduleRefit)

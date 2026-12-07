@@ -1,6 +1,8 @@
 --!strict
--- The cash: the coin and the number. Its looks (LOOKS, in the CASH chip's
--- order; the LocalPlayer attribute `CashLook` names one, unset the first):
+-- The cash: the coin and the number. Its looks (LOOKS; the LocalPlayer
+-- attribute `CashLook` names one, unset the first, the pill: the owner's pick
+-- of the nine, 2026-12-06, "ok cash do 1", and the CASH chip that walked them
+-- went):
 -- "pill"  (the owner, 2026-12-06, of the coin rounds: "lets do something like
 --         this [coin2_A_pill] but with the better looking gold coin like this
 --         [round one's struck coin]"): a dark pill with round ends, the coin
