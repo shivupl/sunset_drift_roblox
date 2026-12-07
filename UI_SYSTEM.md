@@ -2993,11 +2993,29 @@ variations. change the icons also etc".
 - **Icons picked (2026-12-07): "store - s21 , garage - g5".** Ionicons'
   `storefront` and Phosphor's filled `car` (both MIT), in
   `assets/generated/ui/toprow/final/place_icons.png` (rbxassetid
-  80812076184503; `PLACES` in `TopBar`), on every look, the desktop's row
+  131602547593398; `PLACES` in `TopBar`), on every look, the desktop's row
   too. The ICONS chip, the `TileIcons` attribute and the drawn sheet are gone.
   Seen on the emulated phone: tile_foot, tile_glass, tile_wide and the
-  "finished" row. The button design (B1 to B8 on the page) is still to pick;
+  "finished" row. The button design (B1 to B36 on the page) is still to pick;
   the ROW chip stays until then.
+- **The wrench (the same day): "add a button with this icon also ... that
+  takes you straight to customize garage with the current car you're
+  driving".** A third place, `customize`, up only while driving: it calls
+  `GarageView.visit()`, the car menu's CUSTOMIZE route, so the car is parked,
+  the garage opens on it, and BACK seats you in it again. The icon is Font
+  Awesome Free's `wrench` (CC BY 4.0: **it needs a line in the game's
+  credits**). On a PC's row it is the icon alone after GARAGE.
+- **Three in line, so smaller and without words** ("make sure the csutomize
+  tool button is in line with the other buttons"; "slightly smaller and also
+  some without text"). NATL starts 124 px under the column's top on the
+  emulated phone; three 52 px tiles need 168. Square tiles are now 38 px
+  (`TILE.small`), the icon alone, each taking taps 46 x 43; three measure 124.
+  The wide looks keep their words. The LocalPlayer attribute `TileWords`
+  (true) brings the 52 px tiles with words back. The store's pop-outs start
+  4 px under the column (10 before), to stay off the steering pad.
+  Seen on the emulated phone: tile_foot, tile_discs, tile_line,
+  tile_widepaint; the wrench tapped, and BACK. Not seen: a pop-out under the
+  three, a PC window, a real phone.
 
 ## Don'ts
 

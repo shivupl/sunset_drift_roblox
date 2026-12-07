@@ -64,7 +64,9 @@ local K = {
 	-- Screen pixels kept under the top row's left column (TopBar.columnFoot:
 	-- STORE and GARAGE as tiles at this edge, 2026-11-22), which the block
 	-- would otherwise slide in behind.
-	columnClear = 10,
+	-- 10 until the column held three (the wrench, 2026-12-07): 4 keeps the
+	-- block off the steering pad.
+	columnClear = 4,
 }
 
 local PASS_ATTRIBUTE: { [string]: string } = { double = "PassDouble", vip = "PassVip" }

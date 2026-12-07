@@ -188,6 +188,11 @@ TopBar.start({
 	garage = function()
 		SpawnMenu.toggleTab("cars")
 	end,
+	-- Straight to the garage with the car being driven, as CUSTOMIZE in the
+	-- car menu goes; LEAVE puts you back in it.
+	customize = function()
+		GarageView.visit()
+	end,
 	-- The same pulse as E: the car controller sends ExitCar on its next step.
 	exit = function()
 		Input.pulse("exit")

@@ -120,6 +120,8 @@ local TopBar = {}
 export type Actions = {
 	store: () -> (),
 	garage: () -> (),
+	-- The wrench: to the garage with the car being driven.
+	customize: () -> (),
 	exit: () -> (),
 	view: () -> (),
 	style: () -> (),
@@ -144,11 +146,15 @@ local ROW_ICONS = "rbxassetid://136971088146220"
 -- (assets/generated/ui/toprow/final/place_icons.png, its SVGs in src/).
 -- `size`: the cell as a share of a tile's side (the drawings fill 0.89 of
 -- its width; the shop is taller than the car, so it stands a little smaller).
-local PLACE_ICONS = "rbxassetid://80812076184503"
+local PLACE_ICONS = "rbxassetid://131602547593398"
 local PLACE_CELL = 256
 local PLACES: { [string]: { cell: number, size: number } } = {
 	store = { cell = 0, size = 0.6 },
 	garage = { cell = 1, size = 0.64 },
+	-- The wrench (the owner, 2026-12-07: "add a button with this icon also ...
+	-- that takes you straight to customize garage with the current car you're
+	-- driving"): Font Awesome Free's, CC BY 4.0, which asks for a credit.
+	customize = { cell = 2, size = 0.56 },
 }
 local ICON_CELL = 128
 
@@ -165,6 +171,8 @@ type Spec = { id: string, label: string, icon: number, sheet: string, page: stri
 local SPECS: { Spec } = {
 	{ id = "store", label = "STORE", icon = 3, sheet = GARAGE_ICONS, page = "store", driving = false, words = true, group = "place" },
 	{ id = "garage", label = "GARAGE", icon = 0, sheet = ICONS, page = "cars", driving = false, words = true, key = "M", group = "place" },
+	-- The wrench, under GARAGE (after it on the row, no word), while driving.
+	{ id = "customize", label = "CUSTOMIZE", icon = 2, sheet = PLACE_ICONS, driving = true, words = false, group = "place" },
 	{ id = "settings", label = "SETTINGS", icon = 4, sheet = ICONS, page = "settings", driving = false, words = false, group = "tool" },
 	-- The driving view (the owner, 2026-11-12: "with a camera icon also for
 	-- views"; it was off the phone's row since 2026-10-13).
@@ -181,7 +189,7 @@ local SPECS: { Spec } = {
 	-- The older HUD versions' finishes (up()).
 	{ id = "style", label = "STYLE", icon = 3, sheet = ICONS, driving = true, words = false, key = "U", group = "tool" },
 }
-local SETTINGS_SPEC = SPECS[3]
+local SETTINGS_SPEC = SPECS[4]
 
 -- The row's looks. `icons`: a place wears its icon before its word.
 -- `wash`: the places whose block is painted with their two colours and not
@@ -244,6 +252,7 @@ export type Look = {
 	wallet: boolean?,
 }
 local LOOK_ATTRIBUTE = "TopRow"
+local WORDS_ATTRIBUTE = "TileWords"
 -- The looks the ROW chip walks, in turn: the owner's two of 2026-11-23, then
 -- the other left columns ("sorry put the other left column layouts also").
 -- The first is what an unset TopRow draws. The four row looks are off it.
@@ -290,6 +299,7 @@ local WASH: { [string]: { Color3 } } = {
 	garage = { Color3.fromRGB(196, 92, 112), Color3.fromRGB(110, 72, 150) },
 }
 local FOOT: { [string]: Color3 } = {
+	customize = Color3.fromRGB(72, 132, 230),
 	store = Theme.color.accent,
 	garage = Color3.fromRGB(140, 100, 230),
 }
@@ -364,11 +374,22 @@ local CHIP = { w = 1.45, h = 0.9, label = 0.23, word = 0.36, x = 12, drop = 6 }
 -- the two; `chipGap`: from the column to the ROW chip, which stands beside
 -- it. `cream`: the icons and the words (sampled: 250 226 192). The icons
 -- are PLACES'. `wideIcon`, `widePad`: a wide tile's icon and the room
--- before it, shares of its height.
+-- before it, shares of its height. `small`: a square tile's side since the
+-- wrench made them three (the owner, 2026-12-07: "slightly smaller and also
+-- some without text", then "make sure the csutomize tool button is in line
+-- with the other buttons"): the icon alone, three in the 124 px between the
+-- top bar and NATL on the emulated phone (three of 52 need 168). `lone`:
+-- its icon's size over a worded tile's. `reach`: how
+-- far past its far edge a small tile still takes a tap, px; above and below
+-- it takes half the gap. The LocalPlayer attribute `TileWords` (true) brings
+-- the 52 px tiles with their words back; the third then stands over NATL.
 local TILE = {
 	pill = 44,
 	side = 52,
-	gap = 6,
+	small = 38,
+	reach = 8,
+	lone = 1.12,
+	gap = 5,
 	chipGap = 8,
 	cream = Color3.fromRGB(250, 228, 196),
 	wideIcon = 0.62,
@@ -419,6 +440,7 @@ local TILES: { [TileKind]: Tile } = {
 		fill = {
 			store = { Color3.fromRGB(252, 147, 30), Color3.fromRGB(186, 65, 134) },
 			garage = { Color3.fromRGB(223, 96, 85), Color3.fromRGB(122, 92, 255) },
+			customize = { Color3.fromRGB(128, 88, 226), Color3.fromRGB(44, 128, 214) },
 		},
 		turn = { store = 40, garage = 45 },
 		alpha = 0,
@@ -442,12 +464,14 @@ local TILES: { [TileKind]: Tile } = {
 		fill = {
 			store = { Color3.fromRGB(114, 85, 54), Color3.fromRGB(92, 44, 38) },
 			garage = { Color3.fromRGB(88, 52, 54), Color3.fromRGB(60, 28, 100) },
+			customize = { Color3.fromRGB(58, 40, 92), Color3.fromRGB(26, 44, 92) },
 		},
 		turn = { store = 90, garage = 90 },
 		alpha = 0.04,
 		rim = {
 			store = { Color3.fromRGB(238, 188, 126), Color3.fromRGB(216, 144, 114) },
 			garage = { Color3.fromRGB(228, 165, 148), Color3.fromRGB(166, 112, 160) },
+			customize = { Color3.fromRGB(176, 150, 226), Color3.fromRGB(104, 146, 214) },
 		},
 		band = 0,
 		bandColor = Color3.new(),
@@ -463,6 +487,7 @@ local TILES: { [TileKind]: Tile } = {
 		fill = {
 			store = { Color3.fromRGB(255, 147, 50), Color3.fromRGB(191, 88, 98) },
 			garage = { Color3.fromRGB(214, 119, 95), Color3.fromRGB(142, 80, 198) },
+			customize = { Color3.fromRGB(150, 92, 200), Color3.fromRGB(64, 110, 206) },
 		},
 		turn = { store = 60, garage = 60 },
 		alpha = 0,
@@ -615,7 +640,7 @@ local TILES: { [TileKind]: Tile } = {
 	-- The glass, wide and short: the icon before the word, as the row's own
 	-- blocks have them.
 	wide = {
-		wide = 1.75,
+		wide = 1.9,
 		tall = 0.66,
 		ink = Theme.color.text,
 		radius = 7,
@@ -638,7 +663,7 @@ local TILES: { [TileKind]: Tile } = {
 	},
 	-- Those wide blocks in tile_foot's paint and hairline.
 	widepaint = {
-		wide = 1.75,
+		wide = 1.9,
 		tall = 0.66,
 		ink = TILE.cream,
 		radius = 7,
@@ -646,6 +671,7 @@ local TILES: { [TileKind]: Tile } = {
 		fill = {
 			store = { Color3.fromRGB(252, 147, 30), Color3.fromRGB(186, 65, 134) },
 			garage = { Color3.fromRGB(223, 96, 85), Color3.fromRGB(122, 92, 255) },
+			customize = { Color3.fromRGB(128, 88, 226), Color3.fromRGB(44, 128, 214) },
 		},
 		turn = { store = 20, garage = 20 },
 		alpha = 0,
@@ -772,11 +798,16 @@ local function rowLook(): Look
 	return look
 end
 
+-- Whether this kind stands as small squares, the icon alone (TILE.small).
+local function smallTiles(kind: TileKind): boolean
+	return TILES[kind].wide == nil and player:GetAttribute(WORDS_ATTRIBUTE) ~= true
+end
+
 -- A tile's width, the gap between two and its height, at this pill.
 local function tileSizes(kind: TileKind): (number, number, number)
 	local k = ch / TILE.pill
 	local t = TILES[kind]
-	local side = (t.side or TILE.side) * k
+	local side = (if smallTiles(kind) then TILE.small else t.side or TILE.side) * k
 	return math.floor(side * (t.wide or 1) + 0.5), math.floor(TILE.gap * k + 0.5), math.floor(side * (t.tall or 1) + 0.5)
 end
 
@@ -1104,10 +1135,10 @@ local function slantTab(parent: Frame, spec: Spec, order: number, fn: () -> (), 
 		label = t
 		width += wordWidth(spec.label, wordSize)
 	else
-		local i = iconOf(inner, spec, aloneSize)
+		local i = if PLACES[spec.id] then placeIcon(inner, spec.id, math.floor(aloneSize * 0.8 + 0.5)) else iconOf(inner, spec, aloneSize)
 		i.ZIndex = 2
 		icon = i
-		width += aloneSize
+		width += i.Size.X.Offset
 	end
 	local keyCap: KeyGuide.Cap? = nil
 	local key = keyFor(spec)
@@ -1226,31 +1257,38 @@ end
 local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), kind: TileKind): Button
 	local t = TILES[kind]
 	local k = ch / TILE.pill
-	local width, _, side = tileSizes(kind)
+	local width, tileGap, side = tileSizes(kind)
+	local alone = smallTiles(kind)
+	-- What a kind does not give the wrench is GARAGE's.
+	local paintId = if t.fill[spec.id] then spec.id else "garage"
 	local edge = t.edge * k
 	local inset = math.ceil(edge)
-	local radius = math.max(math.floor(t.radius * k + 0.5) - inset, 1)
+	local round = if kind == "disc" then side / 2 else t.radius * k
+	local radius = math.max(math.floor(round + 0.5) - inset, 1)
 	local b = Instance.new("TextButton")
 	b.Name = spec.label
 	b.LayoutOrder = order
 	b.AutoButtonColor = false
 	b.Text = ""
 	b.BackgroundTransparency = 1
-	b.Size = UDim2.fromOffset(width, side)
+	-- The button is taller than its tile by the gap, so two meet between.
+	local above = math.floor(tileGap / 2)
+	b.Size = UDim2.fromOffset(width + (if alone then TILE.reach else 0), side + tileGap)
 	local face = Kit.frame(b, "Face", Color3.new(1, 1, 1), t.alpha)
-	face.Position = UDim2.fromOffset(inset, inset)
-	face.Size = UDim2.new(1, -2 * inset, 1, -2 * inset)
+	face.Position = UDim2.fromOffset(inset, above + inset)
+	face.Size = UDim2.fromOffset(width - 2 * inset, side - 2 * inset)
 	Kit.corner(face, radius)
-	local fill = t.fill[spec.id]
+	local fill = t.fill[paintId]
 	local paintOn = Instance.new("UIGradient")
 	paintOn.Color = ColorSequence.new(fill[1], fill[2])
-	paintOn.Rotation = t.turn[spec.id]
+	paintOn.Rotation = t.turn[paintId] or t.turn.garage
 	paintOn.Parent = face
 	local rim: UIStroke? = nil
 	if edge > 0 then
 		local st = Kit.stroke(face, Color3.new(1, 1, 1), edge, 0)
+		local rimOf = t.rim[paintId] or t.rim.garage
 		local rimPaint = Instance.new("UIGradient")
-		rimPaint.Color = ColorSequence.new(t.rim[spec.id][1], t.rim[spec.id][2])
+		rimPaint.Color = ColorSequence.new(rimOf[1], rimOf[2])
 		rimPaint.Rotation = 90
 		rimPaint.Parent = st
 		rim = st
@@ -1259,7 +1297,7 @@ local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), k
 	-- the paint (a second block over its own top corners; a frame does not
 	-- clip its children to its corners).
 	local band: { Frame } = {}
-	if t.band > 0 then
+	if t.band > 0 and not alone then
 		local bh = math.max(math.floor(t.band * k + 0.5), 2 * radius + 1)
 		local foot = Kit.frame(face, "Foot", t.bandColor, 0)
 		foot.AnchorPoint = Vector2.new(0, 1)
@@ -1282,23 +1320,26 @@ local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), k
 		table.insert(band, f)
 	end
 	local share = PLACES[spec.id].size
-	local ink = (t.inks and t.inks[spec.id]) or t.ink
+	local ink = (t.inks and t.inks[paintId]) or t.ink
 	local wide = t.wide ~= nil
 	-- A wide tile's icon is a share of its height; a square's, of its side.
-	local size = if wide then math.floor(side * TILE.wideIcon * share / 0.6 + 0.5) else math.floor(side * share + 0.5)
+	local size = if wide then math.floor(side * TILE.wideIcon * share / 0.6 + 0.5) else math.floor(side * share * (if alone then TILE.lone else 1) + 0.5)
 	local icon = placeIcon(face, spec.id, size)
-	if wide then
+	if alone then
+		icon.AnchorPoint = Vector2.new(0.5, 0.5)
+		icon.Position = UDim2.fromScale(0.5, 0.5)
+	elseif wide then
 		local x = math.floor(side * TILE.widePad + 0.5)
 		icon.AnchorPoint = Vector2.new(0, 0.5)
 		icon.Position = UDim2.new(0, x - inset, 0, math.floor(side / 2 + 0.5) - inset)
 	else
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
-		icon.Position = UDim2.new(0.5, 0, 0, math.floor(side * t.iconAt[spec.id] + 0.5) - inset)
+		icon.Position = UDim2.new(0.5, 0, 0, math.floor(side * (t.iconAt[spec.id] or t.iconAt.store) + 0.5) - inset)
 	end
 	icon.ImageColor3 = t.iconInk or ink
 	icon.ZIndex = 2
 	local label: TextLabel? = nil
-	if t.word > 0 then
+	if t.word > 0 and not alone then
 		local l = Make.text(face, "Label", spec.label, Theme.type.label, ink)
 		l.TextSize = math.max(8, math.floor(t.word * k + 0.5))
 		l.TextTruncate = Enum.TextTruncate.None
@@ -1395,6 +1436,7 @@ local function rebuild()
 	local fns: { [string]: () -> () } = {
 		store = a.store,
 		garage = a.garage,
+		customize = a.customize,
 		settings = a.settings,
 		exit = a.exit,
 		view = a.view,
@@ -1405,8 +1447,8 @@ local function rebuild()
 	local tiles = tileKind()
 	local list = columnList
 	if list and tiles then
-		local _, tileGap = tileSizes(tiles :: TileKind)
-		list.Padding = UDim.new(0, tileGap)
+		-- The gap is in each button (tileTab).
+		list.Padding = UDim.new(0, 0)
 	end
 	if wal then
 		wal.Size = UDim2.fromOffset(0, h)
@@ -1523,14 +1565,23 @@ local function fit()
 	columnTop = bar.Min.Y + bar.Height + CHIP.drop
 	local col = column
 	if col then
-		col.Position = UDim2.fromOffset(CHIP.x, columnTop)
+		local kind = tileKind()
+		local tileGap = 0
+		if kind then
+			local _, between = tileSizes(kind :: TileKind)
+			tileGap = between
+		end
+		col.Position = UDim2.fromOffset(CHIP.x, columnTop - math.floor(tileGap / 2))
 	end
 	-- The ROW chip: there too, or beside the column when the tiles are up.
 	local cp = chip
 	if cp then
 		local cw, chh = math.floor(ch * CHIP.w + 0.5), math.floor(ch * CHIP.h + 0.5)
 		local kind = tileKind()
-		local aside = if kind then (tileSizes(kind :: TileKind)) + TILE.chipGap else 0
+		local aside = 0
+		if kind then
+			aside = (tileSizes(kind :: TileKind)) + TILE.reach + TILE.chipGap
+		end
 		cp.Size = UDim2.fromOffset(cw, chh)
 		cp.Position = UDim2.fromOffset(CHIP.x + aside, columnTop)
 		for _, d in cp:GetChildren() do
@@ -1606,8 +1657,8 @@ function TopBar.columnFoot(): number?
 		return nil
 	end
 	local _, gap, side = tileSizes(kind :: TileKind)
-	-- One tile where STORE stands beside the cash.
-	local n = if TopBar.look().wallet then 1 else 2
+	-- One less where STORE stands beside the cash; the wrench while driving.
+	local n = (if TopBar.look().wallet then 1 else 2) + (if driving then 1 else 0)
 	return g.AbsolutePosition.Y + columnTop + n * side + (n - 1) * gap
 end
 
@@ -1710,6 +1761,7 @@ function TopBar.start(a: Actions)
 		player:SetAttribute(LOOK_ATTRIBUTE, WALK[walkIndex() % #WALK + 1])
 	end)
 	player:GetAttributeChangedSignal(LOOK_ATTRIBUTE):Connect(fit)
+	player:GetAttributeChangedSignal(WORDS_ATTRIBUTE):Connect(fit)
 	-- The cash comes and goes with the HUD and the menus.
 	pg.ChildAdded:Connect(scheduleRefit)
 	pg.ChildRemoved:Connect(scheduleRefit)
