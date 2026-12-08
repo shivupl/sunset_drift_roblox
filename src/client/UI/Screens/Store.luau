@@ -29,6 +29,7 @@
 -- and the talk with the server (through the store's pages) and hands them
 -- here through `ctx`; this draws them and hands taps back. Mirrored in a
 -- right-to-left language.
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -96,22 +97,24 @@ Store.STRIP.peek = false
 Store.PAGE = { phone = 0.86, pc = 1 }
 -- The sizes a phone's VARY button walks (the owner, 2026-12-08: "just keep
 -- the exact same layout but make it smaller, can add a vary button for me to
--- use"): the page's, and the header's with it or left as it is. The cash
--- keeps its size, as on every menu. The LocalPlayer attribute `StoreSize` is
--- the place in this list (unset: the first); the last is the store as it was.
--- The button and the list go once the owner has picked.
-type Size = { page: number, top: number }
-Store.SIZES = {
-	{ page = 0.76, top = 0.86 },
-	{ page = 0.76, top = 1 },
-	{ page = 0.68, top = 0.8 },
-	{ page = 0.68, top = 1 },
-	{ page = 0.6, top = 0.75 },
-	{ page = Store.PAGE.phone, top = 1 },
-} :: { Size }
+-- use", then "keep the buttons with the menu as well"): on a phone BACK and
+-- the tabs stand on the page (JOIN), as wide as it, and the two are sized as
+-- one piece; "make it a toggle button attatched or detached": the second
+-- button, the attribute `StoreDetached`, puts them back in the top row, sized
+-- with the page all the same. The cash keeps its size and corner, as on every menu. The
+-- LocalPlayer attribute `StoreSize` is the place in this list (unset: the
+-- first). The buttons and the list go once the owner has picked.
+Store.SIZES = { 0.76, 0.7, 0.64, 0.58, Store.PAGE.phone }
+-- The buttons and the page as one piece, in the middle of the screen.
+-- `gap`: between the two, at Store.PAGE.phone; `top`: the nearest it comes
+-- to the top bar's foot, clear of Roblox's buttons and the cash. Reference
+-- pixels.
+local JOIN = { gap = 2, top = 8 }
 local SIZE_ATTRIBUTE = "StoreSize"
--- The VARY button: the screen's bottom left corner, reference pixels.
-local VARY = { margin = 12, width = 132, height = 44 }
+local DETACHED_ATTRIBUTE = "StoreDetached"
+-- The two buttons, one over the other in the screen's bottom left corner,
+-- reference pixels.
+local VARY = { margin = 12, width = 116, height = 44, gap = 6 }
 -- A finger's drag on the strip, real pixels but for the last two. `claim`:
 -- how far before the drag is taken for a sideways one (or given up as an
 -- up-and-down one, a page's own cards scrolling); `lean`: how many times
@@ -266,88 +269,96 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	----------------------------------------------------------------
 	-- The header.
 	----------------------------------------------------------------
-	local header = Make.frame(root, "Header")
-	-- Placed by its middle, so a smaller one (Store.SIZES) stays level with
-	-- Roblox's buttons and the cash.
-	header.AnchorPoint = Vector2.new(0, 0.5)
-	header.Position = UDim2.fromOffset(headX, headY + headerH / 2)
-	header.Size = UDim2.fromOffset(headW, headerH)
-	-- Over a page that paints the whole screen (TODAY's scene), as the cash is.
-	header.ZIndex = 5
-	Make.solid(header)
-	local lean = Make.lean(headerH)
-	-- Neighbouring blocks' leaning edges nest, a hairline of the scene
-	-- between them.
-	local nest = lean - 3
-	local titleW = math.floor(frameW * FRAME.title + 0.5)
-	local titleX = math.floor(titleW * FRAME.titleX)
-	if onRow then
-		-- As wide as its word needs at the tabs' size, and no Arabic beside
-		-- it on a phone: the row is short there, and the tabs' words read
-		-- before the title's second language does.
-		local word = Loc.both(Chrome.shownKey("store.title"))
-		titleX = lean + 24
-		titleW = titleX + math.ceil(utf8.len(word) :: number * ROW.em * headerH * ROW.title) + lean + 12
-	end
-	-- The title's block is the way back out (Chrome: the same on every
-	-- screen).
-	local titleBlock = Chrome.title(header, {
-		key = "store.title",
-		height = headerH,
-		width = titleW,
-		titleX = titleX,
-		size = if onRow then ROW.title else nil,
-		arabic = not (onRow and touch),
-		crisp = true,
-		rtl = rtl,
-		onBack = function()
-			if not ctx.busy() then
-				ctx.act.leave()
-			end
-		end,
-	})
-	titleBlock.Position = UDim2.fromOffset(if rtl then headW - titleW else 0, 0)
+	-- `headW`: how wide. A phone has two, one showing: in the top row, and on
+	-- its page (Store.SIZES).
+	local function heading(headW: number): (Frame, TabBar.Bar)
+		local header = Make.frame(root, "Header")
+		header.Position = UDim2.fromOffset(headX, headY)
+		header.Size = UDim2.fromOffset(headW, headerH)
+		-- Over a page that paints the whole screen (TODAY's scene), as the cash is.
+		header.ZIndex = 5
+		Make.solid(header)
+		local lean = Make.lean(headerH)
+		-- Neighbouring blocks' leaning edges nest, a hairline of the scene
+		-- between them.
+		local nest = lean - 3
+		local titleW = math.floor(frameW * FRAME.title + 0.5)
+		local titleX = math.floor(titleW * FRAME.titleX)
+		if onRow then
+			-- As wide as its word needs at the tabs' size, and no Arabic beside
+			-- it on a phone: the row is short there, and the tabs' words read
+			-- before the title's second language does.
+			local word = Loc.both(Chrome.shownKey("store.title"))
+			titleX = lean + 24
+			titleW = titleX + math.ceil(utf8.len(word) :: number * ROW.em * headerH * ROW.title) + lean + 12
+		end
+		-- The title's block is the way back out (Chrome: the same on every
+		-- screen).
+		local titleBlock = Chrome.title(header, {
+			key = "store.title",
+			height = headerH,
+			width = titleW,
+			titleX = titleX,
+			size = if onRow then ROW.title else nil,
+			arabic = not (onRow and touch),
+			crisp = true,
+			rtl = rtl,
+			onBack = function()
+				if not ctx.busy() then
+					ctx.act.leave()
+				end
+			end,
+		})
+		titleBlock.Position = UDim2.fromOffset(if rtl then headW - titleW else 0, 0)
 
-	-- The tabs as the top row's look has them (TopBar.tabColors, read as the
-	-- screen is built): joined with their leaning edges nested, as they
-	-- were, with or without a line of sunset under each, or apart, each its
-	-- own painted block with a gap before it.
-	local tabKind, tabFeet, tabWash = TopBar.tabColors()
-	local tabGap = if tabKind == "apart" then -ROW.apart else nest
-	-- The tabs share what the title leaves, so the row ends on the panel's
-	-- edge (or where the cash's room starts).
-	local count = math.max(#ctx.tabs, 1)
-	local tabW = math.floor((headW - titleW + count * tabGap) / count)
-	-- Their words: the header's size, or what the longest fits its tab at.
-	local longest = 1
-	for _, t in ctx.tabs do
-		longest = math.max(longest, utf8.len(Loc.t("store.tab." .. t.id, nil, t.label)) :: number)
+		-- The tabs as the top row's look has them (TopBar.tabColors, read as the
+		-- screen is built): joined with their leaning edges nested, as they
+		-- were, with or without a line of sunset under each, or apart, each its
+		-- own painted block with a gap before it.
+		local tabKind, tabFeet, tabWash = TopBar.tabColors()
+		local tabGap = if tabKind == "apart" then -ROW.apart else nest
+		-- The tabs share what the title leaves, so the row ends on the panel's
+		-- edge (or where the cash's room starts).
+		local count = math.max(#ctx.tabs, 1)
+		local tabW = math.floor((headW - titleW + count * tabGap) / count)
+		-- Their words: the header's size, or what the longest fits its tab at.
+		local longest = 1
+		for _, t in ctx.tabs do
+			longest = math.max(longest, utf8.len(Loc.t("store.tab." .. t.id, nil, t.label)) :: number)
+		end
+		local tabSize = math.min(math.floor(headerH * ROW.tab), math.floor((tabW - 2 * lean - 6) / (longest * ROW.em)))
+		local tabs = TabBar.new(header, {
+			vertical = false,
+			slant = true,
+			width = tabW,
+			height = headerH,
+			gap = -tabGap,
+			feet = if tabKind == "feet" then tabFeet else nil,
+			washes = if tabKind == "apart" then tabWash else nil,
+			style = { font = Theme.type.title.font, size = if onRow then tabSize else math.floor(headerH * 0.46) },
+			rtl = rtl,
+			onPick = function(id: string)
+				if not ctx.busy() then
+					ctx.act.tab(id)
+				end
+			end,
+		})
+		tabs.root.Name = "Tabs"
+		local tabDefs: { TabBar.Tab } = {}
+		for _, t in ctx.tabs do
+			table.insert(tabDefs, { id = t.id, label = Loc.t("store.tab." .. t.id, nil, t.label) })
+		end
+		tabs.set(tabDefs)
+		local tabsW = tabs.root.Size.X.Offset
+		tabs.root.Position = UDim2.fromOffset(if rtl then 0 else headW - tabsW, 0)
+		return header, tabs
 	end
-	local tabSize = math.min(math.floor(headerH * ROW.tab), math.floor((tabW - 2 * lean - 6) / (longest * ROW.em)))
-	local tabs = TabBar.new(header, {
-		vertical = false,
-		slant = true,
-		width = tabW,
-		height = headerH,
-		gap = -tabGap,
-		feet = if tabKind == "feet" then tabFeet else nil,
-		washes = if tabKind == "apart" then tabWash else nil,
-		style = { font = Theme.type.title.font, size = if onRow then tabSize else math.floor(headerH * 0.46) },
-		rtl = rtl,
-		onPick = function(id: string)
-			if not ctx.busy() then
-				ctx.act.tab(id)
-			end
-		end,
-	})
-	tabs.root.Name = "Tabs"
-	local tabDefs: { TabBar.Tab } = {}
-	for _, t in ctx.tabs do
-		table.insert(tabDefs, { id = t.id, label = Loc.t("store.tab." .. t.id, nil, t.label) })
+	local header, tabs = heading(headW)
+	local joined: Frame? = nil
+	local joinedTabs: TabBar.Bar? = nil
+	if touch and rowMiddle then
+		joined, joinedTabs = heading(math.floor(frameW * Store.PAGE.phone))
 	end
-	tabs.set(tabDefs)
-	local tabsW = tabs.root.Size.X.Offset
-	tabs.root.Position = UDim2.fromOffset(if rtl then 0 else headW - tabsW, 0)
 
 	-- The cash: the screen's top corner, level with Roblox's own buttons
 	-- (Chrome). The menu's gui starts under the top bar, so that is above
@@ -802,6 +813,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- one sideways track.
 	----------------------------------------------------------------
 	local page = if touch then Store.PAGE.phone else Store.PAGE.pc
+	local held: Frame? = nil
 	local pageScale: UIScale? = nil
 	local function pages(name: string): Frame
 		local f = Make.frame(root, name)
@@ -810,7 +822,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		f.Size = UDim2.fromOffset(frameW, panelH)
 		local sc = Make.scale(f)
 		sc.Scale = page
-		pageScale = sc
+		held, pageScale = f, sc
 		return f
 	end
 	local sections: { [string]: Section } = {}
@@ -1024,34 +1036,39 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local h = pages("Page")
 		single = section(h, ctx)
 	end
-	if touch then
+	local pageBox, pageSize = held, pageScale
+	if joined and pageBox and pageSize then
 		local player = Players.LocalPlayer
 		local headScale = Make.scale(header)
-		local vary = Instance.new("TextButton")
-		vary.Name = "Vary"
-		vary.AnchorPoint = Vector2.new(0, 1)
-		vary.Position = UDim2.fromOffset(VARY.margin, room.Y - VARY.margin)
-		vary.Size = UDim2.fromOffset(VARY.width, VARY.height)
-		vary.BackgroundColor3 = BLOCK
-		vary.BackgroundTransparency = BLOCK_ALPHA
-		vary.BorderSizePixel = 0
-		vary.FontFace = Theme.type.label.font
-		vary.TextSize = 16
-		vary.TextColor3 = Theme.color.text
-		vary.ZIndex = 30
-		Make.corner(vary, Theme.radius.md)
-		vary.Parent = root
+		local joinScale = Make.scale(joined)
+		local function button(name: string, row: number): TextButton
+			local b = Instance.new("TextButton")
+			b.Name = name
+			b.AnchorPoint = Vector2.new(0, 1)
+			b.Position = UDim2.fromOffset(VARY.margin, room.Y - VARY.margin - row * (VARY.height + VARY.gap))
+			b.Size = UDim2.fromOffset(VARY.width, VARY.height)
+			b.BackgroundColor3 = BLOCK
+			b.BackgroundTransparency = BLOCK_ALPHA
+			b.BorderSizePixel = 0
+			b.FontFace = Theme.type.label.font
+			b.TextSize = 16
+			b.TextColor3 = Theme.color.text
+			b.ZIndex = 30
+			Make.corner(b, Theme.radius.md)
+			b.Parent = root
+			return b
+		end
+		local vary = button("Vary", 0)
+		local attach = button("Attach", 1)
 		-- A word that fits itself to its box stops at a set size
 		-- (UITextSizeConstraint), which a UIScale does not touch: the cap
-		-- goes down with the size, counted from the store as it was (the
-		-- last of Store.SIZES), so every word keeps its share.
-		local was = Store.SIZES[#Store.SIZES]
+		-- goes down with the size, counted from Store.PAGE, the size
+		-- they were drawn for, so every word keeps its share.
 		local caps: { [UITextSizeConstraint]: number } = {}
 		local function shrink(c: UITextSizeConstraint)
 			local base = caps[c] or c.MaxTextSize
 			caps[c] = base
-			local k = if c:IsDescendantOf(header) then headScale.Scale / was.top else page / was.page
-			c.MaxTextSize = math.max(math.floor(base * k + 0.5), c.MinTextSize)
+			c.MaxTextSize = math.max(math.floor(base * page / Store.PAGE.phone + 0.5), c.MinTextSize)
 		end
 		local function watch(o: Instance)
 			for _, d in o:GetDescendants() do
@@ -1077,13 +1094,26 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		end
 		local function size()
 			local n = at()
-			local pick = Store.SIZES[n]
-			page = pick.page
-			headScale.Scale = pick.top
-			local sc = pageScale
-			if sc then
-				sc.Scale = page
-			end
+			page = Store.SIZES[n]
+			local k = page / Store.PAGE.phone
+			headScale.Scale = k
+			pageSize.Scale = page
+			joinScale.Scale = k
+			local apart = player:GetAttribute(DETACHED_ATTRIBUTE) == true
+			header.Visible = apart
+			joined.Visible = not apart
+			attach.Text = if apart then "DETACHED" else "ATTACHED"
+			local x = frameX + math.floor(frameW / 2)
+			local headH, gap, pageH = headerH * k, JOIN.gap * k, panelH * page
+			-- Level with Roblox's buttons and the cash at any size.
+			header.AnchorPoint = Vector2.new(0, 0.5)
+			header.Position = UDim2.fromOffset(headX, headY + math.floor(headerH / 2))
+			-- The screen's middle: this gui starts under the top bar.
+			local middle = (room.Y - GuiService:GetGuiInset().Y / s) / 2
+			local top = math.max(middle - (headH + gap + pageH) / 2, JOIN.top)
+			joined.AnchorPoint = Vector2.new(0.5, 0.5)
+			joined.Position = UDim2.fromOffset(x, math.floor(top + headH / 2))
+			pageBox.Position = UDim2.fromOffset(x, if apart then panelY + math.floor(panelH / 2) else math.floor(top + headH + gap + pageH / 2))
 			for c in caps do
 				shrink(c)
 			end
@@ -1091,19 +1121,24 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		end
 		size()
 		watch(header)
-		local held = pageScale and pageScale.Parent
-		if held then
-			watch(held)
-		end
+		watch(joined)
+		watch(pageBox)
 		vary.Activated:Connect(function()
 			if not ctx.busy() then
 				player:SetAttribute(SIZE_ATTRIBUTE, at() % #Store.SIZES + 1)
 			end
 		end)
-		local wire = player:GetAttributeChangedSignal(SIZE_ATTRIBUTE):Connect(size)
-		root.Destroying:Once(function()
-			wire:Disconnect()
+		attach.Activated:Connect(function()
+			if not ctx.busy() then
+				player:SetAttribute(DETACHED_ATTRIBUTE, player:GetAttribute(DETACHED_ATTRIBUTE) ~= true)
+			end
 		end)
+		for _, name in { SIZE_ATTRIBUTE, DETACHED_ATTRIBUTE } do
+			local wire = player:GetAttributeChangedSignal(name):Connect(size)
+			root.Destroying:Once(function()
+				wire:Disconnect()
+			end)
+		end
 	end
 	-- The page in view.
 	local function now(): Section?
@@ -1130,6 +1165,9 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 
 	local function refresh()
 		tabs.pick(ctx.tab())
+		if joinedTabs then
+			joinedTabs.pick(ctx.tab())
+		end
 		local one = single
 		if one then
 			one.refresh()
@@ -1149,6 +1187,10 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			return
 		end
 		Motion.arrive(header, Vector2.new(0, -Theme.slide))
+		if joined then
+			-- With its page.
+			Motion.arrive(joined, Vector2.new(0, Theme.slide))
+		end
 		Motion.arrive(cash.root, Vector2.new(0, -Theme.slide))
 		if one then
 			one.settle(false)
