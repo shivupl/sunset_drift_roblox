@@ -15,9 +15,12 @@ local TilePaint = require(script.Parent:WaitForChild("TilePaint"))
 
 local TileRaised = {}
 
--- `look`: "raised" one colour each, "fade" two. `word`: nil, no word. `wide`:
--- the icon before the word.
-export type Options = { id: string, look: string, red: boolean, x: number, y: number, width: number, side: number, word: string?, wordSize: number, wide: boolean, glass: boolean }
+-- `look`: "raised" one colour each, "fade" two. `word`: nil, no word.
+-- `layout`: the icon over the word ("under"), before it, the two in the
+-- button's middle ("beside"), or large, faint and cut off by the button's far
+-- end ("behind"). `iconScale`: 1 unless given.
+export type Layout = "under" | "beside" | "behind"
+export type Options = { id: string, look: string, red: boolean, x: number, y: number, width: number, side: number, word: string?, wordSize: number, layout: Layout, iconScale: number?, glass: boolean }
 export type Tile = { icon: ImageLabel, shade: (off: boolean) -> () }
 
 local SHEET = "rbxassetid://123188611438397"
@@ -29,9 +32,16 @@ local ICON_ROW, CAST_ROW = 1, 2
 -- The drawings' own units: a button is 120, a cell 160 round it.
 local UNIT, SPAN, LEFT, TOP = 120, 160, 20, 16
 local DRAWN = 58 -- an icon
+local FOOT = 109 -- where the face ends and its lip starts
 local DOWN = 6 -- how far the face goes
 local AT = { icon = 45, word = 88, alone = 55 } -- their middles; `alone`: no word under the icon
 local ALONE_SCALE = 1.15
+-- Each drawing's width, as a share of DRAWN.
+local ACROSS: { [string]: number } = { store = 1, garage = 1.1, customize = 0.98, exit = 0.92 }
+local BESIDE = 0.15 -- the room between the icon and its word, as a share of the height
+-- "behind": the icon, its middle from the far end and from the top, where the
+-- word starts; `round`: the corners that cut it off.
+local BEHIND = { icon = 112, right = 46, top = 62, word = 26, alpha = 0.5, round = 26 }
 local GLASS, OFF = 0.35, 0.5
 -- Where a look's two colours lie across a cell, in units from its middle
 -- along the way they run: "raised" has its light only at the top.
@@ -49,16 +59,42 @@ local function cell(parent: GuiObject, name: string, column: number, row: number
 	return i
 end
 
+-- `icon` and `label` side by side with their middle on the middle of
+-- `parent`, `y` down it. `across`: the icon's drawing; `gap`: between them.
+-- The icon moves about its own place (TileMoves), so the two stand in a frame
+-- that is as wide as they are.
+function TileRaised.pair(parent: GuiObject, icon: GuiObject, label: TextLabel, across: number, gap: number, y: number)
+	local pair = Kit.frame(parent, "Pair")
+	pair.AnchorPoint = Vector2.new(0.5, 0.5)
+	pair.Position = UDim2.new(0.5, 0, 0, y)
+	pair.ZIndex = 2
+	icon.AnchorPoint = Vector2.new(0.5, 0.5)
+	icon.Position = UDim2.new(0, math.round(across / 2), 0.5, 0)
+	icon.Parent = pair
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.AnchorPoint = Vector2.new(0, 0.5)
+	label.Position = UDim2.new(0, math.round(across + gap), 0.5, 0)
+	label.Size = UDim2.fromOffset(parent.Size.X.Offset, label.TextSize + 4)
+	label.Parent = pair
+	-- The word's width is known once its font is in.
+	local function fit()
+		pair.Size = UDim2.fromOffset(math.round(across + gap + label.TextBounds.X), label.TextSize + 4)
+	end
+	label:GetPropertyChangedSignal("TextBounds"):Connect(fit)
+	fit()
+end
+
 function TileRaised.build(b: GuiButton, o: Options): Tile
 	local k = o.side / UNIT
 	local at = table.find(ORDER, o.id) or 1
 	local from, to, lipColor, main = TilePaint.raised(o.id, o.look, o.red and o.id == "exit")
 	local ink = TilePaint.ink(main) or Color3.new(1, 1, 1)
+	local out = math.round(LEFT * k) -- the same at both ends, so they match
 	local function layer(parent: GuiObject, name: string, column: number): ImageLabel
 		local i = cell(parent, name, column, 0)
-		i.Position = UDim2.fromOffset(math.round(-LEFT * k), math.round(-TOP * k))
-		i.Size = UDim2.fromOffset(math.round(o.width + 2 * LEFT * k), math.round(SPAN * k))
-		if o.wide then
+		i.Position = UDim2.fromOffset(-out, math.round(-TOP * k))
+		i.Size = UDim2.fromOffset(o.width + 2 * out, math.round(SPAN * k))
+		if o.width ~= o.side then
 			-- Its middle drawn out, its corners kept.
 			i.ScaleType = Enum.ScaleType.Slice
 			i.SliceCenter = Rect.new(CELL / 2 - 1, CELL / 2 - 1, CELL / 2 + 1, CELL / 2 + 1)
@@ -73,7 +109,7 @@ function TileRaised.build(b: GuiButton, o: Options): Tile
 	local lip = layer(face, "Lip", LIP)
 	lip.ImageColor3 = lipColor
 	local top = Kit.frame(face, "Top")
-	top.Size = UDim2.fromScale(1, 1)
+	top.Size = UDim2.fromOffset(o.width, o.side)
 	top.ZIndex = 2
 	local lid = layer(top, "Lid", FACE)
 	local run = RUN[o.look]
@@ -89,16 +125,35 @@ function TileRaised.build(b: GuiButton, o: Options): Tile
 	})
 	paint.Parent = lid
 	local shine = layer(top, "Shine", SHINE)
+	local behind = o.layout == "behind"
+	local holder: GuiObject = top
+	local cutIn = math.ceil((LEFT + 2) * k - out + 0.5) -- inside the face's light edge
+	if behind then
+		-- A plain frame cuts off nothing that is turned, as the wrench is.
+		local cut = Instance.new("CanvasGroup")
+		cut.Name = "Cut"
+		cut.BackgroundTransparency = 1
+		cut.Position = UDim2.fromOffset(cutIn, cutIn)
+		cut.Size = UDim2.fromOffset(o.width - 2 * cutIn, math.floor((TOP + FOOT) * k) - math.round(TOP * k) - cutIn)
+		cut.ZIndex = shine.ZIndex
+		Kit.corner(cut, math.round(BEHIND.round * k))
+		cut.Parent = top
+		shine.ZIndex += 1
+		holder = cut
+	end
 	-- The icon is its shadow with the drawing over it: they move as one.
-	local icon = cell(top, "Icon", at - 1, CAST_ROW)
+	local icon = cell(holder, "Icon", at - 1, CAST_ROW)
 	local drawing = cell(icon, "Drawing", at - 1, ICON_ROW)
 	drawing.ImageColor3 = ink
 	drawing.Size = UDim2.fromScale(1, 1)
-	local scale = if o.wide or not o.word then ALONE_SCALE else 1
+	local alone = o.layout == "beside" or not o.word
+	local scale = (if behind then BEHIND.icon / DRAWN elseif alone then ALONE_SCALE else 1) * (o.iconScale or 1)
 	local drawn = DRAWN * k * scale
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
 	icon.Size = UDim2.fromOffset(math.round(SPAN * k * scale), math.round(SPAN * k * scale))
-	icon.Position = UDim2.fromOffset(if o.wide then math.round(o.side * 0.55) else math.round(o.width / 2), math.round((if o.wide or not o.word then AT.alone else AT.icon) * k))
+	icon.Position = if behind
+		then UDim2.new(1, cutIn - math.round(BEHIND.right * k), 0, math.round(BEHIND.top * k) - cutIn)
+		else UDim2.fromOffset(math.round(o.width / 2), math.round((if alone then AT.alone else AT.icon) * k))
 	icon.ZIndex = 2
 	icon:SetAttribute("Drawn", drawn) -- TileMoves' measure: the cell is bigger than its drawing
 	local label: TextLabel? = nil
@@ -107,17 +162,15 @@ function TileRaised.build(b: GuiButton, o: Options): Tile
 		l.FontFace = Font.new(l.FontFace.Family, Enum.FontWeight.ExtraBold, l.FontFace.Style)
 		l.TextSize = o.wordSize
 		l.TextTruncate = Enum.TextTruncate.None
-		l.ZIndex = 2
+		l.ZIndex = 3
 		l.AnchorPoint = Vector2.new(0, 0.5)
-		if o.wide then
-			local x = math.round(o.side * 0.55 + drawn / 2 + o.side * 0.16)
-			l.TextXAlignment = Enum.TextXAlignment.Left
-			l.Position = UDim2.fromOffset(x, math.round(AT.alone * k))
-			l.Size = UDim2.new(1, -x, 0, o.wordSize + 4)
+		if o.layout == "beside" then
+			TileRaised.pair(top, icon, l, drawn * (ACROSS[o.id] or 1), o.side * BESIDE, math.round(AT.alone * k))
 		else
-			l.TextXAlignment = Enum.TextXAlignment.Center
-			l.Position = UDim2.fromOffset(0, math.round(AT.word * k))
-			l.Size = UDim2.new(1, 0, 0, o.wordSize + 4)
+			local x = if behind then math.round(BEHIND.word * k) else 0
+			l.TextXAlignment = if behind then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
+			l.Position = UDim2.fromOffset(x, math.round((if behind then AT.alone else AT.word) * k))
+			l.Size = UDim2.new(1, -x, 0, o.wordSize + 4)
 		end
 		label = l
 	end
@@ -139,8 +192,8 @@ function TileRaised.build(b: GuiButton, o: Options): Tile
 		for _, i in { shadow, lip, lid, shine } do
 			i.ImageTransparency = ground
 		end
-		icon.ImageTransparency = if off then 0.45 else 0
-		drawing.ImageTransparency = icon.ImageTransparency
+		icon.ImageTransparency = if behind then 1 elseif off then 0.45 else 0
+		drawing.ImageTransparency = if behind then (if off then 0.75 else BEHIND.alpha) elseif off then 0.45 else 0
 		if label then
 			label.TextTransparency = if off then 0.45 else 0
 		end

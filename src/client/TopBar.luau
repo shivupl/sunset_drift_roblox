@@ -315,6 +315,8 @@ export type TileKind =
 	| "dusk_small"
 	| "dusk_big"
 	| "dusk_wide"
+	| "dusk_behind"
+	| "dusk_under"
 	| "dusk_rail"
 export type Look = {
 	id: string,
@@ -520,6 +522,7 @@ type Tile = {
 	barColors: { [string]: Color3 }?,
 	wide: number?,
 	tall: number?,
+	behind: boolean?,
 	line: boolean?,
 	radius: number,
 	edge: number,
@@ -1215,8 +1218,19 @@ TILES.dusk_big = from(function(t: Tile)
 end)
 -- The icon before the word.
 TILES.dusk_wide = from(function(t: Tile)
-	t.wide, t.tall, t.gap, t.word = 80 / 42, 34 / 42, 5, 11
+	t.wide, t.tall, t.gap, t.word = 80 / 42, 34 / 42, 5, 13
 end)
+-- Those with the word first and the icon large and faint at the far end.
+TILES.dusk_behind = from(function(t: Tile)
+	t.wide, t.tall, t.gap, t.word, t.behind = 80 / 42, 34 / 42, 5, 15, true
+end)
+-- The three under STORE's bar (STORE_BAR).
+TILES.dusk_under = from(function(t: Tile)
+	t.side, t.tall, t.gap, t.word = 52, 41 / 52, 5, 11
+end)
+-- STORE as wide as the three under it: its height, its word, its icon over a
+-- wide tile's.
+local STORE_BAR = { tall = 34, word = 16, icon = 1.1 }
 local PANEL = { radius = 13, alpha = 0.14, line = 0.55, inset = 9, fill = { Color3.fromRGB(38, 30, 46), Color3.fromRGB(20, 16, 28) } }
 
 -- The left menu's shapes. `kind`: the tile drawn (none: the look's own);
@@ -1231,12 +1245,14 @@ local PANEL = { radius = 13, alpha = 0.14, line = 0.55, inset = 9, fill = { Colo
 --   GRID: grid        two by two
 --         side        the line on foot; the car's two stand up beside it
 --         small, big  the grid's size
---         wide        the icon before the word
+--         wide        the icon before the word, the two in the middle
+--         bigicon     the word, then the icon large and faint, cut off
+--         storetop    STORE as a bar over the other three (`bar`)
 -- And by the attribute alone, passed over by the owner the same day: block
 -- and mini (the grid as one panel, with words and without), icons, round.
 local SHAPE_ATTRIBUTE = "TopMenu"
 local SHAPE_DEFAULT = "grid"
-type Shape = { kind: TileKind?, across: number, down: boolean?, panel: boolean?, rowExit: boolean? }
+type Shape = { kind: TileKind?, across: number, down: boolean?, panel: boolean?, rowExit: boolean?, bar: boolean? }
 local SHAPES: { [string]: Shape } = {
 	line = { across = 1, rowExit = true },
 	line_icons = { kind = "dusk_icons", across = 1, rowExit = true },
@@ -1248,6 +1264,8 @@ local SHAPES: { [string]: Shape } = {
 	small = { kind = "dusk_small", across = 2 },
 	big = { kind = "dusk_big", across = 2 },
 	wide = { kind = "dusk_wide", across = 2 },
+	bigicon = { kind = "dusk_behind", across = 2 },
+	storetop = { kind = "dusk_under", across = 3, bar = true },
 	block = { kind = "dusk_block", across = 2, panel = true },
 	icons = { kind = "dusk_icons", across = 2 },
 	mini = { kind = "dusk_mini", across = 2, panel = true },
@@ -1606,6 +1624,8 @@ local function cellAt(slot: number): (number, number)
 	local shape = SHAPES[shapeId()]
 	if shape.down then
 		return slot // 2, slot % 2
+	elseif shape.bar then
+		return math.max(slot - 1, 0), math.min(slot, 1)
 	end
 	return slot % shape.across, slot // shape.across
 end
@@ -1647,6 +1667,32 @@ local function tileSizes(kind: TileKind): (number, number, number)
 	local t = TILES[kind]
 	local side = (if smallTiles(kind) then t.small or TILE.small else t.side or TILE.side) * k
 	return math.floor(side * (t.wide or 1) + 0.5), math.floor((t.gap or TILE.gap) * k + 0.5), math.floor(side * (t.tall or 1) + 0.5)
+end
+
+-- The left menu's tile `slot`: where it stands in the menu and its size, px,
+-- the gap round it not in it.
+local function tileRect(kind: TileKind, slot: number): (number, number, number, number)
+	local width, gap, side = tileSizes(kind)
+	local c, r = cellAt(slot)
+	if SHAPES[shapeId()].bar then
+		local tall = math.floor(STORE_BAR.tall * ch / TILE.pill + 0.5)
+		if slot == 0 then
+			return 0, 0, 3 * width + 2 * gap, tall
+		end
+		return c * (width + gap), tall + gap, width, side
+	end
+	return c * (width + gap), r * (side + gap), width, side
+end
+
+-- The left menu's width and height now, px.
+local function menuSpan(kind: TileKind): (number, number)
+	local n = (if TopBar.look().wallet then 1 else 2) + (if driving then (if exitInMenu() then 2 else 1) else 0)
+	local across, down = 0, 0
+	for slot = 0, n - 1 do
+		local x, y, w, t = tileRect(kind, slot)
+		across, down = math.max(across, x + w), math.max(down, y + t)
+	end
+	return across, down
 end
 
 -- Runs `fn` when the look changes (SunsetHud's score, the store's tabs).
@@ -2123,7 +2169,10 @@ end
 local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), kind: TileKind, slot: number): Button
 	local t = TILES[kind]
 	local k = ch / TILE.pill
-	local width, tileGap, side = tileSizes(kind)
+	local _, tileGap = tileSizes(kind)
+	local left, over, width, side = tileRect(kind, slot)
+	local bar = SHAPES[shapeId()].bar == true and slot == 0
+	local wordSize = math.max(8, math.floor((if bar then STORE_BAR.word else t.word) * k + 0.5))
 	local alone = smallTiles(kind)
 	-- What a kind does not give the wrench is GARAGE's.
 	local paintId = if t.fill[spec.id] and not (spec.id == "store" and player:GetAttribute(PLAIN_ATTRIBUTE) == true) then spec.id else "garage"
@@ -2147,10 +2196,9 @@ local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), k
 	b.BackgroundTransparency = 1
 	-- The button is bigger than its tile by the gap, so two meet between.
 	local before = math.floor(tileGap / 2)
-	local col, line = cellAt(slot)
 	local reach = if alone and SHAPES[shapeId()].across == 1 then TILE.reach else 0
 	b.Size = UDim2.fromOffset(width + tileGap + reach, side + tileGap)
-	b.Position = UDim2.fromOffset(col * (width + tileGap), line * (side + tileGap))
+	b.Position = UDim2.fromOffset(left, over)
 	b.ZIndex = 2
 	if lively.raised then
 		-- Inside its cell where the shape is one joined block.
@@ -2164,8 +2212,9 @@ local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), k
 			width = width - 2 * pad,
 			side = side - 2 * pad,
 			word = if alone then nil else spec.short or spec.label,
-			wordSize = math.max(8, math.floor(t.word * k + 0.5)),
-			wide = t.wide ~= nil,
+			wordSize = wordSize,
+			layout = if t.behind then "behind" elseif bar or t.wide then "beside" else "under",
+			iconScale = if bar then STORE_BAR.icon else nil,
 			glass = player:GetAttribute(GLASS_ATTRIBUTE) == true,
 		})
 		moveOnPress(b, spec.id, raised.icon)
@@ -2257,7 +2306,7 @@ local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), k
 	local chosenInk = if dusk and not red then TilePaint.ink(if lively.fill and lively.ink then TilePaint.main(spec.id) else nil) else nil
 	local ink = if red then EXIT_RED.ink elseif chosenInk then chosenInk elseif lively.ink then lively.ink else (t.inks and t.inks[paintId]) or t.ink
 	local baseIconInk = if red then EXIT_RED.ink else (t.iconInks and t.iconInks[paintId]) or t.iconInk or ink
-	local wide = t.wide ~= nil
+	local wide = t.wide ~= nil or bar
 	-- A wide tile's icon is a share of its height; a square's, of its side.
 	local iconMul = if alone then t.lone or TILE.lone else t.iconScale or 1
 	local size = if wide then math.floor(side * TILE.wideIcon * share / 0.6 + 0.5) else math.floor(math.min(width, side) * share * iconMul + 0.5)
@@ -2314,10 +2363,24 @@ local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), k
 		local style = if t.upright then Theme.type.small else Theme.type.label
 		local wordInk = if scheme and isPaintedScheme and t.band == 0 then scheme.ink else ink
 		local l = Make.text(face, "Label", wordText, style, wordInk)
-		l.TextSize = math.max(8, math.floor(t.word * k + 0.5))
+		l.TextSize = wordSize
 		l.TextTruncate = Enum.TextTruncate.None
 		l.ZIndex = 2
-		if wide then
+		if dusk and t.behind then
+			-- A flat tile cuts nothing off, so its large icon stands inside it.
+			local big = math.floor(side * 0.86 + 0.5)
+			icon.Size = UDim2.fromOffset(big, big)
+			icon.AnchorPoint = Vector2.new(0.5, 0.5)
+			icon.Position = UDim2.new(1, -math.floor(side * 0.52 + 0.5), 0.5, 0)
+			local x = math.floor(side * 0.22 + 0.5)
+			l.TextXAlignment = Enum.TextXAlignment.Left
+			l.AnchorPoint = Vector2.new(0, 0.5)
+			l.Size = UDim2.new(1, -x, 0, l.TextSize + 4)
+			l.Position = UDim2.new(0, x, 0.5, 0)
+			l.ZIndex = 3
+		elseif dusk and wide then
+			TileRaised.pair(face, icon, l, size, side * 0.12, math.floor(side / 2 + 0.5) - inset)
+		elseif wide then
 			-- After the icon, in the room left to the tile's far end.
 			local x = math.floor(side * TILE.widePad + 0.5) + size + math.floor(side * 0.14 + 0.5)
 			l.TextXAlignment = Enum.TextXAlignment.Left
@@ -2346,7 +2409,7 @@ local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), k
 		for _, item in band do
 			item.frame.BackgroundTransparency = if off then math.max(item.alpha, 0.55) else item.alpha
 		end
-		icon.ImageTransparency = if off then 0.45 else 0
+		icon.ImageTransparency = if dusk and t.behind then (if off then 0.75 else 0.5) elseif off then 0.45 else 0
 		if dotHalo then
 			dotHalo.BackgroundTransparency = if off then 0.8 else 0.55
 		end
@@ -2564,14 +2627,14 @@ local function placeColumn()
 	local x, y = CHIP.x + TILE.right, bar.Min.Y + bar.Height + CHIP.drop + (if kind then TILE.down else 0)
 	local half = 0
 	if kind then
-		local width, between, side = tileSizes(kind :: TileKind)
+		local _, between = tileSizes(kind :: TileKind)
 		half = math.floor(between / 2)
 		local by = player:GetAttribute(NUDGE_ATTRIBUTE)
 		if typeof(by) == "Vector2" then
-			local cols, rows = menuSize()
+			local across, down = menuSpan(kind :: TileKind)
 			local screen = g.AbsoluteSize
-			x = math.clamp(x + by.X, 0, math.max(screen.X - cols * (width + between), 0))
-			y = math.clamp(y + by.Y, 0, math.max(screen.Y - rows * (side + between), 0))
+			x = math.clamp(x + by.X, 0, math.max(screen.X - across - between, 0))
+			y = math.clamp(y + by.Y, 0, math.max(screen.Y - down - between, 0))
 		end
 	end
 	columnTop = y
@@ -2673,9 +2736,8 @@ function TopBar.columnFoot(): number?
 	if not g or not g.Enabled or ClearUi.on() or openPage ~= nil or busy or not kind then
 		return nil
 	end
-	local _, gap, side = tileSizes(kind :: TileKind)
-	local _, rows = menuSize()
-	return g.AbsolutePosition.Y + columnTop + rows * side + (rows - 1) * gap
+	local _, down = menuSpan(kind :: TileKind)
+	return g.AbsolutePosition.Y + columnTop + down
 end
 
 -- Room the row keeps clear before the cash, px (SunsetHud: the drift
@@ -2804,8 +2866,8 @@ function TopBar.start(a: Actions)
 		end, 0, lit, 1.5), arrow(">", 1)
 	end
 	-- LINE's five, then GRID's.
-	local shapes = { "line", "line_icons", "rail", "across", "strip", "grid", "side", "small", "big", "wide" }
-	local back, named, on = stepper({ "LINE", "ICONS", "BAR", "ACROSS", "STRIP", "GRID", "SIDE", "SMALL", "BIG", "WIDE" }, function()
+	local shapes = { "line", "line_icons", "rail", "across", "strip", "grid", "side", "small", "big", "wide", "bigicon", "storetop" }
+	local back, named, on = stepper({ "LINE", "ICONS", "BAR", "ACROSS", "STRIP", "GRID", "SIDE", "SMALL", "BIG", "WIDE", "BIG ICON", "STORE TOP" }, function()
 		return table.find(shapes, shapeId()) or 1
 	end, function(i: number)
 		player:SetAttribute(SHAPE_ATTRIBUTE, shapes[i])

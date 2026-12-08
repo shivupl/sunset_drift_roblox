@@ -3053,7 +3053,8 @@ variations. change the icons also etc".
   99863629109786). A PC's row still says EXIT in words.
   Then "still thinking between line and grid, make some more options of just
   those 2": `TopMenu` (SHAPES in `TopBar`) line / line_icons / rail / across /
-  strip and grid (default) / side / small / big / wide, with `ExitRed`,
+  strip and grid (default) / side / small / big / wide (then bigicon and
+  storetop, below), with `ExitRed`,
   `TileGlass` and `StorePlain` over any of them. The three that stand down the
   side keep EXIT on the row: four would stand over NATL. `TopBarSwitch`'s
   three rows under the cash pick them (`HudScoreHideSwitch` hides them); once
@@ -3089,6 +3090,16 @@ variations. change the icons also etc".
   ICONS, which button, 32 swatches) and LAYOUT (shape, RED EXIT, GLASS, the
   arrows: 3 px a tap, held they go on). In Studio each change is printed as a
   `[Menu]` line, since attributes go when Play stops.
+  Then "wide in grid is growing on me make some more variants": twelve on the
+  same page, and of them "add this" (Big icon, Store on top) "also correct the
+  spacing with the one in game right now". `TopMenu` bigicon: the word, then
+  its icon at 50%, 1.7 times a wide tile's, cut off by the button's far end (a
+  CanvasGroup, as a plain frame does not cut what is turned); the flat looks
+  keep it whole. storetop: STORE as a 166 x 34 px bar over CARS, TUNE and EXIT
+  at 52 x 41 (`STORE_BAR`, `tileRect`); on foot CARS stands alone under it.
+  wide: the word 13 px (11 before) and the icon with it in the button's middle
+  (`TileRaised.pair`). Left and right of them, px: STORE 10 and 17 before, 11
+  and 11 now; EXIT 10 and 26, 17 and 17.
 - **Three designs picked to try (the same day): "ok implement these ones in
   game", B25, B26 and B11.** The ROW chip walks only these: `tile_painted`
   (the default: 36 px squares, 10 round, 6 apart, the sunset paint, no edge,
