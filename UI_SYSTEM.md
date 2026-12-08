@@ -3165,20 +3165,15 @@ variations. change the icons also etc".
 
 ## The store's page size and the upper buttons (2026-12-08)
 
-The owner: "reduce the store page size overall". On a phone each store page
-is drawn as before and scaled to 86% in the middle of the room under the
-header (`Store.PAGE.phone`; a PC's is 1); the header and the cash kept their
-size, and a swipe divides by the same scale.
-
-Then, the same day: "just keep the exact same layout but make it smaller, can
-add a vary button for me to use". VARY, at a phone's bottom left in the store,
-walks `Store.SIZES` (the LocalPlayer attribute `StoreSize`, 1 to 5; unset, 1):
-76, 70, 64, 58 and 86%. After a first try with BACK and the tabs left up in
-the top row, "keep the buttons with the menu as well": on a phone they stand
-on the page, as wide as it, and the two are sized as one piece in the middle
-of the screen (`JOIN`); "make it a toggle button attatched or detached": the
-button over VARY (`StoreDetached`) puts them back in the top row. The cash keeps its size and corner. Awaiting the
-pick; the buttons and the list go then.
+The owner: "reduce the store page size overall", "keep the exact same layout
+but make it smaller", "keep the buttons with the menu as well". Five sizes and
+an attached / detached switch were tried in the game; picked: "vary 1 attached
+is a good size just needs to be moved down a little kind of centered below the
+bar". So on a phone each store page is drawn as before and scaled to 76%
+(`Store.PAGE.phone`; a PC's is 1), BACK and the tabs stand on it, as wide as it
+and sized with it (`JOIN`), and the two are one piece in the middle of the room
+under the top bar. The cash keeps its size and corner. A swipe divides by the
+same scale. The test buttons, `StoreSize` and `StoreDetached` are gone.
 
 The same message asked for new upper buttons for the store, the garage, the
 cars and the settings, drawn in HTML over the game's own captures: ten

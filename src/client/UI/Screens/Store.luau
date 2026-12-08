@@ -29,7 +29,6 @@
 -- and the talk with the server (through the store's pages) and hands them
 -- here through `ctx`; this draws them and hands taps back. Mirrored in a
 -- right-to-left language.
-local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -91,30 +90,17 @@ Store.STRIP = { dim = 0.7, blur = 10, gap = 14, seconds = 0.32, glass = 0.2, vei
 -- is dragged or slides, so it comes in from the screen's edge and the page in
 -- view has the screen to itself. true brings the edges back (with `veil`).
 Store.STRIP.peek = false
--- A page's size on a phone, the header's left as it is (the owner,
--- 2026-12-08: "reduce the store page size overall"): drawn as it was and
--- scaled as one piece, in the middle of the room under the header.
-Store.PAGE = { phone = 0.86, pc = 1 }
--- The sizes a phone's VARY button walks (the owner, 2026-12-08: "just keep
--- the exact same layout but make it smaller, can add a vary button for me to
--- use", then "keep the buttons with the menu as well"): on a phone BACK and
--- the tabs stand on the page (JOIN), as wide as it, and the two are sized as
--- one piece; "make it a toggle button attatched or detached": the second
--- button, the attribute `StoreDetached`, puts them back in the top row, sized
--- with the page all the same. The cash keeps its size and corner, as on every menu. The
--- LocalPlayer attribute `StoreSize` is the place in this list (unset: the
--- first). The buttons and the list go once the owner has picked.
-Store.SIZES = { 0.76, 0.7, 0.64, 0.58, Store.PAGE.phone }
--- The buttons and the page as one piece, in the middle of the screen.
--- `gap`: between the two, at Store.PAGE.phone; `top`: the nearest it comes
--- to the top bar's foot, clear of Roblox's buttons and the cash. Reference
--- pixels.
-local JOIN = { gap = 2, top = 8 }
-local SIZE_ATTRIBUTE = "StoreSize"
-local DETACHED_ATTRIBUTE = "StoreDetached"
--- The two buttons, one over the other in the screen's bottom left corner,
+-- A page's size, its header's with it (the owner, 2026-12-08: "reduce the
+-- store page size overall", "just keep the exact same layout but make it
+-- smaller", then, of five sizes: "vary 1 attached is a good size").
+Store.PAGE = { phone = 0.76, pc = 1 }
+-- On a phone BACK and the tabs stand on the page, as wide as it ("keep the
+-- buttons with the menu as well"), and the two are one piece in the middle of
+-- the room under the top bar ("moved down a little kind of centered below the
+-- bar"). `drawn`: the page size the header and the pages' words were drawn
+-- for, so what they are scaled from; `gap`: between the two at that size,
 -- reference pixels.
-local VARY = { margin = 12, width = 116, height = 44, gap = 6 }
+local JOIN = { drawn = 0.86, gap = 2 }
 -- A finger's drag on the strip, real pixels but for the last two. `claim`:
 -- how far before the drag is taken for a sideways one (or given up as an
 -- up-and-down one, a page's own cards scrolling); `lean`: how many times
@@ -269,8 +255,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	----------------------------------------------------------------
 	-- The header.
 	----------------------------------------------------------------
-	-- `headW`: how wide. A phone has two, one showing: in the top row, and on
-	-- its page (Store.SIZES).
+	-- `headW`: how wide: the top row's, or a phone's page's (JOIN).
 	local function heading(headW: number): (Frame, TabBar.Bar)
 		local header = Make.frame(root, "Header")
 		header.Position = UDim2.fromOffset(headX, headY)
@@ -353,12 +338,8 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		tabs.root.Position = UDim2.fromOffset(if rtl then 0 else headW - tabsW, 0)
 		return header, tabs
 	end
-	local header, tabs = heading(headW)
-	local joined: Frame? = nil
-	local joinedTabs: TabBar.Bar? = nil
-	if touch and rowMiddle then
-		joined, joinedTabs = heading(math.floor(frameW * Store.PAGE.phone))
-	end
+	local joined = touch and rowMiddle ~= nil
+	local header, tabs = heading(if joined then math.floor(frameW * JOIN.drawn) else headW)
 
 	-- The cash: the screen's top corner, level with Roblox's own buttons
 	-- (Chrome). The menu's gui starts under the top bar, so that is above
@@ -813,16 +794,12 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- one sideways track.
 	----------------------------------------------------------------
 	local page = if touch then Store.PAGE.phone else Store.PAGE.pc
-	local held: Frame? = nil
-	local pageScale: UIScale? = nil
 	local function pages(name: string): Frame
 		local f = Make.frame(root, name)
 		f.AnchorPoint = Vector2.new(0.5, 0.5)
 		f.Position = UDim2.fromOffset(frameX + math.floor(frameW / 2), panelY + math.floor(panelH / 2))
 		f.Size = UDim2.fromOffset(frameW, panelH)
-		local sc = Make.scale(f)
-		sc.Scale = page
-		held, pageScale = f, sc
+		Make.scale(f).Scale = page
 		return f
 	end
 	local sections: { [string]: Section } = {}
@@ -833,13 +810,15 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local showPage: ((tab: string, instant: boolean?) -> ())? = nil
 	-- The one page of a store drawn a page at a time.
 	local single: Section? = nil
+	-- The track, or that page's holder.
+	local pageBox: Frame
 	if strip and of then
 		-- The track is one page wide, in the panel's place; nothing clips
 		-- it, so the next page's edge shows at the screen's side and in a
 		-- notch's strip. The rail in it carries every page, a page and a
 		-- gap apart, and slides.
 		local t = pages("Track")
-		track = t
+		track, pageBox = t, t
 		local n = #ctx.tabs
 		local step = frameW + Store.STRIP.gap
 		local rail = Make.frame(t, "Rail")
@@ -1033,110 +1012,35 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			end
 		end)
 	else
-		local h = pages("Page")
-		single = section(h, ctx)
+		pageBox = pages("Page")
+		single = section(pageBox, ctx)
 	end
-	local pageBox, pageSize = held, pageScale
-	if joined and pageBox and pageSize then
-		local player = Players.LocalPlayer
-		local headScale = Make.scale(header)
-		local joinScale = Make.scale(joined)
-		local function button(name: string, row: number): TextButton
-			local b = Instance.new("TextButton")
-			b.Name = name
-			b.AnchorPoint = Vector2.new(0, 1)
-			b.Position = UDim2.fromOffset(VARY.margin, room.Y - VARY.margin - row * (VARY.height + VARY.gap))
-			b.Size = UDim2.fromOffset(VARY.width, VARY.height)
-			b.BackgroundColor3 = BLOCK
-			b.BackgroundTransparency = BLOCK_ALPHA
-			b.BorderSizePixel = 0
-			b.FontFace = Theme.type.label.font
-			b.TextSize = 16
-			b.TextColor3 = Theme.color.text
-			b.ZIndex = 30
-			Make.corner(b, Theme.radius.md)
-			b.Parent = root
-			return b
-		end
-		local vary = button("Vary", 0)
-		local attach = button("Attach", 1)
+	if joined then
+		local k = page / JOIN.drawn
+		Make.scale(header).Scale = k
+		local x = frameX + math.floor(frameW / 2)
+		local headH, gap, pageH = headerH * k, JOIN.gap * k, panelH * page
+		local top = math.max((room.Y - headH - gap - pageH) / 2, 0)
+		header.AnchorPoint = Vector2.new(0.5, 0.5)
+		header.Position = UDim2.fromOffset(x, math.floor(top + headH / 2))
+		pageBox.Position = UDim2.fromOffset(x, math.floor(top + headH + gap + pageH / 2))
 		-- A word that fits itself to its box stops at a set size
 		-- (UITextSizeConstraint), which a UIScale does not touch: the cap
-		-- goes down with the size, counted from Store.PAGE, the size
-		-- they were drawn for, so every word keeps its share.
-		local caps: { [UITextSizeConstraint]: number } = {}
-		local function shrink(c: UITextSizeConstraint)
-			local base = caps[c] or c.MaxTextSize
-			caps[c] = base
-			c.MaxTextSize = math.max(math.floor(base * page / Store.PAGE.phone + 0.5), c.MinTextSize)
+		-- goes down with the page, so every word keeps its share.
+		local done: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+		local function shrink(d: Instance)
+			if d:IsA("UITextSizeConstraint") and not done[d] then
+				done[d] = true
+				d.MaxTextSize = math.max(math.floor(d.MaxTextSize * k + 0.5), d.MinTextSize)
+			end
 		end
-		local function watch(o: Instance)
+		for _, o in { header, pageBox } do
 			for _, d in o:GetDescendants() do
-				if d:IsA("UITextSizeConstraint") then
-					shrink(d)
-				end
+				shrink(d)
 			end
 			o.DescendantAdded:Connect(function(d: Instance)
-				if d:IsA("UITextSizeConstraint") then
-					-- Once its maker has set it.
-					task.defer(shrink, d)
-				end
-			end)
-			o.DescendantRemoving:Connect(function(d: Instance)
-				if d:IsA("UITextSizeConstraint") then
-					caps[d] = nil
-				end
-			end)
-		end
-		local function at(): number
-			local n = player:GetAttribute(SIZE_ATTRIBUTE)
-			return if type(n) == "number" and Store.SIZES[n] then n else 1
-		end
-		local function size()
-			local n = at()
-			page = Store.SIZES[n]
-			local k = page / Store.PAGE.phone
-			headScale.Scale = k
-			pageSize.Scale = page
-			joinScale.Scale = k
-			local apart = player:GetAttribute(DETACHED_ATTRIBUTE) == true
-			header.Visible = apart
-			joined.Visible = not apart
-			attach.Text = if apart then "DETACHED" else "ATTACHED"
-			local x = frameX + math.floor(frameW / 2)
-			local headH, gap, pageH = headerH * k, JOIN.gap * k, panelH * page
-			-- Level with Roblox's buttons and the cash at any size.
-			header.AnchorPoint = Vector2.new(0, 0.5)
-			header.Position = UDim2.fromOffset(headX, headY + math.floor(headerH / 2))
-			-- The screen's middle: this gui starts under the top bar.
-			local middle = (room.Y - GuiService:GetGuiInset().Y / s) / 2
-			local top = math.max(middle - (headH + gap + pageH) / 2, JOIN.top)
-			joined.AnchorPoint = Vector2.new(0.5, 0.5)
-			joined.Position = UDim2.fromOffset(x, math.floor(top + headH / 2))
-			pageBox.Position = UDim2.fromOffset(x, if apart then panelY + math.floor(panelH / 2) else math.floor(top + headH + gap + pageH / 2))
-			for c in caps do
-				shrink(c)
-			end
-			vary.Text = `VARY  {n}/{#Store.SIZES}`
-		end
-		size()
-		watch(header)
-		watch(joined)
-		watch(pageBox)
-		vary.Activated:Connect(function()
-			if not ctx.busy() then
-				player:SetAttribute(SIZE_ATTRIBUTE, at() % #Store.SIZES + 1)
-			end
-		end)
-		attach.Activated:Connect(function()
-			if not ctx.busy() then
-				player:SetAttribute(DETACHED_ATTRIBUTE, player:GetAttribute(DETACHED_ATTRIBUTE) ~= true)
-			end
-		end)
-		for _, name in { SIZE_ATTRIBUTE, DETACHED_ATTRIBUTE } do
-			local wire = player:GetAttributeChangedSignal(name):Connect(size)
-			root.Destroying:Once(function()
-				wire:Disconnect()
+				-- Once its maker has set it.
+				task.defer(shrink, d)
 			end)
 		end
 	end
@@ -1165,9 +1069,6 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 
 	local function refresh()
 		tabs.pick(ctx.tab())
-		if joinedTabs then
-			joinedTabs.pick(ctx.tab())
-		end
 		local one = single
 		if one then
 			one.refresh()
@@ -1186,11 +1087,8 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			end
 			return
 		end
-		Motion.arrive(header, Vector2.new(0, -Theme.slide))
-		if joined then
-			-- With its page.
-			Motion.arrive(joined, Vector2.new(0, Theme.slide))
-		end
+		-- With its page, or down from the top row.
+		Motion.arrive(header, Vector2.new(0, if joined then Theme.slide else -Theme.slide))
 		Motion.arrive(cash.root, Vector2.new(0, -Theme.slide))
 		if one then
 			one.settle(false)
