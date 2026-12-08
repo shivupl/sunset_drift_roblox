@@ -1,9 +1,8 @@
 --!strict
 -- The test panel for the drift score and the cash (the owner, 2026-12-08:
 -- "add the options back and create more ... put the variation panel on the
--- left though"), beside the left menu's buttons while driving: a set of the
--- two made to go together, then each by itself, then where the score stands
--- and DEMO, a drift played over and over while parked. `HudScoreHideSwitch`
+-- left though"), beside the left menu's buttons while driving: the score, the
+-- cash, then where the score stands and DEMO, a drift played over and over while parked. `HudScoreHideSwitch`
 -- hides it. This file, and SunsetHud's use of it, go once the owner has picked.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 

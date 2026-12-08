@@ -2412,14 +2412,13 @@ the pieces the owner picked off the HUD concepts on 2026-11-12, one crop each
     money counter add the options back and create more - these kind of suck.
     put the variation panel on the left though"): **a panel right of the left
     menu's buttons while driving** (`ScoreSwitch`; `HudScoreHideSwitch` hides
-    it). SET walks 11 pairs made to go together (SETS in `SunsetHud`), POINTS
-    18 scores (`HudScoreStyle`: ten new in `ScoreMore`, then the first eight),
-    CASH 15 looks (`CashLook`: six new in `CurrencyChip`), then where the score
-    stands (`HudScorePos` top / cash / below / side) and DEMO, a drift played
-    while parked. The new ones each have a shape (a second pill, a raised
-    button, a draining pill, a ring, an odometer, a number plate) instead of
-    outlined words. TWIN is the default until one is picked; then delete the
-    panel. In Studio `HudScorePreview` = true holds a still score for a
+    it). POINTS walks the eight scores (`HudScoreStyle`), CASH 15 looks
+    (`CashLook`), then where the score stands (`HudScorePos` top / below /
+    side) and DEMO, a drift played while parked. Ten more scores with shapes
+    of their own (a second pill, a ring, an odometer...) and their SETs were
+    built that day (e2dad7a) and dropped that evening: "bring back the older
+    point counters and remove the new ones u added". SPLIT is the default
+    until one is picked; then delete the panel. In Studio `HudScorePreview` = true holds a still score for a
     capture. Seen on the emulated phone; not on a PC or a real phone, nor in
     a real drift.
 - **Top row** ("top menu like this ... with a camera icon also for views"):
