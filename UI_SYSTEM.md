@@ -3233,3 +3233,9 @@ was like a pink/purple one before"). The LocalPlayer attribute `StoreFade`
 names one: unset or "orange", "pink" (TUNE's, `#F8609A` to `#A545D6`), "gold",
 "sunset", "violet", "rose", "plum", "indigo", "amber". A test button at the
 store's lower left walks them on a phone, until the owner picks.
+
+**Height** (the owner, 2026-12-09: "let me adjust height myself"): over that
+button, ▲ and ▼ move a phone's store up and down (hold to keep going), the
+number between them how far it stands above the middle, in reference pixels
+(the LocalPlayer attribute `StoreHeight`). They go once the owner says the
+number, which then goes into `Store.luau`'s JOIN.
