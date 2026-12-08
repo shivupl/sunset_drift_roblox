@@ -3178,3 +3178,29 @@ designs, A to J, on https://claude.ai/artifact/GXUqBPGh7wjtoh5KdZU2Zs
 Settings' CONTROLS and AUDIO drew their rows at the panel's foot, mostly cut
 off: the panel's list stacked its `WarmBounce` glow as a first row. A panel's
 rows now sit in a frame of their own (`rowsIn`).
+
+## The raised orange on the menus (2026-12-08)
+
+The owner: "do some work on cohesion and asthetics ... the color scheeme we
+were going for in the shop and the left side menu buttons ... just a light
+polish". Four looks over eleven screens are on the page linked above. Picked:
+**B, raised**, for the starter cars, the first plate, the driving HUD, MY CARS
+and the garage ("but make the button not slanted", of the garage's BUY). The
+store, the dealership, Settings and the buy sheet were not picked and keep
+their flat orange.
+
+- **The main button** (`Button`'s `raised`, `Theme.raised`): the left menu's
+  fade (#FFA858 to #FF3D54), its lip and white words. CUSTOMIZE is the same in
+  white. The face stands `Theme.raisedLift` (4) over the button's box, so a
+  button centred in a bar goes half that lower. Off, the face fades where it
+  stands and the lip goes.
+- **Corners**: slanted blocks on those screens are `Make.art.round` (a sixth
+  of their height; `Make.slant`'s `round`, `Make.shape`), panes and car cards
+  `Make.card`. The HUD's gear tile too.
+- **The garage's panel** is straight, so BUY and SHOP PLATES are
+  (`Button.straight`).
+- **BACK** (`Chrome.title`) is one block on MY CARS, the garage and the
+  dealership: rounder, its word 0.48 of its height, no Arabic. The store's
+  stays `crisp` beside its crisp tabs.
+- **The top row's discs** are the menus' dusk (`Theme.color.block`), not black.
+- MY CARS' ribbon look has no gold line under the top row; its band fades out.

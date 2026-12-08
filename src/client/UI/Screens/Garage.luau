@@ -3842,6 +3842,7 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 		width = innerW,
 		height = subH,
 		style = Theme.type.label,
+		straight = true,
 		onActivated = function()
 			if not ctx.busy() then
 				ctx.act.extra()
@@ -3858,9 +3859,14 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 		text = "",
 		kind = "primary",
 		width = actionW,
-		height = m.footH,
+		-- Its face stands over its box: the two fill the foot.
+		height = m.footH - Theme.raisedLift,
 		style = { font = Theme.type.button.font, size = m.actionSize },
 		sound = "",
+		-- "make the button not slanted" (the owner, 2026-12-08): the panel it
+		-- stands in is straight.
+		straight = true,
+		raised = true,
 		onActivated = function()
 			if not ctx.busy() then
 				ctx.act.action()
@@ -3868,7 +3874,7 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 		end,
 	})
 	action.root.Name = "Action"
-	action.root.Position = UDim2.fromOffset(panelW - m.pad - actionW, footY)
+	action.root.Position = UDim2.fromOffset(panelW - m.pad - actionW, footY + Theme.raisedLift)
 	local wordW = if stacked then math.floor(innerW * CARDS.nameShare) else innerW - actionW - 6
 	local footName = Make.text(panel, "Showing", "", Theme.type.label)
 	footName.Size = UDim2.fromOffset(wordW - 2, 16)
@@ -5014,7 +5020,7 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		carBlock.AutomaticSize = Enum.AutomaticSize.X
 		carBlock.Size = UDim2.fromOffset(0, rowH)
 		Make.solid(carBlock)
-		local carBack = Make.slant(carBlock, "Back", rowH, Theme.color.block, Theme.alpha.block)
+		local carBack = Make.slant(carBlock, "Back", rowH, Theme.color.block, Theme.alpha.block, true)
 		carBack.Size = UDim2.fromScale(1, 1)
 		local carRow = Make.frame(carBlock, "Row")
 		carRow.AutomaticSize = Enum.AutomaticSize.X

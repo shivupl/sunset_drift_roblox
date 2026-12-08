@@ -31,6 +31,8 @@ export type Props = {
 	rtl: boolean?,
 	-- Each tab a slanted block (horizontal only).
 	slant: boolean?,
+	-- Those blocks with rounder corners (Make.shape).
+	round: boolean?,
 	-- Slanted tabs only, each tab's in turn (the top row's looks of
 	-- 2026-11-22, TopBar.tabColors): a line of colour along each block's
 	-- foot, or each block painted with its two colours (the picked tab is
@@ -52,7 +54,7 @@ function TabBar.new(parent: Instance?, props: Props): Bar
 	local slant = props.slant == true and not props.vertical
 	local thumb: GuiObject
 	if slant then
-		thumb = Make.slant(root, "Thumb", props.height, Theme.color.text)
+		thumb = Make.slant(root, "Thumb", props.height, Theme.color.text, 0, props.round)
 		-- Over the tabs' own blocks, under their words.
 		thumb.ZIndex = 2
 	else
@@ -150,7 +152,7 @@ function TabBar.new(parent: Instance?, props: Props): Bar
 				g.Parent = k
 				back = k
 			elseif slant then
-				local k = Make.slant(root, "Back_" .. t.id, props.height, Theme.color.block, Theme.alpha.block)
+				local k = Make.slant(root, "Back_" .. t.id, props.height, Theme.color.block, Theme.alpha.block, props.round)
 				k.Size = UDim2.fromOffset(props.width, props.height)
 				back = k
 			end

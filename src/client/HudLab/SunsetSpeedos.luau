@@ -226,7 +226,7 @@ local function buildGear(holder: Frame, spec: Spec): Gear
 	local slant: ImageLabel? = nil
 	local pill: Frame? = nil
 	if spec.gearKind == "slant" then
-		local s = Make.slant(tile, "Back", 18, spec.gearColor, 0)
+		local s = Make.slant(tile, "Back", 18, spec.gearColor, 0, true)
 		s.Size = UDim2.fromScale(1, 1)
 		s.ZIndex = Z.gear
 		slant = s
@@ -271,7 +271,7 @@ local function buildGear(holder: Frame, spec: Spec): Gear
 		fit = function(h: number)
 			holder.Size = UDim2.fromOffset(math.floor(h * (if slant then 1.55 elseif pill then 1.2 else 0.86) + 0.5), h)
 			if slant then
-				slant.SliceScale = h / Make.art.slantHeight
+				Make.shape(slant, h, true)
 			end
 			local size = math.floor(h * (if bare then 1 else 0.94) + 0.5)
 			now.TextSize, was.TextSize = size, size

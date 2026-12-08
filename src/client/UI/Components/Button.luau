@@ -45,6 +45,10 @@ export type Props = {
 	-- straight panel (the garage's sheets; the owner, 2026-11-20: "but
 	-- straight not slanted").
 	straight: boolean?,
+	-- Raised as the left menu's buttons are (Theme.raised), while it is the
+	-- orange or the light kind: a face over a darker lip, `lift` px above the
+	-- button's box. Off, the face fades where it stands and the lip goes.
+	raised: boolean?,
 }
 export type Button = {
 	root: ImageButton,
@@ -134,6 +138,37 @@ function Button.new(parent: Instance, props: Props): Button
 	label.RichText = true
 	label.TextTruncate = Enum.TextTruncate.None
 	local scale = Make.scale(b)
+	-- Raised: two blocks of the button's own shape under its words. (The
+	-- button's own image cannot be the lip: its glass finish would let the
+	-- road through it.)
+	local lift = Theme.raisedLift
+	local lip: GuiObject? = nil
+	local top: GuiObject? = nil
+	local fade = Instance.new("UIGradient")
+	if props.raised then
+		local function layer(name: string, z: number, y: number): GuiObject
+			local l: GuiObject
+			if props.straight then
+				local f = Make.frame(b, name, Color3.new(1, 1, 1), 0)
+				Make.corner(f, Theme.radius.md)
+				l = f
+			else
+				local i = Make.image(b, name, b.Image)
+				i.ScaleType = Enum.ScaleType.Slice
+				i.SliceCenter = b.SliceCenter
+				i.SliceScale = b.SliceScale
+				l = i
+			end
+			l.ZIndex = z
+			l.Position = UDim2.fromOffset(0, y)
+			l.Size = UDim2.fromScale(1, 1)
+			return l
+		end
+		lip = layer("Lip", -1, 0)
+		local t = layer("Face", 0, -lift)
+		fade.Parent = t
+		top = t
+	end
 	b.Parent = parent
 
 	local function paint()
@@ -155,6 +190,31 @@ function Button.new(parent: Instance, props: Props): Button
 		end
 		label.TextColor3 = if painted then INK[kind] elseif not enabled then Theme.color.textOff elseif lit then Theme.color.goldInk else INK[kind]
 		label.TextTransparency = if painted and not enabled then Theme.alpha.off else 0
+		local l, t = lip, top
+		if l and t then
+			local r = Theme.raised[kind]
+			l.Visible = r ~= nil and enabled
+			t.Visible = r ~= nil
+			label.Position = UDim2.fromOffset(0, if r then -lift else 0)
+			if r then
+				b.ImageTransparency = 1
+				b.BackgroundTransparency = 1
+				local white = Color3.new(1, 1, 1)
+				local light = if over and enabled then 0.15 else 0
+				fade.Rotation = r.turn
+				fade.Color = ColorSequence.new(r.top:Lerp(white, light), r.foot:Lerp(white, light))
+				local off = if enabled then 0 else Theme.alpha.off
+				if props.straight then
+					l.BackgroundColor3 = r.lip
+					t.BackgroundTransparency = off
+				else
+					(l :: ImageLabel).ImageColor3 = r.lip;
+					(t :: ImageLabel).ImageTransparency = off
+				end
+				label.TextColor3 = r.ink
+				label.TextTransparency = off
+			end
+		end
 	end
 	paint()
 

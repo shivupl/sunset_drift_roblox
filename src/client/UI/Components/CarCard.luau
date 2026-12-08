@@ -50,6 +50,8 @@ export type Props = {
 	-- the owner took out, 2026-11-20: "remove the the images for the smaller
 	-- boxes. but something else". A gradient, no picture.
 	dusk: boolean?,
+	-- Rounder corners (Make.card's), as the car menu's blocks have.
+	round: boolean?,
 }
 export type Card = {
 	root: Frame,
@@ -106,13 +108,19 @@ function CarCard.new(parent: Instance?, props: Props): Card
 	Make.solid(root)
 	local scale = Make.scale(root)
 
-	local back = Make.panel(root, "Back", h, Theme.color.panel, GLASS.idle)
+	local function pane(name: string, color: Color3, sheer: number, outline: boolean): ImageLabel
+		if props.round then
+			return Make.card(root, name, h, color, sheer, outline)
+		end
+		return Make.panel(root, name, h, color, sheer, outline)
+	end
+	local back = pane("Back", Theme.color.panel, GLASS.idle, false)
 	back.Size = UDim2.fromScale(1, 1)
 	local fall = Instance.new("UIGradient")
 	fall.Rotation = 90
 	fall.Transparency = NumberSequence.new(FALL.top, FALL.foot)
 	fall.Parent = back
-	local edge = Make.panel(root, "Edge", h, Theme.color.text, GLASS.edge, true)
+	local edge = pane("Edge", Theme.color.text, GLASS.edge, true)
 	edge.Size = UDim2.fromScale(1, 1)
 	edge.ZIndex = 3
 

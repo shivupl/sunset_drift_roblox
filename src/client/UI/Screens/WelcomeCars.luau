@@ -838,7 +838,7 @@ function WelcomeCars.build(model: Model): Built
 	local over = 14
 	local titleH = titleFoot + topIn + over
 	local titleW = math.floor(room.X * (1 - SIZE.titleRight) - titleX)
-	local title = Make.slant(root, "Title", titleH, Theme.color.block, Theme.alpha.block)
+	local title = Make.slant(root, "Title", titleH, Theme.color.block, Theme.alpha.block, true)
 	title.Position = UDim2.fromOffset(titleX, -topIn - over)
 	title.Size = UDim2.fromOffset(titleW, titleH)
 	local titleLean = Make.lean(titleH)
@@ -998,10 +998,8 @@ function WelcomeCars.build(model: Model): Built
 		-- Solid to its foot (not Make.slant's smoked glass: over the bright
 		-- road a block's lower half let the road through, and its words with
 		-- it; seen in the emulator, 2026-11-12).
-		local tagBack = Make.image(tag, "Back", Make.art.slant, Theme.color.block, Theme.alpha.block)
-		tagBack.ScaleType = Enum.ScaleType.Slice
-		tagBack.SliceCenter = Make.art.slantSlice
-		tagBack.SliceScale = tagH / Make.art.slantHeight
+		local tagBack = Make.image(tag, "Back", "", Theme.color.block, Theme.alpha.block)
+		Make.shape(tagBack, tagH, true)
 		tagBack.Size = UDim2.fromOffset(tw, tagH)
 		-- A gold hairline along its top edge (the concept's resting pins).
 		local rim = Make.frame(tag, "Rim", Theme.color.gold, 0.35)
@@ -1012,7 +1010,7 @@ function WelcomeCars.build(model: Model): Built
 		name.Position = UDim2.fromOffset(lean + 9, 0)
 		name.Size = UDim2.fromOffset(nameW, tagH)
 		name.TextTruncate = Enum.TextTruncate.None
-		local chip = Make.slant(tag, "Drive", chipH, Theme.color.gold)
+		local chip = Make.slant(tag, "Drive", chipH, Theme.color.gold, 0, true)
 		chip.AnchorPoint = Vector2.new(1, 0.5)
 		chip.Position = UDim2.fromOffset(tw - lean - 7, math.floor(tagH * 0.54))
 		chip.Size = UDim2.fromOffset(chipW, chipH)
@@ -1052,6 +1050,8 @@ function WelcomeCars.build(model: Model): Built
 			size = math.min(math.floor(ah * 0.5), math.floor((aw - 2 * Make.lean(ah) - 16) / ((longest + 6) * EM))),
 		},
 		sound = "",
+		round = true,
+		raised = true,
 		onActivated = model.act,
 	})
 	action.root.Name = "Action"

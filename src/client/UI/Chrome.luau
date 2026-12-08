@@ -36,7 +36,9 @@ local TOP_ROW_DROP = 5 / 58
 local CASH = { phone = { height = 48, margin = 13 }, pc = { height = 52, margin = 20 } }
 -- The title's words as shares of its block's height (the store's block,
 -- measured off concept store_passes_A).
-local TITLE = { size = 0.62, arabic = 0.28, back = 0.6 }
+-- `word` is BACK's, the same on every menu since 2026-12-08 (the owner's
+-- pick B: Theme.raised), with rounder corners and no Arabic beside it.
+local TITLE = { size = 0.62, word = 0.48, arabic = 0.28, back = 0.6 }
 
 -- What the title block says on every menu, and the LocalPlayer attribute
 -- that brings each screen's own name back ("name": as it was until
@@ -90,6 +92,9 @@ export type TitleProps = {
 	-- which it shares with four tabs).
 	size: number?,
 	arabic: boolean?,
+	-- The block as it was until 2026-12-08: crisp corners, larger words, its
+	-- Arabic. The store's, which stands against its own crisp tabs.
+	crisp: boolean?,
 	rtl: boolean,
 	onBack: () -> (),
 }
@@ -110,10 +115,8 @@ function Chrome.title(parent: Instance?, props: TitleProps): ImageButton
 	block.Name = "Title"
 	block.AutoButtonColor = false
 	block.BackgroundTransparency = 1
-	block.Image = Make.art.slant
-	block.ScaleType = Enum.ScaleType.Slice
-	block.SliceCenter = Make.art.slantSlice
-	block.SliceScale = h / Make.art.slantHeight
+	local crisp = props.crisp or props.named
+	Make.shape(block, h, not crisp)
 	block.ImageColor3 = Theme.color.block
 	block.ImageTransparency = Theme.alpha.block
 	Make.solid(block)
@@ -145,7 +148,7 @@ function Chrome.title(parent: Instance?, props: TitleProps): ImageButton
 	Make.pad(back, 0, 0, 4, 0)
 	local en, ar = Loc.both(Chrome.shownKey(props.key, props.named))
 	local title = Make.text(row, "Title", en, Theme.type.hero)
-	title.TextSize = math.floor(h * (props.size or TITLE.size))
+	title.TextSize = math.floor(h * (props.size or (if crisp then TITLE.size else TITLE.word)))
 	title.AutomaticSize = Enum.AutomaticSize.X
 	title.Size = UDim2.fromOffset(0, h)
 	title.TextTruncate = Enum.TextTruncate.None
@@ -154,7 +157,7 @@ function Chrome.title(parent: Instance?, props: TitleProps): ImageButton
 	titleAr.AutomaticSize = Enum.AutomaticSize.X
 	titleAr.Size = UDim2.fromOffset(0, h)
 	titleAr.TextTruncate = Enum.TextTruncate.None
-	titleAr.Visible = props.arabic ~= false
+	titleAr.Visible = if crisp then props.arabic ~= false else props.arabic == true
 	-- A row runs the same way in every language; mirrored, the ‹ goes last.
 	back.LayoutOrder = if rtl then 3 else 0
 	title.LayoutOrder = 1

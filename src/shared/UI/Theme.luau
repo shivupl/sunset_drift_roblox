@@ -138,6 +138,19 @@ Theme.glass = {
 	rim = 0.35,
 }
 
+-- A raised button (Button's `raised`): the left menu's buttons (STORE, CARS,
+-- TUNE: TilePaint's fade) on a menu's own actions. The owner's pick of
+-- 2026-12-08, look B of four over the whole UI: the same orange to red fade,
+-- the same dark lip under it and white words. `light` is the second action
+-- beside it (CUSTOMIZE). `turn` is the fade's angle, `lift` how far the face
+-- stands over its lip, reference pixels.
+export type Raised = { top: Color3, foot: Color3, turn: number, lip: Color3, ink: Color3 }
+Theme.raised = {
+	primary = { top = hex("#FFA858"), foot = hex("#FF3D54"), turn = 70, lip = hex("#97243C"), ink = Color3.new(1, 1, 1) },
+	light = { top = Color3.new(1, 1, 1), foot = hex("#F3E6D8"), turn = 90, lip = hex("#A8998C"), ink = hex("#1A1423") },
+} :: { [string]: Raised }
+Theme.raisedLift = 4
+
 -- Spacing, radii and strokes, in reference pixels.
 Theme.space = { xs = 4, sm = 8, md = 12, lg = 16, xl = 24, xxl = 32 }
 Theme.radius = { sm = 6, md = 10, lg = 14, pill = 999 }

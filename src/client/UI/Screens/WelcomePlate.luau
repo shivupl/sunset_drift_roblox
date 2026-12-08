@@ -186,11 +186,13 @@ local GLASS = {
 -- picked card and the tab a warm cream, ROLL an orange lighter at its top.
 -- The button, the chips and the tab are rounded by a sixth of their height
 -- (Make.round), the cards by a twelfth (Make.card).
+-- Since 2026-12-08 (the owner's pick B: Theme.raised) the light blocks are
+-- the one cream every menu has, ROLL is raised and the pane's corners are a
+-- card's.
 local FACE = {
 	card = { top = Color3.fromHex("#72626C"), foot = Color3.fromHex("#453843") },
 	chip = { top = Color3.fromHex("#473940"), foot = Color3.fromHex("#392F3C") },
-	light = Color3.fromHex("#F7E8C7"),
-	roll = { top = Color3.fromHex("#F9A75F"), foot = Color3.fromHex("#FA895E") },
+	light = Theme.color.text,
 }
 -- Motion. Seconds.
 --   slide     how far the pane comes from and goes to (reference pixels), and
@@ -302,13 +304,13 @@ function WelcomePlate.build(model: Model): Built
 	pane.Position = UDim2.fromOffset(X, top)
 	pane.Size = UDim2.fromOffset(W, H)
 	pane.ZIndex = 6
-	local glass = Make.panel(pane, "Glass", H, Theme.color.panel, GLASS.pane)
+	local glass = Make.card(pane, "Glass", H, Theme.color.panel, GLASS.pane)
 	glass.Size = UDim2.fromScale(1, 1)
 	local fall = Instance.new("UIGradient")
 	fall.Rotation = 90
 	fall.Transparency = NumberSequence.new(0, (GLASS.paneFoot - GLASS.pane) / (1 - GLASS.pane))
 	fall.Parent = glass
-	local edge = Make.panel(pane, "Edge", H, Theme.color.text, GLASS.edge, true)
+	local edge = Make.card(pane, "Edge", H, Theme.color.text, GLASS.edge, true)
 	edge.Size = UDim2.fromScale(1, 1)
 	local rim = Make.frame(pane, "Rim", Theme.color.gold, 0)
 	rim.Position = UDim2.fromOffset(lean + 6, 0)
@@ -404,7 +406,7 @@ function WelcomePlate.build(model: Model): Built
 		style = { font = Theme.type.button.font, size = math.floor(footH * 0.56) },
 		sound = "",
 		round = true,
-		face = FACE.roll,
+		raised = true,
 		onActivated = function()
 			if mode == "roll" then
 				model.roll()

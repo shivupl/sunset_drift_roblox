@@ -521,12 +521,22 @@ function Make.glass(o: GuiObject): UIGradient
 	return fall
 end
 
+-- Gives an image the slanted shape for its height: `round`, the one with
+-- corners a sixth of its height (Make.art.round), or the crisp one.
+function Make.shape(i: ImageLabel | ImageButton, height: number, round: boolean?)
+	local o = i :: any
+	o.ScaleType = Enum.ScaleType.Slice
+	o.Image = if round then Make.art.round else Make.art.slant
+	o.SliceCenter = if round then Make.art.roundSlice else Make.art.slantSlice
+	o.SliceScale = height / (if round then Make.art.panelHeight else Make.art.slantHeight)
+end
+
 -- The slanted shape as a background, tinted: a title block, a tab, a chip.
-function Make.slant(parent: Instance?, name: string, height: number, color: Color3, transparency: number?): ImageLabel
-	local i = Make.image(parent, name, Make.art.slant, color, transparency)
-	i.ScaleType = Enum.ScaleType.Slice
-	i.SliceCenter = Make.art.slantSlice
-	i.SliceScale = height / Make.art.slantHeight
+-- `round`: with rounder corners (the screens of the owner's pick of
+-- 2026-12-08: Theme.raised).
+function Make.slant(parent: Instance?, name: string, height: number, color: Color3, transparency: number?, round: boolean?): ImageLabel
+	local i = Make.image(parent, name, "", color, transparency)
+	Make.shape(i, height, round)
 	Make.sheen(i)
 	return i
 end

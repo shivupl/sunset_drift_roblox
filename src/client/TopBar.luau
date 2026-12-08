@@ -438,9 +438,9 @@ local ICON_CROP = 22
 -- phone); the gap between groups; a disc's width as a share of the tab's
 -- height; the foot line's thickness, px.
 local GROUPED = { placeIcon = 0.48, placeGap = 0.1, placePad = 0.24, toolPad = 0.13, groupGap = 0.2, disc = 0.9, foot = 2 }
--- Roblox's own round button, which a disc stands beside (read off the
--- owner's phone: near black, all but solid).
-local DISC_COLOR, DISC_ALPHA = Color3.fromRGB(18, 18, 21), 0.08
+-- A disc's colour: the menus' dusk block (the owner's pick B, 2026-12-08). It
+-- was Roblox's own round button's near black (18, 18, 21) until then.
+local DISC_COLOR, DISC_ALPHA = Theme.color.block, 0.08
 -- A washed block's outline: sand gold, most of the way see-through.
 local WASH_RIM = 0.45
 -- The ROW chip (the car menu's LAYOUT chip's measures, 64 x 40 with 10 and

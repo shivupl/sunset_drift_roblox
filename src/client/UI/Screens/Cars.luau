@@ -411,7 +411,8 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	band.Size = UDim2.fromOffset(math.ceil(fullW) + 4, math.ceil(topIn) + 2 + lineY)
 	local bandFall = Instance.new("UIGradient")
 	bandFall.Rotation = 90
-	bandFall.Transparency = NumberSequence.new(GLASS.top[1], GLASS.top[2])
+	-- To nothing over the ribbon, which has no line to end it on.
+	bandFall.Transparency = NumberSequence.new(GLASS.top[1], if look.ribbon then 1 else GLASS.top[2])
 	bandFall.Parent = band
 	local line = Make.frame(scene, "TopLine", Theme.color.gold, 0)
 	line.Position = UDim2.fromOffset(math.floor(-leftIn), lineY)
@@ -424,6 +425,8 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		NumberSequenceKeypoint.new(1, 1),
 	})
 	lineFade.Parent = line
+	-- Not over the ribbon (the owner's pick B of 2026-12-08 has none).
+	line.Visible = not look.ribbon
 	fades(band, "BackgroundTransparency")
 	fades(line, "BackgroundTransparency")
 
@@ -490,7 +493,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local painted = look.ribbon and not rtl
 	local glassTop = if painted then RIBBON.pane elseif look.world then GLASS.worldPane else GLASS.pane
 	local glassFoot = if painted then RIBBON.paneFoot elseif look.world then GLASS.worldPaneFoot else GLASS.paneFoot
-	local pane = Make.panel(hero, "Pane", paneH, Theme.color.panelHi, glassTop)
+	local pane = Make.card(hero, "Pane", paneH, Theme.color.panelHi, glassTop)
 	pane.Size = UDim2.fromScale(1, 1)
 	Make.solid(pane)
 	local paneFall = Instance.new("UIGradient")
@@ -514,7 +517,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		})
 		ribbonFade.Parent = ribbon
 	end
-	local paneEdge = Make.panel(hero, "Edge", paneH, if painted then Theme.color.gold else Theme.color.text, if painted then RIBBON.edge else GLASS.edge, true)
+	local paneEdge = Make.card(hero, "Edge", paneH, if painted then Theme.color.gold else Theme.color.text, if painted then RIBBON.edge else GLASS.edge, true)
 	paneEdge.Size = UDim2.fromScale(1, 1)
 	-- The gold hairline along the pane's top, fading toward its corners.
 	local rim = Make.frame(hero, "Rim", Theme.color.gold, 0)
@@ -590,7 +593,8 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		-- Both at the bar's far end, CUSTOMIZE on the action's near side.
 		actionH = math.max(m.actionMin, math.floor(paneH * LOW.actionH))
 		actionW = math.clamp(math.floor(paneH * LOW.actionW), m.actionMinW, 240)
-		actionY = math.floor((paneH - actionH) / 2)
+		-- Raised, a button stands its lift over its box.
+		actionY = math.floor((paneH - actionH + Theme.raisedLift) / 2)
 		actionX = beside(false, actionY, actionH, actionW, math.floor(paneH * LOW.actionIn), true)
 		local step = actionW - Make.lean(actionH) + LOW.between
 		customX = if rtl then actionX + step else actionX - step
@@ -634,7 +638,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local c = Make.frame(parent, chipName)
 		c.AutomaticSize = Enum.AutomaticSize.X
 		c.Size = UDim2.fromOffset(0, chipH)
-		local back = Make.slant(c, "Back", chipH, Theme.color.block, 0)
+		local back = Make.slant(c, "Back", chipH, Theme.color.block, 0, true)
 		back.Size = UDim2.fromScale(1, 1)
 		local row = Make.frame(c, "Row")
 		row.AutomaticSize = Enum.AutomaticSize.X
@@ -674,7 +678,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local starChip = Make.frame(chips, "Star")
 	starChip.LayoutOrder = 2
 	starChip.Size = UDim2.fromOffset(starW, chipH)
-	local starBack = Make.slant(starChip, "Back", chipH, Theme.color.block, 0)
+	local starBack = Make.slant(starChip, "Back", chipH, Theme.color.block, 0, true)
 	starBack.Size = UDim2.fromScale(1, 1)
 	local star = Instance.new("TextButton")
 	star.Name = "Tap"
@@ -711,6 +715,8 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			width = actionW,
 			height = actionH,
 			style = actionStyle,
+			round = true,
+			raised = true,
 			onActivated = function()
 				if not ctx.busy() then
 					go()
@@ -729,6 +735,8 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		height = actionH,
 		style = actionStyle,
 		sound = "",
+		round = true,
+		raised = true,
 		onActivated = function()
 			if not ctx.busy() then
 				ctx.act.action()
@@ -753,6 +761,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local filters = TabBar.new(hero, {
 		vertical = false,
 		slant = true,
+		round = true,
 		width = filterW,
 		height = filterH,
 		gap = -filterNest,
@@ -886,6 +895,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 				rtl = rtl,
 				plus = e.key == Cars.PLUS,
 				dusk = look.ribbon and e.key ~= Cars.PLUS,
+				round = true,
 			})
 			card.root.Name = "Item_" .. e.key
 			card.root.LayoutOrder = i

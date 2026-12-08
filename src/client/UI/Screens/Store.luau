@@ -277,6 +277,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		titleX = titleX,
 		size = if onRow then ROW.title else nil,
 		arabic = not (onRow and touch),
+		crisp = true,
 		rtl = rtl,
 		onBack = function()
 			if not ctx.busy() then
