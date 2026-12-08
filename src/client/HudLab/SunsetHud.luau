@@ -19,7 +19,6 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
@@ -42,12 +41,6 @@ local SunsetHud = {}
 export type ScoreStyleId = "chalk" | "gold" | "gold_tilt" | "heat" | "coin_lean" | "clean_ar" | "bare_big" | "split"
 export type ScorePosId = "top" | "below" | "side"
 
-local POS_ORDER: { ScorePosId } = { "top", "below", "side" }
-local POS_LABELS: { [ScorePosId]: string } = {
-	top = "TOP",
-	below = "BELOW",
-	side = "SIDE",
-}
 SunsetHud.POS_ATTRIBUTE = "HudScorePos"
 
 local STYLE_ORDER: { ScoreStyleId } = {
@@ -60,17 +53,6 @@ local STYLE_ORDER: { ScoreStyleId } = {
 	"bare_big",
 	"split",
 }
-local STYLE_LABELS: { [ScoreStyleId]: string } = {
-	chalk = "1/8 CHALK",
-	gold = "2/8 GOLD",
-	gold_tilt = "3/8 GOLD TILT",
-	heat = "4/8 HEAT",
-	coin_lean = "5/8 COIN+$",
-	clean_ar = "6/8 ARABIC",
-	bare_big = "7/8 BARE BIG",
-	split = "8/8 SPLIT",
-}
-
 SunsetHud.ATTRIBUTE = "HudScoreStyle"
 SunsetHud.STYLES = STYLE_ORDER
 
@@ -136,10 +118,10 @@ local function resolveStyle(): ScoreStyleId
 		return "clean_ar"
 	elseif raw == "bare_big" then
 		return "bare_big"
-	elseif raw == "split" then
-		return "split"
+	elseif raw == "chalk" then
+		return "chalk"
 	end
-	return "chalk"
+	return "split" -- the owner's pick, 2026-12-08
 end
 
 local function resolvePos(): ScorePosId
@@ -837,144 +819,7 @@ function SunsetHud.build(gui: ScreenGui, touch: boolean): any
 
 	scoreWidget = makeWidget(activeStyle)
 
-	-- The drift score's test switch, under the cash, where nothing is pressed
-	-- while driving: ‹ 1/8 CHALK › | TOP/BELOW/SIDE | DEMO. It goes once the
-	-- owner has picked. (The dial's went 2026-12-08: RING, SOFT.)
-	local SWITCH = { top = 64, right = 8, width = 258, height = 30 }
-	local previewUntil = 0
-	local demoPinned = player:GetAttribute("HudScoreDemo") == true
-	local switchBar: Frame? = nil
-	local styleLabel: TextButton? = nil
-	local posBtn: TextButton? = nil
-	local demoBtn: TextButton? = nil
-
-	local function updateSwitchChip()
-		local show = player:GetAttribute("HudScoreHideSwitch") ~= true
-		local bar = switchBar
-		local lbl = styleLabel
-		if bar and lbl then
-			bar.Visible = show
-			lbl.Text = STYLE_LABELS[activeStyle] or activeStyle
-		end
-		local pb = posBtn
-		if pb then
-			pb.Text = POS_LABELS[activePos] or "TOP"
-			pb.BackgroundColor3 = if activePos == "below" then Theme.color.accent else Theme.color.panelHi
-			pb.BackgroundTransparency = if activePos == "below" then 0.1 else 0.35
-			pb.TextColor3 = if activePos == "below" then Theme.color.ink else Theme.color.text
-		end
-		local db = demoBtn
-		if db then
-			db.BackgroundColor3 = if demoPinned then Theme.color.gold else Theme.color.panelHi
-			db.BackgroundTransparency = if demoPinned then 0 else 0.35
-			db.TextColor3 = if demoPinned then Theme.color.ink else Theme.color.textDim
-		end
-	end
-
-	local function stepStyle(delta: number)
-		local idx = 1
-		for i, id in STYLE_ORDER do
-			if id == activeStyle then
-				idx = i
-				break
-			end
-		end
-		local nextIdx = ((idx - 1 + delta) % #STYLE_ORDER) + 1
-		previewUntil = os.clock() + 6.0
-		player:SetAttribute(SunsetHud.ATTRIBUTE, STYLE_ORDER[nextIdx])
-	end
-
-	local function cyclePos()
-		local idx = 1
-		for i, id in POS_ORDER do
-			if id == activePos then
-				idx = i
-				break
-			end
-		end
-		local nextIdx = (idx % #POS_ORDER) + 1
-		previewUntil = os.clock() + 6.0
-		player:SetAttribute(SunsetHud.POS_ATTRIBUTE, POS_ORDER[nextIdx])
-	end
-
 	local conns: { RBXScriptConnection } = {}
-	do
-		local function mkNavBtn(parent: Frame, name: string, txt: string, w: number, order: number, isMain: boolean): TextButton
-			local b = Instance.new("TextButton")
-			b.Name = name
-			b.LayoutOrder = order
-			b.AutoButtonColor = true
-			b.Size = UDim2.new(0, w, 1, 0)
-			b.BackgroundColor3 = if isMain then Theme.color.panel else Theme.color.panelHi
-			b.BackgroundTransparency = if isMain then 1 else 0.35
-			b.BorderSizePixel = 0
-			b.FontFace = Theme.type.label.font
-			b.TextSize = if isMain then 11 else 16
-			b.TextColor3 = if isMain then Theme.color.gold else Theme.color.text
-			b.Text = txt
-			b.ZIndex = 21
-			if not isMain then
-				W.corner(b, UDim.new(0, 5))
-			end
-			b.Parent = parent
-			return b
-		end
-
-		local bar = W.frame(root, "ScoreStyleBar", Theme.color.ground, 0.14)
-		bar.AnchorPoint = Vector2.new(1, 0)
-		bar.Position = UDim2.new(1, -SWITCH.right, 0, SWITCH.top)
-		bar.Size = UDim2.fromOffset(SWITCH.width, SWITCH.height)
-		bar.ZIndex = 20
-		W.corner(bar, UDim.new(0, 7))
-		stroke(bar, Theme.color.gold, 1.3, 0.35)
-		local bl = Make.list(bar, false, 3)
-		bl.VerticalAlignment = Enum.VerticalAlignment.Center
-		bl.HorizontalAlignment = Enum.HorizontalAlignment.Center
-		Make.pad(bar, 3, 4, 3, 4)
-
-		local prevBtn = mkNavBtn(bar, "Prev", "‹", 24, 1, false)
-		local mainBtn = mkNavBtn(bar, "Label", STYLE_LABELS[activeStyle], 88, 2, true)
-		local nextBtn = mkNavBtn(bar, "Next", "›", 24, 3, false)
-		local pb = mkNavBtn(bar, "Pos", POS_LABELS[activePos], 46, 4, false)
-		pb.TextSize = 10
-		local db = mkNavBtn(bar, "Demo", "DEMO", 42, 5, false)
-		db.TextSize = 10
-
-		switchBar = bar
-		styleLabel = mainBtn
-		posBtn = pb
-		demoBtn = db
-		updateSwitchChip()
-
-		table.insert(conns, prevBtn.Activated:Connect(function()
-			stepStyle(-1)
-		end))
-		table.insert(conns, mainBtn.Activated:Connect(function()
-			stepStyle(1)
-		end))
-		table.insert(conns, nextBtn.Activated:Connect(function()
-			stepStyle(1)
-		end))
-		table.insert(conns, pb.Activated:Connect(cyclePos))
-		table.insert(conns, db.Activated:Connect(function()
-			demoPinned = not demoPinned
-			player:SetAttribute("HudScoreDemo", demoPinned)
-			if not demoPinned then
-				previewUntil = 0
-			end
-			updateSwitchChip()
-		end))
-		table.insert(conns, player:GetAttributeChangedSignal("HudScoreHideSwitch"):Connect(updateSwitchChip))
-		table.insert(
-			conns,
-			UserInputService.InputBegan:Connect(function(io: InputObject, gp: boolean)
-				if not gp and io.KeyCode == Enum.KeyCode.J then
-					stepStyle(1)
-				end
-			end)
-		)
-	end
-
 	local blockPop = Motion.spring(1, 6, 0.55)
 
 	table.insert(
@@ -989,7 +834,6 @@ function SunsetHud.build(gui: ScreenGui, touch: boolean): any
 			scoreWidget = makeWidget(activeStyle)
 			scoreWidget.place()
 			blockPop.x, blockPop.v = 0.86, 0
-			updateSwitchChip()
 		end)
 	)
 	table.insert(
@@ -1003,7 +847,6 @@ function SunsetHud.build(gui: ScreenGui, touch: boolean): any
 			syncReserve()
 			scoreWidget.place()
 			blockPop.x, blockPop.v = 0.88, 0
-			updateSwitchChip()
 		end)
 	)
 
@@ -1069,9 +912,9 @@ function SunsetHud.build(gui: ScreenGui, touch: boolean): any
 			kg.update(dt)
 		end
 
-		local preview = demoPinned or (now < previewUntil) or (RunService:IsStudio() and player:GetAttribute("HudScorePreview") == true)
+		local preview = RunService:IsStudio() and player:GetAttribute("HudScorePreview") == true
 		local live = v.sliding or preview
-		updateSpeed(speedView, dt, live) -- DEMO's drift too, to see AUTO while parked
+		updateSpeed(speedView, dt, live) -- the preview's drift too, to see AUTO while parked
 		local rawPoints = if preview and not v.sliding then 2480 else v.points
 		local rawMult = if preview and not v.sliding then 3 else v.mult
 		local rawChain = if preview and not v.sliding then 0.72 else v.chain
@@ -1079,7 +922,7 @@ function SunsetHud.build(gui: ScreenGui, touch: boolean): any
 		local rawNatl = if preview and not v.sliding then false else (v.natl == true)
 
 		if live then
-			held, heldUntil = rawPoints, if preview and not v.sliding then (if demoPinned then now + 0.5 else previewUntil) else now + K.hold
+			held, heldUntil = rawPoints, if preview and not v.sliding then now + 0.5 else now + K.hold
 			dropped = false
 		end
 		local showing = live or now < heldUntil

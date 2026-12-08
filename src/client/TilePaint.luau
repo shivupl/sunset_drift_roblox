@@ -12,8 +12,8 @@ local player = Players.LocalPlayer
 
 TilePaint.IDS = { "store", "garage", "customize", "exit" }
 TilePaint.PALETTE, TilePaint.INK = "TilePalette", "TileInk"
-TilePaint.INKS = { "auto", "white", "dark", "gold" }
 local OWN = "TileColor_"
+local DEFAULT = "orange" -- the owner's pick, 2026-12-08
 
 local function hexes(...: string): { Color3 }
 	local list: { Color3 } = {}
@@ -39,14 +39,6 @@ TilePaint.PALETTES = {
 	{ id = "dark", colors = hexes("#453b50") },
 	{ id = "white", colors = hexes("#f4ece2") },
 }
-
--- The picker's: eight hues light, full and deep, then the quiet ones.
-TilePaint.SWATCHES = hexes(
-	"#ff8f85", "#ffb27a", "#ffd873", "#8fdc8a", "#7fdcd2", "#8cbcff", "#bda6ff", "#ff9fcb",
-	"#ee4437", "#ff7a3d", "#ffb02e", "#39b85a", "#12b5a6", "#2f7df0", "#8f68f8", "#ee4f8d",
-	"#a32430", "#b84a1c", "#b8791a", "#17734a", "#0f6f78", "#2148a8", "#5a34b0", "#98285f",
-	"#ffffff", "#f4ece2", "#ecd3a4", "#a9764a", "#75503f", "#8a8494", "#453b50", "#211a2b"
-)
 
 -- Sunset's own, tuned by eye: the top, the main and the lip of "raised"; the
 -- two colours and the lip of "fade".
@@ -78,12 +70,15 @@ end
 
 function TilePaint.palette(): number
 	local id = player:GetAttribute(TilePaint.PALETTE)
+	local default = 1
 	for i, p in TilePaint.PALETTES do
 		if p.id == id then
 			return i
+		elseif p.id == DEFAULT then
+			default = i
 		end
 	end
-	return 1
+	return default
 end
 
 -- A button's own colour, or nil while it has its palette's.
@@ -92,17 +87,13 @@ function TilePaint.own(id: string): Color3?
 	return if typeof(c) == "Color3" then c else nil
 end
 
-function TilePaint.setOwn(id: string, c: Color3?)
-	player:SetAttribute(OWN .. id, c)
-end
-
 function TilePaint.main(id: string): Color3
 	local colors = TilePaint.PALETTES[TilePaint.palette()].colors
 	return TilePaint.own(id) or colors[table.find(TilePaint.IDS, id) or 1] or colors[1]
 end
 
--- Whether any colour is not the menu's first (the flat looks keep their own
--- tuned ones till then).
+-- Whether any colour is not sunset's (the flat looks have their own tuned
+-- ones for it).
 function TilePaint.changed(): boolean
 	for _, id in TilePaint.IDS do
 		if TilePaint.own(id) then
@@ -128,7 +119,7 @@ function TilePaint.raised(id: string, look: string): (Color3, Color3, Color3, Co
 	return c:Lerp(WHITE, 0.5), c, c:Lerp(DEEP, 0.46), c
 end
 
--- The icon and the word: nil with "auto" for a flat look, which has its own.
+-- The icon and the word (`TileInk`: white, dark, gold, else auto): nil with "auto" for a flat look, which has its own.
 function TilePaint.ink(on: Color3?): Color3?
 	local id = player:GetAttribute(TilePaint.INK)
 	if id == "white" then

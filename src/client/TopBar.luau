@@ -110,7 +110,10 @@
 -- under them in the car, and EXIT has left the row. "line" is the column as
 -- it was. Then: "still thinking between line and grid, make some more options
 -- of just those 2, also for the exit, the 3rd option looks best". So more of
--- both, and EXIT is the arrow. TopBarSwitch holds the test switches.
+-- both, and EXIT is the arrow. Settled the same day, after twenty looks and
+-- sixteen shapes ("color - orange and rest of settings here", two screenshots):
+-- the LINE again, raised and fading, all orange, at 90%, 6 px further left,
+-- EXIT a disc on the row with its icon red.
 local Players = game:GetService("Players")
 local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
@@ -128,7 +131,6 @@ local Versions = require(script.Parent:WaitForChild("HudLab"):WaitForChild("Vers
 local TileMoves = require(script.Parent:WaitForChild("TileMoves"))
 local TilePaint = require(script.Parent:WaitForChild("TilePaint"))
 local TileRaised = require(script.Parent:WaitForChild("TileRaised"))
-local TopBarSwitch = require(script.Parent:WaitForChild("TopBarSwitch"))
 
 local TopBar = {}
 
@@ -177,7 +179,7 @@ local EXIT_ICONS = "rbxassetid://99863629109786"
 local EXIT_ORDER = { "run", "door", "arrow" }
 local EXIT_DEFAULT = "arrow" -- the owner's pick, 2026-12-08; the others by the attribute
 local EXIT_ATTRIBUTE = "ExitIcon"
--- true: EXIT in a quiet red, its tile and its ink.
+-- EXIT's icon in red (the owner's pick); false: as the others.
 local EXIT_RED_ATTRIBUTE = "ExitRed"
 local EXIT_RED = Color3.fromRGB(255, 138, 118) -- the icon, on a dark ground
 local ICON_CELL = 128
@@ -1257,7 +1259,7 @@ local PANEL = { radius = 13, alpha = 0.14, line = 0.55, inset = 9, fill = { Colo
 --         round       that as circles
 --         block, mini the grid as one panel, with words and without
 local SHAPE_ATTRIBUTE = "TopMenu"
-local SHAPE_DEFAULT = "wide"
+local SHAPE_DEFAULT = "line" -- the owner's pick, 2026-12-08
 type Shape = { kind: TileKind?, across: number, down: boolean?, panel: boolean?, rowExit: boolean?, bar: boolean? }
 local SHAPES: { [string]: Shape } = {
 	line = { across = 1, rowExit = true },
@@ -1355,10 +1357,10 @@ local LIVELY_OWN: { [string]: (c: Color3) -> ColorSequence } = {
 		return ColorSequence.new(c:Lerp(Color3.new(1, 1, 1), 0.12), c:Lerp(Color3.new(), 0.14))
 	end,
 }
--- The left menu moved off its place (the switch's arrows), px, a Vector2.
-local NUDGE_ATTRIBUTE, NUDGE_STEP = "TileNudge", 3
--- The whole left menu's size, percent.
-local SIZE_ATTRIBUTE, SIZE = "TileSize", { least = 80, most = 150, step = 5 }
+-- The left menu moved off its place, px, a Vector2, and its size, percent: the
+-- owner's picks, 2026-12-08.
+local NUDGE_ATTRIBUTE, NUDGE_DEFAULT = "TileNudge", Vector2.new(-6, 0)
+local SIZE_ATTRIBUTE, SIZE = "TileSize", { least = 80, most = 150, default = 90 }
 -- When the icons move (TileMoves), by the attribute `TileMotion`.
 --   still  never
 --   tap    under a finger; TUNE and EXIT as they come up in the car
@@ -1489,7 +1491,6 @@ local column: Frame? = nil
 -- A one-piece shape's panel, its cell's side and the lines between its
 -- cells (`at`: how many cells stand before the line).
 local panel: { frame: Frame, cell: number, lines: { { frame: Frame, at: number, across: boolean } } }? = nil
-local switch: Frame? = nil
 local columnTop = 0
 -- STORE's place beside the cash (a `wallet` look) and what it measures there.
 local wallet: Frame? = nil
@@ -1672,7 +1673,7 @@ end
 -- The left menu's size, percent.
 local function sizeNow(): number
 	local size = player:GetAttribute(SIZE_ATTRIBUTE)
-	return if type(size) == "number" then math.clamp(size, SIZE.least, SIZE.most) else 100
+	return if type(size) == "number" then math.clamp(size, SIZE.least, SIZE.most) else SIZE.default
 end
 
 -- What the tiles' numbers are multiplied by.
@@ -1785,10 +1786,6 @@ local function paint()
 		for _, l in pa.lines do
 			l.frame.Visible = l.at < (if l.across then rows else cols)
 		end
-	end
-	local sw = switch
-	if sw then
-		sw.Visible = not clear and openPage == nil and not busy and tileKind() ~= nil and player:GetAttribute("HudScoreHideSwitch") ~= true
 	end
 	local ge = gear
 	if ge then
@@ -2162,7 +2159,7 @@ local function discTab(parent: Frame, spec: Spec, order: number, fn: () -> ()): 
 	local function tone(on: boolean, off: boolean, lift: boolean)
 		b.BackgroundColor3 = if on then Theme.color.text elseif lift then Theme.color.panelHi else DISC_COLOR
 		b.BackgroundTransparency = if off then 0.6 elseif on then 0 else DISC_ALPHA
-		icon.ImageColor3 = if on then Theme.color.ink elseif spec.id == "exit" and player:GetAttribute(EXIT_RED_ATTRIBUTE) == true then EXIT_RED else Theme.color.text
+		icon.ImageColor3 = if on then Theme.color.ink elseif spec.id == "exit" and player:GetAttribute(EXIT_RED_ATTRIBUTE) ~= false then EXIT_RED else Theme.color.text
 		icon.ImageTransparency = if off then 0.45 else 0
 	end
 	local item: Button = { spec = spec, b = b, tone = tone, width = d }
@@ -2225,7 +2222,7 @@ local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), k
 		local raised = TileRaised.build(b, {
 			id = spec.id,
 			look = lively.raised,
-			red = spec.id == "exit" and player:GetAttribute(EXIT_RED_ATTRIBUTE) == true,
+			red = spec.id == "exit" and player:GetAttribute(EXIT_RED_ATTRIBUTE) ~= false,
 			x = before + pad,
 			y = before + pad,
 			width = width - 2 * pad,
@@ -2245,7 +2242,7 @@ local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), k
 		end
 		return { spec = spec, b = b, tone = shade, width = 0, aside = true, onScreen = true, icon = raised.icon }
 	end
-	local red = spec.id == "exit" and player:GetAttribute(EXIT_RED_ATTRIBUTE) == true
+	local red = spec.id == "exit" and player:GetAttribute(EXIT_RED_ATTRIBUTE) ~= false
 	local baseAlpha = lively.alpha or (if cell then TILES.dusk_tint.alpha else (t.alphas and t.alphas[paintId]) or t.alpha)
 	if player:GetAttribute(GLASS_ATTRIBUTE) == true then
 		baseAlpha = math.max(baseAlpha, GLASS_ALPHA)
@@ -2651,13 +2648,12 @@ local function placeColumn()
 	if kind then
 		local _, between = tileSizes(kind :: TileKind)
 		half = math.floor(between / 2)
-		local by = player:GetAttribute(NUDGE_ATTRIBUTE)
-		if typeof(by) == "Vector2" then
-			local across, down = menuSpan(kind :: TileKind)
-			local screen = g.AbsoluteSize
-			x = math.clamp(x + by.X, 0, math.max(screen.X - across - between, 0))
-			y = math.clamp(y + by.Y, 0, math.max(screen.Y - down - between, 0))
-		end
+		local set = player:GetAttribute(NUDGE_ATTRIBUTE)
+		local by = if typeof(set) == "Vector2" then set else NUDGE_DEFAULT
+		local across, down = menuSpan(kind :: TileKind)
+		local screen = g.AbsoluteSize
+		x = math.clamp(x + by.X, 0, math.max(screen.X - across - between, 0))
+		y = math.clamp(y + by.Y, 0, math.max(screen.Y - down - between, 0))
 	end
 	columnTop = y
 	col.Position = UDim2.fromOffset(x - half, y - half)
@@ -2830,263 +2826,7 @@ function TopBar.start(a: Actions)
 		paint()
 		scheduleRefit()
 	end)
-	-- A button that sets an attribute to one of its ids.
-	local function pick(attribute: string, order: { string }, default: string): { TopBarSwitch.Choice }
-		local list: { TopBarSwitch.Choice } = {}
-		for _, id in order do
-			table.insert(list, {
-				word = function()
-					return string.upper(id)
-				end,
-				press = function()
-					player:SetAttribute(attribute, id)
-				end,
-				on = function()
-					return choice(attribute, order, default) == id
-				end,
-			})
-		end
-		return list
-	end
-	local function toggle(word: string, attribute: string): TopBarSwitch.Choice
-		local function on(): boolean
-			return player:GetAttribute(attribute) == true
-		end
-		return {
-			word = function()
-				return word
-			end,
-			press = function()
-				player:SetAttribute(attribute, if on() then nil else true)
-			end,
-			on = on,
-			wide = 1.5,
-		}
-	end
-	-- A row's three buttons that step through a list: <, where it is, >.
-	-- `at`: where, from 1; `lit`: whether the list is what is in use.
-	local function stepper(names: { string }, at: () -> number, set: (i: number) -> (), lit: () -> boolean): (TopBarSwitch.Choice, TopBarSwitch.Choice, TopBarSwitch.Choice)
-		local function button(word: () -> string, by: number, on: () -> boolean, wide: number): TopBarSwitch.Choice
-			return {
-				word = word,
-				press = function()
-					set((at() - 1 + by) % #names + 1)
-				end,
-				on = on,
-				wide = wide,
-			}
-		end
-		local function arrow(word: string, by: number): TopBarSwitch.Choice
-			return button(function()
-				return word
-			end, by, function()
-				return false
-			end, 0.7)
-		end
-		return arrow("<", -1), button(function()
-			return names[at()]
-		end, 0, lit, 1.5), arrow(">", 1)
-	end
-	-- Every shape (the owner, 2026-12-08: "bring all the other layouts back too
-	-- with the current adjustment settings for me to try everything"), the wide
-	-- ones first; the motions by their attribute alone.
-	local shapes = { "wide", "bigicon", "storetop", "grid", "small", "big", "side", "icons", "round", "block", "mini", "line", "line_icons", "rail", "across", "strip" }
-	local shapeNames = { "WIDE", "BIG ICON", "STORE TOP", "GRID", "SMALL GRID", "BIG GRID", "SIDE", "GRID ICONS", "ROUND", "BLOCK", "BLOCK ICONS", "LINE", "LINE ICONS", "BAR", "ACROSS", "STRIP" }
-	for i, word in shapeNames do
-		shapeNames[i] = string.format("%s  %d/%d", word, i, #shapes)
-	end
-	local shapeBack, shapeNamed, shapeOn = stepper(shapeNames, function()
-		return table.find(shapes, shapeId()) or 1
-	end, function(i: number)
-		player:SetAttribute(SHAPE_ATTRIBUTE, shapes[i])
-	end, function()
-		return true
-	end)
-	local function resize(word: string, by: number): TopBarSwitch.Choice
-		return {
-			word = function()
-				return word
-			end,
-			press = function()
-				player:SetAttribute(SIZE_ATTRIBUTE, math.clamp(sizeNow() + by, SIZE.least, SIZE.most))
-			end,
-			on = function()
-				return false
-			end,
-			holds = true,
-		}
-	end
-	local sized: TopBarSwitch.Choice = {
-		word = function()
-			return string.format("SIZE %d%%", sizeNow())
-		end,
-		press = function()
-			player:SetAttribute(SIZE_ATTRIBUTE, nil)
-		end,
-		on = function()
-			return false
-		end,
-		wide = 1.9,
-	}
-	-- The flat tiles' colours, the last one seen kept while a raised look is on.
-	local flats: { string } = {}
-	for _, id in LIVELY_FLAT do
-		table.insert(flats, string.upper(id))
-	end
-	local lastFlat = 1
-	local function flatAt(): number?
-		return table.find(LIVELY_FLAT, choice(LIVELY_ATTRIBUTE, LIVELY_ORDER, LIVELY_DEFAULT))
-	end
-	local flatBack, flatNamed, flatOn = stepper(flats, function()
-		lastFlat = flatAt() or lastFlat
-		return lastFlat
-	end, function(i: number)
-		player:SetAttribute(LIVELY_ATTRIBUTE, LIVELY_FLAT[i])
-	end, function()
-		return flatAt() ~= nil
-	end)
-	local looks = pick(LIVELY_ATTRIBUTE, LIVELY_ORDER, LIVELY_DEFAULT)
-	looks[1].wide, looks[2].wide = 1.4, 1.4
-	-- The colours: a palette for all four, or a tap on a swatch for one.
-	local palettes: { string } = {}
-	for _, p in TilePaint.PALETTES do
-		table.insert(palettes, string.upper(p.id))
-	end
-	-- Two looks have no colour to change.
-	local function coloured()
-		local id = choice(LIVELY_ATTRIBUTE, LIVELY_ORDER, LIVELY_DEFAULT)
-		if id == "now" or id == "sunset" then
-			player:SetAttribute(LIVELY_ATTRIBUTE, LIVELY_DEFAULT)
-		end
-	end
-	local function ownNone(): boolean
-		for _, id in TilePaint.IDS do
-			if TilePaint.own(id) then
-				return false
-			end
-		end
-		return true
-	end
-	local paletteBack, paletteNamed, paletteOn = stepper(palettes, TilePaint.palette, function(i: number)
-		for _, id in TilePaint.IDS do
-			TilePaint.setOwn(id, nil)
-		end
-		player:SetAttribute(TilePaint.PALETTE, TilePaint.PALETTES[i].id)
-		coloured()
-	end, ownNone)
-	local inkAt = function(): number
-		return table.find(TilePaint.INKS, player:GetAttribute(TilePaint.INK) :: any) or 1
-	end
-	local inks: TopBarSwitch.Choice = {
-		word = function()
-			return "ICONS: " .. string.upper(TilePaint.INKS[inkAt()])
-		end,
-		press = function()
-			player:SetAttribute(TilePaint.INK, TilePaint.INKS[inkAt() % #TilePaint.INKS + 1])
-		end,
-		on = function()
-			return false
-		end,
-		wide = 2,
-	}
-	local painting = "all"
-	local which: { TopBarSwitch.Choice } = {}
-	for i, word in { "ALL", "STORE", "CARS", "TUNE", "EXIT" } do
-		local id = if i == 1 then "all" else TilePaint.IDS[i - 1]
-		table.insert(which, {
-			word = function()
-				return word
-			end,
-			press = function()
-				painting = id
-			end,
-			on = function()
-				return painting == id
-			end,
-		})
-	end
-	local function swatch(c: Color3)
-		for _, id in TilePaint.IDS do
-			if painting == "all" or painting == id then
-				TilePaint.setOwn(id, c)
-			end
-		end
-		coloured()
-	end
-	-- The arrows: the whole menu, a step a tap, on and on while held.
-	local function nudged(): Vector2
-		local by = player:GetAttribute(NUDGE_ATTRIBUTE)
-		return if typeof(by) == "Vector2" then by else Vector2.zero
-	end
-	local function arrow(word: string, x: number, y: number): TopBarSwitch.Choice
-		return {
-			word = function()
-				return word
-			end,
-			press = function()
-				local before = nudged()
-				local at = col.Position
-				player:SetAttribute(NUDGE_ATTRIBUTE, before + Vector2.new(x, y) * NUDGE_STEP)
-				placeColumn()
-				if col.Position == at then
-					player:SetAttribute(NUDGE_ATTRIBUTE, before) -- the screen's edge
-				end
-			end,
-			on = function()
-				return false
-			end,
-			holds = true,
-		}
-	end
-	local home: TopBarSwitch.Choice = {
-		word = function()
-			return string.format("RESET %d, %d", nudged().X, nudged().Y)
-		end,
-		press = function()
-			player:SetAttribute(NUDGE_ATTRIBUTE, nil)
-		end,
-		on = function()
-			return false
-		end,
-		wide = 2.2,
-	}
-	local colorAttributes = TilePaint.attributes()
-	local watched = { SHAPE_ATTRIBUTE, SIZE_ATTRIBUTE, EXIT_ATTRIBUTE, EXIT_RED_ATTRIBUTE, GLASS_ATTRIBUTE, PLAIN_ATTRIBUTE, LIVELY_ATTRIBUTE, table.unpack(colorAttributes) }
-	-- What is set now, in the Output after a moment's rest: attributes are
-	-- gone when Play stops, the Output is not.
-	local changes = 0
-	local function note()
-		changes += 1
-		local mine = changes
-		task.delay(1.5, function()
-			if mine ~= changes or not RunService:IsStudio() then
-				return
-			end
-			local colors: { string } = {}
-			for _, id in TilePaint.IDS do
-				table.insert(colors, id .. " #" .. TilePaint.main(id):ToHex())
-			end
-			print(string.format("[Menu] look %s, palette %s, %s, icons %s, motion %s, shape %s, size %d, red exit %s, glass %s, moved %d, %d", choice(LIVELY_ATTRIBUTE, LIVELY_ORDER, LIVELY_DEFAULT), TilePaint.PALETTES[TilePaint.palette()].id, table.concat(colors, " "), TilePaint.INKS[inkAt()], motionId(), shapeId(), sizeNow(), tostring(player:GetAttribute(EXIT_RED_ATTRIBUTE) == true), tostring(player:GetAttribute(GLASS_ATTRIBUTE) == true), nudged().X, nudged().Y))
-		end)
-	end
-	local seen = { SHAPE_ATTRIBUTE, SIZE_ATTRIBUTE, EXIT_RED_ATTRIBUTE, GLASS_ATTRIBUTE, LIVELY_ATTRIBUTE, MOTION_ATTRIBUTE, NUDGE_ATTRIBUTE, table.unpack(colorAttributes) }
-	switch = TopBarSwitch.build(g, {
-		{ name = "LOOK", rows = {
-			{ looks[1], looks[2], flatBack, flatNamed, flatOn },
-			{ shapeBack, shapeNamed, shapeOn },
-		} },
-		{ name = "COLOR", rows = {
-			{ paletteBack, paletteNamed, paletteOn, inks },
-			which,
-		}, swatches = TilePaint.SWATCHES, paint = swatch },
-		{ name = "LAYOUT", rows = {
-			{ resize("-", -SIZE.step), sized, resize("+", SIZE.step), toggle("RED EXIT", EXIT_RED_ATTRIBUTE), toggle("GLASS", GLASS_ATTRIBUTE) },
-			{ arrow("←", -1, 0), arrow("→", 1, 0), arrow("↑", 0, -1), arrow("↓", 0, 1), home },
-		} },
-	}, seen)
-	for _, name in seen do
-		player:GetAttributeChangedSignal(name):Connect(note)
-	end
+	local watched = { SHAPE_ATTRIBUTE, SIZE_ATTRIBUTE, EXIT_ATTRIBUTE, EXIT_RED_ATTRIBUTE, GLASS_ATTRIBUTE, PLAIN_ATTRIBUTE, LIVELY_ATTRIBUTE, table.unpack(TilePaint.attributes()) }
 	player:GetAttributeChangedSignal(NUDGE_ATTRIBUTE):Connect(placeColumn)
 	for _, name in watched do
 		player:GetAttributeChangedSignal(name):Connect(fit)
@@ -3111,7 +2851,6 @@ function TopBar.start(a: Actions)
 			end
 		end
 	end)
-	player:GetAttributeChangedSignal("HudScoreHideSwitch"):Connect(paint)
 	player:GetAttributeChangedSignal(COLORS_ATTRIBUTE):Connect(fit)
 	player:GetAttributeChangedSignal(LOOK_ATTRIBUTE):Connect(fit)
 	player:GetAttributeChangedSignal(WORDS_ATTRIBUTE):Connect(fit)

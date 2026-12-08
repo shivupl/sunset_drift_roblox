@@ -2407,8 +2407,9 @@ the pieces the owner picked off the HUD concepts on 2026-11-12, one crop each
     `HudSpeedoOpacity` (0-1) goes over any of them; `HudSpeedoCalm` keeps the
     arc cream, the gear tile alone heating up.
   - The dial's test switches are gone. `HudOdoRev` = true runs the car's own
-    ratios while parked (`SunsetSpeedos.demo`). The drift score's switch is
-    still under the cash until that is picked (`HudScoreHideSwitch` hides it).
+    ratios while parked (`SunsetSpeedos.demo`). The drift score's went
+    the same day: SPLIT, up in the row (`HudScoreStyle`, `HudScorePos`; in
+    Studio `HudScorePreview` = true shows a drift's score while parked).
 - **Top row** ("top menu like this ... with a camera icon also for views"):
   flat dark slanted blocks inside a hairline, STORE, GARAGE and EXIT as
   words, the gear, a camera (the driving views, back on a phone's row), the
@@ -3118,6 +3119,12 @@ variations. change the icons also etc".
   circle is drawn by `TileRaised`, not from the sheet). In line, line_icons
   and rail EXIT is still a disc on the row, which SIZE, the colours and the
   arrows leave alone; RED EXIT works on it.
+  **Settled the same day: "color - orange and rest of settings here"**, two
+  screenshots: LINE, FADE, the orange palette, 90%, 6 px left of its place,
+  RED EXIT. They are the defaults and the switch (`TopBarSwitch`) is gone;
+  everything above stays by its attribute (`ExitRed` = false: white).
+  Eight concepts of STORE over the other three in the game's own colours
+  (`make_storetop_jobs.py`, on the same page) came just before, not taken up.
 - **Three designs picked to try (the same day): "ok implement these ones in
   game", B25, B26 and B11.** The ROW chip walks only these: `tile_painted`
   (the default: 36 px squares, 10 round, 6 apart, the sunset paint, no edge,
