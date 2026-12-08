@@ -2,9 +2,9 @@
 -- SUNSET's driving HUD (Versions.luau):
 --
 --   Speed   one of SunsetSpeedos' (five half-dials: switched in Settings).
---   Score   8 clean, boxless drift score variations riffing on Chalk (#1) and
---           Gold (#6) + the 360/natl shout popups (LocalPlayer attribute
---           HudScoreStyle):
+--   Score   ScoreMore's ten, then these eight clean, boxless ones riffing on
+--           Chalk (#1) and Gold (#6) + the 360/natl shout popups (LocalPlayer
+--           attribute HudScoreStyle; ScoreSwitch's panel walks them all):
 --             1. chalk     - Stark white -6° ink + thin centered white hairline
 --             2. gold      - 24K bullion gold + ivory x3 near coin (zero bar)
 --             3. gold_tilt - Gold + Chalk fused: -6° tilted gold + gold hairline
@@ -32,26 +32,50 @@ local SunsetTop = require(HudLab:WaitForChild("SunsetTop"))
 local SunsetSpeedos = require(HudLab:WaitForChild("SunsetSpeedos"))
 local Desk = require(HudLab:WaitForChild("Desk"))
 local KeyGuide = require(HudLab:WaitForChild("KeyGuide"))
+local ScoreMore = require(HudLab:WaitForChild("ScoreMore"))
+local ScoreSwitch = require(HudLab:WaitForChild("ScoreSwitch"))
 local Client = HudLab.Parent
 local Make = require(Client:WaitForChild("UI"):WaitForChild("Make"))
+local CurrencyChip = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("CurrencyChip"))
 local TopBar = require(Client:WaitForChild("TopBar"))
 
 local SunsetHud = {}
 
-export type ScoreStyleId = "chalk" | "gold" | "gold_tilt" | "heat" | "coin_lean" | "clean_ar" | "bare_big" | "split"
-export type ScorePosId = "top" | "below" | "side"
+export type ScoreStyleId = string -- one of STYLE_ORDER
+export type ScorePosId = "top" | "cash" | "below" | "side"
 
 SunsetHud.POS_ATTRIBUTE = "HudScorePos"
+local POS_ORDER: { ScorePosId } = { "top", "cash", "below", "side" }
+local POS_LABELS: { [string]: string } = { top = "BESIDE CASH", cash = "UNDER CASH", below = "BY THE CAR", side = "AT THE RIGHT" }
 
-local STYLE_ORDER: { ScoreStyleId } = {
-	"chalk",
-	"gold",
-	"gold_tilt",
-	"heat",
-	"coin_lean",
-	"clean_ar",
-	"bare_big",
-	"split",
+-- The first is the default until the owner picks.
+local STYLE_ORDER: { ScoreStyleId } = table.clone(ScoreMore.ORDER)
+for _, id in { "chalk", "gold", "gold_tilt", "heat", "coin_lean", "clean_ar", "bare_big", "split" } do
+	table.insert(STYLE_ORDER, id)
+end
+local STYLE_LABELS: { [string]: string } = {
+	dial = "BY THE DIAL",
+	earn = "MONEY",
+	multi = "BIG X",
+	odo = "ODOMETER",
+	gold_tilt = "GOLD TILT",
+	coin_lean = "COIN+$",
+	clean_ar = "ARABIC",
+	bare_big = "BARE BIG",
+}
+-- A score and a cash made to go together.
+local SETS: { { name: string, style: ScoreStyleId, pos: ScorePosId, cash: string } } = {
+	{ name = "TWINS", style = "twin", pos = "top", cash = "pill" },
+	{ name = "STACKED", style = "twin", pos = "cash", cash = "pill" },
+	{ name = "BUTTONS", style = "button", pos = "top", cash = "raised" },
+	{ name = "DARK BUTTON", style = "button", pos = "top", cash = "raised_dark" },
+	{ name = "FILL", style = "fill", pos = "top", cash = "roblox" },
+	{ name = "RING", style = "ring", pos = "top", cash = "roblox" },
+	{ name = "ODOMETER", style = "odo", pos = "cash", cash = "odo" },
+	{ name = "PLATE", style = "plate", pos = "top", cash = "raised_white" },
+	{ name = "MONEY", style = "earn", pos = "cash", cash = "raised_gold" },
+	{ name = "BY THE DIAL", style = "dial", pos = "top", cash = "bare" },
+	{ name = "BIG", style = "big", pos = "top", cash = "bare" },
 }
 SunsetHud.ATTRIBUTE = "HudScoreStyle"
 SunsetHud.STYLES = STYLE_ORDER
@@ -62,6 +86,19 @@ local K = {
 	gap = 8,
 	reserveTop = 140,
 }
+
+-- The panel's played drift: what a drift's score does, over and over.
+local STEP_DEMO = 8 -- s it plays for after a step
+local DEMO = { length = 8, hold = 5.5, points = 2480, every = 1.4, top = 4 }
+-- points, multiplier, chain at `t` s: the points climb and a step of the
+-- multiplier comes every `every` s until `hold`, then the chain runs out.
+local function played(t: number): (number, number, number)
+	t %= DEMO.length
+	local run = math.min(t, DEMO.hold)
+	local mult = math.min(1 + math.floor(run / DEMO.every), DEMO.top)
+	local chain = if t > DEMO.hold then 1 - (t - DEMO.hold) / (DEMO.length - DEMO.hold) else 1 - (t % DEMO.every) * 0.25
+	return DEMO.points * (run / DEMO.hold) ^ 1.6 * 5, mult, chain
+end
 
 -- Callout shouts (360 تخميسة!, two wheels ترفيع!, chain هجولة!).
 local SHOUT_X, SHOUT_Y = 0.43, 0.44
@@ -106,32 +143,17 @@ end
 
 local function resolveStyle(): ScoreStyleId
 	local raw = player:GetAttribute(SunsetHud.ATTRIBUTE)
-	if raw == "gold" then
-		return "gold"
-	elseif raw == "gold_tilt" then
-		return "gold_tilt"
-	elseif raw == "heat" then
-		return "heat"
-	elseif raw == "coin_lean" then
-		return "coin_lean"
-	elseif raw == "clean_ar" then
-		return "clean_ar"
-	elseif raw == "bare_big" then
-		return "bare_big"
-	elseif raw == "chalk" then
-		return "chalk"
-	end
-	return "split" -- the owner's pick, 2026-12-08
+	return if type(raw) == "string" and table.find(STYLE_ORDER, raw) then raw else STYLE_ORDER[1]
 end
 
 local function resolvePos(): ScorePosId
 	local raw = player:GetAttribute(SunsetHud.POS_ATTRIBUTE)
-	if raw == "below" then
-		return "below"
-	elseif raw == "side" then
-		return "side"
+	for i = 1, #POS_ORDER do
+		if POS_ORDER[i] == raw then
+			return POS_ORDER[i]
+		end
 	end
-	return "top"
+	return POS_ORDER[1]
 end
 
 local function mkText(parent: Instance, name: string, font: Font, color: Color3, size: number): TextLabel
@@ -162,6 +184,7 @@ end
 -- Places the score widget according to HudScorePos:
 --   "top"   - centered in the open top sky pocket between discs and coin pill
 --   "below" - centered below the car bumper (between steer arrows & brake)
+--   "cash"  - under the cash, their right ends in line
 --   "side"  - tucked cleanly to the left of the BARS speedometer
 local function placeTopGap(root: Frame, holder: Frame, scaleObj: UIScale, minW: number, biasRight: number?, yShift: number?)
 	local posMode = resolvePos()
@@ -173,6 +196,14 @@ local function placeTopGap(root: Frame, holder: Frame, scaleObj: UIScale, minW: 
 		holder.AnchorPoint = Vector2.new(1, 0.5)
 		holder.Position = UDim2.new(1, -24, 0.42, 0)
 		return
+	elseif posMode == "cash" then
+		local at, size = SunsetTop.bounds()
+		if at and size then
+			local foot = at + size - root.AbsolutePosition
+			holder.AnchorPoint = Vector2.new(1, 0)
+			holder.Position = UDim2.fromOffset(math.floor(foot.X), math.floor(foot.Y + K.gap))
+			return
+		end
 	end
 
 	holder.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -793,12 +824,15 @@ function SunsetHud.build(gui: ScreenGui, touch: boolean): any
 	local scoreWidget: ScoreWidget
 
 	local function syncReserve()
-		TopBar.setReserve(if activePos == "top" then K.reserveTop + 2 * K.gap else 0)
+		TopBar.setReserve(if activePos == "top" and not ScoreMore.FIXED[activeStyle] then K.reserveTop + 2 * K.gap else 0)
 	end
 
 	local function makeWidget(id: ScoreStyleId): ScoreWidget
 		syncReserve()
-		if id == "gold" then
+		local more = ScoreMore.build(id, root, u, placeTopGap, cashRate)
+		if more then
+			return more
+		elseif id == "gold" then
 			return buildGold(root, u)
 		elseif id == "gold_tilt" then
 			return buildGoldTilt(root, u)
@@ -819,7 +853,95 @@ function SunsetHud.build(gui: ScreenGui, touch: boolean): any
 
 	scoreWidget = makeWidget(activeStyle)
 
-	local conns: { RBXScriptConnection } = {}
+	------------------------------------------------------------------
+	-- The test panel (ScoreSwitch); `demo`: DEMO is on; a step of the panel
+	-- plays it for STEP_DEMO s.
+	------------------------------------------------------------------
+	local demo, demoUntil = false, 0
+	local function stepped(list: { any }, now: any, d: number): any
+		return list[((table.find(list, now) or 1) - 1 + d) % #list + 1]
+	end
+	local function show(name: string, value: string)
+		demoUntil = os.clock() + STEP_DEMO
+		player:SetAttribute(name, value)
+	end
+	local function setNow(): number?
+		for i, t in SETS do
+			if t.style == resolveStyle() and t.pos == resolvePos() and t.cash == CurrencyChip.current() then
+				return i
+			end
+		end
+		return nil
+	end
+	local panel, paintPanel = ScoreSwitch.build(root, touch, {
+		{
+			word = function()
+				local i = setNow()
+				return if i then `SET {i}/{#SETS}  {SETS[i].name}` else "SET  MIXED"
+			end,
+			step = function(d: number)
+				local i = setNow()
+				local t = SETS[if i then (i - 1 + d) % #SETS + 1 else 1]
+				show(SunsetHud.ATTRIBUTE, t.style)
+				show(SunsetHud.POS_ATTRIBUTE, t.pos)
+				show(CurrencyChip.ATTRIBUTE, t.cash)
+			end,
+		},
+		{
+			word = function()
+				local id = resolveStyle()
+				return `POINTS {table.find(STYLE_ORDER, id)}/{#STYLE_ORDER}  {STYLE_LABELS[id] or id:upper()}`
+			end,
+			step = function(d: number)
+				show(SunsetHud.ATTRIBUTE, stepped(STYLE_ORDER, resolveStyle(), d))
+			end,
+		},
+		{
+			word = function()
+				local id = CurrencyChip.current()
+				return `CASH {table.find(CurrencyChip.LOOKS, id)}/{#CurrencyChip.LOOKS}  {(id:upper():gsub("_", " "))}`
+			end,
+			step = function(d: number)
+				show(CurrencyChip.ATTRIBUTE, stepped(CurrencyChip.LOOKS, CurrencyChip.current(), d))
+			end,
+		},
+		{
+			choices = {
+				{
+					word = function()
+						return if ScoreMore.FIXED[resolveStyle()] then "OWN PLACE" else POS_LABELS[resolvePos()]
+					end,
+					press = function()
+						if not ScoreMore.FIXED[resolveStyle()] then
+							show(SunsetHud.POS_ATTRIBUTE, stepped(POS_ORDER, resolvePos(), 1))
+						end
+					end,
+				},
+				{
+					word = function()
+						return "DEMO"
+					end,
+					press = function()
+						demo, demoUntil = not demo, 0
+					end,
+					on = function()
+						return demo
+					end,
+				},
+			},
+		},
+	})
+	local function showPanel()
+		panel.Visible = player:GetAttribute("HudScoreHideSwitch") ~= true
+	end
+	showPanel()
+
+	local conns: { RBXScriptConnection } = {
+		player:GetAttributeChangedSignal("HudScoreHideSwitch"):Connect(showPanel),
+		player:GetAttributeChangedSignal(CurrencyChip.ATTRIBUTE):Connect(paintPanel),
+		player:GetAttributeChangedSignal(SunsetHud.ATTRIBUTE):Connect(paintPanel),
+		player:GetAttributeChangedSignal(SunsetHud.POS_ATTRIBUTE):Connect(paintPanel),
+	}
 	local blockPop = Motion.spring(1, 6, 0.55)
 
 	table.insert(
@@ -875,6 +997,7 @@ function SunsetHud.build(gui: ScreenGui, touch: boolean): any
 	local roller = Motion.roller()
 	local chipPop = Motion.spring(1, 5.5, 0.42)
 	local held, heldUntil = 0, 0
+	local demoMult = 1
 	local dropped = false
 	local wasShowing = false
 	local flyers: { Flyer } = {}
@@ -912,17 +1035,29 @@ function SunsetHud.build(gui: ScreenGui, touch: boolean): any
 			kg.update(dt)
 		end
 
-		local preview = RunService:IsStudio() and player:GetAttribute("HudScorePreview") == true
+		-- A still score for a capture (Studio), or the panel's played drift.
+		local still = RunService:IsStudio() and player:GetAttribute("HudScorePreview") == true
+		local preview = not v.sliding and (still or demo or now < demoUntil)
 		local live = v.sliding or preview
 		updateSpeed(speedView, dt, live) -- the preview's drift too, to see AUTO while parked
-		local rawPoints = if preview and not v.sliding then 2480 else v.points
-		local rawMult = if preview and not v.sliding then 3 else v.mult
-		local rawChain = if preview and not v.sliding then 0.72 else v.chain
-		local rawAngle = if preview and not v.sliding then 24 else (v.angle or 0)
-		local rawNatl = if preview and not v.sliding then false else (v.natl == true)
+		local rawPoints, rawMult, rawChain = v.points, v.mult, v.chain
+		local rawAngle, rawNatl = v.angle or 0, v.natl == true
+		if preview then
+			rawAngle, rawNatl = 24, false
+			if still then
+				rawPoints, rawMult, rawChain = 2480, 3, 0.72
+			else
+				rawPoints, rawMult, rawChain = played(now)
+				if rawMult > demoMult then
+					Motion.kick(chipPop, 6.5)
+					Motion.kick(blockPop, 1.8)
+				end
+				demoMult = rawMult
+			end
+		end
 
 		if live then
-			held, heldUntil = rawPoints, if preview and not v.sliding then now + 0.5 else now + K.hold
+			held, heldUntil = rawPoints, if preview then now + 0.5 else now + K.hold
 			dropped = false
 		end
 		local showing = live or now < heldUntil
@@ -935,8 +1070,12 @@ function SunsetHud.build(gui: ScreenGui, touch: boolean): any
 
 		local sc = Motion.step(blockPop, 1, dt)
 		local msc = Motion.step(chipPop, 1, dt)
+		if ScoreMore.FIXED[activeStyle] then
+			local middle, rowH = SunsetTop.row()
+			root:SetAttribute("RowFoot", middle + rowH / 2)
+		end
 		if showing then
-			local p = if preview and not v.sliding then rawPoints else Motion.roll(roller, if live then rawPoints else held, dt, 9)
+			local p = if preview then rawPoints else Motion.roll(roller, if live then rawPoints else held, dt, 9)
 			scoreWidget.update(p, rawMult, if live then rawChain else 0, rawAngle, rawNatl, dropped, sc, msc)
 			scoreWidget.place()
 		end

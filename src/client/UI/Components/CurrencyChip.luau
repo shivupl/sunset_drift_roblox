@@ -25,6 +25,12 @@
 -- "slant" the slanted dark block (the owner's pick of 2026-11-12, concepts
 --         store_passes_A, garage_D and cars_C), the cash until 2026-12-06;
 --         the dealership's price still wears it.
+-- Then (the owner, 2026-12-08: "for the point / money counter add the options
+-- back and create more"; ScoreSwitch's panel walks them all):
+-- "raised" one of the left menu's raised buttons, its face over a lip, in the
+--         menu's own orange; "raised_dark" / "raised_white" / "raised_gold".
+-- "bare"  the coin and the number in an outline, nothing behind them.
+-- "odo"   an odometer's drums, a digit each.
 -- Every look but "slant" shows the struck gold coin, cut out of concept
 -- coin/coin_A_endblock.png (assets/generated/ui/coin/coin_gold.png).
 -- A chip made to `follow` the attribute redraws itself when it changes.
@@ -37,6 +43,7 @@ local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"
 local UI = script.Parent.Parent
 local Make = require(UI:WaitForChild("Make"))
 local Motion = require(UI:WaitForChild("Motion"))
+local TilePaint = require(UI.Parent:WaitForChild("TilePaint"))
 
 local CurrencyChip = {}
 
@@ -46,13 +53,30 @@ export type Chip = {
 	set: (amount: number, instant: boolean?) -> (),
 }
 
-export type Look = "pill" | "glass" | "line" | "roblox" | "paint" | "ring" | "gold" | "cream" | "slant"
-local LOOKS: { Look } = { "pill", "glass", "line", "roblox", "paint", "ring", "gold", "cream", "slant" }
+export type Look = "pill" | "glass" | "line" | "roblox" | "paint" | "ring" | "gold" | "cream" | "slant" | "raised" | "raised_dark" | "raised_white" | "raised_gold" | "bare" | "odo"
+local LOOKS: { Look } = {
+	"pill",
+	"raised",
+	"raised_dark",
+	"raised_white",
+	"raised_gold",
+	"bare",
+	"odo",
+	"glass",
+	"line",
+	"roblox",
+	"paint",
+	"ring",
+	"gold",
+	"cream",
+	"slant",
+}
 CurrencyChip.LOOKS = LOOKS
 CurrencyChip.ATTRIBUTE = "CashLook"
 
 -- The struck gold coin (see the top of the file).
 local COIN = "rbxassetid://101981017536077"
+CurrencyChip.COIN = COIN
 -- The pill's measures as shares of the chip's height (the coin's), off
 -- concept coin2_A_pill: pill 126 px tall under a 158 px coin.
 local PILL = {
@@ -80,6 +104,17 @@ local TILE = {
 	disc = Color3.fromRGB(18, 18, 21),
 	discAlpha = 0.08,
 }
+
+-- A raised look's face (top, foot), its lip and its number; "raised" itself
+-- takes the left menu's (TilePaint). Shares of the chip's height.
+local RAISED: { [string]: { Color3 } } = {
+	raised_dark = { Color3.fromHex("#574B64"), Color3.fromHex("#352B40"), Color3.fromHex("#150F1C"), Color3.new(1, 1, 1) },
+	raised_white = { Color3.fromHex("#FFFFFF"), Color3.fromHex("#F1E7DB"), Color3.fromHex("#A8998C"), Theme.color.ink },
+	raised_gold = { Color3.fromHex("#FFE08A"), Color3.fromHex("#F5B32E"), Color3.fromHex("#A8650A"), Color3.fromHex("#3A2105") },
+}
+local LIFT = { face = 0.82, lip = 0.09, radius = 0.22, text = 0.52 }
+local ODO = { tall = 0.8, wide = 0.42, text = 0.6, comma = 4 }
+local HEAVY = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.ExtraBold)
 
 -- The cash's numerals: the game's (italic) or upright (the pill).
 local UPRIGHT = Font.new(Theme.type.numberBig.font.Family, Enum.FontWeight.Bold, Enum.FontStyle.Normal)
@@ -146,6 +181,97 @@ local function block(root: Frame, height: number, fill: Color3, alpha: number, r
 	return back, number, coin
 end
 
+local function raised(root: Frame, height: number, look: string): TextLabel
+	local own = RAISED[look]
+	local from, to, lipColor = TilePaint.raised("store", "fade")
+	local ink = Color3.new(1, 1, 1)
+	if own then
+		from, to, lipColor, ink = own[1], own[2], own[3], own[4]
+	end
+	local faceH, down = math.floor(height * LIFT.face), math.max(3, math.floor(height * LIFT.lip))
+	local top, r = math.floor((height - faceH - down) / 2), math.floor(height * LIFT.radius)
+	local face, number = block(root, faceH, Color3.new(1, 1, 1), 0, r, ink)
+	face.Position = UDim2.fromOffset(0, top)
+	face.ZIndex = 2
+	gradient(face, { from, to }, 70)
+	number.FontFace = HEAVY
+	number.TextSize = math.floor(height * LIFT.text)
+	-- As wide as the face, which is as wide as its number ("line" below).
+	local lip = Make.frame(root, "Lip", lipColor, 0)
+	lip.Position = UDim2.fromOffset(0, top + down)
+	Make.corner(lip, r)
+	local function fit()
+		local abs = face.AbsoluteSize
+		lip.Size = UDim2.fromOffset(if abs.Y > 0 then abs.X * faceH / abs.Y else 0, faceH)
+	end
+	face:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
+	return number
+end
+
+local function bare(root: Frame, height: number): TextLabel
+	Make.list(root, false, math.floor(height * 0.14))
+	local coin = coinIn(root, math.floor(height * 0.9))
+	coin.LayoutOrder = 1
+	local number = numberIn(root, height, height * 0.68, Color3.new(1, 1, 1))
+	number.LayoutOrder = 2
+	number.FontFace = HEAVY
+	local s = Make.stroke(number, Theme.color.ground, 2.5, 0.08)
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	return number
+end
+
+-- The number is kept unseen; its drums read it.
+local function odo(root: Frame, height: number): TextLabel
+	Make.list(root, false, math.floor(height * 0.12))
+	local coin = coinIn(root, math.floor(height * 0.9))
+	coin.LayoutOrder = 1
+	local dark = Color3.fromHex("#120C19")
+	local lit = Color3.fromHex("#3A3342")
+	local case = Make.frame(root, "Case", dark, 0)
+	case.LayoutOrder = 2
+	local h, w = math.floor(height * ODO.tall), math.floor(height * ODO.wide)
+	Make.corner(case, 6)
+	local number = numberIn(root, height, height * ODO.text, Theme.color.text)
+	number.Visible = false
+	local drums: { TextLabel } = {}
+	local drawn = -1
+	local function show()
+		local digits = (number.Text:gsub("%D", ""))
+		if #digits ~= drawn then
+			drawn = #digits
+			case:ClearAllChildren()
+			Make.corner(case, 6)
+			table.clear(drums)
+			local x = 3
+			for i = 1, #digits do
+				local d = Make.frame(case, "Drum", Color3.new(1, 1, 1), 0)
+				d.Position = UDim2.fromOffset(x, 3)
+				d.Size = UDim2.fromOffset(w, h - 6)
+				local g = Instance.new("UIGradient")
+				g.Rotation = 90
+				local edge = lit:Lerp(dark, 0.75)
+				g.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, edge), ColorSequenceKeypoint.new(0.5, lit), ColorSequenceKeypoint.new(1, edge) })
+				g.Parent = d
+				local t = numberIn(d, h - 6, height * ODO.text, Color3.new(1, 1, 1), true)
+				t.AutomaticSize = Enum.AutomaticSize.None
+				t.Size = UDim2.fromOffset(w, h - 6)
+				t.TextXAlignment = Enum.TextXAlignment.Center
+				drums[i] = t
+				-- A little room where the commas were.
+				x += w + (if i < #digits and (#digits - i) % 3 == 0 then ODO.comma else 1)
+			end
+			case.Size = UDim2.fromOffset(x + 2, h)
+		end
+		for i, t in drums do
+			t.Text = digits:sub(i, i)
+		end
+	end
+	number:GetPropertyChangedSignal("Text"):Connect(show)
+	show()
+	return number
+end
+
 local function slant(root: Frame, height: number): TextLabel
 	local back = Make.slant(root, "Back", height, Theme.color.block, Theme.alpha.block)
 	back.Size = UDim2.fromScale(1, 1)
@@ -170,6 +296,12 @@ local function build(root: Frame, height: number, look: Look): TextLabel
 		return pill(root, height)
 	elseif look == "slant" then
 		return slant(root, height)
+	elseif look == "bare" then
+		return bare(root, height)
+	elseif look == "odo" then
+		return odo(root, height)
+	elseif look == "raised" or RAISED[look] then
+		return raised(root, height, look)
 	elseif look == "glass" or look == "line" then
 		local back, number = block(root, height, Theme.color.block, Theme.alpha.block, nil, Theme.color.gold)
 		Make.stroke(back, Theme.color.line, Theme.stroke.hair)

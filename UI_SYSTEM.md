@@ -2408,8 +2408,20 @@ the pieces the owner picked off the HUD concepts on 2026-11-12, one crop each
     arc cream, the gear tile alone heating up.
   - The dial's test switches are gone. `HudOdoRev` = true runs the car's own
     ratios while parked (`SunsetSpeedos.demo`). The drift score's went
-    the same day: SPLIT, up in the row (`HudScoreStyle`, `HudScorePos`; in
-    Studio `HudScorePreview` = true shows a drift's score while parked).
+    the same day and came back the same day, with the cash's ("for the point /
+    money counter add the options back and create more - these kind of suck.
+    put the variation panel on the left though"): **a panel right of the left
+    menu's buttons while driving** (`ScoreSwitch`; `HudScoreHideSwitch` hides
+    it). SET walks 11 pairs made to go together (SETS in `SunsetHud`), POINTS
+    18 scores (`HudScoreStyle`: ten new in `ScoreMore`, then the first eight),
+    CASH 15 looks (`CashLook`: six new in `CurrencyChip`), then where the score
+    stands (`HudScorePos` top / cash / below / side) and DEMO, a drift played
+    while parked. The new ones each have a shape (a second pill, a raised
+    button, a draining pill, a ring, an odometer, a number plate) instead of
+    outlined words. TWIN is the default until one is picked; then delete the
+    panel. In Studio `HudScorePreview` = true holds a still score for a
+    capture. Seen on the emulated phone; not on a PC or a real phone, nor in
+    a real drift.
 - **Top row** ("top menu like this ... with a camera icon also for views"):
   flat dark slanted blocks inside a hairline, STORE, GARAGE and EXIT as
   words, the gear, a camera (the driving views, back on a phone's row), the
