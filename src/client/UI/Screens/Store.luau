@@ -100,14 +100,9 @@ Store.PAGE = { phone = 0.76, pc = 1 }
 -- the room under the top bar ("moved down a little kind of centered below the
 -- bar"). `drawn`: the page size the header and the pages' words were drawn
 -- for, so what they are scaled from; `gap`: between the two at that size,
--- reference pixels.
-local JOIN = { drawn = 0.86, gap = 2 }
--- The owner, 2026-12-09: "let me adjust height myself". While they do, a
--- phone's ▲ and ▼ move the store `step` reference pixels a tap (held, again
--- every `every` seconds after `wait`); the LocalPlayer attribute `StoreHeight`
--- is how far it stands above the middle. The buttons go once they have said
--- the number.
-local HEIGHT = { attribute = "StoreHeight", step = 2, over = 40, wait = 0.35, every = 0.05 }
+-- reference pixels; `up`: how far above the middle they stand, reference
+-- pixels (the owner set it by hand, 2026-12-09: "go with 19 for the height").
+local JOIN = { drawn = 0.86, gap = 2, up = 19 }
 -- A finger's drag on the strip, real pixels but for the last two. `claim`:
 -- how far before the drag is taken for a sideways one (or given up as an
 -- up-and-down one, a page's own cards scrolling); `lean`: how many times
@@ -1026,80 +1021,10 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		Make.scale(header).Scale = k
 		local x = frameX + math.floor(frameW / 2)
 		local headH, gap, pageH = headerH * k, JOIN.gap * k, panelH * page
-		local middle = math.max(math.floor((room.Y - headH - gap - pageH) / 2), 0)
-		local player = Players.LocalPlayer
-		-- How far above the middle: no higher than level with the cash, no
-		-- lower than the room's foot.
-		local function up(): number
-			local n = player:GetAttribute(HEIGHT.attribute)
-			return if type(n) == "number" then math.clamp(n, -middle, middle + HEIGHT.over) else 0
-		end
-		local box = pageBox
+		local top = math.max(math.floor((room.Y - headH - gap - pageH) / 2) - JOIN.up, 0)
 		header.AnchorPoint = Vector2.new(0.5, 0.5)
-		local function place()
-			local top = middle - up()
-			header.Position = UDim2.fromOffset(x, math.floor(top + headH / 2))
-			box.Position = UDim2.fromOffset(x, math.floor(top + headH + gap + pageH / 2))
-		end
-		place()
-		local function chip(o: TextButton, at: number, width: number, text: string)
-			o.AnchorPoint = Vector2.new(0, 1)
-			o.Position = UDim2.fromOffset(12 + at, room.Y - 62)
-			o.Size = UDim2.fromOffset(width, 44)
-			o.BackgroundColor3 = BLOCK
-			o.BackgroundTransparency = BLOCK_ALPHA
-			o.BorderSizePixel = 0
-			o.FontFace = Theme.type.label.font
-			o.TextSize = 16
-			o.TextColor3 = Theme.color.text
-			o.Text = text
-			o.ZIndex = 30
-			Make.corner(o, Theme.radius.md)
-			o.Parent = root
-		end
-		local says = Instance.new("TextLabel")
-		says.Name = "Height"
-		chip(says :: any, 48, 40, tostring(up()))
-		local held: TextButton? = nil
-		for i, way in { 1, -1 } do
-			local b = Instance.new("TextButton")
-			b.Name = if way > 0 then "Up" else "Down"
-			chip(b, (i - 1) * 92, 44, if way > 0 then "▲" else "▼")
-			local function move()
-				player:SetAttribute(HEIGHT.attribute, math.clamp(up() + way * HEIGHT.step, -middle, middle + HEIGHT.over))
-			end
-			b.InputBegan:Connect(function(io: InputObject)
-				if io.UserInputType ~= Enum.UserInputType.Touch and io.UserInputType ~= Enum.UserInputType.MouseButton1 then
-					return
-				end
-				held = b
-				move()
-				local ended = false
-				local wire = io.Changed:Connect(function()
-					if io.UserInputState == Enum.UserInputState.End or io.UserInputState == Enum.UserInputState.Cancel then
-						ended = true
-					end
-				end)
-				task.wait(HEIGHT.wait)
-				while not ended and held == b and b:IsDescendantOf(game) do
-					move()
-					task.wait(HEIGHT.every)
-				end
-				wire:Disconnect()
-			end)
-			b.InputEnded:Connect(function()
-				if held == b then
-					held = nil
-				end
-			end)
-		end
-		local moved = player:GetAttributeChangedSignal(HEIGHT.attribute):Connect(function()
-			says.Text = tostring(up())
-			place()
-		end)
-		root.Destroying:Once(function()
-			moved:Disconnect()
-		end)
+		header.Position = UDim2.fromOffset(x, math.floor(top + headH / 2))
+		pageBox.Position = UDim2.fromOffset(x, math.floor(top + headH + gap + pageH / 2))
 		-- A word that fits itself to its box stops at a set size
 		-- (UITextSizeConstraint), which a UIScale does not touch: the cap
 		-- goes down with the page, so every word keeps its share.
