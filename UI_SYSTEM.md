@@ -3104,9 +3104,11 @@ variations. change the icons also etc".
   button red to just the inner icon red maybe, add a size option also". The
   switch offers only wide (the default), bigicon and storetop, and the motion
   is tap (no STILL / TAP / ALIVE); the rest by `TopMenu` and `TileMotion`
-  alone. `ExitRed` reddens the icon and leaves the button its colour: red in a
-  thin white edge (`TileRaised.red`), as plain red was lost on the violet; the
-  dark flat tiles and the row's disc have the light red alone. `TileSize` is
+  alone. `ExitRed` reddens the icon and leaves the button its colour: a thin
+  white edge round the red "looks wierd should not be so promminent but just
+  like the white etc but red same opacity", so it is the white icon's twin in
+  #ff3b30 (`TilePaint.RED`; a lighter red on the dark flat tiles and the row's
+  disc). `TileSize` is
   the whole menu's size, 80 to 150 percent, 5 a tap. LOOK now holds the look
   and the shape; LAYOUT the size, RED EXIT, GLASS and the arrows.
 - **Three designs picked to try (the same day): "ok implement these ones in

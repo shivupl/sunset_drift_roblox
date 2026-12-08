@@ -56,7 +56,7 @@ local TUNED: { [string]: { raised: { Color3 }, fade: { Color3 } } } = {
 	customize = { raised = hexes("#ffa3c8", "#ee4f8d", "#8d1e57"), fade = hexes("#f8609a", "#a545d6", "#62208c") },
 	exit = { raised = hexes("#cdb8ff", "#8f68f8", "#46299e"), fade = hexes("#a866f7", "#4b70f8", "#2437a4") },
 }
-TilePaint.RED = Color3.fromHex("#ee4437") -- EXIT's icon with RED EXIT
+TilePaint.RED = Color3.fromHex("#ff3b30") -- EXIT's icon with RED EXIT
 local WHITE, DARK = Color3.new(1, 1, 1), Color3.fromHex("#2a1832")
 local DEEP = Color3.fromHex("#1c0620")
 

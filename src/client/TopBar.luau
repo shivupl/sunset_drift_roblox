@@ -2337,7 +2337,7 @@ local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), k
 	end
 	icon.ImageColor3 = if scheme then (if isPaintedScheme then scheme.ink else scheme.icon[schemeId]) else baseIconInk
 	if red then
-		icon.ImageColor3 = EXIT_RED -- on a coloured tile, red in white: below
+		icon.ImageColor3 = if lively.fill then TilePaint.RED else EXIT_RED
 	elseif chosenInk then
 		icon.ImageColor3 = chosenInk
 	elseif lively.icon then
@@ -2410,9 +2410,6 @@ local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), k
 		end
 		label = l
 	end
-	if red and lively.fill then
-		TileRaised.red(icon, icon.Size.X.Offset, 1.3 * k)
-	end
 	pressable(b)
 	moveOnPress(b, spec.id, icon)
 	b.Activated:Connect(fn)
@@ -2427,7 +2424,7 @@ local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), k
 		for _, item in band do
 			item.frame.BackgroundTransparency = if off then math.max(item.alpha, 0.55) else item.alpha
 		end
-		icon.ImageTransparency = if dusk and t.behind and not red then (if off then 0.75 else 0.5) elseif off then 0.45 else 0
+		icon.ImageTransparency = if dusk and t.behind then (if off then 0.75 else 0.5) elseif off then 0.45 else 0
 		if dotHalo then
 			dotHalo.BackgroundTransparency = if off then 0.8 else 0.55
 		end
