@@ -169,6 +169,17 @@ local function conceptPanel(parent: Instance, name: string, borderless: boolean)
 	return f
 end
 
+-- A panel's rows, one under another, in a frame of their own: a list on the
+-- panel itself stacks its WarmBounce too, and that pushed CONTROLS and AUDIO
+-- down to the panel's foot (seen 2026-12-08).
+local function rowsIn(panel: Frame, gap: number, pad: number, side: number): Frame
+	local f = Make.frame(panel, "Rows")
+	f.Size = UDim2.fromScale(1, 1)
+	Make.pad(f, pad, side, pad, side)
+	Make.list(f, true, gap)
+	return f
+end
+
 -- Bold italic cream section title (TIME OF DAY, DRIVING & DISPLAY).
 local function panelTitle(parent: Instance, text: string, size: number): TextLabel
 	local t = Make.text(parent, "Title_" .. text, text, Theme.type.title, Theme.color.text)
@@ -1019,30 +1030,28 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local halfW = math.floor((contentW - colGap) / 2)
 	local ctrlLeft = conceptPanel(controlsPage, "CtrlLeft", borderless)
 	ctrlLeft.Size = UDim2.fromOffset(halfW, contentH)
-	Make.pad(ctrlLeft, pad, pad, pad, pad)
-	Make.list(ctrlLeft, true, if touch then 14 else 18)
-	panelTitle(ctrlLeft, "CAMERA & STEERING", if touch then 18 else 22).LayoutOrder = 1
-	local cCam = makeChoiceRow(ctrlLeft, CAMERA_ROW, if touch then 38 else 42, if touch then 96 else 118, paintAll, painters)
+	local ctrlLeftRows = rowsIn(ctrlLeft, if touch then 14 else 18, pad, pad)
+	panelTitle(ctrlLeftRows, "CAMERA & STEERING", if touch then 18 else 22).LayoutOrder = 1
+	local cCam = makeChoiceRow(ctrlLeftRows, CAMERA_ROW, if touch then 38 else 42, if touch then 96 else 118, paintAll, painters)
 	cCam.LayoutOrder = 2
-	local cWhl = makeChoiceRow(ctrlLeft, WHEEL_ROW, if touch then 38 else 42, if touch then 96 else 118, paintAll, painters)
+	local cWhl = makeChoiceRow(ctrlLeftRows, WHEEL_ROW, if touch then 38 else 42, if touch then 96 else 118, paintAll, painters)
 	cWhl.LayoutOrder = 3
 	if not touch then
-		local cDesk = makeChoiceRow(ctrlLeft, DESK_ROW, 42, 118, paintAll, painters)
+		local cDesk = makeChoiceRow(ctrlLeftRows, DESK_ROW, 42, 118, paintAll, painters)
 		cDesk.LayoutOrder = 4
 	end
 
 	local ctrlRight = conceptPanel(controlsPage, "CtrlRight", borderless)
 	ctrlRight.Position = UDim2.fromOffset(halfW + colGap, 0)
 	ctrlRight.Size = UDim2.fromOffset(contentW - halfW - colGap, contentH)
-	Make.pad(ctrlRight, pad, pad, pad, pad)
-	Make.list(ctrlRight, true, if touch then 14 else 18)
-	panelTitle(ctrlRight, "COCKPIT & HUD", if touch then 18 else 22).LayoutOrder = 1
-	local cSpd = makeChoiceRow(ctrlRight, SPEEDO_ROW, if touch then 38 else 42, if touch then 96 else 118, paintAll, painters)
+	local ctrlRightRows = rowsIn(ctrlRight, if touch then 14 else 18, pad, pad)
+	panelTitle(ctrlRightRows, "COCKPIT & HUD", if touch then 18 else 22).LayoutOrder = 1
+	local cSpd = makeChoiceRow(ctrlRightRows, SPEEDO_ROW, if touch then 38 else 42, if touch then 96 else 118, paintAll, painters)
 	cSpd.LayoutOrder = 2
-	local cArms = makeInlineToggle(ctrlRight, "FIRST-PERSON DRIVER ARMS", CockpitArms.on, CockpitArms.set, paintAll, painters)
+	local cArms = makeInlineToggle(ctrlRightRows, "FIRST-PERSON DRIVER ARMS", CockpitArms.on, CockpitArms.set, paintAll, painters)
 	cArms.LayoutOrder = 3
 	cArms.Size = UDim2.fromOffset(0, 28)
-	local cClear = makeInlineToggle(ctrlRight, "CLEAR UI (HIDE HUD)", ClearUi.on, ClearUi.set, paintAll, painters)
+	local cClear = makeInlineToggle(ctrlRightRows, "CLEAR UI (HIDE HUD)", ClearUi.on, ClearUi.set, paintAll, painters)
 	cClear.LayoutOrder = 4
 	cClear.Size = UDim2.fromOffset(0, 28)
 
@@ -1053,21 +1062,20 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	audioPage.Size = UDim2.fromScale(1, 1)
 	audioPage.Visible = false
 	tabPages.audio = audioPage
-	Make.pad(audioPage, pad, pad + 6, pad, pad + 6)
-	Make.list(audioPage, true, if touch then 14 else 18)
-	panelTitle(audioPage, "AUDIO MIXER", if touch then 18 else 22).LayoutOrder = 1
+	local audioRows = rowsIn(audioPage, if touch then 14 else 18, pad, pad + 6)
+	panelTitle(audioRows, "AUDIO MIXER", if touch then 18 else 22).LayoutOrder = 1
 
-	local a1 = makeAudioSlider(audioPage, "ENGINE & REV VOLUME", "AudioEngine", 0.85, true, paintAll, painters, cleanup)
+	local a1 = makeAudioSlider(audioRows, "ENGINE & REV VOLUME", "AudioEngine", 0.85, true, paintAll, painters, cleanup)
 	a1.LayoutOrder = 2
 	a1.Size = UDim2.new(1, 0, 0, 44)
-	local a2 = makeAudioSlider(audioPage, "EXHAUST POPS & WIND", "AudioSfx", 0.85, true, paintAll, painters, cleanup)
+	local a2 = makeAudioSlider(audioRows, "EXHAUST POPS & WIND", "AudioSfx", 0.85, true, paintAll, painters, cleanup)
 	a2.LayoutOrder = 3
 	a2.Size = UDim2.new(1, 0, 0, 44)
-	local a3 = makeAudioSlider(audioPage, "UI & GARAGE CLICKS", "AudioUi", 0.85, true, paintAll, painters, cleanup)
+	local a3 = makeAudioSlider(audioRows, "UI & GARAGE CLICKS", "AudioUi", 0.85, true, paintAll, painters, cleanup)
 	a3.LayoutOrder = 4
 	a3.Size = UDim2.new(1, 0, 0, 44)
 
-	local btnRow = Make.frame(audioPage, "AudioActions")
+	local btnRow = Make.frame(audioRows, "AudioActions")
 	btnRow.LayoutOrder = 5
 	btnRow.Size = UDim2.new(1, 0, 0, 38)
 	Make.list(btnRow, false, 10)

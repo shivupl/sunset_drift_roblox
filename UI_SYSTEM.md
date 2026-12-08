@@ -3163,3 +3163,19 @@ variations. change the icons also etc".
 - No gradients on controls, no drop shadows on text, no emoji.
 - No sodium on anything that cannot be pressed, chosen or paid (a price).
 - No text on the world without a surface behind it.
+
+## The store's page size and the upper buttons (2026-12-08)
+
+The owner: "reduce the store page size overall". On a phone each store page
+is drawn as before and scaled to 86% in the middle of the room under the
+header (`Store.PAGE.phone`; a PC's is 1); the header and the cash keep their
+size, and a swipe divides by the same scale.
+
+The same message asked for new upper buttons for the store, the garage, the
+cars and the settings, drawn in HTML over the game's own captures: ten
+designs, A to J, on https://claude.ai/artifact/GXUqBPGh7wjtoh5KdZU2Zs
+(earlier rounds linked at its foot). Nothing picked yet, nothing built.
+
+Settings' CONTROLS and AUDIO drew their rows at the panel's foot, mostly cut
+off: the panel's list stacked its `WarmBounce` glow as a first row. A panel's
+rows now sit in a frame of their own (`rowsIn`).

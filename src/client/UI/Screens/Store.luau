@@ -90,6 +90,10 @@ Store.STRIP = { dim = 0.7, blur = 10, gap = 14, seconds = 0.32, glass = 0.2, vei
 -- is dragged or slides, so it comes in from the screen's edge and the page in
 -- view has the screen to itself. true brings the edges back (with `veil`).
 Store.STRIP.peek = false
+-- A page's size on a phone, the header's left as it is (the owner,
+-- 2026-12-08: "reduce the store page size overall"): drawn as it was and
+-- scaled as one piece, in the middle of the room under the header.
+Store.PAGE = { phone = 0.86, pc = 1 }
 -- A finger's drag on the strip, real pixels but for the last two. `claim`:
 -- how far before the drag is taken for a sideways one (or given up as an
 -- up-and-down one, a page's own cards scrolling); `lean`: how many times
@@ -775,6 +779,15 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- The pages: the one showing in the panel's place, or all of them on
 	-- one sideways track.
 	----------------------------------------------------------------
+	local page = if touch then Store.PAGE.phone else Store.PAGE.pc
+	local function pages(name: string): Frame
+		local f = Make.frame(root, name)
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		f.Position = UDim2.fromOffset(frameX + math.floor(frameW / 2), panelY + math.floor(panelH / 2))
+		f.Size = UDim2.fromOffset(frameW, panelH)
+		Make.scale(f).Scale = page
+		return f
+	end
 	local sections: { [string]: Section } = {}
 	local holders: { [string]: Frame } = {}
 	local stages: { [string]: Frame }? = nil
@@ -788,9 +801,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		-- it, so the next page's edge shows at the screen's side and in a
 		-- notch's strip. The rail in it carries every page, a page and a
 		-- gap apart, and slides.
-		local t = Make.frame(root, "Track")
-		t.Position = UDim2.fromOffset(frameX, panelY)
-		t.Size = UDim2.fromOffset(frameW, panelH)
+		local t = pages("Track")
 		track = t
 		local n = #ctx.tabs
 		local step = frameW + Store.STRIP.gap
@@ -949,7 +960,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 					return
 				end
 			end
-			local off = dx / s
+			local off = dx / (s * page)
 			-- Past the first or the last page the rail gives a little.
 			if (at == 0 and off > 0) or (at == n - 1 and off < 0) then
 				off *= SWIPE.give
@@ -965,7 +976,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			if not d.mine then
 				return
 			end
-			local off = (io.Position.X - d.origin.X) / s
+			local off = (io.Position.X - d.origin.X) / (s * page)
 			local to = at
 			if off < -frameW * SWIPE.pull then
 				to = math.min(at + 1, n - 1)
@@ -985,9 +996,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			end
 		end)
 	else
-		local h = Make.frame(root, "Page")
-		h.Position = UDim2.fromOffset(frameX, panelY)
-		h.Size = UDim2.fromOffset(frameW, panelH)
+		local h = pages("Page")
 		single = section(h, ctx)
 	end
 	-- The page in view.
