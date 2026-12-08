@@ -3111,6 +3111,13 @@ variations. change the icons also etc".
   disc). `TileSize` is
   the whole menu's size, 80 to 150 percent, 5 a tap. LOOK now holds the look
   and the shape; LAYOUT the size, RED EXIT, GLASS and the arrows.
+  Then "bring all the other layouts back too with the current adjustment
+  settings for me to try everything": LOOK's second row steps through all
+  sixteen, the wide ones first, block, icons, mini and round among them. round
+  is `dusk_circle` now, so it takes the looks and the colours (its raised
+  circle is drawn by `TileRaised`, not from the sheet). In line, line_icons
+  and rail EXIT is still a disc on the row, which SIZE, the colours and the
+  arrows leave alone; RED EXIT works on it.
 - **Three designs picked to try (the same day): "ok implement these ones in
   game", B25, B26 and B11.** The ROW chip walks only these: `tile_painted`
   (the default: 36 px squares, 10 round, 6 apart, the sunset paint, no edge,

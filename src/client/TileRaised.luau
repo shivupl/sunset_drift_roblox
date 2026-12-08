@@ -18,9 +18,10 @@ local TileRaised = {}
 -- `look`: "raised" one colour each, "fade" two. `word`: nil, no word.
 -- `red`: the icon red, the rest as it was. `layout`: the icon over the word ("under"), before it, the two in the
 -- button's middle ("beside"), or large, faint and cut off by the button's far
--- end ("behind"). `iconScale`: 1 unless given.
+-- end ("behind"). `iconScale`: 1 unless given. `round`: a circle, drawn here
+-- and not from the sheet.
 export type Layout = "under" | "beside" | "behind"
-export type Options = { id: string, look: string, red: boolean, x: number, y: number, width: number, side: number, word: string?, wordSize: number, layout: Layout, iconScale: number?, glass: boolean }
+export type Options = { id: string, look: string, red: boolean, x: number, y: number, width: number, side: number, word: string?, wordSize: number, layout: Layout, iconScale: number?, round: boolean?, glass: boolean }
 export type Tile = { icon: ImageLabel, shade: (off: boolean) -> () }
 
 local SHEET = "rbxassetid://123188611438397"
@@ -42,6 +43,7 @@ local BESIDE = 0.15 -- the room between the icon and its word, as a share of the
 -- "behind": the icon, its middle from the far end and from the top, where the
 -- word starts; `round`: the corners that cut it off.
 local BEHIND = { icon = 112, right = 46, top = 62, word = 26, alpha = 0.5, round = 26 }
+local ROUND = { drop = 5, shadow = 0.3 } -- a circle's shadow: units under its lip, how dark
 local GLASS, OFF = 0.35, 0.5
 -- Where a look's two colours lie across a cell, in units from its middle
 -- along the way they run: "raised" has its light only at the top.
@@ -102,29 +104,44 @@ function TileRaised.build(b: GuiButton, o: Options): Tile
 		end
 		return i
 	end
+	-- A circle as wide as a face is tall, `down` units below the face's place.
+	local across = math.round(FOOT * k)
+	local function circle(parent: GuiObject, name: string, down: number, color: Color3): ImageLabel
+		local i = Kit.image(parent, name, "")
+		i.BackgroundColor3 = color
+		i.Position = UDim2.fromOffset(math.round((o.width - across) / 2), math.round(down * k))
+		i.Size = UDim2.fromOffset(across, across)
+		Kit.corner(i, math.ceil(across / 2))
+		return i
+	end
 	local face = Kit.frame(b, "Face")
 	face.Position = UDim2.fromOffset(o.x, o.y)
 	face.Size = UDim2.fromOffset(o.width, o.side)
-	local shadow = layer(face, "Shadow", SHADOW)
-	local lip = layer(face, "Lip", LIP)
+	local shadow = if o.round then circle(face, "Shadow", UNIT - FOOT + ROUND.drop, Color3.new()) else layer(face, "Shadow", SHADOW)
+	local lip = if o.round then circle(face, "Lip", UNIT - FOOT, lipColor) else layer(face, "Lip", LIP)
 	lip.ImageColor3 = lipColor
 	local top = Kit.frame(face, "Top")
 	top.Size = UDim2.fromOffset(o.width, o.side)
 	top.ZIndex = 2
-	local lid = layer(top, "Lid", FACE)
+	local lid = if o.round then circle(top, "Lid", 0, Color3.new(1, 1, 1)) else layer(top, "Lid", FACE)
 	local run = RUN[o.look]
 	local turn = math.rad(run.turn)
 	local span = (o.width / k + 2 * LEFT) * math.cos(turn) + SPAN * math.sin(turn)
+	local off = 0 -- from a cell's middle to what is painted
+	if o.round then
+		span = FOOT * (math.cos(turn) + math.sin(turn))
+		off = (SPAN / 2 - TOP - FOOT / 2) * math.sin(turn)
+	end
 	local paint = Instance.new("UIGradient")
 	paint.Rotation = run.turn
 	paint.Color = ColorSequence.new({
 		ColorSequenceKeypoint.new(0, from),
-		ColorSequenceKeypoint.new(0.5 + run.from / span, from),
-		ColorSequenceKeypoint.new(0.5 + run.to / span, to),
+		ColorSequenceKeypoint.new(math.max(0.5 + (run.from + off) / span, 0.001), from),
+		ColorSequenceKeypoint.new(0.5 + (run.to + off) / span, to),
 		ColorSequenceKeypoint.new(1, to),
 	})
 	paint.Parent = lid
-	local shine = layer(top, "Shine", SHINE)
+	local shine = if o.round then Kit.image(top, "Shine", "") else layer(top, "Shine", SHINE)
 	local behind = o.layout == "behind"
 	local holder: GuiObject = top
 	local cutIn = math.ceil((LEFT + 2) * k - out + 0.5) -- inside the face's light edge
@@ -192,6 +209,11 @@ function TileRaised.build(b: GuiButton, o: Options): Tile
 		local ground = if off then OFF elseif o.glass then GLASS else 0
 		for _, i in { shadow, lip, lid, shine } do
 			i.ImageTransparency = ground
+		end
+		if o.round then
+			shadow.BackgroundTransparency = 1 - (1 - ground) * ROUND.shadow
+			lip.BackgroundTransparency = ground
+			lid.BackgroundTransparency = ground
 		end
 		icon.ImageTransparency = if behind then 1 elseif off then 0.45 else 0
 		drawing.ImageTransparency = if off then 0.45 else 0

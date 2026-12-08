@@ -291,6 +291,7 @@ export type TileKind =
 	| "glass"
 	| "line"
 	| "disc"
+	| "dusk_circle"
 	| "cream"
 	| "gold"
 	| "accent"
@@ -1199,6 +1200,10 @@ TILES.dusk_icons = from(function(t: Tile)
 	t.compact = nil
 	t.side, t.small, t.gap, t.lone = 38, 38, 5, 1.04
 end)
+TILES.dusk_circle = from(function(t: Tile)
+	t.compact = nil
+	t.side, t.small, t.gap, t.lone, t.radius = 42, 42, 4, 1, 21
+end)
 -- Cells of one panel (PANEL), which is their only ground.
 TILES.dusk_block = from(function(t: Tile)
 	t.side, t.gap, t.alpha = 45, 0, 1
@@ -1248,8 +1253,9 @@ local PANEL = { radius = 13, alpha = 0.14, line = 0.55, inset = 9, fill = { Colo
 --         wide        the icon before the word, the two in the middle
 --         bigicon     the word, then the icon large and faint, cut off
 --         storetop    STORE as a bar over the other three (`bar`)
--- And by the attribute alone, passed over by the owner the same day: block
--- and mini (the grid as one panel, with words and without), icons, round.
+--         icons       the grid without words
+--         round       that as circles
+--         block, mini the grid as one panel, with words and without
 local SHAPE_ATTRIBUTE = "TopMenu"
 local SHAPE_DEFAULT = "wide"
 type Shape = { kind: TileKind?, across: number, down: boolean?, panel: boolean?, rowExit: boolean?, bar: boolean? }
@@ -1269,7 +1275,7 @@ local SHAPES: { [string]: Shape } = {
 	block = { kind = "dusk_block", across = 2, panel = true },
 	icons = { kind = "dusk_icons", across = 2 },
 	mini = { kind = "dusk_mini", across = 2, panel = true },
-	round = { kind = "disc", across = 2 },
+	round = { kind = "dusk_circle", across = 2 },
 }
 -- Over any of them: the tiles see-through, and STORE as dark as the rest.
 local GLASS_ATTRIBUTE, GLASS_ALPHA = "TileGlass", 0.42
@@ -2228,6 +2234,7 @@ local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), k
 			wordSize = wordSize,
 			layout = if t.behind then "behind" elseif bar or t.wide then "beside" else "under",
 			iconScale = if bar then STORE_BAR.icon else nil,
+			round = kind == "dusk_circle",
 			glass = player:GetAttribute(GLASS_ATTRIBUTE) == true,
 		})
 		moveOnPress(b, spec.id, raised.icon)
@@ -2880,14 +2887,21 @@ function TopBar.start(a: Actions)
 			return names[at()]
 		end, 0, lit, 1.5), arrow(">", 1)
 	end
-	-- The wide ones (the owner, 2026-12-08: "narrow to just the wide options,
-	-- with tap"); the other shapes and motions by their attributes alone.
-	local shapes = pick(SHAPE_ATTRIBUTE, { "wide", "bigicon", "storetop" }, SHAPE_DEFAULT)
-	for i, word in { "WIDE", "BIG ICON", "STORE TOP" } do
-		shapes[i].word = function()
-			return word
-		end
+	-- Every shape (the owner, 2026-12-08: "bring all the other layouts back too
+	-- with the current adjustment settings for me to try everything"), the wide
+	-- ones first; the motions by their attribute alone.
+	local shapes = { "wide", "bigicon", "storetop", "grid", "small", "big", "side", "icons", "round", "block", "mini", "line", "line_icons", "rail", "across", "strip" }
+	local shapeNames = { "WIDE", "BIG ICON", "STORE TOP", "GRID", "SMALL GRID", "BIG GRID", "SIDE", "GRID ICONS", "ROUND", "BLOCK", "BLOCK ICONS", "LINE", "LINE ICONS", "BAR", "ACROSS", "STRIP" }
+	for i, word in shapeNames do
+		shapeNames[i] = string.format("%s  %d/%d", word, i, #shapes)
 	end
+	local shapeBack, shapeNamed, shapeOn = stepper(shapeNames, function()
+		return table.find(shapes, shapeId()) or 1
+	end, function(i: number)
+		player:SetAttribute(SHAPE_ATTRIBUTE, shapes[i])
+	end, function()
+		return true
+	end)
 	local function resize(word: string, by: number): TopBarSwitch.Choice
 		return {
 			word = function()
@@ -3059,7 +3073,7 @@ function TopBar.start(a: Actions)
 	switch = TopBarSwitch.build(g, {
 		{ name = "LOOK", rows = {
 			{ looks[1], looks[2], flatBack, flatNamed, flatOn },
-			shapes,
+			{ shapeBack, shapeNamed, shapeOn },
 		} },
 		{ name = "COLOR", rows = {
 			{ paletteBack, paletteNamed, paletteOn, inks },
