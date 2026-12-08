@@ -3170,6 +3170,21 @@ is drawn as before and scaled to 86% in the middle of the room under the
 header (`Store.PAGE.phone`; a PC's is 1); the header and the cash keep their
 size, and a swipe divides by the same scale.
 
+Then, the same day: "just keep the exact same layout but make it smaller, can
+add a vary button for me to use". VARY, at a phone's bottom left in the store,
+walks `Store.SIZES` (the LocalPlayer attribute `StoreSize`, 1 to 6; unset, 1):
+
+| | Page | BACK and tabs |
+|---|---|---|
+| 1 | 76% | 86% |
+| 2 | 76% | 100% |
+| 3 | 68% | 80% |
+| 4 | 68% | 100% |
+| 5 | 60% | 75% |
+| 6 | 86% (as it was) | 100% |
+
+The cash keeps its size. Awaiting the pick; the button and the list go then.
+
 The same message asked for new upper buttons for the store, the garage, the
 cars and the settings, drawn in HTML over the game's own captures: ten
 designs, A to J, on https://claude.ai/artifact/GXUqBPGh7wjtoh5KdZU2Zs

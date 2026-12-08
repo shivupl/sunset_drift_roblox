@@ -94,6 +94,24 @@ Store.STRIP.peek = false
 -- 2026-12-08: "reduce the store page size overall"): drawn as it was and
 -- scaled as one piece, in the middle of the room under the header.
 Store.PAGE = { phone = 0.86, pc = 1 }
+-- The sizes a phone's VARY button walks (the owner, 2026-12-08: "just keep
+-- the exact same layout but make it smaller, can add a vary button for me to
+-- use"): the page's, and the header's with it or left as it is. The cash
+-- keeps its size, as on every menu. The LocalPlayer attribute `StoreSize` is
+-- the place in this list (unset: the first); the last is the store as it was.
+-- The button and the list go once the owner has picked.
+type Size = { page: number, top: number }
+Store.SIZES = {
+	{ page = 0.76, top = 0.86 },
+	{ page = 0.76, top = 1 },
+	{ page = 0.68, top = 0.8 },
+	{ page = 0.68, top = 1 },
+	{ page = 0.6, top = 0.75 },
+	{ page = Store.PAGE.phone, top = 1 },
+} :: { Size }
+local SIZE_ATTRIBUTE = "StoreSize"
+-- The VARY button: the screen's bottom left corner, reference pixels.
+local VARY = { margin = 12, width = 132, height = 44 }
 -- A finger's drag on the strip, real pixels but for the last two. `claim`:
 -- how far before the drag is taken for a sideways one (or given up as an
 -- up-and-down one, a page's own cards scrolling); `lean`: how many times
@@ -249,7 +267,10 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- The header.
 	----------------------------------------------------------------
 	local header = Make.frame(root, "Header")
-	header.Position = UDim2.fromOffset(headX, headY)
+	-- Placed by its middle, so a smaller one (Store.SIZES) stays level with
+	-- Roblox's buttons and the cash.
+	header.AnchorPoint = Vector2.new(0, 0.5)
+	header.Position = UDim2.fromOffset(headX, headY + headerH / 2)
 	header.Size = UDim2.fromOffset(headW, headerH)
 	-- Over a page that paints the whole screen (TODAY's scene), as the cash is.
 	header.ZIndex = 5
@@ -781,12 +802,15 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- one sideways track.
 	----------------------------------------------------------------
 	local page = if touch then Store.PAGE.phone else Store.PAGE.pc
+	local pageScale: UIScale? = nil
 	local function pages(name: string): Frame
 		local f = Make.frame(root, name)
 		f.AnchorPoint = Vector2.new(0.5, 0.5)
 		f.Position = UDim2.fromOffset(frameX + math.floor(frameW / 2), panelY + math.floor(panelH / 2))
 		f.Size = UDim2.fromOffset(frameW, panelH)
-		Make.scale(f).Scale = page
+		local sc = Make.scale(f)
+		sc.Scale = page
+		pageScale = sc
 		return f
 	end
 	local sections: { [string]: Section } = {}
@@ -999,6 +1023,87 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	else
 		local h = pages("Page")
 		single = section(h, ctx)
+	end
+	if touch then
+		local player = Players.LocalPlayer
+		local headScale = Make.scale(header)
+		local vary = Instance.new("TextButton")
+		vary.Name = "Vary"
+		vary.AnchorPoint = Vector2.new(0, 1)
+		vary.Position = UDim2.fromOffset(VARY.margin, room.Y - VARY.margin)
+		vary.Size = UDim2.fromOffset(VARY.width, VARY.height)
+		vary.BackgroundColor3 = BLOCK
+		vary.BackgroundTransparency = BLOCK_ALPHA
+		vary.BorderSizePixel = 0
+		vary.FontFace = Theme.type.label.font
+		vary.TextSize = 16
+		vary.TextColor3 = Theme.color.text
+		vary.ZIndex = 30
+		Make.corner(vary, Theme.radius.md)
+		vary.Parent = root
+		-- A word that fits itself to its box stops at a set size
+		-- (UITextSizeConstraint), which a UIScale does not touch: the cap
+		-- goes down with the size, counted from the store as it was (the
+		-- last of Store.SIZES), so every word keeps its share.
+		local was = Store.SIZES[#Store.SIZES]
+		local caps: { [UITextSizeConstraint]: number } = {}
+		local function shrink(c: UITextSizeConstraint)
+			local base = caps[c] or c.MaxTextSize
+			caps[c] = base
+			local k = if c:IsDescendantOf(header) then headScale.Scale / was.top else page / was.page
+			c.MaxTextSize = math.max(math.floor(base * k + 0.5), c.MinTextSize)
+		end
+		local function watch(o: Instance)
+			for _, d in o:GetDescendants() do
+				if d:IsA("UITextSizeConstraint") then
+					shrink(d)
+				end
+			end
+			o.DescendantAdded:Connect(function(d: Instance)
+				if d:IsA("UITextSizeConstraint") then
+					-- Once its maker has set it.
+					task.defer(shrink, d)
+				end
+			end)
+			o.DescendantRemoving:Connect(function(d: Instance)
+				if d:IsA("UITextSizeConstraint") then
+					caps[d] = nil
+				end
+			end)
+		end
+		local function at(): number
+			local n = player:GetAttribute(SIZE_ATTRIBUTE)
+			return if type(n) == "number" and Store.SIZES[n] then n else 1
+		end
+		local function size()
+			local n = at()
+			local pick = Store.SIZES[n]
+			page = pick.page
+			headScale.Scale = pick.top
+			local sc = pageScale
+			if sc then
+				sc.Scale = page
+			end
+			for c in caps do
+				shrink(c)
+			end
+			vary.Text = `VARY  {n}/{#Store.SIZES}`
+		end
+		size()
+		watch(header)
+		local held = pageScale and pageScale.Parent
+		if held then
+			watch(held)
+		end
+		vary.Activated:Connect(function()
+			if not ctx.busy() then
+				player:SetAttribute(SIZE_ATTRIBUTE, at() % #Store.SIZES + 1)
+			end
+		end)
+		local wire = player:GetAttributeChangedSignal(SIZE_ATTRIBUTE):Connect(size)
+		root.Destroying:Once(function()
+			wire:Disconnect()
+		end)
 	end
 	-- The page in view.
 	local function now(): Section?
