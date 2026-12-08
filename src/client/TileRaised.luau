@@ -16,7 +16,7 @@ local TilePaint = require(script.Parent:WaitForChild("TilePaint"))
 local TileRaised = {}
 
 -- `look`: "raised" one colour each, "fade" two. `word`: nil, no word.
--- `layout`: the icon over the word ("under"), before it, the two in the
+-- `red`: the icon red in a white edge, the rest as it was. `layout`: the icon over the word ("under"), before it, the two in the
 -- button's middle ("beside"), or large, faint and cut off by the button's far
 -- end ("behind"). `iconScale`: 1 unless given.
 export type Layout = "under" | "beside" | "behind"
@@ -32,6 +32,7 @@ local ICON_ROW, CAST_ROW = 1, 2
 -- The drawings' own units: a button is 120, a cell 160 round it.
 local UNIT, SPAN, LEFT, TOP = 120, 160, 20, 16
 local DRAWN = 58 -- an icon
+local EDGE = 4.6 -- the white round a red icon
 local FOOT = 109 -- where the face ends and its lip starts
 local DOWN = 6 -- how far the face goes
 local AT = { icon = 45, word = 88, alone = 55 } -- their middles; `alone`: no word under the icon
@@ -41,7 +42,7 @@ local ACROSS: { [string]: number } = { store = 1, garage = 1.1, customize = 0.98
 local BESIDE = 0.15 -- the room between the icon and its word, as a share of the height
 -- "behind": the icon, its middle from the far end and from the top, where the
 -- word starts; `round`: the corners that cut it off.
-local BEHIND = { icon = 112, right = 46, top = 62, word = 26, alpha = 0.5, round = 26 }
+local BEHIND = { icon = 112, right = 46, top = 62, word = 26, alpha = 0.5, red = 0.2, round = 26 }
 local GLASS, OFF = 0.35, 0.5
 -- Where a look's two colours lie across a cell, in units from its middle
 -- along the way they run: "raised" has its light only at the top.
@@ -57,6 +58,32 @@ local function cell(parent: GuiObject, name: string, column: number, row: number
 	i.ImageRectSize = Vector2.new(CELL, CELL)
 	i.ImageRectOffset = Vector2.new(column * CELL, row * CELL)
 	return i
+end
+
+-- `icon`, a white picture `side` px across, red with an edge of white `by` px
+-- wide: plain red is lost on a violet button. The edge is the picture again
+-- all round, inside it, so they move as one.
+function TileRaised.red(icon: ImageLabel, side: number, by: number)
+	icon.ImageColor3 = Color3.new(1, 1, 1)
+	local over: { ImageLabel } = {}
+	for i = 0, 8 do
+		local c = Kit.image(icon, "Red", icon.Image)
+		c.ImageRectSize, c.ImageRectOffset = icon.ImageRectSize, icon.ImageRectOffset
+		c.Size = UDim2.fromScale(1, 1)
+		if i < 8 then
+			local a = i * math.pi / 4
+			c.Position = UDim2.fromScale(math.cos(a) * by / side, math.sin(a) * by / side)
+		else
+			c.ImageColor3 = TilePaint.RED
+			c.ZIndex += 1
+		end
+		table.insert(over, c)
+	end
+	icon:GetPropertyChangedSignal("ImageTransparency"):Connect(function()
+		for _, c in over do
+			c.ImageTransparency = icon.ImageTransparency
+		end
+	end)
 end
 
 -- `icon` and `label` side by side with their middle on the middle of
@@ -87,7 +114,7 @@ end
 function TileRaised.build(b: GuiButton, o: Options): Tile
 	local k = o.side / UNIT
 	local at = table.find(ORDER, o.id) or 1
-	local from, to, lipColor, main = TilePaint.raised(o.id, o.look, o.red and o.id == "exit")
+	local from, to, lipColor, main = TilePaint.raised(o.id, o.look)
 	local ink = TilePaint.ink(main) or Color3.new(1, 1, 1)
 	local out = math.round(LEFT * k) -- the same at both ends, so they match
 	local function layer(parent: GuiObject, name: string, column: number): ImageLabel
@@ -137,6 +164,7 @@ function TileRaised.build(b: GuiButton, o: Options): Tile
 		cut.Size = UDim2.fromOffset(o.width - 2 * cutIn, math.floor((TOP + FOOT) * k) - math.round(TOP * k) - cutIn)
 		cut.ZIndex = shine.ZIndex
 		Kit.corner(cut, math.round(BEHIND.round * k))
+		cut.GroupTransparency = if o.red then BEHIND.red else BEHIND.alpha
 		cut.Parent = top
 		shine.ZIndex += 1
 		holder = cut
@@ -156,6 +184,9 @@ function TileRaised.build(b: GuiButton, o: Options): Tile
 		else UDim2.fromOffset(math.round(o.width / 2), math.round((if alone then AT.alone else AT.icon) * k))
 	icon.ZIndex = 2
 	icon:SetAttribute("Drawn", drawn) -- TileMoves' measure: the cell is bigger than its drawing
+	if o.red then
+		TileRaised.red(drawing, icon.Size.X.Offset, EDGE * k)
+	end
 	local label: TextLabel? = nil
 	if o.word then
 		local l = Make.text(top, "Label", o.word, Theme.type.small, ink)
@@ -193,7 +224,7 @@ function TileRaised.build(b: GuiButton, o: Options): Tile
 			i.ImageTransparency = ground
 		end
 		icon.ImageTransparency = if behind then 1 elseif off then 0.45 else 0
-		drawing.ImageTransparency = if behind then (if off then 0.75 else BEHIND.alpha) elseif off then 0.45 else 0
+		drawing.ImageTransparency = if off then 0.45 else 0
 		if label then
 			label.TextTransparency = if off then 0.45 else 0
 		end

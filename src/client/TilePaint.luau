@@ -56,7 +56,7 @@ local TUNED: { [string]: { raised: { Color3 }, fade: { Color3 } } } = {
 	customize = { raised = hexes("#ffa3c8", "#ee4f8d", "#8d1e57"), fade = hexes("#f8609a", "#a545d6", "#62208c") },
 	exit = { raised = hexes("#cdb8ff", "#8f68f8", "#46299e"), fade = hexes("#a866f7", "#4b70f8", "#2437a4") },
 }
-local RED = Color3.fromHex("#ee4437")
+TilePaint.RED = Color3.fromHex("#ee4437") -- EXIT's icon with RED EXIT
 local WHITE, DARK = Color3.new(1, 1, 1), Color3.fromHex("#2a1832")
 local DEEP = Color3.fromHex("#1c0620")
 
@@ -114,8 +114,8 @@ end
 
 -- A raised button's: from, to, lip, and the main colour they come from.
 -- `look`: "raised" or "fade".
-function TilePaint.raised(id: string, look: string, red: boolean): (Color3, Color3, Color3, Color3)
-	local c = if red then RED else TilePaint.main(id)
+function TilePaint.raised(id: string, look: string): (Color3, Color3, Color3, Color3)
+	local c = TilePaint.main(id)
 	local tuned = TUNED[id]
 	if tuned and c == tuned.raised[2] then
 		local t = if look == "fade" then tuned.fade else tuned.raised

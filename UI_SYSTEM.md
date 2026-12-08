@@ -3100,6 +3100,15 @@ variations. change the icons also etc".
   wide: the word 13 px (11 before) and the icon with it in the button's middle
   (`TileRaised.pair`). Left and right of them, px: STORE 10 and 17 before, 11
   and 11 now; EXIT 10 and 26, 17 and 17.
+  Then "narrow to just the wide options, with tap, change red exit from full
+  button red to just the inner icon red maybe, add a size option also". The
+  switch offers only wide (the default), bigicon and storetop, and the motion
+  is tap (no STILL / TAP / ALIVE); the rest by `TopMenu` and `TileMotion`
+  alone. `ExitRed` reddens the icon and leaves the button its colour: red in a
+  thin white edge (`TileRaised.red`), as plain red was lost on the violet; the
+  dark flat tiles and the row's disc have the light red alone. `TileSize` is
+  the whole menu's size, 80 to 150 percent, 5 a tap. LOOK now holds the look
+  and the shape; LAYOUT the size, RED EXIT, GLASS and the arrows.
 - **Three designs picked to try (the same day): "ok implement these ones in
   game", B25, B26 and B11.** The ROW chip walks only these: `tile_painted`
   (the default: 36 px squares, 10 round, 6 apart, the sunset paint, no edge,

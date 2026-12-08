@@ -179,7 +179,7 @@ local EXIT_DEFAULT = "arrow" -- the owner's pick, 2026-12-08; the others by the 
 local EXIT_ATTRIBUTE = "ExitIcon"
 -- true: EXIT in a quiet red, its tile and its ink.
 local EXIT_RED_ATTRIBUTE = "ExitRed"
-local EXIT_RED = { ink = Color3.fromRGB(255, 138, 118), fill = { Color3.fromRGB(84, 32, 36), Color3.fromRGB(38, 18, 27) } }
+local EXIT_RED = Color3.fromRGB(255, 138, 118) -- the icon, on a dark ground
 local ICON_CELL = 128
 
 -- `page`: the menu's group of pages this button opens (Menu.group; lit
@@ -1251,7 +1251,7 @@ local PANEL = { radius = 13, alpha = 0.14, line = 0.55, inset = 9, fill = { Colo
 -- And by the attribute alone, passed over by the owner the same day: block
 -- and mini (the grid as one panel, with words and without), icons, round.
 local SHAPE_ATTRIBUTE = "TopMenu"
-local SHAPE_DEFAULT = "grid"
+local SHAPE_DEFAULT = "wide"
 type Shape = { kind: TileKind?, across: number, down: boolean?, panel: boolean?, rowExit: boolean?, bar: boolean? }
 local SHAPES: { [string]: Shape } = {
 	line = { across = 1, rowExit = true },
@@ -1351,12 +1351,14 @@ local LIVELY_OWN: { [string]: (c: Color3) -> ColorSequence } = {
 }
 -- The left menu moved off its place (the switch's arrows), px, a Vector2.
 local NUDGE_ATTRIBUTE, NUDGE_STEP = "TileNudge", 3
+-- The whole left menu's size, percent.
+local SIZE_ATTRIBUTE, SIZE = "TileSize", { least = 80, most = 150, step = 5 }
 -- When the icons move (TileMoves), by the attribute `TileMotion`.
 --   still  never
 --   tap    under a finger; TUNE and EXIT as they come up in the car
 --   alive  that, and one at a time every few seconds on foot or parked
 local MOTION_ATTRIBUTE = "TileMotion"
-local MOTION_DEFAULT = "alive"
+local MOTION_DEFAULT = "tap"
 local MOTION_ORDER = { "still", "tap", "alive" }
 local ALIVE_EVERY = 3.5 -- s
 
@@ -1661,9 +1663,20 @@ local function smallTiles(kind: TileKind): boolean
 	return t.wide == nil and t.compact ~= true and player:GetAttribute(WORDS_ATTRIBUTE) ~= true
 end
 
+-- The left menu's size, percent.
+local function sizeNow(): number
+	local size = player:GetAttribute(SIZE_ATTRIBUTE)
+	return if type(size) == "number" then math.clamp(size, SIZE.least, SIZE.most) else 100
+end
+
+-- What the tiles' numbers are multiplied by.
+local function tileScale(): number
+	return ch / TILE.pill * sizeNow() / 100
+end
+
 -- A tile's width, the gap between two and its height, at this pill.
 local function tileSizes(kind: TileKind): (number, number, number)
-	local k = ch / TILE.pill
+	local k = tileScale()
 	local t = TILES[kind]
 	local side = (if smallTiles(kind) then t.small or TILE.small else t.side or TILE.side) * k
 	return math.floor(side * (t.wide or 1) + 0.5), math.floor((t.gap or TILE.gap) * k + 0.5), math.floor(side * (t.tall or 1) + 0.5)
@@ -1675,7 +1688,7 @@ local function tileRect(kind: TileKind, slot: number): (number, number, number, 
 	local width, gap, side = tileSizes(kind)
 	local c, r = cellAt(slot)
 	if SHAPES[shapeId()].bar then
-		local tall = math.floor(STORE_BAR.tall * ch / TILE.pill + 0.5)
+		local tall = math.floor(STORE_BAR.tall * tileScale() + 0.5)
 		if slot == 0 then
 			return 0, 0, 3 * width + 2 * gap, tall
 		end
@@ -2143,7 +2156,7 @@ local function discTab(parent: Frame, spec: Spec, order: number, fn: () -> ()): 
 	local function tone(on: boolean, off: boolean, lift: boolean)
 		b.BackgroundColor3 = if on then Theme.color.text elseif lift then Theme.color.panelHi else DISC_COLOR
 		b.BackgroundTransparency = if off then 0.6 elseif on then 0 else DISC_ALPHA
-		icon.ImageColor3 = if on then Theme.color.ink elseif spec.id == "exit" and player:GetAttribute(EXIT_RED_ATTRIBUTE) == true then EXIT_RED.ink else Theme.color.text
+		icon.ImageColor3 = if on then Theme.color.ink elseif spec.id == "exit" and player:GetAttribute(EXIT_RED_ATTRIBUTE) == true then EXIT_RED else Theme.color.text
 		icon.ImageTransparency = if off then 0.45 else 0
 	end
 	local item: Button = { spec = spec, b = b, tone = tone, width = d }
@@ -2168,7 +2181,7 @@ end
 -- left menu, from 0 (cellAt).
 local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), kind: TileKind, slot: number): Button
 	local t = TILES[kind]
-	local k = ch / TILE.pill
+	local k = tileScale()
 	local _, tileGap = tileSizes(kind)
 	local left, over, width, side = tileRect(kind, slot)
 	local bar = SHAPES[shapeId()].bar == true and slot == 0
@@ -2206,7 +2219,7 @@ local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), k
 		local raised = TileRaised.build(b, {
 			id = spec.id,
 			look = lively.raised,
-			red = player:GetAttribute(EXIT_RED_ATTRIBUTE) == true,
+			red = spec.id == "exit" and player:GetAttribute(EXIT_RED_ATTRIBUTE) == true,
 			x = before + pad,
 			y = before + pad,
 			width = width - 2 * pad,
@@ -2237,11 +2250,11 @@ local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), k
 	local scheme = schemeOf(kind)
 	local isPaintedScheme = PAINTED_SCHEME_KINDS[kind] == true
 	local schemeId = if spec.id == "exit" then "customize" else spec.id
-	local fill = if red then EXIT_RED.fill elseif scheme and isPaintedScheme then scheme.fill[schemeId] else t.fill[paintId]
+	local fill = if scheme and isPaintedScheme then scheme.fill[schemeId] else t.fill[paintId]
 	local paintOn = Instance.new("UIGradient")
 	paintOn.Color = ColorSequence.new(fill[1], fill[2])
 	paintOn.Rotation = t.turn[paintId] or t.turn.garage
-	if lively.fill and not red then
+	if lively.fill then
 		paintOn.Color = lively.fill[spec.id]
 		paintOn.Rotation = lively.turn or 90
 	end
@@ -2303,9 +2316,9 @@ local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), k
 		table.insert(band, { frame = f, alpha = 0 })
 	end
 	local share = PLACES[spec.id].size
-	local chosenInk = if dusk and not red then TilePaint.ink(if lively.fill and lively.ink then TilePaint.main(spec.id) else nil) else nil
-	local ink = if red then EXIT_RED.ink elseif chosenInk then chosenInk elseif lively.ink then lively.ink else (t.inks and t.inks[paintId]) or t.ink
-	local baseIconInk = if red then EXIT_RED.ink else (t.iconInks and t.iconInks[paintId]) or t.iconInk or ink
+	local chosenInk = if dusk then TilePaint.ink(if lively.fill and lively.ink then TilePaint.main(spec.id) else nil) else nil
+	local ink = if chosenInk then chosenInk elseif lively.ink then lively.ink else (t.inks and t.inks[paintId]) or t.ink
+	local baseIconInk = (t.iconInks and t.iconInks[paintId]) or t.iconInk or ink
 	local wide = t.wide ~= nil or bar
 	-- A wide tile's icon is a share of its height; a square's, of its side.
 	local iconMul = if alone then t.lone or TILE.lone else t.iconScale or 1
@@ -2322,12 +2335,14 @@ local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), k
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
 		icon.Position = UDim2.new(0.5, 0, 0, math.floor(side * (t.iconAt[spec.id] or t.iconAt.store) + 0.5) - inset)
 	end
-	icon.ImageColor3 = if scheme and not red then (if isPaintedScheme then scheme.ink else scheme.icon[schemeId]) else baseIconInk
-	if chosenInk then
+	icon.ImageColor3 = if scheme then (if isPaintedScheme then scheme.ink else scheme.icon[schemeId]) else baseIconInk
+	if red then
+		icon.ImageColor3 = EXIT_RED -- on a coloured tile, red in white: below
+	elseif chosenInk then
 		icon.ImageColor3 = chosenInk
-	elseif lively.icon and not red then
+	elseif lively.icon then
 		icon.ImageColor3 = lively.icon[spec.id]
-	elseif lively.sky and not red then
+	elseif lively.sky then
 		local sky = Instance.new("UIGradient")
 		sky.Color = lively.sky
 		sky.Rotation = 90
@@ -2395,6 +2410,9 @@ local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), k
 		end
 		label = l
 	end
+	if red and lively.fill then
+		TileRaised.red(icon, icon.Size.X.Offset, 1.3 * k)
+	end
 	pressable(b)
 	moveOnPress(b, spec.id, icon)
 	b.Activated:Connect(fn)
@@ -2409,7 +2427,7 @@ local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), k
 		for _, item in band do
 			item.frame.BackgroundTransparency = if off then math.max(item.alpha, 0.55) else item.alpha
 		end
-		icon.ImageTransparency = if dusk and t.behind then (if off then 0.75 else 0.5) elseif off then 0.45 else 0
+		icon.ImageTransparency = if dusk and t.behind and not red then (if off then 0.75 else 0.5) elseif off then 0.45 else 0
 		if dotHalo then
 			dotHalo.BackgroundTransparency = if off then 0.8 else 0.55
 		end
@@ -2492,7 +2510,7 @@ local function rebuild()
 	}
 	local look = rowLook()
 	local tiles = tileKind()
-	local k = ch / TILE.pill
+	local k = tileScale()
 	if col and tiles and SHAPES[shapeId()].panel then
 		local cell = tileSizes(tiles :: TileKind)
 		local inset = math.floor(PANEL.inset * k + 0.5)
@@ -2865,15 +2883,40 @@ function TopBar.start(a: Actions)
 			return names[at()]
 		end, 0, lit, 1.5), arrow(">", 1)
 	end
-	-- LINE's five, then GRID's.
-	local shapes = { "line", "line_icons", "rail", "across", "strip", "grid", "side", "small", "big", "wide", "bigicon", "storetop" }
-	local back, named, on = stepper({ "LINE", "ICONS", "BAR", "ACROSS", "STRIP", "GRID", "SIDE", "SMALL", "BIG", "WIDE", "BIG ICON", "STORE TOP" }, function()
-		return table.find(shapes, shapeId()) or 1
-	end, function(i: number)
-		player:SetAttribute(SHAPE_ATTRIBUTE, shapes[i])
-	end, function()
-		return true
-	end)
+	-- The wide ones (the owner, 2026-12-08: "narrow to just the wide options,
+	-- with tap"); the other shapes and motions by their attributes alone.
+	local shapes = pick(SHAPE_ATTRIBUTE, { "wide", "bigicon", "storetop" }, SHAPE_DEFAULT)
+	for i, word in { "WIDE", "BIG ICON", "STORE TOP" } do
+		shapes[i].word = function()
+			return word
+		end
+	end
+	local function resize(word: string, by: number): TopBarSwitch.Choice
+		return {
+			word = function()
+				return word
+			end,
+			press = function()
+				player:SetAttribute(SIZE_ATTRIBUTE, math.clamp(sizeNow() + by, SIZE.least, SIZE.most))
+			end,
+			on = function()
+				return false
+			end,
+			holds = true,
+		}
+	end
+	local sized: TopBarSwitch.Choice = {
+		word = function()
+			return string.format("SIZE %d%%", sizeNow())
+		end,
+		press = function()
+			player:SetAttribute(SIZE_ATTRIBUTE, nil)
+		end,
+		on = function()
+			return false
+		end,
+		wide = 1.9,
+	}
 	-- The flat tiles' colours, the last one seen kept while a raised look is on.
 	local flats: { string } = {}
 	for _, id in LIVELY_FLAT do
@@ -2955,9 +2998,6 @@ function TopBar.start(a: Actions)
 		for _, id in TilePaint.IDS do
 			if painting == "all" or painting == id then
 				TilePaint.setOwn(id, c)
-				if id == "exit" then
-					player:SetAttribute(EXIT_RED_ATTRIBUTE, nil)
-				end
 			end
 		end
 		coloured()
@@ -3000,7 +3040,7 @@ function TopBar.start(a: Actions)
 		wide = 2.2,
 	}
 	local colorAttributes = TilePaint.attributes()
-	local watched = { SHAPE_ATTRIBUTE, EXIT_ATTRIBUTE, EXIT_RED_ATTRIBUTE, GLASS_ATTRIBUTE, PLAIN_ATTRIBUTE, LIVELY_ATTRIBUTE, table.unpack(colorAttributes) }
+	local watched = { SHAPE_ATTRIBUTE, SIZE_ATTRIBUTE, EXIT_ATTRIBUTE, EXIT_RED_ATTRIBUTE, GLASS_ATTRIBUTE, PLAIN_ATTRIBUTE, LIVELY_ATTRIBUTE, table.unpack(colorAttributes) }
 	-- What is set now, in the Output after a moment's rest: attributes are
 	-- gone when Play stops, the Output is not.
 	local changes = 0
@@ -3015,21 +3055,21 @@ function TopBar.start(a: Actions)
 			for _, id in TilePaint.IDS do
 				table.insert(colors, id .. " #" .. TilePaint.main(id):ToHex())
 			end
-			print(string.format("[Menu] look %s, palette %s, %s, icons %s, motion %s, shape %s, red exit %s, glass %s, moved %d, %d", choice(LIVELY_ATTRIBUTE, LIVELY_ORDER, LIVELY_DEFAULT), TilePaint.PALETTES[TilePaint.palette()].id, table.concat(colors, " "), TilePaint.INKS[inkAt()], motionId(), shapeId(), tostring(player:GetAttribute(EXIT_RED_ATTRIBUTE) == true), tostring(player:GetAttribute(GLASS_ATTRIBUTE) == true), nudged().X, nudged().Y))
+			print(string.format("[Menu] look %s, palette %s, %s, icons %s, motion %s, shape %s, size %d, red exit %s, glass %s, moved %d, %d", choice(LIVELY_ATTRIBUTE, LIVELY_ORDER, LIVELY_DEFAULT), TilePaint.PALETTES[TilePaint.palette()].id, table.concat(colors, " "), TilePaint.INKS[inkAt()], motionId(), shapeId(), sizeNow(), tostring(player:GetAttribute(EXIT_RED_ATTRIBUTE) == true), tostring(player:GetAttribute(GLASS_ATTRIBUTE) == true), nudged().X, nudged().Y))
 		end)
 	end
-	local seen = { SHAPE_ATTRIBUTE, EXIT_RED_ATTRIBUTE, GLASS_ATTRIBUTE, LIVELY_ATTRIBUTE, MOTION_ATTRIBUTE, NUDGE_ATTRIBUTE, table.unpack(colorAttributes) }
+	local seen = { SHAPE_ATTRIBUTE, SIZE_ATTRIBUTE, EXIT_RED_ATTRIBUTE, GLASS_ATTRIBUTE, LIVELY_ATTRIBUTE, MOTION_ATTRIBUTE, NUDGE_ATTRIBUTE, table.unpack(colorAttributes) }
 	switch = TopBarSwitch.build(g, {
 		{ name = "LOOK", rows = {
 			{ looks[1], looks[2], flatBack, flatNamed, flatOn },
-			pick(MOTION_ATTRIBUTE, MOTION_ORDER, MOTION_DEFAULT),
+			shapes,
 		} },
 		{ name = "COLOR", rows = {
 			{ paletteBack, paletteNamed, paletteOn, inks },
 			which,
 		}, swatches = TilePaint.SWATCHES, paint = swatch },
 		{ name = "LAYOUT", rows = {
-			{ back, named, on, toggle("RED EXIT", EXIT_RED_ATTRIBUTE), toggle("GLASS", GLASS_ATTRIBUTE) },
+			{ resize("-", -SIZE.step), sized, resize("+", SIZE.step), toggle("RED EXIT", EXIT_RED_ATTRIBUTE), toggle("GLASS", GLASS_ATTRIBUTE) },
 			{ arrow("←", -1, 0), arrow("→", 1, 0), arrow("↑", 0, -1), arrow("↓", 0, 1), home },
 		} },
 	}, seen)
