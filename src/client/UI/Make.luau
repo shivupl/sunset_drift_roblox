@@ -301,6 +301,12 @@ Make.art = {
 	-- the same: TopBar's ICON_CROP).
 	garageIconCrop = 22,
 	stroke = "rbxassetid://88796412162372",
+	-- Settings TIME OF DAY painted Riyadh desert skyline cards (540x256, chamfered
+	-- bottom-right corner + matching glowing/idle rims, 2026-12-07).
+	skySunset = "rbxassetid://82786682437760",
+	skyNight = "rbxassetid://131607677607747",
+	skyRimOn = "rbxassetid://125865406928144",
+	skyRimOff = "rbxassetid://117342347329599",
 }
 -- A car as the car menu paints it: the game's own car painted in the
 -- concept's style and light, standing on a plain floor (the welcome's

@@ -59,6 +59,7 @@ local Daily = require(script:WaitForChild("Daily"))
 local UIFolder = Client:WaitForChild("UI")
 local StoreScreen = require(UIFolder:WaitForChild("Screens"):WaitForChild("Store"))
 local CarsScreen = require(UIFolder:WaitForChild("Screens"):WaitForChild("Cars"))
+local SettingsScreen = require(UIFolder:WaitForChild("Screens"):WaitForChild("Settings"))
 local Theme = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
 local Modal = require(UIFolder:WaitForChild("Components"):WaitForChild("Modal"))
 local Toast = require(UIFolder:WaitForChild("Components"):WaitForChild("Toast"))
@@ -191,6 +192,11 @@ local function backdrop(): (number, number)
 	if groupOf[pageId] == "store" and StoreScreen.strip() then
 		-- The store as one strip: one backdrop under all its pages.
 		return StoreScreen.STRIP.dim, StoreScreen.STRIP.blur
+	end
+	if pageId == "settings" and SettingsScreen.look() ~= "classic" then
+		-- Luminous twilight blur matching the Sunset Settings concept: softly
+		-- blurs harsh highway signs while keeping the sky colour/time shift vivid.
+		return 0.68, 6
 	end
 	return p.dim, p.blur
 end
@@ -469,7 +475,10 @@ local function layoutFor(id: string): Types.Layout
 		-- The owner's pick of 2026-11-12 (concept cars_polish_G).
 		return CarsScreen.layout
 	end
-	return if id == "settings" then BOARD else SHOWROOM
+	if id == "settings" then
+		return if SettingsScreen.look() == "classic" then BOARD else SettingsScreen.layout
+	end
+	return SHOWROOM
 end
 
 local function choosePage(id: string)
@@ -773,7 +782,7 @@ build = function(switch: boolean)
 	dropView()
 	local l = layoutFor(pageId)
 	-- The overhaul's screens carry their own cash chip.
-	local themed = l == StoreScreen.layout or l == CarsScreen.layout
+	local themed = l == StoreScreen.layout or l == CarsScreen.layout or l == SettingsScreen.layout
 	local cg: ScreenGui
 	if themed then
 		dropCash()
@@ -1239,6 +1248,12 @@ function Menu.start(h: Page.Hooks, remotes: Folder)
 	player:GetAttributeChangedSignal(Layouts.ATTRIBUTE):Connect(function()
 		if isOpen then
 			build(false)
+		end
+	end)
+	player:GetAttributeChangedSignal("SettingsLook"):Connect(function()
+		if isOpen and pageId == "settings" then
+			build(true)
+			scene(true, SCENE_IN)
 		end
 	end)
 	for _, name in { "HudVariant", "HudLayout" } do

@@ -30,6 +30,7 @@
 -- from those layers. Several copies of one loop playing together would
 -- drift out of phase and comb; this way a placeholder set built from one
 -- loop is a tone blend, and a real four-loop pack is four Sounds.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Types = require(Shared.Types)
@@ -319,7 +320,9 @@ function EngineAudio.update(state: VehicleState, dt: number)
 			mid += layer.eq[2] * p
 			hi += layer.eq[3] * p
 		end
-		v.sound.Volume = audio.masterVolume * exhaustVolume * math.sqrt(power) * gainMul
+		local enginePref = Players.LocalPlayer:GetAttribute("AudioEngine")
+		local engineScale = if type(enginePref) == "number" then math.clamp(enginePref, 0, 1) else 1
+		v.sound.Volume = audio.masterVolume * exhaustVolume * math.sqrt(power) * gainMul * engineScale
 		if power > 1e-6 then
 			v.eq.LowGain = low / power
 			v.eq.MidGain = mid / power

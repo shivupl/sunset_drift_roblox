@@ -2385,6 +2385,30 @@ the pieces the owner picked off the HUD concepts on 2026-11-12, one crop each
   slanted chip. DIAL: a small round dial at the bottom middle, cut by the
   screen's foot, a needle for the revs, the gear in a ring at its hub, the
   speed beside it with its empty places dimmed. ARC: the first.
+  Since 2026-12-08 the row holds five half-dials at the bottom middle instead
+  (the owner's own round; a sixth, AMG, deleted by them that day): RING,
+  GLOW, ARCH, BARS, BLADE, ids `lfa` / `optitron` / `gt3` / `forza` /
+  `blade`; the right-side BARS is in `BarsSpeedoBackup`. The same day's
+  polish ("fix text, funcitionality for shifts(visually) and make them just
+  look better"):
+  - The scale ends at 7, red from 6 (it was 9, GLOW's face 8). The engine
+    stops at 6,800 rpm and shifts at 6,400, so no needle had ever reached the
+    red: flat out it stood at 76% of the sweep, now 97%, the shift at 91%.
+  - The gear, and the ring / red zone / lamps / bars, heat toward the shift;
+    the gear rolls up or down to the next. On the limiter the needle
+    trembles; nothing blinks (a held drift sits there). Timings: `K`.
+  - Numerals are live text over the needle. Faces are drawn at 1024 by
+    `tools/concepts/half_dials.py`; its pivots and radii match the specs.
+  - **RING is the owner's pick** (2026-12-08), to be made less distracting.
+    Its face is three pictures (`ring_glass`, `ring_track`, `ring_marks`), so
+    each part fades by itself: `SunsetSpeedos`' LOOKS, `HudSpeedoLook` FULL /
+    SOFT (their pick, the default) / CLEAR (no glass) / LINE (arc, speed and
+    gear only) / AUTO (FULL parked, SOFT driving, nearly gone in a slide).
+    `HudSpeedoOpacity` (0-1) goes over any of them; `HudSpeedoCalm` keeps the
+    arc cream, the gear tile alone heating up.
+  - The dial's test switches are gone. `HudOdoRev` = true runs the car's own
+    ratios while parked (`SunsetSpeedos.demo`). The drift score's switch is
+    still under the cash until that is picked (`HudScoreHideSwitch` hides it).
 - **Top row** ("top menu like this ... with a camera icon also for views"):
   flat dark slanted blocks inside a hairline, STORE, GARAGE and EXIT as
   words, the gear, a camera (the driving views, back on a phone's row), the
@@ -3016,6 +3040,45 @@ variations. change the icons also etc".
   Seen on the emulated phone: tile_foot, tile_discs, tile_line,
   tile_widepaint; the wrench tapped, and BACK. Not seen: a pop-out under the
   three, a PC window, a real phone.
+- **The menu as a square (2026-12-08): "instead of making it a line make them
+  like a square shape and have the exit vehicle button be one of them that
+  shows up when u get in car (alongside tuning)"; "make the exit button icon
+  instead of an x like the door exit sign thing".** Two by two on a phone:
+  STORE and CARS on foot, TUNE and EXIT under them in the car; EXIT has left
+  the row. It ends well above NATL, which the line's TUNE overlapped by 14 px.
+  EXIT's icon is Phosphor's `sign-out` (MIT), "the 3rd option looks best";
+  `ExitIcon` run / door brings back Material Design Icons' `exit-run` (Apache
+  2.0) or Tabler's `door-exit` (MIT), all in
+  `assets/generated/ui/toprow/final/exit_icons.png` (rbxassetid
+  99863629109786). A PC's row still says EXIT in words.
+  Then "still thinking between line and grid, make some more options of just
+  those 2": `TopMenu` (SHAPES in `TopBar`) line / line_icons / rail / across /
+  strip and grid (default) / side / small / big / wide, with `ExitRed`,
+  `TileGlass` and `StorePlain` over any of them. The three that stand down the
+  side keep EXIT on the row: four would stand over NATL. `TopBarSwitch`'s
+  three rows under the cash pick them (`HudScoreHideSwitch` hides them); once
+  picked, delete it. block, icons, mini and round by the attribute alone.
+  Then "i like the way the icons look but they just need to be more lively yet
+  simple ... while keeping incons the same": the same drawings, in colour
+  (`TileLively`, LIVELY in `TopBar`: now / ink / sunset / warm / rise
+  / bright; gold, coral, rose and violet across the four) and moving
+  (`TileMotion`, `TileMoves`: still / tap / alive (default)). The shop hops,
+  the car goes up on two wheels, the wrench turns, the arrow leaves its door:
+  under a finger, as TUNE and EXIT come up in the car, and with alive one
+  every 3.5 s on foot or parked, never while the car moves. Nothing moves with
+  Roblox's reduced motion on. The switch's rows are now the colour, the
+  motion, and the shapes stepped through with RED EXIT and GLASS;
+  `StorePlain` is by the attribute, and only "now" warms STORE.
+  Those were "just a recolor": "the buttons have to actually appear better
+  looking". Twenty designs went on a live page (Hajwala Menu Icons,
+  https://claude.ai/artifact/GXUqBPGh7wjtoh5KdZU2Zs), and "implement in game
+  along with current options - sunset fade and raised": `TileLively` fade (the
+  default) and raised, drawn by `TileRaised`: a soft square with a lip under
+  it, whose face goes down onto the lip under a finger. They take every shape,
+  GLASS and RED EXIT; the switch's first row is FADE, RAISED and the six flat
+  colours stepped through. The art is `tools/concepts/raised_tiles.py`'s, a
+  shadow always its own picture: with the white icon in one, Roblox drew a
+  grey line round it.
 - **Three designs picked to try (the same day): "ok implement these ones in
   game", B25, B26 and B11.** The ROW chip walks only these: `tile_painted`
   (the default: 36 px squares, 10 round, 6 apart, the sunset paint, no edge,

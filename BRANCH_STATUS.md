@@ -35,10 +35,17 @@ them in a bit").** All of it is local and unpushed. What is settled, and what wa
   (UI_SYSTEM.md "EXHAUST's angle"). The same day the garage went indoor (Sundown's room, doors shut, the light from overhead) and, after
   rounds of rooms, was narrowed by the owner to four, then to Majlis Garage, the main look (Old Garage, Body Shop and
   Collector behind T and the GarageTheme attribute; the ROOM chip gone; TUNING.md "Narrowed to four"). 
-- **The driving screen's top row** has STORE and GARAGE as two tiles in a column under Roblox's button,
-  eight looks on the ROW chip (`TopRow`; UI_SYSTEM.md "The left column's tiles"). **Waiting:** which look
-  stays; then make it the default and take the ROW chip away. Not seen: a store pop-out under the column
-  (`Popouts` was moved to clear it).
+- **The Majlis Garage HUD & cards** were polished and locked in (2026-12-07):
+  - **Left menu (`GarageRail` = `"clean2x"`):** Borderless 2×3 smoked-glass parts grid (`PAINT`, `WHEELS`, `PLATES`, `LIGHTS`, `SUN STRIPS`, `EXHAUST`) nudged slightly downward for breathing room under the top bar, with warm dusk-amber `MY CARS` anchored at the bottom-left flush with `REV`.
+  - **Top chrome & REV (`GarageChrome` = `"left_rev"`, `GarageRev` = `"simple"`):** `< BACK` + slanted `KAMRI [FWD]` docked side-by-side in the top bar (never overlaps zoomed rear/plate shots), and a clean borderless smoked-dusk `REV` pill beside `MY CARS` that triggers a short `0.35 s` rev-up (`Rev.blip()`) and shoots exhaust flames after each tap (no impact-wrench drill sound when changing exhaust tips/flames). All tester chips (`LEFT`, `POS`, `CARDS`, `REV`) are removed; older rail/chrome/card modes stay reachable via attributes.
+  - **Right-panel cards (`GarageCards` = `"polished"`):** `MY CARS` uses `Make.painted` car cutouts + lifted ground shadows over a warm dusk glow with top-right drivetrain chips (`FWD`/`RWD`/`AWD`); `PLATES` renders full-scale `2.15:1` GCC plates with real formatted plate codes (`RRR 7440`) and region chips (`KSA`, `DUBAI`, `ABU DHABI`, `KUWAIT`).
+  - **Parked for Future Turbo Pack (`GarageRev` presets in `src/client/Garage/Rev.luau`):** Hold-to-rev motorsport `REV` button styles built during this pass — borderless Dusk Ember (`ember_clean`, `ember_accent`, `ember_text`, `ember` with live RPM strip) and Orange-Rimmed Smoked Dusk (`rim_clean`, `rim_text`, `rim_bar`, `tacho` with 6-segment live tachometer) — are kept intact in `Rev.luau` (reachable via `GarageRev` attribute) to reuse for a future Turbo Pack / boost gauge feature.
+- **The driving screen's top row** is settled (2026-12-07): `tile_dusk_tint` — borderless 42×42 dark-dusk
+  squircles with upright `STORE` / `CARS` / `TUNE` micro-labels, a subtle warm dusk-amber wash on `STORE`
+  (no notification dot), and cool dark dusk on `CARS` and `TUNE`. The `ROW` and `COLOR` tester chips are
+  gone; every other tile look and colour scheme stays reachable via the `TopRow` and `TileColors`
+  attributes. Verified live in Studio Playtest that `Popouts` (`DAILY CASE FREE`) clears cleanly beneath
+  the third tile.
 - **Concept rounds closed without a build:** garage8, garage9, garage10 (layouts), garage12 (finishes: "too
   agressive ... just a polish"). The owner's word that day, kept in memory: polish a settled screen as small
   variations in the game, not as generated pictures.

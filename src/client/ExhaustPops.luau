@@ -144,7 +144,9 @@ local function playGrain(chassis: BasePart, style: Style, pop: Pop)
 		s.PlaybackRegion = NumberRange.new(g.from, g.to)
 	end
 	s.PlaybackSpeed = rng:NextNumber(bank.pitch[1], bank.pitch[2])
-	s.Volume = bank.volume * g.gain * pop.level
+	local sfxPref = Players.LocalPlayer:GetAttribute("AudioSfx")
+	local sfxScale = if type(sfxPref) == "number" then math.clamp(sfxPref, 0, 1) else 1
+	s.Volume = bank.volume * g.gain * pop.level * sfxScale
 	s.TimePosition = g.from
 	s:Play()
 end

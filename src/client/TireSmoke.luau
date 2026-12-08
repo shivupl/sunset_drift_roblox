@@ -329,6 +329,9 @@ end
 -- its wisps split one stream (TireHeat.streamShares); billow and haze go by
 -- the level to their `power`.
 local function emitSmoke(w: Wheel, level: number, groundMps: number, cfg: Effects, scale: number, dt: number)
+	if Players.LocalPlayer:GetAttribute("FxSmoke") == false then
+		return
+	end
 	local full, wisp = TireHeat.streamShares(level, cfg.smokeWispTaper)
 	for _, name in SMOKE_LAYERS do
 		local layer: SmokeLayer = (cfg.smokeLayers :: any)[name]

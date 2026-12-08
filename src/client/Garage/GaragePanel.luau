@@ -121,6 +121,7 @@ local ItemArt = require(Looks:WaitForChild("ItemArt"))
 -- The overhaul's garage (2026-11-11): the screen, and the confirm and the
 -- toast drawn over it, are the theme's.
 local UI = Client:WaitForChild("UI")
+local Make = require(UI:WaitForChild("Make"))
 local GarageScreen = require(UI:WaitForChild("Screens"):WaitForChild("Garage"))
 local Modal = require(UI:WaitForChild("Components"):WaitForChild("Modal"))
 local Toast = require(UI:WaitForChild("Components"):WaitForChild("Toast"))
@@ -562,12 +563,31 @@ local function entryOf(item: CosmeticsConfig.Item): Types.Entry
 	}
 end
 
+-- A plate's region chip ("KSA", "DUBAI", "ABU DHABI", "KUWAIT") and short
+-- readable code ("VXJ 9912"), separated so the card shows region as a badge.
+local function plateParts(key: string?): (string?, string?)
+	if not key or key == "" then
+		return nil, nil
+	end
+	local typed = PlateText.typed(key)
+	local code = PlateText.styleOf(key)
+	local region: string? = nil
+	for _, st in PlateText.STYLES do
+		if st.code == code then
+			region = st.name
+			break
+		end
+	end
+	return region, typed or key
+end
+
 local function entries(): { Types.Entry }
 	local out: { Types.Entry } = {}
 	if tab == "cars" then
 		for _, car in SpawnMenu.cars() do
 			local entry = car.entry
 			local photo = CarArt.cars[car.id]
+			local drive = string.upper(layoutOf(car.id))
 			table.insert(out, {
 				key = car.id,
 				slot = nil,
@@ -576,9 +596,11 @@ local function entries(): { Types.Entry }
 				rare = false,
 				shape = "car",
 				fades = false,
+				chip = drive,
+				paintedCar = Make.painted[car.id],
 				draw = function(tile: Frame)
 					if photo then
-						-- The car picker's photo on a dark stage.
+						-- The car picker's photo on a dark stage (used in "classic" cards).
 						tile.BackgroundColor3 = Color3.fromHex("#2C2E33")
 						local img = Instance.new("ImageLabel")
 						img.Name = "Photo"
@@ -595,9 +617,14 @@ local function entries(): { Types.Entry }
 		end
 	elseif tab == "plates" then
 		local format: PlateStyles.Format = plateFormat()
-		local options: { { key: string, name: string } } = { { key = "", name = "My plate" } }
+		local defaultKey = plateKeyFor("")
+		local defRegion, defCode = plateParts(defaultKey)
+		local options: { { key: string, name: string, chip: string? } } = {
+			{ key = "", name = if defCode then defCode else "My plate", chip = defRegion },
+		}
 		for _, k in ownedPlates() do
-			table.insert(options, { key = k, name = shownPlate(k) })
+			local region, code = plateParts(k)
+			table.insert(options, { key = k, name = code or shownPlate(k), chip = region })
 		end
 		for _, o in options do
 			table.insert(out, {
@@ -608,6 +635,7 @@ local function entries(): { Types.Entry }
 				rare = false,
 				shape = "wide",
 				fades = false,
+				chip = o.chip,
 				draw = function(tile: Frame)
 					-- The plate art is the swatch, edges and all.
 					tile.BackgroundTransparency = 1
@@ -1090,10 +1118,10 @@ local function focusView(arrived: (() -> ())?)
 	GarageView.focus(currentView().shot, arrived)
 end
 
--- What a tap shows besides the look: tips or a flame rev the car once the
--- camera is on the exhaust, and it pops as the revs fall (Rev.blip; a new
--- tap starts a new one: ExhaustPops' newest burst wins); a headlight colour
--- blinks the lamps.
+-- What a tap shows besides the look: tips or a flame rev the car briefly once
+-- the camera is on the exhaust, and it pops flames as the revs fall (Rev.blip;
+-- no impact-wrench drill sound on tips/flames per owner 2026-12-07); a
+-- headlight colour blinks the lamps.
 local function autoPreview(slot: Category)
 	if slot == "exhaust" or slot == "flame" then
 		local m = previewModel
@@ -1971,6 +1999,21 @@ function GaragePanel.start(remotes: Folder)
 		end
 	end)
 	player:GetAttributeChangedSignal("GarageArt"):Connect(function()
+		if inside then
+			buildView(false)
+		end
+	end)
+	player:GetAttributeChangedSignal("GarageChrome"):Connect(function()
+		if inside then
+			buildView(false)
+		end
+	end)
+	player:GetAttributeChangedSignal("GarageCards"):Connect(function()
+		if inside then
+			buildView(false)
+		end
+	end)
+	player:GetAttributeChangedSignal("GarageRev"):Connect(function()
 		if inside then
 			buildView(false)
 		end

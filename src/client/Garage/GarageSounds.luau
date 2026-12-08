@@ -50,9 +50,17 @@ end
 -- Plays one of GarageConfig.sounds from its start.
 function GarageSounds.play(kind: string)
 	local s = sounds[kind]
-	if not s or failed[s.SoundId] or s.Volume <= 0 then
+	if not s or failed[s.SoundId] then
 		return
 	end
+	local def = GarageConfig.sounds[kind]
+	local base = if def then def.volume else s.Volume
+	local pref = game:GetService("Players").LocalPlayer:GetAttribute("AudioUi")
+	local mult = if type(pref) == "number" then math.clamp(pref, 0, 1) else 1
+	if base * mult <= 0 then
+		return
+	end
+	s.Volume = base * mult
 	s.TimePosition = 0
 	s:Play()
 end

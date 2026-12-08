@@ -8,6 +8,7 @@
 -- back.
 
 local ItemPicture = require(script.Parent.Parent.Parent:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("ItemPicture"))
+local Make = require(script.Parent.Parent.Parent:WaitForChild("UI"):WaitForChild("Make"))
 
 local Types = {}
 
@@ -43,6 +44,8 @@ export type Entry = {
 	-- Its rarity (a CaseConfig tier id), for a screen of the overhaul that
 	-- marks it (UI/Components/ItemCard); nil: none or work it out from key.
 	tier: string?,
+	-- Painted cutout car with ground shadow (Make.painted) for car cards.
+	paintedCar: Make.Painted?,
 }
 
 -- The word under an item's name (UI_SYSTEM.md "Shop items").

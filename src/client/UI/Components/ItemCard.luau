@@ -64,6 +64,15 @@ export type Props = {
 	-- which carries the price alone, or a tick alone on what is yours; the
 	-- picked one's edge is the light block's colour.
 	bare: boolean?,
+	-- Optional crisp top-right badge (e.g. FWD/RWD/AWD on car cards, KSA/DUBAI
+	-- on plate cards).
+	chip: string?,
+	-- Plate art: fills ~88% of card width at true 2.15:1 GCC proportions, no
+	-- tile background or white stroke.
+	plate: boolean?,
+	-- Painted cutout car with lifted ground shadow (Make.painted) over a soft
+	-- warm sunset glow, replacing the flat grey photo box.
+	paintedCar: Make.Painted?,
 }
 export type Card = {
 	root: Frame,
@@ -116,8 +125,8 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 	local scale = Make.scale(root)
 
 	-- The rarity's glow behind the picture (the spec §10.3).
-	local tierColor = if props.tier then TierMark.color(props.tier) else Theme.color.line
-	local glow = Make.image(root, "Glow", Make.art.spot, tierColor, if props.tier then 0.45 else 0.8)
+	local tierColor = if props.tier then TierMark.color(props.tier) elseif props.paintedCar then Theme.color.gold else Theme.color.line
+	local glow = Make.image(root, "Glow", Make.art.spot, tierColor, if props.tier then 0.45 elseif props.paintedCar then 0.62 else 0.8)
 	glow.Visible = not bare
 	glow.AnchorPoint = Vector2.new(0.5, 0.5)
 	glow.Position = UDim2.new(0.5, 0, 0, artH / 2)
@@ -129,7 +138,46 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 	tile.Position = UDim2.new(0.5, 0, 0, artH / 2)
 	tile.ClipsDescendants = true
 	local side = math.floor(artH * 0.72)
-	if props.image then
+	if props.paintedCar then
+		-- Painted cutout car with its real ground shadow, floating cleanly over
+		-- the warm dusk stage glow (no flat grey box).
+		tile.BackgroundTransparency = 1
+		tile.ClipsDescendants = false
+		local pCar = props.paintedCar
+		local aspect = pCar.size.X / math.max(pCar.size.Y, 1)
+		local maxW = w - 14
+		local maxH = artH - 6
+		local cw = math.min(maxW, math.floor(maxH * aspect))
+		local ch = math.floor(cw / aspect)
+		tile.Size = UDim2.fromOffset(cw, ch)
+		tile.Position = UDim2.new(0.5, 0, 0, math.floor(artH * 0.54))
+		local sb = pCar.shadowBox
+		local sh = Make.image(tile, "Shadow", pCar.shadow, Color3.new(0, 0, 0), 0.35)
+		sh.Position = UDim2.fromScale(sb.x, sb.y)
+		sh.Size = UDim2.fromScale(sb.w, sb.h)
+		sh.ScaleType = Enum.ScaleType.Stretch
+		local carImg = Make.image(tile, "Car", pCar.image)
+		carImg.Size = UDim2.fromScale(1, 1)
+		carImg.ScaleType = Enum.ScaleType.Fit
+		carImg.ZIndex = 2
+	elseif props.plate then
+		-- GCC license plate: fills ~88% of card width at true ~2.15:1 plate
+		-- aspect ratio, bare with no grey frame or white stroke around it.
+		tile.BackgroundTransparency = 1
+		tile.ClipsDescendants = false
+		local maxW = math.floor(w * 0.86)
+		local maxH = math.max(artH - 10, 18)
+		local pw = math.min(maxW, math.floor(maxH * 2.15))
+		local ph = math.max(math.floor(pw / 2.15), 16)
+		tile.Size = UDim2.fromOffset(pw, ph)
+		local ok, err = pcall(function(): any
+			props.draw(tile)
+			return nil
+		end)
+		if not ok then
+			warn(`[ItemCard] drawing plate {props.name}: {err}`)
+		end
+	elseif props.image then
 		tile.BackgroundTransparency = 1
 		tile.Size = UDim2.fromOffset(w - 8, artH - 6)
 		local photo = Make.image(tile, "Photo", props.image)
@@ -198,6 +246,23 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 	star.Size = UDim2.fromOffset(18, 18)
 	star.TextXAlignment = Enum.TextXAlignment.Center
 	star.Visible = false
+
+	-- Optional top-right micro-badge (drivetrain on car cards, region on plates).
+	if props.chip and props.chip ~= "" and not bare then
+		local badge = Make.frame(root, "Chip", Theme.color.ground, 0.22)
+		badge.AnchorPoint = Vector2.new(1, 0)
+		badge.Position = UDim2.new(1, -5, 0, 4)
+		badge.AutomaticSize = Enum.AutomaticSize.X
+		badge.Size = UDim2.fromOffset(0, 14)
+		badge.ZIndex = 4
+		Make.corner(badge, 4)
+		Make.pad(badge, 0, 5, 0, 5)
+		local bt = Make.text(badge, "Text", props.chip, Theme.type.small, Theme.color.gold)
+		bt.AutomaticSize = Enum.AutomaticSize.X
+		bt.Size = UDim2.fromScale(0, 1)
+		bt.TextSize = 9
+		bt.TextTruncate = Enum.TextTruncate.None
+	end
 
 	-- The name: a strip that turns light when the card is picked.
 	local strip = Make.frame(root, "Name", Theme.color.text, 1)
@@ -281,7 +346,7 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 		word.TextColor3 = if kind == "yours" then Theme.color.owned elseif kind == "note" then Theme.color.textDim else Theme.color.gold
 		star.Visible = s.starred == true
 		local fade = if s.disabled then Theme.alpha.off else 0
-		tile.BackgroundTransparency = if props.image or props.stroke or props.picture then 1 else fade
+		tile.BackgroundTransparency = if props.image or props.stroke or props.picture or props.paintedCar or props.plate then 1 else fade
 		if veil then
 			veil.Visible = s.disabled
 		end

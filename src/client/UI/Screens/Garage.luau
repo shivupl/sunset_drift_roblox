@@ -3792,8 +3792,23 @@ end
 -- change to one is owed to the other. `polish` (POLISHES) adds the two
 -- lines marked as its own, and `variant` (TILES_LOOKS) departs where marked;
 -- as "cards" it is that panel untouched.
+-- Right-panel card polish for MY CARS & PLATES (the owner, 2026-12-07:
+-- "i like the right side but the individual options for cars and plates can
+-- be improved"):
+--   polished  Make.painted cutout cars + shadow + drivetrain badge, and true
+--             2.15:1 full-width GCC plates + region badge (2 rows in sight).
+--   compact   same upgraded cars & plates, 3 rows in sight (less scrolling).
+--   classic   original grey-box car photos & small plate boxes for A/B.
+local CARDS_ATTRIBUTE = "GarageCards"
+local CARDS_LOOKS = { "polished", "compact", "classic" }
+local function cardsLook(): string
+	local v = Players.LocalPlayer:GetAttribute(CARDS_ATTRIBUTE)
+	return if typeof(v) == "string" and table.find(CARDS_LOOKS, v) then v else CARDS_LOOKS[1]
+end
+
 local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2, bodyY: number, sideRoom: number, polish: string, variant: string): TilesSide
 	local m = PINS
+	local cardStyle = cardsLook()
 	-- (The variants, not buildPins': TILES_LOOKS. They depart here and at
 	-- the lines that read these.)
 	local sight = if variant == "rows3" or variant == "balls" then 3 else 2
@@ -4023,13 +4038,14 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 		local balls = variant == "balls" and first ~= nil and first.slot == "paint"
 		cols = if wide then 1 elseif balls then 3 else 2
 		-- More than the rows in sight: the cue takes its room.
-		local over = #entries > sight * cols
+		local rowSight = if wide and cardStyle == "compact" then 3 else sight
+		local over = #entries > rowSight * cols
 		local gridY = m.pad + (if #defs > 1 or hasShop or noted then subH + m.pad else 0)
 		local gridH = footY - m.pad - gridY - lineH - (if over and cue == "arrow" then m.moreH else 0)
 		local gridW = innerW - (if over and bars then m.barW + m.barGap else 0)
 		grid.Position = UDim2.fromOffset(m.pad - inset, gridY - inset)
 		grid.Size = UDim2.fromOffset(gridW + 2 * inset, gridH + 2 * inset)
-		local cardH = if over and peeks then math.floor((gridH - sight * m.cardGap) / (sight + m.peek)) else math.floor((gridH - (sight - 1) * m.cardGap) / sight)
+		local cardH = if over and peeks then math.floor((gridH - rowSight * m.cardGap) / (rowSight + m.peek)) else math.floor((gridH - (rowSight - 1) * m.cardGap) / rowSight)
 		fade.Position = UDim2.fromOffset(1, gridY + gridH + inset - m.fadeH)
 		fade.Size = UDim2.fromOffset(panelW - 2, m.fadeH)
 		-- (A loose end tied here 2026-11-27, and in buildPins since
@@ -4045,7 +4061,10 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 		track.Size = UDim2.fromOffset(m.barW, gridH)
 		local cw = math.floor((gridW - m.cardGap * (cols - 1)) / cols)
 		cells.CellSize = UDim2.fromOffset(cw, cardH)
+		local enhanced = cardStyle ~= "classic"
 		for i, e in entries do
+			local isCar = e.shape == "car"
+			local isPlate = e.slot == "plate"
 			local card = ItemCard.new(grid, {
 				width = cw,
 				height = cardH,
@@ -4056,9 +4075,12 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 				bare = balls,
 				-- (buildPins shows them too since 2026-12-06; balls are bare.)
 				picture = if pictured and not balls then e.picture else nil,
-				wide = e.shape == "wide" or e.shape == "car",
-				big = e.shape == "car",
+				wide = e.shape == "wide" or isCar,
+				big = isCar,
 				still = true,
+				chip = if enhanced then e.chip else nil,
+				plate = enhanced and isPlate,
+				paintedCar = if enhanced and isCar then e.paintedCar else nil,
 			})
 			card.root.Name = "Item_" .. e.key
 			-- (The polish, not buildPins': a paint's ball catches the light.)
@@ -4185,9 +4207,18 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 	}
 end
 
--- The tiles frame's left side, one of two (RAIL_LOOKS), and what the frame
--- needs of it. `swaps`: LAYOUT is among its tiles.
-type TilesRail = { root: Frame, width: number, swaps: boolean, refresh: () -> () }
+-- The tiles frame's left side (RAIL_LOOKS), and what the frame needs of it.
+-- `swaps`: LAYOUT is among its tiles. `bottomH`: height reserved along the
+-- bottom of the stage when the menu sits as a horizontal bottom strip.
+-- `bottomEndX`: right edge of that bottom strip (so REV sits cleanly past it).
+type TilesRail = {
+	root: Frame,
+	width: number,
+	swaps: boolean,
+	bottomH: number?,
+	bottomEndX: number?,
+	refresh: () -> (),
+}
 
 -- "grid": two thumbs' tiles exactly, measures and all (THUMBS; the owner,
 -- 2026-11-27, of the wide MY CARS as built, with a picture of two thumbs'
@@ -4412,17 +4443,477 @@ local function tilesWide(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom: n
 	}
 end
 
--- The frame's left side, the LocalPlayer attribute GarageRail: unset or
--- "grid", two thumbs' tiles (the owner's pick of 2026-11-27, second thoughts
--- on the first); "wide", the left of concept garage11 A built first. In
--- Studio a LEFT chip beside SHEET walks them.
-local RAIL_ATTRIBUTE = "GarageRail"
-local RAIL_LOOKS = { "grid", "wide" }
-local function railLook(): string
-	local v = Players.LocalPlayer:GetAttribute(RAIL_ATTRIBUTE)
-	return if typeof(v) == "string" and table.find(RAIL_LOOKS, v) then v else RAIL_LOOKS[1]
+-- Helper: cut a garage icon cell cleanly to its drawing.
+local function garageIcon(parent: GuiObject, iconIdx: number, size: number): ImageLabel
+	local icon = Make.image(parent, "Icon", Make.art.garageIcons)
+	local sheet, crop = Make.art.garageIconCell, Make.art.garageIconCrop
+	icon.ImageRectSize = Vector2.new(sheet - 2 * crop, sheet - 2 * crop)
+	icon.ImageRectOffset = Vector2.new(iconIdx * sheet + crop, crop)
+	icon.Size = UDim2.fromOffset(size, size)
+	return icon
 end
 
+-- Helper: warm dusk-amber wash used on MY CARS (echoes the settled STORE tile).
+local function warmWash(o: GuiObject): UIGradient
+	local g = Instance.new("UIGradient")
+	g.Name = "WarmWash"
+	g.Color = ColorSequence.new(Color3.fromRGB(66, 39, 39), Color3.fromRGB(28, 18, 30))
+	g.Rotation = 45
+	g.Parent = o
+	return g
+end
+
+-- Split MY CARS out from the 6 customization categories.
+local function splitTabs(tabs: { Types.TabDef }): (Types.TabDef?, { Types.TabDef })
+	local mine: Types.TabDef? = nil
+	local parts: { Types.TabDef } = {}
+	for _, t in tabs do
+		if t.id == "cars" and mine == nil then
+			mine = t
+		else
+			table.insert(parts, t)
+		end
+	end
+	return mine, parts
+end
+
+-- "rail": slim borderless single-column vertical rail (112 px wide) — 6 compact
+-- icon+label rows stacked cleanly, with MY CARS tucked at the bottom in the
+-- warm dusk-amber tint (zero empty 8th hole, frees ~32 px for the car).
+local function tilesSlim(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom: number): TilesRail
+	local m = TILES
+	local mine, parts = splitTabs(ctx.tabs)
+	local railW = 114
+	local gap = 5
+	local mineGap = 10
+	local totalItems = #parts + (if mine then 1 else 0)
+	local rowH = math.min(44, math.floor((sideRoom - (totalItems - 1) * gap - (if mine then mineGap else 0)) / math.max(totalItems, 1)))
+	local rail = Make.frame(root, "Rail")
+	rail.Position = UDim2.fromOffset(m.margin, bodyY)
+	rail.Size = UDim2.fromOffset(railW, sideRoom)
+	type Entry = { id: string, button: TextButton, icon: ImageLabel, label: TextLabel, wash: UIGradient?, warm: boolean }
+	local items: { Entry } = {}
+
+	local function makeRow(t: Types.TabDef, y: number, warm: boolean)
+		local b = Instance.new("TextButton")
+		b.Name = "Tab_" .. t.id
+		b.Text = ""
+		b.AutoButtonColor = false
+		b.BorderSizePixel = 0
+		b.BackgroundColor3 = if warm then Color3.new(1, 1, 1) else Theme.color.block
+		b.BackgroundTransparency = if warm then 0.14 else 0.24
+		b.Position = UDim2.fromOffset(0, y)
+		b.Size = UDim2.fromOffset(railW, rowH)
+		Make.corner(b, 9)
+		Make.solid(b)
+		local w = if warm then warmWash(b) else Make.glass(b)
+		local iconS = math.min(20, rowH - 16)
+		local icon = garageIcon(b, t.icon, iconS)
+		icon.AnchorPoint = Vector2.new(0, 0.5)
+		icon.Position = UDim2.new(0, 11, 0.5, 0)
+		local label = Make.text(b, "Label", Loc.t("garage.tab." .. t.id, nil, t.label), Theme.type.label)
+		label.Position = UDim2.fromOffset(11 + iconS + 8, 0)
+		label.Size = UDim2.new(1, -(11 + iconS + 14), 1, 0)
+		label.TextXAlignment = Enum.TextXAlignment.Left
+		label.TextSize = 12
+		label.TextScaled = true
+		local cap = Instance.new("UITextSizeConstraint")
+		cap.MaxTextSize = 12
+		cap.MinTextSize = 8
+		cap.Parent = label
+		b.Activated:Connect(function()
+			if not ctx.busy() then
+				ctx.act.tab(t.id)
+			end
+		end)
+		b.Parent = rail
+		table.insert(items, { id = t.id, button = b, icon = icon, label = label, wash = w, warm = warm })
+	end
+
+	for i, t in parts do
+		makeRow(t, (i - 1) * (rowH + gap), false)
+	end
+	if mine then
+		makeRow(mine, sideRoom - rowH, true)
+	end
+
+	return {
+		root = rail,
+		width = railW,
+		swaps = false,
+		refresh = function()
+			local tab = ctx.tab()
+			for _, it in items do
+				local on = it.id == tab
+				if on then
+					it.button.BackgroundColor3 = Theme.color.text
+					it.button.BackgroundTransparency = 0
+					if it.wash then
+						it.wash.Enabled = false
+					end
+					it.icon.ImageColor3 = Theme.color.ink
+					it.label.TextColor3 = Theme.color.ink
+				else
+					it.button.BackgroundColor3 = if it.warm then Color3.new(1, 1, 1) else Theme.color.block
+					it.button.BackgroundTransparency = if it.warm then 0.14 else 0.24
+					if it.wash then
+						it.wash.Enabled = true
+					end
+					it.icon.ImageColor3 = if it.warm then Color3.fromRGB(255, 234, 206) else Theme.color.text
+					it.label.TextColor3 = if it.warm then Color3.fromRGB(255, 214, 168) else Theme.color.text
+				end
+			end
+		end,
+	}
+end
+
+-- "dock": ultra-slim 46 px icon-only vertical dock along the far left — ONLY
+-- the active category expands smoothly rightward into a warm cream pill with
+-- its icon + label, freeing ~96 px of extra open room around the car!
+local function tilesDock(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom: number): TilesRail
+	local m = TILES
+	local mine, parts = splitTabs(ctx.tabs)
+	local dockW = 46
+	local activeW = 122
+	local gap = 5
+	local totalItems = #parts + (if mine then 1 else 0)
+	local rowH = math.min(44, math.floor((sideRoom - (totalItems - 1) * gap - 8) / math.max(totalItems, 1)))
+	local rail = Make.frame(root, "Rail")
+	rail.Position = UDim2.fromOffset(m.margin, bodyY)
+	rail.Size = UDim2.fromOffset(dockW, sideRoom)
+	rail.ZIndex = 3
+	type Entry = { id: string, button: TextButton, icon: ImageLabel, label: TextLabel, wash: UIGradient?, warm: boolean }
+	local items: { Entry } = {}
+
+	local function makeCell(t: Types.TabDef, y: number, warm: boolean)
+		local b = Instance.new("TextButton")
+		b.Name = "Tab_" .. t.id
+		b.Text = ""
+		b.AutoButtonColor = false
+		b.BorderSizePixel = 0
+		b.ClipsDescendants = true
+		b.BackgroundColor3 = if warm then Color3.new(1, 1, 1) else Theme.color.block
+		b.BackgroundTransparency = if warm then 0.14 else 0.24
+		b.Position = UDim2.fromOffset(0, y)
+		b.Size = UDim2.fromOffset(dockW, rowH)
+		Make.corner(b, 10)
+		Make.solid(b)
+		local w = if warm then warmWash(b) else Make.glass(b)
+		local iconS = math.min(22, rowH - 14)
+		local icon = garageIcon(b, t.icon, iconS)
+		icon.AnchorPoint = Vector2.new(0.5, 0.5)
+		icon.Position = UDim2.new(0, math.floor(dockW / 2), 0.5, 0)
+		local label = Make.text(b, "Label", Loc.t("garage.tab." .. t.id, nil, t.label), Theme.type.label)
+		label.Position = UDim2.fromOffset(dockW - 2, 0)
+		label.Size = UDim2.fromOffset(activeW - dockW - 6, rowH)
+		label.TextXAlignment = Enum.TextXAlignment.Left
+		label.TextSize = 12
+		label.TextScaled = true
+		label.Visible = false
+		local cap = Instance.new("UITextSizeConstraint")
+		cap.MaxTextSize = 12
+		cap.MinTextSize = 8
+		cap.Parent = label
+		b.Activated:Connect(function()
+			if not ctx.busy() then
+				ctx.act.tab(t.id)
+			end
+		end)
+		b.Parent = rail
+		table.insert(items, { id = t.id, button = b, icon = icon, label = label, wash = w, warm = warm })
+	end
+
+	for i, t in parts do
+		makeCell(t, (i - 1) * (rowH + gap), false)
+	end
+	if mine then
+		makeCell(mine, sideRoom - rowH, true)
+	end
+
+	return {
+		root = rail,
+		width = dockW,
+		swaps = false,
+		refresh = function()
+			local tab = ctx.tab()
+			for _, it in items do
+				local on = it.id == tab
+				it.label.Visible = on
+				it.button.ZIndex = if on then 4 else 2
+				Motion.play(it.button, Theme.motion.panel, { Size = UDim2.fromOffset(if on then activeW else dockW, rowH) })
+				if on then
+					it.button.BackgroundColor3 = Theme.color.text
+					it.button.BackgroundTransparency = 0
+					if it.wash then
+						it.wash.Enabled = false
+					end
+					it.icon.ImageColor3 = Theme.color.ink
+					it.label.TextColor3 = Theme.color.ink
+				else
+					it.button.BackgroundColor3 = if it.warm then Color3.new(1, 1, 1) else Theme.color.block
+					it.button.BackgroundTransparency = if it.warm then 0.14 else 0.24
+					if it.wash then
+						it.wash.Enabled = true
+					end
+					it.icon.ImageColor3 = if it.warm then Color3.fromRGB(255, 234, 206) else Theme.color.text
+					it.label.TextColor3 = Theme.color.text
+				end
+			end
+		end,
+	}
+end
+
+-- "bottom": bottom strip hero — removes the left column completely so the
+-- entire left & center of the Majlis Garage breathe open! All 6 categories sit
+-- in one sleek borderless horizontal bar along the bottom-left, with MY CARS
+-- cleanly tucked beside them (or at the bar's left end in warm dusk-amber).
+local function tilesBottom(root: Frame, ctx: Types.Ctx, room: Vector2, panelX: number): TilesRail
+	local m = TILES
+	local mine, parts = splitTabs(ctx.tabs)
+	local ordered: { { def: Types.TabDef, warm: boolean } } = {}
+	if mine then
+		table.insert(ordered, { def = mine, warm = true })
+	end
+	for _, t in parts do
+		table.insert(ordered, { def = t, warm = false })
+	end
+	local count = math.max(#ordered, 1)
+	-- Leave ~104 px between the bottom strip and the right panel for REV!
+	local revRoom = 104
+	local maxW = math.max(panelX - m.margin - m.gap - revRoom, 240)
+	local gap = 4
+	local tileW = math.min(68, math.floor((maxW - (count - 1) * gap) / count))
+	local tileH = 48
+	local stripW = count * tileW + (count - 1) * gap
+	local rail = Make.frame(root, "Rail")
+	rail.Position = UDim2.fromOffset(m.margin, room.Y - m.foot - tileH)
+	rail.Size = UDim2.fromOffset(stripW, tileH)
+	type Entry = { id: string, button: TextButton, icon: ImageLabel, label: TextLabel, wash: UIGradient?, warm: boolean }
+	local items: { Entry } = {}
+	local iconS = 20
+	for i, o in ordered do
+		local t = o.def
+		local b = Instance.new("TextButton")
+		b.Name = "Tab_" .. t.id
+		b.Text = ""
+		b.AutoButtonColor = false
+		b.BorderSizePixel = 0
+		b.BackgroundColor3 = if o.warm then Color3.new(1, 1, 1) else Theme.color.block
+		b.BackgroundTransparency = if o.warm then 0.14 else 0.22
+		b.Position = UDim2.fromOffset((i - 1) * (tileW + gap), 0)
+		b.Size = UDim2.fromOffset(tileW, tileH)
+		Make.corner(b, 9)
+		Make.solid(b)
+		local w = if o.warm then warmWash(b) else Make.glass(b)
+		local icon = garageIcon(b, t.icon, iconS)
+		icon.AnchorPoint = Vector2.new(0.5, 0)
+		icon.Position = UDim2.fromOffset(math.floor(tileW / 2), 6)
+		local label = Make.text(b, "Label", Loc.t("garage.tab." .. t.id, nil, t.label), Theme.type.small)
+		label.Position = UDim2.fromOffset(2, 29)
+		label.Size = UDim2.fromOffset(tileW - 4, 14)
+		label.TextXAlignment = Enum.TextXAlignment.Center
+		label.TextScaled = true
+		local cap = Instance.new("UITextSizeConstraint")
+		cap.MaxTextSize = 10
+		cap.MinTextSize = 7
+		cap.Parent = label
+		b.Activated:Connect(function()
+			if not ctx.busy() then
+				ctx.act.tab(t.id)
+			end
+		end)
+		b.Parent = rail
+		table.insert(items, { id = t.id, button = b, icon = icon, label = label, wash = w, warm = o.warm })
+	end
+
+	return {
+		root = rail,
+		width = 0,
+		swaps = false,
+		bottomH = tileH,
+		bottomEndX = m.margin + stripW,
+		refresh = function()
+			local tab = ctx.tab()
+			for _, it in items do
+				local on = it.id == tab
+				if on then
+					it.button.BackgroundColor3 = Theme.color.text
+					it.button.BackgroundTransparency = 0
+					if it.wash then
+						it.wash.Enabled = false
+					end
+					it.icon.ImageColor3 = Theme.color.ink
+					it.label.TextColor3 = Theme.color.ink
+				else
+					it.button.BackgroundColor3 = if it.warm then Color3.new(1, 1, 1) else Theme.color.block
+					it.button.BackgroundTransparency = if it.warm then 0.14 else 0.22
+					if it.wash then
+						it.wash.Enabled = true
+					end
+					it.icon.ImageColor3 = if it.warm then Color3.fromRGB(255, 234, 206) else Theme.color.text
+					it.label.TextColor3 = if it.warm then Color3.fromRGB(255, 214, 168) else Theme.color.text
+				end
+			end
+		end,
+	}
+end
+
+-- "clean2x": refined borderless 2-column grid — the 6 customization parts sit
+-- cleanly in a 2x3 borderless smoked-glass grid at the top-left, and MY CARS
+-- sits along the bottom-left edge lined up flush with REV (zero empty 8th slot).
+local function tilesClean2x(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom: number): TilesRail
+	local m = TILES
+	local mine, parts = splitTabs(ctx.tabs)
+	local tileW = 66
+	local gap = 5
+	local gridW = 2 * tileW + gap
+	local wideH = 44
+	local mineGap = 12
+	local partsRoom = sideRoom - (if mine then wideH + mineGap else 0)
+	local rows = math.max(math.ceil(#parts / 2), 1)
+	local tileH = math.min(82, math.floor((partsRoom - (rows - 1) * gap) / rows))
+	local gridH = rows * tileH + (rows - 1) * gap
+	-- Nudge the 2x3 parts grid down slightly so it sits comfortably below the
+	-- top bar and closer to the bottom MY CARS + REV row (which stays anchored).
+	local gridY = math.min(24, math.floor(math.max(0, partsRoom - gridH) * 0.58))
+	local rail = Make.frame(root, "Rail")
+	rail.Position = UDim2.fromOffset(m.margin, bodyY)
+	rail.Size = UDim2.fromOffset(gridW, sideRoom)
+	type Entry = { id: string, button: TextButton, icon: ImageLabel, label: TextLabel, wash: UIGradient?, warm: boolean }
+	local items: { Entry } = {}
+
+	local iconS = math.min(28, tileH - 30)
+	local iconY = math.floor((tileH - iconS - 18) / 2)
+	for i, t in parts do
+		local x = ((i - 1) % 2) * (tileW + gap)
+		local y = gridY + ((i - 1) // 2) * (tileH + gap)
+		local b = Instance.new("TextButton")
+		b.Name = "Tab_" .. t.id
+		b.Text = ""
+		b.AutoButtonColor = false
+		b.BorderSizePixel = 0
+		b.BackgroundColor3 = Theme.color.block
+		b.BackgroundTransparency = 0.24
+		b.Position = UDim2.fromOffset(x, y)
+		b.Size = UDim2.fromOffset(tileW, tileH)
+		Make.corner(b, 10)
+		Make.solid(b)
+		local w = Make.glass(b)
+		local icon = garageIcon(b, t.icon, iconS)
+		icon.AnchorPoint = Vector2.new(0.5, 0)
+		icon.Position = UDim2.fromOffset(math.floor(tileW / 2), iconY)
+		local label = Make.text(b, "Label", Loc.t("garage.tab." .. t.id, nil, t.label), Theme.type.small)
+		label.Position = UDim2.fromOffset(3, iconY + iconS + 5)
+		label.Size = UDim2.fromOffset(tileW - 6, 14)
+		label.TextXAlignment = Enum.TextXAlignment.Center
+		label.TextScaled = true
+		local cap = Instance.new("UITextSizeConstraint")
+		cap.MaxTextSize = 11
+		cap.MinTextSize = 8
+		cap.Parent = label
+		b.Activated:Connect(function()
+			if not ctx.busy() then
+				ctx.act.tab(t.id)
+			end
+		end)
+		b.Parent = rail
+		table.insert(items, { id = t.id, button = b, icon = icon, label = label, wash = w, warm = false })
+	end
+
+	-- MY CARS anchored at the bottom-left, flush on the exact same row/height as REV.
+	if mine then
+		local b = Instance.new("TextButton")
+		b.Name = "Tab_" .. mine.id
+		b.Text = ""
+		b.AutoButtonColor = false
+		b.BorderSizePixel = 0
+		b.BackgroundColor3 = Color3.new(1, 1, 1)
+		b.BackgroundTransparency = 0.14
+		b.Position = UDim2.fromOffset(0, sideRoom - wideH)
+		b.Size = UDim2.fromOffset(gridW, wideH)
+		Make.corner(b, 10)
+		Make.solid(b)
+		local w = warmWash(b)
+		local row = Make.frame(b, "Row")
+		row.AnchorPoint = Vector2.new(0.5, 0.5)
+		row.Position = UDim2.fromScale(0.5, 0.5)
+		row.AutomaticSize = Enum.AutomaticSize.X
+		row.Size = UDim2.fromOffset(0, wideH)
+		Make.list(row, false, 7)
+		local icon = garageIcon(row, mine.icon, 20)
+		icon.LayoutOrder = 1
+		local label = Make.text(row, "Label", Loc.t("garage.tab." .. mine.id, nil, mine.label), Theme.type.label)
+		label.LayoutOrder = 2
+		label.AutomaticSize = Enum.AutomaticSize.X
+		label.Size = UDim2.fromOffset(0, wideH)
+		label.TextSize = 13
+		label.TextTruncate = Enum.TextTruncate.None
+		b.Activated:Connect(function()
+			if not ctx.busy() then
+				ctx.act.tab(mine.id)
+			end
+		end)
+		b.Parent = rail
+		table.insert(items, { id = mine.id, button = b, icon = icon, label = label, wash = w, warm = true })
+	end
+
+	return {
+		root = rail,
+		width = gridW,
+		swaps = false,
+		refresh = function()
+			local tab = ctx.tab()
+			for _, it in items do
+				local on = it.id == tab
+				if on then
+					it.button.BackgroundColor3 = Theme.color.text
+					it.button.BackgroundTransparency = 0
+					if it.wash then
+						it.wash.Enabled = false
+					end
+					it.icon.ImageColor3 = Theme.color.ink
+					it.label.TextColor3 = Theme.color.ink
+				else
+					it.button.BackgroundColor3 = if it.warm then Color3.new(1, 1, 1) else Theme.color.block
+					it.button.BackgroundTransparency = if it.warm then 0.14 else 0.24
+					if it.wash then
+						it.wash.Enabled = true
+					end
+					it.icon.ImageColor3 = if it.warm then Color3.fromRGB(255, 234, 206) else Theme.color.text
+					it.label.TextColor3 = if it.warm then Color3.fromRGB(255, 214, 168) else Theme.color.text
+				end
+			end
+		end,
+	}
+end
+
+-- Locked-in defaults per owner picks (2026-12-07):
+--   GarageRail   = "clean2x" (2x3 borderless parts nudged down + MY CARS bottom-left)
+--   GarageChrome = "left_rev" (top-docked BACK + KAMRI [FWD], REV beside MY CARS)
+--   GarageCards  = "polished" (cutout painted cars + full-scale GCC plates)
+--   GarageRev    = "simple" (borderless smoked-dusk pill with original hold-to-rev
+--                  behaviour; stylized ember/rim/tacho presets kept in Rev.luau
+--                  for the future Turbo Pack — see BRANCH_STATUS.md)
+local RAIL_ATTRIBUTE = "GarageRail"
+local RAIL_ALL = { "clean2x", "rail", "dock", "bottom", "grid", "wide" }
+local function railLook(): string
+	local v = Players.LocalPlayer:GetAttribute(RAIL_ATTRIBUTE)
+	return if typeof(v) == "string" and table.find(RAIL_ALL, v) then v else "clean2x"
+end
+
+local CHROME_ATTRIBUTE = "GarageChrome"
+local CHROME_LOOKS = { "left_rev", "docked", "right_rev", "classic" }
+local function chromeLook(): string
+	local v = Players.LocalPlayer:GetAttribute(CHROME_ATTRIBUTE)
+	return if typeof(v) == "string" and table.find(CHROME_LOOKS, v) then v else "left_rev"
+end
+
+local REV_ATTRIBUTE = "GarageRev"
+local REV_ALL = { "simple", "ember_clean", "ember_accent", "ember_text", "rim_clean", "rim_text", "rim_bar", "ember", "ignition", "tacho", "slant_pro" }
+local function revLook(): string
+	local v = Players.LocalPlayer:GetAttribute(REV_ATTRIBUTE)
+	return if typeof(v) == "string" and table.find(REV_ALL, v) then v else "simple"
+end
 
 local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local touch = ctx.touch
@@ -4432,6 +4923,11 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local root = Make.frame(gui, "Garage")
 	root.Size = UDim2.fromOffset(room.X, room.Y)
 	Make.scale(root).Scale = s
+
+	local polish = polishLook()
+	local railing = railLook()
+	local chrome = chromeLook()
+	local revStyle = revLook()
 
 	-- The head: the title beside Roblox's buttons, the cash in the corner;
 	-- with no top bar over this gui, a row of the frame's own.
@@ -4445,9 +4941,20 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	else
 		bodyY = m.top + rowH + m.gap
 	end
-	local title = Chrome.title(root, {
+	local titleX = if onRow and rowLeft then math.max((rowLeft - gui.AbsolutePosition.X) / s, 0) else 4
+
+	-- Top head holder: BACK, plus the docked car badge in non-classic modes.
+	local head = Make.frame(root, "Head")
+	head.AnchorPoint = Vector2.new(0, 0.5)
+	head.Position = UDim2.fromOffset(titleX, middle)
+	head.AutomaticSize = Enum.AutomaticSize.X
+	head.Size = UDim2.fromOffset(0, rowH)
+	Make.list(head, false, 4)
+
+	local title = Chrome.title(head, {
 		key = "garage.title",
 		height = rowH,
+		arabic = chrome == "classic",
 		rtl = false,
 		onBack = function()
 			if not ctx.busy() then
@@ -4455,17 +4962,10 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			end
 		end,
 	})
-	title.AnchorPoint = Vector2.new(0, 0.5)
-	title.Position = UDim2.fromOffset(if onRow and rowLeft then math.max((rowLeft - gui.AbsolutePosition.X) / s, 0) else 4, middle)
+	title.LayoutOrder = 1
+
 	local cash = Chrome.cash(root, touch, false, room.X, middle)
 	local sideRoom = room.Y - bodyY - m.foot
-
-	----------------------------------------------------------------
-	-- The left: two thumbs' grid, or MY CARS wide over the parts (RAIL_LOOKS).
-	----------------------------------------------------------------
-	local polish = polishLook()
-	local railing = railLook()
-	local rail = if railing == "wide" then tilesWide(root, ctx, bodyY, sideRoom) else tilesGrid(root, ctx, bodyY, sideRoom, polish)
 
 	----------------------------------------------------------------
 	-- The right: the pins frame's panel, or the opened sheet (TILES_LOOKS).
@@ -4474,74 +4974,129 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local side = if look == "opened" then tilesOpened(root, ctx, s, room, bodyY, sideRoom) else tilesCards(root, ctx, s, room, bodyY, sideRoom, polish, look)
 
 	----------------------------------------------------------------
-	-- The middle: the car's name over it, REV under it, LAYOUT at its head.
+	-- The left (or bottom strip): five switchable menu variants (RAIL_LOOKS).
 	----------------------------------------------------------------
-	local stageX = m.margin + rail.width + m.gap
+	local rail: TilesRail
+	if railing == "rail" then
+		rail = tilesSlim(root, ctx, bodyY, sideRoom)
+	elseif railing == "dock" then
+		rail = tilesDock(root, ctx, bodyY, sideRoom)
+	elseif railing == "bottom" then
+		rail = tilesBottom(root, ctx, room, side.x)
+	elseif railing == "clean2x" then
+		rail = tilesClean2x(root, ctx, bodyY, sideRoom)
+	elseif railing == "wide" then
+		rail = tilesWide(root, ctx, bodyY, sideRoom)
+	else
+		rail = tilesGrid(root, ctx, bodyY, sideRoom, polish)
+	end
+
+	----------------------------------------------------------------
+	-- The middle: car name (top-docked or classic floating), REV, and the
+	-- three live tester chips (LEFT, POS, CARDS).
+	----------------------------------------------------------------
+	local stageX = m.margin + (if rail.width > 0 then rail.width + m.gap else 0)
 	local stageW = math.max(side.x - m.gap - stageX, 0)
 	local stageMid = stageX + math.floor(stageW / 2)
 	local stage = Make.frame(root, "Stage")
 	stage.Position = UDim2.fromOffset(stageX, bodyY)
-	stage.Size = UDim2.fromOffset(stageW, math.max(room.Y - bodyY, 0))
-	local car = Make.frame(root, "Car")
-	car.AnchorPoint = Vector2.new(0.5, 0)
-	car.Position = UDim2.fromOffset(stageMid, bodyY)
-	car.AutomaticSize = Enum.AutomaticSize.X
-	car.Size = UDim2.fromOffset(0, m.nameH)
-	Make.list(car, false, m.nameGap)
-	local carName = Make.text(car, "Name", "", Theme.type.hero)
-	carName.LayoutOrder = 1
-	carName.AutomaticSize = Enum.AutomaticSize.X
-	carName.Size = UDim2.fromOffset(0, m.nameH)
-	carName.TextSize = m.nameSize
-	carName.TextTruncate = Enum.TextTruncate.None
-	-- Bare lettering over the workshop: a thin dark edge keeps it readable
-	-- where the camera brings the car's pale roof up under it.
-	local nameEdge = Make.stroke(carName, Theme.color.ground, 1.5, 0.35)
-	nameEdge.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
-	nameEdge.LineJoinMode = Enum.LineJoinMode.Round
-	local chip = Make.frame(car, "Drive", Theme.color.panelHi, 0)
-	chip.LayoutOrder = 2
-	chip.AutomaticSize = Enum.AutomaticSize.X
-	chip.Size = UDim2.fromOffset(0, 22)
-	Make.corner(chip, Theme.radius.sm)
-	Make.pad(chip, 0, 9, 0, 9)
-	local chipText = Make.text(chip, "Text", "", Theme.type.label)
-	chipText.AutomaticSize = Enum.AutomaticSize.X
-	chipText.Size = UDim2.fromScale(0, 1)
-	chipText.TextTruncate = Enum.TextTruncate.None
+	stage.Size = UDim2.fromOffset(stageW, math.max(room.Y - bodyY - (rail.bottomH or 0), 0))
 
-	local revSlot = Make.frame(root, "RevSlot")
-	revSlot.Position = UDim2.fromOffset(stageMid - math.floor(math.min(m.pairW, stageW) / 2), room.Y - m.foot - m.revH)
-	revSlot.Size = UDim2.fromOffset(m.revW, m.revH)
-	-- (A LOOK chip walked the polishes and a ROOM chip the garage's rooms
-	-- here until the owner's picks of 2026-12-06: "lets go with room 3 and
-	-- look 4 for that layout", Majlis Garage and "glass".)
-	local chipY = bodyY + 2
-	-- LAYOUT here only where the left has none among its tiles.
-	if not rail.swaps then
-		local swap = Button.new(root, {
-			text = Loc.t("garage.layout", nil, "LAYOUT"),
-			kind = "quiet",
-			width = m.swapW,
-			height = m.swapH,
-			style = Theme.type.label,
-			straight = true,
-			onActivated = function()
-				if not ctx.busy() then
-					ctx.act.nextLayout()
-				end
-			end,
-		})
-		swap.root.Name = "Layout"
-		swap.root.Position = UDim2.fromOffset(stageX, chipY)
-		chipY += m.swapH + 4
+	local car: Frame
+	local carName: TextLabel
+	local chip: Frame
+	local chipText: TextLabel
+	if chrome ~= "classic" then
+		-- Top-docked slanted car badge right beside < BACK: never collides
+		-- with the car's roof or rear plate on zoomed camera shots!
+		local carBlock = Make.frame(head, "CarBlock")
+		carBlock.LayoutOrder = 2
+		carBlock.AutomaticSize = Enum.AutomaticSize.X
+		carBlock.Size = UDim2.fromOffset(0, rowH)
+		Make.solid(carBlock)
+		local carBack = Make.slant(carBlock, "Back", rowH, Theme.color.block, Theme.alpha.block)
+		carBack.Size = UDim2.fromScale(1, 1)
+		local carRow = Make.frame(carBlock, "Row")
+		carRow.AutomaticSize = Enum.AutomaticSize.X
+		carRow.Size = UDim2.fromOffset(0, rowH)
+		local carLean = Make.lean(rowH)
+		Make.pad(carRow, 0, carLean + 6, 0, carLean + 6)
+		Make.list(carRow, false, 8)
+		carName = Make.text(carRow, "Name", "", Theme.type.title)
+		carName.LayoutOrder = 1
+		carName.AutomaticSize = Enum.AutomaticSize.X
+		carName.Size = UDim2.fromOffset(0, rowH)
+		carName.TextSize = math.floor(rowH * 0.56)
+		carName.TextTruncate = Enum.TextTruncate.None
+		chip = Make.frame(carRow, "Drive", Theme.color.panelHi, 0)
+		chip.LayoutOrder = 2
+		chip.AutomaticSize = Enum.AutomaticSize.X
+		chip.Size = UDim2.fromOffset(0, math.floor(rowH * 0.46))
+		Make.corner(chip, Theme.radius.sm)
+		Make.pad(chip, 0, 8, 0, 8)
+		chipText = Make.text(chip, "Text", "", Theme.type.small, Theme.color.gold)
+		chipText.AutomaticSize = Enum.AutomaticSize.X
+		chipText.Size = UDim2.fromScale(0, 1)
+		chipText.TextTruncate = Enum.TextTruncate.None
+		car = carBlock
+	else
+		car = Make.frame(root, "Car")
+		car.AnchorPoint = Vector2.new(0.5, 0)
+		car.Position = UDim2.fromOffset(stageMid, bodyY)
+		car.AutomaticSize = Enum.AutomaticSize.X
+		car.Size = UDim2.fromOffset(0, m.nameH)
+		Make.list(car, false, m.nameGap)
+		carName = Make.text(car, "Name", "", Theme.type.hero)
+		carName.LayoutOrder = 1
+		carName.AutomaticSize = Enum.AutomaticSize.X
+		carName.Size = UDim2.fromOffset(0, m.nameH)
+		carName.TextSize = m.nameSize
+		carName.TextTruncate = Enum.TextTruncate.None
+		local nameEdge = Make.stroke(carName, Theme.color.ground, 1.5, 0.35)
+		nameEdge.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+		nameEdge.LineJoinMode = Enum.LineJoinMode.Round
+		chip = Make.frame(car, "Drive", Theme.color.panelHi, 0)
+		chip.LayoutOrder = 2
+		chip.AutomaticSize = Enum.AutomaticSize.X
+		chip.Size = UDim2.fromOffset(0, 22)
+		Make.corner(chip, Theme.radius.sm)
+		Make.pad(chip, 0, 9, 0, 9)
+		chipText = Make.text(chip, "Text", "", Theme.type.label)
+		chipText.AutomaticSize = Enum.AutomaticSize.X
+		chipText.Size = UDim2.fromScale(0, 1)
+		chipText.TextTruncate = Enum.TextTruncate.None
 	end
-	-- (The right side's looks, TILES_LOOKS, had a RIGHT chip here until the
-	-- owner settled on the first, 2026-11-27: "for the right side - keep it
-	-- like it was ebfore but just polish it"; the attribute still reaches
-	-- them.)
-	-- (A Studio LEFT chip walked the two lefts, GarageRail, until the polish
-	-- was picked, 2026-12-06; the attribute still reaches "wide".)
+
+	-- REV slot: positioned & styled per GarageChrome (and avoids bottom strip).
+	local revSlot = Make.frame(root, "RevSlot")
+	local revW, revH = m.revW, m.revH
+	local revX = stageMid - math.floor(revW / 2)
+	local revY = room.Y - m.foot - revH
+	if chrome == "classic" then
+		revX = stageMid - math.floor(math.min(m.pairW, stageW) / 2)
+		if rail.bottomEndX then
+			revX = math.min(rail.bottomEndX + 8, side.x - m.gap - revW)
+		end
+	elseif chrome == "right_rev" then
+		revW, revH = 92, 42
+		revX = side.x - m.gap - revW
+		revY = room.Y - m.foot - revH
+		revSlot:SetAttribute("RevStyle", "pill")
+	elseif chrome == "left_rev" then
+		local compact = revStyle == "simple" or revStyle == "ember_text" or revStyle == "rim_text" or revStyle == "rim_bar"
+		revW, revH = if revStyle == "simple" then 88 elseif compact then 96 elseif revStyle == "tacho" then 114 else 108, 44
+		revX = if rail.bottomEndX then math.min(rail.bottomEndX + 8, side.x - m.gap - revW) else stageX
+		revY = room.Y - m.foot - revH
+		revSlot:SetAttribute("RevStyle", revStyle)
+	else
+		-- "docked": centered cleanly under the car (or beside the bottom strip).
+		revW, revH = 100, 44
+		revX = if rail.bottomEndX then math.min(rail.bottomEndX + 8, side.x - m.gap - revW) else stageMid - math.floor(revW / 2)
+		revY = room.Y - m.foot - revH
+		revSlot:SetAttribute("RevStyle", "dusk")
+	end
+	revSlot.Position = UDim2.fromOffset(revX, revY)
+	revSlot.Size = UDim2.fromOffset(revW, revH)
 
 	----------------------------------------------------------------
 	-- Painting: the tiles by the left, the items by the right.
@@ -4561,11 +5116,13 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		if switch then
 			return
 		end
-		Motion.arrive(rail.root, Vector2.new(-Theme.slide, 0))
-		Motion.arrive(title, Vector2.new(-Theme.slide, 0))
+		Motion.arrive(rail.root, if rail.bottomH then Vector2.new(0, Theme.slide) else Vector2.new(-Theme.slide, 0))
+		Motion.arrive(head, Vector2.new(-Theme.slide, 0))
 		Motion.arrive(side.panel, Vector2.new(Theme.slide, 0))
 		Motion.arrive(cash.root, Vector2.new(Theme.slide, 0))
-		Motion.arrive(car, Vector2.new(0, -Theme.slide))
+		if chrome == "classic" then
+			Motion.arrive(car, Vector2.new(0, -Theme.slide))
+		end
 		Motion.arrive(revSlot, Vector2.new(0, Theme.slide))
 	end
 
@@ -4574,8 +5131,8 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		stage = stage,
 		revSlot = revSlot,
 		scale = s,
-		-- A toast sits under the car's name.
-		barFoot = bodyY + m.nameH + 6,
+		-- A toast sits cleanly under the top chrome / car name.
+		barFoot = bodyY + (if chrome == "classic" then m.nameH + 12 else 10),
 		setCash = cash.set,
 		fill = side.fill,
 		refresh = refresh,

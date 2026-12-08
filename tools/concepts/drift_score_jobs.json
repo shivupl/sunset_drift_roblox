@@ -1,0 +1,71 @@
+{
+  "defaults": {
+    "model": "google/nano-banana-2.1",
+    "resolution": "1K",
+    "aspect_ratio": "16:9",
+    "refs_note": "Image 1 is the live Roblox driving screenshot mid-drift (white sedan sliding across desert sand toward Riyadh skyline at dusk, 120 KM/H segmented speedometer on right, gold palm coin pill 2,000,000 top-right, 4 round dark utility icons top-left). Image 2 shows the game's settled borderless dark-dusk left column tiles (STORE, CARS, TUNE — NO ROW/COLOR tester chips, NO candy colours). Keep the exact scene, car, dusk lighting, speedometer, coin pill, top-left round icons, and Image 2's borderless dark-dusk STORE/CARS/TUNE tiles. COMPLETELY REMOVE the old awkward '442 x1' dark box wedged next to the X icon in the top bar and replace it ONLY with the newly designed drift score tracker described below.",
+    "style": "Sharp, authentic mobile motorsport racing game screenshot (Forza Horizon / CarX Drift Racing / NFS style, never generic AI UI). Sunset Hajwala palette: warm cream #FFF4E8, sand gold #E8B86D, sunset orange #FF7A3D, deep smoked dusk #1E1728. Heavy italic condensed display numerals, razor-clean typography, subtle readability outline/shadow over sky, zero lens flares, zero sparkles, zero messy clutter, no ROW/COLOR tester boxes."
+  },
+  "jobs": [
+    {
+      "name": "score_1_horizon_type",
+      "out": "assets/generated/ui/screens/drift_score_round/01_horizon_type.png",
+      "what": "1. Floating Horizon Typography (No Box, Upper-Center Sky)",
+      "refs": [
+        "assets/generated/ui/refs/drift_score_ref/drift_scene.jpg",
+        "assets/generated/ui/refs/drift_score_ref/hud_tiles.jpg"
+      ],
+      "prompt": "Redesign the drift score tracker as Concept 1 'Floating Horizon Typography': NO dark box behind the score at all. Placed cleanly in the upper-center open dusk sky well below the top button row (about 18% down from top edge, centered horizontally). Large crisp heavy italic warm-cream numeral '4,820' with a subtle dark readability shadow, paired right beside a compact vibrant sunset-orange slanted 'x3' multiplier tag with dark text, a small clean uppercase sand-gold 'DRIFT' label centered just above the score, and a sleek razor-thin horizontal sunset-orange to gold combo-timer progress line directly beneath the numbers. The top bar next to the X button is completely clean and empty."
+    },
+    {
+      "name": "score_2_above_car",
+      "out": "assets/generated/ui/screens/drift_score_round/02_above_car.png",
+      "what": "2. Above-Car Kinetic Callout (Focal Zone)",
+      "refs": [
+        "assets/generated/ui/refs/drift_score_ref/drift_scene.jpg",
+        "assets/generated/ui/refs/drift_score_ref/hud_tiles.jpg"
+      ],
+      "prompt": "Redesign the drift score tracker as Concept 2 'Above-Car Kinetic Callout': positioned cleanly in the open air just above the drifting white sedan's roof (slightly left-of-center focal zone where the driver's eyes stay, around 34% down from top). Zero heavy box: bold kinetic slightly tilted italic warm-gold numerals '4,820' with crisp dark outline, a fiery sunset-orange italic 'x3' tucked tight on the right baseline, a crisp compact white 'DRIFT CHAIN' badge tilted just above-left, and a sleek tapered amber ember underline fading out beneath. Top bar next to X is completely empty and clean."
+    },
+    {
+      "name": "score_3_speedo_wing",
+      "out": "assets/generated/ui/screens/drift_score_round/03_speedo_wing.png",
+      "what": "3. Speedo-Docked Telemetry Wing (Right Side Cluster)",
+      "refs": [
+        "assets/generated/ui/refs/drift_score_ref/drift_scene.jpg",
+        "assets/generated/ui/refs/drift_score_ref/hud_tiles.jpg"
+      ],
+      "prompt": "Redesign the drift score tracker as Concept 3 'Speedo-Docked Telemetry Wing': remove the drift score from the top center completely so the entire desert sky and skyline are 100% unobstructed. Instead, integrate the drift score cleanly on the right side just to the left of the segmented 120 KM/H arc speedometer (forming one unified motorsport telemetry cluster): right-aligned bold italic sand-gold '+4,820' with a sleek compact sunset-orange 'x3' chip tucked above-right beside a tiny 'DRIFT' label, and a crisp thin horizontal amber grace-timer bar right underneath '+4,820'. Minimalist, no heavy box, ultra-clean."
+    },
+    {
+      "name": "score_4_type_cash",
+      "out": "assets/generated/ui/screens/drift_score_round/04_type_cash.png",
+      "what": "4. Minimalist Type + Live Coin Payout Preview (Upper-Center)",
+      "refs": [
+        "assets/generated/ui/refs/drift_score_ref/drift_scene.jpg",
+        "assets/generated/ui/refs/drift_score_ref/hud_tiles.jpg"
+      ],
+      "prompt": "Redesign the drift score tracker as Concept 4 'Minimalist Type + Live Cash Payout': placed cleanly upper-center below the top button row (20% down from top), zero background rectangle. Giant ultra-crisp heavy italic pure warm-white '4,820' with clean dark edge outline, a bold warm sand-gold 'x3' resting neatly on its right baseline, a thin minimalist fading white-gold combo progress line right underneath, and directly below the line a small refined live payout tag with a tiny gold palm coin icon and '+1,450' in warm gold linking the drift score to the cash counter. Top bar beside X is completely clean."
+    },
+    {
+      "name": "score_5_motorsport_crest",
+      "out": "assets/generated/ui/screens/drift_score_round/05_motorsport_crest.png",
+      "what": "5. Sculpted Motorsport Wing Plate (Dedicated Top-Center)",
+      "refs": [
+        "assets/generated/ui/refs/drift_score_ref/drift_scene.jpg",
+        "assets/generated/ui/refs/drift_score_ref/hud_tiles.jpg"
+      ],
+      "prompt": "Redesign the drift score tracker as Concept 5 'Sculpted Motorsport Wing': placed cleanly centered below the top row (17% down from top, NOT wedged next to the X button). A sleek ultra-low-profile tapered smoked-dusk translucent wing (chamfered aerodynamic edges, thin champagne-gold bottom accent stripe that acts as the combo timer) holding crisp bold italic warm-cream '4,820', a crisp inverted sunset-orange slanted 'x3' badge on the right end, and a compact dark-dusk 'DRIFT' micro-pill seated flush on its top-left edge. Sharp motorsport telemetry feel, zero clunky boxiness."
+    },
+    {
+      "name": "score_6_left_flank",
+      "out": "assets/generated/ui/screens/drift_score_round/06_left_flank.png",
+      "what": "6. Left-Flank Telemetry Stack (Upper-Left Open Space)",
+      "refs": [
+        "assets/generated/ui/refs/drift_score_ref/drift_scene.jpg",
+        "assets/generated/ui/refs/drift_score_ref/hud_tiles.jpg"
+      ],
+      "prompt": "Redesign the drift score tracker as Concept 6 'Left-Flank Telemetry Stack': keep the entire top bar and center skyline 100% clear. Place a sleek, left-aligned minimalist drift readout in the open air just to the right of the STORE/CARS/TUNE column (upper-left quadrant, around 22% from left, 24% from top): a compact fiery sunset-orange 'x3 · DRIFT' pill stacked cleanly over large bare heavy italic warm-cream/gold numerals '4,820' with a slim glowing amber combo-timer bar hugging underneath and a thin vertical sunset-orange accent tick along its left edge. Zero box behind the numbers, crisp racing telemetry."
+    }
+  ]
+}

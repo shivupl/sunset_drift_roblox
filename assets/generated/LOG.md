@@ -104,6 +104,21 @@ into `ui/store/final/`, and uploaded through Studio. The ids are in `src/client/
 | ui/hud/final/arc_red.png | rbxassetid://76421597840300 | its speed arc: the redline's four ticks, same canvas (drawn) |
 | ui/hud/final/gauge_main.png | rbxassetid://75889944412551 | the DIAL speedometer's rim and ticks, 512 (drawn by hud_art.swift) |
 | ui/hud/final/gauge_red.png | rbxassetid://90729076982477 | its redline, same canvas (drawn) |
+| ui/hud/dials/ring_glass.png | rbxassetid://93776740606256 | the half-dials: RING's smoked glass (drawn by tools/concepts/half_dials.py) |
+| ui/hud/dials/ring_track.png | rbxassetid://118344688102187 | the half-dials: RING's track, its red end and rim (drawn by tools/concepts/half_dials.py) |
+| ui/hud/dials/ring_marks.png | rbxassetid://101097370608166 | the half-dials: RING's ticks (drawn by tools/concepts/half_dials.py) |
+| ui/hud/dials/ring_sweep.png | rbxassetid://102138823087730 | the half-dials: RING's fill, cut by a turning gradient (drawn by tools/concepts/half_dials.py) |
+| ui/hud/dials/glow_face.png | rbxassetid://88265972378899 | the half-dials: GLOW's face (drawn by tools/concepts/half_dials.py) |
+| ui/hud/dials/glow_red.png | rbxassetid://85130218940099 | the half-dials: GLOW's red zone, lit (drawn by tools/concepts/half_dials.py) |
+| ui/hud/dials/glow_needle.png | rbxassetid://121119809407605 | the half-dials: GLOW's needle (drawn by tools/concepts/half_dials.py) |
+| ui/hud/dials/arch_face.png | rbxassetid://130657413986255 | the half-dials: ARCH's marks (drawn by tools/concepts/half_dials.py) |
+| ui/hud/dials/bars_face.png | rbxassetid://113626085657689 | the half-dials: BARS' face (drawn by tools/concepts/half_dials.py) |
+| ui/hud/dials/blade_face.png | rbxassetid://101303005263771 | the half-dials: BLADE's face (drawn by tools/concepts/half_dials.py) |
+| ui/hud/dials/bar.png | rbxassetid://130644342996700 | the half-dials: a bar, for BARS and BLADE (drawn by tools/concepts/half_dials.py) |
+| ui/hud/dials/dart.png | rbxassetid://103362022692026 | the half-dials: the pointer, for RING and ARCH (drawn by tools/concepts/half_dials.py) |
+| ui/toprow/final/exit_icons.png | rbxassetid://99863629109786 | EXIT's three icons: MDI exit-run (Apache 2.0), Tabler door-exit, Phosphor sign-out (MIT) |
+| ui/toprow/final/raised_faces.png | rbxassetid://131848086532105 | the left menu's raised buttons: the faces (raised, fade, red exit) and the white icons; tools/concepts/raised_tiles.py, drawn by src/raised_sheet.html |
+| ui/toprow/final/raised_bodies.png | rbxassetid://101149040577674 | their lips with the shadow, and the icons' shadows |
 
 ## The owner's picks (2026-11-12), kept in `ui/picks/`
 
@@ -614,3 +629,15 @@ the layout and wears G's rail, "push" recomposes it and wears H's tabs). No pick
 | 2026-12-07 | runcomfy google/nano-banana-2.1/edit, 21:9 | ab059599-a822-4448-a34d-7c4d08b89302 $0.0398 | ui/screens/coin2/coin2_H_tab.png | Coin counter, round two (the owner, 2026-12-06: 'these all look really ai, can you generate some more and leave the slated look alone for now'): tab (refs: hud_drive_now.jpg) |
 | 2026-12-07 | runcomfy google/nano-banana-2.1/edit, 21:9 | d24edec2-a0d6-4e11-b901-b38d4216f985 $0.0398 | ui/screens/coin2/coin2_G_underline.png | Coin counter, round two (the owner, 2026-12-06: 'these all look really ai, can you generate some more and leave the slated look alone for now'): underline (refs: hud_drive_now.jpg) |
 | 2026-12-07 | runcomfy google/nano-banana-2.1/edit, 21:9 | d2ad485f-dda7-4114-bbf5-6e9a3e8b6e6a $0.0398 | ui/screens/coin2/coin2_C_outline.png | Coin counter, round two (the owner, 2026-12-06: 'these all look really ai, can you generate some more and leave the slated look alone for now'): outline (refs: hud_drive_now.jpg) |
+| 2026-12-07 | runcomfy google/nano-banana-2.1/edit, 21:9 | 407cf410-64ab-440f-b399-2b4b9d04c583 $0.0398 | ui/screens/hud_garage_round/hud_D_sunset_tactile.jpg | Driving HUD Variation D: Warm Sunset Tactile with rich amber rims and gunmetal sport pedals (refs: 06_driving_drift.jpg) |
+| 2026-12-07 | runcomfy google/nano-banana-2.1/edit, 21:9 | 5b71ce83-bdb1-460a-bde0-0bd84bfe3c68 $0.0398 | ui/screens/hud_garage_round/hud_B_glass_minimal.jpg | Driving HUD Variation B: Frosted Glass Minimal with lowered drift score and translucent smoked-glass controls (refs: 06_driving_drift.jpg) |
+| 2026-12-07 | runcomfy google/nano-banana-2.1/edit, 21:9 | be0dd0dd-40a9-4581-9a53-268b392becdf $0.0398 | ui/screens/hud_garage_round/garage_D_icon_dock.jpg | Majlis Garage Variation D: Compact Icon Dock on far left with active expanding pill (refs: 14_garage_tiles.jpg) |
+| 2026-12-07 | runcomfy google/nano-banana-2.1/edit, 21:9 | d30104fc-a3bd-4971-9dd5-8d58c025345b $0.0398 | ui/screens/hud_garage_round/hud_C_slanted_motorsport.jpg | Driving HUD Variation C: Full Slanted Motorsport geometry matching Sunset Hajwala menus (refs: 06_driving_drift.jpg) |
+| 2026-12-07 | runcomfy google/nano-banana-2.1/edit, 21:9 | 27afe94f-4f2b-4338-b0db-0f57f02acf63 $0.0398 | ui/screens/hud_garage_round/garage_B_bottom_strip.jpg | Majlis Garage Variation B: Bottom Strip Hero — removes left column for maximum car view (refs: 14_garage_tiles.jpg) |
+| 2026-12-07 | runcomfy google/nano-banana-2.1/edit, 21:9 | a2130641-d7ec-4d69-93a1-24f430d9c91b $0.0398 | ui/screens/hud_garage_round/garage_C_slanted_chrome.jpg | Majlis Garage Variation C: Full Slanted Chrome unifying every panel to parallelogram geometry (refs: 14_garage_tiles.jpg) |
+| 2026-12-07 | runcomfy google/nano-banana-2.1/edit, 16:9 | 3d471131-61e7-47e3-beaf-47db18f7fe99 $0.0406 | ui/screens/drift_score_round/06_left_flank.png | 6. Left-Flank Telemetry Stack (Upper-Left Open Space) (refs: drift_scene.jpg, hud_tiles.jpg) |
+| 2026-12-07 | runcomfy google/nano-banana-2.1/edit, 16:9 | 64dbd41a-52ac-4e8b-a470-5d33c735c64f $0.0406 | ui/screens/drift_score_round/01_horizon_type.png | 1. Floating Horizon Typography (No Box, Upper-Center Sky) (refs: drift_scene.jpg, hud_tiles.jpg) |
+| 2026-12-07 | runcomfy google/nano-banana-2.1/edit, 16:9 | 6e98352a-f93d-4495-8e8f-3ec5b29cebbf $0.0406 | ui/screens/drift_score_round/02_above_car.png | 2. Above-Car Kinetic Callout (Focal Zone) (refs: drift_scene.jpg, hud_tiles.jpg) |
+| 2026-12-07 | runcomfy google/nano-banana-2.1/edit, 16:9 | 93fdcddf-0d5b-48cb-a93d-82132204ee53 $0.0406 | ui/screens/drift_score_round/03_speedo_wing.png | 3. Speedo-Docked Telemetry Wing (Right Side Cluster) (refs: drift_scene.jpg, hud_tiles.jpg) |
+| 2026-12-07 | runcomfy google/nano-banana-2.1/edit, 16:9 | 9a1322ee-4237-4690-8c6b-1dd63693490c $0.0406 | ui/screens/drift_score_round/04_type_cash.png | 4. Minimalist Type + Live Coin Payout Preview (Upper-Center) (refs: drift_scene.jpg, hud_tiles.jpg) |
+| 2026-12-07 | runcomfy google/nano-banana-2.1/edit, 16:9 | ed5e0dea-77ff-411d-a067-ff2e45974e73 $0.0406 | ui/screens/drift_score_round/05_motorsport_crest.png | 5. Sculpted Motorsport Wing Plate (Dedicated Top-Center) (refs: drift_scene.jpg, hud_tiles.jpg) |

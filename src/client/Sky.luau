@@ -28,8 +28,21 @@ local Sky = {}
 
 -- Called after the choice changes, so the menu can repaint its buttons.
 Sky.changed = nil :: ((id: string) -> ())?
+local watchers: { (id: string) -> () } = {}
+
+function Sky.watch(fn: (id: string) -> ()): () -> ()
+	table.insert(watchers, fn)
+	return function()
+		local idx = table.find(watchers, fn)
+		if idx then
+			table.remove(watchers, idx)
+		end
+	end
+end
 
 local chosen: SkyConfig.Option = SkyConfig.resolve(nil)
+-- Manual clock override set by the Settings +/- time controls (nil = preset).
+local customClock: number? = nil
 -- Once the player picks here, the profile's stored value (which may land
 -- after the pick, when a slow load finishes) no longer overrides it.
 local pickedHere = false
@@ -46,33 +59,142 @@ end
 -- look that has a sun of its own) holds this off while it is open.
 local held = false
 
+local function lerp(a: number, b: number, t: number): number
+	return a + (b - a) * math.clamp(t, 0, 1)
+end
+
+-- Smoothly interpolates brightness & exposure across the 24-hour cycle so
+-- manual time-of-day steps look natural from midday through sunset into night,
+-- passing directly through the tuned Sunset (17.68) and Night (18.9) points.
+local function lightingForClock(h: number): (number, number)
+	local hour = h % 24
+	local sun = SkyConfig.find("sunset") or SkyConfig.options[1]
+	local night = SkyConfig.find("night") or SkyConfig.options[#SkyConfig.options]
+	local dayBright, dayExp = 1.85, -0.35
+	if hour >= 7.5 and hour <= 16.5 then
+		return dayBright, dayExp
+	elseif hour > 16.5 and hour <= sun.clockTime then
+		local t = (hour - 16.5) / math.max(sun.clockTime - 16.5, 0.01)
+		return lerp(dayBright, sun.brightness, t), lerp(dayExp, sun.exposureCompensation, t)
+	elseif hour > sun.clockTime and hour < night.clockTime then
+		local t = (hour - sun.clockTime) / math.max(night.clockTime - sun.clockTime, 0.01)
+		return lerp(sun.brightness, night.brightness, t), lerp(sun.exposureCompensation, night.exposureCompensation, t)
+	elseif hour >= 5.0 and hour < 6.2 then
+		local t = (hour - 5.0) / 1.2
+		return lerp(night.brightness, sun.brightness, t), lerp(night.exposureCompensation, sun.exposureCompensation, t)
+	elseif hour >= 6.2 and hour < 7.5 then
+		local t = (hour - 6.2) / 1.3
+		return lerp(sun.brightness, dayBright, t), lerp(sun.exposureCompensation, dayExp, t)
+	end
+	return night.brightness, night.exposureCompensation
+end
+
+local function activeClock(): number
+	local cc = customClock
+	if cc ~= nil then
+		return cc
+	end
+	return PaintLooks.sunClockTime(Players.LocalPlayer:GetAttribute(PaintLooks.ATTRIBUTE), chosen.id) or chosen.clockTime
+end
+
 local function apply()
 	if free() or held then
 		return
 	end
-	local hour = PaintLooks.sunClockTime(Players.LocalPlayer:GetAttribute(PaintLooks.ATTRIBUTE), chosen.id) or chosen.clockTime
+	local cc = customClock
+	local hour: number
+	local brightness: number
+	local exposure: number
+	if cc ~= nil then
+		hour = cc
+		brightness, exposure = lightingForClock(cc)
+	else
+		hour = PaintLooks.sunClockTime(Players.LocalPlayer:GetAttribute(PaintLooks.ATTRIBUTE), chosen.id) or chosen.clockTime
+		brightness = chosen.brightness
+		exposure = chosen.exposureCompensation
+	end
 	if math.abs(Lighting.ClockTime - hour) > 1e-3 then
 		Lighting.ClockTime = hour
 	end
-	if math.abs(Lighting.Brightness - chosen.brightness) > 1e-3 then
-		Lighting.Brightness = chosen.brightness
+	if math.abs(Lighting.Brightness - brightness) > 1e-3 then
+		Lighting.Brightness = brightness
 	end
-	if math.abs(Lighting.ExposureCompensation - chosen.exposureCompensation) > 1e-3 then
-		Lighting.ExposureCompensation = chosen.exposureCompensation
+	if math.abs(Lighting.ExposureCompensation - exposure) > 1e-3 then
+		Lighting.ExposureCompensation = exposure
+	end
+end
+
+local function notify()
+	local id = if customClock ~= nil then "custom" else chosen.id
+	local cb = Sky.changed
+	if cb then
+		cb(id)
+	end
+	for _, fn in table.clone(watchers) do
+		fn(id)
 	end
 end
 
 local function choose(option: SkyConfig.Option)
 	chosen = option
+	customClock = nil
 	apply()
-	local cb = Sky.changed
-	if cb then
-		cb(option.id)
-	end
+	notify()
 end
 
 function Sky.current(): string
 	return chosen.id
+end
+
+-- True when the player has manually stepped the clock away from a preset.
+function Sky.isCustom(): boolean
+	return customClock ~= nil
+end
+
+-- Active clock hour in [0, 24).
+function Sky.clockTime(): number
+	return activeClock()
+end
+
+-- Formats a clock hour (e.g. 17.5 -> "5:30 PM").
+function Sky.formatClock(hour: number?): string
+	local h = (hour or activeClock()) % 24
+	local totalMins = math.floor(h * 60 + 0.5) % (24 * 60)
+	local hh = totalMins // 60
+	local mm = totalMins % 60
+	local suffix = if hh >= 12 then "PM" else "AM"
+	local h12 = hh % 12
+	if h12 == 0 then
+		h12 = 12
+	end
+	return string.format("%d:%02d %s", h12, mm, suffix)
+end
+
+-- Sets an explicit manual clock hour (wrapping cleanly across midnight).
+function Sky.setClock(hour: number)
+	pickedHere = true
+	customClock = hour % 24
+	apply()
+	notify()
+end
+
+-- Steps the active time of day by `deltaHours` (e.g. +0.5 or -0.5), snapping
+-- the first step from an off-grid preset (17.68 / 18.9) onto the next clean
+-- increment so the clock readout stays tidy.
+function Sky.stepClock(deltaHours: number)
+	local step = math.abs(deltaHours)
+	local cur = activeClock()
+	local nextHour: number
+	if customClock == nil and step > 0 then
+		if deltaHours > 0 then
+			nextHour = math.floor(cur / step + 1e-4) * step + step
+		else
+			nextHour = math.ceil(cur / step - 1e-4) * step - step
+		end
+	else
+		nextHour = cur + deltaHours
+	end
+	Sky.setClock(nextHour)
 end
 
 -- `on`: Lighting's hour, brightness and exposure are another's until it is

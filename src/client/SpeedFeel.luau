@@ -142,8 +142,9 @@ function SpeedFeel.start(model: Model)
 		-- the point it heads for swings off the screen, and the lines faded
 		-- out instead of radiating from the middle over a receding view
 		-- (speed-feel review).
+		local linesOn = Players.LocalPlayer:GetAttribute("FxSpeedLines") ~= false
 		local facing = math.clamp((ahead:Dot(camCf.LookVector) - 0.5) / 0.4, 0, 1)
-		local k = SpeedFeel.ramp(kmh, l.fromKmh, l.fullKmh) * facing
+		local k = if linesOn then SpeedFeel.ramp(kmh, l.fromKmh, l.fullKmh) * facing else 0
 		local vp, onScreen = cam:WorldToViewportPoint(camCf.Position + ahead * 1000)
 		local centre = lastCentre or view / 2
 		if onScreen then
@@ -192,7 +193,9 @@ function SpeedFeel.start(model: Model)
 		if snd then
 			local wcfg = feel.wind
 			local wk = SpeedFeel.ramp(kmh, wcfg.fromKmh, wcfg.fullKmh)
-			snd.Volume = wcfg.volume * wk
+			local sfxPref = Players.LocalPlayer:GetAttribute("AudioSfx")
+			local sfxScale = if type(sfxPref) == "number" then math.clamp(sfxPref, 0, 1) else 1
+			snd.Volume = wcfg.volume * wk * sfxScale
 			snd.PlaybackSpeed = wcfg.pitchMin + (wcfg.pitchMax - wcfg.pitchMin) * wk
 			if wk > 0 and not snd.IsPlaying then
 				snd:Play()

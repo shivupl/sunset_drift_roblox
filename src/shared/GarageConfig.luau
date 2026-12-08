@@ -411,14 +411,16 @@ GarageConfig.bakedGlowSkip = { Fascia = true } :: { [string]: boolean }
 --     blip, only the pops.
 --   key: a PC holds this key.
 GarageConfig.rev = {
-	riseSeconds = 0.8,
-	fallSeconds = 0.6,
+	-- 2026-12-07: tightened for a short, punchy rev-up that always shoots
+	-- exhaust flames right after each tap (0.35 / 0.52 = 0.67 >= popFrom 0.6).
+	riseSeconds = 0.52,
+	fallSeconds = 0.45,
 	topFraction = 0.9,
 	popFrom = 0.6,
 	restGain = 0,
 	gain = 1,
 	fadeSeconds = 0.08,
-	blipSeconds = 0.5,
+	blipSeconds = 0.35,
 	key = Enum.KeyCode.R,
 }
 
@@ -440,6 +442,9 @@ GarageConfig.swapSound = {
 	head = "switch",
 	tail = "switch",
 	decal = "tap",
+	-- 2026-12-07: no impact-wrench drilling noise when swapping exhaust tips or flames.
+	tips = "",
+	flames = "",
 } :: { [string]: string }
 
 -- Leaving with an item tried on and not bought (ref §8.1): this is said.

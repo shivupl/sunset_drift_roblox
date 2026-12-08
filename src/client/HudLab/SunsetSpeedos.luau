@@ -1,539 +1,752 @@
 --!strict
--- SUNSET's speed readouts (SunsetHud), to switch between: the LocalPlayer
--- attribute HudSpeedo (an id), Settings' SPEEDOMETER row. Each is one of the
--- owner's crops off the HUD concepts; all show the same three things (the
--- speed, the gear, the revs) and nothing else.
+-- SUNSET's speed readouts (SunsetHud), switched via LocalPlayer attribute
+-- HudSpeedo (Settings' SPEEDOMETER row).
 --
---   BARS  the owner, 2026-11-12, of concept drive_C's gauge: "do one with
---         the odometer like this". A half ring of short thick bars over the
---         pedals on the right, sweeping from the lower left up and over;
---         the bars are the revs (lit up to the engine's, the last of them
---         sunset orange), and inside the ring the speed, large, KM/H under
---         it and the gear on a light slanted chip. The first of the list:
---         the one a player gets.
---   DIAL  "and one like this", an earlier concept's: a small round dial at
---         the bottom middle, a thin rim over fine ticks with a warm end, a
---         needle for the revs, the gear in a ring at its hub, and the speed
---         in large numerals beside it with its leading zeros dimmed.
---   ARC   the one before them (the pick of 2026-11-12's first round): a
---         shallow arc of ticks at the bottom middle over KM/H, the speed, a
---         hairline, the gear. Kept to switch back to.
+-- Five bottom-centre half-dials (the ids are the cars they began as; a player
+-- reads the names, which carry no real brand):
+--   1. lfa      RING   a dark track that fills with the revs, a white dart
+--   2. optitron GLOW   a black backlit cluster, a glowing red needle
+--   3. gt3      ARCH   nothing behind it, outlined marks, seven shift lamps
+--   4. forza    BARS   35 bars, five to a thousand
+--   5. blade    BLADE  a low wide arc of bars, speed dead centre
+-- (A sixth, "amg", was deleted by the owner 2026-12-08. The right-side BARS
+-- ring before these is in BarsSpeedoBackup.luau.)
 --
--- A PC has no pedals to sit over and a key guide along the bottom left, so
--- all three stand in its bottom right corner.
+-- The owner, 2026-12-08: "try to fix/polish them all ... (fix text,
+-- funcitionality for shifts(visually) and make them just look better":
+--   * The scale ends at 7, red from 6. It ended at 9 while the engine stops
+--     at 6,800 and the box shifts at 6,400, so no needle ever reached the red
+--     and the red's flash could not play; GLOW's face said 8, so it also read
+--     about a tenth low.
+--   * A shift shows three ways: the gear (and the ring, the red zone, the
+--     lamps or the bars) heats up toward the shift point, the gear rolls to
+--     the next one, up for an upshift and down for a downshift, and the revs
+--     fall at once. On the limiter the needle trembles; nothing blinks, since
+--     a held drift sits there for seconds.
+--   * The numerals are live text, drawn over the needle; the faces are
+--     twice the size they were (tools/concepts/half_dials.py draws them).
+--
+-- RING is the owner's pick of 2026-12-08, "just see what you can do about the
+-- visibility/opacity maybe to make it less distracting? again make that
+-- dynamic/varying so i can test": its parts fade apart from each other (LOOKS,
+-- the attribute HudSpeedoLook) and the whole of it by HudSpeedoOpacity. SOFT
+-- is the pick of that day; the other looks stay behind the attribute. The
+-- other dials stay in Settings and draw at full strength.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Theme = require(Shared:WaitForChild("UI"):WaitForChild("Theme"))
+local CarConfig = require(Shared:WaitForChild("CarConfig"))
 
 local HudLab = script.Parent
 local W = require(HudLab:WaitForChild("Widgets"))
 local Motion = require(HudLab:WaitForChild("Motion"))
 local LayoutD = require(HudLab:WaitForChild("LayoutD"))
-local Art = require(HudLab:WaitForChild("Art"))
-local SunsetArt = require(HudLab:WaitForChild("SunsetArt"))
 local SunsetControls = require(HudLab:WaitForChild("SunsetControls"))
 local Make = require(HudLab.Parent:WaitForChild("UI"):WaitForChild("Make"))
 
 local SunsetSpeedos = {}
 
 SunsetSpeedos.ATTRIBUTE = "HudSpeedo"
+SunsetSpeedos.LOOK_ATTRIBUTE = "HudSpeedoLook"
+SunsetSpeedos.OPACITY_ATTRIBUTE = "HudSpeedoOpacity" -- 0-1, over the look's own
+-- true: RING's arc stays cream and only the gear tile heats up. A held drift
+-- sits at the limiter, so the whole arc stands red for seconds.
+SunsetSpeedos.CALM_ATTRIBUTE = "HudSpeedoCalm"
 
-export type Update = (v: any, dt: number) -> ()
+export type Update = (v: any, dt: number, sliding: boolean?) -> ()
+export type Speedo = { id: string, name: string, tag: string, build: (root: Frame, touch: boolean) -> Update }
+
+-- The scale the faces are drawn to: 0-7 thousand, red from 6.
+local TOP_RPM = 7000
+local RED_RPM = 6000
+-- No car has its own (CarCatalog), so one pair serves every dial.
+local SHIFT_RPM = CarConfig.drivetrain.upshiftRpm
+local LIMIT_RPM = CarConfig.drivetrain.redlineRpm
 
 local K = {
-	maxRpm = 9000,
-
-	-- ARC ------------------------------------------------------------
-	-- The arc's width, a share of the screen's height (the canvas of its
-	-- art, ticks and margins: the ticks span 0.92 of it). On the owner's
-	-- phone (724 x 354 under the top bar) the thumbs' controls leave 333 px
-	-- between them; 0.76 is 269.
-	arcWidth = 0.76,
-	-- On a squarer screen (a tablet) the thumbs' controls stand closer
-	-- together: the arc narrows to the room between them, this much clear
-	-- of each (px), never under `arcMin` of the height.
-	arcClear = 10,
-	arcMin = 0.4,
-	-- A PC's arc stands in the bottom right corner, a little smaller (the
-	-- owner of the PC screen, 2026-10-14: "the odometer and stuff should go
-	-- on the right"): at the bottom middle its readout sat on the key guide,
-	-- which runs from the left to the middle of a 1078 px window.
-	arcWidthDesk = 0.6,
-	-- The whole instrument's height over its width: the arc's canvas
-	-- (200 of 1024) and the readout hanging under its crown.
-	box = 0.29,
-	-- The readout's row, a share of the instrument's height, and its
-	-- lettering as shares of the arc's width (the concept: the speed's
-	-- capitals 0.09 of the arc's chord, KM/H well under half that).
-	readH = 0.46,
-	speed = 0.118,
-	kmh = 0.05,
-	gear = 0.1,
-	-- Where the hairline between the speed and the gear stands along the
-	-- width: a little right of the middle, so "KM/H 128 | 3" reads centred.
-	divider = 0.6,
-	-- How see-through the unlit ticks are (lit ones are solid).
-	tickOff = 0.72,
-	redOff = 0.55,
-	-- The marker: a taller, thicker tick, in the canvas's pixels.
-	markW = 7,
-	markLen = 52,
-
-	-- BARS -----------------------------------------------------------
-	-- The ring's diameter, a share of the screen's height (the concept's is
-	-- 0.42 of its screen; ours leaves the cash above it and HAND beside it
-	-- alone), and its middle, measured in from the right edge and down from
-	-- the top, shares of the height: over the pedals on a phone.
-	barsSize = 0.36,
-	barsRight = 0.2,
-	barsTop = 0.37,
-	-- A PC's: in the bottom right corner (its middle this far up from the
-	-- foot).
-	barsFootDesk = 0.2,
-	-- The sweep, degrees clockwise from straight up, and how many bars: it
-	-- starts at the lower left clear of HAND and ends just past 3 o'clock.
-	barsFrom = -125,
-	barsTo = 95,
-	barsCount = 45,
-	barsRed = 9, -- how many at the end are the redline
-	-- A bar: where its middle sits on the radius, and its size, shares of
-	-- the diameter.
-	barsAt = 0.435,
-	barLen = 0.105,
-	barW = 0.02,
-	barOff = 0.74, -- an unlit bar's transparency
-	barsSpeed = 0.36, -- the speed's lettering, a share of the diameter
-	barsKmh = 0.1,
-	barsGearH = 0.16, -- the gear's chip
-
-	-- DIAL -----------------------------------------------------------
-	-- The dial's diameter, a share of the screen's height, and how far its
-	-- hub stands above the screen's foot: lower than its radius, so the
-	-- foot cuts the dial's blank lower part off, as the concept's.
-	dialSize = 0.33,
-	dialHub = 0.115,
-	-- On a phone its hub stands this far left of the middle of the thumbs'
-	-- room, so dial and numerals together sit centred.
-	dialShift = 0.07,
-	-- A PC's hub, in from the right edge.
-	dialRightDesk = 0.4,
-	-- The rim's sweep (hud_art.swift's gauge): -140 to 100 degrees.
-	dialFrom = -140,
-	dialTo = 100,
-	dialFace = 0.3, -- the face's transparency
-	-- The speed's lettering, a share of the diameter (0.4 ran well over the
-	-- rim in Studio; the concept's just touches it).
-	dialSpeed = 0.35,
-	dialKmh = 0.085,
-	dialRing = 0.36, -- the gear's ring, a share of the diameter
+	heatFrom = 5000, -- rpm a sweep starts warming from cream, to gold, to red at the shift
+	hotFrom = 5700, -- rpm the gear starts turning red
+	needleHz = 8, -- the revs' spring: 6 Hz lagged the 0.08 s shift
+	needleDamp = 0.8,
+	rollSeconds = 0.16, -- one gear rolling to the next
+	flashSeconds = 0.3, -- the gear's white flash on a shift, fading
+	shiftPop = 5, -- the gear's kick on a shift
+	barFall = 7, -- 1/s a bar goes out at: the last pull's bars linger a moment
+	limitShake = 0.013, -- share of the sweep the needle trembles by on the limiter
+	limitHz = 9,
+	lampsFrom = 5000, -- rpm ARCH's first pair of lamps lights; the last at the shift
 }
 
-local function text(parent: Instance, name: string, style: Theme.TextStyle, color: Color3): TextLabel
-	local t = Make.text(parent, name, "", style, color)
-	t.TextTruncate = Enum.TextTruncate.None
-	return t
+-- How strongly each part of RING is drawn, 0-1.
+type Fade = {
+	glass: number, -- the smoked half-disc behind it all
+	track: number, -- the dark ring and its red end
+	marks: number,
+	numerals: number,
+	sweep: number, -- the revs filling the ring
+	needle: number,
+	speed: number,
+	unit: number,
+	gear: number,
+}
+local FULL: Fade = { glass = 1, track = 1, marks = 1, numerals = 1, sweep = 1, needle = 1, speed = 1, unit = 1, gear = 1 }
+local SOFT: Fade = { glass = 0.5, track = 0.6, marks = 0.45, numerals = 0.55, sweep = 0.6, needle = 0.7, speed = 1, unit = 0.7, gear = 0.85 }
+local CLEAR: Fade = { glass = 0, track = 0.5, marks = 0.6, numerals = 0.75, sweep = 0.7, needle = 0.8, speed = 1, unit = 0.85, gear = 0.9 }
+local LINE: Fade = { glass = 0, track = 0.5, marks = 0, numerals = 0, sweep = 0.6, needle = 0, speed = 1, unit = 0.75, gear = 0.85 }
+-- AUTO mid-slide, when the eyes are on the road.
+local SLIDE: Fade = { glass = 0, track = 0.22, marks = 0, numerals = 0, sweep = 0.3, needle = 0, speed = 0.6, unit = 0.35, gear = 0.5 }
+local AUTO = {
+	parked = 8, -- km/h: FULL below it, SOFT above
+	hold = 0.9, -- s a slide's fade outlasts it, so a chain's gaps do not bring the dial back
+}
+local FADE_RATE = 7 -- 1/s: most of the way in about a third of a second
+
+local LOOKS: { [string]: Fade } = { FULL = FULL, SOFT = SOFT, CLEAR = CLEAR, LINE = LINE, AUTO = SOFT }
+local DEFAULT_LOOK = "SOFT" -- the owner's pick, 2026-12-08
+
+-- RING's look and its strength.
+function SunsetSpeedos.look(): string
+	local id = Players.LocalPlayer:GetAttribute(SunsetSpeedos.LOOK_ATTRIBUTE)
+	return if type(id) == "string" and LOOKS[id] then id else DEFAULT_LOOK
 end
 
--- A thin dark edge, so pale lettering reads over bright sand as over the
--- road.
-local function edge(t: TextLabel)
-	local s = Instance.new("UIStroke")
-	s.Color = Theme.color.ground
-	s.Thickness = 1.5
-	s.Transparency = 0.45
-	s.LineJoinMode = Enum.LineJoinMode.Round
-	s.Parent = t
+function SunsetSpeedos.calm(): boolean
+	return Players.LocalPlayer:GetAttribute(SunsetSpeedos.CALM_ATTRIBUTE) == true
 end
+
+function SunsetSpeedos.opacity(): number
+	local o = Players.LocalPlayer:GetAttribute(SunsetSpeedos.OPACITY_ATTRIBUTE)
+	return if type(o) == "number" then math.clamp(o, 0, 1) else 1
+end
+
+local RED = Color3.fromHex("#FF4A2E") -- the faces' own red
+local WHITE = Color3.new(1, 1, 1)
+local CREAM = Theme.color.text
+local GOLD = Color3.fromHex("#FFC65C")
+
+local ART = {
+	ringGlass = "rbxassetid://93776740606256",
+	ringTrack = "rbxassetid://118344688102187",
+	ringMarks = "rbxassetid://101097370608166",
+	ringSweep = "rbxassetid://102138823087730",
+	glow = "rbxassetid://88265972378899",
+	glowRed = "rbxassetid://85130218940099",
+	glowNeedle = "rbxassetid://121119809407605",
+	arch = "rbxassetid://130657413986255",
+	bars = "rbxassetid://113626085657689",
+	blade = "rbxassetid://101303005263771",
+	bar = "rbxassetid://130644342996700",
+	dart = "rbxassetid://103362022692026",
+}
+-- A bar's picture is 64 x 192 with 6 px clear all round.
+local BAR_FILL_W, BAR_FILL_H = 52 / 64, 180 / 192
+
+local FONT_LEAN = Font.new("rbxasset://fonts/families/RobotoCondensed.json", Enum.FontWeight.Bold, Enum.FontStyle.Italic)
+local FONT_UP = Font.new("rbxasset://fonts/families/RobotoCondensed.json", Enum.FontWeight.Bold, Enum.FontStyle.Normal)
+
+-- Layers. Set on every leaf too, so they hold under either ZIndexBehavior.
+local Z = { face = 1, live = 2, numerals = 3, read = 4, gear = 5 }
+
+type Spec = {
+	art: string,
+	parts: { track: string, marks: string }?, -- RING: `art` is the glass alone, and the dial fades by LOOKS
+	artW: number,
+	artH: number,
+	pivotY: number, -- the arc's centre, in the art's px
+	radius: number, -- its radius, in the art's px
+	widthH: number, -- dial width as a share of screen height
+	sweep: number, -- degrees either side of straight up
+	lift: number, -- px above the screen's foot
+	font: Font,
+	outline: boolean?, -- ARCH: heavy outlines, nothing behind it
+	numeralsAt: number?, -- the numerals' radius, a share of the arc's
+	needle: { art: string, from: number, to: number, aspect: number, color: Color3 }?,
+	band: string?, -- a ring filled with the revs
+	redLit: string?, -- the red zone lit, faded in toward the shift
+	lamps: boolean?,
+	bars: { count: number, from: number, width: number, flush: boolean }?, -- flush: every lit bar turns at once
+	speedSize: number, -- shares of the dial's width
+	speedY: number, -- shares of its height
+	rowY: number,
+	gearSize: number,
+	gearKind: "slant" | "pill" | "text",
+	gearColor: Color3, -- the tile's colour, or the number's own for "text"
+	wings: number?, -- BLADE: KM/H and the gear this far either side of the speed
+}
 
 local function gearWord(gear: number): string
 	return if gear == -1 then "R" elseif gear == 0 then "N" else tostring(gear)
 end
 
-------------------------------------------------------------------------
--- ARC: a shallow arc of ticks, the readout under its crown.
-------------------------------------------------------------------------
+-- Cream (or `from`), to gold, to red.
+local function heat(h: number, from: Color3?): Color3
+	return if h < 0.5 then (from or CREAM):Lerp(GOLD, h * 2) else GOLD:Lerp(RED, h * 2 - 1)
+end
 
-local function arc(root: Frame, touch: boolean): Update
-	local A = SunsetArt.arc
-	local box = W.frame(root, "Speedo")
-	box.AnchorPoint = Vector2.new(0.5, 1)
-	-- At the bottom middle; on a phone, in the room the thumbs' controls
-	-- leave (LayoutD.PLACES: the arrows on the left, the brake on the right).
-	local function fitBox()
-		local size = root.AbsoluteSize
-		local w = size.Y * K.arcWidth
-		local cx = size.X / 2
-		if touch then
-			local P = LayoutD.PLACES
-			local lo = size.Y * (P.steerX + 2 * P.big + P.gap) + K.arcClear
-			local hi = size.X - size.Y * (LayoutD.EDGE_R + (P.gasW + P.brakeW) * SunsetControls.PEDAL + P.gap) - K.arcClear
-			w = math.max(math.min(w, hi - lo), size.Y * K.arcMin)
-			cx = math.clamp(cx, lo + w / 2, math.max(lo + w / 2, hi - w / 2))
-		else
-			w = size.Y * K.arcWidthDesk
-			cx = size.X - size.Y * LayoutD.EDGE_R - w / 2
-		end
-		box.Size = UDim2.fromOffset(math.floor(w), math.floor(w * K.box))
-		box.Position = UDim2.new(0, math.floor(cx), 1 - LayoutD.EDGE_B, 0)
-	end
-	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitBox)
-	fitBox()
+local function ramp(rpm: number, from: number, to: number): number
+	return math.clamp((rpm - from) / math.max(to - from, 1), 0, 1)
+end
 
-	-- The arc's canvas, at its own shape.
-	local arc = W.frame(box, "Arc")
-	arc.Size = UDim2.fromScale(1, (A.h / A.w) / K.box)
-	local function layer(parent: Instance, name: string, image: string, color: Color3, alpha: number): ImageLabel
-		local i = Make.image(parent, name, image, color, alpha)
-		i.Size = UDim2.fromScale(1, 1)
-		i.ScaleType = Enum.ScaleType.Stretch
-		return i
-	end
-	layer(arc, "Off", SunsetArt.arcMain, Theme.color.text, K.tickOff)
-	local redOff = layer(arc, "RedOff", SunsetArt.arcRed, Theme.color.accent, K.redOff)
-	-- The lit part: the same ticks, solid, shown from the left up to the
-	-- revs. The arc is shallow, so a straight cut at the marker's foot is a
-	-- cut between two ticks.
-	local clip = W.frame(arc, "Lit")
-	clip.ClipsDescendants = true
-	clip.Size = UDim2.fromScale(0.01, 1)
-	local lit = W.frame(clip, "Canvas")
-	layer(lit, "On", SunsetArt.arcMain, Theme.color.text, 0)
-	layer(lit, "RedOn", SunsetArt.arcRed, Theme.color.accent, 0)
-	local mark = W.frame(arc, "Mark", Theme.color.gold, 0)
-	mark.AnchorPoint = Vector2.new(0.5, 0.5)
-	mark.Size = UDim2.fromScale(K.markW / A.w, K.markLen / A.h)
-	mark.ZIndex = 3
+local function text(parent: Instance, name: string, font: Font, color: Color3, z: number): TextLabel
+	local t = Instance.new("TextLabel")
+	t.Name = name
+	t.BackgroundTransparency = 1
+	t.BorderSizePixel = 0
+	t.FontFace = font
+	t.TextColor3 = color
+	t.TextXAlignment = Enum.TextXAlignment.Center
+	t.TextYAlignment = Enum.TextYAlignment.Center
+	t.AnchorPoint = Vector2.new(0.5, 0.5)
+	t.ZIndex = z
+	t.Parent = parent
+	return t
+end
 
-	-- The readout.
-	local read = W.frame(box, "Read")
-	read.AnchorPoint = Vector2.new(0, 1)
-	read.Position = UDim2.fromScale(0, 1)
-	read.Size = UDim2.fromScale(1, K.readH)
-	local leftOf = W.frame(read, "Speed")
-	leftOf.Size = UDim2.fromScale(K.divider, 1)
-	local ll = Make.list(leftOf, false, 0)
-	ll.HorizontalAlignment = Enum.HorizontalAlignment.Right
-	ll.VerticalAlignment = Enum.VerticalAlignment.Top
-	local kmh = text(leftOf, "Kmh", Theme.type.label, Theme.color.gold)
-	kmh.Text = "KM/H"
-	kmh.LayoutOrder = 1
-	kmh.AutomaticSize = Enum.AutomaticSize.X
-	kmh.TextYAlignment = Enum.TextYAlignment.Bottom
-	edge(kmh)
-	local speed = text(leftOf, "Value", Theme.type.hero, Theme.color.text)
-	speed.LayoutOrder = 2
-	speed.AutomaticSize = Enum.AutomaticSize.X
-	speed.TextYAlignment = Enum.TextYAlignment.Bottom
-	edge(speed)
-	local bar = W.frame(read, "Divider", Theme.color.textDim, 0.25)
-	bar.AnchorPoint = Vector2.new(0.5, 1)
-	bar.Rotation = 13
-	local rightOf = W.frame(read, "Gear")
-	rightOf.Position = UDim2.fromScale(K.divider, 0)
-	rightOf.Size = UDim2.fromScale(1 - K.divider, 1)
-	local gear = text(rightOf, "Value", Theme.type.hero, Theme.color.gold)
-	gear.TextYAlignment = Enum.TextYAlignment.Bottom
-	edge(gear)
-	local gearScale = Instance.new("UIScale")
-	gearScale.Parent = gear
-
-	-- Sizes follow the instrument's width (the screen's height).
-	local function relayout()
-		local w = box.AbsoluteSize.X
-		local rowH = read.AbsoluteSize.Y
-		if w < 1 or rowH < 1 then
-			return
-		end
-		local sSpeed = math.max(12, math.floor(w * K.speed + 0.5))
-		local sKmh = math.max(8, math.floor(w * K.kmh + 0.5))
-		local sGear = math.max(10, math.floor(w * K.gear + 0.5))
-		local pad = math.floor(w * 0.022 + 0.5)
-		speed.TextSize = sSpeed
-		speed.Size = UDim2.fromOffset(0, rowH)
-		kmh.TextSize = sKmh
-		-- Small lettering sits lower in its line than big: lifted so the
-		-- two stand on one baseline.
-		kmh.Size = UDim2.fromOffset(0, rowH - math.floor((sSpeed - sKmh) * 0.19 + 0.5))
-		ll.Padding = UDim.new(0, math.floor(w * 0.02 + 0.5))
-		local lp = leftOf:FindFirstChildOfClass("UIPadding") or Instance.new("UIPadding")
-		lp.PaddingRight = UDim.new(0, pad)
-		lp.Parent = leftOf
-		gear.TextSize = sGear
-		gear.Position = UDim2.fromOffset(pad, 0)
-		gear.Size = UDim2.new(1, -pad, 0, rowH - math.floor((sSpeed - sGear) * 0.19 + 0.5))
-		bar.Size = UDim2.fromOffset(math.max(1, math.floor(w * 0.006 + 0.5)), math.floor(sSpeed * 0.72))
-		bar.Position = UDim2.new(K.divider, 0, 1, -math.floor(sSpeed * 0.2))
-	end
-	box:GetPropertyChangedSignal("AbsoluteSize"):Connect(relayout)
-	relayout()
-
-	local revs = Motion.spring(0, 5, 0.85)
-	local gearPop = Motion.spring(1, 6, 0.5)
-	local lastGear = 0
-	local lastSpeed = -1
-	return function(v: any, dt: number)
-		-- Revs to degrees along the arc.
-		local f = math.clamp(Motion.step(revs, v.rpm / K.maxRpm, dt), 0, 1)
-		local deg = A.from + (A.to - A.from) * f
-		local a = math.rad(deg)
-		local x = A.cx + A.r * math.sin(a)
-		local edgeX = math.clamp((x + A.tickW / 2 + 1) / A.w, 0.01, 1)
-		clip.Size = UDim2.fromScale(edgeX, 1)
-		lit.Size = UDim2.fromScale(1 / edgeX, 1)
-		-- The marker stands a little proud of the ticks, its foot level with theirs.
-		local mr = A.r + (K.markLen - 34) / 2
-		mark.Position = UDim2.fromScale((A.cx + mr * math.sin(a)) / A.w, (A.cy - mr * math.cos(a)) / A.h)
-		mark.Rotation = deg
-		local red = deg >= A.red
-		mark.BackgroundColor3 = if red then Theme.color.accent else Theme.color.gold
-		redOff.ImageTransparency = K.redOff
-
-		local kmhNow = math.clamp(math.floor(v.speed + 0.5), 0, 999)
-		if kmhNow ~= lastSpeed then
-			lastSpeed = kmhNow
-			speed.Text = tostring(kmhNow)
-		end
-		if v.gear ~= lastGear then
-			lastGear = v.gear
-			gear.Text = gearWord(v.gear)
-			Motion.kick(gearPop, 5)
-		end
-		gearScale.Scale = Motion.step(gearPop, 1, dt)
-	end
+local function outline(o: GuiObject, transparency: number): UIStroke
+	return W.stroke(o, Theme.color.ground, 1, transparency)
 end
 
 ------------------------------------------------------------------------
--- BARS: a half ring of bars over the pedals, the speed inside it.
+-- The gear: a tile (or a bare number) whose number rolls to the next.
 ------------------------------------------------------------------------
 
-local function bars(root: Frame, touch: boolean): Update
-	local box = W.frame(root, "Speedo")
-	box.AnchorPoint = Vector2.new(0.5, 0.5)
-	local function fitBox()
-		local size = root.AbsoluteSize
-		local d = math.floor(size.Y * K.barsSize)
-		local cy = if touch then size.Y * K.barsTop else size.Y * (1 - K.barsFootDesk)
-		box.Size = UDim2.fromOffset(d, d)
-		box.Position = UDim2.fromOffset(math.floor(size.X - size.Y * K.barsRight), math.floor(cy))
+type Gear = { fade: (o: number) -> (), fit: (h: number) -> (), set: (gear: number) -> (), step: (dt: number, hot: number) -> () }
+
+local function buildGear(holder: Frame, spec: Spec): Gear
+	local tile = W.frame(holder, "Gear")
+	tile.AnchorPoint = Vector2.new(0.5, 0.5)
+	tile.Position = UDim2.fromScale(0.5, 0.5)
+	tile.Size = UDim2.fromScale(1, 1)
+	tile.ZIndex = Z.gear
+	local scale = Instance.new("UIScale")
+	scale.Parent = tile
+
+	local slant: ImageLabel? = nil
+	local pill: Frame? = nil
+	if spec.gearKind == "slant" then
+		local s = Make.slant(tile, "Back", 18, spec.gearColor, 0)
+		s.Size = UDim2.fromScale(1, 1)
+		s.ZIndex = Z.gear
+		slant = s
+	elseif spec.gearKind == "pill" then
+		local p = W.frame(tile, "Back", spec.gearColor, 0)
+		p.Size = UDim2.fromScale(1, 1)
+		p.ZIndex = Z.gear
+		W.corner(p, UDim.new(0.22, 0))
+		pill = p
 	end
-	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitBox)
-	fitBox()
+	local bare = spec.gearKind == "text"
 
-	-- A soft dark blot behind the numerals: they stand on sky, city and
-	-- sand in turn.
-	local shade = W.image(box, "Shade", Art.soft)
-	shade.ImageTransparency = 0.5
-	shade.Size = UDim2.fromScale(0.86, 0.86)
-	W.at(shade, 0.5, 0.52)
-
-	local n = K.barsCount
-	local ring: { Frame } = {}
-	for i = 1, n do
-		local deg = K.barsFrom + (K.barsTo - K.barsFrom) * (i - 1) / (n - 1)
-		local a = math.rad(deg)
-		local red = i > n - K.barsRed
-		local b = W.frame(box, "Bar", if red then Theme.color.accent else Theme.color.text, K.barOff)
-		b.AnchorPoint = Vector2.new(0.5, 0.5)
-		b.Position = UDim2.fromScale(0.5 + K.barsAt * math.sin(a), 0.5 - K.barsAt * math.cos(a))
-		b.Size = UDim2.fromScale(K.barW, K.barLen)
-		b.Rotation = deg
-		ring[i] = b
-	end
-
-	local speed = text(box, "Value", Theme.type.hero, Theme.color.text)
-	speed.AnchorPoint = Vector2.new(0.5, 0.5)
-	speed.Position = UDim2.fromScale(0.5, 0.47)
-	speed.Size = UDim2.fromScale(0.8, 0.4)
-	speed.TextXAlignment = Enum.TextXAlignment.Center
-	edge(speed)
-	local kmh = text(box, "Kmh", Theme.type.label, Theme.color.text)
-	kmh.Text = "KM/H"
-	kmh.AnchorPoint = Vector2.new(0.5, 0.5)
-	kmh.Position = UDim2.fromScale(0.44, 0.72)
-	kmh.Size = UDim2.fromScale(0.4, 0.14)
-	kmh.TextXAlignment = Enum.TextXAlignment.Center
-	edge(kmh)
-	-- The gear: dark on a light slanted chip, at the ring's open lower right.
-	local chip = W.frame(box, "Gear")
-	chip.AnchorPoint = Vector2.new(0.5, 0.5)
-	chip.Position = UDim2.fromScale(0.78, 0.72)
-	local chipScale = Instance.new("UIScale")
-	chipScale.Parent = chip
-	local chipBack = Make.slant(chip, "Back", 32, Theme.color.text, 0)
-	chipBack.Size = UDim2.fromScale(1, 1)
-	local gear = text(chip, "Value", Theme.type.hero, Theme.color.ink)
-	gear.Size = UDim2.fromScale(1, 1)
-	gear.TextXAlignment = Enum.TextXAlignment.Center
-
-	local function relayout()
-		local d = box.AbsoluteSize.X
-		if d < 1 then
-			return
+	local window = W.frame(tile, "Window")
+	window.Size = UDim2.fromScale(1, 1)
+	window.ClipsDescendants = true
+	window.ZIndex = Z.gear + 1
+	local now = text(window, "Now", spec.font, WHITE, Z.gear + 1)
+	local was = text(window, "Was", spec.font, WHITE, Z.gear + 1)
+	local strokes: { UIStroke } = {}
+	for _, t in { now, was } do
+		t.Size = UDim2.fromScale(1, 1)
+		t.Position = UDim2.fromScale(0.5, 0.5)
+		if bare then
+			table.insert(strokes, outline(t, if spec.outline then 0.08 else 0.4))
 		end
-		speed.TextSize = math.max(14, math.floor(d * K.barsSpeed + 0.5))
-		kmh.TextSize = math.max(8, math.floor(d * K.barsKmh + 0.5))
-		local h = math.max(12, math.floor(d * K.barsGearH + 0.5))
-		chip.Size = UDim2.fromOffset(math.floor(h * 1.5), h)
-		chipBack.SliceScale = h / Make.art.slantHeight
-		gear.TextSize = math.floor(h * 0.82)
 	end
-	box:GetPropertyChangedSignal("AbsoluteSize"):Connect(relayout)
-	relayout()
+	was.Visible = false
 
-	local revs = Motion.spring(0, 5, 0.85)
-	local gearPop = Motion.spring(1, 6, 0.5)
-	local lastLit, lastGear, lastSpeed = -1, 0, -1
-	return function(v: any, dt: number)
-		local f = math.clamp(Motion.step(revs, v.rpm / K.maxRpm, dt), 0, 1)
-		local lit = math.floor(f * n + 0.5)
-		if lit ~= lastLit then
-			lastLit = lit
-			for i, b in ring do
-				b.BackgroundTransparency = if i <= lit then 0 else K.barOff
+	local pop = Motion.spring(1, 6, 0.5)
+	local last: number? = nil
+	local roll, dir, flash = 1, 1, 0
+
+	return {
+		fade = function(o: number)
+			if slant then
+				slant.ImageTransparency = 1 - o
+			elseif pill then
+				pill.BackgroundTransparency = 1 - o
+			end
+			now.TextTransparency, was.TextTransparency = 1 - o, 1 - o
+		end,
+		fit = function(h: number)
+			holder.Size = UDim2.fromOffset(math.floor(h * (if slant then 1.55 elseif pill then 1.2 else 0.86) + 0.5), h)
+			if slant then
+				slant.SliceScale = h / Make.art.slantHeight
+			end
+			local size = math.floor(h * (if bare then 1 else 0.94) + 0.5)
+			now.TextSize, was.TextSize = size, size
+			for _, s in strokes do
+				s.Thickness = math.max(1, h * (if spec.outline then 0.11 else 0.06))
+			end
+		end,
+		set = function(gear: number)
+			if gear == last then
+				return
+			end
+			if last then
+				was.Text = now.Text
+				was.Visible = true
+				roll, flash = 0, 1
+				dir = if gear > last then 1 else -1
+				Motion.kick(pop, K.shiftPop)
+			end
+			last = gear
+			now.Text = gearWord(gear)
+		end,
+		step = function(dt: number, hot: number)
+			if roll < 1 then
+				roll = math.min(1, roll + dt / K.rollSeconds)
+				local out = 1 - (1 - roll) ^ 2
+				now.Position = UDim2.fromScale(0.5, 0.5 + dir * (1 - out))
+				was.Position = UDim2.fromScale(0.5, 0.5 - dir * out)
+				was.Visible = roll < 1
+			end
+			flash = math.max(0, flash - dt / K.flashSeconds)
+			scale.Scale = Motion.step(pop, 1, dt)
+			local color = heat(hot, spec.gearColor):Lerp(WHITE, flash * 0.85)
+			if slant then
+				slant.ImageColor3 = color
+			elseif pill then
+				pill.BackgroundColor3 = color
+			end
+			-- Dark on a light tile, white on a red one; never a mix of the two.
+			local ink = if bare then color elseif hot > 0.8 and flash < 0.3 then WHITE else Theme.color.ink
+			now.TextColor3, was.TextColor3 = ink, ink
+		end,
+	}
+end
+
+------------------------------------------------------------------------
+
+local function halfDial(spec: Spec): (Frame, boolean) -> Update
+	return function(root: Frame, touch: boolean): Update
+		local box = W.frame(root, "Speedo")
+		box.AnchorPoint = Vector2.new(0.5, 1)
+		local pivotY = spec.pivotY / spec.artH
+		local rim = spec.radius / spec.artW -- the arc's radius as a share of the dial's width
+
+		local face = W.image(box, "Face", spec.art)
+		face.ScaleType = Enum.ScaleType.Stretch
+		face.ZIndex = Z.face
+
+		local track: ImageLabel? = nil
+		local marks: ImageLabel? = nil
+		if spec.parts then
+			local function part(name: string, art: string): ImageLabel
+				local i = W.image(box, name, art)
+				i.Size = UDim2.fromScale(1, 1)
+				i.ScaleType = Enum.ScaleType.Stretch
+				i.ZIndex = Z.face
+				return i
+			end
+			track = part("Track", spec.parts.track)
+			marks = part("Marks", spec.parts.marks)
+		end
+
+		local redLit: ImageLabel? = nil
+		if spec.redLit then
+			local r = W.image(box, "RedLit", spec.redLit)
+			r.ScaleType = Enum.ScaleType.Stretch
+			r.ImageTransparency = 1
+			r.ZIndex = Z.face
+			redLit = r
+		end
+
+		-- RING's fill: half a ring on a square round the dial's centre. A
+		-- turning gradient hides what is past the revs, so it is one smooth
+		-- arc and not a row of frames.
+		local band: ImageLabel? = nil
+		local cut = Instance.new("UIGradient")
+		if spec.band then
+			local b = W.image(box, "Band", spec.band)
+			b.AnchorPoint = Vector2.new(0.5, 0.5)
+			b.Position = UDim2.fromScale(0.5, pivotY)
+			b.ZIndex = Z.live
+			cut.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0),
+				NumberSequenceKeypoint.new(0.498, 0),
+				NumberSequenceKeypoint.new(0.502, 1),
+				NumberSequenceKeypoint.new(1, 1),
+			})
+			cut.Parent = b
+			band = b
+		end
+
+		local bars: { { image: ImageLabel, level: number, red: boolean, warm: boolean } } = {}
+		if spec.bars then
+			for i = 1, spec.bars.count do
+				local b = W.image(box, "Bar" .. i, ART.bar)
+				b.ScaleType = Enum.ScaleType.Stretch
+				b.AnchorPoint = Vector2.new(0.5, 0.5)
+				b.Rotation = -spec.sweep + 2 * spec.sweep * (i - 0.5) / spec.bars.count
+				b.ZIndex = Z.live
+				local starts = TOP_RPM * (i - 1) / spec.bars.count
+				bars[i] = { image = b, level = -1, red = starts >= RED_RPM - 1, warm = starts >= K.heatFrom - 1 }
 			end
 		end
-		local kmhNow = math.clamp(math.floor(v.speed + 0.5), 0, 999)
-		if kmhNow ~= lastSpeed then
-			lastSpeed = kmhNow
-			speed.Text = tostring(kmhNow)
+
+		-- A zero-size pivot at the arc's centre: turning it turns the needle.
+		local pivot = W.frame(box, "Pivot")
+		pivot.Position = UDim2.fromScale(0.5, pivotY)
+		pivot.Size = UDim2.fromOffset(0, 0)
+		pivot.ZIndex = Z.live
+		local needle: ImageLabel? = nil
+		if spec.needle then
+			local n = W.image(pivot, "Needle", spec.needle.art)
+			n.ScaleType = Enum.ScaleType.Stretch
+			n.AnchorPoint = Vector2.new(0.5, 1)
+			n.ImageColor3 = spec.needle.color
+			n.ZIndex = Z.live
+			needle = n
 		end
-		if v.gear ~= lastGear then
-			lastGear = v.gear
-			gear.Text = gearWord(v.gear)
-			Motion.kick(gearPop, 5)
+
+		local numerals: { TextLabel } = {}
+		local numeralStrokes: { UIStroke } = {}
+		if spec.numeralsAt then
+			for n = 0, TOP_RPM / 1000 do
+				local t = text(box, "N" .. n, spec.font, if n * 1000 >= RED_RPM then RED:Lerp(WHITE, 0.16) else CREAM, Z.numerals)
+				t.Text = tostring(n)
+				table.insert(numeralStrokes, outline(t, if spec.outline then 0.08 else 0.35))
+				table.insert(numerals, t)
+			end
 		end
-		chipScale.Scale = Motion.step(gearPop, 1, dt)
+
+		-- ARCH's shift lamps: pairs light from the outside in, the middle
+		-- one at the shift.
+		local lamps: { { frame: Frame, stage: number } } = {}
+		if spec.lamps then
+			for i = -3, 3 do
+				local l = W.frame(box, "Lamp" .. i, Theme.color.ground, 0.3)
+				l.AnchorPoint = Vector2.new(0.5, 0.5)
+				l.ZIndex = Z.live
+				W.corner(l)
+				W.stroke(l, Theme.color.ground, 1.2, 0.15)
+				table.insert(lamps, { frame = l, stage = 3 - math.abs(i) })
+			end
+		end
+
+		local speed = text(box, "Speed", spec.font, WHITE, Z.read)
+		speed.Position = UDim2.fromScale(0.5, spec.speedY)
+		local speedStroke = outline(speed, if spec.outline then 0.08 else 0.4)
+
+		local unit = text(box, "Unit", FONT_UP, CREAM, Z.read)
+		unit.Text = "KM/H"
+		unit.TextTransparency = if spec.outline then 0 else 0.18
+		local unitStroke = outline(unit, if spec.outline then 0.08 else 0.5)
+
+		local holder = W.frame(box, "GearHolder")
+		holder.AnchorPoint = Vector2.new(0.5, 0.5)
+		holder.ZIndex = Z.gear
+		local gear = buildGear(holder, spec)
+
+		local function fit()
+			local size = root.AbsoluteSize
+			if size.X < 1 or size.Y < 1 then
+				return
+			end
+			local w = size.Y * spec.widthH
+			local cx = size.X * 0.5
+			if touch then
+				local P = LayoutD.PLACES
+				local lo = size.Y * (P.steerX + 2 * P.big + P.gap) + 8
+				local hi = size.X - size.Y * (LayoutD.EDGE_R + (P.gasW + P.brakeW) * SunsetControls.PEDAL + P.gap) - 8
+				w = math.max(math.min(w, hi - lo), size.Y * 0.34)
+				cx = math.clamp(cx, lo + w * 0.5, math.max(lo + w * 0.5, hi - w * 0.5))
+			end
+			local bw = math.floor(w + 0.5)
+			local bh = math.floor(w * spec.artH / spec.artW + 0.5)
+			box.Size = UDim2.fromOffset(bw, bh)
+			box.Position = UDim2.new(0, math.floor(cx), 1, -spec.lift)
+
+			local rad = bw * rim
+			local py = bh * pivotY
+			-- A point on the dial, at an angle and a share of the arc's radius.
+			local function at(deg: number, r: number): UDim2
+				local a = math.rad(deg)
+				return UDim2.fromOffset(bw * 0.5 + rad * r * math.sin(a), py - rad * r * math.cos(a))
+			end
+
+			if band then
+				band.Size = UDim2.fromOffset(rad * 2, rad * 2)
+			end
+			if needle and spec.needle then
+				local len = rad * (spec.needle.to - spec.needle.from)
+				needle.Size = UDim2.fromOffset(len * spec.needle.aspect, len)
+				needle.Position = UDim2.fromOffset(0, -rad * spec.needle.from)
+			end
+			if spec.bars then
+				local mid = (spec.bars.from + 1) * 0.5
+				local pitch = rad * mid * math.rad(2 * spec.sweep) / spec.bars.count
+				for _, b in bars do
+					b.image.Size = UDim2.fromOffset(pitch * spec.bars.width / BAR_FILL_W, rad * (1 - spec.bars.from) / BAR_FILL_H)
+					b.image.Position = at(b.image.Rotation, mid)
+				end
+			end
+			local numeral = math.max(9, math.floor(bw * 0.072 + 0.5))
+			for i, t in numerals do
+				t.TextSize = numeral
+				t.Size = UDim2.fromOffset(numeral * 1.4, numeral)
+				t.Position = at(-spec.sweep + 2 * spec.sweep * (i - 1) * 1000 / TOP_RPM, spec.numeralsAt or 1)
+			end
+			for _, s in numeralStrokes do
+				s.Thickness = math.max(1, bw * (if spec.outline then 0.011 else 0.005))
+			end
+			for i, l in lamps do
+				local d = math.max(4, math.floor(bw * 0.034 + 0.5))
+				l.frame.Size = UDim2.fromOffset(d, d)
+				l.frame.Position = at((i - 4) * 7.4, 1.085)
+			end
+
+			speed.TextSize = math.max(14, math.floor(bw * spec.speedSize + 0.5))
+			speed.Size = UDim2.fromOffset(bw, speed.TextSize)
+			speedStroke.Thickness = math.max(1, bw * (if spec.outline then 0.017 else 0.008))
+			unit.TextSize = math.max(10, math.floor(bw * 0.064 + 0.5))
+			unitStroke.Thickness = math.max(1, bw * (if spec.outline then 0.012 else 0.005))
+
+			local gh = math.max(14, math.floor(bw * spec.gearSize + 0.5))
+			gear.fit(gh)
+			local gw = holder.Size.X.Offset
+			local uw = math.ceil(unit.TextSize * 2.15)
+			unit.Size = UDim2.fromOffset(uw, unit.TextSize)
+			local y = math.floor(bh * spec.rowY + 0.5)
+			if spec.wings then
+				unit.Position = UDim2.fromOffset(bw * (0.5 - spec.wings), y)
+				holder.Position = UDim2.fromOffset(bw * (0.5 + spec.wings), y)
+			else
+				-- KM/H and the gear, centred under the speed as a pair.
+				local gap = math.floor(bw * 0.03 + 0.5)
+				local x = (bw - uw - gap - gw) * 0.5
+				unit.Position = UDim2.fromOffset(x + uw * 0.5, y)
+				holder.Position = UDim2.fromOffset(x + uw + gap + gw * 0.5, y)
+			end
+		end
+		root:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+		fit()
+
+		-- RING's fading. Text standing without the glass gets a firmer outline.
+		local shown: { [string]: number } = {}
+		local slideUntil = 0
+		local function fade(kmh: number, sliding: boolean, dt: number)
+			local id = SunsetSpeedos.look()
+			local want = LOOKS[id]
+			if id == "AUTO" then
+				if sliding then
+					slideUntil = os.clock() + AUTO.hold
+				end
+				want = if os.clock() < slideUntil then SLIDE elseif kmh < AUTO.parked then FULL else SOFT
+			end
+			local all = SunsetSpeedos.opacity()
+			local k = 1 - math.exp(-FADE_RATE * dt)
+			local moved = false
+			for name, o in (want :: any) :: { [string]: number } do
+				local to = o * all
+				local was = shown[name]
+				if was ~= to then
+					shown[name] = if was and math.abs(to - was) > 0.004 then was + (to - was) * k else to
+					moved = true
+				end
+			end
+			if not moved then
+				return
+			end
+			local now: Fade = shown :: any
+			face.ImageTransparency = 1 - now.glass
+			if track and marks then
+				track.ImageTransparency = 1 - now.track
+				marks.ImageTransparency = 1 - now.marks
+			end
+			if band then
+				band.ImageTransparency = 1 - now.sweep
+			end
+			if needle then
+				needle.ImageTransparency = 1 - now.needle
+			end
+			local bare = 1 - now.glass
+			for i, t in numerals do
+				t.TextTransparency = 1 - now.numerals
+				numeralStrokes[i].Transparency = 1 - (0.65 + 0.2 * bare) * now.numerals
+			end
+			speed.TextTransparency = 1 - now.speed
+			speedStroke.Transparency = 1 - (0.6 + 0.25 * bare) * now.speed
+			unit.TextTransparency = 1 - 0.82 * now.unit
+			unitStroke.Transparency = 1 - (0.5 + 0.3 * bare) * now.unit
+			gear.fade(now.gear)
+		end
+
+		local revs = Motion.spring(0, K.needleHz, K.needleDamp)
+		local shownSpeed = -1
+
+		return function(v: any, dt: number, sliding: boolean?)
+			if spec.parts then
+				fade(v.speed or 0, sliding == true, dt)
+			end
+			local target = v.rpm or 0
+			local f = math.clamp(Motion.step(revs, target / TOP_RPM, dt), 0, 1)
+			if target >= LIMIT_RPM - 40 then
+				f -= K.limitShake * (0.5 + 0.5 * math.sin(os.clock() * 2 * math.pi * K.limitHz))
+			end
+			local rpm = f * TOP_RPM
+			local warm = ramp(rpm, K.heatFrom, SHIFT_RPM - 100)
+			local hot = ramp(rpm, K.hotFrom, SHIFT_RPM - 100)
+			local deg = -spec.sweep + 2 * spec.sweep * f
+
+			pivot.Rotation = deg
+			if band then
+				cut.Rotation = deg
+				band.ImageColor3 = if SunsetSpeedos.calm() then CREAM else heat(warm)
+			end
+			if redLit then
+				redLit.ImageTransparency = 1 - hot
+			end
+			if spec.bars then
+				for i, b in bars do
+					local want = math.clamp(f * spec.bars.count - (i - 1), 0, 1)
+					b.level = if want >= b.level then want else math.max(want, b.level - K.barFall * dt)
+					local lit = if spec.bars.flush then heat(warm) elseif b.red then RED elseif b.warm then GOLD else CREAM
+					local off = if b.red then RED else CREAM
+					b.image.ImageColor3 = off:Lerp(lit, b.level)
+					b.image.ImageTransparency = (if b.red then 0.62 else 0.8) * (1 - b.level)
+				end
+			end
+			for _, l in lamps do
+				local from = K.lampsFrom + (SHIFT_RPM - 100 - K.lampsFrom) * l.stage / 3
+				local on = rpm >= from
+				l.frame.BackgroundTransparency = if on then 0 else 0.3
+				l.frame.BackgroundColor3 = if not on then Theme.color.ground elseif hot >= 1 then RED elseif l.stage >= 2 then Theme.color.accent else GOLD
+			end
+
+			local kmh = math.clamp(math.floor((v.speed or 0) + 0.5), 0, 999)
+			if kmh ~= shownSpeed then
+				shownSpeed = kmh
+				speed.Text = tostring(kmh)
+			end
+			gear.set(v.gear or 1)
+			gear.step(dt, hot)
+		end
 	end
 end
 
-------------------------------------------------------------------------
--- DIAL: a small round dial at the bottom middle, the speed beside it.
-------------------------------------------------------------------------
+local ring = halfDial({
+	art = ART.ringGlass,
+	parts = { track = ART.ringTrack, marks = ART.ringMarks },
+	artW = 1024,
+	artH = 528,
+	pivotY = 480,
+	radius = 440,
+	widthH = 0.45,
+	sweep = 84,
+	lift = 2,
+	font = FONT_LEAN,
+	numeralsAt = 0.725,
+	needle = { art = ART.dart, from = 0.85, to = 1.06, aspect = 0.48, color = WHITE },
+	band = ART.ringSweep,
+	speedSize = 0.205,
+	speedY = 0.565,
+	rowY = 0.845,
+	gearSize = 0.105,
+	gearKind = "slant",
+	gearColor = CREAM,
+})
 
-local function dial(root: Frame, touch: boolean): Update
-	local box = W.frame(root, "Speedo")
-	box.AnchorPoint = Vector2.new(0.5, 0.5)
-	local speed = text(root, "SpeedoValue", Theme.type.hero, Theme.color.text)
-	speed.RichText = true
-	speed.AnchorPoint = Vector2.new(0, 1)
-	speed.AutomaticSize = Enum.AutomaticSize.X
-	speed.TextYAlignment = Enum.TextYAlignment.Bottom
-	speed.ZIndex = 4
-	edge(speed)
-	local kmh = text(root, "SpeedoKmh", Theme.type.label, Theme.color.textDim)
-	kmh.Text = "KM/H"
-	kmh.AnchorPoint = Vector2.new(1, 1)
-	kmh.AutomaticSize = Enum.AutomaticSize.X
-	kmh.TextYAlignment = Enum.TextYAlignment.Bottom
-	kmh.ZIndex = 4
-	edge(kmh)
-	local function fitBox()
-		local size = root.AbsoluteSize
-		local d = math.floor(size.Y * K.dialSize)
-		local cx: number
-		if touch then
-			-- The middle of the room the thumbs' controls leave.
-			local P = LayoutD.PLACES
-			local lo = size.Y * (P.steerX + 2 * P.big + P.gap)
-			local hi = size.X - size.Y * (LayoutD.EDGE_R + (P.gasW + P.brakeW) * SunsetControls.PEDAL + P.gap)
-			cx = math.clamp(size.X / 2, lo + d / 2, math.max(lo + d / 2, hi - d)) - size.Y * K.dialShift
-		else
-			cx = size.X - size.Y * K.dialRightDesk
-		end
-		local cy = size.Y * (1 - K.dialHub)
-		local foot = math.floor(size.Y * (1 - LayoutD.EDGE_B))
-		box.Size = UDim2.fromOffset(d, d)
-		box.Position = UDim2.fromOffset(math.floor(cx), math.floor(cy))
-		local sSpeed = math.max(14, math.floor(d * K.dialSpeed + 0.5))
-		speed.TextSize = sSpeed
-		speed.Size = UDim2.fromOffset(0, sSpeed)
-		speed.Position = UDim2.fromOffset(math.floor(cx + d * 0.2), foot)
-		local sKmh = math.max(8, math.floor(d * K.dialKmh + 0.5))
-		kmh.TextSize = sKmh
-		kmh.Size = UDim2.fromOffset(0, sKmh + 2)
-		kmh.Position = UDim2.fromOffset(math.floor(cx + d * 0.17), foot)
-	end
-	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitBox)
+local glow = halfDial({
+	art = ART.glow,
+	artW = 1024,
+	artH = 528,
+	pivotY = 480,
+	radius = 440,
+	widthH = 0.45,
+	sweep = 84,
+	lift = 2,
+	font = FONT_UP,
+	numeralsAt = 0.70,
+	needle = { art = ART.glowNeedle, from = 0.5, to = 0.965, aspect = 0.42, color = WHITE },
+	redLit = ART.glowRed,
+	speedSize = 0.195,
+	speedY = 0.575,
+	rowY = 0.845,
+	gearSize = 0.125,
+	gearKind = "text",
+	gearColor = Color3.fromHex("#FF8A4C"),
+})
 
-	local face = W.image(box, "Face", Art.disc)
-	face.ImageColor3 = Theme.color.block
-	face.ImageTransparency = K.dialFace
-	local rim = W.image(box, "Rim", SunsetArt.gaugeMain)
-	rim.ImageColor3 = Theme.color.text
-	rim.ZIndex = 2
-	local red = W.image(box, "Red", SunsetArt.gaugeRed)
-	red.ImageColor3 = Theme.color.accent
-	red.ZIndex = 2
-	-- The needle turns about the hub: a holder the dial's size carries it.
-	local turn = W.frame(box, "Needle")
-	turn.Size = UDim2.fromScale(1, 1)
-	turn.ZIndex = 3
-	local needle = W.frame(turn, "Line", Theme.color.text, 0.15)
-	needle.AnchorPoint = Vector2.new(0.5, 1)
-	needle.Position = UDim2.fromScale(0.5, 0.5 - K.dialRing / 2 - 0.02)
-	needle.Size = UDim2.fromScale(0.012, 0.21)
-	needle.ZIndex = 3
-	-- The hub: the gear in a ring.
-	local hub = W.image(box, "Hub", Art.disc)
-	hub.ImageColor3 = Theme.color.ground
-	hub.ImageTransparency = 0.15
-	hub.Size = UDim2.fromScale(K.dialRing, K.dialRing)
-	W.at(hub, 0.5, 0.5)
-	hub.ZIndex = 4
-	local ring = W.image(hub, "Ring", Art.ring)
-	ring.ImageColor3 = Theme.color.text
-	ring.ZIndex = 4
-	local gear = text(hub, "Value", Theme.type.hero, Theme.color.text)
-	gear.Size = UDim2.fromScale(1, 1)
-	gear.TextXAlignment = Enum.TextXAlignment.Center
-	gear.ZIndex = 5
-	local gearScale = Instance.new("UIScale")
-	gearScale.Parent = gear
-	box:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-		gear.TextSize = math.max(10, math.floor(box.AbsoluteSize.X * K.dialRing * 0.62))
-	end)
-	fitBox()
+local arch = halfDial({
+	art = ART.arch,
+	artW = 1024,
+	artH = 528,
+	pivotY = 480,
+	radius = 412,
+	widthH = 0.46,
+	sweep = 84,
+	lift = 2,
+	font = FONT_LEAN,
+	outline = true,
+	numeralsAt = 0.735,
+	needle = { art = ART.dart, from = 0.80, to = 1.05, aspect = 0.5, color = WHITE },
+	lamps = true,
+	speedSize = 0.19,
+	speedY = 0.6,
+	rowY = 0.855,
+	gearSize = 0.13,
+	gearKind = "text",
+	gearColor = GOLD,
+})
 
-	local revs = Motion.spring(0, 5, 0.7)
-	local gearPop = Motion.spring(1, 6, 0.5)
-	local lastGear, lastSpeed = 0, -1
-	return function(v: any, dt: number)
-		local f = math.clamp(Motion.step(revs, v.rpm / K.maxRpm, dt), 0, 1.03)
-		turn.Rotation = K.dialFrom + (K.dialTo - K.dialFrom) * f
-		local kmhNow = math.clamp(math.floor(v.speed + 0.5), 0, 999)
-		if kmhNow ~= lastSpeed then
-			lastSpeed = kmhNow
-			-- Three places, the empty ones dimmed: an odometer's drums.
-			local digits = tostring(kmhNow)
-			local zeros = string.rep("0", 3 - #digits)
-			speed.Text = if zeros ~= "" then `<font transparency="0.72">{zeros}</font>{digits}` else digits
-		end
-		if v.gear ~= lastGear then
-			lastGear = v.gear
-			gear.Text = gearWord(v.gear)
-			Motion.kick(gearPop, 5)
-		end
-		gearScale.Scale = Motion.step(gearPop, 1, dt)
-	end
-end
+local bars = halfDial({
+	art = ART.bars,
+	artW = 1024,
+	artH = 528,
+	pivotY = 480,
+	radius = 432,
+	widthH = 0.45,
+	sweep = 84,
+	lift = 2,
+	font = FONT_LEAN,
+	bars = { count = 35, from = 0.85, width = 0.62, flush = false },
+	speedSize = 0.25,
+	speedY = 0.50,
+	rowY = 0.82,
+	gearSize = 0.12,
+	gearKind = "pill",
+	gearColor = GOLD,
+})
+
+local blade = halfDial({
+	art = ART.blade,
+	artW = 1024,
+	artH = 356,
+	pivotY = 526,
+	radius = 488,
+	widthH = 0.50,
+	sweep = 57,
+	lift = 2,
+	font = FONT_LEAN,
+	bars = { count = 35, from = 0.895, width = 0.62, flush = true },
+	speedSize = 0.205,
+	speedY = 0.64,
+	rowY = 0.68,
+	gearSize = 0.125,
+	gearKind = "text",
+	gearColor = GOLD,
+	wings = 0.22,
+})
 
 ------------------------------------------------------------------------
 
-export type Speedo = { id: string, name: string, build: (root: Frame, touch: boolean) -> Update }
-
--- In the order Settings lists them; the first is the one a player gets.
 local list: { Speedo } = {
-	{ id = "bars", name = "BARS", build = bars },
-	{ id = "dial", name = "DIAL", build = dial },
-	{ id = "arc", name = "ARC", build = arc },
+	{ id = "lfa", name = "RING", tag = "1/5 RING", build = ring },
+	{ id = "optitron", name = "GLOW", tag = "2/5 GLOW", build = glow },
+	{ id = "gt3", name = "ARCH", tag = "3/5 ARCH", build = arch },
+	{ id = "forza", name = "BARS", tag = "4/5 BARS", build = bars },
+	{ id = "blade", name = "BLADE", tag = "5/5 BLADE", build = blade },
 }
+
 local byId: { [string]: Speedo } = {}
 for _, sp in list do
 	byId[sp.id] = sp
 end
 
 SunsetSpeedos.list = list
+SunsetSpeedos.all = list
 
 function SunsetSpeedos.current(): Speedo
 	local id = Players.LocalPlayer:GetAttribute(SunsetSpeedos.ATTRIBUTE)
@@ -547,6 +760,30 @@ end
 -- The readout in use, built in the HUD's root.
 function SunsetSpeedos.build(root: Frame, touch: boolean): Update
 	return SunsetSpeedos.current().build(root, touch)
+end
+
+-- The attribute HudOdoRev, for trying a dial while parked: a pull and a slow-down
+-- through the car's own ratios and shift points, so it shows only revs the
+-- car can make.
+local demo = { kmh = 20, gear = 1, pulling = true }
+function SunsetSpeedos.demo(dt: number): any
+	local box = CarConfig.drivetrain
+	local function rpmIn(gear: number): number
+		return demo.kmh / 3.6 / (2 * math.pi * 0.33) * 60 * box.gearRatios[gear] * box.finalDrive
+	end
+	demo.kmh += dt * (if demo.pulling then 36 - demo.kmh * 0.09 else -55)
+	if demo.kmh > 185 then
+		demo.pulling = false
+	elseif demo.kmh < 20 then
+		demo.pulling = true
+	end
+	local rpm = rpmIn(demo.gear)
+	if rpm >= box.upshiftRpm and demo.gear < #box.gearRatios then
+		demo.gear += 1
+	elseif rpm <= box.downshiftRpm and demo.gear > 1 then
+		demo.gear -= 1
+	end
+	return { rpm = math.clamp(rpmIn(demo.gear), box.idleRpm, box.redlineRpm), speed = demo.kmh, gear = demo.gear }
 end
 
 return SunsetSpeedos

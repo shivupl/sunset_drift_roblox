@@ -106,6 +106,15 @@ function SunsetTop.left(): number?
 	return c.root.AbsolutePosition.X
 end
 
+-- The chip's top-left and size in AbsolutePosition space; nil while it is down.
+function SunsetTop.bounds(): (Vector2?, Vector2?)
+	local c = chip
+	if not c or not wanted then
+		return nil, nil
+	end
+	return c.root.AbsolutePosition, c.root.AbsoluteSize
+end
+
 -- The coin's middle, AbsolutePosition's pixels: where a banked slide's
 -- cash flies to.
 function SunsetTop.coin(): Vector2?

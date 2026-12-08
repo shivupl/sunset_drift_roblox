@@ -100,6 +100,17 @@
 -- other left column layouts also", so the six other tile looks follow those
 -- two on the chip. The four row looks stay in LOOKS, reached by the TopRow
 -- attribute alone.
+--
+-- 2026-12-08, the owner: "make the exit button icon instead of an x like the
+-- door exit sign thing. then for the left side menu - instead of making it a
+-- line make them like a square shape and have the exit vehicle button be one
+-- of them that shows up when u get in car (alongside tuning) makes some
+-- variants again of this for me to try". So the column is a square, two by
+-- two (SHAPES, the attribute TopMenu): STORE and CARS on foot, TUNE and EXIT
+-- under them in the car, and EXIT has left the row. "line" is the column as
+-- it was. Then: "still thinking between line and grid, make some more options
+-- of just those 2, also for the exit, the 3rd option looks best". So more of
+-- both, and EXIT is the arrow. TopBarSwitch holds the test switches.
 local Players = game:GetService("Players")
 local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
@@ -114,6 +125,9 @@ local Hover = require(script.Parent:WaitForChild("Hover"))
 local ClearUi = require(script.Parent:WaitForChild("ClearUi"))
 local KeyGuide = require(script.Parent:WaitForChild("HudLab"):WaitForChild("KeyGuide"))
 local Versions = require(script.Parent:WaitForChild("HudLab"):WaitForChild("Versions"))
+local TileMoves = require(script.Parent:WaitForChild("TileMoves"))
+local TileRaised = require(script.Parent:WaitForChild("TileRaised"))
+local TopBarSwitch = require(script.Parent:WaitForChild("TopBarSwitch"))
 
 local TopBar = {}
 
@@ -134,11 +148,8 @@ export type Actions = {
 local ICONS = "rbxassetid://112507017361383"
 -- The garage's sheet (Parts.ICONS): STORE is its plates cell, 3.
 local GARAGE_ICONS = "rbxassetid://71924428072059"
--- tools/concepts/row_icons.swift (assets/generated/ui/toprow/final): a
--- shopping bag, a car side on, a cross; filled, as the picked concepts'.
--- Then the tiles' bag (two dots, a heavier handle) and car (ring wheels),
--- cells 3 and 4: only EXIT's cross is drawn since 2026-12-07. (The three-cell sheet was 100841325250393.)
-local ROW_ICONS = "rbxassetid://136971088146220"
+-- Clear UI toggle icons (256x128 sheet: cell 0 = eye-off, cell 1 = open eye).
+local CLEAR_ICONS = "rbxassetid://140201077762128"
 -- STORE's and GARAGE's icons (the owner, 2026-12-06: "dont make the icons -
 -- find already existing ones out there"; their picks of 2026-12-07, "store -
 -- s21 , garage - g5"): Ionicons' `storefront` and Phosphor's filled `car`,
@@ -155,7 +166,19 @@ local PLACES: { [string]: { cell: number, size: number } } = {
 	-- that takes you straight to customize garage with the current car you're
 	-- driving"): Font Awesome Free's, CC BY 4.0, which asks for a credit.
 	customize = { cell = 2, size = 0.56 },
+	exit = { cell = 0, size = 0.6 }, -- EXIT_ICONS' cell is the attribute's
 }
+-- The way out of the car: an exit sign's running man (Material Design Icons'
+-- `exit-run`, Apache 2.0), a door with an arrow (Tabler's `door-exit`, MIT),
+-- an arrow leaving a frame (Phosphor's bold `sign-out`, MIT). White, a 256 px
+-- cell each (assets/generated/ui/toprow/final/exit_icons.png, SVGs in src/).
+local EXIT_ICONS = "rbxassetid://99863629109786"
+local EXIT_ORDER = { "run", "door", "arrow" }
+local EXIT_DEFAULT = "arrow" -- the owner's pick, 2026-12-08; the others by the attribute
+local EXIT_ATTRIBUTE = "ExitIcon"
+-- true: EXIT in a quiet red, its tile and its ink.
+local EXIT_RED_ATTRIBUTE = "ExitRed"
+local EXIT_RED = { ink = Color3.fromRGB(255, 138, 118), fill = { Color3.fromRGB(84, 32, 36), Color3.fromRGB(38, 18, 27) } }
 local ICON_CELL = 128
 
 -- `page`: the menu's group of pages this button opens (Menu.group; lit
@@ -163,23 +186,23 @@ local ICON_CELL = 128
 -- is its word (a place, EXIT), else its icon alone; `key`: the keyboard
 -- key, worn as a keycap on a desktop's tab; `phone`: on a phone's row only.
 -- `group`: what the button is for (a place to go, a tool, the way out of
--- the car): the looks since 2026-11-22 stand each group apart; `mark`: its
--- cell in ROW_ICONS, the icon a place wears beside its word in those looks
--- (EXIT's is the cross it becomes as a disc).
+-- the car): the looks since 2026-11-22 stand each group apart.
 type Group = "place" | "tool" | "exit"
-type Spec = { id: string, label: string, icon: number, sheet: string, page: string?, driving: boolean, words: boolean, key: string?, phone: boolean?, group: Group, mark: number? }
+type Spec = { id: string, label: string, short: string?, icon: number, sheet: string, page: string?, driving: boolean, words: boolean, key: string?, phone: boolean?, group: Group }
 local SPECS: { Spec } = {
-	{ id = "store", label = "STORE", icon = 3, sheet = GARAGE_ICONS, page = "store", driving = false, words = true, group = "place" },
-	{ id = "garage", label = "GARAGE", icon = 0, sheet = ICONS, page = "cars", driving = false, words = true, key = "M", group = "place" },
+	{ id = "store", label = "STORE", short = "STORE", icon = 3, sheet = GARAGE_ICONS, page = "store", driving = false, words = true, group = "place" },
+	{ id = "garage", label = "GARAGE", short = "CARS", icon = 0, sheet = ICONS, page = "cars", driving = false, words = true, key = "M", group = "place" },
 	-- The wrench, under GARAGE (after it on the row, no word), while driving.
-	{ id = "customize", label = "CUSTOMIZE", icon = 2, sheet = PLACE_ICONS, driving = true, words = false, group = "place" },
+	{ id = "customize", label = "CUSTOMIZE", short = "TUNE", icon = 2, sheet = PLACE_ICONS, driving = true, words = false, group = "place" },
 	{ id = "settings", label = "SETTINGS", icon = 4, sheet = ICONS, page = "settings", driving = false, words = false, group = "tool" },
+	-- Clear UI toggle right next to Settings in the exact same disc style.
+	{ id = "clearui", label = "CLEAR UI", icon = 0, sheet = CLEAR_ICONS, driving = false, words = false, group = "tool" },
 	-- The driving view (the owner, 2026-11-12: "with a camera icon also for
 	-- views"; it was off the phone's row since 2026-10-13).
 	{ id = "view", label = "CAMERA", icon = 2, sheet = ICONS, driving = true, words = false, key = "V", group = "tool" },
 	-- Out of the car (the owner, 2026-10-14: "on mobile - need an exit car
 	-- button"; a desktop has F).
-	{ id = "exit", label = "EXIT", icon = 5, sheet = ICONS, driving = true, words = true, key = "F", group = "exit", mark = 2 },
+	{ id = "exit", label = "EXIT", short = "EXIT", icon = 5, sheet = ICONS, driving = true, words = true, key = "F", group = "exit" },
 	-- The drift mode switch (the owner, 2026-11-07: "make a switch drift
 	-- mode button for mobile first"): the arcade feels in turn, the new one
 	-- named on screen. RESET's circling arrow, alone since the overhaul (the
@@ -240,9 +263,58 @@ local SETTINGS_SPEC = SPECS[4]
 -- Then the owner's picks of 2026-12-07, built to the page's mockups (with
 -- tile_discs, its B11):
 --   tile_painted  B25: small round-cornered squares in the sunset paint, no
---               edge, the icon white. The default.
+--               edge, the icon white.
 --   tile_dark   B26: the same squares in the dark glass, the icon cream.
-export type TileKind = "foot" | "ring" | "clean" | "glass" | "line" | "disc" | "cream" | "gold" | "accent" | "wide" | "widepaint" | "painted" | "dark"
+-- Then (the owner, 2026-12-07: "implement some variants of this kind of menu",
+-- then "remove the borders and keep the old varaitions also, make a lot more
+-- variations including the old ones"): nine borderless dusk labeled variants
+-- (STORE / CARS / TUNE) followed by the owner's three earlier picks
+-- (tile_painted, tile_dark, tile_discs), all walked by the ROW chip:
+--   tile_dusk_clean   42x42 borderless dark dusk, white icon + cream label, STORE dot.
+--   tile_dusk_glass   42x42 borderless airy frosted glass (0.34 alpha).
+--   tile_dusk_frost   42x42 borderless deep matte dusk, cream icon + gold label.
+--   tile_dusk_tall    42x45 borderless portrait dusk, white icon + gold label.
+--   tile_dusk_store   42x42 borderless, STORE sunset-orange lead + dark ink; CARS/TUNE dusk.
+--   tile_dusk_tint    42x42 borderless, STORE warm dusk tint + dot; CARS/TUNE cool dusk.
+--   tile_dusk_bar     42x42 borderless dusk with subtle 2 px bottom accent bar (orange/gold/cream).
+--   tile_dusk_round   42x42 borderless soft pillow-square (radius 15), smoked glass.
+--   tile_dusk_pill    82x32 borderless horizontal pills (icon + STORE/CARS/TUNE).
+--   tile_painted_text 42x42 borderless painted gradients (same as tile_painted)
+--                     with compact STORE / CARS / TUNE text under each icon.
+--   tile_painted_foot 42x42 borderless painted gradients with a dark smoky foot
+--                     band behind the STORE / CARS / TUNE text for contrast.
+export type TileKind =
+	"foot"
+	| "ring"
+	| "clean"
+	| "glass"
+	| "line"
+	| "disc"
+	| "cream"
+	| "gold"
+	| "accent"
+	| "wide"
+	| "widepaint"
+	| "painted"
+	| "painted_text"
+	| "painted_foot"
+	| "dark"
+	| "dusk_clean"
+	| "dusk_glass"
+	| "dusk_frost"
+	| "dusk_tall"
+	| "dusk_store"
+	| "dusk_tint"
+	| "dusk_bar"
+	| "dusk_round"
+	| "dusk_pill"
+	| "dusk_icons"
+	| "dusk_block"
+	| "dusk_mini"
+	| "dusk_small"
+	| "dusk_big"
+	| "dusk_wide"
+	| "dusk_rail"
 export type Look = {
 	id: string,
 	icons: boolean,
@@ -258,18 +330,25 @@ export type Look = {
 }
 local LOOK_ATTRIBUTE = "TopRow"
 local WORDS_ATTRIBUTE = "TileWords"
--- The looks the ROW chip walks, in turn: the owner's three of 2026-12-07
--- ("ok implement these ones in game": B25, B26 and B11 of the picks page).
--- The first is what an unset TopRow draws. The rest are reached by TopRow.
-local WALK: { string } = {
-	"tile_painted",
-	"tile_dark",
-	"tile_discs",
-}
 -- What a tile look draws on a desktop (no column there).
 local DESK_LOOK = "finished"
+-- The default look (the owner, 2026-12-07: "lets go with row 2, remove that
+-- dot next to store for now"): borderless warm-tinted STORE + cool dark dusk
+-- CARS / TUNE with compact labels; the ROW and COLOR tester chips are gone,
+-- and every other look stays reachable via the TopRow attribute.
 local LOOKS: { Look } = {
+	{ id = "tile_dusk_tint", icons = true, wash = {}, foot = false, discs = true, second = 1, grouped = true, score = "block", tabs = "feet", tiles = "dusk_tint" },
+	{ id = "tile_dusk_store", icons = true, wash = {}, foot = false, discs = true, second = 1, grouped = true, score = "block", tabs = "feet", tiles = "dusk_store" },
 	{ id = "tile_painted", icons = true, wash = {}, foot = false, discs = true, second = 1, grouped = true, score = "block", tabs = "feet", tiles = "painted" },
+	{ id = "tile_painted_text", icons = true, wash = {}, foot = false, discs = true, second = 1, grouped = true, score = "block", tabs = "feet", tiles = "painted_text" },
+	{ id = "tile_painted_foot", icons = true, wash = {}, foot = false, discs = true, second = 1, grouped = true, score = "block", tabs = "feet", tiles = "painted_foot" },
+	{ id = "tile_dusk_clean", icons = true, wash = {}, foot = false, discs = true, second = 1, grouped = true, score = "block", tabs = "feet", tiles = "dusk_clean" },
+	{ id = "tile_dusk_glass", icons = true, wash = {}, foot = false, discs = true, second = 1, grouped = true, score = "block", tabs = "feet", tiles = "dusk_glass" },
+	{ id = "tile_dusk_frost", icons = true, wash = {}, foot = false, discs = true, second = 1, grouped = true, score = "block", tabs = "feet", tiles = "dusk_frost" },
+	{ id = "tile_dusk_tall", icons = true, wash = {}, foot = false, discs = true, second = 1, grouped = true, score = "block", tabs = "feet", tiles = "dusk_tall" },
+	{ id = "tile_dusk_bar", icons = true, wash = {}, foot = false, discs = true, second = 1, grouped = true, score = "block", tabs = "feet", tiles = "dusk_bar" },
+	{ id = "tile_dusk_round", icons = true, wash = {}, foot = false, discs = true, second = 1, grouped = true, score = "block", tabs = "feet", tiles = "dusk_round" },
+	{ id = "tile_dusk_pill", icons = true, wash = {}, foot = false, discs = true, second = 1, grouped = true, score = "block", tabs = "feet", tiles = "dusk_pill" },
 	{ id = "tile_dark", icons = true, wash = {}, foot = false, discs = true, second = 1, grouped = true, score = "block", tabs = "feet", tiles = "dark" },
 	{ id = "tile_foot", icons = true, wash = {}, foot = false, discs = true, second = 1, grouped = true, score = "block", tabs = "feet", tiles = "foot" },
 	{ id = "tile_foot_apart", icons = true, wash = {}, foot = false, discs = true, second = 1, grouped = true, score = "block", tabs = "apart", tiles = "foot" },
@@ -415,14 +494,29 @@ local TILE = {
 -- of TILE.side, the icon before the word.
 -- `small`, `gap`, `lone`: a small tile's side, the gap under it and its
 -- icon's size where they are not TILE's.
+-- `compact`: always draws its icon + short label (`spec.short`) at `side`
+-- (and optional `tall` multiplier) instead of dropping the label in small mode.
+-- `rimAlpha`: outline transparency (0 solid). `storeDot`: warm glowing badge
+-- dot in the top-right corner of STORE. `upright`: clean BuilderSans Bold
+-- micro-label (non-italic). `iconScale`: multiplier on icon size inside a
+-- compact worded tile.
 type Tile = {
 	side: number?,
 	small: number?,
 	gap: number?,
 	lone: number?,
+	compact: boolean?,
+	upright: boolean?,
+	storeDot: boolean?,
+	rimAlpha: number?,
+	rimAlphas: { [string]: number }?,
+	iconScale: number?,
 	ink: Color3,
 	inks: { [string]: Color3 }?,
 	iconInk: Color3?,
+	iconInks: { [string]: Color3 }?,
+	alphas: { [string]: number }?,
+	barColors: { [string]: Color3 }?,
 	wide: number?,
 	tall: number?,
 	line: boolean?,
@@ -434,11 +528,12 @@ type Tile = {
 	rim: { [string]: { Color3 } },
 	band: number,
 	bandColor: Color3,
+	bandAlpha: number?,
 	iconAt: { [string]: number },
 	wordAt: number,
 	word: number,
 }
-local TILES: { [TileKind]: Tile } = {
+local TILES: { [string]: Tile } = {
 	-- D: orange to rose (STORE) and rose to violet (GARAGE) from the top left
 	-- corner to the bottom right, a sand hairline, the word on a foot of near
 	-- black aubergine three tenths of the tile.
@@ -610,7 +705,64 @@ local TILES: { [TileKind]: Tile } = {
 		wordAt = 0,
 		word = 0,
 	},
-	-- B26: the same in the dark glass.
+	-- B25 with compact STORE / CARS / TUNE text directly on the gradient.
+	painted_text = {
+		side = 42,
+		gap = 4,
+		compact = true,
+		upright = true,
+		iconScale = 0.78,
+		ink = Color3.new(1, 1, 1),
+		iconInk = Color3.new(1, 1, 1),
+		radius = 11,
+		edge = 0,
+		fill = {
+			store = { Color3.fromRGB(252, 147, 30), Color3.fromRGB(186, 65, 134) },
+			garage = { Color3.fromRGB(223, 96, 85), Color3.fromRGB(122, 92, 255) },
+			customize = { Color3.fromRGB(232, 82, 152), Color3.fromRGB(32, 127, 229) },
+		},
+		turn = { store = 45, garage = 45, customize = 45 },
+		alpha = 0,
+		rim = {
+			store = { Color3.new(1, 1, 1), Color3.new(1, 1, 1) },
+			garage = { Color3.new(1, 1, 1), Color3.new(1, 1, 1) },
+		},
+		band = 0,
+		bandColor = Color3.new(),
+		iconAt = { store = 0.39, garage = 0.40, customize = 0.40 },
+		wordAt = 0.81,
+		word = 8.5,
+	},
+	-- B25 with compact STORE / CARS / TUNE text on a sleek dark smoky foot band.
+	painted_foot = {
+		side = 42,
+		gap = 4,
+		compact = true,
+		upright = true,
+		iconScale = 0.72,
+		ink = Color3.fromRGB(250, 240, 228),
+		iconInk = Color3.new(1, 1, 1),
+		radius = 11,
+		edge = 0,
+		fill = {
+			store = { Color3.fromRGB(252, 147, 30), Color3.fromRGB(186, 65, 134) },
+			garage = { Color3.fromRGB(223, 96, 85), Color3.fromRGB(122, 92, 255) },
+			customize = { Color3.fromRGB(232, 82, 152), Color3.fromRGB(32, 127, 229) },
+		},
+		turn = { store = 45, garage = 45, customize = 45 },
+		alpha = 0,
+		rim = {
+			store = { Color3.new(1, 1, 1), Color3.new(1, 1, 1) },
+			garage = { Color3.new(1, 1, 1), Color3.new(1, 1, 1) },
+		},
+		band = 13,
+		bandColor = Color3.fromRGB(20, 15, 28),
+		bandAlpha = 0.22,
+		iconAt = { store = 0.36, garage = 0.37, customize = 0.37 },
+		wordAt = 0.84,
+		word = 8.5,
+	},
+	-- B26: the same in the dark glass (borderless per owner 2026-12-07).
 	dark = {
 		side = 39,
 		small = 39,
@@ -618,13 +770,13 @@ local TILES: { [TileKind]: Tile } = {
 		lone = 1.02,
 		ink = Theme.color.text,
 		radius = 11,
-		edge = 1,
+		edge = 0,
 		fill = {
 			store = { Theme.color.block, Theme.color.block },
 			garage = { Theme.color.block, Theme.color.block },
 		},
 		turn = { store = 90, garage = 90 },
-		alpha = 0.07,
+		alpha = 0.08,
 		rim = {
 			store = { Theme.color.line, Theme.color.line },
 			garage = { Theme.color.line, Theme.color.line },
@@ -749,7 +901,429 @@ local TILES: { [TileKind]: Tile } = {
 		wordAt = 0.5,
 		word = 13,
 	},
+	-- 1) Borderless Dark Dusk: clean 42x42 dusk squircles, no border, pure
+	-- white icon over crisp STORE / CARS / TUNE, glowing sunset dot on STORE.
+	dusk_clean = {
+		side = 42,
+		gap = 5,
+		compact = true,
+		upright = true,
+		storeDot = true,
+		iconScale = 0.78,
+		ink = Color3.fromRGB(240, 228, 214),
+		iconInk = Color3.new(1, 1, 1),
+		radius = 10,
+		edge = 0,
+		fill = {
+			store = { Color3.fromRGB(36, 30, 46), Color3.fromRGB(22, 18, 30) },
+			garage = { Color3.fromRGB(36, 30, 46), Color3.fromRGB(22, 18, 30) },
+			customize = { Color3.fromRGB(36, 30, 46), Color3.fromRGB(22, 18, 30) },
+		},
+		turn = { store = 90, garage = 90, customize = 90 },
+		alpha = 0.14,
+		rim = {
+			store = { Theme.color.line, Theme.color.line },
+			garage = { Theme.color.line, Theme.color.line },
+		},
+		band = 0,
+		bandColor = Color3.new(),
+		iconAt = { store = 0.39, garage = 0.40, customize = 0.40 },
+		wordAt = 0.81,
+		word = 8.5,
+	},
+	-- 2) Borderless Smoked Glass: airier translucent glass (0.34 alpha) so the
+	-- sunset skyline & sand soften through, zero border.
+	dusk_glass = {
+		side = 42,
+		gap = 5,
+		compact = true,
+		upright = true,
+		storeDot = true,
+		iconScale = 0.78,
+		ink = Color3.fromRGB(250, 240, 228),
+		iconInk = Color3.new(1, 1, 1),
+		radius = 11,
+		edge = 0,
+		fill = {
+			store = { Color3.fromRGB(40, 32, 52), Color3.fromRGB(22, 17, 32) },
+			garage = { Color3.fromRGB(40, 32, 52), Color3.fromRGB(22, 17, 32) },
+			customize = { Color3.fromRGB(40, 32, 52), Color3.fromRGB(22, 17, 32) },
+		},
+		turn = { store = 90, garage = 90, customize = 90 },
+		alpha = 0.34,
+		rim = {
+			store = { Theme.color.line, Theme.color.line },
+			garage = { Theme.color.line, Theme.color.line },
+		},
+		band = 0,
+		bandColor = Color3.new(),
+		iconAt = { store = 0.39, garage = 0.40, customize = 0.40 },
+		wordAt = 0.81,
+		word = 8.5,
+	},
+	-- 3) Borderless Deep Matte: near-solid obsidian dusk (matches Roblox's top
+	-- discs), warm cream icons over sand-gold STORE / CARS / TUNE labels.
+	dusk_frost = {
+		side = 42,
+		gap = 5,
+		compact = true,
+		upright = true,
+		storeDot = true,
+		iconScale = 0.78,
+		ink = Theme.color.gold,
+		iconInk = Theme.color.text,
+		radius = 10,
+		edge = 0,
+		fill = {
+			store = { Color3.fromRGB(24, 20, 30), Color3.fromRGB(16, 13, 21) },
+			garage = { Color3.fromRGB(24, 20, 30), Color3.fromRGB(16, 13, 21) },
+			customize = { Color3.fromRGB(24, 20, 30), Color3.fromRGB(16, 13, 21) },
+		},
+		turn = { store = 90, garage = 90, customize = 90 },
+		alpha = 0.06,
+		rim = {
+			store = { Theme.color.line, Theme.color.line },
+			garage = { Theme.color.line, Theme.color.line },
+		},
+		band = 0,
+		bandColor = Color3.new(),
+		iconAt = { store = 0.39, garage = 0.40, customize = 0.40 },
+		wordAt = 0.81,
+		word = 8.5,
+	},
+	-- 4) Borderless Portrait Tall: slightly taller 42x45 squircle for extra
+	-- breathing room between icon and sand-gold label.
+	dusk_tall = {
+		side = 42,
+		tall = 45 / 42,
+		gap = 4,
+		compact = true,
+		upright = true,
+		storeDot = true,
+		iconScale = 0.76,
+		ink = Theme.color.gold,
+		iconInk = Color3.new(1, 1, 1),
+		radius = 10,
+		edge = 0,
+		fill = {
+			store = { Color3.fromRGB(32, 26, 42), Color3.fromRGB(18, 14, 26) },
+			garage = { Color3.fromRGB(32, 26, 42), Color3.fromRGB(18, 14, 26) },
+			customize = { Color3.fromRGB(32, 26, 42), Color3.fromRGB(18, 14, 26) },
+		},
+		turn = { store = 90, garage = 90, customize = 90 },
+		alpha = 0.1,
+		rim = {
+			store = { Theme.color.line, Theme.color.line },
+			garage = { Theme.color.line, Theme.color.line },
+		},
+		band = 0,
+		bandColor = Color3.new(),
+		iconAt = { store = 0.38, garage = 0.39, customize = 0.39 },
+		wordAt = 0.81,
+		word = 8.5,
+	},
+	-- 5) Borderless Store Orange Lead: STORE stands out in sunset orange with
+	-- dark ink; CARS and TUNE stay quiet borderless dark dusk.
+	dusk_store = {
+		side = 42,
+		gap = 5,
+		compact = true,
+		upright = true,
+		iconScale = 0.78,
+		ink = Color3.fromRGB(240, 228, 214),
+		inks = { store = Theme.color.ink },
+		iconInk = Color3.new(1, 1, 1),
+		iconInks = { store = Theme.color.ink },
+		alphas = { store = 0 },
+		radius = 10,
+		edge = 0,
+		fill = {
+			store = { Color3.fromRGB(255, 148, 72), Color3.fromRGB(235, 96, 42) },
+			garage = { Color3.fromRGB(34, 28, 44), Color3.fromRGB(20, 16, 28) },
+			customize = { Color3.fromRGB(34, 28, 44), Color3.fromRGB(20, 16, 28) },
+		},
+		turn = { store = 45, garage = 90, customize = 90 },
+		alpha = 0.14,
+		rim = {
+			store = { Theme.color.line, Theme.color.line },
+			garage = { Theme.color.line, Theme.color.line },
+		},
+		band = 0,
+		bandColor = Color3.new(),
+		iconAt = { store = 0.39, garage = 0.40, customize = 0.40 },
+		wordAt = 0.81,
+		word = 8.5,
+	},
+	-- 6) Borderless Subtle Store Glow (owner's pick, 2026-12-07; dot removed):
+	-- all dark dusk, with STORE gently warmed in dusk-amber while CARS and
+	-- TUNE stay cool dusk.
+	dusk_tint = {
+		side = 42,
+		gap = 5,
+		compact = true,
+		upright = true,
+		iconScale = 0.78,
+		ink = Color3.fromRGB(234, 222, 208),
+		inks = { store = Color3.fromRGB(255, 216, 172) },
+		iconInk = Color3.new(1, 1, 1),
+		iconInks = { store = Color3.fromRGB(255, 236, 212) },
+		radius = 10,
+		edge = 0,
+		fill = {
+			store = { Color3.fromRGB(64, 38, 38), Color3.fromRGB(30, 19, 30) },
+			garage = { Color3.fromRGB(34, 28, 44), Color3.fromRGB(20, 16, 28) },
+			customize = { Color3.fromRGB(34, 28, 44), Color3.fromRGB(20, 16, 28) },
+		},
+		turn = { store = 45, garage = 90, customize = 90 },
+		alpha = 0.14,
+		rim = {
+			store = { Theme.color.line, Theme.color.line },
+			garage = { Theme.color.line, Theme.color.line },
+		},
+		band = 0,
+		bandColor = Color3.new(),
+		iconAt = { store = 0.39, garage = 0.40, customize = 0.40 },
+		wordAt = 0.81,
+		word = 8.5,
+	},
+	-- 7) Borderless Bottom Accent Bar: clean borderless dark dusk with a thin
+	-- 2 px warm accent strip tucked inside the foot (orange / gold / cream).
+	dusk_bar = {
+		side = 42,
+		gap = 5,
+		compact = true,
+		upright = true,
+		storeDot = true,
+		iconScale = 0.75,
+		ink = Color3.fromRGB(240, 228, 214),
+		iconInk = Color3.new(1, 1, 1),
+		barColors = {
+			store = Theme.color.accent,
+			garage = Theme.color.gold,
+			customize = Color3.fromRGB(220, 206, 190),
+		},
+		radius = 10,
+		edge = 0,
+		fill = {
+			store = { Color3.fromRGB(34, 28, 44), Color3.fromRGB(20, 16, 28) },
+			garage = { Color3.fromRGB(34, 28, 44), Color3.fromRGB(20, 16, 28) },
+			customize = { Color3.fromRGB(34, 28, 44), Color3.fromRGB(20, 16, 28) },
+		},
+		turn = { store = 90, garage = 90, customize = 90 },
+		alpha = 0.14,
+		rim = {
+			store = { Theme.color.line, Theme.color.line },
+			garage = { Theme.color.line, Theme.color.line },
+		},
+		band = 0,
+		bandColor = Color3.new(),
+		iconAt = { store = 0.35, garage = 0.36, customize = 0.36 },
+		wordAt = 0.75,
+		word = 8.5,
+	},
+	-- 8) Borderless Soft Pillow-Square: softer 15 px corner radius, smoked dusk
+	-- glass, white icon + crisp label + STORE dot.
+	dusk_round = {
+		side = 42,
+		gap = 5,
+		compact = true,
+		upright = true,
+		storeDot = true,
+		iconScale = 0.76,
+		ink = Color3.fromRGB(242, 232, 218),
+		iconInk = Color3.new(1, 1, 1),
+		radius = 15,
+		edge = 0,
+		fill = {
+			store = { Color3.fromRGB(34, 28, 44), Color3.fromRGB(20, 16, 28) },
+			garage = { Color3.fromRGB(34, 28, 44), Color3.fromRGB(20, 16, 28) },
+			customize = { Color3.fromRGB(34, 28, 44), Color3.fromRGB(20, 16, 28) },
+		},
+		turn = { store = 90, garage = 90, customize = 90 },
+		alpha = 0.18,
+		rim = {
+			store = { Theme.color.line, Theme.color.line },
+			garage = { Theme.color.line, Theme.color.line },
+		},
+		band = 0,
+		bandColor = Color3.new(),
+		iconAt = { store = 0.38, garage = 0.39, customize = 0.39 },
+		wordAt = 0.80,
+		word = 8.5,
+	},
+	-- 9) Borderless Horizontal Pills: sleek 82x32 compact wide pills (icon on
+	-- left, STORE / CARS / TUNE on right) — super clean & tons of NATL clearance.
+	dusk_pill = {
+		side = 42,
+		wide = 82 / 42,
+		tall = 32 / 42,
+		gap = 5,
+		compact = true,
+		upright = true,
+		storeDot = true,
+		ink = Color3.fromRGB(245, 235, 224),
+		iconInk = Color3.new(1, 1, 1),
+		radius = 10,
+		edge = 0,
+		fill = {
+			store = { Color3.fromRGB(36, 30, 46), Color3.fromRGB(22, 18, 30) },
+			garage = { Color3.fromRGB(36, 30, 46), Color3.fromRGB(22, 18, 30) },
+			customize = { Color3.fromRGB(36, 30, 46), Color3.fromRGB(22, 18, 30) },
+		},
+		turn = { store = 90, garage = 90, customize = 90 },
+		alpha = 0.14,
+		rim = {
+			store = { Theme.color.line, Theme.color.line },
+			garage = { Theme.color.line, Theme.color.line },
+		},
+		band = 0,
+		bandColor = Color3.new(),
+		iconAt = { store = 0.5, garage = 0.5, customize = 0.5 },
+		wordAt = 0.5,
+		word = 11,
+	},
 }
+
+-- The picked tiles (dusk_tint) as the left menu's other shapes.
+local function from(change: (t: Tile) -> ()): Tile
+	local t = table.clone(TILES.dusk_tint)
+	change(t)
+	return t
+end
+-- Apart, no words. Three in a line end where NATL starts (124 px).
+TILES.dusk_icons = from(function(t: Tile)
+	t.compact = nil
+	t.side, t.small, t.gap, t.lone = 38, 38, 5, 1.04
+end)
+-- Cells of one panel (PANEL), which is their only ground.
+TILES.dusk_block = from(function(t: Tile)
+	t.side, t.gap, t.alpha = 45, 0, 1
+end)
+TILES.dusk_mini = from(function(t: Tile)
+	t.compact = nil
+	t.side, t.small, t.gap, t.lone, t.alpha = 41, 41, 0, 1, 1
+end)
+TILES.dusk_rail = from(function(t: Tile)
+	t.side, t.gap, t.alpha = 41, 0, 1
+end)
+TILES.dusk_small = from(function(t: Tile)
+	t.side, t.gap, t.radius, t.word = 37, 4, 9, 8
+end)
+TILES.dusk_big = from(function(t: Tile)
+	t.side, t.gap, t.radius, t.word = 49, 6, 12, 10
+end)
+-- The icon before the word.
+TILES.dusk_wide = from(function(t: Tile)
+	t.wide, t.tall, t.gap, t.word = 80 / 42, 34 / 42, 5, 11
+end)
+local PANEL = { radius = 13, alpha = 0.14, line = 0.55, inset = 9, fill = { Color3.fromRGB(38, 30, 46), Color3.fromRGB(20, 16, 28) } }
+
+-- The left menu's shapes. `kind`: the tile drawn (none: the look's own);
+-- `across`: how many stand side by side before the next row; `down`: filled
+-- down its two columns instead; `panel`: cells of one block; `rowExit`: EXIT
+-- stays a disc on the row (four down would stand over NATL).
+--   LINE: line        the column as it was
+--         line_icons  it without words, ending where NATL starts
+--         rail        it as one bar
+--         across      a line lying down, EXIT in it
+--         strip       that as one bar
+--   GRID: grid        two by two
+--         side        the line on foot; the car's two stand up beside it
+--         small, big  the grid's size
+--         wide        the icon before the word
+-- And by the attribute alone, passed over by the owner the same day: block
+-- and mini (the grid as one panel, with words and without), icons, round.
+local SHAPE_ATTRIBUTE = "TopMenu"
+local SHAPE_DEFAULT = "grid"
+type Shape = { kind: TileKind?, across: number, down: boolean?, panel: boolean?, rowExit: boolean? }
+local SHAPES: { [string]: Shape } = {
+	line = { across = 1, rowExit = true },
+	line_icons = { kind = "dusk_icons", across = 1, rowExit = true },
+	rail = { kind = "dusk_rail", across = 1, panel = true, rowExit = true },
+	across = { across = 4 },
+	strip = { kind = "dusk_block", across = 4, panel = true },
+	grid = { across = 2 },
+	side = { across = 2, down = true },
+	small = { kind = "dusk_small", across = 2 },
+	big = { kind = "dusk_big", across = 2 },
+	wide = { kind = "dusk_wide", across = 2 },
+	block = { kind = "dusk_block", across = 2, panel = true },
+	icons = { kind = "dusk_icons", across = 2 },
+	mini = { kind = "dusk_mini", across = 2, panel = true },
+	round = { kind = "disc", across = 2 },
+}
+-- Over any of them: the tiles see-through, and STORE as dark as the rest.
+local GLASS_ATTRIBUTE, GLASS_ALPHA = "TileGlass", 0.42
+local PLAIN_ATTRIBUTE = "StorePlain"
+
+-- Livelier (the owner, 2026-12-08: "i like the way the icons look but they
+-- just need to be more lively yet simple ... keeping incons the same"): the
+-- dusk tiles' colour, the sunset read across the four (gold, coral, rose,
+-- violet), by the attribute `TileLively`. `icon`: the icon in its place's
+-- colour; `sky`: every icon filled with one sunset; `fill`: the tile's ground.
+--   now     as picked: white icons, STORE a little warm
+--   ink     the icon in its colour on the dark tile
+--   sunset  one sunset down every icon
+--   warm    each tile washed with its colour, as STORE is
+--   rise    the colour coming up from the tile's foot
+--   bright  the tile all colour
+-- And the two picked from the concept page the same day, buttons with a lip
+-- that go down under a finger (TileRaised):
+--   fade    each from its colour to the next, gold to blue across the four
+--   raised  one colour each
+local LIVELY_ATTRIBUTE = "TileLively"
+local LIVELY_DEFAULT = "fade"
+local LIVELY_FLAT = { "now", "ink", "sunset", "warm", "rise", "bright" }
+local LIVELY_ORDER = { "fade", "raised", table.unpack(LIVELY_FLAT) }
+type Lively = { icon: { [string]: Color3 }?, sky: ColorSequence?, fill: { [string]: ColorSequence }?, turn: number?, ink: Color3?, alpha: number?, raised: string? }
+local function rising(hex: string): ColorSequence
+	local dark = Color3.fromRGB(24, 18, 32)
+	return ColorSequence.new({
+		ColorSequenceKeypoint.new(0, dark),
+		ColorSequenceKeypoint.new(0.4, dark:Lerp(Color3.fromHex(hex), 0.14)),
+		ColorSequenceKeypoint.new(1, dark:Lerp(Color3.fromHex(hex), 0.72)),
+	})
+end
+local function pair(a: string, b: string): ColorSequence
+	return ColorSequence.new(Color3.fromHex(a), Color3.fromHex(b))
+end
+local LIVELY: { [string]: Lively } = {
+	now = {},
+	fade = { raised = "fade" },
+	raised = { raised = "raised" },
+	ink = {
+		icon = { store = Color3.fromHex("#FFC655"), garage = Color3.fromHex("#FF8A5C"), customize = Color3.fromHex("#F27BB0"), exit = Color3.fromHex("#B59BFF") },
+	},
+	sunset = {
+		sky = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromHex("#FFE08C")),
+			ColorSequenceKeypoint.new(0.5, Color3.fromHex("#FF9A4E")),
+			ColorSequenceKeypoint.new(1, Color3.fromHex("#EE5490")),
+		}),
+	},
+	warm = {
+		fill = { store = pair("#7A4E22", "#2E1E22"), garage = pair("#7A3626", "#2E1822"), customize = pair("#6C2A4E", "#2A1628"), exit = pair("#473478", "#1E1832") },
+		turn = 45,
+	},
+	rise = {
+		fill = { store = rising("#FFB13C"), garage = rising("#FF6E42"), customize = rising("#E8508E"), exit = rising("#8A66F5") },
+		turn = 90,
+	},
+	bright = {
+		fill = { store = pair("#FFB93F", "#F58A24"), garage = pair("#FF8450", "#E9553A"), customize = pair("#EE6BA3", "#C93F80"), exit = pair("#9C7BFA", "#6B4BD6") },
+		turn = 90,
+		ink = Color3.new(1, 1, 1),
+		alpha = 0.04,
+	},
+}
+-- When the icons move (TileMoves), by the attribute `TileMotion`.
+--   still  never
+--   tap    under a finger; TUNE and EXIT as they come up in the car
+--   alive  that, and one at a time every few seconds on foot or parked
+local MOTION_ATTRIBUTE = "TileMotion"
+local MOTION_DEFAULT = "alive"
+local MOTION_ORDER = { "still", "tap", "alive" }
+local ALIVE_EVERY = 3.5 -- s
 
 -- Colour schemes for the owner's three picks (2026-12-07: "implement some
 -- more color scheems"), walked by the COLOR chip under ROW, or the
@@ -763,7 +1337,18 @@ type Scheme = {
 	fill: { [string]: { Color3 } },
 	icon: { [string]: Color3 },
 }
-local SCHEME_KINDS: { [string]: boolean } = { painted = true, dark = true, disc = true }
+local SCHEME_KINDS: { [string]: boolean } = {
+	painted = true,
+	painted_text = true,
+	painted_foot = true,
+	dark = true,
+	disc = true,
+}
+local PAINTED_SCHEME_KINDS: { [string]: boolean } = {
+	painted = true,
+	painted_text = true,
+	painted_foot = true,
+}
 local SCHEMES: { Scheme } = {
 	{
 		id = "trio",
@@ -849,23 +1434,23 @@ local actions: Actions? = nil
 -- `aside`: not on the row (a tile in the left column, STORE beside the cash):
 -- no part of the row's width. `onScreen`: it stands on the screen under the
 -- top bar (a tile), so it is down while a page or a sheet is up.
-type Button = { spec: Spec, b: GuiButton, tone: (on: boolean, off: boolean, lift: boolean) -> (), width: number, hover: boolean?, aside: boolean?, onScreen: boolean? }
+type Button = { spec: Spec, b: GuiButton, tone: (on: boolean, off: boolean, lift: boolean) -> (), width: number, hover: boolean?, aside: boolean?, onScreen: boolean?, icon: ImageLabel? }
 local buttons: { Button } = {}
 -- The gaps between groups: each shows while the group after it has a button up.
 local gaps: { { frame: Frame, before: Group } } = {}
 local gear: TextButton? = nil
--- The left column (a tile look's two places) and where its top stands, in
--- the gui's pixels (fit).
+local clearBack: TextButton? = nil
+-- The left column (a tile look's places) and where its top stands, in the
+-- gui's pixels (fit).
 local column: Frame? = nil
-local columnList: UIListLayout? = nil
-local colorChip: TextButton? = nil
-local colorWord: TextLabel? = nil
+-- A one-piece shape's panel, its cell's side and the lines between its
+-- cells (`at`: how many cells stand before the line).
+local panel: { frame: Frame, cell: number, lines: { { frame: Frame, at: number, across: boolean } } }? = nil
+local switch: Frame? = nil
 local columnTop = 0
 -- STORE's place beside the cash (a `wallet` look) and what it measures there.
 local wallet: Frame? = nil
 local walletWidth = 0
-local chip: TextButton? = nil
-local chipWord: TextLabel? = nil
 local shown = true -- no garage view up
 local driving = false
 local openPage: string? = nil -- the menu page showing, or nil
@@ -932,20 +1517,67 @@ local function schemeOf(kind: TileKind): Scheme?
 	return if SCHEME_KINDS[kind] then SCHEMES[schemeIndex() - 1] else nil
 end
 
--- Where the look in use stands in the chip's walk; 0 when it is one the chip
--- does not walk (set by the attribute).
-local function walkIndex(): number
-	return table.find(WALK, LOOKS[lookIndex()].id) or 0
-end
-
 function TopBar.look(): Look
 	return LOOKS[lookIndex()]
 end
 
--- The kind of tile the two places stand as now, or nil: a tile look's, on a
+local function shapeId(): string
+	local id = player:GetAttribute(SHAPE_ATTRIBUTE)
+	return if type(id) == "string" and SHAPES[id] then id else SHAPE_DEFAULT
+end
+
+-- An attribute's id from its list, or the default.
+local function choice(attribute: string, order: { string }, default: string): string
+	local id = player:GetAttribute(attribute)
+	return if type(id) == "string" and table.find(order, id) then id else default
+end
+
+local function motionId(): string
+	return choice(MOTION_ATTRIBUTE, MOTION_ORDER, MOTION_DEFAULT)
+end
+
+local function exitIconId(): string
+	local id = player:GetAttribute(EXIT_ATTRIBUTE)
+	return if type(id) == "string" and table.find(EXIT_ORDER, id) then id else EXIT_DEFAULT
+end
+
+-- The kind of tile the left menu stands as now, or nil: a tile look's, on a
 -- phone.
 local function tileKind(): TileKind?
-	return if Kit.isTouch() then TopBar.look().tiles else nil
+	local own = TopBar.look().tiles
+	if not own or not Kit.isTouch() then
+		return nil
+	end
+	local kind: TileKind? = SHAPES[shapeId()].kind
+	if kind then
+		return kind
+	end
+	return own :: TileKind
+end
+
+-- Whether EXIT stands in the left menu, not on the row.
+local function exitInMenu(): boolean
+	return tileKind() ~= nil and not SHAPES[shapeId()].rowExit
+end
+
+-- The column and the row, from 0, of the left menu's tile `slot` (from 0).
+local function cellAt(slot: number): (number, number)
+	local shape = SHAPES[shapeId()]
+	if shape.down then
+		return slot // 2, slot % 2
+	end
+	return slot % shape.across, slot // shape.across
+end
+
+-- How many columns and rows the left menu's tiles take now.
+local function menuSize(): (number, number)
+	local n = (if TopBar.look().wallet then 1 else 2) + (if driving then (if exitInMenu() then 2 else 1) else 0)
+	local cols, rows = 0, 0
+	for slot = 0, n - 1 do
+		local c, r = cellAt(slot)
+		cols, rows = math.max(cols, c + 1), math.max(rows, r + 1)
+	end
+	return cols, rows
 end
 
 -- The look the row itself is drawn with: on a desktop a tile look's is
@@ -964,7 +1596,8 @@ end
 
 -- Whether this kind stands as small squares, the icon alone (TILE.small).
 local function smallTiles(kind: TileKind): boolean
-	return TILES[kind].wide == nil and player:GetAttribute(WORDS_ATTRIBUTE) ~= true
+	local t = TILES[kind]
+	return t.wide == nil and t.compact ~= true and player:GetAttribute(WORDS_ATTRIBUTE) ~= true
 end
 
 -- A tile's width, the gap between two and its height, at this pill.
@@ -1002,7 +1635,7 @@ end
 -- the car menu, whose title takes the row's place beside Roblox's buttons:
 -- "move the entire thing up and get rid of this row"). Before, the row
 -- stayed up over every menu page (2026-10-13).
-local ALONE: { [string]: boolean } = { store = true, cars = true }
+local ALONE: { [string]: boolean } = { store = true, cars = true, settings = true }
 
 local function litBy(spec: Spec): boolean
 	return spec.page ~= nil and spec.page == openPage
@@ -1038,26 +1671,26 @@ local function paint()
 	for _, gp in gaps do
 		gp.frame.Visible = not clear and groupUp(gp.before)
 	end
-	-- The ROW chip: while driving with nothing over the game.
-	local cp = chip
-	if cp then
-		cp.Visible = driving and openPage == nil and not clear and not busy
-		local w = chipWord
-		if w then
-			local at = walkIndex()
-			w.Text = if at > 0 then `{at}/{#WALK}` else `-/{#WALK}`
+	local pa = panel
+	if pa then
+		local cols, rows = menuSize()
+		pa.frame.Visible = not clear and openPage == nil and not busy
+		pa.frame.Size = UDim2.fromOffset(cols * pa.cell, rows * pa.cell)
+		for _, l in pa.lines do
+			l.frame.Visible = l.at < (if l.across then rows else cols)
 		end
 	end
-	-- The COLOR chip: with it, over the looks that wear a scheme.
-	local cc, cw = colorChip, colorWord
-	if cc and cw then
-		local kind = tileKind()
-		cc.Visible = driving and openPage == nil and not clear and not busy and kind ~= nil and SCHEME_KINDS[kind :: TileKind] == true
-		cw.Text = `{schemeIndex()}/{#SCHEMES + 1}`
+	local sw = switch
+	if sw then
+		sw.Visible = not clear and openPage == nil and not busy and tileKind() ~= nil and player:GetAttribute("HudScoreHideSwitch") ~= true
 	end
 	local ge = gear
 	if ge then
 		ge.Visible = clear
+	end
+	local ce = clearBack
+	if ce then
+		ce.Visible = clear
 	end
 end
 
@@ -1079,8 +1712,9 @@ end
 
 local function cellOf(parent: GuiObject, sheet: string, cell: number, size: number): ImageLabel
 	local icon = Kit.image(parent, "Icon", sheet)
-	icon.ImageRectSize = Vector2.new(ICON_CELL - 2 * ICON_CROP, ICON_CELL - 2 * ICON_CROP)
-	icon.ImageRectOffset = Vector2.new(cell * ICON_CELL + ICON_CROP, ICON_CROP)
+	local crop = if sheet == CLEAR_ICONS then 16 else ICON_CROP
+	icon.ImageRectSize = Vector2.new(ICON_CELL - 2 * crop, ICON_CELL - 2 * crop)
+	icon.ImageRectOffset = Vector2.new(cell * ICON_CELL + crop, crop)
 	icon.Size = UDim2.fromOffset(size, size)
 	return icon
 end
@@ -1089,8 +1723,20 @@ local function iconOf(parent: GuiObject, spec: Spec, size: number): ImageLabel
 	return cellOf(parent, spec.sheet, spec.icon, size)
 end
 
+-- One of EXIT's icons.
+local function exitIcon(parent: GuiObject, id: string, size: number): ImageLabel
+	local icon = Kit.image(parent, "Icon", EXIT_ICONS)
+	icon.ImageRectSize = Vector2.new(PLACE_CELL, PLACE_CELL)
+	icon.ImageRectOffset = Vector2.new(((table.find(EXIT_ORDER, id) or 1) - 1) * PLACE_CELL, 0)
+	icon.Size = UDim2.fromOffset(size, size)
+	return icon
+end
+
 -- A place's own icon, its whole cell.
 local function placeIcon(parent: GuiObject, id: string, size: number): ImageLabel
+	if id == "exit" then
+		return exitIcon(parent, exitIconId(), size)
+	end
 	local icon = Kit.image(parent, "Icon", PLACE_ICONS)
 	icon.ImageRectSize = Vector2.new(PLACE_CELL, PLACE_CELL)
 	icon.ImageRectOffset = Vector2.new(PLACES[id].cell * PLACE_CELL, 0)
@@ -1388,7 +2034,7 @@ local function slantTab(parent: Frame, spec: Spec, order: number, fn: () -> (), 
 end
 
 -- A tool or EXIT as a round disc, Roblox's own button's kind ("sizes"):
--- the icon alone, EXIT its cross.
+-- the icon alone.
 local function discTab(parent: Frame, spec: Spec, order: number, fn: () -> ()): Button
 	local d = math.floor(h * GROUPED.disc + 0.5)
 	local b = Instance.new("ImageButton")
@@ -1400,9 +2046,8 @@ local function discTab(parent: Frame, spec: Spec, order: number, fn: () -> ()): 
 	b.BackgroundTransparency = DISC_ALPHA
 	b.Size = UDim2.fromOffset(d, d)
 	Kit.corner(b, math.floor(d / 2))
-	local size = math.floor(d * (if spec == SETTINGS_SPEC then 0.6 else 0.54) + 0.5)
-	local mark = spec.mark
-	local icon = if spec.group == "exit" and mark then cellOf(b, ROW_ICONS, mark, size) else iconOf(b, spec, size)
+	local size = math.floor(d * (if spec == SETTINGS_SPEC then 0.6 elseif spec.id == "clearui" then 0.58 else 0.54) + 0.5)
+	local icon = if spec.id == "exit" then placeIcon(b, "exit", size) else iconOf(b, spec, size)
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
 	icon.Position = UDim2.fromScale(0.5, 0.5)
 	pressable(b)
@@ -1411,7 +2056,7 @@ local function discTab(parent: Frame, spec: Spec, order: number, fn: () -> ()): 
 	local function tone(on: boolean, off: boolean, lift: boolean)
 		b.BackgroundColor3 = if on then Theme.color.text elseif lift then Theme.color.panelHi else DISC_COLOR
 		b.BackgroundTransparency = if off then 0.6 elseif on then 0 else DISC_ALPHA
-		icon.ImageColor3 = if on then Theme.color.ink else Theme.color.text
+		icon.ImageColor3 = if on then Theme.color.ink elseif spec.id == "exit" and player:GetAttribute(EXIT_RED_ATTRIBUTE) == true then EXIT_RED.ink else Theme.color.text
 		icon.ImageTransparency = if off then 0.45 else 0
 	end
 	local item: Button = { spec = spec, b = b, tone = tone, width = d }
@@ -1422,18 +2067,35 @@ local function discTab(parent: Frame, spec: Spec, order: number, fn: () -> ()): 
 	return item
 end
 
+local function moveOnPress(b: GuiButton, id: string, icon: ImageLabel)
+	b.InputBegan:Connect(function(io: InputObject)
+		if (io.UserInputType == Enum.UserInputType.Touch or io.UserInputType == Enum.UserInputType.MouseButton1) and motionId() ~= "still" then
+			TileMoves.play(id, icon)
+		end
+	end)
+end
+
 -- A place as a square tile in the left column (TILES): its face inside its
 -- outline (a stroke draws outside its frame, so the face is inset by it and
--- the tile keeps its side), the icon over the word.
-local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), kind: TileKind): Button
+-- the tile keeps its side), the icon over the word. `slot`: its place in the
+-- left menu, from 0 (cellAt).
+local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), kind: TileKind, slot: number): Button
 	local t = TILES[kind]
 	local k = ch / TILE.pill
 	local width, tileGap, side = tileSizes(kind)
 	local alone = smallTiles(kind)
 	-- What a kind does not give the wrench is GARAGE's.
-	local paintId = if t.fill[spec.id] then spec.id else "garage"
+	local paintId = if t.fill[spec.id] and not (spec.id == "store" and player:GetAttribute(PLAIN_ATTRIBUTE) == true) then spec.id else "garage"
+	local dusk = string.sub(kind, 1, 5) == "dusk_"
+	local lively = if dusk then LIVELY[choice(LIVELY_ATTRIBUTE, LIVELY_ORDER, LIVELY_DEFAULT)] else LIVELY.now
+	if lively ~= LIVELY.now then
+		paintId = "garage"
+	end
 	local edge = t.edge * k
-	local inset = math.ceil(edge)
+	-- A joined shape's cell has no ground of its own: a coloured one stands
+	-- inside it.
+	local cell = lively.fill ~= nil and SHAPES[shapeId()].panel == true
+	local inset = math.ceil(edge) + (if cell then 3 else 0)
 	local round = if kind == "disc" then side / 2 else t.radius * k
 	local radius = math.max(math.floor(round + 0.5) - inset, 1)
 	local b = Instance.new("TextButton")
@@ -1442,22 +2104,62 @@ local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), k
 	b.AutoButtonColor = false
 	b.Text = ""
 	b.BackgroundTransparency = 1
-	-- The button is taller than its tile by the gap, so two meet between.
-	local above = math.floor(tileGap / 2)
-	b.Size = UDim2.fromOffset(width + (if alone then TILE.reach else 0), side + tileGap)
-	local face = Kit.frame(b, "Face", Color3.new(1, 1, 1), t.alpha)
-	face.Position = UDim2.fromOffset(inset, above + inset)
+	-- The button is bigger than its tile by the gap, so two meet between.
+	local before = math.floor(tileGap / 2)
+	local col, line = cellAt(slot)
+	local reach = if alone and SHAPES[shapeId()].across == 1 then TILE.reach else 0
+	b.Size = UDim2.fromOffset(width + tileGap + reach, side + tileGap)
+	b.Position = UDim2.fromOffset(col * (width + tileGap), line * (side + tileGap))
+	b.ZIndex = 2
+	if lively.raised then
+		-- Inside its cell where the shape is one joined block.
+		local pad = if SHAPES[shapeId()].panel then math.round(3 * k) else 0
+		local raised = TileRaised.build(b, {
+			id = spec.id,
+			look = lively.raised,
+			red = player:GetAttribute(EXIT_RED_ATTRIBUTE) == true,
+			x = before + pad,
+			y = before + pad,
+			width = width - 2 * pad,
+			side = side - 2 * pad,
+			word = if alone then nil else spec.short or spec.label,
+			wordSize = math.max(8, math.floor(t.word * k + 0.5)),
+			wide = t.wide ~= nil,
+			glass = player:GetAttribute(GLASS_ATTRIBUTE) == true,
+		})
+		moveOnPress(b, spec.id, raised.icon)
+		b.Activated:Connect(fn)
+		b.Parent = parent
+		local function shade(_on: boolean, off: boolean, _lift: boolean)
+			raised.shade(off)
+		end
+		return { spec = spec, b = b, tone = shade, width = 0, aside = true, onScreen = true, icon = raised.icon }
+	end
+	local red = spec.id == "exit" and player:GetAttribute(EXIT_RED_ATTRIBUTE) == true
+	local baseAlpha = lively.alpha or (if cell then TILES.dusk_tint.alpha else (t.alphas and t.alphas[paintId]) or t.alpha)
+	if player:GetAttribute(GLASS_ATTRIBUTE) == true then
+		baseAlpha = math.max(baseAlpha, GLASS_ALPHA)
+	end
+	local face = Kit.frame(b, "Face", Color3.new(1, 1, 1), baseAlpha)
+	face.Position = UDim2.fromOffset(before + inset, before + inset)
 	face.Size = UDim2.fromOffset(width - 2 * inset, side - 2 * inset)
 	Kit.corner(face, radius)
 	local scheme = schemeOf(kind)
-	local fill = if scheme and kind == "painted" then scheme.fill[spec.id] else t.fill[paintId]
+	local isPaintedScheme = PAINTED_SCHEME_KINDS[kind] == true
+	local schemeId = if spec.id == "exit" then "customize" else spec.id
+	local fill = if red then EXIT_RED.fill elseif scheme and isPaintedScheme then scheme.fill[schemeId] else t.fill[paintId]
 	local paintOn = Instance.new("UIGradient")
 	paintOn.Color = ColorSequence.new(fill[1], fill[2])
 	paintOn.Rotation = t.turn[paintId] or t.turn.garage
+	if lively.fill and not red then
+		paintOn.Color = lively.fill[spec.id]
+		paintOn.Rotation = lively.turn or 90
+	end
 	paintOn.Parent = face
 	local rim: UIStroke? = nil
+	local baseRimAlpha = (t.rimAlphas and t.rimAlphas[paintId]) or t.rimAlpha or 0
 	if edge > 0 then
-		local st = Kit.stroke(face, Color3.new(1, 1, 1), edge, 0)
+		local st = Kit.stroke(face, Color3.new(1, 1, 1), edge, baseRimAlpha)
 		local rimOf = t.rim[paintId] or t.rim.garage
 		local rimPaint = Instance.new("UIGradient")
 		rimPaint.Color = ColorSequence.new(rimOf[1], rimOf[2])
@@ -1468,34 +2170,55 @@ local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), k
 	-- The dark foot: round where the tile's foot is, square where it meets
 	-- the paint (a second block over its own top corners; a frame does not
 	-- clip its children to its corners).
-	local band: { Frame } = {}
+	local band: { { frame: Frame, alpha: number } } = {}
 	if t.band > 0 and not alone then
-		local bh = math.max(math.floor(t.band * k + 0.5), 2 * radius + 1)
-		local foot = Kit.frame(face, "Foot", t.bandColor, 0)
-		foot.AnchorPoint = Vector2.new(0, 1)
-		foot.Position = UDim2.fromScale(0, 1)
-		foot.Size = UDim2.new(1, 0, 0, bh)
-		Kit.corner(foot, radius)
-		local top = Kit.frame(face, "FootTop", t.bandColor, 0)
-		top.AnchorPoint = Vector2.new(0, 1)
-		top.Position = UDim2.new(0, 0, 1, -(bh - radius - 1))
-		top.Size = UDim2.new(1, 0, 0, radius + 1)
-		band = { foot, top }
+		local ba = t.bandAlpha or 0
+		if ba > 0 then
+			-- Translucent band: clip inside a single rounded holder so the
+			-- top overlap does not double-darken.
+			local bh = math.max(math.floor(t.band * k + 0.5), 10)
+			local clip = Kit.frame(face, "FootClip")
+			clip.ClipsDescendants = true
+			clip.AnchorPoint = Vector2.new(0, 1)
+			clip.Position = UDim2.fromScale(0, 1)
+			clip.Size = UDim2.new(1, 0, 0, bh)
+			local foot = Kit.frame(clip, "Foot", t.bandColor, ba)
+			foot.AnchorPoint = Vector2.new(0, 1)
+			foot.Position = UDim2.fromScale(0, 1)
+			foot.Size = UDim2.new(1, 0, 0, math.max(bh + radius, 2 * radius + 1))
+			Kit.corner(foot, radius)
+			band = { { frame = foot, alpha = ba } }
+		else
+			local bh = math.max(math.floor(t.band * k + 0.5), 2 * radius + 1)
+			local foot = Kit.frame(face, "Foot", t.bandColor, 0)
+			foot.AnchorPoint = Vector2.new(0, 1)
+			foot.Position = UDim2.fromScale(0, 1)
+			foot.Size = UDim2.new(1, 0, 0, bh)
+			Kit.corner(foot, radius)
+			local top = Kit.frame(face, "FootTop", t.bandColor, 0)
+			top.AnchorPoint = Vector2.new(0, 1)
+			top.Position = UDim2.new(0, 0, 1, -(bh - radius - 1))
+			top.Size = UDim2.new(1, 0, 0, radius + 1)
+			band = { { frame = foot, alpha = 0 }, { frame = top, alpha = 0 } }
+		end
 	end
 	-- The line of the place's colour, inside the foot, clear of the corners.
-	local footColor = FOOT[spec.id]
-	if t.line and footColor then
+	local footColor = (t.barColors and t.barColors[spec.id]) or (if t.line then FOOT[spec.id] else nil)
+	if footColor then
 		local f = Kit.frame(face, "Line", footColor, 0)
 		f.AnchorPoint = Vector2.new(0.5, 1)
-		f.Position = UDim2.new(0.5, 0, 1, -math.floor(2 * k + 0.5))
-		f.Size = UDim2.new(1, -2 * (radius + 1), 0, GROUPED.foot)
-		table.insert(band, f)
+		f.Position = UDim2.new(0.5, 0, 1, -math.floor(3 * k + 0.5))
+		f.Size = UDim2.new(1, -math.floor(14 * k + 0.5), 0, GROUPED.foot)
+		Kit.corner(f, 1)
+		table.insert(band, { frame = f, alpha = 0 })
 	end
 	local share = PLACES[spec.id].size
-	local ink = (t.inks and t.inks[paintId]) or t.ink
+	local ink = if red then EXIT_RED.ink elseif lively.ink then lively.ink else (t.inks and t.inks[paintId]) or t.ink
+	local baseIconInk = if red then EXIT_RED.ink else (t.iconInks and t.iconInks[paintId]) or t.iconInk or ink
 	local wide = t.wide ~= nil
 	-- A wide tile's icon is a share of its height; a square's, of its side.
-	local size = if wide then math.floor(side * TILE.wideIcon * share / 0.6 + 0.5) else math.floor(side * share * (if alone then t.lone or TILE.lone else 1) + 0.5)
+	local iconMul = if alone then t.lone or TILE.lone else t.iconScale or 1
+	local size = if wide then math.floor(side * TILE.wideIcon * share / 0.6 + 0.5) else math.floor(math.min(width, side) * share * iconMul + 0.5)
 	local icon = placeIcon(face, spec.id, size)
 	if alone then
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -1508,11 +2231,45 @@ local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), k
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
 		icon.Position = UDim2.new(0.5, 0, 0, math.floor(side * (t.iconAt[spec.id] or t.iconAt.store) + 0.5) - inset)
 	end
-	icon.ImageColor3 = if scheme then (if kind == "painted" then scheme.ink else scheme.icon[spec.id]) else t.iconInk or ink
+	icon.ImageColor3 = if scheme and not red then (if isPaintedScheme then scheme.ink else scheme.icon[schemeId]) else baseIconInk
+	if lively.icon and not red then
+		icon.ImageColor3 = lively.icon[spec.id]
+	elseif lively.sky and not red then
+		local sky = Instance.new("UIGradient")
+		sky.Color = lively.sky
+		sky.Rotation = 90
+		sky.Parent = icon
+	end
 	icon.ZIndex = 2
+	-- Warm sunset indicator dot in STORE's top-right corner (dusk-gold variants).
+	local dotHalo: Frame? = nil
+	local dotCore: Frame? = nil
+	if t.storeDot and spec.id == "store" then
+		local ds = math.max(5, math.floor(5.5 * k + 0.5))
+		local hs = ds + 4
+		local pad = math.max(3, math.floor(4 * k + 0.5))
+		local halo = Kit.frame(face, "DotHalo", Color3.fromRGB(255, 146, 72), 0.55)
+		halo.AnchorPoint = Vector2.new(1, 0)
+		halo.Position = UDim2.new(1, -(pad - 2), 0, pad - 2)
+		halo.Size = UDim2.fromOffset(hs, hs)
+		halo.ZIndex = 3
+		Kit.corner(halo, math.ceil(hs / 2))
+		local core = Kit.frame(face, "Dot", Color3.fromRGB(255, 174, 96), 0)
+		core.AnchorPoint = Vector2.new(0.5, 0.5)
+		core.Position = UDim2.fromScale(0.5, 0.5)
+		core.Size = UDim2.fromOffset(ds, ds)
+		core.ZIndex = 4
+		Kit.corner(core, math.ceil(ds / 2))
+		core.Parent = halo
+		dotHalo = halo
+		dotCore = core
+	end
 	local label: TextLabel? = nil
 	if t.word > 0 and not alone then
-		local l = Make.text(face, "Label", spec.label, Theme.type.label, ink)
+		local wordText = if t.compact and spec.short then spec.short else spec.label
+		local style = if t.upright then Theme.type.small else Theme.type.label
+		local wordInk = if scheme and isPaintedScheme and t.band == 0 then scheme.ink else ink
+		local l = Make.text(face, "Label", wordText, style, wordInk)
 		l.TextSize = math.max(8, math.floor(t.word * k + 0.5))
 		l.TextTruncate = Enum.TextTruncate.None
 		l.ZIndex = 2
@@ -1532,24 +2289,31 @@ local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), k
 		label = l
 	end
 	pressable(b)
+	moveOnPress(b, spec.id, icon)
 	b.Activated:Connect(fn)
 	b.Parent = parent
 	-- A tile is up only with nothing over the game, so it is never lit; it
 	-- shades with the row (a sheet coming up).
 	local function tone(_on: boolean, off: boolean, _lift: boolean)
-		face.BackgroundTransparency = if off then 0.5 else t.alpha
+		face.BackgroundTransparency = if off then math.max(0.5, baseAlpha) else baseAlpha
 		if rim then
-			rim.Transparency = if off then 0.6 else 0
+			rim.Transparency = if off then 0.6 else baseRimAlpha
 		end
-		for _, f in band do
-			f.BackgroundTransparency = if off then 0.5 else 0
+		for _, item in band do
+			item.frame.BackgroundTransparency = if off then math.max(item.alpha, 0.55) else item.alpha
 		end
 		icon.ImageTransparency = if off then 0.45 else 0
+		if dotHalo then
+			dotHalo.BackgroundTransparency = if off then 0.8 else 0.55
+		end
+		if dotCore then
+			dotCore.BackgroundTransparency = if off then 0.6 else 0
+		end
 		if label then
 			label.TextTransparency = if off then 0.45 else 0
 		end
 	end
-	return { spec = spec, b = b, tone = tone, width = 0, aside = true, onScreen = true }
+	return { spec = spec, b = b, tone = tone, width = 0, aside = true, onScreen = true, icon = icon }
 end
 
 -- A small round graphite button: the gear (CLEAR UI's way back).
@@ -1604,12 +2368,16 @@ local function rebuild()
 	end
 	empty(col)
 	empty(wal)
+	panel = nil
 	walletWidth = 0
 	local fns: { [string]: () -> () } = {
 		store = a.store,
 		garage = a.garage,
 		customize = a.customize,
 		settings = a.settings,
+		clearui = function()
+			ClearUi.set(not ClearUi.on())
+		end,
 		exit = a.exit,
 		view = a.view,
 		style = a.style,
@@ -1617,11 +2385,25 @@ local function rebuild()
 	}
 	local look = rowLook()
 	local tiles = tileKind()
-	local list = columnList
-	if list and tiles then
-		-- The gap is in each button (tileTab).
-		list.Padding = UDim.new(0, 0)
+	local k = ch / TILE.pill
+	if col and tiles and SHAPES[shapeId()].panel then
+		local cell = tileSizes(tiles :: TileKind)
+		local inset = math.floor(PANEL.inset * k + 0.5)
+		local f = Kit.frame(col, "Panel", Color3.new(1, 1, 1), if player:GetAttribute(GLASS_ATTRIBUTE) == true then GLASS_ALPHA else PANEL.alpha)
+		Kit.corner(f, math.floor(PANEL.radius * k + 0.5))
+		Kit.gradient(f, PANEL.fill[1], PANEL.fill[2])
+		local pa = { frame = f, cell = cell, lines = {} :: { { frame: Frame, at: number, across: boolean } } }
+		for at = 1, 3 do
+			for _, across in { true, false } do
+				local l = Kit.frame(f, "Line", Theme.color.line, PANEL.line)
+				l.Position = if across then UDim2.fromOffset(inset, at * cell) else UDim2.fromOffset(at * cell, inset)
+				l.Size = if across then UDim2.new(1, -2 * inset, 0, 1) else UDim2.new(0, 1, 1, -2 * inset)
+				table.insert(pa.lines, { frame = l, at = at, across = across })
+			end
+		end
+		panel = pa
 	end
+	local slots = 0
 	if wal then
 		wal.Size = UDim2.fromOffset(0, h)
 	end
@@ -1637,8 +2419,9 @@ local function rebuild()
 			item = slantTab(wal, spec, i, fns[spec.id], true, WALLET_LOOK)
 			item.aside = true
 			walletWidth = item.width
-		elseif tiles ~= nil and col and place then
-			item = tileTab(col, spec, i, fns[spec.id], tiles :: TileKind)
+		elseif tiles ~= nil and col and (place or (spec.group == "exit" and exitInMenu())) then
+			item = tileTab(col, spec, i, fns[spec.id], tiles :: TileKind, slots)
+			slots += 1
 		elseif look.discs and not place then
 			item = discTab(r, spec, order, fns[spec.id])
 		else
@@ -1657,14 +2440,23 @@ local function rebuild()
 		if not tiles then
 			gapBefore("tool")
 		end
-		gapBefore("exit")
+		if not exitInMenu() then
+			gapBefore("exit")
+		end
 	end
-	-- The gear: the SETTINGS icon alone, shown with CLEAR UI on.
+	-- The gear + open-eye restore disc, shown while CLEAR UI is on.
 	local ge = smallDisc(r, "Gear", 90, a.settings)
 	local gi = iconOf(ge, SETTINGS_SPEC, math.floor(ge.Size.X.Offset * 0.56))
 	gi.AnchorPoint = Vector2.new(0.5, 0.5)
 	gi.Position = UDim2.fromScale(0.5, 0.5)
 	gear = ge
+	local ce = smallDisc(r, "RestoreUi", 91, function()
+		ClearUi.set(false)
+	end)
+	local ci = cellOf(ce, CLEAR_ICONS, 1, math.floor(ce.Size.X.Offset * 0.58))
+	ci.AnchorPoint = Vector2.new(0.5, 0.5)
+	ci.Position = UDim2.fromScale(0.5, 0.5)
+	clearBack = ce
 	paint()
 end
 
@@ -1743,30 +2535,9 @@ local function fit()
 			local _, between = tileSizes(kind :: TileKind)
 			tileGap = between
 		end
-		col.Position = UDim2.fromOffset(CHIP.x + TILE.right, columnTop - math.floor(tileGap / 2))
+		local half = math.floor(tileGap / 2)
+		col.Position = UDim2.fromOffset(CHIP.x + TILE.right - half, columnTop - half)
 	end
-	-- The ROW chip: there too, or beside the column when the tiles are up.
-	local cw, chh = math.floor(ch * CHIP.w + 0.5), math.floor(ch * CHIP.h + 0.5)
-	local kind = tileKind()
-	local aside = 0
-	if kind then
-		aside = TILE.right + (tileSizes(kind :: TileKind)) + TILE.reach + TILE.chipGap
-	end
-	-- COLOR stands under ROW.
-	local function lay(cp: TextButton?, nth: number)
-		if not cp then
-			return
-		end
-		cp.Size = UDim2.fromOffset(cw, chh)
-		cp.Position = UDim2.fromOffset(CHIP.x + aside, columnTop + nth * (chh + TILE.chipGap))
-		for _, d in cp:GetChildren() do
-			if d:IsA("TextLabel") then
-				d.TextSize = math.floor(ch * (if d.Name == "Label" then CHIP.label else CHIP.word) + 0.5)
-			end
-		end
-	end
-	lay(chip, 0)
-	lay(colorChip, 1)
 	rebuild()
 	refit()
 end
@@ -1780,8 +2551,18 @@ end
 
 -- True while the phone controls are up (HudLab.bindTouch / unbindTouch).
 function TopBar.setDriving(on: boolean)
+	local was = driving
 	driving = on
 	paint()
+	if on and not was and motionId() ~= "still" then
+		local nth = 0
+		for _, it in buttons do
+			if it.icon and it.spec.driving then
+				TileMoves.arrive(it.spec.id, it.icon, nth)
+				nth += 1
+			end
+		end
+	end
 	scheduleRefit()
 end
 
@@ -1834,9 +2615,8 @@ function TopBar.columnFoot(): number?
 		return nil
 	end
 	local _, gap, side = tileSizes(kind :: TileKind)
-	-- One less where STORE stands beside the cash; the wrench while driving.
-	local n = (if TopBar.look().wallet then 1 else 2) + (if driving then 1 else 0)
-	return g.AbsolutePosition.Y + columnTop + n * side + (n - 1) * gap
+	local _, rows = menuSize()
+	return g.AbsolutePosition.Y + columnTop + rows * side + (rows - 1) * gap
 end
 
 -- Room the row keeps clear before the cash, px (SunsetHud: the drift
@@ -1876,10 +2656,9 @@ function TopBar.start(a: Actions)
 	local sc = Instance.new("UIScale")
 	sc.Parent = r
 	rowScale = sc
-	-- The left column: a tile look's two places, one under the other.
+	-- The left menu: a tile look's places (SHAPES).
 	local col = Kit.frame(g, "Column")
 	col.AutomaticSize = Enum.AutomaticSize.XY
-	columnList = Kit.list(col, true, TILE.gap)
 	column = col
 	-- STORE's place beside the cash (a `wallet` look): its far end is placed.
 	local wal = Kit.frame(g, "Wallet")
@@ -1908,40 +2687,121 @@ function TopBar.start(a: Actions)
 		paint()
 		scheduleRefit()
 	end)
-	-- A chip that walks looks while the owner chooses between them (the car
-	-- menu's LAYOUT chip's kind), under Roblox's buttons while driving.
-	local function lookChip(name: string, title: string, onTap: () -> ()): (TextButton, TextLabel)
-		local cp = Instance.new("TextButton")
-		cp.Name = name
-		cp.AutoButtonColor = false
-		cp.BackgroundColor3 = Theme.color.block
-		cp.BackgroundTransparency = Theme.alpha.block
-		cp.BorderSizePixel = 0
-		cp.Text = ""
-		cp.Visible = false
-		Make.corner(cp, Theme.radius.sm)
-		Make.stroke(cp, Theme.color.line, Theme.stroke.hair, 0.2)
-		local cpLabel = Make.text(cp, "Label", title, Theme.type.label, Theme.color.textDim)
-		cpLabel.Size = UDim2.new(1, 0, 0.42, 0)
-		cpLabel.Position = UDim2.fromScale(0, 0.1)
-		cpLabel.TextXAlignment = Enum.TextXAlignment.Center
-		local cpWord = Make.text(cp, "Word", "", Theme.type.title)
-		cpWord.Size = UDim2.new(1, 0, 0.5, 0)
-		cpWord.Position = UDim2.fromScale(0, 0.44)
-		cpWord.TextXAlignment = Enum.TextXAlignment.Center
-		cp.Activated:Connect(onTap)
-		cp.Parent = g
-		return cp, cpWord
+	-- A button that sets an attribute to one of its ids.
+	local function pick(attribute: string, order: { string }, default: string): { TopBarSwitch.Choice }
+		local list: { TopBarSwitch.Choice } = {}
+		for _, id in order do
+			table.insert(list, {
+				word = function()
+					return string.upper(id)
+				end,
+				press = function()
+					player:SetAttribute(attribute, id)
+				end,
+				on = function()
+					return choice(attribute, order, default) == id
+				end,
+			})
+		end
+		return list
 	end
-	-- ROW: the row's looks (the left column's).
-	chip, chipWord = lookChip("RowLook", "ROW", function()
-		player:SetAttribute(LOOK_ATTRIBUTE, WALK[walkIndex() % #WALK + 1])
+	local function toggle(word: string, attribute: string): TopBarSwitch.Choice
+		local function on(): boolean
+			return player:GetAttribute(attribute) == true
+		end
+		return {
+			word = function()
+				return word
+			end,
+			press = function()
+				player:SetAttribute(attribute, if on() then nil else true)
+			end,
+			on = on,
+			wide = 1.5,
+		}
+	end
+	-- A row's three buttons that step through a list: <, where it is, >.
+	-- `at`: where, from 1; `lit`: whether the list is what is in use.
+	local function stepper(names: { string }, at: () -> number, set: (i: number) -> (), lit: () -> boolean): (TopBarSwitch.Choice, TopBarSwitch.Choice, TopBarSwitch.Choice)
+		local function button(word: () -> string, by: number, on: () -> boolean, wide: number): TopBarSwitch.Choice
+			return {
+				word = word,
+				press = function()
+					set((at() - 1 + by) % #names + 1)
+				end,
+				on = on,
+				wide = wide,
+			}
+		end
+		local function arrow(word: string, by: number): TopBarSwitch.Choice
+			return button(function()
+				return word
+			end, by, function()
+				return false
+			end, 0.7)
+		end
+		return arrow("<", -1), button(function()
+			return names[at()]
+		end, 0, lit, 1.5), arrow(">", 1)
+	end
+	-- LINE's five, then GRID's.
+	local shapes = { "line", "line_icons", "rail", "across", "strip", "grid", "side", "small", "big", "wide" }
+	local back, named, on = stepper({ "LINE", "ICONS", "BAR", "ACROSS", "STRIP", "GRID", "SIDE", "SMALL", "BIG", "WIDE" }, function()
+		return table.find(shapes, shapeId()) or 1
+	end, function(i: number)
+		player:SetAttribute(SHAPE_ATTRIBUTE, shapes[i])
+	end, function()
+		return true
 	end)
-	-- COLOR: the colour schemes (SCHEMES), the look's own first.
-	colorChip, colorWord = lookChip("ColorLook", "COLOR", function()
-		local after = SCHEMES[schemeIndex()]
-		player:SetAttribute(COLORS_ATTRIBUTE, if after then after.id else nil)
+	-- The flat tiles' colours, the last one seen kept while a raised look is on.
+	local flats: { string } = {}
+	for _, id in LIVELY_FLAT do
+		table.insert(flats, string.upper(id))
+	end
+	local lastFlat = 1
+	local function flatAt(): number?
+		return table.find(LIVELY_FLAT, choice(LIVELY_ATTRIBUTE, LIVELY_ORDER, LIVELY_DEFAULT))
+	end
+	local flatBack, flatNamed, flatOn = stepper(flats, function()
+		lastFlat = flatAt() or lastFlat
+		return lastFlat
+	end, function(i: number)
+		player:SetAttribute(LIVELY_ATTRIBUTE, LIVELY_FLAT[i])
+	end, function()
+		return flatAt() ~= nil
 	end)
+	local looks = pick(LIVELY_ATTRIBUTE, LIVELY_ORDER, LIVELY_DEFAULT)
+	looks[1].wide, looks[2].wide = 1.4, 1.4
+	local watched = { SHAPE_ATTRIBUTE, EXIT_ATTRIBUTE, EXIT_RED_ATTRIBUTE, GLASS_ATTRIBUTE, PLAIN_ATTRIBUTE, LIVELY_ATTRIBUTE }
+	switch = TopBarSwitch.build(g, {
+		{ looks[1], looks[2], flatBack, flatNamed, flatOn },
+		pick(MOTION_ATTRIBUTE, MOTION_ORDER, MOTION_DEFAULT),
+		{ back, named, on, toggle("RED EXIT", EXIT_RED_ATTRIBUTE), toggle("GLASS", GLASS_ATTRIBUTE) },
+	}, { SHAPE_ATTRIBUTE, EXIT_RED_ATTRIBUTE, GLASS_ATTRIBUTE, LIVELY_ATTRIBUTE, MOTION_ATTRIBUTE })
+	for _, name in watched do
+		player:GetAttributeChangedSignal(name):Connect(fit)
+	end
+	-- "alive": the next tile that is up makes its move.
+	task.spawn(function()
+		local nth = 0
+		while true do
+			task.wait(ALIVE_EVERY)
+			if motionId() == "alive" and g.Enabled and TileMoves.still() then
+				local live: { Button } = {}
+				for _, it in buttons do
+					if it.icon and it.b.Visible then
+						table.insert(live, it)
+					end
+				end
+				if #live > 0 then
+					nth = nth % #live + 1
+					local it = live[nth]
+					TileMoves.play(it.spec.id, it.icon :: ImageLabel)
+				end
+			end
+		end
+	end)
+	player:GetAttributeChangedSignal("HudScoreHideSwitch"):Connect(paint)
 	player:GetAttributeChangedSignal(COLORS_ATTRIBUTE):Connect(fit)
 	player:GetAttributeChangedSignal(LOOK_ATTRIBUTE):Connect(fit)
 	player:GetAttributeChangedSignal(WORDS_ATTRIBUTE):Connect(fit)

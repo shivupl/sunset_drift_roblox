@@ -65,6 +65,12 @@ function Sound.play(kind: string)
 	if not s or not def or failed[s.SoundId] or def.volume <= 0 then
 		return
 	end
+	local pref = game:GetService("Players").LocalPlayer:GetAttribute("AudioUi")
+	local mult = if type(pref) == "number" then math.clamp(pref, 0, 1) else 1
+	if def.volume * mult <= 0 then
+		return
+	end
+	s.Volume = def.volume * mult
 	s.PlaybackSpeed = 1 + rng:NextNumber(-def.pitch, def.pitch)
 	s.TimePosition = 0
 	s:Play()
