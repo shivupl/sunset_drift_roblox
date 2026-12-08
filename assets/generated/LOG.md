@@ -117,8 +117,7 @@ into `ui/store/final/`, and uploaded through Studio. The ids are in `src/client/
 | ui/hud/dials/bar.png | rbxassetid://130644342996700 | the half-dials: a bar, for BARS and BLADE (drawn by tools/concepts/half_dials.py) |
 | ui/hud/dials/dart.png | rbxassetid://103362022692026 | the half-dials: the pointer, for RING and ARCH (drawn by tools/concepts/half_dials.py) |
 | ui/toprow/final/exit_icons.png | rbxassetid://99863629109786 | EXIT's three icons: MDI exit-run (Apache 2.0), Tabler door-exit, Phosphor sign-out (MIT) |
-| ui/toprow/final/raised_faces.png | rbxassetid://131848086532105 | the left menu's raised buttons: the faces (raised, fade, red exit) and the white icons; tools/concepts/raised_tiles.py, drawn by src/raised_sheet.html |
-| ui/toprow/final/raised_bodies.png | rbxassetid://101149040577674 | their lips with the shadow, and the icons' shadows |
+| ui/toprow/final/raised_tiles.png | rbxassetid://123188611438397 | the left menu's raised buttons, white for TilePaint to colour: lip, shadow, face, shine, the icons and their shadows (drawn by tools/concepts/raised_tiles.py) |
 
 ## The owner's picks (2026-11-12), kept in `ui/picks/`
 

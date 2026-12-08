@@ -1,59 +1,73 @@
-"""The left menu's raised buttons: raised_faces.png (the faces, the white
-icons) and raised_bodies.png (the lips with their shadow, the icons' shadows).
+"""The left menu's raised buttons (src/client/TileRaised.luau):
+raised_tiles.png, white for the game to colour, 256 px cells, 4 across.
 
-    python3 tools/concepts/raised_tiles.py <folder>
+    python3 tools/concepts/raised_tiles.py
 
-<folder> holds raw_faces.png and raw_bodies.png, 1024 px captures with a clear
-ground of src/raised_sheet.html#faces and #bodies (the concept page's own
-drawing code); the finished sheets do as well when only the icons change. The
-icons are the flat tiles' own, from place_icons.png and exit_icons.png.
+Row 0: the lip, its shadow on the ground, the face, the shine on its edge.
+Row 1: the icons, the flat tiles' own. Row 2: their shadows. The shapes are
+the concept page's ("Hajwala Menu Icons", its Raised), in its units: a button
+is 120, a cell 160 round it.
 
 A shadow is never in one picture with the white it falls from: Roblox mixes
 the two at the edge when it scales down, which drew a grey line round the
 icons (2026-12-08)."""
-import os, sys
+import math, os
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 FINAL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/generated/ui/toprow/final")
-FOLDER = sys.argv[1]
-UNIT = 1.6  # px to the drawing's unit
-# Each icon's sheet, its cell there and its longest side in the drawing's units.
+CELL, UNIT, LEFT, TOP, FINE = 256, 1.6, 20, 16, 4
+ROUND = 12 * (2.2 / 12) ** 0.57  # how square the corners are
+DARK = (10, 5, 16)
+LIP, FACE, EDGE = (2, 8, 116, 112), (2, 1, 116, 108), (4, 3, 112, 104)
+DROP = {"down": 3.5, "blur": 3, "alpha": 0.6}
+CAST = {"down": 1, "blur": 0.6, "alpha": 0.55}  # an icon's
+# Each icon's sheet, its cell there and its longest side in units.
 ICONS = (("place", 0, 58), ("place", 1, 58 * 1.1), ("place", 2, 58 * 0.98), ("exit", 2, 58 * 0.92))
-SHADOW = {"down": 1, "blur": 0.6, "alpha": 0.55, "color": (10, 5, 16)}
 
 
-def icon_row(kind):
-    row = Image.new("L", (1024, 256))
-    for i, (sheet, cell, size) in enumerate(ICONS):
-        drawn = Image.open(f"{FINAL}/{sheet}_icons.png").convert("RGBA").getchannel("A").crop((cell * 256, 0, cell * 256 + 256, 256))
-        drawn = drawn.crop(drawn.getbbox())
-        k = size * UNIT / max(drawn.size)
-        drawn = drawn.resize((round(drawn.width * k), round(drawn.height * k)), Image.LANCZOS)
-        a = Image.new("L", (256, 256))
-        a.paste(drawn, ((256 - drawn.width) // 2, (256 - drawn.height) // 2))
-        if kind == "bodies":
-            down = Image.new("L", a.size)
-            down.paste(a, (0, round(SHADOW["down"] * UNIT)))
-            a = down.filter(ImageFilter.GaussianBlur(SHADOW["blur"] * UNIT)).point(lambda v: v * SHADOW["alpha"])
-        row.paste(a, (i * 256, 0))
-    return np.array(row)
+def soft_square(x, y, w, h):
+    """A soft-cornered square's coverage, 0 to 1."""
+    points = []
+    for i in range(360):
+        a = math.radians(i)
+        px, py = (math.copysign(abs(v) ** (2 / ROUND), v) for v in (math.cos(a), math.sin(a)))
+        points.append(((x + w / 2 * (1 + px) + LEFT) * UNIT * FINE, (y + h / 2 * (1 + py) + TOP) * UNIT * FINE))
+    im = Image.new("L", (CELL * FINE, CELL * FINE))
+    ImageDraw.Draw(im).polygon(points, fill=255)
+    return np.array(im.resize((CELL, CELL), Image.BOX)) / 255
 
 
-for kind in ("faces", "bodies"):
-    a = np.array(Image.open(f"{FOLDER}/raw_{kind}.png").convert("RGBA")).astype(float)
-    rgb, alpha = a[..., :3].copy(), a[..., 3].copy()
-    alpha[768:] = icon_row(kind)
-    rgb[768:] = 255 if kind == "faces" else SHADOW["color"]
-    known = alpha > 0
-    known[768:] = True
-    for _ in range(12):  # colour carried out past the edge, so scaling leaves no fringe
-        total, n = np.zeros_like(rgb), np.zeros(alpha.shape)
-        for shift in ((0, 1), (0, -1), (1, 0), (-1, 0)):
-            m = np.roll(known, shift, (0, 1))
-            total += np.roll(rgb, shift, (0, 1)) * m[..., None]
-            n += m
-        fill = ~known & (n > 0)
-        rgb[fill] = total[fill] / n[fill][:, None]
-        known |= fill
-    Image.fromarray(np.dstack([rgb, alpha]).round().astype("uint8"), "RGBA").save(f"{FINAL}/raised_{kind}.png")
+def shadow(a, s):
+    down = np.array(Image.fromarray((a * 255).astype("uint8")).transform((CELL, CELL), Image.AFFINE, (1, 0, 0, 0, 1, -s["down"] * UNIT), Image.BILINEAR).filter(ImageFilter.GaussianBlur(s["blur"] * UNIT)))
+    return down / 255 * s["alpha"]
+
+
+def icon(sheet, cell, size):
+    drawn = Image.open(f"{FINAL}/{sheet}_icons.png").convert("RGBA").getchannel("A").crop((cell * 256, 0, cell * 256 + 256, 256))
+    drawn = drawn.crop(drawn.getbbox())
+    k = size * UNIT / max(drawn.size)
+    drawn = drawn.resize((round(drawn.width * k), round(drawn.height * k)), Image.LANCZOS)
+    a = Image.new("L", (CELL, CELL))
+    a.paste(drawn, ((CELL - drawn.width) // 2, (CELL - drawn.height) // 2))
+    return np.array(a) / 255
+
+
+lip, face = soft_square(*LIP), soft_square(*FACE)
+x, y, w, h = EDGE
+ring = soft_square(x - 1.5, y - 1.5, w + 3, h + 3) - soft_square(x + 1.5, y + 1.5, w - 3, h - 3)
+t = ((np.arange(CELL) + 0.5) / UNIT - TOP - y) / h
+shine = ring * np.interp(t, (0, 0.5, 1), (0.55, 0.06, 0))[:, None]
+# What the face covers is left out, so a see-through one (GLASS) shows the road.
+open_ = 1 - face
+white = [icon(*i) for i in ICONS]
+rows = (
+    (lip * open_, shadow(lip, DROP) * (1 - lip) * open_, face, shine),
+    white,
+    [shadow(a, CAST) for a in white],
+)
+alpha = np.vstack([np.hstack(r) for r in rows])
+rgb = np.full((*alpha.shape, 3), 255.0)
+rgb[:CELL, CELL : 2 * CELL] = DARK
+rgb[2 * CELL :] = DARK
+Image.fromarray(np.dstack([rgb, np.clip(alpha, 0, 1) * 255]).round().astype("uint8"), "RGBA").save(f"{FINAL}/raised_tiles.png")

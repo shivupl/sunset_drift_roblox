@@ -3075,10 +3075,20 @@ variations. change the icons also etc".
   along with current options - sunset fade and raised": `TileLively` fade (the
   default) and raised, drawn by `TileRaised`: a soft square with a lip under
   it, whose face goes down onto the lip under a finger. They take every shape,
-  GLASS and RED EXIT; the switch's first row is FADE, RAISED and the six flat
-  colours stepped through. The art is `tools/concepts/raised_tiles.py`'s, a
+  GLASS and RED EXIT. The art is `tools/concepts/raised_tiles.py`'s, a
   shadow always its own picture: with the white icon in one, Roblox drew a
   grey line round it.
+  Then "add the ability for me to chose colors for even the new variants (raised
+  etc) and also arrows to actually move the layout as a whole": the art is one
+  white sheet the game colours (`TilePaint`), from 13 palettes (`TilePalette`)
+  or a colour for each button (`TileColor_store` / `_garage` / `_customize` /
+  `_exit`), with the icons' ink `TileInk` auto / white / dark / gold. The flat
+  ink, warm, rise and bright take the colours too; now and sunset have none.
+  `TileNudge` (a Vector2, px) moves the whole menu, kept on the screen; EXIT as
+  a disc on the row stays there. The switch is tabs now: LOOK, COLOR (palette,
+  ICONS, which button, 32 swatches) and LAYOUT (shape, RED EXIT, GLASS, the
+  arrows: 3 px a tap, held they go on). In Studio each change is printed as a
+  `[Menu]` line, since attributes go when Play stops.
 - **Three designs picked to try (the same day): "ok implement these ones in
   game", B25, B26 and B11.** The ROW chip walks only these: `tile_painted`
   (the default: 36 px squares, 10 round, 6 apart, the sunset paint, no edge,
