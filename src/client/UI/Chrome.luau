@@ -93,8 +93,11 @@ export type TitleProps = {
 	size: number?,
 	arabic: boolean?,
 	-- The block as it was until 2026-12-08: crisp corners, larger words, its
-	-- Arabic. The store's, which stands against its own crisp tabs.
+	-- Arabic.
 	crisp: boolean?,
+	-- Raised, solid over a darker lip, its ‹ as light as its word (the
+	-- store's, beside its raised tabs).
+	raised: boolean?,
 	rtl: boolean,
 	onBack: () -> (),
 }
@@ -120,7 +123,12 @@ function Chrome.title(parent: Instance?, props: TitleProps): ImageButton
 	block.ImageColor3 = Theme.color.block
 	block.ImageTransparency = Theme.alpha.block
 	Make.solid(block)
-	Make.sheen(block)
+	if props.raised then
+		block.ImageTransparency = 1
+		Make.raise(block, h, Theme.color.block, Theme.color.lip)
+	else
+		Make.sheen(block)
+	end
 
 	local row = Make.frame(block, "Row")
 	local list = Make.list(row, false, 6, rtl)
@@ -138,8 +146,12 @@ function Chrome.title(parent: Instance?, props: TitleProps): ImageButton
 		row.AutomaticSize = Enum.AutomaticSize.X
 		row.Size = UDim2.fromOffset(0, h)
 	end
-	local back = Make.text(row, "Back", if rtl then "›" else "‹", Theme.type.hero, Theme.color.textDim)
+	local back = Make.text(row, "Back", if rtl then "›" else "‹", Theme.type.hero, if props.raised then Theme.color.text else Theme.color.textDim)
 	back.TextSize = math.floor(h * (if props.size then props.size * 1.1 else TITLE.back))
+	if props.raised then
+		-- (The face has no heavier ‹: an outline of its own colour thickens it.)
+		Make.stroke(back, Theme.color.text, 0.6).ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	end
 	-- The list's gap is taken back, so the words start at `titleX`.
 	back.Size = UDim2.fromOffset(backW - 6, h)
 	back.TextXAlignment = Enum.TextXAlignment.Center
@@ -165,7 +177,7 @@ function Chrome.title(parent: Instance?, props: TitleProps): ImageButton
 
 	block.Activated:Connect(props.onBack)
 	Hover.watch(block, function(over: boolean)
-		back.TextColor3 = if over then Theme.color.text else Theme.color.textDim
+		back.TextColor3 = if over or props.raised then Theme.color.text else Theme.color.textDim
 	end)
 	block.Parent = parent
 	return block

@@ -33,6 +33,9 @@ export type Props = {
 	slant: boolean?,
 	-- Those blocks with rounder corners (Make.shape).
 	round: boolean?,
+	-- Those blocks raised, solid over a darker lip, every tab's word light
+	-- (Make.raise: the store's).
+	raised: boolean?,
 	-- Slanted tabs only, each tab's in turn (the top row's looks of
 	-- 2026-11-22, TopBar.tabColors): a line of colour along each block's
 	-- foot, or each block painted with its two colours (the picked tab is
@@ -53,7 +56,12 @@ function TabBar.new(parent: Instance?, props: Props): Bar
 	local root = Make.frame(parent, "TabBar")
 	local slant = props.slant == true and not props.vertical
 	local thumb: GuiObject
-	if slant then
+	if slant and props.raised then
+		local t = Make.frame(root, "Thumb")
+		t.ZIndex = 2
+		Make.raise(t, props.height, Theme.color.text, Theme.raised.light.lip)
+		thumb = t
+	elseif slant then
 		thumb = Make.slant(root, "Thumb", props.height, Theme.color.text, 0, props.round)
 		-- Over the tabs' own blocks, under their words.
 		thumb.ZIndex = 2
@@ -72,7 +80,7 @@ function TabBar.new(parent: Instance?, props: Props): Bar
 		bar.Size = UDim2.new(0, 4, 1, 0)
 	end
 
-	type Row = { id: string, button: TextButton, label: TextLabel, sub: TextLabel?, back: ImageLabel?, foot: Frame?, washed: boolean }
+	type Row = { id: string, button: TextButton, label: TextLabel, sub: TextLabel?, back: GuiObject?, foot: Frame?, washed: boolean }
 	local rows: { Row } = {}
 	local picked: string? = nil
 
@@ -136,7 +144,7 @@ function TabBar.new(parent: Instance?, props: Props): Bar
 			b.Size = UDim2.fromOffset(props.width, props.height)
 			b.ZIndex = if slant then 3 else 2
 			b.Parent = root
-			local back: ImageLabel? = nil
+			local back: GuiObject? = nil
 			local foot: Frame? = nil
 			local wash = if slant and props.washes then props.washes[(i - 1) % #props.washes + 1] else nil
 			if slant and wash then
@@ -150,6 +158,11 @@ function TabBar.new(parent: Instance?, props: Props): Bar
 				local g = Instance.new("UIGradient")
 				g.Color = ColorSequence.new(wash[1], wash[2])
 				g.Parent = k
+				back = k
+			elseif slant and props.raised then
+				local k = Make.frame(root, "Back_" .. t.id)
+				k.Size = UDim2.fromOffset(props.width, props.height)
+				Make.raise(k, props.height, Theme.color.block, Theme.color.lip)
 				back = k
 			elseif slant then
 				local k = Make.slant(root, "Back_" .. t.id, props.height, Theme.color.block, Theme.alpha.block, props.round)
@@ -195,7 +208,7 @@ function TabBar.new(parent: Instance?, props: Props): Bar
 					cap.Parent = label
 				end
 			end
-			local row: Row = { id = t.id, button = b, label = label, sub = sub, back = back, foot = foot, washed = wash ~= nil }
+			local row: Row = { id = t.id, button = b, label = label, sub = sub, back = back, foot = foot, washed = wash ~= nil or props.raised == true }
 			table.insert(rows, row)
 			b.Activated:Connect(function()
 				Sound.play("tab")

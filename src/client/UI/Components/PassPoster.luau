@@ -3,8 +3,10 @@
 -- store9/passes_h_breakout: "liks this but animate the purple smoke/car when
 -- u click a little"). A parallelogram leaning as the store's banner does, a
 -- gold outline round it; its painting across its top, the pass's name large
--- over the painting's foot; what it gives, a line each with an icon; its
--- price; and, on the picked card, BUY along its foot. Things in the painting
+-- over the painting's foot; what it gives, a line each with an icon; and
+-- BUY with its price along its foot, on every card (the owner's pick of
+-- 2026-12-08, "A, cleaned up"; until then the picked card's alone, the
+-- other standing back with its price). Things in the painting
 -- can be layers of their own (2x CASH: its car and two clouds of tyre smoke,
 -- all inside the card). Nothing on it moves. Like ItemCard it does not
 -- listen for taps itself: the screen that owns it tracks the finger
@@ -18,7 +20,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
 local UI = script.Parent.Parent
 local Make = require(UI:WaitForChild("Make"))
-local Motion = require(UI:WaitForChild("Motion"))
 local Button = require(script.Parent:WaitForChild("Button"))
 
 local PassPoster = {}
@@ -44,7 +45,6 @@ export type Props = {
 	-- The card's box: `width` is `height * PassPoster.ASPECT`.
 	width: number,
 	height: number,
-	label: string,
 	title: string,
 	scene: string,
 	layers: { Layer }?,
@@ -55,8 +55,6 @@ export type Props = {
 }
 export type State = {
 	picked: boolean,
-	-- The price, or what it is to you.
-	word: string,
 	owned: boolean,
 	-- BUY's words.
 	buy: string,
@@ -80,31 +78,20 @@ local K = {
 	titleFoot = 0.56,
 	titleSize = 0.16,
 	inset = 0.062,
-	labelSize = 0.05,
-	labelGap = 0.02, -- of the width, from the name to PASS
 	-- What it gives: the first line's middle, the lines' pitch and size.
-	lineY = 0.638,
-	linePitch = 0.069,
-	lineSize = 0.047,
-	-- A card with more lines than `priceRoom` (VIP's four) has its name
-	-- higher and its lines closer, so that picked, BUY fits under them on a
-	-- phone, where BUY is a finger high (0.16 of the card, the concept's
-	-- 0.13): the concept shows BUY on the one-line card only.
-	many = { titleFoot = 0.515, lineY = 0.585, linePitch = 0.054 },
-	-- The price: its middle at the card's foot, or over BUY on the picked
-	-- card when its lines leave room (`priceRoom`: this many lines at most).
-	priceFoot = 0.925,
-	priceSize = 0.078,
-	priceRoom = 2,
+	lineY = 0.65,
+	linePitch = 0.077,
+	lineSize = 0.058,
+	-- A card with more lines than `few` (VIP's four) has its name and its
+	-- lines higher, so that BUY, a finger high on a phone, fits under them.
+	few = 2,
+	many = { titleFoot = 0.475, titleSize = 0.125, lineY = 0.54, linePitch = 0.07 },
 	-- BUY: this far inside the card's sides (of the width) and above its
-	-- foot, and the gap the price keeps over it.
-	buyInset = 0.04,
+	-- foot.
+	buyInset = 0.035,
 	buyFoot = 0.045,
-	buyGap = 0.022,
 	buyWord = 0.5,
-	-- A card not picked stands back: this size, its outline this far from
-	-- gold toward the hairline.
-	back = 0.95,
+	-- A card not picked: its outline this far from gold toward the hairline.
 	dim = 0.5,
 }
 
@@ -123,19 +110,17 @@ function PassPoster.new(parent: Instance?, props: Props): Card
 		return math.floor(h * share + 0.5)
 	end
 	local inset = math.floor(w * K.inset + 0.5)
-	local many = #props.lines > K.priceRoom
+	local many = #props.lines > K.few
 	local titleFoot = if many then K.many.titleFoot else K.titleFoot
 	local lineY = if many then K.many.lineY else K.lineY
-	local linePitch = if many then K.many.linePitch else K.linePitch
 	-- What a row across the card has to write in.
 	local room = w - lean - 2 * inset
 
-	-- (Placed by its middle: a card not picked stands back about it.)
+	-- (Placed by its middle.)
 	local root = Make.frame(parent, "PassPoster")
 	root.AnchorPoint = Vector2.new(0.5, 0.5)
 	root.Size = UDim2.fromOffset(w, h)
 	Make.solid(root)
-	local scale = Make.scale(root)
 
 	local function whole(name: string, image: string, color: Color3?, transparency: number?): ImageLabel
 		local i = Make.image(root, name, image, color, transparency)
@@ -171,31 +156,15 @@ function PassPoster.new(parent: Instance?, props: Props): Card
 		end
 	end
 
-	-- The name over the painting's foot, PASS small beside it.
-	local titleSize = math.min(px(K.titleSize), math.floor(room * 0.78 / (math.max(#props.title, 1) * EM)))
-	local head = Make.frame(root, "Head")
-	head.AnchorPoint = Vector2.new(0, 1)
-	head.AutomaticSize = Enum.AutomaticSize.X
-	head.Position = UDim2.fromOffset(math.floor(leftAt(h * titleFoot)) + inset, px(titleFoot))
-	head.Size = UDim2.fromOffset(0, titleSize)
-	local row = Make.list(head, false, math.floor(w * K.labelGap + 0.5))
-	row.VerticalAlignment = Enum.VerticalAlignment.Bottom
-	local title = Make.text(head, "Title", props.title, Theme.type.hero)
-	title.LayoutOrder = 1
+	-- The name over the painting's foot.
+	local titleSize = math.min(px(if many then K.many.titleSize else K.titleSize), math.floor(room * 0.78 / (math.max(#props.title, 1) * EM)))
+	local title = Make.text(root, "Title", props.title, Theme.type.hero)
 	title.TextSize = titleSize
+	title.AnchorPoint = Vector2.new(0, 1)
 	title.AutomaticSize = Enum.AutomaticSize.X
+	title.Position = UDim2.fromOffset(math.floor(leftAt(h * titleFoot)) + inset, px(titleFoot))
 	title.Size = UDim2.fromOffset(0, titleSize)
 	title.TextTruncate = Enum.TextTruncate.None
-	local labelSize = math.max(10, px(K.labelSize))
-	local label = Make.text(head, "Label", props.label, Theme.type.label, Theme.color.textDim)
-	label.LayoutOrder = 2
-	label.TextSize = labelSize
-	label.AutomaticSize = Enum.AutomaticSize.X
-	-- (Its letters' feet on the name's: a smaller face sits higher in a box
-	-- of the name's height.)
-	label.Size = UDim2.fromOffset(0, labelSize + math.floor(titleSize * 0.12))
-	label.TextYAlignment = Enum.TextYAlignment.Top
-	label.TextTruncate = Enum.TextTruncate.None
 
 	-- What it gives. Every line the same size: the concept's, or what the
 	-- longest line fits at.
@@ -205,7 +174,7 @@ function PassPoster.new(parent: Instance?, props: Props): Card
 	end
 	local lineSize = px(K.lineSize)
 	lineSize = math.max(9, math.min(lineSize, math.floor((room - lineSize * 1.5) / (longest * EM))))
-	local pitch = px(linePitch)
+	local pitch = px(if many then K.many.linePitch else K.linePitch)
 	for i, line in props.lines do
 		local y = px(lineY) + (i - 1) * pitch
 		local at = Make.frame(root, `Line{i}`)
@@ -224,45 +193,31 @@ function PassPoster.new(parent: Instance?, props: Props): Card
 		words.Size = UDim2.new(1, -(lineSize + gap), 1, 0)
 	end
 
-	-- BUY along the foot, its sides parallel to the card's.
+	-- BUY along the foot: the raised block every menu's action is, clear of
+	-- the card's slanted sides at its top left and its foot right.
 	local buyH = props.buyHeight
 	local buyTop = h - px(K.buyFoot) - buyH
 	local buyInset = math.floor(w * K.buyInset + 0.5)
-	-- (Its box also holds its own lean: without it BUY stood that much
-	-- nearer the card's left side than its right, 13 px against 18 on the
-	-- emulated phone.)
-	local buyW = math.floor(w - lean - 2 * buyInset + Make.bannerLean(buyH))
+	local buyX = math.ceil(leftAt(buyTop)) + buyInset
+	local buyW = math.floor(w - lean * (buyTop + buyH) / h) - buyInset - buyX
 	local buy = Button.new(root, {
 		text = "",
 		kind = "primary",
 		width = buyW,
 		height = buyH,
 		style = { font = Theme.type.button.font, size = math.floor(buyH * K.buyWord) },
-		banner = true,
+		straight = true,
+		raised = true,
+		fade = true,
 		sound = "",
 		onActivated = props.onBuy,
 	})
 	buy.root.Name = "Buy"
-	-- (Its box's left is its foot's: the card's side at BUY's foot.)
-	buy.root.Position = UDim2.fromOffset(math.ceil(leftAt(buyTop + buyH)) + buyInset, buyTop)
-
-	local priceSize = px(K.priceSize)
-	local price = Make.text(root, "Price", "", Theme.type.numberBig, Theme.color.gold)
-	price.TextSize = priceSize
-	price.AnchorPoint = Vector2.new(0.5, 0.5)
-	price.Size = UDim2.fromOffset(w - lean, priceSize + 4)
-	price.TextXAlignment = Enum.TextXAlignment.Center
-	-- The price's middle over BUY, where the lines leave it room.
-	local overBuy = buyTop - px(K.buyGap) - priceSize / 2
-	local fits = not many
-	local function priceAt(y: number)
-		price.Position = UDim2.fromOffset(math.floor(leftAt(y) + (w - lean) / 2), math.floor(y))
-	end
+	buy.root.Position = UDim2.fromOffset(buyX, buyTop)
 
 	-- A keyboard's focus rings the card in the light.
 	local focused = false
 	local last: State? = nil
-	local stood: boolean? = nil
 	local function paint()
 		local st = last
 		if not st then
@@ -271,26 +226,9 @@ function PassPoster.new(parent: Instance?, props: Props): Card
 		edge.ImageColor3 = if focused then Theme.color.text
 			elseif st.picked then Theme.color.gold
 			else Theme.color.gold:Lerp(Theme.color.line, K.dim)
-		buy.root.Visible = st.picked
 		buy.setKind(if st.owned then "secondary" else "primary")
 		buy.setEnabled(not st.owned)
 		buy.setText(st.buy)
-		-- Picked, BUY says the price; the price itself stays only where
-		-- there is room over it.
-		price.Visible = not st.picked or fits
-		priceAt(if st.picked then overBuy else h * K.priceFoot)
-		price.Text = if st.owned then `✓ {st.word}` else st.word
-		price.TextColor3 = if st.owned then Theme.color.owned else Theme.color.gold
-		-- The picked card stands forward.
-		if stood ~= st.picked then
-			local to = if st.picked then 1 else K.back
-			if stood == nil then
-				scale.Scale = to
-			else
-				Motion.play(scale, Theme.motion.pick, { Scale = to })
-			end
-			stood = st.picked
-		end
 	end
 
 	return {
@@ -300,8 +238,7 @@ function PassPoster.new(parent: Instance?, props: Props): Card
 			last = st
 			paint()
 		end,
-		-- (No dip under a finger: the card answers a tap by standing forward
-		-- and by its painting.)
+		-- (No dip under a finger: the card answers a tap by its outline.)
 		press = function(_down: boolean) end,
 		focus = function(on: boolean)
 			focused = on

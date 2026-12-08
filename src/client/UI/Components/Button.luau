@@ -11,6 +11,7 @@ local UserInputService = game:GetService("UserInputService")
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
 local UI = script.Parent.Parent
 local Make = require(UI:WaitForChild("Make"))
+local Fade = require(UI:WaitForChild("Fade"))
 local Motion = require(UI:WaitForChild("Motion"))
 local Sound = require(UI:WaitForChild("Sound"))
 local Hover = require(UI.Parent:WaitForChild("Hover"))
@@ -49,6 +50,8 @@ export type Props = {
 	-- orange or the light kind: a face over a darker lip, `lift` px above the
 	-- button's box. Off, the face fades where it stands and the lip goes.
 	raised: boolean?,
+	-- The raised orange in the store's colour instead (Fade).
+	fade: boolean?,
 }
 export type Button = {
 	root: ImageButton,
@@ -192,7 +195,7 @@ function Button.new(parent: Instance, props: Props): Button
 		label.TextTransparency = if painted and not enabled then Theme.alpha.off else 0
 		local l, t = lip, top
 		if l and t then
-			local r = Theme.raised[kind]
+			local r: Theme.Raised? = if props.fade and kind == "primary" then Fade.now() else Theme.raised[kind]
 			l.Visible = r ~= nil and enabled
 			t.Visible = r ~= nil
 			label.Position = UDim2.fromOffset(0, if r then -lift else 0)
@@ -217,6 +220,12 @@ function Button.new(parent: Instance, props: Props): Button
 		end
 	end
 	paint()
+	if props.fade then
+		local wire = Fade.changed(paint)
+		b.Destroying:Once(function()
+			wire:Disconnect()
+		end)
+	end
 
 	local pressed: InputObject? = nil
 	local function setDown(on: boolean)

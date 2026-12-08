@@ -45,6 +45,7 @@ Theme.color = {
 	-- are near black-violet, their cards lighter on them): the ground, six
 	-- tenths of the way to the panel.
 	block = hex("#20182B"),
+	lip = hex("#0E0914"), -- under a raised dark block (Make.raise)
 }
 
 -- How see-through each surface is (0 solid).

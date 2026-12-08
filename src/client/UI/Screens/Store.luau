@@ -37,6 +37,7 @@ local UserInputService = game:GetService("UserInputService")
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
 local UI = script.Parent.Parent
 local Make = require(UI:WaitForChild("Make"))
+local Fade = require(UI:WaitForChild("Fade"))
 local Motion = require(UI:WaitForChild("Motion"))
 local Loc = require(UI:WaitForChild("Loc"))
 local Components = UI:WaitForChild("Components")
@@ -266,13 +267,12 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local lean = Make.lean(headerH)
 		-- Neighbouring blocks' leaning edges nest, a hairline of the scene
 		-- between them.
-		local nest = lean - 3
+		local nest = lean - 5
 		local titleW = math.floor(frameW * FRAME.title + 0.5)
 		local titleX = math.floor(titleW * FRAME.titleX)
 		if onRow then
 			-- As wide as its word needs at the tabs' size, and no Arabic beside
-			-- it on a phone: the row is short there, and the tabs' words read
-			-- before the title's second language does.
+			-- it, as on every menu.
 			local word = Loc.both(Chrome.shownKey("store.title"))
 			titleX = lean + 24
 			titleW = titleX + math.ceil(utf8.len(word) :: number * ROW.em * headerH * ROW.title) + lean + 12
@@ -285,8 +285,8 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			width = titleW,
 			titleX = titleX,
 			size = if onRow then ROW.title else nil,
-			arabic = not (onRow and touch),
-			crisp = true,
+			arabic = false,
+			raised = true,
 			rtl = rtl,
 			onBack = function()
 				if not ctx.busy() then
@@ -296,11 +296,11 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		})
 		titleBlock.Position = UDim2.fromOffset(if rtl then headW - titleW else 0, 0)
 
-		-- The tabs as the top row's look has them (TopBar.tabColors, read as the
-		-- screen is built): joined with their leaning edges nested, as they
-		-- were, with or without a line of sunset under each, or apart, each its
-		-- own painted block with a gap before it.
-		local tabKind, tabFeet, tabWash = TopBar.tabColors()
+		-- The tabs raised and joined, a gap of the scene between two leaning
+		-- edges, no line of colour under them (the owner's pick of 2026-12-08,
+		-- "A, cleaned up"); or, where the top row's look paints each button
+		-- apart (TopBar.tabColors), each its own painted block.
+		local tabKind, _, tabWash = TopBar.tabColors()
 		local tabGap = if tabKind == "apart" then -ROW.apart else nest
 		-- The tabs share what the title leaves, so the row ends on the panel's
 		-- edge (or where the cash's room starts).
@@ -318,7 +318,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			width = tabW,
 			height = headerH,
 			gap = -tabGap,
-			feet = if tabKind == "feet" then tabFeet else nil,
+			raised = tabKind ~= "apart",
 			washes = if tabKind == "apart" then tabWash else nil,
 			style = { font = Theme.type.title.font, size = if onRow then tabSize else math.floor(headerH * 0.46) },
 			rtl = rtl,
@@ -1043,6 +1043,32 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 				task.defer(shrink, d)
 			end)
 		end
+	end
+	-- The buttons' colours, while the owner chooses (Fade); it goes then.
+	if touch then
+		local b = Instance.new("TextButton")
+		b.Name = "Color"
+		b.AnchorPoint = Vector2.new(0, 1)
+		b.Position = UDim2.fromOffset(12, room.Y - 12)
+		b.Size = UDim2.fromOffset(136, 44)
+		b.BackgroundColor3 = BLOCK
+		b.BackgroundTransparency = BLOCK_ALPHA
+		b.BorderSizePixel = 0
+		b.FontFace = Theme.type.label.font
+		b.TextSize = 16
+		b.TextColor3 = Theme.color.text
+		b.ZIndex = 30
+		Make.corner(b, Theme.radius.md)
+		local function say()
+			b.Text = `{string.upper(Fade.LIST[Fade.at()].id)}  {Fade.at()}/{#Fade.LIST}`
+		end
+		say()
+		local wire = Fade.changed(say)
+		b.Destroying:Once(function()
+			wire:Disconnect()
+		end)
+		b.Activated:Connect(Fade.next)
+		b.Parent = root
 	end
 	-- The page in view.
 	local function now(): Section?

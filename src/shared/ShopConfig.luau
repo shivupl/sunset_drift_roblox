@@ -60,7 +60,7 @@ ShopConfig.newCarPrice = 50_000
 -- and these passes.
 export type Pass = { id: string, name: string, blurb: string, robux: number, passId: number }
 ShopConfig.passes = {
-	double = { id = "double", name = "2x Cash", blurb = "Every slide banks double, forever", robux = 129, passId = 0 },
+	double = { id = "double", name = "2x Cash", blurb = "Every slide banks double", robux = 129, passId = 0 },
 	-- "VIP", not the guide's "Premium": Premium is Roblox's own subscription.
 	vip = {
 		id = "vip",

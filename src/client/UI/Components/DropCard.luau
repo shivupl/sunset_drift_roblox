@@ -45,8 +45,6 @@ export type Props = {
 	name: string,
 	-- A CaseConfig tier id.
 	tier: string?,
-	-- PAINT, EXHAUST, FLAME: what kind of thing it is.
-	kind: string,
 	-- Its own colour: the glow behind it.
 	color: Color3,
 	-- A colour: the swatch's, and how wet it reads (the highlights' share,
@@ -64,14 +62,17 @@ export type Props = {
 	wide: boolean?,
 }
 
--- Shares of the card's height (off today_2_stage_tier's cards, 125 x 235):
--- the row its mark and kind stand in, the name, the price's tag; and of its
--- width: the tag, the picture.
+-- Shares of the card's height: the picture's top, the name's middle and the
+-- price's from the card's foot, the size of both; and of its width: the
+-- picture. (The owner's pick of 2026-12-08, "A, cleaned up": the words half
+-- as large again, the price on the card itself and no tag, no line over the
+-- picture saying what kind of thing it is; its rarity is its whole outline.
+-- Until then off today_2_stage_tier's cards.)
 local K = {
-	top = 0.105,
-	name = 0.15,
-	foot = 0.2,
-	tagW = 0.9,
+	top = 0.04,
+	name = 0.34,
+	price = 0.145,
+	size = 0.15,
 	art = 0.84,
 	-- The glow of the thing's own colour: how see-through.
 	glow = 0.55,
@@ -79,11 +80,11 @@ local K = {
 
 function DropCard.new(parent: Instance?, props: Props): ItemCard.Card
 	local w, h = props.width, props.height
-	local topH = math.max(14, math.floor(h * K.top))
-	local nameH = math.floor(h * K.name)
-	local footH = math.floor(h * K.foot)
-	local artY = topH + 2
-	local artH = h - artY - nameH - footH - 2
+	local size = math.floor(h * K.size)
+	local named = props.name ~= ""
+	local topH = math.max(12, size)
+	local artY = math.floor(h * K.top)
+	local artH = math.floor(h * (1 - (if named then K.name else K.price)) - size * 0.6) - artY
 
 	local root = Make.frame(parent, "Card", Color3.new(1, 1, 1), 0)
 	root.Size = UDim2.fromOffset(w, h)
@@ -105,8 +106,7 @@ function DropCard.new(parent: Instance?, props: Props): ItemCard.Card
 	run.Rotation = 90
 	run.Color = ColorSequence.new({
 		ColorSequenceKeypoint.new(0, if ranked then tierColor else Theme.color.line:Lerp(Theme.color.text, 0.25)),
-		ColorSequenceKeypoint.new(0.3, Theme.color.line),
-		ColorSequenceKeypoint.new(1, Theme.color.line),
+		ColorSequenceKeypoint.new(1, if ranked then tierColor else Theme.color.line:Lerp(Theme.color.text, 0.25)),
 	})
 	run.Parent = edge
 	local scale = Make.scale(root)
@@ -118,25 +118,6 @@ function DropCard.new(parent: Instance?, props: Props): ItemCard.Card
 	glow.AnchorPoint = Vector2.new(0.5, 0.5)
 	glow.Position = UDim2.fromOffset(w / 2, artY + artH * 0.62)
 	glow.Size = UDim2.fromOffset(w * 1.5, artH * 1.25)
-
-	-- Its mark and what kind of thing it is.
-	local markSize = math.max(9, math.floor(topH * 0.72))
-	local x = 6
-	if props.tier and ranked then
-		local mark = TierMark.new(root, props.tier, markSize)
-		mark.AnchorPoint = Vector2.new(0, 0.5)
-		mark.Position = UDim2.fromOffset(x, 3 + topH / 2)
-		x += markSize + 4
-	end
-	local kind = Make.text(root, "Kind", props.kind, Theme.type.label, Theme.color.textDim)
-	kind.AnchorPoint = Vector2.new(0, 0.5)
-	kind.Position = UDim2.fromOffset(x, 3 + topH / 2)
-	kind.Size = UDim2.fromOffset(w - x - 6, topH)
-	kind.TextScaled = true
-	local kindCap = Instance.new("UITextSizeConstraint")
-	kindCap.MaxTextSize = math.max(9, math.floor(topH * 0.68))
-	kindCap.MinTextSize = 7
-	kindCap.Parent = kind
 
 	local star = Make.text(root, "Star", "★", Theme.type.title, Theme.color.gold)
 	star.AnchorPoint = Vector2.new(1, 0)
@@ -181,35 +162,35 @@ function DropCard.new(parent: Instance?, props: Props): ItemCard.Card
 
 	local name = Make.text(root, "Name", props.name, Theme.type.label)
 	name.AnchorPoint = Vector2.new(0.5, 0.5)
-	name.Position = UDim2.fromOffset(w / 2, h - footH - nameH / 2)
-	name.Size = UDim2.fromOffset(w - 10, math.min(nameH, Theme.type.label.size + 4))
+	name.Position = UDim2.fromOffset(w / 2, math.floor(h * (1 - K.name)))
+	-- (A long name goes on two lines, up into the room over it, before it
+	-- shrinks: BURNT TITANIUM TWIN was half the others' size on one.)
+	name.Size = UDim2.fromOffset(w - 14, math.floor(size * 1.55))
+	name.TextWrapped = true
+	name.Visible = named
 	name.TextXAlignment = Enum.TextXAlignment.Center
 	name.TextScaled = true
 	-- A long name shrinks to fit, it is never cut (MIDNIGHT PURPLE read
 	-- "MIDNIGHT..." on a narrow card: the owner's phone, 2026-11-19).
 	name.TextTruncate = Enum.TextTruncate.None
 	local cap = Instance.new("UITextSizeConstraint")
-	cap.MaxTextSize = Theme.type.label.size
+	cap.MaxTextSize = size
 	cap.MinTextSize = 6
 	cap.Parent = name
 
-	-- The price: a dark leaning tag on the card's foot. (Its row is the
-	-- tag's sibling, never its child: a child of a slanted block stretches.)
-	local tagH = footH - 3
-	local tagW = math.floor(w * K.tagW)
+	-- The price on the card's foot.
+	local tagH = size + 4
 	local tag = Make.frame(root, "Price")
-	tag.AnchorPoint = Vector2.new(0.5, 1)
-	tag.Position = UDim2.new(0.5, 0, 1, -3)
-	tag.Size = UDim2.fromOffset(tagW, tagH)
-	local back = Make.slant(tag, "Back", tagH, Theme.color.ground, 0.25)
-	back.Size = UDim2.fromScale(1, 1)
+	tag.AnchorPoint = Vector2.new(0.5, 0.5)
+	tag.Position = UDim2.fromOffset(w / 2, math.floor(h * (1 - K.price)))
+	tag.Size = UDim2.fromOffset(w, tagH)
 	local row = Make.frame(tag, "Row")
 	row.AnchorPoint = Vector2.new(0.5, 0.5)
 	row.Position = UDim2.fromScale(0.5, 0.5)
 	row.AutomaticSize = Enum.AutomaticSize.X
 	row.Size = UDim2.fromOffset(0, tagH)
 	Make.list(row, false, 4)
-	local coinSize = math.floor(tagH * 0.62)
+	local coinSize = math.floor(size * 0.95)
 	local coin = Make.image(row, "Coin", Make.art.coin)
 	coin.LayoutOrder = 1
 	coin.Size = UDim2.fromOffset(coinSize, coinSize)
@@ -218,7 +199,6 @@ function DropCard.new(parent: Instance?, props: Props): ItemCard.Card
 	word.AutomaticSize = Enum.AutomaticSize.X
 	word.Size = UDim2.fromOffset(0, tagH)
 	word.TextTruncate = Enum.TextTruncate.None
-	local priceSize = math.min(Theme.type.number.size, math.floor(tagH * 0.62))
 
 	-- A keyboard's ring round it, or (where a screen does pick its cards:
 	-- the store's PLATES) the picked one's gold outline.
@@ -237,8 +217,8 @@ function DropCard.new(parent: Instance?, props: Props): ItemCard.Card
 			tag.Visible = k ~= "none"
 			coin.Visible = k == "price"
 			word.Text = if k == "yours" then `✓ {s.word}` else s.word
-			word.FontFace = if k == "price" or k == "other" then Theme.type.number.font else Theme.type.small.font
-			word.TextSize = if k == "price" or k == "other" then priceSize else math.min(Theme.type.small.size, priceSize)
+			word.FontFace = if k == "price" or k == "other" then Theme.type.number.font else Theme.type.label.font
+			word.TextSize = if k == "price" or k == "other" then size else math.floor(size * 0.9)
 			word.TextColor3 = if k == "yours" then Theme.color.owned elseif k == "note" then Theme.color.textDim else Theme.color.gold
 			star.Visible = s.starred == true
 			if s.picked ~= picked then

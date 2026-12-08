@@ -1025,7 +1025,7 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 						local t = now()
 						return {
 							drops = left(Store.untilReset(t)),
-							hero = `ENDS IN {left(Store.untilWeek(t))}`,
+							hero = `{left(Store.untilWeek(t))} left`,
 						}
 					end,
 					-- The one action follows the pick (the page's foot, as

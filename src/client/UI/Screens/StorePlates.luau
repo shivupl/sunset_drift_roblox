@@ -85,12 +85,13 @@ export type Built = { root: Frame, paint: () -> () }
 local K = {
 	aspect = 1070 / 500,
 	margin = 0.04,
+	edge = 6, -- at the page's sides, reference pixels (StoreShelf's STAGE.edge)
 	poster = 0.64,
 	sideGap = 0.019,
 	banner = 1024 / 250,
 	bannerMax = 0.4, -- of the block's height
-	lineY = 0.43,
-	lineH = 0.105,
+	lineY = 0.4,
+	lineH = 0.135,
 	cardY = 0.56,
 	cardGap = 0.0103,
 	-- A plate card is at least this wide for its height (a plate is twice
@@ -145,6 +146,9 @@ function StorePlates.build(parent: Frame, width: number, height: number?, model:
 		bw = W
 		bh = math.floor(bw / K.aspect)
 	end
+	-- (As wide as TODAY, edge to edge under the tabs: the owner's pick of
+	-- 2026-12-08, "A, cleaned up".)
+	bw = math.max(bw, W - 2 * K.edge)
 	local bx, by = math.floor((W - bw) / 2), math.floor((H - bh) / 2)
 	local block = Make.frame(root, "Block")
 	block.Position = UDim2.fromOffset(bx, by)
@@ -153,7 +157,7 @@ function StorePlates.build(parent: Frame, width: number, height: number?, model:
 
 	local posterW = math.floor(bh * K.poster)
 	local posterX = bx + bw - posterW
-	local leftW = posterX - math.floor(bw * K.sideGap) - bx
+	local leftW = posterX - math.floor(bw * K.sideGap * 1.4) - bx
 	local bannerH = math.floor(math.min(leftW / K.banner, bh * K.bannerMax))
 	local lineH = math.max(m.lineMin, math.floor(bh * K.lineH))
 	local lineY = by + math.floor(bh * K.lineY)
@@ -202,58 +206,13 @@ function StorePlates.build(parent: Frame, width: number, height: number?, model:
 	local pad = math.floor(bannerH * 0.14)
 	local nameSize = math.floor(bannerH * 0.5)
 	local nameY = math.floor(bannerH * 0.47)
-	local nameRow = Make.frame(banner, "Name")
-	nameRow.AnchorPoint = Vector2.new(0, 0.5)
-	nameRow.Position = UDim2.fromOffset(leanAt(nameY) + pad, nameY)
-	nameRow.AutomaticSize = Enum.AutomaticSize.X
-	nameRow.Size = UDim2.fromOffset(0, nameSize + 6)
-	Make.list(nameRow, false, math.floor(nameSize * 0.22))
-	local name = Make.text(nameRow, "Text", "", Theme.type.hero)
-	name.LayoutOrder = 1
+	local name = Make.text(banner, "Name", "", Theme.type.hero)
 	name.TextSize = nameSize
+	name.AnchorPoint = Vector2.new(0, 0.5)
+	name.Position = UDim2.fromOffset(leanAt(nameY) + pad, nameY)
 	name.AutomaticSize = Enum.AutomaticSize.X
 	name.Size = UDim2.fromOffset(0, nameSize + 6)
 	name.TextTruncate = Enum.TextTruncate.None
-	local chipH = math.max(16, math.floor(nameSize * 0.42))
-	local function regionChip(holder: GuiObject): TextLabel
-		local c = Make.text(holder, "Region", "", Theme.type.label)
-		c.TextSize = math.max(10, math.floor(chipH * 0.6))
-		c.BackgroundColor3 = Theme.color.block
-		c.BackgroundTransparency = Theme.alpha.block
-		c.AutomaticSize = Enum.AutomaticSize.X
-		c.Size = UDim2.fromOffset(0, chipH)
-		c.TextTruncate = Enum.TextTruncate.None
-		Make.corner(c, Theme.radius.sm)
-		Make.stroke(c, Theme.color.line, Theme.stroke.hair, 0.2)
-		Make.pad(c, 0, 7, 0, 7)
-		return c
-	end
-	local region = regionChip(nameRow)
-	region.LayoutOrder = 2
-	-- Its price, on a dark leaning tag at the banner's far foot.
-	local tagH = math.max(22, math.floor(bannerH * 0.27))
-	local tag = Make.frame(banner, "Price")
-	tag.AutomaticSize = Enum.AutomaticSize.X
-	tag.AnchorPoint = Vector2.new(1, 1)
-	tag.Position = UDim2.new(1, -math.floor(leanPx * 0.3) - 6, 1, -3)
-	tag.Size = UDim2.fromOffset(0, tagH)
-	local tagBack = Make.slant(tag, "Back", tagH, Theme.color.block, Theme.alpha.block)
-	tagBack.Size = UDim2.fromScale(1, 1)
-	local tagLean = Make.lean(tagH)
-	local tagRow = Make.frame(tag, "Row")
-	tagRow.AutomaticSize = Enum.AutomaticSize.X
-	tagRow.Size = UDim2.fromOffset(0, tagH)
-	Make.pad(tagRow, 0, tagLean + 8, 0, tagLean + 10)
-	Make.list(tagRow, false, 6)
-	local tagWord = Make.text(tagRow, "Word", "", Theme.type.number, Theme.color.gold)
-	tagWord.LayoutOrder = 1
-	tagWord.TextSize = math.floor(tagH * 0.56)
-	tagWord.AutomaticSize = Enum.AutomaticSize.X
-	tagWord.Size = UDim2.fromOffset(0, tagH)
-	tagWord.TextTruncate = Enum.TextTruncate.None
-	local tagCoin = Make.image(tagRow, "Coin", Make.art.coin)
-	tagCoin.LayoutOrder = 2
-	tagCoin.Size = UDim2.fromOffset(math.floor(tagH * 0.58), math.floor(tagH * 0.58))
 
 	------------------------------------------------------------------
 	-- The regions and the search box.
@@ -266,8 +225,8 @@ function StorePlates.build(parent: Frame, width: number, height: number?, model:
 	local tabs = Make.frame(line, "Regions")
 	tabs.AutomaticSize = Enum.AutomaticSize.X
 	tabs.Size = UDim2.fromOffset(0, lineH)
-	Make.list(tabs, false, 2)
-	local tabSize = math.max(11, math.min(Theme.type.label.size, math.floor(lineH * 0.42)))
+	Make.list(tabs, false, 5)
+	local tabSize = math.max(11, math.floor(lineH * 0.42))
 	for i, st in model.styles do
 		local on = st.id == model.style
 		local b = Instance.new("TextButton")
@@ -275,16 +234,16 @@ function StorePlates.build(parent: Frame, width: number, height: number?, model:
 		b.LayoutOrder = i
 		b.AutoButtonColor = false
 		b.BorderSizePixel = 0
-		b.BackgroundColor3 = Theme.color.text
-		b.BackgroundTransparency = if on then 0 else 1
+		b.BackgroundColor3 = if on then Theme.color.text else Theme.color.block
+		b.BackgroundTransparency = if on then 0 else Theme.alpha.block
 		b.Text = st.label
 		b.FontFace = Theme.type.label.font
 		b.TextSize = tabSize
-		b.TextColor3 = if on then Theme.color.ink else Theme.color.textDim
+		b.TextColor3 = if on then Theme.color.ink else Theme.color.text
 		b.AutomaticSize = Enum.AutomaticSize.X
 		b.Size = UDim2.fromOffset(0, lineH)
 		Make.corner(b, Theme.radius.sm)
-		Make.pad(b, 0, math.floor(lineH * 0.42), 0, math.floor(lineH * 0.42))
+		Make.pad(b, 0, math.floor(lineH * 0.3), 0, math.floor(lineH * 0.3))
 		b.Parent = tabs
 		b.Activated:Connect(function()
 			if not on and not model.busy() then
@@ -369,8 +328,8 @@ function StorePlates.build(parent: Frame, width: number, height: number?, model:
 		local card = DropCard.new(scroll, {
 			width = cardW,
 			height = cardH,
-			name = string.upper(c.name),
-			kind = "",
+			-- (The plate says it.)
+			name = "",
 			color = K.glow,
 			draw = c.draw,
 			wide = true,
@@ -397,30 +356,12 @@ function StorePlates.build(parent: Frame, width: number, height: number?, model:
 	posterEdge.Size = UDim2.fromScale(1, 1)
 	local posterPlate = plateBox(poster, "Plate", PLATE_AT.poster)
 	local posterLean = bh * Make.art.platesPosterLean / Make.art.platesPosterSize.Y
-	local headY = math.floor(bh * 0.1)
-	local headSize = math.floor(math.min(bh * 0.085, posterW / (8 * 0.5)))
-	local head = Make.text(poster, "Name", "", Theme.type.hero)
-	head.TextSize = headSize
-	head.AnchorPoint = Vector2.new(0, 0.5)
-	head.Position = UDim2.fromOffset(math.floor(posterLean * (1 - headY / bh)) + math.floor(posterW * 0.08), headY)
-	head.Size = UDim2.fromOffset(math.floor(posterW * 0.6), headSize + 6)
-	head.TextScaled = true
-	local headCap = Instance.new("UITextSizeConstraint")
-	headCap.MaxTextSize = headSize
-	headCap.MinTextSize = 10
-	headCap.Parent = head
-	local headRegion = regionChip(poster)
-	headRegion.AnchorPoint = Vector2.new(1, 0.5)
-	headRegion.Position = UDim2.new(1, -math.floor(posterW * 0.07), 0, headY)
-
 	local actionH = math.max(m.actionMin, math.floor(bh * K.actionH))
 	local actionGap = math.max(4, math.floor(posterW * K.actionInset + 0.5))
-	-- How far the action's own sides lean, and its foot on the poster.
-	local actionLean = posterLean * actionH / bh
 	local actionFoot = bh - actionGap
-	-- As wide as the poster is between its sides, less the gap each side
-	-- (its box also holds its own lean).
-	local actionW = math.floor(posterW - posterLean - 2 * actionGap + actionLean)
+	-- Clear of the poster's slanted sides at its top left and its foot right.
+	local actionX = math.ceil(posterLean * (1 - (actionFoot - actionH) / bh)) + actionGap
+	local actionW = math.floor(posterW - posterLean * actionFoot / bh) - actionGap - actionX
 	local action = Button.new(root, {
 		text = "",
 		kind = "primary",
@@ -428,9 +369,11 @@ function StorePlates.build(parent: Frame, width: number, height: number?, model:
 		height = actionH,
 		style = {
 			font = Theme.type.button.font,
-			size = math.min(math.floor(actionH * 0.42), math.floor((actionW - 2 * actionLean - 12) / (ACTION_LETTERS * EM))),
+			size = math.min(math.floor(actionH * 0.5), math.floor((actionW - 12) / (ACTION_LETTERS * EM))),
 		},
-		poster = true,
+		straight = true,
+		raised = true,
+		fade = true,
 		sound = "",
 		onActivated = function()
 			if not model.busy() then
@@ -439,8 +382,7 @@ function StorePlates.build(parent: Frame, width: number, height: number?, model:
 		end,
 	})
 	action.root.Name = "Action"
-	-- (Its box's left is its foot's: the poster's side there, and the gap.)
-	action.root.Position = UDim2.fromOffset(posterX + math.ceil(posterLean * (1 - actionFoot / bh)) + actionGap, by + actionFoot - actionH)
+	action.root.Position = UDim2.fromOffset(posterX + actionX, by + actionFoot - actionH)
 	table.insert(shownPieces, action.root)
 
 	if model.intro then
@@ -453,18 +395,9 @@ function StorePlates.build(parent: Frame, width: number, height: number?, model:
 	local function paint()
 		local s = model.subject()
 		name.Text = string.upper(s.name)
-		-- A long plate's characters are drawn smaller, so they and the chip
+		-- A long plate's characters are drawn smaller, so they
 		-- stay clear of the car.
 		name.TextSize = math.min(nameSize, math.floor(leftW * K.nameW / (math.max(#s.name, 1) * EM)))
-		head.Text = string.upper(s.name)
-		region.Text = s.region
-		headRegion.Text = s.region
-		region.Visible = s.region ~= ""
-		headRegion.Visible = s.region ~= ""
-		tagWord.Text = s.tag
-		tagWord.TextColor3 = if s.owned then Theme.color.owned else Theme.color.gold
-		tagCoin.Visible = s.coin
-		tag.Visible = s.tag ~= ""
 		local sig = s.key .. "|" .. model.format
 		if sig ~= drawn then
 			local first = drawn == nil

@@ -531,6 +531,20 @@ function Make.shape(i: ImageLabel | ImageButton, height: number, round: boolean?
 	o.SliceScale = height / (if round then Make.art.panelHeight else Make.art.slantHeight)
 end
 
+-- A raised slanted block (the store's BACK and tabs, the owner's pick of
+-- 2026-12-08, "A, cleaned up"): `o`'s whole size in `color`, solid, over a
+-- darker lip that shows `Theme.raisedLift` under it. Two children of `o`,
+-- under whatever else it holds.
+function Make.raise(o: GuiObject, height: number, color: Color3, lip: Color3)
+	for i, c in { lip, color } do
+		local l = Make.image(o, if i == 1 then "Lip" else "Face", "", c)
+		Make.shape(l, height, true)
+		l.ZIndex = i - 2
+		l.Position = UDim2.fromOffset(0, if i == 1 then Theme.raisedLift else 0)
+		l.Size = UDim2.fromScale(1, 1)
+	end
+end
+
 -- The slanted shape as a background, tinted: a title block, a tab, a chip.
 -- `round`: with rounder corners (the screens of the owner's pick of
 -- 2026-12-08: Theme.raised).

@@ -3209,3 +3209,27 @@ their flat orange.
   stays `crisp` beside its crisp tabs.
 - **The top row's discs** are the menus' dusk (`Theme.color.block`), not black.
 - MY CARS' ribbon look has no gold line under the top row; its band fades out.
+
+## The store cleaned up, and its button colours (2026-12-08)
+The owner's pick of four versions of the store at its 76% size ("this looks
+good, cleaned up": A). Every piece stays where it was and still leans.
+- **BACK and the tabs** are raised (`Make.raise`): solid blocks over a 4 px
+  lip, light words, no coloured line under them. `Chrome.title{raised}` and
+  `TabBar{raised}`.
+- **Every action is the raised straight button** (`Button{straight, raised,
+  fade}`): OPEN FREE, BUY SET, the plate's BUY, and a BUY on both passes.
+- **TODAY:** the set's time left is a chip beside its name, its parts stand
+  apart with their own pictures, its price has no strip behind it. A drop's
+  card has no kind label and no price tag; its whole outline is its rarity's
+  colour; a long name takes two lines. The case has OPEN FREE (the toolbox is
+  still a tap too) and its days' numbers stand inside their marks.
+- **PLATES:** as wide as TODAY. The banner says the plate alone, a card shows
+  the plate and its price, the poster has no title.
+- **PASSES:** both cards the same size, shorter lines, no second price.
+
+**Colours:** `UI/Fade` holds the nine fades the store's buttons can wear, the
+left menu's earlier ones ("collect the other gradients we used before, there
+was like a pink/purple one before"). The LocalPlayer attribute `StoreFade`
+names one: unset or "orange", "pink" (TUNE's, `#F8609A` to `#A545D6`), "gold",
+"sunset", "violet", "rose", "plum", "indigo", "amber". A test button at the
+store's lower left walks them on a phone, until the owner picks.

@@ -274,7 +274,9 @@ local OPEN = {
 	foot = 40 / 632,
 	-- BUY SET stands this far inside the panel's side, its foot and the
 	-- band's top, pixels.
-	buyGap = 3,
+	buyGap = 5,
+	-- And this far inside its slanted side.
+	buySide = 12,
 	-- A part's disc, its middle from the panel's left (of the width), and
 	-- where its name starts and how tall its letters are.
 	-- (The type and the discs measured against the reference again after the
@@ -286,20 +288,14 @@ local OPEN = {
 	nameX = 0.195,
 	nameW = 0.4,
 	name = 0.082,
-	-- The hairlines between the list's rows, of the width.
-	lineFrom = 0.075,
-	lineTo = 0.6,
 	-- The foot: the price's row, where it starts (of the width), and BUY
 	-- SET (of the width; a finger high at least).
-	price = 0.125,
+	price = 0.2,
 	priceX = 0.03,
 	-- A part's own picture on its disc, of the disc.
 	object = 0.84,
 	buyW = 0.3,
 	buyMin = 40,
-	-- BUY SET as the reference paints it: sand at its top falling to orange,
-	-- its words half its height.
-	buyFace = { top = Color3.fromHex("#FFCB85"), foot = Color3.fromHex("#F2954C") },
 	buyWord = 0.5,
 	-- A paint's disc catches the light: a white sheen across it, this
 	-- see-through at its brightest.
@@ -378,11 +374,11 @@ local function lift(root: GuiObject): ((on: boolean) -> (), (down: boolean) -> (
 end
 
 -- The set's parts as balls that overlap, `d` across, from `x` (the row's
--- leading edge) with their middles on `y`.
-local function balls(holder: GuiObject, draws: { (tile: Frame) -> () }, x: number, y: number, d: number, fromRight: boolean): { Frame }
+-- leading edge) with their middles on `y`; `gap`: apart by it instead.
+local function balls(holder: GuiObject, draws: { (tile: Frame) -> () }, x: number, y: number, d: number, fromRight: boolean, gap: number?): { Frame }
 	local out: { Frame } = {}
 	local n = #draws
-	local step = math.floor(d * 0.66)
+	local step = if gap then d + gap else math.floor(d * 0.66)
 	local span = d + step * math.max(n - 1, 0)
 	for i, draw in draws do
 		local ball = Make.frame(holder, `Part{i}`, Color3.new(1, 1, 1), 0)
@@ -634,20 +630,6 @@ local function setBanner(root: Frame, h: Hero, b: Box, opens: Opens?): SetPiece
 		layer("Art", Make.art.todaySet)
 		washed(layer("Wash", Make.art.todaySetMask, washColor))
 		layer("Shade", Make.art.todaySetShade, Theme.color.ground)
-		local n = math.max(#opens.items, 1)
-		local rowH = PH * (OPEN.listFoot - OPEN.listTop) / n
-		for i = 1, n - 1 do
-			local line = Make.frame(w, `Line{i}`, Theme.color.line, 0.3)
-			line.Position = UDim2.fromOffset(math.floor(PW * OPEN.lineFrom), math.floor(PH * OPEN.listTop + rowH * i))
-			line.Size = UDim2.fromOffset(math.floor(PW * (OPEN.lineTo - OPEN.lineFrom)), 1)
-			local out = Instance.new("UIGradient")
-			out.Transparency = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 0),
-				NumberSequenceKeypoint.new(0.7, 0),
-				NumberSequenceKeypoint.new(1, 1),
-			})
-			out.Parent = line
-		end
 		-- (Its outline less the foot, which rides the lower edge.)
 		local outline = layer("Edge", Make.art.todaySetEdge)
 		outline.Size = UDim2.fromOffset(PW, PH - footH)
@@ -658,30 +640,29 @@ local function setBanner(root: Frame, h: Hero, b: Box, opens: Opens?): SetPiece
 		-- took over, the banner's lower left turned gold beside a plain foot,
 		-- the owner, 2026-11-19, "some golden edge leak happens".)
 		edged(outline, EDGE_GOLD * (b.h - footH) / (PH - footH))
-		-- BUY SET: at the far end of the foot's band, its sides parallel to
-		-- the panel's and the same distance inside its side, its foot and the
-		-- band's top. (It leaned 13 degrees as every other button does, the
-		-- panel 7.6: 3 px from the panel's side at its top, 8 at its foot.)
+		-- BUY SET: at the far end of the foot's band, the raised block every
+		-- menu's action is, its foot clear of the panel's slanted side.
 		local gap = OPEN.buyGap
 		local bandH = PH - math.floor(PH * OPEN.footTop)
-		local buyH = math.max(OPEN.buyMin, bandH - 2 * gap)
+		local buyH = math.max(OPEN.buyMin, bandH - 2 * gap - Theme.raisedLift)
 		local buyW = math.floor(PW * OPEN.buyW)
 		local buyTop = PH - gap - buyH
-		-- (The panel's right side at the button's top.)
-		local sideAt = PW - (dx + leanPx) * buyTop / PH
+		-- (The panel's right side at the button's foot.)
+		local sideAt = PW - (dx + leanPx) * (buyTop + buyH) / PH
 		local button = Button.new(w, {
 			text = "BUY SET",
 			kind = "primary",
 			width = buyW,
 			height = buyH,
-			style = { font = Theme.type.button.font, size = math.min(math.floor(buyH * OPEN.buyWord), math.floor((buyW - 2 * Make.bannerLean(buyH) - 8) / (7 * EM))) },
-			face = OPEN.buyFace,
-			banner = true,
+			style = { font = Theme.type.button.font, size = math.min(math.floor(buyH * OPEN.buyWord), math.floor((buyW - 16) / (7 * EM))) },
+			straight = true,
+			raised = true,
+			fade = true,
 			sound = "",
 			onActivated = opens.buy,
 		})
 		button.root.Name = "Buy"
-		button.root.Position = UDim2.fromOffset(math.floor(sideAt - gap - buyW), buyTop)
+		button.root.Position = UDim2.fromOffset(math.floor(sideAt - OPEN.buySide - buyW), buyTop)
 		opens.own(button.root)
 		buy = button
 	end
@@ -706,66 +687,50 @@ local function setBanner(root: Frame, h: Hero, b: Box, opens: Opens?): SetPiece
 	local run = edged(edge, EDGE_GOLD)
 	local pad = math.floor(b.h * 0.1)
 
-	-- The time left: a dark tab that is the banner's top corner. (It and the
-	-- price's block were the 13 degree block every screen wears, set 2 or 3
-	-- px inside the banner, whose side leans 7.6: a wedge of the banner
-	-- showed between the two, the owner, 2026-11-19, of both, "generally
-	-- edges alignment needs to be improved". Now Make.chip's: the banner's
-	-- lean, its own corner, flush under its outline. A block is placed a
-	-- pixel in, never out: the outline covers a gap, not a spill.)
-	local tabH = math.max(20, math.floor(b.h * Make.art.chipClockShare))
-	local tab = Make.frame(card, "Clock")
-	tab.AutomaticSize = Enum.AutomaticSize.X
-	tab.Position = UDim2.fromOffset(math.ceil(leanPx - Make.bannerLean(tabH)), 0)
-	tab.Size = UDim2.fromOffset(0, tabH)
-	local tabBack = Make.chip(tab, "Back", "clock", tabH, Theme.color.block, Theme.alpha.block)
-	tabBack.Size = UDim2.fromScale(1, 1)
-	Make.sheen(tabBack)
-	local tabLean = math.ceil(Make.bannerLean(tabH))
-	-- (The padding is on a row of its own: on the tab it would move the
-	-- tab's back too.)
-	local tabRow = Make.frame(tab, "Row")
-	tabRow.AutomaticSize = Enum.AutomaticSize.X
-	tabRow.Size = UDim2.fromOffset(0, tabH)
-	Make.pad(tabRow, 0, tabLean + 10, 0, tabLean + 10)
-	local clock = Make.text(tabRow, "Text", "", Theme.type.label)
-	clock.TextSize = math.max(11, math.floor(tabH * 0.52))
-	clock.AutomaticSize = Enum.AutomaticSize.X
-	clock.Size = UDim2.fromOffset(0, tabH)
-	clock.TextTruncate = Enum.TextTruncate.None
-
-	local titleSize = math.floor(b.h * 0.2)
-	local titleY = math.floor(b.h * 0.32)
-	local title = Make.text(card, "Title", string.upper(h.name), Theme.type.hero)
+	-- The set's name, and the time left on a dark chip beside it (the owner's
+	-- pick of 2026-12-08, "A, cleaned up"; the chip was the banner's top
+	-- corner, its words a third smaller).
+	local words = string.upper(h.name)
+	local titleSize = math.min(math.floor(b.h * 0.23), math.floor(b.w * 0.42 / (math.max(#words, 1) * EM)))
+	local titleY = math.floor(b.h * 0.22)
+	local head = Make.frame(card, "Head")
+	head.AnchorPoint = Vector2.new(0, 0.5)
+	head.AutomaticSize = Enum.AutomaticSize.X
+	head.Position = UDim2.fromOffset(leanAt(titleY) + pad, titleY)
+	head.Size = UDim2.fromOffset(0, titleSize + 6)
+	Make.list(head, false, math.floor(b.h * 0.07)).VerticalAlignment = Enum.VerticalAlignment.Center
+	local title = Make.text(head, "Title", words, Theme.type.hero)
+	title.LayoutOrder = 1
 	title.TextSize = titleSize
-	title.AnchorPoint = Vector2.new(0, 0.5)
-	title.Position = UDim2.fromOffset(leanAt(titleY) + pad, titleY)
-	title.Size = UDim2.fromOffset(math.floor(b.w * 0.5), titleSize + 6)
-	title.TextScaled = true
-	local cap = Instance.new("UITextSizeConstraint")
-	cap.MaxTextSize = titleSize
-	cap.MinTextSize = 10
-	cap.Parent = title
+	title.AutomaticSize = Enum.AutomaticSize.X
+	title.Size = UDim2.fromOffset(0, titleSize + 6)
+	title.TextTruncate = Enum.TextTruncate.None
+	local clock = Make.text(head, "Clock", "", Theme.type.label)
+	clock.LayoutOrder = 2
+	clock.TextSize = math.floor(b.h * 0.125)
+	clock.BackgroundColor3 = Theme.color.ground
+	clock.BackgroundTransparency = 0.15
+	clock.AutomaticSize = Enum.AutomaticSize.X
+	clock.Size = UDim2.fromOffset(0, math.floor(b.h * 0.185))
+	clock.TextTruncate = Enum.TextTruncate.None
+	Make.corner(clock, Theme.radius.sm)
+	Make.pad(clock, 0, 9, 0, 9)
 
 	-- The parts: a row of balls under the name.
-	local d = math.floor(b.h * 0.25)
-	local ballsY = math.floor(b.h * 0.59)
-	local discs = balls(card, h.parts, leanAt(ballsY) + pad - 2, ballsY, d, false)
+	local d = math.floor(b.h * 0.26)
+	local ballsY = math.floor(b.h * 0.515)
+	local discs = balls(card, h.parts, leanAt(ballsY) + pad - 2, ballsY, d, false, math.floor(b.h * 0.04))
 
-	-- The price, on a dark block that is the banner's lower corner.
-	local priceH = math.floor(b.h * Make.art.chipPriceShare)
+	-- The price, on the banner's lower corner.
+	local priceH = math.floor(b.h * 0.31)
 	local block = Make.frame(card, "PriceBlock")
 	block.AutomaticSize = Enum.AutomaticSize.X
 	block.AnchorPoint = Vector2.new(0, 1)
-	block.Position = UDim2.fromScale(0, 1)
+	block.Position = UDim2.fromOffset(0, math.floor(b.h * 0.975))
 	block.Size = UDim2.fromOffset(0, priceH)
-	local blockBack = Make.chip(block, "Back", "price", priceH, Theme.color.block, Theme.alpha.block)
-	blockBack.Size = UDim2.fromScale(1, 1)
-	Make.sheen(blockBack)
-	local blockLean = math.ceil(Make.bannerLean(priceH))
 	local row, paintRow = priceRow(block, priceH, h.off, false)
 	-- (Its words start under the balls' leading side.)
-	Make.pad(row, 0, blockLean + 10, 0, pad + 2)
+	Make.pad(row, 0, 10, 0, pad + 2)
 
 	-- Opening: the balls go to their rows down the panel's leading side, a
 	-- name beside each; the price to the foot's band; the banner's picture
@@ -779,9 +744,6 @@ local function setBanner(root: Frame, h: Hero, b: Box, opens: Opens?): SetPiece
 		local discOpen = math.min(PH * OPEN.disc, rowH - 6)
 		type Mover = { o: GuiObject, scale: UIScale, home: UDim2, away: UDim2, grown: number }
 		local movers: { Mover } = {}
-		-- A part's own picture, and the dark disc behind it, over its ball.
-		local pictures: { { back: Frame, image: ImageLabel } } = {}
-		local sheens: { Frame } = {}
 		-- The outline's foot: the panel's lower edge and both its rounded
 		-- corners, one piece that is the banner's foot shut and the panel's
 		-- opened and rides the window's lower edge between the two (both
@@ -802,7 +764,7 @@ local function setBanner(root: Frame, h: Hero, b: Box, opens: Opens?): SetPiece
 			local shown = opens.items[i]
 			local object = if shown then shown.object else nil
 			if shown and shown.shine then
-				local sheen = Make.frame(disc, "Sheen", Color3.new(1, 1, 1), 1)
+				local sheen = Make.frame(disc, "Sheen", Color3.new(1, 1, 1), 0)
 				sheen.Size = UDim2.fromScale(1, 1)
 				sheen.ZIndex = disc.ZIndex
 				Make.corner(sheen, Theme.radius.pill)
@@ -816,20 +778,18 @@ local function setBanner(root: Frame, h: Hero, b: Box, opens: Opens?): SetPiece
 					NumberSequenceKeypoint.new(1, 1),
 				})
 				across.Parent = sheen
-				table.insert(sheens, sheen)
 			end
 			if shown and object then
-				local back = Make.frame(disc, "ObjectBack", Theme.color.ground, 1)
+				local back = Make.frame(disc, "ObjectBack", Theme.color.ground, 0)
 				back.Size = UDim2.fromScale(1, 1)
 				back.ZIndex = disc.ZIndex
 				Make.corner(back, Theme.radius.pill)
-				local image = Make.image(disc, "Object", object, shown.tint, 1)
+				local image = Make.image(disc, "Object", object, shown.tint)
 				image.AnchorPoint = Vector2.new(0.5, 0.5)
 				image.Position = UDim2.fromScale(0.5, 0.5)
 				image.Size = UDim2.fromScale(OPEN.object, OPEN.object)
 				image.ScaleType = Enum.ScaleType.Fit
 				image.ZIndex = disc.ZIndex
-				table.insert(pictures, { back = back, image = image })
 			end
 			table.insert(movers, {
 				o = disc :: GuiObject,
@@ -889,14 +849,6 @@ local function setBanner(root: Frame, h: Hero, b: Box, opens: Opens?): SetPiece
 			else
 				named()
 			end
-			for _, pic in pictures do
-				glide(pic.back, seconds, { BackgroundTransparency = if on then 0 else 1 })
-				glide(pic.image, seconds, { ImageTransparency = if on then 0 else 1 })
-			end
-			for _, sheen in sheens do
-				glide(sheen, seconds, { BackgroundTransparency = if on then 0 else 1 })
-			end
-			glide(blockBack, seconds, { ImageTransparency = if on then 1 else Theme.alpha.block })
 			-- The banner's own picture: gone early going down, back late
 			-- coming up, so the panel's is whole behind it either way.
 			local fade = math.min(seconds, OPEN.fade * seconds / OPEN.seconds)
@@ -942,13 +894,12 @@ local function setBanner(root: Frame, h: Hero, b: Box, opens: Opens?): SetPiece
 		hit = hit :: GuiObject,
 		open = open,
 		set = function(st: PieceState)
-			blockBack.ImageColor3 = if st.picked then Theme.color.text else Theme.color.block
 			run.Enabled = not st.picked
 			edge.ImageColor3 = if st.picked then Theme.color.gold else Color3.new(1, 1, 1)
 			if footPiece then
 				footPiece.ImageColor3 = if st.picked then Theme.color.gold else Theme.color.line
 			end
-			paintRow(st, st.picked)
+			paintRow(st, false)
 			clock.Text = st.clock or ""
 			picked(st.picked)
 			if buy then
@@ -1066,14 +1017,11 @@ local STAGE = {
 	-- into the margin, for the room its name and chip need; the block and
 	-- that reach are centred together on the page, never nearer its edges
 	-- than `edge` (reference pixels).
-	caseGap = 0.04,
+	-- (0.04, and 0.02 further right, until the owner's pick of 2026-12-08,
+	-- "A, cleaned up", whose OPEN FREE wants the width.)
+	caseGap = 0.012,
 	reach = 0.05,
 	edge = 6,
-	-- And the case's whole column a little further right, this share of the
-	-- block's width (the owner, 2026-11-19: "move this a bit little more to
-	-- the right"); it may then reach a few pixels into the gap before the
-	-- next page.
-	shift = 0.02,
 	-- A little more room than "push" between the banner, the NEW DROPS line
 	-- and the drops, and between two drops (the same request: "increase
 	-- overall spacing in this page a bit"): the line's middle and the drops'
@@ -1081,30 +1029,27 @@ local STAGE = {
 	lineY = 0.53,
 	cardY = 0.585,
 	cardGap = 0.016,
-	-- The name and its chip, one row: its middle (so the name's top is level
-	-- with the banner's), the name's size, and the most the row may span, in
-	-- column widths.
-	titleY = 0.038,
-	titleSize = 0.088,
-	row = 1.12,
-	chipH = 0.72, -- of the name's size
-	chipGap = 0.25,
-	boxY = 0.185, -- the toolbox's box: from here ...
-	boxH = 0.6, -- ... at most this tall, and this share of the column's width
-	boxW = 0.96,
+	-- The name's middle and its size.
+	titleY = 0.075,
+	titleSize = 0.085,
+	boxY = 0.165, -- the toolbox's box: from here ...
+	boxH = 0.42, -- ... at most this tall, and this share of the column's width
+	boxW = 0.74,
+	-- OPEN FREE: its foot (its lip's), its height (a finger's at least), how
+	-- far inside the column's sides and its words' size, of its height.
+	openFoot = 0.86,
+	openH = 0.15,
+	openIn = 0.05,
+	openWord = 0.5,
 	-- The shut toolbox's picture, whose shape the box takes.
 	aspect = 512 / 442,
-	-- The week: its marks' middle and its numbers', how far across the marks
-	-- run (in toolbox widths), a mark's size (the one in reach is `lit`
-	-- times that), the line between two.
-	-- (The numbers' foot is level with the drops' foot.)
-	weekY = 0.905,
-	weekWordY = 0.977,
-	weekW = 0.92,
-	mark = 0.05,
-	lit = 1.25,
-	weekLine = 0.005,
-	weekWord = 0.05,
+	-- The week: its marks' middle, how far across they run (of the column),
+	-- a mark's size, the line between two, and the number in each, of it.
+	weekY = 0.955,
+	weekW = 0.94,
+	mark = 0.07,
+	weekLine = 0.006,
+	weekWord = 0.66,
 	-- The warm light the toolbox stands in (tuned live in the emulator,
 	-- 2026-11-18, against the concept): its colour; a pool on the road at
 	-- the toolbox's foot and a wider glow behind it, each with its middle
@@ -1112,8 +1057,8 @@ local STAGE = {
 	-- the toolbox: a glow its own size hides behind it (seen: nothing showed
 	-- at 1.6 wide).
 	light = Color3.fromRGB(255, 176, 92),
-	pool = { at = Vector2.new(0.5, 0.93), size = Vector2.new(2.5, 0.95), rest = 0.15 },
-	back = { at = Vector2.new(0.5, 0.55), size = Vector2.new(2.4, 2.2), rest = 0.45 },
+	pool = { at = Vector2.new(0.5, 0.93), size = Vector2.new(2.1, 0.8), rest = 0.25 },
+	back = { at = Vector2.new(0.5, 0.55), size = Vector2.new(1.9, 1.8), rest = 0.6 },
 	-- Its shadow on the road: how dark (its transparency), its size in the
 	-- box's, where its middle stands.
 	shadow = { alpha = 0.05, size = Vector2.new(1, 0.22), at = Vector2.new(0.52, 0.92) },
@@ -1127,44 +1072,21 @@ local STAGE = {
 		open = Rect.new(0.003, -0.129, 1.018, 0.994),
 	},
 }
-type StagePiece = Piece & { open: (done: () -> ()) -> () }
-local function caseStage(root: Frame, c: Card, b: Box, lift: (() -> ())?, week: Week?, rtl: boolean, flies: boolean): StagePiece
+type StagePiece = Piece & { open: (done: () -> ()) -> (), button: Button.Button }
+local function caseStage(root: Frame, c: Card, b: Box, lift: (() -> ())?, week: Week?, rtl: boolean, flies: boolean, act: () -> ()): StagePiece
 	local holder = Make.frame(root, "Card_" .. c.key)
 	holder.Position = UDim2.fromOffset(b.x, b.y)
 	holder.Size = UDim2.fromOffset(b.w, b.h)
 	Make.solid(holder)
 
-	-- The name and its chip: sized so the two fit the row.
-	local name = string.upper(c.name)
-	local chipWords = 16 -- FREE - EVERY DAY, the longest the chip says
-	local rowW = b.w * STAGE.row
-	local titleSize = math.floor(math.min(b.h * STAGE.titleSize, rowW / (#name * 0.55 + STAGE.chipGap + chipWords * 0.5 * STAGE.chipH * 0.56 + STAGE.chipH * 0.8)))
-	local chipH = math.max(14, math.floor(titleSize * STAGE.chipH))
-	local row = Make.frame(holder, "Name")
-	row.AnchorPoint = Vector2.new(0.5, 0.5)
-	row.Position = UDim2.fromOffset(b.w / 2, math.floor(b.h * STAGE.titleY))
-	row.AutomaticSize = Enum.AutomaticSize.X
-	row.Size = UDim2.fromOffset(0, titleSize + 6)
-	local list = Make.list(row, false, math.floor(titleSize * STAGE.chipGap), rtl)
-	list.VerticalAlignment = Enum.VerticalAlignment.Center
-	local title = Make.text(row, "Title", name, Theme.type.hero)
-	title.LayoutOrder = 1
+	local titleSize = math.floor(b.h * STAGE.titleSize)
+	local title = Make.text(holder, "Title", string.upper(c.name), Theme.type.hero)
 	title.TextSize = titleSize
-	title.AutomaticSize = Enum.AutomaticSize.X
-	title.Size = UDim2.fromOffset(0, titleSize + 6)
+	title.AnchorPoint = Vector2.new(0.5, 0.5)
+	title.Position = UDim2.fromOffset(b.w / 2, math.floor(b.h * STAGE.titleY))
+	title.Size = UDim2.fromOffset(b.w, titleSize + 6)
+	title.TextXAlignment = Enum.TextXAlignment.Center
 	title.TextTruncate = Enum.TextTruncate.None
-	local chip = Make.frame(row, "Chip")
-	chip.LayoutOrder = 2
-	chip.AutomaticSize = Enum.AutomaticSize.X
-	chip.Size = UDim2.fromOffset(0, chipH)
-	Make.corner(chip, Theme.radius.pill)
-	Make.stroke(chip, Theme.color.text, 1.2, 0.25)
-	Make.pad(chip, 0, math.floor(chipH * 0.4), 0, math.floor(chipH * 0.4))
-	local chipText = Make.text(chip, "Text", "", Theme.type.label, Theme.color.text)
-	chipText.TextSize = math.max(8, math.floor(chipH * 0.56))
-	chipText.AutomaticSize = Enum.AutomaticSize.X
-	chipText.Size = UDim2.fromScale(0, 1)
-	chipText.TextTruncate = Enum.TextTruncate.None
 
 	local boxW = math.floor(math.min(b.w * STAGE.boxW, b.h * STAGE.boxH * STAGE.aspect))
 	local boxH = math.floor(boxW / STAGE.aspect)
@@ -1214,16 +1136,16 @@ local function caseStage(root: Frame, c: Card, b: Box, lift: (() -> ())?, week: 
 	-- The week's days: a mark each, joined by a line, the last a square on
 	-- its corner; behind the player filled gold, the one in reach filled
 	-- light and larger.
-	type Mark = { dot: Frame, ring: UIStroke, word: TextLabel }
+	type Mark = { ring: UIStroke, dot: Frame, word: TextLabel }
 	local marks: { Mark } = {}
 	if week and week.days > 1 then
 		local n = week.days
 		local size = math.max(8, math.floor(b.h * STAGE.mark))
-		local span = boxW * STAGE.weekW - size
+		local span = b.w * STAGE.weekW - size
 		local x0 = b.w / 2 - span / 2
 		local y = math.floor(b.h * STAGE.weekY)
 		local thick = math.max(1, math.floor(b.h * STAGE.weekLine + 0.5))
-		local wordSize = math.max(9, math.floor(b.h * STAGE.weekWord))
+		local wordSize = math.max(9, math.floor(size * STAGE.weekWord))
 		local function xOf(i: number): number
 			local a = (i - 1) / (n - 1)
 			return x0 + span * (if rtl then 1 - a else a)
@@ -1237,7 +1159,7 @@ local function caseStage(root: Frame, c: Card, b: Box, lift: (() -> ())?, week: 
 				line.Position = UDim2.fromOffset(from + size / 2, y)
 				line.Size = UDim2.fromOffset(to - from - size, thick)
 			end
-			local dot = Make.frame(holder, "Day" .. i, Theme.color.text, 1)
+			local dot = Make.frame(holder, "Day" .. i, Theme.color.block, 0)
 			dot.AnchorPoint = Vector2.new(0.5, 0.5)
 			dot.Position = UDim2.fromOffset(xOf(i), y)
 			dot.Size = UDim2.fromOffset(if last then size * 0.86 else size, if last then size * 0.86 else size)
@@ -1247,16 +1169,37 @@ local function caseStage(root: Frame, c: Card, b: Box, lift: (() -> ())?, week: 
 				Make.corner(dot, Theme.radius.pill)
 			end
 			local ring = Make.stroke(dot, Theme.color.text, 1.4, 0.15)
-			Make.scale(dot)
-			local word = Make.text(holder, "Word" .. i, tostring(i), Theme.type.title, Theme.color.textDim)
+			local word = Make.text(holder, "Word" .. i, tostring(i), Theme.type.title)
+			word.ZIndex = 2
 			word.TextSize = wordSize
 			word.AnchorPoint = Vector2.new(0.5, 0.5)
-			word.Position = UDim2.fromOffset(xOf(i), math.floor(b.h * STAGE.weekWordY))
+			word.Position = UDim2.fromOffset(xOf(i), y)
 			word.Size = UDim2.fromOffset(size * 2, wordSize + 4)
 			word.TextXAlignment = Enum.TextXAlignment.Center
 			marks[i] = { dot = dot, ring = ring, word = word }
 		end
 	end
+
+	-- OPEN FREE, or when the next case comes (the owner's pick of
+	-- 2026-12-08; the toolbox alone was the tap from 2026-11-19, and still
+	-- is one).
+	local openH = math.max(40, math.floor(b.h * STAGE.openH))
+	local openW = math.floor(b.w * (1 - 2 * STAGE.openIn))
+	local button = Button.new(holder, {
+		text = "OPEN FREE",
+		kind = "primary",
+		width = openW,
+		height = openH,
+		style = { font = Theme.type.button.font, size = math.floor(openH * STAGE.openWord) },
+		straight = true,
+		raised = true,
+		fade = true,
+		sound = "",
+		onActivated = act,
+	})
+	button.root.Name = "Open"
+	button.root.Position = UDim2.fromOffset(math.floor((b.w - openW) / 2), math.floor(b.h * STAGE.openFoot) - openH)
+	button.root.ZIndex = 3
 
 	-- Whether today's case waits: the toolbox a finger open, or shut.
 	local ready = true
@@ -1269,25 +1212,22 @@ local function caseStage(root: Frame, c: Card, b: Box, lift: (() -> ())?, week: 
 
 	return {
 		root = holder,
+		button = button,
 		set = function(st: PieceState)
 			-- (The word is FREE while today's waits, else when the next comes.)
 			ready = st.kind ~= "note"
-			chipText.Text = if ready then "FREE - EVERY DAY" else st.word
+			button.setKind(if ready then "primary" else "secondary")
+			button.setText(if ready then "OPEN FREE" else st.word)
 			show()
 			if week then
 				local done, reach = week.at()
 				for i, mk in marks do
 					local lit = i == reach or (reach == nil and i == done)
 					local behind = i <= done and not lit
-					mk.dot.BackgroundTransparency = if lit or behind then 0 else 1
-					mk.dot.BackgroundColor3 = if behind then Theme.color.gold else Theme.color.text
-					mk.ring.Color = if behind then Theme.color.gold else Theme.color.text
-					mk.ring.Transparency = if lit or behind then 0 else 0.15
-					mk.word.TextColor3 = if lit then Theme.color.text else Theme.color.textDim
-					local sc = mk.dot:FindFirstChildOfClass("UIScale")
-					if sc then
-						sc.Scale = if lit then STAGE.lit else 1
-					end
+					local on = if behind then Theme.color.gold else Theme.color.text
+					mk.dot.BackgroundColor3 = if lit or behind then on else Theme.color.block
+					mk.ring.Color = if i == #marks then Theme.color.gold else on
+					mk.word.TextColor3 = if lit or behind then Theme.color.ink else mk.ring.Color
 				end
 			end
 		end,
@@ -1381,9 +1321,8 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 		if stage then
 			-- The case: no action under it, the block's height, from past the
 			-- banner to a little past the block (STAGE.caseGap, reach).
-			local shift = math.floor(bw * STAGE.shift)
-			local caseX = bx + bannerW + math.floor(bw * STAGE.caseGap) + shift
-			local caseR = math.min(W - STAGE.edge, bx + bw + math.floor(bw * STAGE.reach)) + shift
+			local caseX = bx + bannerW + math.floor(bw * STAGE.caseGap)
+			local caseR = math.min(W - STAGE.edge, bx + bw + math.floor(bw * STAGE.reach))
 			caseBox = boxAt(caseX, by, caseR - caseX, bh)
 		else
 			caseBox = boxAt(sideX, by, sideW, math.floor(bh * k.caseH))
@@ -1548,9 +1487,7 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 
 	-- The daily case, and the action under it. "stage": a tap on either
 	-- lifts the toolbox's lid, then the action runs.
-	local staged = if stage then caseStage(root, model.case, caseBox, model.lift, model.week, rtl, model.flies == true) else nil
-	local case: Piece = staged or caseCard(root, model.case, caseBox, push, rtl)
-	table.insert(shown, { key = model.case.key, piece = case, root = case.root })
+	local staged: StagePiece? = nil
 	local function act()
 		if model.busy() then
 			return
@@ -1565,6 +1502,15 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 			model.act()
 		end
 	end
+	if stage then
+		local piece = caseStage(root, model.case, caseBox, model.lift, model.week, rtl, model.flies == true, act)
+		staged = piece
+		-- (OPEN FREE takes its own taps: the case under it does not answer
+		-- them too.)
+		model.tap(piece.button.root, nil, function() end)
+	end
+	local case: Piece = staged or caseCard(root, model.case, caseBox, push, rtl)
+	table.insert(shown, { key = model.case.key, piece = case, root = case.root })
 	model.tap(case.root, nil, function()
 		if staged then
 			act()
@@ -1608,9 +1554,9 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 	local chipRow = Make.frame(chip, "Row")
 	chipRow.AutomaticSize = Enum.AutomaticSize.X
 	chipRow.Size = UDim2.fromOffset(0, chipH)
-	Make.pad(chipRow, 0, chipLean + 8, 0, if push then 8 else chipLean + 6)
+	Make.pad(chipRow, 0, chipLean + 8, 0, if stage then 2 elseif push then 8 else chipLean + 6)
 	local clockText = Make.text(chipRow, "Text", "", Theme.type.label)
-	clockText.TextSize = math.max(12, math.floor(chipH * 0.5))
+	clockText.TextSize = math.max(12, math.floor(chipH * (if stage then 0.75 else 0.5)))
 	clockText.RichText = true
 	clockText.AutomaticSize = Enum.AutomaticSize.X
 	clockText.Size = UDim2.fromOffset(0, chipH)
@@ -1688,7 +1634,6 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 				height = cardH,
 				name = string.upper(c.name),
 				tier = RevealPlayer.tierOf(c.key),
-				kind = c.kind or "",
 				color = c.color,
 				swatch = c.swatch,
 				gloss = c.gloss,
@@ -1846,7 +1791,7 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 		end
 	end
 
-	local dim = "#" .. Theme.color.textDim:ToHex()
+	local dim, gold = "#" .. Theme.color.textDim:ToHex(), "#" .. Theme.color.gold:ToHex()
 	local function paint()
 		-- ("stage": nothing on the shelf is picked.)
 		local chosen = if stage then "" else model.chosen()
@@ -1867,7 +1812,9 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 				})
 			end
 		end
-		clockText.Text = `NEW DROPS  <font color="{dim}">(refreshes in {clock.drops})</font>`
+		clockText.Text = if stage
+			then `NEW DROPS  <font color="{gold}">{clock.drops}</font>`
+			else `NEW DROPS  <font color="{dim}">(refreshes in {clock.drops})</font>`
 		local f = model.foot()
 		action.setKind(if f.enabled then "primary" else "secondary")
 		action.setEnabled(f.enabled)

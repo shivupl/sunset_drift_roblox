@@ -164,8 +164,8 @@ local function perks(pass: ShopConfig.Pass): { PassCard.Line }
 	return {
 		{ icon = Make.art.perkChat, text = string.upper(`{vip.tag} tag in chat`) },
 		{ icon = Make.art.perkTag, text = `{math.floor(vip.discount * 100 + 0.5)}% OFF CARS AND PARTS` },
-		{ icon = Make.art.perkCase, text = `+{Parts.money(vip.dailyCash)} CASH WITH EVERY DAILY CASE` },
-		{ icon = Make.art.perkPaint, text = string.upper(`the {if paint then paint.name else "VIP"} paint`) },
+		{ icon = Make.art.perkCase, text = `+{Parts.money(vip.dailyCash)} CASH, EVERY CASE` },
+		{ icon = Make.art.perkPaint, text = string.upper(`{if paint then paint.name else "VIP"} paint`) },
 	}
 end
 
@@ -331,7 +331,6 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 							local cost = robux(if pass then pass.robux else 0)
 							p.card.set({
 								picked = p.id == selected,
-								word = if mine then "OWNED" else cost,
 								owned = mine,
 								buy = if mine then "✓ YOURS" else `BUY {cost}`,
 							})
@@ -342,7 +341,6 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 						local card = PassPoster.new(root, {
 							width = w,
 							height = h,
-							label = "PASS",
 							-- "2x CASH": the multiplier's x stays small, as the concept has it.
 							title = (string.gsub(string.upper(pass.name), "^(%d+)X ", "%1x ")),
 							scene = SCENE[pass.id] or Make.art.passDoubleScene,
@@ -351,6 +349,12 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 							buyHeight = if touch then POSTER.buyTouch else POSTER.buyPc,
 							onBuy = function()
 								if not shell.busy() then
+									-- (Either card's: it is the one bought.)
+									selected = pass.id
+									for _, p in cards do
+										p.card.root.ZIndex = if p.id == selected then 2 else 1
+									end
+									paintNow()
 									shell.sound("tap")
 									page.action()
 								end
