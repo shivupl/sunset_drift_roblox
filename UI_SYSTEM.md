@@ -3316,16 +3316,18 @@ math, kept apart from its build) stays from the first try.
 less space and almost match width of center sound", DRIVING bigger "with the
 extra vert space", TIME OF DAY "shorted ... this will make more space for
 back button", and "put a vary panel for me to do the adjustments i want").
-Each panel's width is a share of the first build's width and TIME OF DAY's
-height a share of the body's, from `KNOBS` in `SettingsDeck.luau`: SIZE
-0.88, TIME W 0.37 (0.41 before), TIME H 0.90, SOUND W 0.28, LANG W 0.26
+Each panel's width is a share of the first build's width, and the three
+share one height, a share of the room from the top row to BACK's row (TIME
+OF DAY alone shorter was rejected: "they should all be the same height ...
+but also decrease height of sounds"), from `KNOBS` in `SettingsDeck.luau`:
+SIZE 0.88, TIME W 0.37 (0.41 before), HEIGHT 0.90, SOUND W 0.28, LANG W 0.26
 (0.31 before), DRIVE H 2.2 controls (1.2 before). The body is as wide as the
 three, centred. A VARY row along the foot, right of BACK, has a cell per knob
 (− value +); a tap sets the LocalPlayer attribute `SettingsVary`
 ("size=0.88,timeW=0.37,...") and the menu redraws Settings (`Menu/init`).
-Measured on the emulated phone at the defaults: body 582 x 271, TIME 231 x
-243, SOUND 174, LANGUAGE 161 wide, each language 82 tall, DRIVING 48 tall
-(27 before). Once the owner has set them, the numbers become the defaults
+Measured on the emulated phone at the defaults: TIME 231, SOUND 174,
+LANGUAGE 161 wide, all three 243 tall (271 before); see the commit for the
+rest. Once the owner has set them, the numbers become the defaults
 and VARY goes.
 
 **A tap on Settings stays in Settings:** the body is solid (`Make.solid`), so

@@ -60,15 +60,17 @@ local SCALE = 0.88
 -- back button. put a vary panel for me to do the adjustments i want").
 -- `size`: the body's scale (SCALE); `timeW`, `soundW`, `langW`: each
 -- panel's width as a share of the first build's width (0.41, 0.28, 0.31
--- then); `timeH`: TIME OF DAY's height as a share of the body's, from its
--- top; `drive`: DRIVING's height over a control's (1.2 then). The values in
+-- then); `height`: all three panels' height as a share of the room from the
+-- top row to BACK's row, from the top (the owner, after TIME OF DAY alone was
+-- made shorter: "no this is bad they should all be the same height ... but
+-- also decrease height of sounds"); `drive`: DRIVING's height over a control's (1.2 then). The values in
 -- use are the LocalPlayer attribute SettingsVary ("size=0.88,timeW=..."),
 -- which the menu redraws Settings on (Menu/init); unset, the defaults.
 type Knob = { id: string, label: string, default: number, step: number, min: number, max: number }
 local KNOBS: { Knob } = {
 	{ id = "size", label = "SIZE", default = SCALE, step = 0.02, min = 0.6, max = 1.1 },
 	{ id = "timeW", label = "TIME W", default = 0.37, step = 0.01, min = 0.2, max = 0.5 },
-	{ id = "timeH", label = "TIME H", default = 0.9, step = 0.02, min = 0.5, max = 1 },
+	{ id = "height", label = "HEIGHT", default = 0.9, step = 0.02, min = 0.5, max = 1 },
 	{ id = "soundW", label = "SOUND W", default = 0.28, step = 0.01, min = 0.18, max = 0.4 },
 	{ id = "langW", label = "LANG W", default = 0.26, step = 0.01, min = 0.16, max = 0.4 },
 	{ id = "drive", label = "DRIVE H", default = 2.2, step = 0.1, min = 1, max = 3 },
@@ -799,8 +801,9 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local headS = if touch then 17 else 22
 	local ctrlH = if touch then 30 else 40
 	local foot = room.Y - Chrome.cornerBackRoom(touch)
-	local bodyH = math.max(math.floor((foot - bodyY) / vary.size), 250)
-	local avail = math.min(room.X - 2 * margin, math.floor(bodyH * 2.4), 1180) - 2 * gap
+	local fullH = math.max(math.floor((foot - bodyY) / vary.size), 250)
+	local avail = math.min(room.X - 2 * margin, math.floor(fullH * 2.4), 1180) - 2 * gap
+	local bodyH = math.floor(fullH * vary.height)
 	local tW = math.floor(avail * vary.timeW)
 	local sW = math.floor(avail * vary.soundW)
 	local lW = math.floor(avail * vary.langW)
@@ -850,7 +853,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- Concept 3: three panels, the driving options a sheet over the right.
 	-- TIME OF DAY: the two pictures stacked, the clock under them.
 	do
-		local p = panel(body, "Time", 0, 0, tW, math.floor(bodyH * vary.timeH))
+		local p = panel(body, "Time", 0, 0, tW, bodyH)
 		local inner, iw, ih = inside(p, pad)
 		heading(inner, ICON.sun, "settings.time", headS)
 		local top0 = headS + (if touch then 8 else 12)
