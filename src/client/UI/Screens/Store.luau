@@ -275,6 +275,14 @@ function Store.backLine(at: Place): (number, number)
 	return at.pageY + at.panelH * at.page / 2, at.headerH * at.headK
 end
 
+-- BACK's line as the store last drew it (its page's foot and BACK's height,
+-- reference pixels; nil where the store has no such page), for a screen
+-- that stands outside the menu and puts its BACK on the same spot: the
+-- daily case's opening (UI/Screens/CaseTop), reached from TODAY. `screen`
+-- is the size it was drawn for.
+export type Lines = { screen: Vector2, touch: boolean, foot: number?, height: number? }
+Store.lines = nil :: Lines?
+
 local function tierOf(e: Types.Entry): string?
 	if e.tier then
 		return e.tier
@@ -402,6 +410,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	if fr.joined then
 		pageFoot, backH = Store.backLine(fr)
 	end
+	Store.lines = { screen = ctx.screen, touch = touch, foot = pageFoot, height = backH }
 	local back = Chrome.back(root, "store.title", touch, rtl, room, pageFoot, function()
 		if not ctx.busy() then
 			ctx.act.leave()

@@ -2933,7 +2933,8 @@ first handoff (CaseWorkshop) are gone.
   The owner's CaseCard is restyled to case_C (glass with its gradient inside, so the
   text is crisp; big name; one rarity chip; leaning EQUIP / COLLECT), and the top
   row every screen wears stands over it (`UI/Screens/CaseTop`: DAILY CASE, which
-  closes like COLLECT, and the cash). Tuning: TUNING.md "The case room"; how the
+  closed like COLLECT, and the cash; dressed as the store since 2026-12-09, see
+  "The daily case's opening dressed as the store"). Tuning: TUNING.md "The case room"; how the
   paintings were made: `tools/case_scene/README.md`. (The box showing black or
   unpainted the first time it is seen in a session is covered since 2026-11-19 by
   the show's black lead-in.)
@@ -3444,6 +3445,35 @@ What it does:
 
 None of these settings are saved between sessions. They are attributes, as
 the Settings before were.
+
+## The daily case's opening dressed as the store (2026-12-09)
+
+The owner: "daily case page opening screen format it in the same way we
+polished store, settings and custom garage. also put the back button in the
+same place". Built in `UI/Screens/CaseTop`, which dresses the owner's card from
+outside, so `src/case/CaseCard.lua` is unchanged and a re-export from their
+design tool keeps this:
+- **The name** is DAILY CASE and its Arabic as bare words in the top row beside
+  Roblox's buttons, as Settings has its name (24 reference px on a phone, 30 on
+  a PC). It was a slanted block that was also the way out.
+- **BACK** is `Chrome.back`, the light raised block, at the bottom left. On a
+  phone its lip ends on the store page's foot, the line the store and Settings
+  share: the store records it as it draws (`Store.lines`: the screen it was
+  drawn for, the foot, BACK's height), and the case, reached only from the
+  store's TODAY, reads it back. For any other screen size, and on a PC, BACK
+  stands in the bottom left corner. BACK closes the opening as COLLECT does.
+- **The card**: EQUIP and COLLECT are the store's raised straight buttons
+  (EQUIP the light one, COLLECT in the store's button colour, `Fade`), apart
+  instead of overlapping (0.42 and 0.54 of the row, 0.04 between). The card is
+  one dusk colour like Settings' panels (`#1B1423`, 0.12 see-through, a faint
+  hairline), with no gradient and no shadow under it. The card's words are in
+  the game's fonts instead of Roboto Condensed.
+
+Checked in Play by building the card and the row directly on Studio's
+750 x 323 screen (touch): BACK 80 x 35 at 10, 275 in the corner, the card
+from x 464, EQUIP 90 x 58 and COLLECT 116 x 58 raised, no errors. With a
+store line given, BACK's lip ended on it exactly. Not yet opened from TODAY
+on the emulator or a phone.
 
 ## Code map (moved from CLAUDE.md, 2026-12-09)
 

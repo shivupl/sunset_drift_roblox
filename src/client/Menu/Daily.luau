@@ -151,13 +151,14 @@ local function playOpening(module: ModuleScript, scene: Instance, data: { [strin
 	end
 	local ctrl = CaseOpening.Play(scene, data)
 	show.play(ctrl, stage, if lookInfo then lookInfo.tier else "common")
-	-- The top row every screen wears (CaseTop); its title closes the
-	-- opening as COLLECT does: the drop is already granted, this only skips
-	-- the rest of the show.
+	-- What every screen wears (CaseTop: the name, the cash, BACK at the
+	-- bottom left), and the owner's card dressed as the store's screens are.
+	-- BACK closes the opening as COLLECT does: the drop is already granted,
+	-- this only skips the rest of the show.
 	topDown = CaseTop.show(function()
 		data.onCollect()
 		ctrl:Stop()
-	end)
+	end, player:WaitForChild("PlayerGui"):FindFirstChild("CaseOpeningGui"))
 end
 
 -- The LocalPlayer attribute that brings back the page as a fan of tier
