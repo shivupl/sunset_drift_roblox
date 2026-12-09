@@ -3293,6 +3293,37 @@ owner asked for 3 and 5 in the game to pick between them there. Both are
   DRIVING), each showing what it is set to now. A tap opens it as a sheet
   over the cards, with ✕ at its top right.
 
+**Matched 1:1 to the concepts** (the same day: "make sure it is 1:1 the
+concept images ... dont focus on sizing etc just make sure proportionately
+and visually it is 1:1"). Every piece is laid out in the concept's own pixels
+(`settings_concepts.html`, drawn at the emulator's 1254 x 576 capture) times
+one scale `k`: the body is the concept's 1046 x 430, its top 49 below the top
+row's middle, BACK 136 x 46 at its left edge and the name 30 after it, LOOK
+in the row's empty middle (not in the concept; it goes with the pick). What
+made the first build look unlike the concepts, and how each is met now:
+- **Faces**: Montserrat ExtraBold on buttons, labels and BACK's word; Roboto
+  Condensed bold italic on headings, the clock, the cards' words and the
+  title; Roboto Condensed upright on the volumes' numbers.
+- **Text size**: CSS sizes the em, Roblox's TextSize the line, so each face
+  is drawn its leading up (Montserrat 1.22, Roboto Condensed 1.17). Roboto
+  Condensed stops at Bold, lighter than the concept's: an outline of its own
+  colour, 2% of its size, brings it to weight.
+- **Arabic** falls back to Roblox's own face, small and light beside the
+  concept's Cairo: 1.6 up, upright, a 1.6% outline of its own colour.
+- **Icons**: the sheet's cells are cut to the 76 px icon (crop 26), so an
+  icon of a size is the concept's svg of that width.
+- **Pieces the faces lack** are drawn: − and + as bars, the ✕ and DRIVING's
+  chevron as two bars each, the ✓ thickened by an outline.
+- **The rest from the concept**: the game darkened behind the page (#0B0710
+  at 35%); sky rims inside the edge; the white ✓ disc on its lip; knobs white
+  to cream on a lip; 14 px tracks on a dark groove, the faders orange at the
+  foot and red at the top; flags with a faint dark ring; a sheet 97% opaque;
+  the cards' TIME picture edge to edge under the card's round top; concept
+  5's DRIVING sheet with its longer names (`settings.speedoLong`,
+  `wheelLong`, `smokeLong`). The game keeps a CAMERA row (and PC LAYOUT on a
+  PC) the concepts did not draw.
+Concept above game, each view: the references artifact's first page.
+
 LOOK, beside the title, walks the two while the owner chooses. "concept"
 brings the Settings drawn before (its DISPLAY / CONTROLS / AUDIO tabs),
 "borderless" and "classic" as they were.

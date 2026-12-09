@@ -88,3 +88,6 @@ settings.smoke,TIRE SMOKE,Settings: tire smoke and flames on or off. UNREVIEWED,
 settings.lines,SPEED LINES,Settings: speed lines on or off. UNREVIEWED,,SPEED LINES,خطوط السرعة
 settings.arms,DRIVER ARMS,Settings: the driver's arms in first person on or off. UNREVIEWED,,DRIVER ARMS,يدين السائق
 settings.hud,HIDE HUD,Settings: hides the driving HUD. UNREVIEWED,,HIDE HUD,إخفاء الواجهة
+settings.speedoLong,SPEEDOMETER,Settings (the cards' DRIVING sheet): which speedometer the HUD shows. UNREVIEWED,,SPEEDOMETER,عداد السرعة
+settings.wheelLong,STEERING WHEEL,Settings (the cards' DRIVING sheet): how far the steering wheel turns. UNREVIEWED,,STEERING WHEEL,عجلة القيادة
+settings.smokeLong,TIRE SMOKE & FLAMES,Settings (the cards' DRIVING sheet): tire smoke and flames on or off. UNREVIEWED,,TIRE SMOKE & FLAMES,الدخان واللهب
