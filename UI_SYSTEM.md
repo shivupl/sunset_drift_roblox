@@ -3363,6 +3363,14 @@ What both share:
 None of these settings are saved between sessions. They are attributes, as
 the Settings before were.
 
+**Before and after, side by side** (the owner, the same day: "upload the
+before and after ... so i can switch between them"). The two layouts as first
+built (commit f7401dc) are back as `UI/Screens/SettingsDeckBefore.luau`,
+unchanged but for their names: `SettingsLook` "one_before" and
+"cards_before". LOOK walks all four in one round: ONE SCREEN, CARDS, ONE
+SCREEN (BEFORE), CARDS (BEFORE) (`SettingsDeck.LOOKS`). The before's LOOK
+chip stands a little right of the after's, where its row put it.
+
 ## Code map (moved from CLAUDE.md, 2026-12-09)
 
 CLAUDE.md's Layout table and "Where the settings live" carried every folder's

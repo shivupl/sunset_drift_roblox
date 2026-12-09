@@ -22,8 +22,8 @@
 -- The buttons are the store's and the garage's (Theme.raised): the dark block
 -- over its lip, the light block for what is picked, the store's orange (Fade)
 -- for a switch that is on. The LocalPlayer attribute SettingsLook picks the
--- layout (UI/Screens/Settings.look); LOOK, beside the title, walks the two
--- while the owner chooses.
+-- layout (UI/Screens/Settings.look); LOOK, beside the title, walks the two,
+-- and their versions from before the 1:1 match, while the owner chooses.
 --
 -- Time is the sky's (client/Sky): the two pictures pick the preset, and the
 -- time slider sets the clock from 6 AM to midnight, picking Sunset or Night
@@ -59,8 +59,18 @@ local Types = require(Client:WaitForChild("Garage"):WaitForChild("Looks"):WaitFo
 local SettingsDeck = {}
 
 -- The two layouts LOOK walks, in order, with the words it shows.
-SettingsDeck.LOOKS = { "one", "cards" }
-local LOOK_NAMES: { [string]: string } = { one = "ONE SCREEN", cards = "CARDS" }
+-- "one_before" / "cards_before" are the same two as first built that day,
+-- before they were matched 1:1 (SettingsDeckBefore), kept so the owner can
+-- compare the two in the game (the owner, 2026-12-09: "upload the before and
+-- after ... so i can switch between them").
+SettingsDeck.LOOKS = { "one", "cards", "one_before", "cards_before" }
+SettingsDeck.LOOK_NAMES = {
+	one = "ONE SCREEN",
+	cards = "CARDS",
+	one_before = "ONE SCREEN (BEFORE)",
+	cards_before = "CARDS (BEFORE)",
+} :: { [string]: string }
+local LOOK_NAMES = SettingsDeck.LOOK_NAMES
 local LOOK_ATTRIBUTE = "SettingsLook"
 
 -- The icons (white, tinted) and the flags: art/settings/make.py's sheets.
