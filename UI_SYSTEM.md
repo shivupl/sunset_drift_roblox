@@ -2190,21 +2190,28 @@ pane, of a card).
     back in it. `client/Dealer.luau` is the garage panel's counterpart for
     that mode (it takes the screen, holds the pick, hands the screen back);
     `UI/Screens/Dealer.luau` draws it.
-  - **FLOOR painted (2026-11-18, `client/DealerRoom`, `GarageConfig.dealer.room`).**
-    The owner: "use a similar approach for the dealership" (the daily case's
-    layers). In the floor look the showroom is enhance concept dealership_A
-    painted from the view's own eye: every car is framed from one eye
-    (`GarageView.setFixedEye`, 8.6 m from its middle) and fitted by the field
-    of view, so one painting holds for all of them; the painting stands on a
-    wall of unlit panels behind the car, its floor projected onto the floor
-    plane from the same eye (it also covers the road under the showroom); the
-    showroom's own parts, painted outside and turntable are hidden while it is
-    up (and cast no shadows), the car turns on the painted turntable with a
-    contact shadow, and the car is lit by the room rather than the sky (lower
-    environment light and ambient). INSIDE keeps the 3D showroom below. Not
-    done: the concept's mirror reflection of the car in the floor (the floor
-    has to be solid to hide the road, so a copy under it cannot show).
-  - **The room.** `GarageThemes.themes.showroom` (kind `showroom`,
+  - **FLOOR painted (2026-11-18 to 2026-12-09, removed).** The floor look
+    was enhance concept dealership_A painted from one fixed eye
+    (`client/DealerRoom`, `GarageView.setFixedEye`): every car framed from
+    8.6 m (30.8 studs) and fitted by narrowing the field of view. The owner,
+    2026-12-09: "looks very low quality and pixelated with horrible lighting.
+    just like you fixed the customization workshop do the same for the
+    dealership car display". From that far the engine draws the car's
+    farther levels of detail, the painting's 1024 px panels were stretched
+    over a wall and the floor, and the car was lit flat; all of it is gone
+    (DealerRoom, `setFixedEye`, `GarageConfig.dealer.room`). The car is
+    framed by distance as in the garage.
+  - **The room since 2026-12-09: `GarageThemes.DEALER` (`dealerBay`).** The
+    garage's fix, the indoor looks: Detail Bay's white studio (plaster
+    walls, the honeycomb of LED bars, a glossy epoxy floor) and its light,
+    the sun let in nearly straight down through a roof that casts no shadow
+    (roof and bonnet lit, flanks falling off, a hard shadow under the car,
+    turning with it), the walls washed by three lamps aimed away from the
+    car. No depth of field (on a phone it drew blocks). Forced while the
+    dealership is open (`GarageInterior.force`), not one of the garage's
+    looks. Checked in code only (theme, ambient and latitude applied in
+    Play); not yet seen on a phone.
+  - **The glass showroom (2026-11-13 to 12-09, unused since).** `GarageThemes.themes.showroom` (kind `showroom`,
     `GarageInterior.buildShowroom`), forced while the dealership is open
     whatever the player's garage look is (`GarageInterior.force`) and never
     offered among the garage's looks: glass for the left and back walls with
@@ -3684,8 +3691,8 @@ choosing from, or bring an earlier one back:
     cycles them in Studio while the view is open. A look's `env.sun` brings
     the real sun in through its doors while the view is open, since under
     ShadowMap lamps cannot shape a car (TUNING.md "The garage's sun").
-    `showroom` is the dealership's room, forced while it is open and not one
-    of the garage's looks; `GarageConfig.dealer` is its framing and its cabin
+    `dealerBay` (`GarageThemes.DEALER`) is the dealership's room, forced while it is open and not one
+    of the garage's looks (the glass `showroom` before it stays, unused); `GarageConfig.dealer` is its framing and its cabin
     view.
   - `CosmeticsConfig.luau`: the items and how looks are drawn.
     `UITheme.luau`: the UI tokens.

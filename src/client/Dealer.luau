@@ -16,7 +16,7 @@
 -- "dealer" mode): the same turntable, the same drag to turn the car and the
 -- same idle turn, with a car you do not own built on this client alone
 -- (GarageView's static car, as the garage shows a car you are not in), in
--- the showroom's room and light (GarageThemes' `showroom`) whatever look the
+-- the dealership's room and light (GarageThemes.DEALER) whatever look the
 -- player's garage has. So going there is going to the garage, exactly as
 -- the menu's CUSTOMIZE does: on foot you are stood at its door when you
 -- leave; driving your own car, the car is parked there and you are put back
@@ -44,7 +44,6 @@ local VehicleRig = require(Shared:WaitForChild("VehicleRig"))
 local Client = script.Parent
 local SpawnMenu = require(Client:WaitForChild("SpawnMenu"))
 local TopBar = require(Client:WaitForChild("TopBar"))
-local DealerRoom = require(Client:WaitForChild("DealerRoom"))
 local TouchControls = require(Client:WaitForChild("TouchControls"))
 local Garage = Client:WaitForChild("Garage")
 local GarageView = require(Garage:WaitForChild("GarageView"))
@@ -321,7 +320,6 @@ local function build()
 	end
 	local look: Look = Dealer.look()
 	local screenLook: Screen.Look = if look == "inside" then "inside" else "floor"
-	DealerRoom.set(screenLook == "floor")
 	local cars = forSale()
 	local found = false
 	for _, c in cars do
@@ -455,7 +453,6 @@ local function onLeave()
 	SpawnMenu.setOpenButtonHidden(false)
 	TouchControls.show("dealer")
 	GarageView.setPanelLift(0)
-	DealerRoom.set(false, true)
 	local next = after
 	after = { menu = false, drive = nil }
 	if next.drive then

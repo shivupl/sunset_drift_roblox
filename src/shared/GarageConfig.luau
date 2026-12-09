@@ -490,7 +490,8 @@ GarageConfig.reveal = {
 -- The dealership (GarageView's "dealer" mode, UI/Screens/Dealer: the
 -- owner's picks of 2026-11-13, concepts dealer_F_turntable and
 -- dealer_J_inside). The same turntable, drag and spin as the garage, in the
--- showroom (GarageThemes' `showroom`), with a car the player does not own.
+-- dealership's room (GarageThemes.DEALER, Detail Bay's white studio and
+-- light since 2026-12-09), with a car the player does not own.
 --   offset    where the car's middle sits, of the screen's width right of
 --             centre, per layout: left of centre in both, clear of the pane
 --             on the right (F's pane is wider; J's strip of cars is under
@@ -505,62 +506,6 @@ GarageConfig.dealer = {
 	lift = { floor = 0.02, inside = 0.07 },
 	stepDeg = 45,
 	cabin = { pitchDeg = -3, fovDeg = 74, clearGlass = 0.6 },
-	-- The floor look's painted room (client DealerRoom, 2026-11-18). eyeDistanceM:
-	-- every car is framed from this far from its middle (the Batrol's own
-	-- framing, measured: 30.8 studs) and fitted by the field of view.
-	room = {
-		eyeDistanceM = 8.6,
-		-- The eye the painting was made from, in the turntable's frame
-		-- (GarageView.viewFrame): the Batrol's framing with the pane open on
-		-- the emulated phone (1222 x 562), field of view 50.
-		camera = CFrame.new(15.34229, 5.35714, 26.57387, 0.96861, -0.02650, 0.24716, 0.01180, 0.99808, 0.06078, -0.24830, -0.05596, 0.96707),
-		fov = 50,
-		aspect = 1222 / 562,
-		-- The painting (assets/generated/ui/dealer_layers/plate_extend.png):
-		-- W x H pixels, that frame the box (x, y, w, h) in it, the rest margin
-		-- for wider screens and bigger cars.
-		-- (y 171, not the generated 134: the painting set its turntable 3% of
-		-- the frame lower than the real one, and the car stood above it)
-		canvas = { x = 317, y = 171, w = 2534, h = 1075, W = 3168, H = 1344 },
-		-- One wall of it `depth` studs from the eye (behind every car: the
-		-- car's middle is about 31 away), in rows of 792 x 672 cuts; `pad`
-		-- stretches the outer columns that many frame widths further. Every
-		-- cut (wall and floor) is passed through the showroom's own measured
-		-- curve and tint (tools/case_scene/dealerlut.swift: stored 51, 85,
-		-- 119, 153, 187, 221, 255 showed 12, 63, 116, 162, 196, 221, 239).
-		wall = {
-			depth = 55,
-			brightness = 1,
-			pad = 0.1,
-			tiles = {
-				{ 135548173795734, 91359352017163, 120810328469790, 120096660745828 },
-				{ 80979692317900, 88765436971884, 128402077541222, 101478781275577 },
-			},
-		},
-		backstop = Color3.fromRGB(14, 11, 10),
-		-- Lighting.EnvironmentDiffuseScale while the painting is up (the
-		-- showroom's 1 lit the white cars flat from the sky).
-		envDiffuse = 0.15,
-		-- and its reflection of the sky (1 washed the white cars lavender)
-		envSpecular = 0.25,
-		-- and the ambient (the showroom's 100, 96, 96 filled the car's shade)
-		ambient = Color3.fromRGB(70, 58, 56),
-		outdoorAmbient = Color3.fromRGB(60, 52, 54),
-		-- The car's contact shadow: the case's image (ao.swift, its middle
-		-- `core` share is the footprint), this see-through, `lift` over the
-		-- turntable's top.
-		shadow = { image = 139187742293092, core = Vector2.new(0.72, 0.52), transparency = 0.15, lift = 0.03 },
-		-- The painting's floor projected onto the floor plane from that eye
-		-- (tools/case_scene/floorbake.swift), over this rectangle of the
-		-- turntable's frame (studs; y the floor's top), in 2 x 2 cuts of 1024,
-		-- one panel each (a SurfaceGui canvas of 2048 drew nothing).
-		floor = {
-			x = { -40, 52 },
-			z = { -40.3, 21.15 },
-			y = -0.097,
-			tiles = { { 112348076106188, 137873218378209 }, { 82075382459318, 127852549097285 } }, -- [half along X][half along -Z]
-		},
-	},
 }
 
 return GarageConfig

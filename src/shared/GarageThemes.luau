@@ -836,6 +836,30 @@ GarageThemes.base = {
 	detailBay = GarageThemes.themes.detailBay,
 	bayLights = GarageThemes.themes.bayLights,
 }
+
+-- THE DEALERSHIP'S ROOM (2026-12-09). The owner, of the dealership's car:
+-- "looks very low quality and pixelated with horrible lighting. just like
+-- you fixed the customization workshop do the same for the dealership car
+-- display". The garage was fixed by shutting its doors and letting the sun
+-- in from overhead (the indoor looks, above); the dealership gets the same:
+-- Detail Bay's white studio and its light, the sun nearly straight down
+-- (the roof and the bonnet lit, the flanks falling off, a hard shadow under
+-- the car, all turning with it), the walls washed white, the epoxy floor.
+-- No depth of field: on a phone the blur drew coarse blocks behind the car
+-- (the case room's "pixelated box", TUNING.md "The case room" `dof`). Not
+-- one of the garage's looks (not in `order`): GarageView forces it while
+-- the dealership is open (GarageThemes.DEALER). The glass showroom it
+-- replaces stays in `themes` as `showroom`, unused.
+do
+	local t = table.clone(GarageThemes.themes.detailBay)
+	t.name = "Dealer Bay"
+	t.blurb = "The dealership: the detailing studio's white room and light"
+	local env = table.clone(t.env)
+	env.dof = nil
+	t.env = env
+	GarageThemes.themes.dealerBay = t
+end
+GarageThemes.DEALER = "dealerBay"
 ;(GarageThemes.themes :: any).detailBay = nil
 ;(GarageThemes.themes :: any).bayLights = nil
 

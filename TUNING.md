@@ -958,7 +958,7 @@ The ROOM chip walks Detail Bay, Bay Lights, the three working garages, then thes
 | Gallery | Detail Bay | The white infinity cove |
 | Workshop | Bay Lights, mirrored | The building's own shell, plain, the orange turntable ring, the lift bay beside it |
 
-Tungsten Bright, Tungsten Low and Golden Bay are relit too but stay behind T: they are Tungsten's room and differed only in their light. Sundown and the four removed the same day are not brought back; the dealership's showroom keeps its own light. Seen 2026-12-06 from a camera at each look's eye on the navy Kamri.
+Tungsten Bright, Tungsten Low and Golden Bay are relit too but stay behind T: they are Tungsten's room and differed only in their light. Sundown and the four removed the same day are not brought back; the dealership uses Detail Bay's light since 2026-12-09 ("The dealership's room"). Seen 2026-12-06 from a camera at each look's eye on the navy Kamri.
 
 **Narrowed to four (2026-12-06): Majlis Garage (main), Old Garage, Body Shop, Collector.** The owner, of the fourteen on the ROOM chip: "narrow down to 5 6 8 9". The rest are removed with what only they used (in git before this commit, as the drive feels were when narrowed): Service Bay, Tuning Shop and Drift Team with their pieces (the car lift, the rim wall, the tyre changer, the engine stand, the tyre wall, the banners, the bumpers, the banded columns); and the earlier interiors with their builders (Tungsten and its Bright and Low, After Hours, Golden Bay, Studio, Gallery, Workshop: `buildCozy`, `buildStudio`, `buildGallery`, the shop lights, the wall lamp, the dust). Detail Bay and Bay Lights are no longer looks either: their tables stay as `GarageThemes.base`, the light the four are built from (as Sundown's stays as `SUNDOWN`, their room). Then the owner's pick of the four ("lets go with room 3"): Majlis Garage is the main look and the ROOM chip is gone; Studio's T and the GarageTheme attribute reach the other three (`order`). `GarageThemes.spec` checks them (indoor, a sun from overhead, a dressing each, the light budget). The sections above describe how each was reached.
 
@@ -1520,22 +1520,15 @@ In Studio, on the LocalPlayer: `CaseRate` is the clock's speed (0 holds the fram
 `CaseSeek` jumps the clock to that second, `CaseTier` plays the show as that tier
 whatever was rolled (the card and the drop stay true).
 
-## The dealership's painted floor look (`GarageConfig.dealer.room`, client `DealerRoom.luau`)
+## The dealership's room (`GarageThemes.DEALER`, 2026-12-09)
 
-The floor look (DealerLook "floor") painted to enhance concept dealership_A, the
-case room's way (TUNING.md "The case room"; tools: `tools/case_scene/README.md`,
-`floorbake.swift`, `dealerlut.swift`).
-
-| Field | What it does | Which way |
-|---|---|---|
-| `eyeDistanceM` | Every car is framed from this far from its middle (8.6: the Batrol's own framing, 30.8 studs) and fitted by the field of view instead of by distance | Change it and the painting must be redone from the new eye |
-| `camera` / `fov` / `aspect` | The eye the painting was made from, in the turntable's frame, its field of view (50) and the emulated phone's frame (1222 x 562) | Fixed by the painting |
-| `canvas` | The painting's size and the frame's box in it; y 171, not the generated 134, lifts the painting so its turntable sits under the real car | Up: the painting moves down |
-| `wall` | The painting on panels 55 studs from the eye (behind every car), brightness, the outer columns stretched 0.1 frame widths. Cuts corrected for the showroom's measured curve and tint (stored 51, 85, 119, 153, 187, 221, 255 showed 12, 63, 116, 162, 196, 221, 239) | |
-| `floor` | The painting's floor projected onto the floor plane, over x -40..52, z -40.3..21.15 of the turntable's frame, y -0.097, in four panels (a 2048 canvas drew nothing; a Top-face SurfaceGui draws its x toward the part's -Z and its y toward +X) | |
-| `envDiffuse` / `envSpecular` / `ambient` / `outdoorAmbient` | 0.15 / 0.25 / 70, 58, 56 / 60, 52, 54 while the painting is up: the showroom's sky (1 / 1) and ambient (100, 96, 96) lit the white cars flat and lavender | Up: flatter, brighter cars |
-| `shadow` | The car's contact shadow (the case's image) at its own footprint, 0.15 see-through | Lower: darker |
-| `backstop` | A dark solid wall behind the painting | |
+The dealership's car stands in `dealerBay`: a clone of Detail Bay (TUNING.md
+"The indoor looks") with no depth of field. Its knobs are Detail Bay's, in
+`GarageThemes.base.detailBay`, so a change there moves both; to tune the
+dealership alone, set fields on `dealerBay` after the clone. The painted
+floor look that came before (DealerRoom, `GarageConfig.dealer.room`, a fixed
+eye 8.6 m from every car) was removed the same day: from that far the car
+was drawn in lower detail and lit flat.
 
 ## The case room (`CaseConfig.look`, client `CaseLook.luau`)
 
