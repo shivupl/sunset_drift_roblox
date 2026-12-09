@@ -3253,6 +3253,27 @@ tabs alone, sharing its whole width. Measured on the emulated phone: BACK
 79 x 35 at 10, 241 on both, its foot at 275.8 (the store's page ends at
 276.1, Settings' body at 275.7); before, 69 x 29 under each page.
 
+BACK is a fixed 96 reference pixels wide on a phone (104 on a PC), so a
+page can keep clear of it: `Chrome.backRight(touch)` is its right edge.
+Settings' body, centred, is narrowed (not moved) until its left edge is
+`BACK_CLEAR` (14) past it (the owner, 2026-12-09, on their phone: "back
+button seems to overlap a bit on settings page"). At the owner's phone's
+size (`ScreenSim` 724 x 354, room 844 x 413) the body ran about 9 reference
+pixels under BACK; now it starts 12.6 px (14.7 reference) clear, 599
+reference pixels wide against 647. The emulated phone's body was already
+clear and is unchanged (108.5, 19 px from BACK).
+
+**BACK's looks** (the owner choosing, 2026-12-09: "make some variants for
+the button itself"): the LocalPlayer attribute `BackLook` names one of
+`Chrome.BACK_LOOKS`, unset is RAISED: RAISED (the raised block as it was),
+ARROW (the block with only a larger ‹, 1.4 x its height wide), OUTLINE (a
+see-through block in a light `roundEdge` outline), LIGHT (CUSTOMIZE's light
+raised block, dark words), TILE (a straight raised tile 16 taller, ‹ over
+BACK, as the left menu's tiles) and PILL (a raised capsule). A test chip
+over BACK ("1/6 RAISED", `BACK_TEST` in Chrome.luau) steps through them on
+the store and Settings alike and restyles BACK in place; it goes with the
+looks not picked once the owner picks.
+
 ## The garage dressed as the store (2026-12-09)
 
 The owner: "the same light polish you did for the store do for the buttons in

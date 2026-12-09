@@ -120,6 +120,10 @@ local VARY_RIGHT = { phone = 186, pc = 230 }
 -- or 24) when the owner set the panels' widths; kept as their measure.
 local FOOT_ROOM = { phone = 54, pc = 74 }
 
+-- The least gap between BACK's right edge and the body's left on a phone,
+-- reference pixels.
+local BACK_CLEAR = 14
+
 -- A colour along a sequence, `t` 0 to 1 (the clock's knob takes the day's
 -- colour where it stands).
 local function colorAt(seq: ColorSequence, t: number): Color3
@@ -931,6 +935,13 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local bodyH = math.floor(fullH * L.height)
 	if storeFoot then
 		bodyH = math.floor((storeFoot - bodyY) / L.size)
+		-- BACK stands at the left beside the body: the body, centred, keeps
+		-- its left edge BACK_CLEAR past BACK's right (the owner, 2026-12-09,
+		-- on their phone: "back button seems to overlap a bit on settings
+		-- page"). Narrowed, not moved, so it stays under the store's middle.
+		local half = room.X / 2 - (Chrome.backRight(touch) + BACK_CLEAR)
+		local shares = L.timeW + L.soundW + L.langW
+		avail = math.min(avail, math.floor((2 * half / L.size - 2 * gap) / shares))
 	end
 	local tW = math.floor(avail * L.timeW)
 	local sW = math.floor(avail * L.soundW)
