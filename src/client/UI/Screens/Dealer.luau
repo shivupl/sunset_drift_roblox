@@ -8,16 +8,15 @@
 -- Two layouts, one screen:
 --   floor (F)   a slanted pane on the right: the car's name, its drive, its
 --               price and BUY. Under the pane a strip of the cars for sale
---               that runs off the right. Under the car an arc with a grip.
+--               that runs off the right. Under the car an arc.
 --   inside (J)  the pane is tall: OUTSIDE and INSIDE at its head, a picture
 --               window under them showing the other of the two (the cabin
 --               from the driver's seat while you stand outside), then the
 --               name, the price and BUY. The strip is under the car.
 -- The arc follows the turntable's near rim as the eye sees it (GarageView.
--- rim), its grip where the car's nose points; a drag that starts on it turns
--- the car as a drag on the car does (it lets the touch through), and a
--- chevron at each end turns it a step. Nothing here is a sentence: the arc
--- is the hint.
+-- rim); a drag that starts on it turns the car as a drag on the car does
+-- (it lets the touch through). Nothing here is a sentence: the arc is the
+-- hint.
 -- The top row is every screen's (Chrome): the title, which is the way back,
 -- and the cash. BUY is the one orange action; buying is behind the same
 -- confirm sheet as everywhere (the controller's).
@@ -55,14 +54,12 @@ export type Model = {
 	cash: () -> number,
 	-- Has the picked car a cabin to look at, and is the eye in it now.
 	cabin: () -> (boolean, boolean),
-	-- GarageView's: the nose across the screen, and the turntable's rim.
-	noseSide: () -> number,
-	rim: (out: number) -> (Vector2?, Vector2?, Vector2?),
+	-- GarageView's: the turntable's rim as the eye sees it.
+	rim: (out: number, span: number, n: number) -> { Vector2 }?,
 	pick: (id: string) -> (),
 	buy: () -> (),
 	back: () -> (),
 	layout: () -> (),
-	turn: (dir: number) -> (),
 	setCabin: (on: boolean) -> (),
 	-- Draws the pane's picture window (inside); called again by `paint`.
 	window: ((into: Frame) -> ())?,
@@ -116,12 +113,15 @@ local K = {
 local GLASS = { pane = 0.12, paneFoot = 0.3, edge = 0.7, rim = 0.25 }
 -- The arc under the car.
 --   out       it follows a circle this many times the turntable's radius
---   span      how much of that circle's seen width it takes, about its middle
---   pieces    straight pieces it is drawn in; thick: its line, reference pixels
---   grip      the grip's size; reach: how far along the arc's half it goes
---   chevron   a chevron's glyph size and its target (a finger's)
+--   span      how much of the circle's near half it takes, about its middle
+--             (1: end to end)
+--   pieces    straight pieces it is drawn in (28 until 2026-12-09 showed
+--             their joins); thick: its line, reference pixels
 --   clear     how see-through its ends are (its middle is solid)
-local ARC = { out = 1.32, span = 0.72, pieces = 28, thick = 2, grip = 15, reach = 0.86, chevron = 24, target = 44, clear = 0.75 }
+-- Its grip (a cream dot where the nose pointed) and the chevron at each end
+-- (a tap turned the car 45 degrees) were removed 2026-12-09, the owner of
+-- them: "either remove or make it better". A drag on the car turns it.
+local ARC = { out = 1.32, span = 0.8, pieces = 72, thick = 2, clear = 0.85 }
 -- A card in the strip: its width for its height (the car menu's), the gap
 -- between two cards' slanted sides, and the sizes it may be on each device.
 local CARD = { aspect = 285 / 150, gap = 6, phone = { min = 78, max = 112 }, pc = { min = 110, max = 170 } }
@@ -422,7 +422,7 @@ function Dealer.build(gui: ScreenGui, model: Model): View
 	end
 
 	------------------------------------------------------------------
-	-- The arc under the car, its grip and its chevrons.
+	-- The arc under the car.
 	------------------------------------------------------------------
 	local arc = Make.frame(root, "Arc")
 	arc.Size = UDim2.fromScale(1, 1)
@@ -438,72 +438,27 @@ function Dealer.build(gui: ScreenGui, model: Model): View
 		piece:SetAttribute("PassThrough", true)
 		pieces[i] = piece
 	end
-	local grip = Make.frame(arc, "Grip", Theme.color.text, 0)
-	grip.AnchorPoint = Vector2.new(0.5, 0.5)
-	grip.Size = UDim2.fromOffset(ARC.grip, ARC.grip)
-	grip.ZIndex = 2
-	grip:SetAttribute("PassThrough", true)
-	Make.corner(grip, ARC.grip)
-	Make.stroke(grip, Theme.color.gold, 1.5, 0)
-	local chevrons: { TextButton } = {}
-	for n = 1, 2 do
-		local b = Instance.new("TextButton")
-		b.Name = if n == 1 then "TurnLeft" else "TurnRight"
-		b.AutoButtonColor = false
-		b.BackgroundTransparency = 1
-		b.AnchorPoint = Vector2.new(0.5, 0.5)
-		b.Size = UDim2.fromOffset(ARC.target, ARC.target)
-		b.Text = ""
-		b.Parent = arc
-		-- Drawn, two strokes: the font's own chevron is a hair at this size.
-		local dir = if n == 1 then -1 else 1
-		for _, tilt in { -1, 1 } do
-			local stroke = Make.frame(b, "Stroke", cream, 0)
-			stroke.AnchorPoint = Vector2.new(0.5, 0.5)
-			stroke.Position = UDim2.new(0.5, 0, 0.5, tilt * ARC.chevron * 0.17)
-			stroke.Size = UDim2.fromOffset(ARC.chevron * 0.55, 3)
-			stroke.Rotation = -dir * tilt * 40
-			Make.corner(stroke, 2)
-		end
-		b.Activated:Connect(function()
-			model.turn(if n == 1 then -1 else 1)
-		end)
-		chevrons[n] = b
-	end
-	-- The parabola through the rim's three seen points, in the root's pixels:
-	-- p(u) for u from -1 (left) to 1 (right).
 	local lastKey = ""
-	local a0, a1, a2 = Vector2.zero, Vector2.zero, Vector2.zero
-	local function at(u: number): Vector2
-		-- Through a0 at -1, a1 at 0, a2 at 1.
-		return a1 + (a2 - a0) * (u / 2) + ((a0 + a2) / 2 - a1) * (u * u)
-	end
 	local function layArc(): boolean
-		local l, n, r = model.rim(ARC.out)
-		if not l or not n or not r then
+		local points = model.rim(ARC.out, ARC.span, ARC.pieces)
+		if not points then
 			return false
 		end
 		local origin = root.AbsolutePosition
 		local scale = root.AbsoluteSize.X / room.X
-		local key = `{math.floor(l.X)}|{math.floor(n.Y)}|{math.floor(r.X)}`
+		local first, mid, last = points[1], points[ARC.pieces // 2 + 1], points[#points]
+		local key = `{math.floor(first.X)}|{math.floor(mid.Y)}|{math.floor(last.X)}`
 		if key == lastKey then
 			return true
 		end
 		lastKey = key
-		a0, a1, a2 = (l - origin) / scale, (n - origin) / scale, (r - origin) / scale
 		for i = 1, ARC.pieces do
-			local u0 = ((i - 1) / ARC.pieces * 2 - 1) * ARC.span
-			local u1 = (i / ARC.pieces * 2 - 1) * ARC.span
-			local p0, p1 = at(u0), at(u1)
+			local p0, p1 = (points[i] - origin) / scale, (points[i + 1] - origin) / scale
 			local d = p1 - p0
 			local piece = pieces[i]
 			piece.Position = UDim2.fromOffset((p0.X + p1.X) / 2, (p0.Y + p1.Y) / 2)
 			piece.Size = UDim2.fromOffset(d.Magnitude + 1, ARC.thick)
 			piece.Rotation = math.deg(math.atan2(d.Y, d.X))
-		end
-		for n2, b in chevrons do
-			local e = at((if n2 == 1 then -1 else 1) * (ARC.span + 0.09))
-			b.Position = UDim2.fromOffset(e.X, e.Y)
 		end
 		return true
 	end
@@ -511,12 +466,7 @@ function Dealer.build(gui: ScreenGui, model: Model): View
 		if not alive then
 			return
 		end
-		local ok = layArc()
-		arc.Visible = ok
-		if ok then
-			local g = at(model.noseSide() * ARC.span * ARC.reach)
-			grip.Position = UDim2.fromOffset(g.X, g.Y)
-		end
+		arc.Visible = layArc()
 	end)
 
 	------------------------------------------------------------------

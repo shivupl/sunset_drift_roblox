@@ -2233,10 +2233,13 @@ pane, of a card).
     painting behind it (`Dealer.luau` `WINDOW`). A car with no cockpit entry
     shows neither tabs nor window.
   - **The arc.** Under the car a gold line follows the turntable's near rim
-    as the eye sees it (`GarageView.rim`), with a grip where the car's nose
-    points (`noseSide`) and a chevron at each end that turns the car 45
-    degrees. It is drawn, not a sentence: a drag that starts on it turns the
-    car as a drag on the car does (`PassThrough`).
+    as the eye sees it (`GarageView.rim`: points of the circle itself,
+    projected, 72 pieces over 80% of its near half; a parabola through
+    three points until 2026-12-09, which came to a point under the car).
+    The grip and the two chevrons went the same day (the owner: "make it
+    more round and also the thing next to it either remove or make it
+    better"). It is drawn, not a sentence: a drag that starts on it turns
+    the car as a drag on the car does (`PassThrough`).
   - **Buying.** BUY is the one orange action, behind the same confirm sheet
     (`Modal.buy`), and the server decides (`ShopAction` "buyCar"). A car
     bought is driven: the view closes and the car is asked for, as the list

@@ -1687,23 +1687,19 @@ function GarageView.setCabin(on: boolean): boolean
 	return true
 end
 
--- Where the car's nose points across the screen: 0 at the eye, 1 to the
--- screen's right, -1 to its left (its sine: a nose turned away comes back
--- the way it went). For a control that shows the turn (the dealership's
--- arc). And a nudge by `deg` (its chevrons), which holds the idle spin off
--- as a drag does.
-function GarageView.noseSide(): number
-	return math.sin(angle + math.rad(GarageInterior.yawDeg()))
-end
-
--- A circle on the floor round the turntable, `out` times its radius, as the
--- eye sees it: its left end, its nearest point and its right end, in the
--- pixels a ScreenGui's AbsolutePosition is in. nil when the view is not
--- open or the eye is in the cabin.
-function GarageView.rim(out: number): (Vector2?, Vector2?, Vector2?)
+-- The near side of a circle on the floor round the turntable, `out` times
+-- its radius, as the eye sees it: `n` + 1 points from its left end round
+-- through its nearest point to its right end, `span` of each quarter (1:
+-- end to end), in the pixels a ScreenGui's AbsolutePosition is in. Points
+-- of the circle itself, projected, so the line is the turntable's own
+-- perspective ellipse (a parabola through three of them, until 2026-12-09,
+-- came to a point under the car: the owner, "the round thing on the floor
+-- make it more round"). nil when the view is not open or the eye is in the
+-- cabin.
+function GarageView.rim(out: number, span: number, n: number): { Vector2 }?
 	local g, cam = garage, Workspace.CurrentCamera
 	if state ~= "inside" or not g or not cam or cabin then
-		return nil, nil, nil
+		return nil
 	end
 	local r = GarageThemes.room.turntableRadiusM * out / mps()
 	local c = g.viewFrame.Position
@@ -1711,20 +1707,13 @@ function GarageView.rim(out: number): (Vector2?, Vector2?, Vector2?)
 	local near = Vector3.new(toEye.X, 0, toEye.Z).Unit
 	local side = cam.CFrame.RightVector
 	local right = Vector3.new(side.X, 0, side.Z).Unit
-	local function seen(at: Vector3): Vector2
-		local v = cam:WorldToScreenPoint(at)
-		return Vector2.new(v.X, v.Y)
+	local points = table.create(n + 1)
+	for i = 0, n do
+		local a = (i / n * 2 - 1) * span * math.pi / 2
+		local v = cam:WorldToScreenPoint(c + (near * math.cos(a) + right * math.sin(a)) * r)
+		points[i + 1] = Vector2.new(v.X, v.Y)
 	end
-	return seen(c - right * r), seen(c + near * r), seen(c + right * r)
-end
-
-function GarageView.turnBy(deg: number)
-	if state ~= "inside" then
-		return
-	end
-	releaseVel = 0
-	lastDrag = os.clock()
-	angle = (angle + math.rad(deg)) % (2 * math.pi)
+	return points
 end
 
 -- Shows a shot (GarageConfig.shots, or GarageConfig.FULL), and runs

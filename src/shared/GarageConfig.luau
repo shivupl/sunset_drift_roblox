@@ -496,7 +496,6 @@ GarageConfig.reveal = {
 --             centre, per layout: left of centre in both, clear of the pane
 --             on the right (F's pane is wider; J's strip of cars is under
 --             the car, so it sits a little higher: `lift`, of the height)
---   stepDeg   a tap on one of the arc's chevrons turns the car this far
 --   cabin     INSIDE: the eye at the driver's (CarCockpits), looking this far
 --             down, at this field of view, the glass cleared this much (the
 --             driver's view does the same: CameraRig); the car goes on
@@ -504,7 +503,6 @@ GarageConfig.reveal = {
 GarageConfig.dealer = {
 	offset = { floor = -0.16, inside = -0.2 },
 	lift = { floor = 0.02, inside = 0.07 },
-	stepDeg = 45,
 	cabin = { pitchDeg = -3, fovDeg = 74, clearGlass = 0.6 },
 }
 

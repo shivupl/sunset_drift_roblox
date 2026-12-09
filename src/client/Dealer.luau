@@ -350,7 +350,6 @@ local function build()
 		cabin = function()
 			return GarageView.hasCabin(), GarageView.inCabin()
 		end,
-		noseSide = GarageView.noseSide,
 		rim = GarageView.rim,
 		pick = function(id: string)
 			if working or sheet or id == selected then
@@ -376,9 +375,6 @@ local function build()
 			end
 			local at = table.find(Dealer.LOOKS, Dealer.look()) or 1
 			player:SetAttribute(Dealer.ATTRIBUTE, Dealer.LOOKS[at % #Dealer.LOOKS + 1])
-		end,
-		turn = function(dir: number)
-			GarageView.turnBy(dir * GarageConfig.dealer.stepDeg)
 		end,
 		setCabin = function(on: boolean)
 			if working or sheet then
