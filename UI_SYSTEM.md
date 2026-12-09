@@ -3312,6 +3312,27 @@ the cash in its corner, and BACK is in the bottom left as the store's
 (`Chrome.cornerBack`). `Store.place` (the store's frame and phone `JOIN`
 math, kept apart from its build) stays from the first try.
 
+**Panel sizes, being set by the owner** (the same day: language "take up
+less space and almost match width of center sound", DRIVING bigger "with the
+extra vert space", TIME OF DAY "shorted ... this will make more space for
+back button", and "put a vary panel for me to do the adjustments i want").
+Each panel's width is a share of the first build's width and TIME OF DAY's
+height a share of the body's, from `KNOBS` in `SettingsDeck.luau`: SIZE
+0.88, TIME W 0.37 (0.41 before), TIME H 0.90, SOUND W 0.28, LANG W 0.26
+(0.31 before), DRIVE H 2.2 controls (1.2 before). The body is as wide as the
+three, centred. A VARY row along the foot, right of BACK, has a cell per knob
+(− value +); a tap sets the LocalPlayer attribute `SettingsVary`
+("size=0.88,timeW=0.37,...") and the menu redraws Settings (`Menu/init`).
+Measured on the emulated phone at the defaults: body 582 x 271, TIME 231 x
+243, SOUND 174, LANGUAGE 161 wide, each language 82 tall, DRIVING 48 tall
+(27 before). Once the owner has set them, the numbers become the defaults
+and VARY goes.
+
+**A tap on Settings stays in Settings:** the body is solid (`Make.solid`), so
+a tap on a panel's empty part or between two is not a tap outside that
+closes the menu (the owner: "make sure when i click the blue pannel aprt it
+doesnt count as me clicking behind and disappears").
+
 `SettingsLook` still reaches the older screens: unset or "one" is this one;
 "concept" brings the Settings drawn before (its DISPLAY / CONTROLS / AUDIO
 tabs), "borderless" and "classic" as they were. Whether those go is the

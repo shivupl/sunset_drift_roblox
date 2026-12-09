@@ -52,6 +52,56 @@ local SettingsDeck = {}
 -- 2026-12-09: "scale it down a bit from origional size"). Up for larger.
 local SCALE = 0.88
 
+-- The panels' sizes, walked by the VARY row at the foot while the owner
+-- sets them (the owner, 2026-12-09: "for the language u can have them take
+-- up less space and almost match width of center sound? then increse size
+-- of driving button a bit with the extra vert space . then even the left
+-- landscape things for time of day shorted ... this will make more space for
+-- back button. put a vary panel for me to do the adjustments i want").
+-- `size`: the body's scale (SCALE); `timeW`, `soundW`, `langW`: each
+-- panel's width as a share of the first build's width (0.41, 0.28, 0.31
+-- then); `timeH`: TIME OF DAY's height as a share of the body's, from its
+-- top; `drive`: DRIVING's height over a control's (1.2 then). The values in
+-- use are the LocalPlayer attribute SettingsVary ("size=0.88,timeW=..."),
+-- which the menu redraws Settings on (Menu/init); unset, the defaults.
+type Knob = { id: string, label: string, default: number, step: number, min: number, max: number }
+local KNOBS: { Knob } = {
+	{ id = "size", label = "SIZE", default = SCALE, step = 0.02, min = 0.6, max = 1.1 },
+	{ id = "timeW", label = "TIME W", default = 0.37, step = 0.01, min = 0.2, max = 0.5 },
+	{ id = "timeH", label = "TIME H", default = 0.9, step = 0.02, min = 0.5, max = 1 },
+	{ id = "soundW", label = "SOUND W", default = 0.28, step = 0.01, min = 0.18, max = 0.4 },
+	{ id = "langW", label = "LANG W", default = 0.26, step = 0.01, min = 0.16, max = 0.4 },
+	{ id = "drive", label = "DRIVE H", default = 2.2, step = 0.1, min = 1, max = 3 },
+}
+local VARY_ATTRIBUTE = "SettingsVary"
+SettingsDeck.VARY_ATTRIBUTE = VARY_ATTRIBUTE
+
+-- The knobs' values: the attribute's, else each default.
+local function varied(): { [string]: number }
+	local out: { [string]: number } = {}
+	for _, k in KNOBS do
+		out[k.id] = k.default
+	end
+	local v = Players.LocalPlayer:GetAttribute(VARY_ATTRIBUTE)
+	if type(v) == "string" then
+		for id, n in string.gmatch(v, "(%w+)=([%d%.]+)") do
+			local x = tonumber(n)
+			if out[id] ~= nil and x then
+				out[id] = x
+			end
+		end
+	end
+	return out
+end
+
+local function setVaried(values: { [string]: number })
+	local parts = {}
+	for _, k in KNOBS do
+		table.insert(parts, string.format("%s=%.2f", k.id, values[k.id]))
+	end
+	Players.LocalPlayer:SetAttribute(VARY_ATTRIBUTE, table.concat(parts, ","))
+end
+
 -- The icons (white, tinted) and the flags: art/settings/make.py's sheets.
 local ART = {
 	icons = "rbxassetid://120660374717226",
@@ -500,10 +550,12 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local list = Make.list(group, false, 12)
 		list.HorizontalAlignment = Enum.HorizontalAlignment.Center
 		list.VerticalAlignment = Enum.VerticalAlignment.Center
-		local flagW = math.min(math.floor(h * 0.42 * 1.5), if touch then 60 else 84)
+		-- Flag and word fit the button's width (LANG W narrows it): ENGLISH
+		-- is about 4.6 of its size wide.
+		local flagW = math.min(math.floor(h * 0.42 * 1.5), if touch then 60 else 84, math.floor(w * 0.32))
 		local f = flag(group, if id == "ar" then FLAG.ar else FLAG.en, flagW)
 		f.LayoutOrder = 1
-		local wordS = math.min(math.floor(h * 0.24), if touch then 20 else 26)
+		local wordS = math.min(math.floor(h * 0.24), if touch then 20 else 26, math.floor((w - flagW - 28) / 4.6))
 		-- Arabic reads smaller than the display face at one size.
 		local t = words(group, "Word", if id == "ar" then "العربية" else "ENGLISH", wordS)
 		t.LayoutOrder = 2
@@ -738,21 +790,31 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	------------------------------------------------------------------
 	-- The body.
 	------------------------------------------------------------------
-	-- Laid out as first built, then drawn at SCALE, centred, from under the
-	-- top row down to BACK's row: as tall as it was, a little smaller.
-	local foot = room.Y - Chrome.cornerBackRoom(touch)
-	local bodyH = math.max(math.floor((foot - bodyY) / SCALE), 250)
-	local bodyW = math.min(room.X - 2 * margin, math.floor(bodyH * 2.4), 1180)
-	local body = Make.frame(root, "Body")
-	body.AnchorPoint = Vector2.new(0.5, 0)
-	body.Position = UDim2.fromOffset(math.floor(room.X / 2), bodyY)
-	body.Size = UDim2.fromOffset(bodyW, bodyH)
-	Make.scale(body).Scale = SCALE
-
+	-- Laid out as first built, then drawn at the knobs' `size`, centred,
+	-- from under the top row down to BACK's row; each panel as wide as its
+	-- knob's share of the first build's width.
+	local vary = varied()
 	local gap = if touch then 10 else 14
 	local pad = if touch then 10 else 16
 	local headS = if touch then 17 else 22
 	local ctrlH = if touch then 30 else 40
+	local foot = room.Y - Chrome.cornerBackRoom(touch)
+	local bodyH = math.max(math.floor((foot - bodyY) / vary.size), 250)
+	local avail = math.min(room.X - 2 * margin, math.floor(bodyH * 2.4), 1180) - 2 * gap
+	local tW = math.floor(avail * vary.timeW)
+	local sW = math.floor(avail * vary.soundW)
+	local lW = math.floor(avail * vary.langW)
+	local bodyW = tW + sW + lW + 2 * gap
+	local body = Make.frame(root, "Body")
+	body.AnchorPoint = Vector2.new(0.5, 0)
+	body.Position = UDim2.fromOffset(math.floor(room.X / 2), bodyY)
+	body.Size = UDim2.fromOffset(bodyW, bodyH)
+	Make.scale(body).Scale = vary.size
+	-- A tap on the body (a panel, or between two) is a tap on Settings, not
+	-- one outside it that closes the menu (the owner, 2026-12-09: "make sure
+	-- when i click the blue pannel aprt it doesnt count as me clicking behind
+	-- and disappears").
+	Make.solid(body)
 
 	-- A sheet over part of the body, with ✕ at its top right.
 	local function sheet(name: string, x: number, w: number): (Frame, Frame, number, number)
@@ -786,14 +848,9 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	end
 
 	-- Concept 3: three panels, the driving options a sheet over the right.
-	local avail = bodyW - 2 * gap
-	local tW = math.floor(avail * 0.41)
-	local sW = math.floor(avail * 0.28)
-	local lW = avail - tW - sW
-
 	-- TIME OF DAY: the two pictures stacked, the clock under them.
 	do
-		local p = panel(body, "Time", 0, 0, tW, bodyH)
+		local p = panel(body, "Time", 0, 0, tW, math.floor(bodyH * vary.timeH))
 		local inner, iw, ih = inside(p, pad)
 		heading(inner, ICON.sun, "settings.time", headS)
 		local top0 = headS + (if touch then 8 else 12)
@@ -823,7 +880,9 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local inner, iw, ih = inside(p, pad)
 		heading(inner, ICON.language, "settings.language", headS)
 		local top0 = headS + (if touch then 10 else 16)
-		local driveH = ctrlH + (if touch then 6 else 8)
+		local driveH = math.floor(ctrlH * vary.drive)
+		-- Its words grow with it only so far.
+		local driveS = math.min(driveH, math.floor(ctrlH * 1.4))
 		local area = ih - top0 - driveH - lift - (if touch then 12 else 18)
 		local bh = math.floor((area - 2 * lift - (if touch then 8 else 12)) / 2)
 		langButton(inner, "en", iw, bh).root.Position = UDim2.fromOffset(0, top0)
@@ -836,12 +895,12 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		group.AutomaticSize = Enum.AutomaticSize.X
 		group.Size = UDim2.fromOffset(0, driveH)
 		Make.list(group, false, 8).VerticalAlignment = Enum.VerticalAlignment.Center
-		icon(group, ICON.wheel, math.floor(driveH * 0.55)).LayoutOrder = 1
-		local dw = words(group, "Word", Loc.t("settings.driving"), math.floor(driveH * 0.46))
+		icon(group, ICON.wheel, math.floor(driveS * 0.55)).LayoutOrder = 1
+		local dw = words(group, "Word", Loc.t("settings.driving"), math.floor(driveS * 0.46))
 		dw.AutomaticSize = Enum.AutomaticSize.X
 		dw.Size = UDim2.fromOffset(0, driveH)
 		dw.LayoutOrder = 2
-		local more = words(group, "More", "›", math.floor(driveH * 0.6))
+		local more = words(group, "More", "›", math.floor(driveS * 0.6))
 		more.AutomaticSize = Enum.AutomaticSize.X
 		more.Size = UDim2.fromOffset(0, driveH)
 		more.LayoutOrder = 3
@@ -856,6 +915,52 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		d.root.Activated:Connect(function()
 			open(driving)
 		end)
+	end
+
+	-- VARY: a cell per knob along the foot, right of BACK: its name, − its
+	-- value +. A tap sets SettingsVary and the menu redraws Settings at once.
+	-- It goes once the owner has set them.
+	do
+		local cellW, cellH = 92, 44
+		local row = Make.frame(root, "Vary")
+		row.AnchorPoint = Vector2.new(1, 1)
+		row.Position = UDim2.fromOffset(room.X - margin, room.Y - 8)
+		row.Size = UDim2.fromOffset(#KNOBS * (cellW + 6) - 6, cellH)
+		Make.list(row, false, 6)
+		Make.solid(row)
+		for i, k in KNOBS do
+			local cell = Make.frame(row, "Knob_" .. k.id, block.top, 0.1)
+			cell.Size = UDim2.fromOffset(cellW, cellH)
+			cell.LayoutOrder = i
+			Make.corner(cell, Theme.radius.sm)
+			Make.stroke(cell, Theme.color.text, 1, PANEL.edge)
+			Make.solid(cell)
+			local name = words(cell, "Name", k.label, 11, Theme.color.gold)
+			name.TextXAlignment = Enum.TextXAlignment.Center
+			name.Size = UDim2.new(1, 0, 0, 16)
+			name.Position = UDim2.fromOffset(0, 2)
+			local value = words(cell, "Value", string.format("%.2f", vary[k.id]), 14)
+			value.TextXAlignment = Enum.TextXAlignment.Center
+			value.Size = UDim2.new(1, 0, 0, cellH - 18)
+			value.Position = UDim2.fromOffset(0, 18)
+			for _, side in { "minus", "plus" } do
+				local sign = if side == "minus" then -1 else 1
+				local hit = hitBox(cell, side)
+				hit.Size = UDim2.new(0, 32, 1, 0)
+				hit.Position = if sign < 0 then UDim2.fromOffset(0, 0) else UDim2.new(1, -32, 0, 0)
+				local mark = words(hit, "Mark", if sign < 0 then "−" else "+", 18)
+				centred(mark)
+				mark.Position = UDim2.fromOffset(0, 8)
+				mark.Size = UDim2.new(1, 0, 1, -8)
+				hit.Activated:Connect(function()
+					local now = varied()
+					local n = math.clamp(now[k.id] + sign * k.step, k.min, k.max)
+					now[k.id] = math.floor(n / k.step + 0.5) * k.step
+					Sound.play("tick")
+					setVaried(now)
+				end)
+			end
+		end
 	end
 
 	local stage = Make.frame(root, "Stage")

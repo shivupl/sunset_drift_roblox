@@ -1252,7 +1252,8 @@ function Menu.start(h: Page.Hooks, remotes: Folder)
 	end)
 	-- Settings' layout, and the language picked on it (the menu redrawn in
 	-- it, the owner's request of 2026-12-09).
-	for _, name in { "SettingsLook", "Language" } do
+	-- SettingsVary: the owner setting Settings' panel sizes (SettingsDeck).
+	for _, name in { "SettingsLook", "Language", "SettingsVary" } do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			if isOpen and pageId == "settings" then
 				build(true)
