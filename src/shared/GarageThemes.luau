@@ -104,6 +104,9 @@ export type Env = {
 	-- view looks the same under either of the player's skies, and its lights
 	-- are not scaled by the sky's exposure.
 	sun: { toM: Vector3, clockTime: number, latitude: number, brightness: number, color: Color3, exposure: number }?,
+	-- Lighting.ShadowSoftness while the view is open (the world's when not
+	-- given): softer edges hide the shadow map's steps on a phone.
+	shadowSoftness: number?,
 }
 
 -- A hanging enamel lamp (the cozy looks): its shade's centre in the view
@@ -165,10 +168,18 @@ export type Glass = {
 	-- Outside the glass, plain bright daylight instead of a painting: a
 	-- Neon wall this colour `outM` out (no picture to blur on a phone).
 	glow: Color3?,
-	-- The windows' light in the polished floor, drawn (no image): a warm
-	-- band under each pane from the glass's foot into the room, `alpha`
-	-- see-through at the glass and fading out over `depthM`.
-	sheen: { depthM: number, alpha: number }?,
+	-- The windows' light in the polished floor, drawn (no image): a band of
+	-- `color` under each pane (one every `paneM`) from the wall's foot into
+	-- the room, `alpha` see-through at the wall and fading out over `depthM`.
+	sheen: { depthM: number, alpha: number, color: Color3 }?,
+	-- The walls the eye sees as pictures with their light painted in (the
+	-- dealership since 2026-12-09, tools/concepts/make_dealer_room_jobs.py):
+	-- the window wall on the left, the sunlit plaster behind the car. In
+	-- place of the glass and its real light; `glow` and `left`/`back`
+	-- (outside) are not needed with them.
+	-- `side`: the wall right of the back one, painted the back picture's
+	-- shade at its right edge, top to foot.
+	painted: { left: Painting, back: Painting, side: { top: Color3, foot: Color3 }? }?,
 	-- The floor's reflection of each glass wall: how far it reaches into the
 	-- room, how see-through, and its picture (tools/concepts/reflect.swift).
 	reflect: { depthM: number, clear: number, left: string, back: string }?,
@@ -870,19 +881,35 @@ GarageThemes.base = {
 -- of the garage's looks (not in `order`): GarageView forces it while the
 -- dealership is open (GarageThemes.DEALER). The dusk glass showroom stays
 -- in `themes` as `showroom`, unused but for its painting in Dealer.luau.
+-- Then the same day, of that: "again backdrop looks strange low quality and
+-- pixilated. fix these things and the lighting. you may generate the
+-- backdrop". Under ShadowMap the panes' light was hard stepped stripes on
+-- the floor and the wall, and the Neon daylight bloomed into blocks. So the
+-- two walls the eye sees are now pictures with that light painted in
+-- (`glass.painted`: generated 2026-12-09, left_A and back_A of
+-- tools/concepts/dealer_room_jobs.json, each cut in two 792 x 672 tiles),
+-- unlit by the room and sharp at a phone's size. The real sun stays for
+-- the car alone (it is the only light that shapes one), higher, with soft
+-- shadow edges and a gentle bloom.
 do
 	local glassRoom = GarageThemes.themes.showroom
 	-- Found by a sweep of the hour and the latitude for the nearest to
 	-- `toM` (UI_SYSTEM.md "The garage's sun"; the view frame is the world
-	-- turned 89.5 degrees): 1.00000. 24 degrees up; from the left wall
-	-- 0.73 across for 0.55 toward the front, so a ray in by a pane near the
-	-- back corner meets the back wall, and one by the pane at z 4.6 meets
-	-- the car.
-	local SUN = { toM = Vector3.new(-0.731, 0.407, 0.548), clockTime = 8.462, latitude = 70.85 }
+	-- turned 89.5 degrees): 1.00000. 36 degrees up, from the window wall
+	-- and ahead of the car, as the painted light comes: it lights the side
+	-- of the car the eye sees and the roof. (24 degrees, with the real
+	-- windows, 8.462 h at 70.85: a long shadow, its edge stepped.)
+	local SUN = { toM = Vector3.new(-0.647, 0.588, 0.485), clockTime = 9.388, latitude = 64.15 }
 	GarageThemes.themes.sunShowroom = {
 		name = "Sun Showroom",
 		blurb = "The dealership: tall windows, the morning sun on a plaster wall",
 		kind = "showroom",
+		-- The sun comes through the roof and the walls while the view is
+		-- open (as the indoor looks'): only the car casts, so its light and
+		-- its shadow are the sun's and nothing else draws a stepped edge.
+		-- At 36 degrees the ray to the car's middle meets the ceiling 0.6 m
+		-- in from the window wall.
+		indoor = true,
 		yawDeg = glassRoom.yawDeg,
 		wallMaterial = Enum.Material.Plaster,
 		floorMaterial = Enum.Material.SmoothPlastic,
@@ -908,15 +935,12 @@ do
 		},
 		glass = {
 			wallM = 0.14,
-			-- Concept D's panes are tall and narrow: five along the 15 m wall
-			-- read as a showroom's, its mullions thick enough to draw their
-			-- shadows.
+			-- The painted window wall has six panes along its 15.3 m: the
+			-- floor's bands (`sheen`) fall under them, one every 2.6 m.
 			paneM = 2.6,
 			mullionM = 0.16,
 			sillM = 0.12,
 			headM = 0.45,
-			-- Over the car's light: the ray to the car's middle comes in at
-			-- 4.4 m.
 			transomM = 4.95,
 			clear = 0.9,
 			outM = 5,
@@ -924,8 +948,27 @@ do
 			horizonM = 1.5,
 			horizonAt = 0.44,
 			backSolid = true,
-			glow = Color3.fromRGB(255, 238, 212),
-			sheen = { depthM = 3.2, alpha = 0.72 },
+			painted = {
+				left = {
+					widthM = 15.32,
+					cols = 2,
+					rows = 1,
+					tilePx = Vector2.new(792, 672),
+					tiles = { "rbxassetid://139074353062979", "rbxassetid://124749804295334" },
+				},
+				back = {
+					widthM = 12.93,
+					cols = 2,
+					rows = 1,
+					tilePx = Vector2.new(792, 672),
+					tiles = { "rbxassetid://89196140117693", "rbxassetid://118097252299378" },
+				},
+				-- back_A's right edge, sampled: 142/121/94 at the top,
+				-- 175/156/130 at the foot.
+				side = { top = Color3.fromRGB(142, 121, 94), foot = Color3.fromRGB(175, 156, 130) },
+			},
+			-- The painted panes' light in the floor.
+			sheen = { depthM = 3.2, alpha = 0.78, color = Color3.fromRGB(255, 236, 206) },
 			inlay = { inM = 0.16, lineM = 0.035 },
 		},
 		pendants = {},
@@ -944,10 +987,14 @@ do
 			-- black.
 			ambient = Color3.fromRGB(104, 94, 86),
 			outdoorAmbient = Color3.fromRGB(112, 100, 90),
-			bloom = { intensity = 0.45, size = 24, threshold = 1.3 },
+			-- Gentle: at 0.45 on the Neon daylight the glow broke into blocks
+			-- at a phone's quality.
+			bloom = { intensity = 0.2, size = 16, threshold = 2 },
 			grade = { brightness = 0, contrast = 0.12, saturation = 0.04, tint = Color3.fromRGB(255, 247, 238) },
 			atmosphere = { density = 0, haze = 0 },
-			sun = { toM = SUN.toM, clockTime = SUN.clockTime, latitude = SUN.latitude, brightness = 2.6, color = Color3.fromRGB(255, 226, 190), exposure = -0.1 },
+			sun = { toM = SUN.toM, clockTime = SUN.clockTime, latitude = SUN.latitude, brightness = 2.4, color = Color3.fromRGB(255, 226, 190), exposure = -0.1 },
+			-- The world's 0.2 left the car's shadow edge in visible steps.
+			shadowSoftness = 0.6,
 		},
 	}
 end

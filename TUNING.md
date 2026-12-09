@@ -1525,32 +1525,39 @@ whatever was rolled (the card and the drop stay true).
 The dealership's car stands in `sunShowroom` (kind `showroom`,
 `GarageInterior.buildShowroom`), built to concept D of round three
 (`dealer3_D_garage`): tall windows on the left, a warm plaster wall behind
-the car, a dark glossy floor, a low morning sun through the glass. First
-that day it was `dealerBay` (Detail Bay's white studio); the owner: "i
-didnt mean change the backdrop", then of concept D, "i want something like
-this. HD good lighting". `dealerBay` is gone.
+the car with the windows' light on it, a dark glossy floor. Three steps
+that day: Detail Bay's white studio (`dealerBay`; "i didnt mean change the
+backdrop"); then the showroom with real glass, mullions and a low sun
+through them (6a74d68; "again backdrop looks strange low quality and
+pixilated. fix these things and the lighting. you may generate the
+backdrop"); then this. Under ShadowMap the panes' light was hard stepped
+stripes, and the Neon daylight outside bloomed into blocks. Now the two
+walls the eye sees are generated pictures with the light painted in, and
+the real sun lights only the car.
 
 | Field | What it does | Which way |
 |---|---|---|
-| `glass.backSolid` | Glass on the left wall only; the back wall is plaster (`colors.back`), where the windows' light lands | Off: the dusk showroom's glass back wall |
-| `glass.paneM` / `mullionM` / `transomM` | 2.6 m panes, 0.16 m mullions (thick enough to draw their shadows), the bar across at 4.95 m (over the ray to the car's middle, which comes in at 4.4 m) | Wider panes: fewer, broader stripes of light |
-| `glass.glow` | Outside the glass: one Neon wall of daylight `outM` (5 m) out, no painting, so nothing goes soft on a phone | Brighter colour: whiter windows and more bloom |
-| `glass.sheen` | The windows' light in the floor: a band under each pane, 0.72 see-through at the glass, gone 3.2 m in. Frames with a gradient, sharp at any size | `alpha` down: stronger |
-| `env.sun` | `toM` (-0.731, 0.407, 0.548): 24 degrees up, from the left wall and ahead of the car (8.462 h, latitude 70.85; the view frame is the world turned 89.5 degrees). Brightness 2.6, warm (255, 226, 190), exposure -0.1 | Higher: shorter stripes, less on the back wall |
+| `glass.painted.left` / `back` | The window wall and the sunlit plaster, each one picture (left_A, back_A of `tools/concepts/dealer_room_jobs.json`, 1K, `assets/generated/ui/dealer_room/`) cut into two 792 x 672 tiles, a SurfaceGui card each, unlit by the room (LightInfluence 0) | New pictures: run the jobs, cut, upload, swap the ids |
+| `glass.painted.side` | The wall right of the back one: back_A's right edge sampled, 142/121/94 at the top to 175/156/130 at the foot (in the sun it was bright cream beside the picture's shade) | Match it to a new back picture |
+| `glass.sheen` | The painted panes' light in the floor: a band under each, one every `paneM` (2.6 m: six along 15.3 m, as left_A has), 0.78 see-through at the wall, gone 3.2 m in | `alpha` down: stronger |
+| `indoor` | The sun comes through the roof while the view is open; only the car casts (and the front wall, behind the eye). At 36 degrees the ray to the car's middle meets the ceiling 0.6 m in from the window wall | Off: the car in the ceiling's shade |
+| `env.sun` | `toM` (-0.647, 0.588, 0.485): 36 degrees up, from the window wall and ahead of the car, as the painted light comes (9.388 h, latitude 64.15; the view frame is the world turned 89.5 degrees). Brightness 2.4, warm (255, 226, 190), exposure -0.1. (24 degrees before: a long shadow with a stepped edge) | Higher: shorter shadow, more light on the roof |
+| `env.shadowSoftness` | Lighting.ShadowSoftness while the view is open: 0.6 (the world's 0.2 left the car's shadow edge in steps); put back after | Up: softer |
+| `env.bloom` | 0.2 / 16 / threshold 2 (0.45 bloomed the Neon daylight into blocks on a phone) | |
 | `env.ambient` / `outdoorAmbient` | 104, 94, 86 / 112, 100, 90: the shade of a lit room, never black | Up: flatter car |
-| `lights` | One soft panel at the eye, 0.12: the flank the sun leaves is not black | Up: flatter, whiter face |
+| `lights` | One soft panel at the eye, 0.12 | Up: flatter, whiter face |
 | `floorReflectView` | 0.14: the light studio sky's panels in the floor | Up: a mirror |
 
-Measured in Play on 2026-12-09 with rays to the sun from points in the room
-(the room's parts made queryable for the test; they are not): the car's
-middle is in the sun; the floor carries the panes' light in diagonal
-stripes from the left wall across to x 4.6 m, from the back wall to about
-z 8; the back wall is lit in a wedge from its left corner, the whole height
-near the corner and up to x 1.5 m at its foot, cut by the mullions'
-shadows. The room's ceiling casts: without it the shell's roof let a line
-of light through onto the floor at x 5.2 m. Not yet seen on a phone.
+Measured in Play on 2026-12-09 (rays to the sun, the room's parts made
+queryable for the test): the car's top and both visible flanks are in the
+sun; the floor is evenly lit except near the front wall, behind the eye; on
+the emulated phone (750 x 381) with the starter Kamri the left wall's back
+tile spans the screen from its edge to x 183 and the back wall x 179 to 573
+(about 1,200 phone pixels for its 1,584: no tile is drawn larger than its
+own pixels except the near end of the window wall). Not yet seen on a
+phone.
 
-The painted floor look before both (DealerRoom, `GarageConfig.dealer.room`,
+The painted floor look before all three (DealerRoom, `GarageConfig.dealer.room`,
 a fixed eye 8.6 m from every car) was removed the same day: from that far
 the car was drawn in lower detail and lit flat.
 

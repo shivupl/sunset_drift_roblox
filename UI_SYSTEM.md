@@ -2202,18 +2202,19 @@ pane, of a card).
     (DealerRoom, `setFixedEye`, `GarageConfig.dealer.room`). The car is
     framed by distance as in the garage.
   - **The room since 2026-12-09: `GarageThemes.DEALER` (`sunShowroom`).**
-    Concept D of round three (`dealer3_D_garage`): glass on the left wall
-    only, a plaster back wall, plain Neon daylight outside (no painting),
-    a near black polished floor with the panes' light drawn in it, a low
-    morning sun through the glass that lights the car's near side and lays
-    the panes' light and the mullions' shadows over the floor and the back
-    wall. No depth of field. Built by `buildShowroom` (`glass.backSolid`,
-    `glow`, `sheen`); TUNING.md "The dealership's room" has the numbers.
-    For a few hours before it the room was `dealerBay`, Detail Bay's white
-    studio (removed: the owner, "i didnt mean change the backdrop").
-    Forced while the dealership is open (`GarageInterior.force`), not one of
-    the garage's looks. Checked in Play by rays to the sun; not yet seen on
-    a phone.
+    Concept D of round three (`dealer3_D_garage`). The window wall on the
+    left and the sunlit plaster behind the car are generated pictures with
+    the light painted in (`glass.painted`, unlit tiles; the side wall
+    painted the back picture's shade), a near black polished floor with
+    the panes' light drawn in it, and the real sun (36 degrees, from the
+    window side) through a roof that casts nothing while the view is open
+    (`indoor`), so it shapes the car and draws only the car's shadow, its
+    edge softened (`env.shadowSoftness`). No depth of field, gentle bloom.
+    TUNING.md "The dealership's room" has the numbers and the two takes
+    before it that day (Detail Bay's white studio; real glass and mullions,
+    whose light was stepped stripes). Forced while the dealership is open
+    (`GarageInterior.force`), not one of the garage's looks. Checked in Play
+    by rays to the sun; not yet seen on a phone.
   - **The glass showroom (2026-11-13 to 12-09, unused since).** `GarageThemes.themes.showroom` (kind `showroom`,
     `GarageInterior.buildShowroom`), forced while the dealership is open
     whatever the player's garage look is (`GarageInterior.force`) and never

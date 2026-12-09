@@ -39,9 +39,17 @@ return function(t: T)
 		local d = GarageThemes.themes[GarageThemes.DEALER]
 		t.ok(d ~= nil and d.kind == "showroom", "the dealership's room is a showroom")
 		local gl = if d then d.glass else nil
-		t.ok(gl ~= nil and gl.backSolid == true and gl.glow ~= nil, "the dealership: glass on the left, a solid back wall, daylight outside")
+		local painted = if gl then gl.painted else nil
+		t.ok(painted ~= nil, "the dealership: its walls are painted, with their light")
+		if painted then
+			local walls: { [string]: GarageThemes.Painting } = { left = painted.left, back = painted.back }
+			for side, pic in walls do
+				t.eq(#pic.tiles, pic.cols * pic.rows, `the dealership's {side} wall: a tile for every cell`)
+				t.ok(pic.tilePx.X <= 1024 and pic.tilePx.Y <= 1024, `the dealership's {side} wall: tiles within Roblox's 1024 px`)
+			end
+		end
 		local sun = if d then d.env.sun else nil
-		t.ok(sun ~= nil and sun.toM.Unit.Y > 0.2 and sun.toM.Unit.Y < 0.6 and sun.toM.X < 0, "the dealership's sun is low, through the left glass")
+		t.ok(sun ~= nil and sun.toM.Unit.Y > 0.4 and sun.toM.Unit.Y < 0.8 and sun.toM.X < 0, "the dealership's sun comes from the window side, part way up")
 		t.ok(d ~= nil and d.env.dof == nil, "the dealership: no depth of field")
 	end
 	for _, id in { "detailBay", "bayLights", "sundown", "tungsten", "studio", "serviceBay" } do

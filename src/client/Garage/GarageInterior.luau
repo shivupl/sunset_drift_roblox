@@ -55,7 +55,7 @@ local viewHidden: { [BasePart]: ViewHidden } = {}
 -- GarageView's: repaint the interior's painted-on light (bakedScale changed).
 local rebake: () -> () = function() end
 type SunSaved = { clockTime: number, latitude: number, brightness: number, color: Color3, exposure: number }
-type EnvSaved = { ambient: Color3, outdoor: Color3, sky: { [string]: any }?, bloom: { [string]: number }?, atmosphere: { density: number, haze: number }?, sun: SunSaved? }
+type EnvSaved = { ambient: Color3, outdoor: Color3, sky: { [string]: any }?, bloom: { [string]: number }?, atmosphere: { density: number, haze: number }?, sun: SunSaved?, softness: number }
 local envSaved: EnvSaved? = nil
 -- A look's sun must stand within this of where its config says (the dot of
 -- the two ways, about 5 degrees), or Studio is told: the hour and latitude
@@ -1010,14 +1010,36 @@ local function buildShowroom(f: Folder, t: GarageThemes.Theme)
 	-- The ceiling, dark, and steel beams across under it. It casts: the
 	-- shell's roof over it has a seam the low sun drew as a line of light
 	-- across the floor (found by rays to the sun, 2026-12-09).
+	-- (Not in an indoor look, whose sun comes through the roof to the car.)
 	local ceiling = slab(f, "ThemeCeiling", Vector3.new(r.leftX, r.ceilingY, r.backZ), Vector3.new(r.splitX, r.ceilingY + 0.02, r.frontZ), c.ceiling)
-	ceiling.CastShadow = true
+	ceiling.CastShadow = t.indoor ~= true
 	for _, z in { -3.2, 0.6, 4.4 } do
 		slab(f, "CeilingBeam", Vector3.new(r.leftX, r.ceilingY - 0.2, z - 0.07), Vector3.new(r.splitX, r.ceilingY, z + 0.07), c.steel, Enum.Material.Metal)
 	end
 	-- The side toward the lift bay: a plain dark wall.
 	local sideX = r.splitX + 0.17
-	slab(f, "SideWall", Vector3.new(sideX, r.floorY, r.backZ), Vector3.new(sideX + 0.1, r.ceilingY, r.frontZ), c.wall, t.wallMaterial)
+	local side = slab(f, "SideWall", Vector3.new(sideX, r.floorY, r.backZ), Vector3.new(sideX + 0.1, r.ceilingY, r.frontZ), c.wall, t.wallMaterial)
+	-- With painted walls, the side wall is painted too: the back wall
+	-- picture's own shade at its right edge, top to foot, unlit by the room
+	-- (in the sun it was a bright cream beside the picture's shade).
+	local shade = if gl.painted then gl.painted.side else nil
+	if shade then
+		local sg = Instance.new("SurfaceGui")
+		sg.Face = Enum.NormalId.Left
+		sg.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+		sg.CanvasSize = Vector2.new(256, 128)
+		sg.LightInfluence = 0
+		local fill = Instance.new("Frame")
+		fill.BorderSizePixel = 0
+		fill.BackgroundColor3 = Color3.new(1, 1, 1)
+		fill.Size = UDim2.fromScale(1, 1)
+		local tone = Instance.new("UIGradient")
+		tone.Rotation = 90
+		tone.Color = ColorSequence.new(shade.top, shade.foot)
+		tone.Parent = fill
+		fill.Parent = sg
+		sg.Parent = side
+	end
 	-- And the front, behind the eye: from the driver's seat (INSIDE) the
 	-- windscreen passes it as the car turns, and without it that was the
 	-- garage's own doorway on the daylight outside, the player's car parked
@@ -1028,7 +1050,8 @@ local function buildShowroom(f: Folder, t: GarageThemes.Theme)
 	front.CastShadow = true
 	-- The sunlit showroom's back wall: plaster, where the windows' light
 	-- lands (`gl.backSolid`).
-	if gl.backSolid then
+	local painted = gl.painted
+	if gl.backSolid and not painted then
 		slab(f, "BackWall", Vector3.new(r.leftX, r.floorY, r.backZ), Vector3.new(r.splitX + 0.27, r.ceilingY, r.backZ + 0.1), c.back, t.wallMaterial)
 	end
 
@@ -1103,10 +1126,10 @@ local function buildShowroom(f: Folder, t: GarageThemes.Theme)
 	-- sharp at any size (an uploaded picture is 1024 px at most).
 	local function sheen(a: Vector3, b: Vector3)
 		local sh = gl.sheen
-		local light = gl.glow
-		if not sh or not light then
+		if not sh then
 			return
 		end
+		local light = sh.color
 		local run = b - a
 		local len = run.Magnitude
 		local along = run.Unit
@@ -1145,7 +1168,22 @@ local function buildShowroom(f: Folder, t: GarageThemes.Theme)
 	end
 	local corner = Vector3.new(r.leftX, 0, r.backZ)
 	-- (Left: outward is -X. Back: outward is -Z.)
-	glassWall(Vector3.new(r.leftX, 0, r.frontZ), corner)
+	if painted then
+		-- The painted walls (`gl.painted`): each wall the eye sees as one
+		-- straight-on picture with its light painted in, in tiles unlit by
+		-- the room, its base casting nothing so the sun comes through to the
+		-- car. In place of the glass, the mullions and the plaster: under
+		-- ShadowMap their light was hard stepped stripes (the owner,
+		-- 2026-12-09: "low quality and pixilated").
+		local tall = r.ceilingY - r.floorY
+		local midY = (r.ceilingY + r.floorY) / 2
+		local leftLen = r.frontZ - r.backZ
+		painting(f, "PaintedLeft", Vector3.new(0.04, tall, leftLen), Vector3.new(r.leftX - 0.02, midY, (r.frontZ + r.backZ) / 2), Enum.NormalId.Right, painted.left, c.sky)
+		local backX1 = r.splitX + 0.27
+		painting(f, "PaintedBack", Vector3.new(backX1 - r.leftX, tall, 0.04), Vector3.new((r.leftX + backX1) / 2, midY, r.backZ - 0.02), Enum.NormalId.Back, painted.back, c.sky)
+	else
+		glassWall(Vector3.new(r.leftX, 0, r.frontZ), corner)
+	end
 	if not gl.backSolid then
 		glassWall(corner, Vector3.new(r.splitX, 0, r.backZ))
 	end
@@ -1324,7 +1362,7 @@ local function applyEnv()
 	local sky = Lighting:FindFirstChildOfClass("Sky")
 	local saves = envSaved
 	if not saves then
-		local s: EnvSaved = { ambient = Lighting.Ambient, outdoor = Lighting.OutdoorAmbient }
+		local s: EnvSaved = { ambient = Lighting.Ambient, outdoor = Lighting.OutdoorAmbient, softness = Lighting.ShadowSoftness }
 		if sky then
 			s.sky = {
 				SkyboxBk = sky.SkyboxBk,
@@ -1354,6 +1392,10 @@ local function applyEnv()
 	if air and wasAir then
 		local want = env.atmosphere or wasAir
 		air.Density, air.Haze = want.density, want.haze
+	end
+	-- The look's shadow edge, or the world's.
+	if saves then
+		Lighting.ShadowSoftness = env.shadowSoftness or saves.softness
 	end
 	-- The look's own sun, or the world's back (T may have come from a look
 	-- that had one).
@@ -1462,6 +1504,7 @@ local function clearEnv()
 		if air and s.atmosphere then
 			air.Density, air.Haze = s.atmosphere.density, s.atmosphere.haze
 		end
+		Lighting.ShadowSoftness = s.softness
 	end
 	local t = theme()
 	for _, p in floorParts do
