@@ -829,17 +829,23 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local bodyY = if touch then 6 else 14
 	-- The store page's foot on a phone, where the body ends too.
 	local storeFoot: number? = nil
+	local backH: number? = nil
 	if onRow then
 		middle = onRow
 		-- As far under the top bar as the store's top, and two more (the
 		-- owner, 2026-12-09: "make sure the gap between the top roblox bar
 		-- and the top of settings is the same as store (if not a couple points
 		-- more)"): its header's top on a phone, its page's on a PC.
+		-- Then level with it exactly, as is the foot (the owner, 2026-12-09:
+		-- "synthesize the vertical alignment between settings store and back
+		-- button more"): on a phone the panels run from the store's tabs' top
+		-- to its page's foot, and BACK, as tall as the tabs, ends there too.
 		local at = Store.place(gui, ctx, s, room)
-		local storeTop = if at.joined then at.headY - at.headerH * at.headK / 2 else at.panelY
-		bodyY = math.floor(storeTop) + 2
+		-- (Rounded, not cut: an offset is whole pixels, and cutting left the
+		-- panels a pixel short of both lines.)
+		bodyY = if at.joined then math.floor(Store.tabsTop(at) + 0.5) else math.floor(at.panelY) + 2
 		if at.joined then
-			storeFoot = at.pageY + at.panelH * at.page / 2
+			storeFoot, backH = Store.backLine(at)
 		end
 	else
 		bodyY = margin + rowH + 8
@@ -934,7 +940,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local avail = math.min(room.X - 2 * margin, math.floor(fullH * 2.4), 1180) - 2 * gap
 	local bodyH = math.floor(fullH * L.height)
 	if storeFoot then
-		bodyH = math.floor((storeFoot - bodyY) / L.size)
+		bodyH = math.floor((storeFoot - bodyY) / L.size + 0.5)
 		-- BACK stands at the left beside the body: the body, centred, keeps
 		-- its left edge BACK_CLEAR past BACK's right (the owner, 2026-12-09,
 		-- on their phone: "back button seems to overlap a bit on settings
@@ -971,7 +977,8 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			if not ctx.busy() then
 				ctx.act.leave()
 			end
-		end
+		end,
+		backH
 	)
 
 	-- A sheet over part of the body, with ✕ at its top right.

@@ -273,6 +273,8 @@ local function drawBack(holder: Frame, press: TextButton, look: string, key: str
 		for _, c in face:GetChildren() do
 			(c :: GuiObject).Size = UDim2.fromScale(1, 1)
 		end
+		-- No lip: the block itself comes down to the foot the others' lips do.
+		face.Position = UDim2.fromOffset(0, Theme.raisedLift)
 		backWords(face, key, h, Theme.color.text, rtl, true, false)
 	elseif look == "LIGHT" then
 		Make.raise(face, h, light.top, light.lip)
@@ -299,10 +301,14 @@ function Chrome.back(
 	rtl: boolean,
 	room: Vector2,
 	foot: number?,
-	onBack: () -> ()
+	onBack: () -> (),
+	height: number?
 ): Frame
 	local m = if touch then BACK.phone else BACK.pc
-	local footY = math.floor(foot or (room.Y - m.margin))
+	local h = math.floor((height or m.height) + 0.5)
+	-- `foot` is where BACK's lowest edge, its lip, comes to: the face stands
+	-- the lip's lift above it, as the store's tabs stand on its page.
+	local footY = math.floor((foot or (room.Y - m.margin)) - Theme.raisedLift + 0.5)
 	local holder = Make.frame(root, "Back")
 	holder.AnchorPoint = Vector2.new(0, 1)
 	holder.Position = UDim2.fromOffset(m.margin, footY)
@@ -319,7 +325,7 @@ function Chrome.back(
 	press.Parent = holder
 	press.Activated:Connect(onBack)
 	Make.solid(press)
-	drawBack(holder, press, backLook(), key, m.height, m.width, rtl)
+	drawBack(holder, press, backLook(), key, h, m.width, rtl)
 
 	if BACK_TEST then
 		local chipH = if touch then 26 else 28
@@ -329,7 +335,7 @@ function Chrome.back(
 		chip.AutoButtonColor = false
 		chip.BackgroundTransparency = 1
 		chip.AnchorPoint = Vector2.new(0, 1)
-		chip.Position = UDim2.fromOffset(m.margin, footY - m.height - 16 - 10)
+		chip.Position = UDim2.fromOffset(m.margin, footY - h - 16 - 10)
 		chip.Size = UDim2.fromOffset(m.width, chipH)
 		chip.ZIndex = 5
 		Make.solid(chip)
@@ -350,7 +356,7 @@ function Chrome.back(
 		end)
 		local changed = Players.LocalPlayer:GetAttributeChangedSignal(Chrome.BACK_LOOK):Connect(function()
 			show()
-			drawBack(holder, press, backLook(), key, m.height, m.width, rtl)
+			drawBack(holder, press, backLook(), key, h, m.width, rtl)
 		end)
 		holder.Destroying:Connect(function()
 			changed:Disconnect()

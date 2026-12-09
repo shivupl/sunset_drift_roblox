@@ -3263,6 +3263,24 @@ pixels under BACK; now it starts 12.6 px (14.7 reference) clear, 599
 reference pixels wide against 647. The emulated phone's body was already
 clear and is unchanged (108.5, 19 px from BACK).
 
+**One set of lines on a phone** (the owner, 2026-12-09: "synthesize the
+vertical alignment between settings store and back button more"): the
+store, Settings and BACK all take three lines from `Store.place`
+(`Store.tabsTop`, `Store.backLine`): the store's tabs' top, its page's foot
+and the tabs' height. Settings' panels run from the tabs' top to the page's
+foot (they stood 2 lower before; their top is level with it now); BACK is
+as tall as the tabs, and its lip, not its face, ends on the page's foot,
+as the tabs' lip lands on the page's top (OUTLINE, which has no lip, comes
+down to the same foot). Offsets are whole reference pixels, so each is
+rounded, not cut. Measured, emulated phone / the owner's phone's size
+(`ScreenSim` 724 x 354), screen px:
+
+| Line | Store | Settings | BACK |
+|---|---|---|---|
+| Top | tabs 13.9 / 19.6 | 14.1 / 19.7 (14.9 before) | |
+| Foot | page 276.1 / 299.7 | 276.4 / 299.5 (275.7 before) | lip 275.8 / 299.4 (279.1 before) |
+| Height | tabs 35.1 | | 34.8 (the same 42.4 reference, rounded) |
+
 **BACK's looks** (the owner choosing, 2026-12-09: "make some variants for
 the button itself"): the LocalPlayer attribute `BackLook` names one of
 `Chrome.BACK_LOOKS`, unset is RAISED: RAISED (the raised block as it was),

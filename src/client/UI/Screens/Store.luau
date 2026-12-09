@@ -265,6 +265,16 @@ function Store.place(gui: ScreenGui, ctx: Types.Ctx, s: number, room: Vector2): 
 	}
 end
 
+-- The store's lines a phone's other screens line up with (`at` joined):
+-- the top of its tabs, the foot of its page and the tabs' height, reference
+-- pixels.
+function Store.tabsTop(at: Place): number
+	return at.headY - at.headerH * at.headK / 2
+end
+function Store.backLine(at: Place): (number, number)
+	return at.pageY + at.panelH * at.page / 2, at.headerH * at.headK
+end
+
 local function tierOf(e: Types.Entry): string?
 	if e.tier then
 		return e.tier
@@ -383,15 +393,20 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- 2026-12-09: "back button bottom left", then "a better spot", then
 	-- "slightly bigger" with the Color button out of its way); a PC's page
 	-- leaves no room beside its foot, so there in the screen's corner.
+	-- On a phone it is as tall as the tabs and its lip ends on the page's
+	-- foot, as the tabs' lip lands on its top (the owner, 2026-12-09:
+	-- "synthesize the vertical alignment between settings store and back
+	-- button more"); Settings takes the same three lines from Store.place.
 	local pageFoot: number? = nil
+	local backH: number? = nil
 	if fr.joined then
-		pageFoot = fr.pageY + panelH * fr.page / 2
+		pageFoot, backH = Store.backLine(fr)
 	end
 	local back = Chrome.back(root, "store.title", touch, rtl, room, pageFoot, function()
 		if not ctx.busy() then
 			ctx.act.leave()
 		end
-	end)
+	end, backH)
 
 	-- One page: its panel, foot and body, in `holder` (the panel's box),
 	-- from `c`, the page's own context.
