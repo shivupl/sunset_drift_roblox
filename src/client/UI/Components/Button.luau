@@ -53,7 +53,7 @@ export type Props = {
 	-- The raised orange in the store's colour instead (Fade).
 	fade: boolean?,
 	-- Raised in these colours instead of its kind's (the garage's BACK and
-	-- REV in the colours being picked, GarageColors).
+	-- REV in the garage's colours, GarageColors).
 	tone: Theme.Raised?,
 }
 export type Button = {

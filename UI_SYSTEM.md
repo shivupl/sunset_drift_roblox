@@ -3319,15 +3319,15 @@ pure positioning of everything - use version 4". The other places (the name
 on the floor or over the car, REV under the car) were removed. The
 LocalPlayer attribute `GarageDress` = "old" brings the garage as it was.
 
-Its colours are being picked ("make some more and let me cycle those"):
-eleven schemes in `UI/GarageColors.luau`, the LocalPlayer attribute
-`GarageColors`, walked on a phone by a COLORS button at the foot of the
-stage beside the panel (the garage redraws: `GaragePanel`). Each names the
-blocks' colours (the tiles, MY CARS, BACK, REV and the sub-tabs: `Button`'s
-and `TabBar`'s `tone`), the picked one's (the picked tile, sub-tab and MY
-CARS: `TabBar`'s `pick`; none, the store's button colour) and the unpicked
-icons'. Default "gold icons", version 4's own. Captures of all eleven on the
-artifact's index.html. COLORS goes once a scheme is picked.
+Its colours are **"orange pick"**, the owner's pick (2026-12-09: "for the
+customize garage lets go with option 3") of eleven schemes walked by a COLORS
+button ("make some more and let me cycle those"): the dusk blocks
+(`#20182B` over a `#0E0914` lip, cream words) for the tiles, MY CARS, BACK,
+REV and the sub-tabs, and the picked tile, sub-tab and MY CARS in the store's
+button colour (`Fade`); the icons in the tiles' words' colour.
+`UI/GarageColors.luau` holds that one scheme; the other ten, the COLORS button
+and the `GarageColors` attribute are removed. Captures of all eleven stay on
+the artifact's index.html.
 
 ## Settings overhauled (2026-12-09)
 

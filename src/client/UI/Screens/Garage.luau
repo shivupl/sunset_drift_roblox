@@ -4929,7 +4929,7 @@ local function tilesClean2x(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom
 				local on = it.id == tab
 				local face, lip, fade = it.face, it.lip, it.fade
 				if face and lip and fade then
-					-- Dressed, in the colours being picked (GarageColors):
+					-- Dressed, in the garage's colours (GarageColors):
 					-- the picked tile in its own, or the store's button
 					-- colour (Fade).
 					local c = GarageColors.now()
@@ -4996,7 +4996,7 @@ end
 -- (Fade), BACK at the bottom left beside REV, MY CARS in the head with the
 -- car's name bare beside it. Its places are the owner's pick of six the
 -- same day ("for pure positioning of everything - use version 4"); its
--- colours are being picked (GarageColors, walked by COLORS). The LocalPlayer
+-- colours are "orange pick", the owner's of eleven (UI/GarageColors). The LocalPlayer
 -- attribute GarageDress = "old" brings the garage as it was until then.
 -- Only the settled rail and head (clean2x, left_rev) are dressed.
 local DRESS_ATTRIBUTE = "GarageDress"
@@ -5271,33 +5271,6 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	end
 	revSlot.Position = UDim2.fromOffset(revX, revY)
 	revSlot.Size = UDim2.fromOffset(revW, revH)
-
-	-- COLORS: walks GarageColors while the owner picks (the owner,
-	-- 2026-12-09: "make some more and let me cycle those"); it goes then. On
-	-- a phone, at the foot of the stage beside the panel.
-	if touch and dressed then
-		local v = Instance.new("TextButton")
-		v.Name = "Colors"
-		v.AnchorPoint = Vector2.new(1, 1)
-		v.Position = UDim2.fromOffset(side.x - m.gap, room.Y - m.foot)
-		v.Size = UDim2.fromOffset(150, 40)
-		v.BackgroundColor3 = Theme.color.block
-		v.BackgroundTransparency = 0.15
-		v.BorderSizePixel = 0
-		v.AutoButtonColor = false
-		v.FontFace = Theme.type.label.font
-		v.TextSize = 14
-		v.TextColor3 = Theme.color.text
-		v.ZIndex = 30
-		Make.corner(v, Theme.radius.md)
-		v.Text = `{string.upper(GarageColors.now().id)}  {GarageColors.at()}/{#GarageColors.LIST}`
-		v.Activated:Connect(function()
-			if not ctx.busy() then
-				GarageColors.next()
-			end
-		end)
-		v.Parent = root
-	end
 
 	----------------------------------------------------------------
 	-- Painting: the tiles by the left, the items by the right.
