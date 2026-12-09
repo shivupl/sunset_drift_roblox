@@ -3312,23 +3312,26 @@ the cash in its corner, and BACK is in the bottom left as the store's
 (`Chrome.cornerBack`). `Store.place` (the store's frame and phone `JOIN`
 math, kept apart from its build) stays from the first try.
 
-**Panel sizes, being set by the owner** (the same day: language "take up
-less space and almost match width of center sound", DRIVING bigger "with the
-extra vert space", TIME OF DAY "shorted ... this will make more space for
-back button", and "put a vary panel for me to do the adjustments i want").
-Each panel's width is a share of the first build's width, and the three
-share one height, a share of the room from the top row to BACK's row (TIME
-OF DAY alone shorter was rejected: "they should all be the same height ...
-but also decrease height of sounds"), from `KNOBS` in `SettingsDeck.luau`:
-SIZE 0.88, TIME W 0.37 (0.41 before), HEIGHT 0.90, SOUND W 0.28, LANG W 0.26
-(0.31 before), DRIVE H 2.2 controls (1.2 before). The body is as wide as the
-three, centred. A VARY row along the foot, right of BACK, has a cell per knob
-(− value +); a tap sets the LocalPlayer attribute `SettingsVary`
-("size=0.88,timeW=0.37,...") and the menu redraws Settings (`Menu/init`).
-Measured on the emulated phone at the defaults: TIME 231, SOUND 174,
-LANGUAGE 161 wide, all three 243 tall (271 before); see the commit for the
-rest. Once the owner has set them, the numbers become the defaults
-and VARY goes.
+**Panel sizes, set by the owner** (the same day: language "take up less
+space and almost match width of center sound", DRIVING bigger "with the
+extra vert space", TIME OF DAY narrower; then, of TIME OF DAY alone shorter,
+"they should all be the same height ... but also decrease height of
+sounds"). A VARY row in the game let the owner set them; their numbers are
+`LAYOUT` in `SettingsDeck.luau` and the row is gone: size 0.94, TIME OF DAY
+0.31 of the first build's width (0.41 before), SOUND 0.27 (0.28), LANGUAGE
+0.26 (0.31), the three one height, 0.9 of the room down to BACK's row, and
+DRIVING 1.9 controls tall (1.2). Measured on the emulated phone: body 547 x
+243, TIME 196, SOUND 171, LANGUAGE 164 wide; the languages 68 tall each,
+DRIVING 44 (27 first).
+
+**The clock** (the owner: "move the time up so slider has more space"): the
+time it is set to stands in gold at the end of TIME OF DAY's heading, and
+the slider has the row between − and + (104 px on that phone), kept a
+knob's half clear of each. − and + are drawn as bars: the display face's −
+is a short hyphen.
+
+**BACK** is the store's: the same `Chrome.cornerBack` in the same gui, 69 x
+29 at 8, 284 on that phone on both screens.
 
 **A tap on Settings stays in Settings:** the body is solid (`Make.solid`), so
 a tap on a panel's empty part or between two is not a tap outside that
