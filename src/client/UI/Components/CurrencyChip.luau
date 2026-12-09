@@ -26,7 +26,8 @@
 --         store_passes_A, garage_D and cars_C), the cash until 2026-12-06;
 --         the dealership's price still wears it.
 -- Then (the owner, 2026-12-08: "for the point / money counter add the options
--- back and create more"; ScoreSwitch's panel walks them all):
+-- back and create more"; a test panel walked them all; the owner kept the
+-- pill, 2026-12-09: "cash: option 1"):
 -- "raised" one of the left menu's raised buttons, its face over a lip, in the
 --         menu's own orange; "raised_dark" / "raised_white" / "raised_gold".
 -- "bare"  the coin and the number in an outline, nothing behind them.

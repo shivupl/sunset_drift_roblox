@@ -4,8 +4,10 @@
 --   Speed   one of SunsetSpeedos' (five half-dials: switched in Settings).
 --   Score   eight clean, boxless drift scores riffing on Chalk (#1) and Gold
 --           (#6) + the 360/natl shout popups (LocalPlayer attribute
---           HudScoreStyle; ScoreSwitch's panel walks them). Ten more were
---           tried and dropped 2026-12-08 ("remove the new ones"):
+--           HudScoreStyle). Ten more were tried and dropped 2026-12-08
+--           ("remove the new ones"). The owner's pick, 2026-12-09 ("points:
+--           option 2/8, cash: option 1, beside cash"): GOLD, beside the
+--           cash (HudScorePos "top"); the test panel that walked them went. The eight:
 --             1. chalk     - Stark white -6° ink + thin centered white hairline
 --             2. gold      - 24K bullion gold + ivory x3 near coin (zero bar)
 --             3. gold_tilt - Gold + Chalk fused: -6° tilted gold + gold hairline
@@ -33,10 +35,8 @@ local SunsetTop = require(HudLab:WaitForChild("SunsetTop"))
 local SunsetSpeedos = require(HudLab:WaitForChild("SunsetSpeedos"))
 local Desk = require(HudLab:WaitForChild("Desk"))
 local KeyGuide = require(HudLab:WaitForChild("KeyGuide"))
-local ScoreSwitch = require(HudLab:WaitForChild("ScoreSwitch"))
 local Client = HudLab.Parent
 local Make = require(Client:WaitForChild("UI"):WaitForChild("Make"))
-local CurrencyChip = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("CurrencyChip"))
 local TopBar = require(Client:WaitForChild("TopBar"))
 
 local SunsetHud = {}
@@ -46,16 +46,9 @@ export type ScorePosId = "top" | "below" | "side"
 
 SunsetHud.POS_ATTRIBUTE = "HudScorePos"
 local POS_ORDER: { ScorePosId } = { "top", "below", "side" }
-local POS_LABELS: { [string]: string } = { top = "BESIDE CASH", below = "BY THE CAR", side = "AT THE RIGHT" }
 
 local STYLE_ORDER: { ScoreStyleId } = { "chalk", "gold", "gold_tilt", "heat", "coin_lean", "clean_ar", "bare_big", "split" }
-local STYLE_DEFAULT: ScoreStyleId = "split" -- until the owner picks
-local STYLE_LABELS: { [string]: string } = {
-	gold_tilt = "GOLD TILT",
-	coin_lean = "COIN+$",
-	clean_ar = "ARABIC",
-	bare_big = "BARE BIG",
-}
+local STYLE_DEFAULT: ScoreStyleId = "gold" -- the owner's pick, 2026-12-09 ("points: option 2/8")
 SunsetHud.ATTRIBUTE = "HudScoreStyle"
 SunsetHud.STYLES = STYLE_ORDER
 
@@ -65,19 +58,6 @@ local K = {
 	gap = 8,
 	reserveTop = 140,
 }
-
--- The panel's played drift: what a drift's score does, over and over.
-local STEP_DEMO = 8 -- s it plays for after a step
-local DEMO = { length = 8, hold = 5.5, points = 2480, every = 1.4, top = 4 }
--- points, multiplier, chain at `t` s: the points climb and a step of the
--- multiplier comes every `every` s until `hold`, then the chain runs out.
-local function played(t: number): (number, number, number)
-	t %= DEMO.length
-	local run = math.min(t, DEMO.hold)
-	local mult = math.min(1 + math.floor(run / DEMO.every), DEMO.top)
-	local chain = if t > DEMO.hold then 1 - (t - DEMO.hold) / (DEMO.length - DEMO.hold) else 1 - (t % DEMO.every) * 0.25
-	return DEMO.points * (run / DEMO.hold) ^ 1.6 * 5, mult, chain
-end
 
 -- Callout shouts (360 تخميسة!, two wheels ترفيع!, chain هجولة!).
 local SHOUT_X, SHOUT_Y = 0.43, 0.44
@@ -820,71 +800,7 @@ function SunsetHud.build(gui: ScreenGui, touch: boolean): any
 
 	scoreWidget = makeWidget(activeStyle)
 
-	------------------------------------------------------------------
-	-- The test panel (ScoreSwitch); `demo`: DEMO is on; a step of the panel
-	-- plays it for STEP_DEMO s.
-	------------------------------------------------------------------
-	local demo, demoUntil = false, 0
-	local function stepped(list: { any }, now: any, d: number): any
-		return list[((table.find(list, now) or 1) - 1 + d) % #list + 1]
-	end
-	local function show(name: string, value: string)
-		demoUntil = os.clock() + STEP_DEMO
-		player:SetAttribute(name, value)
-	end
-	local panel, paintPanel = ScoreSwitch.build(root, touch, {
-		{
-			word = function()
-				local id = resolveStyle()
-				return `POINTS {table.find(STYLE_ORDER, id)}/{#STYLE_ORDER}  {STYLE_LABELS[id] or id:upper()}`
-			end,
-			step = function(d: number)
-				show(SunsetHud.ATTRIBUTE, stepped(STYLE_ORDER, resolveStyle(), d))
-			end,
-		},
-		{
-			word = function()
-				local id = CurrencyChip.current()
-				return `CASH {table.find(CurrencyChip.LOOKS, id)}/{#CurrencyChip.LOOKS}  {(id:upper():gsub("_", " "))}`
-			end,
-			step = function(d: number)
-				show(CurrencyChip.ATTRIBUTE, stepped(CurrencyChip.LOOKS, CurrencyChip.current(), d))
-			end,
-		},
-		{
-			choices = {
-				{
-					word = function()
-						return POS_LABELS[resolvePos()]
-					end,
-					press = function()
-						show(SunsetHud.POS_ATTRIBUTE, stepped(POS_ORDER, resolvePos(), 1))
-					end,
-				},
-				{
-					word = function()
-						return "DEMO"
-					end,
-					press = function()
-						demo, demoUntil = not demo, 0
-					end,
-					on = function()
-						return demo
-					end,
-				},
-			},
-		},
-	})
-	local function showPanel()
-		panel.Visible = player:GetAttribute("HudScoreHideSwitch") ~= true
-	end
-	showPanel()
-
 	local conns: { RBXScriptConnection } = {
-		player:GetAttributeChangedSignal("HudScoreHideSwitch"):Connect(showPanel),
-		player:GetAttributeChangedSignal(CurrencyChip.ATTRIBUTE):Connect(paintPanel),
-		player:GetAttributeChangedSignal(SunsetHud.ATTRIBUTE):Connect(paintPanel),
-		player:GetAttributeChangedSignal(SunsetHud.POS_ATTRIBUTE):Connect(paintPanel),
 	}
 	local blockPop = Motion.spring(1, 6, 0.55)
 
@@ -941,7 +857,6 @@ function SunsetHud.build(gui: ScreenGui, touch: boolean): any
 	local roller = Motion.roller()
 	local chipPop = Motion.spring(1, 5.5, 0.42)
 	local held, heldUntil = 0, 0
-	local demoMult = 1
 	local dropped = false
 	local wasShowing = false
 	local flyers: { Flyer } = {}
@@ -979,25 +894,16 @@ function SunsetHud.build(gui: ScreenGui, touch: boolean): any
 			kg.update(dt)
 		end
 
-		-- A still score for a capture (Studio), or the panel's played drift.
+		-- A still score for a capture (Studio).
 		local still = RunService:IsStudio() and player:GetAttribute("HudScorePreview") == true
-		local preview = not v.sliding and (still or demo or now < demoUntil)
+		local preview = not v.sliding and still
 		local live = v.sliding or preview
 		updateSpeed(speedView, dt, live) -- the preview's drift too, to see AUTO while parked
 		local rawPoints, rawMult, rawChain = v.points, v.mult, v.chain
 		local rawAngle, rawNatl = v.angle or 0, v.natl == true
 		if preview then
 			rawAngle, rawNatl = 24, false
-			if still then
-				rawPoints, rawMult, rawChain = 2480, 3, 0.72
-			else
-				rawPoints, rawMult, rawChain = played(now)
-				if rawMult > demoMult then
-					Motion.kick(chipPop, 6.5)
-					Motion.kick(blockPop, 1.8)
-				end
-				demoMult = rawMult
-			end
+			rawPoints, rawMult, rawChain = 2480, 3, 0.72
 		end
 
 		if live then

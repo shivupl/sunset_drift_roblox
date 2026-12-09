@@ -2418,7 +2418,12 @@ the pieces the owner picked off the HUD concepts on 2026-11-12, one crop each
     of their own (a second pill, a ring, an odometer...) and their SETs were
     built that day (e2dad7a) and dropped that evening: "bring back the older
     point counters and remove the new ones u added". SPLIT is the default
-    until one is picked; then delete the panel. In Studio `HudScorePreview` = true holds a still score for a
+    until one is picked; then delete the panel. **Picked 2026-12-09** ("points:
+    option 2/8, cash: option 1, beside cash"): the score is GOLD (the
+    default now), the cash the pill (`CashLook`'s first, already the default),
+    the score beside the cash (`HudScorePos` "top", already the default). The
+    panel and its DEMO are deleted; the other seven scores, the other cash
+    looks and the other two places stay, by their attributes alone. In Studio `HudScorePreview` = true holds a still score for a
     capture. Seen on the emulated phone; not on a PC or a real phone, nor in
     a real drift.
 - **Top row** ("top menu like this ... with a camera icon also for views"):
@@ -3495,9 +3500,9 @@ Input, camera, HUD, the vehicle controller, effects, car looks
   - `Chrome`: the title block and the cash every screen wears. The block says
     BACK on every menu since 2026-11-22, and the LocalPlayer attribute
     `ChromeTitle` = "name" brings each screen's own name back. The cash is a
-    pill with the struck gold coin since 2026-12-06, being chosen again with
-    the drift score since 2026-12-08 on a panel at the left while driving
-    (`HudLab/ScoreSwitch`). Its looks are by `CashLook` (raised, raised_dark,
+    pill with the struck gold coin since 2026-12-06, chosen again with the
+    drift score on a panel while driving (2026-12-08) and kept as the pill
+    (2026-12-09; the panel went). Its other looks are by `CashLook` (raised, raised_dark,
     raised_white, raised_gold, bare, odo, glass, line, roblox, paint, ring,
     gold, cream, slant). See "The cash as a pill, and its looks".
   - `Components/`: Button, ItemCard, ItemRow, CarCard, PosterCard, TabBar,
