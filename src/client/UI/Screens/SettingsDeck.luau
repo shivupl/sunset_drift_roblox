@@ -46,6 +46,7 @@ local CockpitArms = require(Client:WaitForChild("CockpitArms"))
 local ClearUi = require(Client:WaitForChild("ClearUi"))
 local HudLab = require(Client:WaitForChild("HudLab"))
 local Types = require(Client:WaitForChild("Garage"):WaitForChild("Looks"):WaitForChild("Types"))
+local Store = require(script.Parent:WaitForChild("Store"))
 
 local SettingsDeck = {}
 
@@ -59,8 +60,72 @@ local SettingsDeck = {}
 -- `langW`: each panel's width as a share of the first build's width (0.41,
 -- 0.28, 0.31 then); `height`: the three panels' one height as a share of the
 -- room from the top row to BACK's row, from the top; `drive`: DRIVING's
--- height over a control's (1.2 then).
-local LAYOUT = { size = 0.94, timeW = 0.31, height = 0.9, soundW = 0.27, langW = 0.26, drive = 1.9 }
+-- height over a control's (1.2 then); `head`: the panels' headings' size
+-- over the first build's (the owner: "increase the size of the settings
+-- headers ... its soo small right now").
+local LAYOUT: { [string]: number } = { size = 0.94, timeW = 0.31, height = 0.9, soundW = 0.27, langW = 0.26, drive = 1.9, head = 1.25 }
+
+-- VARY, in the top row where it moves nothing (the owner, 2026-12-09: "move
+-- the vary menu to the top bar where it doesnt affect anything"): a tap on
+-- its name picks the next knob, − and + set it. The values in use are the
+-- LocalPlayer attribute SettingsVary ("size=0.94,timeW=..."), which the menu
+-- redraws Settings on (Menu/init); unset, LAYOUT. It goes once the owner has
+-- set them, and their numbers become LAYOUT.
+type Knob = { id: string, label: string, step: number, min: number, max: number }
+local KNOBS: { Knob } = {
+	{ id = "size", label = "SIZE", step = 0.02, min = 0.6, max = 1.1 },
+	{ id = "head", label = "HEADINGS", step = 0.05, min = 0.8, max = 2 },
+	{ id = "height", label = "HEIGHT", step = 0.02, min = 0.5, max = 1 },
+	{ id = "timeW", label = "TIME W", step = 0.01, min = 0.2, max = 0.5 },
+	{ id = "soundW", label = "SOUND W", step = 0.01, min = 0.18, max = 0.4 },
+	{ id = "langW", label = "LANG W", step = 0.01, min = 0.16, max = 0.4 },
+	{ id = "drive", label = "DRIVE H", step = 0.1, min = 1, max = 3 },
+}
+local VARY_ATTRIBUTE = "SettingsVary"
+-- The knob VARY is on, kept while Settings is redrawn.
+local knobAt = 1
+
+local function varied(): { [string]: number }
+	local out: { [string]: number } = {}
+	for id, n in LAYOUT do
+		out[id] = n
+	end
+	local v = Players.LocalPlayer:GetAttribute(VARY_ATTRIBUTE)
+	if type(v) == "string" then
+		for id, n in string.gmatch(v, "(%w+)=([%d%.]+)") do
+			local x = tonumber(n)
+			if out[id] ~= nil and x then
+				out[id] = x
+			end
+		end
+	end
+	return out
+end
+
+local function setVaried(values: { [string]: number })
+	local parts = {}
+	for _, k in KNOBS do
+		table.insert(parts, string.format("%s=%.2f", k.id, values[k.id]))
+	end
+	Players.LocalPlayer:SetAttribute(VARY_ATTRIBUTE, table.concat(parts, ","))
+end
+
+-- Where in the top row VARY ends: short of the cash (the store's room for
+-- it, Store.luau's ROW.cash), reference pixels.
+local VARY_RIGHT = { phone = 186, pc = 230 }
+
+-- A colour along a sequence, `t` 0 to 1 (the clock's knob takes the day's
+-- colour where it stands).
+local function colorAt(seq: ColorSequence, t: number): Color3
+	local kps = seq.Keypoints
+	for i = 1, #kps - 1 do
+		local a, b = kps[i], kps[i + 1]
+		if t <= b.Time then
+			return a.Value:Lerp(b.Value, (t - a.Time) / math.max(b.Time - a.Time, 1e-6))
+		end
+	end
+	return kps[#kps].Value
+end
 
 -- The icons (white, tinted) and the flags: art/settings/make.py's sheets.
 local ART = {
@@ -390,21 +455,43 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		step("Minus", false, 0, -CLOCK.step)
 		step("Plus", true, w - bw, CLOCK.step)
 		-- The knob's half is kept clear at each end, so it never meets − or +.
-		local knobS = math.floor(h * 0.68)
+		local knobS = math.floor(h * 0.84)
 		local trackX = bw + gap + math.floor(knobS / 2)
 		local trackW = w - 2 * trackX
 		local hit = hitBox(row, "Track")
 		hit.Position = UDim2.fromOffset(trackX, 0)
 		hit.Size = UDim2.fromOffset(trackW, h)
-		local rail = Make.frame(hit, "Rail", Color3.new(1, 1, 1), 0)
-		rail.AnchorPoint = Vector2.new(0, 0.5)
-		rail.Position = UDim2.fromScale(0, 0.5)
-		rail.Size = UDim2.new(1, 0, 0, math.max(8, math.floor(h * 0.3)))
+		-- The day's colours in a dark groove (the owner, 2026-12-09: "make
+		-- the time of day clokc more visually better"); the rest of the day
+		-- after the time set is dimmed, so the bar reads as the day so far.
+		local railH = math.max(10, math.floor(h * 0.36))
+		local groove = Make.frame(hit, "Groove", block.lip, 0)
+		groove.AnchorPoint = Vector2.new(0.5, 0.5)
+		groove.Position = UDim2.fromScale(0.5, 0.5)
+		groove.Size = UDim2.new(1, railH, 0, railH + 6)
+		Make.corner(groove, Theme.radius.pill)
+		local rail = Make.frame(groove, "Rail", Color3.new(1, 1, 1), 0)
+		rail.AnchorPoint = Vector2.new(0.5, 0.5)
+		rail.Position = UDim2.fromScale(0.5, 0.5)
+		rail.Size = UDim2.new(1, -6, 0, railH)
 		Make.corner(rail, Theme.radius.pill)
 		local g = Instance.new("UIGradient")
 		g.Color = CLOCK_COLORS
 		g.Parent = rail
+		local ahead = Make.frame(rail, "Ahead", block.lip, 0.45)
+		ahead.AnchorPoint = Vector2.new(1, 0)
+		ahead.Position = UDim2.fromScale(1, 0)
+		Make.corner(ahead, Theme.radius.pill)
+		-- The knob wears the sky's colour where it stands.
 		local k = knob(hit, knobS)
+		local dot = Make.frame(k, "Dot", Color3.new(1, 1, 1), 0)
+		dot.AnchorPoint = Vector2.new(0.5, 0.5)
+		dot.Position = UDim2.fromScale(0.5, 0.5)
+		dot.Size = UDim2.fromScale(0.46, 0.46)
+		dot.ZIndex = 4
+		Make.corner(dot, Theme.radius.pill)
+		-- The heading's icon follows the sky: the sun, or the moon at night.
+		local headIcon = head:FindFirstChild("Icon") :: ImageLabel?
 		local headH = head.Size.Y.Offset
 		local time = words(head, "Time", Sky.formatClock(), headH, Theme.color.gold)
 		time.AnchorPoint = Vector2.new(1, 0)
@@ -419,7 +506,15 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			local c = Sky.clockTime()
 			local f = math.clamp((c - CLOCK.from) / (CLOCK.to - CLOCK.from), 0, 1)
 			k.Position = UDim2.fromScale(f, 0.5)
+			dot.BackgroundColor3 = colorAt(CLOCK_COLORS, f)
+			ahead.Size = UDim2.fromScale(1 - f, 1)
+			ahead.Visible = f < 0.99
 			time.Text = Sky.formatClock()
+			if headIcon then
+				local cell = if Sky.current() == "night" then ICON.moon else ICON.sun
+				headIcon.ImageRectOffset =
+					Vector2.new((cell % ART.cols) * ART.cell + ART.crop, (cell // ART.cols) * ART.cell + ART.crop)
+			end
 		end)
 		return row
 	end
@@ -712,8 +807,9 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	end
 
 	------------------------------------------------------------------
-	-- The top: the screen's name and the cash; BACK in the bottom left.
+	-- The top: the screen's name, VARY and the cash; BACK under the body.
 	------------------------------------------------------------------
+	local L = varied()
 	local rowH = Chrome.rowHeight(touch)
 	local tabH = if touch then 36 else 42
 	local onRow = Chrome.rowMiddle(gui, s)
@@ -723,6 +819,13 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local bodyY = if touch then 6 else 14
 	if onRow then
 		middle = onRow
+		-- As far under the top bar as the store's top, and two more (the
+		-- owner, 2026-12-09: "make sure the gap between the top roblox bar
+		-- and the top of settings is the same as store (if not a couple points
+		-- more)"): its header's top on a phone, its page's on a PC.
+		local at = Store.place(gui, ctx, s, room)
+		local storeTop = if at.joined then at.headY - at.headerH * at.headK / 2 else at.panelY
+		bodyY = math.floor(storeTop) + 2
 	else
 		bodyY = margin + rowH + 8
 	end
@@ -730,13 +833,6 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 
 	local top = Make.frame(root, "Top")
 	top.Size = UDim2.fromOffset(room.X, 0)
-	-- BACK in the bottom left corner, as the store's (the owner, 2026-12-09:
-	-- "back button bottom left").
-	local back = Chrome.cornerBack(root, "settings.title", touch, false, room, function()
-		if not ctx.busy() then
-			ctx.act.leave()
-		end
-	end)
 	-- The name in the top row, where BACK stood before it.
 	local head = Make.frame(top, "Head")
 	head.AnchorPoint = Vector2.new(0, 0.5)
@@ -759,6 +855,52 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 
 	local cash = Chrome.cash(top, touch, false, room.X, middle)
 
+	-- VARY: [ NAME ] [ − value + ], right of the name, short of the cash.
+	do
+		local h = tabH - lift - 4
+		local nameW, stepW, valueW = 108, 36, 54
+		local row = Make.frame(top, "Vary")
+		row.AnchorPoint = Vector2.new(1, 0.5)
+		row.Position = UDim2.fromOffset(room.X - (if touch then VARY_RIGHT.phone else VARY_RIGHT.pc), middle)
+		row.Size = UDim2.fromOffset(nameW + 2 * stepW + valueW + 18, h + lift)
+		Make.list(row, false, 6).VerticalAlignment = Enum.VerticalAlignment.Center
+		Make.solid(row)
+		local nameB = raised(row, "Knob", nameW, h, Theme.radius.sm)
+		nameB.root.LayoutOrder = 1
+		local nameL = words(nameB.face, "Label", "", if touch then 13 else 15, Theme.color.gold)
+		centred(nameL)
+		local value = words(row, "Value", "", if touch then 16 else 18)
+		local function show()
+			local k = KNOBS[knobAt]
+			nameL.Text = "‹ " .. k.label .. " ›"
+			value.Text = string.format("%.2f", varied()[k.id])
+		end
+		nameB.root.Activated:Connect(function()
+			Sound.play("select")
+			knobAt = knobAt % #KNOBS + 1
+			show()
+		end)
+		local function stepper(name: string, sign: number, order: number)
+			local b = raised(row, name, stepW, h, Theme.radius.sm)
+			b.root.LayoutOrder = order
+			centred(words(b.face, "Label", if sign < 0 then "–" else "+", if touch then 18 else 20))
+			b.root.Activated:Connect(function()
+				local k = KNOBS[knobAt]
+				local now = varied()
+				local n = math.clamp(now[k.id] + sign * k.step, k.min, k.max)
+				now[k.id] = math.floor(n / k.step + 0.5) * k.step
+				Sound.play("tick")
+				setVaried(now)
+			end)
+		end
+		stepper("Minus", -1, 2)
+		show()
+		value.Size = UDim2.fromOffset(valueW, h)
+		value.TextXAlignment = Enum.TextXAlignment.Center
+		value.LayoutOrder = 3
+		stepper("Plus", 1, 4)
+	end
+
 	------------------------------------------------------------------
 	-- The body.
 	------------------------------------------------------------------
@@ -767,26 +909,41 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- of the first build's width.
 	local gap = if touch then 10 else 14
 	local pad = if touch then 10 else 16
-	local headS = if touch then 17 else 22
+	local headS = math.floor((if touch then 17 else 22) * L.head)
 	local ctrlH = if touch then 30 else 40
-	local foot = room.Y - Chrome.cornerBackRoom(touch)
-	local fullH = math.max(math.floor((foot - bodyY) / LAYOUT.size), 250)
+	local foot = room.Y - Chrome.backRoom(touch)
+	local fullH = math.max(math.floor((foot - bodyY) / L.size), 250)
 	local avail = math.min(room.X - 2 * margin, math.floor(fullH * 2.4), 1180) - 2 * gap
-	local bodyH = math.floor(fullH * LAYOUT.height)
-	local tW = math.floor(avail * LAYOUT.timeW)
-	local sW = math.floor(avail * LAYOUT.soundW)
-	local lW = math.floor(avail * LAYOUT.langW)
+	local bodyH = math.floor(fullH * L.height)
+	local tW = math.floor(avail * L.timeW)
+	local sW = math.floor(avail * L.soundW)
+	local lW = math.floor(avail * L.langW)
 	local bodyW = tW + sW + lW + 2 * gap
 	local body = Make.frame(root, "Body")
 	body.AnchorPoint = Vector2.new(0.5, 0)
 	body.Position = UDim2.fromOffset(math.floor(room.X / 2), bodyY)
 	body.Size = UDim2.fromOffset(bodyW, bodyH)
-	Make.scale(body).Scale = LAYOUT.size
+	Make.scale(body).Scale = L.size
 	-- A tap on the body (a panel, or between two) is a tap on Settings, not
 	-- one outside it that closes the menu (the owner, 2026-12-09: "make sure
 	-- when i click the blue pannel aprt it doesnt count as me clicking behind
 	-- and disappears").
 	Make.solid(body)
+	-- BACK under the body at its left edge (the owner, 2026-12-09:
+	-- "reposition the back button to be in a better spot"), as the store's.
+	local back = Chrome.back(
+		root,
+		"settings.title",
+		touch,
+		false,
+		room,
+		Vector2.new(math.floor(room.X / 2) - bodyW * L.size / 2, bodyY + bodyH * L.size),
+		function()
+			if not ctx.busy() then
+				ctx.act.leave()
+			end
+		end
+	)
 
 	-- A sheet over part of the body, with ✕ at its top right.
 	local function sheet(name: string, x: number, w: number): (Frame, Frame, number, number)
@@ -852,7 +1009,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local inner, iw, ih = inside(p, pad)
 		heading(inner, ICON.language, "settings.language", headS)
 		local top0 = headS + (if touch then 10 else 16)
-		local driveH = math.floor(ctrlH * LAYOUT.drive)
+		local driveH = math.floor(ctrlH * L.drive)
 		-- Its words grow with it only so far.
 		local driveS = math.min(driveH, math.floor(ctrlH * 1.4))
 		local area = ih - top0 - driveH - lift - (if touch then 12 else 18)

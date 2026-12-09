@@ -3238,13 +3238,15 @@ store's lower left walks them on a phone, until the owner picks.
 room under the top bar (`Store.luau`'s `JOIN.up`), set by the owner by hand,
 2026-12-09.
 
-**BACK in the bottom left** (the owner, 2026-12-09: "back button bottom
-left", for the store and Settings both): `Chrome.cornerBack`, the menus'
-raised title block in the screen's bottom left corner on every screen size
-and in both languages. The store's header is now the tabs alone, sharing its
-whole width. The colour test button stands over BACK. Measured on the
-emulated phone (750 x 323 under the top bar): BACK 69 x 29 at 8, 284 on both
-screens; the store's three tabs 160 wide each across its 472 px page.
+**BACK under the page** (the owner, 2026-12-09: "back button bottom left",
+then "reposition the back button to be in a better spot"): `Chrome.back`,
+the menus' raised title block, under the page at its left edge, 8 reference
+pixels below it, on the store (a phone's) and Settings alike; where a page
+leaves no room under it (the store on a PC) it stands in the screen's
+bottom left corner. The store's header is now the tabs alone, sharing its
+whole width. Measured on the emulated phone: the store's BACK 69 x 29 at
+138, 282, under its page (138, 50, 472 x 225); its colour test button stays
+in the corner.
 
 ## The garage dressed as the store (2026-12-09)
 
@@ -3306,32 +3308,44 @@ LANGUAGE, with ✕ at its top right.
 phone); the owner: "settings can be bigger than it is now i didnt mean to
 make it exactly the same proportion just scale it down a bit from origional
 size". So the body is laid out as first built, from under the top row down
-to BACK's row, and drawn at `SCALE` (0.88, `SettingsDeck.luau`): 639 x 271 on
-that phone, against about 722 x 303 first. The name stays in the top row,
-the cash in its corner, and BACK is in the bottom left as the store's
-(`Chrome.cornerBack`). `Store.place` (the store's frame and phone `JOIN`
-math, kept apart from its build) stays from the first try.
+to BACK's row, and drawn smaller (0.88 then, 639 x 271 on that phone,
+against about 722 x 303 first; `LAYOUT.size` now, below). The name stays in
+the top row and the cash in its corner. `Store.place` (the store's frame and
+phone `JOIN` math, kept apart from its build) gives Settings the store's top.
 
 **Panel sizes, set by the owner** (the same day: language "take up less
 space and almost match width of center sound", DRIVING bigger "with the
 extra vert space", TIME OF DAY narrower; then, of TIME OF DAY alone shorter,
 "they should all be the same height ... but also decrease height of
-sounds"). A VARY row in the game let the owner set them; their numbers are
-`LAYOUT` in `SettingsDeck.luau` and the row is gone: size 0.94, TIME OF DAY
-0.31 of the first build's width (0.41 before), SOUND 0.27 (0.28), LANGUAGE
-0.26 (0.31), the three one height, 0.9 of the room down to BACK's row, and
-DRIVING 1.9 controls tall (1.2). Measured on the emulated phone: body 547 x
-243, TIME 196, SOUND 171, LANGUAGE 164 wide; the languages 68 tall each,
-DRIVING 44 (27 first).
+sounds"; then "increase the size of the settings headers ... its soo small
+right now"). `LAYOUT` in `SettingsDeck.luau`: size 0.94, TIME OF DAY 0.31 of
+the first build's width (0.41 before), SOUND 0.27 (0.28), LANGUAGE 0.26
+(0.31), the three one height, 0.9 of the room down to BACK's row, DRIVING
+1.9 controls tall (1.2), the headings 1.25 times the first build's.
 
-**The clock** (the owner: "move the time up so slider has more space"): the
-time it is set to stands in gold at the end of TIME OF DAY's heading, and
-the slider has the row between − and + (104 px on that phone), kept a
-knob's half clear of each. − and + are drawn as bars: the display face's −
-is a short hyphen.
+**VARY, in the top row** ("move the vary menu to the top bar where it doesnt
+affect anything"): between the name and the cash, `‹ NAME ›` picks the next
+knob (SIZE, HEADINGS, HEIGHT, TIME W, SOUND W, LANG W, DRIVE H) and − and +
+set it. A change sets the LocalPlayer attribute `SettingsVary`
+("size=0.94,head=1.25,...") and the menu redraws Settings (`Menu/init`);
+unset, `LAYOUT`. Once the owner has set them, the numbers become `LAYOUT`
+and VARY goes.
 
-**BACK** is the store's: the same `Chrome.cornerBack` in the same gui, 69 x
-29 at 8, 284 on that phone on both screens.
+**The top** is the store's: on a phone the body starts where the store's
+header does, and two reference pixels lower ("make sure the gap between the
+top roblox bar and the top of settings is the same as store (if not a
+couple points more)"; `Store.place`). BACK is under the body at its left
+edge, as the store's. Measured on the emulated phone: body 531 x 236 at 108,
+14 (the store's header 13); BACK at 107, 257; the headings 16 px (13).
+
+**The clock** ("move the time up so slider has more space", then "make the
+time of day clokc more visually better"): the time it is set to stands in
+gold at the end of TIME OF DAY's heading, and the slider has the row
+between − and +, kept a knob's half clear of each. The day's colours lie in
+a dark groove; the rest of the day after the time set is dimmed, so the bar
+reads as the day so far; the knob is larger and wears the sky's colour where
+it stands; the heading's icon is the sun, or the moon at night. − and + are
+drawn as bars: the display face's − is a short hyphen.
 
 **A tap on Settings stays in Settings:** the body is solid (`Make.solid`), so
 a tap on a panel's empty part or between two is not a tap outside that

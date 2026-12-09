@@ -330,7 +330,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local tabGap = if tabKind == "apart" then -ROW.apart else nest
 		-- The tabs share the header's width, so the row ends on the panel's
 		-- edge (or where the cash's room starts). BACK is in the bottom left
-		-- corner (Chrome.cornerBack), no longer the header's first block.
+		-- left (Chrome.back), no longer the header's first block.
 		local count = math.max(#ctx.tabs, 1)
 		local tabW = math.floor((headW + (count - 1) * tabGap) / count)
 		-- Their words: the header's size, or what the longest fits its tab at.
@@ -375,9 +375,14 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- to the right in every language (they keep to the left).
 	local cash = Chrome.cash(root, touch, rtl and rowMiddle == nil, room.X, rowMiddle or (y0 + math.floor(headerH / 2)))
 	cash.root.ZIndex = 5
-	-- BACK in the bottom left corner (the owner, 2026-12-09: "back button
-	-- bottom left").
-	local back = Chrome.cornerBack(root, "store.title", touch, rtl, room, function()
+	-- BACK under the page at its left edge on a phone (the owner,
+	-- 2026-12-09: "back button bottom left", then "a better spot"); a PC's
+	-- page leaves no room under it, so there in the screen's corner.
+	local underPage: Vector2? = nil
+	if fr.joined then
+		underPage = Vector2.new(fr.x - frameW * fr.page / 2, fr.pageY + panelH * fr.page / 2)
+	end
+	local back = Chrome.back(root, "store.title", touch, rtl, room, underPage, function()
 		if not ctx.busy() then
 			ctx.act.leave()
 		end
@@ -1080,8 +1085,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local b = Instance.new("TextButton")
 		b.Name = "Color"
 		b.AnchorPoint = Vector2.new(0, 1)
-		-- Over BACK in the corner.
-		b.Position = UDim2.fromOffset(12, room.Y - Chrome.cornerBackRoom(touch) - 4)
+		b.Position = UDim2.fromOffset(12, room.Y - 12)
 		b.Size = UDim2.fromOffset(136, 44)
 		b.BackgroundColor3 = BLOCK
 		b.BackgroundTransparency = BLOCK_ALPHA
