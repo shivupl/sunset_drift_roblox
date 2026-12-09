@@ -3362,3 +3362,225 @@ What both share:
 
 None of these settings are saved between sessions. They are attributes, as
 the Settings before were.
+
+## Code map (moved from CLAUDE.md, 2026-12-09)
+
+CLAUDE.md's Layout table and "Where the settings live" carried every folder's
+history and every look attribute in one line each. They moved here word for
+word, as bullets, so CLAUDE.md can keep one line per entry and point here.
+Some of it repeats the sections it names; those sections have the full story.
+Where an entry and its section disagree, the section is newer.
+
+### `src/client` (StarterPlayerScripts/Client)
+
+Input, camera, HUD, the vehicle controller, effects, car looks
+(`CarCosmetics`), and:
+- **The menu** (`Menu/`): CARS, the store's TODAY, PLATES and PASSES,
+  SETTINGS. The daily case is on TODAY, whose toolbox opens it, and has had no
+  tab of its own since 2026-11-19, though `Menu/Daily` still owns the opening.
+  The store's pages draw through `UI/Screens/Store`.
+- **The dealership's showroom** (`Dealer`): the + card in MY CARS opens the
+  garage's view as a showroom with a car you do not own on the turntable,
+  drawn by `UI/Screens/Dealer`. The LocalPlayer attribute `DealerLook` picks
+  "floor" / "inside" / "list", the last being the menu's own list. See "The
+  dealership as a showroom".
+- **The driving HUD** (`HudLab/`): SUNSET is the version in use (`SunsetHud`,
+  `SunsetControls`, `SunsetTop`); the older versions stay switchable.
+- **The row of buttons beside Roblox's own** (`TopBar`):
+  - On a phone STORE, GARAGE and, while driving, the wrench (straight to the
+    garage with the car you drive, 2026-12-07) are small square icon tiles in
+    a column under Roblox's round button (the attribute `TileWords` = true:
+    the larger ones with words), and the row keeps the tools and EXIT as
+    discs: the owner's picks of 2026-11-22, and still being chosen between.
+  - The LocalPlayer attribute `TopRow`: unset or "tile_foot" / "tile_ring" /
+    "tile_clean" (painted, built 1:1 from concepts), then four quiet ones
+    built straight in the game, "tile_glass" / "tile_line" / "tile_discs" and
+    "tile_split" (which stands STORE as a block beside the cash and leaves
+    GARAGE alone in the column). "finished" / "colours" / "sizes" are the
+    three looks picked earlier that day with both places on the row, "plain"
+    the row before.
+  - Since 2026-12-07 the default is `tile_dusk_tint`: borderless 42×42
+    dark-dusk squircles with compact `STORE` / `CARS` / `TUNE` labels, a
+    subtle warm amber wash on `STORE`, no dot. The `ROW` and `COLOR` chips are
+    gone; every other look and scheme is reached by the `TopRow` /
+    `TileColors` attributes alone.
+  - Since 2026-12-08 the tiles are drawn as raised orange buttons in a line of
+    three, STORE, CARS and TUNE, at 90%, with EXIT a red-iconed disc on the
+    row: the owner's picks. Every other shape, look and colour is reached by
+    `TopMenu`, `TileLively`, `TilePalette` and the rest. See "The menu as a
+    square".
+  - The store's tabs follow the look, and a desktop draws a tile look as
+    "finished". See "The driving row's three looks" and "The left column's
+    tiles".
+- **The daily case's opening**: the owner's own scripts, `src/case/`
+  (`ReplicatedStorage.CaseOpening` and `CaseCard`), played in the place's
+  `workspace.CaseScene` by OPEN on CASE, inside `CaseLook` (its painted room,
+  the sun as its lamp, the drop's chip), with `CaseFx` playing the show round
+  it (black in and out, sound, light in the drop's tier colour;
+  `CaseConfig.show`). In Studio the LocalPlayer attributes `CaseRate`,
+  `CaseSeek` and `CaseTier` hold, move and recolour it. See "The daily case
+  opening".
+- **The store's pop-outs**: `Popouts`, `PopoutConfig`.
+- **Who hides Roblox's own touch controls** (`TouchControls`): a drive, the
+  menu, the garage and the welcome each say so. Never set `ModalEnabled`
+  directly.
+- **The overhaul's UI** (`UI/`): `Loc` strings, `Motion`, `Sound`, and:
+  - `Chrome`: the title block and the cash every screen wears. The block says
+    BACK on every menu since 2026-11-22, and the LocalPlayer attribute
+    `ChromeTitle` = "name" brings each screen's own name back. The cash is a
+    pill with the struck gold coin since 2026-12-06, being chosen again with
+    the drift score since 2026-12-08 on a panel at the left while driving
+    (`HudLab/ScoreSwitch`). Its looks are by `CashLook` (raised, raised_dark,
+    raised_white, raised_gold, bare, odo, glass, line, roblox, paint, ring,
+    gold, cream, slant). See "The cash as a pill, and its looks".
+  - `Components/`: Button, ItemCard, ItemRow, CarCard, PosterCard, TabBar,
+    Modal, Toast, RevealPlayer...
+  - `Screens/`: Garage, Store, StoreShelf; Cars, the car menu, a painted road
+    across the whole screen with each car a painting from `Make.painted`, so a
+    new car needs one (see "The car menu"); WelcomeCars, the welcome's starter
+    cars as a scene; WelcomePlate, the first plate rolled beside the car in
+    that scene, the plate fitted on its bumper.
+  - The theme is `src/shared/UI/Theme.luau`, the strings
+    `src/shared/UI/Strings.csv`; see also docs/ui-direction.md.
+- **The garage view and panel** (`Garage/`): `Garage/Looks` are the older
+  layouts the menu's CARS and SETTINGS still draw through; `Garage/Rev` is the
+  held REV.
+
+**Look attributes** (LocalPlayer). They pick between looks the owner is
+choosing from, or bring an earlier one back:
+- `StoreToday`: unset or "stage", the store on one sideways rail with TODAY,
+  the owner's pick of 2026-11-18, the case standing free and a tap on a drop
+  opening it on your car (see "The store's TODAY as stage"); "strip" /
+  "polish" / "push" / "open" are the looks before it.
+- `StoreCase` (read as the menu starts): "tab" brings the store's CASE tab
+  back; "fan" brings it back as a fan of tier cards that TODAY's toolbox flies
+  to; both dropped by the owner 2026-11-19. Unset, the store has no CASE tab
+  and a tap on TODAY's toolbox opens today's case in its room.
+- `StoreSet`: "sheet", a tap on TODAY's set opens its sheet, as it did until
+  2026-11-19. Unset, the banner opens downward where it stands, listing the
+  set's parts with BUY SET (see "The set's banner opens where it stands").
+- `GarageFrame` (a phone's garage):
+  - Unset or "tiles": two thumbs' grid of tiles at the left and the pins
+    frame's panel at the right, the owner's picks of 2026-11-27, each side
+    made from that frame's own code.
+  - `GaragePolish` is its polish: unset or "glass" (the owner's pick of
+    2026-12-06: the tiles and the panel smokier, the room through them);
+    "plain" / "rim" / "gold" / "gloss" the others, reached by the attribute
+    alone since the LOOK chip went.
+  - Its cards show each item the store's way (`UI/Components/ItemPicture`,
+    shared with the store's drops); `GarageArt` = "flat" brings the discs
+    back.
+  - `GarageTiles` "rows3" / "balls" / "buywide" are three variations of its
+    right panel the owner turned down, reached by the attribute alone.
+  - `GarageRail` = "clean2x" (settled 2026-12-07): a borderless 2×3 parts
+    grid nudged slightly down, with a warm `MY CARS` anchored bottom-left
+    flush beside a clean smoked-dusk `REV` pill that triggers a short rev-up
+    and exhaust flames on each tap; no wrench drill sound on exhaust tips or
+    flames; a top-docked `< BACK` + `KAMRI [FWD]` via `GarageChrome` =
+    "left_rev"; upgraded `Make.painted` car and full-scale GCC plate cards via
+    `GarageCards` = "polished"; tester chips removed. The stylized `GarageRev`
+    presets `ember_*` / `rim_*` / `tacho` are kept in `Garage/Rev.luau` for a
+    future Turbo Pack.
+  - `GarageRail` = "wide" and `GarageTiles` = "opened" bring back the sides
+    built first that day from concepts: MY CARS wide over hairlined tiles, and
+    one opened sheet with a colour, a priced swatch and the action at its
+    foot. See "A phone's garage as tiles and an opened sheet".
+  - "sheets": two straight sheets, the categories with what is fitted under
+    the left thumb and the items under the right, the pick of 2026-11-20,
+    whose right sheet has two versions behind `GarageSheets` "head" / "plain".
+    See "A phone's garage as two sheets".
+  - "pins": the categories pinned to the car, the pick of 2026-11-19;
+    "thumbs" / "side" / "row" are the frames before it. Since 2026-12-06
+    LAYOUT walks only "tiles" and "pins" (pins with the tiles' item pictures),
+    the rest by the attribute alone.
+  - `GarageScroll` is how its panel says it scrolls: unset or "both", a third
+    row peeking beside a gold bar, the owner's pick of 2026-11-20; "peek" /
+    "arrow" / "bar" the three it was picked from. See "A phone's garage as
+    pins on the car".
+- `StorePasses`: "cards", PASSES as two cards in the store's panel, as it was
+  until 2026-11-19. Unset, two leaning posters over the game, still pictures,
+  nothing moving or leaving its card (see "PASSES as leaning posters").
+- `CarsLook` (the car menu): unset or "ribbon", one bar over the cards painted
+  as a ribbon of sunset with the game behind, the owner's pick of 2026-11-20;
+  "road" its painted road across the whole screen; "open" / "side" / "low"
+  the layouts over the game before it, all walked by its LAYOUT chip;
+  "stage" the menu before those.
+- In Studio:
+  - `StoreDayAhead`: a number, the shelf of that many days on, to see other
+    kinds of drop.
+  - `StoreRate`: the "fan" look's clock, 0.1 a tenth of the speed.
+  - `WelcomeCars`: "cards".
+  - `WelcomePlate`: "panel"; "row", the scene's pane with its cards four
+    across.
+  - `WelcomeBack`: "corner" / "tab" / "title", where the plate step's way back
+    to the cars stands; a Studio chip beside SKIP walks them.
+  - `WelcomeRate`: the welcome scene's clock, 0.1 a tenth of the speed, 0
+    still, for judging or capturing its motion.
+
+### Where the settings live
+
+- **Car:** `src/shared/CarConfig.luau` and `CarCatalog.luau` (each car's
+  `drivetrain.layout`).
+  - The drive is `CarConfig.arcade` (`VehicleSim/Arcade.luau`, which replaces
+    the tyre model and its drift assists); its side variants are in
+    `ArcadeFeels.luau` (I in Studio, the top row's DRIFT tab on a phone while
+    `ArcadeFeels.phoneButton`).
+  - First person: the DRIVER camera view, `CarConfig.camera.firstPerson`;
+    each car's eye and turning steering wheel in `CarCockpits.luau`; the
+    working dash gauges in `CarDashes.luau`.
+  - How paint catches the light: `PaintLooks.luau` (each garage finish as
+    painted outdoors and the sunset sun's hour; B cycles its variants in
+    Studio).
+  - Drift modes per drivetrain: `DriftStyles.luau`, bought and fitted as
+    tyres in the garage (`CosmeticsConfig` category `tyre`); placeholders
+    since the arcade drive, which ignores them (see "Tyres are
+    placeholders"); O / Shift+O in Studio; L reloads them. The line that
+    keeps a held slide on the highway is `CarConfig.line`.
+  - Exhaust flame styles: `ExhaustStyles.luau` (garage flames, category
+    `flame`; P in Studio).
+- **Store and economy:**
+  - `src/shared/StoreConfig.luau`: the shelf (the daily drops, the weekly
+    sets, the reset hour, the Robux ladder); `Store.luau` deals it from the
+    clock, the same on every server.
+  - `ShopConfig.luau`: car prices, the three starter cars a new player picks
+    from, the two passes. No cash is sold.
+  - `PlateConfig.roll`: the first plate's free roll. Both are the welcome,
+    `client/Welcome.luau`, which every Studio Play shows: SKIP (STUDIO),
+    bottom left of its first screen, takes the default car.
+  - `CaseConfig.luau`: the free daily case; `unlimited` holds its one-a-day
+    limit off everywhere for testing, and must be false before launch.
+  - `PopoutConfig.luau`: the store's pop-outs on the HUD (which kinds, how
+    long, how far apart).
+  - Each item's `drop` / `robux` / `productId` in `CosmeticsConfig.luau`.
+    Product and pass ids are 0 until the owner makes them in the Creator
+    Dashboard.
+  - `ref/` holds the owner's general design references (store, game design,
+    feel, living world): read the matching one first; project docs and the
+    owner's words win over them.
+- **Garage and UI:**
+  - `WorldConfig.garage` is the building and `src/shared/GarageConfig.luau`
+    the view.
+  - `GarageThemes.luau` holds the interior's looks. Since 2026-12-06 it is
+    Majlis Garage (the owner's pick; the ROOM chip that walked the four is
+    gone), with Old Garage, Body Shop and Collector behind Studio's T and the
+    GarageTheme attribute. Each is Sundown's brick room with its doors shut
+    and the sun let in from overhead, under Bay Lights' or Detail Bay's light
+    (kept as `GarageThemes.base`, not looks); see TUNING.md "The indoor looks"
+    onward. Every other look was removed that day, Sundown's table kept as the
+    rooms' base and the dealership's light.
+  - `GarageThemes.luau` also holds the view's lights, sky and grading; T
+    cycles them in Studio while the view is open. A look's `env.sun` brings
+    the real sun in through its doors while the view is open, since under
+    ShadowMap lamps cannot shape a car (TUNING.md "The garage's sun").
+    `showroom` is the dealership's room, forced while it is open and not one
+    of the garage's looks; `GarageConfig.dealer` is its framing and its cabin
+    view.
+  - `CosmeticsConfig.luau`: the items and how looks are drawn.
+    `UITheme.luau`: the UI tokens.
+  - A PC's pointer and keyboard are `src/client/Hover.luau` and
+    `Garage/Looks/Keys.luau` (see "The PC pass").
+  - The menu is SHOWROOM (`Menu/Looks/Showroom.luau`; a PC's size is
+    `Showroom.PC`, 95%, picked 2026-11-10; no key legend), the plate shop the
+    SHELF (`Menu/Plates.luau`), the garage SHOWCASE on a PC and GLASS on a
+    phone (`Garage/Looks/Layouts.luau`): one look each since the owner's picks
+    of 2026-11-09.
