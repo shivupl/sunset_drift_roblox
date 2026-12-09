@@ -3237,3 +3237,38 @@ store's lower left walks them on a phone, until the owner picks.
 **Height:** a phone's store stands 19 reference pixels above the middle of the
 room under the top bar (`Store.luau`'s `JOIN.up`), set by the owner by hand,
 2026-12-09.
+
+## The garage dressed as the store (2026-12-09)
+
+The owner: "the same light polish you did for the store do for the buttons in
+the customize shop ... the back/exit option is kind of where the current my
+cars option is and top where back is right now put a my cars option ... the
+car model ... not in a bubble". Built in `UI/Screens/Garage` (`buildTiles`,
+`tilesClean2x`, `tilesCards`) for the settled rail and head (`GarageRail`
+clean2x, `GarageChrome` left_rev); every other rail or head is untouched.
+
+Every version:
+- The six part tiles are raised blocks over a lip (`Make.raiseBox`), solid as
+  the store's tabs are. The panel's sub-tabs are raised the same way
+  (`TabBar`'s `raised` on a straight bar), and its action is in the store's
+  button colour (`Button`'s `fade`).
+- BACK is a raised dark block at the bottom left where MY CARS stood, on
+  REV's row; REV is raised too (`Rev`, the slot's `RevRaised`). The dark
+  raised block is `Theme.raised.block`.
+- MY CARS is a raised slanted block in the head where BACK was, light while
+  picked.
+- The car's name has no block: its word with a dark edge, the drive in gold
+  beside it.
+
+Six versions while the owner picks, the LocalPlayer attribute `GarageDress`
+(captures on the artifact's index.html):
+
+| `GarageDress` | What differs |
+|---|---|
+| unset or "a" | the picked tile light; the name in the head beside MY CARS |
+| "b" | the picked tile light; the name on the floor under the car |
+| "c" | the picked tile in the store's button colour; the name over the car |
+| "d" | a, the tiles' icons sand gold |
+| "e" | a, the tiles and MY CARS `panelHi` (BACK and REV stay dark) |
+| "f" | a, REV in the middle under the car, BACK alone at the left |
+| "old" | the garage as it was until 2026-12-09 |

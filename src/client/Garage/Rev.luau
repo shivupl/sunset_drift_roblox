@@ -249,13 +249,19 @@ function Rev.button(slot: GuiObject, busy: () -> boolean): Button.Button
 			text = Loc.t("garage.rev"),
 			kind = "block",
 			straight = true,
+			-- Raised as the store's BACK is, when the garage is dressed so
+			-- (Garage's GarageDress, 2026-12-09); its face stands over the box.
+			raised = slot:GetAttribute("RevRaised") == true,
 			width = w,
-			height = h,
+			height = h - (if slot:GetAttribute("RevRaised") == true then Theme.raisedLift else 0),
 			sound = "",
 			onActivated = triggerRev,
 		})
 		b.root.Name = "Rev"
 		b.label.TextSize = 15
+		if slot:GetAttribute("RevRaised") == true then
+			b.root.Position = UDim2.fromOffset(0, Theme.raisedLift)
+		end
 		local key = GarageConfig.rev.key
 		local keyDown = UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
 			if not processed and input.KeyCode == key then

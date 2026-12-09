@@ -149,6 +149,9 @@ export type Raised = { top: Color3, foot: Color3, turn: number, lip: Color3, ink
 Theme.raised = {
 	primary = { top = hex("#FFA858"), foot = hex("#FF3D54"), turn = 70, lip = hex("#97243C"), ink = Color3.new(1, 1, 1) },
 	light = { top = Color3.new(1, 1, 1), foot = hex("#F3E6D8"), turn = 90, lip = hex("#A8998C"), ink = hex("#1A1423") },
+	-- The dark block raised as the store's BACK is (the garage dressed as the
+	-- store, 2026-12-09: its BACK and REV).
+	block = { top = hex("#20182B"), foot = hex("#20182B"), turn = 90, lip = hex("#0E0914"), ink = hex("#FFF4E8") },
 } :: { [string]: Raised }
 Theme.raisedLift = 4
 

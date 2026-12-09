@@ -34,7 +34,8 @@ export type Props = {
 	-- Those blocks with rounder corners (Make.shape).
 	round: boolean?,
 	-- Those blocks raised, solid over a darker lip, every tab's word light
-	-- (Make.raise: the store's).
+	-- (Make.raise: the store's). Not slanted, rounded blocks the same way
+	-- (Make.raiseBox: the garage's sub-tabs).
 	raised: boolean?,
 	-- Slanted tabs only, each tab's in turn (the top row's looks of
 	-- 2026-11-22, TopBar.tabColors): a line of colour along each block's
@@ -55,8 +56,16 @@ function TabBar.new(parent: Instance?, props: Props): Bar
 	local style = props.style or Theme.type.label
 	local root = Make.frame(parent, "TabBar")
 	local slant = props.slant == true and not props.vertical
+	-- Raised and straight (the garage's sub-tabs in its straight panel,
+	-- dressed as the store, 2026-12-09): rounded blocks over their lips.
+	local boxed = props.raised == true and not slant and not props.vertical
 	local thumb: GuiObject
-	if slant and props.raised then
+	if boxed then
+		local t = Make.frame(root, "Thumb")
+		t.ZIndex = 2
+		Make.raiseBox(t, Theme.color.text, Theme.raised.light.lip, Theme.radius.sm)
+		thumb = t
+	elseif slant and props.raised then
 		local t = Make.frame(root, "Thumb")
 		t.ZIndex = 2
 		Make.raise(t, props.height, Theme.color.text, Theme.raised.light.lip)
@@ -142,7 +151,7 @@ function TabBar.new(parent: Instance?, props: Props): Bar
 			b.AutoButtonColor = false
 			b.BackgroundTransparency = 1
 			b.Size = UDim2.fromOffset(props.width, props.height)
-			b.ZIndex = if slant then 3 else 2
+			b.ZIndex = if slant or boxed then 3 else 2
 			b.Parent = root
 			local back: GuiObject? = nil
 			local foot: Frame? = nil
@@ -158,6 +167,11 @@ function TabBar.new(parent: Instance?, props: Props): Bar
 				local g = Instance.new("UIGradient")
 				g.Color = ColorSequence.new(wash[1], wash[2])
 				g.Parent = k
+				back = k
+			elseif boxed then
+				local k = Make.frame(root, "Back_" .. t.id)
+				k.Size = UDim2.fromOffset(props.width, props.height)
+				Make.raiseBox(k, Theme.color.block, Theme.color.lip, Theme.radius.sm)
 				back = k
 			elseif slant and props.raised then
 				local k = Make.frame(root, "Back_" .. t.id)
@@ -178,7 +192,7 @@ function TabBar.new(parent: Instance?, props: Props): Bar
 			end
 			local padX = if props.vertical then 14 elseif slant then Make.lean(props.height) + 4 else 6
 			local label = Make.text(b, "Label", t.label, style, Theme.color.textDim)
-			label.ZIndex = if slant then 3 else 2
+			label.ZIndex = if slant or boxed then 3 else 2
 			local sub: TextLabel? = nil
 			if t.sub and t.sub ~= "" and props.vertical then
 				-- The word, then its Arabic beside it on the picked tab.

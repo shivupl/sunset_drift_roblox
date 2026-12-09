@@ -545,6 +545,22 @@ function Make.raise(o: GuiObject, height: number, color: Color3, lip: Color3)
 	end
 end
 
+-- Make.raise for a straight block (the garage's tiles and sub-tabs, dressed
+-- as the store, 2026-12-09): rounded `radius`, the lip `Theme.raisedLift`
+-- under it. Returns the face and the lip, to repaint.
+function Make.raiseBox(o: GuiObject, color: Color3, lip: Color3, radius: number?): (Frame, Frame)
+	local out: { Frame } = {}
+	for i, c in { lip, color } do
+		local l = Make.frame(o, if i == 1 then "Lip" else "Face", c, 0)
+		Make.corner(l, radius or Theme.radius.md)
+		l.ZIndex = i - 2
+		l.Position = UDim2.fromOffset(0, if i == 1 then Theme.raisedLift else 0)
+		l.Size = UDim2.fromScale(1, 1)
+		out[i] = l
+	end
+	return out[2], out[1]
+end
+
 -- The slanted shape as a background, tinted: a title block, a tab, a chip.
 -- `round`: with rounder corners (the screens of the owner's pick of
 -- 2026-12-08: Theme.raised).
