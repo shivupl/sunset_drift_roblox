@@ -51,7 +51,8 @@ local Store = require(script.Parent:WaitForChild("Store"))
 local SettingsDeck = {}
 
 -- The body's size and its panels' (the owner, 2026-12-09, set on a VARY
--- row in the game). First "scale it down a bit from origional size"; then
+-- row in the game, removed once they were happy: "remove the vary menu for
+-- settings"). First "scale it down a bit from origional size"; then
 -- language "take up less space and almost match width of center sound",
 -- DRIVING bigger "with the extra vert space", TIME OF DAY narrower, and
 -- after TIME OF DAY alone was made shorter, "they should all be the same
@@ -67,54 +68,6 @@ local SettingsDeck = {}
 -- over the first build's (the owner: "increase the size of the settings
 -- headers ... its soo small right now").
 local LAYOUT: { [string]: number } = { size = 0.94, timeW = 0.31, height = 0.9, soundW = 0.27, langW = 0.26, drive = 1.9, head = 1.25 }
-
--- VARY, in the top row where it moves nothing (the owner, 2026-12-09: "move
--- the vary menu to the top bar where it doesnt affect anything"): a tap on
--- its name picks the next knob, − and + set it. The values in use are the
--- LocalPlayer attribute SettingsVary ("size=0.94,timeW=..."), which the menu
--- redraws Settings on (Menu/init); unset, LAYOUT. It goes once the owner has
--- set them, and their numbers become LAYOUT.
-type Knob = { id: string, label: string, step: number, min: number, max: number }
-local KNOBS: { Knob } = {
-	{ id = "size", label = "SIZE", step = 0.02, min = 0.6, max = 1.1 },
-	{ id = "head", label = "HEADINGS", step = 0.05, min = 0.8, max = 2 },
-	{ id = "timeW", label = "TIME W", step = 0.01, min = 0.2, max = 0.5 },
-	{ id = "soundW", label = "SOUND W", step = 0.01, min = 0.18, max = 0.4 },
-	{ id = "langW", label = "LANG W", step = 0.01, min = 0.16, max = 0.4 },
-	{ id = "drive", label = "DRIVE H", step = 0.1, min = 1, max = 3 },
-}
-local VARY_ATTRIBUTE = "SettingsVary"
--- The knob VARY is on, kept while Settings is redrawn.
-local knobAt = 1
-
-local function varied(): { [string]: number }
-	local out: { [string]: number } = {}
-	for id, n in LAYOUT do
-		out[id] = n
-	end
-	local v = Players.LocalPlayer:GetAttribute(VARY_ATTRIBUTE)
-	if type(v) == "string" then
-		for id, n in string.gmatch(v, "(%w+)=([%d%.]+)") do
-			local x = tonumber(n)
-			if out[id] ~= nil and x then
-				out[id] = x
-			end
-		end
-	end
-	return out
-end
-
-local function setVaried(values: { [string]: number })
-	local parts = {}
-	for _, k in KNOBS do
-		table.insert(parts, string.format("%s=%.2f", k.id, values[k.id]))
-	end
-	Players.LocalPlayer:SetAttribute(VARY_ATTRIBUTE, table.concat(parts, ","))
-end
-
--- Where in the top row VARY ends: short of the cash (the store's room for
--- it, Store.luau's ROW.cash), reference pixels.
-local VARY_RIGHT = { phone = 186, pc = 230 }
 
 -- The room under the body BACK's row took (gap 8, height 36 or 42, margin 10
 -- or 24) when the owner set the panels' widths; kept as their measure.
@@ -817,9 +770,9 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	end
 
 	------------------------------------------------------------------
-	-- The top: the screen's name, VARY and the cash; BACK under the body.
+	-- The top: the screen's name and the cash; BACK beside the body.
 	------------------------------------------------------------------
-	local L = varied()
+	local L = LAYOUT
 	local rowH = Chrome.rowHeight(touch)
 	local tabH = if touch then 36 else 42
 	local onRow = Chrome.rowMiddle(gui, s)
@@ -875,52 +828,6 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	nameAr.LayoutOrder = 2
 
 	local cash = Chrome.cash(top, touch, false, room.X, middle)
-
-	-- VARY: [ NAME ] [ − value + ], right of the name, short of the cash.
-	do
-		local h = tabH - lift - 4
-		local nameW, stepW, valueW = 108, 36, 54
-		local row = Make.frame(top, "Vary")
-		row.AnchorPoint = Vector2.new(1, 0.5)
-		row.Position = UDim2.fromOffset(room.X - (if touch then VARY_RIGHT.phone else VARY_RIGHT.pc), middle)
-		row.Size = UDim2.fromOffset(nameW + 2 * stepW + valueW + 18, h + lift)
-		Make.list(row, false, 6).VerticalAlignment = Enum.VerticalAlignment.Center
-		Make.solid(row)
-		local nameB = raised(row, "Knob", nameW, h, Theme.radius.sm)
-		nameB.root.LayoutOrder = 1
-		local nameL = words(nameB.face, "Label", "", if touch then 13 else 15, Theme.color.gold)
-		centred(nameL)
-		local value = words(row, "Value", "", if touch then 16 else 18)
-		local function show()
-			local k = KNOBS[knobAt]
-			nameL.Text = "‹ " .. k.label .. " ›"
-			value.Text = string.format("%.2f", varied()[k.id])
-		end
-		nameB.root.Activated:Connect(function()
-			Sound.play("select")
-			knobAt = knobAt % #KNOBS + 1
-			show()
-		end)
-		local function stepper(name: string, sign: number, order: number)
-			local b = raised(row, name, stepW, h, Theme.radius.sm)
-			b.root.LayoutOrder = order
-			centred(words(b.face, "Label", if sign < 0 then "–" else "+", if touch then 18 else 20))
-			b.root.Activated:Connect(function()
-				local k = KNOBS[knobAt]
-				local now = varied()
-				local n = math.clamp(now[k.id] + sign * k.step, k.min, k.max)
-				now[k.id] = math.floor(n / k.step + 0.5) * k.step
-				Sound.play("tick")
-				setVaried(now)
-			end)
-		end
-		stepper("Minus", -1, 2)
-		show()
-		value.Size = UDim2.fromOffset(valueW, h)
-		value.TextXAlignment = Enum.TextXAlignment.Center
-		value.LayoutOrder = 3
-		stepper("Plus", 1, 4)
-	end
 
 	------------------------------------------------------------------
 	-- The body.

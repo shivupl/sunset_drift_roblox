@@ -198,17 +198,9 @@ local BACK = {
 	pc = { height = 46, width = 104, margin = 24 },
 }
 
--- BACK's looks, the owner choosing (2026-12-09: "make some variants for the
--- button itself"); the LocalPlayer attribute `BackLook` names one, unset is
--- the first. RAISED is the block it was; ARROW the block with only its ‹;
--- OUTLINE a see-through block in a light outline; LIGHT the light raised
--- block (CUSTOMIZE's); TILE a taller straight tile, ‹ over the word, as the
--- left menu's tiles; PILL a raised capsule.
-Chrome.BACK_LOOK = "BackLook"
-Chrome.BACK_LOOKS = { "RAISED", "ARROW", "OUTLINE", "LIGHT", "TILE", "PILL" }
--- The chip over BACK that steps through the looks; off once one is picked.
-local BACK_TEST = true
-
+-- BACK is the light raised block, CUSTOMIZE's, with dark words (the
+-- owner, 2026-12-09, of six looks tried here: "option 4 light for the back
+-- button"; RAISED, ARROW, OUTLINE, TILE and PILL removed).
 -- The right edge of BACK beside a page, reference pixels from the room's
 -- left: a page centred in the room keeps its own left edge past this.
 function Chrome.backRight(touch: boolean): number
@@ -216,82 +208,31 @@ function Chrome.backRight(touch: boolean): number
 	return m.margin + m.width
 end
 
-local function backLook(): string
-	local v = Players.LocalPlayer:GetAttribute(Chrome.BACK_LOOK)
-	return if type(v) == "string" and table.find(Chrome.BACK_LOOKS, v) then v else Chrome.BACK_LOOKS[1]
-end
-
--- The ‹ and the word, centred in `parent`: in a row, or the ‹ over the word
--- (`stacked`), or the ‹ alone (`word` false).
-local function backWords(parent: GuiObject, key: string, h: number, ink: Color3, rtl: boolean, word: boolean, stacked: boolean)
+-- The ‹ and the word, centred in `parent`.
+local function backWords(parent: GuiObject, key: string, h: number, ink: Color3, rtl: boolean)
 	local row = Make.frame(parent, "Row")
 	row.Size = UDim2.fromScale(1, 1)
-	local list = Make.list(row, stacked, if stacked then -4 else 6)
+	local list = Make.list(row, false, 6)
 	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	list.VerticalAlignment = Enum.VerticalAlignment.Center
 	local glyph = Make.text(row, "Glyph", if rtl then "›" else "‹", Theme.type.hero, ink)
-	glyph.TextSize = math.floor(h * (if word then TITLE.back else 0.8))
+	glyph.TextSize = math.floor(h * TITLE.back)
 	Make.stroke(glyph, ink, 0.6).ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
 	glyph.AutomaticSize = Enum.AutomaticSize.X
-	glyph.Size = UDim2.fromOffset(0, if stacked then math.floor(h * 0.62) else h)
+	glyph.Size = UDim2.fromOffset(0, h)
 	glyph.TextXAlignment = Enum.TextXAlignment.Center
 	glyph.TextTruncate = Enum.TextTruncate.None
 	-- The glyph sits low in its line: lifted to the words' middle.
-	Make.pad(glyph, 0, 0, if stacked then 2 else 4, 0)
-	glyph.LayoutOrder = if rtl and not stacked then 2 else 0
-	if word then
-		local en = Loc.both(Chrome.shownKey(key))
-		local t = Make.text(row, "Title", en, Theme.type.hero, ink)
-		t.TextSize = math.floor(h * TITLE.word)
-		t.AutomaticSize = Enum.AutomaticSize.X
-		t.Size = UDim2.fromOffset(0, if stacked then math.floor(h * 0.5) else h)
-		t.TextXAlignment = Enum.TextXAlignment.Center
-		t.TextTruncate = Enum.TextTruncate.None
-		t.LayoutOrder = 1
-	end
-end
-
--- One look of BACK drawn into `holder` (cleared first), sized to it.
-local function drawBack(holder: Frame, press: TextButton, look: string, key: string, h: number, w: number, rtl: boolean)
-	for _, c in holder:GetChildren() do
-		if c ~= press then
-			c:Destroy()
-		end
-	end
-	local face = Make.frame(holder, "Look")
-	face.ZIndex = 0
-	local block = Theme.raised.block
-	local light = Theme.raised.light
-	local height, width = h, w
-	if look == "ARROW" then
-		width = math.floor(h * 1.4)
-		Make.raise(face, h, block.top, block.lip)
-		backWords(face, key, h, block.ink, rtl, false, false)
-	elseif look == "OUTLINE" then
-		Make.round(face, "Fill", h, block.top, 0.35)
-		Make.round(face, "Edge", h, Theme.color.text, 0.15, true)
-		for _, c in face:GetChildren() do
-			(c :: GuiObject).Size = UDim2.fromScale(1, 1)
-		end
-		-- No lip: the block itself comes down to the foot the others' lips do.
-		face.Position = UDim2.fromOffset(0, Theme.raisedLift)
-		backWords(face, key, h, Theme.color.text, rtl, true, false)
-	elseif look == "LIGHT" then
-		Make.raise(face, h, light.top, light.lip)
-		backWords(face, key, h, light.ink, rtl, true, false)
-	elseif look == "TILE" then
-		height = h + 16
-		Make.raiseBox(face, block.top, block.lip, Theme.radius.md)
-		backWords(face, key, h, block.ink, rtl, true, true)
-	elseif look == "PILL" then
-		Make.raiseBox(face, block.top, block.lip, Theme.radius.pill)
-		backWords(face, key, h, block.ink, rtl, true, false)
-	else
-		Make.raise(face, h, block.top, block.lip)
-		backWords(face, key, h, block.ink, rtl, true, false)
-	end
-	holder.Size = UDim2.fromOffset(width, height)
-	face.Size = UDim2.fromScale(1, 1)
+	Make.pad(glyph, 0, 0, 4, 0)
+	glyph.LayoutOrder = if rtl then 2 else 0
+	local en = Loc.both(Chrome.shownKey(key))
+	local t = Make.text(row, "Title", en, Theme.type.hero, ink)
+	t.TextSize = math.floor(h * TITLE.word)
+	t.AutomaticSize = Enum.AutomaticSize.X
+	t.Size = UDim2.fromOffset(0, h)
+	t.TextXAlignment = Enum.TextXAlignment.Center
+	t.TextTruncate = Enum.TextTruncate.None
+	t.LayoutOrder = 1
 end
 
 function Chrome.back(
@@ -315,6 +256,10 @@ function Chrome.back(
 	-- Over a page that paints the whole screen (the store's TODAY).
 	holder.ZIndex = 5
 	Make.solid(holder)
+	holder.Size = UDim2.fromOffset(m.width, h)
+	local light = Theme.raised.light
+	Make.raise(holder, h, light.top, light.lip)
+	backWords(holder, key, h, light.ink, rtl)
 	local press = Instance.new("TextButton")
 	press.Name = "Press"
 	press.Text = ""
@@ -325,47 +270,6 @@ function Chrome.back(
 	press.Parent = holder
 	press.Activated:Connect(onBack)
 	Make.solid(press)
-	drawBack(holder, press, backLook(), key, h, m.width, rtl)
-
-	if BACK_TEST then
-		local chipH = if touch then 26 else 28
-		local chip = Instance.new("TextButton")
-		chip.Name = "BackLookTest"
-		chip.Text = ""
-		chip.AutoButtonColor = false
-		chip.BackgroundTransparency = 1
-		chip.AnchorPoint = Vector2.new(0, 1)
-		chip.Position = UDim2.fromOffset(m.margin, footY - h - 16 - 10)
-		chip.Size = UDim2.fromOffset(m.width, chipH)
-		chip.ZIndex = 5
-		Make.solid(chip)
-		Make.raiseBox(chip, Theme.raised.block.top, Theme.raised.block.lip, Theme.radius.sm)
-		local label = Make.text(chip, "Label", "", Theme.type.hero, Theme.color.gold)
-		label.Size = UDim2.fromScale(1, 1)
-		label.TextXAlignment = Enum.TextXAlignment.Center
-		label.TextScaled = true
-		Make.pad(label, 4, 6, 4, 6)
-		local function show()
-			local look = backLook()
-			label.Text = string.format("%d/%d %s", table.find(Chrome.BACK_LOOKS, look) or 1, #Chrome.BACK_LOOKS, look)
-		end
-		show()
-		chip.Activated:Connect(function()
-			local i = table.find(Chrome.BACK_LOOKS, backLook()) or 1
-			Players.LocalPlayer:SetAttribute(Chrome.BACK_LOOK, Chrome.BACK_LOOKS[i % #Chrome.BACK_LOOKS + 1])
-		end)
-		local changed = Players.LocalPlayer:GetAttributeChangedSignal(Chrome.BACK_LOOK):Connect(function()
-			show()
-			drawBack(holder, press, backLook(), key, h, m.width, rtl)
-		end)
-		holder.Destroying:Connect(function()
-			changed:Disconnect()
-		end)
-		chip.Parent = root
-		holder.Destroying:Connect(function()
-			chip:Destroy()
-		end)
-	end
 	return holder
 end
 

@@ -3232,7 +3232,7 @@ left menu's earlier ones ("collect the other gradients we used before, there
 was like a pink/purple one before"). The LocalPlayer attribute `StoreFade`
 names one: unset or "orange", "pink" (TUNE's, `#F8609A` to `#A545D6`), "gold",
 "sunset", "violet", "rose", "plum", "indigo", "amber". A test button in
-the store's top row, left of the cash where Settings has VARY, walks them on
+the store's top row, left of the cash (where Settings had VARY), walks them on
 a phone until the owner picks (it stood in the lower left until the owner
 asked to "move the vary color button in store to make space for the back
 button").
@@ -3281,16 +3281,11 @@ rounded, not cut. Measured, emulated phone / the owner's phone's size
 | Foot | page 276.1 / 299.7 | 276.4 / 299.5 (275.7 before) | lip 275.8 / 299.4 (279.1 before) |
 | Height | tabs 35.1 | | 34.8 (the same 42.4 reference, rounded) |
 
-**BACK's looks** (the owner choosing, 2026-12-09: "make some variants for
-the button itself"): the LocalPlayer attribute `BackLook` names one of
-`Chrome.BACK_LOOKS`, unset is RAISED: RAISED (the raised block as it was),
-ARROW (the block with only a larger ‹, 1.4 x its height wide), OUTLINE (a
-see-through block in a light `roundEdge` outline), LIGHT (CUSTOMIZE's light
-raised block, dark words), TILE (a straight raised tile 16 taller, ‹ over
-BACK, as the left menu's tiles) and PILL (a raised capsule). A test chip
-over BACK ("1/6 RAISED", `BACK_TEST` in Chrome.luau) steps through them on
-the store and Settings alike and restyles BACK in place; it goes with the
-looks not picked once the owner picks.
+**BACK is LIGHT** (2026-12-09: six looks were tried behind a test chip,
+RAISED, ARROW, OUTLINE, LIGHT, TILE and PILL, and the owner picked "option 4
+light for the back button"): CUSTOMIZE's light raised block (`Theme.raised.
+light`, white over its `#A8998C` lip) with ‹ BACK in dark `#1A1423`. The
+other five, the `BackLook` attribute and the chip are removed.
 
 ## The garage dressed as the store (2026-12-09)
 
@@ -3369,19 +3364,13 @@ the first build's width (0.41 before), SOUND 0.27 (0.28), LANGUAGE 0.26
 on a PC 0.9 of the room down to BACK's old row), DRIVING
 1.9 controls tall (1.2), the headings 1.25 times the first build's.
 
-**VARY, in the top row** ("move the vary menu to the top bar where it doesnt
-affect anything"): between the name and the cash, `‹ NAME ›` picks the next
-knob (SIZE, HEADINGS, TIME W, SOUND W, LANG W, DRIVE H; HEIGHT went when the
-body was set to end with the store's page) and − and +
-set it. A change sets the LocalPlayer attribute `SettingsVary`
-("size=0.94,head=1.25,...") and the menu redraws Settings (`Menu/init`);
-unset, `LAYOUT`. Once the owner has set them, the numbers become `LAYOUT`
-and VARY goes.
+**VARY is gone** (the owner, 2026-12-09: "remove the vary menu for
+settings"): the knobs, the `SettingsVary` attribute and its redraw in
+`Menu/init` are removed; Settings is drawn at `LAYOUT` as above.
 
 **The top** is the store's: on a phone the body starts where the store's
-header does, and two reference pixels lower ("make sure the gap between the
-top roblox bar and the top of settings is the same as store (if not a
-couple points more)"; `Store.place`), and on a phone it ends where the
+header does (two reference pixels lower until the lines were made one, see
+"One set of lines on a phone"; `Store.place`), and on a phone it ends where the
 store's page does. BACK stands at its left, foot level, as the store's.
 Measured on the emulated phone: body 531 x 261 at 108, 14 (236 tall
 before; the store's header 13), nothing past its panels; the headings 16 px
