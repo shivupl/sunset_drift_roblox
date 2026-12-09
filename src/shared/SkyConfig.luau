@@ -33,8 +33,10 @@ local SkyConfig = {
 		{ id = "sunset", label = "Sunset", clockTime = 17.68, brightness = 1.36, exposureCompensation = -0.3 },
 		-- Sun just below the horizon, the sun's light turned well down, the
 		-- exposure raised so the road still reads between the lamps.
-		-- Retuned 2026-09-28 from 19.2, brightness 2.2, exposure 0.14.
-		{ id = "night", label = "Night", clockTime = 18.9, brightness = 0.5, exposureCompensation = 0.1 },
+		-- Retuned 2026-09-28 from 19.2, brightness 2.2, exposure 0.14; the
+		-- hour moved to 7:15 PM from 18.9 on 2026-12-09 (the owner: "make
+		-- "night" preset 7:15").
+		{ id = "night", label = "Night", clockTime = 19.25, brightness = 0.5, exposureCompensation = 0.1 },
 	} :: { Option },
 }
 

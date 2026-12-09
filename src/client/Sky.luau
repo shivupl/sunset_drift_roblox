@@ -65,7 +65,7 @@ end
 
 -- Smoothly interpolates brightness & exposure across the 24-hour cycle so
 -- manual time-of-day steps look natural from midday through sunset into night,
--- passing directly through the tuned Sunset (17.68) and Night (18.9) points.
+-- passing directly through the tuned Sunset (17.68) and Night (19.25) points.
 local function lightingForClock(h: number): (number, number)
 	local hour = h % 24
 	local sun = SkyConfig.find("sunset") or SkyConfig.options[1]
@@ -179,7 +179,7 @@ function Sky.setClock(hour: number)
 end
 
 -- Steps the active time of day by `deltaHours` (e.g. +0.5 or -0.5), snapping
--- the first step from an off-grid preset (17.68 / 18.9) onto the next clean
+-- the first step from an off-grid preset (17.68 / 19.25) onto the next clean
 -- increment so the clock readout stays tidy.
 function Sky.stepClock(deltaHours: number)
 	local step = math.abs(deltaHours)

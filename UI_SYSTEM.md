@@ -3418,7 +3418,7 @@ What it does:
   it with its Arabic.
 - **Time**: a tap on a picture picks that sky (`Sky.set`). The slider sets the
   clock from 6 AM to midnight, to the nearest five minutes (`Sky.setClock`).
-  Past 18.3 h (half way between the presets, 17.68 and 18.9) it picks Night,
+  Past 18.47 h (half way between the presets, 17.68 and 19.25; 18.3 while Night was 18.9) it picks Night,
   and before it Sunset. − and + step half an hour. Its track is coloured from
   morning to midnight.
 - **Sound**: the three volume attributes the game reads (`AudioEngine`,

@@ -118,8 +118,9 @@ local FLAG = { en = 0, ar = 1 }
 local SKY_RECT = Vector2.new(510, 228)
 
 -- The clock the slider runs over, hours: from 6 AM to midnight. Past `night`
--- the Night sky is picked (half way between the presets, 17.68 and 18.9).
-local CLOCK = { from = 6, to = 24, night = 18.3, step = 0.5 }
+-- the Night sky is picked (half way between the presets, 17.68 and 19.25;
+-- 18.3 while Night was 18.9).
+local CLOCK = { from = 6, to = 24, night = 18.47, step = 0.5 }
 -- The day's colours along the slider, from morning to midnight.
 local CLOCK_COLORS = ColorSequence.new({
 	ColorSequenceKeypoint.new(0, Color3.fromHex("#9CC6EA")),

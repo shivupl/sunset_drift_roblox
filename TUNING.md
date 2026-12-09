@@ -772,7 +772,7 @@ Haze and glow round the backdrop skyline (`Cityscape.luau`). Every layer is a li
 | default | What a new player sees (`sunset`). Keep `goldenHour`'s clockTime, brightness and exposure equal to it, or the world changes as a client starts. |
 | options[].id | Saved in the profile. Never rename one that players may have saved; an unknown id falls back to the default. |
 | options[].label | The button text. A new row adds a button. |
-| options[].clockTime | The hour. Sunset 17.68 (sun about 3.5° up), Night 18.9 (just below the horizon). Lower = more daytime; 0.05 is a visible step. |
+| options[].clockTime | The hour. Sunset 17.68 (sun about 3.5° up), Night 19.25, 7:15 PM (18.9, just below the horizon, until 2026-12-09: the owner, "make \"night\" preset 7:15"). Lower = more daytime; 0.05 is a visible step. |
 | options[].brightness | The sun's strength. Sunset 1.36, Night 0.5. |
 | options[].exposureCompensation | Overall exposure for that hour. Sunset −0.3, Night 0.1 (raised so the road reads between lamps). ±0.1 is a small step. |
 
@@ -1087,7 +1087,7 @@ A finish therefore looks a little different on the turntable and on the road; ou
 |---|---|
 | looks[].garage | The same on the garage's turntable car (Main, Finishes only and Wet share it; As before has none). Gloss Glass 0.04, metallic Glass 0.06 45% darker; a finish not listed keeps CosmeticsConfig's. Past about 0.05 Glass goes coral there. |
 | looks[].finishes | How each finish is painted on the cars in `cars` out in the world, by CosmeticsConfig finish id (material, reflectance, darken, desaturate; a finish with no material keeps the piece's own and reflects at least its own). Main and Finishes only use the ladder above; Wet takes every shiny finish a step wetter (factory 0.2, gloss 0.4, metallic 0.45, chrome 0.8, matte as is), still five apart on red; As before has none (the CosmeticsConfig finish everywhere). More reflectance on Glass = more sky and a paler colour; past about 0.3 red goes pink. |
-| looks[].sunClockTime | The hour a SkyConfig option is shown at instead of its own, by option id: Main and Wet show Sunset at 17.5. Night keeps 18.9. This moves the sky, the sun and the whole world, not only cars. If the owner keeps it, write 17.5 into SkyConfig's sunset and WorldConfig's goldenHour and drop the field (until then the server builds at 17.68 and each client moves to 17.5 as it starts). |
+| looks[].sunClockTime | The hour a SkyConfig option is shown at instead of its own, by option id: Main and Wet show Sunset at 17.5. Night keeps its own (19.25). This moves the sky, the sun and the whole world, not only cars. If the owner keeps it, write 17.5 into SkyConfig's sunset and WorldConfig's goldenHour and drop the field (until then the server builds at 17.68 and each client moves to 17.5 as it starts). |
 | cars | The cars the finish ladders are tried on: `kamri07` only, as the owner asked ("for testing and development purposes rn we will work on only the camry"). Add an id to try another; the hour reaches every car. |
 
 ## CosmeticsConfig.render (how a garage look is drawn, shared)
