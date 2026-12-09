@@ -3390,6 +3390,16 @@ reads as the day so far; the knob is larger and wears the sky's colour where
 it stands; the heading's icon is the sun, or the moon at night. − and + are
 drawn as bars: the display face's − is a short hyphen.
 
+**Holding the slider looks through Settings** (2026-12-09: "when using the
+slider to select time of day, dim the settings menu or make it more
+glassy/transparant so i can see how it looks in game"): while a finger or the
+mouse holds the slider, everything on the screen but the slider's row and the
+time in the heading fades 88% of the way out in 0.18 s, and the menu's dim
+and blur lift (`SettingsDeck.peeked`, set by the menu); letting go brings it
+all back in 0.25 s. − and + do not peek. The numbers are `PEEK` in
+`SettingsDeck`. Type-checked; not yet driven in Play (Studio's input tool
+stopped reaching the game that day).
+
 **A tap on Settings stays in Settings:** the body is solid (`Make.solid`), so
 a tap on a panel's empty part or between two is not a tap outside that
 closes the menu (the owner: "make sure when i click the blue pannel aprt it

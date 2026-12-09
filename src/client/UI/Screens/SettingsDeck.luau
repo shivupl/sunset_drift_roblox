@@ -24,6 +24,7 @@
 -- the menu rebuilds in it.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
@@ -49,6 +50,8 @@ local Types = require(Client:WaitForChild("Garage"):WaitForChild("Looks"):WaitFo
 local Store = require(script.Parent:WaitForChild("Store"))
 
 local SettingsDeck = {}
+-- Told when the time slider is taken (true) and let go (false).
+SettingsDeck.peeked = nil :: ((on: boolean) -> ())?
 
 -- The body's size and its panels' (the owner, 2026-12-09, set on a VARY
 -- row in the game, removed once they were happy: "remove the vary menu for
@@ -76,6 +79,13 @@ local FOOT_ROOM = { phone = 54, pc = 74 }
 -- The least gap between BACK's right edge and the body's left on a phone,
 -- reference pixels.
 local BACK_CLEAR = 14
+-- A look at the world through Settings while the time slider is held (the
+-- owner, 2026-12-09: "when using the slider to select time of day, dim the
+-- settings menu or make it more glassy/transparant so i can see how it looks
+-- in game"): all but the slider and the time fades `ghost` of the way out
+-- in `into` s and back in `back` s on letting go, and the menu lifts its dim
+-- and blur (`SettingsDeck.peeked`, set by the menu).
+local PEEK = { ghost = 0.88, into = 0.18, back = 0.25 }
 
 -- A colour along a sequence, `t` 0 to 1 (the clock's knob takes the day's
 -- colour where it stands).
@@ -269,8 +279,86 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		end
 	end
 
-	-- A drag along `hit`: `onFrac` gets 0 to 1 from its left (or its foot).
-	local function drag(hit: GuiButton, vertical: boolean, onFrac: (f: number) -> ())
+	-- The look through (PEEK): what stays solid, and what fades with how
+	-- see-through it was.
+	local keep: { Instance } = {}
+	type Ghost = { o: any, props: { [string]: number } }
+	local ghosts: { Ghost } = {}
+	local peekAt, peekTo = 0, 0
+	local peekConn: RBXScriptConnection? = nil
+	local function kept(o: Instance): boolean
+		for _, k in keep do
+			if o == k or o:IsDescendantOf(k) then
+				return true
+			end
+		end
+		return false
+	end
+	local function gather()
+		table.clear(ghosts)
+		for _, o in root:GetDescendants() do
+			if kept(o) then
+				continue
+			end
+			local props: { [string]: number } = {}
+			if o:IsA("GuiObject") then
+				props.BackgroundTransparency = o.BackgroundTransparency
+			end
+			if o:IsA("TextLabel") or o:IsA("TextButton") then
+				props.TextTransparency = o.TextTransparency
+				props.TextStrokeTransparency = o.TextStrokeTransparency
+			elseif o:IsA("ImageLabel") or o:IsA("ImageButton") then
+				props.ImageTransparency = o.ImageTransparency
+			elseif o:IsA("UIStroke") then
+				props.Transparency = o.Transparency
+			end
+			if next(props) then
+				table.insert(ghosts, { o = o, props = props })
+			end
+		end
+	end
+	local function ghostTo(a: number)
+		for _, g in ghosts do
+			for prop, from in g.props do
+				g.o[prop] = from + (1 - from) * a
+			end
+		end
+	end
+	local function peek(on: boolean)
+		local to = if on then PEEK.ghost else 0
+		if to == peekTo then
+			return
+		end
+		peekTo = to
+		if on and peekAt == 0 then
+			gather()
+		end
+		local hook = SettingsDeck.peeked
+		if hook then
+			hook(on)
+		end
+		if peekConn then
+			return
+		end
+		peekConn = RunService.RenderStepped:Connect(function(dt: number)
+			local rate = PEEK.ghost / (if peekTo > 0 then PEEK.into else PEEK.back)
+			peekAt = if Motion.calm() then peekTo else peekAt + math.clamp(peekTo - peekAt, -rate * dt, rate * dt)
+			ghostTo(peekAt)
+			if peekAt == 0 then
+				local c = peekConn
+				if c then
+					c:Disconnect()
+				end
+				peekConn = nil
+				table.clear(ghosts)
+				paintAll()
+			end
+		end)
+	end
+
+	-- A drag along `hit`: `onFrac` gets 0 to 1 from its left (or its foot);
+	-- `onHold` is told when it is taken and let go.
+	local function drag(hit: GuiButton, vertical: boolean, onFrac: (f: number) -> (), onHold: ((boolean) -> ())?)
 		local dragging = false
 		local function at(p: Vector3)
 			local pos, size = hit.AbsolutePosition, hit.AbsoluteSize
@@ -282,6 +370,9 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		hit.InputBegan:Connect(function(io: InputObject)
 			if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then
 				dragging = true
+				if onHold then
+					onHold(true)
+				end
 				at(io.Position)
 			end
 		end)
@@ -293,6 +384,9 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		table.insert(cleanup, UserInputService.InputEnded:Connect(function(io: InputObject)
 			if dragging and (io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch) then
 				dragging = false
+				if onHold then
+					onHold(false)
+				end
 				Sound.play("tick")
 			end
 		end))
@@ -464,7 +558,9 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		drag(hit, false, function(f: number)
 			-- To the nearest five minutes.
 			setHour(math.floor((CLOCK.from + f * (CLOCK.to - CLOCK.from)) * 12 + 0.5) / 12)
-		end)
+		end, peek)
+		table.insert(keep, row)
+		table.insert(keep, time)
 		table.insert(painters, function()
 			local c = Sky.clockTime()
 			local f = math.clamp((c - CLOCK.from) / (CLOCK.to - CLOCK.from), 0, 1)
@@ -1049,6 +1145,17 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		end,
 		focus = function(_key: string?, _quiet: boolean?) end,
 		destroy = function()
+			if peekTo > 0 then
+				peekTo = 0
+				local hook = SettingsDeck.peeked
+				if hook then
+					hook(false)
+				end
+			end
+			local pc = peekConn
+			if pc then
+				pc:Disconnect()
+			end
 			unwatchSky()
 			for _, c in cleanup do
 				c:Disconnect()

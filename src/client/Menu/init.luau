@@ -60,6 +60,7 @@ local UIFolder = Client:WaitForChild("UI")
 local StoreScreen = require(UIFolder:WaitForChild("Screens"):WaitForChild("Store"))
 local CarsScreen = require(UIFolder:WaitForChild("Screens"):WaitForChild("Cars"))
 local SettingsScreen = require(UIFolder:WaitForChild("Screens"):WaitForChild("Settings"))
+local SettingsDeck = require(UIFolder:WaitForChild("Screens"):WaitForChild("SettingsDeck"))
 local Theme = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
 local Modal = require(UIFolder:WaitForChild("Components"):WaitForChild("Modal"))
 local Toast = require(UIFolder:WaitForChild("Components"):WaitForChild("Toast"))
@@ -215,6 +216,33 @@ local function scene(on: boolean, info: TweenInfo)
 	end
 	if b then
 		local t = TweenService:Create(b, info, { Size = if on then blurTo else 0 })
+		table.insert(sceneTweens, t)
+		t:Play()
+	end
+end
+
+-- Settings' time slider held: the world shows clear while it is (dim and
+-- blur gone), and the page's measure comes back on letting go.
+local PEEK_IN = TweenInfo.new(0.18, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+local PEEK_OUT = TweenInfo.new(0.25, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+SettingsDeck.peeked = function(on: boolean)
+	if not isOpen or pageId ~= "settings" then
+		return
+	end
+	if not on then
+		scene(true, PEEK_OUT)
+		return
+	end
+	stopScene()
+	local tweens: { Tween } = {}
+	local d, b = dim, blur
+	if d then
+		table.insert(tweens, TweenService:Create(d, PEEK_IN, { BackgroundTransparency = 1 }))
+	end
+	if b then
+		table.insert(tweens, TweenService:Create(b, PEEK_IN, { Size = 0 }))
+	end
+	for _, t in tweens do
 		table.insert(sceneTweens, t)
 		t:Play()
 	end
