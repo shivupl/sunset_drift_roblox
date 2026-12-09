@@ -3274,3 +3274,60 @@ and `TabBar`'s `tone`), the picked one's (the picked tile, sub-tab and MY
 CARS: `TabBar`'s `pick`; none, the store's button colour) and the unpicked
 icons'. Default "gold icons", version 4's own. Captures of all eleven on the
 artifact's index.html. COLORS goes once a scheme is picked.
+
+## Settings overhauled (2026-12-09)
+
+The owner: "the same button treatment and work do for the settings page but
+also completely overhaul the settings page ... the time adjustments should be
+there, audio, language (english arabic - put flags also for each (saudi and
+uk or something))". Five HTML concepts went on the references artifact; the
+owner asked for 3 and 5 in the game to pick between them there. Both are
+`UI/Screens/SettingsDeck.luau`, chosen by the LocalPlayer attribute
+`SettingsLook` (`UI/Screens/Settings.look`):
+- **"one"** (unset; concept 3): three panels on one screen. TIME OF DAY has
+  the Sunset and Night pictures stacked and the clock under them. SOUND has
+  three faders like a mixer (ENGINE, EXHAUST, MENU) and MUTE ALL. LANGUAGE
+  has the two languages stacked, and DRIVING under them opens the driving
+  options as a sheet over SOUND and LANGUAGE.
+- **"cards"** (concept 5): four raised cards (TIME, SOUND, LANGUAGE,
+  DRIVING), each showing what it is set to now. A tap opens it as a sheet
+  over the cards, with ✕ at its top right.
+
+LOOK, beside the title, walks the two while the owner chooses. "concept"
+brings the Settings drawn before (its DISPLAY / CONTROLS / AUDIO tabs),
+"borderless" and "classic" as they were.
+
+What both share:
+- **Buttons** as the store and the garage wear them (`Theme.raised`): the dark
+  block over its lip, the light block for what is picked, the store's button
+  colour (`Fade`) for a switch that is on and the volumes' fill. BACK is the
+  menus' raised title block (`Chrome.title`); the screen's name stands beside
+  it with its Arabic.
+- **Time**: a tap on a picture picks that sky (`Sky.set`). The slider sets the
+  clock from 6 AM to midnight, to the nearest five minutes (`Sky.setClock`).
+  Past 18.3 h (half way between the presets, 17.68 and 18.9) it picks Night,
+  and before it Sunset. − and + step half an hour. Its track is coloured from
+  morning to midnight.
+- **Sound**: the three volume attributes the game reads (`AudioEngine`,
+  `AudioSfx`, `AudioUi`), shown as they are: unset is full, as the game reads
+  them. (The Settings before showed 85.) MUTE ALL sets all three to 0 and
+  turns into UNMUTE, which puts back what they were.
+- **Language**: ENGLISH with the UK's flag and العربية with Saudi Arabia's,
+  each in its own words. A tap sets the LocalPlayer attribute `Language`
+  ("en" / "ar"), which `Loc.locale` now follows outside Studio too: before,
+  only Roblox's language and Studio's `ForceLocale` counted. The menu
+  rebuilds in it (`Menu/init`: the `Language` listener beside `SettingsLook`).
+  Other screens take it when next drawn. The Settings words are new
+  `settings.*` keys in `Strings.csv`, with Arabic marked UNREVIEWED. Arabic is
+  drawn a fifth larger, because Roblox's fallback face reads small.
+- **Driving**: SPEEDO, WHEEL and CAMERA as rows of blocks in shared columns.
+  On a PC there is also PC LAYOUT. Then four switches: TIRE SMOKE, SPEED
+  LINES, DRIVER ARMS and HIDE HUD.
+- **Icons and flags**: `art/settings/make.py`. The icons are Tabler Icons
+  (MIT), drawn white in 128 px cells five across (Roblox shrinks a sheet past
+  1024 px, which moved the cells of the first, nine-across sheet). The flags
+  are drawn there, the shahada set in Amiri. Both are rendered by headless
+  Chrome and uploaded (`SettingsDeck`'s `ART`).
+
+None of these settings are saved between sessions. They are attributes, as
+the Settings before were.

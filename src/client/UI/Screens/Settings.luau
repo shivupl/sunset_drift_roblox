@@ -40,17 +40,23 @@ local CockpitArms = require(Client:WaitForChild("CockpitArms"))
 local ClearUi = require(Client:WaitForChild("ClearUi"))
 local HudLab = require(Client:WaitForChild("HudLab"))
 local Types = require(Client:WaitForChild("Garage"):WaitForChild("Looks"):WaitForChild("Types"))
+local SettingsDeck = require(script.Parent:WaitForChild("SettingsDeck"))
 
 local SettingsScreen = {}
 
 local LOOK_ATTRIBUTE = "SettingsLook"
 
+-- Which Settings is drawn (the LocalPlayer attribute SettingsLook): unset or
+-- "one", the overhaul's one screen, and "cards", its four cards (the owner's
+-- concepts 3 and 5 of 2026-12-09, being picked between: SettingsDeck);
+-- "concept" the screen below, as it was until then; "borderless" that with
+-- borderless panels; "classic" the menu's old board.
 function SettingsScreen.look(): string
 	local v = Players.LocalPlayer:GetAttribute(LOOK_ATTRIBUTE)
-	if typeof(v) == "string" and (v == "classic" or v == "borderless") then
+	if typeof(v) == "string" and (v == "classic" or v == "borderless" or v == "concept" or v == "cards") then
 		return v
 	end
-	return "concept"
+	return "one"
 end
 
 type Option = { id: string, label: string }
@@ -772,6 +778,9 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local touch = ctx.touch
 	local s, room = Theme.fit(touch, ctx.screen)
 	local look = SettingsScreen.look()
+	if look == "one" or look == "cards" then
+		return SettingsDeck.build(gui, ctx, look)
+	end
 	local borderless = look == "borderless"
 
 	local root = Make.frame(gui, "SunsetSettings")

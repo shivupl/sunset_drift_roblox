@@ -7,9 +7,11 @@
 -- carry UNREVIEWED in their Context column (ref/garage-store-
 -- presentation.md §11.1: the owner does not read Arabic).
 --
--- The player's language is Roblox's; in Studio the LocalPlayer attribute
--- ForceLocale ("ar", "en") overrides it, to see the mirror without changing
--- the account's language.
+-- The player's language is Roblox's, unless they picked one in Settings
+-- (the LocalPlayer attribute Language, "en" or "ar": the owner, 2026-12-09,
+-- "language (english arabic - put flags also for each)"). In Studio the
+-- attribute ForceLocale ("ar", "en") overrides both, to see the mirror
+-- without changing the account's language.
 local Players = game:GetService("Players")
 local LocalizationService = game:GetService("LocalizationService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,6 +21,7 @@ local Loc = {}
 
 local STRINGS_NAME = "Strings"
 local FORCE_ATTRIBUTE = "ForceLocale"
+Loc.ATTRIBUTE = "Language"
 
 local translators: { [string]: Translator } = {}
 
@@ -53,6 +56,10 @@ function Loc.locale(): string
 	local forced = Players.LocalPlayer:GetAttribute(FORCE_ATTRIBUTE)
 	if type(forced) == "string" and forced ~= "" and RunService:IsStudio() then
 		return forced
+	end
+	local picked = Players.LocalPlayer:GetAttribute(Loc.ATTRIBUTE)
+	if picked == "en" or picked == "ar" then
+		return picked
 	end
 	local id = LocalizationService.RobloxLocaleId
 	return string.lower(string.sub(id, 1, 2))
@@ -89,9 +96,21 @@ function Loc.both(key: string): (string, string)
 	return inLocale("en", key, nil) or key, inLocale("ar", key, nil) or ""
 end
 
--- `f` runs when the language changes (Studio's ForceLocale).
-function Loc.changed(f: () -> ()): RBXScriptConnection
-	return Players.LocalPlayer:GetAttributeChangedSignal(FORCE_ATTRIBUTE):Connect(f)
+-- The language picked in Settings: "en", "ar", or nil for Roblox's.
+function Loc.set(locale: string?)
+	Players.LocalPlayer:SetAttribute(Loc.ATTRIBUTE, locale)
+end
+
+-- `f` runs when the language changes (Settings' pick, or Studio's
+-- ForceLocale). Call what it returns to stop.
+function Loc.changed(f: () -> ()): () -> ()
+	local player = Players.LocalPlayer
+	local picked = player:GetAttributeChangedSignal(Loc.ATTRIBUTE):Connect(f)
+	local forced = player:GetAttributeChangedSignal(FORCE_ATTRIBUTE):Connect(f)
+	return function()
+		picked:Disconnect()
+		forced:Disconnect()
+	end
 end
 
 return Loc

@@ -67,3 +67,24 @@ popout.today,TODAY,Chip on the new drops pop-out. UNREVIEWED,,TODAY,اليوم
 welcome.cars.title,CHOOSE YOUR STARTER CAR,Title of the welcome's first step: a new player picks a free starter car. UNREVIEWED,,CHOOSE YOUR STARTER CAR,اختر سيارتك
 welcome.cars.drive,DRIVE {name},The welcome's action once a starter is picked: take this car for good. UNREVIEWED,DRIVE KAMRI,DRIVE {name},سُق {name}
 welcome.cars.pick,PICK A CAR,The welcome's action before a starter is picked (off). UNREVIEWED,,PICK A CAR,اختر سيارة
+settings.title,SETTINGS,Title of the Settings menu. UNREVIEWED,,SETTINGS,الإعدادات
+settings.time,TIME OF DAY,Settings: the heading over the Sunset and Night pictures and the clock. UNREVIEWED,,TIME OF DAY,وقت اليوم
+settings.timeShort,TIME,Settings: the card that opens the time of day. UNREVIEWED,,TIME,الوقت
+settings.sunset,SUNSET,Settings: the sunset sky. UNREVIEWED,,SUNSET,الغروب
+settings.night,NIGHT,Settings: the night sky. UNREVIEWED,,NIGHT,الليل
+settings.sound,SOUND,Settings: the heading over the volume sliders. UNREVIEWED,,SOUND,الصوت
+settings.engine,ENGINE,Settings: the engine's volume. UNREVIEWED,,ENGINE,المحرك
+settings.exhaust,EXHAUST,Settings: the exhaust and wind volume. UNREVIEWED,,EXHAUST,العادم
+settings.menu,MENU,Settings: the menu sounds' volume. UNREVIEWED,,MENU,القائمة
+settings.mute,MUTE ALL,Settings: turns every sound off. UNREVIEWED,,MUTE ALL,كتم الكل
+settings.unmute,UNMUTE,Settings: brings the sound back after MUTE ALL. UNREVIEWED,,UNMUTE,تشغيل الصوت
+settings.language,LANGUAGE,Settings: the heading over the two languages. UNREVIEWED,,LANGUAGE,اللغة
+settings.driving,DRIVING,Settings: the button and heading for the driving options. UNREVIEWED,,DRIVING,القيادة
+settings.speedo,SPEEDO,Settings: which speedometer the HUD shows. UNREVIEWED,,SPEEDO,العداد
+settings.wheel,WHEEL,Settings: how far the steering wheel turns. UNREVIEWED,,WHEEL,المقود
+settings.camera,CAMERA,Settings: the driving camera. UNREVIEWED,,CAMERA,الكاميرا
+settings.pc,PC LAYOUT,Settings: the PC's HUD layout. UNREVIEWED,,PC LAYOUT,واجهة الكمبيوتر
+settings.smoke,TIRE SMOKE,Settings: tire smoke and flames on or off. UNREVIEWED,,TIRE SMOKE,دخان الكفرات
+settings.lines,SPEED LINES,Settings: speed lines on or off. UNREVIEWED,,SPEED LINES,خطوط السرعة
+settings.arms,DRIVER ARMS,Settings: the driver's arms in first person on or off. UNREVIEWED,,DRIVER ARMS,يدين السائق
+settings.hud,HIDE HUD,Settings: hides the driving HUD. UNREVIEWED,,HIDE HUD,إخفاء الواجهة
