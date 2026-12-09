@@ -3272,3 +3272,8 @@ Six versions while the owner picks, the LocalPlayer attribute `GarageDress`
 | "e" | a, the tiles and MY CARS `panelHi` (BACK and REV stay dark) |
 | "f" | a, REV in the middle under the car, BACK alone at the left |
 | "old" | the garage as it was until 2026-12-09 |
+
+On a phone a VERSION button at the foot of the stage, beside the panel,
+walks them in order (the owner: "is there a way for me to cycle them in
+game"); the garage redraws at once (`GaragePanel` rebuilds on
+`GarageDress`). It goes once a version is picked.

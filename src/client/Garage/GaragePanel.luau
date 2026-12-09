@@ -2018,6 +2018,13 @@ function GaragePanel.start(remotes: Folder)
 			buildView(false)
 		end
 	end)
+	-- The garage dressed as the store, its versions walked by VERSION
+	-- (UI/Screens/Garage, GarageDress).
+	player:GetAttributeChangedSignal("GarageDress"):Connect(function()
+		if inside then
+			buildView(false)
+		end
+	end)
 	-- The menu over the garage (SHOP PLATES, M): the panel and its coins
 	-- hide under it, so the two frames never show at once, and come back
 	-- in place as it goes.
