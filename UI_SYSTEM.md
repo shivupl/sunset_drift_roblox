@@ -3260,20 +3260,17 @@ Every version:
 - The car's name has no block: its word with a dark edge, the drive in gold
   beside it.
 
-Six versions while the owner picks, the LocalPlayer attribute `GarageDress`
-(captures on the artifact's index.html):
+Its places are version 4 (D) of six built that day, the owner's pick: "for
+pure positioning of everything - use version 4". The other places (the name
+on the floor or over the car, REV under the car) were removed. The
+LocalPlayer attribute `GarageDress` = "old" brings the garage as it was.
 
-| `GarageDress` | What differs |
-|---|---|
-| unset or "a" | the picked tile light; the name in the head beside MY CARS |
-| "b" | the picked tile light; the name on the floor under the car |
-| "c" | the picked tile in the store's button colour; the name over the car |
-| "d" | a, the tiles' icons sand gold |
-| "e" | a, the tiles and MY CARS `panelHi` (BACK and REV stay dark) |
-| "f" | a, REV in the middle under the car, BACK alone at the left |
-| "old" | the garage as it was until 2026-12-09 |
-
-On a phone a VERSION button at the foot of the stage, beside the panel,
-walks them in order (the owner: "is there a way for me to cycle them in
-game"); the garage redraws at once (`GaragePanel` rebuilds on
-`GarageDress`). It goes once a version is picked.
+Its colours are being picked ("make some more and let me cycle those"):
+eleven schemes in `UI/GarageColors.luau`, the LocalPlayer attribute
+`GarageColors`, walked on a phone by a COLORS button at the foot of the
+stage beside the panel (the garage redraws: `GaragePanel`). Each names the
+blocks' colours (the tiles, MY CARS, BACK, REV and the sub-tabs: `Button`'s
+and `TabBar`'s `tone`), the picked one's (the picked tile, sub-tab and MY
+CARS: `TabBar`'s `pick`; none, the store's button colour) and the unpicked
+icons'. Default "gold icons", version 4's own. Captures of all eleven on the
+artifact's index.html. COLORS goes once a scheme is picked.

@@ -44,6 +44,7 @@ local ItemRow = require(Components:WaitForChild("ItemRow"))
 local TabBar = require(Components:WaitForChild("TabBar"))
 local Chrome = require(UI:WaitForChild("Chrome"))
 local Fade = require(UI:WaitForChild("Fade"))
+local GarageColors = require(UI:WaitForChild("GarageColors"))
 local RevealPlayer = require(Components:WaitForChild("RevealPlayer"))
 local Client = UI.Parent
 local Hover = require(Client:WaitForChild("Hover"))
@@ -4020,6 +4021,8 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 				-- Dressed: raised as the store's tabs, the lip inside the row.
 				height = subH - (if dressed then Theme.raisedLift else 0),
 				raised = dressed,
+				tone = if dressed then GarageColors.now().tile else nil,
+				pick = if dressed then (GarageColors.now().pick or Fade.now()) else nil,
 				gap = 4,
 				onPick = function(id: string)
 					if not ctx.busy() then
@@ -4772,12 +4775,13 @@ end
 -- "clean2x": refined borderless 2-column grid — the 6 customization parts sit
 -- cleanly in a 2x3 borderless smoked-glass grid at the top-left, and MY CARS
 -- sits along the bottom-left edge lined up flush with REV (zero empty 8th slot).
--- The dressed tiles' block and lip, and an unpicked icon's colour (GarageDress).
-local function dressTile(dress: string): (Color3, Color3, Color3)
-	if dress == "e" then
-		return Theme.color.panelHi, Theme.color.ground, Theme.color.text
-	end
-	return Theme.color.block, Theme.color.lip, if dress == "d" then Theme.color.gold else Theme.color.text
+-- Paints a dressed block (a face over a lip, its gradient on the face) in
+-- `r`'s colours.
+local function paintRaised(face: GuiObject, lip: GuiObject, fade: UIGradient, r: Theme.Raised)
+	face.BackgroundColor3 = Color3.new(1, 1, 1)
+	fade.Color = ColorSequence.new(r.top, r.foot)
+	fade.Rotation = r.turn
+	lip.BackgroundColor3 = r.lip
 end
 
 local function tilesClean2x(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom: number, dress: string): TilesRail
@@ -4824,13 +4828,10 @@ local function tilesClean2x(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom
 		if dressed then
 			-- A raised block over its lip, solid as the store's tabs are.
 			b.BackgroundTransparency = 1
-			local tone, under = dressTile(dress)
-			face, lip = Make.raiseBox(b, tone, under, 10)
-			if dress == "c" then
-				local g = Instance.new("UIGradient")
-				g.Parent = face
-				fade = g
-			end
+			face, lip = Make.raiseBox(b, Theme.color.block, Theme.color.lip, 10)
+			local g = Instance.new("UIGradient")
+			g.Parent = face
+			fade = g
 		else
 			Make.corner(b, 10)
 			Make.solid(b)
@@ -4867,6 +4868,7 @@ local function tilesClean2x(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom
 			kind = "block",
 			straight = true,
 			raised = true,
+			tone = GarageColors.now().tile,
 			width = gridW,
 			height = wideH - lift,
 			style = { font = Theme.type.button.font, size = 16 },
@@ -4925,25 +4927,16 @@ local function tilesClean2x(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom
 			local tab = ctx.tab()
 			for _, it in items do
 				local on = it.id == tab
-				local face, lip = it.face, it.lip
-				if face and lip then
-					-- Dressed: the picked tile light as the store's picked
-					-- tab, or (c) the store's button colour.
-					local fade = it.fade
-					local r: Theme.Raised? = if fade and on then Fade.now() elseif on then Theme.raised.light else nil
-					if fade then
-						fade.Enabled = r ~= nil
-						if r then
-							fade.Color = ColorSequence.new(r.top, r.foot)
-							fade.Rotation = r.turn
-						end
-					end
-					local tone, under, mark = dressTile(dress)
-					face.BackgroundColor3 = if fade and r then Color3.new(1, 1, 1) elseif on then Theme.color.text else tone
-					lip.BackgroundColor3 = if r then r.lip else under
-					local ink = if r then r.ink else Theme.color.text
-					it.icon.ImageColor3 = if r then r.ink else mark
-					it.label.TextColor3 = ink
+				local face, lip, fade = it.face, it.lip, it.fade
+				if face and lip and fade then
+					-- Dressed, in the colours being picked (GarageColors):
+					-- the picked tile in its own, or the store's button
+					-- colour (Fade).
+					local c = GarageColors.now()
+					local r = if on then (c.pick or Fade.now()) else c.tile
+					paintRaised(face, lip, fade, r)
+					it.icon.ImageColor3 = if on then r.ink else (c.icon or r.ink)
+					it.label.TextColor3 = r.ink
 				elseif on then
 					it.button.BackgroundColor3 = Theme.color.text
 					it.button.BackgroundTransparency = 0
@@ -4998,26 +4991,17 @@ end
 -- polish you did for the store do for the buttons in the customize shop ...
 -- the back/exit option is kind of where the current my cars option is and
 -- top where back is right now put a my cars option ... the car model ...
--- not in a bubble"). Every version: the tiles, the sub-tabs, BACK and REV
--- raised as the store's tabs and BACK, the action in the store's button
--- colour (Fade), BACK at the bottom left, MY CARS in the head, the car's
--- name bare. The three, while the owner picks (the LocalPlayer attribute
--- GarageDress; on the artifact as A, B and C):
---   a  the picked tile light, the name in the head beside MY CARS
---   b  the picked tile light, the name over the floor under the car
---   c  the picked tile in the store's button colour, the name over the car
--- and three small turns on a, asked for the same day ("make a couple minor
--- color layout variants also for the buttons"):
---   d  the tiles' icons sand gold
---   e  the tiles and MY CARS a lighter purple (Theme.color.panelHi)
---   f  REV under the car, BACK alone at the bottom left
---   old  the garage as it was until 2026-12-09
+-- not in a bubble"): the tiles, the sub-tabs, MY CARS, BACK and REV raised
+-- as the store's tabs and BACK, the action in the store's button colour
+-- (Fade), BACK at the bottom left beside REV, MY CARS in the head with the
+-- car's name bare beside it. Its places are the owner's pick of six the
+-- same day ("for pure positioning of everything - use version 4"); its
+-- colours are being picked (GarageColors, walked by COLORS). The LocalPlayer
+-- attribute GarageDress = "old" brings the garage as it was until then.
 -- Only the settled rail and head (clean2x, left_rev) are dressed.
 local DRESS_ATTRIBUTE = "GarageDress"
-local DRESS_LOOKS = { "a", "b", "c", "d", "e", "f", "old" }
 local function dressLook(): string
-	local v = Players.LocalPlayer:GetAttribute(DRESS_ATTRIBUTE)
-	return if typeof(v) == "string" and table.find(DRESS_LOOKS, v) then v else "a"
+	return if Players.LocalPlayer:GetAttribute(DRESS_ATTRIBUTE) == "old" then "old" else "on"
 end
 
 local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
@@ -5065,6 +5049,7 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local mineLip: ImageLabel? = nil
 	local mineIcon: ImageLabel? = nil
 	local mineWord: TextLabel? = nil
+	local mineFade: UIGradient? = nil
 	local title: GuiObject
 	if dressed and mine then
 		local blk = Instance.new("ImageButton")
@@ -5075,10 +5060,12 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		blk.AutomaticSize = Enum.AutomaticSize.X
 		blk.Size = UDim2.fromOffset(0, rowH)
 		Make.solid(blk)
-		local tone, under = dressTile(dress)
-		Make.raise(blk, rowH, tone, under)
+		Make.raise(blk, rowH, Theme.color.block, Theme.color.lip)
 		mineFace = blk:FindFirstChild("Face") :: ImageLabel
 		mineLip = blk:FindFirstChild("Lip") :: ImageLabel
+		local g = Instance.new("UIGradient")
+		g.Parent = mineFace
+		mineFade = g
 		local row = Make.frame(blk, "Row")
 		row.AutomaticSize = Enum.AutomaticSize.X
 		row.Size = UDim2.fromOffset(0, rowH)
@@ -5163,29 +5150,18 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	if dressed then
 		-- The name bare, no block under it ("not in a bubble"): its word in
 		-- the title's letters with a dark edge, the drive beside it in gold.
-		-- d, e and f keep a's name.
-		local spot = if dress == "b" or dress == "c" then dress else "a"
-		local h = if spot == "a" then rowH elseif spot == "b" then 34 else m.nameH
-		car = Make.frame(if spot == "a" then head else root, "Car")
+		local h = rowH
+		car = Make.frame(head, "Car")
 		car.AutomaticSize = Enum.AutomaticSize.X
 		car.Size = UDim2.fromOffset(0, h)
-		Make.list(car, false, if spot == "a" then 8 else 10).VerticalAlignment = Enum.VerticalAlignment.Center
-		if spot == "a" then
-			car.LayoutOrder = 2
-			Make.pad(car, 0, 0, 0, 8)
-		elseif spot == "b" then
-			-- Over the floor under the car, above BACK and REV's row.
-			car.AnchorPoint = Vector2.new(0.5, 1)
-			car.Position = UDim2.fromOffset(stageMid, room.Y - m.foot - 44 - 8)
-		else
-			car.AnchorPoint = Vector2.new(0.5, 0)
-			car.Position = UDim2.fromOffset(stageMid, bodyY)
-		end
+		Make.list(car, false, 8).VerticalAlignment = Enum.VerticalAlignment.Center
+		car.LayoutOrder = 2
+		Make.pad(car, 0, 0, 0, 8)
 		carName = Make.text(car, "Name", "", Theme.type.hero)
 		carName.LayoutOrder = 1
 		carName.AutomaticSize = Enum.AutomaticSize.X
 		carName.Size = UDim2.fromOffset(0, h)
-		carName.TextSize = if spot == "a" then math.floor(rowH * 0.6) elseif spot == "b" then 30 else m.nameSize
+		carName.TextSize = math.floor(rowH * 0.6)
 		carName.TextTruncate = Enum.TextTruncate.None
 		local nameEdge = Make.stroke(carName, Theme.color.ground, 1.5, 0.35)
 		nameEdge.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
@@ -5292,37 +5268,32 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	end
 	if dressed then
 		revSlot:SetAttribute("RevRaised", true)
-		if dress == "f" then
-			-- Under the car, the middle of the stage; BACK alone at the left.
-			revX = stageMid - math.floor(revW / 2)
-		end
 	end
 	revSlot.Position = UDim2.fromOffset(revX, revY)
 	revSlot.Size = UDim2.fromOffset(revW, revH)
 
-	-- VERSION: walks GarageDress while the owner picks (the owner, 2026-12-09:
-	-- "is there a way for me to cycle them in game"); it goes then. On a
-	-- phone, at the foot of the stage beside the panel.
-	if touch and railing == "clean2x" and chrome == "left_rev" then
+	-- COLORS: walks GarageColors while the owner picks (the owner,
+	-- 2026-12-09: "make some more and let me cycle those"); it goes then. On
+	-- a phone, at the foot of the stage beside the panel.
+	if touch and dressed then
 		local v = Instance.new("TextButton")
-		v.Name = "Version"
+		v.Name = "Colors"
 		v.AnchorPoint = Vector2.new(1, 1)
 		v.Position = UDim2.fromOffset(side.x - m.gap, room.Y - m.foot)
-		v.Size = UDim2.fromOffset(124, 40)
+		v.Size = UDim2.fromOffset(150, 40)
 		v.BackgroundColor3 = Theme.color.block
 		v.BackgroundTransparency = 0.15
 		v.BorderSizePixel = 0
 		v.AutoButtonColor = false
 		v.FontFace = Theme.type.label.font
-		v.TextSize = 15
+		v.TextSize = 14
 		v.TextColor3 = Theme.color.text
 		v.ZIndex = 30
 		Make.corner(v, Theme.radius.md)
-		local at = table.find(DRESS_LOOKS, dress) or 1
-		v.Text = `VERSION {string.upper(dress)}  {at}/{#DRESS_LOOKS}`
+		v.Text = `{string.upper(GarageColors.now().id)}  {GarageColors.at()}/{#GarageColors.LIST}`
 		v.Activated:Connect(function()
 			if not ctx.busy() then
-				Players.LocalPlayer:SetAttribute(DRESS_ATTRIBUTE, DRESS_LOOKS[at % #DRESS_LOOKS + 1])
+				GarageColors.next()
 			end
 		end)
 		v.Parent = root
@@ -5334,15 +5305,18 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local function refresh()
 		rail.refresh()
 		side.refresh()
-		local face, lip, icon, word = mineFace, mineLip, mineIcon, mineWord
-		if face and lip and icon and word and mine then
+		local face, lip, icon, word, fade = mineFace, mineLip, mineIcon, mineWord, mineFade
+		if face and lip and icon and word and fade and mine then
 			-- MY CARS in the head, picked as the store's picked tab is.
 			local on = ctx.tab() == mine.id
-			local tone, under = dressTile(dress)
-			face.ImageColor3 = if on then Theme.color.text else tone
-			lip.ImageColor3 = if on then Theme.raised.light.lip else under
-			icon.ImageColor3 = if on then Theme.color.ink else Theme.color.text
-			word.TextColor3 = if on then Theme.color.ink else Theme.color.text
+			local c = GarageColors.now()
+			local r = if on then (c.pick or Fade.now()) else c.tile
+			face.ImageColor3 = Color3.new(1, 1, 1)
+			fade.Color = ColorSequence.new(r.top, r.foot)
+			fade.Rotation = r.turn
+			lip.ImageColor3 = r.lip
+			icon.ImageColor3 = r.ink
+			word.TextColor3 = r.ink
 		end
 		carName.Text = string.upper(ctx.carName())
 		local drive = ctx.carDrive()
@@ -5360,10 +5334,8 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		Motion.arrive(head, Vector2.new(-Theme.slide, 0))
 		Motion.arrive(side.panel, Vector2.new(Theme.slide, 0))
 		Motion.arrive(cash.root, Vector2.new(Theme.slide, 0))
-		if chrome == "classic" or dress == "c" then
+		if chrome == "classic" then
 			Motion.arrive(car, Vector2.new(0, -Theme.slide))
-		elseif dress == "b" then
-			Motion.arrive(car, Vector2.new(0, Theme.slide))
 		end
 		Motion.arrive(revSlot, Vector2.new(0, Theme.slide))
 	end
@@ -5374,7 +5346,7 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		revSlot = revSlot,
 		scale = s,
 		-- A toast sits cleanly under the top chrome / car name.
-		barFoot = bodyY + (if chrome == "classic" or dress == "c" then m.nameH + 12 else 10),
+		barFoot = bodyY + (if chrome == "classic" then m.nameH + 12 else 10),
 		setCash = cash.set,
 		fill = side.fill,
 		refresh = refresh,

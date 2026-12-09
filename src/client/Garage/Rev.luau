@@ -30,6 +30,7 @@ local ExhaustPops = require(Client:WaitForChild("ExhaustPops"))
 local UI = Client:WaitForChild("UI")
 local Loc = require(UI:WaitForChild("Loc"))
 local Make = require(UI:WaitForChild("Make"))
+local GarageColors = require(UI:WaitForChild("GarageColors"))
 local Theme = require(Shared:WaitForChild("UI"):WaitForChild("Theme"))
 local Button = require(UI:WaitForChild("Components"):WaitForChild("Button"))
 
@@ -252,6 +253,7 @@ function Rev.button(slot: GuiObject, busy: () -> boolean): Button.Button
 			-- Raised as the store's BACK is, when the garage is dressed so
 			-- (Garage's GarageDress, 2026-12-09); its face stands over the box.
 			raised = slot:GetAttribute("RevRaised") == true,
+			tone = if slot:GetAttribute("RevRaised") == true then GarageColors.now().tile else nil,
 			width = w,
 			height = h - (if slot:GetAttribute("RevRaised") == true then Theme.raisedLift else 0),
 			sound = "",

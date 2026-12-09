@@ -2018,9 +2018,14 @@ function GaragePanel.start(remotes: Folder)
 			buildView(false)
 		end
 	end)
-	-- The garage dressed as the store, its versions walked by VERSION
-	-- (UI/Screens/Garage, GarageDress).
+	-- The garage dressed as the store or not (GarageDress), and its colours
+	-- walked by COLORS (UI/GarageColors).
 	player:GetAttributeChangedSignal("GarageDress"):Connect(function()
+		if inside then
+			buildView(false)
+		end
+	end)
+	player:GetAttributeChangedSignal("GarageColors"):Connect(function()
 		if inside then
 			buildView(false)
 		end

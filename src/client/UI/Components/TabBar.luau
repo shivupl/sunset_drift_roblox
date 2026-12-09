@@ -37,6 +37,11 @@ export type Props = {
 	-- (Make.raise: the store's). Not slanted, rounded blocks the same way
 	-- (Make.raiseBox: the garage's sub-tabs).
 	raised: boolean?,
+	-- The straight raised blocks in these colours, their words in its ink
+	-- (the garage's sub-tabs, GarageColors).
+	tone: Theme.Raised?,
+	-- The picked one's block in these colours (straight raised only).
+	pick: Theme.Raised?,
 	-- Slanted tabs only, each tab's in turn (the top row's looks of
 	-- 2026-11-22, TopBar.tabColors): a line of colour along each block's
 	-- foot, or each block painted with its two colours (the picked tab is
@@ -63,7 +68,15 @@ function TabBar.new(parent: Instance?, props: Props): Bar
 	if boxed then
 		local t = Make.frame(root, "Thumb")
 		t.ZIndex = 2
-		Make.raiseBox(t, Theme.color.text, Theme.raised.light.lip, Theme.radius.sm)
+		local p = props.pick
+		local face = Make.raiseBox(t, Theme.color.text, if p then p.lip else Theme.raised.light.lip, Theme.radius.sm)
+		if p then
+			face.BackgroundColor3 = Color3.new(1, 1, 1)
+			local g = Instance.new("UIGradient")
+			g.Color = ColorSequence.new(p.top, p.foot)
+			g.Rotation = p.turn
+			g.Parent = face
+		end
 		thumb = t
 	elseif slant and props.raised then
 		local t = Make.frame(root, "Thumb")
@@ -108,7 +121,9 @@ function TabBar.new(parent: Instance?, props: Props): Bar
 		for _, r in rows do
 			local on = r.id == picked
 			-- On a painted block the words are the light ones, not the dim.
-			r.label.TextColor3 = if on then Theme.color.ink elseif r.washed then Theme.color.text else Theme.color.textDim
+			local tone = props.tone
+			local picked = props.pick
+			r.label.TextColor3 = if on and picked then picked.ink elseif on then Theme.color.ink elseif tone then tone.ink elseif r.washed then Theme.color.text else Theme.color.textDim
 			local sub = r.sub
 			if sub then
 				sub.Visible = on
@@ -171,7 +186,8 @@ function TabBar.new(parent: Instance?, props: Props): Bar
 			elseif boxed then
 				local k = Make.frame(root, "Back_" .. t.id)
 				k.Size = UDim2.fromOffset(props.width, props.height)
-				Make.raiseBox(k, Theme.color.block, Theme.color.lip, Theme.radius.sm)
+				local tone = props.tone
+				Make.raiseBox(k, if tone then tone.top else Theme.color.block, if tone then tone.lip else Theme.color.lip, Theme.radius.sm)
 				back = k
 			elseif slant and props.raised then
 				local k = Make.frame(root, "Back_" .. t.id)

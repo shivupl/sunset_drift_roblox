@@ -52,6 +52,9 @@ export type Props = {
 	raised: boolean?,
 	-- The raised orange in the store's colour instead (Fade).
 	fade: boolean?,
+	-- Raised in these colours instead of its kind's (the garage's BACK and
+	-- REV in the colours being picked, GarageColors).
+	tone: Theme.Raised?,
 }
 export type Button = {
 	root: ImageButton,
@@ -195,7 +198,7 @@ function Button.new(parent: Instance, props: Props): Button
 		label.TextTransparency = if painted and not enabled then Theme.alpha.off else 0
 		local l, t = lip, top
 		if l and t then
-			local r: Theme.Raised? = if props.fade and kind == "primary" then Fade.now() else Theme.raised[kind]
+			local r: Theme.Raised? = if props.fade and kind == "primary" then Fade.now() elseif props.tone then props.tone else Theme.raised[kind]
 			l.Visible = r ~= nil and enabled
 			t.Visible = r ~= nil
 			label.Position = UDim2.fromOffset(0, if r then -lift else 0)
