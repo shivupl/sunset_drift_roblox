@@ -126,7 +126,6 @@ local ROW_MAX = 1.3
 
 local FRAME = {
 	header = 77 / 1011, -- the header blocks' height
-	title = 270 / 1011, -- the STORE block's width
 	gap = 10 / 1011, -- header to panel
 	pad = 28 / 1011, -- inside the panel
 	-- The panel's height, the concept's 485 of 1011: never taller.
@@ -136,16 +135,13 @@ local FRAME = {
 	-- that fit the screen's height.
 	stack = 599 / 1011,
 	foot = 27 / 1011, -- under the panel
-	titleX = 50 / 270, -- where STORE starts in its block
 }
 -- The header in the top row: what it keeps clear at its far end for the
 -- cash (the chip with eight digits, its margin and a gap: reference pixels),
--- the title's words and the tabs' as shares of the row's height (the
--- concepts write STORE the size of the tabs' words there), and a capital's
--- width as a share of its size, for a size that fits the longest tab.
+-- the tabs' words as a share of the row's height, and a capital's width as a
+-- share of its size, for a size that fits the longest tab.
 local ROW = {
 	cash = { phone = 186, pc = 230 },
-	title = 0.46,
 	tab = 0.46,
 	em = 0.54,
 	-- Between tabs that stand apart, px (the top row's "colours" look).
@@ -199,9 +195,8 @@ local PC: Metrics = {
 -- A banner's card (a plate) is this much wider than a square one.
 local WIDE = 1.5
 
--- Where the store stands in a room (reference pixels), for its own build and
--- for a screen sized and placed as it is (Settings; the owner, 2026-12-09:
--- "size and position it like shop"). `frameW` x `panelH` is the page as
+-- Where the store stands in a room (reference pixels): kept apart from the
+-- build so another screen can be sized and placed as it is. `frameW` x `panelH` is the page as
 -- drawn, at `frameX`, `panelY`; `page` its size on screen (PAGE). `joined`:
 -- a phone's, BACK and the tabs on the page (JOIN), the header drawn
 -- `headW` wide and scaled by `headK`, both centred on `x`, the header's
@@ -326,33 +321,6 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		-- Neighbouring blocks' leaning edges nest, a hairline of the scene
 		-- between them.
 		local nest = lean - 5
-		local titleW = math.floor(frameW * FRAME.title + 0.5)
-		local titleX = math.floor(titleW * FRAME.titleX)
-		if onRow then
-			-- As wide as its word needs at the tabs' size, and no Arabic beside
-			-- it, as on every menu.
-			local word = Loc.both(Chrome.shownKey("store.title"))
-			titleX = lean + 24
-			titleW = titleX + math.ceil(utf8.len(word) :: number * ROW.em * headerH * ROW.title) + lean + 12
-		end
-		-- The title's block is the way back out (Chrome: the same on every
-		-- screen).
-		local titleBlock = Chrome.title(header, {
-			key = "store.title",
-			height = headerH,
-			width = titleW,
-			titleX = titleX,
-			size = if onRow then ROW.title else nil,
-			arabic = false,
-			raised = true,
-			rtl = rtl,
-			onBack = function()
-				if not ctx.busy() then
-					ctx.act.leave()
-				end
-			end,
-		})
-		titleBlock.Position = UDim2.fromOffset(if rtl then headW - titleW else 0, 0)
 
 		-- The tabs raised and joined, a gap of the scene between two leaning
 		-- edges, no line of colour under them (the owner's pick of 2026-12-08,
@@ -360,10 +328,11 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		-- apart (TopBar.tabColors), each its own painted block.
 		local tabKind, _, tabWash = TopBar.tabColors()
 		local tabGap = if tabKind == "apart" then -ROW.apart else nest
-		-- The tabs share what the title leaves, so the row ends on the panel's
-		-- edge (or where the cash's room starts).
+		-- The tabs share the header's width, so the row ends on the panel's
+		-- edge (or where the cash's room starts). BACK is in the bottom left
+		-- corner (Chrome.cornerBack), no longer the header's first block.
 		local count = math.max(#ctx.tabs, 1)
-		local tabW = math.floor((headW - titleW + count * tabGap) / count)
+		local tabW = math.floor((headW + (count - 1) * tabGap) / count)
 		-- Their words: the header's size, or what the longest fits its tab at.
 		local longest = 1
 		for _, t in ctx.tabs do
@@ -406,6 +375,13 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- to the right in every language (they keep to the left).
 	local cash = Chrome.cash(root, touch, rtl and rowMiddle == nil, room.X, rowMiddle or (y0 + math.floor(headerH / 2)))
 	cash.root.ZIndex = 5
+	-- BACK in the bottom left corner (the owner, 2026-12-09: "back button
+	-- bottom left").
+	local back = Chrome.cornerBack(root, "store.title", touch, rtl, room, function()
+		if not ctx.busy() then
+			ctx.act.leave()
+		end
+	end)
 
 	-- One page: its panel, foot and body, in `holder` (the panel's box),
 	-- from `c`, the page's own context.
@@ -1104,7 +1080,8 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local b = Instance.new("TextButton")
 		b.Name = "Color"
 		b.AnchorPoint = Vector2.new(0, 1)
-		b.Position = UDim2.fromOffset(12, room.Y - 12)
+		-- Over BACK in the corner.
+		b.Position = UDim2.fromOffset(12, room.Y - Chrome.cornerBackRoom(touch) - 4)
 		b.Size = UDim2.fromOffset(136, 44)
 		b.BackgroundColor3 = BLOCK
 		b.BackgroundTransparency = BLOCK_ALPHA
@@ -1171,6 +1148,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		-- With its page, or down from the top row.
 		Motion.arrive(header, Vector2.new(0, if joined then Theme.slide else -Theme.slide))
 		Motion.arrive(cash.root, Vector2.new(0, -Theme.slide))
+		Motion.arrive(back, Vector2.new(-Theme.slide, 0))
 		if one then
 			one.settle(false)
 		elseif track then

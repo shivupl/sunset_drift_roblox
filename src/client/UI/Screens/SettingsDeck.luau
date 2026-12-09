@@ -7,8 +7,10 @@
 -- concepts, then picked this, concept 3 as first built (commit f7401dc):
 -- "leets go with one screen before, just size and possition it like shop".
 -- Time, sound and language on one screen, the sound three faders like a
--- mixer, DRIVING opening the rest over the right side. It is sized and
--- placed as the store is (Store.place).
+-- mixer, DRIVING opening the rest over the right side. Then: "settings can
+-- be bigger than it is now i didnt mean to make it exactly the same
+-- proportion just scale it down a bit from origional size": the first
+-- build's layout at SCALE, with BACK in the bottom left as the store's.
 -- The buttons are the store's and the garage's (Theme.raised): the dark block
 -- over its lip, the light block for what is picked, the store's orange (Fade)
 -- for a switch that is on.
@@ -43,9 +45,12 @@ local CockpitArms = require(Client:WaitForChild("CockpitArms"))
 local ClearUi = require(Client:WaitForChild("ClearUi"))
 local HudLab = require(Client:WaitForChild("HudLab"))
 local Types = require(Client:WaitForChild("Garage"):WaitForChild("Looks"):WaitForChild("Types"))
-local Store = require(script.Parent:WaitForChild("Store"))
 
 local SettingsDeck = {}
+
+-- How large the body is drawn against the first build's (the owner,
+-- 2026-12-09: "scale it down a bit from origional size"). Up for larger.
+local SCALE = 0.88
 
 -- The icons (white, tinted) and the flags: art/settings/make.py's sheets.
 local ART = {
@@ -683,57 +688,38 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	end
 
 	------------------------------------------------------------------
-	-- The top: BACK, the screen's name, the cash.
+	-- The top: the screen's name and the cash; BACK in the bottom left.
 	------------------------------------------------------------------
-	-- Sized and placed as the store is (Store.place): the body is its page,
-	-- and on a phone BACK and the name stand on it as the store's do.
-	local at = Store.place(gui, ctx, s, room)
 	local rowH = Chrome.rowHeight(touch)
 	local tabH = if touch then 36 else 42
-	local onRow = at.rowMiddle
+	local onRow = Chrome.rowMiddle(gui, s)
 	local rowLeft = TopBar.rowLeft()
 	local margin = if touch then 14 else 24
 	local middle = margin + math.floor(rowH / 2)
+	local bodyY = if touch then 6 else 14
 	if onRow then
 		middle = onRow
+	else
+		bodyY = margin + rowH + 8
 	end
 	local titleX = if onRow and rowLeft then math.max((rowLeft - gui.AbsolutePosition.X) / s, margin) else margin
 
 	local top = Make.frame(root, "Top")
 	top.Size = UDim2.fromOffset(room.X, 0)
-	local back = Chrome.title(top, {
-		key = "settings.title",
-		height = tabH,
-		raised = true,
-		arabic = false,
-		rtl = false,
-		onBack = function()
-			if not ctx.busy() then
-				ctx.act.leave()
-			end
-		end,
-	})
-	-- BACK sizes itself to its word, so it and the name stand in one row: in
-	-- the top row, or on a phone on the body as wide as it (the header).
-	local header: Frame? = nil
-	if at.joined then
-		local h = Make.frame(root, "Header")
-		h.AnchorPoint = Vector2.new(0.5, 0.5)
-		h.Position = UDim2.fromOffset(at.x, at.headY)
-		h.Size = UDim2.fromOffset(at.headW, at.headerH)
-		Make.scale(h).Scale = at.headK
-		header = h
-	end
-	local head = Make.frame(header or top, "Head")
+	-- BACK in the bottom left corner, as the store's (the owner, 2026-12-09:
+	-- "back button bottom left").
+	local back = Chrome.cornerBack(root, "settings.title", touch, false, room, function()
+		if not ctx.busy() then
+			ctx.act.leave()
+		end
+	end)
+	-- The name in the top row, where BACK stood before it.
+	local head = Make.frame(top, "Head")
 	head.AnchorPoint = Vector2.new(0, 0.5)
-	head.Position = if header
-		then UDim2.fromOffset(0, math.floor(at.headerH / 2))
-		else UDim2.fromOffset(titleX, middle)
+	head.Position = UDim2.fromOffset(titleX, middle)
 	head.Size = UDim2.fromOffset(0, tabH + lift)
 	head.AutomaticSize = Enum.AutomaticSize.X
 	Make.list(head, false, if touch then 12 else 16)
-	back.Parent = head
-	back.LayoutOrder = 0
 	local en, ar = Loc.both("settings.title")
 	local nameS = if touch then 24 else 30
 	local nameEn = words(head, "English", en, nameS)
@@ -752,15 +738,16 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	------------------------------------------------------------------
 	-- The body.
 	------------------------------------------------------------------
-	-- The store's page: drawn at its size and scaled with it, so on a phone
-	-- the whole body is the page's 76% (Store.PAGE).
-	local bodyW, bodyH = at.frameW, at.panelH
-	local bodyY = at.panelY
+	-- Laid out as first built, then drawn at SCALE, centred, from under the
+	-- top row down to BACK's row: as tall as it was, a little smaller.
+	local foot = room.Y - Chrome.cornerBackRoom(touch)
+	local bodyH = math.max(math.floor((foot - bodyY) / SCALE), 250)
+	local bodyW = math.min(room.X - 2 * margin, math.floor(bodyH * 2.4), 1180)
 	local body = Make.frame(root, "Body")
-	body.AnchorPoint = Vector2.new(0.5, 0.5)
-	body.Position = UDim2.fromOffset(at.x, if at.joined then at.pageY else bodyY + math.floor(bodyH / 2))
+	body.AnchorPoint = Vector2.new(0.5, 0)
+	body.Position = UDim2.fromOffset(math.floor(room.X / 2), bodyY)
 	body.Size = UDim2.fromOffset(bodyW, bodyH)
-	Make.scale(body).Scale = at.page
+	Make.scale(body).Scale = SCALE
 
 	local gap = if touch then 10 else 14
 	local pad = if touch then 10 else 16
@@ -909,11 +896,8 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		if switch then
 			return
 		end
-		if header then
-			Motion.arrive(header, Vector2.new(0, Theme.slide))
-		else
-			Motion.arrive(head, Vector2.new(-Theme.slide, 0))
-		end
+		Motion.arrive(head, Vector2.new(-Theme.slide, 0))
+		Motion.arrive(back, Vector2.new(-Theme.slide, 0))
 		Motion.arrive(cash.root, Vector2.new(Theme.slide, 0))
 		Motion.arrive(body, Vector2.new(0, Theme.slide))
 	end

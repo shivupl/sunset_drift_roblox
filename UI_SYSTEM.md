@@ -3238,6 +3238,14 @@ store's lower left walks them on a phone, until the owner picks.
 room under the top bar (`Store.luau`'s `JOIN.up`), set by the owner by hand,
 2026-12-09.
 
+**BACK in the bottom left** (the owner, 2026-12-09: "back button bottom
+left", for the store and Settings both): `Chrome.cornerBack`, the menus'
+raised title block in the screen's bottom left corner on every screen size
+and in both languages. The store's header is now the tabs alone, sharing its
+whole width. The colour test button stands over BACK. Measured on the
+emulated phone (750 x 323 under the top bar): BACK 69 x 29 at 8, 284 on both
+screens; the store's three tabs 160 wide each across its 472 px page.
+
 ## The garage dressed as the store (2026-12-09)
 
 The owner: "the same light polish you did for the store do for the buttons in
@@ -3294,13 +3302,15 @@ stacked and the clock under them. SOUND has three faders like a mixer
 and DRIVING under them opens the driving options as a sheet over SOUND and
 LANGUAGE, with ✕ at its top right.
 
-**Sized and placed as the store** (`Store.place`, which the store's own build
-uses too): the body is drawn at the store's page size and scaled with it
-(`Store.PAGE`, 76% on a phone). On a phone BACK and the name stand on the
-body, as wide as it, the two one piece centred under the top bar, `JOIN.up`
-above the middle, exactly as the store's BACK and tabs. On a PC the name stays
-in the top row and the body is the store's page box. The cash stays in the
-top row's corner.
+**Size:** first built the store's page size (472 x 225 on the emulated
+phone); the owner: "settings can be bigger than it is now i didnt mean to
+make it exactly the same proportion just scale it down a bit from origional
+size". So the body is laid out as first built, from under the top row down
+to BACK's row, and drawn at `SCALE` (0.88, `SettingsDeck.luau`): 639 x 271 on
+that phone, against about 722 x 303 first. The name stays in the top row,
+the cash in its corner, and BACK is in the bottom left as the store's
+(`Chrome.cornerBack`). `Store.place` (the store's frame and phone `JOIN`
+math, kept apart from its build) stays from the first try.
 
 `SettingsLook` still reaches the older screens: unset or "one" is this one;
 "concept" brings the Settings drawn before (its DISPLAY / CONTROLS / AUDIO

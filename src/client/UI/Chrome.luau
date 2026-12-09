@@ -183,4 +183,33 @@ function Chrome.title(parent: Instance?, props: TitleProps): ImageButton
 	return block
 end
 
+-- BACK in the screen's bottom left corner (the owner, 2026-12-09, of the
+-- store and Settings: "back button bottom left", as the garage's stands),
+-- on the left in every language. `room`: the screen's room in reference
+-- pixels; `height` and `margin` per screen size in CORNER_BACK.
+local CORNER_BACK = { phone = { height = 36, margin = 10 }, pc = { height = 42, margin = 24 } }
+function Chrome.cornerBack(root: GuiObject, key: string, touch: boolean, rtl: boolean, room: Vector2, onBack: () -> ()): ImageButton
+	local m = if touch then CORNER_BACK.phone else CORNER_BACK.pc
+	local block = Chrome.title(root, {
+		key = key,
+		height = m.height,
+		raised = true,
+		arabic = false,
+		rtl = rtl,
+		onBack = onBack,
+	})
+	block.Name = "Back"
+	block.AnchorPoint = Vector2.new(0, 1)
+	block.Position = UDim2.fromOffset(m.margin, room.Y - m.margin)
+	-- Over a page that paints the whole screen (the store's TODAY).
+	block.ZIndex = 5
+	return block
+end
+
+-- How much of the room's foot the corner's BACK takes, with its margins.
+function Chrome.cornerBackRoom(touch: boolean): number
+	local m = if touch then CORNER_BACK.phone else CORNER_BACK.pc
+	return m.height + 2 * m.margin
+end
+
 return Chrome
