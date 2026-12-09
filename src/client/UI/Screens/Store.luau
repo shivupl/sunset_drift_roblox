@@ -199,6 +199,73 @@ local PC: Metrics = {
 -- A banner's card (a plate) is this much wider than a square one.
 local WIDE = 1.5
 
+-- Where the store stands in a room (reference pixels), for its own build and
+-- for a screen sized and placed as it is (Settings; the owner, 2026-12-09:
+-- "size and position it like shop"). `frameW` x `panelH` is the page as
+-- drawn, at `frameX`, `panelY`; `page` its size on screen (PAGE). `joined`:
+-- a phone's, BACK and the tabs on the page (JOIN), the header drawn
+-- `headW` wide and scaled by `headK`, both centred on `x`, the header's
+-- middle at `headY` and the page's at `pageY`.
+export type Place = {
+	y0: number,
+	onRow: boolean,
+	rowMiddle: number?,
+	frameW: number,
+	frameX: number,
+	headerH: number,
+	panelY: number,
+	panelH: number,
+	page: number,
+	joined: boolean,
+	headW: number,
+	headK: number,
+	x: number,
+	headY: number,
+	pageY: number,
+}
+function Store.place(gui: ScreenGui, ctx: Types.Ctx, s: number, room: Vector2): Place
+	local touch = ctx.touch
+	local m = if touch then PHONE else PC
+	-- Under the top row, which stays up over the menu.
+	local topRef = math.ceil((ctx.topPx or 0) / s)
+	local y0 = m.margin + topRef
+	-- The header in the top row, when this gui has one over it.
+	local rowMiddle = Chrome.rowMiddle(gui, s)
+	local onRow = rowMiddle ~= nil and ctx.rowX ~= nil
+	-- The frame: a column in the middle of the screen, one panel, and the
+	-- header's blocks along its top unless they are in the top row.
+	local stack = if onRow then FRAME.tall + FRAME.foot else FRAME.stack
+	local frameW = math.min(math.floor(room.X * m.frameMax), math.floor((room.Y - y0) / stack))
+	local frameX = math.floor((room.X - frameW) / 2)
+	local headerH = if onRow then Chrome.rowHeight(touch) else math.floor(frameW * FRAME.header + 0.5)
+	local panelY = if onRow then y0 else y0 + headerH + math.floor(frameW * FRAME.gap + 0.5)
+	local panelH = math.min(room.Y - math.floor(frameW * FRAME.foot) - panelY, math.floor(frameW * FRAME.tall))
+	local page = if touch then Store.PAGE.phone else Store.PAGE.pc
+	-- On a phone the header and the page are one piece in the middle of the
+	-- room, `up` above it.
+	local joined = touch and rowMiddle ~= nil
+	local k = page / JOIN.drawn
+	local headH, gap, pageH = headerH * k, JOIN.gap * k, panelH * page
+	local top = math.max(math.floor((room.Y - headH - gap - pageH) / 2) - JOIN.up, 0)
+	return {
+		y0 = y0,
+		onRow = onRow,
+		rowMiddle = rowMiddle,
+		frameW = frameW,
+		frameX = frameX,
+		headerH = headerH,
+		panelY = panelY,
+		panelH = panelH,
+		page = page,
+		joined = joined,
+		headW = math.floor(frameW * JOIN.drawn),
+		headK = k,
+		x = frameX + math.floor(frameW / 2),
+		headY = math.floor(top + headH / 2),
+		pageY = math.floor(top + headH + gap + pageH / 2),
+	}
+end
+
 local function tierOf(e: Types.Entry): string?
 	if e.tier then
 		return e.tier
@@ -219,22 +286,12 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	root.Size = UDim2.fromOffset(room.X, room.Y)
 	Make.scale(root).Scale = s
 
-	-- Under the top row, which stays up over the menu.
-	local topRef = math.ceil((ctx.topPx or 0) / s)
-	local y0 = m.margin + topRef
-	-- The header in the top row, when this gui has one over it.
-	local rowMiddle = Chrome.rowMiddle(gui, s)
+	local fr = Store.place(gui, ctx, s, room)
+	local y0, rowMiddle, onRow = fr.y0, fr.rowMiddle, fr.onRow
 	local rowX = ctx.rowX
-	local onRow = rowMiddle ~= nil and rowX ~= nil
-	-- The frame: a column in the middle of the screen, one panel, and the
-	-- header's blocks along its top unless they are in the top row.
-	local stack = if onRow then FRAME.tall + FRAME.foot else FRAME.stack
-	local frameW = math.min(math.floor(room.X * m.frameMax), math.floor((room.Y - y0) / stack))
-	local frameX = math.floor((room.X - frameW) / 2)
-	local headerH = if onRow then Chrome.rowHeight(touch) else math.floor(frameW * FRAME.header + 0.5)
+	local frameW, frameX, headerH = fr.frameW, fr.frameX, fr.headerH
 	local pad = math.floor(frameW * FRAME.pad + 0.5)
-	local panelY = if onRow then y0 else y0 + headerH + math.floor(frameW * FRAME.gap + 0.5)
-	local panelH = math.min(room.Y - math.floor(frameW * FRAME.foot) - panelY, math.floor(frameW * FRAME.tall))
+	local panelY, panelH = fr.panelY, fr.panelH
 	-- The header's own box: the row from Roblox's buttons to the cash, or
 	-- the frame's width over the panel.
 	local headX, headY, headW = frameX, y0, frameW
@@ -339,8 +396,8 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		tabs.root.Position = UDim2.fromOffset(if rtl then 0 else headW - tabsW, 0)
 		return header, tabs
 	end
-	local joined = touch and rowMiddle ~= nil
-	local header, tabs = heading(if joined then math.floor(frameW * JOIN.drawn) else headW)
+	local joined = fr.joined
+	local header, tabs = heading(if joined then fr.headW else headW)
 
 	-- The cash: the screen's top corner, level with Roblox's own buttons
 	-- (Chrome). The menu's gui starts under the top bar, so that is above
@@ -794,7 +851,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- The pages: the one showing in the panel's place, or all of them on
 	-- one sideways track.
 	----------------------------------------------------------------
-	local page = if touch then Store.PAGE.phone else Store.PAGE.pc
+	local page = fr.page
 	local function pages(name: string): Frame
 		local f = Make.frame(root, name)
 		f.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -1017,14 +1074,11 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		single = section(pageBox, ctx)
 	end
 	if joined then
-		local k = page / JOIN.drawn
+		local k = fr.headK
 		Make.scale(header).Scale = k
-		local x = frameX + math.floor(frameW / 2)
-		local headH, gap, pageH = headerH * k, JOIN.gap * k, panelH * page
-		local top = math.max(math.floor((room.Y - headH - gap - pageH) / 2) - JOIN.up, 0)
 		header.AnchorPoint = Vector2.new(0.5, 0.5)
-		header.Position = UDim2.fromOffset(x, math.floor(top + headH / 2))
-		pageBox.Position = UDim2.fromOffset(x, math.floor(top + headH + gap + pageH / 2))
+		header.Position = UDim2.fromOffset(fr.x, fr.headY)
+		pageBox.Position = UDim2.fromOffset(fr.x, fr.pageY)
 		-- A word that fits itself to its box stops at a set size
 		-- (UITextSizeConstraint), which a UIScale does not touch: the cap
 		-- goes down with the page, so every word keeps its share.

@@ -3281,54 +3281,33 @@ The owner: "the same button treatment and work do for the settings page but
 also completely overhaul the settings page ... the time adjustments should be
 there, audio, language (english arabic - put flags also for each (saudi and
 uk or something))". Five HTML concepts went on the references artifact; the
-owner asked for 3 and 5 in the game to pick between them there. Both are
-`UI/Screens/SettingsDeck.luau`, chosen by the LocalPlayer attribute
-`SettingsLook` (`UI/Screens/Settings.look`):
-- **"one"** (unset; concept 3): three panels on one screen. TIME OF DAY has
-  the Sunset and Night pictures stacked and the clock under them. SOUND has
-  three faders like a mixer (ENGINE, EXHAUST, MENU) and MUTE ALL. LANGUAGE
-  has the two languages stacked, and DRIVING under them opens the driving
-  options as a sheet over SOUND and LANGUAGE.
-- **"cards"** (concept 5): four raised cards (TIME, SOUND, LANGUAGE,
-  DRIVING), each showing what it is set to now. A tap opens it as a sheet
-  over the cards, with ✕ at its top right.
+owner had 3 (one screen) and 5 (four cards) built in the game, then both
+matched 1:1 to the concepts (commit 4256220), then the first build and the
+1:1 build side by side (807306b). **Picked: concept 3 as first built**
+("leets go with one screen before, just size and possition it like shop").
+The cards, the 1:1 builds and the LOOK chip are removed; the pick is
+`UI/Screens/SettingsDeck.luau` (the first build's code, commit f7401dc).
 
-**Matched 1:1 to the concepts** (the same day: "make sure it is 1:1 the
-concept images ... dont focus on sizing etc just make sure proportionately
-and visually it is 1:1"). Every piece is laid out in the concept's own pixels
-(`settings_concepts.html`, drawn at the emulator's 1254 x 576 capture) times
-one scale `k`: the body is the concept's 1046 x 430, its top 49 below the top
-row's middle, BACK 136 x 46 at its left edge and the name 30 after it, LOOK
-in the row's empty middle (not in the concept; it goes with the pick). What
-made the first build look unlike the concepts, and how each is met now:
-- **Faces**: Montserrat ExtraBold on buttons, labels and BACK's word; Roboto
-  Condensed bold italic on headings, the clock, the cards' words and the
-  title; Roboto Condensed upright on the volumes' numbers.
-- **Text size**: CSS sizes the em, Roblox's TextSize the line, so each face
-  is drawn its leading up (Montserrat 1.22, Roboto Condensed 1.17). Roboto
-  Condensed stops at Bold, lighter than the concept's: an outline of its own
-  colour, 2% of its size, brings it to weight.
-- **Arabic** falls back to Roblox's own face, small and light beside the
-  concept's Cairo: 1.6 up, upright, a 1.6% outline of its own colour.
-- **Icons**: the sheet's cells are cut to the 76 px icon (crop 26), so an
-  icon of a size is the concept's svg of that width.
-- **Pieces the faces lack** are drawn: − and + as bars, the ✕ and DRIVING's
-  chevron as two bars each, the ✓ thickened by an outline.
-- **The rest from the concept**: the game darkened behind the page (#0B0710
-  at 35%); sky rims inside the edge; the white ✓ disc on its lip; knobs white
-  to cream on a lip; 14 px tracks on a dark groove, the faders orange at the
-  foot and red at the top; flags with a faint dark ring; a sheet 97% opaque;
-  the cards' TIME picture edge to edge under the card's round top; concept
-  5's DRIVING sheet with its longer names (`settings.speedoLong`,
-  `wheelLong`, `smokeLong`). The game keeps a CAMERA row (and PC LAYOUT on a
-  PC) the concepts did not draw.
-Concept above game, each view: the references artifact's first page.
+Three panels on one screen. TIME OF DAY has the Sunset and Night pictures
+stacked and the clock under them. SOUND has three faders like a mixer
+(ENGINE, EXHAUST, MENU) and MUTE ALL. LANGUAGE has the two languages stacked,
+and DRIVING under them opens the driving options as a sheet over SOUND and
+LANGUAGE, with ✕ at its top right.
 
-LOOK, beside the title, walks the two while the owner chooses. "concept"
-brings the Settings drawn before (its DISPLAY / CONTROLS / AUDIO tabs),
-"borderless" and "classic" as they were.
+**Sized and placed as the store** (`Store.place`, which the store's own build
+uses too): the body is drawn at the store's page size and scaled with it
+(`Store.PAGE`, 76% on a phone). On a phone BACK and the name stand on the
+body, as wide as it, the two one piece centred under the top bar, `JOIN.up`
+above the middle, exactly as the store's BACK and tabs. On a PC the name stays
+in the top row and the body is the store's page box. The cash stays in the
+top row's corner.
 
-What both share:
+`SettingsLook` still reaches the older screens: unset or "one" is this one;
+"concept" brings the Settings drawn before (its DISPLAY / CONTROLS / AUDIO
+tabs), "borderless" and "classic" as they were. Whether those go is the
+owner's call (not asked yet).
+
+What it does:
 - **Buttons** as the store and the garage wear them (`Theme.raised`): the dark
   block over its lip, the light block for what is picked, the store's button
   colour (`Fade`) for a switch that is on and the volumes' fill. BACK is the
@@ -3362,14 +3341,6 @@ What both share:
 
 None of these settings are saved between sessions. They are attributes, as
 the Settings before were.
-
-**Before and after, side by side** (the owner, the same day: "upload the
-before and after ... so i can switch between them"). The two layouts as first
-built (commit f7401dc) are back as `UI/Screens/SettingsDeckBefore.luau`,
-unchanged but for their names: `SettingsLook` "one_before" and
-"cards_before". LOOK walks all four in one round: ONE SCREEN, CARDS, ONE
-SCREEN (BEFORE), CARDS (BEFORE) (`SettingsDeck.LOOKS`). The before's LOOK
-chip stands a little right of the after's, where its row put it.
 
 ## Code map (moved from CLAUDE.md, 2026-12-09)
 

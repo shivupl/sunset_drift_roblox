@@ -41,22 +41,18 @@ local ClearUi = require(Client:WaitForChild("ClearUi"))
 local HudLab = require(Client:WaitForChild("HudLab"))
 local Types = require(Client:WaitForChild("Garage"):WaitForChild("Looks"):WaitForChild("Types"))
 local SettingsDeck = require(script.Parent:WaitForChild("SettingsDeck"))
-local SettingsDeckBefore = require(script.Parent:WaitForChild("SettingsDeckBefore"))
 
 local SettingsScreen = {}
 
 local LOOK_ATTRIBUTE = "SettingsLook"
 
 -- Which Settings is drawn (the LocalPlayer attribute SettingsLook): unset or
--- "one", the overhaul's one screen, and "cards", its four cards (the owner's
--- concepts 3 and 5 of 2026-12-09, being picked between: SettingsDeck);
--- "one_before" / "cards_before" the same two before their 1:1 match
--- (SettingsDeckBefore), for comparing;
--- "concept" the screen below, as it was until then; "borderless" that with
--- borderless panels; "classic" the menu's old board.
+-- "one", the overhaul's one screen the owner picked on 2026-12-09
+-- (SettingsDeck); "concept" the screen below, as it was until then;
+-- "borderless" that with borderless panels; "classic" the menu's old board.
 function SettingsScreen.look(): string
 	local v = Players.LocalPlayer:GetAttribute(LOOK_ATTRIBUTE)
-	if typeof(v) == "string" and (v == "classic" or v == "borderless" or v == "concept" or v == "cards" or v == "one_before" or v == "cards_before") then
+	if typeof(v) == "string" and (v == "classic" or v == "borderless" or v == "concept") then
 		return v
 	end
 	return "one"
@@ -781,11 +777,8 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local touch = ctx.touch
 	local s, room = Theme.fit(touch, ctx.screen)
 	local look = SettingsScreen.look()
-	if look == "one" or look == "cards" then
-		return SettingsDeck.build(gui, ctx, look)
-	end
-	if look == "one_before" or look == "cards_before" then
-		return SettingsDeckBefore.build(gui, ctx, look)
+	if look == "one" then
+		return SettingsDeck.build(gui, ctx)
 	end
 	local borderless = look == "borderless"
 
