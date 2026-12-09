@@ -3231,22 +3231,27 @@ good, cleaned up": A). Every piece stays where it was and still leans.
 left menu's earlier ones ("collect the other gradients we used before, there
 was like a pink/purple one before"). The LocalPlayer attribute `StoreFade`
 names one: unset or "orange", "pink" (TUNE's, `#F8609A` to `#A545D6`), "gold",
-"sunset", "violet", "rose", "plum", "indigo", "amber". A test button at the
-store's lower left walks them on a phone, until the owner picks.
+"sunset", "violet", "rose", "plum", "indigo", "amber". A test button in
+the store's top row, left of the cash where Settings has VARY, walks them on
+a phone until the owner picks (it stood in the lower left until the owner
+asked to "move the vary color button in store to make space for the back
+button").
 
 **Height:** a phone's store stands 19 reference pixels above the middle of the
 room under the top bar (`Store.luau`'s `JOIN.up`), set by the owner by hand,
 2026-12-09.
 
-**BACK under the page** (the owner, 2026-12-09: "back button bottom left",
-then "reposition the back button to be in a better spot"): `Chrome.back`,
-the menus' raised title block, under the page at its left edge, 8 reference
-pixels below it, on the store (a phone's) and Settings alike; where a page
-leaves no room under it (the store on a PC) it stands in the screen's
-bottom left corner. The store's header is now the tabs alone, sharing its
-whole width. Measured on the emulated phone: the store's BACK 69 x 29 at
-138, 282, under its page (138, 50, 472 x 225); its colour test button stays
-in the corner.
+**BACK beside the page's foot** (the owner, 2026-12-09: "back button bottom
+left", then "reposition the back button to be in a better spot", then
+"positioned better and slightly bigger" with the colour test button "out of
+the way"): `Chrome.back`, the menus' raised title block, 42 reference pixels
+tall on a phone (36 before; 46 on a PC, 42 before), 12 from the room's left,
+its foot level with the page's foot, on the store (a phone's) and Settings
+alike, so both put it on the same spot. Where there is no such page (a PC)
+it stands in the screen's bottom left corner. The store's header is the
+tabs alone, sharing its whole width. Measured on the emulated phone: BACK
+79 x 35 at 10, 241 on both, its foot at 275.8 (the store's page ends at
+276.1, Settings' body at 275.7); before, 69 x 29 under each page.
 
 ## The garage dressed as the store (2026-12-09)
 
@@ -3320,12 +3325,15 @@ extra vert space", TIME OF DAY narrower; then, of TIME OF DAY alone shorter,
 sounds"; then "increase the size of the settings headers ... its soo small
 right now"). `LAYOUT` in `SettingsDeck.luau`: size 0.94, TIME OF DAY 0.31 of
 the first build's width (0.41 before), SOUND 0.27 (0.28), LANGUAGE 0.26
-(0.31), the three one height, 0.9 of the room down to BACK's row, DRIVING
+(0.31), the three one height (on a phone down to the store page's foot:
+"make the vert of the settings bottom go down to the bottom of the store";
+on a PC 0.9 of the room down to BACK's old row), DRIVING
 1.9 controls tall (1.2), the headings 1.25 times the first build's.
 
 **VARY, in the top row** ("move the vary menu to the top bar where it doesnt
 affect anything"): between the name and the cash, `‹ NAME ›` picks the next
-knob (SIZE, HEADINGS, HEIGHT, TIME W, SOUND W, LANG W, DRIVE H) and − and +
+knob (SIZE, HEADINGS, TIME W, SOUND W, LANG W, DRIVE H; HEIGHT went when the
+body was set to end with the store's page) and − and +
 set it. A change sets the LocalPlayer attribute `SettingsVary`
 ("size=0.94,head=1.25,...") and the menu redraws Settings (`Menu/init`);
 unset, `LAYOUT`. Once the owner has set them, the numbers become `LAYOUT`
@@ -3334,9 +3342,11 @@ and VARY goes.
 **The top** is the store's: on a phone the body starts where the store's
 header does, and two reference pixels lower ("make sure the gap between the
 top roblox bar and the top of settings is the same as store (if not a
-couple points more)"; `Store.place`). BACK is under the body at its left
-edge, as the store's. Measured on the emulated phone: body 531 x 236 at 108,
-14 (the store's header 13); BACK at 107, 257; the headings 16 px (13).
+couple points more)"; `Store.place`), and on a phone it ends where the
+store's page does. BACK stands at its left, foot level, as the store's.
+Measured on the emulated phone: body 531 x 261 at 108, 14 (236 tall
+before; the store's header 13), nothing past its panels; the headings 16 px
+(13).
 
 **The clock** ("move the time up so slider has more space", then "make the
 time of day clokc more visually better"): the time it is set to stands in

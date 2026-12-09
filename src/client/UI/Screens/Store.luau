@@ -195,6 +195,10 @@ local PC: Metrics = {
 -- A banner's card (a plate) is this much wider than a square one.
 local WIDE = 1.5
 
+-- The Color test button's right edge from the room's right, in the top row:
+-- where Settings' VARY sits (SettingsDeck VARY_RIGHT), clear of the cash.
+local COLOR_RIGHT = 186
+
 -- Where the store stands in a room (reference pixels): kept apart from the
 -- build so another screen can be sized and placed as it is. `frameW` x `panelH` is the page as
 -- drawn, at `frameX`, `panelY`; `page` its size on screen (PAGE). `joined`:
@@ -375,14 +379,15 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- to the right in every language (they keep to the left).
 	local cash = Chrome.cash(root, touch, rtl and rowMiddle == nil, room.X, rowMiddle or (y0 + math.floor(headerH / 2)))
 	cash.root.ZIndex = 5
-	-- BACK under the page at its left edge on a phone (the owner,
-	-- 2026-12-09: "back button bottom left", then "a better spot"); a PC's
-	-- page leaves no room under it, so there in the screen's corner.
-	local underPage: Vector2? = nil
+	-- BACK at the left, its foot level with the page's on a phone (the owner,
+	-- 2026-12-09: "back button bottom left", then "a better spot", then
+	-- "slightly bigger" with the Color button out of its way); a PC's page
+	-- leaves no room beside its foot, so there in the screen's corner.
+	local pageFoot: number? = nil
 	if fr.joined then
-		underPage = Vector2.new(fr.x - frameW * fr.page / 2, fr.pageY + panelH * fr.page / 2)
+		pageFoot = fr.pageY + panelH * fr.page / 2
 	end
-	local back = Chrome.back(root, "store.title", touch, rtl, room, underPage, function()
+	local back = Chrome.back(root, "store.title", touch, rtl, room, pageFoot, function()
 		if not ctx.busy() then
 			ctx.act.leave()
 		end
@@ -1080,13 +1085,23 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			end)
 		end
 	end
-	-- The buttons' colours, while the owner chooses (Fade); it goes then.
+	-- The buttons' colours, while the owner chooses (Fade); it goes then. In
+	-- the top row left of the cash, where Settings has its VARY (the owner,
+	-- 2026-12-09: "move the vary color button in store to make space for the
+	-- back button"), or in the bottom right where there is no top row.
 	if touch then
 		local b = Instance.new("TextButton")
 		b.Name = "Color"
-		b.AnchorPoint = Vector2.new(0, 1)
-		b.Position = UDim2.fromOffset(12, room.Y - 12)
-		b.Size = UDim2.fromOffset(136, 44)
+		local rowY = rowMiddle
+		if rowY then
+			b.AnchorPoint = Vector2.new(1, 0.5)
+			b.Position = UDim2.fromOffset(room.X - COLOR_RIGHT, rowY)
+		else
+			b.AnchorPoint = Vector2.new(1, 1)
+			b.Position = UDim2.fromOffset(room.X - 12, room.Y - 12)
+		end
+		b.Size = UDim2.fromOffset(136, 32)
+		Make.solid(b)
 		b.BackgroundColor3 = BLOCK
 		b.BackgroundTransparency = BLOCK_ALPHA
 		b.BorderSizePixel = 0

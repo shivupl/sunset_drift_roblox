@@ -185,18 +185,19 @@ end
 
 -- BACK on its own (the owner, 2026-12-09, of the store and Settings: "back
 -- button bottom left", then "reposition the back button to be in a better
--- spot"): the menus' raised title block, under the page at its left edge
--- (`under`: the page's left and foot, reference pixels), or in the screen's
--- bottom left corner where there is no room under it (`room`). On the left
--- in every language.
-local BACK = { phone = { height = 36, margin = 10 }, pc = { height = 42, margin = 24 }, gap = 8 }
+-- spot", then "positioned better and slightly bigger" once the store's
+-- Color test button was moved out of the bottom left): the menus' raised
+-- title block at the room's left, its foot level with the page's foot
+-- (`foot`, reference pixels), or in the screen's bottom left corner where a
+-- screen has no such page (`room`). On the left in every language.
+local BACK = { phone = { height = 42, margin = 12 }, pc = { height = 46, margin = 24 } }
 function Chrome.back(
 	root: GuiObject,
 	key: string,
 	touch: boolean,
 	rtl: boolean,
 	room: Vector2,
-	under: Vector2?,
+	foot: number?,
 	onBack: () -> ()
 ): ImageButton
 	local m = if touch then BACK.phone else BACK.pc
@@ -209,22 +210,11 @@ function Chrome.back(
 		onBack = onBack,
 	})
 	block.Name = "Back"
-	if under then
-		block.Position = UDim2.fromOffset(math.floor(under.X), math.floor(under.Y) + BACK.gap)
-	else
-		block.AnchorPoint = Vector2.new(0, 1)
-		block.Position = UDim2.fromOffset(m.margin, room.Y - m.margin)
-	end
+	block.AnchorPoint = Vector2.new(0, 1)
+	block.Position = UDim2.fromOffset(m.margin, math.floor(foot or (room.Y - m.margin)))
 	-- Over a page that paints the whole screen (the store's TODAY).
 	block.ZIndex = 5
 	return block
-end
-
--- What BACK under a page takes of the room's foot: its gap, its height and
--- a margin under it.
-function Chrome.backRoom(touch: boolean): number
-	local m = if touch then BACK.phone else BACK.pc
-	return BACK.gap + m.height + m.margin
 end
 
 return Chrome

@@ -58,8 +58,11 @@ local SettingsDeck = {}
 -- height ... but also decrease height of sounds".
 -- `size`: the body's scale against the first build's; `timeW`, `soundW`,
 -- `langW`: each panel's width as a share of the first build's width (0.41,
--- 0.28, 0.31 then); `height`: the three panels' one height as a share of the
--- room from the top row to BACK's row, from the top; `drive`: DRIVING's
+-- 0.28, 0.31 then); `height`: on a PC, the three panels' one height as a
+-- share of the room from the top row to BACK's row, from the top (on a
+-- phone they reach the store page's foot instead: the owner, 2026-12-09,
+-- "make the vert of the settings bottom go down to the bottom of the
+-- store"); `drive`: DRIVING's
 -- height over a control's (1.2 then); `head`: the panels' headings' size
 -- over the first build's (the owner: "increase the size of the settings
 -- headers ... its soo small right now").
@@ -75,7 +78,6 @@ type Knob = { id: string, label: string, step: number, min: number, max: number 
 local KNOBS: { Knob } = {
 	{ id = "size", label = "SIZE", step = 0.02, min = 0.6, max = 1.1 },
 	{ id = "head", label = "HEADINGS", step = 0.05, min = 0.8, max = 2 },
-	{ id = "height", label = "HEIGHT", step = 0.02, min = 0.5, max = 1 },
 	{ id = "timeW", label = "TIME W", step = 0.01, min = 0.2, max = 0.5 },
 	{ id = "soundW", label = "SOUND W", step = 0.01, min = 0.18, max = 0.4 },
 	{ id = "langW", label = "LANG W", step = 0.01, min = 0.16, max = 0.4 },
@@ -113,6 +115,10 @@ end
 -- Where in the top row VARY ends: short of the cash (the store's room for
 -- it, Store.luau's ROW.cash), reference pixels.
 local VARY_RIGHT = { phone = 186, pc = 230 }
+
+-- The room under the body BACK's row took (gap 8, height 36 or 42, margin 10
+-- or 24) when the owner set the panels' widths; kept as their measure.
+local FOOT_ROOM = { phone = 54, pc = 74 }
 
 -- A colour along a sequence, `t` 0 to 1 (the clock's knob takes the day's
 -- colour where it stands).
@@ -817,6 +823,8 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local margin = if touch then 14 else 24
 	local middle = margin + math.floor(rowH / 2)
 	local bodyY = if touch then 6 else 14
+	-- The store page's foot on a phone, where the body ends too.
+	local storeFoot: number? = nil
 	if onRow then
 		middle = onRow
 		-- As far under the top bar as the store's top, and two more (the
@@ -826,6 +834,9 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local at = Store.place(gui, ctx, s, room)
 		local storeTop = if at.joined then at.headY - at.headerH * at.headK / 2 else at.panelY
 		bodyY = math.floor(storeTop) + 2
+		if at.joined then
+			storeFoot = at.pageY + at.panelH * at.page / 2
+		end
 	else
 		bodyY = margin + rowH + 8
 	end
@@ -911,10 +922,16 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local pad = if touch then 10 else 16
 	local headS = math.floor((if touch then 17 else 22) * L.head)
 	local ctrlH = if touch then 30 else 40
-	local foot = room.Y - Chrome.backRoom(touch)
+	-- The panels' widths were set by the owner against this room: from the
+	-- top row down to the row BACK then had under the body (its gap, height
+	-- and margin), so it stays the measure though BACK has moved.
+	local foot = room.Y - (if touch then FOOT_ROOM.phone else FOOT_ROOM.pc)
 	local fullH = math.max(math.floor((foot - bodyY) / L.size), 250)
 	local avail = math.min(room.X - 2 * margin, math.floor(fullH * 2.4), 1180) - 2 * gap
 	local bodyH = math.floor(fullH * L.height)
+	if storeFoot then
+		bodyH = math.floor((storeFoot - bodyY) / L.size)
+	end
 	local tW = math.floor(avail * L.timeW)
 	local sW = math.floor(avail * L.soundW)
 	local lW = math.floor(avail * L.langW)
@@ -929,15 +946,16 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- when i click the blue pannel aprt it doesnt count as me clicking behind
 	-- and disappears").
 	Make.solid(body)
-	-- BACK under the body at its left edge (the owner, 2026-12-09:
-	-- "reposition the back button to be in a better spot"), as the store's.
+	-- BACK at the left, its foot level with the body's, which is the store
+	-- page's (Chrome.back), so both screens put it on the same spot; in the
+	-- corner on a PC.
 	local back = Chrome.back(
 		root,
 		"settings.title",
 		touch,
 		false,
 		room,
-		Vector2.new(math.floor(room.X / 2) - bodyW * L.size / 2, bodyY + bodyH * L.size),
+		storeFoot,
 		function()
 			if not ctx.busy() then
 				ctx.act.leave()
