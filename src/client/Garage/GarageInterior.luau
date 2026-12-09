@@ -988,7 +988,7 @@ local function buildShowroom(f: Folder, t: GarageThemes.Theme)
 	end
 	local top = r.floorY + 0.012
 	-- The floor: dark and polished.
-	local fl = slab(f, "ThemeFloor", Vector3.new(r.leftX, top - 0.02, r.backZ), Vector3.new(r.splitX, top, r.frontZ), c.floor, Enum.Material.SmoothPlastic)
+	local fl = slab(f, "ThemeFloor", Vector3.new(r.leftX, top - 0.02, r.backZ), Vector3.new(r.splitX, top, r.frontZ), c.floor, t.floorMaterial or Enum.Material.SmoothPlastic)
 	fl.Reflectance = t.floorReflect
 	table.insert(floorParts, fl)
 	-- A gold line round the turntable's rim (heights as Sundown's: under the
@@ -1007,19 +1007,30 @@ local function buildShowroom(f: Folder, t: GarageThemes.Theme)
 		cylinder(f, "TurntableInlay", rr * 2, 0.004, Vector3.new(0, face + 0.002, 0), c.gold, Enum.Material.Metal)
 		cylinder(f, "TurntableInlayTop", (rr - inlay.lineM) * 2, 0.004, Vector3.new(0, face + 0.004, 0), c.plate, Enum.Material.Metal)
 	end
-	-- The ceiling, dark, and steel beams across under it.
-	slab(f, "ThemeCeiling", Vector3.new(r.leftX, r.ceilingY, r.backZ), Vector3.new(r.splitX, r.ceilingY + 0.02, r.frontZ), c.ceiling)
+	-- The ceiling, dark, and steel beams across under it. It casts: the
+	-- shell's roof over it has a seam the low sun drew as a line of light
+	-- across the floor (found by rays to the sun, 2026-12-09).
+	local ceiling = slab(f, "ThemeCeiling", Vector3.new(r.leftX, r.ceilingY, r.backZ), Vector3.new(r.splitX, r.ceilingY + 0.02, r.frontZ), c.ceiling)
+	ceiling.CastShadow = true
 	for _, z in { -3.2, 0.6, 4.4 } do
 		slab(f, "CeilingBeam", Vector3.new(r.leftX, r.ceilingY - 0.2, z - 0.07), Vector3.new(r.splitX, r.ceilingY, z + 0.07), c.steel, Enum.Material.Metal)
 	end
 	-- The side toward the lift bay: a plain dark wall.
 	local sideX = r.splitX + 0.17
-	slab(f, "SideWall", Vector3.new(sideX, r.floorY, r.backZ), Vector3.new(sideX + 0.1, r.ceilingY, r.frontZ), c.wall)
+	slab(f, "SideWall", Vector3.new(sideX, r.floorY, r.backZ), Vector3.new(sideX + 0.1, r.ceilingY, r.frontZ), c.wall, t.wallMaterial)
 	-- And the front, behind the eye: from the driver's seat (INSIDE) the
 	-- windscreen passes it as the car turns, and without it that was the
 	-- garage's own doorway on the daylight outside, the player's car parked
 	-- in it (seen 2026-11-13).
-	slab(f, "FrontWall", Vector3.new(r.leftX, r.floorY, r.frontZ - 0.16), Vector3.new(r.splitX, r.ceilingY, r.frontZ - 0.06), c.wall)
+	local front = slab(f, "FrontWall", Vector3.new(r.leftX, r.floorY, r.frontZ - 0.16), Vector3.new(r.splitX, r.ceilingY, r.frontZ - 0.06), c.wall, t.wallMaterial)
+	-- A sun from ahead (the sunlit showroom's) would come in by the shell's
+	-- doorway behind it.
+	front.CastShadow = true
+	-- The sunlit showroom's back wall: plaster, where the windows' light
+	-- lands (`gl.backSolid`).
+	if gl.backSolid then
+		slab(f, "BackWall", Vector3.new(r.leftX, r.floorY, r.backZ), Vector3.new(r.splitX + 0.27, r.ceilingY, r.backZ + 0.1), c.back, t.wallMaterial)
+	end
 
 	-- A glass wall between two corners of the floor: the pane, a sill, a
 	-- head, a transom, and a mullion every `paneM`. Only the steel shades
@@ -1086,14 +1097,63 @@ local function buildShowroom(f: Folder, t: GarageThemes.Theme)
 		im.Parent = g
 		g.Parent = p
 	end
+	-- The windows' light in the floor (`gl.sheen`): under each pane of the
+	-- left wall a warm band, strongest at the glass's foot and gone
+	-- `depthM` into the room. Drawn as frames with a gradient, so it is
+	-- sharp at any size (an uploaded picture is 1024 px at most).
+	local function sheen(a: Vector3, b: Vector3)
+		local sh = gl.sheen
+		local light = gl.glow
+		if not sh or not light then
+			return
+		end
+		local run = b - a
+		local len = run.Magnitude
+		local along = run.Unit
+		local inward = -Vector3.new(along.Z, 0, -along.X)
+		local mid = (a + b) / 2 + inward * (sh.depthM / 2)
+		local x = Vector3.yAxis:Cross(inward)
+		local cf = CFrame.fromMatrix(Vector3.new(mid.X, top + 0.003, mid.Z), x, Vector3.yAxis, inward)
+		local p = part(f, "WindowSheen", Vector3.new(len, 0.004, sh.depthM), cf, c.floor)
+		p.Transparency = 1
+		local g = Instance.new("SurfaceGui")
+		g.Face = Enum.NormalId.Top
+		g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		g.PixelsPerStud = 20
+		g.LightInfluence = 0
+		g.Parent = p
+		local count = math.max(1, math.floor(len / gl.paneM + 0.5))
+		local gap = gl.mullionM / len
+		for i = 0, count - 1 do
+			local band = Instance.new("Frame")
+			band.Name = "Pane"
+			band.BorderSizePixel = 0
+			band.BackgroundColor3 = light
+			band.BackgroundTransparency = 0
+			band.Position = UDim2.fromScale(i / count + gap, 0)
+			band.Size = UDim2.fromScale(1 / count - gap * 2, 1)
+			local fade = Instance.new("UIGradient")
+			fade.Rotation = 90
+			fade.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, sh.alpha),
+				NumberSequenceKeypoint.new(0.45, (1 + sh.alpha * 2) / 3),
+				NumberSequenceKeypoint.new(1, 1),
+			})
+			fade.Parent = band
+			band.Parent = g
+		end
+	end
 	local corner = Vector3.new(r.leftX, 0, r.backZ)
 	-- (Left: outward is -X. Back: outward is -Z.)
 	glassWall(Vector3.new(r.leftX, 0, r.frontZ), corner)
-	glassWall(corner, Vector3.new(r.splitX, 0, r.backZ))
+	if not gl.backSolid then
+		glassWall(corner, Vector3.new(r.splitX, 0, r.backZ))
+	end
 	if gl.reflect then
 		reflection(Vector3.new(r.leftX, 0, r.frontZ), corner, gl.reflect.left)
 		reflection(corner, Vector3.new(r.splitX, 0, r.backZ), gl.reflect.back)
 	end
+	sheen(Vector3.new(r.leftX, 0, r.frontZ), corner)
 
 	for _, pd in t.pendants or ({} :: { GarageThemes.Pendant }) do
 		pendant(f, pd, c)
@@ -1110,8 +1170,20 @@ local function buildShowroom(f: Folder, t: GarageThemes.Theme)
 	-- (Seen from the room, the left card's left is toward the front, +Z,
 	-- and the back card's left is toward the left wall, -X; the two meet
 	-- behind the corner.)
-	painting(out, "DesertLeft", Vector3.new(0.1, gl.heightM, gl.left.widthM), Vector3.new(r.leftX - far, midY, r.backZ - far + gl.left.widthM / 2), Enum.NormalId.Right, gl.left, c.sky)
-	painting(out, "DesertBack", Vector3.new(gl.back.widthM, gl.heightM, 0.1), Vector3.new(r.leftX - far + gl.back.widthM / 2, midY, r.backZ - far), Enum.NormalId.Back, gl.back, c.sky)
+	local left, back = gl.left, gl.back
+	if left then
+		painting(out, "DesertLeft", Vector3.new(0.1, gl.heightM, left.widthM), Vector3.new(r.leftX - far, midY, r.backZ - far + left.widthM / 2), Enum.NormalId.Right, left, c.sky)
+	end
+	if back then
+		painting(out, "DesertBack", Vector3.new(back.widthM, gl.heightM, 0.1), Vector3.new(r.leftX - far + back.widthM / 2, midY, r.backZ - far), Enum.NormalId.Back, back, c.sky)
+	end
+	-- The sunlit showroom's outside: daylight past the glass, one bright
+	-- wall (casting nothing, so the sun still comes in).
+	local glow = gl.glow
+	if glow then
+		local span = r.frontZ - r.backZ + far * 2
+		part(out, "Daylight", Vector3.new(0.2, gl.heightM, span), CFrame.new(r.leftX - far, midY, (r.frontZ + r.backZ) / 2), glow, Enum.Material.Neon)
+	end
 	viewOnly = out
 end
 

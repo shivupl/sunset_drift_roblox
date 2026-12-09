@@ -2201,16 +2201,19 @@ pane, of a card).
     over a wall and the floor, and the car was lit flat; all of it is gone
     (DealerRoom, `setFixedEye`, `GarageConfig.dealer.room`). The car is
     framed by distance as in the garage.
-  - **The room since 2026-12-09: `GarageThemes.DEALER` (`dealerBay`).** The
-    garage's fix, the indoor looks: Detail Bay's white studio (plaster
-    walls, the honeycomb of LED bars, a glossy epoxy floor) and its light,
-    the sun let in nearly straight down through a roof that casts no shadow
-    (roof and bonnet lit, flanks falling off, a hard shadow under the car,
-    turning with it), the walls washed by three lamps aimed away from the
-    car. No depth of field (on a phone it drew blocks). Forced while the
-    dealership is open (`GarageInterior.force`), not one of the garage's
-    looks. Checked in code only (theme, ambient and latitude applied in
-    Play); not yet seen on a phone.
+  - **The room since 2026-12-09: `GarageThemes.DEALER` (`sunShowroom`).**
+    Concept D of round three (`dealer3_D_garage`): glass on the left wall
+    only, a plaster back wall, plain Neon daylight outside (no painting),
+    a near black polished floor with the panes' light drawn in it, a low
+    morning sun through the glass that lights the car's near side and lays
+    the panes' light and the mullions' shadows over the floor and the back
+    wall. No depth of field. Built by `buildShowroom` (`glass.backSolid`,
+    `glow`, `sheen`); TUNING.md "The dealership's room" has the numbers.
+    For a few hours before it the room was `dealerBay`, Detail Bay's white
+    studio (removed: the owner, "i didnt mean change the backdrop").
+    Forced while the dealership is open (`GarageInterior.force`), not one of
+    the garage's looks. Checked in Play by rays to the sun; not yet seen on
+    a phone.
   - **The glass showroom (2026-11-13 to 12-09, unused since).** `GarageThemes.themes.showroom` (kind `showroom`,
     `GarageInterior.buildShowroom`), forced while the dealership is open
     whatever the player's garage look is (`GarageInterior.force`) and never
@@ -3694,8 +3697,8 @@ choosing from, or bring an earlier one back:
     cycles them in Studio while the view is open. A look's `env.sun` brings
     the real sun in through its doors while the view is open, since under
     ShadowMap lamps cannot shape a car (TUNING.md "The garage's sun").
-    `dealerBay` (`GarageThemes.DEALER`) is the dealership's room, forced while it is open and not one
-    of the garage's looks (the glass `showroom` before it stays, unused); `GarageConfig.dealer` is its framing and its cabin
+    `sunShowroom` (`GarageThemes.DEALER`) is the dealership's room, forced while it is open and not one
+    of the garage's looks (the dusk glass `showroom` before it stays, unused); `GarageConfig.dealer` is its framing and its cabin
     view.
   - `CosmeticsConfig.luau`: the items and how looks are drawn.
     `UITheme.luau`: the UI tokens.

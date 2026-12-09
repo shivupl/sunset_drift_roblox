@@ -1522,13 +1522,37 @@ whatever was rolled (the card and the drop stay true).
 
 ## The dealership's room (`GarageThemes.DEALER`, 2026-12-09)
 
-The dealership's car stands in `dealerBay`: a clone of Detail Bay (TUNING.md
-"The indoor looks") with no depth of field. Its knobs are Detail Bay's, in
-`GarageThemes.base.detailBay`, so a change there moves both; to tune the
-dealership alone, set fields on `dealerBay` after the clone. The painted
-floor look that came before (DealerRoom, `GarageConfig.dealer.room`, a fixed
-eye 8.6 m from every car) was removed the same day: from that far the car
-was drawn in lower detail and lit flat.
+The dealership's car stands in `sunShowroom` (kind `showroom`,
+`GarageInterior.buildShowroom`), built to concept D of round three
+(`dealer3_D_garage`): tall windows on the left, a warm plaster wall behind
+the car, a dark glossy floor, a low morning sun through the glass. First
+that day it was `dealerBay` (Detail Bay's white studio); the owner: "i
+didnt mean change the backdrop", then of concept D, "i want something like
+this. HD good lighting". `dealerBay` is gone.
+
+| Field | What it does | Which way |
+|---|---|---|
+| `glass.backSolid` | Glass on the left wall only; the back wall is plaster (`colors.back`), where the windows' light lands | Off: the dusk showroom's glass back wall |
+| `glass.paneM` / `mullionM` / `transomM` | 2.6 m panes, 0.16 m mullions (thick enough to draw their shadows), the bar across at 4.95 m (over the ray to the car's middle, which comes in at 4.4 m) | Wider panes: fewer, broader stripes of light |
+| `glass.glow` | Outside the glass: one Neon wall of daylight `outM` (5 m) out, no painting, so nothing goes soft on a phone | Brighter colour: whiter windows and more bloom |
+| `glass.sheen` | The windows' light in the floor: a band under each pane, 0.72 see-through at the glass, gone 3.2 m in. Frames with a gradient, sharp at any size | `alpha` down: stronger |
+| `env.sun` | `toM` (-0.731, 0.407, 0.548): 24 degrees up, from the left wall and ahead of the car (8.462 h, latitude 70.85; the view frame is the world turned 89.5 degrees). Brightness 2.6, warm (255, 226, 190), exposure -0.1 | Higher: shorter stripes, less on the back wall |
+| `env.ambient` / `outdoorAmbient` | 104, 94, 86 / 112, 100, 90: the shade of a lit room, never black | Up: flatter car |
+| `lights` | One soft panel at the eye, 0.12: the flank the sun leaves is not black | Up: flatter, whiter face |
+| `floorReflectView` | 0.14: the light studio sky's panels in the floor | Up: a mirror |
+
+Measured in Play on 2026-12-09 with rays to the sun from points in the room
+(the room's parts made queryable for the test; they are not): the car's
+middle is in the sun; the floor carries the panes' light in diagonal
+stripes from the left wall across to x 4.6 m, from the back wall to about
+z 8; the back wall is lit in a wedge from its left corner, the whole height
+near the corner and up to x 1.5 m at its foot, cut by the mullions'
+shadows. The room's ceiling casts: without it the shell's roof let a line
+of light through onto the floor at x 5.2 m. Not yet seen on a phone.
+
+The painted floor look before both (DealerRoom, `GarageConfig.dealer.room`,
+a fixed eye 8.6 m from every car) was removed the same day: from that far
+the car was drawn in lower detail and lit flat.
 
 ## The case room (`CaseConfig.look`, client `CaseLook.luau`)
 

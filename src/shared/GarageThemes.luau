@@ -153,8 +153,22 @@ export type Glass = {
 	heightM: number,
 	horizonM: number,
 	horizonAt: number,
-	left: Painting,
-	back: Painting,
+	-- The desert painted outside each glass wall (the glass showroom); a
+	-- look with `glow` has none.
+	left: Painting?,
+	back: Painting?,
+	-- The sunlit showroom (2026-12-09): the back wall is solid plaster
+	-- (colours `back`) and only the left wall is glass, so the low sun
+	-- through it lays the windows' light and the mullions' shadows across
+	-- the floor and up that wall.
+	backSolid: boolean?,
+	-- Outside the glass, plain bright daylight instead of a painting: a
+	-- Neon wall this colour `outM` out (no picture to blur on a phone).
+	glow: Color3?,
+	-- The windows' light in the polished floor, drawn (no image): a warm
+	-- band under each pane from the glass's foot into the room, `alpha`
+	-- see-through at the glass and fading out over `depthM`.
+	sheen: { depthM: number, alpha: number }?,
 	-- The floor's reflection of each glass wall: how far it reaches into the
 	-- room, how see-through, and its picture (tools/concepts/reflect.swift).
 	reflect: { depthM: number, clear: number, left: string, back: string }?,
@@ -840,26 +854,104 @@ GarageThemes.base = {
 -- THE DEALERSHIP'S ROOM (2026-12-09). The owner, of the dealership's car:
 -- "looks very low quality and pixelated with horrible lighting. just like
 -- you fixed the customization workshop do the same for the dealership car
--- display". The garage was fixed by shutting its doors and letting the sun
--- in from overhead (the indoor looks, above); the dealership gets the same:
--- Detail Bay's white studio and its light, the sun nearly straight down
--- (the roof and the bonnet lit, the flanks falling off, a hard shadow under
--- the car, all turning with it), the walls washed white, the epoxy floor.
--- No depth of field: on a phone the blur drew coarse blocks behind the car
--- (the case room's "pixelated box", TUNING.md "The case room" `dof`). Not
--- one of the garage's looks (not in `order`): GarageView forces it while
--- the dealership is open (GarageThemes.DEALER). The glass showroom it
--- replaces stays in `themes` as `showroom`, unused.
+-- display". That first took Detail Bay's white studio (`dealerBay`, the
+-- garage's indoor fix: the sun from overhead, no depth of field). Then, of
+-- it: "i didnt mean change the backdrop", and with concept D of round
+-- three (dealer3_D_garage: tall sunlit windows on the left, a warm plaster
+-- wall behind the car with the windows' light on it, a dark glossy floor):
+-- "i want something like this. HD good lighting". So the dealership is the
+-- showroom again, lit as that concept: glass on the left wall only, the
+-- back wall solid, plain daylight outside (no painting to go soft on a
+-- phone), and a low morning sun through the glass from ahead of the car
+-- and out of the picture's left. It lights the side of the car the eye
+-- sees, and lays the panes' light and the mullions' shadows across the
+-- floor and up the back wall's left two thirds. No depth of field (on a
+-- phone the blur drew coarse blocks), and the eye is the garage's. Not one
+-- of the garage's looks (not in `order`): GarageView forces it while the
+-- dealership is open (GarageThemes.DEALER). The dusk glass showroom stays
+-- in `themes` as `showroom`, unused but for its painting in Dealer.luau.
 do
-	local t = table.clone(GarageThemes.themes.detailBay)
-	t.name = "Dealer Bay"
-	t.blurb = "The dealership: the detailing studio's white room and light"
-	local env = table.clone(t.env)
-	env.dof = nil
-	t.env = env
-	GarageThemes.themes.dealerBay = t
+	local glassRoom = GarageThemes.themes.showroom
+	-- Found by a sweep of the hour and the latitude for the nearest to
+	-- `toM` (UI_SYSTEM.md "The garage's sun"; the view frame is the world
+	-- turned 89.5 degrees): 1.00000. 24 degrees up; from the left wall
+	-- 0.73 across for 0.55 toward the front, so a ray in by a pane near the
+	-- back corner meets the back wall, and one by the pane at z 4.6 meets
+	-- the car.
+	local SUN = { toM = Vector3.new(-0.731, 0.407, 0.548), clockTime = 8.462, latitude = 70.85 }
+	GarageThemes.themes.sunShowroom = {
+		name = "Sun Showroom",
+		blurb = "The dealership: tall windows, the morning sun on a plaster wall",
+		kind = "showroom",
+		yawDeg = glassRoom.yawDeg,
+		wallMaterial = Enum.Material.Plaster,
+		floorMaterial = Enum.Material.SmoothPlastic,
+		colors = {
+			-- Concept D: a near black polished floor, warm plaster walls, a
+			-- dark ceiling and frames, a charcoal disc ringed in pale gold.
+			floor = Color3.fromRGB(44, 40, 40),
+			back = Color3.fromRGB(226, 212, 192),
+			wall = Color3.fromRGB(214, 200, 180),
+			ceiling = Color3.fromRGB(64, 54, 48),
+			steel = Color3.fromRGB(38, 34, 32),
+			glass = Color3.fromRGB(255, 244, 226),
+			ring = Color3.fromRGB(88, 84, 86),
+			gold = Color3.fromRGB(214, 184, 128),
+			plate = Color3.fromRGB(62, 58, 60),
+			foot = Color3.fromRGB(22, 21, 23),
+			shade = Color3.fromRGB(26, 26, 28),
+			bulb = Color3.fromRGB(255, 204, 140),
+			lamp = Color3.fromRGB(255, 240, 222),
+			cord = Color3.fromRGB(18, 18, 20),
+			sand = Color3.fromRGB(226, 200, 160),
+			sky = Color3.fromRGB(255, 236, 206),
+		},
+		glass = {
+			wallM = 0.14,
+			-- Concept D's panes are tall and narrow: five along the 15 m wall
+			-- read as a showroom's, its mullions thick enough to draw their
+			-- shadows.
+			paneM = 2.6,
+			mullionM = 0.16,
+			sillM = 0.12,
+			headM = 0.45,
+			-- Over the car's light: the ray to the car's middle comes in at
+			-- 4.4 m.
+			transomM = 4.95,
+			clear = 0.9,
+			outM = 5,
+			heightM = 24,
+			horizonM = 1.5,
+			horizonAt = 0.44,
+			backSolid = true,
+			glow = Color3.fromRGB(255, 238, 212),
+			sheen = { depthM = 3.2, alpha = 0.72 },
+			inlay = { inM = 0.16, lineM = 0.035 },
+		},
+		pendants = {},
+		bakedGlowView = 0,
+		-- Polished: the light studio sky's panels as a sheen.
+		floorReflectView = 0.14,
+		floorReflect = 0,
+		-- A faint soft panel at the eye, so the flank the sun leaves is not
+		-- black (sundown's at 0.2 flattened a white car's face).
+		lights = {
+			{ type = "SurfaceLight", positionM = Vector3.new(5.0, 3.4, 5.6), brightness = 0.12, rangeM = 12, angleDeg = 80, color = Color3.fromRGB(255, 246, 236), sizeM = 3 },
+		},
+		env = {
+			sky = "light",
+			-- Warm and fairly high: concept D's shade is a lit room's, never
+			-- black.
+			ambient = Color3.fromRGB(104, 94, 86),
+			outdoorAmbient = Color3.fromRGB(112, 100, 90),
+			bloom = { intensity = 0.45, size = 24, threshold = 1.3 },
+			grade = { brightness = 0, contrast = 0.12, saturation = 0.04, tint = Color3.fromRGB(255, 247, 238) },
+			atmosphere = { density = 0, haze = 0 },
+			sun = { toM = SUN.toM, clockTime = SUN.clockTime, latitude = SUN.latitude, brightness = 2.6, color = Color3.fromRGB(255, 226, 190), exposure = -0.1 },
+		},
+	}
 end
-GarageThemes.DEALER = "dealerBay"
+GarageThemes.DEALER = "sunShowroom"
 ;(GarageThemes.themes :: any).detailBay = nil
 ;(GarageThemes.themes :: any).bayLights = nil
 

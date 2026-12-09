@@ -31,8 +31,18 @@ return function(t: T)
 		t.ok(GarageThemes.themes[id] ~= nil, `{id} in order is a look`)
 	end
 	for id in GarageThemes.themes do
-		-- The dealership's showroom is forced while it is open, not chosen.
-		t.ok(listed[id] == true or id == "showroom", `{id} is in the cycle order`)
+		-- The dealership's room is forced while it is open, not chosen (the
+		-- dusk glass showroom before it stays, unused).
+		t.ok(listed[id] == true or id == GarageThemes.DEALER or id == "showroom", `{id} is in the cycle order`)
+	end
+	do
+		local d = GarageThemes.themes[GarageThemes.DEALER]
+		t.ok(d ~= nil and d.kind == "showroom", "the dealership's room is a showroom")
+		local gl = if d then d.glass else nil
+		t.ok(gl ~= nil and gl.backSolid == true and gl.glow ~= nil, "the dealership: glass on the left, a solid back wall, daylight outside")
+		local sun = if d then d.env.sun else nil
+		t.ok(sun ~= nil and sun.toM.Unit.Y > 0.2 and sun.toM.Unit.Y < 0.6 and sun.toM.X < 0, "the dealership's sun is low, through the left glass")
+		t.ok(d ~= nil and d.env.dof == nil, "the dealership: no depth of field")
 	end
 	for _, id in { "detailBay", "bayLights", "sundown", "tungsten", "studio", "serviceBay" } do
 		t.ok(GarageThemes.themes[id] == nil, `{id} is no longer a look`)

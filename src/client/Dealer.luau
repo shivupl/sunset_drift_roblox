@@ -182,7 +182,8 @@ local function drawWindow(into: Frame)
 	picture:SetAttribute("Shows", key)
 	-- The desert behind (the showroom's back painting).
 	local glassCfg = GarageThemes.themes.showroom.glass
-	local tile = if glassCfg then glassCfg.back.tiles[2] else nil
+	local backPainting = if glassCfg then glassCfg.back else nil
+	local tile = if backPainting then backPainting.tiles[2] else nil
 	if tile then
 		local back = Make.image(picture, "Desert", tile)
 		back.Size = UDim2.fromScale(1, 1)
