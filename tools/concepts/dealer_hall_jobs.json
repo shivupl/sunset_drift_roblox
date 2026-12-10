@@ -1,0 +1,109 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "resolution": "1K",
+  "aspect_ratio": "21:9",
+  "style": ""
+ },
+ "jobs": [
+  {
+   "name": "A_back",
+   "what": "A: the glass back wall on a desert morning",
+   "prompt": "THE BACK WALL. Floor to ceiling glass across the whole width: a grid of tall equal panes in slim dark charcoal steel mullions, one horizontal transom about a fifth of the way down from the top, a thin dark sill along the bottom edge. Outside, a bright warm late morning, softly overexposed: tall date palms, pale desert sand and low pale sandstone buildings far off, slightly out of focus; the sun itself not in view. The glass spotless with a faint warm reflection. ",
+   "refs": [
+    "assets/generated/ui/dealer_room/hall/concept_A.png"
+   ],
+   "out": "assets/generated/ui/dealer_room/hall/A_back.png",
+   "aspect_ratio": "21:9",
+   "style": "Output: one photographic texture for a 3D game: a single interior wall of the luxury car showroom in image 1, seen perfectly STRAIGHT ON, flat and square to the camera like an architectural elevation: no perspective, no vanishing lines, no floor, no ceiling, no side walls, no corners, no cars, no people, no text, no letters, no numbers, no logos, no brand names, no signs. The wall fills the whole frame edge to edge, top to bottom; it is a TALL double height wall, about 5 m high and 13 m wide, so a door would reach only two fifths of the way up and furniture stays low along the bottom. Use EXACTLY image 1's materials, colours, frames and light. Photoreal, crisp, high detail, sharp focus everywhere, no blur, no vignette, no lens flare, no haze. A slim dark skirting along the very bottom edge."
+  },
+  {
+   "name": "A_left",
+   "what": "A: the cream plaster left wall, golden sun patches, the wheel sideboard",
+   "prompt": "THE LEFT WALL, at right angles to the glass: smooth warm cream plaster, matte, a subtle trowel texture. Along its foot a long low walnut sideboard with three polished alloy wheels on slim black stands; a tall potted olive tree in a dark planter at the far right end. Warm sun from the glass to the RIGHT lays tall soft golden patches of light on the plaster, the shapes of tall panes, strongest at the right, fading out by the middle; the left part in soft warm shade.",
+   "refs": [
+    "assets/generated/ui/dealer_room/hall/concept_A.png"
+   ],
+   "out": "assets/generated/ui/dealer_room/hall/A_left.png",
+   "aspect_ratio": "21:9",
+   "style": "Output: one photographic texture for a 3D game: a single interior wall of the luxury car showroom in image 1, seen perfectly STRAIGHT ON, flat and square to the camera like an architectural elevation: no perspective, no vanishing lines, no floor, no ceiling, no side walls, no corners, no cars, no people, no text, no letters, no numbers, no logos, no brand names, no signs. The wall fills the whole frame edge to edge, top to bottom; it is a TALL double height wall, about 5 m high and 13 m wide, so a door would reach only two fifths of the way up and furniture stays low along the bottom. Use EXACTLY image 1's materials, colours, frames and light. Photoreal, crisp, high detail, sharp focus everywhere, no blur, no vignette, no lens flare, no haze. A slim dark skirting along the very bottom edge."
+  },
+  {
+   "name": "B_back",
+   "what": "B: plaster and lit walnut slats below, a band of clerestory windows above",
+   "prompt": "THE BACK WALL. The lower three fifths smooth warm cream plaster with, across the middle third of the width, a wide recessed panel of vertical warm walnut slats edged top and bottom by warm backlit LED lines; the two outer thirds plain plaster lit warm. The top two fifths one continuous band of tall clerestory windows in slim dark charcoal steel across the whole width, bright warm sky and the feathery tops of date palms through them.",
+   "refs": [
+    "assets/generated/ui/dealer_room/hall/concept_B.png"
+   ],
+   "out": "assets/generated/ui/dealer_room/hall/B_back.png",
+   "aspect_ratio": "21:9",
+   "style": "Output: one photographic texture for a 3D game: a single interior wall of the luxury car showroom in image 1, seen perfectly STRAIGHT ON, flat and square to the camera like an architectural elevation: no perspective, no vanishing lines, no floor, no ceiling, no side walls, no corners, no cars, no people, no text, no letters, no numbers, no logos, no brand names, no signs. The wall fills the whole frame edge to edge, top to bottom; it is a TALL double height wall, about 5 m high and 13 m wide, so a door would reach only two fifths of the way up and furniture stays low along the bottom. Use EXACTLY image 1's materials, colours, frames and light. Photoreal, crisp, high detail, sharp focus everywhere, no blur, no vignette, no lens flare, no haze. A slim dark skirting along the very bottom edge."
+  },
+  {
+   "name": "B_left",
+   "what": "B: tall floor to ceiling windows on golden low sun",
+   "prompt": "THE LEFT WALL. Floor to ceiling glass across the whole width: a grid of tall equal panes in slim dark charcoal steel mullions, one horizontal transom about a fifth of the way down from the top, a thin dark sill along the bottom edge. Six tall bays. Outside, golden low morning sun, softly overexposed to cream and pale gold, the soft out of focus shapes of date palms and pale desert sand low down; the sun itself not in view. ",
+   "refs": [
+    "assets/generated/ui/dealer_room/hall/concept_B.png"
+   ],
+   "out": "assets/generated/ui/dealer_room/hall/B_left.png",
+   "aspect_ratio": "21:9",
+   "style": "Output: one photographic texture for a 3D game: a single interior wall of the luxury car showroom in image 1, seen perfectly STRAIGHT ON, flat and square to the camera like an architectural elevation: no perspective, no vanishing lines, no floor, no ceiling, no side walls, no corners, no cars, no people, no text, no letters, no numbers, no logos, no brand names, no signs. The wall fills the whole frame edge to edge, top to bottom; it is a TALL double height wall, about 5 m high and 13 m wide, so a door would reach only two fifths of the way up and furniture stays low along the bottom. Use EXACTLY image 1's materials, colours, frames and light. Photoreal, crisp, high detail, sharp focus everywhere, no blur, no vignette, no lens flare, no haze. A slim dark skirting along the very bottom edge."
+  },
+  {
+   "name": "C_back",
+   "what": "C: the glass back wall at sunset",
+   "prompt": "THE BACK WALL. Floor to ceiling glass across the whole width: a grid of tall equal panes in slim dark charcoal steel mullions, one horizontal transom about a fifth of the way down from the top, a thin dark sill along the bottom edge. Outside, a desert sunset: a deep orange to rose sky, the sun low and soft near the horizon right of centre, silhouettes of date palms and a distant low city skyline along the bottom third. The glass spotless with a faint reflection. ",
+   "refs": [
+    "assets/generated/ui/dealer_room/hall/concept_C.png"
+   ],
+   "out": "assets/generated/ui/dealer_room/hall/C_back.png",
+   "aspect_ratio": "21:9",
+   "style": "Output: one photographic texture for a 3D game: a single interior wall of the luxury car showroom in image 1, seen perfectly STRAIGHT ON, flat and square to the camera like an architectural elevation: no perspective, no vanishing lines, no floor, no ceiling, no side walls, no corners, no cars, no people, no text, no letters, no numbers, no logos, no brand names, no signs. The wall fills the whole frame edge to edge, top to bottom; it is a TALL double height wall, about 5 m high and 13 m wide, so a door would reach only two fifths of the way up and furniture stays low along the bottom. Use EXACTLY image 1's materials, colours, frames and light. Photoreal, crisp, high detail, sharp focus everywhere, no blur, no vignette, no lens flare, no haze. A slim dark skirting along the very bottom edge."
+  },
+  {
+   "name": "C_left",
+   "what": "C: the plaster left wall glowing in the sunset, the wheel sideboard",
+   "prompt": "THE LEFT WALL, at right angles to the glass: smooth warm cream plaster, matte, a subtle trowel texture. Along its foot a long low walnut sideboard with three polished alloy wheels on slim black stands; a tall potted olive tree in a dark planter at the far right end. The sunset's warm orange light from the glass to the RIGHT washes the plaster orange-gold, brightest at the right, deepening to warm amber shade at the left.",
+   "refs": [
+    "assets/generated/ui/dealer_room/hall/concept_C.png"
+   ],
+   "out": "assets/generated/ui/dealer_room/hall/C_left.png",
+   "aspect_ratio": "21:9",
+   "style": "Output: one photographic texture for a 3D game: a single interior wall of the luxury car showroom in image 1, seen perfectly STRAIGHT ON, flat and square to the camera like an architectural elevation: no perspective, no vanishing lines, no floor, no ceiling, no side walls, no corners, no cars, no people, no text, no letters, no numbers, no logos, no brand names, no signs. The wall fills the whole frame edge to edge, top to bottom; it is a TALL double height wall, about 5 m high and 13 m wide, so a door would reach only two fifths of the way up and furniture stays low along the bottom. Use EXACTLY image 1's materials, colours, frames and light. Photoreal, crisp, high detail, sharp focus everywhere, no blur, no vignette, no lens flare, no haze. A slim dark skirting along the very bottom edge."
+  },
+  {
+   "name": "A_side",
+   "what": "A: the plain plaster side wall, a soft patch of the glass's sun at its left",
+   "prompt": "THE RIGHT SIDE WALL, at right angles to the back wall: plain smooth warm cream plaster, matte, a subtle trowel texture, nothing on it. Soft golden sunlight from the glass to the LEFT lays two or three tall soft patches of light near the left edge, fading out by a third of the way across; the rest in soft warm shade.",
+   "refs": [
+    "assets/generated/ui/dealer_room/hall/concept_A.png"
+   ],
+   "out": "assets/generated/ui/dealer_room/hall/A_side.png",
+   "aspect_ratio": "21:9",
+   "style": "Output: one photographic texture for a 3D game: a single interior wall of the luxury car showroom in image 1, seen perfectly STRAIGHT ON, flat and square to the camera like an architectural elevation: no perspective, no vanishing lines, no floor, no ceiling, no side walls, no corners, no cars, no people, no text, no letters, no numbers, no logos, no brand names, no signs. The wall fills the whole frame edge to edge, top to bottom; it is a TALL double height wall, about 5 m high and 13 m wide, so a door would reach only two fifths of the way up and furniture stays low along the bottom. Use EXACTLY image 1's materials, colours, frames and light. Photoreal, crisp, high detail, sharp focus everywhere, no blur, no vignette, no lens flare, no haze. A slim dark skirting along the very bottom edge."
+  },
+  {
+   "name": "B_side",
+   "what": "B: the plain plaster side wall, lit by the tall windows opposite",
+   "prompt": "THE RIGHT SIDE WALL, at right angles to the back wall: plain smooth warm cream plaster, matte, a subtle trowel texture, nothing on it. Golden low sun from tall windows opposite lays long slanting soft patches of light across it, the shapes of tall panes with soft shadow bars between them, warm and bright.",
+   "refs": [
+    "assets/generated/ui/dealer_room/hall/concept_B.png"
+   ],
+   "out": "assets/generated/ui/dealer_room/hall/B_side.png",
+   "aspect_ratio": "21:9",
+   "style": "Output: one photographic texture for a 3D game: a single interior wall of the luxury car showroom in image 1, seen perfectly STRAIGHT ON, flat and square to the camera like an architectural elevation: no perspective, no vanishing lines, no floor, no ceiling, no side walls, no corners, no cars, no people, no text, no letters, no numbers, no logos, no brand names, no signs. The wall fills the whole frame edge to edge, top to bottom; it is a TALL double height wall, about 5 m high and 13 m wide, so a door would reach only two fifths of the way up and furniture stays low along the bottom. Use EXACTLY image 1's materials, colours, frames and light. Photoreal, crisp, high detail, sharp focus everywhere, no blur, no vignette, no lens flare, no haze. A slim dark skirting along the very bottom edge."
+  },
+  {
+   "name": "C_side",
+   "what": "C: the plain plaster side wall in the sunset's glow",
+   "prompt": "THE RIGHT SIDE WALL, at right angles to the back wall: plain smooth warm cream plaster, matte, a subtle trowel texture, nothing on it. The sunset's warm orange light from the glass to the LEFT washes it orange-gold at the left, deepening to warm amber shade at the right.",
+   "refs": [
+    "assets/generated/ui/dealer_room/hall/concept_C.png"
+   ],
+   "out": "assets/generated/ui/dealer_room/hall/C_side.png",
+   "aspect_ratio": "21:9",
+   "style": "Output: one photographic texture for a 3D game: a single interior wall of the luxury car showroom in image 1, seen perfectly STRAIGHT ON, flat and square to the camera like an architectural elevation: no perspective, no vanishing lines, no floor, no ceiling, no side walls, no corners, no cars, no people, no text, no letters, no numbers, no logos, no brand names, no signs. The wall fills the whole frame edge to edge, top to bottom; it is a TALL double height wall, about 5 m high and 13 m wide, so a door would reach only two fifths of the way up and furniture stays low along the bottom. Use EXACTLY image 1's materials, colours, frames and light. Photoreal, crisp, high detail, sharp focus everywhere, no blur, no vignette, no lens flare, no haze. A slim dark skirting along the very bottom edge."
+  }
+ ]
+}

@@ -221,7 +221,12 @@ export type Hall = {
 	-- The ceiling's LED strips: lines front to back at `xs`, and a cove line
 	-- `coveInM` in from each of the three walls; `widthM` wide, in a dark
 	-- `housing` twice as wide.
-	strips: { xs: { number }, widthM: number, coveInM: number, color: Color3, housing: Color3 },
+	strips: { xs: { number }, widthM: number, coveInM: number, color: Color3, housing: Color3 }?,
+	-- Or a tall room's roof (2026-12-10, concept D's): the ceiling laid
+	-- unlit in the theme's `ceiling` colour, steel beams front to back at
+	-- `xs` (`widthM` wide, `depthM` deep) and a deeper header beam
+	-- (`headerM`) along the top of each of the three walls.
+	beams: { xs: { number }, widthM: number, depthM: number, headerM: number, color: Color3 }?,
 	inlay: { inM: number, lineM: number }?,
 }
 
@@ -1164,12 +1169,124 @@ do
 		backReflect = "rbxassetid://78211045035687",
 	})
 end
-GarageThemes.DEALER = "gtaGarage"
+-- THE TALL ROOMS (2026-12-10). The owner, of the three GTA garages: "yes
+-- detail and quality wise these look great but i liked the high roof and
+-- windows in the back from the last concenpts. try to use that and those
+-- colors from before with this quality". So concept D's room (a high roof
+-- under dark steel beams, glass in slim charcoal frames, warm cream
+-- plaster, golden sun, a near black polished floor) built as the GTA
+-- garage is: every wall a generated picture laid unlit. Three rooms from
+-- three generated concepts (tools/concepts/make_dealer_hall_jobs.py:
+-- concept_A, B, C, then each one's back, left and side walls straight on,
+-- 1584 x 672, cut in two tiles). The ceiling is 5.45 m: the top of the
+-- view meets the back wall 5.7 to 7.5 m up (measured in Play with the
+-- starter car, left to right), so a band of roof and beams shows over the
+-- glass as in the concept (the screen's top 10 to 48 px), and a picture
+-- 5.48 m tall is 12.92 m wide, the whole back wall (12.93 m). The car is
+-- lit as in the GTA garage, warmer.
+do
+	local r = GarageThemes.room
+	local CEILING = 5.45
+	local H = CEILING - r.floorY
+	local px = Vector2.new(792, 672)
+	local function wall(a: string, b: string): Painting
+		return { widthM = H * px.X * 2 / px.Y, cols = 2, rows = 1, tilePx = px, tiles = { "rbxassetid://" .. a, "rbxassetid://" .. b } }
+	end
+	local gta = GarageThemes.themes.gtaGarage
+	local function room(o: {
+		name: string,
+		blurb: string,
+		back: Painting,
+		left: Painting,
+		side: Painting,
+		reflect: { left: string, back: string, side: string },
+		fill: { top: Color3, mid: Color3, foot: Color3 },
+		ceiling: Color3,
+		sun: Color3,
+		ambient: Color3,
+	}): Theme
+		local t = table.clone(gta)
+		t.name, t.blurb = o.name, o.blurb
+		t.colors = {
+			-- Near black and warm, as concept D's polished floor.
+			floor = Color3.fromRGB(34, 32, 30),
+			wall = o.fill.mid,
+			ceiling = o.ceiling,
+			ring = Color3.fromRGB(70, 64, 58),
+			gold = Color3.fromRGB(214, 178, 120),
+			plate = Color3.fromRGB(40, 38, 36),
+			foot = Color3.fromRGB(20, 19, 18),
+		}
+		t.hall = {
+			ceilingM = CEILING,
+			-- Hidden behind the pictures but at a wall's ends: the plaster's
+			-- shade, sampled from the left walls' plain parts. No light line.
+			fill = { top = o.fill.top, mid = o.fill.mid, foot = o.fill.foot, midAt = 0.55, line = o.fill.mid, lineAt = 0.5, lineM = 0 },
+			left = { picture = o.left, fromM = (r.frontZ - r.backZ) - o.left.widthM },
+			-- (Centred on the wall, which it all but fills.)
+			back = { picture = o.back, fromM = math.max(0, (r.splitX + 0.27 - r.leftX - o.back.widthM) / 2) },
+			side = { picture = o.side, fromM = 0 },
+			-- The GTA garage's concrete, tinted near black.
+			floor = { image = "rbxassetid://101330558002291", tint = Color3.fromRGB(66, 62, 58) },
+			-- Deeper and stronger on the dark floor, as the concepts' glass
+			-- lies in theirs.
+			reflect = { depthM = 3.4, clear = 0.45, left = o.reflect.left, back = o.reflect.back, side = o.reflect.side },
+			beams = { xs = { -3.4, 0, 3.4 }, widthM = 0.22, depthM = 0.4, headerM = 0.5, color = Color3.fromRGB(30, 28, 27) },
+			inlay = { inM = 0.16, lineM = 0.035 },
+		}
+		local env = table.clone(gta.env)
+		env.ambient, env.outdoorAmbient = o.ambient, o.ambient
+		local sun = table.clone(assert(env.sun))
+		sun.color = o.sun
+		env.sun = sun
+		t.env = env
+		return t
+	end
+	local plaster = { top = Color3.fromRGB(150, 125, 95), mid = Color3.fromRGB(175, 150, 118), foot = Color3.fromRGB(130, 112, 92) }
+	GarageThemes.themes.hallMorning = room({
+		name = "Tall room, morning glass",
+		blurb = "The dealership: glass behind the car on a desert morning, a plaster wall with a wheel sideboard",
+		back = wall("95466977371040", "114097220495899"),
+		left = wall("133474873946048", "101712771116404"),
+		side = wall("124931799423780", "85172835873981"),
+		reflect = { back = "rbxassetid://103885419314430", left = "rbxassetid://104453094023577", side = "rbxassetid://134427644466745" },
+		fill = plaster,
+		ceiling = Color3.fromRGB(96, 90, 84),
+		sun = Color3.fromRGB(255, 242, 222),
+		ambient = Color3.fromRGB(100, 95, 90),
+	})
+	GarageThemes.themes.hallGallery = room({
+		name = "Tall room, gallery",
+		blurb = "The dealership: a lit walnut panel behind the car under high windows, tall windows on the left",
+		back = wall("113591610830305", "111613938967614"),
+		left = wall("114279984738525", "95265258954800"),
+		side = wall("106113572844242", "75717554587783"),
+		reflect = { back = "rbxassetid://97373304744819", left = "rbxassetid://89806475562304", side = "rbxassetid://90380156679702" },
+		fill = plaster,
+		ceiling = Color3.fromRGB(120, 108, 94),
+		sun = Color3.fromRGB(255, 238, 214),
+		ambient = Color3.fromRGB(102, 95, 88),
+	})
+	GarageThemes.themes.hallSunset = room({
+		name = "Tall room, sunset glass",
+		blurb = "The dealership: glass behind the car at sunset, the room warm amber",
+		back = wall("106656466403784", "75615486087419"),
+		left = wall("77880128157232", "112593824005534"),
+		side = wall("134770857998723", "124315962451505"),
+		reflect = { back = "rbxassetid://137230767319592", left = "rbxassetid://73342714079881", side = "rbxassetid://94144292294289" },
+		fill = { top = Color3.fromRGB(110, 75, 45), mid = Color3.fromRGB(150, 110, 72), foot = Color3.fromRGB(120, 88, 60) },
+		ceiling = Color3.fromRGB(70, 54, 44),
+		sun = Color3.fromRGB(255, 214, 172),
+		ambient = Color3.fromRGB(104, 88, 78),
+	})
+end
+GarageThemes.DEALER = "hallMorning"
 -- The dealership's rooms the ROOM chip walks, and the LocalPlayer attribute
 -- that names the one in use (unset: DEALER). Once the owner picks, the
--- pick becomes DEALER and the chip and the rest go.
+-- pick becomes DEALER and the chip and the rest go. The tall rooms first;
+-- the GTA garages after them, kept while the owner compares.
 GarageThemes.DEALER_ATTRIBUTE = "DealerRoom"
-GarageThemes.DEALER_ROOMS = { "gtaGarage", "gtaWindows", "gtaView" }
+GarageThemes.DEALER_ROOMS = { "hallMorning", "hallGallery", "hallSunset", "gtaGarage", "gtaWindows", "gtaView" }
 function GarageThemes.dealer(id: any): string
 	if type(id) == "string" and table.find(GarageThemes.DEALER_ROOMS, id) then
 		return id

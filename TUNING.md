@@ -1522,7 +1522,52 @@ whatever was rolled (the card and the drop stay true).
 
 ## The dealership's room (`GarageThemes.DEALER`, 2026-12-10)
 
-The dealership's car stands in a GTA style garage: `gtaGarage` (kind
+### The tall rooms (the default since round two, 2026-12-10)
+
+The owner, of the three GTA garages below: "yes detail and quality wise these
+look great but i liked the high roof and windows in the back from the last
+concenpts. try to use that and those colors from before with this quality".
+So concept D's room (a high roof under dark steel beams, glass in slim
+charcoal frames, warm cream plaster, golden light, a near black polished
+floor) built as the GTA garage is, every wall a generated picture laid unlit.
+Three rooms, now first on the ROOM chip (1/6 to 3/6; the GTA garages are
+4/6 to 6/6), `hallMorning` the default (`DEALER`):
+
+- `hallMorning`: glass behind the car on a desert morning (palms, pale sandstone
+  houses), a plaster left wall with the glass's sun on it, a walnut sideboard
+  of three wheels on stands and an olive tree.
+- `hallGallery`: a lit walnut slat panel behind the car under a band of high
+  windows, tall windows on the left, the side wall striped by their sun.
+- `hallSunset`: glass behind the car at a desert sunset (palms, a far skyline),
+  the plaster glowing orange, wheels on stands and the sideboard.
+
+Pictures: `tools/concepts/make_dealer_hall_jobs.py`, round 1 three room
+concepts (`concept_A` to `C`, from concept D and the GTA back wall), round 2
+each concept's back, left and side wall straight on (1584 x 672, used whole,
+cut in two 792 x 672 tiles), 12 images, 1K, $0.48;
+`assets/generated/ui/dealer_room/hall/`. Reflections as below.
+
+| Field | What it does | Which way |
+|---|---|---|
+| `hall.ceilingM` | 5.45 m (`CEILING` in the block). The top of the view meets the back wall 5.7 to 7.5 m up (Play, starter car, screen left to right), so the roof and its beams show as a band 10 to 48 px tall over the glass; a picture 5.48 m tall is 12.92 m wide, the whole back wall (12.93 m) | Lower: more roof in view, but a back picture narrower than its wall (its ends then show the plain fill) |
+| `hall.beams` | In place of the strips: the ceiling laid unlit in the room's `ceiling` colour (morning 96 / 90 / 84, gallery 120 / 108 / 94, sunset 70 / 54 / 44), three steel beams front to back at x -3.4, 0, 3.4 (0.22 m wide, 0.4 m deep) and a 0.5 m header along each wall's top, 30 / 28 / 27 | |
+| `hall.back` | Centred on the wall, which it all but fills | |
+| `hall.left` / `side` | 12.92 m wide, the left ending at the back corner, the side from the back corner | |
+| `hall.floor` | The GTA concrete tinted 66 / 62 / 58: near black | Tint up: a lighter floor |
+| `hall.reflect` | 3.4 m into the room, 0.45 see-through: the glass's light lies in the dark floor as in the concepts | |
+| `hall.fill` | Plaster shades sampled from the left walls (sunset warmer), no light line; seen only at a wall's ends | |
+| `env` | The GTA garage's light, warmer: sun 255 / 242 / 222 (gallery 255 / 238 / 214, sunset 255 / 214 / 172), ambient 100 / 95 / 90 (gallery 102 / 95 / 88, sunset 104 / 88 / 78) | |
+
+A ROOM chip switch now re-applies the new room's light while the view is
+open (`GarageInterior.force`); before, the GTA rooms shared one light, so it
+never showed. Measured in Play (emulated phone, 750 x 381): all ten pictures
+of each room load (one fresh tile took a second visit), one room at a time,
+the ambient follows each switch (sunset 104 / 88 / 78), the chip walks 1/6 to
+6/6 and back. Not seen.
+
+### The GTA garages
+
+The dealership's car stood in a GTA style garage: `gtaGarage` (kind
 `showroom` with a `hall`, `GarageInterior.buildHall`), with two window
 versions beside it while the owner chooses, `gtaWindows` and `gtaView`,
 walked by the dealership's ROOM chip (under LAYOUT; the LocalPlayer

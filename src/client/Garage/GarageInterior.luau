@@ -54,6 +54,8 @@ type ViewHidden = { transparency: number, castShadow: boolean, guis: { [SurfaceG
 local viewHidden: { [BasePart]: ViewHidden } = {}
 -- GarageView's: repaint the interior's painted-on light (bakedScale changed).
 local rebake: () -> () = function() end
+-- The view's lights remade (GarageView's, set by `start`).
+local relightView: () -> () = function() end
 type SunSaved = { clockTime: number, latitude: number, brightness: number, color: Color3, exposure: number }
 type EnvSaved = { ambient: Color3, outdoor: Color3, sky: { [string]: any }?, bloom: { [string]: number }?, atmosphere: { density: number, haze: number }?, sun: SunSaved?, softness: number }
 local envSaved: EnvSaved? = nil
@@ -1043,7 +1045,28 @@ local function buildHall(f: Folder, t: GarageThemes.Theme, h: GarageThemes.Hall)
 	-- a dark housing.
 	local ceiling = slab(f, "ThemeCeiling", Vector3.new(r.leftX, ceilY, r.backZ), Vector3.new(backX1, ceilY + 0.02, r.frontZ), c.ceiling)
 	ceiling.CastShadow = false
-	local st = h.strips
+	-- A tall room's roof: the ceiling as its colour, unlit (lit, it was
+	-- whatever the ambient made of it), steel beams under it.
+	local bm = h.beams
+	if bm then
+		local cf = Instance.new("Frame")
+		cf.BorderSizePixel = 0
+		cf.BackgroundColor3 = c.ceiling
+		cf.Size = UDim2.fromScale(1, 1)
+		cf.Parent = unlitGui(ceiling, Enum.NormalId.Bottom, Vector2.new(64, 64))
+		local function beam(lo: Vector3, hi: Vector3)
+			local b = slab(f, "CeilingBeam", lo, hi, bm.color, Enum.Material.Metal)
+			b.CastShadow = false
+		end
+		for _, x in bm.xs do
+			beam(Vector3.new(x - bm.widthM / 2, ceilY - bm.depthM, r.backZ), Vector3.new(x + bm.widthM / 2, ceilY, r.frontZ))
+		end
+		local hd = bm.headerM
+		beam(Vector3.new(r.leftX, ceilY - hd, r.backZ + 0.06), Vector3.new(backX1, ceilY, r.backZ + 0.06 + bm.widthM))
+		beam(Vector3.new(r.leftX + 0.06, ceilY - hd, r.backZ), Vector3.new(r.leftX + 0.06 + bm.widthM, ceilY, r.frontZ))
+		beam(Vector3.new(sideX - 0.06 - bm.widthM, ceilY - hd, r.backZ), Vector3.new(sideX - 0.06, ceilY, r.frontZ))
+	end
+	local st = h.strips or { xs = {}, widthM = 0, coveInM = 0, color = c.ceiling, housing = c.ceiling }
 	local function strip(a: Vector3, b: Vector3)
 		-- (a and b: the strip's two ends on the ceiling.)
 		local alongX = math.abs(b.X - a.X) > math.abs(b.Z - a.Z)
@@ -1052,14 +1075,17 @@ local function buildHall(f: Folder, t: GarageThemes.Theme, h: GarageThemes.Hall)
 		slab(f, "StripHousing", lo - wide * st.widthM - Vector3.new(0, 0.012, 0), hi + wide * st.widthM, st.housing)
 		slab(f, "Strip", lo - wide * (st.widthM / 2) - Vector3.new(0, 0.026, 0), hi + wide * (st.widthM / 2) - Vector3.new(0, 0.012, 0), st.color, Enum.Material.Neon)
 	end
-	local inM = st.coveInM
-	local y = ceilY
-	for _, x in st.xs do
-		strip(Vector3.new(x, y, r.backZ + inM * 2), Vector3.new(x, y, r.frontZ - 0.3))
+	local hs = h.strips
+	if hs then
+		local inM = hs.coveInM
+		local y = ceilY
+		for _, x in hs.xs do
+			strip(Vector3.new(x, y, r.backZ + inM * 2), Vector3.new(x, y, r.frontZ - 0.3))
+		end
+		strip(Vector3.new(r.leftX + inM, y, r.backZ + inM), Vector3.new(sideX - inM, y, r.backZ + inM))
+		strip(Vector3.new(r.leftX + inM, y, r.backZ + inM * 2), Vector3.new(r.leftX + inM, y, r.frontZ - 0.3))
+		strip(Vector3.new(sideX - inM, y, r.backZ + inM * 2), Vector3.new(sideX - inM, y, r.frontZ - 0.3))
 	end
-	strip(Vector3.new(r.leftX + inM, y, r.backZ + inM), Vector3.new(sideX - inM, y, r.backZ + inM))
-	strip(Vector3.new(r.leftX + inM, y, r.backZ + inM * 2), Vector3.new(r.leftX + inM, y, r.frontZ - 0.3))
-	strip(Vector3.new(sideX - inM, y, r.backZ + inM * 2), Vector3.new(sideX - inM, y, r.frontZ - 0.3))
 
 	-- A wall from `a` to `b` (its ends on the floor, left to right as seen
 	-- from the room, `face` toward the room): the plain shade with its light
@@ -1677,6 +1703,13 @@ function GarageInterior.force(id: string?)
 	if want ~= themeId then
 		themeId = want
 		build()
+		-- The dealership's ROOM chip switches with the view open: the new
+		-- room's light too (each tall room's sun and ambient differ).
+		if viewOpen then
+			applyEnv()
+			relightView()
+			rebake()
+		end
 	end
 end
 
@@ -1808,6 +1841,7 @@ end
 -- view is open regrade it; `relight` remakes the view's lights.
 function GarageInterior.start(relight: () -> (), repaint: () -> ())
 	rebake = repaint
+	relightView = relight
 	local player = Players.LocalPlayer
 	-- Load the studio skies now, so they are ready by the time the view
 	-- opens; a sky whose images do not load is never swapped in.
