@@ -9,8 +9,21 @@
 --   inside   J: the same showroom with OUTSIDE and INSIDE, the cabin seen
 --            from the driver's seat
 --   list     the menu's list (Menu/Cars), paintings on the painted road
+--   lot      the dealership dressed as the other menus (2026-12-10: "make
+--            sure it matches a) the cars needs etc with game context and b)
+--            the other UIs for the other pages. add a buy rent and test
+--            drive option"): the store's panel on the right with BUY, RENT
+--            and TEST DRIVE, BACK bottom left, the cars along the foot
+--            (UI/Screens/DealerLot). The first, so what an unset attribute
+--            draws.
 -- The LocalPlayer attribute DealerLook names the one in use; the LAYOUT chip
 -- on each walks to the next, while the owner chooses.
+--
+-- RENT and TEST DRIVE (server Rentals, ShopConfig.rent / testDrive) are the
+-- lot's: renting is behind the confirm sheet as BUY is, a test drive is
+-- free and starts at once. Either closes the view and puts you in the car.
+-- When a test drive's time is up the server takes the car back and the
+-- showroom opens on it again.
 --
 -- The showroom is the garage's view opened as the dealership (GarageView's
 -- "dealer" mode): the same turntable, the same drag to turn the car and the
@@ -53,15 +66,18 @@ local Make = require(UI:WaitForChild("Make"))
 local Modal = require(UI:WaitForChild("Components"):WaitForChild("Modal"))
 local Toast = require(UI:WaitForChild("Components"):WaitForChild("Toast"))
 local Screen = require(UI:WaitForChild("Screens"):WaitForChild("Dealer"))
+local LotScreen = require(UI:WaitForChild("Screens"):WaitForChild("DealerLot"))
+local Borrowed = require(Client:WaitForChild("Borrowed"))
+local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
 
 local Dealer = {}
 
-export type Look = "floor" | "inside" | "list"
+export type Look = "lot" | "floor" | "inside" | "list"
 -- The LocalPlayer attribute that names the look, and the looks in the
 -- LAYOUT chip's order. The showroom's floor first: it is the owner's newest
 -- pick; the list is what there was before.
 Dealer.ATTRIBUTE = "DealerLook"
-Dealer.LOOKS = { "floor", "inside", "list" } :: { Look }
+Dealer.LOOKS = { "lot", "floor", "inside", "list" } :: { Look }
 
 -- The garage's own: the attribute the HUD and the pop-outs stand down for,
 -- and the layer its panel draws on.
@@ -74,6 +90,7 @@ local MESSAGES: { [string]: string } = {
 	unavailable = "The dealer is unavailable right now. Nothing was charged",
 	busy = "One moment, then try again",
 	unknown = "That car is not for sale",
+	again = "Try another car, or this one again soon",
 }
 -- The picture window (J): the car on the turntable again, small, seen the
 -- other way (the cabin while you stand outside, the outside while you sit
@@ -99,7 +116,7 @@ local WINDOW = {
 local player = Players.LocalPlayer
 local remotes: Folder? = nil
 local gui: ScreenGui? = nil
-local view: Screen.View? = nil
+local view: { scale: number, paint: () -> (), destroy: () -> () }? = nil
 local toast: Toast.Show? = nil
 local sheet: Modal.Sheet? = nil
 local selected = ""
@@ -116,7 +133,10 @@ local LAYOUT_REST = 0.4
 
 function Dealer.look(): Look
 	local raw = player:GetAttribute(Dealer.ATTRIBUTE)
-	local look: Look = if raw == "inside" then "inside" elseif raw == "list" then "list" else "floor"
+	local look: Look = if raw == "inside" then "inside"
+		elseif raw == "list" then "list"
+		elseif raw == "floor" then "floor"
+		else "lot"
 	return look
 end
 
@@ -135,8 +155,8 @@ local function cashNow(): number
 end
 
 -- The cars for sale, in the menu's order.
-local function forSale(): { Screen.Car }
-	local out: { Screen.Car } = {}
+local function forSale(): { LotScreen.Car }
+	local out: { LotScreen.Car } = {}
 	for _, c in SpawnMenu.cars() do
 		if not owned(c.id) then
 			local tuning = c.entry.tuning
@@ -146,6 +166,10 @@ local function forSale(): { Screen.Car }
 				name = c.entry.displayName,
 				drive = DriftStyles.layoutOf({ drivetrain = (tuning and tuning.drivetrain) or {} }),
 				price = priceOf(c.id),
+				rent = Shop.rentPrice(Shop.carPrice(c.id), player:GetAttribute("PassVip") == true),
+				-- What the car is in this game: the big four-by-fours (the
+				-- natl cars) by their weight, the rest saloons.
+				body = if c.entry.rig.massKg >= 2000 then "SUV" else "SEDAN",
 				image = if art then art.image else nil,
 			})
 		end
@@ -315,6 +339,146 @@ local function buy()
 	sh.update(cashNow(), false)
 end
 
+-- When each car may be test driven again (os.clock): from the server's
+-- answer, or from a test drive's end.
+local againAt: { [string]: number } = {}
+
+local function status(id: string): LotScreen.Status
+	local wait = (againAt[id] or 0) - os.clock()
+	return { rentLeft = Borrowed.rentLeft(id), againIn = if wait > 0 then wait else nil }
+end
+
+local function nameOf(id: string): string
+	for _, c in SpawnMenu.cars() do
+		if c.id == id then
+			return c.entry.displayName
+		end
+	end
+	return ""
+end
+
+local function shopAction(): RemoteFunction?
+	local r = remotes
+	local action = if r then r:FindFirstChild("ShopAction") else nil
+	if action and action:IsA("RemoteFunction") then
+		return action
+	end
+	local say = toast
+	if say then
+		say(MESSAGES.unavailable, "error")
+	end
+	return nil
+end
+
+-- Out of the showroom and into `id` (bought, rented or on a test drive).
+local function driveAway(id: string)
+	after = { menu = false, drive = id }
+	GarageView.leave()
+end
+
+-- RENT: behind the confirm sheet, as BUY is; done, into the car. Rented
+-- already, the same buys more time and stays.
+local function rent()
+	if working or sheet then
+		return
+	end
+	local g, v = gui, view
+	local id = selected
+	if not g or not v or id == "" or owned(id) then
+		return
+	end
+	local action = shopAction()
+	if not action then
+		return
+	end
+	local more = Borrowed.rentLeft(id) ~= nil
+	GarageSounds.play("tap")
+	local sh: Modal.Sheet
+	sh = Modal.buy(g, v.scale, {
+		title = if more then `RENT {ShopConfig.rent.minutes} MIN MORE` else `RENT FOR {ShopConfig.rent.minutes} MIN`,
+		name = nameOf(id),
+		price = Shop.rentPrice(Shop.carPrice(id), player:GetAttribute("PassVip") == true),
+	}, closeSheet, function()
+		if working then
+			return
+		end
+		working = true
+		sh.update(cashNow(), true)
+		local ok, reply = pcall(function()
+			return action:InvokeServer("rentCar", id)
+		end)
+		working = false
+		local st = if ok and type(reply) == "table" then reply.status else "unavailable"
+		closeSheet()
+		if st == "done" then
+			GarageSounds.play("buy")
+			if more then
+				local cur = view
+				if cur then
+					cur.paint()
+				end
+			else
+				driveAway(id)
+			end
+		else
+			GarageSounds.play("error")
+			local say = toast
+			if say then
+				say(MESSAGES[st] or MESSAGES.unavailable, "error")
+			end
+		end
+	end)
+	sheet = sh
+	sh.update(cashNow(), false)
+end
+
+-- TEST DRIVE: free, at once.
+local function testDrive()
+	if working or sheet then
+		return
+	end
+	local id = selected
+	if id == "" or owned(id) then
+		return
+	end
+	local action = shopAction()
+	if not action then
+		return
+	end
+	working = true
+	local ok, reply = pcall(function()
+		return action:InvokeServer("testDrive", id)
+	end)
+	working = false
+	local st = if ok and type(reply) == "table" then reply.status else "unavailable"
+	if st == "done" then
+		GarageSounds.play("buy")
+		driveAway(id)
+		return
+	end
+	if st == "again" and type(reply) == "table" and type(reply.wait) == "number" then
+		againAt[id] = os.clock() + reply.wait
+	end
+	GarageSounds.play("error")
+	local say = toast
+	if say then
+		say(MESSAGES[st] or MESSAGES.unavailable, "error")
+	end
+	local v = view
+	if v then
+		v.paint()
+	end
+end
+
+-- DRIVE: a rented car, straight into it.
+local function drive()
+	if working or sheet or selected == "" or not Borrowed.rentLeft(selected) then
+		return
+	end
+	GarageSounds.play("tap")
+	driveAway(selected)
+end
+
 local function build()
 	local g = gui
 	if not g then
@@ -327,6 +491,7 @@ local function build()
 	end
 	local look: Look = Dealer.look()
 	local screenLook: Screen.Look = if look == "inside" then "inside" else "floor"
+	local framing = if look == "lot" then "lot" else screenLook
 	local cars = forSale()
 	local found = false
 	for _, c in cars do
@@ -337,19 +502,84 @@ local function build()
 		GarageView.setCar(selected)
 	end
 	GarageView.setPanelOpen(true)
-	GarageView.setPanelOffset(GarageConfig.dealer.offset[screenLook], true)
-	GarageView.setPanelLift(GarageConfig.dealer.lift[screenLook])
+	GarageView.setPanelOffset(GarageConfig.dealer.offset[framing], true)
+	GarageView.setPanelLift(GarageConfig.dealer.lift[framing])
 	if screenLook ~= "inside" and GarageView.inCabin() then
 		-- F has no way back out of the cabin.
 		GarageView.setCabin(false)
+	end
+	local touch = UserInputService.TouchEnabled or player:GetAttribute("ForceTouch") == true
+	local function pick(id: string)
+		if working or sheet or id == selected then
+			return
+		end
+		GarageSounds.play("tap")
+		selected = id
+		GarageView.setCar(id)
+		local cur = view
+		if cur then
+			cur.paint()
+		end
+	end
+	local function back()
+		if working or sheet then
+			return
+		end
+		GarageSounds.play("tap")
+		after = { menu = true, drive = nil }
+		GarageView.leave()
+	end
+	local function layout()
+		if working or sheet or os.clock() - builtAt < LAYOUT_REST then
+			return
+		end
+		local at = table.find(Dealer.LOOKS, Dealer.look()) or 1
+		player:SetAttribute(Dealer.ATTRIBUTE, Dealer.LOOKS[at % #Dealer.LOOKS + 1])
+	end
+	local function nextRoom(): string
+		if not working and not sheet then
+			local rooms = GarageThemes.DEALER_ROOMS
+			local at = table.find(rooms, GarageThemes.dealer(player:GetAttribute(GarageThemes.DEALER_ATTRIBUTE))) or 1
+			player:SetAttribute(GarageThemes.DEALER_ATTRIBUTE, rooms[at % #rooms + 1])
+			GarageSounds.play("tap")
+			GarageView.refreshDealerRoom()
+		end
+		return roomWord()
+	end
+	if look == "lot" then
+		local lot = LotScreen.build(g, {
+			lookWord = lookWord(look),
+			roomWord = roomWord(),
+			touch = touch,
+			rowLeft = TopBar.rowLeft(),
+			cars = cars,
+			picked = function()
+				return selected
+			end,
+			cash = cashNow,
+			status = status,
+			rentMinutes = ShopConfig.rent.minutes,
+			pick = pick,
+			buy = buy,
+			rent = rent,
+			testDrive = testDrive,
+			drive = drive,
+			back = back,
+			layout = layout,
+			room = nextRoom,
+		})
+		view = lot
+		builtAt = os.clock()
+		toast = Toast.new(g, lot.scale, 8)
+		return
 	end
 	local v: Screen.View
 	v = Screen.build(g, {
 		look = screenLook,
 		lookWord = lookWord(look),
-		touch = UserInputService.TouchEnabled or player:GetAttribute("ForceTouch") == true,
+		touch = touch,
 		rowLeft = TopBar.rowLeft(),
-		cars = cars,
+		cars = cars :: any,
 		picked = function()
 			return selected
 		end,
@@ -357,42 +587,12 @@ local function build()
 		cabin = function()
 			return GarageView.hasCabin(), GarageView.inCabin()
 		end,
-		pick = function(id: string)
-			if working or sheet or id == selected then
-				return
-			end
-			GarageSounds.play("tap")
-			selected = id
-			GarageView.setCar(id)
-			v.paint()
-		end,
+		pick = pick,
 		buy = buy,
-		back = function()
-			if working or sheet then
-				return
-			end
-			GarageSounds.play("tap")
-			after = { menu = true, drive = nil }
-			GarageView.leave()
-		end,
-		layout = function()
-			if working or sheet or os.clock() - builtAt < LAYOUT_REST then
-				return
-			end
-			local at = table.find(Dealer.LOOKS, Dealer.look()) or 1
-			player:SetAttribute(Dealer.ATTRIBUTE, Dealer.LOOKS[at % #Dealer.LOOKS + 1])
-		end,
+		back = back,
+		layout = layout,
 		roomWord = roomWord(),
-		room = function(): string
-			if not working and not sheet then
-				local rooms = GarageThemes.DEALER_ROOMS
-				local at = table.find(rooms, GarageThemes.dealer(player:GetAttribute(GarageThemes.DEALER_ATTRIBUTE))) or 1
-				player:SetAttribute(GarageThemes.DEALER_ATTRIBUTE, rooms[at % #rooms + 1])
-				GarageSounds.play("tap")
-				GarageView.refreshDealerRoom()
-			end
-			return roomWord()
-		end,
+		room = nextRoom,
 		setCabin = function(on: boolean)
 			if working or sheet then
 				return
@@ -515,6 +715,29 @@ function Dealer.start(folder: Folder)
 			end
 		end)
 	end
+	-- A rental bought, run out or extended: the clocks and the buttons.
+	player:GetAttributeChangedSignal("Rentals"):Connect(function()
+		local v = view
+		if v then
+			v.paint()
+		end
+	end)
+	-- A test drive's time is up and the server took the car back: the
+	-- showroom opens on it again (as GTA's do), and that car waits its turn
+	-- before another drive.
+	player:GetAttributeChangedSignal("TestDriveBack"):Connect(function()
+		local raw = player:GetAttribute("TestDriveBack")
+		local id = if type(raw) == "string" then string.match(raw, "^([%w_]+):") else nil
+		if not id then
+			return
+		end
+		againAt[id] = os.clock() + ShopConfig.testDrive.again
+		task.delay(0.6, function()
+			if not gui and not owned(id) then
+				Dealer.open(id)
+			end
+		end)
+	end)
 	-- A car bought elsewhere leaves the strip.
 	player:GetAttributeChangedSignal("Cars"):Connect(function()
 		if gui and not after.drive then

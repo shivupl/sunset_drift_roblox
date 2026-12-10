@@ -45,6 +45,30 @@ ShopConfig.cars = {
 -- price above, like any car. Order: as the welcome shows them.
 ShopConfig.starters = { "kamri07", "sonatta", "akord" }
 
+-- Renting and test drives at the dealership (the owner, 2026-12-10: "add a
+-- buy rent and test drive option"). A rental is the car to drive, as if
+-- owned, for `minutes` of real time from the moment it is paid (it runs on
+-- while you are away, so a rental is never held over); renting it again
+-- before then adds the minutes on. It costs `share` of the car's price,
+-- rounded to `round`, never under `least`, with the VIP's discount. The
+-- builder's guesses for the owner to set: 5 % for half an hour is the
+-- Batrol for 12,500, about 45 minutes of the guide's earning rate
+-- (16,000 an hour), a Kamri SE for 1,750. Raise `share` if renting the top
+-- car beats saving for it; lower `minutes` to make it a taste.
+ShopConfig.rent = {
+	share = 0.05,
+	minutes = 30,
+	round = 250,
+	least = 1_000,
+}
+-- A test drive: free, the car for `seconds`, then it is taken back and the
+-- dealership opens on it again (as GTA's do). The same car may be tried
+-- again `again` seconds after its last drive ended (others at once).
+ShopConfig.testDrive = {
+	seconds = 120,
+	again = 300,
+}
+
 -- A car the catalog gains before it is priced here.
 ShopConfig.newCarPrice = 50_000
 

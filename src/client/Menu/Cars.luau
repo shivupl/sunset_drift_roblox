@@ -40,6 +40,7 @@ local Make = require(UI:WaitForChild("Make"))
 local Motion = require(UI:WaitForChild("Motion"))
 local Loc = require(UI:WaitForChild("Loc"))
 local Art = require(Client:WaitForChild("CarPicker"):WaitForChild("Art"))
+local Borrowed = require(Client:WaitForChild("Borrowed"))
 local Looks = Client:WaitForChild("Garage"):WaitForChild("Looks")
 local Types = require(Looks:WaitForChild("Types"))
 local Parts = require(Looks:WaitForChild("Parts"))
@@ -102,6 +103,12 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 		local csv = tostring(player:GetAttribute("Cars") or "")
 		return Shop.ownsCar(string.split(csv, ","), id)
 	end
+	-- Yours to drive: owned, or rented from the dealership while its time
+	-- lasts (server Rentals; 2026-12-10). A rented car is on MY CARS and
+	-- says RENTED where an owned one says OWNED.
+	local function mine(id: string): boolean
+		return owned(id) or Borrowed.rentLeft(id) ~= nil
+	end
 
 	local function priceOf(id: string): number
 		return Shop.price(Shop.carPrice(id), player:GetAttribute("PassVip") == true)
@@ -149,7 +156,7 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 	local function inScope(): { Car }
 		local out: { Car } = {}
 		for _, c in list() do
-			if owned(c.id) == (scope == "mine") then
+			if mine(c.id) == (scope == "mine") then
 				table.insert(out, c)
 			end
 		end
@@ -158,7 +165,7 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 
 	local function anyForSale(): boolean
 		for _, c in list() do
-			if not owned(c.id) then
+			if not mine(c.id) then
 				return true
 			end
 		end
@@ -182,7 +189,7 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 		query = ""
 		local cur = shell.hooks.current()
 		local first = inScope()[1]
-		selected = if to == "mine" and cur and owned(cur) then cur elseif first then first.id else ""
+		selected = if to == "mine" and cur and mine(cur) then cur elseif first then first.id else ""
 		shell.relayout()
 	end
 
@@ -307,7 +314,7 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 			end
 			local inUse = e.key == shell.hooks.current()
 			local c = find(e.key)
-			if not owned(e.key) then
+			if not mine(e.key) then
 				return {
 					chosen = e.key == selected,
 					disabled = false,
@@ -320,8 +327,8 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 			return {
 				chosen = e.key == selected,
 				disabled = false,
-				word = if inUse then "IN USE" else "✓ OWNED",
-				kind = if inUse then "note" else "owned",
+				word = if inUse then "IN USE" elseif not owned(e.key) then "RENTED" else "✓ OWNED",
+				kind = if inUse or not owned(e.key) then "note" else "owned",
 				starred = favs[e.key] == true,
 			}
 		end,
@@ -339,7 +346,7 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 			local c = picked()
 			local busy = shell.hooks.busy()
 			local now = c ~= nil and c.id == shell.hooks.current()
-			if c and not owned(c.id) then
+			if c and not mine(c.id) then
 				return { name = c.name, rare = false, note = c.drive, action = "buy", price = priceOf(c.id) }
 			end
 			return {
@@ -355,7 +362,7 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 			if not c then
 				return
 			end
-			if not owned(c.id) then
+			if not mine(c.id) then
 				local r = remotes
 				local action = if r then r:FindFirstChild("ShopAction") else nil
 				if not action or not action:IsA("RemoteFunction") then
@@ -427,10 +434,14 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 		-- not owned shows its price there instead: UI/Screens/Cars).
 		info = function(): string?
 			local c = picked()
-			if not c or not owned(c.id) then
+			if not c or not mine(c.id) then
 				return nil
 			end
-			return if c.id == shell.hooks.current() then "IN USE" else "✓ OWNED"
+			if c.id == shell.hooks.current() then
+				return "IN USE"
+			end
+			local left = Borrowed.rentLeft(c.id)
+			return if not owned(c.id) and left then `RENTED {Borrowed.clock(left)}` else "✓ OWNED"
 		end,
 		stage = function(frame: Frame, touch: boolean): Page.Stage
 			-- The screen's room for the car: as wide as a car stands, its
@@ -494,17 +505,17 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 			local cur = shell.hooks.current()
 			if cur then
 				selected = cur
-			elseif selected == "" or not owned(selected) then
+			elseif selected == "" or not mine(selected) then
 				local first = inScope()[1]
 				selected = if first then first.id else ""
 			end
 		end,
 	}
-	for _, name in { "Cars", "PassVip", "Cash" } do
+	for _, name in { "Cars", "PassVip", "Cash", "Rentals" } do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			if shell.showing() == "cars" then
 				-- A car bought leaves the dealership's list for MY CARS'.
-				if name == "Cars" then
+				if name == "Cars" or name == "Rentals" then
 					shell.fill()
 				end
 				shell.refresh()

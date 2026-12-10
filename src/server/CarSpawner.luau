@@ -417,6 +417,16 @@ function CarSpawner.letGo(player: Player, token: number?, expire: boolean?): str
 	return "released"
 end
 
+-- A borrowed car's time is up (Rentals): the car is taken away, from under
+-- its driver if need be, and `backId` (a car the player owns) is set as
+-- theirs again, unbuilt, so they stand on foot where it was.
+function CarSpawner.takeBack(player: Player, backId: string?)
+	despawn(player)
+	if backId then
+		player:SetAttribute(VehicleRig.CAR_ID_ATTRIBUTE, backId)
+	end
+end
+
 -- The spawn menu's request: replace this player's car with catalog car
 -- carId and put them in it. Everything from the client is checked: an id
 -- the catalog does not have, a request while one is still building, or one

@@ -501,8 +501,11 @@ GarageConfig.reveal = {
 --             driver's view does the same: CameraRig); the car goes on
 --             turning, so the showroom passes the windscreen
 GarageConfig.dealer = {
-	offset = { floor = -0.16, inside = -0.2 },
-	lift = { floor = 0.02, inside = 0.07 },
+	-- `lot` (2026-12-10, UI/Screens/DealerLot): the panel takes the right
+	-- third and the cars' strip the foot, so the car stands left of the
+	-- middle and lifted over the strip. The builder's guess; not yet seen.
+	offset = { lot = -0.17, floor = -0.16, inside = -0.2 },
+	lift = { lot = 0.06, floor = 0.02, inside = 0.07 },
 	cabin = { pitchDeg = -3, fovDeg = 74, clearGlass = 0.6 },
 }
 

@@ -30,6 +30,48 @@ function Shop.price(base: number, vip: boolean): number
 	return math.floor(base * (1 - ShopConfig.vip.discount) / 100) * 100
 end
 
+-- What renting a car of this cash price costs (ShopConfig.rent): its share,
+-- rounded, never under the least, the VIP's discount on top. 0 for a free car.
+function Shop.rentPrice(base: number, vip: boolean): number
+	if base <= 0 then
+		return 0
+	end
+	local r = ShopConfig.rent
+	local price = math.max(math.floor(base * r.share / r.round + 0.5) * r.round, r.least)
+	if vip then
+		price = math.max(math.floor(price * (1 - ShopConfig.vip.discount) / 50) * 50, 50)
+	end
+	return price
+end
+
+-- The rentals as the server publishes them (the player attribute Rentals):
+-- "carId:until" pairs, `until` in os.time seconds, comma separated.
+function Shop.rentalsText(rentals: { [string]: number }): string
+	local parts = {}
+	for id, untilT in rentals do
+		table.insert(parts, `{id}:{math.floor(untilT)}`)
+	end
+	table.sort(parts)
+	return table.concat(parts, ",")
+end
+
+function Shop.rentals(text: string): { [string]: number }
+	local out: { [string]: number } = {}
+	for _, pair in string.split(text, ",") do
+		local id, t = string.match(pair, "^([%w_]+):(%d+)$")
+		if id and t then
+			out[id] = tonumber(t) :: number
+		end
+	end
+	return out
+end
+
+-- Whether `carId` is rented at `now` (os.time seconds).
+function Shop.rented(rentals: { [string]: number }, carId: string, now: number): boolean
+	local t = rentals[carId]
+	return t ~= nil and now < t
+end
+
 -- Grants a Robux purchase's items on a profile once per purchase id.
 -- Mutates `p` (cosmetics, receipts) and returns "granted", or "duplicate"
 -- with `p` unchanged. An item owned already is left as it is (the purchase

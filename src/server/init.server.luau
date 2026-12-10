@@ -15,6 +15,7 @@ local GarageService = require(script.GarageService)
 local ShopService = require(script.ShopService)
 local CaseService = require(script.CaseService)
 local Economy = require(script.Economy)
+local Rentals = require(script.Rentals)
 
 print("[Hajwala] server boot")
 local config = ConfigLoader.current()
@@ -43,6 +44,8 @@ CosmeticsService.start(remotes)
 ShopService.start(remotes)
 CaseService.start(remotes)
 CarSpawner.canDrive = Economy.ownsCar
+-- Owned, rented or on a test drive (the dealership, 2026-12-10).
+Rentals.start()
 ScoreService.start(config, remotes)
 CarSpawner.start(config, road, remotes)
 CarControls.start(remotes)

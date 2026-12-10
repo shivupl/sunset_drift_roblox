@@ -45,6 +45,35 @@ return function(t: T)
 	t.eq(Shop.price(10000, true), 8500, "vip: 15 % off")
 	t.eq(Shop.price(0, true), 0, "vip: free stays free")
 
+	-- Renting (the owner, 2026-12-10: "add a buy rent and test drive
+	-- option"): a share of the car's price, rounded, never under the least,
+	-- the VIP's discount on top; the starters and free cars are never rented.
+	local r = ShopConfig.rent
+	t.ok(r.share > 0 and r.share < 0.5, "rent: a small share of the price")
+	t.ok(r.minutes > 0, "rent: for some minutes")
+	t.eq(Shop.rentPrice(250000, false), math.max(math.floor(250000 * r.share / r.round + 0.5) * r.round, r.least), "rent: the Batrol's share, rounded")
+	t.ok(Shop.rentPrice(250000, true) < Shop.rentPrice(250000, false), "rent: the VIP pays less")
+	t.ok(Shop.rentPrice(1000, false) >= r.least, "rent: never under the least")
+	t.eq(Shop.rentPrice(0, false), 0, "rent: a free car is not rented")
+	for id, price in ShopConfig.cars do
+		if price > 0 then
+			t.ok(Shop.rentPrice(price, false) < price, `rent: {id} rents for less than it costs`)
+		end
+	end
+	t.ok(ShopConfig.testDrive.seconds > 0 and ShopConfig.testDrive.seconds <= 300, "test drive: a few minutes at most")
+	t.ok(ShopConfig.testDrive.again >= 0, "test drive: a wait before the same car again")
+	-- The rentals' attribute: "id:until" pairs, read back the same; a pair
+	-- past its time is not a rental; junk is skipped.
+	local text = Shop.rentalsText({ batrol = 1000, tahu = 2000 })
+	local back = Shop.rentals(text)
+	t.eq(back.batrol, 1000, "rentals: read back")
+	t.eq(back.tahu, 2000, "rentals: both")
+	t.eq(next(Shop.rentals("")), nil, "rentals: none")
+	t.eq(next(Shop.rentals("x,:5,tahu:soon")), nil, "rentals: junk skipped")
+	t.ok(Shop.rented(back, "batrol", 999), "rentals: rented before its time")
+	t.ok(not Shop.rented(back, "batrol", 1000), "rentals: over at its time")
+	t.ok(not Shop.rented(back, "lekzas", 0), "rentals: a car not rented")
+
 	-- Cash is never sold (the owner, 2026-11-11: "Direct items and passes").
 	t.eq((ShopConfig :: any).cashPacks, nil, "no cash packs")
 	for key, pass in ShopConfig.passes do

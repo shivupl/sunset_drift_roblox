@@ -2173,6 +2173,38 @@ pane, of a card).
   and the + is where the picked one opens. DEALERSHIP has no Arabic yet (a
   native speaker's to give). The top row's button that opens the menu still
   says GARAGE: the owner's to rename if MY CARS should be its word too.
+- **The dealership dressed as the other menus, with BUY, RENT and TEST
+  DRIVE** (the owner, 2026-12-10: "work on the UI for the dealership - make
+  sure it matches a) the cars needs etc with game context and b) the other
+  UIs for the other pages. add a buy rent and test drive option"). A fourth
+  look, `lot` (`UI/Screens/DealerLot.luau`), first on the LAYOUT chip and
+  what an unset `DealerLook` draws; `floor`, `inside` and `list` stay behind
+  it until the owner picks. The car stands on the showroom's platform as
+  before (`GarageConfig.dealer.offset.lot` -0.17, `lift.lot` 0.06: left of
+  the panel, over the strip; a guess, not seen).
+  - **Top:** DEALERSHIP bare in the top row beside Roblox's buttons (the
+    daily case's), the cash in the corner; LAYOUT and ROOM under the name.
+  - **Panel:** the store's dusk panel (`Panel`) at the right: the car's
+    name; chips for what it is in this game, its drive (which sets its drift
+    modes) and SEDAN or SUV (by its weight: the four-by-fours are 2,200 kg
+    and up); its price in gold with NEED 12,500 MORE in red when the cash is
+    short (a reason, not a blurb); at its foot RENT 12,500 (light) and TEST
+    DRIVE (dark) side by side over BUY 250,000, the one orange action, all
+    raised and round as MY CARS' are. Rented, the chip RENTED 24:10 joins
+    the drive's, and the pair read DRIVE and +30 MIN 12,500. A car tried in
+    the last five minutes reads AGAIN IN 4:36, off.
+  - **Foot:** BACK at the bottom left (`Chrome.back`, the light block), the
+    cars for sale along the foot right of it (MY CARS' cards; a rented one
+    says RENTED).
+  - **Actions:** BUY and RENT behind the confirm sheet; TEST DRIVE at once.
+    Each closes the view and seats you in the car. At a test drive's end the
+    server takes the car back and the showroom opens on it again (attribute
+    `TestDriveBack`). TUNING.md "Shop" for the prices and times; server
+    `Rentals`, client `Borrowed` (the clocks, against the server's time).
+  - **Checked** in Play in code, no capture: the screen built at 750 x 323
+    (Studio's PC view: panel 248 x 218 clear of the strip, BACK level with
+    the strip's foot). Not seen on the phone emulator or at 724 x 354; MY
+    CARS' RENTED state not opened.
 - **The dealership as a showroom** (the owner, 2026-11-13, of ten concepts,
   with `dealer_F_turntable` and `dealer_J_inside` attached: "ok implement
   these 2 ontop of current dealership options"). The + card now opens a

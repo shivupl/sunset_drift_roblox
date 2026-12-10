@@ -18,6 +18,8 @@
 --     profile while the pass is seen.
 --   * Cars for cash: ShopAction ("buyCar", carId), the price from Shop
 --     (VIP's discount applied), in one durable write.
+--   * Renting a car and test driving it at the dealership: ("rentCar",
+--     carId) and ("testDrive", carId), answered by Rentals.
 --   * The featured set for cash: ("buySet", setId), only while it is the
 --     week's set (Store.setFeatured), for the parts not owned yet at
 --     Store.setPrice, in one durable write. (A drop alone is bought through
@@ -37,7 +39,8 @@
 --     for analytics (Analytics), rate-limited; it changes nothing.
 --
 -- ShopAction replies { status }: done | owned | cash | unavailable | busy |
--- unknown | notinstock (a set that is not the week's).
+-- unknown | notinstock (a set that is not the week's) | again (a test drive
+-- of the same car too soon; `wait` says how many seconds).
 local Players = game:GetService("Players")
 local MarketplaceService = game:GetService("MarketplaceService")
 local PolicyService = game:GetService("PolicyService")
@@ -54,8 +57,9 @@ local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
 local Economy = require(script.Parent.Economy)
 local Remotes = require(script.Parent.Remotes)
 local Analytics = require(script.Parent.Analytics)
+local Rentals = require(script.Parent.Rentals)
 
-type Reply = { status: string }
+type Reply = { status: string, wait: number? }
 
 local ShopService = {}
 
@@ -279,6 +283,10 @@ local function action(player: Player, what: any, a: any, b: any): Reply
 	local ok, reply = pcall(function(): Reply
 		if what == "buyCar" then
 			return buyCar(player, a)
+		elseif what == "rentCar" then
+			return Rentals.rent(player, a)
+		elseif what == "testDrive" then
+			return Rentals.testDrive(player, a)
 		elseif what == "buySet" then
 			return buySet(player, a)
 		elseif what == "wish" then

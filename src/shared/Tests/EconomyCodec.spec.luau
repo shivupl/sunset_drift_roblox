@@ -278,5 +278,23 @@ return function(t: T)
 	local sj = codec.readProfile({ starter = 7, rolled = "yes" })
 	t.eq(sj.starter, nil, "starter: junk reads as none")
 	t.eq(sj.rolled, false, "roll: junk reads as not rolled")
+	-- Rentals (2026-12-10): a car rented until a time (os.time). Read back
+	-- as stored; junk dropped; a stale write never shortens one (the later
+	-- of the two times is kept), and one the session no longer has stays.
+	local r0 = codec.fresh()
+	t.eq(next(r0.rentals), nil, "rentals: a fresh profile rents nothing")
+	local rj = codec.readProfile({ rentals = { batrol = 5000, tahu = "soon", [7] = 3, lekzas = -1 } })
+	t.eq(rj.rentals.batrol, 5000, "rentals: read back")
+	t.eq(rj.rentals.tahu, nil, "rentals: a junk time dropped")
+	t.eq(rj.rentals.lekzas, nil, "rentals: a time before 0 dropped")
+	fake.data[KEY] = { rentals = { batrol = 9000, tahu = 4000 } }
+	local rs = codec.fresh()
+	rs.rentals.batrol = 6000
+	rs.rentals.kruzer80 = 7000
+	save(fake, rs)
+	local rb = codec.readProfile(FakeDataStore.copy(fake.data[KEY]))
+	t.eq(rb.rentals.batrol, 9000, "rentals: a stale write keeps the later time")
+	t.eq(rb.rentals.tahu, 4000, "rentals: one the session lacks stays")
+	t.eq(rb.rentals.kruzer80, 7000, "rentals: the session's new one written")
 	lab:Destroy()
 end

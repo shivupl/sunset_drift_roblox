@@ -78,6 +78,9 @@ export type Profile = {
 	-- the first plate's free roll is used (PlateConfig.roll).
 	starter: string?,
 	rolled: boolean,
+	-- The dealership (2026-12-10): cars rented, each until a time (os.time
+	-- seconds; ShopConfig.rent). Ones past their time go at the next rent.
+	rentals: { [string]: number },
 }
 
 local Economy = {}
@@ -114,6 +117,7 @@ local function fresh(): Profile
 		wishlist = {},
 		starter = nil,
 		rolled = false,
+		rentals = {},
 	}
 end
 
@@ -136,6 +140,7 @@ local function publish(player: Player)
 	player:SetAttribute("Cosmetics", table.concat(p.cosmetics, ","))
 	player:SetAttribute("Looks", HttpService:JSONEncode(p.looks))
 	player:SetAttribute("Cars", table.concat(p.cars, ","))
+	player:SetAttribute("Rentals", Shop.rentalsText(p.rentals))
 	player:SetAttribute("Scrap", p.scrap)
 	player:SetAttribute("CaseStreak", p.case.streak)
 	player:SetAttribute("CaseLast", p.case.last)
@@ -248,6 +253,14 @@ local function readProfile(raw: any): Profile
 		p.starter = raw.starter
 	end
 	p.rolled = raw.rolled == true
+	-- New 2026-12-10 (renting at the dealership); an older profile has none.
+	if type(raw.rentals) == "table" then
+		for id, untilT in raw.rentals do
+			if type(id) == "string" and #id <= 64 and type(untilT) == "number" and untilT > 0 then
+				p.rentals[id] = math.floor(untilT)
+			end
+		end
+	end
 	if type(raw.pendingTxns) == "table" then
 		for _, t in raw.pendingTxns do
 			if type(t) == "table" and type(t.txn) == "string" and type(t.key) == "string" and (t.kind == "buy" or t.kind == "release") then
@@ -285,6 +298,7 @@ local function copyProfile(p: Profile): Profile
 	out.wishlist = table.clone(p.wishlist)
 	out.starter = p.starter
 	out.rolled = p.rolled
+	out.rentals = table.clone(p.rentals)
 	return out
 end
 
@@ -313,6 +327,14 @@ local function encode(p: Profile, old: any): any
 			out.starter = old.starter
 		end
 		out.rolled = out.rolled or old.rolled == true
+		-- A stale write never shortens a rental: the later time is kept.
+		if type(old.rentals) == "table" then
+			for id, untilT in old.rentals do
+				if type(id) == "string" and type(untilT) == "number" and untilT > (out.rentals[id] or 0) then
+					out.rentals[id] = untilT
+				end
+			end
+		end
 	end
 	if type(old) == "table" and type(old.cosmetics) == "table" then
 		for _, id in old.cosmetics do
@@ -637,6 +659,33 @@ end
 function Economy.ownsCar(player: Player, carId: string): boolean
 	local p = profiles[player]
 	return Shop.ownsCar(if p then p.cars else {}, carId)
+end
+
+-- Whether the player may drive a car they do not own because it is rented
+-- now (os.time).
+function Economy.renting(player: Player, carId: string): boolean
+	local p = profiles[player]
+	return p ~= nil and Shop.rented(p.rentals, carId, os.time())
+end
+
+-- Rents a car for `seconds` at `price` in one durable write: from now, or
+-- on from the end of a rental still running. Rentals past their time are
+-- dropped in the same write.
+function Economy.rentCar(player: Player, carId: string, price: number, seconds: number): PlateRegistry.Outcome
+	return Economy.transact(player, function(p: Profile): boolean
+		if p.cash < price then
+			return false
+		end
+		local now = os.time()
+		for id, untilT in p.rentals do
+			if untilT <= now then
+				p.rentals[id] = nil
+			end
+		end
+		p.cash -= price
+		p.rentals[carId] = math.max(p.rentals[carId] or 0, now) + seconds
+		return true
+	end)
 end
 
 -- Gives the player a cosmetic in memory (the VIP pass's paint, granted on

@@ -89,3 +89,6 @@ settings.smoke,TIRE SMOKE,Settings: tire smoke and flames on or off. UNREVIEWED,
 settings.lines,SPEED LINES,Settings: speed lines on or off. UNREVIEWED,,SPEED LINES,خطوط السرعة
 settings.arms,DRIVER ARMS,Settings: the driver's arms in first person on or off. UNREVIEWED,,DRIVER ARMS,يدين السائق
 settings.hud,HIDE HUD,Settings: hides the driving HUD. UNREVIEWED,,HIDE HUD,إخفاء الواجهة
+dealer.rent,RENT,The dealership's second action: the car to drive for a while for a share of its price. UNREVIEWED,,RENT,استئجار
+dealer.test,TEST DRIVE,The dealership's third action: the car to drive free for two minutes. UNREVIEWED,,TEST DRIVE,تجربة
+dealer.drive,DRIVE,In the dealership: into a car you have rented. UNREVIEWED,,DRIVE,قيادة
