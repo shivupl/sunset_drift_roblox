@@ -2623,75 +2623,30 @@ pane, of a card).
     BACK 9,8 79 x 34; a card 133 x 72. Not tried: a tap on anything, a PC,
     right to left, several cards and scrolling.
 
-  **Card backdrops and the + card, 2026-12-11 (the owner choosing).** The
-  owner: "come up with some alternate better designed backdrops for the
-  cars panels/boxes. smoething subtle/light. also the + panel make it
-  differnt and remove text. do a couple variations for each and let me
-  try". Chips in the far corner under the top row step them, CARD and
-  PLUS (`CarsCard`, `CarsPlus` on the LocalPlayer; Menu/Cars hears them and
-  builds the screen again). The looks are `CarCard`'s (`BACKS`, `PLUSES`,
-  numbers in `BACK` and `PLUS`); every backdrop keeps the name's line on the
-  pane's plain dark.
-
-  **Second round, same day.** The owner: "the card variations u made suck
-  and are too simple make them better, also the plus make some more vars
-  and also the plus icon make some more varyations. delete var 2 for plus".
-  The first round's four backdrops (glass, frost, spot, horizon: one
-  gradient or one light each) and the + card's gold disc are deleted. The
-  new backdrops are scenes of a few parts each, in a `Decor` frame over the
-  pane and under the car; a third chip, ICON (`CarsIcon`, `CarCard.ICONS`),
-  steps the + itself.
-
-  | `CarsCard` | The pane |
-  |---|---|
-  | `dusk` (unset) | As it was: orange c45c46 at the top, rose 803456 by 30%, the pane's own colour from 68% |
-  | `sunset` | A sky brightening down to a horizon 62% down (rose-violet to c45c46), dark ground under a gold hairline; half a sun (gold to orange, 58 px across on the phone) set on the horizon behind the car's far end |
-  | `stage` | A showroom: a wall a step darker than the pane over a paler floor from 60% down, a lamp's rays from the top (`Make.art.caseRays` turned over, 80% see-through) and a pool of sand-gold light under the car |
-  | `livery` | Two racing stripes down the far side leaning as the card does, a wide ember one (half see-through) and a thin gold one, ended square by the foot's plate at 68% |
-  | `window` | A picture in the card: an inset pane (3 px in, 62% of the card's height) of the dusk sky with a hairline and its own crisp foot; the car stands out over its lower edge |
-  | `hatch` | A rose wash with six fine leaning lines in the far top corner, each fainter toward the middle, ended by the foot's plate |
-
-  | `CarsPlus` | The + card (no words in any) |
-  |---|---|
-  | `plus` (unset) | The cars' pane, a sand-gold + in its middle |
-  | `ghost` | No pane: a sand-gold outline (30% see-through) and + |
-  | `gold` | The whole card the store's gold (ffcf4d to ff8b2c), as DEALERSHIP is, the + white |
-  | `slim` | `ghost` on a card 82 x 72 where the cars' are 133 x 72 |
-  | `rim` | The cars' pane in a solid sand-gold outline, as a picked card has |
-  | `dusk` | The cars' pane in the dusk wash |
-  | `glow` | `ghost` with a soft sand-gold light (87 x 69) behind the + |
-  | `key` | `gold` on the slim card |
-
-  | `CarsIcon` | The + (real px on the phone) |
-  |---|---|
-  | `bars` (unset) | Two round-ended bars, 24 across, 5 thick |
-  | `thin` | 32 across, 2 thick |
-  | `bold` | 26 across, 8 thick, square-ended |
-  | `tilt` | 26 across, 5 thick, its upright leaning 13.2 degrees as the card's sides do |
-  | `ring` | A 17 px + in a ring 39 across |
-  | `box` | A 17 px + in a rounded square's outline 36 across |
-
-  How the parts are made (CarCard):
-  - Nothing in a card can be cut to its slanted shape, so every part keeps
-    inside the sides and corners itself. The sun is clipped by a plain
-    frame that ends at the horizon.
-  - Leaning stripes are one `UIGradient` on a plain frame, turned 13.2
-    degrees (`stripes`): the slanted picture's nine-slice needs 0.6 of its
-    height across, so it cannot be a thin stripe, and a turned frame cannot
-    be clipped. A gradient holds 20 points: `hatch` has six lines of three.
-  - The foot's plate (`Foot`) is the card's own shape again, clear down to
-    68% and the pane's colour under it, so the stripes end square over the
-    name's line.
-  - A 1 px line came out 0 px high on the phone (the menu is drawn under a
-    scale); the horizon is 2 px.
-
-  Read in the phone emulator (real px): the chips 567,11, 626,11 and
-  686,11, each 53 x 33, clear of DEALERSHIP (516,76); each look's parts,
-  colours and sizes as the tables say; an old `CarsPlus = disc` falls to
-  the first look; no console errors. The test account owns one car, so only
-  a picked car's card was read. Not seen: any of them by eye (no captures),
-  a car not picked, a tap on a chip, a PC, right to left; the horizon's
-  2 px was changed after the reading.
+  **The + card, settled 2026-12-11; the cards' backdrop still open.** The
+  owner asked for other backdrops for the car cards ("subtle/light") and a
+  different + card without text. Two rounds were built in game on chips
+  (CARD, PLUS, ICON; commits 4fa2148 and fe7a022). Their verdict:
+  - The + card: "plus 4 , icon 4". No pane and no words: a sand-gold
+    outline (30% see-through) on a card about as wide as it is tall (82 x 72
+    on the phone where the cars' are 133 x 72; `CarCard.plusWidth`), the +
+    two round-ended bars, 26 px across and 5 thick, its upright leaning
+    13.2 degrees as the card's sides do (`PLUS` in CarCard). The other seven
+    cards and five icons are deleted.
+  - The backdrops: the first four (glass, frost, spot, horizon) "suck and
+    are too simple"; the five built scenes after them (sunset, stage,
+    livery, window, hatch) "sitll all suck". All nine are deleted and the
+    cards wear the dusk wash as before. The owner asked for concepts on a
+    page instead, "like a constant design": read as one treatment every
+    card wears, not a scene per card. Nothing more is built in game until
+    they pick one there.
+  - The chips and their attributes (`CarsCard`, `CarsPlus`, `CarsIcon`)
+    are gone.
+  - Lessons kept from the builds: nothing in a card can be cut to its
+    slanted shape, so a part must keep inside the sides itself; leaning
+    stripes can be one `UIGradient` turned 13.2 degrees on a plain frame
+    (the slanted picture's nine-slice needs 0.6 of its height across); a
+    1 px line under the menu's scale measured 0 px high on the phone.
 
   **MY CARS as a showroom, 2026-12-10.** After the three ribbon layouts
   below ("i didnt mean just vary what i had already") and four rounds of
@@ -4101,12 +4056,6 @@ choosing from, or bring an earlier one back:
 - `CarsLook` (the car menu): "stage" alone, the menu before the overhaul's
   (`Screens/CarsStage.luau`). MY CARS is one settled layout since 2026-12-11;
   every other value is ignored.
-- `CarsCard`, `CarsPlus`, `CarsIcon` (the car menu, the owner choosing,
-  2026-12-11): the cards' backdrop (`dusk`, `sunset`, `stage`, `livery`,
-  `window`, `hatch`), the + card (`plus`, `ghost`, `gold`, `slim`, `rim`,
-  `dusk`, `glow`, `key`) and the + itself (`bars`, `thin`, `bold`, `tilt`,
-  `ring`, `box`); the screen's CARD, PLUS and ICON chips step them. See
-  "Card backdrops and the + card".
 - In Studio:
   - `StoreDayAhead`: a number, the shelf of that many days on, to see other
     kinds of drop.
