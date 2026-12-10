@@ -441,7 +441,7 @@ local function build()
 	view = lot
 	toast = Toast.new(g, lot.scale, 8)
 	-- The car stands in the room left of the card, over the rail.
-	GarageView.setPanelOffset(lot.offset, true)
+	GarageView.setPanelOffset(lot.offset + GarageConfig.dealer.shift, true)
 	GarageView.setPanelLift(GarageConfig.dealer.lift)
 	GarageView.setFraming(GarageConfig.dealer.framing)
 end
