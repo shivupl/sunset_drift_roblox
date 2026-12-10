@@ -2484,8 +2484,8 @@ pane, of a card).
 
   | `CarsLook` | What it is | Dim / blur of the game |
   |---|---|---|
-  | unset, `corner` | **the owner's pick, 2026-12-10** ("Layout 6 narrowed down" below): the ribbon's bar, filters and cards drawn at 88% in the middle of the foot, the star bare after the car's name, DEALERSHIP orange in the far corner under the cash | 0.82 / 4 |
-  | `cornerChip`, `cornerAction`, `cornerSmall` | its variations, 2/4 to 4/4 on the chip: the star on a chip beside the drive's; the star a dark raised block before CUSTOMIZE; the first at 78% | 0.82 / 4 |
+  | unset, `corner` | **the owner's pick, 2026-12-10** ("Layout 6 narrowed down" below): the ribbon's bar, filters and cards drawn at 88% in the middle of the foot, the star a dark raised block before CUSTOMIZE, DEALERSHIP in the store's button colour in the far corner under the cash | 0.82 / 4 |
+  | `cornerAbove`, `cornerStack`, `cornerMid` | DEALERSHIP elsewhere on the far side, 2/4 to 4/4 on the chip: over DRIVE with the filters moved to the bar's near end; on top of the filters; at the room's far side halfway between the cash and the filters | 0.82 / 4 |
 
   The rows below are history: off the chip since that pick (an attribute
   naming one draws `corner`).
@@ -2531,6 +2531,42 @@ pane, of a card).
 
     Not tried: a tap on anything, a starred car, a car owned and not in use,
     a long name, several cards and scrolling, a PC, right to left.
+
+  **Option 3 and DEALERSHIP's places, 2026-12-10.** Of those four the owner:
+  "option 3. now just move it a tiny bit higher and put the back button top
+  right under rolox logo - same as in dealership page. then dealership button
+  find some different places to put it on that side. like aboce drive maybe
+  or what. also add the same color option wheel for that gradient button as
+  in the store page currently". This replaces the variations listed above
+  (`cornerChip`, `cornerAction`, `cornerSmall` and the `star` field are gone;
+  the star is always the block, the size 0.88).
+  - **Higher:** `RAISE = 10` ref px between the body and the screen's foot
+    (8 real px in the emulator: the bar's top from 175 to 167).
+  - **BACK and the name:** as `DealerLot` has them. MY CARS is plain words in
+    the top row beside Roblox's buttons (24 px on a phone, 30 on a PC) and
+    BACK is `Chrome.back` at the top left under Roblox's button (9,8 79 x 34
+    real px, the dealership's own spot). `Chrome.title` is no longer used
+    here. Both stay on the left in every language; so do DEALERSHIP's corner
+    and LAYOUT on the right.
+  - **DEALERSHIP's places** (`dealer`), measured in the emulator, 161 x 34
+    in each (on the bar it is made 1 / 0.88 larger, since the bar's scale
+    draws it smaller):
+
+    | `CarsLook` | `dealer` | Where | At (real px) |
+    |---|---|---|---|
+    | `corner` | `corner` | far corner under the cash, LAYOUT beside it | 577,14 |
+    | `cornerAbove` | `above` | over the bar's far end (over DRIVE); the filters at the bar's near end (53,132) | 533,126 |
+    | `cornerStack` | `stack` | on top of the filters, which stay over the far end | 533,91 |
+    | `cornerMid` | `mid` | the room's far side, halfway between the cash and the filters | 577,53 |
+
+    The + card stays last in the row in all four.
+  - **COLOR:** the store's chip (`Fade`, attribute `StoreFade`, nine colours)
+    in the top row left of the cash (482,-37 112 x 26; the cash starts at
+    606), beside LAYOUT where there is no top row. DRIVE THIS and DEALERSHIP
+    are `fade = true`, so they wear it; it is the same attribute the store
+    reads, so a colour picked here shows there too.
+  - Not tried: a tap on anything (BACK, COLOR, DEALERSHIP, the star), a PC,
+    right to left.
 
   **MY CARS as a showroom, 2026-12-10.** After the three ribbon layouts
   below ("i didnt mean just vary what i had already") and four rounds of

@@ -43,13 +43,13 @@ local Make = require(UI:WaitForChild("Make"))
 local Motion = require(UI:WaitForChild("Motion"))
 local Loc = require(UI:WaitForChild("Loc"))
 local Chrome = require(UI:WaitForChild("Chrome"))
+local Fade = require(UI:WaitForChild("Fade"))
 local Components = UI:WaitForChild("Components")
 local Button = require(Components:WaitForChild("Button"))
 local CarCard = require(Components:WaitForChild("CarCard"))
 local Panel = require(Components:WaitForChild("Panel"))
 local TabBar = require(Components:WaitForChild("TabBar"))
 local Client = UI.Parent
-local Hover = require(Client:WaitForChild("Hover"))
 local Types = require(Client:WaitForChild("Garage"):WaitForChild("Looks"):WaitForChild("Types"))
 local CarsStage = require(script.Parent:WaitForChild("CarsStage"))
 
@@ -131,16 +131,17 @@ export type Look = {
 	-- Where the way to the dealership stands: the + card last in the strip
 	-- alone; that and a block in the far corner under the cash; a block on
 	-- the rail's top edge; a card that stays at the rail's far end.
-	dealer: "card" | "corner" | "edge" | "pin",
+	-- Since the owner's pick of `corner`, three more on the far side: `mid`,
+	-- at the room's far side halfway between the cash and the bar; `stack`,
+	-- on the filters over the bar's far end; `above`, over the bar's far end
+	-- (over DRIVE), the filters moved to its near end.
+	dealer: "card" | "corner" | "edge" | "pin" | "mid" | "stack" | "above",
 	rail: boolean, -- the cards on a panel along the foot, the filters on its edge
 	rows: number, -- the most rows of cards in sight on that panel
 	-- The bar, the filters and the cards drawn at this share of their size,
 	-- as one piece in the middle of the foot (1: across the whole room, the
 	-- cards running off the screen's sides).
 	size: number,
-	-- Where the star stands: a chip beside the drive's; bare, after the
-	-- car's name; a dark raised block at the bar's far end, before CUSTOMIZE.
-	star: "chip" | "name" | "action",
 }
 -- The owner's pick of 2026-12-10, after the showroom's versions: "ok lets
 -- just go with layout 6, narrow it down to that. but them make some
@@ -149,14 +150,29 @@ export type Look = {
 -- star. then highlight the dealership button make it a little bigger and
 -- orange like the other select buttons". Layout 6 was `corner`; the others
 -- (the showroom's four, ribbon, lineup, shelf, road, open, side, low) are off
--- the chip. These are its variations, which differ in `size` and `star`
--- alone; the first is what an unset attribute draws.
+-- the chip. Of its four variations (the star's place, and one smaller) the
+-- owner took the third the same day: "option 3. now just move it a tiny bit
+-- higher and put the back button top right under rolox logo - same as in
+-- dealership page. then dealership button find some different places to put
+-- it on that side. like aboce drive maybe or what. also add the same color
+-- option wheel for that gradient button as in the store page currently". So
+-- the star is the dark raised block before CUSTOMIZE, the size 0.88, and
+-- these differ in where DEALERSHIP stands (`dealer`) alone; the first is
+-- what an unset attribute draws.
 local LOOKS: { Look } = {
-	{ id = "corner", world = true, docked = false, low = true, ribbon = true, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "corner", rail = false, rows = 1, size = 0.88, star = "name" },
-	{ id = "cornerChip", world = true, docked = false, low = true, ribbon = true, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "corner", rail = false, rows = 1, size = 0.88, star = "chip" },
-	{ id = "cornerAction", world = true, docked = false, low = true, ribbon = true, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "corner", rail = false, rows = 1, size = 0.88, star = "action" },
-	{ id = "cornerSmall", world = true, docked = false, low = true, ribbon = true, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "corner", rail = false, rows = 1, size = 0.78, star = "name" },
+	{ id = "corner", world = true, docked = false, low = true, ribbon = true, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "corner", rail = false, rows = 1, size = 0.88 },
+	{ id = "cornerAbove", world = true, docked = false, low = true, ribbon = true, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "above", rail = false, rows = 1, size = 0.88 },
+	{ id = "cornerStack", world = true, docked = false, low = true, ribbon = true, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "stack", rail = false, rows = 1, size = 0.88 },
+	{ id = "cornerMid", world = true, docked = false, low = true, ribbon = true, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "mid", rail = false, rows = 1, size = 0.88 },
 }
+-- How far the bar, the filters and the cards stand over the screen's foot,
+-- reference pixels (the owner, 2026-12-10: "move it a tiny bit higher").
+local RAISE = 10
+-- The colours' chip, as the store's (its COLOR): from the room's far side
+-- to its far end in the top row, and its size.
+local COLOR = { right = 186, w = 136, h = 32, text = 16 }
+-- The screen's name in the top row, as the dealership's (DealerLot).
+local HEAD = { phone = 24, pc = 30 }
 -- The low look's bar, as shares of its height but for the first three: its
 -- height as a share of the room under the top row, and the least and most
 -- that may be (a phone's must hold a finger's action; a PC's stays a bar).
@@ -419,7 +435,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local confined = zoom < 1
 	local body = Make.frame(ui, "Body")
 	body.AnchorPoint = Vector2.new(0.5, 1)
-	body.Position = UDim2.fromOffset(math.floor(room.X / 2), room.Y)
+	body.Position = UDim2.fromOffset(math.floor(room.X / 2), room.Y - RAISE)
 	body.Size = UDim2.fromOffset(room.X, room.Y)
 	Make.scale(body).Scale = zoom
 
@@ -442,25 +458,30 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		-- No top bar over this gui: a row of the screen's own.
 		bodyY = m.top + rowH + m.gap
 	end
-	local title = Chrome.title(ui, {
-		key = (if ctx.titleKey then ctx.titleKey() else nil) or "cars.title",
-		height = rowH,
-		rtl = rtl and not onRow,
-		onBack = function()
-			if ctx.busy() then
-				return
-			end
-			-- Up a level inside the page (the dealership back to MY CARS),
-			-- or out of the menu.
-			if ctx.back and ctx.back() then
-				return
-			end
-			ctx.act.leave()
-		end,
-	})
-	local titleRight = rtl and not onRow
-	title.AnchorPoint = Vector2.new(if titleRight then 1 else 0, 0.5)
-	title.Position = UDim2.fromOffset(if titleRight then room.X - titleX else titleX, middle)
+	-- The screen's name in the top row and BACK under Roblox's button, as
+	-- the dealership has them (the owner, 2026-12-10). On the left in every
+	-- language, as Roblox's buttons are.
+	local titleKey = (if ctx.titleKey then ctx.titleKey() else nil) or "cars.title"
+	local head = Make.text(ui, "Head", Loc.t(titleKey), Theme.type.title, Theme.color.text)
+	head.TextSize = if touch then HEAD.phone else HEAD.pc
+	head.TextStrokeTransparency = 0.6
+	head.TextTruncate = Enum.TextTruncate.None
+	head.AutomaticSize = Enum.AutomaticSize.X
+	head.AnchorPoint = Vector2.new(0, 0.5)
+	head.Position = UDim2.fromOffset(titleX, middle)
+	head.Size = UDim2.fromOffset(0, rowH)
+	local back = Chrome.back(ui, titleKey, touch, false, room, nil, function()
+		if ctx.busy() then
+			return
+		end
+		-- Up a level inside the page, or out of the menu.
+		if ctx.back and ctx.back() then
+			return
+		end
+		ctx.act.leave()
+	end)
+	back.AnchorPoint = Vector2.new(0, 0)
+	back.Position = UDim2.fromOffset(m.margin, bodyY + 4)
 	local cash = Chrome.cash(ui, touch, rtl and not onRow, room.X, middle)
 
 	----------------------------------------------------------------
@@ -571,7 +592,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			carCount += 1
 		end
 	end
-	local plusCard = look.dealer == "card" or look.dealer == "corner"
+	local plusCard = look.dealer ~= "edge" and look.dealer ~= "pin"
 	local railTop, railH = 0, 0
 	local rows, cols, rowShift = 1, 0, 0
 	local pinW = 0
@@ -618,7 +639,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	end
 
 	-- The shade under the cards, to the screen's foot.
-	local shadeY = room.Y - math.floor((room.Y - stripY + cardH * 0.5) * zoom)
+	local shadeY = room.Y - RAISE - math.floor((room.Y - stripY + cardH * 0.5) * zoom)
 	local shade = Make.frame(scene, "FootShade", Theme.color.ground, 0)
 	shade.Position = UDim2.fromOffset(math.floor(-leftIn) - 2, shadeY)
 	shade.Size = UDim2.fromOffset(math.ceil(fullW) + 4, math.ceil(room.Y + footIn - shadeY) + 2)
@@ -753,12 +774,11 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- actions' row begins (ends, right to left): the name's room stops there.
 	local starBlockW = actionH + Make.lean(actionH)
 	local starBlockX = customX
-	if look.star == "action" and look.low then
+	if look.low then
 		local step = starBlockW - Make.lean(actionH) + LOW.between
 		starBlockX = if rtl then customX + actionW - Make.lean(actionH) + LOW.between else customX - step
 	end
-	local actionsNear = if look.star == "action" and look.low
-		then (if rtl then starBlockX + starBlockW else starBlockX)
+	local actionsNear = if look.low then (if rtl then starBlockX + starBlockW else starBlockX)
 		else (if rtl then customX + actionW else customX)
 
 	local pad = px(K.pad)
@@ -778,15 +798,6 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		else
 			nameW = math.max(math.min(math.floor(paneW * LOW.nameRoom), actionsNear - 10 - carX - carEnd), 60)
 			nameX = carX + carEnd
-		end
-	end
-	-- The star after the name (`star = "name"`): its room comes off the
-	-- name's, at the name's far end.
-	local starBare = math.max(nameS, m.starMin)
-	if look.star == "name" then
-		nameW = math.max(nameW - starBare, 40)
-		if rtl then
-			nameX += starBare
 		end
 	end
 	local name = Make.text(hero, "Name", "", Theme.type.hero)
@@ -843,84 +854,27 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	Make.list(chips, false, 1, rtl)
 	local drive, _, driveText = chip(chips, "Drive")
 	drive.LayoutOrder = if rtl then 3 else 1
-	-- The star, where the look puts it. `starHolder` is what shows and hides
-	-- with it; `setStar` paints it.
-	local function tapStar()
-		local f = ctx.act.star
-		if f and not ctx.busy() then
-			f()
-		end
-	end
-	local starHolder: GuiObject
-	local setStar: (starred: boolean) -> ()
-	if look.star == "action" then
-		-- A dark raised block, its star in gold: empty, then filled.
-		local b = Button.new(hero, {
-			text = "☆",
-			kind = "light",
-			width = starBlockW,
-			height = actionH,
-			style = { font = Theme.type.title.font, size = math.floor(actionH * 0.56) },
-			round = true,
-			raised = true,
-			tone = Theme.raised.blockGold,
-			onActivated = tapStar,
-		})
-		b.root.Name = "Star"
-		b.root.ZIndex = 5
-		b.root.Position = UDim2.fromOffset(starBlockX, actionY)
-		starHolder = b.root
-		setStar = function(starred: boolean)
-			b.setText(if starred then "★" else "☆")
-		end
-	else
-		local bare = look.star == "name"
-		local star = Instance.new("TextButton")
-		star.Name = "Tap"
-		star.AutoButtonColor = false
-		star.BackgroundTransparency = 1
-		star.Text = "☆"
-		star.FontFace = Theme.type.title.font
-		if bare then
-			-- No block: the star alone, where the name's letters end.
-			star.Name = "Star"
-			star.TextSize = math.floor(nameS * 0.82)
-			star.Size = UDim2.fromOffset(starBare, starBare)
-			star.ZIndex = 4
-			star.Parent = hero
-			local function place()
-				-- The letters' width is in real pixels; the bar's are its own.
-				local w = math.min(math.ceil(name.TextBounds.X / (s * zoom)), nameW)
-				local x = if rtl then nameX + nameW - w - starBare else nameX + w
-				star.Position = UDim2.fromOffset(x, nameY + math.floor((nameS - starBare) / 2))
+	-- The star: a dark raised block before CUSTOMIZE, its star in gold,
+	-- empty and then filled (the owner's pick of three places, 2026-12-10).
+	local starButton = Button.new(hero, {
+		text = "☆",
+		kind = "light",
+		width = starBlockW,
+		height = actionH,
+		style = { font = Theme.type.title.font, size = math.floor(actionH * 0.56) },
+		round = true,
+		raised = true,
+		tone = Theme.raised.blockGold,
+		onActivated = function()
+			local f = ctx.act.star
+			if f and not ctx.busy() then
+				f()
 			end
-			name:GetPropertyChangedSignal("TextBounds"):Connect(place)
-			place()
-			starHolder = star
-		else
-			-- A chip of its own, with a finger's room round it.
-			local starW = chipH + chipLean + 4
-			local starChip = Make.frame(chips, "Star")
-			starChip.LayoutOrder = 2
-			starChip.Size = UDim2.fromOffset(starW, chipH)
-			local starBack = Make.slant(starChip, "Back", chipH, Theme.color.block, 0, true)
-			starBack.Size = UDim2.fromScale(1, 1)
-			star.TextSize = math.floor(chipH * 0.78)
-			star.AnchorPoint = Vector2.new(0.5, 0.5)
-			star.Position = UDim2.fromScale(0.5, 0.5)
-			star.Size = UDim2.fromOffset(math.max(starW, m.starMin), math.max(chipH, m.starMin))
-			star.Parent = starChip
-			starHolder = starChip
-		end
-		star.Activated:Connect(tapStar)
-		Hover.watch(star, function(over: boolean)
-			star.TextTransparency = if over then 0 else 0.1
-		end)
-		setStar = function(starred: boolean)
-			star.Text = if starred then "★" else "☆"
-			star.TextColor3 = if starred then Theme.color.gold else Theme.color.text
-		end
-	end
+		end,
+	})
+	starButton.root.Name = "Star"
+	starButton.root.ZIndex = 5
+	starButton.root.Position = UDim2.fromOffset(starBlockX, actionY)
 	local state, stateBack, stateText, stateCoin = chip(chips, "State")
 	state.LayoutOrder = if rtl then 1 else 3
 
@@ -952,6 +906,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local action = Button.new(hero, {
 		text = "",
 		kind = "primary",
+		fade = true,
 		width = actionW,
 		height = actionH,
 		style = actionStyle,
@@ -1012,6 +967,10 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		filterY = railTop - RAIL.tabGap - filterH - paneY
 		filtersX = (if rtl then room.X - m.margin - RAIL.tabIn - filtersW else m.margin + RAIL.tabIn) - paneX
 	end
+	if look.dealer == "above" then
+		-- At the bar's near end: its far end is DEALERSHIP's.
+		filtersX = if rtl then paneW - filtersW else 0
+	end
 	filters.root.Position = UDim2.fromOffset(filtersX, filterY)
 
 	----------------------------------------------------------------
@@ -1033,34 +992,64 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	end
 	local dealerButton: Button.Button? = nil
 	local cornerTaken = 0
-	if look.dealer == "corner" or look.dealer == "edge" then
-		local corner = look.dealer == "corner"
-		-- Raised, the face stands its lift over the button's box: the two
-		-- together are as tall as a filter.
-		-- In the corner: the theme's orange, as the action is, and a little
-		-- taller (the owner, 2026-12-10: "highlight the dealership button
-		-- make it a little bigger and orange like the other select buttons").
-		local h = (if corner then m.dealerH else m.filterMin) - Theme.raisedLift
-		local b = Button.new(ui, {
+	if look.dealer ~= "card" and look.dealer ~= "pin" then
+		local place = look.dealer
+		local own = place ~= "edge"
+		-- Raised, the face stands its lift over the button's box. On the
+		-- rail's edge the two together are as tall as a filter; in a place
+		-- of its own it is the theme's orange in the store's colour, as the
+		-- action is, and a little taller (the owner, 2026-12-10: "highlight
+		-- the dealership button make it a little bigger and orange like the
+		-- other select buttons").
+		-- On the bar (`stack`, `above`) it is drawn at the bar's size, so it
+		-- is made that much larger: the same on the screen in every place.
+		local onBar = place == "stack" or place == "above"
+		local grow = if onBar then 1 / zoom else 1
+		local whole = math.floor((if own then m.dealerH else m.filterMin) * grow)
+		local h = whole - Theme.raisedLift
+		local dealerW = math.floor(m.dealerW * grow)
+		local b = Button.new(if onBar then hero else ui, {
 			text = "+  " .. Loc.t("cars.dealer", nil, "DEALERSHIP"),
-			kind = if corner then "primary" else "light",
-			width = m.dealerW,
+			kind = if own then "primary" else "light",
+			fade = own,
+			width = dealerW,
 			height = h,
 			style = { font = Theme.type.button.font, size = math.floor(h * 0.42) },
 			round = true,
 			raised = true,
-			tone = if corner then nil else Theme.raised.gold,
+			tone = if own then nil else Theme.raised.gold,
 			onActivated = toDealer,
 		})
 		b.root.Name = "Dealer"
 		b.root.ZIndex = 5
-		local top = if corner then bodyY + m.gap else railTop - RAIL.tabGap - m.filterMin
-		local side = if corner then m.margin else m.margin + RAIL.tabIn
-		b.root.Position = UDim2.fromOffset(if rtl then side else room.X - side - m.dealerW, top + Theme.raisedLift)
+		local x, top
+		if place == "edge" then
+			local side = m.margin + RAIL.tabIn
+			x = if rtl then side else room.X - side - dealerW
+			top = railTop - RAIL.tabGap - m.filterMin
+		elseif place == "stack" then
+			-- On the filters, its far end the bar's.
+			x = if rtl then 0 else paneW - dealerW
+			top = filterY - m.gap - whole
+		elseif place == "above" then
+			x = if rtl then 0 else paneW - dealerW
+			top = -m.gap - whole
+		else
+			-- At the room's far side (the right in every language: BACK has
+			-- the left): under the cash, or halfway from there to the
+			-- filters' top as the body draws it.
+			x = room.X - m.margin - dealerW
+			top = bodyY + m.gap
+			if place == "mid" then
+				local bodyTop = room.Y - RAISE - (room.Y - paneY - filterY) * zoom
+				top = math.floor((bodyY + bodyTop - whole) / 2)
+			end
+		end
+		b.root.Position = UDim2.fromOffset(x, top + Theme.raisedLift)
 		b.root.Visible = dealerOn
 		dealerButton = b
-		if corner then
-			cornerTaken = m.dealerW + m.gap
+		if place == "corner" then
+			cornerTaken = dealerW + m.gap
 		end
 	end
 
@@ -1077,7 +1066,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	swap.BorderSizePixel = 0
 	swap.Text = ""
 	-- Beside DEALERSHIP where that has the corner.
-	swap.Position = UDim2.fromOffset(if rtl then m.margin + cornerTaken else room.X - m.margin - CHIP.w - cornerTaken, bodyY + m.gap)
+	swap.Position = UDim2.fromOffset(room.X - m.margin - CHIP.w - cornerTaken, bodyY + m.gap)
 	swap.Size = UDim2.fromOffset(CHIP.w, CHIP.h)
 	Make.corner(swap, Theme.radius.sm)
 	Make.stroke(swap, Theme.color.line, Theme.stroke.hair, 0.2)
@@ -1099,6 +1088,45 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		end
 		Players.LocalPlayer:SetAttribute(LOOK_ATTRIBUTE, LOOKS[lookAt % #LOOKS + 1].id)
 	end)
+
+	----------------------------------------------------------------
+	-- COLOR: the orange buttons' colour, the store's own chip (Fade), while
+	-- the owner chooses (2026-12-10: "add the same color option wheel for
+	-- that gradient button as in the store page"). In the top row left of
+	-- the cash, as the store's; with no top row, beside LAYOUT.
+	----------------------------------------------------------------
+	do
+		local b = Instance.new("TextButton")
+		b.Name = "Color"
+		b.AutoButtonColor = false
+		if onRow then
+			b.AnchorPoint = Vector2.new(1, 0.5)
+			b.Position = UDim2.fromOffset(room.X - COLOR.right, middle)
+		else
+			b.AnchorPoint = Vector2.new(1, 0)
+			b.Position = UDim2.fromOffset(room.X - m.margin - CHIP.w - cornerTaken - m.gap, bodyY + m.gap)
+		end
+		b.Size = UDim2.fromOffset(COLOR.w, COLOR.h)
+		Make.solid(b)
+		b.BackgroundColor3 = Theme.color.block
+		b.BackgroundTransparency = Theme.alpha.block
+		b.BorderSizePixel = 0
+		b.FontFace = Theme.type.label.font
+		b.TextSize = COLOR.text
+		b.TextColor3 = Theme.color.text
+		b.ZIndex = 6
+		Make.corner(b, Theme.radius.md)
+		local function say()
+			b.Text = `{string.upper(Fade.LIST[Fade.at()].id)}  {Fade.at()}/{#Fade.LIST}`
+		end
+		say()
+		local wire = Fade.changed(say)
+		b.Destroying:Once(function()
+			wire:Disconnect()
+		end)
+		b.Activated:Connect(Fade.next)
+		b.Parent = ui
+	end
 
 	----------------------------------------------------------------
 	-- The strip: every car, in a row.
@@ -1338,8 +1366,8 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		drive.Visible = d ~= ""
 		driveText.Text = d
 		local starred = if ctx.starred then ctx.starred() else nil
-		starHolder.Visible = has and starred ~= nil
-		setStar(starred == true)
+		starButton.root.Visible = has and starred ~= nil
+		starButton.setText(if starred then "★" else "☆")
 
 		local f = ctx.foot()
 		local a = f.action
@@ -1405,7 +1433,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		-- with the title.
 		local db = dealerButton
 		if db then
-			Motion.arrive(db.root, Vector2.new(0, if look.dealer == "corner" then -Theme.slide else Theme.slide))
+			Motion.arrive(db.root, Vector2.new(0, if look.dealer == "corner" or look.dealer == "mid" then -Theme.slide else Theme.slide))
 		end
 		if railPanel then
 			Motion.arrive(railPanel, Vector2.new(0, Theme.slide))
@@ -1416,7 +1444,8 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		-- The road comes up out of the dusk; the pieces settle onto it.
 		sceneTo(false, true)
 		sceneTo(true, false)
-		Motion.arrive(title, Vector2.new(0, -Theme.slide))
+		Motion.arrive(head, Vector2.new(0, -Theme.slide))
+		Motion.arrive(back, Vector2.new(0, -Theme.slide))
 		Motion.arrive(hero, Vector2.new(0, -Theme.slide * 0.5))
 		Motion.arrive(strip, Vector2.new(0, Theme.slide))
 	end
