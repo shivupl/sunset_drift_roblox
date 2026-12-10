@@ -1683,14 +1683,6 @@ end
 -- there, or at once with `snap` (the view just opened).
 -- The car's middle this fraction of the screen's height above the centre
 -- while the panel is open (a layout whose items run along the bottom).
--- The dealership's room again (the ROOM chip, while the owner chooses):
--- the attribute's room, built now if the dealership is open.
-function GarageView.refreshDealerRoom()
-	if mode == "dealer" and state == "inside" then
-		GarageInterior.force(GarageThemes.dealer(Players.LocalPlayer:GetAttribute(GarageThemes.DEALER_ATTRIBUTE)))
-	end
-end
-
 function GarageView.setPanelLift(lift: number)
 	openLift = lift
 end

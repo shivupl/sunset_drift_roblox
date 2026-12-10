@@ -2195,8 +2195,11 @@ pane, of a card).
     their height. As the screen opens the picked car's tile is scrolled to
     the rail's middle (after the canvas has its size: set before, it is
     clamped to 0). ALL / SEDAN / SUV stand on the rail's top edge at its
-    left, picked in the sunset gradient; a filter scrolls the rail back to
-    its start.
+    left, picked in the sunset gradient. A tab tapped takes the highlight,
+    the rail shows its kind, and where the picked car is not of that kind
+    its first is picked (the card and the platform follow, with the tab's
+    sound alone); the rail is then scrolled to the picked tile. See "Locked
+    in" below: until then the highlight never left ALL.
   - **The tiles' highlights** (same day: "make sure the button heighlights
     work well"): the picked tile turns cream with dark words and grows to
     `Theme.pickScale` (1.06), both eased; on a PC an unpicked tile under the
@@ -2206,26 +2209,19 @@ pane, of a card).
     centre: the old UIScale on the button shrank it toward its top left), is
     let go anywhere, and a scroll of the rail lets go of any pressed tile, so
     a finger that drags the rail leaves none stuck small.
-  - **The card, in four formats on the CARD chip** (same day: "for the right
-    side pannel think of some more ways/formats for it"; LocalPlayer
-    attribute `DealerCard`, unset is `stack`), each at the right between the
-    top row and a gap over the rail:
-    - **STACK** (the first): the name and chips, a hairline (only over a gap
-      of 12 ref px or more), the stat bars, the price with what is short at
-      its right, RENT and TEST DRIVE over BUY; the room between shared out in
-      even gaps.
-    - **PLATE:** the name and chips on a cream nameplate (`Make.raiseBox`,
-      dark words, dark chips), the two stats as tiles side by side (the word,
-      the number large in gold, the ten pieces along the foot; 36-54 ref px
-      tall on a phone), BUY over RENT and TEST DRIVE. No price row: BUY
-      carries the price and says NEED ... MORE when short.
-    - **FLOAT:** a short card at the top (name, chips, bars) and RENT, TEST
-      DRIVE and BUY standing free over the room above the rail, the room seen
-      between them. BUY carries the price as in PLATE.
-    - **WIDE:** a wide, low card (half the room's width on a phone) in two
-      columns, the name, chips and price | the bars, over one row of RENT,
-      TEST DRIVE and BUY; the car gets the height under it.
-    Button words scale down to fit their button rather than spill.
+  - **The card: PLATE, the owner's pick of four formats** (same day: "for
+    the right side pannel think of some more ways/formats for it", then
+    "lock in card 2/4"), at the right between the top row and a gap over the
+    rail: the name and chips on a cream nameplate (`Make.raiseBox`, dark
+    words, dark chips), the two stats as tiles side by side (the word, the
+    number large in gold, the ten pieces along the foot; 36-54 ref px tall
+    on a phone), BUY over RENT and TEST DRIVE. No price row: BUY carries the
+    price and says NEED ... MORE when short. Button words scale down to fit
+    their button rather than spill. The other three were on a CARD chip
+    (attribute `DealerCard`) until the pick and are removed (see "Locked
+    in"): STACK (name, chips, a hairline, stat bars, a price row, the pair
+    over BUY), FLOAT (a short card, the buttons standing free over the room)
+    and WIDE (two columns over one button row).
   - **The tiles** (2026-12-10, "match the asthetics of the image drafted ones
     more"): straight raised tiles (`Make.raiseBox`, the garage's: a dark
     block over its lip, a hairline, the picture, the drive in the top corner,
@@ -2275,6 +2271,36 @@ pane, of a card).
     only on the rail's tile. The room's look itself (light, colour, the
     window's picture) cannot be judged without a capture. Golden View, PC
     metrics and 724x354 not checked.
+  - **Locked in 2026-12-10** (the owner: "for dealership lock in card 2/4
+    and room 1/2 although keep the other room stored in case for the
+    future", then "for the scroll menu at the bottom - make sure the button
+    hilighting works for when i select sedan suv etc"):
+    - **The card is PLATE.** STACK, FLOAT and WIDE are removed with what
+      only they used: the CARD chip, the `DealerCard` attribute, the stat
+      rows, the price row, the hairlines (`hairline`, `rule`), the `price`,
+      `stat`, `statGap` and `wide` metrics. They are last in commit cbe7dec.
+    - **The room is the Atrium View** (`GarageThemes.DEALER`, as before).
+      The ROOM chip, its string (`dealer.room`) and
+      `GarageView.refreshDealerRoom` are removed. The Golden View is kept
+      in `GarageThemes` (`bayGoldenView`, still in `DEALER_ROOMS` and under
+      its spec): set the LocalPlayer attribute `DealerRoom` to
+      `bayGoldenView` before the dealership opens to stand in it. To make
+      it the room, set `GarageThemes.DEALER`.
+    - **The top row** is DEALERSHIP and the cash alone.
+    - **The tabs' highlight.** The screen's `onPick` filtered the rail and
+      never moved the tab bar's block (`TabBar` leaves that to its caller),
+      so ALL stayed lit whatever was tapped. And with a sedan picked, SUV
+      left the rail with no picked tile (the picked car hidden, still on the
+      card). Now the tab tapped takes the block and the white words, and a
+      car of its kind is always the picked one. Measured in Play at 750x323
+      with real taps (Krown Vik picked): SEDAN moves the block from x 17 to
+      88, 7 tiles, the Krown Vik still picked; SUV to 159, 4 tiles, the
+      first (Batrol) cream at 1.06 and on the card; a tap on Kruzer 300,
+      then ALL: the block back at 17, 11 tiles, Kruzer 300 still picked and
+      scrolled into the rail (its tile at x 599 of a rail ending at 732).
+      The card measured as in the review (panel 522,8 216x210; gaps 5, 5,
+      5). No errors. Not captured; PC metrics, 724x354 and Golden View not
+      checked.
 - **The dealership dressed as the other menus, with BUY, RENT and TEST
   DRIVE** (the owner, 2026-12-10: "work on the UI for the dealership - make
   sure it matches a) the cars needs etc with game context and b) the other
@@ -3632,9 +3658,10 @@ Input, camera, HUD, the vehicle controller, effects, car looks
 - **The dealership's showroom** (`Dealer`): the + card in MY CARS opens the
   garage's view as a showroom with a car you do not own on the turntable,
   drawn by `UI/Screens/DealerLot` (BUY, RENT, TEST DRIVE), one layout
-  (LINEUP, 2026-12-10). The LocalPlayer attribute `DealerRoom` picks its
-  room (the ROOM chip), `DealerCard` the card's format (the CARD chip:
-  `stack`, `plate`, `float`, `wide`). See "The dealership: LINEUP alone".
+  (LINEUP, 2026-12-10), one card (PLATE) and one room (the Atrium View).
+  The LocalPlayer attribute `DealerRoom` set to `bayGoldenView` stands it
+  in the Golden View, the room kept in store (no chip). See "The
+  dealership: LINEUP alone".
 - **The driving HUD** (`HudLab/`): SUNSET is the version in use (`SunsetHud`,
   `SunsetControls`, `SunsetTop`); the older versions stay switchable.
 - **The row of buttons beside Roblox's own** (`TopBar`):
@@ -3823,7 +3850,7 @@ choosing from, or bring an earlier one back:
     cycles them in Studio while the view is open. A look's `env.sun` brings
     the real sun in through its doors while the view is open, since under
     ShadowMap lamps cannot shape a car (TUNING.md "The garage's sun").
-    `bayAtriumView` (`GarageThemes.DEALER`, with `bayGoldenView` on the ROOM chip, `DEALER_ROOMS`) is the dealership's room, forced while it is open and not one
+    `bayAtriumView` (`GarageThemes.DEALER`; `bayGoldenView` is kept beside it in `DEALER_ROOMS`, reached by the `DealerRoom` attribute alone since the ROOM chip went, 2026-12-10) is the dealership's room, forced while it is open and not one
     of the garage's looks (`sunShowroom` and the dusk glass `showroom` before it stay, unused); `GarageConfig.dealer` is its framing and its cabin
     view.
   - `CosmeticsConfig.luau`: the items and how looks are drawn.

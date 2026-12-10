@@ -35,13 +35,13 @@ return function(t: T)
 		-- dusk glass showroom and the sunlit one before it stay, unused).
 		t.ok(listed[id] == true or table.find(GarageThemes.DEALER_ROOMS, id) ~= nil or id == "showroom" or id == "sunShowroom", `{id} is in the cycle order`)
 	end
-	t.ok(table.find(GarageThemes.DEALER_ROOMS, GarageThemes.DEALER) ~= nil, "the dealership's room is one the ROOM chip walks")
+	t.ok(table.find(GarageThemes.DEALER_ROOMS, GarageThemes.DEALER) ~= nil, "the dealership's room is one of its rooms")
 	t.eq(GarageThemes.dealer("nonsense"), GarageThemes.DEALER, "an unknown room: the dealership's own")
 	-- Round six: the Atrium's layout in Golden Hour's light, and Golden Hour
 	-- polished; the rest removed. Round seven: both again with a photograph
 	-- in the glass, the first two kept.
 	-- Then narrowed to the two views.
-	t.eq(#GarageThemes.DEALER_ROOMS, 2, "the ROOM chip walks the two views")
+	t.eq(#GarageThemes.DEALER_ROOMS, 2, "the two views: the pick and the one kept")
 	for _, id in { "bayAtriumView", "bayGoldenView" } do
 		local d = GarageThemes.themes[id]
 		local w = if d and d.showBay then d.showBay.window else nil

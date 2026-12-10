@@ -1544,14 +1544,18 @@ whatever was rolled (the card and the drop stay true).
   and its platform stand, of the screen's width: 0.03 (2026-12-10, the owner:
   "move the platform a bit more to the right in the room, just a bit so its
   more centered", from 0 to 0.04; then "move it back to the left by 1%").
-  With the STACK card on a phone the car stood about 0.145 of the width left
+  On a phone the car stood about 0.145 of the width left
   of the screen's middle, now about 0.115. Raise it to
   centre the car more; past about 0.1 it starts to run behind the card.
 
 ## The dealership's room (`GarageThemes.DEALER`, 2026-12-10)
 
-Two showrooms on the dealership's ROOM chip (beside DEALERSHIP; the LocalPlayer
-attribute `DealerRoom`), 1/2 and 2/2 (`DEALER_ROOMS`), built of parts in
+The Atrium View is the dealership's room, the owner's pick of two (2026-12-10:
+"lock in ... room 1/2 although keep the other room stored in case for the
+future"). The Golden View is kept: the ROOM chip that walked them is gone, and
+the LocalPlayer attribute `DealerRoom` set to `bayGoldenView` (before the
+dealership opens) stands it in that room; `GarageThemes.DEALER` names the room
+in use. Both (`DEALER_ROOMS`) are built of parts in
 Roblox's own materials under real lights (`showBay`, type `BayRoom`, client
 `Garage/GarageBay.luau`). How they were reached, 2026-12-10:
 - **Round four:** the owner walked twelve rooms and picked the daylight showroom.
@@ -1561,12 +1565,12 @@ Roblox's own materials under real lights (`showBay`, type `BayRoom`, client
 - **Round seven:** "for both remove the gold ring on the ground and also really improve the backdrop in the windows big time. room 2s looks way better currently because of the sunset lighting", then "dont delete the current variations (except remove the gold ring) but add the improved versions on top as other variations" and "floor and cieling use room 1s". Two rooms with a photograph in the glass were added (below).
 - **Then, the same day:** "u removed the wrong ring... i was talking about that thin gold kind of rotating half circle ring. the platform if anything u need to make look better", "narrow it down to 3 adn 4. then fix the reflecting floor overlapping issue at the back of 3 also", "for the platform - make sure its lined up and circular and clean and polished". The gold arc under the car is gone (UI_SYSTEM.md "No arc"), Golden Atrium and Golden Hour are removed (their rooms stay in the code as the views' bases), the turntable became a platform, and the floor is laid as tiles (below).
 
-Once they pick, the pick becomes `DEALER` and the chip and the others go.
+Picked 2026-12-10: the Atrium View is `DEALER`, the chip is gone, the Golden View is kept (above).
 
 ### The views (round seven, 2026-12-10)
 
-- `bayAtriumView` (1/2, `DEALER`): the Golden Atrium with a photograph in its glass, the empty desert highway with its lamp posts running to a hazy city at sundown, one palm, the sun low on the right; and Golden Hour's sun path across the floor (`streak`).
-- `bayGoldenView` (2/2): Golden Hour (drapes, sconces, lamps, desk) with the Golden Atrium's floor and roof (its stone, walnut beams, cove lines, slot lights, 5.7 m), and a photograph in its glass: palms either side of the low sun over dunes, the city faint on the horizon.
+- `bayAtriumView` (`DEALER`, the pick): the Golden Atrium with a photograph in its glass, the empty desert highway with its lamp posts running to a hazy city at sundown, one palm, the sun low on the right; and Golden Hour's sun path across the floor (`streak`).
+- `bayGoldenView` (kept in store, `DealerRoom`): Golden Hour (drapes, sconces, lamps, desk) with the Golden Atrium's floor and roof (its stone, walnut beams, cove lines, slot lights, 5.7 m), and a photograph in its glass: palms either side of the low sun over dunes, the city faint on the horizon.
 - **The photographs:** generated on RunComfy (nano-banana-2.1, 1K, $0.039 each; `tools/concepts/dealer_view_jobs.json`, `assets/generated/ui/dealer_room/view/`). In use: `atrium_B` (75680176852590) and `golden_A` (99504534892766). Uploaded and kept for a swap: `atrium_A` (83696883399363, dunes and palms) and `golden_B` (98192551960380, a wide dune sea). To swap, change `image`, `size`, `horizon` and `sunX` in `withView`'s call.
 - **Placing (`window.photo`):** the picture is scaled to cover the outside card (1.8 m past the glass), its `horizon` (share down the picture) on the room's `horizonM`, and slid so its sun (`sunX`) sits over `sunDisc.x` as far as covering allows; the floor's sun path follows where the photo's sun lands. The drawn sky, sun, skyline, dunes and palms are not built under it.
 

@@ -40,7 +40,6 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Shop = require(Shared:WaitForChild("Shop"))
 local DriftStyles = require(Shared:WaitForChild("DriftStyles"))
 local GarageConfig = require(Shared:WaitForChild("GarageConfig"))
-local GarageThemes = require(Shared:WaitForChild("GarageThemes"))
 
 local Client = script.Parent
 local SpawnMenu = require(Client:WaitForChild("SpawnMenu"))
@@ -122,34 +121,12 @@ local function forSale(): { LotScreen.Car }
 	return out
 end
 
--- The card's format on the CARD chip (LotScreen.CARDS), while the owner
--- chooses (2026-12-10: "for the right side pannel think of some more
--- ways/formats for it"); unset is STACK, the one built first.
-local CARD_ATTRIBUTE = "DealerCard"
-local function cardNow(): LotScreen.Card
-	local v = player:GetAttribute(CARD_ATTRIBUTE)
-	if v == "plate" then
-		return "plate"
-	elseif v == "float" then
-		return "float"
-	elseif v == "wide" then
-		return "wide"
-	end
-	return "stack"
-end
-
 local function closeSheet()
 	local sh = sheet
 	sheet = nil
 	if sh then
 		sh.holder:Destroy()
 	end
-end
-
--- The ROOM chip's word: which of the dealership's rooms ("2/3").
-local function roomWord(): string
-	local id = GarageThemes.dealer(player:GetAttribute(GarageThemes.DEALER_ATTRIBUTE))
-	return `{table.find(GarageThemes.DEALER_ROOMS, id) or 1}/{#GarageThemes.DEALER_ROOMS}`
 end
 
 local function buy()
@@ -371,11 +348,13 @@ local function build()
 	end
 	GarageView.setPanelOpen(true)
 	local touch = UserInputService.TouchEnabled or player:GetAttribute("ForceTouch") == true
-	local function pick(id: string)
+	local function pick(id: string, quiet: boolean?)
 		if working or sheet or id == selected then
 			return
 		end
-		GarageSounds.play("tap")
+		if not quiet then
+			GarageSounds.play("tap")
+		end
 		selected = id
 		GarageView.setCar(id)
 		local cur = view
@@ -391,36 +370,11 @@ local function build()
 		after = { menu = true, drive = nil }
 		GarageView.leave()
 	end
-	local function nextRoom(): string
-		if not working and not sheet then
-			local rooms = GarageThemes.DEALER_ROOMS
-			local at = table.find(rooms, GarageThemes.dealer(player:GetAttribute(GarageThemes.DEALER_ATTRIBUTE))) or 1
-			player:SetAttribute(GarageThemes.DEALER_ATTRIBUTE, rooms[at % #rooms + 1])
-			GarageSounds.play("tap")
-			GarageView.refreshDealerRoom()
-		end
-		return roomWord()
-	end
-	local card: LotScreen.Card = cardNow()
-	local function nextCard()
-		if working or sheet then
-			return
-		end
-		local all = LotScreen.CARDS
-		local at = table.find(all, card) or 1
-		player:SetAttribute(CARD_ATTRIBUTE, all[at % #all + 1])
-		GarageSounds.play("tap")
-		-- After the tap's own handler: this screen is rebuilt under it.
-		task.defer(build)
-	end
 	local lot = LotScreen.build(g, {
-		card = card,
-		nextCard = nextCard,
 		statNames = GarageConfig.dealer.statNames,
 		stats = function(id: string): { number }
 			return GarageConfig.dealer.stats[id] or GarageConfig.dealer.default
 		end,
-		roomWord = roomWord(),
 		touch = touch,
 		rowLeft = TopBar.rowLeft(),
 		cars = cars,
@@ -436,7 +390,6 @@ local function build()
 		testDrive = testDrive,
 		drive = drive,
 		back = back,
-		room = nextRoom,
 	})
 	view = lot
 	toast = Toast.new(g, lot.scale, 8)

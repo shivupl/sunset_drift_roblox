@@ -1311,9 +1311,12 @@ do
 end
 
 GarageThemes.DEALER = "bayAtriumView"
--- The dealership's rooms the ROOM chip walks, and the LocalPlayer attribute
--- that names the one in use (unset: DEALER). Once the owner picks, the pick
--- becomes DEALER and the chip and the other goes.
+-- The Atrium View is the dealership's room, the owner's pick of the two
+-- (2026-12-10: "lock in ... room 1/2 although keep the other room stored in
+-- case for the future"): the ROOM chip that walked them is gone, and the
+-- Golden View is kept here, reached by the LocalPlayer attribute alone
+-- (`DealerRoom = "bayGoldenView"` before the dealership opens; unset:
+-- DEALER). DEALER_ROOMS: the rooms that attribute may name.
 GarageThemes.DEALER_ATTRIBUTE = "DealerRoom"
 GarageThemes.DEALER_ROOMS = { "bayAtriumView", "bayGoldenView" }
 function GarageThemes.dealer(id: any): string
