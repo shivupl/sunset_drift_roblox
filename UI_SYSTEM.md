@@ -2201,7 +2201,8 @@ pane, of a card).
     over a wall and the floor, and the car was lit flat; all of it is gone
     (DealerRoom, `setFixedEye`, `GarageConfig.dealer.room`). The car is
     framed by distance as in the garage.
-  - **The room since round three, 2026-12-10: `GarageThemes.DEALER` (`studioLoft`), a room built of parts with no pictures** (the owner found the generated walls "too low quality"), with `studioGallery` and `studioDusk` on the ROOM chip (1/3 to 3/3) while the owner chooses: one window each, raised ceilings, plaster or graphite, beams or LED lines; TUNING.md "The built rooms".
+  - **The room since round four, 2026-12-10: `GarageThemes.DEALER` (`bayGarage`), a detailed GTA style garage showroom** (client `Garage/GarageBay.luau`: real materials and lights, steel columns, panelled walls, an LED roof, tool chests, tyre racks, a shutter), with `bayShowroom` and `bayNight`; every room so far is on the ROOM chip (1/12 to 12/12) while the owner picks. TUNING.md "The garage showrooms".
+  - **The room before (round three, 2026-12-10): `studioLoft`, a room built of parts with no pictures** (the owner found the generated walls "too low quality"), with `studioGallery` and `studioDusk` on the ROOM chip (1/3 to 3/3) while the owner chooses: one window each, raised ceilings, plaster or graphite, beams or LED lines; TUNING.md "The built rooms".
   - **The room before (round two, 2026-12-10): `hallMorning`, a tall room after concept D, now off the chip** (high roof under steel beams, glass behind the car, cream plaster, a near black floor), with `hallGallery` and `hallSunset`, then the three GTA garages, on the ROOM chip (1/6 to 6/6) while the owner chooses. Every wall a generated picture laid unlit; TUNING.md "The dealership's room".
   - **The room before (round one, 2026-12-10): `gtaGarage`, a GTA style garage.**
     Graphite walls, a walnut slat panel lit warm behind the car, tool
@@ -3702,7 +3703,7 @@ choosing from, or bring an earlier one back:
     cycles them in Studio while the view is open. A look's `env.sun` brings
     the real sun in through its doors while the view is open, since under
     ShadowMap lamps cannot shape a car (TUNING.md "The garage's sun").
-    `studioLoft` (`GarageThemes.DEALER`, with `studioGallery` and `studioDusk` on the ROOM chip; the picture rooms in `PICTURE_ROOMS`, unused) is the dealership's room, forced while it is open and not one
+    `bayGarage` (`GarageThemes.DEALER`; every room so far on the ROOM chip: `BAY_ROOMS`, `STUDIO_ROOMS`, `PICTURE_ROOMS`) is the dealership's room, forced while it is open and not one
     of the garage's looks (`sunShowroom` and the dusk glass `showroom` before it stay, unused); `GarageConfig.dealer` is its framing and its cabin
     view.
   - `CosmeticsConfig.luau`: the items and how looks are drawn.

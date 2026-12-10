@@ -37,8 +37,43 @@ return function(t: T)
 	end
 	t.ok(table.find(GarageThemes.DEALER_ROOMS, GarageThemes.DEALER) ~= nil, "the dealership's room is one the ROOM chip walks")
 	t.eq(GarageThemes.dealer("nonsense"), GarageThemes.DEALER, "an unknown room: the dealership's own")
-	-- The built rooms on the ROOM chip (2026-12-10, round three: no pictures).
-	for _, room in GarageThemes.DEALER_ROOMS do
+	-- Every room so far is on the ROOM chip (the owner, round four: "let me
+	-- pick between all").
+	for _, list in { GarageThemes.BAY_ROOMS, GarageThemes.STUDIO_ROOMS, GarageThemes.PICTURE_ROOMS } do
+		for _, id in list do
+			t.ok(table.find(GarageThemes.DEALER_ROOMS, id) ~= nil, `{id} is on the ROOM chip`)
+		end
+	end
+	t.eq(#GarageThemes.DEALER_ROOMS, #GarageThemes.BAY_ROOMS + #GarageThemes.STUDIO_ROOMS + #GarageThemes.PICTURE_ROOMS, "the ROOM chip walks each room once")
+	-- The detailed garage showrooms (round four).
+	for _, room in GarageThemes.BAY_ROOMS do
+		local d = GarageThemes.themes[room]
+		local b = if d then d.showBay else nil
+		t.ok(b ~= nil and d ~= nil and d.kind == "showroom", `{room}: a detailed showroom`)
+		if b and d then
+			local r = GarageThemes.room
+			local lens: { [string]: number } = { back = r.splitX + 0.27 - r.leftX, left = r.frontZ - r.backZ, side = r.frontZ - r.backZ }
+			t.ok(b.ceilingM > 2.8 and b.ceilingM < r.ceilingY, `{room}: a raised ceiling, under the shell's`)
+			for _, pr in b.props do
+				local len = lens[pr.wall]
+				t.ok(len ~= nil and pr.atM >= 0 and pr.atM + (pr.lengthM or 1) <= len, `{room}: its {pr.kind} stands on its wall`)
+			end
+			local w = b.window
+			if w then
+				local len = lens[w.wall]
+				t.ok(len ~= nil and w.centreM - w.widthM / 2 >= 0.3 and w.centreM + w.widthM / 2 <= len - 0.3, `{room}: its window inside its wall`)
+				t.ok(w.headM <= b.ceilingM - 0.5 and w.sillM >= 0, `{room}: its window under the roof's beams`)
+			end
+			local sh = b.shutter
+			if sh then
+				local len = lens[sh.wall]
+				t.ok(len ~= nil and sh.atM >= 0.2 and sh.atM + sh.widthM <= len - 0.2 and sh.heightM + 0.42 < b.ceilingM, `{room}: its shutter on its wall`)
+			end
+			t.ok(d.env.sun ~= nil and d.env.dof == nil, `{room}: the overhead sun, no depth of field`)
+		end
+	end
+	-- The built rooms (2026-12-10, round three: no pictures).
+	for _, room in GarageThemes.STUDIO_ROOMS do
 		local d = GarageThemes.themes[room]
 		local st = if d then d.studio else nil
 		t.ok(st ~= nil and d ~= nil and d.hall == nil, `{room}: a room built of parts, no pictures`)

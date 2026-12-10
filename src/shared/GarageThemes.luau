@@ -281,6 +281,39 @@ export type Studio = {
 	inlay: { inM: number, lineM: number }?,
 }
 
+-- The dealership as a detailed garage showroom, GTA Online's garages the
+-- bar (`showBay`, 2026-12-10, client Garage/GarageBay). The owner, of the
+-- built rooms: "these shells look horrible way way way more detail
+-- literally like a gta garage showroom for cars top tier 100x better". Real
+-- materials and lights (troffers, wall washers scalloping the walls), steel
+-- columns, panelled walls over a wainscot with a lit rail, a beamed roof,
+-- painted bay lines, and props built of parts: tool chests, a workbench and
+-- pegboard, tyre racks, wheels on the wall, a roller shutter, a lounge.
+-- Walls are named as the studio's: "back", "left", "side"; `atM` along a
+-- wall from its left end as seen from the room.
+export type BayProp = { kind: string, wall: string, atM: number, lengthM: number?, color: Color3? }
+export type BayRoom = {
+	ceilingM: number,
+	floor: { color: Color3, material: Enum.Material, reflectance: number, tileM: number?, seam: Color3?, lines: Color3?, lineXs: { number }? },
+	wall: { color: Color3, material: Enum.Material, panelW: number, panelH: number, reveal: Color3 },
+	wainscot: { heightM: number, color: Color3, material: Enum.Material, seamM: number, rail: Color3, led: Color3? },
+	columns: { everyM: number, color: Color3, material: Enum.Material, clad: boolean },
+	-- I-beams between the light rows; `coffered` adds them between the columns.
+	ceiling: { color: Color3, coffered: boolean, beam: Color3 },
+	lights: { rowsZ: { number }, colsX: { number }, panel: Vector2, color: Color3, brightness: number, range: number },
+	washers: { everyM: number, color: Color3, brightness: number, can: Color3 },
+	accent: Color3,
+	window: StudioWindow?,
+	-- The window's outside at night: lit windows in the far skyline.
+	cityLights: Color3?,
+	-- On the back wall behind the car (when no window is there): "neon"
+	-- stripes, "slats" (walnut), or a lit "panel".
+	feature: { kind: string, widthM: number, heightM: number, color: Color3, color2: Color3 }?,
+	shutter: { wall: string, atM: number, widthM: number, heightM: number, color: Color3 }?,
+	props: { BayProp },
+	inlay: { inM: number, lineM: number }?,
+}
+
 -- A wall of the showroom's painted outside: `cols` x `rows` tiles, row by
 -- row from the top left as seen from the room, each `tilePx` pixels.
 -- A twin-tube batten hung from the ceiling on two chains: its centre, its
@@ -324,6 +357,8 @@ export type Theme = {
 	-- The showroom as a GTA style garage (the dealership since 2026-12-10).
 	hall: Hall?,
 	studio: Studio?,
+	-- The detailed garage showrooms (round four, client Garage/GarageBay).
+	showBay: BayRoom?,
 	-- Enamel pendants hung from the ceiling, and signs on the back wall.
 	pendants: { Pendant }?,
 	signs: { Sign }?,
@@ -1340,7 +1375,7 @@ end
 -- So the room is parts (`studio`): plaster walls with an unlit shade, one
 -- window with real frames on a drawn outside, a raised ceiling with steel
 -- beams or LED lines, a walnut slat panel, a sideboard. The car is lit as
--- in the GTA garage. The picture rooms above stay in `themes`, unused.
+-- in the GTA garage. (All on the ROOM chip since round four.)
 do
 	local r = GarageThemes.room
 	local gta = GarageThemes.themes.gtaGarage
@@ -1462,14 +1497,172 @@ do
 		inlay = inlay,
 	}, { floor = Color3.fromRGB(30, 29, 29), ceiling = Color3.fromRGB(26, 26, 28), ring = Color3.fromRGB(64, 60, 58), sun = Color3.fromRGB(255, 222, 188), ambient = Color3.fromRGB(100, 90, 86) })
 end
-GarageThemes.DEALER = "studioLoft"
+-- THE GARAGE SHOWROOMS (2026-12-10, round four). The owner, of the built
+-- rooms: "let me pick between all. also these shells look horrible way way
+-- way more detail literally like a gta garage showroom for cars top tier
+-- 100x better". Three rooms at GTA Online's garages' detail (client
+-- Garage/GarageBay): a workshop garage, a daylight showroom, a night
+-- garage. Every room so far is on the ROOM chip.
+do
+	local r = GarageThemes.room
+	local gta = GarageThemes.themes.gtaGarage
+	local mid = -r.leftX -- along the back wall: behind the turntable
+	local leftLen = r.frontZ - r.backZ
+	local function room(name: string, blurb: string, bay: BayRoom, look: { floor: Color3, ring: Color3, gold: Color3, sun: Color3, ambient: Color3, sunBright: number? }): Theme
+		local t = table.clone(gta)
+		t.name, t.blurb = name, blurb
+		t.hall = nil
+		t.showBay = bay
+		t.colors = {
+			floor = look.floor,
+			wall = bay.wall.color,
+			ceiling = bay.ceiling.color,
+			ring = look.ring,
+			gold = look.gold,
+			plate = Color3.fromRGB(36, 36, 38),
+			foot = Color3.fromRGB(18, 18, 19),
+		}
+		local env = table.clone(gta.env)
+		env.ambient, env.outdoorAmbient = look.ambient, look.ambient
+		local sun = table.clone(assert(env.sun))
+		sun.color = look.sun
+		sun.brightness = look.sunBright or sun.brightness
+		env.sun = sun
+		t.env = env
+		return t
+	end
+	local inlay = { inM = 0.16, lineM = 0.035 }
+	local steel = Color3.fromRGB(36, 37, 40)
+
+	-- GARAGE: GTA's car garage. Board-formed concrete over a diamond plate
+	-- wainscot with a lit steel rail, black I-beam columns, an epoxy floor
+	-- with yellow bay lines, a beamed roof of LED troffers, wall washers. Neon
+	-- stripes behind the car; tool chests, a workbench and pegboard, a roller
+	-- shutter on the left; racked tyres and wheels on the right.
+	GarageThemes.themes.bayGarage = room("Garage", "The dealership: a GTA style car garage, concrete, steel and neon", {
+		ceilingM = 5.2,
+		floor = { color = Color3.fromRGB(86, 88, 92), material = Enum.Material.SmoothPlastic, reflectance = 0.06, tileM = nil, seam = nil, lines = Color3.fromRGB(226, 182, 40), lineXs = { -3.6, 3.6 } },
+		wall = { color = Color3.fromRGB(150, 148, 144), material = Enum.Material.Concrete, panelW = 2.4, panelH = 1.4, reveal = Color3.fromRGB(78, 76, 74) },
+		wainscot = { heightM = 1.2, color = Color3.fromRGB(150, 152, 156), material = Enum.Material.DiamondPlate, seamM = 1.2, rail = Color3.fromRGB(170, 172, 176), led = Color3.fromRGB(255, 246, 232) },
+		columns = { everyM = 3.2, color = steel, material = Enum.Material.Metal, clad = false },
+		ceiling = { color = Color3.fromRGB(40, 40, 42), coffered = false, beam = steel },
+		lights = { rowsZ = { -3.6, 0, 3.6 }, colsX = { -3.2, 0, 3.2 }, panel = Vector2.new(1.4, 0.3), color = Color3.fromRGB(250, 252, 255), brightness = 1.4, range = 16 },
+		washers = { everyM = 2.4, color = Color3.fromRGB(255, 240, 218), brightness = 2.2, can = Color3.fromRGB(24, 24, 26) },
+		accent = Color3.fromRGB(255, 122, 61),
+		feature = { kind = "neon", widthM = 4.6, heightM = 2.6, color = Color3.fromRGB(255, 122, 61), color2 = Color3.fromRGB(30, 30, 33) },
+		shutter = { wall = "left", atM = leftLen - 6.0, widthM = 3.2, heightM = 3.4, color = Color3.fromRGB(176, 178, 182) },
+		props = {
+			{ kind = "chest", wall = "left", atM = leftLen - 2.6, color = Color3.fromRGB(176, 28, 30) },
+			{ kind = "bench", wall = "back", atM = 0.35, lengthM = 2.0 },
+			{ kind = "chest", wall = "back", atM = 2.5, color = Color3.fromRGB(176, 28, 30) },
+			{ kind = "tyres", wall = "back", atM = 9.2, lengthM = 2.4 },
+			{ kind = "wheels", wall = "back", atM = 11.7, lengthM = 0.9 },
+			{ kind = "drum", wall = "side", atM = 0.6, color = Color3.fromRGB(40, 70, 140) },
+			{ kind = "drum", wall = "side", atM = 1.3, color = Color3.fromRGB(176, 28, 30) },
+			{ kind = "extinguisher", wall = "left", atM = leftLen - 0.8, lengthM = 0.3 },
+			{ kind = "tyres", wall = "side", atM = 2.2, lengthM = 2.0 },
+		},
+		inlay = inlay,
+	}, { floor = Color3.fromRGB(86, 88, 92), ring = Color3.fromRGB(60, 60, 64), gold = Color3.fromRGB(226, 182, 40), sun = Color3.fromRGB(255, 250, 244), ambient = Color3.fromRGB(88, 88, 92), sunBright = 1.4 })
+
+	-- SHOWROOM: a daylight dealership. Warm white panelled walls over walnut,
+	-- walnut clad columns, a polished stone floor in big tiles, one wide
+	-- window behind the car on a desert morning, a coffered roof of
+	-- downlights; a leather lounge and a wall screen on the left, wheels on
+	-- plinths on the right.
+	GarageThemes.themes.bayShowroom = room("Showroom", "The dealership: a daylight showroom, white and walnut, one wide window", {
+		ceilingM = 5.4,
+		floor = { color = Color3.fromRGB(196, 192, 186), material = Enum.Material.Marble, reflectance = 0.1, tileM = 1.2, seam = Color3.fromRGB(150, 146, 140) },
+		wall = { color = Color3.fromRGB(236, 232, 224), material = Enum.Material.SmoothPlastic, panelW = 1.8, panelH = 1.6, reveal = Color3.fromRGB(176, 170, 160) },
+		wainscot = { heightM = 1.0, color = Color3.fromRGB(116, 76, 48), material = Enum.Material.Wood, seamM = 0.9, rail = Color3.fromRGB(196, 170, 120), led = Color3.fromRGB(255, 232, 196) },
+		columns = { everyM = 3.6, color = Color3.fromRGB(116, 76, 48), material = Enum.Material.Wood, clad = true },
+		ceiling = { color = Color3.fromRGB(226, 222, 214), coffered = true, beam = Color3.fromRGB(214, 208, 198) },
+		lights = { rowsZ = { -3.6, 0, 3.6 }, colsX = { -3.6, -1.2, 1.2, 3.6 }, panel = Vector2.new(0.5, 0.5), color = Color3.fromRGB(255, 250, 240), brightness = 1.1, range = 14 },
+		washers = { everyM = 2.2, color = Color3.fromRGB(255, 236, 206), brightness = 1.8, can = Color3.fromRGB(200, 196, 188) },
+		accent = Color3.fromRGB(196, 170, 120),
+		window = {
+			wall = "back",
+			centreM = mid,
+			widthM = 6.4,
+			sillM = 0,
+			headM = 4.4,
+			panes = 4,
+			transomM = 0.9,
+			frame = Color3.fromRGB(30, 30, 32),
+			jambM = 0.35,
+			sky = { top = Color3.fromRGB(122, 170, 222), horizon = Color3.fromRGB(246, 236, 218) },
+			horizonM = 1.5,
+			ground = { far = Color3.fromRGB(230, 208, 172), near = Color3.fromRGB(204, 176, 138) },
+			skyline = Color3.fromRGB(220, 198, 168),
+			spill = Color3.fromRGB(255, 240, 210),
+		},
+		props = {
+			{ kind = "sofa", wall = "left", atM = leftLen - 4.2, lengthM = 2.4, color = Color3.fromRGB(58, 40, 30) },
+			{ kind = "tv", wall = "left", atM = leftLen - 3.9 },
+			{ kind = "plinth", wall = "back", atM = 1.4 },
+			{ kind = "plinth", wall = "back", atM = 11.4 },
+			{ kind = "cabinet", wall = "side", atM = 0.6, lengthM = 3.0, color = Color3.fromRGB(116, 76, 48) },
+		},
+		inlay = inlay,
+	}, { floor = Color3.fromRGB(196, 192, 186), ring = Color3.fromRGB(150, 140, 126), gold = Color3.fromRGB(196, 170, 120), sun = Color3.fromRGB(255, 246, 232), ambient = Color3.fromRGB(110, 106, 100), sunBright = 1.3 })
+
+	-- NIGHT: GTA's office garage after dark. Graphite walls, black lacquer
+	-- wainscot under a warm LED rail, black steel, a gloss black floor, the
+	-- city at night through one wide window behind the car, warm neon
+	-- accents; black cabinets, a lounge and a wall screen.
+	GarageThemes.themes.bayNight = room("Night", "The dealership: a night garage, gloss black, warm neon, the city through the glass", {
+		ceilingM = 5.2,
+		floor = { color = Color3.fromRGB(22, 22, 24), material = Enum.Material.SmoothPlastic, reflectance = 0.16, tileM = 1.5, seam = Color3.fromRGB(34, 34, 37) },
+		wall = { color = Color3.fromRGB(54, 54, 58), material = Enum.Material.SmoothPlastic, panelW = 1.2, panelH = 5.2, reveal = Color3.fromRGB(28, 28, 30) },
+		wainscot = { heightM = 0.9, color = Color3.fromRGB(16, 16, 18), material = Enum.Material.SmoothPlastic, seamM = 1.2, rail = Color3.fromRGB(30, 30, 32), led = Color3.fromRGB(255, 150, 80) },
+		columns = { everyM = 3.2, color = Color3.fromRGB(20, 20, 22), material = Enum.Material.Metal, clad = false },
+		ceiling = { color = Color3.fromRGB(18, 18, 20), coffered = false, beam = Color3.fromRGB(24, 24, 26) },
+		lights = { rowsZ = { -3.6, 0, 3.6 }, colsX = { -3.2, 0, 3.2 }, panel = Vector2.new(2.2, 0.08), color = Color3.fromRGB(255, 236, 214), brightness = 0.9, range = 14 },
+		washers = { everyM = 2.4, color = Color3.fromRGB(255, 176, 110), brightness = 2.0, can = Color3.fromRGB(14, 14, 15) },
+		accent = Color3.fromRGB(255, 122, 61),
+		window = {
+			wall = "back",
+			centreM = mid,
+			widthM = 8.0,
+			sillM = 0.5,
+			headM = 3.8,
+			panes = 5,
+			frame = Color3.fromRGB(16, 16, 18),
+			jambM = 0.35,
+			sky = { top = Color3.fromRGB(10, 12, 28), horizon = Color3.fromRGB(70, 44, 72) },
+			horizonM = 1.5,
+			ground = { far = Color3.fromRGB(24, 20, 26), near = Color3.fromRGB(12, 11, 14) },
+			skyline = Color3.fromRGB(20, 18, 26),
+			spill = Color3.fromRGB(120, 90, 140),
+		},
+		cityLights = Color3.fromRGB(255, 206, 140),
+		props = {
+			{ kind = "cabinet", wall = "back", atM = 0.4, lengthM = 1.8, color = Color3.fromRGB(14, 14, 16) },
+			{ kind = "cabinet", wall = "back", atM = 10.7, lengthM = 1.8, color = Color3.fromRGB(14, 14, 16) },
+			{ kind = "sofa", wall = "left", atM = leftLen - 4.2, lengthM = 2.4, color = Color3.fromRGB(22, 22, 24) },
+			{ kind = "tv", wall = "left", atM = leftLen - 3.9 },
+			{ kind = "neonbar", wall = "side", atM = 0.4, lengthM = 4.0 },
+		},
+		inlay = inlay,
+	}, { floor = Color3.fromRGB(22, 22, 24), ring = Color3.fromRGB(40, 40, 44), gold = Color3.fromRGB(255, 150, 80), sun = Color3.fromRGB(255, 236, 214), ambient = Color3.fromRGB(70, 66, 72), sunBright = 1.2 })
+end
+
+GarageThemes.DEALER = "bayGarage"
 -- The dealership's rooms the ROOM chip walks, and the LocalPlayer attribute
--- that names the one in use (unset: DEALER). Once the owner picks, the
--- pick becomes DEALER and the chip and the rest go. The picture rooms
--- (hall*, gta*) are off the chip ("too low quality"), kept in `themes`.
+-- that names the one in use (unset: DEALER). The owner, round four: "let
+-- me pick between all": every room so far, newest first. Once they pick,
+-- the pick becomes DEALER and the chip and the rest go.
 GarageThemes.DEALER_ATTRIBUTE = "DealerRoom"
-GarageThemes.DEALER_ROOMS = { "studioLoft", "studioGallery", "studioDusk" }
+GarageThemes.BAY_ROOMS = { "bayGarage", "bayShowroom", "bayNight" }
+GarageThemes.STUDIO_ROOMS = { "studioLoft", "studioGallery", "studioDusk" }
 GarageThemes.PICTURE_ROOMS = { "hallMorning", "hallGallery", "hallSunset", "gtaGarage", "gtaWindows", "gtaView" }
+GarageThemes.DEALER_ROOMS = table.clone(GarageThemes.BAY_ROOMS)
+for _, id in GarageThemes.STUDIO_ROOMS do
+	table.insert(GarageThemes.DEALER_ROOMS, id)
+end
+for _, id in GarageThemes.PICTURE_ROOMS do
+	table.insert(GarageThemes.DEALER_ROOMS, id)
+end
 function GarageThemes.dealer(id: any): string
 	if type(id) == "string" and table.find(GarageThemes.DEALER_ROOMS, id) then
 		return id

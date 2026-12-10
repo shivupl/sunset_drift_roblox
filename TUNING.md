@@ -1522,16 +1522,78 @@ whatever was rolled (the card and the drop stay true).
 
 ## The dealership's room (`GarageThemes.DEALER`, 2026-12-10)
 
-### The built rooms (the default since round three, 2026-12-10)
+Every room so far is on the dealership's ROOM chip (under LAYOUT; the
+LocalPlayer attribute `DealerRoom`), newest first, 1/12 to 12/12: the three
+garage showrooms (`BAY_ROOMS`), the three built rooms (`STUDIO_ROOMS`), the
+three tall picture rooms and the three GTA picture garages
+(`PICTURE_ROOMS`). The owner, 2026-12-10: "let me pick between all". Once
+they pick, the pick becomes `DEALER` and the chip and the rest go.
+
+### The garage showrooms (the default since round four, 2026-12-10)
+
+The owner, of the built rooms: "these shells look horrible way way way more
+detail literally like a gta garage showroom for cars top tier 100x better". So
+GTA Online's garages are the bar: parts in Roblox's own materials under real
+lights (`showBay`, type `BayRoom`, client `Garage/GarageBay.luau`).
+
+- `bayGarage` (the default): GTA's car garage.
+  - **Walls and floor:** board-formed concrete over a diamond plate wainscot with a lit steel rail, black I-beam columns, and an epoxy floor with yellow bay lines.
+  - **Roof:** LED panels between I-beams, and wall washers.
+  - **Behind the car:** a dark panel with neon speed stripes.
+  - **Left:** a roller shutter with its floor box marked, a red tool chest and an extinguisher.
+  - **Back left:** a workbench under a pegboard of tools, a shelf of parts bins and a tool chest.
+  - **Right:** racked tyres and two wheels on the wall; tyres and two drums on the side wall.
+- `bayShowroom`: a daylight dealership.
+  - **Walls and floor:** warm white panelled walls over walnut, walnut clad columns, and a stone floor in 1.2 m tiles.
+  - **Roof:** coffered, with downlights.
+  - **Behind the car:** one wide window (6.4 m, four panes) on a desert morning.
+  - **Left:** a leather lounge on a rug and a wall screen.
+  - **Elsewhere:** wheels on plinths, and a walnut cabinet on the side wall.
+- `bayNight`: an office garage after dark.
+  - **Walls and floor:** graphite walls in tall panels over black lacquer, a warm LED rail, and a gloss black floor.
+  - **Behind the car:** the city at night through one wide window (8 m), with lit windows in its skyline.
+  - **Furniture:** black cabinets with an orange underglow, a lounge and a wall screen.
+  - **Side wall:** neon bars.
+
+| Field | What it does | Which way |
+|---|---|---|
+| `ceilingM` | 5.2 (Garage, Night) or 5.4 (Showroom) | |
+| `floor` | Colour, material, `reflectance` (0.06 to 0.16: Roblox reflects the sky, the light studio's softboxes), tile joints every `tileM` in `seam`, painted `lines` at `lineXs` (with a stop bar at each one's head) | |
+| `wall` | Lit material and colour; reveal lines every `panelW` across and `panelH` up, above the wainscot | |
+| `wainscot` | Height, material, a joint every `seamM`, a steel `rail` with an LED line (`led`) under its lip, a skirting | |
+| `columns` | Every `everyM` along each wall where nothing stands: steel I-beams (two flanges and a web, a foot) or `clad` boxes with a rail band | |
+| `ceiling` | Its colour; I-beams between the light rows, and between the light columns too when `coffered` | |
+| `lights` | LED panels at `rowsZ` x `colsX`, each a Neon panel in a housing with a SurfaceLight down (`brightness`, `range`; no shadows) | Brighter room: `brightness` up |
+| `washers` | A downlight every `everyM` by each wall where the eye sees it (the back wall, the left's back 8 m, the side's back 8 m), a SpotLight aimed down the wall (56 degrees, 7 m): a scallop of light on the wall | |
+| `feature` | Behind the car when no window is there: a dark panel with a neon outline and three speed stripes, and a PointLight of its colour (6 m) | |
+| `window` | As the built rooms' (the drawn outside, its glow and panes on the floor); `cityLights` for lit windows in the skyline at night | |
+| `shutter` | A roller door of ribbed slats in steel guides under its box | |
+| `props` | Each `{ kind, wall, atM, lengthM?, color? }`: `chest`, `bench`, `tyres`, `wheels`, `drum`, `extinguisher`, `sofa`, `tv`, `plinth`, `cabinet`, `neonbar`. The columns and washers keep clear of them; the spec keeps each on its wall | |
+
+No light casts shadows (ShadowMap draws them stepped on a phone). The props
+cast the overhead sun's, so they stand on the floor. The car is lit as in the
+GTA garage (`ZENITH`), the sun 1.2 to 1.4.
+
+Measured in Play on the emulated phone (750 x 381), starter car:
+- **Garage:** 430 parts and 21 lights.
+  - **Left:** the shutter fills the left edge (x 1 to 122, y 65 to 211). The chests and pegboard are at x 126 to 270, left of the car.
+  - **Behind the car:** the neon panel, x 279 to 415, y 97 to 180.
+  - **Right:** the tyres at x 438 to 601 and the wall wheels at x 532 to 547. The roof's panels and beams fill y 0 to 55.
+- **Showroom:** 267 parts and 23 lights. The window is at x 260 to 446, y 63 to 202; the lounge at x 81 to 170 under the screen (x 85 to 133); the plinths at x 195 to 545.
+- **Night:** 228 parts, 17 lights, and 118 lit windows.
+- **All rooms:** the chip walked all twelve, one room at a time, with no errors.
+
+Not seen.
+
+### The built rooms (round three, 2026-12-10)
 
 The owner, of the tall rooms' generated walls: "ok issue with the images one is
 that its too low quality... try to make everything a bit simpler make more
 variations as detailed as the last ones but maybe without image generation, you
 can have one window etc raised cieldings and stuff just make a couple vars". So
 the room is built of parts, no pictures at all (`studio`,
-`GarageInterior.buildStudio`). Three rooms on the ROOM chip (1/3 to 3/3),
-`studioLoft` the default; the six picture rooms below are off the chip
-(`GarageThemes.PICTURE_ROOMS`), kept in `themes`.
+`GarageInterior.buildStudio`). Three rooms, 4/12 to 6/12 on the ROOM chip
+(`studioLoft` was the default).
 
 - `studioLoft`: cream plaster, a 5.4 m roof of steel beams, one big window behind
   the car (7.2 m, four panes and a transom) on a desert morning, a walnut

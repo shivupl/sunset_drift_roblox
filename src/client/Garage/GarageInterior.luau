@@ -20,6 +20,7 @@ local GarageThemes = require(Shared:WaitForChild("GarageThemes"))
 local GarageConfig = require(Shared:WaitForChild("GarageConfig"))
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
 local Sky = require(script.Parent.Parent:WaitForChild("Sky"))
+local GarageBay = require(script.Parent:WaitForChild("GarageBay"))
 
 local GarageInterior = {}
 
@@ -1443,6 +1444,22 @@ end
 local function buildShowroom(f: Folder, t: GarageThemes.Theme)
 	local r = GarageThemes.room
 	local c = t.colors
+	local bay = t.showBay
+	if bay then
+		GarageBay.build(f, t, bay, {
+			part = part,
+			slab = slab,
+			unlitGui = unlitGui,
+			trim = function(top: number, inlay: { inM: number, lineM: number }?)
+				turntableTrim(f, c, top, inlay)
+			end,
+			floor = function(p: BasePart)
+				table.insert(floorParts, p)
+			end,
+		})
+		viewOnly = nil
+		return
+	end
 	local studio = t.studio
 	if studio then
 		buildStudio(f, t, studio)
