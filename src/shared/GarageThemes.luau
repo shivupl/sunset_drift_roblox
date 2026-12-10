@@ -260,6 +260,13 @@ export type BayRoom = {
 	-- Walnut slats behind the car on the back wall, standing on the floor,
 	-- `led` along their head and foot.
 	slatWall: { widthM: number, heightM: number, wood: Color3, led: Color3 }?,
+	-- The turntable as a platform (2026-12-10, the owner: "the platform if
+	-- anything u need to make look better"): the spinning plate in `plate`
+	-- polished stone (`reflectance`), the shell's rim round it in `rim`
+	-- (brass), a thin light line in the seam between them in `seam`, and a
+	-- border of `apron.color` stone `apron.widthM` wide on the floor round
+	-- the rim. The gold line on the plate is `inlay`.
+	platform: { plate: Color3, reflectance: number, rim: Color3, seam: Color3?, apron: { widthM: number, color: Color3 }? }?,
 	props: { BayProp },
 	inlay: { inM: number, lineM: number }?,
 }
@@ -1192,9 +1199,18 @@ do
 			{ kind = "lounge", wall = "side", atM = 1.3, lengthM = 2.4, color = Color3.fromRGB(150, 88, 50) },
 			{ kind = "niche", wall = "side", atM = 4.9, lengthM = 0.9 },
 		},
+		platform = {
+			plate = Color3.fromRGB(28, 25, 24),
+			reflectance = 0.28,
+			rim = brass,
+			seam = amber,
+			apron = { widthM = 0.45, color = Color3.fromRGB(32, 28, 27) },
+		},
 		inlay = inlay,
 	}
-	GarageThemes.themes.bayGoldenAtrium = room("Golden Atrium", "The dealership: a tall atrium at sundown, walnut and brass, tall glass on the left", atriumBay, look)
+	-- (Its own room, `bayGoldenAtrium`, and Golden Hour's, `bayGolden`, were
+	-- removed 2026-12-10 when the owner narrowed the chip to the views: "narrow
+	-- it down to 3 adn 4". Their rooms stay here as the views' bases.)
 
 	-- GOLDEN HOUR, polished.
 	local goldenBay: BayRoom = {
@@ -1242,9 +1258,15 @@ do
 			{ kind = "niche", wall = "side", atM = 3.7, lengthM = 0.9 },
 			{ kind = "niche", wall = "side", atM = 4.8, lengthM = 0.9 },
 		},
+		platform = {
+			plate = Color3.fromRGB(28, 25, 24),
+			reflectance = 0.28,
+			rim = brass,
+			seam = amber,
+			apron = { widthM = 0.45, color = Color3.fromRGB(32, 28, 27) },
+		},
 		inlay = inlay,
 	}
-	GarageThemes.themes.bayGolden = room("Golden Hour", "The dealership: the showroom at sundown, dark walnut and brass, the sun low over the dunes", goldenBay, look)
 
 	-- THE VIEWS (2026-12-10, round seven): the same two rooms with a
 	-- photograph of the desert at sundown in the glass. The owner: "really
@@ -1288,12 +1310,12 @@ do
 	GarageThemes.themes.bayGoldenView = room("Golden View", "The dealership: Golden Hour, palms and the low sun in its glass", goldenView, look)
 end
 
-GarageThemes.DEALER = "bayGoldenAtrium"
+GarageThemes.DEALER = "bayAtriumView"
 -- The dealership's rooms the ROOM chip walks, and the LocalPlayer attribute
 -- that names the one in use (unset: DEALER). Once the owner picks, the pick
 -- becomes DEALER and the chip and the other goes.
 GarageThemes.DEALER_ATTRIBUTE = "DealerRoom"
-GarageThemes.DEALER_ROOMS = { "bayGoldenAtrium", "bayGolden", "bayAtriumView", "bayGoldenView" }
+GarageThemes.DEALER_ROOMS = { "bayAtriumView", "bayGoldenView" }
 function GarageThemes.dealer(id: any): string
 	if type(id) == "string" and table.find(GarageThemes.DEALER_ROOMS, id) then
 		return id

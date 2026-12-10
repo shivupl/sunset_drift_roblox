@@ -2201,7 +2201,7 @@ pane, of a card).
     over a wall and the floor, and the car was lit flat; all of it is gone
     (DealerRoom, `setFixedEye`, `GarageConfig.dealer.room`). The car is
     framed by distance as in the garage.
-  - **The room since round six, 2026-12-10: `GarageThemes.DEALER` (`bayGoldenAtrium`), a showroom built of parts at sundown** (client `Garage/GarageBay.luau`): the Atrium's layout (tall glass on the left, a walnut slat wall behind the car, the lounge on the side wall) in Golden Hour's colour and light (greige plaster over dark walnut, brass, a dark polished floor, amber cove lines), with `bayGolden`, Golden Hour polished (drapes, a sunset over dunes and palms, the sun's path on the floor, brass inlaid joints, sconces, floor lamps), on the ROOM chip under LAYOUT (1/4 to 4/4, attribute `DealerRoom`) while the owner picks, with `bayAtriumView` and `bayGoldenView` (round seven): the same two with a photograph of the desert at sundown in the glass (the owner: "really improve the backdrop in the windows big time"), Golden View on the Golden Atrium's floor and roof. No ring round the turntable and no gold line on the plate in any (the owner: "remove the ring around the revolving plate on the ground", "for both remove the gold ring on the ground"). Before them (round five) the owner had picked round four's daylight showroom out of twelve rooms and asked for variations in its direction, the rest removed; then took room 3's light and colour with room 2's layout, and a polished room 3. The removed rooms' concept images stay in `assets/generated/ui/dealer_room/`. Forced while the dealership is open (`GarageInterior.force`), not one of the garage's looks. TUNING.md "The showrooms". Checked in Play in code; not yet seen.
+  - **The room since round six, 2026-12-10: `GarageThemes.DEALER` (`bayGoldenAtrium`), a showroom built of parts at sundown** (client `Garage/GarageBay.luau`): the Atrium's layout (tall glass on the left, a walnut slat wall behind the car, the lounge on the side wall) in Golden Hour's colour and light (greige plaster over dark walnut, brass, a dark polished floor, amber cove lines), with `bayGolden`, Golden Hour polished (drapes, a sunset over dunes and palms, the sun's path on the floor, brass inlaid joints, sconces, floor lamps), on the ROOM chip under LAYOUT; since round seven only `bayAtriumView` (now `DEALER`) and `bayGoldenView` (1/2, 2/2, attribute `DealerRoom`; the owner: "narrow it down to 3 adn 4"): the same two with a photograph of the desert at sundown in the glass (the owner: "really improve the backdrop in the windows big time"), Golden View on the Golden Atrium's floor and roof. The turntable is a platform: polished dark stone plate, brass rim, an amber light line at its foot, a dark stone border, the gold line on the plate (TUNING.md "The platform"). Before them (round five) the owner had picked round four's daylight showroom out of twelve rooms and asked for variations in its direction, the rest removed; then took room 3's light and colour with room 2's layout, and a polished room 3. The removed rooms' concept images stay in `assets/generated/ui/dealer_room/`. Forced while the dealership is open (`GarageInterior.force`), not one of the garage's looks. TUNING.md "The showrooms". Checked in Play in code; not yet seen.
   - **The glass showroom (2026-11-13 to 12-09, unused since).** `GarageThemes.themes.showroom` (kind `showroom`,
     `GarageInterior.buildShowroom`), forced while the dealership is open
     whatever the player's garage look is (`GarageInterior.force`) and never
@@ -2223,14 +2223,10 @@ pane, of a card).
     views: a copy of the turntable car in a ViewportFrame with the desert's
     painting behind it (`Dealer.luau` `WINDOW`). A car with no cockpit entry
     shows neither tabs nor window.
-  - **The arc.** Under the car a gold line follows the turntable's near rim
-    as the eye sees it (`GarageView.rim`: points of the circle itself,
-    projected, 72 pieces over 80% of its near half; a parabola through
-    three points until 2026-12-09, which came to a point under the car).
-    The grip and the two chevrons went the same day (the owner: "make it
-    more round and also the thing next to it either remove or make it
-    better"). It is drawn, not a sentence: a drag that starts on it turns
-    the car as a drag on the car does (`PassThrough`).
+  - **No arc.** The gold line under the car that followed the turntable's
+    near rim (`GarageView.rim`, 2026-11-13 to 2026-12-10) was removed with
+    its helper (the owner: "that thin gold kind of rotating half circle
+    ring"). A drag on the car turns it.
   - **Buying.** BUY is the one orange action, behind the same confirm sheet
     (`Modal.buy`), and the server decides (`ShopAction` "buyCar"). A car
     bought is driven: the view closes and the car is asked for, as the list
@@ -3685,7 +3681,7 @@ choosing from, or bring an earlier one back:
     cycles them in Studio while the view is open. A look's `env.sun` brings
     the real sun in through its doors while the view is open, since under
     ShadowMap lamps cannot shape a car (TUNING.md "The garage's sun").
-    `bayGoldenAtrium` (`GarageThemes.DEALER`, with `bayGolden`, `bayAtriumView` and `bayGoldenView` on the ROOM chip, `DEALER_ROOMS`) is the dealership's room, forced while it is open and not one
+    `bayAtriumView` (`GarageThemes.DEALER`, with `bayGoldenView` on the ROOM chip, `DEALER_ROOMS`) is the dealership's room, forced while it is open and not one
     of the garage's looks (`sunShowroom` and the dusk glass `showroom` before it stay, unused); `GarageConfig.dealer` is its framing and its cabin
     view.
   - `CosmeticsConfig.luau`: the items and how looks are drawn.

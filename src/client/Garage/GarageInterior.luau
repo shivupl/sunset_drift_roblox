@@ -178,16 +178,21 @@ local function shellFor(t: GarageThemes.Theme)
 	local g = current :: Garage
 	local folder = g.folder
 	local ring = folder:FindFirstChild("TurntableRing", true)
+	local pf = if t.showBay then t.showBay.platform else nil
 	if ring and ring:IsA("BasePart") and t.showBay then
-		-- The shell's steel rim round the plate, gone in the dealership's
-		-- showrooms (the owner, 2026-12-10: "remove the ring around the
-		-- revolving plate on the ground").
+		-- The shell's steel rim: the showrooms build their own platform
+		-- round the plate (its rim brass, set clear of the floor and plate).
 		hide(ring)
 	elseif ring and ring:IsA("BasePart") and t.colors.ring then
 		-- A steel rim (the studios, removed 2026-12-06, lit theirs amber).
 		restyle(ring, t.colors.ring, if t.kind == "sundown" or t.kind == "showroom" then Enum.Material.Metal else Enum.Material.Neon)
 	end
-	if t.colors.plate then
+	if pf then
+		-- The plate in polished stone (its painted light off: it was drawn in
+		-- the steel's colour).
+		restyle(g.turntable, pf.plate, Enum.Material.Marble)
+		g.turntable.Reflectance = pf.reflectance
+	elseif t.colors.plate then
 		restyle(g.turntable, t.colors.plate, Enum.Material.Metal, true)
 	end
 	if t.kind == "sundown" or t.kind == "showroom" then
@@ -1031,11 +1036,52 @@ local function buildShowroom(f: Folder, t: GarageThemes.Theme)
 			part = part,
 			slab = slab,
 			unlitGui = unlitGui,
-			trim = function(top: number, _inlay: { inM: number, lineM: number }?)
-				-- No gold on the floor or the plate: the owner, 2026-12-10,
-				-- "for both remove the gold ring on the ground" (the gold line
-				-- inlaid in the plate's face too).
-				turntableTrim(f, c, top, nil, true)
+			trim = function(top: number, inlay: { inM: number, lineM: number }?)
+				-- The platform (the owner, 2026-12-10: "the platform if anything
+				-- u need to make look better"). Faces stand 6 mm or more apart
+				-- where they lie over each other: floor, apron +6 mm, rim +12,
+				-- the plate's top +18 (its own). The lines (the seam's light,
+				-- the gold on the plate) are rings of short pieces, not discs,
+				-- so they cover nothing but themselves.
+				local pf = bay.platform
+				local g = current
+				if not (pf and g) then
+					turntableTrim(f, c, top, inlay, true)
+					return
+				end
+				local m = mps()
+				local plateR = g.turntable.Size.Y * m / 2
+				local face = g.viewFrame:PointToObjectSpace(g.turntable.Position + Vector3.new(0, g.turntable.Size.X / 2, 0)).Y * m
+				-- Every circle on the plate's own axis (the view frame's origin),
+				-- sized from the plate as built.
+				local rimR = plateR + 0.22
+				local function ringOf(name: string, r0: number, r1: number, y0: number, y1: number, color: Color3, material: Enum.Material)
+					local n = 144
+					local rr = (r0 + r1) / 2
+					local len = 2 * math.pi * rr / n + 0.004
+					for k = 0, n - 1 do
+						local a = k / n * 2 * math.pi
+						local at = Vector3.new(math.cos(a) * rr, (y0 + y1) / 2, math.sin(a) * rr)
+						part(f, name, Vector3.new(r1 - r0, y1 - y0, len), CFrame.lookAt(at, at + Vector3.new(-math.sin(a), 0, math.cos(a))), color, material)
+					end
+				end
+				local apron = pf.apron
+				if apron then
+					local a = cylinder(f, "PlatformApron", (rimR + apron.widthM) * 2, 0.02, Vector3.new(0, top + 0.006 - 0.01, 0), apron.color, Enum.Material.Marble)
+					a.Reflectance = bay.floor.reflectance
+					a.CastShadow = false
+				end
+				local rim = cylinder(f, "PlatformRim", rimR * 2, 0.03, Vector3.new(0, top + 0.012 - 0.015, 0), pf.rim, Enum.Material.Metal)
+				rim.CastShadow = false
+				local seam = pf.seam
+				if seam then
+					-- A bead of light round the plate's foot, under its top.
+					ringOf("PlatformSeam", plateR + 0.004, plateR + 0.03, top + 0.008, face - 0.002, seam, Enum.Material.Neon)
+				end
+				if inlay then
+					-- The gold line on the plate, 3 mm proud.
+					ringOf("TurntableInlay", plateR - inlay.inM - inlay.lineM, plateR - inlay.inM, face - 0.002, face + 0.003, c.gold, Enum.Material.Metal)
+				end
 			end,
 			floor = function(p: BasePart)
 				table.insert(floorParts, p)

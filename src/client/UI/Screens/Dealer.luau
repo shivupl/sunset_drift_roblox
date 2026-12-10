@@ -8,20 +8,18 @@
 -- Two layouts, one screen:
 --   floor (F)   a slanted pane on the right: the car's name, its drive, its
 --               price and BUY. Under the pane a strip of the cars for sale
---               that runs off the right. Under the car an arc.
+--               that runs off the right.
 --   inside (J)  the pane is tall: OUTSIDE and INSIDE at its head, a picture
 --               window under them showing the other of the two (the cabin
 --               from the driver's seat while you stand outside), then the
 --               name, the price and BUY. The strip is under the car.
--- The arc follows the turntable's near rim as the eye sees it (GarageView.
--- rim); a drag that starts on it turns the car as a drag on the car does
--- (it lets the touch through). Nothing here is a sentence: the arc is the
--- hint.
+-- A drag on the car turns it. The gold arc that followed the turntable's
+-- near rim under the car was removed 2026-12-10 (the owner: "that thin gold
+-- kind of rotating half circle ring").
 -- The top row is every screen's (Chrome): the title, which is the way back,
 -- and the cash. BUY is the one orange action; buying is behind the same
 -- confirm sheet as everywhere (the controller's).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local TextService = game:GetService("TextService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -54,8 +52,6 @@ export type Model = {
 	cash: () -> number,
 	-- Has the picked car a cabin to look at, and is the eye in it now.
 	cabin: () -> (boolean, boolean),
-	-- GarageView's: the turntable's rim as the eye sees it.
-	rim: (out: number, span: number, n: number) -> { Vector2 }?,
 	pick: (id: string) -> (),
 	buy: () -> (),
 	back: () -> (),
@@ -115,17 +111,6 @@ local K = {
 -- How see-through (0 solid): the pane at its top and its foot, its outline,
 -- the gold hairline on its top edge and under the top row.
 local GLASS = { pane = 0.12, paneFoot = 0.3, edge = 0.7, rim = 0.25 }
--- The arc under the car.
---   out       it follows a circle this many times the turntable's radius
---   span      how much of the circle's near half it takes, about its middle
---             (1: end to end)
---   pieces    straight pieces it is drawn in (28 until 2026-12-09 showed
---             their joins); thick: its line, reference pixels
---   clear     how see-through its ends are (its middle is solid)
--- Its grip (a cream dot where the nose pointed) and the chevron at each end
--- (a tap turned the car 45 degrees) were removed 2026-12-09, the owner of
--- them: "either remove or make it better". A drag on the car turns it.
-local ARC = { out = 1.32, span = 0.8, pieces = 72, thick = 2, clear = 0.85 }
 -- A card in the strip: its width for its height (the car menu's), the gap
 -- between two cards' slanted sides, and the sizes it may be on each device.
 local CARD = { aspect = 285 / 150, gap = 6, phone = { min = 78, max = 112 }, pc = { min = 110, max = 170 } }
@@ -158,7 +143,6 @@ function Dealer.build(gui: ScreenGui, model: Model): View
 	local root = Make.frame(gui, "Dealer")
 	root.Size = UDim2.fromOffset(room.X, room.Y)
 	Make.scale(root).Scale = s
-	local alive = true
 
 	------------------------------------------------------------------
 	-- The top row: the title (the way back) beside Roblox's buttons, the
@@ -438,54 +422,6 @@ function Dealer.build(gui: ScreenGui, model: Model): View
 	end
 
 	------------------------------------------------------------------
-	-- The arc under the car.
-	------------------------------------------------------------------
-	local arc = Make.frame(root, "Arc")
-	arc.Size = UDim2.fromScale(1, 1)
-	-- A drag that starts on it turns the car (GarageView lets it through).
-	arc:SetAttribute("PassThrough", true)
-	local pieces: { Frame } = {}
-	for i = 1, ARC.pieces do
-		local piece = Make.frame(arc, "Piece", Theme.color.gold, 0)
-		piece.AnchorPoint = Vector2.new(0.5, 0.5)
-		-- Solid in the middle, clearing toward the ends.
-		local t = math.abs((i - 0.5) / ARC.pieces * 2 - 1)
-		piece.BackgroundTransparency = ARC.clear * t * t
-		piece:SetAttribute("PassThrough", true)
-		pieces[i] = piece
-	end
-	local lastKey = ""
-	local function layArc(): boolean
-		local points = model.rim(ARC.out, ARC.span, ARC.pieces)
-		if not points then
-			return false
-		end
-		local origin = root.AbsolutePosition
-		local scale = root.AbsoluteSize.X / room.X
-		local first, mid, last = points[1], points[ARC.pieces // 2 + 1], points[#points]
-		local key = `{math.floor(first.X)}|{math.floor(mid.Y)}|{math.floor(last.X)}`
-		if key == lastKey then
-			return true
-		end
-		lastKey = key
-		for i = 1, ARC.pieces do
-			local p0, p1 = (points[i] - origin) / scale, (points[i + 1] - origin) / scale
-			local d = p1 - p0
-			local piece = pieces[i]
-			piece.Position = UDim2.fromOffset((p0.X + p1.X) / 2, (p0.Y + p1.Y) / 2)
-			piece.Size = UDim2.fromOffset(d.Magnitude + 1, ARC.thick)
-			piece.Rotation = math.deg(math.atan2(d.Y, d.X))
-		end
-		return true
-	end
-	local stepping = RunService.RenderStepped:Connect(function()
-		if not alive then
-			return
-		end
-		arc.Visible = layArc()
-	end)
-
-	------------------------------------------------------------------
 	-- Painted again: the pick, the price, the cash, the cabin.
 	------------------------------------------------------------------
 	local wasCash = model.cash()
@@ -545,8 +481,6 @@ function Dealer.build(gui: ScreenGui, model: Model): View
 		scale = s,
 		paint = paint,
 		destroy = function()
-			alive = false
-			stepping:Disconnect()
 			root:Destroy()
 		end,
 	}

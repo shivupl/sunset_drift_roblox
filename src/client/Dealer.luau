@@ -357,7 +357,6 @@ local function build()
 		cabin = function()
 			return GarageView.hasCabin(), GarageView.inCabin()
 		end,
-		rim = GarageView.rim,
 		pick = function(id: string)
 			if working or sheet or id == selected then
 				return

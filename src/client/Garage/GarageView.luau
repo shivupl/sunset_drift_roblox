@@ -1687,35 +1687,6 @@ function GarageView.setCabin(on: boolean): boolean
 	return true
 end
 
--- The near side of a circle on the floor round the turntable, `out` times
--- its radius, as the eye sees it: `n` + 1 points from its left end round
--- through its nearest point to its right end, `span` of each quarter (1:
--- end to end), in the pixels a ScreenGui's AbsolutePosition is in. Points
--- of the circle itself, projected, so the line is the turntable's own
--- perspective ellipse (a parabola through three of them, until 2026-12-09,
--- came to a point under the car: the owner, "the round thing on the floor
--- make it more round"). nil when the view is not open or the eye is in the
--- cabin.
-function GarageView.rim(out: number, span: number, n: number): { Vector2 }?
-	local g, cam = garage, Workspace.CurrentCamera
-	if state ~= "inside" or not g or not cam or cabin then
-		return nil
-	end
-	local r = GarageThemes.room.turntableRadiusM * out / mps()
-	local c = g.viewFrame.Position
-	local toEye = cam.CFrame.Position - c
-	local near = Vector3.new(toEye.X, 0, toEye.Z).Unit
-	local side = cam.CFrame.RightVector
-	local right = Vector3.new(side.X, 0, side.Z).Unit
-	local points = table.create(n + 1)
-	for i = 0, n do
-		local a = (i / n * 2 - 1) * span * math.pi / 2
-		local v = cam:WorldToScreenPoint(c + (near * math.cos(a) + right * math.sin(a)) * r)
-		points[i + 1] = Vector2.new(v.X, v.Y)
-	end
-	return points
-end
-
 -- Shows a shot (GarageConfig.shots, or GarageConfig.FULL), and runs
 -- arrived (if given) once the camera and the turntable are there: at once
 -- if they already are. A later focus, a drag, a car switch or leaving

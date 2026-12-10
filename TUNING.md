@@ -1522,24 +1522,40 @@ whatever was rolled (the card and the drop stay true).
 
 ## The dealership's room (`GarageThemes.DEALER`, 2026-12-10)
 
-Four showrooms on the dealership's ROOM chip (under LAYOUT; the LocalPlayer
-attribute `DealerRoom`), 1/4 to 4/4 (`DEALER_ROOMS`), built of parts in
+Two showrooms on the dealership's ROOM chip (under LAYOUT; the LocalPlayer
+attribute `DealerRoom`), 1/2 and 2/2 (`DEALER_ROOMS`), built of parts in
 Roblox's own materials under real lights (`showBay`, type `BayRoom`, client
 `Garage/GarageBay.luau`). How they were reached, 2026-12-10:
 - **Round four:** the owner walked twelve rooms and picked the daylight showroom.
 - **Round five:** three were made in its direction (Showroom, Atrium, Golden Hour), and the owner answered: "room 3 lighting and color room 2 layout/setting. also remove the ring around the revolving plate on the ground", then "also make a version of 3 that is way way way more polished".
 - **Removed:** Showroom and the plain Atrium. In both rooms the turntable has no ring on the floor: the gold disc (`TurntableGold`) is not built and the shell's steel rim (`TurntableRing`) is hidden.
 
-- **Round seven:** "for both remove the gold ring on the ground and also really improve the backdrop in the windows big time. room 2s looks way better currently because of the sunset lighting", then "dont delete the current variations (except remove the gold ring) but add the improved versions on top as other variations" and "floor and cieling use room 1s". The gold line inlaid in the plate's face (`TurntableInlay`) is gone from every showroom too (the bay's trim passes no inlay), and two rooms with a photograph in the glass were added (below).
+- **Round seven:** "for both remove the gold ring on the ground and also really improve the backdrop in the windows big time. room 2s looks way better currently because of the sunset lighting", then "dont delete the current variations (except remove the gold ring) but add the improved versions on top as other variations" and "floor and cieling use room 1s". Two rooms with a photograph in the glass were added (below).
+- **Then, the same day:** "u removed the wrong ring... i was talking about that thin gold kind of rotating half circle ring. the platform if anything u need to make look better", "narrow it down to 3 adn 4. then fix the reflecting floor overlapping issue at the back of 3 also", "for the platform - make sure its lined up and circular and clean and polished". The gold arc under the car is gone (UI_SYSTEM.md "No arc"), Golden Atrium and Golden Hour are removed (their rooms stay in the code as the views' bases), the turntable became a platform, and the floor is laid as tiles (below).
 
 Once they pick, the pick becomes `DEALER` and the chip and the others go.
 
 ### The views (round seven, 2026-12-10)
 
-- `bayAtriumView` (3/4): the Golden Atrium with a photograph in its glass, the empty desert highway with its lamp posts running to a hazy city at sundown, one palm, the sun low on the right; and Golden Hour's sun path across the floor (`streak`).
-- `bayGoldenView` (4/4): Golden Hour (drapes, sconces, lamps, desk) with the Golden Atrium's floor and roof (its stone, walnut beams, cove lines, slot lights, 5.7 m), and a photograph in its glass: palms either side of the low sun over dunes, the city faint on the horizon.
+- `bayAtriumView` (1/2, `DEALER`): the Golden Atrium with a photograph in its glass, the empty desert highway with its lamp posts running to a hazy city at sundown, one palm, the sun low on the right; and Golden Hour's sun path across the floor (`streak`).
+- `bayGoldenView` (2/2): Golden Hour (drapes, sconces, lamps, desk) with the Golden Atrium's floor and roof (its stone, walnut beams, cove lines, slot lights, 5.7 m), and a photograph in its glass: palms either side of the low sun over dunes, the city faint on the horizon.
 - **The photographs:** generated on RunComfy (nano-banana-2.1, 1K, $0.039 each; `tools/concepts/dealer_view_jobs.json`, `assets/generated/ui/dealer_room/view/`). In use: `atrium_B` (75680176852590) and `golden_A` (99504534892766). Uploaded and kept for a swap: `atrium_A` (83696883399363, dunes and palms) and `golden_B` (98192551960380, a wide dune sea). To swap, change `image`, `size`, `horizon` and `sunX` in `withView`'s call.
 - **Placing (`window.photo`):** the picture is scaled to cover the outside card (1.8 m past the glass), its `horizon` (share down the picture) on the room's `horizonM`, and slid so its sun (`sunX`) sits over `sunDisc.x` as far as covering allows; the floor's sun path follows where the photo's sun lands. The drawn sky, sun, skyline, dunes and palms are not built under it.
+
+### The platform (`platform`, round seven)
+
+The turntable in both rooms, every circle on the plate's own axis (measured centred within 0.1 mm) and sized from the plate as built (5.40 m):
+- **Plate:** the shell's spinning plate restyled `plate` (28, 25, 24) in Marble at `reflectance` 0.28, its painted light off.
+- **Rim:** `PlatformRim`, brass (`rim`), 0.22 m round the plate, its top 12 mm over the floor (the shell's steel rim hidden).
+- **Seam:** `PlatformSeam`, a bead of `seam` light (amber Neon) 26 mm wide round the plate's foot, under its top: 144 short pieces, not a disc.
+- **Apron:** `PlatformApron`, a border of darker stone (`apron.color`, 32, 28, 27) `apron.widthM` 0.45 m round the rim, 6 mm over the floor, as glossy as the floor.
+- **Gold line:** the plate's `inlay` (0.16 m in, 35 mm wide), 144 brass pieces 3 mm proud.
+- **Rule:** faces that lie over each other stand at least 6 mm apart (floor, apron, rim, the plate's top at 18 mm); lines are rings of pieces so they cover nothing.
+- Big round parts are polygons of about 32 sides: on the phone the apron's edge strays about a pixel from a circle.
+
+### The floor (round seven)
+
+With `tileM` and `seam` the floor is laid as tiles (`FloorTile`, 72 in each room) 12 mm apart over a bed in the joints' colour 15 mm down (`FloorBed`, `seamMaterial`). Until then one slab had joints laid 2 mm proud on it, and far off at the back they flickered against it. The wainscot also stops either side of the slat wall: the slats' dark ground stood 5 mm behind its face across 6 m by 1 m and flickered through it. Measured after in Play: no visible faces within 4 mm of each other at the back of either room.
 
 ### The showrooms (round six, 2026-12-10)
 
@@ -1560,7 +1576,7 @@ Once they pick, the pick becomes `DEALER` and the chip and the others go.
 | Field | What it does | Which way |
 |---|---|---|
 | `ceilingM` | 5.7 (Golden Atrium) or 5.4 (Golden Hour); under the shell's 6.05 | |
-| `floor` | Colour, material, `reflectance` (Roblox reflects the sky: the light studio's softboxes), tile joints every `tileM` in `seam` (`seamMaterial` Metal: a brass inlay) | Glossier: `reflectance` up |
+| `floor` | Colour, material, `reflectance` (Roblox reflects the sky: the light studio's softboxes), laid as tiles every `tileM` over a bed in `seam` (`seamMaterial` Metal: brass joints) | Glossier: `reflectance` up |
 | `wall` | Lit material and colour; reveal lines every `panelW` across and `panelH` up, above the wainscot (30: none, plain plaster) | |
 | `wainscot` | Height, material, a joint every `seamM`, a `rail` with an LED line (`led`) under its lip, a skirting | |
 | `columns` | Clad boxes with a rail band every `everyM` along each wall where nothing stands; `sconce` a brass wall light on each, its shade lit | |
@@ -1575,7 +1591,8 @@ No light casts shadows (ShadowMap draws them stepped on a phone). The props
 cast the overhead sun's, so they stand on the floor. The car is lit from
 nearly overhead (`ZENITH`), the sun 1.2 to 1.3.
 
-Measured in Play on the emulated phone (750 x 381), starter car:
+Measured in Play on the emulated phone (750 x 381), starter car (round six and seven; the first two rooms since removed):
+- **After the platform and tiles:** Atrium View and Golden View each 72 tiles, 144 seam and 144 gold-line pieces; Golden View 771 parts and 24 lights; no errors.
 - **Golden Atrium:** 347 parts and 22 lights.
   - **Left:** the glass fills the left edge to x 165.
   - **Behind the car:** the slat wall at x 261 to 437, y 68 to 202.

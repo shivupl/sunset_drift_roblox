@@ -130,24 +130,35 @@ function GarageBay.build(f: Folder, t: GarageThemes.Theme, bay: GarageThemes.Bay
 
 	-- THE FLOOR.
 	local fl = bay.floor
-	local floor = ctx.slab(f, "ThemeFloor", Vector3.new(r.leftX, top - 0.02, r.backZ), Vector3.new(backX1, top, r.frontZ), fl.color, fl.material)
-	floor.Reflectance = fl.reflectance
-	ctx.floor(floor)
-	ctx.trim(top, bay.inlay)
 	local tile = fl.tileM
 	local seam = fl.seam
 	if tile and seam then
-		local x = r.leftX + tile
-		while x < backX1 - 0.05 do
-			slab("FloorJoint", Vector3.new(x - 0.006, top, r.backZ), Vector3.new(x + 0.006, top + 0.002, r.frontZ), seam, fl.seamMaterial)
-			x += tile
+		-- Tiles laid apart over a bed in the joints' colour, their joints
+		-- 12 mm wide and 15 mm down. (Joints laid 2 mm proud of one floor
+		-- slab, until 2026-12-10, flickered against it far off: the owner,
+		-- "the reflecting floor overlapping issue at the back".)
+		local bed = ctx.slab(f, "FloorBed", Vector3.new(r.leftX, top - 0.05, r.backZ), Vector3.new(backX1, top - 0.015, r.frontZ), seam, fl.seamMaterial)
+		bed.CastShadow = false
+		local g = 0.006
+		local x = r.leftX
+		while x < backX1 - 0.01 do
+			local x1 = math.min(x + tile, backX1)
+			local z = r.backZ
+			while z < r.frontZ - 0.01 do
+				local z1 = math.min(z + tile, r.frontZ)
+				local t0 = ctx.slab(f, "FloorTile", Vector3.new(x + (if x > r.leftX then g else 0), top - 0.03, z + (if z > r.backZ then g else 0)), Vector3.new(x1 - (if x1 < backX1 then g else 0), top, z1 - (if z1 < r.frontZ then g else 0)), fl.color, fl.material)
+				t0.Reflectance = fl.reflectance
+				ctx.floor(t0)
+				z = z1
+			end
+			x = x1
 		end
-		local z = r.backZ + tile
-		while z < r.frontZ - 0.05 do
-			slab("FloorJoint", Vector3.new(r.leftX, top, z - 0.006), Vector3.new(backX1, top + 0.002, z + 0.006), seam, fl.seamMaterial)
-			z += tile
-		end
+	else
+		local floor = ctx.slab(f, "ThemeFloor", Vector3.new(r.leftX, top - 0.02, r.backZ), Vector3.new(backX1, top, r.frontZ), fl.color, fl.material)
+		floor.Reflectance = fl.reflectance
+		ctx.floor(floor)
 	end
+	ctx.trim(top, bay.inlay)
 	-- THE WALLS: lit, panelled over a wainscot.
 	local wl = bay.wall
 	local ws = bay.wainscot
@@ -218,10 +229,21 @@ function GarageBay.build(f: Folder, t: GarageThemes.Theme, bay: GarageThemes.Bay
 			end
 			box(W, "Skirting", a, 0, 0, b, 0.1, 0.035, ws.color:Lerp(BLACK, 0.6))
 		end
+		-- (Not behind the slat wall: its ground stood 5 mm behind the
+		-- wainscot's face and flickered through it.)
+		local function lowerClear(a: number, b: number)
+			if key == "back" and ft then
+				local s0, s1 = mid - ft.widthM / 2, mid + ft.widthM / 2
+				lower(a, math.min(b, s0))
+				lower(math.max(a, s1), b)
+			else
+				lower(a, b)
+			end
+		end
 		if opening and sill < wh + 0.05 then
-			solid(lower)
+			solid(lowerClear)
 		else
-			lower(0, W.len)
+			lowerClear(0, W.len)
 		end
 
 		-- The columns: clad boxes with a rail band, between what stands there.
