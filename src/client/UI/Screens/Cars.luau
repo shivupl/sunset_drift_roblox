@@ -92,6 +92,9 @@ local DEALER = { step = 22, glowW = 1.4, glowH = 2.6, glow = 0.55, fade = "gold"
 local TRY = {
 	{ attribute = "CarsCard", label = "CARD", list = CarCard.BACKS },
 	{ attribute = "CarsPlus", label = "PLUS", list = CarCard.PLUSES },
+	-- The + itself (the owner, 2026-12-11: "the plus icon make some more
+	-- varyations").
+	{ attribute = "CarsIcon", label = "ICON", list = CarCard.ICONS },
 }
 local CHIP = { w = 64, h = 40, label = 10, word = 16 }
 -- The look an attribute names, and its place in its list (the first when
@@ -102,7 +105,7 @@ local function tried(i: number): (string, number)
 	local at = if typeof(id) == "string" then table.find(t.list, id) else nil
 	return t.list[at or 1], at or 1
 end
-Cars.TRY_ATTRIBUTES = { TRY[1].attribute, TRY[2].attribute }
+Cars.TRY_ATTRIBUTES = { TRY[1].attribute, TRY[2].attribute, TRY[3].attribute }
 
 local HEAD = { phone = 24, pc = 30 }
 -- The bar, as shares of its height but for the first three: its height as a
@@ -647,6 +650,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	----------------------------------------------------------------
 	local backLook = (tried(1))
 	local plusLook = (tried(2))
+	local plusIcon = (tried(3))
 	for i, t in TRY do
 		local _, at = tried(i)
 		local b = Instance.new("TextButton")
@@ -741,6 +745,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 				plus = isPlus,
 				back = backLook,
 				plusLook = plusLook,
+				plusIcon = plusIcon,
 				round = true,
 			})
 			card.root.Name = "Item_" .. e.key
