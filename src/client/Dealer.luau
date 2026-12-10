@@ -122,6 +122,22 @@ local function forSale(): { LotScreen.Car }
 	return out
 end
 
+-- The card's format on the CARD chip (LotScreen.CARDS), while the owner
+-- chooses (2026-12-10: "for the right side pannel think of some more
+-- ways/formats for it"); unset is STACK, the one built first.
+local CARD_ATTRIBUTE = "DealerCard"
+local function cardNow(): LotScreen.Card
+	local v = player:GetAttribute(CARD_ATTRIBUTE)
+	if v == "plate" then
+		return "plate"
+	elseif v == "float" then
+		return "float"
+	elseif v == "wide" then
+		return "wide"
+	end
+	return "stack"
+end
+
 local function closeSheet()
 	local sh = sheet
 	sheet = nil
@@ -385,7 +401,21 @@ local function build()
 		end
 		return roomWord()
 	end
+	local card: LotScreen.Card = cardNow()
+	local function nextCard()
+		if working or sheet then
+			return
+		end
+		local all = LotScreen.CARDS
+		local at = table.find(all, card) or 1
+		player:SetAttribute(CARD_ATTRIBUTE, all[at % #all + 1])
+		GarageSounds.play("tap")
+		-- After the tap's own handler: this screen is rebuilt under it.
+		task.defer(build)
+	end
 	local lot = LotScreen.build(g, {
+		card = card,
+		nextCard = nextCard,
 		statNames = GarageConfig.dealer.statNames,
 		stats = function(id: string): { number }
 			return GarageConfig.dealer.stats[id] or GarageConfig.dealer.default

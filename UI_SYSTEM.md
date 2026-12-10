@@ -2182,23 +2182,50 @@ pane, of a card).
   be above the horizontal scroll. also polish and format everything in the
   UI and just make it look way nicer/better. move back button to top left
   for this one"). Drawn by `UI/Screens/DealerLot`:
-  - **The top row:** BACK at the top left (the dealership only; every other
-    menu keeps it at the foot), DEALERSHIP, the ROOM chip; the cash in the
-    corner.
+  - **The top row:** DEALERSHIP beside Roblox's buttons, the ROOM and CARD
+    chips; the cash in the corner. **BACK** stands at the screen's top left
+    under Roblox's button (the owner, same day: "put top left like below
+    the roblox logo area"; the dealership only, every other menu keeps it
+    at the foot). It was first put in the top row before DEALERSHIP.
   - **The rail:** every car for sale on a panel of its own along the whole
-    foot, margin to margin, scrolling sideways (tiles 72-88 ref px tall on a
-    phone, 100-130 on a PC, 1.75 wide for their height). As the screen opens
-    the picked car's tile is scrolled to the rail's middle (after the canvas
-    has its size: set before, it is clamped to 0). ALL / SEDAN / SUV stand on
-    the rail's top edge at its left, picked in the sunset gradient; a filter
-    scrolls the rail back to its start.
-  - **The card**, at the right from under the top row to a gap over the
-    rail: the name, the drive and body chips (and RENTED with its clock), the
-    stat bars, the price with what is short at its right, RENT and TEST
-    DRIVE over the one orange BUY at its foot. The room between the chips and
-    the buttons is shared out in three even gaps around the bars and the
-    price; the bars thin where the card is short; the hairline under the
-    chips shows only over a gap of 12 ref px or more (not on a short phone).
+    foot, margin to margin, scrolling sideways. A step taller the same day
+    ("increase the height/ size of the bottom scroll menu by just a bit"):
+    tiles 82-100 ref px tall on a phone (0.23 of the room's height; were
+    72-88, 0.2), 112-146 on a PC (0.19; were 100-130, 0.17), 1.75 wide for
+    their height. As the screen opens the picked car's tile is scrolled to
+    the rail's middle (after the canvas has its size: set before, it is
+    clamped to 0). ALL / SEDAN / SUV stand on the rail's top edge at its
+    left, picked in the sunset gradient; a filter scrolls the rail back to
+    its start.
+  - **The tiles' highlights** (same day: "make sure the button heighlights
+    work well"): the picked tile turns cream with dark words and grows to
+    `Theme.pickScale` (1.06), both eased; on a PC an unpicked tile under the
+    mouse lights a step (face toward the hairline colour, a gold edge, the
+    tick sound; `Hover.watch`, so a wheel scroll under a still pointer moves
+    it); a press sinks the tile about its middle (the body is held by its
+    centre: the old UIScale on the button shrank it toward its top left), is
+    let go anywhere, and a scroll of the rail lets go of any pressed tile, so
+    a finger that drags the rail leaves none stuck small.
+  - **The card, in four formats on the CARD chip** (same day: "for the right
+    side pannel think of some more ways/formats for it"; LocalPlayer
+    attribute `DealerCard`, unset is `stack`), each at the right between the
+    top row and a gap over the rail:
+    - **STACK** (the first): the name and chips, a hairline (only over a gap
+      of 12 ref px or more), the stat bars, the price with what is short at
+      its right, RENT and TEST DRIVE over BUY; the room between shared out in
+      even gaps.
+    - **PLATE:** the name and chips on a cream nameplate (`Make.raiseBox`,
+      dark words, dark chips), the two stats as tiles side by side (the word,
+      the number large in gold, the ten pieces along the foot; 36-54 ref px
+      tall on a phone), BUY over RENT and TEST DRIVE. No price row: BUY
+      carries the price and says NEED ... MORE when short.
+    - **FLOAT:** a short card at the top (name, chips, bars) and RENT, TEST
+      DRIVE and BUY standing free over the room above the rail, the room seen
+      between them. BUY carries the price as in PLATE.
+    - **WIDE:** a wide, low card (half the room's width on a phone) in two
+      columns, the name, chips and price | the bars, over one row of RENT,
+      TEST DRIVE and BUY; the car gets the height under it.
+    Button words scale down to fit their button rather than spill.
   - **The tiles** (2026-12-10, "match the asthetics of the image drafted ones
     more"): straight raised tiles (`Make.raiseBox`, the garage's: a dark
     block over its lip, a hairline, the picture, the drive in the top corner,
@@ -2213,9 +2240,12 @@ pane, of a card).
   - Removed the same day: GALLERY, COMPARE and GARAGE (round three's A, C, D,
     built that morning), the LAYOUT chip and the `DealerLayout` attribute,
     COMPARE's marks on the bars, GARAGE's stat card and top-row title.
-  - Built in Play at 750x323 in touch metrics (the device emulator on):
-    no errors, every word fitting; the rail scrolls to the last car when
-    opened on it. Not seen; not checked at 724x354 or in PC metrics.
+  - Built in Play at 750x323 in touch metrics (the device emulator on), all
+    four formats: no errors, every word fitting; the rail scrolls to the last
+    car when opened on it; the picked tile at 1.06 and cream. At that short
+    window FLOAT's bars first thinned to 11 ref px and PLATE's price touched
+    BUY, so both dropped their price row. Hover not exercised (touch on).
+    Not seen; not checked at 724x354 or in PC metrics.
 - **The dealership dressed as the other menus, with BUY, RENT and TEST
   DRIVE** (the owner, 2026-12-10: "work on the UI for the dealership - make
   sure it matches a) the cars needs etc with game context and b) the other
@@ -3574,7 +3604,8 @@ Input, camera, HUD, the vehicle controller, effects, car looks
   garage's view as a showroom with a car you do not own on the turntable,
   drawn by `UI/Screens/DealerLot` (BUY, RENT, TEST DRIVE), one layout
   (LINEUP, 2026-12-10). The LocalPlayer attribute `DealerRoom` picks its
-  room (the ROOM chip). See "The dealership: LINEUP alone".
+  room (the ROOM chip), `DealerCard` the card's format (the CARD chip:
+  `stack`, `plate`, `float`, `wide`). See "The dealership: LINEUP alone".
 - **The driving HUD** (`HudLab/`): SUNSET is the version in use (`SunsetHud`,
   `SunsetControls`, `SunsetTop`); the older versions stay switchable.
 - **The row of buttons beside Roblox's own** (`TopBar`):

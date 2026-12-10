@@ -7,23 +7,41 @@
 -- for this one"). GALLERY, COMPARE and GARAGE (concepts A, C, D) and their
 -- LAYOUT chip were removed that day.
 --
---   the top row   BACK at the top left (where the other menus have it at
---                 the foot), DEALERSHIP, the ROOM chip; the cash in the
---                 corner
+--   the top row   DEALERSHIP beside Roblox's buttons, the ROOM and CARD
+--                 chips; the cash in the corner
+--   BACK          at the top left of the screen, under Roblox's button (the
+--                 owner, same day: "put top left like below the roblox logo
+--                 area"; every other menu keeps it at the foot)
 --   the rail      every car for sale along the whole foot, margin to
 --                 margin, on a panel of its own, scrolling sideways;
 --                 ALL / SEDAN / SUV stand on its top edge at the left, as
 --                 the store's tabs stand on its page
---   the card      over the rail at the right: the car's name and chips, a
---                 hairline, the stat bars, the price (and what is short),
---                 RENT and TEST DRIVE over the one orange BUY; the room
---                 between its header and its buttons shared out evenly
+--   the card      over the rail at the right, in one of four formats on the
+--                 CARD chip while the owner chooses (same day: "for the
+--                 right side pannel think of some more ways/formats for
+--                 it"; LocalPlayer attribute `DealerCard`):
+--       stack     the name and chips, a hairline, the stat bars, the price,
+--                 RENT and TEST DRIVE over BUY; the room between shared out
+--                 evenly (the first, built before the ask)
+--       plate     the name and chips on a cream nameplate, the stats as two
+--                 tiles side by side (the number large, the bar under it),
+--                 BUY (carrying the price) over RENT and TEST DRIVE
+--       float     a short card at the top (name, chips, bars) and the
+--                 buttons standing free over the room above the rail, the
+--                 room seen between them; BUY carries the price (NEED ...
+--                 MORE when short)
+--       wide      a wide, low card in two columns (name, chips and price;
+--                 the bars) over one row of RENT, TEST DRIVE and BUY, the
+--                 car given the height
 --
 -- Every car is a straight raised tile (the garage's, Make.raiseBox: a dark
 -- block over its lip, the car's picture, its drive in the top corner, its
--- name and price along the foot; the picked one the cream block with dark
--- words), ALL / SEDAN / SUV picked in the sunset gradient, the chips
--- straight blocks.
+-- name and price along the foot). Its highlights (same day: "make sure the
+-- button heighlights work well"): the picked one turns the cream block with
+-- dark words and grows a step, both eased; under a mouse an unpicked one
+-- lights a step (Hover); a press sinks it about its middle, and a scroll
+-- that starts on it lets it go, so a finger dragging the rail leaves no
+-- tile pressed.
 --
 -- The car for sale stands on the showroom's platform in three dimensions
 -- (GarageView's "dealer" mode) in the room left of the card and over the
@@ -34,6 +52,7 @@
 -- No small descriptive lines: names, prices, states, the stat words.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
 local UI = script.Parent.Parent
@@ -41,13 +60,20 @@ local Make = require(UI:WaitForChild("Make"))
 local Motion = require(UI:WaitForChild("Motion"))
 local Loc = require(UI:WaitForChild("Loc"))
 local Chrome = require(UI:WaitForChild("Chrome"))
+local Sound = require(UI:WaitForChild("Sound"))
 local Components = UI:WaitForChild("Components")
 local Button = require(Components:WaitForChild("Button"))
 local Panel = require(Components:WaitForChild("Panel"))
 local TabBar = require(Components:WaitForChild("TabBar"))
 local Borrowed = require(UI.Parent:WaitForChild("Borrowed"))
+local Hover = require(UI.Parent:WaitForChild("Hover"))
 
 local DealerLot = {}
+
+export type Card = "stack" | "plate" | "float" | "wide"
+local CARDS: { Card } = { "stack", "plate", "float", "wide" }
+DealerLot.CARDS = CARDS
+DealerLot.CARD_WORDS = { stack = "STACK", plate = "PLATE", float = "FLOAT", wide = "WIDE" }
 
 export type Car = {
 	id: string,
@@ -62,6 +88,7 @@ export type Car = {
 -- seconds before it may be test driven again.
 export type Status = { rentLeft: number?, againIn: number? }
 export type Model = {
+	card: Card,
 	roomWord: string,
 	touch: boolean,
 	rowLeft: number?,
@@ -80,6 +107,7 @@ export type Model = {
 	drive: () -> (),
 	back: () -> (),
 	room: () -> string,
+	nextCard: () -> (),
 }
 export type View = {
 	root: Frame,
@@ -102,10 +130,15 @@ export type View = {
 --               phone); `gap` between them and between the card and rail
 --   stat        a stat row's height at most, `statGap` between rows;
 --               `spread` the least room between the card's sections
+--   statTile    PLATE's stat tiles' height, least and most
 --   tab         ALL / SEDAN / SUV: a tab's height and width
 --   tile        the rail's tiles: height as a share of the room under the
---               top row, least and most; `railPad` inside the rail
---   info        the card's width as a share of the room's, least and most
+--               top row, least and most; `railPad` inside the rail. Made a
+--               step taller 2026-12-10 (the owner: "increase the height/
+--               size of the bottom scroll menu by just a bit"; were 0.2,
+--               72-88 on a phone and 0.17, 100-130 on a PC)
+--   info        the card's width as a share of the room's, least and most;
+--               `wide` WIDE's
 local M = {
 	phone = {
 		margin = 12,
@@ -120,11 +153,13 @@ local M = {
 		stat = 17,
 		statGap = 6,
 		spread = 6,
+		statTile = { least = 36, most = 54 },
 		tab = 30,
 		tabW = 82,
-		tile = { share = 0.2, least = 72, most = 88 },
-		railPad = 8,
+		tile = { share = 0.23, least = 82, most = 100 },
+		railPad = 9,
 		info = { share = 0.29, least = 232, most = 360 },
+		wide = { share = 0.5, least = 380, most = 470 },
 	},
 	pc = {
 		margin = 24,
@@ -139,11 +174,13 @@ local M = {
 		stat = 26,
 		statGap = 10,
 		spread = 10,
+		statTile = { least = 54, most = 80 },
 		tab = 38,
 		tabW = 112,
-		tile = { share = 0.17, least = 100, most = 130 },
+		tile = { share = 0.19, least = 112, most = 146 },
 		railPad = 12,
 		info = { share = 0.26, least = 330, most = 420 },
+		wide = { share = 0.42, least = 520, most = 640 },
 	},
 }
 -- A tile's width for its height, the gap between tiles.
@@ -152,9 +189,14 @@ local CARD = { aspect = 1.75, gap = 8 }
 -- its height, of the width at most), the name's and price's line (their
 -- size), the drive word's size, the padding.
 local TILE = { photoY = 0.4, photoH = 0.58, photoW = 0.8, name = 0.17, word = 0.135, drive = 0.12, pad = 0.08 }
+-- A tile's highlights: the picked one grows to Theme.pickScale (the rail's
+-- padding leaves it room); under a mouse an unpicked face mixes this far
+-- toward the hairline's colour and its edge turns gold at this transparency.
+local LIT = { face = 0.35, edge = 0 }
 -- The card's hairline shows only over a gap this tall (reference pixels).
 local RULE_GAP = 12
--- ROOM: the dealership's two rooms, while the owner chooses.
+-- ROOM and CARD: the dealership's two rooms and the card's four formats,
+-- while the owner chooses.
 local CHIP = { w = 84, h = 34, label = 9, word = 15 }
 -- The stat bars: ten pieces, filled from the primary's top colour to its
 -- foot's, the rest dark.
@@ -171,6 +213,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 	local m = if touch then M.phone else M.pc
 	local s, room = Theme.fit(touch, gui.AbsoluteSize)
 	local cream = Theme.color.text
+	local light = Theme.raised.light
 	local W, H = room.X, room.Y
 	local mg = m.margin
 	local lift = Theme.raisedLift
@@ -182,11 +225,11 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 	local painters: { Painter } = {}
 
 	------------------------------------------------------------------
-	-- The top row beside Roblox's buttons: BACK, the name, ROOM; the cash.
+	-- The top row beside Roblox's buttons: the name, ROOM, CARD; the cash.
 	------------------------------------------------------------------
-	local rowH = Chrome.rowHeight(touch)
+	local chromeH = Chrome.rowHeight(touch)
 	local up = Chrome.rowMiddle(gui, s)
-	local middle = up or (mg + math.floor(rowH / 2))
+	local middle = up or (mg + math.floor(chromeH / 2))
 	local nameX = mg
 	if up and model.rowLeft then
 		nameX = math.max((model.rowLeft - gui.AbsolutePosition.X) / s, mg)
@@ -195,31 +238,24 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 	topRow.AnchorPoint = Vector2.new(0, 0.5)
 	topRow.AutomaticSize = Enum.AutomaticSize.X
 	topRow.Position = UDim2.fromOffset(nameX, middle)
-	topRow.Size = UDim2.fromOffset(0, math.max(rowH, CHIP.h))
-	local rowList = Make.list(topRow, false, 12)
+	topRow.Size = UDim2.fromOffset(0, math.max(chromeH, CHIP.h))
+	local rowList = Make.list(topRow, false, 10)
 	rowList.VerticalAlignment = Enum.VerticalAlignment.Center
-	-- BACK first, at the top left (here only: every other menu keeps it at
-	-- the foot).
-	local back = Chrome.back(root, "cars.dealer", touch, false, room, nil, model.back)
-	back.AnchorPoint = Vector2.new(0, 0)
-	back.LayoutOrder = 0
-	back.Parent = topRow
 	local head = Make.text(topRow, "Head", Loc.t("cars.dealer", nil, "DEALERSHIP"), Theme.type.title, cream)
 	head.TextSize = m.name
 	head.TextStrokeTransparency = 0.6
 	head.TextTruncate = Enum.TextTruncate.None
 	head.AutomaticSize = Enum.AutomaticSize.X
-	head.Size = UDim2.fromOffset(0, rowH)
+	head.Size = UDim2.fromOffset(0, chromeH)
 	head.LayoutOrder = 1
 	local cash = Chrome.cash(root, touch, false, W, middle)
 	cash.set(model.cash(), true)
-	local bodyY = if up then 6 else mg + rowH + 8
+	local bodyY = if up then 6 else mg + chromeH + 8
 
-	-- ROOM after the name.
-	do
+	local function chip(name: string, order: number, label: string, word: string, onTap: (TextLabel) -> ())
 		local b = Instance.new("TextButton")
-		b.Name = "Room"
-		b.LayoutOrder = 2
+		b.Name = name
+		b.LayoutOrder = order
 		b.AutoButtonColor = false
 		b.BackgroundColor3 = Theme.color.block
 		b.BackgroundTransparency = Theme.alpha.block
@@ -230,30 +266,48 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		Make.stroke(b, Theme.color.line, Theme.stroke.hair, 0.2)
 		Make.solid(b)
 		b.Parent = topRow
-		local l = Make.text(b, "Label", Loc.t("dealer.room", nil, "ROOM"), Theme.type.label, Theme.color.textDim)
+		local l = Make.text(b, "Label", label, Theme.type.label, Theme.color.textDim)
 		l.TextSize = CHIP.label
 		l.Size = UDim2.new(1, 0, 0.42, 0)
 		l.Position = UDim2.fromScale(0, 0.1)
 		l.TextXAlignment = Enum.TextXAlignment.Center
-		local w = Make.text(b, "Word", model.roomWord, Theme.type.title)
+		local w = Make.text(b, "Word", word, Theme.type.title)
 		w.TextSize = CHIP.word
 		w.Size = UDim2.new(1, 0, 0.5, 0)
 		w.Position = UDim2.fromScale(0, 0.44)
 		w.TextXAlignment = Enum.TextXAlignment.Center
 		b.Activated:Connect(function()
-			w.Text = model.room()
+			onTap(w)
 		end)
 	end
+	chip("Room", 2, Loc.t("dealer.room", nil, "ROOM"), model.roomWord, function(w: TextLabel)
+		w.Text = model.room()
+	end)
+	local cardAt = table.find(CARDS, model.card) or 1
+	chip("Card", 3, `CARD {cardAt}/{#CARDS}`, DealerLot.CARD_WORDS[model.card], function()
+		model.nextCard()
+	end)
 
 	local top = bodyY + 4
 	local foot = H - mg
 
+	-- BACK at the top left, under Roblox's button.
+	local back = Chrome.back(root, "cars.dealer", touch, false, room, nil, model.back)
+	back.AnchorPoint = Vector2.new(0, 0)
+	back.Position = UDim2.fromOffset(mg, top)
+
 	------------------------------------------------------------------
-	-- The cards: one per car for sale, in whatever holds them.
+	-- The tiles: one per car for sale.
 	------------------------------------------------------------------
 	-- A tile: the face and its words repainted by `set` (picked, the word in
-	-- the price's place, and whether that word is a rental's).
-	type Shown = { car: Car, root: GuiObject, set: (picked: boolean, word: string, rented: boolean) -> () }
+	-- the price's place, and whether that word is a rental's); `release`
+	-- lets go of a press (a scroll started on it).
+	type Shown = {
+		car: Car,
+		root: GuiObject,
+		set: (picked: boolean, word: string, rented: boolean) -> (),
+		release: () -> (),
+	}
 	local shown: { Shown } = {}
 	local function addCard(parent: GuiObject, car: Car, w: number, h: number, order: number)
 		local b = Instance.new("TextButton")
@@ -265,12 +319,17 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		b.Size = UDim2.fromOffset(w, h)
 		Make.solid(b)
 		b.Parent = parent
-		local press = Make.scale(b)
-		-- The face stands its lip's lift over the tile's foot.
+		-- The face stands its lip's lift over the tile's foot. The body is
+		-- held by its middle, so a press and a pick scale it in place.
 		local fh = h - lift
 		local body = Make.frame(b, "Body")
-		body.Size = UDim2.fromOffset(w, fh)
-		local face, lip = Make.raiseBox(body, Theme.color.block, Theme.color.lip, Theme.radius.md)
+		body.AnchorPoint = Vector2.new(0.5, 0.5)
+		body.Position = UDim2.fromOffset(math.floor(w / 2), math.floor(h / 2))
+		body.Size = UDim2.fromOffset(w, h)
+		local scale = Make.scale(body)
+		local faceBox = Make.frame(body, "Box")
+		faceBox.Size = UDim2.fromOffset(w, fh)
+		local face, lip = Make.raiseBox(faceBox, Theme.color.block, Theme.color.lip, Theme.radius.md)
 		local edge = Make.stroke(face, Theme.color.line, Theme.stroke.hair, 0.35)
 		local function px(k: number): number
 			return math.max(math.floor(fh * k + 0.5), 1)
@@ -320,46 +379,100 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		cap.MaxTextSize = lineH
 		cap.MinTextSize = 7
 		cap.Parent = name
-		b.MouseButton1Down:Connect(function()
-			press.Scale = Theme.pressScale
+
+		-- The highlights: picked, under the mouse, pressed.
+		local picked: boolean? = nil
+		local lit = false
+		local pressed: InputObject? = nil
+		local function rescale()
+			local goal = (if picked then Theme.pickScale else 1) * (if pressed then Theme.pressScale else 1)
+			Motion.play(scale, if pressed then Theme.motion.pressDown else Theme.motion.pick, { Scale = goal })
+		end
+		local function faceColour(): Color3
+			if picked then
+				return light.foot
+			end
+			return if lit then Theme.color.block:Lerp(Theme.color.line, LIT.face) else Theme.color.block
+		end
+		local function repaintFace(instant: boolean)
+			local colour = faceColour()
+			if instant then
+				face.BackgroundColor3 = colour
+			else
+				Motion.play(face, Theme.motion.fade, { BackgroundColor3 = colour })
+			end
+			lip.BackgroundColor3 = if picked then light.lip else Theme.color.lip
+			edge.Transparency = if picked then 1 elseif lit then LIT.edge else 0.35
+			edge.Color = if lit and not picked then Theme.color.gold else Theme.color.line
+		end
+		local function release()
+			if pressed then
+				pressed = nil
+				rescale()
+			end
+		end
+		b.InputBegan:Connect(function(input: InputObject)
+			local t = input.UserInputType
+			if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch then
+				pressed = input
+				rescale()
+			end
 		end)
-		b.MouseButton1Up:Connect(function()
-			press.Scale = 1
+		-- Let go anywhere: a finger that slid off still ends the press.
+		local ended = UserInputService.InputEnded:Connect(function(input: InputObject)
+			local p = pressed
+			if p and (input == p or (p.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.MouseButton1)) then
+				release()
+			end
 		end)
-		b.MouseLeave:Connect(function()
-			press.Scale = 1
+		b.Destroying:Once(function()
+			ended:Disconnect()
+		end)
+		Hover.watch(b, function(o: boolean)
+			if o and not lit and not picked then
+				Sound.play("tick")
+			end
+			lit = o
+			repaintFace(false)
 		end)
 		b.Activated:Connect(function()
-			press.Scale = 1
+			release()
 			model.pick(car.id)
 		end)
-		local light = Theme.raised.light
 		local entry: Shown = {
 			car = car,
 			root = b,
-			set = function(picked: boolean, text: string, rented: boolean)
-				face.BackgroundColor3 = if picked then light.foot else Theme.color.block
-				lip.BackgroundColor3 = if picked then light.lip else Theme.color.lip
-				edge.Transparency = if picked then 1 else 0.35
-				local ink = if picked then light.ink else cream
+			release = release,
+			set = function(on: boolean, text: string, rented: boolean)
+				local first = picked == nil
+				if picked ~= on then
+					picked = on
+					repaintFace(first)
+					if first then
+						scale.Scale = if on then Theme.pickScale else 1
+					else
+						rescale()
+					end
+				end
+				local ink = if on then light.ink else cream
 				name.TextColor3 = ink
 				drive.TextColor3 = ink
 				word.Text = text
-				word.TextColor3 = if picked then light.ink elseif rented then Theme.color.owned else Theme.color.gold
+				word.TextColor3 = if on then light.ink elseif rented then Theme.color.owned else Theme.color.gold
 				coin.Visible = not rented
 			end,
 		}
 		table.insert(shown, entry)
 	end
 
-	local function scroller(parent: GuiObject, name: string, x: number, y: number, w: number, h: number, across: boolean): ScrollingFrame
+	local function scroller(parent: GuiObject, name: string, x: number, y: number, w: number, h: number): ScrollingFrame
 		local sc = Instance.new("ScrollingFrame")
 		sc.Name = name
 		sc.BackgroundTransparency = 1
 		sc.BorderSizePixel = 0
 		sc.ScrollBarThickness = 0
-		sc.ScrollingDirection = if across then Enum.ScrollingDirection.X else Enum.ScrollingDirection.Y
-		sc.AutomaticCanvasSize = if across then Enum.AutomaticSize.X else Enum.AutomaticSize.Y
+		sc.ScrollingDirection = Enum.ScrollingDirection.X
+		sc.AutomaticCanvasSize = Enum.AutomaticSize.X
 		sc.CanvasSize = UDim2.new()
 		sc.Position = UDim2.fromOffset(x, y)
 		sc.Size = UDim2.fromOffset(w, h)
@@ -369,21 +482,29 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 	end
 
 	------------------------------------------------------------------
-	-- The stat rows: the word, ten pieces, the number.
+	-- The card's pieces, each with its painter.
 	------------------------------------------------------------------
-	local function statRows(parent: GuiObject, x: number, y: number, w: number, rowH: number, rowGap: number): Painter
-		local names = model.statNames
+	local hot = Theme.raised.primary.top
+	local low = Theme.raised.primary.foot
+	local function paintPieces(pieces: { Frame }, value: number)
+		for k, p in pieces do
+			local on = k <= value
+			p.BackgroundColor3 = if on then low:Lerp(hot, 1 - (k - 1) / (BAR.pieces - 1)) else Theme.color.lip
+			p.BackgroundTransparency = if on then 0 else 0.25
+		end
+	end
+
+	-- The stat rows: the word, ten pieces, the number.
+	local function statRows(parent: GuiObject, x: number, y: number, w: number, rowH: number, rowGap: number)
 		local wordW = math.floor(w * 0.42)
 		local numW = math.floor(rowH * 1.1)
 		local barX = x + wordW
 		local barW = w - wordW - numW - 4
 		local pieceW = (barW - (BAR.pieces - 1) * BAR.gap) / BAR.pieces
 		local pieceH = math.floor(rowH * 0.62)
-		local hot = Theme.raised.primary.top
-		local low = Theme.raised.primary.foot
 		type Row = { pieces: { Frame }, number: TextLabel }
 		local rows: { Row } = {}
-		for i, word in names do
+		for i, word in model.statNames do
 			local ry = y + (i - 1) * (rowH + rowGap)
 			local t = Make.text(parent, `Stat{i}`, word, Theme.type.title, cream)
 			t.TextSize = math.floor(rowH * 0.82)
@@ -391,7 +512,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			t.Size = UDim2.fromOffset(wordW - 4, rowH)
 			local pieces: { Frame } = {}
 			for k = 1, BAR.pieces do
-				local p = Make.frame(parent, `Stat{i}_{k}`, Theme.color.lip, 0.1)
+				local p = Make.frame(parent, `Stat{i}_{k}`, Theme.color.lip, 0.25)
 				p.Position = UDim2.fromOffset(math.floor(barX + (k - 1) * (pieceW + BAR.gap)), ry + math.floor((rowH - pieceH) / 2))
 				p.Size = UDim2.fromOffset(math.floor(pieceW), pieceH)
 				Make.corner(p, 2)
@@ -404,111 +525,90 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			n.TextXAlignment = Enum.TextXAlignment.Right
 			rows[i] = { pieces = pieces, number = n }
 		end
-		return function(car: Car)
+		table.insert(painters, function(car: Car)
 			local v = model.stats(car.id)
-			for i, row in rows do
-				local value = v[i] or 0
-				for k, p in row.pieces do
-					local on = k <= value
-					p.BackgroundColor3 = if on then low:Lerp(hot, 1 - (k - 1) / (BAR.pieces - 1)) else Theme.color.lip
-					p.BackgroundTransparency = if on then 0 else 0.25
-				end
-				row.number.Text = tostring(value)
-			end
-		end
-	end
-
-	------------------------------------------------------------------
-	-- RENT (or DRIVE, rented) and TEST DRIVE (or more time, rented) side
-	-- by side, `w` wide at (x, y) in `parent`.
-	------------------------------------------------------------------
-	local function buttonStyle(bh: number): Theme.TextStyle
-		return { font = Theme.type.button.font, size = math.floor(bh * 0.4) }
-	end
-	local function actionPair(parent: GuiObject, x: number, y: number, w: number)
-		local pairW = math.floor((w - m.gap) / 2)
-		local second = Button.new(parent, {
-			text = "",
-			kind = "light",
-			width = pairW,
-			height = m.pairH - lift,
-			style = buttonStyle(m.pairH),
-			round = true,
-			raised = true,
-			onActivated = function()
-				if model.status(model.picked()).rentLeft then
-					model.drive()
-				else
-					model.rent()
-				end
-			end,
-		})
-		second.root.Name = "Rent"
-		second.root.Position = UDim2.fromOffset(x, y + lift)
-		local third = Button.new(parent, {
-			text = "",
-			kind = "block",
-			width = pairW,
-			height = m.pairH - lift,
-			style = buttonStyle(m.pairH),
-			round = true,
-			raised = true,
-			tone = Theme.raised.block,
-			onActivated = function()
-				if model.status(model.picked()).rentLeft then
-					model.rent()
-				else
-					model.testDrive()
-				end
-			end,
-		})
-		third.root.Name = "TestDrive"
-		third.root.Position = UDim2.fromOffset(x + w - pairW, y + lift)
-		table.insert(painters, function(car: Car, st: Status, _cash: number)
-			if st.rentLeft then
-				second.setText(Loc.t("dealer.drive", nil, "DRIVE"))
-				second.setEnabled(true)
-				third.setText(`+{model.rentMinutes} MIN  {Make.money(car.rent)}`)
-				third.setEnabled(true)
-			else
-				second.setText(`{Loc.t("dealer.rent", nil, "RENT")} {Make.money(car.rent)}`)
-				second.setEnabled(true)
-				if st.againIn then
-					third.setText(`AGAIN IN {Borrowed.clock(st.againIn)}`)
-					third.setEnabled(false)
-				else
-					third.setText(Loc.t("dealer.test", nil, "TEST DRIVE"))
-					third.setEnabled(true)
-				end
+			for i, r in rows do
+				paintPieces(r.pieces, v[i] or 0)
+				r.number.Text = tostring(v[i] or 0)
 			end
 		end)
 	end
 
-	------------------------------------------------------------------
-	-- The card about the picked car, filling `holder` (w by h): the name
-	-- and chips at the top, RENT and TEST DRIVE over BUY at the foot, and
-	-- between them the stat bars and the price with the room shared out
-	-- evenly (a hairline in the first gap).
-	------------------------------------------------------------------
-	local function info(holder: GuiObject, w: number, h: number)
-		local pad = m.pad
-		local innerW = w - 2 * pad
+	-- PLATE's stat tiles, side by side in (x, y, w, h): a dark block, the
+	-- word at its top left, the number large in gold at its top right, the
+	-- ten pieces along its foot.
+	local function statTiles(parent: GuiObject, x: number, y: number, w: number, h: number)
+		local n = #model.statNames
+		local tw = math.floor((w - (n - 1) * m.gap) / n)
+		local inPad = math.max(math.floor(h * 0.16), 5)
+		local barH = math.max(math.floor(h * 0.14), 4)
+		local topH = h - 2 * inPad - barH - math.floor(inPad * 0.5)
+		type Tile = { pieces: { Frame }, number: TextLabel }
+		local tiles: { Tile } = {}
+		for i, word in model.statNames do
+			local t = Make.frame(parent, `StatTile{i}`, Theme.color.block, 0)
+			t.Position = UDim2.fromOffset(x + (i - 1) * (tw + m.gap), y)
+			t.Size = UDim2.fromOffset(tw, h)
+			Make.corner(t, Theme.radius.sm)
+			Make.stroke(t, Theme.color.line, Theme.stroke.hair, 0.35)
+			local wd = Make.text(t, "Word", word, Theme.type.title, cream)
+			wd.Position = UDim2.fromOffset(inPad, inPad)
+			wd.Size = UDim2.fromOffset(math.floor((tw - 2 * inPad) * 0.72), topH)
+			wd.TextScaled = true
+			wd.TextTruncate = Enum.TextTruncate.None
+			local cap = Instance.new("UITextSizeConstraint")
+			cap.MaxTextSize = math.max(math.floor(topH * 0.6), 8)
+			cap.MinTextSize = 8
+			cap.Parent = wd
+			local num = Make.text(t, "Number", "", Theme.type.numberBig, Theme.color.gold)
+			num.TextSize = topH
+			num.AnchorPoint = Vector2.new(1, 0)
+			num.Position = UDim2.fromOffset(tw - inPad, inPad)
+			num.Size = UDim2.fromOffset(math.floor((tw - 2 * inPad) * 0.28), topH)
+			num.TextXAlignment = Enum.TextXAlignment.Right
+			local barW = tw - 2 * inPad
+			local pieceW = (barW - (BAR.pieces - 1) * BAR.gap) / BAR.pieces
+			local pieces: { Frame } = {}
+			for k = 1, BAR.pieces do
+				local p = Make.frame(t, `Piece{k}`, Theme.color.lip, 0.25)
+				p.Position = UDim2.fromOffset(math.floor(inPad + (k - 1) * (pieceW + BAR.gap)), h - inPad - barH)
+				p.Size = UDim2.fromOffset(math.floor(pieceW), barH)
+				Make.corner(p, 2)
+				pieces[k] = p
+			end
+			tiles[i] = { pieces = pieces, number = num }
+		end
+		table.insert(painters, function(car: Car)
+			local v = model.stats(car.id)
+			for i, tile in tiles do
+				paintPieces(tile.pieces, v[i] or 0)
+				tile.number.Text = tostring(v[i] or 0)
+			end
+		end)
+	end
 
-		local carName = Make.text(holder, "CarName", "", Theme.type.hero, cream)
-		carName.Position = UDim2.fromOffset(pad, pad)
-		carName.Size = UDim2.fromOffset(innerW, m.carName)
-		carName.TextScaled = true
-		carName.TextTruncate = Enum.TextTruncate.None
+	-- The car's name, as large as `h` and scaled down to fit `w`.
+	local function nameText(parent: GuiObject, x: number, y: number, w: number, h: number, ink: Color3)
+		local t = Make.text(parent, "CarName", "", Theme.type.hero, ink)
+		t.Position = UDim2.fromOffset(x, y)
+		t.Size = UDim2.fromOffset(w, h)
+		t.TextScaled = true
+		t.TextTruncate = Enum.TextTruncate.None
 		local cap = Instance.new("UITextSizeConstraint")
-		cap.MaxTextSize = m.carName
+		cap.MaxTextSize = h
 		cap.MinTextSize = 12
-		cap.Parent = carName
+		cap.Parent = t
+		table.insert(painters, function(car: Car)
+			t.Text = string.upper(car.name)
+		end)
+	end
 
-		-- The chips: a straight dark block as wide as its words.
-		local chipY = pad + m.carName + 6
-		local chips = Make.frame(holder, "Chips")
-		chips.Position = UDim2.fromOffset(pad, chipY)
-		chips.Size = UDim2.fromOffset(innerW, m.chip)
+	-- The chips: the drive, the body, a rental's clock; each a straight
+	-- dark block as wide as its words.
+	local function chipRow(parent: GuiObject, x: number, y: number, w: number)
+		local chips = Make.frame(parent, "Chips")
+		chips.Position = UDim2.fromOffset(x, y)
+		chips.Size = UDim2.fromOffset(w, m.chip)
 		Make.list(chips, false, 5)
 		local function newChip(name: string, order: number, ink: Color3): (Frame, TextLabel)
 			local c = Make.frame(chips, name)
@@ -530,82 +630,142 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		local _, driveText = newChip("Drive", 1, cream)
 		local _, bodyText = newChip("Body", 2, cream)
 		local rentChip, rentText = newChip("Rented", 3, Theme.color.gold)
-
-		-- The buttons at the foot: the pair over BUY.
-		local buyY = h - pad - m.buyH
-		local pairY = buyY - m.gap - m.pairH
-
-		-- Between the chips and the pair: the stat rows and the price, three
-		-- even gaps around them (the rows thinner where the card is short).
-		local from = chipY + m.chip
-		local region = pairY - from
-		local n = #model.statNames
-		local rowH = math.min(m.stat, math.floor((region - m.price - 3 * m.spread - (n - 1) * m.statGap) / n))
-		local statsH = n * rowH + (n - 1) * m.statGap
-		local g = math.floor((region - statsH - m.price) / 3)
-		local statY = from + g
-		local priceY = statY + statsH + g
-
-		-- The hairline only where the gap gives it air (not on a short phone
-		-- card, where it would sit on the chips).
-		if g >= RULE_GAP then
-			local rule = Make.frame(holder, "Rule", Theme.color.line, 0.35)
-			rule.Position = UDim2.fromOffset(pad, from + math.floor(g / 2))
-			rule.Size = UDim2.fromOffset(innerW, 1)
-		end
-		local paintStats = statRows(holder, pad, statY, innerW, rowH, m.statGap)
-
-		-- The price: the coin and the number in gold at the left, what is
-		-- short at the right.
-		local priceRow = Make.frame(holder, "Price")
-		priceRow.Position = UDim2.fromOffset(pad, priceY)
-		priceRow.Size = UDim2.fromOffset(innerW, m.price)
-		local priceList = Make.list(priceRow, false, 6)
-		priceList.VerticalAlignment = Enum.VerticalAlignment.Center
-		local coin = Make.image(priceRow, "Coin", Make.art.coin)
-		coin.LayoutOrder = 1
-		coin.Size = UDim2.fromOffset(math.floor(m.price * 0.8), math.floor(m.price * 0.8))
-		local priceText = Make.text(priceRow, "Number", "", Theme.type.numberBig, Theme.color.gold)
-		priceText.LayoutOrder = 2
-		priceText.TextSize = m.price
-		priceText.AutomaticSize = Enum.AutomaticSize.X
-		priceText.Size = UDim2.fromOffset(0, m.price)
-		priceText.TextTruncate = Enum.TextTruncate.None
-		local short = Make.text(holder, "Short", "", Theme.type.label, Theme.color.error)
-		short.TextSize = math.floor(m.price * 0.55)
-		short.AnchorPoint = Vector2.new(1, 0)
-		short.Position = UDim2.fromOffset(w - pad, priceY)
-		short.Size = UDim2.fromOffset(math.floor(innerW * 0.5), m.price)
-		short.TextXAlignment = Enum.TextXAlignment.Right
-
-		actionPair(holder, pad, pairY, innerW)
-		local buy = Button.new(holder, {
-			text = "",
-			kind = "primary",
-			width = innerW,
-			height = m.buyH - lift,
-			style = buttonStyle(m.buyH),
-			sound = "",
-			round = true,
-			raised = true,
-			onActivated = model.buy,
-		})
-		buy.root.Name = "Buy"
-		buy.root.Position = UDim2.fromOffset(pad, buyY + lift)
-
-		table.insert(painters, function(car: Car, st: Status, nowCash: number)
-			carName.Text = string.upper(car.name)
+		table.insert(painters, function(car: Car, st: Status)
 			driveText.Text = car.drive
 			bodyText.Text = car.body
 			rentChip.Visible = st.rentLeft ~= nil
 			if st.rentLeft then
 				rentText.Text = `RENTED {Borrowed.clock(st.rentLeft)}`
 			end
-			paintStats(car, st, nowCash)
+		end)
+	end
+
+	-- The price: the coin and the number in gold from the left; what is
+	-- short at the right of `w`.
+	local function priceRow(parent: GuiObject, x: number, y: number, w: number, h: number)
+		local row = Make.frame(parent, "Price")
+		row.Position = UDim2.fromOffset(x, y)
+		row.Size = UDim2.fromOffset(w, h)
+		local list = Make.list(row, false, 6)
+		list.VerticalAlignment = Enum.VerticalAlignment.Center
+		local coin = Make.image(row, "Coin", Make.art.coin)
+		coin.LayoutOrder = 1
+		coin.Size = UDim2.fromOffset(math.floor(h * 0.8), math.floor(h * 0.8))
+		local pt = Make.text(row, "Number", "", Theme.type.numberBig, Theme.color.gold)
+		pt.LayoutOrder = 2
+		pt.TextSize = h
+		pt.AutomaticSize = Enum.AutomaticSize.X
+		pt.Size = UDim2.fromOffset(0, h)
+		pt.TextTruncate = Enum.TextTruncate.None
+		local short = Make.text(parent, "Short", "", Theme.type.label, Theme.color.error)
+		short.TextSize = math.floor(h * 0.55)
+		short.AnchorPoint = Vector2.new(1, 0)
+		short.Position = UDim2.fromOffset(x + w, y)
+		short.Size = UDim2.fromOffset(math.floor(w * 0.5), h)
+		short.TextXAlignment = Enum.TextXAlignment.Right
+		table.insert(painters, function(car: Car, _st: Status, nowCash: number)
 			local need = car.price - nowCash
-			priceText.Text = Make.money(car.price)
+			pt.Text = Make.money(car.price)
 			short.Text = if need > 0 then `NEED {Make.money(need)} MORE` else ""
-			buy.setText(`BUY {Make.money(car.price)}`)
+		end)
+	end
+
+	local function buttonStyle(bh: number): Theme.TextStyle
+		return { font = Theme.type.button.font, size = math.floor(bh * 0.4) }
+	end
+	-- A button's words scale down to fit it rather than spill out.
+	local function fit(b: Button.Button, size: number)
+		b.label.TextScaled = true
+		local cap = Instance.new("UITextSizeConstraint")
+		cap.MaxTextSize = size
+		cap.MinTextSize = 8
+		cap.Parent = b.label
+		Make.pad(b.label, 0, 6, 0, 6)
+	end
+
+	-- RENT (or DRIVE, rented) and TEST DRIVE (or more time, rented) side
+	-- by side, `w` wide and `bh` tall at (x, y) in `parent`.
+	local function actionPair(parent: GuiObject, x: number, y: number, w: number, bh: number)
+		local pairW = math.floor((w - m.gap) / 2)
+		local style = buttonStyle(m.pairH)
+		local second = Button.new(parent, {
+			text = "",
+			kind = "light",
+			width = pairW,
+			height = bh - lift,
+			style = style,
+			round = true,
+			raised = true,
+			onActivated = function()
+				if model.status(model.picked()).rentLeft then
+					model.drive()
+				else
+					model.rent()
+				end
+			end,
+		})
+		second.root.Name = "Rent"
+		second.root.Position = UDim2.fromOffset(x, y + lift)
+		fit(second, style.size)
+		local third = Button.new(parent, {
+			text = "",
+			kind = "block",
+			width = pairW,
+			height = bh - lift,
+			style = style,
+			round = true,
+			raised = true,
+			tone = Theme.raised.block,
+			onActivated = function()
+				if model.status(model.picked()).rentLeft then
+					model.rent()
+				else
+					model.testDrive()
+				end
+			end,
+		})
+		third.root.Name = "TestDrive"
+		third.root.Position = UDim2.fromOffset(x + w - pairW, y + lift)
+		fit(third, style.size)
+		table.insert(painters, function(car: Car, st: Status, _cash: number)
+			if st.rentLeft then
+				second.setText(Loc.t("dealer.drive", nil, "DRIVE"))
+				third.setText(`+{model.rentMinutes} MIN  {Make.money(car.rent)}`)
+				third.setEnabled(true)
+			else
+				second.setText(`{Loc.t("dealer.rent", nil, "RENT")} {Make.money(car.rent)}`)
+				if st.againIn then
+					third.setText(`AGAIN IN {Borrowed.clock(st.againIn)}`)
+					third.setEnabled(false)
+				else
+					third.setText(Loc.t("dealer.test", nil, "TEST DRIVE"))
+					third.setEnabled(true)
+				end
+			end
+		end)
+	end
+
+	-- The one orange BUY; `short`: saying what is short where the card has
+	-- no price row (FLOAT).
+	local function buyButton(parent: GuiObject, x: number, y: number, w: number, bh: number, short: boolean?)
+		local style = buttonStyle(m.buyH)
+		local b = Button.new(parent, {
+			text = "",
+			kind = "primary",
+			width = w,
+			height = bh - lift,
+			style = style,
+			sound = "",
+			round = true,
+			raised = true,
+			onActivated = model.buy,
+		})
+		b.root.Name = "Buy"
+		b.root.Position = UDim2.fromOffset(x, y + lift)
+		fit(b, style.size)
+		table.insert(painters, function(car: Car, _st: Status, nowCash: number)
+			local need = car.price - nowCash
+			b.setText(if short and need > 0 then `NEED {Make.money(need)} MORE` else `BUY {Make.money(car.price)}`)
 		end)
 	end
 
@@ -619,9 +779,27 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		return p
 	end
 
+	-- A stretch `region` tall holding the stat rows and `rest` more, in
+	-- three even gaps: the rows' height (thinner where it is short), their
+	-- block's height, the gap.
+	local function spread(region: number, rest: number): (number, number, number)
+		local n = #model.statNames
+		local rowH = math.min(m.stat, math.floor((region - rest - 3 * m.spread - (n - 1) * m.statGap) / n))
+		local statsH = n * rowH + (n - 1) * m.statGap
+		return rowH, statsH, math.floor((region - statsH - rest) / 3)
+	end
+	-- The hairline under the chips, where the gap gives it air (not on a
+	-- short phone card, where it would sit on the chips).
+	local function rule(parent: GuiObject, x: number, y: number, w: number, g: number)
+		if g >= RULE_GAP then
+			local r = Make.frame(parent, "Rule", Theme.color.line, 0.35)
+			r.Position = UDim2.fromOffset(x, y + math.floor(g / 2))
+			r.Size = UDim2.fromOffset(w, 1)
+		end
+	end
+
 	------------------------------------------------------------------
-	-- The rail along the whole foot, the tabs on its top edge, the card
-	-- over it at the right.
+	-- The rail along the whole foot, the tabs on its top edge.
 	------------------------------------------------------------------
 	local tileH = math.clamp(math.floor((H - bodyY) * m.tile.share), m.tile.least, m.tile.most)
 	local tileW = math.floor(tileH * CARD.aspect)
@@ -629,25 +807,34 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 	local railH = rp + tileH + rp
 	local railTop = foot - railH
 	local rail = panelAt("Rail", mg, railTop, W - 2 * mg, railH, Vector2.new(0, 40))
-	local strip = scroller(rail, "Strip", rp, 0, W - 2 * mg - 2 * rp, railH, true)
+	local stripW = W - 2 * mg - 2 * rp
+	local strip = scroller(rail, "Strip", rp, 0, stripW, railH)
+	-- The tiles a step in from the strip's ends, so the first and last have
+	-- room to grow when picked.
+	local ends = 6
 	local row = Make.frame(strip, "Cards")
 	row.AutomaticSize = Enum.AutomaticSize.X
 	row.Position = UDim2.fromOffset(0, rp)
 	row.Size = UDim2.fromOffset(0, tileH)
 	local list = Make.list(row, false, CARD.gap)
 	list.VerticalAlignment = Enum.VerticalAlignment.Center
+	Make.pad(row, 0, ends, 0, ends)
 	for i, car in model.cars do
 		addCard(row, car, tileW, tileH, i)
 	end
+	-- A scroll that starts under a finger lets go of the tile it began on.
+	strip:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+		for _, e in shown do
+			e.release()
+		end
+	end)
 
-	-- ALL / SEDAN / SUV standing on the rail at its left.
 	local function filter(id: string)
 		for _, e in shown do
 			e.root.Visible = id == "ALL" or e.car.body == id
 		end
 		strip.CanvasPosition = Vector2.zero
 	end
-	local tabY = railTop - m.tab - 4
 	local bar = TabBar.new(root, {
 		vertical = false,
 		width = m.tabW,
@@ -658,7 +845,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		pick = Theme.raised.primary,
 		onPick = filter,
 	})
-	bar.root.Position = UDim2.fromOffset(mg + rp, tabY + lift)
+	bar.root.Position = UDim2.fromOffset(mg + rp, railTop - m.tab - 4 + lift)
 	bar.set({
 		{ id = "ALL", label = Loc.t("dealer.all", nil, "ALL") },
 		{ id = "SEDAN", label = Loc.t("dealer.sedan", nil, "SEDAN") },
@@ -669,12 +856,102 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		Motion.arrive(bar.root, Vector2.new(0, 40))
 	end
 
-	-- The card: from under the top row to a gap over the rail.
-	local iw = share(W, m.info)
-	local ih = railTop - m.gap - top
-	local card = panelAt("Panel", W - mg - iw, top, iw, ih, Vector2.new(40, 0))
-	info(card, iw, ih)
-	local centre = (mg + W - mg - iw) / 2
+	------------------------------------------------------------------
+	-- The card, in the format on the CARD chip, at the right between the
+	-- top row and a gap over the rail.
+	------------------------------------------------------------------
+	local below = railTop - m.gap
+	local iw = if model.card == "wide" then share(W, m.wide) else share(W, m.info)
+	local cx = W - mg - iw
+	local pad = m.pad
+	local innerW = iw - 2 * pad
+	local from = Vector2.new(40, 0)
+	local chipY = pad + m.carName + 6
+	local headH = chipY + m.chip
+
+	if model.card == "plate" then
+		-- The nameplate, the stat tiles, BUY over the pair.
+		local ih = below - top
+		local card = panelAt("Panel", cx, top, iw, ih, from)
+		local plateH = 8 + m.carName + 4 + m.chip + 8
+		local plate = Make.frame(card, "Plate")
+		plate.Position = UDim2.fromOffset(pad, pad)
+		plate.Size = UDim2.fromOffset(innerW, plateH)
+		Make.raiseBox(plate, light.foot, light.lip, Theme.radius.md)
+		nameText(plate, 10, 8, innerW - 20, m.carName, light.ink)
+		chipRow(plate, 10, 8 + m.carName + 4, innerW - 20)
+		local pairY = ih - pad - m.pairH
+		local buyY = pairY - m.gap - m.buyH
+		local fromY = pad + plateH + lift
+		local region = buyY - fromY
+		-- The tiles in the middle of what is left (no price row: BUY carries
+		-- the price, and what is short).
+		local tH = math.clamp(region - 2 * m.spread, m.statTile.least, m.statTile.most)
+		local g = math.max(math.floor((region - tH) / 2), 2)
+		statTiles(card, pad, fromY + g, innerW, tH)
+		buyButton(card, pad, buyY, innerW, m.buyH, true)
+		actionPair(card, pad, pairY, innerW, m.pairH)
+	elseif model.card == "float" then
+		-- The buttons free over the room above the rail; a short card at
+		-- the top with the name, chips and bars (no price row: BUY carries
+		-- the price, and what is short).
+		local buyY = below - m.buyH
+		local pairY = buyY - m.gap - m.pairH
+		local n = #model.statNames
+		local natural = headH + 2 * (m.spread + 6) + n * m.stat + (n - 1) * m.statGap + pad
+		local ih = math.min(natural, pairY - m.gap - top)
+		local card = panelAt("Panel", cx, top, iw, ih, from)
+		nameText(card, pad, pad, innerW, m.carName, cream)
+		chipRow(card, pad, chipY, innerW)
+		local region = ih - pad - headH
+		local rowH = math.min(m.stat, math.floor((region - 2 * m.spread - (n - 1) * m.statGap) / n))
+		local statsH = n * rowH + (n - 1) * m.statGap
+		local g = math.floor((region - statsH) / 2)
+		rule(card, pad, headH, innerW, g)
+		statRows(card, pad, headH + g, innerW, rowH, m.statGap)
+		actionPair(root, cx, pairY, iw, m.pairH)
+		buyButton(root, cx, buyY, iw, m.buyH, true)
+	elseif model.card == "wide" then
+		-- Two columns (name, chips, price | the bars) over one row of RENT,
+		-- TEST DRIVE and BUY.
+		local leftW = math.floor(innerW * 0.46)
+		local rightX = pad + leftW + 2 * m.gap
+		local rightW = iw - pad - rightX
+		local colH = headH - pad + 8 + m.price
+		local by = pad + colH + m.gap + 4
+		local ih = by + m.buyH + pad
+		local card = panelAt("Panel", cx, top, iw, ih, from)
+		nameText(card, pad, pad, leftW, m.carName, cream)
+		chipRow(card, pad, chipY, leftW)
+		priceRow(card, pad, pad + colH - m.price, leftW, m.price)
+		local divide = Make.frame(card, "Divide", Theme.color.line, 0.35)
+		divide.Position = UDim2.fromOffset(pad + leftW + m.gap, pad)
+		divide.Size = UDim2.fromOffset(1, colH)
+		local n = #model.statNames
+		local rowGap = m.statGap * 2
+		local rowH = math.min(m.stat + 4, math.floor((colH - (n - 1) * rowGap) / n))
+		local statsH = n * rowH + (n - 1) * rowGap
+		statRows(card, rightX, pad + math.floor((colH - statsH) / 2), rightW, rowH, rowGap)
+		local buyW = math.floor(innerW * 0.38)
+		actionPair(card, pad, by, innerW - buyW - m.gap, m.buyH)
+		buyButton(card, pad + innerW - buyW, by, buyW, m.buyH)
+	else -- stack
+		-- The name and chips at the top, the pair over BUY at the foot, the
+		-- bars and the price between in three even gaps.
+		local ih = below - top
+		local card = panelAt("Panel", cx, top, iw, ih, from)
+		nameText(card, pad, pad, innerW, m.carName, cream)
+		chipRow(card, pad, chipY, innerW)
+		local buyY = ih - pad - m.buyH
+		local pairY = buyY - m.gap - m.pairH
+		local rowH, statsH, g = spread(pairY - headH, m.price)
+		rule(card, pad, headH, innerW, g)
+		statRows(card, pad, headH + g, innerW, rowH, m.statGap)
+		priceRow(card, pad, headH + g + statsH + g, innerW, m.price)
+		actionPair(card, pad, pairY, innerW, m.pairH)
+		buyButton(card, pad, buyY, innerW, m.buyH)
+	end
+	local centre = (mg + cx) / 2
 
 	-- The picked car's tile in the middle of the rail as the screen opens,
 	-- once the rail's canvas has its size (set before, it is clamped to 0).
@@ -682,7 +959,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		local id = model.picked()
 		for i, car in model.cars do
 			if car.id == id then
-				local x = (i - 1) * (tileW + CARD.gap) - math.floor((W - 2 * mg - 2 * rp - tileW) / 2)
+				local x = ends + (i - 1) * (tileW + CARD.gap) - math.floor((stripW - tileW) / 2)
 				strip.CanvasPosition = Vector2.new(math.max(x, 0), 0)
 			end
 		end
