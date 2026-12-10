@@ -2484,11 +2484,37 @@ pane, of a card).
 
   | `CarsLook` | What it is | Dim / blur of the game |
   |---|---|---|
-  | unset, `ribbon` | `low` with its bar painted as a ribbon of sunset: the owner's pick of 2026-11-20 (below) | 0.82 / 4 |
+  | unset, `showroom` | two panels: the car picked on the near one, every car on cards on the far one. The owner's pick of 2026-12-10 (see "MY CARS as a showroom" below); drawn by `Screens/CarsShowroom.luau` | 0.82 / 4 |
+  | `ribbon` | `low` with its bar painted as a ribbon of sunset: the owner's pick of 2026-11-20 (below), the default until 2026-12-10 | 0.82 / 4 |
   | `road` | the painted road across the whole screen (the default until 2026-11-20) | 0.05 / 16 |
   | `open` | the same layout, no painting | 0.78 / 5 |
   | `side` | the pane at 58% of the width at the near side, the filters out on the game level with the actions | 0.78 / 5 |
   | `low` | no pane or turntable: one glass bar on the cards, the car standing on its near end, its name and chips beside it, CUSTOMIZE and the action at its far end, the filters over that | 0.82 / 4 |
+
+  **MY CARS as a showroom, 2026-12-10.** After the three ribbon layouts
+  below ("i didnt mean just vary what i had already") and four rounds of
+  drawn layouts, the owner pointed at the car menu the game had on branch
+  ui-polish (SHOWROOM on a phone): "implement this one but just have the
+  buttons colors asthetic etc match the rest of my game currently also remove
+  the stat bars". It is `showroom`, first in `LOOKS`, so an unset `CarsLook`
+  draws it and the chip reads `1/9`. The other eight stay on the chip until
+  the owner has seen it in the game; then remove them and the chip.
+  - **Near panel** (36% of the room between the margins, 270 to 460 px): the
+    name, the drive word's chip and the star in a dark box along the top; the
+    painted car in a dark box, with IN USE / OWNED on a chip in the box's top
+    near corner and CUSTOMIZE (light, raised) in its far foot corner; the one
+    action (primary, raised) across the panel's foot. No weight or length.
+  - **Far panel:** the filters at the near end of its top row, DEALERSHIP
+    raised in gold (`Theme.raised.gold`) at the far end where that menu had
+    its search box, the LAYOUT chip after it; under them the cars on
+    `CarCard`s with the dusk wash, two across on a phone and three on a PC,
+    scrolling down. The + card is not drawn: the gold button is the way in.
+  - Read in the phone emulator (750 x 381, scale 0.83, real px): panels 262
+    and 460 wide, 311 tall; the car 221 x 108 in a box 245 x 203, clear of the
+    chip above it and of CUSTOMIZE (122 x 29) below; the action 245 x 41;
+    filters 48 x 33 each; DEALERSHIP 142 x 29; a card 230 wide. Seen with one
+    car only (Studio's new profile): the grid's rows and its scrolling are
+    not yet tried with more, and nothing has been seen on a PC.
 
   **Three more on the ribbon, 2026-12-10** (the owner: "i like layout 1/5 the
   most but im not sure the overall layout is right. i want the users cars to
@@ -2497,8 +2523,8 @@ pane, of a card).
   design some options that fit my asthetic overall while being functional").
   Each is the ribbon's own bar, cards, filters and actions placed again, with
   the way to the dealership in a place of its own. They are second to fourth
-  on the LAYOUT chip (now 1/8 to 8/8: ribbon, corner, lineup, shelf, road,
-  open, side, low), all at the ribbon's dim and blur. Awaiting the pick; then
+  on the LAYOUT chip (then 1/8 to 8/8: ribbon, corner, lineup, shelf, road,
+  open, side, low; now 2/9 to 9/9 behind `showroom`), all at the ribbon's dim and blur. Awaiting the pick; then
   the chip and the others go.
 
   | `CarsLook` | What it is | The dealership |
@@ -3830,8 +3856,10 @@ choosing from, or bring an earlier one back:
 - `StorePasses`: "cards", PASSES as two cards in the store's panel, as it was
   until 2026-11-19. Unset, two leaning posters over the game, still pictures,
   nothing moving or leaving its card (see "PASSES as leaning posters").
-- `CarsLook` (the car menu): unset or "ribbon", one bar over the cards painted
-  as a ribbon of sunset with the game behind, the owner's pick of 2026-11-20;
+- `CarsLook` (the car menu): unset or "showroom", two panels (the car picked,
+  every car on cards), the owner's pick of 2026-12-10; "ribbon", one bar over
+  the cards painted as a ribbon of sunset with the game behind, the pick of
+  2026-11-20, and "corner" / "lineup" / "shelf" its three other arrangements;
   "road" its painted road across the whole screen; "open" / "side" / "low"
   the layouts over the game before it, all walked by its LAYOUT chip;
   "stage" the menu before those.

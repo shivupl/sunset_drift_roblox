@@ -52,6 +52,7 @@ local Client = UI.Parent
 local Hover = require(Client:WaitForChild("Hover"))
 local Types = require(Client:WaitForChild("Garage"):WaitForChild("Looks"):WaitForChild("Types"))
 local CarsStage = require(script.Parent:WaitForChild("CarsStage"))
+local CarsShowroom = require(script.Parent:WaitForChild("CarsShowroom"))
 
 local Cars = {}
 
@@ -104,6 +105,15 @@ local LOOK_ATTRIBUTE = "CarsLook"
 --          scroll down), and DEALERSHIP a tall card in a gold outline that
 --          stays at the panel's far end
 --
+-- `showroom` is not drawn here: two panels, the car picked on the near one
+-- and every car on cards on the far one (UI/Screens/CarsShowroom). The
+-- owner's pick of 2026-12-10, after the three above and three rounds of
+-- drawn layouts, of the car menu the game had on branch ui-polish: "implement
+-- this one but just have the buttons colors asthetic etc match the rest of
+-- my game". It is the first, and what an unset attribute draws; the others
+-- stay on the chip until the owner has seen it in the game. Of its row here
+-- only `dim` and `blur` are read.
+--
 -- A fourth, the layout as it is with the pane taken away, was tried and
 -- dropped the same day: the painted car on its turntable hung in the air
 -- over the player's own car, which the game's camera keeps in the middle
@@ -131,6 +141,7 @@ export type Look = {
 	rows: number, -- the most rows of cards in sight on that panel
 }
 local LOOKS: { Look } = {
+	{ id = "showroom", world = true, docked = false, low = false, ribbon = false, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "edge", rail = false, rows = 1 },
 	{ id = "ribbon", world = true, docked = false, low = true, ribbon = true, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "card", rail = false, rows = 1 },
 	{ id = "corner", world = true, docked = false, low = true, ribbon = true, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "corner", rail = false, rows = 1 },
 	{ id = "lineup", world = true, docked = false, low = true, ribbon = true, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "edge", rail = true, rows = 1 },
@@ -1377,6 +1388,18 @@ Cars.layout = {
 	build = function(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		if Players.LocalPlayer:GetAttribute(LOOK_ATTRIBUTE) == "stage" then
 			return CarsStage.layout.build(gui, ctx)
+		end
+		local look, at = lookNow()
+		if look.id == "showroom" then
+			return CarsShowroom.build(gui, ctx, {
+				plus = Cars.PLUS,
+				at = at,
+				of = #LOOKS,
+				next = function()
+					Players.LocalPlayer:SetAttribute(LOOK_ATTRIBUTE, LOOKS[at % #LOOKS + 1].id)
+				end,
+				beyond = { beyond(gui, ctx.screen) },
+			})
 		end
 		return build(gui, ctx)
 	end,
