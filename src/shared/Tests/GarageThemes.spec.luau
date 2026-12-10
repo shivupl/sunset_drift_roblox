@@ -37,11 +37,11 @@ return function(t: T)
 	end
 	t.ok(table.find(GarageThemes.DEALER_ROOMS, GarageThemes.DEALER) ~= nil, "the dealership's room is one the ROOM chip walks")
 	t.eq(GarageThemes.dealer("nonsense"), GarageThemes.DEALER, "an unknown room: the dealership's own")
-	-- Round five (the owner picked round four's daylight showroom): three
-	-- showrooms on the chip, the rest removed.
-	t.eq(#GarageThemes.DEALER_ROOMS, 3, "the ROOM chip walks three showrooms")
-	t.eq(GarageThemes.DEALER, "bayShowroom", "the dealership's room: the picked showroom")
-	for _, gone in { "bayGarage", "bayNight", "studioLoft", "studioGallery", "studioDusk", "hallMorning", "hallGallery", "hallSunset", "gtaGarage", "gtaWindows", "gtaView" } do
+	-- Round six: the Atrium's layout in Golden Hour's light, and Golden Hour
+	-- polished; the rest removed.
+	t.eq(#GarageThemes.DEALER_ROOMS, 2, "the ROOM chip walks two showrooms")
+	t.eq(GarageThemes.DEALER, "bayGoldenAtrium", "the dealership's room: the Golden Atrium")
+	for _, gone in { "bayShowroom", "bayAtrium", "bayGarage", "bayNight", "studioLoft", "studioGallery", "studioDusk", "hallMorning", "hallGallery", "hallSunset", "gtaGarage", "gtaWindows", "gtaView" } do
 		t.ok(GarageThemes.themes[gone] == nil, `{gone} is removed`)
 	end
 	-- The showrooms.
@@ -81,7 +81,8 @@ return function(t: T)
 				end
 			end
 			if w then
-				place(w.wall, w.centreM - w.widthM / 2 - 0.1, w.centreM + w.widthM / 2 + 0.1, "window")
+				local side = if w.drapes then 0.6 else 0.1
+				place(w.wall, w.centreM - w.widthM / 2 - side, w.centreM + w.widthM / 2 + side, "window")
 			end
 			local sw = b.slatWall
 			if sw then

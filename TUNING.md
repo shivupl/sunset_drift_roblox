@@ -1522,63 +1522,60 @@ whatever was rolled (the card and the drop stay true).
 
 ## The dealership's room (`GarageThemes.DEALER`, 2026-12-10)
 
-Three showrooms on the dealership's ROOM chip (under LAYOUT; the LocalPlayer
-attribute `DealerRoom`), 1/3 to 3/3 (`DEALER_ROOMS`), built of parts in
+Two showrooms on the dealership's ROOM chip (under LAYOUT; the LocalPlayer
+attribute `DealerRoom`), 1/2 and 2/2 (`DEALER_ROOMS`), built of parts in
 Roblox's own materials under real lights (`showBay`, type `BayRoom`, client
-`Garage/GarageBay.luau`). The owner walked round four's twelve rooms and
-picked the daylight showroom: "something like number 2 but improved... make
-a couple variations kind of in the direction of that one (improved etc) and
-remove the other variations". The rest went that day with their builders.
-Once they pick, the pick becomes `DEALER` and the chip and the other two go.
+`Garage/GarageBay.luau`). How they were reached, 2026-12-10:
+- **Round four:** the owner walked twelve rooms and picked the daylight showroom.
+- **Round five:** three were made in its direction (Showroom, Atrium, Golden Hour), and the owner answered: "room 3 lighting and color room 2 layout/setting. also remove the ring around the revolving plate on the ground", then "also make a version of 3 that is way way way more polished".
+- **Removed:** Showroom and the plain Atrium. In both rooms the turntable has no ring on the floor: the gold disc (`TurntableGold`) is not built and the shell's steel rim (`TurntableRing`) is hidden.
 
-### The showrooms (round five, 2026-12-10)
+Once they pick, the pick becomes `DEALER` and the chip and the other go.
 
-- `bayShowroom` (the default): round four's pick, improved.
-  - **Walls and floor:** warm white panels (2.4 x 1.8 m) over a walnut wainscot with a brass rail and an LED line, walnut clad columns, white stone in 1.5 m tiles (reflectance 0.14).
-  - **Roof:** 5.4 m, coffered, a cove line along each side of every beam, downlights, wall washers.
-  - **Behind the car:** a curtain wall of glass, 7.2 m wide, floor to 4.6 m, five panes under a transom, on a desert morning; its glow and panes on the floor. Olive trees and wheels on plinths either side.
-  - **Left:** a leather sofa, two armchairs and a stone table on a rug under a linear pendant, a wall screen over the sofa, an olive tree in the corner.
-  - **Right (side wall):** a reception desk (fluted walnut, a stone top lit beneath, a screen) before a walnut slat panel lit from its head and foot, then two wheels in lit walnut niches.
-- `bayAtrium`: taller and lighter.
-  - **Walls and floor:** plain plaster with a limestone skirting, plaster columns, travertine in 1.8 m tiles.
-  - **Roof:** 5.7 m, oak beams with a cove line, slot lights.
-  - **Glass:** tall, on the left wall's back half (5.6 m wide, floor to 5.0 m, four panes).
-  - **Behind the car:** a walnut slat wall, 6 m wide and 4.2 m tall, lit warm from its head and foot, with olive trees and wheels on plinths either side.
-  - **Right (side wall):** the lounge, then a lit niche with a wheel.
-- `bayGolden`: the showroom at sundown.
-  - **Walls and floor:** warm greige plaster over dark walnut with brass, and a dark polished stone floor (reflectance 0.16).
-  - **Roof:** amber cove lines.
-  - **Behind the car:** 8 m of glass with the sun low on the horizon behind the skyline. The furniture is the showroom's, in tan leather and dark walnut.
+### The showrooms (round six, 2026-12-10)
+
+- `bayGoldenAtrium` (the default): the Atrium's layout in Golden Hour's colour and light.
+  - **Walls and floor:** warm greige plaster over a dark walnut wainscot with a brass rail and an amber LED line, dark walnut columns, a dark polished stone floor in 1.8 m tiles (reflectance 0.16).
+  - **Roof:** 5.7 m, dark walnut beams with amber cove lines, warm slot lights.
+  - **Glass:** tall, on the left wall (5.6 m wide, floor to 5.0 m), on the sundown with the sun low on the horizon.
+  - **Behind the car:** a walnut slat wall lit amber, with olive trees in dark pots and wheels on plinths either side.
+  - **Right (side wall):** a tan leather lounge, then a lit niche with a wheel.
+- `bayGolden`: Golden Hour polished.
+  - **Behind the car:** the glass (7.2 m, floor to 4.6 m) framed by sheer drapes on a brass rod. Outside, a three-tone sunset (indigo, rose, amber) over two dune ridges, palm silhouettes and a far skyline, the sun low with its glow.
+  - **Floor:** dark stone in 1.8 m tiles with brass inlaid joints (reflectance 0.2), and the low sun's path laid across it from the glass.
+  - **Roof:** coffered, with brass trim under every beam and amber cove lines.
+  - **Walls:** brass sconces with lit shades on the walnut columns.
+  - **Left:** the lounge on a bordered rug between two brass floor lamps, each lighting its corner.
+  - **Right:** the reception desk, slats and niches.
 
 | Field | What it does | Which way |
 |---|---|---|
-| `ceilingM` | 5.4 (Showroom, Golden Hour) or 5.7 (Atrium); under the shell's 6.05 | |
-| `floor` | Colour, material, `reflectance` (Roblox reflects the sky: the light studio's softboxes), tile joints every `tileM` in `seam` | Glossier: `reflectance` up |
+| `ceilingM` | 5.7 (Golden Atrium) or 5.4 (Golden Hour); under the shell's 6.05 | |
+| `floor` | Colour, material, `reflectance` (Roblox reflects the sky: the light studio's softboxes), tile joints every `tileM` in `seam` (`seamMaterial` Metal: a brass inlay) | Glossier: `reflectance` up |
 | `wall` | Lit material and colour; reveal lines every `panelW` across and `panelH` up, above the wainscot (30: none, plain plaster) | |
 | `wainscot` | Height, material, a joint every `seamM`, a `rail` with an LED line (`led`) under its lip, a skirting | |
-| `columns` | Clad boxes with a rail band every `everyM` along each wall where nothing stands | |
-| `ceiling` | Its colour; beams between the light rows (and the columns when `coffered`) in `beamMaterial`; `cove` a light line each side of every beam at the ceiling | |
+| `columns` | Clad boxes with a rail band every `everyM` along each wall where nothing stands; `sconce` a brass wall light on each, its shade lit | |
+| `ceiling` | Its colour; beams between the light rows (and the columns when `coffered`) in `beamMaterial`; `cove` a light line each side of every beam at the ceiling; `trim` a brass strip under every beam | |
 | `lights` | Panels at `rowsZ` x `colsX`, each a Neon panel in a housing with a SurfaceLight down (`brightness`, `range`; no shadows) | Brighter room: `brightness` up |
 | `washers` | A downlight every `everyM` by each wall where the eye sees it, a SpotLight aimed down the wall (56 degrees, 7 m): a scallop of light | |
-| `window` | One, cut through `wall` (back or left), `centreM` along it: panes, transom, frame, reveal; the drawn outside (sky, horizon, sand, far skyline, `sunDisc` a low sun); its glow and panes on the floor (`spill`) | |
+| `window` | One, cut through `wall` (back or left), `centreM` along it: panes, transom, frame, reveal; the drawn outside (sky with an optional `mid` stop, horizon, sand, far skyline, `sunDisc` a low sun, `dunes` ridges, `palms` silhouettes); its glow and panes on the floor (`spill`); `streak` the sun's path on the floor; `drapes` sheer curtains 0.55 m each side on a brass rod | |
 | `slatWall` | Walnut slats behind the car, `led` along their head and foot, and a PointLight of that colour (7 m) | |
-| `props` | `{ kind, wall, atM, lengthM?, color? }`: `lounge` (sofa, armchairs reaching 1.15 m past it, table, rug, pendant), `tv`, `plinth`, `planter` (an olive tree), `desk` (with its slat panel 0.25 m past it), `niche`. The columns and washers keep clear of them; the spec keeps each on its wall and clear of the rest and the window | |
+| `props` | `{ kind, wall, atM, lengthM?, color? }`: `lounge` (sofa, armchairs reaching 1.15 m past it, table, rug, pendant), `tv`, `plinth`, `planter` (an olive tree), `desk` (with its slat panel 0.25 m past it), `niche`, `lamp` (a brass floor lamp with a PointLight, 5 m). The columns and washers keep clear of them; the spec keeps each on its wall and clear of the rest and the window | |
 
 No light casts shadows (ShadowMap draws them stepped on a phone). The props
 cast the overhead sun's, so they stand on the floor. The car is lit from
 nearly overhead (`ZENITH`), the sun 1.2 to 1.3.
 
 Measured in Play on the emulated phone (750 x 381), starter car:
-- **Showroom:** 410 parts and 22 lights.
-  - **Behind the car:** the glass at x 249 to 459, y 56 to 203, with the olive trees' crowns at x 166 to 569.
-  - **Left:** the lounge at x 67 to 213, under the pendant (y 114 to 121) and the screen.
-  - **Right:** the desk at x 505 to 542 before its slats (x 562 to 596), then the niches at x 583 to 630.
-- **Atrium:** 314 parts and 22 lights.
-  - **Left:** the tall glass fills the left edge to x 165.
+- **Golden Atrium:** 347 parts and 22 lights.
+  - **Left:** the glass fills the left edge to x 165.
   - **Behind the car:** the slat wall at x 261 to 437, y 68 to 202.
   - **Right:** the lounge at x 532 to 589.
-- **Golden Hour:** 410 parts and 22 lights, and the sun in the glass.
-- **All rooms:** the chip walked all three, one room at a time, with no errors.
+- **Golden Hour:** 447 parts and 24 lights.
+  - **Behind the car:** the glass at x 250 to 459, y 56 to 203, with the drapes at x 228 to 478 under their rod (y 41 to 55), and the sun's path on the floor at x 244 to 399, y 200 to 247.
+  - **Left:** the floor lamps at x 2 to 188, the lounge at x 67 to 161.
+  - **Right:** the desk at x 505 to 542 and the niches at x 583 to 630.
+- **All rooms:** the chip walked both, one room at a time, with no errors.
 
 Not seen.
 

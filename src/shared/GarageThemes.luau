@@ -208,7 +208,7 @@ export type RoomWindow = {
 	-- Outside: sky from `top` to `horizon`, the horizon `horizonM` up (about
 	-- the eye's height), sand from `far` to `near` under it, a low far
 	-- skyline in `skyline`; `spill` its glow on the floor in front.
-	sky: { top: Color3, horizon: Color3 },
+	sky: { top: Color3, horizon: Color3, mid: Color3? }, -- `mid`: a third stop halfway down
 	horizonM: number,
 	ground: { far: Color3, near: Color3 },
 	skyline: Color3,
@@ -216,6 +216,13 @@ export type RoomWindow = {
 	-- A low sun in the outside: `x` across the card (0 to 1), sitting on the
 	-- horizon, `size` its diameter as a share of the card's width.
 	sunDisc: { x: number, size: number, color: Color3 }?,
+	-- Dune ridges on the horizon, far to near; palm silhouettes before them.
+	dunes: { Color3 }?,
+	palms: Color3?,
+	-- The low sun's path across the floor from the glass, in this colour.
+	streak: Color3?,
+	-- Sheer drapes either side of the glass (0.55 m each) on a brass rod.
+	drapes: Color3?,
 }
 
 -- The dealership's showrooms (`showBay`, 2026-12-10, client
@@ -224,18 +231,22 @@ export type RoomWindow = {
 -- light, one window on a drawn outside, a walnut slat wall, and props built
 -- of parts. Walls are "back", "left", "side"; `atM` along a wall from its
 -- left end as seen from the room. Prop kinds: "lounge", "tv", "plinth",
--- "planter", "desk", "niche".
+-- "planter", "desk", "niche", "lamp".
 export type BayProp = { kind: string, wall: string, atM: number, lengthM: number?, color: Color3? }
 export type BayRoom = {
 	ceilingM: number,
-	floor: { color: Color3, material: Enum.Material, reflectance: number, tileM: number?, seam: Color3? },
+	-- Tile joints every `tileM` in `seam` (`seamMaterial`: Metal for a
+	-- brass inlay).
+	floor: { color: Color3, material: Enum.Material, reflectance: number, tileM: number?, seam: Color3?, seamMaterial: Enum.Material? },
 	wall: { color: Color3, material: Enum.Material, panelW: number, panelH: number, reveal: Color3 },
 	wainscot: { heightM: number, color: Color3, material: Enum.Material, seamM: number, rail: Color3, led: Color3? },
-	columns: { everyM: number, color: Color3, material: Enum.Material },
+	-- Clad columns; `sconce`: a brass wall light on each, its shade lit.
+	columns: { everyM: number, color: Color3, material: Enum.Material, sconce: Color3? },
 	-- Beams between the light rows (`coffered`: between the columns too), in
 	-- `beamMaterial` (Metal when not given), and `cove`: a light line along
-	-- each side of every beam where it meets the ceiling.
-	ceiling: { color: Color3, coffered: boolean, beam: Color3, beamMaterial: Enum.Material?, cove: Color3? },
+	-- each side of every beam where it meets the ceiling; `trim`: a brass
+	-- strip along every beam's underside.
+	ceiling: { color: Color3, coffered: boolean, beam: Color3, beamMaterial: Enum.Material?, cove: Color3?, trim: Color3? },
 	lights: { rowsZ: { number }, colsX: { number }, panel: Vector2, color: Color3, brightness: number, range: number },
 	washers: { everyM: number, color: Color3, brightness: number, can: Color3 },
 	accent: Color3,
@@ -1060,23 +1071,22 @@ do
 	}
 end
 
--- THE SHOWROOMS (2026-12-10, round five). The owner walked the twelve rooms
--- of round four on the ROOM chip and picked the daylight showroom: "something
--- like number 2 but improved... make a couple variations kind of in the
--- direction of that one (improved etc) and remove the other variations". So
--- the GTA garages, the tall picture rooms, the built rooms and the workshop
--- and night garages are gone, and three showrooms in that direction stand on
--- the chip (client Garage/GarageBay):
---   Showroom     the pick, improved: a curtain wall of glass behind the car
---                on a desert morning, large stone tiles, white panels over
---                walnut, a coffered roof with cove light along its beams, a
---                reception desk before a walnut slat wall, a lounge under a
---                pendant, wheels in lit niches and on plinths, olive trees
---   Atrium       taller and lighter: plaster and travertine, oak beams,
---                tall glass on the left wall, a walnut slat wall lit behind
---                the car, the lounge on the side wall
---   Golden Hour  the showroom at sundown: warm greige over dark walnut,
---                brass, a dark polished floor, the sun low in the glass
+-- THE SHOWROOMS (2026-12-10). The owner walked round four's twelve rooms and
+-- picked the daylight showroom; of round five's three made in its direction
+-- (Showroom, Atrium, Golden Hour): "room 3 lighting and color room 2
+-- layout/setting. also remove the ring around the revolving plate on the
+-- ground", then "also make a version of 3 that is way way way more
+-- polished". So two rooms on the chip (client Garage/GarageBay), the rest
+-- removed:
+--   Golden Atrium  the Atrium's layout (5.7 m, tall glass on the left wall,
+--                  a walnut slat wall behind the car, the lounge on the side
+--                  wall) in Golden Hour's sundown colour and light
+--   Golden Hour    Golden Hour polished: sheer drapes either side of the
+--                  glass on a brass rod, a three-tone sunset over dunes,
+--                  palms and a far skyline, the low sun's path across the
+--                  floor, brass inlaid floor joints, brass trim under the
+--                  coffers, brass sconces on the walnut columns, floor lamps
+--                  by the lounge
 -- The car is lit as before: the sun from nearly overhead as the ceiling's
 -- light, the light studio sky's softboxes in the paint; no depth of field.
 do
@@ -1122,70 +1132,33 @@ do
 	end
 	local inlay = { inM = 0.16, lineM = 0.035 }
 	local walnut = Color3.fromRGB(116, 76, 48)
-	local morning = {
-		sky = { top = Color3.fromRGB(116, 166, 222), horizon = Color3.fromRGB(246, 236, 218) },
+	local darkWalnut = Color3.fromRGB(70, 46, 30)
+	local brass = Color3.fromRGB(206, 164, 92)
+	local amber = Color3.fromRGB(255, 180, 104)
+	local potDark = Color3.fromRGB(26, 24, 24)
+	-- Golden Hour's sundown, shared by both rooms.
+	local sundown = {
+		sky = { top = Color3.fromRGB(64, 56, 112), horizon = Color3.fromRGB(255, 156, 76) },
 		horizonM = 1.5,
-		ground = { far = Color3.fromRGB(230, 208, 172), near = Color3.fromRGB(204, 176, 138) },
-		skyline = Color3.fromRGB(220, 198, 168),
-		spill = Color3.fromRGB(255, 240, 210),
+		ground = { far = Color3.fromRGB(206, 128, 76), near = Color3.fromRGB(140, 84, 52) },
+		skyline = Color3.fromRGB(110, 62, 56),
+		spill = Color3.fromRGB(255, 168, 96),
+		sunDisc = { x = 0.64, size = 0.08, color = Color3.fromRGB(255, 226, 170) },
 	}
+	local look = { floor = Color3.fromRGB(46, 40, 38), ring = Color3.fromRGB(96, 80, 64), gold = brass, sun = Color3.fromRGB(255, 222, 184), ambient = Color3.fromRGB(96, 82, 72), sunBright = 1.2 }
 
-	-- SHOWROOM: the pick of round four, improved.
-	GarageThemes.themes.bayShowroom = room("Showroom", "The dealership: a daylight showroom, white stone and walnut, a wall of glass", {
-		ceilingM = 5.4,
-		floor = { color = Color3.fromRGB(214, 210, 204), material = Enum.Material.Marble, reflectance = 0.14, tileM = 1.5, seam = Color3.fromRGB(176, 170, 162) },
-		wall = { color = Color3.fromRGB(238, 234, 226), material = Enum.Material.SmoothPlastic, panelW = 2.4, panelH = 1.8, reveal = Color3.fromRGB(186, 180, 170) },
-		wainscot = { heightM = 1.0, color = walnut, material = Enum.Material.Wood, seamM = 1.2, rail = Color3.fromRGB(200, 172, 118), led = Color3.fromRGB(255, 232, 196) },
-		columns = { everyM = 3.6, color = walnut, material = Enum.Material.Wood },
-		ceiling = { color = Color3.fromRGB(232, 228, 220), coffered = true, beam = Color3.fromRGB(220, 214, 204), cove = Color3.fromRGB(255, 238, 212) },
-		lights = { rowsZ = { -3.6, 0, 3.6 }, colsX = { -3.6, -1.2, 1.2, 3.6 }, panel = Vector2.new(0.5, 0.5), color = Color3.fromRGB(255, 250, 240), brightness = 1.1, range = 14 },
-		washers = { everyM = 2.2, color = Color3.fromRGB(255, 236, 206), brightness = 1.8, can = Color3.fromRGB(200, 196, 188) },
-		accent = Color3.fromRGB(200, 172, 118),
-		window = {
-			wall = "back",
-			centreM = mid,
-			widthM = 7.2,
-			sillM = 0,
-			headM = 4.6,
-			panes = 5,
-			transomM = 1.0,
-			frame = Color3.fromRGB(30, 30, 32),
-			jambM = 0.35,
-			sky = morning.sky,
-			horizonM = morning.horizonM,
-			ground = morning.ground,
-			skyline = morning.skyline,
-			spill = morning.spill,
-		},
-		props = {
-			{ kind = "planter", wall = "back", atM = 0.25, lengthM = 0.8 },
-			{ kind = "plinth", wall = "back", atM = 1.35, lengthM = 0.8 },
-			{ kind = "plinth", wall = "back", atM = 10.1, lengthM = 0.8 },
-			{ kind = "planter", wall = "back", atM = backLen - 1.1, lengthM = 0.8 },
-			{ kind = "lounge", wall = "left", atM = leftLen - 4.6, lengthM = 2.4, color = Color3.fromRGB(58, 40, 30) },
-			{ kind = "tv", wall = "left", atM = leftLen - 4.2, lengthM = 1.6 },
-			{ kind = "planter", wall = "left", atM = leftLen - 1.0, lengthM = 0.8 },
-			{ kind = "desk", wall = "side", atM = 0.5, lengthM = 2.8, color = walnut },
-			{ kind = "niche", wall = "side", atM = 3.7, lengthM = 0.9 },
-			{ kind = "niche", wall = "side", atM = 4.8, lengthM = 0.9 },
-		},
-		inlay = inlay,
-	}, { floor = Color3.fromRGB(214, 210, 204), ring = Color3.fromRGB(150, 140, 126), gold = Color3.fromRGB(200, 172, 118), sun = Color3.fromRGB(255, 246, 232), ambient = Color3.fromRGB(112, 108, 102), sunBright = 1.3 })
-
-	-- ATRIUM: taller and lighter, the glass on the left, the slats behind the car.
-	local oak = Color3.fromRGB(196, 160, 116)
-	GarageThemes.themes.bayAtrium = room("Atrium", "The dealership: a tall atrium, plaster, travertine and oak, tall glass on the left", {
+	-- GOLDEN ATRIUM: the Atrium's layout in Golden Hour's colour and light.
+	GarageThemes.themes.bayGoldenAtrium = room("Golden Atrium", "The dealership: a tall atrium at sundown, walnut and brass, tall glass on the left", {
 		ceilingM = 5.7,
-		floor = { color = Color3.fromRGB(222, 212, 196), material = Enum.Material.Limestone, reflectance = 0.08, tileM = 1.8, seam = Color3.fromRGB(190, 178, 160) },
-		-- Plain plaster: panels and joints wider than any wall draw no lines,
-		-- and the "wainscot" is a limestone skirting.
-		wall = { color = Color3.fromRGB(240, 234, 222), material = Enum.Material.Plaster, panelW = 30, panelH = 30, reveal = Color3.fromRGB(200, 192, 178) },
-		wainscot = { heightM = 0.14, color = Color3.fromRGB(196, 188, 174), material = Enum.Material.Limestone, seamM = 30, rail = Color3.fromRGB(176, 168, 154) },
-		columns = { everyM = 3.4, color = Color3.fromRGB(236, 230, 218), material = Enum.Material.Plaster },
-		ceiling = { color = Color3.fromRGB(244, 240, 232), coffered = false, beam = oak, beamMaterial = Enum.Material.Wood, cove = Color3.fromRGB(255, 240, 216) },
-		lights = { rowsZ = { -4.6, -1.6, 1.4, 4.4 }, colsX = { -3.0, 0, 3.0 }, panel = Vector2.new(1.8, 0.07), color = Color3.fromRGB(255, 248, 236), brightness = 1.0, range = 15 },
-		washers = { everyM = 2.4, color = Color3.fromRGB(255, 238, 210), brightness = 1.7, can = Color3.fromRGB(226, 222, 214) },
-		accent = oak,
+		floor = { color = Color3.fromRGB(46, 40, 38), material = Enum.Material.Marble, reflectance = 0.16, tileM = 1.8, seam = Color3.fromRGB(66, 58, 54) },
+		-- Plain plaster: panels wider than any wall draw no lines.
+		wall = { color = Color3.fromRGB(176, 156, 136), material = Enum.Material.Plaster, panelW = 30, panelH = 30, reveal = Color3.fromRGB(128, 110, 94) },
+		wainscot = { heightM = 1.0, color = darkWalnut, material = Enum.Material.Wood, seamM = 1.2, rail = brass, led = amber },
+		columns = { everyM = 3.4, color = darkWalnut, material = Enum.Material.Wood },
+		ceiling = { color = Color3.fromRGB(48, 40, 34), coffered = false, beam = darkWalnut, beamMaterial = Enum.Material.Wood, cove = amber },
+		lights = { rowsZ = { -4.6, -1.6, 1.4, 4.4 }, colsX = { -3.0, 0, 3.0 }, panel = Vector2.new(1.8, 0.07), color = Color3.fromRGB(255, 214, 170), brightness = 0.8, range = 15 },
+		washers = { everyM = 2.4, color = Color3.fromRGB(255, 190, 120), brightness = 2.0, can = Color3.fromRGB(40, 34, 30) },
+		accent = brass,
 		window = {
 			wall = "left",
 			centreM = leftLen - 3.3,
@@ -1194,79 +1167,84 @@ do
 			headM = 5.0,
 			panes = 4,
 			transomM = 1.1,
-			frame = Color3.fromRGB(40, 38, 36),
+			frame = Color3.fromRGB(22, 20, 20),
 			jambM = 0.4,
-			sky = morning.sky,
-			horizonM = morning.horizonM,
-			ground = morning.ground,
-			skyline = morning.skyline,
-			spill = morning.spill,
+			sky = sundown.sky,
+			horizonM = sundown.horizonM,
+			ground = sundown.ground,
+			skyline = sundown.skyline,
+			spill = sundown.spill,
+			sunDisc = sundown.sunDisc,
 		},
-		slatWall = { widthM = 6.0, heightM = 4.2, wood = walnut, led = Color3.fromRGB(255, 226, 180) },
+		slatWall = { widthM = 6.0, heightM = 4.2, wood = walnut, led = amber },
 		props = {
-			{ kind = "planter", wall = "back", atM = 0.4, lengthM = 0.8 },
+			{ kind = "planter", wall = "back", atM = 0.4, lengthM = 0.8, color = potDark },
 			{ kind = "plinth", wall = "back", atM = 1.7, lengthM = 0.8 },
 			{ kind = "plinth", wall = "back", atM = 9.8, lengthM = 0.8 },
-			{ kind = "planter", wall = "back", atM = backLen - 1.2, lengthM = 0.8 },
-			{ kind = "planter", wall = "left", atM = leftLen - 7.2, lengthM = 0.8 },
-			{ kind = "lounge", wall = "side", atM = 1.3, lengthM = 2.4, color = Color3.fromRGB(150, 118, 88) },
+			{ kind = "planter", wall = "back", atM = backLen - 1.2, lengthM = 0.8, color = potDark },
+			{ kind = "planter", wall = "left", atM = leftLen - 7.2, lengthM = 0.8, color = potDark },
+			{ kind = "lounge", wall = "side", atM = 1.3, lengthM = 2.4, color = Color3.fromRGB(150, 88, 50) },
 			{ kind = "niche", wall = "side", atM = 4.9, lengthM = 0.9 },
 		},
 		inlay = inlay,
-	}, { floor = Color3.fromRGB(222, 212, 196), ring = Color3.fromRGB(170, 156, 136), gold = oak, sun = Color3.fromRGB(255, 248, 238), ambient = Color3.fromRGB(116, 112, 106), sunBright = 1.3 })
+	}, look)
 
-	-- GOLDEN HOUR: the showroom at sundown.
-	local brass = Color3.fromRGB(206, 164, 92)
-	local darkWalnut = Color3.fromRGB(70, 46, 30)
-	GarageThemes.themes.bayGolden = room("Golden Hour", "The dealership: the showroom at sundown, dark walnut and brass, the sun low in the glass", {
+	-- GOLDEN HOUR, polished.
+	GarageThemes.themes.bayGolden = room("Golden Hour", "The dealership: the showroom at sundown, dark walnut and brass, the sun low over the dunes", {
 		ceilingM = 5.4,
-		floor = { color = Color3.fromRGB(46, 40, 38), material = Enum.Material.Marble, reflectance = 0.16, tileM = 1.5, seam = Color3.fromRGB(66, 58, 54) },
+		-- Big dark stone, joints inlaid in brass, a deeper gloss.
+		floor = { color = Color3.fromRGB(40, 35, 33), material = Enum.Material.Marble, reflectance = 0.2, tileM = 1.8, seam = brass, seamMaterial = Enum.Material.Metal },
 		wall = { color = Color3.fromRGB(176, 156, 136), material = Enum.Material.Plaster, panelW = 2.4, panelH = 1.8, reveal = Color3.fromRGB(128, 110, 94) },
-		wainscot = { heightM = 1.0, color = darkWalnut, material = Enum.Material.Wood, seamM = 1.2, rail = brass, led = Color3.fromRGB(255, 176, 96) },
-		columns = { everyM = 3.6, color = darkWalnut, material = Enum.Material.Wood },
-		ceiling = { color = Color3.fromRGB(48, 40, 34), coffered = true, beam = Color3.fromRGB(58, 48, 40), cove = Color3.fromRGB(255, 180, 104) },
+		wainscot = { heightM = 1.0, color = darkWalnut, material = Enum.Material.Wood, seamM = 1.2, rail = brass, led = amber },
+		columns = { everyM = 3.6, color = darkWalnut, material = Enum.Material.Wood, sconce = Color3.fromRGB(255, 206, 150) },
+		ceiling = { color = Color3.fromRGB(44, 37, 32), coffered = true, beam = Color3.fromRGB(58, 48, 40), cove = amber, trim = brass },
 		lights = { rowsZ = { -3.6, 0, 3.6 }, colsX = { -3.6, -1.2, 1.2, 3.6 }, panel = Vector2.new(0.4, 0.4), color = Color3.fromRGB(255, 214, 170), brightness = 0.8, range = 14 },
 		washers = { everyM = 2.2, color = Color3.fromRGB(255, 190, 120), brightness = 2.0, can = Color3.fromRGB(40, 34, 30) },
 		accent = brass,
 		window = {
 			wall = "back",
 			centreM = mid,
-			widthM = 8.0,
+			widthM = 7.2,
 			sillM = 0,
 			headM = 4.6,
-			panes = 6,
+			panes = 5,
 			transomM = 1.0,
-			frame = Color3.fromRGB(22, 20, 20),
-			jambM = 0.35,
-			sky = { top = Color3.fromRGB(64, 56, 112), horizon = Color3.fromRGB(255, 156, 76) },
+			frame = Color3.fromRGB(46, 36, 26),
+			jambM = 0.45,
+			sky = { top = Color3.fromRGB(46, 44, 104), mid = Color3.fromRGB(196, 92, 104), horizon = Color3.fromRGB(255, 170, 84) },
 			horizonM = 1.5,
-			ground = { far = Color3.fromRGB(206, 128, 76), near = Color3.fromRGB(140, 84, 52) },
-			skyline = Color3.fromRGB(110, 62, 56),
+			ground = { far = Color3.fromRGB(206, 128, 76), near = Color3.fromRGB(132, 78, 50) },
+			skyline = Color3.fromRGB(104, 58, 60),
 			spill = Color3.fromRGB(255, 168, 96),
-			sunDisc = { x = 0.64, size = 0.08, color = Color3.fromRGB(255, 226, 170) },
+			sunDisc = { x = 0.6, size = 0.07, color = Color3.fromRGB(255, 232, 180) },
+			dunes = { Color3.fromRGB(176, 98, 70), Color3.fromRGB(122, 66, 50) },
+			palms = Color3.fromRGB(46, 28, 30),
+			streak = Color3.fromRGB(255, 196, 120),
+			drapes = Color3.fromRGB(238, 224, 200),
 		},
 		props = {
-			{ kind = "planter", wall = "back", atM = 0.25, lengthM = 0.8, color = Color3.fromRGB(26, 24, 24) },
-			{ kind = "plinth", wall = "back", atM = 1.15, lengthM = 0.8 },
-			{ kind = "plinth", wall = "back", atM = 10.4, lengthM = 0.8 },
-			{ kind = "planter", wall = "back", atM = backLen - 1.1, lengthM = 0.8, color = Color3.fromRGB(26, 24, 24) },
+			{ kind = "planter", wall = "back", atM = 0.1, lengthM = 0.8, color = potDark },
+			{ kind = "plinth", wall = "back", atM = 1.0, lengthM = 0.8 },
+			{ kind = "plinth", wall = "back", atM = 10.5, lengthM = 0.8 },
+			{ kind = "planter", wall = "back", atM = backLen - 0.95, lengthM = 0.8, color = potDark },
+			{ kind = "lamp", wall = "left", atM = leftLen - 6.25, lengthM = 0.5 },
 			{ kind = "lounge", wall = "left", atM = leftLen - 4.6, lengthM = 2.4, color = Color3.fromRGB(150, 88, 50) },
 			{ kind = "tv", wall = "left", atM = leftLen - 4.2, lengthM = 1.6 },
-			{ kind = "planter", wall = "left", atM = leftLen - 1.0, lengthM = 0.8, color = Color3.fromRGB(26, 24, 24) },
+			{ kind = "lamp", wall = "left", atM = leftLen - 1.0, lengthM = 0.5 },
 			{ kind = "desk", wall = "side", atM = 0.5, lengthM = 2.8, color = darkWalnut },
 			{ kind = "niche", wall = "side", atM = 3.7, lengthM = 0.9 },
 			{ kind = "niche", wall = "side", atM = 4.8, lengthM = 0.9 },
 		},
 		inlay = inlay,
-	}, { floor = Color3.fromRGB(46, 40, 38), ring = Color3.fromRGB(96, 80, 64), gold = brass, sun = Color3.fromRGB(255, 222, 184), ambient = Color3.fromRGB(96, 82, 72), sunBright = 1.2 })
+	}, look)
 end
 
-GarageThemes.DEALER = "bayShowroom"
+GarageThemes.DEALER = "bayGoldenAtrium"
 -- The dealership's rooms the ROOM chip walks, and the LocalPlayer attribute
 -- that names the one in use (unset: DEALER). Once the owner picks, the pick
--- becomes DEALER and the chip and the rest go.
+-- becomes DEALER and the chip and the other goes.
 GarageThemes.DEALER_ATTRIBUTE = "DealerRoom"
-GarageThemes.DEALER_ROOMS = { "bayShowroom", "bayAtrium", "bayGolden" }
+GarageThemes.DEALER_ROOMS = { "bayGoldenAtrium", "bayGolden" }
 function GarageThemes.dealer(id: any): string
 	if type(id) == "string" and table.find(GarageThemes.DEALER_ROOMS, id) then
 		return id

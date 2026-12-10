@@ -178,7 +178,12 @@ local function shellFor(t: GarageThemes.Theme)
 	local g = current :: Garage
 	local folder = g.folder
 	local ring = folder:FindFirstChild("TurntableRing", true)
-	if ring and ring:IsA("BasePart") and t.colors.ring then
+	if ring and ring:IsA("BasePart") and t.showBay then
+		-- The shell's steel rim round the plate, gone in the dealership's
+		-- showrooms (the owner, 2026-12-10: "remove the ring around the
+		-- revolving plate on the ground").
+		hide(ring)
+	elseif ring and ring:IsA("BasePart") and t.colors.ring then
 		-- A steel rim (the studios, removed 2026-12-06, lit theirs amber).
 		restyle(ring, t.colors.ring, if t.kind == "sundown" or t.kind == "showroom" then Enum.Material.Metal else Enum.Material.Neon)
 	end
@@ -986,9 +991,14 @@ end
 -- on the polished floor), and the concept's inlay: a thin gold line round
 -- the disc's top, just in from its edge, as a gold disc under a
 -- plate-coloured one (round, so it need not turn with the disc).
-local function turntableTrim(f: Folder, c: { [string]: Color3 }, top: number, inlay: { inM: number, lineM: number }?)
+local function turntableTrim(f: Folder, c: { [string]: Color3 }, top: number, inlay: { inM: number, lineM: number }?, noRing: boolean?)
 	local r = GarageThemes.room
-	cylinder(f, "TurntableGold", (r.turntableRadiusM + 0.14) * 2, 0.012, Vector3.new(0, top - 0.0045, 0), c.gold, Enum.Material.Metal)
+	-- The gold ring round the plate on the floor (not in the dealership's
+	-- showrooms: the owner, 2026-12-10, "remove the ring around the
+	-- revolving plate on the ground").
+	if not noRing then
+		cylinder(f, "TurntableGold", (r.turntableRadiusM + 0.14) * 2, 0.012, Vector3.new(0, top - 0.0045, 0), c.gold, Enum.Material.Metal)
+	end
 	local g = current
 	if g and inlay then
 		local tt = g.turntable
@@ -1022,7 +1032,7 @@ local function buildShowroom(f: Folder, t: GarageThemes.Theme)
 			slab = slab,
 			unlitGui = unlitGui,
 			trim = function(top: number, inlay: { inM: number, lineM: number }?)
-				turntableTrim(f, c, top, inlay)
+				turntableTrim(f, c, top, inlay, true)
 			end,
 			floor = function(p: BasePart)
 				table.insert(floorParts, p)

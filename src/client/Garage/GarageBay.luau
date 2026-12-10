@@ -113,13 +113,14 @@ function GarageBay.build(f: Folder, t: GarageThemes.Theme, bay: GarageThemes.Bay
 		end
 		return true
 	end
-	local LENGTHS: { [string]: number } = { tv = 1.6, plinth = 0.8, planter = 0.8, niche = 0.9 }
+	local LENGTHS: { [string]: number } = { tv = 1.6, plinth = 0.8, planter = 0.8, niche = 0.9, lamp = 0.5 }
 	for _, pr in bay.props do
 		occupy(pr.wall, pr.atM, pr.atM + (pr.lengthM or LENGTHS[pr.kind] or 1))
 	end
 	local win = bay.window
 	if win then
-		occupy(win.wall, win.centreM - win.widthM / 2 - 0.1, win.centreM + win.widthM / 2 + 0.1)
+		local side = if win.drapes then 0.6 else 0.1
+		occupy(win.wall, win.centreM - win.widthM / 2 - side, win.centreM + win.widthM / 2 + side)
 	end
 	local ft = bay.slatWall
 	local mid = -r.leftX
@@ -138,12 +139,12 @@ function GarageBay.build(f: Folder, t: GarageThemes.Theme, bay: GarageThemes.Bay
 	if tile and seam then
 		local x = r.leftX + tile
 		while x < backX1 - 0.05 do
-			slab("FloorJoint", Vector3.new(x - 0.006, top, r.backZ), Vector3.new(x + 0.006, top + 0.002, r.frontZ), seam)
+			slab("FloorJoint", Vector3.new(x - 0.006, top, r.backZ), Vector3.new(x + 0.006, top + 0.002, r.frontZ), seam, fl.seamMaterial)
 			x += tile
 		end
 		local z = r.backZ + tile
 		while z < r.frontZ - 0.05 do
-			slab("FloorJoint", Vector3.new(r.leftX, top, z - 0.006), Vector3.new(backX1, top + 0.002, z + 0.006), seam)
+			slab("FloorJoint", Vector3.new(r.leftX, top, z - 0.006), Vector3.new(backX1, top + 0.002, z + 0.006), seam, fl.seamMaterial)
 			z += tile
 		end
 	end
@@ -230,6 +231,14 @@ function GarageBay.build(f: Folder, t: GarageThemes.Theme, bay: GarageThemes.Bay
 			if clearOf(key, c, 0.3) then
 				box(W, "Column", c - 0.22, 0, 0, c + 0.22, tall, 0.3, cl.color, cl.material)
 				box(W, "ColumnTrim", c - 0.23, wh, 0, c + 0.23, wh + 0.05, 0.31, ws.rail, Enum.Material.Metal)
+				local glow = cl.sconce
+				if glow then
+					-- A brass sconce on the column's face, its shade lit.
+					box(W, "Sconce", c - 0.05, 2.25, 0.3, c + 0.05, 2.55, 0.32, ws.rail, Enum.Material.Metal)
+					box(W, "Sconce", c - 0.015, 2.36, 0.32, c + 0.015, 2.39, 0.42, ws.rail, Enum.Material.Metal)
+					cyl(W, "SconceShade", c, 2.46, 0.47, 0.15, 0.2, "up", glow, Enum.Material.Neon)
+					cyl(W, "SconceCap", c, 2.565, 0.47, 0.16, 0.012, "up", ws.rail, Enum.Material.Metal)
+				end
 			end
 			c += cl.everyM
 		end
@@ -279,8 +288,12 @@ function GarageBay.build(f: Folder, t: GarageThemes.Theme, bay: GarageThemes.Bay
 	end
 	local bmat = cg.beamMaterial or Enum.Material.Metal
 	local cove = cg.cove
+	local trim = cg.trim
 	for _, z in between(lt.rowsZ, r.backZ + 0.3, r.frontZ - 0.3) do
 		slab("RoofBeam", Vector3.new(r.leftX, ceilY - 0.38, z - 0.09), Vector3.new(backX1, ceilY, z + 0.09), cg.beam, bmat)
+		if trim then
+			slab("BeamTrim", Vector3.new(r.leftX, ceilY - 0.395, z - 0.03), Vector3.new(backX1, ceilY - 0.38, z + 0.03), trim, Enum.Material.Metal)
+		end
 		if cove then
 			-- Light along each side of the beam where it meets the ceiling.
 			slab("Cove", Vector3.new(r.leftX, ceilY - 0.03, z - 0.112), Vector3.new(backX1, ceilY - 0.008, z - 0.092), cove, Enum.Material.Neon)
@@ -290,6 +303,9 @@ function GarageBay.build(f: Folder, t: GarageThemes.Theme, bay: GarageThemes.Bay
 	if cg.coffered then
 		for _, x in between(lt.colsX, r.leftX + 0.3, backX1 - 0.3) do
 			slab("RoofBeam", Vector3.new(x - 0.09, ceilY - 0.38, r.backZ), Vector3.new(x + 0.09, ceilY, r.frontZ), cg.beam, bmat)
+			if trim then
+				slab("BeamTrim", Vector3.new(x - 0.03, ceilY - 0.395, r.backZ), Vector3.new(x + 0.03, ceilY - 0.38, r.frontZ), trim, Enum.Material.Metal)
+			end
 			if cove then
 				slab("Cove", Vector3.new(x - 0.112, ceilY - 0.03, r.backZ), Vector3.new(x - 0.092, ceilY - 0.008, r.frontZ), cove, Enum.Material.Neon)
 				slab("Cove", Vector3.new(x + 0.092, ceilY - 0.03, r.backZ), Vector3.new(x + 0.112, ceilY - 0.008, r.frontZ), cove, Enum.Material.Neon)
@@ -381,26 +397,41 @@ function GarageBay.build(f: Folder, t: GarageThemes.Theme, bay: GarageThemes.Bay
 		-- The outside, drawn 1.8 m beyond the glass.
 		local y0, y1 = math.min(sill - 1.5, 0), head + 1.8
 		local outside = ctx.part(f, "Outside", flat * (win.widthM + 4.4) + Vector3.yAxis * (y1 - y0) + thick * 0.02, CFrame.new(at(W, win.centreM, (y0 + y1) / 2, -jd - 1.8)), win.sky.horizon)
-		local og = ctx.unlitGui(outside, W.face, Vector2.new(1024, 512))
+		-- Square canvas pixels, so what is drawn round stays round.
+		local wM, hM = win.widthM + 4.4, y1 - y0
+		local cw = 1024
+		local ch = math.floor(cw * hM / wM)
+		local og = ctx.unlitGui(outside, W.face, Vector2.new(cw, ch))
 		local hz = (y1 - win.horizonM) / (y1 - y0)
-		local sky = fillFrame(og, win.sky.top, ColorSequence.new(win.sky.top, win.sky.horizon))
+		local skyMid = win.sky.mid
+		local skyGrad = if skyMid
+			then ColorSequence.new({
+				ColorSequenceKeypoint.new(0, win.sky.top),
+				ColorSequenceKeypoint.new(0.55, skyMid),
+				ColorSequenceKeypoint.new(1, win.sky.horizon),
+			})
+			else ColorSequence.new(win.sky.top, win.sky.horizon)
+		local sky = fillFrame(og, win.sky.top, skyGrad)
 		sky.Size = UDim2.fromScale(1, hz)
 		local sand = fillFrame(og, win.ground.far, ColorSequence.new(win.ground.far, win.ground.near))
 		sand.Position = UDim2.fromScale(0, hz)
 		sand.Size = UDim2.fromScale(1, 1 - hz)
+		local function disc(parent: Instance, color: Color3, clear: number, cx: number, cy: number, dPx: number)
+			local d = fillFrame(parent, color)
+			d.BackgroundTransparency = clear
+			d.AnchorPoint = Vector2.new(0.5, 0.5)
+			d.Position = UDim2.fromOffset(cx, cy)
+			d.Size = UDim2.fromOffset(dPx, dPx)
+			local round = Instance.new("UICorner")
+			round.CornerRadius = UDim.new(0.5, 0)
+			round.Parent = d
+		end
 		-- A low sun on the horizon, under a soft glow, behind the skyline.
 		local sd = win.sunDisc
 		if sd then
-			local wM, hM = win.widthM + 4.4, y1 - y0
+			local dPx = sd.size * cw
 			for k, grow in { 4.0, 2.4, 1.5, 1.0 } do
-				local d = fillFrame(og, sd.color)
-				d.BackgroundTransparency = ({ 0.88, 0.78, 0.55, 0 })[k]
-				d.AnchorPoint = Vector2.new(0.5, 0.5)
-				d.Position = UDim2.fromScale(sd.x, hz - sd.size * wM / hM * 0.18)
-				d.Size = UDim2.fromScale(sd.size * grow, sd.size * grow * wM / hM)
-				local round = Instance.new("UICorner")
-				round.CornerRadius = UDim.new(0.5, 0)
-				round.Parent = d
+				disc(og, sd.color, ({ 0.88, 0.78, 0.55, 0 })[k], sd.x * cw, hz * ch - dPx * 0.18, dPx * grow)
 			end
 		end
 		local rng = Random.new(11)
@@ -422,6 +453,87 @@ function GarageBay.build(f: Folder, t: GarageThemes.Theme, bay: GarageThemes.Bay
 		haze.AnchorPoint = Vector2.new(0, 0.5)
 		haze.Position = UDim2.fromScale(0, hz)
 		haze.Size = UDim2.fromScale(1, 0.05)
+		-- Dune ridges, far to near: a band each, its top a row of soft humps.
+		local dunes = win.dunes
+		if dunes then
+			for k, col in dunes do
+				local line = (hz + 0.012 + (k - 1) * 0.035) * ch
+				local band = fillFrame(og, col, ColorSequence.new(col, col:Lerp(BLACK, 0.25)))
+				band.Position = UDim2.fromOffset(0, line)
+				band.Size = UDim2.new(1, 0, 1, -line)
+				local dx = rng:NextNumber(-0.1, 0)
+				while dx < 1.05 do
+					local w = rng:NextNumber(0.2, 0.42) * cw
+					local h = rng:NextNumber(0.035, 0.07) * ch
+					local hump = fillFrame(og, col)
+					hump.AnchorPoint = Vector2.new(0, 0.5)
+					hump.Position = UDim2.fromOffset(dx * cw, line)
+					hump.Size = UDim2.fromOffset(w, h)
+					local round = Instance.new("UICorner")
+					round.CornerRadius = UDim.new(0.5, 0)
+					round.Parent = hump
+					dx += w / cw * rng:NextNumber(0.55, 0.8)
+				end
+			end
+		end
+		-- Palms in silhouette before the dunes: a leaning trunk, a crown of
+		-- fronds.
+		local palm = win.palms
+		if palm then
+			for _, spec in { { 0.12, 0.2, -4 }, { 0.19, 0.15, 5 }, { 0.86, 0.22, 3 } } do
+				local bx, by = spec[1] * cw, (hz + 0.07) * ch
+				local h = spec[2] * ch
+				local tilt = math.rad(spec[3])
+				local trunk = fillFrame(og, palm)
+				trunk.AnchorPoint = Vector2.new(0.5, 0.5)
+				trunk.Position = UDim2.fromOffset(bx + math.sin(tilt) * h / 2, by - math.cos(tilt) * h / 2)
+				trunk.Size = UDim2.fromOffset(math.max(3, h * 0.035), h)
+				trunk.Rotation = spec[3]
+				local cx, cy = bx + math.sin(tilt) * h, by - math.cos(tilt) * h
+				local fl0 = h * 0.42
+				for _, a in { 160, 190, 215, 240, 262, 285, 310, 335, 20 } do
+					local len = fl0 * (if a == 160 or a == 20 then 0.85 else 1)
+					local fr = fillFrame(og, palm)
+					fr.AnchorPoint = Vector2.new(0.5, 0.5)
+					fr.Position = UDim2.fromOffset(cx + math.cos(math.rad(a)) * len / 2, cy + math.sin(math.rad(a)) * len / 2 + len * 0.08)
+					fr.Size = UDim2.fromOffset(len, math.max(2, h * 0.03))
+					fr.Rotation = a
+				end
+				disc(og, palm, 0, cx, cy, h * 0.07)
+			end
+		end
+		-- Sheer drapes either side of the glass, in folds, on a brass rod.
+		local drape = win.drapes
+		if drape then
+			local rodY = head + 0.28
+			cyl(W, "DrapeRod", win.centreM, rodY, 0.11, 0.035, win.widthM + 1.3, "along", bay.accent, Enum.Material.Metal)
+			for _, e in { u0 - 0.67, u1 + 0.67 } do
+				cyl(W, "DrapeFinial", e, rodY, 0.11, 0.07, 0.07, "along", bay.accent, Enum.Material.Metal)
+			end
+			for _, a in { u0 - 0.58, u1 + 0.03 } do
+				for k = 0, 5 do
+					local f0 = a + k * 0.55 / 6
+					local deep = k % 2 == 0
+					local fold = box(W, "Drape", f0, 0.02, if deep then 0.06 else 0.1, f0 + 0.55 / 6, rodY - 0.03, if deep then 0.12 else 0.16, if deep then drape:Lerp(BLACK, 0.07) else drape, Enum.Material.Fabric)
+					fold.Transparency = 0.12
+				end
+			end
+		end
+		-- The low sun's path across the floor from the glass: strips across
+		-- it, brightest in the middle, each fading into the room.
+		local streak = win.streak
+		if streak and sd then
+			local su = math.clamp(win.centreM + (sd.x - 0.5) * wM, u0 + 0.8, u1 - 0.8)
+			local len = 7
+			local xs = Vector3.yAxis:Cross(W.n)
+			for k, share in { 0.92, 0.8, 0.66, 0.8, 0.92 } do
+				local off = (k - 3) * 0.28
+				local c0 = at(W, su + off, 0, len / 2 + 0.02)
+				local sp = ctx.part(f, "SunPath", Vector3.new(0.28, 0.004, len), CFrame.fromMatrix(Vector3.new(c0.X, top + 0.005, c0.Z), xs, Vector3.yAxis, W.n), fl.color)
+				sp.Transparency = 1
+				fillFrame(ctx.unlitGui(sp, Enum.NormalId.Top, Vector2.new(16, 256)), streak, nil, 90, NumberSequence.new(share, 1))
+			end
+		end
 		-- Its glow and panes on the floor, fading into the room.
 		local depth = math.clamp((head - sill) * 0.9, 2, 4)
 		local x0 = Vector3.yAxis:Cross(W.n)
@@ -468,7 +580,9 @@ function GarageBay.build(f: Folder, t: GarageThemes.Theme, bay: GarageThemes.Bay
 			local col = pr.color or Color3.fromRGB(58, 40, 30)
 			local mat = Enum.Material.Leather
 			local cushion = col:Lerp(WHITE, 0.05)
-			box(W, "Rug", u - 1.15, 0, 0.1, u + L + 1.15, 0.008, 2.7, Color3.fromRGB(196, 188, 176):Lerp(col, 0.25), Enum.Material.Fabric)
+			local rug = Color3.fromRGB(196, 188, 176):Lerp(col, 0.25)
+			box(W, "Rug", u - 1.15, 0, 0.1, u + L + 1.15, 0.008, 2.7, rug:Lerp(BLACK, 0.3), Enum.Material.Fabric)
+			box(W, "Rug", u - 1.0, 0.008, 0.25, u + L + 1.0, 0.011, 2.55, rug, Enum.Material.Fabric)
 			box(W, "Sofa", u, 0.1, 0.12, u + L, 0.4, 0.95, col, mat)
 			box(W, "Sofa", u, 0.4, 0.12, u + L, 0.86, 0.34, col, mat)
 			box(W, "Sofa", u, 0.4, 0.12, u + 0.18, 0.64, 0.95, col, mat)
@@ -515,6 +629,21 @@ function GarageBay.build(f: Folder, t: GarageThemes.Theme, bay: GarageThemes.Bay
 			for _, h in hang do
 				h.CastShadow = false
 			end
+		end,
+		-- A floor lamp: a brass stem on a disc, its drum shade lit warm.
+		lamp = function(W, pr)
+			local u = pr.atM + 0.25
+			local o = 0.45
+			local metal = bay.accent
+			cyl(W, "LampBase", u, 0.015, o, 0.3, 0.03, "up", metal, Enum.Material.Metal)
+			cyl(W, "LampStem", u, 0.78, o, 0.025, 1.5, "up", metal, Enum.Material.Metal)
+			local shade = cyl(W, "LampShade", u, 1.62, o, 0.42, 0.34, "up", Color3.fromRGB(226, 172, 112), Enum.Material.Neon)
+			local pl = Instance.new("PointLight")
+			pl.Range = 5
+			pl.Brightness = 0.7
+			pl.Color = Color3.fromRGB(255, 196, 130)
+			pl.Shadows = false
+			pl.Parent = shade
 		end,
 		-- An olive tree in a stone pot.
 		planter = function(W, pr)
