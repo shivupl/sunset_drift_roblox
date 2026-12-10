@@ -246,6 +246,12 @@ local function drawWindow(into: Frame)
 	end
 end
 
+-- The ROOM chip's word: which of the dealership's rooms ("2/3").
+local function roomWord(): string
+	local id = GarageThemes.dealer(player:GetAttribute(GarageThemes.DEALER_ATTRIBUTE))
+	return `{table.find(GarageThemes.DEALER_ROOMS, id) or 1}/{#GarageThemes.DEALER_ROOMS}`
+end
+
 local function lookWord(look: Look): string
 	return `{table.find(Dealer.LOOKS, look) or 1}/{#Dealer.LOOKS}`
 end
@@ -376,6 +382,17 @@ local function build()
 			end
 			local at = table.find(Dealer.LOOKS, Dealer.look()) or 1
 			player:SetAttribute(Dealer.ATTRIBUTE, Dealer.LOOKS[at % #Dealer.LOOKS + 1])
+		end,
+		roomWord = roomWord(),
+		room = function(): string
+			if not working and not sheet then
+				local rooms = GarageThemes.DEALER_ROOMS
+				local at = table.find(rooms, GarageThemes.dealer(player:GetAttribute(GarageThemes.DEALER_ATTRIBUTE))) or 1
+				player:SetAttribute(GarageThemes.DEALER_ATTRIBUTE, rooms[at % #rooms + 1])
+				GarageSounds.play("tap")
+				GarageView.refreshDealerRoom()
+			end
+			return roomWord()
 		end,
 		setCabin = function(on: boolean)
 			if working or sheet then

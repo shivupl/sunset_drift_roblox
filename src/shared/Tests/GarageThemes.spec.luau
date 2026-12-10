@@ -32,24 +32,34 @@ return function(t: T)
 	end
 	for id in GarageThemes.themes do
 		-- The dealership's room is forced while it is open, not chosen (the
-		-- dusk glass showroom before it stays, unused).
-		t.ok(listed[id] == true or id == GarageThemes.DEALER or id == "showroom", `{id} is in the cycle order`)
+		-- dusk glass showroom and the sunlit one before it stay, unused).
+		t.ok(listed[id] == true or table.find(GarageThemes.DEALER_ROOMS, id) ~= nil or id == "showroom" or id == "sunShowroom", `{id} is in the cycle order`)
 	end
-	do
-		local d = GarageThemes.themes[GarageThemes.DEALER]
+	t.ok(table.find(GarageThemes.DEALER_ROOMS, GarageThemes.DEALER) ~= nil, "the dealership's room is one the ROOM chip walks")
+	t.eq(GarageThemes.dealer("nonsense"), GarageThemes.DEALER, "an unknown room: the dealership's own")
+	for _, room in GarageThemes.DEALER_ROOMS do
+		local d = GarageThemes.themes[room]
 		t.ok(d ~= nil and d.kind == "showroom", "the dealership's room is a showroom")
-		local gl = if d then d.glass else nil
-		local painted = if gl then gl.painted else nil
-		t.ok(painted ~= nil, "the dealership: its walls are painted, with their light")
-		if painted then
-			local walls: { [string]: GarageThemes.Painting } = { left = painted.left, back = painted.back }
-			for side, pic in walls do
+		local hall = if d then d.hall else nil
+		t.ok(hall ~= nil, "the dealership: the GTA garage, its walls pictures")
+		if hall then
+			local r = GarageThemes.room
+			local tall = hall.ceilingM - r.floorY
+			t.ok(hall.ceilingM > 2.8 and hall.ceilingM < r.ceilingY, "the dealership: a garage's ceiling, under the shell's")
+			local lengths = { left = r.frontZ - r.backZ, back = r.splitX + 0.27 - r.leftX, side = r.frontZ - r.backZ }
+			local walls: { [string]: GarageThemes.HallWall } = { left = hall.left, back = hall.back, side = hall.side }
+			for side, w in walls do
+				local pic = w.picture
 				t.eq(#pic.tiles, pic.cols * pic.rows, `the dealership's {side} wall: a tile for every cell`)
 				t.ok(pic.tilePx.X <= 1024 and pic.tilePx.Y <= 1024, `the dealership's {side} wall: tiles within Roblox's 1024 px`)
+				-- Not stretched: its width is the wall's height at the picture's aspect.
+				local aspect = pic.tilePx.X * pic.cols / (pic.tilePx.Y * pic.rows)
+				t.ok(math.abs(pic.widthM / tall - aspect) < 0.02, `the dealership's {side} wall: the picture is not stretched`)
+				t.ok(w.fromM >= -0.01 and w.fromM + pic.widthM <= lengths[side] + 0.01, `the dealership's {side} wall: the picture is on its wall`)
 			end
 		end
 		local sun = if d then d.env.sun else nil
-		t.ok(sun ~= nil and sun.toM.Unit.Y > 0.4 and sun.toM.Unit.Y < 0.8 and sun.toM.X < 0, "the dealership's sun comes from the window side, part way up")
+		t.ok(sun ~= nil and sun.toM.Unit.Y > 0.9, "the dealership's sun is the ceiling's light, nearly overhead")
 		t.ok(d ~= nil and d.env.dof == nil, "the dealership: no depth of field")
 	end
 	for _, id in { "detailBay", "bayLights", "sundown", "tungsten", "studio", "serviceBay" } do

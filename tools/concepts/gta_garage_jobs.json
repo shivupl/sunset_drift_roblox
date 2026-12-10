@@ -1,0 +1,40 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "resolution": "1K",
+  "aspect_ratio": "21:9",
+  "style": "Output: one photographic texture for a 3D game: a single interior wall of a high-end modern private car garage, the kind of luxury garage in GTA Online, seen perfectly STRAIGHT ON, flat and square to the camera like an architectural elevation: no perspective, no vanishing lines, no floor, no ceiling, no side walls, no corners, no cars, no people, no text, no letters, no numbers, no logos, no brand names, no signs. The wall fills the whole frame edge to edge, top to bottom. Photoreal, crisp, high detail, sharp focus everywhere, no blur, no vignette, no lens flare, no haze. Lit by bright clean neutral white LED light from the ceiling just above the frame: even and bright, a soft wash from the top fading very slightly toward the bottom, crisp small contact shadows under every object."
+ },
+ "jobs": [
+  {
+   "name": "left_win_A",
+   "what": "Left wall: four tall daylight windows in black steel frames between the cabinets",
+   "prompt": "THE LEFT WALL of the same garage, at right angles to the wall in image 1. Use EXACTLY image 1's materials, colours, light lines, kick rail and light, as if it is the same garage. Top sixth plain dark graphite, as in image 1. Through the glass: a bright sunny late morning outside, softly overexposed, tall date palms and pale desert sand and low pale sandstone buildings far off, slightly out of focus, warm and clean; the glass is spotless with a faint reflection. Four tall floor to ceiling windows in slim black steel frames, evenly spaced, each about as wide as a door and a half, with narrow graphite wall between them; low black tool cabinets with a walnut top stand under nothing but between the windows, short and tidy.",
+   "out": "assets/generated/ui/dealer_room/gta/left_win_A.png",
+   "aspect_ratio": "21:9",
+   "refs": [
+    "assets/generated/ui/dealer_room/gta/back_B.png"
+   ]
+  },
+  {
+   "name": "left_win_B",
+   "what": "Left wall: one long ribbon window over a run of black cabinets",
+   "prompt": "THE LEFT WALL of the same garage, at right angles to the wall in image 1. Use EXACTLY image 1's materials, colours, light lines, kick rail and light, as if it is the same garage. Top sixth plain dark graphite, as in image 1. Through the glass: a bright sunny late morning outside, softly overexposed, tall date palms and pale desert sand and low pale sandstone buildings far off, slightly out of focus, warm and clean; the glass is spotless with a faint reflection. One long horizontal ribbon window across nearly the full width, from about waist height to near the top, in slim black steel frames divided into tall panes; under it a continuous run of glossy black tool cabinets with a walnut worktop.",
+   "out": "assets/generated/ui/dealer_room/gta/left_win_B.png",
+   "aspect_ratio": "21:9",
+   "refs": [
+    "assets/generated/ui/dealer_room/gta/back_B.png"
+   ]
+  },
+  {
+   "name": "back_win_A",
+   "what": "Back wall: a wide floor to ceiling window behind the car, tools left, tyres right",
+   "prompt": "THE BACK WALL of the same garage as image 1, seen straight on: keep image 1's left quarter (tool wall and black cabinets) and right quarter (tyres and wheels) as they are, but replace the whole middle half with one wide floor to ceiling window in slim black steel frames divided into four tall panes. Use EXACTLY image 1's materials, colours, light lines, kick rail and light, as if it is the same garage. Top sixth plain dark graphite, as in image 1. Through the glass: a bright sunny late morning outside, softly overexposed, tall date palms and pale desert sand and low pale sandstone buildings far off, slightly out of focus, warm and clean; the glass is spotless with a faint reflection. ",
+   "out": "assets/generated/ui/dealer_room/gta/back_win_A.png",
+   "aspect_ratio": "21:9",
+   "refs": [
+    "assets/generated/ui/dealer_room/gta/back_B.png"
+   ]
+  }
+ ]
+}

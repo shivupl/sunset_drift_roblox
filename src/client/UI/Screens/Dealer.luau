@@ -60,6 +60,10 @@ export type Model = {
 	buy: () -> (),
 	back: () -> (),
 	layout: () -> (),
+	-- The ROOM chip (under LAYOUT): its word, and the next room, which
+	-- answers with the new word.
+	roomWord: string,
+	room: () -> string,
 	setCabin: (on: boolean) -> (),
 	-- Draws the pane's picture window (inside); called again by `paint`.
 	window: ((into: Frame) -> ())?,
@@ -216,6 +220,18 @@ function Dealer.build(gui: ScreenGui, model: Model): View
 	swapWord.Position = UDim2.fromScale(0, 0.44)
 	swapWord.TextXAlignment = Enum.TextXAlignment.Center
 	swap.Activated:Connect(model.layout)
+	-- ROOM: the next of the dealership's rooms, while the owner chooses.
+	local roomChip = swap:Clone()
+	roomChip.Name = "Room"
+	roomChip.Position = UDim2.fromOffset(margin, bodyY + 8 + CHIP.h + 6)
+	roomChip.Parent = root
+	local roomLabel = roomChip:FindFirstChild("Label") :: TextLabel
+	roomLabel.Text = Loc.t("dealer.room", nil, "ROOM")
+	local roomWordLabel = roomChip:FindFirstChild("Word") :: TextLabel
+	roomWordLabel.Text = model.roomWord
+	roomChip.Activated:Connect(function()
+		roomWordLabel.Text = model.room()
+	end)
 
 	------------------------------------------------------------------
 	-- The pane.

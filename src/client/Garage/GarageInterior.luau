@@ -977,11 +977,165 @@ local function painting(parent: Instance, name: string, sizeM: Vector3, at: Vect
 	end
 end
 
+-- The showroom's turntable trim: a gold line round the disc's rim
+-- (heights as Sundown's: under the rim, over the floor; no dark footing, it
+-- was a black moat round the car where the concept's disc stands straight
+-- on the polished floor), and the concept's inlay: a thin gold line round
+-- the disc's top, just in from its edge, as a gold disc under a
+-- plate-coloured one (round, so it need not turn with the disc).
+local function turntableTrim(f: Folder, c: { [string]: Color3 }, top: number, inlay: { inM: number, lineM: number }?)
+	local r = GarageThemes.room
+	cylinder(f, "TurntableGold", (r.turntableRadiusM + 0.14) * 2, 0.012, Vector3.new(0, top - 0.0045, 0), c.gold, Enum.Material.Metal)
+	local g = current
+	if g and inlay then
+		local tt = g.turntable
+		local face = g.viewFrame:PointToObjectSpace(tt.Position + Vector3.new(0, tt.Size.X / 2, 0)).Y * mps()
+		local rr = r.turntableRadiusM - inlay.inM
+		cylinder(f, "TurntableInlay", rr * 2, 0.004, Vector3.new(0, face + 0.002, 0), c.gold, Enum.Material.Metal)
+		cylinder(f, "TurntableInlayTop", (rr - inlay.lineM) * 2, 0.004, Vector3.new(0, face + 0.004, 0), c.plate, Enum.Material.Metal)
+	end
+end
+
+-- An unlit SurfaceGui on `p`'s `face`, `canvas` pixels.
+local function unlitGui(p: BasePart, face: Enum.NormalId, canvas: Vector2): SurfaceGui
+	local g = Instance.new("SurfaceGui")
+	g.Face = face
+	g.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+	g.CanvasSize = canvas
+	g.LightInfluence = 0
+	g.Parent = p
+	return g
+end
+
+-- The dealership as a GTA style garage (GarageThemes `hall`, 2026-12-10):
+-- three walls the eye sees, each its picture on a plain wall, unlit; a
+-- polished concrete floor picture with the pictures' reflections at their
+-- feet, unlit; a dark ceiling at `ceilingM` with LED strips. Only the car
+-- and the turntable take the light, so the room is the pictures as
+-- generated. The shell's left and back walls are hidden in the view as the
+-- showroom's are (`viewSet`), and the room stands inside the shell's.
+local function buildHall(f: Folder, t: GarageThemes.Theme, h: GarageThemes.Hall)
+	local r = GarageThemes.room
+	local c = t.colors
+	local top = r.floorY + 0.012
+	local ceilY = h.ceilingM
+	local tall = ceilY - r.floorY
+	local midY = (ceilY + r.floorY) / 2
+	local sideX = r.splitX + 0.17
+	local backX1 = r.splitX + 0.27
+
+	-- The floor: the concrete picture over the whole room.
+	local fl = slab(f, "ThemeFloor", Vector3.new(r.leftX, top - 0.02, r.backZ), Vector3.new(backX1, top, r.frontZ), c.floor, Enum.Material.SmoothPlastic)
+	table.insert(floorParts, fl)
+	local concrete = Instance.new("ImageLabel")
+	concrete.Name = "Concrete"
+	concrete.BackgroundTransparency = 1
+	concrete.BorderSizePixel = 0
+	concrete.Size = UDim2.fromScale(1, 1)
+	concrete.ScaleType = Enum.ScaleType.Stretch
+	concrete.Image = h.floor.image
+	concrete.ImageColor3 = h.floor.tint
+	concrete.Parent = unlitGui(fl, Enum.NormalId.Top, Vector2.new(1024, 1024))
+	turntableTrim(f, c, top, h.inlay)
+
+	-- The ceiling, dark (it casts nothing: the sun is its light), the LED
+	-- strips front to back across it and a cove line along each wall, each in
+	-- a dark housing.
+	local ceiling = slab(f, "ThemeCeiling", Vector3.new(r.leftX, ceilY, r.backZ), Vector3.new(backX1, ceilY + 0.02, r.frontZ), c.ceiling)
+	ceiling.CastShadow = false
+	local st = h.strips
+	local function strip(a: Vector3, b: Vector3)
+		-- (a and b: the strip's two ends on the ceiling.)
+		local alongX = math.abs(b.X - a.X) > math.abs(b.Z - a.Z)
+		local wide = if alongX then Vector3.new(0, 0, 1) else Vector3.new(1, 0, 0)
+		local lo, hi = a:Min(b), a:Max(b)
+		slab(f, "StripHousing", lo - wide * st.widthM - Vector3.new(0, 0.012, 0), hi + wide * st.widthM, st.housing)
+		slab(f, "Strip", lo - wide * (st.widthM / 2) - Vector3.new(0, 0.026, 0), hi + wide * (st.widthM / 2) - Vector3.new(0, 0.012, 0), st.color, Enum.Material.Neon)
+	end
+	local inM = st.coveInM
+	local y = ceilY
+	for _, x in st.xs do
+		strip(Vector3.new(x, y, r.backZ + inM * 2), Vector3.new(x, y, r.frontZ - 0.3))
+	end
+	strip(Vector3.new(r.leftX + inM, y, r.backZ + inM), Vector3.new(sideX - inM, y, r.backZ + inM))
+	strip(Vector3.new(r.leftX + inM, y, r.backZ + inM * 2), Vector3.new(r.leftX + inM, y, r.frontZ - 0.3))
+	strip(Vector3.new(sideX - inM, y, r.backZ + inM * 2), Vector3.new(sideX - inM, y, r.frontZ - 0.3))
+
+	-- A wall from `a` to `b` (its ends on the floor, left to right as seen
+	-- from the room, `face` toward the room): the plain shade with its light
+	-- line over the whole of it, the picture in front, its reflection at its
+	-- foot.
+	local fill = h.fill
+	local function hallWall(name: string, a: Vector3, b: Vector3, face: Enum.NormalId, w: GarageThemes.HallWall, reflection: string)
+		local n = Vector3.FromNormalId(face)
+		local run = b - a
+		local len = run.Magnitude
+		local dir = run.Unit
+		local flat = Vector3.new(math.abs(dir.X), 0, math.abs(dir.Z))
+		local thick = Vector3.new(math.abs(n.X), 0, math.abs(n.Z))
+		local base = part(f, name, flat * len + Vector3.yAxis * tall + thick * 0.04, CFrame.new((a + b) / 2 + Vector3.new(0, midY, 0) + n * 0.02), fill.mid)
+		local g = unlitGui(base, face, Vector2.new(1024, 1024))
+		local shade = Instance.new("Frame")
+		shade.Name = "Shade"
+		shade.BorderSizePixel = 0
+		shade.BackgroundColor3 = Color3.new(1, 1, 1)
+		shade.Size = UDim2.fromScale(1, 1)
+		local grad = Instance.new("UIGradient")
+		grad.Rotation = 90
+		grad.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, fill.top),
+			ColorSequenceKeypoint.new(fill.midAt, fill.mid),
+			ColorSequenceKeypoint.new(1, fill.foot),
+		})
+		grad.Parent = shade
+		shade.Parent = g
+		local line = Instance.new("Frame")
+		line.Name = "Line"
+		line.BorderSizePixel = 0
+		line.BackgroundColor3 = fill.line
+		line.Position = UDim2.fromScale(0, fill.lineAt)
+		line.Size = UDim2.fromScale(1, fill.lineM / tall)
+		line.Parent = g
+		local pw = w.picture.widthM
+		local at = a + dir * (w.fromM + pw / 2)
+		painting(f, name .. "Picture", flat * pw + Vector3.yAxis * tall + thick * 0.02, at + Vector3.new(0, midY, 0) + n * 0.05, face, w.picture, fill.mid)
+		-- Its reflection: from the foot into the room, as wide as the picture,
+		-- the picture's top edge (the wall's foot) at the wall.
+		local rf = h.reflect
+		local x = Vector3.yAxis:Cross(n)
+		local centre = at + n * (0.06 + rf.depthM / 2)
+		local cf = CFrame.fromMatrix(Vector3.new(centre.X, top + 0.003, centre.Z), x, Vector3.yAxis, n)
+		local p = part(f, name .. "Reflection", Vector3.new(pw, 0.004, rf.depthM), cf, c.floor)
+		p.Transparency = 1
+		local im = Instance.new("ImageLabel")
+		im.BackgroundTransparency = 1
+		im.BorderSizePixel = 0
+		im.Size = UDim2.fromScale(1, 1)
+		im.Image = reflection
+		im.ImageTransparency = rf.clear
+		im.Parent = unlitGui(p, Enum.NormalId.Top, Vector2.new(1024, 320))
+	end
+	hallWall("HallLeft", Vector3.new(r.leftX, 0, r.frontZ), Vector3.new(r.leftX, 0, r.backZ), Enum.NormalId.Right, h.left, h.reflect.left)
+	hallWall("HallBack", Vector3.new(r.leftX, 0, r.backZ), Vector3.new(backX1, 0, r.backZ), Enum.NormalId.Back, h.back, h.reflect.back)
+	hallWall("HallSide", Vector3.new(sideX, 0, r.backZ), Vector3.new(sideX, 0, r.frontZ), Enum.NormalId.Left, h.side, h.reflect.side)
+	-- Behind the eye (seen from the driver's seat, INSIDE): plain graphite.
+	slab(f, "FrontWall", Vector3.new(r.leftX, r.floorY, r.frontZ - 0.16), Vector3.new(backX1, ceilY, r.frontZ - 0.06), c.wall)
+	for _, pd in t.pendants or ({} :: { GarageThemes.Pendant }) do
+		pendant(f, pd, c)
+	end
+	viewOnly = nil
+end
+
 -- The dealership's showroom (GarageThemes' `showroom`): the display bay
 -- with glass for its left and back walls, the desert painted behind them.
 local function buildShowroom(f: Folder, t: GarageThemes.Theme)
 	local r = GarageThemes.room
 	local c = t.colors
+	local hall = t.hall
+	if hall then
+		buildHall(f, t, hall)
+		return
+	end
 	local gl = t.glass
 	if not gl then
 		return
@@ -991,22 +1145,7 @@ local function buildShowroom(f: Folder, t: GarageThemes.Theme)
 	local fl = slab(f, "ThemeFloor", Vector3.new(r.leftX, top - 0.02, r.backZ), Vector3.new(r.splitX, top, r.frontZ), c.floor, t.floorMaterial or Enum.Material.SmoothPlastic)
 	fl.Reflectance = t.floorReflect
 	table.insert(floorParts, fl)
-	-- A gold line round the turntable's rim (heights as Sundown's: under the
-	-- rim, over the floor). No dark footing: it was a black moat round the
-	-- car, where the concept's disc stands straight on the polished floor.
-	cylinder(f, "TurntableGold", (r.turntableRadiusM + 0.14) * 2, 0.012, Vector3.new(0, top - 0.0045, 0), c.gold, Enum.Material.Metal)
-	-- And the concept's inlay: a thin gold line round the disc's top, just in
-	-- from its edge (`gl.inlay`), as a gold disc under a plate-coloured one.
-	-- (Round, so it need not turn with the disc.)
-	local g = current
-	local inlay = gl.inlay
-	if g and inlay then
-		local tt = g.turntable
-		local face = g.viewFrame:PointToObjectSpace(tt.Position + Vector3.new(0, tt.Size.X / 2, 0)).Y * mps()
-		local rr = r.turntableRadiusM - inlay.inM
-		cylinder(f, "TurntableInlay", rr * 2, 0.004, Vector3.new(0, face + 0.002, 0), c.gold, Enum.Material.Metal)
-		cylinder(f, "TurntableInlayTop", (rr - inlay.lineM) * 2, 0.004, Vector3.new(0, face + 0.004, 0), c.plate, Enum.Material.Metal)
-	end
+	turntableTrim(f, c, top, gl.inlay)
 	-- The ceiling, dark, and steel beams across under it. It casts: the
 	-- shell's roof over it has a seam the low sun drew as a line of light
 	-- across the floor (found by rays to the sun, 2026-12-09).

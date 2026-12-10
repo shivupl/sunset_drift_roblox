@@ -1520,46 +1520,53 @@ In Studio, on the LocalPlayer: `CaseRate` is the clock's speed (0 holds the fram
 `CaseSeek` jumps the clock to that second, `CaseTier` plays the show as that tier
 whatever was rolled (the card and the drop stay true).
 
-## The dealership's room (`GarageThemes.DEALER`, 2026-12-09)
+## The dealership's room (`GarageThemes.DEALER`, 2026-12-10)
 
-The dealership's car stands in `sunShowroom` (kind `showroom`,
-`GarageInterior.buildShowroom`), built to concept D of round three
-(`dealer3_D_garage`): tall windows on the left, a warm plaster wall behind
-the car with the windows' light on it, a dark glossy floor. Three steps
-that day: Detail Bay's white studio (`dealerBay`; "i didnt mean change the
-backdrop"); then the showroom with real glass, mullions and a low sun
-through them (6a74d68; "again backdrop looks strange low quality and
-pixilated. fix these things and the lighting. you may generate the
-backdrop"); then this. Under ShadowMap the panes' light was hard stepped
-stripes, and the Neon daylight outside bloomed into blocks. Now the two
-walls the eye sees are generated pictures with the light painted in, and
-the real sun lights only the car.
+The dealership's car stands in a GTA style garage: `gtaGarage` (kind
+`showroom` with a `hall`, `GarageInterior.buildHall`), with two window
+versions beside it while the owner chooses, `gtaWindows` and `gtaView`,
+walked by the dealership's ROOM chip (under LAYOUT; the LocalPlayer
+attribute `DealerRoom`, `GarageThemes.DEALER_ROOMS`, unset = `DEALER`).
+The owner, of the sunlit showroom below: "again fix the lightung backdrop
+etc needs to just visually look a lot better and detailed like a gta
+garage", then "make a couple variations of the backdrop and try to have a
+window etc".
+
+The camera sees three walls, the floor and the far half of the ceiling, so
+every surface behind the car is a generated picture laid unlit
+(LightInfluence 0): what the owner sees is what was generated. Pictures:
+`tools/concepts/make_gta_garage_jobs.py` (three rounds, 1K, 8 images,
+$0.32), `assets/generated/ui/dealer_room/gta/`. Each wall picture is cut of
+its painted ceiling band and floor sliver (rows 80 to 662 of 672) and into
+two tiles; reflections by `tools/concepts/reflect.swift` (rows 45% to 100%,
+blur 8).
 
 | Field | What it does | Which way |
 |---|---|---|
-| `glass.painted.left` / `back` | The window wall and the sunlit plaster, each one picture (left_A, back_A of `tools/concepts/dealer_room_jobs.json`, 1K, `assets/generated/ui/dealer_room/`) cut into two 792 x 672 tiles, a SurfaceGui card each, unlit by the room (LightInfluence 0) | New pictures: run the jobs, cut, upload, swap the ids |
-| `glass.painted.side` | The wall right of the back one: back_A's right edge sampled, 142/121/94 at the top to 175/156/130 at the foot (in the sun it was bright cream beside the picture's shade) | Match it to a new back picture |
-| `glass.sheen` | The painted panes' light in the floor: a band under each, one every `paneM` (2.6 m: six along 15.3 m, as left_A has), 0.78 see-through at the wall, gone 3.2 m in | `alpha` down: stronger |
-| `indoor` | The sun comes through the roof while the view is open; only the car casts (and the front wall, behind the eye). At 36 degrees the ray to the car's middle meets the ceiling 0.6 m in from the window wall | Off: the car in the ceiling's shade |
-| `env.sun` | `toM` (-0.647, 0.588, 0.485): 36 degrees up, from the window wall and ahead of the car, as the painted light comes (9.388 h, latitude 64.15; the view frame is the world turned 89.5 degrees). Brightness 2.4, warm (255, 226, 190), exposure -0.1. (24 degrees before: a long shadow with a stepped edge) | Higher: shorter shadow, more light on the roof |
-| `env.shadowSoftness` | Lighting.ShadowSoftness while the view is open: 0.6 (the world's 0.2 left the car's shadow edge in steps); put back after | Up: softer |
-| `env.bloom` | 0.2 / 16 / threshold 2 (0.45 bloomed the Neon daylight into blocks on a phone) | |
-| `env.ambient` / `outdoorAmbient` | 104, 94, 86 / 112, 100, 90: the shade of a lit room, never black | Up: flatter car |
-| `lights` | One soft panel at the eye, 0.12 | Up: flatter, whiter face |
-| `floorReflectView` | 0.14: the light studio sky's panels in the floor | Up: a mirror |
+| `hall.ceilingM` | 3.4 m (the shell's is 6.05). The pictures are drawn for a wall about 3.4 m high (a worktop at about a metre, a tyre 0.6 m); on a 6 m wall every cabinet stood twice the car's height | Lower: a tighter room, bigger props |
+| `hall.left` / `back` / `side` | Each wall's picture and where its left end stands (`fromM`, along the wall from its left end as seen from the room). Widths are the wall's height times the picture's aspect (nothing stretched; the spec checks it): back 9.34 m centred behind the turntable (x = 0), left 8.39 m ending at the back corner, side 7.19 m from the back corner. GARAGE: back_B, left_A, the middle of left_B (x 200 to 1420) on the side wall. WINDOWS: left_win_A. VIEW: left_win_B, back_win_A | New pictures: run the jobs, crop, cut, upload, swap the ids |
+| `hall.fill` | The plain wall round each picture, unlit: 24 / 44 / 28 grey top, mid (55% down), foot, and the pictures' light line 55.8% down, 2 cm, 212 grey (sampled from back_B beside the tyres) | Match it to a new picture's plain wall |
+| `hall.floor` | The concrete picture (floor_A) over the whole floor, unlit, tinted 205 (its mean 153 shows about 123) | Tint down: a darker floor |
+| `hall.reflect` | Each picture's reflection at its foot: 2.6 m into the room, 0.55 see-through | `clear` down: a glossier floor |
+| `hall.strips` | Neon LED strips in the dark ceiling: five front to back (x -4.4 to 4.4) and a cove line 0.35 m in from each wall, 6 cm wide in a 12 cm housing | |
+| `env` | Detail Bay's light (the owner liked the garage's fix): the sun from nearly overhead (`ZENITH`, 74 degrees up, 1.7, exposure -0.25), the light studio sky, ambient 92 / 92 / 96, the soft panel at the eye (`FILL`), bloom 0.2 / 16 / 2, shadow softness 0.6, no depth of field. `indoor`: the sun comes through the roof and the room casts nothing, so only the car's shadow is drawn, on the turntable | |
 
-Measured in Play on 2026-12-09 (rays to the sun, the room's parts made
-queryable for the test): the car's top and both visible flanks are in the
-sun; the floor is evenly lit except near the front wall, behind the eye; on
-the emulated phone (750 x 381) with the starter Kamri the left wall's back
-tile spans the screen from its edge to x 183 and the back wall x 179 to 573
-(about 1,200 phone pixels for its 1,584: no tile is drawn larger than its
-own pixels except the near end of the window wall). Not yet seen on a
-phone.
+Measured in Play on 2026-12-10, on the emulated phone (750 x 381) with the
+starter Kamri: the ceiling and its strips fill the top quarter, the back wall
+is a band from y 90 to 209 behind the car (its picture x 217 to 493), the
+left wall's picture spans the screen's edge to x 184, the side wall's x 558
+to 672 on the right, and the floor the lower half. All ten pictures of each
+room load; one fresh upload answered HTTP 502 once and loaded on the next
+visit. Not seen.
 
-The painted floor look before all three (DealerRoom, `GarageConfig.dealer.room`,
-a fixed eye 8.6 m from every car) was removed the same day: from that far
-the car was drawn in lower detail and lit flat.
+The rooms before, kept in `themes` and unused: `sunShowroom` (2026-12-09,
+concept D: a painted window wall and sunlit plaster, `glass.painted`, a sun
+36 degrees up from the window side) and the dusk glass `showroom`. Before
+those the same day, Detail Bay's white studio ("i didnt mean change the
+backdrop") and real glass with mullions, whose light under ShadowMap was hard
+stepped stripes ("strange low quality and pixilated"). The painted floor
+look before all of it (DealerRoom, a fixed eye 8.6 m from every car) was
+removed: from that far the car was drawn in lower detail and lit flat.
 
 ## The case room (`CaseConfig.look`, client `CaseLook.luau`)
 

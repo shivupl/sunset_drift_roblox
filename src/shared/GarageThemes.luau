@@ -188,6 +188,43 @@ export type Glass = {
 	inlay: { inM: number, lineM: number }?,
 }
 
+-- The dealership as a GTA style garage (2026-12-10; a showroom with `hall`
+-- in place of `glass`): a room `ceilingM` high (the view-frame Y of its
+-- ceiling) whose three walls the eye sees are each a generated straight-on
+-- picture (tools/concepts/make_gta_garage_jobs.py) laid unlit on a plain
+-- wall, its floor a polished concrete picture with the pictures' blurred
+-- reflections at their feet, and real LED strips in a dark ceiling. Every
+-- surface behind the car is unlit, so the room looks as generated; only the
+-- car and the turntable take the sun.
+--   picture   the wall's picture; its widthM is the wall's height times the
+--             picture's aspect, so nothing in it is stretched
+--   fromM     where the picture's left end stands, metres along its wall
+--             from the wall's left end as seen from the room
+export type HallWall = { picture: Painting, fromM: number }
+export type Hall = {
+	ceilingM: number,
+	-- The plain wall round each picture, unlit: a shade from `top` through
+	-- `mid` (`midAt` of the way down) to `foot`, crossed by the pictures'
+	-- thin light line `lineAt` of the way down, `lineM` thick.
+	fill: { top: Color3, mid: Color3, foot: Color3, midAt: number, line: Color3, lineAt: number, lineM: number },
+	-- Left to right as seen from the room: the left wall from the front to
+	-- the back corner, the back wall from the left corner, the side wall
+	-- from the back corner to the front.
+	left: HallWall,
+	back: HallWall,
+	side: HallWall,
+	-- The floor's picture, tinted (ImageColor3) to the room's light.
+	floor: { image: string, tint: Color3 },
+	-- Each picture's reflection at its foot (tools/concepts/reflect.swift):
+	-- how far into the room, how see-through.
+	reflect: { depthM: number, clear: number, left: string, back: string, side: string },
+	-- The ceiling's LED strips: lines front to back at `xs`, and a cove line
+	-- `coveInM` in from each of the three walls; `widthM` wide, in a dark
+	-- `housing` twice as wide.
+	strips: { xs: { number }, widthM: number, coveInM: number, color: Color3, housing: Color3 },
+	inlay: { inM: number, lineM: number }?,
+}
+
 -- A wall of the showroom's painted outside: `cols` x `rows` tiles, row by
 -- row from the top left as seen from the room, each `tilePx` pixels.
 -- A twin-tube batten hung from the ceiling on two chains: its centre, its
@@ -228,6 +265,8 @@ export type Theme = {
 	dressing: string?,
 	-- The showroom's glass walls.
 	glass: Glass?,
+	-- The showroom as a GTA style garage (the dealership since 2026-12-10).
+	hall: Hall?,
 	-- Enamel pendants hung from the ceiling, and signs on the back wall.
 	pendants: { Pendant }?,
 	signs: { Sign }?,
@@ -998,7 +1037,145 @@ do
 		},
 	}
 end
-GarageThemes.DEALER = "sunShowroom"
+
+-- THE GTA GARAGE (2026-12-10). The owner, of the sunlit showroom's painted
+-- walls (a1088ec): "again fix the lightung backdrop etc needs to just
+-- visually look a lot better and detailed like a gta garage". So the
+-- dealership is a private garage as GTA Online's are: graphite walls, a
+-- walnut slat panel lit warm behind the car, black tool cabinets and a
+-- tool wall, tyres and wheels racked, a polished grey concrete floor, LED
+-- strips in a dark ceiling. The camera sees three walls and no more than
+-- the ceiling's far half, so the walls are generated pictures (`hall`;
+-- tools/concepts/make_gta_garage_jobs.py: back_B, left_A, the middle of
+-- left_B for the side wall, each cropped of its painted ceiling and floor
+-- and cut in two tiles) and what the owner sees is what was generated. The
+-- pictures are drawn for a wall about 3.4 m high (a worktop at about a
+-- metre, a tyre 0.6 m), so the room's ceiling is 3.4 m here, not the
+-- shell's 6 m, or every cabinet stood twice the car's height. The car is
+-- lit as Detail Bay lit it in the garage (the owner, 2026-12-09: "just
+-- like you fixed the customization workshop"): the sun from nearly
+-- overhead as the ceiling's light, the light studio sky's softboxes in
+-- the paint, a soft panel at the eye; no depth of field.
+do
+	local sun = GarageThemes.themes.sunShowroom
+	local H = 3.4 - GarageThemes.room.floorY -- the walls' height, 3.43 m
+	local function wall(px: Vector2, tiles: { string }): Painting
+		return { widthM = H * px.X * 2 / px.Y, cols = 2, rows = 1, tilePx = px, tiles = tiles }
+	end
+	local back = wall(Vector2.new(792, 582), { "rbxassetid://83505941067187", "rbxassetid://138022561300021" })
+	local left = wall(Vector2.new(712, 582), { "rbxassetid://90169404239752", "rbxassetid://133604934833829" })
+	local side = wall(Vector2.new(610, 582), { "rbxassetid://78418986888230", "rbxassetid://136502119493724" })
+	local r = GarageThemes.room
+	GarageThemes.themes.gtaGarage = {
+		name = "GTA Garage",
+		blurb = "The dealership: a private garage, graphite and walnut, LED strips",
+		kind = "showroom",
+		indoor = true,
+		yawDeg = sun.yawDeg,
+		colors = {
+			floor = Color3.fromRGB(120, 122, 120),
+			wall = Color3.fromRGB(40, 41, 40),
+			ceiling = Color3.fromRGB(34, 34, 36),
+			ring = Color3.fromRGB(88, 88, 92),
+			-- The disc's line, warm as the slats' light.
+			gold = Color3.fromRGB(208, 176, 124),
+			plate = Color3.fromRGB(46, 46, 50),
+			foot = Color3.fromRGB(22, 22, 24),
+		},
+		hall = {
+			ceilingM = 3.4,
+			-- Sampled from back_B's plain graphite beside the tyres: 24 at the
+			-- top, 44 at mid height, the light line 56% down (204-228).
+			fill = {
+				top = Color3.fromRGB(24, 25, 24),
+				mid = Color3.fromRGB(44, 45, 44),
+				foot = Color3.fromRGB(28, 29, 28),
+				midAt = 0.55,
+				line = Color3.fromRGB(212, 213, 212),
+				lineAt = 0.558,
+				lineM = 0.02,
+			},
+			-- The tool wall's end at the back corner; the slats behind the
+			-- turntable's middle (x = 0); the side wall's from the corner.
+			left = { picture = left, fromM = (r.frontZ - r.backZ) - left.widthM },
+			back = { picture = back, fromM = -r.leftX - back.widthM / 2 },
+			side = { picture = side, fromM = 0 },
+			floor = { image = "rbxassetid://101330558002291", tint = Color3.fromRGB(205, 205, 205) },
+			reflect = {
+				depthM = 2.6,
+				clear = 0.55,
+				left = "rbxassetid://88385825595839",
+				back = "rbxassetid://136765489297106",
+				side = "rbxassetid://102322819483601",
+			},
+			strips = { xs = { -4.4, -2.2, 0, 2.2, 4.4 }, widthM = 0.06, coveInM = 0.35, color = Color3.fromRGB(255, 250, 242), housing = Color3.fromRGB(20, 20, 22) },
+			inlay = { inM = 0.16, lineM = 0.035 },
+		},
+		pendants = {},
+		bakedGlowView = 0,
+		floorReflectView = 0,
+		floorReflect = 0,
+		lights = { FILL },
+		env = {
+			sky = "light",
+			ambient = Color3.fromRGB(92, 92, 96),
+			outdoorAmbient = Color3.fromRGB(92, 92, 96),
+			-- Gentle, as the sunlit showroom's: the strips glow without
+			-- breaking into blocks at a phone's quality.
+			bloom = { intensity = 0.2, size = 16, threshold = 2 },
+			grade = { brightness = 0, contrast = 0.1, saturation = 0.02, tint = Color3.fromRGB(255, 255, 255) },
+			atmosphere = { density = 0, haze = 0 },
+			sun = { toM = ZENITH.toM, clockTime = ZENITH.clockTime, latitude = ZENITH.latitude, brightness = 1.7, color = Color3.fromRGB(255, 252, 248), exposure = -0.25 },
+			shadowSoftness = 0.6,
+		},
+	}
+	-- The owner, mid-build: "make a couple variations of the backdrop and try
+	-- to have a window etc as i said earlier high quality" (concept D's
+	-- sunlit windows). The same garage with daylight windows painted in
+	-- (round 3 of the jobs: left_win_A, left_win_B, back_win_A, each made
+	-- from back_B so they match), walked by the dealership's ROOM chip
+	-- (`DEALER_ATTRIBUTE`) while the owner chooses.
+	local function variant(name: string, blurb: string, walls: { left: Painting?, back: Painting?, leftReflect: string?, backReflect: string? }): Theme
+		local base = GarageThemes.themes.gtaGarage
+		local hall = table.clone(base.hall :: Hall)
+		hall.reflect = table.clone(hall.reflect)
+		local lw, bw = walls.left, walls.back
+		if lw then
+			hall.left = { picture = lw, fromM = (r.frontZ - r.backZ) - lw.widthM }
+			hall.reflect.left = walls.leftReflect :: string
+		end
+		if bw then
+			hall.back = { picture = bw, fromM = -r.leftX - bw.widthM / 2 }
+			hall.reflect.back = walls.backReflect :: string
+		end
+		local t = table.clone(base)
+		t.name, t.blurb, t.hall = name, blurb, hall
+		return t
+	end
+	local px = Vector2.new(792, 582)
+	GarageThemes.themes.gtaWindows = variant("GTA Garage, windows", "The dealership: the garage with four tall daylight windows on the left", {
+		left = wall(px, { "rbxassetid://116728874333194", "rbxassetid://126840294759851" }),
+		leftReflect = "rbxassetid://107517267655168",
+	})
+	GarageThemes.themes.gtaView = variant("GTA Garage, view", "The dealership: a wide window behind the car, a ribbon window over the cabinets", {
+		left = wall(px, { "rbxassetid://111514797113372", "rbxassetid://89148938258997" }),
+		leftReflect = "rbxassetid://110413567317813",
+		back = wall(px, { "rbxassetid://71953919971831", "rbxassetid://133938101769872" }),
+		backReflect = "rbxassetid://78211045035687",
+	})
+end
+GarageThemes.DEALER = "gtaGarage"
+-- The dealership's rooms the ROOM chip walks, and the LocalPlayer attribute
+-- that names the one in use (unset: DEALER). Once the owner picks, the
+-- pick becomes DEALER and the chip and the rest go.
+GarageThemes.DEALER_ATTRIBUTE = "DealerRoom"
+GarageThemes.DEALER_ROOMS = { "gtaGarage", "gtaWindows", "gtaView" }
+function GarageThemes.dealer(id: any): string
+	if type(id) == "string" and table.find(GarageThemes.DEALER_ROOMS, id) then
+		return id
+	end
+	return GarageThemes.DEALER
+end
 ;(GarageThemes.themes :: any).detailBay = nil
 ;(GarageThemes.themes :: any).bayLights = nil
 

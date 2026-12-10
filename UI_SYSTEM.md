@@ -2201,20 +2201,22 @@ pane, of a card).
     over a wall and the floor, and the car was lit flat; all of it is gone
     (DealerRoom, `setFixedEye`, `GarageConfig.dealer.room`). The car is
     framed by distance as in the garage.
-  - **The room since 2026-12-09: `GarageThemes.DEALER` (`sunShowroom`).**
-    Concept D of round three (`dealer3_D_garage`). The window wall on the
-    left and the sunlit plaster behind the car are generated pictures with
-    the light painted in (`glass.painted`, unlit tiles; the side wall
-    painted the back picture's shade), a near black polished floor with
-    the panes' light drawn in it, and the real sun (36 degrees, from the
-    window side) through a roof that casts nothing while the view is open
-    (`indoor`), so it shapes the car and draws only the car's shadow, its
-    edge softened (`env.shadowSoftness`). No depth of field, gentle bloom.
-    TUNING.md "The dealership's room" has the numbers and the two takes
-    before it that day (Detail Bay's white studio; real glass and mullions,
-    whose light was stepped stripes). Forced while the dealership is open
-    (`GarageInterior.force`), not one of the garage's looks. Checked in Play
-    by rays to the sun; not yet seen on a phone.
+  - **The room since 2026-12-10: `GarageThemes.DEALER` (`gtaGarage`), a GTA style garage.**
+    Graphite walls, a walnut slat panel lit warm behind the car, tool
+    cabinets and a tool wall, racked tyres, a polished concrete floor and
+    LED strips in a dark 3.4 m ceiling. Every surface behind the car is a
+    generated picture laid unlit (`hall`, `GarageInterior.buildHall`), so the
+    room looks as generated; the car is lit as Detail Bay lit it (the sun
+    nearly overhead, through a roof that casts nothing). Two window versions
+    beside it while the owner chooses, `gtaWindows` (four tall daylight
+    windows on the left) and `gtaView` (a wide window behind the car, a
+    ribbon window on the left), walked by the ROOM chip under LAYOUT
+    (attribute `DealerRoom`, `GarageThemes.DEALER_ROOMS`). Once picked: the
+    pick becomes `DEALER`, the chip and the other two go. TUNING.md "The
+    dealership's room" has the numbers. Before it, `sunShowroom` (concept D,
+    2026-12-09, painted window wall and sunlit plaster) stays in `themes`,
+    unused. Forced while the dealership is open (`GarageInterior.force`),
+    not one of the garage's looks. Checked in Play in code; not yet seen.
   - **The glass showroom (2026-11-13 to 12-09, unused since).** `GarageThemes.themes.showroom` (kind `showroom`,
     `GarageInterior.buildShowroom`), forced while the dealership is open
     whatever the player's garage look is (`GarageInterior.force`) and never
@@ -3698,8 +3700,8 @@ choosing from, or bring an earlier one back:
     cycles them in Studio while the view is open. A look's `env.sun` brings
     the real sun in through its doors while the view is open, since under
     ShadowMap lamps cannot shape a car (TUNING.md "The garage's sun").
-    `sunShowroom` (`GarageThemes.DEALER`) is the dealership's room, forced while it is open and not one
-    of the garage's looks (the dusk glass `showroom` before it stays, unused); `GarageConfig.dealer` is its framing and its cabin
+    `gtaGarage` (`GarageThemes.DEALER`, with `gtaWindows` and `gtaView` on the ROOM chip) is the dealership's room, forced while it is open and not one
+    of the garage's looks (`sunShowroom` and the dusk glass `showroom` before it stay, unused); `GarageConfig.dealer` is its framing and its cabin
     view.
   - `CosmeticsConfig.luau`: the items and how looks are drawn.
     `UITheme.luau`: the UI tokens.
