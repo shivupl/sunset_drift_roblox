@@ -46,6 +46,7 @@ local Chrome = require(UI:WaitForChild("Chrome"))
 local Components = UI:WaitForChild("Components")
 local Button = require(Components:WaitForChild("Button"))
 local CarCard = require(Components:WaitForChild("CarCard"))
+local Panel = require(Components:WaitForChild("Panel"))
 local TabBar = require(Components:WaitForChild("TabBar"))
 local Client = UI.Parent
 local Hover = require(Client:WaitForChild("Hover"))
@@ -84,6 +85,25 @@ local LOOK_ATTRIBUTE = "CarsLook"
 --          remove the the images for the smaller boxes. but something else"),
 --          so it is the first and what an unset attribute draws.
 --
+-- Three more on the ribbon, second to fourth on the chip (the owner,
+-- 2026-12-10: "i like layout 1/5 the most but im not sure the overall layout
+-- is right. i want the users cars to be easily acecessable and the
+-- functinoalituy to be the same but also - i want the dealership option to
+-- be highlighted elsewhere also ... could you design some options"). Each is
+-- the ribbon's bar, cards, filters and actions, placed again, with the way
+-- to the dealership in a place of its own (`dealer`):
+--
+--   corner the ribbon as it is, and DEALERSHIP a dark raised block with gold
+--          words in the far corner under the cash; the + card stays
+--   lineup the dealership's own arrangement: the cards smaller on a panel
+--          along the whole foot, the filters on its top edge at the near
+--          side and DEALERSHIP, raised in gold, on that edge at the far
+--          side in place of the + card; the bar on the filters
+--   shelf  `lineup` with the cards in rows on the panel, so every car is on
+--          the screen at once (two rows where one does not hold them; more
+--          scroll down), and DEALERSHIP a tall card in a gold outline that
+--          stays at the panel's far end
+--
 -- A fourth, the layout as it is with the pane taken away, was tried and
 -- dropped the same day: the painted car on its turntable hung in the air
 -- over the player's own car, which the game's camera keeps in the middle
@@ -103,13 +123,22 @@ export type Look = {
 	paneMaxW: number,
 	dim: number,
 	blur: number,
+	-- Where the way to the dealership stands: the + card last in the strip
+	-- alone; that and a block in the far corner under the cash; a block on
+	-- the rail's top edge; a card that stays at the rail's far end.
+	dealer: "card" | "corner" | "edge" | "pin",
+	rail: boolean, -- the cards on a panel along the foot, the filters on its edge
+	rows: number, -- the most rows of cards in sight on that panel
 }
 local LOOKS: { Look } = {
-	{ id = "ribbon", world = true, docked = false, low = true, ribbon = true, paneMaxW = 1, dim = 0.82, blur = 4 },
-	{ id = "road", world = false, docked = false, low = false, ribbon = false, paneMaxW = 0.7, dim = 0.05, blur = 16 },
-	{ id = "open", world = true, docked = false, low = false, ribbon = false, paneMaxW = 0.7, dim = 0.78, blur = 5 },
-	{ id = "side", world = true, docked = true, low = false, ribbon = false, paneMaxW = 0.58, dim = 0.78, blur = 5 },
-	{ id = "low", world = true, docked = false, low = true, ribbon = false, paneMaxW = 1, dim = 0.82, blur = 4 },
+	{ id = "ribbon", world = true, docked = false, low = true, ribbon = true, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "card", rail = false, rows = 1 },
+	{ id = "corner", world = true, docked = false, low = true, ribbon = true, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "corner", rail = false, rows = 1 },
+	{ id = "lineup", world = true, docked = false, low = true, ribbon = true, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "edge", rail = true, rows = 1 },
+	{ id = "shelf", world = true, docked = false, low = true, ribbon = true, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "pin", rail = true, rows = 2 },
+	{ id = "road", world = false, docked = false, low = false, ribbon = false, paneMaxW = 0.7, dim = 0.05, blur = 16, dealer = "card", rail = false, rows = 1 },
+	{ id = "open", world = true, docked = false, low = false, ribbon = false, paneMaxW = 0.7, dim = 0.78, blur = 5, dealer = "card", rail = false, rows = 1 },
+	{ id = "side", world = true, docked = true, low = false, ribbon = false, paneMaxW = 0.58, dim = 0.78, blur = 5, dealer = "card", rail = false, rows = 1 },
+	{ id = "low", world = true, docked = false, low = true, ribbon = false, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "card", rail = false, rows = 1 },
 }
 -- The low look's bar, as shares of its height but for the first three: its
 -- height as a share of the room under the top row, and the least and most
@@ -142,6 +171,31 @@ local RIBBON = {
 	pane = 0.03,
 	paneFoot = 0.06,
 	edge = 0, -- its outline, gold (a hairline under a pixel wide: solid, it is faint)
+}
+-- The rail looks (`lineup`, `shelf`): the cards on a panel along the foot.
+--   card, card2  a card's height as a share of the room under the top row,
+--                in one row and in rows (its least and most are the
+--                metrics' `railMin` and `railMax`)
+--   aspect       a card's width for its height (in rows the cards are then
+--                widened until a whole number of them fills the panel)
+--   gap, rowGap  between two cards' slanted sides, and between two rows
+--   pad          inside the panel
+--   tabGap       between the panel's top edge and the filters on it;
+--                `tabIn` how far in from the panel's side they start
+--   pin          the dealership's card at the panel's far end: its width
+--                for a card's height, and the least that may be
+-- The builder's numbers; not yet seen by the owner.
+local RAIL = {
+	card = 0.22,
+	card2 = 0.205,
+	aspect = 1.6,
+	gap = 8,
+	rowGap = 6,
+	pad = 6,
+	tabGap = 4,
+	tabIn = 6,
+	pin = 1.8,
+	pinMin = 150,
 }
 -- The LAYOUT chip, in the far corner under the top row (the store's TODAY
 -- wears the same chip while its two looks are compared): a finger's height.
@@ -258,6 +312,11 @@ type Metrics = {
 	filterMin: number,
 	filterMinW: number,
 	starMin: number,
+	-- The rail looks' cards, least and most tall; DEALERSHIP's block, wide
+	-- (it is as tall as a filter).
+	railMin: number,
+	railMax: number,
+	dealerW: number,
 }
 local PHONE: Metrics = {
 	margin = 12,
@@ -270,6 +329,9 @@ local PHONE: Metrics = {
 	filterMin = 40,
 	filterMinW = 58,
 	starMin = 40,
+	railMin = 76,
+	railMax = 110,
+	dealerW = 172,
 }
 local PC: Metrics = {
 	margin = 28,
@@ -282,6 +344,9 @@ local PC: Metrics = {
 	filterMin = 36,
 	filterMinW = 70,
 	starMin = 32,
+	railMin = 104,
+	railMax = 160,
+	dealerW = 200,
 }
 -- Round a card in the strip: room for its outline.
 local CARD_INSET = 3
@@ -462,6 +527,55 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		paneW = room.X - 2 * m.margin
 		paneX = m.margin
 		paneY = stripY - m.gap - paneH
+	end
+	-- The rail looks: the cards on a panel along the foot, the filters on
+	-- its top edge, the bar on them. `dealerOn`: the page has cars for sale
+	-- (its + entry), so the dealership has a place.
+	local dealerOn = false
+	local carCount = 0
+	for _, e in ctx.entries() do
+		if e.key == Cars.PLUS then
+			dealerOn = true
+		else
+			carCount += 1
+		end
+	end
+	local plusCard = look.dealer == "card" or look.dealer == "corner"
+	local railTop, railH = 0, 0
+	local rows, cols, rowShift = 1, 0, 0
+	local pinW = 0
+	local stripX, stripW = math.floor(-leftIn), math.ceil(fullW)
+	if look.rail then
+		local inRows = look.rows > 1
+		cardH = math.clamp(math.floor(bodyH * (if inRows then RAIL.card2 else RAIL.card)), m.railMin, m.railMax)
+		cardLean = Make.lean(cardH)
+		cardW = math.floor(cardH * RAIL.aspect)
+		stripW = room.X - 2 * m.margin - 2 * RAIL.pad
+		stripX = m.margin + RAIL.pad
+		if look.dealer == "pin" and dealerOn then
+			pinW = math.max(math.floor(cardH * RAIL.pin), RAIL.pinMin)
+			stripW -= pinW + RAIL.gap
+			if rtl then
+				stripX += pinW + RAIL.gap
+			end
+		end
+		if inRows then
+			-- As many across as fit at the least width, then widened to fill.
+			-- With one row's worth of cars or fewer, one row.
+			local shift = Make.lean(cardH + RAIL.rowGap)
+			local span = stripW - 2 * CARD_INSET - shift
+			cols = math.max(math.floor((span - cardW) / (cardW - cardLean + RAIL.gap)) + 1, 1)
+			cardW = math.floor((span + (cols - 1) * (cardLean - RAIL.gap)) / cols)
+			if carCount + (if dealerOn and plusCard then 1 else 0) > cols then
+				rows = math.min(look.rows, 2)
+				rowShift = shift
+			end
+		end
+		stripH = rows * cardH + (rows - 1) * RAIL.rowGap + 2 * CARD_INSET
+		railH = stripH + 2 * RAIL.pad
+		railTop = room.Y - m.margin - railH
+		stripY = railTop + RAIL.pad
+		paneY = railTop - RAIL.tabGap - m.filterMin - m.gap - paneH
 	end
 	local lean = Make.lean(paneH)
 	local function px(share: number): number
@@ -786,7 +900,59 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local out = if look.low or look.docked then room.X else px(K.filterOut)
 	local filtersX = if rtl then math.max(-out, m.margin - paneX)
 		else math.min(paneW + out, room.X - m.margin - paneX) - filtersW
+	if look.rail then
+		-- On the panel's top edge, from its near side.
+		filterY = railTop - RAIL.tabGap - filterH - paneY
+		filtersX = (if rtl then room.X - m.margin - RAIL.tabIn - filtersW else m.margin + RAIL.tabIn) - paneX
+	end
 	filters.root.Position = UDim2.fromOffset(filtersX, filterY)
+
+	----------------------------------------------------------------
+	-- The way to the dealership, where the look gives it a place of its
+	-- own: the + entry's tap, from a block in the far corner under the cash
+	-- (`corner`) or on the rail's top edge (`edge`). The card that stays at
+	-- the rail's end (`pin`) is made with the rail, below.
+	----------------------------------------------------------------
+	local function toDealer()
+		if ctx.busy() then
+			return
+		end
+		for _, e in ctx.entries() do
+			if e.key == Cars.PLUS then
+				ctx.act.entry(e)
+				return
+			end
+		end
+	end
+	local dealerButton: Button.Button? = nil
+	local cornerTaken = 0
+	if look.dealer == "corner" or look.dealer == "edge" then
+		local corner = look.dealer == "corner"
+		-- Raised, the face stands its lift over the button's box: the two
+		-- together are as tall as a filter.
+		local h = m.filterMin - Theme.raisedLift
+		local b = Button.new(ui, {
+			text = "+  " .. Loc.t("cars.dealer", nil, "DEALERSHIP"),
+			kind = "light",
+			width = m.dealerW,
+			height = h,
+			style = { font = Theme.type.button.font, size = math.floor(h * 0.42) },
+			round = true,
+			raised = true,
+			tone = if corner then Theme.raised.blockGold else Theme.raised.gold,
+			onActivated = toDealer,
+		})
+		b.root.Name = "Dealer"
+		b.root.ZIndex = 5
+		local top = if corner then bodyY + m.gap else railTop - RAIL.tabGap - m.filterMin
+		local side = if corner then m.margin else m.margin + RAIL.tabIn
+		b.root.Position = UDim2.fromOffset(if rtl then side else room.X - side - m.dealerW, top + Theme.raisedLift)
+		b.root.Visible = dealerOn
+		dealerButton = b
+		if corner then
+			cornerTaken = m.dealerW + m.gap
+		end
+	end
 
 	----------------------------------------------------------------
 	-- LAYOUT: to the next look, while the owner chooses between them. It
@@ -800,7 +966,8 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	swap.BackgroundTransparency = Theme.alpha.block
 	swap.BorderSizePixel = 0
 	swap.Text = ""
-	swap.Position = UDim2.fromOffset(if rtl then m.margin else room.X - m.margin - CHIP.w, bodyY + m.gap)
+	-- Beside DEALERSHIP where that has the corner.
+	swap.Position = UDim2.fromOffset(if rtl then m.margin + cornerTaken else room.X - m.margin - CHIP.w - cornerTaken, bodyY + m.gap)
 	swap.Size = UDim2.fromOffset(CHIP.w, CHIP.h)
 	Make.corner(swap, Theme.radius.sm)
 	Make.stroke(swap, Theme.color.line, Theme.stroke.hair, 0.2)
@@ -826,16 +993,24 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	----------------------------------------------------------------
 	-- The strip: every car, in a row.
 	----------------------------------------------------------------
+	local railPanel: Frame? = nil
+	if look.rail then
+		local p = Panel.new(ui, "Rail")
+		p.Position = UDim2.fromOffset(m.margin, railTop)
+		p.Size = UDim2.fromOffset(room.X - 2 * m.margin, railH)
+		railPanel = p
+	end
 	local strip = Instance.new("ScrollingFrame")
 	strip.Name = "Strip"
 	strip.BackgroundTransparency = 1
 	strip.BorderSizePixel = 0
 	-- Across the whole screen, so a card going off its side leaves at the
 	-- screen's edge, not at a notch's.
-	strip.Position = UDim2.fromOffset(math.floor(-leftIn), stripY)
-	strip.Size = UDim2.fromOffset(math.ceil(fullW), stripH)
-	strip.ScrollingDirection = Enum.ScrollingDirection.X
-	strip.AutomaticCanvasSize = Enum.AutomaticSize.X
+	-- On a rail, inside its panel; in rows, it scrolls down.
+	strip.Position = UDim2.fromOffset(stripX, stripY)
+	strip.Size = UDim2.fromOffset(stripW, stripH)
+	strip.ScrollingDirection = if rows > 1 then Enum.ScrollingDirection.Y else Enum.ScrollingDirection.X
+	strip.AutomaticCanvasSize = if rows > 1 then Enum.AutomaticSize.Y else Enum.AutomaticSize.X
 	strip.CanvasSize = UDim2.new()
 	-- No bar (at 0 thick a hairline still drew under the cards, seen
 	-- 2026-11-12).
@@ -845,11 +1020,53 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	Make.solid(strip)
 	strip.Parent = ui
 	local cards = Make.frame(strip, "Cards")
-	cards.AutomaticSize = Enum.AutomaticSize.X
-	cards.Size = UDim2.fromOffset(0, stripH)
 	-- Slanted sides nest: each card starts under the last one's lean.
-	Make.list(cards, false, math.floor(cardW * K.cardGap) - cardLean, rtl).VerticalAlignment = Enum.VerticalAlignment.Top
-	Make.pad(cards, CARD_INSET, m.margin + math.floor(rightIn), 0, m.margin + math.floor(leftIn))
+	local cardGap = (if look.rail then RAIL.gap else math.floor(cardW * K.cardGap)) - cardLean
+	if rows > 1 then
+		-- Rows, one under another (fill makes them).
+		cards.AutomaticSize = Enum.AutomaticSize.Y
+		cards.Size = UDim2.fromOffset(stripW, 0)
+		Make.list(cards, true, RAIL.rowGap)
+		Make.pad(cards, CARD_INSET, 0, CARD_INSET, 0)
+	else
+		cards.AutomaticSize = Enum.AutomaticSize.X
+		cards.Size = UDim2.fromOffset(0, stripH)
+		Make.list(cards, false, cardGap, rtl).VerticalAlignment = Enum.VerticalAlignment.Top
+		if look.rail then
+			Make.pad(cards, CARD_INSET, CARD_INSET, 0, CARD_INSET)
+		else
+			Make.pad(cards, CARD_INSET, m.margin + math.floor(rightIn), 0, m.margin + math.floor(leftIn))
+		end
+	end
+	-- A row of the rows: as wide as the strip. The upper of two stands the
+	-- slant's run to the side, so a column's cards share one slanted line.
+	local function newRow(at: number): Frame
+		local r = Make.frame(cards, "Row" .. at)
+		r.LayoutOrder = at
+		r.Size = UDim2.fromOffset(stripW, cardH)
+		Make.list(r, false, cardGap, rtl).VerticalAlignment = Enum.VerticalAlignment.Top
+		local shift = if at % 2 == 1 then rowShift else 0
+		Make.pad(r, 0, if rtl then CARD_INSET + shift else CARD_INSET, 0, if rtl then CARD_INSET else CARD_INSET + shift)
+		return r
+	end
+	-- The dealership's card that stays at the rail's far end (`pin`): the +
+	-- card, as tall as the rows, in the picked card's gold outline.
+	local pin: CarCard.Card? = nil
+	if pinW > 0 then
+		local c = CarCard.new(ui, {
+			width = pinW,
+			height = stripH - 2 * CARD_INSET,
+			name = Loc.t("cars.dealer", nil, "DEALERSHIP"),
+			rtl = rtl,
+			plus = true,
+			round = true,
+		})
+		c.root.Name = "DealerPin"
+		c.root.Position = UDim2.fromOffset(if rtl then m.margin + RAIL.pad else room.X - m.margin - RAIL.pad - pinW, stripY + CARD_INSET)
+		c.set({ picked = true, word = "", wordKind = "none", owned = false, starred = false })
+		ctx.tap(c.root, nil, toDealer, c.press)
+		pin = c
+	end
 	local note = Make.text(ui, "Note", "", Theme.type.body, Theme.color.text)
 	note.Position = UDim2.fromOffset(m.margin, stripY + math.floor(cardH / 2) - 10)
 	note.Size = UDim2.fromOffset(room.X - 2 * m.margin, 20)
@@ -877,8 +1094,19 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		ring = nil
 		sighted = nil
 		strip.CanvasPosition = Vector2.zero
+		local n = 0
+		local row: Frame? = nil
 		for i, e in ctx.entries() do
-			local card = CarCard.new(cards, {
+			-- The + card, where the look gives the dealership no other place
+			-- (or the corner's block as well as it).
+			if e.key == Cars.PLUS and not plusCard then
+				continue
+			end
+			n += 1
+			if rows > 1 and (n - 1) % cols == 0 then
+				row = newRow(math.ceil(n / cols))
+			end
+			local card = CarCard.new(if rows > 1 then row else cards, {
 				width = cardW,
 				height = cardH,
 				name = e.name,
@@ -902,6 +1130,27 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- Scrolls the strip until the card is in sight.
 	local function reveal(item: Shown, instant: boolean?)
 		local c = item.card.root
+		if rows > 1 then
+			-- Down or up to its row.
+			local y = c.AbsolutePosition.Y - strip.AbsolutePosition.Y + strip.CanvasPosition.Y
+			local h = c.AbsoluteSize.Y
+			local inset = CARD_INSET * s
+			local posY = strip.CanvasPosition.Y
+			local toY: number? = nil
+			if y - inset < posY then
+				toY = math.max(y - inset, 0)
+			elseif y + h + inset > posY + strip.AbsoluteSize.Y then
+				toY = y + h + inset - strip.AbsoluteSize.Y
+			end
+			if toY then
+				if instant then
+					strip.CanvasPosition = Vector2.new(0, toY)
+				else
+					Motion.play(strip, Theme.motion.panel, { CanvasPosition = Vector2.new(0, toY) })
+				end
+			end
+			return
+		end
 		local at = c.AbsolutePosition.X - strip.AbsolutePosition.X + strip.CanvasPosition.X
 		local w = c.AbsoluteSize.X
 		local win = strip.AbsoluteSize.X
@@ -909,6 +1158,10 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local to: number? = nil
 		-- Into the room, clear of a notch's strip on either side.
 		local near, far = (m.margin + leftIn) * s, (m.margin + rightIn) * s
+		if look.rail then
+			-- Inside the panel: the strip's own ends.
+			near, far = CARD_INSET * s, CARD_INSET * s
+		end
 		if at < pos + near then
 			to = math.max(at - near, 0)
 		elseif at + w > pos + win - far then
@@ -1002,6 +1255,18 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		if c then
 			c.root.Visible = has
 		end
+		-- DEALERSHIP's block, while there are cars for sale.
+		local db = dealerButton
+		if db then
+			local on = false
+			for _, e in ctx.entries() do
+				if e.key == Cars.PLUS then
+					on = true
+					break
+				end
+			end
+			db.root.Visible = on
+		end
 	end
 
 	local function sceneTo(on: boolean, instant: boolean)
@@ -1019,6 +1284,18 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		if switch then
 			Motion.arrive(strip, Vector2.new(0, Theme.slide * 0.5))
 			return
+		end
+		-- The rail's pieces come up with the cards; the corner's block down
+		-- with the title.
+		local db = dealerButton
+		if db then
+			Motion.arrive(db.root, Vector2.new(0, if look.dealer == "corner" then -Theme.slide else Theme.slide))
+		end
+		if railPanel then
+			Motion.arrive(railPanel, Vector2.new(0, Theme.slide))
+		end
+		if pin then
+			Motion.arrive(pin.root, Vector2.new(0, Theme.slide))
 		end
 		-- The road comes up out of the dusk; the pieces settle onto it.
 		sceneTo(false, true)
@@ -1066,9 +1343,10 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 				item.card.pop()
 			end
 		end,
-		-- One row: a PC's left and right arrows walk it.
+		-- One row: a PC's left and right arrows walk it. In rows, up and
+		-- down too.
 		cols = function(): number
-			return math.max(#shown, 1)
+			return if rows > 1 then cols else math.max(#shown, 1)
 		end,
 		focus = function(key: string?, quiet: boolean?)
 			local old = if ring then byKey[ring] else nil

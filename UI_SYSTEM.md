@@ -2490,6 +2490,40 @@ pane, of a card).
   | `side` | the pane at 58% of the width at the near side, the filters out on the game level with the actions | 0.78 / 5 |
   | `low` | no pane or turntable: one glass bar on the cards, the car standing on its near end, its name and chips beside it, CUSTOMIZE and the action at its far end, the filters over that | 0.82 / 4 |
 
+  **Three more on the ribbon, 2026-12-10** (the owner: "i like layout 1/5 the
+  most but im not sure the overall layout is right. i want the users cars to
+  be easily acecessable and the functinoalituy to be the same but also - i
+  want the dealership option to be highlighted elsewhere also ... could you
+  design some options that fit my asthetic overall while being functional").
+  Each is the ribbon's own bar, cards, filters and actions placed again, with
+  the way to the dealership in a place of its own. They are second to fourth
+  on the LAYOUT chip (now 1/8 to 8/8: ribbon, corner, lineup, shelf, road,
+  open, side, low), all at the ribbon's dim and blur. Awaiting the pick; then
+  the chip and the others go.
+
+  | `CarsLook` | What it is | The dealership |
+  |---|---|---|
+  | `corner` | the ribbon as it is | a dark raised block with gold words (`Theme.raised.blockGold`) in the far corner under the cash, LAYOUT beside it; the + card stays last in the strip |
+  | `lineup` | the dealership's arrangement: the cards smaller (0.22 of the room's height, 76-110 ref px on a phone, 104-160 on a PC, 1.6 wide) on a `Panel` along the whole foot, the filters on its top edge at the near side, the bar on them | a block raised in sand gold (`Theme.raised.gold`) on the panel's top edge at the far side, in place of the + card |
+  | `shelf` | `lineup` with the cards in rows on the panel (0.205 of the room's height; as many across as fit, widened to fill; two rows where one does not hold the cars, more scroll down; the upper row stands the slant's run to the side, so a column shares one slanted line) | the + card as tall as the rows, in the picked card's gold outline, fixed at the panel's far end, in place of the + card in the list |
+
+  The numbers are `RAIL` and the metrics' `railMin`, `railMax` and `dealerW`
+  in `Screens/Cars.luau`. Measured in Play at 750x323 (screen px), by
+  position, not captured:
+
+  | | ribbon | corner | lineup | shelf, 9 cars |
+  |---|---|---|---|---|
+  | The bar | 156-215 | 156-215 | 126-186 | 61-121 |
+  | The filters | right, 116-149 | right, 116-149 | left, 192-225 | left, 128-161 |
+  | The cards | 152x83, 5 in sight | 152x83, 5 | 111x70, 7 | 120x65, 5 and 4 in two rows: all 9 |
+  | DEALERSHIP | + card, last (off screen with 9 cars) | 143x33 at 597,12 and the + card | 143x33 at 592,192 | 124x134 at 610,171 |
+
+  With one car (a new player's) `shelf` is one row and reads as `lineup`
+  with the fixed card. Real taps: a card in the second row picks its car;
+  each look's DEALERSHIP opens the dealership and BACK returns to MY CARS.
+  Not checked: PC metrics, 724x354, a right-to-left language, the arrow keys
+  in rows, and more than two rows (needs 11 cars on a narrow phone).
+
   The dim is Menu's, in the theme's ground (`Menu/Cars` sets the page's
   `dim` and `blur` from the look and builds the screen again when the
   attribute changes). At 0.5 / 8, tried first, the sunset went grey. Over the

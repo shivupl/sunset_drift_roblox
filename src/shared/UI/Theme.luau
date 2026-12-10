@@ -152,6 +152,12 @@ Theme.raised = {
 	-- The dark block raised as the store's BACK is (the garage dressed as the
 	-- store, 2026-12-09: its BACK and REV).
 	block = { top = hex("#20182B"), foot = hex("#20182B"), turn = 90, lip = hex("#0E0914"), ink = hex("#FFF4E8") },
+	-- The way to the dealership on MY CARS, in the looks that give it a place
+	-- of its own (UI/Screens/Cars, 2026-12-10; the owner: "i want the
+	-- dealership option to be highlighted elsewhere also"): sand gold raised
+	-- with dark words, and the dark block with its words in that gold.
+	gold = { top = hex("#F2CB84"), foot = hex("#DFA650"), turn = 90, lip = hex("#8C6328"), ink = hex("#1A1423") },
+	blockGold = { top = hex("#20182B"), foot = hex("#20182B"), turn = 90, lip = hex("#0E0914"), ink = hex("#E8B86D") },
 } :: { [string]: Raised }
 Theme.raisedLift = 4
 
