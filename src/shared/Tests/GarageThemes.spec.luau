@@ -38,8 +38,18 @@ return function(t: T)
 	t.ok(table.find(GarageThemes.DEALER_ROOMS, GarageThemes.DEALER) ~= nil, "the dealership's room is one the ROOM chip walks")
 	t.eq(GarageThemes.dealer("nonsense"), GarageThemes.DEALER, "an unknown room: the dealership's own")
 	-- Round six: the Atrium's layout in Golden Hour's light, and Golden Hour
-	-- polished; the rest removed.
-	t.eq(#GarageThemes.DEALER_ROOMS, 2, "the ROOM chip walks two showrooms")
+	-- polished; the rest removed. Round seven: both again with a photograph
+	-- in the glass, the first two kept.
+	t.eq(#GarageThemes.DEALER_ROOMS, 4, "the ROOM chip walks four showrooms")
+	for _, id in { "bayAtriumView", "bayGoldenView" } do
+		local d = GarageThemes.themes[id]
+		local w = if d and d.showBay then d.showBay.window else nil
+		local ph = if w then w.photo else nil
+		t.ok(ph ~= nil and ph.horizon > 0 and ph.horizon < 1 and ph.sunX > 0 and ph.sunX < 1 and string.find(ph.image, "^rbxassetid://%d+$") ~= nil, `{id}: a photograph in its glass`)
+		t.ok(w ~= nil and w.streak ~= nil and w.sunDisc ~= nil, `{id}: the low sun's path on its floor`)
+	end
+	local gv, ga = GarageThemes.themes.bayGoldenView, GarageThemes.themes.bayGoldenAtrium
+	t.ok(gv ~= nil and ga ~= nil and gv.showBay ~= nil and ga.showBay ~= nil and gv.showBay.floor == ga.showBay.floor and gv.showBay.ceiling == ga.showBay.ceiling and gv.showBay.ceilingM == ga.showBay.ceilingM, "Golden View: the Golden Atrium's floor and roof")
 	t.eq(GarageThemes.DEALER, "bayGoldenAtrium", "the dealership's room: the Golden Atrium")
 	for _, gone in { "bayShowroom", "bayAtrium", "bayGarage", "bayNight", "studioLoft", "studioGallery", "studioDusk", "hallMorning", "hallGallery", "hallSunset", "gtaGarage", "gtaWindows", "gtaView" } do
 		t.ok(GarageThemes.themes[gone] == nil, `{gone} is removed`)

@@ -1031,8 +1031,11 @@ local function buildShowroom(f: Folder, t: GarageThemes.Theme)
 			part = part,
 			slab = slab,
 			unlitGui = unlitGui,
-			trim = function(top: number, inlay: { inM: number, lineM: number }?)
-				turntableTrim(f, c, top, inlay, true)
+			trim = function(top: number, _inlay: { inM: number, lineM: number }?)
+				-- No gold on the floor or the plate: the owner, 2026-12-10,
+				-- "for both remove the gold ring on the ground" (the gold line
+				-- inlaid in the plate's face too).
+				turntableTrim(f, c, top, nil, true)
 			end,
 			floor = function(p: BasePart)
 				table.insert(floorParts, p)

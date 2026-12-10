@@ -1522,15 +1522,24 @@ whatever was rolled (the card and the drop stay true).
 
 ## The dealership's room (`GarageThemes.DEALER`, 2026-12-10)
 
-Two showrooms on the dealership's ROOM chip (under LAYOUT; the LocalPlayer
-attribute `DealerRoom`), 1/2 and 2/2 (`DEALER_ROOMS`), built of parts in
+Four showrooms on the dealership's ROOM chip (under LAYOUT; the LocalPlayer
+attribute `DealerRoom`), 1/4 to 4/4 (`DEALER_ROOMS`), built of parts in
 Roblox's own materials under real lights (`showBay`, type `BayRoom`, client
 `Garage/GarageBay.luau`). How they were reached, 2026-12-10:
 - **Round four:** the owner walked twelve rooms and picked the daylight showroom.
 - **Round five:** three were made in its direction (Showroom, Atrium, Golden Hour), and the owner answered: "room 3 lighting and color room 2 layout/setting. also remove the ring around the revolving plate on the ground", then "also make a version of 3 that is way way way more polished".
 - **Removed:** Showroom and the plain Atrium. In both rooms the turntable has no ring on the floor: the gold disc (`TurntableGold`) is not built and the shell's steel rim (`TurntableRing`) is hidden.
 
-Once they pick, the pick becomes `DEALER` and the chip and the other go.
+- **Round seven:** "for both remove the gold ring on the ground and also really improve the backdrop in the windows big time. room 2s looks way better currently because of the sunset lighting", then "dont delete the current variations (except remove the gold ring) but add the improved versions on top as other variations" and "floor and cieling use room 1s". The gold line inlaid in the plate's face (`TurntableInlay`) is gone from every showroom too (the bay's trim passes no inlay), and two rooms with a photograph in the glass were added (below).
+
+Once they pick, the pick becomes `DEALER` and the chip and the others go.
+
+### The views (round seven, 2026-12-10)
+
+- `bayAtriumView` (3/4): the Golden Atrium with a photograph in its glass, the empty desert highway with its lamp posts running to a hazy city at sundown, one palm, the sun low on the right; and Golden Hour's sun path across the floor (`streak`).
+- `bayGoldenView` (4/4): Golden Hour (drapes, sconces, lamps, desk) with the Golden Atrium's floor and roof (its stone, walnut beams, cove lines, slot lights, 5.7 m), and a photograph in its glass: palms either side of the low sun over dunes, the city faint on the horizon.
+- **The photographs:** generated on RunComfy (nano-banana-2.1, 1K, $0.039 each; `tools/concepts/dealer_view_jobs.json`, `assets/generated/ui/dealer_room/view/`). In use: `atrium_B` (75680176852590) and `golden_A` (99504534892766). Uploaded and kept for a swap: `atrium_A` (83696883399363, dunes and palms) and `golden_B` (98192551960380, a wide dune sea). To swap, change `image`, `size`, `horizon` and `sunX` in `withView`'s call.
+- **Placing (`window.photo`):** the picture is scaled to cover the outside card (1.8 m past the glass), its `horizon` (share down the picture) on the room's `horizonM`, and slid so its sun (`sunX`) sits over `sunDisc.x` as far as covering allows; the floor's sun path follows where the photo's sun lands. The drawn sky, sun, skyline, dunes and palms are not built under it.
 
 ### The showrooms (round six, 2026-12-10)
 
@@ -1558,7 +1567,7 @@ Once they pick, the pick becomes `DEALER` and the chip and the other go.
 | `ceiling` | Its colour; beams between the light rows (and the columns when `coffered`) in `beamMaterial`; `cove` a light line each side of every beam at the ceiling; `trim` a brass strip under every beam | |
 | `lights` | Panels at `rowsZ` x `colsX`, each a Neon panel in a housing with a SurfaceLight down (`brightness`, `range`; no shadows) | Brighter room: `brightness` up |
 | `washers` | A downlight every `everyM` by each wall where the eye sees it, a SpotLight aimed down the wall (56 degrees, 7 m): a scallop of light | |
-| `window` | One, cut through `wall` (back or left), `centreM` along it: panes, transom, frame, reveal; the drawn outside (sky with an optional `mid` stop, horizon, sand, far skyline, `sunDisc` a low sun, `dunes` ridges, `palms` silhouettes); its glow and panes on the floor (`spill`); `streak` the sun's path on the floor; `drapes` sheer curtains 0.55 m each side on a brass rod | |
+| `window` | One, cut through `wall` (back or left), `centreM` along it: panes, transom, frame, reveal; the drawn outside (sky with an optional `mid` stop, horizon, sand, far skyline, `sunDisc` a low sun, `dunes` ridges, `palms` silhouettes); its glow and panes on the floor (`spill`); `streak` the sun's path on the floor; `drapes` sheer curtains 0.55 m each side on a brass rod; `photo` a photograph in place of the drawn outside (`image`, pixel `size`, `horizon` and `sunX` as shares of it) | |
 | `slatWall` | Walnut slats behind the car, `led` along their head and foot, and a PointLight of that colour (7 m) | |
 | `props` | `{ kind, wall, atM, lengthM?, color? }`: `lounge` (sofa, armchairs reaching 1.15 m past it, table, rug, pendant), `tv`, `plinth`, `planter` (an olive tree), `desk` (with its slat panel 0.25 m past it), `niche`, `lamp` (a brass floor lamp with a PointLight, 5 m). The columns and washers keep clear of them; the spec keeps each on its wall and clear of the rest and the window | |
 
@@ -1575,7 +1584,9 @@ Measured in Play on the emulated phone (750 x 381), starter car:
   - **Behind the car:** the glass at x 250 to 459, y 56 to 203, with the drapes at x 228 to 478 under their rod (y 41 to 55), and the sun's path on the floor at x 244 to 399, y 200 to 247.
   - **Left:** the floor lamps at x 2 to 188, the lounge at x 67 to 161.
   - **Right:** the desk at x 505 to 542 and the niches at x 583 to 630.
-- **All rooms:** the chip walked both, one room at a time, with no errors.
+- **Atrium View:** the photo (1104 x 889 px on the 1024 x 849 card) puts its horizon on the room's at 542 px and its sun at 0.67 of the card; the sun path on the floor at x 136 to 360, y 196 to 209.
+- **Golden View:** the photo (1061 x 712 on 1024 x 697) puts its horizon at 432 px and its sun at 0.70 of the card (the cover allowed no further left than that). The glass is at x 219 to 459, the sun path under the photo's sun at x 315 to 431, y 201 to 251. 24 lights.
+- **All rooms:** the chip walked all four, one room at a time, with no errors; no `TurntableGold` or `TurntableInlay` in any.
 
 Not seen.
 

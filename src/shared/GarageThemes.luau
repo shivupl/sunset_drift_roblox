@@ -223,6 +223,12 @@ export type RoomWindow = {
 	streak: Color3?,
 	-- Sheer drapes either side of the glass (0.55 m each) on a brass rod.
 	drapes: Color3?,
+	-- A photograph for the outside in place of the drawn one (the owner,
+	-- 2026-12-10: "really improve the backdrop in the windows big time"):
+	-- `image`, its pixel `size`, where its horizon (`horizon`) and sun
+	-- (`sunX`) fall as shares of it. It is scaled to cover the card with its
+	-- horizon on `horizonM` and its sun over `sunDisc.x` where it can.
+	photo: { image: string, size: Vector2, horizon: number, sunX: number }?,
 }
 
 -- The dealership's showrooms (`showBay`, 2026-12-10, client
@@ -1148,7 +1154,7 @@ do
 	local look = { floor = Color3.fromRGB(46, 40, 38), ring = Color3.fromRGB(96, 80, 64), gold = brass, sun = Color3.fromRGB(255, 222, 184), ambient = Color3.fromRGB(96, 82, 72), sunBright = 1.2 }
 
 	-- GOLDEN ATRIUM: the Atrium's layout in Golden Hour's colour and light.
-	GarageThemes.themes.bayGoldenAtrium = room("Golden Atrium", "The dealership: a tall atrium at sundown, walnut and brass, tall glass on the left", {
+	local atriumBay: BayRoom = {
 		ceilingM = 5.7,
 		floor = { color = Color3.fromRGB(46, 40, 38), material = Enum.Material.Marble, reflectance = 0.16, tileM = 1.8, seam = Color3.fromRGB(66, 58, 54) },
 		-- Plain plaster: panels wider than any wall draw no lines.
@@ -1187,10 +1193,11 @@ do
 			{ kind = "niche", wall = "side", atM = 4.9, lengthM = 0.9 },
 		},
 		inlay = inlay,
-	}, look)
+	}
+	GarageThemes.themes.bayGoldenAtrium = room("Golden Atrium", "The dealership: a tall atrium at sundown, walnut and brass, tall glass on the left", atriumBay, look)
 
 	-- GOLDEN HOUR, polished.
-	GarageThemes.themes.bayGolden = room("Golden Hour", "The dealership: the showroom at sundown, dark walnut and brass, the sun low over the dunes", {
+	local goldenBay: BayRoom = {
 		ceilingM = 5.4,
 		-- Big dark stone, joints inlaid in brass, a deeper gloss.
 		floor = { color = Color3.fromRGB(40, 35, 33), material = Enum.Material.Marble, reflectance = 0.2, tileM = 1.8, seam = brass, seamMaterial = Enum.Material.Metal },
@@ -1236,7 +1243,49 @@ do
 			{ kind = "niche", wall = "side", atM = 4.8, lengthM = 0.9 },
 		},
 		inlay = inlay,
-	}, look)
+	}
+	GarageThemes.themes.bayGolden = room("Golden Hour", "The dealership: the showroom at sundown, dark walnut and brass, the sun low over the dunes", goldenBay, look)
+
+	-- THE VIEWS (2026-12-10, round seven): the same two rooms with a
+	-- photograph of the desert at sundown in the glass. The owner: "really
+	-- improve the backdrop in the windows big time. room 2s looks way better
+	-- currently because of the sunset lighting", "dont delete the current
+	-- variations ... but add the improved versions on top", and "floor and
+	-- cieling use room 1s". Generated on RunComfy (nano-banana-2.1, 1K;
+	-- tools/concepts/dealer_view_jobs.json, assets/generated/ui/dealer_room/
+	-- view/): atrium_B (the highway to the city) and golden_A (palms either
+	-- side of the sun) in use; atrium_A (83696883399363) and golden_B
+	-- (98192551960380) uploaded and kept for a swap.
+	local function withView(bay: BayRoom, photo: { image: string, size: Vector2, horizon: number, sunX: number }, streak: Color3?): BayRoom
+		local b = table.clone(bay)
+		local w = table.clone(assert(bay.window, "a view needs glass"))
+		w.photo = photo
+		w.streak = streak or w.streak
+		b.window = w
+		return b
+	end
+	-- ATRIUM VIEW: the Golden Atrium, the highway running to the city through
+	-- its glass, and Golden Hour's sun path across the floor.
+	GarageThemes.themes.bayAtriumView = room("Atrium View", "The dealership: the Golden Atrium, the desert highway at sundown in its glass", withView(atriumBay, {
+		image = "rbxassetid://75680176852590",
+		size = Vector2.new(1152, 928),
+		horizon = 0.655,
+		sunX = 0.69,
+	}, Color3.fromRGB(255, 196, 120)), look)
+	-- GOLDEN VIEW: Golden Hour with the Golden Atrium's floor and roof (its
+	-- stone, beams, cove lines and slot lights, 5.7 m), palms either side of
+	-- the sun in its glass.
+	local goldenView = withView(goldenBay, {
+		image = "rbxassetid://99504534892766",
+		size = Vector2.new(1264, 848),
+		horizon = 0.607,
+		sunX = 0.71,
+	})
+	goldenView.ceilingM = atriumBay.ceilingM
+	goldenView.floor = atriumBay.floor
+	goldenView.ceiling = atriumBay.ceiling
+	goldenView.lights = atriumBay.lights
+	GarageThemes.themes.bayGoldenView = room("Golden View", "The dealership: Golden Hour, palms and the low sun in its glass", goldenView, look)
 end
 
 GarageThemes.DEALER = "bayGoldenAtrium"
@@ -1244,7 +1293,7 @@ GarageThemes.DEALER = "bayGoldenAtrium"
 -- that names the one in use (unset: DEALER). Once the owner picks, the pick
 -- becomes DEALER and the chip and the other goes.
 GarageThemes.DEALER_ATTRIBUTE = "DealerRoom"
-GarageThemes.DEALER_ROOMS = { "bayGoldenAtrium", "bayGolden" }
+GarageThemes.DEALER_ROOMS = { "bayGoldenAtrium", "bayGolden", "bayAtriumView", "bayGoldenView" }
 function GarageThemes.dealer(id: any): string
 	if type(id) == "string" and table.find(GarageThemes.DEALER_ROOMS, id) then
 		return id

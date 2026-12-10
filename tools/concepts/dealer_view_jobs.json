@@ -1,0 +1,37 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "resolution": "1K",
+  "style": "Output: one photograph for a 3D game, used as the view seen through the tall glass windows of a luxury car showroom on the edge of the Arabian desert outside a Saudi city. Shot straight on at standing eye height with a 35mm lens, camera perfectly level, the horizon a dead straight level line about two thirds of the way down the frame. No window frames, no glass, no reflections, no interior, no people, no cars, no animals, no text, no signs, no logos, no watermark, no lens flare streaks, no vignette. Golden hour at sunset: the sun a soft glowing disc sitting just above the horizon a little right of centre, warm light raking across the sand. The sky graded from deep indigo blue at the very top through dusky rose and coral to bright amber and gold at the horizon, a few thin wispy streaks of cloud lit pink and gold. Photoreal, rich warm colour, high dynamic range, crisp and clean, calm and natural, sparse, nothing in rows."
+ },
+ "jobs": [
+  {
+   "name": "atrium_A",
+   "what": "Atrium window: dunes and a few palms, far skyline",
+   "aspect_ratio": "5:4",
+   "out": "assets/generated/ui/dealer_room/view/atrium_A.png",
+   "prompt": "Below the horizon: soft rolling red-gold sand dunes with long blue-violet shadows, their crests lit amber; two or three tall date palms standing apart from each other in the middle distance, dark against the glow; very far away on the horizon a faint low hazy silhouette of a modern city skyline, soft in the haze."
+  },
+  {
+   "name": "atrium_B",
+   "what": "Atrium window: a desert highway to the city",
+   "aspect_ratio": "5:4",
+   "out": "assets/generated/ui/dealer_room/view/atrium_B.png",
+   "prompt": "Below the horizon: flat desert sand and low dunes in warm red-gold with long shadows; a straight empty highway with slim lamp posts runs away from the viewer toward a faint hazy modern city skyline on the horizon; a single lone date palm off to one side; the near ground soft sand in shadow."
+  },
+  {
+   "name": "golden_A",
+   "what": "Golden window: palms before dunes, the sun between them",
+   "aspect_ratio": "3:2",
+   "out": "assets/generated/ui/dealer_room/view/golden_A.png",
+   "prompt": "Below the horizon: layered rolling sand dunes in red-gold and terracotta with long blue-violet shadows, their crests catching the amber light; a small cluster of tall date palms on the left and one on the right, dark silhouettes against the glowing sky, the sun between them; very far on the horizon a faint low hazy modern city skyline."
+  },
+  {
+   "name": "golden_B",
+   "what": "Golden window: a wide dune sea under a big sky",
+   "aspect_ratio": "3:2",
+   "out": "assets/generated/ui/dealer_room/view/golden_B.png",
+   "prompt": "Below the horizon: a wide sea of smooth sand dunes in rich red-gold and terracotta, rippled, with deep blue-violet shadows on their lee sides; three date palms spaced far apart in the middle distance; a faint low hazy modern city skyline far away on the horizon to the left."
+  }
+ ]
+}

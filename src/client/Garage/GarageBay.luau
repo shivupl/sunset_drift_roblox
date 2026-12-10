@@ -403,103 +403,126 @@ function GarageBay.build(f: Folder, t: GarageThemes.Theme, bay: GarageThemes.Bay
 		local ch = math.floor(cw * hM / wM)
 		local og = ctx.unlitGui(outside, W.face, Vector2.new(cw, ch))
 		local hz = (y1 - win.horizonM) / (y1 - y0)
-		local skyMid = win.sky.mid
-		local skyGrad = if skyMid
-			then ColorSequence.new({
-				ColorSequenceKeypoint.new(0, win.sky.top),
-				ColorSequenceKeypoint.new(0.55, skyMid),
-				ColorSequenceKeypoint.new(1, win.sky.horizon),
-			})
-			else ColorSequence.new(win.sky.top, win.sky.horizon)
-		local sky = fillFrame(og, win.sky.top, skyGrad)
-		sky.Size = UDim2.fromScale(1, hz)
-		local sand = fillFrame(og, win.ground.far, ColorSequence.new(win.ground.far, win.ground.near))
-		sand.Position = UDim2.fromScale(0, hz)
-		sand.Size = UDim2.fromScale(1, 1 - hz)
-		local function disc(parent: Instance, color: Color3, clear: number, cx: number, cy: number, dPx: number)
-			local d = fillFrame(parent, color)
-			d.BackgroundTransparency = clear
-			d.AnchorPoint = Vector2.new(0.5, 0.5)
-			d.Position = UDim2.fromOffset(cx, cy)
-			d.Size = UDim2.fromOffset(dPx, dPx)
-			local round = Instance.new("UICorner")
-			round.CornerRadius = UDim.new(0.5, 0)
-			round.Parent = d
-		end
-		-- A low sun on the horizon, under a soft glow, behind the skyline.
 		local sd = win.sunDisc
-		if sd then
-			local dPx = sd.size * cw
-			for k, grow in { 4.0, 2.4, 1.5, 1.0 } do
-				disc(og, sd.color, ({ 0.88, 0.78, 0.55, 0 })[k], sd.x * cw, hz * ch - dPx * 0.18, dPx * grow)
+		-- Where the sun stands across the card (the photo's own, once placed).
+		local sunShare = if sd then sd.x else 0.5
+		local ph = win.photo
+		if ph then
+			-- A photograph (`photo`): scaled to cover the card, its horizon on
+			-- the room's, its sun over `sunDisc.x` as far as the cover allows.
+			local hzPx = hz * ch
+			local ih = math.max(hzPx / ph.horizon, (ch - hzPx) / (1 - ph.horizon), cw * ph.size.Y / ph.size.X)
+			local iw = ih * ph.size.X / ph.size.Y
+			local want = (if sd then sd.x else 0.5) * cw - ph.sunX * iw
+			local img = Instance.new("ImageLabel")
+			img.Name = "View"
+			img.BackgroundTransparency = 1
+			img.BorderSizePixel = 0
+			img.Image = ph.image
+			img.ScaleType = Enum.ScaleType.Stretch
+			img.Size = UDim2.fromOffset(iw, ih)
+			local left = math.clamp(want, cw - iw, 0)
+			img.Position = UDim2.fromOffset(left, hzPx - ph.horizon * ih)
+			img.Parent = og
+			sunShare = (left + ph.sunX * iw) / cw
+		else
+			local skyMid = win.sky.mid
+			local skyGrad = if skyMid
+				then ColorSequence.new({
+					ColorSequenceKeypoint.new(0, win.sky.top),
+					ColorSequenceKeypoint.new(0.55, skyMid),
+					ColorSequenceKeypoint.new(1, win.sky.horizon),
+				})
+				else ColorSequence.new(win.sky.top, win.sky.horizon)
+			local sky = fillFrame(og, win.sky.top, skyGrad)
+			sky.Size = UDim2.fromScale(1, hz)
+			local sand = fillFrame(og, win.ground.far, ColorSequence.new(win.ground.far, win.ground.near))
+			sand.Position = UDim2.fromScale(0, hz)
+			sand.Size = UDim2.fromScale(1, 1 - hz)
+			local function disc(parent: Instance, color: Color3, clear: number, cx: number, cy: number, dPx: number)
+				local d = fillFrame(parent, color)
+				d.BackgroundTransparency = clear
+				d.AnchorPoint = Vector2.new(0.5, 0.5)
+				d.Position = UDim2.fromOffset(cx, cy)
+				d.Size = UDim2.fromOffset(dPx, dPx)
+				local round = Instance.new("UICorner")
+				round.CornerRadius = UDim.new(0.5, 0)
+				round.Parent = d
 			end
-		end
-		local rng = Random.new(11)
-		local x = 0.06
-		while x < 0.94 do
-			local bw = rng:NextNumber(0.012, 0.04)
-			local bh = rng:NextNumber(0.015, 0.05)
-			local b = fillFrame(og, win.skyline)
-			b.AnchorPoint = Vector2.new(0, 1)
-			b.Position = UDim2.fromScale(x, hz)
-			b.Size = UDim2.fromScale(bw, bh)
-			x += bw + rng:NextNumber(0, 0.025)
-		end
-		local haze = fillFrame(og, win.sky.horizon:Lerp(WHITE, 0.4), nil, 90, NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 1),
-			NumberSequenceKeypoint.new(0.5, 0.4),
-			NumberSequenceKeypoint.new(1, 1),
-		}))
-		haze.AnchorPoint = Vector2.new(0, 0.5)
-		haze.Position = UDim2.fromScale(0, hz)
-		haze.Size = UDim2.fromScale(1, 0.05)
-		-- Dune ridges, far to near: a band each, its top a row of soft humps.
-		local dunes = win.dunes
-		if dunes then
-			for k, col in dunes do
-				local line = (hz + 0.012 + (k - 1) * 0.035) * ch
-				local band = fillFrame(og, col, ColorSequence.new(col, col:Lerp(BLACK, 0.25)))
-				band.Position = UDim2.fromOffset(0, line)
-				band.Size = UDim2.new(1, 0, 1, -line)
-				local dx = rng:NextNumber(-0.1, 0)
-				while dx < 1.05 do
-					local w = rng:NextNumber(0.2, 0.42) * cw
-					local h = rng:NextNumber(0.035, 0.07) * ch
-					local hump = fillFrame(og, col)
-					hump.AnchorPoint = Vector2.new(0, 0.5)
-					hump.Position = UDim2.fromOffset(dx * cw, line)
-					hump.Size = UDim2.fromOffset(w, h)
-					local round = Instance.new("UICorner")
-					round.CornerRadius = UDim.new(0.5, 0)
-					round.Parent = hump
-					dx += w / cw * rng:NextNumber(0.55, 0.8)
+			-- A low sun on the horizon, under a soft glow, behind the skyline.
+			if sd then
+				local dPx = sd.size * cw
+				for k, grow in { 4.0, 2.4, 1.5, 1.0 } do
+					disc(og, sd.color, ({ 0.88, 0.78, 0.55, 0 })[k], sd.x * cw, hz * ch - dPx * 0.18, dPx * grow)
 				end
 			end
-		end
-		-- Palms in silhouette before the dunes: a leaning trunk, a crown of
-		-- fronds.
-		local palm = win.palms
-		if palm then
-			for _, spec in { { 0.12, 0.2, -4 }, { 0.19, 0.15, 5 }, { 0.86, 0.22, 3 } } do
-				local bx, by = spec[1] * cw, (hz + 0.07) * ch
-				local h = spec[2] * ch
-				local tilt = math.rad(spec[3])
-				local trunk = fillFrame(og, palm)
-				trunk.AnchorPoint = Vector2.new(0.5, 0.5)
-				trunk.Position = UDim2.fromOffset(bx + math.sin(tilt) * h / 2, by - math.cos(tilt) * h / 2)
-				trunk.Size = UDim2.fromOffset(math.max(3, h * 0.035), h)
-				trunk.Rotation = spec[3]
-				local cx, cy = bx + math.sin(tilt) * h, by - math.cos(tilt) * h
-				local fl0 = h * 0.42
-				for _, a in { 160, 190, 215, 240, 262, 285, 310, 335, 20 } do
-					local len = fl0 * (if a == 160 or a == 20 then 0.85 else 1)
-					local fr = fillFrame(og, palm)
-					fr.AnchorPoint = Vector2.new(0.5, 0.5)
-					fr.Position = UDim2.fromOffset(cx + math.cos(math.rad(a)) * len / 2, cy + math.sin(math.rad(a)) * len / 2 + len * 0.08)
-					fr.Size = UDim2.fromOffset(len, math.max(2, h * 0.03))
-					fr.Rotation = a
+			local rng = Random.new(11)
+			local x = 0.06
+			while x < 0.94 do
+				local bw = rng:NextNumber(0.012, 0.04)
+				local bh = rng:NextNumber(0.015, 0.05)
+				local b = fillFrame(og, win.skyline)
+				b.AnchorPoint = Vector2.new(0, 1)
+				b.Position = UDim2.fromScale(x, hz)
+				b.Size = UDim2.fromScale(bw, bh)
+				x += bw + rng:NextNumber(0, 0.025)
+			end
+			local haze = fillFrame(og, win.sky.horizon:Lerp(WHITE, 0.4), nil, 90, NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.5, 0.4),
+				NumberSequenceKeypoint.new(1, 1),
+			}))
+			haze.AnchorPoint = Vector2.new(0, 0.5)
+			haze.Position = UDim2.fromScale(0, hz)
+			haze.Size = UDim2.fromScale(1, 0.05)
+			-- Dune ridges, far to near: a band each, its top a row of soft humps.
+			local dunes = win.dunes
+			if dunes then
+				for k, col in dunes do
+					local line = (hz + 0.012 + (k - 1) * 0.035) * ch
+					local band = fillFrame(og, col, ColorSequence.new(col, col:Lerp(BLACK, 0.25)))
+					band.Position = UDim2.fromOffset(0, line)
+					band.Size = UDim2.new(1, 0, 1, -line)
+					local dx = rng:NextNumber(-0.1, 0)
+					while dx < 1.05 do
+						local w = rng:NextNumber(0.2, 0.42) * cw
+						local h = rng:NextNumber(0.035, 0.07) * ch
+						local hump = fillFrame(og, col)
+						hump.AnchorPoint = Vector2.new(0, 0.5)
+						hump.Position = UDim2.fromOffset(dx * cw, line)
+						hump.Size = UDim2.fromOffset(w, h)
+						local round = Instance.new("UICorner")
+						round.CornerRadius = UDim.new(0.5, 0)
+						round.Parent = hump
+						dx += w / cw * rng:NextNumber(0.55, 0.8)
+					end
 				end
-				disc(og, palm, 0, cx, cy, h * 0.07)
+			end
+			-- Palms in silhouette before the dunes: a leaning trunk, a crown of
+			-- fronds.
+			local palm = win.palms
+			if palm then
+				for _, spec in { { 0.12, 0.2, -4 }, { 0.19, 0.15, 5 }, { 0.86, 0.22, 3 } } do
+					local bx, by = spec[1] * cw, (hz + 0.07) * ch
+					local h = spec[2] * ch
+					local tilt = math.rad(spec[3])
+					local trunk = fillFrame(og, palm)
+					trunk.AnchorPoint = Vector2.new(0.5, 0.5)
+					trunk.Position = UDim2.fromOffset(bx + math.sin(tilt) * h / 2, by - math.cos(tilt) * h / 2)
+					trunk.Size = UDim2.fromOffset(math.max(3, h * 0.035), h)
+					trunk.Rotation = spec[3]
+					local cx, cy = bx + math.sin(tilt) * h, by - math.cos(tilt) * h
+					local fl0 = h * 0.42
+					for _, a in { 160, 190, 215, 240, 262, 285, 310, 335, 20 } do
+						local len = fl0 * (if a == 160 or a == 20 then 0.85 else 1)
+						local fr = fillFrame(og, palm)
+						fr.AnchorPoint = Vector2.new(0.5, 0.5)
+						fr.Position = UDim2.fromOffset(cx + math.cos(math.rad(a)) * len / 2, cy + math.sin(math.rad(a)) * len / 2 + len * 0.08)
+						fr.Size = UDim2.fromOffset(len, math.max(2, h * 0.03))
+						fr.Rotation = a
+					end
+					disc(og, palm, 0, cx, cy, h * 0.07)
+				end
 			end
 		end
 		-- Sheer drapes either side of the glass, in folds, on a brass rod.
@@ -523,7 +546,7 @@ function GarageBay.build(f: Folder, t: GarageThemes.Theme, bay: GarageThemes.Bay
 		-- it, brightest in the middle, each fading into the room.
 		local streak = win.streak
 		if streak and sd then
-			local su = math.clamp(win.centreM + (sd.x - 0.5) * wM, u0 + 0.8, u1 - 0.8)
+			local su = math.clamp(win.centreM + (sunShare - 0.5) * wM, u0 + 0.8, u1 - 0.8)
 			local len = 7
 			local xs = Vector3.yAxis:Cross(W.n)
 			for k, share in { 0.92, 0.8, 0.66, 0.8, 0.92 } do
