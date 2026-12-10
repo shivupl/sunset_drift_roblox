@@ -2636,12 +2636,29 @@ pane, of a card).
   - The backdrops: the first four (glass, frost, spot, horizon) "suck and
     are too simple"; the five built scenes after them (sunset, stage,
     livery, window, hatch) "sitll all suck". All nine are deleted and the
-    cards wear the dusk wash as before. The owner asked for concepts on a
-    page instead, "like a constant design": read as one treatment every
-    card wears, not a scene per card. Nothing more is built in game until
-    they pick one there.
-  - The chips and their attributes (`CarsCard`, `CarsPlus`, `CarsIcon`)
-    are gone.
+    backdrops themselves are gone. The owner asked for concepts on a page
+    instead, "like a constant design": read as one treatment every card
+    wears, not a scene per card. Ten were drawn in HTML (the artifact
+    "MY CARS: card backdrop concepts").
+  - Of the ten: "do 8 3 2 in game". The three are on a CARD chip in the
+    far corner under the top row (`CarsCard` on the LocalPlayer; Menu/Cars
+    hears it and builds the screen again; `CarCard.BACKS`, numbers in
+    `BACK`). Once they pick one, the chip and the other two go. `CarsPlus`
+    and `CarsIcon` are gone.
+
+  | `CarsCard` | The pane (concept) |
+  |---|---|
+  | `halftone` (unset) | 8: flat dark pane (`Theme.color.block`, 6% see-through), sand-gold dots at 40% see-through fading in from the far top corner. One picture, `Make.art.cardDots` (drawn by `tools/concepts/card_dots.py`, 532 x 288, the grid leaning as the card does, kept 8% of the height inside the slanted sides) |
+  | `underline` | 3: the same flat pane, one sunset line along its foot (ff7a3d, c45c46, 803456 from the near side), 5/116 of the card's height; gold and 7/116 on the picked card. Made of the card's whole shape in those colours under a pane cut clear along its foot, so it follows the round corners |
+  | `pool` | 2: the ground's colour (the panel's when picked), a soft light behind the car (`Make.art.glow` in the line's violet, 25% see-through, cut at the card's top and foot by a plain frame) and a black shadow under it (`Make.art.spot`, 45%) |
+
+  Read in the phone emulator (real px): the chip 686,11 53 x 33 reading
+  1/3, 2/3, 3/3; the dots 134 x 72 from the far top corner, loaded; the
+  underline's pane clear from 94% down over gold (the card read was the
+  picked one); the light 138 x 87 and the shade 79 x 14; the + card 82 x 72
+  with no pane and its upright at 13.2 degrees. Not seen: any of them by
+  eye (no captures), a car not picked (the test account owns one car), a
+  tap on the chip, a PC, right to left.
   - Lessons kept from the builds: nothing in a card can be cut to its
     slanted shape, so a part must keep inside the sides itself; leaning
     stripes can be one `UIGradient` turned 13.2 degrees on a plain frame
@@ -4056,6 +4073,9 @@ choosing from, or bring an earlier one back:
 - `CarsLook` (the car menu): "stage" alone, the menu before the overhaul's
   (`Screens/CarsStage.luau`). MY CARS is one settled layout since 2026-12-11;
   every other value is ignored.
+- `CarsCard` (the car menu, the owner choosing, 2026-12-11): the cards'
+  backdrop (`halftone`, `underline`, `pool`); the screen's CARD chip steps
+  it. See "The + card, settled 2026-12-11; the cards' backdrop still open".
 - In Studio:
   - `StoreDayAhead`: a number, the shelf of that many days on, to see other
     kinds of drop.
