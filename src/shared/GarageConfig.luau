@@ -498,30 +498,38 @@ GarageConfig.reveal = {
 --   lift      how far the car is raised, of the screen's height, by
 --             layout: LINEUP's cards run along the foot, so it stands
 --             higher there. The builder's guess; not yet seen.
---   statNames the stat bars' words
+--   framing   how much further back than the fit the camera stands, by
+--             layout (GarageView.setFraming; 1 is the garage's fit). GARAGE
+--             (D) leaves the car the room between a stat card and a wide
+--             panel: in the concept (round three's D) the car fills about a
+--             third of the width, so the eye stands further back there.
+--   statNames the stat bars' words. Two (the owner, 2026-12-10: "leave the
+--             'stats' thing alone just had speed and something else
+--             maybe"): TOP SPEED, and DRIFT for a drift game. Were four
+--             (ACCEL and GRIP too).
 --   stats     each car's bars, 0 to 10, in statNames' order. DISPLAY ONLY:
 --             every car shares the arcade drive (CarConfig.arcade), so these
 --             are not read off the handling. The builder's guesses from
---             each car's weight and drive (RWD drifts best, AWD grips
---             best, the light front-drivers pull hardest off the line), for
---             the owner to set. A car not listed shows `default`.
+--             each car's weight and drive (RWD drifts best), for the owner
+--             to set. A car not listed shows `default`.
 GarageConfig.dealer = {
-	lift = { gallery = 0.03, lineup = 0.06, compare = 0.03, garage = 0.03 },
-	statNames = { "TOP SPEED", "ACCEL", "GRIP", "DRIFT" },
-	default = { 6, 6, 6, 6 },
+	lift = { gallery = 0.03, lineup = 0.06, compare = 0.03, garage = 0.02 },
+	framing = { gallery = 1.15, lineup = 1, compare = 1.1, garage = 1.25 },
+	statNames = { "TOP SPEED", "DRIFT" },
+	default = { 6, 6 },
 	stats = {
-		kamri = { 6, 6, 6, 5 },
-		kamri07 = { 6, 6, 6, 5 },
-		kamri12 = { 7, 7, 6, 5 },
-		sonatta = { 6, 7, 6, 4 },
-		akord = { 6, 7, 7, 4 },
-		krownvik = { 7, 6, 5, 8 },
-		krownvikfleet = { 7, 6, 6, 7 },
-		lekzas = { 8, 8, 6, 8 },
-		tahu = { 6, 4, 7, 6 },
-		kruzer80 = { 6, 5, 7, 7 },
-		kruzer300 = { 7, 6, 8, 6 },
-		batrol = { 7, 6, 8, 7 },
+		kamri = { 6, 5 },
+		kamri07 = { 6, 5 },
+		kamri12 = { 7, 5 },
+		sonatta = { 6, 4 },
+		akord = { 6, 4 },
+		krownvik = { 7, 8 },
+		krownvikfleet = { 7, 7 },
+		lekzas = { 8, 8 },
+		tahu = { 6, 6 },
+		kruzer80 = { 6, 7 },
+		kruzer300 = { 7, 6 },
+		batrol = { 7, 7 },
 	} :: { [string]: { number } },
 }
 

@@ -2185,8 +2185,9 @@ pane, of a card).
   from shared parts: a card about the picked car (name, drive and body
   chips, four stat bars, price, RENT and TEST DRIVE over BUY), a grid
   under ALL / SEDAN / SUV, the strip, a column.
-  - **A GALLERY:** the grid three across at the left over BACK, the card
-    full height at the right, the car between.
+  - **A GALLERY:** the grid two across at the left over BACK (three, the
+    concept's, left KROWN VIK FLEET's name at 7 px), the card full height at
+    the right, the car between.
   - **B LINEUP:** the card full height at the right, the cars along the foot
     between BACK and it (the card no longer stops over the strip: the bars
     had no height on a phone).
@@ -2194,10 +2195,29 @@ pane, of a card).
     where your car's number is (a cream line; the key reads the pick and
     ✓ YOUR <first car of yours>), the cars in a column at the right. On a
     phone the key stands where the chips would.
-  - **D GARAGE:** one panel at the right: the grid two across, its foot the
-    name with the price beside it, RENT and TEST DRIVE, BUY; the stat card
-    (name, chips, bars) at the left.
-  - The stat bars (TOP SPEED, ACCEL, GRIP, DRIFT, 0 to 10, ten pieces from
+  - **D GARAGE**, rebuilt as the concept draws it (the owner, 2026-12-10,
+    of round three's D: "implement this in game"): one panel at the right,
+    the tabs over the grid two across, a hairline, then a foot with the
+    name and the price under it at the left and BUY at the right; the stat
+    card at the left holds the bars alone (bigger rows, 22 / 32 ref px),
+    with RENT and TEST DRIVE side by side under it; the car's name and its
+    drive on a gold chip stand in the top row after DEALERSHIP, so ROOM and
+    LAYOUT move to the foot, right of BACK. The car is framed further back
+    (`GarageConfig.dealer.framing`, 1.25). Built in Play at 750x323 without
+    errors, every word fitting, in PC and touch metrics; not seen.
+  - **Dressed as the drafted concepts** (the owner, same day: "improve the
+    current one to match the asthetics of the image drafted ones more"), in
+    all four layouts: every car is a straight raised tile (`Make.raiseBox`,
+    the garage's: a dark block over its lip, a hairline, the picture, the
+    drive in the top corner, the name and the price with the coin along the
+    foot; the picked one the light block's cream with dark words; a rental
+    says RENTED in green) where MY CARS' slanted glass cards (`CarCard`)
+    stood; ALL / SEDAN / SUV picked in the sunset gradient
+    (`TabBar` `pick = Theme.raised.primary`); the drive and body chips
+    straight rounded blocks; the stat words in the titles' face.
+  - The stat bars (TOP SPEED and DRIFT since 2026-12-10, the owner: "just
+    had speed and something else maybe"; ACCEL and GRIP were dropped; 0 to
+    10, ten pieces from
     the primary's orange to its pink) are **display numbers**
     (`GarageConfig.dealer.stats`, guesses): every car shares the arcade
     drive. Where a card is too short for bars a finger can read (12 ref px

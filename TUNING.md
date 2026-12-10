@@ -1524,15 +1524,22 @@ In Studio, on the LocalPlayer: `CaseRate` is the clock's speed (0 holds the fram
 `CaseSeek` jumps the clock to that second, `CaseTier` plays the show as that tier
 whatever was rolled (the card and the drop stay true).
 
-## The dealership's stat bars and car lift (`GarageConfig.dealer`, 2026-12-10)
+## The dealership's stat bars, car lift and framing (`GarageConfig.dealer`, 2026-12-10)
 
-- `stats[carId]`: TOP SPEED, ACCEL, GRIP, DRIFT, 0 to 10 (`statNames`); a
-  car not listed shows `default` (6, 6, 6, 6). Display only: every car shares
-  the arcade drive, so raising a number changes nothing on the road. The
-  builder's guesses from weight and drive (RWD drifts best, AWD grips best).
+- `stats[carId]`: TOP SPEED and DRIFT, 0 to 10 (`statNames`); a car not
+  listed shows `default` (6, 6). Two since 2026-12-10 (the owner: "leave the
+  'stats' thing alone just had speed and something else maybe"); ACCEL and
+  GRIP were dropped. Display only: every car shares the arcade drive, so
+  raising a number changes nothing on the road. The builder's guesses from
+  weight and drive (RWD drifts best).
 - `lift[layout]`: how far the car is raised, of the screen's height. LINEUP
-  0.06 (its cards run along the foot), the others 0.03. Raise it if the car
-  sits low behind a panel's foot.
+  0.06 (its cards run along the foot), GARAGE 0.02, the others 0.03. Raise it
+  if the car sits low behind a panel's foot.
+- `framing[layout]`: how much further back than the fit the camera stands
+  (`GarageView.setFraming`, reset to 1 on leaving). GARAGE 1.25 (round three's
+  D draws the car about a third of the screen wide; at 1 it ran behind the
+  stat card), GALLERY 1.15, COMPARE 1.1, LINEUP 1. Raise it if the car is
+  too big for its gap, lower it if it looks lost. Not yet seen.
 - Where the car stands across the screen is no knob now: each layout puts it
   in the middle of the gap between its panels.
 

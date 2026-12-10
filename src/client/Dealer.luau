@@ -455,6 +455,8 @@ local function build()
 	-- The car stands in the gap the layout leaves it.
 	GarageView.setPanelOffset(lot.offset, true)
 	GarageView.setPanelLift(GarageConfig.dealer.lift[layout] or 0)
+	-- And as far back as the layout's gap wants it.
+	GarageView.setFraming(GarageConfig.dealer.framing[layout] or 1)
 end
 
 local function onEnter(carId: string, _preview: Model)
@@ -509,6 +511,7 @@ local function onLeave()
 	SpawnMenu.setOpenButtonHidden(false)
 	TouchControls.show("dealer")
 	GarageView.setPanelLift(0)
+	GarageView.setFraming(1)
 	local next = after
 	after = { menu = false, drive = nil }
 	if next.drive then
