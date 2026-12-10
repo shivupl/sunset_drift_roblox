@@ -1522,206 +1522,65 @@ whatever was rolled (the card and the drop stay true).
 
 ## The dealership's room (`GarageThemes.DEALER`, 2026-12-10)
 
-Every room so far is on the dealership's ROOM chip (under LAYOUT; the
-LocalPlayer attribute `DealerRoom`), newest first, 1/12 to 12/12: the three
-garage showrooms (`BAY_ROOMS`), the three built rooms (`STUDIO_ROOMS`), the
-three tall picture rooms and the three GTA picture garages
-(`PICTURE_ROOMS`). The owner, 2026-12-10: "let me pick between all". Once
-they pick, the pick becomes `DEALER` and the chip and the rest go.
+Three showrooms on the dealership's ROOM chip (under LAYOUT; the LocalPlayer
+attribute `DealerRoom`), 1/3 to 3/3 (`DEALER_ROOMS`), built of parts in
+Roblox's own materials under real lights (`showBay`, type `BayRoom`, client
+`Garage/GarageBay.luau`). The owner walked round four's twelve rooms and
+picked the daylight showroom: "something like number 2 but improved... make
+a couple variations kind of in the direction of that one (improved etc) and
+remove the other variations". The rest went that day with their builders.
+Once they pick, the pick becomes `DEALER` and the chip and the other two go.
 
-### The garage showrooms (the default since round four, 2026-12-10)
+### The showrooms (round five, 2026-12-10)
 
-The owner, of the built rooms: "these shells look horrible way way way more
-detail literally like a gta garage showroom for cars top tier 100x better". So
-GTA Online's garages are the bar: parts in Roblox's own materials under real
-lights (`showBay`, type `BayRoom`, client `Garage/GarageBay.luau`).
-
-- `bayGarage` (the default): GTA's car garage.
-  - **Walls and floor:** board-formed concrete over a diamond plate wainscot with a lit steel rail, black I-beam columns, and an epoxy floor with yellow bay lines.
-  - **Roof:** LED panels between I-beams, and wall washers.
-  - **Behind the car:** a dark panel with neon speed stripes.
-  - **Left:** a roller shutter with its floor box marked, a red tool chest and an extinguisher.
-  - **Back left:** a workbench under a pegboard of tools, a shelf of parts bins and a tool chest.
-  - **Right:** racked tyres and two wheels on the wall; tyres and two drums on the side wall.
-- `bayShowroom`: a daylight dealership.
-  - **Walls and floor:** warm white panelled walls over walnut, walnut clad columns, and a stone floor in 1.2 m tiles.
-  - **Roof:** coffered, with downlights.
-  - **Behind the car:** one wide window (6.4 m, four panes) on a desert morning.
-  - **Left:** a leather lounge on a rug and a wall screen.
-  - **Elsewhere:** wheels on plinths, and a walnut cabinet on the side wall.
-- `bayNight`: an office garage after dark.
-  - **Walls and floor:** graphite walls in tall panels over black lacquer, a warm LED rail, and a gloss black floor.
-  - **Behind the car:** the city at night through one wide window (8 m), with lit windows in its skyline.
-  - **Furniture:** black cabinets with an orange underglow, a lounge and a wall screen.
-  - **Side wall:** neon bars.
+- `bayShowroom` (the default): round four's pick, improved.
+  - **Walls and floor:** warm white panels (2.4 x 1.8 m) over a walnut wainscot with a brass rail and an LED line, walnut clad columns, white stone in 1.5 m tiles (reflectance 0.14).
+  - **Roof:** 5.4 m, coffered, a cove line along each side of every beam, downlights, wall washers.
+  - **Behind the car:** a curtain wall of glass, 7.2 m wide, floor to 4.6 m, five panes under a transom, on a desert morning; its glow and panes on the floor. Olive trees and wheels on plinths either side.
+  - **Left:** a leather sofa, two armchairs and a stone table on a rug under a linear pendant, a wall screen over the sofa, an olive tree in the corner.
+  - **Right (side wall):** a reception desk (fluted walnut, a stone top lit beneath, a screen) before a walnut slat panel lit from its head and foot, then two wheels in lit walnut niches.
+- `bayAtrium`: taller and lighter.
+  - **Walls and floor:** plain plaster with a limestone skirting, plaster columns, travertine in 1.8 m tiles.
+  - **Roof:** 5.7 m, oak beams with a cove line, slot lights.
+  - **Glass:** tall, on the left wall's back half (5.6 m wide, floor to 5.0 m, four panes).
+  - **Behind the car:** a walnut slat wall, 6 m wide and 4.2 m tall, lit warm from its head and foot, with olive trees and wheels on plinths either side.
+  - **Right (side wall):** the lounge, then a lit niche with a wheel.
+- `bayGolden`: the showroom at sundown.
+  - **Walls and floor:** warm greige plaster over dark walnut with brass, and a dark polished stone floor (reflectance 0.16).
+  - **Roof:** amber cove lines.
+  - **Behind the car:** 8 m of glass with the sun low on the horizon behind the skyline. The furniture is the showroom's, in tan leather and dark walnut.
 
 | Field | What it does | Which way |
 |---|---|---|
-| `ceilingM` | 5.2 (Garage, Night) or 5.4 (Showroom) | |
-| `floor` | Colour, material, `reflectance` (0.06 to 0.16: Roblox reflects the sky, the light studio's softboxes), tile joints every `tileM` in `seam`, painted `lines` at `lineXs` (with a stop bar at each one's head) | |
-| `wall` | Lit material and colour; reveal lines every `panelW` across and `panelH` up, above the wainscot | |
-| `wainscot` | Height, material, a joint every `seamM`, a steel `rail` with an LED line (`led`) under its lip, a skirting | |
-| `columns` | Every `everyM` along each wall where nothing stands: steel I-beams (two flanges and a web, a foot) or `clad` boxes with a rail band | |
-| `ceiling` | Its colour; I-beams between the light rows, and between the light columns too when `coffered` | |
-| `lights` | LED panels at `rowsZ` x `colsX`, each a Neon panel in a housing with a SurfaceLight down (`brightness`, `range`; no shadows) | Brighter room: `brightness` up |
-| `washers` | A downlight every `everyM` by each wall where the eye sees it (the back wall, the left's back 8 m, the side's back 8 m), a SpotLight aimed down the wall (56 degrees, 7 m): a scallop of light on the wall | |
-| `feature` | Behind the car when no window is there: a dark panel with a neon outline and three speed stripes, and a PointLight of its colour (6 m) | |
-| `window` | As the built rooms' (the drawn outside, its glow and panes on the floor); `cityLights` for lit windows in the skyline at night | |
-| `shutter` | A roller door of ribbed slats in steel guides under its box | |
-| `props` | Each `{ kind, wall, atM, lengthM?, color? }`: `chest`, `bench`, `tyres`, `wheels`, `drum`, `extinguisher`, `sofa`, `tv`, `plinth`, `cabinet`, `neonbar`. The columns and washers keep clear of them; the spec keeps each on its wall | |
+| `ceilingM` | 5.4 (Showroom, Golden Hour) or 5.7 (Atrium); under the shell's 6.05 | |
+| `floor` | Colour, material, `reflectance` (Roblox reflects the sky: the light studio's softboxes), tile joints every `tileM` in `seam` | Glossier: `reflectance` up |
+| `wall` | Lit material and colour; reveal lines every `panelW` across and `panelH` up, above the wainscot (30: none, plain plaster) | |
+| `wainscot` | Height, material, a joint every `seamM`, a `rail` with an LED line (`led`) under its lip, a skirting | |
+| `columns` | Clad boxes with a rail band every `everyM` along each wall where nothing stands | |
+| `ceiling` | Its colour; beams between the light rows (and the columns when `coffered`) in `beamMaterial`; `cove` a light line each side of every beam at the ceiling | |
+| `lights` | Panels at `rowsZ` x `colsX`, each a Neon panel in a housing with a SurfaceLight down (`brightness`, `range`; no shadows) | Brighter room: `brightness` up |
+| `washers` | A downlight every `everyM` by each wall where the eye sees it, a SpotLight aimed down the wall (56 degrees, 7 m): a scallop of light | |
+| `window` | One, cut through `wall` (back or left), `centreM` along it: panes, transom, frame, reveal; the drawn outside (sky, horizon, sand, far skyline, `sunDisc` a low sun); its glow and panes on the floor (`spill`) | |
+| `slatWall` | Walnut slats behind the car, `led` along their head and foot, and a PointLight of that colour (7 m) | |
+| `props` | `{ kind, wall, atM, lengthM?, color? }`: `lounge` (sofa, armchairs reaching 1.15 m past it, table, rug, pendant), `tv`, `plinth`, `planter` (an olive tree), `desk` (with its slat panel 0.25 m past it), `niche`. The columns and washers keep clear of them; the spec keeps each on its wall and clear of the rest and the window | |
 
 No light casts shadows (ShadowMap draws them stepped on a phone). The props
-cast the overhead sun's, so they stand on the floor. The car is lit as in the
-GTA garage (`ZENITH`), the sun 1.2 to 1.4.
+cast the overhead sun's, so they stand on the floor. The car is lit from
+nearly overhead (`ZENITH`), the sun 1.2 to 1.3.
 
 Measured in Play on the emulated phone (750 x 381), starter car:
-- **Garage:** 430 parts and 21 lights.
-  - **Left:** the shutter fills the left edge (x 1 to 122, y 65 to 211). The chests and pegboard are at x 126 to 270, left of the car.
-  - **Behind the car:** the neon panel, x 279 to 415, y 97 to 180.
-  - **Right:** the tyres at x 438 to 601 and the wall wheels at x 532 to 547. The roof's panels and beams fill y 0 to 55.
-- **Showroom:** 267 parts and 23 lights. The window is at x 260 to 446, y 63 to 202; the lounge at x 81 to 170 under the screen (x 85 to 133); the plinths at x 195 to 545.
-- **Night:** 228 parts, 17 lights, and 118 lit windows.
-- **All rooms:** the chip walked all twelve, one room at a time, with no errors.
+- **Showroom:** 410 parts and 22 lights.
+  - **Behind the car:** the glass at x 249 to 459, y 56 to 203, with the olive trees' crowns at x 166 to 569.
+  - **Left:** the lounge at x 67 to 213, under the pendant (y 114 to 121) and the screen.
+  - **Right:** the desk at x 505 to 542 before its slats (x 562 to 596), then the niches at x 583 to 630.
+- **Atrium:** 314 parts and 22 lights.
+  - **Left:** the tall glass fills the left edge to x 165.
+  - **Behind the car:** the slat wall at x 261 to 437, y 68 to 202.
+  - **Right:** the lounge at x 532 to 589.
+- **Golden Hour:** 410 parts and 22 lights, and the sun in the glass.
+- **All rooms:** the chip walked all three, one room at a time, with no errors.
 
 Not seen.
-
-### The built rooms (round three, 2026-12-10)
-
-The owner, of the tall rooms' generated walls: "ok issue with the images one is
-that its too low quality... try to make everything a bit simpler make more
-variations as detailed as the last ones but maybe without image generation, you
-can have one window etc raised cieldings and stuff just make a couple vars". So
-the room is built of parts, no pictures at all (`studio`,
-`GarageInterior.buildStudio`). Three rooms, 4/12 to 6/12 on the ROOM chip
-(`studioLoft` was the default).
-
-- `studioLoft`: cream plaster, a 5.4 m roof of steel beams, one big window behind
-  the car (7.2 m, four panes and a transom) on a desert morning, a walnut
-  sideboard on the left wall.
-- `studioGallery`: warm grey walls, a backlit walnut slat panel behind the car
-  (5.2 x 3.2 m, 69 slats), one tall window on the left near the back corner,
-  LED lines and a warm cove in a 5 m ceiling.
-- `studioDusk`: graphite walls and warm LED lines, one wide low window behind
-  the car (9 m, six panes) at sunset, a 5.4 m roof of beams.
-
-How it is built: each wall is solid parts round its one opening, each laid
-unlit with its share of the wall's shade (a gradient, so it is sharp at any size
-and continuous across the parts). The window has a 0.3 m reveal, real frame
-bars set back in it, a faint sheen on the glass, and 1.6 m beyond it a drawn
-outside: a sky gradient down to the horizon at 1.5 m (about the eye's height),
-sand under it, a low far skyline (seeded rectangles) and a haze line. On the
-floor in front are the window's glow and its panes mirrored, fading into the
-room. The floor and the car take the light, so the car's shadow lies on the
-floor. The beams and LED strips are the picture rooms' code, shared (`roof`).
-
-| Field | What it does | Which way |
-|---|---|---|
-| `studio.ceilingM` | Loft and Dusk 5.4 m, Gallery 5.0 (the shell's is 6.05). At 5.4 the roof and its beams show to y 42 of 381 on the phone (starter car) | Lower: more roof in view |
-| `studio.walls` | The shade top, mid (`midAt` down), foot, unlit. Loft 222 / 212 / 172 warm cream, Gallery 196 / 182 / 146 warm grey, Dusk 62 / 50 / 34 graphite | |
-| `studio.window` | Which wall, its middle along it, width, sill, head, panes, transom, frame colour, reveal depth, and the drawn outside's sky, horizon, sand, skyline and floor glow colours. The spec keeps it inside its wall, 0.1 m under the beams' headers | |
-| `studio.slats` | The walnut panel on the back wall: centre, width, height, slat 5 cm with 2.5 cm gaps, three walnut tones, a dark backing, LED lines at its top and foot with their warm wash | |
-| `studio.beams` / `strips` / `cove` | As the picture rooms' `hall.beams` / `strips`; `cove` a Neon line along each wall's top | |
-| `studio.sideboard` | Walnut, 2.8 m along the left wall 0.6 m off the back corner, three doors, black legs | |
-| colours `floor` | Near black (30 to 40), lit | |
-
-Measured in Play (emulated phone, 750 x 381, starter car):
-- **Loft:** the window spans x 249 to 458, y 59 to 191, behind the car. The sideboard is at x 103 to 182, and the glow on the floor at y 195 to 223.
-- **Gallery:** the window is on the left at x 85 to 156, y 54 to 204, and the slat panel behind the car at x 271 to 424.
-- **Dusk:** the window spans x 226 to 487, y 98 to 176.
-- **All three:** no image anywhere, one room at a time, the light follows each switch (Dusk's ambient 100 / 90 / 86), no errors.
-
-Not seen.
-
-### The tall rooms (round two, 2026-12-10; off the chip)
-
-The owner, of the three GTA garages below: "yes detail and quality wise these
-look great but i liked the high roof and windows in the back from the last
-concenpts. try to use that and those colors from before with this quality".
-So concept D's room (a high roof under dark steel beams, glass in slim
-charcoal frames, warm cream plaster, golden light, a near black polished
-floor) built as the GTA garage is, every wall a generated picture laid unlit.
-Three rooms, first on the ROOM chip until round three (`hallMorning` was the
-default):
-
-- `hallMorning`: glass behind the car on a desert morning (palms, pale sandstone
-  houses), a plaster left wall with the glass's sun on it, a walnut sideboard
-  of three wheels on stands and an olive tree.
-- `hallGallery`: a lit walnut slat panel behind the car under a band of high
-  windows, tall windows on the left, the side wall striped by their sun.
-- `hallSunset`: glass behind the car at a desert sunset (palms, a far skyline),
-  the plaster glowing orange, wheels on stands and the sideboard.
-
-Pictures: `tools/concepts/make_dealer_hall_jobs.py`, round 1 three room
-concepts (`concept_A` to `C`, from concept D and the GTA back wall), round 2
-each concept's back, left and side wall straight on (1584 x 672, used whole,
-cut in two 792 x 672 tiles), 12 images, 1K, $0.48;
-`assets/generated/ui/dealer_room/hall/`. Reflections as below.
-
-| Field | What it does | Which way |
-|---|---|---|
-| `hall.ceilingM` | 5.45 m (`CEILING` in the block). The top of the view meets the back wall 5.7 to 7.5 m up (Play, starter car, screen left to right), so the roof and its beams show as a band 10 to 48 px tall over the glass; a picture 5.48 m tall is 12.92 m wide, the whole back wall (12.93 m) | Lower: more roof in view, but a back picture narrower than its wall (its ends then show the plain fill) |
-| `hall.beams` | In place of the strips: the ceiling laid unlit in the room's `ceiling` colour (morning 96 / 90 / 84, gallery 120 / 108 / 94, sunset 70 / 54 / 44), three steel beams front to back at x -3.4, 0, 3.4 (0.22 m wide, 0.4 m deep) and a 0.5 m header along each wall's top, 30 / 28 / 27 | |
-| `hall.back` | Centred on the wall, which it all but fills | |
-| `hall.left` / `side` | 12.92 m wide, the left ending at the back corner, the side from the back corner | |
-| `hall.floor` | The GTA concrete tinted 66 / 62 / 58: near black | Tint up: a lighter floor |
-| `hall.reflect` | 3.4 m into the room, 0.45 see-through: the glass's light lies in the dark floor as in the concepts | |
-| `hall.fill` | Plaster shades sampled from the left walls (sunset warmer), no light line; seen only at a wall's ends | |
-| `env` | The GTA garage's light, warmer: sun 255 / 242 / 222 (gallery 255 / 238 / 214, sunset 255 / 214 / 172), ambient 100 / 95 / 90 (gallery 102 / 95 / 88, sunset 104 / 88 / 78) | |
-
-A ROOM chip switch now re-applies the new room's light while the view is
-open (`GarageInterior.force`); before, the GTA rooms shared one light, so it
-never showed. Measured in Play (emulated phone, 750 x 381): all ten pictures
-of each room load (one fresh tile took a second visit), one room at a time,
-the ambient follows each switch (sunset 104 / 88 / 78), the chip walks 1/6 to
-6/6 and back. Not seen.
-
-### The GTA garages
-
-The dealership's car stood in a GTA style garage: `gtaGarage` (kind
-`showroom` with a `hall`, `GarageInterior.buildHall`), with two window
-versions beside it while the owner chooses, `gtaWindows` and `gtaView`,
-walked by the dealership's ROOM chip (under LAYOUT; the LocalPlayer
-attribute `DealerRoom`, `GarageThemes.DEALER_ROOMS`, unset = `DEALER`).
-The owner, of the sunlit showroom below: "again fix the lightung backdrop
-etc needs to just visually look a lot better and detailed like a gta
-garage", then "make a couple variations of the backdrop and try to have a
-window etc".
-
-The camera sees three walls, the floor and the far half of the ceiling, so
-every surface behind the car is a generated picture laid unlit
-(LightInfluence 0): what the owner sees is what was generated. Pictures:
-`tools/concepts/make_gta_garage_jobs.py` (three rounds, 1K, 8 images,
-$0.32), `assets/generated/ui/dealer_room/gta/`. Each wall picture is cut of
-its painted ceiling band and floor sliver (rows 80 to 662 of 672) and into
-two tiles; reflections by `tools/concepts/reflect.swift` (rows 45% to 100%,
-blur 8).
-
-| Field | What it does | Which way |
-|---|---|---|
-| `hall.ceilingM` | 3.4 m (the shell's is 6.05). The pictures are drawn for a wall about 3.4 m high (a worktop at about a metre, a tyre 0.6 m); on a 6 m wall every cabinet stood twice the car's height | Lower: a tighter room, bigger props |
-| `hall.left` / `back` / `side` | Each wall's picture and where its left end stands (`fromM`, along the wall from its left end as seen from the room). Widths are the wall's height times the picture's aspect (nothing stretched; the spec checks it): back 9.34 m centred behind the turntable (x = 0), left 8.39 m ending at the back corner, side 7.19 m from the back corner. GARAGE: back_B, left_A, the middle of left_B (x 200 to 1420) on the side wall. WINDOWS: left_win_A. VIEW: left_win_B, back_win_A | New pictures: run the jobs, crop, cut, upload, swap the ids |
-| `hall.fill` | The plain wall round each picture, unlit: 24 / 44 / 28 grey top, mid (55% down), foot, and the pictures' light line 55.8% down, 2 cm, 212 grey (sampled from back_B beside the tyres) | Match it to a new picture's plain wall |
-| `hall.floor` | The concrete picture (floor_A) over the whole floor, unlit, tinted 205 (its mean 153 shows about 123) | Tint down: a darker floor |
-| `hall.reflect` | Each picture's reflection at its foot: 2.6 m into the room, 0.55 see-through | `clear` down: a glossier floor |
-| `hall.strips` | Neon LED strips in the dark ceiling: five front to back (x -4.4 to 4.4) and a cove line 0.35 m in from each wall, 6 cm wide in a 12 cm housing | |
-| `env` | Detail Bay's light (the owner liked the garage's fix): the sun from nearly overhead (`ZENITH`, 74 degrees up, 1.7, exposure -0.25), the light studio sky, ambient 92 / 92 / 96, the soft panel at the eye (`FILL`), bloom 0.2 / 16 / 2, shadow softness 0.6, no depth of field. `indoor`: the sun comes through the roof and the room casts nothing, so only the car's shadow is drawn, on the turntable | |
-
-Measured in Play on 2026-12-10, on the emulated phone (750 x 381) with the
-starter Kamri: the ceiling and its strips fill the top quarter, the back wall
-is a band from y 90 to 209 behind the car (its picture x 217 to 493), the
-left wall's picture spans the screen's edge to x 184, the side wall's x 558
-to 672 on the right, and the floor the lower half. All ten pictures of each
-room load; one fresh upload answered HTTP 502 once and loaded on the next
-visit. Not seen.
-
-The rooms before, kept in `themes` and unused: `sunShowroom` (2026-12-09,
-concept D: a painted window wall and sunlit plaster, `glass.painted`, a sun
-36 degrees up from the window side) and the dusk glass `showroom`. Before
-those the same day, Detail Bay's white studio ("i didnt mean change the
-backdrop") and real glass with mullions, whose light under ShadowMap was hard
-stepped stripes ("strange low quality and pixilated"). The painted floor
-look before all of it (DealerRoom, a fixed eye 8.6 m from every car) was
-removed: from that far the car was drawn in lower detail and lit flat.
 
 ## The case room (`CaseConfig.look`, client `CaseLook.luau`)
 
