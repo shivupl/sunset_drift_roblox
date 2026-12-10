@@ -1009,6 +1009,60 @@ local function unlitGui(p: BasePart, face: Enum.NormalId, canvas: Vector2): Surf
 	return g
 end
 
+-- A built room's ceiling at `ceilY` (it casts nothing: the sun is its
+-- light), with steel beams under it (`bm`: the ceiling then laid unlit in
+-- its colour) and/or LED strips front to back and a cove line along each
+-- wall, each in a dark housing (`hs`). The picture rooms and the built
+-- rooms share it.
+type Beams = { xs: { number }, widthM: number, depthM: number, headerM: number, color: Color3 }
+type Strips = { xs: { number }, widthM: number, coveInM: number, color: Color3, housing: Color3 }
+local function roof(f: Folder, c: { [string]: Color3 }, ceilY: number, bm: Beams?, hs: Strips?)
+	local r = GarageThemes.room
+	local sideX = r.splitX + 0.17
+	local backX1 = r.splitX + 0.27
+	local ceiling = slab(f, "ThemeCeiling", Vector3.new(r.leftX, ceilY, r.backZ), Vector3.new(backX1, ceilY + 0.02, r.frontZ), c.ceiling)
+	ceiling.CastShadow = false
+	-- A tall room's roof: the ceiling as its colour, unlit (lit, it was
+	-- whatever the ambient made of it), steel beams under it.
+		if bm then
+		local cf = Instance.new("Frame")
+		cf.BorderSizePixel = 0
+		cf.BackgroundColor3 = c.ceiling
+		cf.Size = UDim2.fromScale(1, 1)
+		cf.Parent = unlitGui(ceiling, Enum.NormalId.Bottom, Vector2.new(64, 64))
+		local function beam(lo: Vector3, hi: Vector3)
+			local b = slab(f, "CeilingBeam", lo, hi, bm.color, Enum.Material.Metal)
+			b.CastShadow = false
+		end
+		for _, x in bm.xs do
+			beam(Vector3.new(x - bm.widthM / 2, ceilY - bm.depthM, r.backZ), Vector3.new(x + bm.widthM / 2, ceilY, r.frontZ))
+		end
+		local hd = bm.headerM
+		beam(Vector3.new(r.leftX, ceilY - hd, r.backZ + 0.06), Vector3.new(backX1, ceilY, r.backZ + 0.06 + bm.widthM))
+		beam(Vector3.new(r.leftX + 0.06, ceilY - hd, r.backZ), Vector3.new(r.leftX + 0.06 + bm.widthM, ceilY, r.frontZ))
+		beam(Vector3.new(sideX - 0.06 - bm.widthM, ceilY - hd, r.backZ), Vector3.new(sideX - 0.06, ceilY, r.frontZ))
+	end
+	local st = hs or { xs = {}, widthM = 0, coveInM = 0, color = c.ceiling, housing = c.ceiling }
+	local function strip(a: Vector3, b: Vector3)
+		-- (a and b: the strip's two ends on the ceiling.)
+		local alongX = math.abs(b.X - a.X) > math.abs(b.Z - a.Z)
+		local wide = if alongX then Vector3.new(0, 0, 1) else Vector3.new(1, 0, 0)
+		local lo, hi = a:Min(b), a:Max(b)
+		slab(f, "StripHousing", lo - wide * st.widthM - Vector3.new(0, 0.012, 0), hi + wide * st.widthM, st.housing)
+		slab(f, "Strip", lo - wide * (st.widthM / 2) - Vector3.new(0, 0.026, 0), hi + wide * (st.widthM / 2) - Vector3.new(0, 0.012, 0), st.color, Enum.Material.Neon)
+	end
+	if hs then
+		local inM = hs.coveInM
+		local y = ceilY
+		for _, x in hs.xs do
+			strip(Vector3.new(x, y, r.backZ + inM * 2), Vector3.new(x, y, r.frontZ - 0.3))
+		end
+		strip(Vector3.new(r.leftX + inM, y, r.backZ + inM), Vector3.new(sideX - inM, y, r.backZ + inM))
+		strip(Vector3.new(r.leftX + inM, y, r.backZ + inM * 2), Vector3.new(r.leftX + inM, y, r.frontZ - 0.3))
+		strip(Vector3.new(sideX - inM, y, r.backZ + inM * 2), Vector3.new(sideX - inM, y, r.frontZ - 0.3))
+	end
+end
+
 -- The dealership as a GTA style garage (GarageThemes `hall`, 2026-12-10):
 -- three walls the eye sees, each its picture on a plain wall, unlit; a
 -- polished concrete floor picture with the pictures' reflections at their
@@ -1043,49 +1097,7 @@ local function buildHall(f: Folder, t: GarageThemes.Theme, h: GarageThemes.Hall)
 	-- The ceiling, dark (it casts nothing: the sun is its light), the LED
 	-- strips front to back across it and a cove line along each wall, each in
 	-- a dark housing.
-	local ceiling = slab(f, "ThemeCeiling", Vector3.new(r.leftX, ceilY, r.backZ), Vector3.new(backX1, ceilY + 0.02, r.frontZ), c.ceiling)
-	ceiling.CastShadow = false
-	-- A tall room's roof: the ceiling as its colour, unlit (lit, it was
-	-- whatever the ambient made of it), steel beams under it.
-	local bm = h.beams
-	if bm then
-		local cf = Instance.new("Frame")
-		cf.BorderSizePixel = 0
-		cf.BackgroundColor3 = c.ceiling
-		cf.Size = UDim2.fromScale(1, 1)
-		cf.Parent = unlitGui(ceiling, Enum.NormalId.Bottom, Vector2.new(64, 64))
-		local function beam(lo: Vector3, hi: Vector3)
-			local b = slab(f, "CeilingBeam", lo, hi, bm.color, Enum.Material.Metal)
-			b.CastShadow = false
-		end
-		for _, x in bm.xs do
-			beam(Vector3.new(x - bm.widthM / 2, ceilY - bm.depthM, r.backZ), Vector3.new(x + bm.widthM / 2, ceilY, r.frontZ))
-		end
-		local hd = bm.headerM
-		beam(Vector3.new(r.leftX, ceilY - hd, r.backZ + 0.06), Vector3.new(backX1, ceilY, r.backZ + 0.06 + bm.widthM))
-		beam(Vector3.new(r.leftX + 0.06, ceilY - hd, r.backZ), Vector3.new(r.leftX + 0.06 + bm.widthM, ceilY, r.frontZ))
-		beam(Vector3.new(sideX - 0.06 - bm.widthM, ceilY - hd, r.backZ), Vector3.new(sideX - 0.06, ceilY, r.frontZ))
-	end
-	local st = h.strips or { xs = {}, widthM = 0, coveInM = 0, color = c.ceiling, housing = c.ceiling }
-	local function strip(a: Vector3, b: Vector3)
-		-- (a and b: the strip's two ends on the ceiling.)
-		local alongX = math.abs(b.X - a.X) > math.abs(b.Z - a.Z)
-		local wide = if alongX then Vector3.new(0, 0, 1) else Vector3.new(1, 0, 0)
-		local lo, hi = a:Min(b), a:Max(b)
-		slab(f, "StripHousing", lo - wide * st.widthM - Vector3.new(0, 0.012, 0), hi + wide * st.widthM, st.housing)
-		slab(f, "Strip", lo - wide * (st.widthM / 2) - Vector3.new(0, 0.026, 0), hi + wide * (st.widthM / 2) - Vector3.new(0, 0.012, 0), st.color, Enum.Material.Neon)
-	end
-	local hs = h.strips
-	if hs then
-		local inM = hs.coveInM
-		local y = ceilY
-		for _, x in hs.xs do
-			strip(Vector3.new(x, y, r.backZ + inM * 2), Vector3.new(x, y, r.frontZ - 0.3))
-		end
-		strip(Vector3.new(r.leftX + inM, y, r.backZ + inM), Vector3.new(sideX - inM, y, r.backZ + inM))
-		strip(Vector3.new(r.leftX + inM, y, r.backZ + inM * 2), Vector3.new(r.leftX + inM, y, r.frontZ - 0.3))
-		strip(Vector3.new(sideX - inM, y, r.backZ + inM * 2), Vector3.new(sideX - inM, y, r.frontZ - 0.3))
-	end
+	roof(f, c, ceilY, h.beams, h.strips)
 
 	-- A wall from `a` to `b` (its ends on the floor, left to right as seen
 	-- from the room, `face` toward the room): the plain shade with its light
@@ -1152,11 +1164,290 @@ local function buildHall(f: Folder, t: GarageThemes.Theme, h: GarageThemes.Hall)
 	viewOnly = nil
 end
 
+-- A NormalId from a view-frame axis (the room's parts are not turned in it).
+local function normalOf(v: Vector3): Enum.NormalId
+	if math.abs(v.X) >= math.abs(v.Y) and math.abs(v.X) >= math.abs(v.Z) then
+		return if v.X > 0 then Enum.NormalId.Right else Enum.NormalId.Left
+	elseif math.abs(v.Y) >= math.abs(v.Z) then
+		return if v.Y > 0 then Enum.NormalId.Top else Enum.NormalId.Bottom
+	end
+	return if v.Z > 0 then Enum.NormalId.Back else Enum.NormalId.Front
+end
+
+-- A frame filling its parent, `color`, with an optional gradient.
+local function fillFrame(parent: Instance, color: Color3, grad: ColorSequence?, rotation: number?, clear: NumberSequence?): Frame
+	local fr = Instance.new("Frame")
+	fr.BorderSizePixel = 0
+	fr.BackgroundColor3 = if grad then Color3.new(1, 1, 1) else color
+	fr.Size = UDim2.fromScale(1, 1)
+	if grad or clear then
+		local g = Instance.new("UIGradient")
+		g.Rotation = rotation or 90
+		if grad then
+			g.Color = grad
+		end
+		if clear then
+			g.Transparency = clear
+		end
+		g.Parent = fr
+	end
+	fr.Parent = parent
+	return fr
+end
+
+-- The dealership as a room built of parts (GarageThemes `studio`,
+-- 2026-12-10): no pictures. Each wall is solid parts round its one opening,
+-- each laid unlit with its share of the wall's shade (a gradient, so sharp
+-- at any size and the same across the parts); the window's reveal, frame,
+-- glass sheen and a drawn outside (sky, sand, far skyline) behind it; its
+-- glow and reflection on the polished floor; a raised ceiling (`roof`); a
+-- walnut slat panel and a sideboard. The floor and the car take the light:
+-- the car's shadow lies on the floor.
+local function buildStudio(f: Folder, t: GarageThemes.Theme, st: GarageThemes.Studio)
+	local r = GarageThemes.room
+	local c = t.colors
+	local top = r.floorY + 0.012
+	local ceilY = st.ceilingM
+	local tall = ceilY - r.floorY
+	local sideX = r.splitX + 0.17
+	local backX1 = r.splitX + 0.27
+	local wl = st.walls
+
+	local fl = slab(f, "ThemeFloor", Vector3.new(r.leftX, top - 0.02, r.backZ), Vector3.new(backX1, top, r.frontZ), c.floor, Enum.Material.SmoothPlastic)
+	table.insert(floorParts, fl)
+	turntableTrim(f, c, top, st.inlay)
+	roof(f, c, ceilY, st.beams, st.strips)
+
+	-- The wall's shade at `k` of the way down, and its share from k0 to k1.
+	local function shadeAt(k: number): Color3
+		if k <= wl.midAt then
+			return wl.top:Lerp(wl.mid, k / wl.midAt)
+		end
+		return wl.mid:Lerp(wl.foot, (k - wl.midAt) / (1 - wl.midAt))
+	end
+	local function shade(k0: number, k1: number): ColorSequence
+		local keys = { ColorSequenceKeypoint.new(0, shadeAt(k0)) }
+		if wl.midAt > k0 and wl.midAt < k1 then
+			table.insert(keys, ColorSequenceKeypoint.new((wl.midAt - k0) / (k1 - k0), wl.mid))
+		end
+		table.insert(keys, ColorSequenceKeypoint.new(1, shadeAt(k1)))
+		return ColorSequence.new(keys)
+	end
+	local reveal = wl.mid:Lerp(Color3.new(0, 0, 0), 0.14)
+
+	type Wall = { name: string, a: Vector3, b: Vector3, face: Enum.NormalId }
+	local walls: { [string]: Wall } = {
+		left = { name = "StudioLeft", a = Vector3.new(r.leftX, 0, r.frontZ), b = Vector3.new(r.leftX, 0, r.backZ), face = Enum.NormalId.Right },
+		back = { name = "StudioBack", a = Vector3.new(r.leftX, 0, r.backZ), b = Vector3.new(backX1, 0, r.backZ), face = Enum.NormalId.Back },
+		side = { name = "StudioSide", a = Vector3.new(sideX, 0, r.backZ), b = Vector3.new(sideX, 0, r.frontZ), face = Enum.NormalId.Left },
+	}
+	local win = st.window
+	for key, w in walls do
+		local n = Vector3.FromNormalId(w.face)
+		local run = w.b - w.a
+		local len = run.Magnitude
+		local dir = run.Unit
+		local flat = Vector3.new(math.abs(dir.X), 0, math.abs(dir.Z))
+		local thick = Vector3.new(math.abs(n.X), 0, math.abs(n.Z))
+		-- A point `u` along the wall, `y` up from the floor, `out` into the room.
+		local function at(u: number, y: number, out: number): Vector3
+			return w.a + dir * u + Vector3.new(0, r.floorY + y, 0) + n * out
+		end
+		-- A piece of the wall from u0 to u1, y0 to y1, its shade unlit.
+		local function piece(u0: number, u1: number, y0: number, y1: number)
+			if u1 - u0 < 0.005 or y1 - y0 < 0.005 then
+				return
+			end
+			local p = part(f, w.name, flat * (u1 - u0) + Vector3.yAxis * (y1 - y0) + thick * 0.1, CFrame.new(at((u0 + u1) / 2, (y0 + y1) / 2, -0.05)), wl.mid)
+			fillFrame(unlitGui(p, w.face, Vector2.new(64, 256)), wl.mid, shade((tall - y1) / tall, (tall - y0) / tall))
+		end
+		-- A flat unlit box: `color` on its `face`.
+		local function box(name: string, lo: Vector3, hi: Vector3, color: Color3, face: Enum.NormalId)
+			local p = slab(f, name, lo, hi, color)
+			fillFrame(unlitGui(p, face, Vector2.new(32, 32)), color)
+		end
+		local skH = st.skirting.heightM
+		local function skirting(u0: number, u1: number)
+			if u1 - u0 > 0.01 then
+				slab(f, "Skirting", at(u0, 0, 0), at(u1, skH, 0.014), st.skirting.color)
+			end
+		end
+		if st.cove then
+			slab(f, "Cove", at(0, tall - 0.035, 0.01), at(len, tall - 0.015, 0.04), st.cove, Enum.Material.Neon)
+		end
+		if win.wall ~= key then
+			piece(0, len, 0, tall)
+			skirting(0, len)
+			continue
+		end
+		local u0, u1 = win.centreM - win.widthM / 2, win.centreM + win.widthM / 2
+		local sill, head = win.sillM, win.headM
+		piece(0, u0, 0, tall)
+		piece(u1, len, 0, tall)
+		piece(u0, u1, 0, sill)
+		piece(u0, u1, head, tall)
+		skirting(0, u0)
+		skirting(u1, len)
+		if sill > skH then
+			skirting(u0, u1)
+		end
+		-- The reveal: the opening's depth, its sides, head and sill.
+		local jd = win.jambM
+		box("Reveal", at(u0 - 0.04, sill, 0), at(u0, head, -jd), reveal, normalOf(dir))
+		box("Reveal", at(u1, sill, 0), at(u1 + 0.04, head, -jd), reveal, normalOf(-dir))
+		box("Reveal", at(u0 - 0.04, head, 0), at(u1 + 0.04, head + 0.04, -jd), reveal:Lerp(Color3.new(0, 0, 0), 0.2), Enum.NormalId.Bottom)
+		if sill > 0 then
+			box("Sill", at(u0 - 0.06, sill - 0.04, 0.05), at(u1 + 0.06, sill, -jd), wl.top, Enum.NormalId.Top)
+		end
+		-- The frame, set back in the reveal: a mullion between each pane,
+		-- the outer bars, the head and sill bars and a transom.
+		local back = -jd * 0.6
+		local fw, fd = 0.06, 0.08
+		local function bar(lo: Vector3, hi: Vector3)
+			slab(f, "WindowFrame", lo, hi, win.frame, Enum.Material.Metal)
+		end
+		local paneW = win.widthM / win.panes
+		for i = 0, win.panes do
+			local u = u0 + paneW * i
+			local wd = if i == 0 or i == win.panes then fw * 1.4 else fw
+			local a0 = math.clamp(u - wd / 2, u0, u1 - wd)
+			bar(at(a0, sill, back - fd / 2), at(a0 + wd, head, back + fd / 2))
+		end
+		bar(at(u0, head - fw * 1.4, back - fd / 2), at(u1, head, back + fd / 2))
+		bar(at(u0, sill, back - fd / 2), at(u1, sill + fw * 1.4, back + fd / 2))
+		if win.transomM then
+			local ty = head - win.transomM
+			bar(at(u0, ty - fw / 2, back - fd / 2), at(u1, ty + fw / 2, back + fd / 2))
+		end
+		-- The glass: a faint sheen across it.
+		local glass = part(f, "Glass", flat * win.widthM + Vector3.yAxis * (head - sill) + thick * 0.01, CFrame.new(at(win.centreM, (sill + head) / 2, back - fd)), win.frame)
+		glass.Transparency = 1
+		fillFrame(unlitGui(glass, w.face, Vector2.new(256, 256)), Color3.new(1, 1, 1), nil, 60, NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.35, 1),
+			NumberSequenceKeypoint.new(0.45, 0.9),
+			NumberSequenceKeypoint.new(0.6, 1),
+			NumberSequenceKeypoint.new(0.68, 0.94),
+			NumberSequenceKeypoint.new(0.76, 1),
+			NumberSequenceKeypoint.new(1, 1),
+		}))
+		-- The outside, drawn, 1.6 m beyond the glass: sky to the horizon at
+		-- the eye's height, sand under it, a low far skyline on it.
+		local y0, y1 = math.min(sill - 1.5, 0), head + 1.6
+		local outside = part(f, "Outside", flat * (win.widthM + 4) + Vector3.yAxis * (y1 - y0) + thick * 0.02, CFrame.new(at(win.centreM, (y0 + y1) / 2, -jd - 1.6)), win.sky.horizon)
+		local og = unlitGui(outside, w.face, Vector2.new(1024, 512))
+		local hz = (y1 - win.horizonM) / (y1 - y0)
+		local sky = fillFrame(og, win.sky.top, ColorSequence.new(win.sky.top, win.sky.horizon))
+		sky.Size = UDim2.fromScale(1, hz)
+		local sand = fillFrame(og, win.ground.far, ColorSequence.new(win.ground.far, win.ground.near))
+		sand.Position = UDim2.fromScale(0, hz)
+		sand.Size = UDim2.fromScale(1, 1 - hz)
+		local rng = Random.new(11)
+		local x = 0.08
+		while x < 0.92 do
+			local bw = rng:NextNumber(0.012, 0.045)
+			local bh = rng:NextNumber(0.012, 0.05)
+			local b = fillFrame(og, win.skyline)
+			b.AnchorPoint = Vector2.new(0, 1)
+			b.Position = UDim2.fromScale(x, hz)
+			b.Size = UDim2.fromScale(bw, bh)
+			x += bw + rng:NextNumber(0, 0.03)
+		end
+		local haze = fillFrame(og, win.sky.horizon:Lerp(Color3.new(1, 1, 1), 0.4), nil, 90, NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.5, 0.35),
+			NumberSequenceKeypoint.new(1, 1),
+		}))
+		haze.AnchorPoint = Vector2.new(0, 0.5)
+		haze.Position = UDim2.fromScale(0, hz)
+		haze.Size = UDim2.fromScale(1, 0.05)
+		-- On the polished floor in front: the window's glow, and its panes
+		-- mirrored, fading into the room.
+		local depth = math.clamp((head - sill) * 0.9, 2, 4)
+		local x0 = Vector3.yAxis:Cross(n)
+		local centre = at(win.centreM, 0, depth / 2 + 0.01)
+		local fcf = CFrame.fromMatrix(Vector3.new(centre.X, top + 0.003, centre.Z), x0, Vector3.yAxis, n)
+		local spill = part(f, "WindowSpill", Vector3.new(win.widthM + 1.2, 0.004, depth), fcf, c.floor)
+		spill.Transparency = 1
+		local sg = unlitGui(spill, Enum.NormalId.Top, Vector2.new(512, 256))
+		fillFrame(sg, win.spill, nil, 90, NumberSequence.new(0.72, 1))
+		local inset = 0.6 / (win.widthM + 1.2)
+		local paneShare = (1 - inset * 2) / win.panes
+		local reach = math.clamp((head - sill) / 2 / depth, 0.2, 1)
+		for i = 0, win.panes - 1 do
+			local p = fillFrame(sg, win.sky.horizon, nil, 90, NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.6),
+				NumberSequenceKeypoint.new(1, 1),
+			}))
+			p.Position = UDim2.fromScale(inset + paneShare * i + paneShare * 0.04, math.min(sill / 2 / depth, 0.3))
+			p.Size = UDim2.fromScale(paneShare * 0.92, reach)
+		end
+	end
+
+	-- The walnut slat panel on the back wall, standing on the floor: slats on
+	-- a dark backing, washed warm by its LED lines at its top and foot.
+	local sl = st.slats
+	if sl then
+		local u0 = sl.centreM - sl.widthM / 2
+		local x0 = r.leftX + u0
+		local panel = slab(f, "SlatPanel", Vector3.new(x0, r.floorY, r.backZ), Vector3.new(x0 + sl.widthM, r.floorY + sl.heightM, r.backZ + 0.06), sl.back)
+		local g = unlitGui(panel, Enum.NormalId.Back, Vector2.new(1024, 640))
+		fillFrame(g, sl.back)
+		local pitch = sl.slatM + sl.gapM
+		local count = math.floor(sl.widthM / pitch)
+		local lead = (sl.widthM - count * pitch + sl.gapM) / 2
+		for i = 0, count - 1 do
+			local s = fillFrame(g, sl.wood[i % #sl.wood + 1])
+			s.Position = UDim2.fromScale((lead + i * pitch) / sl.widthM, 0)
+			s.Size = UDim2.fromScale(sl.slatM / sl.widthM, 1)
+		end
+		local wash = fillFrame(g, sl.led, nil, 90, NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.35),
+			NumberSequenceKeypoint.new(0.22, 1),
+			NumberSequenceKeypoint.new(0.8, 1),
+			NumberSequenceKeypoint.new(1, 0.45),
+		}))
+		wash.ZIndex = 2
+		slab(f, "SlatLed", Vector3.new(x0, r.floorY + sl.heightM - 0.03, r.backZ + 0.06), Vector3.new(x0 + sl.widthM, r.floorY + sl.heightM - 0.01, r.backZ + 0.08), sl.led, Enum.Material.Neon)
+		slab(f, "SlatLed", Vector3.new(x0, r.floorY + 0.01, r.backZ + 0.06), Vector3.new(x0 + sl.widthM, r.floorY + 0.03, r.backZ + 0.08), sl.led, Enum.Material.Neon)
+	end
+
+	-- The sideboard along the left wall: walnut, three doors, black legs.
+	local sb = st.sideboard
+	if sb then
+		local z0 = r.backZ + sb.fromM
+		local z1 = z0 + sb.lengthM
+		local x1 = r.leftX + 0.46
+		local body = slab(f, "Sideboard", Vector3.new(r.leftX + 0.02, r.floorY + 0.14, z0), Vector3.new(x1, r.floorY + 0.66, z1), sb.wood)
+		local front = unlitGui(body, Enum.NormalId.Right, Vector2.new(512, 96))
+		fillFrame(front, sb.wood, ColorSequence.new(sb.wood:Lerp(Color3.new(1, 1, 1), 0.06), sb.wood:Lerp(Color3.new(0, 0, 0), 0.25)))
+		for i = 1, 2 do
+			local seam = fillFrame(front, sb.wood:Lerp(Color3.new(0, 0, 0), 0.55))
+			seam.Position = UDim2.fromScale(i / 3, 0)
+			seam.Size = UDim2.new(0, 3, 1, 0)
+		end
+		fillFrame(unlitGui(body, Enum.NormalId.Top, Vector2.new(64, 64)), sb.wood:Lerp(Color3.new(1, 1, 1), 0.1))
+		for _, z in { z0 + 0.08, z1 - 0.12 } do
+			slab(f, "SideboardLeg", Vector3.new(x1 - 0.1, r.floorY, z), Vector3.new(x1 - 0.06, r.floorY + 0.14, z + 0.04), sb.legs)
+			slab(f, "SideboardLeg", Vector3.new(r.leftX + 0.06, r.floorY, z), Vector3.new(r.leftX + 0.1, r.floorY + 0.14, z + 0.04), sb.legs)
+		end
+	end
+
+	-- Behind the eye (seen from the driver's seat, INSIDE): the wall's colour.
+	slab(f, "FrontWall", Vector3.new(r.leftX, r.floorY, r.frontZ - 0.16), Vector3.new(backX1, ceilY, r.frontZ - 0.06), wl.mid)
+	viewOnly = nil
+end
+
 -- The dealership's showroom (GarageThemes' `showroom`): the display bay
 -- with glass for its left and back walls, the desert painted behind them.
 local function buildShowroom(f: Folder, t: GarageThemes.Theme)
 	local r = GarageThemes.room
 	local c = t.colors
+	local studio = t.studio
+	if studio then
+		buildStudio(f, t, studio)
+		return
+	end
 	local hall = t.hall
 	if hall then
 		buildHall(f, t, hall)

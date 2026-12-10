@@ -33,11 +33,39 @@ return function(t: T)
 	for id in GarageThemes.themes do
 		-- The dealership's room is forced while it is open, not chosen (the
 		-- dusk glass showroom and the sunlit one before it stay, unused).
-		t.ok(listed[id] == true or table.find(GarageThemes.DEALER_ROOMS, id) ~= nil or id == "showroom" or id == "sunShowroom", `{id} is in the cycle order`)
+		t.ok(listed[id] == true or table.find(GarageThemes.DEALER_ROOMS, id) ~= nil or table.find(GarageThemes.PICTURE_ROOMS, id) ~= nil or id == "showroom" or id == "sunShowroom", `{id} is in the cycle order`)
 	end
 	t.ok(table.find(GarageThemes.DEALER_ROOMS, GarageThemes.DEALER) ~= nil, "the dealership's room is one the ROOM chip walks")
 	t.eq(GarageThemes.dealer("nonsense"), GarageThemes.DEALER, "an unknown room: the dealership's own")
+	-- The built rooms on the ROOM chip (2026-12-10, round three: no pictures).
 	for _, room in GarageThemes.DEALER_ROOMS do
+		local d = GarageThemes.themes[room]
+		local st = if d then d.studio else nil
+		t.ok(st ~= nil and d ~= nil and d.hall == nil, `{room}: a room built of parts, no pictures`)
+		if st then
+			local r = GarageThemes.room
+			t.ok(st.ceilingM > 2.8 and st.ceilingM < r.ceilingY, `{room}: a raised ceiling, under the shell's`)
+			local w = st.window
+			local len = if w.wall == "back" then r.splitX + 0.27 - r.leftX elseif w.wall == "left" then r.frontZ - r.backZ else 0
+			t.ok(len > 0, `{room}: its window is on the back or the left wall`)
+			t.ok(w.centreM - w.widthM / 2 >= 0.3 and w.centreM + w.widthM / 2 <= len - 0.3, `{room}: its window stands inside its wall`)
+			local under = st.ceilingM - (if st.beams then st.beams.headerM else 0) - 0.1
+			t.ok(w.sillM >= 0 and w.headM > w.sillM + 1 and w.headM <= under, `{room}: its window under the ceiling and its beams`)
+			t.ok(w.panes >= 1 and w.horizonM > w.sillM - 1.5 and w.horizonM < w.headM + 1.6, `{room}: panes, and the horizon on the drawn outside`)
+			local sl = st.slats
+			if sl then
+				local a, b = sl.centreM - sl.widthM / 2, sl.centreM + sl.widthM / 2
+				t.ok(a >= 0 and b <= r.splitX + 0.27 - r.leftX and sl.heightM < st.ceilingM, `{room}: its slat panel on the back wall`)
+				local clear = w.wall ~= "back" or b <= w.centreM - w.widthM / 2 or a >= w.centreM + w.widthM / 2 or sl.heightM <= w.sillM
+				t.ok(clear, `{room}: its slat panel clear of the window`)
+			end
+		end
+		local sun = if d then d.env.sun else nil
+		t.ok(sun ~= nil and sun.toM.Unit.Y > 0.9, `{room}: the sun is the ceiling's light, nearly overhead`)
+		t.ok(d ~= nil and d.env.dof == nil, `{room}: no depth of field`)
+	end
+	-- The picture rooms before them, kept unused.
+	for _, room in GarageThemes.PICTURE_ROOMS do
 		local d = GarageThemes.themes[room]
 		t.ok(d ~= nil and d.kind == "showroom", "the dealership's room is a showroom")
 		local hall = if d then d.hall else nil

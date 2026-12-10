@@ -490,8 +490,8 @@ GarageConfig.reveal = {
 -- The dealership (GarageView's "dealer" mode, UI/Screens/Dealer: the
 -- owner's picks of 2026-11-13, concepts dealer_F_turntable and
 -- dealer_J_inside). The same turntable, drag and spin as the garage, in the
--- dealership's room (GarageThemes.DEALER: a tall room after concept D
--- since 2026-12-10), with a car the player does not own.
+-- dealership's room (GarageThemes.DEALER: a room built of parts, one
+-- window and a raised ceiling, since 2026-12-10), with a car the player does not own.
 --   offset    where the car's middle sits, of the screen's width right of
 --             centre, per layout: left of centre in both, clear of the pane
 --             on the right (F's pane is wider; J's strip of cars is under

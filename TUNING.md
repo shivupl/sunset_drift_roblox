@@ -1522,7 +1522,55 @@ whatever was rolled (the card and the drop stay true).
 
 ## The dealership's room (`GarageThemes.DEALER`, 2026-12-10)
 
-### The tall rooms (the default since round two, 2026-12-10)
+### The built rooms (the default since round three, 2026-12-10)
+
+The owner, of the tall rooms' generated walls: "ok issue with the images one is
+that its too low quality... try to make everything a bit simpler make more
+variations as detailed as the last ones but maybe without image generation, you
+can have one window etc raised cieldings and stuff just make a couple vars". So
+the room is built of parts, no pictures at all (`studio`,
+`GarageInterior.buildStudio`). Three rooms on the ROOM chip (1/3 to 3/3),
+`studioLoft` the default; the six picture rooms below are off the chip
+(`GarageThemes.PICTURE_ROOMS`), kept in `themes`.
+
+- `studioLoft`: cream plaster, a 5.4 m roof of steel beams, one big window behind
+  the car (7.2 m, four panes and a transom) on a desert morning, a walnut
+  sideboard on the left wall.
+- `studioGallery`: warm grey walls, a backlit walnut slat panel behind the car
+  (5.2 x 3.2 m, 69 slats), one tall window on the left near the back corner,
+  LED lines and a warm cove in a 5 m ceiling.
+- `studioDusk`: graphite walls and warm LED lines, one wide low window behind
+  the car (9 m, six panes) at sunset, a 5.4 m roof of beams.
+
+How it is built: each wall is solid parts round its one opening, each laid
+unlit with its share of the wall's shade (a gradient, so it is sharp at any size
+and continuous across the parts). The window has a 0.3 m reveal, real frame
+bars set back in it, a faint sheen on the glass, and 1.6 m beyond it a drawn
+outside: a sky gradient down to the horizon at 1.5 m (about the eye's height),
+sand under it, a low far skyline (seeded rectangles) and a haze line. On the
+floor in front are the window's glow and its panes mirrored, fading into the
+room. The floor and the car take the light, so the car's shadow lies on the
+floor. The beams and LED strips are the picture rooms' code, shared (`roof`).
+
+| Field | What it does | Which way |
+|---|---|---|
+| `studio.ceilingM` | Loft and Dusk 5.4 m, Gallery 5.0 (the shell's is 6.05). At 5.4 the roof and its beams show to y 42 of 381 on the phone (starter car) | Lower: more roof in view |
+| `studio.walls` | The shade top, mid (`midAt` down), foot, unlit. Loft 222 / 212 / 172 warm cream, Gallery 196 / 182 / 146 warm grey, Dusk 62 / 50 / 34 graphite | |
+| `studio.window` | Which wall, its middle along it, width, sill, head, panes, transom, frame colour, reveal depth, and the drawn outside's sky, horizon, sand, skyline and floor glow colours. The spec keeps it inside its wall, 0.1 m under the beams' headers | |
+| `studio.slats` | The walnut panel on the back wall: centre, width, height, slat 5 cm with 2.5 cm gaps, three walnut tones, a dark backing, LED lines at its top and foot with their warm wash | |
+| `studio.beams` / `strips` / `cove` | As the picture rooms' `hall.beams` / `strips`; `cove` a Neon line along each wall's top | |
+| `studio.sideboard` | Walnut, 2.8 m along the left wall 0.6 m off the back corner, three doors, black legs | |
+| colours `floor` | Near black (30 to 40), lit | |
+
+Measured in Play (emulated phone, 750 x 381, starter car):
+- **Loft:** the window spans x 249 to 458, y 59 to 191, behind the car. The sideboard is at x 103 to 182, and the glow on the floor at y 195 to 223.
+- **Gallery:** the window is on the left at x 85 to 156, y 54 to 204, and the slat panel behind the car at x 271 to 424.
+- **Dusk:** the window spans x 226 to 487, y 98 to 176.
+- **All three:** no image anywhere, one room at a time, the light follows each switch (Dusk's ambient 100 / 90 / 86), no errors.
+
+Not seen.
+
+### The tall rooms (round two, 2026-12-10; off the chip)
 
 The owner, of the three GTA garages below: "yes detail and quality wise these
 look great but i liked the high roof and windows in the back from the last
@@ -1530,8 +1578,8 @@ concenpts. try to use that and those colors from before with this quality".
 So concept D's room (a high roof under dark steel beams, glass in slim
 charcoal frames, warm cream plaster, golden light, a near black polished
 floor) built as the GTA garage is, every wall a generated picture laid unlit.
-Three rooms, now first on the ROOM chip (1/6 to 3/6; the GTA garages are
-4/6 to 6/6), `hallMorning` the default (`DEALER`):
+Three rooms, first on the ROOM chip until round three (`hallMorning` was the
+default):
 
 - `hallMorning`: glass behind the car on a desert morning (palms, pale sandstone
   houses), a plaster left wall with the glass's sun on it, a walnut sideboard
