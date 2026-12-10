@@ -2173,17 +2173,25 @@ pane, of a card).
   and the + is where the picked one opens. DEALERSHIP has no Arabic yet (a
   native speaker's to give). The top row's button that opens the menu still
   says GARAGE: the owner's to rename if MY CARS should be its word too.
+  (This list, the dealership's `list` look, was removed on 2026-12-10 with
+  the showroom's other layouts: below. `Menu/Cars` has no `scope` now; the +
+  only opens the dealership, and says the dealer is unavailable if it cannot.)
 - **The dealership dressed as the other menus, with BUY, RENT and TEST
   DRIVE** (the owner, 2026-12-10: "work on the UI for the dealership - make
   sure it matches a) the cars needs etc with game context and b) the other
-  UIs for the other pages. add a buy rent and test drive option"). A fourth
-  look, `lot` (`UI/Screens/DealerLot.luau`), first on the LAYOUT chip and
-  what an unset `DealerLook` draws; `floor`, `inside` and `list` stay behind
-  it until the owner picks. The car stands on the showroom's platform as
-  before (`GarageConfig.dealer.offset.lot` -0.17, `lift.lot` 0.06: left of
-  the panel, over the strip; a guess, not seen).
+  UIs for the other pages. add a buy rent and test drive option"), drawn by
+  `UI/Screens/DealerLot.luau`. The only look since the same day (the owner:
+  "get rid of the old layouts for the dealership, keep only this new one u
+  just made and the 2 room switch button"): `floor`, `inside` (with its
+  cabin view and picture window), `list`, the LAYOUT chip, the `DealerLook`
+  attribute and `UI/Screens/Dealer.luau` are gone, and so are
+  `GarageView.setCabin` / `hasCabin` / `inCabin` and
+  `GarageConfig.dealer.cabin`. The car stands on the showroom's platform as
+  before (`GarageConfig.dealer.offset` -0.17, `lift` 0.06: left of the
+  panel, over the strip; a guess, not seen).
   - **Top:** DEALERSHIP bare in the top row beside Roblox's buttons (the
-    daily case's), the cash in the corner; LAYOUT and ROOM under the name.
+    daily case's), the cash in the corner; ROOM under the name (the two
+    showrooms, 1/2 and 2/2).
   - **Panel:** the store's dusk panel (`Panel`) at the right: the car's
     name; chips for what it is in this game, its drive (which sets its drift
     modes) and SEDAN or SUV (by its weight: the four-by-fours are 2,200 kg
@@ -2205,7 +2213,9 @@ pane, of a card).
     (Studio's PC view: panel 248 x 218 clear of the strip, BACK level with
     the strip's foot). Not seen on the phone emulator or at 724 x 354; MY
     CARS' RENTED state not opened.
-- **The dealership as a showroom** (the owner, 2026-11-13, of ten concepts,
+- **The dealership as a showroom** (history: its layouts F and J and the
+  LAYOUT chip were removed on 2026-12-10, above; the room, the platform and
+  the buying below still hold). (The owner, 2026-11-13, of ten concepts,
   with `dealer_F_turntable` and `dealer_J_inside` attached: "ok implement
   these 2 ontop of current dealership options"). The + card now opens a
   showroom where the car for sale stands in three dimensions on a turntable
@@ -2221,7 +2231,7 @@ pane, of a card).
     when you leave; driving your own car it is parked there and you are put
     back in it. `client/Dealer.luau` is the garage panel's counterpart for
     that mode (it takes the screen, holds the pick, hands the screen back);
-    `UI/Screens/Dealer.luau` draws it.
+    `UI/Screens/Dealer.luau` drew it (since 2026-12-10 `DealerLot`).
   - **FLOOR painted (2026-11-18 to 2026-12-09, removed).** The floor look
     was enhance concept dealership_A painted from one fixed eye
     (`client/DealerRoom`, `GarageView.setFixedEye`): every car framed from
@@ -2233,7 +2243,7 @@ pane, of a card).
     over a wall and the floor, and the car was lit flat; all of it is gone
     (DealerRoom, `setFixedEye`, `GarageConfig.dealer.room`). The car is
     framed by distance as in the garage.
-  - **The room since round six, 2026-12-10: `GarageThemes.DEALER` (`bayGoldenAtrium`), a showroom built of parts at sundown** (client `Garage/GarageBay.luau`): the Atrium's layout (tall glass on the left, a walnut slat wall behind the car, the lounge on the side wall) in Golden Hour's colour and light (greige plaster over dark walnut, brass, a dark polished floor, amber cove lines), with `bayGolden`, Golden Hour polished (drapes, a sunset over dunes and palms, the sun's path on the floor, brass inlaid joints, sconces, floor lamps), on the ROOM chip under LAYOUT; since round seven only `bayAtriumView` (now `DEALER`) and `bayGoldenView` (1/2, 2/2, attribute `DealerRoom`; the owner: "narrow it down to 3 adn 4"): the same two with a photograph of the desert at sundown in the glass (the owner: "really improve the backdrop in the windows big time"), Golden View on the Golden Atrium's floor and roof. The turntable is a platform: polished dark stone plate, brass rim, an amber light line at its foot, a dark stone border, the gold line on the plate (TUNING.md "The platform"). Before them (round five) the owner had picked round four's daylight showroom out of twelve rooms and asked for variations in its direction, the rest removed; then took room 3's light and colour with room 2's layout, and a polished room 3. The removed rooms' concept images stay in `assets/generated/ui/dealer_room/`. Forced while the dealership is open (`GarageInterior.force`), not one of the garage's looks. TUNING.md "The showrooms". Checked in Play in code; not yet seen.
+  - **The room since round six, 2026-12-10: `GarageThemes.DEALER` (`bayGoldenAtrium`), a showroom built of parts at sundown** (client `Garage/GarageBay.luau`): the Atrium's layout (tall glass on the left, a walnut slat wall behind the car, the lounge on the side wall) in Golden Hour's colour and light (greige plaster over dark walnut, brass, a dark polished floor, amber cove lines), with `bayGolden`, Golden Hour polished (drapes, a sunset over dunes and palms, the sun's path on the floor, brass inlaid joints, sconces, floor lamps), on the ROOM chip; since round seven only `bayAtriumView` (now `DEALER`) and `bayGoldenView` (1/2, 2/2, attribute `DealerRoom`; the owner: "narrow it down to 3 adn 4"): the same two with a photograph of the desert at sundown in the glass (the owner: "really improve the backdrop in the windows big time"), Golden View on the Golden Atrium's floor and roof. The turntable is a platform: polished dark stone plate, brass rim, an amber light line at its foot, a dark stone border, the gold line on the plate (TUNING.md "The platform"). Before them (round five) the owner had picked round four's daylight showroom out of twelve rooms and asked for variations in its direction, the rest removed; then took room 3's light and colour with room 2's layout, and a polished room 3. The removed rooms' concept images stay in `assets/generated/ui/dealer_room/`. Forced while the dealership is open (`GarageInterior.force`), not one of the garage's looks. TUNING.md "The showrooms". Checked in Play in code; not yet seen.
   - **The glass showroom (2026-11-13 to 12-09, unused since).** `GarageThemes.themes.showroom` (kind `showroom`,
     `GarageInterior.buildShowroom`), forced while the dealership is open
     whatever the player's garage look is (`GarageInterior.force`) and never
@@ -2244,10 +2254,10 @@ pane, of a card).
     real sun with more ambient. The left painting is mirrored so its sun
     stands at the picture's left edge as the concepts have it; the real sun
     is about 50 degrees further forward, which keeps the car's seen side lit.
-  - **F, `floor`.** A slanted pane on the right (it runs off the screen's
+  - **F, `floor` (removed 2026-12-10).** A slanted pane on the right (it runs off the screen's
     edge, as drawn): name, drive, price, BUY. The cars for sale in a strip
     under it. The car left of centre (`GarageConfig.dealer.offset`).
-  - **J, `inside`.** A tall pane: OUTSIDE and INSIDE, a picture window, the
+  - **J, `inside` (removed 2026-12-10).** A tall pane: OUTSIDE and INSIDE, a picture window, the
     name, the price, BUY; the strip under the car. INSIDE puts the eye at
     the driver's (`CarCockpits`, as the DRIVER camera does; through the
     view's short fade), the glass cleared, the car still turning so the
@@ -3522,9 +3532,9 @@ Input, camera, HUD, the vehicle controller, effects, car looks
   The store's pages draw through `UI/Screens/Store`.
 - **The dealership's showroom** (`Dealer`): the + card in MY CARS opens the
   garage's view as a showroom with a car you do not own on the turntable,
-  drawn by `UI/Screens/Dealer`. The LocalPlayer attribute `DealerLook` picks
-  "floor" / "inside" / "list", the last being the menu's own list. See "The
-  dealership as a showroom".
+  drawn by `UI/Screens/DealerLot` (BUY, RENT, TEST DRIVE; one look since
+  2026-12-10). The LocalPlayer attribute `DealerRoom` picks its room (the
+  ROOM chip). See "The dealership dressed as the other menus".
 - **The driving HUD** (`HudLab/`): SUNSET is the version in use (`SunsetHud`,
   `SunsetControls`, `SunsetTop`); the older versions stay switchable.
 - **The row of buttons beside Roblox's own** (`TopBar`):

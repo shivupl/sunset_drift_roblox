@@ -13,12 +13,12 @@
 -- cars or smt and instead of showing all the other cars - there should be a
 -- + button from where you can click and then browse other cars in a
 -- dealership or something"). The menu opens on MY CARS: the cars you own
--- and, last in the strip, a + card. The + opens the DEALERSHIP: the cars
--- you do not own, each with its price, BUY behind the confirm sheet as it
--- was. The title's way back goes from the dealership to MY CARS, and from
--- MY CARS out of the menu. The dealership is this same screen with the
--- other list for now: the owner asked for concepts of a window of its own
--- (assets/generated/ui/screens/dealer/), and the + is where one will open.
+-- (and rent) and, last in the strip, a + card that opens the DEALERSHIP
+-- (client Dealer, UI/Screens/DealerLot: the cars you do not own, with BUY,
+-- RENT and TEST DRIVE). The dealership was once this same screen with the
+-- other list; that list went with the dealership's other layouts on
+-- 2026-12-10 ("get rid of the old layouts for the dealership, keep only
+-- this new one").
 --
 -- A car's picture here is its painting (Make.painted: the game's own car
 -- painted in the concept's style, with its own painted shadow), on the
@@ -77,27 +77,15 @@ local FILTERS: { Types.ViewDef } = {
 	{ id = "fav", label = "", star = true },
 }
 
--- What a buy can answer (ShopService).
-local MESSAGES: { [string]: string } = {
-	cash = "Not enough cash. Nothing was charged",
-	owned = "You own this car already",
-	unavailable = "The dealer is unavailable right now. Nothing was charged",
-	busy = "One moment, then try again",
-	unknown = "That car is not for sale",
-}
-
--- Cars cost cash (monetization, 2026-11-05): a car not owned shows its
--- price; BUY opens the confirm sheet, and a car bought spawns. The starters
--- are everyone's. What is owned comes from the Cars attribute the server
--- sets; the server checks again before it spawns anything.
-function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
+-- The starters are everyone's; the rest are bought at the dealership. What
+-- is owned comes from the Cars attribute the server sets; the server checks
+-- again before it spawns anything.
+function Cars.new(shell: Page.Shell, _remotes: Folder?): Page.Page
 	local player = Players.LocalPlayer
 	local filter = "all"
 	local query = ""
 	local selected = ""
 	local favs: { [string]: boolean } = {}
-	-- Which list is up: the cars you own, or the ones for sale.
-	local scope: "mine" | "dealer" = "mine"
 
 	local function owned(id: string): boolean
 		local csv = tostring(player:GetAttribute("Cars") or "")
@@ -108,10 +96,6 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 	-- says RENTED where an owned one says OWNED.
 	local function mine(id: string): boolean
 		return owned(id) or Borrowed.rentLeft(id) ~= nil
-	end
-
-	local function priceOf(id: string): number
-		return Shop.price(Shop.carPrice(id), player:GetAttribute("PassVip") == true)
 	end
 
 	local function list(): { Car }
@@ -152,11 +136,11 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 		return filter == "all" or string.lower(c.drive) == filter
 	end
 
-	-- The cars of the list that is up: yours, or the ones for sale.
+	-- The cars on MY CARS: yours to drive.
 	local function inScope(): { Car }
 		local out: { Car } = {}
 		for _, c in list() do
-			if mine(c.id) == (scope == "mine") then
+			if mine(c.id) then
 				table.insert(out, c)
 			end
 		end
@@ -172,25 +156,14 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 		return false
 	end
 
-	-- To the other list, on a car of it; the screen is built again for its
-	-- title.
-	local function enter(to: "mine" | "dealer")
-		if to == "dealer" then
-			-- The showroom (client Dealer) is the dealership unless its look
-			-- says the list here is (DealerLook): it takes the screen and
-			-- closes the menu as it opens.
-			local go = shell.hooks.dealer
-			if go and go(nil) then
-				return
-			end
+	-- The + card: the dealership takes the screen and closes the menu as it
+	-- opens.
+	local function toDealer()
+		local go = shell.hooks.dealer
+		if not (go and go(nil)) then
+			shell.sound("error")
+			shell.toast("The dealer is unavailable right now", "error")
 		end
-		scope = to
-		filter = "all"
-		query = ""
-		local cur = shell.hooks.current()
-		local first = inScope()[1]
-		selected = if to == "mine" and cur and mine(cur) then cur elseif first then first.id else ""
-		shell.relayout()
 	end
 
 	local function toggleFav(id: string)
@@ -208,8 +181,13 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 		shell.refresh()
 	end
 
+	-- The car picked, while it is yours (a rental can run out under it:
+	-- then the first of yours).
 	local function picked(): Car?
-		return find(selected)
+		if mine(selected) then
+			return find(selected)
+		end
+		return inScope()[1]
 	end
 
 	local function drawPhoto(tile: Frame, c: Car)
@@ -255,19 +233,12 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 			if query ~= "" and #page.entries() == 0 then
 				return "No car matches that."
 			end
-			if scope == "dealer" and #inScope() == 0 then
-				return "You own every car."
-			end
 			return nil
 		end,
 		title = function()
-			return if scope == "dealer" then "cars.dealer" else "cars.mine"
+			return "cars.mine"
 		end,
 		back = function()
-			if scope == "dealer" then
-				enter("mine")
-				return true
-			end
 			return false
 		end,
 		entries = function()
@@ -292,7 +263,7 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 			end
 			-- Last on MY CARS, whatever the filter: the way to the cars for
 			-- sale (none once every car is owned).
-			if scope == "mine" and anyForSale() then
+			if anyForSale() then
 				table.insert(out, {
 					key = CarsScreen.PLUS,
 					slot = nil,
@@ -313,17 +284,6 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 				return { chosen = false, disabled = false, word = "", kind = "none", starred = false }
 			end
 			local inUse = e.key == shell.hooks.current()
-			local c = find(e.key)
-			if not mine(e.key) then
-				return {
-					chosen = e.key == selected,
-					disabled = false,
-					word = Parts.money(priceOf(e.key)),
-					kind = "price",
-					starred = favs[e.key] == true,
-				}
-			end
-			local _ = c
 			return {
 				chosen = e.key == selected,
 				disabled = false,
@@ -334,7 +294,7 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 		end,
 		tap = function(e: Types.Entry)
 			if e.key == CarsScreen.PLUS then
-				enter("dealer")
+				toDealer()
 				return
 			end
 			if e.key ~= selected then
@@ -346,9 +306,6 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 			local c = picked()
 			local busy = shell.hooks.busy()
 			local now = c ~= nil and c.id == shell.hooks.current()
-			if c and not mine(c.id) then
-				return { name = c.name, rare = false, note = c.drive, action = "buy", price = priceOf(c.id) }
-			end
 			return {
 				name = if c then c.name else "",
 				rare = false,
@@ -360,37 +317,6 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 		action = function()
 			local c = picked()
 			if not c then
-				return
-			end
-			if not mine(c.id) then
-				local r = remotes
-				local action = if r then r:FindFirstChild("ShopAction") else nil
-				if not action or not action:IsA("RemoteFunction") then
-					shell.toast(MESSAGES.unavailable, "error")
-					return
-				end
-				local id, name = c.id, c.name
-				shell.sheet({
-					title = "BUY THIS CAR",
-					name = name,
-					rare = false,
-					what = "Yours to drive, every session",
-					price = priceOf(id),
-				}, function()
-					local ok, reply = pcall(function()
-						return action:InvokeServer("buyCar", id)
-					end)
-					local status = if ok and type(reply) == "table" then reply.status else "unavailable"
-					if status == "done" then
-						shell.sound("buy")
-						shell.toast(`Bought the {name}`, "done")
-						shell.hooks.spawn(id)
-					else
-						shell.sound("error")
-						shell.toast(MESSAGES[status] or MESSAGES.unavailable, "error")
-					end
-					shell.refresh()
-				end)
 				return
 			end
 			if not shell.hooks.busy() then
@@ -499,8 +425,6 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 			-- On the car you are in; else the one picked last; else the first.
 			local look = CarsScreen.look()
 			page.blur, page.dim = look.blur, look.dim
-			-- The menu opens on MY CARS.
-			scope = "mine"
 			filter = "all"
 			local cur = shell.hooks.current()
 			if cur then
@@ -514,7 +438,7 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 	for _, name in { "Cars", "PassVip", "Cash", "Rentals" } do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			if shell.showing() == "cars" then
-				-- A car bought leaves the dealership's list for MY CARS'.
+				-- A car bought or rented joins MY CARS; a rental run out leaves.
 				if name == "Cars" or name == "Rentals" then
 					shell.fill()
 				end
@@ -522,16 +446,6 @@ function Cars.new(shell: Page.Shell, remotes: Folder?): Page.Page
 			end
 		end)
 	end
-	-- The dealership's LAYOUT chip, tapped on the list here: on to the
-	-- showroom, with the car picked.
-	player:GetAttributeChangedSignal("DealerLook"):Connect(function()
-		if shell.showing() == "cars" and scope == "dealer" and player:GetAttribute("DealerLook") ~= "list" then
-			local go = shell.hooks.dealer
-			if go and go(if selected ~= "" then selected else nil) then
-				scope = "mine"
-			end
-		end
-	end)
 	-- The screen's LAYOUT chip (or the attribute set by hand) names another
 	-- look: its backdrop, and the screen built again.
 	player:GetAttributeChangedSignal("CarsLook"):Connect(function()

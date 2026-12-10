@@ -811,12 +811,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	swapLabel.Size = UDim2.new(1, 0, 0.42, 0)
 	swapLabel.Position = UDim2.fromScale(0, 0.1)
 	swapLabel.TextXAlignment = Enum.TextXAlignment.Center
-	-- On the dealership's list the chip is the dealership's own: this list is
-	-- the last of its three looks (client Dealer, which this screen cannot
-	-- require: Dealer needs the menu), and the chip goes round to the first,
-	-- the showroom.
-	local dealerList = ctx.titleKey ~= nil and ctx.titleKey() == "cars.dealer"
-	local swapWord = Make.text(swap, "Word", if dealerList then "3/3" else `{lookAt}/{#LOOKS}`, Theme.type.title)
+	local swapWord = Make.text(swap, "Word", `{lookAt}/{#LOOKS}`, Theme.type.title)
 	swapWord.TextSize = CHIP.word
 	swapWord.Size = UDim2.new(1, 0, 0.5, 0)
 	swapWord.Position = UDim2.fromScale(0, 0.44)
@@ -825,11 +820,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		if ctx.busy() then
 			return
 		end
-		if dealerList then
-			Players.LocalPlayer:SetAttribute("DealerLook", "floor")
-		else
-			Players.LocalPlayer:SetAttribute(LOOK_ATTRIBUTE, LOOKS[lookAt % #LOOKS + 1].id)
-		end
+		Players.LocalPlayer:SetAttribute(LOOK_ATTRIBUTE, LOOKS[lookAt % #LOOKS + 1].id)
 	end)
 
 	----------------------------------------------------------------

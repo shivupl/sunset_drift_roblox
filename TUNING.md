@@ -1526,7 +1526,7 @@ whatever was rolled (the card and the drop stay true).
 
 ## The dealership's room (`GarageThemes.DEALER`, 2026-12-10)
 
-Two showrooms on the dealership's ROOM chip (under LAYOUT; the LocalPlayer
+Two showrooms on the dealership's ROOM chip (under DEALERSHIP; the LocalPlayer
 attribute `DealerRoom`), 1/2 and 2/2 (`DEALER_ROOMS`), built of parts in
 Roblox's own materials under real lights (`showBay`, type `BayRoom`, client
 `Garage/GarageBay.luau`). How they were reached, 2026-12-10:

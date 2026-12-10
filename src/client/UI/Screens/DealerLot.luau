@@ -7,8 +7,8 @@
 -- dragging it; over it, in the store's, the garage's and MY CARS' dress:
 --
 --   top     the name bare in the top row beside Roblox's buttons (the daily
---           case's), the cash in the corner (Chrome); LAYOUT and ROOM under
---           the name while the owner chooses
+--           case's), the cash in the corner (Chrome); ROOM under the name
+--           walks the dealership's two rooms
 --   panel   at the right, the store's dusk panel: the car's name; what it is
 --           in this game (its drive, which sets its drift modes, and SEDAN or
 --           SUV); its price in gold, and what is short when the cash is; at
@@ -52,7 +52,6 @@ export type Car = {
 -- seconds before it may be test driven again.
 export type Status = { rentLeft: number?, againIn: number? }
 export type Model = {
-	lookWord: string,
 	roomWord: string,
 	touch: boolean,
 	rowLeft: number?,
@@ -67,7 +66,6 @@ export type Model = {
 	testDrive: () -> (),
 	drive: () -> (),
 	back: () -> (),
-	layout: () -> (),
 	room: () -> string,
 }
 export type View = {
@@ -121,7 +119,7 @@ local M = {
 -- A card's width for its height (MY CARS'), and the gap between two
 -- cards' slanted sides.
 local CARD = { aspect = 285 / 150, gap = 6 }
--- LAYOUT and ROOM, while the owner chooses (the old screen's chips).
+-- ROOM: the dealership's two rooms, while the owner chooses.
 local CHIP = { w = 84, h = 34, label = 9, word = 15 }
 
 function DealerLot.build(gui: ScreenGui, model: Model): View
@@ -156,7 +154,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 	cash.set(model.cash(), true)
 	local bodyY = if up then 6 else m.margin + rowH + 8
 
-	-- LAYOUT and ROOM under the name.
+	-- ROOM under the name.
 	local function chip(name: string, label: string, word: string, y: number, onTap: (TextLabel) -> ()): TextButton
 		local b = Instance.new("TextButton")
 		b.Name = name
@@ -186,10 +184,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		end)
 		return b
 	end
-	chip("Layout", Loc.t("garage.layout", nil, "LAYOUT"), model.lookWord, bodyY + 8, function()
-		model.layout()
-	end)
-	chip("Room", Loc.t("dealer.room", nil, "ROOM"), model.roomWord, bodyY + 8 + CHIP.h + 6, function(w: TextLabel)
+	chip("Room", Loc.t("dealer.room", nil, "ROOM"), model.roomWord, bodyY + 8, function(w: TextLabel)
 		w.Text = model.room()
 	end)
 

@@ -487,26 +487,20 @@ GarageConfig.reveal = {
 	boxSeconds = 0.6,
 }
 
--- The dealership (GarageView's "dealer" mode, UI/Screens/Dealer: the
--- owner's picks of 2026-11-13, concepts dealer_F_turntable and
--- dealer_J_inside). The same turntable, drag and spin as the garage, in the
--- dealership's room (GarageThemes.DEALER: a daylight showroom built of
--- parts since 2026-12-10), with a car the player does not own.
+-- The dealership (GarageView's "dealer" mode, UI/Screens/DealerLot,
+-- 2026-12-10). The same turntable, drag and spin as the garage, in the
+-- dealership's room (GarageThemes.DEALER), with a car the player does not
+-- own. The panel takes the right third and the cars' strip the foot, so
+-- the car stands left of the middle and lifted over the strip.
 --   offset    where the car's middle sits, of the screen's width right of
---             centre, per layout: left of centre in both, clear of the pane
---             on the right (F's pane is wider; J's strip of cars is under
---             the car, so it sits a little higher: `lift`, of the height)
---   cabin     INSIDE: the eye at the driver's (CarCockpits), looking this far
---             down, at this field of view, the glass cleared this much (the
---             driver's view does the same: CameraRig); the car goes on
---             turning, so the showroom passes the windscreen
+--             centre
+--   lift      how far it is raised, of the screen's height
+-- The builder's guess; not yet seen. (The showroom's other layouts, floor
+-- and inside with its cabin view, were removed 2026-12-10: "get rid of the
+-- old layouts for the dealership, keep only this new one".)
 GarageConfig.dealer = {
-	-- `lot` (2026-12-10, UI/Screens/DealerLot): the panel takes the right
-	-- third and the cars' strip the foot, so the car stands left of the
-	-- middle and lifted over the strip. The builder's guess; not yet seen.
-	offset = { lot = -0.17, floor = -0.16, inside = -0.2 },
-	lift = { lot = 0.06, floor = 0.02, inside = 0.07 },
-	cabin = { pitchDeg = -3, fovDeg = 74, clearGlass = 0.6 },
+	offset = -0.17,
+	lift = 0.06,
 }
 
 return GarageConfig
