@@ -206,12 +206,9 @@ function Cars.new(shell: Page.Shell, _remotes: Folder?): Page.Page
 	local page: Page.Page
 	page = {
 		tab = { id = "cars", label = "CARS", arabic = "سيارات", icon = Parts.ICON.cars },
-		-- The world behind, by the screen's look (UI/Screens/Cars' LOOKS): the
-		-- painted road's backdrop is the dusk ground, all but solid (the
-		-- owner's phone, 2026-11-12: their own car showed through beside it);
-		-- the looks that came after (2026-11-13) show the game, dusk-tinted.
-		blur = CarsScreen.look().blur,
-		dim = CarsScreen.look().dim,
+		-- The world behind (UI/Screens/Cars' backdrop): the game, dusk-tinted.
+		blur = CarsScreen.backdrop.blur,
+		dim = CarsScreen.backdrop.dim,
 		dimColor = Theme.color.ground,
 		views = function()
 			return FILTERS
@@ -423,8 +420,6 @@ function Cars.new(shell: Page.Shell, _remotes: Folder?): Page.Page
 		paint = function() end,
 		shown = function()
 			-- On the car you are in; else the one picked last; else the first.
-			local look = CarsScreen.look()
-			page.blur, page.dim = look.blur, look.dim
 			filter = "all"
 			local cur = shell.hooks.current()
 			if cur then
@@ -446,11 +441,9 @@ function Cars.new(shell: Page.Shell, _remotes: Folder?): Page.Page
 			end
 		end)
 	end
-	-- The screen's LAYOUT chip (or the attribute set by hand) names another
-	-- look: its backdrop, and the screen built again.
+	-- The attribute set by hand ("stage": the menu before the overhaul's):
+	-- the screen built again.
 	player:GetAttributeChangedSignal("CarsLook"):Connect(function()
-		local look = CarsScreen.look()
-		page.blur, page.dim = look.blur, look.dim
 		if shell.showing() == "cars" then
 			shell.relayout()
 		end

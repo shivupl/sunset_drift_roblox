@@ -49,6 +49,18 @@ function Fade.now(): Theme.Raised
 	return Fade.LIST[Fade.at()].raised
 end
 
+-- One of the list by its id, whatever the attribute says (MY CARS'
+-- DEALERSHIP is "gold", the owner's pick of 2026-12-11); the first if there
+-- is none of that name.
+function Fade.named(id: string): Theme.Raised
+	for _, f in Fade.LIST do
+		if f.id == id then
+			return f.raised
+		end
+	end
+	return Fade.LIST[1].raised
+end
+
 function Fade.next()
 	Players.LocalPlayer:SetAttribute(Fade.ATTRIBUTE, Fade.LIST[Fade.at() % #Fade.LIST + 1].id)
 end

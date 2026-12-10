@@ -2484,11 +2484,10 @@ pane, of a card).
 
   | `CarsLook` | What it is | Dim / blur of the game |
   |---|---|---|
-  | unset, `cornerStack` | **the owner's pick, 2026-12-10** ("Layout 6 narrowed down" and the two sections after it, below): the ribbon's bar, filters and cards drawn at 88% in the middle of the foot, the star a dark raised block before CUSTOMIZE, DEALERSHIP glowing in the store's button colour a step over the filters | 0.82 / 4 |
-  | `cornerMid`, `corner`, `cornerTop` | DEALERSHIP elsewhere, 2/4 to 4/4 on the chip: the room's far side halfway down to the filters; the far corner under the cash; the middle of the room under the top row | 0.82 / 4 |
+  | (settled, 2026-12-11) | **one layout, no attribute**: see "MY CARS settled" below | 0.82 / 4 |
 
-  The rows below are history: off the chip since that pick (an attribute
-  naming one draws `corner`).
+  The rows below are history: none of them is drawn any more, and their
+  code is deleted.
 
   | `ribbon` | `low` with its bar painted as a ribbon of sunset: the owner's pick of 2026-11-20 (below), the default until 2026-12-10 | 0.82 / 4 |
   | `road` | the painted road across the whole screen (the default until 2026-11-20) | 0.05 / 16 |
@@ -2598,6 +2597,31 @@ pane, of a card).
     | `cornerTop` | `top` | the middle of the room under the top row | 284,14 |
 
   - Not tried: a tap on anything, a PC, right to left.
+
+  **MY CARS settled, 2026-12-11.** The owner, of the four places: "ok layout
+  1 color gold". `Screens/Cars.luau` now draws that one arrangement and
+  nothing else (912 lines, was 1,556): the ribbon's bar with the car, name,
+  chips, star block, CUSTOMIZE and the action; the filters over its far end;
+  DEALERSHIP a step over them; the cards along the foot; MY CARS in the top
+  row and BACK under Roblox's button.
+  - **DEALERSHIP** is fixed at the store's "gold" (`Fade.named("gold")`:
+    ffcf4d to ff8b2c, its glow ffcf4d), whatever `StoreFade` says. The
+    action stays the theme's orange.
+  - **Gone:** the LAYOUT chip and the COLOR chip on this screen; `LOOKS`,
+    `Cars.look()` (Menu/Cars reads `Cars.backdrop`) and every look's code
+    that was not picked (the painted road, the glass pane and turntable,
+    `open`, `side`, `low` without its painting, the rail looks, the + card's
+    other places, the star's other places). `CarsLook` now means one thing:
+    `"stage"` still brings back the menu before the overhaul's
+    (`Screens/CarsStage.luau`). `Make.art.carsPlate*` and `carsTurntable`
+    are unused by this screen.
+  - The store's own COLOR chip and `StoreFade` are untouched: that pick is
+    still open.
+  - Read in the phone emulator after the rewrite, the same as before it
+    (real px): bar 53,167 642 x 52; star 419,177 42 x 34; CUSTOMIZE and the
+    action 115 x 34; filters 501,132 193 x 29; DEALERSHIP 516,76 178 x 37;
+    BACK 9,8 79 x 34; a card 133 x 72. Not tried: a tap on anything, a PC,
+    right to left, several cards and scrolling.
 
   **MY CARS as a showroom, 2026-12-10.** After the three ribbon layouts
   below ("i didnt mean just vary what i had already") and four rounds of
@@ -4004,14 +4028,9 @@ choosing from, or bring an earlier one back:
 - `StorePasses`: "cards", PASSES as two cards in the store's panel, as it was
   until 2026-11-19. Unset, two leaning posters over the game, still pictures,
   nothing moving or leaving its card (see "PASSES as leaning posters").
-- `CarsLook` (the car menu): unset or "showroom", two panels (the car picked,
-  every car on cards), the owner's pick of 2026-12-10, and "showroomSoft" /
-  "showroomSmall" / "showroomWide" its other versions; "ribbon", one bar over
-  the cards painted as a ribbon of sunset with the game behind, the pick of
-  2026-11-20, and "corner" / "lineup" / "shelf" its three other arrangements;
-  "road" its painted road across the whole screen; "open" / "side" / "low"
-  the layouts over the game before it, all walked by its LAYOUT chip;
-  "stage" the menu before those.
+- `CarsLook` (the car menu): "stage" alone, the menu before the overhaul's
+  (`Screens/CarsStage.luau`). MY CARS is one settled layout since 2026-12-11;
+  every other value is ignored.
 - In Studio:
   - `StoreDayAhead`: a number, the shelf of that many days on, to see other
     kinds of drop.
