@@ -2176,56 +2176,46 @@ pane, of a card).
   (This list, the dealership's `list` look, was removed on 2026-12-10 with
   the showroom's other layouts: below. `Menu/Cars` has no `scope` now; the +
   only opens the dealership, and says the dealer is unavailable if it cannot.)
-- **The dealership in four layouts, round three's concepts A to D** (the
-  owner, 2026-12-10, of the artifact's dealership concepts: "i was looking
-  for ones more in line with this ... please do these"), on a LAYOUT chip
-  beside ROOM in the top row (LocalPlayer attribute `DealerLayout`:
-  `gallery`, `lineup`, `compare`, `garage`; unset is `garage`, D, the one
-  they pointed at with C on 2026-12-09). Drawn by `UI/Screens/DealerLot`
-  from shared parts: a card about the picked car (name, drive and body
-  chips, four stat bars, price, RENT and TEST DRIVE over BUY), a grid
-  under ALL / SEDAN / SUV, the strip, a column.
-  - **A GALLERY:** the grid two across at the left over BACK (three, the
-    concept's, left KROWN VIK FLEET's name at 7 px), the card full height at
-    the right, the car between.
-  - **B LINEUP:** the card full height at the right, the cars along the foot
-    between BACK and it (the card no longer stops over the strip: the bars
-    had no height on a phone).
-  - **C COMPARE:** the card at the left over BACK with each bar marked
-    where your car's number is (a cream line; the key reads the pick and
-    ✓ YOUR <first car of yours>), the cars in a column at the right. On a
-    phone the key stands where the chips would.
-  - **D GARAGE**, rebuilt as the concept draws it (the owner, 2026-12-10,
-    of round three's D: "implement this in game"): one panel at the right,
-    the tabs over the grid two across, a hairline, then a foot with the
-    name and the price under it at the left and BUY at the right; the stat
-    card at the left holds the bars alone (bigger rows, 22 / 32 ref px),
-    with RENT and TEST DRIVE side by side under it; the car's name and its
-    drive on a gold chip stand in the top row after DEALERSHIP, so ROOM and
-    LAYOUT move to the foot, right of BACK. The car is framed further back
-    (`GarageConfig.dealer.framing`, 1.25). Built in Play at 750x323 without
-    errors, every word fitting, in PC and touch metrics; not seen.
-  - **Dressed as the drafted concepts** (the owner, same day: "improve the
-    current one to match the asthetics of the image drafted ones more"), in
-    all four layouts: every car is a straight raised tile (`Make.raiseBox`,
-    the garage's: a dark block over its lip, a hairline, the picture, the
-    drive in the top corner, the name and the price with the coin along the
-    foot; the picked one the light block's cream with dark words; a rental
-    says RENTED in green) where MY CARS' slanted glass cards (`CarCard`)
-    stood; ALL / SEDAN / SUV picked in the sunset gradient
-    (`TabBar` `pick = Theme.raised.primary`); the drive and body chips
-    straight rounded blocks; the stat words in the titles' face.
-  - The stat bars (TOP SPEED and DRIFT since 2026-12-10, the owner: "just
-    had speed and something else maybe"; ACCEL and GRIP were dropped; 0 to
-    10, ten pieces from
-    the primary's orange to its pink) are **display numbers**
-    (`GarageConfig.dealer.stats`, guesses): every car shares the arcade
-    drive. Where a card is too short for bars a finger can read (12 ref px
-    a row), its price row goes and BUY says what is short.
-  - The car stands in the middle of the gap each layout leaves
-    (`View.offset`, worked out from the panels; `GarageConfig.dealer.offset`
-    is gone), lifted by `GarageConfig.dealer.lift[layout]`. Not seen in
-    Play; not checked at 724x354.
+- **The dealership: LINEUP alone, the rail along the whole foot** (the
+  owner, 2026-12-10: "narrow to layout 2 - have the bottom scroll go the
+  whole way area, then for the right panel, decrease the vertical height to
+  be above the horizontal scroll. also polish and format everything in the
+  UI and just make it look way nicer/better. move back button to top left
+  for this one"). Drawn by `UI/Screens/DealerLot`:
+  - **The top row:** BACK at the top left (the dealership only; every other
+    menu keeps it at the foot), DEALERSHIP, the ROOM chip; the cash in the
+    corner.
+  - **The rail:** every car for sale on a panel of its own along the whole
+    foot, margin to margin, scrolling sideways (tiles 72-88 ref px tall on a
+    phone, 100-130 on a PC, 1.75 wide for their height). As the screen opens
+    the picked car's tile is scrolled to the rail's middle (after the canvas
+    has its size: set before, it is clamped to 0). ALL / SEDAN / SUV stand on
+    the rail's top edge at its left, picked in the sunset gradient; a filter
+    scrolls the rail back to its start.
+  - **The card**, at the right from under the top row to a gap over the
+    rail: the name, the drive and body chips (and RENTED with its clock), the
+    stat bars, the price with what is short at its right, RENT and TEST
+    DRIVE over the one orange BUY at its foot. The room between the chips and
+    the buttons is shared out in three even gaps around the bars and the
+    price; the bars thin where the card is short; the hairline under the
+    chips shows only over a gap of 12 ref px or more (not on a short phone).
+  - **The tiles** (2026-12-10, "match the asthetics of the image drafted ones
+    more"): straight raised tiles (`Make.raiseBox`, the garage's: a dark
+    block over its lip, a hairline, the picture, the drive in the top corner,
+    the name and the price with the coin along the foot; the picked one the
+    light block's cream with dark words; a rental says RENTED in green).
+  - The stat bars (TOP SPEED and DRIFT; ACCEL and GRIP dropped; 0 to 10, ten
+    pieces from the primary's orange to its pink) are **display numbers**
+    (`GarageConfig.dealer.stats`, guesses): every car shares the arcade drive.
+  - The car stands in the middle of the room left of the card (`View.offset`),
+    lifted by `GarageConfig.dealer.lift` over the rail and framed by
+    `GarageConfig.dealer.framing`.
+  - Removed the same day: GALLERY, COMPARE and GARAGE (round three's A, C, D,
+    built that morning), the LAYOUT chip and the `DealerLayout` attribute,
+    COMPARE's marks on the bars, GARAGE's stat card and top-row title.
+  - Built in Play at 750x323 in touch metrics (the device emulator on):
+    no errors, every word fitting; the rail scrolls to the last car when
+    opened on it. Not seen; not checked at 724x354 or in PC metrics.
 - **The dealership dressed as the other menus, with BUY, RENT and TEST
   DRIVE** (the owner, 2026-12-10: "work on the UI for the dealership - make
   sure it matches a) the cars needs etc with game context and b) the other
@@ -3582,10 +3572,9 @@ Input, camera, HUD, the vehicle controller, effects, car looks
   The store's pages draw through `UI/Screens/Store`.
 - **The dealership's showroom** (`Dealer`): the + card in MY CARS opens the
   garage's view as a showroom with a car you do not own on the turntable,
-  drawn by `UI/Screens/DealerLot` (BUY, RENT, TEST DRIVE) in four layouts
-  (`DealerLayout`, the LAYOUT chip, 2026-12-10). The LocalPlayer attribute
-  `DealerRoom` picks its room (the ROOM chip). See "The dealership in four
-  layouts".
+  drawn by `UI/Screens/DealerLot` (BUY, RENT, TEST DRIVE), one layout
+  (LINEUP, 2026-12-10). The LocalPlayer attribute `DealerRoom` picks its
+  room (the ROOM chip). See "The dealership: LINEUP alone".
 - **The driving HUD** (`HudLab/`): SUNSET is the version in use (`SunsetHud`,
   `SunsetControls`, `SunsetTop`); the older versions stay switchable.
 - **The row of buttons beside Roblox's own** (`TopBar`):

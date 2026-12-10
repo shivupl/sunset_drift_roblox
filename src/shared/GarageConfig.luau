@@ -490,19 +490,17 @@ GarageConfig.reveal = {
 -- The dealership (GarageView's "dealer" mode, UI/Screens/DealerLot,
 -- 2026-12-10). The same turntable, drag and spin as the garage, in the
 -- dealership's room (GarageThemes.DEALER), with a car the player does not
--- own. Its four layouts (round three's concepts A to D, on the LAYOUT chip;
--- the owner, 2026-12-10: "please do these") each leave the car a gap
--- between their panels; the screen says where that gap's middle is and
--- the car is turned to stand in it. (The showroom's older layouts, floor
--- and inside with its cabin view, were removed 2026-12-10.)
---   lift      how far the car is raised, of the screen's height, by
---             layout: LINEUP's cards run along the foot, so it stands
---             higher there. The builder's guess; not yet seen.
---   framing   how much further back than the fit the camera stands, by
---             layout (GarageView.setFraming; 1 is the garage's fit). GARAGE
---             (D) leaves the car the room between a stat card and a wide
---             panel: in the concept (round three's D) the car fills about a
---             third of the width, so the eye stands further back there.
+-- own. One layout, round three's LINEUP (the owner, 2026-12-10: "narrow to
+-- layout 2"; GALLERY, COMPARE and GARAGE removed): the card at the right,
+-- the cars on a rail along the whole foot. The screen says where the room
+-- left of the card has its middle and the car is turned to stand in it.
+--   lift      how far the car is raised, of the screen's height: the rail
+--             takes the foot, so it stands higher than in the garage. Was
+--             0.06 with the strip between BACK and the card. The builder's
+--             guess; not yet seen.
+--   framing   how much further back than the fit the camera stands
+--             (GarageView.setFraming; 1 is the garage's fit). GARAGE (D),
+--             removed, stood it at 1.25.
 --   statNames the stat bars' words. Two (the owner, 2026-12-10: "leave the
 --             'stats' thing alone just had speed and something else
 --             maybe"): TOP SPEED, and DRIFT for a drift game. Were four
@@ -513,8 +511,8 @@ GarageConfig.reveal = {
 --             each car's weight and drive (RWD drifts best), for the owner
 --             to set. A car not listed shows `default`.
 GarageConfig.dealer = {
-	lift = { gallery = 0.03, lineup = 0.06, compare = 0.03, garage = 0.02 },
-	framing = { gallery = 1.15, lineup = 1, compare = 1.1, garage = 1.25 },
+	lift = 0.07,
+	framing = 1.05,
 	statNames = { "TOP SPEED", "DRIFT" },
 	default = { 6, 6 },
 	stats = {

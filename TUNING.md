@@ -1532,16 +1532,16 @@ whatever was rolled (the card and the drop stay true).
   GRIP were dropped. Display only: every car shares the arcade drive, so
   raising a number changes nothing on the road. The builder's guesses from
   weight and drive (RWD drifts best).
-- `lift[layout]`: how far the car is raised, of the screen's height. LINEUP
-  0.06 (its cards run along the foot), GARAGE 0.02, the others 0.03. Raise it
-  if the car sits low behind a panel's foot.
-- `framing[layout]`: how much further back than the fit the camera stands
-  (`GarageView.setFraming`, reset to 1 on leaving). GARAGE 1.25 (round three's
-  D draws the car about a third of the screen wide; at 1 it ran behind the
-  stat card), GALLERY 1.15, COMPARE 1.1, LINEUP 1. Raise it if the car is
-  too big for its gap, lower it if it looks lost. Not yet seen.
-- Where the car stands across the screen is no knob now: each layout puts it
-  in the middle of the gap between its panels.
+- `lift`: how far the car is raised, of the screen's height: 0.07 (one
+  layout since 2026-12-10, LINEUP, whose rail takes the whole foot; it was
+  0.06 when the strip stood between BACK and the card). Raise it if the car
+  sits low behind the rail.
+- `framing`: how much further back than the fit the camera stands
+  (`GarageView.setFraming`, reset to 1 on leaving): 1.05, so the car clears
+  the card and the rail. Raise it if the car is too big for its room, lower
+  it if it looks lost. Not yet seen. (GARAGE, removed, had 1.25.)
+- Where the car stands across the screen is no knob: the middle of the room
+  left of the card.
 
 ## The dealership's room (`GarageThemes.DEALER`, 2026-12-10)
 

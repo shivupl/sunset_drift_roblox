@@ -3,12 +3,12 @@
 -- `dealer` hook): the dealership dressed as the other menus (2026-12-10:
 -- "make sure it matches a) the cars needs etc with game context and b) the
 -- other UIs for the other pages. add a buy rent and test drive option"):
--- the store's panel on the right with BUY, RENT and TEST DRIVE, BACK bottom
--- left, the cars along the foot (UI/Screens/DealerLot). Its ROOM chip walks
--- the dealership's two rooms. The other layouts (the showroom floor F,
--- inside J with its cabin view, and the menu's list) were removed the same
--- day: "get rid of the old layouts for the dealership, keep only this new
--- one u just made and the 2 room switch button".
+-- the card on the right with BUY, RENT and TEST DRIVE, BACK at the top left,
+-- the cars on a rail along the whole foot (UI/Screens/DealerLot: round
+-- three's LINEUP, the one layout kept, 2026-12-10). Its ROOM chip walks the
+-- dealership's two rooms. The older layouts (the showroom floor F, inside J
+-- with its cabin view, the menu's list; then GALLERY, COMPARE and GARAGE)
+-- were removed.
 --
 -- RENT and TEST DRIVE (server Rentals, ShopConfig.rent / testDrive):
 -- renting is behind the confirm sheet as BUY is, a test drive is free and
@@ -120,33 +120,6 @@ local function forSale(): { LotScreen.Car }
 		end
 	end
 	return out
-end
-
--- The layout on the LAYOUT chip (LotScreen.LAYOUTS), while the owner
--- chooses between round three's concepts A to D; GARAGE (D) first, the
--- one they pointed at with C (2026-12-09: "basically something like this").
-local LAYOUT_ATTRIBUTE = "DealerLayout"
-local function layoutNow(): LotScreen.Layout
-	local v = player:GetAttribute(LAYOUT_ATTRIBUTE)
-	if v == "gallery" then
-		return "gallery"
-	elseif v == "lineup" then
-		return "lineup"
-	elseif v == "compare" then
-		return "compare"
-	end
-	return "garage"
-end
-
--- The car of yours COMPARE marks the bars with: the first in the menu's
--- order.
-local function yours(): { id: string, name: string }?
-	for _, c in SpawnMenu.cars() do
-		if owned(c.id) then
-			return { id = c.id, name = c.entry.displayName }
-		end
-	end
-	return nil
 end
 
 local function closeSheet()
@@ -412,26 +385,11 @@ local function build()
 		end
 		return roomWord()
 	end
-	local layout: LotScreen.Layout = layoutNow()
-	local function nextLayout()
-		if working or sheet then
-			return
-		end
-		local all = LotScreen.LAYOUTS
-		local at = table.find(all, layout) or 1
-		player:SetAttribute(LAYOUT_ATTRIBUTE, all[at % #all + 1])
-		GarageSounds.play("tap")
-		-- After the tap's own handler: this screen is rebuilt under it.
-		task.defer(build)
-	end
 	local lot = LotScreen.build(g, {
-		layout = layout,
 		statNames = GarageConfig.dealer.statNames,
 		stats = function(id: string): { number }
 			return GarageConfig.dealer.stats[id] or GarageConfig.dealer.default
 		end,
-		yours = yours(),
-		nextLayout = nextLayout,
 		roomWord = roomWord(),
 		touch = touch,
 		rowLeft = TopBar.rowLeft(),
@@ -452,11 +410,10 @@ local function build()
 	})
 	view = lot
 	toast = Toast.new(g, lot.scale, 8)
-	-- The car stands in the gap the layout leaves it.
+	-- The car stands in the room left of the card, over the rail.
 	GarageView.setPanelOffset(lot.offset, true)
-	GarageView.setPanelLift(GarageConfig.dealer.lift[layout] or 0)
-	-- And as far back as the layout's gap wants it.
-	GarageView.setFraming(GarageConfig.dealer.framing[layout] or 1)
+	GarageView.setPanelLift(GarageConfig.dealer.lift)
+	GarageView.setFraming(GarageConfig.dealer.framing)
 end
 
 local function onEnter(carId: string, _preview: Model)
