@@ -507,7 +507,8 @@ GarageConfig.reveal = {
 --             2026-12-10: "move the platform a bit more to the right in the
 --             room, just a bit so its more centered"; was 0). With the
 --             STACK card on a phone the car stood about 0.145 left of the
---             screen's middle; 0.04 brings it to about 0.105.
+--             screen's middle; 0.04 brought it to about 0.105, then 0.03
+--             ("move it back to the left by 1%") to about 0.115.
 --   statNames the stat bars' words. Two (the owner, 2026-12-10: "leave the
 --             'stats' thing alone just had speed and something else
 --             maybe"): TOP SPEED, and DRIFT for a drift game. Were four
@@ -520,7 +521,7 @@ GarageConfig.reveal = {
 GarageConfig.dealer = {
 	lift = 0.07,
 	framing = 1.05,
-	shift = 0.04,
+	shift = 0.03,
 	statNames = { "TOP SPEED", "DRIFT" },
 	default = { 6, 6 },
 	stats = {

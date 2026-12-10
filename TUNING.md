@@ -1541,10 +1541,11 @@ whatever was rolled (the card and the drop stay true).
   the card and the rail. Raise it if the car is too big for its room, lower
   it if it looks lost. Not yet seen. (GARAGE, removed, had 1.25.)
 - `shift`: how far right of the middle of the room left of the card the car
-  and its platform stand, of the screen's width: 0.04 (2026-12-10, the owner:
+  and its platform stand, of the screen's width: 0.03 (2026-12-10, the owner:
   "move the platform a bit more to the right in the room, just a bit so its
-  more centered"; was 0). With the STACK card on a phone the car stood about
-  0.145 of the width left of the screen's middle, now about 0.105. Raise it to
+  more centered", from 0 to 0.04; then "move it back to the left by 1%").
+  With the STACK card on a phone the car stood about 0.145 of the width left
+  of the screen's middle, now about 0.115. Raise it to
   centre the car more; past about 0.1 it starts to run behind the card.
 
 ## The dealership's room (`GarageThemes.DEALER`, 2026-12-10)
