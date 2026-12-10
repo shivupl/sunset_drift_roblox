@@ -2191,8 +2191,9 @@ pane, of a card).
     foot, margin to margin, scrolling sideways. A step taller the same day
     ("increase the height/ size of the bottom scroll menu by just a bit"):
     tiles 82-100 ref px tall on a phone (0.23 of the room's height; were
-    72-88, 0.2), 112-146 on a PC (0.19; were 100-130, 0.17), 1.75 wide for
-    their height. As the screen opens the picked car's tile is scrolled to
+    72-88, 0.2), 112-146 on a PC (0.19; were 100-130, 0.17), then a step
+    again after the lock-in (below): 88-106 at 0.245 and 118-154 at 0.2;
+    1.75 wide for their height. As the screen opens the picked car's tile is scrolled to
     the rail's middle (after the canvas has its size: set before, it is
     clamped to 0). ALL / SEDAN / SUV stand on the rail's top edge at its
     left, picked in the sunset gradient. A tab tapped takes the highlight,
@@ -2301,6 +2302,23 @@ pane, of a card).
       The card measured as in the review (panel 522,8 216x210; gaps 5, 5,
       5). No errors. Not captured; PC metrics, 724x354 and Golden View not
       checked.
+  - **After the lock-in, the same day** (the owner: "slighting increaase
+    the size of the bottom scroll menu a bit and shift the right up pannel
+    a tiny amout so that the top of it matches the heigh of the top of the
+    left side back button"):
+    - **The rail a step taller again:** `tile` 0.245 of the room's height,
+      88-106 ref px on a phone (was 0.23, 82-100), 0.2, 118-154 on a PC
+      (was 0.19, 112-146). At 750x323 the rail went from 87.8 to 92.8 px
+      tall and a tile from 127.5x72.9 to 135.8x77.9; the tabs' top from
+      200.4 to 195.5, 14 px under the platform's near edge (181).
+    - **The card's top line level with BACK's top.** Both stood at the same
+      y (10 ref px, 8.3 on screen), but the card's outline is drawn outside
+      it (`UIStroke`, Outer, `Theme.stroke.hair`) and BACK has none, so the
+      card's line stood a hairline over BACK's top. The card now starts
+      that hairline lower (`cardTop`): its frame at 9.1, its line's top at
+      8.3, BACK's top 8.3. The card is 247 ref px tall (was 254): the stat
+      tiles took the difference (39.8 to 34.0 px), the three gaps still 5.
+      Not captured; PC metrics not checked.
 - **The dealership dressed as the other menus, with BUY, RENT and TEST
   DRIVE** (the owner, 2026-12-10: "work on the UI for the dealership - make
   sure it matches a) the cars needs etc with game context and b) the other

@@ -123,7 +123,10 @@ export type View = {
 --               top row, least and most; `railPad` inside the rail. Made a
 --               step taller 2026-12-10 (the owner: "increase the height/
 --               size of the bottom scroll menu by just a bit"; were 0.2,
---               72-88 on a phone and 0.17, 100-130 on a PC)
+--               72-88 on a phone and 0.17, 100-130 on a PC), and a step
+--               again the same day ("slighting increaase the size of the
+--               bottom scroll menu a bit"; were 0.23, 82-100 and 0.19,
+--               112-146)
 --   info        the card's width as a share of the room's, least and most
 local M = {
 	phone = {
@@ -139,7 +142,7 @@ local M = {
 		statTile = { least = 36, most = 54 },
 		tab = 30,
 		tabW = 82,
-		tile = { share = 0.23, least = 82, most = 100 },
+		tile = { share = 0.245, least = 88, most = 106 },
 		railPad = 9,
 		info = { share = 0.29, least = 232, most = 360 },
 	},
@@ -156,7 +159,7 @@ local M = {
 		statTile = { least = 54, most = 80 },
 		tab = 38,
 		tabW = 112,
-		tile = { share = 0.19, least = 112, most = 146 },
+		tile = { share = 0.2, least = 118, most = 154 },
 		railPad = 12,
 		info = { share = 0.26, least = 330, most = 420 },
 	},
@@ -752,8 +755,15 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 	local cx = W - mg - iw
 	local pad = m.pad
 	local innerW = iw - 2 * pad
-	local ih = below - top
-	local card = panelAt("Panel", cx, top, iw, ih, Vector2.new(40, 0))
+	-- The card's outline is drawn outside it (Panel's hairline), so the card
+	-- starts that far under `top`: its top line is then level with BACK's
+	-- top edge, which has no outline (the owner, 2026-12-10: "shift the
+	-- right up pannel a tiny amout so that the top of it matches the heigh
+	-- of the top of the left side back button"; both stood at `top`, and the
+	-- card's line a hairline over BACK's).
+	local cardTop = top + Theme.stroke.hair
+	local ih = below - cardTop
+	local card = panelAt("Panel", cx, cardTop, iw, ih, Vector2.new(40, 0))
 	local plateH = 8 + m.carName + 4 + m.chip + 8
 	local plate = Make.frame(card, "Plate")
 	plate.Position = UDim2.fromOffset(pad, pad)
