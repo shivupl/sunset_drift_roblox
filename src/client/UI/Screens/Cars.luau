@@ -131,11 +131,11 @@ export type Look = {
 	-- Where the way to the dealership stands: the + card last in the strip
 	-- alone; that and a block in the far corner under the cash; a block on
 	-- the rail's top edge; a card that stays at the rail's far end.
-	-- Since the owner's pick of `corner`, three more on the far side: `mid`,
-	-- at the room's far side halfway between the cash and the bar; `stack`,
-	-- on the filters over the bar's far end; `above`, over the bar's far end
-	-- (over DRIVE), the filters moved to its near end.
-	dealer: "card" | "corner" | "edge" | "pin" | "mid" | "stack" | "above",
+	-- Since the owner's pick of `corner`, three more: `stack`, over the
+	-- filters at the bar's far end, a clear step above them; `mid`, at the
+	-- room's far side halfway between the cash and the filters; `top`, in
+	-- the middle of the room under the top row.
+	dealer: "card" | "corner" | "edge" | "pin" | "mid" | "stack" | "top",
 	rail: boolean, -- the cards on a panel along the foot, the filters on its edge
 	rows: number, -- the most rows of cards in sight on that panel
 	-- The bar, the filters and the cards drawn at this share of their size,
@@ -160,14 +160,23 @@ export type Look = {
 -- these differ in where DEALERSHIP stands (`dealer`) alone; the first is
 -- what an unset attribute draws.
 local LOOKS: { Look } = {
-	{ id = "corner", world = true, docked = false, low = true, ribbon = true, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "corner", rail = false, rows = 1, size = 0.88 },
-	{ id = "cornerAbove", world = true, docked = false, low = true, ribbon = true, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "above", rail = false, rows = 1, size = 0.88 },
+	-- Third round of places, the same day: "find again better places to put
+	-- the dealership button. option 3/4 but just higher could work maybe"
+	-- (3/4 was `stack`, tight on the filters; over DRIVE, `above`, is gone).
 	{ id = "cornerStack", world = true, docked = false, low = true, ribbon = true, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "stack", rail = false, rows = 1, size = 0.88 },
 	{ id = "cornerMid", world = true, docked = false, low = true, ribbon = true, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "mid", rail = false, rows = 1, size = 0.88 },
+	{ id = "corner", world = true, docked = false, low = true, ribbon = true, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "corner", rail = false, rows = 1, size = 0.88 },
+	{ id = "cornerTop", world = true, docked = false, low = true, ribbon = true, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "top", rail = false, rows = 1, size = 0.88 },
 }
 -- How far the bar, the filters and the cards stand over the screen's foot,
 -- reference pixels (the owner, 2026-12-10: "move it a tiny bit higher").
 local RAISE = 10
+-- DEALERSHIP in a place of its own. `step`: how far over the filters it
+-- stands in `stack` (it stood a gap, 8, over them: "just higher"). The glow
+-- round it (the owner, 2026-12-10: "increase the size of it a little and make
+-- like a subtle glow around it"): Make.art.glow in the button's own colour,
+-- this wide and tall for the button's, and this see-through.
+local DEALER = { step = 22, glowW = 1.4, glowH = 2.6, glow = 0.55 }
 -- The colours' chip, as the store's (its COLOR): from the room's far side
 -- to its far end in the top row, and its size.
 local COLOR = { right = 186, w = 136, h = 32, text = 16 }
@@ -367,8 +376,8 @@ local PHONE: Metrics = {
 	starMin = 40,
 	railMin = 76,
 	railMax = 110,
-	dealerW = 196,
-	dealerH = 46,
+	dealerW = 216,
+	dealerH = 50,
 }
 local PC: Metrics = {
 	margin = 28,
@@ -383,8 +392,8 @@ local PC: Metrics = {
 	starMin = 32,
 	railMin = 104,
 	railMax = 160,
-	dealerW = 228,
-	dealerH = 44,
+	dealerW = 248,
+	dealerH = 48,
 }
 -- Round a card in the strip: room for its outline.
 local CARD_INSET = 3
@@ -906,7 +915,6 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local action = Button.new(hero, {
 		text = "",
 		kind = "primary",
-		fade = true,
 		width = actionW,
 		height = actionH,
 		style = actionStyle,
@@ -967,10 +975,6 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		filterY = railTop - RAIL.tabGap - filterH - paneY
 		filtersX = (if rtl then room.X - m.margin - RAIL.tabIn - filtersW else m.margin + RAIL.tabIn) - paneX
 	end
-	if look.dealer == "above" then
-		-- At the bar's near end: its far end is DEALERSHIP's.
-		filtersX = if rtl then paneW - filtersW else 0
-	end
 	filters.root.Position = UDim2.fromOffset(filtersX, filterY)
 
 	----------------------------------------------------------------
@@ -991,6 +995,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		end
 	end
 	local dealerButton: Button.Button? = nil
+	local dealerGlow: ImageLabel? = nil
 	local cornerTaken = 0
 	if look.dealer ~= "card" and look.dealer ~= "pin" then
 		local place = look.dealer
@@ -1001,9 +1006,9 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		-- action is, and a little taller (the owner, 2026-12-10: "highlight
 		-- the dealership button make it a little bigger and orange like the
 		-- other select buttons").
-		-- On the bar (`stack`, `above`) it is drawn at the bar's size, so it
+		-- On the bar (`stack`) it is drawn at the bar's size, so it
 		-- is made that much larger: the same on the screen in every place.
-		local onBar = place == "stack" or place == "above"
+		local onBar = place == "stack"
 		local grow = if onBar then 1 / zoom else 1
 		local whole = math.floor((if own then m.dealerH else m.filterMin) * grow)
 		local h = whole - Theme.raisedLift
@@ -1030,10 +1035,11 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		elseif place == "stack" then
 			-- On the filters, its far end the bar's.
 			x = if rtl then 0 else paneW - dealerW
-			top = filterY - m.gap - whole
-		elseif place == "above" then
-			x = if rtl then 0 else paneW - dealerW
-			top = -m.gap - whole
+			top = filterY - math.floor(DEALER.step * grow) - whole
+		elseif place == "top" then
+			-- The middle of the room, under the top row.
+			x = math.floor((room.X - dealerW) / 2)
+			top = bodyY + m.gap
 		else
 			-- At the room's far side (the right in every language: BACK has
 			-- the left): under the cash, or halfway from there to the
@@ -1048,6 +1054,22 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		b.root.Position = UDim2.fromOffset(x, top + Theme.raisedLift)
 		b.root.Visible = dealerOn
 		dealerButton = b
+		if own then
+			-- The glow: behind the button, in the colour it wears.
+			local glow = Make.image(b.root.Parent :: Instance, "DealerGlow", Make.art.glow, Fade.now().top, DEALER.glow)
+			glow.AnchorPoint = Vector2.new(0.5, 0.5)
+			glow.Position = UDim2.fromOffset(x + math.floor(dealerW / 2), top + math.floor(whole / 2))
+			glow.Size = UDim2.fromOffset(math.floor(dealerW * DEALER.glowW), math.floor(whole * DEALER.glowH))
+			glow.ZIndex = 4
+			glow.Visible = dealerOn
+			local wire = Fade.changed(function()
+				glow.ImageColor3 = Fade.now().top
+			end)
+			glow.Destroying:Once(function()
+				wire:Disconnect()
+			end)
+			dealerGlow = glow
+		end
 		if place == "corner" then
 			cornerTaken = dealerW + m.gap
 		end
@@ -1090,7 +1112,9 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	end)
 
 	----------------------------------------------------------------
-	-- COLOR: the orange buttons' colour, the store's own chip (Fade), while
+	-- COLOR: DEALERSHIP's colour alone (the action keeps the theme's orange:
+	-- "have the color button only apply to the dealership button"), the
+	-- store's own chip (Fade), while
 	-- the owner chooses (2026-12-10: "add the same color option wheel for
 	-- that gradient button as in the store page"). In the top row left of
 	-- the cash, as the store's; with no top row, beside LAYOUT.
@@ -1410,6 +1434,9 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 				end
 			end
 			db.root.Visible = on
+			if dealerGlow then
+				dealerGlow.Visible = on
+			end
 		end
 	end
 
@@ -1433,7 +1460,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		-- with the title.
 		local db = dealerButton
 		if db then
-			Motion.arrive(db.root, Vector2.new(0, if look.dealer == "corner" or look.dealer == "mid" then -Theme.slide else Theme.slide))
+			Motion.arrive(db.root, Vector2.new(0, if look.dealer == "stack" then Theme.slide else -Theme.slide))
 		end
 		if railPanel then
 			Motion.arrive(railPanel, Vector2.new(0, Theme.slide))

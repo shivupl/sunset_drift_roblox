@@ -2484,8 +2484,8 @@ pane, of a card).
 
   | `CarsLook` | What it is | Dim / blur of the game |
   |---|---|---|
-  | unset, `corner` | **the owner's pick, 2026-12-10** ("Layout 6 narrowed down" below): the ribbon's bar, filters and cards drawn at 88% in the middle of the foot, the star a dark raised block before CUSTOMIZE, DEALERSHIP in the store's button colour in the far corner under the cash | 0.82 / 4 |
-  | `cornerAbove`, `cornerStack`, `cornerMid` | DEALERSHIP elsewhere on the far side, 2/4 to 4/4 on the chip: over DRIVE with the filters moved to the bar's near end; on top of the filters; at the room's far side halfway between the cash and the filters | 0.82 / 4 |
+  | unset, `cornerStack` | **the owner's pick, 2026-12-10** ("Layout 6 narrowed down" and the two sections after it, below): the ribbon's bar, filters and cards drawn at 88% in the middle of the foot, the star a dark raised block before CUSTOMIZE, DEALERSHIP glowing in the store's button colour a step over the filters | 0.82 / 4 |
+  | `cornerMid`, `corner`, `cornerTop` | DEALERSHIP elsewhere, 2/4 to 4/4 on the chip: the room's far side halfway down to the filters; the far corner under the cash; the middle of the room under the top row | 0.82 / 4 |
 
   The rows below are history: off the chip since that pick (an attribute
   naming one draws `corner`).
@@ -2567,6 +2567,37 @@ pane, of a card).
     reads, so a colour picked here shows there too.
   - Not tried: a tap on anything (BACK, COLOR, DEALERSHIP, the star), a PC,
     right to left.
+
+  **DEALERSHIP's places, third round, 2026-12-10.** The owner: "have the
+  color button only apply to the dealership button keep the drive button the
+  same colr as before. also switch drive this to drive. then find again
+  better places to put the dealership button. option 3/4 but just higher
+  could work maybe. also for all increase the size of it a little and make
+  like a subtle glow around it". This replaces the table of places above
+  (`cornerAbove` and `above` are gone).
+  - **COLOR** changes DEALERSHIP and its glow alone; the action is the
+    theme's orange again (`fade` off). Read with `StoreFade = pink`:
+    DEALERSHIP's face f8609a, the action's ffa858.
+  - **DRIVE:** the action's word for a car you own and are not in
+    (`Menu/Cars.luau`; `action.drive` in Strings.csv still says DRIVE THIS
+    for the screens that read it).
+  - **Bigger:** 216 x 50 ref px on a phone with its lift (was 196 x 46),
+    248 x 48 on a PC (was 228 x 44); 178 x 38 real px in the emulator (was
+    161 x 34).
+  - **The glow:** `Make.art.glow` behind the button in the colour it wears
+    (`Fade.now().top`), 1.4 of its width and 2.6 of its height, 0.55
+    see-through (`DEALER`); 250 x 107 real px. Still, no pulse. Its strength
+    is the builder's number, unseen.
+  - **Places** (`dealer`), real px in the emulator:
+
+    | `CarsLook` | `dealer` | Where | At |
+    |---|---|---|---|
+    | unset, `cornerStack` | `stack` | over the filters at the bar's far end, 19 px clear of them (`DEALER.step`; it stood 7 px over them) | 516,76 |
+    | `cornerMid` | `mid` | the room's far side, halfway from the top row to the filters | 560,51 |
+    | `corner` | `corner` | the far corner under the cash, LAYOUT beside it | 560,14 |
+    | `cornerTop` | `top` | the middle of the room under the top row | 284,14 |
+
+  - Not tried: a tap on anything, a PC, right to left.
 
   **MY CARS as a showroom, 2026-12-10.** After the three ribbon layouts
   below ("i didnt mean just vary what i had already") and four rounds of

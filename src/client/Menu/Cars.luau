@@ -311,7 +311,7 @@ function Cars.new(shell: Page.Shell, _remotes: Folder?): Page.Page
 				rare = false,
 				action = if c == nil then "none" elseif busy then "wait" else "drive",
 				price = 0,
-				label = if busy then "…" elseif now then "RESPAWN" else "DRIVE THIS",
+				label = if busy then "…" elseif now then "RESPAWN" else "DRIVE",
 			}
 		end,
 		action = function()
