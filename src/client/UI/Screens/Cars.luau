@@ -141,7 +141,11 @@ export type Look = {
 	rows: number, -- the most rows of cards in sight on that panel
 }
 local LOOKS: { Look } = {
+	-- The showroom and its versions (CarsShowroom.versions), all one row here.
 	{ id = "showroom", world = true, docked = false, low = false, ribbon = false, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "edge", rail = false, rows = 1 },
+	{ id = "showroomSoft", world = true, docked = false, low = false, ribbon = false, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "edge", rail = false, rows = 1 },
+	{ id = "showroomSmall", world = true, docked = false, low = false, ribbon = false, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "edge", rail = false, rows = 1 },
+	{ id = "showroomWide", world = true, docked = false, low = false, ribbon = false, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "edge", rail = false, rows = 1 },
 	{ id = "ribbon", world = true, docked = false, low = true, ribbon = true, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "card", rail = false, rows = 1 },
 	{ id = "corner", world = true, docked = false, low = true, ribbon = true, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "corner", rail = false, rows = 1 },
 	{ id = "lineup", world = true, docked = false, low = true, ribbon = true, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "edge", rail = true, rows = 1 },
@@ -1390,8 +1394,9 @@ Cars.layout = {
 			return CarsStage.layout.build(gui, ctx)
 		end
 		local look, at = lookNow()
-		if look.id == "showroom" then
+		if CarsShowroom.versions[look.id] then
 			return CarsShowroom.build(gui, ctx, {
+				version = look.id,
 				plus = Cars.PLUS,
 				at = at,
 				of = #LOOKS,

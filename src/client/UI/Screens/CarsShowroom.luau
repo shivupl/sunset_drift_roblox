@@ -31,6 +31,7 @@ local Make = require(UI:WaitForChild("Make"))
 local Motion = require(UI:WaitForChild("Motion"))
 local Loc = require(UI:WaitForChild("Loc"))
 local Chrome = require(UI:WaitForChild("Chrome"))
+local Store = require(script.Parent:WaitForChild("Store"))
 local Components = UI:WaitForChild("Components")
 local Button = require(Components:WaitForChild("Button"))
 local CarCard = require(Components:WaitForChild("CarCard"))
@@ -53,7 +54,62 @@ export type Opts = {
 	of: number,
 	next: () -> (),
 	beyond: { number },
+	-- Which of the versions below (a `CarsLook` id); nil: the first.
+	version: string?,
 }
+
+-- The versions the owner is choosing between, each a `CarsLook` id. Of the
+-- first build (full size, the strip's slanted cards; `showroomWide` now),
+-- 2026-12-10: "looks not bad just a) reduce the size, b make the shapes
+-- different", and of four drawings that leaned and cut the panels: "no not
+-- leaning your doing too much just have it be like the same shape and all as
+-- the concept green one just a bit softer with the raised buttons etc". So
+-- the picture's shapes: straight rounded panels, and upright rounded cards
+-- with the name in the top corner, the star in the other and the drive word
+-- on a pill in the foot corner; this game's colours and raised buttons.
+--   place   "settings" (the owner, of the first three, 2026-12-10: "size
+--           wise make it like settings kind of not too big not too small but
+--           proportionate. back button elsewhere (top left or bottom)"): on
+--           a phone the panels stand where Settings' do, from the store's
+--           tabs' top to its page's foot, in the middle of the room, clear
+--           of BACK, which is the light raised block at the bottom left as
+--           on Settings and the store (Chrome.back); the screen's name is in
+--           the top row where BACK was. "row": BACK in the top row, the
+--           panels `size` of the room under it.
+--   size    the two panels' share of the room under the top row, on a phone
+--           (a PC keeps the whole room, as the store does); where the place
+--           is "settings", only where there is no store page to stand by
+--   zoom    how much of that is everything drawn smaller (the rest is less
+--           room): 1 keeps every word and button its size
+--   cards   "plain", the picture's upright card; "slant", the strip's
+--   cols    cards across on a phone
+--   aspect  a card's width for its height
+--   panel, card, box  corner radii: the panels, a card, the car's box
+--   dusk    a plain card's top washed with the sunset's rose
+--   glass   the panels see-through, the road showing in them
+export type Version = {
+	place: "settings" | "row",
+	size: number,
+	zoom: number,
+	cards: "plain" | "slant",
+	cols: number,
+	aspect: number,
+	panel: number,
+	card: number,
+	box: number,
+	dusk: boolean,
+	glass: boolean,
+}
+CarsShowroom.versions = {
+	-- The picture's shapes as they are.
+	showroom = { place = "settings", size = 0.86, zoom = 0.92, cards = "plain", cols = 2, aspect = 2.2, panel = 14, card = 10, box = 10, dusk = false, glass = false },
+	-- Softer: rounder corners, see-through panels, the cards' tops in dusk.
+	showroomSoft = { place = "settings", size = 0.86, zoom = 0.92, cards = "plain", cols = 2, aspect = 2.2, panel = 22, card = 16, box = 16, dusk = true, glass = true },
+	-- Everything drawn a step smaller, three cards across.
+	showroomSmall = { place = "settings", size = 0.76, zoom = 0.86, cards = "plain", cols = 3, aspect = 1.9, panel = 18, card = 12, box = 12, dusk = false, glass = false },
+	-- The first build.
+	showroomWide = { place = "row", size = 1, zoom = 1, cards = "slant", cols = 2, aspect = 2, panel = 14, card = 10, box = 10, dusk = false, glass = false },
+} :: { [string]: Version }
 
 -- The arrangement. The builder's numbers, read off the picture; not yet seen
 -- by the owner.
@@ -65,9 +121,6 @@ export type Opts = {
 --   carAspect               a painted car's width for its height, at most:
 --                           the car is narrowed until its roof is in the box
 --   customW                 CUSTOMIZE's width, of the box's
---   aspect                  a card's width for its height (at 1.8 two rows
---                           filled a phone's grid to its foot, 6 px of the
---                           third in sight; at 2 a fifth of it shows)
 --   word                    a small raised button's words, of its height
 --                           (at 0.44 DEALERSHIP stood 12 px high on a phone)
 --   gap, rowGap             between two cards' slanted sides, and two rows
@@ -79,7 +132,6 @@ local S = {
 	carW = 0.9,
 	carAspect = 1.75,
 	customW = 0.5,
-	aspect = 2,
 	word = 0.52,
 	gap = 8,
 	rowGap = 8,
@@ -89,6 +141,12 @@ local BAND = 0.5
 local SCENE_FADE = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 -- The LAYOUT chip, at the far end of the filters' row.
 local CHIP = { w = 48, label = 9, word = 15 }
+-- The screen's name in the top row (Settings': 24 px, its Arabic 0.72 of
+-- that and 1.2 for the script), and the least gap between BACK's right edge
+-- and the panels (Settings').
+local HEAD = { name = 24, arabic = 0.72 * 1.2 }
+local BACK_CLEAR = 14
+local FILTER_NARROW = 48
 -- Round a card in the grid: room for its outline.
 local CARD_INSET = 3
 
@@ -147,8 +205,165 @@ local PC: Metrics = {
 	dealerW = 210,
 }
 
+-- The picture's card: an upright rounded block, the name in its top near
+-- corner, a starred car's star in the far one, the car in the middle, its
+-- drive word on a pill in the far foot corner, and in the near one IN USE
+-- with its tick for the car you are in, or a price. The picked one stands in
+-- a gold outline. CarCard's interface, so the grid treats both alike.
+-- Shares of the card's height.
+-- The car stands a little to the far side (`photoX`, of the width), clear of
+-- IN USE in the near foot corner (centred, its bumper stood under the words).
+local P = { pad = 0.09, name = 0.2, photoX = 0.57, photoY = 0.56, photoH = 0.62, photoW = 0.56, pill = 0.21, word = 0.16, lift = 0.1 }
+local ROSE = Color3.fromRGB(128, 52, 86)
+local function plainCard(parent: Instance?, w: number, h: number, e: Types.Entry, rtl: boolean, v: Version): CarCard.Card
+	local function px(share: number): number
+		return math.floor(h * share + 0.5)
+	end
+	local pad = math.max(6, px(P.pad))
+	local root = Make.frame(parent, "CarCard")
+	root.Size = UDim2.fromOffset(w, h)
+	local scale = Make.scale(root)
+	local back = Make.frame(root, "Back", Color3.new(1, 1, 1), 0)
+	back.Size = UDim2.fromScale(1, 1)
+	Make.corner(back, v.card)
+	local wash = Instance.new("UIGradient")
+	wash.Rotation = 90
+	wash.Parent = back
+	local edge = Make.stroke(back, Theme.color.line, Theme.stroke.hair, 0.2)
+
+	if e.image then
+		local photo = Make.image(root, "Photo", e.image)
+		photo.ScaleType = Enum.ScaleType.Fit
+		photo.AnchorPoint = Vector2.new(0.5, 0.5)
+		photo.Position = UDim2.fromOffset(math.floor(w * (if rtl then 1 - P.photoX else P.photoX)), px(P.photoY))
+		photo.Size = UDim2.fromOffset(math.floor(w * P.photoW), px(P.photoH))
+		photo.ZIndex = 2
+	end
+
+	local nameS = math.max(12, px(P.name))
+	local starS = nameS + 2
+	local nameW = w - 2 * pad - starS - 4
+	local name = Make.text(root, "Name", string.upper(e.name), Theme.type.title)
+	name.Position = UDim2.fromOffset(if rtl then w - pad - nameW else pad, pad - 1)
+	name.Size = UDim2.fromOffset(nameW, nameS + 2)
+	name.TextXAlignment = if rtl then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
+	name.TextScaled = true
+	name.ZIndex = 3
+	local cap = Instance.new("UITextSizeConstraint")
+	cap.MaxTextSize = nameS
+	cap.MinTextSize = 9
+	cap.Parent = name
+
+	local star = Make.text(root, "Star", "★", Theme.type.title, Theme.color.gold)
+	star.AnchorPoint = Vector2.new(if rtl then 0 else 1, 0)
+	star.Position = UDim2.fromOffset(if rtl then pad else w - pad, pad - 1)
+	star.Size = UDim2.fromOffset(starS, starS)
+	star.TextSize = nameS
+	star.TextXAlignment = Enum.TextXAlignment.Center
+	star.TextTruncate = Enum.TextTruncate.None
+	star.ZIndex = 3
+
+	-- The drive word's pill.
+	local pillH = math.max(14, px(P.pill))
+	if e.chip and e.chip ~= "" then
+		local pill = Make.frame(root, "Drive", Theme.color.ground, 0.15)
+		pill.AnchorPoint = Vector2.new(if rtl then 0 else 1, 1)
+		pill.Position = UDim2.fromOffset(if rtl then pad else w - pad, h - pad)
+		pill.AutomaticSize = Enum.AutomaticSize.X
+		pill.Size = UDim2.fromOffset(0, pillH)
+		pill.ZIndex = 3
+		Make.corner(pill, Theme.radius.pill)
+		Make.stroke(pill, Theme.color.text, Theme.stroke.hair, 0.35)
+		local side = math.floor(pillH * 0.45)
+		Make.pad(pill, 0, side, 0, side)
+		local t = Make.text(pill, "Text", e.chip, Theme.type.label)
+		t.TextSize = math.floor(pillH * 0.6)
+		t.AutomaticSize = Enum.AutomaticSize.X
+		t.Size = UDim2.fromOffset(0, pillH)
+		t.TextTruncate = Enum.TextTruncate.None
+	end
+
+	-- The near foot corner: IN USE and its tick, or a price and the coin.
+	local wordS = math.max(10, px(P.word))
+	local mark = Make.frame(root, "Mark")
+	mark.AnchorPoint = Vector2.new(if rtl then 1 else 0, 1)
+	mark.Position = UDim2.fromOffset(if rtl then w - pad else pad, h - pad)
+	mark.AutomaticSize = Enum.AutomaticSize.X
+	mark.Size = UDim2.fromOffset(0, pillH)
+	mark.ZIndex = 3
+	Make.list(mark, false, 4, rtl).VerticalAlignment = Enum.VerticalAlignment.Center
+	local disc = Make.frame(mark, "Tick", Theme.color.owned, 0)
+	disc.LayoutOrder = 1
+	disc.Size = UDim2.fromOffset(wordS + 2, wordS + 2)
+	Make.corner(disc, Theme.radius.pill)
+	local tick = Make.text(disc, "Mark", "✓", Theme.type.title, Theme.color.ink)
+	tick.TextSize = math.floor(wordS * 0.8)
+	tick.Size = UDim2.fromScale(1, 1)
+	tick.TextXAlignment = Enum.TextXAlignment.Center
+	tick.TextTruncate = Enum.TextTruncate.None
+	local coin = Make.image(mark, "Coin", Make.art.coin)
+	coin.LayoutOrder = 1
+	coin.Size = UDim2.fromOffset(wordS, wordS)
+	local word = Make.text(mark, "Word", "", Theme.type.label)
+	word.LayoutOrder = 2
+	word.TextSize = wordS
+	word.AutomaticSize = Enum.AutomaticSize.X
+	word.Size = UDim2.fromOffset(0, pillH)
+	word.TextTruncate = Enum.TextTruncate.None
+
+	local focused = false
+	local last: CarCard.State? = nil
+	local function paint()
+		local st = last
+		if not st then
+			return
+		end
+		local ground = if st.picked then Theme.color.block:Lerp(Theme.color.text, P.lift) else Theme.color.block
+		wash.Color = if v.dusk
+			then ColorSequence.new({
+				ColorSequenceKeypoint.new(0, ROSE:Lerp(ground, 0.3)),
+				ColorSequenceKeypoint.new(0.62, ground),
+				ColorSequenceKeypoint.new(1, ground),
+			})
+			else ColorSequence.new(ground:Lerp(Theme.color.text, 0.05), ground)
+		edge.Color = if focused then Theme.color.text elseif st.picked then Theme.color.gold else Theme.color.line
+		edge.Thickness = if st.picked or focused then Theme.stroke.picked else Theme.stroke.hair
+		edge.Transparency = if st.picked or focused then 0 else 0.2
+		star.Visible = st.starred == true
+		local use, priced = st.wordKind == "use", st.wordKind == "price"
+		mark.Visible = use or priced
+		disc.Visible = use
+		coin.Visible = priced
+		word.Text = if use or priced then st.word else ""
+		word.TextColor3 = if priced then Theme.color.gold else Theme.color.owned
+	end
+
+	return {
+		root = root,
+		set = function(st: CarCard.State)
+			last = st
+			paint()
+		end,
+		press = function(down: boolean)
+			Motion.press(scale, down)
+		end,
+		pop = function()
+			if Motion.calm() then
+				return
+			end
+			scale.Scale = Theme.pressScale
+			Motion.play(scale, Theme.motion.pop, { Scale = 1 })
+		end,
+		focus = function(on: boolean)
+			focused = on
+			paint()
+		end,
+	}
+end
+
 function CarsShowroom.build(gui: ScreenGui, ctx: Types.Ctx, opts: Opts): Types.View
 	local touch = ctx.touch
+	local v: Version = CarsShowroom.versions[opts.version or ""] or CarsShowroom.versions.showroom
 	local m = if touch then PHONE else PC
 	local s, room = Theme.fit(touch, ctx.screen)
 	local rtl = Loc.rtl()
@@ -181,20 +396,55 @@ function CarsShowroom.build(gui: ScreenGui, ctx: Types.Ctx, opts: Opts): Types.V
 		-- No top bar over this gui: a row of the screen's own.
 		bodyY = m.top + rowH + m.gap
 	end
-	local title = Chrome.title(ui, {
-		key = (if ctx.titleKey then ctx.titleKey() else nil) or "cars.title",
-		height = rowH,
-		rtl = rtl and not onRow,
-		onBack = function()
-			if ctx.busy() then
-				return
-			end
-			if ctx.back and ctx.back() then
-				return
-			end
-			ctx.act.leave()
-		end,
-	})
+	-- Placed as Settings is: beside the store's lines, where a phone has them.
+	local storeTop: number? = nil
+	local storeFoot: number? = nil
+	local backH: number? = nil
+	if v.place == "settings" and touch and onRow then
+		local at = Store.place(gui, ctx, s, room)
+		if at.joined then
+			storeTop = math.floor(Store.tabsTop(at) + 0.5)
+			storeFoot, backH = Store.backLine(at)
+		end
+	end
+	local function leave()
+		if ctx.busy() then
+			return
+		end
+		if ctx.back and ctx.back() then
+			return
+		end
+		ctx.act.leave()
+	end
+	local titleKey = (if ctx.titleKey then ctx.titleKey() else nil) or "cars.title"
+	local title: GuiObject
+	if storeFoot then
+		-- The screen's name in the top row, as Settings has its own; BACK at
+		-- the bottom left, its foot level with the panels'.
+		local head = Make.frame(ui, "Head")
+		head.AutomaticSize = Enum.AutomaticSize.X
+		head.Size = UDim2.fromOffset(0, rowH)
+		Make.list(head, false, 12)
+		local en, ar = Loc.both(titleKey)
+		for i, word in { en, ar } do
+			local t = Make.text(head, if i == 1 then "English" else "Arabic", word, Theme.type.title)
+			t.TextSize = if i == 1 then HEAD.name else math.floor(HEAD.name * HEAD.arabic)
+			t.AutomaticSize = Enum.AutomaticSize.X
+			t.Size = UDim2.fromOffset(0, rowH)
+			t.TextTruncate = Enum.TextTruncate.None
+			t.TextStrokeTransparency = 0.6
+			t.LayoutOrder = i
+		end
+		title = head
+		Chrome.back(ui, "cars.title", touch, false, room, storeFoot, leave, backH)
+	else
+		title = Chrome.title(ui, {
+			key = titleKey,
+			height = rowH,
+			rtl = rtl and not onRow,
+			onBack = leave,
+		})
+	end
 	local titleRight = rtl and not onRow
 	title.AnchorPoint = Vector2.new(if titleRight then 1 else 0, 0.5)
 	title.Position = UDim2.fromOffset(if titleRight then room.X - titleX else titleX, middle)
@@ -216,19 +466,39 @@ function CarsShowroom.build(gui: ScreenGui, ctx: Types.Ctx, opts: Opts): Types.V
 	----------------------------------------------------------------
 	-- The two panels.
 	----------------------------------------------------------------
-	local bodyH = room.Y - bodyY - m.foot
-	local usable = room.X - 2 * m.margin
+	-- On a phone they take `size` of the room under the top row, in its
+	-- middle, drawn `zoom` smaller.
+	local size = if touch then v.size else 1
+	local zoom = if touch then v.zoom else 1
+	local availW = room.X - 2 * m.margin
+	local availH = room.Y - bodyY - m.foot
+	local usable = math.floor(availW * size / zoom)
+	local bodyH = math.floor(availH * size / zoom)
+	local midX, midY = m.margin + math.floor(availW / 2), bodyY + math.floor(availH / 2)
+	if storeTop and storeFoot then
+		-- Settings' place: between the store's lines, about the room's middle,
+		-- its near edge BACK_CLEAR past BACK.
+		local wide = 2 * (room.X / 2 - Chrome.backRight(touch) - BACK_CLEAR)
+		usable = math.floor(math.min(availW, wide) / zoom)
+		bodyH = math.floor((storeFoot - storeTop) / zoom + 0.5)
+		midX, midY = math.floor(room.X / 2), math.floor((storeTop + storeFoot) / 2 + 0.5)
+	end
+	local body = Make.frame(ui, "Body")
+	body.AnchorPoint = Vector2.new(0.5, 0.5)
+	body.Position = UDim2.fromOffset(midX, midY)
+	body.Size = UDim2.fromOffset(usable, bodyH)
+	Make.scale(body).Scale = zoom
 	local leftW = math.clamp(math.floor(usable * S.left), S.leftMin, S.leftMax)
 	local rightW = usable - leftW - m.gap
-	local leftX = if rtl then room.X - m.margin - leftW else m.margin
-	local rightX = if rtl then m.margin else m.margin + leftW + m.gap
+	local leftX = if rtl then usable - leftW else 0
+	local rightX = if rtl then 0 else leftW + m.gap
 	local pad = m.pad
 
-	local picked = Panel.new(ui, "Picked")
-	picked.Position = UDim2.fromOffset(leftX, bodyY)
+	local picked = Panel.new(body, "Picked", { radius = v.panel, glass = v.glass })
+	picked.Position = UDim2.fromOffset(leftX, 0)
 	picked.Size = UDim2.fromOffset(leftW, bodyH)
-	local lot = Panel.new(ui, "Lot")
-	lot.Position = UDim2.fromOffset(rightX, bodyY)
+	local lot = Panel.new(body, "Lot", { radius = v.panel, glass = v.glass })
+	lot.Position = UDim2.fromOffset(rightX, 0)
 	lot.Size = UDim2.fromOffset(rightW, bodyH)
 
 	----------------------------------------------------------------
@@ -267,7 +537,7 @@ function CarsShowroom.build(gui: ScreenGui, ctx: Types.Ctx, opts: Opts): Types.V
 	local starBox = Make.frame(picked, "Star", Theme.color.block, 0)
 	starBox.Position = UDim2.fromOffset(if rtl then pad else leftW - pad - headH, pad)
 	starBox.Size = UDim2.fromOffset(headH, headH)
-	Make.corner(starBox, Theme.radius.md)
+	Make.corner(starBox, v.box)
 	Make.stroke(starBox, Theme.color.line, Theme.stroke.hair, 0.2)
 	local star = Instance.new("TextButton")
 	star.Name = "Tap"
@@ -338,7 +608,7 @@ function CarsShowroom.build(gui: ScreenGui, ctx: Types.Ctx, opts: Opts): Types.V
 	box.Size = UDim2.fromOffset(boxW, boxH)
 	-- A car coming in rolls from the box's side, not over the panel.
 	box.ClipsDescendants = true
-	Make.corner(box, Theme.radius.md)
+	Make.corner(box, v.box)
 	Make.stroke(box, Theme.color.line, Theme.stroke.hair, 0.2)
 
 	-- The car's room: as wide as a car stands, its foot the line the lowest
@@ -391,7 +661,9 @@ function CarsShowroom.build(gui: ScreenGui, ctx: Types.Ctx, opts: Opts): Types.V
 		vertical = false,
 		slant = true,
 		round = true,
-		width = m.filterW,
+		-- Narrower beside BACK's room, so DEALERSHIP keeps its words (at 58
+		-- it had 73 px of a phone's 750 while the LAYOUT chip stands by it).
+		width = if storeFoot then FILTER_NARROW else m.filterW,
 		height = filterH,
 		gap = -(Make.lean(filterH) - 3),
 		style = { font = Theme.type.label.font, size = math.floor(filterH * 0.46) },
@@ -488,13 +760,14 @@ function CarsShowroom.build(gui: ScreenGui, ctx: Types.Ctx, opts: Opts): Types.V
 	local gridY = pad + filterH + m.gap
 	local gridW = rightW - 2 * pad
 	local gridH = bodyH - gridY - pad
-	local cols = m.cols
+	local plain = v.cards == "plain"
+	local cols = if touch then v.cols else m.cols
 	local span = gridW - 2 * CARD_INSET
-	local cardH = math.floor(span / cols / S.aspect)
+	local cardH = math.floor(span / cols / v.aspect)
 	local cardLean = Make.lean(cardH)
 	-- Slanted sides nest: each card starts under the last one's lean. Widened
 	-- until the row fills the grid.
-	local cardGap = S.gap - cardLean
+	local cardGap = if plain then S.gap else S.gap - cardLean
 	local cardW = math.floor((span - (cols - 1) * cardGap) / cols)
 
 	local grid = Instance.new("ScrollingFrame")
@@ -562,15 +835,17 @@ function CarsShowroom.build(gui: ScreenGui, ctx: Types.Ctx, opts: Opts): Types.V
 			if (n - 1) % cols == 0 then
 				row = newRow(math.ceil(n / cols))
 			end
-			local card = CarCard.new(row, {
-				width = cardW,
-				height = cardH,
-				name = e.name,
-				image = e.image,
-				rtl = rtl,
-				dusk = true,
-				round = true,
-			})
+			local card = if plain
+				then plainCard(row, cardW, cardH, e, rtl, v)
+				else CarCard.new(row, {
+					width = cardW,
+					height = cardH,
+					name = e.name,
+					image = e.image,
+					rtl = rtl,
+					dusk = true,
+					round = true,
+				})
 			card.root.Name = "Item_" .. e.key
 			card.root.LayoutOrder = i
 			local item: Shown = { entry = e, card = card }
@@ -587,7 +862,7 @@ function CarsShowroom.build(gui: ScreenGui, ctx: Types.Ctx, opts: Opts): Types.V
 		local c = item.card.root
 		local y = c.AbsolutePosition.Y - grid.AbsolutePosition.Y + grid.CanvasPosition.Y
 		local h = c.AbsoluteSize.Y
-		local inset = CARD_INSET * s
+		local inset = CARD_INSET * s * zoom
 		local pos = grid.CanvasPosition.Y
 		local to: number? = nil
 		if y - inset < pos then

@@ -2485,6 +2485,7 @@ pane, of a card).
   | `CarsLook` | What it is | Dim / blur of the game |
   |---|---|---|
   | unset, `showroom` | two panels: the car picked on the near one, every car on cards on the far one. The owner's pick of 2026-12-10 (see "MY CARS as a showroom" below); drawn by `Screens/CarsShowroom.luau` | 0.82 / 4 |
+  | `showroomSoft`, `showroomSmall`, `showroomWide` | the showroom's other versions (`CarsShowroom.versions`, "The showroom's versions" below): rounder with see-through panels and dusk on the cards; drawn a step smaller with three cards across; the first build | 0.82 / 4 |
   | `ribbon` | `low` with its bar painted as a ribbon of sunset: the owner's pick of 2026-11-20 (below), the default until 2026-12-10 | 0.82 / 4 |
   | `road` | the painted road across the whole screen (the default until 2026-11-20) | 0.05 / 16 |
   | `open` | the same layout, no painting | 0.78 / 5 |
@@ -2515,6 +2516,46 @@ pane, of a card).
     filters 48 x 33 each; DEALERSHIP 142 x 29; a card 230 wide. Seen with one
     car only (Studio's new profile): the grid's rows and its scrolling are
     not yet tried with more, and nothing has been seen on a PC.
+
+  **The showroom's versions, 2026-12-10.** Of that first build the owner
+  said "looks not bad just a) reduce the size, b make the shapes different";
+  of four drawings that leaned and cut the panels, "no not leaning your doing
+  too much just have it be like the same shape and all as the concept green
+  one just a bit softer with the raised buttons etc - implement some versions
+  in game"; and of those, "size wise make it like settings kind of not too
+  big not too small but proportionate. back button elsewhere (top left or
+  bottom)". So `CarsShowroom.versions`, each a `CarsLook` id, first to fourth
+  on the LAYOUT chip (`1/12` to `4/12`; the ribbon's eight follow):
+
+  | `CarsLook` | What differs |
+  |---|---|
+  | unset, `showroom` | the picture's shapes: panel corners 14, card and box 10, plain dark cards, two across |
+  | `showroomSoft` | rounder (22, 16, 16), the panels see-through (`Panel` glass), the cards' tops washed with the sunset's rose |
+  | `showroomSmall` | everything drawn a step smaller (zoom 0.86 against 0.92), three cards across, corners 18 and 12 |
+  | `showroomWide` | the first build: the whole room, the strip's slanted `CarCard`s, BACK in the top row |
+
+  - **The card** in the first three is the picture's (`plainCard` in
+    `CarsShowroom`, CarCard's interface): an upright rounded block, the name
+    in its top near corner, a starred car's star in the far one, the car in
+    the middle a little to the far side, the drive word on an outlined pill
+    in the far foot corner, IN USE with its tick (or a price with the coin)
+    in the near one. The picked card stands in a 2 px gold outline.
+  - **Placed as Settings is** on a phone (`place = "settings"`): the panels
+    run from the store's tabs' top to its page's foot (`Store.place`,
+    `Store.tabsTop`, `Store.backLine`), about the room's middle, their near
+    edge 14 px past BACK; BACK is `Chrome.back`, the light raised block at the
+    bottom left, on the same spot as on the store and Settings; the screen's
+    name (MY CARS and its Arabic, 24 px) is in the top row where BACK was.
+    A PC, and a phone with no top bar, keep the whole room and BACK in the
+    top row. The filters are 48 wide there (58 elsewhere), so DEALERSHIP
+    keeps its words while the LAYOUT chip stands beside it.
+  - Read in the phone emulator (750 x 381, real px), `showroom`: panels 205
+    and 336 wide, 262 tall, from x 100 to 648 (BACK ends at 88); the car's
+    box 190 x 163, the action 190 x 38, CUSTOMIZE 95 x 27, a filter 30 tall,
+    a card 154 x 71. `showroomSmall`: panels 196 and 345, a card 104 x 56,
+    the action 182 x 35. With the filters at 58 DEALERSHIP was 73 px wide
+    and its words touched its sides; at 48 it has about 111, not read again
+    in the game. One car owned: rows and scrolling still untried.
 
   **Three more on the ribbon, 2026-12-10** (the owner: "i like layout 1/5 the
   most but im not sure the overall layout is right. i want the users cars to
@@ -3857,7 +3898,8 @@ choosing from, or bring an earlier one back:
   until 2026-11-19. Unset, two leaning posters over the game, still pictures,
   nothing moving or leaving its card (see "PASSES as leaning posters").
 - `CarsLook` (the car menu): unset or "showroom", two panels (the car picked,
-  every car on cards), the owner's pick of 2026-12-10; "ribbon", one bar over
+  every car on cards), the owner's pick of 2026-12-10, and "showroomSoft" /
+  "showroomSmall" / "showroomWide" its other versions; "ribbon", one bar over
   the cards painted as a ribbon of sunset with the game behind, the pick of
   2026-11-20, and "corner" / "lineup" / "shelf" its three other arrangements;
   "road" its painted road across the whole screen; "open" / "side" / "low"
