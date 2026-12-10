@@ -1524,9 +1524,21 @@ In Studio, on the LocalPlayer: `CaseRate` is the clock's speed (0 holds the fram
 `CaseSeek` jumps the clock to that second, `CaseTier` plays the show as that tier
 whatever was rolled (the card and the drop stay true).
 
+## The dealership's stat bars and car lift (`GarageConfig.dealer`, 2026-12-10)
+
+- `stats[carId]`: TOP SPEED, ACCEL, GRIP, DRIFT, 0 to 10 (`statNames`); a
+  car not listed shows `default` (6, 6, 6, 6). Display only: every car shares
+  the arcade drive, so raising a number changes nothing on the road. The
+  builder's guesses from weight and drive (RWD drifts best, AWD grips best).
+- `lift[layout]`: how far the car is raised, of the screen's height. LINEUP
+  0.06 (its cards run along the foot), the others 0.03. Raise it if the car
+  sits low behind a panel's foot.
+- Where the car stands across the screen is no knob now: each layout puts it
+  in the middle of the gap between its panels.
+
 ## The dealership's room (`GarageThemes.DEALER`, 2026-12-10)
 
-Two showrooms on the dealership's ROOM chip (under DEALERSHIP; the LocalPlayer
+Two showrooms on the dealership's ROOM chip (beside DEALERSHIP; the LocalPlayer
 attribute `DealerRoom`), 1/2 and 2/2 (`DEALER_ROOMS`), built of parts in
 Roblox's own materials under real lights (`showBay`, type `BayRoom`, client
 `Garage/GarageBay.luau`). How they were reached, 2026-12-10:

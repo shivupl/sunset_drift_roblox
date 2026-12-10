@@ -490,17 +490,39 @@ GarageConfig.reveal = {
 -- The dealership (GarageView's "dealer" mode, UI/Screens/DealerLot,
 -- 2026-12-10). The same turntable, drag and spin as the garage, in the
 -- dealership's room (GarageThemes.DEALER), with a car the player does not
--- own. The panel takes the right third and the cars' strip the foot, so
--- the car stands left of the middle and lifted over the strip.
---   offset    where the car's middle sits, of the screen's width right of
---             centre
---   lift      how far it is raised, of the screen's height
--- The builder's guess; not yet seen. (The showroom's other layouts, floor
--- and inside with its cabin view, were removed 2026-12-10: "get rid of the
--- old layouts for the dealership, keep only this new one".)
+-- own. Its four layouts (round three's concepts A to D, on the LAYOUT chip;
+-- the owner, 2026-12-10: "please do these") each leave the car a gap
+-- between their panels; the screen says where that gap's middle is and
+-- the car is turned to stand in it. (The showroom's older layouts, floor
+-- and inside with its cabin view, were removed 2026-12-10.)
+--   lift      how far the car is raised, of the screen's height, by
+--             layout: LINEUP's cards run along the foot, so it stands
+--             higher there. The builder's guess; not yet seen.
+--   statNames the stat bars' words
+--   stats     each car's bars, 0 to 10, in statNames' order. DISPLAY ONLY:
+--             every car shares the arcade drive (CarConfig.arcade), so these
+--             are not read off the handling. The builder's guesses from
+--             each car's weight and drive (RWD drifts best, AWD grips
+--             best, the light front-drivers pull hardest off the line), for
+--             the owner to set. A car not listed shows `default`.
 GarageConfig.dealer = {
-	offset = -0.17,
-	lift = 0.06,
+	lift = { gallery = 0.03, lineup = 0.06, compare = 0.03, garage = 0.03 },
+	statNames = { "TOP SPEED", "ACCEL", "GRIP", "DRIFT" },
+	default = { 6, 6, 6, 6 },
+	stats = {
+		kamri = { 6, 6, 6, 5 },
+		kamri07 = { 6, 6, 6, 5 },
+		kamri12 = { 7, 7, 6, 5 },
+		sonatta = { 6, 7, 6, 4 },
+		akord = { 6, 7, 7, 4 },
+		krownvik = { 7, 6, 5, 8 },
+		krownvikfleet = { 7, 6, 6, 7 },
+		lekzas = { 8, 8, 6, 8 },
+		tahu = { 6, 4, 7, 6 },
+		kruzer80 = { 6, 5, 7, 7 },
+		kruzer300 = { 7, 6, 8, 6 },
+		batrol = { 7, 6, 8, 7 },
+	} :: { [string]: { number } },
 }
 
 return GarageConfig

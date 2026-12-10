@@ -2176,6 +2176,36 @@ pane, of a card).
   (This list, the dealership's `list` look, was removed on 2026-12-10 with
   the showroom's other layouts: below. `Menu/Cars` has no `scope` now; the +
   only opens the dealership, and says the dealer is unavailable if it cannot.)
+- **The dealership in four layouts, round three's concepts A to D** (the
+  owner, 2026-12-10, of the artifact's dealership concepts: "i was looking
+  for ones more in line with this ... please do these"), on a LAYOUT chip
+  beside ROOM in the top row (LocalPlayer attribute `DealerLayout`:
+  `gallery`, `lineup`, `compare`, `garage`; unset is `garage`, D, the one
+  they pointed at with C on 2026-12-09). Drawn by `UI/Screens/DealerLot`
+  from shared parts: a card about the picked car (name, drive and body
+  chips, four stat bars, price, RENT and TEST DRIVE over BUY), a grid
+  under ALL / SEDAN / SUV, the strip, a column.
+  - **A GALLERY:** the grid three across at the left over BACK, the card
+    full height at the right, the car between.
+  - **B LINEUP:** the card full height at the right, the cars along the foot
+    between BACK and it (the card no longer stops over the strip: the bars
+    had no height on a phone).
+  - **C COMPARE:** the card at the left over BACK with each bar marked
+    where your car's number is (a cream line; the key reads the pick and
+    ✓ YOUR <first car of yours>), the cars in a column at the right. On a
+    phone the key stands where the chips would.
+  - **D GARAGE:** one panel at the right: the grid two across, its foot the
+    name with the price beside it, RENT and TEST DRIVE, BUY; the stat card
+    (name, chips, bars) at the left.
+  - The stat bars (TOP SPEED, ACCEL, GRIP, DRIFT, 0 to 10, ten pieces from
+    the primary's orange to its pink) are **display numbers**
+    (`GarageConfig.dealer.stats`, guesses): every car shares the arcade
+    drive. Where a card is too short for bars a finger can read (12 ref px
+    a row), its price row goes and BUY says what is short.
+  - The car stands in the middle of the gap each layout leaves
+    (`View.offset`, worked out from the panels; `GarageConfig.dealer.offset`
+    is gone), lifted by `GarageConfig.dealer.lift[layout]`. Not seen in
+    Play; not checked at 724x354.
 - **The dealership dressed as the other menus, with BUY, RENT and TEST
   DRIVE** (the owner, 2026-12-10: "work on the UI for the dealership - make
   sure it matches a) the cars needs etc with game context and b) the other
@@ -2187,8 +2217,8 @@ pane, of a card).
   attribute and `UI/Screens/Dealer.luau` are gone, and so are
   `GarageView.setCabin` / `hasCabin` / `inCabin` and
   `GarageConfig.dealer.cabin`. The car stands on the showroom's platform as
-  before (`GarageConfig.dealer.offset` -0.17, `lift` 0.06: left of the
-  panel, over the strip; a guess, not seen).
+  before (left of the panel, over the strip; since the four layouts above,
+  wherever the layout leaves it room).
   - **Top:** DEALERSHIP bare in the top row beside Roblox's buttons (the
     daily case's), the cash in the corner; ROOM under the name (the two
     showrooms, 1/2 and 2/2).
@@ -3532,9 +3562,10 @@ Input, camera, HUD, the vehicle controller, effects, car looks
   The store's pages draw through `UI/Screens/Store`.
 - **The dealership's showroom** (`Dealer`): the + card in MY CARS opens the
   garage's view as a showroom with a car you do not own on the turntable,
-  drawn by `UI/Screens/DealerLot` (BUY, RENT, TEST DRIVE; one look since
-  2026-12-10). The LocalPlayer attribute `DealerRoom` picks its room (the
-  ROOM chip). See "The dealership dressed as the other menus".
+  drawn by `UI/Screens/DealerLot` (BUY, RENT, TEST DRIVE) in four layouts
+  (`DealerLayout`, the LAYOUT chip, 2026-12-10). The LocalPlayer attribute
+  `DealerRoom` picks its room (the ROOM chip). See "The dealership in four
+  layouts".
 - **The driving HUD** (`HudLab/`): SUNSET is the version in use (`SunsetHud`,
   `SunsetControls`, `SunsetTop`); the older versions stay switchable.
 - **The row of buttons beside Roblox's own** (`TopBar`):
