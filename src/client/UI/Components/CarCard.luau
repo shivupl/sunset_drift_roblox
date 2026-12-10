@@ -50,8 +50,9 @@ export type Props = {
 	-- the owner took out, 2026-11-20: "remove the the images for the smaller
 	-- boxes. but something else". A gradient, no picture.
 	dusk: boolean?,
-	-- The pane's backdrop, one of BACKS (nil: `dusk` above, or plain glass).
-	back: string?,
+	-- The pane as the car menu has it since 2026-12-11 (POOL): the ground's
+	-- dark, a soft light behind the car and a shadow under it.
+	pool: boolean?,
 	-- Rounder corners (Make.card's), as the car menu's blocks have.
 	round: boolean?,
 }
@@ -91,38 +92,27 @@ local FALL = { top = 0.14, foot = 0 }
 -- name's line stays on plain dark. Both colours are the painting's, a step
 -- darker (as painted, the whole card went pink: first build, 2026-11-20).
 local DUSK = { top = Color3.fromRGB(196, 92, 70), mid = Color3.fromRGB(128, 52, 86), midAt = 0.3, at = 0.68 }
--- The backdrops the owner is choosing between (the car menu's CARD chip):
--- concepts 8, 3 and 2 of the ten drawn on a page after nine built in game
--- were turned down ("do 8 3 2 in game", 2026-12-11). Each is one treatment
--- every card wears the same way.
---   halftone   a flat dark pane, sand-gold dots fading in from the far top
---              corner (Make.art.cardDots)
---   underline  a flat dark pane, one thin sunset line along its foot; gold
---              and thicker on the picked card
---   pool       a darker pane, a soft light behind the car and a shadow on
---              the floor under it
-CarCard.BACKS = { "halftone", "underline", "pool" }
-local BACK = {
-	sheer = 0.06, -- the flat pane (Theme.color.block): how see-through
-	halftone = { dots = 0.4 }, -- how see-through the dots are
-	-- The line: its height of the card's, at rest and picked, and its
-	-- colours from the near side to the far (the accent, the dusk's two).
-	underline = { bar = 5 / 116, picked = 7 / 116 },
-	pool = {
-		-- The light (Make.art.glow, the line's violet; a step toward the
-		-- text's cream when picked): its size of the card's, its middle down
-		-- the card, how see-through.
-		w = 1.04,
-		h = 1.2,
-		y = 0.46,
-		light = 0.25,
-		lift = 0.25,
-		-- The shadow (Make.art.spot, black).
-		shadeW = 0.6,
-		shadeH = 0.2,
-		shadeY = 0.68,
-		shade = 0.45,
-	},
+-- The car menu's backdrop, the owner's pick of 2026-12-11. Nine built in
+-- game were turned down first (four plain gradients: "suck and are too
+-- simple"; five scenes: "sitll all suck"), then ten were drawn on a page as
+-- "a constant design", one treatment every card wears; of those 8, 3 and 2
+-- were built ("do 8 3 2 in game") and 2 kept, the light pool. The halftone
+-- dots and the sunset underline are deleted.
+local POOL = {
+	sheer = 0.06, -- the pane (the ground's colour; the panel's when picked)
+	-- The light (Make.art.glow, the line's violet; a step toward the text's
+	-- cream when picked): its size of the card's, its middle down the card,
+	-- how see-through.
+	w = 1.04,
+	h = 1.2,
+	y = 0.46,
+	light = 0.25,
+	lift = 0.25,
+	-- The shadow (Make.art.spot, black).
+	shadeW = 0.6,
+	shadeH = 0.2,
+	shadeY = 0.68,
+	shade = 0.45,
 }
 -- The angle the card's sides lean at, off upright.
 local LEAN = math.atan(Make.art.slantLean / Make.art.slantHeight)
@@ -154,7 +144,7 @@ function CarCard.new(parent: Instance?, props: Props): Card
 	end
 	local lean = Make.lean(h)
 	local pad = px(K.pad)
-	local backLook: string? = if props.plus then nil elseif props.back then props.back elseif props.dusk then "dusk" else nil
+	local backLook: string? = if props.plus then nil elseif props.pool then "pool" elseif props.dusk then "dusk" else nil
 
 	local root = Make.frame(parent, "CarCard")
 	root.Size = UDim2.fromOffset(w, h)
@@ -167,19 +157,6 @@ function CarCard.new(parent: Instance?, props: Props): Card
 		end
 		return Make.panel(root, name, h, color, sheer, outline)
 	end
-	-- The underline's colours: the card's whole shape under the pane, which
-	-- is cut clear along its foot to show them (a line of its own could not
-	-- follow the round corners, and one gradient cannot colour across while
-	-- it cuts down).
-	local under: ImageLabel? = nil
-	local underFade: UIGradient? = nil
-	if backLook == "underline" then
-		local u = pane("Under", Color3.new(1, 1, 1), 0, false)
-		u.Size = UDim2.fromScale(1, 1)
-		local g = Instance.new("UIGradient")
-		g.Parent = u
-		under, underFade = u, g
-	end
 	local back = pane("Back", Theme.color.panel, GLASS.idle, false)
 	back.Size = UDim2.fromScale(1, 1)
 	local fall = Instance.new("UIGradient")
@@ -190,15 +167,8 @@ function CarCard.new(parent: Instance?, props: Props): Card
 	edge.Size = UDim2.fromScale(1, 1)
 	edge.ZIndex = 3
 	local glow: ImageLabel? = nil
-	if backLook == "halftone" then
-		-- From the far top corner, at the picture's own shape.
-		local size = Make.art.cardDotsSize
-		local dots = Make.image(root, "Dots", Make.art.cardDots, Theme.color.gold, BACK.halftone.dots)
-		dots.AnchorPoint = Vector2.new(1, 0)
-		dots.Position = UDim2.fromOffset(w, 0)
-		dots.Size = UDim2.fromOffset(math.floor(h * size.X / size.Y + 0.5), h)
-	elseif backLook == "pool" then
-		local z = BACK.pool
+	if backLook == "pool" then
+		local z = POOL
 		-- The light is taller than the card: a frame cuts it at the card's
 		-- top and foot. It has faded out before the slanted sides.
 		local clip = Make.frame(root, "Pool")
@@ -376,44 +346,19 @@ function CarCard.new(parent: Instance?, props: Props): Card
 				ColorSequenceKeypoint.new(1, ground),
 			})
 		else
-			-- Flat: plain glass, or one of BACKS on the header's dark (a
-			-- step lighter picked, as every pane is).
-			local flat = look == "halftone" or look == "underline"
 			back.ImageColor3 = if light
 				then CREAM
 				elseif look == "pool" then (if picked then Theme.color.panel else Theme.color.ground)
-				elseif flat and not picked then Theme.color.block
 				else ground
 			fall.Color = ColorSequence.new(Color3.new(1, 1, 1))
-			if look then
-				sheer = if picked then GLASS.picked else BACK.sheer
+			if look == "pool" then
+				sheer = if picked then GLASS.picked else POOL.sheer
 			end
 		end
-		local fallSheer = NumberSequence.new(FALL.top, FALL.foot)
-		local g, u = underFade, under
-		if g and u then
-			local z = BACK.underline
-			local from = 1 - (if picked then z.picked else z.bar)
-			fallSheer = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 0),
-				NumberSequenceKeypoint.new(from - 0.004, 0),
-				NumberSequenceKeypoint.new(from, 1),
-				NumberSequenceKeypoint.new(1, 1),
-			})
-			g.Color = if picked
-				then ColorSequence.new(Theme.color.gold)
-				else ColorSequence.new({
-					ColorSequenceKeypoint.new(0, Theme.color.accent),
-					ColorSequenceKeypoint.new(0.5, DUSK.top),
-					ColorSequenceKeypoint.new(1, DUSK.mid),
-				})
-			u.Visible = not light
-		elseif look == "halftone" or look == "pool" then
-			fallSheer = NumberSequence.new(0)
-		end
+		local fallSheer = if look == "pool" then NumberSequence.new(0) else NumberSequence.new(FALL.top, FALL.foot)
 		local l = glow
 		if l then
-			l.ImageColor3 = if picked then Theme.color.line:Lerp(Theme.color.text, BACK.pool.lift) else Theme.color.line
+			l.ImageColor3 = if picked then Theme.color.line:Lerp(Theme.color.text, POOL.lift) else Theme.color.line
 		end
 		fall.Transparency = fallSheer
 		back.ImageTransparency = if light then 0 else sheer

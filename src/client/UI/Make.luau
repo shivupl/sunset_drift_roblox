@@ -23,12 +23,6 @@ Make.art = {
 	-- brighter and wider than `spot`, which is a soft shade.
 	glow = "rbxassetid://79504697373101",
 	coin = "rbxassetid://117391161025187",
-	-- The car card's halftone backdrop (CarCard `halftone`): white dots on
-	-- clear, 532 x 288 (the card's 133 x 72), their grid leaning as the
-	-- card's sides do and fading from the far top corner. Drawn by
-	-- tools/concepts/card_dots.py (assets/generated/ui/cars/backs/dots.png).
-	cardDots = "rbxassetid://81253461334946",
-	cardDotsSize = Vector2.new(532, 288),
 	-- A magnifying glass (white, tinted): Roblox's fonts have no glyph for it.
 	search = "rbxassetid://81747364737978",
 	-- The passes' what-you-get icons (generated 2026-11-12:

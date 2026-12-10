@@ -443,15 +443,11 @@ function Cars.new(shell: Page.Shell, _remotes: Folder?): Page.Page
 	end
 	-- The attribute set by hand ("stage": the menu before the overhaul's):
 	-- the screen built again.
-	-- And the one the screen's CARD chip steps while the owner chooses a
-	-- backdrop.
-	for _, attribute in { "CarsLook", CarsScreen.TRY_ATTRIBUTE } do
-		player:GetAttributeChangedSignal(attribute):Connect(function()
-			if shell.showing() == "cars" then
-				shell.relayout()
-			end
-		end)
-	end
+	player:GetAttributeChangedSignal("CarsLook"):Connect(function()
+		if shell.showing() == "cars" then
+			shell.relayout()
+		end
+	end)
 	return page
 end
 

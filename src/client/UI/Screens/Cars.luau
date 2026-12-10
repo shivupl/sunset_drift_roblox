@@ -81,20 +81,6 @@ local RAISE = 10
 -- owner's pick of the nine ("color gold").
 local DEALER = { step = 22, glowW = 1.4, glowH = 2.6, glow = 0.55, fade = "gold" }
 
--- While the owner chooses the cards' backdrop (2026-12-11: "do 8 3 2 in
--- game", three of the ten concepts drawn on a page): a LocalPlayer attribute
--- names it and a chip in the far corner under the top row steps it (CARD;
--- the chip the store's TODAY wore, a finger's height). The CARS page hears
--- the attribute and builds the screen again (Menu/Cars). The looks are
--- CarCard's (BACKS). Once they pick: the chip and the other two go.
-local TRY = { attribute = "CarsCard", label = "CARD", list = CarCard.BACKS }
-local CHIP = { w = 64, h = 40, label = 10, word = 16 }
-local function tried(): (string, number)
-	local id = Players.LocalPlayer:GetAttribute(TRY.attribute)
-	local at = if typeof(id) == "string" then table.find(TRY.list, id) else nil
-	return TRY.list[at or 1], at or 1
-end
-Cars.TRY_ATTRIBUTE = TRY.attribute
 
 local HEAD = { phone = 24, pc = 30 }
 -- The bar, as shares of its height but for the first three: its height as a
@@ -637,40 +623,6 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- The strip: every car, in a row. It keeps to the body: the cards
 	-- leave at its sides.
 	----------------------------------------------------------------
-	local backLook, backAt = tried()
-	do
-		local b = Instance.new("TextButton")
-		b.Name = "Try" .. TRY.label
-		b.AutoButtonColor = false
-		b.BackgroundColor3 = Theme.color.block
-		b.BackgroundTransparency = Theme.alpha.block
-		b.BorderSizePixel = 0
-		b.Text = ""
-		b.Position = UDim2.fromOffset(room.X - m.margin - CHIP.w, bodyY + m.gap)
-		b.Size = UDim2.fromOffset(CHIP.w, CHIP.h)
-		b.ZIndex = 6
-		Make.corner(b, Theme.radius.sm)
-		Make.stroke(b, Theme.color.line, Theme.stroke.hair, 0.2)
-		Make.solid(b)
-		b.Parent = ui
-		local label = Make.text(b, "Label", TRY.label, Theme.type.label, Theme.color.textDim)
-		label.TextSize = CHIP.label
-		label.Size = UDim2.new(1, 0, 0.42, 0)
-		label.Position = UDim2.fromScale(0, 0.1)
-		label.TextXAlignment = Enum.TextXAlignment.Center
-		local word = Make.text(b, "Word", `{backAt}/{#TRY.list}`, Theme.type.title)
-		word.TextSize = CHIP.word
-		word.Size = UDim2.new(1, 0, 0.5, 0)
-		word.Position = UDim2.fromScale(0, 0.44)
-		word.TextXAlignment = Enum.TextXAlignment.Center
-		b.Activated:Connect(function()
-			if ctx.busy() then
-				return
-			end
-			Players.LocalPlayer:SetAttribute(TRY.attribute, TRY.list[backAt % #TRY.list + 1])
-		end)
-	end
-
 	local strip = Instance.new("ScrollingFrame")
 	strip.Name = "Strip"
 	strip.BackgroundTransparency = 1
@@ -729,7 +681,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 				image = e.image,
 				rtl = rtl,
 				plus = isPlus,
-				back = backLook,
+				pool = true,
 				round = true,
 			})
 			card.root.Name = "Item_" .. e.key
