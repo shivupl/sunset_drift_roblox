@@ -195,6 +195,10 @@ local TILE = { photoY = 0.4, photoH = 0.58, photoW = 0.8, name = 0.17, word = 0.
 local LIT = { face = 0.35, edge = 0 }
 -- The card's hairline shows only over a gap this tall (reference pixels).
 local RULE_GAP = 12
+-- PLATE: how far the nameplate's words stand in from its sides, and the stat
+-- tiles' from theirs, so the name, the chips and the stat words share one
+-- left edge (the tiles' stood 2 px left of the name's on a phone).
+local PLATE_PAD = 10
 -- ROOM and CARD: the dealership's two rooms and the card's four formats,
 -- while the owner chooses.
 local CHIP = { w = 84, h = 34, label = 9, word = 15 }
@@ -536,8 +540,8 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 
 	-- PLATE's stat tiles, side by side in (x, y, w, h): a dark block, the
 	-- word at its top left, the number large in gold at its top right, the
-	-- ten pieces along its foot.
-	local function statTiles(parent: GuiObject, x: number, y: number, w: number, h: number)
+	-- ten pieces along its foot; `padX` in from its sides.
+	local function statTiles(parent: GuiObject, x: number, y: number, w: number, h: number, padX: number)
 		local n = #model.statNames
 		local tw = math.floor((w - (n - 1) * m.gap) / n)
 		local inPad = math.max(math.floor(h * 0.16), 5)
@@ -552,8 +556,8 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			Make.corner(t, Theme.radius.sm)
 			Make.stroke(t, Theme.color.line, Theme.stroke.hair, 0.35)
 			local wd = Make.text(t, "Word", word, Theme.type.title, cream)
-			wd.Position = UDim2.fromOffset(inPad, inPad)
-			wd.Size = UDim2.fromOffset(math.floor((tw - 2 * inPad) * 0.72), topH)
+			wd.Position = UDim2.fromOffset(padX, inPad)
+			wd.Size = UDim2.fromOffset(math.floor((tw - 2 * padX) * 0.72), topH)
 			wd.TextScaled = true
 			wd.TextTruncate = Enum.TextTruncate.None
 			local cap = Instance.new("UITextSizeConstraint")
@@ -563,15 +567,15 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			local num = Make.text(t, "Number", "", Theme.type.numberBig, Theme.color.gold)
 			num.TextSize = topH
 			num.AnchorPoint = Vector2.new(1, 0)
-			num.Position = UDim2.fromOffset(tw - inPad, inPad)
-			num.Size = UDim2.fromOffset(math.floor((tw - 2 * inPad) * 0.28), topH)
+			num.Position = UDim2.fromOffset(tw - padX, inPad)
+			num.Size = UDim2.fromOffset(math.floor((tw - 2 * padX) * 0.28), topH)
 			num.TextXAlignment = Enum.TextXAlignment.Right
-			local barW = tw - 2 * inPad
+			local barW = tw - 2 * padX
 			local pieceW = (barW - (BAR.pieces - 1) * BAR.gap) / BAR.pieces
 			local pieces: { Frame } = {}
 			for k = 1, BAR.pieces do
 				local p = Make.frame(t, `Piece{k}`, Theme.color.lip, 0.25)
-				p.Position = UDim2.fromOffset(math.floor(inPad + (k - 1) * (pieceW + BAR.gap)), h - inPad - barH)
+				p.Position = UDim2.fromOffset(math.floor(padX + (k - 1) * (pieceW + BAR.gap)), h - inPad - barH)
 				p.Size = UDim2.fromOffset(math.floor(pieceW), barH)
 				Make.corner(p, 2)
 				pieces[k] = p
@@ -788,13 +792,28 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		local statsH = n * rowH + (n - 1) * m.statGap
 		return rowH, statsH, math.floor((region - statsH - rest) / 3)
 	end
+	-- A hairline `long` reference pixels long from (x, y), across or down,
+	-- one device pixel thick whatever the screen's scale: drawn 1 reference
+	-- pixel thick under a scale below 1 (a phone's), its two edges can round
+	-- to the same pixel and the line is not drawn (FLOAT's measured 0 px
+	-- tall at 750x323, 2026-12-10). So it is sized in device pixels and
+	-- scaled back.
+	local function hairline(parent: GuiObject, name: string, x: number, y: number, long: number, down: boolean)
+		local r = Make.frame(parent, name, Theme.color.line, 0.35)
+		r.Position = UDim2.fromOffset(x, y)
+		if s < 1 then
+			local run = math.floor(long * s + 0.5)
+			r.Size = if down then UDim2.fromOffset(1, run) else UDim2.fromOffset(run, 1)
+			Make.scale(r).Scale = 1 / s
+		else
+			r.Size = if down then UDim2.fromOffset(1, long) else UDim2.fromOffset(long, 1)
+		end
+	end
 	-- The hairline under the chips, where the gap gives it air (not on a
 	-- short phone card, where it would sit on the chips).
 	local function rule(parent: GuiObject, x: number, y: number, w: number, g: number)
 		if g >= RULE_GAP then
-			local r = Make.frame(parent, "Rule", Theme.color.line, 0.35)
-			r.Position = UDim2.fromOffset(x, y + math.floor(g / 2))
-			r.Size = UDim2.fromOffset(w, 1)
+			hairline(parent, "Rule", x, y + math.floor(g / 2), w, false)
 		end
 	end
 
@@ -878,17 +897,22 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		plate.Position = UDim2.fromOffset(pad, pad)
 		plate.Size = UDim2.fromOffset(innerW, plateH)
 		Make.raiseBox(plate, light.foot, light.lip, Theme.radius.md)
-		nameText(plate, 10, 8, innerW - 20, m.carName, light.ink)
-		chipRow(plate, 10, 8 + m.carName + 4, innerW - 20)
+		nameText(plate, PLATE_PAD, 8, innerW - 2 * PLATE_PAD, m.carName, light.ink)
+		chipRow(plate, PLATE_PAD, 8 + m.carName + 4, innerW - 2 * PLATE_PAD)
 		local pairY = ih - pad - m.pairH
-		local buyY = pairY - m.gap - m.buyH
 		local fromY = pad + plateH + lift
-		local region = buyY - fromY
-		-- The tiles in the middle of what is left (no price row: BUY carries
-		-- the price, and what is short).
-		local tH = math.clamp(region - 2 * m.spread, m.statTile.least, m.statTile.most)
-		local g = math.max(math.floor((region - tH) / 2), 2)
-		statTiles(card, pad, fromY + g, innerW, tH)
+		-- The tiles and BUY between the nameplate and the pair (no price
+		-- row: BUY carries the price, and what is short). Three gaps: on a
+		-- phone, where the card is short, all three alike (were 6, 6 and 8
+		-- reference pixels: the buttons stood further apart than the tiles
+		-- from them); where there is air, BUY keeps `gap` over the pair and
+		-- the tiles stand in the middle of the rest.
+		local free = pairY - fromY - m.buyH
+		local tH = math.clamp(free - 3 * m.spread, m.statTile.least, m.statTile.most)
+		local between = math.clamp(math.floor((free - tH) / 3), 2, m.gap)
+		local buyY = pairY - between - m.buyH
+		local g = math.max(math.floor((buyY - fromY - tH) / 2), 2)
+		statTiles(card, pad, fromY + g, innerW, tH, PLATE_PAD)
 		buyButton(card, pad, buyY, innerW, m.buyH, true)
 		actionPair(card, pad, pairY, innerW, m.pairH)
 	elseif model.card == "float" then
@@ -924,9 +948,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		nameText(card, pad, pad, leftW, m.carName, cream)
 		chipRow(card, pad, chipY, leftW)
 		priceRow(card, pad, pad + colH - m.price, leftW, m.price)
-		local divide = Make.frame(card, "Divide", Theme.color.line, 0.35)
-		divide.Position = UDim2.fromOffset(pad + leftW + m.gap, pad)
-		divide.Size = UDim2.fromOffset(1, colH)
+		hairline(card, "Divide", pad + leftW + m.gap, pad, colH, true)
 		local n = #model.statNames
 		local rowGap = m.statGap * 2
 		local rowH = math.min(m.stat + 4, math.floor((colH - (n - 1) * rowGap) / n))

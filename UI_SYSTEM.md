@@ -2246,6 +2246,35 @@ pane, of a card).
     window FLOAT's bars first thinned to 11 ref px and PLATE's price touched
     BUY, so both dropped their price row. Hover not exercised (touch on).
     Not seen; not checked at 724x354 or in PC metrics.
+  - **Reviewed 2026-12-10** (the owner, choosing between PLATE and FLOAT:
+    "review my ui for the dealership page ... see if there is anything you
+    can polish at all (including for the backdrop setting)"), measured in
+    Play at 750x323, nothing captured. Three things changed:
+    - **Hairlines one device pixel thick** (`hairline`): FLOAT's rule under
+      the chips measured 0 px tall. A 1 ref px frame under a scale below 1
+      can have both edges round to one pixel and is then not drawn. The rule
+      and WIDE's divide are now sized in device pixels and scaled back (the
+      rule 197x1, the divide 1x73 after).
+    - **PLATE's gaps alike:** nameplate to tiles, tiles to BUY and BUY to the
+      pair were 5, 5 and 7 px; now 5, 5 and 5. Where the card has air (a PC)
+      BUY keeps `gap` over the pair and the tiles stand in the middle of the
+      rest, as before.
+    - **PLATE's left edge:** the stat tiles' words stood 2 px left of the
+      name and chips; all three now start on one line (`PLATE_PAD`, x 540).
+
+    Found sound and left: the card's top on BACK's (y 8), the rail's left on
+    BACK's (x 9), the card's right on the cash's (x 738), 7 px between the
+    card and the rail, every word fitting with the longest name (KROWN VIK
+    FLEET at full size). The room (Atrium View): the car's body spans x
+    120-445 and y 50-151, clear of BACK (to x 88), the card (from x 522) and
+    the tabs (the platform's border ends at y 199, the tabs start at 200);
+    nothing of the workshop behind the showroom's walls is in sight (34 of
+    its parts project on screen, all behind a wall or the floor). Open: the
+    tabs are 21 px tall on that phone (`Theme.minTarget` is 44); with PLATE
+    or FLOAT a player short of cash reads NEED ... MORE on BUY and the price
+    only on the rail's tile. The room's look itself (light, colour, the
+    window's picture) cannot be judged without a capture. Golden View, PC
+    metrics and 724x354 not checked.
 - **The dealership dressed as the other menus, with BUY, RENT and TEST
   DRIVE** (the owner, 2026-12-10: "work on the UI for the dealership - make
   sure it matches a) the cars needs etc with game context and b) the other
