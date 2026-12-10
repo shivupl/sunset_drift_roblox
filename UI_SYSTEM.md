@@ -2623,6 +2623,38 @@ pane, of a card).
     BACK 9,8 79 x 34; a card 133 x 72. Not tried: a tap on anything, a PC,
     right to left, several cards and scrolling.
 
+  **Card backdrops and the + card, 2026-12-11 (the owner choosing).** The
+  owner: "come up with some alternate better designed backdrops for the
+  cars panels/boxes. smoething subtle/light. also the + panel make it
+  differnt and remove text. do a couple variations for each and let me
+  try". Two chips in the far corner under the top row step them, CARD and
+  PLUS (`CarsCard`, `CarsPlus` on the LocalPlayer; Menu/Cars hears both and
+  builds the screen again). The looks are `CarCard`'s (`BACKS`, `PLUSES`,
+  numbers in `BACK` and `PLUS`); every backdrop keeps the name's line on the
+  pane's plain dark.
+
+  | `CarsCard` | The pane |
+  |---|---|
+  | `dusk` (unset) | As it was: orange c45c46 at the top, rose 803456 by 30%, the pane's own colour from 68% |
+  | `glass` | No colour: smoked glass, 34% see-through at its top (20% at rest, 8% picked) |
+  | `frost` | Pale light at the top (half way to the text's cream, 60% see-through), dark by 64% |
+  | `spot` | The plain pane, a sand-gold light (`Make.art.glow`, 70% see-through) 95% of the card wide under the car |
+  | `horizon` | Dark above, a band of ember 8e4048 from 30% to 80% down, strongest at 60% |
+
+  | `CarsPlus` | The + card (no words in any) |
+  |---|---|
+  | `plus` (unset) | The cars' pane, a sand-gold + of two bars in its middle |
+  | `disc` | That pane, a white + on a gold disc (37 px across on the phone) |
+  | `ghost` | No pane: a sand-gold outline (30% see-through) and + |
+  | `gold` | The whole card the store's gold (ffcf4d to ff8b2c), as DEALERSHIP is, the + white |
+  | `slim` | `ghost` on a card 82 x 72 where the cars' are 133 x 72 |
+
+  Read in the phone emulator (real px): the chips 626,11 and 686,11, each
+  53 x 33, clear of DEALERSHIP (516,76); each look's colours and sizes as
+  the tables say. The test account owns one car, so only a picked car's
+  card was read (its pane a step lighter, gold outline). Not seen: any of
+  them by eye (no captures), a car not picked, a tap on a chip, a PC.
+
   **MY CARS as a showroom, 2026-12-10.** After the three ribbon layouts
   below ("i didnt mean just vary what i had already") and four rounds of
   drawn layouts, the owner pointed at the car menu the game had on branch
@@ -4031,6 +4063,10 @@ choosing from, or bring an earlier one back:
 - `CarsLook` (the car menu): "stage" alone, the menu before the overhaul's
   (`Screens/CarsStage.luau`). MY CARS is one settled layout since 2026-12-11;
   every other value is ignored.
+- `CarsCard`, `CarsPlus` (the car menu, the owner choosing, 2026-12-11): the
+  cards' backdrop (`dusk`, `glass`, `frost`, `spot`, `horizon`) and the +
+  card (`plus`, `disc`, `ghost`, `gold`, `slim`); the screen's CARD and PLUS
+  chips step them. See "Card backdrops and the + card".
 - In Studio:
   - `StoreDayAhead`: a number, the shelf of that many days on, to see other
     kinds of drop.

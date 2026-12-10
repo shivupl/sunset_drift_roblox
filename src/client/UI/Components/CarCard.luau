@@ -14,6 +14,7 @@ local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"
 local UI = script.Parent.Parent
 local Make = require(UI:WaitForChild("Make"))
 local Motion = require(UI:WaitForChild("Motion"))
+local Fade = require(UI:WaitForChild("Fade"))
 
 local CarCard = {}
 
@@ -50,6 +51,14 @@ export type Props = {
 	-- the owner took out, 2026-11-20: "remove the the images for the smaller
 	-- boxes. but something else". A gradient, no picture.
 	dusk: boolean?,
+	-- The pane's backdrop, one of BACKS (nil: `dusk` above, or plain glass).
+	-- The owner, 2026-12-11: "come up with some alternate better designed
+	-- backdrops for the cars panels/boxes. smoething subtle/light".
+	back: string?,
+	-- How the + card is drawn, one of PLUSES (nil: the bare +). It carries
+	-- no words in any of them (the owner, same day: "the + panel make it
+	-- differnt and remove text").
+	plusLook: string?,
 	-- Rounder corners (Make.card's), as the car menu's blocks have.
 	round: boolean?,
 }
@@ -89,6 +98,52 @@ local FALL = { top = 0.14, foot = 0 }
 -- name's line stays on plain dark. Both colours are the painting's, a step
 -- darker (as painted, the whole card went pink: first build, 2026-11-20).
 local DUSK = { top = Color3.fromRGB(196, 92, 70), mid = Color3.fromRGB(128, 52, 86), midAt = 0.3, at = 0.68 }
+-- The backdrops a car's pane can wear while the owner chooses (the car
+-- menu's CARD chip; ids in the order it steps through them). All keep the
+-- foot, where the name stands, on the pane's plain dark.
+--   dusk     the wash above
+--   glass    clear smoked glass: no colour, clearer toward its top
+--   frost    pale light let in at the top, falling to the dark by `at`
+--   spot     the plain pane with a soft sand-gold light under the car
+--   horizon  dark above, a low band of ember behind the car's wheels
+CarCard.BACKS = { "dusk", "glass", "frost", "spot", "horizon" }
+local BACK = {
+	-- How see-through the glass is at rest and picked, and at its top.
+	glass = { idle = 0.2, picked = 0.08, top = 0.34 },
+	-- The pale: this far from the pane's colour toward the text's cream,
+	-- this see-through at the top.
+	frost = { pale = 0.5, sheer = 0.6, at = 0.64 },
+	-- The light (Make.art.glow): its width of the card's, its height of the
+	-- card's, its middle down the card, and how see-through.
+	spot = { w = 0.95, h = 0.62, y = 0.6, sheer = 0.7 },
+	-- The band: its colour (the dusk's, between its orange and its rose, a
+	-- step darker), where it starts, peaks and ends down the pane.
+	horizon = { band = Color3.fromRGB(142, 64, 72), from = 0.3, peak = 0.6, to = 0.8 },
+}
+-- The + card's looks (the car menu's PLUS chip):
+--   plus   the pane the cars have, a sand-gold + in its middle
+--   disc   that pane, the + in the gold's own ink (white) on a gold disc
+--   ghost  no pane: a sand-gold outline and +, an empty place in the row
+--   gold   the whole card the store's gold, as DEALERSHIP is, the + white
+--   slim   `ghost`, on a card about as wide as it is tall (the screen
+--          gives it that width: CarCard.plusWidth)
+CarCard.PLUSES = { "plus", "disc", "ghost", "gold", "slim" }
+local PLUS = {
+	arm = 0.34, -- the +'s arm to arm, of the card's height
+	thick = 0.07, -- its bars' thickness, of the card's height
+	disc = 0.52, -- the disc across, of the card's height
+	ghostEdge = 0.3, -- how see-through the ghost's outline is
+	slim = 0.9, -- the slim card's width, of its height (its lean besides)
+	fade = "gold", -- the store's colour the disc and the gold card wear
+}
+-- How wide the + card is for its look: the cars' width but for `slim`.
+function CarCard.plusWidth(look: string?, width: number, height: number): number
+	if look == "slim" then
+		return math.floor(height * PLUS.slim) + Make.lean(height)
+	end
+	return width
+end
+
 -- The inverted picked card's cream (the concept's, read off its pixels) and
 -- how large SELECTED is, of the card's height.
 local CREAM = Color3.fromHex("#F4E8CC")
@@ -102,6 +157,9 @@ function CarCard.new(parent: Instance?, props: Props): Card
 	end
 	local lean = Make.lean(h)
 	local pad = px(K.pad)
+	local plusLook = if props.plus then props.plusLook or "plus" else nil
+	-- A car's backdrop; the + card keeps the plain pane.
+	local backLook: string? = if props.plus then nil elseif props.back then props.back elseif props.dusk then "dusk" else nil
 
 	local root = Make.frame(parent, "CarCard")
 	root.Size = UDim2.fromOffset(w, h)
@@ -123,6 +181,12 @@ function CarCard.new(parent: Instance?, props: Props): Card
 	local edge = pane("Edge", Theme.color.text, GLASS.edge, true)
 	edge.Size = UDim2.fromScale(1, 1)
 	edge.ZIndex = 3
+	if backLook == "spot" then
+		local spot = Make.image(root, "Spot", Make.art.glow, Theme.color.gold, BACK.spot.sheer)
+		spot.AnchorPoint = Vector2.new(0.5, 0.5)
+		spot.Position = UDim2.fromOffset(math.floor(w / 2), px(BACK.spot.y))
+		spot.Size = UDim2.fromOffset(math.floor(w * BACK.spot.w), px(BACK.spot.h))
+	end
 
 	-- The slanted sides, at a height: how far in the left one stands and
 	-- how far in the right one, from the card's box.
@@ -143,14 +207,35 @@ function CarCard.new(parent: Instance?, props: Props): Card
 		photo.Size = UDim2.fromOffset(math.floor(w * K.photoW), photoH)
 		photo.ZIndex = 2
 	elseif props.plus then
-		local plus = Make.text(root, "Plus", "+", Theme.type.hero, Theme.color.gold)
-		plus.AnchorPoint = Vector2.new(0.5, 0.5)
-		plus.Position = UDim2.fromOffset(math.floor(w / 2), photoY)
-		plus.Size = UDim2.fromOffset(photoH, photoH)
-		plus.TextSize = photoH
-		plus.TextXAlignment = Enum.TextXAlignment.Center
-		plus.TextTruncate = Enum.TextTruncate.None
-		plus.ZIndex = 2
+		-- The +, two bars in the card's middle (it has no words to leave
+		-- room for), on a gold disc in `disc`.
+		local tone = Fade.named(PLUS.fade)
+		local onGold = plusLook == "disc" or plusLook == "gold"
+		local mid = Make.frame(root, "Plus")
+		mid.AnchorPoint = Vector2.new(0.5, 0.5)
+		mid.Position = UDim2.fromOffset(math.floor(w / 2), math.floor(h / 2))
+		mid.ZIndex = 2
+		local across = px(if plusLook == "disc" then PLUS.disc else PLUS.arm)
+		mid.Size = UDim2.fromOffset(across, across)
+		if plusLook == "disc" then
+			mid.BackgroundTransparency = 0
+			mid.BackgroundColor3 = Color3.new(1, 1, 1)
+			Make.corner(mid, Theme.radius.pill)
+			local g = Instance.new("UIGradient")
+			g.Rotation = tone.turn
+			g.Color = ColorSequence.new(tone.top, tone.foot)
+			g.Parent = mid
+		end
+		local arm = px(PLUS.arm)
+		local thick = math.max(3, px(PLUS.thick))
+		for _, flat in { true, false } do
+			local bar = Make.frame(mid, if flat then "Flat" else "Upright", if onGold then tone.ink else Theme.color.gold, 0)
+			bar.AnchorPoint = Vector2.new(0.5, 0.5)
+			bar.Position = UDim2.fromScale(0.5, 0.5)
+			bar.Size = if flat then UDim2.fromOffset(arm, thick) else UDim2.fromOffset(thick, arm)
+			bar.ZIndex = 2
+			Make.corner(bar, Theme.radius.pill)
+		end
 	else
 		local block = Make.frame(root, "Paint", props.paint or Theme.color.line, 0)
 		block.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -175,6 +260,7 @@ function CarCard.new(parent: Instance?, props: Props): Card
 	-- the foot's line: the room is what the price leaves (paint), a line
 	-- and a half high.
 	name.TextScaled = true
+	name.Visible = not props.plus
 	local cap = Instance.new("UITextSizeConstraint")
 	cap.MaxTextSize = nameS
 	cap.MinTextSize = 9
@@ -262,7 +348,10 @@ function CarCard.new(parent: Instance?, props: Props): Card
 		local picked = s.picked
 		local light = picked and props.invert == true
 		local ground = if picked then Theme.color.panel:Lerp(Theme.color.text, GLASS.lift) else Theme.color.panel
-		if props.dusk and not light then
+		local look = if light then nil else backLook
+		local sheer = if picked then GLASS.picked else GLASS.idle
+		local fallSheer = NumberSequence.new(FALL.top, FALL.foot)
+		if look == "dusk" then
 			-- The gradient carries the colours; the picture stays white.
 			back.ImageColor3 = Color3.new(1, 1, 1)
 			fall.Color = ColorSequence.new({
@@ -271,14 +360,56 @@ function CarCard.new(parent: Instance?, props: Props): Card
 				ColorSequenceKeypoint.new(DUSK.at, ground),
 				ColorSequenceKeypoint.new(1, ground),
 			})
+		elseif look == "frost" then
+			local f = BACK.frost
+			back.ImageColor3 = Color3.new(1, 1, 1)
+			fall.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, ground:Lerp(Theme.color.text, f.pale)),
+				ColorSequenceKeypoint.new(f.at, ground),
+				ColorSequenceKeypoint.new(1, ground),
+			})
+			fallSheer = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, f.sheer),
+				NumberSequenceKeypoint.new(f.at, FALL.foot),
+				NumberSequenceKeypoint.new(1, FALL.foot),
+			})
+		elseif look == "horizon" then
+			local z = BACK.horizon
+			back.ImageColor3 = Color3.new(1, 1, 1)
+			fall.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, ground),
+				ColorSequenceKeypoint.new(z.from, ground),
+				ColorSequenceKeypoint.new(z.peak, z.band),
+				ColorSequenceKeypoint.new(z.to, ground),
+				ColorSequenceKeypoint.new(1, ground),
+			})
 		else
 			back.ImageColor3 = if light then CREAM else ground
 			fall.Color = ColorSequence.new(Color3.new(1, 1, 1))
+			if look == "glass" then
+				sheer = if picked then BACK.glass.picked else BACK.glass.idle
+				fallSheer = NumberSequence.new(BACK.glass.top, FALL.foot)
+			end
 		end
-		back.ImageTransparency = if light then 0 elseif picked then GLASS.picked else GLASS.idle
+		fall.Transparency = fallSheer
+		back.ImageTransparency = if light then 0 else sheer
 		fall.Enabled = not light
 		edge.ImageColor3 = if picked and not focused then Theme.color.gold else Theme.color.text
 		edge.ImageTransparency = if picked or focused then 0 else GLASS.edge
+		if plusLook == "ghost" or plusLook == "slim" then
+			-- No pane: the outline in sand gold.
+			back.ImageTransparency = 1
+			edge.ImageColor3 = if focused then Theme.color.text else Theme.color.gold
+			edge.ImageTransparency = if focused then 0 else PLUS.ghostEdge
+		elseif plusLook == "gold" then
+			local tone = Fade.named(PLUS.fade)
+			back.ImageColor3 = Color3.new(1, 1, 1)
+			back.ImageTransparency = 0
+			fall.Rotation = tone.turn
+			fall.Color = ColorSequence.new(tone.top, tone.foot)
+			fall.Transparency = NumberSequence.new(0)
+			edge.ImageTransparency = if focused then 0 else 1
+		end
 		name.TextColor3 = if light then Theme.color.ink else Theme.color.text
 		word.TextColor3 = if light then Theme.color.goldInk else Theme.color.gold
 		local f = flag

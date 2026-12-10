@@ -443,11 +443,17 @@ function Cars.new(shell: Page.Shell, _remotes: Folder?): Page.Page
 	end
 	-- The attribute set by hand ("stage": the menu before the overhaul's):
 	-- the screen built again.
-	player:GetAttributeChangedSignal("CarsLook"):Connect(function()
-		if shell.showing() == "cars" then
-			shell.relayout()
-		end
-	end)
+	-- And the two the screen's CARD and PLUS chips step while the owner
+	-- chooses a backdrop and a + card.
+	local heard = { "CarsLook" }
+	table.move(CarsScreen.TRY_ATTRIBUTES, 1, #CarsScreen.TRY_ATTRIBUTES, 2, heard)
+	for _, attribute in heard do
+		player:GetAttributeChangedSignal(attribute):Connect(function()
+			if shell.showing() == "cars" then
+				shell.relayout()
+			end
+		end)
+	end
 	return page
 end
 

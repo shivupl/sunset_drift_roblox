@@ -81,6 +81,29 @@ local RAISE = 10
 -- owner's pick of the nine ("color gold").
 local DEALER = { step = 22, glowW = 1.4, glowH = 2.6, glow = 0.55, fade = "gold" }
 -- The screen's name in the top row, as the dealership's (DealerLot).
+-- While the owner chooses (2026-12-11: "alternate better designed backdrops
+-- for the cars panels/boxes ... also the + panel make it differnt and remove
+-- text. do a couple variations for each and let me try"): the cards'
+-- backdrop and the + card's look, each named by a LocalPlayer attribute and
+-- stepped by a chip in the far corner under the top row (CARD, PLUS; the
+-- chip the store's TODAY wore, a finger's height). The CARS page hears the
+-- attributes and builds the screen again (Menu/Cars). The looks themselves
+-- are CarCard's (BACKS, PLUSES).
+local TRY = {
+	{ attribute = "CarsCard", label = "CARD", list = CarCard.BACKS },
+	{ attribute = "CarsPlus", label = "PLUS", list = CarCard.PLUSES },
+}
+local CHIP = { w = 64, h = 40, label = 10, word = 16 }
+-- The look an attribute names, and its place in its list (the first when
+-- unset).
+local function tried(i: number): (string, number)
+	local t = TRY[i]
+	local id = Players.LocalPlayer:GetAttribute(t.attribute)
+	local at = if typeof(id) == "string" then table.find(t.list, id) else nil
+	return t.list[at or 1], at or 1
+end
+Cars.TRY_ATTRIBUTES = { TRY[1].attribute, TRY[2].attribute }
+
 local HEAD = { phone = 24, pc = 30 }
 -- The bar, as shares of its height but for the first three: its height as a
 -- share of the room under the top row, and the least and most that may be
@@ -622,6 +645,42 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- The strip: every car, in a row. It keeps to the body: the cards
 	-- leave at its sides.
 	----------------------------------------------------------------
+	local backLook = (tried(1))
+	local plusLook = (tried(2))
+	for i, t in TRY do
+		local _, at = tried(i)
+		local b = Instance.new("TextButton")
+		b.Name = "Try" .. t.label
+		b.AutoButtonColor = false
+		b.BackgroundColor3 = Theme.color.block
+		b.BackgroundTransparency = Theme.alpha.block
+		b.BorderSizePixel = 0
+		b.Text = ""
+		b.Position = UDim2.fromOffset(room.X - m.margin - (#TRY - i + 1) * CHIP.w - (#TRY - i) * m.gap, bodyY + m.gap)
+		b.Size = UDim2.fromOffset(CHIP.w, CHIP.h)
+		b.ZIndex = 6
+		Make.corner(b, Theme.radius.sm)
+		Make.stroke(b, Theme.color.line, Theme.stroke.hair, 0.2)
+		Make.solid(b)
+		b.Parent = ui
+		local label = Make.text(b, "Label", t.label, Theme.type.label, Theme.color.textDim)
+		label.TextSize = CHIP.label
+		label.Size = UDim2.new(1, 0, 0.42, 0)
+		label.Position = UDim2.fromScale(0, 0.1)
+		label.TextXAlignment = Enum.TextXAlignment.Center
+		local word = Make.text(b, "Word", `{at}/{#t.list}`, Theme.type.title)
+		word.TextSize = CHIP.word
+		word.Size = UDim2.new(1, 0, 0.5, 0)
+		word.Position = UDim2.fromScale(0, 0.44)
+		word.TextXAlignment = Enum.TextXAlignment.Center
+		b.Activated:Connect(function()
+			if ctx.busy() then
+				return
+			end
+			Players.LocalPlayer:SetAttribute(t.attribute, t.list[at % #t.list + 1])
+		end)
+	end
+
 	local strip = Instance.new("ScrollingFrame")
 	strip.Name = "Strip"
 	strip.BackgroundTransparency = 1
@@ -672,14 +731,16 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		sighted = nil
 		strip.CanvasPosition = Vector2.zero
 		for i, e in ctx.entries() do
+			local isPlus = e.key == Cars.PLUS
 			local card = CarCard.new(cards, {
-				width = cardW,
+				width = if isPlus then CarCard.plusWidth(plusLook, cardW, cardH) else cardW,
 				height = cardH,
 				name = e.name,
 				image = e.image,
 				rtl = rtl,
-				plus = e.key == Cars.PLUS,
-				dusk = e.key ~= Cars.PLUS,
+				plus = isPlus,
+				back = backLook,
+				plusLook = plusLook,
 				round = true,
 			})
 			card.root.Name = "Item_" .. e.key
