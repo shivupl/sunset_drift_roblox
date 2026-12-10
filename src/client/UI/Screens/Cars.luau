@@ -52,7 +52,6 @@ local Client = UI.Parent
 local Hover = require(Client:WaitForChild("Hover"))
 local Types = require(Client:WaitForChild("Garage"):WaitForChild("Looks"):WaitForChild("Types"))
 local CarsStage = require(script.Parent:WaitForChild("CarsStage"))
-local CarsShowroom = require(script.Parent:WaitForChild("CarsShowroom"))
 
 local Cars = {}
 
@@ -105,14 +104,10 @@ local LOOK_ATTRIBUTE = "CarsLook"
 --          scroll down), and DEALERSHIP a tall card in a gold outline that
 --          stays at the panel's far end
 --
--- `showroom` is not drawn here: two panels, the car picked on the near one
--- and every car on cards on the far one (UI/Screens/CarsShowroom). The
--- owner's pick of 2026-12-10, after the three above and three rounds of
--- drawn layouts, of the car menu the game had on branch ui-polish: "implement
--- this one but just have the buttons colors asthetic etc match the rest of
--- my game". It is the first, and what an unset attribute draws; the others
--- stay on the chip until the owner has seen it in the game. Of its row here
--- only `dim` and `blur` are read.
+-- Of all these only `corner` is on the chip since 2026-12-10 (the owner's
+-- pick, above `LOOKS`); the showroom tried between (two panels, its own
+-- file) is deleted. The other looks' drawing is still in `build`, unreached,
+-- until the owner settles on one of corner's variations.
 --
 -- A fourth, the layout as it is with the pane taken away, was tried and
 -- dropped the same day: the painted car on its turntable hung in the air
@@ -139,21 +134,28 @@ export type Look = {
 	dealer: "card" | "corner" | "edge" | "pin",
 	rail: boolean, -- the cards on a panel along the foot, the filters on its edge
 	rows: number, -- the most rows of cards in sight on that panel
+	-- The bar, the filters and the cards drawn at this share of their size,
+	-- as one piece in the middle of the foot (1: across the whole room, the
+	-- cards running off the screen's sides).
+	size: number,
+	-- Where the star stands: a chip beside the drive's; bare, after the
+	-- car's name; a dark raised block at the bar's far end, before CUSTOMIZE.
+	star: "chip" | "name" | "action",
 }
+-- The owner's pick of 2026-12-10, after the showroom's versions: "ok lets
+-- just go with layout 6, narrow it down to that. but them make some
+-- variations of 6 itself. try to see if you can make it a little less wide as
+-- a whole, remove the "owned" word and try find different places for the
+-- star. then highlight the dealership button make it a little bigger and
+-- orange like the other select buttons". Layout 6 was `corner`; the others
+-- (the showroom's four, ribbon, lineup, shelf, road, open, side, low) are off
+-- the chip. These are its variations, which differ in `size` and `star`
+-- alone; the first is what an unset attribute draws.
 local LOOKS: { Look } = {
-	-- The showroom and its versions (CarsShowroom.versions), all one row here.
-	{ id = "showroom", world = true, docked = false, low = false, ribbon = false, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "edge", rail = false, rows = 1 },
-	{ id = "showroomSoft", world = true, docked = false, low = false, ribbon = false, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "edge", rail = false, rows = 1 },
-	{ id = "showroomSmall", world = true, docked = false, low = false, ribbon = false, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "edge", rail = false, rows = 1 },
-	{ id = "showroomWide", world = true, docked = false, low = false, ribbon = false, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "edge", rail = false, rows = 1 },
-	{ id = "ribbon", world = true, docked = false, low = true, ribbon = true, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "card", rail = false, rows = 1 },
-	{ id = "corner", world = true, docked = false, low = true, ribbon = true, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "corner", rail = false, rows = 1 },
-	{ id = "lineup", world = true, docked = false, low = true, ribbon = true, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "edge", rail = true, rows = 1 },
-	{ id = "shelf", world = true, docked = false, low = true, ribbon = true, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "pin", rail = true, rows = 2 },
-	{ id = "road", world = false, docked = false, low = false, ribbon = false, paneMaxW = 0.7, dim = 0.05, blur = 16, dealer = "card", rail = false, rows = 1 },
-	{ id = "open", world = true, docked = false, low = false, ribbon = false, paneMaxW = 0.7, dim = 0.78, blur = 5, dealer = "card", rail = false, rows = 1 },
-	{ id = "side", world = true, docked = true, low = false, ribbon = false, paneMaxW = 0.58, dim = 0.78, blur = 5, dealer = "card", rail = false, rows = 1 },
-	{ id = "low", world = true, docked = false, low = true, ribbon = false, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "card", rail = false, rows = 1 },
+	{ id = "corner", world = true, docked = false, low = true, ribbon = true, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "corner", rail = false, rows = 1, size = 0.88, star = "name" },
+	{ id = "cornerChip", world = true, docked = false, low = true, ribbon = true, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "corner", rail = false, rows = 1, size = 0.88, star = "chip" },
+	{ id = "cornerAction", world = true, docked = false, low = true, ribbon = true, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "corner", rail = false, rows = 1, size = 0.88, star = "action" },
+	{ id = "cornerSmall", world = true, docked = false, low = true, ribbon = true, paneMaxW = 1, dim = 0.82, blur = 4, dealer = "corner", rail = false, rows = 1, size = 0.78, star = "name" },
 }
 -- The low look's bar, as shares of its height but for the first three: its
 -- height as a share of the room under the top row, and the least and most
@@ -332,6 +334,9 @@ type Metrics = {
 	railMin: number,
 	railMax: number,
 	dealerW: number,
+	-- The corner's DEALERSHIP, tall (its lift included): a little over a
+	-- filter (the owner, 2026-12-10: "make it a little bigger").
+	dealerH: number,
 }
 local PHONE: Metrics = {
 	margin = 12,
@@ -346,7 +351,8 @@ local PHONE: Metrics = {
 	starMin = 40,
 	railMin = 76,
 	railMax = 110,
-	dealerW = 172,
+	dealerW = 196,
+	dealerH = 46,
 }
 local PC: Metrics = {
 	margin = 28,
@@ -361,7 +367,8 @@ local PC: Metrics = {
 	starMin = 32,
 	railMin = 104,
 	railMax = 160,
-	dealerW = 200,
+	dealerW = 228,
+	dealerH = 44,
 }
 -- Round a card in the strip: room for its outline.
 local CARD_INSET = 3
@@ -406,6 +413,15 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local ui = Make.frame(root, "UI")
 	ui.Size = UDim2.fromScale(1, 1)
 	ui.ZIndex = 2
+	-- The bar, the filters and the cards: laid out for the whole room and
+	-- drawn at the look's size, standing on the middle of the foot.
+	local zoom = look.size
+	local confined = zoom < 1
+	local body = Make.frame(ui, "Body")
+	body.AnchorPoint = Vector2.new(0.5, 1)
+	body.Position = UDim2.fromOffset(math.floor(room.X / 2), room.Y)
+	body.Size = UDim2.fromOffset(room.X, room.Y)
+	Make.scale(body).Scale = zoom
 
 	----------------------------------------------------------------
 	-- The top: the title and the cash, level with Roblox's buttons.
@@ -560,6 +576,10 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local rows, cols, rowShift = 1, 0, 0
 	local pinW = 0
 	local stripX, stripW = math.floor(-leftIn), math.ceil(fullW)
+	if confined then
+		-- Drawn smaller, the cards keep to the body: they leave at its sides.
+		stripX, stripW = 0, room.X
+	end
 	if look.rail then
 		local inRows = look.rows > 1
 		cardH = math.clamp(math.floor(bodyH * (if inRows then RAIL.card2 else RAIL.card)), m.railMin, m.railMax)
@@ -598,7 +618,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	end
 
 	-- The shade under the cards, to the screen's foot.
-	local shadeY = stripY - math.floor(cardH * 0.5)
+	local shadeY = room.Y - math.floor((room.Y - stripY + cardH * 0.5) * zoom)
 	local shade = Make.frame(scene, "FootShade", Theme.color.ground, 0)
 	shade.Position = UDim2.fromOffset(math.floor(-leftIn) - 2, shadeY)
 	shade.Size = UDim2.fromOffset(math.ceil(fullW) + 4, math.ceil(room.Y + footIn - shadeY) + 2)
@@ -613,7 +633,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	----------------------------------------------------------------
 	-- The pane's box; nothing is clipped to it (the filters run out past
 	-- its side).
-	local hero = Make.frame(ui, "Hero")
+	local hero = Make.frame(body, "Hero")
 	hero.Position = UDim2.fromOffset(paneX, paneY)
 	hero.Size = UDim2.fromOffset(paneW, paneH)
 	-- The bar's painting: where a language reads right to left the car is at
@@ -728,6 +748,18 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local step = actionW - Make.lean(actionH) + LOW.between
 		customX = if rtl then actionX + step else actionX - step
 	end
+	-- The star as a block of its own before CUSTOMIZE (`star = "action"`):
+	-- as tall as the actions, about square. `actionsNear` is where the
+	-- actions' row begins (ends, right to left): the name's room stops there.
+	local starBlockW = actionH + Make.lean(actionH)
+	local starBlockX = customX
+	if look.star == "action" and look.low then
+		local step = starBlockW - Make.lean(actionH) + LOW.between
+		starBlockX = if rtl then customX + actionW - Make.lean(actionH) + LOW.between else customX - step
+	end
+	local actionsNear = if look.star == "action" and look.low
+		then (if rtl then starBlockX + starBlockW else starBlockX)
+		else (if rtl then customX + actionW else customX)
 
 	local pad = px(K.pad)
 	local nameS = math.clamp(px(K.name), 28, 66)
@@ -740,12 +772,21 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		nameY = math.floor(paneH * LOW.nameY)
 		local carEnd = math.floor(carW / 2) + 6
 		if rtl then
-			local farEnd = customX + actionW + 10
+			local farEnd = actionsNear + 10
 			nameW = math.max(math.min(math.floor(paneW * LOW.nameRoom), carX - carEnd - farEnd), 60)
 			nameX = carX - carEnd - nameW
 		else
-			nameW = math.max(math.min(math.floor(paneW * LOW.nameRoom), customX - 10 - carX - carEnd), 60)
+			nameW = math.max(math.min(math.floor(paneW * LOW.nameRoom), actionsNear - 10 - carX - carEnd), 60)
 			nameX = carX + carEnd
+		end
+	end
+	-- The star after the name (`star = "name"`): its room comes off the
+	-- name's, at the name's far end.
+	local starBare = math.max(nameS, m.starMin)
+	if look.star == "name" then
+		nameW = math.max(nameW - starBare, 40)
+		if rtl then
+			nameX += starBare
 		end
 	end
 	local name = Make.text(hero, "Name", "", Theme.type.hero)
@@ -802,33 +843,84 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	Make.list(chips, false, 1, rtl)
 	local drive, _, driveText = chip(chips, "Drive")
 	drive.LayoutOrder = if rtl then 3 else 1
-	-- The star: a chip of its own, with a finger's room round it.
-	local starW = chipH + chipLean + 4
-	local starChip = Make.frame(chips, "Star")
-	starChip.LayoutOrder = 2
-	starChip.Size = UDim2.fromOffset(starW, chipH)
-	local starBack = Make.slant(starChip, "Back", chipH, Theme.color.block, 0, true)
-	starBack.Size = UDim2.fromScale(1, 1)
-	local star = Instance.new("TextButton")
-	star.Name = "Tap"
-	star.AutoButtonColor = false
-	star.BackgroundTransparency = 1
-	star.Text = "☆"
-	star.FontFace = Theme.type.title.font
-	star.TextSize = math.floor(chipH * 0.78)
-	star.AnchorPoint = Vector2.new(0.5, 0.5)
-	star.Position = UDim2.fromScale(0.5, 0.5)
-	star.Size = UDim2.fromOffset(math.max(starW, m.starMin), math.max(chipH, m.starMin))
-	star.Parent = starChip
-	star.Activated:Connect(function()
+	-- The star, where the look puts it. `starHolder` is what shows and hides
+	-- with it; `setStar` paints it.
+	local function tapStar()
 		local f = ctx.act.star
 		if f and not ctx.busy() then
 			f()
 		end
-	end)
-	Hover.watch(star, function(over: boolean)
-		star.TextTransparency = if over then 0 else 0.1
-	end)
+	end
+	local starHolder: GuiObject
+	local setStar: (starred: boolean) -> ()
+	if look.star == "action" then
+		-- A dark raised block, its star in gold: empty, then filled.
+		local b = Button.new(hero, {
+			text = "☆",
+			kind = "light",
+			width = starBlockW,
+			height = actionH,
+			style = { font = Theme.type.title.font, size = math.floor(actionH * 0.56) },
+			round = true,
+			raised = true,
+			tone = Theme.raised.blockGold,
+			onActivated = tapStar,
+		})
+		b.root.Name = "Star"
+		b.root.ZIndex = 5
+		b.root.Position = UDim2.fromOffset(starBlockX, actionY)
+		starHolder = b.root
+		setStar = function(starred: boolean)
+			b.setText(if starred then "★" else "☆")
+		end
+	else
+		local bare = look.star == "name"
+		local star = Instance.new("TextButton")
+		star.Name = "Tap"
+		star.AutoButtonColor = false
+		star.BackgroundTransparency = 1
+		star.Text = "☆"
+		star.FontFace = Theme.type.title.font
+		if bare then
+			-- No block: the star alone, where the name's letters end.
+			star.Name = "Star"
+			star.TextSize = math.floor(nameS * 0.82)
+			star.Size = UDim2.fromOffset(starBare, starBare)
+			star.ZIndex = 4
+			star.Parent = hero
+			local function place()
+				-- The letters' width is in real pixels; the bar's are its own.
+				local w = math.min(math.ceil(name.TextBounds.X / (s * zoom)), nameW)
+				local x = if rtl then nameX + nameW - w - starBare else nameX + w
+				star.Position = UDim2.fromOffset(x, nameY + math.floor((nameS - starBare) / 2))
+			end
+			name:GetPropertyChangedSignal("TextBounds"):Connect(place)
+			place()
+			starHolder = star
+		else
+			-- A chip of its own, with a finger's room round it.
+			local starW = chipH + chipLean + 4
+			local starChip = Make.frame(chips, "Star")
+			starChip.LayoutOrder = 2
+			starChip.Size = UDim2.fromOffset(starW, chipH)
+			local starBack = Make.slant(starChip, "Back", chipH, Theme.color.block, 0, true)
+			starBack.Size = UDim2.fromScale(1, 1)
+			star.TextSize = math.floor(chipH * 0.78)
+			star.AnchorPoint = Vector2.new(0.5, 0.5)
+			star.Position = UDim2.fromScale(0.5, 0.5)
+			star.Size = UDim2.fromOffset(math.max(starW, m.starMin), math.max(chipH, m.starMin))
+			star.Parent = starChip
+			starHolder = starChip
+		end
+		star.Activated:Connect(tapStar)
+		Hover.watch(star, function(over: boolean)
+			star.TextTransparency = if over then 0 else 0.1
+		end)
+		setStar = function(starred: boolean)
+			star.Text = if starred then "★" else "☆"
+			star.TextColor3 = if starred then Theme.color.gold else Theme.color.text
+		end
+	end
 	local state, stateBack, stateText, stateCoin = chip(chips, "State")
 	state.LayoutOrder = if rtl then 1 else 3
 
@@ -945,16 +1037,19 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local corner = look.dealer == "corner"
 		-- Raised, the face stands its lift over the button's box: the two
 		-- together are as tall as a filter.
-		local h = m.filterMin - Theme.raisedLift
+		-- In the corner: the theme's orange, as the action is, and a little
+		-- taller (the owner, 2026-12-10: "highlight the dealership button
+		-- make it a little bigger and orange like the other select buttons").
+		local h = (if corner then m.dealerH else m.filterMin) - Theme.raisedLift
 		local b = Button.new(ui, {
 			text = "+  " .. Loc.t("cars.dealer", nil, "DEALERSHIP"),
-			kind = "light",
+			kind = if corner then "primary" else "light",
 			width = m.dealerW,
 			height = h,
 			style = { font = Theme.type.button.font, size = math.floor(h * 0.42) },
 			round = true,
 			raised = true,
-			tone = if corner then Theme.raised.blockGold else Theme.raised.gold,
+			tone = if corner then nil else Theme.raised.gold,
 			onActivated = toDealer,
 		})
 		b.root.Name = "Dealer"
@@ -1033,7 +1128,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	strip.ScrollBarImageTransparency = 1
 	-- A tap that lands between two cards is not a tap outside the menu.
 	Make.solid(strip)
-	strip.Parent = ui
+	strip.Parent = body
 	local cards = Make.frame(strip, "Cards")
 	-- Slanted sides nest: each card starts under the last one's lean.
 	local cardGap = (if look.rail then RAIL.gap else math.floor(cardW * K.cardGap)) - cardLean
@@ -1049,6 +1144,8 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		Make.list(cards, false, cardGap, rtl).VerticalAlignment = Enum.VerticalAlignment.Top
 		if look.rail then
 			Make.pad(cards, CARD_INSET, CARD_INSET, 0, CARD_INSET)
+		elseif confined then
+			Make.pad(cards, CARD_INSET, m.margin, 0, m.margin)
 		else
 			Make.pad(cards, CARD_INSET, m.margin + math.floor(rightIn), 0, m.margin + math.floor(leftIn))
 		end
@@ -1082,7 +1179,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		ctx.tap(c.root, nil, toDealer, c.press)
 		pin = c
 	end
-	local note = Make.text(ui, "Note", "", Theme.type.body, Theme.color.text)
+	local note = Make.text(body, "Note", "", Theme.type.body, Theme.color.text)
 	note.Position = UDim2.fromOffset(m.margin, stripY + math.floor(cardH / 2) - 10)
 	note.Size = UDim2.fromOffset(room.X - 2 * m.margin, 20)
 	note.TextXAlignment = Enum.TextXAlignment.Center
@@ -1173,6 +1270,10 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local to: number? = nil
 		-- Into the room, clear of a notch's strip on either side.
 		local near, far = (m.margin + leftIn) * s, (m.margin + rightIn) * s
+		if confined then
+			-- Inside the body: its margins, at its size.
+			near, far = m.margin * s * zoom, m.margin * s * zoom
+		end
 		if look.rail then
 			-- Inside the panel: the strip's own ends.
 			near, far = CARD_INSET * s, CARD_INSET * s
@@ -1237,9 +1338,8 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		drive.Visible = d ~= ""
 		driveText.Text = d
 		local starred = if ctx.starred then ctx.starred() else nil
-		starChip.Visible = starred ~= nil
-		star.Text = if starred then "★" else "☆"
-		star.TextColor3 = if starred then Theme.color.gold else Theme.color.text
+		starHolder.Visible = has and starred ~= nil
+		setStar(starred == true)
 
 		local f = ctx.foot()
 		local a = f.action
@@ -1256,15 +1356,16 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		else
 			action.setEnabled(a == "drive")
 			action.setText(f.label or Loc.t("action.drive"))
-			-- Yours: IN USE on a light chip for the one you are in, OWNED
-			-- with its tick on a dark one.
+			-- Yours: IN USE on a light chip for the one you are in. A car you
+			-- own and are not in says nothing (the owner, 2026-12-10: "remove
+			-- the "owned" word"; its card keeps the tick).
 			local info = if ctx.info then ctx.info() else nil
 			local owned = info ~= nil and string.sub(info, 1, 3) == "✓"
-			state.Visible = info ~= nil
+			state.Visible = info ~= nil and not owned
 			stateCoin.Visible = false
 			stateText.Text = info or ""
-			stateBack.ImageColor3 = if owned then Theme.color.block else Theme.color.text
-			stateText.TextColor3 = if owned then Theme.color.owned else Theme.color.ink
+			stateBack.ImageColor3 = Theme.color.text
+			stateText.TextColor3 = Theme.color.ink
 		end
 		local c = custom
 		if c then
@@ -1392,19 +1493,6 @@ Cars.layout = {
 	build = function(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		if Players.LocalPlayer:GetAttribute(LOOK_ATTRIBUTE) == "stage" then
 			return CarsStage.layout.build(gui, ctx)
-		end
-		local look, at = lookNow()
-		if CarsShowroom.versions[look.id] then
-			return CarsShowroom.build(gui, ctx, {
-				version = look.id,
-				plus = Cars.PLUS,
-				at = at,
-				of = #LOOKS,
-				next = function()
-					Players.LocalPlayer:SetAttribute(LOOK_ATTRIBUTE, LOOKS[at % #LOOKS + 1].id)
-				end,
-				beyond = { beyond(gui, ctx.screen) },
-			})
 		end
 		return build(gui, ctx)
 	end,

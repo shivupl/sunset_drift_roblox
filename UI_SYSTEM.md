@@ -2484,13 +2484,53 @@ pane, of a card).
 
   | `CarsLook` | What it is | Dim / blur of the game |
   |---|---|---|
-  | unset, `showroom` | two panels: the car picked on the near one, every car on cards on the far one. The owner's pick of 2026-12-10 (see "MY CARS as a showroom" below); drawn by `Screens/CarsShowroom.luau` | 0.82 / 4 |
-  | `showroomSoft`, `showroomSmall`, `showroomWide` | the showroom's other versions (`CarsShowroom.versions`, "The showroom's versions" below): rounder with see-through panels and dusk on the cards; drawn a step smaller with three cards across; the first build | 0.82 / 4 |
+  | unset, `corner` | **the owner's pick, 2026-12-10** ("Layout 6 narrowed down" below): the ribbon's bar, filters and cards drawn at 88% in the middle of the foot, the star bare after the car's name, DEALERSHIP orange in the far corner under the cash | 0.82 / 4 |
+  | `cornerChip`, `cornerAction`, `cornerSmall` | its variations, 2/4 to 4/4 on the chip: the star on a chip beside the drive's; the star a dark raised block before CUSTOMIZE; the first at 78% | 0.82 / 4 |
+
+  The rows below are history: off the chip since that pick (an attribute
+  naming one draws `corner`).
+
   | `ribbon` | `low` with its bar painted as a ribbon of sunset: the owner's pick of 2026-11-20 (below), the default until 2026-12-10 | 0.82 / 4 |
   | `road` | the painted road across the whole screen (the default until 2026-11-20) | 0.05 / 16 |
   | `open` | the same layout, no painting | 0.78 / 5 |
   | `side` | the pane at 58% of the width at the near side, the filters out on the game level with the actions | 0.78 / 5 |
   | `low` | no pane or turntable: one glass bar on the cards, the car standing on its near end, its name and chips beside it, CUSTOMIZE and the action at its far end, the filters over that | 0.82 / 4 |
+
+  **Layout 6 narrowed down, 2026-12-10.** The owner, of the twelve on the
+  chip: "ok lets just go with layout 6, narrow it down to that. but them make
+  some variations of 6 itself. try to see if you can make it a little less
+  wide as a whole, remove the "owned" word and try find different places for
+  the star. then highlight the dealership button make it a little bigger and
+  orange like the other select buttons". Layout 6 was `corner`. `LOOKS` is
+  now its four variations (`size`, `star`); `Screens/CarsShowroom.luau` is
+  deleted; the other looks' drawing is still in `Cars.build`, unreached,
+  until one variation is settled (then it and the chip go).
+  - **Less wide:** the bar, the filters and the cards are children of `Body`,
+    laid out for the whole room and drawn through a UIScale (`size`: 0.88,
+    0.78) standing on the middle of the foot. The cards keep to the body and
+    leave at its sides, not the screen's. Everything in it is smaller by the
+    same share, tap targets too.
+  - **OWNED:** the chip beside the drive's says IN USE or a price; a car you
+    own and are not in says nothing. Its card keeps the green tick.
+  - **The star** (`star`): `name`, bare after the name's last letter (its
+    room comes off the name's); `chip`, as it was; `action`, a dark raised
+    block with a gold star (`Theme.raised.blockGold`) before CUSTOMIZE.
+  - **DEALERSHIP:** `kind = "primary"` (the action's orange, a second orange
+    on the screen by the owner's word), 196 x 46 ref px on a phone with its
+    lift (was 172 x 40), 228 x 44 on a PC (was 200 x 36).
+  - Read in the phone emulator (750 x 381, real px; one car owned, in it):
+
+    | | before | `corner` (0.88) | `cornerSmall` (0.78) |
+    |---|---|---|---|
+    | bar | about 730 wide | 642 x 52 | 569 x 46 |
+    | actions | | 115 x 34 each | 102 x 30 |
+    | filters | | 193 x 29 | 171 x 25 |
+    | a card | | 133 x 72 | 118 x 64 |
+    | DEALERSHIP | 143 x 33 | 162 x 34 (face) | the same |
+    | star | chip 24 x 17 | 29 x 29 after KAMRI; block 42 x 34 (`cornerAction`) | 25 x 25 |
+
+    Not tried: a tap on anything, a starred car, a car owned and not in use,
+    a long name, several cards and scrolling, a PC, right to left.
 
   **MY CARS as a showroom, 2026-12-10.** After the three ribbon layouts
   below ("i didnt mean just vary what i had already") and four rounds of

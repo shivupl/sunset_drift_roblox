@@ -156,6 +156,8 @@ Theme.raised = {
 	-- of its own (UI/Screens/Cars, 2026-12-10; the owner: "i want the
 	-- dealership option to be highlighted elsewhere also"): sand gold raised
 	-- with dark words, and the dark block with its words in that gold.
+	-- Since the owner's pick of `corner` that day DEALERSHIP is the orange
+	-- (`primary`); `blockGold` is the star's block (`star = "action"`).
 	gold = { top = hex("#F2CB84"), foot = hex("#DFA650"), turn = 90, lip = hex("#8C6328"), ink = hex("#1A1423") },
 	blockGold = { top = hex("#20182B"), foot = hex("#20182B"), turn = 90, lip = hex("#0E0914"), ink = hex("#E8B86D") },
 } :: { [string]: Raised }
