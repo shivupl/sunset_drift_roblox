@@ -39,6 +39,98 @@ export type Mode = {
 }
 
 ClipModes.modes = {
+	-- The kit game (the 12 December recording, a popular Roblox hajwala
+	-- game; the owner: "analyse it and see what they are using what base
+	-- what tweaks what settings etc and try to replicate it exactly. remove
+	-- all previous bias while building this one out"). Its dash is the
+	-- A-Chassis kit's (gear, km/h, rpm, Automatic / TCS / ABS), and the
+	-- numbers on it give the kit's stock gearbox away: 51.5 rpm per km/h in
+	-- first and 32.7 in second (the stock 3.927 and 2.454 ratios, 1.60
+	-- apart), the limiter at 7,500, the 2-1 shift at 108 km/h (5,600 rpm in
+	-- first). So this one is not the arcade drive: it is the physical drive
+	-- (Roblox's own wheels and friction, as the kit's are) set up the way
+	-- the recording reads. TUNING.md "The kit mode" has every reading and
+	-- the game against it.
+	kitHajwala = {
+		name = "Kit Hajwala",
+		blurb = "The kit game's car: wheelspin slides, Turbo on T",
+		over = {
+			physical = {
+				enabled = true,
+				-- All four driven (the kit's stock Config). Two readings say so:
+				-- the launch on spinning wheels is 4.0 m/s2, which is the grip
+				-- of a stock kit wheel on asphalt (0.41) on all four tyres, and
+				-- the car holds 184 km/h through an 80 degree slide. Tried as a
+				-- front-driver (0.8 front, 0.6 rear) it turned in the same but
+				-- lost 15 km/h in that slide.
+				layout = "AWD",
+				-- A kit wheel keeps the part's own friction, 0.3 at weight 1;
+				-- on asphalt (0.8 at weight 0.3) Roblox makes that 0.415.
+				frontFriction = 0.41,
+				rearFriction = 0.41,
+				powerScale = 1,
+				-- Full lock at every speed. The kit's stock lock fades to a
+				-- quarter by 195 km/h; with that (9.5 degrees) a 0.43 s press
+				-- at 185 km/h did nothing here, and in the recording it swings
+				-- the car 80 degrees, so their game has taken the fade out.
+				steerAtSpeedDeg = 38,
+				steerFadeFromKmh = 0,
+				steerFadeToKmh = 195,
+				-- The kit's rack (SteerSpeed .05 and ReturnSpeed .1 a tick) and
+				-- its counter-steer at the stock 100%.
+				steerFracPerSec = 3,
+				steerReturnFracPerSec = 6,
+				counterSteerAmt = 1,
+				casterAlign = 0,
+				yawDampNms = 0,
+				shiftOnSpeed = true,
+				downshiftLowerRpm = 5600,
+				turboKmh = 171,
+				turboRechargeSeconds = 1.8,
+				-- The weight sits in a small block and the wheels are the kit's
+				-- 22 kg: the recording's car goes from straight to 200 degrees
+				-- a second in under half a second, which four 0.41 tyres can
+				-- only do to a car that is easy to turn. Wheels at 40 kg gave
+				-- half that rate; at 12 kg the car over-rotated to 127 degrees.
+				shellMassShare = 0.02,
+				wheelMassKg = 22,
+			},
+			drivetrain = {
+				-- The car's own 1.6 times engine is off: with it the wheels
+				-- spun in second on the straight, and the recording's hook up.
+				powerScale = 1,
+				-- The kit's stock ratios; the final drive is what puts first
+				-- at 51.5 rpm per km/h on the Kamri's 0.391 m wheels (the
+				-- recording's reading; stock would be far shorter).
+				gearRatios = { 3.927, 2.454, 1.785, 1.413, 1.101, 0.893 },
+				finalDrive = 1.933,
+				-- 47% front. The stock split (40%) let a 0.3 s tap at 180 km/h
+				-- start a slide the recording's car does not start; 50% held
+				-- the second slide (199 km/h) to 60 degrees where theirs goes
+				-- side-on. TUNING.md "The kit mode" has both tables.
+				frontShare = 0.47,
+				idleRpm = 1000,
+				redlineRpm = 7500,
+				upshiftRpm = 6800,
+				shiftTime = 0.2,
+				-- Read off the recording's pulls with the wheels gripping, for
+				-- the Kamri's 1,772 kg: 12 km/h a second at 1,400 rpm in first,
+				-- the wheels letting go at 1,850, 10 to 11 km/h a second at
+				-- 5,800 in second.
+				torqueCurve = { { 1000, 320 }, { 1400, 350 }, { 1850, 421 }, { 3000, 490 }, { 5800, 520 }, { 7500, 550 } },
+			},
+			-- The kit has no air drag: the recording pulls as hard at
+			-- 195 km/h as at 175.
+			body = { dragCoefficient = 0 },
+			camera = {
+				swingMaxDeg = 180,
+				profiles = {
+					normal = { distance = 7.2, height = 3.9, driftSwing = 1, noseLook = 0, baseFov = 70, fovPerKmh = 0, maxFov = 70 },
+					drift = { distance = 7.2, height = 3.9, driftSwing = 1, noseLook = 0, baseFov = 70, fovPerKmh = 0, maxFov = 70 },
+				},
+			},
+		},
+	},
 	-- The hajwala game. The wheel turns the car at an even 220 deg/s to
 	-- side-on and holds it there (opening to 110 degrees on a long hold, as
 	-- the recording's 2.5 s one does); letting go brings it back at the
@@ -203,7 +295,7 @@ ClipModes.modes = {
 } :: { [string]: Mode }
 
 -- The button's order; off comes before the first and after the last.
-ClipModes.order = { "hajwalaGame", "cutUp", "streetRacer", "cityGrip" }
+ClipModes.order = { "kitHajwala", "hajwalaGame", "cutUp", "streetRacer", "cityGrip" }
 
 -- The button (the top row's CLIPS tab while driving, and N): false takes it
 -- away once a mode is picked or dropped.

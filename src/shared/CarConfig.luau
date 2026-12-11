@@ -1376,6 +1376,63 @@ local config = {
 		layout = nil :: string?,
 		-- The gearbox waits this long after a shift before the next.
 		shiftHoldSeconds = 0.3,
+		-- The kit mode (ClipModes kitHajwala; the owner, 2026-12-12, of a
+		-- recording of a popular Roblox hajwala game: "analyse it and see
+		-- what they are using what base what tweaks what settings etc and
+		-- try to replicate it exactly"). That game is the A-Chassis kit, and
+		-- these are the things its drive does that ours did not; all are off
+		-- at these numbers, so every other mode is as it was.
+		-- The kit's automatic reads the car's speed over the ground,
+		-- whichever way it points: side-on at 185 km/h it stays in second
+		-- (the recording does). false = ours, the road's speed along the
+		-- driven wheels, which is near nothing side-on and shifts down.
+		shiftOnSpeed = false,
+		-- The kit shifts down when the gear below would turn under this many
+		-- rpm at the car's speed (its ShiftRPM 7000 less AutoDownThresh 1400
+		-- = 5600; the recording's 2-1 at 108 km/h is 5,560). 0 = our rule
+		-- (drivetrain.downshiftRpm in the gear the car is in).
+		downshiftLowerRpm = 0,
+		-- Turbo (the T key): a jump to this speed along the nose, km/h, when
+		-- the car is slower than it; 0 = no Turbo. The recording: 85 to
+		-- 171 km/h between two frames, and the button's bar full again
+		-- 1.8 s later.
+		turboKmh = 0,
+		turboRechargeSeconds = 1.8,
+		-- The kit's steering rack: the wheel is a share of the lock (-1..1)
+		-- that moves at steerFracPerSec out and steerReturnFracPerSec back
+		-- (its SteerSpeed .05 and ReturnSpeed .1 a tick, at 60 ticks), both
+		-- slowed with speed down to steerSpeedMin of themselves by
+		-- steerSpeedFadeKmh x (1 - steerSpeedMin), and eased into the last
+		-- of the turn (its SteerSmoothing 3). The lock at speed is still
+		-- steerAtSpeedDeg above. At 185 km/h a held wheel takes about 0.6 s
+		-- to reach its 11 degrees: the recording's car does nothing for
+		-- 0.3 s of a press, then goes. 0 = our rack (steerSpeedDegPerSec).
+		steerFracPerSec = 0,
+		steerReturnFracPerSec = 6,
+		steerSpeedFadeKmh = 260,
+		steerSpeedMin = 0.6,
+		-- The kit's counter-steer (its CSEnabled, on in the stock tune; part
+		-- of the kit rack, so only with steerFracPerSec on): with the hands
+		-- off the wheel (under counterSteerHands of it) and the car over
+		-- counterSteerFromKmh, the rack turns into the slide by the share of
+		-- the car's speed that is sideways, times this (1 = the full lock
+		-- at a side-on slide; 0 = none). A front-driver with a loose tail
+		-- swaps ends by itself without it: measured here with it off, the
+		-- car was backwards 1.3 s after the Turbo with no one steering, and
+		-- the recording's car runs straight hands-off.
+		counterSteerAmt = 0,
+		counterSteerHands = 0.1,
+		counterSteerFromKmh = 10,
+		-- How much of the car's mass stays spread over the body's box; the
+		-- rest sits in a block at the centre of mass. -1 = the rig's own
+		-- (body.shellMassFraction, 0.35 on the Kamri). The kit's bodies are
+		-- massless with all the weight in one block, and the recording's
+		-- car pivots like it: 0 to 200 degrees a second in a quarter of a
+		-- second at 185 km/h, which a car with its mass spread along its
+		-- length cannot do on any tyre. Lower = quicker to start and stop
+		-- turning. Set on the driver's own copy of the car while the mode
+		-- is on, and put back after.
+		shellMassShare = -1,
 		-- A wheel whose tread runs this many m/s off the road's speed is
 		-- spinning: it smokes and marks. Display only.
 		spinSlipMps = 3,

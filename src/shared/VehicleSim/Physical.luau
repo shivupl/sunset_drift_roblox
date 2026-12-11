@@ -27,6 +27,17 @@
 -- the car travels (casterMaxDeg, casterHands), and a damper works against
 -- the tail's swing (yawDampNms). Neither reads or aims at a slide angle.
 --
+-- 2026-12-12, the kit mode (ClipModes kitHajwala; the owner, of a recording
+-- of a popular Roblox hajwala game: "see what they are using what base what
+-- tweaks what settings etc and try to replicate it exactly"). The game is
+-- the A-Chassis kit, whose drive is this one's twin: each driven wheel on a
+-- motor that aims at the limiter's wheel speed with the engine's torque as
+-- its cap. What the kit does differently is here as settings, off by
+-- default: its gearbox reads the car's speed whichever way it points
+-- (shiftOnSpeed) and shifts down by the lower gear's revs
+-- (downshiftLowerRpm), its Turbo button jumps the car to speed (turboKmh),
+-- and its car carries its weight in one block (shellMassShare).
+--
 -- The wheels are made by whoever steps the sim with the drive on, which is
 -- the driving client: they are local to it and are destroyed when the feel
 -- changes or the driver gets out (VehicleSim.destroy). A test build: other
@@ -35,6 +46,7 @@ local Shared = script.Parent.Parent
 local Types = require(Shared.Types)
 local CarConfig = require(Shared.CarConfig)
 local Drivetrain = require(script.Parent.Drivetrain)
+local VehicleRig = require(Shared.VehicleRig)
 
 type Config = CarConfig.Config
 type InputState = Types.InputState
@@ -67,6 +79,13 @@ type Corner = {
 
 export type State = {
 	folder: Folder,
+	chassis: BasePart,
+	-- The box's and the ballast's own mass settings while shellMassShare has
+	-- them changed (nil = untouched), and the share they were changed for.
+	massBefore: { chassis: PhysicalProperties?, ballast: PhysicalProperties? }?,
+	massShare: number,
+	turboWait: number, -- seconds until Turbo may fire again
+	steerFrac: number, -- the kit rack's wheel, -1..1 of the lock
 	corners: { Corner },
 	cfg: Config?, -- the config the parts were last set up from
 	steerDeg: number,
@@ -110,6 +129,48 @@ local function place(st: State, chassis: BasePart)
 	end
 end
 
+-- shellMassShare: moves the car's mass between the body's box and the
+-- ballast block at its centre of mass, the total kept (share < 0 puts the
+-- rig's own split back). The ballast stays where the rig put it, so the
+-- centre of mass moves with the split: by the rig's offset times the
+-- ballast's new mass over its old (the Kamri at 0.05: 0.3 m under the box's
+-- centre becomes 0.44).
+local function spreadMass(st: State, share: number)
+	st.massShare = share
+	local chassis = st.chassis
+	local rig = chassis.Parent
+	local found = rig and rig:FindFirstChild(VehicleRig.BALLAST)
+	if not (found and found:IsA("BasePart")) then
+		return
+	end
+	local ballast = found :: BasePart
+	local before = st.massBefore
+	if before then
+		(chassis :: any).CustomPhysicalProperties = before.chassis;
+		(ballast :: any).CustomPhysicalProperties = before.ballast
+		st.massBefore = nil
+	end
+	if share < 0 then
+		return
+	end
+	st.massBefore = { chassis = chassis.CustomPhysicalProperties, ballast = ballast.CustomPhysicalProperties }
+	local total = chassis:GetMass() + ballast:GetMass()
+	local shell = math.clamp(share, 0, 1) * total
+	local function set(part: BasePart, mass: number)
+		local now = part.CurrentPhysicalProperties
+		local size = part.Size
+		part.CustomPhysicalProperties = PhysicalProperties.new(
+			math.clamp(mass / (size.X * size.Y * size.Z), 0.01, 100),
+			now.Friction,
+			now.Elasticity,
+			now.FrictionWeight,
+			now.ElasticityWeight
+		)
+	end
+	set(chassis, shell)
+	set(ballast, total - shell)
+end
+
 -- Writes everything a config decides onto the parts: called when the wheels
 -- are made and again whenever the sim is handed another config (a feel
 -- switched between two physical ones, a live DriftLab number).
@@ -121,6 +182,9 @@ local function configure(st: State, cfg: Config)
 	local width = cfg.body.wheelWidth / mps
 	local volume = math.pi * radius * radius * width
 	local liftPerKg = workspace.Gravity - cfg.units.gravity / mps -- studs/s² Roblox pulls too hard by
+	if pc.shellMassShare ~= st.massShare then
+		spreadMass(st, pc.shellMassShare)
+	end
 	for _, c in st.corners do
 		local friction = if c.sim.front then pc.frontFriction else pc.rearFriction
 		c.part.Size = Vector3.new(width, radius * 2, radius * 2)
@@ -229,6 +293,11 @@ function Physical.new(model: Model, chassis: BasePart, wheels: { SimWheel }, cfg
 
 	local st: State = {
 		folder = folder,
+		chassis = chassis,
+		massBefore = nil,
+		massShare = -1,
+		turboWait = 0,
+		steerFrac = 0,
 		corners = corners,
 		cfg = nil,
 		steerDeg = 0,
@@ -247,6 +316,7 @@ function Physical.new(model: Model, chassis: BasePart, wheels: { SimWheel }, cfg
 end
 
 function Physical.destroy(st: State)
+	spreadMass(st, -1)
 	for _, c in st.corners do
 		c.att0:Destroy()
 	end
@@ -326,9 +396,65 @@ function Physical.step(st: State, cfg: Config, chassis: BasePart, rayParams: Ray
 	else
 		target = math.clamp(target, -reach, reach)
 	end
-	local away = math.abs(target) > math.abs(st.steerDeg) and target * st.steerDeg >= 0
-	local rate = (if away then pc.steerSpeedDegPerSec else pc.steerReturnDegPerSec) * dt
-	st.steerDeg += math.clamp(target - st.steerDeg, -rate, rate)
+	if pc.steerFracPerSec > 0 then
+		-- The kit's rack (CarConfig.physical.steerFracPerSec).
+		local frac = st.steerFrac
+		local want = steerIn
+		if pc.counterSteerAmt > 0 and math.abs(steerIn) < pc.counterSteerHands and speedKmh > pc.counterSteerFromKmh then
+			-- The kit's counter-steer: into the slide by how much of the
+			-- car's speed is sideways.
+			local sideways = velStuds:Dot(cf.RightVector) / math.max(velStuds.Magnitude, 1e-3)
+			want = math.clamp(steerIn + sideways * pc.counterSteerAmt, -1, 1)
+		end
+		local diff = want - frac
+		local back = (frac > 0 and diff < 0) or (frac < 0 and diff > 0)
+		local slow = 1 - math.min(speedKmh / pc.steerSpeedFadeKmh, 1 - pc.steerSpeedMin)
+		local ease = math.clamp(math.abs(diff) ^ (1 / 3), 0, 1)
+		local step = (if back then pc.steerReturnFracPerSec else pc.steerFracPerSec) * slow * ease * dt
+		frac += math.clamp(diff, -step, step)
+		st.steerFrac = frac
+		st.steerDeg = frac * lock
+	else
+		local away = math.abs(target) > math.abs(st.steerDeg) and target * st.steerDeg >= 0
+		local rate = (if away then pc.steerSpeedDegPerSec else pc.steerReturnDegPerSec) * dt
+		st.steerDeg += math.clamp(target - st.steerDeg, -rate, rate)
+		st.steerFrac = st.steerDeg / math.max(lock, 1e-3)
+	end
+
+	-- Turbo (the kit mode): the car and its wheels jump to turboKmh along
+	-- the nose, if they are slower than it, and the button recharges.
+	st.turboWait = math.max(st.turboWait - dt, 0)
+	if input.turbo and pc.turboKmh > 0 and st.turboWait <= 0 and st.gear ~= -1 then
+		st.turboWait = pc.turboRechargeSeconds
+		local flat = Vector3.new(forward.X, 0, forward.Z)
+		if flat.Magnitude > 0.1 then
+			local nose = flat.Unit
+			local short = pc.turboKmh / 3.6 / mps - velStuds:Dot(nose)
+			if short > 0 then
+				local add = nose * short
+				local was = velStuds:Dot(nose)
+				chassis.AssemblyLinearVelocity += add
+				for _, c in st.corners do
+					c.part.AssemblyLinearVelocity += add
+					-- The wheels turn at the new speed too. Left at the old
+					-- one they drag on the road until they catch up, which
+					-- cost the car 3 km/h just after the jump (measured:
+					-- 170, then 167). Only a car already rolling forward
+					-- shows which way its wheels turn.
+					if was > 1 then
+						local axle = c.att0.WorldCFrame.YVector
+						local body = chassis.AssemblyAngularVelocity
+						local spin = (c.part.AssemblyAngularVelocity - body):Dot(axle)
+						local rolling = (was + short) * mps / radiusM
+						if math.abs(spin) > 1e-3 and math.abs(spin) < rolling then
+							c.part.AssemblyAngularVelocity += axle * (math.sign(spin) * rolling - spin)
+						end
+					end
+				end
+				velStuds += add
+			end
+		end
+	end
 
 	-- Read the wheels.
 	local vel = velStuds * mps
@@ -381,8 +507,11 @@ function Physical.step(st: State, cfg: Config, chassis: BasePart, rayParams: Ray
 		st.reverseHold = 0
 	end
 	local roadOmega = math.abs(vForward) / radiusM
+	-- What the box shifts on: the road under the driven wheels, or (the
+	-- kit's way, shiftOnSpeed) the car's speed whichever way it points.
+	local boxOmega = if pc.shiftOnSpeed then vel.Magnitude / radiusM else roadOmega
 	local function roadRpm(gear: number): number
-		return roadOmega * overall(gear) * RPM_PER_RAD_S
+		return boxOmega * overall(gear) * RPM_PER_RAD_S
 	end
 	st.shiftTimer = math.max(st.shiftTimer - dt, 0)
 	st.shiftHold = math.max(st.shiftHold - dt, 0)
@@ -391,7 +520,14 @@ function Physical.step(st: State, cfg: Config, chassis: BasePart, rayParams: Ray
 			st.gear += 1
 			st.shiftTimer = dtc.shiftTime
 			st.shiftHold = pc.shiftHoldSeconds
-		elseif st.gear > 1 and roadRpm(st.gear) < dtc.downshiftRpm and roadRpm(st.gear - 1) < dtc.upshiftRpm * 0.9 then
+		elseif
+			st.gear > 1
+			and (
+				if pc.downshiftLowerRpm > 0
+					then roadRpm(st.gear - 1) < pc.downshiftLowerRpm
+					else roadRpm(st.gear) < dtc.downshiftRpm and roadRpm(st.gear - 1) < dtc.upshiftRpm * 0.9
+			)
+		then
 			st.gear -= 1
 			st.shiftTimer = dtc.shiftTime
 			st.shiftHold = pc.shiftHoldSeconds

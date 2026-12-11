@@ -341,6 +341,11 @@ Branch `drive-test`, 2026-12-11. The owner: "work on some more variants that use
 | `handbrakeTorqueNm` | How hard the lever holds each rear wheel | Down: the wheels creep under the lever and keep some side grip |
 | `wheelMassKg`, `springScale`, `dampingScale`, `frictionWeight` | The wheel's weight, the car's spring and damper scaled, how much the wheel's friction counts against the road's | Light wheels on stiff springs jitter |
 | `brakeScale`, `layout`, `shiftHoldSeconds`, `spinSlipMps` | Foot brake strength, driven wheels (nil = the car's own), the gearbox's wait between shifts, the wheelspin the smoke reads | |
+| `shiftOnSpeed`, `downshiftLowerRpm` | The kit's gearbox: shifts by the car's speed (not the wheels', so wheelspin does not shift up), and down when the lower gear would be under this rpm (0 = our own rule) | Kit mode only: true, 5600 |
+| `turboKmh`, `turboRechargeSeconds` | Turbo (T): the car and its wheels jump to this speed along the nose; the wait before it works again. 0 = no Turbo | Kit mode only: 171, 1.8 |
+| `steerFracPerSec`, `steerReturnFracPerSec`, `steerSpeedFadeKmh`, `steerSpeedMin` | The kit's rack: locks a second out and back, slowed in a line with speed down to `steerSpeedMin` of itself at `steerSpeedFadeKmh` times (1 - min). 0 out = our own steering | Higher = quicker hands |
+| `counterSteerAmt`, `counterSteerHands`, `counterSteerFromKmh` | The kit's counter-steer (with its rack only): hands off the wheel, it turns into the slide by the sideways share of the car's speed times this | Higher = straightens harder; 0 = none |
+| `shellMassShare` | Share of the car's mass left in the body's box, the rest in the ballast block (-1 = as the rig built it). Low = easy to turn | Lower = quicker, wilder yaw |
 
 **Measured 2026-12-11** in Studio with the driving harness, the Kamri (rear drive here, 1,612 kg) on the straight. Manoeuvres start at 120 or 130 km/h, the wheel ramped as a keyboard does (4/s out, 8/s back), then hands off for 4 to 5 s on part throttle. Drift is the angle between the nose and the path.
 
@@ -446,6 +451,60 @@ Measured 2026-12-12 with the harness: the Kamri, full gas, the wheel ramped as a
 | City Grip, 90 km/h: lever 0.6 s with the wheel held 1 s | 49° |
 
 Not like the recordings: the Kamri gains speed far quicker than any of the recorded cars (100 to 160 km/h in 3 s on full gas; the street racer's car takes about 5 s for 76 to 100), so Street Racer loses little speed unless the foot comes off, and the hajwala game's car tops out near 115 km/h where ours runs on to 240. The modes change how the car slides, not its engine. Not checked: a person driving them, other cars, the phone's buttons, the lever in Hajwala Game beyond one run (95°, the same as the wheel), the tab's look on screen.
+
+### The kit mode (`ClipModes.kitHajwala`, "Kit Hajwala"; first on the CLIPS tab, Turbo on T)
+
+The owner, 2026-12-12, after the four recordings' modes ("again are not great"): "please reffer to the latest screen recording ... footage from drifting in one of roblox's most popular hajwala games right now. please analyse it and see what they are using what base what tweaks what settings etc and try to replicate it exactly. remove all previous bias while building this one out." The recording is `ScreenRecording_12-12-2026 00-54-35_1.mov` (repo root, untracked; 45.5 s at 60 frames a second), read frame by frame: the dash's gear, km/h and rpm on every frame, the arrow buttons' pressed state, and the car's angle to its path.
+
+**What their game is built on.** The dash is the A-Chassis kit's (gear, km/h, rpm, a tach bar, Horn / Automatic / TCS / ABS / Exit), and the numbers on it are the kit's stock gearbox. A-Chassis drives each wheel with a motor on a Roblox cylinder and leaves the grip to Roblox's friction; our physical drive (`VehicleSim/Physical.luau`) is the same build, so this mode is that drive set up as the recording reads, not the arcade drive. Nothing of the kit's code is in the repo (it is MPL 2.0; its public source was read to learn the stock values).
+
+| What | Read off the recording | Kit stock | So |
+|---|---|---|---|
+| Gear ratios | 51.5 rpm per km/h in first, 32.7 in second: 1.575 apart | 3.927 and 2.454: 1.60 apart | Stock ratios |
+| Final drive | First runs to 146 km/h at the limiter, second to 229 | Far shorter | **Changed: much taller** |
+| Limiter, shifts | 7,500 rpm; 2 to 1 at 108 km/h (5,600 rpm in first) | Redline 7,500; shift 7,000 less 1,400 | Stock, automatic in the kit's "Speed" mode |
+| Driven wheels, grip | Launch on spinning wheels 14.5 km/h a second (4.0 m/s²); 184 km/h held through an 80° slide | AWD; a kit wheel keeps the part's friction (0.3, weight 1), which on asphalt (0.8, weight 0.3) Roblox makes 0.415 | Stock AWD, stock wheels: 0.41 g on four tyres is that launch |
+| Traction control | Wheels sit on the limiter in every slide | TCS on | **Off, or not limiting** |
+| Steering lock at speed | A 0.43 s press at 185 km/h swings the car 80° | Fades to a quarter (9.5°) by 195 km/h | **Changed: no fade** (with the fade the same press did nothing here) |
+| Rack, counter-steer | No yaw for 0.28 s after a press; hands off, the car straightens | 3 locks a second out, 6 back, slower with speed; counter-steer 100% | Stock |
+| Weight | Straight to 200° a second in under half a second | A car-sized weight block, 22 kg wheels | **Changed: the weight sits in a small block** (a car-sized block cannot turn that fast on 0.41 tyres) |
+| Turbo | 85 to 171 km/h between two frames; the bar refills in 1.8 s | None | **Added by them** |
+| Camera | Behind the way the car travels, not its nose, through 2 s side-on; no zoom | The kit has none of its own | Theirs |
+
+**What the mode sets** (`ClipModes.kitHajwala.over`; the fields are in the `physical` table above): AWD at 47% front, both axles 0.41, full 38° lock at every speed, the kit's rack and counter-steer (`steerFracPerSec 3`, `steerReturnFracPerSec 6`, `counterSteerAmt 1`), the kit's shift rule (`shiftOnSpeed`, `downshiftLowerRpm 5600`), Turbo to 171 km/h with a 1.8 s recharge, the weight in the ballast (`shellMassShare 0.02`) and 22 kg wheels, the stock ratios on a 1.933 final drive (the Kamri's wheels are 0.391 m), the car's 1.6 times engine off, a torque curve read off the recording's pulls for the Kamri's 1,772 kg, no air drag, and a camera that follows the path (`driftSwing 1`, `noseLook 0`, no speed zoom).
+
+**Measured 2026-12-12**, the Kamri on the highway with the harness. The two slides replay the recording's own presses on its clock, as raw left and right like its arrow buttons; nobody steers by what the car does, so the later part of each run drifts from the recording as any replay would.
+
+| What | Recording | Game |
+|---|---|---|
+| Launch, full throttle | 0 to 82 km/h at 14.5 km/h a second | 0 to 81 in 6.2 s: 9.5 a second for the first 2 s, 14.0 after |
+| Rpm on the launch | Gripping 1,100 to 1,741 at 19 to 34 km/h; lets go at 1,850; on the limiter from 46 km/h | 1,270 at 24 km/h, 1,579 at 30; on the limiter from about 47 |
+| Turbo | 85 to 171 km/h at once, second gear, 176 km/h 0.4 s later | To 171 and second gear, 173 km/h 0.5 s later |
+| Second gear, straight | 10 to 11 km/h a second | 10 km/h a second (167 to 202 in 3.5 s) |
+| 2 to 1 on the brakes | 108 km/h | 107 km/h |
+| Slide A (185 km/h; left 0.43 s, then right held 1.07 s): angle 0.5 / 0.7 / 0.9 / 1.1 s after the press | 25° / 55° / 70° / 80° | 14° / 44° / 69° / 90° |
+| Slide A: peak, and when it comes back through straight | 80°, held 0.5 s; straight 1.95 s after the press, on to 65° the other way and held | 107°; straight 3.1 s after the press, no swing the other way |
+| Slide A: speed through it | 184 to 185, then up to 192 | 186 down to 175 |
+| Slide B (199 km/h; left 0.51 s, right held from 1.06 s): angle 0.6 / 0.8 / 1.0 / 1.2 s after the press | 40° / 65° / 80° / 90° | 35° / 56° / 73° / 87° |
+| Slide B: held side-on | About 90° for 1.4 s | 87° to 94° for 0.6 s (over 70° for 1.0 s) |
+| Slide B: speed lost | 196 to 177 | 200 to 192 |
+
+**Where it differs.** The turn-in is theirs within about 10°; the car then swings further in slide A and comes back later (the recording's car is back and sliding the other way while ours is still returning), and it holds side-on for a shorter time in slide B. The first 2 s of the launch are slower. Not built: the Turbo button on the phone (T on the keyboard only), their "Stop" button, the limiter's bounce, TCS and ABS. Measured on the Kamri only, and no person has driven it.
+
+**Tried on the way** (each replayed against slide A or B):
+
+| Setup | Result |
+|---|---|
+| The car's 1.6 times engine left on | Wheels spin in second on the straight; no steering response; the recording's hook up |
+| Kit stock lock (9.5° at speed), 50% front | The 0.43 s press does nothing: 0° throughout |
+| Stock split, 40% front | The 0.3 s tap before slide A starts a slide the wrong way (-39°) |
+| 50% front, counter-steer 1.6 | Slide A within 17° on average, speed 181 to 187 through it, caught at -58°; slide B only reaches 35° |
+| 45% front | Slide B closest (side-on 1.4 s, 200 to 183 km/h); slide A's tap starts a -20° slide first |
+| Wheels 12 kg | Over-rotates: 127° in slide A |
+| Wheels 40 kg, more weight in the shell | Turn-in at half the recording's rate |
+| Front-drive, 0.8 front and 0.6 rear | Slide A's angles within 15° on average, but 15 km/h lost in it (the recording loses none) |
+
+**Knobs** (`ClipModes.kitHajwala.over`, or live through `DriftLab`): `drivetrain.frontShare` (lower = the tail steps out more readily and stays out longer); `physical.counterSteerAmt` (higher = straightens harder hands-off and catches the return sooner; lower = slides hang longer); `physical.wheelMassKg` and `shellMassShare` (lower = turns quicker and further); `frontFriction` / `rearFriction` together (the launch and how much speed a slide costs); `turboKmh`.
 
 ## tires.front / tires.rear
 Part 2 set the rear (1.06) above the front (1.05): a rear that out-grips the front pushes wide

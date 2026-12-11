@@ -71,6 +71,13 @@ function Keyboard.bind()
 			CameraViews.cycle()
 		end
 	end, Enum.KeyCode.V)
+	-- T: Turbo, in the drive modes that have one (the kit mode's jump to
+	-- speed, CarConfig.physical.turboKmh); nothing in the others.
+	bind("HJ_KTurbo", function(down)
+		if down then
+			Input.pulse("turbo")
+		end
+	end, Enum.KeyCode.T)
 	bind("HJ_KReload", function(down)
 		if down then
 			Input.pulse("reload")

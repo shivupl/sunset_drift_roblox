@@ -36,7 +36,7 @@ Input.raw = {
 	source = "keyboard",
 } :: Raw
 
-local edges = { exit = false, reset = false, reload = false }
+local edges = { exit = false, reset = false, reload = false, turbo = false }
 local steerRamped = 0
 
 -- Edge-triggered actions call this once per press.
@@ -63,6 +63,10 @@ local function readOverride(player: Player): InputState
 		out.reload = true
 		player:SetAttribute("OvReload", false)
 	end
+	if player:GetAttribute("OvTurbo") == true then
+		out.turbo = true
+		player:SetAttribute("OvTurbo", false)
+	end
 	return out
 end
 
@@ -70,7 +74,8 @@ local function takeEdges(out: InputState)
 	out.exit = edges.exit
 	out.reset = out.reset or edges.reset
 	out.reload = out.reload or edges.reload
-	edges.exit, edges.reset, edges.reload = false, false, false
+	out.turbo = out.turbo or edges.turbo
+	edges.exit, edges.reset, edges.reload, edges.turbo = false, false, false, false
 end
 
 function Input.get(dt: number, cfg: Config): InputState

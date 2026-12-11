@@ -13,6 +13,7 @@ export type InputState = {
 	exit: boolean, -- edge
 	reset: boolean, -- edge
 	reload: boolean, -- edge
+	turbo: boolean, -- edge: the kit mode's Turbo (CarConfig.physical.turboKmh)
 }
 
 export type WheelState = {
@@ -67,6 +68,7 @@ function Types.newInput(): InputState
 		exit = false,
 		reset = false,
 		reload = false,
+		turbo = false,
 	}
 end
 
