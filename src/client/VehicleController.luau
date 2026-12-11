@@ -115,9 +115,13 @@ function VehicleController.start(model: Model, remotes: Folder)
 	-- it (DriftStyle), and takes a new one the moment the mode changes.
 	DriftStyle.setCar(carId, model)
 	local s = VehicleSim.new(model, DriftStyle.configFor(carId))
+	-- (The camera frames a slide the way the drive's feel says.)
+	CameraRig.setCamera(DriftStyle.configFor(carId).camera)
 	DriftStyle.changed = function()
 		if sim == s then
-			s:setConfig(DriftStyle.configFor(carId))
+			local cfg = DriftStyle.configFor(carId)
+			s:setConfig(cfg)
+			CameraRig.setCamera(cfg.camera)
 		end
 	end
 	local rig = VehicleRig.handles(model)
@@ -194,7 +198,9 @@ end
 function VehicleController.setConfig(_config: ConfigLoader.Config)
 	DriftStyle.clearCache()
 	if sim then
-		sim:setConfig(DriftStyle.configFor(carId))
+		local cfg = DriftStyle.configFor(carId)
+		sim:setConfig(cfg)
+		CameraRig.setCamera(cfg.camera)
 	end
 end
 
@@ -215,6 +221,7 @@ function VehicleController.stop()
 	Gamepad.unbind()
 	Touch.unbind()
 	CameraRig.stop()
+	CameraRig.setCamera(nil)
 	SpeedFeel.stop()
 	DriftEffects.detach()
 	TireSmoke.detach()

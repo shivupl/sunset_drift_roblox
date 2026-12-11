@@ -3,8 +3,13 @@
 -- driving: the owner decides by driving, not from a description, so the main
 -- tune ships with a few others beside it (keep-design-variations). Studio's I
 -- cycles them (client DriftStyle); the LocalPlayer attribute ArcadeFeel names
--- one. Each is a partial config merged over the car's styled config. Once the
--- owner picks, the rest go.
+-- one. Each is a partial config merged over the car's styled config: its
+-- `arcade` numbers and how the camera frames its slides (`camera`, which
+-- CameraRig takes from the driven car's config). Once the owner picks, the
+-- rest go: on 2026-12-05 the owner narrowed them to the three hajwala ones
+-- ("narrow it down to these 3 now"); the weave's feels, Wide, Snappy and
+-- the old tyres are in git (this file at 0356564). The same day "Hajwala
+-- More" made way for "Hajwala Quick", the main tune going smoother.
 local ArcadeFeels = {}
 
 export type Feel = {
@@ -12,6 +17,33 @@ export type Feel = {
 	blurb: string,
 	over: { [string]: any },
 }
+
+-- Branch drive-test (2026-12-11; the owner: "let me test drive rework in
+-- game so add those variants to the current variants we have on main"):
+-- main's four feels as they are on main (the main tune is the old hajwala
+-- drive again, CarConfig.arcade), and drive-rework's two beside them.
+-- drive-rework's third, "Hajwala Old", is the main tune here, number for
+-- number, so it is not listed twice.
+
+-- Hajwala with control (drive-rework's main tune, 2026-12-05): the old
+-- tune's 55 degree slides, swing, camera and nose pace, the wheel steering
+-- the path so a tap turns the car and stops turning it, the nose slowing
+-- in time to land. (The first "with control" answered quicker, at 0.25 /
+-- 0.12 / 650; the owner: "its to snappy ... not as fluid as my other
+-- one".) What each number does is beside it in CarConfig.arcade.
+ArcadeFeels.CONTROL = {
+	steerPathG = 0.6,
+	yawBrakeShare = 0.8,
+	driftDragG = 0.6,
+}
+
+local function control(more: { [string]: any }): { [string]: any }
+	local out = table.clone(ArcadeFeels.CONTROL) :: { [string]: any }
+	for k, v in more do
+		out[k] = v
+	end
+	return out
+end
 
 ArcadeFeels.feels = {
 	main = {
@@ -39,9 +71,21 @@ ArcadeFeels.feels = {
 		blurb = "The drive before the arcade one",
 		over = { arcade = { enabled = false } },
 	},
+	-- drive-rework's main tune.
+	control = {
+		name = "Hajwala Control",
+		blurb = "Hajwala, the wheel steers the slide",
+		over = { arcade = control({}) },
+	},
+	-- drive-rework's "Hajwala Quick": the same, the nose a little quicker.
+	quick = {
+		name = "Hajwala Quick",
+		blurb = "Hajwala Control, a little quicker",
+		over = { arcade = control({ angleResponseSeconds = 0.32, driftYawResponseSeconds = 0.16, maxYawAccelDegPerSec2 = 520 }) },
+	},
 } :: { [string]: Feel }
 
-ArcadeFeels.order = { "main", "wide", "snappy", "classic" }
+ArcadeFeels.order = { "main", "wide", "snappy", "classic", "control", "quick" }
 
 -- The phone's switch: a DRIFT tab on the top row while driving on a phone
 -- (TopBar), cycling the feels as I does in Studio, but in any server, so

@@ -75,7 +75,233 @@ Every difference is within run-to-run spread, so the numbers above still describ
 
 The drive since 2026-11-06 (the owner: "it needs to feel really good for like the 10 year olds that are going to play this"). While `arcade.enabled` is on it replaces the tyres and every drift assist below it (steering's throw and flick, handbrake grip, drift, line, the slip model); suspension, the engine and gearbox, brakes, effects and scoring are unchanged, and two-wheel driving (any `twoWheel` mode but idle) still runs on the tyres. Studio comparison: DriftLab `{"arcade":{"enabled":false}}` drives the old model.
 
-How it drives: the car goes where its nose points as fast as the tyres let it (`alignRate`, capped at `gripG`); the wheel turns the nose. Up to `slideFromSteer` of the wheel the car only asks for the turn the tyres can follow; past it the ask climbs to `steerAsk` times that, so holding the key down steps the tail out with no button. Sliding, the tyres hold `driftG`, the wheel sets the angle (`driftAngleDeg` at full lock and full gas, `liftAngleScale` of it off the gas), the other way swings it across, centred straightens. The handbrake spins it (`handbrakeSpinDegPerSec`); let go far round and it finishes the turn (`finishTurnFromDeg`).
+How it drives: the car goes where its nose points as fast as the tyres let it (`alignRate`, capped at `gripG`); the wheel turns the nose. Up to `slideFromSteer` of the wheel the car only asks for the turn the tyres can follow; past it the ask climbs to `steerAsk` times that, and from `slideAtSteer` the tyres let go at once, so holding the key down steps the tail out with no button. Sliding, the tyres hold `driftG`, the wheel sets the angle (`driftAngleDeg` at full lock and full gas, `liftAngleScale` of it off the gas), the other way swings it across, centred straightens. The handbrake spins it (`handbrakeSpinDegPerSec`); let go far round and it finishes the turn (`finishTurnFromDeg`).
+
+### The weave (the tune since 2026-11-27)
+
+The owner, with three clips of a sim car cutting through highway traffic (`ig_vids/`, the top half of each): "study those videos and then replicate that exact drivestyle in my game ... replicate it to be exactly like those refference videos". What the clips show, timed frame by frame (60 fps recordings; angles read off the car's outline, good to about 5 degrees):
+
+| In the clips | Measured |
+|---|---|
+| Speed | 155 to 180 km/h through clip 2 and 148 to 201 through clip 4, 5th gear (the rig's dash, read three times a second). A slide on the gas gains 0 to 7 km/h a second, one off it loses 8 to 13 (21 with the brakes), a straight gains 12 to 20. (First written here as "never dropping in a slide", from three frames: wrong.) |
+| A slide | 25 to 40 degrees, held 1 to 2 s a side |
+| Out of straight | 25 degrees 0.35 to 0.4 s after the nose starts to go |
+| Across | 30 degrees one way, straight 0.3 s later, 25 the other way 0.35 s after that |
+| Held | still opening: 25 as it lands, 40 half a second to a second on |
+| Let go | 40 degrees to straight in 0.4 s, and it stays there |
+| The path | runs on down its lane: it passes a truck a lane away at 40 degrees for 1.5 s without closing on it, and stays within a lane or two for a whole clip (2026-12-05: half right; a slide is also how it changes lanes, one lane a slide, see below) |
+| The camera | behind the car along the way it is going: the road stays put and the car turns in the frame |
+
+### Hajwala again, with more control (2026-12-05, third pass)
+
+The owner, after the clips' camera and the gentler weave: "still sucks. literally i want the old hajwala feel i had before this with more control". The main tune is the drive until 2026-11-27 again (55 degree slides that start from a turn and swing, its camera: CHASE at 6.2 / 1.75 / 0.15, 66 widening to 88, the profiles' swing 0.3 and 0.7 and the drift profile back and up), with three changes for control: the nose answers sooner (`angleResponseSeconds` 0.25 from 0.4, `driftYawResponseSeconds` 0.12 from 0.2, `maxYawAccelDegPerSec2` 650 from 400), sliding the wheel steers the path (`steerPathG` 0.45, town 0.85; `driftDragG` 0.6 from 0.3 to keep a slide's speed as it was), and the nose slows in time to land where the wheel wants it (`yawBrakeShare` 0.8, a new law: it turns no faster than it can still stop from).
+
+Kamri, harness with the phone's arrow ramp, full gas:
+
+| | Hajwala Old (the feel "hajwala") | Hajwala (main) |
+|---|---|---|
+| 0.6 s tap at 150 km/h: the car's turn | 11.4°, still sliding at 1.4 s and turning on after the arrow was let go | 5.8°, done and straight by 1.4 s |
+| Right 0.5 s, left 0.5 s at 150 | 10.8 m across, 1.6° off after | 7.0 m, 2.1° |
+| Lever 360 from 80 km/h | 54° past straight | 26° past |
+| Full lock held | 55° | 55° |
+
+Feels: Hajwala (main), Hajwala More (`steerPathG` 0.65, nose quicker still), Hajwala Old (exactly the old drive). The owner then: "narrow it down to these 3 now": the weave's eight feels, Wide, Snappy and Old tyres were removed the same day (their numbers are in git, `ArcadeFeels.luau` at 0356564), with the spec's weave tests; the spec's slow-phone check (20 and 12 frames a second) now runs on the main tune. The sections below record the weave as it was measured.
+
+### Smoother, and CLIP removed (2026-12-05, fourth pass)
+
+The owner, after driving the three: "the new ones turning and control is easier but its to snappy if that makes sense? like not as fluid as my other one". Of the three control changes, the quicker nose was the snap: the slide reached its angle in 0.25 s (0.4 before) and the nose turned at up to 650 degrees a second per second (400). The nose's pace is the old tune's again (`angleResponseSeconds` 0.4, `driftYawResponseSeconds` 0.2, `maxYawAccelDegPerSec2` 400); the wheel steering the path stays, a little stronger (`steerPathG` 0.6, town 1.0, from 0.45 and 0.85), and the nose still slows in time to land (`yawBrakeShare` 0.8). With more of each turn in the path, less is in the nose, so the swing is smoother still.
+
+On the Kamri with the harness and the phone's arrow ramp. "Snap" is the nose's peak turn rate and how fast that rate changes (from the heading every 0.1 s; one run each, so the second number varies by about 100 run to run):
+
+| | Old (feel "hajwala") | First "with control" (0356564) | Hajwala now (main) | Hajwala Quick (`quick`) |
+|---|---|---|---|---|
+| 0.6 s tap at 150: the car's turn at 1.4 s / 2.4 s | 9.5° / 11.0° (still turning) | 6.6° / 5.9° | 7.0° / 7.3° (done) | 6.9° / 6.5° |
+| the tap's snap | 57 °/s, 301 °/s² | 66, 531 | 54, 296 | 59, 395 |
+| Right 0.5 s, left 0.5 s at 150: across after | 10.1 m | 6.7 m | 6.0 m | 6.2 m |
+| the right-left's snap | 89, 394 | 125, 652 | 92, 403 | 104, 606 |
+| Full lock 1.5 s, then the other way: snap | 155, 396 | 267, 1079 | 170, 416 | 197, 738 |
+| Handbrake 360 from 80: furthest past straight | 49° | 26° (its own run, earlier) | 29° | 35° |
+| Full-lock slide | 55° | 55° | 55° | 55° |
+
+So Hajwala now swings as smoothly as the old tune (its snap numbers match the old tune's) while a tap's turn ends when it should and a right-left is a lane change (6 m, the old tune 10 m). Hajwala Quick (`angleResponseSeconds` 0.32, `driftYawResponseSeconds` 0.16, `maxYawAccelDegPerSec2` 520) sits between, for if the main one feels lazy. Feels: Hajwala, Hajwala Quick, Hajwala Old (Hajwala More, quicker than the first "with control", went). In the spec's sim the lever's spin is at the old tune's pace (-113 at 1.4 s against its -109; it was -58 with the quicker nose) and lands nearer straight (23 a second on, the old tune 37); its spec tests are set there now. If it feels lazy: `angleResponseSeconds` down (0.32 is Quick); if the car still goes too far on a tap: `steerPathG` up.
+
+The owner also: "can u remove the "clip" camera angle". CLIP and its follow (`camera.clip`, a view's `follow`) are gone (in git at 016475b); the CAM button is CHASE, CHASE 28, CLOSE, FAR, DRIVER. CHASE (the hajwala camera) sits behind the car and aims between where the car points and where it is going: `driftSwing` 0.3 driving (mostly behind the car's back), 0.7 in a slide (mostly along its path, so the car's side shows as its tail swings out), turning toward that at `directionLag`.
+
+### The clips' camera and a gentler slide (2026-12-05, second pass)
+
+The owner, of the steering-the-path build: "it really really still doesnt feel the same at all- lot of wierd camera modvements and ratios. needs to be way more fluid and ideal for the cutting up type stuff". Clip 2 (a tunnel weave) shows the camera plainly: the tunnel's vanishing point stays within a few degrees of where it was while the car swings about 15% of the frame each way and turns in it. Solved from a straight-line frame of the Supra (its width and height, where its bumper, roof and the vanishing point sit): the camera is 3.1 m behind the rear bumper, 1.9 m up, with a 75 degree view, looking about 2.5 degrees down; it does not move nearer or further with speed. The game's CHASE turned toward the nose at once each frame and its distance changed with speed (2 m behind the bumper parked, 3.8 m at 150 km/h). CHASE is now that camera: `camera.clip` (turns late and smoothly, slides sideways late, keeps its place), at 5.2 m behind the Kamri's centre and 1.15 m above it (the Kamri is taller than the Supra). CHASE 28 keeps the follow before. Side by side with clip 2 through a weave, car size, height in the frame, the road holding still and the car swinging across it now agree.
+
+With the camera turning little, the car's turn in the frame is most of its slide, and 40 degrees showed 27 to 35 there, against the clips' 20 to 30, swinging up to 66 degrees a second against their 30 to 50. The main slide is now 34 degrees (`driftAngleDeg`), `angleResponseSeconds` 0.25 and `swingRateDegPerSec` 65: a cut shows 22 to 28 in the frame. Weave Quick keeps 40 / 0.2 / 85; Weave Tight is 28 / 55, Weave Wide 44 / 0.2 / 100.
+
+On a phone held sideways the car fills the same share of the screen's height as of the clips' frame, with more road at each side; the clips are a square cut from a wide recording.
+
+### The wheel steers the path (2026-12-05)
+
+The owner, after driving: "the drift modes u made - they are not like the video and do not grant the same level of control". Watched again, the clips' slide is how the car changes lanes: it takes a lane in about a second at 30 to 40 degrees, its path 4 to 5 degrees off the road, and is straight in the new lane after. The 28 Nov weave could not do that: sliding, its path bent toward the nose at `driftG` (0.3 g) while the line pushed it back, so the wheel set the car's angle and hardly moved it; and going in, the path bent at the tyres' full grip, coming back only at the slide's, so a lane change was lopsided.
+
+Now, sliding, the wheel pushes the path square to itself at `steerPathG` (0.55 g; `steerPathGSlow` 0.9 in town), the same strength either way and nothing with the wheel centred; the nose still chases the wheel's angle as before, so the slide looks the same. Not on the lever, nor past 60 degrees (spins unchanged). The slide's drag acts along the path for that share (along the nose it pushed the path away from the nose, at 37 degrees a third of it sideways). The line is off (`lineG` 0). `driftDragG` 0.9 (from 0.5): the new push costs no speed, and at 0.5 a town slide went 60 to 120 km/h in 2.4 s.
+
+Kamri, harness with the phone's arrow ramp (4.5/s out, 8/s back), full gas:
+
+| From 150 km/h | Weave 28 Nov | Weave now |
+|---|---|---|
+| Right 0.5 s, a beat, left 0.5 s | 0.0 m across, path -1.2° after | 3.2 m (a lane), -0.3° |
+| Right 0.5 s, left 0.5 s at once | | 5.8 m, 2.1° (the engine pushes along the nose while it is still out; a tap straightens it) |
+| Right held 1.5 s | 2.1 m, path 3.1° | 7.4 m, 14.9° |
+| Held 39° slide, speed | +9 to 10 km/h a second | +2 to 4 (clips 0 to 7; a straight +20) |
+| Town, 60 km/h, full lock 2 s | path 44° | 48° |
+| Lever 1.4 s from 80 km/h | 387° round | 383° |
+
+Feels: Weave (main), Weave Sharp (`steerPathG` 0.75, quicker nose), Weave Tight and Weave Wide (the clips' two angles, steering the path), Weave 28 Nov and Weave Carve (the line, path following the nose), then the older ones. Higher `steerPathG` = each slide takes the car further across; lower = it runs on down its lane.
+
+Also found: Studio had reopened (after a sign-in) on an old saved copy of the place without Rojo connected, so the drive tested that day was likely the build from before the weave; and the Kamri still runs on to 240 km/h on the straight (the clips stay at 155 to 180).
+
+### Read again from scratch (2026-11-28)
+
+The owner, after the tested weave: "continue if needed - still doesnt seem the same as the video, remove all pervious bias etc". Both earlier passes had read the slide's angle off the car's outline. Read again, measuring the same things the same way on the clips and on recordings of the game:
+
+- **How far the camera turns.** The far scenery's sideways shift between frames (phase correlation on a band above the horizon), and the road's vanishing point. The clips' camera turns with the car: through clip 4's first slide it turned 26 degrees in all, about 8 of them before the tail stepped out (the driver turning in) and some of them the road's own long left-hand curve (the camera drifts left about 5 degrees a second over the whole clip). Against the road in a held slide it sits about 10 to 14 degrees toward the nose.
+- **How far the car turns in the frame.** Matched pose by pose against game frames whose angle is known from the sim: clip 4 (the S2000) about 10, 12, 15, 17 and 20 degrees 0.1, 0.2, 0.3, 0.4 and 0.6 s after it shows, then 20 to 22 held; clip 2 (the Supra) 30 to 32 held. Back to straight in clip 4: 22, 15, 10, 5, 2 over 0.5 s.
+- **Where the car sits.** In a held slide the clips' car is about 15 degrees off centre, away from the nose, at the same size.
+
+So what the first passes measured, 25 opening to 40, was the car's turn in a camera that was itself turning; the opening was the camera catching up, and the angle against the path was larger. The game's camera looked straight down the road, so the same 41 degree slide showed as about 35 in the frame, the car stayed centred and the road did not move. Two things changed:
+
+| | Clip 4 | Clip 2 | Game (main, held at 165 km/h) | Game before (27 Nov) |
+|---|---|---|---|---|
+| Car's turn in the frame, held | 20 to 22° | 30 to 32° | 20° (32 against the path, gas eased) to 24° (40, full gas) | about 35° |
+| Camera off the path, held | about 10 to 14° | not read | 14° | 0 to 6° |
+| Car off centre, held | about 15° | small | 14° | 0 |
+| Car's rear across the frame, straight | 0.38 of the height | similar | 0.39 at 160 km/h | about 0.27 (CHASE then) |
+| View widening with speed | none | none | none (75° fixed) | 66 → 88° |
+
+- **The camera** (`camera.views` CHASE, `camera.profiles` `driftSwing` 1 and `noseLook` 0.4; HIGH is the old CHASE).
+- **The slide**: 40 degrees against the path (`driftAngleDeg`; clip 4 is about 33, clip 2 about 47, and the feels "tight" and "wild" are those two), no opening (`angleStartShare` 1, `flickDipShare` 0), and the swing slowed by its pace rather than the response (`angleResponseSeconds` 0.2, `swingRateDegPerSec` 85): a slower response left the nose out a few degrees after a 0.2 s tap and the car went 10 m across (3 m now, as before).
+
+In the frame, the game's main feel against the clips, from the moment the car has turned 5 degrees (harness with the keyboard's ramp, full gas): 12, 16, 21, 23, 24 at 0.1 to 0.5 s, then 24 held (clip 4: 10, 13, 15.5, 17.5, 19, then 20 to 22; the game gets there about 0.1 s sooner). Back to straight from 21 with the gas eased: 16, 10, 6, 2, 1 at 0.1 to 0.5 s (clip 4 from 22: 15, 10, 5, 2). The feels, held in the frame on full gas: Weave Tight 20 (clip 4: 20 to 22), Weave 24, Weave Wide 28 to 29 (clip 2: 30 to 32). A 0.2 s tap moves the car 3.0 m in Tight, 2.0 m in Wide.
+
+On the road, main feel, Kamri, from 150 km/h on full gas: six even 1.2 s holds 6.8 m across at most (150 to 228 km/h); a 0.2 s press turns the path 1.9 degrees (3.0 m in 2 s), 1 s 3.1 (6.1 m), 2 s 3.9 (10.2 m); a 3 s hold 6.5 m and 150 to 161 km/h; on the gas a slide gains about 12 km/h a second at 150 km/h, off it loses 12; the lever's 360 from 80 km/h 1.7 s with 53 km/h left; a town slide from 50 km/h turns its path 48 degrees.
+
+Still different: the clips' cars are a short S2000 and a Supra, the Kamri is longer and taller, so at the same angle its side shows more; the clips' drivers turn in before the tail steps out and ease the gas through a slide, which a key does not; the clips' roads curve; no traffic.
+
+Some of the readings in the section below were wrong in the way described above (the "slow opening", the swing's shallow landing, the slide's angle); its speed readings off the dash stand.
+
+### Tested against the clips (2026-11-27, second pass; partly wrong, see above)
+
+The owner, after the first pass: "test it to make sure it drives exactly like the videos - if not - rework it". The test: the same manoeuvres driven on the emulated phone with real input (the gas held on W, the steer arrows held by touch), recorded, and read the same way as the clips, at 15 frames a second with both lined up on the frame the nose passes 5 degrees (a slide's first few degrees cannot be seen in either, so "from when it starts" reads late by about 0.07 s; the first pass compared the game's true start with the clips' seen one and came out 3 degrees slow when it was not). The game's numbers are its real nose angle off the path at those moments. Clip angles are read off the car's outline, good to about 5 degrees. (A sheet of matched frames went to the owner with the hand-over; it is not in the repo, being frames of someone else's clips.)
+
+| Into a slide, after the nose passes 5° | Clip 4, 2.6 s | Clip 4, 7.1 s | Game |
+|---|---|---|---|
+| 0.1 s | 14° | 12° | 16° |
+| 0.2 s | 25° | 20° | 23° |
+| 0.3 s | 32° | 26° | 27° |
+| 0.4 s | 35° | 30° | 30° |
+| 0.5 s | 38° | 31° | 33° |
+| 0.7 s | 40° | 33° | 37° |
+| 0.9 to 1.1 s | 40° | 34° to 38° | 39° to 40° |
+
+| Back to straight | Clips (three) | Game |
+|---|---|---|
+| 40° to 5° | 0.36 s | 0.42 s |
+| 40° to straight | 0.40 to 0.45 s, the last 12° over a fifth of a second | 0.55 s, the last 7° over a fifth of a second, nothing past straight |
+
+| Swing across, after the frame it is straight | Clip 2, 6.7 s | Clip 2, 2.7 s | Game |
+|---|---|---|---|
+| the last 25 to 30° before straight | 0.30 s | 0.25 s | 0.28 s |
+| 0.2 s | 15° | 8° | 12° |
+| 0.3 s | 20° | 15° | 16° |
+| 0.45 s | 25° | 20° | 20° |
+| 0.7 s | 32° | 27° | 27° |
+| 0.9 s | 40° | 30° | 34° |
+
+| Speed, km/h a second | Clips | Game (Kamri, full gas unless said) |
+|---|---|---|
+| A straight at 150 to 190 km/h | +12 to +20 | +17 to +25 |
+| A slide on the gas | 0 to +7 | +11.6 at 150 km/h, +3.3 at 185 km/h; flat once a slide has landed (161 km/h for 0.8 s) |
+| A slide off the gas | -8 to -13 | -12.1 |
+
+What the test changed, in the order it found them:
+
+- **The slide in** was already between the two clip slides; it opens a little sooner (`angleStartShare` 0.62, `angleBuildSeconds` 0.3, from 0.55 and 0.35).
+- **A swing across lands shallower** than a slide out of straight (`flickDipShare`, `flickBuildSeconds`): it had reached 25 degrees 0.29 s after straight where the clips take 0.45 to 0.66 s.
+- **The swing is a touch slower** (`swingRateDegPerSec` 125 from 140): read the clips' way, 40 degrees to straight had taken 0.35 s.
+- **A slide costs more speed** (`driftDragG` 0.5 from 0.3): at 0.3 a slide on the gas gained 13.6 km/h a second at 150 km/h and 5.3 at 185, and lost 9.4 off it.
+- **The arrows steer at highway speed** (`lineWalkDegPerSec`, `lineWalkSeconds`). With the line holding the path where it was, a held arrow slid the car straight on: a 1 s press turned the path 1.4 degrees the wrong way once it was over, and a 2 s one moved the car 2.5 m. A key or a phone's arrow has only a tap and a slide to steer with, so the line now walks toward the side the nose is out on.
+- **The slide lands softly** (`angleResponseSeconds` 0.2, `driftYawResponseSeconds` 0.07, from 0.16 and 0.09): the nose came back 1.3 degrees past straight on letting go, the car followed it, and a slide gave back the direction it had gained. The clips' slides land softly too.
+
+Steering with the arrows after it, from 150 km/h on full gas (press right, then nothing for 2 s; measured from the car's own direction when the press begins):
+
+| Press | Nose | Path turned, 2 s on | Across, 2 s on |
+|---|---|---|---|
+| 0.1 s (a tap) | 0° | 0.7° | 1.1 m |
+| 0.2 s | 6° | 1.8° | 2.8 m |
+| 0.35 s | 20° | 1.8° | 3.1 m |
+| 0.6 s | 29° | 2.1° | 4.0 m |
+| 1.0 s | 37° | 2.5° | 5.6 m |
+| 2.0 s | 41° | 3.7° | 10.0 m |
+
+After it, same harness: six even 1.2 s holds from 150 km/h get 6.1 m across toward the first slide's side and are coming back (4.3 m at the end; 1.4 to 2.5 m before the arrows could steer), a 3 s hold goes 6.4 m across and gains 3.6 km/h a second, the lever's 360 from 80 km/h takes 1.8 s with 52 km/h left and finishes at 720, and a town slide from 50 km/h turns its path 49 degrees. The rows further down that give angles at times, and the feels' table, are the first pass's: a few hundredths of a second and a few metres out against these.
+
+The weave's variants on this build, same harness from 150 km/h on full gas (the older feels were not re-run: nothing in them changed):
+
+| Feel | Slide held 3 s | Six even 1.2 s holds, furthest across | 1 s press: path turned, across 2 s on | 3 s hold: across |
+|---|---|---|---|---|
+| Weave (`main`) | 41° | 6.1 m | 2.5°, 5.6 m | 6.4 m |
+| Weave Carve (`carve`) | 41° | 10.6 m | 5.1°, 10.7 m | 11.4 m |
+| Weave Wild (`wild`) | 52° | 6.9 m | 2.6°, 5.6 m | 6.1 m |
+
+Still different from the clips, and left: a weave held flat on the gas climbs (150 to 238 km/h over six holds), because the clips' driver lifts or brakes into about half the slides and a key cannot; the Kamri pulls harder on a straight than the clips' cars above 150 km/h (the engine's, not the slide's); the clips' camera sits closer and lower (CLOSE is the nearest view); there is no traffic. Keyboard steering does nothing on a device with a touch screen while the touch controls are up (they claim the steering), which is how it was before.
+
+A lesson from the test itself: the harness's reset had been setting the car down inside the road (the Kamri's chassis rests 3.6 studs above it; `PivotTo` at 3 studs sprang it up and sometimes left it a few degrees crooked, at 1.5 studs it threw it 29 studs into the air). Runs that "went 12 m across one time in three" in the first pass were partly that. Set it down at 3.7 studs and measure sideways travel from the car's own direction when the inputs begin.
+
+What the tune before did against that (the feel "hajwala" now): 55 degrees, 1.0 s across, 0.7 s to straighten, a flat angle once there, and a left-right-left that left the road (below). Four laws were added to `Arcade.luau`, each off for a feel that leaves its number neutral:
+
+- **The swing has a pace** (`swingRateDegPerSec`): sliding, the nose closes on its angle no faster than this, so across is one even sweep. A spin (past `finishTurnFromDeg`) comes round at `spinRateDegPerSec` instead.
+- **The angle opens while held** (`angleStartShare`, `angleBuildSeconds`): a slide lands at that share of `driftAngleDeg` and opens to all of it, timed from when it lands. A swing across lands shallower still (`flickDipShare` of `driftAngleDeg` less, fading over `flickBuildSeconds`).
+- **The thrown wheel lets go at once** (`slideAtSteer`): the tyres no longer hold `gripG` for the first third of a second of a slide, which bent the path 4 degrees its way before it began.
+- **The line** (`lineG`, `lineFullDeg`, `lineForgetSeconds`, `lineGripForgetSeconds`, `lineSlowKmh`, `lineFastKmh`): sliding at highway speed, a push square to the path against however far the path has turned since the slide began. It reads the car's real direction of travel (`courseDeg`), because half of what bends a slide on full gas is the engine pushing along the nose. Off under `lineSlowKmh`: a slide in town still takes its corner. The line itself walks toward the side the nose is out on (`lineWalkDegPerSec`, forgetting over `lineWalkSeconds`), which is how a held arrow steers the car at highway speed.
+
+The camera's part is in `camera.profiles` (`driftSwing` 0.85 gripping and sliding; the drift profile sits where normal does), and the older feels keep the camera they had.
+
+Measured on the Kamri (front drive), Play, the harness with the keyboard's steer ramp (4/s out, 8/s back), full gas, 2026-11-27, first pass (before the test above moved four numbers). Nose angles are off the path; "across" is how far the car got sideways from where the inputs began.
+
+| Input | Weave (the tune) | Hajwala (the tune before) |
+|---|---|---|
+| From 150 km/h, hold left 1.2 s | 8° at 0.3 s, 23° at 0.5 s, 31° at 0.7 s, 37° at 1.0 s, 39° at 1.2 s | not run on the car; the laws alone on a flat road: 2° at 0.3 s, 8° at 0.5 s, 17° at 0.7 s, 38° at 1.0 s, 49° at 1.2 s |
+| ...then right for 1.2 s | 39° left at 1.3 s, through straight at 1.65 s, 25° right at 2.0 s, 35° at 2.4 s; yaw peak 137°/s | +50° to -53° in 1.0 s from 100 km/h (2026-11-06); yaw peak 157°/s in the six holds below |
+| ...then let go (at 2.4 s) | 35° at 2.5 s, 7° at 2.8 s, 1° at 2.9 s, 1° past straight | 46° to 1° in 0.7 s from 100 km/h (2026-11-06) |
+| Six even 1.2 s holds from 150 km/h (left first) | 1.9 to 2.9 m across (five runs), path within 2° | 68 m across (a carriageway is 32 m) |
+| Four even 1.4 s holds from 130 km/h | 3.2 to 3.5 m (three runs) | not run |
+| Hold right 3 s from 150 km/h | 41° held, 3.6 m across, path turned 2° | — |
+| From 100 km/h: right 2 s, left 2 s, centred | +41°, -40°, straight; 8.6 m across (the line is still coming in under 130 km/h) | +53°, -54°, straight; 55 m across |
+| Full lock held, then off the gas | 40° on the gas, 29° off it; 166 to 152 km/h in 1.5 s | — |
+| Steer 0.3 / 0.5 at 100 km/h, gas 0.6 | 1° (clean turn, path 13° in 2.5 s) / 15° | 1° / 1-2° (2026-11-06) |
+| A 0.12 s tap at 150 km/h | no slide; 1.4 m across, path 1° | — |
+| Lever + full lock held from 80 km/h, gas 0.5 | 360 in 1.7 s at 54 km/h; let go at 3 s, it finished at 720 | 360 in 1.8 s at 55 km/h; finished at 810 |
+| Town: full lock 2.5 s from 50 km/h, gas 0.5 | 34°, path turned 49° | 42°, path turned 55° |
+| Launch | 0-100 in 3.3 s | 3.3 s (2026-11-06) |
+
+Speed through a weave on full gas: 152 to 241 km/h over the six holds (the Kamri is still accelerating; the clips' cars sit at a steady speed).
+
+Passes on the way: `driftG` 0.8 first, on a misreading of the clips as a lane a swing (on the laws alone one left-right went 26 m across; the clips run on down their lane, so it is 0.3 as it was); no line at all (35 m across in four 1.2 s holds from 150 km/h); the line pushing against a bend summed from its own pushes (23 to 27 m: it could not see the engine's push); the line from 0.3 g and 1.5 degrees forgetting over 6 s (13 m on the four 1.4 s holds from 130 km/h), 0.6 from 2.5 (5 m), 1.0 from 3 over 12 s (this); the bend worked out as the yaw less the change in the nose's angle (one run in three went 12 m: it was out by half the yaw gained each step, which only cancels while frames are all the same length); the line on the slide's own 50 to 110 km/h (a town slide on the gas turned 25 degrees for 49); the swing's pace on a spin too (the lever's 360 took 2.4 s and was down to 33 km/h).
+
+**On branch `drive-test` (2026-12-11; the owner: "let me test drive rework in game so add those variants to the current variants we have on main"):** the feels are main's four (Main, Wide, Snappy, Old tyres) plus drive-rework's two, six in all. `CarConfig.arcade` is main's old hajwala tune again (`steerPathG` 0, `yawBrakeShare` 0, `driftDragG` 0.3), so "Hajwala Old" in the tables below is the feel Main here and is not listed twice; drive-rework's main tune ("Hajwala (main)" below) is the feel Hajwala Control (`ArcadeFeels.CONTROL`: `steerPathG` 0.6, `yawBrakeShare` 0.8, `driftDragG` 0.6), and Hajwala Quick is that with the quicker nose. The numbers in the tables below were measured on drive-rework and were not measured again on this branch; the specs' cases for them pass here. drive-rework's camera views (HAJWALA, HAJWALA LOW, HAJWALA HIGH, CHASE 28) come with it.
+
+Side variants to compare by driving (`src/shared/ArcadeFeels.luau`; Studio's I cycles them, on a phone the top row's DRIFT tab while driving, in any server while `ArcadeFeels.phoneButton` is true (false takes the tab away once a feel is picked), or set the LocalPlayer attribute `ArcadeFeel`). Same harness; "weave" is the six even 1.2 s holds from 150 km/h, "100" is right 2 s, left 2 s, centred from 100 km/h:
+
+| Feel | 100: held / swung | 100: across | Weave: across |
+|---|---|---|---|
+| Weave (`main`) | +41° / -40° | 8.6 m | 1.9 to 2.9 m |
+| Weave Carve (`carve`: `driftG` 0.45, `lineG` 0.5 from 4 degrees) | +41° / -40° | 25 m | 8.3 m |
+| Weave Wild (`wild`: `driftAngleDeg` 54, opening over 0.9 s, `swingRateDegPerSec` 120) | +48° / -43° | 9.1 m | 3.1 m |
+| Hajwala (`hajwala`: the tune until 2026-11-27, with its camera) | +53° / -54° | 55 m | 68 m |
+| Wide, Snappy (variants of Hajwala, as before) | 61° / 40° on 2026-11-06 | not run | not run |
+| Old tyres (`arcade.enabled` false) | no slide, then spun out, on 2026-11-06 | not run | not run |
+
+Knobs for feel: wider or tighter slides `driftAngleDeg`; how shallow one lands and how long it takes to open `angleStartShare`, `angleBuildSeconds` (and after a swing across `flickDipShare`, `flickBuildSeconds`); how fast it swings across `swingRateDegPerSec`; how fast it settles `angleResponseSeconds`; how soon a key press becomes a slide `slideAtSteer`, `steerAsk`; how far a slide takes the car across `lineG` (lower = further) and `driftG`; how hard the lever spins it `handbrakeSpinDegPerSec`, `spinRateDegPerSec`; speed kept in a slide `keepSpeed` and `driftDragG`.
+
+Not measured: any car but the Kamri on this tune (the laws are in g and per second, and the tune before held within 4 degrees across six cars); a phone's real frame rate (the spec runs the weave at 20 and 12 frames a second on the laws alone and it holds); a gamepad's part-steer beyond 0.3 and 0.5.
+
+### The tune before (2026-11-06 to 2026-11-27, the feel "hajwala")
 
 Measured on the Kamri (front drive), Play, fixed inputs from 100 km/h (2026-11-06):
 
@@ -95,16 +321,7 @@ Measured on the Kamri (front drive), Play, fixed inputs from 100 km/h (2026-11-0
 
 Earlier passes: a single `driftG` 0.3 bent a full-lock slide at 50 km/h only 12°/s, into a town wall sideways (now `driftGSlow` 0.75 under `slowKmh`); `driftG` 0.55 bent a held slide 34 m across the road in 2.5 s (now 0.3: 23 m); `driftDragG` 0.08 let a held slide gain 14 km/h (now 0.3: holds); a flat `steerAsk` 1.7 slid every lane change at 0.3 steer when it was the raw wheel geometry, and crept at 0.7.
 
-Side variants to compare by driving (`src/shared/ArcadeFeels.luau`; Studio's I cycles them, on a phone the top row's DRIFT tab while driving, in any server while `ArcadeFeels.phoneButton` is true (false takes the tab away once a feel is picked), or set the LocalPlayer attribute `ArcadeFeel`), same inputs (full lock 2 s, full the other way 2 s, centred) from 100 km/h:
-
-| Feel | Held | Swung across | Speed after 5.5 s |
-|---|---|---|---|
-| Main | +49° | -51° | 146 km/h |
-| Wide (`driftAngleDeg` 70, `angleResponseSeconds` 0.55, `driftG` 0.22) | +61° | -63° | 138 km/h |
-| Snappy (`driftAngleDeg` 45, `angleResponseSeconds` 0.25) | +40° | -41° | 154 km/h |
-| Old tyres (`arcade.enabled` false) | +1° (no slide) | spun out to ±175° | 88 km/h |
-
-Knobs for feel: wider or tighter slides `driftAngleDeg`; how fast the angle settles `angleResponseSeconds`; how much the path bends in a slide `driftG`; how much wheel starts a slide `slideFromSteer`; how hard the lever spins it `handbrakeSpinDegPerSec`; speed kept in a slide `keepSpeed` and `driftDragG`.
+Its side variants on 2026-11-06, same inputs (full lock 2 s, full the other way 2 s, centred) from 100 km/h: Main +49° / -51°, 146 km/h after 5.5 s; Wide (`driftAngleDeg` 70, `angleResponseSeconds` 0.55, `driftG` 0.22) +61° / -63°, 138 km/h; Snappy (`driftAngleDeg` 45, `angleResponseSeconds` 0.25) +40° / -41°, 154 km/h; Old tyres +1° (no slide), spun out to ±175°, 88 km/h.
 
 ## tires.front / tires.rear
 Part 2 set the rear (1.06) above the front (1.05): a rear that out-grips the front pushes wide
@@ -323,7 +540,8 @@ The two-wheel profile is active while lifting or balanced; the drift profile pas
 |---|---|
 | distance / height / lookHeight | Where the camera sits and aims, metres. |
 | lateralOffset | Sideways offset: toward the lifted side on two wheels (airborne wheels in frame), toward the outside of the slide in the drift profile. |
-| driftSwing | 0 looks along the heading, 1 along the velocity direction. |
+| driftSwing | 0 follows from behind the heading, 1 from behind the velocity direction. 1 in normal and drift since 2026-11-28 (the clips' camera). |
+| noseLook | The look turns this share of the way from the car toward where its nose points, about the camera's own position (CameraRig), so in a slide the road turns in the frame and the car sits off centre. 0.4 in normal and drift since 2026-11-28 (the clips: 2026-11-28 in "arcade"); 0 on two wheels and in the feels from before the weave. |
 | maxHorizontalFov (camera) | The widest the view may get across: 126 degrees, what a 16:9 screen sees at 96 vertical. The profiles' FOVs are vertical, so without it a 19.5:9 phone saw 135 across; it stops at 84 vertical there. |
 | baseFov / fovPerKmh / maxFov | Speed-widened field of view (vertical, degrees). Normal 70 + 0.11 per km/h up to 96 (81 at 100, 92 at 200), drift 74 + 0.1 to 98, two-wheel 72 + 0.07 to 90; it was 0.08 up to 85 (speed-feel, 2026-10-05). A wider view streams the roadside past faster at the edges; the car looks smaller. |
 | rollFollow | Fraction of the car's roll applied as horizon tilt. Two-wheel profile only, by default. |
@@ -334,12 +552,35 @@ Views to drive in, cycled with **V** or the phone's CAM button (left of STYLE); 
 Heights are from the chassis's centre (1.0 m above the road on the Krown Vik Fleet). Closer in at the old height and aim, the car ran off the bottom of the screen (CLOSE at 5 m, 1.7 up, aim 0.8: its tail at 1.35 of the screen's height), so each view's height and aim (lookHeight; below 0 aims under the chassis's centre) were fitted in Studio on the Krown Vik Fleet, the biggest box (6.5 m with mirrors and tips), to keep the whole car on screen with the horizon showing. Measured parked, as fractions of the screen's height from the top:
 
 | View | distance / height / lookHeight (m) | baseFov → maxFov | Car on screen | Horizon |
-|---|---|---|---|---|
-| CHASE (start) | 6.2 / 1.75 / 0.15 | 66 → 88 | 0.41-0.88 | 0.30 |
+| CHASE 28 (CHASE 2026-11-28 to 12-05) | 4.35 / 1.35 / 1.35 | 75 fixed | rear 0.39 of the height across at 160 km/h, bumper's foot 0.89, roof 0.55 | 0.50 |
+| CHASE (until 2026-11-28 and again since 12-05; HIGH, its duplicate, removed) | 6.2 / 1.75 / 0.15 | 66 → 88 | 0.41-0.88 | 0.30 |
 | CLOSE | 5.3 / 1.35 / -0.25 | 64 → 84 | 0.34-0.96 | 0.26 |
 | FAR | 7.5 / 2.6 / 0.8 | 70 → 96 (the old camera) | 0.49-0.83 | 0.33 |
 
+CHASE 28 (CHASE from 2026-11-28 to 12-05) was fitted to the owner's clips (ig_vids; "arcade" below): each clip's frame is 1180 x 1300, and on a straight its car's rear is 0.38 of the frame's height across, the horizon level through the middle, the bumper's foot 0.89 down and the roof 0.58; the view does not widen with speed. Its distance is at rest: at 160 km/h positionLag and followAhead leave the camera about 1.8 m further back, which is where it was fitted (a run at 240 km/h shows the car smaller).
+
 Closer: smaller distance. Lower: smaller height. Car higher on screen: smaller lookHeight (aims lower). Less zoomed out: smaller baseFov and maxFov. The car's tail sits behind the bottom-middle tacho in every view.
+
+**The HAJWALA views** (2026-12-05; the owner: "make some more car angles that resemble more the hajwala games where it looks like the front is moving and back is swinging"). Two fields every view has, 0 on the others:
+- `pivot`: metres toward the nose from the chassis's centre that the camera follows and looks at. On the front axle (1.4) the car turns about its front in the frame, so the front holds still and the back sweeps across. Bigger: the nose stiller, the back's swing bigger.
+- `pathFollow`: takes the profiles' driftSwing that share of the rest of the way to 1, the camera straight behind the car's path whatever the nose does (not on two wheels). Lower: the camera turns with the car again and the swing shrinks.
+
+| View | distance / height / lookHeight (m) | FOV | pivot | pathFollow |
+|---|---|---|---|---|
+| HAJWALA | 6.8 / 1.9 / 0.3 | 66 → 88 | 1.4 | 1 |
+| HAJWALA LOW | 6.0 / 1.3 / 0.5 | 70 → 90 | 2.0 | 1 |
+| HAJWALA HIGH | 8.0 / 3.0 / 0.2 | 64 → 86 | 1.4 | 0.8 |
+
+Measured on the Kamri (Hajwala feel, phone ramp, 150 km/h, full lock right 1.5 s then left 1.5 s; peak slide 55 to 57 degrees). The nose and the tail bumper's place across the screen (0 the left edge, 1 the right), every frame from the first steer:
+
+| View | Nose across | Nose's travel (summed) | Tail across | Tail's travel (summed) |
+|---|---|---|---|---|
+| CHASE | 0.45-0.55 | 0.20 | 0.43-0.57 | 0.28 |
+| HAJWALA | 0.48-0.52 | 0.09 | 0.37-0.62 | 0.51 |
+| HAJWALA LOW | 0.49-0.51 | 0.03 | 0.32-0.67 | 0.71 |
+| HAJWALA HIGH | 0.48-0.52 | 0.08 | 0.40-0.60 | 0.42 |
+
+In CHASE the whole car shifts about the middle; in the HAJWALA views the nose stays within a few hundredths of the centre and the tail swings nearly twice (HAJWALA) to two and a half times (LOW) as far, staying on screen.
 
 **DRIVER** is the fourth view, first person (`camera.firstPerson` below). It is only for cars in `CarCockpits`; on any other car (only the generated Kamri, off the menu, since 2026-11-08) the view in use is CHASE and V skips DRIVER, while `CamView` keeps it for the next car with a cabin.
 

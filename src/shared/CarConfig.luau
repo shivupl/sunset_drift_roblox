@@ -887,13 +887,37 @@ local config = {
 		-- metres. lateralOffset is toward the lifted side while on two wheels
 		-- (so the airborne wheels are in frame), toward the outside of the
 		-- slide otherwise. rollFollow tilts the horizon with the car's roll.
+		--
+		-- Sliding, the camera follows the clips' (ig_vids; the owner,
+		-- 2026-11-28, of the first try: "still doesnt seem the same as the
+		-- video"). Read off them with the road's vanishing point: in a held
+		-- slide their camera looks 0.37 of the slide's angle toward the nose
+		-- and the car sits 0.21 of it off centre, the other way, at the same
+		-- size, so the road turns in the frame and the car swings out to the
+		-- side. Here: it follows from straight behind the car's path
+		-- (driftSwing 1) and looks noseLook of the way toward the nose. In a
+		-- slide held at 165 km/h (35 degrees): the camera 14 degrees off the
+		-- path, the car 21 in the frame and 14 off centre (clip 4 at the same
+		-- moment: about 10, 20 to 22 and 15; at 0.8 and 0.26 the car sat only
+		-- 8 off centre). (2026-11-27 had it looking straight
+		-- down the road, driftSwing 0.85 and no noseLook: the car turned in a
+		-- still frame, which the clips never show.) The drift profile sits
+		-- where normal does. Hajwala Old keeps the camera it had
+		-- (ArcadeFeels).
 		profiles = {
 			normal = {
 				distance = 7.5,
 				height = 2.6,
 				lookHeight = 0.8,
 				lateralOffset = 0,
-				driftSwing = 0.3, -- 0 follow heading, 1 follow velocity
+				-- 0 follow heading, 1 follow velocity. 0.3 again since
+				-- 2026-12-05 (the hajwala camera; the weave's 1 and noseLook
+				-- 0.4 were its feels' camera, ArcadeFeels at 0356564).
+				driftSwing = 0.3,
+				-- The look turns this share of the way toward the car's nose
+				-- (CameraRig), so the road turns in the frame and the car sits
+				-- off centre. 0 since 2026-12-05.
+				noseLook = 0,
 				-- The view widens with speed: 81 at 100 km/h, 92 at 200, 96 by
 				-- 236 (was 0.08 up to 85 at 190; speed-feel, 2026-10-05). A wider
 				-- view streams the roadside past faster at the edges.
@@ -902,12 +926,15 @@ local config = {
 				maxFov = 96,
 				rollFollow = 0,
 			},
+			-- Back and up for a slide past driftProfileEnterDeg (the hajwala
+			-- camera again since 2026-12-05).
 			drift = {
 				distance = 8.5,
 				height = 3.0,
 				lookHeight = 0.8,
 				lateralOffset = 0,
 				driftSwing = 0.7,
+				noseLook = 0,
 				baseFov = 74,
 				fovPerKmh = 0.1,
 				maxFov = 98,
@@ -919,6 +946,7 @@ local config = {
 				lookHeight = 1.0,
 				lateralOffset = 2.5,
 				driftSwing = 0.15,
+				noseLook = 0,
 				baseFov = 72,
 				fovPerKmh = 0.07,
 				maxFov = 90,
@@ -952,11 +980,39 @@ local config = {
 		-- DRIVER is first person from the driver's seat (camera.firstPerson;
 		-- the owner, 2026-11-07). Its distance and heights are unused; only
 		-- the cars in CarCockpits have it, and V skips it on the rest.
+		--
+		-- `pivot` (m ahead of the chassis's centre) is the point the camera
+		-- follows and looks at, and `pathFollow` takes the profiles' swing
+		-- that share of the rest of the way to the car's path (1: the camera
+		-- straight behind where the car is going, whatever the nose does).
+		-- Both 0: the camera as it always was, on the car's middle. The
+		-- HAJWALA views (the owner, 2026-12-05: "make some more car angles
+		-- that resemble more the hajwala games where it looks like the front
+		-- is moving and back is swinging") follow the front axle down the
+		-- path, so in a slide the front stays where it is in the frame and
+		-- the back swings out across it. A bigger pivot holds the nose
+		-- stiller and swings the back further; a lower pathFollow turns the
+		-- camera with the car again.
 		views = {
-			{ id = "chase", name = "CHASE", distance = 6.2, height = 1.75, lookHeight = 0.15, baseFov = 66, maxFov = 88, firstPerson = false },
-			{ id = "close", name = "CLOSE", distance = 5.3, height = 1.35, lookHeight = -0.25, baseFov = 64, maxFov = 84, firstPerson = false },
-			{ id = "far", name = "FAR", distance = 7.5, height = 2.6, lookHeight = 0.8, baseFov = 70, maxFov = 96, firstPerson = false },
-			{ id = "driver", name = "DRIVER", distance = 6.2, height = 1.75, lookHeight = 0.15, baseFov = 66, maxFov = 88, firstPerson = true },
+			-- CHASE is the hajwala camera again since 2026-12-05 (the CHASE
+			-- view until 2026-11-28), the owner wanting the old feel back.
+			-- CLIP, the owner's clips' camera (a fixed place behind the car,
+			-- turning late), was removed the same day at the owner's word
+			-- ("can u remove the clip camera angle"); it is in git at 016475b.
+			{ id = "chase", name = "CHASE", distance = 6.2, height = 1.75, lookHeight = 0.15, baseFov = 66, maxFov = 88, pivot = 0, pathFollow = 0, firstPerson = false },
+			-- The front axle, the camera down the path, at CHASE's height.
+			{ id = "hajwala", name = "HAJWALA", distance = 6.8, height = 1.9, lookHeight = 0.3, baseFov = 66, maxFov = 88, pivot = 1.4, pathFollow = 1, firstPerson = false },
+			-- Lower and nearer, on the bonnet's front: the swing at its
+			-- biggest across the frame.
+			{ id = "hajwalaLow", name = "HAJWALA LOW", distance = 6.0, height = 1.3, lookHeight = 0.5, baseFov = 70, maxFov = 90, pivot = 2.0, pathFollow = 1, firstPerson = false },
+			-- Higher and further back, turning a little with the car: the
+			-- swing seen from above, the road ahead in view.
+			{ id = "hajwalaHigh", name = "HAJWALA HIGH", distance = 8.0, height = 3.0, lookHeight = 0.2, baseFov = 64, maxFov = 86, pivot = 1.4, pathFollow = 0.8, firstPerson = false },
+			-- The CHASE view from 2026-11-28 to 12-05.
+			{ id = "chase28", name = "CHASE 28", distance = 4.35, height = 1.35, lookHeight = 1.35, baseFov = 75, maxFov = 75, pivot = 0, pathFollow = 0, firstPerson = false },
+			{ id = "close", name = "CLOSE", distance = 5.3, height = 1.35, lookHeight = -0.25, baseFov = 64, maxFov = 84, pivot = 0, pathFollow = 0, firstPerson = false },
+			{ id = "far", name = "FAR", distance = 7.5, height = 2.6, lookHeight = 0.8, baseFov = 70, maxFov = 96, pivot = 0, pathFollow = 0, firstPerson = false },
+			{ id = "driver", name = "DRIVER", distance = 6.2, height = 1.75, lookHeight = 0.15, baseFov = 66, maxFov = 88, pivot = 0, pathFollow = 0, firstPerson = true },
 		},
 		-- The DRIVER view (CameraRig; the owner, 2026-11-07: "work on the
 		-- first person view for all of them and the steering wheel moving
@@ -1810,13 +1866,30 @@ local config = {
 	-- `{"arcade":{"enabled":false}}` drives the old model for comparison.
 	-- Accelerations are in g and per second, so every car shares them and
 	-- keeps its own engine, gearbox, brakes, springs and weight.
+	--
+	-- The tune is the weave since 2026-11-27 (the owner, with three clips of
+	-- a sim car cutting through highway traffic, ig_vids: "study those videos
+	-- and then replicate that exact drivestyle in my game ... replicate it to
+	-- be exactly like those refference videos"): shallower slides that swap
+	-- sides quickly and carve a lane each swing. What the clips timed at, and
+	-- what this measures, is in TUNING.md "arcade". The tune before it (55
+	-- degree slides that run on down the road) is the feel "hajwala" in
+	-- ArcadeFeels, number for number.
 	arcade = {
+		-- The main tune since 2026-12-05 is the old hajwala tune (the drive
+		-- until 2026-11-27, the feel "hajwala") with more control. The owner,
+		-- after the weave: "still sucks. literally i want the old hajwala feel
+		-- i had before this with more control". The weave's numbers are in
+		-- git (ArcadeFeels at 0356564); the comments below keep their history.
 		enabled = true,
 		-- Sideways grip in g. Gripping the car corners up to gripG and then
-		-- slides; sliding the path bends at driftG. Lower driftG = wider,
-		-- longer slides; higher = tighter ones that turn more. 0.55 bent a held
-		-- slide 34 m across the road in 2.5 s at 127 km/h; hajwala slides
-		-- run down the highway.
+		-- slides; sliding the path bends at driftG toward the nose. Lower
+		-- driftG = wider, longer slides; higher = tighter ones that turn more.
+		-- 0.55 bent a held slide 34 m across the road in 2.5 s at 127 km/h;
+		-- hajwala slides run down the highway, and so do the clips': their
+		-- car goes past a truck a lane away at 40 degrees for a second and a
+		-- half without closing on it (0.8 was tried for the weave first, on a
+		-- misreading of them, and put one left-right 26 m across).
 		gripG = 1.1,
 		driftG = 0.3,
 		-- ...that is the highway's (fastKmh and up). In town (slowKmh and
@@ -1838,7 +1911,10 @@ local config = {
 		gripKeepSpeed = 0.25,
 		-- Gripping, the wheel asks for the yaw a car at that steer angle
 		-- makes, capped here. Hard over at speed this is more than the
-		-- tyres can follow, which is how a slide starts with no button.
+		-- tyres can follow, which is how a slide starts with no button. 110
+		-- with steerAsk 8: the clips' car is at 25 degrees 0.35 s after
+		-- leaving straight (75 and 3.5 took 0.5 s to 21).
+		-- 75 (Hajwala with control, 2026-12-05; the weave's number is in git, ArcadeFeels at 0356564.)
 		maxYawRateDegPerSec = 75,
 		-- Up to slideFromSteer of the wheel it asks no more yaw than the
 		-- tyres can follow at that speed: a clean turn. From there the ask
@@ -1846,29 +1922,196 @@ local config = {
 		-- swings the tail out at once. A flat 1.7 slid nothing at 0.5,
 		-- crept to 9 degrees in 1.5 s at 0.7, and made full lock sluggish.
 		-- Lower slideFromSteer = slides start with less wheel.
+		-- 3.5 and 0.5 (Hajwala with control, 2026-12-05; the weave's number is in git, ArcadeFeels at 0356564.)
 		steerAsk = 3.5,
 		slideFromSteer = 0.5,
 		-- How quickly the nose reaches what the wheel asks, seconds: the
-		-- car's weight. Sliding it is heavier, so the swing reads.
+		-- car's weight. Sliding it was heavier (0.2) while the swing had no
+		-- pace of its own; swingRateDegPerSec is that now.
+		-- (0.07 sliding with angleResponseSeconds 0.2: at 0.09 and 0.16 the
+		-- nose came back 1.3 degrees past straight on letting go, the car
+		-- followed it, and a slide gave back the 2 degrees it had turned the
+		-- car's way. The clips' slides also land softly: 12, 8, 4 degrees over
+		-- the last fifth of a second.)
+		-- 0.12, 0.12, 650 (Hajwala with control, 2026-12-05; the weave's number is in git, ArcadeFeels at 0356564.) The old tune's 0.2 and 400
+		-- left a 0.6 s tap's slide going for 1.8 s and the car still turning
+		-- a second after the arrow was let go; 0.12 and 650 with
+		-- angleResponseSeconds 0.25 settle it by 1.3 s. The owner, after
+		-- driving it: "its to snappy ... not as fluid as my other one":
+		-- the nose's old 0.2 and 400 are back (the swing's peak yaw 170
+		-- degrees a second again, against 267 at 0.12 / 650 and the old
+		-- tune's 155), and the wheel steering the path (steerPathG) keeps
+		-- the tap settling: straight by 2 s, its turn done.
 		yawResponseSeconds = 0.12,
 		driftYawResponseSeconds = 0.2,
 		maxYawAccelDegPerSec2 = 400,
-		-- Sliding, full lock holds the nose this far off the path; half lock
-		-- half of it. The other way swings it across; centred straightens.
+		-- Sliding, full lock held opens the nose this far off the path; half
+		-- lock half of it. The other way swings it across; centred
+		-- straightens. What the clips show is the car turned in the frame
+		-- while the camera turns about 0.37 of the slide toward the nose
+		-- (2026-11-28, matched pose by pose against game frames of known
+		-- angle): 20 to 22 degrees in the frame in clip 4 (the S2000, a
+		-- slide of about 33), 30 to 32 in clip 2 (the Supra, about 47). 40
+		-- sits between them, 25 to 26 in the frame; the feels "tight" and
+		-- "wide" are the two clips. (42 on 2026-11-27 with a camera looking
+		-- down the road showed 35 in the frame; 55 before that.)
+		-- 34 since 2026-12-05 (was 40, now the feel "quick"): with the camera
+		-- turning late and little (camera.clip) the car's turn in the frame is
+		-- most of its slide, and 40 showed 27 to 35 there, more than the
+		-- clips' 20 to 30; the owner wanted it "way more fluid and ideal for
+		-- the cutting up". At 34 a cut shows 22 to 28.
+		-- 55 (Hajwala with control, 2026-12-05; the weave's number is in git, ArcadeFeels at 0356564.)
 		driftAngleDeg = 55,
+		-- It lands at angleStartShare of that and opens to all of it over
+		-- angleBuildSeconds of sliding that way. 1 = the angle is there at
+		-- once. The clips' slides do not open: from the nose passing 5
+		-- degrees they are at 25 at 0.15 s, 34 at 0.25 s, 40 at 0.35 s, 44
+		-- at 0.45 s and 47 at 0.55 s, and then sit. (The opening read on
+		-- 2026-11-27, 0.62 over 0.3 s, was the camera turning after the car.)
+		angleStartShare = 1,
+		angleBuildSeconds = 0.3,
+		-- A swing through straight from a held slide lands shallower by this
+		-- share of driftAngleDeg, fading over flickBuildSeconds. Two swings
+		-- read off the clips, from the frame the car is straight: 15 degrees
+		-- at 0.3 to 0.36 s, 25 at 0.45 and 0.66 s, 40 at 0.95 s (one of them;
+		-- the other was at 30 at 0.9 s). Without it: 25 at 0.29 s. With it,
+		-- on the car: 15 at 0.2 s, 17 at 0.32 s, 23 at 0.52 s, 30 at 0.72 s,
+		-- 35 at 0.9 s, 40 at 1.3 s.
+		-- (0.55 on 2026-11-27, from reading the camera's turn as the car's:
+		-- off now.)
+		flickDipShare = 0,
+		flickBuildSeconds = 0.35,
 		-- Off the gas the angle tightens to this share of it; on the gas it
 		-- opens back out. Lower = the pedal matters more.
+		-- 0.65 (Hajwala with control, 2026-12-05; the weave's number is in git, ArcadeFeels at 0356564.)
 		liftAngleScale = 0.65,
 		-- How long the nose takes to settle on that angle. Shorter is
 		-- twitchier, longer is lazier and more swingy.
+		-- 0.2 with swingRateDegPerSec 85: in the frame a slide is at 0.45,
+		-- 0.72, 0.87 and 0.98 of its angle 0.1, 0.2, 0.3 and 0.4 s after it
+		-- shows (clip 4: 0.45, 0.59, 0.70, 0.80), and a swing across lands at
+		-- 0.2, 0.45, 0.57 and 0.9 of it 0.1 to 0.4 s after straight (clip 2:
+		-- 0.25 to 0.45 at 0.2 s, 0.5 to 0.6 at 0.3, 0.7 at 0.45). The pace
+		-- slows the swing, not the response: at 0.35 a 0.2 s tap at 150 km/h
+		-- left the nose out 4 degrees for half a second, the tyres followed
+		-- it, and the car went 10 m across (3 m now, as before).
+		-- 0.25 since 2026-12-05 (with swingRateDegPerSec 65): the clips' cars
+		-- swing 30 to 50 degrees a second in the frame; at 0.2 and 85 the
+		-- Kamri swung up to 66.
+		-- 0.4 (the old tune's, back the same day as "Hajwala with control"
+		-- went to 0.25, the owner finding that "to snappy"; the weave's
+		-- number is in git, ArcadeFeels at 0356564). The feel "quick" is 0.32.
 		angleResponseSeconds = 0.4,
+		-- The swing's pace: sliding, the nose closes on its angle no faster
+		-- than this, so across is one even sweep (the clips: 25 to 30 degrees
+		-- to straight in 0.25 to 0.3 s, 40 to straight in 0.4 to 0.45 s). 0 =
+		-- no pace, the angle is chased as hard as angleResponseSeconds asks.
+		-- (140 first: read off a recording the same way as the clips, 40 to
+		-- straight took 0.35 s.)
+		-- 0, no pace (Hajwala with control, 2026-12-05; the weave's number is in git, ArcadeFeels at 0356564.)
+		swingRateDegPerSec = 0,
+		-- ...and a spin's: past finishTurnFromDeg, where a let-go finishes
+		-- the turn, the nose comes round at up to this instead (the tune
+		-- before had no pace and its spins peaked at 370).
+		spinRateDegPerSec = 360,
+		-- The line: sliding at highway speed, a push square to the path of up
+		-- to lineG against however far the path has turned since the slide
+		-- began (all of it from lineFullDeg; a slide's own memory of that
+		-- forgets over lineForgetSeconds, and gripping it is gone in
+		-- lineGripForgetSeconds, so each slide starts from the way the car is
+		-- going then), so a weave runs on down its lane and a slide held one
+		-- way runs on down the road, as the clips' car does. What bends a
+		-- slide is driftG and the engine, which pushes along the nose: on
+		-- full gas at 130 km/h that is another 0.3 g. Four even 1.4 s holds
+		-- from 130 km/h on full gas, Kamri, how far across the car got: 13 m
+		-- at 0.3 from 1.5 degrees forgetting over 6 s; 5 m at 0.6 from 2.5;
+		-- 3.2 m at 0.7 from 3 over 12 s; 2.2 m at this (35 m with no line, six
+		-- 1.2 s holds from 150: a carriageway is 32 m). The highway is a
+		-- 3.6 km straight; under lineSlowKmh the line is off and a slide takes
+		-- its corner, and it is all there from lineFastKmh (on the slide's own
+		-- 50 to 110 it straightened a slide leaving a town corner on the gas:
+		-- full lock from 50 km/h turned the path 25 degrees in 2.5 s, 59
+		-- before the line). 0 = off. Lower lineG = each slide takes the car
+		-- further across (the feel "carve"); lower lineFullDeg = it comes in
+		-- sooner.
+		-- Off since 2026-12-05 (was 1.0), when the wheel took over steering
+		-- the path (steerPathG below): it held the car in its lane where the
+		-- owner wanted to place it. The feel "weave28" keeps it on.
+		lineG = 0,
+		lineFullDeg = 3,
+		lineForgetSeconds = 12,
+		lineGripForgetSeconds = 1,
+		lineSlowKmh = 90,
+		lineFastKmh = 130,
+		-- ...and the line walks toward the side the nose is out on, this many
+		-- degrees for each second of a held slide: the arrows' steering at
+		-- highway speed. At 0 a held arrow slid the car straight on (a 1 s
+		-- press turned the path 1.4 degrees the wrong way once it was over, a
+		-- 2 s one moved the car 2.5 m) where a key or an arrow has nothing
+		-- but a tap and a slide to steer with. The walk forgets over
+		-- lineWalkSeconds: one held slide turns the car's way by up to the two
+		-- multiplied (4 degrees) and little further, and a weave comes back
+		-- toward its lane instead of running off to its first slide's side.
+		-- On the Kamri from 150 km/h: a 0.2 s press turns the path 1.8
+		-- degrees, 1 s 2.5 (5.6 m across over the next 2 s), 2 s 3.7; six
+		-- even 1.2 s holds get 6.1 m across (7.6 m forgetting over 3 s; 1.4 to
+		-- 2.5 m with no walk, and no steering). Higher lineWalkDegPerSec = a
+		-- slide takes the car across sooner, and a weave wanders further.
+		lineWalkDegPerSec = 2,
+		lineWalkSeconds = 2,
+		-- Sliding, the wheel steers the path instead of the path following
+		-- the nose: full lock pushes it square to the path at steerPathG
+		-- (steerPathGSlow in town, slowKmh and under), the same either way,
+		-- nothing with the wheel centred (Arcade.luau, 2026-12-05). 0 = off,
+		-- and then driftG, the line and its walk bend the path.
+		-- The owner, 2026-12-05, of the weave: "they are not like the video
+		-- and do not grant the same level of control". On the Kamri from 150
+		-- km/h with the phone's arrow ramp, the weave of 2026-11-28 against
+		-- this (0.55 / 0.9, line off):
+		--   right 0.6 s then left 0.4 s: 1.8 m across in 3.5 s, path out 2.5
+		--     degrees at most (a lane is 3.5 m) | 3.5 m by 1.4 s, path 5
+		--   right 0.5 s then left 0.5 s: one lane over (3.2 m) and straight
+		--     in it, path back to 0.1 degrees
+		--   right held 1.5 s: the path turns 14 degrees (a held slide goes
+		--     where it points; the line held it to 4)
+		--   town, 60 km/h, full lock 2 s: the path turns 48 degrees (44)
+		-- The clips' car crosses a lane in about a second at 30 to 40 degrees,
+		-- its path 4 to 5 degrees off the road. Higher = each slide takes the
+		-- car further across; lower = it runs on down its lane more.
+		-- 0.45 / 0.85 (Hajwala with control, 2026-12-05; the weave's number is in git, ArcadeFeels at 0356564.) On the Kamri from 150 km/h, a
+		-- 0.6 s tap: the old tune turned the car 11 degrees, still turning a
+		-- second after the arrow was let go, and straight at 1.8 s; this, 6.6
+		-- degrees, straight at 1.3 s. 0.6 / 1.0 since the nose went back to
+		-- the old tune's pace (the owner: "to snappy"): with more of the turn
+		-- in the path, less is in the nose, so a swing is smoother (peak yaw
+		-- acceleration 416 against 577 at 0.45) and a right-left lands 6.0 m
+		-- across (old tune 10.1).
+		-- 0 on branch drive-test (2026-12-11; the owner: "let me test drive
+		-- rework in game so add those variants to the current variants we
+		-- have on main"): the main tune here is main's, the old hajwala
+		-- drive, and 0.6 is the feel "Hajwala Control" (ArcadeFeels.CONTROL).
+		steerPathG = 0,
+		steerPathGSlow = 1.0,
+		-- The nose turns no faster than it can stop from by the time it is
+		-- where the wheel wants it, at this share of maxYawAccelDegPerSec2
+		-- (Arcade.luau, 2026-12-05). 0 = off (the old tune and the weave).
+		-- 0 on branch drive-test: 0.8 is the feel "Hajwala Control".
+		yawBrakeShare = 0,
 		-- A slide starts past slideStartDeg above slideMinKmh and ends under
 		-- slideKeepDeg. Only the tyres' grip moves with it, and it eases:
 		-- lost over gripLoseSeconds, back over gripReturnSeconds.
+		-- 9 and 5 (Hajwala with control, 2026-12-05; the weave's number is in git, ArcadeFeels at 0356564.)
 		slideStartDeg = 9,
 		slideKeepDeg = 5,
+		-- The wheel thrown this far over at speed lets the tyres go at once
+		-- (a key or a phone's arrow is there in 0.15 s), so a slide starts as
+		-- a swing does and the path is not bent on the way in. Over 1 = never.
+		-- 2, never (Hajwala with control, 2026-12-05; the weave's number is in git, ArcadeFeels at 0356564.): a slide starts from a turn, the
+		-- old swing.
+		slideAtSteer = 2,
 		slideMinKmh = 35,
 		gripLoseSeconds = 0.1,
+		-- 0.4 (Hajwala with control, 2026-12-05; the weave's number is in git, ArcadeFeels at 0356564.)
 		gripReturnSeconds = 0.4,
 		-- The lever: the wheel spins the car at up to this rate (a held lever
 		-- goes all the way round), and it slows the car by handbrakeDecel m/s².
@@ -1878,7 +2121,22 @@ local config = {
 		-- way it was going rather than unwinding it (a 360, not a 180 back).
 		finishTurnFromDeg = 110,
 		-- Speed a slide bleeds sideways, in g at 90 degrees. 0.08 let a held
-		-- 52 degree slide on 0.8 gas gain 14 km/h, which reads as ice.
+		-- 52 degree slide on 0.8 gas gain 14 km/h, which reads as ice. The
+		-- clips' dash, read three times a second: a slide on the gas gains 0
+		-- to 7 km/h a second against 12 to 20 on a straight, one off it loses
+		-- 8 to 13, and the car stays between 155 and 180 km/h. At 0.3 a 38
+		-- degree slide on full gas gained 10 to 12 km/h a second on the Kamri
+		-- (20 on a straight) and a weave ran from 150 to 240 km/h in eight
+		-- seconds. 0.5 with the line (weave28) gained 9 to 10 km/h a second in
+		-- a held 39 degree slide from 150 km/h; once the wheel steers the path
+		-- (which costs no speed, where the old law bending the path toward the
+		-- nose did) 0.5 gained the same and a town slide went from 60 to 120
+		-- km/h in 2.4 s. At 0.9 the highway slide gains 2 to 4 km/h a second
+		-- against 20 on the straight (1.2 lost 1 to 2).
+		-- 0.6 (Hajwala with control, 2026-12-05; the weave's number is in git, ArcadeFeels at 0356564.): the old tune's 0.3 lost speed through the
+		-- path bending toward the nose, which steering the path does not.
+		-- 0.3 on branch drive-test (main's): 0.6 is the feel "Hajwala
+		-- Control".
 		driftDragG = 0.3,
 		-- The most the engine and the brakes put down, in g.
 		launchG = 0.95,

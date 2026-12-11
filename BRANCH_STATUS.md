@@ -1,5 +1,11 @@
 # Branch status
 
+**`drive-test` (local, cut from `main` 2026-12-11)** is `main` with `drive-rework` merged in so
+the owner can drive its feels beside main's: six feels (Main, Wide, Snappy, Old tyres, Hajwala
+Control, Hajwala Quick; `ArcadeFeels.luau`), the main tune kept as main's, and drive-rework's
+four extra camera views. Awaiting the owner's drive; see TUNING.md "On branch `drive-test`".
+`light-polish` and `light-polish-temp` were merged into `main` the same day (fast-forward).
+
 **`main` is the only branch** (tidied 2026-09-22). Everything from `phase0-vehicle`,
 `phase2-rig-body`, `phase3-cars` and `mobile-perf` is on it; those branches were fully merged
 and deleted. Work happens on `main`, or on a short-lived branch merged back into it.
@@ -15,9 +21,43 @@ Lekzas front plates on the bumper) was merged into `main` and deleted on 2026-09
 **`drive-rework` (2026-11-27, branched from `ui-sunset`'s head of that day; local, not pushed or merged):
 the driving, reworked.** The owner, setting the UI aside for a while: "make a new short term branch on top
 of this - i want to rework the driving". Short-lived: it carries all of `ui-sunset` (so `store`,
-`ui-polish` and `monetization` under it) and is meant to go back into it. Nothing is on it yet; the brief
-for the rework is the owner's to give. The drive as it stands is the arcade one (`CarConfig.arcade`,
-`VehicleSim/Arcade.luau`; TUNING.md).
+`ui-polish` and `monetization` under it) and is meant to go back into it. The brief came the same day with three clips of a sim car cutting through highway traffic
+(`ig_vids/`, untracked: 100 MB of screen recordings): "study those videos and then replicate that
+exact drivestyle in my game ... you can make a coupel variations". Built as the arcade drive's new
+tune, **the weave** (`CarConfig.arcade`, four laws added to `VehicleSim/Arcade.luau`: the swing's
+pace, an angle that opens while held, the thrown wheel letting go at once, and a line that keeps a
+weave in its lane; the camera stays put and looks down the road in a slide): slides that land near
+25 degrees and open to 40, across in two thirds of a second, straight in 0.4 s, six even swings
+within 3 m of their lane where the tune before went 68 m. TUNING.md "arcade" has the clips' timings
+and the measured tables. Then, asked to "test it to make sure it drives exactly like the videos - if
+not - rework it", the same manoeuvres were driven with real touch input, recorded and read the clips'
+way, frame by frame: the slide in and the return already matched; a swing across landed too soon
+(now shallower, `flickDipShare`), the swing was a touch quick (`swingRateDegPerSec` 125) and a slide
+cost too little speed against the clips' dash (`driftDragG` 0.5). The same test found that a held
+arrow could not steer the car at highway speed (the line held the path where it was, and the nose
+swinging past straight gave back what little a slide turned it): the line now walks toward the
+nose's side (`lineWalkDegPerSec`) and the slide lands softly, so a 1 s press turns the car 2.5
+degrees and keeps it. TUNING.md "Tested against the clips" has the side-by-side numbers and what
+still differs. Then (2026-11-28) "still doesnt seem the same as the video, remove all pervious
+bias": read again measuring the camera's own turn, the clips' camera turns toward the car's nose
+and the car sits off centre, so the angle read off the outline had been the car's turn in a
+turning frame. CHASE is now the clips' camera (closer, level, fixed 75 degree view, following the
+path and looking toward the nose; the old CHASE is HIGH), the slide 40 degrees with no opening, and
+the feels Weave Tight (clip 4, 33) and Weave Wide (clip 2, 47) beside it; Weave 27 Nov keeps the
+first weave. TUNING.md "Read again from scratch". Then (2026-12-05) "they are not like the video and do
+not grant the same level of control": sliding, the wheel now steers the path (`steerPathG`, the line
+off), so a right, a beat, a left takes a lane and lands straight in it (3.2 m, -0.3 degrees; the 28 Nov
+weave 0 m) and a held slide goes where it points. TUNING.md "The wheel steers the path". The same day the CHASE camera followed the clips' way and the slide went
+gentler ("lot of wierd camera modvements and ratios"), and then, "still sucks. literally i want the old
+hajwala feel i had before this with more control": the main tune is the old hajwala tune again, its
+camera too, with the nose answering sooner, the wheel steering the path and the nose slowing in time
+(TUNING.md "Hajwala again, with more control"). Feels on I and the phone's DRIFT tab: Hajwala (main),
+Hajwala Quick, Hajwala Old (narrowed to three by the owner the same day, then smoothed: the
+quicker nose was "to snappy", TUNING.md "Smoother, and CLIP removed"); CAM: CHASE, CHASE 28,
+CLOSE, FAR, DRIVER (CLIP removed). Waiting on the owner's drive: the knobs are `steerPathG`,
+`angleResponseSeconds`, `yawBrakeShare`. Not done: any traffic to cut through (the clips' other half), a
+closer camera (CLOSE on the CAM button is the nearest to the clips' framing), any car but the Kamri
+measured on it.
 
 **Where `ui-sunset` stands, 2026-11-27 (the owner: "take note of all these UI changes and ill come back to
 them in a bit").** All of it is local and unpushed. What is settled, and what waits for the owner:

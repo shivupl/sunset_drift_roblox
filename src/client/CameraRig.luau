@@ -3,8 +3,10 @@
 -- CarConfig.camera. Sits behind the car, lags, swings toward the velocity
 -- direction in a slide so the angle is visible, and on two wheels moves to
 -- the lifted side and tilts with the lean. Profile parameters cross-fade.
--- The view (CameraViews: CHASE, CLOSE, FAR) moves all three
--- closer or farther, higher or lower, narrower or wider; free look
+-- The view (CameraViews: CHASE, the HAJWALA ones, CLOSE, FAR...) moves all
+-- three closer or farther, higher or lower, narrower or wider, and can
+-- follow a point toward the nose down the car's path (pivot, pathFollow),
+-- so the front holds still in the frame and the back swings out; free look
 -- (FreeLook) swings the camera round the car on top of it all.
 -- With speed the view widens and a faint shake comes in, and the follow
 -- carries part of the car's velocity so a fast car does not shrink to a
@@ -43,6 +45,8 @@ type Params = {
 	fovPerKmh: number,
 	maxFov: number,
 	rollFollow: number,
+	noseLook: number,
+	pivot: number,
 }
 
 local conn: RBXScriptConnection? = nil
@@ -59,6 +63,10 @@ local smoothedPos = Vector3.zero
 local current: Params? = nil
 local profileName = "normal"
 local lastState: VehicleState? = nil
+-- The driven car's own camera settings: the shared ones with its drive
+-- feel's over them (ArcadeFeels: a feel can say how its slides are framed).
+-- Nil = the shared ones.
+local carCamera: typeof(ConfigLoader.current().camera)? = nil
 local lateralSign = 0 -- which side the lateral offset goes to, smoothed
 -- The first drive's arrival (camera.arrival): asked for by CameraRig.arrive
 -- before a car is spawned, used once by the next start; and how long of it
@@ -102,8 +110,11 @@ local function flat(v: Vector3): Vector3
 	return if f.Magnitude > 1e-4 then f.Unit else Vector3.new(0, 0, -1)
 end
 
-local function copy(p: Params): Params
-	return table.clone(p)
+-- A profile from the config as Params (the view's pivot, 0 until viewed).
+local function copy(p: typeof(ConfigLoader.current().camera.profiles.normal)): Params
+	local out = table.clone(p) :: any
+	out.pivot = 0
+	return out :: Params
 end
 
 local function lerpParams(a: Params, b: Params, t: number)
@@ -118,23 +129,43 @@ end
 local function viewed(camCfg: typeof(ConfigLoader.current().camera), name: string, out: Params): Params
 	local p = (camCfg.profiles :: any)[name] :: Params
 	local n = camCfg.profiles.normal
-	local v = CameraViews.chase()
+	-- The view as the driven car's config has it (a drive feel or DriftLab
+	-- can move it), found by the id of the one picked.
+	local picked = CameraViews.chase()
+	local v = picked
+	for _, cand in camCfg.views do
+		if cand.id == picked.id then
+			v = cand
+			break
+		end
+	end
 	local far = v.distance / n.distance
 	local up = v.height / n.height
 	out.distance = p.distance * far
 	out.height = p.height * up
 	out.lookHeight = p.lookHeight + (v.lookHeight - n.lookHeight)
 	out.lateralOffset = p.lateralOffset * far
-	out.driftSwing = p.driftSwing
+	-- A HAJWALA view takes the swing toward the car's path (not on two
+	-- wheels, which frames the lifted side its own way).
+	local follow = if name == "twoWheel" then 0 else v.pathFollow
+	out.driftSwing = p.driftSwing + (1 - p.driftSwing) * follow
+	out.pivot = v.pivot
 	out.baseFov = p.baseFov + (v.baseFov - n.baseFov)
 	out.maxFov = p.maxFov + (v.maxFov - n.maxFov)
 	out.fovPerKmh = p.fovPerKmh * (v.maxFov - v.baseFov) / math.max(n.maxFov - n.baseFov, 1e-3)
 	out.rollFollow = p.rollFollow
+	out.noseLook = p.noseLook
 	return out
 end
 
 -- The LocalPlayer attribute that holds the car camera off the camera.
 CameraRig.HELD = "CameraHeld"
+
+-- The driven car's camera settings (VehicleController, from the config its
+-- sim drives on), or nil for the shared ones.
+function CameraRig.setCamera(camera: typeof(ConfigLoader.current().camera)?)
+	carCamera = camera
+end
 
 -- Called by VehicleController every physics step.
 function CameraRig.setState(state: VehicleState)
@@ -212,7 +243,7 @@ function CameraRig.start(model: Model)
 			return
 		end
 		local c = ConfigLoader.current()
-		local camCfg = c.camera
+		local camCfg = carCamera or c.camera
 		local metersPerStud = c.units.metersPerStud
 		local params = current :: Params
 
@@ -220,9 +251,12 @@ function CameraRig.start(model: Model)
 		profileName = pickProfile(camCfg)
 		lerpParams(params, viewed(camCfg, profileName, target), 1 - math.exp(-camCfg.profileBlendRate * dt))
 
-		local pos = chassis.Position
 		local cf = chassis.CFrame
 		local heading = flat(cf.LookVector)
+		-- The point followed and looked at: the car's middle, or pivot m
+		-- toward its nose (a HAJWALA view), so the car swings about it in
+		-- the frame.
+		local pos = chassis.Position + heading * (params.pivot / metersPerStud)
 		local vel = chassis.AssemblyLinearVelocity * metersPerStud
 		local speedMps = vel.Magnitude
 
@@ -275,6 +309,17 @@ function CameraRig.start(model: Model)
 		smoothedPos = smoothedPos:Lerp(targetPos, posAlpha)
 
 		local look = pos + Vector3.yAxis * (params.lookHeight / metersPerStud)
+		-- Toward the nose: the camera looks noseLook of the way from the car
+		-- to where its nose points, as seen from where it follows (the owner's
+		-- clips, 2026-11-28: in a held slide the road's vanishing point sits
+		-- 37% of the slide's angle off centre and the car 21% the other way,
+		-- so the camera turns toward the nose and the car slides off centre).
+		-- It turns about the camera's own position, so the car keeps its size.
+		if params.noseLook > 1e-3 and speedMps > camCfg.minSpeedForSwingMps then
+			local toNose = math.atan2(smoothedDir:Cross(heading).Y, smoothedDir:Dot(heading))
+			toNose = math.clamp(toNose, -math.rad(100), math.rad(100))
+			look = smoothedPos + CFrame.Angles(0, toNose * params.noseLook, 0) * (look - smoothedPos)
+		end
 		-- Free look: the camera swings round the car from where the follow
 		-- put it, yaw about the vertical through the look point, pitch up or
 		-- down from its height there. The follow itself carries on, so letting
@@ -340,7 +385,7 @@ function CameraRig.start(model: Model)
 		CockpitArms.hide()
 		slideLook = 0
 		if yaw ~= 0 or pitch ~= 0 then
-			local off = CFrame.Angles(0, -math.rad(yaw), 0) * (smoothedPos - look)
+			local off = CFrame.Angles(0, -math.rad(yaw), 0) * (eye - look)
 			local across = Vector3.new(off.X, 0, off.Z)
 			local r = off.Magnitude
 			if across.Magnitude > 1e-3 then

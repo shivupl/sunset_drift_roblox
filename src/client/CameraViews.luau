@@ -22,6 +22,10 @@ export type View = {
 	lookHeight: number,
 	baseFov: number,
 	maxFov: number,
+	-- m ahead of the chassis's centre the camera follows and looks at, and
+	-- the share of the way to the car's path its swing is taken (CarConfig).
+	pivot: number,
+	pathFollow: number,
 	firstPerson: boolean,
 }
 
