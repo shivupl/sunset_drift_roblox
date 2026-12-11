@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
+local CameraViews = require(script.Parent.CameraViews)
 
 local SpeedFeel = {}
 
@@ -143,7 +144,12 @@ function SpeedFeel.start(model: Model)
 		-- out instead of radiating from the middle over a receding view
 		-- (speed-feel review).
 		local linesOn = Players.LocalPlayer:GetAttribute("FxSpeedLines") ~= false
-		local facing = math.clamp((ahead:Dot(camCf.LookVector) - 0.5) / 0.4, 0, 1)
+		-- None in the DRIVER view (the owner, 2026-12-11: "remove or have them
+		-- outside the car not inside"): drawn on the screen, they ran across
+		-- the dash and the pillars.
+		local facing = if CameraViews.current().firstPerson
+			then 0
+			else math.clamp((ahead:Dot(camCf.LookVector) - 0.5) / 0.4, 0, 1)
 		local k = if linesOn then SpeedFeel.ramp(kmh, l.fromKmh, l.fullKmh) * facing else 0
 		local vp, onScreen = cam:WorldToViewportPoint(camCf.Position + ahead * 1000)
 		local centre = lastCentre or view / 2

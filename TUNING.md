@@ -393,7 +393,7 @@ Speed you can feel (speed-feel, 2026-10-05). The desert highway is wide and spar
 
 | Field | What it does |
 |---|---|
-| lines.fromKmh / fullKmh / perSecond | Faint speed lines in the outer ring of the screen, running out from the point the car is heading for: none under 140, 60 a second at 280 (55 before the extra 10%). Only while the car goes where the camera looks: through a lever 360 at 190 they fade out from 1.2 s, when the car is backwards, and come back as it comes round. World-space particle streaks were tried first and read as smudges on the road from a chase camera. |
+| lines.fromKmh / fullKmh / perSecond | Faint speed lines in the outer ring of the screen, running out from the point the car is heading for: none under 140, 60 a second at 280 (55 before the extra 10%). None in the DRIVER (first person) view, where they ran across the dash (the owner, 2026-12-11). Only while the car goes where the camera looks: through a lever 360 at 190 they fade out from 1.2 s, when the car is backwards, and come back as it comes round. World-space particle streaks were tried first and read as smudges on the road from a chase camera. |
 | lines.lifetime / innerRadius / midRadius / outerRadius / avoidDeg | Each lives 0.18-0.3 s, born between 0.5 and 0.75 of the half-diagonal and gone by 1.1; none within 35 degrees of straight down, where the car is. |
 | lines.length / thickness / transparency / color | 0.08-0.2 of the half-diagonal (longer with speed), 3 px, 0.7 at their brightest (0.82 and 2 px were all but invisible in a still at 220). |
 | wind.soundId / fromKmh / fullKmh / volume / pitchMin / pitchMax | A wind roar under the engine (Creator Store "loop_wind_05"), rising from 60 to full at 280 km/h, to 0.45, its pitch 0.8 to 1.25. Empty id is off. |
@@ -415,6 +415,7 @@ Speed you can feel (speed-feel, 2026-10-05). The desert highway is wide and spar
 | slotStartM / slotSpacingM | Bay slot layout, one per player. |
 | settleSpeedMps / settleSeconds | A driverless car below this speed for this long is anchored. |
 | fallBelowM | A car this far under the road is re-parked in its bay (self-healing). A destroyed chassis respawns the car. |
+| swapRayM | A car picked from the menu replaces the old one where it stands, upright and facing the same way (the owner, 2026-12-11; it went to the bay before). The ground is looked for this far under the old car (40 m); with none, with no car yet, or with the car held in the garage, the bay is used. Measured: old car at (148.8, -5647.3), new one settled at (149.2, -5647.3), same heading. |
 | exitGapM / exitLiftM | Leaving a car puts the driver beside the driver's door: this much clear space from the car's side (1.0 m), this far above the chassis centre (0.5 m). Up the gap if players land against the door. |
 
 ## autoFlip

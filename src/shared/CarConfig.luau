@@ -1153,6 +1153,10 @@ local config = {
 		settleSpeedMps = 0.5, -- a driverless car below this speed...
 		settleSeconds = 1, -- ...for this long gets anchored
 		fallBelowM = 30, -- a car this far under the road surface is re-parked
+		-- A car picked from the menu replaces the old one where it stands (the
+		-- owner, 2026-12-11; it went to the bay before): the ground is looked
+		-- for this far under the old car, and with none the bay is used.
+		swapRayM = 40,
 	},
 
 	-- Auto-flip (client AutoFlip, shared AutoFlip). Asked by the owner on

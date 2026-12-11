@@ -80,7 +80,7 @@ local function s(m: number): number
 end
 
 -- Forward declared: getting out can swap the car, which respawns it.
-local spawnFor: (Player) -> ()
+local spawnFor: (Player, CFrame?) -> ()
 local despawn: (Player) -> ()
 
 local function carIdFor(player: Player): string
@@ -169,10 +169,61 @@ local function onOccupantChanged(entry: Entry)
 	end
 end
 
+local function carsFolder(): Folder
+	local f = workspace:FindFirstChild("Cars")
+	if f and f:IsA("Folder") then
+		return f
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "Cars"
+	folder.Parent = workspace
+	return folder
+end
+
+-- How far over the ground a car's pivot is put: a little high, to settle.
+local function restLift(carConfig: Config): number
+	return s(carConfig.body.bodySize[2] / 2 + config.spawn.spawnHeightM)
+end
+
 local function bayPose(slotX: number, carConfig: Config): CFrame
 	local bay = road:GetAttribute("BayCFrame") :: CFrame
-	local restHeight = s(carConfig.body.bodySize[2] / 2 + config.spawn.spawnHeightM) -- a little high, let it settle
-	return bay * CFrame.new(slotX, restHeight, 0)
+	return bay * CFrame.new(slotX, restLift(carConfig), 0)
+end
+
+-- The ground under a car, facing the way it faces, upright: where a car
+-- that replaces it is put (the owner, 2026-12-11: "spawning a new car
+-- should happen in place and not move you to the start of map"). nil when
+-- there is no ground within spawn.swapRayM under it (it is falling off the
+-- world) or it is held for the garage: the new car goes to the bay then.
+local function groundPose(entry: Entry): CFrame?
+	if held[entry.model] then
+		return nil
+	end
+	local pivot = entry.model:GetPivot()
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local ignore: { Instance } = { carsFolder() }
+	for _, p in Players:GetPlayers() do
+		if p.Character then
+			table.insert(ignore, p.Character)
+		end
+	end
+	params.FilterDescendantsInstances = ignore
+	local reach = s(config.spawn.swapRayM)
+	local hit = workspace:Raycast(pivot.Position + Vector3.new(0, s(2), 0), Vector3.new(0, -reach, 0), params)
+	if not hit then
+		return nil
+	end
+	-- Its heading on the flat; a car standing on its nose or tail has none,
+	-- so its roof's or floor's direction is used.
+	local look = pivot.LookVector * Vector3.new(1, 0, 1)
+	if look.Magnitude < 0.2 then
+		look = pivot.UpVector * Vector3.new(1, 0, 1)
+	end
+	if look.Magnitude < 0.01 then
+		return nil
+	end
+	return CFrame.lookAt(hit.Position, hit.Position + look.Unit)
 end
 
 -- Put the car back in its bay slot, upright, still. Keeps the driver seated;
@@ -191,18 +242,7 @@ local function repark(entry: Entry)
 	end
 end
 
-local function carsFolder(): Folder
-	local f = workspace:FindFirstChild("Cars")
-	if f and f:IsA("Folder") then
-		return f
-	end
-	local folder = Instance.new("Folder")
-	folder.Name = "Cars"
-	folder.Parent = workspace
-	return folder
-end
-
-spawnFor = function(player: Player)
+spawnFor = function(player: Player, at: CFrame?)
 	if cars[player] then
 		return
 	end
@@ -234,7 +274,7 @@ spawnFor = function(player: Player)
 		slotOf[player] = slot
 	end
 	local slotX = s(config.spawn.slotStartM) + slot * s(config.spawn.slotSpacingM)
-	model:PivotTo(bayPose(slotX, carConfig))
+	model:PivotTo(if at then at * CFrame.new(0, restLift(carConfig), 0) else bayPose(slotX, carConfig))
 	model.Parent = carsFolder()
 
 	local entry: Entry = {
@@ -450,12 +490,16 @@ function CarSpawner.requestSpawn(player: Player, carId: any)
 	end
 	lastSpawnRequest[player] = now
 	spawning[player] = true
+	-- The new car stands where the old one did (groundPose); with no car
+	-- yet, in the bay.
+	local old = cars[player]
+	local at = if old then groundPose(old) else nil
 	-- Remove the old car before setting the attribute, so the attribute
 	-- watcher finds no car to swap and leaves this to us.
 	despawn(player)
 	player:SetAttribute(VehicleRig.CAR_ID_ATTRIBUTE, carId)
 	local ok, err = pcall(function()
-		spawnFor(player)
+		spawnFor(player, at)
 	end)
 	if not ok then
 		warn(`[Hajwala] spawning "{carId}" for {player.Name} failed: {err}`)
