@@ -2886,32 +2886,43 @@ the pieces the owner picked off the HUD concepts on 2026-11-12, one crop each
   end at 216 px and the cash starts at 575 on the owner's, and the six tabs
   fill that; so there the block hangs centred just under the row (the row is
   never shrunk under 0.9 to make room).
-- **The daily case's bubble** (`StoreBubble`; the owner, 2026-12-11: "the
-  free case popup ... looks bad so remove it. instead have a little
+- **The daily case's call on STORE** (`StoreBubble`; the owner, 2026-12-11:
+  "the free case popup ... looks bad so remove it. instead have a little
   speechbuble type thing that sticks out of the store icon saying free case
-  ... and pulsates maybe ... like other video games have"): a call on the top
-  row's STORE button, up while today's case is unopened and STORE is on
-  screen (not over a menu, the garage, the welcome or CLEAR UI; STORE stays
-  up while driving, so it does too). A tap opens the store; its tap area is
-  44 px tall. The first one, a flat gold pill with a square tail that swelled
-  and shrank, the owner called horrible ("be more creative and polish it
-  more"), so four looks stand to choose from, by the LocalPlayer attribute
-  `BubbleLook` (1 to 4) and the BUBBLE chip under it (on the emulated phone,
-  beside a 43 px tile):
-  1. `tag`, 88 x 30: a white raised speech bubble with a tail, FREE in the
-     sunset's red; it nudges 6 px out of STORE twice every 2.6 s.
-  2. `sticker`, 80 x 25: the orange action's fade with a white edge, tilted
-     6 degrees on STORE's top corner; it wiggles and a light runs across it.
-  3. `badge`, 34 x 18: a red FREE pill on STORE's corner, a ring going out.
-  4. `ticket`, 88 x 27: the slanted dark block edged in gold, gold words, a
-     warm light breathing behind it; the block is still.
-  All are still under Reduce Motion. `tag` and `ticket` hang under STORE
-  when it is on the row and not at the left edge (`TopBar.storeRect`). In
-  Studio `BubbleNow = true` shows it whatever the case's state. Once the
-  owner picks, the other looks and the chip go. It replaced the pop-outs
-  (`Popouts`, `PopoutConfig`: a block sliding in from the left edge for the
-  case, a starred drop, the week's set, new drops and a pass, 2026-11-12),
-  deleted whole; only the case is announced now.
+  ... and pulsates maybe ... like other video games have"): up on the top
+  row's STORE button while today's case is unopened and STORE is on screen
+  (not over a menu, the garage, the welcome or CLEAR UI; STORE stays up while
+  driving, so it does too). A tap opens the store. Two rounds drawn from
+  plain shapes were thrown out the same day (a gold pill, "horrible"; four
+  raised bubbles, "these all suck ... be a lot more creative"; "the store
+  icon also can glow"), so six concepts were drawn on a page with the game's
+  own toolbox art (https://claude.ai/artifact/8TDpfKgR5RiRqtAcS1eL46) and the
+  owner took four to choose from in game, by the LocalPlayer attribute
+  `BubbleLook` (1 to 4) and the BUBBLE chip under STORE:
+  1. `box` (concept 1): the red toolbox itself on STORE's corner, hopping,
+     the case's rays turning behind it, a red FREE ribbon under it, a warm
+     light breathing behind STORE.
+  2. `tag` (concept 3): a gold price tag tied to STORE on a string, swinging
+     9 degrees each way, a light running across it; the toolbox, FREE in red
+     and CASE on it.
+  3. `medal` (concept 4): the open case in a gold ring clipped to STORE,
+     rays turning behind the box (a CanvasGroup cuts them to the circle), a
+     ring going out, a red FREE ribbon across its foot; it bobs.
+  4. `gold` (concept 6): nothing beside STORE: the tile's own lip and fade
+     repainted gold (TileRaised's `Lip` and `Lid`, put back when the look
+     goes), rays and a light behind it, its icon taking turns with the
+     toolbox every two seconds, a light across its face, a red FREE flag on
+     its corner.
+  Their numbers are the concept page's, in a 43 px tile's units. The light
+  behind STORE is in a gui of its own under the top row's
+  (`HajwalaStoreBubbleUnder`, DisplayOrder 21; the rest is 23). Rays turn by
+  being hung on a frame that is only a point, which turns everything in it.
+  All are still under Reduce Motion. In Studio `BubbleNow = true` shows it
+  whatever the case's state. Once the owner picks, the other looks and the
+  chip go. It replaced the pop-outs (`Popouts`, `PopoutConfig`: a block
+  sliding in from the left edge for the case, a starred drop, the week's set,
+  new drops and a pass, 2026-11-12), deleted whole; only the case is
+  announced now.
 - **Cash**: `Chrome.cash`, the chip every screen wears, in the same corner,
   now up on foot too (`SunsetTop`), and on SETTINGS, which is still the old
   kit (`Parts.hudCash` draws the chip while SUNSET is on).
@@ -3998,7 +4009,7 @@ Input, camera, HUD, the vehicle controller, effects, car looks
   `CaseConfig.show`). In Studio the LocalPlayer attributes `CaseRate`,
   `CaseSeek` and `CaseTier` hold, move and recolour it. See "The daily case
   opening".
-- **The daily case's bubble on STORE**: `StoreBubble`.
+- **The daily case's call on STORE**: `StoreBubble`.
 - **Who hides Roblox's own touch controls** (`TouchControls`): a drive, the
   menu, the garage and the welcome each say so. Never set `ModalEnabled`
   directly.

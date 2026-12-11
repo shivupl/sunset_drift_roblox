@@ -2742,21 +2742,21 @@ function TopBar.rowLeft(): number?
 	return g.AbsolutePosition.X + rest.X.Offset
 end
 
--- STORE's button as it is drawn now, its AbsolutePosition and AbsoluteSize;
--- nil while it is not up or stands shaded (a page or a sheet up, CLEAR UI,
--- the garage). The daily case's bubble (StoreBubble)
--- sticks out of it.
-function TopBar.storeRect(): (Vector2?, Vector2?)
+-- STORE's button as it is drawn now: its AbsolutePosition, its AbsoluteSize
+-- and the button; nil while it is not up or stands shaded (a page or a sheet
+-- up, CLEAR UI, the garage). The daily case's call (StoreBubble) hangs on it,
+-- and one of its looks repaints the tile's own pieces.
+function TopBar.storeRect(): (Vector2?, Vector2?, GuiButton?)
 	local g = gui
 	if not g or not g.Enabled or ClearUi.on() or openPage ~= nil or busy then
-		return nil, nil
+		return nil, nil, nil
 	end
 	for _, it in buttons do
 		if it.spec.id == "store" and it.b.Visible then
-			return it.b.AbsolutePosition, it.b.AbsoluteSize
+			return it.b.AbsolutePosition, it.b.AbsoluteSize, it.b
 		end
 	end
-	return nil, nil
+	return nil, nil, nil
 end
 
 -- Room the row keeps clear before the cash, px (SunsetHud: the drift
