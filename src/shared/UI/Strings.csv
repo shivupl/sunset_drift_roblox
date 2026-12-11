@@ -59,6 +59,7 @@ cars.filter.awd,AWD,Car filter: all wheel drive. UNREVIEWED,,AWD,AWD
 cars.customize,CUSTOMIZE,Goes to the garage with this car. UNREVIEWED,,CUSTOMIZE,تعديل
 case.title,DAILY CASE,Title of the daily case opening; tapping it closes the opening like COLLECT. UNREVIEWED,,DAILY CASE,الصندوق اليومي
 bubble.case,FREE CASE,Speech bubble sticking out of the top row's STORE button: today's free daily case is waiting. UNREVIEWED,,FREE CASE,صندوق مجاني
+bubble.free,FREE,The word FREE alone on the daily case's badge on STORE; also the part of bubble.case drawn in red. UNREVIEWED,,FREE,مجاني
 welcome.cars.title,CHOOSE YOUR STARTER CAR,Title of the welcome's first step: a new player picks a free starter car. UNREVIEWED,,CHOOSE YOUR STARTER CAR,اختر سيارتك
 welcome.cars.drive,DRIVE {name},The welcome's action once a starter is picked: take this car for good. UNREVIEWED,DRIVE KAMRI,DRIVE {name},سُق {name}
 welcome.cars.pick,PICK A CAR,The welcome's action before a starter is picked (off). UNREVIEWED,,PICK A CAR,اختر سيارة

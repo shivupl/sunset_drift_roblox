@@ -2889,20 +2889,29 @@ the pieces the owner picked off the HUD concepts on 2026-11-12, one crop each
 - **The daily case's bubble** (`StoreBubble`; the owner, 2026-12-11: "the
   free case popup ... looks bad so remove it. instead have a little
   speechbuble type thing that sticks out of the store icon saying free case
-  ... and pulsates maybe ... like other video games have"): a small gold
-  speech bubble, FREE CASE in dark letters, its tail pointing at the top
+  ... and pulsates maybe ... like other video games have"): a call on the top
   row's STORE button, up while today's case is unopened and STORE is on
-  screen (not over a menu, the garage, the welcome or CLEAR UI; STORE
-  stays up while driving, so it does too). On the emulated phone it is 74 x
-  26 beside a 43 px tile, its tap area 44 tall. It stands beside STORE when STORE is a tile at the
-  left edge and hangs under it when STORE is on the row
-  (`TopBar.storeRect`). It grows out of STORE in 0.18 s, then breathes to
-  1.07 and back every 1.5 s (`K.swell`, `K.beat`; still under Reduce
-  Motion). A tap opens the store. In Studio the LocalPlayer attribute
-  `BubbleNow = true` shows it whatever the case's state. It replaced the
-  pop-outs (`Popouts`, `PopoutConfig`: a block sliding in from the left edge
-  for the case, a starred drop, the week's set, new drops and a pass,
-  2026-11-12), deleted whole; only the case is announced now.
+  screen (not over a menu, the garage, the welcome or CLEAR UI; STORE stays
+  up while driving, so it does too). A tap opens the store; its tap area is
+  44 px tall. The first one, a flat gold pill with a square tail that swelled
+  and shrank, the owner called horrible ("be more creative and polish it
+  more"), so four looks stand to choose from, by the LocalPlayer attribute
+  `BubbleLook` (1 to 4) and the BUBBLE chip under it (on the emulated phone,
+  beside a 43 px tile):
+  1. `tag`, 88 x 30: a white raised speech bubble with a tail, FREE in the
+     sunset's red; it nudges 6 px out of STORE twice every 2.6 s.
+  2. `sticker`, 80 x 25: the orange action's fade with a white edge, tilted
+     6 degrees on STORE's top corner; it wiggles and a light runs across it.
+  3. `badge`, 34 x 18: a red FREE pill on STORE's corner, a ring going out.
+  4. `ticket`, 88 x 27: the slanted dark block edged in gold, gold words, a
+     warm light breathing behind it; the block is still.
+  All are still under Reduce Motion. `tag` and `ticket` hang under STORE
+  when it is on the row and not at the left edge (`TopBar.storeRect`). In
+  Studio `BubbleNow = true` shows it whatever the case's state. Once the
+  owner picks, the other looks and the chip go. It replaced the pop-outs
+  (`Popouts`, `PopoutConfig`: a block sliding in from the left edge for the
+  case, a starred drop, the week's set, new drops and a pass, 2026-11-12),
+  deleted whole; only the case is announced now.
 - **Cash**: `Chrome.cash`, the chip every screen wears, in the same corner,
   now up on foot too (`SunsetTop`), and on SETTINGS, which is still the old
   kit (`Parts.hudCash` draws the chip while SUNSET is on).
