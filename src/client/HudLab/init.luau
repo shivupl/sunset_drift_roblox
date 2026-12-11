@@ -83,6 +83,9 @@ export type Hud = {
 export type Controls = {
 	update: (dt: number) -> (),
 	setNatl: (ready: boolean, side: number) -> (),
+	-- SUNSET's controls only: the car's speed, for the HAND that stands in
+	-- NATL's place while the car is stopped.
+	setSpeed: ((kmh: number) -> ())?,
 	destroy: () -> (),
 }
 
@@ -375,6 +378,10 @@ function HudLab.update(state: any, score: any)
 	if c then
 		local ready = up or state.speedKmh >= cfg.twoWheel.minLiftSpeedKmh
 		c.setNatl(ready, if up then (if state.rollDeg < 0 then -1 else 1) else 0)
+		local setSpeed = c.setSpeed
+		if setSpeed then
+			setSpeed(state.speedKmh)
+		end
 	end
 	view = v
 	shown = true

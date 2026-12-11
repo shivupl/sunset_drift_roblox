@@ -44,6 +44,17 @@ local K = {
 	-- phone): room for the top row's left column, which the owner wanted
 	-- lower (2026-12-07). They end just above the steering pad.
 	natlDrop = 0.015,
+	-- HAND under its old line, a share of the height (11 px on a phone).
+	-- The owner, 2026-12-11: "move the parking brake button just a bit
+	-- lower". Its box still ends 0.055 above the brake's plate.
+	handDrop = 0.03,
+	-- A second HAND on the steering side, in the right NATL's place, while
+	-- the car stands (the owner, 2026-12-11: "also add to right side as
+	-- well while stopped (in place of natl while car is stopped"): the
+	-- thumb on the gas cannot reach the one over the brake. It shows under
+	-- this speed and stays while a thumb holds it; NATL has the place from
+	-- twoWheel.minLiftSpeedKmh (90), so the two never meet.
+	handStillKmh = 8,
 }
 
 -- The pedals' size against layout D's (0.2 x 0.5 and 0.37 x 0.23 of the
@@ -256,18 +267,39 @@ function SunsetControls.build(gui: ScreenGui, api: any): any
 		api.brake(v)
 	end)
 	place(brake.root, brakeX, 1 - eb - brakeH / 2, brakeW, brakeH)
+	-- Two HANDs, one lever: either thumb holds it, both light.
 	local hand: Glass
+	local handStill: Glass
+	local heldRight, heldStill = false, false
+	local function pull()
+		local on = heldRight or heldStill
+		api.handbrake(on)
+		hand.setLit(on)
+		handStill.setLit(on)
+	end
 	hand = add(glass(right, "Hand", t, {
 		image = Art.icons,
 		rect = cell(P.icon.hand),
 		share = K.icon + 0.2,
 		plate = false,
 		onPress = function(down: boolean)
-			api.handbrake(down)
-			hand.setLit(down)
+			heldRight = down
+			pull()
 		end,
 	}))
-	place(hand.root, brakeX, rowY, P.big, P.big)
+	place(hand.root, brakeX, rowY + K.handDrop, P.big, P.big)
+	handStill = add(glass(left, "HandStill", t, {
+		image = Art.icons,
+		rect = cell(P.icon.hand),
+		share = K.icon + 0.2,
+		plate = false,
+		onPress = function(down: boolean)
+			heldStill = down
+			pull()
+		end,
+	}))
+	place(handStill.root, xR, rowY + K.natlDrop, P.natl, P.natl)
+	local natlReady = false
 
 	return {
 		update = function(dt: number)
@@ -283,7 +315,11 @@ function SunsetControls.build(gui: ScreenGui, api: any): any
 				g.update(dt)
 			end
 		end,
+		setSpeed = function(kmh: number)
+			handStill.setShown(not natlReady and (heldStill or math.abs(kmh) < K.handStillKmh))
+		end,
 		setNatl = function(ready: boolean, upSide: number)
+			natlReady = ready
 			natlL.setShown(ready)
 			natlR.setShown(ready)
 			natlL.setLit(upSide < 0)

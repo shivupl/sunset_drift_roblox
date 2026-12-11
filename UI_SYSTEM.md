@@ -2815,7 +2815,11 @@ the pieces the owner picked off the HUD concepts on 2026-11-12, one crop each
   (their holes are holes), HAND and the NATL pair their icons alone. At rest
   a pale wash (`K.rest`, `K.plateRest`); under a thumb they fill in; lit
   (HAND held, the side the car is up on) sand gold. The art is drawn, not
-  generated (`tools/concepts/hud_art.swift`).
+  generated (`tools/concepts/hud_art.swift`). HAND sits `K.handDrop` (0.03
+  of the height, 11 px on a phone) under NATL's line, and a second HAND
+  (`HandStill`) stands in the right NATL's place over the right arrow while
+  the car is under `K.handStillKmh` (8 km/h) or a thumb holds it: one lever,
+  either thumb, both light (the owner, 2026-12-11).
 - **Speed** ("this kind of positioned/shaped speedometer"): a shallow arc of
   ticks at the bottom middle and under its crown KM/H, the speed, a hairline,
   the gear. The ticks are the revs: lit up to the engine's, a taller gold
