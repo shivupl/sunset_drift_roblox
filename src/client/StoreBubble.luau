@@ -34,7 +34,6 @@ local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Theme = require(Shared:WaitForChild("UI"):WaitForChild("Theme"))
 local Cases = require(Shared:WaitForChild("Cases"))
 
 local UI = script.Parent:WaitForChild("UI")
@@ -42,6 +41,8 @@ local Make = require(UI:WaitForChild("Make"))
 local Loc = require(UI:WaitForChild("Loc"))
 local Motion = require(UI:WaitForChild("Motion"))
 local Sound = require(UI:WaitForChild("Sound"))
+local Shine = require(UI:WaitForChild("Shine"))
+local sway, burst, halo, ribbon, sheenOn = Shine.sway, Shine.burst, Shine.halo, Shine.ribbon, Shine.sheenOn
 local ClearUi = require(script.Parent:WaitForChild("ClearUi"))
 local TopBar = require(script.Parent:WaitForChild("TopBar"))
 
@@ -49,10 +50,7 @@ local StoreBubble = {}
 
 local TILE = 43 -- the tile the concepts were drawn against, px
 
-local RED = { top = Color3.fromHex("#FF5A68"), foot = Color3.fromHex("#E3223F"), lip = Color3.fromHex("#8C1026") }
-local RAY = Color3.fromRGB(255, 214, 120)
 local WARM = Color3.fromRGB(255, 190, 90)
-local WHITE = Color3.new(1, 1, 1)
 -- The gold STORE: its face's two colours and its lip.
 -- Deep enough that the tile's white icon and word still read on it.
 local GOLD_TILE = { from = Color3.fromHex("#FFD75E"), to = Color3.fromHex("#F5A524"), lip = Color3.fromHex("#9A5A0C") }
@@ -80,107 +78,6 @@ local function tween(o: Instance, seconds: number, style: Enum.EasingStyle, dir:
 	local t = TweenService:Create(o, TweenInfo.new(seconds, style, dir), goal)
 	t:Play()
 	return t
-end
-
--- For ever, there and back.
-local function sway(o: Instance, seconds: number, goal: { [string]: any })
-	if not Motion.calm() then
-		TweenService:Create(o, TweenInfo.new(seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), goal):Play()
-	end
-end
-
-local function fall(o: GuiObject, top: Color3, foot: Color3, turn: number)
-	local g = Instance.new("UIGradient")
-	g.Color = ColorSequence.new(top, foot)
-	g.Rotation = turn
-	g.Parent = o
-end
-
--- A frame that is only a point: what is in it turns about that point.
-local function point(parent: Instance, name: string, x: number, y: number): Frame
-	local f = Make.frame(parent, name)
-	f.Size = UDim2.fromOffset(0, 0)
-	f.Position = UDim2.fromOffset(x, y)
-	return f
-end
-
--- Light turning about a point: the case's fan of rays (its source at the
--- middle of its foot) `n` times round, `reach` long. Returns the point.
-local function burst(parent: Instance, x: number, y: number, reach: number, n: number, alpha: number, seconds: number): Frame
-	local spin = point(parent, "Burst", x, y)
-	local wide = reach * Make.art.caseRaysSize.X / Make.art.caseRaysSize.Y
-	for i = 1, n do
-		local arm = point(spin, "Arm", 0, 0)
-		arm.Rotation = (i - 1) * 360 / n
-		local ray = Make.image(arm, "Rays", Make.art.caseRays, RAY, alpha)
-		ray.AnchorPoint = Vector2.new(0.5, 1)
-		ray.Size = UDim2.fromOffset(wide, reach)
-	end
-	if not Motion.calm() then
-		TweenService:Create(spin, TweenInfo.new(seconds, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1), { Rotation = 360 }):Play()
-	end
-	return spin
-end
-
--- A soft light, breathing.
-local function halo(parent: Instance, x: number, y: number, across: number, color: Color3, bright: number, dim: number)
-	local g = Make.image(parent, "Halo", Make.art.glow, color, bright)
-	g.AnchorPoint = Vector2.new(0.5, 0.5)
-	g.Position = UDim2.fromOffset(x, y)
-	g.Size = UDim2.fromOffset(across, across)
-	sway(g, 1.4, { ImageTransparency = dim })
-end
-
--- The red FREE ribbon: the game's slanted block, white edged, over its lip.
--- `wide`: nil, as wide as its word needs.
-local function ribbon(parent: Instance, text: string, h: number, size: number, edge: number, wide: number?): Frame
-	local body = Make.frame(parent, "Ribbon")
-	local word = Make.text(body, "Word", text, Theme.type.label, WHITE)
-	word.TextSize = size
-	word.TextTruncate = Enum.TextTruncate.None
-	word.TextXAlignment = Enum.TextXAlignment.Center
-	word.Size = UDim2.fromScale(1, 1)
-	word.ZIndex = 4
-	local w = wide or (math.ceil(word.TextBounds.X) + 2 * Make.lean(h) + math.floor(h * 0.5))
-	body.Size = UDim2.fromOffset(w, h)
-	local lip = Make.image(body, "Lip", "", RED.lip)
-	Make.shape(lip, h, true)
-	lip.Position = UDim2.fromOffset(0, math.max(2, math.floor(h * 0.14 + 0.5)))
-	lip.Size = UDim2.fromScale(1, 1)
-	if edge > 0 then
-		local rim = Make.image(body, "Rim", "", WHITE)
-		Make.shape(rim, h, true)
-		rim.Size = UDim2.fromScale(1, 1)
-		rim.ZIndex = 2
-	end
-	local face = Make.image(body, "Face", "", WHITE)
-	Make.shape(face, h - 2 * edge, true)
-	face.Position = UDim2.fromOffset(edge, edge)
-	face.Size = UDim2.new(1, -2 * edge, 1, -2 * edge)
-	face.ZIndex = 3
-	fall(face, RED.top, RED.foot, 90)
-	return body
-end
-
--- A light that runs across `over` now and then: its own shape, clear but for
--- one leaning band. `run(mine)` starts it.
-local function sheenOn(over: GuiObject, radius: number, strength: number): UIGradient
-	local shine = Make.frame(over, "Sheen", WHITE, 0)
-	shine.Size = UDim2.fromScale(1, 1)
-	shine.ZIndex = 8
-	Make.corner(shine, radius)
-	local band = Instance.new("UIGradient")
-	band.Rotation = 20
-	band.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 1),
-		NumberSequenceKeypoint.new(0.38, 1),
-		NumberSequenceKeypoint.new(0.5, strength),
-		NumberSequenceKeypoint.new(0.62, 1),
-		NumberSequenceKeypoint.new(1, 1),
-	})
-	band.Offset = Vector2.new(-1, 0)
-	band.Parent = shine
-	return band
 end
 
 -- `open`: shows a store page by its tab's id. `blocked`: true while a menu

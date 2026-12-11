@@ -40,6 +40,7 @@ local UI = script.Parent.Parent
 local Make = require(UI:WaitForChild("Make"))
 local Motion = require(UI:WaitForChild("Motion"))
 local Loc = require(UI:WaitForChild("Loc"))
+local Shine = require(UI:WaitForChild("Shine"))
 local Components = UI:WaitForChild("Components")
 local Button = require(Components:WaitForChild("Button"))
 local ItemCard = require(Components:WaitForChild("ItemCard"))
@@ -557,6 +558,10 @@ type Opens = { height: number, items: { Part }, buy: () -> (), own: (o: GuiObjec
 -- once opened); `open` opens or shuts it over `seconds`.
 type SetPiece = Piece & { hit: GuiObject, open: ((on: boolean, seconds: number) -> ())? }
 
+-- The light that crosses the week's set: how strong (0 is solid white), how
+-- often and how long it takes, seconds.
+local GLINT = { strength = 0.6, every = 3.4, across = 1.1 }
+
 local function setBanner(root: Frame, h: Hero, b: Box, opens: Opens?): SetPiece
 	-- The banner leans: its side is this far right of its foot's at `y`.
 	local leanPx = b.h * Make.art.todayBannerLean / Make.art.todayBannerSize.Y
@@ -678,6 +683,11 @@ local function setBanner(root: Frame, h: Hero, b: Box, opens: Opens?): SetPiece
 	local wash = Make.image(card, "Wash", Make.art.todayBannerMask, washColor)
 	wash.Size = UDim2.fromScale(1, 1)
 	washed(wash)
+	-- A light crosses the banner now and then, in its own leaning shape
+	-- ("TODAY comes alive", 2026-12-11).
+	local glint = Make.image(card, "Glint", Make.art.todayBannerMask, Color3.new(1, 1, 1))
+	glint.Size = UDim2.fromScale(1, 1)
+	Shine.run(Shine.band(glint, GLINT.strength), GLINT.every, GLINT.across)
 	-- (Over the two blocks in its corners, whose outer sides are its own.
 	-- Less its foot while it can open: the panel's foot piece is that.)
 	local edge = Make.image(card, "Edge", Make.art.todayBannerEdge)
@@ -1062,6 +1072,24 @@ local STAGE = {
 	-- Its shadow on the road: how dark (its transparency), its size in the
 	-- box's, where its middle stands.
 	shadow = { alpha = 0.05, size = Vector2.new(1, 0.22), at = Vector2.new(0.52, 0.92) },
+	-- The free case's call while today's waits (the owner, 2026-12-11: "liven
+	-- up the store", then concept 1 of the store's page, "TODAY comes alive":
+	-- the gold STORE tile's lights on the case itself). Rays turn behind the
+	-- toolbox (`reach` of the box's width long, this see-through, a turn in
+	-- `turn` seconds) in a breathing light (`halo` of its width across); the
+	-- toolbox rocks every `rest` seconds (degrees, and a hop in its own
+	-- heights); a red FREE flag leans on its top corner (`flag` of the box's
+	-- height tall, its middle at `flagAt` in the box); a light crosses OPEN
+	-- FREE and the week's set every `every` seconds; a ring leaves today's
+	-- mark every `ring` seconds, growing to `ringTo` times the mark.
+	call = {
+		reach = 0.9, rays = 0.55, turn = 18,
+		halo = 1.7, haloBright = 0.45, haloDim = 0.75,
+		rest = 1.7, rock = { { -6, -0.05 }, { 5, -0.065 }, { -3, -0.02 }, { 0, 0 } }, step = 0.2,
+		flag = 0.2, flagAt = Vector2.new(0.86, 0.2),
+		sheen = 0.5, every = 3.4,
+		ring = 1.6, ringTo = 2.1,
+	},
 	-- Each picture's box in the shut one's, so the three toolboxes' bodies
 	-- lie on each other (measured off the trimmed pictures, 512 x 442, 512 x
 	-- 436 and 512 x 489: their bodies' left edges and feet): left, top,
@@ -1105,6 +1133,12 @@ local function caseStage(root: Frame, c: Card, b: Box, lift: (() -> ())?, week: 
 	end
 	light("Back", STAGE.back)
 	light("Light", STAGE.pool)
+	local K = STAGE.call
+	local call = Make.frame(box, "Call")
+	call.Size = UDim2.fromScale(1, 1)
+	call.Visible = false
+	Shine.burst(call, boxW / 2, boxH * 0.55, boxW * K.reach, 4, K.rays, K.turn)
+	Shine.halo(call, boxW / 2, boxH * 0.6, boxW * K.halo, Shine.WARM, K.haloBright, K.haloDim)
 	local shadow = Make.image(box, "Shadow", Make.art.spot, Color3.new(0, 0, 0), STAGE.shadow.alpha)
 	shadow.AnchorPoint = Vector2.new(0.5, 0.5)
 	shadow.Position = UDim2.fromScale(STAGE.shadow.at.X, STAGE.shadow.at.Y)
@@ -1201,13 +1235,84 @@ local function caseStage(root: Frame, c: Card, b: Box, lift: (() -> ())?, week: 
 	button.root.Position = UDim2.fromOffset(math.floor((b.w - openW) / 2), math.floor(b.h * STAGE.openFoot) - openH)
 	button.root.ZIndex = 3
 
+	-- The call's other parts: the flag, the light across OPEN FREE, the ring
+	-- on today's mark.
+	local flagH = math.max(13, math.floor(boxH * K.flag))
+	local flag = Shine.ribbon(holder, Loc.t("bubble.free"), flagH, math.floor(flagH * 0.66), math.max(1, math.floor(flagH * 0.1)))
+	flag.AnchorPoint = Vector2.new(0.5, 0.5)
+	flag.Position = UDim2.fromOffset(b.w / 2 + boxW * (K.flagAt.X - 0.5), math.floor(b.h * STAGE.boxY) + boxH * K.flagAt.Y)
+	flag.Rotation = 7
+	flag.ZIndex = 4
+	flag.Visible = false
+	Shine.sway(flag, 0.9, { Rotation = 2 })
+	local sheen: GuiObject? = nil
+	local face = button.root:FindFirstChild("Face")
+	if face and face:IsA("GuiObject") then
+		local band = Shine.sheenOn(face, Theme.radius.md, K.sheen)
+		sheen = band.Parent :: GuiObject
+		Shine.run(band, K.every)
+	end
+	local ring = Make.frame(holder, "Ring")
+	ring.AnchorPoint = Vector2.new(0.5, 0.5)
+	ring.Visible = false
+	Make.corner(ring, Theme.radius.pill)
+	local ringLine = Make.stroke(ring, Theme.color.text, 1.4, 0.1)
+	local ringScale = Make.scale(ring)
+	if not Motion.calm() then
+		local info = TweenInfo.new(K.ring, Enum.EasingStyle.Quint, Enum.EasingDirection.Out, -1)
+		ringScale.Scale = 0.8
+		TweenService:Create(ringScale, info, { Scale = K.ringTo }):Play()
+		TweenService:Create(ringLine, info, { Transparency = 1 }):Play()
+	end
+	local ringAt: number? = nil
+
+	-- The toolbox rocks while it calls: a few quick leans and a hop, then rest.
+	local rocking = 0
+	local ajarHome = UDim2.fromScale(STAGE.frames.ajar.Min.X, STAGE.frames.ajar.Min.Y)
+	local function rock(on: boolean)
+		rocking += 1
+		local mine = rocking
+		ajar.Rotation = 0
+		ajar.Position = ajarHome
+		if not on or Motion.calm() then
+			return
+		end
+		task.spawn(function()
+			while mine == rocking and holder.Parent do
+				task.wait(K.rest)
+				for _, k in K.rock do
+					if mine ~= rocking then
+						return
+					end
+					TweenService:Create(ajar, TweenInfo.new(K.step, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {
+						Rotation = k[1],
+						Position = ajarHome + UDim2.fromScale(0, k[2]),
+					}):Play()
+					task.wait(K.step)
+				end
+			end
+		end)
+	end
+
 	-- Whether today's case waits: the toolbox a finger open, or shut.
 	local ready = true
 	local hidden = false
+	local calling = false
 	local function show()
 		shut.ImageTransparency = if hidden or ready then 1 else 0
 		ajar.ImageTransparency = if hidden or not ready then 1 else 0
 		shadow.ImageTransparency = if hidden then 1 else STAGE.shadow.alpha
+		local calls = ready and not hidden
+		call.Visible = calls
+		flag.Visible = calls
+		if sheen then
+			sheen.Visible = calls
+		end
+		ring.Visible = calls and ringAt ~= nil and not Motion.calm()
+		if calls ~= calling then
+			calling = calls
+			rock(calls)
+		end
 	end
 
 	return {
@@ -1218,11 +1323,16 @@ local function caseStage(root: Frame, c: Card, b: Box, lift: (() -> ())?, week: 
 			ready = st.kind ~= "note"
 			button.setKind(if ready then "primary" else "secondary")
 			button.setText(if ready then "OPEN FREE" else st.word)
-			show()
+			ringAt = nil
 			if week then
 				local done, reach = week.at()
 				for i, mk in marks do
 					local lit = i == reach or (reach == nil and i == done)
+					if lit and i < #marks then
+						ringAt = i
+						ring.Position = mk.dot.Position
+						ring.Size = mk.dot.Size
+					end
 					local behind = i <= done and not lit
 					local on = if behind then Theme.color.gold else Theme.color.text
 					mk.dot.BackgroundColor3 = if lit or behind then on else Theme.color.block
@@ -1230,6 +1340,7 @@ local function caseStage(root: Frame, c: Card, b: Box, lift: (() -> ())?, week: 
 					mk.word.TextColor3 = if lit or behind then Theme.color.ink else mk.ring.Color
 				end
 			end
+			show()
 		end,
 		press = function(down: boolean)
 			if hidden then
@@ -1787,7 +1898,7 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 	-- Coming up: the pieces rise one after another.
 	if model.intro then
 		for i, sh in shown do
-			Motion.arrive(sh.root, Vector2.new(0, Theme.slide * 0.6), (i - 1) * 0.03)
+			Motion.arrive(sh.root, Vector2.new(0, Theme.slide * 0.6), (i - 1) * 0.06)
 		end
 	end
 

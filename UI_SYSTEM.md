@@ -3762,6 +3762,31 @@ light for the back button"): CUSTOMIZE's light raised block (`Theme.raised.
 light`, white over its `#A8998C` lip) with ‹ BACK in dark `#1A1423`. The
 other five, the `BackLook` attribute and the chip are removed.
 
+## TODAY comes alive (2026-12-11)
+
+The owner, after the gold STORE tile: "expand and liven up the store a little
+maybe and also polish it ... surprise me". Thirteen moving concepts in two
+rounds were drawn over captures of the store
+(https://claude.ai/artifact/BvPgxPhSjmHGsobRrtteUh); the owner: "for now just
+implement number 1". Concepts 2 to 13 are not built.
+
+While today's free case waits, the case on TODAY calls as the STORE tile does
+(`UI/Shine`, the lights StoreBubble first drew, shared by both now):
+
+- **Rays and light** turn and breathe behind the toolbox (`Call` in its box).
+- **The toolbox rocks**: a few quick leans and a hop, then rest.
+- **A red FREE flag** leans on its top corner, swaying.
+- **A light crosses OPEN FREE**, and a **ring** leaves today's day mark.
+
+The week's set has a light across its banner every few seconds whether or not
+the case waits (`Glint`, in the banner's own leaning shape). The page's pieces
+rise 0.06 s apart (0.03 before). Numbers: `STAGE.call` and `GLINT` in
+`UI/Screens/StoreShelf.luau`. Once the case is opened the call is gone and
+the toolbox stands shut and still. All of it is still under Reduce Motion.
+
+Measured on the emulated phone: rays, light and flag stand whole, nothing
+clips them. Not checked: a PC, Arabic, the call going once the case opens.
+
 ## The garage dressed as the store (2026-12-09)
 
 The owner: "the same light polish you did for the store do for the buttons in
