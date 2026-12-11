@@ -83,9 +83,39 @@ ArcadeFeels.feels = {
 		blurb = "Hajwala Control, a little quicker",
 		over = { arcade = control({ angleResponseSeconds = 0.32, driftYawResponseSeconds = 0.16, maxYawAccelDegPerSec2 = 520 }) },
 	},
+	-- The physical drive (VehicleSim/Physical.luau; CarConfig.physical), on
+	-- this branch from 2026-12-11. The owner: "variants that use the roblox
+	-- inbuilt car system ... tune it for my purposes of hajwala drifting dont
+	-- put any limits or anything". Three tunes of the same real wheels; what
+	-- each measured is in TUNING.md "physical".
+	-- Nothing added: the car's whole engine, road-tyre grip, the full lock
+	-- at any speed, no caster. Full gas spins the rear tyres and the car
+	-- loops (measured); it wants a light foot.
+	physicsRaw = {
+		name = "Physics Raw",
+		blurb = "Roblox's wheels, nothing added",
+		over = { physical = { enabled = true } },
+	},
+	-- More grip at the back than the front and half the engine: full gas
+	-- runs straight (0-100 in 4.9 s), the wheel alone will not slide it,
+	-- the lever brings the tail round.
+	physicsGrip = {
+		name = "Physics Grip",
+		blurb = "Planted, the lever slides it",
+		over = { physical = { enabled = true, frontFriction = 1.1, rearFriction = 1.25, powerScale = 0.5, casterAlign = 0.7 } },
+	},
+	-- The tail looser than the nose, the fronts trailing by themselves and
+	-- 25 degrees of lock at speed: a flick of the wheel slides it (38
+	-- degrees from half a second at 130 km/h); a held wheel or the lever
+	-- spins it.
+	physicsHajwala = {
+		name = "Physics Hajwala",
+		blurb = "Loose tail, slides on the wheel",
+		over = { physical = { enabled = true, frontFriction = 1.2, rearFriction = 1.0, powerScale = 0.6, casterAlign = 1.0, steerAtSpeedDeg = 25 } },
+	},
 } :: { [string]: Feel }
 
-ArcadeFeels.order = { "main", "wide", "snappy", "classic", "control", "quick" }
+ArcadeFeels.order = { "main", "wide", "snappy", "classic", "control", "quick", "physicsRaw", "physicsGrip", "physicsHajwala" }
 
 -- The phone's switch: a DRIFT tab on the top row while driving on a phone
 -- (TopBar), cycling the feels as I does in Studio, but in any server, so

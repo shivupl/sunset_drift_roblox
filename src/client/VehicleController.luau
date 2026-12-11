@@ -230,6 +230,9 @@ function VehicleController.stop()
 	AutoFlip.reset()
 	setJumpEnabled(true)
 	TouchControls.show("drive")
+	if sim then
+		sim:destroy() -- the physical drive's wheels are this client's
+	end
 	sim = nil
 	car = nil
 	carId = nil

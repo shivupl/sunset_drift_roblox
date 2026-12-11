@@ -25,6 +25,7 @@ local Throw = require(script.Throw)
 local DriftControl = require(script.DriftControl)
 local Line = require(script.Line)
 local Arcade = require(script.Arcade)
+local Physical = require(script.Physical)
 
 type Config = CarConfig.Config
 type InputState = Types.InputState
@@ -90,6 +91,7 @@ export type Sim = typeof(setmetatable(
 		lastDriftDeg: number,
 		spinStraight: number, -- seconds the car has been under spinSlipDeg
 		arcade: Arcade.State, -- the arcade drive's grip (Arcade.luau)
+		physical: Physical.State?, -- the physical drive's wheels, while it is on (Physical.luau)
 		yawInertia: number, -- kg·m², about the car's up axis, estimated from its parts
 		inertiaAge: number, -- seconds since yawInertia was worked out
 		lastState: VehicleState,
@@ -202,6 +204,7 @@ function VehicleSim.new(model: Model, config: Config): Sim
 		lastDriftDeg = 0,
 		spinStraight = 0,
 		arcade = Arcade.new(),
+		physical = nil :: Physical.State?,
 		yawInertia = 0,
 		inertiaAge = math.huge,
 		lastState = emptyState(wheels),
@@ -342,6 +345,97 @@ function VehicleSim.arcadeForces(
 	return out
 end
 
+-- The spin counter (Ta'geed), shared by every drive: see step 7 in
+-- VehicleSim.step for what it counts.
+function VehicleSim.countSpin(self: Sim, driftAngleDeg: number, speed: number, dt: number)
+	local cfg = self.config
+	local dDrift = driftAngleDeg - self.lastDriftDeg
+	if dDrift > 180 then
+		dDrift -= 360
+	elseif dDrift < -180 then
+		dDrift += 360
+	end
+	self.lastDriftDeg = driftAngleDeg
+	local sideways = math.abs(driftAngleDeg) >= cfg.debug.spinSlipDeg
+	if speed <= 1 then
+		self.spinStraight = math.huge
+	elseif sideways then
+		if self.spinStraight >= cfg.debug.spinResetSeconds then
+			self.spinAccumDeg = driftAngleDeg -- fresh spin: what it built so far
+			self.spinCount = 0
+		end
+		self.spinStraight = 0
+	else
+		self.spinStraight += dt
+	end
+	if self.spinStraight < cfg.debug.spinResetSeconds then
+		if sideways or self.spinStraight > 0 then
+			self.spinAccumDeg += dDrift
+		end
+		if math.abs(self.spinAccumDeg) >= 360 then
+			self.spinAccumDeg -= math.sign(self.spinAccumDeg) * 360
+			self.spinCount += 1
+		end
+	else
+		self.spinAccumDeg = 0
+		self.spinCount = 0
+	end
+end
+-- The physical drive (Physical.luau): the car on Roblox's own wheels,
+-- joints and friction. This only makes the wheels, hands the frame to
+-- them, and fills the state; `lift` is step 1's gravity correction.
+function VehicleSim.physicalStep(self: Sim, input: InputState, dt: number, lift: Vector3): VehicleState
+	local cfg = self.config
+	local mps = cfg.units.metersPerStud
+	local chassis = self.chassis
+	local phys: Physical.State = self.physical or Physical.new(self.model, chassis, self.wheels :: any, cfg)
+	self.physical = phys
+	local out = Physical.step(phys, cfg, chassis, self.rayParams, input, dt)
+	local force = lift + out.dragN
+	self.vectorForce.Force = if isFinite(force) then Units.forceNToSim(force, mps) else Vector3.zero
+	self.torque.Torque = Vector3.zero
+
+	local cf = chassis.CFrame
+	local vel = chassis.AssemblyLinearVelocity * mps
+	local speed = vel.Magnitude
+	local driftAngleDeg = if speed > 1 then math.deg(math.atan2(vel:Dot(cf.RightVector), vel:Dot(cf.LookVector))) else 0
+	self:countSpin(driftAngleDeg, speed, dt)
+	-- Nothing of the other drives' slides carries over a switch back.
+	self.lastFlatVel = Vector3.new(vel.X, 0, vel.Z)
+	self.pathRateDeg = 0
+
+	local st = self.lastState
+	st.speedMps = speed
+	st.speedKmh = Units.mpsToKmh(speed)
+	st.gear = out.gear
+	st.rpm = out.rpm
+	st.throttle = input.throttle
+	st.brake = input.brake
+	st.steer = input.steer
+	st.steerDeg = out.steerDeg
+	st.steerLock = 1
+	st.lean = input.lean
+	st.driftAngleDeg = driftAngleDeg
+	st.yawRateDegPerSec = -math.deg(chassis.AssemblyAngularVelocity:Dot(cf.UpVector))
+	st.spinCount = self.spinCount
+	st.spinProgressDeg = math.abs(self.spinAccumDeg)
+	st.twoWheelMode = "idle"
+	st.rollDeg = math.deg(math.asin(math.clamp(-cf.RightVector.Y, -1, 1)))
+	st.rollMarginDeg = 0
+	st.handbrake = input.handbrake
+	st.driftAssist = 0
+	return st
+end
+
+-- The driver got out, or the sim is dropped: the physical drive's wheels go.
+function VehicleSim.destroy(self: Sim)
+	local phys = self.physical
+	if phys then
+		Physical.destroy(phys)
+		self.physical = nil
+	end
+end
+
 function VehicleSim.step(self: Sim, input: InputState, dt: number): VehicleState
 	local cfg = self.config
 	local mps = cfg.units.metersPerStud
@@ -386,6 +480,14 @@ function VehicleSim.step(self: Sim, input: InputState, dt: number): VehicleState
 	--    should fall at cfg.units.gravity. Push up by the difference so every
 	--    load, roll and tip number downstream is honest. See DESIGN.md.
 	totalForce += Vector3.new(0, mass * (workspace.Gravity * mps - g), 0)
+
+	-- The physical drive takes the frame from here: Roblox's wheels and
+	-- friction in place of everything below (Physical.luau).
+	if cfg.physical.enabled then
+		return self:physicalStep(input, dt, totalForce)
+	elseif self.physical then
+		self:destroy()
+	end
 
 	-- 2. Steering with rate limits and drift assist.
 	-- Assist is off while on two wheels: it would read the sideways creep as
@@ -994,37 +1096,7 @@ function VehicleSim.step(self: Sim, input: InputState, dt: number): VehicleState
 	-- travel is exact from straight, and keeps going through the brief
 	-- straight moment at the end of one rotation so a 720 reads as two.
 	-- Straight for spinResetSeconds clears it. Display only.
-	local dDrift = driftAngleDeg - self.lastDriftDeg
-	if dDrift > 180 then
-		dDrift -= 360
-	elseif dDrift < -180 then
-		dDrift += 360
-	end
-	self.lastDriftDeg = driftAngleDeg
-	local sideways = math.abs(driftAngleDeg) >= cfg.debug.spinSlipDeg
-	if speed <= 1 then
-		self.spinStraight = math.huge
-	elseif sideways then
-		if self.spinStraight >= cfg.debug.spinResetSeconds then
-			self.spinAccumDeg = driftAngleDeg -- fresh spin: what it built so far
-			self.spinCount = 0
-		end
-		self.spinStraight = 0
-	else
-		self.spinStraight += dt
-	end
-	if self.spinStraight < cfg.debug.spinResetSeconds then
-		if sideways or self.spinStraight > 0 then
-			self.spinAccumDeg += dDrift
-		end
-		if math.abs(self.spinAccumDeg) >= 360 then
-			self.spinAccumDeg -= math.sign(self.spinAccumDeg) * 360
-			self.spinCount += 1
-		end
-	else
-		self.spinAccumDeg = 0
-		self.spinCount = 0
-	end
+	self:countSpin(driftAngleDeg, speed, dt)
 
 	-- 8. Write the actuators. Never let a NaN into the physics engine.
 	if not isFinite(totalForce) or not isFinite(totalTorque) then

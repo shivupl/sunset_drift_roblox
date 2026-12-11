@@ -219,8 +219,13 @@ return function(t: T)
 		local feel = ArcadeFeels.feels[id]
 		t.ok(feel ~= nil, `feel {id} is defined`)
 		for section, values in feel.over do
-			t.ok(section == "arcade" or section == "camera", `feel {id} only changes arcade and camera (found {section})`)
-			if section == "arcade" then
+			t.ok(section == "arcade" or section == "camera" or section == "physical", `feel {id} only changes arcade, camera and physical (found {section})`)
+			if section == "physical" then
+				-- The physical drive's feels (Physical.luau): its keys only.
+				for k, v in values do
+					t.ok(type((CarConfig.physical :: any)[k]) == type(v), `feel {id}: physical.{k} exists and is a {type(v)}`)
+				end
+			elseif section == "arcade" then
 				for k, v in values do
 					t.ok(type((cfg :: any)[k]) == type(v), `feel {id}: arcade.{k} exists and is a {type(v)}`)
 				end

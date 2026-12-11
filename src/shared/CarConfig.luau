@@ -1289,6 +1289,78 @@ local config = {
 		clearShiftsM = { 0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2.2, -2.2 },
 	},
 
+	-- The physical drive (VehicleSim/Physical.luau): the car on Roblox's own
+	-- physics, real wheels on CylindricalConstraints and SpringConstraints,
+	-- Roblox's contact friction as the tyre. Branch drive-test, 2026-12-11;
+	-- the owner: "work on some more variants that use the roblox inbuilt car
+	-- system but tune it for my purposes of hajwala drifting dont put any
+	-- limits or anything but just make it really fluid realistic physcis and
+	-- nice". Off here; the feels "Physics ..." in ArcadeFeels turn it on and
+	-- carry their own numbers. These numbers are the feel Physics Raw: nothing
+	-- added to Roblox's wheels. The two things the other feels add are the
+	-- caster (casterAlign) and the lock at speed (steerAtSpeedDeg). It reads the car's own drivetrain (torque curve, gears,
+	-- brakes), suspension (spring, damper, travel) and body. What each
+	-- number does to the drive, measured, is in TUNING.md "physical".
+	physical = {
+		enabled = false,
+		-- The tyres: Roblox's friction coefficient of each axle's wheels
+		-- (0..2). It is the sideways and the forward grip in g at once: a
+		-- wheel that spins or locks spends it lengthways and has none left
+		-- sideways, which is the whole of a power slide and a handbrake
+		-- turn. Rear under front = the tail lets go first (drifts); rear over
+		-- front = the nose pushes wide.
+		frontFriction = 1.0,
+		rearFriction = 0.95,
+		-- How much the wheel's friction counts against the road's (Roblox
+		-- averages the two by weight). 100 makes the wheel decide, so every
+		-- surface grips alike; the DevForum's fix for a constraint car that
+		-- wanders and goes slippery.
+		frictionWeight = 100,
+		-- Each wheel, kg. About twice a real one: light wheels on stiff
+		-- springs jitter in Roblox's solver (DevForum, same guide).
+		wheelMassKg = 40,
+		-- The car's own spring and damper (suspension.stiffness, .damping)
+		-- times these.
+		springScale = 1,
+		dampingScale = 1,
+		-- The engine's torque (the car's curve and powerScale) times this.
+		powerScale = 1,
+		-- The foot brake (drivetrain.brakeForce) times this.
+		brakeScale = 1,
+		-- The lever: Nm holding each rear wheel still. Enough to lock it at
+		-- any speed; lower lets the wheel creep round under the lever.
+		handbrakeTorqueNm = 6000,
+		-- The front wheels' lock and the rack's speed out and back.
+		maxSteerDeg = 38,
+		-- How far a full push of the wheel turns the fronts at speed: the
+		-- full lock up to steerFadeFromKmh, this from steerFadeToKmh. It is
+		-- about the angle a held wheel slides the car to (Roblox's friction
+		-- pushes all it has at any slip angle). 38 = the full lock at any
+		-- speed, which held at 130 km/h span the car every time (measured
+		-- 2026-12-11).
+		steerAtSpeedDeg = 38,
+		steerFadeFromKmh = 30,
+		steerFadeToKmh = 120,
+		steerSpeedDegPerSec = 320,
+		steerReturnDegPerSec = 520,
+		-- The caster: how much the front wheels trail toward where the car
+		-- is going by themselves, as a real car's do when the hands ease on
+		-- the rim (0 none, 1 they point down the road). It is what catches
+		-- a slide, and it gives way as the driver turns the wheel. Fades in
+		-- between the two speeds so parking is all the driver's.
+		casterAlign = 0,
+		casterFromMps = 3,
+		casterFullMps = 10,
+		-- Which wheels the engine turns: nil is the car's own
+		-- (drivetrain.layout), or "RWD", "FWD", "AWD".
+		layout = nil :: string?,
+		-- The gearbox waits this long after a shift before the next.
+		shiftHoldSeconds = 0.3,
+		-- A wheel whose tread runs this many m/s off the road's speed is
+		-- spinning: it smokes and marks. Display only.
+		spinSlipMps = 3,
+	},
+
 	-- Drift feedback on the client: tire smoke, skid marks, and wheel models
 	-- that spin up when driven loose or stop when locked. Purely visual; the
 	-- physics never reads any of this.

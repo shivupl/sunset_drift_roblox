@@ -323,6 +323,38 @@ Earlier passes: a single `driftG` 0.3 bent a full-lock slide at 50 km/h only 12�
 
 Its side variants on 2026-11-06, same inputs (full lock 2 s, full the other way 2 s, centred) from 100 km/h: Main +49° / -51°, 146 km/h after 5.5 s; Wide (`driftAngleDeg` 70, `angleResponseSeconds` 0.55, `driftG` 0.22) +61° / -63°, 138 km/h; Snappy (`driftAngleDeg` 45, `angleResponseSeconds` 0.25) +40° / -41°, 154 km/h; Old tyres +1° (no slide), spun out to ±175°, 88 km/h.
 
+## physical (the drive on Roblox's own wheels; `VehicleSim/Physical.luau`)
+
+Branch `drive-test`, 2026-12-11. The owner: "work on some more variants that use the roblox inbuilt car system but tune it for my purposes of hajwala drifting dont put any limits or anything but just make it really fluid realistic physcis and nice". Roblox has no newer built-in car than `VehicleSeat` plus the physics constraints (checked in the engine reference that day), so this is that: each corner is a real Cylinder wheel on a `CylindricalConstraint` (slides on the suspension axis, spins on the axle) under a `SpringConstraint`, and Roblox's contact friction is the tyre. The engine, the brakes and the lever are the joints' motor torque; steering turns the front joints. The build follows the DevForum guide "How to Implement Vehicle Mechanics Using Constraints" (cylinders not meshes, `FrictionWeight` 100, wheels about twice real weight, the lever as rear motors held at zero).
+
+- **Where it is on:** the feels Physics Raw, Physics Grip and Physics Hajwala (`ArcadeFeels`; the DRIFT tab or Studio's I). `CarConfig.physical.enabled` is false otherwise.
+- **What it reads from the car:** its torque curve, gears, brakes and layout (`drivetrain`), its spring, damper and travel (`suspension`), its mass, wheels and drag (`body`).
+- **What it leaves out:** the natl (the two-wheel buttons do nothing in these feels), traction control, the launch grip, every drift assist.
+- **A test build:** the wheels are made on the driving client only and removed when the feel changes or the driver gets out. Other players' clients would see the car without them.
+
+| Field | Does | Move it |
+|---|---|---|
+| `frontFriction`, `rearFriction` | Each axle's grip in g, sideways and lengthways at once (a spinning or locked wheel has none left sideways) | Rear under front: the tail lets go first. Rear over front: planted, only the lever slides it. Over about 1.4 the car can roll: 1.4 / 1.6 rolled onto its side in a 120 km/h lever spin |
+| `powerScale` | The engine's torque | Up: quicker, and the rear tyres spin in more gears. At 1 the car spins them in every gear to fifth |
+| `casterAlign` | How much the fronts trail toward where the car is going by themselves (0 none, 1 fully); gives way as the wheel is turned | Up: a released slide catches itself. 0: only the driver catches it |
+| `steerAtSpeedDeg`, `steerFadeFromKmh`, `steerFadeToKmh` | The lock a full push gives at speed | Down: a held wheel settles at a smaller slide. 38 is the full lock at any speed |
+| `handbrakeTorqueNm` | How hard the lever holds each rear wheel | Down: the wheels creep under the lever and keep some side grip |
+| `wheelMassKg`, `springScale`, `dampingScale`, `frictionWeight` | The wheel's weight, the car's spring and damper scaled, how much the wheel's friction counts against the road's | Light wheels on stiff springs jitter |
+| `brakeScale`, `layout`, `shiftHoldSeconds`, `spinSlipMps` | Foot brake strength, driven wheels (nil = the car's own), the gearbox's wait between shifts, the wheelspin the smoke reads | |
+
+**Measured 2026-12-11** in Studio with the driving harness, the Kamri (rear drive here, 1,612 kg) on the straight. Manoeuvres start at 120 or 130 km/h, the wheel ramped as a keyboard does (4/s out, 8/s back), then hands off for 4 to 5 s on part throttle. Drift is the angle between the nose and the path.
+
+| Tune | Full gas from rest | Half-second flick of the wheel | Wheel held 1.5 s | Lever with full wheel |
+|---|---|---|---|---|
+| Physics Raw (1.0 / 0.95, power 1, no caster) | 34 km/h at 2 s, then the rear tyres spin and the car loops: 49 km/h best in 16 s | not measured | not measured | not measured |
+| Physics Grip (1.1 / 1.25, power 0.5, caster 0.7) | 0-100 in 4.9 s, 171 km/h at 12 s, 1 degree of drift | 3 degrees, straight again in 0.3 s | not measured | 0.8 s: spins through 180 and stops |
+| Physics Hajwala (1.2 / 1.0, power 0.6, caster 1, 25 degrees at speed) | 0-100 in 6.1 s, 151 km/h at 10 s, 7 degrees of drift | 38 degrees, 121 km/h kept, still sliding 38 degrees the other way 4 s later | 86 degrees at release, then spins to a stop | 0.4 s: spins through 180 |
+
+Tried and left out: 1.2 / 1.15 with power 0.4 and no caster (0-100 5.8 s; a flick span it to 180); 1.4 / 1.6 with power 0.6 (0-100 3.8 s, rolled over in the lever spin); 1.15 / 1.05 with power 0.7 (looped on the launch); 0.75 / 0.7 with power 0.45 (25 degrees of drift on the launch, 84 km/h in 10 s: with little grip the engine spins the tyres at any useful power). Physics Grip's row was measured before the lock-at-speed and the caster's giving way to the hands were added; neither acts in those runs' steering phase.
+
+**What the numbers say.** Roblox's friction is a plain coefficient: a tyre pushes with all it has at any slip angle, with no gentle build-up and no damping as a real tyre gives. So the car is either planted (rear over front) or, once the tail is out, keeps turning until the driver stops it. Nothing here holds a slide for the driver the way the arcade feels do; the harness does not countersteer, so whether a person can hold these slides is the owner's call by driving.
+
+
 ## tires.front / tires.rear
 Part 2 set the rear (1.06) above the front (1.05): a rear that out-grips the front pushes wide
 at speed instead of stepping out, which is what "planted" means. Initiation is paid for with

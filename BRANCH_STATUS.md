@@ -6,6 +6,8 @@ Control, Hajwala Quick; `ArcadeFeels.luau`), the main tune kept as main's, and d
 four extra camera views. Awaiting the owner's drive; see TUNING.md "On branch `drive-test`".
 `light-polish` and `light-polish-temp` were merged into `main` the same day (fast-forward).
 
+**`drive-test`, the physical drive (2026-12-11):** three more feels on Roblox's own wheels, joints and friction (`VehicleSim/Physical.luau`, `CarConfig.physical`; TUNING.md "physical"): Physics Raw, Physics Grip, Physics Hajwala, nine feels in all. Measured with the harness, not driven by a person; awaiting the owner's drive. The wheels are local to the driving client (a test build).
+
 **`main` is the only branch** (tidied 2026-09-22). Everything from `phase0-vehicle`,
 `phase2-rig-body`, `phase3-cars` and `mobile-perf` is on it; those branches were fully merged
 and deleted. Work happens on `main`, or on a short-lived branch merged back into it.
