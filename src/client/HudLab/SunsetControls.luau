@@ -184,8 +184,14 @@ function SunsetControls.build(gui: ScreenGui, api: any): any
 	gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 	local P = LayoutD.PLACES
 	local t = W.tracker()
-	local root = W.frame(gui, "SunsetControls")
+	-- A CanvasGroup, so CLEAR UI can stop drawing every control at once
+	-- (setHidden) while each one still takes its thumb.
+	local root = Instance.new("CanvasGroup")
+	root.Name = "SunsetControls"
+	root.BorderSizePixel = 0
+	root.BackgroundTransparency = 1
 	root.Size = UDim2.fromScale(1, 1)
+	root.Parent = gui
 	local left = LayoutD.corner(root, "Left", false)
 	local right = LayoutD.corner(root, "Right", true)
 	local eb, er = LayoutD.EDGE_B, LayoutD.EDGE_R
@@ -317,6 +323,9 @@ function SunsetControls.build(gui: ScreenGui, api: any): any
 		end,
 		setSpeed = function(kmh: number)
 			handStill.setShown(not natlReady and (heldStill or math.abs(kmh) < K.handStillKmh))
+		end,
+		setHidden = function(on: boolean)
+			root.GroupTransparency = if on then 1 else 0
 		end,
 		setNatl = function(ready: boolean, upSide: number)
 			natlReady = ready

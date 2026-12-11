@@ -412,18 +412,21 @@ builds the screen again, coming in from its edges. The screen's layout
 `ClearUi`, the session's; the owner, 2026-10-13: "add a 'clear UI' option
 that literally removes every element from the UI except a small settings
 gear button"): on, the driving HUD with its coins, callouts and edge glow,
-the top bar and a desktop's CARS button all go. What
+the phone's controls, the top bar and a desktop's CARS button all go. What
 stays is one small round gear in the top bar's place (`TopBar`, on a phone
 or a desktop), which opens SETTINGS, where the switch turns it off. A
 screen you open yourself (the menu, the garage) still shows while it is
 up. Each gui's owner reads the switch as it shows (`ClearUi.on`) and
 repaints on `ClearUi.changed`; the speed lines stay, being the camera's
-effect, not UI. On a phone the basic controls stay so the car can still be
-driven (the owner, 2026-12-11: "make basic controlls still usable while hud
-off (left right gas brake handbrake)", then "add the natl also"): all of
-the phone's controls stay, the NATL buttons and both HANDs included.
-`HudLab.paintControls` keeps the controls' gui up unless a screen covers
-it.
+effect, not UI. On a phone the controls are not drawn but still work where
+they were, so the car can be driven (the owner, 2026-12-11: "make basic
+controlls still usable while hud off (left right gas brake handbrake)",
+"add the natl also", "not drawn but usable but still hidden for all those
+buttons"): the arrows, the pedals, both HANDs and the NATL buttons (which
+still take a thumb only once the car can lift). `HudLab.paintControls`
+keeps the controls' gui on unless a screen covers it and calls SUNSET's
+`setHidden`, which sets the `GroupTransparency` of the controls' root (a
+CanvasGroup) to 1; the classic controls have no `setHidden` and stay drawn.
 
 The pieces they share (`Looks/Parts`): the column lines up under the
 coins, its right edge and just below their foot (`Parts.coinAnchor`: the
