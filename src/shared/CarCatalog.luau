@@ -612,7 +612,15 @@ local cars: { [string]: CarEntry } = {
 				{ name = "P153", meshId = 1579923036, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, transparency = 0.2, castShadow = false, sizeM = { 0.1758, 0.366, 1.0286 }, offsetM = { -0.7068, 1.1578, -0.2407 }, rotationDeg = { 4.8489, -180, 0 } },
 				{ name = "P154", meshId = 1579912586, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, sizeM = { 0.1756, 0.1083, 0.0452 }, offsetM = { -0.9223, 1.0503, -0.6269 }, rotationDeg = { 0, -180, 0 } },
 				{ name = "P155", meshId = 1579916853, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, transparency = 0.2, castShadow = false, sizeM = { 0.1758, 0.366, 1.0286 }, offsetM = { 0.7097, 1.2102, 0.8177 }, rotationDeg = { 0, -180, 0 } },
-				{ name = "P156", meshId = 1578604810, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, sizeM = { 1.2015, 0.3764, 0.6761 }, offsetM = { -0.0175, 0.9161, 2.0494 }, rotationDeg = { 0, -180, 0 } },
+				-- The boot's chrome strip over the plate went with the maker's oval and
+				-- lettering on it (P169), and left an open slot with this pad's black
+				-- oval in it (the owner, 2026-12-11: "why does there appear to be a gap
+				-- in the back of the car like above the license plate"; then "the
+				-- chrome thing works"). The pad is chrome now, as the car's other
+				-- trim (P105), and Trim_BootStrip fills the slot: the rear bumper's
+				-- bar (P60's mesh) sized to it, a plain strip and a plain oval.
+				{ name = "Trim_BootStrip", meshId = 2056500521, color = Color3.fromRGB(180, 180, 180), material = Enum.Material.SmoothPlastic, sizeM = { 0.76, 0.15, 0.1 }, offsetM = { -0.0018, 0.965, 2.31 } },
+				{ name = "P156", meshId = 1578604810, color = Color3.fromRGB(180, 180, 180), material = Enum.Material.SmoothPlastic, sizeM = { 1.2015, 0.3764, 0.6761 }, offsetM = { -0.0175, 0.9161, 2.0494 }, rotationDeg = { 0, -180, 0 } },
 				{ name = "P157", meshId = 1578475704, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, sizeM = { 1.6579, 1.1599, 3.2076 }, offsetM = { -0.0018, 0.8425, 0.2573 }, rotationDeg = { 0, -180, 0 } },
 				{ name = "P158", meshId = 1578480446, color = Color3.fromRGB(163, 162, 165), material = Enum.Material.Plastic, sizeM = { 1.4984, 0.9265, 3.1207 }, offsetM = { -0.0022, 0.7727, 0.3861 }, rotationDeg = { 0, -180, 0 } },
 				{ name = "P165", meshId = 1578600646, paint = true, sizeM = { 1.3984, 0.4415, 0.5814 }, offsetM = { -0.0018, 0.922, 2.1057 }, rotationDeg = { 0, -180, 0 } },
