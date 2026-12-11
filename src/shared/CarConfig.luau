@@ -1349,15 +1349,28 @@ local config = {
 		-- The cost is the screen area the puffs cover, not their number: the
 		-- second pass's first sizes (up to 5 and 8.5 m) took four tyres at full
 		-- round a parked car from a 16.6 to a 38.4 ms median frame on the Mac.
+		-- Owner, 2026-12-11 (branch light-polish-temp): "increase tire smoke
+		-- size a bit and enhance smoothness/continuity overall". Every layer
+		-- is about 15% bigger at the end of its life (trail 1.7 to 2 m, wisp
+		-- 1.1 to 1.3, billow 3.2 to 3.7, haze 4.5 to 5.2). For continuity the
+		-- trail and its wisps are born bigger (0.35 to 0.5 m, 0.25 to 0.36),
+		-- laid closer (3 to 3.5 a metre: one every 0.29 m) and seen a little
+		-- later (fadeIn 0.06 to 0.1, when a trail puff is already about 0.75 m
+		-- across): Emit lays a whole frame's puffs at one point, so at 30
+		-- frames a second and 90 km/h they land 0.83 m apart, and at 0.35 m
+		-- the stream by the tyre showed as beads. The level also eases slower
+		-- (smokeAttackSeconds 0.1 to 0.14, smokeReleaseSeconds 0.3 to 0.45),
+		-- so smoke swells and thins instead of switching. Cost: puff area is
+		-- up about a third; watch the frame time on a phone.
 		smokeLayers = {
 			trail = {
-				perMetre = 3,
+				perMetre = 3.5,
 				perSecond = 14,
 				power = 1,
-				lifetime = { 0.8, 1.3 },
-				sizeM = { 0.35, 0.9, 1.7 },
+				lifetime = { 0.9, 1.4 },
+				sizeM = { 0.5, 1.1, 2 },
 				transparency = { 0.45, 0.72 },
-				fadeIn = 0.06,
+				fadeIn = 0.1,
 				throw = 0.12,
 				maxSpeedMps = 1.5,
 				spreadDeg = 20,
@@ -1373,13 +1386,13 @@ local config = {
 			-- to wisps instead of breaking into dots (owner, 2026-10-04: "make
 			-- sure it is continuous also").
 			wisp = {
-				perMetre = 3,
+				perMetre = 3.5,
 				perSecond = 14,
 				power = 1,
 				lifetime = { 0.6, 1 },
-				sizeM = { 0.25, 0.6, 1.1 },
+				sizeM = { 0.36, 0.72, 1.3 },
 				transparency = { 0.75, 0.88 },
-				fadeIn = 0.06,
+				fadeIn = 0.1,
 				throw = 0.12,
 				maxSpeedMps = 1.5,
 				spreadDeg = 20,
@@ -1394,7 +1407,7 @@ local config = {
 				perSecond = 5,
 				power = 2,
 				lifetime = { 2, 3 },
-				sizeM = { 0.6, 1.8, 3.2 },
+				sizeM = { 0.7, 2.1, 3.7 },
 				transparency = { 0.6, 0.82 },
 				-- Seen only once it has grown into the trail, so the cloud
 				-- never shows as separate small balls.
@@ -1413,7 +1426,7 @@ local config = {
 				perSecond = 0.5,
 				power = 2,
 				lifetime = { 4, 6 },
-				sizeM = { 2, 3.5, 4.5 },
+				sizeM = { 2.3, 4, 5.2 },
 				transparency = { 0.88, 0.93 },
 				fadeIn = 0.2,
 				throw = 0.03,
@@ -1437,8 +1450,8 @@ local config = {
 		-- The level the puffs are laid at eases toward the heat model's over
 		-- these times (up, down), so a tyre whose load or slip flickers over
 		-- a bump doesn't stutter puffs out in bursts.
-		smokeAttackSeconds = 0.1,
-		smokeReleaseSeconds = 0.3,
+		smokeAttackSeconds = 0.14,
+		smokeReleaseSeconds = 0.45,
 		-- The breeze the smoke drifts on, m/s along world X and Z. North is
 		-- -Z (the sunset is on the left of a car heading down -Z, so west is
 		-- -X); Riyadh's prevailing shamal comes from the north-north-west, so
