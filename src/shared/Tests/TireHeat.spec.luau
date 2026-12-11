@@ -196,6 +196,14 @@ return function(t: T)
 	local fFull, wFull = TireHeat.streamShares(1, 0.15)
 	t.ok(fFull == 1 and wFull == 0, "full smoke is all full puffs")
 
+	-- Each axle's share of its smoke --------------------------------------------
+	local gain = CarConfig.effects.smokeAxleGain
+	t.ok(gain.front < 1 and gain.rear > 1, `the rears smoke more than the fronts ({gain.front} front, {gain.rear} rear)`)
+	t.near(TireHeat.axleShare(0.6, 0.5), 0.3, 1e-9, "a front at half lets out half its smoke")
+	t.eq(TireHeat.axleShare(0.9, 1.4), 1, "a rear's share never passes full smoke")
+	t.eq(TireHeat.axleShare(0, 1.4), 0, "no smoke stays no smoke")
+	t.ok(TireHeat.axleShare(0.5, gain.rear) > TireHeat.axleShare(0.5, gain.front), "at the same slide the rear smokes more")
+
 	-- The relay packing ---------------------------------------------------------
 	local packed = TireHeat.pack({ 0, 1, 0.5, 0.2 })
 	local back = TireHeat.unpack(packed)

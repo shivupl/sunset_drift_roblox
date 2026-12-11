@@ -127,6 +127,13 @@ function TireHeat.streamShares(level: number, taper: number): (number, number)
 	return l, (1 - l) * math.clamp(l / taper, 0, 1)
 end
 
+-- A wheel's smoke level with its axle's share of it (CarConfig
+-- effects.smokeAxleGain): more from one axle, less from the other, never
+-- past full.
+function TireHeat.axleShare(level: number, gain: number): number
+	return math.clamp(level * gain, 0, 1)
+end
+
 -- How hard the tread is heating, 0..1, at this slide speed.
 function TireHeat.drive(p: Params, slideMps: number): number
 	return math.clamp((slideMps - p.slideStartMps) / (p.slideFullMps - p.slideStartMps), 0, 1)

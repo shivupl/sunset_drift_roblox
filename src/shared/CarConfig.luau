@@ -1445,6 +1445,14 @@ local config = {
 				squash = { -0.2, -0.35, -0.5 },
 			},
 		},
+		-- How much of its smoke each axle lets out (TireHeat.axleShare): the
+		-- wheel's level times this, never over full. The owner, 2026-12-11:
+		-- "it should be more from the back wheels and reduced from the front
+		-- smoke". 1 and 1 is the heat model untouched. Fronts at half still
+		-- smoke whenever they did (a front-drive burnout, a lock-up, the
+		-- scrub in a drift), only thinner; rears at 1.4 reach full smoke at
+		-- about 70% of the slide that took, so a light slide already trails.
+		smokeAxleGain = { front = 0.5, rear = 1.4 },
 		-- Below this level the wisps thin out as well (TireHeat.streamShares),
 		-- so a stream that is dying ends gently instead of stopping dead.
 		smokeWispTaper = 0.15,

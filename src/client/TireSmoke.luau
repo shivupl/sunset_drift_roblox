@@ -505,7 +505,8 @@ function TireSmoke.update(state: VehicleState, dt: number)
 		-- Sand never cooks the tread: there the tyre cools and throws dust.
 		local slide = if w.loose then 0 else slides[i]
 		o.heat[i] = TireHeat.step(p, o.heat[i], slide, ws.grounded, dt, shares[i])
-		local smoke = if w.loose then 0 else TireHeat.intensity(p, o.heat[i], slide, ws.grounded, shares[i])
+		local gain = if VehicleRig.WHEELS[i].front then cfg.smokeAxleGain.front else cfg.smokeAxleGain.rear
+		local smoke = if w.loose then 0 else TireHeat.axleShare(TireHeat.intensity(p, o.heat[i], slide, ws.grounded, shares[i]), gain)
 		local dustTarget = if w.loose then TireHeat.dust(cfg.dust.amount, slides[i], state.speedMps, ws.grounded) else 0
 		o.dust[i] = ease(o.dust[i], dustTarget, dt, cfg.dust.attackSeconds, cfg.dust.releaseSeconds)
 		w.shown = ease(w.shown, smoke, dt, cfg.smokeAttackSeconds, cfg.smokeReleaseSeconds)
