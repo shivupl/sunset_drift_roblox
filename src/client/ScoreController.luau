@@ -26,12 +26,15 @@ ScoreController.submit = nil :: ((points: number) -> ())?
 -- far in this slide. The HUD flashes it; a 30 Hz poll would miss the step.
 ScoreController.onSpin = nil :: ((bonus: number, spins: number) -> ())?
 
-function ScoreController.step(vehicleState: VehicleState, dt: number)
+-- `tiltDeg`: how far the car's up is from the world's (Scoring.tiltDeg), so
+-- a capsize ends the run.
+function ScoreController.step(vehicleState: VehicleState, dt: number, tiltDeg: number?)
 	local cfg = ConfigLoader.current().scoring
 	local state = Scoring.step(ScoreController.state, cfg, {
 		speedKmh = vehicleState.speedKmh,
 		driftAngleDeg = vehicleState.driftAngleDeg,
 		rollDeg = vehicleState.rollDeg,
+		tiltDeg = tiltDeg,
 	}, dt)
 	if state.banked > 0 and ScoreController.submit then
 		ScoreController.submit(state.banked)

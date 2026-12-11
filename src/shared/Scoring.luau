@@ -18,6 +18,12 @@
 -- same grace window closes it. The server reads the roll off the replicated
 -- pose the same way it reads the drift angle.
 --
+-- A capsize ends the run (the owner, 2026-12-11: "everytime the car capsizes
+-- or tips all the way onto its side the curent trick counter ends - that
+-- counts as the end of a run"): past capsizeTiltDeg of tilt the run is
+-- banked as it stands, and nothing opens or scores until the car is back
+-- under it. Before, a car sliding along on its side kept paying as a natl.
+--
 -- A 360 pays a bonus on top. It is measured on the drift angle, unwrapped:
 -- one full turn of the car relative to where it is going is one spin,
 -- whatever the path did, and the server sees the same angle at 20 Hz (a
@@ -43,6 +49,7 @@ export type Config = {
 	spinBonusPoints: number,
 	natlMinRollDeg: number,
 	natlPointsPerSecond: number,
+	capsizeTiltDeg: number,
 	cashPerPoint: number,
 	maxPlausibleSpeedKmh: number,
 	teleportToleranceM: number,
@@ -56,6 +63,10 @@ export type Sample = {
 	speedKmh: number,
 	driftAngleDeg: number, -- + = velocity to the right of the heading
 	rollDeg: number, -- + = right side lower; 0 on four wheels
+	-- Degrees between the car's up and the world's (Scoring.tiltDeg): 0
+	-- upright, 90 on its side, 180 on its roof. nil: judged by the roll, which
+	-- reads a car on its roof as level.
+	tiltDeg: number?,
 }
 
 export type State = {
@@ -189,6 +200,15 @@ function Scoring.step(state: State, cfg: Config, sample: Sample, dt: number): St
 	state.speedAvg += (speed - state.speedAvg) * math.min(dt / tau, 1)
 	local decel = (state.speedAvg - speed) / tau
 
+	-- On its side or its roof: the run is over, banked as it stands, and no
+	-- new one opens while it lies there.
+	if (sample.tiltDeg or math.abs(sample.rollDeg)) >= cfg.capsizeTiltDeg then
+		if state.active then
+			bank(state, cfg)
+		end
+		return state
+	end
+
 	if state.active then
 		if decel >= cfg.impactDecelKmhPerSec then
 			drop(state, cfg, "impact")
@@ -268,6 +288,12 @@ function Scoring.step(state: State, cfg: Config, sample: Sample, dt: number): St
 	end
 
 	return state
+end
+
+-- Degrees between a car's up and the world's: 0 upright, 90 on its side,
+-- 180 on its roof (a sample's tiltDeg).
+function Scoring.tiltDeg(cf: CFrame): number
+	return math.deg(math.acos(math.clamp(cf.UpVector.Y, -1, 1)))
 end
 
 -- Speed, drift angle and roll from a chassis pose and its velocity. The

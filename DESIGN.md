@@ -782,6 +782,12 @@ opens and closes a run the way a slide does, and sideways on two wheels
 pays both. A six-second ride at 90 km/h banks about 430 points; the server
 reproduces the client's number the way it does for drift.
 
+A capsize ends the run. Both sides also pass the tilt (the angle between
+the car's up and the world's, `Scoring.tiltDeg`); past `capsizeTiltDeg`
+the run is banked as it stands and nothing opens until the car is back on
+its wheels. The tilt is used and not the roll because the roll reads a car
+on its roof as level.
+
 ## Two-wheel: tap to lift, tap to keep
 
 The owner's brief for the natl was "first tap gets it up, subsequent taps

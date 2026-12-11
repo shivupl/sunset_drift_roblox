@@ -135,7 +135,12 @@ local function sample(session: Session, dt: number)
 	session.lastSpeedKmh = speedKmh
 	session.lastDriftDeg = driftAngleDeg
 
-	local state = Scoring.step(session.state, cfg, { speedKmh = speedKmh, driftAngleDeg = driftAngleDeg, rollDeg = rollDeg }, dt)
+	local state = Scoring.step(session.state, cfg, {
+		speedKmh = speedKmh,
+		driftAngleDeg = driftAngleDeg,
+		rollDeg = rollDeg,
+		tiltDeg = Scoring.tiltDeg(chassis.CFrame),
+	}, dt)
 	if state.banked > 0 then
 		settle(session, state.banked)
 	elseif state.dropped then
