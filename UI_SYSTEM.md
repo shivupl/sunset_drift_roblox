@@ -2897,31 +2897,23 @@ the pieces the owner picked off the HUD concepts on 2026-11-12, one crop each
   raised bubbles, "these all suck ... be a lot more creative"; "the store
   icon also can glow"), so six concepts were drawn on a page with the game's
   own toolbox art (https://claude.ai/artifact/8TDpfKgR5RiRqtAcS1eL46) and the
-  owner took four to try in game, then kept two ("narrow the options down to
-  options 1 and 4 but polish both. proportions lineup smoothness make sure
-  effects dont get cut off"; the tag and the medallion are deleted), by the
-  LocalPlayer attribute `BubbleLook` (1 or 2) and the BUBBLE chip by STORE:
-  1. `box` (concept 1): the red toolbox on STORE's far top corner, rocking 3
-     degrees all the time and hopping twice every 3 s (its shadow on the tile
-     thins as it leaves), three fans of the case's rays turning behind it, a
-     red FREE ribbon centred under it, a warm light breathing behind STORE.
-  2. `gold` (concept 6): nothing beside STORE: the tile's own lip and fade
-     repainted gold (TileRaised's `Lip` and `Lid`, put back when the look
-     goes; deep enough, FFD75E to F5A524, that the white icon and word still
-     read), rays and a light behind it, its icon fading in turn with the
-     toolbox every two seconds, a light across its face, a red FREE flag with
-     its middle on the tile's corner.
-  Seen on the emulated phone 2026-12-11 (the owner's "make sure" was the ask
-  for the two captures): both whole, nothing cut. The layers set
-  `ClipToDeviceSafeArea = false` so the light toward the screen's edge is
-  not cut at a notch's strip.
-  Their numbers are the concept page's, in a 43 px tile's units. The light
-  behind STORE is in a gui of its own under the top row's
-  (`HajwalaStoreBubbleUnder`, DisplayOrder 21; the rest is 23). Rays turn by
-  being hung on a frame that is only a point, which turns everything in it.
-  All are still under Reduce Motion. In Studio `BubbleNow = true` shows it
-  whatever the case's state. Once the owner picks, the other looks and the
-  chip go. It replaced the pop-outs (`Popouts`, `PopoutConfig`: a block
+  owner tried four in game, kept two to be polished, and settled on concept
+  6 ("lets go with option 2 - looks good", 2026-12-11); the others (the
+  toolbox hopping on STORE's corner, the tag, the medallion) and the BUBBLE
+  chip are deleted. What stands: nothing beside STORE. The tile's own lip and
+  fade are repainted gold (TileRaised's `Lip` and `Lid`, put back when the
+  call goes; FFD75E to F5A524, deep enough that the white icon and word
+  still read), four fans of the case's rays turn behind it over a warm light
+  that breathes, its icon fades in turn with the toolbox every two seconds, a
+  light runs across its face, and a red FREE flag sits with its middle on
+  the tile's far top corner. Its numbers are the concept page's, in a 43 px
+  tile's units. The light behind STORE is in a gui of its own under the top
+  row's (`HajwalaStoreBubbleUnder`, DisplayOrder 21; the rest is 23), both
+  with `ClipToDeviceSafeArea = false` so it is not cut at a notch's strip.
+  Rays turn by being hung on a frame that is only a point, which turns
+  everything in it. Still under Reduce Motion. In Studio `BubbleNow = true`
+  shows it whatever the case's state. Seen whole on the emulated phone.
+  It replaced the pop-outs (`Popouts`, `PopoutConfig`: a block
   sliding in from the left edge for the case, a starred drop, the week's set,
   new drops and a pass, 2026-11-12), deleted whole; only the case is
   announced now.
