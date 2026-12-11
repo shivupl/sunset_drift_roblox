@@ -1351,6 +1351,18 @@ local config = {
 		casterAlign = 0,
 		casterFromMps = 3,
 		casterFullMps = 10,
+		-- How far the trail may turn the fronts, degrees. At the lock (38)
+		-- they trail as a car's do. Past 90 they are a trolley's wheels:
+		-- they swivel to face the way the car travels at any angle, so
+		-- they never drag sideways and the engine always pulls down the
+		-- road (PhysicsModes; measured 2026-12-12: at the lock, a slide past
+		-- about 60 degrees has the fronts dragging harder than the rears,
+		-- and the car swaps ends and stops).
+		casterMaxDeg = 38,
+		-- 0: the trail gives way to the hands as they turn (the first three
+		-- feels). 1: the hands turn the wheels from wherever the trail has
+		-- them, so the lock is counted from the way the car travels.
+		casterHands = 0,
 		-- Which wheels the engine turns: nil is the car's own
 		-- (drivetrain.layout), or "RWD", "FWD", "AWD".
 		layout = nil :: string?,
@@ -1359,6 +1371,33 @@ local config = {
 		-- A wheel whose tread runs this many m/s off the road's speed is
 		-- spinning: it smokes and marks. Display only.
 		spinSlipMps = 3,
+		-- The slide damper, Nm per rad/s (0 = none, as in the first three
+		-- feels). The owner, 2026-12-12, of those three: "nah none of these
+		-- really hit ... needs to be way faster way looser at the back FWD
+		-- mimiking real hajwala ... make some completely fresh modes". Their
+		-- trouble, measured: Roblox's friction pushes all it has at any
+		-- angle, so nothing slows a swinging tail and every held wheel was a
+		-- spin. This is the one thing the fresh modes (PhysicsModes) add to
+		-- Roblox's wheels: a torque against the nose turning relative to the
+		-- way the car travels. It aims at no angle and holds none; it makes
+		-- the wheel set how fast the tail swings. Raise it for a slower,
+		-- heavier swing that stops sooner; lower it for a whip.
+		yawDampNms = 0,
+		-- The damper with the wheel let go, Nm per rad/s (0 = yawDampNms at
+		-- all times); between the two by how far the wheel is turned.
+		-- Measured on the Kamri at 112 km/h with 5,000 at all times: a
+		-- half-second hold swung to 59 degrees and wagged back through 33
+		-- the other way and 30 again; 10,000 at all times came back with 3
+		-- over but swung to 34. Light under the hands and firm off them
+		-- gives the quick swing and the clean return together.
+		yawDampFreeNms = 0,
+		-- It fades in between these speeds, m/s, so parking and town turns
+		-- are Roblox's alone.
+		yawDampFromMps = 3,
+		yawDampFullMps = 10,
+		-- Seconds the direction of travel is smoothed over before it is
+		-- taken from the nose's turn (one frame's reading is noisy).
+		yawDampPathSeconds = 0.1,
 	},
 
 	-- Drift feedback on the client: tire smoke, skid marks, and wheel models

@@ -9,7 +9,9 @@
 --
 -- In Studio, I cycles the arcade drive's feel (ArcadeFeels; the attribute
 -- ArcadeFeel); on a phone the top row's DRIFT tab does (TopBar, any
--- server, while ArcadeFeels.phoneButton). In Studio only, O cycles the
+-- server, while ArcadeFeels.phoneButton). J and the top row's FWD tab
+-- cycle the front-wheel-drive modes on Roblox's wheels (PhysicsModes; the
+-- attribute PhysicsMode), on any server. In Studio only, O cycles the
 -- current car's modes (the LocalPlayer attributes DriftStyle_RWD,
 -- DriftStyle_FWD, DriftStyle_AWD, which win over the tyre) and Shift+O
 -- every mode, any drivetrain (for comparing them on one car: the
@@ -26,6 +28,7 @@ local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
 local CarLook = require(Shared:WaitForChild("CarLook"))
 local UITheme = require(Shared:WaitForChild("UITheme"))
 local ArcadeFeels = require(Shared:WaitForChild("ArcadeFeels"))
+local PhysicsModes = require(Shared:WaitForChild("PhysicsModes"))
 
 local DriftStyle = {}
 
@@ -45,6 +48,10 @@ local LAB_ATTRIBUTE = "DriftLab"
 -- The arcade drive's side variant (ArcadeFeels; Studio's I and the phone's
 -- DRIFT tab cycle it).
 local FEEL_ATTRIBUTE = "ArcadeFeel"
+-- The front-wheel-drive mode on Roblox's wheels (PhysicsModes; the top
+-- row's FWD tab and J cycle it); unset or "" is off. While one is on the
+-- feel is not read.
+local MODE_ATTRIBUTE = "PhysicsMode"
 -- The Studio switch's label: how long it stays up.
 local LABEL_SECONDS = 1.5
 
@@ -105,8 +112,11 @@ function DriftStyle.configFor(carId: string?): ConfigLoader.Config
 		cfg = S().apply(ConfigLoader.forCar(id), styleId) :: ConfigLoader.Config
 		cache[key] = cfg
 	end
+	local modeId = PhysicsModes.resolve(Players.LocalPlayer:GetAttribute(MODE_ATTRIBUTE))
 	local feel = ArcadeFeels.feels[ArcadeFeels.resolve(Players.LocalPlayer:GetAttribute(FEEL_ATTRIBUTE))]
-	if next(feel.over) ~= nil then
+	if modeId then
+		cfg = S().merge(cfg, PhysicsModes.modes[modeId].over) :: ConfigLoader.Config
+	elseif next(feel.over) ~= nil then
 		cfg = S().merge(cfg, feel.over) :: ConfigLoader.Config
 	end
 	local lab = if RunService:IsStudio() then Players.LocalPlayer:GetAttribute(LAB_ATTRIBUTE) else nil
@@ -233,6 +243,22 @@ function DriftStyle.cycleFeel()
 	showText(`DRIFT MODE: {string.upper(feel.name)} ({feel.blurb})`)
 end
 
+-- J, or the top row's FWD tab: the next front-wheel-drive mode on Roblox's
+-- wheels, and off after the last.
+function DriftStyle.cycleMode()
+	local player = Players.LocalPlayer
+	local current = PhysicsModes.resolve(player:GetAttribute(MODE_ATTRIBUTE))
+	local i = if current then table.find(PhysicsModes.order, current) or 0 else 0
+	local nextId = PhysicsModes.order[i + 1]
+	player:SetAttribute(MODE_ATTRIBUTE, nextId or "")
+	if nextId then
+		local mode = PhysicsModes.modes[nextId]
+		showText(`FWD MODE: {string.upper(mode.name)} ({mode.blurb})`)
+	else
+		showText("FWD MODE: OFF")
+	end
+end
+
 -- O: the next style of the car's drivetrain. Shift+O: the next of all.
 local function cycle(all: boolean)
 	local current = DriftStyle.forCar(car)
@@ -255,6 +281,14 @@ function DriftStyle.start()
 	player:GetAttributeChangedSignal(ANY_ATTRIBUTE):Connect(notify)
 	player:GetAttributeChangedSignal(LAB_ATTRIBUTE):Connect(notify)
 	player:GetAttributeChangedSignal(FEEL_ATTRIBUTE):Connect(notify)
+	player:GetAttributeChangedSignal(MODE_ATTRIBUTE):Connect(notify)
+	if PhysicsModes.button then
+		UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+			if not processed and input.KeyCode == Enum.KeyCode.J then
+				DriftStyle.cycleMode()
+			end
+		end)
+	end
 	if RunService:IsStudio() then
 		UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
 			if not processed and input.KeyCode == Enum.KeyCode.I then

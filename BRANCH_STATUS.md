@@ -8,6 +8,8 @@ four extra camera views. Awaiting the owner's drive; see TUNING.md "On branch `d
 
 **`drive-test`, the physical drive (2026-12-11):** three more feels on Roblox's own wheels, joints and friction (`VehicleSim/Physical.luau`, `CarConfig.physical`; TUNING.md "physical"): Physics Raw, Physics Grip, Physics Hajwala, nine feels in all. Measured with the harness, not driven by a person; awaiting the owner's drive. The wheels are local to the driving client (a test build).
 
+**`drive-test`, the front-wheel-drive modes (2026-12-12):** the owner drove the three Physics feels ("nah none of these really hit ... needs to be way faster way looser at the back FWD mimiking real hajwala ... completely fresh modes - put a sepperate button for these ones"). Five modes on the same real wheels, on their own button (the top row's FWD tab while driving, or J; `src/shared/PhysicsModes.luau`, the attribute `PhysicsMode`): FWD Glide, Loose, Whip, Pendulum, Real. Front-driven, a tail at 0.3 to 0.45 grip, fronts that swivel to face the way the car travels (Real excepted) and a damper on the tail's swing. Measured with the harness: 0-100 in 4.5 s, 251 km/h at 12 s; a held wheel holds a 70 to 113 degree slide at 101 to 105 km/h from 112; let go, straight in about a second. TUNING.md "The front-wheel-drive modes" has the tables. Waiting on the owner's drive; the knobs are `yawDampNms`, `yawDampFreeNms`, `rearFriction`. The three Physics feels stay on the DRIFT tab.
+
 **`main` is the only branch** (tidied 2026-09-22). Everything from `phase0-vehicle`,
 `phase2-rig-body`, `phase3-cars` and `mobile-perf` is on it; those branches were fully merged
 and deleted. Work happens on `main`, or on a short-lived branch merged back into it.

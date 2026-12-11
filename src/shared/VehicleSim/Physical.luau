@@ -20,6 +20,13 @@
 -- wheel's friction decides the grip and not the road's, the handbrake as
 -- the rear motors held at zero.
 --
+-- 2026-12-12, the front-wheel-drive modes (PhysicsModes; the owner: "way
+-- faster way looser at the back FWD mimiking real hajwala ... completely
+-- fresh modes"): the same wheels with two things of ours on top, both off
+-- at the first three feels' numbers. The fronts may swivel to face the way
+-- the car travels (casterMaxDeg, casterHands), and a damper works against
+-- the tail's swing (yawDampNms). Neither reads or aims at a slide angle.
+--
 -- The wheels are made by whoever steps the sim with the drive on, which is
 -- the driving client: they are local to it and are destroyed when the feel
 -- changes or the driver gets out (VehicleSim.destroy). A test build: other
@@ -68,6 +75,8 @@ export type State = {
 	shiftTimer: number, -- seconds of torque cut left in a shift
 	shiftHold: number, -- seconds before the box may shift again
 	reverseHold: number,
+	lastFlat: Vector3?, -- last frame's velocity over the ground, m/s
+	pathRate: number, -- rad/s the direction of travel is turning at, about world up
 }
 
 export type Output = {
@@ -75,6 +84,7 @@ export type Output = {
 	rpm: number,
 	steerDeg: number,
 	dragN: Vector3, -- aero drag on the body, N, world
+	torqueNm: Vector3, -- the slide damper's torque on the body, Nm, world
 }
 
 local RPM_PER_RAD_S = 60 / (2 * math.pi)
@@ -227,6 +237,8 @@ function Physical.new(model: Model, chassis: BasePart, wheels: { SimWheel }, cfg
 		shiftTimer = 0,
 		shiftHold = 0,
 		reverseHold = 0,
+		lastFlat = nil,
+		pathRate = 0,
 	}
 	configure(st, cfg)
 	place(st, chassis)
@@ -272,13 +284,23 @@ function Physical.step(st: State, cfg: Config, chassis: BasePart, rayParams: Ray
 	-- point down the road by themselves).
 	local velStuds = chassis.AssemblyLinearVelocity
 	local trailDeg = 0
+	-- Past a quarter turn the fronts are a trolley's: they swivel to face
+	-- the way the car travels at any angle, backwards too (casterMaxDeg;
+	-- the first three feels and FWD Real keep it at the lock).
+	local swivel = pc.casterMaxDeg > 90
 	do
 		local frontAxle = cf * Vector3.new(0, 0, -cfg.body.wheelbase / 2 / mps)
 		local v = chassis:GetVelocityAtPosition(frontAxle) * mps
 		local vLong, vLat = v:Dot(forward), v:Dot(cf.RightVector)
-		if vLong > pc.casterFromMps then
-			local fade = math.clamp((vLong - pc.casterFromMps) / math.max(pc.casterFullMps - pc.casterFromMps, 1e-3), 0, 1)
-			trailDeg = math.deg(math.atan2(vLat, vLong)) * pc.casterAlign * fade
+		-- The trail acts by how fast the front of the car is moving over
+		-- the road, whichever way (not while backing up in reverse). It read
+		-- the nose's own forward speed until 2026-12-12, which is nothing
+		-- at 90 degrees: side-on, the trail let go, the wheels went straight
+		-- and the car swapped ends.
+		local pace = math.sqrt(vLong * vLong + vLat * vLat)
+		if pace > pc.casterFromMps and st.gear ~= -1 then
+			local fade = math.clamp((pace - pc.casterFromMps) / math.max(pc.casterFullMps - pc.casterFromMps, 1e-3), 0, 1)
+			trailDeg = math.clamp(math.deg(math.atan2(vLat, vLong)) * pc.casterAlign * fade, -pc.casterMaxDeg, pc.casterMaxDeg)
 		end
 	end
 	-- How far the hands turn the wheel at this speed: the full lock when
@@ -287,12 +309,23 @@ function Physical.step(st: State, cfg: Config, chassis: BasePart, rayParams: Ray
 	-- tyre pushes all it has at any angle, so the lock is the slide angle a
 	-- held wheel settles at; measured, the full 38 degrees held at 130 km/h
 	-- is a spin every time. The caster's trail gives way to the hands as
-	-- they turn, so a held wheel holds its angle and a released one catches.
+	-- they turn (casterHands 0), so a held wheel holds its angle and a
+	-- released one catches; at casterHands 1 the hands turn the wheels from
+	-- wherever the trail has them, so the lock is measured from the way
+	-- the car travels and not from its nose.
 	local steerIn = math.clamp(input.steer, -1, 1)
 	local speedKmh = velStuds.Magnitude * mps * 3.6
 	local fadeLock = math.clamp((speedKmh - pc.steerFadeFromKmh) / math.max(pc.steerFadeToKmh - pc.steerFadeFromKmh, 1e-3), 0, 1)
 	local lock = pc.maxSteerDeg + (math.min(pc.steerAtSpeedDeg, pc.maxSteerDeg) - pc.maxSteerDeg) * fadeLock
-	local target = math.clamp(steerIn * lock + trailDeg * (1 - math.abs(steerIn)), -pc.maxSteerDeg, pc.maxSteerDeg)
+	local reach = math.max(pc.maxSteerDeg, pc.casterMaxDeg)
+	local target = steerIn * lock + trailDeg * (1 - math.abs(steerIn) * (1 - pc.casterHands))
+	if swivel then
+		-- A swivelling wheel at +180 and at -180 is the same wheel: take
+		-- the turn that is nearest to where it is now.
+		target += math.round((st.steerDeg - target) / 360) * 360
+	else
+		target = math.clamp(target, -reach, reach)
+	end
 	local away = math.abs(target) > math.abs(st.steerDeg) and target * st.steerDeg >= 0
 	local rate = (if away then pc.steerSpeedDegPerSec else pc.steerReturnDegPerSec) * dt
 	st.steerDeg += math.clamp(target - st.steerDeg, -rate, rate)
@@ -300,17 +333,26 @@ function Physical.step(st: State, cfg: Config, chassis: BasePart, rayParams: Ray
 	-- Read the wheels.
 	local vel = velStuds * mps
 	local frontShare, rearShare = Drivetrain.axleShares(if pc.layout then { layout = pc.layout, frontShare = dtc.frontShare } :: any else dtc)
-	local drivenOmega, drivenWeight = 0, 0
+	local drivenOmega, drivenRoad, drivenWeight = 0, 0, 0
 	for _, c in st.corners do
 		local axle = c.att0.WorldCFrame.YVector
 		local rel = c.part.AssemblyAngularVelocity - chassis.AssemblyAngularVelocity
 		c.omega = -rel:Dot(axle)
 		local share = if c.sim.front then frontShare else rearShare
 		drivenOmega += c.omega * share
+		-- The road's speed under this wheel along the way it points, m/s.
+		drivenRoad += c.part.AssemblyLinearVelocity:Dot(up:Cross(axle)) * mps * share
 		drivenWeight += share
 	end
 	drivenOmega /= math.max(drivenWeight, 1e-3)
-	local vForward = vel:Dot(forward)
+	drivenRoad /= math.max(drivenWeight, 1e-3)
+	-- What the box and the pedals read as the car's speed: the road under
+	-- the driven wheels, along them. With the wheels straight that is the
+	-- body's own forward speed; with swivelling fronts in a deep slide the
+	-- body's is far less (measured at 140 degrees: 22 m/s against 28), and
+	-- a box reading it sat in too low a gear with the engine on the limiter
+	-- holding the car back.
+	local vForward = if drivenWeight > 0 then drivenRoad else vel:Dot(forward)
 
 	-- The gearbox: an automatic that shifts on the road's speed, so a
 	-- burnout sits on the limiter in its gear instead of shifting up and
@@ -418,9 +460,40 @@ function Physical.step(st: State, cfg: Config, chassis: BasePart, rayParams: Ray
 		ws.fy = 0
 	end
 
+	-- The slide damper (yawDampNms; 0 in the first three feels): a torque
+	-- against how fast the nose is turning away from, or back to, the way
+	-- the car is travelling. Roblox's friction pushes all it has at any
+	-- angle, so nothing in it slows a swinging tail; with this the wheel
+	-- sets how fast the tail swings and a released wheel stops the swing.
+	-- It reads no angle and aims at none: a turn the whole car makes (the
+	-- path and the nose together) is not touched, and nor is a held slide.
+	local torqueNm = Vector3.zero
+	local flat = Vector3.new(vel.X, 0, vel.Z)
+	local last = st.lastFlat
+	st.lastFlat = flat
+	if pc.yawDampNms > 0 and dt > 0 then
+		local turning = 0
+		if last and last.Magnitude > 1 and flat.Magnitude > 1 then
+			local was, now = last.Unit, flat.Unit
+			turning = math.atan2(was:Cross(now).Y, was:Dot(now)) / dt
+		end
+		st.pathRate += (turning - st.pathRate) * math.min(dt / pc.yawDampPathSeconds, 1)
+		local fade = math.clamp((flat.Magnitude - pc.yawDampFromMps) / math.max(pc.yawDampFullMps - pc.yawDampFromMps, 1e-3), 0, 1)
+		local slideRate = chassis.AssemblyAngularVelocity.Y - st.pathRate
+		-- With the wheel let go the damper may be a different strength
+		-- (yawDampFreeNms; 0 = the same): a light one under the hands for a
+		-- quick swing, a firm one off them so the tail settles without a wag.
+		local free = if pc.yawDampFreeNms > 0 then pc.yawDampFreeNms else pc.yawDampNms
+		local damp = free + (pc.yawDampNms - free) * math.abs(steerIn)
+		torqueNm = Vector3.new(0, -damp * slideRate * fade, 0)
+	else
+		st.pathRate = 0
+	end
+
 	local speed = vel.Magnitude
 	local b = cfg.body
 	return {
+		torqueNm = torqueNm,
 		gear = st.gear,
 		rpm = st.rpm,
 		steerDeg = st.steerDeg,

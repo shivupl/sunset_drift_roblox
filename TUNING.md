@@ -327,7 +327,7 @@ Its side variants on 2026-11-06, same inputs (full lock 2 s, full the other way 
 
 Branch `drive-test`, 2026-12-11. The owner: "work on some more variants that use the roblox inbuilt car system but tune it for my purposes of hajwala drifting dont put any limits or anything but just make it really fluid realistic physcis and nice". Roblox has no newer built-in car than `VehicleSeat` plus the physics constraints (checked in the engine reference that day), so this is that: each corner is a real Cylinder wheel on a `CylindricalConstraint` (slides on the suspension axis, spins on the axle) under a `SpringConstraint`, and Roblox's contact friction is the tyre. The engine, the brakes and the lever are the joints' motor torque; steering turns the front joints. The build follows the DevForum guide "How to Implement Vehicle Mechanics Using Constraints" (cylinders not meshes, `FrictionWeight` 100, wheels about twice real weight, the lever as rear motors held at zero).
 
-- **Where it is on:** the feels Physics Raw, Physics Grip and Physics Hajwala (`ArcadeFeels`; the DRIFT tab or Studio's I). `CarConfig.physical.enabled` is false otherwise.
+- **Where it is on:** the feels Physics Raw, Physics Grip and Physics Hajwala (`ArcadeFeels`; the DRIFT tab or Studio's I), and the five front-wheel-drive modes on their own button (`PhysicsModes`; "The front-wheel-drive modes" below). `CarConfig.physical.enabled` is false otherwise.
 - **What it reads from the car:** its torque curve, gears, brakes and layout (`drivetrain`), its spring, damper and travel (`suspension`), its mass, wheels and drag (`body`).
 - **What it leaves out:** the natl (the two-wheel buttons do nothing in these feels), traction control, the launch grip, every drift assist.
 - **A test build:** the wheels are made on the driving client only and removed when the feel changes or the driver gets out. Other players' clients would see the car without them.
@@ -354,6 +354,50 @@ Tried and left out: 1.2 / 1.15 with power 0.4 and no caster (0-100 5.8 s; a flic
 
 **What the numbers say.** Roblox's friction is a plain coefficient: a tyre pushes with all it has at any slip angle, with no gentle build-up and no damping as a real tyre gives. So the car is either planted (rear over front) or, once the tail is out, keeps turning until the driver stops it. Nothing here holds a slide for the driver the way the arcade feels do; the harness does not countersteer, so whether a person can hold these slides is the owner's call by driving.
 
+
+### The front-wheel-drive modes (`PhysicsModes`; the top row's FWD tab, or J)
+
+Branch `drive-test`, 2026-12-12. The owner, of the three feels above: "nah none of these really hit review all the footage from the other games and give it another go. needs to be way faster way looser at the back FWD mimiking real hajwala. scan all forums for advice on it and make some completely fresh modes - put a sepperate button for these ones". Five modes on the same real wheels, on their own button: off, then each in turn (`PhysicsModes.order`; the LocalPlayer attribute `PhysicsMode`). While one is on the DRIFT tab's feel is not read.
+
+**What was reviewed.**
+- **The hajwala game's recording** (`ScreenRecording_11-04-2026`, 35 s, read at 3 frames a second): the car swings from straight to side-on in about 0.6 s, rides side-on for 2 to 3 s, comes back in about 0.6 s, never goes past side-on into a spin, and its speedometer stays between 100 and 117 through all of it (92 once, after 3 s side-on across the sand).
+- **The other recordings:** the two of 11 November are other games' menus and stores with straight-line driving only; the three in `ig_vids/` are the sim clips already measured for the weave (TUNING.md "arcade").
+- **Forums.** DevForum drift threads: low friction on the wheels that slide (0.45 is the number given), a low centre of mass, more engine; friction 2 with FrictionWeight 100 is "zero drift". Sim forums on front-drivers (GTPlanet): the rear on the least grip it can have, the slide started by lifting or the lever, held with the fronts on the gas. Real tafheet: the main move, tanteel, is slide after slide caught on opposite lock at 160 to 260 km/h.
+
+**What they are built on, beyond the three feels.**
+- **Front-wheel drive** whatever the car's own layout (`layout = "FWD"`), fronts at 1.6, rears at 0.45 or 0.3, the engine at 1.6 times.
+- **Fronts that swivel** to face the way the car travels, at any angle (`casterMaxDeg` 180), with the hands turning them from there (`casterHands` 1). At a real lock the fronts drag sideways past about 60 degrees, harder than the rears, and the car swaps ends and stops (FWD Real keeps that). Swivelling, they never drag and the engine always pulls down the road, so a slide keeps its speed and a held wheel holds an angle. This is the one thing in them a real car does not have.
+- **The slide damper** (`yawDampNms`, `yawDampFreeNms`): a torque against the nose turning relative to the way the car travels. It reads no angle and aims at none. Roblox's friction has nothing that slows a swinging tail; this sets how fast the tail swings on a held wheel and stops it on a released one.
+- **Two fixes that also reach the three feels** (not re-measured on them): the gearbox reads the road's speed under the driven wheels (it read the body's forward speed, which is far less in a deep slide, and sat on the limiter of too low a gear); the caster keeps working side-on (it read the nose's forward speed, which is nothing at 90 degrees).
+
+| Field | Does | Move it |
+|---|---|---|
+| `yawDampNms` | The damper while the wheel is turned, Nm per rad/s | Down: a quicker swing and more angle per touch. Up: slower and smaller |
+| `yawDampFreeNms` | The damper with the wheel let go (0 = the same as turned) | Up: the tail settles with nothing over. Down toward `yawDampNms`: it wags |
+| `yawDampFromMps`, `yawDampFullMps`, `yawDampPathSeconds` | The speeds it fades in between; how long the direction of travel is smoothed | |
+| `casterMaxDeg` | How far the trail may turn the fronts | 38: a real car, spins past its lock. 180: they swivel |
+| `casterHands` | 0: the trail gives way to the hands. 1: the hands turn the wheels from where the trail has them | |
+| `rearFriction` | The tail's grip | Down: more angle per touch, a slower return |
+| `frontFriction` | The nose's grip, and the launch (front-drive is all front grip) | 2.0 was quicker off the line (132 km/h at 5 s against 112) and spun the car on a one-second hold |
+
+**Measured 2026-12-12** in Studio with the driving harness, the Kamri on the straight, full gas throughout, the wheel ramped as a keyboard does (4/s out, 8/s back) and held left for the time given, then let go. Launch, every mode: 0-100 in 4.5 s, 0-200 in 9.1 s, 251 km/h at 12 s, dead straight. Angles in degrees; "over" is how far the tail goes past straight on the way back, and again after that.
+
+| Mode | 0.5 s hold from 112 km/h | 1 s hold from 112 | 3 s hold from 112 | 1 s hold from 187 |
+|---|---|---|---|---|
+| FWD Glide (rear 0.45, damper 10,000) | 35, straight 0.7 s after, 3 over | 64 at 1.2 s, straight 0.8 s after, 5 over | holds 70, speed 101 at its least | 66, 12 over then 15 |
+| FWD Loose (rear 0.3, damper 6,000 turned / 10,000 let go) | 50, straight 0.8 s after, 5 over | 88, straight 1.1 s after, 10 over | holds 89, speed 105 | 93, 15 over |
+| FWD Whip (rear 0.3, 2,500 / 10,000) | 65, straight 1.0 s after, 8 over | 113, straight 1.5 s after, 18 over | holds 113, speed 105 | 120, 12 over |
+| FWD Pendulum (rear 0.3, 5,000 at all times) | 60, then 31 over and 30 again, calm after 3.2 s | 94, then 34 and 29 | holds 94, speed 105 | 100, then 31 and 24 |
+| FWD Real (rear 0.45, 10,000, lock 38 from the nose) | 35, straight 0.7 s after, 3 over | goes past its lock to 115, speed down to 36 | not measured | not measured |
+
+- **Speed through a slide:** never under the speed it started at in the half-second and one-second holds of the four swivelling modes; every one ended its 4 s after the slide between 184 and 196 km/h.
+- **Where the car goes:** a half-second hold moved it 23 to 32 m to the side over the next 4 s; a 3 s hold carved 133 to 146 m. A 0.15 s tap in Glide: 6 degrees of slide, 9 m across in 3 s.
+- **Left then right, a second each (Glide):** 63 degrees left, through straight 1 s into the right hold, 20 the other way, straight; the car ended 10 m from its line.
+- **The lever, 0.4 s with full wheel (Glide):** 37 degrees, straight 0.7 s after. No more than the wheel alone does.
+- **Body roll:** 5 to 7 degrees in all of these; 21 in an earlier 3 s hold from 187 km/h in Glide's tune.
+- **Against the recording:** the hold side-on and the kept speed are there (Loose, Whip, Pendulum). The swing is slower: 1.1 s to side-on against about 0.6 s.
+
+Not measured: any car but the Kamri, a person driving (the harness holds the gas flat and does not countersteer), the phone's buttons, the brake in a slide, two cars touching. The natl buttons do nothing in these modes, as in the three feels.
 
 ## tires.front / tires.rear
 Part 2 set the rear (1.06) above the front (1.05): a rear that out-grips the front pushes wide

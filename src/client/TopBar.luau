@@ -145,6 +145,8 @@ export type Actions = {
 	settings: () -> (),
 	-- The phone's drift mode switch (ArcadeFeels.phoneButton); nil: no tab.
 	drift: (() -> ())?,
+	-- The front-wheel-drive modes' switch (PhysicsModes.button); nil: no tab.
+	fwd: (() -> ())?,
 }
 
 -- art/topbar/out/topbar_icons.png: GARAGE, RESET, VIEW, STYLE, SETTINGS, EXIT.
@@ -212,6 +214,12 @@ local SPECS: { Spec } = {
 	-- row has the drift score to leave room for). A phone's only for now
 	-- (Studio's keyboard has I).
 	{ id = "drift", label = "DRIFT", icon = 1, sheet = ICONS, driving = true, words = false, phone = true, group = "tool" },
+	-- The front-wheel-drive modes on Roblox's wheels (the owner, 2026-12-12:
+	-- "make some completely fresh modes - put a sepperate button for these
+	-- ones"): off and each mode in turn (PhysicsModes), the new one named on
+	-- screen. The word FWD, on a phone and a desktop both (J there), while
+	-- PhysicsModes.button is on.
+	{ id = "fwd", label = "FWD", short = "FWD", icon = 1, sheet = ICONS, driving = true, words = true, key = "J", group = "tool" },
 	-- The older HUD versions' finishes (up()).
 	{ id = "style", label = "STYLE", icon = 3, sheet = ICONS, driving = true, words = false, key = "U", group = "tool" },
 }
@@ -1525,6 +1533,9 @@ local function up(spec: Spec): boolean
 	if spec.id == "drift" and not (actions and actions.drift) then
 		return false
 	end
+	if spec.id == "fwd" and not (actions and actions.fwd) then
+		return false
+	end
 	-- STYLE cycles the older versions' finishes: a desktop's, never SUNSET's.
 	if spec.id == "style" and (Kit.isTouch() or Versions.current().id == "sunset") then
 		return false
@@ -2506,6 +2517,7 @@ local function rebuild()
 		view = a.view,
 		style = a.style,
 		drift = a.drift or function() end,
+		fwd = a.fwd or function() end,
 	}
 	local look = rowLook()
 	local tiles = tileKind()

@@ -10,6 +10,7 @@ local slideResult = remotes:WaitForChild("SlideResult") :: RemoteEvent
 local ConfigLoader = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ConfigLoader"))
 local ExitSpot = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ExitSpot"))
 local ArcadeFeels = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ArcadeFeels"))
+local PhysicsModes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PhysicsModes"))
 local Capsize = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Capsize"))
 local VehicleController = require(script.VehicleController)
 local Input = require(script.Input)
@@ -215,6 +216,9 @@ TopBar.start({
 	end,
 	-- DRIFT on a phone's row while driving: the next arcade feel.
 	drift = if ArcadeFeels.phoneButton then DriftStyle.cycleFeel else nil,
+	-- FWD on the row while driving: the next front-wheel-drive mode on
+	-- Roblox's wheels, and off after the last.
+	fwd = if PhysicsModes.button then DriftStyle.cycleMode else nil,
 })
 -- The daily case's bubble: it sticks out of the top row's STORE button
 -- while today's free case is unopened; a tap opens the store. It took over

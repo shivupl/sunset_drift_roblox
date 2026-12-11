@@ -393,7 +393,7 @@ function VehicleSim.physicalStep(self: Sim, input: InputState, dt: number, lift:
 	local out = Physical.step(phys, cfg, chassis, self.rayParams, input, dt)
 	local force = lift + out.dragN
 	self.vectorForce.Force = if isFinite(force) then Units.forceNToSim(force, mps) else Vector3.zero
-	self.torque.Torque = Vector3.zero
+	self.torque.Torque = if isFinite(out.torqueNm) then Units.torqueNmToSim(out.torqueNm, mps) else Vector3.zero
 
 	local cf = chassis.CFrame
 	local vel = chassis.AssemblyLinearVelocity * mps
