@@ -32,7 +32,7 @@ UI rules from the map:
 Where the settings live (details in UI_SYSTEM.md "Code map", "Where the settings live"):
 - **World:** `src/server/World/WorldConfig.luau` and `City/CityConfig.luau`. See WORLD.md and TUNING.md.
 - **Car:** `src/shared/CarConfig.luau` and `CarCatalog.luau`, with the drive (`CarConfig.arcade`, `ArcadeFeels`), first person (`CarCockpits`, `CarDashes`), paint (`PaintLooks`), drift modes (`DriftStyles`) and flames (`ExhaustStyles`) beside them. See TUNING.md.
-- **Store and economy:** `StoreConfig`, `ShopConfig`, `PlateConfig.roll`, `CaseConfig`, `PopoutConfig`, and each item's `drop` / `robux` / `productId` in `CosmeticsConfig`. Product and pass ids are 0 until the owner makes them in the Creator Dashboard. `CaseConfig.unlimited` must be false before launch.
+- **Store and economy:** `StoreConfig`, `ShopConfig`, `PlateConfig.roll`, `CaseConfig`, and each item's `drop` / `robux` / `productId` in `CosmeticsConfig`. Product and pass ids are 0 until the owner makes them in the Creator Dashboard. `CaseConfig.unlimited` must be false before launch.
 - **Garage and UI:** `WorldConfig.garage` (the building), `GarageConfig` (the view), `GarageThemes` (the interior's looks; TUNING.md "The indoor looks"), `CosmeticsConfig` (items), `UI/Theme.luau` and `UITheme.luau` (tokens), `UI/Strings.csv` (strings).
 
 World code works in metres; convert with `ctx.s(m)` (studs = m / 0.28). The road starts at the origin and runs along -Z; +X is the road's right; the sunset is on the left.

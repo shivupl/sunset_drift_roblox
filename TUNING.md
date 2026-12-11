@@ -1482,7 +1482,7 @@ One free case a day (Riyadh midnight), cosmetics only, never sold.
 | `items[id]` | The case's pool: item id to tier. Tyres (drift styles), stock items and VIP-only items are never in it | Add a `caseOnly` item to `CosmeticsConfig` and its tier here |
 | `actionsPerSecond` | `CaseAction` calls per player per second (2) | |
 | `unlimitedInStudio` | In Studio the case opens as often as you like; the day is not marked, the streak does not move | false: Studio keeps one a day |
-| `unlimited` | The same on a live server too (the owner, 2026-11-19: "no opening limit for now /testing purposes"). `Cases.ready` answers true, so OPEN, TODAY's block and the pop-out all show it ready; after COLLECT the page goes straight back to OPEN. Every open still rolls and grants | **false before players are let in**: it hands out the whole case |
+| `unlimited` | The same on a live server too (the owner, 2026-11-19: "no opening limit for now /testing purposes"). `Cases.ready` answers true, so OPEN, TODAY's block and the bubble on STORE all show it ready; after COLLECT the page goes straight back to OPEN. Every open still rolls and grants | **false before players are let in**: it hands out the whole case |
 
 ## The case's show (`CaseConfig.show`, client `CaseFx.luau`)
 

@@ -58,12 +58,7 @@ cars.filter.fwd,FWD,Car filter: front wheel drive. UNREVIEWED,,FWD,FWD
 cars.filter.awd,AWD,Car filter: all wheel drive. UNREVIEWED,,AWD,AWD
 cars.customize,CUSTOMIZE,Goes to the garage with this car. UNREVIEWED,,CUSTOMIZE,تعديل
 case.title,DAILY CASE,Title of the daily case opening; tapping it closes the opening like COLLECT. UNREVIEWED,,DAILY CASE,الصندوق اليومي
-popout.case,DAILY CASE,Pop-out from the screen's left edge: today's free case is waiting. UNREVIEWED,,DAILY CASE,الصندوق اليومي
-popout.free,FREE,Chip on the daily case pop-out. UNREVIEWED,,FREE,مجاني
-popout.back,BACK TODAY,Chip on a pop-out naming a starred item that is on today's shelf. UNREVIEWED,,BACK TODAY,عاد اليوم
-popout.week,THIS WEEK,Chip on a pop-out naming the week's featured set. UNREVIEWED,,THIS WEEK,هذا الأسبوع
-popout.drops,NEW DROPS,Pop-out: today's shelf has new items. UNREVIEWED,,NEW DROPS,جديد المتجر
-popout.today,TODAY,Chip on the new drops pop-out. UNREVIEWED,,TODAY,اليوم
+bubble.case,FREE CASE,Speech bubble sticking out of the top row's STORE button: today's free daily case is waiting. UNREVIEWED,,FREE CASE,صندوق مجاني
 welcome.cars.title,CHOOSE YOUR STARTER CAR,Title of the welcome's first step: a new player picks a free starter car. UNREVIEWED,,CHOOSE YOUR STARTER CAR,اختر سيارتك
 welcome.cars.drive,DRIVE {name},The welcome's action once a starter is picked: take this car for good. UNREVIEWED,DRIVE KAMRI,DRIVE {name},سُق {name}
 welcome.cars.pick,PICK A CAR,The welcome's action before a starter is picked (off). UNREVIEWED,,PICK A CAR,اختر سيارة

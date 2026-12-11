@@ -2059,10 +2059,9 @@ apart and painted (`built_store_tabs_tile_apart.jpg`).
   page hangs; the row's own buttons stay and shade as before), as do the
   garage, the store and the car menu, which take the whole row. CLEAR UI
   hides them with the row.
-- **The store's pop-outs** slide in from the same edge, a fifth of the way
-  down on a phone, which is behind the column. While the tiles are up a
-  pop-out starts 10 px under the column's foot (`TopBar.columnFoot`,
-  `Popouts` `K.columnClear`).
+- **The daily case's bubble** sticks out of STORE's tile to the right
+  (`StoreBubble`, placed by `TopBar.storeRect`). The pop-outs that slid in
+  from this edge under the column are deleted (2026-12-11).
 - **STORE beside the cash** (`tile_split`, the look's `wallet`) is the row's
   own slanted block, off the row: placed from wherever the cash is drawn (as
   the row's room is), and its width and a gap come off the row's room (404 px
@@ -2807,7 +2806,7 @@ pane, of a card).
   screen is drawn at 0.86 of its reference there).
 
 **The driving HUD** (`HudLab` version SUNSET: `SunsetHud`, `SunsetControls`,
-`SunsetTop`; the top row is `TopBar`; the pop-outs `Popouts`) is built from
+`SunsetTop`; the top row is `TopBar`; the daily case's bubble `StoreBubble`) is built from
 the pieces the owner picked off the HUD concepts on 2026-11-12, one crop each
 (`assets/generated/ui/hud/`):
 - **Controls** ("i like how sleak the controls are here, not obstrucing
@@ -2887,15 +2886,23 @@ the pieces the owner picked off the HUD concepts on 2026-11-12, one crop each
   end at 216 px and the cash starts at 575 on the owner's, and the six tabs
   fill that; so there the block hangs centred just under the row (the row is
   never shrunk under 0.9 to make room).
-- **Pop-outs** ("have the popouts come from here like this but for like
-  store packs and purchase reminders"): a block that slides out from the
-  left edge under the top row with one line in gold and a light chip (DAILY
-  CASE / FREE, a starred drop / BACK TODAY, the week's set / THIS WEEK, NEW
-  DROPS / TODAY, a pass / its Robux price), a thin line under it running down
-  while it stays; a tap opens that page. One at a time, each once a session,
-  never over a slide or a menu, nothing to dismiss: `PopoutConfig` holds the
-  delays and which kinds show. The daily case's pill (`DailyPrompt`) went.
-  In Studio the LocalPlayer attribute `PopoutNow` (a kind) shows one at once.
+- **The daily case's bubble** (`StoreBubble`; the owner, 2026-12-11: "the
+  free case popup ... looks bad so remove it. instead have a little
+  speechbuble type thing that sticks out of the store icon saying free case
+  ... and pulsates maybe ... like other video games have"): a small gold
+  speech bubble, FREE CASE in dark letters, its tail pointing at the top
+  row's STORE button, up while today's case is unopened and STORE is on
+  screen (not over a menu, the garage, the welcome or CLEAR UI; STORE
+  stays up while driving, so it does too). On the emulated phone it is 74 x
+  26 beside a 43 px tile, its tap area 44 tall. It stands beside STORE when STORE is a tile at the
+  left edge and hangs under it when STORE is on the row
+  (`TopBar.storeRect`). It grows out of STORE in 0.18 s, then breathes to
+  1.07 and back every 1.5 s (`K.swell`, `K.beat`; still under Reduce
+  Motion). A tap opens the store. In Studio the LocalPlayer attribute
+  `BubbleNow = true` shows it whatever the case's state. It replaced the
+  pop-outs (`Popouts`, `PopoutConfig`: a block sliding in from the left edge
+  for the case, a starred drop, the week's set, new drops and a pass,
+  2026-11-12), deleted whole; only the case is announced now.
 - **Cash**: `Chrome.cash`, the chip every screen wears, in the same corner,
   now up on foot too (`SunsetTop`), and on SETTINGS, which is still the old
   kit (`Parts.hudCash` draws the chip while SUNSET is on).
@@ -3982,7 +3989,7 @@ Input, camera, HUD, the vehicle controller, effects, car looks
   `CaseConfig.show`). In Studio the LocalPlayer attributes `CaseRate`,
   `CaseSeek` and `CaseTier` hold, move and recolour it. See "The daily case
   opening".
-- **The store's pop-outs**: `Popouts`, `PopoutConfig`.
+- **The daily case's bubble on STORE**: `StoreBubble`.
 - **Who hides Roblox's own touch controls** (`TouchControls`): a drive, the
   menu, the garage and the welcome each say so. Never set `ModalEnabled`
   directly.
@@ -4109,8 +4116,6 @@ choosing from, or bring an earlier one back:
     bottom left of its first screen, takes the default car.
   - `CaseConfig.luau`: the free daily case; `unlimited` holds its one-a-day
     limit off everywhere for testing, and must be false before launch.
-  - `PopoutConfig.luau`: the store's pop-outs on the HUD (which kinds, how
-    long, how far apart).
   - Each item's `drop` / `robux` / `productId` in `CosmeticsConfig.luau`.
     Product and pass ids are 0 until the owner makes them in the Creator
     Dashboard.

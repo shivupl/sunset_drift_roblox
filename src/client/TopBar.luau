@@ -1485,13 +1485,11 @@ local buttons: { Button } = {}
 local gaps: { { frame: Frame, before: Group } } = {}
 local gear: TextButton? = nil
 local clearBack: TextButton? = nil
--- The left column (a tile look's places) and where its top stands, in the
--- gui's pixels (fit).
+-- The left column (a tile look's places).
 local column: Frame? = nil
 -- A one-piece shape's panel, its cell's side and the lines between its
 -- cells (`at`: how many cells stand before the line).
 local panel: { frame: Frame, cell: number, lines: { { frame: Frame, at: number, across: boolean } } }? = nil
-local columnTop = 0
 -- STORE's place beside the cash (a `wallet` look) and what it measures there.
 local wallet: Frame? = nil
 local walletWidth = 0
@@ -2655,7 +2653,6 @@ local function placeColumn()
 		x = math.clamp(x + by.X, 0, math.max(screen.X - across - between, 0))
 		y = math.clamp(y + by.Y, 0, math.max(screen.Y - down - between, 0))
 	end
-	columnTop = y
 	col.Position = UDim2.fromOffset(x - half, y - half)
 end
 
@@ -2745,17 +2742,21 @@ function TopBar.rowLeft(): number?
 	return g.AbsolutePosition.X + rest.X.Offset
 end
 
--- The left column's foot, in AbsolutePosition's pixels, while its tiles are
--- up; nil with none (a look without tiles, a desktop, a page or a sheet up,
--- CLEAR UI). What slides in from that edge (Popouts) starts under it.
-function TopBar.columnFoot(): number?
+-- STORE's button as it is drawn now, its AbsolutePosition and AbsoluteSize;
+-- nil while it is not up or stands shaded (a page or a sheet up, CLEAR UI,
+-- the garage). The daily case's bubble (StoreBubble)
+-- sticks out of it.
+function TopBar.storeRect(): (Vector2?, Vector2?)
 	local g = gui
-	local kind = tileKind()
-	if not g or not g.Enabled or ClearUi.on() or openPage ~= nil or busy or not kind then
-		return nil
+	if not g or not g.Enabled or ClearUi.on() or openPage ~= nil or busy then
+		return nil, nil
 	end
-	local _, down = menuSpan(kind :: TileKind)
-	return g.AbsolutePosition.Y + columnTop + down
+	for _, it in buttons do
+		if it.spec.id == "store" and it.b.Visible then
+			return it.b.AbsolutePosition, it.b.AbsoluteSize
+		end
+	end
+	return nil, nil
 end
 
 -- Room the row keeps clear before the cash, px (SunsetHud: the drift

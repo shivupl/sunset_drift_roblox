@@ -21,7 +21,7 @@ local ScoreController = require(script.ScoreController)
 local WorldLights = require(script.WorldLights)
 local SpawnMenu = require(script.SpawnMenu)
 local Menu = require(script:WaitForChild("Menu"))
-local Popouts = require(script:WaitForChild("Popouts"))
+local StoreBubble = require(script:WaitForChild("StoreBubble"))
 local Welcome = require(script:WaitForChild("Welcome"))
 local ChatTags = require(script:WaitForChild("ChatTags"))
 local TopBar = require(script.TopBar)
@@ -205,11 +205,12 @@ TopBar.start({
 	-- DRIFT on a phone's row while driving: the next arcade feel.
 	drift = if ArcadeFeels.phoneButton then DriftStyle.cycleFeel else nil,
 })
--- The store's pop-outs, from the screen's left edge (PopoutConfig): the
--- daily case waiting, a starred drop back, the week's set, new drops, a
--- pass; a tap opens that page. They took over from the daily case's pill
--- (2026-11-05). Then chat's VIP tag and the case's Legendary line.
-Popouts.start(function(tab: string)
+-- The daily case's bubble: it sticks out of the top row's STORE button
+-- while today's free case is unopened; a tap opens the store. It took over
+-- from the pop-outs at the screen's left edge (2026-12-11), as they had from
+-- the daily case's pill (2026-11-05). Then chat's VIP tag and the case's
+-- Legendary line.
+StoreBubble.start(function(tab: string)
 	SpawnMenu.openTab(tab)
 end, function(): boolean
 	-- Not over the menu, nor over a new player's welcome.
