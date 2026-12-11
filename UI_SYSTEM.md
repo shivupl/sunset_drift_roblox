@@ -2897,22 +2897,24 @@ the pieces the owner picked off the HUD concepts on 2026-11-12, one crop each
   raised bubbles, "these all suck ... be a lot more creative"; "the store
   icon also can glow"), so six concepts were drawn on a page with the game's
   own toolbox art (https://claude.ai/artifact/8TDpfKgR5RiRqtAcS1eL46) and the
-  owner took four to choose from in game, by the LocalPlayer attribute
-  `BubbleLook` (1 to 4) and the BUBBLE chip under STORE:
-  1. `box` (concept 1): the red toolbox itself on STORE's corner, hopping,
-     the case's rays turning behind it, a red FREE ribbon under it, a warm
-     light breathing behind STORE.
-  2. `tag` (concept 3): a gold price tag tied to STORE on a string, swinging
-     9 degrees each way, a light running across it; the toolbox, FREE in red
-     and CASE on it.
-  3. `medal` (concept 4): the open case in a gold ring clipped to STORE,
-     rays turning behind the box (a CanvasGroup cuts them to the circle), a
-     ring going out, a red FREE ribbon across its foot; it bobs.
-  4. `gold` (concept 6): nothing beside STORE: the tile's own lip and fade
+  owner took four to try in game, then kept two ("narrow the options down to
+  options 1 and 4 but polish both. proportions lineup smoothness make sure
+  effects dont get cut off"; the tag and the medallion are deleted), by the
+  LocalPlayer attribute `BubbleLook` (1 or 2) and the BUBBLE chip by STORE:
+  1. `box` (concept 1): the red toolbox on STORE's far top corner, rocking 3
+     degrees all the time and hopping twice every 3 s (its shadow on the tile
+     thins as it leaves), three fans of the case's rays turning behind it, a
+     red FREE ribbon centred under it, a warm light breathing behind STORE.
+  2. `gold` (concept 6): nothing beside STORE: the tile's own lip and fade
      repainted gold (TileRaised's `Lip` and `Lid`, put back when the look
-     goes), rays and a light behind it, its icon taking turns with the
-     toolbox every two seconds, a light across its face, a red FREE flag on
-     its corner.
+     goes; deep enough, FFD75E to F5A524, that the white icon and word still
+     read), rays and a light behind it, its icon fading in turn with the
+     toolbox every two seconds, a light across its face, a red FREE flag with
+     its middle on the tile's corner.
+  Seen on the emulated phone 2026-12-11 (the owner's "make sure" was the ask
+  for the two captures): both whole, nothing cut. The layers set
+  `ClipToDeviceSafeArea = false` so the light toward the screen's edge is
+  not cut at a notch's strip.
   Their numbers are the concept page's, in a 43 px tile's units. The light
   behind STORE is in a gui of its own under the top row's
   (`HajwalaStoreBubbleUnder`, DisplayOrder 21; the rest is 23). Rays turn by

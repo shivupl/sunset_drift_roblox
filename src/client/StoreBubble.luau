@@ -14,18 +14,17 @@
 -- pill: "horrible"; then four raised bubbles, tag / sticker / badge / ticket:
 -- "these all suck can you be a lot more creative"; and "the store icon also
 -- can glow"). So six concepts were drawn on a page with the game's own red
--- toolbox, and the owner took four to choose from in game ("implement
--- 1,3,4,6 and let me choose"), by the LocalPlayer attribute `BubbleLook`
--- (1 to 4), walked by the BUBBLE chip under STORE:
---   1 box    (concept 1) the toolbox itself on STORE's corner, hopping, light
---            turning behind it, a red FREE ribbon under it, STORE glowing
---   2 tag    (concept 3) a gold price tag tied to STORE on a string, swinging,
---            a light running across it
---   3 medal  (concept 4) the open case in a gold ring clipped to STORE, light
---            turning behind the box, a ring going out, a red FREE ribbon
---   4 gold   (concept 6) nothing beside STORE: the tile itself gold and
---            glowing, its icon changing places with the toolbox, a red FREE
---            flag on its corner
+-- toolbox, and the owner took four to try in game ("implement 1,3,4,6 and
+-- let me choose"), then kept two ("narrow the options down to options 1 and 4
+-- but polish both. proportions lineup smoothness make sure effects dont get
+-- cut off"); the tag and the medallion are deleted. By the LocalPlayer
+-- attribute `BubbleLook` (1 or 2), walked by the BUBBLE chip by STORE:
+--   1 box   (concept 1) the toolbox itself on STORE's corner, rocking and
+--           hopping, light turning behind it, a red FREE ribbon under it,
+--           STORE glowing
+--   2 gold  (concept 6) nothing beside STORE: the tile itself gold and
+--           glowing, its icon fading in turn with the toolbox, a red FREE
+--           flag on its corner
 -- Every number below is the concept page's, in its units: a 43 px tile.
 --
 -- It stands wherever STORE stands (TopBar.storeRect), and is up only while
@@ -54,16 +53,16 @@ local TopBar = require(script.Parent:WaitForChild("TopBar"))
 local StoreBubble = {}
 
 local LOOK_ATTRIBUTE = "BubbleLook"
-local LOOKS = { "box", "tag", "medal", "gold" }
+local LOOKS = { "box", "gold" }
 local TILE = 43 -- the tile the concepts were drawn against, px
 
 local RED = { top = Color3.fromHex("#FF5A68"), foot = Color3.fromHex("#E3223F"), lip = Color3.fromHex("#8C1026") }
-local GOLD = Theme.raised.gold
 local RAY = Color3.fromRGB(255, 214, 120)
 local WARM = Color3.fromRGB(255, 190, 90)
 local WHITE = Color3.new(1, 1, 1)
 -- The gold STORE of look 4: its face's two colours and its lip.
-local GOLD_TILE = { from = Color3.fromHex("#FFF0B8"), to = Color3.fromHex("#F0BC4E"), lip = Color3.fromHex("#8C6328") }
+-- Deep enough that the tile's white icon and word still read on it.
+local GOLD_TILE = { from = Color3.fromHex("#FFD75E"), to = Color3.fromHex("#F5A524"), lip = Color3.fromHex("#9A5A0C") }
 local TOOLBOX_TALL = 442 / 512 -- the closed toolbox's picture, height over width
 
 local player = Players.LocalPlayer
@@ -141,7 +140,7 @@ local function halo(parent: Instance, x: number, y: number, across: number, colo
 	g.AnchorPoint = Vector2.new(0.5, 0.5)
 	g.Position = UDim2.fromOffset(x, y)
 	g.Size = UDim2.fromOffset(across, across)
-	sway(g, 0.8, { ImageTransparency = dim })
+	sway(g, 1.4, { ImageTransparency = dim })
 end
 
 -- The red FREE ribbon: the game's slanted block, white edged, over its lip.
@@ -210,6 +209,9 @@ function StoreBubble.start(open: (tab: string) -> (), blocked: () -> boolean)
 		g.IgnoreGuiInset = true
 		g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 		g.DisplayOrder = order
+		-- Its lights reach past STORE toward the screen's edge: not cut off
+		-- at a notch's strip.
+		g.ClipToDeviceSafeArea = false
 		g.Parent = pg
 		-- The holder's corner is STORE's.
 		local h = Make.frame(g, "Bubble")
@@ -306,171 +308,53 @@ function StoreBubble.start(open: (tab: string) -> (), blocked: () -> boolean)
 			return math.floor(n * u + 0.5)
 		end
 		local free = Loc.t("bubble.free")
-		local full = Loc.t("bubble.case")
 		local id = LOOKS[lookNow()]
 
 		if id == "box" then
-			halo(under, px(21.5), px(21.5), px(96), WARM, 0.25, 0.65)
-			burst(under, px(48), px(8), px(40), 5, 0.45, 9)
-			-- The toolbox, leaning, its foot on STORE's corner.
+			halo(under, px(21.5), px(21.5), px(104), WARM, 0.15, 0.55)
+			burst(under, px(52), px(6), px(46), 3, 0.15, 14)
+			-- The toolbox stands on STORE's far top corner, leaning; it rocks a
+			-- little all the time and hops now and then. Its shadow on the tile
+			-- thins as it leaves it.
+			local foot = Vector2.new(px(53), px(21))
+			local shade = Make.image(over, "Shade", Make.art.spot, Color3.new(), 0.55)
+			shade.AnchorPoint = Vector2.new(0.5, 0.5)
+			shade.Position = UDim2.fromOffset(foot.X, foot.Y - px(1))
+			shade.Size = UDim2.fromOffset(px(34), px(9))
+			local rock = point(over, "Rock", foot.X, foot.Y)
+			rock.Rotation = 9
+			rock.ZIndex = 2
+			sway(rock, 1.3, { Rotation = 6 })
 			local w = px(38)
-			local box = Make.image(over, "Toolbox", Make.art.toolbox)
+			local box = Make.image(rock, "Toolbox", Make.art.toolbox)
 			box.AnchorPoint = Vector2.new(0.5, 1)
 			box.Size = UDim2.fromOffset(w, math.floor(w * TOOLBOX_TALL))
-			local rest = UDim2.fromOffset(px(52), px(20))
-			box.Position = rest
-			box.Rotation = 8
-			box.ZIndex = 2
+			-- The ribbon under it, its middle under the toolbox's.
 			local rib = ribbon(over, free, px(15), px(11.5), math.max(1, px(1.2)))
-			rib.Position = UDim2.fromOffset(px(36), px(18))
+			rib.AnchorPoint = Vector2.new(0.5, 0.5)
+			rib.Position = UDim2.fromOffset(foot.X + px(1), foot.Y + px(6))
 			rib.Rotation = -5
 			rib.ZIndex = 3
+			local squeeze = Make.scale(rib)
 			hitAt(px(30), px(-16), px(46), px(52))
-			-- The hop: up off the corner and down again, twice, the second small.
-			loop(mine, 1.2, 2.4, function()
-				for _, lift in { 8, 3 } do
-					tween(box, 0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { Position = rest - UDim2.fromOffset(0, px(lift)), Rotation = 2 })
-					task.wait(0.14)
-					tween(box, 0.3, Enum.EasingStyle.Bounce, Enum.EasingDirection.Out, { Position = rest, Rotation = 8 })
-					task.wait(0.34)
+			-- The hop: up off the corner and down again, twice, the second
+			-- small; the ribbon gives a little as it lands.
+			loop(mine, 1.4, 3, function()
+				for _, lift in { 9, 4 } do
+					local t = 0.1 + lift * 0.012
+					tween(box, t, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { Position = UDim2.fromOffset(0, -px(lift)) })
+					tween(shade, t, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { ImageTransparency = 0.85 })
+					task.wait(t)
+					tween(box, t, Enum.EasingStyle.Quad, Enum.EasingDirection.In, { Position = UDim2.fromOffset(0, 0) })
+					tween(shade, t, Enum.EasingStyle.Quad, Enum.EasingDirection.In, { ImageTransparency = 0.55 })
+					task.wait(t)
+					squeeze.Scale = 1.08
+					tween(squeeze, 0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { Scale = 1 })
 				end
 			end)
-		elseif id == "tag" then
-			-- It hangs from a point on STORE's top corner and swings about it.
-			local arm = point(over, "Swing", px(41), px(5))
-			arm.Rotation = -9
-			sway(arm, 1.1, { Rotation = 9 })
-			local cord = Make.frame(arm, "String", Theme.color.text, 0)
-			cord.AnchorPoint = Vector2.new(0.5, 0.5)
-			cord.Position = UDim2.fromOffset(px(7.3), px(3.25))
-			cord.Size = UDim2.fromOffset(px(16), math.max(1, px(1.4)))
-			cord.Rotation = 24
-			local w, h = px(74), px(30)
-			local tag = Make.frame(arm, "Tag")
-			tag.AnchorPoint = Vector2.new(0.5, 0.5)
-			tag.Position = UDim2.fromOffset(px(51), px(12.3))
-			tag.Size = UDim2.fromOffset(w, h)
-			tag.Rotation = 9
-			-- A tag's outline: a point at its near end (a square on its
-			-- corner), then the block; once for the lip, once for the face.
-			local half = h / 2
-			local side = math.floor(h / math.sqrt(2) + 0.5)
-			local function plate(name: string, down: number, top: Color3, foot: Color3, z: number): Frame
-				local p = Make.frame(tag, name)
-				p.Position = UDim2.fromOffset(0, down)
-				p.Size = UDim2.fromScale(1, 1)
-				p.ZIndex = z
-				local tip = Make.frame(p, "Tip", WHITE, 0)
-				tip.AnchorPoint = Vector2.new(0.5, 0.5)
-				tip.Position = UDim2.fromOffset(half, half)
-				tip.Size = UDim2.fromOffset(side, side)
-				tip.Rotation = 45
-				fall(tip, top, foot, 45)
-				local near = Make.frame(p, "Near", WHITE, 0)
-				near.Position = UDim2.fromOffset(half, 0)
-				near.Size = UDim2.fromOffset(half, h)
-				fall(near, top, foot, 90)
-				local far = Make.frame(p, "Far", WHITE, 0)
-				far.Position = UDim2.fromOffset(half + px(4), 0)
-				far.Size = UDim2.fromOffset(w - half - px(4), h)
-				Make.corner(far, px(4))
-				fall(far, top, foot, 90)
-				return far
-			end
-			plate("Lip", math.max(2, px(2.6)), GOLD.lip, GOLD.lip, 1)
-			local face = plate("Face", 0, Color3.fromHex("#F8D994"), GOLD.foot, 2)
-			local band = sheenOn(face, px(4), 0.3)
-			local hole = Make.frame(tag, "Hole", Color3.fromHex("#3B2A1A"), 0)
-			hole.AnchorPoint = Vector2.new(0.5, 0.5)
-			hole.Position = UDim2.fromOffset(px(9), half)
-			hole.Size = UDim2.fromOffset(px(6), px(6))
-			hole.ZIndex = 4
-			Make.corner(hole, Theme.radius.pill)
-			Make.stroke(hole, Theme.color.text, 1, 0)
-			local tb = Make.image(tag, "Toolbox", Make.art.toolbox)
-			tb.Position = UDim2.fromOffset(px(16), px(4.5))
-			tb.Size = UDim2.fromOffset(px(24), math.floor(px(24) * TOOLBOX_TALL))
-			tb.ZIndex = 4
-			-- FREE over the rest of the line (FREE CASE: CASE).
-			local a, b = string.find(full, free, 1, true)
-			local other = if a and b then string.gsub(string.sub(full, 1, a - 1) .. string.sub(full, b + 1), "^%s+", "") else ""
-			other = string.gsub(other, "%s+$", "")
-			for i, line in { { text = free, y = 3.5, size = 14, ink = Color3.fromHex("#C81F3A") }, { text = other, y = 16.5, size = 10.5, ink = GOLD.ink } } do
-				local l = Make.text(tag, "Word" .. i, line.text, Theme.type.label, line.ink)
-				l.TextSize = px(line.size)
-				l.TextTruncate = Enum.TextTruncate.None
-				l.Position = UDim2.fromOffset(px(42), px(line.y))
-				l.Size = UDim2.fromOffset(w - px(44), px(line.size))
-				l.ZIndex = 5
-			end
-			hitAt(px(44), px(-6), px(92), px(50))
-			loop(mine, 0.9, 2.2, function()
-				band.Offset = Vector2.new(-1, 0)
-				tween(band, 0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { Offset = Vector2.new(1, 0) })
-			end)
-		elseif id == "medal" then
-			local d = px(46)
-			local cx, cy = px(60), px(20)
-			-- What clips it to STORE: a square on its corner, in the ring's gold.
-			local link = Make.frame(over, "Link", GOLD.top, 0)
-			link.AnchorPoint = Vector2.new(0.5, 0.5)
-			link.Position = UDim2.fromOffset(px(40), cy)
-			link.Size = UDim2.fromOffset(px(8), px(8))
-			link.Rotation = 45
-			-- The ring going out.
-			local ping = Make.frame(over, "Ping")
-			ping.AnchorPoint = Vector2.new(0.5, 0.5)
-			ping.Position = UDim2.fromOffset(cx, cy)
-			ping.Size = UDim2.fromOffset(d, d)
-			Make.corner(ping, Theme.radius.pill)
-			local line = Make.stroke(ping, Color3.fromHex("#FFCF6A"), math.max(1.5, px(2)), 1)
-			local grow = Make.scale(ping)
-			-- The medal and its ribbon bob as one.
-			local bob = point(over, "Bob", 0, 0)
-			bob.ZIndex = 2
-			sway(bob, 1.2, { Position = UDim2.fromOffset(0, -px(2.5)) })
-			-- A plain frame cuts off nothing that turns: the rays do.
-			local disc = Instance.new("CanvasGroup")
-			disc.Name = "Disc"
-			disc.BorderSizePixel = 0
-			disc.BackgroundColor3 = Color3.fromHex("#2A1B36")
-			disc.AnchorPoint = Vector2.new(0.5, 0.5)
-			disc.Position = UDim2.fromOffset(cx, cy)
-			disc.Size = UDim2.fromOffset(d, d)
-			disc.Parent = bob
-			Make.corner(disc, Theme.radius.pill)
-			local warm = Make.image(disc, "Warm", Make.art.glow, Color3.fromHex("#B0567A"), 0.35)
-			warm.AnchorPoint = Vector2.new(0.5, 0.5)
-			warm.Position = UDim2.fromScale(0.5, 0.62)
-			warm.Size = UDim2.fromScale(1.5, 1.5)
-			local rays = burst(disc, d / 2, d * 0.6, px(40), 6, 0.35, 8)
-			rays.ZIndex = 2
-			local cw = px(31)
-			local case = Make.image(disc, "Case", Make.art.caseBox)
-			case.AnchorPoint = Vector2.new(0.5, 0.5)
-			case.Position = UDim2.fromScale(0.5, 0.48)
-			case.Size = UDim2.fromOffset(cw, math.floor(cw * Make.art.caseBoxSize.Y / Make.art.caseBoxSize.X))
-			case.ZIndex = 3
-			local ring = Make.frame(bob, "Ring")
-			ring.AnchorPoint = Vector2.new(0.5, 0.5)
-			ring.Position = UDim2.fromOffset(cx, cy)
-			ring.Size = UDim2.fromOffset(d, d)
-			ring.ZIndex = 2
-			Make.corner(ring, Theme.radius.pill)
-			Make.stroke(ring, GOLD.top, math.max(2, px(2.4)), 0)
-			local rib = ribbon(bob, free, px(14), px(11), 0, px(36))
-			rib.Position = UDim2.fromOffset(px(42), px(35))
-			rib.ZIndex = 3
-			hitAt(px(36), px(-4), px(48), px(56))
-			loop(mine, 0.6, 1.8, function()
-				grow.Scale = 1
-				line.Transparency = 0.1
-				tween(grow, 1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { Scale = 1.7 })
-				tween(line, 1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { Transparency = 1 })
-			end)
 		else
-			halo(under, px(21.5), px(21.5), px(110), WARM, 0.15, 0.6)
-			burst(under, px(21.5), px(21.5), px(52), 6, 0.5, 10)
+			halo(under, px(21.5), px(21.5), px(116), WARM, 0.2, 0.58)
+			burst(under, px(21.5), px(21.5), px(56), 4, 0.18, 16)
 			-- STORE's own tile, gold: its lip, its face's fade, and the
 			-- toolbox taking turns with its icon (TileRaised's pieces).
 			local face = tile and tile:FindFirstChild("Face")
@@ -478,16 +362,18 @@ function StoreBubble.start(open: (tab: string) -> (), blocked: () -> boolean)
 			local lip = face and face:FindFirstChild("Lip")
 			local lid = top and top:FindFirstChild("Lid")
 			local icon = top and top:FindFirstChild("Icon")
+			local drawing = icon and icon:FindFirstChild("Drawing")
 			local paint = lid and lid:FindFirstChildOfClass("UIGradient")
-			if top and top:IsA("GuiObject") and lip and lip:IsA("ImageLabel") and paint and icon and icon:IsA("GuiObject") then
+			if top and top:IsA("GuiObject") and lip and lip:IsA("ImageLabel") and paint and icon and icon:IsA("ImageLabel") and drawing and drawing:IsA("ImageLabel") then
 				local wasLip, wasPaint = lip.ImageColor3, paint.Color
+				local wasIcon, wasDrawing = icon.ImageTransparency, drawing.ImageTransparency
 				lip.ImageColor3 = GOLD_TILE.lip
 				local keys = {}
 				for i, k in wasPaint.Keypoints do
 					keys[i] = ColorSequenceKeypoint.new(k.Time, if i <= #wasPaint.Keypoints / 2 then GOLD_TILE.from else GOLD_TILE.to)
 				end
 				paint.Color = ColorSequence.new(keys)
-				local w = px(31)
+				local w = px(27)
 				local b = Make.image(top, "CaseToolbox", Make.art.toolbox, nil, 1)
 				b.AnchorPoint = Vector2.new(0.5, 0.5)
 				b.Position = icon.Position
@@ -495,7 +381,6 @@ function StoreBubble.start(open: (tab: string) -> (), blocked: () -> boolean)
 				b.ZIndex = icon.ZIndex + 1
 				local pop = Make.scale(b)
 				planted = b
-				local wasShown = icon.Visible
 				undo = function()
 					if lip.Parent then
 						lip.ImageColor3 = wasLip
@@ -504,41 +389,50 @@ function StoreBubble.start(open: (tab: string) -> (), blocked: () -> boolean)
 						paint.Color = wasPaint
 					end
 					if icon.Parent then
-						icon.Visible = wasShown
+						icon.ImageTransparency = wasIcon
+					end
+					if drawing.Parent then
+						drawing.ImageTransparency = wasDrawing
 					end
 					b:Destroy()
 				end
-				-- The shop, then the toolbox, each two seconds.
+				-- The shop, then the toolbox, each two seconds: one fades as
+				-- the other comes up to its size.
+				local OUT, IN = Enum.EasingDirection.Out, Enum.EasingStyle.Quad
 				loop(mine, 2, 4, function()
-					icon.Visible = false
-					b.ImageTransparency = 0
-					pop.Scale = 0.6
-					tween(pop, 0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out, { Scale = 1 })
+					tween(icon, 0.18, IN, OUT, { ImageTransparency = 1 })
+					tween(drawing, 0.18, IN, OUT, { ImageTransparency = 1 })
+					pop.Scale = 0.7
+					tween(b, 0.18, IN, OUT, { ImageTransparency = 0 })
+					tween(pop, 0.3, Enum.EasingStyle.Back, OUT, { Scale = 1 })
 					task.wait(2)
 					if gen == mine and b.Parent then
-						b.ImageTransparency = 1
-						icon.Visible = wasShown
+						tween(b, 0.18, IN, OUT, { ImageTransparency = 1 })
+						tween(icon, 0.18, IN, OUT, { ImageTransparency = wasIcon })
+						tween(drawing, 0.18, IN, OUT, { ImageTransparency = wasDrawing })
 					end
 				end)
 			end
 			-- The light across the tile's face.
 			local glint = Make.frame(over, "Glint")
 			glint.Size = UDim2.fromOffset(size.X, math.floor(size.Y * 109 / 120))
-			local band = sheenOn(glint, px(11), 0.2)
-			loop(mine, 0.5, 2, function()
+			local band = sheenOn(glint, px(11), 0.35)
+			loop(mine, 0.5, 2.6, function()
 				band.Offset = Vector2.new(-1, 0)
-				tween(band, 0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { Offset = Vector2.new(1, 0) })
+				tween(band, 0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, { Offset = Vector2.new(1, 0) })
 			end)
+			-- The flag on its far top corner, its middle on the corner.
 			local flag = ribbon(over, free, px(14), px(11), math.max(1, px(1.2)))
-			flag.Position = UDim2.fromOffset(px(26), px(-5))
-			flag.Rotation = 6
+			flag.AnchorPoint = Vector2.new(0.5, 0.5)
+			flag.Position = UDim2.fromOffset(px(40), px(3))
+			flag.Rotation = 7
 			flag.ZIndex = 3
-			sway(flag, 1, { Rotation = -1 })
-			hitAt(px(22), px(-12), px(44), px(30))
+			sway(flag, 1.2, { Rotation = 2 })
+			hitAt(px(18), px(-12), px(44), px(30))
 		end
 
 		chip.Text = `BUBBLE {lookNow()}/{#LOOKS}`
-		chip.Position = UDim2.fromOffset(at.X + size.X + px(34), at.Y + size.Y + px(14))
+		chip.Position = UDim2.fromOffset(at.X + size.X + px(40), at.Y + size.Y + px(18))
 	end
 
 	local function show()
