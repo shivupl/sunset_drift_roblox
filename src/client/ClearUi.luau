@@ -8,9 +8,8 @@
 -- where the switch turns it off. A screen you open yourself (the menu,
 -- the garage) still shows while it is up. The phone's basic controls stay
 -- too (the owner, 2026-12-11: "make basic controlls still usable while hud
--- off (left right gas brake handbrake)"): the arrows, the pedals and the
--- handbrake over the brake; the NATL buttons and the standing handbrake
--- go (HudLab, Controls.setBasic). The choice is the LocalPlayer
+-- off (left right gas brake handbrake)", then "add the natl also"): all of
+-- them (HudLab.paintControls). The choice is the LocalPlayer
 -- attribute ClearUi, the session's; each owner of a gui reads it as it
 -- shows and listens here for the change.
 local Players = game:GetService("Players")

@@ -86,9 +86,6 @@ export type Controls = {
 	-- SUNSET's controls only: the car's speed, for the HAND that stands in
 	-- NATL's place while the car is stopped.
 	setSpeed: ((kmh: number) -> ())?,
-	-- SUNSET's controls only: CLEAR UI is on, so only the basic controls
-	-- (the arrows, the pedals, the handbrake) stay.
-	setBasic: ((on: boolean) -> ())?,
 	destroy: () -> (),
 }
 
@@ -219,17 +216,12 @@ end
 
 -- The phone's controls stay through CLEAR UI (the owner, 2026-12-11: "make
 -- basic controlls still usable while hud off (left right gas brake
--- handbrake)"): they hide only under a menu or the garage, and with CLEAR
--- UI on they are cut down to those five (Controls.setBasic).
+-- handbrake)", then "add the natl also"): all of them, and they hide only
+-- under a menu or the garage.
 local function paintControls()
 	local g = ctlGui
 	if g then
 		g.Enabled = not covered
-	end
-	local c = controls
-	local setBasic = c and c.setBasic
-	if setBasic then
-		setBasic(ClearUi.on())
 	end
 end
 

@@ -300,15 +300,6 @@ function SunsetControls.build(gui: ScreenGui, api: any): any
 	}))
 	place(handStill.root, xR, rowY + K.natlDrop, P.natl, P.natl)
 	local natlReady = false
-	-- CLEAR UI is on (setBasic): only the arrows, the pedals and the HAND
-	-- over the brake stay; the NATLs and the standing HAND go.
-	local basic = false
-	local stillKmh = 0
-	local function showExtras()
-		natlL.setShown(natlReady and not basic)
-		natlR.setShown(natlReady and not basic)
-		handStill.setShown(not basic and not natlReady and (heldStill or math.abs(stillKmh) < K.handStillKmh))
-	end
 
 	return {
 		update = function(dt: number)
@@ -325,16 +316,12 @@ function SunsetControls.build(gui: ScreenGui, api: any): any
 			end
 		end,
 		setSpeed = function(kmh: number)
-			stillKmh = kmh
-			showExtras()
-		end,
-		setBasic = function(on: boolean)
-			basic = on
-			showExtras()
+			handStill.setShown(not natlReady and (heldStill or math.abs(kmh) < K.handStillKmh))
 		end,
 		setNatl = function(ready: boolean, upSide: number)
 			natlReady = ready
-			showExtras()
+			natlL.setShown(ready)
+			natlR.setShown(ready)
 			natlL.setLit(upSide < 0)
 			natlR.setLit(upSide > 0)
 		end,

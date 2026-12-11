@@ -420,11 +420,10 @@ up. Each gui's owner reads the switch as it shows (`ClearUi.on`) and
 repaints on `ClearUi.changed`; the speed lines stay, being the camera's
 effect, not UI. On a phone the basic controls stay so the car can still be
 driven (the owner, 2026-12-11: "make basic controlls still usable while hud
-off (left right gas brake handbrake)"): the two arrows, the pedals and the
-HAND over the brake. The NATL buttons and the standing HAND (`HandStill`)
-go. `HudLab.paintControls` keeps the controls' gui up unless a screen
-covers it and calls the controls' `setBasic` (SUNSET's; the classic
-controls have none and stay whole).
+off (left right gas brake handbrake)", then "add the natl also"): all of
+the phone's controls stay, the NATL buttons and both HANDs included.
+`HudLab.paintControls` keeps the controls' gui up unless a screen covers
+it.
 
 The pieces they share (`Looks/Parts`): the column lines up under the
 coins, its right edge and just below their foot (`Parts.coinAnchor`: the
