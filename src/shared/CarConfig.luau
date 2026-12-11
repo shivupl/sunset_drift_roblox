@@ -1362,6 +1362,12 @@ local config = {
 		-- (smokeAttackSeconds 0.1 to 0.14, smokeReleaseSeconds 0.3 to 0.45),
 		-- so smoke swells and thins instead of switching. Cost: puff area is
 		-- up about a third; watch the frame time on a phone.
+		-- smokeZOffsetM stays 0.15 with the bigger puffs (the owner, same day:
+		-- "make sure the smoke does not go through the car for the wheel
+		-- behind this was an issue we had a while ago dont repeat"): the pull
+		-- toward the camera is what drew a far wheel's smoke over the body,
+		-- not the puff's size. Checked parked, chase view, smoke let out of
+		-- both fronts by hand: it shows round the car's outline only.
 		smokeLayers = {
 			trail = {
 				perMetre = 3.5,
