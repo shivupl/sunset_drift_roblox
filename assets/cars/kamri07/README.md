@@ -22,7 +22,7 @@ engine bay, the boot; never the interior):
 | Boot interior | P175 | 1,042 |
 | Under the car (floor pan, tray) | P31, P49 | 2,556 |
 | Front badge | 2 parts | - (its backing oval is back, turned out, flattened and painted, as `Trim_Badge`: the empty badge spot showed as a black hole, 2026-09-27) |
-| Chrome boot strip carrying the maker's oval and lettering | P169 | 4,642 (it left an open slot over the rear plate with a black oval in it; since 2026-12-11 a plain chrome strip, `Trim_BootStrip`, the rear bumper bar's mesh sized to the slot, fills it and the pad behind, P156, is chrome) |
+| Chrome boot strip carrying the maker's oval and lettering | P169 | 4,642 (it left an open slot over the rear plate with a black oval in it; since 2026-12-11 a plain chrome strip, `Trim_BootStrip`, the rear bumper bar's mesh sized to the slot, fills it and the pad behind, P156, is chrome: both bright Metal) |
 | The maker's emblem on the steering wheel pad (seen from the first-person view, 2026-11-08) | P184 | 740 |
 | Sunroof glass and a bracket (plain blocks, no mesh id) | P126, P195 | 24 |
 
