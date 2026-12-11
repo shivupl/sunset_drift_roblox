@@ -866,6 +866,14 @@ local config = {
 		},
 		profileBlendRate = 3, -- 1/s, how fast profile parameters cross-fade
 		minSpeedForSwingMps = 3, -- below this the camera ignores the velocity direction
+		-- The camera swings toward the way the car travels (a profile's
+		-- driftSwing) only while the nose is within this many degrees of
+		-- it; past that the car is taken to be backing up or spun, and the
+		-- camera stays behind the nose. 90 is what it always was. ClipModes'
+		-- "Hajwala Game" rides at 96 to 104 degrees and asks for 135: at 90
+		-- its camera came round to the nose (56 degrees off the path, 1.2 s
+		-- into a held slide, measured 2026-12-12).
+		swingMaxDeg = 90,
 		driftProfileEnterDeg = 25, -- |drift angle| that switches to the drift profile
 		driftProfileExitDeg = 12, -- and back to normal (hysteresis)
 		-- The follow carries this share of the car's own velocity, so at a
@@ -2008,6 +2016,13 @@ local config = {
 		-- 0.3 a full-lock slide at 50 km/h turned 12 deg/s and went into the
 		-- wall sideways.
 		driftGSlow = 0.75,
+		-- Past 60 degrees the tyres scrub sideways and bite harder: by 120
+		-- degrees the slide's grip has come this share of the way up to
+		-- gripG, which is what slows a car that is side-on and turns its
+		-- path toward the nose. 0.5 is what the drive always had. 0 leaves a
+		-- side-on car its speed and its path (ClipModes' "Hajwala Game": in
+		-- that recording a car rides side-on for 2.5 s within 5 km/h).
+		scrubShare = 0.5,
 		slowKmh = 50,
 		fastKmh = 110,
 		-- How fast the path swings round to follow the nose, per second.

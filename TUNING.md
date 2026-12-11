@@ -399,6 +399,54 @@ Branch `drive-test`, 2026-12-12. The owner, of the three feels above: "nah none 
 
 Not measured: any car but the Kamri, a person driving (the harness holds the gas flat and does not countersteer), the phone's buttons, the brake in a slide, two cars touching. The natl buttons do nothing in these modes, as in the three feels.
 
+### The recordings' modes (`ClipModes`; the top row's CLIPS tab, or N)
+
+The owner, 2026-12-12, after the front-wheel-drive modes: "again no good. please look at all the videos i have uploaded to this folder and create a drift mode for each type i uploaded". Off, then each in turn; while one is on, the arcade feel and the front-wheel-drive mode are not applied. All four are tunes of the arcade drive (`CarConfig.arcade`) with their own chase-camera numbers.
+
+What the six recordings show, read frame by frame that day (strips at 1 to 10 frames a second):
+
+| Recording | Kind of driving | Read off it |
+|---|---|---|
+| `ScreenRecording_11-04` (repo root): a Roblox hajwala game | Side-on slides both ways | Straight to side-on in 0.5 s at an even pace; held there 0.5 to 2.5 s (opening past 100° on the long hold); side-on one way to side-on the other in 1.0 s; 100 to 115 km/h throughout (side-on on tarmac: within 5 km/h a second either way; on sand 115 to 92 over 2.5 s); the road keeps its place in the frame and the car stays centred, so the camera is behind the way the car travels |
+| `ig_vids/` (three clips): a sim car in highway traffic | Shallow slides thrown one way and the other | Measured 2026-11-27 to 12-05 (drive-system notes): about 22° (one car) and 31° (the other) in the frame, across in 0.65 s, 155 to 180 km/h, the car running on down its lane |
+| `ScreenRecording_11-11 15-10`: a Roblox night street racer | Grip, the tail out in bends | No drifts as such. About 30° of tail in a bend, the car going round it; 102 to 76 km/h through the sharpest bend in about a second, back to 100 in about 5 s |
+| `ScreenRecording_11-11 15-17`: a Roblox city driving game | Planted | A junction at 90 km/h with a little tail (92 to 85 km/h), then straight to 155 km/h. Most of the recording is menus |
+
+| Mode | What it sets (beside the main tune) |
+|---|---|
+| **Hajwala Game** | `driftAngleDeg` 110 opening from 0.84 of it over 1.5 s held; an even swing (`swingRateDegPerSec` 220, `angleResponseSeconds` 0.15, `yawBrakeShare` 0.8 to land it); a half-pressed wheel throws it (`slideAtSteer` 0.5); side-on keeps speed and path (`scrubShare` 0, `driftDragG` 0, `driftG` 0.06, `keepSpeed` 1); `steerPathG` 0.35 so a short press moves the car over; camera behind the path (`driftSwing` 1, `swingMaxDeg` 135) |
+| **Cut-Up** | The weave as last measured against the clips (2026-12-05): `driftAngleDeg` 34, `swingRateDegPerSec` 65, `steerPathG` 0.55, `driftDragG` 0.9, camera turning with the nose (`noseLook` 0.4) |
+| **Street Racer** | Only the full wheel steps the tail out (`slideAtSteer` 2, `steerAsk` 2.6), to `driftAngleDeg` 30; the slide's path follows the nose (`driftG` 0.8) and costs speed (`driftDragG` 2.0) |
+| **City Grip** | `gripG` 1.2, `steerAsk` 1.6, `driftAngleDeg` 18, `driftG` 0.95: the wheel alone asks for little more than the tyres give; the lever slides it |
+
+Two numbers were added for them: `arcade.scrubShare` (how much harder the tyres bite past 60°; 0.5 is what the drive always had) and `camera.swingMaxDeg` (the camera follows the path only while the nose is within this of it; 90 is what it always was, and at 90 Hajwala Game's camera came round to the nose, 56° off the path 1.2 s into a held slide).
+
+Measured 2026-12-12 with the harness: the Kamri, full gas, the wheel ramped as a keyboard's (4/s out, 8/s back), times from the press.
+
+| Hajwala Game, from 100 km/h | Recording | Game |
+|---|---|---|
+| Wheel held: first movement to side-on | 0.5 s | 0.45 s (moves 0.23 s after the press, 80° at 0.67 s) |
+| Held side-on | about 90°, past 100° on a long hold | 95° at 1 s, 98° at 1.5 s, 104° at 3 s |
+| Side-on to side-on the other way | 1.0 s | 1.0 s (98° to 92° the other way) |
+| Speed while held side-on | within 5 km/h a second | loses 7 km/h a second (123 to 110 over 1.8 s) |
+| Let go: back to straight | 0.5 s (through to the other side) | 0.6 s, nothing over |
+| Camera off the path, car's place across the screen | behind the path, centred | 3° at most, 0.49 to 0.51 |
+| 3 s hold: path | walks off the road onto the sand in 2.5 s | course turns 34°, 42 m across by 4.2 s |
+| 0.3 s press | not in the recording | 34°, straight again, 5 m across |
+| Right 0.5 s, beat, left 0.5 s | not in the recording | 79°, then 63° the other way, 5 m across, course 0° |
+
+| Other modes | Game |
+|---|---|
+| Cut-Up, 160 km/h: right 0.5 s, beat, left 0.5 s | 22°, then 22° the other way, 1 m across, course 0°; first movement 0.3 s after the press |
+| Cut-Up, 160 km/h: wheel held 1.5 s | 33°, course turns 15°, camera 10° off the path toward the nose |
+| Street Racer, 100 km/h: wheel held 1.5 s | 30° of tail, course turns 25°, speed 127 to 121 km/h while it slides on full gas (gaining about 30 km/h a second before it) |
+| Street Racer, 100 km/h: right 0.5 s, beat, left 0.5 s | 8° and 5°: it grips; 14 m across |
+| City Grip, 90 km/h: wheel held 1.5 s | 17° of tail, course turns 33° |
+| City Grip, 90 km/h: right 0.5 s, beat, left 0.5 s | 5° and 3°; 11 m across |
+| City Grip, 90 km/h: lever 0.6 s with the wheel held 1 s | 49° |
+
+Not like the recordings: the Kamri gains speed far quicker than any of the recorded cars (100 to 160 km/h in 3 s on full gas; the street racer's car takes about 5 s for 76 to 100), so Street Racer loses little speed unless the foot comes off, and the hajwala game's car tops out near 115 km/h where ours runs on to 240. The modes change how the car slides, not its engine. Not checked: a person driving them, other cars, the phone's buttons, the lever in Hajwala Game beyond one run (95°, the same as the wheel), the tab's look on screen.
+
 ## tires.front / tires.rear
 Part 2 set the rear (1.06) above the front (1.05): a rear that out-grips the front pushes wide
 at speed instead of stepping out, which is what "planted" means. Initiation is paid for with
@@ -606,6 +654,7 @@ key or button goes down.
 | arrival.yawDeg / holdSeconds / rate / seconds | The first drive after the welcome only (2026-11-11): the chase camera starts 140° round the car from behind (by its nose, the new plate in view), waits 1.2 s while the welcome's dark cover lifts, then comes behind at 1.7 /s (in place of directionLag) for 2.6 s. Every other spawn starts behind the car as before. Not seen in Play yet | yawDeg 0 turns it off; more yawDeg starts further round the front; lower rate is a slower swing; longer hold shows the nose for longer |
 | profileBlendRate | How fast profile parameters cross-fade (1/s). |
 | minSpeedForSwingMps | Below this the camera ignores velocity direction. |
+| swingMaxDeg | The camera swings toward the way the car travels (a profile's driftSwing) only while the nose is within this many degrees of it; past that it stays behind the nose (the car is backing up or spun). 90; ClipModes' Hajwala Game, which rides past side-on, asks for 135. |
 | driftProfileEnterDeg / driftProfileExitDeg | Drift angle that switches to the drift profile and back (hysteresis). |
 | followAhead | The follow carries this share of the car's own velocity, so at a steady speed the camera trails only (1 - followAhead) of v / positionLag. 0.7 (speed-feel, 2026-10-05): at 0 it trailed 8.4 m extra at 240 km/h and the car shrank to a speck; under acceleration it still pulls back. 0 is the old follow. |
 | shake | A faint pitch and yaw shake with speed, from fromKmh to fullKmh, up to maxDeg, at about hz (130 / 320 / 0.2 / 7; 300 / 0.18 before the extra 10%). Subtle: the car must never look unstable. 0 maxDeg is off. |

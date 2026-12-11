@@ -11,7 +11,8 @@
 -- ArcadeFeel); on a phone the top row's DRIFT tab does (TopBar, any
 -- server, while ArcadeFeels.phoneButton). J and the top row's FWD tab
 -- cycle the front-wheel-drive modes on Roblox's wheels (PhysicsModes; the
--- attribute PhysicsMode), on any server. In Studio only, O cycles the
+-- attribute PhysicsMode), on any server; N and the CLIPS tab cycle the
+-- recordings' modes (ClipModes; the attribute ClipMode). In Studio only, O cycles the
 -- current car's modes (the LocalPlayer attributes DriftStyle_RWD,
 -- DriftStyle_FWD, DriftStyle_AWD, which win over the tyre) and Shift+O
 -- every mode, any drivetrain (for comparing them on one car: the
@@ -29,6 +30,7 @@ local CarLook = require(Shared:WaitForChild("CarLook"))
 local UITheme = require(Shared:WaitForChild("UITheme"))
 local ArcadeFeels = require(Shared:WaitForChild("ArcadeFeels"))
 local PhysicsModes = require(Shared:WaitForChild("PhysicsModes"))
+local ClipModes = require(Shared:WaitForChild("ClipModes"))
 
 local DriftStyle = {}
 
@@ -52,6 +54,11 @@ local FEEL_ATTRIBUTE = "ArcadeFeel"
 -- row's FWD tab and J cycle it); unset or "" is off. While one is on the
 -- feel is not read.
 local MODE_ATTRIBUTE = "PhysicsMode"
+-- The recordings' mode (ClipModes; the top row's CLIPS tab and N): one
+-- drift mode for each kind of driving in the owner's recordings. "" is
+-- off; while one is on, neither the feel nor the front-wheel-drive mode is
+-- applied.
+local CLIP_ATTRIBUTE = "ClipMode"
 -- The Studio switch's label: how long it stays up.
 local LABEL_SECONDS = 1.5
 
@@ -114,7 +121,10 @@ function DriftStyle.configFor(carId: string?): ConfigLoader.Config
 	end
 	local modeId = PhysicsModes.resolve(Players.LocalPlayer:GetAttribute(MODE_ATTRIBUTE))
 	local feel = ArcadeFeels.feels[ArcadeFeels.resolve(Players.LocalPlayer:GetAttribute(FEEL_ATTRIBUTE))]
-	if modeId then
+	local clipId = ClipModes.resolve(Players.LocalPlayer:GetAttribute(CLIP_ATTRIBUTE))
+	if clipId then
+		cfg = S().merge(cfg, ClipModes.modes[clipId].over) :: ConfigLoader.Config
+	elseif modeId then
 		cfg = S().merge(cfg, PhysicsModes.modes[modeId].over) :: ConfigLoader.Config
 	elseif next(feel.over) ~= nil then
 		cfg = S().merge(cfg, feel.over) :: ConfigLoader.Config
@@ -250,12 +260,35 @@ function DriftStyle.cycleMode()
 	local current = PhysicsModes.resolve(player:GetAttribute(MODE_ATTRIBUTE))
 	local i = if current then table.find(PhysicsModes.order, current) or 0 else 0
 	local nextId = PhysicsModes.order[i + 1]
+	if nextId then
+		player:SetAttribute(CLIP_ATTRIBUTE, "")
+	end
 	player:SetAttribute(MODE_ATTRIBUTE, nextId or "")
 	if nextId then
 		local mode = PhysicsModes.modes[nextId]
 		showText(`FWD MODE: {string.upper(mode.name)} ({mode.blurb})`)
 	else
 		showText("FWD MODE: OFF")
+	end
+end
+
+-- N, or the top row's CLIPS tab: the next of the recordings' modes, and off
+-- after the last. One on takes the front-wheel-drive mode off (one drive at
+-- a time).
+function DriftStyle.cycleClip()
+	local player = Players.LocalPlayer
+	local current = ClipModes.resolve(player:GetAttribute(CLIP_ATTRIBUTE))
+	local i = if current then table.find(ClipModes.order, current) or 0 else 0
+	local nextId = ClipModes.order[i + 1]
+	if nextId then
+		player:SetAttribute(MODE_ATTRIBUTE, "")
+	end
+	player:SetAttribute(CLIP_ATTRIBUTE, nextId or "")
+	if nextId then
+		local mode = ClipModes.modes[nextId]
+		showText(`CLIP MODE: {string.upper(mode.name)} ({mode.blurb})`)
+	else
+		showText("CLIP MODE: OFF")
 	end
 end
 
@@ -282,6 +315,14 @@ function DriftStyle.start()
 	player:GetAttributeChangedSignal(LAB_ATTRIBUTE):Connect(notify)
 	player:GetAttributeChangedSignal(FEEL_ATTRIBUTE):Connect(notify)
 	player:GetAttributeChangedSignal(MODE_ATTRIBUTE):Connect(notify)
+	player:GetAttributeChangedSignal(CLIP_ATTRIBUTE):Connect(notify)
+	if ClipModes.button then
+		UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+			if not processed and input.KeyCode == Enum.KeyCode.N then
+				DriftStyle.cycleClip()
+			end
+		end)
+	end
 	if PhysicsModes.button then
 		UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
 			if not processed and input.KeyCode == Enum.KeyCode.J then

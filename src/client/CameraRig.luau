@@ -262,7 +262,9 @@ function CameraRig.start(model: Model)
 
 		-- Blend heading toward the direction of travel while sliding forward.
 		local desired = heading
-		if speedMps > camCfg.minSpeedForSwingMps and vel:Dot(cf.LookVector) > 0 then
+		-- (Up to swingMaxDeg off the nose: further round than that the car is
+		-- backing up or has spun, and the camera stays behind the nose.)
+		if speedMps > camCfg.minSpeedForSwingMps and vel:Dot(cf.LookVector) > speedMps * math.cos(math.rad(camCfg.swingMaxDeg)) then
 			local blended = heading:Lerp(flat(vel), params.driftSwing)
 			if blended.Magnitude > 0.1 then
 				desired = blended.Unit

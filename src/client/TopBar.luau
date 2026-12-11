@@ -147,6 +147,8 @@ export type Actions = {
 	drift: (() -> ())?,
 	-- The front-wheel-drive modes' switch (PhysicsModes.button); nil: no tab.
 	fwd: (() -> ())?,
+	-- The recordings' modes' switch (ClipModes.button); nil: no tab.
+	clips: (() -> ())?,
 }
 
 -- art/topbar/out/topbar_icons.png: GARAGE, RESET, VIEW, STYLE, SETTINGS, EXIT.
@@ -220,6 +222,12 @@ local SPECS: { Spec } = {
 	-- screen. The word FWD, on a phone and a desktop both (J there), while
 	-- PhysicsModes.button is on.
 	{ id = "fwd", label = "FWD", short = "FWD", icon = 1, sheet = ICONS, driving = true, words = true, key = "J", group = "tool" },
+	-- The recordings' modes (the owner, 2026-12-12: "look at all the videos
+	-- i have uploaded to this folder and create a drift mode for each type
+	-- i uploaded"): off and each mode in turn (ClipModes), the new one named
+	-- on screen. The word CLIPS, on a phone and a desktop both (N there),
+	-- while ClipModes.button is on.
+	{ id = "clips", label = "CLIPS", short = "CLIPS", icon = 1, sheet = ICONS, driving = true, words = true, key = "N", group = "tool" },
 	-- The older HUD versions' finishes (up()).
 	{ id = "style", label = "STYLE", icon = 3, sheet = ICONS, driving = true, words = false, key = "U", group = "tool" },
 }
@@ -1536,6 +1544,9 @@ local function up(spec: Spec): boolean
 	if spec.id == "fwd" and not (actions and actions.fwd) then
 		return false
 	end
+	if spec.id == "clips" and not (actions and actions.clips) then
+		return false
+	end
 	-- STYLE cycles the older versions' finishes: a desktop's, never SUNSET's.
 	if spec.id == "style" and (Kit.isTouch() or Versions.current().id == "sunset") then
 		return false
@@ -2518,6 +2529,7 @@ local function rebuild()
 		style = a.style,
 		drift = a.drift or function() end,
 		fwd = a.fwd or function() end,
+		clips = a.clips or function() end,
 	}
 	local look = rowLook()
 	local tiles = tileKind()

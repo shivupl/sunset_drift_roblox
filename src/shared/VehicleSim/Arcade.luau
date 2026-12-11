@@ -75,6 +75,7 @@ export type Config = {
 	gripG: number,
 	driftG: number,
 	driftGSlow: number,
+	scrubShare: number,
 	slowKmh: number,
 	fastKmh: number,
 	alignRate: number,
@@ -254,7 +255,7 @@ function Arcade.step(cfg: Config, state: State, inp: Input): Output
 	-- Past 60 degrees the tyres are scrubbing sideways and bite harder, so
 	-- the car comes round to follow its nose rather than skate backwards.
 	local scrub = math.clamp((slideAngle - 60) / 60, 0, 1)
-	capG += scrub * (cfg.gripG - capG) * 0.5
+	capG += scrub * (cfg.gripG - capG) * cfg.scrubShare
 	local cap = capG * inp.gravity * inp.grounded
 	local latAccel = math.clamp(-vLat * (1 - math.exp(-rate * dt)) / dt, -cap, cap)
 	local longAccel = 0
