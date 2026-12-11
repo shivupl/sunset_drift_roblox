@@ -86,6 +86,8 @@ export type State = {
 	massShare: number,
 	turboWait: number, -- seconds until Turbo may fire again
 	steerFrac: number, -- the kit rack's wheel, -1..1 of the lock
+	slideDeg: number, -- the slide angle the kit rack's counter-steer last read
+	slideRate: number, -- and how fast it was changing, degrees a second
 	corners: { Corner },
 	cfg: Config?, -- the config the parts were last set up from
 	steerDeg: number,
@@ -298,6 +300,8 @@ function Physical.new(model: Model, chassis: BasePart, wheels: { SimWheel }, cfg
 		massShare = -1,
 		turboWait = 0,
 		steerFrac = 0,
+		slideDeg = 0,
+		slideRate = 0,
 		corners = corners,
 		cfg = nil,
 		steerDeg = 0,
@@ -400,11 +404,50 @@ function Physical.step(st: State, cfg: Config, chassis: BasePart, rayParams: Ray
 		-- The kit's rack (CarConfig.physical.steerFracPerSec).
 		local frac = st.steerFrac
 		local want = steerIn
-		if pc.counterSteerAmt > 0 and math.abs(steerIn) < pc.counterSteerHands and speedKmh > pc.counterSteerFromKmh then
-			-- The kit's counter-steer: into the slide by how much of the
-			-- car's speed is sideways.
-			local sideways = velStuds:Dot(cf.RightVector) / math.max(velStuds.Magnitude, 1e-3)
-			want = math.clamp(steerIn + sideways * pc.counterSteerAmt, -1, 1)
+		-- The slide's angle and how fast it is changing, read every tick so
+		-- the counter-steer has them the moment the hands come off.
+		local slide = math.deg(math.atan2(velStuds:Dot(cf.RightVector), velStuds:Dot(cf.LookVector)))
+		if speedKmh > pc.counterSteerFromKmh and dt > 0 then
+			local turn = (slide - st.slideDeg + 180) % 360 - 180
+			st.slideRate += (turn / dt - st.slideRate) * math.min(dt / 0.05, 1)
+		else
+			st.slideRate = 0
+		end
+		st.slideDeg = slide
+		-- Backing up, the slide reads 180 degrees and the angle's rule would
+		-- throw the car round: in reverse gear the wheel is the driver's.
+		local byAngle = pc.counterSteerAngleDeg > 0
+		local asks = byAngle and pc.counterSteerHoldDeg > 0
+		if
+			pc.counterSteerAmt > 0
+			and (asks or math.abs(steerIn) < pc.counterSteerHands)
+			and speedKmh > pc.counterSteerFromKmh
+			and not (byAngle and st.gear == -1)
+		then
+			if byAngle then
+				-- Ours (the kit variations): into the slide by its angle,
+				-- all the way round, and by where the angle is heading.
+				local ahead = slide + st.slideRate * pc.counterSteerLeadSeconds
+				if pc.counterSteerStopDegPerSec2 > 0 then
+					-- And by how far the swing will run on before the front
+					-- wheels can stop it.
+					ahead += st.slideRate * math.abs(st.slideRate) / (2 * pc.counterSteerStopDegPerSec2)
+				end
+				if asks then
+					-- The driver's wheel asks for a slide angle (a right
+					-- turn slides the nose right of the way the car goes,
+					-- which reads negative here) and the rack steers for it.
+					local aim = -steerIn * pc.counterSteerHoldDeg
+					want = math.clamp((ahead - aim) / pc.counterSteerAngleDeg, -1, 1) * math.min(pc.counterSteerAmt, 1)
+				else
+					want = math.clamp(steerIn + math.clamp(ahead / pc.counterSteerAngleDeg, -1, 1) * pc.counterSteerAmt, -1, 1)
+				end
+			else
+				-- The kit's counter-steer: into the slide by how much of the
+				-- car's speed is sideways.
+				local sideways = velStuds:Dot(cf.RightVector) / math.max(velStuds.Magnitude, 1e-3)
+				want = math.clamp(steerIn + sideways * pc.counterSteerAmt, -1, 1)
+			end
 		end
 		local diff = want - frac
 		local back = (frac > 0 and diff < 0) or (frac < 0 and diff > 0)

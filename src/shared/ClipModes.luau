@@ -294,8 +294,143 @@ ClipModes.modes = {
 	},
 } :: { [string]: Mode }
 
+-- The kit variations (the owner, 2026-12-12, of the kit mode: "closer but
+-- still not great, stick with the a chasis but create some more unique non
+-- biased modes for this type of hajwala gameplay. make it as satisfying and
+-- rewarding as possible and do any forum research or anything you want make
+-- a couple perfect variations"). Each is the kit mode above (its gearbox,
+-- all-wheel drive, Turbo, weight block and camera) with the numbers below
+-- over it. What the kit mode did under fixed presses at 185 km/h, measured
+-- that day, is what they are built against: a wheel held 1.6 s span the car
+-- round for good (459 degrees in 5 s, 185 down to 156 km/h), and a 0.45 s
+-- press made a 29 degree slide that wagged 18 degrees back the other way.
+-- Two things are behind both. The kit's counter-steer only works with the
+-- hands off and fades again past side-on, so nothing stops a held wheel.
+-- And the front tyres only steer a sliding car by pulling along the way
+-- they point (sideways they drag the same whichever way they are turned),
+-- so the car's turning is slow to start and slow to stop. The variations
+-- give the rack the slide's angle to steer by (CarConfig.physical
+-- counterSteerAngleDeg and the three numbers after it) and, in two of
+-- them, more to pull with. TUNING.md "The kit variations" has each one
+-- against the kit mode on the same presses.
+local function merged(base: { [string]: any }, patch: { [string]: any }): { [string]: any }
+	local out = table.clone(base)
+	for k, v in patch do
+		local was = out[k]
+		if type(v) == "table" and type(was) == "table" and #v == 0 then
+			out[k] = merged(was, v)
+		else
+			out[k] = v
+		end
+	end
+	return out
+end
+local kit = ClipModes.modes.kitHajwala.over
+-- All three leave the wheel to the driver under 40 km/h (the kit's rule
+-- starts at 10). The rack reads how fast the slide's angle is changing, and
+-- at a walking pace on spinning wheels that reading is noise: from 10 km/h
+-- it turned the car 3.6 degrees in the first second of a launch and the car
+-- was 13 m off its line by 142 km/h; from 40 it was 0.1 m off.
+local RACK_FROM_KMH = 40
+
+-- Hold: the wheel asks for the slide. Held, the car turns side-on in about
+-- a second and rides there for as long as it is held; let go, it is
+-- straight again in under a second; pressed the other way, it swings
+-- across. It cannot be spun.
+ClipModes.modes.kitHold = {
+	name = "Kit Hold",
+	blurb = "Hold the wheel to ride side-on, let go to straighten",
+	over = merged(kit, {
+		physical = {
+			-- A held wheel is an 80 degree slide (it rides between 76 and
+			-- 92). At 85 with no stopping distance a swing across ran on
+			-- to 117.
+			counterSteerHoldDeg = 80,
+			counterSteerFromKmh = RACK_FROM_KMH,
+			-- Full lock until the car is within 30 degrees of what is
+			-- asked, then easing off.
+			counterSteerAmt = 1,
+			counterSteerAngleDeg = 30,
+			counterSteerLeadSeconds = 0.1,
+			-- At 300 the swing across was slower (30 degrees past straight
+			-- 1.1 s after the other key; 49 at 450) and stopped no cleaner.
+			counterSteerStopDegPerSec2 = 450,
+			-- A quicker rack than the kit's 3 and 6, and not slowed with
+			-- speed: the rack steers for the angle now, so its own delay
+			-- is only lag (on the kit's car, half a second into a press:
+			-- 11 degrees of slide with the kit's rack, 19 with this one).
+			steerFracPerSec = 8,
+			steerReturnFracPerSec = 10,
+			steerSpeedMin = 1,
+			-- Lighter wheels and a third more grip, with the engine up by
+			-- the same third so the wheels still spin in a slide: each on
+			-- its own put the car side-on sooner (kit car 58 degrees a
+			-- second into the press; 12 kg wheels 80; 0.55 tyres 70), and
+			-- the grip is what the front tyres pull the car straight with.
+			-- A wider lock (50 degrees for 38) changed nothing, so the lock
+			-- stays.
+			wheelMassKg = 12,
+			frontFriction = 0.55,
+			rearFriction = 0.55,
+		},
+		drivetrain = { powerScale = 1.34 },
+	}),
+}
+
+-- Glide: Hold's rule on the kit's own car (its 0.41 tyres, its engine, its
+-- 22 kg wheels), asked for a shallower slide. The swing is slower and the
+-- car loses no speed in it.
+ClipModes.modes.kitGlide = {
+	name = "Kit Glide",
+	blurb = "Long shallow slides on the kit's own grip",
+	over = merged(kit, {
+		physical = {
+			-- A held wheel is a 55 degree slide (it rides between 51 and 64).
+			counterSteerHoldDeg = 55,
+			counterSteerFromKmh = RACK_FROM_KMH,
+			counterSteerAmt = 1,
+			counterSteerAngleDeg = 30,
+			counterSteerLeadSeconds = 0.15,
+			-- The kit's car turns more slowly than Hold's, so the rack
+			-- counts on less to stop a swing with.
+			counterSteerStopDegPerSec2 = 250,
+			steerFracPerSec = 5,
+			steerReturnFracPerSec = 8,
+			steerSpeedMin = 1,
+		},
+	}),
+}
+
+-- Spin: the wheel turns the car, as in the kit, and keeps turning it for
+-- as long as it is held: about 1.6 s of wheel is one full turn. Let go and
+-- the rack catches the car at the next straight, from any angle. A short
+-- press is a slide that catches itself. Hold's car (grip, engine, wheels).
+ClipModes.modes.kitSpin = {
+	name = "Kit Spin",
+	blurb = "Hold the wheel round for a 360, let go and it catches",
+	over = merged(kit, {
+		physical = {
+			-- Hands off only (counterSteerHands stays the kit's 0.1): the
+			-- full lock from 30 degrees of slide (45 / 1.5), all the way
+			-- round.
+			counterSteerAmt = 1.5,
+			counterSteerAngleDeg = 45,
+			counterSteerFromKmh = RACK_FROM_KMH,
+			counterSteerLeadSeconds = 0.1,
+			counterSteerStopDegPerSec2 = 450,
+			steerFracPerSec = 8,
+			steerReturnFracPerSec = 10,
+			steerSpeedMin = 1,
+			wheelMassKg = 12,
+			frontFriction = 0.55,
+			rearFriction = 0.55,
+		},
+		drivetrain = { powerScale = 1.34 },
+	}),
+}
+
 -- The button's order; off comes before the first and after the last.
-ClipModes.order = { "kitHajwala", "hajwalaGame", "cutUp", "streetRacer", "cityGrip" }
+ClipModes.order = { "kitHold", "kitGlide", "kitSpin", "kitHajwala", "hajwalaGame", "cutUp", "streetRacer", "cityGrip" }
 
 -- The button (the top row's CLIPS tab while driving, and N): false takes it
 -- away once a mode is picked or dropped.

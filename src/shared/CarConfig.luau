@@ -1423,6 +1423,42 @@ local config = {
 		counterSteerAmt = 0,
 		counterSteerHands = 0.1,
 		counterSteerFromKmh = 10,
+		-- The kit variations (ClipModes kitHold, kitGlide, kitSpin; the
+		-- owner, 2026-12-12, of the kit mode: "closer but still not great,
+		-- stick with the a chasis but create some more unique non biased
+		-- modes for this type of hajwala gameplay. make it as satisfying
+		-- and rewarding as possible"). Measured on the kit mode: a wheel
+		-- held 1.6 s at 185 km/h span the car round for good (425 degrees
+		-- in 5 s), because the kit's rule above reads the sideways share of
+		-- the speed, which fades again past side-on, and only with the
+		-- hands off.
+		-- Over 0, the counter-steer reads the slide's angle instead: the
+		-- full counterSteerAmt at this many degrees and at every angle past
+		-- it, backwards included, so it catches a car that has gone round.
+		-- With counterSteerHands over 1 it works under a held wheel too,
+		-- and then a held wheel settles the slide where the two cancel:
+		-- counterSteerAngleDeg / counterSteerAmt degrees.
+		counterSteerAngleDeg = 0,
+		-- It reads the angle the slide will have this many seconds on, so it
+		-- lets go before the car is straight. 0 = it throws the car across
+		-- and back, wider each time (measured: 34, then 74 degrees); more =
+		-- the swing stops sooner.
+		counterSteerLeadSeconds = 0,
+		-- Over 0, it also counts on stopping a swing at this many degrees a
+		-- second each second, and so starts to stop it that far ahead (the
+		-- swing's speed squared over twice this). Measured without it: a
+		-- throw from 75 degrees one way to the other went through at 200
+		-- degrees a second and ran on to 120, past side-on, where the front
+		-- wheels roll backwards and have little to pull with. Lower = it
+		-- brakes a swing earlier, so swings are slower and never run past.
+		counterSteerStopDegPerSec2 = 0,
+		-- Over 0 (with counterSteerAngleDeg), the driver's wheel asks for a
+		-- slide angle and the rack steers for it: a held wheel is this many
+		-- degrees of slide, a released one is straight, and the rack is at
+		-- its full lock while the car is counterSteerAngleDeg or more from
+		-- what is asked. 0 = the wheel turns the front wheels, as in the
+		-- kit, and the counter-steer only adds to it.
+		counterSteerHoldDeg = 0,
 		-- How much of the car's mass stays spread over the body's box; the
 		-- rest sits in a block at the centre of mass. -1 = the rig's own
 		-- (body.shellMassFraction, 0.35 on the Kamri). The kit's bodies are

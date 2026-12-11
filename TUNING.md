@@ -345,6 +345,7 @@ Branch `drive-test`, 2026-12-11. The owner: "work on some more variants that use
 | `turboKmh`, `turboRechargeSeconds` | Turbo (T): the car and its wheels jump to this speed along the nose; the wait before it works again. 0 = no Turbo | Kit mode only: 171, 1.8 |
 | `steerFracPerSec`, `steerReturnFracPerSec`, `steerSpeedFadeKmh`, `steerSpeedMin` | The kit's rack: locks a second out and back, slowed in a line with speed down to `steerSpeedMin` of itself at `steerSpeedFadeKmh` times (1 - min). 0 out = our own steering | Higher = quicker hands |
 | `counterSteerAmt`, `counterSteerHands`, `counterSteerFromKmh` | The kit's counter-steer (with its rack only): hands off the wheel, it turns into the slide by the sideways share of the car's speed times this | Higher = straightens harder; 0 = none |
+| `counterSteerAngleDeg`, `counterSteerLeadSeconds`, `counterSteerStopDegPerSec2`, `counterSteerHoldDeg` | The kit variations' rack (all 0 = the kit's rule above). The counter-steer reads the slide's angle, full at `counterSteerAngleDeg` and all the way round; where the angle will be `counterSteerLeadSeconds` on; and how far a swing runs before it can be stopped at `counterSteerStopDegPerSec2`. With `counterSteerHoldDeg` the driver's wheel asks for a slide of that many degrees and the rack steers for it | Hold 80, Glide 55; see "The kit variations" |
 | `shellMassShare` | Share of the car's mass left in the body's box, the rest in the ballast block (-1 = as the rig built it). Low = easy to turn | Lower = quicker, wilder yaw |
 
 **Measured 2026-12-11** in Studio with the driving harness, the Kamri (rear drive here, 1,612 kg) on the straight. Manoeuvres start at 120 or 130 km/h, the wheel ramped as a keyboard does (4/s out, 8/s back), then hands off for 4 to 5 s on part throttle. Drift is the angle between the nose and the path.
@@ -452,7 +453,7 @@ Measured 2026-12-12 with the harness: the Kamri, full gas, the wheel ramped as a
 
 Not like the recordings: the Kamri gains speed far quicker than any of the recorded cars (100 to 160 km/h in 3 s on full gas; the street racer's car takes about 5 s for 76 to 100), so Street Racer loses little speed unless the foot comes off, and the hajwala game's car tops out near 115 km/h where ours runs on to 240. The modes change how the car slides, not its engine. Not checked: a person driving them, other cars, the phone's buttons, the lever in Hajwala Game beyond one run (95°, the same as the wheel), the tab's look on screen.
 
-### The kit mode (`ClipModes.kitHajwala`, "Kit Hajwala"; first on the CLIPS tab, Turbo on T)
+### The kit mode (`ClipModes.kitHajwala`, "Kit Hajwala"; fourth on the CLIPS tab, Turbo on T)
 
 The owner, 2026-12-12, after the four recordings' modes ("again are not great"): "please reffer to the latest screen recording ... footage from drifting in one of roblox's most popular hajwala games right now. please analyse it and see what they are using what base what tweaks what settings etc and try to replicate it exactly. remove all previous bias while building this one out." The recording is `ScreenRecording_12-12-2026 00-54-35_1.mov` (repo root, untracked; 45.5 s at 60 frames a second), read frame by frame: the dash's gear, km/h and rpm on every frame, the arrow buttons' pressed state, and the car's angle to its path.
 
@@ -505,6 +506,68 @@ The owner, 2026-12-12, after the four recordings' modes ("again are not great"):
 | Front-drive, 0.8 front and 0.6 rear | Slide A's angles within 15° on average, but 15 km/h lost in it (the recording loses none) |
 
 **Knobs** (`ClipModes.kitHajwala.over`, or live through `DriftLab`): `drivetrain.frontShare` (lower = the tail steps out more readily and stays out longer); `physical.counterSteerAmt` (higher = straightens harder hands-off and catches the return sooner; lower = slides hang longer); `physical.wheelMassKg` and `shellMassShare` (lower = turns quicker and further); `frontFriction` / `rearFriction` together (the launch and how much speed a slide costs); `turboKmh`.
+
+### The kit variations (`ClipModes.kitHold`, `kitGlide`, `kitSpin`; the first three on the CLIPS tab, Turbo on T)
+
+The owner, 2026-12-12, of the kit mode: "closer but still not great, stick with the a chasis but create some more unique non biased modes for this type of hajwala gameplay. make it as satisfying and rewarding as possible and do any forum research or anything you want make a couple perfect variations". Each one is the kit mode (its gearbox, all-wheel drive, Turbo, weight block and camera) with a few numbers over it.
+
+**What was wrong with the kit mode**, measured under fixed presses at 185 km/h (the tables below): a wheel held 1.6 s span the car round for good, a 0.45 s press wagged back the other way and had not settled 4 s later, and the slide was slow to start (6° half a second into a press). Two causes:
+- The kit's counter-steer only works with the hands off, and it reads the sideways share of the speed, which fades again past side-on. Nothing stops a held wheel, and nothing catches a car that has gone past side-on.
+- A sliding car's front tyres only steer it by pulling along the way they point; sideways they drag the same whichever way they are turned. So the turning is slow to start and slow to stop, and past side-on (the fronts rolling backwards) there is little of it.
+
+**What the three do.** The rack is given the slide's angle to steer by (`counterSteerAngleDeg`), where the slide is heading (`counterSteerLeadSeconds`) and how far a swing runs on before it can be stopped (`counterSteerStopDegPerSec2`).
+- **Kit Hold:** the wheel asks for the slide (`counterSteerHoldDeg 80`). Held, the car rides side-on; let go, it straightens; the other key swings it across. It cannot be spun. Lighter wheels (12 kg), a third more grip (0.55) and the engine up by the same third.
+- **Kit Glide:** the same rule on the kit's own car (0.41 tyres, its engine, 22 kg wheels), asked for 55°. Slower swings, and no speed lost in them.
+- **Kit Spin:** the wheel turns the car as in the kit and keeps turning it while held: 1.6 s of wheel is one full turn, 3 s is two. Hands off, the rack catches the car at the next straight from any angle. Hold's car.
+
+**The same presses in each** (Kamri, harness, keyboard's steer ramp, throttle held, from 185 km/h, 2026-12-12; angles are the slide's, speeds are start > lowest > 4 to 6 s later):
+
+| Press | Kit Hajwala | Kit Hold | Kit Glide | Kit Spin |
+|---|---|---|---|---|
+| Tap, 0.25 s | 12°, straight after 1.3 s | 30°, straight after 0.7 s | 13°, after 0.6 s | 22°, after 0.6 s |
+| Press, 0.45 s | 29°, then 18° the other way, still 15° out at 4 s | 56°, straight after 1.2 s | 28°, after 1.0 s | 56°, after 1.3 s |
+| Hold 1.6 s: slide at 0.5 / 0.75 / 1.0 / 1.5 s | 6° / 19° / 34° / 77° | 30° / 58° / 81° / 90° | 11° / 29° / 44° / 62° | 27° / 54° / 88° / 189° |
+| Hold 1.6 s: then | Goes round for good (448° at 5 s) | Peaks at 92°, straight 0.7 s after letting go | Peaks at 64°, straight 0.9 s after | One full turn, done at 2.4 s, and stays straight |
+| Hold 1.6 s: speed, km/h | 185 > 155 > 158 | 185 > 176 > 215 | 185 > 185 > 213 | 185 > 165 > 208 |
+| Hold 3 s | Goes round for good (422° at 6 s), 185 > 149 | Rides at 76 to 93° for 2 s, straight 0.8 s after; 185 > 162 > 199 | Rides at 51 to 63°, straight 0.7 s after; 185 > 180 > 208 | Two full turns, straight at 4 s (ran 43° past, came back); 185 > 157 > 199 |
+| Right 0.9 s, left 1.1 s, right 1.1 s | 82°, still 79° at the end of the left press, -39° two seconds after the last key | 83°, across to -60°, back to 77° (ran on to 101° after letting go), straight 1.0 s after; 185 > 182 > 215 | 53°, -50°, 28°, straight 0.9 s after; 185 > 185 > 221 | 146° and no swing back: straight 1.6 s after; 185 > 134 > 161 |
+| Hands off, 3 s | 0° | 0° | 0° | 0° |
+
+**At other speeds** (the same press and hold; Turbo lowered to 95 km/h for the first; the second is in third gear, where the engine pushes less):
+
+| | Kit Hold | Kit Glide | Kit Spin |
+|---|---|---|---|
+| 100 km/h, press 0.45 s | 67° | 44° | 77° |
+| 100 km/h, hold 1.6 s | 45° at 0.5 s, peaks at 89° | 27° at 0.5 s, peaks at 61° | One turn by 2.0 s |
+| 233 km/h (Glide 218), press 0.45 s | 32° | 13° | 27° |
+| 233 km/h (Glide 218), hold 1.6 s | 17° / 33° / 55° / 93° | 5° / 12° / 21° / 44°, peaks at 60° | One turn by 3.1 s |
+
+**Launch** (throttle only): Hold and Spin 0 to 100 km/h in 5.5 s and 141 km/h at 8 s; Glide 7.5 s and 107 (the kit mode's). All three within 0.2 m of their line at 8 s. In reverse gear the wheel is the driver's (the slide reads 180° there): Hold backed up to 130 km/h in 9 s within 0.2° of straight.
+
+**Where they fall short.**
+- **The car leaves its line.** In a slide the engine pushes the way the nose points, so the path turns that way: 5 s after the start of a 1.6 s hold the car is 40 to 47 m to the side in Hold and Glide (the carriageway is 32 m wide), and about 20 m after Spin's full turn. Sliding the other way brings it back; holding one side takes it off the road.
+- **Spin has no swing back past side-on.** The other key pressed with the car past 90° does little (the row above); the way out is on round.
+- **Third gear is lazier.** Above 208 km/h each mode turns in about half as fast (the table above).
+- **Not checked:** by hand (no person has driven them), on any car but the Kamri, on a phone (Turbo is the T key only), or by eye (no screenshots; the 12 kg wheels' ride was read as vertical speed, 0.06 m/s RMS against the kit mode's 0.02).
+
+**Tried on the way** (same harness, same day):
+
+| Tried | Result |
+|---|---|
+| The kit's counter-steer left on under a held wheel (`counterSteerHands 2`, `counterSteerAmt 1.3`) | Held the car near 80° for 1.5 s, then every return swung wider (34°, then 74°) |
+| The same by angle with a 0.4 s lead | Held 88 to 106° and did not spin, but took 1.5 to 2 s to come back straight |
+| 58% and 65% of the torque to the front | Catches came back from 65° and from 142°, but a 0.45 s press did nothing (2°) |
+| A centre differential lock | No difference (30° / 62° / 83° / 90° without, 35° / 64° / 84° / 90° with); taken out again |
+| A taller final drive with a 1.76 times engine, so the wheels spin to 400 km/h | A held wheel turned the car 17° |
+| 12 kg wheels alone, on the kit's car | 80° one second into a hold (kit's car 58°) |
+| 0.55 tyres and the engine up a third alone | 70° |
+| A 50° lock for 38° | 60°: no gain, so the lock stays 38° |
+| `counterSteerStopDegPerSec2` 300 for 450 (Hold) | The swing across was slower (-30° for -49°, 1.1 s after the other key) and stopped no cleaner |
+| The rack's rule from 10 km/h (the kit's own start) | 3.6° of turn in the first second of a launch; 13 m off line by 142 km/h. From 40 km/h: 0.1 m |
+
+**Forums.** The DevForum's kit threads name three levers for a drift tune and give no numbers: the wheels' own friction (their `CustomPhysicalProperties`), a weight block, and a little drive to the front wheels so a counter-steer has something to pull with. The last is what these modes lean on. The encyclopedia's account of tafheet is the car thrown left and right across a wide highway at speed (aksiyat), which is the press, other key, press row above.
+
+**Knobs** (each mode's block in `src/shared/ClipModes.luau`, or live through `DriftLab`): `counterSteerHoldDeg` (the angle a held wheel rides at); `counterSteerStopDegPerSec2` (higher = faster swings that run past more; lower = slower, cleaner); `frontFriction` / `rearFriction` with `drivetrain.powerScale` kept in step (more = snappier and a quicker launch, and the car leaves its line faster); `wheelMassKg` (lower = quicker to start and stop turning); `steerFracPerSec` (the rack's own speed); for Spin, `counterSteerAmt` over `counterSteerAngleDeg` (how early the hands-off catch is at full lock).
 
 ## tires.front / tires.rear
 Part 2 set the rear (1.06) above the front (1.05): a rear that out-grips the front pushes wide
