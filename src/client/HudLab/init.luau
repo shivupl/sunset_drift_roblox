@@ -86,6 +86,9 @@ export type Controls = {
 	-- SUNSET's controls only: the car's speed, for the HAND that stands in
 	-- NATL's place while the car is stopped.
 	setSpeed: ((kmh: number) -> ())?,
+	-- SUNSET's controls only: CLEAR UI is on, so only the basic controls
+	-- (the arrows, the pedals, the handbrake) stay.
+	setBasic: ((on: boolean) -> ())?,
 	destroy: () -> (),
 }
 
@@ -214,11 +217,28 @@ local function dropControls()
 	end
 end
 
+-- The phone's controls stay through CLEAR UI (the owner, 2026-12-11: "make
+-- basic controlls still usable while hud off (left right gas brake
+-- handbrake)"): they hide only under a menu or the garage, and with CLEAR
+-- UI on they are cut down to those five (Controls.setBasic).
+local function paintControls()
+	local g = ctlGui
+	if g then
+		g.Enabled = not covered
+	end
+	local c = controls
+	local setBasic = c and c.setBasic
+	if setBasic then
+		setBasic(ClearUi.on())
+	end
+end
+
 local function buildControls()
 	dropControls()
 	local g = newGui("HajwalaHudLabControls", 5)
 	ctlGui = g
 	controls = if version().id == "sunset" then SunsetControls.build(g, api) else LayoutD.build(g, api, finish())
+	paintControls()
 end
 
 -- SUNSET's cash is up whenever no screen covers the HUD's place: on foot
@@ -442,15 +462,17 @@ end
 
 -- A menu or the garage covers the screen: the HUD, its edge glow and the
 -- phone controls hide under it (the pedals showed through the menu's
--- middle), and come back as it goes. With CLEAR UI on they stay hidden.
+-- middle), and come back as it goes. With CLEAR UI on the HUD stays
+-- hidden; the phone's basic controls do not (paintControls).
 function HudLab.setCovered(on: boolean)
 	covered = on
 	local pg = player:FindFirstChildOfClass("PlayerGui")
-	for _, g in { hudGui, ctlGui, toastGui, pg and pg:FindFirstChild("HajwalaHudLabGlow") } do
+	for _, g in { hudGui, toastGui, pg and pg:FindFirstChild("HajwalaHudLabGlow") } do
 		if g and g:IsA("ScreenGui") then
 			g.Enabled = not on and not ClearUi.on()
 		end
 	end
+	paintControls()
 	paintTop()
 end
 

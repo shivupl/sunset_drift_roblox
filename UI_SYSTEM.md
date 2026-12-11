@@ -412,15 +412,19 @@ builds the screen again, coming in from its edges. The screen's layout
 `ClearUi`, the session's; the owner, 2026-10-13: "add a 'clear UI' option
 that literally removes every element from the UI except a small settings
 gear button"): on, the driving HUD with its coins, callouts and edge glow,
-the phone's controls, the top bar and a desktop's CARS button all go. What
+the top bar and a desktop's CARS button all go. What
 stays is one small round gear in the top bar's place (`TopBar`, on a phone
 or a desktop), which opens SETTINGS, where the switch turns it off. A
 screen you open yourself (the menu, the garage) still shows while it is
 up. Each gui's owner reads the switch as it shows (`ClearUi.on`) and
 repaints on `ClearUi.changed`; the speed lines stay, being the camera's
-effect, not UI. On a phone this hides the pedals too, so you cannot drive
-with it on: that is the literal ask, and the one-line knob is the controls'
-`Enabled` in `HudLab.setCovered`.
+effect, not UI. On a phone the basic controls stay so the car can still be
+driven (the owner, 2026-12-11: "make basic controlls still usable while hud
+off (left right gas brake handbrake)"): the two arrows, the pedals and the
+HAND over the brake. The NATL buttons and the standing HAND (`HandStill`)
+go. `HudLab.paintControls` keeps the controls' gui up unless a screen
+covers it and calls the controls' `setBasic` (SUNSET's; the classic
+controls have none and stay whole).
 
 The pieces they share (`Looks/Parts`): the column lines up under the
 coins, its right edge and just below their foot (`Parts.coinAnchor`: the
