@@ -10,7 +10,7 @@ local slideResult = remotes:WaitForChild("SlideResult") :: RemoteEvent
 local ConfigLoader = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ConfigLoader"))
 local ExitSpot = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ExitSpot"))
 local ArcadeFeels = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ArcadeFeels"))
-local Scoring = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Scoring"))
+local Capsize = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Capsize"))
 local VehicleController = require(script.VehicleController)
 local Input = require(script.Input)
 local DebugPanel = require(script.DebugPanel)
@@ -101,7 +101,16 @@ slideResult.OnClientEvent:Connect(function(points: number, cash: number)
 end)
 VehicleController.onState = function(state, dt)
 	local car = VehicleController.currentCar()
-	ScoreController.step(state, dt, if car then Scoring.tiltDeg(car:GetPivot()) else nil)
+	local chassis = car and car.PrimaryPart
+	local cfg = ConfigLoader.current()
+	local capsized = chassis ~= nil
+		and Capsize.lying(
+			chassis,
+			cfg.scoring.capsizeTiltDeg,
+			cfg.scoring.capsizeGroundM / cfg.units.metersPerStud,
+			Players.LocalPlayer.Character
+		)
+	ScoreController.step(state, dt, capsized)
 	Hud.update(state, ScoreController.state)
 	DebugPanel.update(state)
 	DashGauges.update(VehicleController.currentCar(), state)

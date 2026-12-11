@@ -20,6 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CarConfig = require(Shared.CarConfig)
 local Scoring = require(Shared.Scoring)
+local Capsize = require(Shared.Capsize)
 local ShopConfig = require(Shared.ShopConfig)
 local Economy = require(script.Parent.Economy)
 local Remotes = require(script.Parent.Remotes)
@@ -139,7 +140,7 @@ local function sample(session: Session, dt: number)
 		speedKmh = speedKmh,
 		driftAngleDeg = driftAngleDeg,
 		rollDeg = rollDeg,
-		tiltDeg = Scoring.tiltDeg(chassis.CFrame),
+		capsized = Capsize.lying(chassis, cfg.capsizeTiltDeg, cfg.capsizeGroundM / config.units.metersPerStud, session.player.Character),
 	}, dt)
 	if state.banked > 0 then
 		settle(session, state.banked)

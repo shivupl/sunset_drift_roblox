@@ -22,6 +22,7 @@ return function(t: T)
 		natlMinRollDeg = 15,
 		natlPointsPerSecond = 80,
 		capsizeTiltDeg = 75,
+		capsizeGroundM = 0.3,
 		cashPerPoint = 0.01,
 		maxPlausibleSpeedKmh = 320,
 		teleportToleranceM = 8,
@@ -97,23 +98,22 @@ return function(t: T)
 	end
 	t.near(both.points, 180, 1e-6, "sideways on two wheels pays drift plus natl")
 
-	-- A capsize ends the run: banked as it stands, nothing opens on its side
-	-- or its roof
-	t.near(Scoring.tiltDeg(CFrame.Angles(0, 1, 0)), 0, 1e-4, "upright is no tilt")
-	t.near(Scoring.tiltDeg(CFrame.Angles(0, 0, math.rad(90))), 90, 1e-4, "on its side is 90 of tilt")
-	t.near(Scoring.tiltDeg(CFrame.Angles(0, 0, math.rad(180))), 180, 1e-4, "on its roof is 180 of tilt")
+	-- A capsize ends the run: banked as it stands, nothing opens while the
+	-- car lies on its side or its roof; a flip through the air is not one
 	local tipped = Scoring.new()
 	ride(tipped, 100, 30, 1, 0.05)
-	Scoring.step(tipped, cfg, { speedKmh = 100, driftAngleDeg = 0, rollDeg = 80, tiltDeg = 80 }, 0.05)
-	t.eq(tipped.banked, 80, "tipping onto its side banks the run at once")
+	Scoring.step(tipped, cfg, { speedKmh = 100, driftAngleDeg = 0, rollDeg = 85, capsized = false }, 0.05)
+	t.ok(tipped.active, "tilted in the air the run goes on")
+	t.eq(tipped.banked, 0, "and nothing is banked")
+	local held = math.floor(tipped.points)
+	Scoring.step(tipped, cfg, { speedKmh = 100, driftAngleDeg = 0, rollDeg = 85, capsized = true }, 0.05)
+	t.eq(tipped.banked, held, "landing on its side banks the run at once")
 	t.eq(tipped.active, false, "and the run is over")
-	Scoring.step(tipped, cfg, { speedKmh = 100, driftAngleDeg = 45, rollDeg = 85, tiltDeg = 85 }, 0.05)
+	Scoring.step(tipped, cfg, { speedKmh = 100, driftAngleDeg = 45, rollDeg = 85, capsized = true }, 0.05)
 	t.eq(tipped.active, false, "nothing opens while it slides on its side")
-	Scoring.step(tipped, cfg, { speedKmh = 100, driftAngleDeg = 45, rollDeg = 0, tiltDeg = 180 }, 0.05)
+	Scoring.step(tipped, cfg, { speedKmh = 100, driftAngleDeg = 45, rollDeg = 0, capsized = true }, 0.05)
 	t.eq(tipped.active, false, "nor on its roof, where the roll reads level")
-	Scoring.step(tipped, cfg, { speedKmh = 100, driftAngleDeg = 0, rollDeg = 80 }, 0.05)
-	t.eq(tipped.active, false, "with no tilt given the roll decides")
-	Scoring.step(tipped, cfg, { speedKmh = 100, driftAngleDeg = 45, rollDeg = 0, tiltDeg = 2 }, 0.05)
+	Scoring.step(tipped, cfg, { speedKmh = 100, driftAngleDeg = 45, rollDeg = 0, capsized = false }, 0.05)
 	t.ok(tipped.active, "back on its wheels a new run opens")
 
 	local s = Scoring.new()

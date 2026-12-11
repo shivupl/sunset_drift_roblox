@@ -20,9 +20,12 @@
 --
 -- A capsize ends the run (the owner, 2026-12-11: "everytime the car capsizes
 -- or tips all the way onto its side the curent trick counter ends - that
--- counts as the end of a run"): past capsizeTiltDeg of tilt the run is
--- banked as it stands, and nothing opens or scores until the car is back
--- under it. Before, a car sliding along on its side kept paying as a natl.
+-- counts as the end of a run"; then: only "when the entire top of side hits
+-- and slides", not a flip through the air). The caller says so in the
+-- sample (capsized: Capsize.lying, tilted past capsizeTiltDeg with its box
+-- on the ground); the run is banked as it stands, and nothing opens or
+-- scores while it lies there. Before, a car sliding along on its side kept
+-- paying as a natl.
 --
 -- A 360 pays a bonus on top. It is measured on the drift angle, unwrapped:
 -- one full turn of the car relative to where it is going is one spin,
@@ -50,6 +53,7 @@ export type Config = {
 	natlMinRollDeg: number,
 	natlPointsPerSecond: number,
 	capsizeTiltDeg: number,
+	capsizeGroundM: number,
 	cashPerPoint: number,
 	maxPlausibleSpeedKmh: number,
 	teleportToleranceM: number,
@@ -63,10 +67,9 @@ export type Sample = {
 	speedKmh: number,
 	driftAngleDeg: number, -- + = velocity to the right of the heading
 	rollDeg: number, -- + = right side lower; 0 on four wheels
-	-- Degrees between the car's up and the world's (Scoring.tiltDeg): 0
-	-- upright, 90 on its side, 180 on its roof. nil: judged by the roll, which
-	-- reads a car on its roof as level.
-	tiltDeg: number?,
+	-- Lying on its side or its roof, on the ground (Capsize.lying, from
+	-- capsizeTiltDeg and capsizeGroundM). A car tilted in the air is not.
+	capsized: boolean?,
 }
 
 export type State = {
@@ -202,7 +205,7 @@ function Scoring.step(state: State, cfg: Config, sample: Sample, dt: number): St
 
 	-- On its side or its roof: the run is over, banked as it stands, and no
 	-- new one opens while it lies there.
-	if (sample.tiltDeg or math.abs(sample.rollDeg)) >= cfg.capsizeTiltDeg then
+	if sample.capsized then
 		if state.active then
 			bank(state, cfg)
 		end
@@ -288,12 +291,6 @@ function Scoring.step(state: State, cfg: Config, sample: Sample, dt: number): St
 	end
 
 	return state
-end
-
--- Degrees between a car's up and the world's: 0 upright, 90 on its side,
--- 180 on its roof (a sample's tiltDeg).
-function Scoring.tiltDeg(cf: CFrame): number
-	return math.deg(math.acos(math.clamp(cf.UpVector.Y, -1, 1)))
 end
 
 -- Speed, drift angle and roll from a chassis pose and its velocity. The

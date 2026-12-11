@@ -1741,12 +1741,16 @@ local config = {
 		-- A natl at 90 km/h is worth about what a 30-degree slide is.
 		natlMinRollDeg = 15,
 		natlPointsPerSecond = 80,
-		-- A car tilted this far from upright has capsized: the run ends there,
-		-- banked as it stands, and nothing scores until it is back under it
-		-- (the owner, 2026-12-11: a capsize "counts as the end of a run"). 75
-		-- is autoFlip.tiltDeg, where the car counts as on its side; a natl
-		-- rides far below it.
+		-- A capsize ends the run, banked as it stands, and nothing scores
+		-- while the car lies there (the owner, 2026-12-11: a capsize "counts
+		-- as the end of a run"). Capsized is both (shared Capsize): tilted
+		-- this far from upright (75 is autoFlip.tiltDeg, where the car counts
+		-- as on its side; a natl rides far below it)...
 		capsizeTiltDeg = 75,
+		-- ...and down on the ground: the lowest point of its box within this
+		-- of it. The owner, the same day: not when "it flips without touching
+		-- the ground", only "when the entire top of side hits and slides".
+		capsizeGroundM = 0.3,
 		-- 0.1 from 0.01 (monetization, 2026-11-05; the owner's guide: a strong
 		-- 2,650-point run banked 26, so a four-digit plate was 11 hours and a
 		-- single digit 278). Prices are worked back from this: TUNING.md.
