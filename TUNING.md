@@ -737,6 +737,29 @@ Where it still differs: after 2.5 s it keeps turning where the recording's car s
 **Knobs** (`KitTune.modes.match`; live with the server attribute `KitLab`): `tires.RTargetFriction` 0.105 (with `RMinFriction` at half): lower = the tail goes sooner and further, higher = it holds; `tires.FTargetFriction` 0.20: the front's bite, and the launch's ceiling; `tune.Horsepower` 140: lower stops the launch wheelspin but slows it (80: rolling, 5 to 8 km/h a second); `tune.FDMult` 0.5: the gearing; `tune.SteerDecay` (pack 320): lower = less steering at speed, a gentler tap (220 measured 15 / 36 degrees at 0.9 / 1.7 s on other tyres).
 
 **Not checked:** the tap in any store car (only the straight was driven); their sounds (two of the Sedan's sound ids fail to load: "not approved for the requester"); a keyboard player's view of their own gauges; a real phone; a person driving.
+
+#### Sedan Match (the Store Sedan's car set toward the third recording)
+
+The owner, 2026-12-12, after driving Kit Match ("not bad at all"): "i think that actually the refference is built on top of store sedan maybe", with a third recording of the other game: gas held from a standstill, steering only, one handbrake pull at 27 s. Read off its dash twice a second: first gear the whole way; the rpm at the limiter (8,100..9,000) from 26 km/h on; 26 to 135 km/h in 7.5 s, 14.6 km/h a second, a straight line; about 150..155 at the top; then 17 s of swinging side to side on the arrows alone between 95 and 155 km/h, the car past side-on (headlights to the camera) more than once and back each time.
+
+**Why that points at the Sedan.** The store cars differ in two things, and the recording shows both. It never shifts with the rpm at the limiter: that is shifting by road speed, which only the Sedan's tune does (the Pack's shifts by rpm and goes up a gear the moment its wheels spin; Kit Match had to be switched to "Speed"). And it gains speed at one steady rate with its wheels spinning: grip that does not change with wheelspin, which is a car with no grip plugin, and only the Sedan has none (its wheels sit at one Roblox friction, 0.32). The Sedan as published does the same thing at its own numbers: rpm near its limiter from 0.5 s, a steady 25 km/h a second, front-wheel drive. Not proof: the recording's limiter (9,000) and gearing are not the Sedan's stock ones, and the first recording's car (rpm rising with speed, a shift at 135 km/h) was either another car or less power.
+
+**What Sedan Match changes** (`KitTune.modes.sedanMatch`; nothing else on the car): `wheels` front 0.187 / rear 0.12 at weight 100 (the mode's new `wheels` field, laid on the wheels by server `KitCar.gripWheels` once the kit has built itself), `FDMult` 0.43, `Redline` 9000, `PeakRPM` 6000, `AutoUpThresh` 3000, `Horsepower` 400, `IdleRPM` 3000.
+
+| | Third recording | Sedan Match | Store Sedan as published |
+|---|---|---|---|
+| Gear with the gas held | 1 throughout | 1 throughout | 2 by 1.5 s, 6 by 5 s |
+| Rpm with the gas held | 8,100..9,000 from 26 km/h | 7,000..8,900 from 1 s | 5,600..6,700 |
+| Gain per second, 26 to 135 km/h | 14.6 km/h | about 12 (26 at 2.0 s, 136 at 11.0 s; 14 from 60 km/h up) | 25 |
+| Top in first gear, driving straight | about 155 (while swinging) | 170 | - |
+| 0.45 s tap at 125 km/h, gas held, no other input | - | to 174 / 177 degrees in 4.5 s, then back to 47 / 32 by 7.5 s and on straight; 125 down to 38 km/h | - |
+
+Tried on the way: 1,000 hp lifts the car off the road (the wheels' torque is taken against the body); 300 hp does not spin the fronts until 3.5 s; the stock 350 rpm idle on this gearing gives 2 km/h after a second; rear 0.145 and 0.13 only change lane from the tap (16 degrees), 0.12 slides; equal grip front and rear (0.187) turns 8 degrees. A one second counter-steer 0.65 s after the tap barely changed the swing (154 against 169 degrees at the peak, rear 0.12): at 140 km/h the kit leaves about 57% of its lock (`SteerDecay` 320, `MinSteer` 10) and spinning fronts steer little, where the recording's car answers the arrows all the way. That is the open difference.
+
+**Knobs:** `wheels.rear` (lower = the tail goes sooner; 0.13 and up needs a held arrow), `wheels.front` (launch rate, and how hard the fronts pull the car straight), `tune.MinSteer` / `SteerDecay` (more lock at speed, for swinging it back on the arrows), `tune.Horsepower`. Live: the server attribute `KitLab`, `{"wheels":{"rear":0.14},"tune":{"MinSteer":40}}`, then press the car's button again.
+
+**Not checked:** whether a person can swing it side to side as in the recording (fixed inputs only; no steering by feel); the handbrake; a real phone; the KIT row's seven buttons by touch (in code: all seven inside the emulator's 750 px, right edge 739.5).
+
 - `tires.RTargetFriction` (with `RMinFriction` at half): how loose the tail is. Up for a car that comes back, down for one that spins sooner.
 - `tires.FTargetFriction` (with `FMinFriction` at half): launch, and how hard the spinning fronts pull the nose.
 - `tune.Ratios`, `FinalDrive`: gearing. Lower final drive is longer gears.

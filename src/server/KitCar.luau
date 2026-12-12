@@ -313,21 +313,47 @@ local function fitBox(car: Model, pose: CFrame, ours: Model?, shape: Shape?)
 end
 
 -- Numbers to try without stopping Play: the player's attribute KitLab, JSON
--- like {"tune":{"MinSteer":30},"tires":{"RMaxFriction":1.5}}, laid over
+-- like {"tune":{"MinSteer":30},"tires":{"RMaxFriction":1.5},"wheels":{"rear":0.14}}, laid over
 -- KitTune for the next kit car built. "" is none.
-local function lab(player: Player): ({ [string]: any }, { [string]: any })
+local function lab(player: Player): ({ [string]: any }, { [string]: any }, { [string]: any })
 	local raw = player:GetAttribute(KitCar.LAB_ATTRIBUTE)
 	if type(raw) ~= "string" or raw == "" then
-		return {}, {}
+		return {}, {}, {}
 	end
 	local ok, parsed = pcall(HttpService.JSONDecode, HttpService, raw)
 	if not ok or type(parsed) ~= "table" then
 		warn(`[KitCar] {KitCar.LAB_ATTRIBUTE} is not JSON; ignored`)
-		return {}, {}
+		return {}, {}, {}
 	end
 	local tune = if type(parsed.tune) == "table" then parsed.tune else {}
 	local tires = if type(parsed.tires) == "table" then parsed.tires else {}
-	return tune, tires
+	local wheels = if type(parsed.wheels) == "table" then parsed.wheels else {}
+	return tune, tires, wheels
+end
+
+-- A car with no grip plugin (the store sedan) drives on its wheels' own
+-- Roblox friction, the same whether a wheel grips or spins. A mode's
+-- `wheels` sets it, front and rear, at a weight that makes the number
+-- literal; `"wheels":{"rear":0.14}` in KitLab is laid over it. After the
+-- kit has built itself, which is when its wheels have their last say.
+local function gripWheels(player: Player, car: Model, modeId: string)
+	local mode = KitTune.modes[modeId]
+	local grip = mode and mode.wheels
+	local wheels = car:FindFirstChild("Wheels")
+	if not grip or not wheels then
+		return
+	end
+	local _, _, labWheels = lab(player)
+	local front = if type(labWheels.front) == "number" then labWheels.front else grip.front
+	local rear = if type(labWheels.rear) == "number" then labWheels.rear else grip.rear
+	for _, w in wheels:GetChildren() do
+		if w:IsA("BasePart") then
+			local was = w.CustomPhysicalProperties or PhysicalProperties.new(w.Material)
+			local friction = if string.sub(w.Name, 1, 1) == "F" then front else rear
+			w.CustomPhysicalProperties =
+				PhysicalProperties.new(was.Density, friction, was.Elasticity, grip.weight, was.ElasticityWeight)
+		end
+	end
 end
 
 local function build(player: Player, modeId: string, pose: CFrame, ours: Model?): (Model?, string?)
@@ -454,6 +480,7 @@ local function switch(player: Player, modeId: string)
 	end
 	-- Our own exit stands the driver beside the door meanwhile.
 	task.wait(KitTune.seatWaitS)
+	gripWheels(player, car, modeId)
 	seat.Disabled = false
 	if asks[player] ~= ask then
 		return

@@ -35,6 +35,11 @@ return function(t: any)
 			t.ok(mode.tune.Config == nil or layouts[mode.tune.Config] == true, `kit car {id} names a drive layout the kit has, or keeps its own`)
 			t.ok(mode.kit ~= "", `kit car {id} names its model in ServerStorage`)
 			t.ok(not mode.fitWheelSize or type(mode.tune.FinalDrive) == "number", `kit car {id} resizes its wheels only with a final drive to scale`)
+			local wheels = mode.wheels
+			if wheels then
+				t.ok(mode.tiresAt == nil, `kit car {id} sets its wheels' own grip only where no grip plugin would write over it`)
+				t.ok(wheels.front > 0 and wheels.rear > 0 and wheels.weight > 0, `kit car {id}'s wheel grip is positive`)
+			end
 			t.ok(next(mode.tires) == nil or mode.tiresAt ~= nil, `kit car {id} says where its tyre numbers go`)
 			t.ok(mode.tune.Ratios == nil or type(mode.tune.Ratios) == "string", `kit car {id}: Ratios is the comma list the kit's patch reads`)
 			carried(t, `modes.{id}.tune`, mode.tune)

@@ -226,6 +226,10 @@ export type Mode = {
 	fitWheelSize: boolean,
 	-- The car ships phone buttons of its own (the LOOK chip's `own`).
 	ownButtons: boolean,
+	-- The wheels' own Roblox friction, front and rear, for a car with no
+	-- grip plugin (the store sedan): the same grip whether a wheel holds
+	-- or spins. `weight` 100 makes the number literal against the road's.
+	wheels: { front: number, rear: number, weight: number }?,
 }
 
 -- The cars on the switch. `name` is shown when it is switched to. The three
@@ -328,6 +332,52 @@ KitTune.modes = {
 		fitWheelSize = false,
 		ownButtons = true,
 	},
+	-- The store sedan's car set toward the owner's third recording
+	-- (2026-12-12, gas held from a standstill, steering only until one
+	-- handbrake pull at 27 s). The owner's hunch was that the other game is
+	-- built on this car rather than the pack's, and the recording agrees
+	-- on the two things that tell the store cars apart:
+	--   * the rpm sits at the limiter (8,100..9,000) from 26 km/h to 155
+	--     and the car never leaves first gear: shifting by road speed,
+	--     which only this store tune does (the pack's shifts by rpm and
+	--     goes up a gear the moment its wheels spin);
+	--   * it gains 14.6 km/h every second the whole way with its wheels
+	--     spinning: grip that does not change with wheelspin, which is a
+	--     car with no grip plugin. Only this one has none.
+	-- So: its fixed wheels at lower grip, taller gearing, a 9,000 limiter.
+	sedanMatch = {
+		name = "Sedan Match",
+		blurb = "the store sedan's car, tuned to your third recording",
+		kit = "Kit_StoreSedan",
+		tune = {
+			-- First gear to 173 km/h at 9,000 rpm on this car's 2.48 stud
+			-- wheel: the first recording's 52 rpm per km/h.
+			FDMult = 0.43,
+			-- The dash's limiter in the recording.
+			Redline = 9000,
+			PeakRPM = 6000,
+			-- Never out of first below the limiter, as in the recording:
+			-- the up-shift speed is the one at PeakRPM + this.
+			AutoUpThresh = 3000,
+			-- Enough to spin the fronts from the first half second and hold
+			-- them at the limiter. 1,000 lifted the car off the road; 300
+			-- did not spin them until 3.5 s.
+			Horsepower = 400,
+			-- The engine's curve gives next to nothing at the stock 350 rpm
+			-- idle on this gearing (2 km/h after a second).
+			IdleRPM = 3000,
+		},
+		tires = {},
+		-- Front 0.187: the stock 0.32 gains 25 km/h a second, the
+		-- recording 14.6. Rear: 0.145 and 0.13 only change lane from a
+		-- 0.45 s tap at 125 km/h (16 degrees); 0.12 swings to about 175
+		-- degrees and the car pulls itself straight under gas, twice the
+		-- same. The owner's knob for how easily the tail goes.
+		wheels = { front = 0.187, rear = 0.12, weight = 100 },
+		dropPlugins = { "LightAddon", "EpicLights_V3BETA2" },
+		fitWheelSize = false,
+		ownButtons = true,
+	},
 	-- Creator Store asset 16254272998, a hajwala tune with no car: on the
 	-- 6.81T kit's bare car.
 	tune = {
@@ -344,6 +394,6 @@ KitTune.modes = {
 	},
 } :: { [string]: Mode }
 
-KitTune.order = { "classic", "match", "pack", "sedan", "tune" }
+KitTune.order = { "classic", "match", "sedanMatch", "pack", "sedan", "tune" }
 
 return KitTune
