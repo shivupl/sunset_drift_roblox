@@ -453,7 +453,7 @@ Measured 2026-12-12 with the harness: the Kamri, full gas, the wheel ramped as a
 
 Not like the recordings: the Kamri gains speed far quicker than any of the recorded cars (100 to 160 km/h in 3 s on full gas; the street racer's car takes about 5 s for 76 to 100), so Street Racer loses little speed unless the foot comes off, and the hajwala game's car tops out near 115 km/h where ours runs on to 240. The modes change how the car slides, not its engine. Not checked: a person driving them, other cars, the phone's buttons, the lever in Hajwala Game beyond one run (95°, the same as the wheel), the tab's look on screen.
 
-### The kit mode (`ClipModes.kitHajwala`, "Kit Hajwala"; seventh on the CLIPS tab, Turbo on T)
+### The kit mode (`ClipModes.kitHajwala`, "Kit Hajwala"; tenth on the CLIPS tab, Turbo on T)
 
 The owner, 2026-12-12, after the four recordings' modes ("again are not great"): "please reffer to the latest screen recording ... footage from drifting in one of roblox's most popular hajwala games right now. please analyse it and see what they are using what base what tweaks what settings etc and try to replicate it exactly. remove all previous bias while building this one out." The recording is `ScreenRecording_12-12-2026 00-54-35_1.mov` (repo root, untracked; 45.5 s at 60 frames a second), read frame by frame: the dash's gear, km/h and rpm on every frame, the arrow buttons' pressed state, and the car's angle to its path.
 
@@ -507,7 +507,7 @@ The owner, 2026-12-12, after the four recordings' modes ("again are not great"):
 
 **Knobs** (`ClipModes.kitHajwala.over`, or live through `DriftLab`): `drivetrain.frontShare` (lower = the tail steps out more readily and stays out longer); `physical.counterSteerAmt` (higher = straightens harder hands-off and catches the return sooner; lower = slides hang longer); `physical.wheelMassKg` and `shellMassShare` (lower = turns quicker and further); `frontFriction` / `rearFriction` together (the launch and how much speed a slide costs); `turboKmh`.
 
-### The kit variations (`ClipModes.kitHold`, `kitGlide`, `kitSpin`; fourth to sixth on the CLIPS tab, Turbo on T)
+### The kit variations (`ClipModes.kitHold`, `kitGlide`, `kitSpin`; seventh to ninth on the CLIPS tab, Turbo on T)
 
 The owner, 2026-12-12, of the kit mode: "closer but still not great, stick with the a chasis but create some more unique non biased modes for this type of hajwala gameplay. make it as satisfying and rewarding as possible and do any forum research or anything you want make a couple perfect variations". Each one is the kit mode (its gearbox, all-wheel drive, Turbo, weight block and camera) with a few numbers over it.
 
@@ -569,7 +569,7 @@ The owner, 2026-12-12, of the kit mode: "closer but still not great, stick with 
 
 **Knobs** (each mode's block in `src/shared/ClipModes.luau`, or live through `DriftLab`): `counterSteerHoldDeg` (the angle a held wheel rides at); `counterSteerStopDegPerSec2` (higher = faster swings that run past more; lower = slower, cleaner); `frontFriction` / `rearFriction` with `drivetrain.powerScale` kept in step (more = snappier and a quicker launch, and the car leaves its line faster); `wheelMassKg` (lower = quicker to start and stop turning); `steerFracPerSec` (the rack's own speed); for Spin, `counterSteerAmt` over `counterSteerAngleDeg` (how early the hands-off catch is at full lock).
 
-### The tap modes (`ClipModes.kitTap`, `kitTapWhip`, `kitTapCalm`; the first three on the CLIPS tab, Turbo on T)
+### The tap modes (`ClipModes.kitTap`, `kitTapWhip`, `kitTapCalm`; fourth to sixth on the CLIPS tab, Turbo on T)
 
 The owner, 2026-12-12, of the kit variations: "u are showing too much bias and incluence from our other modes we made before with the rubber banding etc. i want you to create some new ones with no influence from our previous desisions. just based on the a chasis and the ScreenRecording_12-12-2026 00-54-35_1.mov video. look at not only the car but also how the left/right steering is being tapped to see how it actually works so you can do a better job replicating it."
 
@@ -627,6 +627,130 @@ Played on to the end, every one of them leaves the recording: Tap made three swi
 **Not matched:** the recording's car stays at 85° to 90° for 0.5 to 1.6 s under the opposite arrow and at 57° hands off, and ours pass through those angles without stopping; a 0.32 s arrow gives 22° there and 4° to 15° here; and none of the three survives a long arrow held after the car has come back.
 
 **Knobs** (each mode's block in `src/shared/ClipModes.luau`, or live through `DriftLab`): `drivetrain.frontShare` (the main one, in steps of 0.01: lower = breaks loose from a lighter tap and runs further round; higher = harder to break loose, comes back sooner); `physical.maxSteerDeg` with `steerAtSpeedDeg` (more = comes back across harder); `steerReturnFracPerSec` (higher = the hands-off counter-steer arrives sooner and the car settles; 6 is the kit's stock); `steerFracPerSec` (how much one tap is worth); for Tap Calm, `steerAtSpeedDeg` (the lock at 195 km/h: 9.5 is the stock kit, 38 is no fade); `rawArrows` (false = our ramped arrows on the same car).
+
+### The Tuner modes (`ClipModes.tuner`, `tunerWhip`, `tunerCatch`; the first three on the CLIPS tab)
+
+The owner, 2026-12-12, of the tap modes: "again same thing not what im looking for at all. ive uploaded another video from another game please have a look at it: ScreenRecording_12-12-2026 11-04-57_1.MP4 . its not exactly exactly what im looking for but hopefully all these settings gives you an idea and better direction".
+
+That recording is 45 s of another Roblox game's car tuning panel with the car parked (0 km/h throughout): no driving to compare against. The game was not identified. Every value on it:
+
+| Page | Values |
+|---|---|
+| Weight & balance | Ballast mass 584; Ballast front % 52; Car gravity (weight feel) 92 |
+| Engine | Peak torque 2.5; Launch rpm 2200; Redline 7500; Limiter 7700; Engine braking 0.18; Engine inertia 0.0021; Drivetrain efficiency 0.90 |
+| Gearbox | Final drive 4.40; Reverse 3.20; Shift time 0.18 s; Auto upshift 7100; Auto downshift 3300; Wheel inertia 0.012; Gears 3.40, 2.20, 1.60, 1.25, 1.00, 0.84 |
+| Tyres | Front grip 0.73; Rear grip 0.68; Peak slip angle 10.0°; Peak slip ratio 0.110; Grip falloff past peak 1.50; Load sensitivity 0.12; Rolling resistance 0.012 |
+| Suspension | Front spring 8.0 rad/s; Rear 7.6; Bump damping 0.61; Rebound x bump 1.40; Rising rate 0.90; Damper blow-off speed 12.0; Damping above blow-off 0.65; Front anti-roll 0.03; Rear 0.07 |
+| Brakes | Brake torque 100; Front bias 0.64; Handbrake torque 62; ABS (value not on screen) |
+| Steering & pedals | Steering lock 64°; Speed-sensitive steering 160; Steering speed 3.3 rad/s; Throttle rise 1.8 /s; Throttle fall 8.0 /s |
+| Drift assist | Drift assist 0.35; Countersteer gain 0.65; Yaw catch 0.12; Slide steer range 20°; Throttle lift 0.00; Throttle lift from 22° |
+| Aero & air | Aero drag 0.00012; Air rotation damping 0.40 |
+| Other specs | ArcadeMomentum 1; ArcadeMomentumAngle 45; ArcadeMomentumSpeed 80; ArcadePathRetention 0.2; BodyMaxRoll 14; BodyPitchGain 0.65; BodyRollDamping 70; BodyRollStiffness 600; DriveLayout FWD; IdleRPM 900; LinearAcceleration 12.5; LinearAccelerationFadeSpeed 220; RearTireShape 1.6; RestLength 2.65; SteerReverseSpeed 2.9; TractionControl 1 |
+
+What it shows is the kind of car: front-wheel drive on a tyre model, the front tyres gripping more than the rear, a big lock on a slow rack, a counter-steer assist, and a rule that keeps a sliding car's speed and line. So these modes are on the tyre drive (`VehicleSim`'s own tyres, suspension and gearbox, which run when `arcade.enabled` and `physical.enabled` are both off), front-wheel drive, with every rule the earlier modes added to it off: no throw controller (`steering.throwMinSpeedKmh 100000`), no gas hold, no flick, and the drift styles' `drift` section restated at CarConfig's defaults so a car's own style is not on underneath. The arrows reach the rack as pressed (`steering.rawArrows`).
+
+**How the panel was carried over**
+
+| Panel | In the mode | Whose |
+|---|---|---|
+| Steering lock 64°, speed 3.3 rad/s, reverse 2.9 | `maxSteerDeg 64`, 189°/s out, 166°/s back | Theirs. The lock is the argued-for exception to 38°: it is the panel's, it falls with speed, and the let-go wheels need it to trail in a deep slide |
+| Speed-sensitive steering 160 | `speedLockCurve`: lock × 160 / (160 + km/h), so 32° at 160 km/h | My reading of the unit |
+| Gears, final drive, reverse, shift time and points, limiter, idle, efficiency | The same numbers | Theirs |
+| Peak torque 2.5, inertias, engine braking | 314 N·m peak, wheel 1.5 kg·m², engine 0.26 kg·m², 56 N·m | My reading: per kg of car and per stud (their wheel inertia then comes out at 1.5 where ours is 1.4) |
+| LinearAcceleration 12.5 | `powerScale 2.0` | Not theirs: at 1.4 the car took 4.9 s to 100 km/h (the main drive: 3.3 s); at 2.0 it takes 3.5 |
+| Car gravity 92, Front grip 0.73, Rear grip 0.68 | Grips 1.917 and 1.786 with `tires.forceHeight 0.6`; gravity left alone | My reading: 92 studs/s² is 2.63 times our gravity, so their 0.73 is 1.9 g of cornering here. The tyres' forces are raised toward the centre of mass (less lean, and the slide rests; below) |
+| Peak slip angle 10°, peak slip ratio 0.11, load sensitivity 0.12, rolling resistance | The same | Theirs (rolling resistance × 2.63 with the gravity) |
+| Grip falloff past peak 1.5, RearTireShape 1.6 | The front keeps 88% of its grip at 30° of slip and 77% side-on; the rear 83% and 68% | My reading |
+| Drift assist 0.35, Countersteer gain 0.65 | `driftAssist 0.35` (an arrow held), `driftAssistHandsOff 0.65` (let go) | Theirs, on our assist |
+| Yaw catch 0.12 | `slideYawDamping 60` | Ours, tuned (below) |
+| Slide steer range 20° | The whole lock back for a correction by 20° of slide | My reading |
+| ArcadeMomentum 1, angle 45, speed 80 | `tires.slideMomentum`: 0.9 of the scrub given back, full by 45° and 80 km/h | My reading |
+| ArcadePathRetention 0.2 | `line.always`, `line.hold 0.9` | The idea is theirs, the number ours (below) |
+| Brake torque 100, front bias 0.64, handbrake 62 | 37,000 N, 0.64, 3,900 N·m | Theirs, converted |
+| Aero drag 0.00012 | `dragCoefficient` left at the car's own | At their figure (Cd 0.52 by my reading) with `powerScale 1.4`, 185 km/h took 14.1 s; at the car's own with 2.0, 9.3 to 10 s |
+
+**Not carried:** the suspension page (their rates are for their gravity; with ours left alone the car's own suspension stays), the throttle rise and fall ramps, the ballast (the Kamri is 57% front against their 52%), traction control, body roll and pitch.
+
+**What had to be added, each measured for** (Kamri, harness, 150 km/h, the gas down, raw presses):
+
+| Tried | What it did |
+|---|---|
+| The panel as read: rear 0.68 against front 0.73, at every speed | A 1 s arrow: 6°. The front axle is the limit on our tyres; the car will not slide from the arrows |
+| The rear loose at every speed (0.45 of the panel's scale) | Slides, but also round a junction: 86° at 60 km/h |
+| **`tires.rearSpeedGrip`**: the rear's grip full to 50 km/h, 0.735 of itself (0.50) from 110 km/h | 60° on a 1 s arrow at 150 km/h, 3° at 60 km/h |
+| `slideYawDamping 120` | Kills the slide; 60 kept (45 is Whip) |
+| Rear 0.55 with the hands-off assist at 0.23 | Runs away to 80° hands off |
+| No tail-first rule | A held arrow parks the car at 150°, running backwards, 150 down to 79 km/h in 5 s; let go there it sits at 180° |
+| The arrows swapped tail first | Hovered; a let-go car stuck at 110° with the drive fighting it |
+| **`steering.tailFirst`**, one angle (90°) | Let go side-on it stayed there 2 s, the rule going on and off |
+| ...with the pairs (held 100°/80°, let go 150°/130°) | A held arrow rides 97° to 116°; let go it is straight in 2.75 s |
+| ...with the let-go pair at the held one's angles | A car let go at 185 km/h hung at 105° |
+| The let-go wheels at the 0.65 share tail first | After arrow and handbrake the car ran backwards 12° off tail first, 150 down to 108 km/h and still there; trailing all the way tail first, it comes round (a 360) |
+| No line rule (`line.always` off) | A 1 s arrow and its recovery: 49 m off line in 4 s; a resting slide: 104 m in 5 s |
+| **`line.always`** with `hold 0.8`, `0.95` | The same press and recovery: 23 m and 22 m in 4 s; a resting slide at 0.8: 32 m in 5 s. 0.9 kept (the Tuner's resting slide: 34 to 41 m in 5 s) |
+| Gravity at the panel's 25.76 m/s² with the suspension scaled to it | The slides were within a few degrees of the next row's; dropped, because it would also change every jump and the natl's balance |
+| **`tires.forceHeight`** 0, 0.3, 0.6 (a 1 s arrow, one run each) | 4.9°, 3.6°, 2.2° of body roll; at 0 and 0.3 the slide straightened by itself, at 0.6 it rests. 0.6 kept |
+| Natl on the mode's 1.9 grip | Straight over onto its side from 90 km/h, on taps and on a held key |
+| **`tires.twoWheelGrip`** 0.55 (the car's own 1.05) | Still over, at 90 and 140 km/h |
+| ...0.38 (0.73 and 0.68, the panel's numbers) | A held key holds 34° to 36°; taps at 140 km/h hold 23° to 39° |
+
+**The three modes** (Kamri, harness, raw presses, the gas down, from 150 km/h unless said; every figure from two runs except where marked)
+
+| | Tuner | Tuner Whip | Tuner Catch |
+|---|---|---|---|
+| What differs | The base | Rear plateau 0.72; assist 0.25 held, 0.55 let go; `slideYawDamping 45` | Assist 1.0 let go |
+| 0.3 s tap | 20°, straight 1.25 s on | 55°, rests at 41° to 45° | 18°, straight 0.5 s on |
+| 0.5 s arrow | 45° to 50°, rests at 38° | 58°, rests at 45° (1) | 25°, straight (1) |
+| 1 s arrow | 60°, rests at 39° to 40° (143 km/h after 4.5 s) | 85°, rests at 47° | 53°, straight 0.75 s after |
+| ...then 0.15 s of the other arrow | Straight | Straight | (already straight) |
+| ...then 0.3 s of the other arrow | 67° the other way, rests at 38° | 86° the other way, rests at 38° (1) | 18° the other way, straight (1) |
+| Right 1 s, then left 1 s | 57°, then 86°, rests at 41° (1) | 93°, then 88°, rests at 47° (1) | 56°, then 76°, straight 1.25 s on (1) |
+| Arrow held 3 s | Rides 97° to 116°, 150 to 128 km/h; straight 2.75 s after | Peaks at 122° to 124°; sits at 45° after | Rides 97° to 118°; straight 1.75 to 2.75 s after |
+| Arrow 2 s with the handbrake 1 s | A 360; 150 down to 118 to 125 km/h and back | 315°, then rests sliding the other way | A 360 |
+| Arrow 0.5 s with the handbrake 0.4 s | 131°, straight 3.75 s after the lever (1) | 134°, rests at 43° to 48° | 132°, straight 1.75 s after the lever (1) |
+| 1 s arrow at 100 km/h | 19°, straight | 55°, straight | 20°, straight |
+| 1 s arrow at 185 km/h | 75°, rests at 48° | 107° to 115°, rests near 50° | 63°, straight |
+| 2 s arrow at 60 km/h | Turns, no slide (3°) | 3° | 3° |
+
+Tuner only: six 0.1 s taps turn it 5° (one run); lifting off the gas for 1 s in a resting slide deepens it to 90° to 110° and it comes back.
+
+| | Tuner (all three) | Main drive |
+|---|---|---|
+| 0 to 100 km/h | 3.5 to 4.0 s | 3.3 s |
+| 0 to 150 km/h | 6.7 to 7.1 s | |
+| 0 to 185 km/h | 9.3 to 10.0 s | 6.8 s |
+| Braking, 150 km/h to rest | 1.9 s, 39 m | 4.4 s, 94 m |
+| Braking, 100 km/h to rest | 1.3 s, 20 m | 2.9 s, 42 m |
+
+**Natl** (Tuner, one run each, 0.4 of the gas): a held key from 90 km/h lifts to 36° in 1 s and holds 34° to 36° (let go it sinks to 18° and stays up); four taps from 140 km/h hold 23° to 39°. Four taps from 90 km/h: the first lifts only 13° and the car comes down, the later ones bring it to 35° (the tyre drive on the car's own tyres: 35° from the first). Not tuned further.
+
+**Not checked:** any car but the Kamri (the modes force front-wheel drive on every car, with its own weight and suspension); reverse; top speed; real key presses and the phone's buttons (the harness sends the same raw values); the camera, sound and smoke in a resting slide.
+
+**Knobs** (the `TUNER` block in `src/shared/ClipModes.luau`, or live through `DriftLab`):
+- `tires.rearSpeedGrip` (the main one): the last number is how loose the rear is at speed (lower = slides sooner and further; 0.72 is Whip), the 50 and 110 are the speeds it starts and finishes at.
+- `steering.driftAssistHandsOff`: how much the let-go wheel follows the slide. 0.65 rests at about 40°; 1 straightens (Catch); 0.55 rests deeper.
+- `steering.driftAssist`: the same under a held arrow; lower = a held arrow swings further.
+- `steering.slideYawDamping`: lower = quicker, deeper swings.
+- `steering.tailFirstHeldFromDeg` / `HeldToDeg`: where a held arrow rides (100/80 gives 97° to 116°). `tailFirstFromDeg` / `ToDeg`: where a let-go car counts as tail first.
+- `line.hold`: how much of a slide's sideways drift is taken out (0 to 1).
+- `drivetrain.powerScale` (launch), `drivetrain.brakeForce` (lower = longer stops), `steering.maxSteerDeg`.
+- `tires.forceHeight`: lower = more body lean, and the slide straightens by itself instead of resting.
+- `tires.twoWheelGrip`: the grip on two wheels; higher = the natl tips over.
+
+**New settings** (`CarConfig`, each off at its default, so no other drive or mode changes):
+
+| Field | Default | What it does |
+|---|---|---|
+| `tires.rearSpeedGrip` | `{}` | A curve of km/h against a multiplier on the rear tyres' grip; empty is 1 |
+| `tires.forceHeight` | 0 | How far up from the road toward the centre of mass the tyres' forces act (0 to 1); off on two wheels |
+| `tires.twoWheelGrip` | 1 | A multiplier on every tyre's grip from the natl's lift to its landing |
+| `steering.driftAssistSlewDegPerSec` | 0 | How fast the assist's steer follows what it asks for (0: at once). 360 in the Tuner modes: a let-go wheel takes a moment to swing round |
+| `steering.tailFirst`, `tailFirstMinKmh` (20) | false | Past side-on in a forward gear: the let-go wheels stay turned the way the car is moving; truly tail first they trail the other way round and the drive is let go |
+| `steering.tailFirstFromDeg` / `ToDeg` | 150 / 130 | Where a let-go car starts and stops counting as tail first |
+| `steering.tailFirstHeldFromDeg` / `HeldToDeg` | 100 / 80 | The same with an arrow held: where the drive lets go and the car rides |
+| `steering.rawArrows` | false | On the tyre drive, the keys and the phone's arrow buttons reach the rack as pressed (no ramp of ours before the rack's own two speeds) |
+| `line.always` | false | The line rule in every slide, not only under the lever or the gas hold |
+
 
 ## tires.front / tires.rear
 Part 2 set the rear (1.06) above the front (1.05): a rear that out-grips the front pushes wide

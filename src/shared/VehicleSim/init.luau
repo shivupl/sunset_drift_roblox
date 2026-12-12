@@ -13,6 +13,7 @@
 local Shared = script.Parent
 local Types = require(Shared.Types)
 local Units = require(Shared.Units)
+local Curve = require(Shared.Curve)
 local CarConfig = require(Shared.CarConfig)
 local VehicleRig = require(Shared.VehicleRig)
 local Steering = require(script.Steering)
@@ -80,6 +81,8 @@ export type Sim = typeof(setmetatable(
 		throwTail: number,
 		flickSign: number, -- sign of the last strong steer input, 0 none
 		flickAge: number, -- seconds since that input
+		assistDeg: number, -- the drift assist's steer, degrees (steering.driftAssistSlewDegPerSec)
+		tailFirst: boolean, -- travelling tail first (steering.tailFirst)
 		flickTimer: number, -- seconds of rear grip cut left after a flick
 		lastFlatVel: Vector3, -- last step's horizontal velocity, for the path's turn rate
 		lastPosition: Vector3?, -- chassis position last step, studs, to spot a reset
@@ -193,6 +196,8 @@ function VehicleSim.new(model: Model, config: Config): Sim
 		throwTail = 0,
 		flickSign = 0,
 		flickAge = 0,
+		assistDeg = 0,
+		tailFirst = false,
 		flickTimer = 0,
 		lastFlatVel = Vector3.zero,
 		lastPosition = nil,
@@ -595,7 +600,43 @@ function VehicleSim.step(self: Sim, input: InputState, dt: number): VehicleState
 	local throwing = math.max(throwNow, self.throwTail)
 	self.flickTimer = math.max(0, self.flickTimer - dt)
 	local flickCut = if self.flickTimer > 0 then cfg.steering.flickRearGripMultiplier else 1
-	local lockFactor = Steering.lockFactor(cfg.steering, Units.mpsToKmh(speed), input.steer, assistAngleDeg, throwing)
+	-- Tail first (steering.tailFirst), in a forward gear. Past side-on the
+	-- assist's angle (read from the nearer end, so that reversing is not a
+	-- 180 degree slide) would steer the front wheels back toward straight
+	-- and leave them rolling backwards against the engine. With this on it
+	-- stays at the lock on the side the car is moving to, the wheels still
+	-- rolling forwards and the engine pulling the nose round, until the
+	-- car is truly tail first: there the line a let-go wheel trails along
+	-- is the other way round (150 degrees of slide is 30 the other side),
+	-- so the angle is taken that way, and the drive is let go below (step
+	-- 4) until the rear tyres have brought the car back. With an arrow held
+	-- that starts sooner (the Held pair): the drive lets go just past
+	-- side-on and the car rides there. Each starts past its From angle and
+	-- ends under its To: switching at one angle, a car sat on it with the
+	-- rule going on and off.
+	local trailAngleDeg = assistAngleDeg
+	local tailFirst = false
+	if cfg.steering.tailFirst and self.drivetrain.gear >= 1 and Units.mpsToKmh(speed) > cfg.steering.tailFirstMinKmh then
+		local st = cfg.steering
+		local held = math.abs(input.steer) >= st.driftAssistHandsOffBelow
+		local from = if held then st.tailFirstHeldFromDeg else st.tailFirstFromDeg
+		local to = if held then st.tailFirstHeldToDeg else st.tailFirstToDeg
+		tailFirst = math.abs(driftAngleDeg) > (if self.tailFirst then to else from)
+		if tailFirst then
+			trailAngleDeg = -assistAngleDeg
+			-- Let go, the wheels trail all the way: at the hands-off share
+			-- (0.65) they kept 4 degrees of bite, enough to hold the car
+			-- running backwards 12 degrees off tail first after an
+			-- arrow-and-handbrake spin, 150 down to 108 km/h and still there.
+			if handsOff then
+				assistGain = math.max(assistGain, 1)
+			end
+		elseif vLongBody < 0 then
+			trailAngleDeg = if assistAngleDeg < 0 then -90 else 90
+		end
+	end
+	self.tailFirst = tailFirst
+	local lockFactor = Steering.lockFactor(cfg.steering, Units.mpsToKmh(speed), input.steer, trailAngleDeg, throwing)
 	-- On two wheels the lock is scaled, and scaled again for a turn away
 	-- from the low side, which is the one that flips the car.
 	local steerScale = 1
@@ -613,8 +654,19 @@ function VehicleSim.step(self: Sim, input: InputState, dt: number): VehicleState
 	-- counter-steer is to the right: add a fraction of it. The assist is
 	-- clamped to the full lock, not the tapered one, for the same reason the
 	-- taper lifts for a correction.
+	-- The assist's steer follows what it asks for at
+	-- driftAssistSlewDegPerSec (0: at once): a wheel let go takes a moment
+	-- to swing round to the way the car is moving, and through a spin it
+	-- goes over from one lock to the other.
+	local assistWant = assistGain * trailAngleDeg
+	local assistSlew = cfg.steering.driftAssistSlewDegPerSec
+	if assistSlew > 0 then
+		self.assistDeg += math.clamp(assistWant - self.assistDeg, -assistSlew * dt, assistSlew * dt)
+	else
+		self.assistDeg = assistWant
+	end
 	local effectiveSteerDeg = math.clamp(
-		self.steerDeg + assistGain * assistAngleDeg,
+		self.steerDeg + self.assistDeg,
 		-cfg.steering.maxSteerDeg,
 		cfg.steering.maxSteerDeg
 	)
@@ -695,6 +747,8 @@ function VehicleSim.step(self: Sim, input: InputState, dt: number): VehicleState
 		self.handbrakeLevel = math.max(0, self.handbrakeLevel - dt / math.max(cfg.handbrake.releaseSeconds, 1e-3))
 	end
 	local hbLevel = self.handbrakeLevel
+	-- The rear tyres' grip against speed (tires.rearSpeedGrip; empty: 1).
+	local rearSpeedGrip = if #cfg.tires.rearSpeedGrip > 0 then Curve.lookup(cfg.tires.rearSpeedGrip, Units.mpsToKmh(speed)) else 1
 
 	-- 4. Drivetrain from the driven wheels' speed and last step's spin
 	-- state. With the slip model the engine turns with their own spin.
@@ -737,7 +791,9 @@ function VehicleSim.step(self: Sim, input: InputState, dt: number): VehicleState
 	-- off the line, pointing straight. Never in a slide, under the lever or
 	-- on two wheels (tractionAllowed), so no drift number moves.
 	local launchGrip = Drivetrain.launchGrip(cfg.drivetrain, Units.mpsToKmh(speed), tractionAllowed)
-	local throttle = input.throttle
+	-- Tail first the drive is let go: driven wheels pointing back up the
+	-- road pull the nose the wrong way (steering.tailFirst).
+	local throttle = if tailFirst then 0 else input.throttle
 	if not arcadeOn and slipModel and tractionAllowed and self.drivetrain.gear >= 1 and Units.mpsToKmh(speed) < cfg.drivetrain.tractionControlBelowKmh then
 		local sc = slipCfg :: Wheel.SlipConfig
 		local staticLoad = mass * g / 4
@@ -803,6 +859,11 @@ function VehicleSim.step(self: Sim, input: InputState, dt: number): VehicleState
 		local t = math.clamp((math.abs(rollNow) - cfg.twoWheel.rimGripStartDeg) / 10, 0, 1)
 		rimGrip = 1 + cfg.twoWheel.rimGripBoost * t
 	end
+	-- tires.twoWheelGrip: the tyres' grip from the lift to the landing,
+	-- where tires.forceHeight is off (the two go together).
+	if twoWheelActive or self.twoWheel.mode ~= "idle" then
+		rimGrip *= cfg.tires.twoWheelGrip
+	end
 
 	-- 5. Tire forces at the contact patches, suspension forces at the hardpoints.
 	-- Along the way, how hard the tyres' lateral forces drag against the
@@ -845,7 +906,7 @@ function VehicleSim.step(self: Sim, input: InputState, dt: number): VehicleState
 			+ brakeDir * (brakeN + drive.engineBrakePerRearWheel * share) * brakeFade
 		local gripMult = rimGrip
 		if not w.front then
-			gripMult *= flickCut * dc.rearGrip
+			gripMult *= flickCut * dc.rearGrip * rearSpeedGrip
 			if hbLevel > 0 then
 				-- Handbrake cuts rear grip and drags the rear wheels; it must not stop the car.
 				gripMult *= 1 + (cfg.handbrake.rearGripMultiplier - 1) * hbLevel
@@ -880,7 +941,7 @@ function VehicleSim.step(self: Sim, input: InputState, dt: number): VehicleState
 					wheelGrip *= sc.flickRearGripMultiplier
 				end
 				-- A lift or power throw lightens the rear like a flick (DriftControl).
-				wheelGrip *= dc.rearGrip
+				wheelGrip *= dc.rearGrip * rearSpeedGrip
 				if hbLevel > 0 then
 					wheelGrip *= 1 + (sc.handbrakeGripCut - 1) * hbLevel
 				end
@@ -905,7 +966,15 @@ function VehicleSim.step(self: Sim, input: InputState, dt: number): VehicleState
 		-- Tire force acts at ground level: lateral force x CoM height is the
 		-- roll moment that loads the outside springs in a slide.
 		local tireForce = c.heading * out.fx + c.right * out.fy
-		applyAt(tireForce, c.contactM)
+		-- tires.forceHeight: the tyre's force acts this share of the way up
+		-- from the road to the centre of mass, so that much less of it
+		-- leans the body. Not on two wheels, whose balance is in where the
+		-- patch forces act.
+		local forcePoint = c.contactM
+		if cfg.tires.forceHeight > 0 and not twoWheelActive and self.twoWheel.mode == "idle" then
+			forcePoint += up * ((comM - c.contactM):Dot(up) * cfg.tires.forceHeight)
+		end
+		applyAt(tireForce, forcePoint)
 		scrubAlong += math.min(0, (c.right * out.fy):Dot(vHat))
 		tireAlong += tireForce:Dot(vHat)
 		-- Spring force acts along body up at the hardpoint.
@@ -984,7 +1053,7 @@ function VehicleSim.step(self: Sim, input: InputState, dt: number): VehicleState
 	-- a 360 or a lift runs straight on too: a lever 360's path held at 0
 	-- degrees all the way round and then turned 7 to 15 in the wobble after
 	-- the lever was let go (Play, 2026-10-05).
-	if not arcadeOn and speed > 1 and not twoWheelActive and throwing > 0 then
+	if not arcadeOn and speed > 1 and not twoWheelActive and (throwing > 0 or cfg.line.always) then
 		local flat = Vector3.new(vel.X, 0, vel.Z)
 		if flat.Magnitude > 1 then
 			local side = flat.Unit:Cross(Vector3.yAxis) -- right of the velocity

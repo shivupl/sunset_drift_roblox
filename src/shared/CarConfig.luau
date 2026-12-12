@@ -124,6 +124,39 @@ local config = {
 			longitudinalGrip = 1.9,
 		},
 		speedFadeMps = 1.0, -- lateral force fades to zero below this speed
+		-- The rear tyres' grip against speed, as { km/h, share of grip }
+		-- points; empty is 1 at every speed. For the Tuner modes (ClipModes;
+		-- the owner, 2026-12-12, of another game's tuning panel: "hopefully
+		-- all these settings gives you an idea and better direction"): a
+		-- front-drive car whose rear grips enough to hold a slide back at
+		-- 150 km/h went side-on round a junction at 60 (a 2 s arrow: 86
+		-- degrees with the rear at 0.45 against the front's 0.73), and one
+		-- that gripped in town would not slide on the highway at all (6
+		-- degrees). A saloon's tail does get light with speed (the body
+		-- lifts it); this is that, as a curve.
+		rearSpeedGrip = {} :: { { number } },
+		-- How far up from the road toward the centre of mass the tyres'
+		-- forces act, 0 to 1 (0: at the road, as they always did). For the
+		-- Tuner modes, whose tyres grip at 1.9: the panel they are read from
+		-- runs its car at 2.6 times our gravity ("Car gravity 92"), so its
+		-- 0.73 grip is 1.9 g of cornering here. Raising the forces takes
+		-- that share of the body's lean out and of the weight moved across
+		-- each axle. Measured there, a 1 s arrow at 150 km/h, one run each:
+		-- 4.9 degrees of roll at 0, 3.6 at 0.3, 2.2 at 0.6; and at 0.6 the
+		-- slide rests after the arrow where at 0 and 0.3 it straightened by
+		-- itself. (Raising gravity itself was the first try: it drove the
+		-- same within a few degrees, but would also have shortened every
+		-- jump and upset the two-wheel balance.)
+		forceHeight = 0,
+		-- The tyres' grip times this from the natl's lift to its landing,
+		-- where forceHeight is off. For the Tuner modes: on their 1.9 of
+		-- grip the base never slides, and a car lifted at 90 km/h went
+		-- straight over onto its side (four taps or a held key, both; the
+		-- tyre drive on the car's own 1.05 held 30 to 35 degrees). At 0.55
+		-- there (the car's own 1.05) it still went over, at 90 and at 140
+		-- km/h; at 0.38 (0.73 and 0.68, the panel's numbers as read) a held
+		-- key holds 34 to 36 degrees and taps at 140 km/h hold 23 to 39.
+		twoWheelGrip = 1,
 		-- Slide momentum (Tire.scrubRelief): while the car is sideways, this
 		-- fraction of the drag the tyres' lateral forces put against the
 		-- velocity is handed back at the centre of mass. The force that bends
@@ -465,6 +498,50 @@ local config = {
 		-- (the controller holds the rate there). Raise it for a car that
 		-- settles faster after a slide, lower it for one that swings further.
 		slideYawDamping = 130,
+		-- For the Tuner modes (ClipModes), which leave every rule above this
+		-- off and steer on the tyres alone:
+		-- The assist's steer follows what it asks for at this many degrees a
+		-- second (0: at once, as it always was). The hands-off assist is a
+		-- wheel let go, trailing round to the way the car is moving, and
+		-- that takes a moment.
+		driftAssistSlewDegPerSec = 0,
+		-- Tail first, in a forward gear. Past side-on two things held the
+		-- car there: the assist (which reads the slide's angle from the
+		-- nearer end, so that reversing is not a 180 degree slide) steered
+		-- the front wheels back toward straight, and they were left rolling
+		-- backwards against the engine. A held arrow parked the car at 150
+		-- degrees, running backwards, 150 down to 79 km/h in 5 s; let go at
+		-- 150 degrees it sat at 180. On, above tailFirstMinKmh:
+		--   * past side-on the assist stays at the lock on the side the car
+		--     is moving to, so the wheels still roll forwards and the engine
+		--     pulls the nose round;
+		--   * past tailFirstFromDeg the car is truly tail first: the
+		--     assist's angle is taken the other way round (the line a
+		--     let-go wheel trails along: 150 degrees of slide is 30 the
+		--     other side) and the engine's drive is let go, until the rear
+		--     tyres have brought it back under tailFirstToDeg;
+		--   * with an arrow held that starts at tailFirstHeldFromDeg and
+		--     ends under tailFirstHeldToDeg: the drive lets go just past
+		--     side-on and the car rides there for as long as the arrow is
+		--     held (90 to 117 degrees, 150 to 112 km/h in 6.5 s).
+		-- Each is a pair because on one angle the car sat on it, the rule
+		-- going on and off: let go side-on it stayed there 2 s. And with
+		-- the let-go pair at the held one's angles a car let go at 185
+		-- km/h hung at 105 degrees: from there to 154 the front wheels
+		-- cannot turn far enough to trail, and scrubbed.
+		tailFirst = false,
+		tailFirstMinKmh = 20,
+		tailFirstFromDeg = 150,
+		tailFirstToDeg = 130,
+		tailFirstHeldFromDeg = 100,
+		tailFirstHeldToDeg = 80,
+		-- The arrows as pressed (the keys and the phone's arrow buttons, with
+		-- no ramp of their own: Input.rawArrows), the rack's
+		-- steerSpeedDegPerSec being the only ramp, as in the game the panel
+		-- is from ("Steering speed 3.3 rad/s"). Only on the tyre drive (the
+		-- arcade and the physical drives off); the physical drive has its
+		-- own (physical.rawArrows).
+		rawArrows = false,
 	},
 
 	handbrake = {
@@ -648,6 +725,13 @@ local config = {
 		leverHold = 0,
 		leverMinKmh = 60,
 		leverFullKmh = 90,
+		-- The line in every slide, not only a held one (the lever in, or the
+		-- gas hold). For the Tuner modes (ClipModes), which have no gas
+		-- hold: without it a 1 s arrow at 150 km/h carried the car 50 m off
+		-- its line in 4 s, and a slide left to rest 104 m in 5 s; the panel
+		-- they are read from has the same thing ("ArcadeMomentum",
+		-- "ArcadePathRetention").
+		always = false,
 	},
 
 	twoWheel = {
