@@ -48,8 +48,7 @@ end
 -- for it is on, and ramp as ever otherwise.
 local function takeArrows(cfg: ConfigLoader.Config)
 	local pc = cfg.physical
-	Input.rawArrows = (pc.enabled and pc.rawArrows and pc.steerFracPerSec > 0)
-		or (not pc.enabled and not cfg.arcade.enabled and cfg.steering.rawArrows)
+	Input.rawArrows = pc.enabled and pc.rawArrows and pc.steerFracPerSec > 0
 end
 
 -- Re-park upright at the nearest point on the road, zero velocity. The

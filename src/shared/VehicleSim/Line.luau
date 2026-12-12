@@ -50,7 +50,6 @@ export type Config = {
 	leverHold: number, -- the hold while the lever is in, from straight up
 	leverMinKmh: number, -- the lever's hold fades in from this speed...
 	leverFullKmh: number, -- ...to full here
-	always: boolean?, -- in every slide, not only a held one (the caller's gate)
 }
 
 export type Input = {

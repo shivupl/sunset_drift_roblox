@@ -3,27 +3,10 @@
 -- the camera's chase profiles have, with the type CarConfig gives them (a
 -- typo would merge in silently and do nothing), and runs on one drive: the
 -- arcade one, or for the kit mode the physical one (with the gearbox and
--- the body's drag it needs), or for the Tuner modes the tyre one (arcade
--- off, with every drift-style rule restated so the car's own style is not
--- on under it).
+-- the body's drag it needs).
 local Shared = script.Parent.Parent
 local CarConfig = require(Shared.CarConfig)
 local ClipModes = require(Shared.ClipModes)
-
--- A tyre-drive mode's sections: every key, however deep, is one CarConfig
--- has, with its type. A list (a curve, the gear ratios) is checked as a
--- whole.
-local function fitsConfig(t: any, id: string, path: string, base: any, v: any)
-	if type(v) == "table" and type(base) == "table" and #v == 0 and next(v) ~= nil then
-		for k, inner in v do
-			fitsConfig(t, id, `{path}.{k}`, base[k], inner)
-		end
-	else
-		t.ok(type(base) == type(v), `mode {id}: {path} exists and is a {type(v)}`)
-	end
-end
-
-local TYRE_SECTIONS = { "arcade", "body", "tires", "drivetrain", "steering", "handbrake", "drift", "line", "camera" }
 
 return function(t: any)
 	t.ok(#ClipModes.order > 0, "there is at least one mode")
@@ -37,15 +20,8 @@ return function(t: any)
 		end
 		t.ok(mode.name ~= "" and mode.blurb ~= "", `mode {id} has a name and a line`)
 		local onPhysical = mode.over.physical ~= nil
-		local onTyres = not onPhysical and mode.over.arcade ~= nil and mode.over.arcade.enabled == false
 		for section, values in mode.over do
-			if onTyres then
-				t.ok(table.find(TYRE_SECTIONS, section) ~= nil, `mode {id} only changes the tyre drive's sections (found {section})`)
-				if section ~= "camera" then
-					fitsConfig(t, id, section, (CarConfig :: any)[section], values)
-					continue
-				end
-			elseif onPhysical then
+			if onPhysical then
 				t.ok(
 					section == "physical" or section == "drivetrain" or section == "body" or section == "camera",
 					`mode {id} only changes physical, drivetrain, body and camera (found {section})`
@@ -78,32 +54,7 @@ return function(t: any)
 				end
 			end
 		end
-		if onTyres then
-			-- The tyre drive runs when the other two are off; a car's drift
-			-- style sets rules in drift and line, so a mode restates both
-			-- whole, and switches the throw controller off.
-			for k in CarConfig.drift :: any do
-				t.ok(mode.over.drift ~= nil and mode.over.drift[k] ~= nil, `mode {id} restates drift.{k}`)
-			end
-			for k in CarConfig.line :: any do
-				t.ok(mode.over.line ~= nil and mode.over.line[k] ~= nil, `mode {id} restates line.{k}`)
-			end
-			local steering = mode.over.steering
-			t.ok(steering ~= nil and steering.throwMinSpeedKmh >= 1000, `mode {id} has the throw controller off`)
-			t.ok(steering ~= nil and steering.rawArrows == true, `mode {id} takes the arrows as pressed`)
-			local ratios = mode.over.drivetrain and mode.over.drivetrain.gearRatios
-			if ratios then
-				for i = 2, #ratios do
-					t.ok(ratios[i] < ratios[i - 1], `mode {id}: gear {i} is taller than gear {i - 1}`)
-				end
-			end
-			local curve = mode.over.tires and mode.over.tires.rearSpeedGrip
-			if curve then
-				for i = 2, #curve do
-					t.ok(curve[i][1] > curve[i - 1][1], `mode {id}: rearSpeedGrip point {i} is at a higher speed`)
-				end
-			end
-		elseif onPhysical then
+		if onPhysical then
 			t.ok(mode.over.physical.enabled == true, `mode {id} runs on the physical drive`)
 			t.ok(mode.over.arcade == nil, `mode {id} leaves the arcade drive alone`)
 			local ratios = mode.over.drivetrain and mode.over.drivetrain.gearRatios
