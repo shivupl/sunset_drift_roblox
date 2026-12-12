@@ -870,6 +870,34 @@ The same slide on 1.6 Loose (right 0.47 s at 205 km/h), camera yaw against the c
 
 It is scripted, so the player cannot drag or zoom it (theirs can; clip 3 is zoomed further out). Back in our own car the camera is CameraRig's again (checked: Scriptable, field of view 66). `KitTune.camera = nil` gives Roblox's back. Not checked: on a phone; in the city's turns; how it reads in hands.
 
+#### The tap clip (`ScreenRecording_12-13-2026 02-00-35`), and the rear at 0.32 (2026-12-13)
+
+The owner's fourth phone clip of the other game's 1.6 car: gas held, short arrow taps of different lengths. Presses read from the buttons' brightness, checked against the frames (a lane line passing under a button also brightens it; those were dropped).
+
+| Clip, press | Speed, gear | Their car |
+|---|---|---|
+| Right 0.10, 0.08, 0.08; left 0.10, 0.07, 0.07 | 72 to 124, first | nothing to see |
+| Left 0.15; right 0.20; left 0.17 | 133, 158, 178 | a twitch |
+| Left 0.20 | 194, second | about 8 degrees, straight inside 1 s, speed still rising |
+| Right 0.37 | 214, shifts to third as it is pressed (rpm 6,800 to 5,300) | about 30 to 35 degrees from 1.0 to 2.0 s, straight at about 2.8 s, 214 to about 229 km/h at 2.5 s |
+| (clip 2) left 0.40 | 140, second | about 25 degrees at 0.8 s, straight at 1.6 s |
+| (clip 2) right 0.47 | 205, second on the limiter | 45 at 1.0 s, 60 to 70 from 1.4 s, held; 193 km/h at 2.5 s |
+
+What the two long presses say together: the same car hangs at 60 to 70 degrees in second, on the limiter with the fronts spinning, and swings 30 and pulls itself straight in third, where the fronts are not spinning (5,500 rpm is road speed). Ours does the same thing for the same reason, so the model is right; the car was a little tight in both. The first replay missed only because ours shifts at 218 and was still in second at 214 (58 degrees, lost 16 km/h); pressed at 222 in third it gave the clip's shape.
+
+1.6 Loose, the same presses, by rear grip (`RMaxFriction`), nothing else changed:
+
+| Press | Clip | 0.35 (was) | 0.28 | 0.32 (saved) |
+|---|---|---|---|---|
+| Right 0.47 at 205, second: slide at 1.0 / 1.5 / 2.0 / 2.5 s | 45 / 60-70 / 60-70 / 60-70 | about 28 / 43 / 50 / 51 | 52 / 82 / 80 / 65 | 33 / 53 / 66 / 68 |
+| the same: km/h at 2.5 s | 193 | 194 | 179 | 189 |
+| Right 0.37 in third (222): peak, straight at, km/h at 2.5 s | 30-35, 2.8 s, gains about 15 | 23, 2.5 s, 229 | 44, 3.0 s, 218 (loses) | 29, 2.9 s, 225 |
+| Left 0.20 at 194 | about 8 | 3 | 5 | 4 |
+| Left 0.40 at 140 | about 25 | 5 | 8 | 7 |
+| Taps of 0.07 to 0.10 s, 72 to 124 km/h | nothing | 0 to 1 | | |
+
+Still off, written down and not chased: the 0.40 s tap at 140 (7 degrees against about 25). Tried one at a time on that tap alone: our counter-steer off, 10; steering twice as fast (`SteerSpeed` 0.12), 13; a 47 degree lock (`SteerRatio` 10), 12. Fast steering with the rear at 0.35 was then run on everything: the 0.20 s tap at 194 went to 18 degrees (clip about 8), so it was dropped. Wheelspin is not the difference: our rpm through second follows the clip's (6,268 at 140 against 6,262; 6,775 at 150 against 6,553 at 151). The slide in second also builds about 0.3 s later than the clip's.
+
 #### Vibration off, and 1.6 Loose's tyres tried on the 1.7 kit (2026-12-13)
 
 The newer kits buzz the device on tyre slip (the tyre plugin's `Haptics`, "Controller" as shipped, which fires on any input type). `KitTune.tiresCommon = { Haptics = "Off" }` is laid on every kit car's tyre settings, the two stock cars too. Read back in Play on 1.7 Loose: `Haptics = Off`. Not felt on a phone.

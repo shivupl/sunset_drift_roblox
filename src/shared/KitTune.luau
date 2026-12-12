@@ -710,7 +710,13 @@ do
 	-- at 11. 0.35: 22 degrees at 0.8 s, 50 at 2 s, back by itself at 3.6 s,
 	-- 205 to 194 km/h in 2.5 s (the clip: 207 to 193). TUNING.md
 	-- "1.6 Loose".
-	tires.RMaxFriction = 0.35
+	-- 0.35 until 2026-12-13, then set between two measured values against
+	-- two clips (TUNING.md "1.6 Loose", the tap clip). Right 0.47 s at 205
+	-- in second: 0.35 gave 51 degrees, 0.28 gave 83, the clip holds 60 to
+	-- 70; 0.32 gives 68. Right 0.37 s in third at 214 to 222: 0.35 gave 23,
+	-- 0.28 gave 44 and lost speed, the clip shows about 30 to 35 and gains
+	-- speed; 0.32 gives 29 and gains.
+	tires.RMaxFriction = 0.32
 	loose.tires = tires
 	-- The 1.7 kit's counter-steer as it ships: full lock at a full sideways
 	-- slide (its CSAmt 100), above 10 km/h, arrows under a tenth. 100
