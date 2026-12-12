@@ -717,6 +717,13 @@ do
 	KitTune.modes.loose16 = loose
 end
 
+-- Laid on every car's tyre settings before its own, a stock car's too (it
+-- is not a drive number). The newer kits buzz the device whenever a
+-- tyre slips (their tyre plugin's `Haptics`, "Controller" as shipped), and
+-- these cars' fronts slip nearly all the time. The owner, 2026-12-13:
+-- "turn the vibrations off".
+KitTune.tiresCommon = { Haptics = "Off" } :: { [string]: any }
+
 -- The camera in every kit car (client `KitCamera`); nil gives Roblox's own
 -- back. Read off the owner's phone clip 1 at 6 s (67 km/h, straight): the
 -- horizon sits 186 px above the middle of a 462 px tall frame, which at

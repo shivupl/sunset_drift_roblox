@@ -870,6 +870,21 @@ The same slide on 1.6 Loose (right 0.47 s at 205 km/h), camera yaw against the c
 
 It is scripted, so the player cannot drag or zoom it (theirs can; clip 3 is zoomed further out). Back in our own car the camera is CameraRig's again (checked: Scriptable, field of view 66). `KitTune.camera = nil` gives Roblox's back. Not checked: on a phone; in the city's turns; how it reads in hands.
 
+#### Vibration off, and 1.6 Loose's tyres tried on the 1.7 kit (2026-12-13)
+
+The newer kits buzz the device on tyre slip (the tyre plugin's `Haptics`, "Controller" as shipped, which fires on any input type). `KitTune.tiresCommon = { Haptics = "Off" }` is laid on every kit car's tyre settings, the two stock cars too. Read back in Play on 1.7 Loose: `Haptics = Off`. Not felt on a phone.
+
+The owner asked what would change if 1.6 Loose's settings moved to the 1.7 kit. Run, not saved: 1.7 Loose with `KitLab` tyres front 0.9, rear 0.35, temperature pinned at 70 (the 1.7 kit's own counter-steer, no `KitCounterSteer`). Right 0.47 s at 205 km/h, and left 0.4 s at 140:
+
+| | To 205 km/h | Gear at 205 | Slide at 1.0 / 2.0 / 2.5 s | After | 205 → at 2.5 s | Tap at 140 |
+|---|---|---|---|---|---|---|
+| Clip 2 (their 1.6) | | 2 | 45 / 60-70 / 60-70 | held | 193 | about 25 |
+| 1.6 Loose | about 16 s | 2 | about 28 / 50 / 51 | back at 3.6 s | 194 | 5 |
+| 1.7 Loose as saved (front 1.28, rear 1.0) | 16.6 s | 3 | 4 / 0 / 0 (peak 6) | straight | 215, still gaining | |
+| 1.7 kit with 1.6 Loose's tyres | 19.9 s | 3 | 22 / 48 / 61 | keeps turning: 83 at 3.5 s, 96 at 5 s, 160 km/h | 196 | 7 |
+
+So on the 1.7 kit the same tyres slide as deep as the clip by 2.5 s but the car does not come back: it goes on round. It is 3 s slower to 205 km/h (front grip 0.9 against the 1.28 its straight line was matched with) and is in third there, where the 1.6 car is in second on the limiter. The small tap is as weak on both.
+
 #### 1.7 Loose (1.7 Step with the steering fade off and a looser rear)
 
 `KitTune.modes.loose17`, third on the car buttons, built from `step17` in code so the two cannot drift apart. The owner, 2026-12-13, of the other game against ours: "there back seems loose and fluid and flexible". The kit's counter-steer (`CSEnabled`, `CSAmt = 100`) is left as shipped; the owner's clip 2 shows the same thing happening (front wheels turned against the slide, no arrow pressed).

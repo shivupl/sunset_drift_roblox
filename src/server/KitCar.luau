@@ -392,6 +392,11 @@ local function build(player: Player, modeId: string, pose: CFrame, ours: Model?)
 	-- `bare` is the same car physically (body, wheels, box) with a tune
 	-- laid on it: the stock car with numbers changed one at a time.
 	local bare = stock or mode.bare == true
+	-- Not a drive number, so the stock cars get it too (KitTune.tiresCommon:
+	-- the tyre-slip buzz off).
+	if tireTune then
+		lay(tireTune, KitTune.tiresCommon)
+	end
 	if not stock then
 		for _, name in mode.dropPlugins do
 			local plugin = plugins and plugins:FindFirstChild(name)
