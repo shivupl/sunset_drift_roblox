@@ -24,6 +24,7 @@ local DriftStyle = require(script.Parent.DriftStyle)
 local TopBar = require(script.Parent.TopBar)
 local TouchControls = require(script.Parent.TouchControls)
 local KitTouch = require(script.Parent.KitTouch)
+local KitCounterSteer = require(script.Parent.KitCounterSteer)
 local UITheme = require(Shared:WaitForChild("UITheme"))
 
 local KitCar = {}
@@ -227,6 +228,9 @@ local function watch(character: Model)
 			end
 			if KitTune.firstGearOnEntry then
 				task.spawn(firstGear, car, hum)
+			end
+			if mode and mode.counterSteer then
+				task.spawn(KitCounterSteer.run, car, hum, interfaceOf, mode.counterSteer)
 			end
 			-- On a phone: our buttons for the kit's keys (the old kit has
 			-- none), and Roblox's thumbstick out from under them.

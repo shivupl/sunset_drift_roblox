@@ -803,6 +803,24 @@ Looked into after (2026-12-13, nothing changed in the car), why the slide does n
 
 Not checked: any of it in hands or on a real phone; braking; coasting (the clips never lift); body roll and bounce (the harness logged under 2 degrees of roll; the clips were not measured for it); the camera.
 
+#### 1.6 Loose (1.6 Step with counter-steer of ours, the steering fade off and a looser rear)
+
+`KitTune.modes.loose16`, second on the car buttons, built from `step16` in code. The owner's photo of the other game's controls panel (2026-12-13) reads "A-Chassis 1.6" and lists `ToggleCS` on U beside `Toggle TCS` on T and ABS on Y: their 1.6 has a counter-steer, which the official 1.6.6 kit in this place does not (no such key, no such code). Its dash shows a turbo boost gauge, a tach red from about 7, "MT" and a "DRIFT" word by the gear; the owner hears a turbo at idle on the 1.6 cars and not on the 1.7 ones.
+
+Ours is client `KitCounterSteer` (a mode's `counterSteer` field): with the arrows released (the kit's `SteerT` under 0.1) and over 10 km/h it adds the car's slide angle times `gain` to what the kit set on each front wheel's steering gyro, moving at most `rateDegS` a second, inside the kit's own lock. It writes before physics; the kit writes after.
+
+Right 0.47 s at 205 km/h, gas held:
+
+| Car | Front wheels | Slide | Speed |
+|---|---|---|---|
+| Fade off, rear 0.5, no counter-steer | within 2 degrees of straight | 58 degrees at 2.8 s, straight at 4.8 s | 205 to 159 |
+| 1.6 Loose (the same with `counterSteer` gain 1, 240 degrees a second) | 25 into the turn at 0.4 s, 7 against it at 0.8 s, straight at 1.2 s | 7 degrees at 0.8 s, straight at 1.2 s | never drops: 206 to 250 at 5.2 s |
+| Clip 2 | into the turn to 0.5 s; against the slide from about 1.0 s on (crops every 0.2 s) | 25 at 0.6 s, 45 at 1.0 s, 60 to 70 from 1.4 s, held | 207 to 193 in 2.5 s |
+
+So the counter-steer works and is too good: it ends the slide at 7 degrees. In the clip the wheels are already against the slide at 45 degrees and the car still goes on to 60 to 70, so their front wheels do not bite the way ours do. Ours are not spinning at 205 km/h (front 196 rad/s, rear 188: third gear, no surplus); theirs read as spinning into third (6,200 rpm at 219 km/h where a gripping wheel would show about 5,100). Not changed: the next step is the engine's surplus at speed (the turbo), not the counter-steer or the rear.
+
+Not checked: the 0.4 s tap at 140; in hands; a phone.
+
 #### 1.7 Loose (1.7 Step with the steering fade off and a looser rear)
 
 `KitTune.modes.loose17`, third on the car buttons, built from `step17` in code so the two cannot drift apart. The owner, 2026-12-13, of the other game against ours: "there back seems loose and fluid and flexible". The kit's counter-steer (`CSEnabled`, `CSAmt = 100`) is left as shipped; the owner's clip 2 shows the same thing happening (front wheels turned against the slide, no arrow pressed).

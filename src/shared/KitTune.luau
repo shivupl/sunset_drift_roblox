@@ -242,6 +242,12 @@ export type Mode = {
 	-- The stock car physically (its own body, wheels and collisions, no
 	-- box of ours, our look drawn over) with `tune` and `tires` laid on it.
 	bare: boolean?,
+	-- Counter-steer of ours for a kit that has none (client
+	-- `KitCounterSteer`): with the arrows released the front wheels turn by
+	-- the car's slide angle times `gain`, at most `rateDegS` degrees a
+	-- second, above `minKmh`; an arrow share of `steerThresh` hands the
+	-- wheels back to the driver.
+	counterSteer: { gain: number, minKmh: number, rateDegS: number, steerThresh: number }?,
 }
 
 -- The cars on the switch. `name` is shown when it is switched to. The three
@@ -681,6 +687,31 @@ do
 	KitTune.modes.loose17 = loose
 end
 
-KitTune.order = { "step16", "step17", "loose17", "stock17", "stock16", "ac17", "classic", "match", "sedanMatch", "pack", "sedan", "tune" }
+-- 1.6 Loose: 1.6 Step with the turning pieces, kept beside it. The 1.6 kit
+-- has no counter-steer; the owner's clip shows one (see KitCounterSteer).
+do
+	local step = KitTune.modes.step16
+	local loose = table.clone(step)
+	loose.name = "1.6 Loose"
+	loose.blurb = "1.6 Step with counter-steer, the steering fade off and a looser rear"
+	local tune = table.clone(step.tune)
+	-- kit: 300 km/h for both. As 1.7 Loose: a tap does nothing with them.
+	tune.SteerDecay = 2000
+	tune.SteerSpeedDecay = 2000
+	loose.tune = tune
+	local tires = table.clone(step.tires)
+	-- kit: 1.7. 0.5 without counter-steer: a 58 degree slide that comes
+	-- back at 4.8 s and costs 46 km/h. With it: TUNING.md "1.6 Loose".
+	tires.RMaxFriction = 0.5
+	loose.tires = tires
+	-- gain 1: the clip's wheels point along the travel. 10 km/h and 0.1 are
+	-- the 1.7 kit's own thresholds for the same feature. 240 a second: the
+	-- kit's lock (31 degrees) in an eighth of a second, quick enough to be
+	-- there when a 0.4 s tap ends.
+	loose.counterSteer = { gain = 1, minKmh = 10, rateDegS = 240, steerThresh = 0.1 }
+	KitTune.modes.loose16 = loose
+end
+
+KitTune.order = { "step16", "loose16", "step17", "loose17", "stock17", "stock16", "ac17", "classic", "match", "sedanMatch", "pack", "sedan", "tune" }
 
 return KitTune
