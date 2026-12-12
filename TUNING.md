@@ -738,6 +738,25 @@ Where it still differs: after 2.5 s it keeps turning where the recording's car s
 
 **Not checked:** the tap in any store car (only the straight was driven); their sounds (two of the Sedan's sound ids fail to load: "not approved for the requester"); a keyboard player's view of their own gauges; a real phone; a person driving.
 
+#### 1.7 Step (1.7 Stock with the straight-line numbers, one at a time)
+
+The owner (2026-12-12): "go step by step. just how it drives not the turning. just driving straight on road sand etc. tune everything that you know for sure right now". `KitTune.modes.step17` is 1.7 Stock physically (a mode's `bare = true`: its own body, wheels, suspension, collisions; no box of ours) with five numbers laid on it. Each was changed alone, through `KitLab`, and kept only where a number read off the owner's recordings said so. Steering, suspension, rear tyres, weight, engine and gears are the kit's. Traction control is switched off on entry (the recordings sit on the limiter from 3 km/h) and the phone lever latches.
+
+| Step | Changed (kit's value) | The recording says | Before | After |
+|---|---|---|---|---|
+| 1 | `Config` "FWD" ("AWD") | front wheels spin on the limiter while the car gains speed slowly | 42 / 77 / 103 km/h at 1 / 2 / 3 s, no wheelspin | fronts at 7,400 rpm from 2 s; 19 / 37 / 55 km/h |
+| 2 | `FinalDrive` 1.585 (3.621) | first gear to 135 km/h at 7,050 rpm (first recording) | shift to 2nd at 57 km/h | shift at 127 to 130 km/h |
+| 3 | tyres `FMaxFriction` 1.28 (1.7) | 14.6 km/h a second on the limiter (third recording) | 20 (at 1.25: 14.2) | 14.7 |
+| 4 | `EBrakeForce` 120 (500) | gas off loses 3.5 km/h a second (first recording) | 7.4 (at 0: 2.3) | 3.4 from 127 km/h; 4.7 from 152 |
+| 5 | `PBrakeForce` 320 (1000) | lever lit, gas held: 26 / 54 / 86 / 99 km/h at 5 / 10 / 15 / 17.5 s (fourth recording) | 0 km/h for 22 s (at 370: 18 / 39 / 61) | 25 / 53 / 81 / 95 |
+
+From the saved numbers in a fresh session, gas held, lever off: 13, 28, 43, 58, 73, 87, 102, 116, 127, 139, 152 km/h at 1 to 11 s, 7,400 rpm from 2 s, shift at 127 km/h. Lever lit: 25 / 53 / 81 / 98 km/h at 5 / 10 / 15 / 18 s at 7,300 to 7,400 rpm, the rear wheels turning.
+
+- **Sand, not tuned (nothing to go on):** on our sand the kit's own rule (tyres `SandForce` 20, `DirtBumps` 100) holds this car at 11 km/h with the fronts spinning, and a car leaving the road at 123 km/h stops within 2 s. The other game's sand has not been recorded.
+- **The recording's 108 to 116 km/h plateau** with the lever lit is not matched (this car is at 123 km/h after 29 s and still gaining); the owner was weaving through it, so it is not a straight-line number.
+- **The kit car is built 2.7 degrees to the right of the car it is built ahead of** (found while measuring; not fixed).
+- **Not checked:** in hands; a real phone; braking distance; top speed in the higher gears; anything with the arrows.
+
 #### 1.7 Stock and 1.6 Stock (the official kits exactly as they ship)
 
 The owner on AC 1.7 (2026-12-12): "not great at all... it looks like on this the back wheels are just completely stationary... way less physics", and "maybe if you first just used a car that has this chassis in it and worked on it through that first". AC 1.7 was the kit with its wheels moved and resized to the Kamri's, a box of ours on it and its tyres pinned to fixed grip. These two are the kits with none of that: a mode's `stock = true` lays nothing on the tune or tyres, leaves the wheels, the collision groups and the body alone, and adds no box. The official kits ship with no body to see (six invisible markers, a seat on four wheels), so the client still draws our car's look over them, as copies that weigh nothing and touch nothing. The driver is put in first gear on entry (the kit starts in neutral: 12 s of gas at 7,259 rpm and 0 km/h) and traction control is left on. On a phone they get our buttons: the kit's own have gas, brake and arrows but no handbrake and no gears.

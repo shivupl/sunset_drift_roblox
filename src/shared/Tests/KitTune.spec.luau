@@ -22,7 +22,8 @@ end
 
 return function(t: any)
 	t.ok(#KitTune.order > 0, "there is at least one kit car")
-	t.eq(KitTune.order[1], "stock17", "the first press is the kit the other game is built on, as it ships")
+	t.eq(KitTune.order[1], "step17", "the first press is the stock kit with the measured straight-line numbers")
+	t.ok(KitTune.modes.step17.bare == true and KitTune.modes.step17.kit == KitTune.modes.stock17.kit, "the step car is the stock car physically")
 	t.ok(KitTune.modes.stock17.stock == true and next(KitTune.modes.stock17.tune) == nil and next(KitTune.modes.stock17.tires) == nil, "a stock car carries no numbers of ours")
 	local layouts = { FWD = true, RWD = true, AWD = true }
 	local listed: { [string]: boolean } = {}

@@ -389,6 +389,9 @@ local function build(player: Player, modeId: string, pose: CFrame, ours: Model?)
 	-- through that first"). Only placed, and anchored for the kit to
 	-- build itself as it does anywhere.
 	local stock = mode.stock == true
+	-- `bare` is the same car physically (body, wheels, box) with a tune
+	-- laid on it: the stock car with numbers changed one at a time.
+	local bare = stock or mode.bare == true
 	if not stock then
 		for _, name in mode.dropPlugins do
 			local plugin = plugins and plugins:FindFirstChild(name)
@@ -407,12 +410,12 @@ local function build(player: Player, modeId: string, pose: CFrame, ours: Model?)
 	for _, d in car:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.Anchored = true
-			if not stock then
+			if not bare then
 				d.CollisionGroup = GROUP_RUN
 			end
 		end
 	end
-	local shape = if ours and not stock then shapeOf(ours) else nil
+	local shape = if ours and not bare then shapeOf(ours) else nil
 	if shape then
 		-- A mode's gearing is set on the kit's own wheel: on a wheel of
 		-- another size the final drive goes with it, so the dash reads
@@ -425,7 +428,7 @@ local function build(player: Player, modeId: string, pose: CFrame, ours: Model?)
 		fitWheels(car, shape, mode.fitWheelSize)
 	end
 	car:PivotTo(pose * kitFrame(car):ToObjectSpace(car:GetPivot()))
-	if not stock then
+	if not bare then
 		fitBox(car, pose, ours, shape)
 	else
 		-- The official kits ship with no body to see (six invisible

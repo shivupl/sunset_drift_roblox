@@ -239,6 +239,9 @@ export type Mode = {
 	-- phone buttons and dash. Nothing in `tune`, `tires` or KitTune.common
 	-- is laid on it, and nothing of ours is drawn over it.
 	stock: boolean?,
+	-- The stock car physically (its own body, wheels and collisions, no
+	-- box of ours, our look drawn over) with `tune` and `tires` laid on it.
+	bare: boolean?,
 }
 
 -- The cars on the switch. `name` is shown when it is switched to. The three
@@ -460,6 +463,53 @@ KitTune.modes = {
 		ownButtons = true,
 		stock = true,
 	},
+	-- The owner, 2026-12-12, with the two stock cars in hand: "go step by
+	-- step. just how it drives not the turning. just driving straight on
+	-- road sand etc. tune everything that you know for sure right now".
+	-- This is 1.7 Stock (same body, wheels, suspension, steering and rear
+	-- tyres) with five numbers changed, each one alone and measured against
+	-- a number read off the owner's recordings (TUNING.md "1.7 Step" has
+	-- every run). Traction control is switched off on entry as for the
+	-- other cars: the recordings sit on the limiter from 3 km/h.
+	step17 = {
+		name = "1.7 Step",
+		blurb = "1.7 Stock with the straight-line numbers from your recordings",
+		kit = "Kit_AC172",
+		tune = {
+			-- kit: "AWD". The recordings' cars spin their front wheels on
+			-- the limiter while the car gains speed slowly. Alone: fronts
+			-- at the limiter from 2 s, 18 km/h a second.
+			Config = "FWD",
+			-- kit: 3.621 (first gear ends at 57 km/h). First recording:
+			-- first gear runs to 135 km/h at 7,050 rpm. Measured: the
+			-- shift at 127 to 130 km/h, on the kit's own shift rule.
+			FinalDrive = 1.585,
+			-- kit: 500 (gas off at 130 km/h lost 7.4 km/h a second; at 0
+			-- it lost 2.3). First recording: 3.5. Measured: 3.4.
+			EBrakeForce = 120,
+			-- kit: 1000, which holds the car still against the engine
+			-- (22 s of gas, 0 km/h). Fourth recording, lever lit the whole
+			-- run: 26 / 54 / 86 / 99 km/h at 5 / 10 / 15 / 17.5 s. At 370:
+			-- 18 / 39 / 61. At 320: 25 / 53 / 81 / 95. The rear wheels
+			-- keep turning (89 rad/s at 98 km/h); the rear tyres are the
+			-- kit's.
+			PBrakeForce = 320,
+		},
+		tires = {
+			-- kit: 1.7 (20 km/h a second with the fronts spinning). Third
+			-- recording: 14.6 km/h a second from 26 to 135 km/h. At 1.25:
+			-- 14.2. At 1.28: 14.7. The kit's wear and heat stay on.
+			FMaxFriction = 1.28,
+		},
+		tiresAt = { "Tires", "Tune" },
+		dropPlugins = {},
+		fitWheelSize = false,
+		ownButtons = false,
+		-- The fourth recording's lever is lit from the first frame to the
+		-- last with both thumbs busy: it latches.
+		leverLatch = true,
+		bare = true,
+	},
 	ac17 = {
 		name = "AC 1.7",
 		blurb = "the official 1.7.2 kit, set to your latest recording",
@@ -538,6 +588,6 @@ KitTune.modes = {
 -- AC16_TUNE). The server builds only cars in `order`, so to test it put
 -- it there.
 KitTune.parked = { "ac16" }
-KitTune.order = { "stock17", "stock16", "ac17", "classic", "match", "sedanMatch", "pack", "sedan", "tune" }
+KitTune.order = { "step17", "stock17", "stock16", "ac17", "classic", "match", "sedanMatch", "pack", "sedan", "tune" }
 
 return KitTune
