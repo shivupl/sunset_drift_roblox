@@ -43,6 +43,14 @@ local function setJumpEnabled(enabled: boolean)
 	end
 end
 
+-- The kit drive's arrows (CarConfig.physical.rawArrows): the keys and the
+-- phone's arrow buttons reach the rack as pressed while a mode that asks
+-- for it is on, and ramp as ever otherwise.
+local function takeArrows(cfg: ConfigLoader.Config)
+	local pc = cfg.physical
+	Input.rawArrows = pc.enabled and pc.rawArrows and pc.steerFracPerSec > 0
+end
+
 -- Re-park upright at the nearest point on the road, zero velocity. The
 -- client owns the assembly while driving, so it can move it directly.
 local function resetCar(model: Model)
@@ -117,11 +125,13 @@ function VehicleController.start(model: Model, remotes: Folder)
 	local s = VehicleSim.new(model, DriftStyle.configFor(carId))
 	-- (The camera frames a slide the way the drive's feel says.)
 	CameraRig.setCamera(DriftStyle.configFor(carId).camera)
+	takeArrows(DriftStyle.configFor(carId))
 	DriftStyle.changed = function()
 		if sim == s then
 			local cfg = DriftStyle.configFor(carId)
 			s:setConfig(cfg)
 			CameraRig.setCamera(cfg.camera)
+			takeArrows(cfg)
 		end
 	end
 	local rig = VehicleRig.handles(model)
@@ -201,6 +211,7 @@ function VehicleController.setConfig(_config: ConfigLoader.Config)
 		local cfg = DriftStyle.configFor(carId)
 		sim:setConfig(cfg)
 		CameraRig.setCamera(cfg.camera)
+		takeArrows(cfg)
 	end
 end
 
@@ -234,6 +245,7 @@ function VehicleController.stop()
 		sim:destroy() -- the physical drive's wheels are this client's
 	end
 	sim = nil
+	Input.rawArrows = false
 	car = nil
 	carId = nil
 	VehicleController.lastState = nil

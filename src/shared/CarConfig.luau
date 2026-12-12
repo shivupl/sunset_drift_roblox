@@ -1411,6 +1411,18 @@ local config = {
 		steerReturnFracPerSec = 6,
 		steerSpeedFadeKmh = 260,
 		steerSpeedMin = 0.6,
+		-- The kit's arrows (the Kit Tap modes; the owner, 2026-12-12: "look
+		-- at not only the car but also how the left/right steering is being
+		-- tapped to see how it actually works"). In the kit a pressed arrow
+		-- is the whole ask at once and a released one is none: the rack
+		-- above is the only ramp. Ours ramp the ask first (input
+		-- keyboardSteerRampPerSec 4 a second, the phone's buttons 4.5), so
+		-- one of the recording's 0.1 s taps reached the rack as 0.4 of an
+		-- arrow. On, the keys and the phone's arrows reach the rack as
+		-- pressed (Input.rawArrows; a stick is unchanged). Only with
+		-- steerFracPerSec on: our own rack has no ramp of its own to tap
+		-- against.
+		rawArrows = false,
 		-- The kit's counter-steer (its CSEnabled, on in the stock tune; part
 		-- of the kit rack, so only with steerFracPerSec on): with the hands
 		-- off the wheel (under counterSteerHands of it) and the car over

@@ -453,7 +453,7 @@ Measured 2026-12-12 with the harness: the Kamri, full gas, the wheel ramped as a
 
 Not like the recordings: the Kamri gains speed far quicker than any of the recorded cars (100 to 160 km/h in 3 s on full gas; the street racer's car takes about 5 s for 76 to 100), so Street Racer loses little speed unless the foot comes off, and the hajwala game's car tops out near 115 km/h where ours runs on to 240. The modes change how the car slides, not its engine. Not checked: a person driving them, other cars, the phone's buttons, the lever in Hajwala Game beyond one run (95°, the same as the wheel), the tab's look on screen.
 
-### The kit mode (`ClipModes.kitHajwala`, "Kit Hajwala"; fourth on the CLIPS tab, Turbo on T)
+### The kit mode (`ClipModes.kitHajwala`, "Kit Hajwala"; seventh on the CLIPS tab, Turbo on T)
 
 The owner, 2026-12-12, after the four recordings' modes ("again are not great"): "please reffer to the latest screen recording ... footage from drifting in one of roblox's most popular hajwala games right now. please analyse it and see what they are using what base what tweaks what settings etc and try to replicate it exactly. remove all previous bias while building this one out." The recording is `ScreenRecording_12-12-2026 00-54-35_1.mov` (repo root, untracked; 45.5 s at 60 frames a second), read frame by frame: the dash's gear, km/h and rpm on every frame, the arrow buttons' pressed state, and the car's angle to its path.
 
@@ -507,7 +507,7 @@ The owner, 2026-12-12, after the four recordings' modes ("again are not great"):
 
 **Knobs** (`ClipModes.kitHajwala.over`, or live through `DriftLab`): `drivetrain.frontShare` (lower = the tail steps out more readily and stays out longer); `physical.counterSteerAmt` (higher = straightens harder hands-off and catches the return sooner; lower = slides hang longer); `physical.wheelMassKg` and `shellMassShare` (lower = turns quicker and further); `frontFriction` / `rearFriction` together (the launch and how much speed a slide costs); `turboKmh`.
 
-### The kit variations (`ClipModes.kitHold`, `kitGlide`, `kitSpin`; the first three on the CLIPS tab, Turbo on T)
+### The kit variations (`ClipModes.kitHold`, `kitGlide`, `kitSpin`; fourth to sixth on the CLIPS tab, Turbo on T)
 
 The owner, 2026-12-12, of the kit mode: "closer but still not great, stick with the a chasis but create some more unique non biased modes for this type of hajwala gameplay. make it as satisfying and rewarding as possible and do any forum research or anything you want make a couple perfect variations". Each one is the kit mode (its gearbox, all-wheel drive, Turbo, weight block and camera) with a few numbers over it.
 
@@ -568,6 +568,65 @@ The owner, 2026-12-12, of the kit mode: "closer but still not great, stick with 
 **Forums.** The DevForum's kit threads name three levers for a drift tune and give no numbers: the wheels' own friction (their `CustomPhysicalProperties`), a weight block, and a little drive to the front wheels so a counter-steer has something to pull with. The last is what these modes lean on. The encyclopedia's account of tafheet is the car thrown left and right across a wide highway at speed (aksiyat), which is the press, other key, press row above.
 
 **Knobs** (each mode's block in `src/shared/ClipModes.luau`, or live through `DriftLab`): `counterSteerHoldDeg` (the angle a held wheel rides at); `counterSteerStopDegPerSec2` (higher = faster swings that run past more; lower = slower, cleaner); `frontFriction` / `rearFriction` with `drivetrain.powerScale` kept in step (more = snappier and a quicker launch, and the car leaves its line faster); `wheelMassKg` (lower = quicker to start and stop turning); `steerFracPerSec` (the rack's own speed); for Spin, `counterSteerAmt` over `counterSteerAngleDeg` (how early the hands-off catch is at full lock).
+
+### The tap modes (`ClipModes.kitTap`, `kitTapWhip`, `kitTapCalm`; the first three on the CLIPS tab, Turbo on T)
+
+The owner, 2026-12-12, of the kit variations: "u are showing too much bias and incluence from our other modes we made before with the rubber banding etc. i want you to create some new ones with no influence from our previous desisions. just based on the a chasis and the ScreenRecording_12-12-2026 00-54-35_1.mov video. look at not only the car but also how the left/right steering is being tapped to see how it actually works so you can do a better job replicating it."
+
+Nothing of ours is in these three: no rack that reads the slide's angle, no hold, no catch. Each is the kit mode's car with the kit's own steering and a few of the kit's own numbers changed.
+
+**How the arrows are used in the recording** (9.4 to 27.2 s, all in second gear at 150 to 200 km/h, the engine at 7,000 to 7,440 rpm, on or near its limiter, whenever the car is sliding):
+- The player feathers the arrows: runs of 0.08 to 0.12 s taps with 0.05 s gaps, about six a second (12 right taps at 14.4 to 16.2 s, 7 left at 16.7 to 18.0 s, 11 left at 23.3 to 25.1 s). Long presses are rare: 0.3 to 0.5 s to throw the car, 1.1 and 1.75 s to bring it back from side-on.
+- In the kit a pressed arrow is the whole ask at once and a released one is none; the only ramp is the rack (3 locks a second out, 6 back, both times 0.6 above 104 km/h, eased into the last of the turn). Between taps the kit's counter-steer asks for the sideways share of the car's speed, so a run of taps against a deep slide is the same ask as a held arrow.
+- Ours ramped the ask before the rack (4 a second on the keys, 4.5 on the phone's buttons, then 8), so a 0.1 s tap reached the rack as 0.4 of an arrow. `physical.rawArrows` sends the keys and the phone's arrows to the rack as pressed. Checked on the input code: one frame of a key is 1.000 with it on, 0.067 with it off. The phone's buttons and a real key press were not tried in play (the Studio tool's key presses did not reach the game).
+- What the car does: a 0.32 s arrow puts the nose 22 degrees out and it stays there hands off; 0.43 s of the other arrow swings it through straight to 85 degrees the other way in half a second; the first arrow, held, stops it there and brings it back through straight 1.5 s later and 57 degrees out the other side, where light taps hold it. The swings look like a pendulum's: 80 to 90 degrees each way, 1.5 to 2.9 s from one crossing of straight to the next, 178 to 192 km/h throughout sequence one.
+
+**Method.** The recording's presses (27 in 9.4 to 19.4 s, 18 in 19.3 to 27.2 s) were played into the car at the recording's speed, on its clock, and the slide's angle read every 0.1 s against the recording's (by eye off the frames, good to about 10 degrees). About 90 settings were tried this way. Two things limit it. The same car on the same presses differs from run to run (first swing 78 to 106 degrees over five runs), and once our car is 20 degrees from the recording's, the recording's next press no longer suits it, so only the first swing can be compared. A separate model of the car outside Studio was fitted to the same presses and gave smooth swings of the right size and timing, but its best numbers did not behave the same in Studio and none of them are used.
+
+**Sequence one's first swing, the recording's presses** (the Kamri, 177 km/h; runs in brackets):
+
+| | Recording | Kit Hajwala (2) | Kit Tap (5) | Kit Tap Whip (5) | Kit Tap Calm (2) |
+|---|---|---|---|---|---|
+| First 0.32 s arrow | 22° | 17° | 10° to 15° | 8° to 12° | 14° to 17° |
+| Swing the other way stops at | 85° | 107° to 113° | 78° to 106° | 76° to 95° | 71° once; once it did not swing |
+| Straight again at | 12.1 s | 13.3 to 13.4 s | 12.0 to 12.6 s | 12.0 to 12.3 s | after 13.7 s |
+| Then out the other side | 57° | 12° to 21° by 13.7 s | 4° to 20° (133° once) | 30° to 37° (133° to 172° twice) | not by 13.7 s |
+| Speed, 9.4 to 13.4 s | 177 to 192 | 174 to 187 | 177 to 191 | 172 to 191 | 177 to 194 |
+
+Played on to the end, every one of them leaves the recording: Tap made three swings (78°, 133°, 77°) and span at about 16 s, Tap Whip three (89°, 37°, 109°) and span at 15.5 s, Kit Hajwala span at 18 s, and Tap Calm never span (slow swings of 79°, 39° and 85°, 117 m off its line). In sequence two the recording holds its car side-on with a 1.75 s arrow; Tap and Tap Whip had already come back by then and that arrow span them, and Tap Calm went to 75° (the recording: 90°), was straight again at 23.3 s (23.4 s) and 39° out the other side (70°).
+
+**Plain presses at 180 km/h, throttle held** (one or two runs each):
+
+| | Kit Hajwala | Kit Tap | Kit Tap Whip | Kit Tap Calm |
+|---|---|---|---|---|
+| 0.32 s arrow, then hands off | 19°, then wags 3° to 12° | 11° to 15°, settles at 4° to 8° | 4°, straight at once | 16°, back to 5° to 9° |
+| 1 s arrow, then hands off: the slide | 94° | 83° to 88° | 62° to 80° | 65° to 67° |
+| ...then back the other way | 96° | 52° to 54° | 42° to 58° | 29° to 30°, slowly |
+| ...then | still out at 4.5 s | 24°, settling | 22°, settling | still coming back at 4.5 s |
+| Speed in the 1 s arrow's run | 177 to 187 | 180 to 194 | 180 to 203 | 180 to 195 |
+
+**What decided the numbers:**
+
+| Tried on the kit mode's car, the recording's presses | Result |
+|---|---|
+| Rear drive only, on 0.41, 0.65 and 0.78 tyres, locks of 38° to 90° | The first 0.32 s arrow spins it every time |
+| The drive's share to the front: 20% (35% and 40% alongside other changes) | Spins from the first or second press |
+| 47% (the kit mode) | Whips on time, runs on to 107° to 113° |
+| 50% and 52% | The swing stops at 80° to 95° and comes back on time |
+| 55% and 60% | The first arrow no longer breaks it loose |
+| Rear tyres at 0.46 with fronts at 0.41 | The same as 55%: no slide |
+| Locks of 50° to 70° with the kit's rack | Runs on to 125° to 139°, or stalls at 69° and then spins |
+| A fast rack (5 to 9.5 locks a second, no slowing with speed) with locks of 42° to 90° | The swing starts 0.3 s early and runs to 125° to 150° |
+| The stock steering fade, 9.5° of lock at 195 km/h | No spin and almost no slide: 48° at most, 135 m off line |
+| The fade to 15° and to 20° | Slow swings of 60° to 95°, no spin in 10 s (20° is Tap Calm) |
+| Lighter wheels (8 kg) and less weight in the body's box | The first arrow is a 52° slide, then a spin |
+| The kit's counter-steer at 1.6 | A little further round (117°) with the kit's rack |
+| The rack's return at 6 a second (stock), a 1 s arrow then hands off | 76°, then 101° the other way: each swing bigger |
+| The return at 10 | 62° to 80°, then 42° to 58°, then 22°: it straightens |
+
+**Not matched:** the recording's car stays at 85° to 90° for 0.5 to 1.6 s under the opposite arrow and at 57° hands off, and ours pass through those angles without stopping; a 0.32 s arrow gives 22° there and 4° to 15° here; and none of the three survives a long arrow held after the car has come back.
+
+**Knobs** (each mode's block in `src/shared/ClipModes.luau`, or live through `DriftLab`): `drivetrain.frontShare` (the main one, in steps of 0.01: lower = breaks loose from a lighter tap and runs further round; higher = harder to break loose, comes back sooner); `physical.maxSteerDeg` with `steerAtSpeedDeg` (more = comes back across harder); `steerReturnFracPerSec` (higher = the hands-off counter-steer arrives sooner and the car settles; 6 is the kit's stock); `steerFracPerSec` (how much one tap is worth); for Tap Calm, `steerAtSpeedDeg` (the lock at 195 km/h: 9.5 is the stock kit, 38 is no fade); `rawArrows` (false = our ramped arrows on the same car).
 
 ## tires.front / tires.rear
 Part 2 set the rear (1.06) above the front (1.05): a rear that out-grips the front pushes wide

@@ -98,6 +98,7 @@ export type Api = {
 	throttle: (number) -> (),
 	brake: (number) -> (),
 	steer: (number) -> (), -- -1..1
+	rawArrows: () -> boolean, -- the kit drive's arrows: send the press as it is, no ramp
 	handbrake: (boolean) -> (),
 	leanLeft: (boolean) -> (),
 	leanRight: (boolean) -> (),
@@ -155,6 +156,9 @@ local api: Api = {
 		Input.raw.steerAnalog = math.clamp(v, -1, 1)
 		Input.raw.steerDigital = 0
 		Input.raw.source = "touch"
+	end,
+	rawArrows = function(): boolean
+		return Input.rawArrows
 	end,
 	handbrake = function(on: boolean)
 		Input.raw.handbrake = on

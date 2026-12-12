@@ -36,6 +36,12 @@ Input.raw = {
 	source = "keyboard",
 } :: Raw
 
+-- The kit's arrows (CarConfig.physical.rawArrows): the drive sets this when
+-- it takes a config (VehicleController), and the phone's arrow buttons read
+-- it too (HudLab's Api.rawArrows). On, a pressed arrow is the whole ask at
+-- once and the drive's rack is the only ramp.
+Input.rawArrows = false
+
 local edges = { exit = false, reset = false, reload = false, turbo = false }
 local steerRamped = 0
 
@@ -103,7 +109,11 @@ function Input.get(dt: number, cfg: Config): InputState
 	-- lean keys since 2026-10-10; its NATL toggle is gone).
 	out.twoWheel = false
 
-	if raw.steerAnalog ~= nil then
+	if Input.rawArrows then
+		-- As pressed: the kit drive's rack does the ramping.
+		steerRamped = raw.steerAnalog or raw.steerDigital
+		out.steer = steerRamped
+	elseif raw.steerAnalog ~= nil then
 		local target = raw.steerAnalog
 		if raw.source == "touch" then
 			-- The steer pad is positional, so the wheel chases the thumb at

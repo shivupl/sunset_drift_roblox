@@ -429,8 +429,111 @@ ClipModes.modes.kitSpin = {
 	}),
 }
 
+-- The tap modes (the owner, 2026-12-12, of the three variations above: "u
+-- are showing too much bias and incluence from our other modes we made
+-- before with the rubber banding etc. i want you to create some new ones
+-- with no influence from our previous desisions. just based on the a chasis
+-- and the ScreenRecording_12-12-2026 00-54-35_1.mov video. look at not only
+-- the car but also how the left/right steering is being tapped").
+-- Nothing of ours is in them: no rack that reads the slide's angle, no
+-- hold, no catch. Each is the kit mode's car with the kit's own steering
+-- (its rack, its sine counter-steer with the hands off) and two things read
+-- off the recording's arrows:
+--   - The arrows reach the rack as pressed (physical.rawArrows). The
+--     player feathers them, 0.08 to 0.12 s taps about six a second, and in
+--     the kit each tap is the whole ask while it is down and the
+--     counter-steer's ask between taps.
+--   - Their numbers come from playing the recording's own 27 presses of
+--     9.4 to 19.4 s into the car at its 177 km/h and reading the slide's
+--     angle against the recording's (TUNING.md "The tap modes"). The kit
+--     mode whips to the recording's angle on the recording's clock and then
+--     cannot stop: 107 to 113 degrees where the recording stops at 85,
+--     straight again 1.2 s late. The drive's split decides that, within a
+--     few hundredths: at 47% to the front the car runs on, at 55% the first
+--     press no longer breaks it loose. The replay is only good for that
+--     first swing: the same car on the same presses differs by 20 degrees
+--     from run to run, and after one swing the recording's presses no
+--     longer fit where our car is.
+-- The rack's two speeds are the kit's own knobs (its SteerSpeed and
+-- ReturnSpeed) at 4 and 10 a second where the stock tune has 3 and 6: with
+-- the stock return the hands-off counter-steer arrives late and each swing
+-- is bigger than the last (Tap Whip's car, a 1 s press then hands off: 76
+-- degrees, then 101 the other way); at 10 it is 62 to 80, then 42 to 58,
+-- then 22, and the car straightens.
+-- All three still spin if an arrow is held into a slide: so does the kit.
+
+-- Tap: the kit mode with the drive split evenly (the kit mode: 47% to the
+-- front), a 44 degree lock and the quicker rack. On the recording's
+-- presses, five runs: the first swing stops at 78 to 106 degrees (the
+-- recording: 85) and the car is straight again at 12.0 to 12.6 s on the
+-- recording's clock (the recording: 12.1). The lock is the argued-for
+-- exception to the 38 degree rule: at 38 the same car stopped at 69 and did
+-- not cross back over straight (one run); the recording's crosses to 57.
+ClipModes.modes.kitTap = {
+	name = "Kit Tap",
+	blurb = "The recording's car: tap the arrows",
+	over = merged(kit, {
+		physical = {
+			rawArrows = true,
+			maxSteerDeg = 44,
+			steerAtSpeedDeg = 44,
+			steerFracPerSec = 4,
+			steerReturnFracPerSec = 10,
+		},
+		drivetrain = { frontShare = 0.50 },
+	}),
+}
+
+-- Tap Whip: a little more of the drive to the front (52%) and a 47 degree
+-- lock. A tap from straight barely moves it (4 degrees; Tap: 11 to 15), so
+-- it takes a longer press to break loose. Sideways it comes back sooner
+-- (the first swing stops at 76 to 95 degrees, straight again at 12.0 to
+-- 12.3 s), and an arrow still down when it gets there throws it across:
+-- 130 to 170 degrees the other way in two runs of five, 30 to 37 in three.
+ClipModes.modes.kitTapWhip = {
+	name = "Kit Tap Whip",
+	blurb = "Comes back across harder",
+	over = merged(kit, {
+		physical = {
+			rawArrows = true,
+			maxSteerDeg = 47,
+			steerAtSpeedDeg = 47,
+			steerFracPerSec = 4,
+			steerReturnFracPerSec = 10,
+		},
+		drivetrain = { frontShare = 0.52 },
+	}),
+}
+
+-- Tap Calm: the kit mode's car with the one stock rule the kit mode left
+-- out, the kit's steering fade (its SteerDecay and MinSteer: less lock the
+-- faster the car goes). Here the lock falls from 38 degrees to 20 by 195
+-- km/h; the stock tune's 25% (9.5 degrees) was tried too and a tap barely
+-- turns the car. Slides build slowly, stay under about 85 degrees and come
+-- back slowly: a 1 s press is a 65 degree slide that is straight again 2.5
+-- s after the arrow is let go.
+ClipModes.modes.kitTapCalm = {
+	name = "Kit Tap Calm",
+	blurb = "Less lock at speed: long slow slides",
+	over = merged(kit, {
+		physical = { rawArrows = true, steerAtSpeedDeg = 20, steerReturnFracPerSec = 10 },
+	}),
+}
+
 -- The button's order; off comes before the first and after the last.
-ClipModes.order = { "kitHold", "kitGlide", "kitSpin", "kitHajwala", "hajwalaGame", "cutUp", "streetRacer", "cityGrip" }
+ClipModes.order = {
+	"kitTap",
+	"kitTapWhip",
+	"kitTapCalm",
+	"kitHold",
+	"kitGlide",
+	"kitSpin",
+	"kitHajwala",
+	"hajwalaGame",
+	"cutUp",
+	"streetRacer",
+	"cityGrip",
+}
 
 -- The button (the top row's CLIPS tab while driving, and N): false takes it
 -- away once a mode is picked or dropped.

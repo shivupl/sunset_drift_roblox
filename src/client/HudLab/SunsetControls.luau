@@ -313,7 +313,12 @@ function SunsetControls.build(gui: ScreenGui, api: any): any
 			-- Back toward centre (or across it) at the faster rate.
 			local back = want == 0 or (steer ~= 0 and math.sign(want) ~= math.sign(steer))
 			local rate = if back then P.steerBack else P.steerOut
-			steer = if steer < want then math.min(want, steer + rate * dt) else math.max(want, steer - rate * dt)
+			if api.rawArrows() then
+				-- The kit drive's arrows: the press as it is; its rack ramps.
+				steer = want
+			else
+				steer = if steer < want then math.min(want, steer + rate * dt) else math.max(want, steer - rate * dt)
+			end
 			api.steer(steer)
 			gas.update(dt)
 			brake.update(dt)
