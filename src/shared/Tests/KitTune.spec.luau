@@ -22,7 +22,7 @@ end
 
 return function(t: any)
 	t.ok(#KitTune.order > 0, "there is at least one kit car")
-	t.eq(KitTune.order[1], "front", "front-wheel drive is the first press, as the screenshot's panel has it lit")
+	t.eq(KitTune.order[1], "classic", "the car set to the owner's recordings is the first press")
 	local layouts = { FWD = true, RWD = true, AWD = true }
 	local listed: { [string]: boolean } = {}
 	for _, id in KitTune.order do
@@ -32,7 +32,11 @@ return function(t: any)
 		t.ok(mode ~= nil, `kit car {id} is defined`)
 		if mode then
 			t.ok(mode.name ~= "" and mode.blurb ~= "", `kit car {id} has a name and a line`)
-			t.ok(layouts[mode.tune.Config] == true, `kit car {id} names a drive layout the kit has`)
+			t.ok(mode.tune.Config == nil or layouts[mode.tune.Config] == true, `kit car {id} names a drive layout the kit has, or keeps its own`)
+			t.ok(mode.kit ~= "", `kit car {id} names its model in ServerStorage`)
+			t.ok(not mode.fitWheelSize or type(mode.tune.FinalDrive) == "number", `kit car {id} resizes its wheels only with a final drive to scale`)
+			t.ok(next(mode.tires) == nil or mode.tiresAt ~= nil, `kit car {id} says where its tyre numbers go`)
+			t.ok(mode.tune.Ratios == nil or type(mode.tune.Ratios) == "string", `kit car {id}: Ratios is the comma list the kit's patch reads`)
 			carried(t, `modes.{id}.tune`, mode.tune)
 			carried(t, `modes.{id}.tires`, mode.tires)
 		end
@@ -40,7 +44,6 @@ return function(t: any)
 	for id in KitTune.modes do
 		t.ok(listed[id], `kit car {id} is on the switch`)
 	end
-	carried(t, "tune", KitTune.tune)
-	carried(t, "tires", KitTune.tires)
-	t.ok(KitTune.tune.Ratios == nil or type(KitTune.tune.Ratios) == "string", "Ratios, if set, is the comma list the kit's patch reads")
+	carried(t, "common", KitTune.common)
+	t.ok(table.find(KitTune.touch.looks, "dark") == 1, "the reference game's dark look is the first phone look")
 end

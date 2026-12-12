@@ -145,8 +145,9 @@ local function firstGear(car: Instance, hum: Humanoid)
 		return
 	end
 	local controls = (require :: any)(tune).Controls
-	local deadline = os.clock() + 10
-	while os.clock() < deadline and car.Parent and hum.SeatPart == seat do
+	-- For as long as it takes: a store car's engine is off until its own
+	-- Start button is pressed.
+	while car.Parent and hum.SeatPart == seat do
 		local face = interfaceOf(car)
 		local drive = face and face:FindFirstChild("Drive")
 		local hook = drive and drive:FindFirstChild("VirtualInput")
@@ -166,9 +167,9 @@ end
 -- The kit's traction control off, as the recordings' driver has it: the
 -- kit's own toggle key, sent through its own input hook once its dash says
 -- it is on.
-local function tcsOff(car: Instance)
-	local deadline = os.clock() + 10
-	while os.clock() < deadline and car.Parent do
+local function tcsOff(car: Instance, hum: Humanoid)
+	local seat = car:FindFirstChild("DriveSeat")
+	while car.Parent and seat and hum.SeatPart == seat do
 		local face = interfaceOf(car)
 		local drive = face and face:FindFirstChild("Drive")
 		local hook = drive and drive:FindFirstChild("VirtualInput")
@@ -205,7 +206,7 @@ local function watch(character: Model)
 		TopBar.setKit(inKit)
 		if inKit and seat and seat.Parent then
 			if KitTune.tcsOff then
-				task.spawn(tcsOff, seat.Parent)
+				task.spawn(tcsOff, seat.Parent, hum)
 			end
 			if KitTune.firstGearOnEntry then
 				task.spawn(firstGear, seat.Parent, hum)
@@ -214,7 +215,7 @@ local function watch(character: Model)
 			-- none), and Roblox's thumbstick out from under them.
 			if KitTouch.isTouch() then
 				TouchControls.hide("kit")
-				task.spawn(KitTouch.run, seat.Parent, hum, interfaceOf)
+				task.spawn(KitTouch.run, seat.Parent, hum, interfaceOf, KitCar.leave)
 			end
 		else
 			-- The kit turns Roblox's own touch controls back on as it lets
@@ -226,21 +227,35 @@ local function watch(character: Model)
 	apply()
 end
 
--- The kit car, and your own car back after it.
+-- The next kit car, and your own car back after the last.
 function KitCar.cycle()
 	local r = remote
 	if not r or os.clock() - lastAsk < ASK_GAP then
 		return
 	end
 	lastAsk = os.clock()
-	local i = if current then table.find(KitTune.order, current) or 0 else 0
-	local nextId = KitTune.order[i + 1]
+	-- The cars this place has, as the server lists them.
+	local list = r:GetAttribute("Modes")
+	local order = if type(list) == "string" then string.split(list, ",") else KitTune.order
+	local i = if current then table.find(order, current) or 0 else 0
+	local nextId = order[i + 1]
 	current = nextId
 	r:FireServer(nextId or "")
 	if nextId then
 		local mode = KitTune.modes[nextId]
 		DriftStyle.say(`KIT CAR: {string.upper(mode.name)} ({mode.blurb})`)
 	else
+		DriftStyle.say("KIT CAR: OFF")
+	end
+end
+
+-- Out of the kit car, back to your own (the phone strip's EXIT).
+function KitCar.leave()
+	local r = remote
+	if r and current then
+		lastAsk = os.clock()
+		current = nil
+		r:FireServer("")
 		DriftStyle.say("KIT CAR: OFF")
 	end
 end

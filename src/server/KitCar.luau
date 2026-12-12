@@ -1,12 +1,14 @@
 --!strict
--- The kit car (branch drive-test, 2026-12-12): a real A-Chassis 6.81T car
--- to drive, set to the owner's two recordings of the other game (KitTune
--- has the owner's words and what is set). Without the kit in ServerStorage
+-- The kit cars (branch drive-test, 2026-12-12): real old A-Chassis cars to
+-- drive: one set to the owner's two recordings of the other game, and three
+-- free hajwala uploads from the Creator Store as published (KitTune has the
+-- owner's words and what is set). Without their models in ServerStorage
 -- this does nothing and the top row has no KIT tab.
 --
--- The blue KIT tab (Z on a keyboard) asks for the kit car: it is built on
--- the road ahead of the car you are in and you are seated in it; the next
--- press puts you back in your own car, which waited where you left it.
+-- The blue KIT tab (Z on a keyboard) asks for the next kit car: it is built
+-- on the road ahead of the car you are in and you are seated in it; the
+-- next press builds the next one where that one stands; after the last you
+-- are back in your own car, which waited where you left it.
 --
 -- The car is the official kit, cloned whole and run by its own scripts,
 -- sandboxed as Studio inserted them. What is ours:
@@ -65,18 +67,20 @@ local function studs(m: number): number
 	return m / CarConfig.units.metersPerStud
 end
 
--- The kit's car model, or nil with the reason.
-local function kit(): (Model?, string?)
-	local root = ServerStorage:FindFirstChild(KitTune.KIT)
+-- A mode's car model in ServerStorage, or nil with the reason.
+local function kit(modeId: string): (Model?, string?)
+	local mode = KitTune.modes[modeId]
+	local name = if mode then mode.kit else "?"
+	local root = ServerStorage:FindFirstChild(name)
 	if not root then
-		return nil, `no {KitTune.KIT} in ServerStorage`
+		return nil, `no {name} in ServerStorage`
 	end
 	local car = if root:FindFirstChild("A-Chassis Tune") then root else root:FindFirstChildWhichIsA("Model")
 	if not car or not car:IsA("Model") or not car:FindFirstChild("A-Chassis Tune") then
-		return nil, `{KitTune.KIT} holds no A-Chassis car`
+		return nil, `{name} holds no A-Chassis car`
 	end
 	if not car:FindFirstChild("DriveSeat") or not car:FindFirstChild("Wheels") or not car:FindFirstChild("Body") then
-		return nil, `{KitTune.KIT} is not a whole A-Chassis car`
+		return nil, `{name} is not a whole A-Chassis car`
 	end
 	return car, nil
 end
@@ -248,10 +252,10 @@ local function shapeOf(ours: Model): Shape?
 end
 
 -- Makes the kit's wheels ours: moved along and across to where our wheels
--- are, and made as big. Before the car is put on the road, in the kit's own
+-- are, and (`resize`) made as big. Before the car is put on the road, in the kit's own
 -- place: a wheel keeps its height on the kit (its arms and spring go with
 -- it), so a bigger wheel lifts the whole car rather than sinking its body.
-local function fitWheels(car: Model, shape: Shape)
+local function fitWheels(car: Model, shape: Shape, resize: boolean)
 	local at = kitFrame(car)
 	for _, w in (car:FindFirstChild("Wheels") :: Instance):GetChildren() do
 		local hubAt = shape.hubs[w.Name]
@@ -259,10 +263,12 @@ local function fitWheels(car: Model, shape: Shape)
 			local rel = shape.frame:PointToObjectSpace(hubAt)
 			local target = at:PointToWorldSpace(Vector3.new(rel.X, 0, rel.Z))
 			local delta = Vector3.new(target.X - w.Position.X, 0, target.Z - w.Position.Z)
-			-- The old kit's wheel is a ball, which has one size.
-			w.Size = if w:IsA("Part") and w.Shape == Enum.PartType.Ball
-				then Vector3.one * shape.radius * 2
-				else Vector3.new(shape.width, shape.radius * 2, shape.radius * 2)
+			if resize then
+				-- The old kit's wheel is a ball, which has one size.
+				w.Size = if w:IsA("Part") and w.Shape == Enum.PartType.Ball
+					then Vector3.one * shape.radius * 2
+					else Vector3.new(shape.width, shape.radius * 2, shape.radius * 2)
+			end
 			w.CFrame += delta
 			for _, d in w:GetDescendants() do
 				if d:IsA("BasePart") then
@@ -325,33 +331,42 @@ local function lab(player: Player): ({ [string]: any }, { [string]: any })
 end
 
 local function build(player: Player, modeId: string, pose: CFrame, ours: Model?): (Model?, string?)
-	local source, why = kit()
+	local source, why = kit(modeId)
 	if not source then
 		return nil, why
 	end
 	local mode = KitTune.modes[modeId]
 	local car = source:Clone()
 	car.Name = KitCar.CAR_NAME
+	-- Sent to a client whole or not at all: the kit's client scripts read
+	-- car.DriveSeat the moment its interface arrives, and a store car's
+	-- 1,200 instances were still streaming in then ("DriveSeat is not a
+	-- valid member", and no dash or controls; 2026-12-12).
+	car.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	car:SetAttribute("KitMode", modeId)
 	local tune = car:FindFirstChild("A-Chassis Tune") :: Instance
 	local plugins = tune:FindFirstChild("Plugins")
 	local tireTune: Instance? = plugins
-	for _, name in KitTune.tiresAt do
-		tireTune = tireTune and tireTune:FindFirstChild(name)
+	local tiresAt = mode.tiresAt
+	if tiresAt then
+		for _, name in tiresAt do
+			tireTune = tireTune and tireTune:FindFirstChild(name)
+		end
+	else
+		tireTune = nil
 	end
 	local labTune, labTires = lab(player)
-	for _, name in KitTune.dropPlugins do
+	for _, name in mode.dropPlugins do
 		local plugin = plugins and plugins:FindFirstChild(name)
 		if plugin then
 			plugin:Destroy()
 		end
 	end
 	if tireTune then
-		lay(tireTune, KitTune.tires)
 		lay(tireTune, mode.tires)
 		lay(tireTune, labTires)
 	end
-	lay(tune, KitTune.tune)
+	lay(tune, KitTune.common)
 	lay(tune, mode.tune)
 	lay(tune, labTune)
 	for _, d in car:GetDescendants() do
@@ -362,15 +377,15 @@ local function build(player: Player, modeId: string, pose: CFrame, ours: Model?)
 	end
 	local shape = if ours then shapeOf(ours) else nil
 	if shape then
-		-- The gearing is set on the kit's own wheel (KitTune.tune): on a
-		-- wheel of another size the final drive goes with it, so the dash
-		-- reads the same rpm at the same road speed.
+		-- A mode's gearing is set on the kit's own wheel: on a wheel of
+		-- another size the final drive goes with it, so the dash reads
+		-- the same rpm at the same road speed.
 		local kitWheel = (car:FindFirstChild("Wheels") :: Instance):FindFirstChildWhichIsA("BasePart")
-		local final = labTune.FinalDrive or mode.tune.FinalDrive or KitTune.tune.FinalDrive
-		if kitWheel and type(final) == "number" then
+		local final = labTune.FinalDrive or mode.tune.FinalDrive
+		if mode.fitWheelSize and kitWheel and type(final) == "number" then
 			tune:SetAttribute("FinalDrive", final * shape.radius * 2 / kitWheel.Size.Y)
 		end
-		fitWheels(car, shape)
+		fitWheels(car, shape, mode.fitWheelSize)
 	end
 	car:PivotTo(pose * kitFrame(car):ToObjectSpace(car:GetPivot()))
 	fitBox(car, pose, ours, shape)
@@ -427,6 +442,10 @@ local function switch(player: Player, modeId: string)
 	-- The kit builds itself and unanchors the car as its last step (it was
 	-- anchored in `build`), then wires its seat up.
 	local seat = car:FindFirstChild("DriveSeat") :: VehicleSeat
+	-- Shut until then: a driver standing where the car appears (switching
+	-- from one kit car to the next) sat on touch at once, before the kit
+	-- had wired its seat, and got no dash and no controls (2026-12-12).
+	seat.Disabled = true
 	car.Parent = workspace
 	cars[player] = car
 	local deadline = os.clock() + 15
@@ -435,6 +454,7 @@ local function switch(player: Player, modeId: string)
 	end
 	-- Our own exit stands the driver beside the door meanwhile.
 	task.wait(KitTune.seatWaitS)
+	seat.Disabled = false
 	if asks[player] ~= ask then
 		return
 	end
@@ -457,9 +477,18 @@ local function switch(player: Player, modeId: string)
 end
 
 function KitCar.start()
-	local _, why = kit()
-	if why then
-		print(`[KitCar] off: {why}`)
+	-- The cars the place has, in the switch's order: the client steps
+	-- through these (the remote's attribute Modes).
+	local here: { string } = {}
+	for _, id in KitTune.order do
+		local _, why = kit(id)
+		if why then
+			print(`[KitCar] {id} off: {why}`)
+		else
+			table.insert(here, id)
+		end
+	end
+	if #here == 0 then
 		return
 	end
 	PhysicsService:RegisterCollisionGroup(GROUP_BODY)
@@ -467,9 +496,10 @@ function KitCar.start()
 	PhysicsService:CollisionGroupSetCollidable(GROUP_BODY, GROUP_RUN, false)
 	local remote = Instance.new("RemoteEvent")
 	remote.Name = KitCar.REMOTE
+	remote:SetAttribute("Modes", table.concat(here, ","))
 	remote.Parent = ReplicatedStorage
 	remote.OnServerEvent:Connect(function(player: Player, modeId: any)
-		if type(modeId) ~= "string" or (modeId ~= "" and KitTune.modes[modeId] == nil) then
+		if type(modeId) ~= "string" or (modeId ~= "" and table.find(here, modeId) == nil) then
 			return
 		end
 		local ok, err = pcall(switch :: any, player, modeId)

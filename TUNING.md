@@ -644,7 +644,7 @@ No kit slides as it comes: the other game's feel is the old kit with very little
 
 **What it is.** The A-Chassis 6.81T kit, run by its own scripts: its engine, gearbox, steering, grip, dash, sounds. Not our sim: our HUD, camera, scoring, sounds, smoke and natl do not run on it. The blue KIT tab while driving (Z on a keyboard) builds it 9 m ahead of your car with your car's body, wheel positions and wheel size, and seats you in it; the next press puts you back in your own car. The kit is in the place, not in git (`ServerStorage.AChassis681T`, with `scripts/kit_patch.luau` run on it once: attribute overrides for its Tune and its tyre script, an input hook, gauges starting in KM/H); without it there is no KIT tab. Its scripts stay sandboxed as Studio inserted them.
 
-**On a phone** (client `KitTouch`, sizes in `KitTune.touch`). The old kit has no phone buttons and its dash is a big desktop dial; the owner, 2026-12-12: "i literally cannot do it.... like i cant test on phone cuz there is a huge speedometer and no buttons for me to use". So on a touch screen the kit's dial, tyre picture and key window are hidden, and ours are drawn: `<` `>` bottom left, BRAKE and GAS bottom right, LEVER over BRAKE, a D / R button beside them, and a small readout bottom centre (gear, km/h, rpm from the kit's own values). Each button presses the kit's own key through its input hook, so what the car does is the kit's. LEVER holds only while the finger is on it (the kit's lever is a switch at a standstill). Checked in Studio's device emulator with touches: gas moves the car, the left arrow gives full lock, brake reads 1, LEVER on while held and off after, D / R reaches reverse and the gas then backs the car up (32 studs/s).
+**On a phone** (client `KitTouch`, sizes in `KitTune.touch`). The old kit has no phone buttons and its dash is a big desktop dial, so on a touch screen its panels are hidden and ours are drawn. First built as plain worded blocks (a489fca). The reference game's controls were then traced to a free add-on for the old kit ("A-Chassis Mobile Support", Creator Store asset 8406984706), recoloured dark, over a dash strip of that game's own, and the owner asked for ours laid out like it ("ok yes do that"). So: `<` `>` bottom left; a short brake and a tall gas pedal bottom right with the lever over the brake; a strip bottom centre with gear, km/h, rpm over a red rpm bar, then D / R, the gearbox mode, TCS, ABS and EXIT (each the kit's own key; EXIT gives your own car back). A LOOK chip over the arrows steps through how they are drawn (`touch.looks`, kept on the player in the attribute `KitButtons`): `dark` (the reference game's dark boxes), `addon` (the add-on's own silver pedal pictures), `plain` (the first build's blocks) and, in a store car that ships phone buttons, `own` (ours away, the car's shown as published). Not built: the reference game's Horn (the kit has none), Turbo and Stop. Checked by touch in Studio's phone emulator on the Store Pack car: its Start button starts the engine, GAS held reaches 93 km/h in 3 s, the chip steps `dark` > `addon` (picture loaded) > `plain` > `own`, and the car's own gas pedal drives it (89 km/h in 2.5 s).
 
 **On a keyboard:** W / S or the arrows, A / D, Space for the lever, T traction control, Y ABS, E and Q gears. It is put in first gear as you get in; reverse is the kit's way: Q twice, then the gas backs it up; E twice for first again. The kit's own dash stays.
 
@@ -692,7 +692,33 @@ No kit slides as it comes: the other game's feel is the old kit with very little
 
 **Not checked:** a person driving it; how it looks and sounds (no capture taken); any body but the Kamri; a real phone (the phone buttons were pressed in Studio's device emulator only, one at a time, never two fingers at once).
 
-**Knobs** (`src/shared/KitTune.luau`; to try one without stopping Play, the player's attribute `KitLab` on the server, JSON like `{"tires":{"RTargetFriction":0.1,"RMinFriction":0.05}}`, then switch to the kit car again):
+**Knobs** (`src/shared/KitTune.luau`, Kit Classic's `tune` and `tires` under `modes.classic`; to try one without stopping Play, the player's attribute `KitLab` on the server, JSON like `{"tires":{"RTargetFriction":0.1,"RMinFriction":0.05}}`, then switch to the kit car again):
+
+#### The store cars (KIT tab, after Kit Classic)
+
+The owner, 2026-12-12: "can you make multiple buttons where i can switch through all? including these default store addon ones you talk of". The KIT tab (Z) now steps Kit Classic > Store Pack > Store Sedan > Store Tune > your own car. The three store cars are free hajwala uploads from the Creator Store, all the old A-Chassis 6 line, driven **as published**: their tune, tyres and plugins untouched. Changed in their copies (`scripts/kit_store.luau`, run once in Edit; the copies are `ServerStorage.Kit_StorePack`, `Kit_StoreSedan`, `Kit_StoreTune`, in the place, not in git): bodies and rims unseen and non-colliding (they are real makes; our body is put on), helper scripts beside the Tune removed, and the same Tune-attribute and input-hook patches as the 6.81T kit, used for keys and the load delay only. Their wheels keep their own size (moved to our wheels' places), so their gearing is theirs. Scanned for remote requires, `loadstring`, `getfenv`, HttpService, purchases, teleports, InsertService and data stores: none.
+
+| | Kit Classic | Store Pack | Store Sedan | Store Tune |
+|---|---|---|---|---|
+| Creator Store asset | 1218274008 (the kit) | 16653372283 (four cars, one tune; its 2007 sedan) | 14322757408 | 16254272998 (a tune, on the 6.81T kit's bare car) |
+| Drive | FWD | FWD | FWD | FWD |
+| Power, hp | 3000 | 300 | 550 | 300 |
+| Peak / redline rpm | 7050 / 7400 | 6200 / 7600 | 5000 / 6800 | 6200 / 7600 |
+| Final drive (x multiplier) | 1 | 4.06 x 1.5 | 4.06 x 1.5 | 4.06 x 1.5 |
+| Shifts by | speed | rpm | speed | rpm |
+| Steering lock in / out, deg | kit's | 41 / 37 | 36 / 37 | 41 / 37 |
+| Tyre grip as set | 0.15 front, 0.08 rear | 0.7, a third with TCS off | 0.32 fixed (no grip plugin) | 0.7, a third with TCS off |
+| Grip measured under gas, TCS off (front / rear) | 0.15 / 0.08 | 0.22 / 0.23 | 0.32 / 0.32 | 0.23 / 0.23 |
+| Engine at entry | on | off: its own Start button | on | off: its own Start button |
+| Phone buttons of its own | no | yes (the Mobile Support add-on) | yes (its own set) | no |
+| Speed at 1..5 s of gas, km/h | 9, 22, 36, 50, 63 | 29, 58, 87, 116, 144 | 25, 50, 77, 102, 126 | 23, 47, 72, 92, 109 |
+| Gear after 5 s | 1 | 6 | 6 | 4 |
+
+The recording's car reads 7, 22, 36, 50, 63 km/h and is still in first at 10 s: none of the three store cars is the reference game's tune (they gain speed two to three times as fast and are through their gears in 5 s). What they share with it is the kit, front-wheel drive and the TCS-off grip drop.
+
+Fixed on the way (server `KitCar`): the car is sent to a client whole (`ModelStreamingMode.Atomic`: a store car's 1,200 instances were still arriving when the kit's client scripts read `car.DriveSeat`), and the seat is shut until the kit has wired it (a driver standing where the next car appears sat on touch and got no dash). First gear and TCS-off now wait for the engine however long that takes. Left off: Store Sedan's two lamp plugins and Store Tune's lamp and `NFSHeat_Gauge` plugins (they look for parts or values the car has not).
+
+**Not checked:** the tap in any store car (only the straight was driven); their sounds (two of the Sedan's sound ids fail to load: "not approved for the requester"); a keyboard player's view of their own gauges; a real phone; a person driving.
 - `tires.RTargetFriction` (with `RMinFriction` at half): how loose the tail is. Up for a car that comes back, down for one that spins sooner.
 - `tires.FTargetFriction` (with `FMinFriction` at half): launch, and how hard the spinning fronts pull the nose.
 - `tune.Ratios`, `FinalDrive`: gearing. Lower final drive is longer gears.

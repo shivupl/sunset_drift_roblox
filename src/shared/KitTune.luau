@@ -28,18 +28,18 @@
 -- tyre script (server KitCar sets them; scripts/kit_patch.luau added the
 -- few lines that read them), so a value is a number, a string or a
 -- true/false; `Ratios` is a comma list (reverse, neutral, first, second ...).
+--
+-- Then the store cars. Asked where the other game's dash comes from, I read
+-- three free hajwala uploads from the Creator Store (all the same old kit,
+-- front-wheel drive, with a phone add-on) and the owner: "can you make
+-- multiple buttons where i can switch through all? including these default
+-- store addon ones you talk of". So the KIT tab steps through four cars:
+-- mine, then each of the three as it was published (`modes`), nothing of
+-- theirs retuned. scripts/kit_store.luau makes their copies in the place.
 local KitTune = {}
 
--- The kit's name in ServerStorage (the place holds it, not git). Missing,
--- the blue button is not drawn.
-KitTune.KIT = "AChassis681T"
-
--- Where the kit keeps its tyre numbers, under its Tune's Plugins: the
--- script whose table `tires` is laid over.
-KitTune.tiresAt = { "[SS6] Dynamic Friction", "Simulated" }
-
--- The top row's blue KIT tab, and Z on a keyboard: the kit car, then back
--- to your own car.
+-- The top row's blue KIT tab, and Z on a keyboard: each kit car in turn
+-- (`order`, the ones the place has), then back to your own car.
 KitTune.KEY = Enum.KeyCode.Z
 
 -- How far ahead of the car you are in the kit car is put down, metres.
@@ -75,42 +75,77 @@ KitTune.firstGearOnEntry = true
 KitTune.touch = {
 	designHeight = 354,
 	displayOrder = 20,
-	arrow = Vector2.new(92, 92), -- each arrow
-	leftAt = Vector2.new(20, 18),
-	rightAt = Vector2.new(124, 18),
-	gas = Vector2.new(84, 136),
-	gasAt = Vector2.new(20, 18),
-	brake = Vector2.new(84, 100),
-	brakeAt = Vector2.new(116, 18),
-	small = Vector2.new(84, 52), -- the lever and the D / R button
-	leverAt = Vector2.new(116, 130),
-	gearAt = Vector2.new(212, 18),
+	-- How the controls are drawn, in the LOOK chip's order (client KitTouch
+	-- has what each is). The pick is kept on the player in `lookAttribute`.
+	looks = { "dark", "addon", "plain", "own" },
+	lookAttribute = "KitButtons",
+	-- Places off the reference game's recording (1212 x 560 there).
+	arrow = Vector2.new(76, 96),
+	leftAt = Vector2.new(8, 6),
+	rightAt = Vector2.new(90, 6),
+	gas = Vector2.new(80, 150),
+	gasAt = Vector2.new(8, 6),
+	brake = Vector2.new(72, 108),
+	brakeAt = Vector2.new(94, 6),
+	lever = Vector2.new(56, 44),
+	leverAt = Vector2.new(102, 120),
+	chip = Vector2.new(60, 32),
+	chipAt = Vector2.new(8, 112),
+	-- The strip, bottom centre: the readout row, the rpm bar, the keys.
+	stripWidth = 260,
+	stripTop = 30,
+	stripBar = 3,
+	stripRow = 44,
+	-- A store car's own phone buttons (by name), shown for the `own` look.
+	ownPanels = { "Buttons" },
+	-- A store car's own engine button (by name, in its interface), made
+	-- this big and stood this far over the strip under our looks.
+	startButtons = { "Start" },
+	start = Vector2.new(130, 40),
+	startGap = 6,
+	-- The dark look: how see-through a box is, and a pedal's slots.
+	darkAlpha = 0.45,
+	slotAlpha = 0.55,
+	gasBars = 6,
+	brakeBars = 4,
+	-- The add-on's own pictures ("A-Chassis Mobile Support", Creator Store
+	-- asset 8406984706), for the `addon` look and the lever.
+	addon = {
+		gas = "rbxassetid://8764467392",
+		brake = "rbxassetid://8764468687",
+		lever = "rbxassetid://8764470582",
+	},
 	-- Between the kit's shift keys when D / R steps through neutral, s.
 	shiftGap = 0.3,
-	-- After a finger leaves LEVER, how long the kit's dash is given to say
-	-- the lever is off before it is switched off for you, s.
+	-- After a finger leaves the lever, how long the kit's dash is given to
+	-- say it is off before it is switched off for you, s.
 	leverCheck = 0.15,
-	readoutText = 22,
-	readoutWidth = 260,
-	readoutUp = 10,
 	-- The kit's own speed scale for km/h (its gauges: a stud is 10 inches).
 	kmhPerStud = (10 / 12) * 1.09728,
-	-- The kit's panels hidden on a phone (children of its interface): the
-	-- dial, the tyre wear picture, the key-binding window.
-	hide = { "AC6T_Stock_Gauges", "[SS6] Dynamic Friction", "AC6_Controls_Module" },
+	-- A car's own panels hidden on a phone under our looks (by name, in
+	-- its interface): the old kit's dial, tyre picture and key window, and
+	-- the store cars' gauges and phone buttons.
+	hide = { "AC6T_Stock_Gauges", "[SS6] Dynamic Friction", "AC6_Controls_Module", "NFSHeat_Gauge", "Gauge", "Buttons" },
 }
 
--- Plugins of the kit left off the car (by name, under its Tune's Plugins).
--- AC6_Boost_Sound, the supercharger's whine: as published it sends the
--- server a missing pitch and volume for two of its three sounds every frame
--- (its line `local WP,WV,BP,BV,HP,HV = 0` sets only the first), and the
--- kit's sound handler errors on each one, some 60 errors a second
--- (measured 2026-12-12). The engine's own sound is another plugin and stays.
-KitTune.dropPlugins = { "AC6_Boost_Sound" }
-
--- Laid over the kit's "A-Chassis Tune".
-KitTune.tune = {
+-- Laid over every kit car's "A-Chassis Tune": nothing that changes how it
+-- drives.
+KitTune.common = {
 	LoadDelay = 0.5, -- kit: 3, the wait before the chassis builds itself
+	-- Keys only, merged into the kit's own: two of its keys are ones this
+	-- game uses (M opens our GARAGE, R is a row key), and its lever is on
+	-- Space as in our own cars (kit: P). Client KitCar stops Space jumping
+	-- the driver out of the seat.
+	Controls = {
+		PBrake = Enum.KeyCode.Space,
+		ToggleTransMode = Enum.KeyCode.LeftBracket,
+		ToggleMouseDrive = Enum.KeyCode.RightBracket,
+	},
+} :: { [string]: any }
+
+-- Kit Classic's numbers, laid over the 6.81T kit's "A-Chassis Tune".
+local classicTune = {
+	Config = "FWD", -- kit: AWD; the recordings are front-wheel drive
 	-- The recordings' dash: first gear holds to 132 km/h with the engine at
 	-- about 7,400, then second at 31.9 rpm for each km/h. On the kit's own
 	-- 2.6 stud wheel that is these ratios with a final drive of 1 (kit:
@@ -134,21 +169,12 @@ KitTune.tune = {
 	-- second coasting in second; measured here 3.4.
 	IdleThrottle = 0,
 	WeightDist = 60, -- kit: 50; a front-drive car's nose-heavy share
-	-- Keys only, merged into the kit's own: two of its keys are ones this
-	-- game uses (M opens our GARAGE, R is a row key), and its lever is on
-	-- Space as in our own cars (kit: P). Client KitCar stops Space jumping
-	-- the driver out of the seat.
-	Controls = {
-		PBrake = Enum.KeyCode.Space,
-		ToggleTransMode = Enum.KeyCode.LeftBracket,
-		ToggleMouseDrive = Enum.KeyCode.RightBracket,
-	},
 } :: { [string]: any }
 
--- Laid over the kit's tyre numbers (`tiresAt`). The old kit's grip is the
--- wheel part's Roblox friction: `Target` is a rolling tyre's, `Min` what a
--- spinning or locked one falls to.
-KitTune.tires = {
+-- Kit Classic's tyres, laid over the kit's tyre numbers (`tiresAt`). The old
+-- kit's grip is the wheel part's Roblox friction: `Target` is a rolling
+-- tyre's, `Min` what a spinning or locked one falls to.
+local classicTires = {
 	-- No tyre wear (kit: on, grip falling as the tyres are used up).
 	TireWearOn = false,
 	-- The wheel's friction decides against the road's (kit: 1, an even
@@ -169,19 +195,89 @@ KitTune.tires = {
 	RMinFriction = 0.04,
 } :: { [string]: any }
 
-export type Mode = { name: string, blurb: string, tune: { [string]: any }, tires: { [string]: any } }
+export type Mode = {
+	name: string,
+	blurb: string,
+	-- The car's name in ServerStorage (the place holds it, not git). A
+	-- mode whose car is missing is left off the switch.
+	kit: string,
+	tune: { [string]: any },
+	tires: { [string]: any },
+	-- Where the kit keeps its tyre numbers, under its Tune's Plugins: the
+	-- script `tires` is laid over. Only a kit patched to read them.
+	tiresAt: { string }?,
+	-- Plugins of the kit left off the car (by name, under its Tune's Plugins).
+	dropPlugins: { string },
+	-- The kit's wheels made the size of our car's (the final drive goes
+	-- with them). Off, a wheel keeps the kit's size and is only moved.
+	fitWheelSize: boolean,
+	-- The car ships phone buttons of its own (the LOOK chip's `own`).
+	ownButtons: boolean,
+}
 
--- One car: the recordings are front-wheel drive. `name` is shown when it is
--- switched to.
+-- The cars on the switch. `name` is shown when it is switched to. The three
+-- store cars are as their uploaders published them: their tune, their
+-- tyres, their plugins. Only their bodies are not shown (ours is put on;
+-- they are real makes) and `common` is laid over them. What each one is:
+-- TUNING.md "The kit cars".
 KitTune.modes = {
-	front = {
+	classic = {
 		name = "Kit Classic",
-		blurb = "the old kit, front-wheel drive, set to your two recordings",
-		tune = { Config = "FWD" }, -- kit: AWD
+		blurb = "the old kit, set to your two recordings",
+		kit = "AChassis681T",
+		tune = classicTune,
+		tires = classicTires,
+		tiresAt = { "[SS6] Dynamic Friction", "Simulated" },
+		-- AC6_Boost_Sound, the supercharger's whine: as published it sends
+		-- the server a missing pitch and volume for two of its three sounds
+		-- every frame (its line `local WP,WV,BP,BV,HP,HV = 0` sets only the
+		-- first), and the kit's sound handler errors on each one, some 60
+		-- errors a second (measured 2026-12-12). The engine's own sound is
+		-- another plugin and stays.
+		dropPlugins = { "AC6_Boost_Sound" },
+		fitWheelSize = true,
+		ownButtons = false,
+	},
+	-- Creator Store asset 16653372283, a pack of four hajwala cars with one
+	-- tune: this is its 2007 sedan.
+	pack = {
+		name = "Store Pack",
+		blurb = "a free hajwala pack's car, as published",
+		kit = "Kit_StorePack",
+		tune = {},
 		tires = {},
+		dropPlugins = {},
+		fitWheelSize = false,
+		ownButtons = true,
+	},
+	-- Creator Store asset 14322757408, one front-wheel-drive hajwala sedan.
+	sedan = {
+		name = "Store Sedan",
+		blurb = "a free hajwala sedan, as published",
+		kit = "Kit_StoreSedan",
+		tune = {},
+		tires = {},
+		-- Its lamp plugins look for lamp parts of its own body.
+		dropPlugins = { "LightAddon", "EpicLights_V3BETA2" },
+		fitWheelSize = false,
+		ownButtons = true,
+	},
+	-- Creator Store asset 16254272998, a hajwala tune with no car: on the
+	-- 6.81T kit's bare car.
+	tune = {
+		name = "Store Tune",
+		blurb = "a free hajwala tune, as published",
+		kit = "Kit_StoreTune",
+		tune = {},
+		tires = {},
+		-- NFSHeat_Gauge reads a boost value the 6.81T kit's car has not
+		-- ("Boost is not a valid member", 2026-12-12).
+		dropPlugins = { "Lights [FE+]", "NFSHeat_Gauge" },
+		fitWheelSize = false,
+		ownButtons = false,
 	},
 } :: { [string]: Mode }
 
-KitTune.order = { "front" }
+KitTune.order = { "classic", "pack", "sedan", "tune" }
 
 return KitTune
