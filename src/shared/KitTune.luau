@@ -734,6 +734,16 @@ end
 -- "turn the vibrations off".
 KitTune.tiresCommon = { Haptics = "Off" } :: { [string]: any }
 
+-- Road smoke from the front tyres. The kit smokes any tyre at the limit of
+-- its grip, and these front-drive cars' fronts are there from launch to
+-- the top of second (measured 2026-12-13: the front emitter on at 60 km/h
+-- and all through a slide). The other game's clips show smoke from the
+-- rear tyres in every slide and none from the fronts, at launch or
+-- sliding; the owner, 2026-12-13: "it also looks like there almost always
+-- is no tire smoke from the front tires". false takes the fronts' road
+-- smoke away (their skid marks, and sand and dirt dust, stay).
+KitTune.frontRoadSmoke = false
+
 -- The camera in every kit car (client `KitCamera`); nil gives Roblox's own
 -- back. Read off the owner's phone clip 1 at 6 s (67 km/h, straight): the
 -- horizon sits 186 px above the middle of a 462 px tall frame, which at

@@ -898,6 +898,12 @@ What the two long presses say together: the same car hangs at 60 to 70 degrees i
 
 Still off, written down and not chased: the 0.40 s tap at 140 (7 degrees against about 25). Tried one at a time on that tap alone: our counter-steer off, 10; steering twice as fast (`SteerSpeed` 0.12), 13; a 47 degree lock (`SteerRatio` 10), 12. Fast steering with the rear at 0.35 was then run on everything: the 0.20 s tap at 194 went to 18 degrees (clip about 8), so it was dropped. Wheelspin is not the difference: our rpm through second follows the clip's (6,268 at 140 against 6,262; 6,775 at 150 against 6,553 at 151). The slide in second also builds about 0.3 s later than the clip's.
 
+Checked after saving, from the saved file with nothing laid over it: rear grip on the car 0.32; right 0.47 s at 205 gave 33 / 51 / 62 / 64 degrees at 1.0 / 1.5 / 2.0 / 2.5 s and 189 km/h.
+
+Clip 1's "presses" (0.4 to 1.1 s, from the brightness reading) are not presses: the car stays straight through all of them while the road's edge line sits under the buttons. Only presses checked against the frames are used.
+
+**Front tyre smoke off** (`KitTune.frontRoadSmoke = false`, server `KitCar`). The kit smokes any tyre at the limit of its grip. Measured on 1.6 Loose before: the front emitter on at 60 km/h in a straight launch and through the slide, the rears only in the slide. The clips: rear smoke in every slide, none from the fronts ever. After: fronts none at launch or sliding (their skid trails stay, 3 on), rears smoking at 2 s into the slide. No new errors on the client or server.
+
 #### Vibration off, and 1.6 Loose's tyres tried on the 1.7 kit (2026-12-13)
 
 The newer kits buzz the device on tyre slip (the tyre plugin's `Haptics`, "Controller" as shipped, which fires on any input type). `KitTune.tiresCommon = { Haptics = "Off" }` is laid on every kit car's tyre settings, the two stock cars too. Read back in Play on 1.7 Loose: `Haptics = Off`. Not felt on a phone.

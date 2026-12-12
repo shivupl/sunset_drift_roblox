@@ -336,6 +336,29 @@ end
 -- `wheels` sets it, front and rear, at a weight that makes the number
 -- literal; `"wheels":{"rear":0.14}` in KitLab is laid over it. After the
 -- kit has built itself, which is when its wheels have their last say.
+-- The front tyres' road smoke off (KitTune.frontRoadSmoke): the kit finds a
+-- wheel's "Smoke_road" emitter by name each step and skips a missing one,
+-- so taking the emitter away is all it needs. The kit makes a wheel's
+-- SmokePart itself, a moment after the car is built.
+local function quietFrontSmoke(car: Model)
+	local wheels = car:FindFirstChild("Wheels")
+	if not wheels then
+		return
+	end
+	for _, wheel in wheels:GetChildren() do
+		if string.sub(wheel.Name, 1, 1) ~= "F" then
+			continue
+		end
+		task.spawn(function()
+			local smokePart = wheel:WaitForChild("SmokePart", 15)
+			local smoke = smokePart and smokePart:WaitForChild("Smoke_road", 5)
+			if smoke then
+				smoke:Destroy()
+			end
+		end)
+	end
+end
+
 local function gripWheels(player: Player, car: Model, modeId: string)
 	local mode = KitTune.modes[modeId]
 	local grip = mode and mode.wheels
@@ -515,6 +538,9 @@ local function switch(player: Player, modeId: string)
 	-- Our own exit stands the driver beside the door meanwhile.
 	task.wait(KitTune.seatWaitS)
 	gripWheels(player, car, modeId)
+	if not KitTune.frontRoadSmoke then
+		quietFrontSmoke(car)
+	end
 	seat.Disabled = false
 	if asks[player] ~= ask then
 		return
