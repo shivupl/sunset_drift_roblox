@@ -13,9 +13,10 @@
 --     look for them;
 --   * scripts beside the car's Tune (anti-collision helpers) and a Humanoid
 --     used as a name tag are removed;
---   * the same two patches as kit_patch.luau: attribute overrides at the
---     end of its Tune (used for keys and the load delay only) and the
---     VirtualInput hook in its Drive script.
+--   * the same patches as kit_patch.luau: attribute overrides at the end
+--     of its Tune and in its tyre script, and the VirtualInput hook in its
+--     Drive script. The as-published cars use them for keys and the load
+--     delay only; Kit Match (KitTune.modes.match) tunes through them.
 -- Their tune numbers, tyre numbers and plugins are as published. Scanned
 -- 2026-12-12 for remote requires, loadstring, getfenv, HttpService,
 -- purchases, teleports, InsertService and data stores: none.
@@ -70,6 +71,17 @@ end]], false)
 	virtualInput.Name = "VirtualInput"
 	virtualInput.Event:Connect(DealWithInput)
 	virtualInput.Parent = script]], true)
+	-- The tyre numbers, where the car has the grip plugin: read from the
+	-- script's attributes (none are set on the as-published cars).
+	local plugins = tune:FindFirstChild("Plugins")
+	local grip = plugins and plugins:FindFirstChild("[SS6] Dynamic Friction")
+	local simulated = grip and grip:FindFirstChild("Simulated")
+	if simulated then
+		insert(simulated, "local car = script.Parent.Parent.Car.Value", [[
+for key, value in script:GetAttributes() do
+	_WHEELTUNE[key] = value
+end]], false)
+	end
 end
 
 -- Everything of the car that is seen, unseen; the wheels' own parts (the

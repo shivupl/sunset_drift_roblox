@@ -251,6 +251,59 @@ KitTune.modes = {
 		fitWheelSize = true,
 		ownButtons = false,
 	},
+	-- The Store Pack's car set toward the recordings. The owner, 2026-12-12,
+	-- of the store cars: "your right i think the other games are built on
+	-- these", then "try to pointpoint which of these modes the refference
+	-- game was built on and tune it to drive similar. dont matter too much
+	-- about degrees etc but more about fluitiy and control". The recording's
+	-- gearing fits the pack's stock gears on a final drive a third as
+	-- short (first gear to 135 km/h), so the pack's car is the base.
+	match = {
+		name = "Kit Match",
+		blurb = "the store pack's car, tuned to your recordings",
+		kit = "Kit_StorePack",
+		tune = {
+			-- pack: 1.5. Its stock gears then run first to 137 km/h at 7,270
+			-- rpm (recording: 135 at 7,050).
+			FDMult = 0.5,
+			-- pack: 300, which on this gearing and grip only spins the
+			-- wheels. 150 measured 15 km/h a second (recording 13.9) with
+			-- the wheels spinning from 3 s on; 80 keeps them rolling but
+			-- gains only 5 to 8.
+			Horsepower = 140,
+			IdleThrottle = 0, -- pack: 3; coasting loses 2.6 km/h a second (recording 3.5)
+			AutoShiftMode = "Speed", -- pack: "RPM", which shifts up on wheelspin at 4 km/h
+			PeakRPM = 7050, -- pack: 6200
+			Redline = 7400, -- pack: 7600
+		},
+		-- The grip is the wheels' own friction and nothing else, front over
+		-- rear. The pack's own rule (a rolling tyre keeps a third of its
+		-- grip with TCS off, a dragging one all of it) was tried first and
+		-- is a knife edge here: one setting spun the car on one run and did
+		-- nothing on the next two, because under full gas the front wheels
+		-- spin and the arrows do nothing. With it off (ratio 1) two runs
+		-- agree: 6 / 3, 23 / 16, 86 / 75 degrees at 0.9, 1.7 and 2.5 s, then
+		-- round to about 180 (recording 10, 30, 90, 150).
+		tires = {
+			TireWearOn = false,
+			TCSOffRatio = 1, -- pack: 1/3
+			WheelspinRatio = 1, -- pack: 1/1.1
+			WheelLockRatio = 0.5, -- pack: 1/2; a wheel sliding side-on
+			FFrictionWeight = 100, -- pack: 1 (the road's own grip mixed in)
+			RFrictionWeight = 100,
+			FTargetFriction = 0.20, -- pack: 0.7
+			FMinFriction = 0.10,
+			-- The knob for how readily the tail goes: lower = sooner and
+			-- further round, higher = it holds (0.14 and up did not slide
+			-- from a tap in the same family of trials).
+			RTargetFriction = 0.105, -- pack: 0.7
+			RMinFriction = 0.0525,
+		},
+		tiresAt = { "[SS6] Dynamic Friction", "Simulated" },
+		dropPlugins = {},
+		fitWheelSize = false,
+		ownButtons = true,
+	},
 	-- Creator Store asset 16653372283, a pack of four hajwala cars with one
 	-- tune: this is its 2007 sedan.
 	pack = {
@@ -291,6 +344,6 @@ KitTune.modes = {
 	},
 } :: { [string]: Mode }
 
-KitTune.order = { "classic", "pack", "sedan", "tune" }
+KitTune.order = { "classic", "match", "pack", "sedan", "tune" }
 
 return KitTune
