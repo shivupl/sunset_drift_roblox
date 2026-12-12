@@ -717,6 +717,26 @@ do
 	KitTune.modes.loose16 = loose
 end
 
+-- The camera in every kit car (client `KitCamera`); nil gives Roblox's own
+-- back. Read off the owner's phone clip 1 at 6 s (67 km/h, straight): the
+-- horizon sits 186 px above the middle of a 462 px tall frame, which at
+-- Roblox's 70 degree view is 29 degrees of down tilt; the car's rear, 7
+-- studs wide, is 150 px across 149 px below the middle, which puts the
+-- camera about 17 studs from it: 10 behind the bumper (19 behind the car's
+-- middle) and 14 over it. `upStuds` is from the seat, about 2 studs under
+-- that. `followRate` (1/s) is how fast the view turns to the direction of
+-- travel: at 3 it is a third of a second behind, enough to see a weave
+-- swing and not enough to hide a slide. Under `minKmh`, or backing up, it
+-- stays behind the car as it points.
+KitTune.camera = {
+	backStuds = 19,
+	upStuds = 12,
+	pitchDeg = 29,
+	fov = 70,
+	followRate = 3,
+	minKmh = 15,
+} :: { backStuds: number, upStuds: number, pitchDeg: number, fov: number, followRate: number, minKmh: number }?
+
 KitTune.order = { "step16", "loose16", "step17", "loose17", "stock17", "stock16", "ac17", "classic", "match", "sedanMatch", "pack", "sedan", "tune" }
 
 return KitTune

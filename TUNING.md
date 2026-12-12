@@ -847,6 +847,29 @@ Left 0.4 s at 140 km/h on the same car: wheels 28 degrees at 0.3 s, slide 5 degr
 
 Not checked: the saved file was not run again after saving (rear 0.35 was laid through `KitLab` over the saved counter-steer); in hands; a phone; whether a held lever changes it.
 
+#### The kit cars' camera (`KitTune.camera`, client `KitCamera`)
+
+The owner, 2026-12-13: "make it so my camera works the same way theirs does". Theirs, from the clips: the view stays along the direction of travel while the car turns in front of it (lane lines upright through a 60 to 70 degree slide; a car spun to face backwards still seen looking down the road), higher and closer than ours. Ours was Roblox's vehicle camera on the kit's seat, which turns to stay behind the car's nose.
+
+The same slide on 1.6 Loose (right 0.47 s at 205 km/h), camera yaw against the car's and the travel's:
+
+| | 1.0 s | 2.0 s | 2.5 s | 3.5 s | Distance from the seat | Down tilt |
+|---|---|---|---|---|---|---|
+| Car's nose | 39 | 69 | 72 | 28 | | |
+| Direction of travel | 8 | 17 | 21 | 27 | | |
+| Camera before (Roblox's) | 15 | 54 | 66 | 57 | 27 to 47 studs, wobbling | 18 |
+| Camera now | 5 | 14 | 18 | 25 | 22.5 at rest, 25.5 at 205 km/h, steady | 29 |
+
+| Field | Value | What it is |
+|---|---|---|
+| `backStuds` / `upStuds` | 19 / 12 | Behind the seat and above it; read off phone clip 1 at 6 s (see the comment). Raise `backStuds` to see more road. |
+| `pitchDeg` | 29 | Down tilt, from the horizon's place in that frame. |
+| `fov` | 70 | Roblox's own, as theirs. |
+| `followRate` | 3 | 1/s, how fast the view turns to the travel. Lower: lazier, the car swings more on screen. |
+| `minKmh` | 15 | Under it, or backing up, the view is behind the car as it points. |
+
+It is scripted, so the player cannot drag or zoom it (theirs can; clip 3 is zoomed further out). Back in our own car the camera is CameraRig's again (checked: Scriptable, field of view 66). `KitTune.camera = nil` gives Roblox's back. Not checked: on a phone; in the city's turns; how it reads in hands.
+
 #### 1.7 Loose (1.7 Step with the steering fade off and a looser rear)
 
 `KitTune.modes.loose17`, third on the car buttons, built from `step17` in code so the two cannot drift apart. The owner, 2026-12-13, of the other game against ours: "there back seems loose and fluid and flexible". The kit's counter-steer (`CSEnabled`, `CSAmt = 100`) is left as shipped; the owner's clip 2 shows the same thing happening (front wheels turned against the slide, no arrow pressed).
