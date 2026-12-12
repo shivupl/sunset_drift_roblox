@@ -18,7 +18,14 @@ local RunService = game:GetService("RunService")
 local KitCounterSteer = {}
 
 export type Config = {
-	-- Wheel angle per degree of slide. 1: the wheels point along the travel.
+	-- Share of the kit's lock given at a full sideways slide. The wheel
+	-- angle is the sideways share of the car's speed (the sine of the slide
+	-- angle) times the lock times this: the 1.7 kit's own rule (its Drive,
+	-- `_CSAmt`), which is what the other game's ToggleCS key names. At 20
+	-- degrees of slide that is a third of the lock, at 45 seven tenths, so
+	-- the wheels trail the slide and it can deepen. (First cut, 2026-12-13:
+	-- wheel angle = slide angle. Rear 0.5: caught at 7 degrees. Rear 0.35:
+	-- 20 degrees at 0.8 s, straight at 1.6 s. Nothing held.)
 	gain: number,
 	-- No counter-steer below this speed.
 	minKmh: number,
@@ -78,8 +85,8 @@ function KitCounterSteer.run(car: Instance, hum: Humanoid, interfaceOf: (Instanc
 		local driverSteering = steerT ~= nil and math.abs(steerT.Value) >= cfg.steerThresh
 		if not driverSteering and velocity.Magnitude * KMH_PER_STUD_S > cfg.minKmh then
 			local frame = seat.CFrame
-			local slide = math.deg(math.atan2(velocity:Dot(frame.RightVector), velocity:Dot(frame.LookVector)))
-			target = math.clamp(slide * cfg.gain, -lock, lock)
+			local sideways = velocity:Dot(frame.RightVector) / velocity.Magnitude
+			target = math.clamp(sideways * lock * cfg.gain, -lock, lock)
 		end
 		local step = cfg.rateDegS * dt
 		added += math.clamp(target - added, -step, step)

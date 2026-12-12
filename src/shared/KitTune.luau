@@ -244,7 +244,7 @@ export type Mode = {
 	bare: boolean?,
 	-- Counter-steer of ours for a kit that has none (client
 	-- `KitCounterSteer`): with the arrows released the front wheels turn by
-	-- the car's slide angle times `gain`, at most `rateDegS` degrees a
+	-- the sideways share of the car's speed times the lock times `gain`, at most `rateDegS` degrees a
 	-- second, above `minKmh`; an arrow share of `steerThresh` hands the
 	-- wheels back to the driver.
 	counterSteer: { gain: number, minKmh: number, rateDegS: number, steerThresh: number }?,
@@ -700,15 +700,20 @@ do
 	tune.SteerSpeedDecay = 2000
 	loose.tune = tune
 	local tires = table.clone(step.tires)
-	-- kit: 1.7. 0.5 without counter-steer: a 58 degree slide that comes
-	-- back at 4.8 s and costs 46 km/h. With it: TUNING.md "1.6 Loose".
-	tires.RMaxFriction = 0.5
+	-- kit: 1.7. The owner: "there back seems loose and fluid and
+	-- flexible". 0.5 with the counter-steer: the car turns in too slowly
+	-- (3 degrees of slide at 0.4 s, the clip has 25 at 0.6 s) and is caught
+	-- at 11. 0.35: 22 degrees at 0.8 s, 50 at 2 s, back by itself at 3.6 s,
+	-- 205 to 194 km/h in 2.5 s (the clip: 207 to 193). TUNING.md
+	-- "1.6 Loose".
+	tires.RMaxFriction = 0.35
 	loose.tires = tires
-	-- gain 1: the clip's wheels point along the travel. 10 km/h and 0.1 are
-	-- the 1.7 kit's own thresholds for the same feature. 240 a second: the
-	-- kit's lock (31 degrees) in an eighth of a second, quick enough to be
-	-- there when a 0.4 s tap ends.
-	loose.counterSteer = { gain = 1, minKmh = 10, rateDegS = 240, steerThresh = 0.1 }
+	-- The 1.7 kit's counter-steer as it ships: full lock at a full sideways
+	-- slide (its CSAmt 100), above 10 km/h, arrows under a tenth. 100
+	-- degrees a second is the 1.6 kit's own steering speed with the fade
+	-- off (.055 of lock a tick: the 31 degree lock in 0.3 s), which the 1.7
+	-- kit's counter-steer also moves at.
+	loose.counterSteer = { gain = 1, minKmh = 10, rateDegS = 100, steerThresh = 0.1 }
 	KitTune.modes.loose16 = loose
 end
 

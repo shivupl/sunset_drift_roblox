@@ -817,9 +817,35 @@ Right 0.47 s at 205 km/h, gas held:
 | 1.6 Loose (the same with `counterSteer` gain 1, 240 degrees a second) | 25 into the turn at 0.4 s, 7 against it at 0.8 s, straight at 1.2 s | 7 degrees at 0.8 s, straight at 1.2 s | never drops: 206 to 250 at 5.2 s |
 | Clip 2 | into the turn to 0.5 s; against the slide from about 1.0 s on (crops every 0.2 s) | 25 at 0.6 s, 45 at 1.0 s, 60 to 70 from 1.4 s, held | 207 to 193 in 2.5 s |
 
-So the counter-steer works and is too good: it ends the slide at 7 degrees. In the clip the wheels are already against the slide at 45 degrees and the car still goes on to 60 to 70, so their front wheels do not bite the way ours do. Ours are not spinning at 205 km/h (front 196 rad/s, rear 188: third gear, no surplus); theirs read as spinning into third (6,200 rpm at 219 km/h where a gripping wheel would show about 5,100). Not changed: the next step is the engine's surplus at speed (the turbo), not the counter-steer or the rear.
+That first cut (wheel angle = slide angle, 240 degrees a second) ended every slide: 7 degrees with rear 0.5, 20 degrees at 0.8 s and straight at 1.6 s with rear 0.35. Two things came out of the owner's PC recordings of 2026-12-13 (IMG_9409, IMG_9410, a phone filming the screen; both cars in manual, first gear throughout):
 
-Not checked: the 0.4 s tap at 140; in hands; a phone.
+- **The engine sits on the limiter.** The older sedan reads about 7,300 rpm from 19 km/h to 96 (13 km/h a second); the newer one (tach to 10) about 9,000 at 165 km/h and still about 9,000 while it slides and spins down to 93. The driven wheels turn at the gear's top speed whatever the car is doing. The turbo needle is well up under throttle on both.
+- **Engine torque is not what our slide lacked.** Idle / peak / redline 400 / 650 / 550 in place of 500 / 720 / 330: the same pull to the km/h (14 28 42 55 67 79 92 103 113 121 129 134 at 1 to 12 s) and the same caught slide (11 degrees). Reverted. In second at 205 km/h ours is already at 6,900 to 7,300 rpm.
+
+What changed it (2026-12-13):
+
+1. **The counter-steer's rule is the 1.7 kit's own**: wheel angle = the sideways share of the car's speed times the lock, moving at the kit's steering speed (100 degrees a second). At 20 degrees of slide the wheels are at a third of the lock, not at 20 degrees, so the slide can go on.
+2. **`RMaxFriction = 0.35`** (was 0.5): with 0.5 the car has 3 degrees of slide 0.4 s into the press where the clip has 25 at 0.6 s.
+
+As saved, right 0.47 s at 205 km/h, gas held, second gear:
+
+| Time | Slide | Front wheels (against) | Speed | rpm | Front / rear wheel rad/s |
+|---|---|---|---|---|---|
+| 0.4 s | 4 | 26 into the turn | 206 | 7,300 | 214 / 190 |
+| 0.8 s | 22 | 14 | 206 | 7,100 | 203 / 178 |
+| 1.2 s | 36 | 21 | 205 | 7,300 | 207 / 157 |
+| 1.6 s | 45 | 25 | 203 | 7,300 | 209 / 134 |
+| 2.0 s | 50 | 27 | 199 | 7,300 | 206 / 115 |
+| 2.5 s | 51 | 27 | 194 | 7,300 | 223 / 106 |
+| 3.2 s | 25 | 14 | 186 | 6,600 | 223 / 143 |
+| 3.6 to 4.4 s | 5 to 13 the other way | | 186 to 188 | | |
+| 4.8 s | straight | 0 | 190, rising | 7,400 | 213 / 173 |
+
+Against clip 2: slide 25 at 0.6 s, 45 at 1.0 s, 60 to 70 from 1.4 s and held past 2.5 s; 207 to 193 km/h in 2.5 s (ours 205 to 194); engine on the limiter and the fronts spinning through the slide (ours too). Ours builds about 0.4 s slower, peaks at 51 and starts back at 2.8 s.
+
+Left 0.4 s at 140 km/h on the same car: wheels 28 degrees at 0.3 s, slide 5 degrees at 0.6 to 0.9 s, straight at 1.2 s, 140 to 183 km/h in 3 s. The clip swings about 25 degrees and is straight in about 1 s: the timing is there, the size is not.
+
+Not checked: the saved file was not run again after saving (rear 0.35 was laid through `KitLab` over the saved counter-steer); in hands; a phone; whether a held lever changes it.
 
 #### 1.7 Loose (1.7 Step with the steering fade off and a looser rear)
 
