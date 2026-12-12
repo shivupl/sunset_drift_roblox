@@ -214,17 +214,25 @@ local function watch(character: Model)
 		end
 		drawPick(seat ~= nil)
 		if inKit and seat and seat.Parent then
-			if KitTune.tcsOff then
-				task.spawn(tcsOff, seat.Parent, hum)
+			-- A stock car is left as the kit ships it, its traction control
+			-- on. It is still put in first: the kit starts in neutral, where
+			-- the gas only revs the engine (measured 2026-12-12: 12 s at
+			-- 7,259 rpm, 0 km/h). On a phone it gets our buttons like the
+			-- other cars: the kit's own have no handbrake and no gears.
+			local car = seat.Parent
+			local mode = KitTune.modes[car:GetAttribute("KitMode") :: any]
+			local stock = mode ~= nil and mode.stock == true
+			if KitTune.tcsOff and not stock then
+				task.spawn(tcsOff, car, hum)
 			end
 			if KitTune.firstGearOnEntry then
-				task.spawn(firstGear, seat.Parent, hum)
+				task.spawn(firstGear, car, hum)
 			end
 			-- On a phone: our buttons for the kit's keys (the old kit has
 			-- none), and Roblox's thumbstick out from under them.
 			if KitTouch.isTouch() then
 				TouchControls.hide("kit")
-				task.spawn(KitTouch.run, seat.Parent, hum, interfaceOf, KitCar.leave)
+				task.spawn(KitTouch.run, car, hum, interfaceOf, KitCar.leave)
 			end
 		else
 			-- The kit turns Roblox's own touch controls back on as it lets

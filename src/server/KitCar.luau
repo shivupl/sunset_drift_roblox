@@ -382,26 +382,37 @@ local function build(player: Player, modeId: string, pose: CFrame, ours: Model?)
 		tireTune = nil
 	end
 	local labTune, labTires = lab(player)
-	for _, name in mode.dropPlugins do
-		local plugin = plugins and plugins:FindFirstChild(name)
-		if plugin then
-			plugin:Destroy()
+	-- A stock car (mode.stock) is the kit as it ships: nothing laid on its
+	-- tune or tyres, its own body colliding, its wheels where and as big
+	-- as the kit has them, no box and no look of ours (the owner,
+	-- 2026-12-12: "use a car that has this chassis in it and work on it
+	-- through that first"). Only placed, and anchored for the kit to
+	-- build itself as it does anywhere.
+	local stock = mode.stock == true
+	if not stock then
+		for _, name in mode.dropPlugins do
+			local plugin = plugins and plugins:FindFirstChild(name)
+			if plugin then
+				plugin:Destroy()
+			end
 		end
+		if tireTune then
+			lay(tireTune, mode.tires)
+			lay(tireTune, labTires)
+		end
+		lay(tune, KitTune.common)
+		lay(tune, mode.tune)
+		lay(tune, labTune)
 	end
-	if tireTune then
-		lay(tireTune, mode.tires)
-		lay(tireTune, labTires)
-	end
-	lay(tune, KitTune.common)
-	lay(tune, mode.tune)
-	lay(tune, labTune)
 	for _, d in car:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.Anchored = true
-			d.CollisionGroup = GROUP_RUN
+			if not stock then
+				d.CollisionGroup = GROUP_RUN
+			end
 		end
 	end
-	local shape = if ours then shapeOf(ours) else nil
+	local shape = if ours and not stock then shapeOf(ours) else nil
 	if shape then
 		-- A mode's gearing is set on the kit's own wheel: on a wheel of
 		-- another size the final drive goes with it, so the dash reads
@@ -414,7 +425,22 @@ local function build(player: Player, modeId: string, pose: CFrame, ours: Model?)
 		fitWheels(car, shape, mode.fitWheelSize)
 	end
 	car:PivotTo(pose * kitFrame(car):ToObjectSpace(car:GetPivot()))
-	fitBox(car, pose, ours, shape)
+	if not stock then
+		fitBox(car, pose, ours, shape)
+	else
+		-- The official kits ship with no body to see (six invisible
+		-- markers; a seat on four wheels), so a stock car still gets our
+		-- car's look from the client: copies that weigh nothing and touch
+		-- nothing. No box, and the wheels are not moved or resized, so the
+		-- look's wheels sit where the kit's are, not where ours were.
+		local look = if ours then shapeOf(ours) else nil
+		local seat = car:FindFirstChild("DriveSeat")
+		if ours and look and seat and seat:IsA("BasePart") then
+			car:SetAttribute("DressFrom", ours.Name)
+			car:SetAttribute("OursFrameInChassis", look.chassis.CFrame:ToObjectSpace(look.frame))
+			car:SetAttribute("FrameInSeat", seat.CFrame:ToObjectSpace(pose))
+		end
+	end
 	return car, nil
 end
 

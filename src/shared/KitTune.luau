@@ -235,6 +235,10 @@ export type Mode = {
 	-- The phone lever stays on after a tap and goes off with the next
 	-- (off: on only while a finger is on it).
 	leverLatch: boolean?,
+	-- The kit exactly as it ships: its own body, wheels, tune, tyres, keys,
+	-- phone buttons and dash. Nothing in `tune`, `tires` or KitTune.common
+	-- is laid on it, and nothing of ours is drawn over it.
+	stock: boolean?,
 }
 
 -- The cars on the switch. `name` is shown when it is switched to. The three
@@ -427,6 +431,35 @@ KitTune.modes = {
 		ownButtons = false,
 		leverLatch = true,
 	},
+	-- The owner, 2026-12-12, after AC 1.7 ("not great at all... way less
+	-- physics", its back wheels looked stationary): "maybe if you first
+	-- just used a car that has this chassis in it and worked on it through
+	-- that first". No free Creator Store car with a body turned out to be
+	-- on the 1.6 / 1.7 kits (ten looked at; all on the old 6.x line), so
+	-- these two are the official kits themselves, which ship as a plain
+	-- block car: all-wheel drive, their own tyres, nothing changed.
+	stock17 = {
+		name = "1.7 Stock",
+		blurb = "the official 1.7.2 kit exactly as it ships",
+		kit = "Kit_AC172",
+		tune = {},
+		tires = {},
+		dropPlugins = {},
+		fitWheelSize = false,
+		ownButtons = true,
+		stock = true,
+	},
+	stock16 = {
+		name = "1.6 Stock",
+		blurb = "the official 1.6.6 kit exactly as it ships",
+		kit = "Kit_AC166",
+		tune = {},
+		tires = {},
+		dropPlugins = {},
+		fitWheelSize = false,
+		ownButtons = true,
+		stock = true,
+	},
 	ac17 = {
 		name = "AC 1.7",
 		blurb = "the official 1.7.2 kit, set to your latest recording",
@@ -505,6 +538,6 @@ KitTune.modes = {
 -- AC16_TUNE). The server builds only cars in `order`, so to test it put
 -- it there.
 KitTune.parked = { "ac16" }
-KitTune.order = { "ac17", "classic", "match", "sedanMatch", "pack", "sedan", "tune" }
+KitTune.order = { "stock17", "stock16", "ac17", "classic", "match", "sedanMatch", "pack", "sedan", "tune" }
 
 return KitTune

@@ -738,6 +738,27 @@ Where it still differs: after 2.5 s it keeps turning where the recording's car s
 
 **Not checked:** the tap in any store car (only the straight was driven); their sounds (two of the Sedan's sound ids fail to load: "not approved for the requester"); a keyboard player's view of their own gauges; a real phone; a person driving.
 
+#### 1.7 Stock and 1.6 Stock (the official kits exactly as they ship)
+
+The owner on AC 1.7 (2026-12-12): "not great at all... it looks like on this the back wheels are just completely stationary... way less physics", and "maybe if you first just used a car that has this chassis in it and worked on it through that first". AC 1.7 was the kit with its wheels moved and resized to the Kamri's, a box of ours on it and its tyres pinned to fixed grip. These two are the kits with none of that: a mode's `stock = true` lays nothing on the tune or tyres, leaves the wheels, the collision groups and the body alone, and adds no box. The official kits ship with no body to see (six invisible markers, a seat on four wheels), so the client still draws our car's look over them, as copies that weigh nothing and touch nothing. The driver is put in first gear on entry (the kit starts in neutral: 12 s of gas at 7,259 rpm and 0 km/h) and traction control is left on. On a phone they get our buttons: the kit's own have gas, brake and arrows but no handbrake and no gears.
+
+No free Creator Store car with a body was found on the 1.6 / 1.7 kits: ten were inserted and read (recent Saudi sedans, drift cars, a 1.7.2 source pack that is text only), all on the old 6.x line or with no car in them, and removed again.
+
+Measured with the harness, gas held, on the straight (2026-12-12):
+
+| | 1.7 Stock | 1.6 Stock | AC 1.7 (lever off) |
+|---|---|---|---|
+| Drive | all four wheels | all four wheels | front wheels |
+| km/h at 1 / 2 / 3 / 4 / 5 / 6 s | 42 / 77 / 103 / 124 / 144 / 156 | 16 / 44 / 69 / 84 / 104 / 113 | 13 / 29 / 44 / 58 / 73 / 87 |
+| Gear at 6 s | 5th | 3rd | 1st, at 7,490 rpm |
+| Front wheels against the road at 3 s | the same speed | the same speed | 108 rad/s against the rears' 34: spinning |
+| A 0.4 s arrow tap at speed, gas held | 1 degree sideways | 1 degree sideways | (earlier: 90 degrees and more near 95 km/h) |
+
+AC 1.7's rear wheels do turn with the lever off (34, 46, 57, 68 rad/s at 3 to 6 s, the drawn wheels with them); with the lever lit they are locked, which is what the owner saw.
+
+- **Next, with the owner driving between steps:** front-wheel drive, then the gearing, then grip, one at a time, through `KitLab` or a new mode beside these.
+- **Not checked:** how either drives in hands; a real phone; the handbrake; the look's wheels are our car's size (2.79 studs) drawn on the kit's 2.4, so they sit a little into the road.
+
 #### AC 1.7 (the kit the other game is really built on)
 
 The owner opened the other game on a computer, 2026-12-12: its controls panel reads "A-Chassis 1.6" on some cars and 1.7 on others, with a ToggleCS key, a turbo dial and a clutch. So its base is the newer A-Chassis line, not the old 6.81T one. My earlier call (below, "What was learned about the kits": "that is the old 2017 line") was wrong; the first 1.7.2 cars (bdd0399) failed on what I had changed in them (the whole steering lock at every speed, tyre numbers guessed from one recording), not on the kit. The owner's fourth recording (a 1.7 car: gas held, the lever red from the first frame to the last, every arrow press timed off its highlight) is what this car is set to.
