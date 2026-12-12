@@ -128,6 +128,19 @@ KitTune.touch = {
 	hide = { "AC6T_Stock_Gauges", "[SS6] Dynamic Friction", "AC6_Controls_Module", "NFSHeat_Gauge", "Gauge", "Buttons" },
 }
 
+-- The row of buttons, one for each kit car and one for your own (client
+-- KitCar), in the phone controls' units (`touch.designHeight`).
+KitTune.pick = {
+	-- From the top of the screen (under Roblox's own bar).
+	top = 44,
+	size = Vector2.new(92, 34),
+	gap = 6,
+	text = 13,
+	own = "MY CAR",
+	-- On a tall desktop window the row stops growing here.
+	maxUnit = 1.6,
+}
+
 -- Laid over every kit car's "A-Chassis Tune": nothing that changes how it
 -- drives.
 KitTune.common = {

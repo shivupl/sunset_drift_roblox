@@ -24,6 +24,7 @@ local DriftStyle = require(script.Parent.DriftStyle)
 local TopBar = require(script.Parent.TopBar)
 local TouchControls = require(script.Parent.TouchControls)
 local KitTouch = require(script.Parent.KitTouch)
+local UITheme = require(Shared:WaitForChild("UITheme"))
 
 local KitCar = {}
 
@@ -39,6 +40,8 @@ local current: string? = nil
 local lastAsk = 0
 -- A kit car takes about a second to build and open its seat.
 local ASK_GAP = 1.5
+-- The row of car buttons, drawn or removed (defined with KitCar.pick).
+local drawPick: (show: boolean) -> ()
 
 -- A copied piece is for looking at only.
 local function looksOnly(part: BasePart)
@@ -204,6 +207,12 @@ local function watch(character: Model)
 		local inKit = kitSeat(seat)
 		hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, not inKit)
 		TopBar.setKit(inKit)
+		-- Our own car again without having asked (the kit car was lost):
+		-- the row says so.
+		if seat and not inKit then
+			current = nil
+		end
+		drawPick(seat ~= nil)
 		if inKit and seat and seat.Parent then
 			if KitTune.tcsOff then
 				task.spawn(tcsOff, seat.Parent, hum)
@@ -227,6 +236,97 @@ local function watch(character: Model)
 	apply()
 end
 
+-- The cars this place has, as the server lists them.
+local function orderHere(): { string }
+	local list = remote and remote:GetAttribute("Modes")
+	return if type(list) == "string" then string.split(list, ",") else KitTune.order
+end
+
+-- One kit car by name ("" or nil: your own car back).
+function KitCar.pick(id: string?)
+	local r = remote
+	local want = if id == "" then nil else id
+	if not r or want == current or os.clock() - lastAsk < ASK_GAP then
+		return
+	end
+	if want and not table.find(orderHere(), want) then
+		return
+	end
+	lastAsk = os.clock()
+	current = want
+	r:FireServer(want or "")
+	if want then
+		local mode = KitTune.modes[want]
+		DriftStyle.say(`KIT CAR: {string.upper(mode.name)} ({mode.blurb})`)
+	else
+		DriftStyle.say("KIT CAR: OFF")
+	end
+end
+
+-- A button for each kit car and one for your own (the owner, 2026-12-12,
+-- of the KIT tab stepping through four cars: "can you make individual
+-- buttons for each of these modes"): a row under the top of the screen
+-- while you sit in any car, the car you are in lit. Sizes: KitTune.pick.
+local pickGui: ScreenGui? = nil
+drawPick = function(show: boolean)
+	local player = Players.LocalPlayer
+	local playerGui = player:FindFirstChildOfClass("PlayerGui")
+	if pickGui then
+		pickGui:Destroy()
+		pickGui = nil
+	end
+	if not show or not remote or not playerGui then
+		return
+	end
+	local P = KitTune.pick
+	local camera = workspace.CurrentCamera
+	local unit = (if camera then camera.ViewportSize.Y else KitTune.touch.designHeight) / KitTune.touch.designHeight
+	unit = math.min(unit, P.maxUnit)
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "KitPick"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = KitTune.touch.displayOrder
+	local row = Instance.new("Frame")
+	row.Name = "Row"
+	row.BackgroundTransparency = 1
+	row.AnchorPoint = Vector2.new(0.5, 0)
+	row.Position = UDim2.new(0.5, 0, 0, P.top * unit)
+	row.AutomaticSize = Enum.AutomaticSize.XY
+	row.Parent = gui
+	local list = Instance.new("UIListLayout")
+	list.FillDirection = Enum.FillDirection.Horizontal
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.Padding = UDim.new(0, P.gap * unit)
+	list.Parent = row
+	local ids: { string } = table.clone(orderHere())
+	table.insert(ids, "")
+	for i, id in ids do
+		local on = (id == "" and current == nil) or id == current
+		local b = Instance.new("TextButton")
+		b.Name = if id == "" then "Own" else id
+		b.LayoutOrder = i
+		b.AutoButtonColor = false
+		b.BorderSizePixel = 0
+		b.Size = UDim2.fromOffset(P.size.X * unit, P.size.Y * unit)
+		b.BackgroundColor3 = if on then UITheme.color.sodium else UITheme.color.asphalt900
+		b.BackgroundTransparency = if on then 0 else KitTune.touch.darkAlpha
+		b.TextColor3 = if on then UITheme.color.asphalt900 else UITheme.color.paint
+		b.FontFace = Font.new((UITheme.type :: any).display.family, (UITheme.type :: any).display.weight)
+		b.TextSize = math.floor(P.text * unit)
+		b.Text = if id == "" then P.own else string.upper(KitTune.modes[id].name)
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0, UITheme.radius.sm)
+		c.Parent = b
+		b.Activated:Connect(function()
+			KitCar.pick(id)
+			drawPick(true)
+		end)
+		b.Parent = row
+	end
+	gui.Parent = playerGui
+	pickGui = gui
+end
+
 -- The next kit car, and your own car back after the last.
 function KitCar.cycle()
 	local r = remote
@@ -234,9 +334,7 @@ function KitCar.cycle()
 		return
 	end
 	lastAsk = os.clock()
-	-- The cars this place has, as the server lists them.
-	local list = r:GetAttribute("Modes")
-	local order = if type(list) == "string" then string.split(list, ",") else KitTune.order
+	local order = orderHere()
 	local i = if current then table.find(order, current) or 0 else 0
 	local nextId = order[i + 1]
 	current = nextId
@@ -247,6 +345,7 @@ function KitCar.cycle()
 	else
 		DriftStyle.say("KIT CAR: OFF")
 	end
+	drawPick(true)
 end
 
 -- Out of the kit car, back to your own (the phone strip's EXIT).
@@ -257,6 +356,7 @@ function KitCar.leave()
 		current = nil
 		r:FireServer("")
 		DriftStyle.say("KIT CAR: OFF")
+		drawPick(true)
 	end
 end
 
@@ -295,6 +395,9 @@ function KitCar.start()
 		if found and found:IsA("RemoteEvent") then
 			remote = found
 			TopBar.setKitHere(true)
+			local character = player.Character
+			local hum = character and character:FindFirstChildOfClass("Humanoid")
+			drawPick(hum ~= nil and hum.SeatPart ~= nil)
 		end
 	end)
 end
