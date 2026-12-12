@@ -792,6 +792,13 @@ Not in the car, measured only (turning; the owner stopped the adjusting here, 20
 
 What that settles: the kit's steering fade at speed (25% of lock and half the steering speed by 300 km/h) is why a tap does nothing on the stock cars; the reference car has little or none of it. What it does not settle: the clip's car slides further on a tap, holds its angle longer and loses far less speed doing it than either rear grip here, so rear grip alone is not the answer. On the 1.7 kit the same two numbers behaved differently (rear 0.5 spun the car at 140 km/h; rear 1.0 did nothing at 140 and 85 degrees at 200), so tyre numbers do not carry between the kits as values.
 
+Looked into after (2026-12-13, nothing changed in the car), why the slide does not match:
+
+- **The puzzle:** the clip's launch needs about 0.40 g of forward grip, yet its 60 to 70 degree slide at 205 km/h costs about 0.14 g (5 km/h a second). Our fixed-grip cars lost 11 to 14.
+- **Tyre heat, ruled out as the kit ships:** the kit's tyre grip is `MaxFriction` less a cold loss, a hot loss and a dirt loss. Read from the source and measured on step 16 with the heat rule back on (fronts spinning, gas held): 22 C and 1.15 at rest, 25.6 C / 1.21 at 2 s, 36.6 C / 1.43 at 8 s; about 1.8 C a second and grip rising. The hot loss only starts near 90 C and at the 100 C cap leaves 1.25. So a few seconds of sliding never lowers grip on the stock numbers. Pinning the temperature (step 5) did not remove a slide rule.
+- **Counter-steer, seen in the clip:** close crops of clip 2 at 18.9 to 20.2 s show the front wheels turned hard against the slide, toward the direction of travel, with no left press in that time (presses: R 17.37 for 0.47 s, R 19.47 for 0.1 s). The official 1.7.2 kit has this (`CSEnabled`, `CSAmt = 100`, `CSSteerThresh = 10`, `CSSpeedThresh = 10`: with the arrows released it steers the fronts by the car's sideways share of its speed); the official 1.6.6 kit does not. Spinning driven fronts pointed along the travel pull the car that way, which holds the angle and keeps the speed. The clip's car has it, so it is not the stock 1.6.6 steering.
+- **Also in those crops:** white smoke from both rear tyres through the slide, brown dust on the median, the body near flat.
+
 Not checked: any of it in hands or on a real phone; braking; coasting (the clips never lift); body roll and bounce (the harness logged under 2 degrees of roll; the clips were not measured for it); the camera.
 
 #### 1.7 Step (1.7 Stock with the straight-line numbers, one at a time)
