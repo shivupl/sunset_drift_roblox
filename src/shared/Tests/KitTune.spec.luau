@@ -22,7 +22,7 @@ end
 
 return function(t: any)
 	t.ok(#KitTune.order > 0, "there is at least one kit car")
-	t.eq(KitTune.order[1], "classic", "the car set to the owner's recordings is the first press")
+	t.eq(KitTune.order[1], "ac17", "the first press is a car on the kit the other game is built on")
 	local layouts = { FWD = true, RWD = true, AWD = true }
 	local listed: { [string]: boolean } = {}
 	for _, id in KitTune.order do
@@ -46,8 +46,12 @@ return function(t: any)
 			carried(t, `modes.{id}.tires`, mode.tires)
 		end
 	end
+	for _, id in KitTune.parked do
+		t.ok(KitTune.modes[id] ~= nil, `parked kit car {id} is a car`)
+		t.ok(not listed[id], `parked kit car {id} is not on the switch too`)
+	end
 	for id in KitTune.modes do
-		t.ok(listed[id], `kit car {id} is on the switch`)
+		t.ok(listed[id] or table.find(KitTune.parked, id) ~= nil, `kit car {id} is on the switch, or parked on purpose`)
 	end
 	carried(t, "common", KitTune.common)
 	t.ok(table.find(KitTune.touch.looks, "dark") == 1, "the reference game's dark look is the first phone look")

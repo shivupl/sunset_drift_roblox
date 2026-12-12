@@ -291,12 +291,18 @@ drawPick = function(show: boolean)
 	row.BackgroundTransparency = 1
 	row.AnchorPoint = Vector2.new(0.5, 0)
 	row.Position = UDim2.new(0.5, 0, 0, P.top * unit)
-	row.AutomaticSize = Enum.AutomaticSize.XY
+	-- So many across, then a second row (nine buttons do not fit a phone
+	-- side by side).
+	row.Size = UDim2.fromOffset((P.perRow * P.size.X + (P.perRow - 1) * P.gap) * unit, 0)
+	row.AutomaticSize = Enum.AutomaticSize.Y
 	row.Parent = gui
-	local list = Instance.new("UIListLayout")
+	local list = Instance.new("UIGridLayout")
 	list.FillDirection = Enum.FillDirection.Horizontal
+	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	list.SortOrder = Enum.SortOrder.LayoutOrder
-	list.Padding = UDim.new(0, P.gap * unit)
+	list.CellSize = UDim2.fromOffset(P.size.X * unit, P.size.Y * unit)
+	list.CellPadding = UDim2.fromOffset(P.gap * unit, P.gap * unit)
+	list.FillDirectionMaxCells = P.perRow
 	list.Parent = row
 	local ids: { string } = table.clone(orderHere())
 	table.insert(ids, "")

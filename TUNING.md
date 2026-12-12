@@ -738,6 +738,38 @@ Where it still differs: after 2.5 s it keeps turning where the recording's car s
 
 **Not checked:** the tap in any store car (only the straight was driven); their sounds (two of the Sedan's sound ids fail to load: "not approved for the requester"); a keyboard player's view of their own gauges; a real phone; a person driving.
 
+#### AC 1.7 (the kit the other game is really built on)
+
+The owner opened the other game on a computer, 2026-12-12: its controls panel reads "A-Chassis 1.6" on some cars and 1.7 on others, with a ToggleCS key, a turbo dial and a clutch. So its base is the newer A-Chassis line, not the old 6.81T one. My earlier call (below, "What was learned about the kits": "that is the old 2017 line") was wrong; the first 1.7.2 cars (bdd0399) failed on what I had changed in them (the whole steering lock at every speed, tyre numbers guessed from one recording), not on the kit. The owner's fourth recording (a 1.7 car: gas held, the lever red from the first frame to the last, every arrow press timed off its highlight) is what this car is set to.
+
+**The two official kits, as they ship** (read copies in the place: `ServerStorage.AChassis166_Read`, Creator Store asset 75381340238286 "A-Chassis 1.6.6 Standalone", inserted with the owner's yes and scanned clean; `AChassis172_Official`):
+
+| | 1.6.6 | 1.7.2 | The recordings |
+|---|---|---|---|
+| Limiter / shift | 9,000 / 8,500, by road speed | 7,500 / 7,000, by road speed | 8,100..9,000 in first (third); 7,400..7,500 in first (fourth); a shift at 7,050 (first) |
+| Counter-steer | none | on, only with the arrows let go: the fronts turn toward the way the car travels | - |
+| Tyre grip | FMaxFriction less what the tyre's temperature costs; `TireWearOn` is never read | the same, and `TireWearOn = false` pins it at the maximum | one steady gain with the wheels spinning |
+| Handbrake | rear, 3,000 kgf, a switch that the key coming up lets go on a moving car | rear, 1,000 kgf, the same | latched on a phone |
+| Lock left at speed | 25% by 300 km/h | 25% by 260 km/h | - |
+
+**What AC 1.7 sets** (`KitTune.modes.ac17`, the first button and the first KIT press; the copy it is built from is `ServerStorage.Kit_AC172`, made by `scripts/kit_new.luau`): front-wheel drive, no stalling, the phone's automatic, `FinalDrive` 1.585 and `AutoUpThresh` 50 (the first recording's 52 rpm per km/h and its shift), tyres at one grip per axle (front 1.0, rear 0.47), and on a phone a lever that stays on (`leverLatch`: a tap sends the kit's key down and never up). Engine, steering, counter-steer and handbrake force are the kit's.
+
+| | Recording | AC 1.7 (from the saved numbers, a fresh session) |
+|---|---|---|
+| Gas held, lever off: rpm | at the limiter in first | 7,440..7,490 from 3 s |
+| Gas held, lever off: speed at 1..10 s | 14.6 km/h a second (third recording, a 1.6 car) | 12, 27, 42, 57, 72, 86, 99, 111, 123, 130 |
+| First shift | 135 km/h at 7,050 rpm | between 130 and 142 km/h |
+| Gas held, lever on: speed at 5 / 10 / 15 / 17.5 s | 26 / 54 / about 86 / 99, first gear, 7,400..7,500 | 29 / 60 / 87 / 89, first gear, 7,410..7,480 (rear 0.62: 13, 35, 61 at 4, 10, 18 s) |
+| Lever on, top | 108..116 km/h | 96 at 17.5 s in one run, 89 in another |
+
+**The owner's own presses replayed** (all 36 from the fourth recording at their times, gas and lever held) did not reproduce the 17 s weave: with the rears locked (0.47) the car is straight to 18 s (96 km/h), then the four 0.13..0.23 s taps there put it 98 to 123 degrees out and it never recovers its line; stronger counter-steer (`CSAmt` 180) and less lock at speed (`SteerDecay` 150, `MinSteer` 15) both ended the same way or sooner. With the rears only part braked (`PBrakeForce` 380, rear 0.8) it reaches the recording's 107..109 km/h plateau with no slide at all until 32 s, then one hold puts it 67..79 degrees out and down to 55 km/h. A replay is a poor test (the presses answered what the owner's car was doing), so this says the car is looser to a tap at 95 km/h than the recording's, not how it drives in hands.
+
+**The 1.6 car is not on the switch** (`modes.ac16`, `Kit_AC166`; left out of `KitTune.order`): on the kit's gearing it sits 8 s near 1,900 rpm before pulling away, on the taller gearing its 208 lb-ft engine bogs at 1,500 rpm (15 km/h after 13 s), and with `PeakTorque` 450 the engine read 1 rpm. Found on the way: its tyres never read `TireWearOn`, and cold (22 degrees) they cost 0.62 of grip, which left a 0.47 rear with none; the mode pins the temperature at 70 (measured 0.99 / 0.46).
+
+**Knobs** (`KitTune.modes.ac17`; live: the server attribute `KitLab`, then the car's button again): `tires.RMaxFriction` 0.47 (higher = a tail that holds, and a slower launch with the lever on); `tune.PBrakeForce` (kit 1,000; under about 400 the rears keep turning and keep some side grip); `tune.CSAmt` (kit 100) and the BackSlash key that switches the counter-steer; `tune.MinSteer` / `SteerDecay` / `SteerSpeed` (the arrows at speed); `tires.FMaxFriction` 1.0 (launch).
+
+**Not checked:** how it drives in hands; a real phone; the handbrake while moving by touch (latched at a standstill by touch: on, off, on; the first tap after getting in did not show). The kit logs one error each time a car is put away ("A-Chassis Tune is not a valid member", its own Drive script, line 341). Two rows of buttons now: eight inside 116..634 px of the emulator's 750, the lower row ending at 125 px, above the lever (147) and the gas (156).
+
 #### Sedan Match (the Store Sedan's car set toward the third recording)
 
 The owner, 2026-12-12, after driving Kit Match ("not bad at all"): "i think that actually the refference is built on top of store sedan maybe", with a third recording of the other game: gas held from a standstill, steering only, one handbrake pull at 27 s. Read off its dash twice a second: first gear the whole way; the rpm at the limiter (8,100..9,000) from 26 km/h on; 26 to 135 km/h in 7.5 s, 14.6 km/h a second, a straight line; about 150..155 at the top; then 17 s of swinging side to side on the arrows alone between 95 and 155 km/h, the car past side-on (headlights to the camera) more than once and back each time.

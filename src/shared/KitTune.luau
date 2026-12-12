@@ -125,7 +125,7 @@ KitTune.touch = {
 	-- A car's own panels hidden on a phone under our looks (by name, in
 	-- its interface): the old kit's dial, tyre picture and key window, and
 	-- the store cars' gauges and phone buttons.
-	hide = { "AC6T_Stock_Gauges", "[SS6] Dynamic Friction", "AC6_Controls_Module", "NFSHeat_Gauge", "Gauge", "Buttons" },
+	hide = { "AC6T_Stock_Gauges", "[SS6] Dynamic Friction", "AC6_Controls_Module", "NFSHeat_Gauge", "Gauge", "Buttons", "Gauges", "Mobile", "Tires", "GForces", "Power Graphs", "Controls Module" },
 }
 
 -- The row of buttons, one for each kit car and one for your own (client
@@ -135,6 +135,8 @@ KitTune.pick = {
 	top = 44,
 	size = Vector2.new(92, 34),
 	gap = 6,
+	-- Buttons across before a second row starts.
+	perRow = 5,
 	text = 13,
 	own = "MY CAR",
 	-- On a tall desktop window the row stops growing here.
@@ -230,6 +232,9 @@ export type Mode = {
 	-- grip plugin (the store sedan): the same grip whether a wheel holds
 	-- or spins. `weight` 100 makes the number literal against the road's.
 	wheels: { front: number, rear: number, weight: number }?,
+	-- The phone lever stays on after a tap and goes off with the next
+	-- (off: on only while a finger is on it).
+	leverLatch: boolean?,
 }
 
 -- The cars on the switch. `name` is shown when it is switched to. The three
@@ -237,6 +242,76 @@ export type Mode = {
 -- tyres, their plugins. Only their bodies are not shown (ours is put on;
 -- they are real makes) and `common` is laid over them. What each one is:
 -- TUNING.md "The kit cars".
+-- The two cars on the newer kits (modes.ac16 / ac17, where the why is).
+-- Shared by both: front-wheel drive; no stalling (the other game has no
+-- ignition); the automatic picking drive and reverse by itself from a stop
+-- ("Old": the kit's own choice on a phone); one grip per axle whether a
+-- tyre holds or spins, which is what the recordings' steady launches show.
+--
+-- NOT READY, and so not in `order`: measured 2026-12-12, on the kit's own
+-- gearing it sits 8 s at about 1,900 rpm before pulling away (then 10 km/h
+-- a second at 7,500 rpm), and on the taller gearing below its 208 lb-ft
+-- engine bogs at 1,500 rpm (15 km/h after 13 s); with PeakTorque 450 the
+-- engine read 1 rpm and never pulled. Its clutch and engine want reading
+-- before more numbers are tried.
+local AC16_TUNE: { [string]: any } = {
+	Config = "FWD", -- kit: AWD
+	Stall = false,
+	AutoShiftVers = "Old",
+	FinalDrive = 1.585, -- kit: 3.6
+}
+local AC16_TIRES: { [string]: any } = {
+	-- This kit never reads TireWearOn: a tyre's grip is FMaxFriction less
+	-- what its temperature costs, and a cold tyre (22 degrees) costs 0.62,
+	-- which left a 0.47 rear with none at all. The temperature is pinned
+	-- where it costs 0.01 (measured: 0.99 front, 0.46 rear).
+	AmbientTemp = 70,
+	FMaxTemp = 70,
+	RMaxTemp = 70,
+	SaveHeatData = false,
+	FDirtLoss = 0,
+	RDirtLoss = 0,
+	FMaxFriction = 1.0, -- kit: 1.7
+	RMaxFriction = 0.47, -- kit: 1.7
+}
+-- The 1.7.2 car. Engine as the kit ships it: a 7,500 limiter, shifting at
+-- 7,000 by road speed (the fourth recording sits at 7,400..7,500 in first;
+-- the first one shifts at 7,050).
+local AC17_TUNE: { [string]: any } = {
+	Config = "FWD", -- kit: AWD
+	Stall = false,
+	AutoShiftVers = "Old",
+	-- Ours are drawn (KitTouch); the kit's own phone buttons stay away.
+	Mobile = false,
+	-- The first recording's dash: 52 rpm for each km/h in first, the shift
+	-- at 135 km/h and 7,050 rpm. On the kit's own 2.4 stud wheel (server
+	-- KitCar scales it to our wheel). Measured with the gas held: first
+	-- gear to 128..138 km/h. Kit: 3.621, which shifts at 78; 1.93 shifted
+	-- at 107.
+	FinalDrive = 1.585,
+	-- The shift 50 rpm over ShiftRPM, as the first recording's (kit: -200).
+	AutoUpThresh = 50,
+	-- U is one of this game's row keys.
+	Controls = { ToggleCS = Enum.KeyCode.BackSlash },
+}
+local AC17_TIRES: { [string]: any } = {
+	-- One grip per axle, no heat or wear (this kit does read it).
+	TireWearOn = false,
+	-- Front: the gas-held launch. Measured 12, 28, 43, 57, 71, 85, 98
+	-- km/h at 1..7 s with the rpm at 7,440..7,480 (the third recording:
+	-- 14.6 km/h a second). Kit: 1.7.
+	FMaxFriction = 1.0,
+	-- Rear: the fourth recording's launch with the lever latched, where
+	-- the locked rear tyres drag against the front ones' pull: 26, 54, 99
+	-- km/h at 5, 10, 17.5 s. Measured here: 0.62 gives 13, 35, 61 at 4,
+	-- 10, 18 s; 0.47 gives 30, 60, 96 at 5, 10, 17.5 s. Kit: 2.0.
+	RMaxFriction = 0.47,
+	-- The kit brakes and shakes a car whose tyres are on sand; our
+	-- highway's shoulders are sand and the other game's road has none.
+	SandForce = 0,
+	DirtBumps = 0,
+}
+
 KitTune.modes = {
 	classic = {
 		name = "Kit Classic",
@@ -332,6 +407,38 @@ KitTune.modes = {
 		fitWheelSize = false,
 		ownButtons = true,
 	},
+	-- The newer A-Chassis line, which the other game is built on: the owner
+	-- opened it on a computer (2026-12-12) and its controls panel says
+	-- "A-Chassis 1.6" on some cars and 1.7 on others. The official kits'
+	-- stock limiters are the two in the recordings (1.6.6: 9,000, shifting
+	-- at 8,500; 1.7.2: 7,500, shifting at 7,000; both by road speed). Set
+	-- here: the drive layout, the gearing off the dash, grip from the
+	-- gas-held launches, and a lever that stays on (KitTouch), as the
+	-- owner drives it. Steering and the kit's counter-steer are stock.
+	ac16 = {
+		name = "AC 1.6",
+		blurb = "the official 1.6.6 kit, set to your white sedan recording",
+		kit = "Kit_AC166",
+		tune = AC16_TUNE,
+		tires = AC16_TIRES,
+		tiresAt = { "Tires", "Tune" },
+		dropPlugins = {},
+		fitWheelSize = true,
+		ownButtons = false,
+		leverLatch = true,
+	},
+	ac17 = {
+		name = "AC 1.7",
+		blurb = "the official 1.7.2 kit, set to your latest recording",
+		kit = "Kit_AC172",
+		tune = AC17_TUNE,
+		tires = AC17_TIRES,
+		tiresAt = { "Tires", "Tune" },
+		dropPlugins = {},
+		fitWheelSize = true,
+		ownButtons = false,
+		leverLatch = true,
+	},
 	-- The store sedan's car set toward the owner's third recording
 	-- (2026-12-12, gas held from a standstill, steering only until one
 	-- handbrake pull at 27 s). The owner's hunch was that the other game is
@@ -394,6 +501,10 @@ KitTune.modes = {
 	},
 } :: { [string]: Mode }
 
-KitTune.order = { "classic", "match", "sedanMatch", "pack", "sedan", "tune" }
+-- Set up but not handed over: `ac16` is left off until it drives (see
+-- AC16_TUNE). The server builds only cars in `order`, so to test it put
+-- it there.
+KitTune.parked = { "ac16" }
+KitTune.order = { "ac17", "classic", "match", "sedanMatch", "pack", "sedan", "tune" }
 
 return KitTune

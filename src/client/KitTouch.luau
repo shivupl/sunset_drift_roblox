@@ -369,12 +369,45 @@ function KitTouch.run(car: Instance, hum: Humanoid, face: (Instance) -> Instance
 		-- key only while the car is moving): a finger lifted there would
 		-- leave it on and the car held. So if it is still on after the
 		-- finger, the key is pressed once more.
-		hold(lever, controls.PBrake, litLever, function()
-			task.wait(T.leverCheck)
-			if value("PBrake") == true and gui.Parent then
-				tapKey(controls.PBrake)
+		if mode and mode.leverLatch then
+			-- A lever that stays on, as the other game's does on a phone
+			-- (the owner's fourth recording: red from the first frame to
+			-- the last, at 110 km/h). The kit's key going down switches
+			-- its handbrake; the key coming up is what lets it go on a
+			-- moving car, so a tap here sends the key down and never up.
+			local state = (values :: Instance):FindFirstChild("PBrake")
+			-- One switch a tap: a finger can arrive as a touch and as a
+			-- mouse press at once, and two would switch it on and off
+			-- again (Studio's phone emulator, 2026-12-12).
+			local lastTap = 0
+			lever.InputBegan:Connect(function(input: InputObject)
+				if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+					if os.clock() - lastTap < T.leverCheck then
+						return
+					end
+					lastTap = os.clock()
+					send(controls.PBrake, true)
+				end
+			end)
+			if state and state:IsA("BoolValue") then
+				litLever(state.Value)
+				local changed: RBXScriptConnection
+				changed = state.Changed:Connect(function()
+					if lever.Parent then
+						litLever(state.Value)
+					else
+						changed:Disconnect()
+					end
+				end)
 			end
-		end)
+		else
+			hold(lever, controls.PBrake, litLever, function()
+				task.wait(T.leverCheck)
+				if value("PBrake") == true and gui.Parent then
+					tapKey(controls.PBrake)
+				end
+			end)
+		end
 
 		-- The strip: gear, speed, rpm; the rpm bar; the row of keys.
 		local box = Instance.new("Frame")
