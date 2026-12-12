@@ -1,18 +1,17 @@
 --!strict
--- The kit cars (branch drive-test, 2026-12-12): a real A-Chassis 1.7.2 car
--- to drive, in the other game's three drive layouts (KitTune has the
--- owner's words and what is set). Without the kit in ServerStorage this
--- does nothing and the top row has no KIT tab.
+-- The kit car (branch drive-test, 2026-12-12): a real A-Chassis 6.81T car
+-- to drive, set to the owner's two recordings of the other game (KitTune
+-- has the owner's words and what is set). Without the kit in ServerStorage
+-- this does nothing and the top row has no KIT tab.
 --
--- The blue KIT tab (Z on a keyboard) asks for the next kit car: it is built
--- on the road ahead of the car you are in and you are seated in it; the
--- next press builds the next one where that one stands; after the last you
--- are back in your own car, which waited where you left it.
+-- The blue KIT tab (Z on a keyboard) asks for the kit car: it is built on
+-- the road ahead of the car you are in and you are seated in it; the next
+-- press puts you back in your own car, which waited where you left it.
 --
 -- The car is the official kit, cloned whole and run by its own scripts,
 -- sandboxed as Studio inserted them. What is ours:
---   * its numbers: KitTune, laid over the kit's two Tune modules as
---     attributes (`lay`; scripts/kit_patch.luau added the lines that read
+--   * its numbers: KitTune, laid over the kit's Tune module and its tyre
+--     script as attributes (`lay`; scripts/kit_patch.luau added the lines that read
 --     them);
 --   * its size: the kit's wheels moved to where the wheels of your own car
 --     are, and made as big, and that car's collision box put on;
@@ -21,7 +20,8 @@
 --   * where it stands.
 -- Our sim, HUD, camera, scoring and effects do not run on it: the client
 -- only drives a car the server sends DriveStart for, and this one is not.
--- The dash, the phone buttons and the camera are the kit's and Roblox's.
+-- The dash and the camera are the kit's and Roblox's. This kit has no
+-- phone buttons: it is driven from a keyboard.
 --
 -- Taken from the test of 2026-11-11 (branch achassis-test, scrapped unseen,
 -- commit 6547322): how the kit is cloned, fitted and dressed. None of that
@@ -52,7 +52,7 @@ local GROUP_RUN = "KitRun"
 local PLAIN_BOX_M = Vector3.new(1.9, 1.1, 4.9)
 local PLAIN_FLOOR_M = 0.25
 -- A wheel's size, metres, for a car of ours the catalog cannot answer for
--- (the kit's own are 0.34 across and 0.34 in radius).
+-- (the kit's own are a 2.6 stud ball, 0.36 m in radius).
 local WHEEL_WIDTH_M = 0.26
 local WHEEL_RADIUS_M = 0.34
 
@@ -259,7 +259,10 @@ local function fitWheels(car: Model, shape: Shape)
 			local rel = shape.frame:PointToObjectSpace(hubAt)
 			local target = at:PointToWorldSpace(Vector3.new(rel.X, 0, rel.Z))
 			local delta = Vector3.new(target.X - w.Position.X, 0, target.Z - w.Position.Z)
-			w.Size = Vector3.new(shape.width, shape.radius * 2, shape.radius * 2)
+			-- The old kit's wheel is a ball, which has one size.
+			w.Size = if w:IsA("Part") and w.Shape == Enum.PartType.Ball
+				then Vector3.one * shape.radius * 2
+				else Vector3.new(shape.width, shape.radius * 2, shape.radius * 2)
 			w.CFrame += delta
 			for _, d in w:GetDescendants() do
 				if d:IsA("BasePart") then
@@ -331,10 +334,12 @@ local function build(player: Player, modeId: string, pose: CFrame, ours: Model?)
 	car.Name = KitCar.CAR_NAME
 	car:SetAttribute("KitMode", modeId)
 	local tune = car:FindFirstChild("A-Chassis Tune") :: Instance
-	local tires = tune:FindFirstChild("Plugins") and (tune:FindFirstChild("Plugins") :: Instance):FindFirstChild("Tires")
-	local tireTune = tires and tires:FindFirstChild("Tune")
-	local labTune, labTires = lab(player)
 	local plugins = tune:FindFirstChild("Plugins")
+	local tireTune: Instance? = plugins
+	for _, name in KitTune.tiresAt do
+		tireTune = tireTune and tireTune:FindFirstChild(name)
+	end
+	local labTune, labTires = lab(player)
 	for _, name in KitTune.dropPlugins do
 		local plugin = plugins and plugins:FindFirstChild(name)
 		if plugin then
@@ -357,6 +362,14 @@ local function build(player: Player, modeId: string, pose: CFrame, ours: Model?)
 	end
 	local shape = if ours then shapeOf(ours) else nil
 	if shape then
+		-- The gearing is set on the kit's own wheel (KitTune.tune): on a
+		-- wheel of another size the final drive goes with it, so the dash
+		-- reads the same rpm at the same road speed.
+		local kitWheel = (car:FindFirstChild("Wheels") :: Instance):FindFirstChildWhichIsA("BasePart")
+		local final = labTune.FinalDrive or mode.tune.FinalDrive or KitTune.tune.FinalDrive
+		if kitWheel and type(final) == "number" then
+			tune:SetAttribute("FinalDrive", final * shape.radius * 2 / kitWheel.Size.Y)
+		end
 		fitWheels(car, shape)
 	end
 	car:PivotTo(pose * kitFrame(car):ToObjectSpace(car:GetPivot()))
@@ -411,24 +424,23 @@ local function switch(player: Player, modeId: string)
 		warn(`[KitCar] {why}`)
 		return
 	end
-	-- The kit builds itself and then opens its seat: shut it first, so the
-	-- wait below is for the kit's own "ready".
+	-- The kit builds itself and unanchors the car as its last step (it was
+	-- anchored in `build`), then wires its seat up.
 	local seat = car:FindFirstChild("DriveSeat") :: VehicleSeat
-	seat.Disabled = true
 	car.Parent = workspace
 	cars[player] = car
 	local deadline = os.clock() + 15
-	while seat.Parent and seat.Disabled and os.clock() < deadline do
+	while seat.Parent and seat.Anchored and os.clock() < deadline do
 		task.wait(0.1)
 	end
-	-- Our own exit stands the driver beside the door first; let it finish.
-	task.wait(0.5)
+	-- Our own exit stands the driver beside the door meanwhile.
+	task.wait(KitTune.seatWaitS)
 	if asks[player] ~= ask then
 		return
 	end
 	local character = player.Character
 	local hum = character and character:FindFirstChildOfClass("Humanoid")
-	if cars[player] == car and seat.Parent and not seat.Disabled and character and hum and hum.Health > 0 then
+	if cars[player] == car and seat.Parent and not seat.Anchored and character and hum and hum.Health > 0 then
 		-- The first seating of a session did not hold once (the driver was
 		-- left standing beside the car): asked again until it does.
 		for _ = 1, 6 do
@@ -440,7 +452,7 @@ local function switch(player: Player, modeId: string)
 			task.wait(0.5)
 		end
 	else
-		warn("[KitCar] the kit car never opened its seat")
+		warn("[KitCar] the kit car never finished building itself")
 	end
 end
 

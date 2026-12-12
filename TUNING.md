@@ -628,66 +628,74 @@ Played on to the end, every one of them leaves the recording: Tap made three swi
 
 **Knobs** (each mode's block in `src/shared/ClipModes.luau`, or live through `DriftLab`): `drivetrain.frontShare` (the main one, in steps of 0.01: lower = breaks loose from a lighter tap and runs further round; higher = harder to break loose, comes back sooner); `physical.maxSteerDeg` with `steerAtSpeedDeg` (more = comes back across harder); `steerReturnFracPerSec` (higher = the hands-off counter-steer arrives sooner and the car settles; 6 is the kit's stock); `steerFracPerSec` (how much one tap is worth); for Tap Calm, `steerAtSpeedDeg` (the lock at 195 km/h: 9.5 is the stock kit, 38 is no fade); `rawArrows` (false = our ramped arrows on the same car).
 
-### The kit cars (`KitTune`; the top row's blue KIT tab, or Z)
+### The kit car (`KitTune`; the top row's blue KIT tab, or Z)
 
-The owner, 2026-12-12, after the Tuner modes ("horrible and not what im looking for. at all"; they are removed) and after a screenshot of the other game's drive panel showed my reading of its car as all-wheel drive was wrong ("it is definately FWD only ... tcs appears to be red"): "ok yes rebuild these with no previous bias - only using this new info and maybe the screen recording a bit. and make another switch button(make it blue) and remove the tuner modes altogether." This was their yes to putting the real kit on a test car instead of imitating it on our own drives.
+The owner, 2026-12-12, of the first kit cars (the newest kit, A-Chassis 1.7.2, in three drive layouts; commit bdd0399): "this doesnt match at all and im really confused. why is the settings different and the dash look completely different? please before we continue get a good understanding of all the avaialble chasis on roblox first". Then, with two recordings made for this in the other game (front-wheel drive, traction control off): "the straight one. the arrow one i pressed and then took my hands of everything including the accelerator. see what u can do". The three 1.7.2 cars are replaced by one car on the old kit, set to those two recordings and nothing else.
 
-**What it is.** The official A-Chassis 1.7.2 kit (Creator Store asset 13999609938), run by its own scripts: its engine, gearbox, steering, tyres, dash, phone buttons. Not our sim: our HUD, camera, scoring, sounds, smoke and natl do not run on it. The blue KIT tab while driving (Z on a keyboard) builds one 9 m ahead of your car with your car's body, wheel positions and wheel size, and seats you in it; the next press builds the next one where that one stands; after the third you are back in your own car. The kit is in the place, not in git (`ServerStorage.AChassis172_Official`, with `scripts/kit_patch.luau` run on it once); without it there is no KIT tab. Its 19 scripts were searched for remote `require`s, `loadstring`, HttpService, `getfenv`, purchases, teleports and data stores (none) and stay sandboxed as Studio inserted them.
+**What was learned about the kits.** The other game idles at 700 rpm, has none of the new kit's phone controls and none of its assists: that is the old 2017 line of A-Chassis. Its dash and its drive panel are that game's own screens over the kit's values (not built here). Read from the kits' code and measured with the same keys (front-wheel drive, traction control off, the kit's bare body, presses at 150 km/h):
 
-**The three cars** are the three choices on the other game's panel ("In front of me", "Behind me", "Quadruple"; the Arabic word for a car's drive is also the word for payment, hence the panel's title "Payment System"):
+| Kit | How it works | 0 to 100 km/h | One 0.32 s arrow |
+|---|---|---|---|
+| 6.81T, 2017 (asset 1218274008) | Wheels turned by `BodyAngularVelocity`; grip is the wheel part's Roblox friction, set every tick by its "[SS6] Dynamic Friction" plugin; no counter-steer, no stability help, no phone buttons; idle 700 | 6.9 s | 16° to 19°, straight in 1.5 s |
+| 6C 1.5 (asset 5181235975) | The same line with a clutch; idle 950 | 6.2 s | 7° to 12°, straight |
+| 1.7.2 (asset 13999609938) | Hinge motors, its own tyre model, stability control, counter-steer, phone buttons; idle 1000 | 5.6 s | 0° to 3° |
 
-| Press | Car | The kit's `Config` |
-|---|---|---|
-| 1 | Kit Front | FWD (the one lit in the screenshot) |
-| 2 | Kit Rear | RWD |
-| 3 | Kit All | AWD |
+No kit slides as it comes: the other game's feel is the old kit with very little tyre grip.
+
+**What it is.** The A-Chassis 6.81T kit, run by its own scripts: its engine, gearbox, steering, grip, dash, sounds. Not our sim: our HUD, camera, scoring, sounds, smoke and natl do not run on it. The blue KIT tab while driving (Z on a keyboard) builds it 9 m ahead of your car with your car's body, wheel positions and wheel size, and seats you in it; the next press puts you back in your own car. The kit is in the place, not in git (`ServerStorage.AChassis681T`, with `scripts/kit_patch.luau` run on it once: attribute overrides for its Tune and its tyre script, an input hook, gauges starting in KM/H); without it there is no KIT tab. Its scripts stay sandboxed as Studio inserted them.
+
+**Keyboard only.** The old kit has no phone buttons, so on a phone the car cannot be driven. Keys: W / S or the arrows, A / D, Space for the lever, T traction control, Y ABS, E and Q gears. It is put in first gear as you get in; reverse is the kit's way: Q twice, then the gas backs it up; E twice for first again.
 
 **What is changed from the kit's own numbers, and why** (everything else is the kit's stock value):
 
 | Key | Kit | Here | From |
 |---|---|---|---|
-| `Config` | AWD | by car | The screenshot's panel |
-| Traction and stability control | on | switched off as the car is entered | The screenshot's dash: TCS in red, which in the kit's dash code is "fitted, switched off" |
-| `FinalDrive` | 3.621 | 1.93 | The recording's dash: first gear to 146 km/h at 7,500 rpm (measured here: 32.1 rpm per km/h in second; the recording 32.7) |
-| `tires.FMaxFriction` | 1.7 | 1.0 | The recording's launch, 14.5 km/h a second on spinning fronts (1.7: 20; 1.2: 17.4; 1.0: 14.0) |
-| `tires.RMaxFriction` | 2.0 | 0.45 | The recording's first move: a 0.32 s arrow at 185 km/h leaves the car 22° out (0.6: 3°; 0.5: 12° to 14°; 0.45: 22° to 26°; 0.4: 53° and growing; 0.25: side-on) |
-| `MinSteer` | 25% of the lock by 260 km/h | 100% | The recording's 0.3 to 0.4 s presses at 185 km/h swing the car; with the fade they did nothing (0°) |
-| `CSAmt` (counter-steer, arrows up) | 100 | 180 | The recording's car stays at the angle a press leaves it. At 100 the angle grew by itself to a spin |
-| `AutoShiftVers` | "New" | "Old" | The kit sets this itself on a phone; on a keyboard "New" sits in neutral until E |
-| `tires.TireWearOn` | on | off | My call: grip that changes as the tyres heat is not on the other game's dash, and a measured number stays the driven number |
-| `tires.SandForce`, `DirtBumps` | 20, 100 | 0, 0 | Our shoulders are sand: with them on the car went from 200 to 10 km/h in about a second there |
-| Aerodynamics plugin | on | left off | It brakes a car by the side it shows the wind (205 to 50 km/h in 1.5 s side-on); the recording's car holds 178 to 192 km/h side-on |
-| `Stall` | on | off | No ignition to restart with |
-| Keys | P lever, M, R, U | Space lever; `[`, `]`, `\` | M, R and U are this game's keys |
+| `Config` | AWD | FWD | The recordings are front-wheel drive |
+| Traction control | on | switched off as the car is entered | The same |
+| `FinalDrive`, `Ratios` | 0.8; 16.6 / 12.3 / 9.8 ... (50 km/h in first) | 1; 6.461 / 3.983 / 2.9 / 2.3 | The dash: first gear to 132 km/h at about 7,400 rpm, second at 31.9 rpm per km/h. Server `KitCar` scales the final drive by the wheel size the body gives the car |
+| `PeakRPM`, `Redline` | 6000, 7000 | 7050, 7400 | First gear sits at 7,360 to 7,490 rpm |
+| `AutoShiftMode` | "RPM" | "Speed" | By rpm it would shift the moment the spinning wheels reach the limiter |
+| `Horsepower` | 250 | 3000 | Enough to spin the fronts all through first, as theirs do; the launch is then set by front grip alone. 250 cannot turn the wheels on gearing this tall |
+| `IdleThrottle` | 3 | 0 | Coasting loss, 3.5 km/h a second |
+| `WeightDist` | 50 | 60 | A front-drive car's nose-heavy share (my call) |
+| `tires.FTargetFriction` / `FMinFriction` | 0.7 / 0.1 | 0.15 / 0.075 | The launch: 14 km/h a second. 0.3 gave 110 km/h by 5 s |
+| `tires.RTargetFriction` / `RMinFriction` | 0.7 / 0.1 | 0.08 / 0.04 | The tap. 0.15: straight again. 0.10: 6° and straight. 0.08: as below. 0.06: 63° at 1.7 s, 168° at 2.5 s |
+| `tires.F/RFrictionWeight` | 1 | 100 | The wheel's friction decides, not the road material's |
+| `tires.TireWearOn` | on | off | Grip that falls as the tyres wear is not in the recordings |
+| AC6_Boost_Sound plugin | on | left off | As published it errors on the server about 60 times a second |
+| Keys | P lever, M, R | Space lever; `[`, `]` | M and R are this game's keys |
 
-**Measured 2026-12-12**, the Kamri's body, on the highway, driven through the kit's own input hook (key presses, gas held), speeds as our world's km/h (the kit's dash reads the same scale):
+**Measured 2026-12-12**, the Kamri's body, on the highway straight, driven through the kit's own input (keys pressed by the harness). The recordings' angles are read by eye from frames.
 
-| | Kit Front | Kit Rear | Kit All | The recording |
-|---|---|---|---|---|
-| Launch, gas only | 0 to 100 km/h in 6.3 s, 185 in 12 s | 96 km/h after 12 s; one start in three slewed into a slide at 60 km/h and never built speed | 100 km/h in 4.1 s, 185 in 8.8 s | 14.5 km/h a second (100 in about 7 s) |
-| 0.32 s arrow at 185 km/h | 16° to 26° out, held 1 to 1.3 s, then straight | not run (see launch) | side-on (91°) and held, 200 to 164 km/h in 2.5 s | 22°, stays |
-| 1.2 s arrow at 185 km/h | a 360 in about 3 s, 199 to 153 km/h, then 66° the other way | a 360, then rests at 53° to 63° at 150 km/h | a 360, then rests at 51° at 183 km/h | not in it |
-| 0.5 s arrow with the lever, 150 km/h | 74°, back in 2 s, 150 to 162 km/h | not run | not run | not in it |
-| Engine in a slide | second gear, 7,000 to 7,400 rpm | | | second gear, 7,000 to 7,440 rpm |
+| | `straight.MP4` | Kit car |
+|---|---|---|
+| Speed at 1, 2, 3 ... 10 s, gas held from a stop (km/h) | 7, 22, 36, 50, 63, 77, 91, 105, 118, 132 | 9, 22, 35, 50, 63, 77, 91, 105, 118, 132 |
+| Launch rate | about 14 km/h a second | 13.9 |
+| Engine in first | 7,360 to 7,490 rpm, wheels spinning | up to 7,397 (6,360 at 2 s) |
+| Shift to second | 135 km/h at 10.3 s | 132 km/h at 10.3 s |
+| Second gear | 31.9 rpm per km/h | 32.2 |
+| Coasting in second | 3.5 km/h a second | 3.3 |
 
-The recording's three-press sequence on Kit Front (arrow 0.32 s, the other arrow 0.43 s, the first held 1.1 s), tried at two rear grips:
+| After a 0.45 s arrow at 147 km/h, gas let go 0.75 s after it, hands off | `tap_turn.MP4` | Kit car |
+|---|---|---|
+| 0.9 s after the press began | about 10° | 9° |
+| 1.7 s | about 30° | 21° |
+| 2.5 s | side-on | 80° |
+| 3.4 s | about 150° | 199° |
+| 4.2 s | back to about 110° | 287° |
+| 5.0 s and on | side-on, onto the sand | on round through a full turn, facing forward again by 5.9 s |
+| Speed at 2.5 / 3.4 / 4.2 / 5.0 / 5.9 / 6.8 s (km/h) | 140 / 119 / 110 / 100 / 77 / 51 | 144 / 131 / 116 / 101 / 93 / 77 |
 
-| Rear grip | After the first press | After the second | After the third | Speed |
-|---|---|---|---|---|
-| The recording | 22°, stays | 85° the other way in 0.5 s | back through straight 1.5 s later, 57° out the other side | 178 to 192 km/h |
-| 0.5 | 14°, fading | 89° the other way, 1.5 s after the press | back through straight 1.9 s later, 77° out the other side, then straight | 198 to 220 km/h |
-| 0.45 (kept) | 22° to 27°, held | back to straight only | 122° the first way | 194 to 227 km/h |
+**Where it differs.** The first 2.5 s match; after that theirs stops turning at about 150° and swings back to side-on, and ours goes on round a whole turn. Theirs also slows faster once side-on (about 20 km/h a second against 16), part of it on sand. A little more rear grip (0.10) does not slide at all from this press, so the gap is not in that one number.
 
-**Where it differs.** No one setting gave both the held 22° and the swing through to the other side: 0.45 holds the first angle, 0.5 makes the pendulum. The car enters faster than the recording's (it is still gaining speed at 185 km/h). Kit Rear and Kit All are the same car with the drive moved, not matched to anything; Kit Rear is hard to launch straight.
+**Not checked:** a person driving it; how it looks and sounds (no capture taken); any body but the Kamri; the lever; a phone (it cannot be driven there).
 
-**Not checked:** a person driving any of them; the kit's phone buttons (the kit shows its own left, right, gas and brake buttons after a touch; they were found in its interface, not pressed); the blue tab's look on screen (checked in code: drawn, visible, its block's colour); any body but the Kamri's; reverse; top speed; more than one player. One error line appears when a kit car is taken away ("A-Chassis Tune is not a valid member of Model KitCar", from the kit's own script as its car goes); nothing follows from it. Not built: the other game's Turbo and Stop buttons.
-
-**Knobs** (`src/shared/KitTune.luau`; to try one without stopping Play, the player's attribute `KitLab` on the server, JSON like `{"tires":{"RMaxFriction":0.5}}`, then switch kit cars):
-- `tires.RMaxFriction`: how loose the tail is. 0.5 for the pendulum, 0.45 for the held angle, lower for side-on from one press.
-- `tune.CSAmt`: how hard the fronts pull the car straight with the arrows up. Lower lets a slide grow; higher straightens it.
-- `tires.FMaxFriction`: launch and how hard the fronts pull.
-- `tune.FinalDrive`: lower is longer gears.
-- `tune.SteerSpeed`, `ReturnSpeed` (kit stock, not touched): how fast the rack follows an arrow.
+**Knobs** (`src/shared/KitTune.luau`; to try one without stopping Play, the player's attribute `KitLab` on the server, JSON like `{"tires":{"RTargetFriction":0.1,"RMinFriction":0.05}}`, then switch to the kit car again):
+- `tires.RTargetFriction` (with `RMinFriction` at half): how loose the tail is. Up for a car that comes back, down for one that spins sooner.
+- `tires.FTargetFriction` (with `FMinFriction` at half): launch, and how hard the spinning fronts pull the nose.
+- `tune.Ratios`, `FinalDrive`: gearing. Lower final drive is longer gears.
+- `tune.Horsepower`: only matters once it is too low to spin the fronts.
+- `tune.SteerSpeed`, `ReturnSpeed`, `MinSteer` (kit stock, not touched): how fast the rack follows an arrow, and how much lock is left at speed.
 
 ## tires.front / tires.rear
 Part 2 set the rear (1.06) above the front (1.05): a rear that out-grips the front pushes wide

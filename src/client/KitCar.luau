@@ -1,14 +1,16 @@
 --!strict
--- The client's side of the kit cars (KitTune has the owner's words; server
--- KitCar builds them). Four jobs:
+-- The client's side of the kit car (KitTune has the owner's words; server
+-- KitCar builds it). Five jobs:
 --   * the switch: the top row's blue KIT tab and KitTune.KEY ask the server
---     for the next kit car, and for your own car back after the last;
+--     for the kit car, and for your own car back after it;
 --   * the look: our car bodies are built on each client, so the server has
 --     none to give the kit car. This copies the body and wheels of the car
 --     the kit car was built from (its attribute DressFrom) onto it, welded:
 --     the body to its seat, each wheel to the kit's own wheel;
 --   * the kit's traction control switched off as the car is entered
 --     (KitTune.tcsOff), through the kit's own input hook;
+--   * the old kit taken out of neutral as the car is entered (KitTune
+--     .firstGearOnEntry): its automatic starts there;
 --   * Space kept from jumping the driver out of a kit car (the kit's seat is
 --     a plain VehicleSeat), and the kit's interface cleared when its car is
 --     taken away (the kit clears it on getting out of the seat, not on the
@@ -127,7 +129,40 @@ local function interfaceOf(car: Instance): Instance?
 	return nil
 end
 
--- The kit's traction control off, as the screenshot's driver has it: the
+-- One of the kit's own keys, pressed and let go through its input hook.
+local function tap(hook: BindableEvent, key: Enum.KeyCode)
+	hook:Fire({ KeyCode = key, UserInputState = Enum.UserInputState.Begin, UserInputType = Enum.UserInputType.Keyboard }, false)
+	hook:Fire({ KeyCode = key, UserInputState = Enum.UserInputState.End, UserInputType = Enum.UserInputType.Keyboard }, false)
+end
+
+-- The old kit out of neutral as the car is entered: its own shift-up key,
+-- once its dash says the engine is on.
+local function firstGear(car: Instance, hum: Humanoid)
+	local seat = car:FindFirstChild("DriveSeat")
+	local tune = car:FindFirstChild("A-Chassis Tune")
+	if not seat or not tune then
+		return
+	end
+	local controls = (require :: any)(tune).Controls
+	local deadline = os.clock() + 10
+	while os.clock() < deadline and car.Parent and hum.SeatPart == seat do
+		local face = interfaceOf(car)
+		local drive = face and face:FindFirstChild("Drive")
+		local hook = drive and drive:FindFirstChild("VirtualInput")
+		local values = face and face:FindFirstChild("Values")
+		local gear = values and values:FindFirstChild("Gear")
+		local isOn = face and face:FindFirstChild("IsOn")
+		if hook and hook:IsA("BindableEvent") and gear and isOn and isOn:IsA("BoolValue") and isOn.Value then
+			if (gear :: any).Value ~= 0 then
+				return
+			end
+			tap(hook, controls.ShiftUp)
+		end
+		task.wait(0.4)
+	end
+end
+
+-- The kit's traction control off, as the recordings' driver has it: the
 -- kit's own toggle key, sent through its own input hook once its dash says
 -- it is on.
 local function tcsOff(car: Instance)
@@ -141,9 +176,8 @@ local function tcsOff(car: Instance)
 		local isOn = face and face:FindFirstChild("IsOn")
 		local tune = car:FindFirstChild("A-Chassis Tune")
 		if hook and hook:IsA("BindableEvent") and tcs and tcs:IsA("BoolValue") and isOn and isOn:IsA("BoolValue") and isOn.Value and tune then
-			-- The kit's key steps: both on, stability control off, both off.
-			-- It acts on the key coming up, and its dash value follows a
-			-- frame or two later.
+			-- The kit acts on the key coming up, and its dash value follows
+			-- a frame or two later.
 			local controls = (require :: any)(tune).Controls
 			for _ = 1, 3 do
 				if not tcs.Value then
@@ -172,6 +206,9 @@ local function watch(character: Model)
 			if KitTune.tcsOff then
 				task.spawn(tcsOff, seat.Parent)
 			end
+			if KitTune.firstGearOnEntry then
+				task.spawn(firstGear, seat.Parent, hum)
+			end
 		else
 			-- The kit turns Roblox's own touch controls back on as it lets
 			-- go; ours decide again.
@@ -182,7 +219,7 @@ local function watch(character: Model)
 	apply()
 end
 
--- The next kit car, and your own car back after the last.
+-- The kit car, and your own car back after it.
 function KitCar.cycle()
 	local r = remote
 	if not r or os.clock() - lastAsk < ASK_GAP then
