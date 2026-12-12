@@ -40,6 +40,7 @@ local Sky = require(script.Sky)
 local EngineAudio = require(script.EngineAudio)
 local ExhaustPops = require(script.ExhaustPops)
 local DriftStyle = require(script.DriftStyle)
+local KitCar = require(script.KitCar)
 local PaintLook = require(script.PaintLook)
 local TireSmoke = require(script.TireSmoke)
 local GarageView = require(script.Garage.GarageView)
@@ -224,7 +225,12 @@ TopBar.start({
 	-- (one for each kind of driving in the owner's recordings), and off
 	-- after the last.
 	clips = if ClipModes.button then DriftStyle.cycleClip else nil,
+	-- KIT, the blue one, while driving and in a kit car: the next real
+	-- A-Chassis car (front, rear, four-wheel drive), then your own again.
+	-- Drawn only where the place has the kit (KitCar tells the row).
+	kit = KitCar.cycle,
 })
+KitCar.start()
 -- The daily case's bubble: it sticks out of the top row's STORE button
 -- while today's free case is unopened; a tap opens the store. It took over
 -- from the pop-outs at the screen's left edge (2026-12-11), as they had from

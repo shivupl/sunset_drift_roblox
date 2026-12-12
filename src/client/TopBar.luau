@@ -149,6 +149,8 @@ export type Actions = {
 	fwd: (() -> ())?,
 	-- The recordings' modes' switch (ClipModes.button); nil: no tab.
 	clips: (() -> ())?,
+	-- The kit cars' switch (KitCar); nil: no tab.
+	kit: (() -> ())?,
 }
 
 -- art/topbar/out/topbar_icons.png: GARAGE, RESET, VIEW, STYLE, SETTINGS, EXIT.
@@ -228,6 +230,13 @@ local SPECS: { Spec } = {
 	-- on screen. The word CLIPS, on a phone and a desktop both (N there),
 	-- while ClipModes.button is on.
 	{ id = "clips", label = "CLIPS", short = "CLIPS", icon = 1, sheet = ICONS, driving = true, words = true, key = "N", group = "tool" },
+	-- The kit cars (the owner, 2026-12-12, of a real A-Chassis car in the
+	-- other game's three drive layouts: "make another switch button(make it
+	-- blue)"): each kit car in turn, then back to your own (KitCar). The
+	-- word KIT on a blue block (KIT_BLUE), on a phone and a desktop both (Z
+	-- there), while driving and while in a kit car (setKit), where the
+	-- kit's place has the kit in it.
+	{ id = "kit", label = "KIT", short = "KIT", icon = 1, sheet = ICONS, driving = true, words = true, key = "Z", group = "tool" },
 	-- The older HUD versions' finishes (up()).
 	{ id = "style", label = "STYLE", icon = 3, sheet = ICONS, driving = true, words = false, key = "U", group = "tool" },
 }
@@ -1511,6 +1520,14 @@ local wallet: Frame? = nil
 local walletWidth = 0
 local shown = true -- no garage view up
 local driving = false
+-- In a kit car (setKit): our own driving tabs are off, the KIT tab stays.
+local inKit = false
+-- The place has the kit (setKitHere): no KIT tab without it.
+local kitHere = false
+-- The KIT tab's block: the one blue on the row, so it cannot be taken for
+-- one of our own drive's switches.
+local KIT_BLUE = Color3.fromRGB(38, 110, 230)
+local KIT_BLUE_HI = Color3.fromRGB(70, 140, 250)
 local openPage: string? = nil -- the menu page showing, or nil
 local busy = false -- a confirm sheet is up over the menu
 local ch = MAX_H -- the content's height: the pill's
@@ -1546,6 +1563,9 @@ local function up(spec: Spec): boolean
 	end
 	if spec.id == "clips" and not (actions and actions.clips) then
 		return false
+	end
+	if spec.id == "kit" then
+		return actions ~= nil and actions.kit ~= nil and kitHere and (driving or inKit)
 	end
 	-- STYLE cycles the older versions' finishes: a desktop's, never SUNSET's.
 	if spec.id == "style" and (Kit.isTouch() or Versions.current().id == "sunset") then
@@ -2126,6 +2146,11 @@ local function slantTab(parent: Frame, spec: Spec, order: number, fn: () -> (), 
 			b.ImageTransparency = if off then 0.6 else 0
 			fill.ImageColor3 = if on then Theme.color.text elseif lift then Theme.color.panelHi else Theme.color.block
 			fill.ImageTransparency = if off then 0.5 elseif on then 0 else Theme.alpha.block
+			if spec.id == "kit" then
+				b.ImageColor3 = KIT_BLUE_HI
+				fill.ImageColor3 = if lift then KIT_BLUE_HI else KIT_BLUE
+				fill.ImageTransparency = if off then 0.5 else 0
+			end
 		end
 		local ink = if on then Theme.color.ink else Theme.color.text
 		local ic = icon
@@ -2530,6 +2555,7 @@ local function rebuild()
 		drift = a.drift or function() end,
 		fwd = a.fwd or function() end,
 		clips = a.clips or function() end,
+		kit = a.kit or function() end,
 	}
 	local look = rowLook()
 	local tiles = tileKind()
@@ -2570,6 +2596,9 @@ local function rebuild()
 		elseif tiles ~= nil and col and (place or (spec.group == "exit" and exitInMenu())) then
 			item = tileTab(col, spec, i, fns[spec.id], tiles :: TileKind, slots)
 			slots += 1
+		elseif spec.id == "kit" then
+			-- Its word on its blue block in every look (a disc has no word).
+			item = slantTab(r, spec, order, fns[spec.id], true, look)
 		elseif look.discs and not place then
 			item = discTab(r, spec, order, fns[spec.id])
 		else
@@ -2724,6 +2753,27 @@ function TopBar.setDriving(on: boolean)
 			end
 		end
 	end
+	scheduleRefit()
+end
+
+-- True while the player sits in a kit car (KitCar): the KIT tab stays on the
+-- row though our own drive is off.
+function TopBar.setKit(on: boolean)
+	if inKit == on then
+		return
+	end
+	inKit = on
+	paint()
+	scheduleRefit()
+end
+
+-- True once the server says the place has the kit (KitCar).
+function TopBar.setKitHere(on: boolean)
+	if kitHere == on then
+		return
+	end
+	kitHere = on
+	paint()
 	scheduleRefit()
 end
 

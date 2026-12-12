@@ -1,0 +1,475 @@
+--!strict
+-- The kit cars (branch drive-test, 2026-12-12): a real A-Chassis 1.7.2 car
+-- to drive, in the other game's three drive layouts (KitTune has the
+-- owner's words and what is set). Without the kit in ServerStorage this
+-- does nothing and the top row has no KIT tab.
+--
+-- The blue KIT tab (Z on a keyboard) asks for the next kit car: it is built
+-- on the road ahead of the car you are in and you are seated in it; the
+-- next press builds the next one where that one stands; after the last you
+-- are back in your own car, which waited where you left it.
+--
+-- The car is the official kit, cloned whole and run by its own scripts,
+-- sandboxed as Studio inserted them. What is ours:
+--   * its numbers: KitTune, laid over the kit's two Tune modules as
+--     attributes (`lay`; scripts/kit_patch.luau added the lines that read
+--     them);
+--   * its size: the kit's wheels moved to where the wheels of your own car
+--     are, and made as big, and that car's collision box put on;
+--   * its look: that car's body and wheels, copied onto it by client KitCar
+--     (our bodies are built on each client);
+--   * where it stands.
+-- Our sim, HUD, camera, scoring and effects do not run on it: the client
+-- only drives a car the server sends DriveStart for, and this one is not.
+-- The dash, the phone buttons and the camera are the kit's and Roblox's.
+--
+-- Taken from the test of 2026-11-11 (branch achassis-test, scrapped unseen,
+-- commit 6547322): how the kit is cloned, fitted and dressed. None of that
+-- test's numbers.
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local PhysicsService = game:GetService("PhysicsService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local KitTune = require(Shared.KitTune)
+local CarConfig = require(Shared.CarConfig)
+local ConfigLoader = require(Shared.ConfigLoader)
+local VehicleRig = require(Shared.VehicleRig)
+local CarSpawner = require(script.Parent.CarSpawner)
+
+local KitCar = {}
+
+KitCar.REMOTE = "KitCar"
+KitCar.CAR_NAME = "KitCar"
+KitCar.LAB_ATTRIBUTE = "KitLab"
+-- The body's box and the kit's running gear never collide: the box is the
+-- whole car's, wheels included.
+local GROUP_BODY = "KitBody"
+local GROUP_RUN = "KitRun"
+-- With no car of ours to take a body from: a plain sedan's box, metres
+-- (width, height, length) and its floor above the road.
+local PLAIN_BOX_M = Vector3.new(1.9, 1.1, 4.9)
+local PLAIN_FLOOR_M = 0.25
+-- A wheel's size, metres, for a car of ours the catalog cannot answer for
+-- (the kit's own are 0.34 across and 0.34 in radius).
+local WHEEL_WIDTH_M = 0.26
+local WHEEL_RADIUS_M = 0.34
+
+local cars: { [Player]: Model } = {}
+-- Bumped by every request, so a build that a newer press has overtaken
+-- stops where it is.
+local asks: { [Player]: number } = {}
+
+local function studs(m: number): number
+	return m / CarConfig.units.metersPerStud
+end
+
+-- The kit's car model, or nil with the reason.
+local function kit(): (Model?, string?)
+	local root = ServerStorage:FindFirstChild(KitTune.KIT)
+	if not root then
+		return nil, `no {KitTune.KIT} in ServerStorage`
+	end
+	local car = if root:FindFirstChild("A-Chassis Tune") then root else root:FindFirstChildWhichIsA("Model")
+	if not car or not car:IsA("Model") or not car:FindFirstChild("A-Chassis Tune") then
+		return nil, `{KitTune.KIT} holds no A-Chassis car`
+	end
+	if not car:FindFirstChild("DriveSeat") or not car:FindFirstChild("Wheels") or not car:FindFirstChild("Body") then
+		return nil, `{KitTune.KIT} is not a whole A-Chassis car`
+	end
+	return car, nil
+end
+
+-- Lays a table of KitTune over one of the kit's Tune modules, as
+-- attributes on the module: the kit's copy in the place has a few lines at
+-- its end that read them (a number, a string or a true/false under the
+-- value's own name; a key of Controls as Controls_<Name>, by the KeyCode's
+-- name). Attributes, not a module of ours, because the kit's scripts are
+-- sandboxed as they were inserted and a sandboxed script may not require a
+-- module that is not.
+local function lay(module: Instance, values: { [string]: any })
+	for key, value in values do
+		if key == "Controls" and type(value) == "table" then
+			for name, code in value do
+				module:SetAttribute("Controls_" .. name, if type(code) == "string" then code else (code :: EnumItem).Name)
+			end
+		elseif type(value) == "number" or type(value) == "string" or type(value) == "boolean" then
+			module:SetAttribute(key, value)
+		else
+			warn(`[KitCar] {key} is not a value an attribute can carry; left as the kit has it`)
+		end
+	end
+end
+
+-- A car's frame on the road: between the axles, at the ground, -Z ahead.
+-- From the wheels' centres and their radius.
+local function frameOf(front: Vector3, rear: Vector3, radius: number, up: Vector3): CFrame
+	local mid = (front + rear) / 2 - up * radius
+	return CFrame.lookAt(mid, mid + (front - rear), up)
+end
+
+local function kitFrame(car: Model): CFrame
+	local f, r, nf, nr, radius = Vector3.zero, Vector3.zero, 0, 0, 1
+	for _, w in (car:FindFirstChild("Wheels") :: Instance):GetChildren() do
+		if w:IsA("BasePart") then
+			radius = w.Size.Y / 2
+			if string.sub(w.Name, 1, 1) == "F" then
+				f += w.Position
+				nf += 1
+			else
+				r += w.Position
+				nr += 1
+			end
+		end
+	end
+	return frameOf(f / math.max(nf, 1), r / math.max(nr, 1), radius, Vector3.yAxis)
+end
+
+-- The ground under a point, looking past cars and characters.
+local function groundUnder(at: Vector3, ignore: { Instance }): Vector3?
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = ignore
+	local hit = workspace:Raycast(at + Vector3.new(0, studs(3), 0), Vector3.new(0, -studs(30), 0), params)
+	return if hit then hit.Position else nil
+end
+
+-- Everything a ray for the road must look past: every car of ours, every
+-- kit car, every character.
+local function notRoad(): { Instance }
+	local ignore: { Instance } = {}
+	local folder = workspace:FindFirstChild("Cars")
+	if folder then
+		table.insert(ignore, folder)
+	end
+	for _, car in cars do
+		table.insert(ignore, car)
+	end
+	for _, p in Players:GetPlayers() do
+		if p.Character then
+			table.insert(ignore, p.Character)
+		end
+	end
+	return ignore
+end
+
+-- Where the test car goes, and the car of ours to dress it as (if any):
+-- ahead of that car along its nose, or ahead of the player on foot.
+local function place(player: Player): (CFrame?, Model?)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local ours = CarSpawner.carOf(player)
+	local kitCar = cars[player]
+	local kitSeat = kitCar and kitCar:FindFirstChild("DriveSeat")
+	local from: CFrame
+	if kitSeat and kitSeat:IsA("BasePart") then
+		-- Switching from one kit car to the next: where that one stands.
+		from = kitSeat.CFrame
+	elseif ours and ours.PrimaryPart then
+		from = ours.PrimaryPart.CFrame
+	elseif root and root:IsA("BasePart") then
+		from = root.CFrame
+	else
+		return nil, nil
+	end
+	local look = from.LookVector * Vector3.new(1, 0, 1)
+	if look.Magnitude < 0.1 then
+		look = -Vector3.zAxis
+	end
+	look = look.Unit
+	local at = from.Position + look * (if kitSeat then 0 else studs(KitTune.aheadM))
+	local ground = groundUnder(at, notRoad())
+	if not ground then
+		return nil, ours
+	end
+	return CFrame.lookAt(ground, ground + look), ours
+end
+
+-- One of our cars as the test car needs it: its frame on the road (the same
+-- way the kit's is measured), where its wheels are, how big they are, and
+-- its collision box.
+type Shape = { frame: CFrame, hubs: { [string]: Vector3 }, radius: number, width: number, chassis: BasePart }
+
+local function shapeOf(ours: Model): Shape?
+	local chassis = ours.PrimaryPart
+	local rig = ours:FindFirstChild(VehicleRig.RIG)
+	if not chassis or not rig then
+		return nil
+	end
+	local hubs: { [string]: Vector3 } = {}
+	local f, r, nf, nr = Vector3.zero, Vector3.zero, 0, 0
+	for _, w in VehicleRig.WHEELS do
+		local hub = rig:FindFirstChild(VehicleRig.hubName(w.name))
+		if hub and hub:IsA("BasePart") then
+			hubs[w.name] = hub.Position
+			if w.front then
+				f += hub.Position
+				nf += 1
+			else
+				r += hub.Position
+				nr += 1
+			end
+		end
+	end
+	if nf == 0 or nr == 0 then
+		return nil
+	end
+	f /= nf
+	r /= nr
+	local mid = (f + r) / 2
+	-- Past the driver too: with only the car left out, the ray stopped on
+	-- the character sitting in it (3.06 studs up on the Kamri), the box was
+	-- put that much too low, and the kit car stood on its box with its
+	-- wheels in the air (2026-12-12).
+	local ground = groundUnder(mid, notRoad())
+	if not ground then
+		return nil
+	end
+	-- The wheel's size from the catalog, not from how high the hubs stand:
+	-- on the server a hub stays where the rig was built (the driver's client
+	-- moves it with the springs), which read 0.26 m on the Krown Vik.
+	local radius, width = studs(WHEEL_RADIUS_M), studs(WHEEL_WIDTH_M)
+	local id = ours:GetAttribute(VehicleRig.CAR_ID_ATTRIBUTE)
+	local entry = if type(id) == "string" then ConfigLoader.catalog().cars[id] else nil
+	if entry then
+		local k = VehicleRig.scaleOf(entry)
+		radius = studs(entry.rig.wheelRadiusM * k)
+		width = studs(entry.rig.wheelWidthM * k)
+	end
+	local at = Vector3.new(mid.X, ground.Y, mid.Z)
+	return {
+		frame = CFrame.lookAt(at, at + (f - r) * Vector3.new(1, 0, 1)),
+		hubs = hubs,
+		radius = radius,
+		width = width,
+		chassis = chassis,
+	}
+end
+
+-- Makes the kit's wheels ours: moved along and across to where our wheels
+-- are, and made as big. Before the car is put on the road, in the kit's own
+-- place: a wheel keeps its height on the kit (its arms and spring go with
+-- it), so a bigger wheel lifts the whole car rather than sinking its body.
+local function fitWheels(car: Model, shape: Shape)
+	local at = kitFrame(car)
+	for _, w in (car:FindFirstChild("Wheels") :: Instance):GetChildren() do
+		local hubAt = shape.hubs[w.Name]
+		if w:IsA("BasePart") and hubAt then
+			local rel = shape.frame:PointToObjectSpace(hubAt)
+			local target = at:PointToWorldSpace(Vector3.new(rel.X, 0, rel.Z))
+			local delta = Vector3.new(target.X - w.Position.X, 0, target.Z - w.Position.Z)
+			w.Size = Vector3.new(shape.width, shape.radius * 2, shape.radius * 2)
+			w.CFrame += delta
+			for _, d in w:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.CFrame += delta
+				end
+			end
+		end
+	end
+end
+
+-- Puts our collision box on the car where it now stands (or a plain box),
+-- and says how the two cars line up. The look is the client's (our bodies
+-- are built on each client, so the server has none to copy): the attributes
+-- tell client KitCar which car to copy and where each piece goes.
+local function fitBox(car: Model, pose: CFrame, ours: Model?, shape: Shape?)
+	local body = car:FindFirstChild("Body") :: Instance
+	local seat = car:FindFirstChild("DriveSeat") :: BasePart
+	local box = Instance.new("Part")
+	box.Name = "TestBox"
+	box.Transparency = 1
+	box.Anchored = true
+	box.CastShadow = false
+	box.TopSurface = Enum.SurfaceType.Smooth
+	box.BottomSurface = Enum.SurfaceType.Smooth
+	box.CollisionGroup = GROUP_BODY
+	-- Slides along a wall or a fence, as our own chassis does.
+	box.CustomPhysicalProperties = PhysicalProperties.new(0.01, 0.3, 0.05)
+	if ours and shape then
+		box.Size = shape.chassis.Size
+		box.CFrame = pose * shape.frame:ToObjectSpace(shape.chassis.CFrame)
+		car:SetAttribute("DressFrom", ours.Name)
+		car:SetAttribute("OursFrameInChassis", shape.chassis.CFrame:ToObjectSpace(shape.frame))
+		car:SetAttribute("FrameInSeat", seat.CFrame:ToObjectSpace(pose))
+	else
+		local size = PLAIN_BOX_M
+		box.Size = Vector3.new(studs(size.X), studs(size.Y), studs(size.Z))
+		box.CFrame = pose * CFrame.new(0, studs(PLAIN_FLOOR_M) + box.Size.Y / 2, 0)
+		box.Transparency = 0.4
+		box.Color = Color3.fromRGB(200, 200, 205)
+	end
+	box.Parent = body
+end
+
+-- Numbers to try without stopping Play: the player's attribute KitLab, JSON
+-- like {"tune":{"MinSteer":30},"tires":{"RMaxFriction":1.5}}, laid over
+-- KitTune for the next kit car built. "" is none.
+local function lab(player: Player): ({ [string]: any }, { [string]: any })
+	local raw = player:GetAttribute(KitCar.LAB_ATTRIBUTE)
+	if type(raw) ~= "string" or raw == "" then
+		return {}, {}
+	end
+	local ok, parsed = pcall(HttpService.JSONDecode, HttpService, raw)
+	if not ok or type(parsed) ~= "table" then
+		warn(`[KitCar] {KitCar.LAB_ATTRIBUTE} is not JSON; ignored`)
+		return {}, {}
+	end
+	local tune = if type(parsed.tune) == "table" then parsed.tune else {}
+	local tires = if type(parsed.tires) == "table" then parsed.tires else {}
+	return tune, tires
+end
+
+local function build(player: Player, modeId: string, pose: CFrame, ours: Model?): (Model?, string?)
+	local source, why = kit()
+	if not source then
+		return nil, why
+	end
+	local mode = KitTune.modes[modeId]
+	local car = source:Clone()
+	car.Name = KitCar.CAR_NAME
+	car:SetAttribute("KitMode", modeId)
+	local tune = car:FindFirstChild("A-Chassis Tune") :: Instance
+	local tires = tune:FindFirstChild("Plugins") and (tune:FindFirstChild("Plugins") :: Instance):FindFirstChild("Tires")
+	local tireTune = tires and tires:FindFirstChild("Tune")
+	local labTune, labTires = lab(player)
+	local plugins = tune:FindFirstChild("Plugins")
+	for _, name in KitTune.dropPlugins do
+		local plugin = plugins and plugins:FindFirstChild(name)
+		if plugin then
+			plugin:Destroy()
+		end
+	end
+	if tireTune then
+		lay(tireTune, KitTune.tires)
+		lay(tireTune, mode.tires)
+		lay(tireTune, labTires)
+	end
+	lay(tune, KitTune.tune)
+	lay(tune, mode.tune)
+	lay(tune, labTune)
+	for _, d in car:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+			d.CollisionGroup = GROUP_RUN
+		end
+	end
+	local shape = if ours then shapeOf(ours) else nil
+	if shape then
+		fitWheels(car, shape)
+	end
+	car:PivotTo(pose * kitFrame(car):ToObjectSpace(car:GetPivot()))
+	fitBox(car, pose, ours, shape)
+	return car, nil
+end
+
+local function remove(player: Player)
+	local car = cars[player]
+	cars[player] = nil
+	if car then
+		car:Destroy()
+	end
+end
+
+-- Out of whatever seat the player is in, the way our own exit does it (the
+-- weld goes, and the seat's own handlers do the rest).
+local function unseat(player: Player)
+	local character = player.Character
+	local hum = character and character:FindFirstChildOfClass("Humanoid")
+	local seat = hum and hum.SeatPart
+	local weld = seat and seat:FindFirstChild("SeatWeld")
+	if weld then
+		weld:Destroy()
+	end
+end
+
+-- The player's ask: a mode's id for that kit car, "" for their own car back.
+local function switch(player: Player, modeId: string)
+	local ask = (asks[player] or 0) + 1
+	asks[player] = ask
+	if modeId == "" then
+		if cars[player] then
+			unseat(player)
+			remove(player)
+			task.wait(0.3)
+			if asks[player] == ask then
+				CarSpawner.seatOwner(player)
+			end
+		end
+		return
+	end
+	local pose, ours = place(player)
+	if not pose then
+		warn("[KitCar] nowhere to put the kit car (no ground ahead)")
+		return
+	end
+	unseat(player)
+	remove(player)
+	local car, why = build(player, modeId, pose, ours)
+	if not car then
+		warn(`[KitCar] {why}`)
+		return
+	end
+	-- The kit builds itself and then opens its seat: shut it first, so the
+	-- wait below is for the kit's own "ready".
+	local seat = car:FindFirstChild("DriveSeat") :: VehicleSeat
+	seat.Disabled = true
+	car.Parent = workspace
+	cars[player] = car
+	local deadline = os.clock() + 15
+	while seat.Parent and seat.Disabled and os.clock() < deadline do
+		task.wait(0.1)
+	end
+	-- Our own exit stands the driver beside the door first; let it finish.
+	task.wait(0.5)
+	if asks[player] ~= ask then
+		return
+	end
+	local character = player.Character
+	local hum = character and character:FindFirstChildOfClass("Humanoid")
+	if cars[player] == car and seat.Parent and not seat.Disabled and character and hum and hum.Health > 0 then
+		-- The first seating of a session did not hold once (the driver was
+		-- left standing beside the car): asked again until it does.
+		for _ = 1, 6 do
+			if asks[player] ~= ask or cars[player] ~= car or not seat.Parent or hum.SeatPart == seat then
+				break
+			end
+			character:PivotTo(seat.CFrame * CFrame.new(0, studs(1.5), 0))
+			seat:Sit(hum)
+			task.wait(0.5)
+		end
+	else
+		warn("[KitCar] the kit car never opened its seat")
+	end
+end
+
+function KitCar.start()
+	local _, why = kit()
+	if why then
+		print(`[KitCar] off: {why}`)
+		return
+	end
+	PhysicsService:RegisterCollisionGroup(GROUP_BODY)
+	PhysicsService:RegisterCollisionGroup(GROUP_RUN)
+	PhysicsService:CollisionGroupSetCollidable(GROUP_BODY, GROUP_RUN, false)
+	local remote = Instance.new("RemoteEvent")
+	remote.Name = KitCar.REMOTE
+	remote.Parent = ReplicatedStorage
+	remote.OnServerEvent:Connect(function(player: Player, modeId: any)
+		if type(modeId) ~= "string" or (modeId ~= "" and KitTune.modes[modeId] == nil) then
+			return
+		end
+		local ok, err = pcall(switch :: any, player, modeId)
+		if not ok then
+			warn(`[KitCar] {err}`)
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(player: Player)
+		remove(player)
+		asks[player] = nil
+	end)
+	print("[KitCar] ready: the KIT tab builds a kit car")
+end
+
+return KitCar
