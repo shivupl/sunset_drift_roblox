@@ -122,7 +122,8 @@ ArcadeFeels.order = { "main", "wide", "snappy", "classic", "control", "quick", "
 -- the owner can compare them on their phone (2026-11-07: "make a switch
 -- drift mode button for mobile first"). Players see it too while it is on;
 -- false takes the tab away once a feel is picked.
-ArcadeFeels.phoneButton = true
+-- The owner, 2026-12-13: "remove all the irrelevant drift options for right now" (the work is on the kit cars).
+ArcadeFeels.phoneButton = false
 
 function ArcadeFeels.resolve(id: any): string
 	if type(id) == "string" and ArcadeFeels.feels[id] then

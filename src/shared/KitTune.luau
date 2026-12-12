@@ -656,7 +656,11 @@ KitTune.modes = {
 -- Set up but not handed over: `ac16` is left off until it drives (see
 -- AC16_TUNE). The server builds only cars in `order`, so to test it put
 -- it there.
-KitTune.parked = { "ac16" }
+-- The owner, 2026-12-13: "remove all the irrelevant drift options for right
+-- now". The switch keeps the four cars being worked on (the two Step cars
+-- and the two Loose ones built from them); every other car stays set up
+-- here, off the switch. To bring one back, move its id to `order`.
+KitTune.parked = { "ac16", "stock17", "stock16", "ac17", "classic", "match", "sedanMatch", "pack", "sedan", "tune" }
 -- 1.7 Loose: 1.7 Step with the first two turning numbers, kept beside it
 -- so the owner can drive both. The owner, 2026-12-13, of the other game
 -- against ours: "there back seems loose and fluid and flexible". Their clip
@@ -744,6 +748,6 @@ KitTune.camera = {
 	minKmh = 15,
 } :: { backStuds: number, upStuds: number, pitchDeg: number, fov: number, followRate: number, minKmh: number }?
 
-KitTune.order = { "step16", "loose16", "step17", "loose17", "stock17", "stock16", "ac17", "classic", "match", "sedanMatch", "pack", "sedan", "tune" }
+KitTune.order = { "step16", "loose16", "step17", "loose17" }
 
 return KitTune

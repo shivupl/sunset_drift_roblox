@@ -105,7 +105,8 @@ PhysicsModes.order = { "fwdGlide", "fwdLoose", "fwdWhip", "fwdPendulum", "fwdRea
 
 -- The button (the top row's FWD tab while driving, and J): false takes it
 -- away once a mode is picked or dropped.
-PhysicsModes.button = true
+-- The owner, 2026-12-13: "remove all the irrelevant drift options for right now" (the work is on the kit cars).
+PhysicsModes.button = false
 
 -- The mode an attribute's value names, or nil for off.
 function PhysicsModes.resolve(id: any): string?
