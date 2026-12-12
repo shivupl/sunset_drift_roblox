@@ -738,6 +738,62 @@ Where it still differs: after 2.5 s it keeps turning where the recording's car s
 
 **Not checked:** the tap in any store car (only the straight was driven); their sounds (two of the Sedan's sound ids fail to load: "not approved for the requester"); a keyboard player's view of their own gauges; a real phone; a person driving.
 
+#### 1.6 Step (1.6 Stock with the straight-line numbers from the owner's 1.6 clips)
+
+`KitTune.modes.step16`, first on the car buttons, `bare = true` on `Kit_AC166`. The owner's three clips of 2026-12-12 (23:13, 23:14, 23:15) are a 1.6-chassis car with the gas held throughout. Read off them frame by frame: speed, gear and rpm from the dash, arrow presses and the lever from the buttons.
+
+What the clips say, straight line:
+
+| Reading | Clip |
+|---|---|
+| Launch, first gear | 14.2 km/h a second (clip 1), 14.3 (clip 2), rpm 6,000 to 7,450 from 20 km/h (fronts spinning) |
+| Shift 1>2 | 135 km/h, about 7,390 rpm before and 6,250 after |
+| Shift 2>3 | 215 to 217 km/h, about 7,030 rpm before |
+| Second gear held | 207 km/h at 7,300 to 7,490 rpm (the limiter is about 7,500) |
+| Second gear pull | about 14 km/h a second; third about 9 |
+| Clip 1, speed at 5 / 10 / 17 / 22 / 26 s of gas | 71 / 140 / 221 / 262 / 290 km/h |
+| Lever lit, gas held (clip 3) | 5.7 km/h a second: 30 / 58 / 87 / 100 km/h at 6 / 11 / 16 / 18 s |
+| Dirt median (clip 2) | crossed at 166 km/h with no net gain for 0.8 s, then climbs again; crossed sideways at 200, about 5 km/h a second lost |
+
+Each step alone, gas held, on the 1.6 Stock car (harness, km/h at each second):
+
+| Step | Setting (kit's value) | Measured | Clip |
+|---|---|---|---|
+| 1 | `Config = "FWD"` (AWD) | 14 29 44 59 at 1 to 4 s, shifts at 69 and 111 km/h | shifts at 135 and 217 |
+| 2 | `FinalDrive = 1.516` (3.6) | bogs: 11 21 29 36 44, 1,500 rpm, no wheelspin; the kit's 208 lb-ft engine cannot spin the fronts on this gearing | 6,000+ rpm from 20 km/h |
+| 3 | `Redline = 7500` (9000), `ShiftRPM = 7050` (8500), `HPLimit = 0`, torque 300 / 400 / 340 | shifts at 135 and 218; too slow in third (231 at 20 s) | 252 at 20 s |
+| 3b | torque 400 / 650 / 550 | 16 32 49 66 82: first too quick (16.5 a second), third right | 14.2 |
+| 4 | `FMaxFriction = 1.47` (1.7) | first 14.4 a second; second and third 17 to 19 as the tyres warm | 14 through second |
+| 5 | tyres held at one temperature (`AmbientTemp`, `FMaxTemp`, `RMaxTemp` = 70), `FMaxFriction = 0.9` | first 14.4, second 16 | 14 |
+| 6 | torque 500 / 720 / 330 (idle / peak / redline) | the table below | |
+
+As saved, a fresh session, against clip 1 (seconds of gas):
+
+| s | 1 | 2 | 3 | 4 | 5 | 8 | 10 | 12 | 14 | 16 | 17 | 20 | 22 | 24 | 26 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Ours | 14 | 29 | 43 | 56 | 69 | 105 | 125 | 139 | 171 | 204 | 219 | 246 | 264 | 278 | 289 |
+| Clip 1 | 14 | 28 | 43 | 57 | 71 | 114 | 140 | 164 | 190 | 213 | 221 | 252 | 262 | 277 | 290 |
+
+Shifts at 134 and 218 km/h. The gap is the top of first and the start of second: up to 25 km/h (about 1.5 s) behind between 110 and 190 km/h, level again from 217. The clip's car holds 14 km/h a second right up to the shift where ours fades from 100 km/h; not chased further.
+
+Lever lit, gas held: `PBrakeForce = 270` (kit 3000; 320 gave 4.1 a second and 68 km/h at 18 s) gives 5 11 16 22 27 32 37 42 47 51 56 60 64 68 72 75 79 81: 5.3 a second fading to 4, 81 km/h at 18 s against the clip's 100. Short of the clip, left as is.
+
+Sand: the 1.6 kit has no sand rule (`DirtBumps = 0`). From a stop on our sand, step 16 does 9 19 28 38 47 57 65 74 (9.5 a second against 14.4 on the road), and leaving the road at 240 km/h it kept gaining. The clips have no launch on sand to set this against.
+
+Not in the car, measured only (turning; the owner stopped the adjusting here, 2026-12-12: "do what you know for sure... work incrementally"). The same two presses as clip 2, on step 16 with the straight-line numbers:
+
+| Setting | 0.4 s press at 140 km/h | 0.47 s press at 205 km/h |
+|---|---|---|
+| Clip 2 | swings about 25 degrees, straight again in about 1 s, speed keeps rising | about 40 degrees at 0.6 s, 70 at 1.2 s, held 70 to 80 for 2.5 s and more; 207 to 193 km/h in 2.5 s |
+| Kit steering, kit rear tyres (1.7) | heading 3 degrees, no slide | heading 1 degree, no slide |
+| The same with `RMaxFriction = 0.5` | 3 degrees, no slide | 3 degrees, back in 1.4 s |
+| `SteerDecay` and `SteerSpeedDecay` 2000 (kit 300), rear 0.5 | heading 11, slide 4, straight at 1 s | slide 63 degrees at 3 s, back by 4.5 s; 205 to 155 km/h |
+| The same with rear 0.35 | heading 15, slide 7, straight at 1.5 s | spins to 160 degrees; 205 to 133 km/h |
+
+What that settles: the kit's steering fade at speed (25% of lock and half the steering speed by 300 km/h) is why a tap does nothing on the stock cars; the reference car has little or none of it. What it does not settle: the clip's car slides further on a tap, holds its angle longer and loses far less speed doing it than either rear grip here, so rear grip alone is not the answer. On the 1.7 kit the same two numbers behaved differently (rear 0.5 spun the car at 140 km/h; rear 1.0 did nothing at 140 and 85 degrees at 200), so tyre numbers do not carry between the kits as values.
+
+Not checked: any of it in hands or on a real phone; braking; coasting (the clips never lift); body roll and bounce (the harness logged under 2 degrees of roll; the clips were not measured for it); the camera.
+
 #### 1.7 Step (1.7 Stock with the straight-line numbers, one at a time)
 
 The owner (2026-12-12): "go step by step. just how it drives not the turning. just driving straight on road sand etc. tune everything that you know for sure right now". `KitTune.modes.step17` is 1.7 Stock physically (a mode's `bare = true`: its own body, wheels, suspension, collisions; no box of ours) with five numbers laid on it. Each was changed alone, through `KitLab`, and kept only where a number read off the owner's recordings said so. Steering, suspension, rear tyres, weight, engine and gears are the kit's. Traction control is switched off on entry (the recordings sit on the limiter from 3 km/h) and the phone lever latches.
@@ -752,7 +808,7 @@ The owner (2026-12-12): "go step by step. just how it drives not the turning. ju
 
 From the saved numbers in a fresh session, gas held, lever off: 13, 28, 43, 58, 73, 87, 102, 116, 127, 139, 152 km/h at 1 to 11 s, 7,400 rpm from 2 s, shift at 127 km/h. Lever lit: 25 / 53 / 81 / 98 km/h at 5 / 10 / 15 / 18 s at 7,300 to 7,400 rpm, the rear wheels turning.
 
-- **Sand, not tuned (nothing to go on):** on our sand the kit's own rule (tyres `SandForce` 20, `DirtBumps` 100) holds this car at 11 km/h with the fronts spinning, and a car leaving the road at 123 km/h stops within 2 s. The other game's sand has not been recorded.
+- **Sand (step 6, 2026-12-12):** on our sand the kit's own rule (tyres `SandForce` 20, `DirtBumps` 100) held this car at 11 km/h with the fronts spinning, and a car leaving the road at 123 km/h stopped within 2 s. The owner's clip 2 (a 1.6 car) crosses the dirt median at 166 km/h and again sideways at 200 losing only a few km/h, and the 1.6 kit ships with no sand rule, so both are 0 here. Measured from a stop on sand: 12 25 39 52 65 78 90 102 km/h at 1 to 8 s (13 a second; the road gives 14.7). The clips have no launch on sand.
 - **The recording's 108 to 116 km/h plateau** with the lever lit is not matched (this car is at 123 km/h after 29 s and still gaining); the owner was weaving through it, so it is not a straight-line number.
 - **The kit car is built 2.7 degrees to the right of the car it is built ahead of** (found while measuring; not fixed).
 - **Not checked:** in hands; a real phone; braking distance; top speed in the higher gears; anything with the arrows.

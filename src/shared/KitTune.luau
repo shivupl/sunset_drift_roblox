@@ -500,6 +500,12 @@ KitTune.modes = {
 			-- recording: 14.6 km/h a second from 26 to 135 km/h. At 1.25:
 			-- 14.2. At 1.28: 14.7. The kit's wear and heat stay on.
 			FMaxFriction = 1.28,
+			-- kit: 20 and 100, which hold this car at 11 km/h on our sand
+			-- and stop it in 2 s from 123 km/h. Clip 2 crosses the dirt
+			-- median at 166 km/h and again at 200, in dust, losing a few
+			-- km/h. Off, as the 1.6 kit ships (it has no sand rule).
+			SandForce = 0,
+			DirtBumps = 0,
 		},
 		tiresAt = { "Tires", "Tune" },
 		dropPlugins = {},
@@ -507,6 +513,63 @@ KitTune.modes = {
 		ownButtons = false,
 		-- The fourth recording's lever is lit from the first frame to the
 		-- last with both thumbs busy: it latches.
+		leverLatch = true,
+		bare = true,
+	},
+	-- The owner's three clips of 2026-12-12 (23:13, 23:14, 23:15; gas held
+	-- throughout, a car whose panel says 1.6), read frame by frame: speed,
+	-- rpm, gear, arrow presses and lever. This is 1.6 Stock physically with
+	-- only the straight-line numbers those clips settle (TUNING.md
+	-- "1.6 Step" has every run). Nothing here is for turning: the owner,
+	-- mid-run, "make sure you are not making a corrupted loop of adjusting
+	-- and just do what you know for sure... work incrementally".
+	step16 = {
+		name = "1.6 Step",
+		blurb = "1.6 Stock with the straight-line numbers from your 1.6 clips",
+		kit = "Kit_AC166",
+		tune = {
+			-- kit: "AWD". As 1.7 Step: the fronts spin, the car gains slowly.
+			Config = "FWD",
+			-- kit: 3.6 (124 rpm per km/h in first). The clips shift 1>2 at
+			-- 135 km/h and 2>3 at 217, the kit's own gear spacing (1.62),
+			-- at about 7,050 rpm. Measured: shifts at 135 and 218.
+			FinalDrive = 1.516,
+			-- kit: 9000 and 8500. The clips never read above 7,490 rpm.
+			Redline = 7500,
+			ShiftRPM = 7050,
+			-- The engine. kit: 208 lb-ft peak, 89 at idle, 169 at the
+			-- redline, capped at 400 hp, which on this gearing bogs at
+			-- 1,500 rpm with no wheelspin (11, 21, 29 km/h at 1, 2, 3 s;
+			-- the clips sit at 6,000 to 7,400 rpm from 20 km/h). Set so the
+			-- time to each speed follows clip 1: 69 km/h at 5 s (clip 71),
+			-- 218 at 17 s (221), 263 at 22 s (262), 288 at 26 s (290).
+			-- Slower than the clip between 125 and 160 km/h by up to 1.3 s.
+			HPLimit = 0,
+			IdleTorque = 500,
+			PeakTorque = 720,
+			RedlineTorque = 330,
+			-- kit: 3000. Clip 3, lever lit: 5.7 km/h a second, 100 km/h at
+			-- 18 s. At 320: 4.1 and 68. At 270: 5.3 fading to 4, 81 at
+			-- 18 s. Still short of the clip; left here, not chased.
+			PBrakeForce = 270,
+		},
+		tires = {
+			-- The kit's tyres start cold and grip harder as they warm, so
+			-- second and third gear pulled 17 km/h a second where the clips
+			-- hold 14.2 through both. Held at one temperature, the grip is
+			-- one number.
+			AmbientTemp = 70,
+			FMaxTemp = 70,
+			RMaxTemp = 70,
+			SaveHeatData = false,
+			-- kit: 1.7. Clips 1 and 2: 14.2 and 14.3 km/h a second in
+			-- first. Measured: 14.4.
+			FMaxFriction = 0.9,
+		},
+		tiresAt = { "Tires", "Tune" },
+		dropPlugins = {},
+		fitWheelSize = false,
+		ownButtons = false,
 		leverLatch = true,
 		bare = true,
 	},
@@ -588,6 +651,6 @@ KitTune.modes = {
 -- AC16_TUNE). The server builds only cars in `order`, so to test it put
 -- it there.
 KitTune.parked = { "ac16" }
-KitTune.order = { "step17", "stock17", "stock16", "ac17", "classic", "match", "sedanMatch", "pack", "sedan", "tune" }
+KitTune.order = { "step16", "step17", "stock17", "stock16", "ac17", "classic", "match", "sedanMatch", "pack", "sedan", "tune" }
 
 return KitTune
