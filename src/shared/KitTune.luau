@@ -64,6 +64,42 @@ KitTune.tcsOff = true
 -- car sat still in reverse; removed.)
 KitTune.firstGearOnEntry = true
 
+-- Phone controls (client KitTouch): the old kit has none, and its dash is a
+-- big dial for a desktop. The owner, 2026-12-12: "i cant test on phone cuz
+-- there is a huge speedometer and no buttons for me to use". Sizes and
+-- places are in units of a 354 px tall phone screen (the owner's, under the
+-- top bar), scaled to the screen; a place is the block's near bottom corner
+-- from the screen's bottom corner (left for the arrows, right for the
+-- rest). Places follow the other game's recordings: arrows left, pedals
+-- right.
+KitTune.touch = {
+	designHeight = 354,
+	displayOrder = 20,
+	arrow = Vector2.new(92, 92), -- each arrow
+	leftAt = Vector2.new(20, 18),
+	rightAt = Vector2.new(124, 18),
+	gas = Vector2.new(84, 136),
+	gasAt = Vector2.new(20, 18),
+	brake = Vector2.new(84, 100),
+	brakeAt = Vector2.new(116, 18),
+	small = Vector2.new(84, 52), -- the lever and the D / R button
+	leverAt = Vector2.new(116, 130),
+	gearAt = Vector2.new(212, 18),
+	-- Between the kit's shift keys when D / R steps through neutral, s.
+	shiftGap = 0.3,
+	-- After a finger leaves LEVER, how long the kit's dash is given to say
+	-- the lever is off before it is switched off for you, s.
+	leverCheck = 0.15,
+	readoutText = 22,
+	readoutWidth = 260,
+	readoutUp = 10,
+	-- The kit's own speed scale for km/h (its gauges: a stud is 10 inches).
+	kmhPerStud = (10 / 12) * 1.09728,
+	-- The kit's panels hidden on a phone (children of its interface): the
+	-- dial, the tyre wear picture, the key-binding window.
+	hide = { "AC6T_Stock_Gauges", "[SS6] Dynamic Friction", "AC6_Controls_Module" },
+}
+
 -- Plugins of the kit left off the car (by name, under its Tune's Plugins).
 -- AC6_Boost_Sound, the supercharger's whine: as published it sends the
 -- server a missing pitch and volume for two of its three sounds every frame

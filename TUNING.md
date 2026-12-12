@@ -644,7 +644,9 @@ No kit slides as it comes: the other game's feel is the old kit with very little
 
 **What it is.** The A-Chassis 6.81T kit, run by its own scripts: its engine, gearbox, steering, grip, dash, sounds. Not our sim: our HUD, camera, scoring, sounds, smoke and natl do not run on it. The blue KIT tab while driving (Z on a keyboard) builds it 9 m ahead of your car with your car's body, wheel positions and wheel size, and seats you in it; the next press puts you back in your own car. The kit is in the place, not in git (`ServerStorage.AChassis681T`, with `scripts/kit_patch.luau` run on it once: attribute overrides for its Tune and its tyre script, an input hook, gauges starting in KM/H); without it there is no KIT tab. Its scripts stay sandboxed as Studio inserted them.
 
-**Keyboard only.** The old kit has no phone buttons, so on a phone the car cannot be driven. Keys: W / S or the arrows, A / D, Space for the lever, T traction control, Y ABS, E and Q gears. It is put in first gear as you get in; reverse is the kit's way: Q twice, then the gas backs it up; E twice for first again.
+**On a phone** (client `KitTouch`, sizes in `KitTune.touch`). The old kit has no phone buttons and its dash is a big desktop dial; the owner, 2026-12-12: "i literally cannot do it.... like i cant test on phone cuz there is a huge speedometer and no buttons for me to use". So on a touch screen the kit's dial, tyre picture and key window are hidden, and ours are drawn: `<` `>` bottom left, BRAKE and GAS bottom right, LEVER over BRAKE, a D / R button beside them, and a small readout bottom centre (gear, km/h, rpm from the kit's own values). Each button presses the kit's own key through its input hook, so what the car does is the kit's. LEVER holds only while the finger is on it (the kit's lever is a switch at a standstill). Checked in Studio's device emulator with touches: gas moves the car, the left arrow gives full lock, brake reads 1, LEVER on while held and off after, D / R reaches reverse and the gas then backs the car up (32 studs/s).
+
+**On a keyboard:** W / S or the arrows, A / D, Space for the lever, T traction control, Y ABS, E and Q gears. It is put in first gear as you get in; reverse is the kit's way: Q twice, then the gas backs it up; E twice for first again. The kit's own dash stays.
 
 **What is changed from the kit's own numbers, and why** (everything else is the kit's stock value):
 
@@ -688,7 +690,7 @@ No kit slides as it comes: the other game's feel is the old kit with very little
 
 **Where it differs.** The first 2.5 s match; after that theirs stops turning at about 150° and swings back to side-on, and ours goes on round a whole turn. Theirs also slows faster once side-on (about 20 km/h a second against 16), part of it on sand. A little more rear grip (0.10) does not slide at all from this press, so the gap is not in that one number.
 
-**Not checked:** a person driving it; how it looks and sounds (no capture taken); any body but the Kamri; the lever; a phone (it cannot be driven there).
+**Not checked:** a person driving it; how it looks and sounds (no capture taken); any body but the Kamri; a real phone (the phone buttons were pressed in Studio's device emulator only, one at a time, never two fingers at once).
 
 **Knobs** (`src/shared/KitTune.luau`; to try one without stopping Play, the player's attribute `KitLab` on the server, JSON like `{"tires":{"RTargetFriction":0.1,"RMinFriction":0.05}}`, then switch to the kit car again):
 - `tires.RTargetFriction` (with `RMinFriction` at half): how loose the tail is. Up for a car that comes back, down for one that spins sooner.

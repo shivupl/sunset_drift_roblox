@@ -23,6 +23,7 @@ local KitTune = require(Shared:WaitForChild("KitTune"))
 local DriftStyle = require(script.Parent.DriftStyle)
 local TopBar = require(script.Parent.TopBar)
 local TouchControls = require(script.Parent.TouchControls)
+local KitTouch = require(script.Parent.KitTouch)
 
 local KitCar = {}
 
@@ -208,6 +209,12 @@ local function watch(character: Model)
 			end
 			if KitTune.firstGearOnEntry then
 				task.spawn(firstGear, seat.Parent, hum)
+			end
+			-- On a phone: our buttons for the kit's keys (the old kit has
+			-- none), and Roblox's thumbstick out from under them.
+			if KitTouch.isTouch() then
+				TouchControls.hide("kit")
+				task.spawn(KitTouch.run, seat.Parent, hum, interfaceOf)
 			end
 		else
 			-- The kit turns Roblox's own touch controls back on as it lets
