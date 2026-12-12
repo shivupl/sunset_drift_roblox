@@ -651,6 +651,36 @@ KitTune.modes = {
 -- AC16_TUNE). The server builds only cars in `order`, so to test it put
 -- it there.
 KitTune.parked = { "ac16" }
-KitTune.order = { "step16", "step17", "stock17", "stock16", "ac17", "classic", "match", "sedanMatch", "pack", "sedan", "tune" }
+-- 1.7 Loose: 1.7 Step with the first two turning numbers, kept beside it
+-- so the owner can drive both. The owner, 2026-12-13, of the other game
+-- against ours: "there back seems loose and fluid and flexible". Their clip
+-- 2 shows the front wheels turned against a slide with no arrow pressed,
+-- which is this kit's own counter-steer (CSEnabled, left as shipped).
+-- Measured, a 0.47 s press at 200 km/h (TUNING.md "1.7 Loose"): the car
+-- slides to 32 degrees, holds it about 2 s, loses 5.5 km/h a second and
+-- straightens itself; the clip slides to 60 to 70 and loses 5.
+do
+	local step = KitTune.modes.step17
+	local loose = table.clone(step)
+	loose.name = "1.7 Loose"
+	loose.blurb = "1.7 Step with the steering fade off and a looser rear"
+	local tune = table.clone(step.tune)
+	-- kit: 260 km/h for both. By 200 km/h the kit has cut the lock and the
+	-- steering speed so far that a 0.4 s tap turns the wheels 5 degrees
+	-- and a 1 s hold 11, and the car does not swing at all. The clip's car
+	-- swings 25 degrees on a 0.4 s tap at 140 km/h. 2000 is no fade.
+	tune.SteerDecay = 2000
+	tune.SteerSpeedDecay = 2000
+	loose.tune = tune
+	local tires = table.clone(step.tires)
+	-- kit: 2.0, over a front of 1.28: the rear never lets go. 1.0 is the
+	-- one value run with the fade off that slid and came back (0.5 and
+	-- 0.75 spun the car round). Not searched further.
+	tires.RMaxFriction = 1.0
+	loose.tires = tires
+	KitTune.modes.loose17 = loose
+end
+
+KitTune.order = { "step16", "step17", "loose17", "stock17", "stock16", "ac17", "classic", "match", "sedanMatch", "pack", "sedan", "tune" }
 
 return KitTune

@@ -801,6 +801,25 @@ Looked into after (2026-12-13, nothing changed in the car), why the slide does n
 
 Not checked: any of it in hands or on a real phone; braking; coasting (the clips never lift); body roll and bounce (the harness logged under 2 degrees of roll; the clips were not measured for it); the camera.
 
+#### 1.7 Loose (1.7 Step with the steering fade off and a looser rear)
+
+`KitTune.modes.loose17`, third on the car buttons, built from `step17` in code so the two cannot drift apart. The owner, 2026-12-13, of the other game against ours: "there back seems loose and fluid and flexible". The kit's counter-steer (`CSEnabled`, `CSAmt = 100`) is left as shipped; the owner's clip 2 shows the same thing happening (front wheels turned against the slide, no arrow pressed).
+
+Front wheel angle is the wheel against the body; slide is the body against the direction of travel. Gas held, harness.
+
+| Car | Press | Front wheels | Slide | Speed |
+|---|---|---|---|---|
+| 1.7 Step as saved | Left 0.4 s at 140 km/h | 5 degrees at 0.3 s, back to 0 by 0.9 s | 0 | 140 to 169 in 2.4 s |
+| 1.7 Step as saved | Left 1.0 s with the lever lit, at 140 | 11 degrees at 0.9 s | 0 | 140 to 142 in 1.2 s |
+| `SteerDecay`, `SteerSpeedDecay` 2000 (kit 260) and `RMaxFriction` 1.0 (kit 2.0) | Right 0.47 s at 200 | 13 into the turn at 0.3 s, then 8 to 14 against it from 0.9 to 3.9 s | 15 at 0.9 s, 30 to 32 from 2.1 to 3.0 s, 10 at 4.2 s, straight at 4.5 s | 200 to 178 at 3.9 s (5.5 km/h a second), 188 at 5.4 s |
+| The same (run of 2026-12-12) | Left 0.4 s at 140 | not logged | 1 | 140 to 182 in 4 s |
+| The same with rear 0.75, 0.5 (2026-12-12) | Right 0.47 s at 200 | not logged | spins: 128 and 161 degrees | 200 to 116, 200 to 125 |
+| Clip 2 | 0.4 s at 140 / 0.47 s at 205 | turned hard against the slide | about 25, straight in 1 s / 60 to 70 held 2.5 s and more | rising / 207 to 193 in 2.5 s (5 a second) |
+
+What matches: the long press makes a slide that holds, costs the clip's 5 km/h a second and straightens itself. What does not: the slide is half as deep (32 against 60 to 70), the counter-steer reaches 14 degrees where the clip's wheels point along the travel, and the 0.4 s tap at 140 still does nothing. The rear value is the one tried that worked, not a fit.
+
+Not checked: the saved mode was not run again after saving (the numbers were laid through `KitLab`, the same merge); in hands; a phone.
+
 #### 1.7 Step (1.7 Stock with the straight-line numbers, one at a time)
 
 The owner (2026-12-12): "go step by step. just how it drives not the turning. just driving straight on road sand etc. tune everything that you know for sure right now". `KitTune.modes.step17` is 1.7 Stock physically (a mode's `bare = true`: its own body, wheels, suspension, collisions; no box of ours) with five numbers laid on it. Each was changed alone, through `KitLab`, and kept only where a number read off the owner's recordings said so. Steering, suspension, rear tyres, weight, engine and gears are the kit's. Traction control is switched off on entry (the recordings sit on the limiter from 3 km/h) and the phone lever latches.
