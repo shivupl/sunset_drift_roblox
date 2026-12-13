@@ -15,6 +15,7 @@
 -- so my camera works the same way theirs does".
 
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local KitCamera = {}
 
@@ -25,6 +26,12 @@ export type Config = {
 	fov: number,
 	followRate: number,
 	minKmh: number,
+	-- Pinch (two fingers off the buttons) or the mouse wheel moves the
+	-- camera in and out along its own line, between these shares of
+	-- backStuds and upStuds. It still looks where the car is going. The
+	-- owner, 2026-12-13: "pinchable yet also looks forwards all the time".
+	zoomMin: number,
+	zoomMax: number,
 }
 
 local KMH_PER_STUD_S = 0.9144
@@ -37,6 +44,9 @@ local function flat(v: Vector3): Vector3?
 	return h.Unit
 end
 
+-- Kept from car to car, so a switch does not undo the driver's pinch.
+local zoom = 1
+
 function KitCamera.run(car: Instance, hum: Humanoid, cfg: Config)
 	local seat = car:FindFirstChild("DriveSeat")
 	local cam = workspace.CurrentCamera
@@ -47,10 +57,60 @@ function KitCamera.run(car: Instance, hum: Humanoid, cfg: Config)
 	local pitch = math.rad(cfg.pitchDeg)
 	cam.CameraType = Enum.CameraType.Scriptable
 	cam.FieldOfView = cfg.fov
+	-- Fingers that came down off any button: a thumb on GAS and one on an
+	-- arrow are two touches too, and must not zoom.
+	local free: { [InputObject]: Vector3 } = {}
+	local span: number? = nil
+	local function fingers(): number?
+		local a: Vector3?, b: Vector3? = nil, nil
+		for _, at in free do
+			if not a then
+				a = at
+			elseif not b then
+				b = at
+			else
+				return nil
+			end
+		end
+		return if a and b then (a - b).Magnitude else nil
+	end
+	local function setZoom(z: number)
+		zoom = math.clamp(z, cfg.zoomMin, cfg.zoomMax)
+	end
+	local inputs = {
+		UserInputService.TouchStarted:Connect(function(touch: InputObject, processed: boolean)
+			if not processed then
+				free[touch] = touch.Position
+				span = fingers()
+			end
+		end),
+		UserInputService.TouchMoved:Connect(function(touch: InputObject)
+			if free[touch] then
+				free[touch] = touch.Position
+				local now = fingers()
+				if now and span and span > 10 and now > 10 then
+					setZoom(zoom * span / now)
+				end
+				span = now
+			end
+		end),
+		UserInputService.TouchEnded:Connect(function(touch: InputObject)
+			free[touch] = nil
+			span = fingers()
+		end),
+		UserInputService.InputChanged:Connect(function(input: InputObject, processed: boolean)
+			if not processed and input.UserInputType == Enum.UserInputType.MouseWheel then
+				setZoom(zoom * (1 - 0.1 * input.Position.Z))
+			end
+		end),
+	}
 	local conn: RBXScriptConnection
 	conn = RunService.RenderStepped:Connect(function(dt: number)
 		if not car.Parent or hum.SeatPart ~= seat then
 			conn:Disconnect()
+			for _, c in inputs do
+				c:Disconnect()
+			end
 			-- On foot again: Roblox's camera. Seated in our own car: its
 			-- CameraRig has the camera already.
 			if hum.SeatPart == nil then
@@ -68,7 +128,7 @@ function KitCamera.run(car: Instance, hum: Humanoid, cfg: Config)
 		end
 		local mixed = dir:Lerp(target, 1 - math.exp(-cfg.followRate * dt))
 		dir = flat(mixed) or target
-		local at = seat.Position - dir * cfg.backStuds + Vector3.yAxis * cfg.upStuds
+		local at = seat.Position - dir * (cfg.backStuds * zoom) + Vector3.yAxis * (cfg.upStuds * zoom)
 		local look = dir * math.cos(pitch) - Vector3.yAxis * math.sin(pitch)
 		cam.CFrame = CFrame.lookAt(at, at + look)
 		cam.Focus = CFrame.new(seat.Position)

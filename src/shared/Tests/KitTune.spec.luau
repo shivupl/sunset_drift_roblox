@@ -24,6 +24,15 @@ return function(t: any)
 	t.ok(#KitTune.order > 0, "there is at least one kit car")
 	t.eq(KitTune.order[1], "loose16Before", "the first press is the 1.6 car with the turning pieces as it was before the tap clip")
 	t.eq(KitTune.order[2], "loose16", "then the same car as it is now")
+	t.eq(KitTune.order[3], "control16", "then 1.6 Control, the owner's separate mode for a slide that can be caught")
+	do
+		local control, loose = KitTune.modes.control16, KitTune.modes.loose16
+		local cs = control.counterSteer
+		t.ok(control.tune == loose.tune and control.tires == loose.tires, "1.6 Control is 1.6 Loose's car: only the steering help differs")
+		t.ok(cs ~= nil and cs.holdDeg ~= nil and cs.maxDeg ~= nil and cs.maxDeg >= cs.holdDeg - 10 and cs.paceS ~= nil, "it limits how deep a slide goes and how fast it closes")
+		t.ok(loose.counterSteer ~= nil and loose.counterSteer.holdDeg == nil and loose.counterSteer.paceS == nil, "1.6 Loose is left as it was")
+		t.ok(KitTune.camera ~= nil and KitTune.camera.zoomMin < 1 and KitTune.camera.zoomMax > 1, "the camera can be pinched in and out from where it sits")
+	end
 	t.ok(KitTune.modes.loose16Before.tires.RMaxFriction > KitTune.modes.loose16.tires.RMaxFriction and KitTune.modes.loose16Before.tune.PBrakeForce < KitTune.modes.loose16.tune.PBrakeForce and KitTune.modes.loose16Before.counterSteer ~= nil, "the before car differs from 1.6 Loose only in what that round changed")
 	t.ok(KitTune.camera ~= nil and KitTune.camera.followRate > 0 and KitTune.camera.backStuds > 0, "the kit cars have the travel-following camera")
 	t.ok(KitTune.modes.loose16.counterSteer ~= nil and KitTune.modes.step16.counterSteer == nil and KitTune.modes.loose16.tune.FinalDrive == KitTune.modes.step16.tune.FinalDrive, "1.6 Loose is 1.6 Step plus turning, and 1.6 Step is left as it was")

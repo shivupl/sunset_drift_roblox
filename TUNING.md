@@ -2659,3 +2659,31 @@ How the paintings were made: `tools/case_scene/README.md`.
 | `motes` | Dust in the lamp's light: 10 a second in a 26 x 18 x 14 box over the bench | |
 | `sky` | Faces cut from the painting, swapped in for Lighting's sky while the case plays (what metal reflects) | |
 | `fittings` | The box's latches, hinge and handle: Metal #5E5A57 | |
+
+
+## 1.6 Control (2026-12-13)
+
+The owner: "It goes too far and you can't catch it", then "instead of trying to match the clip to the exact degree try to match its general control", "as a separate mode". **1.6 Control** (`KitTune.modes.control16`) is 1.6 Loose's car and tyres; only the help on the wheel differs (client `KitCounterSteer`, the mode's `counterSteer`). It is third on the switch, after 1.6 Before and 1.6 Loose. None of its numbers is read off a clip.
+
+What was found on the way (all at 205 km/h in second, gas held):
+
+- A front tyre pushes the nose toward where the wheel points **measured from the line of travel**. Wheels short of that line hold a slide open; a few degrees past it they pull the car straight with everything the tyre has. 1.6 Loose's wheels never reach the line (31 degree lock, 60 degree slides), which is why an arrow against the slide did nothing.
+- Steering alone could not land a catch. Wheels allowed to 70 degrees, an arrow adding to the counter-steer: a 41 degree slide came back in 0.3 s and went 153 the other way. Wheels placed on the line of travel: fine from 28 degrees, but from 80 it went 95 the other way and never settled. A lead from the car's turning rate made it worse. Dropped.
+- What works: the wheels placed by the slide's angle for a catch, plus a limit on how fast a slide may close (its angle over `paceS`, plus a floor) and how fast it may open near `holdDeg`. The limit takes turning speed off the car directly; it is an assist of ours, not kit physics. The opening limit is eased (the owner: not "a hard wall", "just an ease").
+
+"Reacting thumb" below is the harness holding the arrow against the slide whenever the slide it saw a moment ago was over a threshold, to stand in for a player catching; it is a check, not a driver to tune to.
+
+| Run | 1.6 Loose | 1.6 Control |
+|---|---|---|
+| Right 0.8 s, then reacting thumb (15 degrees, 0.15 s late) | peak 118, 118 the other way, never straight | peak 50, 28 the other way, straight 1.5 s after release (0.2 s late) |
+| Right 1.5 s, then reacting thumb | (not run; 0.8 s already spins) | peak 86, 24 the other way, straight 1.4 s after release, 202 km/h at 7 s |
+| Right 0.8 s, slow thumb (25 degrees, 0.35 s late) | (not run) | peak 59, 25 the other way, one more 44 degree swing, straight at 4.1 s |
+| Right 0.47 s, hands off | 68, straight at 4.0 s, 12 to 19 the other way | 59, straight at 2.8 s, 2 the other way, 219 km/h at 6 s |
+| Weave: right 0.6, then left / right / left 0.9 s each | (earlier: an opposite press changed nothing) | -37, +47, -66, +51, straight 1.8 s after the last release, 180 km/h |
+| Same weave from 100 km/h in first (`catchGraceS` 0.35) | 52 / 44 / 80, the opposite press takes 1.4 to 2 s | -26, +7, -71, +35: caught each time, too little swing through; re-run at 0.12 not done at this speed |
+
+Knobs for the owner's feel calls: `holdDeg` (80: how deep), `holdEaseS` (0.25: how soft the limit), `paceS` (0.4: how long a slide takes to come back), `paceFloorHeldDegS` (90: how much a held arrow swings through to the other side), `catchGraceS` (0.12: how long a late thumb is forgiven; 0.35 gave a held arrow only 7 degrees of swing through, 0.12 gives 47). To try values without restarting Play (Studio only): the LocalPlayer attribute `KitSteerLab`, JSON of any `counterSteer` fields, read when the kit car is built.
+
+The camera: two fingers off the buttons, or the mouse wheel, move it in and out along its own line (`KitTune.camera.zoomMin` 0.45, `zoomMax` 1.8); it still looks along the direction of travel. On every kit car. Not tried with real fingers.
+
+Not done: sounds (nothing changed). Not checked: nothing driven by hand or on a phone; the pinch only type-checked.

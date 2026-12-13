@@ -13,6 +13,8 @@
 -- This adds to what it set, just before physics, so the kit's own steering,
 -- its return and its fade all still happen underneath.
 
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local KitCounterSteer = {}
@@ -33,11 +35,77 @@ export type Config = {
 	rateDegS: number,
 	-- Arrow share (0 to 1) above which the driver is steering and this lets go.
 	steerThresh: number,
+	-- The rest are 1.6 Control's (KitTune has why and the numbers); nil
+	-- leaves the car as 1.6 Loose steers.
+	--
+	-- What they work on, measured 2026-12-13: a front tyre pushes the nose
+	-- toward where the wheel points, measured from the line of travel and
+	-- not from the car. Wheels short of that line hold a slide open (1.6
+	-- Loose's never reach it: its lock is 31 degrees and its slides 60);
+	-- wheels a few degrees past it pull the car straight with all the
+	-- tyre has, at once. So these place the wheels by the slide's angle.
+	--
+	-- The most the wheels may turn, degrees, in place of the kit's lock.
+	maxDeg: number?,
+	-- Arrows released: past this slide angle the wheels reach the line of
+	-- travel, so a slide left alone stops deepening about here. Short of
+	-- it they close on the line as the slide nears it.
+	holdDeg: number?,
+	-- An arrow held against a slide of at least `catchMinDeg` (toward
+	-- where the car is going) is a catch and does not hand the wheels to
+	-- the kit's steering. The wheels sit on the line of travel and lean up
+	-- to `catchPastDeg` past it or short of it, to bring the slide back at
+	-- the pace of `catchReturnS` (the slide's angle over this many seconds,
+	-- each moment): faster than that and they ease off, slower and they
+	-- pull. `catchDamp` is degrees of lean per degree a second off pace.
+	catchMinDeg: number?,
+	catchPastDeg: number?,
+	catchReturnS: number?,
+	catchDamp: number?,
+	-- How fast the wheels may move in a catch, degrees a second: they
+	-- have to stay on a line that is itself swinging.
+	catchRateDegS: number?,
+	-- A catch arrow still held once the car has come straight stays a
+	-- catch this long (a thumb lets go late), then it steers as usual.
+	catchGraceS: number?,
+	-- Steering alone could not land a catch (2026-12-13: wheels on the line
+	-- of travel brought a 100 degree slide back and it went 80 the other
+	-- way, then swung 30 to 50 each side for good: past the line the tyre
+	-- gives all it has, and nothing on these cars slows a car that is
+	-- turning). So this one is not steering: it takes turning speed off
+	-- the car itself. A slide may close no faster than its angle over
+	-- `paceS` seconds plus a floor, degrees a second: `paceFloorDegS` with
+	-- the arrows released (it lands straight), `paceFloorHeldDegS` with an
+	-- arrow held (it carries through to the other side, for a weave). And
+	-- a slide may open no faster than what is left to `holdDeg` over
+	-- `holdEaseS` seconds, so it eases to a stop there (the owner,
+	-- 2026-12-13: it should not "feel like a hard wall", "just an ease").
+	-- `paceStrength` (1/s) is
+	-- how quickly the extra turning speed is taken off.
+	paceS: number?,
+	paceFloorDegS: number?,
+	paceFloorHeldDegS: number?,
+	paceStrength: number?,
+	holdEaseS: number?,
 }
 
 local KMH_PER_STUD_S = 0.9144
 
-function KitCounterSteer.run(car: Instance, hum: Humanoid, interfaceOf: (Instance) -> Instance?, cfg: Config)
+function KitCounterSteer.run(car: Instance, hum: Humanoid, interfaceOf: (Instance) -> Instance?, given: Config)
+	local cfg = given
+	-- Studio only: the player's attribute `KitSteerLab`, JSON of any of the
+	-- fields above, laid over this car's when it is built.
+	local lab = Players.LocalPlayer:GetAttribute("KitSteerLab")
+	if RunService:IsStudio() and type(lab) == "string" and lab ~= "" then
+		local ok, over = pcall(HttpService.JSONDecode, HttpService, lab)
+		if ok and type(over) == "table" then
+			local merged: any = table.clone(given)
+			for k, v in over do
+				merged[k] = v
+			end
+			cfg = merged
+		end
+	end
 	local seat = car:FindFirstChild("DriveSeat")
 	local wheels = car:FindFirstChild("Wheels")
 	local tuneModule = car:FindFirstChild("A-Chassis Tune")
@@ -49,6 +117,7 @@ function KitCounterSteer.run(car: Instance, hum: Humanoid, interfaceOf: (Instanc
 	local outer = (tune.LockToLock * 180) / tune.SteerRatio
 	local inner = math.min(outer - (outer * (1 - tune.Ackerman)), outer * 1.2)
 	local lock = math.max(outer, inner)
+	local maxLock = cfg.maxDeg or lock
 
 	local gyros: { { gyro: BodyGyro, base: BasePart } } = {}
 	for _, name in { "FL", "FR", "F" } do
@@ -65,6 +134,10 @@ function KitCounterSteer.run(car: Instance, hum: Humanoid, interfaceOf: (Instanc
 	end
 
 	local added = 0
+	local catchUntil = 0
+	local catchSide = 0
+	local lastSlide = 0
+	local slideRate = 0
 	local steerT: NumberValue? = nil
 	local conn: RBXScriptConnection
 	conn = RunService.PreSimulation:Connect(function(dt: number)
@@ -82,13 +155,76 @@ function KitCounterSteer.run(car: Instance, hum: Humanoid, interfaceOf: (Instanc
 		end
 		local velocity = seat.AssemblyLinearVelocity
 		local target = 0
-		local driverSteering = steerT ~= nil and math.abs(steerT.Value) >= cfg.steerThresh
-		if not driverSteering and velocity.Magnitude * KMH_PER_STUD_S > cfg.minKmh then
+		local rate = cfg.rateDegS
+		local arrow = if steerT then steerT.Value else 0
+		local driverSteering = math.abs(arrow) >= cfg.steerThresh
+		if velocity.Magnitude * KMH_PER_STUD_S > cfg.minKmh then
 			local frame = seat.CFrame
-			local sideways = velocity:Dot(frame.RightVector) / velocity.Magnitude
-			target = math.clamp(sideways * lock * cfg.gain, -lock, lock)
+			local right = velocity:Dot(frame.RightVector)
+			local sideways = right / velocity.Magnitude
+			local slide = math.deg(math.atan2(right, velocity:Dot(frame.LookVector)))
+			-- How fast the slide is opening (+) or closing (-), smoothed.
+			local change = (slide - lastSlide + 180) % 360 - 180
+			lastSlide = slide
+			if dt > 0 and math.abs(change) < 45 then
+				slideRate += (change / dt - slideRate) * math.min(1, dt * 20)
+			end
+			local paceS = cfg.paceS
+			if paceS and dt > 0 then
+				local size = math.abs(slide)
+				local opening = slideRate * slide > 0
+				local limit: number? = nil
+				if not opening then
+					limit = size / paceS + (if driverSteering then cfg.paceFloorHeldDegS or 0 else cfg.paceFloorDegS or 0)
+				elseif cfg.holdDeg and size < 150 then
+					-- Eased, not a wall: the nearer the limit, the slower
+					-- the slide may still open.
+					limit = math.max(0, cfg.holdDeg - size) / (cfg.holdEaseS or 0.25)
+				end
+				local over = if limit then math.abs(slideRate) - limit else 0
+				if over > 0 then
+					-- The slide's angle grows as the nose turns left.
+					local take = math.min(over, over * (cfg.paceStrength or 0) * dt) * math.sign(slideRate)
+					local spin = seat.AssemblyAngularVelocity
+					seat.AssemblyAngularVelocity = Vector3.new(spin.X, spin.Y - math.rad(take), spin.Z)
+					slideRate -= take
+				end
+			end
+			local catching = false
+			if cfg.maxDeg and driverSteering then
+				local now = os.clock()
+				if arrow * sideways > 0 and math.abs(slide) > (cfg.catchMinDeg or 0) then
+					catchUntil = now + (cfg.catchGraceS or 0)
+					catchSide = math.sign(arrow)
+				end
+				catching = now < catchUntil and math.sign(arrow) == catchSide
+			end
+			if catching then
+				local pace = -slide / (cfg.catchReturnS or 0.5)
+				local past = cfg.catchPastDeg or 0
+				local side = if slide >= 0 then 1 else -1
+				-- Closing slower than the pace: lean past the line.
+				local lean = math.clamp((slideRate - pace) * side * (cfg.catchDamp or 0), -past, past)
+				local want = math.clamp(slide + lean * side, -maxLock, maxLock)
+				-- The whole wheel angle, less what the kit has put in for
+				-- the arrow (read back off the first wheel).
+				local g = gyros[1]
+				local _, yaw = g.base.CFrame:ToObjectSpace(g.gyro.CFrame):ToOrientation()
+				target = want + math.deg(yaw)
+				rate = cfg.catchRateDegS or rate
+			elseif not driverSteering then
+				target = math.clamp(sideways * lock * cfg.gain, -lock, lock)
+				local hold = cfg.holdDeg
+				if hold then
+					local size = math.abs(slide)
+					local reach = math.min(2 * size - hold, size, maxLock)
+					if reach > math.abs(target) then
+						target = reach * (if slide >= 0 then 1 else -1)
+					end
+				end
+			end
 		end
-		local step = cfg.rateDegS * dt
+		local step = rate * dt
 		added += math.clamp(target - added, -step, step)
 		if math.abs(added) < 0.05 then
 			return
@@ -96,7 +232,7 @@ function KitCounterSteer.run(car: Instance, hum: Humanoid, interfaceOf: (Instanc
 		for _, g in gyros do
 			-- What the kit set this frame: base * Angles(0, -angle, 0).
 			local _, yaw = g.base.CFrame:ToObjectSpace(g.gyro.CFrame):ToOrientation()
-			local angle = math.clamp(-math.deg(yaw) + added, -lock, lock)
+			local angle = math.clamp(-math.deg(yaw) + added, -maxLock, maxLock)
 			g.gyro.CFrame = g.base.CFrame * CFrame.Angles(0, -math.rad(angle), 0)
 		end
 	end)

@@ -247,7 +247,7 @@ export type Mode = {
 	-- the sideways share of the car's speed times the lock times `gain`, at most `rateDegS` degrees a
 	-- second, above `minKmh`; an arrow share of `steerThresh` hands the
 	-- wheels back to the driver.
-	counterSteer: { gain: number, minKmh: number, rateDegS: number, steerThresh: number }?,
+	counterSteer: { gain: number, minKmh: number, rateDegS: number, steerThresh: number, maxDeg: number?, holdDeg: number?, catchMinDeg: number?, catchPastDeg: number?, catchReturnS: number?, catchDamp: number?, catchRateDegS: number?, catchGraceS: number?, paceS: number?, paceFloorDegS: number?, paceFloorHeldDegS: number?, paceStrength: number?, holdEaseS: number? }?,
 	-- true: this car's front tyres smoke on the road whatever
 	-- KitTune.frontRoadSmoke says (the "before" car).
 	frontRoadSmoke: boolean?,
@@ -759,6 +759,51 @@ do
 	KitTune.modes.loose16Before = before
 end
 
+-- 1.6 Control: 1.6 Loose aimed at the feel and not the clips' degrees. The
+-- owner, 2026-12-13: "It goes too far and you can't catch it", then
+-- "instead of trying to match the clip to the exact degree try to match its
+-- general control", "as a separate mode". The car is 1.6 Loose down to the
+-- tyres; only the hands on the wheel change (client `KitCounterSteer`).
+-- What stopped a catch on 1.6 Loose: in a deep slide the counter-steer
+-- already holds the kit's whole 31 degree lock, so an arrow against the
+-- slide adds nothing, and the fronts still point 30 to 40 degrees short of
+-- where the car is going (TUNING.md "Big swings and catching them").
+do
+	local control = table.clone(KitTune.modes.loose16)
+	control.name = "1.6 Control"
+	control.blurb = "1.6 Loose with wheels that reach a deep slide and an arrow that catches it"
+	control.counterSteer = {
+		gain = 1,
+		minKmh = 10,
+		steerThresh = 0.1,
+		rateDegS = 100,
+		-- Each is described in client `KitCounterSteer`; the runs are in
+		-- TUNING.md "1.6 Control". None is read off a clip: they are ours,
+		-- set for a slide a thumb can catch. The feel knobs, for the owner:
+		-- `holdDeg` is how deep a slide may go (it eases to a stop there
+		-- over `holdEaseS`: "just an ease", not "a hard wall"); `paceS` is
+		-- how long a slide takes to come back (smaller is snappier);
+		-- `paceFloorHeldDegS` is how much swing a held arrow carries to the
+		-- other side (0 lands straight every time); `catchGraceS` is how
+		-- long a late thumb is forgiven (0.35 stopped a weave: a held arrow
+		-- swung 7 degrees through, 0.12 swings 47).
+		maxDeg = 75,
+		holdDeg = 80,
+		holdEaseS = 0.25,
+		catchMinDeg = 10,
+		catchPastDeg = 6,
+		catchReturnS = 0.5,
+		catchDamp = 0.1,
+		catchRateDegS = 500,
+		catchGraceS = 0.12,
+		paceS = 0.4,
+		paceFloorDegS = 20,
+		paceFloorHeldDegS = 90,
+		paceStrength = 12,
+	}
+	KitTune.modes.control16 = control
+end
+
 -- Laid on every car's tyre settings before its own, a stock car's too (it
 -- is not a drive number). The newer kits buzz the device whenever a
 -- tyre slips (their tyre plugin's `Haptics`, "Controller" as shipped), and
@@ -794,10 +839,15 @@ KitTune.camera = {
 	fov = 70,
 	followRate = 3,
 	minKmh = 15,
-} :: { backStuds: number, upStuds: number, pitchDeg: number, fov: number, followRate: number, minKmh: number }?
+	-- Pinch or the mouse wheel: from under half the distance to nearly
+	-- twice it. Our guess at a comfortable range; nothing read off a clip.
+	zoomMin = 0.45,
+	zoomMax = 1.8,
+} :: { backStuds: number, upStuds: number, pitchDeg: number, fov: number, followRate: number, minKmh: number, zoomMin: number, zoomMax: number }?
 
 -- The owner, 2026-12-13, with the before and after cars on the row: "remove
--- all the irrelevant buttons / modes". Only the pair being compared stays.
-KitTune.order = { "loose16Before", "loose16" }
+-- all the irrelevant buttons / modes". Only the pair being compared stays,
+-- and after it 1.6 Control, which they asked for "as a separate mode".
+KitTune.order = { "loose16Before", "loose16", "control16" }
 
 return KitTune
