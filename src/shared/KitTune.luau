@@ -1051,9 +1051,19 @@ KitTune.camera = {
 	-- home). Its pitch, degrees from the resting view: down to just over
 	-- the road, up to nearly overhead (our own cars: -10 to 40).
 	lookStays = true,
+	-- ... and eases back behind the car once it is driving forwards
+	-- (owner, 2026-12-13: "make it ease back as well but when i start
+	-- driving forwards slowly"): above `lookHomeKmh`, not backing up, and
+	-- `lookHomeHoldSeconds` after the drag is let go, the view closes on
+	-- home by 1 / `lookHomeSeconds` of what is left each second (at 2.5:
+	-- half way in 1.7 s, nearly there in about 8). Higher seconds = slower.
+	-- Parked or slow it stays put.
+	lookHomeKmh = 15,
+	lookHomeSeconds = 2.5,
+	lookHomeHoldSeconds = 1,
 	lookMinPitchDeg = -25,
 	lookMaxPitchDeg = 45,
-} :: { backStuds: number, upStuds: number, pitchDeg: number, fov: number, followRate: number, minKmh: number, zoomMin: number, zoomMax: number, wheelLockDeg: number, lookStays: boolean, lookMinPitchDeg: number, lookMaxPitchDeg: number }?
+} :: { backStuds: number, upStuds: number, pitchDeg: number, fov: number, followRate: number, minKmh: number, zoomMin: number, zoomMax: number, wheelLockDeg: number, lookStays: boolean, lookHomeKmh: number, lookHomeSeconds: number, lookHomeHoldSeconds: number, lookMinPitchDeg: number, lookMaxPitchDeg: number }?
 
 -- The game's own HUD and engine sound on the kit cars (client `KitHud`),
 -- fed by a pretend gearbox (Shared.KitGearbox, which says why); nil gives

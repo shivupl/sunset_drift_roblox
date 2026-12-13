@@ -50,6 +50,13 @@ local paused = false
 -- a look left standing eases home by those rules.
 local stays = false
 local stayMinPitch: number?, stayMaxPitch: number? = nil, nil
+-- While it stays: 0 holds it, more eases it home at this share a second,
+-- once the drag has been let go for `stayHold` seconds.
+local stayHome, stayHold = 0, 0
+
+function FreeLook.setStayHome(sharePerSecond: number, holdSeconds: number)
+	stayHome, stayHold = sharePerSecond, holdSeconds
+end
 
 function FreeLook.setStay(on: boolean, minPitchDeg: number?, maxPitchDeg: number?)
 	if stays and not on then
@@ -155,12 +162,23 @@ function FreeLook.stop()
 	released = -math.huge
 	stays = false
 	stayMinPitch, stayMaxPitch = nil, nil
+	stayHome, stayHold = 0, 0
 end
 
 -- The look this frame, degrees: held while the button or a thumb is down
 -- and for a moment after, then easing home.
 function FreeLook.step(dt: number): (number, number)
-	if mouseDown or thumb or stays or (yaw == 0 and pitch == 0) then
+	if mouseDown or thumb or (yaw == 0 and pitch == 0) then
+		return yaw, pitch
+	end
+	if stays then
+		if stayHome > 0 and os.clock() - released >= stayHold then
+			local k = math.exp(-stayHome * dt)
+			yaw, pitch = yaw * k, pitch * k
+			if math.abs(yaw) < 0.2 and math.abs(pitch) < 0.2 then
+				yaw, pitch = 0, 0
+			end
+		end
 		return yaw, pitch
 	end
 	local fl = ConfigLoader.current().camera.freeLook

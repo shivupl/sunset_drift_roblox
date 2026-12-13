@@ -62,6 +62,7 @@ return function(t: any)
 		t.ok(KitTune.camera ~= nil and KitTune.camera.zoomMin < 1 and KitTune.camera.zoomMax > 1, "the camera can be pinched in and out from where it sits")
 		t.ok(type(KitTune.driverSeat) == "boolean", "the driver's place is a switch")
 		t.ok(KitTune.camera ~= nil and type(KitTune.camera.lookStays) == "boolean" and KitTune.camera.lookMinPitchDeg < 0 and KitTune.camera.lookMaxPitchDeg > 0, "the kit camera's drag has a stay switch and a pitch range")
+		t.ok(KitTune.camera ~= nil and KitTune.camera.lookHomeKmh > 0 and KitTune.camera.lookHomeSeconds > 0 and KitTune.camera.lookHomeHoldSeconds >= 0, "the kit camera eases home when driving, by set numbers")
 		t.ok(KitTune.camera ~= nil and KitTune.camera.wheelLockDeg > 0 and KitTune.camera.wheelLockDeg <= 90, "first person's steering wheel has a tyre angle for its full turn")
 	end
 	t.ok(KitTune.modes.loose16Before.tires.RMaxFriction > KitTune.modes.loose16.tires.RMaxFriction and KitTune.modes.loose16Before.tune.PBrakeForce < KitTune.modes.loose16.tune.PBrakeForce and KitTune.modes.loose16Before.counterSteer ~= nil, "the before car differs from 1.6 Loose only in what that round changed")

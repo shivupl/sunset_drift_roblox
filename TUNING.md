@@ -3030,3 +3030,21 @@ degrees down (resting: 0 and 29); 4 s and 7 s later it was still there. Not
 checked while driving, on a real phone, or against the other game's camera
 (whether theirs turns with the road at all is not known: their road is
 straight in every clip).
+
+**It eases back once the car drives forwards** (owner, the same day: "make it
+ease back as well but when i start driving forwards slowly").
+`KitTune.camera.lookHomeKmh` 15 (above it, and not backing up),
+`lookHomeHoldSeconds` 1 (after the drag is let go), `lookHomeSeconds` 2.5
+(each second it closes 1 / 2.5 of what is left; higher = slower). Parked or
+slow it stays. Measured: dragged to 72 degrees round and 17 down, parked 4 s:
+still 72 and 17. Gas from rest:
+
+| Seconds | km/h | Round the car | Down |
+|---|---|---|---|
+| 1 | 14 | 72 | 17 |
+| 2 | 27 | 50 | 21 |
+| 3 | 42 | 33 | 23 |
+| 4 | 55 | 23 | 25 |
+| 6 | 81 | 10 | 27 |
+| 8 | 104 | 5 | 28 |
+| 10 | 124 | 2 | 29 (the resting view) |

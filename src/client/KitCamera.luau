@@ -32,7 +32,10 @@
 -- home. It stays where it was put, all the way round and from near the road
 -- to nearly overhead, the way Roblox's own camera does in the other game
 -- (KitTune.camera.lookStays). It still turns with the direction of travel.
--- Stepping to DRIVER and back brings it behind the car again.
+-- Stepping to DRIVER and back brings it behind the car again. Then (the
+-- owner: "make it ease back as well but when i start driving forwards
+-- slowly"): once the car is driving forwards the view eases back behind it,
+-- slowly; parked, it stays (KitTune.camera.lookHome*).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -65,6 +68,9 @@ export type Config = {
 	-- in first person (the car's lock).
 	wheelLockDeg: number,
 	lookStays: boolean,
+	lookHomeKmh: number,
+	lookHomeSeconds: number,
+	lookHomeHoldSeconds: number,
 	lookMinPitchDeg: number,
 	lookMaxPitchDeg: number,
 }
@@ -224,6 +230,10 @@ function KitCamera.run(car: Instance, hum: Humanoid, cfg: Config)
 		-- the head comes back by itself, as in our own cars.
 		if cfg.lookStays and not CameraViews.kitFirstPerson() then
 			FreeLook.setStay(true, cfg.lookMinPitchDeg, cfg.lookMaxPitchDeg)
+			-- Driving forwards, it eases back behind the car, slowly;
+			-- parked, slow or backing up, it stays.
+			local moving = travel ~= nil and velocity.Magnitude * KMH_PER_STUD_S >= cfg.lookHomeKmh and travel:Dot(heading) > -0.5
+			FreeLook.setStayHome(if moving then 1 / math.max(cfg.lookHomeSeconds, 0.05) else 0, cfg.lookHomeHoldSeconds)
 		else
 			FreeLook.setStay(false)
 		end
