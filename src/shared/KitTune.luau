@@ -52,6 +52,15 @@ KitTune.aheadM = 9
 -- later, and a driver seated before that gets no dash and no controls).
 KitTune.seatWaitS = 2
 
+-- The driver is seated where our car's driver's seat is in the body drawn
+-- over the kit, not on the kit's own seat in the middle of the car. Owner
+-- 2026-12-13: "see if my character can be moved to appear more like he's in
+-- the front seat ... in third person. it looks like my character is just in
+-- the middle of the car as i can see him from the back window". The kit
+-- makes its driver weightless, so the drive does not change. false puts the
+-- driver back on the kit's seat.
+KitTune.driverSeat = true
+
 -- The kit's traction control is switched off as the car is entered, the way
 -- the recordings' driver has it (the kit's own key, sent through its own
 -- input).

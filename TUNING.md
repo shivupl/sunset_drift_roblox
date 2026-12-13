@@ -2831,3 +2831,25 @@ Measured in Play 2026-12-13, wearing the plain Kamri. Captures: `assets/generate
 | Errors | 0 |
 
 Not checked: nothing was seen moving (two still captures), driven by hand, or seen on a phone; the pull and the slide were not re-measured, since the kit and its numbers are 1.6 Loose's; only the plain Kamri was worn; another player's view of it was not seen. The cheat it is: the car grips where the kit's wheels are, up to 38 cm from where a tyre is drawn; the kit's hinges and springs still show on the other kit cars.
+
+### The kit car's driver sits in our driver's seat (2026-12-13)
+
+Owner: "it looks like my character is just in the middle of the car as i can
+see him from the back window". `KitTune.driverSeat` (true; false puts the
+driver back on the kit's own seat): on every kit car that wears our look, the
+server moves the seat's weld so the driver is where our car's `DriverSeat`
+top is in the body drawn over the kit (at real size on 1.6 Small Body). The
+kit's own lean back (13 degrees) is kept. The kit makes its driver weightless
+as they sit, so the drive is the same wherever they are; first person does
+not use the character. It is done on the server, so other players see it too.
+
+Measured on 1.6 Drawn Wheels wearing the plain Kamri:
+
+| | kit car before | kit car now | our own car |
+|---|---|---|---|
+| driver left of the car's middle | 0 | 0.45 m (1.61 studs) | 0.46 m (1.63 studs) |
+| driver's root over the road | not read | 0.90 m (3.21 studs) | 0.90 m (3.21 studs) |
+| driver's root behind the front axle | not read | 1.89 m (6.75 studs) | 1.81 m (6.46 studs) |
+
+The 8 cm further back is the kit's lean. Not seen in a picture, not seen from
+another player's screen, and only the plain Kamri was worn.

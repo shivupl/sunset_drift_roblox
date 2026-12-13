@@ -549,6 +549,22 @@ local function build(player: Player, modeId: string, pose: CFrame, ours: Model?)
 			car:SetAttribute("DressFrom", ours.Name)
 			car:SetAttribute("OursFrameInChassis", look.chassis.CFrame:ToObjectSpace(look.frame))
 			car:SetAttribute("FrameInSeat", seat.CFrame:ToObjectSpace(pose))
+			-- Where our car's driver sits, on this car (KitTune.driverSeat):
+			-- the top of our seat, kept where it is in the body the client
+			-- draws (at real size for a trueSizeLook mode).
+			local rig = ours:FindFirstChild(VehicleRig.RIG)
+			local ourSeat = rig and rig:FindFirstChild(VehicleRig.SEAT)
+			if KitTune.driverSeat and ourSeat and ourSeat:IsA("BasePart") then
+				local k = 1
+				local id = ours:GetAttribute(VehicleRig.CAR_ID_ATTRIBUTE)
+				local entry = if type(id) == "string" then ConfigLoader.catalog().cars[id] else nil
+				if mode.trueSizeLook and entry then
+					k = 1 / VehicleRig.scaleOf(entry)
+				end
+				local top = ourSeat.CFrame * Vector3.new(0, ourSeat.Size.Y / 2, 0)
+				local inOurs = look.frame:PointToObjectSpace(top) * k
+				car:SetAttribute("DriverInSeat", seat.CFrame:PointToObjectSpace(pose * inOurs))
+			end
 		end
 	end
 	return car, nil
@@ -608,6 +624,21 @@ local function switch(player: Player, modeId: string)
 	-- from one kit car to the next) sat on touch at once, before the kit
 	-- had wired its seat, and got no dash and no controls (2026-12-12).
 	seat.Disabled = true
+	-- The driver sits where our car's driver does, not in the kit's middle
+	-- (KitTune.driverSeat). The kit sets the weld itself as it appears (its
+	-- lean back, and the character made weightless, so the drive is the
+	-- same wherever they sit): ours goes on after, keeping the lean.
+	local driverAt = car:GetAttribute("DriverInSeat")
+	if typeof(driverAt) == "Vector3" then
+		seat.ChildAdded:Connect(function(child)
+			if child.Name == "SeatWeld" and child:IsA("Weld") then
+				task.wait()
+				if child.Parent == seat then
+					child.C0 = child.C0.Rotation + driverAt
+				end
+			end
+		end)
+	end
 	car.Parent = workspace
 	cars[player] = car
 	local deadline = os.clock() + 15
