@@ -2730,3 +2730,5 @@ Measured in Play with the phone layout forced, pressing our own pedals with the 
 Kit sounds not silenced: 0. Kit panels still drawn: 0. KitTouch's gui: not built. No errors. Two cuts before this one are worth knowing: pressing the kit's shift keys for it and swapping the pedals in reverse made the car drive backwards on the gas (the kit already swaps them), then not move at all.
 
 Not checked: the steer pad and the HAND button were not pressed (only the pedals); nothing heard; nothing on a real phone. Other players still hear the kit's sounds.
+
+After the owner's phone capture showed the kit's own round arrow and pedal buttons under ours ("why are these below..."): the kit's panels are now held hidden (a `Visible` listener on each) instead of swept twice a second. The kit's `Mobile` frame (Tap, ModeSwitch, Jump, Tilt) only shows on a real touch device, so the desktop check above could not see it. Checked in Play by switching `Mobile` on 30 times: hidden again by the next frame every time. Still not seen on a real phone.

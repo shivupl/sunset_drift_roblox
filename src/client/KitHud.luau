@@ -104,6 +104,7 @@ function KitHud.run(car: Instance, hum: Humanoid, interfaceOf: (Instance) -> Ins
 	local box = KitGearbox.new(cfg)
 	local values: Instance? = nil
 	local sinceHide = 1
+	local held: { [GuiObject]: RBXScriptConnection } = {}
 	local function read(name: string): any
 		local v = values and values:FindFirstChild(name)
 		return if v and v:IsA("ValueBase") then (v :: any).Value else nil
@@ -113,6 +114,9 @@ function KitHud.run(car: Instance, hum: Humanoid, interfaceOf: (Instance) -> Ins
 		if not car.Parent or hum.SeatPart ~= seat then
 			conn:Disconnect()
 			added:Disconnect()
+			for _, c in held do
+				c:Disconnect()
+			end
 			EngineAudio.detach()
 			if screech then
 				screech:Destroy()
@@ -131,12 +135,21 @@ function KitHud.run(car: Instance, hum: Humanoid, interfaceOf: (Instance) -> Ins
 			values = face and face:FindFirstChild("Values")
 		end
 		-- The kit's own dial, or with KitTune.ownControls every panel of
-		-- its own. The kit may show one again itself.
+		-- its own. Each is held hidden, not hidden now and then: on a real
+		-- phone the kit switches its round arrow and pedal buttons back on
+		-- by itself, and a sweep twice a second left them drawn under ours
+		-- (the owner's capture, 2026-12-13: "why are these below...").
 		sinceHide += dt
 		if face and sinceHide > 0.5 then
 			sinceHide = 0
+			local names = if KitTune.ownControls then KitTune.touch.hide else KitTune.hudHides
 			for _, d in face:GetDescendants() do
-				if d:IsA("GuiObject") and table.find(if KitTune.ownControls then KitTune.touch.hide else KitTune.hudHides, d.Name) and d.Visible then
+				if d:IsA("GuiObject") and table.find(names, d.Name) and not held[d] then
+					held[d] = d:GetPropertyChangedSignal("Visible"):Connect(function()
+						if d.Visible then
+							d.Visible = false
+						end
+					end)
 					d.Visible = false
 				end
 			end
