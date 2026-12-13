@@ -22,12 +22,14 @@ end
 
 return function(t: any)
 	t.ok(#KitTune.order > 0, "there is at least one kit car")
-	t.eq(#KitTune.order, 4, "the switch holds 1.6 Loose and its three size fits")
+	t.eq(#KitTune.order, 5, "the switch holds 1.6 Loose, its three size fits and the quick swing")
 	do
 		local loose, drawn = KitTune.modes.loose16, KitTune.modes.loose16Drawn
 		t.ok(drawn.drawnWheels == true and drawn.kitScale == nil and drawn.trueSizeLook == nil and drawn.tune == loose.tune and drawn.tires == loose.tires and drawn.counterSteer == loose.counterSteer, "drawn wheels is 1.6 Loose with only its wheels' look changed")
 	end
 	do
+		local quick = KitTune.modes.loose16Quick
+		t.ok(quick.swingShare ~= nil and quick.swingShare > 0 and quick.swingShare < 1 and quick.drawnWheels == true and quick.tune == KitTune.modes.loose16.tune and quick.tires == KitTune.modes.loose16.tires and KitTune.modes.loose16Drawn.swingShare == nil, "quick swing is drawn wheels with only its swing weight changed")
 		local loose, small, big = KitTune.modes.loose16, KitTune.modes.loose16Small, KitTune.modes.loose16Big
 		t.ok(small.trueSizeLook == true and small.kitScale == nil and small.tune == loose.tune and small.tires == loose.tires and small.counterSteer == loose.counterSteer, "the small body is 1.6 Loose with only its look changed")
 		t.ok(big.kitScale == 1.2 and big.trueSizeLook ~= true and big.tune == loose.tune and big.tires == loose.tires, "the big kit is 1.6 Loose grown by our cars' scale")

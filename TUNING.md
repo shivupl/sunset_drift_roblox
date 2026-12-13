@@ -2906,3 +2906,27 @@ recording's car turns faster for the same push both into and out of a slide
 the slide stops it within about 0.2 s where ours keeps turning 70 degrees more
 (the front tyres' pull against the car's swing). On ours an arrow held against
 the slide adds nothing, because our counter-steer already has the wheels there.
+
+### 1.6 Quick Swing: the first step toward the 15-53 recording (2026-12-13)
+
+`KitTune.modes.loose16Quick`: 1.6 Drawn Wheels with a mode's `swingShare` 0.6,
+nothing else. The server (`KitCar.swingWeight`) makes the kit's weight block
+shorter and narrower at the same weight and in the same place, until the whole
+car is 0.6 times as hard to swing round (the block 1.80 x 4.55 m becomes
+1.28 x 3.23 m; it does not collide). Lower = quicker into a slide and back
+out; 1 or nil = the kit's own. 0.6 is a first value, not a fitted one.
+
+The recording's 9.47 to 19 s presses from 83 km/h, gas held (harness):
+
+| | Recording | 1.6 Loose | 1.6 Quick Swing |
+|---|---|---|---|
+| After the first press (0.6 s) | 65 to 70 degrees (already swinging) | 12 | 34 |
+| Deepest | about 90 | 108 | 93 |
+| Swings, in order | both sides, 65 to 90 | 101, 108 one way; 26 the other | 93 one way, 84 the other, 60 back |
+| From the deepest back to straight | 0.3 to 0.6 s | 2.4 s | 1.4 to 2.4 s |
+| Speed over the sequence | 81 up to 106 km/h | 83 down to 48 | 84 down to 67, then up |
+| Straight after the last press | | 1.9 s | 1.3 s |
+
+Pull from rest unchanged: 28 km/h at 2 s, 69 at 5 s (1.6 Loose 28, 69). Still
+off: the swings go deeper than the recording's 65 to 75 and still cost speed
+where the recording gains it. One run, not driven by hand.

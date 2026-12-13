@@ -425,6 +425,40 @@ local function widenWeight(car: Model, k: number)
 		PhysicalProperties.new(was.Density / s2, was.Friction, was.Elasticity, was.FrictionWeight, was.ElasticityWeight)
 end
 
+-- A mode's swingShare: the whole car made `share` times as hard to swing
+-- round (about the upright axis through its centre of mass), by the weight
+-- block alone: shorter and narrower at the same weight, in the same place,
+-- so the weight on each wheel is what it was. Returns before and after for
+-- the report line.
+local function swingWeight(car: Model, share: number): (number, number)
+	local brick = car:FindFirstChild("#Weight", true)
+	local seat = car:FindFirstChild("DriveSeat")
+	if not brick or not brick:IsA("BasePart") or not seat or not seat:IsA("BasePart") then
+		return 0, 0
+	end
+	local com = seat.AssemblyCenterOfMass
+	local rest = 0
+	for _, d in car:GetDescendants() do
+		if d:IsA("BasePart") and not d.Massless and d ~= brick then
+			local r = d.Position - com
+			rest += d.Mass * (r.X * r.X + r.Z * r.Z) + d.Mass / 12 * (d.Size.X ^ 2 + d.Size.Z ^ 2)
+		end
+	end
+	local own = brick.Mass / 12 * (brick.Size.X ^ 2 + brick.Size.Z ^ 2)
+	if own <= 0 then
+		return 0, 0
+	end
+	-- share * (own + rest) is wanted of s2 * own + rest. The block cannot
+	-- give back more than itself: floored at a tenth of its size.
+	local s2 = math.max(share - (1 - share) * rest / own, 0.01)
+	local s = math.sqrt(s2)
+	local was = brick.CurrentPhysicalProperties
+	brick.Size = Vector3.new(brick.Size.X * s, brick.Size.Y, brick.Size.Z * s)
+	brick.CustomPhysicalProperties =
+		PhysicalProperties.new(was.Density / s2, was.Friction, was.Elasticity, was.FrictionWeight, was.ElasticityWeight)
+	return own + rest, s2 * own + rest
+end
+
 local function gripWheels(player: Player, car: Model, modeId: string)
 	local mode = KitTune.modes[modeId]
 	local grip = mode and mode.wheels
@@ -651,6 +685,11 @@ local function switch(player: Player, modeId: string)
 	local grown = KitTune.modes[modeId].kitScale
 	if grown then
 		widenWeight(car, grown)
+	end
+	local share = KitTune.modes[modeId].swingShare
+	if share and share ~= 1 then
+		local before, after = swingWeight(car, share)
+		print(string.format("[KitCar] swing weight %.0f -> %.0f (share %.2f)", before, after, share))
 	end
 	if not (KitTune.frontRoadSmoke or KitTune.modes[modeId].frontRoadSmoke) then
 		quietFrontSmoke(car)

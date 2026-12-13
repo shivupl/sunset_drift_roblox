@@ -261,6 +261,14 @@ export type Mode = {
 	--     or a torque at the wheel grown with it (KitTune.sizeNumbers16).
 	trueSizeLook: boolean?,
 	kitScale: number?,
+	-- How hard the car is to swing round, as a share of the kit's own (1 or
+	-- nil = the kit's). Under 1 the car turns faster for the same tyre
+	-- forces, into a slide and back out of it: the weight block is made
+	-- shorter and narrower at the same weight, nothing else (server KitCar
+	-- `swingWeight`). The owner's 15-53 recording, 2026-12-13: its car stops
+	-- a swing near 70 degrees and is straight again in half a second, where
+	-- ours went past 90 and hung there. Lower = quicker both ways.
+	swingShare: number?,
 	-- The third way (the owner, 2026-12-13, after driving both: the small
 	-- body "does drive a lot better but it just looks wierd"): the kit as
 	-- it ships and the body at its full size, with the wheels the player
@@ -832,6 +840,14 @@ do
 	drawn.blurb = "1.6 Loose at full size, its wheels drawn in the arches"
 	drawn.drawnWheels = true
 	KitTune.modes.loose16Drawn = drawn
+	-- The first single step toward the 15-53 recording (owner: "yea go
+	-- ahead"): 1.6 Drawn Wheels with 0.6 of the kit's resistance to being
+	-- swung round. A first value, not a fitted one.
+	local quick = table.clone(drawn)
+	quick.name = "1.6 Quick Swing"
+	quick.blurb = "1.6 Drawn Wheels, easier to swing round and back"
+	quick.swingShare = 0.6
+	KitTune.modes.loose16Quick = quick
 end
 
 -- 1.6 Before: 1.6 Loose as it was before the tap clip's round, beside it so
@@ -994,6 +1010,6 @@ KitTune.hudHides = { "Gauges", "Gauge", "AC6T_Stock_Gauges", "NFSHeat_Gauge" }
 -- close. lets narrow it down to just that"): 1.6 Loose alone.
 -- 2026-12-13, the two size fits beside it for the owner to compare.
 -- Then 1.6 Drawn Wheels, first on the row after it: the one being tried.
-KitTune.order = { "loose16", "loose16Drawn", "loose16Small", "loose16Big" }
+KitTune.order = { "loose16", "loose16Drawn", "loose16Quick", "loose16Small", "loose16Big" }
 
 return KitTune
