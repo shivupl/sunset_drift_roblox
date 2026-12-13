@@ -22,7 +22,7 @@ end
 
 return function(t: any)
 	t.ok(#KitTune.order > 0, "there is at least one kit car")
-	t.eq(#KitTune.order, 5, "the switch holds 1.6 Loose, its three size fits and the quick swing")
+	t.eq(#KitTune.order, 7, "the switch holds 1.6 Loose, its three size fits, the quick swing and its two steps")
 	do
 		local loose, drawn = KitTune.modes.loose16, KitTune.modes.loose16Drawn
 		t.ok(drawn.drawnWheels == true and drawn.kitScale == nil and drawn.trueSizeLook == nil and drawn.tune == loose.tune and drawn.tires == loose.tires and drawn.counterSteer == loose.counterSteer, "drawn wheels is 1.6 Loose with only its wheels' look changed")
@@ -30,6 +30,11 @@ return function(t: any)
 	do
 		local quick = KitTune.modes.loose16Quick
 		t.ok(quick.swingShare ~= nil and quick.swingShare > 0 and quick.swingShare < 1 and quick.drawnWheels == true and quick.tune == KitTune.modes.loose16.tune and quick.tires == KitTune.modes.loose16.tires and KitTune.modes.loose16Drawn.swingShare == nil, "quick swing is drawn wheels with only its swing weight changed")
+		local m = KitTune.modes :: any
+		t.ok(m.loose16Arrow.counterSteer.againstDeg > 31 and m.loose16Arrow.tires == m.loose16.tires and m.loose16Arrow.swingShare == m.loose16Quick.swingShare, "the arrow step changes only the opposite arrow's reach")
+		t.ok(m.loose16Rear.tires.RMaxFriction > m.loose16.tires.RMaxFriction and m.loose16Rear.counterSteer == m.loose16.counterSteer and m.loose16Rear.swingShare == m.loose16Quick.swingShare, "the rear step changes only the rear grip")
+		t.ok(m.loose16Both.tires == m.loose16Rear.tires and m.loose16Both.counterSteer == m.loose16Arrow.counterSteer, "both is the two steps together")
+		t.ok(m.loose16.counterSteer.againstDeg == nil and m.loose16Quick.counterSteer == m.loose16.counterSteer, "1.6 Loose and Quick Swing steer as they did")
 		local loose, small, big = KitTune.modes.loose16, KitTune.modes.loose16Small, KitTune.modes.loose16Big
 		t.ok(small.trueSizeLook == true and small.kitScale == nil and small.tune == loose.tune and small.tires == loose.tires and small.counterSteer == loose.counterSteer, "the small body is 1.6 Loose with only its look changed")
 		t.ok(big.kitScale == 1.2 and big.trueSizeLook ~= true and big.tune == loose.tune and big.tires == loose.tires, "the big kit is 1.6 Loose grown by our cars' scale")

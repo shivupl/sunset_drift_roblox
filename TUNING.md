@@ -2930,3 +2930,29 @@ The recording's 9.47 to 19 s presses from 83 km/h, gas held (harness):
 Pull from rest unchanged: 28 km/h at 2 s, 69 at 5 s (1.6 Loose 28, 69). Still
 off: the swings go deeper than the recording's 65 to 75 and still cost speed
 where the recording gains it. One run, not driven by hand.
+
+### Steps 2 and 3 on 1.6 Quick Swing: both missed on their first values (2026-12-13)
+
+Owner: "do 2 and 3". Each alone on 1.6 Quick Swing, the same replay (the 15-53
+recording's 9.47 to 19 s presses from 83 km/h, gas held), one run each:
+
+| | Recording | Quick Swing | + Arrow (`againstDeg` 45) | + Rear (`RMaxFriction` 0.38) | + Both |
+|---|---|---|---|---|---|
+| After the first press | 65 to 70 | 34 | 36 | 22 | 32 |
+| Second press (against the slide) | through straight in 0.3 s, 70 the other way | 93 the other way by 2.8 s | through straight in 0.3 s, then right round (past 180) | 120 the other way | right round |
+| Deepest | about 90 | 93 | spins | 120 | spins |
+| Lowest speed | 81 (gains) | 67 | 12 | 46 | 7 |
+
+- **`counterSteer.againstDeg`** (client `KitCounterSteer`; 1.6 Swing + Arrow):
+  an arrow held against the slide turns the wheels this far in place of the
+  kit's lock (31 to 35). Only the wheels' angle. At 45 asked the wheel read 37
+  and the car now comes through straight as fast as the recording's, but the
+  replay holds that arrow 0.3 s past straight (the recording's driver let go
+  as the car crossed) and it goes right round. So the replay is not a fair
+  test of this one once the cars part; it needs a hand on it.
+- **`tires.RMaxFriction` 0.38** (1.6 Swing + Rear; 1.6 Loose 0.32): the swings
+  went deeper, not shallower (120 against 93), and the first press did less.
+  More rear grip is the wrong way at this speed.
+- **Both** is worse than either and is parked (`loose16Both`).
+
+Not chased further. Still open: what stops the recording's car near 70.

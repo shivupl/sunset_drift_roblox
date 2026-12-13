@@ -35,6 +35,13 @@ export type Config = {
 	rateDegS: number,
 	-- Arrow share (0 to 1) above which the driver is steering and this lets go.
 	steerThresh: number,
+	-- An arrow held against a slide (toward where the car is going) turns
+	-- the wheels to this many degrees in place of the kit's lock; nil
+	-- leaves the kit's. Only the wheels' angle, at `rateDegS`: nothing is
+	-- taken off the car's turning. Owner's 15-53 recording, 2026-12-13: an
+	-- arrow against the slide stops it in about 0.2 s, where ours added
+	-- nothing (the counter-steer already had the wheels at the lock).
+	againstDeg: number?,
 	-- The rest are 1.6 Control's (KitTune has why and the numbers); nil
 	-- leaves the car as 1.6 Loose steers.
 	--
@@ -117,7 +124,7 @@ function KitCounterSteer.run(car: Instance, hum: Humanoid, interfaceOf: (Instanc
 	local outer = (tune.LockToLock * 180) / tune.SteerRatio
 	local inner = math.min(outer - (outer * (1 - tune.Ackerman)), outer * 1.2)
 	local lock = math.max(outer, inner)
-	local maxLock = cfg.maxDeg or lock
+	local maxLock = math.max(cfg.maxDeg or lock, cfg.againstDeg or 0)
 
 	local gyros: { { gyro: BodyGyro, base: BasePart } } = {}
 	for _, name in { "FL", "FR", "F" } do
@@ -212,6 +219,10 @@ function KitCounterSteer.run(car: Instance, hum: Humanoid, interfaceOf: (Instanc
 				local _, yaw = g.base.CFrame:ToObjectSpace(g.gyro.CFrame):ToOrientation()
 				target = want + math.deg(yaw)
 				rate = cfg.catchRateDegS or rate
+			elseif driverSteering and cfg.againstDeg and arrow * sideways > 0 then
+				-- What the kit's lock leaves short of `againstDeg`, by how
+				-- far the arrow is in.
+				target = math.max(0, cfg.againstDeg - lock) * math.clamp(arrow, -1, 1)
 			elseif not driverSteering then
 				target = math.clamp(sideways * lock * cfg.gain, -lock, lock)
 				local hold = cfg.holdDeg
