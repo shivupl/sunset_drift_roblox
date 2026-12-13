@@ -26,6 +26,7 @@ local TouchControls = require(script.Parent.TouchControls)
 local KitTouch = require(script.Parent.KitTouch)
 local KitCounterSteer = require(script.Parent.KitCounterSteer)
 local KitCamera = require(script.Parent.KitCamera)
+local KitHud = require(script.Parent.KitHud)
 local UITheme = require(Shared:WaitForChild("UITheme"))
 
 local KitCar = {}
@@ -232,6 +233,9 @@ local function watch(character: Model)
 			end
 			if KitTune.camera then
 				task.spawn(KitCamera.run, car, hum, KitTune.camera)
+			end
+			if KitTune.gearbox and not stock then
+				task.spawn(KitHud.run, car, hum, interfaceOf)
 			end
 			if mode and mode.counterSteer then
 				task.spawn(KitCounterSteer.run, car, hum, interfaceOf, mode.counterSteer)

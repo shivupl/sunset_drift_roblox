@@ -2687,3 +2687,26 @@ Knobs for the owner's feel calls: `holdDeg` (80: how deep), `holdEaseS` (0.25: h
 The camera: two fingers off the buttons, or the mouse wheel, move it in and out along its own line (`KitTune.camera.zoomMin` 0.45, `zoomMax` 1.8); it still looks along the direction of travel. On every kit car. Not tried with real fingers.
 
 Not done: sounds (nothing changed). Not checked: nothing driven by hand or on a phone; the pinch only type-checked.
+
+
+## 1.6 Loose alone, with our HUD, engine sound and a pretend gearbox (2026-12-13)
+
+The owner drove 1.6 Control ("horrible and snappy.... it completely changes the way the car drives and is hyper unrealisitc") and 1.6 Loose again ("it geuinely feels so close. lets narrow it down to just that"). The switch holds 1.6 Loose only; 1.6 Control and 1.6 Before are parked. Then: our HUD in place of the kit's, and of the sound and gearbox "can we somehow mimik it actually working like a regular car?".
+
+Nothing here touches the drive. Client `KitHud` reads the kit car and hands our HUD and `EngineAudio` the state our own sim would; `Shared.KitGearbox` makes the gear and revs they show (`KitTune.gearbox`; nil gives the kit's dial and sounds back).
+
+| Field | Value | What it does |
+|---|---|---|
+| `upKmh` | 45, 82, 125, 165, 218 | Road speed each gear is changed up at. 218 is where the real car goes from second to third, so that real change in pull has a shift to go with it |
+| `topKmh` | 290 | Sixth gear's speed at `shiftRpm` (the car was at 266 km/h and climbing 23 s into a pull) |
+| `shiftRpm` | 6200 | Revs at a shift. After each shift they fall to about 3,400, 4,100, 4,500, 4,700, 4,700 |
+| `idleRpm`, `redlineRpm` | 900, 6800 | Our own cars' range: it is their sound and HUD |
+| `downShare` | 0.85 | Changes down at 85% of the speed it changed up at |
+| `spinShare`, `spinMaxRpm` | 0.3, 600 | Front wheels faster than the road lift the revs a little, never past `shiftRpm` |
+| `fallRpmS`, `riseRpmS` | 20000, 12000 | How fast the shown revs may fall and rise: a shift is a drop of about a seventh of a second |
+
+Measured on a full-throttle pull, then a lift at 254 km/h (the engine sound's pitch, 1.0 = its reference revs): the pitch climbs and drops at 45, 82, 125, 165 and 218 km/h, then falls smoothly on the lift with no shift down to 193. The real car underneath was in first to 130, second to 218, third after, at 5,300 to 7,500 rpm throughout. The first cut held the limiter for about a second before each shift (spin pushing past the shift point); fixed in the module and covered by its spec, not re-run in Play.
+
+The kit's own Engine, Exhaust, Idle, Trans, Reverse and Supercharger sounds are sent to a silent group on the driver's client (`KitTune.kitSoundsQuiet`); its Turbo, Turbo2, BOV, wind, body and tyre sounds are left. On a phone the small readout's gear, speed, revs and bar are hidden, and the AUTO / TCS / ABS keys, which sat exactly under our speedo (speedo 289 to 460 px across on a 750 x 381 screen, the keys 291 to 457); D and EXIT stay either side.
+
+Not done: the drift score reads zero in the kit car (scoring runs on our sim); other players still hear the kit's engine; no pops or flames from the exhaust. Not checked: nothing heard, nothing seen on a phone or in a capture; the overlap was read from the buttons' positions in code.

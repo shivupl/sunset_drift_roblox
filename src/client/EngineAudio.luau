@@ -105,7 +105,10 @@ local function layersOf(cfg: ConfigLoader.Config): { [string]: Layer }
 	return layers
 end
 
-function EngineAudio.attach(model: Model)
+-- `onPart`: a car that is not one of our rigs (a kit car, client KitHud).
+-- The sounds go on that part, the default car's engine is used, and the
+-- exhaust pop hooks stay quiet (they look for our rig's exhausts).
+function EngineAudio.attach(model: Model, onPart: BasePart?)
 	EngineAudio.detach()
 	local id = model:GetAttribute(VehicleRig.CAR_ID_ATTRIBUTE)
 	carId = if type(id) == "string" then id else nil
@@ -113,9 +116,9 @@ function EngineAudio.attach(model: Model)
 	if not cfg.effects.enabled then
 		return
 	end
-	local chassis = VehicleRig.handles(model).chassis
+	local chassis = onPart or VehicleRig.handles(model).chassis
 	chassisPart = chassis
-	attached = model
+	attached = if onPart then nil else model
 	local function readLook()
 		local item = CarLook.item(CarLook.decode(model:GetAttribute(CarLook.ATTRIBUTE)), "exhaust")
 		exhaustVolume = item.engineVolume or 1

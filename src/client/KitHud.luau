@@ -1,0 +1,140 @@
+--!strict
+-- The game's own HUD and engine sound on a kit car.
+--
+-- The owner, 2026-12-13, settled on 1.6 Loose: "let me know if its possible
+-- to replace this 1.6 HUD with my origional HUD from the game", then of the
+-- sound and the gearbox "can we somehow mimik it actually working like a
+-- regular car?", "yea go ahead and do that". The kit drives the car
+-- untouched. This reads the car (its speed, its front wheels, the kit's
+-- throttle, brake and R), runs the pretend gearbox (Shared.KitGearbox) and
+-- hands the HUD and EngineAudio the state our own cars' sim would.
+--
+-- Not here yet: the drift score (ScoreController runs on our sim's state;
+-- the score reads zero in a kit car) and anything for other players (they
+-- still hear the kit's own engine).
+
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local KitTune = require(Shared.KitTune)
+local KitGearbox = require(Shared.KitGearbox)
+local Scoring = require(Shared.Scoring)
+local Hud = require(script.Parent.Hud)
+local EngineAudio = require(script.Parent.EngineAudio)
+
+local KitHud = {}
+
+local KMH_PER_STUD_S = 0.9144
+-- No slide is scored in a kit car yet: a fresh, idle score.
+local SCORE = Scoring.new()
+
+-- The kit's own engine sounds (KitTune.kitSoundsQuiet names them; they sit
+-- on sound parts in its body). The kit keeps setting their volume, so they
+-- are sent to a silent group here instead. Its wind, body and tyre sounds
+-- are left.
+local function quiet(): SoundGroup
+	local g = SoundService:FindFirstChild("KitEngineQuiet")
+	if g and g:IsA("SoundGroup") then
+		return g
+	end
+	local made = Instance.new("SoundGroup")
+	made.Name = "KitEngineQuiet"
+	made.Volume = 0
+	made.Parent = SoundService
+	return made
+end
+
+function KitHud.run(car: Instance, hum: Humanoid, interfaceOf: (Instance) -> Instance?)
+	local cfg = KitTune.gearbox
+	local seat = car:FindFirstChild("DriveSeat")
+	local wheels = car:FindFirstChild("Wheels")
+	if not cfg or not seat or not seat:IsA("BasePart") then
+		return
+	end
+	local fronts: { BasePart } = {}
+	for _, name in { "FL", "FR", "F" } do
+		local w = wheels and wheels:FindFirstChild(name)
+		if w and w:IsA("BasePart") then
+			table.insert(fronts, w)
+		end
+	end
+	local group = quiet()
+	local function hush(d: Instance)
+		if d:IsA("Sound") and table.find(KitTune.kitSoundsQuiet, d.Name) and not d:IsDescendantOf(seat) then
+			d.SoundGroup = group
+		end
+	end
+	for _, d in car:GetDescendants() do
+		hush(d)
+	end
+	local added = car.DescendantAdded:Connect(hush)
+
+	EngineAudio.attach(car :: Model, seat)
+	local box = KitGearbox.new(cfg)
+	local values: Instance? = nil
+	local sinceHide = 1
+	local function read(name: string): any
+		local v = values and values:FindFirstChild(name)
+		return if v and v:IsA("ValueBase") then (v :: any).Value else nil
+	end
+	local conn: RBXScriptConnection
+	conn = RunService.RenderStepped:Connect(function(dt: number)
+		if not car.Parent or hum.SeatPart ~= seat then
+			conn:Disconnect()
+			added:Disconnect()
+			EngineAudio.detach()
+			-- In our own car again its controller has the HUD already.
+			if hum.SeatPart == nil then
+				Hud.hide()
+			end
+			return
+		end
+		local face = interfaceOf(car)
+		if not values or not values.Parent then
+			values = face and face:FindFirstChild("Values")
+		end
+		-- The kit's own dial (a desktop has it; a phone's is hidden with
+		-- the rest by KitTouch). The kit may show it again itself.
+		sinceHide += dt
+		if face and sinceHide > 0.5 then
+			sinceHide = 0
+			for _, d in face:GetDescendants() do
+				if d:IsA("GuiObject") and table.find(KitTune.hudHides, d.Name) and d.Visible then
+					d.Visible = false
+				end
+			end
+		end
+		local velocity = seat.AssemblyLinearVelocity
+		local road = velocity.Magnitude * KMH_PER_STUD_S
+		local wheel = 0
+		for _, w in fronts do
+			wheel += w.AssemblyAngularVelocity.Magnitude * w.Size.Y / 2 * KMH_PER_STUD_S / #fronts
+		end
+		local kitGear = read("Gear")
+		local reverse = type(kitGear) == "number" and kitGear < 0
+		KitGearbox.step(box, cfg, road, wheel, reverse, dt)
+		local throttle, brake = read("Throttle"), read("Brake")
+		local frame = seat.CFrame
+		local state: any = {
+			speedKmh = road,
+			gear = box.gear,
+			rpm = box.rpm,
+			throttle = if type(throttle) == "number" then math.clamp(throttle, 0, 1) else 0,
+			brake = if type(brake) == "number" then math.clamp(brake, 0, 1) else 0,
+			driftAngleDeg = if road > 5 then math.deg(math.atan2(velocity:Dot(frame.RightVector), velocity:Dot(frame.LookVector))) else 0,
+			twoWheelMode = "off",
+			rollDeg = 0,
+			rollMarginDeg = 0,
+		}
+		-- In reverse the kit's throttle is the pedal that moves the car;
+		-- EngineAudio reads the brake as the load there, as on our cars.
+		if reverse then
+			state.brake = state.throttle
+		end
+		Hud.update(state, SCORE)
+		EngineAudio.update(state, dt)
+	end)
+end
+
+return KitHud

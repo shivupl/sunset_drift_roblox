@@ -519,6 +519,18 @@ function KitTouch.run(car: Instance, hum: Humanoid, face: (Instance) -> Instance
 	while seated() and gui.Parent do
 		local s = strip
 		if s then
+			-- Our own HUD has the gear, speed and revs (client KitHud).
+			local own = KitTune.gearbox ~= nil
+			s.gear.Visible, s.speed.Visible, s.rpm.Visible = not own, not own, not own
+			local track = s.bar.Parent
+			if track and track:IsA("GuiObject") then
+				track.Visible = not own
+			end
+			-- The HUD's speedo stands where these three keys were
+			-- (measured 2026-12-13 on a 750 x 381 screen: the speedo 289
+			-- to 460 across, AUTO / TCS / ABS 291 to 457). D and EXIT sit
+			-- either side of it and stay.
+			s.mode.Visible, s.tcs.Visible, s.abs.Visible = not own, not own, not own
 			-- The kit may show one of its panels again itself.
 			panels(true)
 			local g = value("Gear") or 0

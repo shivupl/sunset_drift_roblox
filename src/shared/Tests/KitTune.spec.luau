@@ -22,9 +22,10 @@ end
 
 return function(t: any)
 	t.ok(#KitTune.order > 0, "there is at least one kit car")
-	t.eq(KitTune.order[1], "loose16Before", "the first press is the 1.6 car with the turning pieces as it was before the tap clip")
-	t.eq(KitTune.order[2], "loose16", "then the same car as it is now")
-	t.eq(KitTune.order[3], "control16", "then 1.6 Control, the owner's separate mode for a slide that can be caught")
+	t.eq(#KitTune.order, 1, "the switch holds one car")
+	t.eq(KitTune.order[1], "loose16", "and it is 1.6 Loose, the one the owner settled on")
+	t.ok(KitTune.modes.loose16Before.tires.RMaxFriction > KitTune.modes.loose16.tires.RMaxFriction and KitTune.modes.loose16Before.tune.PBrakeForce < KitTune.modes.loose16.tune.PBrakeForce and KitTune.modes.loose16Before.counterSteer ~= nil, "the before car differs from 1.6 Loose only in what that round changed")
+	t.ok(table.find(KitTune.parked, "control16") ~= nil and table.find(KitTune.parked, "loose16Before") ~= nil, "1.6 Control and 1.6 Before are kept, off the switch")
 	do
 		local control, loose = KitTune.modes.control16, KitTune.modes.loose16
 		local cs = control.counterSteer

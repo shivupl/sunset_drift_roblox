@@ -36,6 +36,8 @@
 -- store addon ones you talk of". So the KIT tab steps through four cars:
 -- mine, then each of the three as it was published (`modes`), nothing of
 -- theirs retuned. scripts/kit_store.luau makes their copies in the place.
+local KitGearbox = require(script.Parent.KitGearbox)
+
 local KitTune = {}
 
 -- The top row's blue KIT tab, and Z on a keyboard: each kit car in turn
@@ -663,7 +665,7 @@ KitTune.modes = {
 -- now". The switch keeps the four cars being worked on (the two Step cars
 -- and the two Loose ones built from them); every other car stays set up
 -- here, off the switch. To bring one back, move its id to `order`.
-KitTune.parked = { "ac16", "step16", "step17", "loose17", "stock17", "stock16", "ac17", "classic", "match", "sedanMatch", "pack", "sedan", "tune" }
+KitTune.parked = { "loose16Before", "control16", "ac16", "step16", "step17", "loose17", "stock17", "stock16", "ac17", "classic", "match", "sedanMatch", "pack", "sedan", "tune" }
 -- 1.7 Loose: 1.7 Step with the first two turning numbers, kept beside it
 -- so the owner can drive both. The owner, 2026-12-13, of the other game
 -- against ours: "there back seems loose and fluid and flexible". Their clip
@@ -845,9 +847,45 @@ KitTune.camera = {
 	zoomMax = 1.8,
 } :: { backStuds: number, upStuds: number, pitchDeg: number, fov: number, followRate: number, minKmh: number, zoomMin: number, zoomMax: number }?
 
+-- The game's own HUD and engine sound on the kit cars (client `KitHud`),
+-- fed by a pretend gearbox (Shared.KitGearbox, which says why); nil gives
+-- the kit's dial and sounds back. A stock car keeps the kit's.
+-- The revs are our own cars' range (CarConfig: idle 900, redline 6800),
+-- since it is their engine sound and their HUD that read them. The shift
+-- speeds are ours, six gears spread up to the car's top speed, with one on
+-- 218 km/h, where 1.6 Loose really changes from second to third. Changed
+-- at 6,200 the revs fall to 3,400, 4,100, 4,500, 4,700 and 4,700 in turn; top gear
+-- reaches 6,200 at 290 km/h (the car was at 266 and climbing 23 s into a pull).
+-- Feel knobs for the owner: the shift speeds, `shiftRpm` (how high it revs
+-- before a shift), `fallRpmS` (how sharp the drop at a shift is: 20,000 is
+-- about a seventh of a second), `spinShare` and `spinMaxRpm` (how much
+-- spinning tyres lift the note).
+KitTune.gearbox = {
+	upKmh = { 45, 82, 125, 165, 218 },
+	topKmh = 290,
+	shiftRpm = 6200,
+	idleRpm = 900,
+	redlineRpm = 6800,
+	downShare = 0.85,
+	spinShare = 0.3,
+	spinMaxRpm = 600,
+	reverseKmh = 50,
+	fallRpmS = 20000,
+	riseRpmS = 12000,
+} :: KitGearbox.Config?
+
+-- The kit's own sounds silenced while ours play: its engine, exhaust and
+-- gear whine, which follow the real revs. Its turbo whistle and blow-off
+-- (Turbo, Turbo2, BOV) are left for now, with its wind, body and tyres.
+KitTune.kitSoundsQuiet = { "Engine", "Exhaust", "Idle", "Trans", "Reverse", "Supercharger" }
+
+-- The kit's own panels hidden while our HUD is up, on a desktop too.
+KitTune.hudHides = { "Gauges", "Gauge", "AC6T_Stock_Gauges", "NFSHeat_Gauge" }
+
 -- The owner, 2026-12-13, with the before and after cars on the row: "remove
--- all the irrelevant buttons / modes". Only the pair being compared stays,
--- and after it 1.6 Control, which they asked for "as a separate mode".
-KitTune.order = { "loose16Before", "loose16", "control16" }
+-- all the irrelevant buttons / modes"; then, after driving 1.6 Control
+-- ("horrible and snappy") and 1.6 Loose again ("it geuinely feels so
+-- close. lets narrow it down to just that"): 1.6 Loose alone.
+KitTune.order = { "loose16" }
 
 return KitTune
