@@ -3059,6 +3059,15 @@ Swing (drawn wheels, `swingShare` 0.6) with `tires.RMaxFriction` 0.32,
 kit's lock while an arrow is held against the slide). The sliders start from
 those. Swing + Rear and Swing + Front are parked with the others.
 
+Owner, later that day: "ok nevermind do rear grip : 0.36 , 70% front weight
+arrow bite : +3 . make these the defaults". Not driven or measured by me.
+
+| Default | Before | Now |
+|---|---|---|
+| Rear grip (`tires.RMaxFriction`) | 0.32 | 0.36 |
+| Front weight (`tune.WeightDist`) | 69 | 70 |
+| Arrow bite (`counterSteer.againstExtraDeg`) | 2 | 3 |
+
 Checked in the emulator by taps: the row reads 1.6 SWING, MY CAR; the built
 car's tyres read 0.32 and its tune 69; TUNE opens on REAR GRIP 0.32, FRONT
 WEIGHT 69%, ARROW BITE +2. Not driven, no replay run on it.
