@@ -702,6 +702,14 @@ do
 	-- kit: 300 km/h for both. As 1.7 Loose: a tap does nothing with them.
 	tune.SteerDecay = 2000
 	tune.SteerSpeedDecay = 2000
+	-- The lever locks the rear wheels, as the kit ships (3000) and as the
+	-- owner says of the other game (2026-12-13: "when i handbrake in
+	-- their game ... the backwheels lock up and the front goes"). 1.6
+	-- Step's 270 was set on grippy rears, where locked wheels dragged the
+	-- car down; on this car's 0.32 rears a locked wheel drags little.
+	-- Lever and gas from rest, km/h at 18 s: 270 gave 81, 3000 gives 86,
+	-- the clip 100. The weave on the lever swings a little wider with it.
+	tune.PBrakeForce = 3000
 	loose.tune = tune
 	local tires = table.clone(step.tires)
 	-- kit: 1.7. The owner: "there back seems loose and fluid and

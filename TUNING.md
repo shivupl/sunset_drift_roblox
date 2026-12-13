@@ -904,6 +904,36 @@ Clip 1's "presses" (0.4 to 1.1 s, from the brightness reading) are not presses: 
 
 **Front tyre smoke off** (`KitTune.frontRoadSmoke = false`, server `KitCar`). The kit smokes any tyre at the limit of its grip. Measured on 1.6 Loose before: the front emitter on at 60 km/h in a straight launch and through the slide, the rears only in the slide. The clips: rear smoke in every slide, none from the fronts ever. After: fronts none at launch or sliding (their skid trails stay, 3 on), rears smoking at 2 s into the slide. No new errors on the client or server.
 
+#### Big swings and catching them (2026-12-13)
+
+The owner, after driving the 0.32 car: "a lot closer now but still not fully the same control on the large swings", and of what is wrong, "it goes too far and you can't catch it. not 100% sure". Every earlier test was one press, then hands off. The clips' sequences were read for what happens with long and opposite presses.
+
+What the clips show:
+
+| Clip | What |
+|---|---|
+| Clip 2, after the 0.47 s press at 205 | 60 to 70 degrees from 1.2 to 2.8 s, straight at about 4.2 s, 188 km/h, no swing back worth the name. Ours (0.32): peak 68 at 2.3 s, straight at 4.0 s, then 12 to 19 degrees the other way. |
+| Long clip, 4 to 40 s: lever lit, gas held, first gear on the limiter | from rest to 100 km/h at 18 s, then a weave of 60 to 90 degrees each way with presses of 0.4 to 2 s, speed held between 91 and 110. A press the other way brings an 80 degree swing back through straight in about 0.8 s (one sequence, 23.6 to 25.2 s, by eye). |
+| Long clip, 42 to 110 s: lever off, first gear | the same weave at 85 to 125 km/h, on the road and on the dirt. |
+| Long clip, 110 to 126 s: second gear | to 173 km/h, a swing to about 80 or 90 degrees, 173 down to 118 km/h in 6 s. One swing at 70 s ends in a spin (104 to 31 km/h). Their car goes too far as well when held long. |
+
+1.6 Loose on the same kinds of sequence (presses: right 0.5 or 0.8 s, then left, right, left of 1.0 s, 2 s apart):
+
+| Sequence | Clip | 1.6 Loose |
+|---|---|---|
+| Lever and gas: km/h at 18 s | 100 | 81 (lever 270), 86 (lever 3000, saved) |
+| Lever weave: swings | 60 to 90 | 26, 58, 40, 31 (270); 38, 55, 30, 41 (3000) |
+| Lever weave: speed | holds 91 to 110 | 81 falling to 69; 85 falling to 73 |
+| Lever off, first gear, from 100: swings | 60 to 90 | 52, back to 7 the other way, 44, 80 |
+| the same: speed | 85 to 125 | 102 falling to 88 |
+| Opposite press: time to bring a swing back through straight | about 0.8 s | 1.4 s (lever), about 2 s (lever off) |
+| Right 0.47 s at 205, then left 0.5 s at 1.0 s | | 68 degrees, the same as with no left press at all |
+| Right 0.8 s at 205, then left 0.8 s at 1.2 s | | 111 degrees, back at about 3.6 s, then 43 the other way |
+
+So in numbers "can't catch it" is this: once ours is sliding, the opposite arrow does almost nothing for the first second (the counter-steer already has the front wheels as far round as the lock goes, 31 degrees, so the press adds nothing), and a swing takes about twice as long to bring back as theirs. Ours also loses more speed in a weave and swings less on the lever.
+
+Tried on this, one at a time, not saved: the steering fade back on (the 0.47 s press then gives 3 degrees, and a 0.8 s press still goes to 93: wrong both ways); a 47 degree lock (the 0.8 s press 96 against 111, swing back 48; but the single 0.47 s press only 39 against the clip's 60 to 70). Saved: the lever locking the rear wheels (`PBrakeForce` 3000 on 1.6 Loose).
+
 #### Vibration off, and 1.6 Loose's tyres tried on the 1.7 kit (2026-12-13)
 
 The newer kits buzz the device on tyre slip (the tyre plugin's `Haptics`, "Controller" as shipped, which fires on any input type). `KitTune.tiresCommon = { Haptics = "Off" }` is laid on every kit car's tyre settings, the two stock cars too. Read back in Play on 1.7 Loose: `Haptics = Off`. Not felt on a phone.
