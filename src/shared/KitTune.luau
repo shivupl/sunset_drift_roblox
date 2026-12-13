@@ -154,6 +154,49 @@ KitTune.pick = {
 	maxUnit = 1.6,
 }
 
+-- The TUNE panel (client KitSliders; a TUNE button on the kit cars' row
+-- while you are in one): numbers the owner moves on the phone between
+-- drives. 2026-12-13: of the rear, "a tiny bit too grippy if u can make a
+-- slider or something for it"; "also make a slider for front weight"; and
+-- of the swings, "another big place i think it still differs is bite when
+-- i click the other turn button".
+--   rear:  the rear tyres' grip (`tires.RMaxFriction`). Lower = the tail
+--          lets go sooner and swings further.
+--   front: the share of the weight on the front wheels, percent
+--          (`tune.WeightDist`). Higher = the nose pinned, the tail swings
+--          round it.
+--   bite:  degrees past the kit's lock the wheels turn while an arrow is
+--          held against the slide (client KitCounterSteer). 0 = the kit's
+--          lock. At about 10 the replay spun the car ("too wild and
+--          spinny"), so small steps.
+-- rear and front rebuild the car where it stands (the server lays them
+-- like a mode's own numbers, within these ranges); bite is live. A slider
+-- starts at the car's own number and goes back to it when the car is
+-- picked again.
+export type Slider = { key: string, label: string, min: number, max: number, step: number, format: string }
+KitTune.sliders = {
+	items = {
+		{ key = "rear", label = "REAR GRIP", min = 0.2, max = 0.5, step = 0.01, format = "%.2f" },
+		{ key = "front", label = "FRONT WEIGHT", min = 40, max = 75, step = 1, format = "%d%%" },
+		{ key = "bite", label = "ARROW BITE", min = 0, max = 15, step = 1, format = "+%d" },
+	} :: { Slider },
+	-- The kit's own front share, for a car whose tune does not set one.
+	kitFront = 52,
+	-- The panel, in the phone controls' units: under the cars' row.
+	top = 84,
+	width = 300,
+	-- A row's bar and its - / + are 41 high: a thumb's size on the phone
+	-- (25 was too small to hit, 2026-12-13).
+	rowHeight = 62,
+	labelHeight = 17,
+	rowGap = 4,
+	stepWidth = 44,
+	pad = 8,
+	text = 14,
+	alpha = 0.25,
+	button = "TUNE",
+}
+
 -- Laid over every kit car's "A-Chassis Tune": nothing that changes how it
 -- drives.
 KitTune.common = {
@@ -703,7 +746,7 @@ KitTune.modes = {
 -- now". The switch keeps the four cars being worked on (the two Step cars
 -- and the two Loose ones built from them); every other car stays set up
 -- here, off the switch. To bring one back, move its id to `order`.
-KitTune.parked = { "loose16Arrow", "loose16Both", "loose16Before", "control16", "ac16", "step16", "step17", "loose17", "stock17", "stock16", "ac17", "classic", "match", "sedanMatch", "pack", "sedan", "tune" }
+KitTune.parked = { "loose16", "loose16Drawn", "loose16Quick", "loose16Small", "loose16Big", "loose16Arrow", "loose16Both", "loose16Before", "control16", "ac16", "step16", "step17", "loose17", "stock17", "stock16", "ac17", "classic", "match", "sedanMatch", "pack", "sedan", "tune" }
 -- 1.7 Loose: 1.7 Step with the first two turning numbers, kept beside it
 -- so the owner can drive both. The owner, 2026-12-13, of the other game
 -- against ours: "there back seems loose and fluid and flexible". Their clip
@@ -1051,6 +1094,6 @@ KitTune.hudHides = { "Gauges", "Gauge", "AC6T_Stock_Gauges", "NFSHeat_Gauge" }
 -- close. lets narrow it down to just that"): 1.6 Loose alone.
 -- 2026-12-13, the two size fits beside it for the owner to compare.
 -- Then 1.6 Drawn Wheels, first on the row after it: the one being tried.
-KitTune.order = { "loose16", "loose16Drawn", "loose16Quick", "loose16Rear", "loose16Front", "loose16Small", "loose16Big" }
+KitTune.order = { "loose16Rear", "loose16Front" }
 
 return KitTune

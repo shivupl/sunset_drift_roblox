@@ -32,6 +32,7 @@ local KitCamera = require(script.Parent.KitCamera)
 local KitCockpit = require(script.Parent.KitCockpit)
 local KitHud = require(script.Parent.KitHud)
 local KitPad = require(script.Parent.KitPad)
+local KitSliders = require(script.Parent.KitSliders)
 local UITheme = require(Shared:WaitForChild("UITheme"))
 
 local KitCar = {}
@@ -503,6 +504,63 @@ local function orderHere(): { string }
 	return if type(list) == "string" then string.split(list, ",") else KitTune.order
 end
 
+-- The TUNE panel's numbers for the kit car you are in (KitTune.sliders):
+-- nil until the panel is opened, and again once another car is picked, so a
+-- car picked from the row always drives as it is set.
+local slid: KitSliders.Values? = nil
+local sendQueued = false
+
+local function dropSliders()
+	slid = nil
+	KitSliders.close()
+	Players.LocalPlayer:SetAttribute(KitCounterSteer.BITE_ATTRIBUTE, nil)
+end
+
+local function sliderStart(id: string): KitSliders.Values
+	local mode: any = KitTune.modes[id]
+	return {
+		rear = (mode.tires and mode.tires.RMaxFriction) or 0,
+		front = (mode.tune and mode.tune.WeightDist) or KitTune.sliders.kitFront,
+		bite = 0,
+	}
+end
+
+-- rear and front: the server builds the car again with them, where it
+-- stands. Sent once the last ask is old enough, with the newest numbers.
+local function sendSliders()
+	if sendQueued then
+		return
+	end
+	sendQueued = true
+	task.delay(math.max(0, ASK_GAP - (os.clock() - lastAsk)), function()
+		sendQueued = false
+		local r, id, mine = remote, current, slid
+		if r and id and mine then
+			lastAsk = os.clock()
+			r:FireServer(id, { rear = mine.rear, front = mine.front })
+			DriftStyle.say(string.format("KIT CAR: REAR GRIP %.2f, FRONT WEIGHT %d%%", mine.rear, mine.front))
+		end
+	end)
+end
+
+local function toggleSliders()
+	local id = current
+	if KitSliders.isOpen() or not id then
+		KitSliders.close()
+		return
+	end
+	local mine = slid or sliderStart(id)
+	slid = mine
+	KitSliders.open(mine, function(key: string, value: number)
+		mine[key] = value
+		if key == "bite" then
+			Players.LocalPlayer:SetAttribute(KitCounterSteer.BITE_ATTRIBUTE, value)
+		elseif slid == mine then
+			sendSliders()
+		end
+	end)
+end
+
 -- One kit car by name ("" or nil: your own car back).
 function KitCar.pick(id: string?)
 	local r = remote
@@ -515,6 +573,7 @@ function KitCar.pick(id: string?)
 	end
 	lastAsk = os.clock()
 	current = want
+	dropSliders()
 	r:FireServer(want or "")
 	if want then
 		local mode = KitTune.modes[want]
@@ -537,6 +596,11 @@ drawPick = function(show: boolean)
 		pickGui = nil
 	end
 	if not show or not remote or not playerGui then
+		-- The panel stays through its own rebuild of the car (the driver
+		-- is out of the seat for a moment); it goes with the kit car.
+		if not current then
+			KitSliders.close()
+		end
 		return
 	end
 	local P = KitTune.pick
@@ -590,6 +654,26 @@ drawPick = function(show: boolean)
 		end)
 		b.Parent = row
 	end
+	if current then
+		-- The TUNE panel's button, last on the row while in a kit car.
+		local b = Instance.new("TextButton")
+		b.Name = "Tune"
+		b.LayoutOrder = #ids + 1
+		b.AutoButtonColor = false
+		b.BorderSizePixel = 0
+		b.Size = UDim2.fromOffset(P.size.X * unit, P.size.Y * unit)
+		b.BackgroundColor3 = UITheme.color.asphalt900
+		b.BackgroundTransparency = KitTune.touch.darkAlpha
+		b.TextColor3 = UITheme.color.sodium
+		b.FontFace = Font.new((UITheme.type :: any).display.family, (UITheme.type :: any).display.weight)
+		b.TextSize = math.floor(P.text * unit)
+		b.Text = KitTune.sliders.button
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0, UITheme.radius.sm)
+		c.Parent = b
+		b.Activated:Connect(toggleSliders)
+		b.Parent = row
+	end
 	gui.Parent = playerGui
 	pickGui = gui
 end
@@ -605,6 +689,7 @@ function KitCar.cycle()
 	local i = if current then table.find(order, current) or 0 else 0
 	local nextId = order[i + 1]
 	current = nextId
+	dropSliders()
 	r:FireServer(nextId or "")
 	if nextId then
 		local mode = KitTune.modes[nextId]
@@ -621,6 +706,7 @@ function KitCar.leave()
 	if r and current then
 		lastAsk = os.clock()
 		current = nil
+		dropSliders()
 		r:FireServer("")
 		DriftStyle.say("KIT CAR: OFF")
 		drawPick(true)

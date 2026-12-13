@@ -22,7 +22,7 @@ end
 
 return function(t: any)
 	t.ok(#KitTune.order > 0, "there is at least one kit car")
-	t.eq(#KitTune.order, 7, "the switch holds 1.6 Loose, its three size fits, the quick swing and its two steps")
+	t.eq(#KitTune.order, 2, "the switch holds the two cars the owner is driving")
 	do
 		local loose, drawn = KitTune.modes.loose16, KitTune.modes.loose16Drawn
 		t.ok(drawn.drawnWheels == true and drawn.kitScale == nil and drawn.trueSizeLook == nil and drawn.tune == loose.tune and drawn.tires == loose.tires and drawn.counterSteer == loose.counterSteer, "drawn wheels is 1.6 Loose with only its wheels' look changed")
@@ -36,6 +36,10 @@ return function(t: any)
 		t.ok(m.loose16Both.tires == m.loose16Rear.tires and m.loose16Both.counterSteer == m.loose16Arrow.counterSteer, "both is the two steps together")
 		t.ok(m.loose16.counterSteer.againstDeg == nil and m.loose16Quick.counterSteer == m.loose16.counterSteer, "1.6 Loose and Quick Swing steer as they did")
 		t.ok(m.loose16Front.tune.WeightDist > 52 and m.loose16Front.tires == m.loose16Rear.tires and m.loose16Front.swingShare == m.loose16Rear.swingShare and m.loose16.tune.WeightDist == nil, "the front step is Swing + Rear with only its weight moved forward")
+		for _, item in KitTune.sliders.items do
+			t.ok(item.min < item.max and item.step > 0 and (item.key == "rear" or item.key == "front" or item.key == "bite"), `the {item.key} slider has a range and a step`)
+		end
+		t.ok(m.loose16Rear.tires.RMaxFriction >= KitTune.sliders.items[1].min and m.loose16Rear.tires.RMaxFriction <= KitTune.sliders.items[1].max and m.loose16Front.tune.WeightDist >= KitTune.sliders.items[2].min and m.loose16Front.tune.WeightDist <= KitTune.sliders.items[2].max, "the cars' own numbers are inside their sliders")
 		local loose, small, big = KitTune.modes.loose16, KitTune.modes.loose16Small, KitTune.modes.loose16Big
 		t.ok(small.trueSizeLook == true and small.kitScale == nil and small.tune == loose.tune and small.tires == loose.tires and small.counterSteer == loose.counterSteer, "the small body is 1.6 Loose with only its look changed")
 		t.ok(big.kitScale == 1.2 and big.trueSizeLook ~= true and big.tune == loose.tune and big.tires == loose.tires, "the big kit is 1.6 Loose grown by our cars' scale")
@@ -46,7 +50,7 @@ return function(t: any)
 	end
 	t.ok(KitTune.ownControls == true and KitTune.gearbox ~= nil, "the kit car wears the game's own controls and HUD")
 	t.ok(KitTune.pad.steerFrom > 0 and KitTune.pad.steerFrom < 1, "a part-pressed steer still turns the kit car")
-	t.eq(KitTune.order[1], "loose16", "and it is 1.6 Loose, the one the owner settled on")
+	t.eq(KitTune.order[1], "loose16Rear", "and the first is 1.6 Swing + Rear, the one the owner called not bad")
 	t.ok(KitTune.modes.loose16Before.tires.RMaxFriction > KitTune.modes.loose16.tires.RMaxFriction and KitTune.modes.loose16Before.tune.PBrakeForce < KitTune.modes.loose16.tune.PBrakeForce and KitTune.modes.loose16Before.counterSteer ~= nil, "the before car differs from 1.6 Loose only in what that round changed")
 	t.ok(table.find(KitTune.parked, "control16") ~= nil and table.find(KitTune.parked, "loose16Before") ~= nil, "1.6 Control and 1.6 Before are kept, off the switch")
 	do

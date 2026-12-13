@@ -342,20 +342,59 @@ end
 -- Numbers to try without stopping Play: the player's attribute KitLab, JSON
 -- like {"tune":{"MinSteer":30},"tires":{"RMaxFriction":1.5},"wheels":{"rear":0.14}}, laid over
 -- KitTune for the next kit car built. "" is none.
+-- The TUNE panel's numbers (KitTune.sliders), kept per player while they
+-- stay in one kit car: laid over the lab's, which are laid over the mode's.
+local sliders: { [Player]: { rear: number?, front: number? }? } = {}
+
+local function slid(player: Player, tune: { [string]: any }, tires: { [string]: any }): { [string]: any }
+	local mine = sliders[player]
+	if mine then
+		if mine.rear then
+			tires.RMaxFriction = mine.rear
+		end
+		if mine.front then
+			tune.WeightDist = mine.front
+		end
+	end
+	return tune
+end
+
+-- What the client sent for the panel, kept to the panel's own ranges.
+local function sliderValues(given: any): { rear: number?, front: number? }?
+	if type(given) ~= "table" then
+		return nil
+	end
+	local out: { rear: number?, front: number? } = {}
+	for _, item in KitTune.sliders.items do
+		local v = given[item.key]
+		if type(v) == "number" and v == v then
+			local kept = math.clamp(v, item.min, item.max)
+			if item.key == "rear" then
+				out.rear = kept
+			elseif item.key == "front" then
+				out.front = kept
+			end
+		end
+	end
+	return out
+end
+
 local function lab(player: Player): ({ [string]: any }, { [string]: any }, { [string]: any })
 	local raw = player:GetAttribute(KitCar.LAB_ATTRIBUTE)
 	if type(raw) ~= "string" or raw == "" then
-		return {}, {}, {}
+		local tires = {}
+		return slid(player, {}, tires), tires, {}
 	end
 	local ok, parsed = pcall(HttpService.JSONDecode, HttpService, raw)
 	if not ok or type(parsed) ~= "table" then
 		warn(`[KitCar] {KitCar.LAB_ATTRIBUTE} is not JSON; ignored`)
-		return {}, {}, {}
+		local tires = {}
+		return slid(player, {}, tires), tires, {}
 	end
 	local tune = if type(parsed.tune) == "table" then parsed.tune else {}
 	local tires = if type(parsed.tires) == "table" then parsed.tires else {}
 	local wheels = if type(parsed.wheels) == "table" then parsed.wheels else {}
-	return tune, tires, wheels
+	return slid(player, tune, tires), tires, wheels
 end
 
 -- A car with no grip plugin (the store sedan) drives on its wheels' own
@@ -738,10 +777,12 @@ function KitCar.start()
 	remote.Name = KitCar.REMOTE
 	remote:SetAttribute("Modes", table.concat(here, ","))
 	remote.Parent = ReplicatedStorage
-	remote.OnServerEvent:Connect(function(player: Player, modeId: any)
+	remote.OnServerEvent:Connect(function(player: Player, modeId: any, panel: any)
 		if type(modeId) ~= "string" or (modeId ~= "" and table.find(here, modeId) == nil) then
 			return
 		end
+		-- A car picked without the panel's numbers drives as it is set.
+		sliders[player] = if modeId ~= "" then sliderValues(panel) else nil
 		local ok, err = pcall(switch :: any, player, modeId)
 		if not ok then
 			warn(`[KitCar] {err}`)
@@ -750,6 +791,7 @@ function KitCar.start()
 	Players.PlayerRemoving:Connect(function(player: Player)
 		remove(player)
 		asks[player] = nil
+		sliders[player] = nil
 	end)
 	print("[KitCar] ready: the KIT tab builds a kit car")
 end

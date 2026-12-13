@@ -98,6 +98,8 @@ export type Config = {
 
 local KMH_PER_STUD_S = 0.9144
 
+KitCounterSteer.BITE_ATTRIBUTE = "KitArrowBite"
+
 function KitCounterSteer.run(car: Instance, hum: Humanoid, interfaceOf: (Instance) -> Instance?, given: Config)
 	local cfg = given
 	-- Studio only: the player's attribute `KitSteerLab`, JSON of any of the
@@ -124,7 +126,9 @@ function KitCounterSteer.run(car: Instance, hum: Humanoid, interfaceOf: (Instanc
 	local outer = (tune.LockToLock * 180) / tune.SteerRatio
 	local inner = math.min(outer - (outer * (1 - tune.Ackerman)), outer * 1.2)
 	local lock = math.max(outer, inner)
-	local maxLock = math.max(cfg.maxDeg or lock, cfg.againstDeg or 0)
+	local baseLock = cfg.maxDeg or lock
+	local maxLock = math.max(baseLock, cfg.againstDeg or 0)
+	local player = Players.LocalPlayer
 
 	local gyros: { { gyro: BodyGyro, base: BasePart } } = {}
 	for _, name in { "FL", "FR", "F" } do
@@ -160,6 +164,14 @@ function KitCounterSteer.run(car: Instance, hum: Humanoid, interfaceOf: (Instanc
 				steerT = v
 			end
 		end
+		-- The TUNE panel's ARROW BITE, live: degrees past the kit's lock
+		-- (KitTune.sliders), in place of the car's own `againstDeg`.
+		local bite = player:GetAttribute(KitCounterSteer.BITE_ATTRIBUTE)
+		local againstDeg = cfg.againstDeg
+		if type(bite) == "number" then
+			againstDeg = if bite > 0 then lock + bite else nil
+		end
+		maxLock = math.max(baseLock, againstDeg or 0)
 		local velocity = seat.AssemblyLinearVelocity
 		local target = 0
 		local rate = cfg.rateDegS
@@ -219,10 +231,10 @@ function KitCounterSteer.run(car: Instance, hum: Humanoid, interfaceOf: (Instanc
 				local _, yaw = g.base.CFrame:ToObjectSpace(g.gyro.CFrame):ToOrientation()
 				target = want + math.deg(yaw)
 				rate = cfg.catchRateDegS or rate
-			elseif driverSteering and cfg.againstDeg and arrow * sideways > 0 then
+			elseif driverSteering and againstDeg and arrow * sideways > 0 then
 				-- What the kit's lock leaves short of `againstDeg`, by how
 				-- far the arrow is in.
-				target = math.max(0, cfg.againstDeg - lock) * math.clamp(arrow, -1, 1)
+				target = math.max(0, againstDeg - lock) * math.clamp(arrow, -1, 1)
 			elseif not driverSteering then
 				target = math.clamp(sideways * lock * cfg.gain, -lock, lock)
 				local hold = cfg.holdDeg

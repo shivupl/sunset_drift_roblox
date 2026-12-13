@@ -2978,3 +2978,35 @@ The same replay (the 15-53 recording's 9.47 to 19 s presses from 83 km/h):
 The later swings are shallower and it keeps more speed, but the first big one
 is as deep, and the launch is now quicker than the recording's (more weight on
 the driven wheels). One run, not driven by hand.
+
+### The TUNE panel: rear grip, front weight and arrow bite on sliders (2026-12-13)
+
+Owner: the rear "a tiny bit too grippy if u can make a slider or something for
+it", "also make a slider for front weight", and on the swings "another big
+place i think it still differs is bite when i click the other turn button".
+While you sit in a kit car its row has a TUNE button; it opens three sliders
+(drag the bar, or - / + for one step). `KitTune.sliders`, client `KitSliders`.
+
+| Slider | Number | Range, step | Which way | How it is applied |
+|---|---|---|---|---|
+| REAR GRIP | `tires.RMaxFriction` | 0.20 to 0.50, 0.01 | lower = the tail lets go sooner and swings further | the car is built again where it stands (about 6 s) |
+| FRONT WEIGHT | `tune.WeightDist`, percent | 40 to 75, 1 | higher = the nose pinned, the tail swings round it; also a quicker launch | built again |
+| ARROW BITE | degrees past the kit's lock while an arrow is held against the slide | +0 to +15, 1 | higher = the opposite arrow pulls the car back harder; about +10 spun the car in the replay | live, no rebuild |
+
+A slider starts at the car's own number and goes back to it when a car is
+picked from the row. The server keeps rear and front inside these ranges
+whatever a client sends (checked: 9 and -5 sent, 0.5 and 40 laid).
+
+Checked by taps and a drag in the phone emulator: rear 0.38 to 0.36 by two
+taps (the car's tyres read 0.36 after the rebuild), front 52 to 53 (the tune
+read 53; at 60 the weight measured 0.60 of the way to the front axle), bite
++11 by a drag (the attribute read 11). The panel stays open through its own
+rebuild. Each rebuild left one "A-Chassis Tune is not a valid member" error
+in the log, from a script that is not ours (none of our code indexes it that
+way); nothing else misbehaved. Not driven with the sliders moved, and not
+seen on a real phone.
+
+**The switch** now holds only 1.6 Swing + Rear and 1.6 Swing + Front (owner:
+"get rid of the irrelevant modes (older ruled out ones)"). 1.6 Loose, Drawn
+Wheels, Quick Swing, Small Body, Big Kit, Swing + Arrow and Swing + Both are
+in `KitTune.parked` with the earlier ones: off the switch, their code kept.
