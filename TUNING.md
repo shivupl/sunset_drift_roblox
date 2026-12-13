@@ -2862,3 +2862,47 @@ appears, so it was not found, the rim's angle stayed 0, and neither the rim
 nor the hands turned. It is now looked for when the wheel is turned. Read from
 the code, not reproduced: the test account owns no car with a cabin, so first
 person on the kit car is still unseen by me.
+
+### The 15-53 recording: the swing stops near 70 degrees and comes back; ours goes past 90 (2026-12-13)
+
+Owner: "a level of correcting back to center ... gives a lot of control and
+allows me to swing a lot more times without fully losing control like which
+frequently happens on mine". Read and measured, nothing changed.
+
+**The recording** (`ScreenRecording_12-13-2026 15-53-40_1.MP4`, 51 s, gas held,
+first gear throughout, 7,350 to 7,500 rpm while the car does 70 to 132 km/h, so
+the front wheels spin the whole time). Arrow presses read off the buttons'
+brightness at 30 frames a second; the car's angle by eye from crops, so about
+10 degrees either way.
+
+| Time, s | Arrows | The car |
+|---|---|---|
+| 9.47 to 10.07 | left 0.60 | nose goes left, 65 to 70 degrees by 10.4 (after the release) |
+| 10.27 to 11.17 | right 0.90 (against the slide) | holds 65 to 70 for 0.5 s, straight at 11.2, on through to the right |
+| 11.33 to 12.37 | left 1.03 (against the slide) | 70 to 75 right from 11.7 to 12.2, held |
+| 12.37 to 12.83 | none | straight by 12.9, then 10 to 15 the other way |
+| 14.87 to 16.67 | right 1.80 | about 90 degrees for 1.6 s; straight 0.6 s after the release |
+| 26.83 to 31.90 | none for 5 s | the car is past 90 (nose toward the camera, about 160) from 26.5 to 27.3, comes back round the same way, straight at 28.5, 30 to 40 the other way, straight at 30. Speed 129 down to 70 km/h, back to 126 by 36 s |
+
+Speed through the 9 to 19 s weave: 81 up to 106 km/h.
+
+**1.6 Loose, the 9.47 to 19 s presses replayed from 83 km/h** (harness, kit
+keys; our counter-steer on as it ships):
+
+| | Recording | 1.6 Loose |
+|---|---|---|
+| After the first press (0.6 s) | 65 to 70 degrees | 12 |
+| Second press held against the slide | holds 65 to 70, then straight in about 0.3 s | goes on to 101 at 3.0 s and stays 85 to 100 for 2.5 s |
+| Deepest in the sequence | about 90 (the 1.8 s hold) | 108 |
+| Speed over the sequence | 81 up to 106 km/h | 83 down to 48 km/h |
+| Swings to both sides | every press | one side only: 101 and 108 one way, 26 at most the other |
+
+And the 22 to 27 s presses replayed from 95 km/h: 16 degrees after the first
+0.43 s press, 89 after the 0.73 s one, straight 2.4 s later.
+
+Not explained yet. What the numbers point at, none of it tried: the
+recording's car turns faster for the same push both into and out of a slide
+(less to swing round: `WeightBSize`, wheel weights), and an arrow held against
+the slide stops it within about 0.2 s where ours keeps turning 70 degrees more
+(the front tyres' pull against the car's swing). On ours an arrow held against
+the slide adds nothing, because our counter-steer already has the wheels there.
