@@ -538,7 +538,7 @@ local function switch(player: Player, modeId: string)
 	-- Our own exit stands the driver beside the door meanwhile.
 	task.wait(KitTune.seatWaitS)
 	gripWheels(player, car, modeId)
-	if not KitTune.frontRoadSmoke then
+	if not (KitTune.frontRoadSmoke or KitTune.modes[modeId].frontRoadSmoke) then
 		quietFrontSmoke(car)
 	end
 	seat.Disabled = false

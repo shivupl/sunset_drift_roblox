@@ -248,6 +248,9 @@ export type Mode = {
 	-- second, above `minKmh`; an arrow share of `steerThresh` hands the
 	-- wheels back to the driver.
 	counterSteer: { gain: number, minKmh: number, rateDegS: number, steerThresh: number }?,
+	-- true: this car's front tyres smoke on the road whatever
+	-- KitTune.frontRoadSmoke says (the "before" car).
+	frontRoadSmoke: boolean?,
 }
 
 -- The cars on the switch. `name` is shown when it is switched to. The three
@@ -735,6 +738,27 @@ do
 	KitTune.modes.loose16 = loose
 end
 
+-- 1.6 Before: 1.6 Loose as it was before the tap clip's round, beside it so
+-- the owner can drive one after the other (2026-12-13: "make a before and
+-- after for these changes"). What that round changed and this puts back:
+-- the rear grip (0.35, now 0.32), the lever (270, now locking the rears)
+-- and the front tyres' road smoke (on, now off). The camera and the
+-- vibration switch are the same on every car.
+do
+	local after = KitTune.modes.loose16
+	local before = table.clone(after)
+	before.name = "1.6 Before"
+	before.blurb = "1.6 Loose before the tap clip: tighter rear, softer lever, front smoke"
+	local tune = table.clone(after.tune)
+	tune.PBrakeForce = KitTune.modes.step16.tune.PBrakeForce
+	before.tune = tune
+	local tires = table.clone(after.tires)
+	tires.RMaxFriction = 0.35
+	before.tires = tires
+	before.frontRoadSmoke = true
+	KitTune.modes.loose16Before = before
+end
+
 -- Laid on every car's tyre settings before its own, a stock car's too (it
 -- is not a drive number). The newer kits buzz the device whenever a
 -- tyre slips (their tyre plugin's `Haptics`, "Controller" as shipped), and
@@ -772,6 +796,6 @@ KitTune.camera = {
 	minKmh = 15,
 } :: { backStuds: number, upStuds: number, pitchDeg: number, fov: number, followRate: number, minKmh: number }?
 
-KitTune.order = { "step16", "loose16", "step17", "loose17" }
+KitTune.order = { "step16", "loose16Before", "loose16", "step17", "loose17" }
 
 return KitTune
