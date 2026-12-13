@@ -23,6 +23,8 @@ end
 return function(t: any)
 	t.ok(#KitTune.order > 0, "there is at least one kit car")
 	t.eq(#KitTune.order, 1, "the switch holds one car")
+	t.ok(KitTune.ownControls == true and KitTune.gearbox ~= nil, "the kit car wears the game's own controls and HUD")
+	t.ok(KitTune.pad.steerFrom > 0 and KitTune.pad.steerFrom < 1, "a part-pressed steer still turns the kit car")
 	t.eq(KitTune.order[1], "loose16", "and it is 1.6 Loose, the one the owner settled on")
 	t.ok(KitTune.modes.loose16Before.tires.RMaxFriction > KitTune.modes.loose16.tires.RMaxFriction and KitTune.modes.loose16Before.tune.PBrakeForce < KitTune.modes.loose16.tune.PBrakeForce and KitTune.modes.loose16Before.counterSteer ~= nil, "the before car differs from 1.6 Loose only in what that round changed")
 	t.ok(table.find(KitTune.parked, "control16") ~= nil and table.find(KitTune.parked, "loose16Before") ~= nil, "1.6 Control and 1.6 Before are kept, off the switch")

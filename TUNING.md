@@ -2710,3 +2710,23 @@ Measured on a full-throttle pull, then a lift at 254 km/h (the engine sound's pi
 The kit's own Engine, Exhaust, Idle, Trans, Reverse and Supercharger sounds are sent to a silent group on the driver's client (`KitTune.kitSoundsQuiet`); its Turbo, Turbo2, BOV, wind, body and tyre sounds are left. On a phone the small readout's gear, speed, revs and bar are hidden, and the AUTO / TCS / ABS keys, which sat exactly under our speedo (speedo 289 to 460 px across on a 750 x 381 screen, the keys 291 to 457); D and EXIT stay either side.
 
 Not done: the drift score reads zero in the kit car (scoring runs on our sim); other players still hear the kit's engine; no pops or flames from the exhaust. Not checked: nothing heard, nothing seen on a phone or in a capture; the overlap was read from the buttons' positions in code.
+
+
+### Only our controls and our sounds on the kit car (2026-12-13)
+
+The owner: "completely remove the chasis layout and use only mine", then "remove the controls completely uncluding the circular arrow buttons and up/down buttons... also get rid of the noises and use my own".
+
+- **Controls** (`KitTune.ownControls`, client `KitPad`): on a phone the kit car gets the same controls our own cars do, and the buttons drawn for kit cars before (KitTouch: arrows, GAS, BRAKE, LEVER, D, EXIT, the LOOK chip) are not built. Every panel of the kit's own is hidden on any device. `KitPad` reads `Input.raw` each frame and holds the kit's keys for it. Reverse is the kit's own automatic. The lever is held, as ours is. The top row's exit leaves the kit car. No NATL buttons (`natlOff` in the state `KitHud` hands the HUD).
+- **Sounds** (client `KitHud`): every sound in the kit car goes to a silent group on the driver's client. Ours play in their place: the engine (through the pretend gearbox), the tyre screech (`CarConfig.effects.screech*`, by the car's slide angle) and the wind (`speedFeel.wind`, by speed).
+
+Measured in Play with the phone layout forced, pressing our own pedals with the mouse:
+
+| Press | Result |
+|---|---|
+| GAS 2.5 s | 0 to 36 km/h, kit throttle 1.0 |
+| BRAKE 6 s | stops, kit goes to reverse 1.4 s later, backs up at 27 km/h |
+| GAS 5 s | kit back in first 0.6 s after the press, 71 km/h |
+
+Kit sounds not silenced: 0. Kit panels still drawn: 0. KitTouch's gui: not built. No errors. Two cuts before this one are worth knowing: pressing the kit's shift keys for it and swapping the pedals in reverse made the car drive backwards on the gas (the kit already swaps them), then not move at all.
+
+Not checked: the steer pad and the HAND button were not pressed (only the pedals); nothing heard; nothing on a real phone. Other players still hear the kit's sounds.

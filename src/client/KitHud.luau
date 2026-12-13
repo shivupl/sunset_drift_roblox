@@ -11,8 +11,9 @@
 --
 -- Not here yet: the drift score (ScoreController runs on our sim's state;
 -- the score reads zero in a kit car) and anything for other players (they
--- still hear the kit's own engine).
+-- still hear the kit's own sounds).
 
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,6 +21,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local KitTune = require(Shared.KitTune)
 local KitGearbox = require(Shared.KitGearbox)
 local Scoring = require(Shared.Scoring)
+local ConfigLoader = require(Shared.ConfigLoader)
 local Hud = require(script.Parent.Hud)
 local EngineAudio = require(script.Parent.EngineAudio)
 
@@ -29,10 +31,9 @@ local KMH_PER_STUD_S = 0.9144
 -- No slide is scored in a kit car yet: a fresh, idle score.
 local SCORE = Scoring.new()
 
--- The kit's own engine sounds (KitTune.kitSoundsQuiet names them; they sit
--- on sound parts in its body). The kit keeps setting their volume, so they
--- are sent to a silent group here instead. Its wind, body and tyre sounds
--- are left.
+-- The kit keeps setting its sounds' volume itself, so they are sent to a
+-- silent group here instead. All of them: the owner, 2026-12-13, "get rid
+-- of the noises and use my own".
 local function quiet(): SoundGroup
 	local g = SoundService:FindFirstChild("KitEngineQuiet")
 	if g and g:IsA("SoundGroup") then
@@ -60,8 +61,10 @@ function KitHud.run(car: Instance, hum: Humanoid, interfaceOf: (Instance) -> Ins
 		end
 	end
 	local group = quiet()
+	-- Every sound of the kit's, wherever it sits; ours are named "Own_"
+	-- and "Engine_" (EngineAudio's).
 	local function hush(d: Instance)
-		if d:IsA("Sound") and table.find(KitTune.kitSoundsQuiet, d.Name) and not d:IsDescendantOf(seat) then
+		if d:IsA("Sound") and string.sub(d.Name, 1, 7) ~= "Engine_" and string.sub(d.Name, 1, 4) ~= "Own_" then
 			d.SoundGroup = group
 		end
 	end
@@ -71,6 +74,33 @@ function KitHud.run(car: Instance, hum: Humanoid, interfaceOf: (Instance) -> Ins
 	local added = car.DescendantAdded:Connect(hush)
 
 	EngineAudio.attach(car :: Model, seat)
+	-- Our own cars' tyre screech and wind, from their config: the screech
+	-- by how far sideways the car is (our sim uses the rear tyres' slip
+	-- angle, which in a slide is about that), the wind by speed.
+	local game_ = ConfigLoader.current()
+	local fx, windCfg = game_.effects, game_.speedFeel.wind
+	local function loop(name: string, id: string): Sound?
+		if id == "" then
+			return nil
+		end
+		local snd = Instance.new("Sound")
+		snd.Name = name
+		snd.SoundId = id
+		snd.Looped = true
+		snd.Volume = 0
+		snd.RollOffMaxDistance = 120
+		snd.Parent = seat
+		snd:Play()
+		return snd
+	end
+	local screech = loop("Own_Screech", fx.screechSoundId)
+	if screech then
+		local eq = Instance.new("EqualizerSoundEffect")
+		eq.LowGain, eq.MidGain, eq.HighGain = fx.screechEq[1], fx.screechEq[2], fx.screechEq[3]
+		eq.Parent = screech
+	end
+	local wind = loop("Own_Wind", windCfg.soundId)
+	local screechLevel = 0
 	local box = KitGearbox.new(cfg)
 	local values: Instance? = nil
 	local sinceHide = 1
@@ -84,6 +114,12 @@ function KitHud.run(car: Instance, hum: Humanoid, interfaceOf: (Instance) -> Ins
 			conn:Disconnect()
 			added:Disconnect()
 			EngineAudio.detach()
+			if screech then
+				screech:Destroy()
+			end
+			if wind then
+				wind:Destroy()
+			end
 			-- In our own car again its controller has the HUD already.
 			if hum.SeatPart == nil then
 				Hud.hide()
@@ -94,13 +130,13 @@ function KitHud.run(car: Instance, hum: Humanoid, interfaceOf: (Instance) -> Ins
 		if not values or not values.Parent then
 			values = face and face:FindFirstChild("Values")
 		end
-		-- The kit's own dial (a desktop has it; a phone's is hidden with
-		-- the rest by KitTouch). The kit may show it again itself.
+		-- The kit's own dial, or with KitTune.ownControls every panel of
+		-- its own. The kit may show one again itself.
 		sinceHide += dt
 		if face and sinceHide > 0.5 then
 			sinceHide = 0
 			for _, d in face:GetDescendants() do
-				if d:IsA("GuiObject") and table.find(KitTune.hudHides, d.Name) and d.Visible then
+				if d:IsA("GuiObject") and table.find(if KitTune.ownControls then KitTune.touch.hide else KitTune.hudHides, d.Name) and d.Visible then
 					d.Visible = false
 				end
 			end
@@ -124,6 +160,8 @@ function KitHud.run(car: Instance, hum: Humanoid, interfaceOf: (Instance) -> Ins
 			brake = if type(brake) == "number" then math.clamp(brake, 0, 1) else 0,
 			driftAngleDeg = if road > 5 then math.deg(math.atan2(velocity:Dot(frame.RightVector), velocity:Dot(frame.LookVector))) else 0,
 			twoWheelMode = "off",
+			-- A kit car cannot go up on two wheels: no NATL buttons.
+			natlOff = true,
 			rollDeg = 0,
 			rollMarginDeg = 0,
 		}
@@ -131,6 +169,21 @@ function KitHud.run(car: Instance, hum: Humanoid, interfaceOf: (Instance) -> Ins
 		-- EngineAudio reads the brake as the load there, as on our cars.
 		if reverse then
 			state.brake = state.throttle
+		end
+		local sfxPref = Players.LocalPlayer:GetAttribute("AudioSfx")
+		local sfx = if type(sfxPref) == "number" then math.clamp(sfxPref, 0, 1) else 1
+		if screech then
+			local target = if velocity.Magnitude * game_.units.metersPerStud >= fx.smokeMinSpeedMps
+				then math.clamp((math.abs(state.driftAngleDeg) - fx.screechSlipStartDeg) / (fx.screechSlipFullDeg - fx.screechSlipStartDeg), 0, 1)
+				else 0
+			screechLevel += (target - screechLevel) * math.min(1, dt * 15)
+			screech.Volume = fx.screechMaxVolume * screechLevel * sfx
+			screech.PlaybackSpeed = fx.screechMinPitch + (fx.screechMaxPitch - fx.screechMinPitch) * screechLevel
+		end
+		if wind then
+			local k = math.clamp((road - windCfg.fromKmh) / math.max(windCfg.fullKmh - windCfg.fromKmh, 1), 0, 1)
+			wind.Volume = windCfg.volume * k * sfx
+			wind.PlaybackSpeed = windCfg.pitchMin + (windCfg.pitchMax - windCfg.pitchMin) * k
 		end
 		Hud.update(state, SCORE)
 		EngineAudio.update(state, dt)

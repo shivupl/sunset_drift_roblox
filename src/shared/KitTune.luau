@@ -874,10 +874,16 @@ KitTune.gearbox = {
 	riseRpmS = 12000,
 } :: KitGearbox.Config?
 
--- The kit's own sounds silenced while ours play: its engine, exhaust and
--- gear whine, which follow the real revs. Its turbo whistle and blow-off
--- (Turbo, Turbo2, BOV) are left for now, with its wind, body and tyres.
-KitTune.kitSoundsQuiet = { "Engine", "Exhaust", "Idle", "Trans", "Reverse", "Supercharger" }
+-- On a phone, the game's own controls in place of the buttons drawn for
+-- kit cars, and every panel of the kit's hidden on any device (client
+-- `KitPad`, which says how reverse and the lever are covered). The owner,
+-- 2026-12-13: "completely remove the chasis layout and use only mine".
+-- false gives KitTouch's buttons back. It needs `gearbox` (our HUD) on.
+KitTune.ownControls = true
+KitTune.pad = {
+	-- An analog steer past this share presses the kit's arrow key.
+	steerFrom = 0.3,
+}
 
 -- The kit's own panels hidden while our HUD is up, on a desktop too.
 KitTune.hudHides = { "Gauges", "Gauge", "AC6T_Stock_Gauges", "NFSHeat_Gauge" }

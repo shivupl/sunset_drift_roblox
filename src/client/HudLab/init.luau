@@ -402,7 +402,8 @@ function HudLab.update(state: any, score: any)
 	-- up; the side it is up on lights (rollDeg: + is the right side lower).
 	local c = controls
 	if c then
-		local ready = up or state.speedKmh >= cfg.twoWheel.minLiftSpeedKmh
+		-- natlOff: a car that cannot lift (a kit car, client KitHud).
+		local ready = state.natlOff ~= true and (up or state.speedKmh >= cfg.twoWheel.minLiftSpeedKmh)
 		c.setNatl(ready, if up then (if state.rollDeg < 0 then -1 else 1) else 0)
 		local setSpeed = c.setSpeed
 		if setSpeed then

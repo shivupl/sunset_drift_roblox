@@ -27,6 +27,7 @@ local KitTouch = require(script.Parent.KitTouch)
 local KitCounterSteer = require(script.Parent.KitCounterSteer)
 local KitCamera = require(script.Parent.KitCamera)
 local KitHud = require(script.Parent.KitHud)
+local KitPad = require(script.Parent.KitPad)
 local UITheme = require(Shared:WaitForChild("UITheme"))
 
 local KitCar = {}
@@ -244,7 +245,11 @@ local function watch(character: Model)
 			-- none), and Roblox's thumbstick out from under them.
 			if KitTouch.isTouch() then
 				TouchControls.hide("kit")
-				task.spawn(KitTouch.run, car, hum, interfaceOf, KitCar.leave)
+				if KitTune.ownControls and KitTune.gearbox and not stock then
+					task.spawn(KitPad.run, car, hum, interfaceOf, KitCar.leave)
+				else
+					task.spawn(KitTouch.run, car, hum, interfaceOf, KitCar.leave)
+				end
 			end
 		else
 			-- The kit turns Roblox's own touch controls back on as it lets
