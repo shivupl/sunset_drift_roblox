@@ -42,6 +42,9 @@ export type Config = {
 	-- arrow against the slide stops it in about 0.2 s, where ours added
 	-- nothing (the counter-steer already had the wheels at the lock).
 	againstDeg: number?,
+	-- The same, as degrees past the kit's lock (the TUNE panel's ARROW
+	-- BITE and a car's own start for it); used when `againstDeg` is nil.
+	againstExtraDeg: number?,
 	-- The rest are 1.6 Control's (KitTune has why and the numbers); nil
 	-- leaves the car as 1.6 Loose steers.
 	--
@@ -167,7 +170,7 @@ function KitCounterSteer.run(car: Instance, hum: Humanoid, interfaceOf: (Instanc
 		-- The TUNE panel's ARROW BITE, live: degrees past the kit's lock
 		-- (KitTune.sliders), in place of the car's own `againstDeg`.
 		local bite = player:GetAttribute(KitCounterSteer.BITE_ATTRIBUTE)
-		local againstDeg = cfg.againstDeg
+		local againstDeg = cfg.againstDeg or (if cfg.againstExtraDeg and cfg.againstExtraDeg > 0 then lock + cfg.againstExtraDeg else nil)
 		if type(bite) == "number" then
 			againstDeg = if bite > 0 then lock + bite else nil
 		end

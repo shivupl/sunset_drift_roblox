@@ -521,7 +521,7 @@ local function sliderStart(id: string): KitSliders.Values
 	return {
 		rear = (mode.tires and mode.tires.RMaxFriction) or 0,
 		front = (mode.tune and mode.tune.WeightDist) or KitTune.sliders.kitFront,
-		bite = 0,
+		bite = (mode.counterSteer and mode.counterSteer.againstExtraDeg) or 0,
 	}
 end
 

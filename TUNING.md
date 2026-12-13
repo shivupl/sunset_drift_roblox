@@ -3048,3 +3048,17 @@ still 72 and 17. Gas from rest:
 | 6 | 81 | 10 | 27 |
 | 8 | 104 | 5 | 28 |
 | 10 | 124 | 2 | 29 (the resting view) |
+
+### 1.6 Swing: the one kit car (2026-12-13)
+
+Owner, after moving the TUNE sliders: "narow it down to just one of them and
+start with these default values: rear grip 0.32, front weight 0.69, arrow bite
+2". `KitTune.modes.loose16Swing` is the only car on the switch: 1.6 Quick
+Swing (drawn wheels, `swingShare` 0.6) with `tires.RMaxFriction` 0.32,
+`tune.WeightDist` 69 and `counterSteer.againstExtraDeg` 2 (degrees past the
+kit's lock while an arrow is held against the slide). The sliders start from
+those. Swing + Rear and Swing + Front are parked with the others.
+
+Checked in the emulator by taps: the row reads 1.6 SWING, MY CAR; the built
+car's tyres read 0.32 and its tune 69; TUNE opens on REAR GRIP 0.32, FRONT
+WEIGHT 69%, ARROW BITE +2. Not driven, no replay run on it.

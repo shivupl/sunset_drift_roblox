@@ -330,7 +330,7 @@ export type Mode = {
 	-- the sideways share of the car's speed times the lock times `gain`, at most `rateDegS` degrees a
 	-- second, above `minKmh`; an arrow share of `steerThresh` hands the
 	-- wheels back to the driver.
-	counterSteer: { gain: number, minKmh: number, rateDegS: number, steerThresh: number, againstDeg: number?, maxDeg: number?, holdDeg: number?, catchMinDeg: number?, catchPastDeg: number?, catchReturnS: number?, catchDamp: number?, catchRateDegS: number?, catchGraceS: number?, paceS: number?, paceFloorDegS: number?, paceFloorHeldDegS: number?, paceStrength: number?, holdEaseS: number? }?,
+	counterSteer: { gain: number, minKmh: number, rateDegS: number, steerThresh: number, againstDeg: number?, againstExtraDeg: number?, maxDeg: number?, holdDeg: number?, catchMinDeg: number?, catchPastDeg: number?, catchReturnS: number?, catchDamp: number?, catchRateDegS: number?, catchGraceS: number?, paceS: number?, paceFloorDegS: number?, paceFloorHeldDegS: number?, paceStrength: number?, holdEaseS: number? }?,
 	-- true: this car's front tyres smoke on the road whatever
 	-- KitTune.frontRoadSmoke says (the "before" car).
 	frontRoadSmoke: boolean?,
@@ -746,7 +746,7 @@ KitTune.modes = {
 -- now". The switch keeps the four cars being worked on (the two Step cars
 -- and the two Loose ones built from them); every other car stays set up
 -- here, off the switch. To bring one back, move its id to `order`.
-KitTune.parked = { "loose16", "loose16Drawn", "loose16Quick", "loose16Small", "loose16Big", "loose16Arrow", "loose16Both", "loose16Before", "control16", "ac16", "step16", "step17", "loose17", "stock17", "stock16", "ac17", "classic", "match", "sedanMatch", "pack", "sedan", "tune" }
+KitTune.parked = { "loose16Rear", "loose16Front", "loose16", "loose16Drawn", "loose16Quick", "loose16Small", "loose16Big", "loose16Arrow", "loose16Both", "loose16Before", "control16", "ac16", "step16", "step17", "loose17", "stock17", "stock16", "ac17", "classic", "match", "sedanMatch", "pack", "sedan", "tune" }
 -- 1.7 Loose: 1.7 Step with the first two turning numbers, kept beside it
 -- so the owner can drive both. The owner, 2026-12-13, of the other game
 -- against ours: "there back seems loose and fluid and flexible". Their clip
@@ -927,6 +927,24 @@ do
 	forward.WeightDist = 65
 	front.tune = forward
 	KitTune.modes.loose16Front = front
+	-- The one car on the switch (owner, 2026-12-13, after moving the TUNE
+	-- sliders: "narow it down to just one of them and start with these
+	-- default values: rear grip 0.32, front weight 0.69, arrow bite 2").
+	-- Quick Swing's swing weight, with those three as its own numbers; the
+	-- sliders start from them.
+	local swing = table.clone(quick)
+	swing.name = "1.6 Swing"
+	swing.blurb = "the one kit car: rear 0.32, front 69%, arrow +2"
+	local swingTires = table.clone(loose.tires :: any)
+	swingTires.RMaxFriction = 0.32
+	swing.tires = swingTires
+	local swingTune = table.clone(loose.tune :: any)
+	swingTune.WeightDist = 69
+	swing.tune = swingTune
+	local swingSteer = table.clone(loose.counterSteer :: any)
+	swingSteer.againstExtraDeg = 2
+	swing.counterSteer = swingSteer
+	KitTune.modes.loose16Swing = swing
 	local both = table.clone(arrow)
 	both.name = "1.6 Swing + Both"
 	both.blurb = "Quick Swing with the arrow's reach and the rear grip"
@@ -1112,6 +1130,6 @@ KitTune.hudHides = { "Gauges", "Gauge", "AC6T_Stock_Gauges", "NFSHeat_Gauge" }
 -- close. lets narrow it down to just that"): 1.6 Loose alone.
 -- 2026-12-13, the two size fits beside it for the owner to compare.
 -- Then 1.6 Drawn Wheels, first on the row after it: the one being tried.
-KitTune.order = { "loose16Rear", "loose16Front" }
+KitTune.order = { "loose16Swing" }
 
 return KitTune
