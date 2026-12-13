@@ -2806,3 +2806,28 @@ What that says: the grown kit is 1.6 Loose in a straight line to within a run's 
 2. Without the weight block spread (resistance to turning 1660, 6% over the kit's for wheels 20% further out): 84 degrees, 45 at 1 s. With it: 84 to 85, 38 to 39 at 1 s. The slide starts nearer the kit's; it ends as deep.
 
 Left there and not chased (the owner's rule: no adjustment loops). Not grown, because the kit's patch reads only single values: the suspension's anchor offsets. Nothing was heard or driven by hand; 1.6 Small Body's pull and slide were not run, since its kit and numbers are 1.6 Loose's own.
+
+### 1.6 Drawn Wheels: the kit unseen, the car's wheels in its arches (2026-12-13)
+
+The owner, after driving both fits: the small body "does drive a lot better but it just looks wierd"; then, of drawing the wheels apart from the kit's: "just make the a chasis completely transparent and make the car wheels mimk them exactly? would this include effects and all".
+
+`loose16Drawn` (a mode's `drawnWheels`), first after 1.6 Loose on the switch. The kit and its numbers are 1.6 Loose's, untouched, so the drive is the same car; the body is full size. Client `KitCar`:
+
+- **Wheels (`drawWheels`):** the wheels the player sees stay in the body's arches on welds to the body. Each frame a wheel takes its kit wheel's axle direction (the steering), its turning (times the kit wheel's radius over the drawn tyre's, so the bigger tyre rolls on the road without slipping) and its height in the body (the two tyres' bottoms level).
+- **Effects (`moveEffects`):** the kit's tyre smoke and tyre marks come from a block under each kit wheel. A block of ours rides under the drawn wheel with a copy of each smoke emitter, switched and rated as the kit's is each frame, the kit's own made clear; the kit's tyre-mark trails are pointed at two attachments of ours that keep the kit's places, moved over by the same step.
+- **Nothing of the kit shows:** its parts are hidden on this client and its drawn hinges, springs and sway bars switched off (34 of them, yellow and red, showed where the kit's wheels are; the kit switches them on after it builds, so they are switched off again 1, 3 and 6 s later).
+
+Measured in Play 2026-12-13, wearing the plain Kamri. Captures: `assets/generated/kitfit/4_drawn_wheels.jpg`, `5_drawn_wheels_steered.jpg`.
+
+| Check | Result |
+|---|---|
+| Drawn tyres against the kit's wheels | 26 to 27 cm further out at each end, 14 to 15 cm at each side; bottoms level (0.0 cm) at all four |
+| Kit parts still to be seen | 0 |
+| Right arrow held at rest | kit front left axle 31.2 degrees, the drawn tyre turned 33.6 degrees about the upright (the kit's camber is in the reading) |
+| Coasting at 35 and 57 km/h, front | kit 28.3 and 44.0 rad/s; drawn 24.4 and 37.8 (wanted 24.3 and 37.8) |
+| The same, rear: the drawn tyre's rim speed against the road | 32.5 against 32.4 studs/s; 51.4 against 50.2 |
+| A slide (right 0.6 s at 120 km/h), rear left, 211 frames | kit smoke on for 156, ours for 157 (a frame apart once), rate up to 100; tyre mark on for 143 |
+| The smoke and mark's place | under the drawn tyre (0 cm across the road from its centre; 30 cm from the kit wheel) |
+| Errors | 0 |
+
+Not checked: nothing was seen moving (two still captures), driven by hand, or seen on a phone; the pull and the slide were not re-measured, since the kit and its numbers are 1.6 Loose's; only the plain Kamri was worn; another player's view of it was not seen. The cheat it is: the car grips where the kit's wheels are, up to 38 cm from where a tyre is drawn; the kit's hinges and springs still show on the other kit cars.

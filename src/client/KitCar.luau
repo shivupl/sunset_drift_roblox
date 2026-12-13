@@ -18,6 +18,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local KitTune = require(Shared:WaitForChild("KitTune"))
 local VehicleRig = require(Shared:WaitForChild("VehicleRig"))
@@ -59,6 +60,141 @@ local function looksOnly(part: BasePart)
 	part.CanTouch = false
 end
 
+-- A mode's drawnWheels: the wheels the player sees are not the kit's. The
+-- kit drives as it ships, unseen; our car's wheels stay in its arches, at
+-- the car's full size, and each frame take what the kit wheel of their
+-- corner is doing: where its axle points (the steering), how fast it turns
+-- (so much slower as the drawn tyre is bigger, to roll on the road without
+-- slipping) and how high it stands in the body (the tyres' bottoms level).
+-- The owner, 2026-12-13, of the small body that fits the kit ("drive a lot
+-- better but it just looks wierd"): "just make the a chasis completely
+-- transparent and make the car wheels mimk them exactly".
+type Corner = {
+	kit: BasePart,
+	-- The drawn wheel's hub in the seat's space, as the body has it.
+	hubInSeat: CFrame,
+	-- 1, or -1 where the kit wheel's axle points the other way to ours.
+	sign: number,
+	radius: number,
+	spin: number,
+	pieces: { { weld: Weld, inHub: CFrame } },
+	-- The kit's tyre smoke and tyre marks, moved under the drawn wheel
+	-- (`moveEffects`), once the kit has made them.
+	contact: Weld?,
+	smoke: { { kit: ParticleEmitter, ours: ParticleEmitter } },
+	marks: { { kit: Attachment, ours: Attachment } },
+}
+local drawnCars: { [Model]: { seat: BasePart, corners: { [string]: Corner } } } = {}
+local drawing: RBXScriptConnection? = nil
+
+local function drawWheels(dt: number)
+	for car, drawn in drawnCars do
+		local seat = drawn.seat
+		if not car.Parent or not seat.Parent then
+			drawnCars[car] = nil
+			continue
+		end
+		for _, c in drawn.corners do
+			local kit = c.kit
+			if not kit.Parent then
+				continue
+			end
+			local rel = seat.CFrame:ToObjectSpace(kit.CFrame)
+			local axle = rel.XVector * c.sign
+			local up = Vector3.yAxis - axle * axle.Y
+			if up.Magnitude < 1e-3 then
+				continue
+			end
+			local kitRadius = kit.Size.Y / 2
+			local turning = (kit.AssemblyAngularVelocity - seat.AssemblyAngularVelocity):Dot(kit.CFrame.XVector * c.sign)
+			c.spin = (c.spin + turning * dt * kitRadius / c.radius) % (2 * math.pi)
+			local at = Vector3.new(c.hubInSeat.X, rel.Y - kitRadius + c.radius, c.hubInSeat.Z)
+			local frame = CFrame.fromMatrix(at, axle, up.Unit) * CFrame.Angles(c.spin, 0, 0)
+			for _, piece in c.pieces do
+				piece.weld.C0 = frame * piece.inHub
+			end
+			-- The effects' place: on the road under the drawn wheel.
+			local contact = c.contact
+			if contact then
+				local under = Vector3.new(at.X, rel.Y - kitRadius, at.Z)
+				contact.C0 = CFrame.new(under)
+				local offset = seat.CFrame:VectorToWorldSpace(under - Vector3.new(rel.X, rel.Y - kitRadius, rel.Z))
+				for _, mark in c.marks do
+					mark.ours.WorldPosition = mark.kit.WorldPosition + offset
+				end
+				for _, pair in c.smoke do
+					if pair.kit.Parent then
+						pair.ours.Enabled = pair.kit.Enabled
+						pair.ours.Rate = pair.kit.Rate
+					else
+						pair.ours.Enabled = false
+					end
+				end
+			end
+		end
+	end
+	if next(drawnCars) == nil and drawing then
+		drawing:Disconnect()
+		drawing = nil
+	end
+end
+
+-- The kit makes a block under each wheel a moment after it builds itself
+-- (SmokePart: four smoke emitters it switches by name, and the tyre marks'
+-- trails) and a second block whose two attachments it moves to the tyre's
+-- edges on the road. Left alone both would show under the unseen kit wheel,
+-- up to 38 cm inside the arch. So, on this client: a block of ours rides
+-- under the drawn wheel carrying a copy of each emitter, switched and
+-- rated as the kit's is each frame, with the kit's own made clear; and the
+-- kit's trails are pointed at two attachments of ours that keep the kit's
+-- places, moved over by the same step.
+local function moveEffects(shell: Instance, seat: BasePart, c: Corner)
+	local smokePart = c.kit:WaitForChild("SmokePart", 15)
+	local trailPart = c.kit:WaitForChild("TrailAttachmentPart", 5)
+	if not smokePart or not smokePart:IsA("BasePart") or not shell.Parent then
+		return
+	end
+	-- The kit fills the block over the next moments.
+	task.wait(1)
+	local block = Instance.new("Part")
+	block.Name = "DrawnContact"
+	block.Size = smokePart.Size
+	block.Transparency = 1
+	block.CastShadow = false
+	looksOnly(block)
+	block.CFrame = smokePart.CFrame
+	local weld = Instance.new("Weld")
+	weld.Part0 = seat
+	weld.Part1 = block
+	weld.C0 = seat.CFrame:ToObjectSpace(CFrame.new(smokePart.Position))
+	weld.Parent = block
+	local clear = NumberSequence.new(1)
+	for _, d in smokePart:GetChildren() do
+		if d:IsA("ParticleEmitter") then
+			local ours = d:Clone()
+			ours.Enabled = false
+			ours.Parent = block
+			d.Transparency = clear
+			table.insert(c.smoke, { kit = d, ours = ours })
+		end
+	end
+	local a0 = trailPart and trailPart:FindFirstChild("TrailAttachment0")
+	local a1 = trailPart and trailPart:FindFirstChild("TrailAttachment1")
+	if a0 and a0:IsA("Attachment") and a1 and a1:IsA("Attachment") then
+		local ours0, ours1 = Instance.new("Attachment"), Instance.new("Attachment")
+		ours0.Parent, ours1.Parent = block, block
+		table.insert(c.marks, { kit = a0, ours = ours0 })
+		table.insert(c.marks, { kit = a1, ours = ours1 })
+		for _, d in smokePart:GetChildren() do
+			if d:IsA("Trail") then
+				d.Attachment0, d.Attachment1 = ours0, ours1
+			end
+		end
+	end
+	block.Parent = shell
+	c.contact = weld
+end
+
 local function dress(car: Model)
 	local fromName = car:GetAttribute("DressFrom")
 	local frameInSeat = car:GetAttribute("FrameInSeat")
@@ -98,6 +234,7 @@ local function dress(car: Model)
 	end
 	local shell = Instance.new("Folder")
 	shell.Name = "KitShell"
+	local corners: { [string]: Corner } = {}
 	local dressed: { [BasePart]: boolean } = {}
 	for _, d in body:GetDescendants() do
 		if not d:IsA("BasePart") then
@@ -128,9 +265,41 @@ local function dress(car: Model)
 		local hub = if corner then rig:FindFirstChild("Hub_" .. corner) else nil
 		if kitWheel and kitWheel:IsA("BasePart") and hub and hub:IsA("BasePart") then
 			local hubAt = onKit(hub.CFrame)
+			dressed[kitWheel] = true
+			if corner and mode and mode.drawnWheels then
+				-- Left in the arch, on a weld to the body that drawWheels
+				-- turns.
+				local hubInSeat = seat.CFrame:ToObjectSpace(hubAt)
+				local found = corners[corner]
+				if not found then
+					local kitAxle = seat.CFrame:VectorToObjectSpace(kitWheel.CFrame.XVector)
+					found = {
+						kit = kitWheel,
+						hubInSeat = hubInSeat,
+						sign = if kitAxle:Dot(hubInSeat.XVector) < 0 then -1 else 1,
+						radius = 0,
+						spin = 0,
+						pieces = {},
+						contact = nil,
+						smoke = {},
+						marks = {},
+					}
+					corners[corner] = found
+				end
+				found.radius = math.max(found.radius, c.Size.X / 2, c.Size.Y / 2, c.Size.Z / 2)
+				c.CFrame = target
+				local turnable = Instance.new("Weld")
+				turnable.Name = "DrawnWheelWeld"
+				turnable.Part0 = seat
+				turnable.Part1 = c
+				turnable.C0 = seat.CFrame:ToObjectSpace(target)
+				turnable.Parent = c
+				table.insert(found.pieces, { weld = turnable, inHub = hubAt:ToObjectSpace(target) })
+				c.Parent = shell
+				continue
+			end
 			target += kitWheel.Position - hubAt.Position
 			anchor = kitWheel
-			dressed[kitWheel] = true
 		end
 		c.CFrame = target
 		local weld = Instance.new("WeldConstraint")
@@ -140,6 +309,45 @@ local function dress(car: Model)
 		c.Parent = shell
 	end
 	shell.Parent = into
+	if next(corners) ~= nil then
+		drawnCars[car] = { seat = seat, corners = corners }
+		-- Nothing of the kit is to be seen: its wheels are hidden below,
+		-- and whatever else it shows or makes later (its arms and springs,
+		-- a wheel's smoke block) here, on this client.
+		local function unseen(d: Instance)
+			if d:IsDescendantOf(shell) then
+				return
+			end
+			if d:IsA("BasePart") then
+				d.LocalTransparencyModifier = 1
+			elseif d:IsA("Constraint") then
+				-- Its hinges, springs and sway bars are drawn (yellow and
+				-- red), and showed where the kit's wheels are.
+				d.Visible = false
+			end
+		end
+		for _, d in car:GetDescendants() do
+			unseen(d)
+		end
+		car.DescendantAdded:Connect(unseen)
+		-- Again a little later: the kit switches its hinges and springs
+		-- to drawn after it has built them (34 were back; 2026-12-13).
+		for _, after in { 1, 3, 6 } do
+			task.delay(after, function()
+				if car.Parent then
+					for _, d in car:GetDescendants() do
+						unseen(d)
+					end
+				end
+			end)
+		end
+		for _, c in corners do
+			task.spawn(moveEffects, shell, seat, c)
+		end
+		if not drawing then
+			drawing = RunService.RenderStepped:Connect(drawWheels)
+		end
+	end
 	-- The driver's seat of the car it wears, for first person.
 	KitCockpit.fit(car, shell, seat, ours, onKit, s)
 	for wheel in dressed do

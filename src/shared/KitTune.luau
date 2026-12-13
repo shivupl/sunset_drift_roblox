@@ -252,6 +252,12 @@ export type Mode = {
 	--     or a torque at the wheel grown with it (KitTune.sizeNumbers16).
 	trueSizeLook: boolean?,
 	kitScale: number?,
+	-- The third way (the owner, 2026-12-13, after driving both: the small
+	-- body "does drive a lot better but it just looks wierd"): the kit as
+	-- it ships and the body at its full size, with the wheels the player
+	-- sees left in the body's arches and made to copy the kit's unseen
+	-- ones (client KitCar `drawWheels`). Nothing of the drive changes.
+	drawnWheels: boolean?,
 	-- The kit exactly as it ships: its own body, wheels, tune, tyres, keys,
 	-- phone buttons and dash. Nothing in `tune`, `tires` or KitTune.common
 	-- is laid on it, and nothing of ours is drawn over it.
@@ -812,6 +818,11 @@ do
 	-- Our cars' catalog scale.
 	big.kitScale = 1.2
 	KitTune.modes.loose16Big = big
+	local drawn = table.clone(loose)
+	drawn.name = "1.6 Drawn Wheels"
+	drawn.blurb = "1.6 Loose at full size, its wheels drawn in the arches"
+	drawn.drawnWheels = true
+	KitTune.modes.loose16Drawn = drawn
 end
 
 -- 1.6 Before: 1.6 Loose as it was before the tap clip's round, beside it so
@@ -973,6 +984,7 @@ KitTune.hudHides = { "Gauges", "Gauge", "AC6T_Stock_Gauges", "NFSHeat_Gauge" }
 -- ("horrible and snappy") and 1.6 Loose again ("it geuinely feels so
 -- close. lets narrow it down to just that"): 1.6 Loose alone.
 -- 2026-12-13, the two size fits beside it for the owner to compare.
-KitTune.order = { "loose16", "loose16Small", "loose16Big" }
+-- Then 1.6 Drawn Wheels, first on the row after it: the one being tried.
+KitTune.order = { "loose16", "loose16Drawn", "loose16Small", "loose16Big" }
 
 return KitTune
