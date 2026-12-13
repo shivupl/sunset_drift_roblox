@@ -2853,3 +2853,12 @@ Measured on 1.6 Drawn Wheels wearing the plain Kamri:
 
 The 8 cm further back is the kit's lean. Not seen in a picture, not seen from
 another player's screen, and only the plain Kamri was worn.
+
+### First person on the kit car: the hands follow the wheel (2026-12-13)
+
+Owner: "the hands dont move". `KitCockpit` looked for the kit's front steering
+gyro once, as the cabin was fitted; the kit makes it a moment after its car
+appears, so it was not found, the rim's angle stayed 0, and neither the rim
+nor the hands turned. It is now looked for when the wheel is turned. Read from
+the code, not reproduced: the test account owns no car with a cabin, so first
+person on the kit car is still unseen by me.

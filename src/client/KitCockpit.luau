@@ -34,6 +34,12 @@ export type Fitted = {
 	pivot: Vector3, -- the steering column, in the seat's space
 	axis: Vector3,
 	welds: { { weld: Weld, base: CFrame } },
+	car: Instance,
+	-- A front wheel's steering gyro (what the tyres are asked to point at)
+	-- and the base it turns from. Looked for when the wheel is turned, not
+	-- when the cabin is fitted: the kit makes them a moment after its car
+	-- appears, so at fitting they were not there yet, the rim's angle stayed
+	-- 0 and the hands never moved (owner 2026-12-13: "the hands dont move").
 	gyro: BodyGyro?,
 	base: BasePart?,
 	wheelDeg: number,
@@ -80,16 +86,6 @@ function KitCockpit.fit(car: Instance, shell: Instance, seat: BasePart, ours: Mo
 			end
 		end
 	end
-	-- A front wheel's steering gyro: what the tyres are asked to point at.
-	local gyro: BodyGyro?, base: BasePart? = nil, nil
-	local wheels = car:FindFirstChild("Wheels")
-	local front = wheels and wheels:FindFirstChild("FL")
-	local arm = front and front:FindFirstChild("Arm")
-	local g = arm and arm:FindFirstChild("Steer")
-	local b = front and front:FindFirstChild("Base")
-	if g and g:IsA("BodyGyro") and b and b:IsA("BasePart") then
-		gyro, base = g, b
-	end
 	fitted[car] = {
 		carId = carId,
 		cockpit = cockpit,
@@ -101,8 +97,9 @@ function KitCockpit.fit(car: Instance, shell: Instance, seat: BasePart, ours: Mo
 		pivot = pivot,
 		axis = axis,
 		welds = welds,
-		gyro = gyro,
-		base = base,
+		car = car,
+		gyro = nil,
+		base = nil,
 		wheelDeg = 0,
 	}
 	car.AncestryChanged:Connect(function()
@@ -120,6 +117,16 @@ end
 -- times turnDeg (the wheel turn picked in SETTINGS). Returns the rim's
 -- angle, degrees, + = right, for the arms.
 function KitCockpit.steer(c: Fitted, lockDeg: number, turnDeg: number): number
+	if not c.gyro or not c.base or not c.gyro.Parent then
+		local wheels = c.car:FindFirstChild("Wheels")
+		local front = wheels and wheels:FindFirstChild("FL")
+		local arm = front and front:FindFirstChild("Arm")
+		local g = arm and arm:FindFirstChild("Steer")
+		local b = front and front:FindFirstChild("Base")
+		if g and g:IsA("BodyGyro") and b and b:IsA("BasePart") then
+			c.gyro, c.base = g, b
+		end
+	end
 	local gyro, base = c.gyro, c.base
 	if not gyro or not base then
 		return 0
