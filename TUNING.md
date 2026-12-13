@@ -2754,3 +2754,55 @@ Measured in Play, 2026-12-13, phone layout in the emulator (a click lands as a t
 | Errors | 0 |
 
 Not checked: the test account owns only the plain Kamri, which has no cabin, so the checks above ran with the Kamri borrowing the store Kamri's cabin numbers for the session (not committed). The eye's place in a real cabin, the steering wheel piece turning and the arms sitting on it were not seen. A two-finger pinch cannot be sent from Studio. The top row's CAMERA button was not pressed (V was).
+
+## The kit and our cars' size (2026-12-13)
+
+The owner: "we never made the chasis fit for the current car... is that an issue?", then "make 2 solutions - one where the car is just downscaled and another where the chasis is upscaled and drive is corrected to match exactly and show me".
+
+1.6 Loose is the kit as it ships (a mode's `bare`): its own wheelbase, track and wheels, with our car's body drawn over it. Our cars are drawn 1.2 times real size (`CarCatalog` `scale`); the kit is real size.
+
+**The kit (1.6):** wheelbase 2.80 m, track 1.59 front and 1.62 rear, wheel radius 0.336 m.
+
+| Car (at 1.2) | Wheelbase m | Track m | Wheel radius m | Wheels inward, each end cm | Inboard, each side cm | Tyre under the road cm |
+|---|---|---|---|---|---|---|
+| Sonatta | 3.28 | 1.93 | 0.41 | 24 | 16 | 7 |
+| Kamri (plain) | 3.33 | 1.89 | 0.39 | 27 | 14 | 6 |
+| Kamri (store) | 3.33 | 1.83 | 0.40 | 27 | 11 | 6 |
+| Kamri SE | 3.33 | 2.08 | 0.43 | 27 | 24 | 9 |
+| Akord | 3.36 | 1.97 | 0.41 | 28 | 18 | 7 |
+| Kruzer 300 | 3.42 | 2.02 | 0.47 | 31 | 21 | 14 |
+| Kruzer 80 | 3.42 | 1.93 | 0.57 | 31 | 16 | 23 |
+| Krown Vik | 3.50 | 1.96 | 0.39 | 35 | 18 | 6 |
+| Krown Vik Fleet | 3.50 | 1.91 | 0.41 | 35 | 15 | 7 |
+| Lekzas | 3.51 | 1.86 | 0.42 | 36 | 12 | 8 |
+| Tahu | 3.54 | 1.92 | 0.47 | 37 | 15 | 13 |
+| Batrol | 3.56 | 2.00 | 0.51 | 38 | 19 | 18 |
+
+Two cars beside 1.6 Loose on the switch (`KitTune.order`), 1.6 Loose itself untouched:
+
+- **1.6 Small Body** (`loose16Small`, a mode's `trueSizeLook`): the body drawn at its real size (the catalog scale taken back out, client `KitCar`'s dress; first person's eye and wheel go with it, `KitCockpit`). The kit and its numbers are 1.6 Loose's, so the drive is the same car.
+- **1.6 Big Kit** (`loose16Big`, a mode's `kitScale` 1.2): the kit's wheels 1.2 times as far apart and as big (server `KitCar` `growWheels`), with the numbers that go with size grown by the same (`KitTune.sizeNumbers16`: final drive, the three brake torques, the suspension's lengths, the CG height), and the weight block spread to resist turning 1.2 times as much (`widenWeight`: 1.80 x 4.55 m to 1.93 x 4.87 m at the same weight).
+
+Measured in Play 2026-12-13, wearing the plain Kamri. Captures: `assets/generated/kitfit/`.
+
+| | 1.6 Loose | 1.6 Small Body | 1.6 Big Kit |
+|---|---|---|---|
+| Kit wheelbase / track / wheel radius (m) | 2.80 / 1.59, 1.62 / 0.336 | the same | 3.35 / 1.90, 1.94 / 0.403 |
+| Body drawn (m, wide x long) | 2.55 x 5.83 | 2.13 x 4.85 | 2.55 x 5.82 |
+| Drawn tyre radius (m), its bottom against the kit wheel's | 0.391, 6 cm under | 0.326, 1 cm over | 0.391, 1 cm over |
+| Body's weight (Roblox mass) | 52.3 | 52.3 | 52.3 |
+| Resistance to turning (mass x studs squared) | 1561 | 1561 | 1851 (wanted 1873) |
+| Centre of mass over the road (studs) | 1.35 | 1.35 | 1.69 |
+| Gas from rest, km/h at 2 / 5 / 10 s | 28, 20 / 69, 60 / 125, 119 (two runs) | not run (the same kit) | 28 / 69 / 124 (two runs alike) |
+| 205 km/h reached at | 16.2, 16.9 s | | 16.3, 16.2 s |
+| Right arrow 0.47 s at 205: slide at 1 s | 31, 33 degrees | | 39, 38 |
+| Deepest slide, and when | 64 at 2.4 s, 67 at 2.5 s | | 84 at 2.2 s, 85 at 2.2 s |
+| Speed 2.5 s after the press | 190, 189 | | 183, 183 |
+| 4 s after: slide, speed | 13 degrees 180, 14 degrees 179 | | 11 degrees 170, 12 degrees 171 |
+
+What that says: the grown kit is 1.6 Loose in a straight line to within a run's spread, and not in a slide. The same press goes a quarter deeper (84 against 64 to 67 degrees) and costs 7 to 9 km/h more. Two things were tried on the way, in order:
+
+1. With the axle blocks grown too (`AxleSize`), the body lost 7% of its weight to them (48.4) and the car pulled quicker (75 km/h at 5 s, 205 at 14.7 s) and slid to 82. Taken back out: the pull then matched.
+2. Without the weight block spread (resistance to turning 1660, 6% over the kit's for wheels 20% further out): 84 degrees, 45 at 1 s. With it: 84 to 85, 38 to 39 at 1 s. The slide starts nearer the kit's; it ends as deep.
+
+Left there and not chased (the owner's rule: no adjustment loops). Not grown, because the kit's patch reads only single values: the suspension's anchor offsets. Nothing was heard or driven by hand; 1.6 Small Body's pull and slide were not run, since its kit and numbers are 1.6 Loose's own.

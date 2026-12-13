@@ -279,6 +279,33 @@ local function fitWheels(car: Model, shape: Shape, resize: boolean)
 	end
 end
 
+-- Grows the kit by k where it stands in its own place, before it builds
+-- itself: each wheel k times as far from the middle of the car (along and
+-- across) and k times as big, standing on the same ground; whatever a
+-- wheel carries (its rim's pieces) grows round it. The kit then builds its
+-- arms, springs and weight from where the wheels are (KitTune.kitScale).
+local function growWheels(car: Model, k: number)
+	local at = kitFrame(car)
+	for _, w in (car:FindFirstChild("Wheels") :: Instance):GetChildren() do
+		if not w:IsA("BasePart") then
+			continue
+		end
+		local rel = at:PointToObjectSpace(w.Position)
+		local target = at:PointToWorldSpace(rel * k)
+		local from = w.Position
+		for _, d in w:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.Size *= k
+				d.CFrame = d.CFrame.Rotation + (target + (d.Position - from) * k)
+			elseif d:IsA("Attachment") then
+				d.Position *= k
+			end
+		end
+		w.Size *= k
+		w.CFrame = w.CFrame.Rotation + target
+	end
+end
+
 -- Puts our collision box on the car where it now stands (or a plain box),
 -- and says how the two cars line up. The look is the client's (our bodies
 -- are built on each client, so the server has none to copy): the attributes
@@ -359,6 +386,45 @@ local function quietFrontSmoke(car: Model)
 	end
 end
 
+-- A grown kit turns harder for the same tyre forces: its wheels are k times
+-- as far from its middle, so they turn it with k times the leverage. The
+-- weight the kit turns is its weight block (made by the kit when it builds
+-- itself) and what hangs at the wheels, which went k times further out
+-- with them (k squared the resistance). The block is made longer and wider
+-- at the same weight until the whole car resists turning k times as much
+-- as the kit's own did, so the same tyre forces turn it at the same rate.
+-- Measured 2026-12-13 on 1.6 Big Kit at 1.2: the block 1.077 times as long
+-- and wide (TUNING.md "The kit and our cars' size").
+local function widenWeight(car: Model, k: number)
+	local brick = car:FindFirstChild("#Weight", true)
+	local seat = car:FindFirstChild("DriveSeat")
+	if not brick or not brick:IsA("BasePart") or not seat or not seat:IsA("BasePart") then
+		return
+	end
+	local com = seat.AssemblyCenterOfMass
+	local rest = 0
+	for _, d in car:GetDescendants() do
+		if d:IsA("BasePart") and not d.Massless and d ~= brick then
+			local r = d.Position - com
+			rest += d.Mass * (r.X * r.X + r.Z * r.Z) + d.Mass / 12 * (d.Size.X ^ 2 + d.Size.Z ^ 2)
+		end
+	end
+	local own = brick.Mass / 12 * (brick.Size.X ^ 2 + brick.Size.Z ^ 2)
+	if own <= 0 then
+		return
+	end
+	-- k * (own + rest / k^2) is wanted of s2 * own + rest.
+	local s2 = k - rest / own * (1 - 1 / k)
+	if s2 <= 1 then
+		return
+	end
+	local s = math.sqrt(s2)
+	local was = brick.CurrentPhysicalProperties
+	brick.Size = Vector3.new(brick.Size.X * s, brick.Size.Y, brick.Size.Z * s)
+	brick.CustomPhysicalProperties =
+		PhysicalProperties.new(was.Density / s2, was.Friction, was.Elasticity, was.FrictionWeight, was.ElasticityWeight)
+end
+
 local function gripWheels(player: Player, car: Model, modeId: string)
 	local mode = KitTune.modes[modeId]
 	local grip = mode and mode.wheels
@@ -434,6 +500,19 @@ local function build(player: Player, modeId: string, pose: CFrame, ours: Model?)
 		lay(tune, KitTune.common)
 		lay(tune, mode.tune)
 		lay(tune, labTune)
+		-- A grown kit: its lengths and wheel torques grow with it.
+		local k = mode.kitScale
+		if k then
+			local sized: { [string]: any } = {}
+			for key, kits in KitTune.sizeNumbers16 do
+				local base = labTune[key] or mode.tune[key] or (KitTune.common :: any)[key] or kits
+				if type(base) == "number" then
+					sized[key] = base * k
+				end
+			end
+			lay(tune, sized)
+			growWheels(car, k)
+		end
 	end
 	for _, d in car:GetDescendants() do
 		if d:IsA("BasePart") then
@@ -538,6 +617,10 @@ local function switch(player: Player, modeId: string)
 	-- Our own exit stands the driver beside the door meanwhile.
 	task.wait(KitTune.seatWaitS)
 	gripWheels(player, car, modeId)
+	local grown = KitTune.modes[modeId].kitScale
+	if grown then
+		widenWeight(car, grown)
+	end
 	if not (KitTune.frontRoadSmoke or KitTune.modes[modeId].frontRoadSmoke) then
 		quietFrontSmoke(car)
 	end

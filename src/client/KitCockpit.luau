@@ -41,8 +41,9 @@ export type Fitted = {
 
 local fitted: { [Instance]: Fitted } = {}
 
--- map: takes a place on our car to the same place on the kit car.
-function KitCockpit.fit(car: Instance, shell: Instance, seat: BasePart, ours: Model, map: CFrame)
+-- onKit: takes a place on our car to the same place on the kit car, whose
+-- copy of the body is `size` times ours (a mode's trueSizeLook).
+function KitCockpit.fit(car: Instance, shell: Instance, seat: BasePart, ours: Model, onKit: (CFrame) -> CFrame, size: number)
 	local carId = ours:GetAttribute(VehicleRig.CAR_ID_ATTRIBUTE)
 	local cockpit = CarCockpits.of(if type(carId) == "string" then carId else nil)
 	if not cockpit or type(carId) ~= "string" then
@@ -53,9 +54,9 @@ function KitCockpit.fit(car: Instance, shell: Instance, seat: BasePart, ours: Mo
 		return
 	end
 	local cfg = ConfigLoader.forCar(carId)
-	local f = VehicleRig.scaleOf(ConfigLoader.entry(carId)) / cfg.units.metersPerStud
-	local mountInSeat = seat.CFrame:ToObjectSpace(map * handles.bodyMount.WorldCFrame)
-	local cabinInSeat = seat.CFrame:ToObjectSpace(map * handles.chassis.CFrame).Rotation
+	local f = VehicleRig.scaleOf(ConfigLoader.entry(carId)) / cfg.units.metersPerStud * size
+	local mountInSeat = seat.CFrame:ToObjectSpace(onKit(handles.bodyMount.WorldCFrame))
+	local cabinInSeat = seat.CFrame:ToObjectSpace(onKit(handles.chassis.CFrame)).Rotation
 	local welds = {}
 	local pivot, axis = Vector3.zero, Vector3.zAxis
 	local wheel = cockpit.wheel

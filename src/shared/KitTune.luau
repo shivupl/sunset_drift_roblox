@@ -237,6 +237,21 @@ export type Mode = {
 	-- The phone lever stays on after a tap and goes off with the next
 	-- (off: on only while a finger is on it).
 	leverLatch: boolean?,
+	-- The two ways to make the car and the chassis the same size (the
+	-- owner, 2026-12-13: "make 2 solutions - one where the car is just
+	-- downscaled and another where the chasis is upscaled and drive is
+	-- corrected to match exactly"). Our cars are drawn 1.2 times real size
+	-- (CarCatalog `scale`); the kit is real size, so on 1.6 Loose every
+	-- car's wheels sat 24 to 38 cm inside its arches at each end
+	-- (TUNING.md "The kit and our cars' size").
+	--   trueSizeLook: the body drawn over the kit at its real size (its
+	--     catalog scale taken back out, client KitCar). Nothing of the
+	--     drive changes.
+	--   kitScale: the kit itself grown by this, wheels and their spacing
+	--     (server KitCar), with every number of its tune that is a length
+	--     or a torque at the wheel grown with it (KitTune.sizeNumbers16).
+	trueSizeLook: boolean?,
+	kitScale: number?,
 	-- The kit exactly as it ships: its own body, wheels, tune, tyres, keys,
 	-- phone buttons and dash. Nothing in `tune`, `tires` or KitTune.common
 	-- is laid on it, and nothing of ours is drawn over it.
@@ -740,6 +755,65 @@ do
 	KitTune.modes.loose16 = loose
 end
 
+-- The 1.6 kit's numbers that go with its size, at the kit's own values
+-- (its Tune module, read 2026-12-13); a mode's `kitScale` multiplies each
+-- (the mode's own value where it has one). Why each one:
+--   * FinalDrive: a wheel k times bigger covers k times the road per turn
+--     and pushes with 1/k the force from the same torque. k times the
+--     final drive puts back both: the same km/h at the same rpm, the same
+--     push at the tyre.
+--   * BrakeForce, PBrakeForce, EBrakeForce: the kit applies them as a
+--     torque at the wheel (Drive: `#BV.MotorMaxTorque`), so the same 1/k.
+--   * The suspension's lengths: the kit builds its arms and springs from
+--     these, in studs, round each wheel.
+--   * CGHeight: studs over the wheels' centres.
+-- Left alone, because the kit sets them by weight and not by size: the
+-- car's weight and each wheel's (a bigger wheel is made less dense, so it
+-- spins up the same against the same push), the springs' stiffness and
+-- damping, the tyres' grip, the engine. AxleSize (the 1.5 stud blocks a
+-- wheel hangs on) too: they have weight by their size, and grown they took
+-- 7% of the weight from the body (52.3 to 48.4 of Roblox's mass; measured
+-- 2026-12-13). Not grown, because they are tables
+-- and the kit's patch reads only single values: the weight block's size
+-- (already a real car's, 1.80 x 4.55 m) and the suspension's anchor
+-- offsets (0.4 and 0.5 studs).
+-- The wheels are also further from the car's middle, so the same tyre
+-- forces turn it harder: server KitCar's `widenWeight` spreads the weight
+-- block out to resist that much more. What no number puts back: the same
+-- turn rate slides tyres that far out more. TUNING.md has what it measured.
+KitTune.sizeNumbers16 = {
+	FinalDrive = 3.6,
+	BrakeForce = 4000,
+	PBrakeForce = 3000,
+	EBrakeForce = 500,
+	FSusLength = 1.2,
+	RSusLength = 1.2,
+	FPreCompress = 0.2,
+	RPreCompress = 0.2,
+	FExtensionLim = 0.5,
+	RExtensionLim = 0.5,
+	FCompressLim = 0.3,
+	RCompressLim = 0.3,
+	FWsBoneLen = 4,
+	RWsBoneLen = 4,
+	CGHeight = 0.1,
+} :: { [string]: number }
+
+do
+	local loose = KitTune.modes.loose16
+	local small = table.clone(loose)
+	small.name = "1.6 Small Body"
+	small.blurb = "1.6 Loose with the car drawn at its real size, to fit the chassis"
+	small.trueSizeLook = true
+	KitTune.modes.loose16Small = small
+	local big = table.clone(loose)
+	big.name = "1.6 Big Kit"
+	big.blurb = "1.6 Loose with the chassis grown 1.2 times, to fit the car"
+	-- Our cars' catalog scale.
+	big.kitScale = 1.2
+	KitTune.modes.loose16Big = big
+end
+
 -- 1.6 Before: 1.6 Loose as it was before the tap clip's round, beside it so
 -- the owner can drive one after the other (2026-12-13: "make a before and
 -- after for these changes"). What that round changed and this puts back:
@@ -898,6 +972,7 @@ KitTune.hudHides = { "Gauges", "Gauge", "AC6T_Stock_Gauges", "NFSHeat_Gauge" }
 -- all the irrelevant buttons / modes"; then, after driving 1.6 Control
 -- ("horrible and snappy") and 1.6 Loose again ("it geuinely feels so
 -- close. lets narrow it down to just that"): 1.6 Loose alone.
-KitTune.order = { "loose16" }
+-- 2026-12-13, the two size fits beside it for the owner to compare.
+KitTune.order = { "loose16", "loose16Small", "loose16Big" }
 
 return KitTune

@@ -20,6 +20,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local KitTune = require(Shared:WaitForChild("KitTune"))
+local VehicleRig = require(Shared:WaitForChild("VehicleRig"))
+local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
 local DriftStyle = require(script.Parent.DriftStyle)
 local TopBar = require(script.Parent.TopBar)
 local TouchControls = require(script.Parent.TouchControls)
@@ -81,6 +83,19 @@ local function dress(car: Model)
 	-- Both cars' frames on the road, now: a piece keeps its place in ours.
 	local oursFrame = chassis.CFrame * oursInChassis
 	local testFrame = seat.CFrame * frameInSeat
+	-- A mode's trueSizeLook: the body at its real size, our catalog's scale
+	-- taken back out about the point on the road between the axles.
+	local mode = KitTune.modes[car:GetAttribute("KitMode") :: any]
+	local s = 1
+	local carId = ours:GetAttribute(VehicleRig.CAR_ID_ATTRIBUTE)
+	if mode and mode.trueSizeLook and type(carId) == "string" then
+		s = 1 / VehicleRig.scaleOf(ConfigLoader.entry(carId))
+	end
+	-- Where a place on our car is on the kit car.
+	local function onKit(at: CFrame): CFrame
+		local rel = oursFrame:ToObjectSpace(at)
+		return testFrame * (rel.Rotation + rel.Position * s)
+	end
 	local shell = Instance.new("Folder")
 	shell.Name = "KitShell"
 	local dressed: { [BasePart]: boolean } = {}
@@ -95,14 +110,24 @@ local function dress(car: Model)
 			end
 		end
 		looksOnly(c)
-		local target = testFrame * oursFrame:ToObjectSpace(d.CFrame)
+		if s ~= 1 then
+			c.Size *= s
+			for _, x in c:GetDescendants() do
+				if x:IsA("Attachment") then
+					x.Position *= s
+				elseif x:IsA("SpecialMesh") and x.MeshType == Enum.MeshType.FileMesh then
+					x.Scale *= s
+				end
+			end
+		end
+		local target = onKit(d.CFrame)
 		local anchor: BasePart = seat
 		-- A wheel's pieces are named for their corner (Wheel_FL, Tire_FL...).
 		local corner = string.match(d.Name, "_([FR][LR])$")
 		local kitWheel = if corner then wheels:FindFirstChild(corner) else nil
 		local hub = if corner then rig:FindFirstChild("Hub_" .. corner) else nil
 		if kitWheel and kitWheel:IsA("BasePart") and hub and hub:IsA("BasePart") then
-			local hubAt = testFrame * oursFrame:ToObjectSpace(hub.CFrame)
+			local hubAt = onKit(hub.CFrame)
 			target += kitWheel.Position - hubAt.Position
 			anchor = kitWheel
 			dressed[kitWheel] = true
@@ -116,7 +141,7 @@ local function dress(car: Model)
 	end
 	shell.Parent = into
 	-- The driver's seat of the car it wears, for first person.
-	KitCockpit.fit(car, shell, seat, ours, testFrame * oursFrame:Inverse())
+	KitCockpit.fit(car, shell, seat, ours, onKit, s)
 	for wheel in dressed do
 		wheel.Transparency = 1
 	end

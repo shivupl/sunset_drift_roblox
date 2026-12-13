@@ -22,7 +22,16 @@ end
 
 return function(t: any)
 	t.ok(#KitTune.order > 0, "there is at least one kit car")
-	t.eq(#KitTune.order, 1, "the switch holds one car")
+	t.eq(#KitTune.order, 3, "the switch holds 1.6 Loose and its two size fits")
+	do
+		local loose, small, big = KitTune.modes.loose16, KitTune.modes.loose16Small, KitTune.modes.loose16Big
+		t.ok(small.trueSizeLook == true and small.kitScale == nil and small.tune == loose.tune and small.tires == loose.tires and small.counterSteer == loose.counterSteer, "the small body is 1.6 Loose with only its look changed")
+		t.ok(big.kitScale == 1.2 and big.trueSizeLook ~= true and big.tune == loose.tune and big.tires == loose.tires, "the big kit is 1.6 Loose grown by our cars' scale")
+		t.ok(loose.kitScale == nil and loose.trueSizeLook == nil, "1.6 Loose itself is left as it was")
+		for key, value in KitTune.sizeNumbers16 do
+			t.ok(value > 0, `the kit's {key} is a size to grow`)
+		end
+	end
 	t.ok(KitTune.ownControls == true and KitTune.gearbox ~= nil, "the kit car wears the game's own controls and HUD")
 	t.ok(KitTune.pad.steerFrom > 0 and KitTune.pad.steerFrom < 1, "a part-pressed steer still turns the kit car")
 	t.eq(KitTune.order[1], "loose16", "and it is 1.6 Loose, the one the owner settled on")
