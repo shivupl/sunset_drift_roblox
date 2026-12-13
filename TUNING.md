@@ -3135,6 +3135,15 @@ called City Drift. Left: six feels (Main, Wide, Snappy, Old Tyres, Hajwala
 Control, Hajwala Quick) and seven recordings' modes (Kit Tap, Kit Tap Whip,
 Kit Tap Calm, Kit Hold, Kit Glide, Kit Spin, Kit Hajwala).
 
+Then: "lets narrow it down to 3: hajwala control, kit tap. and then the kit
+button with the a chasis". `ArcadeFeels.order` is Hajwala Control alone and
+`ClipModes.order` Kit Tap alone (the rest in `ClipModes.parked`, the other
+feels still defined): one blue button in each top corner, the red KIT between.
+An unpicked car used to drive on the feel Main, which now has no button, so
+the buttons start the car on Hajwala Control (`ModeButtons.startOnFirst`);
+Kit Tap switched off lands back on it. Off, an unpicked car is on Main again
+with nothing lit.
+
 Checked in the emulator by taps: the row reads 1.6 SWING, MY CAR; the built
 car's tyres read 0.32 and its tune 69; TUNE opens on REAR GRIP 0.32, FRONT
 WEIGHT 69%, ARROW BITE +2. Not driven, no replay run on it.

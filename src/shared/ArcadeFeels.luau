@@ -119,7 +119,13 @@ ArcadeFeels.feels = {
 -- buttons: all 3 \"physics\" modes ...". Physics Raw, Physics Grip and
 -- Physics Hajwala stay defined above, off the list (and so off I and the
 -- buttons); put an id back here to bring one back.
-ArcadeFeels.order = { "main", "wide", "snappy", "classic", "control", "quick" }
+-- Then, the same day: "lets narrow it down to 3: hajwala control, kit tap.
+-- and then the kit button with the a chasis". Of the feels only Hajwala
+-- Control is left on the list; Main, Wide, Snappy, Old Tyres and Hajwala
+-- Quick stay defined above with the Physics three. An unpicked car still
+-- resolves to "main" (resolve, below); the mode buttons start the car on
+-- the first feel here instead (ModeButtons.startOnFirst, client ModePick).
+ArcadeFeels.order = { "control" }
 
 -- The phone's switch: a DRIFT tab on the top row while driving on a phone
 -- (TopBar), cycling the feels as I does in Studio, but in any server, so

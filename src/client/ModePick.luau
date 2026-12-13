@@ -122,6 +122,10 @@ function ModePick.start()
 		return
 	end
 	local player = Players.LocalPlayer
+	local first = ArcadeFeels.order[1]
+	if ModeButtons.startOnFirst and first and not table.find(ArcadeFeels.order, (DriftStyle.picked())) then
+		DriftStyle.startFeel(first)
+	end
 	DriftStyle.onPicked(draw)
 	player.CharacterAdded:Connect(function(character)
 		task.spawn(watch, character)

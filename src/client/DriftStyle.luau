@@ -270,6 +270,14 @@ function DriftStyle.pickFeel(id: string)
 	showText(`DRIFT MODE: {string.upper(feel.name)} ({feel.blurb})`)
 end
 
+-- The feel a car starts on, set without a word on screen and without
+-- touching a recordings' mode (ModePick, ModeButtons.startOnFirst).
+function DriftStyle.startFeel(id: string)
+	if ArcadeFeels.feels[id] then
+		Players.LocalPlayer:SetAttribute(FEEL_ATTRIBUTE, id)
+	end
+end
+
 function DriftStyle.pickClip(id: string)
 	local player = Players.LocalPlayer
 	local mode = ClipModes.modes[id]

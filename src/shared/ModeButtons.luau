@@ -14,6 +14,12 @@ local ModeButtons = {
 	-- false: no buttons, and the top row's DRIFT and CLIPS tabs step the
 	-- modes again (where their own switches are on).
 	on = true,
+	-- The car starts on the first feel of ArcadeFeels.order where the feel
+	-- it has is not on that list (2026-12-14: the list is Hajwala Control
+	-- alone, and an unpicked car is on Main, which has no button; without
+	-- this nothing would be lit and Kit Tap switched off would land on a
+	-- drive that is not one of the three).
+	startOnFirst = true,
 	-- In the phone controls' units (KitTune.touch.designHeight, 354 to the
 	-- screen's height). From the top of the screen and from its side.
 	top = 44,

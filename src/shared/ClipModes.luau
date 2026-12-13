@@ -523,12 +523,9 @@ ClipModes.modes.kitTapCalm = {
 -- The button's order; off comes before the first and after the last.
 ClipModes.order = {
 	"kitTap",
-	"kitTapWhip",
-	"kitTapCalm",
-	"kitHold",
-	"kitGlide",
-	"kitSpin",
-	"kitHajwala",
+	-- Then: "lets narrow it down to 3: hajwala control, kit tap. and then
+	-- the kit button with the a chasis". The other six Kit modes are parked
+	-- below with the four before them.
 	-- The owner, 2026-12-14, narrowing the buttons down: "remove the
 	-- following buttons: ... city drift, street racer, city grip, cut up,
 	-- hajwala game". hajwalaGame, cutUp, streetRacer and cityGrip stay
@@ -537,7 +534,7 @@ ClipModes.order = {
 }
 
 -- Defined and kept, off the buttons on purpose (the four above).
-ClipModes.parked = { "hajwalaGame", "cutUp", "streetRacer", "cityGrip" }
+ClipModes.parked = { "kitTapWhip", "kitTapCalm", "kitHold", "kitGlide", "kitSpin", "kitHajwala", "hajwalaGame", "cutUp", "streetRacer", "cityGrip" }
 
 -- The button (the top row's CLIPS tab while driving, and N): false takes it
 -- away once a mode is picked or dropped.
