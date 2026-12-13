@@ -44,6 +44,22 @@ local fromYaw, fromPitch, returnT, returnFor = 0, 0, 0, 1
 -- first of them is the looking thumb too.
 local paused = false
 
+-- The kit cars' chase camera (KitCamera, KitTune.camera.lookStays): the
+-- look stays where the drag left it, with no ease home, between its own
+-- pitch limits. Off, everything is as CarConfig.camera.freeLook says, and
+-- a look left standing eases home by those rules.
+local stays = false
+local stayMinPitch: number?, stayMaxPitch: number? = nil, nil
+
+function FreeLook.setStay(on: boolean, minPitchDeg: number?, maxPitchDeg: number?)
+	if stays and not on then
+		-- Handed back: home after the usual hold, from now.
+		released = os.clock()
+	end
+	stays = on
+	stayMinPitch, stayMaxPitch = if on then minPitchDeg else nil, if on then maxPitchDeg else nil
+end
+
 function FreeLook.setPaused(on: boolean)
 	paused = on
 end
@@ -60,7 +76,7 @@ local function turn(dx: number, dy: number)
 	local fl = ConfigLoader.current().camera.freeLook
 	returning = false
 	yaw = (yaw + dx + 180) % 360 - 180
-	pitch = math.clamp(pitch + dy, fl.minPitchDeg, fl.maxPitchDeg)
+	pitch = math.clamp(pitch + dy, stayMinPitch or fl.minPitchDeg, stayMaxPitch or fl.maxPitchDeg)
 end
 
 local function screen(): Vector2
@@ -137,12 +153,14 @@ function FreeLook.stop()
 	paused = false
 	returning = false
 	released = -math.huge
+	stays = false
+	stayMinPitch, stayMaxPitch = nil, nil
 end
 
 -- The look this frame, degrees: held while the button or a thumb is down
 -- and for a moment after, then easing home.
 function FreeLook.step(dt: number): (number, number)
-	if mouseDown or thumb or (yaw == 0 and pitch == 0) then
+	if mouseDown or thumb or stays or (yaw == 0 and pitch == 0) then
 		return yaw, pitch
 	end
 	local fl = ConfigLoader.current().camera.freeLook

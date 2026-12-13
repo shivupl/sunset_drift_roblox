@@ -25,6 +25,14 @@
 -- car's CarCockpits spot (KitCockpit), the head turning into the slide and
 -- by the drag, the speed shake, the view widening with speed, the glass
 -- cleared, the character hidden, the arms on a wheel that turns.
+--
+-- Later that day (the owner: "the camera is still not great as i cant move
+-- it around to the sides and all ... doesnt seem to be using the same camera
+-- setup as refference"): outside the car the dragged view no longer eases
+-- home. It stays where it was put, all the way round and from near the road
+-- to nearly overhead, the way Roblox's own camera does in the other game
+-- (KitTune.camera.lookStays). It still turns with the direction of travel.
+-- Stepping to DRIVER and back brings it behind the car again.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -56,6 +64,9 @@ export type Config = {
 	-- The front tyres' angle that reads as the steering wheel's full turn
 	-- in first person (the car's lock).
 	wheelLockDeg: number,
+	lookStays: boolean,
+	lookMinPitchDeg: number,
+	lookMaxPitchDeg: number,
 }
 
 local KMH_PER_STUD_S = 0.9144
@@ -180,6 +191,7 @@ function KitCamera.run(car: Instance, hum: Humanoid, cfg: Config)
 			end
 			outside()
 			CameraViews.kitDriver = false
+			FreeLook.setStay(false)
 			-- Our own car's CameraRig has started FreeLook again by now.
 			if hum.SeatPart == nil then
 				FreeLook.stop()
@@ -208,6 +220,13 @@ function KitCamera.run(car: Instance, hum: Humanoid, cfg: Config)
 		end
 		-- Two fingers are a pinch: the first of them must not swing the view.
 		FreeLook.setPaused(span ~= nil)
+		-- Outside, the view stays where the drag left it; in first person
+		-- the head comes back by itself, as in our own cars.
+		if cfg.lookStays and not CameraViews.kitFirstPerson() then
+			FreeLook.setStay(true, cfg.lookMinPitchDeg, cfg.lookMaxPitchDeg)
+		else
+			FreeLook.setStay(false)
+		end
 		local lookYaw, lookPitch = FreeLook.step(dt)
 		cam.Focus = CFrame.new(seat.Position)
 

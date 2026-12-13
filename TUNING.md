@@ -3010,3 +3010,23 @@ seen on a real phone.
 "get rid of the irrelevant modes (older ruled out ones)"). 1.6 Loose, Drawn
 Wheels, Quick Swing, Small Body, Big Kit, Swing + Arrow and Swing + Both are
 in `KitTune.parked` with the earlier ones: off the switch, their code kept.
+
+### The kit camera's dragged view stays where it is put (2026-12-13)
+
+Owner: "the camera is still not great as i cant move it around to the sides
+and all ... doesnt seem to be using the same camera setup as refference". The
+drag did work, but the view held half a second and eased home (our own cars'
+rule), so it could not be left at the side. `KitTune.camera.lookStays` (true):
+outside the car the view stays where the drag left it, all the way round;
+`lookMinPitchDeg` -25 and `lookMaxPitchDeg` 45 (our own cars: -10 to 40) take
+it from just over the road to nearly overhead. It still turns with the
+direction of travel, so a side view stays a side view through a bend. First
+person keeps our own rule (the head comes back), and stepping to DRIVER and
+back brings the chase view behind the car again. Our own cars are unchanged
+(`FreeLook.setStay`, off when the kit car is left).
+
+Checked in the emulator, parked: a drag left the view 72 degrees round and 17
+degrees down (resting: 0 and 29); 4 s and 7 s later it was still there. Not
+checked while driving, on a real phone, or against the other game's camera
+(whether theirs turns with the road at all is not known: their road is
+straight in every clip).
