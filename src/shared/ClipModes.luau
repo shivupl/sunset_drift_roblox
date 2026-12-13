@@ -536,6 +536,9 @@ ClipModes.order = {
 	-- (No mode is called City Drift.)
 }
 
+-- Defined and kept, off the buttons on purpose (the four above).
+ClipModes.parked = { "hajwalaGame", "cutUp", "streetRacer", "cityGrip" }
+
 -- The button (the top row's CLIPS tab while driving, and N): false takes it
 -- away once a mode is picked or dropped.
 -- The owner, 2026-12-13: "remove all the irrelevant drift options for right now" (the work is on the kit cars).

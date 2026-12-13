@@ -69,7 +69,8 @@ return function(t: any)
 		end
 	end
 	for id in ClipModes.modes do
-		t.ok(listed[id] == true, `mode {id} is on the button's list`)
+		t.ok(listed[id] == true or table.find(ClipModes.parked, id) ~= nil, `mode {id} is on the button's list, or parked on purpose`)
+		t.ok(not (listed[id] and table.find(ClipModes.parked, id)), `mode {id} is not both listed and parked`)
 	end
 	t.ok(ClipModes.resolve("nope") == nil and ClipModes.resolve("") == nil and ClipModes.resolve(nil) == nil, "an unknown or empty mode is off")
 	t.ok(ClipModes.resolve(ClipModes.order[1]) == ClipModes.order[1], "a listed mode resolves to itself")
