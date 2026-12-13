@@ -115,7 +115,11 @@ ArcadeFeels.feels = {
 	},
 } :: { [string]: Feel }
 
-ArcadeFeels.order = { "main", "wide", "snappy", "classic", "control", "quick", "physicsRaw", "physicsGrip", "physicsHajwala" }
+-- The owner, 2026-12-14, narrowing the buttons down: "remove the following
+-- buttons: all 3 \"physics\" modes ...". Physics Raw, Physics Grip and
+-- Physics Hajwala stay defined above, off the list (and so off I and the
+-- buttons); put an id back here to bring one back.
+ArcadeFeels.order = { "main", "wide", "snappy", "classic", "control", "quick" }
 
 -- The phone's switch: a DRIFT tab on the top row while driving on a phone
 -- (TopBar), cycling the feels as I does in Studio, but in any server, so

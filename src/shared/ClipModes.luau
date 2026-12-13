@@ -529,10 +529,11 @@ ClipModes.order = {
 	"kitGlide",
 	"kitSpin",
 	"kitHajwala",
-	"hajwalaGame",
-	"cutUp",
-	"streetRacer",
-	"cityGrip",
+	-- The owner, 2026-12-14, narrowing the buttons down: "remove the
+	-- following buttons: ... city drift, street racer, city grip, cut up,
+	-- hajwala game". hajwalaGame, cutUp, streetRacer and cityGrip stay
+	-- defined above, off the list; put an id back here to bring one back.
+	-- (No mode is called City Drift.)
 }
 
 -- The button (the top row's CLIPS tab while driving, and N): false takes it

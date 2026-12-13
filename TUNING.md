@@ -3127,6 +3127,14 @@ then clears it, sets `ArcadeFeel` wide and lights that. Knobs: `size`, `gap`,
 `perRow`, `top`, `restAlpha` (higher = fainter unlit buttons). Not checked: a
 real phone, a desktop window, and no mode was driven.
 
+Then, owner: "remove the following buttons: all 3 \"physics\" modes , city
+drift, street racer, city grip, cut up, hajwala game". Off both lists, still
+defined: Physics Raw, Physics Grip, Physics Hajwala (`ArcadeFeels.order`) and
+Hajwala Game, Cut-Up, Street Racer, City Grip (`ClipModes.order`). No mode is
+called City Drift. Left: six feels (Main, Wide, Snappy, Old Tyres, Hajwala
+Control, Hajwala Quick) and seven recordings' modes (Kit Tap, Kit Tap Whip,
+Kit Tap Calm, Kit Hold, Kit Glide, Kit Spin, Kit Hajwala).
+
 Checked in the emulator by taps: the row reads 1.6 SWING, MY CAR; the built
 car's tyres read 0.32 and its tune 69; TUNE opens on REAR GRIP 0.32, FRONT
 WEIGHT 69%, ARROW BITE +2. Not driven, no replay run on it.
