@@ -22,9 +22,8 @@ end
 
 return function(t: any)
 	t.ok(#KitTune.order > 0, "there is at least one kit car")
-	t.eq(#KitTune.order, 25, "the switch holds the settled car and every car that had been parked")
+	t.eq(#KitTune.order, 1, "the switch holds the one car the owner settled on")
 	t.ok(KitTune.pick.main == KitTune.order[1] and KitTune.pick.mainLabel == "KIT" and KitTune.modes[KitTune.pick.main] ~= nil, "the settled car has the red KIT button of its own")
-	t.eq(#KitTune.parked, 0, "nothing is parked")
 	do
 		local loose, drawn = KitTune.modes.loose16, KitTune.modes.loose16Drawn
 		t.ok(drawn.drawnWheels == true and drawn.kitScale == nil and drawn.trueSizeLook == nil and drawn.tune == loose.tune and drawn.tires == loose.tires and drawn.counterSteer == loose.counterSteer, "drawn wheels is 1.6 Loose with only its wheels' look changed")
@@ -56,7 +55,7 @@ return function(t: any)
 	t.ok(KitTune.pad.steerFrom > 0 and KitTune.pad.steerFrom < 1, "a part-pressed steer still turns the kit car")
 	t.eq(KitTune.order[1], "loose16Swing", "and it is 1.6 Swing")
 	t.ok(KitTune.modes.loose16Before.tires.RMaxFriction > KitTune.modes.loose16.tires.RMaxFriction and KitTune.modes.loose16Before.tune.PBrakeForce < KitTune.modes.loose16.tune.PBrakeForce and KitTune.modes.loose16Before.counterSteer ~= nil, "the before car differs from 1.6 Loose only in what that round changed")
-	t.ok(table.find(KitTune.order, "control16") ~= nil and table.find(KitTune.order, "loose16Before") ~= nil, "1.6 Control and 1.6 Before are back on the switch")
+	t.ok(table.find(KitTune.parked, "control16") ~= nil and table.find(KitTune.parked, "loose16Before") ~= nil, "1.6 Control and 1.6 Before are kept, off the switch")
 	do
 		local control, loose = KitTune.modes.control16, KitTune.modes.loose16
 		local cs = control.counterSteer

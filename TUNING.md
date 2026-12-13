@@ -3086,6 +3086,11 @@ tap on 1.6 LOOSE builds that car and lights it, KIT stays red without its
 edge. Not checked: a real phone, the three tabs by tapping them, any of the
 24 cars other than 1.6 Loose, and none was driven.
 
+Minutes later, owner: "no remove all the a chasis buttons for now - only show
+the one we decided on". The 24 are parked again (`KitTune.parked`); the row
+is the one line: KIT in red, MY CAR, and TUNE in the kit car. The DRIFT, FWD
+and CLIPS tabs stay on.
+
 Checked in the emulator by taps: the row reads 1.6 SWING, MY CAR; the built
 car's tyres read 0.32 and its tune 69; TUNE opens on REAR GRIP 0.32, FRONT
 WEIGHT 69%, ARROW BITE +2. Not driven, no replay run on it.

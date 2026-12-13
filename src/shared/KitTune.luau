@@ -758,7 +758,9 @@ KitTune.modes = {
 -- our current kit"), wants "this and the other modes we were shuffling
 -- though" on the row again to narrow down from: nothing is parked now, the
 -- whole list is on the switch (KitTune.order).
-KitTune.parked = {} :: { string }
+-- Minutes later: "remove all the a chasis buttons for now - only show the
+-- one we decided on". Parked again, every one.
+KitTune.parked = { "loose16Rear", "loose16Front", "loose16", "loose16Drawn", "loose16Quick", "loose16Small", "loose16Big", "loose16Arrow", "loose16Both", "loose16Before", "control16", "ac16", "step16", "step17", "loose17", "stock17", "stock16", "ac17", "classic", "match", "sedanMatch", "pack", "sedan", "tune" }
 -- 1.7 Loose: 1.7 Step with the first two turning numbers, kept beside it
 -- so the owner can drive both. The owner, 2026-12-13, of the other game
 -- against ours: "there back seems loose and fluid and flexible". Their clip
@@ -1150,6 +1152,9 @@ KitTune.hudHides = { "Gauges", "Gauge", "AC6T_Stock_Gauges", "NFSHeat_Gauge" }
 -- first, on its own red KIT button (KitTune.pick.main), then every other
 -- kit car that had been parked, for the owner to narrow down. To take one
 -- off, move its id to KitTune.parked.
-KitTune.order = { "loose16Swing", "loose16Rear", "loose16Front", "loose16", "loose16Drawn", "loose16Quick", "loose16Small", "loose16Big", "loose16Arrow", "loose16Both", "loose16Before", "control16", "ac16", "step16", "step17", "loose17", "stock17", "stock16", "ac17", "classic", "match", "sedanMatch", "pack", "sedan", "tune" }
+-- Then, the same evening: "no remove all the a chasis buttons for now -
+-- only show the one we decided on". The other 24 are parked again; the
+-- row is KIT, MY CAR and TUNE.
+KitTune.order = { "loose16Swing" }
 
 return KitTune
