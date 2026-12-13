@@ -703,7 +703,7 @@ KitTune.modes = {
 -- now". The switch keeps the four cars being worked on (the two Step cars
 -- and the two Loose ones built from them); every other car stays set up
 -- here, off the switch. To bring one back, move its id to `order`.
-KitTune.parked = { "loose16Both", "loose16Before", "control16", "ac16", "step16", "step17", "loose17", "stock17", "stock16", "ac17", "classic", "match", "sedanMatch", "pack", "sedan", "tune" }
+KitTune.parked = { "loose16Arrow", "loose16Both", "loose16Before", "control16", "ac16", "step16", "step17", "loose17", "stock17", "stock16", "ac17", "classic", "match", "sedanMatch", "pack", "sedan", "tune" }
 -- 1.7 Loose: 1.7 Step with the first two turning numbers, kept beside it
 -- so the owner can drive both. The owner, 2026-12-13, of the other game
 -- against ours: "there back seems loose and fluid and flexible". Their clip
@@ -870,6 +870,20 @@ do
 	firmer.RMaxFriction = 0.38
 	rear.tires = firmer
 	KitTune.modes.loose16Rear = rear
+	-- 4 (owner 2026-12-13, after driving them: Swing + Rear "is not bad
+	-- actually", Swing + Arrow "is horrible ... it feels like the weight is
+	-- in the middle of the car when it should feel like the weight/pin down
+	-- is at the front ... too wild and spinny"): Swing + Rear with the
+	-- weight moved forward, 65% on the front wheels (the kit: 52). The
+	-- block is moved, not changed. Higher = the nose is pinned and the tail
+	-- swings round it; a first value, not a fitted one.
+	local front = table.clone(rear)
+	front.name = "1.6 Swing + Front"
+	front.blurb = "Swing + Rear with the weight over the front wheels"
+	local forward = table.clone(loose.tune :: any)
+	forward.WeightDist = 65
+	front.tune = forward
+	KitTune.modes.loose16Front = front
 	local both = table.clone(arrow)
 	both.name = "1.6 Swing + Both"
 	both.blurb = "Quick Swing with the arrow's reach and the rear grip"
@@ -1037,6 +1051,6 @@ KitTune.hudHides = { "Gauges", "Gauge", "AC6T_Stock_Gauges", "NFSHeat_Gauge" }
 -- close. lets narrow it down to just that"): 1.6 Loose alone.
 -- 2026-12-13, the two size fits beside it for the owner to compare.
 -- Then 1.6 Drawn Wheels, first on the row after it: the one being tried.
-KitTune.order = { "loose16", "loose16Drawn", "loose16Quick", "loose16Arrow", "loose16Rear", "loose16Small", "loose16Big" }
+KitTune.order = { "loose16", "loose16Drawn", "loose16Quick", "loose16Rear", "loose16Front", "loose16Small", "loose16Big" }
 
 return KitTune

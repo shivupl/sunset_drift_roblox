@@ -35,6 +35,7 @@ return function(t: any)
 		t.ok(m.loose16Rear.tires.RMaxFriction > m.loose16.tires.RMaxFriction and m.loose16Rear.counterSteer == m.loose16.counterSteer and m.loose16Rear.swingShare == m.loose16Quick.swingShare, "the rear step changes only the rear grip")
 		t.ok(m.loose16Both.tires == m.loose16Rear.tires and m.loose16Both.counterSteer == m.loose16Arrow.counterSteer, "both is the two steps together")
 		t.ok(m.loose16.counterSteer.againstDeg == nil and m.loose16Quick.counterSteer == m.loose16.counterSteer, "1.6 Loose and Quick Swing steer as they did")
+		t.ok(m.loose16Front.tune.WeightDist > 52 and m.loose16Front.tires == m.loose16Rear.tires and m.loose16Front.swingShare == m.loose16Rear.swingShare and m.loose16.tune.WeightDist == nil, "the front step is Swing + Rear with only its weight moved forward")
 		local loose, small, big = KitTune.modes.loose16, KitTune.modes.loose16Small, KitTune.modes.loose16Big
 		t.ok(small.trueSizeLook == true and small.kitScale == nil and small.tune == loose.tune and small.tires == loose.tires and small.counterSteer == loose.counterSteer, "the small body is 1.6 Loose with only its look changed")
 		t.ok(big.kitScale == 1.2 and big.trueSizeLook ~= true and big.tune == loose.tune and big.tires == loose.tires, "the big kit is 1.6 Loose grown by our cars' scale")

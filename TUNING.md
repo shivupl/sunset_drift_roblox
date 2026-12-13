@@ -2956,3 +2956,25 @@ recording's 9.47 to 19 s presses from 83 km/h, gas held), one run each:
 - **Both** is worse than either and is parked (`loose16Both`).
 
 Not chased further. Still open: what stops the recording's car near 70.
+
+### 1.6 Swing + Front: the weight over the front wheels (2026-12-13)
+
+Owner, after driving them: Swing + Rear "is not bad actually"; Swing + Arrow
+"is horrible ... it feels like the weight is in the middle of the car when it
+should feel like the weight/pin down is at the front ... too wild and spinny"
+(Arrow is parked). `KitTune.modes.loose16Front` is Swing + Rear with the tune's
+`WeightDist` 65 (the kit: 52): the weight block moved forward, nothing else.
+Higher = more on the front wheels. A first value.
+
+The same replay (the 15-53 recording's 9.47 to 19 s presses from 83 km/h):
+
+| | Recording | Swing + Rear | Swing + Front |
+|---|---|---|---|
+| After the first press | 65 to 70 | 22 | 16 |
+| The three big swings | 65 to 90 each | 120, 117, 63 | 118, 94, 78 |
+| Lowest speed | 81 (gains) | 46 | 58 |
+| Pull from rest, 2 s / 5 s | 28 / 69 km/h (its launch, 14 km/h a second) | 28 / 69 | 32 / 79 |
+
+The later swings are shallower and it keeps more speed, but the first big one
+is as deep, and the launch is now quicker than the recording's (more weight on
+the driven wheels). One run, not driven by hand.
