@@ -611,13 +611,88 @@ drawPick = function(show: boolean)
 	gui.Name = "KitPick"
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = KitTune.touch.displayOrder
+	local cell = UDim2.fromOffset(P.size.X * unit, P.size.Y * unit)
+	local function button(parent: Instance, name: string, order: number, text: string, fill: Color3, alpha: number, ink: Color3): TextButton
+		local b = Instance.new("TextButton")
+		b.Name = name
+		b.LayoutOrder = order
+		b.AutoButtonColor = false
+		b.BorderSizePixel = 0
+		b.Size = cell
+		b.BackgroundColor3 = fill
+		b.BackgroundTransparency = alpha
+		b.TextColor3 = ink
+		b.FontFace = Font.new((UITheme.type :: any).display.family, (UITheme.type :: any).display.weight)
+		b.TextSize = math.floor(P.text * unit)
+		b.Text = text
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0, UITheme.radius.sm)
+		c.Parent = b
+		b.Parent = parent
+		return b
+	end
+	local function car(parent: Instance, id: string, order: number): TextButton
+		local on = (id == "" and current == nil) or id == current
+		local b = button(
+			parent,
+			if id == "" then "Own" else id,
+			order,
+			if id == "" then P.own else string.upper(KitTune.modes[id].name),
+			if on then UITheme.color.sodium else UITheme.color.asphalt900,
+			if on then 0 else KitTune.touch.darkAlpha,
+			if on then UITheme.color.asphalt900 else UITheme.color.paint
+		)
+		b.Activated:Connect(function()
+			KitCar.pick(id)
+			drawPick(true)
+		end)
+		return b
+	end
+	local here = orderHere()
+	-- The line of its own: the settled car in red (KitTune.pick.main), your
+	-- own car, and TUNE while in a kit car.
+	local main = Instance.new("Frame")
+	main.Name = "Main"
+	main.BackgroundTransparency = 1
+	main.AnchorPoint = Vector2.new(0.5, 0)
+	main.Position = UDim2.new(0.5, 0, 0, P.top * unit)
+	main.Size = UDim2.fromOffset(0, P.size.Y * unit)
+	main.AutomaticSize = Enum.AutomaticSize.X
+	main.Parent = gui
+	local line = Instance.new("UIListLayout")
+	line.FillDirection = Enum.FillDirection.Horizontal
+	line.SortOrder = Enum.SortOrder.LayoutOrder
+	line.Padding = UDim.new(0, P.gap * unit)
+	line.Parent = main
+	local mainHere = table.find(here, P.main) ~= nil
+	if mainHere then
+		local b = car(main, P.main, 1)
+		b.Text = P.mainLabel
+		b.BackgroundColor3 = UITheme.color.beacon
+		b.BackgroundTransparency = 0
+		b.TextColor3 = UITheme.color.paint
+		if current == P.main then
+			local edge = Instance.new("UIStroke")
+			edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			edge.Color = UITheme.color.paint
+			edge.Thickness = math.max(1, math.floor(P.mainEdge * unit))
+			edge.Parent = b
+		end
+	end
+	car(main, "", 2)
+	if current then
+		-- The TUNE panel's button, while in a kit car.
+		local b = button(main, "Tune", 3, KitTune.sliders.button, UITheme.color.asphalt900, KitTune.touch.darkAlpha, UITheme.color.sodium)
+		b.Activated:Connect(toggleSliders)
+	end
+	-- Under it, every other kit car on the switch.
 	local row = Instance.new("Frame")
 	row.Name = "Row"
 	row.BackgroundTransparency = 1
 	row.AnchorPoint = Vector2.new(0.5, 0)
-	row.Position = UDim2.new(0.5, 0, 0, P.top * unit)
-	-- So many across, then a second row (nine buttons do not fit a phone
-	-- side by side).
+	row.Position = UDim2.new(0.5, 0, 0, (P.top + P.size.Y + P.gap) * unit)
+	-- So many across, then another row (they do not fit a phone side by
+	-- side).
 	row.Size = UDim2.fromOffset((P.perRow * P.size.X + (P.perRow - 1) * P.gap) * unit, 0)
 	row.AutomaticSize = Enum.AutomaticSize.Y
 	row.Parent = gui
@@ -625,54 +700,14 @@ drawPick = function(show: boolean)
 	list.FillDirection = Enum.FillDirection.Horizontal
 	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	list.SortOrder = Enum.SortOrder.LayoutOrder
-	list.CellSize = UDim2.fromOffset(P.size.X * unit, P.size.Y * unit)
+	list.CellSize = cell
 	list.CellPadding = UDim2.fromOffset(P.gap * unit, P.gap * unit)
 	list.FillDirectionMaxCells = P.perRow
 	list.Parent = row
-	local ids: { string } = table.clone(orderHere())
-	table.insert(ids, "")
-	for i, id in ids do
-		local on = (id == "" and current == nil) or id == current
-		local b = Instance.new("TextButton")
-		b.Name = if id == "" then "Own" else id
-		b.LayoutOrder = i
-		b.AutoButtonColor = false
-		b.BorderSizePixel = 0
-		b.Size = UDim2.fromOffset(P.size.X * unit, P.size.Y * unit)
-		b.BackgroundColor3 = if on then UITheme.color.sodium else UITheme.color.asphalt900
-		b.BackgroundTransparency = if on then 0 else KitTune.touch.darkAlpha
-		b.TextColor3 = if on then UITheme.color.asphalt900 else UITheme.color.paint
-		b.FontFace = Font.new((UITheme.type :: any).display.family, (UITheme.type :: any).display.weight)
-		b.TextSize = math.floor(P.text * unit)
-		b.Text = if id == "" then P.own else string.upper(KitTune.modes[id].name)
-		local c = Instance.new("UICorner")
-		c.CornerRadius = UDim.new(0, UITheme.radius.sm)
-		c.Parent = b
-		b.Activated:Connect(function()
-			KitCar.pick(id)
-			drawPick(true)
-		end)
-		b.Parent = row
-	end
-	if current then
-		-- The TUNE panel's button, last on the row while in a kit car.
-		local b = Instance.new("TextButton")
-		b.Name = "Tune"
-		b.LayoutOrder = #ids + 1
-		b.AutoButtonColor = false
-		b.BorderSizePixel = 0
-		b.Size = UDim2.fromOffset(P.size.X * unit, P.size.Y * unit)
-		b.BackgroundColor3 = UITheme.color.asphalt900
-		b.BackgroundTransparency = KitTune.touch.darkAlpha
-		b.TextColor3 = UITheme.color.sodium
-		b.FontFace = Font.new((UITheme.type :: any).display.family, (UITheme.type :: any).display.weight)
-		b.TextSize = math.floor(P.text * unit)
-		b.Text = KitTune.sliders.button
-		local c = Instance.new("UICorner")
-		c.CornerRadius = UDim.new(0, UITheme.radius.sm)
-		c.Parent = b
-		b.Activated:Connect(toggleSliders)
-		b.Parent = row
+	for i, id in here do
+		if not (mainHere and id == P.main) then
+			car(row, id, i)
+		end
 	end
 	gui.Parent = playerGui
 	pickGui = gui

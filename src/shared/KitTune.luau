@@ -146,8 +146,16 @@ KitTune.pick = {
 	top = 44,
 	size = Vector2.new(92, 34),
 	gap = 6,
-	-- Buttons across before a second row starts.
-	perRow = 5,
+	-- Buttons across before a second row starts (5 until the whole list
+	-- came back, 2026-12-13: 24 cars are four rows of six on a phone).
+	perRow = 6,
+	-- The settled car, on a button of its own on the line above the rest
+	-- with MY CAR and TUNE (the owner: "have kit as a sepperate red
+	-- button"): its word and its red (UITheme's beacon), always filled;
+	-- a pale edge of this many units while you are in it.
+	main = "loose16Swing",
+	mainLabel = "KIT",
+	mainEdge = 2,
 	text = 13,
 	own = "MY CAR",
 	-- On a tall desktop window the row stops growing here.
@@ -746,7 +754,11 @@ KitTune.modes = {
 -- now". The switch keeps the four cars being worked on (the two Step cars
 -- and the two Loose ones built from them); every other car stays set up
 -- here, off the switch. To bring one back, move its id to `order`.
-KitTune.parked = { "loose16Rear", "loose16Front", "loose16", "loose16Drawn", "loose16Quick", "loose16Small", "loose16Big", "loose16Arrow", "loose16Both", "loose16Before", "control16", "ac16", "step16", "step17", "loose17", "stock17", "stock16", "ac17", "classic", "match", "sedanMatch", "pack", "sedan", "tune" }
+-- 2026-12-13, late: the owner, with 1.6 Swing settled ("ive finalized on
+-- our current kit"), wants "this and the other modes we were shuffling
+-- though" on the row again to narrow down from: nothing is parked now, the
+-- whole list is on the switch (KitTune.order).
+KitTune.parked = {} :: { string }
 -- 1.7 Loose: 1.7 Step with the first two turning numbers, kept beside it
 -- so the owner can drive both. The owner, 2026-12-13, of the other game
 -- against ours: "there back seems loose and fluid and flexible". Their clip
@@ -1133,6 +1145,11 @@ KitTune.hudHides = { "Gauges", "Gauge", "AC6T_Stock_Gauges", "NFSHeat_Gauge" }
 -- close. lets narrow it down to just that"): 1.6 Loose alone.
 -- 2026-12-13, the two size fits beside it for the owner to compare.
 -- Then 1.6 Drawn Wheels, first on the row after it: the one being tried.
-KitTune.order = { "loose16Swing" }
+-- Late that day (the owner: "on the top make a row and have kit as a
+-- sepperate red button. then from there i will narrow down"): 1.6 Swing
+-- first, on its own red KIT button (KitTune.pick.main), then every other
+-- kit car that had been parked, for the owner to narrow down. To take one
+-- off, move its id to KitTune.parked.
+KitTune.order = { "loose16Swing", "loose16Rear", "loose16Front", "loose16", "loose16Drawn", "loose16Quick", "loose16Small", "loose16Big", "loose16Arrow", "loose16Both", "loose16Before", "control16", "ac16", "step16", "step17", "loose17", "stock17", "stock16", "ac17", "classic", "match", "sedanMatch", "pack", "sedan", "tune" }
 
 return KitTune

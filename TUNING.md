@@ -3068,6 +3068,24 @@ arrow bite : +3 . make these the defaults". Not driven or measured by me.
 | Front weight (`tune.WeightDist`) | 69 | 70 |
 | Arrow bite (`counterSteer.againstExtraDeg`) | 2 | 3 |
 
+**Every mode back on the row, the settled car on a red KIT button
+(2026-12-13, late).** Owner: "ive finalized on our current kit... so this and
+the other modes we were shuffling though"; "on the top make a row and have kit
+as a sepperate red button. then from there i will narrow down". `KitTune.order`
+holds 1.6 Swing and the 24 cars that were parked (`KitTune.parked` is empty;
+move an id there to take a car off). The row (client `KitCar.drawPick`,
+`KitTune.pick`) is now two parts: a line with KIT (1.6 Swing, `pick.main`,
+filled in UITheme's beacon red, a pale edge while you are in it), MY CAR and,
+in a kit car, TUNE; under it the other 24, six across (`pick.perRow`, 5
+before). The DRIFT, FWD and CLIPS tabs' switches are on again
+(`ArcadeFeels.phoneButton`, `PhysicsModes.button`, `ClipModes.button`).
+
+Read in the emulator (750 x 381): the buttons span x 63 to 687 and end at
+y 252, five lines. A tap on KIT builds 1.6 Swing (edge on, TUNE appears); a
+tap on 1.6 LOOSE builds that car and lights it, KIT stays red without its
+edge. Not checked: a real phone, the three tabs by tapping them, any of the
+24 cars other than 1.6 Loose, and none was driven.
+
 Checked in the emulator by taps: the row reads 1.6 SWING, MY CAR; the built
 car's tyres read 0.32 and its tune 69; TUNE opens on REAR GRIP 0.32, FRONT
 WEIGHT 69%, ARROW BITE +2. Not driven, no replay run on it.

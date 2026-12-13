@@ -538,7 +538,9 @@ ClipModes.order = {
 -- The button (the top row's CLIPS tab while driving, and N): false takes it
 -- away once a mode is picked or dropped.
 -- The owner, 2026-12-13: "remove all the irrelevant drift options for right now" (the work is on the kit cars).
-ClipModes.button = false
+-- Back on, 2026-12-13 late: the owner wants "the other modes we were
+-- shuffling though" beside the settled kit car, to narrow down from.
+ClipModes.button = true
 
 -- The mode an attribute's value names, or nil for off.
 function ClipModes.resolve(id: any): string?
