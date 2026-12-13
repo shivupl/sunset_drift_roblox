@@ -26,6 +26,7 @@ local TouchControls = require(script.Parent.TouchControls)
 local KitTouch = require(script.Parent.KitTouch)
 local KitCounterSteer = require(script.Parent.KitCounterSteer)
 local KitCamera = require(script.Parent.KitCamera)
+local KitCockpit = require(script.Parent.KitCockpit)
 local KitHud = require(script.Parent.KitHud)
 local KitPad = require(script.Parent.KitPad)
 local UITheme = require(Shared:WaitForChild("UITheme"))
@@ -114,6 +115,8 @@ local function dress(car: Model)
 		c.Parent = shell
 	end
 	shell.Parent = into
+	-- The driver's seat of the car it wears, for first person.
+	KitCockpit.fit(car, shell, seat, ours, testFrame * oursFrame:Inverse())
 	for wheel in dressed do
 		wheel.Transparency = 1
 	end

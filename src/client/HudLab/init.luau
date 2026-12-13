@@ -555,6 +555,11 @@ function HudLab.start()
 	player:GetAttributeChangedSignal(CameraViews.ATTRIBUTE):Connect(function()
 		toast(`VIEW: {CameraViews.current().name}`)
 	end)
+	player:GetAttributeChangedSignal(CameraViews.KIT_ATTRIBUTE):Connect(function()
+		if CameraViews.kitCar() then
+			toast(`VIEW: {if CameraViews.kitFirstPerson() then "DRIVER" else "CHASE"}`)
+		end
+	end)
 	ClearUi.changed(function()
 		HudLab.setCovered(covered)
 	end)

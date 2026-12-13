@@ -14,8 +14,29 @@
 -- closer (KitTune.camera has the reading). The owner, 2026-12-13: "make it
 -- so my camera works the same way theirs does".
 
+--
+-- Since 2026-12-13 (the owner: "the camera make it pinchable and movable",
+-- and a first person "that works just as good as our last one did") it also
+-- swings round the car by a drag, as our own cars' camera does (FreeLook,
+-- with its hold and ease home; CarConfig.camera.freeLook), and has our
+-- DRIVER view: V or the top row's VIEW steps between the two
+-- (CameraViews.kitFirstPerson). First person is our own cars' to the number
+-- (CarConfig.camera.firstPerson): the eye fixed to the cabin at the worn
+-- car's CarCockpits spot (KitCockpit), the head turning into the slide and
+-- by the drag, the speed shake, the view widening with speed, the glass
+-- cleared, the character hidden, the arms on a wheel that turns.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
+local FreeLook = require(script.Parent.FreeLook)
+local CameraViews = require(script.Parent.CameraViews)
+local KitCockpit = require(script.Parent.KitCockpit)
+local CockpitArms = require(script.Parent.CockpitArms)
+local SteeringWheels = require(script.Parent.SteeringWheels)
+local SpeedFeel = require(script.Parent.SpeedFeel)
 
 local KitCamera = {}
 
@@ -32,6 +53,9 @@ export type Config = {
 	-- owner, 2026-12-13: "pinchable yet also looks forwards all the time".
 	zoomMin: number,
 	zoomMax: number,
+	-- The front tyres' angle that reads as the steering wheel's full turn
+	-- in first person (the car's lock).
+	wheelLockDeg: number,
 }
 
 local KMH_PER_STUD_S = 0.9144
@@ -46,6 +70,27 @@ end
 
 -- Kept from car to car, so a switch does not undo the driver's pinch.
 local zoom = 1
+
+-- Hides (or shows) the local character on this client only, as CameraRig
+-- does for our cars' first person.
+local function hideCharacter(hide: boolean)
+	local character = Players.LocalPlayer.Character
+	if character then
+		for _, d in character:GetDescendants() do
+			if d:IsA("BasePart") or d:IsA("Decal") then
+				d.LocalTransparencyModifier = if hide then 1 else 0
+			end
+		end
+	end
+end
+
+local function clearGlass(shell: Instance, amount: number)
+	for _, part in shell:GetChildren() do
+		if part:IsA("BasePart") and string.sub(part.Name, 1, 5) == "Glass" then
+			part.LocalTransparencyModifier = amount
+		end
+	end
+end
 
 function KitCamera.run(car: Instance, hum: Humanoid, cfg: Config)
 	local seat = car:FindFirstChild("DriveSeat")
@@ -98,18 +143,46 @@ function KitCamera.run(car: Instance, hum: Humanoid, cfg: Config)
 			free[touch] = nil
 			span = fingers()
 		end),
+		-- V, as in our own cars (whose keys are not bound in a kit car).
+		UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+			if not processed and input.KeyCode == Enum.KeyCode.V then
+				CameraViews.cycle()
+			end
+		end),
 		UserInputService.InputChanged:Connect(function(input: InputObject, processed: boolean)
 			if not processed and input.UserInputType == Enum.UserInputType.MouseWheel then
 				setZoom(zoom * (1 - 0.1 * input.Position.Z))
 			end
 		end),
 	}
+	-- The worn car's cabin, once the dress has fitted it (it may come a
+	-- moment after the seat is taken).
+	local cockpit: KitCockpit.Fitted? = nil
+	local inside = false -- first person was drawn last frame
+	local slideLook = 0
+	local shakeTime = 0
+	local function outside()
+		if inside then
+			inside = false
+			hideCharacter(false)
+			if cockpit then
+				clearGlass(cockpit.shell, 0)
+			end
+			CockpitArms.hide()
+		end
+	end
 	local conn: RBXScriptConnection
 	conn = RunService.RenderStepped:Connect(function(dt: number)
 		if not car.Parent or hum.SeatPart ~= seat then
 			conn:Disconnect()
 			for _, c in inputs do
 				c:Disconnect()
+			end
+			outside()
+			CameraViews.kitDriver = false
+			-- Our own car's CameraRig has started FreeLook again by now.
+			if hum.SeatPart == nil then
+				FreeLook.stop()
 			end
 			-- On foot again: Roblox's camera. Seated in our own car: its
 			-- CameraRig has the camera already.
@@ -128,10 +201,78 @@ function KitCamera.run(car: Instance, hum: Humanoid, cfg: Config)
 		end
 		local mixed = dir:Lerp(target, 1 - math.exp(-cfg.followRate * dt))
 		dir = flat(mixed) or target
-		local at = seat.Position - dir * (cfg.backStuds * zoom) + Vector3.yAxis * (cfg.upStuds * zoom)
-		local look = dir * math.cos(pitch) - Vector3.yAxis * math.sin(pitch)
-		cam.CFrame = CFrame.lookAt(at, at + look)
+		-- The drag to look: leaving our own car stops FreeLook after this
+		-- camera may have begun, so it is started whenever it is found off.
+		if not FreeLook.running() then
+			FreeLook.start()
+		end
+		-- Two fingers are a pinch: the first of them must not swing the view.
+		FreeLook.setPaused(span ~= nil)
+		local lookYaw, lookPitch = FreeLook.step(dt)
 		cam.Focus = CFrame.new(seat.Position)
+
+		cockpit = cockpit or KitCockpit.of(car)
+		CameraViews.kitDriver = cockpit ~= nil
+		local c = cockpit
+		if c then
+			local wheelDeg = KitCockpit.steer(c, cfg.wheelLockDeg, SteeringWheels.current().deg)
+			if CameraViews.kitFirstPerson() then
+				-- CameraRig's first person, on the kit seat.
+				local camCfg = ConfigLoader.current().camera
+				local fp = camCfg.firstPerson
+				local mount = seat.CFrame * c.mountInSeat
+				local cabin = (seat.CFrame * c.cabinInSeat).Rotation
+				local e = c.cockpit.eyeM
+				local eyePos = mount * Vector3.new(e[1] * c.f, e[2] * c.f, e[3] * c.f)
+				local localVel = cabin:VectorToObjectSpace(velocity)
+				local kmhNow = velocity.Magnitude * KMH_PER_STUD_S
+				local wantLook = 0
+				if kmhNow / 3.6 > camCfg.minSpeedForSwingMps and localVel.Z < 0 then
+					local slideDeg = math.deg(math.atan2(localVel.X, -localVel.Z))
+					wantLook = math.clamp(slideDeg * fp.lookIntoSlide, -fp.lookIntoSlideMaxDeg, fp.lookIntoSlideMaxDeg)
+				end
+				slideLook += (wantLook - slideLook) * (1 - math.exp(-fp.lookIntoSlideRate * dt))
+				local headYaw = math.clamp(slideLook + lookYaw, -fp.maxLookYawDeg, fp.maxLookYawDeg)
+				local headPitch = math.clamp(-lookPitch, -fp.maxLookPitchDeg, fp.maxLookPitchDeg)
+				local eyeBase = CFrame.new(eyePos) * cabin
+				local camCf = eyeBase * CFrame.Angles(0, -math.rad(headYaw), 0) * CFrame.Angles(math.rad(headPitch), 0, 0)
+				local kmh = SpeedFeel.kmh(kmhNow)
+				local sh = camCfg.shake
+				local amp = sh.maxDeg * fp.shakeScale * SpeedFeel.ramp(kmh, sh.fromKmh, sh.fullKmh)
+				if amp > 0 then
+					shakeTime += dt
+					local t = shakeTime * sh.hz
+					camCf *= CFrame.Angles(math.rad(amp * math.noise(t, 0.31)), math.rad(amp * math.noise(t, 7.7)), 0)
+				end
+				cam.CFrame = camCf
+				local vp = cam.ViewportSize
+				local aspect = if vp.Y > 0 then vp.X / vp.Y else 16 / 9
+				local across = math.deg(2 * math.atan(math.tan(math.rad(camCfg.maxHorizontalFov) / 2) / aspect))
+				cam.FieldOfView = math.min(fp.baseFov + fp.fovPerKmh * kmh, fp.maxFov, across)
+				CockpitArms.update(c.carId, eyeBase, mount, c.f, wheelDeg)
+				-- Every frame: a re-dressed character and Roblox's camera
+				-- scripts can set it back.
+				hideCharacter(true)
+				clearGlass(c.shell, fp.glassClear)
+				inside = true
+				return
+			end
+		end
+		outside()
+		slideLook = 0
+		cam.FieldOfView = cfg.fov
+		-- The chase camera, swung round the car by the drag: yaw about the
+		-- car, pitch raising it on the same radius, still looking back down
+		-- its own line at the car.
+		local back, up = cfg.backStuds * zoom, cfg.upStuds * zoom
+		local radius = math.sqrt(back * back + up * up)
+		local rest = math.atan2(up, back)
+		local elev = math.clamp(rest + math.rad(lookPitch), math.rad(5), math.rad(80))
+		local away = CFrame.Angles(0, -math.rad(lookYaw), 0) * -dir
+		local at = seat.Position + away * (radius * math.cos(elev)) + Vector3.yAxis * (radius * math.sin(elev))
+		local down = pitch + (elev - rest)
+		local look = -away * math.cos(down) - Vector3.yAxis * math.sin(down)
+		cam.CFrame = CFrame.lookAt(at, at + look)
 	end)
 end
 

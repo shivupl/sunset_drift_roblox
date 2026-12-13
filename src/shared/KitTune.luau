@@ -845,7 +845,13 @@ KitTune.camera = {
 	-- twice it. Our guess at a comfortable range; nothing read off a clip.
 	zoomMin = 0.45,
 	zoomMax = 1.8,
-} :: { backStuds: number, upStuds: number, pitchDeg: number, fov: number, followRate: number, minKmh: number, zoomMin: number, zoomMax: number }?
+	-- First person (the owner, 2026-12-13): the steering wheel shows its
+	-- full turn (SETTINGS' WHEEL TURN) at this many degrees of front tyre,
+	-- 1.6 Loose's lock. Everything else of first person is our own cars'
+	-- (CarConfig.camera.firstPerson), and the drag to look is theirs too
+	-- (CarConfig.camera.freeLook).
+	wheelLockDeg = 31,
+} :: { backStuds: number, upStuds: number, pitchDeg: number, fov: number, followRate: number, minKmh: number, zoomMin: number, zoomMax: number, wheelLockDeg: number }?
 
 -- The game's own HUD and engine sound on the kit cars (client `KitHud`),
 -- fed by a pretend gearbox (Shared.KitGearbox, which says why); nil gives

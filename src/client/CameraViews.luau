@@ -49,6 +49,26 @@ function CameraViews.carId(): string?
 	return if type(id) == "string" then id else nil
 end
 
+-- The kit car the local player sits in, if any (server KitCar marks it).
+function CameraViews.kitCar(): Instance?
+	local character = Players.LocalPlayer.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local seat = humanoid and humanoid.SeatPart
+	local car = seat and seat.Parent
+	return if car and car:GetAttribute("KitMode") ~= nil then car else nil
+end
+
+-- In a kit car there are two views, its own chase camera and DRIVER
+-- (KitCamera), kept apart from the views above on the attribute KitView so
+-- stepping them there leaves the view picked for our own cars alone.
+-- `kitDriver` is set by KitCamera: whether this kit car has a cabin.
+CameraViews.KIT_ATTRIBUTE = "KitView"
+CameraViews.kitDriver = false
+
+function CameraViews.kitFirstPerson(): boolean
+	return CameraViews.kitDriver and Players.LocalPlayer:GetAttribute(CameraViews.KIT_ATTRIBUTE) == "driver"
+end
+
 -- Whether a view can be used in the car the player sits in now.
 function CameraViews.usable(v: View): boolean
 	return not v.firstPerson or CarCockpits.of(CameraViews.carId()) ~= nil
@@ -86,6 +106,12 @@ end
 
 -- The next view this car can use, from V or the CAM button.
 function CameraViews.cycle()
+	if CameraViews.kitCar() then
+		if CameraViews.kitDriver then
+			Players.LocalPlayer:SetAttribute(CameraViews.KIT_ATTRIBUTE, if CameraViews.kitFirstPerson() then "chase" else "driver")
+		end
+		return
+	end
 	local views = CameraViews.list()
 	local i = table.find(views, CameraViews.current()) or 0
 	for step = 1, #views do

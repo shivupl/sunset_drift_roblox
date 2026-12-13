@@ -2732,3 +2732,25 @@ Kit sounds not silenced: 0. Kit panels still drawn: 0. KitTouch's gui: not built
 Not checked: the steer pad and the HAND button were not pressed (only the pedals); nothing heard; nothing on a real phone. Other players still hear the kit's sounds.
 
 After the owner's phone capture showed the kit's own round arrow and pedal buttons under ours ("why are these below..."): the kit's panels are now held hidden (a `Visible` listener on each) instead of swept twice a second. The kit's `Mobile` frame (Tap, ModeSwitch, Jump, Tilt) only shows on a real touch device, so the desktop check above could not see it. Checked in Play by switching `Mobile` on 30 times: hidden again by the next frame every time. Still not seen on a real phone.
+
+### The kit camera moves by a drag, and has first person (2026-12-13)
+
+The owner: "the camera make it pinchable and movable", and "see if you can add a first person view for this that works just as good as our last one did for my own drive modes".
+
+- **Drag to look (chase):** a thumb dragged off the controls (or the right mouse button) swings the camera round the car and up or down on the same radius; let go and it holds, then eases back behind the direction of travel. It is our own cars' `FreeLook`, so its numbers are `CarConfig.camera.freeLook` (touch: holds `touchHoldSeconds` 0.5, home in `touchReturnSeconds` 0.9; pitch -10 to +40 degrees). To make a look stay where it is put for longer, raise `touchHoldSeconds` (it changes our own cars too).
+- **Pinch:** as before (`KitTune.camera.zoomMin` / `zoomMax`). While two fingers are down the drag is held still, so a pinch does not swing the view.
+- **First person (DRIVER):** V, or the top row's CAMERA, steps the kit car between its chase camera and DRIVER (the LocalPlayer attribute `KitView`, apart from `CamView`, so the view picked for our own cars is left alone). It is our own cars' first person to the number (`CarConfig.camera.firstPerson`): the eye at the worn car's `CarCockpits` spot, fixed to the cabin, the head turning into the slide and by the drag, the speed shake, the view widening with speed, the glass cleared, the character hidden, the arms on a steering wheel that turns with the front tyres. Client `KitCockpit` carries the worn car's cabin over to the kit seat when the kit car is dressed. `KitTune.camera.wheelLockDeg` (31, 1.6 Loose's lock) is the tyre angle that shows the wheel's full turn.
+- **Only cars with a cabin** (`CarCockpits`) have it, as with our own cars: in a kit car wearing a car with none, V does nothing.
+
+Measured in Play, 2026-12-13, phone layout in the emulator (a click lands as a touch):
+
+| Check | Result |
+|---|---|
+| Chase, drag 120 px right and 40 px down | camera 29 degrees round the car and 10 degrees higher, same 22.5 studs away; held, then home 1.4 s after letting go |
+| V | chase (22.5 studs from the seat, looking 29 degrees down) to DRIVER (eye 4.1 studs from the kit seat, looking level along the car), toast "VIEW: DRIVER"; V again goes back, "VIEW: CHASE"; `CamView` untouched |
+| DRIVER, the same drag | head 29 degrees right and 10 down, held, then home |
+| Character and arms | character hidden in DRIVER, shown again in chase; arms drawn |
+| Front tyres, right arrow held | +31.2 degrees (left -34.3): right is positive, as the wheel's turn expects |
+| Errors | 0 |
+
+Not checked: the test account owns only the plain Kamri, which has no cabin, so the checks above ran with the Kamri borrowing the store Kamri's cabin numbers for the session (not committed). The eye's place in a real cabin, the steering wheel piece turning and the arms sitting on it were not seen. A two-finger pinch cannot be sent from Studio. The top row's CAMERA button was not pressed (V was).

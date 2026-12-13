@@ -40,7 +40,23 @@ local byTouch = false -- the last look was a thumb's (its hold and return apply)
 local returning = false
 local fromYaw, fromPitch, returnT, returnFor = 0, 0, 0, 1
 
+-- Held still while two fingers pinch the kit camera's zoom (KitCamera): the
+-- first of them is the looking thumb too.
+local paused = false
+
+function FreeLook.setPaused(on: boolean)
+	paused = on
+end
+
+-- Whether it is listening (CameraRig stops it when our own car is left).
+function FreeLook.running(): boolean
+	return #connections > 0
+end
+
 local function turn(dx: number, dy: number)
+	if paused then
+		return
+	end
 	local fl = ConfigLoader.current().camera.freeLook
 	returning = false
 	yaw = (yaw + dx + 180) % 360 - 180
@@ -118,6 +134,7 @@ function FreeLook.stop()
 	letGoMouse()
 	yaw, pitch = 0, 0
 	thumb = nil
+	paused = false
 	returning = false
 	released = -math.huge
 end
