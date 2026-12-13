@@ -3979,6 +3979,51 @@ from x 464, EQUIP 90 x 58 and COLLECT 116 x 58 raised, no errors. With a
 store line given, BACK's lip ended on it exactly. Not yet opened from TODAY
 on the emulator or a phone.
 
+## The drive menu (2026-12-14)
+
+The owner, with the drive narrowed to three: "i want to make this its own
+menu. have one menu button for it at the top - think of some ideas for the
+icon. then for the menu itself. make a couple unique variations that are
+aligned with the rest of our overall UI. cleanup the reamining test UI".
+
+**The button:** DRIVE, a word block on the top row while driving our own car
+or the kit car (`TopBar` spec `drive`). Its icon is not picked: the old
+RESET cell (a circling arrow) stands in. Ideas given to the owner: a
+steering wheel, a tyre with a curl of smoke, a ring like the Arabic five
+(the donut takhmees is named for), an S-shaped tyre mark, three stacked
+chevrons.
+
+**The menu:** client `DriveMenu`, choices and sizes in `Shared.DriveChoices`,
+built from `UI/Make`, `UI/Components/Button` and `Theme` in reference pixels
+(`Theme.fit`). The picked drive is the light block (inversion); TUNE is the
+one orange, on the kit car's choice, live once you are in that car (it shuts
+the menu and opens `KitSliders`; DRIVE again shuts the sliders and opens the
+menu). The two ready-made drives stand together and the tuned car apart, by
+a hairline or a gap. Three layouts on its LAYOUT button (LocalPlayer
+attribute `DriveMenuLook`), for the owner to pick; the button goes with the
+other two once one is picked:
+
+| Layout | What | On the emulated phone (750 x 323 under the top row) |
+|---|---|---|
+| `cards` | a panel in the middle over a dimmed road: three cards, the Arabic large on each, BACK | panel x 128 to 622, y 34 to 289; cards 133 x 142 and 165 x 142 |
+| `rail` | a strip under the top row, the road clear: three slanted blocks and TUNE, English only | x 80 to 670, y 5 to 50 |
+| `ladder` | a panel at the right edge: three rows, English and Arabic on each, TUNE, BACK | x 519 to 741, y 9 to 314; rows 204 x 44 |
+
+Every button is 44 px tall there (`DriveChoices.press` 50 at scale 0.89; the
+first build's were 27 to 39). No words were cut (`TextFits`).
+
+**Arabic:** the rule above keeps Arabic to titles. `cards` and `ladder` put a
+choice's Arabic on it, because the three names are Arabic words; `rail` is
+English only, by the rule. The owner picks.
+
+**Taps (emulator):** DRIVE opens it with TANTEEL lit; TAKHMEES sets
+`ClipMode` kitTap and lights; HAJWALA builds the kit car, the menu staying
+open through the swap (`swapSeconds`; it shut at 1.5 s in the first build),
+and lights; TUNE opens the sliders; DRIVE shuts them and reopens the menu;
+TANTEEL gives your own car back and lights. No errors. Not checked: a real
+phone, a desktop window, `rail` and `ladder` by taps (read only), another
+player's view; the choice is not saved between sessions.
+
 ## Code map (moved from CLAUDE.md, 2026-12-09)
 
 CLAUDE.md's Layout table and "Where the settings live" carried every folder's

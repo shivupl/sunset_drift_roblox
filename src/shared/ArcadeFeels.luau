@@ -135,7 +135,9 @@ ArcadeFeels.order = { "control" }
 -- The owner, 2026-12-13: "remove all the irrelevant drift options for right now" (the work is on the kit cars).
 -- Back on, 2026-12-13 late: the owner wants "the other modes we were
 -- shuffling though" beside the settled kit car, to narrow down from.
-ArcadeFeels.phoneButton = true
+-- Off again, 2026-12-14: the drive menu (Shared.DriveChoices) offers the
+-- drives; the owner, "cleanup the reamining test UI".
+ArcadeFeels.phoneButton = false
 
 function ArcadeFeels.resolve(id: any): string
 	if type(id) == "string" and ArcadeFeels.feels[id] then

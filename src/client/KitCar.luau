@@ -562,7 +562,8 @@ local function toggleSliders()
 end
 
 -- One kit car by name ("" or nil: your own car back).
-function KitCar.pick(id: string?)
+-- `quiet`: nothing written on screen (the drive menu shows the pick).
+function KitCar.pick(id: string?, quiet: boolean?)
 	local r = remote
 	local want = if id == "" then nil else id
 	if not r or want == current or os.clock() - lastAsk < ASK_GAP then
@@ -575,12 +576,34 @@ function KitCar.pick(id: string?)
 	current = want
 	dropSliders()
 	r:FireServer(want or "")
+	if quiet then
+		return
+	end
 	if want then
 		local mode = KitTune.modes[want]
 		DriftStyle.say(`KIT CAR: {string.upper(mode.name)} ({mode.blurb})`)
 	else
 		DriftStyle.say("KIT CAR: OFF")
 	end
+end
+
+-- The kit car asked for (nil: your own car), and whether the place has the
+-- kit to build it from.
+function KitCar.currentId(): string?
+	return current
+end
+
+function KitCar.has(id: string): boolean
+	return remote ~= nil and table.find(orderHere(), id) ~= nil
+end
+
+-- The TUNE panel (KitTune.sliders): opened in a kit car, shut if it is open.
+function KitCar.tune()
+	toggleSliders()
+end
+
+function KitCar.tuneOpen(): boolean
+	return KitSliders.isOpen()
 end
 
 -- A button for each kit car and one for your own (the owner, 2026-12-12,
@@ -604,6 +627,9 @@ drawPick = function(show: boolean)
 		return
 	end
 	local P = KitTune.pick
+	if not P.on then
+		return
+	end
 	local camera = workspace.CurrentCamera
 	local unit = (if camera then camera.ViewportSize.Y else KitTune.touch.designHeight) / KitTune.touch.designHeight
 	unit = math.min(unit, P.maxUnit)
@@ -772,7 +798,8 @@ function KitCar.start()
 		end
 	end)
 	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-		if not processed and input.KeyCode == KitTune.KEY then
+		-- With the row off the drive menu picks the kit car, not the key.
+		if KitTune.pick.on and not processed and input.KeyCode == KitTune.KEY then
 			KitCar.cycle()
 		end
 	end)

@@ -3144,6 +3144,23 @@ the buttons start the car on Hajwala Control (`ModeButtons.startOnFirst`);
 Kit Tap switched off lands back on it. Off, an unpicked car is on Main again
 with nothing lit.
 
+**The drive menu (2026-12-14).** The three are now a player's choice, named
+for the moves (the owner: "switch taakmees and tanteel"): `Shared
+.DriveChoices`, client `DriveMenu`, the top row's DRIVE button; UI_SYSTEM.md
+"The drive menu" has the layouts and what was read.
+
+| Menu name | Is | Set by |
+|---|---|---|
+| TANTEEL · تنطيل | the feel Hajwala Control on our own car | `DriftStyle.setDrive("control")` |
+| TAKHMEES · تخميس | the recordings' mode Kit Tap over it | `DriftStyle.setDrive("control", "kitTap")` |
+| HAJWALA · هجولة | the A-Chassis kit car, 1.6 Swing, with TUNE | `KitCar.pick("loose16Swing")` |
+
+A car starts on `DriveChoices.start` (Tanteel). The test switches are gone:
+the corner buttons (`ModePick`, `ModeButtons`, deleted), the kit row
+(`KitTune.pick.on = false`; true draws it again to try a parked car), the
+KIT, DRIFT and CLIPS tabs and the Z key. Which is easier was not measured:
+the names follow how the two were built, not a comparison run.
+
 Checked in the emulator by taps: the row reads 1.6 SWING, MY CAR; the built
 car's tyres read 0.32 and its tune 69; TUNE opens on REAR GRIP 0.32, FRONT
 WEIGHT 69%, ARROW BITE +2. Not driven, no replay run on it.

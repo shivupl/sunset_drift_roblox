@@ -142,6 +142,10 @@ KitTune.touch = {
 -- The row of buttons, one for each kit car and one for your own (client
 -- KitCar), in the phone controls' units (`touch.designHeight`).
 KitTune.pick = {
+	-- Off since 2026-12-14: the drive menu (Shared.DriveChoices, client
+	-- DriveMenu) picks the kit car and opens TUNE; the owner, "cleanup the
+	-- reamining test UI". true draws the row again, for trying a parked car.
+	on = false,
 	-- From the top of the screen (under Roblox's own bar).
 	top = 44,
 	size = Vector2.new(92, 34),

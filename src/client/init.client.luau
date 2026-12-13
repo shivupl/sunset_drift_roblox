@@ -12,7 +12,7 @@ local ExitSpot = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("
 local ArcadeFeels = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ArcadeFeels"))
 local PhysicsModes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PhysicsModes"))
 local ClipModes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ClipModes"))
-local ModeButtons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ModeButtons"))
+local KitTune = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("KitTune"))
 local Capsize = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Capsize"))
 local VehicleController = require(script.VehicleController)
 local Input = require(script.Input)
@@ -42,7 +42,7 @@ local EngineAudio = require(script.EngineAudio)
 local ExhaustPops = require(script.ExhaustPops)
 local DriftStyle = require(script.DriftStyle)
 local KitCar = require(script.KitCar)
-local ModePick = require(script.ModePick)
+local DriveMenu = require(script.DriveMenu)
 local PaintLook = require(script.PaintLook)
 local TireSmoke = require(script.TireSmoke)
 local GarageView = require(script.Garage.GarageView)
@@ -219,22 +219,25 @@ TopBar.start({
 		SpawnMenu.toggleTab("settings")
 	end,
 	-- DRIFT on a phone's row while driving: the next arcade feel.
-	-- Not while each feel has a button of its own (ModeButtons).
-	drift = if ArcadeFeels.phoneButton and not ModeButtons.on then DriftStyle.cycleFeel else nil,
+	drift = if ArcadeFeels.phoneButton then DriftStyle.cycleFeel else nil,
 	-- FWD on the row while driving: the next front-wheel-drive mode on
 	-- Roblox's wheels, and off after the last.
 	fwd = if PhysicsModes.button then DriftStyle.cycleMode else nil,
 	-- CLIPS on the row while driving: the next of the recordings' modes
 	-- (one for each kind of driving in the owner's recordings), and off
 	-- after the last.
-	clips = if ClipModes.button and not ModeButtons.on then DriftStyle.cycleClip else nil,
+	clips = if ClipModes.button then DriftStyle.cycleClip else nil,
 	-- KIT, the blue one, while driving and in a kit car: the next real
 	-- A-Chassis car (front, rear, four-wheel drive), then your own again.
 	-- Drawn only where the place has the kit (KitCar tells the row).
-	kit = KitCar.cycle,
+	-- Off the row since 2026-12-14 (KitTune.pick.on): the drive menu picks
+	-- the kit car.
+	kit = if KitTune.pick.on then KitCar.cycle else nil,
+	-- DRIVE: the menu of the three drives (Shared.DriveChoices).
+	drive = DriveMenu.toggle,
 })
 KitCar.start()
-ModePick.start()
+DriveMenu.start()
 -- The daily case's bubble: it sticks out of the top row's STORE button
 -- while today's free case is unopened; a tap opens the store. It took over
 -- from the pop-outs at the screen's left edge (2026-12-11), as they had from

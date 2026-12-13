@@ -253,52 +253,24 @@ function DriftStyle.cycleFeel()
 	showText(`DRIFT MODE: {string.upper(feel.name)} ({feel.blurb})`)
 end
 
--- The mode buttons (client ModePick, Shared.ModeButtons): one feel or one of
--- the recordings' modes straight, not the next in turn. A recordings' mode
--- wins over a feel (configFor), so picking a feel takes any of those off,
--- and the front-wheel-drive mode with it; picking the lit recordings' mode
--- again takes it off.
-function DriftStyle.pickFeel(id: string)
+-- The drive menu's pick for our own car (client DriveMenu, Shared
+-- .DriveChoices): this feel, with this one of the recordings' modes over it
+-- or none, and no front-wheel-drive mode. Nothing is written on screen: the
+-- menu shows what is picked.
+function DriftStyle.setDrive(feelId: string, clipId: string?)
 	local player = Players.LocalPlayer
-	local feel = ArcadeFeels.feels[id]
-	if not feel then
-		return
-	end
-	player:SetAttribute(CLIP_ATTRIBUTE, "")
-	player:SetAttribute(MODE_ATTRIBUTE, "")
-	player:SetAttribute(FEEL_ATTRIBUTE, id)
-	showText(`DRIFT MODE: {string.upper(feel.name)} ({feel.blurb})`)
-end
-
--- The feel a car starts on, set without a word on screen and without
--- touching a recordings' mode (ModePick, ModeButtons.startOnFirst).
-function DriftStyle.startFeel(id: string)
-	if ArcadeFeels.feels[id] then
-		Players.LocalPlayer:SetAttribute(FEEL_ATTRIBUTE, id)
-	end
-end
-
-function DriftStyle.pickClip(id: string)
-	local player = Players.LocalPlayer
-	local mode = ClipModes.modes[id]
-	if not mode then
-		return
-	end
-	if ClipModes.resolve(player:GetAttribute(CLIP_ATTRIBUTE)) == id then
-		player:SetAttribute(CLIP_ATTRIBUTE, "")
-		showText("CLIP MODE: OFF")
+	if not ArcadeFeels.feels[feelId] or (clipId ~= nil and not ClipModes.modes[clipId]) then
 		return
 	end
 	player:SetAttribute(MODE_ATTRIBUTE, "")
-	player:SetAttribute(CLIP_ATTRIBUTE, id)
-	showText(`CLIP MODE: {string.upper(mode.name)} ({mode.blurb})`)
+	player:SetAttribute(FEEL_ATTRIBUTE, feelId)
+	player:SetAttribute(CLIP_ATTRIBUTE, clipId or "")
 end
 
--- What the car drives on now: the feel, and the recordings' mode over it
--- if one is on. `changed` runs when either moves.
-function DriftStyle.picked(): (string, string?)
-	local player = Players.LocalPlayer
-	return ArcadeFeels.resolve(player:GetAttribute(FEEL_ATTRIBUTE)), ClipModes.resolve(player:GetAttribute(CLIP_ATTRIBUTE))
+-- The recordings' mode our own car is on, if any; `changed` runs when it
+-- or the feel under it moves.
+function DriftStyle.clip(): string?
+	return ClipModes.resolve(Players.LocalPlayer:GetAttribute(CLIP_ATTRIBUTE))
 end
 
 function DriftStyle.onPicked(changed: () -> ())

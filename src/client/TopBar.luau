@@ -151,6 +151,8 @@ export type Actions = {
 	clips: (() -> ())?,
 	-- The kit cars' switch (KitCar); nil: no tab.
 	kit: (() -> ())?,
+	-- The drive menu (DriveMenu, Shared.DriveChoices); nil: no tab.
+	drive: (() -> ())?,
 }
 
 -- art/topbar/out/topbar_icons.png: GARAGE, RESET, VIEW, STYLE, SETTINGS, EXIT.
@@ -238,6 +240,13 @@ local SPECS: { Spec } = {
 	-- word KIT on a blue block (KIT_BLUE), on a phone and a desktop both (Z
 	-- there), while driving and while in a kit car (setKit), where the
 	-- kit's place has the kit in it.
+	-- The drive menu (the owner, 2026-12-14: "i want to make this its own
+	-- menu. have one menu button for it at the top"): the three drives a
+	-- player chooses between (Shared.DriveChoices). Its word, while driving
+	-- and in the kit car both, since the kit car is one of the three. The
+	-- circling arrow (RESET's cell, free since the overhaul) stands in for
+	-- its icon until the owner picks one.
+	{ id = "drive", label = "DRIVE", short = "DRIVE", icon = 1, sheet = ICONS, driving = true, words = true, group = "tool" },
 	{ id = "kit", label = "KIT", short = "KIT", icon = 1, sheet = ICONS, driving = true, words = true, key = "Z", group = "chassis" },
 	-- The older HUD versions' finishes (up()).
 	{ id = "style", label = "STYLE", icon = 3, sheet = ICONS, driving = true, words = false, key = "U", group = "tool" },
@@ -1577,6 +1586,9 @@ local function up(spec: Spec): boolean
 	if spec.id == "kit" then
 		return actions ~= nil and actions.kit ~= nil and kitHere and (driving or inKit)
 	end
+	if spec.id == "drive" then
+		return actions ~= nil and actions.drive ~= nil and (driving or inKit)
+	end
 	-- STYLE cycles the older versions' finishes: a desktop's, never SUNSET's.
 	if spec.id == "style" and (Kit.isTouch() or Versions.current().id == "sunset") then
 		return false
@@ -2567,6 +2579,7 @@ local function rebuild()
 		fwd = a.fwd or function() end,
 		clips = a.clips or function() end,
 		kit = a.kit or function() end,
+		drive = a.drive or function() end,
 	}
 	local look = rowLook()
 	local tiles = tileKind()
@@ -2607,6 +2620,9 @@ local function rebuild()
 		elseif tiles ~= nil and col and (place or (spec.group == "exit" and exitInMenu())) then
 			item = tileTab(col, spec, i, fns[spec.id], tiles :: TileKind, slots)
 			slots += 1
+		elseif spec.id == "drive" then
+			-- Its word in every look (a disc has no word).
+			item = slantTab(r, spec, order, fns[spec.id], true, look)
 		elseif DRIVE_BLOCK[spec.group] then
 			-- Its word on its coloured block in every look (a disc has no word).
 			item = slantTab(r, spec, order, fns[spec.id], true, look)
