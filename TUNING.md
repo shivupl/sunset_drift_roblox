@@ -3091,6 +3091,16 @@ the one we decided on". The 24 are parked again (`KitTune.parked`); the row
 is the one line: KIT in red, MY CAR, and TUNE in the kit car. The DRIFT, FWD
 and CLIPS tabs stay on.
 
+Then, owner: "anything that uses a chasis make red and anything that doesnt
+make blue. just change the button color and group". On the top row (client
+`TopBar`, `DRIVE_BLOCK`): DRIFT, FWD and CLIPS (our own drive) are blue word
+blocks standing together, then a gap, then KIT (the A-Chassis car) in red, as
+on its own row. DRIFT was an icon disc; it is a word block now so it can take
+the colour. Read in the emulator (750 wide): DRIFT x 301 to 361, FWD 365 to
+415, CLIPS 419 to 479, all 266ee6; KIT 492 to 535, f0533f. Note the CLIPS
+modes named Kit Tap, Kit Hold, Kit Glide, Kit Spin and Kit Hajwala are on our
+own drive, not the A-Chassis kit, so they are under blue.
+
 Checked in the emulator by taps: the row reads 1.6 SWING, MY CAR; the built
 car's tyres read 0.32 and its tune 69; TUNE opens on REAR GRIP 0.32, FRONT
 WEIGHT 69%, ARROW BITE +2. Not driven, no replay run on it.
