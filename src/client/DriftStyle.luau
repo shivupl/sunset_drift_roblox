@@ -253,6 +253,52 @@ function DriftStyle.cycleFeel()
 	showText(`DRIFT MODE: {string.upper(feel.name)} ({feel.blurb})`)
 end
 
+-- The mode buttons (client ModePick, Shared.ModeButtons): one feel or one of
+-- the recordings' modes straight, not the next in turn. A recordings' mode
+-- wins over a feel (configFor), so picking a feel takes any of those off,
+-- and the front-wheel-drive mode with it; picking the lit recordings' mode
+-- again takes it off.
+function DriftStyle.pickFeel(id: string)
+	local player = Players.LocalPlayer
+	local feel = ArcadeFeels.feels[id]
+	if not feel then
+		return
+	end
+	player:SetAttribute(CLIP_ATTRIBUTE, "")
+	player:SetAttribute(MODE_ATTRIBUTE, "")
+	player:SetAttribute(FEEL_ATTRIBUTE, id)
+	showText(`DRIFT MODE: {string.upper(feel.name)} ({feel.blurb})`)
+end
+
+function DriftStyle.pickClip(id: string)
+	local player = Players.LocalPlayer
+	local mode = ClipModes.modes[id]
+	if not mode then
+		return
+	end
+	if ClipModes.resolve(player:GetAttribute(CLIP_ATTRIBUTE)) == id then
+		player:SetAttribute(CLIP_ATTRIBUTE, "")
+		showText("CLIP MODE: OFF")
+		return
+	end
+	player:SetAttribute(MODE_ATTRIBUTE, "")
+	player:SetAttribute(CLIP_ATTRIBUTE, id)
+	showText(`CLIP MODE: {string.upper(mode.name)} ({mode.blurb})`)
+end
+
+-- What the car drives on now: the feel, and the recordings' mode over it
+-- if one is on. `changed` runs when either moves.
+function DriftStyle.picked(): (string, string?)
+	local player = Players.LocalPlayer
+	return ArcadeFeels.resolve(player:GetAttribute(FEEL_ATTRIBUTE)), ClipModes.resolve(player:GetAttribute(CLIP_ATTRIBUTE))
+end
+
+function DriftStyle.onPicked(changed: () -> ())
+	local player = Players.LocalPlayer
+	player:GetAttributeChangedSignal(FEEL_ATTRIBUTE):Connect(changed)
+	player:GetAttributeChangedSignal(CLIP_ATTRIBUTE):Connect(changed)
+end
+
 -- J, or the top row's FWD tab: the next front-wheel-drive mode on Roblox's
 -- wheels, and off after the last.
 function DriftStyle.cycleMode()

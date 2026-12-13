@@ -3101,6 +3101,32 @@ the colour. Read in the emulator (750 wide): DRIFT x 301 to 361, FWD 365 to
 modes named Kit Tap, Kit Hold, Kit Glide, Kit Spin and Kit Hajwala are on our
 own drive, not the A-Chassis kit, so they are under blue.
 
+**A small button for each mode (2026-12-14).** Owner, narrowing down: "1.
+remove the FWD modes button 2. for clips and drift, layout the modes as
+sepperate buttons. do it in a way at the top where it doesnt blick my vivew.
+make them smaller buttons maybe". `PhysicsModes.button` is off again. The top
+row's DRIFT and CLIPS tabs are gone while `ModeButtons.on` (new
+`Shared.ModeButtons`, client `ModePick`): in their place two blocks of small
+blue buttons in the top corners while you sit in one of our own cars (not in
+a kit car), the middle of the screen left clear. Left: the nine feels
+(`ArcadeFeels.order`). Right: the eleven recordings' modes
+(`ClipModes.order`). The one the car drives on is filled blue. A recordings'
+mode tapped again goes off; a feel tapped takes any recordings' mode off
+(`DriftStyle.pickFeel`, `pickClip`).
+
+| Read in the emulator (750 x 381) | Feels | Clips |
+|---|---|---|
+| Across (x) | 62 to 262 | 542 to 742 |
+| Down (y) | 47 to 116 | 47 to 140 |
+| One button | 64 x 21 | 64 x 21 |
+
+The KIT row sits between them (x 273 to 477). The left block starts at
+`leftSide` 58, right of the STORE / GARAGE / CUSTOMIZE tiles (x 14 to 57; at
+8 it lay over them). Taps: CUT-UP sets `ClipMode` cutUp and lights it; WIDE
+then clears it, sets `ArcadeFeel` wide and lights that. Knobs: `size`, `gap`,
+`perRow`, `top`, `restAlpha` (higher = fainter unlit buttons). Not checked: a
+real phone, a desktop window, and no mode was driven.
+
 Checked in the emulator by taps: the row reads 1.6 SWING, MY CAR; the built
 car's tyres read 0.32 and its tune 69; TUNE opens on REAR GRIP 0.32, FRONT
 WEIGHT 69%, ARROW BITE +2. Not driven, no replay run on it.

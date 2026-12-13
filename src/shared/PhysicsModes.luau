@@ -108,7 +108,9 @@ PhysicsModes.order = { "fwdGlide", "fwdLoose", "fwdWhip", "fwdPendulum", "fwdRea
 -- The owner, 2026-12-13: "remove all the irrelevant drift options for right now" (the work is on the kit cars).
 -- Back on, 2026-12-13 late: the owner wants "the other modes we were
 -- shuffling though" beside the settled kit car, to narrow down from.
-PhysicsModes.button = true
+-- Off again, 2026-12-14: the owner, narrowing down, "remove the FWD modes
+-- button".
+PhysicsModes.button = false
 
 -- The mode an attribute's value names, or nil for off.
 function PhysicsModes.resolve(id: any): string?
