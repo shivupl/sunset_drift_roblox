@@ -663,7 +663,7 @@ KitTune.modes = {
 -- now". The switch keeps the four cars being worked on (the two Step cars
 -- and the two Loose ones built from them); every other car stays set up
 -- here, off the switch. To bring one back, move its id to `order`.
-KitTune.parked = { "ac16", "stock17", "stock16", "ac17", "classic", "match", "sedanMatch", "pack", "sedan", "tune" }
+KitTune.parked = { "ac16", "step16", "step17", "loose17", "stock17", "stock16", "ac17", "classic", "match", "sedanMatch", "pack", "sedan", "tune" }
 -- 1.7 Loose: 1.7 Step with the first two turning numbers, kept beside it
 -- so the owner can drive both. The owner, 2026-12-13, of the other game
 -- against ours: "there back seems loose and fluid and flexible". Their clip
@@ -796,6 +796,8 @@ KitTune.camera = {
 	minKmh = 15,
 } :: { backStuds: number, upStuds: number, pitchDeg: number, fov: number, followRate: number, minKmh: number }?
 
-KitTune.order = { "step16", "loose16Before", "loose16", "step17", "loose17" }
+-- The owner, 2026-12-13, with the before and after cars on the row: "remove
+-- all the irrelevant buttons / modes". Only the pair being compared stays.
+KitTune.order = { "loose16Before", "loose16" }
 
 return KitTune
