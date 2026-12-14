@@ -286,7 +286,14 @@ end
 -- shape that is neither's, and the LocalPlayer attribute `CloseLook` names
 -- which, stepped by a small chip in the screen's bottom right corner
 -- (`chip`; false once one is picked):
---   round       a light disc, dark ✕
+--   flat        a light disc with no lip under it, dark ✕
+--   flatdark    the same dark, with a hairline, light ✕
+--   glass       a dark disc the road shows through, with a hairline
+--   ring        a light ring, nothing inside it but the ✕
+--  (those four first since the owner, that day, of the five below: "maybe a
+--  circular variant but no like 3d affect needed... make a couple variaions
+--  of that"; the five are kept after them on the chip)
+--   round       a light disc raised over a lip, dark ✕
 --   rounddark   a dark disc with a hairline, light ✕
 --   square      a light square with rounded corners
 --   squaredark  the same dark, with a hairline
@@ -297,7 +304,10 @@ end
 --   thicker, having no block); corner: the square's.
 local CLOSE = {
 	attribute = "CloseLook",
-	looks = { "round", "rounddark", "square", "squaredark", "bare" },
+	looks = { "flat", "flatdark", "glass", "ring", "round", "rounddark", "square", "squaredark", "bare" },
+	-- The flat discs: how see-through `glass` is, and the ring's thickness.
+	glass = 0.45,
+	ring = 2,
 	chip = true,
 	gap = 8,
 	bar = 0.46,
@@ -336,13 +346,28 @@ function Chrome.close(root: GuiObject, touch: boolean, room: Vector2, side: Vect
 		box.Position = UDim2.fromOffset(x, math.floor(side.Y))
 		box.Size = UDim2.fromOffset(h, h)
 		Make.solid(box)
-		local dark = look == "rounddark" or look == "squaredark"
+		local dark = look == "rounddark" or look == "squaredark" or look == "flatdark" or look == "glass" or look == "ring"
 		local tone = if dark then Theme.raised.block else Theme.raised.light
 		local ink = tone.ink
 		local long, thick = CLOSE.bar, CLOSE.thick
 		if look == "bare" then
 			ink = Theme.color.text
 			long, thick = CLOSE.bare.bar, CLOSE.bare.thick
+		elseif look == "flat" or look == "flatdark" or look == "glass" or look == "ring" then
+			-- One disc, no lip.
+			local disc = Make.frame(box, "Face", tone.top, 0)
+			disc.Size = UDim2.fromScale(1, 1)
+			disc.ZIndex = 0
+			Make.corner(disc, Theme.radius.pill)
+			if look == "glass" then
+				disc.BackgroundTransparency = CLOSE.glass
+				Make.stroke(disc, Theme.color.line, 1)
+			elseif look == "ring" then
+				disc.BackgroundTransparency = 1
+				Make.stroke(disc, Theme.color.text, CLOSE.ring)
+			elseif dark then
+				Make.stroke(disc, Theme.color.line, 1)
+			end
 		else
 			local round = look == "round" or look == "rounddark"
 			local face = Make.raiseBox(box, tone.top, tone.lip, if round then Theme.radius.pill else CLOSE.corner)

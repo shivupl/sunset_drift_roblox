@@ -4021,7 +4021,11 @@ picked):
 
 | `CloseLook` | What |
 |---|---|
-| `round` (first) | A light disc, dark ✕ |
+| `flat` (first) | A light disc with no lip under it, dark ✕ |
+| `flatdark` | The same dark, with a hairline, light ✕ |
+| `glass` | A dark disc the road shows through, with a hairline |
+| `ring` | A light ring, nothing inside it but the ✕ |
+| `round` | A light disc raised over a lip, dark ✕ |
 | `rounddark` | A dark disc with a hairline, light ✕ |
 | `square` | A light square with rounded corners |
 | `squaredark` | The same dark, with a hairline |
@@ -4034,6 +4038,12 @@ one capture with the five side by side: the ✕ 34 x 34 px, its tap area 44; at
 x 647 on Settings (the body ends 640) and 617 on the store (the tabs end
 610), top level with the page's. A tap on it shut the sheet and left Settings
 up; a tap on the store's closed the store; 0 errors.
+
+The four flat ones came after the other five, which are kept behind them on
+the chip (the owner: "maybe a circular variant but no like 3d affect
+needed... make a couple variaions of that"): one disc with no lip
+(`CLOSE.glass`, `CLOSE.ring`). One capture of the four side by side on
+Settings; 0 errors.
 
 **A tap on Settings stays in Settings:** the body is solid (`Make.solid`), so
 a tap on a panel's empty part or between two is not a tap outside that
