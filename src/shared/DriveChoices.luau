@@ -33,17 +33,26 @@ export type Choice = {
 	level: number,
 	-- Its picture, large and faint behind its name: one of `icons.names`.
 	emblem: string,
+	-- The word beside its bars, and what the menu says of it once it is
+	-- the picked one. The owner, 2026-12-14, of the second round: "still
+	-- not fully there in terms of what it conveys. think of the words u
+	-- can couple easy middle pro or something. also a short desc about
+	-- each somehow maybe after you click it". (Their ask: the UI's rule is
+	-- otherwise no descriptive lines.) The words are a first wording, not
+	-- measured against each other: theirs to change.
+	tier: string,
+	about: string,
 }
 
 local DriveChoices = {
 	-- In the menu's order: the two ready-made ones, then the one you tune.
 	choices = {
 		-- Weaving side to side down the road: the steadier drive.
-		{ id = "tanteel", name = "TANTEEL", arabic = "تنطيل", feel = "control", level = 1, emblem = "drift" },
+		{ id = "tanteel", name = "TANTEEL", arabic = "تنطيل", feel = "control", level = 1, emblem = "drift", tier = "EASY", about = "Smooth side to side slides down the road. The steady one to learn on." },
 		-- Spinning round: the quick swing on a tap of the arrow.
-		{ id = "takhmees", name = "TAKHMEES", arabic = "تخميس", feel = "control", clip = "kitTap", level = 2, emblem = "tyre" },
+		{ id = "takhmees", name = "TAKHMEES", arabic = "تخميس", feel = "control", clip = "kitTap", level = 2, emblem = "tyre", tier = "MEDIUM", about = "Tap an arrow and the back swings round. Quick spins and donuts." },
 		-- The sport's own name for the full car: the A-Chassis kit car.
-		{ id = "hajwala", name = "HAJWALA", arabic = "هجولة", kit = "loose16Swing", level = 3, emblem = "engine" },
+		{ id = "hajwala", name = "HAJWALA", arabic = "هجولة", kit = "loose16Swing", level = 3, emblem = "engine", tier = "PRO", about = "The full loose car, nothing held for you. Set its grip, weight and steering in TUNE." },
 	} :: { Choice },
 	-- What a car is on before anything is picked. (An unpicked car's feel
 	-- resolves to Main, which is not one of the three.)
@@ -104,8 +113,11 @@ local DriveChoices = {
 	-- The bars: each one's width, the gap, their heights.
 	level = { width = 5, gap = 3, heights = { 7, 11, 15 } },
 	posters = {
-		tall = 172, wide = { 196, 236 }, gap = 8, apart = 22, head = 40,
-		arabic = 46, name = 24, tune = Vector2.new(150, 46), grow = 1.05,
+		tall = 150, wide = { 196, 236 }, gap = 8, apart = 22, head = 36,
+		arabic = 42, name = 22, tune = Vector2.new(150, 50), grow = 1.05,
+		-- The picked drive's line under the posters: its height, and the
+		-- room its tier word has before the words.
+		info = 60, tierRoom = 96,
 		-- The emblem: its side as a share of the poster's height, how
 		-- see-through on the picked light poster and on a dark one (0
 		-- solid .. 1 clear; at 0.9 on the dark ones it fought the Arabic
@@ -113,10 +125,12 @@ local DriveChoices = {
 		emblem = 0.74, emblemAlpha = 0.9, emblemDark = 0.95,
 	},
 	gate = {
-		size = Vector2.new(640, 264), pad = 20, head = 36, at = { 130, 300, 500 },
+		size = Vector2.new(640, 312), pad = 20, about = 40, head = 36, at = { 130, 300, 500 },
 		arabic = 32, name = 16, slot = 28, knob = 38, socket = 48, slotY = 146,
 	},
-	tiles = { tile = 82, gap = 6, apart = 12, head = 38, side = 12, top = 4, arabic = 26, name = 14, radius = 12 },
+	tiles = { tile = 82, gap = 6, apart = 12, head = 38, side = 12, top = 4, arabic = 26, name = 14, radius = 12, about = 46 },
+	-- The tier word's size beside its bars, and the description's.
+	tierSize = 12, aboutSize = 14,
 	-- Sizes in the UI's reference pixels (Theme.ref). `press` is the
 	-- height of every button: 50 is 44 px on the emulated phone (scale
 	-- 0.89), the UI's smallest target; at 30 to 44 they read 27 to 39 px.

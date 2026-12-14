@@ -4065,6 +4065,30 @@ Every button 41 to 44 px tall or more, no words cut. Seen in six captures
 tiles column over the pedal: all three mended). Not checked: a real phone,
 a desktop window, the knob's slide and the pop by eye.
 
+### What each drive is, said (2026-12-14, later still)
+
+The owner, of the second round: "better than the old ones ... but still not
+fully there in terms of what it conveys. think of the words u can couple
+easy middle pro or something. also a short desc about each somehow maybe
+after you click it". In `posters`, `gate` and `tiles` (`DriveChoices`'
+`tier` and `about` on each choice; a first wording, theirs to change):
+
+| Drive | Tier, beside its bars | Said once it is the picked one |
+|---|---|---|
+| TANTEEL | EASY | Smooth side to side slides down the road. The steady one to learn on. |
+| TAKHMEES | MEDIUM | Tap an arrow and the back swings round. Quick spins and donuts. |
+| HAJWALA | PRO | The full loose car, nothing held for you. Set its grip, weight and steering in TUNE. |
+
+The line is the one place the UI describes a thing in words (the rule is
+otherwise none): the owner's ask, in the primary text colour at 14, not
+small grey. Where it stands: `posters`, a glass strip under the posters
+with the tier in gold before it and TUNE at its end (the posters are 150
+tall for it, 172 before); `gate`, centred under the gate (the panel 312
+tall, 264 before); `tiles`, a dark raised bar under the row, the foot's
+three buttons narrower and from the left to stay off the gas pedal. Read
+on the emulated phone: every line fits in each layout with each drive
+picked, no words cut, buttons 44 px. One capture (posters, HAJWALA picked).
+
 ## Code map (moved from CLAUDE.md, 2026-12-09)
 
 CLAUDE.md's Layout table and "Where the settings live" carried every folder's

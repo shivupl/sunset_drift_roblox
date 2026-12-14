@@ -406,21 +406,55 @@ local function bars(parent: Instance, n: number, lit: Color3, off: Color3, offAl
 	return f
 end
 
+-- A drive's tier: its bars, then its word (EASY, MEDIUM, PRO).
+local function tier(parent: Instance, c: DriveChoices.Choice, lit: Color3, off: Color3, offAlpha: number, word: Color3): Frame
+	local row = Make.frame(parent, "Tier")
+	row.AutomaticSize = Enum.AutomaticSize.X
+	row.Size = UDim2.fromOffset(0, D.level.heights[#D.level.heights])
+	local list = Make.list(row, false, Theme.space.xs + 1)
+	list.VerticalAlignment = Enum.VerticalAlignment.Bottom
+	bars(row, c.level, lit, off, offAlpha).LayoutOrder = 1
+	local w = Make.text(row, "Word", c.tier, Theme.type.label, word)
+	w.LayoutOrder = 2
+	w.TextSize = D.tierSize
+	w.AutomaticSize = Enum.AutomaticSize.X
+	w.Size = UDim2.fromOffset(0, D.tierSize)
+	w.TextTruncate = Enum.TextTruncate.None
+	return row
+end
+
+-- What the picked drive is, in a line or two.
+local function about(parent: Instance, c: DriveChoices.Choice, size: Vector2): TextLabel
+	local t = Make.text(parent, "About", c.about, Theme.type.body, Theme.color.text)
+	t.TextSize = D.aboutSize
+	t.TextWrapped = true
+	t.TextTruncate = Enum.TextTruncate.None
+	t.Size = UDim2.fromOffset(size.X, size.Y)
+	return t
+end
+
 -- BACK and the two buttons the owner chooses with (ICON, LAYOUT), across
--- `width`: BACK at its start, the choosers at its end.
-local function foot(parent: Instance, width: number, straight: boolean): Frame
+-- `width`: BACK at its start, the choosers at its end; `tight`: narrower
+-- and all three from the start (the tiles, beside the gas pedal).
+local function foot(parent: Instance, width: number, straight: boolean, tight: boolean?): Frame
 	local row = Make.frame(parent, "Foot")
 	row.Size = UDim2.fromOffset(width, D.press)
-	local back = Button.new(row, { text = D.back, kind = "secondary", raised = true, tone = Theme.raised.block, round = not straight, straight = straight, width = 104, height = D.press, style = Theme.type.label, onActivated = DriveMenu.close })
+	local wb, wi, wl = if tight then 88 else 104, if tight then 88 else 96, if tight then 104 else 112
+	local back = Button.new(row, { text = D.back, kind = "secondary", raised = true, tone = Theme.raised.block, round = not straight, straight = straight, width = wb, height = D.press, style = Theme.type.label, onActivated = DriveMenu.close })
 	back.root.Name = "Back"
-	local lay = Button.new(row, { text = `{D.layout} {table.find(D.looks, lookId())}/{#D.looks}`, kind = "quiet", round = not straight, straight = straight, width = 112, height = D.press, style = Theme.type.label, onActivated = nextLook })
+	local lay = Button.new(row, { text = `{D.layout} {table.find(D.looks, lookId())}/{#D.looks}`, kind = "quiet", round = not straight, straight = straight, width = wl, height = D.press, style = Theme.type.label, onActivated = nextLook })
 	lay.root.Name = "Layout"
-	lay.root.AnchorPoint = Vector2.new(1, 0)
-	lay.root.Position = UDim2.fromScale(1, 0)
-	local ico = Button.new(row, { text = `{D.icons.word} {iconAt()}/{#D.icons.names}`, kind = "quiet", round = not straight, straight = straight, width = 96, height = D.press, style = Theme.type.label, onActivated = nextIcon })
+	local ico = Button.new(row, { text = `{D.icons.word} {iconAt()}/{#D.icons.names}`, kind = "quiet", round = not straight, straight = straight, width = wi, height = D.press, style = Theme.type.label, onActivated = nextIcon })
 	ico.root.Name = "IconPick"
-	ico.root.AnchorPoint = Vector2.new(1, 0)
-	ico.root.Position = UDim2.new(1, -(112 + Theme.space.xs), 0, 0)
+	if tight then
+		ico.root.Position = UDim2.fromOffset(wb + Theme.space.xs, 0)
+		lay.root.Position = UDim2.fromOffset(wb + wi + 2 * Theme.space.xs, 0)
+	else
+		lay.root.AnchorPoint = Vector2.new(1, 0)
+		lay.root.Position = UDim2.fromScale(1, 0)
+		ico.root.AnchorPoint = Vector2.new(1, 0)
+		ico.root.Position = UDim2.new(1, -(wl + Theme.space.xs), 0, 0)
+	end
 	return row
 end
 
@@ -459,9 +493,9 @@ local function posters(root: Frame)
 	for i, c in list do
 		width += (if c.kit then L.wide[2] else L.wide[1]) + (if i > 1 then (if c.kit then L.apart else L.gap) - lean else 0)
 	end
-	local hang = L.tune.Y + Theme.space.sm
 	local rowY = L.head + Theme.space.md
-	local footY = rowY + L.tall + hang + Theme.space.md
+	local infoY = rowY + L.tall + lift + Theme.space.sm + 1
+	local footY = infoY + L.info + Theme.space.sm
 	local group = Make.frame(root, "Posters")
 	group.AnchorPoint = Vector2.new(0.5, 0.5)
 	group.Position = UDim2.fromScale(0.5, 0.5)
@@ -510,31 +544,45 @@ local function posters(root: Frame)
 		em.ImageTransparency = if on then L.emblemAlpha else L.emblemDark
 		em.AnchorPoint = Vector2.new(0.5, 0.5)
 		em.Position = UDim2.new(0.5, along(0.46), 0.46, 0)
-		local lv = bars(b, c.level, if on then Theme.color.ink else Theme.color.gold, if on then Theme.color.ink else Theme.color.line, if on then 0.8 else 0)
-		lv.Position = UDim2.fromOffset(lean * 0.9 + Theme.space.lg, Theme.space.lg)
+		local lv = tier(b, c, if on then Theme.color.ink else Theme.color.gold, if on then Theme.color.ink else Theme.color.line, if on then 0.8 else 0, if on then Theme.color.ink else Theme.color.gold)
+		lv.Position = UDim2.fromOffset(lean * 0.9 + Theme.space.md, Theme.space.md)
 		local ar = Make.text(b, "Arabic", c.arabic, Theme.type.arabic, ink)
 		ar.TextSize = L.arabic
 		ar.TextXAlignment = Enum.TextXAlignment.Center
 		ar.AnchorPoint = Vector2.new(0.5, 0.5)
-		ar.Position = UDim2.new(0.5, along(0.44), 0.44, 0)
+		ar.Position = UDim2.new(0.5, along(0.5), 0.5, 0)
 		ar.Size = UDim2.new(1, -lean, 0, L.arabic + 16)
 		local en = Make.text(b, "Name", c.name, Theme.type.title, ink)
 		en.TextSize = L.name
 		en.TextXAlignment = Enum.TextXAlignment.Center
 		en.AnchorPoint = Vector2.new(0.5, 0.5)
-		en.Position = UDim2.new(0.5, along(0.74), 0.74, 0)
+		en.Position = UDim2.new(0.5, along(0.8), 0.8, 0)
 		en.Size = UDim2.new(1, -lean, 0, L.name + 8)
-		if c.kit then
-			local tb = tuneButton(b, L.tune, on, false)
-			tb.root.AnchorPoint = Vector2.new(0.5, 0)
-			tb.root.Position = UDim2.new(0.5, along(1), 1, Theme.space.sm + Theme.raisedLift)
-		end
 		b.Activated:Connect(function()
 			pick(c)
 		end)
 		pop(b, c.id, if on then L.grow else 1)
 		x += w
 	end
+	-- The picked drive, said: its tier in gold, a line about it, and TUNE
+	-- where it is the car that has one.
+	local info = Panel.new(group, "Info", { radius = Theme.radius.md })
+	info.Position = UDim2.fromOffset(0, infoY)
+	info.Size = UDim2.fromOffset(width - lean, L.info)
+	local word = Make.text(info, "Tier", now.tier, Theme.type.title, Theme.color.gold)
+	word.Position = UDim2.fromOffset(Theme.space.lg, 0)
+	word.Size = UDim2.new(0, L.tierRoom, 1, 0)
+	local tuneRoom = 0
+	for _, c in list do
+		if c.kit then
+			local tb = tuneButton(info, L.tune, now.kit ~= nil, false)
+			tb.root.AnchorPoint = Vector2.new(1, 0.5)
+			tb.root.Position = UDim2.new(1, -Theme.space.sm, 0.5, -lift / 2)
+			tuneRoom = L.tune.X + Theme.space.md
+		end
+	end
+	local line = about(info, now, Vector2.new(width - lean - L.tierRoom - 2 * Theme.space.lg - tuneRoom, L.info))
+	line.Position = UDim2.fromOffset(Theme.space.lg + L.tierRoom, 0)
 	local f = foot(group, width - lean, false)
 	f.Position = UDim2.fromOffset(0, footY)
 	if fresh then
@@ -627,7 +675,7 @@ local function gate(root: Frame)
 		dot.Position = UDim2.fromOffset(at, L.slotY)
 		dot.Size = UDim2.fromOffset(8, 8)
 		Make.corner(dot, 4)
-		local lv = bars(panel, c.level, Theme.color.gold, Theme.color.line, 0)
+		local lv = tier(panel, c, Theme.color.gold, Theme.color.line, 0, if on then Theme.color.gold else Theme.color.textDim)
 		lv.AnchorPoint = Vector2.new(0.5, 0)
 		lv.Position = UDim2.fromOffset(at, L.slotY + L.socket / 2 + Theme.space.sm)
 	end
@@ -662,6 +710,9 @@ local function gate(root: Frame)
 		knob.Position = home
 	end
 	knobAt = nowX
+	local line = about(panel, now, Vector2.new(L.size.X - 2 * L.pad, L.about))
+	line.TextXAlignment = Enum.TextXAlignment.Center
+	line.Position = UDim2.fromOffset(L.pad, L.slotY + L.socket / 2 + Theme.space.sm + D.level.heights[#D.level.heights] + Theme.space.sm)
 	local f = foot(panel, L.size.X - 2 * L.pad - (if kitX then 150 + Theme.space.lg else 0), false)
 	local footY = L.size.Y - D.press - Theme.raisedLift - Theme.space.md
 	f.Position = UDim2.fromOffset(L.pad, footY)
@@ -739,7 +790,7 @@ local function tiles(root: Frame)
 			Make.glass(face)
 			Make.stroke(face, if c.kit then Theme.color.gold else Theme.color.line, Theme.stroke.hair)
 		end
-		local lv = bars(b, c.level, if on then Theme.color.ink else Theme.color.gold, if on then Theme.color.ink else Theme.color.line, if on then 0.8 else 0)
+		local lv = tier(b, c, if on then Theme.color.ink else Theme.color.gold, if on then Theme.color.ink else Theme.color.line, if on then 0.8 else 0, if on then Theme.color.ink else Theme.color.gold)
 		lv.AnchorPoint = Vector2.new(0.5, 0)
 		lv.Position = UDim2.new(0.5, 0, 0, Theme.space.sm)
 		local a = Make.text(b, "Arabic", c.arabic, Theme.type.arabic, r.ink)
@@ -763,7 +814,13 @@ local function tiles(root: Frame)
 		tb.root.Position = UDim2.fromOffset(x + L.gap, y + lift)
 	end
 	y += L.tile + lift + L.gap
-	local f = foot(col, width, true)
+	local said = Make.frame(col, "Info")
+	said.Position = UDim2.fromOffset(0, y)
+	said.Size = UDim2.fromOffset(width, L.about)
+	Make.raiseBox(said, block.top, block.lip, L.radius)
+	about(said, now, Vector2.new(width - 2 * Theme.space.md, L.about)).Position = UDim2.fromOffset(Theme.space.md, 0)
+	y += L.about + lift + L.gap
+	local f = foot(col, width, true, true)
 	f.Position = UDim2.fromOffset(0, y + lift)
 	col.Size = UDim2.fromOffset(width, y + lift + D.press)
 	if fresh then
