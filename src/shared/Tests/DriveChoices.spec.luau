@@ -40,6 +40,8 @@ return function(t: any)
 	end
 	for _, look in { "tabs", "thirds", "slider" } do
 		t.ok(DriveChoices.pages[look] == true and (DriveChoices :: any)[look] ~= nil, `{look} is a page and has its sizes`)
+		local size = (DriveChoices :: any)[look].size
+		t.ok(typeof(size) == "Vector2" and size.X <= 560 and size.Y <= 290, `{look} is a small panel, not the whole page`)
 	end
 	local last = 0
 	for _, c in DriveChoices.choices do

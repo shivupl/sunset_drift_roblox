@@ -3157,7 +3157,7 @@ car runs ahead while it grips), thrown soft smoke (`demo.smoke`: `alpha`
 down for thicker, `throw` for how far back it goes), a cabin that leans
 (`car.roll`), scrub in the sand (`demo.scrub`) and a road speed for each
 move (`speed`); the three layouts from the generated concepts have their
-sizes in `DriveChoices.tabs`, `.thirds` (`lean`, degrees) and `.slider`.
+sizes in `DriveChoices.tabs`, `.thirds` (`lean`, degrees) and `.slider`. Each has a `size`, the most its panel may be (reference pixels, in the page's middle): lower it for a smaller menu, and mind the words (`name`, `arabic`, `about`) still fit.
 
 | Menu name | Is | Set by |
 |---|---|---|

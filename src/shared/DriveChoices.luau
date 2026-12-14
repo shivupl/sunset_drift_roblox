@@ -229,7 +229,13 @@ local DriveChoices = {
 	-- the sand under it read as a footer strip; at 0.62 the sand filled
 	-- the picture's top third: both captured. In the middle, the foot's
 	-- dark deep enough that the edge line under the words is gone.)
-	tabs = { tall = 52, gap = 6, name = 19, arabic = 16, zoom = 1.25, mid = 0.5, shade = 120 },
+	-- `size`: the panel, at most (the owner, 2026-12-14, of the three
+	-- concept layouts filling the page: "make the animaitons smaller and
+	-- overall make the whole menu smaller. this should be a simple kind
+	-- of menu where a user can easily switch modes seemlessly"; it was
+	-- the whole page, about 619 by 410 on their phone). `about`: its
+	-- line's size (the page's 16 ran to three rows here).
+	tabs = { size = Vector2.new(520, 256), tall = 50, gap = 6, name = 18, arabic = 15, about = 14, zoom = 1.1, mid = 0.5, shade = 104 },
 	-- `thirds` (concept J): how far the pictures lean (degrees: the UI's
 	-- slanted block leans 13, which left a column's words 116 wide) and
 	-- the gap between two; a name's and its Arabic's size, the line's;
@@ -237,7 +243,9 @@ local DriveChoices = {
 	-- them; the tint of the two not looked at; TUNE's width at the tuned
 	-- column's head and the outline's weight.
 	thirds = {
-		lean = 8, gap = 8, name = 25, arabic = 19, about = 13, pad = 12, foot = 12, shade = 210,
+		-- (`size` as `tabs` has it; the name was 25 on the whole page.)
+		size = Vector2.new(560, 280),
+		lean = 8, gap = 8, name = 21, arabic = 17, about = 13, pad = 12, foot = 12, shade = 190,
 		-- The car keeps this far up a column (at the usual 0.6 the words
 		-- of the one looked at, stepped up, came to its tail: captured).
 		along = 0.66,
@@ -248,7 +256,9 @@ local DriveChoices = {
 	-- stand in from the track's ends; the name's and its Arabic's size on
 	-- the picture, the width its line wraps in; the picture's car and the
 	-- road's middle as `tabs` has them.
-	slider = { zone = 116, track = 10, knob = 34, inset = 44, name = 38, arabic = 26, aboutWide = 250, stop = 15, zoom = 1.25, mid = 0.5, held = 1.12,
+	-- (`size` as `tabs` has it: the name was 38 and its Arabic 26 on the
+	-- whole page.)
+	slider = { size = Vector2.new(520, 284), zone = 116, track = 10, knob = 34, inset = 44, name = 28, arabic = 20, about = 14, aboutWide = 240, stop = 15, zoom = 1.1, mid = 0.5, held = 1.12,
 		-- The car keeps this far along the picture (its name is on the
 		-- right: at the middle the car drove under the words).
 		along = 0.36,

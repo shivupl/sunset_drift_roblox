@@ -866,7 +866,7 @@ type Rect = { x: number, y: number, w: number, h: number }
 -- The page's frame: the road dimmed, one panel between BACK's corner and
 -- the same room on the right, the title where the top row was, BACK at the
 -- panel's foot, the two buttons the owner chooses with in the other corner.
-local function page(root: Frame, bare: boolean?): (Frame, Rect)
+local function page(root: Frame, bare: boolean?, small: Vector2?): (Frame, Rect)
 	local P = D.page
 	local touch = Kit.isTouch()
 	dim(root, P.dim)
@@ -896,7 +896,16 @@ local function page(root: Frame, bare: boolean?): (Frame, Rect)
 		sc.Scale = P.openFrom
 		Motion.play(sc, Theme.motion.panel, { Scale = 1 })
 	end
-	Chrome.back(root, "drive.title", touch, false, room, rect.y + rect.h, DriveMenu.close)
+	-- BACK and the two choosers keep their places by the whole page;
+	-- `small`: the panel is that size at most, in the page's middle.
+	local foot, headY = rect.y + rect.h, rect.y
+	if small then
+		local w, h = math.min(small.X, rect.w), math.min(small.Y, rect.h)
+		rect = { x = rect.x + (rect.w - w) / 2, y = rect.y + (rect.h - h) / 2, w = w, h = h }
+		panel.Position = UDim2.fromOffset(rect.x + rect.w / 2, rect.y + rect.h / 2)
+		panel.Size = UDim2.fromOffset(rect.w, rect.h)
+	end
+	Chrome.back(root, "drive.title", touch, false, room, foot, DriveMenu.close)
 	-- The owner's two choosers, small, in the corner BACK leaves free.
 	local wide = x - 2 * Theme.space.sm
 	local lay = Button.new(root, { text = `{D.layout} {table.find(D.looks, lookId())}/{#D.looks}`, kind = "quiet", round = true, width = wide, height = D.press, style = Theme.type.label, onActivated = nextLook })
@@ -904,11 +913,11 @@ local function page(root: Frame, bare: boolean?): (Frame, Rect)
 	-- (At the column's head, not its foot: there they stood beside the
 	-- page's own button, a finger's slip from it.)
 	lay.root.AnchorPoint = Vector2.new(1, 0)
-	lay.root.Position = UDim2.fromOffset(room.X - Theme.space.sm, rect.y + D.press + Theme.space.xs)
+	lay.root.Position = UDim2.fromOffset(room.X - Theme.space.sm, headY + D.press + Theme.space.xs)
 	local ico = Button.new(root, { text = `{D.icons.word} {iconAt()}/{#D.icons.names}`, kind = "quiet", round = true, width = wide, height = D.press, style = Theme.type.label, onActivated = nextIcon })
 	ico.root.Name = "IconPick"
 	ico.root.AnchorPoint = Vector2.new(1, 0)
-	ico.root.Position = UDim2.fromOffset(room.X - Theme.space.sm, rect.y)
+	ico.root.Position = UDim2.fromOffset(room.X - Theme.space.sm, headY)
 	return panel, rect
 end
 
@@ -1431,7 +1440,7 @@ end
 -- buttons. A tap looks, DRIVE takes it (as `moves`).
 local function tabs(root: Frame)
 	local P, T = D.page, D.tabs
-	local panel, rect = page(root)
+	local panel, rect = page(root, false, T.size)
 	local list = offered()
 	local innerW, innerH = rect.w - 2 * P.pad, rect.h - 2 * P.pad
 	local tabW = (innerW - (#list - 1) * T.gap) / #list
@@ -1500,12 +1509,14 @@ local function tabs(root: Frame)
 	acted.go.root.AnchorPoint = Vector2.new(1, 1)
 	acted.go.root.Position = UDim2.new(1, -Theme.space.md, 1, footY)
 	if acted.tuned then
-		acted.tuned.root.AnchorPoint = Vector2.new(1, 1)
-		acted.tuned.root.Position = UDim2.new(1, -Theme.space.md - P.act[2] - P.actGap, 1, footY)
+		-- (At the picture's head: beside DRIVE it left the line too
+		-- narrow for two rows on the small panel.)
+		acted.tuned.root.AnchorPoint = Vector2.new(1, 0)
+		acted.tuned.root.Position = UDim2.new(1, -Theme.space.md, 0, Theme.space.md)
 	end
 	local said = Make.text(over, "About", "", Theme.type.body, Theme.color.text)
 	said.AnchorPoint = Vector2.new(0, 1)
-	said.TextSize = P.about
+	said.TextSize = T.about
 	said.TextWrapped = true
 	said.TextTruncate = Enum.TextTruncate.None
 	said.TextYAlignment = Enum.TextYAlignment.Bottom
@@ -1514,10 +1525,10 @@ local function tabs(root: Frame)
 	said.Position = saidAt
 	local arabic = Make.text(over, "Arabic", "", Theme.type.arabic, Theme.color.gold)
 	arabic.AnchorPoint = Vector2.new(0, 1)
-	arabic.TextSize = P.arabic + 2
+	arabic.TextSize = T.arabic + 3
 	arabic.TextTruncate = Enum.TextTruncate.None
-	arabic.Size = UDim2.fromOffset(200, P.arabic + 8)
-	local arabicAt = UDim2.new(0, Theme.space.lg, 1, -Theme.space.md - 2 * P.about * 1.1 - 6)
+	arabic.Size = UDim2.fromOffset(200, T.arabic + 10)
+	local arabicAt = UDim2.new(0, Theme.space.lg, 1, -Theme.space.md - 2 * T.about * 1.1 - 6)
 	arabic.Position = arabicAt
 
 	update = function(atOnce: boolean)
@@ -1538,8 +1549,8 @@ local function tabs(root: Frame)
 			t.disc.Visible = t.c == now
 		end
 		show(i, atOnce)
-		local tune = acted.show(looked)
-		said.Size = UDim2.fromOffset(innerW - Theme.space.lg - 2 * Theme.space.md - P.act[2] - (if tune then P.act[1] + P.actGap else 0), 2 * P.about * 1.1 + 4)
+		acted.show(looked)
+		said.Size = UDim2.fromOffset(innerW - Theme.space.lg - 2 * Theme.space.md - P.act[2], 2 * T.about * 1.1 + 4)
 		say(said, looked.about, saidAt, atOnce)
 		say(arabic, looked.arabic, arabicAt, atOnce)
 	end
@@ -1556,7 +1567,7 @@ end
 -- buttons stand at the slider's end.
 local function slider(root: Frame)
 	local P, S = D.page, D.slider
-	local panel, rect = page(root)
+	local panel, rect = page(root, false, S.size)
 	local list = offered()
 	local innerW, innerH = rect.w - 2 * P.pad, rect.h - 2 * P.pad
 	local looked = currentChoice()
@@ -1590,7 +1601,7 @@ local function slider(root: Frame)
 	end
 	local name, nameAt = right("Name", Theme.type.hero, Theme.color.text, S.name, Theme.space.md, S.name + 6)
 	local arabic, arabicAt = right("Arabic", Theme.type.arabic, Theme.color.gold, S.arabic, Theme.space.md + S.name + 4, S.arabic + 8)
-	local said, saidAt = right("About", Theme.type.body, Theme.color.text, P.about, Theme.space.md + S.name + S.arabic + 18, 3 * P.about * 1.1 + 4)
+	local said, saidAt = right("About", Theme.type.body, Theme.color.text, S.about, Theme.space.md + S.name + S.arabic + 18, 3 * S.about * 1.1 + 4)
 	said.TextWrapped = true
 	said.TextYAlignment = Enum.TextYAlignment.Top
 	said.LineHeight = 1.1
@@ -1748,7 +1759,7 @@ end
 -- you tune has TUNE at its head. A tap looks, DRIVE takes it (as `moves`).
 local function thirds(root: Frame)
 	local P, T = D.page, D.thirds
-	local stage, rect = page(root, true)
+	local stage, rect = page(root, true, T.size)
 	local list = offered()
 	local H = rect.h
 	local lean = math.rad(T.lean)

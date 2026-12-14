@@ -4332,6 +4332,27 @@ captures and two recordings cut to frames. Not checked: a real phone's
 frame rate, a finger's drag on the slider (a mouse's was), taps close to a
 leaning side, the sounds by ear.
 
+### The three concept layouts made small (2026-12-14, late night)
+
+The owner, of tabs, thirds and slider filling the page: "make the
+animaitons smaller and overall make the whole menu smaller. this should be
+a simple kind of menu where a user can easily switch modes seemlessly".
+
+- **A small panel in the page's middle.** `page` takes a third argument,
+  the most the panel may be; BACK and the two test chips keep their places
+  by the whole page. Sizes in `DriveChoices.tabs.size` (520 by 256),
+  `.slider.size` (520 by 284) and `.thirds.size` (560 by 280); the page was
+  about 619 by 410 on the emulated phone.
+- **The pictures are smaller with it,** and their car is 1.1 times its
+  usual size in tabs and slider (it was 1.25).
+- **Words sized to fit:** the line 14 in tabs and slider (`about`), the
+  slider's name 28 and Arabic 20, a third's name 21.
+- **Tabs: TUNE at the picture's head,** over DRIVE: beside DRIVE it left
+  the line too narrow for two rows.
+- **Unchanged:** a tap looks and DRIVE takes it; layouts 4 to 12.
+- **Checked** in the emulator with four captures (tabs on two drives,
+  slider, thirds): 0 errors from the game. Not checked: a real phone.
+
 ## Code map (moved from CLAUDE.md, 2026-12-09)
 
 CLAUDE.md's Layout table and "Where the settings live" carried every folder's
