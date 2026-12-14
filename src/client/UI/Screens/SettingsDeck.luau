@@ -1303,25 +1303,42 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local tuneSent: { [string]: number } = {}
 	local tuneOwn: { [string]: number } = {}
 	local tuneChanged: ((key: string, value: number) -> ())? = nil
+	-- They are the looked-at drive's (the owner, 2026-12-15: "show tune
+	-- button only for hajwala mode and auto shift to it in hajwala mode";
+	-- TUNE had followed the drive in use, so it stayed up with another
+	-- drive's tab picked and did not come with HAJWALA's tab). Before that
+	-- car is taken they are its own numbers, to be set ahead: DRIVE then
+	-- takes the car and sends what was set.
 	local tuneFor: string? = nil
+	local tuneLive = false
 	local tuneLoaded = false
+	local tell: (item: KitTune.Slider) -> ()
 	local function loadTune()
-		local id = KitCar.currentId()
-		if tuneLoaded and id == tuneFor then
+		local id = looked.kit
+		local live = id ~= nil and KitCar.currentId() == id
+		if tuneLoaded and id == tuneFor and live == tuneLive then
 			return
 		end
-		tuneLoaded = true
-		tuneFor = id
-		local t = KitCar.tuning()
+		-- Set ahead, and the car is now under us: its numbers go to it.
+		local carried = tuneLoaded and id ~= nil and id == tuneFor and live and not tuneLive
+		tuneLoaded, tuneFor, tuneLive = true, id, live
+		local t = if live then KitCar.tuning() else nil
+		local own = if id then KitCar.tuneDefaults(id) else nil
 		tuneChanged = if t then t.changed else nil
 		for _, item in ITEMS do
-			local own = snapTo(if t then t.defaults[item.key] or item.min else item.min, item)
-			tuneOwn[item.key] = own
-			tuneNow[item.key] = snapTo(if t then t.values[item.key] or own else own, item)
-			tuneSent[item.key] = tuneNow[item.key]
+			local ownV = snapTo(if own then own[item.key] or item.min else item.min, item)
+			local was = tuneNow[item.key]
+			tuneOwn[item.key] = ownV
+			tuneSent[item.key] = snapTo(if t then t.values[item.key] or ownV else ownV, item)
+			tuneNow[item.key] = if carried and was ~= nil then was else tuneSent[item.key]
+		end
+		if carried then
+			for _, item in ITEMS do
+				tell(item)
+			end
 		end
 	end
-	local function tell(item: KitTune.Slider)
+	tell = function(item: KitTune.Slider)
 		local changed = tuneChanged
 		if changed and not sameStep(tuneNow[item.key], tuneSent[item.key], item) then
 			tuneSent[item.key] = tuneNow[item.key]
@@ -1329,6 +1346,10 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		end
 	end
 	local function tuneWaiting(): boolean
+		-- (Nothing to send to before the car is taken: DRIVE sends it.)
+		if tuneChanged == nil then
+			return false
+		end
 		for _, item in ITEMS do
 			if not item.live and not sameStep(tuneNow[item.key], tuneSent[item.key], item) then
 				return true
@@ -1590,14 +1611,14 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			paintAll()
 		end)
 
-		-- Which page shows: TUNE is there only in the kit car, and comes up
-		-- by itself when its drive is taken. (First among the sheet's
-		-- painters to matter: it loads the numbers the rows then draw.)
+		-- Which page shows: TUNE is there only while the kit car's drive is
+		-- the one looked at, and comes up by itself with it. (First among
+		-- the sheet's painters to matter: it loads the numbers the rows
+		-- then draw.)
 		local wasKit = false
 		table.insert(painters, 1, function()
 			loadTune()
-			local c = currentDrive()
-			local kit = c.kit ~= nil and KitCar.currentId() == c.kit
+			local kit = looked.kit ~= nil
 			if kit and not wasKit then
 				tuneOn = true
 			elseif not kit then

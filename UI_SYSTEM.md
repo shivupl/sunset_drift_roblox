@@ -3975,6 +3975,21 @@ the clear band between (`DRIVE.along`, `headShade`, `shade`). One capture on
 the emulated phone, TAKHMEES looked at: the picture 213 x 262 px, the words
 readable on both dark ends, the two-line description close under the name.
 
+Then: "show tune button only for hajwala mode and auto shift to it in hajwala
+mode". TUNE had followed the drive in use, so in the kit car it stayed up with
+another drive's tab picked, and HAJWALA's tab did not bring it until DRIVE.
+Now the right panel follows the tab looked at: the DISPLAY and TUNE tabs are
+there only on HAJWALA's tab, where TUNE comes up by itself; on the other two
+it is the DISPLAY heading and the options. Before the kit car is taken TUNE
+shows its own numbers (`KitCar.tuneDefaults`) and they can be set ahead:
+APPLY is faint (there is no car to send to) and DRIVE takes the car and sends
+what was set. Measured on the emulated phone by taps, no captures: HAJWALA's
+tab from our own car brought TUNE reading 0.36, 72%, +3; + twice on front
+weight then DRIVE gave the kit car with `WeightDist` 74 (it is built again
+once it has arrived, as APPLY does); TANTEEL's tab took TUNE away with the kit
+car still under us. The kit's own "#GRAVCOMP is not a valid member of Part"
+error came once more, as that first kit car was taken away for the built one.
+
 **A tap on Settings stays in Settings:** the body is solid (`Make.solid`), so
 a tap on a panel's empty part or between two is not a tap outside that
 closes the menu (the owner: "make sure when i click the blue pannel aprt it

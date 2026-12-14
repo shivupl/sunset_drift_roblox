@@ -645,6 +645,12 @@ function KitCar.tuning(): Tuning?
 	}
 end
 
+-- A kit car's own TUNE numbers, whether or not you are in it (Settings
+-- shows them for the drive looked at before it is taken).
+function KitCar.tuneDefaults(id: string): KitSliders.Values?
+	return if KitTune.modes[id] then sliderStart(id) else nil
+end
+
 local function toggleSliders()
 	local t = if KitSliders.isOpen() then nil else KitCar.tuning()
 	if not t then
