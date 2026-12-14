@@ -4233,6 +4233,31 @@ checked: a real phone (the frame rate with three pictures playing above
 all: `play = true` in `moves` is the switch, one line to play only the
 picked one), a desktop, Arabic, shutting by eye.
 
+### Layout 1: a tap looks, DRIVE takes it (2026-12-14, after that)
+
+The owner: "polish even more take multiple viewpoints and itterate over
+the whole design make it as seemless as possible as usable and easy to
+understand the entire way it works also". Read as four people at the page:
+
+| Who | What stood in their way | Now |
+|---|---|---|
+| Someone new, looking round | a tap took the drive at once: a look at HAJWALA's line swapped the kit car in under the page | a tap only looks (outline, light, the line); nothing changes on the road |
+| Someone deciding | nothing on the page said "done": the only way out was BACK | the page's button at the said strip's end, where a thumb is: DRIVE (the one orange thing) takes the drive looked at and shuts the page |
+| Someone coming back | the tick and the outline were one thing | the tick is the drive the car has now, the outline the one looked at; on the driven one the button reads IN USE (as the car menu's card does) and is off |
+| A thumb at the foot of the screen | ICON and LAYOUT stood beside the strip's end | they are at the head of that column, under the cash |
+
+TUNE is the light block before DRIVE on HAJWALA (one orange a screen);
+pressed there it takes the kit car and opens its sliders once you are in
+it, as before. HAJWALA's line lost "in TUNE" (the button is beside it) and
+fits two lines beside both buttons. `stage` and `split` still take a drive
+on a tap.
+
+**Checked (emulator).** Looking at HAJWALA left the seat in our own car;
+TAKHMEES then DRIVE shut the page with the blur gone, and opening it again
+showed TAKHMEES ticked and IN USE; DRIVE 44.4 px tall; the line fits; no
+errors. Two captures. Not checked: a real phone, TUNE pressed from another
+drive (the wait for the seat), a desktop.
+
 ## Code map (moved from CLAUDE.md, 2026-12-09)
 
 CLAUDE.md's Layout table and "Where the settings live" carried every folder's

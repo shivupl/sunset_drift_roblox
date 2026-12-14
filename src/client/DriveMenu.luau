@@ -889,12 +889,14 @@ local function page(root: Frame): (Frame, Rect)
 	local wide = x - 2 * Theme.space.sm
 	local lay = Button.new(root, { text = `{D.layout} {table.find(D.looks, lookId())}/{#D.looks}`, kind = "quiet", round = true, width = wide, height = D.press, style = Theme.type.label, onActivated = nextLook })
 	lay.root.Name = "Layout"
-	lay.root.AnchorPoint = Vector2.new(1, 1)
-	lay.root.Position = UDim2.fromOffset(room.X - Theme.space.sm, rect.y + rect.h)
+	-- (At the column's head, not its foot: there they stood beside the
+	-- page's own button, a finger's slip from it.)
+	lay.root.AnchorPoint = Vector2.new(1, 0)
+	lay.root.Position = UDim2.fromOffset(room.X - Theme.space.sm, rect.y + D.press + Theme.space.xs)
 	local ico = Button.new(root, { text = `{D.icons.word} {iconAt()}/{#D.icons.names}`, kind = "quiet", round = true, width = wide, height = D.press, style = Theme.type.label, onActivated = nextIcon })
 	ico.root.Name = "IconPick"
-	ico.root.AnchorPoint = Vector2.new(1, 1)
-	ico.root.Position = UDim2.fromOffset(room.X - Theme.space.sm, rect.y + rect.h - D.press - Theme.space.xs)
+	ico.root.AnchorPoint = Vector2.new(1, 0)
+	ico.root.Position = UDim2.fromOffset(room.X - Theme.space.sm, rect.y)
 	return panel, rect
 end
 
@@ -1013,8 +1015,8 @@ end
 
 -- TUNE on a page: the sliders, or first the car they tune (they open
 -- once you are in it).
-local function pageTune(parent: Instance, c: DriveChoices.Choice, size: Vector2): Button.Button
-	local tb = Button.new(parent, { text = D.tune, kind = "primary", raised = true, fade = true, round = true, width = size.X, height = size.Y, style = Theme.type.button, onActivated = function()
+local function pageTune(parent: Instance, c: DriveChoices.Choice, size: Vector2, kind: Button.Kind?): Button.Button
+	local tb = Button.new(parent, { text = D.tune, kind = kind or "primary", raised = true, fade = true, round = true, width = size.X, height = size.Y, style = Theme.type.button, onActivated = function()
 		if KitCar.currentId() == c.kit then
 			tune()
 		else
@@ -1059,10 +1061,13 @@ type Strip = {
 
 -- Three strips of road side by side, a car driving each drive's move up
 -- it without end: what each drive does, seen, all three at once. The
--- picked one is outlined, ticked and lit; under them a strip set into the
--- page says it, TUNE at its end for the drive you tune. A pick is shown
--- where the page stands (the outline and the tick go to it, the line
--- changes): nothing is built again and no picture starts over.
+-- one looked at is outlined and lit, the one the car has now is ticked;
+-- under them a strip set into the page says the one looked at, and at its
+-- end the page's button drives it (TUNE before it on the drive you tune).
+-- A tap looks, DRIVE takes it and shuts the page: looking at the kit car's
+-- drive does not swap the car in. All of it is shown where the page stands
+-- (the outline and the line change): nothing is built again and no
+-- picture starts over.
 local function moves(root: Frame)
 	local P = D.page
 	local panel, rect = page(root)
@@ -1071,8 +1076,20 @@ local function moves(root: Frame)
 	local tileW = math.floor((innerW - (#list - 1) * P.gap) / #list)
 	local tileH = innerH - P.gap - P.info
 	local strips: { Strip } = {}
+	-- The drive being looked at: a tap looks, the page's button drives it.
+	local looked = currentChoice()
+	local update: (atOnce: boolean) -> ()
 	for i, c in list do
-		local b = tapBlock(panel, c)
+		local b = Instance.new("TextButton")
+		b.Name = c.id
+		b.AutoButtonColor = false
+		b.BackgroundTransparency = 1
+		b.Text = ""
+		b.Parent = panel
+		b.Activated:Connect(function()
+			looked = c
+			update(false)
+		end)
 		local middle = P.pad + (i - 1) * (tileW + P.gap) + tileW / 2
 		-- Held by its middle: it dips and pops about it.
 		b.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -1133,12 +1150,26 @@ local function moves(root: Frame)
 	said.TextTruncate = Enum.TextTruncate.None
 	said.TextYAlignment = Enum.TextYAlignment.Center
 	said.LineHeight = 1.1
+	-- The page's button, at the strip's end where a thumb is: DRIVE takes
+	-- the drive looked at and shuts the page; on the one already driven it
+	-- says so and is off. TUNE stands before it on the drive you tune.
+	local tall = P.info - 2 * P.stripPad - Theme.raisedLift
+	local go = Button.new(info, { text = D.go, kind = "primary", raised = true, fade = true, round = true, width = P.act[2], height = tall, style = Theme.type.button, onActivated = function()
+		local want = looked
+		if want ~= currentChoice() then
+			pick(want)
+		end
+		DriveMenu.close()
+	end })
+	go.root.Name = "Go"
+	go.root.AnchorPoint = Vector2.new(1, 0)
+	go.root.Position = UDim2.new(1, -P.stripPad, 0, P.stripPad)
 	local tuned: Button.Button? = nil
 	for _, c in list do
 		if c.kit then
-			local tb = pageTune(info, c, Vector2.new(P.tune, P.info - 2 * P.stripPad - Theme.raisedLift))
+			local tb = pageTune(info, c, Vector2.new(P.act[1], tall), "light")
 			tb.root.AnchorPoint = Vector2.new(1, 0)
-			tb.root.Position = UDim2.new(1, -P.stripPad, 0, P.stripPad)
+			tb.root.Position = UDim2.new(1, -P.stripPad - P.act[2] - P.actGap, 0, P.stripPad)
 			tuned = tb
 			break
 		end
@@ -1147,8 +1178,11 @@ local function moves(root: Frame)
 		Motion.arrive(info, Vector2.new(0, P.rise), #list * P.stagger)
 	end
 
-	local function update(atOnce: boolean)
+	update = function(atOnce: boolean)
 		local now = currentChoice()
+		if not table.find(list, looked) then
+			looked = now
+		end
 		local function to(o: Instance, move: Theme.Move, goal: { [string]: any })
 			if atOnce then
 				for key, value in goal do
@@ -1159,33 +1193,35 @@ local function moves(root: Frame)
 			end
 		end
 		for _, s in strips do
-			local on = s.c == now
+			local on = s.c == looked
+			local driven = s.c == now
 			to(s.rim, Theme.motion.fade, { Color = if on then Theme.color.text else Theme.color.line, Thickness = if on then Theme.stroke.picked else Theme.stroke.hair, Transparency = if on then 0 else P.rimOff })
 			-- The two not picked stand back a little.
 			to(s.canvas, Theme.motion.fade, { GroupColor3 = if on then Color3.new(1, 1, 1) else P.back })
 			to(s.arabic, Theme.motion.fade, { TextColor3 = if on then Theme.color.gold else Theme.color.text })
-			if on then
-				if s.on ~= true then
-					s.tick.Visible = true
-					if not atOnce then
-						s.tickScale.Scale = P.tickFrom
-						Motion.play(s.tickScale, Theme.motion.pop, { Scale = 1 })
-						s.scale.Scale = P.popFrom
-						Motion.play(s.scale, Theme.motion.pick, { Scale = 1 })
-					end
-				end
-			else
-				s.tick.Visible = false
+			if on and s.on ~= true and not atOnce then
+				s.scale.Scale = P.popFrom
+				Motion.play(s.scale, Theme.motion.pick, { Scale = 1 })
 			end
+			-- The tick is on the drive the car has now.
+			if driven and not s.tick.Visible and not atOnce then
+				s.tickScale.Scale = P.tickFrom
+				Motion.play(s.tickScale, Theme.motion.pop, { Scale = 1 })
+			end
+			s.tick.Visible = driven
 			s.on = on
 		end
-		local tune = tuned ~= nil and now.kit ~= nil
+		local same = looked == now
+		go.setText(if same then D.inUse else D.go)
+		go.setKind(if same then "quiet" else "primary")
+		go.setEnabled(not same)
+		local tune = tuned ~= nil and looked.kit ~= nil
 		if tuned then
 			tuned.root.Visible = tune
 		end
-		said.Size = UDim2.fromOffset(innerW - 2 * Theme.space.lg - (if tune then P.tune + P.stripPad else 0), P.info)
-		if said.Text ~= now.about then
-			said.Text = now.about
+		said.Size = UDim2.fromOffset(innerW - Theme.space.lg - Theme.space.md - P.stripPad - P.act[2] - (if tune then P.act[1] + P.actGap else 0), P.info)
+		if said.Text ~= looked.about then
+			said.Text = looked.about
 			if not atOnce then
 				said.TextTransparency = 1
 				Motion.play(said, Theme.motion.panel, { TextTransparency = 0 })

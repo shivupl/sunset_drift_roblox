@@ -55,7 +55,7 @@ local DriveChoices = {
 		-- Spinning round: the quick swing on a tap of the arrow.
 		{ id = "takhmees", name = "TAKHMEES", arabic = "تخميس", feel = "control", clip = "kitTap", level = 2, emblem = "tyre", tier = "MEDIUM", about = "Tap an arrow and the back swings round. Quick spins and donuts.", move = "spin" },
 		-- The sport's own name for the full car: the A-Chassis kit car.
-		{ id = "hajwala", name = "HAJWALA", arabic = "هجولة", kit = "loose16Swing", level = 3, emblem = "engine", tier = "PRO", about = "The full loose car, nothing held for you. Set its grip, weight and steering in TUNE.", move = "slide" },
+		{ id = "hajwala", name = "HAJWALA", arabic = "هجولة", kit = "loose16Swing", level = 3, emblem = "engine", tier = "PRO", about = "The full loose car, nothing held for you. Tune its grip, weight and steering.", move = "slide" },
 	} :: { Choice },
 	-- What a car is on before anything is picked. (An unpicked car's feel
 	-- resolves to Main, which is not one of the three.)
@@ -67,6 +67,10 @@ local DriveChoices = {
 	button = "DRIVE",
 	-- The kit car's sliders, from its card.
 	tune = "TUNE",
+	-- `moves`' button: it takes the drive looked at; on the one the car
+	-- has already it reads as the car menu's card does.
+	go = "DRIVE",
+	inUse = "IN USE",
 	back = "BACK",
 	-- The menu's layouts, for the owner to pick from (the LocalPlayer's
 	-- attribute DriveMenuLook, stepped by the menu's LAYOUT button). The
@@ -188,6 +192,12 @@ local DriveChoices = {
 		-- drive not picked, how far a strip dips under a finger (the UI's
 		-- 0.94 is a button's: on a block this size it jumped), and what
 		-- the tick and the strip pop from when picked.
+		-- `act`: the widths of TUNE and of the page's button at the said
+		-- strip's end, and the gap between them. (The owner, 2026-12-14:
+		-- "as usable and easy to understand the entire way it works": a
+		-- tap used to take the drive at once, the kit car swapped in
+		-- under the page for a look at its line, and only BACK left.)
+		act = { 100, 118 }, actGap = 6,
 		back = Color3.fromRGB(188, 182, 198), rimOff = 0.25, dip = 0.975, tickFrom = 0.4, popFrom = 0.97,
 	},
 	-- The tag on the drive you tune, and `split`'s two headings.
