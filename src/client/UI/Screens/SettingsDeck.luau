@@ -92,12 +92,21 @@ local LAYOUT: { [string]: number } = { size = 0.94, timeW = 0.31, height = 0.9, 
 -- toward its foot under the tier, the name, a line about it and DRIVE, which
 -- takes it), the right panel what the drive in use can be set to (DISPLAY,
 -- and TUNE beside it in the kit car), each panel's parts parted by a line.
+-- Then (2026-12-15): "make it basically match more of layout 2 hud shift
+-- menu where its the whole pannel and where there is text etc its darked
+-- out": the picture was a box inside the left panel under the heading and
+-- the tabs; now it is the whole left panel, edge to edge, dark from its head
+-- under the heading and the tabs and from its foot under the words.
 -- Sizes are shares of a control's height or the heading's.
 --   left: the drive's panel, of the body's width (TIME OF DAY's 0.37 of it
 --     left three tabs 60 wide, their names 10 high).
 --   tabName: a drive's name on its tab, of a control's height at most.
---   along: how far up the picture the car keeps (DriveDemo; its usual 0.6
---     put it under the words).
+--   along: how far up the picture the car keeps (DriveDemo), between the
+--     dark head and the dark foot (0.78 while the picture was a box under
+--     the tabs).
+--   headShade: the dark at the picture's head, in times the height of what
+--     stands on it (`headRoom`); `headTop` how see-through it is at the top
+--     and `headMid` at the foot of what stands there, clear at its end.
 --   name, arabic, tier, about: the words on the picture's foot, in headings
 --     high; `aboutLines` the room the line about a drive has
 --     (3 at first left a gap under the name: each is two lines on a phone). `shade`: how
@@ -115,13 +124,16 @@ local LAYOUT: { [string]: number } = { size = 0.94, timeW = 0.31, height = 0.9, 
 local DRIVE = {
 	left = 0.4,
 	tabName = 0.42,
-	along = 0.78,
+	along = 0.6,
+	headShade = 1.5,
+	headTop = 0.12,
+	headMid = 0.3,
 	name = 1.1,
 	arabic = 0.9,
 	tier = 0.62,
 	about = 0.6,
 	aboutLines = 2,
-	shade = 0.85,
+	shade = 0.62,
 	shadeKnee = 0.38,
 	shadeMid = 0.3,
 	shadeFoot = 0.04,
@@ -1111,13 +1123,13 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- its move high on it, and on its darkened foot the drive's tier, its
 	-- name, a line about it and DRIVE. Returns what starts and stops it (it
 	-- plays only while the sheet is up).
-	local function drivePicture(parent: Instance, w: number, h: number, headS: number, ctrlH: number): (on: boolean) -> ()
+	local function drivePicture(parent: Instance, w: number, h: number, headS: number, ctrlH: number, side: number, radius: number, headRoom: number): (on: boolean) -> ()
 		local hold = Make.frame(parent, "Picture")
 		hold.Size = UDim2.fromOffset(w, h)
 		hold.ClipsDescendants = true
 		local shows: { [string]: { canvas: CanvasGroup, handle: DriveDemo.Handle } } = {}
 		for _, c in drives do
-			local canvas, handle = DriveDemo.new(hold, c.id, Vector2.new(w, h), c.move, { up = true, radius = Theme.radius.md, along = D.along })
+			local canvas, handle = DriveDemo.new(hold, c.id, Vector2.new(w, h), c.move, { up = true, radius = radius, along = D.along })
 			canvas.Visible = false
 			shows[c.id] = { canvas = canvas, handle = handle }
 		end
@@ -1128,7 +1140,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		shade.Position = UDim2.fromScale(0, 1)
 		shade.Size = UDim2.fromScale(1, D.shade)
 		shade.ZIndex = 4
-		Make.corner(shade, Theme.radius.md)
+		Make.corner(shade, radius)
 		local dark = Instance.new("UIGradient")
 		dark.Rotation = 90
 		dark.Transparency = NumberSequence.new({
@@ -1137,7 +1149,22 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			NumberSequenceKeypoint.new(1, D.shadeFoot),
 		})
 		dark.Parent = shade
-		local side = if touch then 10 else 14
+		-- And from its head down past what stands there (the heading and
+		-- the drives' tabs), `headRoom` high.
+		if headRoom > 0 then
+			local over = Make.frame(hold, "ShadeHead", Theme.color.ground, 0)
+			over.Size = UDim2.fromOffset(w, math.floor(headRoom * D.headShade))
+			over.ZIndex = 4
+			Make.corner(over, radius)
+			local fall = Instance.new("UIGradient")
+			fall.Rotation = 90
+			fall.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, D.headTop),
+				NumberSequenceKeypoint.new(1 / D.headShade, D.headMid),
+				NumberSequenceKeypoint.new(1, 1),
+			})
+			fall.Parent = over
+		end
 		local wide = w - 2 * side
 		-- From the foot up: DRIVE, the line about it, the name, the tier.
 		local go = raised(hold, "Go", wide, ctrlH)
@@ -1426,7 +1453,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		-- picture of the one looked at with its words and DRIVE.
 		local left = panel(body, "Sheet_drive", 0, 0, leftW, bodyH)
 		left.Visible = false
-		local lInner, liw, lih = inside(left, pad)
+		local lInner, liw = inside(left, pad)
 		heading(lInner, ICON.wheel, "settings.driving", headS)
 		local tabsY = headS + (if touch then 8 else 12)
 		local n = math.max(#drives, 1)
@@ -1456,11 +1483,13 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 				end
 			end)
 		end
-		local picY = tabsY + ctrlH + lift + rowGap
-		local picture = Make.frame(lInner, "Hold")
-		picture.Position = UDim2.fromOffset(0, picY)
-		picture.Size = UDim2.fromOffset(liw, lih - picY)
-		local setPlaying = drivePicture(picture, liw, lih - picY, headS, ctrlH)
+		-- The picture is the whole panel, as a column of the drive menu's
+		-- second layout is: the heading and the tabs stand on its
+		-- darkened head, the words and DRIVE on its darkened foot.
+		local picture = Make.frame(left, "Hold")
+		picture.Size = UDim2.fromOffset(leftW, bodyH)
+		lInner.ZIndex = 2
+		local setPlaying = drivePicture(picture, leftW, bodyH, headS, ctrlH, pad, Theme.radius.lg, pad + tabsY + ctrlH + lift)
 
 		-- Right: what the drive in use can be set to. DISPLAY's heading
 		-- (two tabs, DISPLAY and TUNE, in the kit car) with ✕, a line, then

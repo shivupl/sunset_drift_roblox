@@ -3966,6 +3966,15 @@ One error in that run, from the kit's own script as its car was taken away
 The line about a drive was given two lines' room after the captures (not
 captured again).
 
+Then the owner: "make it basically match more of layout 2 hud shift menu where
+its the whole pannel and where there is text etc its darked out". The picture
+is now the whole left panel, edge to edge (it was a box under the heading and
+the tabs): dark from its head under the DRIVING heading and the tabs, dark
+from its foot under the tier, the name, the line and DRIVE, the car kept in
+the clear band between (`DRIVE.along`, `headShade`, `shade`). One capture on
+the emulated phone, TAKHMEES looked at: the picture 213 x 262 px, the words
+readable on both dark ends, the two-line description close under the name.
+
 **A tap on Settings stays in Settings:** the body is solid (`Make.solid`), so
 a tap on a panel's empty part or between two is not a tap outside that
 closes the menu (the owner: "make sure when i click the blue pannel aprt it
