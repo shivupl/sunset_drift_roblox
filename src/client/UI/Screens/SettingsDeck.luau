@@ -191,7 +191,20 @@ local FLAG = { en = 0, ar = 1 }
 
 -- The sky pictures (Make.art.skySunset / skyNight, 540 x 256) have their
 -- bottom right corner cut; the cards show them short of it.
-local SKY_RECT = Vector2.new(510, 228)
+-- And a dark line along their top, which showed as a gap under the picked
+-- card's light rim (the owner, 2026-12-15: "settings menu day time image
+-- has a line gap on the top"): the cards start `SKY_TOP` rows down.
+local SKY_TOP = 6
+local SKY_RECT = Vector2.new(510, 228 - SKY_TOP)
+
+-- The DRIVING button's colour, for the owner to pick (2026-12-15: "for the
+-- driving button on the settings page -bring the color shifter from the shop
+-- buttons to that but have it only apply to that driving button"): the
+-- LocalPlayer attribute `DrivingFade` names one of the store's fades
+-- (UI/Fade), unset or "block" the dark block it was; a chip in the top row
+-- left of the cash, where the store has its own, steps them. `right`: the
+-- chip's right edge from the room's right (Store COLOR_RIGHT).
+local DRIVING_FADE = { attribute = "DrivingFade", chip = true, right = 186, w = 136, h = 32 }
 
 -- The clock the slider runs over, hours: from 6 AM to midnight. Past `night`
 -- the Night sky is picked (half way between the presets, 17.68 and 19.25;
@@ -524,6 +537,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		b.AutoButtonColor = false
 		b.BackgroundTransparency = 1
 		b.Image = if id == "night" then Make.art.skyNight else Make.art.skySunset
+		b.ImageRectOffset = Vector2.new(0, SKY_TOP)
 		b.ImageRectSize = SKY_RECT
 		b.ScaleType = Enum.ScaleType.Crop
 		b.Size = UDim2.fromScale(1, 1)
@@ -1067,7 +1081,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		if not ctx.busy() then
 			ctx.act.leave()
 		end
-	end, backH)
+	end, backH, room.X / 2 - bodyW * L.size / 2)
 
 	------------------------------------------------------------------
 	-- The DRIVING sheet (DRIVE above): it takes the three panels' place.
@@ -1716,6 +1730,60 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		d.root.Activated:Connect(function()
 			Sound.play("select")
 			showDriving(true)
+		end)
+		-- Its colour, and the chip that steps it.
+		local F = DRIVING_FADE
+		local function fadeId(): string
+			local v = Players.LocalPlayer:GetAttribute(F.attribute)
+			return if Fade.find(v) then v :: string else "block"
+		end
+		local chip: TextButton? = nil
+		local function wear()
+			local id = fadeId()
+			d.paint(Fade.find(id) or Theme.raised.block)
+			if chip then
+				local at = 1
+				for i, f in Fade.LIST do
+					if f.id == id then
+						at = i + 1
+					end
+				end
+				chip.Text = `{string.upper(id)}  {at}/{#Fade.LIST + 1}`
+			end
+		end
+		if F.chip then
+			local b = Instance.new("TextButton")
+			b.Name = "DrivingColor"
+			b.AutoButtonColor = false
+			b.AnchorPoint = Vector2.new(1, 0.5)
+			b.Position = UDim2.fromOffset(room.X - F.right, middle)
+			b.Size = UDim2.fromOffset(F.w, F.h)
+			b.BackgroundColor3 = Theme.color.block
+			b.BackgroundTransparency = Theme.alpha.block
+			b.BorderSizePixel = 0
+			b.FontFace = Theme.type.label.font
+			b.TextSize = 16
+			b.TextColor3 = Theme.color.text
+			b.ZIndex = 30
+			Make.corner(b, Theme.radius.md)
+			Make.solid(b)
+			b.Parent = top
+			chip = b
+			b.Activated:Connect(function()
+				local id = fadeId()
+				local nextId = Fade.LIST[1].id
+				for i, f in Fade.LIST do
+					if f.id == id then
+						nextId = if i < #Fade.LIST then Fade.LIST[i + 1].id else "block"
+					end
+				end
+				Players.LocalPlayer:SetAttribute(F.attribute, nextId)
+			end)
+		end
+		wear()
+		local wire = Players.LocalPlayer:GetAttributeChangedSignal(F.attribute):Connect(wear)
+		d.root.Destroying:Once(function()
+			wire:Disconnect()
 		end)
 	end
 

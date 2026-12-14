@@ -293,6 +293,17 @@ end
 --  (those four first since the owner, that day, of the five below: "maybe a
 --  circular variant but no like 3d affect needed... make a couple variaions
 --  of that"; the five are kept after them on the chip)
+--  then five more flat ones and a way to try it at the page's left (the
+--  owner, 2026-12-15: "make move variants and also let me switch it to the
+--  left side as well same spot tho"):
+--   glassgold   the glass disc with a gold hairline, as the top row's glass
+--   panel       a disc in a panel's own dark with its faint light edge
+--   ringthin    the ring at a hairline's thickness
+--   orange      a disc in the orange fade, white ✕
+--   flatsmall   the light disc at `small` of the size
+--  The LocalPlayer attribute `CloseSide` ("right", "left") says which top
+--  corner of the page it stands beside, stepped by a second chip (`left`
+--  from the screen: the page's left edge).
 --   round       a light disc raised over a lip, dark ✕
 --   rounddark   a dark disc with a hairline, light ✕
 --   square      a light square with rounded corners
@@ -304,7 +315,14 @@ end
 --   thicker, having no block); corner: the square's.
 local CLOSE = {
 	attribute = "CloseLook",
-	looks = { "flat", "flatdark", "glass", "ring", "round", "rounddark", "square", "squaredark", "bare" },
+	looks = {
+		"flat", "flatdark", "glass", "ring",
+		"glassgold", "panel", "ringthin", "orange", "flatsmall",
+		"round", "rounddark", "square", "squaredark", "bare",
+	},
+	sideAttribute = "CloseSide",
+	small = 0.8,
+	panel = { color = Color3.fromHex("#1B1423"), alpha = 0.12, edge = 0.75 },
 	-- The flat discs: how see-through `glass` is, and the ring's thickness.
 	glass = 0.45,
 	ring = 2,
@@ -315,7 +333,7 @@ local CLOSE = {
 	bare = { bar = 0.62, thick = 4 },
 	corner = Theme.radius.md,
 	chipH = 26,
-	chipW = 112,
+	chipW = 124,
 }
 
 local function closeLook(): string
@@ -327,7 +345,15 @@ end
 -- ✕'s (the store's tabs' on a phone; nil: BACK's). Returns a holder at the
 -- room's top left (nothing of its own to see) that draws the ✕ again as
 -- the look changes.
-function Chrome.close(root: GuiObject, touch: boolean, room: Vector2, side: Vector2, onBack: () -> (), height: number?): Frame
+function Chrome.close(
+	root: GuiObject,
+	touch: boolean,
+	room: Vector2,
+	side: Vector2,
+	onBack: () -> (),
+	height: number?,
+	left: number?
+): Frame
 	local m = if touch then BACK.phone else BACK.pc
 	local holder = Make.frame(root, "Back")
 	holder.ZIndex = 5
@@ -339,21 +365,25 @@ function Chrome.close(root: GuiObject, touch: boolean, room: Vector2, side: Vect
 			made = nil
 		end
 		local look = closeLook()
-		local h = math.floor((height or m.height) + 0.5)
+		local h = math.floor((height or m.height) * (if look == "flatsmall" then CLOSE.small else 1) + 0.5)
 		-- Kept on the screen where a page leaves no room beside it.
 		local x = math.min(math.floor(side.X + CLOSE.gap), math.floor(room.X - 4 - h))
+		if left and Players.LocalPlayer:GetAttribute(CLOSE.sideAttribute) == "left" then
+			x = math.max(math.floor(left - CLOSE.gap - h), 4)
+		end
 		local box = Make.frame(holder, "Close")
 		box.Position = UDim2.fromOffset(x, math.floor(side.Y))
 		box.Size = UDim2.fromOffset(h, h)
 		Make.solid(box)
-		local dark = look == "rounddark" or look == "squaredark" or look == "flatdark" or look == "glass" or look == "ring"
+		local flats = { flat = true, flatsmall = true, flatdark = true, glass = true, ring = true, glassgold = true, panel = true, ringthin = true, orange = true }
+		local dark = not (look == "flat" or look == "flatsmall" or look == "round" or look == "square")
 		local tone = if dark then Theme.raised.block else Theme.raised.light
 		local ink = tone.ink
 		local long, thick = CLOSE.bar, CLOSE.thick
 		if look == "bare" then
 			ink = Theme.color.text
 			long, thick = CLOSE.bare.bar, CLOSE.bare.thick
-		elseif look == "flat" or look == "flatdark" or look == "glass" or look == "ring" then
+		elseif flats[look] then
 			-- One disc, no lip.
 			local disc = Make.frame(box, "Face", tone.top, 0)
 			disc.Size = UDim2.fromScale(1, 1)
@@ -362,9 +392,24 @@ function Chrome.close(root: GuiObject, touch: boolean, room: Vector2, side: Vect
 			if look == "glass" then
 				disc.BackgroundTransparency = CLOSE.glass
 				Make.stroke(disc, Theme.color.line, 1)
-			elseif look == "ring" then
+			elseif look == "glassgold" then
+				disc.BackgroundTransparency = CLOSE.glass
+				Make.stroke(disc, Theme.color.gold, 1)
+			elseif look == "panel" then
+				disc.BackgroundColor3 = CLOSE.panel.color
+				disc.BackgroundTransparency = CLOSE.panel.alpha
+				Make.stroke(disc, Theme.color.text, 1, CLOSE.panel.edge)
+			elseif look == "ring" or look == "ringthin" then
 				disc.BackgroundTransparency = 1
-				Make.stroke(disc, Theme.color.text, CLOSE.ring)
+				Make.stroke(disc, Theme.color.text, if look == "ring" then CLOSE.ring else 1)
+			elseif look == "orange" then
+				local t = Theme.raised.primary
+				disc.BackgroundColor3 = Color3.new(1, 1, 1)
+				local fade = Instance.new("UIGradient")
+				fade.Color = ColorSequence.new(t.top, t.foot)
+				fade.Rotation = t.turn
+				fade.Parent = disc
+				ink = t.ink
 			elseif dark then
 				Make.stroke(disc, Theme.color.line, 1)
 			end
@@ -429,8 +474,30 @@ function Chrome.close(root: GuiObject, touch: boolean, room: Vector2, side: Vect
 			name()
 			draw()
 		end)
+		local sideChip = chip:Clone()
+		sideChip.Name = "CloseSide"
+		sideChip.Size = UDim2.fromOffset(64, CLOSE.chipH)
+		sideChip.Position = chip.Position - UDim2.fromOffset(CLOSE.chipW + 6, 0)
+		sideChip.Visible = left ~= nil
+		sideChip.Parent = holder
+		Make.solid(sideChip)
+		local function isLeft(): boolean
+			return Players.LocalPlayer:GetAttribute(CLOSE.sideAttribute) == "left"
+		end
+		local function sideName()
+			sideChip.Text = if isLeft() then "LEFT" else "RIGHT"
+		end
+		sideName()
+		sideChip.Activated:Connect(function()
+			Players.LocalPlayer:SetAttribute(CLOSE.sideAttribute, if isLeft() then "right" else "left")
+		end)
+		local heardSide = Players.LocalPlayer:GetAttributeChangedSignal(CLOSE.sideAttribute):Connect(function()
+			sideName()
+			draw()
+		end)
 		holder.Destroying:Connect(function()
 			heard:Disconnect()
+			heardSide:Disconnect()
 		end)
 	end
 	draw()

@@ -421,7 +421,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		if not ctx.busy() then
 			ctx.act.leave()
 		end
-	end, backH)
+	end, backH, if fr.joined then fr.x - fr.headW * fr.headK / 2 else frameX)
 
 	-- One page: its panel, foot and body, in `holder` (the panel's box),
 	-- from `c`, the page's own context.

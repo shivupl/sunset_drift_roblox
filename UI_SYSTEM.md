@@ -4025,6 +4025,11 @@ picked):
 | `flatdark` | The same dark, with a hairline, light ✕ |
 | `glass` | A dark disc the road shows through, with a hairline |
 | `ring` | A light ring, nothing inside it but the ✕ |
+| `glassgold` | The glass disc with a gold hairline |
+| `panel` | A disc in a panel's own dark with its faint light edge |
+| `ringthin` | The ring at a hairline's thickness |
+| `orange` | A disc in the orange fade, white ✕ |
+| `flatsmall` | The light disc at 0.8 of the size |
 | `round` | A light disc raised over a lip, dark ✕ |
 | `rounddark` | A dark disc with a hairline, light ✕ |
 | `square` | A light square with rounded corners |
@@ -4044,6 +4049,28 @@ the chip (the owner: "maybe a circular variant but no like 3d affect
 needed... make a couple variaions of that"): one disc with no lip
 (`CLOSE.glass`, `CLOSE.ring`). One capture of the four side by side on
 Settings; 0 errors.
+
+Then: "make move variants and also let me switch it to the left side as well
+same spot tho. then settings menu day time image has a line gap on the top
+... also for the driving button on the settings page -bring the color shifter
+from the shop buttons to that but have it only apply to that driving button".
+
+- Five more flat discs (`glassgold` to `flatsmall` above), 14 looks on the
+  chip. A second chip beside it, RIGHT / LEFT (attribute `CloseSide`), stands
+  the ✕ beside the page's top left corner instead, the same gap from it.
+- The sky pictures have a dark line along their top, which showed as a gap
+  under the picked card's light rim: the cards start 6 rows down the picture
+  (`SKY_TOP`, SettingsDeck).
+- DRIVING on Settings' LANGUAGE panel wears one of the store's fades
+  (`UI/Fade` `LIST`) by the attribute `DrivingFade`, its own and not the
+  store's `StoreFade`; unset or `block` is the dark block it was. A chip in
+  the top row left of the cash steps them (`DRIVING_FADE`, SettingsDeck; it
+  goes once one is picked). Nothing else on the screen changes colour.
+
+One capture on the emulated phone: the ✕ at the left at x 66 to 101 (the body
+starts 107), the five new discs, the rim flush on the picture, DRIVING in
+pink after two taps on its chip (BLOCK, ORANGE, PINK); 0 errors. The store's
+left side was not looked at.
 
 **A tap on Settings stays in Settings:** the body is solid (`Make.solid`), so
 a tap on a panel's empty part or between two is not a tap outside that
