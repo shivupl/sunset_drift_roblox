@@ -450,7 +450,14 @@ local DriveChoices = {
 		-- one way and then the other (`nose` degrees) and held there
 		-- (`hold`: 1 a smooth swing, more a held slide and a quick
 		-- change), `phase` radians ahead of where it is on the road.
-		slide = { period = 2.5, swing = 0.14, nose = 72, hold = 2.6, phase = 0.3, rest = 0.2, speed = 1.3 },
+		-- The owner, 2026-12-15: "for the hajwala one make it less jerkey
+		-- it was actually better before when it wasnt so jerky". At
+		-- period 2.5, nose 72, hold 2.6 and speed 1.3 its nose snapped
+		-- from one side to the other at up to 476 degrees a second (the
+		-- first versions, a plain swing, 160 to 180). Now a plain swing
+		-- again, slower and a little less far: 178 degrees a second at
+		-- most.
+		slide = { period = 3.1, swing = 0.14, nose = 64, hold = 1.1, phase = 0.3, rest = 0.2, speed = 1.15 },
 		-- The moves that mark the road with all four tyres. (Sideways, a
 		-- car's two back tyres run in one line: the slide's marks were a
 		-- single thin stroke, captured 2026-12-14.)
