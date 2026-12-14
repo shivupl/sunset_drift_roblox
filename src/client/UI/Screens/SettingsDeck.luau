@@ -481,6 +481,13 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 
 	-- A drag along `hit`: `onFrac` gets 0 to 1 from its left (or its foot);
 	-- `onHold` is told when it is taken and let go.
+	-- One slider at a time, and only from a press that began on it. (The
+	-- owner, 2026-12-15: "for the sliders there is some sort of double
+	-- pickup if i slide on and my finger also touches the other". A
+	-- GuiObject's InputBegan also fires for a touch that slides onto it,
+	-- so a finger dragging one rail and brushing the next took that one
+	-- too, and every rail followed every touch that moved.)
+	local dragBy: InputObject? = nil
 	local function drag(hit: GuiButton, vertical: boolean, onFrac: (f: number) -> (), onHold: ((boolean) -> ())?)
 		local dragging = false
 		local function at(p: Vector3)
@@ -491,8 +498,12 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			onFrac(math.clamp(f, 0, 1))
 		end
 		hit.InputBegan:Connect(function(io: InputObject)
+			if io.UserInputState ~= Enum.UserInputState.Begin or dragBy ~= nil then
+				return
+			end
 			if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then
 				dragging = true
+				dragBy = io
 				if onHold then
 					onHold(true)
 				end
@@ -500,13 +511,16 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			end
 		end)
 		table.insert(cleanup, UserInputService.InputChanged:Connect(function(io: InputObject)
-			if dragging and (io.UserInputType == Enum.UserInputType.MouseMovement or io.UserInputType == Enum.UserInputType.Touch) then
+			-- (A touch is one object from its press to its lift: only the
+			-- finger that took the rail moves it.)
+			if dragging and (io.UserInputType == Enum.UserInputType.MouseMovement or (io.UserInputType == Enum.UserInputType.Touch and io == dragBy)) then
 				at(io.Position)
 			end
 		end))
 		table.insert(cleanup, UserInputService.InputEnded:Connect(function(io: InputObject)
-			if dragging and (io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch) then
+			if dragging and (io.UserInputType == Enum.UserInputType.MouseButton1 or (io.UserInputType == Enum.UserInputType.Touch and io == dragBy)) then
 				dragging = false
+				dragBy = nil
 				if onHold then
 					onHold(false)
 				end

@@ -4197,6 +4197,15 @@ after one tap on rear grip's +. APPLY itself was not tapped. The picture
 panel's words: `DRIVE.tabName` 0.56, `tier` 0.86, `name` 1.26, `arabic` 1.02,
 `about` 0.8, `go` 0.56. One capture (HAJWALA, the longest line, on two lines).
 
+**Sliders take one finger (2026-12-15).** The owner: "for the sliders there
+is some sort of double pickup if i slide on and my finger also touches the
+other". A GuiObject's InputBegan also fires for a touch that slides onto it,
+and every rail followed every moving touch. SettingsDeck `drag` now starts
+only on a press that began on the rail, one rail at a time (`dragBy`), and
+follows only that touch. In the emulator a press on REAR GRIP's rail dragged
+down across the other two moved only it (0.36 to 0.37; front 72% and bite
++2.5 stayed). Not tried with a real finger on a phone. ARROW BITE steps by a half (default +2.5, TUNING.md).
+
 ### The way out as an ✕ (the store and Settings)
 
 The owner, 2026-12-15: "the back button on store and settings instead of back

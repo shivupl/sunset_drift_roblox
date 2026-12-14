@@ -3215,6 +3215,11 @@ Measured in Play (emulator, harness and the menu by taps):
 - **Knobs:** `underM` (lower hides it more surely, must stay above 30);
   `keepSpeed` false starts every swap at rest.
 
+**2026-12-15.** The owner: "can u make arrow bite default at +2.5": 1.6
+Swing's `counterSteer.againstExtraDeg` is 2.5 (3 before), and the ARROW BITE
+slider steps by a half degree (`KitTune.sliders.items`, 1 before) so it can
+show and return to it. Not driven or measured by me.
+
 **The same day, later.** The owner: "make default tune 0.36 rear grpi, 72%
 front weight, +3 arrow bite": 1.6 Swing's `WeightDist` is 72 (70 before;
 the other two were already so). And of the TUNE panel: "it jsut like spawns

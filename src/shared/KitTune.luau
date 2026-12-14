@@ -204,7 +204,9 @@ KitTune.sliders = {
 	items = {
 		{ key = "rear", label = "REAR GRIP", min = 0.2, max = 0.5, step = 0.01, format = "%.2f" },
 		{ key = "front", label = "FRONT WEIGHT", min = 40, max = 75, step = 1, format = "%d%%" },
-		{ key = "bite", label = "ARROW BITE", min = 0, max = 15, step = 1, format = "+%d", live = true },
+		-- (Steps of a half since 2026-12-15, for the owner's default of
+		-- +2.5: whole degrees and "+%d" before.)
+		{ key = "bite", label = "ARROW BITE", min = 0, max = 15, step = 0.5, format = "+%g", live = true },
 	} :: { Slider },
 	-- The kit's own front share, for a car whose tune does not set one.
 	kitFront = 52,
@@ -988,7 +990,9 @@ do
 	-- the defaults" (0.32, 69 and +2 before).
 	-- The owner, 2026-12-14: "make default tune 0.36 rear grpi, 72% front
 	-- weight, +3 arrow bite" (70 before).
-	swing.blurb = "the one kit car: rear 0.36, front 72%, arrow +3"
+	-- The owner, 2026-12-15: "can u make arrow bite default at +2.5" (+3
+	-- before).
+	swing.blurb = "the one kit car: rear 0.36, front 72%, arrow +2.5"
 	local swingTires = table.clone(loose.tires :: any)
 	swingTires.RMaxFriction = 0.36
 	swing.tires = swingTires
@@ -996,7 +1000,7 @@ do
 	swingTune.WeightDist = 72
 	swing.tune = swingTune
 	local swingSteer = table.clone(loose.counterSteer :: any)
-	swingSteer.againstExtraDeg = 3
+	swingSteer.againstExtraDeg = 2.5
 	swing.counterSteer = swingSteer
 	KitTune.modes.loose16Swing = swing
 	local both = table.clone(arrow)
