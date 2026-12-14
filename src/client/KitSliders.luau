@@ -6,6 +6,14 @@
 -- opposite arrow's bite, which they say still differs from the recording).
 -- Which numbers, their ranges and the panel's sizes: KitTune.sliders.
 -- This only draws and reports; client KitCar applies what it reports.
+--
+-- Drawn with the UI kit, as Settings and the drive menu are (the owner,
+-- 2026-12-14: "improve the tuning menu for the a chasis a lot to match the
+-- rest of the settings"): the kit's panel, a title, each number a row of its
+-- name and its value in gold over an amber rail with a cream knob, - and +
+-- either side. A number that builds the car again waits for APPLY (every
+-- move of a bar used to build it); a `live` one is felt at once. RESET puts
+-- them back to the car's own, which a tick marks on each rail.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,7 +21,14 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local KitTune = require(Shared:WaitForChild("KitTune"))
-local UITheme = require(Shared:WaitForChild("UITheme"))
+local Theme = require(Shared:WaitForChild("UI"):WaitForChild("Theme"))
+local UI = script.Parent:WaitForChild("UI")
+local Make = require(UI:WaitForChild("Make"))
+local Button = require(UI:WaitForChild("Components"):WaitForChild("Button"))
+local Panel = require(UI:WaitForChild("Components"):WaitForChild("Panel"))
+local Motion = require(UI:WaitForChild("Motion"))
+local Sound = require(UI:WaitForChild("Sound"))
+local Kit = require(script.Parent:WaitForChild("CarPicker"):WaitForChild("Kit"))
 
 local KitSliders = {}
 
@@ -42,141 +57,191 @@ local function snap(value: number, item: KitTune.Slider): number
 	return math.clamp(stepped, item.min, item.max)
 end
 
-local function text(item: KitTune.Slider, value: number): string
-	return `{item.label}  {string.format(item.format, value)}`
+-- (Steps of 0.01 do not land on the same float twice.)
+local function same(a: number, b: number, item: KitTune.Slider): boolean
+	return math.abs(a - b) < item.step / 2
 end
 
--- values: where each slider starts. changed(key, value) is called once a
--- slider is let go on a new value (or stepped by its - / + buttons).
-function KitSliders.open(values: Values, changed: (key: string, value: number) -> ())
+-- values: where each slider starts; defaults: the car's own numbers.
+-- changed(key, value): a `live` number as it is let go on a new value, the
+-- others when APPLY is pressed.
+function KitSliders.open(values: Values, defaults: Values, changed: (key: string, value: number) -> ())
 	KitSliders.close()
 	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	if not playerGui then
 		return
 	end
 	local S = KitTune.sliders
-	local camera = workspace.CurrentCamera
-	local unit = (if camera then camera.ViewportSize.Y else KitTune.touch.designHeight) / KitTune.touch.designHeight
-	unit = math.min(unit, KitTune.pick.maxUnit)
-	local face = Font.new((UITheme.type :: any).display.family, (UITheme.type :: any).display.weight)
-
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "KitSliders"
 	screen.ResetOnSpawn = false
 	screen.DisplayOrder = KitTune.touch.displayOrder + 1
-	local panel = Instance.new("Frame")
-	panel.Name = "Panel"
+	screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	-- In reference pixels, scaled as one piece (as the drive menu is).
+	local camera = workspace.CurrentCamera
+	local s = Theme.fit(Kit.isTouch(), if camera then camera.ViewportSize else Theme.ref.phone)
+	local root = Make.frame(screen, "Root")
+	root.Size = UDim2.fromScale(1 / s, 1 / s)
+	Make.scale(root).Scale = s
+
+	local inner = S.width - 2 * S.pad
+	local panel = Panel.new(root, "Panel")
 	panel.AnchorPoint = Vector2.new(0.5, 0)
-	panel.Position = UDim2.new(0.5, 0, 0, S.top * unit)
-	panel.Size = UDim2.fromOffset(S.width * unit, (#S.items * S.rowHeight + S.pad * 2) * unit)
-	panel.BackgroundColor3 = UITheme.color.asphalt900
-	panel.BackgroundTransparency = S.alpha
-	panel.BorderSizePixel = 0
+	panel.Position = UDim2.new(0.5, 0, 0, S.top)
+	panel.Size = UDim2.fromOffset(S.width, 2 * S.pad + S.head + #S.items * (S.row + S.gap))
 	panel.Active = true
-	panel.Parent = screen
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, UITheme.radius.sm)
-	corner.Parent = panel
+	if not Motion.calm() then
+		local sc = Make.scale(panel)
+		sc.Scale = S.openFrom
+		Motion.play(sc, Theme.motion.panel, { Scale = 1 })
+	end
 
-	for i, item in S.items do
-		local value = snap(values[item.key] or item.min, item)
-		local row = Instance.new("Frame")
-		row.Name = item.key
-		row.BackgroundTransparency = 1
-		row.Position = UDim2.fromOffset(S.pad * unit, (S.pad + (i - 1) * S.rowHeight) * unit)
-		row.Size = UDim2.fromOffset((S.width - S.pad * 2) * unit, S.rowHeight * unit)
-		row.Parent = panel
+	local title = Make.text(panel, "Title", S.button, Theme.type.title, Theme.color.text)
+	title.Position = UDim2.fromOffset(S.pad + Theme.space.xs, S.pad)
+	title.Size = UDim2.fromOffset(inner - S.applyWide - S.resetWide - 2 * S.gap, S.head)
 
-		local label = Instance.new("TextLabel")
-		label.Name = "Label"
-		label.BackgroundTransparency = 1
-		label.Size = UDim2.new(1, 0, 0, S.labelHeight * unit)
-		label.FontFace = face
-		label.TextSize = math.floor(S.text * unit)
-		label.TextColor3 = UITheme.color.paint
-		label.TextXAlignment = Enum.TextXAlignment.Left
-		label.Text = text(item, value)
-		label.Parent = row
-
-		local barTop = S.labelHeight * unit
-		local barHeight = (S.rowHeight - S.labelHeight - S.rowGap) * unit
-		local stepWidth = S.stepWidth * unit
-		local function stepButton(name: string, glyph: string, x: UDim2): TextButton
-			local b = Instance.new("TextButton")
-			b.Name = name
-			b.AutoButtonColor = false
-			b.BorderSizePixel = 0
-			b.Position = x
-			b.Size = UDim2.fromOffset(stepWidth, barHeight)
-			b.BackgroundColor3 = UITheme.color.asphalt900
-			b.BackgroundTransparency = 0.2
-			b.TextColor3 = UITheme.color.paint
-			b.FontFace = face
-			b.TextSize = math.floor(S.text * 1.3 * unit)
-			b.Text = glyph
-			local c = Instance.new("UICorner")
-			c.CornerRadius = UDim.new(0, UITheme.radius.sm)
-			c.Parent = b
-			b.Parent = row
-			return b
-		end
-		local minus = stepButton("Minus", "-", UDim2.fromOffset(0, barTop))
-		local plus = stepButton("Plus", "+", UDim2.new(1, -stepWidth, 0, barTop))
-
-		local track = Instance.new("TextButton")
-		track.Name = "Track"
-		track.AutoButtonColor = false
-		track.Text = ""
-		track.BorderSizePixel = 0
-		track.Position = UDim2.fromOffset(stepWidth + S.rowGap * unit, barTop)
-		track.Size = UDim2.new(1, -(stepWidth + S.rowGap * unit) * 2, 0, barHeight)
-		track.BackgroundColor3 = UITheme.color.paint
-		track.BackgroundTransparency = 0.8
-		track.Parent = row
-		local tc = Instance.new("UICorner")
-		tc.CornerRadius = UDim.new(0, UITheme.radius.sm)
-		tc.Parent = track
-		local fill = Instance.new("Frame")
-		fill.Name = "Fill"
-		fill.BorderSizePixel = 0
-		fill.BackgroundColor3 = UITheme.color.sodium
-		fill.Parent = track
-		local fc = Instance.new("UICorner")
-		fc.CornerRadius = UDim.new(0, UITheme.radius.sm)
-		fc.Parent = fill
-
-		local sent = value
-		local function draw()
-			fill.Size = UDim2.fromScale((value - item.min) / (item.max - item.min), 1)
-			label.Text = text(item, value)
-		end
-		local function send()
-			if value ~= sent then
-				sent = value
-				changed(item.key, value)
+	local now: Values = {}
+	local sent: Values = {}
+	local draws: { () -> () } = {}
+	local apply: Button.Button
+	local reset: Button.Button
+	local function buttons()
+		local waiting, moved = false, false
+		for _, item in S.items do
+			if not item.live and not same(now[item.key], sent[item.key], item) then
+				waiting = true
+			end
+			if not same(now[item.key], snap(defaults[item.key] or item.min, item), item) then
+				moved = true
 			end
 		end
-		draw()
-		minus.Activated:Connect(function()
-			value = snap(value - item.step, item)
-			draw()
-			send()
-		end)
-		plus.Activated:Connect(function()
-			value = snap(value + item.step, item)
-			draw()
-			send()
-		end)
-		-- One finger (or the mouse) on the track at a time.
-		local held: InputObject? = nil
-		local function follow(x: number)
-			local share = math.clamp((x - track.AbsolutePosition.X) / math.max(track.AbsoluteSize.X, 1), 0, 1)
-			value = snap(item.min + share * (item.max - item.min), item)
+		apply.setEnabled(waiting)
+		apply.setKind(if waiting then "primary" else "quiet")
+		reset.setEnabled(moved)
+	end
+	-- A live number, told as it changes.
+	local function tell(item: KitTune.Slider)
+		if item.live and not same(now[item.key], sent[item.key], item) then
+			sent[item.key] = now[item.key]
+			changed(item.key, now[item.key])
+		end
+	end
+	apply = Button.new(panel, { text = S.apply, kind = "quiet", round = true, width = S.applyWide, height = S.press, style = Theme.type.label, onActivated = function()
+		for _, item in S.items do
+			if not same(now[item.key], sent[item.key], item) then
+				sent[item.key] = now[item.key]
+				changed(item.key, now[item.key])
+			end
+		end
+		buttons()
+	end })
+	apply.root.Name = "Apply"
+	apply.root.AnchorPoint = Vector2.new(1, 0.5)
+	apply.root.Position = UDim2.new(1, -S.pad, 0, S.pad + S.head / 2)
+	reset = Button.new(panel, { text = S.reset, kind = "quiet", round = true, width = S.resetWide, height = S.press, style = Theme.type.label, onActivated = function()
+		for _, item in S.items do
+			now[item.key] = snap(defaults[item.key] or item.min, item)
+			tell(item)
+		end
+		for _, draw in draws do
 			draw()
 		end
-		track.InputBegan:Connect(function(io: InputObject)
+		buttons()
+	end })
+	reset.root.Name = "Reset"
+	reset.root.AnchorPoint = Vector2.new(1, 0.5)
+	reset.root.Position = UDim2.new(1, -S.pad - S.applyWide - S.gap, 0, S.pad + S.head / 2)
+
+	for i, item in S.items do
+		now[item.key] = snap(values[item.key] or item.min, item)
+		sent[item.key] = now[item.key]
+		local row = Make.frame(panel, item.key)
+		row.Position = UDim2.fromOffset(S.pad, S.pad + S.head + S.gap + (i - 1) * (S.row + S.gap))
+		row.Size = UDim2.fromOffset(inner, S.row)
+
+		local label = Make.text(row, "Label", item.label, Theme.type.label, Theme.color.text)
+		label.Position = UDim2.fromOffset(Theme.space.xs, 0)
+		label.Size = UDim2.new(0.7, 0, 0, S.label)
+		local value = Make.text(row, "Value", "", Theme.type.number, Theme.color.gold)
+		value.AnchorPoint = Vector2.new(1, 0)
+		value.Position = UDim2.new(1, -Theme.space.xs, 0, 0)
+		value.Size = UDim2.new(0.3, 0, 0, S.label)
+		value.TextXAlignment = Enum.TextXAlignment.Right
+
+		local lineY = S.row - S.step
+		local hit = Instance.new("TextButton")
+		hit.Name = "Track"
+		hit.AutoButtonColor = false
+		hit.Text = ""
+		hit.BackgroundTransparency = 1
+		hit.BorderSizePixel = 0
+		hit.Position = UDim2.fromOffset(S.step + S.thumb, lineY)
+		hit.Size = UDim2.fromOffset(inner - 2 * (S.step + S.thumb), S.step)
+		hit.Parent = row
+		local rail = Make.frame(hit, "Rail", Theme.color.ground, 0.2)
+		rail.AnchorPoint = Vector2.new(0, 0.5)
+		rail.Position = UDim2.fromScale(0, 0.5)
+		rail.Size = UDim2.new(1, 0, 0, S.rail)
+		Make.corner(rail, S.rail)
+		Make.stroke(rail, Theme.color.line, Theme.stroke.hair)
+		local fill = Make.frame(rail, "Fill", Color3.new(1, 1, 1), 0)
+		Make.corner(fill, S.rail)
+		local warm = Instance.new("UIGradient")
+		warm.Color = ColorSequence.new(Theme.color.accent, Theme.color.gold)
+		warm.Parent = fill
+		local function share(v: number): number
+			return (v - item.min) / (item.max - item.min)
+		end
+		local mark = Make.frame(hit, "Own", Theme.color.textDim, 0.3)
+		mark.AnchorPoint = Vector2.new(0.5, 0.5)
+		mark.Position = UDim2.fromScale(share(snap(defaults[item.key] or item.min, item)), 0.5)
+		mark.Size = UDim2.fromOffset(S.mark.X, S.mark.Y)
+		local thumb = Make.frame(hit, "Thumb", Theme.color.text, 0)
+		thumb.AnchorPoint = Vector2.new(0.5, 0.5)
+		thumb.Size = UDim2.fromOffset(S.thumb, S.thumb)
+		thumb.ZIndex = 3
+		Make.corner(thumb, S.thumb)
+		Make.stroke(thumb, Theme.color.ground, Theme.stroke.picked, 0.2)
+		local thumbScale = Make.scale(thumb)
+
+		local function draw()
+			local at = share(now[item.key])
+			fill.Size = UDim2.fromScale(at, 1)
+			thumb.Position = UDim2.fromScale(at, 0.5)
+			value.Text = string.format(item.format, now[item.key])
+		end
+		draws[i] = draw
+		draw()
+		local function step(by: number)
+			now[item.key] = snap(now[item.key] + by, item)
+			draw()
+			tell(item)
+			buttons()
+		end
+		local minus = Button.new(row, { text = "-", kind = "block", round = true, width = S.step, height = S.step, style = Theme.type.button, sound = "tick", onActivated = function()
+			step(-item.step)
+		end })
+		minus.root.Name = "Minus"
+		minus.root.Position = UDim2.fromOffset(0, lineY)
+		local plus = Button.new(row, { text = "+", kind = "block", round = true, width = S.step, height = S.step, style = Theme.type.button, sound = "tick", onActivated = function()
+			step(item.step)
+		end })
+		plus.root.Name = "Plus"
+		plus.root.AnchorPoint = Vector2.new(1, 0)
+		plus.root.Position = UDim2.new(1, 0, 0, lineY)
+
+		-- One finger (or the mouse) on the rail at a time.
+		local held: InputObject? = nil
+		local function follow(x: number)
+			local at = math.clamp((x - rail.AbsolutePosition.X) / math.max(rail.AbsoluteSize.X, 1), 0, 1)
+			now[item.key] = snap(item.min + at * (item.max - item.min), item)
+			draw()
+			buttons()
+		end
+		hit.InputBegan:Connect(function(io: InputObject)
 			if io.UserInputType == Enum.UserInputType.Touch or io.UserInputType == Enum.UserInputType.MouseButton1 then
 				held = io
+				Motion.play(thumbScale, Theme.motion.pressDown, { Scale = S.held })
 				follow(io.Position.X)
 			end
 		end)
@@ -193,10 +258,14 @@ function KitSliders.open(values: Values, changed: (key: string, value: number) -
 			local h = held
 			if h and (io == h or io.UserInputType == h.UserInputType) then
 				held = nil
-				send()
+				Motion.play(thumbScale, Theme.motion.pressUp, { Scale = 1 })
+				Sound.play("tick")
+				tell(item)
+				buttons()
 			end
 		end))
 	end
+	buttons()
 	screen.Parent = playerGui
 	gui = screen
 end

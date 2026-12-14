@@ -4353,6 +4353,20 @@ a simple kind of menu where a user can easily switch modes seemlessly".
 - **Checked** in the emulator with four captures (tabs on two drives,
   slider, thirds): 0 errors from the game. Not checked: a real phone.
 
+### Six layouts on the button, and the TUNE panel (2026-12-14, late night)
+
+The owner: "improve the tuning menu for the a chasis a lot to match the
+rest of the settings. remove layouts 7 and onwards for now".
+
+- **Layouts 7 to 12 are off the LAYOUT button** (posters, gate, tiles,
+  list, steps, detail: `DriveChoices.parked`); their code stays in client
+  `DriveMenu`, and a name moved back to `looks` offers it again.
+- **The kit car's TUNE panel** (client `KitSliders`) is drawn with the UI
+  kit: `Panel.new`, a title, rows of a label and a gold value over an
+  amber rail with a cream knob, - and + blocks, RESET and APPLY in its
+  head. TUNING.md "The TUNE panel in the UI's look" has how it works and
+  what was checked.
+
 ## Code map (moved from CLAUDE.md, 2026-12-09)
 
 CLAUDE.md's Layout table and "Where the settings live" carried every folder's

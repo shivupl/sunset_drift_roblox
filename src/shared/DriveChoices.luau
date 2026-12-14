@@ -135,7 +135,12 @@ local DriveChoices = {
 	--   slider  F: one wide picture with the drive's name large on it,
 	--           and under it one slider with three stops (EASY, MEDIUM,
 	--           PRO), its knob dragged or a stop tapped; DRIVE beside it
-	looks = { "tabs", "thirds", "slider", "moves", "stage", "split", "posters", "gate", "tiles", "list", "steps", "detail" },
+	-- (The owner, 2026-12-14: "remove layouts 7 and onwards for now":
+	-- the six they had called quick and unpolished are off the button,
+	-- `parked`; their code stays in client DriveMenu. Move a name back to
+	-- `looks` to offer it again.)
+	looks = { "tabs", "thirds", "slider", "moves", "stage", "split" },
+	parked = { "posters", "gate", "tiles", "list", "steps", "detail" },
 	-- The looks that are a page.
 	pages = { tabs = true, thirds = true, slider = true, moves = true, stage = true, split = true } :: { [string]: boolean },
 	layout = "LAYOUT",

@@ -3228,3 +3228,31 @@ parts seen) and the panel's number (`WeightDist` 60 asked, 60 read); you
 drive the old car on for 2.9 s while the new one is built under the road,
 then are out of a seat 0.14 s and 1.03 studs from where you were. Sent by
 the remote as the panel sends it, not by moving a slider.
+
+### The TUNE panel in the UI's look (2026-12-14)
+
+The owner: "improve the tuning menu for the a chasis a lot to match the
+rest of the settings". It was a flat dark box of plain bars, and every move
+of the rear or front bar built the car again (about 2.9 s each).
+
+- **Drawn with the UI kit** (client `KitSliders`): the kit's panel, TUNE as
+  its title, each number a row of its name and its value in gold over an
+  amber rail with a cream knob, - and + either side for single steps, a
+  tick on the rail at the car's own number.
+- **APPLY.** Rear grip and front weight build the car again, so they wait
+  for APPLY (orange once something is waiting): one build for both. Arrow
+  bite is felt as it is let go (`live` on its item in `KitTune.sliders`).
+- **RESET** puts the three back to the car's own numbers (APPLY still
+  sends the two that build).
+- **Sizes** in `KitTune.sliders`, reference pixels: `top`, `width`, `head`,
+  `row`, `step` (a - or +: 44), `rail`, `thumb`.
+
+Checked in the emulator by taps (five captures): the panel is 302 by 247 px
+on the 381 px tall screen; + twice on rear grip then APPLY rebuilt the car
+at 0.38 with its body; a drag took front weight to 46%; RESET read 0.36,
+72%, +3 with both buttons off again; 0 errors. Not checked: a finger's drag
+on a real phone, and how the changed numbers drive.
+
+**Layouts.** The owner, the same message: "remove layouts 7 and onwards for
+now": posters, gate, tiles, list, steps and detail are off the LAYOUT
+button (`DriveChoices.parked`); the button reads 1/6. Their code stays.

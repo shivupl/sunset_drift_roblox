@@ -571,7 +571,7 @@ local function toggleSliders()
 	end
 	local mine = slid or sliderStart(id)
 	slid = mine
-	KitSliders.open(mine, function(key: string, value: number)
+	KitSliders.open(mine, sliderStart(id), function(key: string, value: number)
 		mine[key] = value
 		if key == "bite" then
 			Players.LocalPlayer:SetAttribute(KitCounterSteer.BITE_ATTRIBUTE, value)

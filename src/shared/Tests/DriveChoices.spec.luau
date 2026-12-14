@@ -35,6 +35,9 @@ return function(t: any)
 	t.eq(DriveChoices.current("loose16Swing", "kitTap").id, "hajwala", "the kit car wins over a mode left on our own car")
 	t.eq(DriveChoices.current(nil, "cutUp").id, "tanteel", "a mode that is not a choice reads as the plain one")
 	t.ok(#DriveChoices.looks >= 2, "the menu has more than one layout to pick from")
+	for _, look in DriveChoices.parked do
+		t.ok(table.find(DriveChoices.looks, look) == nil, `the parked layout {look} is off the button`)
+	end
 	for look in DriveChoices.pages do
 		t.ok(table.find(DriveChoices.looks, look) ~= nil, `the page {look} is one of the menu's layouts`)
 	end

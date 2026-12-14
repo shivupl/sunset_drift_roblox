@@ -197,28 +197,47 @@ KitTune.pick = {
 -- like a mode's own numbers, within these ranges); bite is live. A slider
 -- starts at the car's own number and goes back to it when the car is
 -- picked again.
-export type Slider = { key: string, label: string, min: number, max: number, step: number, format: string }
+-- `live`: felt at once as it is moved (the client alone uses it); the
+-- others build the car again, so they wait for APPLY.
+export type Slider = { key: string, label: string, min: number, max: number, step: number, format: string, live: boolean? }
 KitTune.sliders = {
 	items = {
 		{ key = "rear", label = "REAR GRIP", min = 0.2, max = 0.5, step = 0.01, format = "%.2f" },
 		{ key = "front", label = "FRONT WEIGHT", min = 40, max = 75, step = 1, format = "%d%%" },
-		{ key = "bite", label = "ARROW BITE", min = 0, max = 15, step = 1, format = "+%d" },
+		{ key = "bite", label = "ARROW BITE", min = 0, max = 15, step = 1, format = "+%d", live = true },
 	} :: { Slider },
 	-- The kit's own front share, for a car whose tune does not set one.
 	kitFront = 52,
-	-- The panel, in the phone controls' units: under the cars' row.
-	top = 84,
-	width = 300,
-	-- A row's bar and its - / + are 41 high: a thumb's size on the phone
-	-- (25 was too small to hit, 2026-12-13).
-	rowHeight = 62,
-	labelHeight = 17,
-	rowGap = 4,
-	stepWidth = 44,
-	pad = 8,
-	text = 14,
-	alpha = 0.25,
+	-- The panel (client KitSliders), in the UI's reference pixels, drawn
+	-- with the UI kit as Settings and the drive menu are (the owner,
+	-- 2026-12-14: "improve the tuning menu for the a chasis a lot to match
+	-- the rest of the settings"; it was a flat dark box of plain bars in
+	-- the phone controls' units, and every move of a bar built the car
+	-- again). `top`: under the top row. `head`: the row of its title and
+	-- its two buttons. A row is its words (`label`) over its line: - and +
+	-- (`step` square, a thumb's size: 25 was too small to hit, 2026-12-13)
+	-- either side of the rail (`rail` thick, its knob `thumb` across,
+	-- `held` times that under a finger). `mark`: the tick on the rail
+	-- where the car's own number is.
+	top = 70,
+	width = 340,
+	pad = 12,
+	head = 50,
+	press = 44,
+	row = 62,
+	label = 16,
+	gap = 6,
+	step = 44,
+	rail = 6,
+	thumb = 20,
+	held = 1.2,
+	mark = Vector2.new(2, 12),
+	applyWide = 104,
+	resetWide = 84,
+	openFrom = 0.97,
 	button = "TUNE",
+	apply = "APPLY",
+	reset = "RESET",
 }
 
 -- Laid over every kit car's "A-Chassis Tune": nothing that changes how it
