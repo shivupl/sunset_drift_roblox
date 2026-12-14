@@ -4111,6 +4111,12 @@ try to combine that". Version 6 has version 2's ground and light again
 (`demo.road`: its warmer sand, asphalt and lines, the sun reaching 0.7 of the
 way across at 0.8, against 0.45 at 0.86). One capture.
 
+Then: "anim 3 got the best animations in terms of smoothness - use those for
+ours". Version 3 and the current one run the same code for the moves; what
+differed was the numbers, so version 6 has version 3's (`demo.weave` period
+2.3, swing 0.17, nose 1.3; `demo.slide` period 2.8, nose 66, hold 2.4) and its
+mark stroke every 2.6 px again. Not looked at in Play.
+
 The older four cannot lean (`anims.leans`), so with one of them the slanted layout is drawn
 straight. Only the drive menu steps them: Settings' DRIVING sheet keeps 6.
 All five built with 0 errors on the emulated phone; one capture (ANIM 1).

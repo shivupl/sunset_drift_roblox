@@ -405,11 +405,12 @@ local DriveChoices = {
 		-- of its width; `keep` picture-lengths of them are kept for each
 		-- tyre; a front tyre's is `front` as wide; nothing is drawn
 		-- across more than `jump` steps at once.
-		-- (2026-12-15, "make sure they arent to heavy": a stroke every
-		-- 3.2 px and 1.6 picture-lengths kept, 2.6 and 2.3 before: a
-		-- little over half the strokes, the marks reaching as far as the
-		-- picture shows.)
-		mark = { color = Color3.fromRGB(16, 11, 22), alpha = 0.32, wide = 2.3, front = 0.6, from = 0.1, full = 0.6, least = 0.5, step = 3.2, lap = 0.8, keep = 1.6, jump = 6 },
+		-- (2026-12-15, "make sure they arent to heavy": 1.6
+		-- picture-lengths of strokes kept, 2.3 before, the marks reaching
+		-- as far as the picture shows. A stroke every 3.2 px was tried
+		-- with it and put back to 2.6 when the owner picked the third
+		-- version for smoothness: its marks' curves are 2.6's.)
+		mark = { color = Color3.fromRGB(16, 11, 22), alpha = 0.32, wide = 2.3, front = 0.6, from = 0.1, full = 0.6, least = 0.5, step = 2.6, lap = 0.8, keep = 1.6, jump = 6 },
 		-- The smoke off the back tyres while it slides more than `from`:
 		-- a disc every `every` seconds, left on the road, swelling from
 		-- `small` to `large` over `life` (fast at first: `swell` under 1)
@@ -480,7 +481,12 @@ local DriveChoices = {
 		-- looked as wild as the hard one, captured.)
 		-- `speed`: how fast its road runs, against the others' (the hard
 		-- one is the quick one).
-		weave = { period = 2.9, swing = 0.15, nose = 1.2, lead = 0.07, rest = 0.1, speed = 1 },
+		-- The owner, 2026-12-15, of the six versions: "anim 3 got the best
+		-- animations in terms of smoothness - use those for ours". So
+		-- the third version's moves: this one period 2.3, swing 0.17,
+		-- nose 1.3 (2.9, 0.15 and 1.2 since the fourth, made calmer on
+		-- my own reading of a capture), and HAJWALA's below.
+		weave = { period = 2.3, swing = 0.17, nose = 1.3, lead = 0.07, rest = 0.1, speed = 1 },
 		-- TAKHMEES: down its lane, then once right round a ring `radius`
 		-- of the breadth between `from` and `to` of the period, the nose
 		-- up to `nose` degrees inside the ring (`sharp` under 1 holds it
@@ -502,7 +508,10 @@ local DriveChoices = {
 		-- and thrown, at the others' road speed as it was then; the
 		-- camera was the jerk, `cam` above. The plain swing was period
 		-- 3.1, nose 64, hold 1.1, speed 1.15.)
-		slide = { period = 2.5, swing = 0.14, nose = 72, hold = 2.6, phase = 0.3, rest = 0.2, speed = 1 },
+		-- (Then the third version's, by the owner's pick of it for
+		-- smoothness: period 2.8, nose 66, hold 2.4; the fourth's were
+		-- 2.5, 72 and 2.6.)
+		slide = { period = 2.8, swing = 0.14, nose = 66, hold = 2.4, phase = 0.3, rest = 0.2, speed = 1 },
 		-- The moves that mark the road with all four tyres. (Sideways, a
 		-- car's two back tyres run in one line: the slide's marks were a
 		-- single thin stroke, captured 2026-12-14.)
