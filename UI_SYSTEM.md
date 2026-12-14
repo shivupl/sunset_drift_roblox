@@ -4186,6 +4186,17 @@ All five built with 0 errors on the emulated phone; one capture (ANIM 1).
 When one is picked: set `anims.pick`, `anims.choosing = false`, and say
 whether the others go.
 
+**APPLY set ahead, and the picture panel's words (2026-12-15).** The owner:
+"the apply butten doesnt seems to highlight properly. also increase the font
+size for all a bit in the animation panel". On HAJWALA's TUNE page opened
+while driving another drive, APPLY stayed dark whatever was moved (there was
+no kit car to send to; only DRIVE took it). Now it lights when a number there
+is not the car's own and there is a car to swap (`tuneAhead`), and a tap takes
+the kit car, which sends what was set. Measured from TANTEEL: dark, then lit
+after one tap on rear grip's +. APPLY itself was not tapped. The picture
+panel's words: `DRIVE.tabName` 0.56, `tier` 0.86, `name` 1.26, `arabic` 1.02,
+`about` 0.8, `go` 0.56. One capture (HAJWALA, the longest line, on two lines).
+
 ### The way out as an ✕ (the store and Settings)
 
 The owner, 2026-12-15: "the back button on store and settings instead of back

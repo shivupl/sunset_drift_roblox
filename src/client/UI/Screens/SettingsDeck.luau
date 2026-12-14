@@ -129,22 +129,28 @@ local LAYOUT: { [string]: number } = { size = 0.94, timeW = 0.31, height = 0.9, 
 -- A row of more than `perLine` blocks stands on two lines of blocks with
 -- `twoLines` rows' room (CAMERA's eight: "HAJWALA LOW" was 4 px high on a
 -- phone in one line).
+-- The picture panel's words larger again (the owner, 2026-12-15, later:
+-- "increase the font size for all a bit in the animation panel"): tabName
+-- 0.5 to 0.56, tier 0.74 to 0.86, name 1.1 to 1.26, arabic 0.9 to 1.02,
+-- about 0.7 to 0.8 (the longest still on two lines, captured), and DRIVE's word
+-- (`go`, of a control's height) 0.5 to 0.56.
 local DRIVE = {
 	left = 0.4,
+	go = 0.56,
 	word = 0.5,
 	perLine = 5,
 	twoLines = 1.7,
 	wrapUnder = 0.34,
 	wrapWord = 0.36,
-	tabName = 0.5,
+	tabName = 0.56,
 	along = 0.6,
 	headShade = 1.5,
 	headTop = 0.12,
 	headMid = 0.3,
-	name = 1.1,
-	arabic = 0.9,
-	tier = 0.74,
-	about = 0.7,
+	name = 1.26,
+	arabic = 1.02,
+	tier = 0.86,
+	about = 0.8,
 	aboutLines = 2,
 	shade = 0.62,
 	shadeKnee = 0.38,
@@ -1232,7 +1238,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local go = raised(hold, "Go", wide, ctrlH)
 		go.root.Position = UDim2.fromOffset(side, h - side - ctrlH - lift)
 		go.root.ZIndex = 6
-		local goT = words(go.root, "Label", "", math.floor(ctrlH * 0.5))
+		local goT = words(go.root, "Label", "", math.floor(ctrlH * D.go))
 		centred(goT)
 		local y = h - side - ctrlH - lift - (if touch then 8 else 12)
 		local aboutS = math.floor(headS * D.about)
@@ -1414,6 +1420,22 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		end
 		for _, item in ITEMS do
 			if not item.live and not sameStep(tuneNow[item.key], tuneSent[item.key], item) then
+				return true
+			end
+		end
+		return false
+	end
+	-- Set ahead of taking the car: something here is not the car's own, and
+	-- there is a car to swap for it. APPLY then takes the car, which sends
+	-- them. (The owner, 2026-12-15: "the apply butten doesnt seems to
+	-- highlight properly": opened from another drive, the numbers moved and
+	-- APPLY stayed dark, lighting only once the kit car was the one driven.)
+	local function tuneAhead(): boolean
+		if tuneChanged ~= nil or looked.kit == nil or not inCar() then
+			return false
+		end
+		for _, item in ITEMS do
+			if not sameStep(tuneNow[item.key], tuneSent[item.key], item) then
 				return true
 			end
 		end
@@ -1649,6 +1671,11 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local applyT = words(apply.root, "Label", Loc.t("settings.apply"), math.floor(ctrlH * D.word))
 		centred(applyT)
 		apply.root.Activated:Connect(function()
+			if tuneAhead() then
+				Sound.play("select")
+				takeDrive(looked)
+				return
+			end
 			if not tuneWaiting() then
 				return
 			end
@@ -1677,7 +1704,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			segs.Visible = kit
 			display.Visible = not tuneOn
 			tune.Visible = tuneOn
-			local waiting, moved = tuneWaiting(), tuneMoved()
+			local waiting, moved = tuneWaiting() or tuneAhead(), tuneMoved()
 			apply.paint(if waiting then Fade.now() else block)
 			applyT.TextColor3 = if waiting then Fade.now().ink else block.ink
 			applyT.TextTransparency = if waiting then 0 else D.off
