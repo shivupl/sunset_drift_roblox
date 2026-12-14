@@ -1036,9 +1036,54 @@ local function line(parent: Instance, now: DriveChoices.Choice, size: Vector2): 
 	return row
 end
 
+-- The picked drive, said, on a strip set into the page: its bars and its
+-- tier in gold, a hairline, the line about it, and TUNE at its end when
+-- it is the one you tune.
+local function strip(parent: Instance, now: DriveChoices.Choice, list: { DriveChoices.Choice }, size: Vector2): Frame
+	local P = D.page
+	local info = Make.frame(parent, "Info", Theme.color.ground, P.stripAlpha)
+	info.Size = UDim2.fromOffset(size.X, size.Y)
+	Make.corner(info, Theme.radius.md)
+	Make.stroke(info, Theme.color.line, Theme.stroke.hair, 0.35)
+	local level = bars(info, now.level, Theme.color.gold, Theme.color.line, 0)
+	level.AnchorPoint = Vector2.new(0, 0.5)
+	level.Position = UDim2.new(0, Theme.space.lg, 0.5, 0)
+	local wordX = Theme.space.lg + level.Size.X.Offset + Theme.space.sm
+	local word = Make.text(info, "Tier", now.tier, Theme.type.title, Theme.color.gold)
+	word.Position = UDim2.fromOffset(wordX, 0)
+	word.Size = UDim2.new(0, 0, 1, 0)
+	word.AutomaticSize = Enum.AutomaticSize.X
+	word.TextTruncate = Enum.TextTruncate.None
+	-- The longest tier word's room: the line starts at one place
+	-- whichever drive is picked.
+	local longest = 0
+	for _, c in list do
+		longest = math.max(longest, #c.tier)
+	end
+	local ruleX = wordX + longest * D.tierAdvance + Theme.space.md
+	local rule = Make.frame(info, "Rule", Theme.color.line, 0)
+	rule.AnchorPoint = Vector2.new(0, 0.5)
+	rule.Position = UDim2.new(0, ruleX, 0.5, 0)
+	rule.Size = UDim2.new(0, 1, 1, -2 * Theme.space.md)
+	local textX = ruleX + 1 + Theme.space.md
+	local roomX = size.X - textX - Theme.space.md
+	if now.kit then
+		local tb = pageTune(info, now, Vector2.new(P.tune, size.Y - 2 * P.stripPad - Theme.raisedLift))
+		tb.root.AnchorPoint = Vector2.new(1, 0)
+		tb.root.Position = UDim2.new(1, -P.stripPad, 0, P.stripPad)
+		roomX -= P.tune + P.stripPad
+	end
+	local t = about(info, now, Vector2.new(roomX, size.Y))
+	t.Position = UDim2.fromOffset(textX, 0)
+	t.TextSize = P.about
+	t.TextYAlignment = Enum.TextYAlignment.Center
+	t.LineHeight = 1.1
+	return info
+end
+
 -- Three strips of road side by side, the car driving up each: what each
 -- drive does, seen. The picked one is outlined and ticked and its move
--- plays; its line, and TUNE, under them.
+-- plays; under them the strip that says it, with TUNE.
 local function moves(root: Frame)
 	local P = D.page
 	local panel, rect = page(root)
@@ -1051,17 +1096,43 @@ local function moves(root: Frame)
 		local on = c == now
 		local b, canvas = picture(panel, c, Vector2.new(tileW, tileH), on, true)
 		b.Position = UDim2.fromOffset(P.pad + (i - 1) * (tileW + P.gap), P.pad)
-		shade(canvas, 76)
+		shade(canvas, P.shade)
+		-- A little dark at its head too, under the pills.
+		local top = Make.frame(canvas, "Head", Theme.color.ground, 0)
+		top.Size = UDim2.new(1, 0, 0, P.headShade)
+		top.ZIndex = 4
+		local fall = Instance.new("UIGradient")
+		fall.Rotation = 90
+		fall.Transparency = NumberSequence.new(0.45, 1)
+		fall.Parent = top
 		local t = tags(b, c)
 		t.Position = UDim2.fromOffset(Theme.space.sm, Theme.space.sm)
 		t.ZIndex = 6
-		local n = names(b, c, P.name, P.arabic, Theme.color.text, Theme.color.text)
+		local n = names(b, c, P.name, P.arabic, Theme.color.text, if on then Theme.color.gold else Theme.color.text)
 		n.AnchorPoint = Vector2.new(0, 1)
 		n.Position = UDim2.new(0, Theme.space.md, 1, -Theme.space.sm)
 		n.ZIndex = 6
 		pop(b, c.id, 1)
+		-- Under a finger it dips, as every block of the UI does.
+		local sc = b:FindFirstChildOfClass("UIScale")
+		if sc then
+			b.InputBegan:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+					Motion.press(sc, true)
+				end
+			end)
+			b.InputEnded:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+					Motion.press(sc, false)
+				end
+			end)
+		end
+		-- As the page opens they come up one after another.
+		if fresh then
+			Motion.arrive(b, Vector2.new(0, P.rise), (i - 1) * P.stagger)
+		end
 	end
-	line(panel, now, Vector2.new(innerW - 2 * Theme.space.xs, P.info)).Position = UDim2.fromOffset(P.pad + Theme.space.xs, P.pad + tileH + P.gap)
+	strip(panel, now, list, Vector2.new(innerW, P.info)).Position = UDim2.fromOffset(P.pad, P.pad + tileH + P.gap)
 end
 
 -- The three as raised blocks down the left, the picked one the light

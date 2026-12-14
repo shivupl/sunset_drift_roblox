@@ -4175,6 +4175,32 @@ get there (the old posters, then each page as it was built). Not checked:
 a real phone, a desktop window, the page in Arabic, TUNE pressed from
 another drive (it waits for the seat), the motion by eye at full rate.
 
+### Layout 1 picked, and its picture detailed (2026-12-14, last)
+
+The owner: "ok layout 1, please polish it more and make it 100x more
+deatailed cleaner and better". `moves` it is (the other eight are still on
+LAYOUT: nothing was said of deleting them). What changed, all of it in
+`DriveDemo` and `DriveChoices.demo` / `.page`, so `stage` and `split` wear
+the same picture:
+
+| Piece | Before | Now |
+|---|---|---|
+| The road | one flat dusk fill, faint dashes | a desert highway: sand at both sides, asphalt darker at its edges and faintly where wheels have worn it, a yellow line at its left edge and a white at its right, white dashes, the low sun's light from the left |
+| The car | a light box, two dark bands | its shadow thrown from the sun, four tyres, a body darker down its sides, glass with the roof over it (a windscreen, a rear window, side windows), head and tail lamps, mirrors, its lamps' light on the road ahead |
+| Its front tyres | none | steered the way the car is going, not the way it faces: the opposite lock a slide is held on (up to 38 degrees) |
+| The marks | every tyre, all the way, one width | only where the car slides, heavier the more it does |
+| Smoke | none | soft discs off the back tyres while it slides, swelling and clearing; three behind a standing car |
+| The picked drive's line | a line of words under the strips | a strip set into the page: its bars and tier in gold, a hairline, the line, TUNE at its end |
+| A strip's words | both names light | the picked one's Arabic in gold; a little dark under the pills |
+| Motion | the pick's pop | the strips come up one after another as the page opens (50 ms apart), and dip under a finger |
+
+**Checked (emulator).** HAJWALA builds the kit car and TUNE shows in the
+strip; no words cut; no errors in the log; 1,385 instances in the menu.
+TUNE measured 41 px tall in the 62 strip, so the strip is 66 (50, 44 px):
+that last change was not looked at again. Three captures. Not checked: a
+real phone, the motion by eye at full rate (the arrival, the dip, the
+smoke moving), the frame rate on a phone with the picture playing.
+
 ## Code map (moved from CLAUDE.md, 2026-12-09)
 
 CLAUDE.md's Layout table and "Where the settings live" carried every folder's

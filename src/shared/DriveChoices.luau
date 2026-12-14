@@ -172,7 +172,16 @@ local DriveChoices = {
 	-- the panel's gap from BACK's edge and from the screen's top and foot,
 	-- its padding, and the room for the picked drive's line under the
 	-- pictures.
-	page = { blur = 14, dim = 0.45, beside = 12, top = 6, foot = 12, pad = 14, gap = 10, info = 58, about = 16, tune = 150, chip = 22, tick = 22, name = 22, arabic = 19, heading = 16 },
+	page = {
+		blur = 14, dim = 0.45, beside = 12, top = 6, foot = 12, pad = 14, gap = 10, info = 66, about = 15, tune = 132, chip = 22, tick = 22, name = 23, arabic = 20, heading = 16,
+		-- (`info` 66: TUNE in the said strip is 50, 44 px on the emulated
+		-- phone; at 62 it measured 41.)
+		-- `moves`: the dark under a strip's names and under its pills,
+		-- the said strip's fill (0 solid) and the room round its TUNE,
+		-- and how the strips come up as the page opens (reference pixels,
+		-- seconds between one and the next).
+		shade = 84, headShade = 44, stripAlpha = 0.45, stripPad = 6, rise = 12, stagger = 0.05,
+	},
 	-- The tag on the drive you tune, and `split`'s two headings.
 	tunable = "TUNABLE",
 	ready = "READY TO DRIVE",
@@ -194,27 +203,54 @@ local DriveChoices = {
 		time = { drive = 2.6, hold = 0.7, fade = 0.5 },
 		-- Where the car stands on a drive that is not playing.
 		rest = { weave = 0.6, spin = 0.57, slide = 0.64 } :: { [string]: number },
-		-- Dusk asphalt, lighter than the panel it lies on, its paint faint.
+		-- The ground (the owner, 2026-12-14, picking this layout: "polish
+		-- it more and make it 100x more deatailed cleaner and better"): a
+		-- desert highway at dusk. Sand at both sides (nearer the low sun,
+		-- then away from it), the asphalt between out to `tar` of the
+		-- breadth each way, darker at its edges and where wheels have worn
+		-- it (two ruts `rut` either side of each lane's middle, `lane`; at
+		-- 0.86 see-through they striped the road, captured),
+		-- a yellow line at its left edge and a white at its right, white
+		-- dashes down its middle, and the sun's light from the left.
 		road = {
-			top = Color3.fromRGB(86, 76, 101), foot = Color3.fromRGB(58, 50, 71),
-			paint = Color3.fromRGB(255, 244, 232), edge = 0.43, edgeAlpha = 0.74, dash = 12, gap = 16, dashAlpha = 0.5, line = 1.3,
+			sand = Color3.fromRGB(178, 126, 92), sandFar = Color3.fromRGB(142, 104, 92),
+			tar = 0.44, tarMid = Color3.fromRGB(80, 71, 94), tarEdge = Color3.fromRGB(62, 54, 75),
+			lane = 0.21, rut = 0.07, rutWide = 0.05, worn = Color3.fromRGB(30, 23, 40), wornAlpha = 0.94,
+			paint = Color3.fromRGB(255, 244, 232), yellow = Color3.fromRGB(232, 184, 109),
+			edge = 0.4, edgeAlpha = 0.3, dash = 12, gap = 16, dashAlpha = 0.35, line = 1.3,
+			sun = Color3.fromRGB(255, 122, 61), sunAlpha = 0.8,
 		},
-		-- (See-through as one sheet, 0 solid: at 2.6 wide and 0.22 they
-		-- outweighed the car.)
-		mark = { color = Color3.fromRGB(16, 11, 22), alpha = 0.38, wide = 2, lap = 1.4 },
+		-- A tyre's mark: none where the car slides less than `from`
+		-- (radians between its nose and its way), `least` of its width
+		-- there, all of it from `full`. (See-through as one sheet, 0
+		-- solid: at 2.6 wide and 0.22 they outweighed the car.)
+		mark = { color = Color3.fromRGB(16, 11, 22), alpha = 0.3, wide = 2.4, from = 0.07, full = 0.5, least = 0.5 },
+		-- The smoke off the back tyres while it slides more than `from`:
+		-- a disc every `every` seconds, swelling from `small` to `large`
+		-- over `life` and clearing; a standing car has `still` of them
+		-- behind it, `stillGap` of the way apart.
+		smoke = { color = Color3.fromRGB(255, 244, 232), alpha = 0.72, small = 6, large = 17, life = 0.75, every = 0.07, count = 12, from = 0.16, still = 3, stillGap = 0.035 },
 		car = {
 			per = 110, least = 0.9, most = 2,
-			long = 26, wide = 12.5, round = 3,
-			-- The back axle and the tyres' track, as shares of its length
-			-- and width from its middle.
-			axle = 0.3, track = 0.4,
-			body = Color3.fromRGB(255, 244, 232), glass = Color3.fromRGB(30, 22, 40),
-			-- Its two bands of glass, from and to along the car from its
-			-- tail: the rear window, the windscreen. (One dark cabin with a
-			-- roof over it read as a dark box at this size: captured.)
-			rear = { 0.2, 0.3 }, screen = { 0.56, 0.72 }, inset = 0.12,
-			tail = Color3.fromRGB(255, 61, 84), head = Color3.fromRGB(255, 200, 120), lamp = 1.6, lampWide = 2.6,
-			shadow = Color3.fromRGB(13, 9, 18), shadowAlpha = 0.55, drop = 1.5,
+			long = 27, wide = 12.5, round = 3.2,
+			-- The axles and the tyres' track, as shares of its length and
+			-- width from its middle.
+			axle = 0.3, track = 0.42,
+			-- Paint, darker down its sides; the glass, the roof over it
+			-- (so a windscreen, a rear window and two side windows show).
+			body = Color3.fromRGB(255, 246, 236), bodyEdge = Color3.fromRGB(214, 200, 190),
+			glass = Color3.fromRGB(34, 26, 46), cabin = { 0.25, 0.73 }, inset = 0.11,
+			roofColor = Color3.fromRGB(244, 233, 222), roof = { 0.37, 0.6 }, roofIn = 0.2,
+			-- Tyres (their length and width as shares of the car's, their
+			-- middle this far in from its side) and how far the front pair
+			-- steers into a slide, degrees.
+			rubber = Color3.fromRGB(20, 14, 26), tyre = { 0.2, 0.17 }, tyreOut = 0.03, lock = 38,
+			-- Lamps (length, width, how far in from the side), their light
+			-- on the road ahead (a share of the car's length), mirrors.
+			tail = Color3.fromRGB(255, 61, 84), head = Color3.fromRGB(255, 214, 150), lamp = { 0.07, 0.2 }, lampIn = 0.07,
+			beam = 0.55, beamAlpha = 0.8,
+			mirror = { 0.06, 0.09 }, mirrorAt = 0.62,
+			shadow = Color3.fromRGB(13, 9, 18), shadowAlpha = 0.6, drop = 2,
 		},
 		-- TANTEEL: side to side. `swing` of the breadth each way, `turns`
 		-- along the strip; the nose turned `nose` times as far as the car
