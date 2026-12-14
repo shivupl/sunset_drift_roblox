@@ -4128,6 +4128,25 @@ the same in both layouts (in the straight one, measured at 630 before its
 fix, it is not measured again). LAYOUT and the ✕ tapped: both work, 0 errors.
 Not checked on a PC.
 
+Then: "move the tiles up a bit kind of where the settings menu starts maybe
+vertically. then make a variation where the car only moves when u select that
+tile... make it asthetic and really nice looking. if you want make a couple
+variations of it and put the switch button next to layout switch button". The
+three pictures start at the ✕'s top, where Settings' body does (measured 14 px
+on the emulated phone, 33 before; `page`'s `high`). A MOTION button after
+LAYOUT in the title's row steps when the pictures move (LocalPlayer attribute
+`DriveMotion`, `DriveChoices.motions`):
+
+| MOTION | Name | What it does |
+|---|---|---|
+| 1 | `all` | every picture drives, as before (the default) |
+| 2 | `picked` | only the one looked at drives; the others stand as they were left |
+| 3 | `eased` | the same, but a picture pulls away over 0.7 s when looked at and rolls to a stand when left, and the standing ones are drawn deeper into the dusk (`still`) |
+
+`DriveDemo`'s handle has `ease(on, seconds)` for it; a standing picture runs
+nothing. In 3, measured: only TANTEEL's car moved at first, only HAJWALA's
+after a tap on it. One capture. 2 was not looked at, nor the straight layout.
+
 The older four cannot lean (`anims.leans`), so with one of them the slanted layout is drawn
 straight. Only the drive menu steps them: Settings' DRIVING sheet keeps 6.
 All five built with 0 errors on the emulated phone; one capture (ANIM 1).

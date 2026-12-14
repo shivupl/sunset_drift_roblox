@@ -54,7 +54,8 @@ export type Props = {
 -- What a picture's holder may do with it: `scene` is what it is drawn in
 -- (the canvas itself, or the upright frame in a leaning one), `setPlay`
 -- starts and stops the move.
-export type Handle = { scene: GuiObject, setPlay: (on: boolean) -> () }
+-- `ease`: it gathers speed or rolls to a stand over `seconds` (0: at once).
+export type Handle = { scene: GuiObject, setPlay: (on: boolean) -> (), ease: (on: boolean, seconds: number) -> () }
 
 type Puff = { disc: ImageLabel, born: number, u: number, v: number, du: number, dv: number, grow: number, thin: number }
 
@@ -514,12 +515,27 @@ function DriveDemo.new(parent: Instance, name: string, size: Vector2, move: stri
 	end
 	moment(tau, true)
 	local beat: RBXScriptConnection? = nil
-	local function setPlay(on: boolean)
-		if not on or GuiService.ReducedMotionEnabled then
-			if beat then
-				beat:Disconnect()
-				beat = nil
-			end
+	-- How fast its time runs (1: as it is driven) and where that is
+	-- going, `gather` a second: a picture can roll to a stand and pull
+	-- away again. Nothing runs while it stands.
+	local pace, paceGoal, gather = 0, 0, math.huge
+	local function stop()
+		if beat then
+			beat:Disconnect()
+			beat = nil
+		end
+	end
+	local function ease(on: boolean, seconds: number)
+		if GuiService.ReducedMotionEnabled then
+			on = false
+		end
+		paceGoal = if on then 1 else 0
+		gather = if seconds > 0 then 1 / seconds else math.huge
+		if gather == math.huge then
+			pace = paceGoal
+		end
+		if pace == 0 and paceGoal == 0 then
+			stop()
 			return
 		end
 		if beat then
@@ -527,18 +543,28 @@ function DriveDemo.new(parent: Instance, name: string, size: Vector2, move: stri
 		end
 		beat = RunService.Heartbeat:Connect(function(dt: number)
 			if not canvas:IsDescendantOf(game) then
-				if beat then
-					beat:Disconnect()
-					beat = nil
-				end
+				stop()
 				return
 			end
-			tau += math.min(dt, M.longest)
+			local step = math.min(dt, M.longest)
+			if pace ~= paceGoal then
+				local by = gather * step
+				pace = if pace < paceGoal then math.min(paceGoal, pace + by) else math.max(paceGoal, pace - by)
+			end
+			if pace == 0 then
+				stop()
+				return
+			end
+			-- (Eased: it leaves and comes to its stand gently.)
+			tau += step * pace * pace * (3 - 2 * pace)
 			moment(tau, true)
 		end)
 	end
+	local function setPlay(on: boolean)
+		ease(on, 0)
+	end
 	setPlay(props ~= nil and props.play == true)
-	return canvas, { scene = scene, setPlay = setPlay }
+	return canvas, { scene = scene, setPlay = setPlay, ease = ease }
 end
 
 return DriveDemo

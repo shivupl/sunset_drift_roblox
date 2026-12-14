@@ -98,6 +98,17 @@ local function animAt(): number
 	return if A.choosing and type(n) == "number" and A.names[n] ~= nil then n else A.pick
 end
 
+-- When the pictures move (DriveChoices.motions).
+local function motionAt(): number
+	local A = D.motions
+	local n = Players.LocalPlayer:GetAttribute(A.attribute)
+	return if A.choosing and type(n) == "number" and A.names[n] ~= nil then n else A.pick
+end
+
+local function nextMotion()
+	Players.LocalPlayer:SetAttribute(D.motions.attribute, motionAt() % #D.motions.names + 1)
+end
+
 local function nextAnim()
 	Players.LocalPlayer:SetAttribute(D.anims.attribute, animAt() % #D.anims.names + 1)
 end
@@ -111,8 +122,15 @@ local function demo(parent: Instance, name: string, size: Vector2, move: string,
 		return DriveDemo.new(parent, name, size, move, props)
 	end
 	local past = require(DemoPast:WaitForChild("V" .. n)) :: any
-	local canvas: CanvasGroup, handle: DriveDemo.Handle? = past.new(parent, name, size, move, props)
-	return canvas, handle or { scene = canvas, setPlay = function(_on: boolean) end }
+	local canvas: CanvasGroup, made: any = past.new(parent, name, size, move, props)
+	local handle: any = made or { scene = canvas, setPlay = function(_on: boolean) end }
+	-- (None of the older ones can ease: it starts and stops at once.)
+	if not handle.ease then
+		handle.ease = function(on: boolean, _seconds: number)
+			handle.setPlay(on)
+		end
+	end
+	return canvas, handle
 end
 
 local function pick(c: DriveChoices.Choice)
@@ -907,7 +925,7 @@ type Rect = { x: number, y: number, w: number, h: number }
 -- The page's frame: the road dimmed, one panel between BACK's corner and
 -- the same room on the right, the title where the top row was, BACK at the
 -- panel's foot, the two buttons the owner chooses with in the other corner.
-local function page(root: Frame, bare: boolean?, small: Vector2?, aside: number?): (Frame, Rect)
+local function page(root: Frame, bare: boolean?, small: Vector2?, aside: number?, high: boolean?): (Frame, Rect)
 	local P = D.page
 	local touch = Kit.isTouch()
 	dim(root, P.dim)
@@ -951,7 +969,10 @@ local function page(root: Frame, bare: boolean?, small: Vector2?, aside: number?
 	local foot, headY = rect.y + rect.h, rect.y
 	if small then
 		local w, h = math.min(small.X, rect.w), math.min(small.Y, rect.h)
-		rect = { x = rect.x + (rect.w - w) / 2, y = rect.y + (rect.h - h) / 2, w = w, h = h }
+		-- (`high`: from where Settings' body starts, the ✕'s own top, not
+		-- the page's middle. The owner, 2026-12-15: "move the tiles up a
+		-- bit kind of where the settings menu starts maybe vertically".)
+		rect = { x = rect.x + (rect.w - w) / 2, y = if high then rect.y + P.close.drop else rect.y + (rect.h - h) / 2, w = w, h = h }
 		panel.Position = UDim2.fromOffset(rect.x + rect.w / 2, rect.y + rect.h / 2)
 		panel.Size = UDim2.fromOffset(rect.w, rect.h)
 	end
@@ -965,8 +986,15 @@ local function page(root: Frame, bare: boolean?, small: Vector2?, aside: number?
 	local _ = foot
 	-- The owner's two choosers, small, in the corner BACK leaves free.
 	local wide = x - 2 * Theme.space.sm
-	local lay = Button.new(root, { text = `{D.layout} {table.find(D.looks, lookId())}/{#D.looks}`, kind = "quiet", round = true, width = wide, height = D.press, style = Theme.type.label, onActivated = nextLook })
+	local rowWide = math.floor(wide * P.rowButton)
+	local lay = Button.new(root, { text = `{D.layout} {table.find(D.looks, lookId())}/{#D.looks}`, kind = "quiet", round = true, width = rowWide, height = D.press, style = Theme.type.label, onActivated = nextLook })
 	lay.root.Name = "Layout"
+	-- And when the pictures move, beside it.
+	local mot = Button.new(root, { text = `{D.motions.word} {motionAt()}/{#D.motions.names}`, kind = "quiet", round = true, width = rowWide, height = D.press, style = Theme.type.label, onActivated = nextMotion })
+	mot.root.Name = "Motion"
+	mot.root.LayoutOrder = 5
+	mot.root.Parent = title
+	mot.root.Visible = D.motions.choosing
 	-- (At the column's head, not its foot: there they stood beside the
 	-- page's own button, a finger's slip from it.)
 	-- (Beside the page's title since 2026-12-15, the owner: "move the
@@ -1833,7 +1861,8 @@ local function thirdsOf(root: Frame, T: typeof(D.thirds))
 	end
 	-- (The ✕ stands clear of the leaning pictures' top corner, and in the
 	-- same place for the straight ones: where Settings' is.)
-	local stage, rect = page(root, true, T.size, math.tan(math.rad(math.abs(D.thirds.lean))) * T.size.Y / 2)
+	local stage, rect = page(root, true, T.size, math.tan(math.rad(math.abs(D.thirds.lean))) * T.size.Y / 2, true)
+	local motion = D.motions.names[motionAt()]
 	local list = offered()
 	local H = rect.h
 	local lean = math.rad(T.lean)
@@ -1860,10 +1889,10 @@ local function thirdsOf(root: Frame, T: typeof(D.thirds))
 	over.Size = UDim2.fromScale(1, 1)
 	over.ZIndex = 2
 	local rise = D.press + Theme.raisedLift + Theme.space.sm
-	type Third = { c: DriveChoices.Choice, canvas: CanvasGroup, stack: Frame, rest: UDim2, go: Button.Button, goAt: UDim2, tick: Frame, tune: Button.Button?, tag: Frame? }
+	type Third = { c: DriveChoices.Choice, canvas: CanvasGroup, handle: DriveDemo.Handle, stack: Frame, rest: UDim2, go: Button.Button, goAt: UDim2, tick: Frame, tune: Button.Button?, tag: Frame? }
 	local cols: { Third } = {}
 	for i, c in list do
-		local canvas, handle = demo(cut, c.id, Vector2.new(W, H), c.move, { up = true, play = true, lean = T.lean, along = T.along })
+		local canvas, handle = demo(cut, c.id, Vector2.new(W, H), c.move, { up = true, play = motion == "all", lean = T.lean, along = T.along })
 		-- (A picture with no lean is not placed by its middle unless told.)
 		canvas.AnchorPoint = Vector2.new(0.5, 0.5)
 		canvas.Position = UDim2.fromOffset(middle(i), H / 2)
@@ -1963,7 +1992,7 @@ local function thirdsOf(root: Frame, T: typeof(D.thirds))
 			tg.Position = UDim2.fromOffset(left(i, T.pad + P.chip / 2) + T.pad, T.pad)
 			tag = tg
 		end
-		cols[i] = { c = c, canvas = canvas, stack = stack, rest = rest, go = go, goAt = goAt, tick = tick, tune = tuneB, tag = tag }
+		cols[i] = { c = c, canvas = canvas, handle = handle, stack = stack, rest = rest, go = go, goAt = goAt, tick = tick, tune = tuneB, tag = tag }
 	end
 	-- The outline: two leaning sides and a level head and foot, as one
 	-- piece that glides to the drive looked at.
@@ -2001,7 +2030,11 @@ local function thirdsOf(root: Frame, T: typeof(D.thirds))
 		for i, col in cols do
 			local on = col.c == looked
 			local driven = col.c == now
-			to(col.canvas, Theme.motion.fade, { GroupColor3 = if on then Color3.new(1, 1, 1) else T.back })
+			to(col.canvas, Theme.motion.fade, { GroupColor3 = if on then Color3.new(1, 1, 1) elseif motion == "eased" then D.motions.still else T.back })
+			-- Only the one looked at drives, unless they all do.
+			if motion ~= "all" then
+				col.handle.ease(on, if motion == "eased" and not atOnce then D.motions.ease else 0)
+			end
 			-- Its words step up, and its button comes up under them.
 			to(col.stack, Theme.motion.panel, { Position = if on then col.rest + UDim2.fromOffset(rise * tan, -rise) else col.rest })
 			to(col.go.root, Theme.motion.panel, { Position = if on then col.goAt else col.goAt + UDim2.fromOffset(-(rise + T.foot) * tan, rise + T.foot) })
@@ -2424,12 +2457,14 @@ function DriveMenu.start()
 		end)
 	end
 	-- (Another animation is another picture: the page is built again.)
-	player:GetAttributeChangedSignal(D.anims.attribute):Connect(function()
-		if isOpen then
-			live = nil
-			draw()
-		end
-	end)
+	for _, name in { D.anims.attribute, D.motions.attribute } do
+		player:GetAttributeChangedSignal(name):Connect(function()
+			if isOpen then
+				live = nil
+				draw()
+			end
+		end)
+	end
 	player.CharacterAdded:Connect(function(character)
 		task.spawn(watch, character)
 	end)

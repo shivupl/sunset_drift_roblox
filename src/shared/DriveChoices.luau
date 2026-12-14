@@ -196,6 +196,26 @@ local DriveChoices = {
 	-- menu's ANIM button steps the LocalPlayer attribute `attribute`
 	-- (unset: `pick`). The four older ones do not lean, so with one of
 	-- them the slanted layout is drawn straight.
+	-- When the pictures move, for the owner to pick (2026-12-15: "make a
+	-- variation where the car only moves when u select that tile... make
+	-- it asthetic and really nice looking. if you want make a couple
+	-- variations of it and put the switch button next to layout switch
+	-- button"). `all`: every picture drives, as it has. `picked`: only
+	-- the one looked at drives, the others stand as they were left.
+	-- `eased`: the same, but a picture pulls away over `ease` seconds
+	-- when it is looked at and rolls to a stand when it is left, and the
+	-- standing ones are drawn deeper into the dusk (`still`, against the
+	-- layout's own `back`). The MOTION button beside LAYOUT steps the
+	-- LocalPlayer attribute `attribute` (unset: `pick`).
+	motions = {
+		attribute = "DriveMotion",
+		word = "MOTION",
+		choosing = true,
+		pick = 1,
+		names = { "all", "picked", "eased" },
+		ease = 0.7,
+		still = Color3.fromRGB(112, 104, 132),
+	},
 	anims = {
 		attribute = "DriveAnim",
 		word = "ANIM",
@@ -258,6 +278,9 @@ local DriveChoices = {
 		-- beside the pictures' top was 19 px lower, at the page's top 9
 		-- higher, and 37 px at the kit's own 42).
 		close = { drop = 10, height = 39 },
+		-- The title row's buttons (LAYOUT, MOTION) are this share of a
+		-- corner button's width: two of them stand before the cash.
+		rowButton = 0.86,
 		blur = 14, dim = 0.45, beside = 12, top = 6, foot = 12, pad = 14, gap = 10, info = 64, about = 16, tune = 132, chip = 22, tick = 22, name = 23, arabic = 20, heading = 16,
 		-- (`info` 64 with `stripPad` 5: TUNE in the said strip is 50, 44
 		-- px on the emulated phone; at 62 and 6 it measured 41.)
