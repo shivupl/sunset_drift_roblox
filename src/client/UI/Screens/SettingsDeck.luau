@@ -39,6 +39,11 @@ local Fade = require(UI:WaitForChild("Fade"))
 
 local Client = UI.Parent
 local TopBar = require(Client:WaitForChild("TopBar"))
+local DriveDemo = require(Client:WaitForChild("DriveDemo"))
+local KitCar = require(Client:WaitForChild("KitCar"))
+local DriftStyle = require(Client:WaitForChild("DriftStyle"))
+local DriveChoices = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DriveChoices"))
+local KitTune = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("KitTune"))
 local Sky = require(Client:WaitForChild("Sky"))
 local CameraViews = require(Client:WaitForChild("CameraViews"))
 local SunsetSpeedos = require(Client:WaitForChild("HudLab"):WaitForChild("SunsetSpeedos"))
@@ -71,6 +76,49 @@ SettingsDeck.peeked = nil :: ((on: boolean) -> ())?
 -- over the first build's (the owner: "increase the size of the settings
 -- headers ... its soo small right now").
 local LAYOUT: { [string]: number } = { size = 0.94, timeW = 0.31, height = 0.9, soundW = 0.27, langW = 0.26, drive = 1.9, head = 1.25 }
+
+-- The DRIVING sheet (the owner, 2026-12-15: "driver menu in settings - span
+-- whole settings tab, replace the time of day panel on that one to show the
+-- animated drive kind of thing from the drift menu layouts. to the right of
+-- it redo the whole panel to seem cleaner and include the tune options if
+-- user selects hajwala mode"). It was a sheet over SOUND and LANGUAGE alone,
+-- TIME OF DAY left showing beside it. Now it stands in the whole body's
+-- place: the picked drive's moving picture (client DriveDemo) where TIME OF
+-- DAY is, and to its right the three drives across the top, then the
+-- options, with a TUNE page beside them while the drive is the kit car's.
+-- Sizes are shares of a control's height or the heading's.
+--   pick: a drive's block, in controls high; `pickName` its name's share of
+--     that.
+--   name, arabic, tier: the words on the picture's foot, in headings high;
+--     `shade` how far up the picture its dark foot reaches (0 to 1) and
+--     `shadeAlpha` how see-through that is at the foot.
+--   seg: DISPLAY and TUNE, each this share of the panel's width; `reset`
+--     and `apply` likewise.
+--   line: a tune row's name and number, in controls high (0.5 at first:
+--     the number read small beside its bar, captured 2026-12-15), the name
+--     `lineName` and the number `lineValue` of a control's height; `rail`
+--     the bar's thickness and `knob` the knob's size, in controls high;
+--     `markWide` the tick where the car's own number is; `off` how faint a
+--     button is that has nothing to do.
+local DRIVE = {
+	pick = 1.35,
+	pickName = 0.4,
+	name = 1.15,
+	arabic = 0.95,
+	tier = 0.62,
+	shade = 0.55,
+	shadeAlpha = 0.15,
+	seg = 0.25,
+	reset = 0.2,
+	apply = 0.22,
+	line = 0.62,
+	lineName = 0.46,
+	lineValue = 0.58,
+	rail = 0.36,
+	knob = 0.84,
+	markWide = 2,
+	off = 0.6,
+}
 
 -- The room under the body BACK's row took (gap 8, height 36 or 42, margin 10
 -- or 24) when the owner set the panels' widths; kept as their measure.
@@ -252,6 +300,17 @@ end
 local function centred(t: TextLabel)
 	t.TextXAlignment = Enum.TextXAlignment.Center
 	t.Size = UDim2.fromScale(1, 1)
+end
+
+-- A tune number on its steps (KitTune.sliders); steps of 0.01 do not land on
+-- the same float twice, so two are the same within half a step.
+local function snapTo(value: number, item: KitTune.Slider): number
+	local stepped = item.min + math.round((value - item.min) / item.step) * item.step
+	return math.clamp(stepped, item.min, item.max)
+end
+
+local function sameStep(a: number, b: number, item: KitTune.Slider): boolean
+	return math.abs(a - b) < item.step / 2
 end
 
 local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
@@ -985,19 +1044,318 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		backH
 	)
 
-	-- A sheet over part of the body, with ✕ at its top right.
-	local function sheet(name: string, x: number, w: number): (Frame, Frame, number, number)
-		local p = panel(body, name, x, 0, w, bodyH)
-		p.BackgroundTransparency = PANEL.sheet
-		p.ZIndex = 5
-		p.Visible = false
-		local inner, iw, ih = inside(p, pad)
-		local close = raised(inner, "Close", ctrlH + 6, ctrlH)
+	------------------------------------------------------------------
+	-- The DRIVING sheet (DRIVE above): it takes the three panels' place.
+	------------------------------------------------------------------
+	local base: { Frame } = {}
+	local D = DRIVE
+	-- The drives the place can give: the kit car's only where the kit is.
+	local drives: { DriveChoices.Choice } = {}
+	for _, c in DriveChoices.choices do
+		if c.kit == nil or KitCar.has(c.kit) then
+			table.insert(drives, c)
+		end
+	end
+	local function currentDrive(): DriveChoices.Choice
+		return DriveChoices.current(KitCar.currentId(), DriftStyle.clip())
+	end
+	-- The kit car is swapped in where your car stands: on foot there is none.
+	local function inCar(): boolean
+		local character = player.Character
+		local hum = character and character:FindFirstChildOfClass("Humanoid")
+		return hum ~= nil and hum.SeatPart ~= nil
+	end
+	-- Taken at once, as every other choice in Settings is.
+	local function takeDrive(c: DriveChoices.Choice)
+		if c.kit then
+			if inCar() then
+				KitCar.pick(c.kit, true)
+			end
+		else
+			if KitCar.currentId() then
+				KitCar.pick("", true)
+			end
+			-- (Not if the kit car would not go yet: it was asked for a
+			-- moment ago.)
+			if c.feel and KitCar.currentId() == nil then
+				DriftStyle.setDrive(c.feel, c.clip)
+			end
+		end
+		paintAll()
+	end
+
+	-- The picked drive's picture: the road up the panel, the car driving its
+	-- move, the drive's name and tier on its foot. Returns what starts and
+	-- stops it (it plays only while the sheet is up).
+	local function drivePicture(parent: Instance, w: number, h: number, headS: number): (on: boolean) -> ()
+		local hold = Make.frame(parent, "Picture")
+		hold.Size = UDim2.fromOffset(w, h)
+		hold.ClipsDescendants = true
+		local shows: { [string]: { canvas: CanvasGroup, handle: DriveDemo.Handle } } = {}
+		for _, c in drives do
+			local canvas, handle = DriveDemo.new(hold, c.id, Vector2.new(w, h), c.move, { up = true, radius = Theme.radius.md })
+			canvas.Visible = false
+			shows[c.id] = { canvas = canvas, handle = handle }
+		end
+		local shade = Make.frame(hold, "Shade", Color3.new(0, 0, 0), 0)
+		shade.AnchorPoint = Vector2.new(0, 1)
+		shade.Position = UDim2.fromScale(0, 1)
+		shade.Size = UDim2.fromScale(1, D.shade)
+		shade.ZIndex = 4
+		Make.corner(shade, Theme.radius.md)
+		local dark = Instance.new("UIGradient")
+		dark.Rotation = 90
+		dark.Transparency = NumberSequence.new(1, D.shadeAlpha)
+		dark.Parent = shade
+		local side = if touch then 10 else 14
+		local nameS = math.floor(headS * D.name)
+		local names = Make.frame(hold, "Names")
+		names.AnchorPoint = Vector2.new(0, 1)
+		names.Position = UDim2.new(0, side, 1, -side)
+		names.Size = UDim2.fromOffset(w - 2 * side, nameS)
+		names.ZIndex = 5
+		Make.list(names, false, 8).VerticalAlignment = Enum.VerticalAlignment.Bottom
+		local name = words(names, "Name", "", nameS)
+		name.AutomaticSize = Enum.AutomaticSize.X
+		name.Size = UDim2.fromOffset(0, nameS)
+		name.LayoutOrder = 1
+		local arabic = words(names, "Arabic", "", math.floor(headS * D.arabic))
+		arabic.AutomaticSize = Enum.AutomaticSize.X
+		arabic.Size = UDim2.fromOffset(0, nameS)
+		arabic.LayoutOrder = 2
+		local tierS = math.floor(headS * D.tier)
+		local tier = words(hold, "Tier", "", tierS, Theme.color.gold)
+		tier.AnchorPoint = Vector2.new(0, 1)
+		tier.Position = UDim2.new(0, side, 1, -side - nameS - 4)
+		tier.Size = UDim2.fromOffset(w - 2 * side, tierS)
+		tier.ZIndex = 5
+		local shown: string? = nil
+		local playing = false
+		table.insert(painters, function()
+			local c = currentDrive()
+			if c.id == shown then
+				return
+			end
+			local was = shown and shows[shown]
+			local new = shows[c.id]
+			shown = c.id
+			name.Text = c.name
+			-- (Its own size, not the Arabic step up: it stands beside
+			-- the name.)
+			arabic.Text = c.arabic
+			tier.Text = c.tier
+			if was then
+				was.canvas.Visible = false
+				was.handle.setPlay(false)
+			end
+			if new then
+				new.canvas.Visible = true
+				new.handle.setPlay(playing)
+				if was and playing and not Motion.calm() then
+					new.canvas.GroupTransparency = 1
+					Motion.play(new.canvas, Theme.motion.fade, { GroupTransparency = 0 })
+				else
+					new.canvas.GroupTransparency = 0
+				end
+			end
+		end)
+		return function(on: boolean)
+			playing = on
+			local now = shown and shows[shown]
+			if now then
+				now.handle.setPlay(on)
+			end
+		end
+	end
+
+	-- − and + drawn as bars (the display face's − is a short hyphen).
+	local function stepBlock(parent: Instance, name: string, plus: boolean, h: number, pressed: () -> ()): Raised
+		local r = raised(parent, name, math.floor(h * 1.1), h)
+		local barW, barH = math.floor(h * 0.36), math.max(3, math.floor(h * 0.1))
+		for k, turn in (if plus then { 0, 90 } else { 0 }) :: { number } do
+			local bar = Make.frame(r.face, "Bar" .. k, Theme.color.text, 0)
+			bar.AnchorPoint = Vector2.new(0.5, 0.5)
+			bar.Position = UDim2.fromScale(0.5, 0.5)
+			bar.Size = UDim2.fromOffset(barW, barH)
+			bar.Rotation = turn
+			Make.corner(bar, 2)
+		end
+		r.root.Activated:Connect(function()
+			Sound.play("tick")
+			pressed()
+		end)
+		return r
+	end
+
+	-- The kit car's TUNE numbers (KitTune.sliders, through KitCar.tuning):
+	-- where each stands here, what the car was last told, and the car's own.
+	-- A `live` number goes to the car as it is let go; the others wait for
+	-- APPLY, which builds the car again once for both.
+	local ITEMS = KitTune.sliders.items
+	local tuneNow: { [string]: number } = {}
+	local tuneSent: { [string]: number } = {}
+	local tuneOwn: { [string]: number } = {}
+	local tuneChanged: ((key: string, value: number) -> ())? = nil
+	local tuneFor: string? = nil
+	local tuneLoaded = false
+	local function loadTune()
+		local id = KitCar.currentId()
+		if tuneLoaded and id == tuneFor then
+			return
+		end
+		tuneLoaded = true
+		tuneFor = id
+		local t = KitCar.tuning()
+		tuneChanged = if t then t.changed else nil
+		for _, item in ITEMS do
+			local own = snapTo(if t then t.defaults[item.key] or item.min else item.min, item)
+			tuneOwn[item.key] = own
+			tuneNow[item.key] = snapTo(if t then t.values[item.key] or own else own, item)
+			tuneSent[item.key] = tuneNow[item.key]
+		end
+	end
+	local function tell(item: KitTune.Slider)
+		local changed = tuneChanged
+		if changed and not sameStep(tuneNow[item.key], tuneSent[item.key], item) then
+			tuneSent[item.key] = tuneNow[item.key]
+			changed(item.key, tuneNow[item.key])
+		end
+	end
+	local function tuneWaiting(): boolean
+		for _, item in ITEMS do
+			if not item.live and not sameStep(tuneNow[item.key], tuneSent[item.key], item) then
+				return true
+			end
+		end
+		return false
+	end
+	local function tuneMoved(): boolean
+		for _, item in ITEMS do
+			if not sameStep(tuneNow[item.key], tuneOwn[item.key], item) then
+				return true
+			end
+		end
+		return false
+	end
+
+	-- A tune number: its name and its number over − a rail +.
+	local function tuneRow(parent: Instance, item: KitTune.Slider, w: number, h: number): Frame
+		local lineH = math.floor(h * D.line)
+		local row = Make.frame(parent, "Tune_" .. item.key)
+		row.Size = UDim2.fromOffset(w, lineH + 2 + h + lift)
+		local name = words(row, "Name", item.label, math.floor(h * D.lineName))
+		name.Size = UDim2.fromOffset(math.floor(w * 0.65), lineH)
+		local value = words(row, "Value", "", math.floor(h * D.lineValue), Theme.color.gold)
+		value.AnchorPoint = Vector2.new(1, 0)
+		value.Position = UDim2.fromScale(1, 0)
+		value.Size = UDim2.fromOffset(math.floor(w * 0.35), lineH)
+		value.TextXAlignment = Enum.TextXAlignment.Right
+		local y = lineH + 2
+		local function step(by: number)
+			tuneNow[item.key] = snapTo(tuneNow[item.key] + by, item)
+			if item.live then
+				tell(item)
+			end
+			paintAll()
+		end
+		local minus = stepBlock(row, "Minus", false, h, function()
+			step(-item.step)
+		end)
+		minus.root.Position = UDim2.fromOffset(0, y)
+		local plus = stepBlock(row, "Plus", true, h, function()
+			step(item.step)
+		end)
+		local bw = plus.root.Size.X.Offset
+		plus.root.Position = UDim2.fromOffset(w - bw, y)
+		-- The knob's half is kept clear at each end, as the clock's is.
+		local knobS = math.floor(h * D.knob)
+		local trackX = bw + (if touch then 6 else 10) + math.floor(knobS / 2)
+		local hit = hitBox(row, "Track")
+		hit.Position = UDim2.fromOffset(trackX, y)
+		hit.Size = UDim2.fromOffset(w - 2 * trackX, h)
+		local railH = math.max(10, math.floor(h * D.rail))
+		local groove = Make.frame(hit, "Groove", block.lip, 0)
+		groove.AnchorPoint = Vector2.new(0.5, 0.5)
+		groove.Position = UDim2.fromScale(0.5, 0.5)
+		groove.Size = UDim2.new(1, railH, 0, railH + 6)
+		Make.corner(groove, Theme.radius.pill)
+		local rail = Make.frame(hit, "Rail", block.top, 0)
+		rail.AnchorPoint = Vector2.new(0, 0.5)
+		rail.Position = UDim2.fromScale(0, 0.5)
+		rail.Size = UDim2.new(1, 0, 0, railH)
+		local fill = Make.frame(rail, "Fill", Color3.new(1, 1, 1), 0)
+		local warm = Instance.new("UIGradient")
+		warm.Parent = fill
+		-- The cap left of the rail's start, so the bar begins round.
+		local cap = Make.frame(rail, "Cap", Color3.new(1, 1, 1), 0)
+		cap.AnchorPoint = Vector2.new(0.5, 0.5)
+		cap.Position = UDim2.fromScale(0, 0.5)
+		cap.Size = UDim2.fromOffset(railH, railH)
+		Make.corner(cap, Theme.radius.pill)
+		local mark = Make.frame(rail, "Own", Theme.color.text, 0.35)
+		mark.AnchorPoint = Vector2.new(0.5, 0.5)
+		mark.Size = UDim2.new(0, D.markWide, 1, 6)
+		mark.ZIndex = 2
+		local k = knob(hit, knobS)
+		local function share(v: number): number
+			return (v - item.min) / (item.max - item.min)
+		end
+		drag(hit, false, function(f: number)
+			tuneNow[item.key] = snapTo(item.min + f * (item.max - item.min), item)
+			paintAll()
+		end, function(held: boolean)
+			if not held then
+				if item.live then
+					tell(item)
+				end
+				paintAll()
+			end
+		end)
+		table.insert(painters, function()
+			local v = tuneNow[item.key]
+			if v == nil then
+				return
+			end
+			local f = share(v)
+			local tone = Fade.now()
+			warm.Color = ColorSequence.new(tone.top, tone.foot)
+			cap.BackgroundColor3 = tone.top
+			fill.Size = UDim2.fromScale(f, 1)
+			k.Position = UDim2.fromScale(f, 0.5)
+			mark.Position = UDim2.fromScale(share(tuneOwn[item.key]), 0.5)
+			value.Text = string.format(item.format, v)
+		end)
+		return row
+	end
+
+	local driveOpen = false
+	local showDriving: (on: boolean) -> ()
+	local function buildDriving()
+		local rowGap = if touch then 8 else 12
+		-- Left, where TIME OF DAY is: the drive's picture.
+		local left = panel(body, "Sheet_drive", 0, 0, tW, bodyH)
+		left.Visible = false
+		local lInner, liw, lih = inside(left, pad)
+		heading(lInner, ICON.wheel, "settings.driving", headS)
+		local top0 = headS + (if touch then 8 else 12)
+		local picture = Make.frame(lInner, "Hold")
+		picture.Position = UDim2.fromOffset(0, top0)
+		picture.Size = UDim2.fromOffset(liw, lih - top0)
+		local setPlaying = drivePicture(picture, liw, lih - top0, headS)
+
+		-- Right: the drives across the top with ✕, then DISPLAY (and TUNE
+		-- beside it in the kit car), then the page.
+		local right = panel(body, "Sheet_options", tW + gap, 0, sW + gap + lW, bodyH)
+		right.Visible = false
+		local inner, iw, ih = inside(right, pad)
+		local pickH = math.floor(ctrlH * D.pick)
+		local closeW = ctrlH + 6
+		local close = raised(inner, "Close", closeW, ctrlH)
 		close.root.AnchorPoint = Vector2.new(1, 0)
-		close.root.Position = UDim2.fromScale(1, 0)
+		close.root.Position = UDim2.new(1, 0, 0, math.floor((pickH - ctrlH) / 2))
 		-- The display face has no ✕: two crossed bars.
-		for k, turn in { 45, -45 } do
-			local bar = Make.frame(close.root, "Bar" .. k, Theme.color.text, 0)
+		for i, turn in { 45, -45 } do
+			local bar = Make.frame(close.root, "Bar" .. i, Theme.color.text, 0)
 			bar.AnchorPoint = Vector2.new(0.5, 0.5)
 			bar.Position = UDim2.fromScale(0.5, 0.5)
 			bar.Size = UDim2.fromOffset(math.floor(ctrlH * 0.5), 3)
@@ -1006,20 +1364,169 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		end
 		close.root.Activated:Connect(function()
 			Sound.play("select")
-			p.Visible = false
+			showDriving(false)
 		end)
-		return p, inner, iw, ih
-	end
-	local function open(p: Frame)
-		Sound.play("select")
-		p.Visible = true
-		Motion.arrive(p, Vector2.new(0, Theme.slide))
+		local n = math.max(#drives, 1)
+		local between = if touch then 6 else 10
+		local bw = math.floor((iw - closeW - rowGap - between * (n - 1)) / n)
+		local longest = 1
+		for _, c in drives do
+			longest = math.max(longest, #c.name)
+		end
+		local pickS = math.min(math.floor(pickH * D.pickName), math.floor(bw / (longest * 0.62 + 1)))
+		for i, c in drives do
+			local r = raised(inner, "Drive_" .. c.id, bw, pickH)
+			r.root.Position = UDim2.fromOffset((i - 1) * (bw + between), 0)
+			local t = words(r.root, "Label", c.name, pickS)
+			centred(t)
+			r.root.Activated:Connect(function()
+				Sound.play("select")
+				takeDrive(c)
+			end)
+			table.insert(painters, function()
+				local on = currentDrive().id == c.id
+				picked(r, t, on)
+				-- The kit car's drive is not to be had on foot.
+				t.TextTransparency = if c.kit ~= nil and not on and not inCar() then D.off else 0
+			end)
+		end
+
+		local y2 = pickH + lift + rowGap
+		local head = heading(inner, ICON.gauge, "settings.display", headS)
+		head.Position = UDim2.fromOffset(0, y2 + math.floor((ctrlH - headS) / 2))
+		local segs = Make.frame(inner, "Pages")
+		segs.Position = UDim2.fromOffset(0, y2)
+		segs.Size = UDim2.fromOffset(iw, ctrlH + lift)
+		local tuneOn = false
+		local segW = math.floor(iw * D.seg)
+		local function seg(name: string, key: string, x: number, isTune: boolean)
+			local r = raised(segs, name, segW, ctrlH, Theme.radius.sm)
+			r.root.Position = UDim2.fromOffset(x, 0)
+			local t = words(r.root, "Label", Loc.t(key), math.floor(ctrlH * 0.42))
+			centred(t)
+			r.root.Activated:Connect(function()
+				Sound.play("select")
+				tuneOn = isTune
+				paintAll()
+			end)
+			table.insert(painters, function()
+				picked(r, t, tuneOn == isTune)
+			end)
+		end
+		seg("Display", "settings.display", 0, false)
+		seg("Tune", "settings.tune", segW + between, true)
+		local applyW, resetW = math.floor(iw * D.apply), math.floor(iw * D.reset)
+		local reset = raised(segs, "Reset", resetW, ctrlH, Theme.radius.sm)
+		reset.root.Position = UDim2.fromOffset(iw - applyW - between - resetW, 0)
+		local resetT = words(reset.root, "Label", Loc.t("settings.reset"), math.floor(ctrlH * 0.42))
+		centred(resetT)
+		reset.root.Activated:Connect(function()
+			if not tuneMoved() then
+				return
+			end
+			Sound.play("select")
+			for _, item in ITEMS do
+				tuneNow[item.key] = tuneOwn[item.key]
+				if item.live then
+					tell(item)
+				end
+			end
+			paintAll()
+		end)
+		local apply = raised(segs, "Apply", applyW, ctrlH, Theme.radius.sm)
+		apply.root.Position = UDim2.fromOffset(iw - applyW, 0)
+		local applyT = words(apply.root, "Label", Loc.t("settings.apply"), math.floor(ctrlH * 0.42))
+		centred(applyT)
+		apply.root.Activated:Connect(function()
+			if not tuneWaiting() then
+				return
+			end
+			Sound.play("select")
+			for _, item in ITEMS do
+				tell(item)
+			end
+			paintAll()
+		end)
+
+		local pageY = y2 + ctrlH + lift + rowGap
+		local pageH = ih - pageY
+		local display = Make.frame(inner, "Page_display")
+		display.Position = UDim2.fromOffset(0, pageY)
+		display.Size = UDim2.fromOffset(iw, pageH)
+		drivePage(display, iw, pageH)
+		local tune = Make.frame(inner, "Page_tune")
+		tune.Position = UDim2.fromOffset(0, pageY)
+		tune.Size = UDim2.fromOffset(iw, pageH)
+		local slot = math.floor(pageH / math.max(#ITEMS, 1))
+		for i, item in ITEMS do
+			local row = tuneRow(tune, item, iw, ctrlH)
+			row.Position = UDim2.fromOffset(0, (i - 1) * slot + math.max(0, math.floor((slot - row.Size.Y.Offset) / 2)))
+		end
+
+		-- Which page shows: TUNE is there only in the kit car, and comes up
+		-- by itself when its drive is taken. (First among the sheet's
+		-- painters to matter: it loads the numbers the rows then draw.)
+		local wasKit = false
+		table.insert(painters, 1, function()
+			loadTune()
+			local c = currentDrive()
+			local kit = c.kit ~= nil and KitCar.currentId() == c.kit
+			if kit and not wasKit then
+				tuneOn = true
+			elseif not kit then
+				tuneOn = false
+			end
+			wasKit = kit
+			head.Visible = not kit
+			segs.Visible = kit
+			display.Visible = not tuneOn
+			tune.Visible = tuneOn
+			reset.root.Visible = tuneOn
+			apply.root.Visible = tuneOn
+			local waiting, moved = tuneWaiting(), tuneMoved()
+			apply.paint(if waiting then Fade.now() else block)
+			applyT.TextColor3 = if waiting then Fade.now().ink else block.ink
+			applyT.TextTransparency = if waiting then 0 else D.off
+			resetT.TextTransparency = if moved then 0 else D.off
+		end)
+
+		showDriving = function(on: boolean)
+			if on == driveOpen then
+				return
+			end
+			driveOpen = on
+			for _, p in base do
+				p.Visible = not on
+			end
+			left.Visible = on
+			right.Visible = on
+			setPlaying(on)
+			if on then
+				-- The kit car made ready out of sight, as the drive menu
+				-- does, so taking it is one step (KitTune.swap).
+				if inCar() then
+					for _, c in drives do
+						if c.kit then
+							KitCar.ready(c.kit)
+						end
+					end
+				end
+				wasKit = false
+				paintAll()
+				Motion.arrive(left, Vector2.new(0, Theme.slide))
+				Motion.arrive(right, Vector2.new(0, Theme.slide))
+			else
+				-- (Nothing is sent if the kit car was taken.)
+				KitCar.ready(nil)
+			end
+		end
 	end
 
-	-- Concept 3: three panels, the driving options a sheet over the right.
+	-- Concept 3: three panels, the driving options a sheet in their place.
 	-- TIME OF DAY: the two pictures stacked, the clock under them.
 	do
 		local p = panel(body, "Time", 0, 0, tW, bodyH)
+		table.insert(base, p)
 		local inner, iw, ih = inside(p, pad)
 		local timeHead = heading(inner, ICON.sun, "settings.time", headS)
 		local top0 = headS + (if touch then 8 else 12)
@@ -1032,6 +1539,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- SOUND: three faders, MUTE ALL under them.
 	do
 		local p = panel(body, "Sound", tW + gap, 0, sW, bodyH)
+		table.insert(base, p)
 		local inner, iw, ih = inside(p, pad)
 		heading(inner, ICON.sound, "settings.sound", headS)
 		local top0 = headS + (if touch then 10 else 16)
@@ -1043,9 +1551,10 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		muteButton(inner, iw, ctrlH).root.Position = UDim2.fromOffset(0, ih - ctrlH - lift)
 	end
 	-- LANGUAGE: the two stacked, DRIVING under them.
-	local driving: Frame
+	buildDriving()
 	do
 		local p = panel(body, "Language", tW + gap + sW + gap, 0, lW, bodyH)
+		table.insert(base, p)
 		local inner, iw, ih = inside(p, pad)
 		heading(inner, ICON.language, "settings.language", headS)
 		local top0 = headS + (if touch then 10 else 16)
@@ -1073,16 +1582,9 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		more.AutomaticSize = Enum.AutomaticSize.X
 		more.Size = UDim2.fromOffset(0, driveH)
 		more.LayoutOrder = 3
-		local sp, sInner, siw, sih = sheet("Sheet_drive", tW + gap, sW + gap + lW)
-		heading(sInner, ICON.wheel, "settings.driving", headS)
-		local top1 = headS + (if touch then 8 else 14)
-		local page = Make.frame(sInner, "Page")
-		page.Position = UDim2.fromOffset(0, top1)
-		page.Size = UDim2.fromOffset(siw, sih - top1)
-		drivePage(page, siw, sih - top1)
-		driving = sp
 		d.root.Activated:Connect(function()
-			open(driving)
+			Sound.play("select")
+			showDriving(true)
 		end)
 	end
 
@@ -1157,6 +1659,9 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			if pc then
 				pc:Disconnect()
 			end
+			-- The sheet's picture stops, and a kit car made ready for it
+			-- and not taken is put away.
+			showDriving(false)
 			unwatchSky()
 			for _, c in cleanup do
 				c:Disconnect()

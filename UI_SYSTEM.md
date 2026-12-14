@@ -3850,8 +3850,9 @@ The cards, the 1:1 builds and the LOOK chip are removed; the pick is
 Three panels on one screen. TIME OF DAY has the Sunset and Night pictures
 stacked and the clock under them. SOUND has three faders like a mixer
 (ENGINE, EXHAUST, MENU) and MUTE ALL. LANGUAGE has the two languages stacked,
-and DRIVING under them opens the driving options as a sheet over SOUND and
-LANGUAGE, with ✕ at its top right.
+and DRIVING under them opens the driving options as a sheet in the three
+panels' place, with ✕ at its top right (since 2026-12-15, "The DRIVING sheet"
+below; over SOUND and LANGUAGE alone before).
 
 **Size:** first built the store's page size (472 x 225 on the emulated
 phone); the owner: "settings can be bigger than it is now i didnt mean to
@@ -3904,6 +3905,49 @@ and blur lift (`SettingsDeck.peeked`, set by the menu); letting go brings it
 all back in 0.25 s. − and + do not peek. The numbers are `PEEK` in
 `SettingsDeck`. Type-checked; not yet driven in Play (Studio's input tool
 stopped reaching the game that day).
+
+**The DRIVING sheet** (the owner, 2026-12-15: "driver menu in settings - span
+whole settings tab, replace the time of day panel on that one to show the
+animated drive kind of thing from the drift menu layouts. to the right of it
+redo the whole panel to seem cleaner and include the tune options if user
+selects hajwala mode"). Open, it stands in the whole body's place (the three
+panels are hidden, not covered), in two panels:
+- **Left, where TIME OF DAY is:** the picked drive's moving picture (client
+  `DriveDemo`, the road up the panel), with the drive's tier in gold and its
+  name with its Arabic on the picture's dark foot. It plays only while the
+  sheet is up, and fades to the next drive's when the drive changes.
+- **Right:** the three drives across the top (`DriveChoices.choices`; the
+  picked one the light block) with ✕ after them. A tap takes that drive at
+  once, as every other choice in Settings does: the two on our own car set
+  the feel and the recordings' mode, HAJWALA swaps the kit car in (made ready
+  under the road as the sheet opens, as the drive menu does). On foot HAJWALA
+  is faint and does nothing: there is no car to swap. Under the drives the
+  DISPLAY heading and the options as before (SPEEDO, WHEEL, CAMERA, PC LAYOUT
+  on a PC, the four switches).
+- **In the kit car** the DISPLAY heading becomes two blocks, DISPLAY and TUNE,
+  and TUNE comes up by itself when HAJWALA is taken (and when the sheet opens
+  in the kit car). TUNE is the kit car's three numbers (`KitTune.sliders`,
+  through `KitCar.tuning()`, the same numbers the driving row's TUNE panel
+  holds): each its name and number over − a rail + in Settings' own blocks,
+  the rail filled in the store's button colour, a tick where the car's own
+  number is. RESET and APPLY stand at the row's right: rear grip and front
+  weight wait for APPLY (one build of the car for both), arrow bite is live.
+  The two pages are there because all eight rows on one page left each 26
+  reference pixels high on a phone.
+The sizes are `DRIVE` in `SettingsDeck.luau`. The new words are `settings.display`,
+`settings.tune`, `settings.apply` and `settings.reset` (Arabic UNREVIEWED); the
+tune rows' names are KitTune's, English only.
+
+Measured on the emulated phone (750 x 381), in the starter Kamri 07, by taps,
+three captures: the sheet 190 and 334 px wide in the body's 533 x 262, the
+picture 175 x 224; HAJWALA taken brought TUNE up reading 0.36, 72%, +3; + twice
+on rear grip, a tap on front weight's rail and + on arrow bite read 0.38, 48%,
++4, the bite's attribute 4 at once and APPLY lit; APPLY built the car again
+(a new model, the kit's `WeightDist` 48, 103 body pieces and both plates on
+it) with Settings still up; RESET read 0.36, 72%, +3; TANTEEL then TAKHMEES
+gave our own car back with the clip mode on and the DISPLAY heading back; ✕
+brought the three panels back. 0 errors from the game. Not checked: a PC
+screen, a finger's drag, Arabic.
 
 **A tap on Settings stays in Settings:** the body is solid (`Make.solid`), so
 a tap on a panel's empty part or between two is not a tap outside that

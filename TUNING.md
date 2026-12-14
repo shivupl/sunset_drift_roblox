@@ -3272,3 +3272,12 @@ Kamri itself has none in `CarPlateMounts`, so it shows no plate on either
 car): both plates on the kit car, 0.000 studs from their place on our car,
 each with its drawing; built again on our car under the road, both copies were
 replaced, 0.001 studs off; 0 client errors.
+
+### TUNE in Settings (2026-12-15)
+
+The kit car's three numbers can also be set in Settings: DRIVING, then TUNE,
+which is there while the drive is HAJWALA (UI_SYSTEM.md "Settings overhauled",
+"The DRIVING sheet"). It reads and sets the same numbers as the TUNE panel
+(client `KitCar.tuning()`), by the same rules: rear grip and front weight on
+APPLY, arrow bite at once, RESET back to the car's own. The three drives can
+be taken there too.

@@ -617,22 +617,41 @@ local function sendSliders()
 	end)
 end
 
-local function toggleSliders()
+-- The TUNE numbers of the kit car you are in, for whoever draws them: the
+-- TUNE panel below, and Settings' DRIVING sheet (the owner, 2026-12-15:
+-- "include the tune options if user selects hajwala mode"). `values` are
+-- where they stand, `defaults` the car's own; `changed` takes a number to
+-- the car (bite at once, rear and front by building the car again). nil
+-- out of a kit car.
+export type Tuning = { values: KitSliders.Values, defaults: KitSliders.Values, changed: (key: string, value: number) -> () }
+function KitCar.tuning(): Tuning?
 	local id = current
-	if KitSliders.isOpen() or not id then
-		KitSliders.close()
-		return
+	if not id then
+		return nil
 	end
 	local mine = slid or sliderStart(id)
 	slid = mine
-	KitSliders.open(mine, sliderStart(id), function(key: string, value: number)
-		mine[key] = value
-		if key == "bite" then
-			Players.LocalPlayer:SetAttribute(KitCounterSteer.BITE_ATTRIBUTE, value)
-		elseif slid == mine then
-			sendSliders()
-		end
-	end)
+	return {
+		values = mine,
+		defaults = sliderStart(id),
+		changed = function(key: string, value: number)
+			mine[key] = value
+			if key == "bite" then
+				Players.LocalPlayer:SetAttribute(KitCounterSteer.BITE_ATTRIBUTE, value)
+			elseif slid == mine then
+				sendSliders()
+			end
+		end,
+	}
+end
+
+local function toggleSliders()
+	local t = if KitSliders.isOpen() then nil else KitCar.tuning()
+	if not t then
+		KitSliders.close()
+		return
+	end
+	KitSliders.open(t.values, t.defaults, t.changed)
 end
 
 -- One kit car by name ("" or nil: your own car back).
