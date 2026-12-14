@@ -245,7 +245,10 @@ local DriveChoices = {
 	ticks = {
 		attribute = "DriveTick",
 		word = "TICK",
-		choosing = true,
+		-- The owner, 2026-12-15: "tick 1 green". The disc in the UI's owned
+		-- green is the mark; the two buttons are off, the other shapes
+		-- and greens stay here.
+		choosing = false,
 		pick = 1,
 		names = { "disc", "ring", "bare", "square", "box" },
 		size = { disc = 0.62, ring = 0.56, bare = 0.95, square = 0.62, box = 0.56 },
@@ -254,7 +257,7 @@ local DriveChoices = {
 		line = 2,
 		color = {
 			attribute = "DriveTickColor",
-			pick = 1,
+			pick = 2,
 			names = { "white", "green", "emerald", "lime", "mint" },
 			values = {
 				Color3.fromRGB(255, 244, 232),
@@ -383,6 +386,10 @@ local DriveChoices = {
 	thirds = {
 		-- (`size` as `tabs` has it; the name was 25 on the whole page.)
 		size = Vector2.new(560, 280),
+		-- `down`: how far under Settings' body's top the pictures start
+		-- (the owner, 2026-12-15, after they were moved up to it: "move
+		-- the pannels a tint tiny bit lower").
+		down = 6,
 		lean = 8, gap = 8, name = 21, arabic = 17, about = 13, pad = 12, foot = 12, shade = 190,
 		-- The car keeps this far up a column (at the usual 0.6 the words
 		-- of the one looked at, stepped up, came to its tail: captured).

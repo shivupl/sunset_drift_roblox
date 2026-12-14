@@ -938,7 +938,7 @@ type Rect = { x: number, y: number, w: number, h: number }
 -- The page's frame: the road dimmed, one panel between BACK's corner and
 -- the same room on the right, the title where the top row was, BACK at the
 -- panel's foot, the two buttons the owner chooses with in the other corner.
-local function page(root: Frame, bare: boolean?, small: Vector2?, aside: number?, high: boolean?): (Frame, Rect)
+local function page(root: Frame, bare: boolean?, small: Vector2?, aside: number?, high: number?): (Frame, Rect)
 	local P = D.page
 	local touch = Kit.isTouch()
 	dim(root, P.dim)
@@ -982,10 +982,10 @@ local function page(root: Frame, bare: boolean?, small: Vector2?, aside: number?
 	local foot, headY = rect.y + rect.h, rect.y
 	if small then
 		local w, h = math.min(small.X, rect.w), math.min(small.Y, rect.h)
-		-- (`high`: from where Settings' body starts, the ✕'s own top, not
+		-- (`high`: this far under where Settings' body starts, the ✕'s own top, not
 		-- the page's middle. The owner, 2026-12-15: "move the tiles up a
 		-- bit kind of where the settings menu starts maybe vertically".)
-		rect = { x = rect.x + (rect.w - w) / 2, y = if high then rect.y + P.close.drop else rect.y + (rect.h - h) / 2, w = w, h = h }
+		rect = { x = rect.x + (rect.w - w) / 2, y = if high then rect.y + P.close.drop + high else rect.y + (rect.h - h) / 2, w = w, h = h }
 		panel.Position = UDim2.fromOffset(rect.x + rect.w / 2, rect.y + rect.h / 2)
 		panel.Size = UDim2.fromOffset(rect.w, rect.h)
 	end
@@ -1926,7 +1926,7 @@ local function thirdsOf(root: Frame, T: typeof(D.thirds))
 	end
 	-- (The ✕ stands clear of the leaning pictures' top corner, and in the
 	-- same place for the straight ones: where Settings' is.)
-	local stage, rect = page(root, true, T.size, math.tan(math.rad(math.abs(D.thirds.lean))) * T.size.Y / 2, true)
+	local stage, rect = page(root, true, T.size, math.tan(math.rad(math.abs(D.thirds.lean))) * T.size.Y / 2, T.down)
 	local motion = D.motions.names[motionAt()]
 	local list = offered()
 	local H = rect.h

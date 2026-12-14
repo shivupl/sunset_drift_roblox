@@ -4174,6 +4174,12 @@ colour button steps white and four greens (`ticks.color.values`: the UI's
 owned green, emerald, lime, mint). All 25 built with 0 errors; one capture
 (disc, green).
 
+Then: "tick 1 green . also move the pannels a tint tiny bit lower". The mark
+is the disc in the owned green (`ticks.pick` 1, `color.pick` 2, `choosing`
+false: the TICK and colour buttons are off, the other shapes and greens kept
+in the code), and the pictures start 6 reference px under Settings' body's top
+(`thirds.down`). Not looked at in Play.
+
 The older four cannot lean (`anims.leans`), so with one of them the slanted layout is drawn
 straight. Only the drive menu steps them: Settings' DRIVING sheet keeps 6.
 All five built with 0 errors on the emulated phone; one capture (ANIM 1).
