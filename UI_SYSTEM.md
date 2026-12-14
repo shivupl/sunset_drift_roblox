@@ -4165,6 +4165,15 @@ couple variants for the tick and have a color option for white/green".
   the ring stood 2 px out of the mark's place: fixed after it and not looked
   at again.
 
+Then, of that first round of marks: "like actuall tick icons... also make
+other green variations". The wheel and the radio dot are gone; every variant
+is a tick, drawn from two round-ended strokes (`tickMark`; the font's ✓ until
+then): 1 `disc` on a filled disc, 2 `ring` in a ring, 3 `bare` alone, 4
+`square` on a filled round-cornered square, 5 `box` in an outlined one. The
+colour button steps white and four greens (`ticks.color.values`: the UI's
+owned green, emerald, lime, mint). All 25 built with 0 errors; one capture
+(disc, green).
+
 The older four cannot lean (`anims.leans`), so with one of them the slanted layout is drawn
 straight. Only the drive menu steps them: Settings' DRIVING sheet keeps 6.
 All five built with 0 errors on the emulated phone; one capture (ANIM 1).

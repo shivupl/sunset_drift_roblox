@@ -231,21 +231,39 @@ local DriveChoices = {
 	-- The mark on the drive the car has, for the owner to pick (2026-12-15:
 	-- "the tick mark for currently selected make it different, the icon",
 	-- then "make a couple variants for the tick and have a color option
-	-- for white/green"). `check`: the ✓ on a disc, as it was. `wheel`: the
-	-- DRIVE icon on a disc. `dot`: a ring with a dot in it, as a radio
-	-- button's. `ring`: the ✓ in a ring, nothing filled. Each in white or
-	-- the owned green (`color`). The TICK and COLOR buttons stand in the
-	-- title's row (LocalPlayer attributes `attribute`, `color.attribute`).
-	-- `size`: a mark's share of the disc; `line`: a ring's thickness.
+	-- for white/green"; a first round with the DRIVE icon and a radio dot
+	-- among them was not it: "like actuall tick icons... also make other
+	-- green variations"). So every one is a tick, drawn (two round-ended
+	-- strokes, `thick` of the mark's size; the font's ✓ until then):
+	-- `disc` on a filled disc, `ring` in a ring, `bare` alone, `square`
+	-- on a filled round-cornered square (`round` of its size), `box` in
+	-- an outlined one. In white or one of four greens (`color.values`:
+	-- the UI's owned green first). The TICK and colour buttons stand in
+	-- the title's row (LocalPlayer attributes `attribute`,
+	-- `color.attribute`). `size`: the tick's share of the mark; `line`: an
+	-- outline's thickness.
 	ticks = {
 		attribute = "DriveTick",
 		word = "TICK",
 		choosing = true,
-		pick = 2,
-		names = { "check", "wheel", "dot", "ring" },
-		size = { check = 0.66, wheel = 0.72, dot = 0.46, ring = 0.6 },
+		pick = 1,
+		names = { "disc", "ring", "bare", "square", "box" },
+		size = { disc = 0.62, ring = 0.56, bare = 0.95, square = 0.62, box = 0.56 },
+		thick = 0.2,
+		round = 0.28,
 		line = 2,
-		color = { attribute = "DriveTickColor", word = "COLOR", pick = 1, names = { "white", "green" } },
+		color = {
+			attribute = "DriveTickColor",
+			pick = 1,
+			names = { "white", "green", "emerald", "lime", "mint" },
+			values = {
+				Color3.fromRGB(255, 244, 232),
+				Color3.fromRGB(76, 208, 139),
+				Color3.fromRGB(34, 178, 102),
+				Color3.fromRGB(150, 226, 84),
+				Color3.fromRGB(140, 236, 196),
+			},
+		},
 	},
 	anims = {
 		attribute = "DriveAnim",

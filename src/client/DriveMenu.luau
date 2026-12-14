@@ -1017,7 +1017,7 @@ local function page(root: Frame, bare: boolean?, small: Vector2?, aside: number?
 	tik.root.LayoutOrder = 6
 	tik.root.Parent = title
 	tik.root.Visible = K.choosing
-	local col = Button.new(root, { text = string.upper(K.color.names[tickColorAt()]), kind = "quiet", round = true, width = rowWide, height = D.press, style = Theme.type.label, onActivated = function()
+	local col = Button.new(root, { text = `{string.upper(K.color.names[tickColorAt()])} {tickColorAt()}/{#K.color.names}`, kind = "quiet", round = true, width = rowWide, height = D.press, style = Theme.type.label, onActivated = function()
 		Players.LocalPlayer:SetAttribute(K.color.attribute, tickColorAt() % #K.color.names + 1)
 	end })
 	col.root.Name = "TickColor"
@@ -1109,51 +1109,55 @@ local function names(parent: Instance, c: DriveChoices.Choice, size: number, ara
 end
 
 -- The picked thing's mark, as Settings' tile has: a light disc, a tick.
+-- A tick, drawn: a short stroke down to its corner and a long one up from
+-- it, round-ended, in a square `size` across held by its middle.
+local function tickMark(parent: Instance, size: number, color: Color3): Frame
+	local box = Make.frame(parent, "Mark")
+	box.AnchorPoint = Vector2.new(0.5, 0.5)
+	box.Position = UDim2.fromScale(0.5, 0.5)
+	box.Size = UDim2.fromOffset(size, size)
+	box.ZIndex = 6
+	local thick = math.max(2, size * D.ticks.thick)
+	-- (From, to, as shares of the square: its corner is low and left of
+	-- the middle.)
+	for _, leg in { { 0.16, 0.52, 0.4, 0.76 }, { 0.4, 0.76, 0.86, 0.26 } } do
+		local dx, dy = (leg[3] - leg[1]) * size, (leg[4] - leg[2]) * size
+		local bar = Make.frame(box, "Leg", color, 0)
+		bar.AnchorPoint = Vector2.new(0.5, 0.5)
+		bar.Position = UDim2.fromScale((leg[1] + leg[3]) / 2, (leg[2] + leg[4]) / 2)
+		bar.Size = UDim2.fromOffset(math.sqrt(dx * dx + dy * dy) + thick, thick)
+		bar.Rotation = math.deg(math.atan2(dy, dx))
+		bar.ZIndex = 6
+		Make.corner(bar, thick / 2)
+	end
+	return box
+end
+
 local function ticked(parent: Instance): Frame
 	local n = D.page.tick
 	local K = D.ticks
 	local kind = K.names[tickAt()]
-	local color = if K.color.names[tickColorAt()] == "green" then Theme.color.owned else Theme.color.text
-	local hollow = kind == "dot" or kind == "ring"
-	local disc = Make.frame(parent, "Tick", color, if hollow then 1 else 0)
+	local color = K.color.values[tickColorAt()]
+	local filled = kind == "disc" or kind == "square"
+	local round = if kind == "square" or kind == "box" then n * K.round else n / 2
+	local disc = Make.frame(parent, "Tick", color, if filled then 0 else 1)
 	disc.AnchorPoint = Vector2.new(1, 0)
 	disc.Position = UDim2.new(1, -Theme.space.sm, 0, Theme.space.sm)
 	disc.Size = UDim2.fromOffset(n, n)
 	disc.ZIndex = 6
-	Make.corner(disc, n / 2)
-	if hollow then
-		-- (The ring is drawn inside the disc's own size: the disc keeps
-		-- its place and a smaller frame in its middle wears the line.)
+	Make.corner(disc, round)
+	if kind == "ring" or kind == "box" then
+		-- (The outline is drawn inside the mark's own size: a smaller
+		-- frame in its middle wears the line.)
 		local ring = Make.frame(disc, "Ring")
 		ring.AnchorPoint = Vector2.new(0.5, 0.5)
 		ring.Position = UDim2.fromScale(0.5, 0.5)
 		ring.Size = UDim2.fromOffset(n - 2 * K.line, n - 2 * K.line)
-		Make.corner(ring, n / 2)
+		Make.corner(ring, math.max(1, round - K.line))
 		local stroke = Make.stroke(ring, color, K.line)
 		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	end
-	local share = (K.size :: { [string]: number })[kind]
-	if kind == "wheel" then
-		local mark = iconImage(disc, math.floor(n * share), Theme.color.ink, D.icons.names[D.icons.pick])
-		mark.Name = "Mark"
-		mark.AnchorPoint = Vector2.new(0.5, 0.5)
-		mark.Position = UDim2.fromScale(0.5, 0.5)
-		mark.ZIndex = 6
-	elseif kind == "dot" then
-		local d = math.floor(n * share)
-		local mark = Make.frame(disc, "Mark", color, 0)
-		mark.AnchorPoint = Vector2.new(0.5, 0.5)
-		mark.Position = UDim2.fromScale(0.5, 0.5)
-		mark.Size = UDim2.fromOffset(d, d)
-		mark.ZIndex = 6
-		Make.corner(mark, d / 2)
-	else
-		local mark = Make.text(disc, "Mark", "✓", Theme.type.label, if hollow then color else Theme.color.ink)
-		mark.TextSize = math.floor(n * share)
-		mark.Size = UDim2.fromScale(1, 1)
-		mark.TextXAlignment = Enum.TextXAlignment.Center
-		mark.ZIndex = 6
-	end
+	tickMark(disc, math.floor(n * (K.size :: { [string]: number })[kind]), if filled then Theme.color.ink else color)
 	return disc
 end
 
