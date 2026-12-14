@@ -153,11 +153,15 @@ local DriveChoices = {
 	-- the steering wheel. The other six are parked with their code kept,
 	-- and the LAYOUT and ICON buttons are off (`choosing`; true brings
 	-- them back over whatever `looks` holds).
-	looks = { "thirds" },
+	-- Then a second to compare (2026-12-15: "make a variation of the same
+	-- thing where the pannels are not slanted but straight"): `upright` is
+	-- `thirds` with no lean (`DriveChoices.upright`). The LAYOUT button is
+	-- back for the two; the icon stays picked (`icons.choosing`).
+	looks = { "thirds", "upright" },
 	parked = { "drop", "tabs", "slider", "moves", "stage", "split", "posters", "gate", "tiles", "list", "steps", "detail" },
-	choosing = false,
+	choosing = true,
 	-- The looks that are a page.
-	pages = { tabs = true, thirds = true, slider = true, moves = true, stage = true, split = true } :: { [string]: boolean },
+	pages = { upright = true, tabs = true, thirds = true, slider = true, moves = true, stage = true, split = true } :: { [string]: boolean },
 	layout = "LAYOUT",
 	-- The top row's button is an icon on a disc, as its other tools are.
 	-- The owner: "for the icons actually put some and let me choose" (and,
@@ -174,6 +178,9 @@ local DriveChoices = {
 		across = 3,
 		names = { "wheel", "shifter", "drift", "tyre", "gauge", "engine" },
 		pick = 1,
+		-- False since the pick: the ICON button is off and the attribute
+		-- is not read.
+		choosing = false,
 		attribute = "DriveIcon",
 		word = "ICON",
 		-- The drawing as a share of its disc's width.
@@ -218,6 +225,8 @@ local DriveChoices = {
 	-- its padding, and the room for the picked drive's line under the
 	-- pictures.
 	page = {
+		-- `titleMargin`: the title's least distance from the screen's left.
+		titleMargin = 14,
 		blur = 14, dim = 0.45, beside = 12, top = 6, foot = 12, pad = 14, gap = 10, info = 64, about = 16, tune = 132, chip = 22, tick = 22, name = 23, arabic = 20, heading = 16,
 		-- (`info` 64 with `stripPad` 5: TUNE in the said strip is 50, 44
 		-- px on the emulated phone; at 62 and 6 it measured 41.)
@@ -481,6 +490,13 @@ function DriveChoices.current(kitId: string?, clipId: string?): Choice
 		end
 	end
 	return DriveChoices.choices[1]
+end
+
+-- `upright`: `thirds` with its pictures standing straight.
+do
+	local straight = table.clone(DriveChoices.thirds)
+	straight.lean = 0
+	(DriveChoices :: any).upright = straight
 end
 
 return DriveChoices

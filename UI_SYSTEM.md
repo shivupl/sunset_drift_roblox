@@ -4049,6 +4049,29 @@ with the sheet up, HAJWALA's tab picked, the TUNE page showing and BACK
 hidden, from our own car; 0 errors. Specs 18,855 passed, 16 failed (the known
 ones; `DriveChoices.spec` now asks for one layout while `choosing` is off).
 
+Then three more that day:
+
+- "increasae the text size in the settings driving menu": the sheet's words
+  are larger (SettingsDeck `DRIVE`: `word` 0.5 of a control for row names,
+  block labels, switch names and DISPLAY / TUNE / RESET / APPLY, 0.4 to 0.42
+  before; `tabName` 0.5, `tier` 0.74, `about` 0.7, `lineName` 0.54,
+  `lineValue` 0.64). CAMERA's eight blocks in one line were 24 px wide on a
+  phone, too narrow for any readable name, so a row of more than five
+  (`perLine`) stands on two lines of blocks with 1.7 rows' room (`twoLines`).
+- "make a variation of the same thing where the pannels are not slanted but
+  straight": the drive menu's second look `upright` is `thirds` with no lean
+  (`DriveChoices.upright`). The LAYOUT button is back for the two
+  (`choosing = true`); the ICON button stays off (`icons.choosing`).
+- "align the page title better to the right of the roblox logo and stuff on
+  top just like the headers for settings": a drive page's title stands at the
+  top row's left edge (`TopBar.rowLeft`), where Settings' name does.
+
+Three captures on the emulated phone: `upright` (its first try drew the
+pictures half a column off, a picture with no lean not being placed by its
+middle: fixed), the title level with and at the same x as Settings' name, and
+the sheet's DISPLAY page with CAMERA on two lines of four. The TUNE page was
+not looked at with the larger words. 0 errors.
+
 ### The way out as an ✕ (the store and Settings)
 
 The owner, 2026-12-15: "the back button on store and settings instead of back

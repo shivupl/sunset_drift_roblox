@@ -138,7 +138,7 @@ end
 local function iconAt(): number
 	local n = Players.LocalPlayer:GetAttribute(D.icons.attribute)
 	-- (Only while the owner is choosing: the pick otherwise.)
-	return if D.choosing and type(n) == "number" and D.icons.names[n] ~= nil then n else D.icons.pick
+	return if D.icons.choosing and type(n) == "number" and D.icons.names[n] ~= nil then n else D.icons.pick
 end
 
 local function nextIcon()
@@ -258,7 +258,7 @@ local function foot(parent: Instance, width: number, straight: boolean, tight: b
 	local ico = Button.new(row, { text = `{D.icons.word} {iconAt()}/{#D.icons.names}`, kind = "quiet", round = not straight, straight = straight, width = wi, height = D.press, style = Theme.type.label, onActivated = nextIcon })
 	ico.root.Name = "IconPick"
 	lay.root.Visible = D.choosing
-	ico.root.Visible = D.choosing
+	ico.root.Visible = D.icons.choosing
 	if tight then
 		ico.root.Position = UDim2.fromOffset(wb + Theme.space.xs, 0)
 		lay.root.Position = UDim2.fromOffset(wb + wi + 2 * Theme.space.xs, 0)
@@ -890,7 +890,16 @@ local function page(root: Frame, bare: boolean?, small: Vector2?): (Frame, Rect)
 	local title = head(root, 36)
 	title.AnchorPoint = Vector2.new(0, 0.5)
 	if rowMiddle then
-		title.Position = UDim2.fromOffset(rect.x + Theme.space.xs, rowMiddle)
+		-- Beside Roblox's own buttons, where Settings' name stands (the
+		-- owner, 2026-12-15: "align the page title better to the right of
+		-- the roblox logo and stuff on top just like the headers for
+		-- settings"): the top row's left edge, or the page's where the
+		-- row has none.
+		local rowLeft = TopBar.rowLeft()
+		local sc = root:FindFirstChildOfClass("UIScale")
+		local k = if sc then sc.Scale else 1
+		local titleX = if rowLeft then math.max((rowLeft - root.AbsolutePosition.X) / k, P.titleMargin) else rect.x + Theme.space.xs
+		title.Position = UDim2.fromOffset(titleX, rowMiddle)
 	else
 		-- No row over the screen: the title takes the page's top.
 		title.Position = UDim2.fromOffset(rect.x + Theme.space.xs, P.top + 18)
@@ -934,7 +943,7 @@ local function page(root: Frame, bare: boolean?, small: Vector2?): (Frame, Rect)
 	ico.root.AnchorPoint = Vector2.new(1, 0)
 	ico.root.Position = UDim2.fromOffset(room.X - Theme.space.sm, headY)
 	lay.root.Visible = D.choosing
-	ico.root.Visible = D.choosing
+	ico.root.Visible = D.icons.choosing
 	return panel, rect
 end
 
@@ -1774,8 +1783,8 @@ end
 -- bright, the outline glides to it, its words step up and DRIVE comes up
 -- under them (IN USE on the one the car has, which is ticked); the drive
 -- you tune has TUNE at its head. A tap looks, DRIVE takes it (as `moves`).
-local function thirds(root: Frame)
-	local P, T = D.page, D.thirds
+local function thirdsOf(root: Frame, T: typeof(D.thirds))
+	local P = D.page
 	local stage, rect = page(root, true, T.size)
 	local list = offered()
 	local H = rect.h
@@ -1807,6 +1816,8 @@ local function thirds(root: Frame)
 	local cols: { Third } = {}
 	for i, c in list do
 		local canvas, handle = DriveDemo.new(cut, c.id, Vector2.new(W, H), c.move, { up = true, play = true, lean = T.lean, along = T.along })
+		-- (A picture with no lean is not placed by its middle unless told.)
+		canvas.AnchorPoint = Vector2.new(0.5, 0.5)
 		canvas.Position = UDim2.fromOffset(middle(i), H / 2)
 		local dark = Make.frame(handle.scene, "Shade", Theme.color.ground, 0)
 		dark.AnchorPoint = Vector2.new(0.5, 1)
@@ -1963,6 +1974,15 @@ local function thirds(root: Frame)
 	live = { look = lookId(), icon = iconAt(), update = function()
 		update(false)
 	end }
+end
+
+local function thirds(root: Frame)
+	thirdsOf(root, D.thirds)
+end
+
+-- `thirds` with its pictures standing straight (D.upright: no lean).
+local function upright(root: Frame)
+	thirdsOf(root, (D :: any).upright)
 end
 
 -- The three as raised blocks down the left, the picked one the light
@@ -2193,7 +2213,7 @@ local function drop(root: Frame)
 	end
 end
 
-local LAYOUTS: { [string]: (Frame) -> () } = { drop = drop, tabs = tabs, thirds = thirds, slider = slider, moves = moves, stage = stage, split = split, posters = posters, gate = gate, tiles = tiles, list = rows, steps = steps, detail = detail }
+local LAYOUTS: { [string]: (Frame) -> () } = { upright = upright, drop = drop, tabs = tabs, thirds = thirds, slider = slider, moves = moves, stage = stage, split = split, posters = posters, gate = gate, tiles = tiles, list = rows, steps = steps, detail = detail }
 
 -- A page has the screen to itself: the driving HUD, the top row and the
 -- controls are put away while one is up, and the road is blurred.

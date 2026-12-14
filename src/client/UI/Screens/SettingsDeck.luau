@@ -120,17 +120,31 @@ local LAYOUT: { [string]: number } = { size = 0.94, timeW = 0.31, height = 0.9, 
 --     the bar's thickness and `knob` the knob's size, in controls high;
 --     `markWide` the tick where the car's own number is; `off` how faint a
 --     button is that has nothing to do.
+-- The sheet's words were made larger (the owner, 2026-12-15: "increasae the
+-- text size in the settings driving menu"). Before: tabName 0.42, tier 0.62,
+-- about 0.6, lineName 0.46, lineValue 0.58, and the options' words (`word`:
+-- a row's name, a block's label, a switch's name, DISPLAY / TUNE / RESET /
+-- APPLY, of a control's height) 0.42 or 0.4. A block's label that does not
+-- fit its block at `wrapUnder` of a control's height goes on two lines.
+-- A row of more than `perLine` blocks stands on two lines of blocks with
+-- `twoLines` rows' room (CAMERA's eight: "HAJWALA LOW" was 4 px high on a
+-- phone in one line).
 local DRIVE = {
 	left = 0.4,
-	tabName = 0.42,
+	word = 0.5,
+	perLine = 5,
+	twoLines = 1.7,
+	wrapUnder = 0.34,
+	wrapWord = 0.36,
+	tabName = 0.5,
 	along = 0.6,
 	headShade = 1.5,
 	headTop = 0.12,
 	headMid = 0.3,
 	name = 1.1,
 	arabic = 0.9,
-	tier = 0.62,
-	about = 0.6,
+	tier = 0.74,
+	about = 0.7,
 	aboutLines = 2,
 	shade = 0.62,
 	shadeKnee = 0.38,
@@ -140,8 +154,8 @@ local DRIVE = {
 	reset = 0.2,
 	apply = 0.22,
 	line = 0.62,
-	lineName = 0.46,
-	lineValue = 0.58,
+	lineName = 0.54,
+	lineValue = 0.64,
 	rail = 0.36,
 	knob = 0.84,
 	markWide = 2,
@@ -814,23 +828,48 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		pick: (id: string) -> (),
 		w: number,
 		h: number,
-		labelW: number
+		labelW: number,
+		room: number
 	): Frame
 		local row = Make.frame(parent, "Choice_" .. key)
-		row.Size = UDim2.fromOffset(w, h + lift)
-		local name = words(row, "Name", Loc.t(key), math.floor(h * 0.42))
-		name.Size = UDim2.fromOffset(labelW, h)
 		local gap = if touch then 5 else 8
 		local n = #options
+		-- More than `DRIVE.perLine` go on two lines, in the `room` the row
+		-- has (CAMERA's eight in one line were 24 px wide on a phone, their
+		-- names too small to read at any size).
+		local two = n > DRIVE.perLine
+		local per = if two then math.ceil(n / 2) else n
+		local rowH = h
+		if two then
+			h = math.min(h, math.floor((room - 2 * lift - gap) / 2))
+		end
+		row.Size = UDim2.fromOffset(w, if two then 2 * (h + lift) + gap else h + lift)
+		local name = words(row, "Name", Loc.t(key), math.floor(rowH * DRIVE.word))
+		name.Size = UDim2.new(0, labelW, 1, -lift)
 		-- Every row's blocks in the same columns, as wide as five fit.
-		local cols = math.max(n, 5)
+		local cols = if two then per else math.max(n, 5)
 		local bw = math.min(math.floor((w - labelW - gap * (cols - 1)) / cols), if touch then 92 else 120)
 		local x = labelW
 		for i, o in options do
 			local r = raised(row, "Option_" .. o.id, bw, h, Theme.radius.sm)
-			r.root.Position = UDim2.fromOffset(x + (i - 1) * (bw + gap), 0)
-			local t = words(r.root, "Label", o.label, math.min(math.floor(h * 0.4), math.floor(bw / (#o.label * 0.62 + 1))))
+			r.root.Position = UDim2.fromOffset(x + ((i - 1) % per) * (bw + gap), ((i - 1) // per) * (h + lift + gap))
+			local fit = math.floor(bw / (#o.label * 0.62 + 1))
+			local size = math.min(math.floor(h * DRIVE.word), fit)
+			local longest = 0
+			for word in string.gmatch(o.label, "%S+") do
+				longest = math.max(longest, #word)
+			end
+			-- Two lines where one would be too small to read.
+			local two = fit < h * DRIVE.wrapUnder and longest < #o.label
+			if two then
+				size = math.min(math.floor(h * DRIVE.wrapWord), math.floor(bw / (longest * 0.62 + 1)))
+			end
+			local t = words(r.root, "Label", o.label, size)
 			centred(t)
+			if two then
+				t.TextWrapped = true
+				t.LineHeight = 0.9
+			end
 			r.root.Activated:Connect(function()
 				Sound.play("select")
 				pick(o.id)
@@ -846,7 +885,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local function toggleRow(parent: Instance, key: string, get: () -> boolean, set: (on: boolean) -> (), w: number, h: number): TextButton
 		local row = hitBox(parent, "Toggle_" .. key)
 		row.Size = UDim2.fromOffset(w, h)
-		local name = words(row, "Name", Loc.t(key), math.floor(h * 0.4))
+		local name = words(row, "Name", Loc.t(key), math.floor(h * DRIVE.word))
 		name.Size = UDim2.new(1, -60, 1, 0)
 		local sw = math.floor(h * 0.62)
 		local track = Make.frame(row, "Switch", Color3.new(1, 1, 1), 0)
@@ -925,13 +964,20 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 				return v.id, v.name
 			end), current = HudLab.currentDesk, pick = HudLab.setDesk })
 		end
-		local count = #rows + 2
+		-- A row on two lines has `DRIVE.twoLines` rows' room.
+		local count = 2
+		for _, r in rows do
+			count += if #r.options > DRIVE.perLine then DRIVE.twoLines else 1
+		end
 		local slot = math.floor(h / count)
 		local rowH = math.min(slot - lift - 4, if touch then 32 else 42)
 		local labelW = math.floor(w * 0.2)
-		for i, r in rows do
-			local row = choiceRow(list, r.key, r.options, r.current, r.pick, w, rowH, labelW)
-			row.Position = UDim2.fromOffset(0, (i - 1) * slot + math.floor((slot - rowH - lift) / 2))
+		local rowsEnd = 0
+		for _, r in rows do
+			local room = math.floor(slot * (if #r.options > DRIVE.perLine then DRIVE.twoLines else 1))
+			local row = choiceRow(list, r.key, r.options, r.current, r.pick, w, rowH, labelW, room)
+			row.Position = UDim2.fromOffset(0, rowsEnd + math.floor((room - row.Size.Y.Offset) / 2))
+			rowsEnd += room
 		end
 		local half = math.floor((w - 24) / 2)
 		local switches: { { key: string, get: () -> boolean, set: (on: boolean) -> () } } = {
@@ -959,9 +1005,9 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		for i, sw in switches do
 			local t = toggleRow(list, sw.key, sw.get, sw.set, half, rowH)
 			local c, r = (i - 1) % 2, (i - 1) // 2
-			t.Position = UDim2.fromOffset(c * (half + 24), (#rows + r) * slot + math.floor((slot - rowH) / 2))
+			t.Position = UDim2.fromOffset(c * (half + 24), rowsEnd + r * slot + math.floor((slot - rowH) / 2))
 		end
-		return #rows * slot
+		return rowsEnd
 	end
 
 	------------------------------------------------------------------
@@ -1546,7 +1592,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local function seg(name: string, key: string, x: number, isTune: boolean)
 			local r = raised(segs, name, segW, ctrlH, Theme.radius.sm)
 			r.root.Position = UDim2.fromOffset(x, 0)
-			local t = words(r.root, "Label", Loc.t(key), math.floor(ctrlH * 0.42))
+			local t = words(r.root, "Label", Loc.t(key), math.floor(ctrlH * D.word))
 			centred(t)
 			r.root.Activated:Connect(function()
 				Sound.play("select")
@@ -1583,7 +1629,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local applyW, resetW = math.floor(iw * D.apply), math.floor(iw * D.reset)
 		local reset = raised(tune, "Reset", resetW, ctrlH, Theme.radius.sm)
 		reset.root.Position = UDim2.fromOffset(iw - applyW - between - resetW, pageH - footH)
-		local resetT = words(reset.root, "Label", Loc.t("settings.reset"), math.floor(ctrlH * 0.42))
+		local resetT = words(reset.root, "Label", Loc.t("settings.reset"), math.floor(ctrlH * D.word))
 		centred(resetT)
 		reset.root.Activated:Connect(function()
 			if not tuneMoved() then
@@ -1600,7 +1646,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		end)
 		local apply = raised(tune, "Apply", applyW, ctrlH, Theme.radius.sm)
 		apply.root.Position = UDim2.fromOffset(iw - applyW, pageH - footH)
-		local applyT = words(apply.root, "Label", Loc.t("settings.apply"), math.floor(ctrlH * 0.42))
+		local applyT = words(apply.root, "Label", Loc.t("settings.apply"), math.floor(ctrlH * D.word))
 		centred(applyT)
 		apply.root.Activated:Connect(function()
 			if not tuneWaiting() then
