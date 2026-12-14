@@ -180,6 +180,14 @@ function DriveDemo.new(parent: Instance, name: string, size: Vector2, move: stri
 		dash.Position = px(x, y)
 		dash.Size = if up then UDim2.fromOffset(paint, R.dash * k) else UDim2.fromOffset(R.dash * k, paint)
 		Make.corner(dash, 1)
+		for _, side in { -1, 1 } do
+			local stud = Make.frame(dashes, "Stud", if side < 0 then R.yellow else R.paint, R.studAlpha)
+			stud.AnchorPoint = Vector2.new(0.5, 0.5)
+			local sx, sy = at((i + 0.5) * every, side * R.edge * breadth)
+			stud.Position = px(sx, sy)
+			stud.Size = UDim2.fromOffset(R.stud * k, R.stud * k)
+			Make.corner(stud, 1)
+		end
 	end
 	-- The low sun, from the screen's left as it is in the game.
 	local sun = Make.frame(canvas, "Sun", R.sun, 0)

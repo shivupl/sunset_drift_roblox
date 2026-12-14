@@ -198,7 +198,10 @@ local DriveChoices = {
 		-- tap used to take the drive at once, the kit car swapped in
 		-- under the page for a look at its line, and only BACK left.)
 		act = { 100, 118 }, actGap = 6,
-		back = Color3.fromRGB(188, 182, 198), rimOff = 0.25, dip = 0.975, tickFrom = 0.4, popFrom = 0.97,
+		back = Color3.fromRGB(188, 182, 198), rimOff = 0.25, rimOver = 0.3, dip = 0.975, tickFrom = 0.4,
+		-- The strip looked at grows to this (the UI's picked card is 1.06:
+		-- here that lapped its neighbours across the 10 gap).
+		grow = 1.03,
 	},
 	-- The tag on the drive you tune, and `split`'s two headings.
 	tunable = "TUNABLE",
@@ -246,6 +249,9 @@ local DriveChoices = {
 			lane = 0.2, rut = 0.07, rutWide = 0.05, worn = Color3.fromRGB(30, 23, 40), wornAlpha = 0.95,
 			paint = Color3.fromRGB(255, 244, 232), yellow = Color3.fromRGB(232, 184, 109),
 			edge = 0.385, edgeAlpha = 0.25, dash = 13, gap = 17, dashAlpha = 0.3, line = 1.2,
+			-- Road studs on both edge lines, one a dash's stride, going by
+			-- with the road: the edges stood still while the middle ran.
+			stud = 2.2, studAlpha = 0.35,
 			sun = Color3.fromRGB(255, 122, 61), sunAlpha = 0.86, sunReach = 0.45,
 		},
 		-- A tyre's mark: none where the car slides less than `from`
@@ -292,7 +298,9 @@ local DriveChoices = {
 		-- TANTEEL: side to side, `swing` of the breadth each way; the
 		-- nose turned `nose` times as far as the car travels, `lead` of a
 		-- period ahead of it.
-		weave = { period = 2.3, swing = 0.17, nose = 1.3, lead = 0.07, rest = 0.1 },
+		-- (At 2.3 s, 0.17 and 1.3 its nose swung 50 degrees: the easy one
+		-- looked as wild as the hard one, captured.)
+		weave = { period = 2.9, swing = 0.15, nose = 1.2, lead = 0.07, rest = 0.1 },
 		-- TAKHMEES: down its lane, then once right round a ring `radius`
 		-- of the breadth between `from` and `to` of the period, the nose
 		-- up to `nose` degrees inside the ring (`sharp` under 1 holds it
@@ -302,7 +310,7 @@ local DriveChoices = {
 		-- one way and then the other (`nose` degrees) and held there
 		-- (`hold`: 1 a smooth swing, more a held slide and a quick
 		-- change), `phase` radians ahead of where it is on the road.
-		slide = { period = 2.8, swing = 0.14, nose = 66, hold = 2.4, phase = 0.3, rest = 0.2 },
+		slide = { period = 2.5, swing = 0.14, nose = 72, hold = 2.6, phase = 0.3, rest = 0.2 },
 		-- The moves that mark the road with all four tyres. (Sideways, a
 		-- car's two back tyres run in one line: the slide's marks were a
 		-- single thin stroke, captured 2026-12-14.)

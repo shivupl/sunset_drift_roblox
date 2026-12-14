@@ -25,6 +25,7 @@ local Button = require(UI:WaitForChild("Components"):WaitForChild("Button"))
 local Panel = require(UI:WaitForChild("Components"):WaitForChild("Panel"))
 local Motion = require(UI:WaitForChild("Motion"))
 local Chrome = require(UI:WaitForChild("Chrome"))
+local Sound = require(UI:WaitForChild("Sound"))
 local Kit = require(script.Parent:WaitForChild("CarPicker"):WaitForChild("Kit"))
 local DriveDemo = require(script.Parent:WaitForChild("DriveDemo"))
 local HudLab = require(script.Parent:WaitForChild("HudLab"))
@@ -1051,6 +1052,9 @@ end
 type Strip = {
 	c: DriveChoices.Choice,
 	on: boolean?,
+	-- A pointer is on it (a PC).
+	over: boolean,
+	button: TextButton,
 	canvas: CanvasGroup,
 	rim: UIStroke,
 	tick: Frame,
@@ -1087,6 +1091,9 @@ local function moves(root: Frame)
 		b.Text = ""
 		b.Parent = panel
 		b.Activated:Connect(function()
+			if looked ~= c then
+				Sound.play("tab")
+			end
 			looked = c
 			update(false)
 		end)
@@ -1120,21 +1127,39 @@ local function moves(root: Frame)
 		n.ZIndex = 6
 		-- Under a finger it dips, as every block of the UI does.
 		local sc = Make.scale(b)
+		local strip: Strip
 		b.InputBegan:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
-				Motion.play(sc, Theme.motion.pressDown, { Scale = P.dip })
+				Motion.play(sc, Theme.motion.pressDown, { Scale = (if strip.on then P.grow else 1) * P.dip })
 			end
 		end)
 		b.InputEnded:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
-				Motion.play(sc, Theme.motion.pressUp, { Scale = 1 })
+				Motion.play(sc, Theme.motion.pressUp, { Scale = if strip.on then P.grow else 1 })
+			end
+		end)
+		-- Under a PC's pointer its outline lights, as a button lifts.
+		b.MouseEnter:Connect(function()
+			if not Kit.isTouch() then
+				strip.over = true
+				if not strip.on then
+					Sound.play("tick")
+				end
+				update(false)
+			end
+		end)
+		b.MouseLeave:Connect(function()
+			if strip.over then
+				strip.over = false
+				update(false)
 			end
 		end)
 		-- As the page opens they come up one after another.
 		if fresh then
 			Motion.arrive(b, Vector2.new(0, P.rise), (i - 1) * P.stagger)
 		end
-		table.insert(strips, { c = c, canvas = canvas, rim = edge, tick = tick, tickScale = Make.scale(tick), arabic = n:FindFirstChild("Arabic") :: TextLabel, scale = sc })
+		strip = { c = c, over = false, button = b, canvas = canvas, rim = edge, tick = tick, tickScale = Make.scale(tick), arabic = n:FindFirstChild("Arabic") :: TextLabel, scale = sc }
+		table.insert(strips, strip)
 	end
 
 	-- The picked drive, said.
@@ -1154,7 +1179,7 @@ local function moves(root: Frame)
 	-- the drive looked at and shuts the page; on the one already driven it
 	-- says so and is off. TUNE stands before it on the drive you tune.
 	local tall = P.info - 2 * P.stripPad - Theme.raisedLift
-	local go = Button.new(info, { text = D.go, kind = "primary", raised = true, fade = true, round = true, width = P.act[2], height = tall, style = Theme.type.button, onActivated = function()
+	local go = Button.new(info, { text = D.go, kind = "primary", sound = "switch", raised = true, fade = true, round = true, width = P.act[2], height = tall, style = Theme.type.button, onActivated = function()
 		local want = looked
 		if want ~= currentChoice() then
 			pick(want)
@@ -1195,13 +1220,15 @@ local function moves(root: Frame)
 		for _, s in strips do
 			local on = s.c == looked
 			local driven = s.c == now
-			to(s.rim, Theme.motion.fade, { Color = if on then Theme.color.text else Theme.color.line, Thickness = if on then Theme.stroke.picked else Theme.stroke.hair, Transparency = if on then 0 else P.rimOff })
+			to(s.rim, Theme.motion.fade, { Color = if on or s.over then Theme.color.text else Theme.color.line, Thickness = if on then Theme.stroke.picked else Theme.stroke.hair, Transparency = if on then 0 elseif s.over then P.rimOver else P.rimOff })
 			-- The two not picked stand back a little.
 			to(s.canvas, Theme.motion.fade, { GroupColor3 = if on then Color3.new(1, 1, 1) else P.back })
 			to(s.arabic, Theme.motion.fade, { TextColor3 = if on then Theme.color.gold else Theme.color.text })
-			if on and s.on ~= true and not atOnce then
-				s.scale.Scale = P.popFrom
-				Motion.play(s.scale, Theme.motion.pick, { Scale = 1 })
+			-- The one looked at stands a little forward of the others
+			-- (as a picked card grows everywhere in the UI).
+			if on ~= s.on then
+				s.button.ZIndex = if on then 2 else 1
+				to(s.scale, Theme.motion.pick, { Scale = if on then P.grow else 1 })
 			end
 			-- The tick is on the drive the car has now.
 			if driven and not s.tick.Visible and not atOnce then

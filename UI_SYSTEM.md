@@ -4258,6 +4258,24 @@ showed TAKHMEES ticked and IN USE; DRIVE 44.4 px tall; the line fits; no
 errors. Two captures. Not checked: a real phone, TUNE pressed from another
 drive (the wait for the seat), a desktop.
 
+### Layout 1: a further pass (2026-12-14, late)
+
+The owner: "again getting better each time but you need to itterate and
+keep going and improving". What a recording and a capture showed, and what
+was done:
+
+| Piece | Before | Now |
+|---|---|---|
+| TANTEEL against HAJWALA | TANTEEL's nose swung 50 degrees: the easy drive looked as wild as the hard one | TANTEEL slower and shallower (`weave`: 2.9 s, 0.15, nose 1.2, about 40 degrees); HAJWALA quicker and further (`slide`: 2.5 s, 72 degrees, `hold` 2.6) |
+| The strip looked at | outline and light only | it stands forward too: 1.03 (`page.grow`; the UI's 1.06 lapped its neighbours), eased over 0.15 s |
+| The road's edges | still lines while the middle ran | a stud on each edge line every dash's stride, going by with the road (`road.stud`) |
+| Sound | the strips were silent | a look sounds as a tab does, DRIVE as a switch (`Theme.sound`); unheard by Claude |
+| A PC's pointer | nothing | the strip's outline lights and ticks, as a button does |
+
+**Measured (emulator).** 59.9 frames a second, 1,415 instances, no errors.
+One capture and one recording cut to frames. Not checked: a real phone,
+the sounds by ear, a desktop's pointer.
+
 ## Code map (moved from CLAUDE.md, 2026-12-09)
 
 CLAUDE.md's Layout table and "Where the settings live" carried every folder's
