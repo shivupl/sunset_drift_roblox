@@ -1054,42 +1054,20 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- corner on a PC.
 	-- Shuts the DRIVING sheet if it is up, and says whether it was.
 	local shutSheet: (() -> boolean)? = nil
-	-- The sheet's own ✕ is put away while the screen's way out is an ✕ too
-	-- (Chrome.close's looks, 2026-12-15): it shuts the sheet first, as BACK
-	-- does, and two of them stood side by side.
-	local sheetClose: GuiObject? = nil
-	local back = Chrome.close(
-		root,
-		"settings.title",
-		touch,
-		false,
-		room,
-		storeFoot,
-		function()
-			-- From the DRIVING sheet BACK goes to Settings' three panels,
-			-- not out of Settings (the owner, 2026-12-15: "the back button
-			-- from driving menu should take u back to general settings
-			-- menu").
-			local shut = shutSheet
-			if shut and shut() then
-				return
-			end
-			if not ctx.busy() then
-				ctx.act.leave()
-			end
-		end,
-		backH,
-		{
-			cash = cash.root,
-			middle = middle,
-			side = Vector2.new(room.X / 2 + bodyW * L.size / 2, bodyY),
-			changed = function(_shift: number)
-				if sheetClose then
-					sheetClose.Visible = not Chrome.closeIsX()
-				end
-			end,
-		}
-	)
+	-- An ✕ beside the body's top right corner since 2026-12-15 (Chrome.close;
+	-- BACK stood bottom left). From the DRIVING sheet it goes to Settings'
+	-- three panels, not out of Settings (the owner, that day, of BACK: "the
+	-- back button from driving menu should take u back to general settings
+	-- menu"); the sheet had an ✕ of its own until the screen got this one.
+	local back = Chrome.close(root, touch, room, Vector2.new(room.X / 2 + bodyW * L.size / 2, bodyY), function()
+		local shut = shutSheet
+		if shut and shut() then
+			return
+		end
+		if not ctx.busy() then
+			ctx.act.leave()
+		end
+	end, backH)
 
 	------------------------------------------------------------------
 	-- The DRIVING sheet (DRIVE above): it takes the three panels' place.
@@ -1529,34 +1507,15 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local setPlaying = drivePicture(picture, leftW, bodyH, headS, ctrlH, pad, Theme.radius.lg, pad + tabsY + ctrlH + lift)
 
 		-- Right: what the drive in use can be set to. DISPLAY's heading
-		-- (two tabs, DISPLAY and TUNE, in the kit car) with ✕, a line, then
+		-- (two tabs, DISPLAY and TUNE, in the kit car), a line, then
 		-- the page.
 		local right = panel(body, "Sheet_options", leftW + gap, 0, bodyW - leftW - gap, bodyH)
 		right.Visible = false
 		local inner, iw, ih = inside(right, pad)
-		local closeW = ctrlH + 6
-		local close = raised(inner, "Close", closeW, ctrlH)
-		close.root.AnchorPoint = Vector2.new(1, 0)
-		close.root.Position = UDim2.fromScale(1, 0)
-		-- The display face has no ✕: two crossed bars.
-		for i, turn in { 45, -45 } do
-			local bar = Make.frame(close.root, "Bar" .. i, Theme.color.text, 0)
-			bar.AnchorPoint = Vector2.new(0.5, 0.5)
-			bar.Position = UDim2.fromScale(0.5, 0.5)
-			bar.Size = UDim2.fromOffset(math.floor(ctrlH * 0.5), 3)
-			bar.Rotation = turn
-			Make.corner(bar, 2)
-		end
-		close.root.Activated:Connect(function()
-			Sound.play("select")
-			showDriving(false)
-		end)
-		sheetClose = close.root
-		close.root.Visible = not Chrome.closeIsX()
 		local head = heading(inner, ICON.gauge, "settings.display", headS)
 		head.Position = UDim2.fromOffset(0, math.floor((ctrlH - headS) / 2))
 		local segs = Make.frame(inner, "Pages")
-		segs.Size = UDim2.fromOffset(iw - closeW - rowGap, ctrlH + lift)
+		segs.Size = UDim2.fromOffset(iw, ctrlH + lift)
 		local tuneOn = false
 		local segW = math.floor(iw * D.seg)
 		local function seg(name: string, key: string, x: number, isTune: boolean)

@@ -411,30 +411,17 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		pageFoot, backH = Store.backLine(fr)
 	end
 	Store.lines = { screen = ctx.screen, touch = touch, foot = pageFoot, height = backH }
-	-- Then an ✕ at the top right in the look `CloseLook` names, BACK among
-	-- them (Chrome.close, 2026-12-15): beside the page's top right corner
-	-- in its `side` look, which is the tabs' right end on a phone.
+	-- Then an ✕ in place of BACK (Chrome.close, 2026-12-15): beside the
+	-- page's top right corner, which is the tabs' right end on a phone, and
+	-- as tall as they are.
 	local pageSide = if fr.joined
 		then Vector2.new(fr.x + fr.headW * fr.headK / 2, Store.tabsTop(fr))
 		else Vector2.new(frameX + frameW, y0)
-	-- The Color test button stands left of the cash and moves with it.
-	local rowShift = 0
-	local placeColor: (() -> ())? = nil
-	local back = Chrome.close(root, "store.title", touch, rtl, room, pageFoot, function()
+	local back = Chrome.close(root, touch, room, pageSide, function()
 		if not ctx.busy() then
 			ctx.act.leave()
 		end
-	end, backH, {
-		cash = cash.root,
-		middle = rowMiddle or (y0 + math.floor(headerH / 2)),
-		side = pageSide,
-		changed = function(shift: number)
-			rowShift = shift
-			if placeColor then
-				placeColor()
-			end
-		end,
-	})
+	end, backH)
 
 	-- One page: its panel, foot and body, in `holder` (the panel's box),
 	-- from `c`, the page's own context.
@@ -1138,10 +1125,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local rowY = rowMiddle
 		if rowY then
 			b.AnchorPoint = Vector2.new(1, 0.5)
-			placeColor = function()
-				b.Position = UDim2.fromOffset(room.X - COLOR_RIGHT - rowShift, rowY)
-			end
-			placeColor()
+			b.Position = UDim2.fromOffset(room.X - COLOR_RIGHT, rowY)
 		else
 			b.AnchorPoint = Vector2.new(1, 1)
 			b.Position = UDim2.fromOffset(room.X - 12, room.Y - 12)

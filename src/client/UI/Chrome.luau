@@ -273,35 +273,39 @@ function Chrome.back(
 	return holder
 end
 
--- The way out as an ✕ at the top right, for the owner to pick from (the
--- owner, 2026-12-15, of the store and Settings: "the back button on store
--- and settings instead of back white bottom left. make it an \"X\" top
--- right. make a couple variations of that"). The LocalPlayer attribute
--- `CloseLook` names the one drawn, stepped by a small chip in the screen's
--- bottom right corner (`chip`; false once one is picked):
---   row    the light raised block at the end of the top row, the cash moved
---          left of it
---   red    the same in red
---   dark   the same as the dark block (Settings' own ✕ on its DRIVING sheet)
---   side   the light block beside the page's top right corner, under the
---          cash, where BACK stood mirrored (`side` from the screen; a
---          screen with no room there gets `row`)
---   back   BACK bottom left, as it was
+-- The way out as an ✕ at the top right (the owner, 2026-12-15, of the store
+-- and Settings: "the back button on store and settings instead of back white
+-- bottom left. make it an \"X\" top right. make a couple variations of
+-- that"). Of the first five (the slanted block in the top row beside the
+-- cash in white, red and dark, the same beside the page, and BACK as it
+-- was) they took the place and not the shape: "positioning should be side
+-- and should be a neutral shape so it works for both shop and settings. make
+-- a couple variations", "and delte the old variations": the slanted block is
+-- the store's tabs' shape and not Settings' panels'. So it stands beside the
+-- page's top right corner, under the cash (`side` from the screen), in a
+-- shape that is neither's, and the LocalPlayer attribute `CloseLook` names
+-- which, stepped by a small chip in the screen's bottom right corner
+-- (`chip`; false once one is picked):
+--   round       a light disc, dark ✕
+--   rounddark   a dark disc with a hairline, light ✕
+--   square      a light square with rounded corners
+--   squaredark  the same dark, with a hairline
+--   bare        the ✕ alone, no block
 -- Only the store and Settings call this; the other screens keep Chrome.back.
---   gap: between the ✕ and the cash, or the page; wide: its width over its
---   height; bar: the ✕'s strokes, their length over the block's height and
---   their thickness.
+--   gap: between the page and the ✕; bar: the ✕'s strokes, their length
+--   over the block's height and their thickness (`bare`: longer and
+--   thicker, having no block); corner: the square's.
 local CLOSE = {
 	attribute = "CloseLook",
-	looks = { "row", "red", "dark", "side", "back" },
+	looks = { "round", "rounddark", "square", "squaredark", "bare" },
 	chip = true,
 	gap = 8,
-	wide = 1.12,
 	bar = 0.46,
 	thick = 3,
-	red = { top = Color3.fromHex("#FF6B5E"), lip = Color3.fromHex("#8E1F2B"), ink = Color3.new(1, 1, 1) },
+	bare = { bar = 0.62, thick = 4 },
+	corner = Theme.radius.md,
 	chipH = 26,
-	chipW = 76,
+	chipW = 112,
 }
 
 local function closeLook(): string
@@ -309,44 +313,14 @@ local function closeLook(): string
 	return if typeof(v) == "string" and table.find(CLOSE.looks, v) then v else CLOSE.looks[1]
 end
 
--- True while the way out is an ✕ (a screen with an ✕ of its own inside the
--- page puts that away).
-function Chrome.closeIsX(): boolean
-	return closeLook() ~= "back"
-end
-
-export type CloseAt = {
-	-- The screen's cash chip, moved left for an ✕ in the row, and the row's
-	-- middle.
-	cash: GuiObject?,
-	middle: number,
-	-- The page's top right corner, reference pixels.
-	side: Vector2?,
-	-- Called after the look is drawn again, with how far left the cash was
-	-- moved (reference pixels; 0 unless the ✕ is in the row), for what else
-	-- a screen keeps beside the cash.
-	changed: ((shift: number) -> ())?,
-}
-
--- Chrome.back's arguments and `at`. Returns a holder at the room's top left
--- (nothing of its own to see) that draws itself again as the look changes.
-function Chrome.close(
-	root: GuiObject,
-	key: string,
-	touch: boolean,
-	rtl: boolean,
-	room: Vector2,
-	foot: number?,
-	onBack: () -> (),
-	height: number?,
-	at: CloseAt
-): Frame
+-- `side`: the page's top right corner, reference pixels; `height`: the
+-- ✕'s (the store's tabs' on a phone; nil: BACK's). Returns a holder at the
+-- room's top left (nothing of its own to see) that draws the ✕ again as
+-- the look changes.
+function Chrome.close(root: GuiObject, touch: boolean, room: Vector2, side: Vector2, onBack: () -> (), height: number?): Frame
 	local m = if touch then BACK.phone else BACK.pc
-	local cm = if touch then CASH.phone else CASH.pc
 	local holder = Make.frame(root, "Back")
 	holder.ZIndex = 5
-	local cash = at.cash
-	local cashAt = if cash then cash.Position else nil
 	local made: Instance? = nil
 
 	local function draw()
@@ -354,61 +328,50 @@ function Chrome.close(
 			made:Destroy()
 			made = nil
 		end
-		if cash and cashAt then
-			cash.Position = cashAt
-		end
 		local look = closeLook()
-		local shift = 0
-		if look == "back" then
-			made = Chrome.back(holder, key, touch, rtl, room, foot, onBack, height)
+		local h = math.floor((height or m.height) + 0.5)
+		-- Kept on the screen where a page leaves no room beside it.
+		local x = math.min(math.floor(side.X + CLOSE.gap), math.floor(room.X - 4 - h))
+		local box = Make.frame(holder, "Close")
+		box.Position = UDim2.fromOffset(x, math.floor(side.Y))
+		box.Size = UDim2.fromOffset(h, h)
+		Make.solid(box)
+		local dark = look == "rounddark" or look == "squaredark"
+		local tone = if dark then Theme.raised.block else Theme.raised.light
+		local ink = tone.ink
+		local long, thick = CLOSE.bar, CLOSE.thick
+		if look == "bare" then
+			ink = Theme.color.text
+			long, thick = CLOSE.bare.bar, CLOSE.bare.thick
 		else
-			local h = math.floor((height or m.height) + 0.5)
-			local w = math.floor(h * CLOSE.wide + 0.5)
-			local side = at.side
-			local x: number, y: number
-			if look == "side" and side and side.X + CLOSE.gap + w <= room.X - 4 then
-				x, y = math.floor(side.X + CLOSE.gap), math.floor(side.Y)
-			else
-				x, y = room.X - cm.margin - w, at.middle - math.floor(h / 2)
-				-- The cash keeps to the right unless it is on the left (a
-				-- right-to-left screen with no top row).
-				if cash and cashAt and cash.AnchorPoint.X > 0.5 then
-					shift = w + CLOSE.gap
-					cash.Position = cashAt - UDim2.fromOffset(shift, 0)
-				end
+			local round = look == "round" or look == "rounddark"
+			local face = Make.raiseBox(box, tone.top, tone.lip, if round then Theme.radius.pill else CLOSE.corner)
+			if dark then
+				Make.stroke(face, Theme.color.line, 1)
 			end
-			local tone = if look == "red" then CLOSE.red elseif look == "dark" then Theme.raised.block else Theme.raised.light
-			local box = Make.frame(holder, "Close")
-			box.Position = UDim2.fromOffset(x, y)
-			box.Size = UDim2.fromOffset(w, h)
-			Make.solid(box)
-			Make.raise(box, h, tone.top, tone.lip)
-			for i, turn in { 45, -45 } do
-				local bar = Make.frame(box, "Bar" .. i, tone.ink, 0)
-				bar.AnchorPoint = Vector2.new(0.5, 0.5)
-				bar.Position = UDim2.fromScale(0.5, 0.5)
-				bar.Size = UDim2.fromOffset(math.floor(h * CLOSE.bar), CLOSE.thick)
-				bar.Rotation = turn
-				Make.corner(bar, 2)
-			end
-			local press = Instance.new("TextButton")
-			press.Name = "Press"
-			press.Text = ""
-			press.AutoButtonColor = false
-			press.BackgroundTransparency = 1
-			-- A phone's finger gets the 44 the block may not have.
-			local reach = math.max(0, math.ceil((44 - math.min(w, h)) / 2))
-			press.Position = UDim2.fromOffset(-reach, -reach)
-			press.Size = UDim2.new(1, 2 * reach, 1, 2 * reach)
-			press.ZIndex = 2
-			press.Parent = box
-			press.Activated:Connect(onBack)
-			Make.solid(press)
-			made = box
 		end
-		if at.changed then
-			at.changed(shift)
+		for i, turn in { 45, -45 } do
+			local bar = Make.frame(box, "Bar" .. i, ink, 0)
+			bar.AnchorPoint = Vector2.new(0.5, 0.5)
+			bar.Position = UDim2.fromScale(0.5, 0.5)
+			bar.Size = UDim2.fromOffset(math.floor(h * long), thick)
+			bar.Rotation = turn
+			Make.corner(bar, 2)
 		end
+		local press = Instance.new("TextButton")
+		press.Name = "Press"
+		press.Text = ""
+		press.AutoButtonColor = false
+		press.BackgroundTransparency = 1
+		-- A phone's finger gets the 44 the block may not have.
+		local reach = math.max(0, math.ceil((44 - h) / 2))
+		press.Position = UDim2.fromOffset(-reach, -reach)
+		press.Size = UDim2.new(1, 2 * reach, 1, 2 * reach)
+		press.ZIndex = 2
+		press.Parent = box
+		press.Activated:Connect(onBack)
+		Make.solid(press)
+		made = box
 	end
 
 	if CLOSE.chip then
