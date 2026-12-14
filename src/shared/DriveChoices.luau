@@ -157,9 +157,11 @@ local DriveChoices = {
 	-- thing where the pannels are not slanted but straight"): `upright` is
 	-- `thirds` with no lean (`DriveChoices.upright`). The LAYOUT button is
 	-- back for the two; the icon stays picked (`icons.choosing`).
-	looks = { "thirds", "upright" },
-	parked = { "drop", "tabs", "slider", "moves", "stage", "split", "posters", "gate", "tiles", "list", "steps", "detail" },
-	choosing = true,
+	-- (The owner, 2026-12-15, of the two: "go with layout 1/2". `upright`
+	-- is parked and the LAYOUT button off again.)
+	looks = { "thirds" },
+	parked = { "upright", "drop", "tabs", "slider", "moves", "stage", "split", "posters", "gate", "tiles", "list", "steps", "detail" },
+	choosing = false,
 	-- The looks that are a page.
 	pages = { upright = true, tabs = true, thirds = true, slider = true, moves = true, stage = true, split = true } :: { [string]: boolean },
 	layout = "LAYOUT",
@@ -210,11 +212,40 @@ local DriveChoices = {
 	motions = {
 		attribute = "DriveMotion",
 		word = "MOTION",
-		choosing = true,
-		pick = 1,
+		-- The owner, 2026-12-15: "polish motion 3/3 it looks good". `eased`
+		-- is the pick and the MOTION button off; `all` and `picked` stay
+		-- in the code. Polished: it pulls away over `ease` and takes
+		-- `stand` to roll to a stand (0.7 both ways before: it stopped as
+		-- briskly as it left), and its smoke clears as it slows (`clear`:
+		-- the smoke left is the pace to this power), so a standing
+		-- picture is the car and its marks on a clean road, not smoke
+		-- hung still in the air.
+		choosing = false,
+		pick = 3,
 		names = { "all", "picked", "eased" },
 		ease = 0.7,
+		stand = 1.1,
+		clear = 1.5,
 		still = Color3.fromRGB(112, 104, 132),
+	},
+	-- The mark on the drive the car has, for the owner to pick (2026-12-15:
+	-- "the tick mark for currently selected make it different, the icon",
+	-- then "make a couple variants for the tick and have a color option
+	-- for white/green"). `check`: the ✓ on a disc, as it was. `wheel`: the
+	-- DRIVE icon on a disc. `dot`: a ring with a dot in it, as a radio
+	-- button's. `ring`: the ✓ in a ring, nothing filled. Each in white or
+	-- the owned green (`color`). The TICK and COLOR buttons stand in the
+	-- title's row (LocalPlayer attributes `attribute`, `color.attribute`).
+	-- `size`: a mark's share of the disc; `line`: a ring's thickness.
+	ticks = {
+		attribute = "DriveTick",
+		word = "TICK",
+		choosing = true,
+		pick = 2,
+		names = { "check", "wheel", "dot", "ring" },
+		size = { check = 0.66, wheel = 0.72, dot = 0.46, ring = 0.6 },
+		line = 2,
+		color = { attribute = "DriveTickColor", word = "COLOR", pick = 1, names = { "white", "green" } },
 	},
 	anims = {
 		attribute = "DriveAnim",
@@ -281,7 +312,7 @@ local DriveChoices = {
 		-- The title row's buttons (LAYOUT, MOTION) are this share of a
 		-- corner button's width: two of them stand before the cash.
 		rowButton = 0.86,
-		blur = 14, dim = 0.45, beside = 12, top = 6, foot = 12, pad = 14, gap = 10, info = 64, about = 16, tune = 132, chip = 22, tick = 22, name = 23, arabic = 20, heading = 16,
+		blur = 14, dim = 0.45, beside = 12, top = 6, foot = 12, pad = 14, gap = 10, info = 64, about = 16, tune = 132, chip = 22, tick = 26, name = 23, arabic = 20, heading = 16,
 		-- (`info` 64 with `stripPad` 5: TUNE in the said strip is 50, 44
 		-- px on the emulated phone; at 62 and 6 it measured 41.)
 		-- `moves`: the dark under a strip's names and under its pills,

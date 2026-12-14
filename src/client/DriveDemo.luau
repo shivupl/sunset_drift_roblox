@@ -49,6 +49,9 @@ export type Props = {
 	-- and where along it the car keeps (`demo.anchor` if not given).
 	mid: number?,
 	along: number?,
+	-- Its smoke clears as it slows to a stand: what is left is its pace
+	-- to this power (not given: the smoke stays as it was).
+	clear: number?,
 }
 
 -- What a picture's holder may do with it: `scene` is what it is drawn in
@@ -412,6 +415,9 @@ function DriveDemo.new(parent: Instance, name: string, size: Vector2, move: stri
 
 	-- One moment of the move: the marks and smoke it leaves, and (when
 	-- `seen`) the picture as it stands then.
+	-- How much of the smoke shows: all of it, less as a picture that
+	-- clears its smoke (`props.clear`) slows to a stand.
+	local haze = 1
 	local last: { Vector2? } = {}
 	local function moment(tau: number, seen: boolean)
 		local U, v, view = where(move, tau, breadth, V)
@@ -501,7 +507,8 @@ function DriveDemo.new(parent: Instance, name: string, size: Vector2, move: stri
 				p.disc.Position = px(px0, py0)
 				local d = (F.small + (F.large - F.small) * f ^ F.swell) * k * p.grow
 				p.disc.Size = px(d, d)
-				p.disc.ImageTransparency = p.thin + (1 - p.thin) * f ^ F.fade
+				local thin = p.thin + (1 - p.thin) * f ^ F.fade
+				p.disc.ImageTransparency = 1 - (1 - thin) * haze
 				p.disc.ImageColor3 = F.warm:Lerp(F.color, math.min(1, 2 * f))
 				p.disc.Visible = true
 			end
@@ -519,6 +526,7 @@ function DriveDemo.new(parent: Instance, name: string, size: Vector2, move: stri
 	-- going, `gather` a second: a picture can roll to a stand and pull
 	-- away again. Nothing runs while it stands.
 	local pace, paceGoal, gather = 0, 0, math.huge
+	local clear = if props then props.clear else nil
 	local function stop()
 		if beat then
 			beat:Disconnect()
@@ -533,6 +541,10 @@ function DriveDemo.new(parent: Instance, name: string, size: Vector2, move: stri
 		gather = if seconds > 0 then 1 / seconds else math.huge
 		if gather == math.huge then
 			pace = paceGoal
+			if clear then
+				haze = pace
+				moment(tau, true)
+			end
 		end
 		if pace == 0 and paceGoal == 0 then
 			stop()
@@ -551,7 +563,11 @@ function DriveDemo.new(parent: Instance, name: string, size: Vector2, move: stri
 				local by = gather * step
 				pace = if pace < paceGoal then math.min(paceGoal, pace + by) else math.max(paceGoal, pace - by)
 			end
+			if clear then
+				haze = pace ^ clear
+			end
 			if pace == 0 then
+				moment(tau, true)
 				stop()
 				return
 			end

@@ -4147,6 +4147,24 @@ LAYOUT in the title's row steps when the pictures move (LocalPlayer attribute
 nothing. In 3, measured: only TANTEEL's car moved at first, only HAJWALA's
 after a tap on it. One capture. 2 was not looked at, nor the straight layout.
 
+Then: "go with layout 1/2 and then polish motion 3/3 it looks good. also the
+tick mark for currently selected make it different, the icon", and "make a
+couple variants for the tick and have a color option for white/green".
+
+- The slanted `thirds` is the layout; `upright` is parked and LAYOUT off.
+- MOTION 3 (`eased`) is the pick and its button off. Polished: a picture left
+  takes 1.1 s to roll to a stand (0.7 to pull away), and its smoke clears as
+  it slows (`motions.stand`, `clear`; `DriveDemo` prop `clear`), so a standing
+  picture is the car and its marks on a clean road. Measured: 13 puffs
+  showing on the picture looked at, 0 on the two standing.
+- The mark on the drive the car has, on TICK and a WHITE / GREEN button in
+  the title's row (`DriveChoices.ticks`, attributes `DriveTick`,
+  `DriveTickColor`): 1 `check` the ✓ on a disc as before, 2 `wheel` the DRIVE
+  icon on a disc (the default), 3 `dot` a ring with a dot in it, 4 `ring` the
+  ✓ in a ring. All eight built with 0 errors; one capture (3, green), where
+  the ring stood 2 px out of the mark's place: fixed after it and not looked
+  at again.
+
 The older four cannot lean (`anims.leans`), so with one of them the slanted layout is drawn
 straight. Only the drive menu steps them: Settings' DRIVING sheet keeps 6.
 All five built with 0 errors on the emulated phone; one capture (ANIM 1).

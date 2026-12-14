@@ -109,6 +109,19 @@ local function nextMotion()
 	Players.LocalPlayer:SetAttribute(D.motions.attribute, motionAt() % #D.motions.names + 1)
 end
 
+-- The mark on the drive the car has, and its colour (DriveChoices.ticks).
+local function tickAt(): number
+	local K = D.ticks
+	local n = Players.LocalPlayer:GetAttribute(K.attribute)
+	return if K.choosing and type(n) == "number" and K.names[n] ~= nil then n else K.pick
+end
+
+local function tickColorAt(): number
+	local K = D.ticks
+	local n = Players.LocalPlayer:GetAttribute(K.color.attribute)
+	return if K.choosing and type(n) == "number" and K.color.names[n] ~= nil then n else K.color.pick
+end
+
 local function nextAnim()
 	Players.LocalPlayer:SetAttribute(D.anims.attribute, animAt() % #D.anims.names + 1)
 end
@@ -995,6 +1008,22 @@ local function page(root: Frame, bare: boolean?, small: Vector2?, aside: number?
 	mot.root.LayoutOrder = 5
 	mot.root.Parent = title
 	mot.root.Visible = D.motions.choosing
+	-- And the in-use mark's shape and colour.
+	local K = D.ticks
+	local tik = Button.new(root, { text = `{K.word} {tickAt()}/{#K.names}`, kind = "quiet", round = true, width = rowWide, height = D.press, style = Theme.type.label, onActivated = function()
+		Players.LocalPlayer:SetAttribute(K.attribute, tickAt() % #K.names + 1)
+	end })
+	tik.root.Name = "TickPick"
+	tik.root.LayoutOrder = 6
+	tik.root.Parent = title
+	tik.root.Visible = K.choosing
+	local col = Button.new(root, { text = string.upper(K.color.names[tickColorAt()]), kind = "quiet", round = true, width = rowWide, height = D.press, style = Theme.type.label, onActivated = function()
+		Players.LocalPlayer:SetAttribute(K.color.attribute, tickColorAt() % #K.color.names + 1)
+	end })
+	col.root.Name = "TickColor"
+	col.root.LayoutOrder = 7
+	col.root.Parent = title
+	col.root.Visible = K.choosing
 	-- (At the column's head, not its foot: there they stood beside the
 	-- page's own button, a finger's slip from it.)
 	-- (Beside the page's title since 2026-12-15, the owner: "move the
@@ -1082,17 +1111,49 @@ end
 -- The picked thing's mark, as Settings' tile has: a light disc, a tick.
 local function ticked(parent: Instance): Frame
 	local n = D.page.tick
-	local disc = Make.frame(parent, "Tick", Theme.color.text, 0)
+	local K = D.ticks
+	local kind = K.names[tickAt()]
+	local color = if K.color.names[tickColorAt()] == "green" then Theme.color.owned else Theme.color.text
+	local hollow = kind == "dot" or kind == "ring"
+	local disc = Make.frame(parent, "Tick", color, if hollow then 1 else 0)
 	disc.AnchorPoint = Vector2.new(1, 0)
 	disc.Position = UDim2.new(1, -Theme.space.sm, 0, Theme.space.sm)
 	disc.Size = UDim2.fromOffset(n, n)
 	disc.ZIndex = 6
 	Make.corner(disc, n / 2)
-	local mark = Make.text(disc, "Mark", "✓", Theme.type.label, Theme.color.ink)
-	mark.TextSize = math.floor(n * 0.66)
-	mark.Size = UDim2.fromScale(1, 1)
-	mark.TextXAlignment = Enum.TextXAlignment.Center
-	mark.ZIndex = 6
+	if hollow then
+		-- (The ring is drawn inside the disc's own size: the disc keeps
+		-- its place and a smaller frame in its middle wears the line.)
+		local ring = Make.frame(disc, "Ring")
+		ring.AnchorPoint = Vector2.new(0.5, 0.5)
+		ring.Position = UDim2.fromScale(0.5, 0.5)
+		ring.Size = UDim2.fromOffset(n - 2 * K.line, n - 2 * K.line)
+		Make.corner(ring, n / 2)
+		local stroke = Make.stroke(ring, color, K.line)
+		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	end
+	local share = (K.size :: { [string]: number })[kind]
+	if kind == "wheel" then
+		local mark = iconImage(disc, math.floor(n * share), Theme.color.ink, D.icons.names[D.icons.pick])
+		mark.Name = "Mark"
+		mark.AnchorPoint = Vector2.new(0.5, 0.5)
+		mark.Position = UDim2.fromScale(0.5, 0.5)
+		mark.ZIndex = 6
+	elseif kind == "dot" then
+		local d = math.floor(n * share)
+		local mark = Make.frame(disc, "Mark", color, 0)
+		mark.AnchorPoint = Vector2.new(0.5, 0.5)
+		mark.Position = UDim2.fromScale(0.5, 0.5)
+		mark.Size = UDim2.fromOffset(d, d)
+		mark.ZIndex = 6
+		Make.corner(mark, d / 2)
+	else
+		local mark = Make.text(disc, "Mark", "✓", Theme.type.label, if hollow then color else Theme.color.ink)
+		mark.TextSize = math.floor(n * share)
+		mark.Size = UDim2.fromScale(1, 1)
+		mark.TextXAlignment = Enum.TextXAlignment.Center
+		mark.ZIndex = 6
+	end
 	return disc
 end
 
@@ -1892,7 +1953,7 @@ local function thirdsOf(root: Frame, T: typeof(D.thirds))
 	type Third = { c: DriveChoices.Choice, canvas: CanvasGroup, handle: DriveDemo.Handle, stack: Frame, rest: UDim2, go: Button.Button, goAt: UDim2, tick: Frame, tune: Button.Button?, tag: Frame? }
 	local cols: { Third } = {}
 	for i, c in list do
-		local canvas, handle = demo(cut, c.id, Vector2.new(W, H), c.move, { up = true, play = motion == "all", lean = T.lean, along = T.along })
+		local canvas, handle = demo(cut, c.id, Vector2.new(W, H), c.move, { up = true, play = motion == "all", lean = T.lean, along = T.along, clear = if motion == "eased" then D.motions.clear else nil })
 		-- (A picture with no lean is not placed by its middle unless told.)
 		canvas.AnchorPoint = Vector2.new(0.5, 0.5)
 		canvas.Position = UDim2.fromOffset(middle(i), H / 2)
@@ -2033,7 +2094,7 @@ local function thirdsOf(root: Frame, T: typeof(D.thirds))
 			to(col.canvas, Theme.motion.fade, { GroupColor3 = if on then Color3.new(1, 1, 1) elseif motion == "eased" then D.motions.still else T.back })
 			-- Only the one looked at drives, unless they all do.
 			if motion ~= "all" then
-				col.handle.ease(on, if motion == "eased" and not atOnce then D.motions.ease else 0)
+				col.handle.ease(on, if motion ~= "eased" or atOnce then 0 elseif on then D.motions.ease else D.motions.stand)
 			end
 			-- Its words step up, and its button comes up under them.
 			to(col.stack, Theme.motion.panel, { Position = if on then col.rest + UDim2.fromOffset(rise * tan, -rise) else col.rest })
@@ -2457,7 +2518,7 @@ function DriveMenu.start()
 		end)
 	end
 	-- (Another animation is another picture: the page is built again.)
-	for _, name in { D.anims.attribute, D.motions.attribute } do
+	for _, name in { D.anims.attribute, D.motions.attribute, D.ticks.attribute, D.ticks.color.attribute } do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			if isOpen then
 				live = nil
