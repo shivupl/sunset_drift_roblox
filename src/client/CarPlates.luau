@@ -19,6 +19,9 @@ local PlateConfig = require(Shared:WaitForChild("PlateConfig"))
 local CarPlates = {}
 
 local FOLDER = "Plates"
+-- The folder's name, for whoever draws a car's plates somewhere else (the
+-- kit car wears a copy: client KitCar).
+CarPlates.FOLDER = FOLDER
 local WAIT_SECONDS = 10
 
 local watching: { [Model]: RBXScriptConnection } = {}

@@ -23,6 +23,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local KitTune = require(Shared:WaitForChild("KitTune"))
 local VehicleRig = require(Shared:WaitForChild("VehicleRig"))
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
+local CarPlates = require(script.Parent.CarPlates)
 local DriftStyle = require(script.Parent.DriftStyle)
 local TopBar = require(script.Parent.TopBar)
 local TouchControls = require(script.Parent.TouchControls)
@@ -309,6 +310,59 @@ local function dress(car: Model)
 		weld.Parent = c
 		c.Parent = shell
 	end
+	-- Our car's number plates too. They are not in its Body: client CarPlates
+	-- builds them in a folder beside it, so the loop above left them behind
+	-- and the kit car drove with none (the owner, 2026-12-14: "where are the
+	-- plates at on the a chasis car? doesnt seem to be there"). Copies, as
+	-- the body's pieces are, taken again when the plate is changed.
+	local function wearPlates()
+		for _, old in shell:GetChildren() do
+			if old:GetAttribute("KitPlate") then
+				old:Destroy()
+			end
+		end
+		local plates = ours:FindFirstChild(CarPlates.FOLDER)
+		if not plates or not chassis.Parent or not seat.Parent then
+			return
+		end
+		-- Both frames now: by a later change our car is under the road.
+		local from = chassis.CFrame * oursInChassis
+		local to = seat.CFrame * frameInSeat
+		for _, p in plates:GetChildren() do
+			if not p:IsA("BasePart") then
+				continue
+			end
+			local c = p:Clone()
+			for _, x in c:GetDescendants() do
+				if x:IsA("JointInstance") or x:IsA("WeldConstraint") then
+					x:Destroy()
+				end
+			end
+			looksOnly(c)
+			c.Size *= s
+			local rel = from:ToObjectSpace(p.CFrame)
+			c.CFrame = to * (rel.Rotation + rel.Position * s)
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = seat
+			weld.Part1 = c
+			weld.Parent = c
+			c:SetAttribute("KitPlate", true)
+			c.Parent = shell
+		end
+	end
+	wearPlates()
+	local plateChanged = ours:GetAttributeChangedSignal("Plate"):Connect(function()
+		task.defer(wearPlates)
+	end)
+	local platesBuilt = ours.ChildAdded:Connect(function(child)
+		if child.Name == CarPlates.FOLDER then
+			task.defer(wearPlates)
+		end
+	end)
+	car.Destroying:Once(function()
+		plateChanged:Disconnect()
+		platesBuilt:Disconnect()
+	end)
 	shell.Parent = into
 	if next(corners) ~= nil then
 		drawnCars[car] = { seat = seat, corners = corners }

@@ -3256,3 +3256,19 @@ on a real phone, and how the changed numbers drive.
 **Layouts.** The owner, the same message: "remove layouts 7 and onwards for
 now": posters, gate, tiles, list, steps and detail are off the LAYOUT
 button (`DriveChoices.parked`); the button reads 1/6. Their code stays.
+
+### The kit car wears your number plates (2026-12-14)
+
+The owner: "where are the plates at on the a chasis car? doesnt seem to be
+there". The kit car's look is a copy of our car's `Body` folder, and the plates
+are not in it: client `CarPlates` builds them in a `Plates` folder beside the
+body, so the copy left them behind. Client `KitCar`'s `dress` now copies that
+folder's parts too (`wearPlates`), welded to the kit's seat at the same place
+on the car, and takes them again when our car's `Plate` attribute changes or
+its plates are built again. No numbers to tune.
+
+Measured in the emulator on the Kamri wearing the Kamri SE's plate spots (the
+Kamri itself has none in `CarPlateMounts`, so it shows no plate on either
+car): both plates on the kit car, 0.000 studs from their place on our car,
+each with its drawing; built again on our car under the road, both copies were
+replaced, 0.001 studs off; 0 client errors.
