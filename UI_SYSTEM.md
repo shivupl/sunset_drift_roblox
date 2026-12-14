@@ -4079,7 +4079,7 @@ best". The drive pictures' animation went through five versions on
 `DriveDemoPast/V1` to `V4`, each client `DriveDemo` as it was at that commit,
 with that commit's numbers beside it in `Demo1` to `Demo4`), and the menu's
 ANIM button under LAYOUT steps them (LocalPlayer attribute `DriveAnim`,
-`DriveChoices.anims`; unset is 5, the one in use):
+`DriveChoices.anims`; unset is 6, the one in use):
 
 | ANIM | From | What it is |
 |---|---|---|
@@ -4087,10 +4087,27 @@ ANIM button under LAYOUT steps them (LocalPlayer attribute `DriveAnim`,
 | 2 | e8d21b8 | a desert highway, a detailed small car, marks only where it slides, smoke |
 | 3 | 28618da | the road runs under the car without end |
 | 4 | e6d36ea | the easy drive calmer, the hard one wilder, road studs going by |
-| 5 | cc98903 | in use: a camera that goes after the car, thrown smoke, a leaning cabin, scrub going by |
+| 5 | cc98903 | a camera that goes after the car, thrown smoke, a leaning cabin, scrub going by |
 
-The older four cannot lean, so with one of them the slanted layout is drawn
-straight. Only the drive menu steps them: Settings' DRIVING sheet keeps 5.
+| 6 | 2026-12-15 | in use: 4's movement on a still camera, drawn better and lighter (below) |
+
+**Version 6 (2026-12-15).** The owner, after looking: "how it looked in 3 or
+4 was good without the camera jerk either... work on imrpoving allthe
+animations - not the movement but the animation as a whole", then "make sure
+they arent to heavy though for performance". (A first answer, HAJWALA's move
+made a plain slow swing, was not it and is taken back.) The moving camera is
+kept as `DriveDemoPast/V5`; `DriveDemo` now has: the camera still on the road
+(`demo.cam` all 0), HAJWALA's move as in 4 (`demo.slide`), a soft dark under
+the car, the low sun on its paint from the screen's left however it is turned
+(`car.lit`, `shade`), smoke as fewer, larger, longer puffs that leave the tyre
+sun-coloured and pale (`smoke.warm`; 24 discs for 36), and a little over half
+the mark strokes (`mark.step` 3.2, `keep` 1.6). The three pictures on the
+emulated phone: 1,237 instances against 1,733 for version 5. Frame time could
+not tell them apart in Studio on the Mac (both at the 60 a second cap); not
+measured on a phone. One capture.
+
+The older four cannot lean (`anims.leans`), so with one of them the slanted layout is drawn
+straight. Only the drive menu steps them: Settings' DRIVING sheet keeps 6.
 All five built with 0 errors on the emulated phone; one capture (ANIM 1).
 When one is picked: set `anims.pick`, `anims.choosing = false`, and say
 whether the others go.

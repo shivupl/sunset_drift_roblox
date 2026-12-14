@@ -341,6 +341,11 @@ function DriveDemo.new(parent: Instance, name: string, size: Vector2, move: stri
 	-- shadow thrown away from the sun, its lamps' light ahead of it, four
 	-- tyres (the front pair steered into the slide), the body, the glass
 	-- with the roof over it, lamps and mirrors.
+	-- (A soft dark under it first: it sits on the road.)
+	local under = Make.image(scene, "Under", Make.art.spot, C.shadow, C.under)
+	under.AnchorPoint = Vector2.new(0.5, 0.5)
+	under.Size = UDim2.fromOffset(long * C.underGrow[1], wide * C.underGrow[2])
+	under.ZIndex = 3
 	local shadow = Make.frame(scene, "Shadow", C.shadow, C.shadowAlpha)
 	shadow.AnchorPoint = Vector2.new(0.5, 0.5)
 	shadow.Size = UDim2.fromOffset(long, wide)
@@ -383,6 +388,17 @@ function DriveDemo.new(parent: Instance, name: string, size: Vector2, move: stri
 		ColorSequenceKeypoint.new(1, C.bodyEdge),
 	})
 	sides.Parent = body
+	-- The low sun on its paint: from the screen's left however the car
+	-- is turned (the gradient is turned back as the car turns).
+	local lit = part("Lit", 0, 1, 0, 1, Color3.new(1, 1, 1), 3, C.round)
+	local sunOn = Instance.new("UIGradient")
+	sunOn.Color = ColorSequence.new(C.litColor, C.shadeColor)
+	sunOn.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, C.lit),
+		NumberSequenceKeypoint.new(C.litReach, 1),
+		NumberSequenceKeypoint.new(1, C.shade),
+	})
+	sunOn.Parent = lit
 	local glass = part("Glass", C.cabin[1], C.cabin[2], C.inset, 1 - C.inset, C.glass, 4, 2)
 	local roof = part("Roof", C.roof[1], C.roof[2], C.roofIn, 1 - C.roofIn, C.roofColor, 5, 1.4)
 	for _, y in { 0, 1 } do
@@ -458,6 +474,9 @@ function DriveDemo.new(parent: Instance, name: string, size: Vector2, move: stri
 		car.Rotation = math.deg(a) - (if up then 90 else 0)
 		shadow.Position = px(x + C.drop * k, y + C.drop * k)
 		shadow.Rotation = car.Rotation
+		under.Position = px(x + C.drop * k / 2, y + C.drop * k / 2)
+		under.Rotation = car.Rotation
+		sunOn.Rotation = -car.Rotation
 		-- The front tyres point the way the car is going, not the way it
 		-- faces: the opposite lock a slide is held on.
 		local lock = math.clamp(-math.deg(s), -C.lock, C.lock)
@@ -482,6 +501,7 @@ function DriveDemo.new(parent: Instance, name: string, size: Vector2, move: stri
 				local d = (F.small + (F.large - F.small) * f ^ F.swell) * k * p.grow
 				p.disc.Size = px(d, d)
 				p.disc.ImageTransparency = p.thin + (1 - p.thin) * f ^ F.fade
+				p.disc.ImageColor3 = F.warm:Lerp(F.color, math.min(1, 2 * f))
 				p.disc.Visible = true
 			end
 		end

@@ -200,8 +200,15 @@ local DriveChoices = {
 		attribute = "DriveAnim",
 		word = "ANIM",
 		choosing = true,
-		pick = 5,
-		names = { "first", "detailed", "endless", "calm and wild", "camera" },
+		pick = 6,
+		-- 6 (2026-12-15, after the owner looked at the five: "how it
+		-- looked in 3 or 4 was good without the camera jerk either...
+		-- work on imrpoving allthe animations - not the movement but
+		-- the animation as a whole"): 4's movement on a still camera,
+		-- drawn better and lighter (`demo` below). `leans`: the first
+		-- version that can lean.
+		leans = 5,
+		names = { "first", "detailed", "endless", "calm and wild", "camera", "steady" },
 	},
 	-- The dropdown (concept N), reference pixels: `under` the DRIVE
 	-- button's foot; rows `row` high (a finger's 44 with the gap between
@@ -346,7 +353,11 @@ local DriveChoices = {
 		-- car `lag` seconds late and `follow` of the way, and the car
 		-- runs `ride` of its length ahead of its place while its tyres
 		-- hold, back at it once it slides `rideAt` radians.
-		cam = { follow = 0.32, lag = 0.16, ride = 0.42, rideAt = 0.3 },
+		-- (follow 0.32, lag 0.16, ride 0.42 until the owner, 2026-12-15,
+		-- of the versions before it: "how it looked in 3 or 4 was good
+		-- without the camera jerk either". The camera stands still on
+		-- the road again; DriveDemoPast/V5 keeps the moving one.)
+		cam = { follow = 0, lag = 0, ride = 0, rideAt = 0.3 },
 		-- Scrub and stones in the sand going by (the sand stood still
 		-- beside a running road): `count` a side every `lap` of road,
 		-- `clear` of the asphalt, `small` to `large`, one in `stones` a
@@ -385,7 +396,11 @@ local DriveChoices = {
 		-- of its width; `keep` picture-lengths of them are kept for each
 		-- tyre; a front tyre's is `front` as wide; nothing is drawn
 		-- across more than `jump` steps at once.
-		mark = { color = Color3.fromRGB(16, 11, 22), alpha = 0.32, wide = 2.3, front = 0.6, from = 0.1, full = 0.6, least = 0.5, step = 2.6, lap = 0.8, keep = 2.3, jump = 6 },
+		-- (2026-12-15, "make sure they arent to heavy": a stroke every
+		-- 3.2 px and 1.6 picture-lengths kept, 2.6 and 2.3 before: a
+		-- little over half the strokes, the marks reaching as far as the
+		-- picture shows.)
+		mark = { color = Color3.fromRGB(16, 11, 22), alpha = 0.32, wide = 2.3, front = 0.6, from = 0.1, full = 0.6, least = 0.5, step = 3.2, lap = 0.8, keep = 1.6, jump = 6 },
 		-- The smoke off the back tyres while it slides more than `from`:
 		-- a disc every `every` seconds, left on the road, swelling from
 		-- `small` to `large` over `life` (fast at first: `swell` under 1)
@@ -400,8 +415,15 @@ local DriveChoices = {
 		-- `least` of that at `from`; it clears slowly at first (`fade`
 		-- over 1).
 		smoke = {
-			color = Color3.fromRGB(255, 244, 232), alpha = 0.52, small = 10, large = 48, life = 1.15, swell = 0.55, every = 0.035, count = 36, from = 0.22,
-			throw = 30, spread = 12, even = 0.7, full = 0.75, least = 0.45, fade = 1.4,
+			-- (2026-12-15, "improving... the animation as a whole" and
+			-- "make sure they arent to heavy": fewer, larger and longer
+			-- puffs, so the smoke hangs behind the car as one soft cloud
+			-- at two thirds of the discs: every 0.035 s, 36 of them,
+			-- large 48, life 1.15 and alpha 0.52 before. `warm` to
+			-- `color`: a puff is the sun's colour as it leaves the tyre
+			-- and pales as it clears.)
+			color = Color3.fromRGB(255, 244, 232), warm = Color3.fromRGB(255, 206, 170), alpha = 0.46, small = 11, large = 58, life = 1.3, swell = 0.5, every = 0.055, count = 24, from = 0.22,
+			throw = 30, spread = 12, even = 0.7, full = 0.75, least = 0.45, fade = 1.5,
 		},
 		car = {
 			-- (`per` 110 made a car a quarter of the road's width long: a
@@ -426,6 +448,15 @@ local DriveChoices = {
 			beam = 0.55, beamAlpha = 0.8,
 			mirror = { 0.06, 0.09 }, mirrorAt = 0.62,
 			shadow = Color3.fromRGB(13, 9, 18), shadowAlpha = 0.6, drop = 2,
+			-- 2026-12-15, the picture drawn better: a soft dark under
+			-- the car (`under` see-through at its middle, `underGrow`
+			-- times the car's size) so it sits on the road, and the low
+			-- sun on its paint from the screen's left whichever way it
+			-- is turned (`lit` see-through at the lit edge, gone by
+			-- `litReach` of the way across; `shade` the same on the far
+			-- side, dark).
+			under = 0.45, underGrow = { 1.5, 2.1 },
+			lit = 0.35, litColor = Color3.fromRGB(255, 190, 130), litReach = 0.5, shade = 0.72, shadeColor = Color3.fromRGB(60, 44, 78),
 			-- How far its cabin leans the way it slides, a share of its
 			-- width at a full sideways slide.
 			roll = 0.055,
@@ -457,7 +488,12 @@ local DriveChoices = {
 		-- first versions, a plain swing, 160 to 180). Now a plain swing
 		-- again, slower and a little less far: 178 degrees a second at
 		-- most.
-		slide = { period = 3.1, swing = 0.14, nose = 64, hold = 1.1, phase = 0.3, rest = 0.2, speed = 1.15 },
+		-- (That was not it: "how it looked in 3 or 4 was good without the
+		-- camera jerk either". So the fourth version's move again, held
+		-- and thrown, at the others' road speed as it was then; the
+		-- camera was the jerk, `cam` above. The plain swing was period
+		-- 3.1, nose 64, hold 1.1, speed 1.15.)
+		slide = { period = 2.5, swing = 0.14, nose = 72, hold = 2.6, phase = 0.3, rest = 0.2, speed = 1 },
 		-- The moves that mark the road with all four tyres. (Sideways, a
 		-- car's two back tyres run in one line: the slide's marks were a
 		-- single thin stroke, captured 2026-12-14.)

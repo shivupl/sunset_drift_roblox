@@ -111,8 +111,8 @@ local function demo(parent: Instance, name: string, size: Vector2, move: string,
 		return DriveDemo.new(parent, name, size, move, props)
 	end
 	local past = require(DemoPast:WaitForChild("V" .. n)) :: any
-	local canvas: CanvasGroup = past.new(parent, name, size, move, props)
-	return canvas, { scene = canvas, setPlay = function(_on: boolean) end }
+	local canvas: CanvasGroup, handle: DriveDemo.Handle? = past.new(parent, name, size, move, props)
+	return canvas, handle or { scene = canvas, setPlay = function(_on: boolean) end }
 end
 
 local function pick(c: DriveChoices.Choice)
@@ -1818,7 +1818,7 @@ end
 local function thirdsOf(root: Frame, T: typeof(D.thirds))
 	local P = D.page
 	-- (An older animation does not lean: the pictures stand straight.)
-	if animAt() < #D.anims.names then
+	if animAt() < D.anims.leans then
 		T = (D :: any).upright
 	end
 	local stage, rect = page(root, true, T.size)
