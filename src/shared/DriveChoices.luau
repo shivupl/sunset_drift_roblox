@@ -188,6 +188,21 @@ local DriveChoices = {
 	},
 	-- The bars: each one's width, the gap, their heights.
 	level = { width = 5, gap = 3, heights = { 7, 11, 15 } },
+	-- The versions of the pictures' animation, for the owner to pick (the
+	-- owner, 2026-12-15: "the animations themselves- let me see all you
+	-- have generated and pick which is best"): the four it went through on
+	-- 2026-12-14 (client DriveDemoPast V1 to V4, each with the numbers it
+	-- had) and the one in use (client DriveDemo, `demo` below), last. The
+	-- menu's ANIM button steps the LocalPlayer attribute `attribute`
+	-- (unset: `pick`). The four older ones do not lean, so with one of
+	-- them the slanted layout is drawn straight.
+	anims = {
+		attribute = "DriveAnim",
+		word = "ANIM",
+		choosing = true,
+		pick = 5,
+		names = { "first", "detailed", "endless", "calm and wild", "camera" },
+	},
 	-- The dropdown (concept N), reference pixels: `under` the DRIVE
 	-- button's foot; rows `row` high (a finger's 44 with the gap between
 	-- them), `gap` apart, `pad` in from the panel's edge; the names

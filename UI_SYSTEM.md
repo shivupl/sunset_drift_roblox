@@ -4072,6 +4072,29 @@ middle: fixed), the title level with and at the same x as Settings' name, and
 the sheet's DISPLAY page with CAMERA on two lines of four. The TUNE page was
 not looked at with the larger words. 0 errors.
 
+**The animation's versions to pick from (2026-12-15).** The owner: "the
+animations themselves- let me see all you have generated and pick which is
+best". The drive pictures' animation went through five versions on
+2026-12-14; the four older ones are back as kept copies (client
+`DriveDemoPast/V1` to `V4`, each client `DriveDemo` as it was at that commit,
+with that commit's numbers beside it in `Demo1` to `Demo4`), and the menu's
+ANIM button under LAYOUT steps them (LocalPlayer attribute `DriveAnim`,
+`DriveChoices.anims`; unset is 5, the one in use):
+
+| ANIM | From | What it is |
+|---|---|---|
+| 1 | 8501f39 | the first: plain car, marks on every tyre all the way |
+| 2 | e8d21b8 | a desert highway, a detailed small car, marks only where it slides, smoke |
+| 3 | 28618da | the road runs under the car without end |
+| 4 | e6d36ea | the easy drive calmer, the hard one wilder, road studs going by |
+| 5 | cc98903 | in use: a camera that goes after the car, thrown smoke, a leaning cabin, scrub going by |
+
+The older four cannot lean, so with one of them the slanted layout is drawn
+straight. Only the drive menu steps them: Settings' DRIVING sheet keeps 5.
+All five built with 0 errors on the emulated phone; one capture (ANIM 1).
+When one is picked: set `anims.pick`, `anims.choosing = false`, and say
+whether the others go.
+
 ### The way out as an ✕ (the store and Settings)
 
 The owner, 2026-12-15: "the back button on store and settings instead of back

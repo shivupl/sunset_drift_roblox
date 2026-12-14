@@ -31,6 +31,7 @@ local Chrome = require(UI:WaitForChild("Chrome"))
 local Sound = require(UI:WaitForChild("Sound"))
 local Kit = require(script.Parent:WaitForChild("CarPicker"):WaitForChild("Kit"))
 local DriveDemo = require(script.Parent:WaitForChild("DriveDemo"))
+local DemoPast = script.Parent:WaitForChild("DriveDemoPast")
 local HudLab = require(script.Parent:WaitForChild("HudLab"))
 local TopBar = require(script.Parent:WaitForChild("TopBar"))
 local TouchControls = require(script.Parent:WaitForChild("TouchControls"))
@@ -88,6 +89,31 @@ local function offered(): { DriveChoices.Choice }
 end
 
 local draw: () -> ()
+
+-- Which version of the pictures' animation plays (DriveChoices.anims): the
+-- owner's choosing, or the pick.
+local function animAt(): number
+	local A = D.anims
+	local n = Players.LocalPlayer:GetAttribute(A.attribute)
+	return if A.choosing and type(n) == "number" and A.names[n] ~= nil then n else A.pick
+end
+
+local function nextAnim()
+	Players.LocalPlayer:SetAttribute(D.anims.attribute, animAt() % #D.anims.names + 1)
+end
+
+-- A drive's picture in that version: client DriveDemo, or one of the kept
+-- older ones (DriveDemoPast), which have no handle of their own and do not
+-- lean.
+local function demo(parent: Instance, name: string, size: Vector2, move: string, props: DriveDemo.Props?): (CanvasGroup, DriveDemo.Handle)
+	local n = animAt()
+	if n >= #D.anims.names then
+		return DriveDemo.new(parent, name, size, move, props)
+	end
+	local past = require(DemoPast:WaitForChild("V" .. n)) :: any
+	local canvas: CanvasGroup = past.new(parent, name, size, move, props)
+	return canvas, { scene = canvas, setPlay = function(_on: boolean) end }
+end
 
 local function pick(c: DriveChoices.Choice)
 	if c.kit == nil then
@@ -944,6 +970,12 @@ local function page(root: Frame, bare: boolean?, small: Vector2?): (Frame, Rect)
 	ico.root.Position = UDim2.fromOffset(room.X - Theme.space.sm, headY)
 	lay.root.Visible = D.choosing
 	ico.root.Visible = D.icons.choosing
+	-- And the animation's versions, under LAYOUT.
+	local ani = Button.new(root, { text = `{D.anims.word} {animAt()}/{#D.anims.names}`, kind = "quiet", round = true, width = wide, height = D.press, style = Theme.type.label, onActivated = nextAnim })
+	ani.root.Name = "AnimPick"
+	ani.root.AnchorPoint = Vector2.new(1, 0)
+	ani.root.Position = UDim2.fromOffset(room.X - Theme.space.sm, headY + 2 * (D.press + Theme.space.xs))
+	ani.root.Visible = D.anims.choosing
 	return panel, rect
 end
 
@@ -1031,7 +1063,7 @@ end
 local function picture(parent: Instance, c: DriveChoices.Choice, size: Vector2, on: boolean, up: boolean): (TextButton, CanvasGroup)
 	local b = tapBlock(parent, c)
 	b.Size = UDim2.fromOffset(size.X, size.Y)
-	local canvas = DriveDemo.new(b, "Road", size, c.move, { up = up, play = on, radius = Theme.radius.md })
+	local canvas = demo(b, "Road", size, c.move, { up = up, play = on, radius = Theme.radius.md })
 	if not on then
 		-- The two not picked stand back a little.
 		canvas.GroupColor3 = Color3.fromRGB(205, 198, 214)
@@ -1152,7 +1184,7 @@ local function moves(root: Frame)
 		b.AnchorPoint = Vector2.new(0.5, 0.5)
 		b.Position = UDim2.fromOffset(middle, P.pad + tileH / 2)
 		b.Size = UDim2.fromOffset(tileW, tileH)
-		local canvas = DriveDemo.new(b, "Road", Vector2.new(tileW, tileH), c.move, { up = true, play = true, radius = Theme.radius.md })
+		local canvas = demo(b, "Road", Vector2.new(tileW, tileH), c.move, { up = true, play = true, radius = Theme.radius.md })
 		shade(canvas, P.shade)
 		-- A little dark at its head too, under the pills.
 		local top = Make.frame(canvas, "Head", Theme.color.ground, 0)
@@ -1372,7 +1404,7 @@ local function pictures(parent: Instance, list: { DriveChoices.Choice }, size: V
 	hold.ClipsDescendants = true
 	local shows: { { canvas: CanvasGroup, handle: DriveDemo.Handle } } = {}
 	for i, c in list do
-		local canvas, handle = DriveDemo.new(hold, c.id, size, c.move, props)
+		local canvas, handle = demo(hold, c.id, size, c.move, props)
 		canvas.Visible = false
 		dress(canvas)
 		shows[i] = { canvas = canvas, handle = handle }
@@ -1785,6 +1817,10 @@ end
 -- you tune has TUNE at its head. A tap looks, DRIVE takes it (as `moves`).
 local function thirdsOf(root: Frame, T: typeof(D.thirds))
 	local P = D.page
+	-- (An older animation does not lean: the pictures stand straight.)
+	if animAt() < #D.anims.names then
+		T = (D :: any).upright
+	end
 	local stage, rect = page(root, true, T.size)
 	local list = offered()
 	local H = rect.h
@@ -1815,7 +1851,7 @@ local function thirdsOf(root: Frame, T: typeof(D.thirds))
 	type Third = { c: DriveChoices.Choice, canvas: CanvasGroup, stack: Frame, rest: UDim2, go: Button.Button, goAt: UDim2, tick: Frame, tune: Button.Button?, tag: Frame? }
 	local cols: { Third } = {}
 	for i, c in list do
-		local canvas, handle = DriveDemo.new(cut, c.id, Vector2.new(W, H), c.move, { up = true, play = true, lean = T.lean, along = T.along })
+		local canvas, handle = demo(cut, c.id, Vector2.new(W, H), c.move, { up = true, play = true, lean = T.lean, along = T.along })
 		-- (A picture with no lean is not placed by its middle unless told.)
 		canvas.AnchorPoint = Vector2.new(0.5, 0.5)
 		canvas.Position = UDim2.fromOffset(middle(i), H / 2)
@@ -2024,7 +2060,7 @@ local function stage(root: Frame)
 	local x = P.pad + S.side + P.gap + Theme.space.xs
 	local w = innerW - S.side - P.gap - Theme.space.xs
 	local h = innerH - P.gap - P.info
-	local canvas = DriveDemo.new(panel, "Road", Vector2.new(w, h), now.move, { play = true, radius = Theme.radius.md })
+	local canvas = demo(panel, "Road", Vector2.new(w, h), now.move, { play = true, radius = Theme.radius.md })
 	canvas.Position = UDim2.fromOffset(x, P.pad)
 	local rim = Make.frame(panel, "Rim")
 	rim.Position = canvas.Position
@@ -2375,6 +2411,13 @@ function DriveMenu.start()
 			end
 		end)
 	end
+	-- (Another animation is another picture: the page is built again.)
+	player:GetAttributeChangedSignal(D.anims.attribute):Connect(function()
+		if isOpen then
+			live = nil
+			draw()
+		end
+	end)
 	player.CharacterAdded:Connect(function(character)
 		task.spawn(watch, character)
 	end)
