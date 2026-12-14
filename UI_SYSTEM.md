@@ -4001,6 +4001,32 @@ Checked on the emulated phone by taps, no captures: two choice rows and the
 four switches on DISPLAY; BACK from the sheet brought the three panels back
 with the menu still open, a second BACK closed it; 0 errors.
 
+### The way out as an ✕ (the store and Settings)
+
+The owner, 2026-12-15: "the back button on store and settings instead of back
+white bottom left. make it an \"X\" top right. make a couple variations of
+that". `Chrome.close` (client `UI/Chrome.luau`, table `CLOSE`) draws the way
+out of those two screens in the look the LocalPlayer attribute `CloseLook`
+names, stepped by a small chip in the screen's bottom right corner
+(`CLOSE.chip`; it goes once one is picked):
+
+| `CloseLook` | What |
+|---|---|
+| `row` (first) | A light raised block with an ✕ at the end of the top row; the cash moves left of it |
+| `red` | The same in red |
+| `dark` | The same as the dark block |
+| `side` | The light block beside the page's top right corner, under the cash: after the store's tabs, beside Settings' LANGUAGE panel |
+| `back` | BACK bottom left, as it was |
+
+The ✕ does what BACK did (in Settings it shuts the DRIVING sheet first), and
+the sheet's own ✕ is put away while the screen has one. The store's Color test
+button moves left with the cash. The other screens (MY CARS, the dealership,
+the drive menu, the case) keep BACK. Measured on the emulated phone (750 x 381),
+two captures: the ✕ 38 x 34 px, its tap area 44; in the row at x 699 to 738
+with the cash ending 693; `side` at 647 on Settings (the body ends 640) and
+617 on the store (the tabs end 610). A tap on it shut the sheet, then Settings;
+a tap on the store's closed the store; 0 errors.
+
 **A tap on Settings stays in Settings:** the body is solid (`Make.solid`), so
 a tap on a panel's empty part or between two is not a tap outside that
 closes the menu (the owner: "make sure when i click the blue pannel aprt it

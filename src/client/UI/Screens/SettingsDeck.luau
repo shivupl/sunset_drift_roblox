@@ -1054,7 +1054,11 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- corner on a PC.
 	-- Shuts the DRIVING sheet if it is up, and says whether it was.
 	local shutSheet: (() -> boolean)? = nil
-	local back = Chrome.back(
+	-- The sheet's own ✕ is put away while the screen's way out is an ✕ too
+	-- (Chrome.close's looks, 2026-12-15): it shuts the sheet first, as BACK
+	-- does, and two of them stood side by side.
+	local sheetClose: GuiObject? = nil
+	local back = Chrome.close(
 		root,
 		"settings.title",
 		touch,
@@ -1074,7 +1078,17 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 				ctx.act.leave()
 			end
 		end,
-		backH
+		backH,
+		{
+			cash = cash.root,
+			middle = middle,
+			side = Vector2.new(room.X / 2 + bodyW * L.size / 2, bodyY),
+			changed = function(_shift: number)
+				if sheetClose then
+					sheetClose.Visible = not Chrome.closeIsX()
+				end
+			end,
+		}
 	)
 
 	------------------------------------------------------------------
@@ -1537,6 +1551,8 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			Sound.play("select")
 			showDriving(false)
 		end)
+		sheetClose = close.root
+		close.root.Visible = not Chrome.closeIsX()
 		local head = heading(inner, ICON.gauge, "settings.display", headS)
 		head.Position = UDim2.fromOffset(0, math.floor((ctrlH - headS) / 2))
 		local segs = Make.frame(inner, "Pages")

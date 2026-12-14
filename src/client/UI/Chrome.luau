@@ -273,4 +273,180 @@ function Chrome.back(
 	return holder
 end
 
+-- The way out as an ✕ at the top right, for the owner to pick from (the
+-- owner, 2026-12-15, of the store and Settings: "the back button on store
+-- and settings instead of back white bottom left. make it an \"X\" top
+-- right. make a couple variations of that"). The LocalPlayer attribute
+-- `CloseLook` names the one drawn, stepped by a small chip in the screen's
+-- bottom right corner (`chip`; false once one is picked):
+--   row    the light raised block at the end of the top row, the cash moved
+--          left of it
+--   red    the same in red
+--   dark   the same as the dark block (Settings' own ✕ on its DRIVING sheet)
+--   side   the light block beside the page's top right corner, under the
+--          cash, where BACK stood mirrored (`side` from the screen; a
+--          screen with no room there gets `row`)
+--   back   BACK bottom left, as it was
+-- Only the store and Settings call this; the other screens keep Chrome.back.
+--   gap: between the ✕ and the cash, or the page; wide: its width over its
+--   height; bar: the ✕'s strokes, their length over the block's height and
+--   their thickness.
+local CLOSE = {
+	attribute = "CloseLook",
+	looks = { "row", "red", "dark", "side", "back" },
+	chip = true,
+	gap = 8,
+	wide = 1.12,
+	bar = 0.46,
+	thick = 3,
+	red = { top = Color3.fromHex("#FF6B5E"), lip = Color3.fromHex("#8E1F2B"), ink = Color3.new(1, 1, 1) },
+	chipH = 26,
+	chipW = 76,
+}
+
+local function closeLook(): string
+	local v = Players.LocalPlayer:GetAttribute(CLOSE.attribute)
+	return if typeof(v) == "string" and table.find(CLOSE.looks, v) then v else CLOSE.looks[1]
+end
+
+-- True while the way out is an ✕ (a screen with an ✕ of its own inside the
+-- page puts that away).
+function Chrome.closeIsX(): boolean
+	return closeLook() ~= "back"
+end
+
+export type CloseAt = {
+	-- The screen's cash chip, moved left for an ✕ in the row, and the row's
+	-- middle.
+	cash: GuiObject?,
+	middle: number,
+	-- The page's top right corner, reference pixels.
+	side: Vector2?,
+	-- Called after the look is drawn again, with how far left the cash was
+	-- moved (reference pixels; 0 unless the ✕ is in the row), for what else
+	-- a screen keeps beside the cash.
+	changed: ((shift: number) -> ())?,
+}
+
+-- Chrome.back's arguments and `at`. Returns a holder at the room's top left
+-- (nothing of its own to see) that draws itself again as the look changes.
+function Chrome.close(
+	root: GuiObject,
+	key: string,
+	touch: boolean,
+	rtl: boolean,
+	room: Vector2,
+	foot: number?,
+	onBack: () -> (),
+	height: number?,
+	at: CloseAt
+): Frame
+	local m = if touch then BACK.phone else BACK.pc
+	local cm = if touch then CASH.phone else CASH.pc
+	local holder = Make.frame(root, "Back")
+	holder.ZIndex = 5
+	local cash = at.cash
+	local cashAt = if cash then cash.Position else nil
+	local made: Instance? = nil
+
+	local function draw()
+		if made then
+			made:Destroy()
+			made = nil
+		end
+		if cash and cashAt then
+			cash.Position = cashAt
+		end
+		local look = closeLook()
+		local shift = 0
+		if look == "back" then
+			made = Chrome.back(holder, key, touch, rtl, room, foot, onBack, height)
+		else
+			local h = math.floor((height or m.height) + 0.5)
+			local w = math.floor(h * CLOSE.wide + 0.5)
+			local side = at.side
+			local x: number, y: number
+			if look == "side" and side and side.X + CLOSE.gap + w <= room.X - 4 then
+				x, y = math.floor(side.X + CLOSE.gap), math.floor(side.Y)
+			else
+				x, y = room.X - cm.margin - w, at.middle - math.floor(h / 2)
+				-- The cash keeps to the right unless it is on the left (a
+				-- right-to-left screen with no top row).
+				if cash and cashAt and cash.AnchorPoint.X > 0.5 then
+					shift = w + CLOSE.gap
+					cash.Position = cashAt - UDim2.fromOffset(shift, 0)
+				end
+			end
+			local tone = if look == "red" then CLOSE.red elseif look == "dark" then Theme.raised.block else Theme.raised.light
+			local box = Make.frame(holder, "Close")
+			box.Position = UDim2.fromOffset(x, y)
+			box.Size = UDim2.fromOffset(w, h)
+			Make.solid(box)
+			Make.raise(box, h, tone.top, tone.lip)
+			for i, turn in { 45, -45 } do
+				local bar = Make.frame(box, "Bar" .. i, tone.ink, 0)
+				bar.AnchorPoint = Vector2.new(0.5, 0.5)
+				bar.Position = UDim2.fromScale(0.5, 0.5)
+				bar.Size = UDim2.fromOffset(math.floor(h * CLOSE.bar), CLOSE.thick)
+				bar.Rotation = turn
+				Make.corner(bar, 2)
+			end
+			local press = Instance.new("TextButton")
+			press.Name = "Press"
+			press.Text = ""
+			press.AutoButtonColor = false
+			press.BackgroundTransparency = 1
+			-- A phone's finger gets the 44 the block may not have.
+			local reach = math.max(0, math.ceil((44 - math.min(w, h)) / 2))
+			press.Position = UDim2.fromOffset(-reach, -reach)
+			press.Size = UDim2.new(1, 2 * reach, 1, 2 * reach)
+			press.ZIndex = 2
+			press.Parent = box
+			press.Activated:Connect(onBack)
+			Make.solid(press)
+			made = box
+		end
+		if at.changed then
+			at.changed(shift)
+		end
+	end
+
+	if CLOSE.chip then
+		local chip = Instance.new("TextButton")
+		chip.Name = "CloseLook"
+		chip.AutoButtonColor = false
+		chip.BackgroundColor3 = Theme.raised.block.top
+		chip.BackgroundTransparency = 0.2
+		chip.BorderSizePixel = 0
+		chip.AnchorPoint = Vector2.new(1, 1)
+		chip.Position = UDim2.fromOffset(room.X - m.margin, room.Y - 6)
+		chip.Size = UDim2.fromOffset(CLOSE.chipW, CLOSE.chipH)
+		chip.FontFace = Theme.type.hero.font
+		chip.TextSize = 13
+		chip.TextColor3 = Theme.raised.block.ink
+		chip.ZIndex = 6
+		chip.Parent = holder
+		Make.corner(chip, 6)
+		Make.solid(chip)
+		local function name()
+			local look = closeLook()
+			chip.Text = `X {table.find(CLOSE.looks, look)}/{#CLOSE.looks} {string.upper(look)}`
+		end
+		name()
+		chip.Activated:Connect(function()
+			local i = table.find(CLOSE.looks, closeLook()) or 1
+			Players.LocalPlayer:SetAttribute(CLOSE.attribute, CLOSE.looks[i % #CLOSE.looks + 1])
+		end)
+		local heard = Players.LocalPlayer:GetAttributeChangedSignal(CLOSE.attribute):Connect(function()
+			name()
+			draw()
+		end)
+		holder.Destroying:Connect(function()
+			heard:Disconnect()
+		end)
+	end
+	draw()
+	return holder
+end
+
 return Chrome
