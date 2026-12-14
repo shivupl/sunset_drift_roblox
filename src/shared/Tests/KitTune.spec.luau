@@ -108,4 +108,6 @@ return function(t: any)
 	end
 	carried(t, "common", KitTune.common)
 	t.ok(table.find(KitTune.touch.looks, "dark") == 1, "the reference game's dark look is the first phone look")
+	t.ok(KitTune.swap.underM > 3 and KitTune.swap.underM < 30, "the waiting kit car is under the road, above where a car of ours is re-parked")
+	t.ok(KitTune.swap.keepTook > 0 and KitTune.swap.keepTook < 1 and KitTune.swap.keepForS > 0, "the swap's speed hand-over ends")
 end

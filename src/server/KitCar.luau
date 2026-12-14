@@ -5,10 +5,11 @@
 -- owner's words and what is set). Without their models in ServerStorage
 -- this does nothing and the top row has no KIT tab.
 --
--- The blue KIT tab (Z on a keyboard) asks for the next kit car: it is built
--- on the road ahead of the car you are in and you are seated in it; the
--- next press builds the next one where that one stands; after the last you
--- are back in your own car, which waited where you left it.
+-- The drive menu's HAJWALA (the KIT tab, Z on a keyboard) asks for a kit
+-- car: it is built under the road out of sight, then put where the car you
+-- drive stands, at its speed, and you are seated in it; your own car waits
+-- under the road and comes back where the kit car stands when you ask for
+-- it (`switch`, KitTune.swap).
 --
 -- The car is the official kit, cloned whole and run by its own scripts,
 -- sandboxed as Studio inserted them. What is ours:
@@ -62,6 +63,18 @@ local cars: { [Player]: Model } = {}
 -- Bumped by every request, so a build that a newer press has overtaken
 -- stops where it is.
 local asks: { [Player]: number } = {}
+-- A kit car built and waiting out of sight (KitTune.swap): every part of
+-- it that the kit let go (`loose`) is held again until it is swapped in.
+-- `key`: what it was built from, so one built for other numbers or for
+-- another car of ours is not used.
+type Spare = { car: Model, seat: VehicleSeat, modeId: string, key: string, loose: { BasePart }, done: boolean }
+local spares: { [Player]: Spare } = {}
+-- Our own car, put away under the road while its owner drives the kit car
+-- that stands in its place.
+-- `inFrame`: its pivot in its frame on the road, read while it stood on
+-- one (under the road there is no ground to measure it from: it came back
+-- where it was left, 43 studs from the kit car, measured 2026-12-14).
+local stashed: { [Player]: { model: Model, inFrame: CFrame? } } = {}
 
 local function studs(m: number): number
 	return m / CarConfig.units.metersPerStud
@@ -150,6 +163,9 @@ local function notRoad(): { Instance }
 	for _, car in cars do
 		table.insert(ignore, car)
 	end
+	for _, spare in spares do
+		table.insert(ignore, spare.car)
+	end
 	for _, p in Players:GetPlayers() do
 		if p.Character then
 			table.insert(ignore, p.Character)
@@ -160,7 +176,8 @@ end
 
 -- Where the test car goes, and the car of ours to dress it as (if any):
 -- ahead of that car along its nose, or ahead of the player on foot.
-local function place(player: Player): (CFrame?, Model?)
+-- `ahead`: metres ahead of it (0: where it stands).
+local function place(player: Player, ahead: number): (CFrame?, Model?)
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local ours = CarSpawner.carOf(player)
@@ -182,7 +199,7 @@ local function place(player: Player): (CFrame?, Model?)
 		look = -Vector3.zAxis
 	end
 	look = look.Unit
-	local at = from.Position + look * (if kitSeat then 0 else studs(KitTune.aheadM))
+	local at = from.Position + look * (if kitSeat then 0 else studs(ahead))
 	local ground = groundUnder(at, notRoad())
 	if not ground then
 		return nil, ours
@@ -663,39 +680,52 @@ local function unseat(player: Player)
 	end
 end
 
--- The player's ask: a mode's id for that kit car, "" for their own car back.
-local function switch(player: Player, modeId: string)
-	local ask = (asks[player] or 0) + 1
-	asks[player] = ask
-	if modeId == "" then
-		if cars[player] then
-			unseat(player)
-			remove(player)
-			task.wait(0.3)
-			if asks[player] == ask then
-				CarSpawner.seatOwner(player)
-			end
-		end
-		return
+-- A waiting car that will not be used.
+local function drop(player: Player)
+	local spare = spares[player]
+	spares[player] = nil
+	if spare then
+		spare.car:Destroy()
 	end
-	local pose, ours = place(player)
+end
+
+-- What a waiting car was built from: the mode, the car of ours it wears,
+-- the panel's numbers and the lab's.
+local function keyOf(player: Player, modeId: string, ours: Model?): string
+	return table.concat({ modeId, if ours then ours:GetFullName() else "", HttpService:JSONEncode(sliders[player] or {}), tostring(player:GetAttribute(KitCar.LAB_ATTRIBUTE) or "") }, "|")
+end
+
+-- Until the driver has really left a seat (a seat taken before that threw
+-- them straight back out: CarSpawner's seatIn).
+local function clearOfSeat(hum: Humanoid)
+	local by = os.clock() + KitTune.swap.clearS
+	while (hum.SeatPart or hum:GetState() == Enum.HumanoidStateType.Seated) and os.clock() < by do
+		task.wait()
+	end
+end
+
+-- Builds a kit car under the road where the player's car stands, and holds
+-- it there, ready: nothing of it is seen, and the player drives on in the
+-- car they have. Yields until it is ready; nil if it could not be built.
+local function prepare(player: Player, modeId: string): Spare?
+	local pose, ours = place(player, 0)
 	if not pose then
-		warn("[KitCar] nowhere to put the kit car (no ground ahead)")
-		return
+		warn("[KitCar] nowhere to put the kit car (no ground under the car)")
+		return nil
 	end
-	unseat(player)
-	remove(player)
-	local car, why = build(player, modeId, pose, ours)
+	drop(player)
+	local key = keyOf(player, modeId, ours)
+	local car, why = build(player, modeId, pose - Vector3.new(0, studs(KitTune.swap.underM), 0), ours)
 	if not car then
 		warn(`[KitCar] {why}`)
-		return
+		return nil
 	end
 	-- The kit builds itself and unanchors the car as its last step (it was
 	-- anchored in `build`), then wires its seat up.
 	local seat = car:FindFirstChild("DriveSeat") :: VehicleSeat
-	-- Shut until then: a driver standing where the car appears (switching
-	-- from one kit car to the next) sat on touch at once, before the kit
-	-- had wired its seat, and got no dash and no controls (2026-12-12).
+	-- Shut until it is swapped in: a driver standing where the car appears
+	-- sat on touch at once, before the kit had wired its seat, and got no
+	-- dash and no controls (2026-12-12).
 	seat.Disabled = true
 	-- The driver sits where our car's driver does, not in the kit's middle
 	-- (KitTune.driverSeat). The kit sets the weld itself as it appears (its
@@ -712,13 +742,38 @@ local function switch(player: Player, modeId: string)
 			end
 		end)
 	end
-	car.Parent = workspace
-	cars[player] = car
-	local deadline = os.clock() + 15
-	while seat.Parent and seat.Anchored and os.clock() < deadline do
-		task.wait(0.1)
+	local spare: Spare = { car = car, seat = seat, modeId = modeId, key = key, loose = {}, done = false }
+	spares[player] = spare
+	-- Held again the moment the kit lets it go (it would fall from under
+	-- the road).
+	local function hold()
+		if #spare.loose > 0 or seat.Anchored then
+			return
+		end
+		for _, d in car:GetDescendants() do
+			if d:IsA("BasePart") and not d.Anchored then
+				d.Anchored = true
+				table.insert(spare.loose, d)
+			end
+		end
 	end
-	-- Our own exit stands the driver beside the door meanwhile.
+	local let = seat:GetPropertyChangedSignal("Anchored"):Connect(hold)
+	car.Parent = workspace
+	local deadline = os.clock() + 15
+	while seat.Parent and #spare.loose == 0 and os.clock() < deadline do
+		task.wait(0.1)
+		hold()
+	end
+	let:Disconnect()
+	if not seat.Parent or #spare.loose == 0 then
+		warn("[KitCar] the kit car never finished building itself")
+		if spares[player] == spare then
+			drop(player)
+		else
+			car:Destroy()
+		end
+		return nil
+	end
 	task.wait(KitTune.seatWaitS)
 	gripWheels(player, car, modeId)
 	local grown = KitTune.modes[modeId].kitScale
@@ -733,25 +788,142 @@ local function switch(player: Player, modeId: string)
 	if not (KitTune.frontRoadSmoke or KitTune.modes[modeId].frontRoadSmoke) then
 		quietFrontSmoke(car)
 	end
-	seat.Disabled = false
-	if asks[player] ~= ask then
+	spare.done = true
+	return if car.Parent then spare else nil
+end
+
+-- Our own car back from under the road, standing at `pose` (nil: straight
+-- up from where it is), still held: a seat lets it go.
+local function unstash(player: Player, pose: CFrame?)
+	local was = stashed[player]
+	stashed[player] = nil
+	local ours = was and was.model
+	if not was or not ours or not ours.Parent then
 		return
 	end
+	if pose and was.inFrame then
+		ours:PivotTo(pose * was.inFrame)
+	else
+		ours:PivotTo(ours:GetPivot() + Vector3.new(0, studs(KitTune.swap.underM), 0))
+	end
+end
+
+-- The player's ask: a mode's id for that kit car, "" for their own car back.
+-- The kit car is built out of sight and put where the car they drive
+-- stands, at its speed, and that car is taken away in the same step (the
+-- owner, 2026-12-14: "make the transfer of cars more seemless/quick so the
+-- user doesnt notice its a different car kind of"; it was built 9 m ahead
+-- while the driver stood beside their car).
+local function switch(player: Player, modeId: string)
+	local ask = (asks[player] or 0) + 1
+	asks[player] = ask
 	local character = player.Character
 	local hum = character and character:FindFirstChildOfClass("Humanoid")
-	if cars[player] == car and seat.Parent and not seat.Anchored and character and hum and hum.Health > 0 then
-		-- The first seating of a session did not hold once (the driver was
-		-- left standing beside the car): asked again until it does.
-		for _ = 1, 6 do
-			if asks[player] ~= ask or cars[player] ~= car or not seat.Parent or hum.SeatPart == seat then
-				break
+	if modeId == "" then
+		drop(player)
+		local kitCar = cars[player]
+		if kitCar then
+			local pose = place(player, 0)
+			local seat = kitCar:FindFirstChild("DriveSeat")
+			local speed = if seat and seat:IsA("BasePart") then seat.AssemblyLinearVelocity else Vector3.zero
+			unseat(player)
+			if hum then
+				clearOfSeat(hum)
 			end
-			character:PivotTo(seat.CFrame * CFrame.new(0, studs(1.5), 0))
-			seat:Sit(hum)
-			task.wait(0.5)
+			-- Where the kit car stands now (it rolled on meanwhile).
+			pose = place(player, 0) or pose
+			local ours = if stashed[player] then stashed[player].model else nil
+			unstash(player, pose)
+			remove(player)
+			if asks[player] == ask then
+				CarSpawner.seatOwner(player)
+				local chassis = ours and ours.PrimaryPart
+				if KitTune.swap.keepSpeed and chassis and not chassis.Anchored then
+					chassis.AssemblyLinearVelocity = speed
+				end
+			end
+		end
+		return
+	end
+	-- The one waiting, if it is this car; or one built now.
+	local _, oursNow = place(player, 0)
+	local spare: Spare? = spares[player]
+	if spare and spare.key ~= keyOf(player, modeId, oursNow) then
+		drop(player)
+		spare = nil
+	end
+	if spare then
+		local by = os.clock() + 20
+		while not spare.done and spare.car.Parent and os.clock() < by do
+			task.wait(0.05)
+		end
+		if not spare.done or not spare.car.Parent then
+			spare = nil
 		end
 	else
-		warn("[KitCar] the kit car never finished building itself")
+		spare = prepare(player, modeId)
+	end
+	if not spare or asks[player] ~= ask or spares[player] ~= spare then
+		return
+	end
+	character = player.Character
+	hum = character and character:FindFirstChildOfClass("Humanoid")
+	if not character or not hum or hum.Health <= 0 then
+		return
+	end
+	spares[player] = nil
+	local car, seat = spare.car, spare.seat
+	local driven = cars[player]
+	-- Its speed while it is still driven (our car is stopped by the server
+	-- once its driver is out: read after that, 69 km/h came out as 2,
+	-- measured 2026-12-14).
+	local from = if driven then driven:FindFirstChild("DriveSeat") else (oursNow and oursNow.PrimaryPart)
+	local speed = if from and from:IsA("BasePart") then from.AssemblyLinearVelocity else Vector3.zero
+	unseat(player)
+	clearOfSeat(hum)
+	local pose, ours = place(player, 0)
+	if not pose then
+		car:Destroy()
+		return
+	end
+	-- The car driven goes (a kit car for good, ours under the road), and
+	-- this one stands in its place.
+	if driven then
+		remove(player)
+	elseif ours and ours.PrimaryPart then
+		local shape = shapeOf(ours)
+		local inFrame = if shape then shape.frame:ToObjectSpace(ours:GetPivot()) else nil
+		ours.PrimaryPart.Anchored = true
+		ours.PrimaryPart.AssemblyLinearVelocity = Vector3.zero
+		ours.PrimaryPart.AssemblyAngularVelocity = Vector3.zero
+		ours:PivotTo(ours:GetPivot() - Vector3.new(0, studs(KitTune.swap.underM), 0))
+		stashed[player] = { model = ours, inFrame = inFrame }
+	end
+	car:PivotTo(pose * kitFrame(car):ToObjectSpace(car:GetPivot()))
+	for _, d in spare.loose do
+		d.Anchored = false
+	end
+	-- Its speed. The driver's client has the car from the moment they sit
+	-- and starts it from what it has seen of it, a held car standing still
+	-- (set here alone, 69 km/h came out as 2, measured 2026-12-14): so the
+	-- client is told the speed and sets it itself (client KitCar).
+	if KitTune.swap.keepSpeed and speed.Magnitude > studs(KitTune.swap.keepOverMs) then
+		for _, d in spare.loose do
+			d.AssemblyLinearVelocity = speed
+		end
+		car:SetAttribute("EnterSpeed", speed)
+	end
+	cars[player] = car
+	seat.Disabled = false
+	-- The first seating of a session did not hold once (the driver was
+	-- left standing beside the car): asked again until it does.
+	for _ = 1, 6 do
+		if asks[player] ~= ask or cars[player] ~= car or not seat.Parent or hum.SeatPart == seat then
+			break
+		end
+		character:PivotTo(seat.CFrame * CFrame.new(0, studs(1.5), 0))
+		seat:Sit(hum)
+		task.wait(KitTune.swap.sitAgainS)
 	end
 end
 
@@ -777,8 +949,21 @@ function KitCar.start()
 	remote.Name = KitCar.REMOTE
 	remote:SetAttribute("Modes", table.concat(here, ","))
 	remote.Parent = ReplicatedStorage
-	remote.OnServerEvent:Connect(function(player: Player, modeId: any, panel: any)
+	remote.OnServerEvent:Connect(function(player: Player, modeId: any, panel: any, ahead: any)
 		if type(modeId) ~= "string" or (modeId ~= "" and table.find(here, modeId) == nil) then
+			return
+		end
+		-- `ahead`: the drive menu is open, and the kit car is made ready
+		-- before it is asked for ("": the menu shut without it).
+		if ahead == true then
+			if modeId == "" then
+				drop(player)
+			elseif not spares[player] and not cars[player] then
+				local ok, err = pcall(prepare :: any, player, modeId)
+				if not ok then
+					warn(`[KitCar] {err}`)
+				end
+			end
 			return
 		end
 		-- A car picked without the panel's numbers drives as it is set.
@@ -790,6 +975,8 @@ function KitCar.start()
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		remove(player)
+		drop(player)
+		stashed[player] = nil
 		asks[player] = nil
 		sliders[player] = nil
 	end)

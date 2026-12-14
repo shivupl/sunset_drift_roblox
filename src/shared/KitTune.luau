@@ -44,13 +44,25 @@ local KitTune = {}
 -- (`order`, the ones the place has), then back to your own car.
 KitTune.KEY = Enum.KeyCode.Z
 
--- How far ahead of the car you are in the kit car is put down, metres.
-KitTune.aheadM = 9
-
 -- The kit unanchors its car as the last step of building it; the driver is
 -- seated this long after that, seconds (its seat is wired up a moment
 -- later, and a driver seated before that gets no dash and no controls).
 KitTune.seatWaitS = 2
+
+-- Changing to the kit car and back without the change being seen (the
+-- owner, 2026-12-14: "make the transfer of cars more seemless/quick so the
+-- user doesnt notice its a different car kind of"). The kit car is built
+-- and held `underM` metres under the road where your car stands (out of
+-- sight; CarConfig's spawn.fallBelowM, 30, re-parks a car of ours lower
+-- than that, and ours waits at the same depth), then put in your car's
+-- place in one step, at its speed if `keepSpeed`. `clearS`: the longest
+-- the step waits for the driver to be out of the old seat; `sitAgainS`:
+-- between one try at the new seat and the next.
+-- `keepOverMs`: slower than this (m/s) it simply starts at rest;
+-- `keepForS`: the longest the client goes on setting the speed while it
+-- waits to be given the car, and `keepTook`: the share of it the car must
+-- show for the speed to count as taken.
+KitTune.swap = { underM = 12, keepSpeed = true, clearS = 0.5, sitAgainS = 0.3, keepOverMs = 1, keepForS = 0.6, keepTook = 0.6 }
 
 -- The driver is seated where our car's driver's seat is in the body drawn
 -- over the kit, not on the kit's own seat in the middle of the car. Owner

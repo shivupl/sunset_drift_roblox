@@ -2173,11 +2173,20 @@ function DriveMenu.open()
 	isOpen = true
 	fresh = true
 	knobAt = nil
+	for _, c in offered() do
+		if c.kit then
+			KitCar.ready(c.kit)
+		end
+	end
 	draw()
 end
 
 function DriveMenu.close()
 	tuneWhenIn = false
+	if isOpen then
+		-- (Nothing is sent if the kit car was just taken.)
+		KitCar.ready(nil)
+	end
 	isOpen = false
 	draw()
 end

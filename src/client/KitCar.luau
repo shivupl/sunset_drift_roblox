@@ -461,6 +461,26 @@ local function watch(character: Model)
 			-- 7,259 rpm, 0 km/h). On a phone it gets our buttons like the
 			-- other cars: the kit's own have no handbrake and no gears.
 			local car = seat.Parent
+			-- The speed of the car it took the place of (server KitCar:
+			-- this client has the car now, and saw it standing still).
+			local enter = car:GetAttribute("EnterSpeed")
+			if typeof(enter) == "Vector3" and seat:IsA("BasePart") then
+				car:SetAttribute("EnterSpeed", nil)
+				task.spawn(function()
+					local by = os.clock() + KitTune.swap.keepForS
+					while car.Parent and hum.SeatPart == seat and os.clock() < by do
+						for _, d in car:GetDescendants() do
+							if d:IsA("BasePart") and not d.Anchored then
+								d.AssemblyLinearVelocity = enter
+							end
+						end
+						RunService.Heartbeat:Wait()
+						if seat.AssemblyLinearVelocity.Magnitude > KitTune.swap.keepTook * enter.Magnitude then
+							break
+						end
+					end
+				end)
+			end
 			local mode = KitTune.modes[car:GetAttribute("KitMode") :: any]
 			local stock = mode ~= nil and mode.stock == true
 			if KitTune.tcsOff and not stock then
@@ -584,6 +604,20 @@ function KitCar.pick(id: string?, quiet: boolean?)
 		DriftStyle.say(`KIT CAR: {string.upper(mode.name)} ({mode.blurb})`)
 	else
 		DriftStyle.say("KIT CAR: OFF")
+	end
+end
+
+-- The drive menu is open: the server makes this kit car ready out of sight,
+-- so taking it is one step (KitTune.swap). `nil`: the menu shut without it.
+function KitCar.ready(id: string?)
+	local r = remote
+	if not r or current ~= nil then
+		return
+	end
+	if id == nil then
+		r:FireServer("", nil, true)
+	elseif table.find(orderHere(), id) then
+		r:FireServer(id, nil, true)
 	end
 end
 

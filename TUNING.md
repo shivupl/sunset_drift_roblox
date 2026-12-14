@@ -3174,3 +3174,43 @@ the names follow how the two were built, not a comparison run.
 Checked in the emulator by taps: the row reads 1.6 SWING, MY CAR; the built
 car's tyres read 0.32 and its tune 69; TUNE opens on REAR GRIP 0.32, FRONT
 WEIGHT 69%, ARROW BITE +2. Not driven, no replay run on it.
+
+### Taking the kit car without the change being seen (2026-12-14)
+
+The owner: "when i select that mode can you do anything to make the
+transfer of cars more seemless/quick so the user doesnt notice its a
+different car kind of". Before, the kit car was built 9 m ahead of yours
+while you stood beside your car, and coming back put you in your own car
+where you had left it.
+
+**What happens now** (server `KitCar` `prepare` and `switch`, numbers in
+`KitTune.swap`):
+
+- **Built out of sight, early.** As the drive menu opens the client asks
+  for the kit car (client `KitCar.ready`); it is built and held `underM`
+  (12 m) under the road beneath your car, and dressed there. You stay in
+  your own car. BACK without taking it destroys it.
+- **One step.** On DRIVE your own car goes under the road (held there; the
+  re-park depth is 30 m) and the kit car is put where it stood, at its
+  speed (`keepSpeed`). Coming back is the same the other way: your own car
+  comes up where the kit car stands.
+- **Speed is set by the driver's client.** The client has the car from the
+  moment you sit and starts it from standing; the server leaves the speed
+  on the car (`EnterSpeed`) and the client sets it until it shows
+  (`keepForS`, `keepTook`). Slower than `keepOverMs` it starts at rest.
+
+Measured in Play (emulator, harness and the menu by taps):
+
+| | Before | After |
+|---|---|---|
+| DRIVE on Hajwala to seated, at rest | 2.82 s (built on the press) | 0.22 to 0.35 s |
+| Where the kit car is | 9 m ahead | where yours stood (driver 0.27 studs off) |
+| Back to your own car, at rest | where you left it | where the kit car stands, 0.16 to 0.35 s |
+| Rolling at 70 km/h into the kit car | starts at rest | 46 km/h after 0.3 s |
+| Rolling at 42 km/h back to your own | parked car | 41 km/h after 0.6 s |
+
+- **Still seen:** the driver is out of a seat for about 0.08 s, and at
+  speed jumps 6 to 10 studs to catch the car; the camera and the dash
+  change to the kit's. Not judged by eye.
+- **Knobs:** `underM` (lower hides it more surely, must stay above 30);
+  `keepSpeed` false starts every swap at rest.
