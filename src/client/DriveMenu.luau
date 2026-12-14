@@ -2085,7 +2085,77 @@ local function split(root: Frame)
 	tb.root.Position = UDim2.new(0, P.pad, 1, -P.pad - Theme.raisedLift)
 end
 
-local LAYOUTS: { [string]: (Frame) -> () } = { tabs = tabs, thirds = thirds, slider = slider, moves = moves, stage = stage, split = split, posters = posters, gate = gate, tiles = tiles, list = rows, steps = steps, detail = detail }
+-- Concept N: three short rows hanging under the top row's DRIVE button, the
+-- picked one the light block, each with its level's bars. Nothing behind it
+-- is dimmed or put away; a tap on a row takes the drive and shuts the menu,
+-- a tap anywhere else shuts it.
+local function drop(root: Frame)
+	local L = D.drop
+	-- (Clear: it only catches the tap outside.)
+	dim(root, 1)
+	local offer = offered()
+	local now = currentChoice()
+	local lift = Theme.raisedLift
+	local inner = L.width - 2 * L.pad
+	local tall = 2 * L.pad + #offer * (L.row + lift) + (#offer - 1) * L.gap
+	-- Under the DRIVE button where the top row has it; under the row's
+	-- middle of the screen where it does not.
+	local x, y = room.X / 2, L.under
+	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	local bar = playerGui and playerGui:FindFirstChild("HajwalaTopBar")
+	local button = bar and bar:FindFirstChild("DRIVE", true)
+	local sc = root:FindFirstChildOfClass("UIScale")
+	local k = if sc then sc.Scale else 1
+	if button and button:IsA("GuiObject") and button.AbsoluteSize.X > 0 then
+		local at = (button.AbsolutePosition - root.AbsolutePosition) / k
+		x = at.X + button.AbsoluteSize.X / k / 2
+		y = at.Y + button.AbsoluteSize.Y / k + L.under
+	end
+	x = math.clamp(x, L.edge + L.width / 2, room.X - L.edge - L.width / 2)
+	local panel = Panel.new(root, "Panel")
+	panel.Active = true
+	panel.AnchorPoint = Vector2.new(0.5, 0)
+	panel.Position = UDim2.fromOffset(math.floor(x), math.floor(y))
+	panel.Size = UDim2.fromOffset(L.width, tall)
+	local rowY = L.pad
+	for _, c in offer do
+		local on = c.id == now.id
+		local b = Instance.new("TextButton")
+		b.Name = c.id
+		b.AutoButtonColor = false
+		b.BackgroundTransparency = 1
+		b.Text = ""
+		b.Position = UDim2.fromOffset(L.pad, rowY)
+		b.Size = UDim2.fromOffset(inner, L.row)
+		b.Parent = panel
+		local ink = Theme.color.gold
+		if on then
+			local r = Theme.raised.light
+			Make.raiseBox(b, r.top, r.lip, Theme.radius.sm)
+			ink = r.ink
+		end
+		local name = Make.text(b, "Name", c.name, Theme.type.title, ink)
+		name.TextSize = L.name
+		name.Position = UDim2.fromOffset(Theme.space.md, 0)
+		name.Size = UDim2.new(1, -2 * Theme.space.md, 1, 0)
+		name.TextTruncate = Enum.TextTruncate.None
+		local lv = bars(b, c.level, ink, ink, 1)
+		lv.AnchorPoint = Vector2.new(1, 0.5)
+		lv.Position = UDim2.new(1, -Theme.space.md, 0.5, 0)
+		b.Activated:Connect(function()
+			if not on then
+				pick(c)
+			end
+			DriveMenu.close()
+		end)
+		rowY += L.row + lift + L.gap
+	end
+	if fresh then
+		Motion.arrive(panel, Vector2.new(0, -Theme.space.sm))
+	end
+end
+
+local LAYOUTS: { [string]: (Frame) -> () } = { drop = drop, tabs = tabs, thirds = thirds, slider = slider, moves = moves, stage = stage, split = split, posters = posters, gate = gate, tiles = tiles, list = rows, steps = steps, detail = detail }
 
 -- A page has the screen to itself: the driving HUD, the top row and the
 -- controls are put away while one is up, and the road is blurred.

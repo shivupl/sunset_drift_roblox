@@ -4001,6 +4001,26 @@ Checked on the emulated phone by taps, no captures: two choice rows and the
 four switches on DISPLAY; BACK from the sheet brought the three panels back
 with the menu still open, a second BACK closed it; 0 errors.
 
+### The HUD's small drive menu (`drop`)
+
+The owner, 2026-12-15, of the top row's DRIVE button: "it should be a smaller
+more simple menu ui than in the settings itself", six generated concepts (N
+to S on the drive menu concepts page), then "for the hud drive menu go
+implement N for me to try". `drop` is now the first of `DriveChoices.looks`
+(client `DriveMenu` `drop`, numbers in `DriveChoices.drop`): a glass panel of
+three rows hanging under the DRIVE button, each a drive's name in gold with
+its level's bars, the one in use a light raised block. Nothing behind it is
+dimmed, blurred or put away. A tap on a row takes that drive and shuts the
+menu; a tap anywhere else shuts it. No Arabic, no description, no TUNE and no
+LAYOUT button on it: the six pages stay on the attribute `DriveMenuLook`, and
+their own LAYOUT button steps round to `drop` again.
+
+Measured on the emulated phone (750 x 381), one capture: the panel 156 x 134
+px under the button, rows 35 px high and 42 apart; a tap on TAKHMEES set
+`ClipMode` kitTap and shut the menu, a tap on HAJWALA gave the kit car, the
+menu opened again from the kit car with HAJWALA picked, a tap outside shut
+it; 0 errors. Specs 18,847 passed, 16 failed (the known ones).
+
 ### The way out as an ✕ (the store and Settings)
 
 The owner, 2026-12-15: "the back button on store and settings instead of back

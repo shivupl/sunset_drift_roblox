@@ -139,7 +139,15 @@ local DriveChoices = {
 	-- the six they had called quick and unpolished are off the button,
 	-- `parked`; their code stays in client DriveMenu. Move a name back to
 	-- `looks` to offer it again.)
-	looks = { "tabs", "thirds", "slider", "moves", "stage", "split" },
+	-- Then `drop` first (the owner, 2026-12-15, of the HUD's button: "it
+	-- should be a smaller more simple menu ui than in the settings itself",
+	-- six generated concepts N to S, then "for the hud drive menu go
+	-- implement N for me to try"): three short rows hanging under the
+	-- DRIVE button, the driving screen left as it is behind them; a tap on
+	-- a row takes that drive and the menu shuts. It has no LAYOUT button:
+	-- the six pages are reached by the attribute, and their LAYOUT button
+	-- steps back round to it.
+	looks = { "drop", "tabs", "thirds", "slider", "moves", "stage", "split" },
 	parked = { "posters", "gate", "tiles", "list", "steps", "detail" },
 	-- The looks that are a page.
 	pages = { tabs = true, thirds = true, slider = true, moves = true, stage = true, split = true } :: { [string]: boolean },
@@ -166,6 +174,11 @@ local DriveChoices = {
 	},
 	-- The bars: each one's width, the gap, their heights.
 	level = { width = 5, gap = 3, heights = { 7, 11, 15 } },
+	-- The dropdown (concept N), reference pixels: `under` the DRIVE
+	-- button's foot; rows `row` high (a finger's 44 with the gap between
+	-- them), `gap` apart, `pad` in from the panel's edge; the names
+	-- `name` high; `edge`: kept this far inside the screen's sides.
+	drop = { width = 176, row = 40, gap = 4, pad = 6, under = 8, name = 17, edge = 8 },
 	posters = {
 		tall = 150, wide = { 196, 236 }, gap = 8, apart = 22, head = 36,
 		arabic = 42, name = 22, grow = 1.05,
