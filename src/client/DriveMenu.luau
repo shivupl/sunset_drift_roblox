@@ -2150,6 +2150,26 @@ local function drop(root: Frame)
 		end)
 		rowY += L.row + lift + L.gap
 	end
+	-- The way to the other layouts while the owner chooses (2026-12-15:
+	-- "let me switch between that one and the other ones"): a small chip
+	-- under the panel, as the pages' LAYOUT button; it goes with the pick.
+	local chip = Instance.new("TextButton")
+	chip.Name = "Layout"
+	chip.AutoButtonColor = false
+	chip.BackgroundColor3 = Theme.raised.block.top
+	chip.BackgroundTransparency = 0.2
+	chip.BorderSizePixel = 0
+	chip.AnchorPoint = Vector2.new(0.5, 0)
+	chip.Position = UDim2.new(0.5, 0, 1, L.under)
+	chip.Size = UDim2.fromOffset(L.chip.X, L.chip.Y)
+	chip.FontFace = Theme.type.label.font
+	chip.TextSize = 13
+	chip.TextColor3 = Theme.color.text
+	chip.Text = `{D.layout} {table.find(D.looks, lookId())}/{#D.looks}`
+	chip.Parent = panel
+	Make.corner(chip, Theme.radius.sm)
+	Make.solid(chip)
+	chip.Activated:Connect(nextLook)
 	if fresh then
 		Motion.arrive(panel, Vector2.new(0, -Theme.space.sm))
 	end

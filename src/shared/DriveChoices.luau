@@ -144,9 +144,9 @@ local DriveChoices = {
 	-- six generated concepts N to S, then "for the hud drive menu go
 	-- implement N for me to try"): three short rows hanging under the
 	-- DRIVE button, the driving screen left as it is behind them; a tap on
-	-- a row takes that drive and the menu shuts. It has no LAYOUT button:
-	-- the six pages are reached by the attribute, and their LAYOUT button
-	-- steps back round to it.
+	-- a row takes that drive and the menu shuts. A LAYOUT chip under it
+	-- steps to the six pages, whose LAYOUT button steps back round to it
+	-- ("let me switch between that one and the other ones").
 	looks = { "drop", "tabs", "thirds", "slider", "moves", "stage", "split" },
 	parked = { "posters", "gate", "tiles", "list", "steps", "detail" },
 	-- The looks that are a page.
@@ -178,7 +178,8 @@ local DriveChoices = {
 	-- button's foot; rows `row` high (a finger's 44 with the gap between
 	-- them), `gap` apart, `pad` in from the panel's edge; the names
 	-- `name` high; `edge`: kept this far inside the screen's sides.
-	drop = { width = 176, row = 40, gap = 4, pad = 6, under = 8, name = 17, edge = 8 },
+	-- `chip`: the LAYOUT chip under it while the owner chooses.
+	drop = { width = 176, row = 40, gap = 4, pad = 6, under = 8, name = 17, edge = 8, chip = Vector2.new(112, 30) },
 	posters = {
 		tall = 150, wide = { 196, 236 }, gap = 8, apart = 22, head = 36,
 		arabic = 42, name = 22, grow = 1.05,

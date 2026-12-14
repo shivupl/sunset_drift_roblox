@@ -4011,9 +4011,11 @@ implement N for me to try". `drop` is now the first of `DriveChoices.looks`
 three rows hanging under the DRIVE button, each a drive's name in gold with
 its level's bars, the one in use a light raised block. Nothing behind it is
 dimmed, blurred or put away. A tap on a row takes that drive and shuts the
-menu; a tap anywhere else shuts it. No Arabic, no description, no TUNE and no
-LAYOUT button on it: the six pages stay on the attribute `DriveMenuLook`, and
-their own LAYOUT button steps round to `drop` again.
+menu; a tap anywhere else shuts it. No Arabic, no description and no TUNE on
+it. A small LAYOUT chip under the panel steps to the six pages (attribute
+`DriveMenuLook`), whose own LAYOUT button steps round to `drop` again (the
+owner: "let me switch between that one and the other ones"); the chip goes
+once a layout is picked.
 
 Measured on the emulated phone (750 x 381), one capture: the panel 156 x 134
 px under the button, rows 35 px high and 42 apart; a tap on TAKHMEES set
