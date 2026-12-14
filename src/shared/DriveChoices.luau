@@ -378,15 +378,24 @@ local DriveChoices = {
 		-- sand of 178, 126, 92, it was an orange stripe down the
 		-- picture's side).
 		road = {
-			sand = Color3.fromRGB(150, 112, 98), sandFar = Color3.fromRGB(110, 90, 102),
-			tar = 0.42, tarMid = Color3.fromRGB(84, 76, 98), tarEdge = Color3.fromRGB(66, 58, 80),
-			lane = 0.2, rut = 0.07, rutWide = 0.05, worn = Color3.fromRGB(30, 23, 40), wornAlpha = 0.95,
+			-- The owner, 2026-12-15, of the six versions: "general ambience
+			-- and lighting wise anim 2 is the best.... try to combine
+			-- that". So the second version's ground and light again: its
+			-- warm sand, asphalt, lines and the sun reaching 0.7 of the
+			-- way across (the toning down noted above was mine, not
+			-- asked for). Before: sand 150, 112, 98 and 110, 90, 102, tar
+			-- 0.42 of 84, 76, 98 and 66, 58, 80, lane 0.2, wornAlpha 0.95,
+			-- edge 0.385 at 0.25, dash 13 gap 17 at 0.3, line 1.2, sunAlpha
+			-- 0.86, sunReach 0.45.
+			sand = Color3.fromRGB(178, 126, 92), sandFar = Color3.fromRGB(142, 104, 92),
+			tar = 0.44, tarMid = Color3.fromRGB(80, 71, 94), tarEdge = Color3.fromRGB(62, 54, 75),
+			lane = 0.21, rut = 0.07, rutWide = 0.05, worn = Color3.fromRGB(30, 23, 40), wornAlpha = 0.94,
 			paint = Color3.fromRGB(255, 244, 232), yellow = Color3.fromRGB(232, 184, 109),
-			edge = 0.385, edgeAlpha = 0.25, dash = 13, gap = 17, dashAlpha = 0.3, line = 1.2,
+			edge = 0.4, edgeAlpha = 0.3, dash = 12, gap = 16, dashAlpha = 0.35, line = 1.3,
 			-- Road studs on both edge lines, one a dash's stride, going by
 			-- with the road: the edges stood still while the middle ran.
 			stud = 2.2, studAlpha = 0.35,
-			sun = Color3.fromRGB(255, 122, 61), sunAlpha = 0.86, sunReach = 0.45,
+			sun = Color3.fromRGB(255, 122, 61), sunAlpha = 0.8, sunReach = 0.7,
 		},
 		-- A tyre's mark: none where the car slides less than `from`
 		-- (radians between its nose and its way), `least` of its width

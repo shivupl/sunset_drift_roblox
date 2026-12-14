@@ -4106,6 +4106,11 @@ emulated phone: 1,237 instances against 1,733 for version 5. Frame time could
 not tell them apart in Studio on the Mac (both at the 60 a second cap); not
 measured on a phone. One capture.
 
+Then the owner: "general ambience and lighting wise anim 2 is the best....
+try to combine that". Version 6 has version 2's ground and light again
+(`demo.road`: its warmer sand, asphalt and lines, the sun reaching 0.7 of the
+way across at 0.8, against 0.45 at 0.86). One capture.
+
 The older four cannot lean (`anims.leans`), so with one of them the slanted layout is drawn
 straight. Only the drive menu steps them: Settings' DRIVING sheet keeps 6.
 All five built with 0 errors on the emulated phone; one capture (ANIM 1).
