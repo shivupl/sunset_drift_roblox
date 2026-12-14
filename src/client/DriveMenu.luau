@@ -6,15 +6,18 @@
 -- the third swaps in the A-Chassis kit car (KitCar.pick) and is the one
 -- with TUNE (the kit car's sliders).
 --
--- Six layouts for the owner to pick from, stepped by its LAYOUT button (the
+-- Layouts for the owner to pick from, stepped by its LAYOUT button (the
 -- LocalPlayer's attribute DriveMenuLook; DriveChoices.looks has what each
--- is and the owner's words): `posters`, `gate`, `tiles`, `list`, `steps`,
--- `detail`, all built from the UI's own pieces (the slanted card, the glass
--- panel, raised blocks, the orange fade). Its ICON button steps the top
+-- is and the owner's words). First the three built from the generated
+-- concepts they took (`tabs`, `thirds`, `slider`), then three more pages
+-- (`moves`, `stage`, `split`), then `posters`, `gate`, `tiles`, `list`,
+-- `steps`, `detail`, all built from the UI's own pieces (the slanted card,
+-- the glass panel, raised blocks, the orange fade). Its ICON button steps the top
 -- row's DRIVE icon (DriveChoices.icons). In reference pixels scaled as one
 -- piece (Theme.fit).
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local DriveChoices = require(Shared:WaitForChild("DriveChoices"))
@@ -863,7 +866,7 @@ type Rect = { x: number, y: number, w: number, h: number }
 -- The page's frame: the road dimmed, one panel between BACK's corner and
 -- the same room on the right, the title where the top row was, BACK at the
 -- panel's foot, the two buttons the owner chooses with in the other corner.
-local function page(root: Frame): (Frame, Rect)
+local function page(root: Frame, bare: boolean?): (Frame, Rect)
 	local P = D.page
 	local touch = Kit.isTouch()
 	dim(root, P.dim)
@@ -882,9 +885,17 @@ local function page(root: Frame): (Frame, Rect)
 	-- The cash, in its corner as on every page (the HUD's own is away).
 	local cash = Chrome.cash(root, touch, false, room.X, rowMiddle or (P.top + 18))
 	cash.set(tonumber(Players.LocalPlayer:GetAttribute("Cash")) or 0, true)
-	local panel = Panel.new(root, "Page")
-	panel.Position = UDim2.fromOffset(rect.x, rect.y)
+	-- (`bare`: no panel, only its place: the layout fills the page itself.)
+	local panel = if bare then Make.frame(root, "Page") else Panel.new(root, "Page")
+	panel.AnchorPoint = Vector2.new(0.5, 0.5)
+	panel.Position = UDim2.fromOffset(rect.x + rect.w / 2, rect.y + rect.h / 2)
 	panel.Size = UDim2.fromOffset(rect.w, rect.h)
+	if fresh and not Motion.calm() then
+		-- It opens from a little small, about its middle.
+		local sc = Make.scale(panel)
+		sc.Scale = P.openFrom
+		Motion.play(sc, Theme.motion.panel, { Scale = 1 })
+	end
 	Chrome.back(root, "drive.title", touch, false, room, rect.y + rect.h, DriveMenu.close)
 	-- The owner's two choosers, small, in the corner BACK leaves free.
 	local wide = x - 2 * Theme.space.sm
@@ -1002,7 +1013,7 @@ local function picture(parent: Instance, c: DriveChoices.Choice, size: Vector2, 
 end
 
 -- The dark that words stand on at a picture's foot.
-local function shade(canvas: CanvasGroup, tall: number)
+local function shade(canvas: CanvasGroup, tall: number, deep: boolean?)
 	local f = Make.frame(canvas, "Shade", Theme.color.ground, 0)
 	f.AnchorPoint = Vector2.new(0, 1)
 	f.Position = UDim2.fromScale(0, 1)
@@ -1010,7 +1021,11 @@ local function shade(canvas: CanvasGroup, tall: number)
 	f.ZIndex = 4
 	local g = Instance.new("UIGradient")
 	g.Rotation = 90
-	g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.55, 0.25), NumberSequenceKeypoint.new(1, 0.05) })
+	-- (`deep`: all but solid under the words, where a road's edge line
+	-- would run through them.)
+	g.Transparency = if deep
+		then NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.42, 0.4), NumberSequenceKeypoint.new(0.6, 0.05), NumberSequenceKeypoint.new(1, 0.02) })
+		else NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.55, 0.25), NumberSequenceKeypoint.new(1, 0.05) })
 	g.Parent = f
 end
 
@@ -1261,6 +1276,667 @@ local function moves(root: Frame)
 	end }
 end
 
+-- The page's own buttons for the drive looked at: DRIVE takes it and shuts
+-- the page (IN USE, and off, on the one the car has already), and TUNE for
+-- the drive you tune. `show` sets both for a drive and says whether TUNE
+-- is up.
+type Acts = { go: Button.Button, tuned: Button.Button?, show: (looked: DriveChoices.Choice) -> boolean }
+
+local function acts(parent: Instance, list: { DriveChoices.Choice }, goSize: Vector2, tuneSize: Vector2, looked: () -> DriveChoices.Choice): Acts
+	local go = Button.new(parent, { text = D.go, kind = "primary", sound = "switch", raised = true, fade = true, round = true, width = goSize.X, height = goSize.Y, style = Theme.type.button, onActivated = function()
+		local want = looked()
+		if want ~= currentChoice() then
+			pick(want)
+		end
+		DriveMenu.close()
+	end })
+	go.root.Name = "Go"
+	local tuned: Button.Button? = nil
+	for _, c in list do
+		if c.kit then
+			tuned = pageTune(parent, c, tuneSize, "light")
+			break
+		end
+	end
+	return {
+		go = go,
+		tuned = tuned,
+		show = function(c: DriveChoices.Choice): boolean
+			local same = c == currentChoice()
+			go.setText(if same then D.inUse else D.go)
+			go.setKind(if same then "quiet" else "primary")
+			go.setEnabled(not same)
+			local tune = tuned ~= nil and c.kit ~= nil
+			if tuned then
+				tuned.root.Visible = tune
+			end
+			return tune
+		end,
+	}
+end
+
+-- A line of words changing to another: the new one comes up into place.
+local function say(label: TextLabel, text: string, home: UDim2, atOnce: boolean)
+	if label.Text == text then
+		return
+	end
+	label.Text = text
+	if not atOnce then
+		label.TextTransparency = 1
+		label.Position = home + UDim2.fromOffset(0, 6)
+		Motion.play(label, Theme.motion.panel, { TextTransparency = 0, Position = home })
+	end
+end
+
+-- One wide picture at a time, each drive's own: the one shown plays, and
+-- gives way to the next by passing it (the next comes from the side it
+-- stands on in the list). `dress` is given each picture as it is made.
+local function pictures(parent: Instance, list: { DriveChoices.Choice }, size: Vector2, props: DriveDemo.Props, dress: (canvas: CanvasGroup) -> ()): (Frame, (i: number, atOnce: boolean) -> ())
+	local hold = Make.frame(parent, "Pictures")
+	hold.Size = UDim2.fromOffset(size.X, size.Y)
+	hold.ClipsDescendants = true
+	local shows: { { canvas: CanvasGroup, handle: DriveDemo.Handle } } = {}
+	for i, c in list do
+		local canvas, handle = DriveDemo.new(hold, c.id, size, c.move, props)
+		canvas.Visible = false
+		dress(canvas)
+		shows[i] = { canvas = canvas, handle = handle }
+	end
+	local shown = 0
+	return hold, function(i: number, atOnce: boolean)
+		if i == shown then
+			return
+		end
+		local from = shown
+		shown = i
+		local new = shows[i]
+		new.canvas.Visible = true
+		new.handle.setPlay(true)
+		if atOnce or from == 0 or Motion.calm() then
+			new.canvas.Position = UDim2.new()
+			new.canvas.GroupTransparency = 0
+			for j, other in shows do
+				if j ~= i then
+					other.canvas.Visible = false
+					other.handle.setPlay(false)
+				end
+			end
+			return
+		end
+		local dir = if i > from then 1 else -1
+		local swap = D.page.swap
+		new.canvas.ZIndex = 2
+		new.canvas.Position = UDim2.fromOffset(dir * swap, 0)
+		new.canvas.GroupTransparency = 1
+		Motion.play(new.canvas, Theme.motion.panel, { Position = UDim2.new(), GroupTransparency = 0 })
+		for j, other in shows do
+			if j ~= i and other.canvas.Visible then
+				other.canvas.ZIndex = 1
+				Motion.play(other.canvas, Theme.motion.panel, { Position = UDim2.fromOffset(-dir * swap, 0), GroupTransparency = 1 })
+				task.delay(Theme.motion.panel.seconds, function()
+					if shown ~= j and other.canvas.Parent then
+						other.canvas.Visible = false
+						other.handle.setPlay(false)
+					end
+				end)
+			end
+		end
+	end
+end
+
+-- A hairline round a picture.
+local function rimOn(parent: Instance, like: GuiObject): Frame
+	local rim = Make.frame(parent, "Rim")
+	rim.Position = like.Position
+	rim.Size = like.Size
+	rim.ZIndex = 2
+	Make.corner(rim, Theme.radius.md)
+	Make.stroke(rim, Theme.color.line, Theme.stroke.hair)
+	return rim
+end
+
+-- A tab's words: its name, and under it its bars and tier; `on`: as they
+-- read on the light block.
+local function tabWords(parent: Instance, c: DriveChoices.Choice, on: boolean): Frame
+	local T = D.tabs
+	local ink = if on then Theme.color.ink else Theme.color.text
+	local n = Make.text(parent, "Name", c.name, Theme.type.title, ink)
+	n.TextSize = T.name
+	n.TextXAlignment = Enum.TextXAlignment.Center
+	n.TextTruncate = Enum.TextTruncate.None
+	n.AnchorPoint = Vector2.new(0.5, 0.5)
+	n.Position = UDim2.new(0.5, 0, 0.5, -9)
+	n.Size = UDim2.new(1, 0, 0, T.name + 4)
+	local t = tierOn(parent, c, on)
+	t.AnchorPoint = Vector2.new(0.5, 0.5)
+	t.Position = UDim2.new(0.5, 0, 0.5, 13)
+	-- The drive the car has: a small tick in the tab's corner.
+	local n2 = 16
+	local disc = Make.frame(parent, "Tick", if on then Theme.color.ink else Theme.color.text, 0)
+	disc.AnchorPoint = Vector2.new(1, 0)
+	disc.Position = UDim2.new(1, -Theme.space.sm, 0, Theme.space.sm)
+	disc.Size = UDim2.fromOffset(n2, n2)
+	Make.corner(disc, n2 / 2)
+	local mark = Make.text(disc, "Mark", "✓", Theme.type.label, if on then Theme.color.text else Theme.color.ink)
+	mark.TextSize = 11
+	mark.Size = UDim2.fromScale(1, 1)
+	mark.TextXAlignment = Enum.TextXAlignment.Center
+	return disc
+end
+
+-- Concept K. Three tabs along the panel's head, the light block sliding
+-- to the one looked at (its words dark where the block is over them);
+-- under them one wide picture of that drive's move, the car driving it
+-- across; on the picture's foot its Arabic name, its line, and the page's
+-- buttons. A tap looks, DRIVE takes it (as `moves`).
+local function tabs(root: Frame)
+	local P, T = D.page, D.tabs
+	local panel, rect = page(root)
+	local list = offered()
+	local innerW, innerH = rect.w - 2 * P.pad, rect.h - 2 * P.pad
+	local tabW = (innerW - (#list - 1) * T.gap) / #list
+	local looked = currentChoice()
+	local update: (atOnce: boolean) -> ()
+	local function tabAt(i: number): number
+		return (i - 1) * (tabW + T.gap)
+	end
+	local row = Make.frame(panel, "Tabs")
+	row.Position = UDim2.fromOffset(P.pad, P.pad)
+	row.Size = UDim2.fromOffset(innerW, T.tall)
+	local ticks: { { c: DriveChoices.Choice, disc: Frame } } = {}
+	for i, c in list do
+		local b = Instance.new("TextButton")
+		b.Name = c.id
+		b.AutoButtonColor = false
+		b.BackgroundTransparency = 1
+		b.Text = ""
+		b.Position = UDim2.fromOffset(tabAt(i), 0)
+		b.Size = UDim2.fromOffset(tabW, T.tall)
+		b.Parent = row
+		raisedFace(b, c, false, Theme.radius.md)
+		table.insert(ticks, { c = c, disc = tabWords(b, c, false) })
+		b.Activated:Connect(function()
+			if looked ~= c then
+				Sound.play("tab")
+			end
+			looked = c
+			update(false)
+		end)
+	end
+	-- The light block: it slides; the dark words in it stand still (they
+	-- are held where the tabs are, and it cuts them to itself).
+	local thumb = Make.frame(row, "Thumb")
+	thumb.Size = UDim2.fromOffset(tabW, T.tall)
+	thumb.ZIndex = 2
+	raisedFace(thumb, list[1], true, Theme.radius.md)
+	local clip = Make.frame(thumb, "Clip")
+	clip.Size = UDim2.fromScale(1, 1)
+	clip.ClipsDescendants = true
+	local still = Make.frame(clip, "Still")
+	still.Size = UDim2.fromOffset(innerW, T.tall)
+	for i, c in list do
+		local w = Make.frame(still, c.id)
+		w.Position = UDim2.fromOffset(tabAt(i), 0)
+		w.Size = UDim2.fromOffset(tabW, T.tall)
+		table.insert(ticks, { c = c, disc = tabWords(w, c, true) })
+	end
+
+	local top = T.tall + Theme.raisedLift + P.gap
+	local size = Vector2.new(innerW, innerH - top)
+	local hold, show = pictures(panel, list, size, { radius = Theme.radius.md, zoom = T.zoom, mid = T.mid }, function(canvas)
+		shade(canvas, T.shade, true)
+	end)
+	hold.Position = UDim2.fromOffset(P.pad, P.pad + top)
+	rimOn(panel, hold)
+	local over = Make.frame(panel, "Over")
+	over.Position = hold.Position
+	over.Size = hold.Size
+	over.ZIndex = 3
+	local tall = D.press
+	local acted = acts(over, list, Vector2.new(P.act[2], tall), Vector2.new(P.act[1], tall), function()
+		return looked
+	end)
+	local footY = -Theme.space.md - Theme.raisedLift
+	acted.go.root.AnchorPoint = Vector2.new(1, 1)
+	acted.go.root.Position = UDim2.new(1, -Theme.space.md, 1, footY)
+	if acted.tuned then
+		acted.tuned.root.AnchorPoint = Vector2.new(1, 1)
+		acted.tuned.root.Position = UDim2.new(1, -Theme.space.md - P.act[2] - P.actGap, 1, footY)
+	end
+	local said = Make.text(over, "About", "", Theme.type.body, Theme.color.text)
+	said.AnchorPoint = Vector2.new(0, 1)
+	said.TextSize = P.about
+	said.TextWrapped = true
+	said.TextTruncate = Enum.TextTruncate.None
+	said.TextYAlignment = Enum.TextYAlignment.Bottom
+	said.LineHeight = 1.1
+	local saidAt = UDim2.new(0, Theme.space.lg, 1, -Theme.space.md)
+	said.Position = saidAt
+	local arabic = Make.text(over, "Arabic", "", Theme.type.arabic, Theme.color.gold)
+	arabic.AnchorPoint = Vector2.new(0, 1)
+	arabic.TextSize = P.arabic + 2
+	arabic.TextTruncate = Enum.TextTruncate.None
+	arabic.Size = UDim2.fromOffset(200, P.arabic + 8)
+	local arabicAt = UDim2.new(0, Theme.space.lg, 1, -Theme.space.md - 2 * P.about * 1.1 - 6)
+	arabic.Position = arabicAt
+
+	update = function(atOnce: boolean)
+		local now = currentChoice()
+		if not table.find(list, looked) then
+			looked = now
+		end
+		local i = table.find(list, looked) or 1
+		local goal, back = UDim2.fromOffset(tabAt(i), 0), UDim2.fromOffset(-tabAt(i), 0)
+		if atOnce then
+			thumb.Position = goal
+			still.Position = back
+		else
+			Motion.play(thumb, Theme.motion.panel, { Position = goal })
+			Motion.play(still, Theme.motion.panel, { Position = back })
+		end
+		for _, t in ticks do
+			t.disc.Visible = t.c == now
+		end
+		show(i, atOnce)
+		local tune = acted.show(looked)
+		said.Size = UDim2.fromOffset(innerW - Theme.space.lg - 2 * Theme.space.md - P.act[2] - (if tune then P.act[1] + P.actGap else 0), 2 * P.about * 1.1 + 4)
+		say(said, looked.about, saidAt, atOnce)
+		say(arabic, looked.arabic, arabicAt, atOnce)
+	end
+	update(true)
+	live = { look = lookId(), icon = iconAt(), update = function()
+		update(false)
+	end }
+end
+
+-- Concept F. One wide picture of the drive looked at, its name large on
+-- the picture's right over its line; under it one slider with a stop for
+-- each drive, its tier over the stop and its name under: the knob is
+-- dragged, or a stop tapped, and the track is gold up to it. The page's
+-- buttons stand at the slider's end.
+local function slider(root: Frame)
+	local P, S = D.page, D.slider
+	local panel, rect = page(root)
+	local list = offered()
+	local innerW, innerH = rect.w - 2 * P.pad, rect.h - 2 * P.pad
+	local looked = currentChoice()
+	local update: (atOnce: boolean) -> ()
+	local size = Vector2.new(innerW, innerH - P.gap - S.zone)
+	local hold, show = pictures(panel, list, size, { radius = Theme.radius.md, zoom = S.zoom, mid = S.mid, along = S.along }, function(canvas)
+		-- The dark its name stands on, at the picture's right.
+		local f = Make.frame(canvas, "Shade", Theme.color.ground, 0)
+		f.Size = UDim2.fromScale(1, 1)
+		f.ZIndex = 4
+		local g = Instance.new("UIGradient")
+		g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.42, 1), NumberSequenceKeypoint.new(0.62, 0.18), NumberSequenceKeypoint.new(1, 0.04) })
+		g.Parent = f
+	end)
+	hold.Position = UDim2.fromOffset(P.pad, P.pad)
+	rimOn(panel, hold)
+	local over = Make.frame(panel, "Over")
+	over.Position = hold.Position
+	over.Size = hold.Size
+	over.ZIndex = 3
+	local function right(name: string, style: Theme.TextStyle, color: Color3, textSize: number, y: number, tall: number): (TextLabel, UDim2)
+		local t = Make.text(over, name, "", style, color)
+		t.TextSize = textSize
+		t.TextXAlignment = Enum.TextXAlignment.Right
+		t.TextTruncate = Enum.TextTruncate.None
+		t.AnchorPoint = Vector2.new(1, 0)
+		t.Size = UDim2.fromOffset(S.aboutWide, tall)
+		local home = UDim2.new(1, -Theme.space.lg, 0, y)
+		t.Position = home
+		return t, home
+	end
+	local name, nameAt = right("Name", Theme.type.hero, Theme.color.text, S.name, Theme.space.md, S.name + 6)
+	local arabic, arabicAt = right("Arabic", Theme.type.arabic, Theme.color.gold, S.arabic, Theme.space.md + S.name + 4, S.arabic + 8)
+	local said, saidAt = right("About", Theme.type.body, Theme.color.text, P.about, Theme.space.md + S.name + S.arabic + 18, 3 * P.about * 1.1 + 4)
+	said.TextWrapped = true
+	said.TextYAlignment = Enum.TextYAlignment.Top
+	said.LineHeight = 1.1
+
+	local zone = Make.frame(panel, "Slider")
+	zone.Position = UDim2.fromOffset(P.pad, P.pad + size.Y + P.gap)
+	zone.Size = UDim2.fromOffset(innerW, S.zone)
+	local tall = D.press
+	local acted = acts(zone, list, Vector2.new(P.act[2], tall), Vector2.new(P.act[2], tall), function()
+		return looked
+	end)
+	acted.go.root.AnchorPoint = Vector2.new(1, 1)
+	acted.go.root.Position = UDim2.new(1, 0, 1, -Theme.raisedLift)
+	if acted.tuned then
+		acted.tuned.root.AnchorPoint = Vector2.new(1, 0)
+		acted.tuned.root.Position = UDim2.new(1, 0, 0, 0)
+	end
+	local trackW = innerW - P.act[2] - Theme.space.xl
+	local x1, xn = S.inset, trackW - S.inset
+	local function stopAt(i: number): number
+		return x1 + (i - 1) / math.max(#list - 1, 1) * (xn - x1)
+	end
+	local midY = S.zone / 2
+	local over2 = 6
+	local track = Make.frame(zone, "Track", Theme.color.ground, 0.35)
+	track.Position = UDim2.fromOffset(x1 - over2, midY - S.track / 2)
+	track.Size = UDim2.fromOffset(xn - x1 + 2 * over2, S.track)
+	Make.corner(track, 999)
+	Make.stroke(track, Theme.color.line, Theme.stroke.hair)
+	local fill = Make.frame(zone, "Fill", Theme.color.gold, 0)
+	fill.Position = track.Position
+	fill.Size = UDim2.fromOffset(over2, S.track)
+	Make.corner(fill, 999)
+	local stops: { { c: DriveChoices.Choice, name: TextLabel, word: TextLabel, scale: UIScale } } = {}
+	for i, c in list do
+		local dot = Make.frame(zone, "Stop", Theme.color.text, 0.4)
+		dot.AnchorPoint = Vector2.new(0.5, 0.5)
+		dot.Position = UDim2.fromOffset(stopAt(i), midY)
+		dot.Size = UDim2.fromOffset(4, 4)
+		Make.corner(dot, 999)
+		local t = tier(zone, c, Theme.color.gold, Theme.color.text, 0.75, Theme.color.textDim)
+		t.AnchorPoint = Vector2.new(0.5, 1)
+		t.Position = UDim2.fromOffset(stopAt(i), midY - S.knob / 2 - 8)
+		local n = Make.text(zone, c.id, c.name, Theme.type.title, Theme.color.textDim)
+		n.TextSize = S.stop
+		n.TextXAlignment = Enum.TextXAlignment.Center
+		n.TextTruncate = Enum.TextTruncate.None
+		n.AnchorPoint = Vector2.new(0.5, 0.5)
+		n.Position = UDim2.fromOffset(stopAt(i), midY + S.knob / 2 + 8 + S.stop / 2)
+		n.Size = UDim2.fromOffset(2 * S.inset + 20, S.stop + 4)
+		table.insert(stops, { c = c, name = n, word = t:FindFirstChild("Word") :: TextLabel, scale = Make.scale(n) })
+	end
+	local knob = Make.frame(zone, "Knob")
+	knob.AnchorPoint = Vector2.new(0.5, 0.5)
+	knob.Size = UDim2.fromOffset(S.knob, S.knob)
+	knob.ZIndex = 3
+	raisedFace(knob, list[1], true, 999)
+	local knobScale = Make.scale(knob)
+	local function place(x: number, move: Theme.Move?)
+		local kp = UDim2.fromOffset(x, midY - Theme.raisedLift / 2)
+		local fs = UDim2.fromOffset(x - x1 + over2, S.track)
+		if move then
+			Motion.play(knob, move, { Position = kp })
+			Motion.play(fill, move, { Size = fs })
+		else
+			knob.Position = kp
+			fill.Size = fs
+		end
+	end
+	-- The whole slider takes a finger: the knob goes after it, the drive
+	-- nearest is looked at, and let go it settles on that drive's stop.
+	local hit = Instance.new("TextButton")
+	hit.Name = "Hit"
+	hit.AutoButtonColor = false
+	hit.BackgroundTransparency = 1
+	hit.Text = ""
+	hit.Size = UDim2.fromOffset(trackW, S.zone)
+	hit.ZIndex = 4
+	hit.Parent = zone
+	local held: InputObject? = nil
+	local function follow(io: InputObject)
+		local x = math.clamp((io.Position.X - hit.AbsolutePosition.X) / math.max(hit.AbsoluteSize.X, 1) * trackW, x1, xn)
+		place(x, Theme.motion.pressDown)
+		local c = list[math.floor((x - x1) / (xn - x1) * (#list - 1) + 0.5) + 1]
+		if c ~= looked then
+			looked = c
+			Sound.play("tab")
+			update(false)
+		end
+	end
+	hit.InputBegan:Connect(function(io: InputObject)
+		if io.UserInputType == Enum.UserInputType.Touch or io.UserInputType == Enum.UserInputType.MouseButton1 then
+			held = io
+			Motion.play(knobScale, Theme.motion.pressDown, { Scale = S.held })
+			follow(io)
+		end
+	end)
+	local changed = UserInputService.InputChanged:Connect(function(io: InputObject)
+		local h = held
+		if h and (io == h or (h.UserInputType == Enum.UserInputType.MouseButton1 and io.UserInputType == Enum.UserInputType.MouseMovement)) then
+			follow(io)
+		end
+	end)
+	local ended = UserInputService.InputEnded:Connect(function(io: InputObject)
+		local h = held
+		if h and (io == h or io.UserInputType == h.UserInputType) then
+			held = nil
+			Motion.play(knobScale, Theme.motion.pressUp, { Scale = 1 })
+			place(stopAt(table.find(list, looked) or 1), Theme.motion.pop)
+		end
+	end)
+	zone.Destroying:Connect(function()
+		changed:Disconnect()
+		ended:Disconnect()
+	end)
+
+	update = function(atOnce: boolean)
+		local now = currentChoice()
+		if not table.find(list, looked) then
+			looked = now
+		end
+		local i = table.find(list, looked) or 1
+		if not held then
+			place(stopAt(i), if atOnce then nil else Theme.motion.pop)
+		end
+		for _, st in stops do
+			local on = st.c == looked
+			local goal = { TextColor3 = if on then Theme.color.text else Theme.color.textDim }
+			if atOnce then
+				st.name.TextColor3 = goal.TextColor3
+				st.scale.Scale = if on then S.held else 1
+			else
+				Motion.play(st.name, Theme.motion.fade, goal)
+				Motion.play(st.scale, Theme.motion.pick, { Scale = if on then S.held else 1 })
+			end
+			st.word.TextColor3 = if on then Theme.color.gold else Theme.color.textDim
+		end
+		show(i, atOnce)
+		acted.show(looked)
+		say(name, looked.name, nameAt, atOnce)
+		say(arabic, looked.arabic, arabicAt, atOnce)
+		say(said, looked.about, saidAt, atOnce)
+	end
+	update(true)
+	live = { look = lookId(), icon = iconAt(), update = function()
+		update(false)
+	end }
+end
+
+-- Concept J. No panel: three tall pictures side by side, leaning as the
+-- UI's slanted blocks lean, a car driving each drive's move up it; each
+-- drive's tier, name and line on its picture's foot. The one looked at is
+-- bright, the outline glides to it, its words step up and DRIVE comes up
+-- under them (IN USE on the one the car has, which is ticked); the drive
+-- you tune has TUNE at its head. A tap looks, DRIVE takes it (as `moves`).
+local function thirds(root: Frame)
+	local P, T = D.page, D.thirds
+	local stage, rect = page(root, true)
+	local list = offered()
+	local H = rect.h
+	local lean = math.rad(T.lean)
+	local tan = math.tan(lean)
+	local off = H * tan
+	local W = (rect.w - off - (#list - 1) * T.gap) / #list
+	local function middle(i: number): number
+		return off / 2 + W / 2 + (i - 1) * (W + T.gap)
+	end
+	-- A column's left side at `y` down the page.
+	local function left(i: number, y: number): number
+		return middle(i) - W / 2 + (H / 2 - y) * tan
+	end
+	local looked = currentChoice()
+	local update: (atOnce: boolean) -> ()
+	-- The pictures lean in one group that cuts their heads and feet level.
+	local cut = Instance.new("CanvasGroup")
+	cut.Name = "Thirds"
+	cut.BackgroundTransparency = 1
+	cut.BorderSizePixel = 0
+	cut.Size = UDim2.fromScale(1, 1)
+	cut.Parent = stage
+	local over = Make.frame(stage, "Over")
+	over.Size = UDim2.fromScale(1, 1)
+	over.ZIndex = 2
+	local rise = D.press + Theme.raisedLift + Theme.space.sm
+	type Third = { c: DriveChoices.Choice, canvas: CanvasGroup, stack: Frame, rest: UDim2, go: Button.Button, goAt: UDim2, tick: Frame, tune: Button.Button?, tag: Frame? }
+	local cols: { Third } = {}
+	for i, c in list do
+		local canvas, handle = DriveDemo.new(cut, c.id, Vector2.new(W, H), c.move, { up = true, play = true, lean = T.lean, along = T.along })
+		canvas.Position = UDim2.fromOffset(middle(i), H / 2)
+		local dark = Make.frame(handle.scene, "Shade", Theme.color.ground, 0)
+		dark.AnchorPoint = Vector2.new(0.5, 1)
+		dark.Position = UDim2.fromScale(0.5, 1)
+		dark.Size = UDim2.new(1.8, 0, 0, T.shade)
+		dark.ZIndex = 4
+		local fall = Instance.new("UIGradient")
+		fall.Rotation = 90
+		fall.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.3), NumberSequenceKeypoint.new(1, 0.05) })
+		fall.Parent = dark
+		-- What takes the tap leans as the picture does.
+		local b = Instance.new("TextButton")
+		b.Name = c.id
+		b.AutoButtonColor = false
+		b.BackgroundTransparency = 1
+		b.Text = ""
+		b.AnchorPoint = Vector2.new(0.5, 0.5)
+		b.Position = UDim2.fromOffset(middle(i), H / 2)
+		b.Size = UDim2.fromOffset(W * math.cos(lean), H - W * math.sin(lean) - 2)
+		b.Rotation = T.lean
+		b.Parent = over
+		b.Activated:Connect(function()
+			if looked ~= c then
+				Sound.play("tab")
+			end
+			looked = c
+			update(false)
+		end)
+		-- Its words, on its foot: they are cut at the picture's foot, so
+		-- its button comes up from under it.
+		local words = Make.frame(over, "Words")
+		words.Position = UDim2.fromOffset(middle(i) - W / 2 - off / 2, 0)
+		words.Size = UDim2.fromOffset(W + off, H)
+		words.ClipsDescendants = true
+		-- (In `words` a column's left side at `y` is (H - y) * tan.)
+		local tallest = 124
+		local x = (T.foot + tallest) * tan + T.pad
+		local wide = W + T.foot * tan - T.pad - x
+		local stack = Make.frame(words, "Stack")
+		stack.AnchorPoint = Vector2.new(0, 1)
+		stack.AutomaticSize = Enum.AutomaticSize.Y
+		stack.Size = UDim2.fromOffset(wide, 0)
+		local rest = UDim2.fromOffset(x, H - T.foot)
+		stack.Position = rest
+		Make.list(stack, true, 2)
+		local head = Make.frame(stack, "Head")
+		head.LayoutOrder = 1
+		head.Size = UDim2.new(1, 0, 0, T.arabic + 4)
+		local level = tier(head, c, Theme.color.gold, Theme.color.text, 0.75, Theme.color.gold)
+		level.AnchorPoint = Vector2.new(0, 1)
+		level.Position = UDim2.new(0, 1, 1, -3)
+		local ar = Make.text(head, "Arabic", c.arabic, Theme.type.arabic, Theme.color.gold)
+		ar.TextSize = T.arabic
+		ar.TextXAlignment = Enum.TextXAlignment.Right
+		ar.TextTruncate = Enum.TextTruncate.None
+		ar.AnchorPoint = Vector2.new(1, 0)
+		ar.Position = UDim2.fromScale(1, 0)
+		ar.Size = UDim2.new(0.5, 0, 1, 0)
+		local n = Make.text(stack, "Name", c.name, Theme.type.title, Theme.color.text)
+		n.LayoutOrder = 2
+		n.TextSize = T.name
+		n.TextTruncate = Enum.TextTruncate.None
+		n.Size = UDim2.new(1, 0, 0, T.name + 4)
+		local a = Make.text(stack, "About", c.about, Theme.type.body, Theme.color.text)
+		a.LayoutOrder = 3
+		a.TextSize = T.about
+		a.TextWrapped = true
+		a.TextTruncate = Enum.TextTruncate.None
+		a.TextYAlignment = Enum.TextYAlignment.Top
+		a.LineHeight = 1.1
+		a.AutomaticSize = Enum.AutomaticSize.Y
+		a.Size = UDim2.new(1, 0, 0, 0)
+		local go = Button.new(words, { text = D.go, kind = "primary", sound = "switch", raised = true, fade = true, round = true, width = W - 2 * T.pad - 2, height = D.press, style = Theme.type.button, onActivated = function()
+			if c ~= currentChoice() then
+				pick(c)
+			end
+			DriveMenu.close()
+		end })
+		go.root.Name = "Go"
+		go.root.AnchorPoint = Vector2.new(0, 1)
+		local goAt = UDim2.fromOffset(T.foot * tan + T.pad, H - T.foot - Theme.raisedLift)
+		go.root.Position = goAt
+		-- At its head: the tick on the drive the car has, and on the one
+		-- you tune its tag, TUNE in its place while it is looked at.
+		local tick = ticked(over)
+		tick.AnchorPoint = Vector2.new(1, 0)
+		tick.Position = UDim2.fromOffset(left(i, T.pad + P.tick / 2) + W - T.pad, T.pad)
+		local tuneB: Button.Button? = nil
+		local tag: Frame? = nil
+		if c.kit then
+			local tb = pageTune(over, c, Vector2.new(T.tune, D.press), "light")
+			tb.root.Position = UDim2.fromOffset(left(i, T.pad + D.press / 2) + T.pad, T.pad)
+			tuneB = tb
+			local tg = tunableTag(over)
+			tg.Position = UDim2.fromOffset(left(i, T.pad + P.chip / 2) + T.pad, T.pad)
+			tag = tg
+		end
+		cols[i] = { c = c, canvas = canvas, stack = stack, rest = rest, go = go, goAt = goAt, tick = tick, tune = tuneB, tag = tag }
+	end
+	-- The outline: two leaning sides and a level head and foot, as one
+	-- piece that glides to the drive looked at.
+	local sel = Make.frame(over, "Picked")
+	sel.AnchorPoint = Vector2.new(0.5, 0)
+	sel.Size = UDim2.fromOffset(W + off, H)
+	for _, sx in { 0, W } do
+		local side = Make.frame(sel, "Side", Theme.color.text, 0)
+		side.AnchorPoint = Vector2.new(0.5, 0.5)
+		side.Position = UDim2.fromOffset(off / 2 + sx, H / 2)
+		side.Size = UDim2.fromOffset(T.line, H / math.cos(lean))
+		side.Rotation = T.lean
+	end
+	local headLine = Make.frame(sel, "Head", Theme.color.text, 0)
+	headLine.Position = UDim2.fromOffset(off, 0)
+	headLine.Size = UDim2.fromOffset(W, T.line)
+	local footLine = Make.frame(sel, "Foot", Theme.color.text, 0)
+	footLine.Position = UDim2.fromOffset(0, H - T.line)
+	footLine.Size = UDim2.fromOffset(W, T.line)
+
+	update = function(atOnce: boolean)
+		local now = currentChoice()
+		if not table.find(list, looked) then
+			looked = now
+		end
+		local function to(o: Instance, move: Theme.Move, goal: { [string]: any })
+			if atOnce then
+				for key, value in goal do
+					(o :: any)[key] = value
+				end
+			else
+				Motion.play(o, move, goal)
+			end
+		end
+		for i, col in cols do
+			local on = col.c == looked
+			local driven = col.c == now
+			to(col.canvas, Theme.motion.fade, { GroupColor3 = if on then Color3.new(1, 1, 1) else T.back })
+			-- Its words step up, and its button comes up under them.
+			to(col.stack, Theme.motion.panel, { Position = if on then col.rest + UDim2.fromOffset(rise * tan, -rise) else col.rest })
+			to(col.go.root, Theme.motion.panel, { Position = if on then col.goAt else col.goAt + UDim2.fromOffset(-(rise + T.foot) * tan, rise + T.foot) })
+			col.go.setText(if driven then D.inUse else D.go)
+			col.go.setKind(if driven then "quiet" else "primary")
+			col.go.setEnabled(on and not driven)
+			col.tick.Visible = driven
+			if col.tune and col.tag then
+				col.tune.root.Visible = on
+				col.tag.Visible = not on
+			end
+			if on then
+				to(sel, Theme.motion.panel, { Position = UDim2.fromOffset(middle(i), 0) })
+			end
+		end
+	end
+	update(true)
+	live = { look = lookId(), icon = iconAt(), update = function()
+		update(false)
+	end }
+end
+
 -- The three as raised blocks down the left, the picked one the light
 -- block; on the right its move playing large, its line under it.
 local function stage(root: Frame)
@@ -1398,7 +2074,7 @@ local function split(root: Frame)
 	tb.root.Position = UDim2.new(0, P.pad, 1, -P.pad - Theme.raisedLift)
 end
 
-local LAYOUTS: { [string]: (Frame) -> () } = { moves = moves, stage = stage, split = split, posters = posters, gate = gate, tiles = tiles, list = rows, steps = steps, detail = detail }
+local LAYOUTS: { [string]: (Frame) -> () } = { tabs = tabs, thirds = thirds, slider = slider, moves = moves, stage = stage, split = split, posters = posters, gate = gate, tiles = tiles, list = rows, steps = steps, detail = detail }
 
 -- A page has the screen to itself: the driving HUD, the top row and the
 -- controls are put away while one is up, and the road is blurred.

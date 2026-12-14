@@ -3150,7 +3150,14 @@ for the moves (the owner: "switch taakmees and tanteel"): `Shared
 "The drive menu" has the layouts and what was read. Each drive's picture
 (the road, the car, the marks and smoke, how fast the road runs under the
 car (`speed`), and each move's `period`, swing and nose angle) is
-`DriveChoices.demo`; a page's frame is `DriveChoices.page`.
+`DriveChoices.demo`; a page's frame is `DriveChoices.page`. Since that
+night the picture has a camera (`demo.cam`: more `follow` and the road goes
+across further after the car, more `lag` and later; `ride` is how far the
+car runs ahead while it grips), thrown soft smoke (`demo.smoke`: `alpha`
+down for thicker, `throw` for how far back it goes), a cabin that leans
+(`car.roll`), scrub in the sand (`demo.scrub`) and a road speed for each
+move (`speed`); the three layouts from the generated concepts have their
+sizes in `DriveChoices.tabs`, `.thirds` (`lean`, degrees) and `.slider`.
 
 | Menu name | Is | Set by |
 |---|---|---|

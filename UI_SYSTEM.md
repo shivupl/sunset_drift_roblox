@@ -4276,6 +4276,62 @@ was done:
 One capture and one recording cut to frames. Not checked: a real phone,
 the sounds by ear, a desktop's pointer.
 
+### Three layouts from the generated concepts, and the picture's motion (2026-12-14, night)
+
+The owner asked for generated concepts of this menu and was shown thirteen
+in three rounds (A to M: `assets/generated/ui/screens/drive/`, jobs in
+`tools/concepts/drive_menu*_jobs.json`). Then: "implement k j and f. also
+make the animation way way better". The three are first on the LAYOUT chip
+(`DriveMenuLook`), each a page on layout 1's rule (a tap looks, DRIVE
+takes it and shuts the page, IN USE on the drive the car has, TUNE on the
+one you tune). The nine before them stay after them.
+
+| Look | Concept | What it is | Its numbers |
+|---|---|---|---|
+| `tabs` | K | three tabs along the panel's head, the light block sliding to the one looked at (its dark words stand still inside it: a copy of every tab's words, held in place and cut to the block); one wide picture under them, the drive's Arabic name, its line and the buttons on the picture's foot | `DriveChoices.tabs` |
+| `thirds` | J | no panel: three tall pictures leaning 8 degrees side by side, each drive's tier, name and line on its foot; the one looked at is bright, a four-line outline glides to it, its words step up and DRIVE comes up from under the picture's foot; TUNE at the tuned column's head | `DriveChoices.thirds` |
+| `slider` | F | one wide picture with the name large on its right; under it a slider with a stop a drive, the knob dragged (the drive nearest is looked at, it settles on that stop when let go) or a stop tapped | `DriveChoices.slider` |
+
+**How the pictures lean.** Roblox cannot cut a picture to a slant. A
+CanvasGroup does cut what it holds to itself when it is turned, so each
+picture's canvas is turned 8 degrees and the scene in it turned back
+(`DriveDemo`'s `lean`): the road stands upright between leaning sides.
+One more CanvasGroup round all three cuts their heads and feet level.
+The words and buttons are not in those groups (they would be drawn
+twice over and go soft). The UI's own slanted block leans 13 degrees; at
+that a column's words had 116 px, so the columns lean 8 and the buttons
+keep their 13.
+
+**Where one picture gives way to another** (`tabs`, `slider`): all three
+are made once, only the one shown plays (`DriveDemo`'s handle,
+`setPlay`), and the next comes in from the side it stands on in the list
+as the last goes out the other, 36 px and 0.2 s (`page.swap`).
+
+**The picture's motion** (`DriveDemo`, numbers in `DriveChoices.demo`):
+
+| Piece | Before | Now |
+|---|---|---|
+| The view | clamped to the car: it stood on one spot and turned | a camera: across the road after the car, 0.16 s late and 0.32 of the way; the car runs 0.42 of its length ahead of its place while its tyres hold and falls back in a slide (`cam`) |
+| Smoke | 16 plain discs left where they were laid: a row of bubbles | 36 of the UI's soft spot (`Make.art.spot`, no edge), thrown back off the tyre and aside, slowing, each a different size, thicker the harder the slide (`smoke`) |
+| The car | turned as one piece | its cabin leans the way it slides (`car.roll`) |
+| The sand | still beside a running road | scrub and stones going by (`scrub`) |
+| Speed | one for all three | HAJWALA's road runs 1.3 times as fast (each move's `speed`) |
+| The page | arrived by a slide | its panel also opens from 0.97 about its middle (`page.openFrom`) |
+
+Tried and put right on captures: two plain discs one in the other for a
+puff (rings); the road's middle at 0.42 and 0.62 of the wide picture (a
+footer strip of sand; sand over the top third), now the middle with a
+deeper dark at the foot; the columns' car at 0.6 and 0.7 of a column (at
+the stepped-up words; at TUNE), now 0.66.
+
+**Measured (emulator).** `thirds`, all three playing: 60 frames a second,
+2,058 instances, no errors. The flow: TAKHMEES then DRIVE shut the page
+and the blur; opened again TAKHMEES read IN USE with its button up and the
+other two's under the foot. Specs 18,836 passed, the 16 known failed. Eight
+captures and two recordings cut to frames. Not checked: a real phone's
+frame rate, a finger's drag on the slider (a mouse's was), taps close to a
+leaning side, the sounds by ear.
+
 ## Code map (moved from CLAUDE.md, 2026-12-09)
 
 CLAUDE.md's Layout table and "Where the settings live" carried every folder's

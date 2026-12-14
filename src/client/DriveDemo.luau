@@ -12,6 +12,13 @@
 -- (growing for ever), `v` across it (0 its middle), `yaw` the car's nose
 -- from the road's direction, turning toward +v. `up` stands the road on
 -- its end, the car driving up the screen as it does in the game.
+--
+-- The view is a camera's, not a clamp: it goes across the road after the
+-- car a little late and only part of the way, and the car runs a little
+-- ahead of its place while its tyres hold and falls back to it in a slide
+-- (`demo.cam`). The car's cabin leans the way it is sliding, its smoke is
+-- thrown back off the tyres and spreads, and scrub at the road's sides
+-- goes by with the road.
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -31,9 +38,31 @@ export type Props = {
 	-- The move plays; otherwise it stands drawn, the car mid-move.
 	play: boolean?,
 	radius: number?,
+	-- The picture leans this many degrees (its sides, as the UI's slanted
+	-- blocks lean; its head and foot are for the holder to cut level): the
+	-- canvas comes back held by its middle, turned, taller than `size`.
+	lean: number?,
+	-- The car this many times its usual size for the road (a wide picture
+	-- looked at large).
+	zoom: number?,
+	-- Where across the picture the road's middle lies (0.5 if not given),
+	-- and where along it the car keeps (`demo.anchor` if not given).
+	mid: number?,
+	along: number?,
 }
 
-type Puff = { disc: Frame, born: number }
+-- What a picture's holder may do with it: `scene` is what it is drawn in
+-- (the canvas itself, or the upright frame in a leaning one), `setPlay`
+-- starts and stops the move.
+export type Handle = { scene: GuiObject, setPlay: (on: boolean) -> () }
+
+type Puff = { disc: ImageLabel, born: number, u: number, v: number, du: number, dv: number, grow: number, thin: number }
+
+-- The same "chance" number for the same `i`, 0 to 1: the scrub and the
+-- smoke are uneven, and the same every time.
+local function chance(i: number): number
+	return (math.sin(i * 12.9898) * 43758.5453) % 1
+end
 
 local function ease(x: number): number
 	return x * x * (3 - 2 * x)
@@ -92,13 +121,21 @@ local function slip(move: string, tau: number, B: number, V: number): number
 	return W.nose * travel(move, tau + W.lead * W.period, B, V) - travel(move, tau, B, V)
 end
 
-function DriveDemo.new(parent: Instance, name: string, size: Vector2, move: string, props: Props?): CanvasGroup
+function DriveDemo.new(parent: Instance, name: string, size: Vector2, move: string, props: Props?): (CanvasGroup, Handle)
 	local up = props ~= nil and props.up == true
 	local length = if up then size.Y else size.X
 	local breadth = if up then size.X else size.Y
-	local k = math.clamp(breadth / M.car.per, M.car.least, M.car.most)
-	local V = M.speed * k
-	local anchor = (if up then M.anchor.up else M.anchor.across) * length
+	local k = math.clamp(breadth / M.car.per, M.car.least, M.car.most) * (if props and props.zoom then props.zoom else 1)
+	local tune = if move == "spin" then M.spin elseif move == "slide" then M.slide else M.weave
+	local V = M.speed * k * tune.speed
+	local anchor = (if props and props.along then props.along elseif up then M.anchor.up else M.anchor.across) * length
+	local middle = (if props and props.mid then props.mid else 0.5) * breadth
+	local lean = if props and props.lean then props.lean else 0
+	-- How far past the picture's sides and ends the ground is drawn: the
+	-- camera goes across the road, and a leaning picture shows a little
+	-- past its upright self at each corner.
+	local over = (M.cam.follow * 0.3 + (if lean ~= 0 then 0.5 * math.tan(math.rad(math.abs(lean))) * length / breadth else 0)) * breadth + 4
+	local past = if lean ~= 0 then 0.5 * math.tan(math.rad(math.abs(lean))) * breadth + 4 else 0
 
 	-- A canvas group: it cuts what it holds to its rounded corners, turned
 	-- things too (a plain frame's ClipsDescendants lets them through).
@@ -109,6 +146,22 @@ function DriveDemo.new(parent: Instance, name: string, size: Vector2, move: stri
 	canvas.Size = UDim2.fromOffset(size.X, size.Y)
 	canvas.Parent = parent
 	Make.corner(canvas, if props and props.radius then props.radius else 0)
+	-- What it is all drawn in. A leaning picture: the canvas is turned
+	-- (its sides lean, it cuts along them) and the scene in it turned
+	-- back, so the road stands upright between leaning sides.
+	local scene: GuiObject = canvas
+	if lean ~= 0 then
+		local r = math.rad(math.abs(lean))
+		canvas.AnchorPoint = Vector2.new(0.5, 0.5)
+		canvas.Size = UDim2.fromOffset(size.X * math.cos(r), size.Y / math.cos(r) + size.X * math.sin(r) + 4)
+		canvas.Rotation = lean
+		local upright = Make.frame(canvas, "Scene")
+		upright.AnchorPoint = Vector2.new(0.5, 0.5)
+		upright.Position = UDim2.fromScale(0.5, 0.5)
+		upright.Size = UDim2.fromOffset(size.X, size.Y)
+		upright.Rotation = -lean
+		scene = upright
+	end
 
 	-- A place or a size in the picture's pixels, as a share of it: a
 	-- moving thing set in whole pixels steps, and is seen to.
@@ -118,9 +171,9 @@ function DriveDemo.new(parent: Instance, name: string, size: Vector2, move: stri
 	-- The road's space to the screen's: `u` is from the picture's start.
 	local function at(u: number, v: number): (number, number)
 		if up then
-			return size.X / 2 + v, size.Y - u
+			return middle + v, size.Y - u
 		end
-		return u, size.Y / 2 + v
+		return u, middle + v
 	end
 	-- A thing that goes with the road: laid in the road's space, moved as
 	-- the view moves.
@@ -130,16 +183,19 @@ function DriveDemo.new(parent: Instance, name: string, size: Vector2, move: stri
 		f.ZIndex = z
 		return f
 	end
-	local function carry(f: Frame, by: number)
-		f.Position = if up then px(0, by) else px(-by, 0)
+	-- (`side`: across the road, as the camera goes after the car.)
+	local function carry(f: Frame, by: number, side: number)
+		f.Position = if up then px(side, by) else px(-by, side)
 	end
+	-- The ground that only goes across with the camera.
+	local ground = carried(scene, "Ground", 1)
 	-- A band along the whole road, `wide` across it, its middle at `v`.
 	local function band(v: number, wide: number, color: Color3, alpha: number): Frame
-		local f = Make.frame(canvas, "Band", color, alpha)
+		local f = Make.frame(ground, "Band", color, alpha)
 		f.AnchorPoint = Vector2.new(0.5, 0.5)
 		local x, y = at(length / 2, v)
 		f.Position = UDim2.fromOffset(x, y)
-		f.Size = if up then UDim2.fromOffset(wide, length) else UDim2.fromOffset(length, wide)
+		f.Size = if up then UDim2.fromOffset(wide, length + 2 * past) else UDim2.fromOffset(length + 2 * past, wide)
 		return f
 	end
 	-- A gradient across the road (0 its -v side, 1 its +v side).
@@ -154,7 +210,7 @@ function DriveDemo.new(parent: Instance, name: string, size: Vector2, move: stri
 	-- between, darker where wheels have worn it, its edge lines (the left
 	-- one yellow, as the highway's is) and the dashes down its middle.
 	local R = M.road
-	local sand = band(0, breadth, Color3.new(1, 1, 1), 0)
+	local sand = band(breadth / 2 - middle, breadth + 2 * over, Color3.new(1, 1, 1), 0)
 	across(sand).Color = ColorSequence.new(R.sand, R.sandFar)
 	local tar = band(0, 2 * R.tar * breadth, Color3.new(1, 1, 1), 0)
 	across(tar).Color = ColorSequence.new({
@@ -172,8 +228,8 @@ function DriveDemo.new(parent: Instance, name: string, size: Vector2, move: stri
 	band(-R.edge * breadth, paint, R.yellow, R.edgeAlpha)
 	band(R.edge * breadth, paint, R.paint, R.edgeAlpha)
 	local every = (R.dash + R.gap) * k
-	local dashes = carried(canvas, "Dashes", 1)
-	for i = -1, math.ceil(length / every) + 1 do
+	local dashes = carried(scene, "Dashes", 1)
+	for i = -1 - math.ceil(past / every), math.ceil((length + past) / every) + 1 do
 		local dash = Make.frame(dashes, "Dash", R.paint, R.dashAlpha)
 		dash.AnchorPoint = Vector2.new(0.5, 0.5)
 		local x, y = at(i * every, 0)
@@ -189,9 +245,35 @@ function DriveDemo.new(parent: Instance, name: string, size: Vector2, move: stri
 			Make.corner(stud, 1)
 		end
 	end
+	-- Scrub and stones in the sand, going by with the road: uneven, sparse,
+	-- the same every `lap` of road.
+	local G = M.scrub
+	local lap = G.lap * k
+	local scrub = carried(scene, "Scrub", 1)
+	local sandFrom = R.tar * breadth + G.clear * k
+	for copy = -1 - math.ceil(past / lap), math.ceil((length + past) / lap) do
+		for i = 1, G.count do
+			for _, side in { -1, 1 } do
+				local n = i * 7 + (if side < 0 then 0 else 3)
+				local reach = if side < 0 then middle + over - sandFrom else breadth - middle + over - sandFrom
+				if reach > 0 then
+					local stone = chance(n + 2) < G.stones
+					local bit = Make.frame(scrub, "Bit", if stone then G.stone else G.color, G.alpha)
+					bit.AnchorPoint = Vector2.new(0.5, 0.5)
+					local x, y = at((copy + chance(n)) * lap, side * (sandFrom + chance(n + 1) * reach))
+					bit.Position = px(x, y)
+					local d = (G.small + (G.large - G.small) * chance(n + 3)) * k
+					bit.Size = UDim2.fromOffset(d * (1 + 0.6 * chance(n + 4)), d)
+					bit.Rotation = 180 * chance(n + 5)
+					Make.corner(bit, 999)
+				end
+			end
+		end
+	end
 	-- The low sun, from the screen's left as it is in the game.
-	local sun = Make.frame(canvas, "Sun", R.sun, 0)
-	sun.Size = UDim2.fromScale(1, 1)
+	local sun = Make.frame(scene, "Sun", R.sun, 0)
+	sun.Position = UDim2.fromOffset(-over - past, -over - past)
+	sun.Size = UDim2.new(1, 2 * (over + past), 1, 2 * (over + past))
 	local glow = Instance.new("UIGradient")
 	glow.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, R.sunAlpha), NumberSequenceKeypoint.new(R.sunReach, 1), NumberSequenceKeypoint.new(1, 1) })
 	glow.Parent = sun
@@ -212,7 +294,7 @@ function DriveDemo.new(parent: Instance, name: string, size: Vector2, move: stri
 	marks.GroupTransparency = K.alpha
 	marks.Size = UDim2.fromScale(1, 1)
 	marks.ZIndex = 2
-	marks.Parent = canvas
+	marks.Parent = scene
 	local laid = carried(marks, "Laid", 1)
 	-- Each tyre: which axle, which side, how heavy its mark.
 	local wheels: { { number } } = { { -1, -1, 1 }, { -1, 1, 1 } }
@@ -241,16 +323,17 @@ function DriveDemo.new(parent: Instance, name: string, size: Vector2, move: stri
 		mark.Visible = true
 	end
 
-	-- The smoke off the back tyres: soft discs left on the road, that
-	-- swell and clear.
+	-- The smoke off the back tyres: soft discs (the UI's own soft spot, so
+	-- none has an edge) thrown back off the tyre, slowing, swelling and
+	-- clearing; no two the same size.
 	local F = M.smoke
-	local drift = carried(canvas, "Smoke", 3)
+	local drift = carried(scene, "Smoke", 3)
 	local puffs: { Puff } = {}
 	for i = 1, F.count do
-		local disc = Make.frame(drift, "Puff", F.color, 1)
+		local disc = Make.image(drift, "Puff", Make.art.spot, F.color, 1)
 		disc.AnchorPoint = Vector2.new(0.5, 0.5)
-		Make.corner(disc, 999)
-		puffs[i] = { disc = disc, born = -math.huge }
+		disc.Visible = false
+		puffs[i] = { disc = disc, born = -math.huge, u = 0, v = 0, du = 0, dv = 0, grow = 1, thin = 1 }
 	end
 	local nextPuff, lastPuff = 1, -math.huge
 
@@ -258,12 +341,12 @@ function DriveDemo.new(parent: Instance, name: string, size: Vector2, move: stri
 	-- shadow thrown away from the sun, its lamps' light ahead of it, four
 	-- tyres (the front pair steered into the slide), the body, the glass
 	-- with the roof over it, lamps and mirrors.
-	local shadow = Make.frame(canvas, "Shadow", C.shadow, C.shadowAlpha)
+	local shadow = Make.frame(scene, "Shadow", C.shadow, C.shadowAlpha)
 	shadow.AnchorPoint = Vector2.new(0.5, 0.5)
 	shadow.Size = UDim2.fromOffset(long, wide)
 	shadow.ZIndex = 3
 	Make.corner(shadow, math.floor(C.round * k + 0.5))
-	local car = Make.frame(canvas, "Car")
+	local car = Make.frame(scene, "Car")
 	car.AnchorPoint = Vector2.new(0.5, 0.5)
 	car.Size = UDim2.fromOffset(long, wide)
 	car.ZIndex = 4
@@ -300,8 +383,8 @@ function DriveDemo.new(parent: Instance, name: string, size: Vector2, move: stri
 		ColorSequenceKeypoint.new(1, C.bodyEdge),
 	})
 	sides.Parent = body
-	part("Glass", C.cabin[1], C.cabin[2], C.inset, 1 - C.inset, C.glass, 4, 2)
-	part("Roof", C.roof[1], C.roof[2], C.roofIn, 1 - C.roofIn, C.roofColor, 5, 1.4)
+	local glass = part("Glass", C.cabin[1], C.cabin[2], C.inset, 1 - C.inset, C.glass, 4, 2)
+	local roof = part("Roof", C.roof[1], C.roof[2], C.roofIn, 1 - C.roofIn, C.roofColor, 5, 1.4)
 	for _, y in { 0, 1 } do
 		local y0 = if y == 0 then C.lampIn else 1 - C.lampIn - C.lamp[2]
 		part("Head", 1 - C.lamp[1], 1, y0, y0 + C.lamp[2], C.head, 4, 0.6)
@@ -342,21 +425,35 @@ function DriveDemo.new(parent: Instance, name: string, size: Vector2, move: stri
 		if sliding >= F.from and tau - lastPuff >= F.every then
 			lastPuff = tau
 			local p = puffs[nextPuff]
+			local n = nextPuff
 			nextPuff = nextPuff % F.count + 1
 			p.born = tau
-			-- Off one back tyre, then the other.
-			local side = if nextPuff % 2 == 0 then 1 else -1
-			local x, y = at(U - C.axle * long * cos - side * C.track * wide * sin, v - C.axle * long * sin + side * C.track * wide * cos)
-			p.disc.Position = px(x, y)
+			-- Off one back tyre, then the other; thrown back along the
+			-- car and a little aside, thicker the harder it slides.
+			local side = if n % 2 == 0 then 1 else -1
+			p.u = U - C.axle * long * cos - side * C.track * wide * sin
+			p.v = v - C.axle * long * sin + side * C.track * wide * cos
+			local aside = (chance(n) - 0.5) * 2 * F.spread
+			p.du = (-cos * F.throw - sin * aside) * k
+			p.dv = (-sin * F.throw + cos * aside) * k
+			p.grow = F.even + (1 - F.even) * 2 * chance(n + 1)
+			p.thin = 1 - (1 - F.alpha) * math.clamp(sliding / F.full, F.least, 1)
 		end
 		if not seen then
 			return
 		end
-		local by = view - anchor
-		carry(laid, by)
-		carry(drift, by)
-		carry(dashes, view % every)
-		local x, y = at(anchor + U - view, v)
+		-- The camera: across the road after the car, late and part of the
+		-- way; the car ahead of its place while its tyres hold.
+		local _, camV = where(move, tau - M.cam.lag, breadth, V)
+		local side = -M.cam.follow * camV
+		local ahead = M.cam.ride * long / (1 + (s / M.cam.rideAt) ^ 2)
+		local by = view - ahead - anchor
+		ground.Position = if up then px(side, 0) else px(0, side)
+		carry(laid, by, side)
+		carry(drift, by, side)
+		carry(dashes, (view - ahead) % every, side)
+		carry(scrub, (view - ahead) % lap, side)
+		local x, y = at(anchor + U - view + ahead, v + side)
 		car.Position = px(x, y)
 		car.Rotation = math.deg(a) - (if up then 90 else 0)
 		shadow.Position = px(x + C.drop * k, y + C.drop * k)
@@ -367,41 +464,61 @@ function DriveDemo.new(parent: Instance, name: string, size: Vector2, move: stri
 		for _, tyre in steered do
 			tyre.Rotation = lock
 		end
+		-- Its cabin leans the way it is sliding.
+		local roll = -C.roll * math.sin(s)
+		glass.Position = UDim2.fromScale(C.cabin[1], C.inset + roll)
+		roof.Position = UDim2.fromScale(C.roof[1], C.roofIn + roll)
 		for _, p in puffs do
 			local f = (tau - p.born) / F.life
 			if f >= 1 then
-				p.disc.BackgroundTransparency = 1
+				if p.disc.Visible then
+					p.disc.Visible = false
+				end
 			else
-				local d = (F.small + (F.large - F.small) * f ^ F.swell) * k
+				-- (Thrown fast and slowing: all of its way by the end.)
+				local gone = F.life * (1 - (1 - f) ^ 2) / 2
+				local px0, py0 = at(p.u + p.du * gone, p.v + p.dv * gone)
+				p.disc.Position = px(px0, py0)
+				local d = (F.small + (F.large - F.small) * f ^ F.swell) * k * p.grow
 				p.disc.Size = px(d, d)
-				p.disc.BackgroundTransparency = F.alpha + (1 - F.alpha) * f
+				p.disc.ImageTransparency = p.thin + (1 - p.thin) * f ^ F.fade
+				p.disc.Visible = true
 			end
 		end
 	end
 
 	-- It is met mid-move, the road behind it already marked.
-	local period = if move == "spin" then M.spin.period elseif move == "slide" then M.slide.period else M.weave.period
-	local rest = if move == "spin" then M.spin.rest elseif move == "slide" then M.slide.rest else M.weave.rest
-	local tau = (1 + rest) * period
+	local tau = (1 + tune.rest) * tune.period
 	for i = math.ceil(M.warm * 60), 1, -1 do
 		moment(tau - i / 60, false)
 	end
 	moment(tau, true)
-	if not (props ~= nil and props.play == true) or GuiService.ReducedMotionEnabled then
-		return canvas
-	end
 	local beat: RBXScriptConnection? = nil
-	beat = RunService.Heartbeat:Connect(function(dt: number)
-		if not canvas:IsDescendantOf(game) then
+	local function setPlay(on: boolean)
+		if not on or GuiService.ReducedMotionEnabled then
 			if beat then
 				beat:Disconnect()
+				beat = nil
 			end
 			return
 		end
-		tau += math.min(dt, M.longest)
-		moment(tau, true)
-	end)
-	return canvas
+		if beat then
+			return
+		end
+		beat = RunService.Heartbeat:Connect(function(dt: number)
+			if not canvas:IsDescendantOf(game) then
+				if beat then
+					beat:Disconnect()
+					beat = nil
+				end
+				return
+			end
+			tau += math.min(dt, M.longest)
+			moment(tau, true)
+		end)
+	end
+	setPlay(props ~= nil and props.play == true)
+	return canvas, { scene = scene, setPlay = setPlay }
 end
 
 return DriveDemo

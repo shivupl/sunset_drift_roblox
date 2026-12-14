@@ -120,9 +120,24 @@ local DriveChoices = {
 	--           tunes of your own car, YOUR OWN TUNE with the tuned car
 	--           and its TUNE; every drive's line always there
 	-- The six before stay after them (none deleted unasked).
-	looks = { "moves", "stage", "split", "posters", "gate", "tiles", "list", "steps", "detail" },
+	--
+	-- Then the owner, 2026-12-14, shown thirteen generated concepts for
+	-- this menu in three rounds (assets/generated/ui/screens/drive, A to
+	-- M): "implement k j and f. also make the animation way way better".
+	-- Those three, first in the order, each a page and each on `moves`'
+	-- rule (a tap looks, DRIVE takes it):
+	--   tabs    K: three tabs along the panel's head, the light block
+	--           sliding to the one looked at; under them one wide picture
+	--           of its move, its line and DRIVE on the picture's foot
+	--   thirds  J: no panel; three tall leaning pictures side by side as a
+	--           character select is, each drive's words on its foot, the
+	--           one looked at bright and outlined with DRIVE inside it
+	--   slider  F: one wide picture with the drive's name large on it,
+	--           and under it one slider with three stops (EASY, MEDIUM,
+	--           PRO), its knob dragged or a stop tapped; DRIVE beside it
+	looks = { "tabs", "thirds", "slider", "moves", "stage", "split", "posters", "gate", "tiles", "list", "steps", "detail" },
 	-- The looks that are a page.
-	pages = { moves = true, stage = true, split = true } :: { [string]: boolean },
+	pages = { tabs = true, thirds = true, slider = true, moves = true, stage = true, split = true } :: { [string]: boolean },
 	layout = "LAYOUT",
 	-- The top row's button is an icon on a disc, as its other tools are.
 	-- The owner: "for the icons actually put some and let me choose" (and,
@@ -202,6 +217,41 @@ local DriveChoices = {
 		-- The strip looked at grows to this (the UI's picked card is 1.06:
 		-- here that lapped its neighbours across the 10 gap).
 		grow = 1.03,
+		-- A page's panel opens from this size, and where one picture
+		-- gives way to another (`tabs`, `slider`) they pass this far.
+		openFrom = 0.97, swap = 36,
+	},
+	-- `tabs` (concept K): a tab's height and the gap between two, its
+	-- name's and its Arabic's size; the picture's car this many times its
+	-- usual size and the road's middle this far down it (the line and the
+	-- buttons stand on the foot's dark, `shade` tall).
+	-- (At 0.42 the road's far edge line ran through the foot's words and
+	-- the sand under it read as a footer strip; at 0.62 the sand filled
+	-- the picture's top third: both captured. In the middle, the foot's
+	-- dark deep enough that the edge line under the words is gone.)
+	tabs = { tall = 52, gap = 6, name = 19, arabic = 16, zoom = 1.25, mid = 0.5, shade = 120 },
+	-- `thirds` (concept J): how far the pictures lean (degrees: the UI's
+	-- slanted block leans 13, which left a column's words 116 wide) and
+	-- the gap between two; a name's and its Arabic's size, the line's;
+	-- the words' room from a column's sides and foot, the dark under
+	-- them; the tint of the two not looked at; TUNE's width at the tuned
+	-- column's head and the outline's weight.
+	thirds = {
+		lean = 8, gap = 8, name = 25, arabic = 19, about = 13, pad = 12, foot = 12, shade = 210,
+		-- The car keeps this far up a column (at the usual 0.6 the words
+		-- of the one looked at, stepped up, came to its tail: captured).
+		along = 0.66,
+		back = Color3.fromRGB(166, 160, 180), tune = 96, line = 2,
+	},
+	-- `slider` (concept F): the room under the picture for the slider,
+	-- the track's thickness, the knob's width and how far the end stops
+	-- stand in from the track's ends; the name's and its Arabic's size on
+	-- the picture, the width its line wraps in; the picture's car and the
+	-- road's middle as `tabs` has them.
+	slider = { zone = 116, track = 10, knob = 34, inset = 44, name = 38, arabic = 26, aboutWide = 250, stop = 15, zoom = 1.25, mid = 0.5, held = 1.12,
+		-- The car keeps this far along the picture (its name is on the
+		-- right: at the middle the car drove under the words).
+		along = 0.36,
 	},
 	-- The tag on the drive you tune, and `split`'s two headings.
 	tunable = "TUNABLE",
@@ -229,6 +279,19 @@ local DriveChoices = {
 		-- seen, and the longest step one frame may take.
 		speed = 50,
 		anchor = { up = 0.6, across = 0.5 },
+		-- The owner, 2026-12-14, with the three concepts they took: "also
+		-- make the animation way way better". The road was clamped under
+		-- the car, which stood on one spot of the picture and turned;
+		-- now the view is a camera's: it goes across the road after the
+		-- car `lag` seconds late and `follow` of the way, and the car
+		-- runs `ride` of its length ahead of its place while its tyres
+		-- hold, back at it once it slides `rideAt` radians.
+		cam = { follow = 0.32, lag = 0.16, ride = 0.42, rideAt = 0.3 },
+		-- Scrub and stones in the sand going by (the sand stood still
+		-- beside a running road): `count` a side every `lap` of road,
+		-- `clear` of the asphalt, `small` to `large`, one in `stones` a
+		-- pale stone.
+		scrub = { lap = 230, count = 4, clear = 3, small = 1.4, large = 3.4, stones = 0.3, color = Color3.fromRGB(70, 56, 70), stone = Color3.fromRGB(196, 168, 150), alpha = 0.45 },
 		warm = 4,
 		longest = 0.1,
 		-- The ground (the owner, 2026-12-14, picking this layout: "polish
@@ -267,7 +330,19 @@ local DriveChoices = {
 		-- a disc every `every` seconds, left on the road, swelling from
 		-- `small` to `large` over `life` (fast at first: `swell` under 1)
 		-- and clearing.
-		smoke = { color = Color3.fromRGB(255, 244, 232), alpha = 0.88, small = 5, large = 22, life = 0.9, swell = 0.6, every = 0.06, count = 16, from = 0.22 },
+		-- (Sixteen discs a second apart stood where they were left and
+		-- read as a row of bubbles; two plain discs one in the other, to
+		-- thicken a puff's middle, read as rings: captured.) Now each is
+		-- the UI's soft spot (Make.art.spot: no edge), thrown back along
+		-- the car at `throw` and up to `spread` aside, slowing to a stop;
+		-- sizes run from `even` to twice less that of the usual; it is
+		-- thickest (`alpha` see-through) from a slide of `full` radians,
+		-- `least` of that at `from`; it clears slowly at first (`fade`
+		-- over 1).
+		smoke = {
+			color = Color3.fromRGB(255, 244, 232), alpha = 0.52, small = 10, large = 48, life = 1.15, swell = 0.55, every = 0.035, count = 36, from = 0.22,
+			throw = 30, spread = 12, even = 0.7, full = 0.75, least = 0.45, fade = 1.4,
+		},
 		car = {
 			-- (`per` 110 made a car a quarter of the road's width long: a
 			-- real one is over half.)
@@ -291,6 +366,9 @@ local DriveChoices = {
 			beam = 0.55, beamAlpha = 0.8,
 			mirror = { 0.06, 0.09 }, mirrorAt = 0.62,
 			shadow = Color3.fromRGB(13, 9, 18), shadowAlpha = 0.6, drop = 2,
+			-- How far its cabin leans the way it slides, a share of its
+			-- width at a full sideways slide.
+			roll = 0.055,
 		},
 		-- Each move comes round every `period` seconds; `rest` is where
 		-- in it the car is first seen (and stands, where it does not
@@ -300,17 +378,19 @@ local DriveChoices = {
 		-- period ahead of it.
 		-- (At 2.3 s, 0.17 and 1.3 its nose swung 50 degrees: the easy one
 		-- looked as wild as the hard one, captured.)
-		weave = { period = 2.9, swing = 0.15, nose = 1.2, lead = 0.07, rest = 0.1 },
+		-- `speed`: how fast its road runs, against the others' (the hard
+		-- one is the quick one).
+		weave = { period = 2.9, swing = 0.15, nose = 1.2, lead = 0.07, rest = 0.1, speed = 1 },
 		-- TAKHMEES: down its lane, then once right round a ring `radius`
 		-- of the breadth between `from` and `to` of the period, the nose
 		-- up to `nose` degrees inside the ring (`sharp` under 1 holds it
 		-- there longer); the road slows by `slow` of its speed meanwhile.
-		spin = { period = 3.4, from = 0.2, to = 0.84, radius = 0.19, slow = 0.85, nose = 56, sharp = 0.7, rest = 0.5 },
+		spin = { period = 3.4, from = 0.2, to = 0.84, radius = 0.19, slow = 0.85, nose = 56, sharp = 0.7, rest = 0.5, speed = 1 },
 		-- HAJWALA: all but straight (`swing`), the car thrown sideways
 		-- one way and then the other (`nose` degrees) and held there
 		-- (`hold`: 1 a smooth swing, more a held slide and a quick
 		-- change), `phase` radians ahead of where it is on the road.
-		slide = { period = 2.5, swing = 0.14, nose = 72, hold = 2.6, phase = 0.3, rest = 0.2 },
+		slide = { period = 2.5, swing = 0.14, nose = 72, hold = 2.6, phase = 0.3, rest = 0.2, speed = 1.3 },
 		-- The moves that mark the road with all four tyres. (Sideways, a
 		-- car's two back tyres run in one line: the slide's marks were a
 		-- single thin stroke, captured 2026-12-14.)

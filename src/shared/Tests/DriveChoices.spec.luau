@@ -35,12 +35,19 @@ return function(t: any)
 	t.eq(DriveChoices.current("loose16Swing", "kitTap").id, "hajwala", "the kit car wins over a mode left on our own car")
 	t.eq(DriveChoices.current(nil, "cutUp").id, "tanteel", "a mode that is not a choice reads as the plain one")
 	t.ok(#DriveChoices.looks >= 2, "the menu has more than one layout to pick from")
+	for look in DriveChoices.pages do
+		t.ok(table.find(DriveChoices.looks, look) ~= nil, `the page {look} is one of the menu's layouts`)
+	end
+	for _, look in { "tabs", "thirds", "slider" } do
+		t.ok(DriveChoices.pages[look] == true and (DriveChoices :: any)[look] ~= nil, `{look} is a page and has its sizes`)
+	end
 	local last = 0
 	for _, c in DriveChoices.choices do
 		t.ok(c.level > last and c.level <= #DriveChoices.level.heights, `{c.id} asks more than the one before it, within the bars drawn`)
 		last = c.level
 		t.ok(c.tier ~= "" and c.tier == string.upper(c.tier), `{c.id} has its tier word, in capitals`)
 		t.ok(type((DriveChoices.demo :: any)[c.move]) == "table" and (DriveChoices.demo :: any)[c.move].period > 0 and (DriveChoices.demo :: any)[c.move].rest ~= nil, `{c.id}'s picture drives a move the demo has`)
+		t.ok(((DriveChoices.demo :: any)[c.move].speed or 0) > 0, `{c.id}'s move has a speed for its road`)
 		t.ok(#c.about > 0 and #c.about <= 90, `{c.id} has a short line about it`)
 		t.ok(table.find(DriveChoices.icons.names, c.emblem) ~= nil, `{c.id}'s emblem is one of the icons`)
 	end
