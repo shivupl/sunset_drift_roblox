@@ -83,15 +83,27 @@ local LAYOUT: { [string]: number } = { size = 0.94, timeW = 0.31, height = 0.9, 
 -- it redo the whole panel to seem cleaner and include the tune options if
 -- user selects hajwala mode"). It was a sheet over SOUND and LANGUAGE alone,
 -- TIME OF DAY left showing beside it. Now it stands in the whole body's
--- place: the picked drive's moving picture (client DriveDemo) where TIME OF
--- DAY is, and to its right the three drives across the top, then the
--- options, with a TUNE page beside them while the drive is the kit car's.
+-- place, in two panels. Then (2026-12-15, of the first build, which had the
+-- drives' blocks over the options and took a drive on a tap): "not bad but
+-- it needs to be overall sectioned better and some sort of confirm/drive
+-- button. also put a short description for each over the animation with
+-- opacity dimming effect kind of like in layout 2". So: the left panel is
+-- the drive (its three tabs, the picture of the one looked at, darkened
+-- toward its foot under the tier, the name, a line about it and DRIVE, which
+-- takes it), the right panel what the drive in use can be set to (DISPLAY,
+-- and TUNE beside it in the kit car), each panel's parts parted by a line.
 -- Sizes are shares of a control's height or the heading's.
---   pick: a drive's block, in controls high; `pickName` its name's share of
---     that.
---   name, arabic, tier: the words on the picture's foot, in headings high;
---     `shade` how far up the picture its dark foot reaches (0 to 1) and
---     `shadeAlpha` how see-through that is at the foot.
+--   left: the drive's panel, of the body's width (TIME OF DAY's 0.37 of it
+--     left three tabs 60 wide, their names 10 high).
+--   tabName: a drive's name on its tab, of a control's height at most.
+--   along: how far up the picture the car keeps (DriveDemo; its usual 0.6
+--     put it under the words).
+--   name, arabic, tier, about: the words on the picture's foot, in headings
+--     high; `aboutLines` the room the line about a drive has
+--     (3 at first left a gap under the name: each is two lines on a phone). `shade`: how
+--     far up the picture its dark foot reaches (0 to 1), `shadeKnee` where
+--     along that it has reached `shadeMid` see-through, `shadeFoot` at the
+--     foot.
 --   seg: DISPLAY and TUNE, each this share of the panel's width; `reset`
 --     and `apply` likewise.
 --   line: a tune row's name and number, in controls high (0.5 at first:
@@ -101,13 +113,18 @@ local LAYOUT: { [string]: number } = { size = 0.94, timeW = 0.31, height = 0.9, 
 --     `markWide` the tick where the car's own number is; `off` how faint a
 --     button is that has nothing to do.
 local DRIVE = {
-	pick = 1.35,
-	pickName = 0.4,
-	name = 1.15,
-	arabic = 0.95,
+	left = 0.4,
+	tabName = 0.42,
+	along = 0.78,
+	name = 1.1,
+	arabic = 0.9,
 	tier = 0.62,
-	shade = 0.55,
-	shadeAlpha = 0.15,
+	about = 0.6,
+	aboutLines = 2,
+	shade = 0.85,
+	shadeKnee = 0.38,
+	shadeMid = 0.3,
+	shadeFoot = 0.04,
 	seg = 0.25,
 	reset = 0.2,
 	apply = 0.22,
@@ -839,7 +856,8 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 
 	-- The driving options: the HUD's speedometer, the wheel, the camera, the
 	-- PC's layout on a PC, and four switches two by two.
-	local function drivePage(parent: Instance, w: number, h: number)
+	-- Returns how far down the switches begin (a line goes there).
+	local function drivePage(parent: Instance, w: number, h: number): number
 		local list = Make.frame(parent, "Driving")
 		list.Size = UDim2.fromOffset(w, h)
 		local function opts<T>(src: { T }, read: (v: T) -> (string, string)): { Option }
@@ -923,6 +941,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			local c, r = (i - 1) % 2, (i - 1) // 2
 			t.Position = UDim2.fromOffset(c * (half + 24), (#rows + r) * slot + math.floor((slot - rowH) / 2))
 		end
+		return #rows * slot
 	end
 
 	------------------------------------------------------------------
@@ -1084,20 +1103,27 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		paintAll()
 	end
 
-	-- The picked drive's picture: the road up the panel, the car driving its
-	-- move, the drive's name and tier on its foot. Returns what starts and
-	-- stops it (it plays only while the sheet is up).
-	local function drivePicture(parent: Instance, w: number, h: number, headS: number): (on: boolean) -> ()
+	-- The drive looked at (a tap on its tab): its picture, its words and
+	-- DRIVE, which takes it. The one in use until another is tapped.
+	local looked: DriveChoices.Choice = currentDrive()
+
+	-- The looked-at drive's picture: the road up the panel, the car driving
+	-- its move high on it, and on its darkened foot the drive's tier, its
+	-- name, a line about it and DRIVE. Returns what starts and stops it (it
+	-- plays only while the sheet is up).
+	local function drivePicture(parent: Instance, w: number, h: number, headS: number, ctrlH: number): (on: boolean) -> ()
 		local hold = Make.frame(parent, "Picture")
 		hold.Size = UDim2.fromOffset(w, h)
 		hold.ClipsDescendants = true
 		local shows: { [string]: { canvas: CanvasGroup, handle: DriveDemo.Handle } } = {}
 		for _, c in drives do
-			local canvas, handle = DriveDemo.new(hold, c.id, Vector2.new(w, h), c.move, { up = true, radius = Theme.radius.md })
+			local canvas, handle = DriveDemo.new(hold, c.id, Vector2.new(w, h), c.move, { up = true, radius = Theme.radius.md, along = D.along })
 			canvas.Visible = false
 			shows[c.id] = { canvas = canvas, handle = handle }
 		end
-		local shade = Make.frame(hold, "Shade", Color3.new(0, 0, 0), 0)
+		-- The picture goes dark toward its foot, under the words (as the
+		-- drive menu's second layout does it).
+		local shade = Make.frame(hold, "Shade", Theme.color.ground, 0)
 		shade.AnchorPoint = Vector2.new(0, 1)
 		shade.Position = UDim2.fromScale(0, 1)
 		shade.Size = UDim2.fromScale(1, D.shade)
@@ -1105,14 +1131,36 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		Make.corner(shade, Theme.radius.md)
 		local dark = Instance.new("UIGradient")
 		dark.Rotation = 90
-		dark.Transparency = NumberSequence.new(1, D.shadeAlpha)
+		dark.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(D.shadeKnee, D.shadeMid),
+			NumberSequenceKeypoint.new(1, D.shadeFoot),
+		})
 		dark.Parent = shade
 		local side = if touch then 10 else 14
+		local wide = w - 2 * side
+		-- From the foot up: DRIVE, the line about it, the name, the tier.
+		local go = raised(hold, "Go", wide, ctrlH)
+		go.root.Position = UDim2.fromOffset(side, h - side - ctrlH - lift)
+		go.root.ZIndex = 6
+		local goT = words(go.root, "Label", "", math.floor(ctrlH * 0.5))
+		centred(goT)
+		local y = h - side - ctrlH - lift - (if touch then 8 else 12)
+		local aboutS = math.floor(headS * D.about)
+		local aboutH = math.ceil(aboutS * 1.25 * D.aboutLines)
+		local about = Make.text(hold, "About", "", Theme.type.body, Theme.color.text)
+		about.TextSize = aboutS
+		about.TextWrapped = true
+		about.TextTruncate = Enum.TextTruncate.None
+		about.TextYAlignment = Enum.TextYAlignment.Bottom
+		about.Position = UDim2.fromOffset(side, y - aboutH)
+		about.Size = UDim2.fromOffset(wide, aboutH)
+		about.ZIndex = 5
+		y -= aboutH + 4
 		local nameS = math.floor(headS * D.name)
 		local names = Make.frame(hold, "Names")
-		names.AnchorPoint = Vector2.new(0, 1)
-		names.Position = UDim2.new(0, side, 1, -side)
-		names.Size = UDim2.fromOffset(w - 2 * side, nameS)
+		names.Position = UDim2.fromOffset(side, y - nameS)
+		names.Size = UDim2.fromOffset(wide, nameS)
 		names.ZIndex = 5
 		Make.list(names, false, 8).VerticalAlignment = Enum.VerticalAlignment.Bottom
 		local name = words(names, "Name", "", nameS)
@@ -1123,16 +1171,43 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		arabic.AutomaticSize = Enum.AutomaticSize.X
 		arabic.Size = UDim2.fromOffset(0, nameS)
 		arabic.LayoutOrder = 2
+		y -= nameS + 3
 		local tierS = math.floor(headS * D.tier)
 		local tier = words(hold, "Tier", "", tierS, Theme.color.gold)
-		tier.AnchorPoint = Vector2.new(0, 1)
-		tier.Position = UDim2.new(0, side, 1, -side - nameS - 4)
-		tier.Size = UDim2.fromOffset(w - 2 * side, tierS)
+		tier.Position = UDim2.fromOffset(side, y - tierS)
+		tier.Size = UDim2.fromOffset(wide, tierS)
 		tier.ZIndex = 5
+		go.root.Activated:Connect(function()
+			if looked.id == currentDrive().id or (looked.kit ~= nil and not inCar()) then
+				return
+			end
+			Sound.play("select")
+			takeDrive(looked)
+		end)
 		local shown: string? = nil
 		local playing = false
 		table.insert(painters, function()
-			local c = currentDrive()
+			local c = looked
+			-- DRIVE in the store's button colour while it has a drive to
+			-- take; the dark block, faint, once that drive is the one in
+			-- use (and for the kit car's on foot: there is no car to swap).
+			if c.id == currentDrive().id then
+				go.paint(block)
+				goT.Text = Loc.t("settings.driving")
+				goT.TextColor3 = block.ink
+				goT.TextTransparency = D.off
+			elseif c.kit ~= nil and not inCar() then
+				go.paint(block)
+				goT.Text = Loc.t("settings.drive")
+				goT.TextColor3 = block.ink
+				goT.TextTransparency = D.off
+			else
+				local tone = Fade.now()
+				go.paint(tone)
+				goT.Text = Loc.t("settings.drive")
+				goT.TextColor3 = tone.ink
+				goT.TextTransparency = 0
+			end
 			if c.id == shown then
 				return
 			end
@@ -1140,22 +1215,27 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			local new = shows[c.id]
 			shown = c.id
 			name.Text = c.name
-			-- (Its own size, not the Arabic step up: it stands beside
-			-- the name.)
 			arabic.Text = c.arabic
 			tier.Text = c.tier
+			about.Text = c.about
 			if was then
 				was.canvas.Visible = false
 				was.handle.setPlay(false)
 			end
+			local eased = was ~= nil and playing and not Motion.calm()
 			if new then
 				new.canvas.Visible = true
 				new.handle.setPlay(playing)
-				if was and playing and not Motion.calm() then
-					new.canvas.GroupTransparency = 1
+				new.canvas.GroupTransparency = if eased then 1 else 0
+				if eased then
 					Motion.play(new.canvas, Theme.motion.fade, { GroupTransparency = 0 })
-				else
-					new.canvas.GroupTransparency = 0
+				end
+			end
+			-- The words come up with their picture.
+			for _, t in { name, arabic, tier, about } do
+				t.TextTransparency = if eased then 1 else 0
+				if eased then
+					Motion.play(t, Theme.motion.fade, { TextTransparency = 0 })
 				end
 			end
 		end)
@@ -1328,31 +1408,70 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		return row
 	end
 
+	-- A hairline across a panel, between two of its sections.
+	local function rule(parent: Instance, y: number, w: number): Frame
+		local line = Make.frame(parent, "Rule", Theme.color.text, PANEL.edge)
+		line.Position = UDim2.fromOffset(0, y)
+		line.Size = UDim2.fromOffset(w, 1)
+		return line
+	end
+
 	local driveOpen = false
 	local showDriving: (on: boolean) -> ()
 	local function buildDriving()
 		local rowGap = if touch then 8 else 12
-		-- Left, where TIME OF DAY is: the drive's picture.
-		local left = panel(body, "Sheet_drive", 0, 0, tW, bodyH)
+		local between = if touch then 6 else 10
+		local leftW = math.floor(bodyW * D.left)
+		-- Left: the drive. Its heading, the three drives as tabs, and the
+		-- picture of the one looked at with its words and DRIVE.
+		local left = panel(body, "Sheet_drive", 0, 0, leftW, bodyH)
 		left.Visible = false
 		local lInner, liw, lih = inside(left, pad)
 		heading(lInner, ICON.wheel, "settings.driving", headS)
-		local top0 = headS + (if touch then 8 else 12)
+		local tabsY = headS + (if touch then 8 else 12)
+		local n = math.max(#drives, 1)
+		local bw = math.floor((liw - between * (n - 1)) / n)
+		local longest = 1
+		for _, c in drives do
+			longest = math.max(longest, #c.name)
+		end
+		local tabS = math.min(math.floor(ctrlH * D.tabName), math.floor(bw / (longest * 0.62 + 1)))
+		for i, c in drives do
+			local r = raised(lInner, "Drive_" .. c.id, bw, ctrlH, Theme.radius.sm)
+			r.root.Position = UDim2.fromOffset((i - 1) * (bw + between), tabsY)
+			local t = words(r.root, "Label", c.name, tabS)
+			centred(t)
+			r.root.Activated:Connect(function()
+				Sound.play("select")
+				looked = c
+				paintAll()
+			end)
+			table.insert(painters, function()
+				local on = looked.id == c.id
+				picked(r, t, on)
+				-- The drive in use keeps its name in gold while another
+				-- is looked at.
+				if not on and currentDrive().id == c.id then
+					t.TextColor3 = Theme.color.gold
+				end
+			end)
+		end
+		local picY = tabsY + ctrlH + lift + rowGap
 		local picture = Make.frame(lInner, "Hold")
-		picture.Position = UDim2.fromOffset(0, top0)
-		picture.Size = UDim2.fromOffset(liw, lih - top0)
-		local setPlaying = drivePicture(picture, liw, lih - top0, headS)
+		picture.Position = UDim2.fromOffset(0, picY)
+		picture.Size = UDim2.fromOffset(liw, lih - picY)
+		local setPlaying = drivePicture(picture, liw, lih - picY, headS, ctrlH)
 
-		-- Right: the drives across the top with ✕, then DISPLAY (and TUNE
-		-- beside it in the kit car), then the page.
-		local right = panel(body, "Sheet_options", tW + gap, 0, sW + gap + lW, bodyH)
+		-- Right: what the drive in use can be set to. DISPLAY's heading
+		-- (two tabs, DISPLAY and TUNE, in the kit car) with ✕, a line, then
+		-- the page.
+		local right = panel(body, "Sheet_options", leftW + gap, 0, bodyW - leftW - gap, bodyH)
 		right.Visible = false
 		local inner, iw, ih = inside(right, pad)
-		local pickH = math.floor(ctrlH * D.pick)
 		local closeW = ctrlH + 6
 		local close = raised(inner, "Close", closeW, ctrlH)
 		close.root.AnchorPoint = Vector2.new(1, 0)
-		close.root.Position = UDim2.new(1, 0, 0, math.floor((pickH - ctrlH) / 2))
+		close.root.Position = UDim2.fromScale(1, 0)
 		-- The display face has no ✕: two crossed bars.
 		for i, turn in { 45, -45 } do
 			local bar = Make.frame(close.root, "Bar" .. i, Theme.color.text, 0)
@@ -1366,37 +1485,10 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			Sound.play("select")
 			showDriving(false)
 		end)
-		local n = math.max(#drives, 1)
-		local between = if touch then 6 else 10
-		local bw = math.floor((iw - closeW - rowGap - between * (n - 1)) / n)
-		local longest = 1
-		for _, c in drives do
-			longest = math.max(longest, #c.name)
-		end
-		local pickS = math.min(math.floor(pickH * D.pickName), math.floor(bw / (longest * 0.62 + 1)))
-		for i, c in drives do
-			local r = raised(inner, "Drive_" .. c.id, bw, pickH)
-			r.root.Position = UDim2.fromOffset((i - 1) * (bw + between), 0)
-			local t = words(r.root, "Label", c.name, pickS)
-			centred(t)
-			r.root.Activated:Connect(function()
-				Sound.play("select")
-				takeDrive(c)
-			end)
-			table.insert(painters, function()
-				local on = currentDrive().id == c.id
-				picked(r, t, on)
-				-- The kit car's drive is not to be had on foot.
-				t.TextTransparency = if c.kit ~= nil and not on and not inCar() then D.off else 0
-			end)
-		end
-
-		local y2 = pickH + lift + rowGap
 		local head = heading(inner, ICON.gauge, "settings.display", headS)
-		head.Position = UDim2.fromOffset(0, y2 + math.floor((ctrlH - headS) / 2))
+		head.Position = UDim2.fromOffset(0, math.floor((ctrlH - headS) / 2))
 		local segs = Make.frame(inner, "Pages")
-		segs.Position = UDim2.fromOffset(0, y2)
-		segs.Size = UDim2.fromOffset(iw, ctrlH + lift)
+		segs.Size = UDim2.fromOffset(iw - closeW - rowGap, ctrlH + lift)
 		local tuneOn = false
 		local segW = math.floor(iw * D.seg)
 		local function seg(name: string, key: string, x: number, isTune: boolean)
@@ -1415,9 +1507,30 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		end
 		seg("Display", "settings.display", 0, false)
 		seg("Tune", "settings.tune", segW + between, true)
+		rule(inner, ctrlH + lift + math.floor(rowGap / 2), iw)
+
+		local pageY = ctrlH + lift + rowGap + 1 + math.floor(rowGap / 2)
+		local pageH = ih - pageY
+		-- DISPLAY: the choices, a line, the switches.
+		local display = Make.frame(inner, "Page_display")
+		display.Position = UDim2.fromOffset(0, pageY)
+		display.Size = UDim2.fromOffset(iw, pageH)
+		rule(display, drivePage(display, iw, pageH), iw)
+		-- TUNE: the three numbers, a line, RESET and APPLY at its foot.
+		local tune = Make.frame(inner, "Page_tune")
+		tune.Position = UDim2.fromOffset(0, pageY)
+		tune.Size = UDim2.fromOffset(iw, pageH)
+		local footH = ctrlH + lift
+		local rowsH = pageH - footH - rowGap
+		local slot = math.floor(rowsH / math.max(#ITEMS, 1))
+		for i, item in ITEMS do
+			local row = tuneRow(tune, item, iw, ctrlH)
+			row.Position = UDim2.fromOffset(0, (i - 1) * slot + math.max(0, math.floor((slot - row.Size.Y.Offset) / 2)))
+		end
+		rule(tune, rowsH + math.floor(rowGap / 2), iw)
 		local applyW, resetW = math.floor(iw * D.apply), math.floor(iw * D.reset)
-		local reset = raised(segs, "Reset", resetW, ctrlH, Theme.radius.sm)
-		reset.root.Position = UDim2.fromOffset(iw - applyW - between - resetW, 0)
+		local reset = raised(tune, "Reset", resetW, ctrlH, Theme.radius.sm)
+		reset.root.Position = UDim2.fromOffset(iw - applyW - between - resetW, pageH - footH)
 		local resetT = words(reset.root, "Label", Loc.t("settings.reset"), math.floor(ctrlH * 0.42))
 		centred(resetT)
 		reset.root.Activated:Connect(function()
@@ -1433,8 +1546,8 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			end
 			paintAll()
 		end)
-		local apply = raised(segs, "Apply", applyW, ctrlH, Theme.radius.sm)
-		apply.root.Position = UDim2.fromOffset(iw - applyW, 0)
+		local apply = raised(tune, "Apply", applyW, ctrlH, Theme.radius.sm)
+		apply.root.Position = UDim2.fromOffset(iw - applyW, pageH - footH)
 		local applyT = words(apply.root, "Label", Loc.t("settings.apply"), math.floor(ctrlH * 0.42))
 		centred(applyT)
 		apply.root.Activated:Connect(function()
@@ -1447,21 +1560,6 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			end
 			paintAll()
 		end)
-
-		local pageY = y2 + ctrlH + lift + rowGap
-		local pageH = ih - pageY
-		local display = Make.frame(inner, "Page_display")
-		display.Position = UDim2.fromOffset(0, pageY)
-		display.Size = UDim2.fromOffset(iw, pageH)
-		drivePage(display, iw, pageH)
-		local tune = Make.frame(inner, "Page_tune")
-		tune.Position = UDim2.fromOffset(0, pageY)
-		tune.Size = UDim2.fromOffset(iw, pageH)
-		local slot = math.floor(pageH / math.max(#ITEMS, 1))
-		for i, item in ITEMS do
-			local row = tuneRow(tune, item, iw, ctrlH)
-			row.Position = UDim2.fromOffset(0, (i - 1) * slot + math.max(0, math.floor((slot - row.Size.Y.Offset) / 2)))
-		end
 
 		-- Which page shows: TUNE is there only in the kit car, and comes up
 		-- by itself when its drive is taken. (First among the sheet's
@@ -1481,8 +1579,6 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			segs.Visible = kit
 			display.Visible = not tuneOn
 			tune.Visible = tuneOn
-			reset.root.Visible = tuneOn
-			apply.root.Visible = tuneOn
 			local waiting, moved = tuneWaiting(), tuneMoved()
 			apply.paint(if waiting then Fade.now() else block)
 			applyT.TextColor3 = if waiting then Fade.now().ink else block.ink
@@ -1511,6 +1607,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 						end
 					end
 				end
+				looked = currentDrive()
 				wasKit = false
 				paintAll()
 				Motion.arrive(left, Vector2.new(0, Theme.slide))

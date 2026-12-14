@@ -3912,30 +3912,38 @@ animated drive kind of thing from the drift menu layouts. to the right of it
 redo the whole panel to seem cleaner and include the tune options if user
 selects hajwala mode"). Open, it stands in the whole body's place (the three
 panels are hidden, not covered), in two panels:
-- **Left, where TIME OF DAY is:** the picked drive's moving picture (client
-  `DriveDemo`, the road up the panel), with the drive's tier in gold and its
-  name with its Arabic on the picture's dark foot. It plays only while the
-  sheet is up, and fades to the next drive's when the drive changes.
-- **Right:** the three drives across the top (`DriveChoices.choices`; the
-  picked one the light block) with ✕ after them. A tap takes that drive at
-  once, as every other choice in Settings does: the two on our own car set
-  the feel and the recordings' mode, HAJWALA swaps the kit car in (made ready
-  under the road as the sheet opens, as the drive menu does). On foot HAJWALA
-  is faint and does nothing: there is no car to swap. Under the drives the
-  DISPLAY heading and the options as before (SPEEDO, WHEEL, CAMERA, PC LAYOUT
-  on a PC, the four switches).
-- **In the kit car** the DISPLAY heading becomes two blocks, DISPLAY and TUNE,
+- **Left, the drive** (0.4 of the body's width: TIME OF DAY's share left the
+  tabs' names 10 reference pixels high): the DRIVING heading, the three
+  drives as tabs (`DriveChoices.choices`), and the picture of the one looked
+  at (client `DriveDemo`, the road up the panel, the car kept high on it).
+  The picture goes dark toward its foot, as the drive menu's second layout
+  does, under the drive's tier in gold, its name with its Arabic, the line
+  about it (`about`) and DRIVE. A tap on a tab only looks: the tab goes
+  light, the picture and words fade to that drive's, and the drive in use
+  keeps its name in gold. DRIVE, in the store's button colour, takes the
+  drive looked at; it is the dark block reading DRIVING, faint, when that
+  drive is the one in use, and faint for HAJWALA on foot (there is no car to
+  swap). The picture plays only while the sheet is up.
+- **Right, what the drive in use can be set to:** the DISPLAY heading with ✕,
+  a line, then the options as before (SPEEDO, WHEEL, CAMERA, PC LAYOUT on a
+  PC), a line, and the four switches.
+- **In the kit car** the DISPLAY heading becomes two tabs, DISPLAY and TUNE,
   and TUNE comes up by itself when HAJWALA is taken (and when the sheet opens
   in the kit car). TUNE is the kit car's three numbers (`KitTune.sliders`,
   through `KitCar.tuning()`, the same numbers the driving row's TUNE panel
   holds): each its name and number over − a rail + in Settings' own blocks,
   the rail filled in the store's button colour, a tick where the car's own
-  number is. RESET and APPLY stand at the row's right: rear grip and front
-  weight wait for APPLY (one build of the car for both), arrow bite is live.
-  The two pages are there because all eight rows on one page left each 26
-  reference pixels high on a phone.
-The sizes are `DRIVE` in `SettingsDeck.luau`. The new words are `settings.display`,
-`settings.tune`, `settings.apply` and `settings.reset` (Arabic UNREVIEWED); the
+  number is; then a line, and RESET and APPLY at the page's foot. Rear grip
+  and front weight wait for APPLY (one build of the car for both), arrow bite
+  is live. The two pages are there because all eight rows on one page left
+  each 26 reference pixels high on a phone.
+The first build of that day had the drives as blocks over the options and
+took a drive on a tap; the owner: "not bad but it needs to be overall
+sectioned better and some sort of confirm/drive button. also put a short
+description for each over the animation with opacity dimming effect kind of
+like in layout 2".
+The sizes are `DRIVE` in `SettingsDeck.luau`. The new words are `settings.drive`,
+`settings.display`, `settings.tune`, `settings.apply` and `settings.reset` (Arabic UNREVIEWED); the
 tune rows' names are KitTune's, English only.
 
 Measured on the emulated phone (750 x 381), in the starter Kamri 07, by taps,
@@ -3948,6 +3956,15 @@ it) with Settings still up; RESET read 0.36, 72%, +3; TANTEEL then TAKHMEES
 gave our own car back with the clip mode on and the DISPLAY heading back; ✕
 brought the three panels back. 0 errors from the game. Not checked: a PC
 screen, a finger's drag, Arabic.
+
+The second build, the same way, two more captures: the panels 213 and 312 px
+wide, the tabs 62 x 23, the picture 197 x 191; a tap on HAJWALA's tab showed
+its picture and words with DRIVE lit and our own car still under us; DRIVE
+brought the kit car and TUNE; TANTEEL's tab then DRIVE gave our own car back.
+One error in that run, from the kit's own script as its car was taken away
+("#GRAVCOMP is not a valid member of Part"), not seen in the runs before.
+The line about a drive was given two lines' room after the captures (not
+captured again).
 
 **A tap on Settings stays in Settings:** the body is solid (`Make.solid`), so
 a tap on a panel's empty part or between two is not a tap outside that
