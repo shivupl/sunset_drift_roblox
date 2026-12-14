@@ -27,7 +27,7 @@ One line per folder; UI_SYSTEM.md "Code map" has each folder's full history and 
 UI rules from the map:
 - **Touch controls:** hide Roblox's own through `TouchControls` only. Never set `ModalEnabled` directly.
 - **A new car needs a painting** from `Make.painted` for the car menu (UI_SYSTEM.md "The car menu").
-- **Look attributes** on the LocalPlayer (`StoreToday`, `GarageFrame`, `CarsLook`, `TopRow`, `CashLook`, `SettingsLook`, `CloseLook`, `CloseSide`, `DrivingFade` and the rest) switch between looks the owner is choosing from. See UI_SYSTEM.md "Code map" for each one's values.
+- **Look attributes** on the LocalPlayer (`StoreToday`, `GarageFrame`, `CarsLook`, `TopRow`, `CashLook`, `SettingsLook`, `DrivingFade` and the rest) switch between looks the owner is choosing from. See UI_SYSTEM.md "Code map" for each one's values.
 
 Where the settings live (details in UI_SYSTEM.md "Code map", "Where the settings live"):
 - **World:** `src/server/World/WorldConfig.luau` and `City/CityConfig.luau`. See WORLD.md and TUNING.md.

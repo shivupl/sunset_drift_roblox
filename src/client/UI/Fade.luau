@@ -76,6 +76,22 @@ function Fade.find(id: any): Theme.Raised?
 	return nil
 end
 
+-- The words' colour on a fade: the dark ink or white, whichever stands out
+-- more against its middle (the contrast ratio of their luminances).
+local function lum(c: Color3): number
+	local function lin(v: number): number
+		return if v <= 0.03928 then v / 12.92 else ((v + 0.055) / 1.055) ^ 2.4
+	end
+	return 0.2126 * lin(c.R) + 0.7152 * lin(c.G) + 0.0722 * lin(c.B)
+end
+function Fade.inkOn(t: Theme.Raised): Color3
+	local mid = lum(t.top:Lerp(t.foot, 0.5))
+	local white, ink = Color3.new(1, 1, 1), Theme.color.ink
+	local onWhite = (1 + 0.05) / (mid + 0.05)
+	local onInk = (mid + 0.05) / (lum(ink) + 0.05)
+	return if onInk > onWhite then ink else white
+end
+
 function Fade.changed(f: () -> ()): RBXScriptConnection
 	return Players.LocalPlayer:GetAttributeChangedSignal(Fade.ATTRIBUTE):Connect(f)
 end

@@ -275,233 +275,52 @@ end
 
 -- The way out as an ✕ at the top right (the owner, 2026-12-15, of the store
 -- and Settings: "the back button on store and settings instead of back white
--- bottom left. make it an \"X\" top right. make a couple variations of
--- that"). Of the first five (the slanted block in the top row beside the
--- cash in white, red and dark, the same beside the page, and BACK as it
--- was) they took the place and not the shape: "positioning should be side
--- and should be a neutral shape so it works for both shop and settings. make
--- a couple variations", "and delte the old variations": the slanted block is
--- the store's tabs' shape and not Settings' panels'. So it stands beside the
--- page's top right corner, under the cash (`side` from the screen), in a
--- shape that is neither's, and the LocalPlayer attribute `CloseLook` names
--- which, stepped by a small chip in the screen's bottom right corner
--- (`chip`; false once one is picked):
---   flat        a light disc with no lip under it, dark ✕
---   flatdark    the same dark, with a hairline, light ✕
---   glass       a dark disc the road shows through, with a hairline
---   ring        a light ring, nothing inside it but the ✕
---  (those four first since the owner, that day, of the five below: "maybe a
---  circular variant but no like 3d affect needed... make a couple variaions
---  of that"; the five are kept after them on the chip)
---  then five more flat ones and a way to try it at the page's left (the
---  owner, 2026-12-15: "make move variants and also let me switch it to the
---  left side as well same spot tho"):
---   glassgold   the glass disc with a gold hairline, as the top row's glass
---   panel       a disc in a panel's own dark with its faint light edge
---   ringthin    the ring at a hairline's thickness
---   orange      a disc in the orange fade, white ✕
---   flatsmall   the light disc at `small` of the size
---  The LocalPlayer attribute `CloseSide` ("right", "left") says which top
---  corner of the page it stands beside, stepped by a second chip (`left`
---  from the screen: the page's left edge).
---   round       a light disc raised over a lip, dark ✕
---   rounddark   a dark disc with a hairline, light ✕
---   square      a light square with rounded corners
---   squaredark  the same dark, with a hairline
---   bare        the ✕ alone, no block
+-- bottom left. make it an \"X\" top right"). Three rounds of looks on a
+-- test chip that day settled it: beside the page's top right corner, under
+-- the cash ("positioning should be side and should be a neutral shape so it
+-- works for both shop and settings": the slanted block is the store's tabs'
+-- shape and not Settings' panels'), then "for the x - lets go with bare":
+-- the ✕ alone with no block behind it. The others (slanted blocks in the
+-- top row and beside the page, raised and flat discs and squares, light,
+-- dark, glass, ringed, orange; a switch to the page's left) are deleted.
 -- Only the store and Settings call this; the other screens keep Chrome.back.
 --   gap: between the page and the ✕; bar: the ✕'s strokes, their length
---   over the block's height and their thickness (`bare`: longer and
---   thicker, having no block); corner: the square's.
-local CLOSE = {
-	attribute = "CloseLook",
-	looks = {
-		"flat", "flatdark", "glass", "ring",
-		"glassgold", "panel", "ringthin", "orange", "flatsmall",
-		"round", "rounddark", "square", "squaredark", "bare",
-	},
-	sideAttribute = "CloseSide",
-	small = 0.8,
-	panel = { color = Color3.fromHex("#1B1423"), alpha = 0.12, edge = 0.75 },
-	-- The flat discs: how see-through `glass` is, and the ring's thickness.
-	glass = 0.45,
-	ring = 2,
-	chip = true,
-	gap = 8,
-	bar = 0.46,
-	thick = 3,
-	bare = { bar = 0.62, thick = 4 },
-	corner = Theme.radius.md,
-	chipH = 26,
-	chipW = 124,
-}
-
-local function closeLook(): string
-	local v = Players.LocalPlayer:GetAttribute(CLOSE.attribute)
-	return if typeof(v) == "string" and table.find(CLOSE.looks, v) then v else CLOSE.looks[1]
-end
+--   over its box's height, and their thickness.
+local CLOSE = { gap = 8, bar = 0.62, thick = 4 }
 
 -- `side`: the page's top right corner, reference pixels; `height`: the
--- ✕'s (the store's tabs' on a phone; nil: BACK's). Returns a holder at the
--- room's top left (nothing of its own to see) that draws the ✕ again as
--- the look changes.
-function Chrome.close(
-	root: GuiObject,
-	touch: boolean,
-	room: Vector2,
-	side: Vector2,
-	onBack: () -> (),
-	height: number?,
-	left: number?
-): Frame
+-- ✕'s box (the store's tabs' height on a phone; nil: BACK's).
+function Chrome.close(root: GuiObject, touch: boolean, room: Vector2, side: Vector2, onBack: () -> (), height: number?): Frame
 	local m = if touch then BACK.phone else BACK.pc
-	local holder = Make.frame(root, "Back")
-	holder.ZIndex = 5
-	local made: Instance? = nil
-
-	local function draw()
-		if made then
-			made:Destroy()
-			made = nil
-		end
-		local look = closeLook()
-		local h = math.floor((height or m.height) * (if look == "flatsmall" then CLOSE.small else 1) + 0.5)
-		-- Kept on the screen where a page leaves no room beside it.
-		local x = math.min(math.floor(side.X + CLOSE.gap), math.floor(room.X - 4 - h))
-		if left and Players.LocalPlayer:GetAttribute(CLOSE.sideAttribute) == "left" then
-			x = math.max(math.floor(left - CLOSE.gap - h), 4)
-		end
-		local box = Make.frame(holder, "Close")
-		box.Position = UDim2.fromOffset(x, math.floor(side.Y))
-		box.Size = UDim2.fromOffset(h, h)
-		Make.solid(box)
-		local flats = { flat = true, flatsmall = true, flatdark = true, glass = true, ring = true, glassgold = true, panel = true, ringthin = true, orange = true }
-		local dark = not (look == "flat" or look == "flatsmall" or look == "round" or look == "square")
-		local tone = if dark then Theme.raised.block else Theme.raised.light
-		local ink = tone.ink
-		local long, thick = CLOSE.bar, CLOSE.thick
-		if look == "bare" then
-			ink = Theme.color.text
-			long, thick = CLOSE.bare.bar, CLOSE.bare.thick
-		elseif flats[look] then
-			-- One disc, no lip.
-			local disc = Make.frame(box, "Face", tone.top, 0)
-			disc.Size = UDim2.fromScale(1, 1)
-			disc.ZIndex = 0
-			Make.corner(disc, Theme.radius.pill)
-			if look == "glass" then
-				disc.BackgroundTransparency = CLOSE.glass
-				Make.stroke(disc, Theme.color.line, 1)
-			elseif look == "glassgold" then
-				disc.BackgroundTransparency = CLOSE.glass
-				Make.stroke(disc, Theme.color.gold, 1)
-			elseif look == "panel" then
-				disc.BackgroundColor3 = CLOSE.panel.color
-				disc.BackgroundTransparency = CLOSE.panel.alpha
-				Make.stroke(disc, Theme.color.text, 1, CLOSE.panel.edge)
-			elseif look == "ring" or look == "ringthin" then
-				disc.BackgroundTransparency = 1
-				Make.stroke(disc, Theme.color.text, if look == "ring" then CLOSE.ring else 1)
-			elseif look == "orange" then
-				local t = Theme.raised.primary
-				disc.BackgroundColor3 = Color3.new(1, 1, 1)
-				local fade = Instance.new("UIGradient")
-				fade.Color = ColorSequence.new(t.top, t.foot)
-				fade.Rotation = t.turn
-				fade.Parent = disc
-				ink = t.ink
-			elseif dark then
-				Make.stroke(disc, Theme.color.line, 1)
-			end
-		else
-			local round = look == "round" or look == "rounddark"
-			local face = Make.raiseBox(box, tone.top, tone.lip, if round then Theme.radius.pill else CLOSE.corner)
-			if dark then
-				Make.stroke(face, Theme.color.line, 1)
-			end
-		end
-		for i, turn in { 45, -45 } do
-			local bar = Make.frame(box, "Bar" .. i, ink, 0)
-			bar.AnchorPoint = Vector2.new(0.5, 0.5)
-			bar.Position = UDim2.fromScale(0.5, 0.5)
-			bar.Size = UDim2.fromOffset(math.floor(h * long), thick)
-			bar.Rotation = turn
-			Make.corner(bar, 2)
-		end
-		local press = Instance.new("TextButton")
-		press.Name = "Press"
-		press.Text = ""
-		press.AutoButtonColor = false
-		press.BackgroundTransparency = 1
-		-- A phone's finger gets the 44 the block may not have.
-		local reach = math.max(0, math.ceil((44 - h) / 2))
-		press.Position = UDim2.fromOffset(-reach, -reach)
-		press.Size = UDim2.new(1, 2 * reach, 1, 2 * reach)
-		press.ZIndex = 2
-		press.Parent = box
-		press.Activated:Connect(onBack)
-		Make.solid(press)
-		made = box
+	local h = math.floor((height or m.height) + 0.5)
+	local box = Make.frame(root, "Close")
+	-- Kept on the screen where a page leaves no room beside it.
+	box.Position = UDim2.fromOffset(math.min(math.floor(side.X + CLOSE.gap), math.floor(room.X - 4 - h)), math.floor(side.Y))
+	box.Size = UDim2.fromOffset(h, h)
+	box.ZIndex = 5
+	Make.solid(box)
+	for i, turn in { 45, -45 } do
+		local bar = Make.frame(box, "Bar" .. i, Theme.color.text, 0)
+		bar.AnchorPoint = Vector2.new(0.5, 0.5)
+		bar.Position = UDim2.fromScale(0.5, 0.5)
+		bar.Size = UDim2.fromOffset(math.floor(h * CLOSE.bar), CLOSE.thick)
+		bar.Rotation = turn
+		Make.corner(bar, 2)
 	end
-
-	if CLOSE.chip then
-		local chip = Instance.new("TextButton")
-		chip.Name = "CloseLook"
-		chip.AutoButtonColor = false
-		chip.BackgroundColor3 = Theme.raised.block.top
-		chip.BackgroundTransparency = 0.2
-		chip.BorderSizePixel = 0
-		chip.AnchorPoint = Vector2.new(1, 1)
-		chip.Position = UDim2.fromOffset(room.X - m.margin, room.Y - 6)
-		chip.Size = UDim2.fromOffset(CLOSE.chipW, CLOSE.chipH)
-		chip.FontFace = Theme.type.hero.font
-		chip.TextSize = 13
-		chip.TextColor3 = Theme.raised.block.ink
-		chip.ZIndex = 6
-		chip.Parent = holder
-		Make.corner(chip, 6)
-		Make.solid(chip)
-		local function name()
-			local look = closeLook()
-			chip.Text = `X {table.find(CLOSE.looks, look)}/{#CLOSE.looks} {string.upper(look)}`
-		end
-		name()
-		chip.Activated:Connect(function()
-			local i = table.find(CLOSE.looks, closeLook()) or 1
-			Players.LocalPlayer:SetAttribute(CLOSE.attribute, CLOSE.looks[i % #CLOSE.looks + 1])
-		end)
-		local heard = Players.LocalPlayer:GetAttributeChangedSignal(CLOSE.attribute):Connect(function()
-			name()
-			draw()
-		end)
-		local sideChip = chip:Clone()
-		sideChip.Name = "CloseSide"
-		sideChip.Size = UDim2.fromOffset(64, CLOSE.chipH)
-		sideChip.Position = chip.Position - UDim2.fromOffset(CLOSE.chipW + 6, 0)
-		sideChip.Visible = left ~= nil
-		sideChip.Parent = holder
-		Make.solid(sideChip)
-		local function isLeft(): boolean
-			return Players.LocalPlayer:GetAttribute(CLOSE.sideAttribute) == "left"
-		end
-		local function sideName()
-			sideChip.Text = if isLeft() then "LEFT" else "RIGHT"
-		end
-		sideName()
-		sideChip.Activated:Connect(function()
-			Players.LocalPlayer:SetAttribute(CLOSE.sideAttribute, if isLeft() then "right" else "left")
-		end)
-		local heardSide = Players.LocalPlayer:GetAttributeChangedSignal(CLOSE.sideAttribute):Connect(function()
-			sideName()
-			draw()
-		end)
-		holder.Destroying:Connect(function()
-			heard:Disconnect()
-			heardSide:Disconnect()
-		end)
-	end
-	draw()
-	return holder
+	local press = Instance.new("TextButton")
+	press.Name = "Press"
+	press.Text = ""
+	press.AutoButtonColor = false
+	press.BackgroundTransparency = 1
+	-- A phone's finger gets the 44 the box may not have.
+	local reach = math.max(0, math.ceil((44 - h) / 2))
+	press.Position = UDim2.fromOffset(-reach, -reach)
+	press.Size = UDim2.new(1, 2 * reach, 1, 2 * reach)
+	press.ZIndex = 2
+	press.Parent = box
+	press.Activated:Connect(onBack)
+	Make.solid(press)
+	return box
 end
 
 return Chrome

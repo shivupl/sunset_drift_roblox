@@ -1063,25 +1063,31 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- when i click the blue pannel aprt it doesnt count as me clicking behind
 	-- and disappears").
 	Make.solid(body)
-	-- BACK at the left, its foot level with the body's, which is the store
-	-- page's (Chrome.back), so both screens put it on the same spot; in the
-	-- corner on a PC.
 	-- Shuts the DRIVING sheet if it is up, and says whether it was.
 	local shutSheet: (() -> boolean)? = nil
 	-- An ✕ beside the body's top right corner since 2026-12-15 (Chrome.close;
-	-- BACK stood bottom left). From the DRIVING sheet it goes to Settings'
-	-- three panels, not out of Settings (the owner, that day, of BACK: "the
-	-- back button from driving menu should take u back to general settings
-	-- menu"); the sheet had an ✕ of its own until the screen got this one.
+	-- BACK stood bottom left): out of Settings from anywhere in it.
 	local back = Chrome.close(root, touch, room, Vector2.new(room.X / 2 + bodyW * L.size / 2, bodyY), function()
-		local shut = shutSheet
-		if shut and shut() then
-			return
-		end
 		if not ctx.busy() then
 			ctx.act.leave()
 		end
-	end, backH, room.X / 2 - bodyW * L.size / 2)
+	end, backH)
+	-- And BACK for the DRIVING sheet alone, beside the body's top left
+	-- corner, back to Settings' three panels (the owner, 2026-12-15: "the
+	-- back button from driving menu should take u back to general settings
+	-- menu", then, the ✕ having taken BACK's place: "bring the \"back\"
+	-- button back for the driving submenu in settings but move it from
+	-- bottom left to top left"). Chrome.back stands on its foot: the body's
+	-- top and BACK's own height down.
+	local sheetBackH = backH or (if touch then 42 else 46)
+	local sheetBack = Chrome.back(root, "settings.title", touch, false, room, bodyY + sheetBackH + lift, function()
+		local shut = shutSheet
+		if shut then
+			Sound.play("select")
+			shut()
+		end
+	end, sheetBackH)
+	sheetBack.Visible = false
 
 	------------------------------------------------------------------
 	-- The DRIVING sheet (DRIVE above): it takes the three panels' place.
@@ -1637,6 +1643,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			end
 			left.Visible = on
 			right.Visible = on
+			sheetBack.Visible = on
 			setPlaying(on)
 			if on then
 				-- The kit car made ready out of sight, as the drive menu
@@ -1718,7 +1725,8 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		group.AutomaticSize = Enum.AutomaticSize.X
 		group.Size = UDim2.fromOffset(0, driveH)
 		Make.list(group, false, 8).VerticalAlignment = Enum.VerticalAlignment.Center
-		icon(group, ICON.wheel, math.floor(driveS * 0.55)).LayoutOrder = 1
+		local wheel = icon(group, ICON.wheel, math.floor(driveS * 0.55))
+		wheel.LayoutOrder = 1
 		local dw = words(group, "Word", Loc.t("settings.driving"), math.floor(driveS * 0.46))
 		dw.AutomaticSize = Enum.AutomaticSize.X
 		dw.Size = UDim2.fromOffset(0, driveH)
@@ -1740,7 +1748,16 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local chip: TextButton? = nil
 		local function wear()
 			local id = fadeId()
-			d.paint(Fade.find(id) or Theme.raised.block)
+			local tone = Fade.find(id)
+			d.paint(tone or Theme.raised.block)
+			-- The words and the wheel in the colour that stands out most
+			-- on it (the owner, 2026-12-15: "change the driving text color
+			-- as well for max contrast with each color"); on the dark
+			-- block as they were.
+			local ink = if tone then Fade.inkOn(tone) else Theme.color.text
+			dw.TextColor3 = ink
+			more.TextColor3 = ink
+			wheel.ImageColor3 = if tone then ink else Theme.color.gold
 			if chip then
 				local at = 1
 				for i, f in Fade.LIST do

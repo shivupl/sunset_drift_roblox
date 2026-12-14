@@ -4004,73 +4004,51 @@ with the menu still open, a second BACK closed it; 0 errors.
 ### The way out as an ✕ (the store and Settings)
 
 The owner, 2026-12-15: "the back button on store and settings instead of back
-white bottom left. make it an \"X\" top right. make a couple variations of
-that". The first five (the slanted block at the end of the top row in white,
-red and dark with the cash moved left, the same beside the page, and BACK as
-it was) gave the place and not the shape: "positioning should be side and
-should be a neutral shape so it works for both shop and settings. make a
-couple variations", "and delte the old variations". They are deleted.
+white bottom left. make it an \"X\" top right". Settled that day over three
+rounds on a test chip:
 
-`Chrome.close` (client `UI/Chrome.luau`, table `CLOSE`) draws the ✕ beside
-the page's top right corner, under the cash: after the store's tabs and as
-tall as they are, beside Settings' LANGUAGE panel. The slanted block is the
-store's tabs' shape and not Settings' panels', so the shape is neither's, in
-the look the LocalPlayer attribute `CloseLook` names, stepped by a small chip
-in the screen's bottom right corner (`CLOSE.chip`; it goes once one is
-picked):
+- **Place:** beside the page's top right corner, under the cash ("positioning
+  should be side"): after the store's tabs and as tall as they are, beside
+  Settings' LANGUAGE panel.
+- **Shape:** the ✕ alone, no block behind it ("should be a neutral shape so it
+  works for both shop and settings", then "for the x - lets go with bare"):
+  the slanted block is the store's tabs' shape and not Settings' panels'.
+- **Deleted:** every other look (slanted blocks in the top row and beside the
+  page; raised and flat discs and squares, light, dark, glass, ringed,
+  orange), the switch to the page's left, both chips and their attributes.
 
-| `CloseLook` | What |
-|---|---|
-| `flat` (first) | A light disc with no lip under it, dark ✕ |
-| `flatdark` | The same dark, with a hairline, light ✕ |
-| `glass` | A dark disc the road shows through, with a hairline |
-| `ring` | A light ring, nothing inside it but the ✕ |
-| `glassgold` | The glass disc with a gold hairline |
-| `panel` | A disc in a panel's own dark with its faint light edge |
-| `ringthin` | The ring at a hairline's thickness |
-| `orange` | A disc in the orange fade, white ✕ |
-| `flatsmall` | The light disc at 0.8 of the size |
-| `round` | A light disc raised over a lip, dark ✕ |
-| `rounddark` | A dark disc with a hairline, light ✕ |
-| `square` | A light square with rounded corners |
-| `squaredark` | The same dark, with a hairline |
-| `bare` | The ✕ alone, no block, its strokes longer and thicker |
+`Chrome.close` (client `UI/Chrome.luau`, table `CLOSE`) draws it; it leaves
+the screen. The other screens (MY CARS, the dealership, the drive menu, the
+case) keep BACK.
 
-The ✕ does what BACK did (in Settings it shuts the DRIVING sheet first); the
-sheet's own ✕ is removed. The other screens (MY CARS, the dealership, the
-drive menu, the case) keep BACK. Measured on the emulated phone (750 x 381),
-one capture with the five side by side: the ✕ 34 x 34 px, its tap area 44; at
-x 647 on Settings (the body ends 640) and 617 on the store (the tabs end
-610), top level with the page's. A tap on it shut the sheet and left Settings
-up; a tap on the store's closed the store; 0 errors.
+Settings' DRIVING sheet has BACK as well, beside the body's top left corner
+(the owner: "bring the \"back\" button back for the driving submenu in
+settings but move it from bottom left to top left"): it goes to Settings'
+three panels, and the ✕ leaves Settings from the sheet too.
 
-The four flat ones came after the other five, which are kept behind them on
-the chip (the owner: "maybe a circular variant but no like 3d affect
-needed... make a couple variaions of that"): one disc with no lip
-(`CLOSE.glass`, `CLOSE.ring`). One capture of the four side by side on
-Settings; 0 errors.
+The same day, on Settings:
 
-Then: "make move variants and also let me switch it to the left side as well
-same spot tho. then settings menu day time image has a line gap on the top
-... also for the driving button on the settings page -bring the color shifter
-from the shop buttons to that but have it only apply to that driving button".
-
-- Five more flat discs (`glassgold` to `flatsmall` above), 14 looks on the
-  chip. A second chip beside it, RIGHT / LEFT (attribute `CloseSide`), stands
-  the ✕ beside the page's top left corner instead, the same gap from it.
 - The sky pictures have a dark line along their top, which showed as a gap
-  under the picked card's light rim: the cards start 6 rows down the picture
-  (`SKY_TOP`, SettingsDeck).
-- DRIVING on Settings' LANGUAGE panel wears one of the store's fades
-  (`UI/Fade` `LIST`) by the attribute `DrivingFade`, its own and not the
-  store's `StoreFade`; unset or `block` is the dark block it was. A chip in
-  the top row left of the cash steps them (`DRIVING_FADE`, SettingsDeck; it
-  goes once one is picked). Nothing else on the screen changes colour.
+  under the picked card's light rim ("settings menu day time image has a line
+  gap on the top"): the cards start 6 rows down the picture (`SKY_TOP`).
+- DRIVING on the LANGUAGE panel wears one of the store's fades (`UI/Fade`
+  `LIST`) by the attribute `DrivingFade`, its own and not the store's
+  `StoreFade` ("bring the color shifter from the shop buttons to that but
+  have it only apply to that driving button"); unset or `block` is the dark
+  block it was. A chip in the top row left of the cash steps them
+  (`DRIVING_FADE`; it goes once one is picked).
+- Its word, its › and its wheel take the colour that stands out most on each
+  fade ("change the driving text color as well for max contrast with each
+  color"): the dark ink or white by the contrast ratio against the fade's
+  middle (`Fade.inkOn`). Measured: dark on orange, pink, gold, sunset,
+  violet, rose, indigo and amber, white on plum; on the dark block the light
+  words and the gold wheel as before.
 
-One capture on the emulated phone: the ✕ at the left at x 66 to 101 (the body
-starts 107), the five new discs, the rim flush on the picture, DRIVING in
-pink after two taps on its chip (BLOCK, ORANGE, PINK); 0 errors. The store's
-left side was not looked at.
+Measured on the emulated phone (750 x 381), two captures: the ✕'s box 34 px
+at x 647 on Settings (the body ends 640), 617 on the store (the tabs end
+610); the sheet's BACK at x 9 to 89, top level with the body's, a tap on it
+back to the three panels; 0 errors. The store was not opened in the last two
+rounds.
 
 **A tap on Settings stays in Settings:** the body is solid (`Make.solid`), so
 a tap on a panel's empty part or between two is not a tap outside that
