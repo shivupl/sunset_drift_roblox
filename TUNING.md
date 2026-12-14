@@ -3147,7 +3147,9 @@ with nothing lit.
 **The drive menu (2026-12-14).** The three are now a player's choice, named
 for the moves (the owner: "switch taakmees and tanteel"): `Shared
 .DriveChoices`, client `DriveMenu`, the top row's DRIVE button; UI_SYSTEM.md
-"The drive menu" has the layouts and what was read.
+"The drive menu" has the layouts and what was read. Each drive's picture
+(the road, the car, the marks, how each move is driven and how long it
+plays) is `DriveChoices.demo`; a page's frame is `DriveChoices.page`.
 
 | Menu name | Is | Set by |
 |---|---|---|

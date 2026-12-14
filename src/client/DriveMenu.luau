@@ -13,6 +13,7 @@
 -- panel, raised blocks, the orange fade). Its ICON button steps the top
 -- row's DRIVE icon (DriveChoices.icons). In reference pixels scaled as one
 -- piece (Theme.fit).
+local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -23,7 +24,12 @@ local Make = require(UI:WaitForChild("Make"))
 local Button = require(UI:WaitForChild("Components"):WaitForChild("Button"))
 local Panel = require(UI:WaitForChild("Components"):WaitForChild("Panel"))
 local Motion = require(UI:WaitForChild("Motion"))
+local Chrome = require(UI:WaitForChild("Chrome"))
 local Kit = require(script.Parent:WaitForChild("CarPicker"):WaitForChild("Kit"))
+local DriveDemo = require(script.Parent:WaitForChild("DriveDemo"))
+local HudLab = require(script.Parent:WaitForChild("HudLab"))
+local TopBar = require(script.Parent:WaitForChild("TopBar"))
+local TouchControls = require(script.Parent:WaitForChild("TouchControls"))
 local DriftStyle = require(script.Parent.DriftStyle)
 local KitCar = require(script.Parent.KitCar)
 
@@ -42,6 +48,16 @@ local fresh = false
 local popped: string? = nil
 -- Where the gate's knob stood when last drawn: it slides from there.
 local knobAt: number? = nil
+-- A page's screen as it is drawn: its size in reference pixels, the middle
+-- of Roblox's own row of buttons over it (nil where there is none), and
+-- whether the HUD, the top row and the controls are put away for it.
+local room = Vector2.zero
+local rowMiddle: number? = nil
+local aside = false
+-- TUNE was pressed on a page before the car it tunes was there: its
+-- sliders open once you are in it.
+local tuneWhenIn = false
+local BLUR = "DriveMenuBlur"
 
 local function lookId(): string
 	local want = Players.LocalPlayer:GetAttribute(LOOK_ATTRIBUTE)
@@ -66,6 +82,9 @@ end
 local draw: () -> ()
 
 local function pick(c: DriveChoices.Choice)
+	if c.kit == nil then
+		tuneWhenIn = false
+	end
 	if c.kit then
 		if KitCar.currentId() ~= c.kit then
 			swapUntil = os.clock() + D.swapSeconds
@@ -119,14 +138,14 @@ end
 
 -- The road dimmed behind a layout that stands in the middle; a tap on it
 -- shuts the menu.
-local function dim(root: Frame)
+local function dim(root: Frame, alpha: number?)
 	local scrim = Instance.new("TextButton")
 	scrim.Name = "Scrim"
 	scrim.AutoButtonColor = false
 	scrim.Text = ""
 	scrim.BorderSizePixel = 0
 	scrim.BackgroundColor3 = Theme.color.scrim
-	scrim.BackgroundTransparency = D.scrim
+	scrim.BackgroundTransparency = alpha or D.scrim
 	-- Past the safe area on every side: a notch's strip is dimmed too.
 	scrim.Position = UDim2.fromScale(-0.5, -0.5)
 	scrim.Size = UDim2.fromScale(2, 2)
@@ -823,7 +842,391 @@ local function detail(root: Frame)
 	end
 end
 
-local LAYOUTS: { [string]: (Frame) -> () } = { posters = posters, gate = gate, tiles = tiles, list = rows, steps = steps, detail = detail }
+
+------------------------------------------------------------------------
+-- The pages (the owner, 2026-12-14, of the six above: "too quick and
+-- baseless and unpolished"): the menu as a screen of its own, as Settings
+-- is, each drive a picture of its move (DriveDemo).
+
+type Rect = { x: number, y: number, w: number, h: number }
+
+-- The page's frame: the road dimmed, one panel between BACK's corner and
+-- the same room on the right, the title where the top row was, BACK at the
+-- panel's foot, the two buttons the owner chooses with in the other corner.
+local function page(root: Frame): (Frame, Rect)
+	local P = D.page
+	local touch = Kit.isTouch()
+	dim(root, P.dim)
+	local x = Chrome.backRight(touch) + P.beside
+	local rect: Rect = { x = x, y = P.top, w = room.X - 2 * x, h = room.Y - P.top - P.foot }
+	local title = head(root, 36)
+	title.AnchorPoint = Vector2.new(0, 0.5)
+	if rowMiddle then
+		title.Position = UDim2.fromOffset(rect.x + Theme.space.xs, rowMiddle)
+	else
+		-- No row over the screen: the title takes the page's top.
+		title.Position = UDim2.fromOffset(rect.x + Theme.space.xs, P.top + 18)
+		rect.y += 40
+		rect.h -= 40
+	end
+	-- The cash, in its corner as on every page (the HUD's own is away).
+	local cash = Chrome.cash(root, touch, false, room.X, rowMiddle or (P.top + 18))
+	cash.set(tonumber(Players.LocalPlayer:GetAttribute("Cash")) or 0, true)
+	local panel = Panel.new(root, "Page")
+	panel.Position = UDim2.fromOffset(rect.x, rect.y)
+	panel.Size = UDim2.fromOffset(rect.w, rect.h)
+	Chrome.back(root, "drive.title", touch, false, room, rect.y + rect.h, DriveMenu.close)
+	-- The owner's two choosers, small, in the corner BACK leaves free.
+	local wide = x - 2 * Theme.space.sm
+	local lay = Button.new(root, { text = `{D.layout} {table.find(D.looks, lookId())}/{#D.looks}`, kind = "quiet", round = true, width = wide, height = D.press, style = Theme.type.label, onActivated = nextLook })
+	lay.root.Name = "Layout"
+	lay.root.AnchorPoint = Vector2.new(1, 1)
+	lay.root.Position = UDim2.fromOffset(room.X - Theme.space.sm, rect.y + rect.h)
+	local ico = Button.new(root, { text = `{D.icons.word} {iconAt()}/{#D.icons.names}`, kind = "quiet", round = true, width = wide, height = D.press, style = Theme.type.label, onActivated = nextIcon })
+	ico.root.Name = "IconPick"
+	ico.root.AnchorPoint = Vector2.new(1, 1)
+	ico.root.Position = UDim2.fromOffset(room.X - Theme.space.sm, rect.y + rect.h - D.press - Theme.space.xs)
+	return panel, rect
+end
+
+-- A small dark pill over a picture: a drive's tier, or the tag on the one
+-- you tune.
+local function pill(parent: Instance, name: string): Frame
+	local P = D.page
+	local f = Make.frame(parent, name, Theme.color.ground, 0.18)
+	f.AutomaticSize = Enum.AutomaticSize.X
+	f.Size = UDim2.fromOffset(0, P.chip)
+	Make.corner(f, P.chip / 2)
+	Make.pad(f, 0, Theme.space.sm, 0, Theme.space.sm)
+	local list = Make.list(f, false, 0)
+	list.VerticalAlignment = Enum.VerticalAlignment.Center
+	return f
+end
+
+local function tunableTag(parent: Instance): Frame
+	local tag = pill(parent, "Tunable")
+	Make.stroke(tag, Theme.color.gold, Theme.stroke.hair)
+	local w = Make.text(tag, "Word", D.tunable, Theme.type.label, Theme.color.gold)
+	w.TextSize = D.tierSize
+	w.AutomaticSize = Enum.AutomaticSize.X
+	w.Size = UDim2.fromOffset(0, D.page.chip)
+	w.TextTruncate = Enum.TextTruncate.None
+	return tag
+end
+
+-- A drive's tier and, on the one you tune, its tag: a row of pills.
+local function tags(parent: Instance, c: DriveChoices.Choice): Frame
+	local row = Make.frame(parent, "Tags")
+	row.AutomaticSize = Enum.AutomaticSize.X
+	row.Size = UDim2.fromOffset(0, D.page.chip)
+	Make.list(row, false, Theme.space.xs)
+	local level = pill(row, "Tier")
+	level.LayoutOrder = 1
+	tier(level, c, Theme.color.gold, Theme.color.text, 0.75, Theme.color.text)
+	if c.kit then
+		tunableTag(row).LayoutOrder = 2
+	end
+	return row
+end
+
+-- A drive's name in both scripts, on one line.
+local function names(parent: Instance, c: DriveChoices.Choice, size: number, arabic: number, color: Color3, second: Color3): Frame
+	local row = Make.frame(parent, "Names")
+	row.AutomaticSize = Enum.AutomaticSize.X
+	row.Size = UDim2.fromOffset(0, size + 6)
+	local list = Make.list(row, false, Theme.space.sm)
+	list.VerticalAlignment = Enum.VerticalAlignment.Center
+	local en = Make.text(row, "Name", c.name, Theme.type.title, color)
+	en.LayoutOrder = 1
+	en.TextSize = size
+	en.AutomaticSize = Enum.AutomaticSize.X
+	en.Size = UDim2.fromOffset(0, size + 6)
+	en.TextTruncate = Enum.TextTruncate.None
+	local ar = Make.text(row, "Arabic", c.arabic, Theme.type.arabic, second)
+	ar.LayoutOrder = 2
+	ar.TextSize = arabic
+	ar.AutomaticSize = Enum.AutomaticSize.X
+	ar.Size = UDim2.fromOffset(0, size + 6)
+	ar.TextTruncate = Enum.TextTruncate.None
+	return row
+end
+
+-- The picked thing's mark, as Settings' tile has: a light disc, a tick.
+local function ticked(parent: Instance): Frame
+	local n = D.page.tick
+	local disc = Make.frame(parent, "Tick", Theme.color.text, 0)
+	disc.AnchorPoint = Vector2.new(1, 0)
+	disc.Position = UDim2.new(1, -Theme.space.sm, 0, Theme.space.sm)
+	disc.Size = UDim2.fromOffset(n, n)
+	disc.ZIndex = 6
+	Make.corner(disc, n / 2)
+	local mark = Make.text(disc, "Mark", "✓", Theme.type.label, Theme.color.ink)
+	mark.TextSize = math.floor(n * 0.66)
+	mark.Size = UDim2.fromScale(1, 1)
+	mark.TextXAlignment = Enum.TextXAlignment.Center
+	mark.ZIndex = 6
+	return disc
+end
+
+-- A drive's picture as a thing to tap: its road, its move (playing on the
+-- picked one), and round it the outline that says which is picked.
+local function picture(parent: Instance, c: DriveChoices.Choice, size: Vector2, on: boolean, up: boolean): (TextButton, CanvasGroup)
+	local b = tapBlock(parent, c)
+	b.Size = UDim2.fromOffset(size.X, size.Y)
+	local canvas = DriveDemo.new(b, "Road", size, c.move, { up = up, play = on, radius = Theme.radius.md })
+	if not on then
+		-- The two not picked stand back a little.
+		canvas.GroupColor3 = Color3.fromRGB(205, 198, 214)
+	end
+	local rim = Make.frame(b, "Rim")
+	rim.Size = UDim2.fromScale(1, 1)
+	rim.ZIndex = 5
+	Make.corner(rim, Theme.radius.md)
+	Make.stroke(rim, if on then Theme.color.text elseif c.kit then Theme.color.gold else Theme.color.line, if on then Theme.stroke.picked else Theme.stroke.hair, if on or c.kit == nil then 0 else 0.35)
+	if on then
+		ticked(b)
+	end
+	return b, canvas
+end
+
+-- The dark that words stand on at a picture's foot.
+local function shade(canvas: CanvasGroup, tall: number)
+	local f = Make.frame(canvas, "Shade", Theme.color.ground, 0)
+	f.AnchorPoint = Vector2.new(0, 1)
+	f.Position = UDim2.fromScale(0, 1)
+	f.Size = UDim2.new(1, 0, 0, tall)
+	f.ZIndex = 4
+	local g = Instance.new("UIGradient")
+	g.Rotation = 90
+	g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.55, 0.25), NumberSequenceKeypoint.new(1, 0.05) })
+	g.Parent = f
+end
+
+-- TUNE on a page: the sliders, or first the car they tune (they open
+-- once you are in it).
+local function pageTune(parent: Instance, c: DriveChoices.Choice, size: Vector2): Button.Button
+	local tb = Button.new(parent, { text = D.tune, kind = "primary", raised = true, fade = true, round = true, width = size.X, height = size.Y, style = Theme.type.button, onActivated = function()
+		if KitCar.currentId() == c.kit then
+			tune()
+		else
+			tuneWhenIn = true
+			pick(c)
+		end
+	end })
+	tb.root.Name = "Tune"
+	return tb
+end
+
+-- The picked drive's line, and TUNE beside it when it is the one you tune.
+local function line(parent: Instance, now: DriveChoices.Choice, size: Vector2): Frame
+	local P = D.page
+	local row = Make.frame(parent, "Line")
+	row.Size = UDim2.fromOffset(size.X, size.Y)
+	local roomX = size.X
+	if now.kit then
+		local tb = pageTune(row, now, Vector2.new(P.tune, D.press))
+		tb.root.AnchorPoint = Vector2.new(1, 0.5)
+		tb.root.Position = UDim2.new(1, 0, 0.5, -Theme.raisedLift / 2)
+		roomX -= P.tune + Theme.space.lg
+	end
+	local t = about(row, now, Vector2.new(roomX, size.Y))
+	t.TextSize = P.about
+	t.TextYAlignment = Enum.TextYAlignment.Center
+	t.LineHeight = 1.1
+	return row
+end
+
+-- Three strips of road side by side, the car driving up each: what each
+-- drive does, seen. The picked one is outlined and ticked and its move
+-- plays; its line, and TUNE, under them.
+local function moves(root: Frame)
+	local P = D.page
+	local panel, rect = page(root)
+	local list = offered()
+	local now = currentChoice()
+	local innerW, innerH = rect.w - 2 * P.pad, rect.h - 2 * P.pad
+	local tileW = math.floor((innerW - (#list - 1) * P.gap) / #list)
+	local tileH = innerH - P.gap - P.info
+	for i, c in list do
+		local on = c == now
+		local b, canvas = picture(panel, c, Vector2.new(tileW, tileH), on, true)
+		b.Position = UDim2.fromOffset(P.pad + (i - 1) * (tileW + P.gap), P.pad)
+		shade(canvas, 76)
+		local t = tags(b, c)
+		t.Position = UDim2.fromOffset(Theme.space.sm, Theme.space.sm)
+		t.ZIndex = 6
+		local n = names(b, c, P.name, P.arabic, Theme.color.text, Theme.color.text)
+		n.AnchorPoint = Vector2.new(0, 1)
+		n.Position = UDim2.new(0, Theme.space.md, 1, -Theme.space.sm)
+		n.ZIndex = 6
+		pop(b, c.id, 1)
+	end
+	line(panel, now, Vector2.new(innerW - 2 * Theme.space.xs, P.info)).Position = UDim2.fromOffset(P.pad + Theme.space.xs, P.pad + tileH + P.gap)
+end
+
+-- The three as raised blocks down the left, the picked one the light
+-- block; on the right its move playing large, its line under it.
+local function stage(root: Frame)
+	local P, S = D.page, D.stage
+	local panel, rect = page(root)
+	local list = offered()
+	local now = currentChoice()
+	local innerW, innerH = rect.w - 2 * P.pad, rect.h - 2 * P.pad
+	local blockH = math.floor((innerH - (#list - 1) * P.gap) / #list) - Theme.raisedLift
+	for i, c in list do
+		local on = c == now
+		local b = tapBlock(panel, c)
+		b.Position = UDim2.fromOffset(P.pad, P.pad + (i - 1) * (blockH + Theme.raisedLift + P.gap))
+		b.Size = UDim2.fromOffset(S.side, blockH)
+		local r = raisedFace(b, c, on, Theme.radius.md)
+		local n = names(b, c, S.name, S.arabic, r.ink, if on then r.ink else Theme.color.gold)
+		n.AnchorPoint = Vector2.new(0, 0.5)
+		n.Position = UDim2.new(0, Theme.space.lg, 0.5, -11)
+		local row = Make.frame(b, "Under")
+		row.AutomaticSize = Enum.AutomaticSize.X
+		row.Size = UDim2.fromOffset(0, D.level.heights[#D.level.heights])
+		row.AnchorPoint = Vector2.new(0, 0.5)
+		row.Position = UDim2.new(0, Theme.space.lg, 0.5, 15)
+		local rl = Make.list(row, false, Theme.space.md)
+		rl.VerticalAlignment = Enum.VerticalAlignment.Bottom
+		tierOn(row, c, on).LayoutOrder = 1
+		if c.kit then
+			local w = Make.text(row, "Tunable", D.tunable, Theme.type.label, if on then r.ink else Theme.color.gold)
+			w.LayoutOrder = 2
+			w.TextSize = D.tierSize
+			w.AutomaticSize = Enum.AutomaticSize.X
+			w.Size = UDim2.fromOffset(0, D.tierSize)
+			w.TextTruncate = Enum.TextTruncate.None
+		end
+		pop(b, c.id, 1)
+	end
+	local x = P.pad + S.side + P.gap + Theme.space.xs
+	local w = innerW - S.side - P.gap - Theme.space.xs
+	local h = innerH - P.gap - P.info
+	local canvas = DriveDemo.new(panel, "Road", Vector2.new(w, h), now.move, { play = true, radius = Theme.radius.md })
+	canvas.Position = UDim2.fromOffset(x, P.pad)
+	local rim = Make.frame(panel, "Rim")
+	rim.Position = canvas.Position
+	rim.Size = canvas.Size
+	Make.corner(rim, Theme.radius.md)
+	Make.stroke(rim, Theme.color.line, Theme.stroke.hair)
+	line(panel, now, Vector2.new(w - Theme.space.xs, P.info)).Position = UDim2.fromOffset(x + Theme.space.xs, P.pad + h + P.gap)
+end
+
+-- A panel's small heading, as Settings' are.
+local function heading(parent: Instance, text: string, color: Color3): TextLabel
+	local t = Make.text(parent, "Heading", text, Theme.type.title, color)
+	t.TextSize = D.page.heading
+	t.Size = UDim2.new(1, 0, 0, D.page.heading + 4)
+	return t
+end
+
+-- Two panels: the two tunes of your own car, ready to drive, and the car
+-- you tune, apart, with its TUNE. Every drive's line is always there.
+local function split(root: Frame)
+	local P, S = D.page, D.split
+	local panel, rect = page(root)
+	-- The page's one panel is the frame only: its two halves are the panels.
+	panel.BackgroundTransparency = 1
+	for _, child in panel:GetChildren() do
+		if child:IsA("UIStroke") or child:IsA("UIGradient") then
+			child:Destroy()
+		end
+	end
+	local list = offered()
+	local now = currentChoice()
+	local own: { DriveChoices.Choice }, tuned: DriveChoices.Choice? = {}, nil
+	for _, c in list do
+		if c.kit then
+			tuned = c
+		else
+			table.insert(own, c)
+		end
+	end
+	local leftW = if tuned then math.floor((rect.w - P.gap) * S.left) else rect.w
+	local left = Panel.new(panel, "Ready")
+	left.Size = UDim2.fromOffset(leftW, rect.h)
+	heading(left, D.ready, Theme.color.text).Position = UDim2.fromOffset(P.pad + 2, P.pad - 2)
+	local top = P.pad + P.heading + Theme.space.sm
+	local rowH = math.floor((rect.h - top - P.pad - (#own - 1) * P.gap) / math.max(#own, 1))
+	for i, c in own do
+		local on = c == now
+		local y = top + (i - 1) * (rowH + P.gap)
+		local b = picture(left, c, Vector2.new(S.picture, rowH), on, false)
+		b.Position = UDim2.fromOffset(P.pad, y)
+		pop(b, c.id, 1)
+		-- The words beside it pick it too.
+		local words = tapBlock(left, c)
+		words.Name = c.id .. "Words"
+		words.Position = UDim2.fromOffset(P.pad + S.picture + Theme.space.md, y)
+		words.Size = UDim2.fromOffset(leftW - 2 * P.pad - S.picture - Theme.space.md, rowH)
+		names(words, c, S.name, S.arabic, Theme.color.text, Theme.color.gold)
+		local t = tier(words, c, Theme.color.gold, Theme.color.line, 0, Theme.color.gold)
+		t.Position = UDim2.fromOffset(0, S.name + 12)
+		local a = about(words, c, Vector2.new(leftW - 2 * P.pad - S.picture - Theme.space.md, rowH - S.name - 36))
+		a.TextSize = S.about
+		a.TextYAlignment = Enum.TextYAlignment.Top
+		a.Position = UDim2.fromOffset(0, S.name + 36)
+	end
+	if not tuned then
+		return
+	end
+	local c = tuned
+	local on = c == now
+	local rightW = rect.w - leftW - P.gap
+	local right = Panel.new(panel, "Own", { line = false })
+	right.Position = UDim2.fromOffset(leftW + P.gap, 0)
+	right.Size = UDim2.fromOffset(rightW, rect.h)
+	Make.stroke(right, Theme.color.gold, Theme.stroke.hair, 0.3)
+	heading(right, D.own, Theme.color.gold).Position = UDim2.fromOffset(P.pad + 2, P.pad - 2)
+	local innerW = rightW - 2 * P.pad
+	local tuneH = D.press + Theme.raisedLift
+	local wordsH = S.name + 36 + 3 * (S.about + 3)
+	local picH = rect.h - top - P.pad - tuneH - wordsH - 2 * Theme.space.sm
+	local b = picture(right, c, Vector2.new(innerW, picH), on, false)
+	b.Position = UDim2.fromOffset(P.pad, top)
+	pop(b, c.id, 1)
+	local words = tapBlock(right, c)
+	words.Name = c.id .. "Words"
+	words.Position = UDim2.fromOffset(P.pad, top + picH + Theme.space.sm)
+	words.Size = UDim2.fromOffset(innerW, wordsH)
+	names(words, c, S.name, S.arabic, Theme.color.text, Theme.color.gold)
+	tier(words, c, Theme.color.gold, Theme.color.line, 0, Theme.color.gold).Position = UDim2.fromOffset(0, S.name + 12)
+	local a = about(words, c, Vector2.new(innerW, wordsH - S.name - 36))
+	a.TextSize = S.about
+	a.TextYAlignment = Enum.TextYAlignment.Top
+	a.Position = UDim2.fromOffset(0, S.name + 36)
+	local tb = pageTune(right, c, Vector2.new(innerW, D.press))
+	tb.root.AnchorPoint = Vector2.new(0, 1)
+	tb.root.Position = UDim2.new(0, P.pad, 1, -P.pad - Theme.raisedLift)
+end
+
+local LAYOUTS: { [string]: (Frame) -> () } = { moves = moves, stage = stage, split = split, posters = posters, gate = gate, tiles = tiles, list = rows, steps = steps, detail = detail }
+
+-- A page has the screen to itself: the driving HUD, the top row and the
+-- controls are put away while one is up, and the road is blurred.
+local function setAside(on: boolean)
+	if on == aside then
+		return
+	end
+	aside = on
+	HudLab.setCovered(on)
+	TopBar.setShown(not on)
+	if on then
+		TouchControls.hide("driveMenu")
+	else
+		TouchControls.show("driveMenu")
+	end
+	local blur = Lighting:FindFirstChild(BLUR)
+	if on and not blur then
+		local made = Instance.new("BlurEffect")
+		made.Name = BLUR
+		made.Size = D.page.blur
+		made.Parent = Lighting
+	elseif not on and blur then
+		blur:Destroy()
+	end
+end
 
 draw = function()
 	if gui then
@@ -831,6 +1234,7 @@ draw = function()
 		gui = nil
 	end
 	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	setAside(isOpen and playerGui ~= nil and D.pages[lookId()] == true)
 	if not isOpen or not playerGui then
 		return
 	end
@@ -850,6 +1254,8 @@ draw = function()
 	Make.scale(root).Scale = s
 	made:SetAttribute("Look", lookId())
 	made.Parent = playerGui
+	room = made.AbsoluteSize / s
+	rowMiddle = Chrome.rowMiddle(made, s)
 	LAYOUTS[lookId()](root)
 	fresh = false
 	popped = nil
@@ -872,6 +1278,7 @@ function DriveMenu.open()
 end
 
 function DriveMenu.close()
+	tuneWhenIn = false
 	isOpen = false
 	draw()
 end
@@ -901,7 +1308,13 @@ local function watch(character: Model)
 				end
 			end)
 		elseif isOpen then
-			draw()
+			local now = currentChoice()
+			if tuneWhenIn and now.kit ~= nil and KitCar.currentId() == now.kit then
+				tuneWhenIn = false
+				tune()
+			else
+				draw()
+			end
 		end
 	end)
 end

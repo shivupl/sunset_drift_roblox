@@ -4120,6 +4120,61 @@ the pane opens the sliders, TANTEEL gives your own car back. No words cut
 in any of the six; buttons 44 px or more. Five captures (list, steps twice,
 detail, gate). Not checked: a real phone, a desktop window.
 
+### The menu as a page, each drive a picture of its move (2026-12-14, last)
+
+The owner, of all six: "these are too quick and baseless and unpolished. i
+nned you to think of easy to understand asthetically pleasing menu options
+with neuance". Set beside the settled Settings screen, what was wrong: the
+six floated over the driving HUD, which read through them (the dial, the
+pedals, the left tiles); nothing stood on one frame; and a drive was an
+icon and a word, where Settings' tiles show the thing they choose (its
+sky, its dial).
+
+So three more, first on LAYOUT (1 to 3; the six before are 4 to 9, none
+deleted unasked). Each is a **page** as Settings is: the HUD, the top row
+and the controls away (`HudLab.setCovered`, `TopBar.setShown`,
+`TouchControls`), the road blurred (`DriveChoices.page.blur`), DRIVE where
+the top row was, the cash in its corner, the shared BACK (`Chrome.back`)
+at the panel's foot, one panel between BACK's corner and the same room on
+the right. And each drive is a **picture of its move** (client `DriveDemo`,
+numbers in `DriveChoices.demo`): a strip of dusk road from above, a small
+light car and the marks its tyres leave. TANTEEL weaves side to side,
+TAKHMEES turns once right round, HAJWALA goes sideways one way then the
+other on all four tyres. The picked drive's plays over and over (2.6 s, a
+moment, the marks fade); the others stand finished. Drawn to say the move,
+not measured off the game. `GuiService.ReducedMotionEnabled` leaves all
+three standing.
+
+What sets the third apart (the owner: "i wanna make kit achasis different
+from the other 2 ... as u can tune") is a gold TUNABLE tag, and in `split`
+the page's own two halves.
+
+| Layout | What | On the emulated phone (750 x 323 under the top row), read off the captures |
+|---|---|---|
+| `moves` | three tall strips of road side by side, the car driving up each as it does in the game; its tier on a pill, its name in both scripts at its foot; the picked one outlined and ticked as Settings' tile is; its line, and TUNE, under them | panel x 108 to 642, y 5 to 310; strips 165 x 221 |
+| `stage` | the three as raised blocks down the left (the picked one the light block, as Settings' language is), its move playing large on the right over its line | blocks 173 wide; road 324 x 221 |
+| `split` | two panels, as Settings has: READY TO DRIVE with the two tunes of your own car, YOUR OWN TUNE (gold rim) with the tuned car and its TUNE; every drive's line always there, nothing to tap to learn | panels 315 and 211 wide |
+
+TUNE on a page is always live: pressed before you are in the car it tunes,
+it fetches the car and opens the sliders once you are in it
+(`tuneWhenIn`). On the six before it stays shaded until then.
+
+**Traps met.** A `UIGradient` on a `CanvasGroup` tints everything in the
+group (the light car came out road-coloured: the asphalt is a frame of its
+own). See-through strokes laid end to end bead where they lap: the marks
+are solid, in a group of their own that is see-through as one sheet.
+Sideways, a car's two back tyres run in one line, so the slide marks all
+four.
+
+**Checked (emulator).** Moves: TAKHMEES sets `ClipMode` kitTap; HAJWALA
+builds the kit car and shows TUNE, TUNE opens the sliders and the HUD
+comes back, the blur gone. Split: TANTEEL's words give your own car back.
+No words cut on the three; no errors in the log. BACK is the shared one,
+37 px tall on this phone as on every page. Twelve captures were taken to
+get there (the old posters, then each page as it was built). Not checked:
+a real phone, a desktop window, the page in Arabic, TUNE pressed from
+another drive (it waits for the seat), the motion by eye at full rate.
+
 ## Code map (moved from CLAUDE.md, 2026-12-09)
 
 CLAUDE.md's Layout table and "Where the settings live" carried every folder's

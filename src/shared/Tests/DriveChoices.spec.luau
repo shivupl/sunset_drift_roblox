@@ -40,6 +40,7 @@ return function(t: any)
 		t.ok(c.level > last and c.level <= #DriveChoices.level.heights, `{c.id} asks more than the one before it, within the bars drawn`)
 		last = c.level
 		t.ok(c.tier ~= "" and c.tier == string.upper(c.tier), `{c.id} has its tier word, in capitals`)
+		t.ok((DriveChoices.demo :: any)[c.move] ~= nil and DriveChoices.demo.rest[c.move] ~= nil, `{c.id}'s picture drives a move the demo has`)
 		t.ok(#c.about > 0 and #c.about <= 90, `{c.id} has a short line about it`)
 		t.ok(table.find(DriveChoices.icons.names, c.emblem) ~= nil, `{c.id}'s emblem is one of the icons`)
 	end

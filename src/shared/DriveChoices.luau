@@ -42,17 +42,20 @@ export type Choice = {
 	-- measured against each other: theirs to change.
 	tier: string,
 	about: string,
+	-- The move its picture drives (client DriveDemo, `demo` below): a
+	-- weave, a spin, or a long sideways slide.
+	move: string,
 }
 
 local DriveChoices = {
 	-- In the menu's order: the two ready-made ones, then the one you tune.
 	choices = {
 		-- Weaving side to side down the road: the steadier drive.
-		{ id = "tanteel", name = "TANTEEL", arabic = "تنطيل", feel = "control", level = 1, emblem = "drift", tier = "EASY", about = "Smooth side to side slides down the road. The steady one to learn on." },
+		{ id = "tanteel", name = "TANTEEL", arabic = "تنطيل", feel = "control", level = 1, emblem = "drift", tier = "EASY", about = "Smooth side to side slides down the road. The steady one to learn on.", move = "weave" },
 		-- Spinning round: the quick swing on a tap of the arrow.
-		{ id = "takhmees", name = "TAKHMEES", arabic = "تخميس", feel = "control", clip = "kitTap", level = 2, emblem = "tyre", tier = "MEDIUM", about = "Tap an arrow and the back swings round. Quick spins and donuts." },
+		{ id = "takhmees", name = "TAKHMEES", arabic = "تخميس", feel = "control", clip = "kitTap", level = 2, emblem = "tyre", tier = "MEDIUM", about = "Tap an arrow and the back swings round. Quick spins and donuts.", move = "spin" },
 		-- The sport's own name for the full car: the A-Chassis kit car.
-		{ id = "hajwala", name = "HAJWALA", arabic = "هجولة", kit = "loose16Swing", level = 3, emblem = "engine", tier = "PRO", about = "The full loose car, nothing held for you. Set its grip, weight and steering in TUNE." },
+		{ id = "hajwala", name = "HAJWALA", arabic = "هجولة", kit = "loose16Swing", level = 3, emblem = "engine", tier = "PRO", about = "The full loose car, nothing held for you. Set its grip, weight and steering in TUNE.", move = "slide" },
 	} :: { Choice },
 	-- What a car is on before anything is picked. (An unpicked car's feel
 	-- resolves to Main, which is not one of the three.)
@@ -88,7 +91,34 @@ local DriveChoices = {
 	--   steps   the bars themselves, large: three raised blocks, each
 	--           taller than the one before, the picked one's line under
 	--   detail  names down the left, the picked one large on the right
-	looks = { "posters", "gate", "tiles", "list", "steps", "detail" },
+	--
+	-- Then the owner, 2026-12-14, of all six: "these are too quick and
+	-- baseless and unpolished. i nned you to think of easy to understand
+	-- asthetically pleasing menu options with neuance". What was wrong,
+	-- seen beside the settled Settings screen: they floated over the
+	-- driving HUD, which read through them; nothing lined up on one
+	-- frame; and a drive was an icon and a word, where Settings' tiles
+	-- show the thing they choose (its sky, its dial). So three more, first
+	-- in the order, each a page as Settings is (the HUD and the top row
+	-- away, the road blurred, BACK in its corner, one panel on the page's
+	-- frame), and each drive a picture of its move: a road from above, a
+	-- car driving the move and the marks it leaves (client DriveDemo).
+	-- What sets the third drive apart (it is the one you tune) is said by
+	-- a gold TUNABLE tag, and in `split` by the page's own two halves:
+	--   moves   three tall strips of road side by side, the car driving
+	--           up each as it does in the game; the picked one outlined
+	--           and ticked as Settings' tile is, its move playing; its
+	--           line and TUNE under them
+	--   stage   the three as raised blocks down the left (the picked one
+	--           the light block, as Settings' language is), its move
+	--           playing large on the right over its line
+	--   split   two panels, as Settings has: READY TO DRIVE with the two
+	--           tunes of your own car, YOUR OWN TUNE with the tuned car
+	--           and its TUNE; every drive's line always there
+	-- The six before stay after them (none deleted unasked).
+	looks = { "moves", "stage", "split", "posters", "gate", "tiles", "list", "steps", "detail" },
+	-- The looks that are a page.
+	pages = { moves = true, stage = true, split = true } :: { [string]: boolean },
 	layout = "LAYOUT",
 	-- The top row's button is an icon on a disc, as its other tools are.
 	-- The owner: "for the icons actually put some and let me choose" (and,
@@ -137,6 +167,71 @@ local DriveChoices = {
 	-- (The shortest step at 96 crowded its tier and its Arabic: captured.)
 	steps = { wide = 184, tall = { 112, 134, 156 }, gap = 8, head = 36, info = 60, arabic = 30, name = 20 },
 	detail = { width = 640, pad = 16, head = 36, tab = Vector2.new(196, 52), gap = 6, arabic = 40, about = 15, emblem = 0.7 },
+	-- A page: how far the road behind is blurred and dimmed (Settings
+	-- leaves its own clear to show the sky; the store's is 14 and 0.45),
+	-- the panel's gap from BACK's edge and from the screen's top and foot,
+	-- its padding, and the room for the picked drive's line under the
+	-- pictures.
+	page = { blur = 14, dim = 0.45, beside = 12, top = 6, foot = 12, pad = 14, gap = 10, info = 58, about = 16, tune = 150, chip = 22, tick = 22, name = 22, arabic = 19, heading = 16 },
+	-- The tag on the drive you tune, and `split`'s two headings.
+	tunable = "TUNABLE",
+	ready = "READY TO DRIVE",
+	own = "YOUR OWN TUNE",
+	stage = { side = 196, name = 21, arabic = 19 },
+	-- `split`: the left panel's share of the page, a row's picture.
+	split = { left = 0.6, picture = 150, about = 14, name = 20, arabic = 17 },
+	-- A drive's picture (client DriveDemo). Lengths are shares of the
+	-- strip's length or breadth, or reference pixels times the car's
+	-- scale (the strip's breadth over `car.per`, between `least` and
+	-- `most`). Drawn, not measured off the game: they say the move, they
+	-- do not replay a recording.
+	demo = {
+		-- Strokes a tyre's mark is made of, and how far past each end of
+		-- the strip the car starts and leaves (a share of its length).
+		steps = 72,
+		lead = 0.16,
+		-- Seconds: the drive, a moment with its marks, the marks going.
+		time = { drive = 2.6, hold = 0.7, fade = 0.5 },
+		-- Where the car stands on a drive that is not playing.
+		rest = { weave = 0.6, spin = 0.57, slide = 0.64 } :: { [string]: number },
+		-- Dusk asphalt, lighter than the panel it lies on, its paint faint.
+		road = {
+			top = Color3.fromRGB(86, 76, 101), foot = Color3.fromRGB(58, 50, 71),
+			paint = Color3.fromRGB(255, 244, 232), edge = 0.43, edgeAlpha = 0.74, dash = 12, gap = 16, dashAlpha = 0.5, line = 1.3,
+		},
+		-- (See-through as one sheet, 0 solid: at 2.6 wide and 0.22 they
+		-- outweighed the car.)
+		mark = { color = Color3.fromRGB(16, 11, 22), alpha = 0.38, wide = 2, lap = 1.4 },
+		car = {
+			per = 110, least = 0.9, most = 2,
+			long = 26, wide = 12.5, round = 3,
+			-- The back axle and the tyres' track, as shares of its length
+			-- and width from its middle.
+			axle = 0.3, track = 0.4,
+			body = Color3.fromRGB(255, 244, 232), glass = Color3.fromRGB(30, 22, 40),
+			-- Its two bands of glass, from and to along the car from its
+			-- tail: the rear window, the windscreen. (One dark cabin with a
+			-- roof over it read as a dark box at this size: captured.)
+			rear = { 0.2, 0.3 }, screen = { 0.56, 0.72 }, inset = 0.12,
+			tail = Color3.fromRGB(255, 61, 84), head = Color3.fromRGB(255, 200, 120), lamp = 1.6, lampWide = 2.6,
+			shadow = Color3.fromRGB(13, 9, 18), shadowAlpha = 0.55, drop = 1.5,
+		},
+		-- TANTEEL: side to side. `swing` of the breadth each way, `turns`
+		-- along the strip; the nose turned `nose` times as far as the car
+		-- travels, a little `ahead` of it.
+		weave = { swing = 0.19, turns = 1.25, nose = 1.4, ahead = 0.03 },
+		-- TAKHMEES: one turn right round between `from` and `to` of the
+		-- way, on a circle `radius` of the strip's smaller side, the nose
+		-- up to `nose` degrees inside the circle.
+		spin = { from = 0.2, to = 0.8, radius = 0.21, nose = 52 },
+		-- HAJWALA: all but straight, the car sideways one way and then the
+		-- other (`nose` degrees).
+		slide = { drift = 0.12, turns = 1, nose = 72, phase = 0.5 },
+		-- The moves that mark the road with all four tyres. (Sideways, a
+		-- car's two back tyres run in one line: the slide's marks were a
+		-- single thin stroke, captured 2026-12-14.)
+		fronts = { slide = true } :: { [string]: boolean },
+	},
 	-- Sizes in the UI's reference pixels (Theme.ref). `press` is the
 	-- height of every button: 50 is 44 px on the emulated phone (scale
 	-- 0.89), the UI's smallest target; at 30 to 44 they read 27 to 39 px.
