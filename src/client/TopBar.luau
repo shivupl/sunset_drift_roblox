@@ -131,6 +131,7 @@ local Versions = require(script.Parent:WaitForChild("HudLab"):WaitForChild("Vers
 local TileMoves = require(script.Parent:WaitForChild("TileMoves"))
 local TilePaint = require(script.Parent:WaitForChild("TilePaint"))
 local TileRaised = require(script.Parent:WaitForChild("TileRaised"))
+local DriveChoices = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DriveChoices"))
 
 local TopBar = {}
 
@@ -1897,6 +1898,19 @@ local function exitIcon(parent: GuiObject, id: string, size: number): ImageLabel
 	return icon
 end
 
+-- DRIVE's icon: the one of DriveChoices.icons the owner is choosing (the
+-- drive menu's ICON button steps the attribute).
+local function driveIcon(parent: GuiObject, size: number): ImageLabel
+	local I = DriveChoices.icons
+	local n = player:GetAttribute(I.attribute)
+	local cell = (if type(n) == "number" and I.names[n] then n else I.pick) - 1
+	local icon = Kit.image(parent, "Icon", I.sheet)
+	icon.ImageRectSize = Vector2.new(I.cell, I.cell)
+	icon.ImageRectOffset = Vector2.new((cell % I.across) * I.cell, math.floor(cell / I.across) * I.cell)
+	icon.Size = UDim2.fromOffset(size, size)
+	return icon
+end
+
 -- A place's own icon, its whole cell.
 local function placeIcon(parent: GuiObject, id: string, size: number): ImageLabel
 	if id == "exit" then
@@ -2217,8 +2231,8 @@ local function discTab(parent: Frame, spec: Spec, order: number, fn: () -> ()): 
 	b.BackgroundTransparency = DISC_ALPHA
 	b.Size = UDim2.fromOffset(d, d)
 	Kit.corner(b, math.floor(d / 2))
-	local size = math.floor(d * (if spec == SETTINGS_SPEC then 0.6 elseif spec.id == "clearui" then 0.58 else 0.54) + 0.5)
-	local icon = if spec.id == "exit" then placeIcon(b, "exit", size) else iconOf(b, spec, size)
+	local size = math.floor(d * (if spec == SETTINGS_SPEC then 0.6 elseif spec.id == "clearui" then 0.58 elseif spec.id == "drive" then DriveChoices.icons.size else 0.54) + 0.5)
+	local icon = if spec.id == "exit" then placeIcon(b, "exit", size) elseif spec.id == "drive" then driveIcon(b, size) else iconOf(b, spec, size)
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
 	icon.Position = UDim2.fromScale(0.5, 0.5)
 	pressable(b)
@@ -2620,8 +2634,8 @@ local function rebuild()
 		elseif tiles ~= nil and col and (place or (spec.group == "exit" and exitInMenu())) then
 			item = tileTab(col, spec, i, fns[spec.id], tiles :: TileKind, slots)
 			slots += 1
-		elseif spec.id == "drive" then
-			-- Its word in every look (a disc has no word).
+		elseif spec.id == "drive" and not look.discs then
+			-- Its word where the row has no discs.
 			item = slantTab(r, spec, order, fns[spec.id], true, look)
 		elseif DRIVE_BLOCK[spec.group] then
 			-- Its word on its coloured block in every look (a disc has no word).
@@ -2931,7 +2945,7 @@ function TopBar.start(a: Actions)
 		paint()
 		scheduleRefit()
 	end)
-	local watched = { SHAPE_ATTRIBUTE, SIZE_ATTRIBUTE, EXIT_ATTRIBUTE, EXIT_RED_ATTRIBUTE, GLASS_ATTRIBUTE, PLAIN_ATTRIBUTE, LIVELY_ATTRIBUTE, table.unpack(TilePaint.attributes()) }
+	local watched = { DriveChoices.icons.attribute, SHAPE_ATTRIBUTE, SIZE_ATTRIBUTE, EXIT_ATTRIBUTE, EXIT_RED_ATTRIBUTE, GLASS_ATTRIBUTE, PLAIN_ATTRIBUTE, LIVELY_ATTRIBUTE, table.unpack(TilePaint.attributes()) }
 	player:GetAttributeChangedSignal(NUDGE_ATTRIBUTE):Connect(placeColumn)
 	for _, name in watched do
 		player:GetAttributeChangedSignal(name):Connect(fit)

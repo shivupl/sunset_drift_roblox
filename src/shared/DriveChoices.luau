@@ -27,17 +27,23 @@ export type Choice = {
 	clip: string?,
 	-- The kit car instead (a KitTune mode on KitTune.order).
 	kit: string?,
+	-- How much it asks of the driver, 1 to 3, drawn as bars (the owner: "it
+	-- is kind of like easy medium and hard"). Not measured: it follows how
+	-- the three were built.
+	level: number,
+	-- Its picture, large and faint behind its name: one of `icons.names`.
+	emblem: string,
 }
 
 local DriveChoices = {
 	-- In the menu's order: the two ready-made ones, then the one you tune.
 	choices = {
 		-- Weaving side to side down the road: the steadier drive.
-		{ id = "tanteel", name = "TANTEEL", arabic = "تنطيل", feel = "control" },
+		{ id = "tanteel", name = "TANTEEL", arabic = "تنطيل", feel = "control", level = 1, emblem = "drift" },
 		-- Spinning round: the quick swing on a tap of the arrow.
-		{ id = "takhmees", name = "TAKHMEES", arabic = "تخميس", feel = "control", clip = "kitTap" },
+		{ id = "takhmees", name = "TAKHMEES", arabic = "تخميس", feel = "control", clip = "kitTap", level = 2, emblem = "tyre" },
 		-- The sport's own name for the full car: the A-Chassis kit car.
-		{ id = "hajwala", name = "HAJWALA", arabic = "هجولة", kit = "loose16Swing" },
+		{ id = "hajwala", name = "HAJWALA", arabic = "هجولة", kit = "loose16Swing", level = 3, emblem = "engine" },
 	} :: { Choice },
 	-- What a car is on before anything is picked. (An unpicked car's feel
 	-- resolves to Main, which is not one of the three.)
@@ -58,8 +64,59 @@ local DriveChoices = {
 	--           slanted blocks and TUNE, English only
 	--   ladder  a panel at the right edge: three rows stacked, English and
 	--           Arabic on each, TUNE under the last
-	looks = { "cards", "rail", "ladder" },
+	-- The owner, 2026-12-14, of those three: "all the pannels look really
+	-- bad. need you to make way better concepts that are overall 10x
+	-- better". They were plain rounded boxes; the three before them in the
+	-- list are built from the UI's own pieces (the slanted card, the glass
+	-- panel with its gold rim, raised blocks over a lip, the orange fade):
+	--   posters three slanted posters over a dimmed road, the Arabic large
+	--           on each, bars for how hard; the picked one the raised
+	--           light block, TUNE hanging off the tuned car's foot
+	--   gate    a gear lever's gate on a glass panel: a knob that slides
+	--           to the drive you tap, the tuned car's socket apart
+	--   tiles   raised tiles in the top right corner under the cash, the
+	--           left menu's kind, nothing dimmed: the three drives and
+	--           TUNE in one row (a column there covered the gas pedal:
+	--           captured 2026-12-14, the pedal's top 168 px down)
+	-- The first three stay after them (never deleted unless told).
+	looks = { "posters", "gate", "tiles", "cards", "rail", "ladder" },
 	layout = "LAYOUT",
+	-- The top row's button is an icon on a disc, as its other tools are.
+	-- The owner: "for the icons actually put some and let me choose" (and,
+	-- 2026-12-06, of the row's icons: "dont make the icons - find already
+	-- existing ones out there"). Six from open sets, white, a 256 px cell
+	-- each, three across (assets/generated/ui/toprow/final/drive_icons.png,
+	-- its SVGs in src/): Tabler's steering-wheel, manual-gearbox, gauge and
+	-- engine (MIT), Material Design Icons' car-traction-control and tire
+	-- (Apache 2.0). The menu's ICON button steps them (the LocalPlayer's
+	-- attribute DriveIcon, 1 to 6); `pick` shows until one is chosen.
+	icons = {
+		sheet = "rbxassetid://119300928675176",
+		cell = 256,
+		across = 3,
+		names = { "wheel", "shifter", "drift", "tyre", "gauge", "engine" },
+		pick = 1,
+		attribute = "DriveIcon",
+		word = "ICON",
+		-- The drawing as a share of its disc's width.
+		size = 0.62,
+	},
+	-- The bars: each one's width, the gap, their heights.
+	level = { width = 5, gap = 3, heights = { 7, 11, 15 } },
+	posters = {
+		tall = 172, wide = { 196, 236 }, gap = 8, apart = 22, head = 40,
+		arabic = 46, name = 24, tune = Vector2.new(150, 46), grow = 1.05,
+		-- The emblem: its side as a share of the poster's height, how
+		-- see-through on the picked light poster and on a dark one (0
+		-- solid .. 1 clear; at 0.9 on the dark ones it fought the Arabic
+		-- over it, captured 2026-12-14).
+		emblem = 0.74, emblemAlpha = 0.9, emblemDark = 0.95,
+	},
+	gate = {
+		size = Vector2.new(640, 264), pad = 20, head = 36, at = { 130, 300, 500 },
+		arabic = 32, name = 16, slot = 28, knob = 38, socket = 48, slotY = 146,
+	},
+	tiles = { tile = 82, gap = 6, apart = 12, head = 38, side = 12, top = 4, arabic = 26, name = 14, radius = 12 },
 	-- Sizes in the UI's reference pixels (Theme.ref). `press` is the
 	-- height of every button: 50 is 44 px on the emulated phone (scale
 	-- 0.89), the UI's smallest target; at 30 to 44 they read 27 to 39 px.
@@ -77,7 +134,9 @@ local DriveChoices = {
 	swapSeconds = 10,
 	leaveSeconds = 1.5,
 	-- How dark the road goes behind the middle panel (0 solid .. 1 clear).
-	scrim = 0.6,
+	-- 0.6 at first: the driving HUD (the dial, the pedals, the arrows)
+	-- read through it as clutter round the menu (captured 2026-12-14).
+	scrim = 0.28,
 }
 
 function DriveChoices.find(id: string?): Choice?

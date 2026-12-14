@@ -35,4 +35,12 @@ return function(t: any)
 	t.eq(DriveChoices.current("loose16Swing", "kitTap").id, "hajwala", "the kit car wins over a mode left on our own car")
 	t.eq(DriveChoices.current(nil, "cutUp").id, "tanteel", "a mode that is not a choice reads as the plain one")
 	t.ok(#DriveChoices.looks >= 2, "the menu has more than one layout to pick from")
+	local last = 0
+	for _, c in DriveChoices.choices do
+		t.ok(c.level > last and c.level <= #DriveChoices.level.heights, `{c.id} asks more than the one before it, within the bars drawn`)
+		last = c.level
+		t.ok(table.find(DriveChoices.icons.names, c.emblem) ~= nil, `{c.id}'s emblem is one of the icons`)
+	end
+	local icons = DriveChoices.icons
+	t.ok(#icons.names >= 2 and icons.names[icons.pick] ~= nil, "the button has icons to choose from, one of them showing")
 end

@@ -4024,6 +4024,47 @@ TANTEEL gives your own car back and lights. No errors. Not checked: a real
 phone, a desktop window, `rail` and `ladder` by taps (read only), another
 player's view; the choice is not saved between sessions.
 
+### The second round, and the button's icon (2026-12-14, later)
+
+The owner, of the three layouts above: "all the pannels look really bad.
+need you to make way better concepts that are overall 10x better. for the
+icons actually put some and let me choose". The first three were plain
+rounded boxes: none of the UI's own shapes. Three new ones stand before
+them on LAYOUT (six in all; the first three are kept, 4 to 6), built from
+the slanted card (`Make.card`), the glass panel with its gold rim
+(`Panel.new`), raised blocks over a lip (`Make.raiseBox`, `Button`'s
+`raised`) and the store's orange fade:
+
+| Layout | What | On the emulated phone (750 x 323 under the top row) |
+|---|---|---|
+| `posters` | three slanted posters over the dimmed road, edge to edge: an emblem faint behind the Arabic, bars for how hard, the picked one the raised light block grown 5%, the tuned car's edged gold with TUNE under it | x 118 to 632, y 9 to 314; posters 183 x 160 and 210 x 153 |
+| `gate` | a gear lever's gate on a glass panel: the two ready-made drives share a slot, the tuned car has a gold socket at the end of a line, the knob slides to the one tapped | panel x 91 to 659, y 44 to 279 |
+| `tiles` | raised tiles in the top right corner under the cash, the left menu's kind, nothing dimmed: a title bar, the three drives and TUNE in one row | x 427 to 739, y 4 to 176 (the gas pedal's top is 168 px down; a column there covered it) |
+
+Shared by the three: the title with the chosen icon in gold, bars for
+`level` (1 to 3, lit gold), BACK as the raised dark block, TUNE the raised
+orange fade (faded until you are in the tuned car). The dim went from 0.6
+to 0.28 see-through: the dial, pedals and arrows read through it as clutter.
+
+**The DRIVE button** is a disc with an icon now, as the row's other tools
+(a word block where a look has no discs). Six icons to choose from on the
+menu's ICON button (LocalPlayer attribute `DriveIcon`, 1 to 6;
+`DriveChoices.icons`), from open sets, not drawn here (the owner,
+2026-12-06: "find already existing ones"): 1 steering wheel, 2 gear lever's
+gate, 5 gauge, 6 engine (Tabler, MIT); 3 a car with its tyre marks, 4 tyre
+(Material Design Icons, Apache 2.0). Sheet
+`assets/generated/ui/toprow/final/drive_icons.png`, SVGs in `src/`. Each
+drive's emblem is one of the same six (`emblem`).
+
+**Taps (emulator):** posters: TAKHMEES sets `ClipMode` kitTap, HAJWALA
+builds the kit car and lights TUNE, TUNE opens the sliders; ICON steps the
+disc's icon. Gate: TUNE opens the sliders, TANTEEL gives your own car back
+with the knob on it. Tiles: TAKHMEES sets kitTap, BACK shuts the menu.
+Every button 41 to 44 px tall or more, no words cut. Seen in six captures
+(the first showed TUNE behind its poster, the HUD through the dim and the
+tiles column over the pedal: all three mended). Not checked: a real phone,
+a desktop window, the knob's slide and the pop by eye.
+
 ## Code map (moved from CLAUDE.md, 2026-12-09)
 
 CLAUDE.md's Layout table and "Where the settings live" carried every folder's
