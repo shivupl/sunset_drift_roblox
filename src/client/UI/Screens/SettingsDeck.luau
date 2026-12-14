@@ -205,6 +205,9 @@ local SKY_RECT = Vector2.new(510, 228 - SKY_TOP)
 -- attribute are gone.
 local DRIVING_FADE = "gold"
 
+-- How long the drive menu's ask for the DRIVING sheet stands, seconds.
+local SHEET_ASK = 2
+
 -- The clock the slider runs over, hours: from 6 AM to midnight. Past `night`
 -- the Night sky is picked (half way between the presets, 17.68 and 19.25;
 -- 18.3 while Night was 18.9).
@@ -1479,6 +1482,9 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 
 	local driveOpen = false
 	local showDriving: (on: boolean) -> ()
+	-- Opens the sheet looking at that drive (the drive menu's TUNE).
+	local openOn: ((id: string) -> ())? = nil
+	local fromMenu = false
 	local function buildDriving()
 		local rowGap = if touch then 8 else 12
 		local between = if touch then 6 else 10
@@ -1642,7 +1648,11 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			end
 			left.Visible = on
 			right.Visible = on
-			sheetBack.Visible = on
+			-- (No BACK on a sheet the drive menu's TUNE opened: there
+			-- is no Settings page it came from. The owner, 2026-12-15:
+			-- "when i nav to the driving tune menu through this route-
+			-- the back button shouldn't appear". The ✕ leaves.)
+			sheetBack.Visible = on and not fromMenu
 			setPlaying(on)
 			if on then
 				-- The kit car made ready out of sight, as the drive menu
@@ -1670,6 +1680,16 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			end
 			showDriving(false)
 			return true
+		end
+		openOn = function(id: string)
+			for _, c in drives do
+				if c.id == id then
+					fromMenu = true
+					showDriving(true)
+					looked = c
+					paintAll()
+				end
+			end
 		end
 	end
 
@@ -1747,6 +1767,26 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		dw.TextColor3 = ink
 		more.TextColor3 = ink
 		wheel.ImageColor3 = ink
+	end
+
+	-- Opened by the drive menu's TUNE (the owner, 2026-12-15: "when i click
+	-- tune in the hud menu - it should take me to the settings/drivings tune
+	-- menu for hajwala"): the client's start leaves that drive's id and the
+	-- clock in the attribute `SettingsSheet` ("hajwala@123.4"); a Settings
+	-- built within `SHEET_ASK` seconds of it comes up on the sheet at that
+	-- drive, its TUNE page with it. (By the clock and not cleared here: the
+	-- menu builds this screen more than once as it opens, and the first
+	-- build took the ask with it.)
+	do
+		local want = Players.LocalPlayer:GetAttribute("SettingsSheet")
+		local id, at = nil, nil
+		if typeof(want) == "string" then
+			id, at = string.match(want, "^(.-)@(.+)$")
+		end
+		local open = openOn
+		if open and id and at and os.clock() - (tonumber(at) or 0) < SHEET_ASK then
+			open(id)
+		end
 	end
 
 	local stage = Make.frame(root, "Stage")

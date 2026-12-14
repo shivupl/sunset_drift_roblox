@@ -4023,6 +4023,32 @@ px under the button, rows 35 px high and 42 apart; a tap on TAKHMEES set
 menu opened again from the kit car with HAJWALA picked, a tap outside shut
 it; 0 errors. Specs 18,847 passed, 16 failed (the known ones).
 
+### The drive menu narrowed, and its TUNE (2026-12-15)
+
+The owner, the dropdown tried beside the six pages on a LAYOUT chip: "lets
+narrow doewn to layout 3, icon 1". `DriveChoices.looks` is `thirds` alone
+(third of the seven then on the chip: three tall leaning pictures) and the
+icon the first, the steering wheel (`icons.pick`). The other layouts, `drop`
+among them, are in `DriveChoices.parked` with their code kept; the LAYOUT and
+ICON buttons are off (`DriveChoices.choosing`; true brings them back).
+
+Then: "when i click tune in the hud menu - it should take me to the
+settings/drivings tune menu for hajwala", and "when i nav to the driving tune
+menu through this route- the back button shouldn't appear". TUNE on the menu
+shuts it and opens Settings on the DRIVING sheet at that drive, its TUNE page
+up, in the kit car or not (the sheet sets the numbers ahead and its DRIVE
+takes the car). `DriveMenu.onTune` is set in `init.client.luau`: it leaves
+`<drive id>@<clock>` in the LocalPlayer attribute `SettingsSheet` and opens
+Settings; a SettingsDeck built within 2 s of it (`SHEET_ASK`) opens the
+sheet. A sheet opened this way has no BACK; the ✕ leaves. The kit car's own
+floating sliders (client `KitSliders`) are no longer reached from the menu.
+
+Measured on the emulated phone by taps, no captures: DRIVE opened `thirds`
+with LAYOUT and ICON hidden; HAJWALA's picture then its TUNE opened Settings
+with the sheet up, HAJWALA's tab picked, the TUNE page showing and BACK
+hidden, from our own car; 0 errors. Specs 18,855 passed, 16 failed (the known
+ones; `DriveChoices.spec` now asks for one layout while `choosing` is off).
+
 ### The way out as an ✕ (the store and Settings)
 
 The owner, 2026-12-15: "the back button on store and settings instead of back

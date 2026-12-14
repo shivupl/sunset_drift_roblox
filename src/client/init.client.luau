@@ -237,6 +237,13 @@ TopBar.start({
 	drive = DriveMenu.toggle,
 })
 KitCar.start()
+-- The drive menu's TUNE opens Settings on its DRIVING sheet, at that drive
+-- (UI/Screens/SettingsDeck reads the attribute as it is built: the drive's
+-- id and the clock, good for two seconds).
+DriveMenu.onTune = function(c)
+	Players.LocalPlayer:SetAttribute("SettingsSheet", `{c.id}@{os.clock()}`)
+	SpawnMenu.openTab("settings")
+end
 DriveMenu.start()
 -- The daily case's bubble: it sticks out of the top row's STORE button
 -- while today's free case is unopened; a tap opens the store. It took over

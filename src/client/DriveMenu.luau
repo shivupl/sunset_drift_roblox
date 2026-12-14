@@ -111,9 +111,21 @@ local function pick(c: DriveChoices.Choice)
 	draw()
 end
 
-local function tune()
+-- TUNE: the menu shuts and Settings' DRIVING sheet opens on that drive's
+-- TUNE page (the owner, 2026-12-15: "when i click tune in the hud menu - it
+-- should take me to the settings/drivings tune menu for hajwala"), whether
+-- or not you are in its car: the sheet sets the numbers ahead and its DRIVE
+-- takes the car. `DriveMenu.onTune` is set by the client's start (this
+-- module does not know the menu); without it, the kit car's own sliders as
+-- before.
+DriveMenu.onTune = nil :: ((c: DriveChoices.Choice) -> ())?
+local function tune(c: DriveChoices.Choice?)
 	DriveMenu.close()
-	if not KitCar.tuneOpen() then
+	local to = DriveMenu.onTune
+	local of = c or currentChoice()
+	if to then
+		to(of)
+	elseif not KitCar.tuneOpen() then
 		KitCar.tune()
 	end
 end
@@ -125,7 +137,8 @@ end
 
 local function iconAt(): number
 	local n = Players.LocalPlayer:GetAttribute(D.icons.attribute)
-	return if type(n) == "number" and D.icons.names[n] ~= nil then n else D.icons.pick
+	-- (Only while the owner is choosing: the pick otherwise.)
+	return if D.choosing and type(n) == "number" and D.icons.names[n] ~= nil then n else D.icons.pick
 end
 
 local function nextIcon()
@@ -244,6 +257,8 @@ local function foot(parent: Instance, width: number, straight: boolean, tight: b
 	lay.root.Name = "Layout"
 	local ico = Button.new(row, { text = `{D.icons.word} {iconAt()}/{#D.icons.names}`, kind = "quiet", round = not straight, straight = straight, width = wi, height = D.press, style = Theme.type.label, onActivated = nextIcon })
 	ico.root.Name = "IconPick"
+	lay.root.Visible = D.choosing
+	ico.root.Visible = D.choosing
 	if tight then
 		ico.root.Position = UDim2.fromOffset(wb + Theme.space.xs, 0)
 		lay.root.Position = UDim2.fromOffset(wb + wi + 2 * Theme.space.xs, 0)
@@ -918,6 +933,8 @@ local function page(root: Frame, bare: boolean?, small: Vector2?): (Frame, Rect)
 	ico.root.Name = "IconPick"
 	ico.root.AnchorPoint = Vector2.new(1, 0)
 	ico.root.Position = UDim2.fromOffset(room.X - Theme.space.sm, headY)
+	lay.root.Visible = D.choosing
+	ico.root.Visible = D.choosing
 	return panel, rect
 end
 
@@ -1042,8 +1059,8 @@ end
 -- once you are in it).
 local function pageTune(parent: Instance, c: DriveChoices.Choice, size: Vector2, kind: Button.Kind?): Button.Button
 	local tb = Button.new(parent, { text = D.tune, kind = kind or "primary", raised = true, fade = true, round = true, width = size.X, height = size.Y, style = Theme.type.button, onActivated = function()
-		if KitCar.currentId() == c.kit then
-			tune()
+		if DriveMenu.onTune or KitCar.currentId() == c.kit then
+			tune(c)
 		else
 			tuneWhenIn = true
 			pick(c)
@@ -2170,6 +2187,7 @@ local function drop(root: Frame)
 	Make.corner(chip, Theme.radius.sm)
 	Make.solid(chip)
 	chip.Activated:Connect(nextLook)
+	chip.Visible = D.choosing
 	if fresh then
 		Motion.arrive(panel, Vector2.new(0, -Theme.space.sm))
 	end

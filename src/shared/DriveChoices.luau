@@ -147,8 +147,15 @@ local DriveChoices = {
 	-- a row takes that drive and the menu shuts. A LAYOUT chip under it
 	-- steps to the six pages, whose LAYOUT button steps back round to it
 	-- ("let me switch between that one and the other ones").
-	looks = { "drop", "tabs", "thirds", "slider", "moves", "stage", "split" },
-	parked = { "posters", "gate", "tiles", "list", "steps", "detail" },
+	-- Then the pick (the owner, 2026-12-15, the dropdown tried beside the
+	-- six pages on a LAYOUT chip: "lets narrow doewn to layout 3, icon 1"):
+	-- `thirds`, third of the seven then on the chip, and the first icon,
+	-- the steering wheel. The other six are parked with their code kept,
+	-- and the LAYOUT and ICON buttons are off (`choosing`; true brings
+	-- them back over whatever `looks` holds).
+	looks = { "thirds" },
+	parked = { "drop", "tabs", "slider", "moves", "stage", "split", "posters", "gate", "tiles", "list", "steps", "detail" },
+	choosing = false,
 	-- The looks that are a page.
 	pages = { tabs = true, thirds = true, slider = true, moves = true, stage = true, split = true } :: { [string]: boolean },
 	layout = "LAYOUT",
