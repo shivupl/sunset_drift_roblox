@@ -4031,18 +4031,15 @@ The same day, on Settings:
 - The sky pictures have a dark line along their top, which showed as a gap
   under the picked card's light rim ("settings menu day time image has a line
   gap on the top"): the cards start 6 rows down the picture (`SKY_TOP`).
-- DRIVING on the LANGUAGE panel wears one of the store's fades (`UI/Fade`
-  `LIST`) by the attribute `DrivingFade`, its own and not the store's
-  `StoreFade` ("bring the color shifter from the shop buttons to that but
-  have it only apply to that driving button"); unset or `block` is the dark
-  block it was. A chip in the top row left of the cash steps them
-  (`DRIVING_FADE`; it goes once one is picked).
-- Its word, its › and its wheel take the colour that stands out most on each
-  fade ("change the driving text color as well for max contrast with each
-  color"): the dark ink or white by the contrast ratio against the fade's
-  middle (`Fade.inkOn`). Measured: dark on orange, pink, gold, sunset,
-  violet, rose, indigo and amber, white on plum; on the dark block the light
-  words and the gold wheel as before.
+- DRIVING on the LANGUAGE panel is the store's gold fade (`UI/Fade`
+  `named("gold")`; `DRIVING_FADE`, SettingsDeck) with dark words and a dark
+  wheel. The owner: "bring the color shifter from the shop buttons to that
+  but have it only apply to that driving button", "change the driving text
+  color as well for max contrast with each color" (`Fade.inkOn`: the dark ink
+  or white by the contrast ratio against the fade's middle; dark on every
+  fade but plum), then, of the nine fades and the dark block it was: "for the
+  driving button go with gold". The test chip and its attribute `DrivingFade`
+  are gone.
 
 Measured on the emulated phone (750 x 381), two captures: the ✕'s box 34 px
 at x 647 on Settings (the body ends 640), 617 on the store (the tabs end

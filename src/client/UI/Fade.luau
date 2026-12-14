@@ -65,17 +65,6 @@ function Fade.next()
 	Players.LocalPlayer:SetAttribute(Fade.ATTRIBUTE, Fade.LIST[Fade.at() % #Fade.LIST + 1].id)
 end
 
--- The fade of that id, or nil if the list has none of that name (a button
--- with a colour of its own to fall back to: Settings' DRIVING).
-function Fade.find(id: any): Theme.Raised?
-	for _, f in Fade.LIST do
-		if f.id == id then
-			return f.raised
-		end
-	end
-	return nil
-end
-
 -- The words' colour on a fade: the dark ink or white, whichever stands out
 -- more against its middle (the contrast ratio of their luminances).
 local function lum(c: Color3): number

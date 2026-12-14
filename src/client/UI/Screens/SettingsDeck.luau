@@ -197,14 +197,13 @@ local FLAG = { en = 0, ar = 1 }
 local SKY_TOP = 6
 local SKY_RECT = Vector2.new(510, 228 - SKY_TOP)
 
--- The DRIVING button's colour, for the owner to pick (2026-12-15: "for the
--- driving button on the settings page -bring the color shifter from the shop
--- buttons to that but have it only apply to that driving button"): the
--- LocalPlayer attribute `DrivingFade` names one of the store's fades
--- (UI/Fade), unset or "block" the dark block it was; a chip in the top row
--- left of the cash, where the store has its own, steps them. `right`: the
--- chip's right edge from the room's right (Store COLOR_RIGHT).
-local DRIVING_FADE = { attribute = "DrivingFade", chip = true, right = 186, w = 136, h = 32 }
+-- The DRIVING button's colour: the store's gold fade (UI/Fade). The owner,
+-- 2026-12-15: "for the driving button on the settings page -bring the color
+-- shifter from the shop buttons to that but have it only apply to that
+-- driving button", then, of the nine fades and the dark block it was on a
+-- test chip, "for the driving button go with gold". The chip and its
+-- attribute are gone.
+local DRIVING_FADE = "gold"
 
 -- The clock the slider runs over, hours: from 6 AM to midnight. Past `night`
 -- the Night sky is picked (half way between the presets, 17.68 and 19.25;
@@ -1739,69 +1738,15 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			Sound.play("select")
 			showDriving(true)
 		end)
-		-- Its colour, and the chip that steps it.
-		local F = DRIVING_FADE
-		local function fadeId(): string
-			local v = Players.LocalPlayer:GetAttribute(F.attribute)
-			return if Fade.find(v) then v :: string else "block"
-		end
-		local chip: TextButton? = nil
-		local function wear()
-			local id = fadeId()
-			local tone = Fade.find(id)
-			d.paint(tone or Theme.raised.block)
-			-- The words and the wheel in the colour that stands out most
-			-- on it (the owner, 2026-12-15: "change the driving text color
-			-- as well for max contrast with each color"); on the dark
-			-- block as they were.
-			local ink = if tone then Fade.inkOn(tone) else Theme.color.text
-			dw.TextColor3 = ink
-			more.TextColor3 = ink
-			wheel.ImageColor3 = if tone then ink else Theme.color.gold
-			if chip then
-				local at = 1
-				for i, f in Fade.LIST do
-					if f.id == id then
-						at = i + 1
-					end
-				end
-				chip.Text = `{string.upper(id)}  {at}/{#Fade.LIST + 1}`
-			end
-		end
-		if F.chip then
-			local b = Instance.new("TextButton")
-			b.Name = "DrivingColor"
-			b.AutoButtonColor = false
-			b.AnchorPoint = Vector2.new(1, 0.5)
-			b.Position = UDim2.fromOffset(room.X - F.right, middle)
-			b.Size = UDim2.fromOffset(F.w, F.h)
-			b.BackgroundColor3 = Theme.color.block
-			b.BackgroundTransparency = Theme.alpha.block
-			b.BorderSizePixel = 0
-			b.FontFace = Theme.type.label.font
-			b.TextSize = 16
-			b.TextColor3 = Theme.color.text
-			b.ZIndex = 30
-			Make.corner(b, Theme.radius.md)
-			Make.solid(b)
-			b.Parent = top
-			chip = b
-			b.Activated:Connect(function()
-				local id = fadeId()
-				local nextId = Fade.LIST[1].id
-				for i, f in Fade.LIST do
-					if f.id == id then
-						nextId = if i < #Fade.LIST then Fade.LIST[i + 1].id else "block"
-					end
-				end
-				Players.LocalPlayer:SetAttribute(F.attribute, nextId)
-			end)
-		end
-		wear()
-		local wire = Players.LocalPlayer:GetAttributeChangedSignal(F.attribute):Connect(wear)
-		d.root.Destroying:Once(function()
-			wire:Disconnect()
-		end)
+		-- Its colour, and its words and wheel in the colour that stands
+		-- out most on it (the owner, 2026-12-15: "change the driving text
+		-- color as well for max contrast with each color").
+		local tone = Fade.named(DRIVING_FADE)
+		local ink = Fade.inkOn(tone)
+		d.paint(tone)
+		dw.TextColor3 = ink
+		more.TextColor3 = ink
+		wheel.ImageColor3 = ink
 	end
 
 	local stage = Make.frame(root, "Stage")
