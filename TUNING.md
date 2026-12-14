@@ -3214,3 +3214,17 @@ Measured in Play (emulator, harness and the menu by taps):
   change to the kit's. Not judged by eye.
 - **Knobs:** `underM` (lower hides it more surely, must stay above 30);
   `keepSpeed` false starts every swap at rest.
+
+**The same day, later.** The owner: "make default tune 0.36 rear grpi, 72%
+front weight, +3 arrow bite": 1.6 Swing's `WeightDist` is 72 (70 before;
+the other two were already so). And of the TUNE panel: "it jsut like spawns
+the chasis in with no body i think". A change on the panel builds the car
+again, and since the swap above it is built from your own car while that
+waits under the road, where `shapeOf` found no ground under it and gave no
+shape: no box and no look of ours. It now takes the road from how the car
+was put away. The bare chassis was not reproduced before the fix; after it,
+measured in Play: the rebuilt car has its look (`DressFrom` set, 20 body
+parts seen) and the panel's number (`WeightDist` 60 asked, 60 read); you
+drive the old car on for 2.9 s while the new one is built under the road,
+then are out of a seat 0.14 s and 1.03 studs from where you were. Sent by
+the remote as the panel sends it, not by moving a slider.

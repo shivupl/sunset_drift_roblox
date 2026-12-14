@@ -243,7 +243,17 @@ local function shapeOf(ours: Model): Shape?
 	-- the character sitting in it (3.06 studs up on the Kamri), the box was
 	-- put that much too low, and the kit car stood on its box with its
 	-- wheels in the air (2026-12-12).
-	local ground = groundUnder(mid, notRoad())
+	-- A car of ours waiting under the road has no ground under it: the
+	-- road it stood on, from how it was put away. (Without this a kit car
+	-- built again from the TUNE panel got no box and no look of ours: a
+	-- bare chassis, the owner saw it 2026-12-14.)
+	local ground: Vector3? = nil
+	for _, was in stashed do
+		if was.model == ours and was.inFrame then
+			ground = (ours:GetPivot() * was.inFrame:Inverse()).Position
+		end
+	end
+	ground = ground or groundUnder(mid, notRoad())
 	if not ground then
 		return nil
 	end

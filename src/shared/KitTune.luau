@@ -967,12 +967,14 @@ do
 	-- The owner, later that day, after trying 0.32 / 70 / +3: "ok nevermind
 	-- do rear grip : 0.36 , 70% front weight arrow bite : +3 . make these
 	-- the defaults" (0.32, 69 and +2 before).
-	swing.blurb = "the one kit car: rear 0.36, front 70%, arrow +3"
+	-- The owner, 2026-12-14: "make default tune 0.36 rear grpi, 72% front
+	-- weight, +3 arrow bite" (70 before).
+	swing.blurb = "the one kit car: rear 0.36, front 72%, arrow +3"
 	local swingTires = table.clone(loose.tires :: any)
 	swingTires.RMaxFriction = 0.36
 	swing.tires = swingTires
 	local swingTune = table.clone(loose.tune :: any)
-	swingTune.WeightDist = 70
+	swingTune.WeightDist = 72
 	swing.tune = swingTune
 	local swingSteer = table.clone(loose.counterSteer :: any)
 	swingSteer.againstExtraDeg = 3
