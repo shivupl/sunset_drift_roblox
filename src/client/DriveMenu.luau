@@ -58,6 +58,10 @@ local aside = false
 -- sliders open once you are in it.
 local tuneWhenIn = false
 local BLUR = "DriveMenuBlur"
+-- A layout that shows a change of drive where it stands (nothing rebuilt,
+-- its pictures never starting again): the look and icon it was drawn for,
+-- and what it does when the drive changes.
+local live: { look: string, icon: number, update: () -> () }? = nil
 
 local function lookId(): string
 	local want = Players.LocalPlayer:GetAttribute(LOOK_ATTRIBUTE)
@@ -146,6 +150,11 @@ local function dim(root: Frame, alpha: number?)
 	scrim.BorderSizePixel = 0
 	scrim.BackgroundColor3 = Theme.color.scrim
 	scrim.BackgroundTransparency = alpha or D.scrim
+	if fresh then
+		-- The road dims as the menu opens.
+		scrim.BackgroundTransparency = 1
+		Motion.play(scrim, Theme.motion.panel, { BackgroundTransparency = alpha or D.scrim })
+	end
 	-- Past the safe area on every side: a notch's strip is dimmed too.
 	scrim.Position = UDim2.fromScale(-0.5, -0.5)
 	scrim.Size = UDim2.fromScale(2, 2)
@@ -1036,66 +1045,40 @@ local function line(parent: Instance, now: DriveChoices.Choice, size: Vector2): 
 	return row
 end
 
--- The picked drive, said, on a strip set into the page: its bars and its
--- tier in gold, a hairline, the line about it, and TUNE at its end when
--- it is the one you tune.
-local function strip(parent: Instance, now: DriveChoices.Choice, list: { DriveChoices.Choice }, size: Vector2): Frame
-	local P = D.page
-	local info = Make.frame(parent, "Info", Theme.color.ground, P.stripAlpha)
-	info.Size = UDim2.fromOffset(size.X, size.Y)
-	Make.corner(info, Theme.radius.md)
-	Make.stroke(info, Theme.color.line, Theme.stroke.hair, 0.35)
-	local level = bars(info, now.level, Theme.color.gold, Theme.color.line, 0)
-	level.AnchorPoint = Vector2.new(0, 0.5)
-	level.Position = UDim2.new(0, Theme.space.lg, 0.5, 0)
-	local wordX = Theme.space.lg + level.Size.X.Offset + Theme.space.sm
-	local word = Make.text(info, "Tier", now.tier, Theme.type.title, Theme.color.gold)
-	word.Position = UDim2.fromOffset(wordX, 0)
-	word.Size = UDim2.new(0, 0, 1, 0)
-	word.AutomaticSize = Enum.AutomaticSize.X
-	word.TextTruncate = Enum.TextTruncate.None
-	-- The longest tier word's room: the line starts at one place
-	-- whichever drive is picked.
-	local longest = 0
-	for _, c in list do
-		longest = math.max(longest, #c.tier)
-	end
-	local ruleX = wordX + longest * D.tierAdvance + Theme.space.md
-	local rule = Make.frame(info, "Rule", Theme.color.line, 0)
-	rule.AnchorPoint = Vector2.new(0, 0.5)
-	rule.Position = UDim2.new(0, ruleX, 0.5, 0)
-	rule.Size = UDim2.new(0, 1, 1, -2 * Theme.space.md)
-	local textX = ruleX + 1 + Theme.space.md
-	local roomX = size.X - textX - Theme.space.md
-	if now.kit then
-		local tb = pageTune(info, now, Vector2.new(P.tune, size.Y - 2 * P.stripPad - Theme.raisedLift))
-		tb.root.AnchorPoint = Vector2.new(1, 0)
-		tb.root.Position = UDim2.new(1, -P.stripPad, 0, P.stripPad)
-		roomX -= P.tune + P.stripPad
-	end
-	local t = about(info, now, Vector2.new(roomX, size.Y))
-	t.Position = UDim2.fromOffset(textX, 0)
-	t.TextSize = P.about
-	t.TextYAlignment = Enum.TextYAlignment.Center
-	t.LineHeight = 1.1
-	return info
-end
+-- One of `moves`' strips of road, and what of it changes with the pick.
+type Strip = {
+	c: DriveChoices.Choice,
+	on: boolean?,
+	canvas: CanvasGroup,
+	rim: UIStroke,
+	tick: Frame,
+	tickScale: UIScale,
+	arabic: TextLabel,
+	scale: UIScale,
+}
 
--- Three strips of road side by side, the car driving up each: what each
--- drive does, seen. The picked one is outlined and ticked and its move
--- plays; under them the strip that says it, with TUNE.
+-- Three strips of road side by side, a car driving each drive's move up
+-- it without end: what each drive does, seen, all three at once. The
+-- picked one is outlined, ticked and lit; under them a strip set into the
+-- page says it, TUNE at its end for the drive you tune. A pick is shown
+-- where the page stands (the outline and the tick go to it, the line
+-- changes): nothing is built again and no picture starts over.
 local function moves(root: Frame)
 	local P = D.page
 	local panel, rect = page(root)
 	local list = offered()
-	local now = currentChoice()
 	local innerW, innerH = rect.w - 2 * P.pad, rect.h - 2 * P.pad
 	local tileW = math.floor((innerW - (#list - 1) * P.gap) / #list)
 	local tileH = innerH - P.gap - P.info
+	local strips: { Strip } = {}
 	for i, c in list do
-		local on = c == now
-		local b, canvas = picture(panel, c, Vector2.new(tileW, tileH), on, true)
-		b.Position = UDim2.fromOffset(P.pad + (i - 1) * (tileW + P.gap), P.pad)
+		local b = tapBlock(panel, c)
+		local middle = P.pad + (i - 1) * (tileW + P.gap) + tileW / 2
+		-- Held by its middle: it dips and pops about it.
+		b.AnchorPoint = Vector2.new(0.5, 0.5)
+		b.Position = UDim2.fromOffset(middle, P.pad + tileH / 2)
+		b.Size = UDim2.fromOffset(tileW, tileH)
+		local canvas = DriveDemo.new(b, "Road", Vector2.new(tileW, tileH), c.move, { up = true, play = true, radius = Theme.radius.md })
 		shade(canvas, P.shade)
 		-- A little dark at its head too, under the pills.
 		local top = Make.frame(canvas, "Head", Theme.color.ground, 0)
@@ -1105,34 +1088,114 @@ local function moves(root: Frame)
 		fall.Rotation = 90
 		fall.Transparency = NumberSequence.new(0.45, 1)
 		fall.Parent = top
+		local rim = Make.frame(b, "Rim")
+		rim.Size = UDim2.fromScale(1, 1)
+		rim.ZIndex = 5
+		Make.corner(rim, Theme.radius.md)
+		local edge = Make.stroke(rim, Theme.color.line, Theme.stroke.hair, P.rimOff)
+		local tick = ticked(b)
 		local t = tags(b, c)
 		t.Position = UDim2.fromOffset(Theme.space.sm, Theme.space.sm)
 		t.ZIndex = 6
-		local n = names(b, c, P.name, P.arabic, Theme.color.text, if on then Theme.color.gold else Theme.color.text)
+		local n = names(b, c, P.name, P.arabic, Theme.color.text, Theme.color.text)
 		n.AnchorPoint = Vector2.new(0, 1)
 		n.Position = UDim2.new(0, Theme.space.md, 1, -Theme.space.sm)
 		n.ZIndex = 6
-		pop(b, c.id, 1)
 		-- Under a finger it dips, as every block of the UI does.
-		local sc = b:FindFirstChildOfClass("UIScale")
-		if sc then
-			b.InputBegan:Connect(function(input)
-				if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
-					Motion.press(sc, true)
-				end
-			end)
-			b.InputEnded:Connect(function(input)
-				if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
-					Motion.press(sc, false)
-				end
-			end)
-		end
+		local sc = Make.scale(b)
+		b.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+				Motion.play(sc, Theme.motion.pressDown, { Scale = P.dip })
+			end
+		end)
+		b.InputEnded:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+				Motion.play(sc, Theme.motion.pressUp, { Scale = 1 })
+			end
+		end)
 		-- As the page opens they come up one after another.
 		if fresh then
 			Motion.arrive(b, Vector2.new(0, P.rise), (i - 1) * P.stagger)
 		end
+		table.insert(strips, { c = c, canvas = canvas, rim = edge, tick = tick, tickScale = Make.scale(tick), arabic = n:FindFirstChild("Arabic") :: TextLabel, scale = sc })
 	end
-	strip(panel, now, list, Vector2.new(innerW, P.info)).Position = UDim2.fromOffset(P.pad, P.pad + tileH + P.gap)
+
+	-- The picked drive, said.
+	local info = Make.frame(panel, "Info", Theme.color.ground, P.stripAlpha)
+	info.Position = UDim2.fromOffset(P.pad, P.pad + tileH + P.gap)
+	info.Size = UDim2.fromOffset(innerW, P.info)
+	Make.corner(info, Theme.radius.md)
+	Make.stroke(info, Theme.color.line, Theme.stroke.hair, 0.35)
+	local said = Make.text(info, "About", "", Theme.type.body, Theme.color.text)
+	said.Position = UDim2.fromOffset(Theme.space.lg, 0)
+	said.TextSize = P.about
+	said.TextWrapped = true
+	said.TextTruncate = Enum.TextTruncate.None
+	said.TextYAlignment = Enum.TextYAlignment.Center
+	said.LineHeight = 1.1
+	local tuned: Button.Button? = nil
+	for _, c in list do
+		if c.kit then
+			local tb = pageTune(info, c, Vector2.new(P.tune, P.info - 2 * P.stripPad - Theme.raisedLift))
+			tb.root.AnchorPoint = Vector2.new(1, 0)
+			tb.root.Position = UDim2.new(1, -P.stripPad, 0, P.stripPad)
+			tuned = tb
+			break
+		end
+	end
+	if fresh then
+		Motion.arrive(info, Vector2.new(0, P.rise), #list * P.stagger)
+	end
+
+	local function update(atOnce: boolean)
+		local now = currentChoice()
+		local function to(o: Instance, move: Theme.Move, goal: { [string]: any })
+			if atOnce then
+				for key, value in goal do
+					(o :: any)[key] = value
+				end
+			else
+				Motion.play(o, move, goal)
+			end
+		end
+		for _, s in strips do
+			local on = s.c == now
+			to(s.rim, Theme.motion.fade, { Color = if on then Theme.color.text else Theme.color.line, Thickness = if on then Theme.stroke.picked else Theme.stroke.hair, Transparency = if on then 0 else P.rimOff })
+			-- The two not picked stand back a little.
+			to(s.canvas, Theme.motion.fade, { GroupColor3 = if on then Color3.new(1, 1, 1) else P.back })
+			to(s.arabic, Theme.motion.fade, { TextColor3 = if on then Theme.color.gold else Theme.color.text })
+			if on then
+				if s.on ~= true then
+					s.tick.Visible = true
+					if not atOnce then
+						s.tickScale.Scale = P.tickFrom
+						Motion.play(s.tickScale, Theme.motion.pop, { Scale = 1 })
+						s.scale.Scale = P.popFrom
+						Motion.play(s.scale, Theme.motion.pick, { Scale = 1 })
+					end
+				end
+			else
+				s.tick.Visible = false
+			end
+			s.on = on
+		end
+		local tune = tuned ~= nil and now.kit ~= nil
+		if tuned then
+			tuned.root.Visible = tune
+		end
+		said.Size = UDim2.fromOffset(innerW - 2 * Theme.space.lg - (if tune then P.tune + P.stripPad else 0), P.info)
+		if said.Text ~= now.about then
+			said.Text = now.about
+			if not atOnce then
+				said.TextTransparency = 1
+				Motion.play(said, Theme.motion.panel, { TextTransparency = 0 })
+			end
+		end
+	end
+	update(true)
+	live = { look = lookId(), icon = iconAt(), update = function()
+		update(false)
+	end }
 end
 
 -- The three as raised blocks down the left, the picked one the light
@@ -1288,18 +1351,33 @@ local function setAside(on: boolean)
 	else
 		TouchControls.show("driveMenu")
 	end
+	-- The road goes soft as the page opens and comes back as it shuts.
 	local blur = Lighting:FindFirstChild(BLUR)
-	if on and not blur then
-		local made = Instance.new("BlurEffect")
-		made.Name = BLUR
-		made.Size = D.page.blur
-		made.Parent = Lighting
-	elseif not on and blur then
-		blur:Destroy()
+	if on then
+		if not blur then
+			blur = Instance.new("BlurEffect")
+			blur.Name = BLUR;
+			(blur :: BlurEffect).Size = 0
+			blur.Parent = Lighting
+		end
+		Motion.play(blur :: Instance, Theme.motion.panel, { Size = D.page.blur })
+	elseif blur then
+		Motion.play(blur, Theme.motion.fade, { Size = 0 })
+		task.delay(Theme.motion.fade.seconds, function()
+			if not aside then
+				blur:Destroy()
+			end
+		end)
 	end
 end
 
 draw = function()
+	if gui and gui.Parent and isOpen and live and not fresh and live.look == lookId() and live.icon == iconAt() then
+		live.update()
+		popped = nil
+		return
+	end
+	live = nil
 	if gui then
 		gui:Destroy()
 		gui = nil

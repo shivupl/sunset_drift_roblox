@@ -173,14 +173,22 @@ local DriveChoices = {
 	-- its padding, and the room for the picked drive's line under the
 	-- pictures.
 	page = {
-		blur = 14, dim = 0.45, beside = 12, top = 6, foot = 12, pad = 14, gap = 10, info = 66, about = 15, tune = 132, chip = 22, tick = 22, name = 23, arabic = 20, heading = 16,
-		-- (`info` 66: TUNE in the said strip is 50, 44 px on the emulated
-		-- phone; at 62 it measured 41.)
+		blur = 14, dim = 0.45, beside = 12, top = 6, foot = 12, pad = 14, gap = 10, info = 64, about = 16, tune = 132, chip = 22, tick = 22, name = 23, arabic = 20, heading = 16,
+		-- (`info` 64 with `stripPad` 5: TUNE in the said strip is 50, 44
+		-- px on the emulated phone; at 62 and 6 it measured 41.)
 		-- `moves`: the dark under a strip's names and under its pills,
 		-- the said strip's fill (0 solid) and the room round its TUNE,
 		-- and how the strips come up as the page opens (reference pixels,
 		-- seconds between one and the next).
-		shade = 84, headShade = 44, stripAlpha = 0.45, stripPad = 6, rise = 12, stagger = 0.05,
+		shade = 84, headShade = 44, stripAlpha = 0.45, stripPad = 5, rise = 12, stagger = 0.045,
+		-- (The said strip held the drive's bars and tier again, a second
+		-- time on one screen, and a wide empty middle: it is the line
+		-- alone now. A light bar on its edge under the picked drive was
+		-- tried and ran into TUNE, captured.) The tint and outline of a
+		-- drive not picked, how far a strip dips under a finger (the UI's
+		-- 0.94 is a button's: on a block this size it jumped), and what
+		-- the tick and the strip pop from when picked.
+		back = Color3.fromRGB(188, 182, 198), rimOff = 0.25, dip = 0.975, tickFrom = 0.4, popFrom = 0.97,
 	},
 	-- The tag on the drive you tune, and `split`'s two headings.
 	tunable = "TUNABLE",
@@ -195,14 +203,21 @@ local DriveChoices = {
 	-- `most`). Drawn, not measured off the game: they say the move, they
 	-- do not replay a recording.
 	demo = {
-		-- Strokes a tyre's mark is made of, and how far past each end of
-		-- the strip the car starts and leaves (a share of its length).
-		steps = 72,
-		lead = 0.16,
-		-- Seconds: the drive, a moment with its marks, the marks going.
-		time = { drive = 2.6, hold = 0.7, fade = 0.5 },
-		-- Where the car stands on a drive that is not playing.
-		rest = { weave = 0.6, spin = 0.57, slide = 0.64 } :: { [string]: number },
+		-- The owner, 2026-12-14, of the first detailed pictures (the car
+		-- drove up the strip once, stood, its marks faded, and it began
+		-- again; only the picked one moved): "needs to be way way
+		-- better... the animations and everything". So the view follows
+		-- the car and the road runs under it, a move without an end, and
+		-- all three play at once.
+		-- How fast the road runs under the car (pixels a second, times
+		-- the car's scale), where along the picture the car keeps
+		-- (`up`: from its foot, the names stand on the foot's dark), how
+		-- many seconds of marks are already on the road when it is first
+		-- seen, and the longest step one frame may take.
+		speed = 50,
+		anchor = { up = 0.6, across = 0.5 },
+		warm = 4,
+		longest = 0.1,
 		-- The ground (the owner, 2026-12-14, picking this layout: "polish
 		-- it more and make it 100x more deatailed cleaner and better"): a
 		-- desert highway at dusk. Sand at both sides (nearer the low sun,
@@ -211,27 +226,36 @@ local DriveChoices = {
 		-- it (two ruts `rut` either side of each lane's middle, `lane`; at
 		-- 0.86 see-through they striped the road, captured),
 		-- a yellow line at its left edge and a white at its right, white
-		-- dashes down its middle, and the sun's light from the left.
+		-- dashes down its middle, and the sun's light from the left
+		-- (`sunReach` of the way across; at 0.7 and 0.8 see-through, on
+		-- sand of 178, 126, 92, it was an orange stripe down the
+		-- picture's side).
 		road = {
-			sand = Color3.fromRGB(178, 126, 92), sandFar = Color3.fromRGB(142, 104, 92),
-			tar = 0.44, tarMid = Color3.fromRGB(80, 71, 94), tarEdge = Color3.fromRGB(62, 54, 75),
-			lane = 0.21, rut = 0.07, rutWide = 0.05, worn = Color3.fromRGB(30, 23, 40), wornAlpha = 0.94,
+			sand = Color3.fromRGB(150, 112, 98), sandFar = Color3.fromRGB(110, 90, 102),
+			tar = 0.42, tarMid = Color3.fromRGB(84, 76, 98), tarEdge = Color3.fromRGB(66, 58, 80),
+			lane = 0.2, rut = 0.07, rutWide = 0.05, worn = Color3.fromRGB(30, 23, 40), wornAlpha = 0.95,
 			paint = Color3.fromRGB(255, 244, 232), yellow = Color3.fromRGB(232, 184, 109),
-			edge = 0.4, edgeAlpha = 0.3, dash = 12, gap = 16, dashAlpha = 0.35, line = 1.3,
-			sun = Color3.fromRGB(255, 122, 61), sunAlpha = 0.8,
+			edge = 0.385, edgeAlpha = 0.25, dash = 13, gap = 17, dashAlpha = 0.3, line = 1.2,
+			sun = Color3.fromRGB(255, 122, 61), sunAlpha = 0.86, sunReach = 0.45,
 		},
 		-- A tyre's mark: none where the car slides less than `from`
 		-- (radians between its nose and its way), `least` of its width
 		-- there, all of it from `full`. (See-through as one sheet, 0
-		-- solid: at 2.6 wide and 0.22 they outweighed the car.)
-		mark = { color = Color3.fromRGB(16, 11, 22), alpha = 0.3, wide = 2.4, from = 0.07, full = 0.5, least = 0.5 },
+		-- solid: at 2.6 wide and 0.22 they outweighed the car.) A stroke
+		-- every `step` pixels of the tyre's way, lapping the next by `lap`
+		-- of its width; `keep` picture-lengths of them are kept for each
+		-- tyre; a front tyre's is `front` as wide; nothing is drawn
+		-- across more than `jump` steps at once.
+		mark = { color = Color3.fromRGB(16, 11, 22), alpha = 0.32, wide = 2.3, front = 0.6, from = 0.1, full = 0.6, least = 0.5, step = 2.6, lap = 0.8, keep = 2.3, jump = 6 },
 		-- The smoke off the back tyres while it slides more than `from`:
-		-- a disc every `every` seconds, swelling from `small` to `large`
-		-- over `life` and clearing; a standing car has `still` of them
-		-- behind it, `stillGap` of the way apart.
-		smoke = { color = Color3.fromRGB(255, 244, 232), alpha = 0.72, small = 6, large = 17, life = 0.75, every = 0.07, count = 12, from = 0.16, still = 3, stillGap = 0.035 },
+		-- a disc every `every` seconds, left on the road, swelling from
+		-- `small` to `large` over `life` (fast at first: `swell` under 1)
+		-- and clearing.
+		smoke = { color = Color3.fromRGB(255, 244, 232), alpha = 0.88, small = 5, large = 22, life = 0.9, swell = 0.6, every = 0.06, count = 16, from = 0.22 },
 		car = {
-			per = 110, least = 0.9, most = 2,
+			-- (`per` 110 made a car a quarter of the road's width long: a
+			-- real one is over half.)
+			per = 92, least = 0.9, most = 2,
 			long = 27, wide = 12.5, round = 3.2,
 			-- The axles and the tyres' track, as shares of its length and
 			-- width from its middle.
@@ -252,17 +276,23 @@ local DriveChoices = {
 			mirror = { 0.06, 0.09 }, mirrorAt = 0.62,
 			shadow = Color3.fromRGB(13, 9, 18), shadowAlpha = 0.6, drop = 2,
 		},
-		-- TANTEEL: side to side. `swing` of the breadth each way, `turns`
-		-- along the strip; the nose turned `nose` times as far as the car
-		-- travels, a little `ahead` of it.
-		weave = { swing = 0.19, turns = 1.25, nose = 1.4, ahead = 0.03 },
-		-- TAKHMEES: one turn right round between `from` and `to` of the
-		-- way, on a circle `radius` of the strip's smaller side, the nose
-		-- up to `nose` degrees inside the circle.
-		spin = { from = 0.2, to = 0.8, radius = 0.21, nose = 52 },
-		-- HAJWALA: all but straight, the car sideways one way and then the
-		-- other (`nose` degrees).
-		slide = { drift = 0.12, turns = 1, nose = 72, phase = 0.5 },
+		-- Each move comes round every `period` seconds; `rest` is where
+		-- in it the car is first seen (and stands, where it does not
+		-- play).
+		-- TANTEEL: side to side, `swing` of the breadth each way; the
+		-- nose turned `nose` times as far as the car travels, `lead` of a
+		-- period ahead of it.
+		weave = { period = 2.3, swing = 0.17, nose = 1.3, lead = 0.07, rest = 0.1 },
+		-- TAKHMEES: down its lane, then once right round a ring `radius`
+		-- of the breadth between `from` and `to` of the period, the nose
+		-- up to `nose` degrees inside the ring (`sharp` under 1 holds it
+		-- there longer); the road slows by `slow` of its speed meanwhile.
+		spin = { period = 3.4, from = 0.2, to = 0.84, radius = 0.19, slow = 0.85, nose = 56, sharp = 0.7, rest = 0.5 },
+		-- HAJWALA: all but straight (`swing`), the car thrown sideways
+		-- one way and then the other (`nose` degrees) and held there
+		-- (`hold`: 1 a smooth swing, more a held slide and a quick
+		-- change), `phase` radians ahead of where it is on the road.
+		slide = { period = 2.8, swing = 0.14, nose = 66, hold = 2.4, phase = 0.3, rest = 0.2 },
 		-- The moves that mark the road with all four tyres. (Sideways, a
 		-- car's two back tyres run in one line: the slide's marks were a
 		-- single thin stroke, captured 2026-12-14.)

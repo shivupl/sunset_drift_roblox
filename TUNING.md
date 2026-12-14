@@ -3148,8 +3148,9 @@ with nothing lit.
 for the moves (the owner: "switch taakmees and tanteel"): `Shared
 .DriveChoices`, client `DriveMenu`, the top row's DRIVE button; UI_SYSTEM.md
 "The drive menu" has the layouts and what was read. Each drive's picture
-(the road, the car, the marks, how each move is driven and how long it
-plays) is `DriveChoices.demo`; a page's frame is `DriveChoices.page`.
+(the road, the car, the marks and smoke, how fast the road runs under the
+car (`speed`), and each move's `period`, swing and nose angle) is
+`DriveChoices.demo`; a page's frame is `DriveChoices.page`.
 
 | Menu name | Is | Set by |
 |---|---|---|

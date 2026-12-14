@@ -4201,6 +4201,38 @@ that last change was not looked at again. Three captures. Not checked: a
 real phone, the motion by eye at full rate (the arrival, the dip, the
 smoke moving), the frame rate on a phone with the picture playing.
 
+### Layout 1 again: the road runs under the car (2026-12-14, after)
+
+The owner, of the detailed pictures: "nah needs to be way way better...
+like overall please keep iterating until perfection. the animations and
+everything outside includin goverall positioning making sure no overlapping
+not too big etc." What was wrong, seen in a capture and a recording, and
+what it is now:
+
+| Piece | Before | Now |
+|---|---|---|
+| A picture's motion | the car drove up the strip once (2.6 s), stood, its marks faded, and it began again; a pick built the page again, so every picture started over | the view follows the car: it keeps its place (0.6 of the strip from its foot) and the road runs under it, dashes, marks and smoke with it, so a move has no end to cut to (`DriveDemo`: a move is where the car is at a time; marks are a kept set of strokes laid as it goes, the oldest reused) |
+| Which play | the picked one; the others stood finished | all three, so the moves are compared at a glance; the two not picked are tinted back (`page.back`) |
+| TAKHMEES | once round a ring part way up the strip | down its lane, once round a ring (0.19 of the breadth) and on; the road all but stops under it meanwhile (`spin.slow` 0.85) |
+| HAJWALA | sideways one way, then the other, on a smooth swing | thrown across and held, then thrown back (`slide.hold` 2.4), four tyres' marks, the front pair's 0.6 as wide |
+| The car | 27 long at scale 1.5: a quarter of the road's width | scale 1.8 (`car.per` 92): half the road's width, as a real one is |
+| Sand and sun | sand 178, 126, 92 under an orange light 0.7 of the way across: an orange stripe down each picture's left | sand 150, 112, 98 to 110, 90, 102, the light 0.45 of the way |
+| Smoke | discs 0.72 see-through: bubbles | 0.88, 16 of them, left on the road as it runs away |
+| A pick | the whole page drawn again | shown where the page stands (`DriveMenu`'s `live`): the outline, the tick (pops from 0.4), the tint, the gold Arabic and the line change over 0.15 s; nothing rebuilt |
+| The said strip | the picked drive's bars and tier again (a second time on one screen), a hairline, the line, a wide empty middle | the line alone, 16, and TUNE at its end on HAJWALA. A light bar on its edge under the picked drive was tried and ran into TUNE: removed |
+| A strip under a finger | dipped to 0.94 from its top left corner | to 0.975 about its middle |
+| The drive you tune, not picked | a gold outline (it read as half picked) | the same outline as the other |
+| Opening and shutting | the blur and the dim at once | the road blurs and dims over 0.2 s, the three strips and the said strip come up 45 ms apart; shutting, the blur clears over 0.15 s |
+
+**Measured (emulator, the three playing).** 59.4 frames a second over 3 s
+(worst frame 35 ms), 1,302 instances in the menu, TUNE 44.4 px tall, the
+line fits (HAJWALA's on two lines beside TUNE), no errors in the log;
+`stage`, `split` and `posters` still draw (no errors). Seen: four captures
+and two recordings cut to frames (the loop, a pick, the opening). Not
+checked: a real phone (the frame rate with three pictures playing above
+all: `play = true` in `moves` is the switch, one line to play only the
+picked one), a desktop, Arabic, shutting by eye.
+
 ## Code map (moved from CLAUDE.md, 2026-12-09)
 
 CLAUDE.md's Layout table and "Where the settings live" carried every folder's
