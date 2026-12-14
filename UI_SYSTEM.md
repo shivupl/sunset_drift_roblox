@@ -3925,8 +3925,8 @@ panels are hidden, not covered), in two panels:
   drive is the one in use, and faint for HAJWALA on foot (there is no car to
   swap). The picture plays only while the sheet is up.
 - **Right, what the drive in use can be set to:** the DISPLAY heading with ✕,
-  a line, then the options as before (SPEEDO, WHEEL, CAMERA, PC LAYOUT on a
-  PC), a line, and the four switches.
+  a line, then the options (SPEEDO, CAMERA, PC LAYOUT on a PC; WHEEL was
+  among them at first), a line, and the four switches.
 - **In the kit car** the DISPLAY heading becomes two tabs, DISPLAY and TUNE,
   and TUNE comes up by itself when HAJWALA is taken (and when the sheet opens
   in the kit car). TUNE is the kit car's three numbers (`KitTune.sliders`,
@@ -3990,6 +3990,17 @@ once it has arrived, as APPLY does); TANTEEL's tab took TUNE away with the kit
 car still under us. The kit's own "#GRAVCOMP is not a valid member of Part"
 error came once more, as that first kit car was taken away for the built one.
 
+Then: "remove the \"wheel\" options under drive settings. also the back button
+from driving menu should take u back to general settings menu". The WHEEL row
+(REAL / HALF / QUARTER) is gone from DISPLAY, which is now SPEEDO, CAMERA
+(PC LAYOUT on a PC) and the four switches; the setting itself (client
+`SteeringWheels`) is untouched, keeps what it was set to, and is still a row
+in the older Settings behind `SettingsLook`. BACK with the sheet up shuts the
+sheet (as ✕ does) and leaves Settings up; BACK again leaves Settings.
+Checked on the emulated phone by taps, no captures: two choice rows and the
+four switches on DISPLAY; BACK from the sheet brought the three panels back
+with the menu still open, a second BACK closed it; 0 errors.
+
 **A tap on Settings stays in Settings:** the body is solid (`Make.solid`), so
 a tap on a panel's empty part or between two is not a tap outside that
 closes the menu (the owner: "make sure when i click the blue pannel aprt it
@@ -4023,7 +4034,8 @@ What it does:
   Other screens take it when next drawn. The Settings words are new
   `settings.*` keys in `Strings.csv`, with Arabic marked UNREVIEWED. Arabic is
   drawn a fifth larger, because Roblox's fallback face reads small.
-- **Driving**: SPEEDO, WHEEL and CAMERA as rows of blocks in shared columns.
+- **Driving**: SPEEDO and CAMERA as rows of blocks in shared columns (WHEEL
+  too until 2026-12-15, "The DRIVING sheet" above).
   On a PC there is also PC LAYOUT. Then four switches: TIRE SMOKE, SPEED
   LINES, DRIVER ARMS and HIDE HUD.
 - **Icons and flags**: `art/settings/make.py`. The icons are Tabler Icons

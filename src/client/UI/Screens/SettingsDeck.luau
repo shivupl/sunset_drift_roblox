@@ -47,7 +47,6 @@ local KitTune = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("K
 local Sky = require(Client:WaitForChild("Sky"))
 local CameraViews = require(Client:WaitForChild("CameraViews"))
 local SunsetSpeedos = require(Client:WaitForChild("HudLab"):WaitForChild("SunsetSpeedos"))
-local SteeringWheels = require(Client:WaitForChild("SteeringWheels"))
 local CockpitArms = require(Client:WaitForChild("CockpitArms"))
 local ClearUi = require(Client:WaitForChild("ClearUi"))
 local HudLab = require(Client:WaitForChild("HudLab"))
@@ -866,8 +865,11 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		return row
 	end
 
-	-- The driving options: the HUD's speedometer, the wheel, the camera, the
-	-- PC's layout on a PC, and four switches two by two.
+	-- The driving options: the HUD's speedometer, the camera, the PC's layout
+	-- on a PC, and four switches two by two. (The steering wheel's turn,
+	-- REAL / HALF / QUARTER, was a row here until the owner, 2026-12-15:
+	-- "remove the \"wheel\" options under drive settings". The setting
+	-- itself, client SteeringWheels, is untouched and stays as it was set.)
 	-- Returns how far down the switches begin (a line goes there).
 	local function drivePage(parent: Instance, w: number, h: number): number
 		local list = Make.frame(parent, "Driving")
@@ -890,16 +892,6 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 					return SunsetSpeedos.current().id
 				end,
 				pick = SunsetSpeedos.set,
-			},
-			{
-				key = "settings.wheel",
-				options = opts(SteeringWheels.turns(), function(v)
-					return v.id, v.name
-				end),
-				current = function()
-					return SteeringWheels.current().id
-				end,
-				pick = SteeringWheels.set,
 			},
 			{
 				key = "settings.camera",
@@ -1060,6 +1052,8 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- BACK at the left, its foot level with the body's, which is the store
 	-- page's (Chrome.back), so both screens put it on the same spot; in the
 	-- corner on a PC.
+	-- Shuts the DRIVING sheet if it is up, and says whether it was.
+	local shutSheet: (() -> boolean)? = nil
 	local back = Chrome.back(
 		root,
 		"settings.title",
@@ -1068,6 +1062,14 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		room,
 		storeFoot,
 		function()
+			-- From the DRIVING sheet BACK goes to Settings' three panels,
+			-- not out of Settings (the owner, 2026-12-15: "the back button
+			-- from driving menu should take u back to general settings
+			-- menu").
+			local shut = shutSheet
+			if shut and shut() then
+				return
+			end
 			if not ctx.busy() then
 				ctx.act.leave()
 			end
@@ -1667,6 +1669,13 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 				KitCar.ready(nil)
 			end
 		end
+		shutSheet = function(): boolean
+			if not driveOpen then
+				return false
+			end
+			showDriving(false)
+			return true
+		end
 	end
 
 	-- Concept 3: three panels, the driving options a sheet in their place.
@@ -1747,7 +1756,6 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	for _, attr in {
 		SunsetSpeedos.ATTRIBUTE,
 		CameraViews.ATTRIBUTE,
-		SteeringWheels.ATTRIBUTE,
 		CockpitArms.ATTRIBUTE,
 		ClearUi.ATTRIBUTE,
 		Fade.ATTRIBUTE,
