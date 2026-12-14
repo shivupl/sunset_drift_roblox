@@ -4117,6 +4117,17 @@ differed was the numbers, so version 6 has version 3's (`demo.weave` period
 2.3, swing 0.17, nose 1.3; `demo.slide` period 2.8, nose 66, hold 2.4) and its
 mark stroke every 2.6 px again. Not looked at in Play.
 
+Then: "narrow down to anim 6 - move the layout button next to page title,
+change the back button to the same x for settings in same place". Version 6
+is the pick (`anims.choosing = false`: the ANIM button is off, the five older
+ones parked in `DriveDemoPast`). On a drive page the LAYOUT button stands in
+the title's row after the Arabic, and the way out is Settings' ✕
+(`Chrome.close`) in place of BACK bottom left: measured at 647, 14 and 34 px
+on the emulated phone, Settings' own place and size (`DriveChoices.page.close`),
+the same in both layouts (in the straight one, measured at 630 before its
+fix, it is not measured again). LAYOUT and the ✕ tapped: both work, 0 errors.
+Not checked on a PC.
+
 The older four cannot lean (`anims.leans`), so with one of them the slanted layout is drawn
 straight. Only the drive menu steps them: Settings' DRIVING sheet keeps 6.
 All five built with 0 errors on the emulated phone; one capture (ANIM 1).

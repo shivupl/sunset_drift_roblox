@@ -199,7 +199,10 @@ local DriveChoices = {
 	anims = {
 		attribute = "DriveAnim",
 		word = "ANIM",
-		choosing = true,
+		-- False since the owner, 2026-12-15: "narrow down to anim 6". The
+		-- ANIM button is off and the attribute is not read; the five
+		-- older ones stay in DriveDemoPast, parked.
+		choosing = false,
 		pick = 6,
 		-- 6 (2026-12-15, after the owner looked at the five: "how it
 		-- looked in 3 or 4 was good without the camera jerk either...
@@ -249,6 +252,12 @@ local DriveChoices = {
 	page = {
 		-- `titleMargin`: the title's least distance from the screen's left.
 		titleMargin = 14,
+		-- The ✕: how far under the page's top, and its size on a phone,
+		-- so that it stands where Settings' does and as large (Settings'
+		-- measured at 647, 14 and 34 px on the emulated phone; this one
+		-- beside the pictures' top was 19 px lower, at the page's top 9
+		-- higher, and 37 px at the kit's own 42).
+		close = { drop = 10, height = 39 },
 		blur = 14, dim = 0.45, beside = 12, top = 6, foot = 12, pad = 14, gap = 10, info = 64, about = 16, tune = 132, chip = 22, tick = 22, name = 23, arabic = 20, heading = 16,
 		-- (`info` 64 with `stripPad` 5: TUNE in the said strip is 50, 44
 		-- px on the emulated phone; at 62 and 6 it measured 41.)

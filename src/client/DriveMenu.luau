@@ -907,7 +907,7 @@ type Rect = { x: number, y: number, w: number, h: number }
 -- The page's frame: the road dimmed, one panel between BACK's corner and
 -- the same room on the right, the title where the top row was, BACK at the
 -- panel's foot, the two buttons the owner chooses with in the other corner.
-local function page(root: Frame, bare: boolean?, small: Vector2?): (Frame, Rect)
+local function page(root: Frame, bare: boolean?, small: Vector2?, aside: number?): (Frame, Rect)
 	local P = D.page
 	local touch = Kit.isTouch()
 	dim(root, P.dim)
@@ -955,15 +955,25 @@ local function page(root: Frame, bare: boolean?, small: Vector2?): (Frame, Rect)
 		panel.Position = UDim2.fromOffset(rect.x + rect.w / 2, rect.y + rect.h / 2)
 		panel.Size = UDim2.fromOffset(rect.w, rect.h)
 	end
-	Chrome.back(root, "drive.title", touch, false, room, foot, DriveMenu.close)
+	-- The way out: Settings' ✕ beside the page's top right corner (the
+	-- owner, 2026-12-15: "change the back button to the same x for settings
+	-- in same place"; BACK stood bottom left until then). `aside`: how far
+	-- a layout's own shapes stand out past that corner (leaning pictures).
+	-- From the page's top, not a small panel's, by P.close: where
+	-- Settings' stands on the screen.
+	Chrome.close(root, touch, room, Vector2.new(rect.x + rect.w + (aside or 0), headY + P.close.drop), DriveMenu.close, if touch then P.close.height else nil)
+	local _ = foot
 	-- The owner's two choosers, small, in the corner BACK leaves free.
 	local wide = x - 2 * Theme.space.sm
 	local lay = Button.new(root, { text = `{D.layout} {table.find(D.looks, lookId())}/{#D.looks}`, kind = "quiet", round = true, width = wide, height = D.press, style = Theme.type.label, onActivated = nextLook })
 	lay.root.Name = "Layout"
 	-- (At the column's head, not its foot: there they stood beside the
 	-- page's own button, a finger's slip from it.)
-	lay.root.AnchorPoint = Vector2.new(1, 0)
-	lay.root.Position = UDim2.fromOffset(room.X - Theme.space.sm, headY + D.press + Theme.space.xs)
+	-- (Beside the page's title since 2026-12-15, the owner: "move the
+	-- layout button next to page title"; it stood at the right, under the
+	-- cash.)
+	lay.root.LayoutOrder = 4
+	lay.root.Parent = title
 	local ico = Button.new(root, { text = `{D.icons.word} {iconAt()}/{#D.icons.names}`, kind = "quiet", round = true, width = wide, height = D.press, style = Theme.type.label, onActivated = nextIcon })
 	ico.root.Name = "IconPick"
 	ico.root.AnchorPoint = Vector2.new(1, 0)
@@ -1821,7 +1831,9 @@ local function thirdsOf(root: Frame, T: typeof(D.thirds))
 	if animAt() < D.anims.leans then
 		T = (D :: any).upright
 	end
-	local stage, rect = page(root, true, T.size)
+	-- (The ✕ stands clear of the leaning pictures' top corner, and in the
+	-- same place for the straight ones: where Settings' is.)
+	local stage, rect = page(root, true, T.size, math.tan(math.rad(math.abs(D.thirds.lean))) * T.size.Y / 2)
 	local list = offered()
 	local H = rect.h
 	local lean = math.rad(T.lean)
