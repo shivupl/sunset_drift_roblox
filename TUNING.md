@@ -3278,6 +3278,89 @@ car): both plates on the kit car, 0.000 studs from their place on our car,
 each with its drawing; built again on our car under the road, both copies were
 replaced, 0.001 studs off; 0 client errors.
 
+### Natl on Takhmees and Hajwala (2026-12-15)
+
+The owner: "see if you are able ot make natl possible for the other 2 modes
+(medium and pro) as they dont seem to have it". Only Tanteel had it: natl is
+the controller in `Shared.VehicleSim.TwoWheel` (`CarConfig.twoWheel`), and it
+was stepped only by the tyre drive. Takhmees runs on Roblox's own wheels
+(`VehicleSim.physicalStep`, which returned before step 7), and Hajwala's car
+is the A-Chassis kit, which no sim of ours steps (and `KitHud` told the HUD
+`natlOff`, so its NATL buttons never showed). Both now step the same
+controller with the same numbers; the keys are the same (Q / E, the phone's
+NATL pair).
+
+Measured with the harness at 120 km/h, a 0.12 s tap of the lean key, no
+steering. "One tap" is a single tap; "taps" is one every 1.5 s for 7 to 8 s.
+
+| | Tanteel (as it was) | Takhmees | Hajwala |
+|---|---|---|---|
+| Before | lifts | nothing | nothing, no NATL buttons |
+| One tap: peak roll | 38 | 36 to 37 | 38 |
+| One tap: time above 25 degrees | 0.8 s | 2.6 to 2.8 s | 2.7 s |
+| One tap: down by | 4 s | 4.5 to 5.5 s | 4 s |
+| Taps: time above 25 degrees | 5.9 of 9 s | 6.2 of 7 s | 6.1 of 8 s |
+| Taps: heading wander, arrows off | 30 over 9 s | within 3 | 13 over 8 s |
+| Arrow away from the lean, 1.5 s: peak roll | 62 | 41 to 44 | 41 to 42 |
+| Arrow toward the lean, 1.5 s: lowest roll | 3 to 6 | 1 to 14 | 0 (down, up again on the next tap) |
+| Other key held: down in | not run | not run | 1 s |
+
+What each needed beyond the controller:
+
+- **Takhmees** (`physicalStep`): the body the controller is told about is
+  the chassis and the two wheels it carries up (each wheel is its own
+  assembly there). Three things of its own:
+  - The steering on two wheels is the tyre drive's (`twoWheel.steerScale`,
+    `steerAwayScale`), and away from the lean it is also held to
+    `physical.natlAwayG` (0.2 g of sideways pull at the speed the car is
+    doing). Without that an arrow held away from the lean at 140 km/h yawed
+    the car 88 deg/s and laid it on its side (roll 90); with it the peak is
+    41 to 44. Higher = turns away harder and nearer to going over.
+  - `physical.natlYawDampFree` (1,000 Nm per deg/s) holds the nose with the
+    arrows let go; an arrow held blends back to `twoWheel.yawDamping` (250).
+    At 250 alone a lift onto the left wheels swung the nose 20 to 34 degrees
+    about 2.5 s in and the car came down. Higher = straighter hands off.
+  - Nothing else: the lift, the hold, the taps and the landing are the
+    controller's as they are.
+- **Hajwala** (client `KitNatl`, numbers in `KitTune.natl`): the controller
+  is stepped on the kit car's body and its roll torque is laid on the car by
+  a `Torque` of ours on the seat; the drive stays the kit's.
+  - The controller's numbers are scaled to the body: torques by this car's
+    (weight x half track) over our car's, dampers by that over how much
+    faster it swings. On 1.6 Swing: 0.76 and 0.99.
+  - The kit holds its cars up against most of `workspace.Gravity` (its
+    `#GRAVCOMP` forces: 8,436 of the body's 10,262), so the body falls at
+    34.9 studs/s2, which is our cars' 9.81 m/s2. Scaled to all of gravity
+    the lift threw the car to 55 degrees in 0.2 s.
+  - `weight` (1.8) and `comHeight` (0.585) fit the reckoned body to the
+    measured one. The car held at each angle at a standstill, the torque it
+    took: 9,201 at 3.7 degrees, 8,092 at 18.5, 6,654 at 31.5, 5,781 at 38.1,
+    3,765 at 51.5, 2,650 at 58.2, which is 3,294 x (2.85 cos - 0.79 sin).
+    Reckoned from the parts alone (1,825 and 1.35) the lift (6,300) never
+    got the wheels up and the hold dropped the car from 42 degrees in under
+    a second. Another kit's car would want its own two numbers.
+  - `steerToward` (0.3 of the kit's lock) and `awayG` (0.2) hold the kit's
+    steering gyros while the car is up, and what `KitCounterSteer` adds to
+    them. At the whole lock an arrow away from the lean yawed the car 54
+    deg/s and put it on its side.
+  - `torque`, `damping`, `yaw`, `lift`: plain multipliers on top of the
+    rule, all 1. Studio only: the player's attribute `KitNatlLab`, JSON of
+    any of those and of `weight`, `comHeight`, `steerToward`, `awayG`,
+    `over` (controller fields as they are), is laid over them at once;
+    `DbgKitNatl` reads the controller's mode.
+
+Not done, and not checked:
+
+- Steering toward the lean mostly brings either car down within 1.5 s
+  instead of turning it (Tanteel dips to 3 to 6 degrees and turns 44).
+  Takhmees' tyres are 0.41 and cannot carry a turn up there.
+- The kit car has the kit's camera, not our two-wheel view, and natl does
+  not score on it (`KitHud` sends no score).
+- Nothing was looked at: no captures, not driven by hand, not on a phone.
+  The kit car's drawn wheels and smoke on two wheels are unseen.
+- The feel is the owner's: `CarConfig.twoWheel` moves all three drives at
+  once; `KitTune.natl.torque` / `damping` / `lift` move Hajwala alone.
+
 ### TUNE in Settings (2026-12-15)
 
 The kit car's three numbers can also be set in Settings: DRIVING, then TUNE,

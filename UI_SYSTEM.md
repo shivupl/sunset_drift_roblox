@@ -2826,6 +2826,9 @@ the pieces the owner picked off the HUD concepts on 2026-11-12, one crop each
   (`HandStill`) stands in the right NATL's place over the right arrow while
   the car is under `K.handStillKmh` (8 km/h) or a thumb holds it: one lever,
   either thumb, both light (the owner, 2026-12-11).
+  Since 2026-12-15 the NATL pair shows on the kit car too (HAJWALA): client
+  `KitNatl` runs natl there and `KitHud` no longer sends `natlOff` while it
+  does (TUNING.md "Natl on Takhmees and Hajwala").
 - **Speed** ("this kind of positioned/shaped speedometer"): a shallow arc of
   ticks at the bottom middle and under its crown KM/H, the speed, a hairline,
   the gear. The ticks are the revs: lit up to the engine's, a taller gold

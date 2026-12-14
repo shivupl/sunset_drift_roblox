@@ -33,6 +33,7 @@ local KitCamera = require(script.Parent.KitCamera)
 local KitCockpit = require(script.Parent.KitCockpit)
 local KitHud = require(script.Parent.KitHud)
 local KitPad = require(script.Parent.KitPad)
+local KitNatl = require(script.Parent.KitNatl)
 local KitSliders = require(script.Parent.KitSliders)
 local UITheme = require(Shared:WaitForChild("UITheme"))
 
@@ -551,6 +552,9 @@ local function watch(character: Model)
 			end
 			if mode and mode.counterSteer then
 				task.spawn(KitCounterSteer.run, car, hum, interfaceOf, mode.counterSteer)
+			end
+			if KitTune.natl and not stock then
+				task.spawn(KitNatl.run, car, hum)
 			end
 			-- On a phone: our buttons for the kit's keys (the old kit has
 			-- none), and Roblox's thumbstick out from under them.

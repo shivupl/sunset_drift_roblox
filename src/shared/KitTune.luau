@@ -1179,6 +1179,67 @@ KitTune.pad = {
 	steerFrom = 0.3,
 }
 
+-- Natl (two wheels) on a kit car (client `KitNatl`; the owner, 2026-12-15:
+-- "see if you are able ot make natl possible for the other 2 modes (medium
+-- and pro) as they dont seem to have it"). The controller and its numbers
+-- are our own cars' (CarConfig.twoWheel), scaled to the kit car's body:
+--   torques by  (mass x gravity x half track) of this car over `like`'s,
+--   dampers by  that, over how much faster this car swings: the root of
+--               (gravity / half track) here over `like`'s.
+-- Gravity is what really pulls the body: the kit holds its cars up
+-- against most of workspace.Gravity (its #GRAVCOMP forces; client KitNatl
+-- measures what is left: 34.9 studs/s2 on 1.6 Swing, our own cars' 9.81
+-- m/s2 at 0.28 m a stud). On 1.6 Swing, with `weight` below, the torques
+-- come to 0.76 of ours and the swing is as quick as ours (0.99).
+-- The timings (how long a tap holds, how fast the hold winds down) are the
+-- driver's and are not scaled. nil: no natl on kit cars.
+KitTune.natl = {
+	-- The car the controller's numbers were found on (CarConfig's Kamri).
+	like = { massKg = 1600, halfTrackM = 0.79 },
+	torques = { "liftTorque", "leanTorque", "instability", "leanInTorque", "leanOutTorque", "balanceSpring", "carryMaxTorque" },
+	dampers = { "rollDamping", "landingDamping" },
+	-- On top of the rule, for tuning: 1 is the rule alone.
+	torque = 1,
+	damping = 1,
+	yaw = 1,
+	-- The lift's own torque, on top of `torque`.
+	lift = 1,
+	-- The body as measured over the body as reckoned from its parts (its
+	-- mass, what gravity leaves of it, where its wheels and its centre of
+	-- mass are). 1.6 Swing held at each angle at a standstill, 2026-12-15,
+	-- the torque it took:
+	--   roll  3.7  7.9  12.1  18.5  24.9  31.5  38.1  44.7  51.5  58.2
+	--   T    9201 8944  8629  8092  7431  6654  5781  4815  3765  2650
+	-- which is weight x (2.85 cos - 0.79 sin) with a weight of 3,294,
+	-- where the parts give 1,825 and a centre of mass 1.35 studs up. So
+	-- the weight is 1.8 of the reckoned one and the height 0.585 of it.
+	-- (Reckoned alone, the hold let the car drop from 42 degrees in under
+	-- a second, and the lift, at 6,300, never got the wheels up.) A car of
+	-- another kit would want its own two numbers.
+	weight = 1.8,
+	comHeight = 0.585,
+	-- Fields of the controller's laid over the scaled ones as they are.
+	over = {} :: { [string]: any },
+	-- The steering while the car is up, laid on the kit's steering gyros
+	-- (and on what KitCounterSteer adds to them). At the kit's whole lock
+	-- (31 degrees) an arrow held away from the lifted side at 130 km/h
+	-- yawed 1.6 Swing 54 deg/s and put it on its side; held toward it, it
+	-- brought the car down in 1.5 s.
+	--   steerToward: share of the kit's lock toward the lifted side, our
+	--     own cars' twoWheel.steerScale.
+	--   awayG: away from it, the wheel angle that asks this much sideways
+	--     pull (in g) at the speed the car is doing, as CarConfig's
+	--     physical.natlAwayG. Higher = turns away harder and nearer to
+	--     going over.
+	steerToward = 0.3,
+	awayG = 0.2,
+	-- A wheel is down when the road is within this many radii under it,
+	-- along the car's own down (leaned 35 degrees it is 1.22 radii away).
+	reach = 1.45,
+	-- The speed the lift's gates read (minLiftSpeedKmh), as KitHud's dial.
+	kmhPerStudS = 0.9144,
+}
+
 -- The kit's own panels hidden while our HUD is up, on a desktop too.
 KitTune.hudHides = { "Gauges", "Gauge", "AC6T_Stock_Gauges", "NFSHeat_Gauge" }
 

@@ -17,6 +17,8 @@ local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
+local KitNatl = require(script.Parent.KitNatl)
+
 local KitCounterSteer = {}
 
 export type Config = {
@@ -258,7 +260,9 @@ function KitCounterSteer.run(car: Instance, hum: Humanoid, interfaceOf: (Instanc
 		for _, g in gyros do
 			-- What the kit set this frame: base * Angles(0, -angle, 0).
 			local _, yaw = g.base.CFrame:ToObjectSpace(g.gyro.CFrame):ToOrientation()
-			local angle = math.clamp(-math.deg(yaw) + added, -maxLock, maxLock)
+			-- On two wheels, no further than a car up there may steer
+			-- (client KitNatl).
+			local angle = KitNatl.capSteer(math.clamp(-math.deg(yaw) + added, -maxLock, maxLock))
 			g.gyro.CFrame = g.base.CFrame * CFrame.Angles(0, -math.rad(angle), 0)
 		end
 	end)

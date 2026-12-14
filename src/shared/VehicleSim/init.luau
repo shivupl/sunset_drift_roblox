@@ -390,12 +390,92 @@ function VehicleSim.physicalStep(self: Sim, input: InputState, dt: number, lift:
 	local chassis = self.chassis
 	local phys: Physical.State = self.physical or Physical.new(self.model, chassis, self.wheels :: any, cfg)
 	self.physical = phys
-	local out = Physical.step(phys, cfg, chassis, self.rayParams, input, dt)
+	-- On two wheels the steering is the tyre drive's small one (step 2
+	-- below: steerScale, and less again away from the lifted side). At the
+	-- whole rack a steer of 0.4 away from the lean for 1.5 s at 140 km/h put
+	-- Takhmees' car on its side (roll 90; 2026-12-15).
+	local wheelInput = input
+	if TwoWheel.isActive(self.twoWheel) then
+		local scale = cfg.twoWheel.steerScale
+		if input.steer * self.twoWheel.side < 0 then
+			scale *= cfg.twoWheel.steerAwayScale
+		end
+		local steer = input.steer * scale
+		if input.steer * self.twoWheel.side < 0 then
+			-- Away from the lean, no more wheel than physical.natlAwayG of
+			-- sideways pull at this speed (CarConfig has why).
+			local v = chassis.AssemblyLinearVelocity.Magnitude * mps
+			local capDeg = math.deg(math.atan(cfg.physical.natlAwayG * cfg.units.gravity * cfg.body.wheelbase / math.max(v * v, 1)))
+			local cap = capDeg / math.max(cfg.physical.steerAtSpeedDeg, 1)
+			steer = math.clamp(steer, -cap, cap)
+		end
+		wheelInput = table.clone(input)
+		wheelInput.steer = steer
+	end
+	local out = Physical.step(phys, cfg, chassis, self.rayParams, wheelInput, dt)
 	local force = lift + out.dragN
-	self.vectorForce.Force = if isFinite(force) then Units.forceNToSim(force, mps) else Vector3.zero
-	self.torque.Torque = if isFinite(out.torqueNm) then Units.torqueNmToSim(out.torqueNm, mps) else Vector3.zero
-
 	local cf = chassis.CFrame
+
+	-- Natl on Roblox's wheels: the same controller as the tyre drive's
+	-- (TwoWheel.luau, step 7 below), its roll torque laid on the body while
+	-- the real wheels of the grounded side carry the car. The owner,
+	-- 2026-12-15: "see if you are able ot make natl possible for the other 2
+	-- modes (medium and pro) as they dont seem to have it".
+	local forward = cf.LookVector
+	local angVel = chassis.AssemblyAngularVelocity
+	local rollDeg = math.deg(math.asin(math.clamp(-cf.RightVector.Y, -1, 1)))
+	local groundedLeft, groundedRight = 0, 0
+	local bottomSum, bottomCount = 0, 0
+	local radiusM = cfg.body.wheelRadius
+	for _, w in self.wheels do
+		if w.state.grounded then
+			if w.left then
+				groundedLeft += 1
+			else
+				groundedRight += 1
+			end
+			-- The hub's weld sits on the real wheel (Physical.step).
+			bottomSum += w.weld.C0.Position.Y * mps - radiusM
+			bottomCount += 1
+		end
+	end
+	local comLocal = cf:PointToObjectSpace(chassis.AssemblyCenterOfMass) * mps
+	if bottomCount > 0 then
+		self.comHeightM = comLocal.Y - bottomSum / bottomCount
+	end
+	local rollTorque = TwoWheel.step(
+		self.twoWheel,
+		cfg.twoWheel,
+		{
+			-- The body and the two wheels it carries up with it (each wheel
+			-- is its own assembly here, and has gravity's correction too).
+			massKg = chassis.AssemblyMass + 2 * cfg.physical.wheelMassKg,
+			gravity = cfg.units.gravity,
+			comHeightM = self.comHeightM,
+			halfTrackM = cfg.body.trackWidth / 2 - self.twoWheel.side * comLocal.X,
+		},
+		input.twoWheel,
+		input.leanLeft,
+		input.leanRight,
+		rollDeg,
+		math.deg(angVel:Dot(forward)),
+		groundedLeft,
+		groundedRight,
+		dt,
+		Units.mpsToKmh(chassis.AssemblyLinearVelocity.Magnitude * mps)
+	)
+	local torqueNm = out.torqueNm + forward * rollTorque
+	if TwoWheel.isActive(self.twoWheel) then
+		-- Up there the nose is held as the tyre drive holds it under an
+		-- arrow, and firmer with the arrows let go (physical.natlYawDampFree).
+		local held = cfg.twoWheel.yawDamping
+		local damp = cfg.physical.natlYawDampFree + (held - cfg.physical.natlYawDampFree) * math.clamp(math.abs(input.steer), 0, 1)
+		torqueNm -= cf.UpVector * (damp * math.deg(angVel:Dot(cf.UpVector)))
+	end
+
+	self.vectorForce.Force = if isFinite(force) then Units.forceNToSim(force, mps) else Vector3.zero
+	self.torque.Torque = if isFinite(torqueNm) then Units.torqueNmToSim(torqueNm, mps) else Vector3.zero
+
 	local vel = chassis.AssemblyLinearVelocity * mps
 	local speed = vel.Magnitude
 	local driftAngleDeg = if speed > 1 then math.deg(math.atan2(vel:Dot(cf.RightVector), vel:Dot(cf.LookVector))) else 0
@@ -419,9 +499,9 @@ function VehicleSim.physicalStep(self: Sim, input: InputState, dt: number, lift:
 	st.yawRateDegPerSec = -math.deg(chassis.AssemblyAngularVelocity:Dot(cf.UpVector))
 	st.spinCount = self.spinCount
 	st.spinProgressDeg = math.abs(self.spinAccumDeg)
-	st.twoWheelMode = "idle"
-	st.rollDeg = math.deg(math.asin(math.clamp(-cf.RightVector.Y, -1, 1)))
-	st.rollMarginDeg = 0
+	st.twoWheelMode = self.twoWheel.mode
+	st.rollDeg = rollDeg
+	st.rollMarginDeg = self.twoWheel.marginDeg
 	st.handbrake = input.handbrake
 	st.driftAssist = 0
 	return st

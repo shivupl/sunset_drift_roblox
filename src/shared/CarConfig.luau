@@ -1511,6 +1511,27 @@ local config = {
 		-- Seconds the direction of travel is smoothed over before it is
 		-- taken from the nose's turn (one frame's reading is noisy).
 		yawDampPathSeconds = 0.1,
+		-- Natl on these wheels (VehicleSim.physicalStep; 2026-12-15): the
+		-- most a steer away from the lifted side may ask of the car, in g
+		-- of sideways pull at the speed it is doing. Roblox's friction
+		-- turns the car as hard as the wheels point, and a turn away from
+		-- the lean throws the car over: at twoWheel's own steerScale and
+		-- steerAwayScale (6.6 degrees of Takhmees' 44) a held arrow at 140
+		-- km/h yawed it 88 deg/s and laid it on its side, where the tyre
+		-- drive's car yaws 9 deg/s on the same input and peaks at 62
+		-- degrees. Leaned 35 degrees the car is 0.38 g from its balance
+		-- point, so this stays under that. Higher = turns away harder and
+		-- nearer to going over.
+		natlAwayG = 0.2,
+		-- And how hard the nose is held up there with the arrows let go,
+		-- Nm per deg/s, in place of twoWheel.yawDamping (250; an arrow
+		-- held blends back to that, so the car still turns for it). On
+		-- Takhmees' 0.41 tyres at 250 a lift onto the left wheels swung the
+		-- nose 20 to 34 degrees left about 2.5 s in and the car came down
+		-- (the right side held within 3); at 1,000 both sides hold within
+		-- 3 degrees, and held at 1,000 under an arrow too the car did not
+		-- turn for it (9 to 13 deg/s). Higher = straighter hands off.
+		natlYawDampFree = 1000,
 	},
 
 	-- Drift feedback on the client: tire smoke, skid marks, and wheel models

@@ -25,6 +25,8 @@ local ConfigLoader = require(Shared.ConfigLoader)
 local Hud = require(script.Parent.Hud)
 local EngineAudio = require(script.Parent.EngineAudio)
 
+local KitNatl = require(script.Parent.KitNatl)
+
 local KitHud = {}
 
 local KMH_PER_STUD_S = 0.9144
@@ -172,11 +174,12 @@ function KitHud.run(car: Instance, hum: Humanoid, interfaceOf: (Instance) -> Ins
 			throttle = if type(throttle) == "number" then math.clamp(throttle, 0, 1) else 0,
 			brake = if type(brake) == "number" then math.clamp(brake, 0, 1) else 0,
 			driftAngleDeg = if road > 5 then math.deg(math.atan2(velocity:Dot(frame.RightVector), velocity:Dot(frame.LookVector))) else 0,
-			twoWheelMode = "off",
-			-- A kit car cannot go up on two wheels: no NATL buttons.
-			natlOff = true,
-			rollDeg = 0,
-			rollMarginDeg = 0,
+			-- Client KitNatl's, while it runs on this car; without it a kit
+			-- car cannot go up on two wheels: no NATL buttons.
+			twoWheelMode = if KitNatl.state.on then KitNatl.state.mode else "off",
+			natlOff = not KitNatl.state.on,
+			rollDeg = KitNatl.state.rollDeg,
+			rollMarginDeg = KitNatl.state.marginDeg,
 		}
 		-- In reverse the kit's throttle is the pedal that moves the car;
 		-- EngineAudio reads the brake as the load there, as on our cars.
