@@ -66,29 +66,29 @@ local DriveChoices = {
 	tune = "TUNE",
 	back = "BACK",
 	-- The menu's layouts, for the owner to pick from (the LocalPlayer's
-	-- attribute DriveMenuLook, stepped by the menu's LAYOUT button):
-	--   cards   a panel in the middle: two cards, a line, the tuned car's
-	--           wider card with TUNE on it; the Arabic large on each
-	--   rail    a strip under the top row, nothing over the road: three
-	--           slanted blocks and TUNE, English only
-	--   ladder  a panel at the right edge: three rows stacked, English and
-	--           Arabic on each, TUNE under the last
-	-- The owner, 2026-12-14, of those three: "all the pannels look really
-	-- bad. need you to make way better concepts that are overall 10x
-	-- better". They were plain rounded boxes; the three before them in the
-	-- list are built from the UI's own pieces (the slanted card, the glass
-	-- panel with its gold rim, raised blocks over a lip, the orange fade):
+	-- attribute DriveMenuLook, stepped by the menu's LAYOUT button). The
+	-- first round (cards, rail, ladder: plain rounded boxes) the owner
+	-- called "really bad", then, 2026-12-14: "delete layout 4,5,6. for the
+	-- ones we have further polish them. then make more menu options as
+	-- well that are more polished and simple and easy to understand as a
+	-- whole with the descriptions also". All six are built from the UI's
+	-- own pieces (the slanted card, the glass panel with its gold rim,
+	-- raised blocks over a lip, the orange fade):
 	--   posters three slanted posters over a dimmed road, the Arabic large
-	--           on each, bars for how hard; the picked one the raised
-	--           light block, TUNE hanging off the tuned car's foot
+	--           on each; the picked one the raised light block, its line
+	--           and TUNE on a strip under them
 	--   gate    a gear lever's gate on a glass panel: a knob that slides
 	--           to the drive you tap, the tuned car's socket apart
 	--   tiles   raised tiles in the top right corner under the cash, the
 	--           left menu's kind, nothing dimmed: the three drives and
 	--           TUNE in one row (a column there covered the gas pedal:
 	--           captured 2026-12-14, the pedal's top 168 px down)
-	-- The first three stay after them (never deleted unless told).
-	looks = { "posters", "gate", "tiles", "cards", "rail", "ladder" },
+	--   list    the plain one: three rows on a glass panel, each with its
+	--           tier, its names and its line, nothing to tap to learn
+	--   steps   the bars themselves, large: three raised blocks, each
+	--           taller than the one before, the picked one's line under
+	--   detail  names down the left, the picked one large on the right
+	looks = { "posters", "gate", "tiles", "list", "steps", "detail" },
 	layout = "LAYOUT",
 	-- The top row's button is an icon on a disc, as its other tools are.
 	-- The owner: "for the icons actually put some and let me choose" (and,
@@ -114,10 +114,9 @@ local DriveChoices = {
 	level = { width = 5, gap = 3, heights = { 7, 11, 15 } },
 	posters = {
 		tall = 150, wide = { 196, 236 }, gap = 8, apart = 22, head = 36,
-		arabic = 42, name = 22, tune = Vector2.new(150, 50), grow = 1.05,
-		-- The picked drive's line under the posters: its height, and the
-		-- room its tier word has before the words.
-		info = 60, tierRoom = 96,
+		arabic = 42, name = 22, grow = 1.05,
+		-- The picked drive's line under the posters: its height.
+		info = 60,
 		-- The emblem: its side as a share of the poster's height, how
 		-- see-through on the picked light poster and on a dark one (0
 		-- solid .. 1 clear; at 0.9 on the dark ones it fought the Arabic
@@ -125,19 +124,23 @@ local DriveChoices = {
 		emblem = 0.74, emblemAlpha = 0.9, emblemDark = 0.95,
 	},
 	gate = {
-		size = Vector2.new(640, 312), pad = 20, about = 40, head = 36, at = { 130, 300, 500 },
+		size = Vector2.new(640, 312), pad = 20, about = 40, head = 36, at = { 120, 290, 520 },
 		arabic = 32, name = 16, slot = 28, knob = 38, socket = 48, slotY = 146,
 	},
 	tiles = { tile = 82, gap = 6, apart = 12, head = 38, side = 12, top = 4, arabic = 26, name = 14, radius = 12, about = 46 },
 	-- The tier word's size beside its bars, and the description's.
 	tierSize = 12, aboutSize = 14,
+	-- On a strip that says the picked drive: the room a letter of its
+	-- tier word takes, and TUNE's width.
+	tierAdvance = 13, tuneWide = 150,
+	list = { width = 620, pad = 16, head = 36, row = 58, gap = 6, nameX = 108, arabic = 19, about = 13, tune = 120 },
+	-- (The shortest step at 96 crowded its tier and its Arabic: captured.)
+	steps = { wide = 184, tall = { 112, 134, 156 }, gap = 8, head = 36, info = 60, arabic = 30, name = 20 },
+	detail = { width = 640, pad = 16, head = 36, tab = Vector2.new(196, 52), gap = 6, arabic = 40, about = 15, emblem = 0.7 },
 	-- Sizes in the UI's reference pixels (Theme.ref). `press` is the
 	-- height of every button: 50 is 44 px on the emulated phone (scale
 	-- 0.89), the UI's smallest target; at 30 to 44 they read 27 to 39 px.
 	press = 50,
-	cards = { panel = Vector2.new(560, 288), card = Vector2.new(150, 160), wide = 186, pad = 16, gap = 12, head = 34 },
-	rail = { top = 6, block = 140, tune = 96, gap = 4, group = 14 },
-	ladder = { width = 250, pad = 10, gap = 8, head = 34, side = 10 },
 	-- Over the driving controls and the kit's panels (KitTune.touch
 	-- .displayOrder is 20).
 	displayOrder = 40,

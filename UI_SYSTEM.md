@@ -4012,6 +4012,9 @@ other two once one is picked:
 Every button is 44 px tall there (`DriveChoices.press` 50 at scale 0.89; the
 first build's were 27 to 39). No words were cut (`TextFits`).
 
+**These three are deleted** (the owner, 2026-12-14: "delete layout 4,5,6"):
+the table is what they were. The menu's six are in the sections below.
+
 **Arabic:** the rule above keeps Arabic to titles. `cards` and `ladder` put a
 choice's Arabic on it, because the three names are Arabic words; `rail` is
 English only, by the rule. The owner picks.
@@ -4088,6 +4091,34 @@ tall, 264 before); `tiles`, a dark raised bar under the row, the foot's
 three buttons narrower and from the left to stay off the gas pedal. Read
 on the emulated phone: every line fits in each layout with each drive
 picked, no words cut, buttons 44 px. One capture (posters, HAJWALA picked).
+
+### Three more, and the first round deleted (2026-12-14, last)
+
+The owner: "delete layout 4,5,6. for the ones we have further polish them.
+then make more menu options as well that are more polished and simple and
+easy to understand as a whole with the descriptions also". `cards`, `rail`
+and `ladder` are gone from `DriveMenu` and `DriveChoices`. LAYOUT now steps
+`posters`, `gate`, `tiles`, then three where the words are part of the
+design, not added under it:
+
+| Layout | What | On the emulated phone (750 x 323 under the top row) |
+|---|---|---|
+| `list` | the plain one: a glass panel of three rows, each with its bars and tier, its name, its Arabic and its line, so nothing needs a tap to be understood; the picked row the raised light block, TUNE on the tuned car's row | panel x 100 to 650, y 13 to 310; rows 522 x 52 |
+| `steps` | the bars themselves, large: three raised blocks on one line, 112, 134 and 156 tall, so the order reads before a word does; the picked one's line and TUNE on a strip under them | x 123 to 627, y 15 to 308 |
+| `detail` | names with their tier down the left as slanted tabs, the picked one large on the right: its name in both scripts, tier, line, emblem, TUNE if it has one | panel x 91 to 659, y 20 to 303 |
+
+Polish to the first three: the strip that says the picked drive is one
+piece shared by `posters` and `steps` (its line starts at one place
+whichever tier is picked); the gate's columns stand evenly in its panel
+(`at` 120, 290, 520; they sat 10 px left) and its Arabic is the primary
+text colour on all three, the knob and the gold name marking the pick; the
+shortest step was 96 and crowded its tier onto its Arabic.
+
+**Taps (emulator):** list: TAKHMEES sets `ClipMode` kitTap. Steps: HAJWALA
+builds the kit car and lights TUNE, TUNE opens the sliders. Detail: TUNE in
+the pane opens the sliders, TANTEEL gives your own car back. No words cut
+in any of the six; buttons 44 px or more. Five captures (list, steps twice,
+detail, gate). Not checked: a real phone, a desktop window.
 
 ## Code map (moved from CLAUDE.md, 2026-12-09)
 

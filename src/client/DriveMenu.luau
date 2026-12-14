@@ -8,11 +8,11 @@
 --
 -- Six layouts for the owner to pick from, stepped by its LAYOUT button (the
 -- LocalPlayer's attribute DriveMenuLook; DriveChoices.looks has what each
--- is): `posters`, `gate` and `tiles`, built from the UI's own pieces after
--- the owner called the first three "really bad", then those three (`cards`,
--- `rail`, `ladder`: plain rounded boxes), kept. Its ICON button steps the
--- top row's DRIVE icon (DriveChoices.icons). In reference pixels scaled as
--- one piece (Theme.fit).
+-- is and the owner's words): `posters`, `gate`, `tiles`, `list`, `steps`,
+-- `detail`, all built from the UI's own pieces (the slanted card, the glass
+-- panel, raised blocks, the orange fade). Its ICON button steps the top
+-- row's DRIVE icon (DriveChoices.icons). In reference pixels scaled as one
+-- piece (Theme.fit).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -95,240 +95,6 @@ local function nextLook()
 	local i = table.find(D.looks, lookId()) or 0
 	Players.LocalPlayer:SetAttribute(LOOK_ATTRIBUTE, D.looks[i % #D.looks + 1])
 end
-
--- The title as every screen's: English in its role, the Arabic after it.
-local function title(parent: Instance, width: number, height: number): Frame
-	local row = Make.frame(parent, "Title")
-	row.Size = UDim2.fromOffset(width, height)
-	local en = Make.text(row, "English", D.title, Theme.type.title)
-	en.Size = UDim2.new(0.5, 0, 1, 0)
-	local ar = Make.text(row, "Arabic", D.titleArabic, Theme.type.arabic, Theme.color.textDim)
-	ar.TextSize = math.floor(Theme.type.title.size * 1.15 + 0.5)
-	ar.AnchorPoint = Vector2.new(1, 0)
-	ar.Position = UDim2.fromScale(1, 0)
-	ar.Size = UDim2.new(0.5, 0, 1, 0)
-	ar.TextXAlignment = Enum.TextXAlignment.Right
-	return row
-end
-
--- A panel's ground: the dusk panel with its hairline.
-local function ground(parent: Instance, name: string, size: Vector2): Frame
-	local f = Make.frame(parent, name, Theme.color.panel, Theme.alpha.panel)
-	f.Size = UDim2.fromOffset(size.X, size.Y)
-	f.Active = true
-	Make.corner(f, Theme.radius.lg)
-	Make.stroke(f, Theme.color.line, Theme.stroke.hair)
-	return f
-end
-
--- One drive as a card or a row: a block that turns light when it is the
--- one picked (the UI's selection is inversion), its name and, where the
--- layout has it, the Arabic.
-local function block(parent: Instance, c: DriveChoices.Choice, size: Vector2, on: boolean, stacked: boolean, arabic: boolean): TextButton
-	local b = Instance.new("TextButton")
-	b.Name = c.id
-	b.AutoButtonColor = false
-	b.BorderSizePixel = 0
-	b.Text = ""
-	b.Size = UDim2.fromOffset(size.X, size.Y)
-	b.BackgroundColor3 = if on then Theme.color.text else Theme.color.panelHi
-	b.Parent = parent
-	Make.corner(b, Theme.radius.md)
-	Make.stroke(b, if on then Theme.color.text else Theme.color.line, if on then Theme.stroke.picked else Theme.stroke.hair)
-	local ink = if on then Theme.color.ink else Theme.color.text
-	local second = if on then Theme.color.ink else Theme.color.textDim
-	if stacked then
-		-- A card: the Arabic large in its middle, the name at its foot.
-		local ar = Make.text(b, "Arabic", c.arabic, Theme.type.arabic, ink)
-		ar.TextSize = Theme.type.hero.size
-		ar.TextXAlignment = Enum.TextXAlignment.Center
-		ar.Size = UDim2.new(1, 0, 0.62, 0)
-		local en = Make.text(b, "Name", c.name, Theme.type.title, ink)
-		en.TextXAlignment = Enum.TextXAlignment.Center
-		en.Position = UDim2.fromScale(0, 0.62)
-		en.Size = UDim2.new(1, 0, 0.3, 0)
-	else
-		local pad = Theme.space.md
-		local en = Make.text(b, "Name", c.name, Theme.type.title, ink)
-		en.Position = UDim2.fromOffset(pad, 0)
-		en.Size = UDim2.new(if arabic then 0.6 else 1, -pad, 1, 0)
-		if arabic then
-			local ar = Make.text(b, "Arabic", c.arabic, Theme.type.arabic, second)
-			ar.TextSize = math.floor(Theme.type.title.size * 1.15 + 0.5)
-			ar.TextXAlignment = Enum.TextXAlignment.Right
-			ar.AnchorPoint = Vector2.new(1, 0)
-			ar.Position = UDim2.new(1, -pad, 0, 0)
-			ar.Size = UDim2.new(0.4, -pad, 1, 0)
-		end
-	end
-	b.Activated:Connect(function()
-		pick(c)
-	end)
-	return b
-end
-
-local function place(o: GuiObject, x: number, y: number)
-	o.Position = UDim2.fromOffset(x, y)
-end
-
--- A panel in the middle of the screen: two cards, a line, the tuned car's
--- wider card with TUNE on it.
-local function cards(root: Frame)
-	local L = D.cards
-	local scrim = Instance.new("TextButton")
-	scrim.Name = "Scrim"
-	scrim.AutoButtonColor = false
-	scrim.Text = ""
-	scrim.BorderSizePixel = 0
-	scrim.BackgroundColor3 = Theme.color.scrim
-	scrim.BackgroundTransparency = D.scrim
-	scrim.Size = UDim2.fromScale(1, 1)
-	scrim.Parent = root
-	scrim.Activated:Connect(DriveMenu.close)
-	local list = offered()
-	local width = 2 * L.pad
-	for i, c in list do
-		width += (if c.kit then L.wide else L.card.X) + (if i > 1 then L.gap else 0) + (if c.kit and i > 1 then L.gap + 1 else 0)
-	end
-	local panel = ground(root, "Panel", Vector2.new(math.max(width, 2 * L.pad + 260), L.panel.Y))
-	panel.AnchorPoint = Vector2.new(0.5, 0.5)
-	panel.Position = UDim2.fromScale(0.5, 0.5)
-	local inner = panel.Size.X.Offset - 2 * L.pad
-	place(title(panel, inner, L.head), L.pad, L.pad / 2)
-	local top = L.pad / 2 + L.head + L.gap / 2
-	local x = L.pad + (inner - (width - 2 * L.pad)) / 2
-	local now = currentChoice()
-	for i, c in list do
-		if c.kit and i > 1 then
-			-- The tuned car stands apart from the two ready-made ones.
-			local line = Make.frame(panel, "Line", Theme.color.line)
-			line.Size = UDim2.fromOffset(1, L.card.Y)
-			place(line, x + L.gap, top)
-			x += 2 * L.gap + 1
-		elseif i > 1 then
-			x += L.gap
-		end
-		local w = if c.kit then L.wide else L.card.X
-		local on = c.id == now.id
-		local b = block(panel, c, Vector2.new(w, L.card.Y), on, true, true)
-		place(b, x, top)
-		if c.kit then
-			-- TUNE on its card: the one orange on the screen, live once
-			-- you are in that car.
-			local tb = Button.new(b, { text = D.tune, kind = "primary", width = w - 2 * L.gap, height = D.press, style = Theme.type.label, onActivated = tune })
-			tb.root.AnchorPoint = Vector2.new(0.5, 1)
-			tb.root.Position = UDim2.new(0.5, 0, 1, -L.gap / 2)
-			tb.setEnabled(on)
-			for _, d in b:GetChildren() do
-				if d:IsA("TextLabel") then
-					d.Size = UDim2.new(1, 0, if d.Name == "Arabic" then 0.42 else 0.2, 0)
-					d.Position = UDim2.fromScale(0, if d.Name == "Arabic" then 0.02 else 0.42)
-				end
-			end
-		end
-		x += w
-	end
-	local foot = top + L.card.Y + L.gap
-	local back = Button.new(panel, { text = D.back, kind = "secondary", width = 96, height = D.press, style = Theme.type.label, onActivated = DriveMenu.close })
-	place(back.root, L.pad, foot)
-	local lay = Button.new(panel, { text = `{D.layout} {table.find(D.looks, lookId())}/{#D.looks}`, kind = "quiet", width = 110, height = D.press, style = Theme.type.label, onActivated = nextLook })
-	lay.root.AnchorPoint = Vector2.new(1, 0)
-	lay.root.Position = UDim2.fromOffset(panel.Size.X.Offset - L.pad, foot)
-end
-
--- A strip under the top row, nothing over the road: three slanted blocks
--- and TUNE, English only.
-local function rail(root: Frame)
-	local L = D.rail
-	local row = Make.frame(root, "Rail")
-	row.AnchorPoint = Vector2.new(0.5, 0)
-	row.Position = UDim2.new(0.5, 0, 0, L.top)
-	row.Size = UDim2.fromOffset(0, D.press)
-	row.AutomaticSize = Enum.AutomaticSize.X
-	Make.list(row, false, L.gap)
-	local now = currentChoice()
-	local order = 0
-	local function gap()
-		order += 1
-		local g = Make.frame(row, "Gap")
-		g.LayoutOrder = order
-		g.Size = UDim2.fromOffset(L.group - L.gap, 1)
-	end
-	local list = offered()
-	for i, c in list do
-		if c.kit and i > 1 then
-			gap()
-		end
-		order += 1
-		local on = c.id == now.id
-		local b = Button.new(row, {
-			text = c.name,
-			kind = if on then "light" else "secondary",
-			width = L.block,
-			height = D.press,
-			style = Theme.type.label,
-			onActivated = function()
-				pick(c)
-			end,
-		})
-		b.root.Name = c.id
-		b.root.LayoutOrder = order
-		if c.kit then
-			order += 1
-			local tb = Button.new(row, { text = D.tune, kind = "primary", width = L.tune, height = D.press, style = Theme.type.label, onActivated = tune })
-			tb.root.Name = "Tune"
-			tb.root.LayoutOrder = order
-			tb.setEnabled(on)
-		end
-	end
-	gap()
-	order += 1
-	local lay = Button.new(row, { text = `{D.layout} {table.find(D.looks, lookId())}/{#D.looks}`, kind = "quiet", width = 104, height = D.press, style = Theme.type.label, onActivated = nextLook })
-	lay.root.Name = "Layout"
-	lay.root.LayoutOrder = order
-end
-
--- A panel at the right edge: three rows stacked, English and Arabic on
--- each, TUNE under the last.
-local function ladder(root: Frame)
-	local L = D.ladder
-	local list = offered()
-	local inner = L.width - 2 * L.pad
-	local rowHeight = D.press
-	local panel = ground(root, "Panel", Vector2.new(L.width, 100))
-	panel.AnchorPoint = Vector2.new(1, 0.5)
-	panel.Position = UDim2.new(1, -L.side, 0.5, 0)
-	place(title(panel, inner, L.head), L.pad, L.pad / 2)
-	local y = L.pad / 2 + L.head + L.gap / 2
-	local now = currentChoice()
-	for i, c in list do
-		if c.kit and i > 1 then
-			local line = Make.frame(panel, "Line", Theme.color.line)
-			line.Size = UDim2.fromOffset(inner, 1)
-			place(line, L.pad, y)
-			y += L.gap + 1
-		end
-		local on = c.id == now.id
-		local b = block(panel, c, Vector2.new(inner, rowHeight), on, false, true)
-		place(b, L.pad, y)
-		y += rowHeight + L.gap
-		if c.kit then
-			local tb = Button.new(panel, { text = D.tune, kind = "primary", width = inner, height = rowHeight, style = Theme.type.label, onActivated = tune })
-			place(tb.root, L.pad, y)
-			tb.setEnabled(on)
-			y += rowHeight + L.gap
-		end
-	end
-	local back = Button.new(panel, { text = D.back, kind = "secondary", width = 90, height = rowHeight, style = Theme.type.label, onActivated = DriveMenu.close })
-	place(back.root, L.pad, y)
-	local lay = Button.new(panel, { text = `{D.layout} {table.find(D.looks, lookId())}/{#D.looks}`, kind = "quiet", width = 108, height = rowHeight, style = Theme.type.label, onActivated = nextLook })
-	lay.root.AnchorPoint = Vector2.new(1, 0)
-	lay.root.Position = UDim2.fromOffset(L.width - L.pad, y)
-	panel.Size = UDim2.fromOffset(L.width, y + rowHeight + L.pad)
-end
-
--- ---------------------------------------------------------------------
--- The second round (2026-12-14): the UI's own pieces.
 
 local function iconAt(): number
 	local n = Players.LocalPlayer:GetAttribute(D.icons.attribute)
@@ -467,6 +233,69 @@ local function tuneButton(parent: Instance, size: Vector2, on: boolean, straight
 	return tb
 end
 
+-- The picked drive, said, on a glass strip: its tier in gold, the line
+-- about it, and TUNE at its end where a drive that has one is offered.
+local function said(parent: Instance, size: Vector2, now: DriveChoices.Choice, list: { DriveChoices.Choice }): Frame
+	local info = Panel.new(parent, "Info", { radius = Theme.radius.md })
+	info.Size = UDim2.fromOffset(size.X, size.Y)
+	local word = Make.text(info, "Tier", now.tier, Theme.type.title, Theme.color.gold)
+	word.AutomaticSize = Enum.AutomaticSize.X
+	word.TextTruncate = Enum.TextTruncate.None
+	word.Position = UDim2.fromOffset(Theme.space.lg, 0)
+	word.Size = UDim2.new(0, 0, 1, 0)
+	-- The longest tier word's room, so the line starts at one place whichever is picked.
+	local room = 0
+	for _, c in list do
+		room = math.max(room, #c.tier)
+	end
+	local startX = Theme.space.lg + room * D.tierAdvance + Theme.space.md
+	local tuneRoom = 0
+	for _, c in list do
+		if c.kit then
+			local tb = tuneButton(info, Vector2.new(D.tuneWide, D.press), now.kit ~= nil, false)
+			tb.root.AnchorPoint = Vector2.new(1, 0.5)
+			tb.root.Position = UDim2.new(1, -Theme.space.sm, 0.5, -Theme.raisedLift / 2)
+			tuneRoom = D.tuneWide + Theme.space.md
+		end
+	end
+	about(info, now, Vector2.new(size.X - startX - Theme.space.md - tuneRoom, size.Y)).Position = UDim2.fromOffset(startX, 0)
+	return info
+end
+
+-- A straight raised block's face: the picked one's light fall, or the dark
+-- block with its hairline (gold on the tuned car's).
+local function raisedFace(b: GuiObject, c: DriveChoices.Choice, on: boolean, radius: number): Theme.Raised
+	local r = if on then Theme.raised.light else Theme.raised.block
+	local face = Make.raiseBox(b, r.top, r.lip, radius)
+	if on then
+		local fall = Instance.new("UIGradient")
+		fall.Rotation = r.turn
+		fall.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(r.foot.R / r.top.R, r.foot.G / r.top.G, r.foot.B / r.top.B))
+		fall.Parent = face
+	else
+		Make.glass(face)
+		Make.stroke(face, if c.kit then Theme.color.gold else Theme.color.line, Theme.stroke.hair)
+	end
+	return r
+end
+
+local function tierOn(parent: Instance, c: DriveChoices.Choice, on: boolean): Frame
+	return tier(parent, c, if on then Theme.color.ink else Theme.color.gold, if on then Theme.color.ink else Theme.color.line, if on then 0.8 else 0, if on then Theme.color.ink else Theme.color.gold)
+end
+
+local function tapBlock(parent: Instance, c: DriveChoices.Choice): TextButton
+	local b = Instance.new("TextButton")
+	b.Name = c.id
+	b.AutoButtonColor = false
+	b.BackgroundTransparency = 1
+	b.Text = ""
+	b.Parent = parent
+	b.Activated:Connect(function()
+		pick(c)
+	end)
+	return b
+end
+
 -- A block's pop as it becomes the picked one (once: the tap that picked it).
 local function pop(o: GuiObject, id: string, rest: number)
 	local sc = Make.scale(o)
@@ -564,25 +393,7 @@ local function posters(root: Frame)
 		pop(b, c.id, if on then L.grow else 1)
 		x += w
 	end
-	-- The picked drive, said: its tier in gold, a line about it, and TUNE
-	-- where it is the car that has one.
-	local info = Panel.new(group, "Info", { radius = Theme.radius.md })
-	info.Position = UDim2.fromOffset(0, infoY)
-	info.Size = UDim2.fromOffset(width - lean, L.info)
-	local word = Make.text(info, "Tier", now.tier, Theme.type.title, Theme.color.gold)
-	word.Position = UDim2.fromOffset(Theme.space.lg, 0)
-	word.Size = UDim2.new(0, L.tierRoom, 1, 0)
-	local tuneRoom = 0
-	for _, c in list do
-		if c.kit then
-			local tb = tuneButton(info, L.tune, now.kit ~= nil, false)
-			tb.root.AnchorPoint = Vector2.new(1, 0.5)
-			tb.root.Position = UDim2.new(1, -Theme.space.sm, 0.5, -lift / 2)
-			tuneRoom = L.tune.X + Theme.space.md
-		end
-	end
-	local line = about(info, now, Vector2.new(width - lean - L.tierRoom - 2 * Theme.space.lg - tuneRoom, L.info))
-	line.Position = UDim2.fromOffset(Theme.space.lg + L.tierRoom, 0)
+	said(group, Vector2.new(width - lean, L.info), now, list).Position = UDim2.fromOffset(0, infoY)
 	local f = foot(group, width - lean, false)
 	f.Position = UDim2.fromOffset(0, footY)
 	if fresh then
@@ -661,7 +472,7 @@ local function gate(root: Frame)
 		tap.Activated:Connect(function()
 			pick(c)
 		end)
-		local ar = Make.text(tap, "Arabic", c.arabic, Theme.type.arabic, if on then Theme.color.text else Theme.color.textDim)
+		local ar = Make.text(tap, "Arabic", c.arabic, Theme.type.arabic, Theme.color.text)
 		ar.TextSize = L.arabic
 		ar.TextXAlignment = Enum.TextXAlignment.Center
 		ar.Size = UDim2.new(1, 0, 0, L.arabic + 10)
@@ -828,7 +639,191 @@ local function tiles(root: Frame)
 	end
 end
 
-local LAYOUTS: { [string]: (Frame) -> () } = { posters = posters, gate = gate, tiles = tiles, cards = cards, rail = rail, ladder = ladder }
+-- The plain one: a glass panel of three rows, everything said on each
+-- (its tier, its names, its line), nothing to tap to learn what a drive
+-- is. The picked row is the raised light block; TUNE is on the tuned car's.
+local function rows(root: Frame)
+	local L = D.list
+	dim(root)
+	local offer = offered()
+	local now = currentChoice()
+	local lift = Theme.raisedLift
+	local inner = L.width - 2 * L.pad
+	local panel = Panel.new(root, "Panel")
+	panel.Active = true
+	panel.AnchorPoint = Vector2.new(0.5, 0.5)
+	panel.Position = UDim2.fromScale(0.5, 0.5)
+	head(panel, L.head).Position = UDim2.fromOffset(L.pad, L.pad - Theme.space.xs)
+	local y = L.pad + L.head + Theme.space.sm
+	for _, c in offer do
+		local on = c.id == now.id
+		local b = tapBlock(panel, c)
+		b.AnchorPoint = Vector2.new(0.5, 0.5)
+		b.Position = UDim2.fromOffset(L.pad + inner / 2, y + L.row / 2)
+		b.Size = UDim2.fromOffset(inner, L.row)
+		local r = raisedFace(b, c, on, Theme.radius.md)
+		local lv = tierOn(b, c, on)
+		lv.AnchorPoint = Vector2.new(0, 0.5)
+		lv.Position = UDim2.new(0, Theme.space.md, 0.5, 0)
+		local tuneRoom = 0
+		if c.kit then
+			local tb = tuneButton(b, Vector2.new(L.tune, D.press), on, false)
+			tb.root.AnchorPoint = Vector2.new(1, 0.5)
+			tb.root.Position = UDim2.new(1, -Theme.space.sm, 0.5, -lift / 2)
+			tuneRoom = L.tune + Theme.space.md
+		end
+		local en = Make.text(b, "Name", c.name, Theme.type.title, r.ink)
+		en.Position = UDim2.fromOffset(L.nameX, Theme.space.xs + 1)
+		en.Size = UDim2.fromOffset(160, 24)
+		local ar = Make.text(b, "Arabic", c.arabic, Theme.type.arabic, if on then r.ink else Theme.color.gold)
+		ar.TextSize = L.arabic
+		ar.TextXAlignment = Enum.TextXAlignment.Right
+		ar.AnchorPoint = Vector2.new(1, 0)
+		ar.Position = UDim2.new(1, -(Theme.space.md + tuneRoom), 0, Theme.space.xs)
+		ar.Size = UDim2.fromOffset(120, 26)
+		local line = about(b, c, Vector2.new(inner - L.nameX - Theme.space.md - tuneRoom, L.row - 30))
+		line.TextSize = L.about
+		line.TextColor3 = r.ink
+		line.TextYAlignment = Enum.TextYAlignment.Top
+		line.Position = UDim2.fromOffset(L.nameX, 28)
+		pop(b, c.id, 1)
+		y += L.row + lift + L.gap
+	end
+	foot(panel, inner, false).Position = UDim2.fromOffset(L.pad, y + Theme.space.xs)
+	panel.Size = UDim2.fromOffset(L.width, y + Theme.space.xs + D.press + lift + L.pad - Theme.space.xs)
+	if fresh then
+		Motion.arrive(panel, Vector2.new(0, Theme.space.lg))
+	end
+end
+
+-- The bars themselves, large: three raised blocks on one line, each taller
+-- than the one before, so the order reads before a word does. The picked
+-- one's line stands under them with TUNE.
+local function steps(root: Frame)
+	local L = D.steps
+	dim(root)
+	local offer = offered()
+	local now = currentChoice()
+	local lift = Theme.raisedLift
+	local width = #offer * L.wide + (#offer - 1) * L.gap
+	local tallest = 0
+	for _, c in offer do
+		tallest = math.max(tallest, L.tall[c.level])
+	end
+	local baseY = L.head + Theme.space.sm + tallest
+	local infoY = baseY + lift + Theme.space.sm
+	local footY = infoY + L.info + Theme.space.sm
+	local group = Make.frame(root, "Steps")
+	group.AnchorPoint = Vector2.new(0.5, 0.5)
+	group.Position = UDim2.fromScale(0.5, 0.5)
+	group.Size = UDim2.fromOffset(width, footY + D.press + lift)
+	head(group, L.head)
+	for i, c in offer do
+		local on = c.id == now.id
+		local tall = L.tall[c.level]
+		local b = tapBlock(group, c)
+		b.AnchorPoint = Vector2.new(0.5, 1)
+		b.Position = UDim2.fromOffset((i - 1) * (L.wide + L.gap) + L.wide / 2, baseY)
+		b.Size = UDim2.fromOffset(L.wide, tall)
+		local r = raisedFace(b, c, on, Theme.radius.lg)
+		local lv = tierOn(b, c, on)
+		lv.AnchorPoint = Vector2.new(0.5, 0)
+		lv.Position = UDim2.new(0.5, 0, 0, Theme.space.md)
+		local en = Make.text(b, "Name", c.name, Theme.type.title, r.ink)
+		en.TextSize = L.name
+		en.TextXAlignment = Enum.TextXAlignment.Center
+		en.AnchorPoint = Vector2.new(0, 1)
+		en.Position = UDim2.new(0, 0, 1, -Theme.space.sm)
+		en.Size = UDim2.new(1, 0, 0, L.name + 6)
+		local ar = Make.text(b, "Arabic", c.arabic, Theme.type.arabic, r.ink)
+		ar.TextSize = L.arabic
+		ar.TextXAlignment = Enum.TextXAlignment.Center
+		ar.AnchorPoint = Vector2.new(0, 0.5)
+		ar.Position = UDim2.new(0, 0, 0, (Theme.space.md + D.level.heights[#D.level.heights] + tall - Theme.space.sm - L.name - 6) / 2)
+		ar.Size = UDim2.new(1, 0, 0, L.arabic + 10)
+		pop(b, c.id, 1)
+	end
+	said(group, Vector2.new(width, L.info), now, offer).Position = UDim2.fromOffset(0, infoY)
+	foot(group, width, false).Position = UDim2.fromOffset(0, footY)
+	if fresh then
+		Motion.arrive(group, Vector2.new(0, Theme.space.lg))
+	end
+end
+
+-- Names down the left, the picked one large on the right: its name in
+-- both scripts, its tier, its line, TUNE if it has one.
+local function detail(root: Frame)
+	local L = D.detail
+	dim(root)
+	local offer = offered()
+	local now = currentChoice()
+	local lift = Theme.raisedLift
+	local panel = Panel.new(root, "Panel")
+	panel.Active = true
+	panel.AnchorPoint = Vector2.new(0.5, 0.5)
+	panel.Position = UDim2.fromScale(0.5, 0.5)
+	head(panel, L.head).Position = UDim2.fromOffset(L.pad, L.pad - Theme.space.xs)
+	local top = L.pad + L.head + Theme.space.sm
+	local y = top
+	for _, c in offer do
+		local on = c.id == now.id
+		local tb = Button.new(panel, {
+			text = `{c.name}  <font size="{D.tierSize}">{c.tier}</font>`,
+			kind = if on then "light" else "secondary",
+			raised = on,
+			round = true,
+			width = L.tab.X,
+			height = L.tab.Y,
+			style = Theme.type.title,
+			onActivated = function()
+				pick(c)
+			end,
+		})
+		tb.root.Name = c.id
+		tb.root.Position = UDim2.fromOffset(L.pad, y + (if on then lift else 0))
+		y += L.tab.Y + lift + L.gap
+	end
+	local tall = y - L.gap - top
+	local paneX = L.pad + L.tab.X + Theme.space.lg
+	local wide = L.width - L.pad - paneX
+	local pane = Make.frame(panel, "Pane", Theme.color.ground, 0.35)
+	pane.Position = UDim2.fromOffset(paneX, top)
+	pane.Size = UDim2.fromOffset(wide, tall)
+	Make.corner(pane, Theme.radius.md)
+	Make.stroke(pane, if now.kit then Theme.color.gold else Theme.color.line, Theme.stroke.hair)
+	local inset = Theme.space.lg
+	local em = iconImage(pane, math.floor(tall * L.emblem), Theme.color.text, now.emblem)
+	em.ImageTransparency = D.posters.emblemDark
+	em.AnchorPoint = Vector2.new(1, 1)
+	em.Position = UDim2.new(1, -inset, 1, -inset / 2)
+	local en = Make.text(pane, "Name", now.name, Theme.type.hero)
+	en.Position = UDim2.fromOffset(inset, Theme.space.sm)
+	en.Size = UDim2.fromOffset(wide * 0.6, 40)
+	local ar = Make.text(pane, "Arabic", now.arabic, Theme.type.arabic, Theme.color.gold)
+	ar.TextSize = L.arabic
+	ar.TextXAlignment = Enum.TextXAlignment.Right
+	ar.AnchorPoint = Vector2.new(1, 0)
+	ar.Position = UDim2.new(1, -inset, 0, Theme.space.xs)
+	ar.Size = UDim2.fromOffset(wide * 0.4, 48)
+	tierOn(pane, now, false).Position = UDim2.fromOffset(inset, 56)
+	local line = about(pane, now, Vector2.new(wide - 2 * inset, 44))
+	line.TextSize = L.about
+	line.TextYAlignment = Enum.TextYAlignment.Top
+	line.Position = UDim2.fromOffset(inset, 80)
+	if now.kit then
+		local tb = tuneButton(pane, Vector2.new(D.tuneWide, D.press), true, false)
+		tb.root.AnchorPoint = Vector2.new(1, 1)
+		tb.root.Position = UDim2.new(1, -Theme.space.sm, 1, -(Theme.space.sm + lift))
+	end
+	local footY = top + tall + lift + Theme.space.sm
+	foot(panel, L.width - 2 * L.pad, false).Position = UDim2.fromOffset(L.pad, footY)
+	panel.Size = UDim2.fromOffset(L.width, footY + D.press + lift + L.pad - Theme.space.xs)
+	if fresh then
+		Motion.arrive(panel, Vector2.new(0, Theme.space.lg))
+	end
+end
+
+local LAYOUTS: { [string]: (Frame) -> () } = { posters = posters, gate = gate, tiles = tiles, list = rows, steps = steps, detail = detail }
 
 draw = function()
 	if gui then
