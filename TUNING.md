@@ -2216,7 +2216,7 @@ Likewise a car with no windscreen or exhaust spot in `CarCosmeticMounts` would g
 | seed | Fixed, so the desert is identical on every server. |
 | useMeshes | Real meshes from AssetRegistry. Off, or a mesh that fails to load, gives the primitive stand-in. |
 | palm.medianEnabled / medianClumpSpacingM / medianJitterM / medianMarginM / medianMaxPerClump | The planting down the reservation: a clump of up to medianMaxPerClump every spacing, jittered along and across, never inside the margin of a kerb. Sparse now (a pair every 90 m in the 8 m median) on request. |
-| palm.varietyFraction | Fraction of palms that use the second mesh. |
+| palm.varietyFraction | Fraction of palms that use the second mesh (the fan palm). 0 since 2026-12-16: the fan palm is about 2.5x the date palm's triangles, and 91 of them were about 187k of the 700k triangles on screen at the spawn. The city's share is `furniture.fanPalmFraction`, also 0. |
 | palm.minScale / maxScale | Height range. Uniform height is the thing that reads as copied. |
 | scrub.* | Desert clumps on the verges (AssetRegistry.scrubs: five grasses and shrubs plus the old bush) in clusters of clusterMin..clusterMax within clusterSpreadM every spacingM, and at `medianChance` between the median palms. minSizeM/maxSizeM is the clump size. |
 | tree.* | Acacia-style trees on the verge: spacing, jitter, chance, edge band, scale range (the mesh is 4.5 m at 1). |

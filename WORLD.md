@@ -903,7 +903,7 @@ the old low-poly bracket lamp poor); a traffic
 signal (boxes) where each side street meets a boulevard; parked cars (two
 unbranded bodies from a low-poly pack plus its wheel mesh, five parts each)
 in the parking lanes at 18% of slots; bins and benches (meshes) along the
-pavements; clipped hedges between the median palms; fan palms along the
+pavements; clipped hedges between the median palms; date palms (fan palms until 2026-12-16, which cost 2.5x the triangles) along the
 shop fronts; bus shelters on the boulevards; zebra crossings across every
 side-street mouth; bollards and planters round the plaza. Nothing here
 collides.
