@@ -194,7 +194,8 @@ KitTune.pick = {
 --          lock. At about 10 the replay spun the car ("too wild and
 --          spinny"), so small steps.
 -- rear and front rebuild the car where it stands (the server lays them
--- like a mode's own numbers, within these ranges); bite is live. A slider
+-- like a mode's own numbers, within these ranges); bite goes to the client's
+-- counter-steer. All three wait for APPLY since 2026-12-15. A slider
 -- starts at the car's own number and goes back to it when the car is
 -- picked again.
 -- `live`: felt at once as it is moved (the client alone uses it); the
@@ -218,7 +219,11 @@ KitTune.sliders = {
 		{ key = "front", label = "FRONT WEIGHT", min = 40, max = 75, step = 1, format = "%d%%" },
 		-- (Steps of a half since 2026-12-15, for the owner's default of
 		-- +2.5: whole degrees and "+%d" before.)
-		{ key = "bite", label = "ARROW BITE", min = 0, max = 15, step = 0.5, format = "+%g", live = true },
+		-- (To +4 at most and waiting for APPLY as the other two do, the
+		-- owner, 2026-12-15: "make max arrow bite 4", "make it so u have
+		-- to click apply for the arrow bite tune to apply as well"; it went
+		-- to +15 and was felt as it was moved, `live = true`.)
+		{ key = "bite", label = "ARROW BITE", min = 0, max = 4, step = 0.5, format = "+%g" },
 	} :: { Slider },
 	-- The kit's own front share, for a car whose tune does not set one.
 	kitFront = 52,
@@ -1328,7 +1333,9 @@ KitTune.natl = {
 KitTune.catch = {
 	attribute = "KitCatch",
 	word = "CATCH",
-	choosing = true,
+	-- The button is off since the owner's "narrow to catch 2" (2026-12-15):
+	-- softer is what the car has.
+	choosing = false,
 	-- The owner, 2026-12-15: "ok 3 is the best. only issue now is that its
 	-- way harder to do those 360s". It is what the car has until the button
 	-- is tapped. The 360: with the arrow held the way the car is turning,

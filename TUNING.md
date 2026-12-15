@@ -3516,3 +3516,18 @@ travel for the car's nose whenever the nose was more than 120 degrees off it
 and 0.87 s, the view within 6 degrees of the travel throughout. Set to 2
 after, for slower spins; 2 was not run. No before number was taken.
 
+### ARROW BITE to +4 and on APPLY; CATCH settled (2026-12-15)
+
+The owner: "make max arrow bite 4", "make it so u have to click apply for
+the arrow bite tune to apply as well", "narrow to catch 2".
+
+- `KitTune.sliders` ARROW BITE: 0 to +4 in half steps (it went to +15), and
+  no longer `live`: like REAR GRIP and FRONT WEIGHT it lights APPLY and goes
+  to the car when APPLY is pressed, in the TUNE panel and in Settings' TUNE
+  page. APPLY with only the bite changed does not build the car again.
+- `KitTune.catch`: `choosing = false`, so the CATCH button is off the drive
+  menu and the car has `softer` (`pick = 2`). As is and the parked ones are
+  still in the table.
+
+Checked by the type check only; not opened in Play.
+
