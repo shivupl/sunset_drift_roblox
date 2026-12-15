@@ -4028,6 +4028,13 @@ it; 0 errors. Specs 18,847 passed, 16 failed (the known ones).
 
 ### The drive menu narrowed, and its TUNE (2026-12-15)
 
+(Trimmed 2026-12-16: the parked layouts, the old picture versions in
+`DriveDemoPast` and the LAYOUT, ICON, MOTION, ANIM and tick switches are
+removed; `thirds`, the wheel icon, the eased motion and the green tick are
+what the code has. The top row's DRIFT, FWD, CLIPS and KIT tabs went the
+same day. TUNING.md "The trim" has the steps; the earlier code is on
+`backup/hajwala-main-2026-12-16`.)
+
 The owner, the dropdown tried beside the six pages on a LAYOUT chip: "lets
 narrow doewn to layout 3, icon 1". `DriveChoices.looks` is `thirds` alone
 (third of the seven then on the chip: three tall leaning pictures) and the

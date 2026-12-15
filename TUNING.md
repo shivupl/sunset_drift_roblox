@@ -4154,3 +4154,55 @@ underside 0.78 studs over the road (1.52 before), the rear tyre's centre
 1.43. Not looked at in a capture. This is very likely the hanging wheel of
 the earlier picture too (a kit car taken over a bump); not proven.
 
+
+## The trim (2026-12-16)
+
+The owner: "definately trim first" and "ok trim all step by step - testing
+after each". Everything left over from the drive-feel search was taken out
+of `hajwala-main` on branch `trim`, one commit per area. The branch before
+it is kept as `backup/hajwala-main-2026-12-16` (and `main` before the merge
+as `backup/main-2026-12-16`); the sections above stay as the record of what
+each removed piece was and what it measured. The ServerStorage kit models
+in the place were left alone.
+
+| Step | What went | Lines removed (added) |
+|---|---|---|
+| A | The drive menu's old picture versions (`DriveDemoPast`) and its ANIM switch | 2,523 (6) |
+| B | The drive menu's 13 parked layouts and its LAYOUT, ICON, MOTION and tick switches; `thirds`, the wheel icon, eased motion and the green tick folded in | 2,029 (56) |
+| C | The 24 parked kit cars, the KIT row and Z key, `KitTouch` and its LOOK chip, the grown and stock kits' code, `scripts/kit_patch.luau`, `scripts/kit_store.luau`; 1.6 Swing written out flat | 2,297 (220) |
+| D | The DRIFT, FWD and CLIPS tabs and the I, J, N keys; `PhysicsModes`; every arcade feel but `main` and `control`; every recordings' mode but Kit Tap (written as its base, the kit game's car, with its numbers over it) | 956 (156) |
+| E | `KitTune.catch`'s variants and chooser (softer kept as plain numbers), the camera's follow chooser (3 kept), the front-grip ask | 126 (24) |
+| All | 34 files | 7,929 (460) |
+
+`VehicleSim/Physical.luau` stays: Kit Tap (TAKHMEES) drives on it.
+
+Each step was checked the same way: the strict type check (no new lines),
+the specs (the 16 failures are the uncommitted car-rig work throughout), the
+three drives switched in Play, the drive menu's elements, and the drives
+measured with the harnesses (3 s full throttle on the straight, then 1 s of
+full right; the kit car through its own `VirtualInput`). The kept settings
+were also compared whole: 1.6 Swing's tune, tyres, counter-steer, swing
+share and drawn wheels; Kit Tap and Hajwala Control fully merged (the same
+1,155 characters and hash before and after); the catch and the camera rate.
+
+| Drive | Before the trim | Over steps C to E |
+|---|---|---|
+| TANTEEL: km/h at 3 s, turned, slide, km/h after | 93-95, 66, 47-48, 117-119 | 94-95, 66, 47-48, 118-119 |
+| TAKHMEES | 34, 112-114, 96-97, 38 | 33, 109-125, 92-107, 37-38 |
+| HAJWALA | 52-55, 35-41, 15-21, 63-66 | 51-54, 35-41, 16-21, 62-65 |
+
+| Specs | Passed | Failed |
+|---|---|---|
+| Before | 18,862 | 16 |
+| After B | 18,837 | 16 |
+| After C | 18,724 | 16 |
+| After D and E | 18,616 | 16 |
+
+The passed count falls because the removed modes' checks went with them.
+TAKHMEES's spread is the physical drive's own from run to run (its notes:
+up to 20 degrees on the same presses); its numbers are unchanged. After D
+the drive menu drew the same 80 elements with the same words, all about
+0.5% smaller than the snapshot taken before: the screen-size scale
+(`Theme.fit` on the viewport), which no step touched. Errors in Play: none
+of ours; the kit's known `#GRAVCOMP` line as a car is rebuilt, three Creator
+Store sounds refused to Studio and Studio's DataStore refusal.
