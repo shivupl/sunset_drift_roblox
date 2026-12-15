@@ -1351,7 +1351,15 @@ KitTune.natl = {
 	weight = 1.8,
 	comHeight = 0.585,
 	-- Fields of the controller's laid over the scaled ones as they are.
-	over = {} :: { [string]: any },
+	-- A lift that does not get the car up is given up (TwoWheel's
+	-- liftGiveUpSeconds): all four wheels still down 0.9 s into it, the
+	-- speed under 90, or 3 s gone. The owner, 2026-12-15: "if the natl
+	-- doesnt actually leave/land then i cant turn". A tap at 91 km/h then
+	-- slowing stayed "lifting" on four wheels for 6 s, the front wheels
+	-- held to 0.8 degrees under an arrow, and the car went up by itself
+	-- once it was past 95 again. A good lift leaves the ground 0.3 to 0.5
+	-- s in. Lower = a slow lift is given up sooner.
+	over = { liftGiveUpSeconds = 0.9, liftMaxSeconds = 3 } :: { [string]: any },
 	-- The steering while the car is up, laid on the kit's steering gyros
 	-- (and on what KitCounterSteer adds to them). At the kit's whole lock
 	-- (31 degrees) an arrow held away from the lifted side at 130 km/h
@@ -1377,6 +1385,13 @@ KitTune.natl = {
 	-- from 10 to 32 degrees in a frame as the wheels touched and the car
 	-- swung 62 degrees. Higher = gentler back to the whole lock.
 	releaseS = 0.5,
+	-- The steering is held only while the lifted side's wheels are off
+	-- the road, not for as long as the controller is lifting or balanced
+	-- (on four wheels it is the kit's whole lock: "if the natl doesnt
+	-- actually leave/land then i cant turn"), and it closes to the held
+	-- angles over this many seconds as they leave. Higher = softer as
+	-- the car goes up, with more of a held arrow left for a moment.
+	engageS = 0.15,
 	-- A wheel is down when the road is within this many radii under it,
 	-- along the car's own down (leaned 35 degrees it is 1.22 radii away).
 	reach = 1.45,

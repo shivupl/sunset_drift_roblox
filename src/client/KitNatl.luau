@@ -162,9 +162,6 @@ function KitNatl.run(car: Instance, hum: Humanoid, interfaceOf: (Instance) -> In
 	-- The kit's own steering input (its interface's SteerT, -1 to 1): how
 	-- much of an arrow is held, for the nose's hold.
 	local steerT: NumberValue? = nil
-	-- On the way down from two wheels (KitTune.natl.releaseS): true while
-	-- the steering held up there is still being let go.
-	local releasing = false
 
 	local state = TwoWheel.new()
 	local cfg: TwoWheel.Config? = nil
@@ -308,27 +305,31 @@ function KitNatl.run(car: Instance, hum: Humanoid, interfaceOf: (Instance) -> In
 		-- The steering while up: a share of the kit's lock toward the
 		-- lifted side, and away from it no more than `awayG` of sideways
 		-- pull at this speed (KitTune.natl has why).
-		if TwoWheel.isActive(state) and lockDeg > 0 then
-			local v = seat.AssemblyLinearVelocity.Magnitude
-			capSide = state.side
-			capAway = math.deg(math.atan(knob("awayG") * gravity * (maxZ - minZ) / math.max(v * v, 1)))
-			capToward = lockDeg * knob("steerToward")
-			releasing = true
-		elseif releasing and capToward and lockDeg > 0 then
-			-- Down again: what was held while up is let go over
-			-- KitTune.natl.releaseS, each way from where it was, to the
-			-- kit's lock and what KitCounterSteer adds past it.
+		-- Held only while the lifted side's wheels are off the road (side +1:
+		-- rolled right, the left wheels up), eased in over engageS and out
+		-- over releaseS, each way from where it was.
+		local liftedDown = if state.side > 0 then groundedLeft else groundedRight
+		local isUp = TwoWheel.isActive(state) and liftedDown == 0
+		if lockDeg > 0 and (isUp or capToward ~= nil) then
 			local full = lockDeg * 1.2
-			local step = full * dt / math.max(knob("releaseS"), 1e-3)
-			capToward = math.min((capToward :: number) + step, full)
-			capAway = math.min(capAway + step, full)
-			if capToward == full and capAway == full then
-				releasing = false
+			local wantToward, wantAway = full, full
+			if isUp then
+				local v = seat.AssemblyLinearVelocity.Magnitude
+				capSide = state.side
+				wantAway = math.deg(math.atan(knob("awayG") * gravity * (maxZ - minZ) / math.max(v * v, 1)))
+				wantToward = lockDeg * knob("steerToward")
+			end
+			local function toward(now: number, want: number): number
+				local seconds = if want < now then knob("engageS") else knob("releaseS")
+				local step = full * dt / math.max(seconds, 1e-3)
+				return if want < now then math.max(now - step, want) else math.min(now + step, want)
+			end
+			local fresh = capToward == nil
+			capToward = toward(capToward or full, wantToward)
+			capAway = toward(if fresh then full else capAway, wantAway)
+			if not isUp and (capToward :: number) >= full and capAway >= full then
 				capToward = nil
 			end
-		else
-			releasing = false
-			capToward = nil
 		end
 		if capToward then
 			for _, g in gyros do

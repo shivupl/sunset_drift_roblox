@@ -4067,6 +4067,31 @@ Left for the owner, the knobs named:
 - An arrow toward the ground side brings the car down in about 1 s while turning about 8 deg/s (Tanteel dips to 3 to 6 degrees and turns 44): `steerToward` (0.3 of the lock). Lower = it stays up longer and turns less.
 - Not seen: the drawn wheels and the camera in a capture, a phone's NATL buttons in the kit car, another player's view.
 
+#### Natl that does not get up no longer takes the steering (2026-12-15)
+
+The owner: "if the natl doesnt actually leave/land then i cant turn". Two causes, both found with the harness:
+
+- The controller (`Shared.VehicleSim.TwoWheel`) left "lifting" only by reaching the balance angle. A lift that did not get there stayed "lifting" for good: a tap at 91 km/h, then slowing to 62, stayed "lifting" on four wheels for over 6 s, and once the car was past 95 km/h again it went up by itself with no tap.
+- The kit car's steering was held to its two-wheel angles (`steerToward`, `awayG`) for as long as the controller was lifting or balanced, wheels down or not: through that 6 s the left arrow turned the front wheels 0.8 degrees, not 29. A lift into the inside of a turn that sank back onto four wheels held them the same way.
+
+Now:
+
+- **A lift that is not working is given up** (TwoWheel's new `liftGiveUpSeconds` and `liftMaxSeconds`): it lands when the speed is under `minLiftSpeedKmh`, when all four wheels have stayed down that long into it, or when it has run `liftMaxSeconds`. `CarConfig.twoWheel` has both at 0, which is never, so Tanteel and Takhmees run as before (they have the same controller and the same stuck lift, not measured); the Hajwala car sets 0.9 s and 3 s (`KitTune.natl.over`). A good lift leaves the ground 0.3 to 0.5 s in.
+- **The steering is held only while the lifted side's wheels are off the road** (client `KitNatl`), closing to the held angles over `KitTune.natl.engageS` (0.15 s) as they leave and opening over `releaseS` (0.5 s) as they come down.
+
+| 120 km/h unless said | Before | Now |
+|---|---|---|
+| Tap at 91 km/h, then braked to 62: mode | "lifting" for over 6 s | given up within 0.5 s |
+| Same, left arrow held at 63 km/h: front wheels | 0.8 deg | 29 deg |
+| Same, back past 95 km/h with no tap | went up by itself | stays down |
+| Tap into the inside of a turn, sinks back onto four wheels: front wheels | held at 0.5 deg | free (18 deg on the way back to the arrow), then held once it is up |
+| One tap: time above 25 deg | 2.7 s | 2.7 s |
+| Taps every 1.5 s: time above 25 deg of 9 s, cash | 6.2 s, 120 | 6.3 s, 122 |
+
+0 errors. Specs: 18,862 passed, the same 16 known failures.
+
+Still by design (`awayG`, above): up on two wheels, the arrow toward the lifted side turns the wheels about 0.1 degrees at 140 km/h, so it can feel as if that arrow does nothing.
+
 ### The kit car's body stood too high over its wheels (2026-12-15)
 
 The owner's picture: the Hajwala car from the side, both wheels hanging

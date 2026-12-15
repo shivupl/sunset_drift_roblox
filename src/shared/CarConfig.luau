@@ -811,6 +811,11 @@ local config = {
 		-- full damping across the window.
 		touchdownSeconds = 0.8,
 		touchdownDampingScale = 0.6,
+		-- Giving up a lift that does not get the car up (TwoWheel has the
+		-- rule): 0 = never, as Tanteel and Takhmees have always run. The
+		-- Hajwala car sets them in KitTune.natl.over (2026-12-15).
+		liftGiveUpSeconds = 0,
+		liftMaxSeconds = 0,
 		-- Steering is the strongest balance lever there is on two wheels: a
 		-- turn toward the low side drops the car, away lifts it, and at 80 km/h
 		-- a 0.3 s tap of 0.2 steer was enough to flip it. Scale the lock while

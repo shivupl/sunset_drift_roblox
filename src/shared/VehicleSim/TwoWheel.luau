@@ -86,6 +86,14 @@ export type Config = {
 	carryFadeSeconds: number, -- a carry is at full strength until this long before its end, then fades out
 	carryMaxTorque: number, -- the carry spring's torque is capped at this, so it holds near the angle but never snatches from far off it
 	touchdownSeconds: number, -- after a two-wheel landing the suspension runs soft this long (see touchdown)
+	-- A lift that is not getting the car up is given up (it lands): when
+	-- the speed has fallen under minLiftSpeedKmh, when all four wheels
+	-- have stayed down this long into it, or when it has lasted
+	-- liftMaxSeconds. nil or 0 = never, as before: a tap that never got
+	-- the car up stayed "lifting" on four wheels, holding the steering
+	-- (KitNatl) and lifting the car by itself once the speed came back.
+	liftGiveUpSeconds: number?,
+	liftMaxSeconds: number?,
 }
 
 export type Body = {
@@ -115,6 +123,8 @@ export type State = {
 	rampRight: boolean,
 	touchdown: number, -- seconds left of the soft suspension after a landing
 	carry: number, -- seconds left of the firmer hold
+	liftSeconds: number, -- how long the current lift has run
+	downSeconds: number, -- how long all four wheels have been down during it
 }
 
 function TwoWheel.new(): State
@@ -138,6 +148,8 @@ function TwoWheel.new(): State
 		rampLeft = false,
 		rampRight = false,
 		carry = 0,
+		liftSeconds = 0,
+		downSeconds = 0,
 	}
 end
 
@@ -251,6 +263,8 @@ function TwoWheel.step(
 		state.mode = "lifting"
 		state.springEnv = 1
 		state.outHeld = 0
+		state.liftSeconds = 0
+		state.downSeconds = 0
 	elseif toggledOff and state.mode ~= "landing" then
 		state.mode = if state.mode == "tipped" then "idle" else "landing"
 		if state.mode == "idle" then
@@ -263,6 +277,19 @@ function TwoWheel.step(
 	local rate = rollRateDegPerSec * s
 
 	local torque = 0
+
+	if state.mode == "lifting" then
+		-- Given up when it is not getting the car up (cfg.liftGiveUpSeconds).
+		state.liftSeconds += dt
+		state.downSeconds = if groundedLeft + groundedRight >= 4 then state.downSeconds + dt else 0
+		local giveUp = cfg.liftGiveUpSeconds
+		if giveUp and giveUp > 0 then
+			local maxS = cfg.liftMaxSeconds
+			if liftAuthority <= 0 or state.downSeconds >= giveUp or (maxS and maxS > 0 and state.liftSeconds >= maxS) then
+				state.mode = "landing"
+			end
+		end
+	end
 
 	if state.mode == "lifting" then
 		-- Early in the lift the side is still negotiable. This is what makes
