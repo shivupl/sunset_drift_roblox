@@ -3758,16 +3758,27 @@ player 2.6 to 3.4 s behind the black, the garage up at 3.8 s. The kit's own
 "#GRAVCOMP is not a valid member of Part" error was logged once as the kit
 car was left (it is not in the runs where the kit car is only entered).
 
-#### The start into the kit car behind black (2026-12-15)
+#### The start into the kit car: no black (2026-12-15)
 
-The owner, of three ways to end the change of car in sight: "do 1 then for
-now". The screen is black from the moment the player's own car arrives
-until they are in the kit car (`DriveChoices.startCover`, client
-`DriveMenu.startCover` / `takeStart`). The server cannot build the kit car
-before the own car stands somewhere, so the black lasts as long as that
-build. Logged in Play from the welcome's skip: black from 2.32 s (own car
-arrives), kit car at 5.33 s, clearing from 5.77 s, clear at 6.10 s: 3.4 s
-of black. 0 errors.
+A black screen from the own car's arrival until the kit car was tried
+(3.4 s of black, the time the server takes to build the kit car) and
+removed the same day, with its code: the owner, "why is there a black
+screen when i click drive for spawning in my car - there shouldnt be". The
+start is as it was before: the own car arrives, and the kit car takes its
+place where it stands about 3 s later, wearing the same body
+(`DriveMenu.takeStart`).
+
+#### The kit car asked for follows the seat (2026-12-15)
+
+The owner: "why can i now not enter the custom garage OR the dealership in
+hajwala car". Not reproduced in Studio (the garage and the dealership both
+opened from the kit car, standing and at 71 studs/s). The hole found:
+client `KitCar` forgot the kit car asked for whenever a seat change into
+our own car reached it, also one arriving a moment after the ask (the
+start asks the instant the own car is driven), and the garage then
+answered "Get out of the car first" from the kit car. Now the seat says
+which car it is: in the kit car its `KitMode`; in our own car none, but
+only once the last ask is `ASK_SETTLE_S` (6 s) old.
 
 ### The kit car's body stood too high over its wheels (2026-12-15)
 

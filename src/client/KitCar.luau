@@ -51,6 +51,9 @@ local current: string? = nil
 local lastAsk = 0
 -- A kit car takes about a second to build and open its seat.
 local ASK_GAP = 1.5
+-- How long after an ask a seat in our own car does not yet mean the kit car
+-- was lost (the server builds a kit car in about 3 s, measured 2026-12-15).
+local ASK_SETTLE_S = 6
 -- The row of car buttons, drawn or removed (defined with KitCar.pick).
 local drawPick: (show: boolean) -> ()
 
@@ -503,10 +506,30 @@ local function watch(character: Model)
 		local inKit = kitSeat(seat)
 		hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, not inKit)
 		TopBar.setKit(inKit)
-		-- Our own car again without having asked (the kit car was lost):
-		-- the row says so.
-		if seat and not inKit then
-			current = nil
+		-- What is being sat in is the truth, not what was last asked for.
+		-- In the kit car: it is the car it says it is (its KitMode). In our
+		-- own car without having asked (the kit car was lost): none, but
+		-- not while an ask is still on its way, or the seat change of our
+		-- own car arriving a moment after the ask wiped it and the garage
+		-- then said "Get out of the car first" from the kit car (the
+		-- owner, 2026-12-15: "why can i now not enter the custom garage OR
+		-- the dealership in hajwala car").
+		if inKit and seat and seat.Parent then
+			local mode = seat.Parent:GetAttribute("KitMode")
+			if type(mode) == "string" and mode ~= "" then
+				current = mode
+			end
+		elseif seat then
+			if os.clock() - lastAsk >= ASK_SETTLE_S then
+				current = nil
+			else
+				task.delay(ASK_SETTLE_S, function()
+					if hum.SeatPart == seat and os.clock() - lastAsk >= ASK_SETTLE_S then
+						current = nil
+						drawPick(true)
+					end
+				end)
+			end
 		end
 		drawPick(seat ~= nil)
 		if inKit and seat and seat.Parent then

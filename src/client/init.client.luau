@@ -132,9 +132,6 @@ VehicleController.onReload = function()
 	reloadRemote:FireServer()
 end
 driveStart.OnClientEvent:Connect(function(carArg: Model?, carName: string?)
-	-- The starting drive is a kit car: black from here until the player is
-	-- in it, so their own car is not seen first (DriveChoices.startCover).
-	local startClear = if not startTaken and not GarageView.busy() then DriveMenu.startCover() else nil
 	-- A car the server built a moment ago can arrive after this event, in
 	-- which case the instance comes through as nil: wait for it by name.
 	local car = carArg
@@ -145,9 +142,6 @@ driveStart.OnClientEvent:Connect(function(carArg: Model?, carName: string?)
 	end
 	if not car then
 		warn("[Hajwala] DriveStart for a car that never arrived")
-		if startClear then
-			startClear()
-		end
 		return
 	end
 	VehicleController.start(car, remotes)
@@ -160,9 +154,7 @@ driveStart.OnClientEvent:Connect(function(carArg: Model?, carName: string?)
 		startTaken = true
 		DriveMenu.takeStart(function()
 			return VehicleController.isDriving() and not GarageView.busy()
-		end, startClear)
-	elseif startClear then
-		startClear()
+		end)
 	end
 end)
 -- Stepping out: our own character is ours to move (the server's move alone
