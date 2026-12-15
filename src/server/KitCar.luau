@@ -47,6 +47,11 @@ local KitCar = {}
 KitCar.REMOTE = "KitCar"
 KitCar.CAR_NAME = "KitCar"
 KitCar.LAB_ATTRIBUTE = "KitLab"
+-- The part the drift score is read from (the box that stands where the
+-- chassis of the car of ours does); a kit car without one: its seat.
+KitCar.SCORE_PART = "TestBox"
+-- Set by the server's init: a kit car's driver sat (`on`) or went.
+KitCar.onDriving = nil :: ((player: Player, part: BasePart, on: boolean) -> ())?
 -- The body's box and the kit's running gear never collide: the box is the
 -- whole car's, wheels included.
 local GROUP_BODY = "KitBody"
@@ -352,7 +357,7 @@ local function fitBox(car: Model, pose: CFrame, ours: Model?, shape: Shape?)
 	local body = car:FindFirstChild("Body") :: Instance
 	local seat = car:FindFirstChild("DriveSeat") :: BasePart
 	local box = Instance.new("Part")
-	box.Name = "TestBox"
+	box.Name = KitCar.SCORE_PART
 	box.Transparency = 1
 	box.Anchored = true
 	box.CastShadow = false
@@ -950,6 +955,24 @@ local function switch(player: Player, modeId: string)
 	end
 	cars[player] = car
 	seat.Disabled = false
+	-- The drift score (ScoreService samples the part handed over): from
+	-- the moment its driver sits to the moment they are gone.
+	local scored = car:FindFirstChild(KitCar.SCORE_PART, true)
+	local part: BasePart = if scored and scored:IsA("BasePart") then scored else seat
+	seat:GetPropertyChangedSignal("Occupant"):Connect(function()
+		local occupant = seat.Occupant
+		local who = if occupant and occupant.Parent then Players:GetPlayerFromCharacter(occupant.Parent) else nil
+		if who == player and KitCar.onDriving then
+			KitCar.onDriving(player, part, true)
+		elseif KitCar.onDriving then
+			KitCar.onDriving(player, part, false)
+		end
+	end)
+	car.Destroying:Connect(function()
+		if KitCar.onDriving then
+			KitCar.onDriving(player, part, false)
+		end
+	end)
 	-- The first seating of a session did not hold once (the driver was
 	-- left standing beside the car): asked again until it does.
 	for _ = 1, 6 do

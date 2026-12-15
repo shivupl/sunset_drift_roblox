@@ -52,6 +52,13 @@ CarSpawner.start(config, road, remotes)
 CarControls.start(remotes)
 -- The kit cars (drive-test, 2026-12-12): real A-Chassis cars on the blue KIT
 -- tab. Off where the place has no kit.
+KitCar.onDriving = function(player: Player, part: BasePart, on: boolean)
+	if on then
+		ScoreService.setDrivingPart(player, part)
+	else
+		ScoreService.stopPart(player, part)
+	end
+end
 KitCar.start()
 SkyService.start(remotes)
 GarageService.start(remotes)

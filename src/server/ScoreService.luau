@@ -193,6 +193,35 @@ function ScoreService.setDriving(player: Player, model: Model?)
 	}
 end
 
+-- The kit car (server KitCar): it is no car of CarSpawner's, so it says
+-- itself which part of it is sampled (its box, as our chassis is; its seat
+-- on a kit car with no box) and when its driver has gone. `stopPart` only
+-- ends the run of that part: the seat of the car of ours may have been
+-- taken in the same step.
+function ScoreService.setDrivingPart(player: Player, part: BasePart)
+	sessions[player] = {
+		player = player,
+		chassis = part,
+		state = Scoring.new(),
+		lastPos = part.Position,
+		sampleTime = 0,
+		claim = nil,
+		claimAt = 0,
+		submits = 0,
+		submitWindow = os.clock(),
+		lastSpeedKmh = 0,
+		lastDriftDeg = 0,
+		lastDrop = "",
+	}
+end
+
+function ScoreService.stopPart(player: Player, part: BasePart)
+	local session = sessions[player]
+	if session and session.chassis == part then
+		sessions[player] = nil
+	end
+end
+
 -- What the server thinks is happening to this player's car. Tuning and test
 -- harness only; nothing reads it in normal play.
 function ScoreService.debug(player: Player): string

@@ -3828,10 +3828,34 @@ own drive asked for from the kit car: seated in 0.17 s; the kit car asked
 for again: 2.8 s.
 
 Both cars still exist for each player (the car of ours is the body the kit
-car copies, and what the garage shows). Not done yet: the drift score in
-the kit car, the kit car's EXIT (it still gives the car of ours back), the
-wait at a first spawn (the kit car could be built while the menu is up),
-the kit's hidden parts, other players' sounds.
+car copies, and what the garage shows). Not done yet: the kit car's EXIT
+(it still gives the car of ours back), the wait at a first spawn (the kit
+car could be built while the menu is up), the kit's hidden parts, other
+players' sounds.
+
+#### The drift score in the kit car (2026-12-15)
+
+It read zero: the client scored only what our own sim reported, and the
+server sampled only cars of `CarSpawner`'s. Now server `KitCar` hands
+`ScoreService` the part to sample as its driver sits (`KitCar.onDriving`,
+`ScoreService.setDrivingPart` / `stopPart`): the box that stands where our
+chassis does (`KitCar.SCORE_PART`), or the seat on a kit car with no box
+(1.6 Swing has none). Client `KitHud` takes the same sample of the same
+part (`Scoring.observe`) and steps `ScoreController` with it, so the claim
+and the server's figure agree. The rules and the pay are `CarConfig
+.scoring`, unchanged.
+
+Driven with the kit's harness on the road (gas held 4 s to 69 studs/s, one
+arrow held, gas kept on):
+
+| Arrow held | Deepest angle | Points banked | Cash paid |
+|---|---|---|---|
+| 0.5 s | 12 deg | none (under `minAngleDeg`) | 0 |
+| 0.9 s | 48 deg | 108 | 10 |
+| 1.2 s | 68 deg | 180 | 18 |
+| 1.6 s (spun to a stop) | 88 deg | dropped, as a spin-out is | 0 |
+
+Before: no result and no cash for any of them.
 
 ### The kit car's body stood too high over its wheels (2026-12-15)
 

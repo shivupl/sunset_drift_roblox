@@ -9,9 +9,8 @@
 -- throttle, brake and R), runs the pretend gearbox (Shared.KitGearbox) and
 -- hands the HUD and EngineAudio the state our own cars' sim would.
 --
--- Not here yet: the drift score (ScoreController runs on our sim's state;
--- the score reads zero in a kit car) and anything for other players (they
--- still hear the kit's own sounds).
+-- The drift score runs here too since hajwala-main (2026-12-15). Not here
+-- yet: anything for other players (they still hear the kit's own sounds).
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -22,7 +21,9 @@ local KitTune = require(Shared.KitTune)
 local KitGearbox = require(Shared.KitGearbox)
 local Scoring = require(Shared.Scoring)
 local ConfigLoader = require(Shared.ConfigLoader)
+local Capsize = require(Shared.Capsize)
 local Hud = require(script.Parent.Hud)
+local ScoreController = require(script.Parent.ScoreController)
 local EngineAudio = require(script.Parent.EngineAudio)
 
 local KitNatl = require(script.Parent.KitNatl)
@@ -30,8 +31,9 @@ local KitNatl = require(script.Parent.KitNatl)
 local KitHud = {}
 
 local KMH_PER_STUD_S = 0.9144
--- No slide is scored in a kit car yet: a fresh, idle score.
-local SCORE = Scoring.new()
+-- The part the drift score is read from, as the server reads it (server
+-- KitCar.SCORE_PART); a kit car without one: its seat.
+local SCORE_PART = "TestBox"
 
 -- The kit keeps setting its sounds' volume itself, so they are sent to a
 -- silent group here instead. All of them: the owner, 2026-12-13, "get rid
@@ -80,6 +82,8 @@ function KitHud.run(car: Instance, hum: Humanoid, interfaceOf: (Instance) -> Ins
 	-- by how far sideways the car is (our sim uses the rear tyres' slip
 	-- angle, which in a slide is about that), the wind by speed.
 	local game_ = ConfigLoader.current()
+	local scored = car:FindFirstChild(SCORE_PART, true)
+	local scorePart: BasePart = if scored and scored:IsA("BasePart") then scored else seat
 	local fx, windCfg = game_.effects, game_.speedFeel.wind
 	local function loop(name: string, id: string): Sound?
 		if id == "" then
@@ -120,6 +124,7 @@ function KitHud.run(car: Instance, hum: Humanoid, interfaceOf: (Instance) -> Ins
 				c:Disconnect()
 			end
 			EngineAudio.detach()
+			ScoreController.clear()
 			if screech then
 				screech:Destroy()
 			end
@@ -201,7 +206,17 @@ function KitHud.run(car: Instance, hum: Humanoid, interfaceOf: (Instance) -> Ins
 			wind.Volume = windCfg.volume * k * sfx
 			wind.PlaybackSpeed = windCfg.pitchMin + (windCfg.pitchMax - windCfg.pitchMin) * k
 		end
-		Hud.update(state, SCORE)
+		-- The drift score (hajwala-main, 2026-12-15; it read zero in a kit
+		-- car before): the same sample the server takes of the same part
+		-- (ScoreService), so the claim and its figure agree.
+		local sg = game_.scoring
+		local kmh, driftDeg, rollDeg = Scoring.observe(scorePart.CFrame, scorePart.AssemblyLinearVelocity, game_.units.metersPerStud)
+		ScoreController.step(
+			{ speedKmh = kmh, driftAngleDeg = driftDeg, rollDeg = rollDeg } :: any,
+			dt,
+			Capsize.lying(scorePart, sg.capsizeTiltDeg, sg.capsizeGroundM / game_.units.metersPerStud, Players.LocalPlayer.Character)
+		)
+		Hud.update(state, ScoreController.state)
 		EngineAudio.update(state, dt)
 	end)
 end
