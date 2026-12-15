@@ -197,14 +197,6 @@ local DriveChoices = {
 	},
 	-- The bars: each one's width, the gap, their heights.
 	level = { width = 5, gap = 3, heights = { 7, 11, 15 } },
-	-- The versions of the pictures' animation, for the owner to pick (the
-	-- owner, 2026-12-15: "the animations themselves- let me see all you
-	-- have generated and pick which is best"): the four it went through on
-	-- 2026-12-14 (client DriveDemoPast V1 to V4, each with the numbers it
-	-- had) and the one in use (client DriveDemo, `demo` below), last. The
-	-- menu's ANIM button steps the LocalPlayer attribute `attribute`
-	-- (unset: `pick`). The four older ones do not lean, so with one of
-	-- them the slanted layout is drawn straight.
 	-- When the pictures move, for the owner to pick (2026-12-15: "make a
 	-- variation where the car only moves when u select that tile... make
 	-- it asthetic and really nice looking. if you want make a couple
@@ -275,23 +267,7 @@ local DriveChoices = {
 			},
 		},
 	},
-	anims = {
-		attribute = "DriveAnim",
-		word = "ANIM",
-		-- False since the owner, 2026-12-15: "narrow down to anim 6". The
-		-- ANIM button is off and the attribute is not read; the five
-		-- older ones stay in DriveDemoPast, parked.
-		choosing = false,
-		pick = 6,
-		-- 6 (2026-12-15, after the owner looked at the five: "how it
-		-- looked in 3 or 4 was good without the camera jerk either...
-		-- work on imrpoving allthe animations - not the movement but
-		-- the animation as a whole"): 4's movement on a still camera,
-		-- drawn better and lighter (`demo` below). `leans`: the first
-		-- version that can lean.
-		leans = 5,
-		names = { "first", "detailed", "endless", "calm and wild", "camera", "steady" },
-	},
+
 	-- The dropdown (concept N), reference pixels: `under` the DRIVE
 	-- button's foot; rows `row` high (a finger's 44 with the gap between
 	-- them), `gap` apart, `pad` in from the panel's edge; the names
@@ -451,7 +427,8 @@ local DriveChoices = {
 		-- (follow 0.32, lag 0.16, ride 0.42 until the owner, 2026-12-15,
 		-- of the versions before it: "how it looked in 3 or 4 was good
 		-- without the camera jerk either". The camera stands still on
-		-- the road again; DriveDemoPast/V5 keeps the moving one.)
+		-- the road again; the moving one was in client DriveDemoPast/V5,
+		-- removed 2026-12-16 with the other old versions: backup branch.)
 		cam = { follow = 0, lag = 0, ride = 0, rideAt = 0.3 },
 		-- Scrub and stones in the sand going by (the sand stood still
 		-- beside a running road): `count` a side every `lap` of road,

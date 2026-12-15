@@ -32,7 +32,6 @@ local Chrome = require(UI:WaitForChild("Chrome"))
 local Sound = require(UI:WaitForChild("Sound"))
 local Kit = require(script.Parent:WaitForChild("CarPicker"):WaitForChild("Kit"))
 local DriveDemo = require(script.Parent:WaitForChild("DriveDemo"))
-local DemoPast = script.Parent:WaitForChild("DriveDemoPast")
 local HudLab = require(script.Parent:WaitForChild("HudLab"))
 local TopBar = require(script.Parent:WaitForChild("TopBar"))
 local TouchControls = require(script.Parent:WaitForChild("TouchControls"))
@@ -91,14 +90,6 @@ end
 
 local draw: () -> ()
 
--- Which version of the pictures' animation plays (DriveChoices.anims): the
--- owner's choosing, or the pick.
-local function animAt(): number
-	local A = D.anims
-	local n = Players.LocalPlayer:GetAttribute(A.attribute)
-	return if A.choosing and type(n) == "number" and A.names[n] ~= nil then n else A.pick
-end
-
 -- When the pictures move (DriveChoices.motions).
 local function motionAt(): number
 	local A = D.motions
@@ -123,28 +114,9 @@ local function tickColorAt(): number
 	return if K.choosing and type(n) == "number" and K.color.names[n] ~= nil then n else K.color.pick
 end
 
-local function nextAnim()
-	Players.LocalPlayer:SetAttribute(D.anims.attribute, animAt() % #D.anims.names + 1)
-end
-
--- A drive's picture in that version: client DriveDemo, or one of the kept
--- older ones (DriveDemoPast), which have no handle of their own and do not
--- lean.
+-- A drive's picture (client DriveDemo).
 local function demo(parent: Instance, name: string, size: Vector2, move: string, props: DriveDemo.Props?): (CanvasGroup, DriveDemo.Handle)
-	local n = animAt()
-	if n >= #D.anims.names then
-		return DriveDemo.new(parent, name, size, move, props)
-	end
-	local past = require(DemoPast:WaitForChild("V" .. n)) :: any
-	local canvas: CanvasGroup, made: any = past.new(parent, name, size, move, props)
-	local handle: any = made or { scene = canvas, setPlay = function(_on: boolean) end }
-	-- (None of the older ones can ease: it starts and stops at once.)
-	if not handle.ease then
-		handle.ease = function(on: boolean, _seconds: number)
-			handle.setPlay(on)
-		end
-	end
-	return canvas, handle
+	return DriveDemo.new(parent, name, size, move, props)
 end
 
 local function pick(c: DriveChoices.Choice)
@@ -1059,12 +1031,6 @@ local function page(root: Frame, bare: boolean?, small: Vector2?, aside: number?
 	ico.root.Position = UDim2.fromOffset(room.X - Theme.space.sm, headY)
 	lay.root.Visible = D.choosing
 	ico.root.Visible = D.icons.choosing
-	-- And the animation's versions, under LAYOUT.
-	local ani = Button.new(root, { text = `{D.anims.word} {animAt()}/{#D.anims.names}`, kind = "quiet", round = true, width = wide, height = D.press, style = Theme.type.label, onActivated = nextAnim })
-	ani.root.Name = "AnimPick"
-	ani.root.AnchorPoint = Vector2.new(1, 0)
-	ani.root.Position = UDim2.fromOffset(room.X - Theme.space.sm, headY + 2 * (D.press + Theme.space.xs))
-	ani.root.Visible = D.anims.choosing
 	return panel, rect
 end
 
@@ -1942,10 +1908,6 @@ end
 -- you tune has TUNE at its head. A tap looks, DRIVE takes it (as `moves`).
 local function thirdsOf(root: Frame, T: typeof(D.thirds))
 	local P = D.page
-	-- (An older animation does not lean: the pictures stand straight.)
-	if animAt() < D.anims.leans then
-		T = (D :: any).upright
-	end
 	-- (The ✕ stands clear of the leaning pictures' top corner, and in the
 	-- same place for the straight ones: where Settings' is.)
 	local stage, rect = page(root, true, T.size, math.tan(math.rad(math.abs(D.thirds.lean))) * T.size.Y / 2, T.down)
@@ -2547,7 +2509,7 @@ function DriveMenu.start()
 		end)
 	end
 	-- (Another animation is another picture: the page is built again.)
-	for _, name in { D.anims.attribute, D.motions.attribute, D.ticks.attribute, D.ticks.color.attribute, KitTune.catch.attribute, KitTune.cameraFollow.attribute } do
+	for _, name in { D.motions.attribute, D.ticks.attribute, D.ticks.color.attribute, KitTune.catch.attribute, KitTune.cameraFollow.attribute } do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			if isOpen then
 				live = nil
