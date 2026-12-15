@@ -3474,3 +3474,7 @@ wheels stay within 0.14 studs of their place in the body and the body within
 wheel's height in the body (client `KitCar` `drawWheels`), so a wheel that
 low means the kit's rear was off the ground. Open.
 
+CATCH narrowed to two the same day (the owner: "narrow down to as is and
+catch 3"): 1 as is, 2 softer (the pick). soft, slow back and both joined
+ease, cap and front in `KitTune.catch.parked`.
+

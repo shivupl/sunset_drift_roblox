@@ -1297,14 +1297,13 @@ KitTune.catch = {
 	-- or once a slide is past `holdDeg`, soft and softer take nothing
 	-- (measured, tap left 0.6 s then right held at 112 km/h: as is turns
 	-- 382 degrees; softer stood at 91 before this and turns 381 after).
-	pick = 3,
-	names = { "as is", "soft", "softer", "slow back", "both" },
+	pick = 2,
+	-- Narrowed to two, the owner, 2026-12-15: "narrow down to as is and
+	-- catch 3". soft, slow back and both are in `parked`.
+	names = { "as is", "softer" },
 	variants = {
 		{},
-		{ holdDeg = 95, holdEaseS = 0.45, paceStrength = 40 },
 		{ holdDeg = 95, holdEaseS = 0.8, paceStrength = 40 },
-		{ paceS = 0.5, paceFloorDegS = 25, paceFloorHeldDegS = 50, paceStrength = 40, paceFrom = 3 },
-		{ holdDeg = 95, holdEaseS = 0.45, paceS = 0.5, paceFloorDegS = 25, paceFloorHeldDegS = 50, paceStrength = 40, paceFrom = 3 },
 	} :: { Catch },
 	-- The first round, off the button (TUNING.md "The end of a swing" has
 	-- what each measured): ease (the wheels counter-steer less while a
@@ -1314,6 +1313,9 @@ KitTune.catch = {
 		ease = { closeGain = 0.45, rateDegS = 50 },
 		cap = { paceS = 0.6, paceFloorDegS = 12, paceStrength = 40, paceFrom = 3 },
 		front = { frontGrip = 0.75 },
+		soft = { holdDeg = 95, holdEaseS = 0.45, paceStrength = 40 },
+		slowBack = { paceS = 0.5, paceFloorDegS = 25, paceFloorHeldDegS = 50, paceStrength = 40, paceFrom = 3 },
+		both = { holdDeg = 95, holdEaseS = 0.45, paceS = 0.5, paceFloorDegS = 25, paceFloorHeldDegS = 50, paceStrength = 40, paceFrom = 3 },
 	} :: { [string]: Catch },
 	-- What the server lets a client ask for the front tyres.
 	gripMin = 0.5,
