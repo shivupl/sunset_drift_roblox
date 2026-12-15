@@ -70,108 +70,26 @@ local DriveChoices = {
 	-- The menu's title, as every screen's: English and Arabic.
 	title = "DRIVE",
 	titleArabic = "القيادة",
-	-- The top row's button.
-	button = "DRIVE",
 	-- The kit car's sliders, from its card.
 	tune = "TUNE",
 	-- `moves`' button: it takes the drive looked at; on the one the car
 	-- has already it reads as the car menu's card does.
 	go = "DRIVE",
 	inUse = "IN USE",
-	back = "BACK",
-	-- The menu's layouts, for the owner to pick from (the LocalPlayer's
-	-- attribute DriveMenuLook, stepped by the menu's LAYOUT button). The
-	-- first round (cards, rail, ladder: plain rounded boxes) the owner
-	-- called "really bad", then, 2026-12-14: "delete layout 4,5,6. for the
-	-- ones we have further polish them. then make more menu options as
-	-- well that are more polished and simple and easy to understand as a
-	-- whole with the descriptions also". All six are built from the UI's
-	-- own pieces (the slanted card, the glass panel with its gold rim,
-	-- raised blocks over a lip, the orange fade):
-	--   posters three slanted posters over a dimmed road, the Arabic large
-	--           on each; the picked one the raised light block, its line
-	--           and TUNE on a strip under them
-	--   gate    a gear lever's gate on a glass panel: a knob that slides
-	--           to the drive you tap, the tuned car's socket apart
-	--   tiles   raised tiles in the top right corner under the cash, the
-	--           left menu's kind, nothing dimmed: the three drives and
-	--           TUNE in one row (a column there covered the gas pedal:
-	--           captured 2026-12-14, the pedal's top 168 px down)
-	--   list    the plain one: three rows on a glass panel, each with its
-	--           tier, its names and its line, nothing to tap to learn
-	--   steps   the bars themselves, large: three raised blocks, each
-	--           taller than the one before, the picked one's line under
-	--   detail  names down the left, the picked one large on the right
-	--
-	-- Then the owner, 2026-12-14, of all six: "these are too quick and
-	-- baseless and unpolished. i nned you to think of easy to understand
-	-- asthetically pleasing menu options with neuance". What was wrong,
-	-- seen beside the settled Settings screen: they floated over the
-	-- driving HUD, which read through them; nothing lined up on one
-	-- frame; and a drive was an icon and a word, where Settings' tiles
-	-- show the thing they choose (its sky, its dial). So three more, first
-	-- in the order, each a page as Settings is (the HUD and the top row
-	-- away, the road blurred, BACK in its corner, one panel on the page's
-	-- frame), and each drive a picture of its move: a road from above, a
-	-- car driving the move and the marks it leaves (client DriveDemo).
-	-- What sets the third drive apart (it is the one you tune) is said by
-	-- a gold TUNABLE tag, and in `split` by the page's own two halves:
-	--   moves   three tall strips of road side by side, the car driving
-	--           up each as it does in the game; the picked one outlined
-	--           and ticked as Settings' tile is, its move playing; its
-	--           line and TUNE under them
-	--   stage   the three as raised blocks down the left (the picked one
-	--           the light block, as Settings' language is), its move
-	--           playing large on the right over its line
-	--   split   two panels, as Settings has: READY TO DRIVE with the two
-	--           tunes of your own car, YOUR OWN TUNE with the tuned car
-	--           and its TUNE; every drive's line always there
-	-- The six before stay after them (none deleted unasked).
-	--
-	-- Then the owner, 2026-12-14, shown thirteen generated concepts for
-	-- this menu in three rounds (assets/generated/ui/screens/drive, A to
-	-- M): "implement k j and f. also make the animation way way better".
-	-- Those three, first in the order, each a page and each on `moves`'
-	-- rule (a tap looks, DRIVE takes it):
-	--   tabs    K: three tabs along the panel's head, the light block
-	--           sliding to the one looked at; under them one wide picture
-	--           of its move, its line and DRIVE on the picture's foot
-	--   thirds  J: no panel; three tall leaning pictures side by side as a
-	--           character select is, each drive's words on its foot, the
-	--           one looked at bright and outlined with DRIVE inside it
-	--   slider  F: one wide picture with the drive's name large on it,
-	--           and under it one slider with three stops (EASY, MEDIUM,
-	--           PRO), its knob dragged or a stop tapped; DRIVE beside it
-	-- (The owner, 2026-12-14: "remove layouts 7 and onwards for now":
-	-- the six they had called quick and unpolished are off the button,
-	-- `parked`; their code stays in client DriveMenu. Move a name back to
-	-- `looks` to offer it again.)
-	-- Then `drop` first (the owner, 2026-12-15, of the HUD's button: "it
-	-- should be a smaller more simple menu ui than in the settings itself",
-	-- six generated concepts N to S, then "for the hud drive menu go
-	-- implement N for me to try"): three short rows hanging under the
-	-- DRIVE button, the driving screen left as it is behind them; a tap on
-	-- a row takes that drive and the menu shuts. A LAYOUT chip under it
-	-- steps to the six pages, whose LAYOUT button steps back round to it
-	-- ("let me switch between that one and the other ones").
-	-- Then the pick (the owner, 2026-12-15, the dropdown tried beside the
-	-- six pages on a LAYOUT chip: "lets narrow doewn to layout 3, icon 1"):
-	-- `thirds`, third of the seven then on the chip, and the first icon,
-	-- the steering wheel. The other six are parked with their code kept,
-	-- and the LAYOUT and ICON buttons are off (`choosing`; true brings
-	-- them back over whatever `looks` holds).
-	-- Then a second to compare (2026-12-15: "make a variation of the same
-	-- thing where the pannels are not slanted but straight"): `upright` is
-	-- `thirds` with no lean (`DriveChoices.upright`). The LAYOUT button is
-	-- back for the two; the icon stays picked (`icons.choosing`).
-	-- (The owner, 2026-12-15, of the two: "go with layout 1/2". `upright`
-	-- is parked and the LAYOUT button off again.)
+	-- The menu's layout: `thirds` (concept J), three tall leaning pictures
+	-- side by side as a character select is, each drive's words on its
+	-- foot, the one looked at bright and outlined with DRIVE inside it. The
+	-- owner's pick, 2026-12-15 ("lets narrow doewn to layout 3, icon 1",
+	-- then "go with layout 1/2" over a straight copy of it), from fourteen
+	-- layouts built 2026-12-14 and 15 (posters, gate, tiles, list, steps,
+	-- detail, moves, stage, split, tabs, slider, drop, upright). Those were
+	-- removed 2026-12-16 with their LAYOUT and ICON choosers, by the
+	-- owner's "ok trim all step by step"; their code is on the branch
+	-- backup/hajwala-main-2026-12-16.
 	looks = { "thirds" },
-	parked = { "upright", "drop", "tabs", "slider", "moves", "stage", "split", "posters", "gate", "tiles", "list", "steps", "detail" },
-	choosing = false,
-	-- The looks that are a page.
-	pages = { upright = true, tabs = true, thirds = true, slider = true, moves = true, stage = true, split = true } :: { [string]: boolean },
-	layout = "LAYOUT",
+	-- The looks that are a page (the HUD and top row away, the road
+	-- blurred).
+	pages = { thirds = true } :: { [string]: boolean },
 	-- The top row's button is an icon on a disc, as its other tools are.
 	-- The owner: "for the icons actually put some and let me choose" (and,
 	-- 2026-12-06, of the row's icons: "dont make the icons - find already
@@ -179,126 +97,48 @@ local DriveChoices = {
 	-- each, three across (assets/generated/ui/toprow/final/drive_icons.png,
 	-- its SVGs in src/): Tabler's steering-wheel, manual-gearbox, gauge and
 	-- engine (MIT), Material Design Icons' car-traction-control and tire
-	-- (Apache 2.0). The menu's ICON button steps them (the LocalPlayer's
-	-- attribute DriveIcon, 1 to 6); `pick` shows until one is chosen.
+	-- (Apache 2.0). `pick`: the owner's, the steering wheel (an ICON
+	-- button that stepped them was removed 2026-12-16).
 	icons = {
 		sheet = "rbxassetid://119300928675176",
 		cell = 256,
 		across = 3,
 		names = { "wheel", "shifter", "drift", "tyre", "gauge", "engine" },
 		pick = 1,
-		-- False since the pick: the ICON button is off and the attribute
-		-- is not read.
-		choosing = false,
-		attribute = "DriveIcon",
-		word = "ICON",
 		-- The drawing as a share of its disc's width.
 		size = 0.62,
 	},
 	-- The bars: each one's width, the gap, their heights.
 	level = { width = 5, gap = 3, heights = { 7, 11, 15 } },
-	-- When the pictures move, for the owner to pick (2026-12-15: "make a
-	-- variation where the car only moves when u select that tile... make
-	-- it asthetic and really nice looking. if you want make a couple
-	-- variations of it and put the switch button next to layout switch
-	-- button"). `all`: every picture drives, as it has. `picked`: only
-	-- the one looked at drives, the others stand as they were left.
-	-- `eased`: the same, but a picture pulls away over `ease` seconds
-	-- when it is looked at and rolls to a stand when it is left, and the
-	-- standing ones are drawn deeper into the dusk (`still`, against the
-	-- layout's own `back`). The MOTION button beside LAYOUT steps the
-	-- LocalPlayer attribute `attribute` (unset: `pick`).
+	-- When the pictures move (the owner, 2026-12-15: "make a variation
+	-- where the car only moves when u select that tile", then "polish
+	-- motion 3/3 it looks good"): only the one looked at drives. It pulls
+	-- away over `ease` seconds and takes `stand` to roll to a stand (0.7
+	-- both ways before: it stopped as briskly as it left), its smoke
+	-- clears as it slows (`clear`), and a standing one is drawn deeper
+	-- into the dusk (`still`). (Every picture driving at once, and a
+	-- plain stop, were the other two on a MOTION button, removed
+	-- 2026-12-16.)
 	motions = {
-		attribute = "DriveMotion",
-		word = "MOTION",
-		-- The owner, 2026-12-15: "polish motion 3/3 it looks good". `eased`
-		-- is the pick and the MOTION button off; `all` and `picked` stay
-		-- in the code. Polished: it pulls away over `ease` and takes
-		-- `stand` to roll to a stand (0.7 both ways before: it stopped as
-		-- briskly as it left), and its smoke clears as it slows (`clear`:
-		-- the smoke left is the pace to this power), so a standing
-		-- picture is the car and its marks on a clean road, not smoke
-		-- hung still in the air.
-		choosing = false,
-		pick = 3,
-		names = { "all", "picked", "eased" },
 		ease = 0.7,
 		stand = 1.1,
 		clear = 1.5,
 		still = Color3.fromRGB(112, 104, 132),
 	},
-	-- The mark on the drive the car has, for the owner to pick (2026-12-15:
-	-- "the tick mark for currently selected make it different, the icon",
-	-- then "make a couple variants for the tick and have a color option
-	-- for white/green"; a first round with the DRIVE icon and a radio dot
-	-- among them was not it: "like actuall tick icons... also make other
-	-- green variations"). So every one is a tick, drawn (two round-ended
-	-- strokes, `thick` of the mark's size; the font's ✓ until then):
-	-- `disc` on a filled disc, `ring` in a ring, `bare` alone, `square`
-	-- on a filled round-cornered square (`round` of its size), `box` in
-	-- an outlined one. In white or one of four greens (`color.values`:
-	-- the UI's owned green first). The TICK and colour buttons stand in
-	-- the title's row (LocalPlayer attributes `attribute`,
-	-- `color.attribute`). `size`: the tick's share of the mark; `line`: an
-	-- outline's thickness.
+	-- The mark on the drive the car has (the owner, 2026-12-15: "the tick
+	-- mark for currently selected make it different", then "tick 1
+	-- green"): a tick drawn as two round-ended strokes (`thick` of the
+	-- mark's size; the font's ✓ until then), `size` of a filled disc in the
+	-- UI's owned green. (Four other shapes and four other colours were on
+	-- TICK and colour buttons, removed 2026-12-16.)
 	ticks = {
-		attribute = "DriveTick",
-		word = "TICK",
-		-- The owner, 2026-12-15: "tick 1 green". The disc in the UI's owned
-		-- green is the mark; the two buttons are off, the other shapes
-		-- and greens stay here.
-		choosing = false,
-		pick = 1,
-		names = { "disc", "ring", "bare", "square", "box" },
-		size = { disc = 0.62, ring = 0.56, bare = 0.95, square = 0.62, box = 0.56 },
+		size = 0.62,
 		thick = 0.2,
-		round = 0.28,
-		line = 2,
-		color = {
-			attribute = "DriveTickColor",
-			pick = 2,
-			names = { "white", "green", "emerald", "lime", "mint" },
-			values = {
-				Color3.fromRGB(255, 244, 232),
-				Color3.fromRGB(76, 208, 139),
-				Color3.fromRGB(34, 178, 102),
-				Color3.fromRGB(150, 226, 84),
-				Color3.fromRGB(140, 236, 196),
-			},
-		},
+		color = Color3.fromRGB(76, 208, 139),
 	},
 
-	-- The dropdown (concept N), reference pixels: `under` the DRIVE
-	-- button's foot; rows `row` high (a finger's 44 with the gap between
-	-- them), `gap` apart, `pad` in from the panel's edge; the names
-	-- `name` high; `edge`: kept this far inside the screen's sides.
-	-- `chip`: the LAYOUT chip under it while the owner chooses.
-	drop = { width = 176, row = 40, gap = 4, pad = 6, under = 8, name = 17, edge = 8, chip = Vector2.new(112, 30) },
-	posters = {
-		tall = 150, wide = { 196, 236 }, gap = 8, apart = 22, head = 36,
-		arabic = 42, name = 22, grow = 1.05,
-		-- The picked drive's line under the posters: its height.
-		info = 60,
-		-- The emblem: its side as a share of the poster's height, how
-		-- see-through on the picked light poster and on a dark one (0
-		-- solid .. 1 clear; at 0.9 on the dark ones it fought the Arabic
-		-- over it, captured 2026-12-14).
-		emblem = 0.74, emblemAlpha = 0.9, emblemDark = 0.95,
-	},
-	gate = {
-		size = Vector2.new(640, 312), pad = 20, about = 40, head = 36, at = { 120, 290, 520 },
-		arabic = 32, name = 16, slot = 28, knob = 38, socket = 48, slotY = 146,
-	},
-	tiles = { tile = 82, gap = 6, apart = 12, head = 38, side = 12, top = 4, arabic = 26, name = 14, radius = 12, about = 46 },
 	-- The tier word's size beside its bars, and the description's.
 	tierSize = 12, aboutSize = 14,
-	-- On a strip that says the picked drive: the room a letter of its
-	-- tier word takes, and TUNE's width.
-	tierAdvance = 13, tuneWide = 150,
-	list = { width = 620, pad = 16, head = 36, row = 58, gap = 6, nameX = 108, arabic = 19, about = 13, tune = 120 },
-	-- (The shortest step at 96 crowded its tier and its Arabic: captured.)
-	steps = { wide = 184, tall = { 112, 134, 156 }, gap = 8, head = 36, info = 60, arabic = 30, name = 20 },
-	detail = { width = 640, pad = 16, head = 36, tab = Vector2.new(196, 52), gap = 6, arabic = 40, about = 15, emblem = 0.7 },
 	-- A page: how far the road behind is blurred and dimmed (Settings
 	-- leaves its own clear to show the sky; the store's is 14 and 0.45),
 	-- the panel's gap from BACK's edge and from the screen's top and foot,
@@ -345,21 +185,6 @@ local DriveChoices = {
 		-- gives way to another (`tabs`, `slider`) they pass this far.
 		openFrom = 0.97, swap = 36,
 	},
-	-- `tabs` (concept K): a tab's height and the gap between two, its
-	-- name's and its Arabic's size; the picture's car this many times its
-	-- usual size and the road's middle this far down it (the line and the
-	-- buttons stand on the foot's dark, `shade` tall).
-	-- (At 0.42 the road's far edge line ran through the foot's words and
-	-- the sand under it read as a footer strip; at 0.62 the sand filled
-	-- the picture's top third: both captured. In the middle, the foot's
-	-- dark deep enough that the edge line under the words is gone.)
-	-- `size`: the panel, at most (the owner, 2026-12-14, of the three
-	-- concept layouts filling the page: "make the animaitons smaller and
-	-- overall make the whole menu smaller. this should be a simple kind
-	-- of menu where a user can easily switch modes seemlessly"; it was
-	-- the whole page, about 619 by 410 on their phone). `about`: its
-	-- line's size (the page's 16 ran to three rows here).
-	tabs = { size = Vector2.new(520, 256), tall = 50, gap = 6, name = 18, arabic = 15, about = 14, zoom = 1.1, mid = 0.5, shade = 104 },
 	-- `thirds` (concept J): how far the pictures lean (degrees: the UI's
 	-- slanted block leans 13, which left a column's words 116 wide) and
 	-- the gap between two; a name's and its Arabic's size, the line's;
@@ -379,25 +204,8 @@ local DriveChoices = {
 		along = 0.66,
 		back = Color3.fromRGB(166, 160, 180), tune = 96, line = 2,
 	},
-	-- `slider` (concept F): the room under the picture for the slider,
-	-- the track's thickness, the knob's width and how far the end stops
-	-- stand in from the track's ends; the name's and its Arabic's size on
-	-- the picture, the width its line wraps in; the picture's car and the
-	-- road's middle as `tabs` has them.
-	-- (`size` as `tabs` has it: the name was 38 and its Arabic 26 on the
-	-- whole page.)
-	slider = { size = Vector2.new(520, 284), zone = 116, track = 10, knob = 34, inset = 44, name = 28, arabic = 20, about = 14, aboutWide = 240, stop = 15, zoom = 1.1, mid = 0.5, held = 1.12,
-		-- The car keeps this far along the picture (its name is on the
-		-- right: at the middle the car drove under the words).
-		along = 0.36,
-	},
-	-- The tag on the drive you tune, and `split`'s two headings.
+	-- The tag on the drive you tune.
 	tunable = "TUNABLE",
-	ready = "READY TO DRIVE",
-	own = "YOUR OWN TUNE",
-	stage = { side = 196, name = 21, arabic = 19 },
-	-- `split`: the left panel's share of the page, a row's picture.
-	split = { left = 0.6, picture = 150, about = 14, name = 20, arabic = 17 },
 	-- A drive's picture (client DriveDemo). Lengths are shares of the
 	-- strip's length or breadth, or reference pixels times the car's
 	-- scale (the strip's breadth over `car.per`, between `least` and
@@ -638,13 +446,6 @@ function DriveChoices.current(kitId: string?, clipId: string?): Choice
 		end
 	end
 	return DriveChoices.choices[1]
-end
-
--- `upright`: `thirds` with its pictures standing straight.
-do
-	local straight = table.clone(DriveChoices.thirds)
-	straight.lean = 0
-	(DriveChoices :: any).upright = straight
 end
 
 return DriveChoices

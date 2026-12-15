@@ -1898,12 +1898,10 @@ local function exitIcon(parent: GuiObject, id: string, size: number): ImageLabel
 	return icon
 end
 
--- DRIVE's icon: the one of DriveChoices.icons the owner is choosing (the
--- drive menu's ICON button steps the attribute).
+-- DRIVE's icon: the owner's pick of DriveChoices.icons.
 local function driveIcon(parent: GuiObject, size: number): ImageLabel
 	local I = DriveChoices.icons
-	local n = player:GetAttribute(I.attribute)
-	local cell = (if type(n) == "number" and I.names[n] then n else I.pick) - 1
+	local cell = I.pick - 1
 	local icon = Kit.image(parent, "Icon", I.sheet)
 	icon.ImageRectSize = Vector2.new(I.cell, I.cell)
 	icon.ImageRectOffset = Vector2.new((cell % I.across) * I.cell, math.floor(cell / I.across) * I.cell)
@@ -2945,7 +2943,7 @@ function TopBar.start(a: Actions)
 		paint()
 		scheduleRefit()
 	end)
-	local watched = { DriveChoices.icons.attribute, SHAPE_ATTRIBUTE, SIZE_ATTRIBUTE, EXIT_ATTRIBUTE, EXIT_RED_ATTRIBUTE, GLASS_ATTRIBUTE, PLAIN_ATTRIBUTE, LIVELY_ATTRIBUTE, table.unpack(TilePaint.attributes()) }
+	local watched = { SHAPE_ATTRIBUTE, SIZE_ATTRIBUTE, EXIT_ATTRIBUTE, EXIT_RED_ATTRIBUTE, GLASS_ATTRIBUTE, PLAIN_ATTRIBUTE, LIVELY_ATTRIBUTE, table.unpack(TilePaint.attributes()) }
 	player:GetAttributeChangedSignal(NUDGE_ATTRIBUTE):Connect(placeColumn)
 	for _, name in watched do
 		player:GetAttributeChangedSignal(name):Connect(fit)

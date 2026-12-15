@@ -35,17 +35,11 @@ return function(t: any)
 	t.eq(DriveChoices.current("loose16Swing", nil).id, "hajwala", "in the kit car it is Hajwala")
 	t.eq(DriveChoices.current("loose16Swing", "kitTap").id, "hajwala", "the kit car wins over a mode left on our own car")
 	t.eq(DriveChoices.current(nil, "cutUp").id, "tanteel", "a mode that is not a choice reads as the plain one")
-	-- One layout since the owner's pick of 2026-12-15 (more while choosing).
-	t.ok(#DriveChoices.looks >= 1, "the menu has a layout")
-	t.ok(DriveChoices.choosing or #DriveChoices.looks == 1, "with the choosers off there is one layout")
+	-- One layout since the owner's pick of 2026-12-15; the others were
+	-- removed 2026-12-16.
+	t.eq(#DriveChoices.looks, 1, "the menu has one layout")
 	t.ok(DriveChoices.icons.names[DriveChoices.icons.pick] ~= nil, "the picked icon is one of the icons")
-	for _, look in DriveChoices.parked do
-		t.ok(table.find(DriveChoices.looks, look) == nil, `the parked layout {look} is off the button`)
-	end
-	for look in DriveChoices.pages do
-		t.ok(table.find(DriveChoices.looks, look) ~= nil or table.find(DriveChoices.parked, look) ~= nil, `the page {look} is one of the menu's layouts, offered or parked`)
-	end
-	for _, look in { "tabs", "thirds", "slider" } do
+	for _, look in DriveChoices.looks do
 		t.ok(DriveChoices.pages[look] == true and (DriveChoices :: any)[look] ~= nil, `{look} is a page and has its sizes`)
 		local size = (DriveChoices :: any)[look].size
 		t.ok(typeof(size) == "Vector2" and size.X <= 560 and size.Y <= 290, `{look} is a small panel, not the whole page`)
