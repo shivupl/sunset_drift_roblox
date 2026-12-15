@@ -92,6 +92,9 @@ type Wheel = {
 	hub: Weld, -- the wheel's weld; its C0 is where the wheel is now
 	smoke: { [string]: ParticleEmitter },
 	owed: { [string]: number }, -- puffs each smoke layer is owed (fractions carry over)
+	kit: ParticleEmitter, -- the kit car's cloud (cfg.smokeStyle "kit")
+	kitOwed: number,
+	front: boolean,
 	shown: number, -- the smoke level puffs are laid at, eased
 	loose: boolean, -- on sand or dirt: dust, not smoke
 	dustColor: Color3?,
@@ -211,6 +214,36 @@ local function emitter(name: string, parent: Attachment, layer: Visual, look: Lo
 end
 
 -- Each wheel's two attachments and their emitters.
+-- The kit car's road smoke, as its own emitter is (cfg.smokeKit): laid by
+-- Emit, never by Rate.
+local function kitEmitter(parent: Attachment, cfg: Effects): ParticleEmitter
+	local K = cfg.smokeKit
+	local e = Instance.new("ParticleEmitter")
+	e.Name = "Kit"
+	e.Enabled = false
+	e.Rate = 0
+	e.Texture = K.texture
+	e.Lifetime = NumberRange.new(K.lifetime[1], K.lifetime[2])
+	e.Speed = NumberRange.new(0)
+	local size, clear = {}, {}
+	for _, k in K.sizeStuds do
+		table.insert(size, NumberSequenceKeypoint.new(k[1], k[2]))
+	end
+	for _, k in K.transparency do
+		table.insert(clear, NumberSequenceKeypoint.new(k[1], k[2]))
+	end
+	e.Size = NumberSequence.new(size)
+	e.Transparency = NumberSequence.new(clear)
+	e.Color = ColorSequence.new(K.color)
+	e.Drag = K.drag
+	e.RotSpeed = NumberRange.new(-K.rotSpeed, K.rotSpeed)
+	e.LightInfluence = K.lightInfluence
+	e.LightEmission = K.lightEmission
+	e.VelocityInheritance = K.inherit
+	e.Parent = parent
+	return e
+end
+
 local function wheels(rig: VehicleRig.Handles, cfg: any, prefix: string): { Wheel }
 	local mps = cfg.units.metersPerStud
 	local fx: Effects = cfg.effects
@@ -242,6 +275,9 @@ local function wheels(rig: VehicleRig.Handles, cfg: any, prefix: string): { Whee
 			hub = rig.hubs[def.name].weld,
 			smoke = emitted,
 			owed = owed,
+			kit = kitEmitter(s, fx),
+			kitOwed = 0,
+			front = def.front,
 			shown = 0,
 			loose = false,
 			dustColor = nil,
@@ -257,7 +293,7 @@ local function longestLife(cfg: Effects): number
 	for _, name in SMOKE_LAYERS do
 		t = math.max(t, (cfg.smokeLayers :: any)[name].lifetime[2])
 	end
-	return t
+	return math.max(t, cfg.smokeKit.lifetime[2])
 end
 
 -- The way a frame points, flattened onto the road (its back if it points
@@ -330,6 +366,21 @@ end
 -- the level to their `power`.
 local function emitSmoke(w: Wheel, level: number, groundMps: number, cfg: Effects, scale: number, dt: number)
 	if Players.LocalPlayer:GetAttribute("FxSmoke") == false then
+		return
+	end
+	-- The kit car's cloud in place of our layers.
+	if cfg.smokeStyle == "kit" then
+		local K = cfg.smokeKit
+		if K.rearOnly and w.front then
+			return
+		end
+		local owed = w.kitOwed + K.rate * level ^ K.power * scale * dt
+		local n = math.floor(owed)
+		if n > 0 then
+			w.kit:Emit(math.min(n, MAX_EMIT))
+			owed -= n
+		end
+		w.kitOwed = owed
 		return
 	end
 	local full, wisp = TireHeat.streamShares(level, cfg.smokeWispTaper)

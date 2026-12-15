@@ -1783,6 +1783,38 @@ local config = {
 		-- the flattened, slowly rising puffs no longer cut the road (Studio,
 		-- four tyres at full, chase view). Dust keeps its own 0.84.
 		smokeZOffsetM = 0.15,
+		-- Which road smoke our own cars lay. The owner, 2026-12-15: "make the
+		-- tiresmoke for my other 2 modes be more like the hajwala mode".
+		--   "kit": the A-Chassis kit car's own smoke, read off it in Play that
+		--     day (`smokeKit`): one big soft white cloud from each rear tyre,
+		--     standing where it was left for seconds.
+		--   "layers": our own four layers above (trail, wisp, billow, haze),
+		--     as it was. Sand and dirt dust is ours either way.
+		smokeStyle = "kit",
+		-- The kit's Smoke_road emitter as its script makes it: Roblox's
+		-- built-in smoke puff, 0.87 studs at birth to 10 at the end, living 1
+		-- to 5 s, each one four fifths clear, no speed of its own (it keeps
+		-- the car's and loses it to `drag`), lit wholly by the scene. The kit
+		-- gives 100 a second from a tyre well into a slide and none short of
+		-- it (measured: none at a 30 degree slide, 100 from about 60); ours
+		-- goes by our smoke level: `rate` at full, times the level to
+		-- `power`. `rearOnly`: the kit car's fronts do not smoke on the road
+		-- (KitTune.frontRoadSmoke).
+		smokeKit = {
+			rate = 100,
+			power = 1,
+			rearOnly = true,
+			texture = "rbxasset://textures/particles/smoke_main.dds",
+			lifetime = { 1, 5 },
+			sizeStuds = { { 0, 0.87 }, { 0.2, 4.93 }, { 0.52, 8 }, { 1, 10 } },
+			transparency = { { 0, 0.8 }, { 0.95, 1 }, { 1, 1 } },
+			color = Color3.fromRGB(255, 255, 255),
+			drag = 3,
+			rotSpeed = 10,
+			lightInfluence = 1,
+			lightEmission = 0,
+			inherit = 1,
+		},
 		-- Off the road: a tyre on sand or dirt doesn't smoke (it never grips
 		-- hard enough to cook its tread), it throws the ground up as dust, at
 		-- once, the colour of what it is on (a little paler: fine dust in the

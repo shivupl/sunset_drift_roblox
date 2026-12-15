@@ -3531,3 +3531,34 @@ the arrow bite tune to apply as well", "narrow to catch 2".
 
 Checked by the type check only; not opened in Play.
 
+### Our own cars lay the kit car's smoke (2026-12-15)
+
+The owner: "make the tiresmoke for my other 2 modes be more like the hajwala
+mode". `CarConfig.effects.smokeStyle = "kit"` (client `TireSmoke`);
+`"layers"` gives our four layers back. Sand and dirt dust is unchanged.
+
+The kit's road smoke, read off its `Smoke_road` emitter in Play, against
+ours:
+
+| | Kit car (now ours too, `smokeKit`) | Our layers |
+|---|---|---|
+| Texture | Roblox's built-in soft puff | the wispy volcano texture |
+| Size | 0.87 studs at birth to 10 (0.24 to 2.8 m) | trail 0.5 to 2 m, billow to 3.7, haze to 5.2 |
+| Life | 1 to 5 s | trail 0.9 to 1.4 s (haze longer) |
+| Each puff | four fifths clear | trail about half clear |
+| Movement | none of its own; keeps the car's speed and loses it (drag 3) | barely thrown, rises slowly |
+| Light | the scene's, wholly | a quarter the scene's, brightened 1.5 |
+| Amount | 100 a second from a tyre deep in a slide (none at a 30 degree slide, full from about 60) | by distance travelled |
+| Tyres | rear only on the road | all four |
+
+Ours gives `smokeKit.rate` (100 a second) times our own smoke level, so it
+starts in shallower slides than the kit's does; `power` above 1 holds it
+back to deeper ones. `rearOnly = false` smokes the fronts too. Other
+players' cars are drawn the same way.
+
+Checked: the emitter is on all four wheels with the kit's numbers, both
+drives slid with the harness (TANTEEL to 53 degrees, TAKHMEES round to 180)
+with 0 errors. Not looked at: no captures, so how it reads beside the kit
+car's is unseen; frame time on a phone not measured (up to 100 puffs a
+second a rear tyre living up to 5 s, as the kit car already lays).
+
