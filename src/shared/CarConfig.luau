@@ -1795,7 +1795,26 @@ local config = {
 		--     2026-12-15, of "kit" after it was made bigger and given a
 		--     drift: "still not great and doesnt look natural try to combine
 		--     old with new".
-		smokeStyle = "blend",
+		--   "one": one cloud a tyre, nothing laid over anything. The owner,
+		--     2026-12-15, of "blend": "no dont overlap them just improve it
+		--     using parts from each. the effect from the a chasis one". So
+		--     the kit's effect (what the cloud does: `smokeKit`'s growth to
+		--     14 studs, its 1 to 5 s life, hanging where it was left, the
+		--     amount by how hard the tyre slides) in our look (`smokeOne`).
+		smokeStyle = "one",
+		-- "one"'s parts from ours: the wispy texture, the colours and the
+		-- light (smokeTexture, smokeColor, smokeLight*, smokeBrightness), on
+		-- all four tyres (the fronts at `smokeKit.frontShare`). `cloudClear`:
+		-- how clear a puff is at birth (the kit's own: 0.8). `riseStuds`: a
+		-- slow climb (studs/s2), as our smoke has; no drift any way. On sand
+		-- the kit's sand cloud alone, as the kit lays it (by speed, from all
+		-- four tyres), in the colour of the ground under the tyre as our
+		-- dust is; `sandClear` at birth (the kit: 0.3; our dust is thinner).
+		smokeOne = {
+			cloudClear = 0.8,
+			riseStuds = 1,
+			sandClear = 0.45,
+		},
 		-- The kit's cloud as "blend" lays it. Its size, life and hanging in
 		-- place are `smokeKit`'s; from ours it takes the wispy texture, the
 		-- colours and the light (smokeTexture, smokeColor, smokeLight*,

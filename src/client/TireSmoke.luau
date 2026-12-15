@@ -252,8 +252,8 @@ local function kitEmitter(parent: Attachment, cfg: Effects, sand: boolean): Part
 	e.LightEmission = K.lightEmission
 	e.VelocityInheritance = K.inherit
 	-- "blend": the kit's cloud behind our own layers, drawn our way.
-	if cfg.smokeStyle == "blend" then
-		local B = cfg.smokeBlend
+	if cfg.smokeStyle == "blend" or cfg.smokeStyle == "one" then
+		local B: { cloudClear: number, riseStuds: number, sandClear: number } = if cfg.smokeStyle == "one" then cfg.smokeOne else cfg.smokeBlend
 		local first = if sand then B.sandClear else B.cloudClear
 		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, first), NumberSequenceKeypoint.new(0.95, 1), NumberSequenceKeypoint.new(1, 1) })
 		if not sand then
@@ -372,7 +372,7 @@ end
 local function setDust(w: Wheel, level: number, cfg: Effects, scale: number, t: number)
 	local d = cfg.dust
 	-- The kit car's sand cloud in place of our dust.
-	if cfg.smokeStyle == "kit" then
+	if cfg.smokeStyle == "kit" or cfg.smokeStyle == "one" then
 		w.dust.Rate = 0
 		w.kitSand.Rate = if Players.LocalPlayer:GetAttribute("FxSmoke") == false then 0 else cfg.smokeKit.sand.rate * level * scale
 		return
@@ -408,7 +408,7 @@ local function emitSmoke(w: Wheel, level: number, groundMps: number, cfg: Effect
 	end
 	-- The kit car's cloud: in place of our layers ("kit"), or behind them
 	-- at a share of its rate ("blend").
-	if cfg.smokeStyle == "kit" or cfg.smokeStyle == "blend" then
+	if cfg.smokeStyle ~= "layers" then
 		local K = cfg.smokeKit
 		local share = if w.front then K.frontShare else 1
 		if cfg.smokeStyle == "blend" then
@@ -421,7 +421,7 @@ local function emitSmoke(w: Wheel, level: number, groundMps: number, cfg: Effect
 			owed -= n
 		end
 		w.kitOwed = owed
-		if cfg.smokeStyle == "kit" then
+		if cfg.smokeStyle ~= "blend" then
 			return
 		end
 	end
@@ -461,6 +461,9 @@ local function probe(w: Wheel, origin: Vector3, params: RaycastParams, cfg: Effe
 	if not was or math.abs(was.R - c.R) + math.abs(was.G - c.G) + math.abs(was.B - c.B) > 0.06 then
 		w.dustColor = c
 		w.dust.Color = ColorSequence.new(c, c:Lerp(Color3.new(1, 1, 1), 0.15))
+		if cfg.smokeStyle == "one" then
+			w.kitSand.Color = w.dust.Color
+		end
 	end
 end
 
@@ -602,7 +605,7 @@ function TireSmoke.update(state: VehicleState, dt: number)
 		local smoke = if w.loose then 0 else TireHeat.axleShare(TireHeat.intensity(p, o.heat[i], slide, ws.grounded, shares[i]), gain)
 		local dustTarget = if w.loose then TireHeat.dust(cfg.dust.amount, slides[i], state.speedMps, ws.grounded) else 0
 		-- (The kit car's sand cloud comes with speed alone.)
-		if w.loose and ws.grounded and cfg.smokeStyle == "kit" then
+		if w.loose and ws.grounded and (cfg.smokeStyle == "kit" or cfg.smokeStyle == "one") then
 			local S = cfg.smokeKit.sand
 			dustTarget = math.max(dustTarget, math.clamp((math.abs(state.speedMps) * 3.6 - S.fromKmh) / (S.fullKmh - S.fromKmh), 0, 1))
 		end

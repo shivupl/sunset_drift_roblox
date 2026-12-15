@@ -3621,3 +3621,32 @@ cloud gives 8 a second a tyre and our dust 7; sliding to 52 degrees, 35 and
 as unnatural is my reading, not something the owner said. Not looked at: no
 captures; frame time on a phone not measured.
 
+#### One cloud a tyre: `smokeStyle = "one"` (2026-12-15, after "blend")
+
+The owner, of "blend": "no dont overlap them just improve it using parts
+from each. the effect from the a chasis one". `"one"` (now the setting;
+`"blend"`, `"kit"` and `"layers"` are still there) lays a single cloud from
+each tyre and none of our four layers:
+
+| Part | Taken from | Value |
+|---|---|---|
+| Growth | the kit (`smokeKit`, `sizeScale` 1.4) | 1.22 to 14 studs |
+| Life | the kit | 1 to 5 s |
+| Movement | the kit | none of its own; keeps the car's speed and loses it (drag 3) |
+| Amount | the kit's 100 a second at full, by our smoke level | fronts at `frontShare` 0.35 |
+| Texture, colours | ours | the wispy texture, `smokeColor` to `smokeColorEnd` |
+| Light | ours | a quarter the scene's, brightened 1.5 |
+| Climb | ours | `smokeOne.riseStuds` 1 stud/s2 |
+| Clear at birth | the kit's | `smokeOne.cloudClear` 0.8 |
+
+On sand: the kit's sand cloud alone (our dust off), by speed from all four
+tyres as the kit lays it, in the colour of the ground under the tyre as our
+dust was, `smokeOne.sandClear` 0.45 at birth (the kit: 0.3).
+
+Measured with the harness at 90 km/h: on sand driving straight 100 a second
+a tyre, our old dust 0; on asphalt driving straight 0. In the asphalt slide
+(to 52 degrees) the car crossed the Ground strip at the road's middle, so
+its 44 a second while the seat was still over asphalt is not a clean
+asphalt number. 0 errors. That the layers lay nothing is from the code, not
+counted. Not looked at: no captures; frame time on a phone not measured.
+
