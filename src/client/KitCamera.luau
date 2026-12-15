@@ -59,6 +59,7 @@ export type Config = {
 	fov: number,
 	followRate: number,
 	minKmh: number,
+	reverseSeconds: number,
 	-- Pinch (two fingers off the buttons) or the mouse wheel moves the
 	-- camera in and out along its own line, between these shares of
 	-- backStuds and upStuds. It still looks where the car is going. The
@@ -117,6 +118,7 @@ function KitCamera.run(car: Instance, hum: Humanoid, cfg: Config)
 		return
 	end
 	local dir = flat(seat.CFrame.LookVector) or Vector3.new(0, 0, -1)
+	local backFor = 0
 	local pitch = math.rad(cfg.pitchDeg)
 	cam.CameraType = Enum.CameraType.Scriptable
 	cam.FieldOfView = cfg.fov
@@ -215,7 +217,15 @@ function KitCamera.run(car: Instance, hum: Humanoid, cfg: Config)
 		local travel = flat(velocity)
 		local target = heading
 		-- Slow, or backing up: behind the car as it points.
-		if travel and velocity.Magnitude * KMH_PER_STUD_S >= cfg.minKmh and travel:Dot(heading) > -0.5 then
+		-- (Backwards only for a moment is a spin going round, not backing
+		-- up: the view stays on the travel through it. cfg.reverseSeconds.)
+		local fast = travel ~= nil and velocity.Magnitude * KMH_PER_STUD_S >= cfg.minKmh
+		if travel and fast and travel:Dot(heading) <= -0.5 then
+			backFor += dt
+		else
+			backFor = 0
+		end
+		if travel and fast and backFor < cfg.reverseSeconds then
 			target = travel
 		end
 		-- (The rate: the owner's chooser, KitTune.cameraFollow.)

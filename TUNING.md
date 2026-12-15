@@ -3506,3 +3506,13 @@ Lower rate = lazier. Not looked at: no captures, not on a phone. The chase
 view has no pull-back or widening with speed to take out (checked in client
 `KitCamera`: the distance and the field of view are fixed).
 
+The owner the same day: "ok quick is better - only thing is when i do a 360
+the camera turns a slight bit then resets". `cameraFollow.pick = 1`, the CAM
+button off (`choosing = false`; lazy kept). The 360: the view left the
+travel for the car's nose whenever the nose was more than 120 degrees off it
+(the rule for backing up), then came back. Now that takes
+`camera.reverseSeconds` of going backwards without a break. Measured with
+1.2 s (112 km/h, left 0.6 s then right held): the nose backwards for 0.40
+and 0.87 s, the view within 6 degrees of the travel throughout. Set to 2
+after, for slower spins; 2 was not run. No before number was taken.
+

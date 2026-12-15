@@ -1151,7 +1151,17 @@ KitTune.camera = {
 	lookHomeHoldSeconds = 1,
 	lookMinPitchDeg = -25,
 	lookMaxPitchDeg = 45,
-} :: { backStuds: number, upStuds: number, pitchDeg: number, fov: number, followRate: number, minKmh: number, zoomMin: number, zoomMax: number, wheelLockDeg: number, lookStays: boolean, lookHomeKmh: number, lookHomeSeconds: number, lookHomeHoldSeconds: number, lookMinPitchDeg: number, lookMaxPitchDeg: number }?
+	-- Going backwards counts as backing up (the view behind the car as it
+	-- points) only once it has lasted this long. The owner, 2026-12-15, of
+	-- a 360: "the camera turns a slight bit then resets": while the nose
+	-- was more than 120 degrees off the travel the view left the travel
+	-- for the spinning nose, then came back. A 360 is through that in
+	-- under a second (measured after: nose backwards for 0.40 and 0.87 s,
+	-- the view within 6 degrees of the travel all through). 1.2 was run;
+	-- 2 leaves room for a slower spin and was not run. Backing up on
+	-- purpose, the view comes round behind the car this long after.
+	reverseSeconds = 2,
+} :: { reverseSeconds: number, backStuds: number, upStuds: number, pitchDeg: number, fov: number, followRate: number, minKmh: number, zoomMin: number, zoomMax: number, wheelLockDeg: number, lookStays: boolean, lookHomeKmh: number, lookHomeSeconds: number, lookHomeHoldSeconds: number, lookMinPitchDeg: number, lookMaxPitchDeg: number }?
 
 -- How fast the kit camera turns to the direction of travel, for the owner
 -- to choose from (the drive menu's CAM button; the LocalPlayer's attribute
@@ -1167,7 +1177,9 @@ KitTune.camera = {
 KitTune.cameraFollow = {
 	attribute = "KitCam",
 	word = "CAM",
-	choosing = true,
+	-- The owner, 2026-12-15: "ok quick is better". The button is off; lazy
+	-- stays here.
+	choosing = false,
 	pick = 1,
 	names = { "quick", "lazy" },
 	rates = { 3, 0.6 },
