@@ -3656,3 +3656,26 @@ sand alike, so 70 a second from a rear tyre at full (it was 100), 24.5 from
 a front, 70 from each tyre on sand at speed. Type checked only; not run in
 Play.
 
+### Hajwala's defaults 0.28 / 68 / +1.5, and no key stops its engine (2026-12-15)
+
+The owner: "make default values for hajwala rear:0.28, front : 68 , bite
+1.5" and "for hajwala make sure pressing e doesnt turn the engine off".
+
+| 1.6 Swing (`KitTune.modes.loose16Swing`) | Before | Now |
+|---|---|---|
+| Rear grip (`tires.RMaxFriction`) | 0.36 | 0.28 |
+| Front weight (`tune.WeightDist`) | 72 | 68 |
+| Arrow bite (`counterSteer.againstExtraDeg`) | +2.5 | +1.5 |
+
+The TUNE sliders start from these and RESET returns to them. How it drives
+on them is not measured: the owner's numbers, their call.
+
+The engine: E was pressed for real in Play, standing and at speed with the
+gas held, and the engine stayed on each time (it is the natl key; it is
+also the kit's shift up, which does nothing in its automatic). The kit key
+that does stop the engine is F, beside it: the kit's Ignition script
+switches the engine off on F (B on a gamepad) and wants a hold to start it
+again. `KitTune.ignitionKey = false` has server `KitCar` switch that script
+off on our kit cars (stock ones keep it). After it, with F then E pressed:
+engine on, 0 errors.
+

@@ -1009,15 +1009,17 @@ do
 	-- weight, +3 arrow bite" (70 before).
 	-- The owner, 2026-12-15: "can u make arrow bite default at +2.5" (+3
 	-- before).
-	swing.blurb = "the one kit car: rear 0.36, front 72%, arrow +2.5"
+	-- The owner, 2026-12-15, later: "make default values for hajwala
+	-- rear:0.28, front : 68 , bite 1.5" (0.36, 72 and +2.5 before).
+	swing.blurb = "the one kit car: rear 0.28, front 68%, arrow +1.5"
 	local swingTires = table.clone(loose.tires :: any)
-	swingTires.RMaxFriction = 0.36
+	swingTires.RMaxFriction = 0.28
 	swing.tires = swingTires
 	local swingTune = table.clone(loose.tune :: any)
-	swingTune.WeightDist = 72
+	swingTune.WeightDist = 68
 	swing.tune = swingTune
 	local swingSteer = table.clone(loose.counterSteer :: any)
-	swingSteer.againstExtraDeg = 2.5
+	swingSteer.againstExtraDeg = 1.5
 	swing.counterSteer = swingSteer
 	KitTune.modes.loose16Swing = swing
 	local both = table.clone(arrow)
@@ -1229,6 +1231,14 @@ KitTune.gearbox = {
 -- 2026-12-13: "completely remove the chasis layout and use only mine".
 -- false gives KitTouch's buttons back. It needs `gearbox` (our HUD) on.
 KitTune.ownControls = true
+-- The kit's own ignition key (its Ignition script: F on a keyboard, B on a
+-- gamepad, switches the engine off, and only a hold of it starts it again).
+-- false switches that script off, so no key stops the engine. The owner,
+-- 2026-12-15: "for hajwala make sure pressing e doesnt turn the engine off"
+-- (E itself was measured not to: it is the natl key and the kit's shift up,
+-- which does nothing in its automatic; F beside it is the one that does).
+-- Stock kit cars keep theirs.
+KitTune.ignitionKey = false
 KitTune.pad = {
 	-- An analog steer past this share presses the kit's arrow key.
 	steerFrom = 0.3,

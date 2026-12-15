@@ -42,7 +42,7 @@ return function(t: any)
 		end
 		t.ok(m.loose16Rear.tires.RMaxFriction >= KitTune.sliders.items[1].min and m.loose16Rear.tires.RMaxFriction <= KitTune.sliders.items[1].max and m.loose16Front.tune.WeightDist >= KitTune.sliders.items[2].min and m.loose16Front.tune.WeightDist <= KitTune.sliders.items[2].max, "the cars' own numbers are inside their sliders")
 		local one = m.loose16Swing
-		t.ok(one.tires.RMaxFriction == 0.36 and one.tune.WeightDist == 72 and one.counterSteer.againstExtraDeg == 2.5 and one.swingShare == m.loose16Quick.swingShare and one.drawnWheels == true, "1.6 Swing starts at the owner's three numbers")
+		t.ok(one.tires.RMaxFriction == 0.28 and one.tune.WeightDist == 68 and one.counterSteer.againstExtraDeg == 1.5 and one.swingShare == m.loose16Quick.swingShare and one.drawnWheels == true, "1.6 Swing starts at the owner's three numbers")
 		local loose, small, big = KitTune.modes.loose16, KitTune.modes.loose16Small, KitTune.modes.loose16Big
 		t.ok(small.trueSizeLook == true and small.kitScale == nil and small.tune == loose.tune and small.tires == loose.tires and small.counterSteer == loose.counterSteer, "the small body is 1.6 Loose with only its look changed")
 		t.ok(big.kitScale == 1.2 and big.trueSizeLook ~= true and big.tune == loose.tune and big.tires == loose.tires, "the big kit is 1.6 Loose grown by our cars' scale")

@@ -593,6 +593,13 @@ local function build(player: Player, modeId: string, pose: CFrame, ours: Model?)
 	if tireTune then
 		lay(tireTune, KitTune.tiresCommon)
 	end
+	if not stock and KitTune.ignitionKey == false then
+		for _, d in tune:GetDescendants() do
+			if d.Name == "Ignition" and d:IsA("LocalScript") then
+				d.Enabled = false
+			end
+		end
+	end
 	if not stock then
 		for _, name in mode.dropPlugins do
 			local plugin = plugins and plugins:FindFirstChild(name)
