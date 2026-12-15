@@ -3829,8 +3829,38 @@ for again: 2.8 s.
 
 Both cars still exist for each player (the car of ours is the body the kit
 car copies, and what the garage shows). Not done yet: the wait at a first
-spawn (the kit car could be built while the menu is up), the kit's hidden
-parts, other players' sounds.
+spawn (the kit car could be built while the menu is up), and auto-flip,
+lights, exhaust flames and speed effects on the kit car (not checked).
+
+#### The kit's replaced plugins left off the car (2026-12-15)
+
+The owner, of the kit car's weight: "havent we removed a lot of the
+scripts". We had not: its panels were hidden and its sounds sent to a
+silent group, and all of it still ran. 1.6 Swing now drops four of the
+kit's plugins as it is built (`dropPlugins` on the mode in `KitTune`):
+Sounds (ours play in their place; other players now hear none of the
+kit's), Gauges, GForces and Power Graphs (our HUD is drawn). Aerodynamics,
+Tires and the Controls Module stay: they are the drive.
+
+| Counted in Play, Kamri, one driver | Before | Now |
+|---|---|---|
+| Kit car, pieces (without the body copy) | 919 | 715 |
+| Kit car, sounds | 36 | 27 |
+| Kit car, scripts running | 11 | 6 |
+| Kit's dashboard on the driver's screen, pieces | 1,331 | 497 |
+| Kit's dashboard, scripts running | 8 | 4 |
+| Errors logged over a spawn and six runs | | 0 |
+
+The drive, by the kit's harness on the road (gas held 4 s, the left arrow
+held 0.9 s, gas kept on):
+
+| | Before (2 runs) | Now (5 runs) |
+|---|---|---|
+| Speed at 4 s, studs/s | 69, 69 | 69 to 72 |
+| Deepest angle, deg | 48 | 36 to 51 |
+
+The angle moves 15 degrees from run to run with the same build, so this
+does not show a change; it cannot show there is none smaller than that.
 
 #### EXIT in the kit car (2026-12-15)
 

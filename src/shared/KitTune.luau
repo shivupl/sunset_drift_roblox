@@ -1012,6 +1012,14 @@ do
 	-- The owner, 2026-12-15, later: "make default values for hajwala
 	-- rear:0.28, front : 68 , bite 1.5" (0.36, 72 and +2.5 before).
 	swing.blurb = "the one kit car: rear 0.28, front 68%, arrow +1.5"
+	-- The kit's plugins we have replaced are left off the car, not hidden
+	-- (hajwala-main, 2026-12-15; the owner, of the kit car's weight:
+	-- "havent we removed a lot of the scripts"; we had hidden its panels
+	-- and silenced its sounds, and all of it still ran): its engine sounds
+	-- (ours play; without them other players hear none of the kit's), its
+	-- dials, its g-force dial and its power graph (our HUD is drawn). Its
+	-- aerodynamics, tyres and controls stay: they are the drive.
+	swing.dropPlugins = { "Sounds", "Gauges", "GForces", "Power Graphs" }
 	local swingTires = table.clone(loose.tires :: any)
 	swingTires.RMaxFriction = 0.28
 	swing.tires = swingTires
