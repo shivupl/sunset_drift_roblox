@@ -583,7 +583,7 @@ function Relief.border(cfg: Config, ctx: Context, path: Path): Border
 	return border
 end
 
-function Relief.build(cfg: Config, ctx: Context, path: Path, parent: Instance): (number, number, number)
+function Relief.build(cfg: Config, ctx: Context, path: Path, parent: Instance, deferred: boolean?): (number, number, number)
 	local r = cfg.relief
 	local b = r.berm
 	local terrain = Workspace.Terrain
@@ -703,7 +703,7 @@ function Relief.build(cfg: Config, ctx: Context, path: Path, parent: Instance): 
 	-- script that never yields ("exhausted allowed execution time"); an
 	-- unfocused Studio, or a busy server, stretches it past the limit. Give
 	-- the scheduler a frame every yieldSeconds of work.
-	local YIELD_SECONDS = 1.5
+	local YIELD_SECONDS = if deferred then cfg.build.deferredYieldSeconds else 1.5
 	local lastYield = os.clock()
 	-- Nearest the spawn first. The build runs with players already in the
 	-- server (a solo tester's join is what starts it), so the sand they are
@@ -719,7 +719,11 @@ function Relief.build(cfg: Config, ctx: Context, path: Path, parent: Instance): 
 			end
 			x += chunk
 		end
-		local spawn = path[1].position
+		-- The bay, where players stand (the start line until 2026-12-16,
+		-- which has been 1.3 km from the spawn since the pad moved).
+		local road = workspace:FindFirstChild("Road")
+		local bay = road and road:GetAttribute("BayCFrame")
+		local spawn = if typeof(bay) == "CFrame" then bay.Position else path[1].position
 		local function d2(o: Vector3): number
 			local dx, dz = o.X + chunk / 2 - spawn.X, o.Z + chunk / 2 - spawn.Z
 			return dx * dx + dz * dz

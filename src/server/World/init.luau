@@ -76,6 +76,11 @@ function World.build(): Result
 	world.Parent = workspace
 
 	Materials.setup(cfg)
+	-- Every prop mesh starts loading now, side by side, so the lamps and the
+	-- scatter find them ready.
+	if cfg.scatter.useMeshes then
+		AssetRegistry.startPreload()
+	end
 	local road, path, ctx = RoadNetwork.build(cfg, world)
 	local detail = workspace:FindFirstChild("RoadDetail")
 	type Tally = { label: string, parts: number, tris: number }
@@ -131,76 +136,104 @@ function World.build(): Result
 		end
 	end
 
-	-- The near desert and the berm, one terrain surface. After the lighting,
-	-- which decides which side the sun is on, and before anything is
-	-- scattered on it.
-	if cfg.relief.enabled then
-		local t0 = os.clock()
-		local chunks, tufts, walls = Relief.build(cfg, ctx, path, world)
-		if cfg.debug.report then
-			print(string.format("[World] relief: %d terrain chunks, %d nabkha tufts, %d wall pieces, %.1f s", chunks, tufts, walls, os.clock() - t0))
-		end
-	end
-
-	-- The fence stands on the relief, so after it.
-	if cfg.fence.enabled then
-		local folder = Fence.build(cfg, ctx, path, world)
-		tally("fence", folder)
-	end
-
-	if cfg.scatter.enabled then
-		-- Meshes load over the network once each, up front, so the scatter
-		-- loop never yields part way through a clump.
-		if cfg.scatter.useMeshes then
-			local loaded = AssetRegistry.preload()
-			print(`[World] {loaded} mesh pieces loaded`)
-		end
-		local folder = Scatter.build(cfg, ctx, path, world)
-		tally("scatter", folder)
-	end
-
-	-- Sparse palms and scenes out in the dune field, on the relief.
-	if cfg.duneLife.enabled and cfg.relief.enabled then
-		local folder, placed = DuneLife.build(cfg, ctx, path, world)
-		tally("dune life", folder)
-		if cfg.debug.report then
-			local parts = {}
-			for key, n in placed do
-				table.insert(parts, `{n} {key}`)
+	-- Everything from here on is scenery the spawn does not need: the
+	-- desert terrain (most of the build: 13 s of the 18), the fence, the
+	-- roadside scatter, the dune field's life and the city 3.6 km away.
+	-- With cfg.build.deferScenery it is built after this function returns,
+	-- so WorldReady (and the player's way in) no longer waits for it; the
+	-- terrain is written nearest the bay first and yields every frame, so
+	-- the server keeps ticking while it fills in. (2026-12-16: the join was
+	-- "too heavy".)
+	local deferred = cfg.build.deferScenery
+	local function scenery()
+		local started = os.clock()
+		-- The near desert and the berm, one terrain surface. After the lighting,
+		-- which decides which side the sun is on, and before anything is
+		-- scattered on it.
+		if cfg.relief.enabled then
+			local t0 = os.clock()
+			local chunks, tufts, walls = Relief.build(cfg, ctx, path, world, deferred)
+			if cfg.debug.report then
+				print(string.format("[World] relief: %d terrain chunks, %d nabkha tufts, %d wall pieces, %.1f s", chunks, tufts, walls, os.clock() - t0))
 			end
-			table.sort(parts)
-			print(`[World] dune life: {table.concat(parts, ", ")}`)
+		end
+
+		-- The fence stands on the relief, so after it.
+		if cfg.fence.enabled then
+			local folder = Fence.build(cfg, ctx, path, world)
+			tally("fence", folder)
+		end
+
+		if cfg.scatter.enabled then
+			-- Meshes load over the network once each, up front, so the scatter
+			-- loop never yields part way through a clump.
+			if cfg.scatter.useMeshes then
+				local loaded = AssetRegistry.preload()
+				print(`[World] {loaded} mesh pieces loaded`)
+			end
+			local folder = Scatter.build(cfg, ctx, path, world)
+			tally("scatter", folder)
+		end
+
+		-- Sparse palms and scenes out in the dune field, on the relief.
+		if cfg.duneLife.enabled and cfg.relief.enabled then
+			local folder, placed = DuneLife.build(cfg, ctx, path, world)
+			tally("dune life", folder)
+			if cfg.debug.report then
+				local parts = {}
+				for key, n in placed do
+					table.insert(parts, `{n} {key}`)
+				end
+				table.sort(parts)
+				print(`[World] dune life: {table.concat(parts, ", ")}`)
+			end
+		end
+
+		-- The city section, off the highway. Its own config; it reads the road
+		-- only through ctx (units, surface height).
+		for _, row in City.build(ctx, world) do
+			table.insert(counts, row)
+		end
+
+		-- One material for every grain of sand and every metre of asphalt.
+		local sand, asphalt = 0, 0
+		for _, root in ({ road, world, detail } :: { Instance? }) do
+			if root then
+				local a, b = Materials.apply(root)
+				sand += a
+				asphalt += b
+			end
+		end
+		if cfg.debug.report then
+			print(`[World] variants: sand on {sand} parts, asphalt on {asphalt}`)
+		end
+
+		local totalParts = Build.countParts(road) + Build.countParts(world) + (if detail then Build.countParts(detail) else 0)
+		local totalTris = Build.estimateTriangles(road) + Build.estimateTriangles(world) + (if detail then Build.estimateTriangles(detail) else 0)
+
+		if cfg.debug.report then
+			print(`[World] preset "{cfg.preset}", {math.floor(RoadNetwork.lengthM(path))} m of road`)
+			for _, row in counts do
+				print(string.format("[World]   %-10s %5d parts  ~%6d tris", row.label, row.parts, row.tris))
+			end
+			print(string.format("[World]   %-10s %5d parts  ~%6d tris (whole world, not one viewpoint)", "TOTAL", totalParts, totalTris))
+		end
+		ReplicatedStorage:SetAttribute("WorldComplete", true)
+		if cfg.debug.report then
+			print(string.format("[World] scenery %s in %.1f s", if deferred then "built behind the join" else "built", os.clock() - started))
 		end
 	end
-
-	-- The city section, off the highway. Its own config; it reads the road
-	-- only through ctx (units, surface height).
-	for _, row in City.build(ctx, world) do
-		table.insert(counts, row)
-	end
-
-	-- One material for every grain of sand and every metre of asphalt.
-	local sand, asphalt = 0, 0
-	for _, root in { road, world, detail } do
-		if root then
-			local a, b = Materials.apply(root)
-			sand += a
-			asphalt += b
+	ReplicatedStorage:SetAttribute("WorldComplete", false)
+	if deferred then
+		-- The road's asphalt variant now, not when the scenery is done.
+		for _, root in ({ road, world, detail } :: { Instance? }) do
+			if root then
+				Materials.apply(root)
+			end
 		end
-	end
-	if cfg.debug.report then
-		print(`[World] variants: sand on {sand} parts, asphalt on {asphalt}`)
-	end
-
-	local totalParts = Build.countParts(road) + Build.countParts(world) + (if detail then Build.countParts(detail) else 0)
-	local totalTris = Build.estimateTriangles(road) + Build.estimateTriangles(world) + (if detail then Build.estimateTriangles(detail) else 0)
-
-	if cfg.debug.report then
-		print(`[World] preset "{cfg.preset}", {math.floor(RoadNetwork.lengthM(path))} m of road`)
-		for _, row in counts do
-			print(string.format("[World]   %-10s %5d parts  ~%6d tris", row.label, row.parts, row.tris))
-		end
-		print(string.format("[World]   %-10s %5d parts  ~%6d tris (whole world, not one viewpoint)", "TOTAL", totalParts, totalTris))
+		task.spawn(scenery)
+	else
+		scenery()
 	end
 
 	-- Publish the lamp settings the client light manager needs, so it does
@@ -227,7 +260,7 @@ function World.build(): Result
 	settings:SetAttribute("LightAngleDeg", cfg.lamps.lightAngleDeg)
 	settings.Parent = ReplicatedStorage
 
-	return { road = road, path = path, parts = totalParts, triangles = totalTris }
+	return { road = road, path = path, parts = Build.countParts(road) + Build.countParts(world), triangles = Build.estimateTriangles(road) + Build.estimateTriangles(world) }
 end
 
 return World

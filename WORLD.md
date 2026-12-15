@@ -1057,6 +1057,29 @@ attribute `WorldReady` after it; the client boots at once, shows
 nearest the spawn first. Shadow stats read 0 in Edit, so shadow cost can only
 be measured in Play.
 
+**The join, 2026-12-16.** The player no longer waits for the scenery.
+`World.build` builds the road, lamps, skyline, signs, station and garage
+and returns; the terrain, fence, scatter, dune life and city are built
+after it in a background thread (`build.deferScenery`), the terrain
+nearest the bay first (it was nearest the start line, 1.3 km from the
+spawn) and yielding every 15 ms of work. The prop meshes all start loading
+at the top of the build, side by side, with three tries each: one at a
+time they took 22 s, and a single failed fetch had turned every lamp into
+its stand-in. Measured in Play: WorldReady at 2.7 s after boot (was about
+18 s), the scenery complete at 20.8 s, one server frame over 0.25 s while
+it built (0.99 s). `ReplicatedStorage.WorldComplete` turns true when the
+scenery is done.
+
+**Draw calls at the spawn, 2026-12-16** (driver's seat, in the kit car):
+about 557, of which the engine's own passes (sky, atmosphere, shadows)
+are some 270 wherever the camera is, the car about 80 to 100, the skyline
+about 180 before this pass, the scatter 34, the station 9, the lamps 5.
+The skyline's aura was split into 288 gradient frames and cost about 136
+of them; at six fade strips it is 128 frames and about 58. The facades no
+longer texture the backs of the skyline's buildings (474 Textures no one
+could see). The city itself is 266 to 290 in total, lighter than the
+spawn.
+
 Triangle counts for the meshes are the honest gap. Roblox does not expose
 them to Lua, and `EditableMesh` refuses assets the place owner did not upload,
 so the date palms, scrub and rocks cannot be counted from here. Read them from

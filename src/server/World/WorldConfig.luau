@@ -1462,6 +1462,17 @@ local config = {
 		dunesPersistent = true,
 	},
 
+	build = {
+		-- Build the scenery (terrain, fence, scatter, dune life, the city)
+		-- after WorldReady instead of before it. The join waited about 18 s
+		-- for a world whose spawn needs only the road, lamps, skyline,
+		-- station and garage; with this on it waits for those (2026-12-16).
+		deferScenery = true,
+		-- While deferred, the terrain writer yields after this much work so
+		-- a running server keeps its frame (1.5 s before anyone is in).
+		deferredYieldSeconds = 0.015,
+	},
+
 	debug = {
 		-- Prints the part and estimated triangle count per system at build.
 		report = true,

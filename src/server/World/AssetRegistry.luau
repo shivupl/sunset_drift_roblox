@@ -447,10 +447,20 @@ AssetRegistry.rejected = {
 -- affordable.
 local templates: { [number]: MeshPart? } = {}
 local failed: { [number]: boolean } = {}
+local loading: { [number]: boolean } = {}
+
+-- Tries a mesh three times: a load at server boot fails now and then for
+-- no reason of the asset's (the lamp post did on 2026-12-16 and every lamp
+-- came up as the stand-in).
+local LOAD_TRIES = 3
 
 local function template(meshId: number): MeshPart?
 	if meshId <= 0 then
 		return nil
+	end
+	-- Another thread is fetching it: wait for that rather than fetch twice.
+	while loading[meshId] do
+		task.wait()
 	end
 	if templates[meshId] then
 		return templates[meshId]
@@ -458,14 +468,25 @@ local function template(meshId: number): MeshPart?
 	if failed[meshId] then
 		return nil
 	end
-	local ok, result = pcall(function()
-		return AssetService:CreateMeshPartAsync(Content.fromAssetId(meshId), {
-			CollisionFidelity = Enum.CollisionFidelity.Box,
-			RenderFidelity = Enum.RenderFidelity.Automatic,
-		})
-	end)
+	loading[meshId] = true
+	local ok, result
+	for try = 1, LOAD_TRIES do
+		ok, result = pcall(function()
+			return AssetService:CreateMeshPartAsync(Content.fromAssetId(meshId), {
+				CollisionFidelity = Enum.CollisionFidelity.Box,
+				RenderFidelity = Enum.RenderFidelity.Automatic,
+			})
+		end)
+		if ok and result then
+			break
+		end
+		if try < LOAD_TRIES then
+			task.wait(0.5 * try)
+		end
+	end
+	loading[meshId] = nil
 	if not ok or not result then
-		warn(`[World] mesh {meshId} failed to load: {tostring(result)}; using the primitive stand-in`)
+		warn(`[World] mesh {meshId} failed to load after {LOAD_TRIES} tries: {tostring(result)}; using the primitive stand-in`)
 		failed[meshId] = true
 		return nil
 	end
@@ -473,9 +494,26 @@ local function template(meshId: number): MeshPart?
 	return result
 end
 
--- Preloads every mesh in the registry. Called once before planting so the
--- yields happen up front rather than in the middle of a scatter loop.
+-- Starts fetching every mesh in the registry at once and returns at once.
+-- One at a time they took 22 s (2026-12-16); side by side they finish
+-- while the road is still being laid. Anything that needs a mesh before
+-- then waits in template() for its own fetch.
+function AssetRegistry.startPreload()
+	for _, prop in AssetRegistry.props do
+		for _, piece in prop.pieces do
+			local id = piece.meshId
+			if id > 0 and not templates[id] and not failed[id] and not loading[id] then
+				task.spawn(template, id)
+			end
+		end
+	end
+end
+
+-- Preloads every mesh in the registry (waiting on any fetch already under
+-- way). Called once before planting so the yields happen up front rather
+-- than in the middle of a scatter loop.
 function AssetRegistry.preload(): number
+	AssetRegistry.startPreload()
 	local n = 0
 	for _, prop in AssetRegistry.props do
 		for _, piece in prop.pieces do

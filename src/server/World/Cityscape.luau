@@ -33,7 +33,10 @@ local WorldLighting = require(script.Parent.Lighting)
 local litWindows = true
 local dayDim = 0
 
-local SIDE_FACES = { Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right }
+-- The faces that get the facade texture. Back went 2026-12-16: every
+-- building faces the road and stands outside the fence, so no player ever
+-- sees its back, and those 474 Textures were drawn for nobody.
+local SIDE_FACES = { Enum.NormalId.Front, Enum.NormalId.Left, Enum.NormalId.Right }
 
 type Config = WorldConfig.Config
 type Context = RoadNetwork.Context
@@ -254,7 +257,12 @@ end
 -- given at four heights, top to foot. The panels abut exactly and the
 -- gradient is the same on each, so there is no seam. Toward either end of
 -- the band a panel is cut into strips that fade out sideways, over endFadeM.
-local FADE_STRIPS = 16
+-- Six strips, not the sixteen it had until 2026-12-16: every strip is a
+-- Frame with its own UIGradient, and each one drawn is a draw call. At 16
+-- the aura's 288 frames cost about 136 of the 356 draw calls in the
+-- driver's view at the spawn; at 6 the end fades step every 90 m, which at
+-- 2 km and behind the haze reads the same.
+local FADE_STRIPS = 6
 
 type AuraLayer = {
 	name: string,

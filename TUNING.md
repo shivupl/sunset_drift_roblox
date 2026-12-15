@@ -1714,6 +1714,14 @@ Sparse palms and scenes out in the dune field (`DuneLife.luau`). Counts are for 
 | maxLiveLights | **Hard cap on Light instances in the whole client.** The pool is this size, so the cap cannot be violated. Raising it past about 16 is where Roblox starts to hurt. |
 | lightUpdateInterval | How often the client re-picks which lamps are lit. Lower = tighter following, more CPU. Never per frame. |
 
+## build
+How the world build is ordered against the join (WorldConfig `build`, `World/init.luau`).
+
+| Field | What it does |
+|---|---|
+| deferScenery | Builds the scenery (desert terrain, fence, scatter, dune life, the city) after WorldReady, so the join waits only for the road, lamps, skyline, signs, station and garage. Measured 2026-12-16: in at 2.7 s (was about 18 s), the scenery done 20.8 s after boot. Off builds everything first, as before. |
+| deferredYieldSeconds | While deferred, the terrain writer yields after this much work so the running server keeps its frame. Larger finishes sooner and hitches more. |
+
 ## cityscape.aura
 Haze and glow round the backdrop skyline (`Cityscape.luau`). Every layer is a line of invisible panels facing the road with an unlit SurfaceGui gradient.
 
@@ -1721,7 +1729,7 @@ Haze and glow round the backdrop skyline (`Cityscape.luau`). Every layer is a li
 |---|---|
 | enabled | The whole aura. |
 | panelM / pixelsPerStud | Panel length along the band, and the gradient's resolution (it is smooth at any value). |
-| endFadeM | How far the layers fade out past each end of the band. |
+| endFadeM | How far the layers fade out past each end of the band. Each panel inside it is cut into `FADE_STRIPS` (6, in `Cityscape.luau`) frames that step the fade; every frame is a draw call, and at 16 strips the aura was about 136 of the 356 draw calls at the spawn (2026-12-16). |
 | curtains[].lateralM / heightM / color | Where each haze curtain stands from the centreline, how tall, and its colour. |
 | curtains[].fade / glow.fade | Transparency at four heights: top, 2/3 up, 1/3 up, foot. Lower numbers are denser. |
 | glow.lateralM / heightM | The glow dome behind the band. 570 m is the tallest a layer can be (a part axis caps at 2,048 studs). |
