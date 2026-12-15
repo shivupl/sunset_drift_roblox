@@ -1790,7 +1790,30 @@ local config = {
 		--     standing where it was left for seconds.
 		--   "layers": our own four layers above (trail, wisp, billow, haze),
 		--     as it was. Sand and dirt dust is ours either way.
-		smokeStyle = "kit",
+		--   "blend": both. Our four layers as they were, and behind them the
+		--     kit's big cloud drawn our way (`smokeBlend`). The owner,
+		--     2026-12-15, of "kit" after it was made bigger and given a
+		--     drift: "still not great and doesnt look natural try to combine
+		--     old with new".
+		smokeStyle = "blend",
+		-- The kit's cloud as "blend" lays it. Its size, life and hanging in
+		-- place are `smokeKit`'s; from ours it takes the wispy texture, the
+		-- colours and the light (smokeTexture, smokeColor, smokeLight*,
+		-- smokeBrightness: the kit's round grey puff lit wholly by the sunset
+		-- is what read as unnatural, my reading). `cloudShare`: its share of
+		-- `smokeKit.rate`, since our trail is already there. `cloudClear`:
+		-- how clear a puff is at birth. `riseStuds`: it climbs at this
+		-- studs/s2 in place of drifting any way. On sand our own dust stays
+		-- and the kit's sand cloud is added at `sandShare` of its rate,
+		-- `sandClear` at birth, by our dust level alone (a sliding or
+		-- spinning tyre; not by speed alone as "kit" does).
+		smokeBlend = {
+			cloudShare = 0.3,
+			cloudClear = 0.88,
+			riseStuds = 1.5,
+			sandShare = 0.35,
+			sandClear = 0.6,
+		},
 		-- The kit's Smoke_road emitter as its script makes it: Roblox's
 		-- built-in smoke puff, 0.87 studs at birth to 10 at the end, living 1
 		-- to 5 s, each one four fifths clear (0.8), no speed of its own (it

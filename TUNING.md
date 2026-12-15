@@ -3597,3 +3597,27 @@ The strip at the road's middle (x = 0) is Ground, and clouds as sand does.
 and the sand cloud is the heaviest of these (four tyres, 100 a second each,
 thick puffs living up to 5 s).
 
+#### Old and new together: `smokeStyle = "blend"` (2026-12-15, later still)
+
+The owner, of "kit" made bigger: "still not great and doesnt look natural
+try to combine old with new". `"blend"` (now the setting; `"kit"` and
+`"layers"` are still there):
+
+- our four layers exactly as they were (trail, wisp, billow, haze), all four
+  tyres, by our own rules;
+- behind them the kit's big cloud (`smokeKit`: 1.22 to 14 studs, living 1 to
+  5 s, hanging where it was left) at `smokeBlend.cloudShare` 0.3 of its rate
+  (30 a second from a rear tyre at full, 10.5 from a front), drawn our way:
+  our wispy texture, colours and light (a quarter the scene's, brightened
+  1.5) in place of the kit's round puff lit wholly by the sunset; 0.88 clear
+  at birth; no drift any way, a slow climb (`riseStuds` 1.5);
+- on sand our own dust as it was, and the kit's sand cloud at `sandShare`
+  0.35 of its rate, 0.6 clear at birth (the kit: 0.3), by our dust level
+  only.
+
+Measured with the harness at 90 km/h: on sand driving straight the sand
+cloud gives 8 a second a tyre and our dust 7; sliding to 52 degrees, 35 and
+33. On asphalt driving straight, 0 and 0. 0 errors. Why the kit's look read
+as unnatural is my reading, not something the owner said. Not looked at: no
+captures; frame time on a phone not measured.
+

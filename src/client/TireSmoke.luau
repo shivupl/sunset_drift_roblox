@@ -251,6 +251,23 @@ local function kitEmitter(parent: Attachment, cfg: Effects, sand: boolean): Part
 	e.LightInfluence = K.lightInfluence
 	e.LightEmission = K.lightEmission
 	e.VelocityInheritance = K.inherit
+	-- "blend": the kit's cloud behind our own layers, drawn our way.
+	if cfg.smokeStyle == "blend" then
+		local B = cfg.smokeBlend
+		local first = if sand then B.sandClear else B.cloudClear
+		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, first), NumberSequenceKeypoint.new(0.95, 1), NumberSequenceKeypoint.new(1, 1) })
+		if not sand then
+			e.Texture = cfg.smokeTexture
+			emitters[e] = cfg.smokeTexture
+			e.Color = ColorSequence.new(cfg.smokeColor, cfg.smokeColorEnd)
+			e.Brightness = cfg.smokeBrightness
+			e.Speed = NumberRange.new(0)
+			e.SpreadAngle = Vector2.zero
+			e.Acceleration = Vector3.new(0, B.riseStuds, 0)
+		end
+		e.LightInfluence = cfg.smokeLightInfluence
+		e.LightEmission = cfg.smokeLightEmission
+	end
 	e.Parent = parent
 	return e
 end
@@ -360,7 +377,8 @@ local function setDust(w: Wheel, level: number, cfg: Effects, scale: number, t: 
 		w.kitSand.Rate = if Players.LocalPlayer:GetAttribute("FxSmoke") == false then 0 else cfg.smokeKit.sand.rate * level * scale
 		return
 	end
-	w.kitSand.Rate = 0
+	-- ("blend": our dust, and the kit's sand cloud at a share behind it.)
+	w.kitSand.Rate = if cfg.smokeStyle == "blend" and Players.LocalPlayer:GetAttribute("FxSmoke") ~= false then cfg.smokeKit.sand.rate * cfg.smokeBlend.sandShare * level * scale else 0
 	local pulse = 1 + d.pulse * math.noise(t * d.pulseHz, w.seed)
 	w.dust.Rate = d.layer.rate * level ^ d.layer.power * scale * math.max(0, pulse)
 end
@@ -388,10 +406,14 @@ local function emitSmoke(w: Wheel, level: number, groundMps: number, cfg: Effect
 	if Players.LocalPlayer:GetAttribute("FxSmoke") == false then
 		return
 	end
-	-- The kit car's cloud in place of our layers.
-	if cfg.smokeStyle == "kit" then
+	-- The kit car's cloud: in place of our layers ("kit"), or behind them
+	-- at a share of its rate ("blend").
+	if cfg.smokeStyle == "kit" or cfg.smokeStyle == "blend" then
 		local K = cfg.smokeKit
 		local share = if w.front then K.frontShare else 1
+		if cfg.smokeStyle == "blend" then
+			share *= cfg.smokeBlend.cloudShare
+		end
 		local owed = w.kitOwed + K.rate * share * level ^ K.power * scale * dt
 		local n = math.floor(owed)
 		if n > 0 then
@@ -399,7 +421,9 @@ local function emitSmoke(w: Wheel, level: number, groundMps: number, cfg: Effect
 			owed -= n
 		end
 		w.kitOwed = owed
-		return
+		if cfg.smokeStyle == "kit" then
+			return
+		end
 	end
 	local full, wisp = TireHeat.streamShares(level, cfg.smokeWispTaper)
 	for _, name in SMOKE_LAYERS do
