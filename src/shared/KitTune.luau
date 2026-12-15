@@ -199,6 +199,15 @@ KitTune.pick = {
 -- picked again.
 -- `live`: felt at once as it is moved (the client alone uses it); the
 -- others build the car again, so they wait for APPLY.
+export type Catch = {
+	closeGain: number?,
+	rateDegS: number?,
+	paceS: number?,
+	paceFloorDegS: number?,
+	paceStrength: number?,
+	paceFrom: number?,
+	frontGrip: number?,
+}
 export type Slider = { key: string, label: string, min: number, max: number, step: number, format: string, live: boolean? }
 KitTune.sliders = {
 	items = {
@@ -1240,6 +1249,49 @@ KitTune.natl = {
 	kmhPerStudS = 0.9144,
 }
 
+-- The end of a swing, for the owner to choose from (the drive menu's CATCH
+-- button; the LocalPlayer's attribute `KitCatch`, 1 to #names; `choosing`
+-- false hides the button and `pick` is the one). The owner, 2026-12-15: "at
+-- the end of the swing when it reaches kind of the end and pulls back, it
+-- feel like its a hard stop and quickly pulls back, not so fluid"; arrow
+-- bite at 0 did not change it; then "implement solutions and let me cycle
+-- through them", "do the 3 sepperately".
+-- Measured on 1.6 Swing (a 0.47 s arrow at 207 km/h, gas held): the swing
+-- turns round at one strength all the way through, 150 deg/s2, with no
+-- hang at its end (the slide opens at 43 deg/s, is at its 15 degrees 0.3 s
+-- later and closing at 52 deg/s 0.4 s after that), and at straight the
+-- closing stops dead (52 to 1 deg/s in 0.15 s).
+--   as is  nothing changed.
+--   ease   steering only (client KitCounterSteer): while the slide is
+--          closing the wheels counter-steer `closeGain` of what they do
+--          now and move at `rateDegS`, so the front lets the slide come
+--          back slower. Lower gain = slower back, and deeper swings.
+--   cap    the car's turning itself (KitCounterSteer, as 1.6 Control's
+--          pace): a slide may not close faster than its angle over
+--          `paceS` seconds plus `paceFloorDegS` (three times the floor
+--          under an arrow), so it slows as it nears straight. (A limit on
+--          how hard the swing turns round was tried with it, 70 deg/s2:
+--          a left-right weave then opened no slide at all; taken out.)
+--   front  the front tyres' grip `frontGrip` in place of the car's 1.0
+--          (the server builds the car again where it stands): less of a
+--          front to pull the nose back. It loosens the nose everywhere.
+KitTune.catch = {
+	attribute = "KitCatch",
+	word = "CATCH",
+	choosing = true,
+	pick = 1,
+	names = { "as is", "ease", "cap", "front" },
+	variants = {
+		{},
+		{ closeGain = 0.45, rateDegS = 50 },
+		{ paceS = 0.6, paceFloorDegS = 12, paceStrength = 40, paceFrom = 3 },
+		{ frontGrip = 0.75 },
+	} :: { Catch },
+	-- What the server lets a client ask for the front tyres.
+	gripMin = 0.5,
+	gripMax = 1.0,
+}
+
 -- The kit's own panels hidden while our HUD is up, on a desktop too.
 KitTune.hudHides = { "Gauges", "Gauge", "AC6T_Stock_Gauges", "NFSHeat_Gauge" }
 
@@ -1258,5 +1310,13 @@ KitTune.hudHides = { "Gauges", "Gauge", "AC6T_Stock_Gauges", "NFSHeat_Gauge" }
 -- only show the one we decided on". The other 24 are parked again; the
 -- row is KIT, MY CAR and TUNE.
 KitTune.order = { "loose16Swing" }
+
+-- The catch a player's attribute names (Studio or not: it is the owner's
+-- chooser), or the pick.
+function KitTune.catchAt(value: any): (Catch, number)
+	local C = KitTune.catch
+	local n = if C.choosing and type(value) == "number" and C.variants[value] ~= nil then value else C.pick
+	return C.variants[n], n
+end
 
 return KitTune

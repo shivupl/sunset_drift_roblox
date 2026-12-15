@@ -21,6 +21,7 @@ local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local DriveChoices = require(Shared:WaitForChild("DriveChoices"))
+local KitTune = require(Shared:WaitForChild("KitTune"))
 local Theme = require(Shared:WaitForChild("UI"):WaitForChild("Theme"))
 local UI = script.Parent:WaitForChild("UI")
 local Make = require(UI:WaitForChild("Make"))
@@ -1024,6 +1025,17 @@ local function page(root: Frame, bare: boolean?, small: Vector2?, aside: number?
 	col.root.LayoutOrder = 7
 	col.root.Parent = title
 	col.root.Visible = K.choosing
+	-- And how a swing ends on the kit car (KitTune.catch), the owner's
+	-- chooser of 2026-12-15.
+	local C = KitTune.catch
+	local _, catchN = KitTune.catchAt(Players.LocalPlayer:GetAttribute(C.attribute))
+	local cat = Button.new(root, { text = `{C.word} {catchN}/{#C.names} {string.upper(C.names[catchN])}`, kind = "quiet", round = true, width = math.floor(rowWide * 1.5), height = D.press, style = Theme.type.label, onActivated = function()
+		Players.LocalPlayer:SetAttribute(C.attribute, catchN % #C.names + 1)
+	end })
+	cat.root.Name = "CatchPick"
+	cat.root.LayoutOrder = 8
+	cat.root.Parent = title
+	cat.root.Visible = C.choosing
 	-- (At the column's head, not its foot: there they stood beside the
 	-- page's own button, a finger's slip from it.)
 	-- (Beside the page's title since 2026-12-15, the owner: "move the
@@ -2522,7 +2534,7 @@ function DriveMenu.start()
 		end)
 	end
 	-- (Another animation is another picture: the page is built again.)
-	for _, name in { D.anims.attribute, D.motions.attribute, D.ticks.attribute, D.ticks.color.attribute } do
+	for _, name in { D.anims.attribute, D.motions.attribute, D.ticks.attribute, D.ticks.color.attribute, KitTune.catch.attribute } do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			if isOpen then
 				live = nil

@@ -603,6 +603,12 @@ local function sliderStart(id: string): KitSliders.Values
 	}
 end
 
+-- The drive menu's CATCH, its `front`: the front tyres' grip the server is
+-- asked for with the panel's numbers (KitTune.catch); nil on the others.
+local function catchGrip(): number?
+	return KitTune.catchAt(Players.LocalPlayer:GetAttribute(KitTune.catch.attribute)).frontGrip
+end
+
 -- rear and front: the server builds the car again with them, where it
 -- stands. Sent once the last ask is old enough, with the newest numbers.
 local function sendSliders()
@@ -615,7 +621,7 @@ local function sendSliders()
 		local r, id, mine = remote, current, slid
 		if r and id and mine then
 			lastAsk = os.clock()
-			r:FireServer(id, { rear = mine.rear, front = mine.front })
+			r:FireServer(id, { rear = mine.rear, front = mine.front, grip = catchGrip() })
 			DriftStyle.say(string.format("KIT CAR: REAR GRIP %.2f, FRONT WEIGHT %d%%", mine.rear, mine.front))
 		end
 	end)
@@ -655,6 +661,19 @@ function KitCar.tuneDefaults(id: string): KitSliders.Values?
 	return if KitTune.modes[id] then sliderStart(id) else nil
 end
 
+-- CATCH stepped while in a kit car: the car is built again when the front
+-- tyres' grip changes with it (to `front`, or off it).
+local lastGrip: number? = nil
+Players.LocalPlayer:GetAttributeChangedSignal(KitTune.catch.attribute):Connect(function()
+	local grip = catchGrip()
+	if grip ~= lastGrip then
+		lastGrip = grip
+		if current and KitCar.tuning() then
+			sendSliders()
+		end
+	end
+end)
+
 local function toggleSliders()
 	local t = if KitSliders.isOpen() then nil else KitCar.tuning()
 	if not t then
@@ -678,7 +697,9 @@ function KitCar.pick(id: string?, quiet: boolean?)
 	lastAsk = os.clock()
 	current = want
 	dropSliders()
-	r:FireServer(want or "")
+	-- (A car picked while CATCH is on `front` is asked for with its grip.)
+	local grip = if want then catchGrip() else nil
+	r:FireServer(want or "", if grip then { grip = grip } else nil)
 	if quiet then
 		return
 	end

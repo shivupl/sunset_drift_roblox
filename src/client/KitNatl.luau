@@ -264,7 +264,7 @@ function KitNatl.run(car: Instance, hum: Humanoid)
 
 		local roll = TwoWheel.step(
 			state,
-			scaled,
+			scaled :: TwoWheel.Config,
 			{
 				massKg = mass,
 				gravity = gravity,

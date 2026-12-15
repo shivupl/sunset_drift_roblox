@@ -84,7 +84,7 @@ settings.lines,SPEED LINES,Settings: speed lines on or off. UNREVIEWED,,SPEED LI
 settings.arms,DRIVER ARMS,Settings: the driver's arms in first person on or off. UNREVIEWED,,DRIVER ARMS,يدين السائق
 settings.hud,HIDE HUD,Settings: hides the driving HUD. UNREVIEWED,,HIDE HUD,إخفاء الواجهة
 settings.drive,DRIVE,Settings: the button that takes the drive looked at. UNREVIEWED,,DRIVE,انطلق
-settings.display,DISPLAY,Settings: the driving options that change what is shown (speedometer, wheel, camera, effects). UNREVIEWED,,DISPLAY,العرض
+settings.display,DISPLAY,"Settings: the driving options that change what is shown (speedometer, wheel, camera, effects). UNREVIEWED",,DISPLAY,العرض
 settings.tune,TUNE,Settings: the page of the kit car's tuning numbers. UNREVIEWED,,TUNE,الضبط
 settings.apply,APPLY,Settings: builds the car again with the tuning numbers set. UNREVIEWED,,APPLY,تطبيق
 settings.reset,RESET,Settings: puts the tuning numbers back to the car's own. UNREVIEWED,,RESET,إعادة

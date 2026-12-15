@@ -3369,3 +3369,43 @@ which is there while the drive is HAJWALA (UI_SYSTEM.md "Settings overhauled",
 (client `KitCar.tuning()`), by the same rules: rear grip and front weight on
 APPLY, arrow bite at once, RESET back to the car's own. The three drives can
 be taken there too.
+
+### The end of a swing: CATCH, four to choose from (2026-12-15)
+
+The owner: "at the end of the swing when it reaches kind of the end and
+pulls back, it feel like its a hard stop and quickly pulls back, not so
+fluid"; arrow bite at 0 did not change it; then "implement solutions and let
+me cycle through them", "do the 3 sepperately". The drive menu's title row
+has a CATCH button (`KitTune.catch`, LocalPlayer attribute `KitCatch`); it
+works on the kit car (HAJWALA) only. `choosing = false` hides it and `pick`
+is the one kept.
+
+Measured on 1.6 Swing with the harness: gas held, at 150 km/h right 0.7 s,
+left 0.7 s, right 0.7 s, then hands off; read from the last arrow's release.
+Two runs each. The weave does not repeat well (in some runs the slide had
+already closed by the release, marked "none"), and the car leaves the road
+sideways by 120 to 220 studs, so read these as a direction, not a spec.
+
+| CATCH | What it changes | Slide at release | Fastest closing | Past straight the other way |
+|---|---|---|---|---|
+| 1 as is | nothing | 45, 53 deg | 108, 109 deg/s | 14, 15 deg |
+| 2 ease | hands off and closing: the wheels counter-steer 0.45 of now, at 50 deg/s | 29 deg, none | 59 deg/s | 2 deg |
+| 3 cap | closing no faster than angle / 0.6 s + 12 deg/s (36 under an arrow), nothing within 3 deg of straight | 40 deg, none | 65 deg/s | 1 deg |
+| 4 front | front tyres 0.75 in place of 1.0 (the car is built again) | none, 84 deg | 184 deg/s | 51 deg |
+
+What the as-is car does: a 45 to 53 degree slide closes at up to 109 deg/s,
+goes 14 to 15 degrees past straight, and comes back. On `cap` the closing
+runs 62, 58, 45, 34 deg/s and then stops at straight.
+
+Knobs (`KitTune.catch.variants`): `closeGain` lower = slower back and deeper
+swings; `rateDegS` lower = lazier wheels; `paceS` higher = slower back;
+`paceFloorDegS` higher = brisker last few degrees; `paceStrength` higher =
+the limit held more firmly (14 let a 18 degree slide close at 77 deg/s
+against a limit of 42; 40 holds it); `frontGrip`.
+
+Tried and taken out: a limit on how hard the swing turns round (70 deg/s2)
+with `cap`; the weave then opened no slide at all.
+
+Not checked: not hand-driven, not on a phone, no captures; `front` in its
+second run swung to 84 degrees and back, so it may be worse, not better.
+

@@ -17,6 +17,7 @@ local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
+local KitTune = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("KitTune"))
 local KitNatl = require(script.Parent.KitNatl)
 
 local KitCounterSteer = {}
@@ -193,14 +194,20 @@ function KitCounterSteer.run(car: Instance, hum: Humanoid, interfaceOf: (Instanc
 			if dt > 0 and math.abs(change) < 45 then
 				slideRate += (change / dt - slideRate) * math.min(1, dt * 20)
 			end
-			local paceS = cfg.paceS
+			-- The owner's chooser for the end of a swing (KitTune.catch).
+			local catch = KitTune.catchAt(player:GetAttribute(KitTune.catch.attribute))
+			local paceS = catch.paceS or cfg.paceS
+			local paceFloor = catch.paceFloorDegS or cfg.paceFloorDegS
+			local paceStrength = catch.paceStrength or cfg.paceStrength
 			if paceS and dt > 0 then
 				local size = math.abs(slide)
 				local opening = slideRate * slide > 0
 				local limit: number? = nil
-				if not opening then
-					limit = size / paceS + (if driverSteering then cfg.paceFloorHeldDegS or 0 else cfg.paceFloorDegS or 0)
-				elseif cfg.holdDeg and size < 150 then
+				-- (Within `paceFrom` degrees of straight the slide's speed is
+				-- mostly noise: nothing is taken there.)
+				if not opening and size > (catch.paceFrom or 0) then
+					limit = size / paceS + (if driverSteering then cfg.paceFloorHeldDegS or (paceFloor or 0) * 3 else paceFloor or 0)
+				elseif opening and cfg.holdDeg and size < 150 then
 					-- Eased, not a wall: the nearer the limit, the slower
 					-- the slide may still open.
 					limit = math.max(0, cfg.holdDeg - size) / (cfg.holdEaseS or 0.25)
@@ -208,7 +215,7 @@ function KitCounterSteer.run(car: Instance, hum: Humanoid, interfaceOf: (Instanc
 				local over = if limit then math.abs(slideRate) - limit else 0
 				if over > 0 then
 					-- The slide's angle grows as the nose turns left.
-					local take = math.min(over, over * (cfg.paceStrength or 0) * dt) * math.sign(slideRate)
+					local take = math.min(over, over * (paceStrength or 0) * dt) * math.sign(slideRate)
 					local spin = seat.AssemblyAngularVelocity
 					seat.AssemblyAngularVelocity = Vector3.new(spin.X, spin.Y - math.rad(take), spin.Z)
 					slideRate -= take
@@ -242,6 +249,12 @@ function KitCounterSteer.run(car: Instance, hum: Humanoid, interfaceOf: (Instanc
 				target = math.max(0, againstDeg - lock) * math.clamp(arrow, -1, 1)
 			elseif not driverSteering then
 				target = math.clamp(sideways * lock * cfg.gain, -lock, lock)
+				-- `ease`: while the slide is closing the wheels give less
+				-- of it and move slower, so the front lets it back gently.
+				if catch.closeGain and slideRate * slide < 0 then
+					target *= catch.closeGain
+					rate = catch.rateDegS or rate
+				end
 				local hold = cfg.holdDeg
 				if hold then
 					local size = math.abs(slide)

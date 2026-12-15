@@ -371,7 +371,7 @@ end
 -- KitTune for the next kit car built. "" is none.
 -- The TUNE panel's numbers (KitTune.sliders), kept per player while they
 -- stay in one kit car: laid over the lab's, which are laid over the mode's.
-local sliders: { [Player]: { rear: number?, front: number? }? } = {}
+local sliders: { [Player]: { rear: number?, front: number?, grip: number? }? } = {}
 
 local function slid(player: Player, tune: { [string]: any }, tires: { [string]: any }): { [string]: any }
 	local mine = sliders[player]
@@ -382,16 +382,23 @@ local function slid(player: Player, tune: { [string]: any }, tires: { [string]: 
 		if mine.front then
 			tune.WeightDist = mine.front
 		end
+		-- The drive menu's CATCH, its `front` (KitTune.catch).
+		if mine.grip then
+			tires.FMaxFriction = mine.grip
+		end
 	end
 	return tune
 end
 
 -- What the client sent for the panel, kept to the panel's own ranges.
-local function sliderValues(given: any): { rear: number?, front: number? }?
+local function sliderValues(given: any): { rear: number?, front: number?, grip: number? }?
 	if type(given) ~= "table" then
 		return nil
 	end
-	local out: { rear: number?, front: number? } = {}
+	local out: { rear: number?, front: number?, grip: number? } = {}
+	if type(given.grip) == "number" and given.grip == given.grip then
+		out.grip = math.clamp(given.grip, KitTune.catch.gripMin, KitTune.catch.gripMax)
+	end
 	for _, item in KitTune.sliders.items do
 		local v = given[item.key]
 		if type(v) == "number" and v == v then
