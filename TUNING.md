@@ -4092,6 +4092,22 @@ Now:
 
 Still by design (`awayG`, above): up on two wheels, the arrow toward the lifted side turns the wheels about 0.1 degrees at 140 km/h, so it can feel as if that arrow does nothing.
 
+### Switching cars no longer shows the plain car first (2026-12-15)
+
+The owner: "when i switch cars for some reason it seems to spawn the non hajwala variant first and then the other one... how does that work". A pick from the car menu built the new car of ours on the road (the plain car, on our own drive) and only then built the kit car from it, which takes the kit about 2.5 to 3 s; the kit car the player was in was taken away first, so they stood on foot beside the plain car until the kit car replaced it.
+
+Now the car of ours is built held under the road, never seen (it is only the body the kit car wears: server `CarSpawner.bodyOnly` / `CarSpawner.hide`, set by server `KitCar`), and the player drives on in the kit car they have until the new one is ready, then the two change places in one step where the old one is, at its speed: the swap a drive taken from the DRIVE menu already made (`KitTune.swap`). If the kit car cannot be built, the car of ours comes up and is driven, as before. Players who picked TANTEEL or TAKHMEES are untouched.
+
+Measured in Studio (re-picking the same car from the kit car, sampled every 0.05 s from the player's view):
+
+| | Before | Now |
+|---|---|---|
+| Plain car seen on the road | 2.6 s | never |
+| On foot, out of any car | 2.9 s | 0.1 s |
+| In the new kit car after the pick | 3.5 s | 3.5 s |
+
+The first spawn of a session takes the same path: after it the plain car was found held under the road and the player seated in the kit car; the wait itself (about 3 s on foot) was not timed again. No new errors on the client or the server.
+
 ### The kit car's body stood too high over its wheels (2026-12-15)
 
 The owner's picture: the Hajwala car from the side, both wheels hanging

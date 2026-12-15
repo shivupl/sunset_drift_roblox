@@ -80,7 +80,7 @@ local function s(m: number): number
 end
 
 -- Forward declared: getting out can swap the car, which respawns it.
-local spawnFor: (Player, CFrame?) -> ()
+local spawnFor: (Player, CFrame?, ((Model) -> ())?) -> ()
 local despawn: (Player) -> ()
 
 local function carIdFor(player: Player): string
@@ -242,7 +242,7 @@ local function repark(entry: Entry)
 	end
 end
 
-spawnFor = function(player: Player, at: CFrame?)
+spawnFor = function(player: Player, at: CFrame?, beforeShown: ((Model) -> ())?)
 	if cars[player] then
 		return
 	end
@@ -275,6 +275,9 @@ spawnFor = function(player: Player, at: CFrame?)
 	end
 	local slotX = s(config.spawn.slotStartM) + slot * s(config.spawn.slotSpacingM)
 	model:PivotTo(if at then at * CFrame.new(0, restLift(carConfig), 0) else bayPose(slotX, carConfig))
+	if beforeShown then
+		beforeShown(model)
+	end
 	model.Parent = carsFolder()
 
 	local entry: Entry = {
@@ -304,8 +307,9 @@ spawnFor = function(player: Player, at: CFrame?)
 		end
 	end)
 
-	-- With no sim the car stays anchored where it spawned.
-	chassis.Anchored = entry.sim == nil
+	-- With no sim the car stays anchored where it spawned; one held out of
+	-- sight (`beforeShown`) stays held too.
+	chassis.Anchored = entry.sim == nil or beforeShown ~= nil
 
 	prompt.Triggered:Connect(function(who: Player)
 		if entry.driver ~= nil then
@@ -481,8 +485,15 @@ CarSpawner.canDrive = nil :: ((player: Player, carId: string) -> boolean)?
 --     that is not in `cars` (the kit car): the ground under it.
 --   seatFirst: seats the player in what they drive in place of the car of
 --     ours just built; true when it did.
+--   bodyOnly: true when the car about to be built is only the body of the
+--     car the player drives; `hide` is then given the new car before it is
+--     parented, to hold it out of sight (the owner, 2026-12-15: "when i
+--     switch cars ... it seems to spawn the non hajwala variant first and
+--     then the other one").
 CarSpawner.spawnAt = nil :: ((player: Player) -> CFrame?)?
 CarSpawner.seatFirst = nil :: ((player: Player, ours: Model) -> boolean)?
+CarSpawner.bodyOnly = nil :: ((player: Player) -> boolean)?
+CarSpawner.hide = nil :: ((player: Player, ours: Model) -> ())?
 
 function CarSpawner.requestSpawn(player: Player, carId: any)
 	if type(carId) ~= "string" or #carId > 64 or not ConfigLoader.catalog().cars[carId] then
@@ -511,8 +522,15 @@ function CarSpawner.requestSpawn(player: Player, carId: any)
 	-- watcher finds no car to swap and leaves this to us.
 	despawn(player)
 	player:SetAttribute(VehicleRig.CAR_ID_ATTRIBUTE, carId)
+	local only = CarSpawner.bodyOnly
+	local hide = CarSpawner.hide
+	local hideIt = if hide and only and only(player)
+		then function(model: Model)
+			hide(player, model)
+		end
+		else nil
 	local ok, err = pcall(function()
-		spawnFor(player, at)
+		spawnFor(player, at, hideIt)
 	end)
 	if not ok then
 		warn(`[Hajwala] spawning "{carId}" for {player.Name} failed: {err}`)

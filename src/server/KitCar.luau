@@ -198,6 +198,12 @@ local function place(player: Player, ahead: number): (CFrame?, Model?)
 		from = kitSeat.CFrame
 	elseif ours and ours.PrimaryPart then
 		from = ours.PrimaryPart.CFrame
+		-- A car of ours built held under the road (CarSpawner.hide): where
+		-- it was to stand, over it.
+		local held = stashed[player]
+		if held and held.model == ours then
+			from += Vector3.new(0, studs(KitTune.swap.underM), 0)
+		end
 	elseif root and root:IsA("BasePart") then
 		from = root.CFrame
 	else
@@ -990,9 +996,10 @@ local function switch(player: Player, modeId: string)
 	end
 	-- The car driven goes (a kit car for good, ours under the road), and
 	-- this one stands in its place.
+	local held = stashed[player]
 	if driven then
 		remove(player)
-	elseif ours and ours.PrimaryPart then
+	elseif ours and ours.PrimaryPart and not (held and held.model == ours) then
 		local shape = shapeOf(ours)
 		local inFrame = if shape then shape.frame:ToObjectSpace(ours:GetPivot()) else nil
 		ours.PrimaryPart.Anchored = true
@@ -1187,10 +1194,15 @@ function KitCar.start()
 	end
 	available = here
 	-- A spawn from the kit car: the new car of ours goes where the kit car
-	-- stands, and the kit car goes (its body was the old car's).
+	-- stands. Driving on in the kit car, it stays driven until the new one
+	-- (built in `seatFirst`) takes its place in one step, as a drive taken
+	-- from the menu does; otherwise it goes (its body was the old car's).
 	CarSpawner.spawnAt = function(player: Player): CFrame?
 		if not cars[player] then
 			return nil
+		end
+		if KitCar.startMode(player) then
+			return (place(player, 0))
 		end
 		asks[player] = (asks[player] or 0) + 1
 		drop(player)
@@ -1216,7 +1228,36 @@ function KitCar.start()
 		if chassis then
 			chassis.Anchored = true
 		end
-		return KitCar.take(player, modeId)
+		if KitCar.take(player, modeId) then
+			return true
+		end
+		-- No kit car to be had: the car of ours is driven after all, up
+		-- where it was to stand (and a kit car still driven goes).
+		if cars[player] then
+			unseat(player)
+			remove(player)
+		end
+		unstash(player, nil)
+		return false
+	end
+	-- That car of ours is only the kit car's body: it is built held under
+	-- the road and never seen (it stood on the road for the 2 to 3 s the
+	-- kit car took to build, seen before the kit car: the owner,
+	-- 2026-12-15, "when i switch cars for some reason it seems to spawn
+	-- the non hajwala variant first and then the other one").
+	CarSpawner.bodyOnly = function(player: Player): boolean
+		return KitCar.startMode(player) ~= nil
+	end
+	CarSpawner.hide = function(player: Player, ours: Model)
+		local chassis = ours.PrimaryPart
+		if not chassis then
+			return
+		end
+		local shape = shapeOf(ours)
+		local inFrame = if shape then shape.frame:ToObjectSpace(ours:GetPivot()) else nil
+		chassis.Anchored = true
+		ours:PivotTo(ours:GetPivot() - Vector3.new(0, studs(KitTune.swap.underM), 0))
+		stashed[player] = { model = ours, inFrame = inFrame }
 	end
 	PhysicsService:RegisterCollisionGroup(GROUP_BODY)
 	PhysicsService:RegisterCollisionGroup(GROUP_RUN)
