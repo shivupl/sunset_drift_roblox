@@ -3354,8 +3354,9 @@ Not done, and not checked:
 - Steering toward the lean mostly brings either car down within 1.5 s
   instead of turning it (Tanteel dips to 3 to 6 degrees and turns 44).
   Takhmees' tyres are 0.41 and cannot carry a turn up there.
-- The kit car has the kit's camera, not our two-wheel view, and natl does
-  not score on it (`KitHud` sends no score).
+- (Since hajwala-main, 2026-12-15: natl scores in the kit car and its
+  camera frames two wheels as ours does; "Natl in the Hajwala car
+  polished" below.)
 - Nothing was looked at: no captures, not driven by hand, not on a phone.
   The kit car's drawn wheels and smoke on two wheels are unseen.
 - The feel is the owner's: `CarConfig.twoWheel` moves all three drives at
@@ -4036,6 +4037,35 @@ The owner: holding S does not put the Hajwala car in reverse as it does in the o
 | S held from 47 studs/s | brakes, stops, stays in first | stops in 2 s, reverse, backs up at 30 km/h |
 
 0 errors. Natl on E / Q was not driven in this test.
+
+#### Natl in the Hajwala car polished (2026-12-15)
+
+The owner: "look into the NATL for hajwala mode and make sure its polished. see what you can do to further possible improve it". Measured first with the harness at 120 km/h, gas held, the lean key tapped 0.12 s (`OvLeanRight` / `OvLeanLeft`), the kit's keys through its `VirtualInput`.
+
+Found working as it should, left alone: one tap lifts to 38 to 40 degrees and holds 2.7 s; taps every 1.5 s keep it up 6.2 to 6.6 of 9 s; either side lifts; the other key brings it down in about 1.3 s; under 90 km/h a tap does nothing (`twoWheel.minLiftSpeedKmh`, the owner's rule for every drive); the drift score pays for it (39 cash for one tap, 115 to 120 for the taps) since the kit car is scored; only the rear tyre on the road smokes, the lifted ones do not. On a keyboard, Q at first gear used to shift the kit into neutral as natl went up; that went with "Reverse on the brake" above.
+
+Changed:
+
+- **The nose with the arrows let go** (`KitTune.natl.yawFree`, 4): held that many times firmer than under an arrow, blended back by how much arrow the kit reads (its `SteerT`), as Takhmees' `physical.natlYawDampFree`. What is left is a steady pull of about 1 degree a second toward the lifted side from driving on one side's tyres, which damping cannot take out (10 was tried: 7 degrees).
+- **Coming down with an arrow held** (`KitTune.natl.releaseS`, 0.5 s): the steering held while up (`steerToward`, `awayG`) is let go over that time, each way from where it was, up to the kit's lock and what `KitCounterSteer` adds past it. Before, the front wheels went from 10 to 32 degrees in one frame as the wheels touched.
+- **The camera on two wheels** (`KitTune.camera.natlSide` 0.31, `natlRollFollow` 0.35, client `KitCamera`): the chase view moves aside toward the lifted side by 0.31 of its distance back and its horizon follows 0.35 of the roll, blended in and out at `camera.profileBlendRate`, as our own cars' two-wheel camera (`camera.profiles.twoWheel`: 2.5 m aside at 8 m back, 0.35). Before, the kit camera stayed straight behind. Not looked at in a capture.
+
+| 120 km/h, gas held | Before | Now |
+|---|---|---|
+| Taps every 1.5 s, 9 s, arrows off: heading wander | 12 deg | 9 deg |
+| Taps: time above 25 deg | 6.6 s | 6.2 s |
+| Up, arrow toward the ground side 1.5 s: wheels' biggest change in one frame as it lands | 21 deg | 5 to 6 deg |
+| Same: heading swing after landing, arrow still held | 62 deg | 46 to 61 deg (the held arrow at 140 km/h on four wheels) |
+| Camera aside while up | 0 | 7 studs, lifted side |
+| Camera horizon while up (car at 33 deg) | 0 | 10 deg |
+
+0 errors.
+
+Left for the owner, the knobs named:
+
+- An arrow toward the lifted side does almost nothing while up at speed: `awayG` (0.2 g) gives 0.2 degrees of wheel at 140 km/h, so the car goes on as with no arrow. Higher = it turns that way, nearer to going over.
+- An arrow toward the ground side brings the car down in about 1 s while turning about 8 deg/s (Tanteel dips to 3 to 6 degrees and turns 44): `steerToward` (0.3 of the lock). Lower = it stays up longer and turns less.
+- Not seen: the drawn wheels and the camera in a capture, a phone's NATL buttons in the kit car, another player's view.
 
 ### The kit car's body stood too high over its wheels (2026-12-15)
 

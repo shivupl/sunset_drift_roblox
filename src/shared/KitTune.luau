@@ -1216,7 +1216,17 @@ KitTune.camera = {
 	-- 2 leaves room for a slower spin and was not run. Backing up on
 	-- purpose, the view comes round behind the car this long after.
 	reverseSeconds = 2,
-} :: { lookHomeHeight: boolean, reverseSeconds: number, backStuds: number, upStuds: number, pitchDeg: number, fov: number, followRate: number, minKmh: number, zoomMin: number, zoomMax: number, wheelLockDeg: number, lookStays: boolean, lookHomeKmh: number, lookHomeSeconds: number, lookHomeHoldSeconds: number, lookMinPitchDeg: number, lookMaxPitchDeg: number }?
+	-- On two wheels (client KitNatl up) the chase view frames the car as
+	-- our own cars' two-wheel camera does (CarConfig camera.profiles
+	-- .twoWheel: 2.5 m aside at 8 m back, a 0.35 share of the roll): it
+	-- moves aside toward the lifted side by this share of its distance
+	-- back, and its horizon follows `natlRollFollow` of the car's roll,
+	-- blended in and out at camera.profileBlendRate. The kit camera had
+	-- neither (2026-12-15, the owner: "make sure [natl is] polished"). 0
+	-- and 0 give the plain chase view on two wheels too.
+	natlSide = 0.31,
+	natlRollFollow = 0.35,
+} :: { natlSide: number, natlRollFollow: number, lookHomeHeight: boolean, reverseSeconds: number, backStuds: number, upStuds: number, pitchDeg: number, fov: number, followRate: number, minKmh: number, zoomMin: number, zoomMax: number, wheelLockDeg: number, lookStays: boolean, lookHomeKmh: number, lookHomeSeconds: number, lookHomeHoldSeconds: number, lookMinPitchDeg: number, lookMaxPitchDeg: number }?
 
 -- How fast the kit camera turns to the direction of travel, for the owner
 -- to choose from (the drive menu's CAM button; the LocalPlayer's attribute
@@ -1355,6 +1365,18 @@ KitTune.natl = {
 	--     going over.
 	steerToward = 0.3,
 	awayG = 0.2,
+	-- With the arrows let go the nose is held this many times firmer than
+	-- under an arrow (an arrow held blends back to 1), as Takhmees'
+	-- physical.natlYawDampFree (1,000 over twoWheel.yawDamping's 250). At 1
+	-- the nose wandered 12 degrees over 9 s of taps at 120 km/h, arrows off
+	-- (2026-12-15, the owner: "look into the NATL for hajwala mode and make
+	-- sure its polished"). Higher = straighter hands off.
+	yawFree = 4,
+	-- Coming down with an arrow held, the steering held while up is let go
+	-- over this many seconds, not at once: at once the front wheels went
+	-- from 10 to 32 degrees in a frame as the wheels touched and the car
+	-- swung 62 degrees. Higher = gentler back to the whole lock.
+	releaseS = 0.5,
 	-- A wheel is down when the road is within this many radii under it,
 	-- along the car's own down (leaned 35 degrees it is 1.22 radii away).
 	reach = 1.45,

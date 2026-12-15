@@ -704,7 +704,7 @@ local function watch(character: Model)
 				task.spawn(KitCounterSteer.run, car, hum, interfaceOf, mode.counterSteer)
 			end
 			if KitTune.natl and not stock then
-				task.spawn(KitNatl.run, car, hum)
+				task.spawn(KitNatl.run, car, hum, interfaceOf)
 			end
 			-- The lamps of the car it wears: the headlights' key, the brake
 			-- and reverse lights off the kit's own pedals and gear.

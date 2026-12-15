@@ -68,7 +68,7 @@ end
 
 local WHEELS = { "FL", "FR", "RL", "RR" }
 
-function KitNatl.run(car: Instance, hum: Humanoid)
+function KitNatl.run(car: Instance, hum: Humanoid, interfaceOf: (Instance) -> Instance?)
 	local N = KitTune.natl
 	local seat = car:FindFirstChild("DriveSeat")
 	local folder = car:FindFirstChild("Wheels")
@@ -158,6 +158,13 @@ function KitNatl.run(car: Instance, hum: Humanoid)
 		return math.max(workspace.Gravity - held / math.max(seat.AssemblyMass, 1e-3), 1)
 	end
 	local pull = pullNow()
+
+	-- The kit's own steering input (its interface's SteerT, -1 to 1): how
+	-- much of an arrow is held, for the nose's hold.
+	local steerT: NumberValue? = nil
+	-- On the way down from two wheels (KitTune.natl.releaseS): true while
+	-- the steering held up there is still being let go.
+	local releasing = false
 
 	local state = TwoWheel.new()
 	local cfg: TwoWheel.Config? = nil
@@ -281,9 +288,20 @@ function KitNatl.run(car: Instance, hum: Humanoid)
 			dt,
 			seat.AssemblyLinearVelocity.Magnitude * N.kmhPerStudS
 		)
+		if not steerT then
+			local face = interfaceOf(car)
+			local values = face and face:FindFirstChild("Values")
+			local v = values and values:FindFirstChild("SteerT")
+			if v and v:IsA("NumberValue") then
+				steerT = v
+			end
+		end
+		local arrow = if steerT then math.clamp(math.abs(steerT.Value), 0, 1) else 0
 		local total = forward * roll
 		if TwoWheel.isActive(state) then
-			total -= up * (yawDamping * math.deg(angVel:Dot(up)))
+			-- Firmer with the arrows let go (KitTune.natl.yawFree).
+			local free = knob("yawFree")
+			total -= up * (yawDamping * (free + (1 - free) * arrow) * math.deg(angVel:Dot(up)))
 		end
 		torque.Torque = if total == total then total else Vector3.zero
 
@@ -295,6 +313,24 @@ function KitNatl.run(car: Instance, hum: Humanoid)
 			capSide = state.side
 			capAway = math.deg(math.atan(knob("awayG") * gravity * (maxZ - minZ) / math.max(v * v, 1)))
 			capToward = lockDeg * knob("steerToward")
+			releasing = true
+		elseif releasing and capToward and lockDeg > 0 then
+			-- Down again: what was held while up is let go over
+			-- KitTune.natl.releaseS, each way from where it was, to the
+			-- kit's lock and what KitCounterSteer adds past it.
+			local full = lockDeg * 1.2
+			local step = full * dt / math.max(knob("releaseS"), 1e-3)
+			capToward = math.min((capToward :: number) + step, full)
+			capAway = math.min(capAway + step, full)
+			if capToward == full and capAway == full then
+				releasing = false
+				capToward = nil
+			end
+		else
+			releasing = false
+			capToward = nil
+		end
+		if capToward then
 			for _, g in gyros do
 				local _, yaw = g.base.CFrame:ToObjectSpace(g.gyro.CFrame):ToOrientation()
 				local angle = -math.deg(yaw)
@@ -303,8 +339,6 @@ function KitNatl.run(car: Instance, hum: Humanoid)
 					g.gyro.CFrame = g.base.CFrame * CFrame.Angles(0, -math.rad(held), 0)
 				end
 			end
-		else
-			capToward = nil
 		end
 		shared.mode, shared.rollDeg, shared.marginDeg = state.mode, rollDeg, state.marginDeg
 		if labConn then

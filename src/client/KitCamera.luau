@@ -49,6 +49,7 @@ local KitCockpit = require(script.Parent.KitCockpit)
 local CockpitArms = require(script.Parent.CockpitArms)
 local SteeringWheels = require(script.Parent.SteeringWheels)
 local SpeedFeel = require(script.Parent.SpeedFeel)
+local KitNatl = require(script.Parent.KitNatl)
 
 local KitCamera = {}
 
@@ -76,6 +77,10 @@ export type Config = {
 	lookHomeHeight: boolean,
 	lookMinPitchDeg: number,
 	lookMaxPitchDeg: number,
+	-- On two wheels (KitTune.camera has the why): aside by this share of
+	-- the distance back, the horizon following this share of the roll.
+	natlSide: number,
+	natlRollFollow: number,
 }
 
 local KMH_PER_STUD_S = 0.9144
@@ -182,6 +187,10 @@ function KitCamera.run(car: Instance, hum: Humanoid, cfg: Config)
 	local inside = false -- first person was drawn last frame
 	local slideLook = 0
 	local shakeTime = 0
+	-- 0 to 1: how far into the two-wheel framing (cfg.natlSide), and the
+	-- side it is on (-1 left, 1 right), both eased.
+	local natlBlend = 0
+	local natlSign = 0
 	local function outside()
 		if inside then
 			inside = false
@@ -315,7 +324,25 @@ function KitCamera.run(car: Instance, hum: Humanoid, cfg: Config)
 		local at = seat.Position + away * (radius * math.cos(elev)) + Vector3.yAxis * (radius * math.sin(elev))
 		local down = pitch + (elev - rest)
 		local look = -away * math.cos(down) - Vector3.yAxis * math.sin(down)
-		cam.CFrame = CFrame.lookAt(at, at + look)
+		-- On two wheels: aside toward the lifted side, the horizon leaning
+		-- a share of the roll (cfg.natlSide, natlRollFollow).
+		local ns = KitNatl.state
+		local up2 = ns.on and (ns.mode == "lifting" or ns.mode == "balanced")
+		local blendK = 1 - math.exp(-ConfigLoader.current().camera.profileBlendRate * dt)
+		natlBlend += ((if up2 then 1 else 0) - natlBlend) * blendK
+		if up2 then
+			-- Rolled right: the left wheels are up, the view goes left.
+			natlSign += ((if ns.rollDeg > 0 then -1 else 1) - natlSign) * blendK
+		end
+		local upVec = Vector3.yAxis
+		if natlBlend > 1e-3 then
+			local flatLook = flat(look) or dir
+			local side = Vector3.new(-flatLook.Z, 0, flatLook.X)
+			at += side * (cfg.natlSide * radius * natlSign * natlBlend)
+			local tilt = math.rad(ns.rollDeg * cfg.natlRollFollow * natlBlend)
+			upVec = CFrame.fromAxisAngle(look.Unit, -tilt) * Vector3.yAxis
+		end
+		cam.CFrame = CFrame.lookAt(at, at + look, upVec)
 	end)
 end
 
