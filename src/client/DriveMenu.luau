@@ -2523,11 +2523,40 @@ local function watch(character: Model)
 	end)
 end
 
+-- The starting drive, when it is a kit car (D.start): taken as the player's
+-- own car is first driven. The place may say it has the kit a moment after
+-- that, so it is waited for; `still` says the own car is still being driven
+-- and nothing else has it (a garage visit).
+local START_WAIT_S = 6
+function DriveMenu.takeStart(still: () -> boolean)
+	local c = D.find(D.start)
+	local kit = c and c.kit
+	if not kit then
+		return
+	end
+	task.spawn(function()
+		local t0 = os.clock()
+		while os.clock() - t0 < START_WAIT_S do
+			if not still() or KitCar.currentId() ~= nil then
+				return
+			end
+			if KitCar.has(kit) then
+				KitCar.pick(kit, true)
+				return
+			end
+			task.wait(0.25)
+		end
+	end)
+end
+
 function DriveMenu.start()
 	local player = Players.LocalPlayer
 	-- A car starts on one of the three (an unpicked car's feel is Main,
 	-- which is none of them).
 	local first = D.find(D.start)
+	if first and first.kit then
+		first = D.find(D.startOwn)
+	end
 	if first and first.feel and DriftStyle.clip() == nil then
 		DriftStyle.setDrive(first.feel, first.clip)
 	end

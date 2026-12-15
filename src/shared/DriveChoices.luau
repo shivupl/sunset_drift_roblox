@@ -59,7 +59,13 @@ local DriveChoices = {
 	} :: { Choice },
 	-- What a car is on before anything is picked. (An unpicked car's feel
 	-- resolves to Main, which is not one of the three.)
-	start = "tanteel",
+	-- The owner, 2026-12-15: "can you make the default/strarting mode the
+	-- hajwala mode" ("tanteel" before). A kit drive here is taken once a
+	-- session, the first time the player's own car is driven (client
+	-- DriveMenu.takeStart); `startOwn` is what their own car is on under
+	-- it, and where the place has no kit.
+	start = "hajwala",
+	startOwn = "tanteel",
 	-- The menu's title, as every screen's: English and Arabic.
 	title = "DRIVE",
 	titleArabic = "القيادة",

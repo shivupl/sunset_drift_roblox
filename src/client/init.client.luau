@@ -2,6 +2,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local remotes = ReplicatedStorage:WaitForChild("Remotes") :: Folder
+local startTaken = false
 local driveStart = remotes:WaitForChild("DriveStart") :: RemoteEvent
 local driveStop = remotes:WaitForChild("DriveStop") :: RemoteEvent
 local reloadRemote = remotes:WaitForChild("ReloadConfig") :: RemoteEvent
@@ -148,6 +149,13 @@ driveStart.OnClientEvent:Connect(function(carArg: Model?, carName: string?)
 	SpawnMenu.setCurrent(if type(id) == "string" then id else nil)
 	-- The top row's driving tabs (EXIT; CAMERA and STYLE on a desktop).
 	TopBar.setDriving(true)
+	-- The starting drive, once a session (DriveChoices.start).
+	if not startTaken and not GarageView.busy() then
+		startTaken = true
+		DriveMenu.takeStart(function()
+			return VehicleController.isDriving() and not GarageView.busy()
+		end)
+	end
 end)
 -- Stepping out: our own character is ours to move (the server's move alone
 -- lost to it, and the owner landed under the car, 2026-09-27), so once the

@@ -825,6 +825,12 @@ local kitBusy = false -- a visit from the kit car is on its way in
 -- then sat back in (measured 2026-12-15: car at the garage, no garage).
 local KIT_SETTLE_S = 0.6
 
+-- A visit is under way (going in, inside, coming out, or the kit car's
+-- change of car before one).
+function GarageView.busy(): boolean
+	return state ~= "outside" or kitBusy
+end
+
 function GarageView.setKit(hooks: KitHooks)
 	kit = hooks
 end

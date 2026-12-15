@@ -3733,3 +3733,17 @@ black screen inbetween fade out a tiny tiny bit better"): the black clears
 over the kit car in 0.4 s, eased at both ends, after a visit made from it;
 every other garage fade is still 0.2 s. Type checked only; not run in Play.
 
+### Hajwala is the starting drive (2026-12-15)
+
+The owner: "can you make the default/strarting mode the hajwala mode".
+`DriveChoices.start = "hajwala"` ("tanteel" before); `startOwn = "tanteel"`
+is what the player's own car is on under it, and where the place has no
+kit. The kit car is taken once a session, the first time the player's own
+car is driven (client `DriveMenu.takeStart`, from the client's DriveStart),
+so a drive picked afterwards on the menu stays picked.
+
+In Play from the welcome's skip: in the own car at 0.3 s, in the kit car at
+3.3 s, engine on, 0 errors. That change of car is in plain sight (about 3 s
+in the own car first, while the server builds the kit car). Not run:
+picking TANTEEL afterwards and getting in and out of the car.
+
