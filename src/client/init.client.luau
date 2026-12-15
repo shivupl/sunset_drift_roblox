@@ -237,6 +237,17 @@ TopBar.start({
 	drive = DriveMenu.toggle,
 })
 KitCar.start()
+-- The garage and the dealership from the kit car: your own car back first,
+-- the kit car again after (GarageView.setKit).
+GarageView.setKit({
+	current = KitCar.currentId,
+	leave = function()
+		KitCar.pick("", true)
+	end,
+	take = function(id: string)
+		KitCar.pick(id, true)
+	end,
+})
 -- The drive menu's TUNE opens Settings on its DRIVING sheet, at that drive
 -- (UI/Screens/SettingsDeck reads the attribute as it is built: the drive's
 -- id and the clock, good for two seconds).

@@ -3688,3 +3688,23 @@ car (`lookHome*`), but only its turn: the height it was dragged to stays
 as before). Client `FreeLook.setStayHome` takes it. Type checked only; not
 run in Play.
 
+### The garage and the dealership from the kit car (2026-12-15)
+
+The owner: "when in hajwala mode, why cant i customize the car or go to the
+dealership? it makes me get out first". Why: the kit car is not the
+player's own car, and `GarageView.visit` answered anyone seated in another
+car with "Get out of the car first."
+
+Now a visit from the kit car gives the player's own car back, goes in with
+it, and takes the kit car again on the way out (`GarageView.setKit`, handed
+in by the client's start: the garage cannot require `KitCar`). The own car
+has to have been driven 0.6 s (`KIT_SETTLE_S`) before the garage takes it:
+asked at once, the server parked the car at the garage and its swap back
+then sat the player in it again, with no garage (seen in Play).
+
+Run in Play from the kit car: CARS, CUSTOMIZE: the garage opened; BACK: in
+the kit car again outside the garage, engine on. The dealership goes
+through the same `visit` and was not run. One error in the log each time
+the kit car is left, from the kit's own script ("#GRAVCOMP is not a valid
+member of Part"); whether it was there before this change was not checked.
+

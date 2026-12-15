@@ -806,6 +806,53 @@ local function notice(text: string)
 	end)
 end
 
+-- The kit car (Hajwala): it is not the player's own car, so the garage and
+-- the dealership cannot take it. Client KitCar hands these in (it cannot be
+-- required from here: its top row requires the menus). A visit from the kit
+-- car gives the player's own car back first, goes in with that, and takes
+-- the kit car again on the way out. The owner, 2026-12-15: "when in hajwala
+-- mode, why cant i customize the car or go to the dealership? it makes me
+-- get out first".
+export type KitHooks = { current: () -> string?, leave: () -> (), take: (id: string) -> () }
+local kit: KitHooks? = nil
+local kitBack: string? = nil -- the kit car to take again after this visit
+local KIT_WAIT_S = 5 -- how long to wait for the swap either way
+-- The player's own car has to have been theirs to drive this long before
+-- the garage takes it: the server's swap back seats them a moment after
+-- the car is there, and a garage asked for at once parked the car and was
+-- then sat back in (measured 2026-12-15: car at the garage, no garage).
+local KIT_SETTLE_S = 0.6
+
+function GarageView.setKit(hooks: KitHooks)
+	kit = hooks
+end
+
+local function inOwnCar(): boolean
+	local _, hum = characterParts()
+	local car = VehicleController.currentCar()
+	return car ~= nil and hum ~= nil and hum.SeatPart ~= nil and hum.SeatPart:IsDescendantOf(car) and car:GetAttribute("OwnerUserId") == player.UserId and VehicleController.isDriving()
+end
+
+-- Waits for the player's own car to be under them and settled.
+local function ownCarSettled(): boolean
+	local t0 = os.clock()
+	local since: number? = nil
+	while os.clock() - t0 < KIT_WAIT_S do
+		if inOwnCar() then
+			local from: number = since or os.clock()
+			since = from
+			if os.clock() - from >= KIT_SETTLE_S then
+				return true
+			end
+		else
+			since = nil
+		end
+		task.wait(0.1)
+	end
+	return false
+end
+
+
 local function fade(to: number)
 	local _, f = ensureGui()
 	f.Visible = true
@@ -1290,6 +1337,17 @@ local function leaveNow(outside: boolean)
 	pcall(fade, 1)
 	state = "outside"
 	mode = "garage"
+	-- Back into the kit car the visit was made from, once the player's
+	-- own car is under them again (left on foot: not).
+	local back, k = kitBack, kit
+	kitBack = nil
+	if back and k then
+		task.spawn(function()
+			if ownCarSettled() then
+				k.take(back)
+			end
+		end)
+	end
 	local cb = if was == "dealer" then GarageView.onDealerLeave else GarageView.onLeave
 	if cb then
 		task.spawn(cb)
@@ -1840,6 +1898,23 @@ function GarageView.visit(carId: string?, as: Mode?): boolean
 		local car = VehicleController.currentCar()
 		if car and car:GetAttribute("OwnerUserId") == player.UserId and hum.SeatPart:IsDescendantOf(car) then
 			task.spawn(driveIn, g, id, true)
+			return true
+		end
+		local k = kit
+		local back = k and k.current()
+		if k and back then
+			k.leave()
+			task.spawn(function()
+				if ownCarSettled() then
+					kitBack = back
+					if not GarageView.visit(carId, as) then
+						kitBack = nil
+						k.take(back)
+					end
+					return
+				end
+				notice(GarageConfig.visit.seatedText)
+			end)
 			return true
 		end
 		notice(GarageConfig.visit.seatedText)
