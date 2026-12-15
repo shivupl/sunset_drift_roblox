@@ -170,6 +170,7 @@ Add to them whenever the engine surprises you, and correct them when one turns o
 - **`assetdelivery.roblox.com/v1/asset/?id=` needs sign-in for many images.** Two of six Creator Store flipbooks downloaded; the rest answered "Authentication required" (2026-10-04). Check those in Studio instead.
 - **Load each mesh once, then clone.** `CreateMeshPartAsync` yields and hits the network; preload everything before a placement loop.
 - **Record provenance next to the asset id:** creator, store id, what was checked, what was rejected and why.
+- **Before leaving a bundled script out, read what it writes outside its own GUI.** A kit's dial plugin can do the car's housekeeping too: A-Chassis 1.6's Gauges is what turns off the DriveSeat's `HeadsUpDisplay`, so leaving it off put Roblox's own "Speed" bar over our odometer whenever the timing let it (2026-12-16). Search each dropped script for writes to the car, its seat and services, and do that work ourselves.
 
 ---
 
