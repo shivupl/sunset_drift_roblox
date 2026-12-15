@@ -4108,6 +4108,19 @@ Measured in Studio (re-picking the same car from the kit car, sampled every 0.05
 
 The first spawn of a session takes the same path: after it the plain car was found held under the road and the player seated in the kit car; the wait itself (about 3 s on foot) was not timed again. No new errors on the client or the server.
 
+### The garage opened during a car pick (2026-12-15, a bug check of the branch)
+
+Found in a check of the whole branch, asked for by the owner ("can you to another full bug/issue check for this branch"). Since the fix above, the player drives on in the old kit car for the 2 to 3 s a picked car takes to build. Opened in those seconds, the garage parked the car (`KitCar.giveBack`), which cut the spawn off: 5 s later the player sat in the plain car of ours inside the garage, unanchored. Now the garage's drive-in waits for the spawn under its black (`GarageConfig.driveIn.waitSpawnS` = 10, then refused; server `CarSpawner.isSpawning`).
+
+| Garage asked 1 s after a pick | Before | Now |
+|---|---|---|
+| Garage opens | at once (0.2 s) | after 2.3 s, the new kit car made first |
+| 5 s later | seated in the plain car in the garage, unanchored | parked, on foot, kit car kept under the road |
+| Drive out | | in the kit car, 0.4 s |
+| A garage visit with no pick before it | 0.1 s | 0.1 s |
+
+Also checked, no change needed: first spawn, a pick from the kit car, EXIT then a pick on foot, a death in the kit car (you respawn on foot and the car waits with its Enter car prompt, as our own cars do after a death), TANTEEL and back with picks in each, a garage visit and back. Every kit car wore its full body copy (105 parts); no kit car or car of ours was left behind. Server errors 0. The client logs one error from the kit's own script now and then as a kit car is swapped (`A-Chassis Interface.Tires.Simulated` line 276, `#GRAVCOMP is not a valid member of Part "Collision"`): the kit's tyre script runs one more frame on a car being taken away; nothing is seen. Type check clean on every file the branch touches; specs 18,862 passed, the same 16 known failures.
+
 ### The kit car's body stood too high over its wheels (2026-12-15)
 
 The owner's picture: the Hajwala car from the side, both wheels hanging

@@ -148,6 +148,9 @@ GarageConfig.exitCamera = { backM = 4, upM = 1.6 }
 --     client never says so, the server lets go after this long. Longer
 --     only matters for a client that hangs; shorter risks the fall again
 --     on a slow one.
+--   waitSpawnS: a drive-in asked while a picked car is still being built
+--     (the kit car, 2 to 3 s) waits this long for it under the black, then
+--     is refused (2026-12-15).
 GarageConfig.driveIn = {
 	zoneMarginM = 6,
 	outM = 7,
@@ -155,6 +158,7 @@ GarageConfig.driveIn = {
 	leaveRangeM = 20,
 	blockedText = "Someone's parked out front. Try again in a moment.",
 	holdSeconds = 2,
+	waitSpawnS = 10,
 }
 
 -- How much further back than the fit the full shot's eye stands, by the

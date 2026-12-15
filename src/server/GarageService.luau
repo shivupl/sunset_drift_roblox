@@ -135,6 +135,18 @@ end
 
 -- `afar`: "bringIn", from anywhere on the map.
 local function driveIn(player: Player, afar: boolean): string
+	-- A car picked a moment ago is still being built (the kit car, 2 to 3
+	-- s, while the player drives on in the old one): the garage waits for
+	-- it under its black. Parked in the middle of it, the spawn was cut
+	-- off and seated the player in the car of ours inside the garage
+	-- (found 2026-12-15 in a bug check of the branch).
+	local by = os.clock() + GarageConfig.driveIn.waitSpawnS
+	while CarSpawner.isSpawning(player) and os.clock() < by do
+		task.wait(0.1)
+	end
+	if CarSpawner.isSpawning(player) then
+		return "refused"
+	end
 	if parked[player] then
 		-- A stale park (the car was replaced since) is dropped; a live one
 		-- means the view is already open for it.

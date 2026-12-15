@@ -495,6 +495,12 @@ CarSpawner.seatFirst = nil :: ((player: Player, ours: Model) -> boolean)?
 CarSpawner.bodyOnly = nil :: ((player: Player) -> boolean)?
 CarSpawner.hide = nil :: ((player: Player, ours: Model) -> ())?
 
+-- True while a spawn for this player is still running (its kit car being
+-- built takes 2 to 3 s; GarageService waits for it).
+function CarSpawner.isSpawning(player: Player): boolean
+	return spawning[player] == true
+end
+
 function CarSpawner.requestSpawn(player: Player, carId: any)
 	if type(carId) ~= "string" or #carId > 64 or not ConfigLoader.catalog().cars[carId] then
 		return
