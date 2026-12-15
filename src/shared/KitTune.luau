@@ -62,7 +62,20 @@ KitTune.seatWaitS = 2
 -- `keepForS`: the longest the client goes on setting the speed while it
 -- waits to be given the car, and `keepTook`: the share of it the car must
 -- show for the speed to count as taken.
-KitTune.swap = { underM = 12, keepSpeed = true, clearS = 0.5, sitAgainS = 0.3, keepOverMs = 1, keepForS = 0.6, keepTook = 0.6 }
+-- `keepThroughVisit`: the kit car driven into the garage or the dealership
+-- is held under the road and put back on the way out, not built again (the
+-- owner, 2026-12-15: "why is there such an extensive paude between
+-- clicking dealership and getting to the dealership now", "remove the
+-- black screens also now where they arent needed"; the way out was 3.7 to
+-- 4.2 s of black while a new one built itself). A new one is still built
+-- when the car or its look changed inside. False: built again each time.
+KitTune.swap = { underM = 12, keepSpeed = true, clearS = 0.5, sitAgainS = 0.3, keepOverMs = 1, keepForS = 0.6, keepTook = 0.6, keepThroughVisit = true }
+
+-- How long a client waits for the body of the car of ours before it copies
+-- it onto the kit car (client KitCar `dress`): that body is mounted on each
+-- client a moment after the car arrives, and at a spawn the kit car can
+-- be there first.
+KitTune.dressWaitS = 10
 
 -- The driver is seated where our car's driver's seat is in the body drawn
 -- over the kit, not on the kit's own seat in the middle of the car. Owner

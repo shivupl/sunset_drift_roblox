@@ -3698,7 +3698,8 @@ car with "Get out of the car first."
 Now a visit from the kit car gives the player's own car back, goes in with
 it, and takes the kit car again on the way out (`GarageView.setKit`, handed
 in by the client's start: the garage cannot require `KitCar`). The own car
-has to have been driven 0.6 s (`KIT_SETTLE_S`) before the garage takes it:
+has to have been driven 0.6 s (`KIT_SETTLE_S`, since gone: see "The kit car
+kept through a garage or dealership visit") before the garage takes it:
 asked at once, the server parked the car at the garage and its swap back
 then sat the player in it again, with no garage (seen in Play).
 
@@ -3842,6 +3843,73 @@ car-rig files, and two in `GarageConfig.spec` (exhaust/tips and
 exhaust/flames "frames the exhaust": expected `exhaust`, got `exhaustTips`
 and `exhaustFlames`), a spec last changed 2026-10-06 and a config this
 branch did not touch there.
+
+#### The kit car kept through a garage or dealership visit (2026-12-15)
+
+The owner, on a phone: "why is there such an extensive paude between
+clicking dealership and getting to the dealership now? makes no sense at
+all", "remove the black screens also now where they arent needed", "please
+test for all these issues".
+
+What took the time was the way out: the kit car was destroyed on the way
+in and a new one built for the way out, 2.7 s under the black, with 0.6 s
+more to let it drop onto its wheels. Now the car driven in is held under
+the road (anchored, its seat shut) and put back (`KitTune.swap.
+keepThroughVisit`, server `KitCar` `keep`; `giveBack` calls it, `switch`
+finds it as the waiting car). It is used again only while the car of ours
+and its look are what it was built from (the key now holds the car's id
+and its `Look`; every car a player has is named the same, so the name
+told nothing): changed inside, a new one is built as before. The extra
+0.6 s is `GarageConfig.kitSettleSeconds`, now 0; the 0.4 s clearing the
+owner asked for (`kitFadeOutSeconds`) stays.
+
+Going in, far from the garage: its parts were asked of the server before
+the black started, so the tap showed nothing for as long as the network
+took (up to `visit.streamSeconds`, 5). The black now starts at the tap and
+the ask is made under it. A second fade to a black already there no
+longer waits its 0.2 s.
+
+| Timed in Play (Studio, Kamri, tap to clear screen) | Before | Now |
+|---|---|---|
+| Dealership in, beside the garage, first of a session | 1.1 s | 1.3 s |
+| Dealership in, beside the garage, after that | not timed | 0.55 s |
+| Dealership in, 4,800 studs away: black starts | 0.35 s | 0.10 s |
+| Dealership in, 4,800 studs away: showroom on screen | 1.3 s | 0.7 to 1.4 s |
+| Dealership out | 4.2, 4.5 s | 1.05, 1.13 s |
+| Garage in | 0.5 s | 0.5 s |
+| Garage out | 3.7 s | 1.0 s |
+| Garage out after the look changed inside | 3.7 s | 3.6 s |
+| Driven in at the door: black to garage on screen | not timed | 0.3 s |
+
+The first figure in each "in" row is one run each and within what two
+runs of the same build differ by; nothing was made slower.
+
+After a visit: the same kit car (a mark put on it stayed), its body copy
+on it (292 pieces), one kit car in the place, one "Enter car" prompt on
+its seat, 0 errors other than the kit's own `#GRAVCOMP` line. Driven by
+the harness after two visits: 72 and 69 studs/s at 4 s, a 0.9 s arrow 42
+degrees and 82 points / 8 cash, a 1.2 s arrow 67 degrees and 153 / 15
+(before the visits: 69 to 72, 36 to 51 degrees). As the black lifts the
+car has moved 0.0 to 1.8 studs from where it was put (0.1 to 1.5 studs/s);
+once, after a harness drive, 9 studs. `kitSettleSeconds` hides that if it
+is wanted back.
+
+A studio wait on a phone's network is not in these numbers: Studio's
+server is the same machine.
+
+The first car of a session could be bare (found here, not asked for):
+since a spawn goes straight into the kit car, the kit car could reach a
+client before the body of the car of ours was mounted there, and the copy
+found nothing to copy: the kit's own grey body showed (49 of its parts
+drawn, no copy) until a visit built a new car. Client `KitCar` `dress`
+now waits for that body (`KitTune.dressWaitS`, 10 s). Checked on one
+fresh start after it: 292 pieces, none of the kit's own drawn.
+
+Not found: the owner's "there is a 'speed' thing over my own odometer"
+after leaving the dealership. In Studio's phone emulator the same things
+are drawn before and after a visit, nothing of the kit's with a speed in
+it exists since its dials were left off, and the kit's dials stayed
+hidden when they were put back on for the test.
 
 #### The kit's replaced plugins left off the car (2026-12-15)
 

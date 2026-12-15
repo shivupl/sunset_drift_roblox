@@ -821,8 +821,6 @@ export type KitHooks = { current: () -> string?, seated: () -> boolean }
 local kit: KitHooks? = nil
 local kitBack = false -- this visit was made from the kit car
 local KIT_WAIT_S = 8 -- how long to wait to be seated in the kit car again
--- Seated in the kit car this long before the black lifts.
-local KIT_SETTLE_S = 0.6
 
 -- A visit is under way (going in, inside or coming out).
 function GarageView.busy(): boolean
@@ -835,6 +833,11 @@ end
 
 local function fade(to: number, seconds: number?)
 	local _, f = ensureGui()
+	-- There already (a second ask under the same black): no wait.
+	if math.abs(f.BackgroundTransparency - to) < 0.01 then
+		f.Visible = to < 1
+		return
+	end
 	f.Visible = true
 	local info = if seconds then TweenInfo.new(seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut) else TweenInfo.new(GarageConfig.fadeSeconds, Enum.EasingStyle.Quad)
 	local t = TweenService:Create(f, info, { BackgroundTransparency = to })
@@ -1334,7 +1337,9 @@ local function leaveNow(outside: boolean)
 	local back, k = kitBack, kit
 	kitBack = false
 	if back and k and k.seated() then
-		task.wait(KIT_SETTLE_S)
+		if GarageConfig.kitSettleSeconds > 0 then
+			task.wait(GarageConfig.kitSettleSeconds)
+		end
 		pcall(fade, 1, GarageConfig.kitFadeOutSeconds)
 	else
 		pcall(fade, 1)
@@ -1904,13 +1909,27 @@ function GarageView.visit(carId: string?, as: Mode?): boolean
 		return false
 	end
 	wantMode = as or "garage"
-	local g = streamInGarage()
-	if not g then
+	-- Far from the garage its parts are asked for first, which takes as long
+	-- as the network does: under the black from the tap on, not a wait with
+	-- nothing on screen (the owner, 2026-12-15: "why is there such an
+	-- extensive paude between clicking dealership and getting to the
+	-- dealership now. makes no sense at all").
+	local here = findGarage()
+	if not here then
+		state = "entering"
+		pcall(fade, 0)
+		here = streamInGarage()
+		state = "outside"
+	end
+	if not here then
+		pcall(fade, 1)
 		notice(GarageConfig.visit.noGarageText)
 		return false
 	end
+	local g: Garage = here
 	local character, hum = characterParts()
 	if not character or not hum or hum.Health <= 0 then
+		pcall(fade, 1)
 		return false
 	end
 	local id = carId or currentCarId()
@@ -1926,6 +1945,7 @@ function GarageView.visit(carId: string?, as: Mode?): boolean
 			task.spawn(driveIn, g, id, true)
 			return true
 		end
+		pcall(fade, 1)
 		notice(GarageConfig.visit.seatedText)
 		return false
 	end

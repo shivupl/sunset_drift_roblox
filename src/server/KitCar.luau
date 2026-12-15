@@ -35,6 +35,7 @@ local PhysicsService = game:GetService("PhysicsService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CarLook = require(Shared.CarLook)
 local KitTune = require(Shared.KitTune)
 local DriveChoices = require(Shared.DriveChoices)
 local CarConfig = require(Shared.CarConfig)
@@ -734,7 +735,21 @@ end
 -- What a waiting car was built from: the mode, the car of ours it wears,
 -- the panel's numbers and the lab's.
 local function keyOf(player: Player, modeId: string, ours: Model?): string
-	return table.concat({ modeId, if ours then ours:GetFullName() else "", HttpService:JSONEncode(sliders[player] or {}), tostring(player:GetAttribute(KitCar.LAB_ATTRIBUTE) or "") }, "|")
+	-- The car of ours by what it is and how it looks, not by its name (every
+	-- car a player has is named the same): a kit car kept through a garage
+	-- visit is used again only while both are as they were (its wheels and
+	-- box are fitted to that car, and each client's copy of the body was
+	-- made from that look).
+	local carId = if ours then ours:GetAttribute(VehicleRig.CAR_ID_ATTRIBUTE) else nil
+	local look = if ours then ours:GetAttribute(CarLook.ATTRIBUTE) else nil
+	return table.concat({
+		modeId,
+		if ours then ours:GetFullName() else "",
+		tostring(carId or ""),
+		tostring(look or ""),
+		HttpService:JSONEncode(sliders[player] or {}),
+		tostring(player:GetAttribute(KitCar.LAB_ATTRIBUTE) or ""),
+	}, "|")
 end
 
 -- Until the driver has really left a seat (a seat taken before that threw
@@ -850,6 +865,51 @@ local function unstash(player: Player, pose: CFrame?)
 	end
 end
 
+-- A kit car's seat as it is taken: the prompt to get back in after an
+-- EXIT, and the drift score told who drives.
+local function wire(player: Player, car: Model, seat: VehicleSeat)
+	local scored = car:FindFirstChild(KitCar.SCORE_PART, true)
+	local part: BasePart = if scored and scored:IsA("BasePart") then scored else seat
+	-- Back in after an EXIT: its driver alone, by the prompt (the seat is
+	-- shut while it is empty, so nobody sits by walking into it).
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "KitEnter"
+	prompt.ActionText = KitTune.exit.promptText
+	prompt.KeyboardKeyCode = Enum.KeyCode.E
+	prompt.MaxActivationDistance = studs(KitTune.exit.promptM)
+	prompt.RequiresLineOfSight = false
+	prompt.HoldDuration = 0
+	prompt.Enabled = false
+	prompt.Parent = seat
+	prompt.Triggered:Connect(function(who: Player)
+		local c = who.Character
+		local h = c and c:FindFirstChildOfClass("Humanoid")
+		if who ~= player or cars[player] ~= car or not h or h.Health <= 0 or h.SeatPart or seat.Occupant then
+			return
+		end
+		seat.Disabled = false
+		seat:Sit(h)
+	end)
+	seat:GetPropertyChangedSignal("Occupant"):Connect(function()
+		local occupant = seat.Occupant
+		local who = if occupant and occupant.Parent then Players:GetPlayerFromCharacter(occupant.Parent) else nil
+		if cars[player] == car then
+			seat.Disabled = occupant == nil
+			prompt.Enabled = occupant == nil
+		end
+		if who == player and KitCar.onDriving then
+			KitCar.onDriving(player, part, true)
+		elseif KitCar.onDriving then
+			KitCar.onDriving(player, part, false)
+		end
+	end)
+	car.Destroying:Connect(function()
+		if KitCar.onDriving then
+			KitCar.onDriving(player, part, false)
+		end
+	end)
+end
+
 -- The player's ask: a mode's id for that kit car, "" for their own car back.
 -- The kit car is built out of sight and put where the car they drive
 -- stands, at its speed, and that car is taken away in the same step (the
@@ -959,46 +1019,10 @@ local function switch(player: Player, modeId: string)
 	seat.Disabled = false
 	-- The drift score (ScoreService samples the part handed over): from
 	-- the moment its driver sits to the moment they are gone.
-	local scored = car:FindFirstChild(KitCar.SCORE_PART, true)
-	local part: BasePart = if scored and scored:IsA("BasePart") then scored else seat
-	-- Back in after an EXIT: its driver alone, by the prompt (the seat is
-	-- shut while it is empty, so nobody sits by walking into it).
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.Name = "KitEnter"
-	prompt.ActionText = KitTune.exit.promptText
-	prompt.KeyboardKeyCode = Enum.KeyCode.E
-	prompt.MaxActivationDistance = studs(KitTune.exit.promptM)
-	prompt.RequiresLineOfSight = false
-	prompt.HoldDuration = 0
-	prompt.Enabled = false
-	prompt.Parent = seat
-	prompt.Triggered:Connect(function(who: Player)
-		local c = who.Character
-		local h = c and c:FindFirstChildOfClass("Humanoid")
-		if who ~= player or cars[player] ~= car or not h or h.Health <= 0 or h.SeatPart or seat.Occupant then
-			return
-		end
-		seat.Disabled = false
-		seat:Sit(h)
-	end)
-	seat:GetPropertyChangedSignal("Occupant"):Connect(function()
-		local occupant = seat.Occupant
-		local who = if occupant and occupant.Parent then Players:GetPlayerFromCharacter(occupant.Parent) else nil
-		if cars[player] == car then
-			seat.Disabled = occupant == nil
-			prompt.Enabled = occupant == nil
-		end
-		if who == player and KitCar.onDriving then
-			KitCar.onDriving(player, part, true)
-		elseif KitCar.onDriving then
-			KitCar.onDriving(player, part, false)
-		end
-	end)
-	car.Destroying:Connect(function()
-		if KitCar.onDriving then
-			KitCar.onDriving(player, part, false)
-		end
-	end)
+	-- (Once for a car: one kept through a garage visit has them already.)
+	if not seat:FindFirstChild("KitEnter") then
+		wire(player, car, seat)
+	end
 	-- The first seating of a session did not hold once (the driver was
 	-- left standing beside the car): asked again until it does.
 	for _ = 1, 6 do
@@ -1054,6 +1078,41 @@ function KitCar.startMode(player: Player): string?
 	return if id and table.find(available, id) then id else nil
 end
 
+-- The kit car just driven, held under the road as a waiting car, so the
+-- way out of the garage or the dealership is the same car put back and not
+-- one built again (the owner, 2026-12-15, of the wait and the black: "why
+-- is there such an extensive paude between clicking dealership and getting
+-- to the dealership now", "remove the black screens also now where they
+-- arent needed"; a new one took 2.7 s to build itself under the black).
+-- False when it cannot be held: it is destroyed then, as before.
+local function keep(player: Player, kitCar: Model, ours: Model?): boolean
+	local seat = kitCar:FindFirstChild("DriveSeat")
+	local modeId = kitCar:GetAttribute("KitMode")
+	if not KitTune.swap.keepThroughVisit or not seat or not seat:IsA("VehicleSeat") or type(modeId) ~= "string" or seat.Occupant then
+		return false
+	end
+	local loose: { BasePart } = {}
+	for _, d in kitCar:GetDescendants() do
+		if d:IsA("BasePart") and not d.Anchored then
+			d.Anchored = true
+			table.insert(loose, d)
+		end
+	end
+	if #loose == 0 then
+		return false
+	end
+	seat.Disabled = true
+	local prompt = seat:FindFirstChild("KitEnter")
+	if prompt and prompt:IsA("ProximityPrompt") then
+		prompt.Enabled = false
+	end
+	kitCar:SetAttribute("EnterSpeed", nil)
+	kitCar:PivotTo(kitCar:GetPivot() - Vector3.new(0, studs(KitTune.swap.underM), 0))
+	cars[player] = nil
+	spares[player] = { car = kitCar, seat = seat, modeId = modeId, key = keyOf(player, modeId, ours), loose = loose, done = true }
+	return true
+end
+
 -- The kit car goes and the car of ours stands where it stood, held and
 -- empty: nobody is seated in it (the garage parks it). nil when the player
 -- has no kit car or no car of ours under it.
@@ -1073,7 +1132,9 @@ function KitCar.giveBack(player: Player): Model?
 	local pose = place(player, 0)
 	local ours = if stashed[player] then stashed[player].model else nil
 	unstash(player, pose)
-	remove(player)
+	if not keep(player, kitCar, ours) then
+		remove(player)
+	end
 	return if ours and ours.Parent then ours else nil
 end
 
@@ -1093,11 +1154,19 @@ end
 -- A kit car made ready under the road for `take` (the garage, as the
 -- player starts to leave).
 function KitCar.readyFor(player: Player, modeId: string)
-	if table.find(available, modeId) and not spares[player] and not cars[player] then
-		local ok, err = pcall(prepare :: any, player, modeId)
-		if not ok then
-			warn(`[KitCar] {err}`)
-		end
+	if not table.find(available, modeId) or cars[player] then
+		return
+	end
+	-- The car kept through the visit, if it is still this car as it looks
+	-- now; one built now if the car or its look changed inside.
+	local _, ours = place(player, 0)
+	local spare = spares[player]
+	if spare and spare.key == keyOf(player, modeId, ours) then
+		return
+	end
+	local ok, err = pcall(prepare :: any, player, modeId)
+	if not ok then
+		warn(`[KitCar] {err}`)
 	end
 end
 

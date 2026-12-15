@@ -214,12 +214,32 @@ local function dress(car: Model)
 	if type(fromName) ~= "string" or typeof(frameInSeat) ~= "CFrame" or typeof(oursInChassis) ~= "CFrame" then
 		return
 	end
-	local folder = workspace:FindFirstChild("Cars")
-	local ours = folder and folder:FindFirstChild(fromName)
+	-- The car of ours gets its body on this client a moment after it
+	-- arrives (CarBodies mounts it). Since a spawn goes straight into the
+	-- kit car (hajwala-main) the kit car can be here first: without this
+	-- wait it was left bare, the kit's own grey body showing (found
+	-- 2026-12-15: no copy on the first car of a session; one built later,
+	-- on the way out of the garage, had hidden it).
+	local ours: Instance? = nil
+	local waited = false
+	local by = os.clock() + KitTune.dressWaitS
+	while car.Parent do
+		local folder = workspace:FindFirstChild("Cars")
+		ours = folder and folder:FindFirstChild(fromName)
+		if (ours and ours:FindFirstChild("Body")) or os.clock() > by then
+			break
+		end
+		waited = true
+		task.wait(0.1)
+	end
+	if waited then
+		-- Its look (paint, rims) goes on in the same step as the body.
+		task.wait()
+	end
 	local seat = car:WaitForChild("DriveSeat", 10)
 	local wheels = car:WaitForChild("Wheels", 10)
 	local into = car:WaitForChild("Body", 10)
-	if not ours or not ours:IsA("Model") or not seat or not seat:IsA("BasePart") or not wheels or not into then
+	if not car.Parent or not ours or not ours:IsA("Model") or not seat or not seat:IsA("BasePart") or not wheels or not into then
 		return
 	end
 	local body = ours:FindFirstChild("Body")

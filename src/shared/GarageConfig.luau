@@ -102,6 +102,11 @@ GarageConfig.fadeSeconds = 0.2 -- to asphalt950 and back, each way
 -- The owner, 2026-12-15: "make the black screen inbetween fade out a tiny
 -- tiny bit better".
 GarageConfig.kitFadeOutSeconds = 0.4
+-- Seated in the kit car this long before that black lifts. 0.6 while a new
+-- kit car was built for the way out and dropped onto its wheels; 0 since
+-- the same car is put back (KitTune.swap.keepThroughVisit; the owner,
+-- 2026-12-15: "remove the black screens also now where they arent needed").
+GarageConfig.kitSettleSeconds = 0
 -- How long a short message (the car could not be shown) stays up.
 GarageConfig.noticeSeconds = 3
 -- On leaving, the camera starts this far behind and above the character
