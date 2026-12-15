@@ -813,10 +813,12 @@ end
 -- the kit car again on the way out. The owner, 2026-12-15: "when in hajwala
 -- mode, why cant i customize the car or go to the dealership? it makes me
 -- get out first".
-export type KitHooks = { current: () -> string?, leave: () -> (), take: (id: string) -> () }
+export type KitHooks = { current: () -> string?, seated: () -> boolean, ready: (id: string) -> (), leave: () -> (), take: (id: string) -> () }
 local kit: KitHooks? = nil
 local kitBack: string? = nil -- the kit car to take again after this visit
 local KIT_WAIT_S = 5 -- how long to wait for the swap either way
+local KIT_BACK_WAIT_S = 2 -- on the way out, for the own car (on foot: none comes)
+local kitBusy = false -- a visit from the kit car is on its way in
 -- The player's own car has to have been theirs to drive this long before
 -- the garage takes it: the server's swap back seats them a moment after
 -- the car is there, and a garage asked for at once parked the car and was
@@ -834,10 +836,10 @@ local function inOwnCar(): boolean
 end
 
 -- Waits for the player's own car to be under them and settled.
-local function ownCarSettled(): boolean
+local function ownCarSettled(waitS: number): boolean
 	local t0 = os.clock()
 	local since: number? = nil
-	while os.clock() - t0 < KIT_WAIT_S do
+	while os.clock() - t0 < waitS do
 		if inOwnCar() then
 			local from: number = since or os.clock()
 			since = from
@@ -1299,6 +1301,11 @@ local function leaveNow(outside: boolean)
 		return
 	end
 	state = "leaving"
+	-- The kit car to go back to is made ready while the car is driven
+	-- out, so taking it under the black is one step.
+	if kitBack and kit then
+		kit.ready(kitBack)
+	end
 	local was = mode
 	local driven = drivenIn
 	drivenIn = false
@@ -1334,20 +1341,21 @@ local function leaveNow(outside: boolean)
 	-- Always, even after an error: the player walks away free.
 	restoreEssentials()
 	forgetFov()
+	-- Back into the kit car the visit was made from, while the screen is
+	-- still black, so neither change of car is seen (left on foot: not).
+	local back, k = kitBack, kit
+	kitBack = nil
+	if back and k and ownCarSettled(KIT_BACK_WAIT_S) then
+		k.take(back)
+		local t0 = os.clock()
+		while os.clock() - t0 < KIT_WAIT_S and k.current() ~= nil and not k.seated() do
+			task.wait(0.1)
+		end
+		task.wait(KIT_SETTLE_S)
+	end
 	pcall(fade, 1)
 	state = "outside"
 	mode = "garage"
-	-- Back into the kit car the visit was made from, once the player's
-	-- own car is under them again (left on foot: not).
-	local back, k = kitBack, kit
-	kitBack = nil
-	if back and k then
-		task.spawn(function()
-			if ownCarSettled() then
-				k.take(back)
-			end
-		end)
-	end
 	local cb = if was == "dealer" then GarageView.onDealerLeave else GarageView.onLeave
 	if cb then
 		task.spawn(cb)
@@ -1903,17 +1911,30 @@ function GarageView.visit(carId: string?, as: Mode?): boolean
 		local k = kit
 		local back = k and k.current()
 		if k and back then
-			k.leave()
+			if kitBusy then
+				return false
+			end
+			kitBusy = true
 			task.spawn(function()
-				if ownCarSettled() then
+				-- Black before the cars change, so the change is not seen
+				-- (the owner, 2026-12-15, of the swap in plain sight: "why
+				-- does it transfer me in and out of the other car ... it
+				-- makes no sense").
+				pcall(fade, 0)
+				k.leave()
+				local ok = ownCarSettled(KIT_WAIT_S)
+				if ok then
 					kitBack = back
-					if not GarageView.visit(carId, as) then
-						kitBack = nil
-						k.take(back)
-					end
-					return
+					ok = GarageView.visit(carId, as)
 				end
-				notice(GarageConfig.visit.seatedText)
+				kitBusy = false
+				if not ok then
+					kitBack = nil
+					k.take(back)
+					task.wait(KIT_SETTLE_S)
+					pcall(fade, 1)
+					notice(GarageConfig.visit.seatedText)
+				end
 			end)
 			return true
 		end

@@ -3708,3 +3708,23 @@ through the same `visit` and was not run. One error in the log each time
 the kit car is left, from the kit's own script ("#GRAVCOMP is not a valid
 member of Part"); whether it was there before this change was not checked.
 
+#### Both changes of car behind the black (2026-12-15, later)
+
+The owner, of the change of car in plain sight: "why does it transfer me in
+and out of the other car for both dealership and custom garage??? it makes
+no sense". The garage's own black fade now comes first on the way in, and
+on the way out it stays until the kit car is under the player again; the
+kit car is made ready as the leave begins (`KitCar.ready`).
+
+Logged in Play (CARS, CUSTOMIZE from the kit car, then BACK), the seat and
+the fade each frame:
+
+| | Seat changes | Screen then |
+|---|---|---|
+| In | kit car to own car at 0.9 to 1.0 s, out of it at 1.7 s | fully black from 0.8 s, clearing from 2.2 s |
+| Out | into own car at 11.4 s, kit car at 14.0 s | fully black from 11.3 s, clearing from 14.7 s |
+
+The black on the way out lasts 3.6 s (4.8 s before the kit car was made
+ready early); how long it lasts from our own car was not measured. 0
+errors. The dealership uses the same path and was not run.
+

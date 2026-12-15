@@ -241,6 +241,12 @@ KitCar.start()
 -- the kit car again after (GarageView.setKit).
 GarageView.setKit({
 	current = KitCar.currentId,
+	ready = KitCar.ready,
+	seated = function()
+		local character = Players.LocalPlayer.Character
+		local hum = character and character:FindFirstChildOfClass("Humanoid")
+		return hum ~= nil and hum.SeatPart ~= nil and hum.SeatPart.Name == "DriveSeat"
+	end,
 	leave = function()
 		KitCar.pick("", true)
 	end,
