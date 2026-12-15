@@ -1223,9 +1223,11 @@ KitTune.camera = {
 	-- back, and its horizon follows `natlRollFollow` of the car's roll,
 	-- blended in and out at camera.profileBlendRate. The kit camera had
 	-- neither (2026-12-15, the owner: "make sure [natl is] polished"). 0
-	-- and 0 give the plain chase view on two wheels too.
-	natlSide = 0.31,
-	natlRollFollow = 0.35,
+	-- and 0 give the plain chase view on two wheels too: back to 0 and 0
+	-- the same day (it was 0.31 and 0.35; the owner: "natl camera, feels
+	-- wierd.... should be kind of same as if regular").
+	natlSide = 0,
+	natlRollFollow = 0,
 } :: { natlSide: number, natlRollFollow: number, lookHomeHeight: boolean, reverseSeconds: number, backStuds: number, upStuds: number, pitchDeg: number, fov: number, followRate: number, minKmh: number, zoomMin: number, zoomMax: number, wheelLockDeg: number, lookStays: boolean, lookHomeKmh: number, lookHomeSeconds: number, lookHomeHoldSeconds: number, lookMinPitchDeg: number, lookMaxPitchDeg: number }?
 
 -- How fast the kit camera turns to the direction of travel, for the owner
