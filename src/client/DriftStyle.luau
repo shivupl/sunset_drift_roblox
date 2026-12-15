@@ -7,12 +7,11 @@
 -- driftmodes we made different tire options in the garage instead of drift
 -- options in the car menu"). A tyre fitted while driving takes at once.
 --
--- In Studio, I cycles the arcade drive's feel (ArcadeFeels; the attribute
--- ArcadeFeel); on a phone the top row's DRIFT tab does (TopBar, any
--- server, while ArcadeFeels.phoneButton). J and the top row's FWD tab
--- cycle the front-wheel-drive modes on Roblox's wheels (PhysicsModes; the
--- attribute PhysicsMode), on any server; N and the CLIPS tab cycle the
--- recordings' modes (ClipModes; the attribute ClipMode). In Studio only, O cycles the
+-- The drive menu sets our own car's drive (`setDrive`): the arcade feel
+-- (ArcadeFeels; the attribute ArcadeFeel) and the recordings' mode over it
+-- (ClipModes; the attribute ClipMode). (The I, J and N keys and the DRIFT,
+-- FWD and CLIPS tabs that cycled them, and the front-wheel-drive modes on
+-- Roblox's wheels, were removed 2026-12-16.) In Studio only, O cycles the
 -- current car's modes (the LocalPlayer attributes DriftStyle_RWD,
 -- DriftStyle_FWD, DriftStyle_AWD, which win over the tyre) and Shift+O
 -- every mode, any drivetrain (for comparing them on one car: the
@@ -29,7 +28,6 @@ local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
 local CarLook = require(Shared:WaitForChild("CarLook"))
 local UITheme = require(Shared:WaitForChild("UITheme"))
 local ArcadeFeels = require(Shared:WaitForChild("ArcadeFeels"))
-local PhysicsModes = require(Shared:WaitForChild("PhysicsModes"))
 local ClipModes = require(Shared:WaitForChild("ClipModes"))
 
 local DriftStyle = {}
@@ -47,17 +45,10 @@ local ANY_ATTRIBUTE = "DriftStyleAny"
 -- Studio only: a JSON partial config merged over the styled config, for
 -- trying numbers live (`{"line":{"hold":0.8}}`); empty or unset is off.
 local LAB_ATTRIBUTE = "DriftLab"
--- The arcade drive's side variant (ArcadeFeels; Studio's I and the phone's
--- DRIFT tab cycle it).
+-- The arcade drive's feel (ArcadeFeels).
 local FEEL_ATTRIBUTE = "ArcadeFeel"
--- The front-wheel-drive mode on Roblox's wheels (PhysicsModes; the top
--- row's FWD tab and J cycle it); unset or "" is off. While one is on the
--- feel is not read.
-local MODE_ATTRIBUTE = "PhysicsMode"
--- The recordings' mode (ClipModes; the top row's CLIPS tab and N): one
--- drift mode for each kind of driving in the owner's recordings. "" is
--- off; while one is on, neither the feel nor the front-wheel-drive mode is
--- applied.
+-- The recordings' mode (ClipModes): "" is off; while one is on, the feel is
+-- not applied.
 local CLIP_ATTRIBUTE = "ClipMode"
 -- The Studio switch's label: how long it stays up.
 local LABEL_SECONDS = 1.5
@@ -119,13 +110,10 @@ function DriftStyle.configFor(carId: string?): ConfigLoader.Config
 		cfg = S().apply(ConfigLoader.forCar(id), styleId) :: ConfigLoader.Config
 		cache[key] = cfg
 	end
-	local modeId = PhysicsModes.resolve(Players.LocalPlayer:GetAttribute(MODE_ATTRIBUTE))
 	local feel = ArcadeFeels.feels[ArcadeFeels.resolve(Players.LocalPlayer:GetAttribute(FEEL_ATTRIBUTE))]
 	local clipId = ClipModes.resolve(Players.LocalPlayer:GetAttribute(CLIP_ATTRIBUTE))
 	if clipId then
 		cfg = S().merge(cfg, ClipModes.modes[clipId].over) :: ConfigLoader.Config
-	elseif modeId then
-		cfg = S().merge(cfg, PhysicsModes.modes[modeId].over) :: ConfigLoader.Config
 	elseif next(feel.over) ~= nil then
 		cfg = S().merge(cfg, feel.over) :: ConfigLoader.Config
 	end
@@ -242,27 +230,14 @@ end
 -- The same label for other Studio switches (PaintLook's B).
 DriftStyle.say = showText
 
--- I, or the phone's DRIFT tab: the next arcade feel.
-function DriftStyle.cycleFeel()
-	local player = Players.LocalPlayer
-	local current = ArcadeFeels.resolve(player:GetAttribute(FEEL_ATTRIBUTE))
-	local i = table.find(ArcadeFeels.order, current) or 0
-	local nextId = ArcadeFeels.order[i % #ArcadeFeels.order + 1]
-	player:SetAttribute(FEEL_ATTRIBUTE, nextId)
-	local feel = ArcadeFeels.feels[nextId]
-	showText(`DRIFT MODE: {string.upper(feel.name)} ({feel.blurb})`)
-end
-
 -- The drive menu's pick for our own car (client DriveMenu, Shared
 -- .DriveChoices): this feel, with this one of the recordings' modes over it
--- or none, and no front-wheel-drive mode. Nothing is written on screen: the
--- menu shows what is picked.
+-- or none. Nothing is written on screen: the menu shows what is picked.
 function DriftStyle.setDrive(feelId: string, clipId: string?)
 	local player = Players.LocalPlayer
 	if not ArcadeFeels.feels[feelId] or (clipId ~= nil and not ClipModes.modes[clipId]) then
 		return
 	end
-	player:SetAttribute(MODE_ATTRIBUTE, "")
 	player:SetAttribute(FEEL_ATTRIBUTE, feelId)
 	player:SetAttribute(CLIP_ATTRIBUTE, clipId or "")
 end
@@ -277,45 +252,6 @@ function DriftStyle.onPicked(changed: () -> ())
 	local player = Players.LocalPlayer
 	player:GetAttributeChangedSignal(FEEL_ATTRIBUTE):Connect(changed)
 	player:GetAttributeChangedSignal(CLIP_ATTRIBUTE):Connect(changed)
-end
-
--- J, or the top row's FWD tab: the next front-wheel-drive mode on Roblox's
--- wheels, and off after the last.
-function DriftStyle.cycleMode()
-	local player = Players.LocalPlayer
-	local current = PhysicsModes.resolve(player:GetAttribute(MODE_ATTRIBUTE))
-	local i = if current then table.find(PhysicsModes.order, current) or 0 else 0
-	local nextId = PhysicsModes.order[i + 1]
-	if nextId then
-		player:SetAttribute(CLIP_ATTRIBUTE, "")
-	end
-	player:SetAttribute(MODE_ATTRIBUTE, nextId or "")
-	if nextId then
-		local mode = PhysicsModes.modes[nextId]
-		showText(`FWD MODE: {string.upper(mode.name)} ({mode.blurb})`)
-	else
-		showText("FWD MODE: OFF")
-	end
-end
-
--- N, or the top row's CLIPS tab: the next of the recordings' modes, and off
--- after the last. One on takes the front-wheel-drive mode off (one drive at
--- a time).
-function DriftStyle.cycleClip()
-	local player = Players.LocalPlayer
-	local current = ClipModes.resolve(player:GetAttribute(CLIP_ATTRIBUTE))
-	local i = if current then table.find(ClipModes.order, current) or 0 else 0
-	local nextId = ClipModes.order[i + 1]
-	if nextId then
-		player:SetAttribute(MODE_ATTRIBUTE, "")
-	end
-	player:SetAttribute(CLIP_ATTRIBUTE, nextId or "")
-	if nextId then
-		local mode = ClipModes.modes[nextId]
-		showText(`CLIP MODE: {string.upper(mode.name)} ({mode.blurb})`)
-	else
-		showText("CLIP MODE: OFF")
-	end
 end
 
 -- O: the next style of the car's drivetrain. Shift+O: the next of all.
@@ -340,28 +276,9 @@ function DriftStyle.start()
 	player:GetAttributeChangedSignal(ANY_ATTRIBUTE):Connect(notify)
 	player:GetAttributeChangedSignal(LAB_ATTRIBUTE):Connect(notify)
 	player:GetAttributeChangedSignal(FEEL_ATTRIBUTE):Connect(notify)
-	player:GetAttributeChangedSignal(MODE_ATTRIBUTE):Connect(notify)
 	player:GetAttributeChangedSignal(CLIP_ATTRIBUTE):Connect(notify)
-	if ClipModes.button then
-		UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-			if not processed and input.KeyCode == Enum.KeyCode.N then
-				DriftStyle.cycleClip()
-			end
-		end)
-	end
-	if PhysicsModes.button then
-		UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-			if not processed and input.KeyCode == Enum.KeyCode.J then
-				DriftStyle.cycleMode()
-			end
-		end)
-	end
 	if RunService:IsStudio() then
 		UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-			if not processed and input.KeyCode == Enum.KeyCode.I then
-				DriftStyle.cycleFeel()
-				return
-			end
 			if processed or input.KeyCode ~= Enum.KeyCode.O then
 				return
 			end

@@ -144,14 +144,6 @@ export type Actions = {
 	view: () -> (),
 	style: () -> (),
 	settings: () -> (),
-	-- The phone's drift mode switch (ArcadeFeels.phoneButton); nil: no tab.
-	drift: (() -> ())?,
-	-- The front-wheel-drive modes' switch (PhysicsModes.button); nil: no tab.
-	fwd: (() -> ())?,
-	-- The recordings' modes' switch (ClipModes.button); nil: no tab.
-	clips: (() -> ())?,
-	-- The kit cars' switch (KitCar); nil: no tab.
-	kit: (() -> ())?,
 	-- The drive menu (DriveMenu, Shared.DriveChoices); nil: no tab.
 	drive: (() -> ())?,
 }
@@ -199,9 +191,9 @@ local ICON_CELL = 128
 -- key, worn as a keycap on a desktop's tab; `phone`: on a phone's row only.
 -- `group`: what the button is for (a place to go, a tool, the way out of
 -- the car): the looks since 2026-11-22 stand each group apart.
--- `own` and `chassis` (2026-12-13): the drive switches, each kind standing
--- together and apart from the other (see DRIVE_BLOCK).
-type Group = "place" | "tool" | "exit" | "own" | "chassis"
+-- (The drive switches' groups, `own` and `chassis`, went with the DRIFT,
+-- FWD, CLIPS and KIT tabs on 2026-12-16.)
+type Group = "place" | "tool" | "exit"
 type Spec = { id: string, label: string, short: string?, icon: number, sheet: string, page: string?, driving: boolean, words: boolean, key: string?, phone: boolean?, group: Group }
 local SPECS: { Spec } = {
 	{ id = "store", label = "STORE", short = "STORE", icon = 3, sheet = GARAGE_ICONS, page = "store", driving = false, words = true, group = "place" },
@@ -217,30 +209,6 @@ local SPECS: { Spec } = {
 	-- Out of the car (the owner, 2026-10-14: "on mobile - need an exit car
 	-- button"; a desktop has F).
 	{ id = "exit", label = "EXIT", short = "EXIT", icon = 5, sheet = ICONS, driving = true, words = true, key = "F", group = "exit" },
-	-- The drift mode switch (the owner, 2026-11-07: "make a switch drift
-	-- mode button for mobile first"): the arcade feels in turn, the new one
-	-- named on screen. RESET's circling arrow, alone since the overhaul (the
-	-- row has the drift score to leave room for). A phone's only for now
-	-- (Studio's keyboard has I).
-	{ id = "drift", label = "DRIFT", icon = 1, sheet = ICONS, driving = true, words = false, phone = true, group = "own" },
-	-- The front-wheel-drive modes on Roblox's wheels (the owner, 2026-12-12:
-	-- "make some completely fresh modes - put a sepperate button for these
-	-- ones"): off and each mode in turn (PhysicsModes), the new one named on
-	-- screen. The word FWD, on a phone and a desktop both (J there), while
-	-- PhysicsModes.button is on.
-	{ id = "fwd", label = "FWD", short = "FWD", icon = 1, sheet = ICONS, driving = true, words = true, key = "J", group = "own" },
-	-- The recordings' modes (the owner, 2026-12-12: "look at all the videos
-	-- i have uploaded to this folder and create a drift mode for each type
-	-- i uploaded"): off and each mode in turn (ClipModes), the new one named
-	-- on screen. The word CLIPS, on a phone and a desktop both (N there),
-	-- while ClipModes.button is on.
-	{ id = "clips", label = "CLIPS", short = "CLIPS", icon = 1, sheet = ICONS, driving = true, words = true, key = "N", group = "own" },
-	-- The kit cars (the owner, 2026-12-12, of a real A-Chassis car in the
-	-- other game's three drive layouts: "make another switch button(make it
-	-- blue)"): each kit car in turn, then back to your own (KitCar). The
-	-- word KIT on a blue block (KIT_BLUE), on a phone and a desktop both (Z
-	-- there), while driving and while in a kit car (setKit), where the
-	-- kit's place has the kit in it.
 	-- The drive menu (the owner, 2026-12-14: "i want to make this its own
 	-- menu. have one menu button for it at the top"): the three drives a
 	-- player chooses between (Shared.DriveChoices). Its word, while driving
@@ -248,7 +216,6 @@ local SPECS: { Spec } = {
 	-- circling arrow (RESET's cell, free since the overhaul) stands in for
 	-- its icon until the owner picks one.
 	{ id = "drive", label = "DRIVE", short = "DRIVE", icon = 1, sheet = ICONS, driving = true, words = true, group = "tool" },
-	{ id = "kit", label = "KIT", short = "KIT", icon = 1, sheet = ICONS, driving = true, words = true, key = "Z", group = "chassis" },
 	-- The older HUD versions' finishes (up()).
 	{ id = "style", label = "STYLE", icon = 3, sheet = ICONS, driving = true, words = false, key = "U", group = "tool" },
 }
@@ -1532,22 +1499,8 @@ local wallet: Frame? = nil
 local walletWidth = 0
 local shown = true -- no garage view up
 local driving = false
--- In a kit car (setKit): our own driving tabs are off, the KIT tab stays.
+-- In the kit car (setKit): our own driving tabs are off, DRIVE stays.
 local inKit = false
--- The place has the kit (setKitHere): no KIT tab without it.
-local kitHere = false
--- The KIT tab's block: the one blue on the row, so it cannot be taken for
--- one of our own drive's switches.
--- The drive switches' blocks, by what the mode drives on (the owner,
--- 2026-12-13, with DRIFT, FWD and CLIPS back beside KIT: "anything that
--- uses a chasis make red and anything that doesnt make blue. just change
--- the button color and group"). KIT, the A-Chassis car, was the blue one
--- until then; it is red here as it was on its own row. Each: the
--- block, and its edge and lifted shade.
-local DRIVE_BLOCK: { [string]: { Color3 } } = {
-	own = { Color3.fromRGB(38, 110, 230), Color3.fromRGB(70, 140, 250) },
-	chassis = { Color3.fromRGB(240, 83, 63), Color3.fromRGB(255, 120, 100) },
-}
 local openPage: string? = nil -- the menu page showing, or nil
 local busy = false -- a confirm sheet is up over the menu
 local ch = MAX_H -- the content's height: the pill's
@@ -1574,18 +1527,6 @@ local RESERVE_SCALE = 0.9
 local function up(spec: Spec): boolean
 	if spec.phone and not Kit.isTouch() then
 		return false
-	end
-	if spec.id == "drift" and not (actions and actions.drift) then
-		return false
-	end
-	if spec.id == "fwd" and not (actions and actions.fwd) then
-		return false
-	end
-	if spec.id == "clips" and not (actions and actions.clips) then
-		return false
-	end
-	if spec.id == "kit" then
-		return actions ~= nil and actions.kit ~= nil and kitHere and (driving or inKit)
 	end
 	if spec.id == "drive" then
 		return actions ~= nil and actions.drive ~= nil and (driving or inKit)
@@ -2180,12 +2121,6 @@ local function slantTab(parent: Frame, spec: Spec, order: number, fn: () -> (), 
 			b.ImageTransparency = if off then 0.6 else 0
 			fill.ImageColor3 = if on then Theme.color.text elseif lift then Theme.color.panelHi else Theme.color.block
 			fill.ImageTransparency = if off then 0.5 elseif on then 0 else Theme.alpha.block
-			local block = DRIVE_BLOCK[spec.group]
-			if block then
-				b.ImageColor3 = block[2]
-				fill.ImageColor3 = if lift then block[2] else block[1]
-				fill.ImageTransparency = if off then 0.5 else 0
-			end
 		end
 		local ink = if on then Theme.color.ink else Theme.color.text
 		local ic = icon
@@ -2587,10 +2522,6 @@ local function rebuild()
 		exit = a.exit,
 		view = a.view,
 		style = a.style,
-		drift = a.drift or function() end,
-		fwd = a.fwd or function() end,
-		clips = a.clips or function() end,
-		kit = a.kit or function() end,
 		drive = a.drive or function() end,
 	}
 	local look = rowLook()
@@ -2619,7 +2550,7 @@ local function rebuild()
 	end
 	table.clear(gaps)
 	-- In a grouped look the tools stand before EXIT, a gap between groups.
-	local rank: { [Group]: number } = { place = 0, tool = 100, own = 130, chassis = 160, exit = 200 }
+	local rank: { [Group]: number } = { place = 0, tool = 100, exit = 200 }
 	for i, spec in SPECS do
 		local order = if look.grouped then rank[spec.group] + i else i
 		local item: Button
@@ -2634,9 +2565,6 @@ local function rebuild()
 			slots += 1
 		elseif spec.id == "drive" and not look.discs then
 			-- Its word where the row has no discs.
-			item = slantTab(r, spec, order, fns[spec.id], true, look)
-		elseif DRIVE_BLOCK[spec.group] then
-			-- Its word on its coloured block in every look (a disc has no word).
 			item = slantTab(r, spec, order, fns[spec.id], true, look)
 		elseif look.discs and not place then
 			item = discTab(r, spec, order, fns[spec.id])
@@ -2656,9 +2584,6 @@ local function rebuild()
 		if not tiles then
 			gapBefore("tool")
 		end
-		-- The blue switches together, then the red one.
-		gapBefore("own")
-		gapBefore("chassis")
 		if not exitInMenu() then
 			gapBefore("exit")
 		end
@@ -2805,16 +2730,6 @@ function TopBar.setKit(on: boolean)
 		return
 	end
 	inKit = on
-	paint()
-	scheduleRefit()
-end
-
--- True once the server says the place has the kit (KitCar).
-function TopBar.setKitHere(on: boolean)
-	if kitHere == on then
-		return
-	end
-	kitHere = on
 	paint()
 	scheduleRefit()
 end

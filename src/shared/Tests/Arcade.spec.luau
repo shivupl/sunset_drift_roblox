@@ -212,12 +212,11 @@ return function(t: T)
 	t.ok(math.abs(turnedOn) < 1.5, `main: a tap's turn is done once its slide is (the path moved {r(turnedOn)} degrees after 1 s)`)
 	t.ok(math.abs(at(mainTap, 2).nose) < 3, `main: and its slide is straight by 2 s (nose {r(at(mainTap, 2).nose)})`)
 
-	-- Every side variant only names arcade keys that exist, with the type
-	-- the main tune gives them: a typo would merge in silently and do nothing.
+	-- Every feel only names arcade keys that exist, with the type the main
+	-- tune gives them: a typo would merge in silently and do nothing.
 	local ArcadeFeels = require(script.Parent.Parent.ArcadeFeels)
-	for _, id in ArcadeFeels.order do
-		local feel = ArcadeFeels.feels[id]
-		t.ok(feel ~= nil, `feel {id} is defined`)
+	t.ok(ArcadeFeels.feels.control ~= nil, "Hajwala Control, TANTEEL's feel, is defined")
+	for id, feel in ArcadeFeels.feels do
 		for section, values in feel.over do
 			t.ok(section == "arcade" or section == "camera" or section == "physical", `feel {id} only changes arcade, camera and physical (found {section})`)
 			if section == "physical" then

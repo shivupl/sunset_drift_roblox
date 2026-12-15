@@ -9,15 +9,8 @@ local CarConfig = require(Shared.CarConfig)
 local ClipModes = require(Shared.ClipModes)
 
 return function(t: any)
-	t.ok(#ClipModes.order > 0, "there is at least one mode")
-	local listed: { [string]: boolean } = {}
-	for _, id in ClipModes.order do
-		listed[id] = true
-		local mode = ClipModes.modes[id]
-		t.ok(mode ~= nil, `mode {id} is defined`)
-		if not mode then
-			continue
-		end
+	t.ok(ClipModes.modes.kitTap ~= nil, "Kit Tap, TAKHMEES's mode, is defined")
+	for id, mode in ClipModes.modes do
 		t.ok(mode.name ~= "" and mode.blurb ~= "", `mode {id} has a name and a line`)
 		local onPhysical = mode.over.physical ~= nil
 		for section, values in mode.over do
@@ -68,10 +61,6 @@ return function(t: any)
 			t.ok(arcade ~= nil and arcade.enabled == true, `mode {id} runs on the arcade drive`)
 		end
 	end
-	for id in ClipModes.modes do
-		t.ok(listed[id] == true or table.find(ClipModes.parked, id) ~= nil, `mode {id} is on the button's list, or parked on purpose`)
-		t.ok(not (listed[id] and table.find(ClipModes.parked, id)), `mode {id} is not both listed and parked`)
-	end
 	t.ok(ClipModes.resolve("nope") == nil and ClipModes.resolve("") == nil and ClipModes.resolve(nil) == nil, "an unknown or empty mode is off")
-	t.ok(ClipModes.resolve(ClipModes.order[1]) == ClipModes.order[1], "a listed mode resolves to itself")
+	t.ok(ClipModes.resolve("kitTap") == "kitTap", "a defined mode resolves to itself")
 end

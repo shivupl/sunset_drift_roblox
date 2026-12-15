@@ -959,13 +959,11 @@ function KitCar.start()
 			end
 		end
 	end)
-	-- The server makes its remote only where the place has the kit: the KIT
-	-- tab is drawn from then.
+	-- The server makes its remote only where the place has the kit.
 	task.spawn(function()
 		local found = ReplicatedStorage:WaitForChild(REMOTE, REMOTE_WAIT)
 		if found and found:IsA("RemoteEvent") then
 			remote = found
-			TopBar.setKitHere(true)
 			local character = player.Character
 			local hum = character and character:FindFirstChildOfClass("Humanoid")
 			seatChanged(hum ~= nil and hum.SeatPart ~= nil)
