@@ -4121,6 +4121,14 @@ Found in a check of the whole branch, asked for by the owner ("can you to anothe
 
 Also checked, no change needed: first spawn, a pick from the kit car, EXIT then a pick on foot, a death in the kit car (you respawn on foot and the car waits with its Enter car prompt, as our own cars do after a death), TANTEEL and back with picks in each, a garage visit and back. Every kit car wore its full body copy (105 parts); no kit car or car of ours was left behind. Server errors 0. The client logs one error from the kit's own script now and then as a kit car is swapped (`A-Chassis Interface.Tires.Simulated` line 276, `#GRAVCOMP is not a valid member of Part "Collision"`): the kit's tyre script runs one more frame on a car being taken away; nothing is seen. Type check clean on every file the branch touches; specs 18,862 passed, the same 16 known failures.
 
+### Roblox's speed bar over the odometer (2026-12-16)
+
+The owner, on PC and phone: "this speed thing sometimes randomly appears ... over the odometer" (a "Speed" label, a number and a yellow to red bar). It is Roblox's own display for a VehicleSeat, drawn while `HeadsUpDisplay` is on. Our own cars turn it off (`RigBuilder`); the 1.6 kit ships its DriveSeat with it on and turns it off only from its Gauges plugin, one of the kit's dials left off 1.6 Swing on this branch, so whether it showed depended on timing. Server `KitCar` now turns it off on every seat of a kit car as it is built.
+
+| Kit car seat's speed bar | Before | Now |
+|---|---|---|
+| First spawn, after a car pick, after a garage visit | on (`Kit_AC166` ships it on) | off in all three |
+
 ### The kit car's body stood too high over its wheels (2026-12-15)
 
 The owner's picture: the Hajwala car from the side, both wheels hanging

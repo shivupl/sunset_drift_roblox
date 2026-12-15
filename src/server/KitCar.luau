@@ -591,6 +591,15 @@ local function build(player: Player, modeId: string, pose: CFrame, ours: Model?)
 	-- valid member", and no dash or controls; 2026-12-12).
 	car.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	car:SetAttribute("KitMode", modeId)
+	-- Roblox's own speed bar for a seat ("Speed", a number and a yellow to
+	-- red bar over our odometer) off, as on our own cars (RigBuilder): the
+	-- 1.6 kit ships its DriveSeat with it on (the owner, 2026-12-16: "this
+	-- speed thing sometimes randomly appears ... over the odometer").
+	for _, d in car:GetDescendants() do
+		if d:IsA("VehicleSeat") then
+			d.HeadsUpDisplay = false
+		end
+	end
 	local tune = car:FindFirstChild("A-Chassis Tune") :: Instance
 	local plugins = tune:FindFirstChild("Plugins")
 	local tireTune: Instance? = plugins
