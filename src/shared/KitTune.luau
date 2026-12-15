@@ -1156,6 +1156,10 @@ KitTune.camera = {
 	lookHomeKmh = 15,
 	lookHomeSeconds = 2.5,
 	lookHomeHoldSeconds = 1,
+	-- Only the turn goes home: the height the view was dragged to stays
+	-- (owner, 2026-12-15: "i know it recenters but it should not recenter
+	-- hieght placement"). true eases the height home with it, as before.
+	lookHomeHeight = false,
 	lookMinPitchDeg = -25,
 	lookMaxPitchDeg = 45,
 	-- Going backwards counts as backing up (the view behind the car as it
@@ -1168,7 +1172,7 @@ KitTune.camera = {
 	-- 2 leaves room for a slower spin and was not run. Backing up on
 	-- purpose, the view comes round behind the car this long after.
 	reverseSeconds = 2,
-} :: { reverseSeconds: number, backStuds: number, upStuds: number, pitchDeg: number, fov: number, followRate: number, minKmh: number, zoomMin: number, zoomMax: number, wheelLockDeg: number, lookStays: boolean, lookHomeKmh: number, lookHomeSeconds: number, lookHomeHoldSeconds: number, lookMinPitchDeg: number, lookMaxPitchDeg: number }?
+} :: { lookHomeHeight: boolean, reverseSeconds: number, backStuds: number, upStuds: number, pitchDeg: number, fov: number, followRate: number, minKmh: number, zoomMin: number, zoomMax: number, wheelLockDeg: number, lookStays: boolean, lookHomeKmh: number, lookHomeSeconds: number, lookHomeHoldSeconds: number, lookMinPitchDeg: number, lookMaxPitchDeg: number }?
 
 -- How fast the kit camera turns to the direction of travel, for the owner
 -- to choose from (the drive menu's CAM button; the LocalPlayer's attribute

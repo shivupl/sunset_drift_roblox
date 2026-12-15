@@ -73,6 +73,7 @@ export type Config = {
 	lookHomeKmh: number,
 	lookHomeSeconds: number,
 	lookHomeHoldSeconds: number,
+	lookHomeHeight: boolean,
 	lookMinPitchDeg: number,
 	lookMaxPitchDeg: number,
 }
@@ -246,7 +247,7 @@ function KitCamera.run(car: Instance, hum: Humanoid, cfg: Config)
 			-- Driving forwards, it eases back behind the car, slowly;
 			-- parked, slow or backing up, it stays.
 			local moving = travel ~= nil and velocity.Magnitude * KMH_PER_STUD_S >= cfg.lookHomeKmh and travel:Dot(heading) > -0.5
-			FreeLook.setStayHome(if moving then 1 / math.max(cfg.lookHomeSeconds, 0.05) else 0, cfg.lookHomeHoldSeconds)
+			FreeLook.setStayHome(if moving then 1 / math.max(cfg.lookHomeSeconds, 0.05) else 0, cfg.lookHomeHoldSeconds, cfg.lookHomeHeight)
 		else
 			FreeLook.setStay(false)
 		end

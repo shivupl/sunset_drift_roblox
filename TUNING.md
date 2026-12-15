@@ -3679,3 +3679,12 @@ again. `KitTune.ignitionKey = false` has server `KitCar` switch that script
 off on our kit cars (stock ones keep it). After it, with F then E pressed:
 engine on, 0 errors.
 
+### The kit camera keeps its dragged height (2026-12-15)
+
+The owner: "i know it recenters but it should not recenter hieght
+placement". Driving forwards the dragged view still eases back behind the
+car (`lookHome*`), but only its turn: the height it was dragged to stays
+(`KitTune.camera.lookHomeHeight = false`; true eases the height home too,
+as before). Client `FreeLook.setStayHome` takes it. Type checked only; not
+run in Play.
+

@@ -53,9 +53,12 @@ local stayMinPitch: number?, stayMaxPitch: number? = nil, nil
 -- While it stays: 0 holds it, more eases it home at this share a second,
 -- once the drag has been let go for `stayHold` seconds.
 local stayHome, stayHold = 0, 0
+-- ... and whether the height (pitch) goes home with the turn.
+local stayHomePitch = true
 
-function FreeLook.setStayHome(sharePerSecond: number, holdSeconds: number)
+function FreeLook.setStayHome(sharePerSecond: number, holdSeconds: number, pitchToo: boolean?)
 	stayHome, stayHold = sharePerSecond, holdSeconds
+	stayHomePitch = pitchToo ~= false
 end
 
 function FreeLook.setStay(on: boolean, minPitchDeg: number?, maxPitchDeg: number?)
@@ -174,9 +177,15 @@ function FreeLook.step(dt: number): (number, number)
 	if stays then
 		if stayHome > 0 and os.clock() - released >= stayHold then
 			local k = math.exp(-stayHome * dt)
-			yaw, pitch = yaw * k, pitch * k
-			if math.abs(yaw) < 0.2 and math.abs(pitch) < 0.2 then
-				yaw, pitch = 0, 0
+			yaw *= k
+			if stayHomePitch then
+				pitch *= k
+			end
+			if math.abs(yaw) < 0.2 then
+				yaw = 0
+				if stayHomePitch and math.abs(pitch) < 0.2 then
+					pitch = 0
+				end
 			end
 		end
 		return yaw, pitch
