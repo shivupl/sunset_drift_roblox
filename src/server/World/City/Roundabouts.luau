@@ -724,6 +724,30 @@ function Roundabouts.build(ctx: Context, c: CCfg, plan: Plan, parent: Instance, 
 
 		-- The island: kerb, LED ring, lawn, stone planter.
 		disc(ctx, ring, "IslandKerb", centre, Ri, r.islandHeightM, r.islandHeightM + 0.2, kerbColour, Enum.Material.Concrete, true)
+		-- A mountable apron round it (2026-12-16): collidable wedges that
+		-- rise from the ring's asphalt to the island's top, so a drift that
+		-- runs wide onto the island rides up instead of tripping on the
+		-- 35 cm kerb it used to meet. Pieces are cut to the outer radius so
+		-- they meet there; inside they overlap under the island's kerb.
+		local apronOuter = Ri + r.apronWidthM
+		local apronCount = math.ceil(2 * math.pi * apronOuter / r.kerbSegmentM)
+		local apronLen = 2 * math.pi * apronOuter / apronCount + 0.05
+		for i = 0, apronCount - 1 do
+			local a = (i + 0.5) / apronCount * math.pi * 2
+			local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+			local pos = centre + dir * ctx.s(Ri + r.apronWidthM / 2 - 0.05) + Vector3.new(0, ctx.s(r.islandHeightM / 2 - 0.005), 0)
+			-- Full height at local +Z: lookAt points -Z outward, so it
+			-- rises toward the island.
+			Build.wedge({
+				name = "IslandApron",
+				size = Vector3.new(ctx.s(apronLen), ctx.s(r.islandHeightM + 0.01), ctx.s(r.apronWidthM + 0.1)),
+				cframe = CFrame.lookAt(pos, pos + dir),
+				color = kerbColour,
+				material = Enum.Material.Concrete,
+				parent = ring,
+				collide = true,
+			})
+		end
 		disc(ctx, ring, "IslandLawn", centre, Ri - 0.7, r.islandHeightM + 0.1, r.islandHeightM + 0.3, r.lawnColor, Enum.Material.Grass, false)
 		local ledCount = math.floor(2 * math.pi * Ri / 2.2)
 		for i = 0, ledCount - 1 do

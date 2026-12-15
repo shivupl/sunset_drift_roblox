@@ -416,80 +416,6 @@ local function buildGround(ctx: Context, path: Path, parent: Instance): number
 	return made
 end
 
--- Tyre tracks, seams and patches, per carriageway. Everything here is
--- cosmetic and sits at markingEpsilon, so the suspension raycast never sees
--- a step.
-local function buildWear(ctx: Context, path: Path, parent: Instance, asphalt: Color3, lay: Layout)
-	local r = ctx.cfg.road
-	local w = r.wear
-	local rng = Build.rng(w.seed)
-	local totalM = RoadNetwork.lengthM(path)
-	local yM = r.markingEpsilonM * 0.5
-
-	for _, side in { -1, 1 } do
-		if w.tyreTracksEnabled then
-			local dark = asphalt:Lerp(Color3.new(0, 0, 0), w.tyreTrackDarken)
-			for lane = 1, r.laneCount do
-				local laneCentre = lay.innerEdgeM + lay.carriagewayM * (lane - 0.5) / r.laneCount
-				for _, sign in { -1, 1 } do
-					RoadNetwork.ribbon({
-						name = "TyreTrack",
-						runCapM = r.longRunM,
-						parent = parent,
-						path = path,
-						ctx = ctx,
-						offsetM = side * (laneCentre + sign * w.tyreTrackGapM / 2),
-						widthM = w.tyreTrackWidthM,
-						heightM = r.markingThicknessM,
-						yM = yM,
-						color = dark,
-						material = Enum.Material.Asphalt,
-					})
-				end
-			end
-		end
-
-		if w.seamsEnabled then
-			local seamColor = asphalt:Lerp(Color3.new(0, 0, 0), w.seamDarken)
-			RoadNetwork.repeatAlong(path, ctx, r.maxMergedRunM, r.maxMergedRunM, totalM, function(p)
-				local pos = p.position + p.cframe.RightVector * (side * ctx.s(lay.centreM)) + Vector3.new(0, ctx.s(yM), 0)
-				Build.part({
-					name = "Seam",
-					size = Vector3.new(ctx.s(lay.carriagewayM), ctx.s(r.markingThicknessM), ctx.s(w.seamWidthM)),
-					cframe = CFrame.lookAt(pos, pos + p.cframe.LookVector),
-					color = seamColor,
-					material = Enum.Material.Asphalt,
-					parent = parent,
-				})
-			end)
-		end
-
-		if w.patchesEnabled then
-			RoadNetwork.repeatAlong(path, ctx, w.patchSpacingM, w.patchSpacingM * (if side < 0 then 0.5 else 1), totalM, function(p)
-				if rng:NextNumber() > w.patchChance then
-					return
-				end
-				local tone = rng:NextNumber(-w.patchTone, w.patchTone)
-				local color = if tone < 0
-					then asphalt:Lerp(Color3.new(0, 0, 0), -tone)
-					else asphalt:Lerp(Color3.new(1, 1, 1), tone)
-				local length = ctx.s(rng:NextNumber(w.patchMinLengthM, w.patchMaxLengthM))
-				local width = ctx.s(rng:NextNumber(2, 6))
-				local lateral = side * ctx.s(lay.innerEdgeM + lay.carriagewayM * rng:NextNumber(0.08, 0.92))
-				local pos = p.position + p.cframe.RightVector * lateral + Vector3.new(0, ctx.s(yM * 0.9), 0)
-				Build.part({
-					name = "Patch",
-					size = Vector3.new(width, ctx.s(r.markingThicknessM), length),
-					cframe = CFrame.lookAt(pos, pos + p.cframe.LookVector),
-					color = color,
-					material = Enum.Material.Asphalt,
-					parent = parent,
-				})
-			end)
-		end
-	end
-end
-
 local function buildMarkings(ctx: Context, path: Path, parent: Instance, asphalt: Color3, lay: Layout)
 	local cfg = ctx.cfg
 	local r = cfg.road
@@ -796,8 +722,6 @@ function RoadNetwork.build(cfg: Config, world: Folder): (Model, Path, Context)
 	-- physics; it can stream in as the car approaches like any decoration.
 	local detail = Instance.new("Model")
 	detail.Name = "RoadDetail"
-	local wearFolder = Build.folder("Wear", detail)
-	buildWear(ctx, path, wearFolder, r.asphaltColor, lay)
 	local markingFolder = Build.folder("Markings", detail)
 	buildMarkings(ctx, path, markingFolder, r.asphaltColor, lay)
 	detail.Parent = workspace

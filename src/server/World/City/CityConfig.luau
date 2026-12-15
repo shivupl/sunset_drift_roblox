@@ -33,7 +33,11 @@ local config = {
 		parkingLaneM = 3, -- along each kerb
 		kerbWidthM = 0.4,
 		kerbHeightM = 0.12,
-		medianKerbHeightM = 0.15,
+		-- The median's mountable kerb: a ramp this wide up to this height
+		-- (about 7 degrees). 0.15 m upright and 0.4 m wide until 2026-12-16,
+		-- when the wheels kept catching it.
+		medianKerbHeightM = 0.1,
+		medianKerbWidthM = 0.8,
 		-- A kerbed lawn between the carriageway and the parcels on both
 		-- sides, the wide planted verge Riyadh's boulevards have. It is also
 		-- what gives a roundabout ring room at the corners.
@@ -53,6 +57,7 @@ local config = {
 		islandRadiusM = 22,
 		gatewayIslandRadiusM = 27,
 		islandHeightM = 0.35,
+		apronWidthM = 2.4, -- the island's mountable apron: 0.35 m up over this, about 8 degrees
 		laneWidthM = 6.5, -- ring lanes are marked at about this width
 		splitterNoseRadiusM = 4, -- half the boulevard median
 		kerbSegmentM = 3, -- the curved kerb is straight pieces this long
@@ -118,20 +123,13 @@ local config = {
 		kerbDust = 0.18, -- fraction of the kerb pulled toward the sand colour
 		medianColor = Color3.fromRGB(150, 128, 94),
 		paintColor = Color3.fromRGB(228, 222, 200),
-		markingEpsilonM = 0.02,
-		markingThicknessM = 0.05,
+		-- Thinned with the highway's 2026-12-16 (was 0.02 and 0.05).
+		markingEpsilonM = 0.012,
+		markingThicknessM = 0.03,
 		dashLengthM = 6,
 		dashGapM = 18,
 		dashWidthM = 0.25,
 		edgeLineWidthM = 0.2,
-		tyreTracksEnabled = true,
-		tyreTrackWidthM = 0.8,
-		tyreTrackGapM = 1.6,
-		-- The tracks are SmoothPlastic, not the asphalt variant, so this is
-		-- the rendered colour: a shade under what the grey asphalt renders as.
-		-- (They were the asphalt tint darkened, which only worked while that
-		-- tint was the road's actual dark colour.)
-		tyreTrackColor = Color3.fromRGB(80, 80, 84),
 		-- Pavement (sidewalk) between the kerb and the parcels.
 		pavementWidthM = 4,
 		pavementColor = Color3.fromRGB(176, 166, 146),

@@ -133,7 +133,7 @@ local function paint(ctx: Context, c: CCfg, parent: Instance, name: string, cx: 
 end
 
 -- Boulevard markings along one segment: lane dashes, the parking-lane and
--- median edge lines, and tyre tracks in the inner lanes.
+-- median edge lines. (The tyre tracks went 2026-12-16 with the highway's.)
 local function boulevardMarkings(ctx: Context, c: CCfg, rng: Random, detail: Instance, seg: Segment)
 	local b = c.boulevard
 	local s = c.surface
@@ -167,16 +167,6 @@ local function boulevardMarkings(ctx: Context, c: CCfg, rng: Random, detail: Ins
 		-- Parking lane line and median edge line, solid.
 		strip(side * (innerM + laneW * b.laneCount), 0, len, s.edgeLineWidthM, worn, "Line", 0.15)
 		strip(side * (innerM + 0.3), 0, len, s.edgeLineWidthM, worn, "Line", 0.15)
-		-- Tyre tracks: the inner two lanes, where the traffic actually runs.
-		if s.tyreTracksEnabled then
-			local dark = s.tyreTrackColor
-			for lane = 1, math.min(2, b.laneCount) do
-				local centre = side * (innerM + laneW * (lane - 0.5))
-				for _, t in { -1, 1 } do
-					strip(centre + t * s.tyreTrackGapM / 2, 2, len - 2, s.tyreTrackWidthM, dark, "Track", 0.25)
-				end
-			end
-		end
 	end
 end
 
@@ -352,27 +342,46 @@ function Streets.build(ctx: Context, c: CCfg, parent: Instance): (Plan, Folder, 
 					slabRun(ctx, c, rng, asphalt, "Asphalt", seg.ax + off, seg.az, seg.bx + off, seg.bz, cwM, s.asphaltColor, Enum.Material.Asphalt)
 				end
 			end
-			-- Median: ground a hair up, kerbed both sides.
-			local mk = b.kerbWidthM
+			-- Median: ground a hair up, with a mountable kerb each side. The
+			-- kerb is a collidable wedge that rises from the asphalt to the
+			-- median's top across its width, so a wheel that runs onto it
+			-- rolls up instead of catching an edge. Until 2026-12-16 it was a
+			-- 15 cm upright kerb without collision in front of a 17 cm
+			-- collidable median: the wheels went through the kerb and snagged
+			-- on the median's edge.
+			local mk = b.medianKerbWidthM
 			local mkh = b.medianKerbHeightM
 			local kerb = s.kerbColor:Lerp(WorldConfig.ground.color, s.kerbDust)
 			local len = if alongX then math.abs(seg.bx - seg.ax) else math.abs(seg.bz - seg.az)
 			local cx, cz = (seg.ax + seg.bx) / 2, (seg.az + seg.bz) / 2
 			local led = c.lights.medianLed
 			if alongX then
-				slab(ctx, medians, "Median", cx, cz, len, b.medianWidthM - 2 * mk, mkh + 0.02, mkh + 0.2, s.medianColor, Enum.Material.Ground, true)
-				for _, side in { -1, 1 } do
-					slab(ctx, medians, "MedianKerb", cx, cz + side * (b.medianWidthM / 2 - mk / 2), len, mk, mkh, mkh + 0.1, tinted(kerb, rng, 0.05), Enum.Material.Concrete, false)
-					if led then
-						slab(ctx, medians, "MedianLed", cx, cz + side * (b.medianWidthM / 2 - mk / 2), len, 0.08, mkh + 0.025, 0.03, c.lights.coolLed, Enum.Material.Neon, false)
-					end
-				end
+				slab(ctx, medians, "Median", cx, cz, len, b.medianWidthM - 2 * mk, mkh, mkh + 0.2, s.medianColor, Enum.Material.Ground, true)
 			else
-				slab(ctx, medians, "Median", cx, cz, b.medianWidthM - 2 * mk, len, mkh + 0.02, mkh + 0.2, s.medianColor, Enum.Material.Ground, true)
-				for _, side in { -1, 1 } do
-					slab(ctx, medians, "MedianKerb", cx + side * (b.medianWidthM / 2 - mk / 2), cz, mk, len, mkh, mkh + 0.1, tinted(kerb, rng, 0.05), Enum.Material.Concrete, false)
-					if led then
-						slab(ctx, medians, "MedianLed", cx + side * (b.medianWidthM / 2 - mk / 2), cz, 0.08, len, mkh + 0.025, 0.03, c.lights.coolLed, Enum.Material.Neon, false)
+				slab(ctx, medians, "Median", cx, cz, b.medianWidthM - 2 * mk, len, mkh, mkh + 0.2, s.medianColor, Enum.Material.Ground, true)
+			end
+			for _, side in { -1, 1 } do
+				local lateral = side * (b.medianWidthM / 2 - mk / 2)
+				local outward = if alongX then Vector3.new(0, 0, side) else Vector3.new(side, 0, 0)
+				local pos = Vector3.new(ctx.s(if alongX then cx else cx + lateral), ctx.surfaceY + ctx.s(mkh / 2 - 0.005), ctx.s(if alongX then cz + lateral else cz))
+				-- A WedgePart is full height at local +Z; lookAt points -Z
+				-- outward, so it rises toward the median.
+				Build.wedge({
+					name = "MedianKerb",
+					size = Vector3.new(ctx.s(len), ctx.s(mkh + 0.01), ctx.s(mk)),
+					cframe = CFrame.lookAt(pos, pos + outward),
+					color = tinted(kerb, rng, 0.05),
+					material = Enum.Material.Concrete,
+					parent = medians,
+					collide = true,
+				})
+				if led then
+					-- Along the kerb's top edge, a hair proud of the median.
+					local ledLat = side * (b.medianWidthM / 2 - mk + 0.06)
+					if alongX then
+						slab(ctx, medians, "MedianLed", cx, cz + ledLat, len, 0.08, mkh + 0.01, 0.03, c.lights.coolLed, Enum.Material.Neon, false)
+					else
+						slab(ctx, medians, "MedianLed", cx + ledLat, cz, 0.08, len, mkh + 0.01, 0.03, c.lights.coolLed, Enum.Material.Neon, false)
 					end
 				end
 			end

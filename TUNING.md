@@ -1566,7 +1566,7 @@ car stay the same size.
 | markingEpsilonM / markingThicknessM | How far paint and wear sit above the asphalt, and how thick. Raise epsilon if markings z-fight, lower it if the car feels a step. |
 | dashLengthM / dashGapM / dashWidthM | Lane divider dashes. |
 | edgeLineWidthM | Solid line at each road edge. |
-| laneCount | Lanes per carriageway (6 now, on request; 5.3 m each in a 72 m corridor). Lane width is not a field: it is (preset widthM - medianWidthM) / 2 / laneCount, so widen lanes with the preset's widthM and grow pad.widthM and CityConfig gateway.widthM by the same amount. Dividers are laneCount-1, and tyre tracks are two per lane, so this drives part count as well as looks. |
+| laneCount | Lanes per carriageway (6 now, on request; 5.3 m each in a 72 m corridor). Lane width is not a field: it is (preset widthM - medianWidthM) / 2 / laneCount, so widen lanes with the preset's widthM and grow pad.widthM and CityConfig gateway.widthM by the same amount. Dividers are laneCount-1, so this drives part count as well as looks. |
 | shoulderWidthM / kerbWidthM / kerbHeightM | The strip outside the paint, and the lip beyond it. Along the transition pad they follow the wing's outer edge instead of cutting across it. |
 | padTaperM | Length of the flat asphalt triangle that leads into each end of the pad's wings (60 m), so the widening is a diagonal and not a step. Longer is gentler; it also sets how far before the pad the ordinary shoulder stops. |
 | baySlotLines | Painted lines across the parking bay, one each side of every CarSpawner slot (pitch from CarConfig.spawn). |
@@ -1577,10 +1577,8 @@ car stay the same size.
 Surface realism. None of it is geometry the car can feel.
 | Field | What it does |
 |---|---|
-| slabTone | Per-slab colour jitter. 0 gives one flat colour over 2 km, which is the thing that reads as a prop. |
-| tyreTracksEnabled / tyreTrackWidthM / tyreTrackGapM / tyreTrackDarken | Polished strips where wheels actually run, two per lane. Darken too far and they read as paint (0.07 now; 0.16 was fine on the old near-black road and striped the grey one). |
-| seamsEnabled / seamWidthM / seamDarken | A darker line across the road at each slab joint. |
-| patchesEnabled / patchSpacingM / patchChance / patchMinLengthM / patchMaxLengthM / patchTone | Repair patches in a different shade. |
+| slabTone | Per-slab colour jitter. 0 gives one flat colour over 2 km, which is the thing that reads as a prop; 0.07 (until 2026-12-16) made the 80 m slabs read as uneven blocks. 0.03 now. |
+| (removed 2026-12-16) | The tyre tracks, slab seams and repair patches. Paint standing 3.5 cm proud, they read as raised ridges and blocks down the road (owner: "random track looking things going down the length that are a tiny bit elevated"). |
 | markingWear | How far each dash's colour is pulled toward the road. 0 is crisp white, which no real road has. |
 | markingFadeMax | Most a worn dash fades into the road. Mixed into the dash's colour, not Transparency, so markings stay opaque parts. |
 | renderedAsphaltColor | The grey a dash fades toward: what the asphalt tint renders as (88, 88, 92), not the near-white tint. Re-pick it if asphaltColor moves a lot. |
@@ -1632,7 +1630,7 @@ to the sun's elevation, so check that line after changing heights.
 | Field | What it does |
 |---|---|
 | medianWidthM | Width of the central reservation, taken out of the preset's total. 8 m now: a lamp post down the middle and a palm either side of it. Wider = more room for palms and a bigger gap to cross when you run wide on the inside. |
-| medianColor / medianMaterial / medianDropM | The strip between carriageways. It is ground, so it collides. |
+| medianColor / medianMaterial / medianDropM | The strip between carriageways. It is ground, so it collides. `medianDropM` 0 since 2026-12-16: at 0.04 the wheels caught the step coming back onto the asphalt. |
 | kerbWidthM / kerbHeightM | A visual lip only; collision is off. |
 
 There are no barriers anywhere: the berm and the dune field are built but
@@ -2229,7 +2227,7 @@ Not live-reloadable either; restart the server.
 | originM / blocksX / blocksZ / blockM | Where the north-west roundabout sits (world metres) and how many blocks the grid grows east and south. Now 2 x 2 at 360 m: origin (-360, -2022) puts the central boulevard on the highway axis (x = 0). To grow it, keep originM.x = -blockM * gateway.i so the highway still lands on a boulevard. |
 | gateway.i / gateway.widthM | Which first-row boulevard the highway feeds (1 now) and the width of that square, so the whole road lands on asphalt. |
 | boulevard.widthM / medianWidthM / laneCount / parkingLaneM | The cross-section: 48 m kerb to kerb, an 8 m palm median, three 5.7 m lanes and a parking lane each way. |
-| surface.asphaltColor / sideStreetColor / tyreTrackColor | The first two tint the asphalt texture like the highway's (near white). Tyre tracks are SmoothPlastic, so tyreTrackColor is the rendered colour: keep it a shade under the grey road. |
+| surface.asphaltColor / sideStreetColor | Tint the asphalt texture like the highway's (near white). (The city's tyre tracks went with the highway's, 2026-12-16.) |
 | boulevard.vergeM | The kerbed lawn between carriageway and parcels, both sides (18 m). It is also the room a roundabout ring has at the corners: keep radiusM under about vergeM + half the boulevard + 8, or the ring reaches the parcels. |
 | sideStreet.widthM | 16 m, one lane each way plus parking. |
 | roundabout.radiusM / gatewayRadiusM | Outer edge of the ring carriageway (48 m, 55 m at the gateway, where the highway's 79 m corridor runs in). Bigger is a better drift circle and eats more verge. |
@@ -2244,7 +2242,9 @@ Not live-reloadable either; restart the server.
 | lights.towerStripChance / towerRingChance / towerRingsMin / towerRingsMax / stripWidthM | LED strips up box-tower corners and lit rings round them, in the skyline's palette. |
 | lights.vergeLawnColor / vergePalmSpacingM / vergePalmOffsetFrac | The verge lawn, and date palms with uplights down it. |
 | ramp.offRamp / onRamp / widthM | Waypoint lists { x, z, width } in world metres; empty now that the highway ends in the grid. For a side entry, start them just outside the highway kerb (35.4 m from the centreline) as a narrow taper. |
-| surface.* | Slab thickness, run cap (streaming), colours, tone jitter, kerb dust, marking sizes, tyre tracks, pavement width. |
+| surface.* | Slab thickness, run cap (streaming), colours, tone jitter, kerb dust, marking sizes, pavement width. |
+| boulevard.medianKerbHeightM / medianKerbWidthM | The median's mountable kerb: a collidable wedge rising this high across this width (0.1 over 0.8 m, about 7 degrees). Until 2026-12-16 an upright 15 cm kerb without collision stood in front of a 17 cm collidable median, and the wheels snagged on the median's edge. |
+| roundabout.apronWidthM | The island's mountable apron: collidable wedges from the ring's asphalt up to the island's 35 cm top over this width (2.4 m, about 8 degrees), so a wide drift rides up instead of tripping on the kerb. |
 | districts | One row per block row, one entry per block: commercial, towers, plaza, residential, lot. |
 | buildings.palette / accentPalette / accentChance / tone | Sand, cream and warm grey, the odd colour, per-part jitter. |
 | buildings.meshChance / meshMinScale / meshMaxScale | Share of shop slots that take a textured mesh building (AssetRegistry.cityBlocks) instead of a box shop, and how far a mesh may be scaled to fill its frontage. 0 gives the all-box city back. |

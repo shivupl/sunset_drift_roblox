@@ -72,7 +72,10 @@ local config = {
 		medianWidthM = 8,
 		medianColor = SAND_DARK,
 		medianMaterial = Enum.Material.Ground,
-		medianDropM = 0.04, -- median sits this far below the asphalt
+		-- Flush since 2026-12-16 (was 0.04 below): coming back up off the
+		-- median the wheels caught that 4 cm step. The median is the only
+		-- collidable surface between the carriageways, and now it is level.
+		medianDropM = 0,
 		thicknessM = 1,
 		-- Segment length the road is chopped into along a curve. Shorter is
 		-- smoother and costs more parts. A straight run is emitted as one
@@ -90,7 +93,7 @@ local config = {
 		maxMergedRunM = 80,
 		-- The Road model is Persistent, so its long thin strips need no
 		-- streaming cap at all: 550 m is just under the engine's 2,048 studs.
-		-- Only the asphalt slabs stay at 80 m, for the per-slab tone and seams.
+		-- Only the asphalt slabs stay at 80 m, for the per-slab tone.
 		longRunM = 550,
 		-- Segments only overlap where the road actually turns. On a straight
 		-- an overlap would put two coplanar top faces in the same place and
@@ -100,8 +103,10 @@ local config = {
 		-- Markings and shoulders sit this far above the asphalt. Enough to
 		-- beat depth precision at 2 km, small enough that the suspension
 		-- raycast never notices a step.
-		markingEpsilonM = 0.02,
-		markingThicknessM = 0.05,
+		-- Thinned 2026-12-16 (was 0.02 and 0.05, a 4.5 cm block whose side
+		-- faces showed at a grazing view): paint tops out 2.7 cm up now.
+		markingEpsilonM = 0.012,
+		markingThicknessM = 0.03,
 		dashLengthM = 7,
 		dashGapM = 14, -- long gaps are what a real highway has; five lanes each way makes every dash count
 		dashWidthM = 0.3,
@@ -113,7 +118,7 @@ local config = {
 		-- Kerbs are a visual lip only. Nothing on the map collides except the
 		-- ground, and a 12 cm collidable step at 200 km/h is a launch ramp.
 		kerbWidthM = 0.4,
-		kerbHeightM = 0.07,
+		kerbHeightM = 0.03, -- visual only (no collision); 0.07 until 2026-12-16, lowered so the wheels no longer sink into a lip when a car crosses it
 		-- The transition pad's wings widen in over this length at each end
 		-- (a flat triangle of asphalt) instead of starting with a square
 		-- corner, and the outer shoulder and kerb follow the wing's edge
@@ -154,23 +159,12 @@ local config = {
 		-- colour change on a slab that already exists.
 		wear = {
 			seed = 5150,
-			slabTone = 0.07, -- per-slab colour jitter, fraction toward black or white
-			-- Polished tyre tracks, two per lane where the wheels actually run.
-			tyreTracksEnabled = true,
-			tyreTrackWidthM = 0.85,
-			tyreTrackGapM = 1.65, -- between the two tracks of one lane
-			tyreTrackDarken = 0.07, -- 0.16 on the dark road; on grey it read as painted stripes
-			-- A darker line across the road at every slab joint.
-			seamsEnabled = true,
-			seamWidthM = 0.14,
-			seamDarken = 0.32,
-			-- Repair patches: a slightly different shade of asphalt.
-			patchesEnabled = true,
-			patchSpacingM = 60,
-			patchChance = 0.55,
-			patchMinLengthM = 3,
-			patchMaxLengthM = 14,
-			patchTone = 0.16,
+			slabTone = 0.03, -- per-slab colour jitter, fraction toward black or white (0.07 until 2026-12-16: 80 m slabs in visibly different shades read as uneven blocks)
+			-- The tyre tracks (two darker strips per lane), the seam across
+			-- the road at every slab joint and the random repair patches were
+			-- removed 2026-12-16: paint 3.5 cm proud, they read as raised
+			-- ridges and blocks on the road ("does not look flat"). The road
+			-- is one even surface now; markings are its only paint.
 			-- Markings are painted, driven over and sun-bleached, never crisp.
 			markingWear = 0.4, -- fraction of each dash's colour pulled toward the road
 			markingFadeMax = 0.3, -- most a worn dash fades into the road

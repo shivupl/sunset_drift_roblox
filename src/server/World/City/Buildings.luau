@@ -783,8 +783,10 @@ local function towers(ctx: Context, c: CCfg, rng: Random, parent: Instance, p: P
 		local s = spots[i]
 		tower(ctx, c, rng, parent, s.x, s.z, s.dir)
 	end
-	-- Landscaped ground between: a paved plane a hair up.
-	box(ctx, parent, "Piazza", (r.minX + r.maxX) / 2, 0.05, (r.minZ + r.maxZ) / 2, r.maxX - r.minX, 0.1, r.maxZ - r.minZ, tinted(c.surface.pavementColor, rng, 0.04), Enum.Material.Concrete, true, false)
+	-- Landscaped ground between: a paved plane a hair up. 3 cm, not the
+	-- 10 cm it was until 2026-12-16: it collides, the pavement kerb round
+	-- it does not, so a car crossing the kerb met a 10 cm step.
+	box(ctx, parent, "Piazza", (r.minX + r.maxX) / 2, 0.015, (r.minZ + r.maxZ) / 2, r.maxX - r.minX, 0.03, r.maxZ - r.minZ, tinted(c.surface.pavementColor, rng, 0.04), Enum.Material.Concrete, true, false)
 end
 
 local function plaza(ctx: Context, c: CCfg, rng: Random, parent: Instance, p: Parcel)

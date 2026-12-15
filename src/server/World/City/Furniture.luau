@@ -136,7 +136,7 @@ function Furniture.build(ctx: Context, c: CCfg, plan: Streets.Plan, parent: Inst
 	local b = c.boulevard
 	local s = c.surface
 	local half = b.widthM / 2
-	local medianTop = b.medianKerbHeightM + 0.02
+	local medianTop = b.medianKerbHeightM
 	local pavementTop = s.pavementHeightM
 
 	local palms = Build.folder("Palms", folder)

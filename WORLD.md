@@ -24,8 +24,12 @@ only in the place file. Change a number in the config and restart the server.
 
 There is no barrier module any more. Nothing stands between the road and the
 sand, and nothing on the map collides except the ground: the asphalt, the
-median strip, the shoulders and the sand tiles. Kerbs are a 7 cm visual lip
-with collision off, because a collidable step at 200 km/h is a launch ramp.
+median strip, the shoulders and the sand tiles. Kerbs are a 3 cm visual lip
+(7 cm until 2026-12-16) with collision off, because a collidable step at
+200 km/h is a launch ramp. The median is level with the asphalt (it was
+4 cm down, and the wheels caught that step). The road carries no wear
+paint: the tyre tracks, seams and repair patches read as raised ridges and
+blocks and were removed 2026-12-16; markings are 2.7 cm proud, not 4.5.
 | `Build.luau` | Part and wedge construction. Not in the original module list; it exists so the performance flags are set in exactly one place instead of six. |
 | `src/client/WorldLights.luau` | The light manager. Client-side because "nearest to the camera" only means something there. |
 
@@ -41,7 +45,7 @@ moves the lamps, signs and planting with it. Two helpers do most of
 the work:
 
 - `ribbon` emits anything that runs along the road at a lateral offset —
-  asphalt, median, shoulders, kerbs, edge lines, tyre tracks.
+  asphalt, median, shoulders, kerbs, edge lines.
 - `repeatAlong` places a thing every N metres — dashes, markers, lamps,
   gantries, posts.
 
@@ -771,8 +775,12 @@ step, not a hole; roundabout squares are their own slab and segments run
 between them so nothing coplanar overlaps. Kerbs and pavements are drawn
 per parcel (which is what leaves the kerb gap where a side street enters)
 and do not collide. Boulevard markings are in a streamed `StreetDetail`
-folder: worn dashes, parking-lane and median lines, tyre tracks in the
-inner two lanes. Ramps, when a preset lists any, are waypoint paths
+folder: worn dashes, parking-lane and median lines (the tyre tracks went
+2026-12-16). The median's kerbs are collidable wedges that ramp 10 cm up
+over 0.8 m, and each roundabout island has a 2.4 m mountable apron of
+wedges up to its 35 cm top, so wheels ride up rather than snag (until
+2026-12-16 a non-colliding kerb stood in front of a 17 cm collidable
+edge). The towers' piazza is 3 cm up, not 10. Ramps, when a preset lists any, are waypoint paths
 through the same `RoadNetwork.ribbon` the highway uses.
 
 **Buildings** (`Buildings.luau`). Each parcel is filled by its block's
