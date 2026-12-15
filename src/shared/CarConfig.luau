@@ -1793,27 +1793,61 @@ local config = {
 		smokeStyle = "kit",
 		-- The kit's Smoke_road emitter as its script makes it: Roblox's
 		-- built-in smoke puff, 0.87 studs at birth to 10 at the end, living 1
-		-- to 5 s, each one four fifths clear, no speed of its own (it keeps
-		-- the car's and loses it to `drag`), lit wholly by the scene. The kit
-		-- gives 100 a second from a tyre well into a slide and none short of
-		-- it (measured: none at a 30 degree slide, 100 from about 60); ours
-		-- goes by our smoke level: `rate` at full, times the level to
-		-- `power`. `rearOnly`: the kit car's fronts do not smoke on the road
-		-- (KitTune.frontRoadSmoke).
+		-- to 5 s, each one four fifths clear (0.8), no speed of its own (it
+		-- keeps the car's and loses it to `drag`), lit wholly by the scene.
+		-- The kit gives 100 a second from a tyre well into a slide and none
+		-- short of it (measured: none at a 30 degree slide, 100 from about
+		-- 60); ours goes by our smoke level: `rate` at full, times the level
+		-- to `power`.
+		-- The owner, 2026-12-15, of that as it was copied: "make it more
+		-- bigger kind of and diffused", "the front wheels can have smoke but
+		-- just left" (read as less), "aim to replicate the sand tire smoke
+		-- effect also". So, away from the kit's own numbers:
+		--   `sizeScale` 1.4 on the kit's sizes (1.2 studs at birth to 14);
+		--   `transparency` starts at 0.86 (the kit: 0.8): thinner, so the
+		--     bigger cloud is not a thicker one;
+		--   `speedStuds` and `spreadDeg`: each puff drifts off any way at up
+		--     to this speed, so the cloud spreads and is not a string of
+		--     balls (the kit: none);
+		--   `frontShare`: the front tyres' share of `rate` (the kit car's
+		--     fronts give none on the road, KitTune.frontRoadSmoke; `rearOnly`
+		--     was this at 0).
+		-- `sand`: the kit's Smoke_sand, read off it in Play the same day, in
+		-- place of our dust on sand and dirt: the same puff in the kit's sand
+		-- colour, 1.13 studs to 10, only three tenths clear at birth (so far
+		-- thicker than the road's), from all four tyres. The kit gives 100 a
+		-- second from a driven tyre as soon as it pulls, and from every tyre
+		-- above about 55 km/h just driving straight (measured: the rears
+		-- start between 48 and 59). Ours: full from `fullKmh`, none under
+		-- `fromKmh`, or our own dust level (a spinning or sliding tyre) if
+		-- that is more.
 		smokeKit = {
 			rate = 100,
 			power = 1,
-			rearOnly = true,
+			frontShare = 0.35,
+			sizeScale = 1.4,
+			speedStuds = { 0, 3 },
+			spreadDeg = 180,
 			texture = "rbxasset://textures/particles/smoke_main.dds",
 			lifetime = { 1, 5 },
 			sizeStuds = { { 0, 0.87 }, { 0.2, 4.93 }, { 0.52, 8 }, { 1, 10 } },
-			transparency = { { 0, 0.8 }, { 0.95, 1 }, { 1, 1 } },
+			transparency = { { 0, 0.86 }, { 0.95, 1 }, { 1, 1 } },
 			color = Color3.fromRGB(255, 255, 255),
 			drag = 3,
 			rotSpeed = 10,
 			lightInfluence = 1,
 			lightEmission = 0,
 			inherit = 1,
+			sand = {
+				rate = 100,
+				fromKmh = 10,
+				fullKmh = 55,
+				sizeScale = 1,
+				sizeStuds = { { 0, 1.13 }, { 0.12, 3.75 }, { 0.52, 7.5 }, { 1, 10 } },
+				transparency = { { 0, 0.3 }, { 0.95, 1 }, { 1, 1 } },
+				color = Color3.fromRGB(207, 203, 167),
+				rotSpeed = 1,
+			},
 		},
 		-- Off the road: a tyre on sand or dirt doesn't smoke (it never grips
 		-- hard enough to cook its tread), it throws the ground up as dust, at

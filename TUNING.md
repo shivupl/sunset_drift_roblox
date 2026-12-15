@@ -3562,3 +3562,38 @@ with 0 errors. Not looked at: no captures, so how it reads beside the kit
 car's is unseen; frame time on a phone not measured (up to 100 puffs a
 second a rear tyre living up to 5 s, as the kit car already lays).
 
+#### Bigger and more diffused, a little from the fronts, and the kit's sand cloud (2026-12-15, later)
+
+The owner: "make it more bigger kind of and diffused", "the front wheels can
+have smoke but just left" (read as "less"), "aim to replicate the sand tire
+smoke effect also". All in `CarConfig.effects.smokeKit`.
+
+| | Kit car | Ours now | Knob |
+|---|---|---|---|
+| Road puff size | 0.87 to 10 studs | 1.22 to 14 | `sizeScale` 1.4 |
+| Road puff at birth | 0.8 clear | 0.86 clear | `transparency` |
+| Road puff's own drift | none | up to 3 studs/s, any way | `speedStuds`, `spreadDeg` |
+| Front tyres on the road | none | 0.35 of the rears' | `frontShare` (0: none) |
+
+The sand cloud (`smokeKit.sand`), in place of our dust on sand and dirt. The
+kit's, read off its `Smoke_sand` in Play: the same puff in a sand colour
+(207, 203, 167), 1.13 to 10 studs, 0.3 clear at birth (the road's is 0.8, so
+far thicker), from all four tyres; 100 a second from a driven tyre as soon
+as it pulls and from every tyre above about 55 km/h driving straight (the
+rears began between 48 and 59 km/h).
+
+Ours, measured with the harness, gas held from a stop, puffs a second from
+each tyre:
+
+| | 1 km/h | 33 | 63 | 95 and up |
+|---|---|---|---|---|
+| On sand (x = 160) | 0 | 44 | 99 | 100 |
+| On asphalt (x = 60) | 0 | 0 | 0 | 0 |
+
+`sand.fromKmh` / `fullKmh` (10 / 55) set where it starts and is full; a
+spinning or sliding tyre gives it at any speed through our own dust level.
+The strip at the road's middle (x = 0) is Ground, and clouds as sand does.
+0 errors. Not looked at: no captures; frame time on a phone not measured,
+and the sand cloud is the heaviest of these (four tyres, 100 a second each,
+thick puffs living up to 5 s).
+

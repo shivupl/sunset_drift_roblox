@@ -93,6 +93,7 @@ type Wheel = {
 	smoke: { [string]: ParticleEmitter },
 	owed: { [string]: number }, -- puffs each smoke layer is owed (fractions carry over)
 	kit: ParticleEmitter, -- the kit car's cloud (cfg.smokeStyle "kit")
+	kitSand: ParticleEmitter,
 	kitOwed: number,
 	front: boolean,
 	shown: number, -- the smoke level puffs are laid at, eased
@@ -214,29 +215,39 @@ local function emitter(name: string, parent: Attachment, layer: Visual, look: Lo
 end
 
 -- Each wheel's two attachments and their emitters.
--- The kit car's road smoke, as its own emitter is (cfg.smokeKit): laid by
--- Emit, never by Rate.
-local function kitEmitter(parent: Attachment, cfg: Effects): ParticleEmitter
+-- The kit car's smoke, from its own emitter's numbers (cfg.smokeKit): the
+-- road's is laid by Emit, the sand's by Rate.
+local function kitEmitter(parent: Attachment, cfg: Effects, sand: boolean): ParticleEmitter
 	local K = cfg.smokeKit
+	local S = K.sand
 	local e = Instance.new("ParticleEmitter")
-	e.Name = "Kit"
-	e.Enabled = false
+	e.Name = if sand then "KitSand" else "Kit"
+	e.Enabled = sand
 	e.Rate = 0
 	e.Texture = K.texture
 	e.Lifetime = NumberRange.new(K.lifetime[1], K.lifetime[2])
-	e.Speed = NumberRange.new(0)
 	local size, clear = {}, {}
-	for _, k in K.sizeStuds do
-		table.insert(size, NumberSequenceKeypoint.new(k[1], k[2]))
+	local scale = if sand then S.sizeScale else K.sizeScale
+	local sizes: { { number } } = if sand then S.sizeStuds else K.sizeStuds
+	local clears: { { number } } = if sand then S.transparency else K.transparency
+	for _, k in sizes do
+		table.insert(size, NumberSequenceKeypoint.new(k[1], k[2] * scale))
 	end
-	for _, k in K.transparency do
+	for _, k in clears do
 		table.insert(clear, NumberSequenceKeypoint.new(k[1], k[2]))
 	end
 	e.Size = NumberSequence.new(size)
 	e.Transparency = NumberSequence.new(clear)
-	e.Color = ColorSequence.new(K.color)
+	e.Color = ColorSequence.new(if sand then S.color else K.color)
 	e.Drag = K.drag
-	e.RotSpeed = NumberRange.new(-K.rotSpeed, K.rotSpeed)
+	local turn = if sand then S.rotSpeed else K.rotSpeed
+	e.RotSpeed = NumberRange.new(-turn, turn)
+	if sand then
+		e.Speed = NumberRange.new(0)
+	else
+		e.Speed = NumberRange.new(K.speedStuds[1], K.speedStuds[2])
+		e.SpreadAngle = Vector2.new(K.spreadDeg, K.spreadDeg)
+	end
 	e.LightInfluence = K.lightInfluence
 	e.LightEmission = K.lightEmission
 	e.VelocityInheritance = K.inherit
@@ -275,7 +286,8 @@ local function wheels(rig: VehicleRig.Handles, cfg: any, prefix: string): { Whee
 			hub = rig.hubs[def.name].weld,
 			smoke = emitted,
 			owed = owed,
-			kit = kitEmitter(s, fx),
+			kit = kitEmitter(s, fx, false),
+			kitSand = kitEmitter(s, fx, true),
 			kitOwed = 0,
 			front = def.front,
 			shown = 0,
@@ -311,6 +323,7 @@ end
 local function release(ws: { Wheel }, linger: number)
 	for _, w in ws do
 		w.dust.Rate = 0
+		w.kitSand.Rate = 0
 		local at, smokeAt = w.at, w.smokeAt
 		task.delay(linger, function()
 			at:Destroy()
@@ -341,6 +354,13 @@ end
 -- Dust's rate from its level (0..1), puffing with a slow noise.
 local function setDust(w: Wheel, level: number, cfg: Effects, scale: number, t: number)
 	local d = cfg.dust
+	-- The kit car's sand cloud in place of our dust.
+	if cfg.smokeStyle == "kit" then
+		w.dust.Rate = 0
+		w.kitSand.Rate = if Players.LocalPlayer:GetAttribute("FxSmoke") == false then 0 else cfg.smokeKit.sand.rate * level * scale
+		return
+	end
+	w.kitSand.Rate = 0
 	local pulse = 1 + d.pulse * math.noise(t * d.pulseHz, w.seed)
 	w.dust.Rate = d.layer.rate * level ^ d.layer.power * scale * math.max(0, pulse)
 end
@@ -371,10 +391,8 @@ local function emitSmoke(w: Wheel, level: number, groundMps: number, cfg: Effect
 	-- The kit car's cloud in place of our layers.
 	if cfg.smokeStyle == "kit" then
 		local K = cfg.smokeKit
-		if K.rearOnly and w.front then
-			return
-		end
-		local owed = w.kitOwed + K.rate * level ^ K.power * scale * dt
+		local share = if w.front then K.frontShare else 1
+		local owed = w.kitOwed + K.rate * share * level ^ K.power * scale * dt
 		local n = math.floor(owed)
 		if n > 0 then
 			w.kit:Emit(math.min(n, MAX_EMIT))
@@ -559,6 +577,11 @@ function TireSmoke.update(state: VehicleState, dt: number)
 		local gain = if VehicleRig.WHEELS[i].front then cfg.smokeAxleGain.front else cfg.smokeAxleGain.rear
 		local smoke = if w.loose then 0 else TireHeat.axleShare(TireHeat.intensity(p, o.heat[i], slide, ws.grounded, shares[i]), gain)
 		local dustTarget = if w.loose then TireHeat.dust(cfg.dust.amount, slides[i], state.speedMps, ws.grounded) else 0
+		-- (The kit car's sand cloud comes with speed alone.)
+		if w.loose and ws.grounded and cfg.smokeStyle == "kit" then
+			local S = cfg.smokeKit.sand
+			dustTarget = math.max(dustTarget, math.clamp((math.abs(state.speedMps) * 3.6 - S.fromKmh) / (S.fullKmh - S.fromKmh), 0, 1))
+		end
 		o.dust[i] = ease(o.dust[i], dustTarget, dt, cfg.dust.attackSeconds, cfg.dust.releaseSeconds)
 		w.shown = ease(w.shown, smoke, dt, cfg.smokeAttackSeconds, cfg.smokeReleaseSeconds)
 		-- One level a wheel for everyone else; their own ray says which it is.
