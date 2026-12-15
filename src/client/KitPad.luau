@@ -5,8 +5,8 @@
 -- chasis layout and use only mine". So on a phone the kit car gets the same
 -- controls our own cars do (HudLab's, through Input/Touch), in the same
 -- places, and the buttons drawn for kit cars before (client KitTouch: its
--- arrows, GAS, BRAKE, LEVER, D, EXIT and the LOOK chip) are not built.
--- KitTune.ownControls = false gives those back.
+-- arrows, GAS, BRAKE, LEVER, D, EXIT and the LOOK chip) are not built
+-- (removed 2026-12-16).
 --
 -- Our controls write Input.raw, which our own sim reads. No sim runs on a
 -- kit car, so this reads Input.raw each frame and presses the kit's keys

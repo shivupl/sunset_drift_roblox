@@ -1,9 +1,10 @@
 --!strict
--- The kit cars (branch drive-test, 2026-12-12): real old A-Chassis cars to
--- drive: one set to the owner's two recordings of the other game, and three
--- free hajwala uploads from the Creator Store as published (KitTune has the
--- owner's words and what is set). Without their models in ServerStorage
--- this does nothing and the top row has no KIT tab.
+-- The kit car (branch drive-test, 2026-12-12; the car you drive since
+-- hajwala-main): the official A-Chassis 1.6 kit as 1.6 Swing (KitTune has
+-- the owner's words and what is set). Without its model in ServerStorage
+-- (Kit_AC166, made by scripts/kit_new.luau) this does nothing. The other
+-- kit cars, from the old 6.81T kit and the Creator Store, were removed
+-- 2026-12-16.
 --
 -- The drive menu's HAJWALA (the KIT tab, Z on a keyboard) asks for a kit
 -- car: it is built under the road out of sight, then put where the car you
@@ -14,24 +15,19 @@
 -- The car is the official kit, cloned whole and run by its own scripts,
 -- sandboxed as Studio inserted them. What is ours:
 --   * its numbers: KitTune, laid over the kit's Tune module and its tyre
---     script as attributes (`lay`; scripts/kit_patch.luau added the lines that read
---     them);
---   * its size: the kit's wheels moved to where the wheels of your own car
---     are, and made as big, and that car's collision box put on;
+--     script as attributes (`lay`; scripts/kit_new.luau added the lines
+--     that read them);
 --   * its look: that car's body and wheels, copied onto it by client KitCar
---     (our bodies are built on each client);
+--     (our bodies are built on each client), the kit unseen under it;
 --   * where it stands.
 -- Our sim, HUD, camera, scoring and effects do not run on it: the client
 -- only drives a car the server sends DriveStart for, and this one is not.
--- The dash and the camera are the kit's and Roblox's. This kit has no
--- phone buttons: it is driven from a keyboard.
 --
 -- Taken from the test of 2026-11-11 (branch achassis-test, scrapped unseen,
 -- commit 6547322): how the kit is cloned, fitted and dressed. None of that
 -- test's numbers.
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
-local PhysicsService = game:GetService("PhysicsService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -55,14 +51,6 @@ KitCar.OUT = "out"
 KitCar.SCORE_PART = "TestBox"
 -- Set by the server's init: a kit car's driver sat (`on`) or went.
 KitCar.onDriving = nil :: ((player: Player, part: BasePart, on: boolean) -> ())?
--- The body's box and the kit's running gear never collide: the box is the
--- whole car's, wheels included.
-local GROUP_BODY = "KitBody"
-local GROUP_RUN = "KitRun"
--- With no car of ours to take a body from: a plain sedan's box, metres
--- (width, height, length) and its floor above the road.
-local PLAIN_BOX_M = Vector3.new(1.9, 1.1, 4.9)
-local PLAIN_FLOOR_M = 0.25
 -- A wheel's size, metres, for a car of ours the catalog cannot answer for
 -- (the kit's own are a 2.6 stud ball, 0.36 m in radius).
 local WHEEL_WIDTH_M = 0.26
@@ -303,96 +291,8 @@ local function shapeOf(ours: Model): Shape?
 	}
 end
 
--- Makes the kit's wheels ours: moved along and across to where our wheels
--- are, and (`resize`) made as big. Before the car is put on the road, in the kit's own
--- place: a wheel keeps its height on the kit (its arms and spring go with
--- it), so a bigger wheel lifts the whole car rather than sinking its body.
-local function fitWheels(car: Model, shape: Shape, resize: boolean)
-	local at = kitFrame(car)
-	for _, w in (car:FindFirstChild("Wheels") :: Instance):GetChildren() do
-		local hubAt = shape.hubs[w.Name]
-		if w:IsA("BasePart") and hubAt then
-			local rel = shape.frame:PointToObjectSpace(hubAt)
-			local target = at:PointToWorldSpace(Vector3.new(rel.X, 0, rel.Z))
-			local delta = Vector3.new(target.X - w.Position.X, 0, target.Z - w.Position.Z)
-			if resize then
-				-- The old kit's wheel is a ball, which has one size.
-				w.Size = if w:IsA("Part") and w.Shape == Enum.PartType.Ball
-					then Vector3.one * shape.radius * 2
-					else Vector3.new(shape.width, shape.radius * 2, shape.radius * 2)
-			end
-			w.CFrame += delta
-			for _, d in w:GetDescendants() do
-				if d:IsA("BasePart") then
-					d.CFrame += delta
-				end
-			end
-		end
-	end
-end
-
--- Grows the kit by k where it stands in its own place, before it builds
--- itself: each wheel k times as far from the middle of the car (along and
--- across) and k times as big, standing on the same ground; whatever a
--- wheel carries (its rim's pieces) grows round it. The kit then builds its
--- arms, springs and weight from where the wheels are (KitTune.kitScale).
-local function growWheels(car: Model, k: number)
-	local at = kitFrame(car)
-	for _, w in (car:FindFirstChild("Wheels") :: Instance):GetChildren() do
-		if not w:IsA("BasePart") then
-			continue
-		end
-		local rel = at:PointToObjectSpace(w.Position)
-		local target = at:PointToWorldSpace(rel * k)
-		local from = w.Position
-		for _, d in w:GetDescendants() do
-			if d:IsA("BasePart") then
-				d.Size *= k
-				d.CFrame = d.CFrame.Rotation + (target + (d.Position - from) * k)
-			elseif d:IsA("Attachment") then
-				d.Position *= k
-			end
-		end
-		w.Size *= k
-		w.CFrame = w.CFrame.Rotation + target
-	end
-end
-
--- Puts our collision box on the car where it now stands (or a plain box),
--- and says how the two cars line up. The look is the client's (our bodies
--- are built on each client, so the server has none to copy): the attributes
--- tell client KitCar which car to copy and where each piece goes.
-local function fitBox(car: Model, pose: CFrame, ours: Model?, shape: Shape?)
-	local body = car:FindFirstChild("Body") :: Instance
-	local seat = car:FindFirstChild("DriveSeat") :: BasePart
-	local box = Instance.new("Part")
-	box.Name = KitCar.SCORE_PART
-	box.Transparency = 1
-	box.Anchored = true
-	box.CastShadow = false
-	box.TopSurface = Enum.SurfaceType.Smooth
-	box.BottomSurface = Enum.SurfaceType.Smooth
-	box.CollisionGroup = GROUP_BODY
-	-- Slides along a wall or a fence, as our own chassis does.
-	box.CustomPhysicalProperties = PhysicalProperties.new(0.01, 0.3, 0.05)
-	if ours and shape then
-		box.Size = shape.chassis.Size
-		box.CFrame = pose * shape.stand:ToObjectSpace(shape.chassis.CFrame)
-		car:SetAttribute("DressFrom", ours.Name)
-		car:SetAttribute("OursFrameInChassis", shape.chassis.CFrame:ToObjectSpace(shape.stand))
-		car:SetAttribute("FrameInSeat", seat.CFrame:ToObjectSpace(pose))
-	else
-		local size = PLAIN_BOX_M
-		box.Size = Vector3.new(studs(size.X), studs(size.Y), studs(size.Z))
-		box.CFrame = pose * CFrame.new(0, studs(PLAIN_FLOOR_M) + box.Size.Y / 2, 0)
-		box.Transparency = 0.4
-		box.Color = Color3.fromRGB(200, 200, 205)
-	end
-	box.Parent = body
-end
-
 -- Numbers to try without stopping Play: the player's attribute KitLab, JSON
--- like {"tune":{"MinSteer":30},"tires":{"RMaxFriction":1.5},"wheels":{"rear":0.14}}, laid over
+-- like {"tune":{"MinSteer":30},"tires":{"RMaxFriction":1.5}}, laid over
 -- KitTune for the next kit car built. "" is none.
 -- The TUNE panel's numbers (KitTune.sliders), kept per player while they
 -- stay in one kit car: laid over the lab's, which are laid over the mode's.
@@ -438,29 +338,23 @@ local function sliderValues(given: any): { rear: number?, front: number?, grip: 
 	return out
 end
 
-local function lab(player: Player): ({ [string]: any }, { [string]: any }, { [string]: any })
+local function lab(player: Player): ({ [string]: any }, { [string]: any })
 	local raw = player:GetAttribute(KitCar.LAB_ATTRIBUTE)
 	if type(raw) ~= "string" or raw == "" then
 		local tires = {}
-		return slid(player, {}, tires), tires, {}
+		return slid(player, {}, tires), tires
 	end
 	local ok, parsed = pcall(HttpService.JSONDecode, HttpService, raw)
 	if not ok or type(parsed) ~= "table" then
 		warn(`[KitCar] {KitCar.LAB_ATTRIBUTE} is not JSON; ignored`)
 		local tires = {}
-		return slid(player, {}, tires), tires, {}
+		return slid(player, {}, tires), tires
 	end
 	local tune = if type(parsed.tune) == "table" then parsed.tune else {}
 	local tires = if type(parsed.tires) == "table" then parsed.tires else {}
-	local wheels = if type(parsed.wheels) == "table" then parsed.wheels else {}
-	return slid(player, tune, tires), tires, wheels
+	return slid(player, tune, tires), tires
 end
 
--- A car with no grip plugin (the store sedan) drives on its wheels' own
--- Roblox friction, the same whether a wheel grips or spins. A mode's
--- `wheels` sets it, front and rear, at a weight that makes the number
--- literal; `"wheels":{"rear":0.14}` in KitLab is laid over it. After the
--- kit has built itself, which is when its wheels have their last say.
 -- The front tyres' road smoke off (KitTune.frontRoadSmoke): the kit finds a
 -- wheel's "Smoke_road" emitter by name each step and skips a missing one,
 -- so taking the emitter away is all it needs. The kit makes a wheel's
@@ -482,45 +376,6 @@ local function quietFrontSmoke(car: Model)
 			end
 		end)
 	end
-end
-
--- A grown kit turns harder for the same tyre forces: its wheels are k times
--- as far from its middle, so they turn it with k times the leverage. The
--- weight the kit turns is its weight block (made by the kit when it builds
--- itself) and what hangs at the wheels, which went k times further out
--- with them (k squared the resistance). The block is made longer and wider
--- at the same weight until the whole car resists turning k times as much
--- as the kit's own did, so the same tyre forces turn it at the same rate.
--- Measured 2026-12-13 on 1.6 Big Kit at 1.2: the block 1.077 times as long
--- and wide (TUNING.md "The kit and our cars' size").
-local function widenWeight(car: Model, k: number)
-	local brick = car:FindFirstChild("#Weight", true)
-	local seat = car:FindFirstChild("DriveSeat")
-	if not brick or not brick:IsA("BasePart") or not seat or not seat:IsA("BasePart") then
-		return
-	end
-	local com = seat.AssemblyCenterOfMass
-	local rest = 0
-	for _, d in car:GetDescendants() do
-		if d:IsA("BasePart") and not d.Massless and d ~= brick then
-			local r = d.Position - com
-			rest += d.Mass * (r.X * r.X + r.Z * r.Z) + d.Mass / 12 * (d.Size.X ^ 2 + d.Size.Z ^ 2)
-		end
-	end
-	local own = brick.Mass / 12 * (brick.Size.X ^ 2 + brick.Size.Z ^ 2)
-	if own <= 0 then
-		return
-	end
-	-- k * (own + rest / k^2) is wanted of s2 * own + rest.
-	local s2 = k - rest / own * (1 - 1 / k)
-	if s2 <= 1 then
-		return
-	end
-	local s = math.sqrt(s2)
-	local was = brick.CurrentPhysicalProperties
-	brick.Size = Vector3.new(brick.Size.X * s, brick.Size.Y, brick.Size.Z * s)
-	brick.CustomPhysicalProperties =
-		PhysicalProperties.new(was.Density / s2, was.Friction, was.Elasticity, was.FrictionWeight, was.ElasticityWeight)
 end
 
 -- A mode's swingShare: the whole car made `share` times as hard to swing
@@ -555,26 +410,6 @@ local function swingWeight(car: Model, share: number): (number, number)
 	brick.CustomPhysicalProperties =
 		PhysicalProperties.new(was.Density / s2, was.Friction, was.Elasticity, was.FrictionWeight, was.ElasticityWeight)
 	return own + rest, s2 * own + rest
-end
-
-local function gripWheels(player: Player, car: Model, modeId: string)
-	local mode = KitTune.modes[modeId]
-	local grip = mode and mode.wheels
-	local wheels = car:FindFirstChild("Wheels")
-	if not grip or not wheels then
-		return
-	end
-	local _, _, labWheels = lab(player)
-	local front = if type(labWheels.front) == "number" then labWheels.front else grip.front
-	local rear = if type(labWheels.rear) == "number" then labWheels.rear else grip.rear
-	for _, w in wheels:GetChildren() do
-		if w:IsA("BasePart") then
-			local was = w.CustomPhysicalProperties or PhysicalProperties.new(w.Material)
-			local friction = if string.sub(w.Name, 1, 1) == "F" then front else rear
-			w.CustomPhysicalProperties =
-				PhysicalProperties.new(was.Density, friction, was.Elasticity, grip.weight, was.ElasticityWeight)
-		end
-	end
 end
 
 local function build(player: Player, modeId: string, pose: CFrame, ours: Model?): (Model?, string?)
@@ -612,107 +447,55 @@ local function build(player: Player, modeId: string, pose: CFrame, ours: Model?)
 		tireTune = nil
 	end
 	local labTune, labTires = lab(player)
-	-- A stock car (mode.stock) is the kit as it ships: nothing laid on its
-	-- tune or tyres, its own body colliding, its wheels where and as big
-	-- as the kit has them, no box and no look of ours (the owner,
-	-- 2026-12-12: "use a car that has this chassis in it and work on it
-	-- through that first"). Only placed, and anchored for the kit to
-	-- build itself as it does anywhere.
-	local stock = mode.stock == true
-	-- `bare` is the same car physically (body, wheels, box) with a tune
-	-- laid on it: the stock car with numbers changed one at a time.
-	local bare = stock or mode.bare == true
-	-- Not a drive number, so the stock cars get it too (KitTune.tiresCommon:
-	-- the tyre-slip buzz off).
+	-- Not a drive number (KitTune.tiresCommon: the tyre-slip buzz off).
 	if tireTune then
 		lay(tireTune, KitTune.tiresCommon)
 	end
-	if not stock and KitTune.ignitionKey == false then
+	if KitTune.ignitionKey == false then
 		for _, d in tune:GetDescendants() do
 			if d.Name == "Ignition" and d:IsA("LocalScript") then
 				d.Enabled = false
 			end
 		end
 	end
-	if not stock then
-		for _, name in mode.dropPlugins do
-			local plugin = plugins and plugins:FindFirstChild(name)
-			if plugin then
-				plugin:Destroy()
-			end
-		end
-		if tireTune then
-			lay(tireTune, mode.tires)
-			lay(tireTune, labTires)
-		end
-		lay(tune, KitTune.common)
-		lay(tune, mode.tune)
-		lay(tune, labTune)
-		-- A grown kit: its lengths and wheel torques grow with it.
-		local k = mode.kitScale
-		if k then
-			local sized: { [string]: any } = {}
-			for key, kits in KitTune.sizeNumbers16 do
-				local base = labTune[key] or mode.tune[key] or (KitTune.common :: any)[key] or kits
-				if type(base) == "number" then
-					sized[key] = base * k
-				end
-			end
-			lay(tune, sized)
-			growWheels(car, k)
+	for _, name in mode.dropPlugins do
+		local plugin = plugins and plugins:FindFirstChild(name)
+		if plugin then
+			plugin:Destroy()
 		end
 	end
+	if tireTune then
+		lay(tireTune, mode.tires)
+		lay(tireTune, labTires)
+	end
+	lay(tune, KitTune.common)
+	lay(tune, mode.tune)
+	lay(tune, labTune)
 	for _, d in car:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.Anchored = true
-			if not bare then
-				d.CollisionGroup = GROUP_RUN
-			end
 		end
-	end
-	local shape = if ours and not bare then shapeOf(ours) else nil
-	if shape then
-		-- A mode's gearing is set on the kit's own wheel: on a wheel of
-		-- another size the final drive goes with it, so the dash reads
-		-- the same rpm at the same road speed.
-		local kitWheel = (car:FindFirstChild("Wheels") :: Instance):FindFirstChildWhichIsA("BasePart")
-		local final = labTune.FinalDrive or mode.tune.FinalDrive
-		if mode.fitWheelSize and kitWheel and type(final) == "number" then
-			tune:SetAttribute("FinalDrive", final * shape.radius * 2 / kitWheel.Size.Y)
-		end
-		fitWheels(car, shape, mode.fitWheelSize)
 	end
 	car:PivotTo(pose * kitFrame(car):ToObjectSpace(car:GetPivot()))
-	if not bare then
-		fitBox(car, pose, ours, shape)
-	else
-		-- The official kits ship with no body to see (six invisible
-		-- markers; a seat on four wheels), so a stock car still gets our
-		-- car's look from the client: copies that weigh nothing and touch
-		-- nothing. No box, and the wheels are not moved or resized, so the
-		-- look's wheels sit where the kit's are, not where ours were.
-		local look = if ours then shapeOf(ours) else nil
-		local seat = car:FindFirstChild("DriveSeat")
-		if ours and look and seat and seat:IsA("BasePart") then
-			car:SetAttribute("DressFrom", ours.Name)
-			car:SetAttribute("OursFrameInChassis", look.chassis.CFrame:ToObjectSpace(look.stand))
-			car:SetAttribute("FrameInSeat", seat.CFrame:ToObjectSpace(pose))
-			-- Where our car's driver sits, on this car (KitTune.driverSeat):
-			-- the top of our seat, kept where it is in the body the client
-			-- draws (at real size for a trueSizeLook mode).
-			local rig = ours:FindFirstChild(VehicleRig.RIG)
-			local ourSeat = rig and rig:FindFirstChild(VehicleRig.SEAT)
-			if KitTune.driverSeat and ourSeat and ourSeat:IsA("BasePart") then
-				local k = 1
-				local id = ours:GetAttribute(VehicleRig.CAR_ID_ATTRIBUTE)
-				local entry = if type(id) == "string" then ConfigLoader.catalog().cars[id] else nil
-				if mode.trueSizeLook and entry then
-					k = 1 / VehicleRig.scaleOf(entry)
-				end
-				local top = ourSeat.CFrame * Vector3.new(0, ourSeat.Size.Y / 2, 0)
-				local inOurs = look.stand:PointToObjectSpace(top) * k
-				car:SetAttribute("DriverInSeat", seat.CFrame:PointToObjectSpace(pose * inOurs))
-			end
+	-- The official kit ships with no body to see (six invisible markers; a
+	-- seat on four wheels), so it gets our car's look from the client:
+	-- copies that weigh nothing and touch nothing, its wheels drawn in the
+	-- arches copying the kit's (`drawnWheels`).
+	local look = if ours then shapeOf(ours) else nil
+	local seat = car:FindFirstChild("DriveSeat")
+	if ours and look and seat and seat:IsA("BasePart") then
+		car:SetAttribute("DressFrom", ours.Name)
+		car:SetAttribute("OursFrameInChassis", look.chassis.CFrame:ToObjectSpace(look.stand))
+		car:SetAttribute("FrameInSeat", seat.CFrame:ToObjectSpace(pose))
+		-- Where our car's driver sits, on this car (KitTune.driverSeat):
+		-- the top of our seat, kept where it is in the body the client
+		-- draws.
+		local rig = ours:FindFirstChild(VehicleRig.RIG)
+		local ourSeat = rig and rig:FindFirstChild(VehicleRig.SEAT)
+		if KitTune.driverSeat and ourSeat and ourSeat:IsA("BasePart") then
+			local top = ourSeat.CFrame * Vector3.new(0, ourSeat.Size.Y / 2, 0)
+			local inOurs = look.stand:PointToObjectSpace(top)
+			car:SetAttribute("DriverInSeat", seat.CFrame:PointToObjectSpace(pose * inOurs))
 		end
 	end
 	return car, nil
@@ -847,17 +630,12 @@ local function prepare(player: Player, modeId: string): Spare?
 		return nil
 	end
 	task.wait(KitTune.seatWaitS)
-	gripWheels(player, car, modeId)
-	local grown = KitTune.modes[modeId].kitScale
-	if grown then
-		widenWeight(car, grown)
-	end
 	local share = KitTune.modes[modeId].swingShare
 	if share and share ~= 1 then
 		local before, after = swingWeight(car, share)
 		print(string.format("[KitCar] swing weight %.0f -> %.0f (share %.2f)", before, after, share))
 	end
-	if not (KitTune.frontRoadSmoke or KitTune.modes[modeId].frontRoadSmoke) then
+	if not KitTune.frontRoadSmoke then
 		quietFrontSmoke(car)
 	end
 	spare.done = true
@@ -1268,9 +1046,6 @@ function KitCar.start()
 		ours:PivotTo(ours:GetPivot() - Vector3.new(0, studs(KitTune.swap.underM), 0))
 		stashed[player] = { model = ours, inFrame = inFrame }
 	end
-	PhysicsService:RegisterCollisionGroup(GROUP_BODY)
-	PhysicsService:RegisterCollisionGroup(GROUP_RUN)
-	PhysicsService:CollisionGroupSetCollidable(GROUP_BODY, GROUP_RUN, false)
 	local remote = Instance.new("RemoteEvent")
 	remote.Name = KitCar.REMOTE
 	remote:SetAttribute("Modes", table.concat(here, ","))

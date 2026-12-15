@@ -1,8 +1,8 @@
 --!strict
 -- The client's side of the kit car (KitTune has the owner's words; server
 -- KitCar builds it). Five jobs:
---   * the switch: the top row's blue KIT tab and KitTune.KEY ask the server
---     for the kit car, and for your own car back after it;
+--   * the switch: the drive menu's HAJWALA (`pick`) asks the server for
+--     the kit car, and TANTEEL or TAKHMEES for your own car back;
 --   * the look: our car bodies are built on each client, so the server has
 --     none to give the kit car. This copies the body and wheels of the car
 --     the kit car was built from (its attribute DressFrom) onto it, welded:
@@ -29,7 +29,10 @@ local CarPlates = require(script.Parent.CarPlates)
 local DriftStyle = require(script.Parent.DriftStyle)
 local TopBar = require(script.Parent.TopBar)
 local TouchControls = require(script.Parent.TouchControls)
-local KitTouch = require(script.Parent.KitTouch)
+-- A touch screen, or Studio's ForceTouch.
+local function isTouch(): boolean
+	return UserInputService.TouchEnabled or Players.LocalPlayer:GetAttribute("ForceTouch") == true
+end
 local KitCounterSteer = require(script.Parent.KitCounterSteer)
 local KitCamera = require(script.Parent.KitCamera)
 local KitCockpit = require(script.Parent.KitCockpit)
@@ -38,7 +41,6 @@ local KitLamps = require(script.Parent.KitLamps)
 local KitPad = require(script.Parent.KitPad)
 local KitNatl = require(script.Parent.KitNatl)
 local KitSliders = require(script.Parent.KitSliders)
-local UITheme = require(Shared:WaitForChild("UITheme"))
 
 local KitCar = {}
 
@@ -57,6 +59,7 @@ local REMOTE_WAIT = 60
 local remote: RemoteEvent? = nil
 -- The mode last asked for, or nil in our own car.
 local current: string? = nil
+local seatChanged: (seated: boolean) -> ()
 local lastAsk = 0
 -- A kit car takes about a second to build and open its seat.
 local ASK_GAP = 1.5
@@ -64,7 +67,6 @@ local ASK_GAP = 1.5
 -- was lost (the server builds a kit car in about 3 s, measured 2026-12-15).
 local ASK_SETTLE_S = 6
 -- The row of car buttons, drawn or removed (defined with KitCar.pick).
-local drawPick: (show: boolean) -> ()
 
 -- A copied piece is for looking at only.
 local function looksOnly(part: BasePart)
@@ -281,18 +283,10 @@ local function dress(car: Model)
 	-- Both cars' frames on the road, now: a piece keeps its place in ours.
 	local oursFrame = chassis.CFrame * oursInChassis
 	local testFrame = seat.CFrame * frameInSeat
-	-- A mode's trueSizeLook: the body at its real size, our catalog's scale
-	-- taken back out about the point on the road between the axles.
 	local mode = KitTune.modes[car:GetAttribute("KitMode") :: any]
-	local s = 1
-	local carId = ours:GetAttribute(VehicleRig.CAR_ID_ATTRIBUTE)
-	if mode and mode.trueSizeLook and type(carId) == "string" then
-		s = 1 / VehicleRig.scaleOf(ConfigLoader.entry(carId))
-	end
 	-- Where a place on our car is on the kit car.
 	local function onKit(at: CFrame): CFrame
-		local rel = oursFrame:ToObjectSpace(at)
-		return testFrame * (rel.Rotation + rel.Position * s)
+		return testFrame * oursFrame:ToObjectSpace(at)
 	end
 	local shell = Instance.new("Folder")
 	shell.Name = "KitShell"
@@ -328,16 +322,6 @@ local function dress(car: Model)
 			looksOnly(c)
 			if lampPiece(d.Name) then
 				table.insert(lenses, { from = d, to = c })
-			end
-			if s ~= 1 then
-				c.Size *= s
-				for _, x in c:GetDescendants() do
-					if x:IsA("Attachment") then
-						x.Position *= s
-					elseif x:IsA("SpecialMesh") and x.MeshType == Enum.MeshType.FileMesh then
-						x.Scale *= s
-					end
-				end
 			end
 			local target = onKit(d.CFrame)
 			local anchor: BasePart = seat
@@ -435,9 +419,7 @@ local function dress(car: Model)
 				end
 			end
 			looksOnly(c)
-			c.Size *= s
-			local rel = from:ToObjectSpace(p.CFrame)
-			c.CFrame = to * (rel.Rotation + rel.Position * s)
+			c.CFrame = to * from:ToObjectSpace(p.CFrame)
 			local weld = Instance.new("WeldConstraint")
 			weld.Part0 = seat
 			weld.Part1 = c
@@ -500,7 +482,7 @@ local function dress(car: Model)
 		end
 	end
 	-- The driver's seat of the car it wears, for first person.
-	KitCockpit.fit(car, shell, seat, ours, onKit, s)
+	KitCockpit.fit(car, shell, seat, ours, onKit, 1)
 	for wheel in dressed do
 		wheel.Transparency = 1
 	end
@@ -518,7 +500,7 @@ local function dress(car: Model)
 				return
 			end
 			fill()
-			KitCockpit.fit(car, shell, seat, ours, onKit, s)
+			KitCockpit.fit(car, shell, seat, ours, onKit, 1)
 			showLamps()
 		end,
 		lamps = showLamps,
@@ -653,12 +635,11 @@ local function watch(character: Model)
 				task.delay(ASK_SETTLE_S, function()
 					if hum.SeatPart == seat and os.clock() - lastAsk >= ASK_SETTLE_S then
 						current = nil
-						drawPick(true)
 					end
 				end)
 			end
 		end
-		drawPick(seat ~= nil)
+		seatChanged(seat ~= nil)
 		if inKit and seat and seat.Parent then
 			-- A stock car is left as the kit ships it, its traction control
 			-- on. It is still put in first: the kit starts in neutral, where
@@ -687,8 +668,7 @@ local function watch(character: Model)
 				end)
 			end
 			local mode = KitTune.modes[car:GetAttribute("KitMode") :: any]
-			local stock = mode ~= nil and mode.stock == true
-			if KitTune.tcsOff and not stock then
+			if KitTune.tcsOff then
 				task.spawn(tcsOff, car, hum)
 			end
 			if KitTune.firstGearOnEntry then
@@ -697,27 +677,25 @@ local function watch(character: Model)
 			if KitTune.camera then
 				task.spawn(KitCamera.run, car, hum, KitTune.camera)
 			end
-			if KitTune.gearbox and not stock then
+			if KitTune.gearbox then
 				task.spawn(KitHud.run, car, hum, interfaceOf)
 			end
 			if mode and mode.counterSteer then
 				task.spawn(KitCounterSteer.run, car, hum, interfaceOf, mode.counterSteer)
 			end
-			if KitTune.natl and not stock then
+			if KitTune.natl then
 				task.spawn(KitNatl.run, car, hum, interfaceOf)
 			end
 			-- The lamps of the car it wears: the headlights' key, the brake
 			-- and reverse lights off the kit's own pedals and gear.
 			task.spawn(KitLamps.run, car, hum, interfaceOf)
-			-- On a phone: our buttons for the kit's keys (the old kit has
-			-- none), and Roblox's thumbstick out from under them.
-			if KitTouch.isTouch() then
+			-- On a phone: our own controls driving the kit's keys (client
+			-- KitPad), and Roblox's thumbstick out from under them. (The
+			-- kit cars' own drawn buttons, client KitTouch, were removed
+			-- 2026-12-16.)
+			if isTouch() then
 				TouchControls.hide("kit")
-				if KitTune.ownControls and KitTune.gearbox and not stock then
-					task.spawn(KitPad.run, car, hum, interfaceOf, KitCar.leave)
-				else
-					task.spawn(KitTouch.run, car, hum, interfaceOf, KitCar.leave)
-				end
+				task.spawn(KitPad.run, car, hum, interfaceOf, KitCar.leave)
 			end
 		else
 			-- The kit turns Roblox's own touch controls back on as it lets
@@ -897,159 +875,16 @@ function KitCar.tuneOpen(): boolean
 	return KitSliders.isOpen()
 end
 
--- A button for each kit car and one for your own (the owner, 2026-12-12,
--- of the KIT tab stepping through four cars: "can you make individual
--- buttons for each of these modes"): a row under the top of the screen
--- while you sit in any car, the car you are in lit. Sizes: KitTune.pick.
-local pickGui: ScreenGui? = nil
-drawPick = function(show: boolean)
-	local player = Players.LocalPlayer
-	local playerGui = player:FindFirstChildOfClass("PlayerGui")
-	if pickGui then
-		pickGui:Destroy()
-		pickGui = nil
+-- The TUNE sliders go with the kit car: shut when you are out of a seat,
+-- or in one with no kit car to tune, unless a kit car is still being built
+-- for you (they stay through its own rebuild, the driver out of the seat
+-- for a moment). (A row of buttons for each kit car stood here until
+-- 2026-12-16, off since 2026-12-14.)
+seatChanged = function(seated: boolean)
+	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if (not seated or not remote or not playerGui) and not current then
+		KitSliders.close()
 	end
-	if not show or not remote or not playerGui then
-		-- The panel stays through its own rebuild of the car (the driver
-		-- is out of the seat for a moment); it goes with the kit car.
-		if not current then
-			KitSliders.close()
-		end
-		return
-	end
-	local P = KitTune.pick
-	if not P.on then
-		return
-	end
-	local camera = workspace.CurrentCamera
-	local unit = (if camera then camera.ViewportSize.Y else KitTune.touch.designHeight) / KitTune.touch.designHeight
-	unit = math.min(unit, P.maxUnit)
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "KitPick"
-	gui.ResetOnSpawn = false
-	gui.DisplayOrder = KitTune.touch.displayOrder
-	local cell = UDim2.fromOffset(P.size.X * unit, P.size.Y * unit)
-	local function button(parent: Instance, name: string, order: number, text: string, fill: Color3, alpha: number, ink: Color3): TextButton
-		local b = Instance.new("TextButton")
-		b.Name = name
-		b.LayoutOrder = order
-		b.AutoButtonColor = false
-		b.BorderSizePixel = 0
-		b.Size = cell
-		b.BackgroundColor3 = fill
-		b.BackgroundTransparency = alpha
-		b.TextColor3 = ink
-		b.FontFace = Font.new((UITheme.type :: any).display.family, (UITheme.type :: any).display.weight)
-		b.TextSize = math.floor(P.text * unit)
-		b.Text = text
-		local c = Instance.new("UICorner")
-		c.CornerRadius = UDim.new(0, UITheme.radius.sm)
-		c.Parent = b
-		b.Parent = parent
-		return b
-	end
-	local function car(parent: Instance, id: string, order: number): TextButton
-		local on = (id == "" and current == nil) or id == current
-		local b = button(
-			parent,
-			if id == "" then "Own" else id,
-			order,
-			if id == "" then P.own else string.upper(KitTune.modes[id].name),
-			if on then UITheme.color.sodium else UITheme.color.asphalt900,
-			if on then 0 else KitTune.touch.darkAlpha,
-			if on then UITheme.color.asphalt900 else UITheme.color.paint
-		)
-		b.Activated:Connect(function()
-			KitCar.pick(id)
-			drawPick(true)
-		end)
-		return b
-	end
-	local here = orderHere()
-	-- The line of its own: the settled car in red (KitTune.pick.main), your
-	-- own car, and TUNE while in a kit car.
-	local main = Instance.new("Frame")
-	main.Name = "Main"
-	main.BackgroundTransparency = 1
-	main.AnchorPoint = Vector2.new(0.5, 0)
-	main.Position = UDim2.new(0.5, 0, 0, P.top * unit)
-	main.Size = UDim2.fromOffset(0, P.size.Y * unit)
-	main.AutomaticSize = Enum.AutomaticSize.X
-	main.Parent = gui
-	local line = Instance.new("UIListLayout")
-	line.FillDirection = Enum.FillDirection.Horizontal
-	line.SortOrder = Enum.SortOrder.LayoutOrder
-	line.Padding = UDim.new(0, P.gap * unit)
-	line.Parent = main
-	local mainHere = table.find(here, P.main) ~= nil
-	if mainHere then
-		local b = car(main, P.main, 1)
-		b.Text = P.mainLabel
-		b.BackgroundColor3 = UITheme.color.beacon
-		b.BackgroundTransparency = 0
-		b.TextColor3 = UITheme.color.paint
-		if current == P.main then
-			local edge = Instance.new("UIStroke")
-			edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-			edge.Color = UITheme.color.paint
-			edge.Thickness = math.max(1, math.floor(P.mainEdge * unit))
-			edge.Parent = b
-		end
-	end
-	car(main, "", 2)
-	if current then
-		-- The TUNE panel's button, while in a kit car.
-		local b = button(main, "Tune", 3, KitTune.sliders.button, UITheme.color.asphalt900, KitTune.touch.darkAlpha, UITheme.color.sodium)
-		b.Activated:Connect(toggleSliders)
-	end
-	-- Under it, every other kit car on the switch.
-	local row = Instance.new("Frame")
-	row.Name = "Row"
-	row.BackgroundTransparency = 1
-	row.AnchorPoint = Vector2.new(0.5, 0)
-	row.Position = UDim2.new(0.5, 0, 0, (P.top + P.size.Y + P.gap) * unit)
-	-- So many across, then another row (they do not fit a phone side by
-	-- side).
-	row.Size = UDim2.fromOffset((P.perRow * P.size.X + (P.perRow - 1) * P.gap) * unit, 0)
-	row.AutomaticSize = Enum.AutomaticSize.Y
-	row.Parent = gui
-	local list = Instance.new("UIGridLayout")
-	list.FillDirection = Enum.FillDirection.Horizontal
-	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	list.SortOrder = Enum.SortOrder.LayoutOrder
-	list.CellSize = cell
-	list.CellPadding = UDim2.fromOffset(P.gap * unit, P.gap * unit)
-	list.FillDirectionMaxCells = P.perRow
-	list.Parent = row
-	for i, id in here do
-		if not (mainHere and id == P.main) then
-			car(row, id, i)
-		end
-	end
-	gui.Parent = playerGui
-	pickGui = gui
-end
-
--- The next kit car, and your own car back after the last.
-function KitCar.cycle()
-	local r = remote
-	if not r or os.clock() - lastAsk < ASK_GAP then
-		return
-	end
-	lastAsk = os.clock()
-	local order = orderHere()
-	local i = if current then table.find(order, current) or 0 else 0
-	local nextId = order[i + 1]
-	current = nextId
-	dropSliders()
-	r:FireServer(nextId or "")
-	if nextId then
-		local mode = KitTune.modes[nextId]
-		DriftStyle.say(`KIT CAR: {string.upper(mode.name)} ({mode.blurb})`)
-	else
-		DriftStyle.say("KIT CAR: OFF")
-	end
-	drawPick(true)
 end
 
 -- Out of the kit car, back to your own (the phone strip's EXIT).
@@ -1124,12 +959,6 @@ function KitCar.start()
 			end
 		end
 	end)
-	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-		-- With the row off the drive menu picks the kit car, not the key.
-		if KitTune.pick.on and not processed and input.KeyCode == KitTune.KEY then
-			KitCar.cycle()
-		end
-	end)
 	-- The server makes its remote only where the place has the kit: the KIT
 	-- tab is drawn from then.
 	task.spawn(function()
@@ -1139,7 +968,7 @@ function KitCar.start()
 			TopBar.setKitHere(true)
 			local character = player.Character
 			local hum = character and character:FindFirstChildOfClass("Humanoid")
-			drawPick(hum ~= nil and hum.SeatPart ~= nil)
+			seatChanged(hum ~= nil and hum.SeatPart ~= nil)
 		end
 	end)
 end

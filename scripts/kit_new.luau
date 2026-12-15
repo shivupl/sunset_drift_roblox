@@ -1,7 +1,8 @@
 -- Run once in Studio's Edit (command bar or execute_luau). Makes the two
--- cars on the newer A-Chassis line that the KIT tab builds from
--- (KitTune.modes.ac16 / ac17), out of the official kits inserted into
--- ServerStorage (sandboxed, as Studio inserts them):
+-- cars on the newer A-Chassis line, out of the official kits inserted into
+-- ServerStorage (sandboxed, as Studio inserts them). Kit_AC166 is the one
+-- in use, 1.6 Swing's (KitTune.modes); Kit_AC172 was for the 1.7 kit cars
+-- removed 2026-12-16.
 --   AChassis166_Read      asset 75381340238286, "A-Chassis 1.6.6 Standalone"
 --   AChassis172_Official  asset 13999609938, A-Chassis 1.7.2
 -- The owner found the other game's controls panel says "A-Chassis 1.6" on
@@ -10,7 +11,7 @@
 -- copy, and nothing else:
 --   * "A-Chassis Tune" and Plugins.Tires.Tune: a few lines at their end
 --     that lay the module's attributes over its values (server KitCar sets
---     them on each car), as scripts/kit_patch.luau does for the old kit;
+--     them on each car);
 --   * Drive: a BindableEvent "VirtualInput" calling the kit's own
 --     DealWithInput (1.7.2 ships one; 1.6.6 gets the same).
 -- Scanned 2026-12-12 for remote requires, loadstring, getfenv, HttpService,

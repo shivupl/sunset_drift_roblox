@@ -12,7 +12,6 @@ local ExitSpot = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("
 local ArcadeFeels = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ArcadeFeels"))
 local PhysicsModes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PhysicsModes"))
 local ClipModes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ClipModes"))
-local KitTune = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("KitTune"))
 local Capsize = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Capsize"))
 local VehicleController = require(script.VehicleController)
 local Input = require(script.Input)
@@ -227,12 +226,6 @@ TopBar.start({
 	-- (one for each kind of driving in the owner's recordings), and off
 	-- after the last.
 	clips = if ClipModes.button then DriftStyle.cycleClip else nil,
-	-- KIT, the blue one, while driving and in a kit car: the next real
-	-- A-Chassis car (front, rear, four-wheel drive), then your own again.
-	-- Drawn only where the place has the kit (KitCar tells the row).
-	-- Off the row since 2026-12-14 (KitTune.pick.on): the drive menu picks
-	-- the kit car.
-	kit = if KitTune.pick.on then KitCar.cycle else nil,
 	-- DRIVE: the menu of the three drives (Shared.DriveChoices).
 	drive = DriveMenu.toggle,
 })

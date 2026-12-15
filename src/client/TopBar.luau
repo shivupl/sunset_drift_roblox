@@ -1542,7 +1542,7 @@ local kitHere = false
 -- 2026-12-13, with DRIFT, FWD and CLIPS back beside KIT: "anything that
 -- uses a chasis make red and anything that doesnt make blue. just change
 -- the button color and group"). KIT, the A-Chassis car, was the blue one
--- until then; it is red here as on its own row (KitTune.pick). Each: the
+-- until then; it is red here as it was on its own row. Each: the
 -- block, and its edge and lifted shade.
 local DRIVE_BLOCK: { [string]: { Color3 } } = {
 	own = { Color3.fromRGB(38, 110, 230), Color3.fromRGB(70, 140, 250) },

@@ -141,15 +141,15 @@ function KitHud.run(car: Instance, hum: Humanoid, interfaceOf: (Instance) -> Ins
 		if not values or not values.Parent then
 			values = face and face:FindFirstChild("Values")
 		end
-		-- The kit's own dial, or with KitTune.ownControls every panel of
-		-- its own. Each is held hidden, not hidden now and then: on a real
+		-- Every panel of the kit's own (KitTune.touch.hide). Each is held
+		-- hidden, not hidden now and then: on a real
 		-- phone the kit switches its round arrow and pedal buttons back on
 		-- by itself, and a sweep twice a second left them drawn under ours
 		-- (the owner's capture, 2026-12-13: "why are these below...").
 		sinceHide += dt
 		if face and sinceHide > 0.5 then
 			sinceHide = 0
-			local names = if KitTune.ownControls then KitTune.touch.hide else KitTune.hudHides
+			local names = KitTune.touch.hide
 			for _, d in face:GetDescendants() do
 				if d:IsA("GuiObject") and table.find(names, d.Name) and not held[d] then
 					held[d] = d:GetPropertyChangedSignal("Visible"):Connect(function()
