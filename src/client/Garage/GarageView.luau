@@ -1604,6 +1604,32 @@ local function driveIn(g: Garage, carId: string, afar: boolean?)
 end
 
 local function watchDriveIn()
+	-- The kit car driven through the door: the same visit as its CUSTOMIZE
+	-- (the owner, 2026-12-15: "physically driving into the garage with
+	-- hajwala mode doesnt work"; only the player's own car was watched).
+	local k = kit
+	if k and k.current() ~= nil then
+		local g = garage
+		local _, hum = characterParts()
+		local seat = hum and hum.SeatPart
+		if state ~= "outside" or kitBusy or not g or not g.door.Parent or not hum or not seat or hum.Health <= 0 or not k.seated() then
+			wasCarInDoor = nil
+			return
+		end
+		local rel = g.door.CFrame:PointToObjectSpace(seat.Position)
+		if rel.Magnitude > GarageConfig.thresholdRangeM / mps() then
+			wasCarInDoor = nil
+			return
+		end
+		local now = inDoor(g, rel)
+		local was = wasCarInDoor
+		wasCarInDoor = now
+		if now and was == false then
+			wasCarInDoor = nil
+			GarageView.visit()
+		end
+		return
+	end
 	local car = VehicleController.currentCar()
 	if not car then
 		wasCarInDoor = nil

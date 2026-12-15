@@ -3747,3 +3747,14 @@ In Play from the welcome's skip: in the own car at 0.3 s, in the kit car at
 in the own car first, while the server builds the kit car). Not run:
 picking TANTEEL afterwards and getting in and out of the car.
 
+#### The kit car driven through the garage door (2026-12-15)
+
+The owner: "physically driving into the garage with hajwala mode doesnt
+work". The doorway was watched only for the player's own car
+(`watchDriveIn`); it now watches the kit car's seat too and makes the same
+visit as CUSTOMIZE. Driven in with the harness (gas held from 46 studs
+out): the door reached at 2.2 s, fully black at 2.3 s, own car under the
+player 2.6 to 3.4 s behind the black, the garage up at 3.8 s. The kit's own
+"#GRAVCOMP is not a valid member of Part" error was logged once as the kit
+car was left (it is not in the runs where the kit car is only entered).
+
