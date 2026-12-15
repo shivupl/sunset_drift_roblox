@@ -40,6 +40,7 @@ local ConfigLoader = require(Shared.ConfigLoader)
 local VehicleRig = require(Shared.VehicleRig)
 local Remotes = require(script.Parent.Remotes)
 local CarSpawner = require(script.Parent.CarSpawner)
+local KitCar = require(script.Parent.KitCar)
 
 type Parked = { model: Model, prompt: ProximityPrompt }
 
@@ -47,6 +48,8 @@ local GarageService = {}
 
 local parked: { [Player]: Parked } = {}
 local busy: { [Player]: boolean } = {}
+-- The kit car (its mode) a player drove in with; nil: their own car.
+local cameBy: { [Player]: string? } = {}
 
 local function s(m: number): number
 	return m / ConfigLoader.current().units.metersPerStud
@@ -147,11 +150,19 @@ local function driveIn(player: Player, afar: boolean): string
 		return "refused"
 	end
 	local model = CarSpawner.carOf(player)
-	if not model or not seat:IsDescendantOf(model) or seat.Occupant ~= hum then
+	-- In the kit car (hajwala-main, 2026-12-15): the car of ours it wears
+	-- is what the garage parks. It is under the road until the checks have
+	-- passed, then put where the kit car stands with nobody in it; the
+	-- player is never seated in it (the owner, of being moved through it:
+	-- "why does it transfer me in and out of the other car ... it makes no
+	-- sense").
+	local kitMode = KitCar.driving(player)
+	local kitSeat = if kitMode then KitCar.seatOf(player) else nil
+	if not model or (not kitSeat and (not seat:IsDescendantOf(model) or seat.Occupant ~= hum)) then
 		return "refused" -- not driving their own car
 	end
 	local ok, handles = pcall(VehicleRig.handles, model)
-	if not ok or handles.seat ~= seat then
+	if not ok or (not kitSeat and handles.seat ~= seat) then
 		return "refused"
 	end
 	local zone = door()
@@ -163,7 +174,7 @@ local function driveIn(player: Player, afar: boolean): string
 	if not afar then
 		-- At the doorway: within the zone's box plus the margin. At any
 		-- speed (2026-10-14): the car parks at once, before the walls.
-		local rel = zone.CFrame:PointToObjectSpace(chassis.Position)
+		local rel = zone.CFrame:PointToObjectSpace(if kitSeat then kitSeat.Position else chassis.Position)
 		local margin = s(GarageConfig.driveIn.zoneMarginM)
 		if math.abs(rel.X) > half.X + margin or math.abs(rel.Y) > half.Y + margin or math.abs(rel.Z) > half.Z + margin then
 			return "refused"
@@ -173,6 +184,13 @@ local function driveIn(player: Player, afar: boolean): string
 	if spotTaken(spot, model, player) then
 		return "blocked"
 	end
+	if kitMode then
+		if KitCar.giveBack(player) ~= model then
+			return "failed"
+		end
+		seat = handles.seat
+	end
+	cameBy[player] = kitMode
 	-- The car's ride height: the chassis's height over the floor it is on,
 	-- kept on the apron so the anchored car neither floats nor sinks. One
 	-- sample can catch the suspension mid-bounce, so it is clamped between
@@ -211,6 +229,7 @@ local function driveIn(player: Player, afar: boolean): string
 		-- The seat never let go: undo the park where the car was, so the
 		-- player is not left driving an anchored car on the apron.
 		parked[player] = nil
+		cameBy[player] = nil
 		if model.Parent then
 			model:PivotTo(from)
 			chassis.Anchored = false
@@ -265,7 +284,15 @@ local function driveOut(player: Player): string
 	end
 	-- CarSpawner's seating: un-anchors, sits them, and the seat hands them
 	-- the car (network ownership, DriveStart) as any seat does.
-	if CarSpawner.seatOwner(player, true) then
+	-- Came in the kit car: out in it, built from the car as it is now (its
+	-- look may have changed inside); the car of ours goes back under it.
+	local kitMode = cameBy[player]
+	cameBy[player] = nil
+	if kitMode then
+		if KitCar.take(player, kitMode) then
+			return "ok"
+		end
+	elseif CarSpawner.seatOwner(player, true) then
 		-- The client says "go" once its sim runs; if it never does, the
 		-- car must not stay anchored under a seated driver.
 		local token = CarSpawner.holdToken(player)
@@ -285,6 +312,16 @@ end
 local function action(player: Player, what: any): string
 	if what == "release" then
 		release(player)
+		cameBy[player] = nil
+		return "ok"
+	end
+	-- The view is closing: the kit car to leave in is built now, under the
+	-- road, so "driveOut" finds it ready.
+	if what == "ready" then
+		local kitMode = cameBy[player]
+		if kitMode and parked[player] then
+			task.spawn(KitCar.readyFor, player, kitMode)
+		end
 		return "ok"
 	end
 	if what == "go" then
@@ -334,6 +371,7 @@ function GarageService.start(remotes: Remotes.RemoteTable)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		parked[player] = nil
 		busy[player] = nil
+		cameBy[player] = nil
 	end)
 end
 

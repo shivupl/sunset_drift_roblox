@@ -39,6 +39,10 @@ local UITheme = require(Shared:WaitForChild("UITheme"))
 
 local KitCar = {}
 
+-- Called as the player sits in a kit car, with the id of the car of ours
+-- it wears (init: the car menu's current car).
+KitCar.onEnter = nil :: ((carId: string?) -> ())?
+
 local REMOTE = "KitCar"
 local CAR_NAME = "KitCar"
 -- How long the server's remote is waited for at the start, seconds. It is
@@ -518,6 +522,15 @@ local function watch(character: Model)
 			local mode = seat.Parent:GetAttribute("KitMode")
 			if type(mode) == "string" and mode ~= "" then
 				current = mode
+			end
+			-- Which car of ours it wears, for the car menu (init).
+			local enter = KitCar.onEnter
+			local from = seat.Parent:GetAttribute("DressFrom")
+			local folder = workspace:FindFirstChild("Cars")
+			local ours = if folder and type(from) == "string" then folder:FindFirstChild(from) else nil
+			local id = if ours then ours:GetAttribute(VehicleRig.CAR_ID_ATTRIBUTE) else nil
+			if enter then
+				task.spawn(enter, if type(id) == "string" then id else nil)
 			end
 		elseif seat then
 			if os.clock() - lastAsk >= ASK_SETTLE_S then

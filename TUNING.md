@@ -3780,6 +3780,59 @@ answered "Get out of the car first" from the kit car. Now the seat says
 which car it is: in the kit car its `KitMode`; in our own car none, but
 only once the last ask is `ASK_SETTLE_S` (6 s) old.
 
+### The kit car as the car you drive (branch hajwala-main, 2026-12-15)
+
+The owner: "if i want to make hajwala my main mode does it make sense to
+just redo everything for it", then "ok go head and do just that on a new
+branch". Until now the kit car was a guest: the player was seated in the
+car of ours first and moved into the kit car after, and moved back through
+the car of ours for every garage or dealership visit. Each of those moves
+was a place for things to go wrong (the black screens, "Get out of the car
+first", the body's height).
+
+Now the server does each change in one step and the player is never seated
+in the car of ours unless they pick TANTEEL or TAKHMEES:
+
+- **Spawn** (`CarSpawner.seatFirst`, set by server `KitCar`): the car of
+  ours is built and held where it stands, the kit car is built from it, the
+  car of ours goes under the road and the player is seated in the kit car.
+  A spawn from the kit car (`CarSpawner.spawnAt`) puts the new car where
+  the kit car stood.
+- **Garage and dealership** (server `GarageService`, `cameBy`): from the
+  kit car, `KitCar.giveBack` removes the kit car and stands the car of ours
+  there with nobody in it, and the garage parks that. On the way out
+  `KitCar.take` builds the kit car from the car as it is now and seats the
+  player; the client asks for it to be built as the view starts to close
+  (`GarageAction` "ready").
+- **Our own drives** are as before: the drive menu asks for the car of ours
+  back, and a player who did (`ownByChoice`) spawns in it until they pick
+  HAJWALA again.
+
+Removed: the client's `DriveMenu.takeStart`, and `GarageView`'s kit hooks
+`leave`, `take`, `ready` with their waits.
+
+| Logged in Play (Kamri, Studio) | Before | Now |
+|---|---|---|
+| Spawn: seated in the car of ours first | yes, 3.2 s | never |
+| Spawn: press to seated in the kit car | 3.9 s | 3.1 s |
+| Garage in: tap to garage on screen | 1.9 s | 0.5 s |
+| Garage out: black | 3.6 s | 3.7 s |
+| Dealership out: black | 3.8 s | 3.5 s |
+| Seat changes on a garage round trip | 4 | 1 |
+| Errors logged over spawn, garage, dealership | 1 to 2 (the kit's `#GRAVCOMP`) | 0 |
+
+A respawn from the kit car (the car menu's RESPAWN): the new kit car
+seated 2.7 s later where the old one stood, one kit car and one car of ours
+in the world after; the kit's `#GRAVCOMP` error is logged once there. Our
+own drive asked for from the kit car: seated in 0.17 s; the kit car asked
+for again: 2.8 s.
+
+Both cars still exist for each player (the car of ours is the body the kit
+car copies, and what the garage shows). Not done yet: the drift score in
+the kit car, the kit car's EXIT (it still gives the car of ours back), the
+wait at a first spawn (the kit car could be built while the menu is up),
+the kit's hidden parts, other players' sounds.
+
 ### The kit car's body stood too high over its wheels (2026-12-15)
 
 The owner's picture: the Hajwala car from the side, both wheels hanging

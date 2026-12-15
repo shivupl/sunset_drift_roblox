@@ -806,60 +806,32 @@ local function notice(text: string)
 	end)
 end
 
--- The kit car (Hajwala): it is not the player's own car, so the garage and
--- the dealership cannot take it. Client KitCar hands these in (it cannot be
--- required from here: its top row requires the menus). A visit from the kit
--- car gives the player's own car back first, goes in with that, and takes
--- the kit car again on the way out. The owner, 2026-12-15: "when in hajwala
--- mode, why cant i customize the car or go to the dealership? it makes me
--- get out first".
-export type KitHooks = { current: () -> string?, seated: () -> boolean, ready: (id: string) -> (), leave: () -> (), take: (id: string) -> () }
+-- The kit car (Hajwala) is the car the player drives; the car of ours it
+-- wears is what the garage and the dealership take. The server does the
+-- whole change (GarageService: the kit car goes, the car of ours is parked
+-- with nobody in it; on the way out a kit car is built from it again and
+-- the player seated in that), so the player is never moved through the car
+-- of ours (hajwala-main, 2026-12-15; before, this client asked for its own
+-- car back, waited to be seated in it, and asked for the kit car again
+-- after: the owner, "why does it transfer me in and out of the other car",
+-- and "why can i now not enter the custom garage OR the dealership in
+-- hajwala car"). Client KitCar hands these in (it cannot be required from
+-- here: its top row requires the menus).
+export type KitHooks = { current: () -> string?, seated: () -> boolean }
 local kit: KitHooks? = nil
-local kitBack: string? = nil -- the kit car to take again after this visit
-local KIT_WAIT_S = 5 -- how long to wait for the swap either way
-local KIT_BACK_WAIT_S = 2 -- on the way out, for the own car (on foot: none comes)
-local kitBusy = false -- a visit from the kit car is on its way in
--- The player's own car has to have been theirs to drive this long before
--- the garage takes it: the server's swap back seats them a moment after
--- the car is there, and a garage asked for at once parked the car and was
--- then sat back in (measured 2026-12-15: car at the garage, no garage).
+local kitBack = false -- this visit was made from the kit car
+local KIT_WAIT_S = 8 -- how long to wait to be seated in the kit car again
+-- Seated in the kit car this long before the black lifts.
 local KIT_SETTLE_S = 0.6
 
--- A visit is under way (going in, inside, coming out, or the kit car's
--- change of car before one).
+-- A visit is under way (going in, inside or coming out).
 function GarageView.busy(): boolean
-	return state ~= "outside" or kitBusy
+	return state ~= "outside"
 end
 
 function GarageView.setKit(hooks: KitHooks)
 	kit = hooks
 end
-
-local function inOwnCar(): boolean
-	local _, hum = characterParts()
-	local car = VehicleController.currentCar()
-	return car ~= nil and hum ~= nil and hum.SeatPart ~= nil and hum.SeatPart:IsDescendantOf(car) and car:GetAttribute("OwnerUserId") == player.UserId and VehicleController.isDriving()
-end
-
--- Waits for the player's own car to be under them and settled.
-local function ownCarSettled(waitS: number): boolean
-	local t0 = os.clock()
-	local since: number? = nil
-	while os.clock() - t0 < waitS do
-		if inOwnCar() then
-			local from: number = since or os.clock()
-			since = from
-			if os.clock() - from >= KIT_SETTLE_S then
-				return true
-			end
-		else
-			since = nil
-		end
-		task.wait(0.1)
-	end
-	return false
-end
-
 
 local function fade(to: number, seconds: number?)
 	local _, f = ensureGui()
@@ -1225,6 +1197,15 @@ local function driveBackOut(): boolean
 	if garageAction("driveOut") ~= "ok" then
 		return false
 	end
+	local k = kit
+	if kitBack and k then
+		-- Out in the kit car: seated by the server, no car controller.
+		local t0 = os.clock()
+		while os.clock() - t0 < KIT_WAIT_S and not k.seated() do
+			task.wait(0.05)
+		end
+		return true
+	end
 	-- DriveStart follows the seat; wait for the car camera before the fade
 	-- lifts, so the default camera does not show for a frame.
 	local deadline = os.clock() + 3
@@ -1310,8 +1291,8 @@ local function leaveNow(outside: boolean)
 	state = "leaving"
 	-- The kit car to go back to is made ready while the car is driven
 	-- out, so taking it under the black is one step.
-	if kitBack and kit then
-		kit.ready(kitBack)
+	if kitBack then
+		task.spawn(garageAction, "ready")
 	end
 	local was = mode
 	local driven = drivenIn
@@ -1351,13 +1332,8 @@ local function leaveNow(outside: boolean)
 	-- Back into the kit car the visit was made from, while the screen is
 	-- still black, so neither change of car is seen (left on foot: not).
 	local back, k = kitBack, kit
-	kitBack = nil
-	if back and k and ownCarSettled(KIT_BACK_WAIT_S) then
-		k.take(back)
-		local t0 = os.clock()
-		while os.clock() - t0 < KIT_WAIT_S and k.current() ~= nil and not k.seated() do
-			task.wait(0.1)
-		end
+	kitBack = false
+	if back and k and k.seated() then
 		task.wait(KIT_SETTLE_S)
 		pcall(fade, 1, GarageConfig.kitFadeOutSeconds)
 	else
@@ -1575,6 +1551,7 @@ local function driveIn(g: Garage, carId: string, afar: boolean?)
 		end
 		pcall(fade, 1)
 		state = "outside"
+		kitBack = false
 		return
 	end
 	drivenIn = true
@@ -1612,7 +1589,7 @@ local function watchDriveIn()
 		local g = garage
 		local _, hum = characterParts()
 		local seat = hum and hum.SeatPart
-		if state ~= "outside" or kitBusy or not g or not g.door.Parent or not hum or not seat or hum.Health <= 0 or not k.seated() then
+		if state ~= "outside" or not g or not g.door.Parent or not hum or not seat or hum.Health <= 0 or not k.seated() then
 			wasCarInDoor = nil
 			return
 		end
@@ -1944,33 +1921,9 @@ function GarageView.visit(carId: string?, as: Mode?): boolean
 			return true
 		end
 		local k = kit
-		local back = k and k.current()
-		if k and back then
-			if kitBusy then
-				return false
-			end
-			kitBusy = true
-			task.spawn(function()
-				-- Black before the cars change, so the change is not seen
-				-- (the owner, 2026-12-15, of the swap in plain sight: "why
-				-- does it transfer me in and out of the other car ... it
-				-- makes no sense").
-				pcall(fade, 0)
-				k.leave()
-				local ok = ownCarSettled(KIT_WAIT_S)
-				if ok then
-					kitBack = back
-					ok = GarageView.visit(carId, as)
-				end
-				kitBusy = false
-				if not ok then
-					kitBack = nil
-					k.take(back)
-					task.wait(KIT_SETTLE_S)
-					pcall(fade, 1)
-					notice(GarageConfig.visit.seatedText)
-				end
-			end)
+		if k and k.seated() then
+			kitBack = true
+			task.spawn(driveIn, g, id, true)
 			return true
 		end
 		notice(GarageConfig.visit.seatedText)

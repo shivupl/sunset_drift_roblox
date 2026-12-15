@@ -36,6 +36,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local KitTune = require(Shared.KitTune)
+local DriveChoices = require(Shared.DriveChoices)
 local CarConfig = require(Shared.CarConfig)
 local ConfigLoader = require(Shared.ConfigLoader)
 local VehicleRig = require(Shared.VehicleRig)
@@ -961,6 +962,96 @@ local function switch(player: Player, modeId: string)
 	end
 end
 
+-- The kit car as the car a player drives (branch hajwala-main, 2026-12-15;
+-- the owner: "if i want to make hajwala my main mode does it make sense to
+-- just redo everything for it", then "ok go head and do just that"). The
+-- car of ours is no longer driven first and swapped: it is the body the
+-- kit car wears, kept under the road, and the garage's car.
+
+-- The kit cars this place can build (set by `start`).
+local available: { string } = {}
+-- Who picked one of our own drives (TANTEEL, TAKHMEES): their spawns and
+-- garage visits use the car of ours until they pick the kit car again.
+local ownByChoice: { [Player]: boolean? } = {}
+
+-- The mode of the kit car this player sits in; nil when they do not.
+function KitCar.driving(player: Player): string?
+	local car = cars[player]
+	local seat = car and car:FindFirstChild("DriveSeat")
+	local character = player.Character
+	local hum = character and character:FindFirstChildOfClass("Humanoid")
+	if car and seat and hum and hum.SeatPart == seat then
+		local mode = car:GetAttribute("KitMode")
+		return if type(mode) == "string" then mode else nil
+	end
+	return nil
+end
+
+-- Where this player's kit car is (its seat); nil without one.
+function KitCar.seatOf(player: Player): BasePart?
+	local car = cars[player]
+	local seat = car and car:FindFirstChild("DriveSeat")
+	return if seat and seat:IsA("BasePart") then seat else nil
+end
+
+-- The kit car a spawn puts this player in: nil where the place has no kit
+-- or they picked one of our own drives.
+function KitCar.startMode(player: Player): string?
+	if ownByChoice[player] then
+		return nil
+	end
+	local c = DriveChoices.find(DriveChoices.start)
+	local id = c and c.kit
+	return if id and table.find(available, id) then id else nil
+end
+
+-- The kit car goes and the car of ours stands where it stood, held and
+-- empty: nobody is seated in it (the garage parks it). nil when the player
+-- has no kit car or no car of ours under it.
+function KitCar.giveBack(player: Player): Model?
+	local kitCar = cars[player]
+	if not kitCar then
+		return nil
+	end
+	asks[player] = (asks[player] or 0) + 1
+	drop(player)
+	local character = player.Character
+	local hum = character and character:FindFirstChildOfClass("Humanoid")
+	unseat(player)
+	if hum then
+		clearOfSeat(hum)
+	end
+	local pose = place(player, 0)
+	local ours = if stashed[player] then stashed[player].model else nil
+	unstash(player, pose)
+	remove(player)
+	return if ours and ours.Parent then ours else nil
+end
+
+-- Into the kit car `modeId`, where the car of ours (or the kit car driven)
+-- stands; that car of ours goes under the road. True once seated.
+function KitCar.take(player: Player, modeId: string): boolean
+	if not table.find(available, modeId) then
+		return false
+	end
+	local ok, err = pcall(switch :: any, player, modeId)
+	if not ok then
+		warn(`[KitCar] {err}`)
+	end
+	return KitCar.driving(player) ~= nil
+end
+
+-- A kit car made ready under the road for `take` (the garage, as the
+-- player starts to leave).
+function KitCar.readyFor(player: Player, modeId: string)
+	if table.find(available, modeId) and not spares[player] and not cars[player] then
+		local ok, err = pcall(prepare :: any, player, modeId)
+		if not ok then
+			warn(`[KitCar] {err}`)
+		end
+	end
+end
+
 function KitCar.start()
 	-- The cars the place has, in the switch's order: the client steps
 	-- through these (the remote's attribute Modes).
@@ -975,6 +1066,39 @@ function KitCar.start()
 	end
 	if #here == 0 then
 		return
+	end
+	available = here
+	-- A spawn from the kit car: the new car of ours goes where the kit car
+	-- stands, and the kit car goes (its body was the old car's).
+	CarSpawner.spawnAt = function(player: Player): CFrame?
+		if not cars[player] then
+			return nil
+		end
+		asks[player] = (asks[player] or 0) + 1
+		drop(player)
+		local character = player.Character
+		local hum = character and character:FindFirstChildOfClass("Humanoid")
+		unseat(player)
+		if hum then
+			clearOfSeat(hum)
+		end
+		local pose = place(player, 0)
+		stashed[player] = nil
+		remove(player)
+		return pose
+	end
+	-- A spawn seats the player in the kit car, built from the car of ours
+	-- just made; that car is held where it stands until then, never driven.
+	CarSpawner.seatFirst = function(player: Player, ours: Model): boolean
+		local modeId = KitCar.startMode(player)
+		if not modeId then
+			return false
+		end
+		local chassis = ours.PrimaryPart
+		if chassis then
+			chassis.Anchored = true
+		end
+		return KitCar.take(player, modeId)
 	end
 	PhysicsService:RegisterCollisionGroup(GROUP_BODY)
 	PhysicsService:RegisterCollisionGroup(GROUP_RUN)
@@ -1002,6 +1126,7 @@ function KitCar.start()
 		end
 		-- A car picked without the panel's numbers drives as it is set.
 		sliders[player] = if modeId ~= "" then sliderValues(panel) else nil
+		ownByChoice[player] = if modeId == "" then true else nil
 		local ok, err = pcall(switch :: any, player, modeId)
 		if not ok then
 			warn(`[KitCar] {err}`)
@@ -1013,6 +1138,7 @@ function KitCar.start()
 		stashed[player] = nil
 		asks[player] = nil
 		sliders[player] = nil
+		ownByChoice[player] = nil
 	end)
 	print("[KitCar] ready: the KIT tab builds a kit car")
 end

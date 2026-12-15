@@ -2,7 +2,6 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local remotes = ReplicatedStorage:WaitForChild("Remotes") :: Folder
-local startTaken = false
 local driveStart = remotes:WaitForChild("DriveStart") :: RemoteEvent
 local driveStop = remotes:WaitForChild("DriveStop") :: RemoteEvent
 local reloadRemote = remotes:WaitForChild("ReloadConfig") :: RemoteEvent
@@ -149,13 +148,6 @@ driveStart.OnClientEvent:Connect(function(carArg: Model?, carName: string?)
 	SpawnMenu.setCurrent(if type(id) == "string" then id else nil)
 	-- The top row's driving tabs (EXIT; CAMERA and STYLE on a desktop).
 	TopBar.setDriving(true)
-	-- The starting drive, once a session (DriveChoices.start).
-	if not startTaken and not GarageView.busy() then
-		startTaken = true
-		DriveMenu.takeStart(function()
-			return VehicleController.isDriving() and not GarageView.busy()
-		end)
-	end
 end)
 -- Stepping out: our own character is ours to move (the server's move alone
 -- lost to it, and the owner landed under the car, 2026-09-27), so once the
@@ -245,23 +237,22 @@ TopBar.start({
 	drive = DriveMenu.toggle,
 })
 KitCar.start()
--- The garage and the dealership from the kit car: your own car back first,
--- the kit car again after (GarageView.setKit).
+-- The garage and the dealership from the kit car: the server parks the
+-- car of ours it wears and builds the kit car again after (GarageView
+-- .setKit, server GarageService).
 GarageView.setKit({
 	current = KitCar.currentId,
-	ready = KitCar.ready,
 	seated = function()
 		local character = Players.LocalPlayer.Character
 		local hum = character and character:FindFirstChildOfClass("Humanoid")
 		return hum ~= nil and hum.SeatPart ~= nil and hum.SeatPart.Name == "DriveSeat"
 	end,
-	leave = function()
-		KitCar.pick("", true)
-	end,
-	take = function(id: string)
-		KitCar.pick(id, true)
-	end,
 })
+-- The kit car is what a spawn seats the player in (server KitCar
+-- .seatFirst), with no DriveStart: the car menu is told which car it is.
+KitCar.onEnter = function(carId: string?)
+	SpawnMenu.setCurrent(carId)
+end
 -- The drive menu's TUNE opens Settings on its DRIVING sheet, at that drive
 -- (UI/Screens/SettingsDeck reads the attribute as it is built: the drive's
 -- id and the clock, good for two seconds).

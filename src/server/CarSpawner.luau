@@ -475,6 +475,15 @@ end
 -- cash; the server's init sets this to Economy.ownsCar). nil: every car.
 CarSpawner.canDrive = nil :: ((player: Player, carId: string) -> boolean)?
 
+-- The kit car as the car a player drives (server KitCar sets both; nil:
+-- our own car is the one driven, as before).
+--   spawnAt: where a new car of ours goes when the player drives something
+--     that is not in `cars` (the kit car): the ground under it.
+--   seatFirst: seats the player in what they drive in place of the car of
+--     ours just built; true when it did.
+CarSpawner.spawnAt = nil :: ((player: Player) -> CFrame?)?
+CarSpawner.seatFirst = nil :: ((player: Player, ours: Model) -> boolean)?
+
 function CarSpawner.requestSpawn(player: Player, carId: any)
 	if type(carId) ~= "string" or #carId > 64 or not ConfigLoader.catalog().cars[carId] then
 		return
@@ -493,7 +502,11 @@ function CarSpawner.requestSpawn(player: Player, carId: any)
 	-- The new car stands where the old one did (groundPose); with no car
 	-- yet, in the bay.
 	local old = cars[player]
-	local at = if old then groundPose(old) else nil
+	local elsewhere = CarSpawner.spawnAt
+	local at = if elsewhere then elsewhere(player) else nil
+	if not at and old then
+		at = groundPose(old)
+	end
 	-- Remove the old car before setting the attribute, so the attribute
 	-- watcher finds no car to swap and leaves this to us.
 	despawn(player)
@@ -506,7 +519,10 @@ function CarSpawner.requestSpawn(player: Player, carId: any)
 	end
 	local entry = cars[player]
 	if entry then
-		seatIn(entry, player)
+		local first = CarSpawner.seatFirst
+		if not (first and first(player, entry.model)) then
+			seatIn(entry, player)
+		end
 	end
 	spawning[player] = nil
 end
