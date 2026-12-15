@@ -3728,3 +3728,8 @@ The black on the way out lasts 3.6 s (4.8 s before the kit car was made
 ready early); how long it lasts from our own car was not measured. 0
 errors. The dealership uses the same path and was not run.
 
+`GarageConfig.kitFadeOutSeconds = 0.4` (2026-12-15, the owner: "make the
+black screen inbetween fade out a tiny tiny bit better"): the black clears
+over the kit car in 0.4 s, eased at both ends, after a visit made from it;
+every other garage fade is still 0.2 s. Type checked only; not run in Play.
+

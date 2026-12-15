@@ -97,6 +97,11 @@ GarageConfig.viewHides = { "RoofBeam", "Beam" } :: { string }
 -- (driveIn below).
 GarageConfig.thresholdRangeM = 12
 GarageConfig.fadeSeconds = 0.2 -- to asphalt950 and back, each way
+-- The black clearing over the kit car (Hajwala) after a visit made from
+-- it: a little slower and eased at both ends, where the others are 0.2 s.
+-- The owner, 2026-12-15: "make the black screen inbetween fade out a tiny
+-- tiny bit better".
+GarageConfig.kitFadeOutSeconds = 0.4
 -- How long a short message (the car could not be shown) stays up.
 GarageConfig.noticeSeconds = 3
 -- On leaving, the camera starts this far behind and above the character

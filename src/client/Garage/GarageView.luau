@@ -855,10 +855,11 @@ local function ownCarSettled(waitS: number): boolean
 end
 
 
-local function fade(to: number)
+local function fade(to: number, seconds: number?)
 	local _, f = ensureGui()
 	f.Visible = true
-	local t = TweenService:Create(f, TweenInfo.new(GarageConfig.fadeSeconds, Enum.EasingStyle.Quad), { BackgroundTransparency = to })
+	local info = if seconds then TweenInfo.new(seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut) else TweenInfo.new(GarageConfig.fadeSeconds, Enum.EasingStyle.Quad)
+	local t = TweenService:Create(f, info, { BackgroundTransparency = to })
 	t:Play()
 	t.Completed:Wait()
 	f.Visible = to < 1
@@ -1352,8 +1353,10 @@ local function leaveNow(outside: boolean)
 			task.wait(0.1)
 		end
 		task.wait(KIT_SETTLE_S)
+		pcall(fade, 1, GarageConfig.kitFadeOutSeconds)
+	else
+		pcall(fade, 1)
 	end
-	pcall(fade, 1)
 	state = "outside"
 	mode = "garage"
 	local cb = if was == "dealer" then GarageView.onDealerLeave else GarageView.onLeave
