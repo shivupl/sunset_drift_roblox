@@ -943,6 +943,17 @@ Players.LocalPlayer:GetAttributeChangedSignal(PaintLooks.ATTRIBUTE):Connect(func
 	end
 end)
 
+-- A watched car's look has been put on it at least once (a part of it can
+-- yield: an exhaust tip's mesh), and a callback each time one has. For the
+-- copy of the body a kit car wears (client KitCar), which must not be
+-- taken before the look is on and is taken again when it changes.
+local applied: { [Model]: boolean } = {}
+CarCosmetics.onApplied = nil :: ((model: Model) -> ())?
+
+function CarCosmetics.ready(model: Model): boolean
+	return applied[model] == true
+end
+
 -- Applies the model's Look attribute now and whenever it changes.
 function CarCosmetics.watch(model: Model)
 	if watching[model] then
@@ -960,9 +971,15 @@ function CarCosmetics.watch(model: Model)
 		if not ok then
 			warn(`[CarCosmetics] {model.Name} ({id}): {err}`)
 		end
+		applied[model] = true
+		local cb = CarCosmetics.onApplied
+		if cb then
+			task.spawn(cb, model)
+		end
 	end
 	watching[model] = model:GetAttributeChangedSignal(CarLook.ATTRIBUTE):Connect(update)
 	model.Destroying:Once(function()
+		applied[model] = nil
 		local c = watching[model]
 		if c then
 			c:Disconnect()

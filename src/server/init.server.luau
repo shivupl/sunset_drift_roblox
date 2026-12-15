@@ -49,6 +49,9 @@ CarSpawner.canDrive = Economy.ownsCar
 Rentals.start()
 ScoreService.start(config, remotes)
 CarSpawner.start(config, road, remotes)
+CarControls.kitDriven = function(player: Player): Model?
+	return if KitCar.driving(player) then CarSpawner.carOf(player) else nil
+end
 CarControls.start(remotes)
 -- The kit cars (drive-test, 2026-12-12): real A-Chassis cars on the blue KIT
 -- tab. Off where the place has no kit.

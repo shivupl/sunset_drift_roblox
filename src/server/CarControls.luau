@@ -64,10 +64,19 @@ local function allowed(player: Player): boolean
 end
 
 -- The car this player is driving, if they are in its driver seat.
+-- The car of ours a player's kit car wears, while they drive that kit car
+-- (set by the server's start: server KitCar knows; this cannot require it).
+-- Its lamps are that player's to set (client KitLamps), as their own car's.
+CarControls.kitDriven = nil :: ((player: Player) -> Model?)?
+
 local function drivenBy(player: Player): Model?
 	local character = player.Character
 	local hum = character and character:FindFirstChildOfClass("Humanoid")
 	local seat = hum and hum.SeatPart
+	local worn = if CarControls.kitDriven then CarControls.kitDriven(player) else nil
+	if worn then
+		return worn
+	end
 	if not seat then
 		return nil
 	end

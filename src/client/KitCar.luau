@@ -23,6 +23,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local KitTune = require(Shared:WaitForChild("KitTune"))
 local VehicleRig = require(Shared:WaitForChild("VehicleRig"))
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
+local CarLamps = require(Shared:WaitForChild("CarLamps"))
+local CarCosmetics = require(script.Parent.CarCosmetics)
 local CarPlates = require(script.Parent.CarPlates)
 local DriftStyle = require(script.Parent.DriftStyle)
 local TopBar = require(script.Parent.TopBar)
@@ -32,6 +34,7 @@ local KitCounterSteer = require(script.Parent.KitCounterSteer)
 local KitCamera = require(script.Parent.KitCamera)
 local KitCockpit = require(script.Parent.KitCockpit)
 local KitHud = require(script.Parent.KitHud)
+local KitLamps = require(script.Parent.KitLamps)
 local KitPad = require(script.Parent.KitPad)
 local KitNatl = require(script.Parent.KitNatl)
 local KitSliders = require(script.Parent.KitSliders)
@@ -207,6 +210,22 @@ local function moveEffects(shell: Instance, seat: BasePart, c: Corner)
 	c.contact = weld
 end
 
+-- The body copies this client has made: for each kit car the car of ours
+-- it wears, how to take the copy again (a look changed) and how to show
+-- that car's lamps on it.
+type Shell = { ours: Model, refill: () -> (), lamps: () -> () }
+local shells: { [Model]: Shell } = {}
+
+-- A lamp's lens by its name (CarLamps lights these on the car of ours).
+local function lampPiece(name: string): boolean
+	for _, prefix in { "HeadLamps", "TailLamps", "ReverseLamps" } do
+		if string.sub(name, 1, #prefix) == prefix then
+			return true
+		end
+	end
+	return false
+end
+
 local function dress(car: Model)
 	local fromName = car:GetAttribute("DressFrom")
 	local frameInSeat = car:GetAttribute("FrameInSeat")
@@ -248,6 +267,17 @@ local function dress(car: Model)
 	if not body or not rig or not chassis then
 		return
 	end
+	-- Its garage look goes on after the body, and a part of it can take a
+	-- moment (an exhaust tip's mesh): the copy waits for it, so it is never
+	-- of the car as it left the factory (the owner, 2026-12-15: "make sure
+	-- the customizations are always applied").
+	local lookBy = os.clock() + KitTune.dressWaitS
+	while car.Parent and ours.Parent and not CarCosmetics.ready(ours) and os.clock() < lookBy do
+		task.wait(0.05)
+	end
+	if not car.Parent or not ours.Parent or not seat.Parent then
+		return
+	end
 	-- Both cars' frames on the road, now: a piece keeps its place in ours.
 	local oursFrame = chassis.CFrame * oursInChassis
 	local testFrame = seat.CFrame * frameInSeat
@@ -268,77 +298,113 @@ local function dress(car: Model)
 	shell.Name = "KitShell"
 	local corners: { [string]: Corner } = {}
 	local dressed: { [BasePart]: boolean } = {}
-	for _, d in body:GetDescendants() do
-		if not d:IsA("BasePart") then
-			continue
-		end
-		local c = d:Clone()
-		for _, x in c:GetDescendants() do
-			if x:IsA("BasePart") or x:IsA("JointInstance") or x:IsA("WeldConstraint") or x:IsA("Constraint") or x:IsA("LuaSourceContainer") or x:IsA("Sound") then
-				x:Destroy()
+	local lenses: { { from: BasePart, to: BasePart } } = {}
+	-- Every piece of the body as it is now. Run again when the look of the
+	-- car of ours changes: the old copies go and new ones are made in the
+	-- same step (the kit's tyre smoke blocks and the plates stay).
+	local function fill()
+		oursFrame = chassis.CFrame * oursInChassis
+		testFrame = seat.CFrame * frameInSeat
+		for _, old in shell:GetChildren() do
+			if old.Name ~= "DrawnContact" and not old:GetAttribute("KitPlate") then
+				old:Destroy()
 			end
 		end
-		looksOnly(c)
-		if s ~= 1 then
-			c.Size *= s
-			for _, x in c:GetDescendants() do
-				if x:IsA("Attachment") then
-					x.Position *= s
-				elseif x:IsA("SpecialMesh") and x.MeshType == Enum.MeshType.FileMesh then
-					x.Scale *= s
-				end
-			end
+		for _, corner in corners do
+			corner.pieces = {}
+			corner.radius = 0
 		end
-		local target = onKit(d.CFrame)
-		local anchor: BasePart = seat
-		-- A wheel's pieces are named for their corner (Wheel_FL, Tire_FL...).
-		local corner = string.match(d.Name, "_([FR][LR])$")
-		local kitWheel = if corner then wheels:FindFirstChild(corner) else nil
-		local hub = if corner then rig:FindFirstChild("Hub_" .. corner) else nil
-		if kitWheel and kitWheel:IsA("BasePart") and hub and hub:IsA("BasePart") then
-			local hubAt = onKit(hub.CFrame)
-			dressed[kitWheel] = true
-			if corner and mode and mode.drawnWheels then
-				-- Left in the arch, on a weld to the body that drawWheels
-				-- turns.
-				local hubInSeat = seat.CFrame:ToObjectSpace(hubAt)
-				local found = corners[corner]
-				if not found then
-					local kitAxle = seat.CFrame:VectorToObjectSpace(kitWheel.CFrame.XVector)
-					found = {
-						kit = kitWheel,
-						hubInSeat = hubInSeat,
-						sign = if kitAxle:Dot(hubInSeat.XVector) < 0 then -1 else 1,
-						radius = 0,
-						spin = 0,
-						pieces = {},
-						contact = nil,
-						smoke = {},
-						marks = {},
-					}
-					corners[corner] = found
-				end
-				found.radius = math.max(found.radius, c.Size.X / 2, c.Size.Y / 2, c.Size.Z / 2)
-				c.CFrame = target
-				local turnable = Instance.new("Weld")
-				turnable.Name = "DrawnWheelWeld"
-				turnable.Part0 = seat
-				turnable.Part1 = c
-				turnable.C0 = seat.CFrame:ToObjectSpace(target)
-				turnable.Parent = c
-				table.insert(found.pieces, { weld = turnable, inHub = hubAt:ToObjectSpace(target) })
-				c.Parent = shell
+		table.clear(lenses)
+		for _, d in body:GetDescendants() do
+			if not d:IsA("BasePart") then
 				continue
 			end
-			target += kitWheel.Position - hubAt.Position
-			anchor = kitWheel
+			local c = d:Clone()
+			for _, x in c:GetDescendants() do
+				if x:IsA("BasePart") or x:IsA("JointInstance") or x:IsA("WeldConstraint") or x:IsA("Constraint") or x:IsA("LuaSourceContainer") or x:IsA("Sound") then
+					x:Destroy()
+				end
+			end
+			looksOnly(c)
+			if lampPiece(d.Name) then
+				table.insert(lenses, { from = d, to = c })
+			end
+			if s ~= 1 then
+				c.Size *= s
+				for _, x in c:GetDescendants() do
+					if x:IsA("Attachment") then
+						x.Position *= s
+					elseif x:IsA("SpecialMesh") and x.MeshType == Enum.MeshType.FileMesh then
+						x.Scale *= s
+					end
+				end
+			end
+			local target = onKit(d.CFrame)
+			local anchor: BasePart = seat
+			-- A wheel's pieces are named for their corner (Wheel_FL, Tire_FL...).
+			local corner = string.match(d.Name, "_([FR][LR])$")
+			local kitWheel = if corner then wheels:FindFirstChild(corner) else nil
+			local hub = if corner then rig:FindFirstChild("Hub_" .. corner) else nil
+			if kitWheel and kitWheel:IsA("BasePart") and hub and hub:IsA("BasePart") then
+				local hubAt = onKit(hub.CFrame)
+				dressed[kitWheel] = true
+				if corner and mode and mode.drawnWheels then
+					-- Left in the arch, on a weld to the body that drawWheels
+					-- turns.
+					local hubInSeat = seat.CFrame:ToObjectSpace(hubAt)
+					local found = corners[corner]
+					if not found then
+						local kitAxle = seat.CFrame:VectorToObjectSpace(kitWheel.CFrame.XVector)
+						found = {
+							kit = kitWheel,
+							hubInSeat = hubInSeat,
+							sign = if kitAxle:Dot(hubInSeat.XVector) < 0 then -1 else 1,
+							radius = 0,
+							spin = 0,
+							pieces = {},
+							contact = nil,
+							smoke = {},
+							marks = {},
+						}
+						corners[corner] = found
+					end
+					found.radius = math.max(found.radius, c.Size.X / 2, c.Size.Y / 2, c.Size.Z / 2)
+					c.CFrame = target
+					local turnable = Instance.new("Weld")
+					turnable.Name = "DrawnWheelWeld"
+					turnable.Part0 = seat
+					turnable.Part1 = c
+					turnable.C0 = seat.CFrame:ToObjectSpace(target)
+					turnable.Parent = c
+					table.insert(found.pieces, { weld = turnable, inHub = hubAt:ToObjectSpace(target) })
+					c.Parent = shell
+					continue
+				end
+				target += kitWheel.Position - hubAt.Position
+				anchor = kitWheel
+			end
+			c.CFrame = target
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = anchor
+			weld.Part1 = c
+			weld.Parent = c
+			c.Parent = shell
 		end
-		c.CFrame = target
-		local weld = Instance.new("WeldConstraint")
-		weld.Part0 = anchor
-		weld.Part1 = c
-		weld.Parent = c
-		c.Parent = shell
+	end
+	fill()
+	-- The lamps of the car of ours (lit there by CarLamps, for everyone),
+	-- shown on the copies of its lenses.
+	local function showLamps()
+		for _, l in lenses do
+			if l.from.Parent and l.to.Parent then
+				l.to.Material = l.from.Material
+				l.to.Color = l.from.Color
+				l.to.Transparency = l.from.Transparency
+				if l.from:IsA("MeshPart") and l.to:IsA("MeshPart") then
+					l.to.TextureID = l.from.TextureID
+				end
+			end
+		end
 	end
 	-- Our car's number plates too. They are not in its Body: client CarPlates
 	-- builds them in a folder beside it, so the loop above left them behind
@@ -438,6 +504,32 @@ local function dress(car: Model)
 	for wheel in dressed do
 		wheel.Transparency = 1
 	end
+	local lampWatch: { RBXScriptConnection } = {}
+	for _, name in { CarLamps.HEAD, CarLamps.BRAKE, CarLamps.REVERSE } do
+		-- After CarLights has lit the car of ours on the same change.
+		table.insert(lampWatch, ours:GetAttributeChangedSignal(name):Connect(function()
+			task.defer(showLamps)
+		end))
+	end
+	shells[car] = {
+		ours = ours,
+		refill = function()
+			if not car.Parent or not shell.Parent or not body.Parent or not chassis.Parent or not seat.Parent then
+				return
+			end
+			fill()
+			KitCockpit.fit(car, shell, seat, ours, onKit, s)
+			showLamps()
+		end,
+		lamps = showLamps,
+	}
+	car.Destroying:Once(function()
+		shells[car] = nil
+		for _, c in lampWatch do
+			c:Disconnect()
+		end
+	end)
+	showLamps()
 end
 
 local function kitSeat(seat: Instance?): boolean
@@ -614,6 +706,9 @@ local function watch(character: Model)
 			if KitTune.natl and not stock then
 				task.spawn(KitNatl.run, car, hum)
 			end
+			-- The lamps of the car it wears: the headlights' key, the brake
+			-- and reverse lights off the kit's own pedals and gear.
+			task.spawn(KitLamps.run, car, hum, interfaceOf)
 			-- On a phone: our buttons for the kit's keys (the old kit has
 			-- none), and Roblox's thumbstick out from under them.
 			if KitTouch.isTouch() then
@@ -1008,6 +1103,15 @@ function KitCar.start()
 			task.spawn(dress, child)
 		end
 	end)
+	-- A look of the car of ours changed (the store, a TRY ON, the garage):
+	-- the kit car wearing it takes its copy again.
+	CarCosmetics.onApplied = function(model: Model)
+		for _, sh in shells do
+			if sh.ours == model then
+				task.spawn(sh.refill)
+			end
+		end
+	end
 	workspace.ChildRemoved:Connect(function(child: Instance)
 		if child.Name ~= CAR_NAME then
 			return

@@ -3905,6 +3905,49 @@ drawn, no copy) until a visit built a new car. Client `KitCar` `dress`
 now waits for that body (`KitTune.dressWaitS`, 10 s). Checked on one
 fresh start after it: 292 pieces, none of the kit's own drawn.
 
+#### Lamps and the look on the kit car (2026-12-15)
+
+The owner: "make sure the lights work like they did before. also make sure
+the customizations are always applied".
+
+Lamps. Our own cars' lamps are set by `CarControls` off our sim, which
+does not run on a kit car: nothing set them there, and the copy of the
+body was taken once and never lit. Now client `KitLamps` does what
+`CarControls` does, off the kit's own values (headlights on at the start
+as the car's config says, G or D-pad up switches them, brake lights when
+the kit's `Brake` is over `KitTune.lamps.brakeOver`, reverse lights when
+its `Gear` is under 0), onto the lamp attributes of the car of ours the
+kit car wears, through the same remote (server `CarControls.kitDriven`
+lets the kit car's driver set them). `CarLamps` lights that car's lenses
+on every client as before, and client `KitCar` copies each lens's state
+onto its copy on the kit car whenever a lamp attribute changes.
+
+The look. The copy was taken once, when the kit car arrived: a look
+changed later (the store, a TRY ON) did not reach it, and a look still
+going on (an exhaust tip's mesh can take a moment) could be missed.
+`CarCosmetics` now says when a car's look has been put on
+(`CarCosmetics.ready`, `onApplied`); the copy waits for the first, and is
+taken again on each one after (`dress`'s `fill`: the old pieces go and
+new ones are made in the same step; the tyre smoke blocks and the plates
+stay, the first-person cabin is fitted again).
+
+| Checked in Play (Kamri, the copy on the kit car) | Before | Now |
+|---|---|---|
+| Headlights at the start | off | on (1 of 1 lens lit) |
+| Tail lights with the headlights | off | 6 of 6 lit, dim red |
+| Braking at 17 studs/s | nothing | 6 of 6, bright red |
+| Brake held at a standstill (the kit reverses) | nothing | 4 of 4 reverse lenses, white |
+| G | nothing | headlights and tail lights off |
+| A look of ten items put on while driving: pieces of the body / of the copy | 123 / 100 | 123 / 123 |
+| Copies that differ from their piece in colour or material | not counted | 0 |
+| The same after a garage visit | | 123 / 123, 0 |
+
+After the look change: 71 studs/s at 4 s of gas (69 to 72 before), the
+eight drawn wheel pieces turning in their arches, four smoke blocks, two
+steering wheel welds, 0 errors. The lamp attributes were read on the
+server too. Not seen: another player's view (one player in Studio), and
+the horn (H), which is still not on the kit car.
+
 Not found: the owner's "there is a 'speed' thing over my own odometer"
 after leaving the dealership. In Studio's phone emulator the same things
 are drawn before and after a visit, nothing of the kit's with a speed in
