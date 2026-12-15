@@ -413,6 +413,36 @@ Both must be set by hand in Studio. A runtime script cannot write them, and
 `Workspace.StreamingEnabled` is already on. Under Voxel the raking shadows
 this hour is built around do not render, and the scene falls flat.
 
+## The meet (`Meet.luau`)
+
+The spawn bay, dressed as a hajwala car meet (2026-12-16; the owner: the
+spawn "needs to be way more coherent and detailed including where you spawn
+where the car spawns"). Before it the bay was a bare slab with eleven 32 m
+slot lines, the player appeared 26 m behind it facing down the road, a
+roadside sign's posts stood in stall 1 where the first player's car is
+parked, and a gantry leg a metre from it. Laid out in the order a player
+meets it, all in the bay's frame (WorldConfig `meet`):
+
+- **Where you stand.** A paved walkway behind the stalls, 2 cm proud, under
+  a timber pergola whose slats stripe it with shade, with benches. The
+  `PlayerSpawn` is moved onto it: measured, the character lands at the
+  walkway's middle facing the cars and the road out.
+- **Where your car is.** Ten marked, numbered stalls, 4 m by 6 m, exactly
+  CarSpawner's slots: measured, a kit car lands 2.3 by 4.6 m in the middle
+  of stall 1.
+- **The way out.** A lit HAJWALA arch over the lot's front edge, then four
+  painted chevrons down the wing toward the merge.
+- **The hangout.** A majlis (rug, floor cushions, a low table, dallah and
+  finjan) under an areesh shade, a karak truck with its hatch to the
+  walkway, three palm planters, two floodlight masts whose heads are on the
+  lamp light pool, and a footpath across the pad's edge to the station.
+
+Signs no longer stand on the pad or its tapers (`Signage.luau` `onPad`): the
+gantry at 1,500 m and the roadside boards at 1,250 and 1,750 m are gone, and
+the arch is the landmark there now. Cost: 137 parts, three SurfaceGuis,
+about 2 draw calls in the driver's view at the spawn. Nothing collides but
+the walkway and footpath, which are flush.
+
 ## The petrol station (`Station.luau`)
 
 The first structure in the game: a ring-road station, named نجمة الدرب /

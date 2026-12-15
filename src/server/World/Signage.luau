@@ -229,10 +229,26 @@ function Signage.build(cfg: Config, ctx: Context, path: Path, parent: Instance):
 	local standoff = r.shoulderWidthM + r.kerbWidthM + sg.setbackM
 	local lay = RoadNetwork.layout(path, ctx)
 
+	-- Nothing stands on the transition pad or its tapers (2026-12-16): the
+	-- signs are placed off the road's edge, and on the pad that edge is the
+	-- meet's lot. A gantry leg stood a metre from stall 1 and a roadside
+	-- sign's posts inside it, where the first player's car is parked.
+	local preset = cfg.presets[cfg.preset] :: any
+	local pad = preset and preset.pad
+	local function onPad(p: RoadNetwork.PathPoint): boolean
+		if not pad or pad.widthM <= 0 then
+			return false
+		end
+		return p.distanceM > pad.startM - r.padTaperM and p.distanceM < pad.startM + pad.lengthM + r.padTaperM
+	end
+
 	-- Overhead gantries: a lattice portal frame across the whole corridor
 	-- with a centre leg in the median, a board over each carriageway.
 	local gantryIndex = 0
 	RoadNetwork.repeatAlong(path, ctx, sg.gantrySpacingM, sg.gantryFirstM, totalM, function(p)
+		if onPad(p) then
+			return
+		end
 		gantryIndex += 1
 		local gantry = Build.folder("Gantry", folder)
 		local height = ctx.s(sg.gantryHeightM)
@@ -276,6 +292,9 @@ function Signage.build(cfg: Config, ctx: Context, path: Path, parent: Instance):
 	if sg.roadsideEnabled then
 		local index = 0
 		RoadNetwork.repeatAlong(path, ctx, sg.roadsideSpacingM, sg.roadsideSpacingM, totalM, function(p)
+			if onPad(p) then
+				return
+			end
 			index += 1
 			local side = if index % 2 == 0 then 1 else -1
 			local sign = Build.folder("RoadsideSign", folder)
@@ -308,6 +327,9 @@ function Signage.build(cfg: Config, ctx: Context, path: Path, parent: Instance):
 	local sp = sg.speedSigns
 	if sp.enabled then
 		RoadNetwork.repeatAlong(path, ctx, sp.spacingM, sp.firstM, totalM, function(p)
+			if onPad(p) then
+				return
+			end
 			for _, side in { -1, 1 } do
 				local sign = Build.folder("SpeedSign", folder)
 				local right = p.cframe.RightVector

@@ -126,7 +126,7 @@ local config = {
 		padTaperM = 60,
 		-- Painted slot lines across the parking bay, one each side of every
 		-- CarSpawner slot.
-		baySlotLines = true,
+		baySlotLines = false, -- the meet (Meet.luau) paints proper stalls instead, 2026-12-16
 		-- The asphalt colours tint the variant's colour map below, so they
 		-- sit near white: the map carries the actual grey. A dark tint on it
 		-- (these were 52, 50, 54) is the near-black road the owner asked to
@@ -616,6 +616,42 @@ local config = {
 	-- you face the doors, nearer the spawn; the lift bay is the right one.
 	-- The view's camera and its four lights are in the shared
 	-- GarageConfig, which the client reads.
+	-- The meet (Meet.luau): the spawn bay dressed as a hajwala car meet,
+	-- 2026-12-16 (owner: the spawn "needs to be way more coherent and
+	-- detailed including where you spawn where the car spawns"). Until then
+	-- the bay was a bare slab with eleven 32 m slot lines and the player
+	-- appeared 26 m behind it facing down the road. Every number is metres
+	-- in the bay's frame: x across it (+ away from the road, toward the
+	-- station), z along it (+ back toward the start line; the cars face -z,
+	-- the way out). The cars' stalls are CarSpawner's slots (CarConfig.spawn:
+	-- ten, 4 m apart from x = -18, at z = 0). Nothing here collides except
+	-- the walkway and the footpath, which are flush ground.
+	meet = {
+		enabled = true,
+		stall = { lengthM = 6, lineWidthM = 0.12, headLineZ = 3.2 },
+		-- Where you stand: a paved strip behind the stalls, 2 cm proud.
+		walkway = { z0 = 5, z1 = 11, halfWidthM = 22, color = Color3.fromRGB(198, 186, 160) },
+		-- The player spawns here, facing the cars and the road out.
+		spawnAt = { x = 0, z = 8 },
+		-- A timber pergola over the walkway: its slats' shadows stripe the
+		-- paving at golden hour.
+		pergola = { heightM = 3.4, postEveryM = 7, slatEveryM = 2, timber = Color3.fromRGB(112, 76, 48), steel = Color3.fromRGB(50, 48, 52) },
+		-- Two floodlight masts at the walkway's ends, on the lamp light pool.
+		mast = { heightM = 12, x = 21.5, z = 11.6 },
+		-- A lit arch over the lot's way out.
+		arch = { z = -21, halfSpanM = 22.5, heightM = 7, beamM = 1.4, arabic = "هجولة", english = "HAJWALA" },
+		-- Painted chevrons on the wing from the arch to the highway.
+		chevrons = { count = 4, firstZ = -30, everyM = 16, lateralM = -6 },
+		-- Behind the walkway: a majlis under an areesh shade and a karak truck.
+		majlis = { x = -12, z = 15.5 },
+		karak = { x = 9, z = 15.5, arabic = "كرك", english = "KARAK" },
+		-- Palm planters at the back corners and the middle.
+		planters = { { x = -19, z = 17.5 }, { x = 21, z = 17 }, { x = -1.5, z = 16 } }, -- the left one clear of the highway lamp at x -23, z 15
+		-- A footpath from the walkway's outer end to the station forecourt.
+		footpath = { toX = 37, widthM = 3 },
+		accent = Color3.fromRGB(255, 122, 61), -- the UI's sunset orange
+	},
+
 	garage = {
 		enabled = true,
 		alongM = 1530, -- 30 m past the spawn bay's centre, inside the pad (1300..1700)

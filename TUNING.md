@@ -1714,6 +1714,24 @@ Sparse palms and scenes out in the dune field (`DuneLife.luau`). Counts are for 
 | maxLiveLights | **Hard cap on Light instances in the whole client.** The pool is this size, so the cap cannot be violated. Raising it past about 16 is where Roblox starts to hurt. |
 | lightUpdateInterval | How often the client re-picks which lamps are lit. Lower = tighter following, more CPU. Never per frame. |
 
+## meet
+The spawn bay as a car meet (`Meet.luau`). Every position is metres in the bay's frame: x across (+ toward the station), z along (+ back toward the start; the cars face -z).
+
+| Field | What it does |
+|---|---|
+| enabled | The whole meet. Off leaves the bare bay (turn `road.baySlotLines` back on with it). |
+| stall | Stall line length and width, and where the head line runs behind the row. The stalls follow `CarConfig.spawn` slots. |
+| walkway | The paved strip you stand on: its z range, half width and colour. Flush (2 cm) and collidable. |
+| spawnAt | Where the SpawnLocation is put on the walkway; the character faces -z, at the cars. |
+| pergola | Its height, post and slat spacing, timber and steel colours. Slats and beams cast shadow. |
+| mast | The two floodlight masts: height and place. Their heads are lamp-pool heads. |
+| arch | The arch over the way out: its z, half span, height, beam depth and the two words on it. |
+| chevrons | Count, first tip, spacing and lateral of the painted chevrons from the arch to the merge. |
+| majlis / karak | Where the majlis and the karak truck stand, and the truck's two words. |
+| planters | The palm planters. The left one keeps clear of the highway lamp at x -23, z 15. |
+| footpath | How far the footpath runs out to the station, and its width. |
+| accent | The sunset orange on the arch line, the truck's stripe and awning. |
+
 ## build
 How the world build is ordered against the join (WorldConfig `build`, `World/init.luau`).
 

@@ -24,6 +24,7 @@ local DuneLife = require(script.DuneLife)
 local City = require(script.City)
 local Station = require(script.Station)
 local Garage = require(script.Garage)
+local Meet = require(script.Meet)
 
 type Config = WorldConfig.Config
 
@@ -133,6 +134,20 @@ function World.build(): Result
 		tally("garage", folder)
 		if cfg.debug.report then
 			print(string.format("[World] garage: %d parts, ~%d tris by estimate, %.2f s", Build.countParts(folder), Build.estimateTriangles(folder), os.clock() - t0))
+		end
+	end
+
+	-- The meet: the spawn bay dressed as a car meet (stalls, walkway,
+	-- pergola, arch, majlis, karak truck). Part of the spawn, so before the
+	-- join.
+	if cfg.meet.enabled then
+		local t0 = os.clock()
+		local folder = Meet.build(cfg, ctx, road, world)
+		if folder then
+			tally("meet", folder)
+			if cfg.debug.report then
+				print(string.format("[World] meet: %d parts, ~%d tris by estimate, %.2f s", Build.countParts(folder), Build.estimateTriangles(folder), os.clock() - t0))
+			end
 		end
 	end
 
