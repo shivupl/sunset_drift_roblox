@@ -3828,10 +3828,23 @@ own drive asked for from the kit car: seated in 0.17 s; the kit car asked
 for again: 2.8 s.
 
 Both cars still exist for each player (the car of ours is the body the kit
-car copies, and what the garage shows). Not done yet: the kit car's EXIT
-(it still gives the car of ours back), the wait at a first spawn (the kit
-car could be built while the menu is up), the kit's hidden parts, other
-players' sounds.
+car copies, and what the garage shows). Not done yet: the wait at a first
+spawn (the kit car could be built while the menu is up), the kit's hidden
+parts, other players' sounds.
+
+#### EXIT in the kit car (2026-12-15)
+
+EXIT gave the car of ours back with the player seated in it, on our own
+drive, and from then on the server took them for a player who had picked
+it. Now it gets the driver out (`KitTune.exit`; the client asks the server
+with "out" in place of a mode): they stand by the driver's door, the car
+stays where it is with its seat shut to everyone, and a prompt on it
+("Enter car", E, the driver alone) seats them again. On a keyboard the
+exit key is F, as on our own cars.
+
+Checked in Play: the top row's EXIT left the driver on their feet 1.4 m
+outside their seat, the seat shut and the prompt on; E from there seated
+them again. The kit logs its `#GRAVCOMP` error as its driver leaves.
 
 #### The drift score in the kit car (2026-12-15)
 

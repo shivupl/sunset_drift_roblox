@@ -44,6 +44,8 @@ local KitCar = {}
 KitCar.onEnter = nil :: ((carId: string?) -> ())?
 
 local REMOTE = "KitCar"
+-- Asked of the server in place of a mode: out of the kit car, on foot.
+local OUT = "out"
 local CAR_NAME = "KitCar"
 -- How long the server's remote is waited for at the start, seconds. It is
 -- made only where the place has the kit.
@@ -936,16 +938,35 @@ function KitCar.cycle()
 end
 
 -- Out of the kit car, back to your own (the phone strip's EXIT).
+-- (hajwala-main, 2026-12-15: it gave the car of ours back, seated, on its
+-- own drive; with the kit car as the car you drive, EXIT gets you out of
+-- it and stands you by the driver's door, as it does on our own cars.)
 function KitCar.leave()
 	local r = remote
-	if r and current then
-		lastAsk = os.clock()
-		current = nil
-		dropSliders()
-		r:FireServer("")
-		DriftStyle.say("KIT CAR: OFF")
-		drawPick(true)
+	local character = Players.LocalPlayer.Character
+	local hum = character and character:FindFirstChildOfClass("Humanoid")
+	local seat = hum and hum.SeatPart
+	if not r or not character or not hum or not seat or not kitSeat(seat) then
+		return
 	end
+	local car = seat.Parent
+	dropSliders()
+	r:FireServer(OUT)
+	-- Our own character is ours to move (init's standBeside).
+	task.spawn(function()
+		local by = os.clock() + 1
+		while hum.SeatPart and os.clock() < by do
+			task.wait()
+		end
+		if hum.SeatPart or not seat:IsA("BasePart") or not seat.Parent then
+			return
+		end
+		local driverAt = if car then car:GetAttribute("DriverInSeat") else nil
+		local at = if typeof(driverAt) == "Vector3" then driverAt else Vector3.zero
+		local s = ConfigLoader.current().units.metersPerStud
+		local side = if at.X > 0 then 1 else -1
+		character:PivotTo(seat.CFrame * CFrame.new(at.X + side * KitTune.exit.besideM / s, KitTune.exit.liftM / s, at.Z))
+	end)
 end
 
 function KitCar.start()
@@ -954,6 +975,14 @@ function KitCar.start()
 		task.spawn(watch, player.Character)
 	end
 	player.CharacterAdded:Connect(watch)
+	-- The exit key on a keyboard (our own cars' F; the kit's use of F, its
+	-- ignition, is off: KitTune.ignitionKey). Our pad reads the top row's
+	-- EXIT only where it runs, on a touch screen.
+	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+		if not processed and input.KeyCode == KitTune.exit.key then
+			KitCar.leave()
+		end
+	end)
 	workspace.ChildAdded:Connect(function(child: Instance)
 		if child.Name == CAR_NAME and child:IsA("Model") then
 			task.spawn(dress, child)

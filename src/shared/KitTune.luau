@@ -1243,6 +1243,15 @@ KitTune.ownControls = true
 -- which does nothing in its automatic; F beside it is the one that does).
 -- Stock kit cars keep theirs.
 KitTune.ignitionKey = false
+-- EXIT in the kit car (hajwala-main, 2026-12-15): the driver gets out and
+-- stands by the driver's door, the car stays where it is, and they get
+-- back in by a prompt on it. (Before, EXIT gave the car of ours back and
+-- kept the player on our own drive.)
+--   besideM: how far outside the driver's seat they stand, metres;
+--   liftM: how far above the seat, so they land on their feet;
+--   promptM: from how far the prompt shows; promptText: what it says, as
+--     our own cars' does; key: the keyboard's exit key, as our own cars'.
+KitTune.exit = { besideM = 1.4, liftM = 0.6, promptM = 4, promptText = "Enter car", key = Enum.KeyCode.F }
 KitTune.pad = {
 	-- An analog steer past this share presses the kit's arrow key.
 	steerFrom = 0.3,

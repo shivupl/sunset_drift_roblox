@@ -47,6 +47,8 @@ local KitCar = {}
 KitCar.REMOTE = "KitCar"
 KitCar.CAR_NAME = "KitCar"
 KitCar.LAB_ATTRIBUTE = "KitLab"
+-- Asked by the client in place of a mode: out of the kit car, on foot.
+KitCar.OUT = "out"
 -- The part the drift score is read from (the box that stands where the
 -- chassis of the car of ours does); a kit car without one: its seat.
 KitCar.SCORE_PART = "TestBox"
@@ -959,9 +961,33 @@ local function switch(player: Player, modeId: string)
 	-- the moment its driver sits to the moment they are gone.
 	local scored = car:FindFirstChild(KitCar.SCORE_PART, true)
 	local part: BasePart = if scored and scored:IsA("BasePart") then scored else seat
+	-- Back in after an EXIT: its driver alone, by the prompt (the seat is
+	-- shut while it is empty, so nobody sits by walking into it).
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "KitEnter"
+	prompt.ActionText = KitTune.exit.promptText
+	prompt.KeyboardKeyCode = Enum.KeyCode.E
+	prompt.MaxActivationDistance = studs(KitTune.exit.promptM)
+	prompt.RequiresLineOfSight = false
+	prompt.HoldDuration = 0
+	prompt.Enabled = false
+	prompt.Parent = seat
+	prompt.Triggered:Connect(function(who: Player)
+		local c = who.Character
+		local h = c and c:FindFirstChildOfClass("Humanoid")
+		if who ~= player or cars[player] ~= car or not h or h.Health <= 0 or h.SeatPart or seat.Occupant then
+			return
+		end
+		seat.Disabled = false
+		seat:Sit(h)
+	end)
 	seat:GetPropertyChangedSignal("Occupant"):Connect(function()
 		local occupant = seat.Occupant
 		local who = if occupant and occupant.Parent then Players:GetPlayerFromCharacter(occupant.Parent) else nil
+		if cars[player] == car then
+			seat.Disabled = occupant == nil
+			prompt.Enabled = occupant == nil
+		end
 		if who == player and KitCar.onDriving then
 			KitCar.onDriving(player, part, true)
 		elseif KitCar.onDriving then
@@ -1131,6 +1157,19 @@ function KitCar.start()
 	remote:SetAttribute("Modes", table.concat(here, ","))
 	remote.Parent = ReplicatedStorage
 	remote.OnServerEvent:Connect(function(player: Player, modeId: any, panel: any, ahead: any)
+		-- EXIT: out of the kit car, on foot beside it (the client stands
+		-- its own character there). The car stays, shut to everyone, with
+		-- a prompt for its driver to get back in.
+		if modeId == KitCar.OUT then
+			local car = cars[player]
+			local seat = car and car:FindFirstChild("DriveSeat")
+			local character = player.Character
+			local hum = character and character:FindFirstChildOfClass("Humanoid")
+			if seat and hum and hum.SeatPart == seat then
+				unseat(player)
+			end
+			return
+		end
 		if type(modeId) ~= "string" or (modeId ~= "" and table.find(here, modeId) == nil) then
 			return
 		end
