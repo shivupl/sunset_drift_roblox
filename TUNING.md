@@ -3829,8 +3829,19 @@ for again: 2.8 s.
 
 Both cars still exist for each player (the car of ours is the body the kit
 car copies, and what the garage shows). Not done yet: the wait at a first
-spawn (the kit car could be built while the menu is up), and auto-flip,
-lights, exhaust flames and speed effects on the kit car (not checked).
+spawn (the kit car could be built while the menu is up; the server learns
+which car only as the player asks for it, so the client would have to say
+ahead), and lights and exhaust flames on the kit car (nothing of ours
+drives them there; not looked at in Play). The kit flips itself back over
+(its `Tune.AutoFlip` is true; not tried), and the kit camera already takes
+our speed shake (`KitCamera`, `SpeedFeel`).
+
+Specs after the branch's changes (Edit, a fresh clone of Shared): 18,858
+passed, 16 failed: the 14 known `VehicleRig.spec` ones from the uncommitted
+car-rig files, and two in `GarageConfig.spec` (exhaust/tips and
+exhaust/flames "frames the exhaust": expected `exhaust`, got `exhaustTips`
+and `exhaustFlames`), a spec last changed 2026-10-06 and a config this
+branch did not touch there.
 
 #### The kit's replaced plugins left off the car (2026-12-15)
 
