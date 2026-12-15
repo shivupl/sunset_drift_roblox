@@ -1044,6 +1044,23 @@ do
 	swing.tires = swingTires
 	local swingTune = table.clone(loose.tune :: any)
 	swingTune.WeightDist = 68
+	-- The gearbox works the same on every device: holding the brake at a
+	-- stop puts it in reverse (the brake then backs it up) and the gas puts
+	-- it back in first. The kit does that only on a touch screen ("Old");
+	-- on a keyboard or gamepad it changes itself to "New", where reverse
+	-- and first come only from its shift keys, Q and E (the natl keys
+	-- here). The owner, 2026-12-15: "if i hold s enough or break enough
+	-- should i switch into reverse ... like in the other 2 modes", then
+	-- "that doesnt work... also q and e still do something else like
+	-- downshift/upshift". In "Old" its automatic ignores the shift keys.
+	swingTune.AutoShiftVers = "Old"
+	-- Its key for stepping into its Semi and Manual gearboxes (where Q and
+	-- E shift again) moved to F15, a key no player presses; on a gamepad
+	-- it was D-pad up, the headlights' button (KitLamps).
+	swingTune.Controls = {
+		ToggleTransMode = Enum.KeyCode.F15,
+		ContlrToggleTMode = Enum.KeyCode.F15,
+	}
 	swing.tune = swingTune
 	local swingSteer = table.clone(loose.counterSteer :: any)
 	swingSteer.againstExtraDeg = 1.5

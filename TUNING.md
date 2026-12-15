@@ -4022,6 +4022,21 @@ arrow held, gas kept on):
 
 Before: no result and no cash for any of them.
 
+#### Reverse on the brake, and Q / E no longer shift (2026-12-15)
+
+The owner: holding S does not put the Hajwala car in reverse as it does in the other two drives, and Q and E still shift gears. The kit's automatic has two ways of working and picks one by itself every frame: on a touch screen "Old" (brake held at a stop gives reverse, gas at a stop gives first, the shift keys do nothing), on a keyboard or gamepad "New" (reverse and first only from its shift keys, Q and E). A test fired through the kit's `VirtualInput` from the phone emulator reads as touch, which is why it reversed there.
+
+1.6 Swing's tune now carries `AutoShiftVers = "Old"` (`KitTune.modes.loose16Swing.tune`), so every device gets the touch screen's way. The kit's key for stepping into its Semi and Manual gearboxes, where Q and E shift again, moved to F15 on the keyboard and the gamepad (it was `[` and D-pad up, the headlights' button). Measured in Play with real key presses on a keyboard:
+
+| Keys | Before | Now |
+|---|---|---|
+| S held at a stop, 4 s | brake on, stays in first, does not move | reverse in 0.5 s, backs up at 30 km/h |
+| W held while backing up | (no reverse to leave) | stops, first 1.2 s after the press, 45 studs/s 2.5 s later |
+| E, then Q twice, at 50 studs/s | shift up / down | gear stays 1, mode stays Auto |
+| S held from 47 studs/s | brakes, stops, stays in first | stops in 2 s, reverse, backs up at 30 km/h |
+
+0 errors. Natl on E / Q was not driven in this test.
+
 ### The kit car's body stood too high over its wheels (2026-12-15)
 
 The owner's picture: the Hajwala car from the side, both wheels hanging
