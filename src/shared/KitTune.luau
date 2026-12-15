@@ -1153,6 +1153,32 @@ KitTune.camera = {
 	lookMaxPitchDeg = 45,
 } :: { backStuds: number, upStuds: number, pitchDeg: number, fov: number, followRate: number, minKmh: number, zoomMin: number, zoomMax: number, wheelLockDeg: number, lookStays: boolean, lookHomeKmh: number, lookHomeSeconds: number, lookHomeHoldSeconds: number, lookMinPitchDeg: number, lookMaxPitchDeg: number }?
 
+-- How fast the kit camera turns to the direction of travel, for the owner
+-- to choose from (the drive menu's CAM button; the LocalPlayer's attribute
+-- `KitCam`, 1 to #names; `choosing` false hides the button and `pick` is
+-- the one). `rates` are `camera.followRate`s, 1/s. The owner, 2026-12-15,
+-- of the other game's camera: "how is it so smooth". Read off its clip
+-- (`ScreenRecording_12-13-2026 15-53-40`, 22.5 to 27 s): through a two
+-- second slide with the nose 60 to 90 degrees round, the view turned about
+-- 17 degrees and went on turning for a second after the car was straight,
+-- so about 2 s to catch up, a rate near 0.5; the car stays on one spot of
+-- the screen throughout. Ours at 3 is there in a third of a second, so in a
+-- weave the view swings with every change of direction. Lower = lazier.
+KitTune.cameraFollow = {
+	attribute = "KitCam",
+	word = "CAM",
+	choosing = true,
+	pick = 1,
+	names = { "quick", "lazy" },
+	rates = { 3, 0.6 },
+}
+
+function KitTune.cameraRate(value: any): (number, number)
+	local F = KitTune.cameraFollow
+	local n = if F.choosing and type(value) == "number" and F.rates[value] ~= nil then value else F.pick
+	return F.rates[n], n
+end
+
 -- The game's own HUD and engine sound on the kit cars (client `KitHud`),
 -- fed by a pretend gearbox (Shared.KitGearbox, which says why); nil gives
 -- the kit's dial and sounds back. A stock car keeps the kit's.

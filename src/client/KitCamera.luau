@@ -37,6 +37,7 @@
 -- slowly"): once the car is driving forwards the view eases back behind it,
 -- slowly; parked, it stays (KitTune.camera.lookHome*).
 local Players = game:GetService("Players")
+local KitTune = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("KitTune"))
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -217,7 +218,9 @@ function KitCamera.run(car: Instance, hum: Humanoid, cfg: Config)
 		if travel and velocity.Magnitude * KMH_PER_STUD_S >= cfg.minKmh and travel:Dot(heading) > -0.5 then
 			target = travel
 		end
-		local mixed = dir:Lerp(target, 1 - math.exp(-cfg.followRate * dt))
+		-- (The rate: the owner's chooser, KitTune.cameraFollow.)
+		local rate = KitTune.cameraRate(Players.LocalPlayer:GetAttribute(KitTune.cameraFollow.attribute))
+		local mixed = dir:Lerp(target, 1 - math.exp(-rate * dt))
 		dir = flat(mixed) or target
 		-- The drag to look: leaving our own car stops FreeLook after this
 		-- camera may have begun, so it is started whenever it is found off.

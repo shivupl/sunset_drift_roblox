@@ -1036,6 +1036,16 @@ local function page(root: Frame, bare: boolean?, small: Vector2?, aside: number?
 	cat.root.LayoutOrder = 8
 	cat.root.Parent = title
 	cat.root.Visible = C.choosing
+	-- And how fast the kit camera turns to the travel (KitTune.cameraFollow).
+	local F = KitTune.cameraFollow
+	local _, camN = KitTune.cameraRate(Players.LocalPlayer:GetAttribute(F.attribute))
+	local camPick = Button.new(root, { text = `{F.word} {camN}/{#F.names} {string.upper(F.names[camN])}`, kind = "quiet", round = true, width = math.floor(rowWide * 1.5), height = D.press, style = Theme.type.label, onActivated = function()
+		Players.LocalPlayer:SetAttribute(F.attribute, camN % #F.names + 1)
+	end })
+	camPick.root.Name = "CamPick"
+	camPick.root.LayoutOrder = 9
+	camPick.root.Parent = title
+	camPick.root.Visible = F.choosing
 	-- (At the column's head, not its foot: there they stood beside the
 	-- page's own button, a finger's slip from it.)
 	-- (Beside the page's title since 2026-12-15, the owner: "move the
@@ -2534,7 +2544,7 @@ function DriveMenu.start()
 		end)
 	end
 	-- (Another animation is another picture: the page is built again.)
-	for _, name in { D.anims.attribute, D.motions.attribute, D.ticks.attribute, D.ticks.color.attribute, KitTune.catch.attribute } do
+	for _, name in { D.anims.attribute, D.motions.attribute, D.ticks.attribute, D.ticks.color.attribute, KitTune.catch.attribute, KitTune.cameraFollow.attribute } do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			if isOpen then
 				live = nil

@@ -3478,3 +3478,31 @@ CATCH narrowed to two the same day (the owner: "narrow down to as is and
 catch 3"): 1 as is, 2 softer (the pick). soft, slow back and both joined
 ease, cap and front in `KitTune.catch.parked`.
 
+### The kit camera's turn: CAM, quick or lazy (2026-12-15)
+
+The owner, of the other game's camera: "how is it so smooth and stuff. is it
+some inbuilt mechanic". Read off its clip
+(`ScreenRecording_12-13-2026 15-53-40`, 22.5 to 27 s, frame by frame): the
+car stays on one spot of the screen; through a two second slide with the
+nose 60 to 90 degrees round the view turned about 17 degrees, and went on
+turning for a second after the car was straight (about 2 s to catch up, a
+rate near 0.5 1/s); nothing zooms, widens or shakes with speed. Ours turned
+to the travel at 3 1/s. Whether theirs is Roblox's own vehicle camera is not
+settled: theirs tilts down 29 degrees (Roblox's rests at 18), and Roblox's
+on our kit chased the nose (the table above, 2026-12-13).
+
+The drive menu's CAM button (`KitTune.cameraFollow`, attribute `KitCam`)
+steps the rate; `pick` is the one kept.
+
+Measured (112 km/h, gas held, left 0.6 s, right 1.2 s, left 1.2 s; two runs
+each; the car's nose swung 80 to 160 degrees):
+
+| CAM | Rate | Travel swung over | View swung over | View turned in all | Car off the screen's middle |
+|---|---|---|---|---|---|
+| 1 quick | 3 | 25, 28 deg | 20, 25 deg | 45, 35 deg | 4, 5 px of 750 |
+| 2 lazy | 0.6 | 28, 21 deg | 13, 5 deg | 17, 14 deg | 7, 6 px |
+
+Lower rate = lazier. Not looked at: no captures, not on a phone. The chase
+view has no pull-back or widening with speed to take out (checked in client
+`KitCamera`: the distance and the field of view are fixed).
+
