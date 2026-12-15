@@ -198,19 +198,21 @@ function KitCounterSteer.run(car: Instance, hum: Humanoid, interfaceOf: (Instanc
 			local catch = KitTune.catchAt(player:GetAttribute(KitTune.catch.attribute))
 			local paceS = catch.paceS or cfg.paceS
 			local paceFloor = catch.paceFloorDegS or cfg.paceFloorDegS
+			local paceFloorHeld = catch.paceFloorHeldDegS or cfg.paceFloorHeldDegS or (paceFloor or 0) * 3
 			local paceStrength = catch.paceStrength or cfg.paceStrength
-			if paceS and dt > 0 then
+			local holdDeg = catch.holdDeg or cfg.holdDeg
+			if (paceS or holdDeg) and dt > 0 then
 				local size = math.abs(slide)
 				local opening = slideRate * slide > 0
 				local limit: number? = nil
 				-- (Within `paceFrom` degrees of straight the slide's speed is
 				-- mostly noise: nothing is taken there.)
-				if not opening and size > (catch.paceFrom or 0) then
-					limit = size / paceS + (if driverSteering then cfg.paceFloorHeldDegS or (paceFloor or 0) * 3 else paceFloor or 0)
-				elseif opening and cfg.holdDeg and size < 150 then
+				if not opening and paceS and size > (catch.paceFrom or 0) then
+					limit = size / paceS + (if driverSteering then paceFloorHeld else paceFloor or 0)
+				elseif opening and holdDeg and size < 150 then
 					-- Eased, not a wall: the nearer the limit, the slower
 					-- the slide may still open.
-					limit = math.max(0, cfg.holdDeg - size) / (cfg.holdEaseS or 0.25)
+					limit = math.max(0, holdDeg - size) / (catch.holdEaseS or cfg.holdEaseS or 0.25)
 				end
 				local over = if limit then math.abs(slideRate) - limit else 0
 				if over > 0 then

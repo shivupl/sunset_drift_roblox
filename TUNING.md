@@ -3409,3 +3409,44 @@ with `cap`; the weave then opened no slide at all.
 Not checked: not hand-driven, not on a phone, no captures; `front` in its
 second run swung to 84 degrees and back, so it may be worse, not better.
 
+#### Second round: the far end of the swing (2026-12-15, later)
+
+The owner: "none of those really solved the issue", with a recording (about
+100 km/h, CATCH 2). Stepped frame by frame it shows the stop is at the far
+end, not at straight: after an arrow one way, the opposite arrow is held;
+the car whips to broadside in about 0.4 s, stands at that one angle for
+about 0.9 s with the arrow still held, and is straight again 0.4 s later.
+The first round worked only on the way back with the arrows released.
+
+Measured as is (112 km/h, gas held, arrows 1.3 s each way): a slide opening
+at 140 to 155 deg/s is still opening at 113 at 84 degrees and stopped at 94,
+113 deg/s to nothing in 0.2 s. Another swing: 99 deg/s at 87 degrees,
+stopped at 111 in 0.35 s. Shallow ones stop the same way (40 deg/s to
+nothing in 0.13 s at 51 degrees).
+
+CATCH now steps five (`KitTune.catch`); ease, cap and front are off the
+button, in `KitTune.catch.parked`. All work on the car's turning, arrow held
+or not.
+
+| CATCH | What it does | Numbers |
+|---|---|---|
+| 1 as is | nothing | |
+| 2 soft | a slide opens no faster than what is left to 95 degrees over 0.45 s | `holdDeg`, `holdEaseS` |
+| 3 softer | the same over 0.8 s | |
+| 4 slow back | a slide closes no faster than its angle / 0.5 s + 50 deg/s under an arrow (25 released) | `paceS`, `paceFloorHeldDegS`, `paceFloorDegS` |
+| 5 both | 2 and 4 | |
+
+Seen once on `softer`: a slide opening at 101 deg/s at 35 degrees ran 97,
+85, 59, 56, 72, 37, 21, 11 deg/s over the next 0.8 s and stood at 74.
+
+There is no before and after table: the same arrows gave a 21, a 54 and a
+111 degree swing and a full spin in different runs of the as-is car, so the
+harness cannot compare the options on this car. `slow back` and `both` were
+not run at all. Knobs: `holdEaseS` higher = slower from earlier; `holdDeg`
+lower = a shallower swing (below about 90 it becomes a limit of its own);
+`paceS` higher and the floors lower = slower back.
+
+Tried and taken out: a limit on how fast an opening slide may lose its
+turning speed (220 and 130 deg/s2, the lost speed given back): the tyres
+took it straight back and the swing still stopped at 230 to 300 deg/s2.
+

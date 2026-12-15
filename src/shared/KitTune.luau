@@ -204,6 +204,9 @@ export type Catch = {
 	rateDegS: number?,
 	paceS: number?,
 	paceFloorDegS: number?,
+	paceFloorHeldDegS: number?,
+	holdDeg: number?,
+	holdEaseS: number?,
 	paceStrength: number?,
 	paceFrom: number?,
 	frontGrip: number?,
@@ -1254,39 +1257,58 @@ KitTune.natl = {
 -- false hides the button and `pick` is the one). The owner, 2026-12-15: "at
 -- the end of the swing when it reaches kind of the end and pulls back, it
 -- feel like its a hard stop and quickly pulls back, not so fluid"; arrow
--- bite at 0 did not change it; then "implement solutions and let me cycle
--- through them", "do the 3 sepperately".
--- Measured on 1.6 Swing (a 0.47 s arrow at 207 km/h, gas held): the swing
--- turns round at one strength all the way through, 150 deg/s2, with no
--- hang at its end (the slide opens at 43 deg/s, is at its 15 degrees 0.3 s
--- later and closing at 52 deg/s 0.4 s after that), and at straight the
--- closing stops dead (52 to 1 deg/s in 0.15 s).
---   as is  nothing changed.
---   ease   steering only (client KitCounterSteer): while the slide is
---          closing the wheels counter-steer `closeGain` of what they do
---          now and move at `rateDegS`, so the front lets the slide come
---          back slower. Lower gain = slower back, and deeper swings.
---   cap    the car's turning itself (KitCounterSteer, as 1.6 Control's
---          pace): a slide may not close faster than its angle over
---          `paceS` seconds plus `paceFloorDegS` (three times the floor
---          under an arrow), so it slows as it nears straight. (A limit on
---          how hard the swing turns round was tried with it, 70 deg/s2:
---          a left-right weave then opened no slide at all; taken out.)
---   front  the front tyres' grip `frontGrip` in place of the car's 1.0
---          (the server builds the car again where it stands): less of a
---          front to pull the nose back. It loosens the nose everywhere.
+-- bite at 0 did not change it.
+-- The first round (ease, cap, front: `parked` below) worked on the way back
+-- to straight with the arrows released, and "none of those really solved
+-- the issue". The owner's recording (2026-12-15, about 100 km/h, an arrow
+-- held nearly all the time) shows where it is: the car whips to broadside
+-- in about 0.4 s, stands at that one angle for about 0.9 s, and is straight
+-- again 0.4 s after the arrow changes. Measured the same way here (112
+-- km/h, gas held, arrows 1.3 s each way): the slide opens at 140 to 155
+-- deg/s up to 67 degrees, is still opening at 113 at 84 degrees, and is
+-- stopped at 94: 113 deg/s to nothing in 0.2 s. That is the hard stop.
+-- All of these work on the car's turning itself (client KitCounterSteer),
+-- arrow held or not:
+--   as is       nothing changed.
+--   soft        a slide may open no faster than what is left to `holdDeg`
+--               over `holdEaseS` seconds, so it slows from further out
+--               and arrives; it is not stopped dead.
+--   softer      the same over a longer time: slower from earlier still.
+--   slow back   a slide may close no faster than its angle over `paceS`
+--               seconds plus a floor (`paceFloorHeldDegS` under an arrow,
+--               `paceFloorDegS` released).
+--   both        soft and slow back.
+-- `holdDeg` is about where the deep swings stop by themselves (94, 111 in
+-- two runs), so the ease shapes the way there. A shallow swing, caught at
+-- 50 degrees, is not touched by it. `paceStrength` (1/s): how firmly a
+-- limit is held. `paceFrom`: nothing is taken within this many degrees of
+-- straight, where the slide's speed is mostly noise.
+-- (Tried for soft and taken out: a limit on how fast an opening slide may
+-- lose its turning speed, 220 and 130 deg/s2, giving back what the car
+-- lost over it. The tyres took it straight back: the swing still stopped
+-- at 230 to 300 deg/s2.)
 KitTune.catch = {
 	attribute = "KitCatch",
 	word = "CATCH",
 	choosing = true,
 	pick = 1,
-	names = { "as is", "ease", "cap", "front" },
+	names = { "as is", "soft", "softer", "slow back", "both" },
 	variants = {
 		{},
-		{ closeGain = 0.45, rateDegS = 50 },
-		{ paceS = 0.6, paceFloorDegS = 12, paceStrength = 40, paceFrom = 3 },
-		{ frontGrip = 0.75 },
+		{ holdDeg = 95, holdEaseS = 0.45, paceStrength = 40 },
+		{ holdDeg = 95, holdEaseS = 0.8, paceStrength = 40 },
+		{ paceS = 0.5, paceFloorDegS = 25, paceFloorHeldDegS = 50, paceStrength = 40, paceFrom = 3 },
+		{ holdDeg = 95, holdEaseS = 0.45, paceS = 0.5, paceFloorDegS = 25, paceFloorHeldDegS = 50, paceStrength = 40, paceFrom = 3 },
 	} :: { Catch },
+	-- The first round, off the button (TUNING.md "The end of a swing" has
+	-- what each measured): ease (the wheels counter-steer less while a
+	-- released slide closes), cap (the closing limit alone, released), and
+	-- front (the front tyres' grip; the server builds the car again).
+	parked = {
+		ease = { closeGain = 0.45, rateDegS = 50 },
+		cap = { paceS = 0.6, paceFloorDegS = 12, paceStrength = 40, paceFrom = 3 },
+		front = { frontGrip = 0.75 },
+	} :: { [string]: Catch },
 	-- What the server lets a client ask for the front tyres.
 	gripMin = 0.5,
 	gripMax = 1.0,
