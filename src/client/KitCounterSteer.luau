@@ -213,6 +213,13 @@ function KitCounterSteer.run(car: Instance, hum: Humanoid, interfaceOf: (Instanc
 					-- Eased, not a wall: the nearer the limit, the slower
 					-- the slide may still open.
 					limit = math.max(0, holdDeg - size) / (catch.holdEaseS or cfg.holdEaseS or 0.25)
+					-- The owner's chooser leaves a spin alone: an arrow held
+					-- the way the car is turning is asking for the whole
+					-- turn (a 360), and a slide already past `holdDeg` is
+					-- not pulled up there.
+					if catch.holdDeg and ((driverSteering and arrow * sideways < 0) or size >= catch.holdDeg) then
+						limit = nil
+					end
 				end
 				local over = if limit then math.abs(slideRate) - limit else 0
 				if over > 0 then

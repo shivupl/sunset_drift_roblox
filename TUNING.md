@@ -3450,3 +3450,27 @@ Tried and taken out: a limit on how fast an opening slide may lose its
 turning speed (220 and 130 deg/s2, the lost speed given back): the tyres
 took it straight back and the swing still stopped at 230 to 300 deg/s2.
 
+#### `softer` picked; 360s given back (2026-12-15, later still)
+
+The owner: "ok 3 is the best. only issue now is that its way harder to do
+those 360s". `KitTune.catch.pick = 3`; the button stays.
+
+Measured (112 km/h, gas held, left 0.6 s then right held 3 s):
+
+| | As is | `softer` before | `softer` after |
+|---|---|---|---|
+| The car turns | 382 deg (251 in another run, still turning) | stands at 91 deg of slide | 381 deg |
+
+The ease now takes nothing while an arrow is held the way the car is
+turning, or once a slide is past `holdDeg` (95). An arrow against the slide,
+or none, is eased as before. About one run in three of this input opens no
+slide at all on any setting, as is included (the front tyres spinning under
+power at the gear change is my guess, not measured).
+
+The owner's picture of a rear wheel hanging under its arch was not
+reproduced: with `softer` stopping a 150 deg/s spin at 95 degrees the kit's
+wheels stay within 0.14 studs of their place in the body and the body within
+1.4 degrees of pitch, the same as as-is. The drawn wheel copies the kit
+wheel's height in the body (client `KitCar` `drawWheels`), so a wheel that
+low means the kit's rear was off the ground. Open.
+

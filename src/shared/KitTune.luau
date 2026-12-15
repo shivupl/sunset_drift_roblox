@@ -1291,7 +1291,13 @@ KitTune.catch = {
 	attribute = "KitCatch",
 	word = "CATCH",
 	choosing = true,
-	pick = 1,
+	-- The owner, 2026-12-15: "ok 3 is the best. only issue now is that its
+	-- way harder to do those 360s". It is what the car has until the button
+	-- is tapped. The 360: with the arrow held the way the car is turning,
+	-- or once a slide is past `holdDeg`, soft and softer take nothing
+	-- (measured, tap left 0.6 s then right held at 112 km/h: as is turns
+	-- 382 degrees; softer stood at 91 before this and turns 381 after).
+	pick = 3,
 	names = { "as is", "soft", "softer", "slow back", "both" },
 	variants = {
 		{},
