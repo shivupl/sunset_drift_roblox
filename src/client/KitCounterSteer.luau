@@ -194,8 +194,8 @@ function KitCounterSteer.run(car: Instance, hum: Humanoid, interfaceOf: (Instanc
 			if dt > 0 and math.abs(change) < 45 then
 				slideRate += (change / dt - slideRate) * math.min(1, dt * 20)
 			end
-			-- The owner's chooser for the end of a swing (KitTune.catch).
-			local catch = KitTune.catchAt(player:GetAttribute(KitTune.catch.attribute))
+			-- The end of a swing (KitTune.catch).
+			local catch = KitTune.catch
 			local paceS = catch.paceS or cfg.paceS
 			local paceFloor = catch.paceFloorDegS or cfg.paceFloorDegS
 			local paceFloorHeld = catch.paceFloorHeldDegS or cfg.paceFloorHeldDegS or (paceFloor or 0) * 3
@@ -258,12 +258,6 @@ function KitCounterSteer.run(car: Instance, hum: Humanoid, interfaceOf: (Instanc
 				target = math.max(0, againstDeg - lock) * math.clamp(arrow, -1, 1)
 			elseif not driverSteering then
 				target = math.clamp(sideways * lock * cfg.gain, -lock, lock)
-				-- `ease`: while the slide is closing the wheels give less
-				-- of it and move slower, so the front lets it back gently.
-				if catch.closeGain and slideRate * slide < 0 then
-					target *= catch.closeGain
-					rate = catch.rateDegS or rate
-				end
 				local hold = cfg.holdDeg
 				if hold then
 					local size = math.abs(slide)

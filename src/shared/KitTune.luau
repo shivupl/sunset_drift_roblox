@@ -126,8 +126,6 @@ KitTune.touch = {
 -- `live`: felt at once as it is moved (the client alone uses it); the
 -- others build the car again, so they wait for APPLY.
 export type Catch = {
-	closeGain: number?,
-	rateDegS: number?,
 	paceS: number?,
 	paceFloorDegS: number?,
 	paceFloorHeldDegS: number?,
@@ -135,7 +133,6 @@ export type Catch = {
 	holdEaseS: number?,
 	paceStrength: number?,
 	paceFrom: number?,
-	frontGrip: number?,
 }
 export type Slider = { key: string, label: string, min: number, max: number, step: number, format: string, live: boolean? }
 KitTune.sliders = {
@@ -360,7 +357,10 @@ KitTune.frontRoadSmoke = false
 -- that. `followRate` (1/s) is how fast the view turns to the direction of
 -- travel: at 3 it is a third of a second behind, enough to see a weave
 -- swing and not enough to hide a slide. Under `minKmh`, or backing up, it
--- stays behind the car as it points.
+-- stays behind the car as it points. (The owner, 2026-12-15, asked how the
+-- other game's camera is so smooth; its clip read near 0.5, so 0.6 was
+-- offered beside 3 on the drive menu's CAM button, and the owner: "ok quick
+-- is better". The button and the choice were removed 2026-12-16.)
 KitTune.camera = {
 	backStuds = 19,
 	upStuds = 12,
@@ -423,34 +423,6 @@ KitTune.camera = {
 	natlSide = 0,
 	natlRollFollow = 0,
 } :: { natlSide: number, natlRollFollow: number, lookHomeHeight: boolean, reverseSeconds: number, backStuds: number, upStuds: number, pitchDeg: number, fov: number, followRate: number, minKmh: number, zoomMin: number, zoomMax: number, wheelLockDeg: number, lookStays: boolean, lookHomeKmh: number, lookHomeSeconds: number, lookHomeHoldSeconds: number, lookMinPitchDeg: number, lookMaxPitchDeg: number }?
-
--- How fast the kit camera turns to the direction of travel, for the owner
--- to choose from (the drive menu's CAM button; the LocalPlayer's attribute
--- `KitCam`, 1 to #names; `choosing` false hides the button and `pick` is
--- the one). `rates` are `camera.followRate`s, 1/s. The owner, 2026-12-15,
--- of the other game's camera: "how is it so smooth". Read off its clip
--- (`ScreenRecording_12-13-2026 15-53-40`, 22.5 to 27 s): through a two
--- second slide with the nose 60 to 90 degrees round, the view turned about
--- 17 degrees and went on turning for a second after the car was straight,
--- so about 2 s to catch up, a rate near 0.5; the car stays on one spot of
--- the screen throughout. Ours at 3 is there in a third of a second, so in a
--- weave the view swings with every change of direction. Lower = lazier.
-KitTune.cameraFollow = {
-	attribute = "KitCam",
-	word = "CAM",
-	-- The owner, 2026-12-15: "ok quick is better". The button is off; lazy
-	-- stays here.
-	choosing = false,
-	pick = 1,
-	names = { "quick", "lazy" },
-	rates = { 3, 0.6 },
-}
-
-function KitTune.cameraRate(value: any): (number, number)
-	local F = KitTune.cameraFollow
-	local n = if F.choosing and type(value) == "number" and F.rates[value] ~= nil then value else F.pick
-	return F.rates[n], n
-end
 
 -- The game's own HUD and engine sound on the kit cars (client `KitHud`),
 -- fed by a pretend gearbox (Shared.KitGearbox, which says why); nil gives
@@ -589,9 +561,7 @@ KitTune.natl = {
 	kmhPerStudS = 0.9144,
 }
 
--- The end of a swing, for the owner to choose from (the drive menu's CATCH
--- button; the LocalPlayer's attribute `KitCatch`, 1 to #names; `choosing`
--- false hides the button and `pick` is the one). The owner, 2026-12-15: "at
+-- The end of a swing (client KitCounterSteer). The owner, 2026-12-15: "at
 -- the end of the swing when it reaches kind of the end and pulls back, it
 -- feel like its a hard stop and quickly pulls back, not so fluid"; arrow
 -- bite at 0 did not change it.
@@ -604,8 +574,8 @@ KitTune.natl = {
 -- km/h, gas held, arrows 1.3 s each way): the slide opens at 140 to 155
 -- deg/s up to 67 degrees, is still opening at 113 at 84 degrees, and is
 -- stopped at 94: 113 deg/s to nothing in 0.2 s. That is the hard stop.
--- All of these work on the car's turning itself (client KitCounterSteer),
--- arrow held or not:
+-- The variants offered on the drive menu's CATCH button, each working on
+-- the car's turning itself, arrow held or not:
 --   as is       nothing changed.
 --   soft        a slide may open no faster than what is left to `holdDeg`
 --               over `holdEaseS` seconds, so it slows from further out
@@ -624,42 +594,15 @@ KitTune.natl = {
 -- lose its turning speed, 220 and 130 deg/s2, giving back what the car
 -- lost over it. The tyres took it straight back: the swing still stopped
 -- at 230 to 300 deg/s2.)
-KitTune.catch = {
-	attribute = "KitCatch",
-	word = "CATCH",
-	-- The button is off since the owner's "narrow to catch 2" (2026-12-15):
-	-- softer is what the car has.
-	choosing = false,
-	-- The owner, 2026-12-15: "ok 3 is the best. only issue now is that its
-	-- way harder to do those 360s". It is what the car has until the button
-	-- is tapped. The 360: with the arrow held the way the car is turning,
-	-- or once a slide is past `holdDeg`, soft and softer take nothing
-	-- (measured, tap left 0.6 s then right held at 112 km/h: as is turns
-	-- 382 degrees; softer stood at 91 before this and turns 381 after).
-	pick = 2,
-	-- Narrowed to two, the owner, 2026-12-15: "narrow down to as is and
-	-- catch 3". soft, slow back and both are in `parked`.
-	names = { "as is", "softer" },
-	variants = {
-		{},
-		{ holdDeg = 95, holdEaseS = 0.8, paceStrength = 40 },
-	} :: { Catch },
-	-- The first round, off the button (TUNING.md "The end of a swing" has
-	-- what each measured): ease (the wheels counter-steer less while a
-	-- released slide closes), cap (the closing limit alone, released), and
-	-- front (the front tyres' grip; the server builds the car again).
-	parked = {
-		ease = { closeGain = 0.45, rateDegS = 50 },
-		cap = { paceS = 0.6, paceFloorDegS = 12, paceStrength = 40, paceFrom = 3 },
-		front = { frontGrip = 0.75 },
-		soft = { holdDeg = 95, holdEaseS = 0.45, paceStrength = 40 },
-		slowBack = { paceS = 0.5, paceFloorDegS = 25, paceFloorHeldDegS = 50, paceStrength = 40, paceFrom = 3 },
-		both = { holdDeg = 95, holdEaseS = 0.45, paceS = 0.5, paceFloorDegS = 25, paceFloorHeldDegS = 50, paceStrength = 40, paceFrom = 3 },
-	} :: { [string]: Catch },
-	-- What the server lets a client ask for the front tyres.
-	gripMin = 0.5,
-	gripMax = 1.0,
-}
+-- The owner took softer ("ok 3 is the best"), then narrowed the button to
+-- as is and softer ("narrow down to as is and catch 3") and then to softer
+-- alone ("narrow to catch 2"); the button, the other variants and the
+-- first round (ease, cap, front: TUNING.md "The end of a swing" has what
+-- each measured) were removed 2026-12-16. Softer and the 360: with the
+-- arrow held the way the car is turning, or once a slide is past
+-- `holdDeg`, it takes nothing (measured, tap left 0.6 s then right held at
+-- 112 km/h: as is turns 382 degrees; softer 381).
+KitTune.catch = { holdDeg = 95, holdEaseS = 0.8, paceStrength = 40 } :: Catch
 
 
 -- The owner, 2026-12-13, with the before and after cars on the row: "remove
@@ -677,13 +620,5 @@ KitTune.catch = {
 -- only show the one we decided on". The other 24 were parked again, and
 -- removed 2026-12-16 (KitTune.modes).
 KitTune.order = { "loose16Swing" }
-
--- The catch a player's attribute names (Studio or not: it is the owner's
--- chooser), or the pick.
-function KitTune.catchAt(value: any): (Catch, number)
-	local C = KitTune.catch
-	local n = if C.choosing and type(value) == "number" and C.variants[value] ~= nil then value else C.pick
-	return C.variants[n], n
-end
 
 return KitTune
