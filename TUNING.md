@@ -3758,3 +3758,39 @@ player 2.6 to 3.4 s behind the black, the garage up at 3.8 s. The kit's own
 "#GRAVCOMP is not a valid member of Part" error was logged once as the kit
 car was left (it is not in the runs where the kit car is only entered).
 
+#### The start into the kit car behind black (2026-12-15)
+
+The owner, of three ways to end the change of car in sight: "do 1 then for
+now". The screen is black from the moment the player's own car arrives
+until they are in the kit car (`DriveChoices.startCover`, client
+`DriveMenu.startCover` / `takeStart`). The server cannot build the kit car
+before the own car stands somewhere, so the black lasts as long as that
+build. Logged in Play from the welcome's skip: black from 2.32 s (own car
+arrives), kit car at 5.33 s, clearing from 5.77 s, clear at 6.10 s: 3.4 s
+of black. 0 errors.
+
+### The kit car's body stood too high over its wheels (2026-12-15)
+
+The owner's picture: the Hajwala car from the side, both wheels hanging
+under their arches; "there is still a lot of glitchyness to it".
+
+Cause: server `KitCar.shapeOf` took the road under our car at that instant
+as where the body stands, so a car still dropping onto its springs after
+spawning (or in the air, or bouncing) gave a body that much too high on
+the kit car, for as long as that kit car lived. Since Hajwala became the
+starting drive the kit car is taken the moment the own car spawns, which
+is when it is highest.
+
+| Kamri, road under the chassis centre | Studs |
+|---|---|
+| Standing at rest (`VehicleRig.restHeightM`) | 3.58 |
+| As the kit car was dressed, before | 4.18 |
+| As the kit car is dressed, now | 3.58 |
+
+The body, its box and the driver's place are now taken from the standing
+height (`Shape.stand`); where the kit car is put on the road is still the
+road under the car (`frame`). After: the lowest large body panel's
+underside 0.78 studs over the road (1.52 before), the rear tyre's centre
+1.43. Not looked at in a capture. This is very likely the hanging wheel of
+the earlier picture too (a kit car taken over a bump); not proven.
+

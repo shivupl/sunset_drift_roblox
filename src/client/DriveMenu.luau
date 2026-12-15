@@ -17,6 +17,7 @@
 -- piece (Theme.fit).
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -2528,23 +2529,72 @@ end
 -- that, so it is waited for; `still` says the own car is still being driven
 -- and nothing else has it (a garage visit).
 local START_WAIT_S = 6
-function DriveMenu.takeStart(still: () -> boolean)
+
+-- Black over everything, at once (DriveChoices.startCover); the function
+-- returned clears it. nil when the start is not a kit car here.
+function DriveMenu.startCover(): (() -> ())?
+	local c = D.find(D.start)
+	if not (c and c.kit) then
+		return nil
+	end
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "HajwalaStartCover"
+	gui.IgnoreGuiInset = true
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 10000
+	gui.ScreenInsets = Enum.ScreenInsets.None
+	local f = Instance.new("Frame")
+	f.Size = UDim2.fromScale(1, 1)
+	f.BackgroundColor3 = Color3.new(0, 0, 0)
+	f.BorderSizePixel = 0
+	f.Active = true
+	f.Parent = gui
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	local cleared = false
+	return function()
+		if cleared then
+			return
+		end
+		cleared = true
+		local t = TweenService:Create(f, TweenInfo.new(D.startCover.fadeOutSeconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { BackgroundTransparency = 1 })
+		t.Completed:Once(function()
+			gui:Destroy()
+		end)
+		t:Play()
+	end
+end
+
+function DriveMenu.takeStart(still: () -> boolean, clear: (() -> ())?)
 	local c = D.find(D.start)
 	local kit = c and c.kit
 	if not kit then
+		if clear then
+			clear()
+		end
 		return
 	end
 	task.spawn(function()
 		local t0 = os.clock()
-		while os.clock() - t0 < START_WAIT_S do
-			if not still() or KitCar.currentId() ~= nil then
-				return
-			end
-			if KitCar.has(kit) then
+		local asked = false
+		while os.clock() - t0 < (if asked then D.startCover.maxSeconds else START_WAIT_S) do
+			if asked then
+				-- In the kit car: the black clears once it has settled.
+				local character = Players.LocalPlayer.Character
+				local hum = character and character:FindFirstChildOfClass("Humanoid")
+				if hum and hum.SeatPart and hum.SeatPart.Name == "DriveSeat" then
+					task.wait(D.startCover.settleSeconds)
+					break
+				end
+			elseif not still() or KitCar.currentId() ~= nil then
+				break
+			elseif KitCar.has(kit) then
 				KitCar.pick(kit, true)
-				return
+				asked = true
 			end
-			task.wait(0.25)
+			task.wait(if asked then 0.05 else 0.25)
+		end
+		if clear then
+			clear()
 		end
 	end)
 end

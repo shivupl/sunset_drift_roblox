@@ -66,6 +66,15 @@ local DriveChoices = {
 	-- it, and where the place has no kit.
 	start = "hajwala",
 	startOwn = "tanteel",
+	-- The change into a kit start is not seen: the screen is black from the
+	-- moment the player's own car arrives until they are in the kit car
+	-- (the owner, 2026-12-15, picking it from three ways to end the visible
+	-- change of car: "do 1 then for now"). The server needs the own car to
+	-- stand somewhere before it can build the kit car there, about 3 s.
+	-- `settleSeconds`: in the kit car this long before the black clears;
+	-- `fadeOutSeconds`: the clearing; `maxSeconds`: it clears anyway after
+	-- this (no kit car came).
+	startCover = { settleSeconds = 0.4, fadeOutSeconds = 0.4, maxSeconds = 8 },
 	-- The menu's title, as every screen's: English and Arabic.
 	title = "DRIVE",
 	titleArabic = "القيادة",

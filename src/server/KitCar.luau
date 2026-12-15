@@ -210,7 +210,7 @@ end
 -- One of our cars as the test car needs it: its frame on the road (the same
 -- way the kit's is measured), where its wheels are, how big they are, and
 -- its collision box.
-type Shape = { frame: CFrame, hubs: { [string]: Vector3 }, radius: number, width: number, chassis: BasePart }
+type Shape = { frame: CFrame, stand: CFrame, hubs: { [string]: Vector3 }, radius: number, width: number, chassis: BasePart }
 
 local function shapeOf(ours: Model): Shape?
 	local chassis = ours.PrimaryPart
@@ -269,8 +269,18 @@ local function shapeOf(ours: Model): Shape?
 		width = studs(entry.rig.wheelWidthM * k)
 	end
 	local at = Vector3.new(mid.X, ground.Y, mid.Z)
+	-- The road under our car as it stands at rest, whatever it is doing
+	-- now: the body is drawn on the kit car from this. From the road under
+	-- it this instant (`frame`), a car still dropping onto its springs
+	-- after spawning, or in the air, gave a body that much too high over
+	-- the wheels (the owner's picture, 2026-12-15: both wheels hanging
+	-- under their arches; measured that day: dressed 4.18 studs over the
+	-- road where the Kamri stands 3.58).
+	local cfg = ConfigLoader.forCar(if type(id) == "string" then id else nil)
+	local standAt = Vector3.new(mid.X, chassis.Position.Y - studs(VehicleRig.restHeightM(cfg)), mid.Z)
 	return {
 		frame = CFrame.lookAt(at, at + (f - r) * Vector3.new(1, 0, 1)),
+		stand = CFrame.lookAt(standAt, standAt + (f - r) * Vector3.new(1, 0, 1)),
 		hubs = hubs,
 		radius = radius,
 		width = width,
@@ -352,9 +362,9 @@ local function fitBox(car: Model, pose: CFrame, ours: Model?, shape: Shape?)
 	box.CustomPhysicalProperties = PhysicalProperties.new(0.01, 0.3, 0.05)
 	if ours and shape then
 		box.Size = shape.chassis.Size
-		box.CFrame = pose * shape.frame:ToObjectSpace(shape.chassis.CFrame)
+		box.CFrame = pose * shape.stand:ToObjectSpace(shape.chassis.CFrame)
 		car:SetAttribute("DressFrom", ours.Name)
-		car:SetAttribute("OursFrameInChassis", shape.chassis.CFrame:ToObjectSpace(shape.frame))
+		car:SetAttribute("OursFrameInChassis", shape.chassis.CFrame:ToObjectSpace(shape.stand))
 		car:SetAttribute("FrameInSeat", seat.CFrame:ToObjectSpace(pose))
 	else
 		local size = PLAIN_BOX_M
@@ -661,7 +671,7 @@ local function build(player: Player, modeId: string, pose: CFrame, ours: Model?)
 		local seat = car:FindFirstChild("DriveSeat")
 		if ours and look and seat and seat:IsA("BasePart") then
 			car:SetAttribute("DressFrom", ours.Name)
-			car:SetAttribute("OursFrameInChassis", look.chassis.CFrame:ToObjectSpace(look.frame))
+			car:SetAttribute("OursFrameInChassis", look.chassis.CFrame:ToObjectSpace(look.stand))
 			car:SetAttribute("FrameInSeat", seat.CFrame:ToObjectSpace(pose))
 			-- Where our car's driver sits, on this car (KitTune.driverSeat):
 			-- the top of our seat, kept where it is in the body the client
@@ -676,7 +686,7 @@ local function build(player: Player, modeId: string, pose: CFrame, ours: Model?)
 					k = 1 / VehicleRig.scaleOf(entry)
 				end
 				local top = ourSeat.CFrame * Vector3.new(0, ourSeat.Size.Y / 2, 0)
-				local inOurs = look.frame:PointToObjectSpace(top) * k
+				local inOurs = look.stand:PointToObjectSpace(top) * k
 				car:SetAttribute("DriverInSeat", seat.CFrame:PointToObjectSpace(pose * inOurs))
 			end
 		end
