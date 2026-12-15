@@ -1810,7 +1810,12 @@ local config = {
 		-- the kit's sand cloud alone, as the kit lays it (by speed, from all
 		-- four tyres), in the colour of the ground under the tyre as our
 		-- dust is; `sandClear` at birth (the kit: 0.3; our dust is thinner).
+		-- `amount`: the share of the kit's rate "one" lays, road and sand
+		-- alike (the owner, 2026-12-15: "turn the overall volume of smoke
+		-- down a bit more"; it was 1: 100 a second from a rear tyre at full,
+		-- now 70).
 		smokeOne = {
+			amount = 0.7,
 			cloudClear = 0.8,
 			riseStuds = 1,
 			sandClear = 0.45,

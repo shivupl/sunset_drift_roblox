@@ -374,7 +374,7 @@ local function setDust(w: Wheel, level: number, cfg: Effects, scale: number, t: 
 	-- The kit car's sand cloud in place of our dust.
 	if cfg.smokeStyle == "kit" or cfg.smokeStyle == "one" then
 		w.dust.Rate = 0
-		w.kitSand.Rate = if Players.LocalPlayer:GetAttribute("FxSmoke") == false then 0 else cfg.smokeKit.sand.rate * level * scale
+		w.kitSand.Rate = if Players.LocalPlayer:GetAttribute("FxSmoke") == false then 0 else cfg.smokeKit.sand.rate * (if cfg.smokeStyle == "one" then cfg.smokeOne.amount else 1) * level * scale
 		return
 	end
 	-- ("blend": our dust, and the kit's sand cloud at a share behind it.)
@@ -413,6 +413,9 @@ local function emitSmoke(w: Wheel, level: number, groundMps: number, cfg: Effect
 		local share = if w.front then K.frontShare else 1
 		if cfg.smokeStyle == "blend" then
 			share *= cfg.smokeBlend.cloudShare
+		end
+		if cfg.smokeStyle == "one" then
+			share *= cfg.smokeOne.amount
 		end
 		local owed = w.kitOwed + K.rate * share * level ^ K.power * scale * dt
 		local n = math.floor(owed)

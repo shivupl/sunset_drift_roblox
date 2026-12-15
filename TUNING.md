@@ -3650,3 +3650,9 @@ its 44 a second while the seat was still over asphalt is not a clean
 asphalt number. 0 errors. That the layers lay nothing is from the code, not
 counted. Not looked at: no captures; frame time on a phone not measured.
 
+`smokeOne.amount = 0.7` (2026-12-15, the owner: "turn the overall volume of
+smoke down a bit more"): "one" lays this share of the kit's rate on road and
+sand alike, so 70 a second from a rear tyre at full (it was 100), 24.5 from
+a front, 70 from each tyre on sand at speed. Type checked only; not run in
+Play.
+
