@@ -105,6 +105,20 @@ Make.art = {
 	caseBoxSize = Vector2.new(512, 412),
 	caseRays = "rbxassetid://110133725345204",
 	caseRaysSize = Vector2.new(512, 384),
+	-- A desktop's left menu, drawn for the size it is shown at
+	-- (tools/concepts/desk_tiles.py, 2026-12-16: the owner on a PC, "still
+	-- look low quality and pixelated"; Roblox reads a GUI picture with no
+	-- mipmaps, so one shrunk more than about twice stair-steps): one sheet
+	-- (512 x 304) of the tiles' icons in 64 px cells (TileRaised), the case's
+	-- toolbox and its rays at STORE's size (StoreBubble), their rects here;
+	-- and the round slanted block (`round`) drawn 40 tall for the FREE flag,
+	-- sliced at its middle (the 1000 px one was shrunk 50 times).
+	deskTiles = "rbxassetid://91146571301175",
+	deskToolbox = Rect.new(336, 0, 416, 69),
+	deskRays = Rect.new(0, 140, 208, 296),
+	roundSmall = "rbxassetid://129993951432786",
+	roundSmallHeight = 40,
+	roundSmallSlice = Rect.new(19, 19, 21, 21),
 	tierSun = "rbxassetid://86750078744857",
 	tierEpic = "rbxassetid://102443361838824",
 	tierRare = "rbxassetid://76030957784178",

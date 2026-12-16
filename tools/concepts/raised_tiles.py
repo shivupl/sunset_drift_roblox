@@ -7,7 +7,9 @@ pixel a unit, for a desktop (2026-12-16, the owner: "good quality not just
 blown up"): its tile is drawn 52 px, its cell 69, so the 256 px cells were
 shrunk 3.7 times at 1x, past what a bilinear read of 4 texels a pixel
 covers (the shine's thin ring and the icons' edges lose detail); 160 is 2.3
-times at 1x and about 1:1 on a 2x (Retina) screen.
+times at 1x and about 1:1 on a 2x (Retina) screen. No longer used since the
+same day: on a 1x PC screen 2.3 times still stair-stepped, so a desktop's
+tile is drawn from frames and its icons come from desk_tiles.py.
 
     python3 tools/concepts/raised_tiles.py
 

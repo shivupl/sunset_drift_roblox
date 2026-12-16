@@ -174,12 +174,36 @@ function StoreBubble.start(open: (tab: string) -> (), blocked: () -> boolean)
 			return math.floor(n * u + 0.5)
 		end
 		local free = Loc.t("bubble.free")
+		local face = tile and tile:FindFirstChild("Face")
+		-- A desktop's tile (TileRaised's `desk`): its pictures drawn for its
+		-- size (Make.art.deskTiles, roundSmall), and the light and the flag
+		-- placed on its face, not on its button (which is bigger by the gap
+		-- round it).
+		local desk = face ~= nil and face:IsA("GuiObject") and face:GetAttribute("Desk") == true
+		local faceAt, faceSize = Vector2.zero, size
+		local faceTop = face and face:FindFirstChild("Top")
+		local faceLid = faceTop and faceTop:FindFirstChild("Lid")
+		if desk and face and face:IsA("GuiObject") then
+			local tall = faceLid
+			faceAt = Vector2.new(face.Position.X.Offset, face.Position.Y.Offset)
+			faceSize = Vector2.new(face.Size.X.Offset, if tall and tall:IsA("GuiObject") then tall.Size.Y.Offset else face.Size.Y.Offset)
+		end
+		local mid = if desk then faceAt + faceSize / 2 else Vector2.new(px(21.5), px(21.5))
 
-		halo(under, px(21.5), px(21.5), px(116), WARM, 0.2, 0.58)
-		burst(under, px(21.5), px(21.5), px(56), 4, 0.18, 16)
+		halo(under, math.round(mid.X), math.round(mid.Y), px(116), WARM, 0.2, 0.58)
+		local rays = burst(under, math.round(mid.X), math.round(mid.Y), px(56), 4, 0.18, 16)
+		if desk then
+			for _, ray in rays:GetDescendants() do
+				if ray:IsA("ImageLabel") and ray.Name == "Rays" then
+					local r = Make.art.deskRays
+					ray.Image = Make.art.deskTiles
+					ray.ImageRectOffset = r.Min
+					ray.ImageRectSize = r.Max - r.Min
+				end
+			end
+		end
 		-- STORE's own tile, gold: its lip, its face's fade, and the
 		-- toolbox taking turns with its icon (TileRaised's pieces).
-		local face = tile and tile:FindFirstChild("Face")
 		local top = face and face:FindFirstChild("Top")
 		local lip = face and face:FindFirstChild("Lip")
 		local lid = top and top:FindFirstChild("Lid")
@@ -187,9 +211,15 @@ function StoreBubble.start(open: (tab: string) -> (), blocked: () -> boolean)
 		local drawing = icon and icon:FindFirstChild("Drawing")
 		local paint = lid and lid:FindFirstChildOfClass("UIGradient")
 		if top and top:IsA("GuiObject") and lip and lip:IsA("ImageLabel") and paint and icon and icon:IsA("ImageLabel") and drawing and drawing:IsA("ImageLabel") then
-			local wasLip, wasPaint = lip.ImageColor3, paint.Color
+			-- A drawn lip (a desktop's, a circle's) is its background.
+			local drawnLip = lip.Image == ""
+			local wasLip, wasPaint = if drawnLip then lip.BackgroundColor3 else lip.ImageColor3, paint.Color
 			local wasIcon, wasDrawing = icon.ImageTransparency, drawing.ImageTransparency
-			lip.ImageColor3 = GOLD_TILE.lip
+			if drawnLip then
+				lip.BackgroundColor3 = GOLD_TILE.lip
+			else
+				lip.ImageColor3 = GOLD_TILE.lip
+			end
 			local keys = {}
 			for i, k in wasPaint.Keypoints do
 				keys[i] = ColorSequenceKeypoint.new(k.Time, if i <= #wasPaint.Keypoints / 2 then GOLD_TILE.from else GOLD_TILE.to)
@@ -197,6 +227,12 @@ function StoreBubble.start(open: (tab: string) -> (), blocked: () -> boolean)
 			paint.Color = ColorSequence.new(keys)
 			local w = px(27)
 			local b = Make.image(top, "CaseToolbox", Make.art.toolbox, nil, 1)
+			if desk then
+				local r = Make.art.deskToolbox
+				b.Image = Make.art.deskTiles
+				b.ImageRectOffset = r.Min
+				b.ImageRectSize = r.Max - r.Min
+			end
 			b.AnchorPoint = Vector2.new(0.5, 0.5)
 			b.Position = icon.Position
 			b.Size = UDim2.fromOffset(w, math.floor(w * TOOLBOX_TALL))
@@ -205,7 +241,11 @@ function StoreBubble.start(open: (tab: string) -> (), blocked: () -> boolean)
 			planted = b
 			undo = function()
 				if lip.Parent then
-					lip.ImageColor3 = wasLip
+					if drawnLip then
+						lip.BackgroundColor3 = wasLip
+					else
+						lip.ImageColor3 = wasLip
+					end
 				end
 				if paint.Parent then
 					paint.Color = wasPaint
@@ -238,7 +278,15 @@ function StoreBubble.start(open: (tab: string) -> (), blocked: () -> boolean)
 		-- The light across the tile's face.
 		local glint = Make.frame(over, "Glint")
 		glint.Size = UDim2.fromOffset(size.X, math.floor(size.Y * 109 / 120))
-		local band = sheenOn(glint, px(11), 0.35)
+		local round = px(11)
+		if desk and face then
+			-- On the face alone, rounded as it is.
+			local corner = faceLid and faceLid:FindFirstChildOfClass("UICorner")
+			glint.Position = UDim2.fromOffset(faceAt.X, faceAt.Y)
+			glint.Size = UDim2.fromOffset(faceSize.X, faceSize.Y)
+			round = if corner then corner.CornerRadius.Offset else round
+		end
+		local band = sheenOn(glint, round, 0.35)
 		loop(mine, 0.5, 2.6, function()
 			band.Offset = Vector2.new(-1, 0)
 			tween(band, 0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, { Offset = Vector2.new(1, 0) })
@@ -247,6 +295,19 @@ function StoreBubble.start(open: (tab: string) -> (), blocked: () -> boolean)
 		local flag = ribbon(over, free, px(14), px(11), math.max(1, px(1.2)))
 		flag.AnchorPoint = Vector2.new(0.5, 0.5)
 		flag.Position = UDim2.fromOffset(px(40), px(3))
+		if desk then
+			-- Its middle on the face's top far corner, in from it as on a
+			-- phone's (3 of 43 px), on whole pixels.
+			flag.Position = UDim2.fromOffset(math.round(faceAt.X + faceSize.X - px(3)), math.round(faceAt.Y + px(1)))
+			-- The flag's block from the picture drawn 40 px tall.
+			for _, part in flag:GetChildren() do
+				if part:IsA("ImageLabel") and part.Image == Make.art.round then
+					part.Image = Make.art.roundSmall
+					part.SliceCenter = Make.art.roundSmallSlice
+					part.SliceScale = part.SliceScale * Make.art.panelHeight / Make.art.roundSmallHeight
+				end
+			end
+		end
 		flag.Rotation = 7
 		flag.ZIndex = 3
 		sway(flag, 1.2, { Rotation = 2 })

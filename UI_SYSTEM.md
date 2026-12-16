@@ -2126,6 +2126,50 @@ resized moves nothing stale: `fit` follows `TopbarInset` and the gui's
 in scale) now stands. Roblox's own chat window, when opened, stands over the
 column (x 8, 62 px down, 410 x 136); left as it is. A phone is unchanged.
 
+**A PC's tiles drawn, not pictured, and placed on Roblox's bar (2026-12-16).**
+The owner, with a capture of their PC: "left hand side buttons on pc/larger
+screen still look low quality and pixelated also placement and size can
+definately be improved as well as inner alignment". Their capture is about
+1.4 pixels a point with soft edges: a 1x screen, where Studio on the Mac
+draws 2x. Roblox reads a GUI picture bilinearly with no mipmaps, so a picture
+shown at less than about half its pixels stair-steps; on a 2x screen the
+2.3x sheet was near 1:1 and looked fine, on a 1x one it was not.
+- The tile's body is frames now (`TileRaised` `deskBody`, numbers in
+  `DESK_BODY`): the face a rounded frame (radius 0.51 of its half side, which
+  matches `raised_tiles.py`'s soft square within 1.2% of its side) painted by
+  the same UIGradient, the lip the same shape 5 px lower (11 of 120 units),
+  two steps of shadow under it (1 and 2 px down, 0.55 and 0.8 clear), and a
+  1 px light 2 px inside the face's edge, 0.5 clear at the top to clear at
+  the foot (a UIStroke with a UIGradient). Crisp at any size and scale. The
+  lip is an ImageLabel with no image, as a round tile's, so `StoreBubble`
+  turns it gold through its background.
+- The icons, the case's toolbox and its rays are drawn for their size:
+  `tools/concepts/desk_tiles.py` writes `desk_tiles.png` (512 x 304,
+  rbxassetid 91146571301175, `Make.art.deskTiles`): the five icons in 64 px
+  cells round a 44 px drawing (the 22 px icon at 2x), their shadows in the
+  next row, the toolbox 80 x 69 (shown about 38 px; the 512 px one was shrunk
+  13 times) and the rays 208 x 156 (shown about 78 px long; 5 times). And
+  `desk_flag.png` (40 x 40, rbxassetid 129993951432786, `Make.art.roundSmall`):
+  the round slanted block drawn 40 tall for the FREE flag (about 20 px; the
+  1000 px one was shrunk 50 times). The halo is a soft blur and stays.
+- Inside a tile: the drawing's own height (`DESK_INK`, printed by the script)
+  + 4 px + the word's capitals, one block centred down the face in whole
+  pixels; measured in a capture, every tile's block within 0.5 px of the
+  face's middle (CARS 7.3 px above and 8.1 below in the 47 px face, DEALER
+  7.3 and 8.0), the word 7 px or more from each side.
+- Placement by the LocalPlayer attribute `PcTiles` (`TopBar` `DESK_PLACES`):
+  `line` (the default): 52 px tiles with their left edge on Roblox's logo
+  button's (x 16), so each spans the button and the 8 px after it and ends
+  where Roblox's pill starts (x 68); 8 px between tiles (the bar's own gap),
+  the first face 16 px under the bar's foot (y 72; STORE's flag clears the
+  logo button by about 4.5 px). `middle`: the same tiles centred under the
+  logo button (x 12 to 64), as before. `small`: Roblox's own 44 px, under the
+  logo button exactly, an 18 px icon and a 10 px word. All three in whole
+  pixels and re-placed on a resize as before.
+- Checked by building the old and new tiles at half size in Studio (a 2x
+  screen then shrinks the art as a 1x one does) and at full size; the real
+  top row needs Play restarted to show it.
+
 How the sizes were set. The first left-column concepts re-framed the screen
 (a bigger car, smaller steering arrows), so their columns looked smaller than
 they would be. From the second round on, every button was given its box in
@@ -4888,6 +4932,10 @@ Input, camera, HUD, the vehicle controller, effects, car looks
   `CaseSeek` and `CaseTier` hold, move and recolour it. See "The daily case
   opening".
 - **The daily case's call on STORE**: `StoreBubble`.
+- **A PC's left-menu tiles' place and size**: the LocalPlayer attribute
+  `PcTiles`: unset or "line" (52 px, left edge on Roblox's logo button),
+  "middle" (52 px centred under it), "small" (44 px, the button's own size).
+  See "A PC's tiles drawn, not pictured".
 - **Who hides Roblox's own touch controls** (`TouchControls`): a drive, the
   menu, the garage and the welcome each say so. Never set `ModalEnabled`
   directly.

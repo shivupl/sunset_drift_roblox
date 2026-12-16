@@ -453,7 +453,42 @@ local KEY_SHARE = 0.5
 -- rounded up to the 8 the row already keeps past Roblox's inset, so the gaps
 -- all match). `groupGap`: between the tools and EXIT, px, as a phone's
 -- group gap is about twice its gap.
-local DESK = { tile = 52 / 42, tileGap = 8, under = 16, menuLeft = 16, word = 12, icon = 22, wordGap = 3, disc = 1, gap = 8, groupGap = 16 }
+local DESK = { menuLeft = 16, disc = 1, gap = 8, groupGap = 16 }
+-- Where a desktop's tiles stand and how big, by the LocalPlayer attribute
+-- `PcTiles` (the owner on a PC, 2026-12-16: "left hand side buttons on
+-- pc/larger screen still look low quality and pixelated also placement and
+-- size can definately be improved as well as inner alignment"). Roblox's
+-- top bar, measured in Studio that day: its logo button 44 px at x 16, y 12;
+-- the pill with the menu and chat 8 px right of it (x 68). `tile` as DESK's
+-- was (over the kind's own side, 42); `left`: the column's left edge on the
+-- logo button's ("edge") or its middle on the button's ("middle"); `under`:
+-- from the button's foot to the first face, px; `tileGap`: a lip's foot to
+-- the next face, px; `word`, `icon`: px; `wordGap`: from the drawing's foot
+-- to the word's capitals, px (TileRaised's `desk`).
+--   line    the default: 52 px tiles, their left edge on the logo button's,
+--           so a tile spans the button and the 8 px after it and ends where
+--           Roblox's pill starts (16 to 68): one left edge and one right edge
+--           with the bar above. 8 px between tiles, the bar's own gap; the
+--           first face 16 under the bar (the screen's margin), as the FREE
+--           flag on STORE's far corner reaches 10 px up.
+--   middle  the same tiles centred under the logo button (12 to 64), as
+--           before 2026-12-16: 4 px past the button on each side.
+--   small   Roblox's own size: 44 px tiles exactly under the logo button,
+--           a 10 px word and an 18 px icon.
+type DeskPlace = { tile: number, left: "edge" | "middle", under: number, tileGap: number, word: number, icon: number, wordGap: number }
+local PC_TILES_ATTRIBUTE = "PcTiles"
+local PC_TILES_DEFAULT = "line"
+local DESK_PLACES: { [string]: DeskPlace } = {
+	line = { tile = 52 / 42, left = "edge", under = 16, tileGap = 8, word = 12, icon = 22, wordGap = 4 },
+	middle = { tile = 52 / 42, left = "middle", under = 16, tileGap = 8, word = 12, icon = 22, wordGap = 4 },
+	small = { tile = 44 / 42, left = "edge", under = 16, tileGap = 8, word = 10, icon = 18, wordGap = 3 },
+}
+
+-- The desktop tiles' place in use (PcTiles).
+local function deskPlace(): DeskPlace
+	local id = Players.LocalPlayer:GetAttribute(PC_TILES_ATTRIBUTE)
+	return DESK_PLACES[if type(id) == "string" then id else PC_TILES_DEFAULT] or DESK_PLACES[PC_TILES_DEFAULT]
+end
 
 -- The row sits level with Roblox's own pill (the owner, 2026-10-13: "line
 -- the buttons up well with this horizontally"): the pill is not centred
@@ -1777,7 +1812,7 @@ end
 
 -- What the tiles' numbers are multiplied by.
 local function tileScale(): number
-	return if deskTiles() then deskScale() * DESK.tile else ch / TILE.pill * sizeNow() / 100
+	return if deskTiles() then deskScale() * deskPlace().tile else ch / TILE.pill * sizeNow() / 100
 end
 
 -- A tile's width, the gap between two and its height, at this pill.
@@ -1788,7 +1823,7 @@ local function tileSizes(kind: TileKind): (number, number, number)
 	local gap = math.floor((t.gap or TILE.gap) * k + 0.5)
 	-- A desktop's own gap, where the kind keeps one (a panel's cells meet).
 	if deskTiles() and (t.gap or TILE.gap) > 0 then
-		gap = math.floor(DESK.tileGap * deskScale() + 0.5)
+		gap = math.floor(deskPlace().tileGap * deskScale() + 0.5)
 	end
 	return math.floor(side * (t.wide or 1) + 0.5), gap, math.floor(side * (t.tall or 1) + 0.5)
 end
@@ -2335,7 +2370,7 @@ local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), k
 	local wordSize = math.max(8, math.floor((if bar then STORE_BAR.word else t.word) * k + 0.5))
 	local desk = deskTiles()
 	if desk and not bar then
-		wordSize = math.floor(DESK.word * deskScale() + 0.5)
+		wordSize = math.floor(deskPlace().word * deskScale() + 0.5)
 	end
 	local alone = smallTiles(kind)
 	-- What a kind does not give the wrench is GARAGE's.
@@ -2382,7 +2417,7 @@ local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), k
 			round = kind == "dusk_circle",
 			glass = player:GetAttribute(GLASS_ATTRIBUTE) == true,
 			desk = if desk
-				then { icon = math.floor(DESK.icon * deskScale() + 0.5), gap = math.floor(DESK.wordGap * deskScale() + 0.5) }
+				then { icon = math.floor(deskPlace().icon * deskScale() + 0.5), gap = math.floor(deskPlace().wordGap * deskScale() + 0.5) }
 				else nil,
 		})
 		moveOnPress(b, spec.id, raised.icon)
@@ -2810,18 +2845,20 @@ local function placeColumn()
 	local x, y = CHIP.x + TILE.right, bar.Min.Y + bar.Height + CHIP.drop + (if kind then TILE.down else 0)
 	local half = 0
 	if kind and deskTiles() then
-		-- A desktop: the first column's middle on Roblox's menu button's, the
-		-- first face DESK.under below that button's foot, all from the inset as
-		-- it is now (fit and a resize call this again). A phone's nudge is not
+		-- A desktop: the first column's left edge on Roblox's logo button's,
+		-- or its middle on the button's (deskPlace), the first face `under`
+		-- below that button's foot, all from the inset as it is now (fit and
+		-- a resize call this again), in whole pixels. A phone's nudge is not
 		-- taken: it moved a phone's column off its middle.
 		local width, between = tileSizes(kind :: TileKind)
 		half = math.floor(between / 2)
 		local _, down = menuSpan(kind :: TileKind)
 		local screen = g.AbsoluteSize
 		local foot = bar.Min.Y + math.floor(bar.Height * PILL_TOP + 0.5) + ch
-		x = math.max(math.round(DESK.menuLeft + ch / 2 - width / 2), 0)
+		local place = deskPlace()
+		x = math.max(if place.left == "edge" then DESK.menuLeft else math.round(DESK.menuLeft + ch / 2 - width / 2), 0)
 		-- On a short window it rises before it runs off the foot.
-		y = math.clamp(foot + DESK.under, 0, math.max(screen.Y - down, 0))
+		y = math.clamp(foot + math.round(place.under * deskScale()), 0, math.max(screen.Y - down, 0))
 	elseif kind then
 		local _, between = tileSizes(kind :: TileKind)
 		half = math.floor(between / 2)
@@ -3040,7 +3077,7 @@ function TopBar.start(a: Actions)
 		paint()
 		scheduleRefit()
 	end)
-	local watched = { SHAPE_ATTRIBUTE, SIZE_ATTRIBUTE, EXIT_ATTRIBUTE, EXIT_RED_ATTRIBUTE, GLASS_ATTRIBUTE, PLAIN_ATTRIBUTE, LIVELY_ATTRIBUTE, table.unpack(TilePaint.attributes()) }
+	local watched = { PC_TILES_ATTRIBUTE, SHAPE_ATTRIBUTE, SIZE_ATTRIBUTE, EXIT_ATTRIBUTE, EXIT_RED_ATTRIBUTE, GLASS_ATTRIBUTE, PLAIN_ATTRIBUTE, LIVELY_ATTRIBUTE, table.unpack(TilePaint.attributes()) }
 	player:GetAttributeChangedSignal(NUDGE_ATTRIBUTE):Connect(placeColumn)
 	for _, name in watched do
 		player:GetAttributeChangedSignal(name):Connect(fit)

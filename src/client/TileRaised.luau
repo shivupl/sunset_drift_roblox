@@ -22,9 +22,11 @@ local TileRaised = {}
 -- and not from the sheet.
 export type Layout = "under" | "beside" | "behind"
 -- `desk`: a desktop's tile (the owner, 2026-12-16: "good quality not just
--- blown up"): drawn from DESK_ART, its icon `icon` px, `gap` px over the word,
--- the two one block in the face's middle with the same room above and below
--- (DESK_WORD), not at a phone's places scaled up.
+-- blown up"; then on a PC the same day: "still look low quality and
+-- pixelated"): its body drawn from frames, not pictures (deskBody), its icon
+-- from DESK_ART, `icon` px, `gap` px from the drawing's foot to the word's
+-- capitals, the two one block in the face's middle with the same room above
+-- and below (DESK_INK, DESK_WORD), every edge on a whole pixel.
 export type Desk = { icon: number, gap: number }
 export type Options = { id: string, look: string, red: boolean, x: number, y: number, width: number, side: number, word: string?, wordSize: number, layout: Layout, iconScale: number?, round: boolean?, glass: boolean, desk: Desk? }
 export type Tile = { icon: ImageLabel, shade: (off: boolean) -> (), hover: (on: boolean) -> () }
@@ -33,13 +35,36 @@ export type Tile = { icon: ImageLabel, shade: (off: boolean) -> (), hover: (on: 
 -- 1024 on a side, so a fifth column (91739481886387, 1280 wide, loaded as
 -- 1023 x 614) threw every cell off; later icons go in a fourth row instead
 -- (2026-12-16, DEALERSHIP's key; the sheet before it was 123188611438397).
--- `cell`: a cell's side, px. A desktop's sheet is the same drawing at 160 px
--- cells (raised_tiles_desk.png, 640 x 640): its 52 px tile draws a cell 69 px,
--- which the 256 px cells shrank 3.7 times at 1x; 160 is 2.3 times at 1x and
--- near 1:1 on a 2x screen.
-type Art = { sheet: string, cell: number }
-local PHONE_ART: Art = { sheet = "rbxassetid://113039655806897", cell = 256 }
-local DESK_ART: Art = { sheet = "rbxassetid://70588830916838", cell = 160 }
+-- `cell`: a cell's side, px. `per`: a cell's side over its icon drawing's
+-- (the phone's in units, 160 to 58). `rows`: a desktop's sheet has only its
+-- icons in a row and their shadows in the next.
+-- A desktop's (tools/concepts/desk_tiles.py, Make.art.deskTiles): 64 px
+-- cells round a 44 px drawing, the 22 px icon at 2x. Roblox reads a GUI
+-- image bilinearly with no mipmaps, so a picture shrunk more than about
+-- twice stair-steps its edges: the sheet before (70588830916838, the whole
+-- tile in 160 px cells) was shrunk 2.3 times on a 1x screen, its icons 3.
+type Art = { sheet: string, cell: number, per: number, rows: boolean }
+local PHONE_ART: Art = { sheet = "rbxassetid://113039655806897", cell = 256, per = 160 / 58, rows = false }
+local DESK_ART: Art = { sheet = Make.art.deskTiles, cell = 64, per = 64 / 44, rows = true }
+-- Each icon's drawing in its 64 px cell (desk_tiles.py prints them): what
+-- the word is centred with, so a short drawing (the car) does not leave more
+-- room above it than the tall ones.
+local DESK_INK: { [string]: { w: number, h: number } } = {
+	store = { w = 44, h = 41 },
+	garage = { w = 48, h = 37 },
+	customize = { w = 43, h = 43 },
+	exit = { w = 40, h = 40 },
+	dealer = { w = 40, h = 40 },
+}
+-- A desktop's tile body (deskBody), drawn: the lip's depth under the face,
+-- a share of the tile (raised_tiles.py's 11 units in 120); the corners'
+-- radius, a share of the face's half side (0.51 matches raised_tiles.py's
+-- soft square within 1.2% of its side, measured 2026-12-16); its shadow, two
+-- steps down off the lip (that drawing's 1.5 px drop and 1.3 px blur at a
+-- 52 px tile), their transparencies; the light round the face's edge, `in`
+-- px inside it, from `top` at the top to clear at the foot (that drawing's
+-- ring, 0.55 to 0.06 to 0).
+local DESK_BODY = { lip = 11 / 120, round = 0.51, shadow = { 0.55, 0.8 }, dark = Color3.fromRGB(10, 5, 16), shineIn = 2, shine = { 0.5, 0.94, 1 } }
 -- Smooth shapes shrunk to size: bilinear (Default), never Pixelated; set
 -- here so the choice is made, not inherited.
 local RESAMPLE = Enum.ResamplerMode.Default
@@ -63,8 +88,10 @@ local AT = { icon = 45, word = 88, alone = 55 } -- their middles; `alone`: no wo
 -- 12 px), with a hairline of the tile's own lip colour round it so it stays
 -- sharp on the light end of a fade. `cap`: a capital's height over the text
 -- size (Builder Sans), what the even room is measured to.
-local DESK_WORD = { weight = Enum.FontWeight.Bold, stroke = 1, strokeAlpha = 0.55, cap = 0.7 }
-local FACE_TOP = 1 -- where the face starts, units (raised_tiles.py's FACE)
+-- `drop`: how far to set a label's middle below the capitals' planned middle,
+-- over the text size: 0, as measured in Studio 2026-12-16 (each tile's icon
+-- and word block within 0.5 px of the face's middle at 52 px).
+local DESK_WORD = { weight = Enum.FontWeight.Bold, stroke = 1, strokeAlpha = 0.55, cap = 0.7, drop = 0 }
 local ALONE_SCALE = 1.15
 -- Each drawing's width, as a share of DRAWN.
 local ACROSS: { [string]: number } = { store = 1, garage = 1.1, customize = 0.98, exit = 0.92, dealer = 0.92 }
@@ -85,7 +112,10 @@ local LIFT = TweenInfo.new(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out
 
 -- The column and row of icon `at` (from 0, TilePaint.IDS' order), or its
 -- shadow's.
-local function iconCell(at: number, cast: boolean): (number, number)
+local function iconCell(art: Art, at: number, cast: boolean): (number, number)
+	if art.rows then
+		return at, if cast then 1 else 0
+	end
 	if at < ACROSS_CELLS then
 		return at, if cast then CAST_ROW else ICON_ROW
 	end
@@ -125,6 +155,58 @@ function TileRaised.pair(parent: GuiObject, icon: GuiObject, label: TextLabel, a
 	fit()
 end
 
+-- A rounded block, `color`, from no picture: crisp at any size.
+local function block(parent: GuiObject, name: string, x: number, y: number, w: number, h: number, radius: number, color: Color3): ImageLabel
+	-- An ImageLabel with no image, as `circle`'s, so StoreBubble and `shade`
+	-- find the pieces they know.
+	local i = Kit.image(parent, name, "")
+	i.BackgroundColor3 = color
+	i.BackgroundTransparency = 0
+	i.Position = UDim2.fromOffset(x, y)
+	i.Size = UDim2.fromOffset(w, h)
+	Kit.corner(i, radius)
+	return i
+end
+
+-- A desktop's tile body, `w` by `side` px, from frames (DESK_BODY): its lip
+-- the face's shape `lipH` lower, two steps of shadow under that, the face,
+-- and a 1 px light just inside the face's edge, bright at the top. Returns
+-- them, and the face's height. Under TileGlass the lip shows through the
+-- face's foot (the picture cut it out there); that look is not a desktop's.
+local function deskBody(face: GuiObject, top: GuiObject, w: number, side: number, lipColor: Color3): ({ ImageLabel }, ImageLabel, ImageLabel, UIStroke, number)
+	local lipH = math.max(math.round(side * DESK_BODY.lip), 2)
+	local tall = side - lipH
+	local radius = math.round(DESK_BODY.round * math.min(w, tall) / 2)
+	local shadows = {}
+	for n, alpha in DESK_BODY.shadow do
+		local s = block(face, "Shadow", 0, lipH + n, w, tall, radius, DESK_BODY.dark)
+		s.BackgroundTransparency = alpha
+		s.ZIndex = 0
+		s:SetAttribute("Alpha", alpha)
+		table.insert(shadows, s)
+	end
+	local lip = block(face, "Lip", 0, lipH, w, tall, radius, lipColor)
+	local lid = block(top, "Lid", 0, 0, w, tall, radius, Color3.new(1, 1, 1))
+	lid.ZIndex = 0 -- under the light, the icon and the word
+	local inset = DESK_BODY.shineIn
+	local ring = Kit.frame(top, "Shine")
+	ring.Position = UDim2.fromOffset(inset, inset)
+	ring.Size = UDim2.fromOffset(w - 2 * inset, tall - 2 * inset)
+	Kit.corner(ring, math.max(radius - inset, 1))
+	-- A stroke stands outside its frame: this one is the face's pixel ring
+	-- `inset` - 1 in from its edge.
+	local light = Kit.stroke(ring, Color3.new(1, 1, 1), 1, 0)
+	local fade = Instance.new("UIGradient")
+	fade.Rotation = 90
+	fade.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, DESK_BODY.shine[1]),
+		NumberSequenceKeypoint.new(0.5, DESK_BODY.shine[2]),
+		NumberSequenceKeypoint.new(1, DESK_BODY.shine[3]),
+	})
+	fade.Parent = light
+	return shadows, lip, lid, light, tall
+end
+
 function TileRaised.build(b: GuiButton, o: Options): Tile
 	local k = o.side / UNIT
 	local desk = o.desk
@@ -159,13 +241,25 @@ function TileRaised.build(b: GuiButton, o: Options): Tile
 	local face = Kit.frame(b, "Face")
 	face.Position = UDim2.fromOffset(o.x, o.y)
 	face.Size = UDim2.fromOffset(o.width, o.side)
-	local shadow = if o.round then circle(face, "Shadow", UNIT - FOOT + ROUND.drop, Color3.new()) else layer(face, "Shadow", SHADOW)
-	local lip = if o.round then circle(face, "Lip", UNIT - FOOT, lipColor) else layer(face, "Lip", LIP)
-	lip.ImageColor3 = lipColor
+	-- StoreBubble dresses a desktop's tile from its own art too.
+	face:SetAttribute("Desk", desk ~= nil)
 	local top = Kit.frame(face, "Top")
 	top.Size = UDim2.fromOffset(o.width, o.side)
 	top.ZIndex = 2
-	local lid = if o.round then circle(top, "Lid", 0, Color3.new(1, 1, 1)) else layer(top, "Lid", FACE)
+	local native = desk ~= nil and not o.round
+	local shadows: { ImageLabel } = {}
+	local shadow: ImageLabel, lip: ImageLabel, lid: ImageLabel
+	local light: UIStroke? = nil
+	local tall = o.side -- a desktop's face's height, px
+	if native then
+		local made, madeLip, madeLid, madeLight, madeTall = deskBody(face, top, o.width, o.side, lipColor)
+		shadows, shadow, lip, lid, light, tall = made, made[1], madeLip, madeLid, madeLight, madeTall
+	else
+		shadow = if o.round then circle(face, "Shadow", UNIT - FOOT + ROUND.drop, Color3.new()) else layer(face, "Shadow", SHADOW)
+		lip = if o.round then circle(face, "Lip", UNIT - FOOT, lipColor) else layer(face, "Lip", LIP)
+		lip.ImageColor3 = lipColor
+		lid = if o.round then circle(top, "Lid", 0, Color3.new(1, 1, 1)) else layer(top, "Lid", FACE)
+	end
 	local run = RUN[o.look]
 	local turn = math.rad(run.turn)
 	local span = (o.width / k + 2 * LEFT) * math.cos(turn) + SPAN * math.sin(turn)
@@ -173,6 +267,11 @@ function TileRaised.build(b: GuiButton, o: Options): Tile
 	if o.round then
 		span = FOOT * (math.cos(turn) + math.sin(turn))
 		off = (SPAN / 2 - TOP - FOOT / 2) * math.sin(turn)
+	elseif native then
+		-- The face alone, its middle the face's: as `round`, from the cell's.
+		local tallUnits = tall / k
+		span = o.width / k * math.cos(turn) + tallUnits * math.sin(turn)
+		off = (SPAN / 2 - TOP - tallUnits / 2) * math.sin(turn)
 	end
 	local paint = Instance.new("UIGradient")
 	paint.Rotation = run.turn
@@ -183,7 +282,7 @@ function TileRaised.build(b: GuiButton, o: Options): Tile
 		ColorSequenceKeypoint.new(1, to),
 	})
 	paint.Parent = lid
-	local shine = if o.round then Kit.image(top, "Shine", "") else layer(top, "Shine", SHINE)
+	local shine: GuiObject = if o.round then Kit.image(top, "Shine", "") elseif native then top:FindFirstChild("Shine") :: GuiObject else layer(top, "Shine", SHINE)
 	local behind = o.layout == "behind"
 	local holder: GuiObject = top
 	local cutIn = math.ceil((LEFT + 2) * k - out + 0.5) -- inside the face's light edge
@@ -202,8 +301,8 @@ function TileRaised.build(b: GuiButton, o: Options): Tile
 		holder = cut
 	end
 	-- The icon is its shadow with the drawing over it: they move as one.
-	local castColumn, castRow = iconCell(at - 1, true)
-	local drawColumn, drawRow = iconCell(at - 1, false)
+	local castColumn, castRow = iconCell(art, at - 1, true)
+	local drawColumn, drawRow = iconCell(art, at - 1, false)
 	local icon = cell(art, holder, "Icon", castColumn, castRow)
 	local drawing = cell(art, icon, "Drawing", drawColumn, drawRow)
 	drawing.ImageColor3 = if o.red then TilePaint.RED else ink
@@ -216,21 +315,27 @@ function TileRaised.build(b: GuiButton, o: Options): Tile
 		scale = desk.icon / (DRAWN * k)
 	end
 	local drawn = DRAWN * k * scale
-	-- The icon's and the word's middles, units: a desktop's the icon's box, the
-	-- gap and the word's capitals as one block, centred down the face.
-	local iconAt, wordAt = AT.icon, AT.word
-	if desk and centred then
-		local block = desk.icon + desk.gap + o.wordSize * DESK_WORD.cap
-		local blockTop = (FACE_TOP + (FOOT - FACE_TOP) / 2) * k - block / 2
-		iconAt = (blockTop + desk.icon / 2) / k
-		wordAt = (blockTop + desk.icon + desk.gap + o.wordSize * DESK_WORD.cap / 2) / k
-	end
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
-	local box = math.round(SPAN * k * scale)
+	local box = math.round(drawn * art.per)
 	if desk then
 		-- Even, so its middle on a whole pixel leaves its edges on whole pixels
-		-- too (an odd box drew the drawing half a pixel off, soft).
-		box = 2 * math.round(SPAN * k * scale / 2)
+		-- too (an odd box drew the drawing half a pixel off, soft); the
+		-- drawing then what that box holds.
+		box = 2 * math.round(drawn * art.per / 2)
+		drawn = box / art.per
+	end
+	-- The icon's and the word's middles, units: a desktop's the drawing as
+	-- drawn (DESK_INK), the gap and the word's capitals as one block, centred
+	-- down the face, in whole pixels.
+	local iconAt, wordAt = AT.icon, AT.word
+	if desk and centred then
+		local inked = DESK_INK[o.id] or DESK_INK.store
+		local inkTall = inked.h / art.cell * box
+		local cap = o.wordSize * DESK_WORD.cap
+		local blockTop = math.round((tall - (inkTall + desk.gap + cap)) / 2)
+		iconAt = math.round(blockTop + inkTall / 2) / k
+		wordAt = (blockTop + inkTall + desk.gap + cap / 2 + o.wordSize * DESK_WORD.drop) / k
+		icon:SetAttribute("BlockTop", blockTop)
 	end
 	icon.Size = UDim2.fromOffset(box, box)
 	icon.Position = if behind
@@ -298,8 +403,19 @@ function TileRaised.build(b: GuiButton, o: Options): Tile
 			hover(false)
 		end
 		local ground = if off then OFF elseif o.glass then GLASS else 0
-		for _, i in { shadow, lip, lid, shine } do
-			i.ImageTransparency = ground
+		if native then
+			for _, s in shadows do
+				s.BackgroundTransparency = 1 - (1 - ground) * (1 - (s:GetAttribute("Alpha") :: number))
+			end
+			lip.BackgroundTransparency = ground
+			lid.BackgroundTransparency = ground
+			if light then
+				light.Transparency = ground
+			end
+		else
+			for _, i in { shadow, lip, lid, shine :: ImageLabel } do
+				i.ImageTransparency = ground
+			end
 		end
 		if o.round then
 			shadow.BackgroundTransparency = 1 - (1 - ground) * ROUND.shadow
