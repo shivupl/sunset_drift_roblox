@@ -2809,6 +2809,59 @@ pane, of a card).
     (the slanted picture's nine-slice needs 0.6 of its height across); a
     1 px line under the menu's scale measured 0 px high on the phone.
 
+  **MY CARS on a PC: the side arrangement, 2026-12-16** (`PcCars`). The
+  owner: "for my cars, use exactly what we have now just put the menu on
+  the side with the 2 car rows and compress horizontally the design block
+  expand vertically and put the buttons below or something. use the same
+  boxes" (after the PC concept rounds on the MY CARS PC artifact; built
+  from the game's own parts, not the concept art). A phone is unchanged.
+  - **The block** on the left is the bar made tall: the same pane, gold
+    outline and rim, drawn as `Make.panel` (the card's shape grows its
+    corners and outline with its height and read heavy at 413 px). The
+    ribbon's painting is a band over the name (its slanted near side on
+    the block's, faded over its last 22% as on the bar), the car standing
+    on its ground line (`BAR.carFoot`), 82% of the block wide, in the
+    middle between the slanted sides. Under the band on the dark glass the
+    name and the drive / IN USE / price chips.
+  - **The row under it:** the star, CUSTOMIZE and the action, CUSTOMIZE and
+    the action equal, their slanted ends on the lines the block's sides
+    lean along.
+  - **The panel** on the right (42% of the room between the margins): the
+    filters across its top, each tab as wide as makes the bar the cards'
+    width; under them the same CarCards two across, the strip's gap between
+    slanted sides and between rows, scrolling down (the mouse wheel); the
+    + card last at a card's full width. Arrows walk the grid (left / right
+    in a row, up / down a row) and keep the card in sight.
+  - **DEALERSHIP is left off** (the owner, of the PC concepts: "also remove
+    the dealership button"; the PC top row has a DEALER tile). The + card
+    still opens the dealership.
+  - **Whole pixels:** laid out in the screen's own pixels on a frame of the
+    gui's own (`CarsSide`, no UIScale over it), every measure the
+    reference one at the screen's scale and rounded; it fades out in a
+    CanvasGroup of its own. The top row (MY CARS, cash, BACK) is the
+    root's, as before. Left at half pixels: the CarCard's photo and light
+    (anchored at their middle, the component's own) and the car's picture
+    in the block (Menu/Cars sizes it by scale).
+  - Measured in Studio (real px; block = the pane's box, the action and
+    the grid share its foot line; margin = to the screen's edges):
+
+    | screen | margin | top line | foot line | block | action row | panel | card | car |
+    |---|---|---|---|---|---|---|---|---|
+    | 1024 x 545 | 21 | 53 | 524 | 562 x 413 | 45 tall, star 56, CUSTOMIZE / action 215 | 408 wide, filters 24 tall | 211 x 111, gap 15 | 460 |
+    | 1280 x 662 | 26 | 65 | 636 | 703 x 501 | | 514, 29 | 264 x 138 | 576 |
+    | 1440 x 842 | 32 | 80 | 810 | 784 x 644 | | 575, 36 | 295 x 155 | 642 |
+    | 1920 x 1022 | 40 | 100 | 982 | 1052 x 776 | | 768, 45 | 396 x 208 | 862 |
+
+    (1024 at Studio's 1024 x 603 viewport; the others through `ScreenSim`.)
+    The block's far side is the margin (21) from the first card's near
+    side; the gap under the block to the row's face 9. Arrow keys: Right
+    then Down three times reached KRUZER 300 in the fourth row and the grid
+    scrolled to 54; the wheel scrolled it to its end (180). `PcCars =
+    "ribbon"` brings the bar over the strip back with DEALERSHIP, and the
+    phone (`ForceTouch`) is still the ribbon.
+  - Not tried: right to left (the block stays on the left and is glass, as
+    the bar is there), a 1x display by eye.
+
   **MY CARS as a showroom, 2026-12-10.** After the three ribbon layouts
   below ("i didnt mean just vary what i had already") and four rounds of
   drawn layouts, the owner pointed at the car menu the game had on branch
@@ -5066,6 +5119,12 @@ choosing from, or bring an earlier one back:
     row peeking beside a gold bar, the owner's pick of 2026-11-20; "peek" /
     "arrow" / "bar" the three it was picked from. See "A phone's garage as
     pins on the car".
+- `PcCars` (MY CARS on a PC, 2026-12-16): unset or "side", the bar made a
+  tall block on the left with the star, CUSTOMIZE and the action under it,
+  and the filters over the cards two across on the right, no DEALERSHIP;
+  "ribbon", the bar over the strip as before (and as a phone always has
+  it). The menu is laid out again when it changes. See "MY CARS on a PC:
+  the side arrangement".
 - `PcGarage` (a PC's garage, 2026-12-16; the owner: "the custom garage on pc
   looks horrible ... find old layouts we had from other branches + the
   current phone ... let me cycle them"). A LAYOUT chip after the car's name
@@ -5086,58 +5145,56 @@ choosing from, or bring an earlier one back:
 
   Then (same day, the owner: "for the customization page bring literally
   every variant we are definately missing a lot") every garage layout the
-  game has had went on the chip, 40 in all, each drawn by its own code where
-  that code still exists (`Garage.pc`; the car's place for each in
-  `GarageConfig.layoutOffset` by its id). Four kinds: the tiles frame's
-  pieces (`pcLayout`, above), a tiles frame variation sized up (`pcTiles`, a
-  plan `rail = "phone"` with `looks`, the look attributes it forces), a phone
-  frame drawn by its own builder at the body's scale with its title and cash
-  shrunk back to the menus' scale (`pcFrame`), and an October or first-panel
-  layout drawn by its own Looks code with the menus' cash chip and the LAYOUT
-  chip in a top row over it (`pcLooks`). A phone's frames clear what a PC
-  layout forced. In chip order (value, where it came from):
-  - 6 "original" ORIGINAL: the garage of 2026-09-28 (22c5f30, main): a boxed
-    UIKit panel 360 wide down the left, GARAGE كراج, cash, LEAVE, the
-    categories as wrapping chips, cards two across with a badge row, the foot
-    PREVIEWING · price · BUY, a fold pill (`Looks/Early`). Its sets were
-    titles inside one list; they are words over the cards now.
-  - 7 "polish" POLISH: garage-polish (8bfd386, 2026-10-05): the same with
-    sub-tab chips and the badge on the tile's corner (`Looks/Early`).
-  - 8 "overhaul" OVERHAUL: garage-ui-overhaul (cf3ee40, 2026-10-06): a 420
-    shade on the left, header GARAGE, cash, ×; a rail of words beside a
-    content column, the foot's hairline, name, price and BUY
-    (`Shade.overhaul`).
-  - 9 "dock-oct" DOCK (OCT): 17d8cc1's DOCK in the car picker's look, the
-    panel on the left and the tabs along the foot (`Looks/Dock`, restored
-    from d5fe47f^, where it was removed 2026-11-09, with its tab strip).
-  - 10 "shade-oct" SHADE (OCT): 17d8cc1's SHADE (`Looks/Shade`).
-  - 11-17 "shades", "shelf", "card", "wide", "edge", "glass", "frame": the
-    SHOWCASE variants of 2026-10-12 (a13ba47 SHADES and SHELF, b2dcd03 CARD
-    and WIDE, 0b6e69a EDGE, GLASS and FRAME; ui-flow's GLASS pick
-    ad67410), each by `Looks/Showcase` (SHELF by `Showcase.shelf`: its
-    sideways list option went from Parts, so its row is drawn from
-    Parts.box there).
-  - 18-20 "showcase-oct", "showcase-regular", "showcase-wide": desktop-ui's
-    SHOWCASE sizes (4ebded9: REGULAR, BIGGER, WIDE; 65b3ecd kept BIGGER).
-  - 21-25 "side", "thumbs", "pins", "sheets", "sheets-plain": ui-sunset's
-    phone frames (a5cd8bc side panel, 3b80bdb two thumbs, 5a164f5 pins,
-    3345674 sheets with `GarageSheets` head or plain).
-  - 26-30 "tiles-first", "tiles-grid", "rows3", "balls", "buywide": the
-    tiles frame of 2026-11-27 to 12-01 (8799421 wide rail and opened sheet,
-    851a374 grid rail, cdbc664 cards, 598d9ba three rows, balls, buy wide),
-    with the name over the car as then (`GarageChrome` classic).
-  - 31-36 "rail", "icon-dock", "bottom", "badge", "rev-right", "classic":
-    1471007's `GarageRail` (rail, dock, bottom, clean2x) and `GarageChrome`
-    (docked, right_rev, classic) choices.
-  - 37-40 "undressed", "name-floor", "name-over", "rev-middle": f0f9825's
-    `GarageDress` (old; B the name on the floor, C the name over the car,
-    F REV under the car; A, D and E had today's places).
+  game had went on the chip, 40 of them (d9657b0), and then (the owner: "40
+  layouts? if there are any dupes remove") every one a player would see as
+  the same arrangement as another (the car, the items, the categories, the
+  name, price and BUY, the frame in the same places) went again, the newer
+  kept. Nine stay, in chip order (value, where it came from):
+  - 1-5 "phone", "showcase", "shade", "dock", "before", as above.
+  - 6 "polish" POLISH: garage-polish (8bfd386, 2026-10-05): one boxed UIKit
+    panel 360 wide down the left, GARAGE كراج, cash, LEAVE, the categories
+    as wrapping chips over sub-tab chips over cards two across (the badge on
+    the tile's corner), the foot PREVIEWING · price · BUY, a fold pill
+    (`Looks/Early`, `pcLooks`).
+  - 7 "side" SIDE: ui-sunset's side panel (a5cd8bc): the categories as
+    tiles on the outer edge of one panel down the right, its items three
+    across inside (`buildSide` at the body's scale, `pcFrame`).
+  - 8 "pins" PINS: ui-sunset's pins (5a164f5): the categories pinned to the
+    car's parts (`buildPins`, `pcFrame`).
+  - 9 "bottom" BOTTOM STRIP: 1471007's `GarageRail` "bottom": the categories
+    in a row along the bottom left, the items on the right (`pcTiles`).
+  Removed as duplicates (what each repeated):
+  - ORIGINAL (22c5f30, 09-28) of POLISH: the same panel, the sets as words
+    and the badge in a row under the name. Its era is still in
+    `Looks/Early`, reached by no layout.
+  - OVERHAUL (cf3ee40, 10-06) and SHADE (OCT) (17d8cc1) of SHADE.
+  - DOCK (OCT) (17d8cc1) of DOCK (`Looks/Dock`, restored for it, deleted
+    again).
+  - SHOWCASE (OCT), SHOWCASE REGULAR, SHOWCASE WIDE (4ebded9's sizes),
+    SHADES, CARD, WIDE, EDGE, GLASS and FRAME (a13ba47, b2dcd03, 0b6e69a) of
+    SHOWCASE: the words down the left and the items down the right on a
+    panel, glass, a shade, a drawer or a tray, at other widths. (Their PC
+    code in `Looks/Showcase` and `Shade.overhaul` was taken out again; the
+    phone's GLASS and the menu still draw through `Looks/Showcase`.)
+  - SHELF (a13ba47) of BEFORE: the words down the left, the items in a row
+    along the foot, the action bottom right.
+  - TWO THUMBS (3b80bdb) and the tiles frame's TILES FIRST, TILES GRID,
+    THREE ROWS, BALLS and BUY WIDE (8799421 to 598d9ba) of PHONE: the
+    categories as tiles on the left and the items on the right; they differ
+    in the tiles' and cards' finish or the name's place.
+  - SHEETS and SHEETS PLAIN (3345674) of SHOWCASE: the categories in a
+    column on the left, the items in one on the right.
+  - SLIM RAIL and ICON DOCK (1471007) of SHOWCASE: the categories down the
+    far left, the items on the right.
+  - CAR BADGE, REV RIGHT, CLASSIC (1471007's `GarageChrome`) and UNDRESSED,
+    NAME ON FLOOR, NAME OVER CAR, REV UNDER CAR (f0f9825's `GarageDress`) of
+    PHONE: each moves only the car's name or REV. (The `GarageDress` values
+    floor, over and revmid still work through the attribute on a phone.)
   Not counted as layouts: the interiors (`GarageThemes`: Sundown, Majlis,
   Bay Lights and the rest), and the finishes laid over a layout (401404d's
   polishes, GarageScroll's cues, GarageRev's styles, 05557df's colours,
-  card styles). The phone's "row" frame of 62a0560 is BEFORE. Measured on
-  ui-final 2026-12-16 by type check only; the restored ones were not seen
-  in Studio (Play was in use).
+  card styles). The phone's "row" frame of 62a0560 is BEFORE. Checked by
+  type check only on 2026-12-16; not yet seen in Studio.
   The car stands in the middle of the room each leaves (`View.offset`).
 - `StorePasses`: "cards", PASSES as two cards in the store's panel, as it was
   until 2026-11-19. Unset, two leaning posters over the game, still pictures,
