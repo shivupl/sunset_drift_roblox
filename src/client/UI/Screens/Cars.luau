@@ -36,6 +36,7 @@ local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
 local UI = script.Parent.Parent
@@ -129,6 +130,21 @@ local STRIP = {
 	-- shape and the strip scrolls.
 	across = 5,
 	aspectMin = 1.6,
+}
+-- The strip's ends and its bar (the owner, 2026-12-16: make it plain there
+-- are more cars to scroll to). Where the strip runs on past an end, a dusk
+-- shadow lies over the cards there; under the cards a thin bar, its thumb
+-- as wide as the share in sight, which a mouse can drag (a mouse drag on
+-- the cards does not scroll).
+local ENDS = {
+	shade = 0.7, -- the shadow's width, of a card's
+	mid = 0.45, -- how see-through it is halfway along it
+	dark = 0.2, -- and at the very end (0 solid; solid left a hard slab over the road)
+	barH = 6, -- the bar's height, the body's pixels
+	barGap = 8, -- from the cards' foot to the bar
+	hit = 28, -- the height a pointer can take the bar by
+	track = 0.85, -- how see-through the bar's track is
+	thumb = 0.2, -- and its thumb
 }
 -- The shades on the game. Each is how see-through (0 solid).
 local SHADE = {
@@ -620,11 +636,14 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- The strip: every car, in a row. It keeps to the body: the cards
 	-- leave at its sides.
 	----------------------------------------------------------------
+	-- The strip, its end shadows and its bar arrive as one.
+	local stripBox = Make.frame(body, "StripBox")
+	stripBox.Position = UDim2.fromOffset(0, stripY)
+	stripBox.Size = UDim2.fromOffset(room.X, stripH)
 	local strip = Instance.new("ScrollingFrame")
 	strip.Name = "Strip"
 	strip.BackgroundTransparency = 1
 	strip.BorderSizePixel = 0
-	strip.Position = UDim2.fromOffset(0, stripY)
 	strip.Size = UDim2.fromOffset(room.X, stripH)
 	strip.ScrollingDirection = Enum.ScrollingDirection.X
 	strip.AutomaticCanvasSize = Enum.AutomaticSize.X
@@ -635,7 +654,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	strip.ScrollBarImageTransparency = 1
 	-- A tap that lands between two cards is not a tap outside the menu.
 	Make.solid(strip)
-	strip.Parent = body
+	strip.Parent = stripBox
 	local cards = Make.frame(strip, "Cards")
 	cards.AutomaticSize = Enum.AutomaticSize.X
 	cards.Size = UDim2.fromOffset(0, stripH)
@@ -646,6 +665,148 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	note.Position = UDim2.fromOffset(m.margin, stripY + math.floor(cardH / 2) - 10)
 	note.Size = UDim2.fromOffset(room.X - 2 * m.margin, 20)
 	note.TextXAlignment = Enum.TextXAlignment.Center
+
+	-- The end shadows: dusk over the cards at an end the strip runs on past.
+	local shadeW = math.floor(cardW * ENDS.shade)
+	local function endShade(name: string, right: boolean): Frame
+		local f = Make.frame(stripBox, name, Theme.color.ground, 1)
+		f.ZIndex = 2
+		f.Position = UDim2.fromOffset(if right then room.X - shadeW else 0, 0)
+		f.Size = UDim2.fromOffset(shadeW, stripH)
+		local g = Instance.new("UIGradient")
+		g.Rotation = if right then 0 else 180
+		g.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.5, ENDS.mid),
+			NumberSequenceKeypoint.new(1, ENDS.dark),
+		})
+		g.Parent = f
+		return f
+	end
+	local shadeL = endShade("ShadeStart", false)
+	local shadeR = endShade("ShadeEnd", true)
+
+	-- The bar, under the cards, kept on the screen.
+	local barY = math.min(stripH - CARD_INSET + ENDS.barGap, room.Y + math.floor(RAISE / SIZE) - stripY - ENDS.barH - 3)
+	local barW = room.X - 2 * m.margin
+	local grab = Make.frame(stripBox, "Bar")
+	grab.Active = true
+	Make.solid(grab)
+	grab.Position = UDim2.fromOffset(m.margin, barY + math.floor((ENDS.barH - ENDS.hit) / 2))
+	grab.Size = UDim2.fromOffset(barW, ENDS.hit)
+	local track = Make.frame(grab, "Track", Theme.color.text, ENDS.track)
+	track.AnchorPoint = Vector2.new(0, 0.5)
+	track.Position = UDim2.fromScale(0, 0.5)
+	track.Size = UDim2.new(1, 0, 0, ENDS.barH)
+	Make.corner(track, Theme.radius.pill)
+	local thumb = Make.frame(track, "Thumb", Theme.color.text, ENDS.thumb)
+	thumb.Size = UDim2.fromScale(0.3, 1)
+	Make.corner(thumb, Theme.radius.pill)
+
+	-- How far the strip runs past what is in sight, real pixels.
+	local function overflow(): number
+		return math.max(strip.AbsoluteCanvasSize.X - strip.AbsoluteWindowSize.X, 0)
+	end
+	local endsOn = { start = false, finish = false }
+	local function showShade(f: Frame, key: "start" | "finish", on: boolean)
+		if endsOn[key] ~= on then
+			endsOn[key] = on
+			Motion.play(f, Theme.motion.fade, { BackgroundTransparency = if on then 0 else 1 })
+		end
+	end
+	local function ends()
+		local more = overflow()
+		local over = more > 1
+		grab.Visible = over
+		local pos = strip.CanvasPosition.X
+		showShade(shadeL, "start", over and pos > 1)
+		showShade(shadeR, "finish", over and pos < more - 1)
+		if over then
+			local share = math.clamp(strip.AbsoluteWindowSize.X / strip.AbsoluteCanvasSize.X, 0.1, 1)
+			thumb.Size = UDim2.fromScale(share, 1)
+			thumb.Position = UDim2.fromScale(math.clamp(pos / more, 0, 1) * (1 - share), 0)
+		end
+	end
+	strip:GetPropertyChangedSignal("CanvasPosition"):Connect(ends)
+	strip:GetPropertyChangedSignal("AbsoluteCanvasSize"):Connect(ends)
+	strip:GetPropertyChangedSignal("AbsoluteWindowSize"):Connect(ends)
+	ends()
+
+	-- A mouse drags the cards themselves too (the owner, 2026-12-16); a
+	-- finger already does. The menu's taps let go of a card once the
+	-- pointer travels, so a drag does not pick one.
+	local held: InputObject? = nil
+	local heldX, heldCanvas = 0, 0
+	local mouseDown = UserInputService.InputBegan:Connect(function(input: InputObject)
+		if input.UserInputType ~= Enum.UserInputType.MouseButton1 or not strip.Visible or overflow() <= 1 then
+			return
+		end
+		local ok, under = pcall(function()
+			return Players.LocalPlayer:WaitForChild("PlayerGui"):GetGuiObjectsAtPosition(input.Position.X, input.Position.Y)
+		end)
+		if not ok then
+			return
+		end
+		for _, o in under do
+			if o == strip or o:IsDescendantOf(strip) then
+				held = input
+				heldX = input.Position.X
+				heldCanvas = strip.CanvasPosition.X
+				return
+			end
+		end
+	end)
+	local mouseMove = UserInputService.InputChanged:Connect(function(input: InputObject)
+		if held and input.UserInputType == Enum.UserInputType.MouseMovement then
+			local x = heldCanvas - (input.Position.X - heldX)
+			strip.CanvasPosition = Vector2.new(math.clamp(x, 0, overflow()), 0)
+		end
+	end)
+	local mouseUp = UserInputService.InputEnded:Connect(function(input: InputObject)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			held = nil
+		end
+	end)
+	strip.Destroying:Connect(function()
+		mouseDown:Disconnect()
+		mouseMove:Disconnect()
+		mouseUp:Disconnect()
+	end)
+
+	-- Taking the bar: the thumb comes under the pointer, then follows it.
+	grab.InputBegan:Connect(function(input: InputObject)
+		local t = input.UserInputType
+		if t ~= Enum.UserInputType.MouseButton1 and t ~= Enum.UserInputType.Touch then
+			return
+		end
+		local function follow(x: number)
+			local w = track.AbsoluteSize.X
+			local tw = thumb.AbsoluteSize.X
+			if w - tw < 1 then
+				return
+			end
+			local at = math.clamp((x - track.AbsolutePosition.X - tw / 2) / (w - tw), 0, 1)
+			strip.CanvasPosition = Vector2.new(at * overflow(), 0)
+		end
+		follow(input.Position.X)
+		local moved: RBXScriptConnection? = nil
+		local ended: RBXScriptConnection? = nil
+		moved = UserInputService.InputChanged:Connect(function(i: InputObject)
+			if i.UserInputType == Enum.UserInputType.MouseMovement or i == input then
+				follow(i.Position.X)
+			end
+		end)
+		ended = UserInputService.InputEnded:Connect(function(i: InputObject)
+			if i == input or i.UserInputType == Enum.UserInputType.MouseButton1 then
+				if moved then
+					moved:Disconnect()
+				end
+				if ended then
+					ended:Disconnect()
+				end
+			end
+		end)
+	end)
 
 	----------------------------------------------------------------
 	-- Filling and painting.
@@ -700,7 +861,9 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local w = c.AbsoluteSize.X
 		local win = strip.AbsoluteSize.X
 		local pos = strip.CanvasPosition.X
-		local edge = m.margin * s * SIZE
+		-- Clear of the end shadow too, but at the strip's very ends, where
+		-- it is gone.
+		local edge = shadeW * s * SIZE
 		local to: number? = nil
 		if at < pos + edge then
 			to = math.max(at - edge, 0)
@@ -820,7 +983,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 
 	local function intro(switch: boolean)
 		if switch then
-			Motion.arrive(strip, Vector2.new(0, Theme.slide * 0.5))
+			Motion.arrive(stripBox, Vector2.new(0, Theme.slide * 0.5))
 			return
 		end
 		-- The shades come up out of the dusk; the pieces settle.
@@ -829,7 +992,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		Motion.arrive(head, Vector2.new(0, -Theme.slide))
 		Motion.arrive(back, Vector2.new(0, -Theme.slide))
 		Motion.arrive(hero, Vector2.new(0, -Theme.slide * 0.5))
-		Motion.arrive(strip, Vector2.new(0, Theme.slide))
+		Motion.arrive(stripBox, Vector2.new(0, Theme.slide))
 	end
 
 	local function outro(): number

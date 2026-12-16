@@ -2775,6 +2775,32 @@ pane, of a card).
     BACK 9,8 79 x 34; a card 133 x 72. Not tried: a tap on anything, a PC,
     right to left, several cards and scrolling.
 
+  **The strip shows it scrolls, 2026-12-16.** The owner: "make it obvious
+  that you can scroll if there are more cars, put the shadow on the corner
+  edge and also maybe a scroll thing", then "also make the scroll menu mouse
+  draggable". In `Screens/Cars.luau` (`ENDS`), only while the cards run past
+  the strip:
+  - **End shadows:** dusk (`Theme.color.ground`) over the cards at each end
+    the strip runs on past, 0.7 of a card wide, 0.45 see-through halfway,
+    0.2 at the very end (solid left a hard slab over the road). They fade in
+    and out as the end is reached (`Theme.motion.fade`). `reveal` keeps the
+    picked card clear of them.
+  - **The bar:** a 6 px track under the cards (85% see-through, the text
+    colour), its thumb as wide as the share in sight (20% see-through). A
+    mouse or a finger takes it by a 28 px band: the thumb comes under the
+    pointer and follows it.
+  - **Mouse drag:** a left-button drag on the cards scrolls them, as a
+    finger already did. The menu's taps let go of a card once the pointer
+    travels (`TAP_SLOP_PX`), so a drag does not pick one.
+  - The strip, its shadows and its bar sit in `StripBox` and arrive as one.
+  - Read in Studio at 1024 x 603 with eight test cards added in Play (a fresh
+    profile owns one car, so the strip has two cards and shows neither):
+    canvas 1428 against a 900 window; a 400 px drag moved it 392; a click at
+    the bar's start went to 0, a drag to its end to 527 (the end); the
+    shadows showed at the right end only at the start, both midway, the left
+    only at the end. With two cards the bar and shadows stay hidden. Not
+    tried: a phone, right to left.
+
   **The + card, settled 2026-12-11; the cards' backdrop still open.** The
   owner asked for other backdrops for the car cards ("subtle/light") and a
   different + card without text. Two rounds were built in game on chips
