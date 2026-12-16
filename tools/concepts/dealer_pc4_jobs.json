@@ -1,0 +1,161 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "resolution": "1K",
+  "aspect_ratio": "16:9",
+  "refs_note": "REFERENCE IMAGES are attached in the order the text below numbers them.",
+  "style": "Output: one polished UI screenshot of 'Hajwala', a Roblox game about Saudi highway drifting at sunset, on a wide PC monitor, sharp and readable, with the finish of a top console racing game's menus. The UI look: panels are deep dusk-violet, almost black, softly see-through, with gently rounded corners and a faint lighter edge; car tiles look raised, with a darker lip under each one like a key; the picked tile and the picked tab are warm cream blocks with dark lettering; prices are sand gold beside a small round gold coin. All words are heavy condensed italic capitals in cream or dark ink, like Avenir Next Condensed Heavy Italic. Names spelled exactly letter for letter as written: BATROL, KRUZER 300, LEKZAS, KRUZER 80, TAHU, KROWN VIK FLEET, KROWN VIK, KAMRI SE, SONATTA (KRUZER with a K and a Z, LEKZAS with a K and a Z, KROWN VIK with K's, SONATTA with two T's). RULES: no glows, no neon, no sparkles, no lens flares, no glowing outlines, no drop shadows, no blur; no taglines, blurbs, hints, captions or small grey descriptive text, only the words listed; no Arabic text; no real car makes, badges or logos; no people; nothing overlaps; never write colour names, codes, rule names or annotations as text in the image."
+ },
+ "jobs": [
+  {
+   "name": "dealer_pc4_base",
+   "what": "Base: the room, header and the three-across list drawn finished with the painted cars, the floor empty",
+   "refs": [
+    "assets/generated/ui/dealer_pc4/guide/guide_base.png",
+    "assets/generated/ui/dealer_pc2/dealer_pc2_B_grid.png"
+   ],
+   "prompt": "Image 1 is a near-finished paste-up of the screen and gives the EXACT LAYOUT and the EXACT DESIGN of every part: keep every position, size, proportion, colour, word and car picture in it. Image 2 is an earlier finished screen of the same game and gives only the polish of a real game render: crisp edges, gentle light on the raised tiles and tabs, the darker lip under each one. Render image 1 as that finished game screenshot. Keep exactly as image 1: the room, the white boxy SUV seen from behind at three-quarters on its gold-ringed platform, centred in the space left of the list; DEALERSHIP, the cream BACK block, the cash pill with the gold palm coin and 2,000,000; the list panel at the right with its tabs ALL (picked, cream), SEDAN, SUV and its nine tiles in three columns and three rows, each tile's painted car picture, its drive word, its name and its price with the gold coin exactly as image 1 draws them: BATROL AWD 250,000 (picked, the cream tile); KRUZER 300 AWD 200,000; LEKZAS RWD 160,000; KRUZER 80 AWD 120,000; TAHU AWD 90,000; KROWN VIK FLEET RWD 60,000; KROWN VIK RWD 45,000; KAMRI SE FWD 35,000; SONATTA FWD 20,000. Do not move, widen or recolour the list. Image 2's bar at the bottom with the name, stats and buttons is NOT in this screen: the floor under the car, left of the list, is bare dark marble as in image 1, with nothing on it.",
+   "out": "assets/generated/ui/dealer_pc4/dealer_pc4_base.png"
+  },
+  {
+   "name": "dealer_pc4_A1_floor",
+   "what": "A Floor v1: the name huge on the floor over a soft fade, bare stats, slanted raised buttons standing free; BUY with its price under the word",
+   "refs": [
+    "assets/generated/ui/dealer_pc4/guide/guide_A1_floor.png",
+    "assets/generated/ui/dealer_pc4/dealer_pc4_base.png"
+   ],
+   "prompt": "Image 1 is a near-finished paste-up that gives the EXACT LAYOUT and the EXACT DESIGN of every piece: keep every position, size, shape, colour and word in it. Image 2 is the finished screen that image 1 was drawn on: everything that image 1 does not change stays exactly as image 2 shows it, pixel for pixel: the room, the white SUV on its platform, DEALERSHIP, the BACK block, the cash pill, and the list on the right with its tabs and nine tiles. Render image 1's new pieces finished, with the same polish as the list's tiles and tabs in image 2: crisp clean edges, gentle light on raised parts, the darker lip under each raised button, clean heavy condensed italic lettering. Do not add, remove or rename anything. The new pieces stand straight on the dark marble floor: no bar, no panel, no box and no frame behind them unless this text names one. Nothing touches anything else; keep the gaps image 1 has. BUY is the only orange thing: the sunset gradient from orange to pink-red with cream letters. Every word spelled as written: BATROL, AWD, SUV, TOP SPEED, DRIFT, TEST DRIVE, RENT 12,500, BUY 250,000. THIS SCREEN: BATROL very large in cream straight on the floor at the bottom left over a soft dark fade rising from the screen's foot (a gradient with no edge). Under it the AWD and SUV chips and the two stats, TOP SPEED 7 and DRIFT 7, each a word, a gold 7 and a row of ten segments, seven lit. At the right, three slanted raised buttons standing free: TEST DRIVE dark, RENT 12,500 cream, and the taller orange BUY with 250,000 and a small gold coin under the word.",
+   "out": "assets/generated/ui/dealer_pc4/dealer_pc4_A1_floor.png"
+  },
+  {
+   "name": "dealer_pc4_A2_floor",
+   "what": "A Floor v2: the same places; big gold stat numbers, straight rounded buttons like MY CARS, a wide BUY",
+   "refs": [
+    "assets/generated/ui/dealer_pc4/guide/guide_A2_floor.png",
+    "assets/generated/ui/dealer_pc4/dealer_pc4_base.png"
+   ],
+   "prompt": "Image 1 is a near-finished paste-up that gives the EXACT LAYOUT and the EXACT DESIGN of every piece: keep every position, size, shape, colour and word in it. Image 2 is the finished screen that image 1 was drawn on: everything that image 1 does not change stays exactly as image 2 shows it, pixel for pixel: the room, the white SUV on its platform, DEALERSHIP, the BACK block, the cash pill, and the list on the right with its tabs and nine tiles. Render image 1's new pieces finished, with the same polish as the list's tiles and tabs in image 2: crisp clean edges, gentle light on raised parts, the darker lip under each raised button, clean heavy condensed italic lettering. Do not add, remove or rename anything. The new pieces stand straight on the dark marble floor: no bar, no panel, no box and no frame behind them unless this text names one. Nothing touches anything else; keep the gaps image 1 has. BUY is the only orange thing: the sunset gradient from orange to pink-red with cream letters. Every word spelled as written: BATROL, AWD, SUV, TOP SPEED, DRIFT, TEST DRIVE, RENT 12,500, BUY 250,000. THIS SCREEN: BATROL very large in cream on the floor at the bottom left over a soft dark fade with no edge; the AWD and SUV chips under it; then the two stats as a big gold 7 each with its word and a short segment row beside it. At the right, straight rounded buttons with no slant: TEST DRIVE (dark with a thin cream ring) and RENT 12,500 (cream) side by side, and a wide orange BUY 250,000 under them.",
+   "out": "assets/generated/ui/dealer_pc4/dealer_pc4_A2_floor.png"
+  },
+  {
+   "name": "dealer_pc4_B1_gauges",
+   "what": "B Gauges v1: two round dials between the name and the buttons; RENT and TEST DRIVE over a wide BUY",
+   "refs": [
+    "assets/generated/ui/dealer_pc4/guide/guide_B1_gauges.png",
+    "assets/generated/ui/dealer_pc4/dealer_pc4_base.png"
+   ],
+   "prompt": "Image 1 is a near-finished paste-up that gives the EXACT LAYOUT and the EXACT DESIGN of every piece: keep every position, size, shape, colour and word in it. Image 2 is the finished screen that image 1 was drawn on: everything that image 1 does not change stays exactly as image 2 shows it, pixel for pixel: the room, the white SUV on its platform, DEALERSHIP, the BACK block, the cash pill, and the list on the right with its tabs and nine tiles. Render image 1's new pieces finished, with the same polish as the list's tiles and tabs in image 2: crisp clean edges, gentle light on raised parts, the darker lip under each raised button, clean heavy condensed italic lettering. Do not add, remove or rename anything. The new pieces stand straight on the dark marble floor: no bar, no panel, no box and no frame behind them unless this text names one. Nothing touches anything else; keep the gaps image 1 has. BUY is the only orange thing: the sunset gradient from orange to pink-red with cream letters. Every word spelled as written: BATROL, AWD, SUV, TOP SPEED, DRIFT, TEST DRIVE, RENT 12,500, BUY 250,000. THIS SCREEN: BATROL in cream at the bottom left with the AWD and SUV chips under it. In the middle two round dials side by side, each a dark round face with a faint edge, a ring of ten curved segments open at the bottom, seven lit orange to red, a gold 7 in the middle and its word under it (TOP SPEED, DRIFT). At the right, slanted raised buttons: TEST DRIVE dark and RENT 12,500 cream side by side over a wide orange BUY 250,000.",
+   "out": "assets/generated/ui/dealer_pc4/dealer_pc4_B1_gauges.png"
+  },
+  {
+   "name": "dealer_pc4_B2_gauges",
+   "what": "B Gauges v2: open half-dials bare on the floor, straight rounded buttons",
+   "refs": [
+    "assets/generated/ui/dealer_pc4/guide/guide_B2_gauges.png",
+    "assets/generated/ui/dealer_pc4/dealer_pc4_base.png"
+   ],
+   "prompt": "Image 1 is a near-finished paste-up that gives the EXACT LAYOUT and the EXACT DESIGN of every piece: keep every position, size, shape, colour and word in it. Image 2 is the finished screen that image 1 was drawn on: everything that image 1 does not change stays exactly as image 2 shows it, pixel for pixel: the room, the white SUV on its platform, DEALERSHIP, the BACK block, the cash pill, and the list on the right with its tabs and nine tiles. Render image 1's new pieces finished, with the same polish as the list's tiles and tabs in image 2: crisp clean edges, gentle light on raised parts, the darker lip under each raised button, clean heavy condensed italic lettering. Do not add, remove or rename anything. The new pieces stand straight on the dark marble floor: no bar, no panel, no box and no frame behind them unless this text names one. Nothing touches anything else; keep the gaps image 1 has. BUY is the only orange thing: the sunset gradient from orange to pink-red with cream letters. Every word spelled as written: BATROL, AWD, SUV, TOP SPEED, DRIFT, TEST DRIVE, RENT 12,500, BUY 250,000. THIS SCREEN: BATROL in cream at the bottom left with the AWD and SUV chips under it. In the middle two open half-dials drawn straight on the floor with no face or box: an arch of ten curved segments, seven lit orange to red, a gold 7 under the arch and its word under that (TOP SPEED, DRIFT). At the right, straight rounded buttons: TEST DRIVE (dark with a thin cream ring) and RENT 12,500 (cream) side by side over a wide orange BUY 250,000.",
+   "out": "assets/generated/ui/dealer_pc4/dealer_pc4_B2_gauges.png"
+  },
+  {
+   "name": "dealer_pc4_C1_column",
+   "what": "C Column v1: the list shorter so all nine tiles fit over the buttons; TEST DRIVE and RENT over a full-width BUY, the name and stats bare at the left",
+   "refs": [
+    "assets/generated/ui/dealer_pc4/guide/guide_C1_column.png",
+    "assets/generated/ui/dealer_pc4/dealer_pc4_base.png"
+   ],
+   "prompt": "Image 1 is a near-finished paste-up that gives the EXACT LAYOUT and the EXACT DESIGN of every piece: keep every position, size, shape, colour and word in it. Image 2 is the finished screen that image 1 was drawn on: everything that image 1 does not change stays exactly as image 2 shows it, pixel for pixel: the room, the white SUV on its platform, DEALERSHIP, the BACK block, the cash pill, and the list on the right with its tabs and nine tiles. Render image 1's new pieces finished, with the same polish as the list's tiles and tabs in image 2: crisp clean edges, gentle light on raised parts, the darker lip under each raised button, clean heavy condensed italic lettering. Do not add, remove or rename anything. The new pieces stand straight on the dark marble floor: no bar, no panel, no box and no frame behind them unless this text names one. Nothing touches anything else; keep the gaps image 1 has. BUY is the only orange thing: the sunset gradient from orange to pink-red with cream letters. Every word spelled as written: BATROL, AWD, SUV, TOP SPEED, DRIFT, TEST DRIVE, RENT 12,500, BUY 250,000. THIS SCREEN: The list on the right is SHORTER than in image 2 and its tiles are shorter, exactly as image 1 draws them: all nine tiles still show, three across and three down. Under the list, the same width as the list: TEST DRIVE (dark) and RENT 12,500 (cream) side by side, then a full-width orange BUY 250,000, all slanted raised buttons. At the bottom left, bare on the floor: BATROL large, the AWD and SUV chips beside it, and TOP SPEED 7 and DRIFT 7 with their segment rows under it.",
+   "out": "assets/generated/ui/dealer_pc4/dealer_pc4_C1_column.png"
+  },
+  {
+   "name": "dealer_pc4_C2_column",
+   "what": "C Column v2: the same column; BUY first and biggest with its price on a second line, TEST DRIVE and RENT under it",
+   "refs": [
+    "assets/generated/ui/dealer_pc4/guide/guide_C2_column.png",
+    "assets/generated/ui/dealer_pc4/dealer_pc4_base.png"
+   ],
+   "prompt": "Image 1 is a near-finished paste-up that gives the EXACT LAYOUT and the EXACT DESIGN of every piece: keep every position, size, shape, colour and word in it. Image 2 is the finished screen that image 1 was drawn on: everything that image 1 does not change stays exactly as image 2 shows it, pixel for pixel: the room, the white SUV on its platform, DEALERSHIP, the BACK block, the cash pill, and the list on the right with its tabs and nine tiles. Render image 1's new pieces finished, with the same polish as the list's tiles and tabs in image 2: crisp clean edges, gentle light on raised parts, the darker lip under each raised button, clean heavy condensed italic lettering. Do not add, remove or rename anything. The new pieces stand straight on the dark marble floor: no bar, no panel, no box and no frame behind them unless this text names one. Nothing touches anything else; keep the gaps image 1 has. BUY is the only orange thing: the sunset gradient from orange to pink-red with cream letters. Every word spelled as written: BATROL, AWD, SUV, TOP SPEED, DRIFT, TEST DRIVE, RENT 12,500, BUY 250,000. THIS SCREEN: The list on the right is SHORTER than in image 2 and its tiles are shorter, exactly as image 1 draws them: all nine tiles still show, three across and three down. Under the list, the same width as the list: a full-width orange BUY with 250,000 and a gold coin on a second line, then TEST DRIVE (dark with a thin cream ring) and RENT 12,500 (cream) side by side under it, all straight with rounded corners. At the bottom left, bare on the floor: BATROL large, the AWD and SUV chips beside it, and TOP SPEED 7 and DRIFT 7 with their segment rows under it.",
+   "out": "assets/generated/ui/dealer_pc4/dealer_pc4_C2_column.png"
+  },
+  {
+   "name": "dealer_pc4_D1_plinth",
+   "what": "D Plinth v1: the turntable as a low drum with a plaque in its front; stats and slanted buttons centred under the car",
+   "refs": [
+    "assets/generated/ui/dealer_pc4/guide/guide_D1_plinth.png",
+    "assets/generated/ui/dealer_pc4/dealer_pc4_base.png"
+   ],
+   "prompt": "Image 1 is a near-finished paste-up that gives the EXACT LAYOUT and the EXACT DESIGN of every piece: keep every position, size, shape, colour and word in it. Image 2 is the finished screen that image 1 was drawn on: everything that image 1 does not change stays exactly as image 2 shows it, pixel for pixel: the room, the white SUV on its platform, DEALERSHIP, the BACK block, the cash pill, and the list on the right with its tabs and nine tiles. Render image 1's new pieces finished, with the same polish as the list's tiles and tabs in image 2: crisp clean edges, gentle light on raised parts, the darker lip under each raised button, clean heavy condensed italic lettering. Do not add, remove or rename anything. The new pieces stand straight on the dark marble floor: no bar, no panel, no box and no frame behind them unless this text names one. Nothing touches anything else; keep the gaps image 1 has. BUY is the only orange thing: the sunset gradient from orange to pink-red with cream letters. Every word spelled as written: BATROL, AWD, SUV, TOP SPEED, DRIFT, TEST DRIVE, RENT 12,500, BUY 250,000. THIS SCREEN: The car's round platform is a low dark drum: under its round gold rim (the rim's whole front curve still in view) a dark curved front face, and set into that face a dark plaque with a thin gold edge holding BATROL in cream and the AWD and SUV chips. Under the platform, centred on the car: TOP SPEED 7 at the left and DRIFT 7 at the right, bare, each with its segment row; then TEST DRIVE (dark), RENT 12,500 (cream) and the taller orange BUY 250,000 in a centred row of slanted raised buttons. The car does not change.",
+   "out": "assets/generated/ui/dealer_pc4/dealer_pc4_D1_plinth.png"
+  },
+  {
+   "name": "dealer_pc4_D2_plinth",
+   "what": "D Plinth v2: no plaque; the name in gold letters on the drum's face, straight buttons",
+   "refs": [
+    "assets/generated/ui/dealer_pc4/guide/guide_D2_plinth.png",
+    "assets/generated/ui/dealer_pc4/dealer_pc4_base.png"
+   ],
+   "prompt": "Image 1 is a near-finished paste-up that gives the EXACT LAYOUT and the EXACT DESIGN of every piece: keep every position, size, shape, colour and word in it. Image 2 is the finished screen that image 1 was drawn on: everything that image 1 does not change stays exactly as image 2 shows it, pixel for pixel: the room, the white SUV on its platform, DEALERSHIP, the BACK block, the cash pill, and the list on the right with its tabs and nine tiles. Render image 1's new pieces finished, with the same polish as the list's tiles and tabs in image 2: crisp clean edges, gentle light on raised parts, the darker lip under each raised button, clean heavy condensed italic lettering. Do not add, remove or rename anything. The new pieces stand straight on the dark marble floor: no bar, no panel, no box and no frame behind them unless this text names one. Nothing touches anything else; keep the gaps image 1 has. BUY is the only orange thing: the sunset gradient from orange to pink-red with cream letters. Every word spelled as written: BATROL, AWD, SUV, TOP SPEED, DRIFT, TEST DRIVE, RENT 12,500, BUY 250,000. THIS SCREEN: The car's round platform is a low dark drum: under its gold rim a dark front face, and on that face BATROL in large gold letters with the AWD and SUV chips beside it, with no plaque. Under the platform, centred on the car: TOP SPEED 7 and DRIFT 7, bare, each with its segment row; then TEST DRIVE (dark with a thin cream ring), RENT 12,500 (cream) and the taller orange BUY 250,000 in a centred row of straight rounded buttons. The car does not change.",
+   "out": "assets/generated/ui/dealer_pc4/dealer_pc4_D2_plinth.png"
+  },
+  {
+   "name": "dealer_pc4_E1_stand",
+   "what": "E Stand v1: a dusk spec board on a slim gold stand beside the car; the slanted buttons bare under the car",
+   "refs": [
+    "assets/generated/ui/dealer_pc4/guide/guide_E1_stand.png",
+    "assets/generated/ui/dealer_pc4/dealer_pc4_base.png"
+   ],
+   "prompt": "Image 1 is a near-finished paste-up that gives the EXACT LAYOUT and the EXACT DESIGN of every piece: keep every position, size, shape, colour and word in it. Image 2 is the finished screen that image 1 was drawn on: everything that image 1 does not change stays exactly as image 2 shows it, pixel for pixel: the room, the white SUV on its platform, DEALERSHIP, the BACK block, the cash pill, and the list on the right with its tabs and nine tiles. Render image 1's new pieces finished, with the same polish as the list's tiles and tabs in image 2: crisp clean edges, gentle light on raised parts, the darker lip under each raised button, clean heavy condensed italic lettering. Do not add, remove or rename anything. The new pieces stand straight on the dark marble floor: no bar, no panel, no box and no frame behind them unless this text names one. Nothing touches anything else; keep the gaps image 1 has. BUY is the only orange thing: the sunset gradient from orange to pink-red with cream letters. Every word spelled as written: BATROL, AWD, SUV, TOP SPEED, DRIFT, TEST DRIVE, RENT 12,500, BUY 250,000. THIS SCREEN: Beside the car's front, a slim spec board stands on the floor on a thin gold pole with a flat round foot: a dark dusk board with a thin gold edge holding BATROL, the AWD and SUV chips, TOP SPEED 7 and DRIFT 7 each with its segment row, a thin line, and the price 250,000 in gold with a gold coin. It does not touch the car or the list. Under the car, bare on the floor: TEST DRIVE (dark), RENT 12,500 (cream) and the taller orange BUY 250,000, slanted raised buttons.",
+   "out": "assets/generated/ui/dealer_pc4/dealer_pc4_E1_stand.png"
+  },
+  {
+   "name": "dealer_pc4_E2_stand",
+   "what": "E Stand v2: a cream price card on the stand, like a showroom tag; straight buttons",
+   "refs": [
+    "assets/generated/ui/dealer_pc4/guide/guide_E2_stand.png",
+    "assets/generated/ui/dealer_pc4/dealer_pc4_base.png"
+   ],
+   "prompt": "Image 1 is a near-finished paste-up that gives the EXACT LAYOUT and the EXACT DESIGN of every piece: keep every position, size, shape, colour and word in it. Image 2 is the finished screen that image 1 was drawn on: everything that image 1 does not change stays exactly as image 2 shows it, pixel for pixel: the room, the white SUV on its platform, DEALERSHIP, the BACK block, the cash pill, and the list on the right with its tabs and nine tiles. Render image 1's new pieces finished, with the same polish as the list's tiles and tabs in image 2: crisp clean edges, gentle light on raised parts, the darker lip under each raised button, clean heavy condensed italic lettering. Do not add, remove or rename anything. The new pieces stand straight on the dark marble floor: no bar, no panel, no box and no frame behind them unless this text names one. Nothing touches anything else; keep the gaps image 1 has. BUY is the only orange thing: the sunset gradient from orange to pink-red with cream letters. Every word spelled as written: BATROL, AWD, SUV, TOP SPEED, DRIFT, TEST DRIVE, RENT 12,500, BUY 250,000. THIS SCREEN: Beside the car's front, a slim cream price card stands on the floor on a thin gold pole with a flat round foot, like a car-show tag: dark lettering BATROL, AWD · SUV, TOP SPEED 7 and DRIFT 7 each with its segment row, a thin line, and 250,000 in dark gold with a gold coin. It does not touch the car or the list. Under the car, bare on the floor: TEST DRIVE (dark with a thin cream ring), RENT 12,500 (cream) and the taller orange BUY 250,000, straight rounded buttons.",
+   "out": "assets/generated/ui/dealer_pc4/dealer_pc4_E2_stand.png"
+  },
+  {
+   "name": "dealer_pc4_F1_rail",
+   "what": "F Rail v1: one thin gold line; the name and stats stand on it, three flat-topped buttons hang from it",
+   "refs": [
+    "assets/generated/ui/dealer_pc4/guide/guide_F1_rail.png",
+    "assets/generated/ui/dealer_pc4/dealer_pc4_base.png"
+   ],
+   "prompt": "Image 1 is a near-finished paste-up that gives the EXACT LAYOUT and the EXACT DESIGN of every piece: keep every position, size, shape, colour and word in it. Image 2 is the finished screen that image 1 was drawn on: everything that image 1 does not change stays exactly as image 2 shows it, pixel for pixel: the room, the white SUV on its platform, DEALERSHIP, the BACK block, the cash pill, and the list on the right with its tabs and nine tiles. Render image 1's new pieces finished, with the same polish as the list's tiles and tabs in image 2: crisp clean edges, gentle light on raised parts, the darker lip under each raised button, clean heavy condensed italic lettering. Do not add, remove or rename anything. The new pieces stand straight on the dark marble floor: no bar, no panel, no box and no frame behind them unless this text names one. Nothing touches anything else; keep the gaps image 1 has. BUY is the only orange thing: the sunset gradient from orange to pink-red with cream letters. Every word spelled as written: BATROL, AWD, SUV, TOP SPEED, DRIFT, TEST DRIVE, RENT 12,500, BUY 250,000. THIS SCREEN: One thin gold line runs across the floor from the left margin to just before the list. Standing on it: BATROL very large in cream, AWD and SUV as small cream words, then TOP SPEED 7 and DRIFT 7 with their segment rows. Hanging from under the line at the right like tabs on a rail, their flat tops on the line: TEST DRIVE (dark), RENT 12,500 (cream) and the longer orange BUY 250,000.",
+   "out": "assets/generated/ui/dealer_pc4/dealer_pc4_F1_rail.png"
+  },
+  {
+   "name": "dealer_pc4_F2_rail",
+   "what": "F Rail v2: the same rail; TEST DRIVE ringed, BUY longest with its price on a second line",
+   "refs": [
+    "assets/generated/ui/dealer_pc4/guide/guide_F2_rail.png",
+    "assets/generated/ui/dealer_pc4/dealer_pc4_base.png"
+   ],
+   "prompt": "Image 1 is a near-finished paste-up that gives the EXACT LAYOUT and the EXACT DESIGN of every piece: keep every position, size, shape, colour and word in it. Image 2 is the finished screen that image 1 was drawn on: everything that image 1 does not change stays exactly as image 2 shows it, pixel for pixel: the room, the white SUV on its platform, DEALERSHIP, the BACK block, the cash pill, and the list on the right with its tabs and nine tiles. Render image 1's new pieces finished, with the same polish as the list's tiles and tabs in image 2: crisp clean edges, gentle light on raised parts, the darker lip under each raised button, clean heavy condensed italic lettering. Do not add, remove or rename anything. The new pieces stand straight on the dark marble floor: no bar, no panel, no box and no frame behind them unless this text names one. Nothing touches anything else; keep the gaps image 1 has. BUY is the only orange thing: the sunset gradient from orange to pink-red with cream letters. Every word spelled as written: BATROL, AWD, SUV, TOP SPEED, DRIFT, TEST DRIVE, RENT 12,500, BUY 250,000. THIS SCREEN: One thin gold line runs across the floor from the left margin to just before the list. Standing on it: BATROL very large in cream, AWD and SUV as small cream words, then TOP SPEED 7 and DRIFT 7 with their segment rows. Hanging from under the line at the right like tabs on a rail, their flat tops on the line: TEST DRIVE (dark with a thin cream ring), RENT 12,500 (cream), and the longest, the orange BUY with 250,000 and a gold coin on a second line.",
+   "out": "assets/generated/ui/dealer_pc4/dealer_pc4_F2_rail.png"
+  },
+  {
+   "name": "dealer_pc4_G1_keys",
+   "what": "G Keys v1: three tall slanted slabs rise from the bottom edge, BUY tallest; the name and stats clear of them",
+   "refs": [
+    "assets/generated/ui/dealer_pc4/guide/guide_G1_keys.png",
+    "assets/generated/ui/dealer_pc4/dealer_pc4_base.png"
+   ],
+   "prompt": "Image 1 is a near-finished paste-up that gives the EXACT LAYOUT and the EXACT DESIGN of every piece: keep every position, size, shape, colour and word in it. Image 2 is the finished screen that image 1 was drawn on: everything that image 1 does not change stays exactly as image 2 shows it, pixel for pixel: the room, the white SUV on its platform, DEALERSHIP, the BACK block, the cash pill, and the list on the right with its tabs and nine tiles. Render image 1's new pieces finished, with the same polish as the list's tiles and tabs in image 2: crisp clean edges, gentle light on raised parts, the darker lip under each raised button, clean heavy condensed italic lettering. Do not add, remove or rename anything. The new pieces stand straight on the dark marble floor: no bar, no panel, no box and no frame behind them unless this text names one. Nothing touches anything else; keep the gaps image 1 has. BUY is the only orange thing: the sunset gradient from orange to pink-red with cream letters. Every word spelled as written: BATROL, AWD, SUV, TOP SPEED, DRIFT, TEST DRIVE, RENT 12,500, BUY 250,000. THE LIST ON THE RIGHT IS UNTOUCHED: all nine tiles exactly as image 2, nothing drawn over or under it; the three slabs appear ONCE only, in the room left of the list, exactly where image 1 puts them. THIS SCREEN: At the bottom right of the room, three tall slabs that lean to the right like parallelograms (their left and right sides slanted, as image 1 draws them) rise from the screen's bottom edge and run off it, like keys standing up, with clear gaps between them: TEST DRIVE (dark, lowest), RENT with 12,500 and a coin under it (cream), BUY with 250,000 and a coin under it (orange, tallest), each word near its slab's top. At the bottom left, bare on the floor and well clear of the slabs: BATROL large, the AWD and SUV chips, TOP SPEED 7 and DRIFT 7 with their segment rows.",
+   "out": "assets/generated/ui/dealer_pc4/dealer_pc4_G1_keys.png"
+  },
+  {
+   "name": "dealer_pc4_G2_keys",
+   "what": "G Keys v2: upright slabs with rounded tops; TEST DRIVE ringed",
+   "refs": [
+    "assets/generated/ui/dealer_pc4/guide/guide_G2_keys.png",
+    "assets/generated/ui/dealer_pc4/dealer_pc4_base.png"
+   ],
+   "prompt": "Image 1 is a near-finished paste-up that gives the EXACT LAYOUT and the EXACT DESIGN of every piece: keep every position, size, shape, colour and word in it. Image 2 is the finished screen that image 1 was drawn on: everything that image 1 does not change stays exactly as image 2 shows it, pixel for pixel: the room, the white SUV on its platform, DEALERSHIP, the BACK block, the cash pill, and the list on the right with its tabs and nine tiles. Render image 1's new pieces finished, with the same polish as the list's tiles and tabs in image 2: crisp clean edges, gentle light on raised parts, the darker lip under each raised button, clean heavy condensed italic lettering. Do not add, remove or rename anything. The new pieces stand straight on the dark marble floor: no bar, no panel, no box and no frame behind them unless this text names one. Nothing touches anything else; keep the gaps image 1 has. BUY is the only orange thing: the sunset gradient from orange to pink-red with cream letters. Every word spelled as written: BATROL, AWD, SUV, TOP SPEED, DRIFT, TEST DRIVE, RENT 12,500, BUY 250,000. THE LIST ON THE RIGHT IS UNTOUCHED: all nine tiles exactly as image 2, nothing drawn over or under it; the three slabs appear ONCE only, in the room left of the list, exactly where image 1 puts them. THIS SCREEN: At the bottom right of the room, three tall upright slabs with rounded top corners rise from the screen's bottom edge and run off it, with clear gaps between them: TEST DRIVE (dark with a thin cream ring, lowest), RENT with 12,500 and a coin under it (cream), BUY with 250,000 and a coin under it (orange, tallest), each word near its slab's top. At the bottom left, bare on the floor and well clear of the slabs: BATROL large, the AWD and SUV chips, TOP SPEED 7 and DRIFT 7 with their segment rows.",
+   "out": "assets/generated/ui/dealer_pc4/dealer_pc4_G2_keys.png"
+  }
+ ]
+}
