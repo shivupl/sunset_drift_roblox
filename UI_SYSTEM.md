@@ -1915,9 +1915,13 @@ store and the car menu, and what the next screens take:
 - **The page's name** stands in the top row right of Roblox's buttons, level
   with the cash, the same on every page (`Chrome.pageTitle`, placed at
   `Chrome.pageTitleX`; the owner, 2026-12-16, of MY CARS, the store and
-  DRIVE on their phone: "make sure they are all uniform"): the page's own
-  top-row icon in gold (`TopBar.pageIcon`), its name at 34 reference px, its
-  Arabic in gold at 0.8 of that, 36 px tall. DRIVE's title was the model.
+  DRIVE on their phone: "make sure they are all uniform"), in one of two
+  looks, the LocalPlayer attribute `PageTitle`, and a tap on the name
+  switches every page's: `elegant` (the default; the owner, the same day:
+  "like the settings page was kind of before just with the arabic in golder
+  ... more elegant"): no icon, the card face at 24 phone / 30 PC, the Arabic
+  in gold; `bold`: DRIVE's, the page's own top-row icon in gold
+  (`TopBar.pageIcon`), the screen face at 34, the Arabic in gold at 0.8.
   On Settings, DRIVE, MY CARS, the dealership, the store and the daily case.
   Settings, MY CARS, the case and the dealership had a plain name (24 phone,
   30 PC) and the store none; MY CARS' sat under Roblox's button on the
