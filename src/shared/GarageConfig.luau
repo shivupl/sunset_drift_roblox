@@ -83,6 +83,11 @@ GarageConfig.layoutOffset = {
 	-- middle, where the pins stand round it (at -0.21 PLATES touched the
 	-- screen's left edge, Studio).
 	pcMix = -0.19,
+	-- FOOT BAR, FOOT GRID, TABS ON TOP (2026-12-16): the same panel, so the
+	-- car's room is MIX's, left of it.
+	pcFoot = -0.19,
+	pcGrid = -0.19,
+	pcTabs = -0.19,
 } :: { [string]: number }
 -- The same, up the screen: the car's middle sits this fraction of the
 -- screen's height above the centre, for a layout whose items run along
@@ -91,6 +96,11 @@ GarageConfig.layoutOffset = {
 -- car is seen from the same height. A layout not listed: 0.
 GarageConfig.layoutLift = {
 	sunset = 0.1,
+	-- A PC's FOOT BAR: the bar takes the foot's 84 of 470; FOOT GRID's
+	-- block 120 of it; TABS ON TOP only BACK and REV at the bottom left.
+	pcFoot = 0.08,
+	pcGrid = 0.11,
+	pcTabs = 0.04,
 } :: { [string]: number }
 
 -- The garage shell's parts hidden while the view is up, on this screen
@@ -191,6 +201,11 @@ GarageConfig.layoutFraming = {
 	-- MIX 2+8: the pins stand round the car, so it is drawn smaller than
 	-- SIDE's in the same room.
 	pcMix = 1.3,
+	-- FOOT BAR, FOOT GRID, TABS ON TOP: MIX's room without the pins, a
+	-- little lower under the bar or the grid.
+	pcFoot = 1.18,
+	pcGrid = 1.24,
+	pcTabs = 1.18,
 } :: { [string]: number }
 
 -- CUSTOMIZE in the car menu takes you to the garage from anywhere (the
