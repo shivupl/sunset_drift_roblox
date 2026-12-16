@@ -44,7 +44,7 @@
 -- narrow window picks a smaller factor and every size, gap and text size is
 -- rounded to a whole pixel from it, each letter measured at the size it is
 -- drawn, on its own label (which fills its cap, centred both ways, and
--- reaches TEXT_DROP below it for the baseline Roblox sets high), and
+-- leaves an even number of pixels around its line: see evenFit), and
 -- measured again whenever its font changes the measure (a font that loads
 -- late).
 local Players = game:GetService("Players")
@@ -132,15 +132,24 @@ local ROW_MIN_FIT = 0.7
 local FIT_STEP = 0.01
 -- No row text smaller than this, however narrow the window.
 local ROW_MIN_TEXT = 8
--- The row's letters sit high in their caps: measured on captures
--- (2026-12-16, Retina, the ink's half-height edges against the cap's), every
--- cap-height letter 0.33 to 0.5 px above centre at the full 11 px and again
--- at 8 px (an 800 px window), so it is the way Roblox sets the baseline,
--- not the font's proportions. The letter's label reaches this many pixels
--- below its cap, so its centre is half that lower: measured after, within
--- 0.06 px at both sizes. A whole-pixel shift would put them as far low.
--- The words take the same, so they stay level with the letters.
-local TEXT_DROP = 1
+-- Every letter and word is centred by Roblox in a label exactly as tall as
+-- its cap, and the room left over (the cap's height less the text's line,
+-- which is its TextSize in this face) is kept an even number of pixels, so
+-- the line lands on a whole pixel and nothing is rounded on any screen.
+-- (2026-12-16, the owner: "the key guide at the bottom as u can see is
+-- still misaligned, figure out core of issue". The row was tuned on a 2x
+-- Retina render: each label reached 1 px below its cap to cancel a 0.33 to
+-- 0.5 px rise measured there, which put the line on a half pixel. A 1x
+-- screen rounds that half pixel, and the owner's capture showed every
+-- letter and word 1.6 px low in a 19 px cap. Cap-height letters in this
+-- face sit about 0.4 px above true centre at 11 px, which reads as
+-- centred; a whole-pixel push would put them as far low.)
+local function evenFit(text: number, h: number): number
+	if (h - text) % 2 == 0 then
+		return text
+	end
+	return if text - 1 >= ROW_MIN_TEXT then text - 1 else text + 1
+end
 
 -- The hide pair: J (no other script binds it; K is the desk layout's, I
 -- and O zoom Roblox's camera), the word for what a press does.
@@ -282,14 +291,13 @@ type RowPair = { holder: GuiObject, list: UIListLayout, keys: { RowKey }, word: 
 -- Sizes are placeholders until layout sets them.
 local function fill(holder: GuiObject, caps: { string }, word: string, thin: boolean): RowPair
 	local h = if thin then ROW_THIN_H else ROW_CAP_H
-	-- Top-aligned: the caps and the word share a top edge, so the word's
-	-- TEXT_DROP is not centred away.
+	-- Top-aligned: the caps and the word share a top edge and a height, so
+	-- the word's line is level with the letters'.
 	local list = Kit.list(holder, false, if thin then ROW_THIN_KEY_GAP else ROW_KEY_GAP, Enum.VerticalAlignment.Top)
 	local keys: { RowKey } = {}
 	for i, letter in caps do
 		local c = KeyGuide.cap(holder, letter, { h = h, w = h, radius = ROW_RADIUS, bare = thin })
 		c.root.LayoutOrder = i
-		c.letter.Size = UDim2.new(1, 0, 1, TEXT_DROP)
 		table.insert(keys, { cap = c, corner = c.root:FindFirstChildOfClass("UICorner") })
 	end
 	-- The word sits at its label's right edge; the label's width carries the
@@ -383,9 +391,9 @@ function KeyGuide.build(parent: Instance, form: string): Guide
 		local h = px(if thin then ROW_THIN_H else ROW_CAP_H, k)
 		-- The letter in proportion to its cap, as fontFor, in the kit's type
 		-- scale (Kit.text's TYPE_SCALE: the condensed face reads small).
-		local letter = math.max(ROW_MIN_TEXT, math.floor(h * CAP_FONT / CAP_H * Kit.TYPE_SCALE + 0.5))
+		local letter = evenFit(math.max(ROW_MIN_TEXT, math.floor(h * CAP_FONT / CAP_H * Kit.TYPE_SCALE + 0.5)), h)
 		local pad = if thin then 0 else math.floor(h * CAP_PAD / CAP_H + 0.5)
-		local word = math.max(ROW_MIN_TEXT, px(ROW_WORD_FONT * Kit.TYPE_SCALE, k))
+		local word = evenFit(math.max(ROW_MIN_TEXT, px(ROW_WORD_FONT * Kit.TYPE_SCALE, k)), h)
 		local keyGap = px(if thin then ROW_THIN_KEY_GAP else ROW_KEY_GAP, k)
 		local wordGap = px(if thin then ROW_THIN_WORD_GAP else ROW_WORD_GAP, k)
 		local pairGap = px(if thin then ROW_THIN_PAIR_GAP else ROW_PAIR_GAP, k)
@@ -413,7 +421,7 @@ function KeyGuide.build(parent: Instance, form: string): Guide
 			r.word.TextSize = word
 			measured[r.word] = r.word.TextBounds.X
 			local ww = wordGap + math.ceil(r.word.TextBounds.X)
-			r.word.Size = UDim2.fromOffset(ww, h + TEXT_DROP)
+			r.word.Size = UDim2.fromOffset(ww, h)
 			w += ww
 			r.holder.Size = UDim2.fromOffset(w, h)
 			total += w + (if i > 1 then pairGap else 0)

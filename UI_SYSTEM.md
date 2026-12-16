@@ -638,11 +638,14 @@ tabs 44 tall with their keys.
   of the width; 900: letters 9; 1024 and wider: the full 19 / 11, 581
   px), each cap measured on its own letter at the drawn size, laid out
   again on a resize (the HUD's AbsoluteSize, the camera's ViewportSize)
-  and when a label's measure moves (a late font). Roblox sets the
-  baseline high: every cap-height letter and every word sat 0.33 to
-  0.5 px above the cap's centre at 11 px and at 8 px, so the letter's
-  label and the word reach 1 px lower (`TEXT_DROP`), measured after
-  within 0.06 px vertically; across, within 0.5 px (the glyphs' own side
+  and when a label's measure moves (a late font). Every letter and word
+  is centred by Roblox in a label exactly its cap's height, with an even
+  number of pixels left around its line (`evenFit` trims a text size by
+  1 when it would be odd), so the line lands on a whole pixel on any
+  screen. (A 1 px `TEXT_DROP`, tuned on Studio's 2x Retina render, put
+  the line on a half pixel; the owner's 1x screen rounded it and drew
+  every letter about 1.6 px low, 2026-12-16. Measured after at 2x: W's
+  ink centred within 0.1 px of its cap, the old row 0.5 px low.) Across, within 0.5 px (the glyphs' own side
   bearings and pixel snap, not the layout), SPACE's padding within
   0.1 px of even. The tabs' keycaps are unchanged.
 - **The top row on a desktop** (`TopBar`): the phone's row, STORE,
