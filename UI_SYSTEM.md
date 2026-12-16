@@ -5235,6 +5235,18 @@ choosing from, or bring an earlier one back:
   in a panel at the phone's share of the width on the right. The head and
   the cash stay at the PC menus' scale and places, the body is drawn
   `PC_GARAGE.roomH` (470) reference pixels tall.
+  MY CARS heads the column where PAINT was, out of the head, the parts
+  `PC_GARAGE.mineGap` (20) under it (the owner, 2026-12-17: "move my cars
+  to the left and have it where the paint button is, move the other
+  buttons down a bit"); the head keeps the car's name. The column's
+  unpicked tiles have five looks, by the LocalPlayer attribute `PcTiles`,
+  walked by a TILES chip after the car's name ("see what you can do with
+  the left buttons/tiles, opacity wise etc."; awaiting a pick): "solid"
+  (unset, as they were), "glass" (the colour 0.4 see-through, flat, a
+  faint white edge), "smoke" (the dusk block 0.42 see-through, flat, the
+  edge), "fade" (solid at the icon, 0.88 see-through at the end, flat),
+  "outline" (the edge alone). The picked tile stays solid and raised in
+  the pick's colours; BACK is unchanged.
   The camera (2026-12-17, the owner: "adjust the camera positioning for
   each one ... make sure its perfect from every angle with enough space"):
   the turning car's sweep fits its room with a twentieth of the room's
