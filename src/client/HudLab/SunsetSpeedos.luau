@@ -212,9 +212,11 @@ end
 -- The gear: a tile (or a bare number) whose number rolls to the next.
 ------------------------------------------------------------------------
 
-type Gear = { fade: (o: number) -> (), fit: (h: number) -> (), set: (gear: number) -> (), step: (dt: number, hot: number) -> () }
+export type Gear = { fade: (o: number) -> (), fit: (h: number) -> (), set: (gear: number) -> (), step: (dt: number, hot: number) -> () }
+-- What the gear reads of a dial's Spec (PcDials' full dials pass their own).
+export type GearSpec = { gearKind: "slant" | "pill" | "text", gearColor: Color3, font: Font, outline: boolean? }
 
-local function buildGear(holder: Frame, spec: Spec): Gear
+local function buildGear(holder: Frame, spec: GearSpec): Gear
 	local tile = W.frame(holder, "Gear")
 	tile.AnchorPoint = Vector2.new(0.5, 0.5)
 	tile.Position = UDim2.fromScale(0.5, 0.5)
@@ -738,6 +740,26 @@ local list: { Speedo } = {
 	{ id = "gt3", name = "ARCH", tag = "3/5 ARCH", build = arch },
 	{ id = "forza", name = "BARS", tag = "4/5 BARS", build = bars },
 	{ id = "blade", name = "BLADE", tag = "5/5 BLADE", build = blade },
+}
+
+-- The pieces PcDials' full round RING, GLOW, ARCH, BARS and BLADE share
+-- with these (the owner, 2026-12-16: "recreate variants of the same quality
+-- of the 'afters' ... but for a full dial"): the rolling, heating gear, the
+-- heat and its ramps, the timings, the needle and bar art, the faces' colours.
+SunsetSpeedos.parts = {
+	gear = buildGear,
+	heat = heat,
+	ramp = ramp,
+	text = text,
+	outline = outline,
+	K = K,
+	art = ART,
+	barFill = Vector2.new(BAR_FILL_W, BAR_FILL_H),
+	red = RED,
+	gold = GOLD,
+	fontLean = FONT_LEAN,
+	fontUp = FONT_UP,
+	limitRpm = LIMIT_RPM,
 }
 
 local byId: { [string]: Speedo } = {}

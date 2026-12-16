@@ -4934,8 +4934,27 @@ orange needle), "carbon" (carbon weave in an orange knurl, a shift lamp),
 "sand" (a turned sand-gold face, an ink needle); then the flat five: "tach"
 (a dark face, a red needle, the gear on a light hub), "corner" (thin marks lit with the
 revs, no needle, the gear in a ring), "cream" (a paper face in a dark bezel,
-the speed in a dark window), "bars" (thick bars that fill, the speed in the
-middle), "glow" (black, lit in orange, a deeper red). Picked in Settings'
+the speed in a dark window), "bars_flat" (FLAT BARS: thick bars that fill,
+the speed in the middle; it was "bars"), "glow_flat" (FLAT GLOW: black, lit
+in orange, a deeper red; it was "glow"). Between STREET and DUSK in the
+cycle, the full five (2026-12-16, the owner: "basically recreate variants of
+the same quality of the 'afters' in this artifact but for a full dial"): the
+phone's polished half dials made round, faces drawn by
+`tools/concepts/full_dials.py`, behaviour shared through
+`SunsetSpeedos.parts` (the gear rolls up or down to the next number and heats
+from its colour to gold to red; on the limiter the needle trembles; all red
+by 6,200, the rendered dials' lamp): "ring" (RING: smoked glass, a track
+that fills in one sweep, cream to gold to red, a white dart), "glow" (GLOW: a
+black backlit face, a glowing needle behind the numerals, the red zone lit
+before the shift), "arch" (ARCH: nothing behind it, outlined marks, seven
+lamps over the top lit outside-in and red at the shift, a white dart),
+"bars" (BARS: 35 bars, gold from 5, red from 6, fading after a shift, the
+gear on a pill), "blade" (BLADE: 49 fine bars turning together, KM/H and the
+gear either side of the speed, glass fading toward the tips). Measured at
+1024 x 603 from TextBounds: every numeral at least 3.4 px off the nearest
+mark (GLOW's 3 and 4; RING 3.7, ARCH 3.6), the readouts and lamps at least
+3.5 px from each other (ARCH's lamps; RING's KM/H and gear tile 4.6, its 7
+and the tile 6.2), the speed 10 px or more inside BARS' and BLADE's bars. Picked in Settings'
 SPEEDOMETER row on a PC, or cycled with N while driving or a click on the
 dial (its name shows as a toast). The owner, 2026-12-16: "bring back other
 options for the odometer, full not semi and put them on the right side ...

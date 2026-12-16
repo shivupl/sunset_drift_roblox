@@ -40,6 +40,24 @@
 --   SAND    a turned sand-gold face in a polished bezel, ink print, an ink
 --           needle.
 --
+-- Then, the same day: "basically recreate variants of the same quality of
+-- the 'afters' in this artifact but for a full dial": the phone's five half
+-- dials (SunsetSpeedos, polished 2026-12-08) made round, after STREET in the
+-- cycle, behaving as the half dials do (see "The full five" below):
+--
+--   RING    a dark track round smoked glass that fills in one smooth sweep,
+--           cream to gold to red toward the shift, a white dart on it.
+--   GLOW    a black backlit face, a glowing needle passing behind the
+--           numerals, the red zone lighting before the shift.
+--   ARCH    nothing behind it, outlined marks, seven shift lamps over the
+--           top lighting outside-in, all red at the shift; a white dart.
+--   BARS    35 bars round smoked glass, gold from 5, red from 6, fading out
+--           after a shift; a big speed, the gear on a pill.
+--   BLADE   49 fine bars that turn gold then red together; the speed in the
+--           middle, KM/H and the gear either side.
+-- They took the ids "bars" and "glow"; the flat BARS and GLOW above are
+-- "bars_flat" and "glow_flat" (FLAT BARS, FLAT GLOW).
+--
 -- Picked in Settings' SPEEDOMETER row on a PC, or cycled with N while
 -- driving (HudLab), or a click on the dial: the LocalPlayer attribute
 -- PcDial, one of the ids in `list`.
@@ -70,6 +88,7 @@ local CarConfig = require(Shared:WaitForChild("CarConfig"))
 
 local HudLab = script.Parent
 local W = require(HudLab:WaitForChild("Widgets"))
+local SunsetSpeedos = require(HudLab:WaitForChild("SunsetSpeedos"))
 
 local PcDials = {}
 
@@ -115,7 +134,7 @@ local NUM = Font.new("rbxasset://fonts/families/RobotoCondensed.json", Enum.Font
 local NUM_UP = Font.new("rbxasset://fonts/families/RobotoCondensed.json", Enum.FontWeight.Bold, Enum.FontStyle.Normal)
 
 export type Update = (v: any, dt: number, sliding: boolean?) -> ()
-export type Draw = (rpm: number, v: any) -> ()
+export type Draw = (rpm: number, v: any, dt: number) -> ()
 export type Dial = { id: string, name: string, build: (face: Frame, r: number) -> Draw }
 
 ------------------------------------------------------------------------
@@ -523,17 +542,378 @@ local sand = rendered({
 	gear = CREAM,
 })
 
+------------------------------------------------------------------------
+-- The full five: the phone's half dials RING, GLOW, ARCH, BARS and BLADE
+-- (SunsetSpeedos, as polished 2026-12-08) drawn round. The owner,
+-- 2026-12-16: "basically recreate variants of the same quality of the
+-- 'afters' in this artifact but for a full dial". Each keeps its half
+-- dial's behaviour, through SunsetSpeedos.parts: the gear rolls up or down
+-- to the next number, flashes and kicks, and heats from its own colour to
+-- gold to red; the ring, red zone, lamps or bars heat with it; the needle
+-- trembles on the limiter. Their faces are tools/concepts/full_dials.py
+-- (one 768 px square per piece, the dial's whole side), the numerals,
+-- speed and gear live text. Everything is red by FULL_SHIFT_AT, where the
+-- rendered dials' lamp lights.
+--
+-- Layout, dial px from the centre (r 88): the arc and its marks round the
+-- rim, the numerals inside them, the speed in the middle, and KM/H with the
+-- gear as a pair in the open foot under it (BLADE: either side of the
+-- speed), between the 0 and the 7.
+------------------------------------------------------------------------
+local Parts = SunsetSpeedos.parts
+local FULL_RED = Parts.red -- the half dials' own red and gold, so both sets match
+local FULL_SHIFT_AT = SHIFT_RPM - LAMP_LEAD -- all red here: the shift light, as the rendered dials' lamp
+-- ARCH's seven lamps over the top: their circle, size and spacing (dial px,
+-- degrees). 9 degrees leaves 3.6 px between their outlines; 80 keeps them
+-- 4 px off the arc (outer edge 71.5) and inside the dial's square.
+local LAMP_AT, LAMP_D, LAMP_STEP = 80, 6.5, 9
+local FZ = { face = 1, live = 2, numerals = 3, read = 4 } -- the gear is 5 and 6 (SunsetSpeedos)
+
+type FullSpec = {
+	face: string, -- the art under it all
+	sweep: { a: string, b: string }?, -- RING's fill, in two pieces (full_dials.py)
+	redLit: string?, -- GLOW's red zone lit, faded in toward the shift
+	radius: number, -- the arc's radius, dial px: the art's R
+	font: Font,
+	outline: boolean?, -- ARCH: heavy outlines, nothing behind it
+	numeralsAt: number?, -- the numerals' radius, a share of the arc's
+	numeralSize: number?,
+	needle: { art: string, from: number, to: number, aspect: number }?, -- shares of the arc's radius
+	lamps: boolean?,
+	bars: { count: number, from: number, width: number, flush: boolean }?,
+	speedSize: number,
+	speedY: number, -- px below the centre
+	unitSize: number,
+	rowY: number, -- KM/H and the gear, px below the centre
+	gearSize: number,
+	gearKind: "slant" | "pill" | "text",
+	gearColor: Color3,
+	wings: number?, -- BLADE: KM/H and the gear this far (px) either side of the centre
+}
+
+local function fullDial(spec: FullSpec): (face: Frame, r: number) -> Draw
+	return function(face: Frame, r: number): Draw
+		local R = spec.radius
+		local thick = if spec.outline then 2 else 1 -- outlines: ARCH's stand on the road
+		local function art(name: string, id: string, z: number): ImageLabel
+			local i = image(face, name, id, 2 * r, z)
+			i.Position = UDim2.fromOffset(r, r)
+			return i
+		end
+		local base = art("Face", spec.face, FZ.face)
+		local preload: { Instance } = { base }
+
+		-- RING's fill: two pieces, each cut at the revs by a turning
+		-- gradient (a half-plane through the centre), so it is one smooth
+		-- arc. A runs to 45 degrees past the top, B from 43 to the end.
+		local sweepA: ImageLabel? = nil
+		local sweepB: ImageLabel? = nil
+		local cutA, cutB = Instance.new("UIGradient"), Instance.new("UIGradient")
+		if spec.sweep then
+			local keys = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0),
+				NumberSequenceKeypoint.new(0.498, 0),
+				NumberSequenceKeypoint.new(0.502, 1),
+				NumberSequenceKeypoint.new(1, 1),
+			})
+			local a, b = art("SweepA", spec.sweep.a, FZ.live), art("SweepB", spec.sweep.b, FZ.live)
+			cutA.Transparency, cutB.Transparency = keys, keys
+			cutA.Parent, cutB.Parent = a, b
+			sweepA, sweepB = a, b
+			table.insert(preload, a)
+			table.insert(preload, b)
+		end
+
+		local redLit: ImageLabel? = nil
+		if spec.redLit then
+			local l = art("RedLit", spec.redLit, FZ.face)
+			l.ImageTransparency = 1
+			redLit = l
+			table.insert(preload, l)
+		end
+
+		local bars: { { image: ImageLabel, level: number, red: boolean, warm: boolean } } = {}
+		if spec.bars then
+			local mid = R * (spec.bars.from + 1) / 2
+			local pitch = mid * math.rad(SWEEP) / spec.bars.count
+			for i = 1, spec.bars.count do
+				local b = Instance.new("ImageLabel")
+				b.Name = "Bar" .. i
+				b.Image = Parts.art.bar
+				b.BackgroundTransparency = 1
+				b.BorderSizePixel = 0
+				b.ScaleType = Enum.ScaleType.Stretch
+				b.AnchorPoint = Vector2.new(0.5, 0.5)
+				b.Rotation = FROM + SWEEP * (i - 0.5) / spec.bars.count
+				b.Size = UDim2.fromOffset(pitch * spec.bars.width / Parts.barFill.X, R * (1 - spec.bars.from) / Parts.barFill.Y)
+				b.Position = at(r, b.Rotation, mid)
+				b.ImageTransparency = 1
+				b.ZIndex = FZ.live
+				b.Parent = face
+				local starts = TOP * (i - 1) / spec.bars.count
+				bars[i] = { image = b, level = -1, red = starts >= RED - 1, warm = starts >= Parts.K.heatFrom - 1 }
+			end
+		end
+
+		-- A zero-size pivot at the centre: turning it turns the needle.
+		local pivot = W.frame(face, "Pivot")
+		pivot.Position = UDim2.fromOffset(r, r)
+		pivot.Size = UDim2.fromOffset(0, 0)
+		pivot.ZIndex = FZ.live
+		if spec.needle then
+			local len = R * (spec.needle.to - spec.needle.from)
+			local n = Instance.new("ImageLabel")
+			n.Name = "Needle"
+			n.Image = spec.needle.art
+			n.BackgroundTransparency = 1
+			n.BorderSizePixel = 0
+			n.ScaleType = Enum.ScaleType.Stretch
+			n.AnchorPoint = Vector2.new(0.5, 1)
+			n.Size = UDim2.fromOffset(len * spec.needle.aspect, len)
+			n.Position = UDim2.fromOffset(0, -R * spec.needle.from)
+			n.ZIndex = FZ.live
+			n.Parent = pivot
+			table.insert(preload, n)
+		end
+
+		if spec.numeralsAt then
+			local size = spec.numeralSize or 13
+			for i = 0, TOP // 1000 do
+				local t = Parts.text(face, "N" .. i, spec.font, if i * 1000 >= RED then FULL_RED:Lerp(Color3.new(1, 1, 1), 0.16) else CREAM, FZ.numerals)
+				t.Text = tostring(i)
+				t.TextSize = size
+				t.Size = UDim2.fromOffset(math.ceil(size * 1.4), size)
+				t.Position = at(r, angleOf(i * 1000), R * spec.numeralsAt)
+				local s = Parts.outline(t, if spec.outline then 0.08 else 0.35)
+				s.Thickness = thick
+			end
+		end
+
+		-- ARCH's lamps: pairs light from the outside in, the middle one at
+		-- the shift, all red there.
+		local lamps: { { frame: Frame, stage: number } } = {}
+		if spec.lamps then
+			for i = -3, 3 do
+				local l = disc(face, "Lamp" .. i, LAMP_D, Theme.color.ground, 0.3)
+				l.Position = at(r, i * LAMP_STEP, LAMP_AT)
+				l.ZIndex = FZ.live
+				W.stroke(l, Theme.color.ground, 1.2, 0.15)
+				table.insert(lamps, { frame = l, stage = 3 - math.abs(i) })
+			end
+		end
+
+		local speed = Parts.text(face, "Speed", spec.font, Color3.new(1, 1, 1), FZ.read)
+		speed.TextSize = spec.speedSize
+		speed.Size = UDim2.fromOffset(2 * r, spec.speedSize)
+		speed.Position = UDim2.fromOffset(r, r + spec.speedY)
+		Parts.outline(speed, if spec.outline then 0.08 else 0.4).Thickness = if spec.outline then 3 else 1.5
+
+		local unit = Parts.text(face, "Unit", Parts.fontUp, CREAM, FZ.read)
+		unit.Text = "KM/H"
+		unit.TextSize = spec.unitSize
+		unit.TextTransparency = if spec.outline then 0 else 0.18
+		Parts.outline(unit, if spec.outline then 0.08 else 0.5).Thickness = thick
+		local uw = math.ceil(spec.unitSize * 2.15)
+		unit.Size = UDim2.fromOffset(uw, spec.unitSize)
+
+		local holder = W.frame(face, "GearHolder")
+		holder.AnchorPoint = Vector2.new(0.5, 0.5)
+		holder.ZIndex = 5
+		local gear = Parts.gear(holder, spec)
+		gear.fit(spec.gearSize)
+		local gw = holder.Size.X.Offset
+		local y = r + spec.rowY
+		if spec.wings then
+			unit.Position = UDim2.fromOffset(r - spec.wings, y)
+			holder.Position = UDim2.fromOffset(r + spec.wings, y)
+		else
+			-- KM/H and the gear, centred under the speed as a pair.
+			local gap = 5
+			local x = r - (uw + gap + gw) / 2
+			unit.Position = UDim2.fromOffset(x + uw / 2, y)
+			holder.Position = UDim2.fromOffset(x + uw + gap + gw / 2, y)
+		end
+
+		task.spawn(function()
+			pcall(ContentProvider.PreloadAsync, ContentProvider, preload)
+		end)
+
+		local shownSpeed = -1
+		return function(rpm: number, v: any, dt: number)
+			-- On the limiter the needle trembles; nothing blinks, since a held
+			-- drift sits there for seconds.
+			local shown = rpm
+			if (tonumber(v.rpm) or 0) >= Parts.limitRpm - 40 then
+				shown -= TOP * Parts.K.limitShake * (0.5 + 0.5 * math.sin(os.clock() * 2 * math.pi * Parts.K.limitHz))
+			end
+			local f = math.clamp(shown / TOP, 0, 1)
+			local warmth = Parts.ramp(shown, Parts.K.heatFrom, FULL_SHIFT_AT)
+			local hot = Parts.ramp(shown, Parts.K.hotFrom, FULL_SHIFT_AT)
+			local deg = FROM + SWEEP * f
+			pivot.Rotation = deg
+			if sweepA and sweepB then
+				-- A shows [deg - 180, deg]; held at 45 past that, B takes over.
+				cutA.Rotation = math.min(deg, 45)
+				cutB.Rotation = deg
+				sweepB.Visible = deg > 43
+				local c = Parts.heat(warmth)
+				sweepA.ImageColor3, sweepB.ImageColor3 = c, c
+				sweepA.Visible = f > 0.002
+			end
+			if redLit then
+				redLit.ImageTransparency = 1 - hot
+			end
+			if spec.bars then
+				for i, b in bars do
+					local want = math.clamp(f * spec.bars.count - (i - 1), 0, 1)
+					b.level = if want >= b.level then want else math.max(want, b.level - Parts.K.barFall * dt)
+					local lit = if spec.bars.flush then Parts.heat(warmth) elseif b.red then FULL_RED elseif b.warm then Parts.gold else CREAM
+					local off = if b.red then FULL_RED else CREAM
+					b.image.ImageColor3 = off:Lerp(lit, b.level)
+					b.image.ImageTransparency = (if b.red then 0.62 else 0.8) * (1 - b.level)
+				end
+			end
+			for _, l in lamps do
+				local from = Parts.K.lampsFrom + (FULL_SHIFT_AT - Parts.K.lampsFrom) * l.stage / 3
+				local on = shown >= from
+				l.frame.BackgroundTransparency = if on then 0 else 0.3
+				l.frame.BackgroundColor3 = if not on then Theme.color.ground elseif hot >= 1 then FULL_RED elseif l.stage >= 2 then ORANGE else Parts.gold
+			end
+			local k = math.clamp(math.floor((tonumber(v.speed) or 0) + 0.5), 0, 999)
+			if k ~= shownSpeed then
+				shownSpeed = k
+				speed.Text = tostring(k)
+			end
+			gear.set(v.gear or 1)
+			gear.step(dt, hot)
+		end
+	end
+end
+
+local FULL_ART = {
+	ring = "rbxassetid://73709575906232", -- full_ring_face: glass, track, marks
+	ringA = "rbxassetid://79399408585655",
+	ringB = "rbxassetid://108729440823822",
+	glow = "rbxassetid://128722805300298",
+	glowRed = "rbxassetid://77112341082993",
+	arch = "rbxassetid://115588681595801",
+	bars = "rbxassetid://82350094169384",
+	blade = "rbxassetid://112555902338109",
+}
+
+-- Sizes: each speed is 0.45 of its arc's radius and the numerals 13 px, the
+-- half dials' proportions; the KM/H and gear row sits in the open foot, 3 px
+-- or more clear of the 0 and the 7 (measured from TextBounds at 1024 x 603).
+-- RING: the fill heats cream, gold, red; a white dart rides the track.
+local ringFull = fullDial({
+	face = FULL_ART.ring,
+	sweep = { a = FULL_ART.ringA, b = FULL_ART.ringB },
+	radius = 80,
+	font = Parts.fontLean,
+	numeralsAt = 0.675, -- 3 px clear of the marks inside the track (0.725 as the half dial touched them)
+	numeralSize = 13,
+	needle = { art = Parts.art.dart, from = 0.85, to = 1.06, aspect = 0.48 },
+	speedSize = 36,
+	speedY = 2,
+	unitSize = 10,
+	rowY = 42,
+	gearSize = 19,
+	gearKind = "slant",
+	gearColor = CREAM,
+})
+
+-- GLOW: the glowing needle starts half way out and passes behind the
+-- numerals; the red zone lights toward the shift.
+local glowFull = fullDial({
+	face = FULL_ART.glow,
+	redLit = FULL_ART.glowRed,
+	radius = 80,
+	font = Parts.fontUp,
+	numeralsAt = 0.685, -- 3 px clear of the long marks (0.70 as the half dial: 2.4)
+	numeralSize = 13,
+	needle = { art = Parts.art.glowNeedle, from = 0.5, to = 0.965, aspect = 0.42 },
+	speedSize = 36,
+	speedY = 2,
+	unitSize = 10,
+	rowY = 42,
+	gearSize = 23,
+	gearKind = "text",
+	gearColor = Color3.fromHex("#FF8A4C"),
+})
+
+-- ARCH: nothing behind it, outlined marks, the seven lamps over the top;
+-- its arc is 70, smaller than the others' 80, to make room for them.
+local archFull = fullDial({
+	face = FULL_ART.arch,
+	radius = 70,
+	font = Parts.fontLean,
+	outline = true,
+	numeralsAt = 0.675, -- 3 px clear of the outlined marks (0.735 as the half dial overlapped them)
+	numeralSize = 12,
+	needle = { art = Parts.art.dart, from = 0.80, to = 1.03, aspect = 0.5 },
+	lamps = true,
+	speedSize = 32,
+	speedY = 2,
+	unitSize = 10,
+	rowY = 38,
+	gearSize = 22,
+	gearKind = "text",
+	gearColor = Parts.gold,
+})
+
+-- BARS: five bars to a thousand, gold from 5 and red from 6, fading after
+-- a shift; no numerals, so the speed is the biggest of the five.
+local barsFull = fullDial({
+	face = FULL_ART.bars,
+	radius = 80,
+	font = Parts.fontLean,
+	bars = { count = 35, from = 0.85, width = 0.62, flush = false },
+	speedSize = 44,
+	speedY = -2,
+	unitSize = 11,
+	rowY = 38,
+	gearSize = 20,
+	gearKind = "pill",
+	gearColor = Parts.gold,
+})
+
+-- BLADE: seven finer bars to a thousand that all turn together; the speed
+-- dead centre with KM/H and the gear level either side; the glass fades out
+-- toward the arc's tips.
+local bladeFull = fullDial({
+	face = FULL_ART.blade,
+	radius = 82,
+	font = Parts.fontLean,
+	bars = { count = 49, from = 0.895, width = 0.6, flush = true },
+	speedSize = 38,
+	speedY = 0,
+	unitSize = 11,
+	rowY = 2,
+	gearSize = 23,
+	gearKind = "text",
+	gearColor = Parts.gold,
+	wings = 50,
+})
+
 -- The rendered four first: STREET is the dial a PC starts on.
+-- The full five next (the owner's half dials made round). They took over
+-- the ids "bars" and "glow": the flat ones of those names are "bars_flat"
+-- and "glow_flat", kept as every earlier variation is.
 local list: { Dial } = {
 	{ id = "street", name = "STREET", build = street },
+	{ id = "ring", name = "RING", build = ringFull },
+	{ id = "glow", name = "GLOW", build = glowFull },
+	{ id = "arch", name = "ARCH", build = archFull },
+	{ id = "bars", name = "BARS", build = barsFull },
+	{ id = "blade", name = "BLADE", build = bladeFull },
 	{ id = "dusk", name = "DUSK", build = dusk },
 	{ id = "carbon", name = "CARBON", build = carbon },
 	{ id = "sand", name = "SAND", build = sand },
 	{ id = "tach", name = "TACH", build = tach },
 	{ id = "corner", name = "CORNER", build = corner },
 	{ id = "cream", name = "CREAM", build = cream },
-	{ id = "bars", name = "BARS", build = bars },
-	{ id = "glow", name = "GLOW", build = glow },
+	{ id = "bars_flat", name = "FLAT BARS", build = bars },
+	{ id = "glow_flat", name = "FLAT GLOW", build = glow },
 }
 PcDials.list = list
 
@@ -598,7 +978,7 @@ function PcDials.build(root: Frame): Update
 
 	local r = SIZE / 2
 	local face: TextButton? = nil
-	local draw: Draw = function(_rpm: number, _v: any) end
+	local draw: Draw = function(_rpm: number, _v: any, _dt: number) end
 	local function make()
 		local old = face
 		if old then
@@ -643,7 +1023,7 @@ function PcDials.build(root: Frame): Update
 	return function(v: any, dt: number, _sliding: boolean?)
 		local target = tonumber(v.rpm) or 0
 		rpm = math.clamp(rpm + (target - rpm) * (1 - math.exp(-EASE * dt)), 0, TOP * 1.02)
-		draw(rpm, v)
+		draw(rpm, v, dt)
 	end
 end
 

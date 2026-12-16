@@ -24,8 +24,9 @@
 -- 2026-10-14). Hud.luau and Input/Touch.luau hand each update, flash and
 -- binding here. The top bar's VIEW cycles the driving view (CameraViews; V
 -- on a keyboard) and the new view's name shows here too.
--- A PC's full round dial (PcDials: TACH, CORNER, CREAM, BARS, GLOW): N
--- cycles it while driving, as a click on the dial does; its name shows here.
+-- A PC's full round dial (PcDials: STREET, RING, GLOW, ARCH, BARS, BLADE,
+-- DUSK, CARBON, SAND, TACH, CORNER, CREAM, FLAT BARS, FLAT GLOW): N cycles
+-- it while driving, as a click on the dial does; its name shows here.
 --
 -- The motion (Motion) and the controls' behaviour (Widgets) are shared:
 -- pedals give part throttle low on the plate, the needle overshoots, numbers
