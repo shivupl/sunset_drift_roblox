@@ -82,7 +82,6 @@ local RAISE = 10
 local DEALER = { step = 22, glowW = 1.4, glowH = 2.6, glow = 0.55, fade = "gold" }
 
 
-local HEAD = { phone = 24, pc = 30 }
 -- The bar, as shares of its height but for the first three: its height as a
 -- share of the room under the top row, and the least and most that may be
 -- (a phone's must hold a finger's action; a PC's stays a bar).
@@ -252,20 +251,18 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	if up and rowX then
 		onRow = true
 		middle = up
-		titleX = math.max(rowX / s, 0)
+		-- Where the row starts now, not when the menu was made: ctx.rowX
+		-- was read before the row had its place and put MY CARS under
+		-- Roblox's button on the owner's phone (2026-12-16).
+		titleX = Chrome.pageTitleX(gui, s, 0)
 	else
 		-- No top bar over this gui: a row of the screen's own.
 		bodyY = m.top + rowH + m.gap
 	end
 	local titleKey = (if ctx.titleKey then ctx.titleKey() else nil) or "cars.title"
-	local head = Make.text(ui, "Head", Loc.t(titleKey), Theme.type.title, Theme.color.text)
-	head.TextSize = if touch then HEAD.phone else HEAD.pc
-	head.TextStrokeTransparency = 0.6
-	head.TextTruncate = Enum.TextTruncate.None
-	head.AutomaticSize = Enum.AutomaticSize.X
-	head.AnchorPoint = Vector2.new(0, 0.5)
+	-- Every page's name, the same on each (Chrome.pageTitle).
+	local head = Chrome.pageTitle(ui, titleKey, "garage")
 	head.Position = UDim2.fromOffset(titleX, middle)
-	head.Size = UDim2.fromOffset(0, rowH)
 	local back = Chrome.back(ui, titleKey, touch, false, room, nil, function()
 		if ctx.busy() then
 			return

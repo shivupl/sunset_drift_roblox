@@ -127,18 +127,6 @@ local function iconAt(): number
 	return D.icons.pick
 end
 
--- The top row's DRIVE icon, as it is chosen now; `named`: that one of the
--- set instead (a drive's emblem).
-local function iconImage(parent: Instance, size: number, color: Color3, named: string?): ImageLabel
-	local I = D.icons
-	local cell = ((if named then table.find(I.names, named) else nil) or iconAt()) - 1
-	local i = Make.image(parent, "Icon", I.sheet, color)
-	i.ImageRectSize = Vector2.new(I.cell, I.cell)
-	i.ImageRectOffset = Vector2.new((cell % I.across) * I.cell, math.floor(cell / I.across) * I.cell)
-	i.Size = UDim2.fromOffset(size, size)
-	return i
-end
-
 -- The road dimmed behind a layout that stands in the middle; a tap on it
 -- shuts the menu.
 local function dim(root: Frame, alpha: number?)
@@ -159,29 +147,6 @@ local function dim(root: Frame, alpha: number?)
 	scrim.Size = UDim2.fromScale(2, 2)
 	scrim.Parent = root
 	scrim.Activated:Connect(DriveMenu.close)
-end
-
--- The title: the chosen icon, DRIVE large, its Arabic in gold.
-local function head(parent: Instance, height: number): Frame
-	local row = Make.frame(parent, "Head")
-	row.Size = UDim2.fromOffset(0, height)
-	row.AutomaticSize = Enum.AutomaticSize.X
-	local list = Make.list(row, false, Theme.space.sm)
-	list.VerticalAlignment = Enum.VerticalAlignment.Center
-	local icon = iconImage(row, math.floor(height * 0.8), Theme.color.gold)
-	icon.LayoutOrder = 1
-	local en = Make.text(row, "English", D.title, Theme.type.hero)
-	en.LayoutOrder = 2
-	en.AutomaticSize = Enum.AutomaticSize.X
-	en.Size = UDim2.fromOffset(0, height)
-	en.TextTruncate = Enum.TextTruncate.None
-	local ar = Make.text(row, "Arabic", D.titleArabic, Theme.type.arabic, Theme.color.gold)
-	ar.LayoutOrder = 3
-	ar.TextSize = math.floor(Theme.type.hero.size * 0.8 + 0.5)
-	ar.AutomaticSize = Enum.AutomaticSize.X
-	ar.Size = UDim2.fromOffset(0, height)
-	ar.TextTruncate = Enum.TextTruncate.None
-	return row
 end
 
 -- How hard a drive is: its bars lit, the rest dim.
@@ -233,8 +198,9 @@ local function page(root: Frame, bare: boolean?, small: Vector2?, aside: number?
 	dim(root, P.dim)
 	local x = Chrome.backRight(touch) + P.beside
 	local rect: Rect = { x = x, y = P.top, w = room.X - 2 * x, h = room.Y - P.top - P.foot }
-	local title = head(root, 36)
-	title.AnchorPoint = Vector2.new(0, 0.5)
+	-- Every page's name, the same on each (Chrome.pageTitle): DRIVE's was
+	-- the one the others took.
+	local title = Chrome.pageTitle(root, "drive", "drive", { en = D.title, ar = D.titleArabic })
 	if rowMiddle then
 		-- Beside Roblox's own buttons, where Settings' name stands (the
 		-- owner, 2026-12-15: "align the page title better to the right of

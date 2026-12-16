@@ -1035,7 +1035,6 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	------------------------------------------------------------------
 	local L = LAYOUT
 	local rowH = Chrome.rowHeight(touch)
-	local tabH = if touch then 36 else 42
 	local onRow = Chrome.rowMiddle(gui, s)
 	local rowLeft = TopBar.rowLeft()
 	local margin = if touch then 14 else 24
@@ -1069,24 +1068,9 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local top = Make.frame(root, "Top")
 	top.Size = UDim2.fromOffset(room.X, 0)
 	-- The name in the top row, where BACK stood before it.
-	local head = Make.frame(top, "Head")
-	head.AnchorPoint = Vector2.new(0, 0.5)
+	-- Every page's name, the same on each (Chrome.pageTitle).
+	local head = Chrome.pageTitle(top, "settings.title", "settings")
 	head.Position = UDim2.fromOffset(titleX, middle)
-	head.Size = UDim2.fromOffset(0, tabH + lift)
-	head.AutomaticSize = Enum.AutomaticSize.X
-	Make.list(head, false, if touch then 12 else 16)
-	local en, ar = Loc.both("settings.title")
-	local nameS = if touch then 24 else 30
-	local nameEn = words(head, "English", en, nameS)
-	nameEn.AutomaticSize = Enum.AutomaticSize.X
-	nameEn.Size = UDim2.fromOffset(0, tabH)
-	nameEn.TextStrokeTransparency = 0.6
-	nameEn.LayoutOrder = 1
-	local nameAr = words(head, "Arabic", ar, math.floor(nameS * 0.72))
-	nameAr.AutomaticSize = Enum.AutomaticSize.X
-	nameAr.Size = UDim2.fromOffset(0, tabH)
-	nameAr.TextStrokeTransparency = 0.6
-	nameAr.LayoutOrder = 2
 
 	local cash = Chrome.cash(top, touch, false, room.X, middle)
 

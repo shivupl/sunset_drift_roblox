@@ -146,6 +146,8 @@ local ROW = {
 	em = 0.54,
 	-- Between tabs that stand apart, px (the top row's "colours" look).
 	apart = 4,
+	-- From the page's name to the tabs, where they share the row (a PC).
+	afterName = 16,
 	-- The page's own margin under the row, and round a page that fills the
 	-- screen (TODAY).
 	top = { phone = 10, pc = 14 },
@@ -312,8 +314,18 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- The header's own box: the row from Roblox's buttons to the cash, or
 	-- the frame's width over the panel.
 	local headX, headY, headW = frameX, y0, frameW
+	-- The page's name, beside Roblox's buttons as on every page
+	-- (Chrome.pageTitle; the owner, 2026-12-16: the store had none). Where
+	-- the tabs share the row (a PC), they start after it.
 	if rowMiddle and rowX then
+		local name = Chrome.pageTitle(root, "store.title", "store")
+		local nameX = Chrome.pageTitleX(gui, s, 0)
+		name.Position = UDim2.fromOffset(nameX, rowMiddle)
+		name.ZIndex = 5
 		headX = math.ceil(rowX / s)
+		if not fr.joined then
+			headX = math.max(headX, math.ceil(nameX + Chrome.pageTitleWidth("store.title", true) + ROW.afterName))
+		end
 		headY = rowMiddle - math.floor(headerH / 2)
 		headW = math.max(room.X - (if touch then ROW.cash.phone else ROW.cash.pc) - headX, 120)
 	end

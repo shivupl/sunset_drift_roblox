@@ -210,18 +210,10 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 	local chromeH = Chrome.rowHeight(touch)
 	local up = Chrome.rowMiddle(gui, s)
 	local middle = up or (mg + math.floor(chromeH / 2))
-	local nameX = mg
-	if up and model.rowLeft then
-		nameX = math.max((model.rowLeft - gui.AbsolutePosition.X) / s, mg)
-	end
-	local head = Make.text(root, "Head", Loc.t("cars.dealer", nil, "DEALERSHIP"), Theme.type.title, cream)
-	head.TextSize = m.name
-	head.TextStrokeTransparency = 0.6
-	head.TextTruncate = Enum.TextTruncate.None
-	head.AutomaticSize = Enum.AutomaticSize.X
-	head.AnchorPoint = Vector2.new(0, 0.5)
+	local nameX = Chrome.pageTitleX(gui, s, mg)
+	-- Every page's name, the same on each (Chrome.pageTitle).
+	local head = Chrome.pageTitle(root, "cars.dealer", "garage")
 	head.Position = UDim2.fromOffset(nameX, middle)
-	head.Size = UDim2.fromOffset(0, chromeH)
 	local cash = Chrome.cash(root, touch, false, W, middle)
 	cash.set(model.cash(), true)
 	local bodyY = if up then 6 else mg + chromeH + 8

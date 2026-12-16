@@ -1862,6 +1862,23 @@ local function placeIcon(parent: GuiObject, id: string, size: number): ImageLabe
 	return icon
 end
 
+-- A page's icon as its button in the row wears it, for the page's title
+-- (Chrome.pageTitle): "store", "garage" (MY CARS, the dealership),
+-- "settings", "drive". nil for anything else. Drawn to fill `size`.
+function TopBar.pageIcon(parent: GuiObject, id: string, size: number): ImageLabel?
+	if id == "drive" then
+		return driveIcon(parent, size)
+	elseif PLACES[id] and id ~= "exit" then
+		return placeIcon(parent, id, size)
+	end
+	for _, spec in SPECS do
+		if spec.id == id and spec.sheet == ICONS then
+			return cellOf(parent, spec.sheet, spec.icon, size)
+		end
+	end
+	return nil
+end
+
 -- The slanted shape at `height` (a tab's own: GARAGE is shorter in "sizes").
 local function slice(o: any, height: number)
 	o.Image = Make.art.slant

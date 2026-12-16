@@ -1912,6 +1912,18 @@ store and the car menu, and what the next screens take:
 - **The cash** is one slanted chip in the screen's top corner, level with
   Roblox's own buttons, wherever the screen's content is (`Chrome.cash`). It
   keeps to the right in every language there: Roblox's buttons keep the left.
+- **The page's name** stands in the top row right of Roblox's buttons, level
+  with the cash, the same on every page (`Chrome.pageTitle`, placed at
+  `Chrome.pageTitleX`; the owner, 2026-12-16, of MY CARS, the store and
+  DRIVE on their phone: "make sure they are all uniform"): the page's own
+  top-row icon in gold (`TopBar.pageIcon`), its name at 34 reference px, its
+  Arabic in gold at 0.8 of that, 36 px tall. DRIVE's title was the model.
+  On Settings, DRIVE, MY CARS, the dealership, the store and the daily case.
+  Settings, MY CARS, the case and the dealership had a plain name (24 phone,
+  30 PC) and the store none; MY CARS' sat under Roblox's button on the
+  owner's phone (it read the row's place before the row had one). On a PC
+  the store's tabs start after the name. The garage keeps its BACK block in
+  that spot.
 - **The title** is a slanted dark block, ‹ BACK and its Arabic in gold, and
   a tap on it is the way back (`Chrome.title`). It named its screen (‹ GARAGE,
   ‹ MY CARS, ‹ STORE) until 2026-11-22, when the owner wrote of their phone's

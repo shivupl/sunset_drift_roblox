@@ -17,6 +17,7 @@
 -- menu stands it beside Roblox's buttons (`row`), where the top row was.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
+local TextService = game:GetService("TextService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
@@ -25,6 +26,7 @@ local Make = require(UI:WaitForChild("Make"))
 local Loc = require(UI:WaitForChild("Loc"))
 local CurrencyChip = require(UI:WaitForChild("Components"):WaitForChild("CurrencyChip"))
 local Hover = require(UI.Parent:WaitForChild("Hover"))
+local TopBar = require(UI.Parent:WaitForChild("TopBar"))
 
 local Chrome = {}
 
@@ -39,6 +41,14 @@ local CASH = { phone = { height = 48, margin = 13 }, pc = { height = 52, margin 
 -- `word` is BACK's, the same on every menu since 2026-12-08 (the owner's
 -- pick B: Theme.raised), with rounder corners and no Arabic beside it.
 local TITLE = { size = 0.62, word = 0.48, arabic = 0.28, back = 0.6 }
+-- Every page's name in the top row, beside Roblox's buttons (the owner,
+-- 2026-12-16, of MY CARS, the store and DRIVE on their phone: "make sure
+-- they are all uniform"): DRIVE's, the fullest of the five that were
+-- there: the page's own icon in gold, its name, its Arabic in gold.
+-- Reference pixels: `height` the row, `size` the name, `arabic` and `icon`
+-- shares of those. Settings, MY CARS, the case and the dealership drew a
+-- smaller plain name (24 on a phone, 30 on a PC) until then; the store none.
+local PAGE = { height = 36, size = 34, arabic = 0.8, icon = 0.8 }
 
 -- What the title block says on every menu, and the LocalPlayer attribute
 -- that brings each screen's own name back ("name": as it was until
@@ -61,6 +71,84 @@ function Chrome.rowMiddle(gui: ScreenGui, s: number): number?
 		return nil
 	end
 	return math.floor(-inset * (0.5 - TOP_ROW_DROP) / s)
+end
+
+-- Where a page's name starts: right of Roblox's buttons, where the top row
+-- starts, in the reference pixels of `gui` drawn at scale `s`; `fallback`
+-- (the page's own margin) where no row is over the gui, and at least that.
+function Chrome.pageTitleX(gui: ScreenGui, s: number, fallback: number): number
+	local rowLeft = TopBar.rowLeft()
+	if rowLeft and Chrome.rowMiddle(gui, s) then
+		return math.max((rowLeft - gui.AbsolutePosition.X) / s, fallback)
+	end
+	return fallback
+end
+
+-- A page's name, the same on every page: its icon (a top row button's id,
+-- TopBar.pageIcon), the English of `key`, its Arabic in gold. Anchored by
+-- its left middle; the caller places it (Chrome.pageTitleX, the row's
+-- middle). `words` stands in for a key the Strings table lacks.
+function Chrome.pageTitle(parent: Instance, key: string, icon: string?, words: { en: string, ar: string }?): Frame
+	local en, ar = Loc.both(key)
+	if words then
+		en, ar = words.en, words.ar
+	end
+	local row = Make.frame(parent, "Head")
+	row.AnchorPoint = Vector2.new(0, 0.5)
+	row.Size = UDim2.fromOffset(0, PAGE.height)
+	row.AutomaticSize = Enum.AutomaticSize.X
+	local list = Make.list(row, false, Theme.space.sm)
+	list.VerticalAlignment = Enum.VerticalAlignment.Center
+	if icon then
+		local i = TopBar.pageIcon(row, icon, math.floor(PAGE.height * PAGE.icon))
+		if i then
+			i.ImageColor3 = Theme.color.gold
+			i.LayoutOrder = 1
+		end
+	end
+	local function line(name: string, text: string, style: Theme.TextStyle, color: Color3, size: number, order: number)
+		local t = Make.text(row, name, text, style, color)
+		t.TextSize = size
+		t.TextStrokeTransparency = 0.6
+		t.TextTruncate = Enum.TextTruncate.None
+		t.AutomaticSize = Enum.AutomaticSize.X
+		t.Size = UDim2.fromOffset(0, PAGE.height)
+		t.LayoutOrder = order
+	end
+	line("English", en, Theme.type.hero, Theme.color.text, PAGE.size, 2)
+	if ar ~= "" and ar ~= en then
+		line("Arabic", ar, Theme.type.arabic, Theme.color.gold, math.floor(PAGE.size * PAGE.arabic + 0.5), 3)
+	end
+	return row
+end
+
+-- How wide Chrome.pageTitle draws `key` (with an icon or not), reference
+-- pixels: for a screen whose own blocks share the row (the store's tabs on
+-- a PC).
+function Chrome.pageTitleWidth(key: string, icon: boolean): number
+	local en, ar = Loc.both(key)
+	local function wide(text: string, style: Theme.TextStyle, size: number): number
+		local ask = Instance.new("GetTextBoundsParams")
+		ask.Text = text
+		ask.Font = style.font
+		ask.Size = size
+		ask.Width = 4000
+		local ok, bounds = pcall(function(): Vector2
+			return TextService:GetTextBoundsAsync(ask)
+		end)
+		return if ok then bounds.X else (utf8.len(text) or #text) * size * 0.55
+	end
+	local w = math.ceil(wide(en, Theme.type.hero, PAGE.size))
+	local parts = 1
+	if ar ~= "" and ar ~= en then
+		w += math.ceil(wide(ar, Theme.type.arabic, math.floor(PAGE.size * PAGE.arabic + 0.5)))
+		parts += 1
+	end
+	if icon then
+		w += math.floor(PAGE.height * PAGE.icon)
+		parts += 1
+	end
+	return w + (parts - 1) * Theme.space.sm
 end
 
 -- The cash, in the screen's top corner on the row's middle (`middle`: where

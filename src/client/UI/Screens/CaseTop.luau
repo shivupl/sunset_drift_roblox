@@ -25,11 +25,9 @@ local UserInputService = game:GetService("UserInputService")
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
 local UI = script.Parent.Parent
 local Make = require(UI:WaitForChild("Make"))
-local Loc = require(UI:WaitForChild("Loc"))
 local Chrome = require(UI:WaitForChild("Chrome"))
 local Fade = require(UI:WaitForChild("Fade"))
 local Store = require(script.Parent:WaitForChild("Store"))
-local TopBar = require(UI.Parent:WaitForChild("TopBar"))
 local Parts = require(UI.Parent:WaitForChild("Garage"):WaitForChild("Looks"):WaitForChild("Parts"))
 
 local CaseTop = {}
@@ -37,9 +35,6 @@ local CaseTop = {}
 -- How far from the screen's edge the name stands when Roblox's row is not
 -- there to stand beside (reference pixels, Settings').
 local MARGIN = { phone = 14, pc = 24 }
--- The name's size, reference pixels, and its Arabic's share of it
--- (Settings': 24 / 30, 0.72, Arabic drawn 1.2 up).
-local NAME = { phone = 24, pc = 30, arabic = 0.72 * 1.2 }
 -- The card as Settings' panels are: one dusk colour, nearly solid, a faint
 -- hairline.
 local CARD = { color = Color3.fromHex("#1B1423"), alpha = 0.12, edge = 0.87 }
@@ -174,28 +169,11 @@ function CaseTop.show(onBack: () -> (), cardGui: Instance?): () -> ()
 	local rowH = Chrome.rowHeight(touch)
 	local up = Chrome.rowMiddle(gui, s)
 	local middle = up or (margin + math.floor(rowH / 2))
-	local nameX = margin
-	local rowLeft = TopBar.rowLeft()
-	if up and rowLeft then
-		nameX = math.max((rowLeft - gui.AbsolutePosition.X) / s, margin)
-	end
-	local head = Make.frame(root, "Head")
-	head.AnchorPoint = Vector2.new(0, 0.5)
+	local nameX = Chrome.pageTitleX(gui, s, margin)
+	-- Every page's name, the same on each (Chrome.pageTitle); no icon of
+	-- its own in the top row.
+	local head = Chrome.pageTitle(root, "case.title")
 	head.Position = UDim2.fromOffset(nameX, middle)
-	head.Size = UDim2.fromOffset(0, rowH)
-	head.AutomaticSize = Enum.AutomaticSize.X
-	Make.list(head, false, if touch then 12 else 16).VerticalAlignment = Enum.VerticalAlignment.Center
-	local en, ar = Loc.both("case.title")
-	local size = if touch then NAME.phone else NAME.pc
-	for i, w in { en, ar } do
-		local t = Make.text(head, if i == 1 then "English" else "Arabic", w, Theme.type.title, Theme.color.text)
-		t.TextSize = if i == 1 then size else math.floor(size * NAME.arabic)
-		t.TextTruncate = Enum.TextTruncate.None
-		t.TextStrokeTransparency = 0.6
-		t.AutomaticSize = Enum.AutomaticSize.X
-		t.Size = UDim2.fromOffset(0, rowH)
-		t.LayoutOrder = i
-	end
 
 	local cash = Chrome.cash(root, touch, false, room.X, middle)
 	local function money(): number
