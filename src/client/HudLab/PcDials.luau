@@ -236,8 +236,9 @@ local function tach(face: Frame, r: number): Draw
 end
 
 -- CORNER: no needle. Marks 76-84 (72-84 at a thousand), numerals at 61
--- (14 px), the gear ring 40 across at the centre, KM/H at 31 below it, the
--- speed 40 px at 56.
+-- (14 px), the gear ring 40 across at the centre, the speed 40 px at 42
+-- below it and KM/H at 65 under the speed, as TACH's (the first cut had
+-- KM/H over the figure and the figure down at the rim).
 local function corner(face: Frame, r: number): Draw
 	-- A dark face, lighter than TACH's, so the marks read over bright sand.
 	local body = disc(face, "Face", 2 * r, BLOCK, 0.3)
@@ -258,9 +259,9 @@ local function corner(face: Frame, r: number): Draw
 	gear.Position = UDim2.fromOffset(r, r)
 	gear.ZIndex = 2
 	local unit = text(face, "Unit", "KM/H", 9, GOLD, NUM_UP)
-	unit.Position = UDim2.fromOffset(r, r + 31)
+	unit.Position = UDim2.fromOffset(r, r + 65)
 	local speed = text(face, "Speed", "0", 40, CREAM)
-	speed.Position = UDim2.fromOffset(r, r + 56)
+	speed.Position = UDim2.fromOffset(r, r + 42)
 	return function(rpm: number, v: any)
 		light(lamps, rpm, function(l: Lamp, lit: boolean)
 			l.f.BackgroundColor3 = if l.rpm >= RED then RED_C elseif lit then GOLD else CREAM
@@ -273,8 +274,9 @@ local function corner(face: Frame, r: number): Draw
 end
 
 -- CREAM: bezel to 88, paper face 83, ticks 69-79, numerals at 57 (16 px),
--- needle to 45, ink hub 30 across, the speed window 56 x 30 at 52 below the
--- centre, KM/H at 74.
+-- needle to 45, ink hub 30 across, the speed window 48 x 24 at 43 below the
+-- centre, KM/H at 62: as clear of the bezel as the numerals are (it sat on
+-- the bezel at 74).
 local function cream(face: Frame, r: number): Draw
 	local bezel = disc(face, "Bezel", 2 * r, BLACK, 0.05)
 	bezel.Position = UDim2.fromOffset(r, r)
@@ -287,13 +289,13 @@ local function cream(face: Frame, r: number): Draw
 	local _, gear = hub(face, r, 30, INK, 18, PAPER)
 	local win = W.frame(face, "Window", BLACK, 0)
 	win.AnchorPoint = Vector2.new(0.5, 0.5)
-	win.Size = UDim2.fromOffset(56, 30)
-	win.Position = UDim2.fromOffset(r, r + 52)
+	win.Size = UDim2.fromOffset(48, 24)
+	win.Position = UDim2.fromOffset(r, r + 43)
 	W.corner(win, UDim.new(0, 4))
-	local speed = text(win, "Speed", "0", 26, PAPER)
+	local speed = text(win, "Speed", "0", 22, PAPER)
 	speed.Position = UDim2.fromScale(0.5, 0.5)
 	local unit = text(face, "Unit", "KM/H", 9, INK, NUM_UP)
-	unit.Position = UDim2.fromOffset(r, r + 74)
+	unit.Position = UDim2.fromOffset(r, r + 62)
 	return function(rpm: number, v: any)
 		arm.Rotation = angleOf(rpm)
 		speed.Text = kmh(v)
