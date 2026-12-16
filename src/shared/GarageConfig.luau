@@ -74,22 +74,6 @@ GarageConfig.layoutOffset = {
 	-- (-0.06 is the concept's; a little further so EXHAUST's label clears
 	-- both the car's tail and the panel.)
 	sunsetPins = -0.075,
-	-- The October layouts back on a PC's LAYOUT chip (2026-12-16, client
-	-- UI/Screens/Garage Garage.pc), at the offsets they had: DOCK's panel on
-	-- the left (0.2, removed 2026-11-09), SHADES' blocks down the right
-	-- (-0.06), CARD's and EDGE's columns about SHOWCASE's REGULAR width
-	-- (-0.06), WIDE's wider panel ("the car further left": -0.1, b2dcd03),
-	-- SHOWCASE's REGULAR (-0.06 at 332) and WIDE (352) sizes.
-	dock = 0.2,
-	shades = -0.06,
-	card = -0.06,
-	edge = -0.06,
-	wide = -0.1,
-	showcaseRegular = -0.06,
-	showcaseWide = -0.07,
-	-- SHELF's row along the bottom: the car a little right of the middle,
-	-- as a13ba47 had it, and lifted (layoutLift).
-	shelf = 0.06,
 } :: { [string]: number }
 -- The same, up the screen: the car's middle sits this fraction of the
 -- screen's height above the centre, for a layout whose items run along
@@ -98,9 +82,6 @@ GarageConfig.layoutOffset = {
 -- car is seen from the same height. A layout not listed: 0.
 GarageConfig.layoutLift = {
 	sunset = 0.1,
-	-- SHELF (a PC layout since 2026-12-16; a13ba47's): its row of blocks
-	-- covers about the lowest 30 per cent.
-	shelf = 0.08,
 } :: { [string]: number }
 
 -- The garage shell's parts hidden while the view is up, on this screen

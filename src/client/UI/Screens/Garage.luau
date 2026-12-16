@@ -5783,30 +5783,28 @@ Garage.tiles = {
 } :: Types.Layout
 
 ------------------------------------------------------------------------
--- A PC's layouts, every garage layout the game has had (the owner,
--- 2026-12-16: "the custom garage on pc looks horrible - see if you can find
--- old layouts we had from other branches + the current phone and show all
--- of them to me and let me cycle them", then "for the customization page
--- bring literally every variant we are definately missing a lot"). The
--- LAYOUT chip walks them (GaragePanel, the LocalPlayer attribute
--- PcGarage, a `key` below); UI_SYSTEM.md "Every garage layout on a PC"
--- lists where each came from. Four kinds:
+-- A PC's layouts, one of each garage arrangement the game has had (the
+-- owner, 2026-12-16: "the custom garage on pc looks horrible - see if you
+-- can find old layouts we had from other branches + the current phone and
+-- show all of them to me and let me cycle them", then "for the
+-- customization page bring literally every variant we are definately
+-- missing a lot", 40 on the chip, then "40 layouts? if there are any dupes
+-- remove": nine, each a different arrangement). The LAYOUT chip walks them
+-- (GaragePanel, the LocalPlayer attribute PcGarage, a `key` below);
+-- UI_SYSTEM.md `PcGarage` lists where each came from and what went as a
+-- duplicate of what. Four kinds:
 --   pcLayout  the tiles frame's pieces, laid out its own way or (a "phone"
---             plan) in one of the tiles frame's own variations, sized up
---   pcFrame   a phone's older frame (side, two thumbs, pins, sheets) drawn
---             by its own code, sized up as PHONE is; its title and cash at
---             the PC menus' scale, the chip after the title
---   pcLooks   a layout of the October garage (Looks/: SHOWCASE and its
---             variants, SHADE, DOCK) or of the first panels (Looks/Early,
---             Shade.overhaul), drawn by its own code at its own PC sizes;
---             the cash (where it had none of its own) and the chip in the
---             top row at the PC menus' scale
+--             plan, pcTiles) in one of the tiles frame's own variations,
+--             sized up
+--   pcFrame   a phone's older frame (side, pins) drawn by its own code,
+--             sized up as PHONE is; its title and cash at the PC menus'
+--             scale, the chip after the title
+--   pcLooks   a layout drawn by Looks code (Looks/Early's POLISH panel) at
+--             its own PC sizes, the cash (where it has none of its own) and
+--             the chip in a top row at the PC menus' scale
 --   BEFORE    the PC frame until 2026-12-16 (`build`, unchanged)
 ------------------------------------------------------------------------
 local Looks = Client:WaitForChild("Garage"):WaitForChild("Looks")
-local Showcase = require(Looks:WaitForChild("Showcase"))
-local Shade = require(Looks:WaitForChild("Shade"))
-local Dock = require(Looks:WaitForChild("Dock"))
 local Early = require(Looks:WaitForChild("Early"))
 
 local function setForced(looks: { [string]: string }?)
@@ -5944,12 +5942,6 @@ local function pcLooks(id: string, name: string, f: LooksBuild): Types.Layout
 		end,
 	}
 end
-local function showcase(variant: Showcase.Variant, sizing: Showcase.Sizing?): LooksBuild
-	return function(gui: ScreenGui, ctx: Types.Ctx): (Types.View, ((amount: number) -> ())?)
-		return Showcase.build(gui, ctx, variant, { pc = sizing }), nil
-	end
-end
-
 local P = PC_GARAGE
 Garage.pc = {
 	-- The five of 14b2f23: the tiles' pieces in each arrangement, and BEFORE.
@@ -5958,58 +5950,19 @@ Garage.pc = {
 	{ key = "shade", layout = pcLayout("pcShade", "SHADE", { rail = "column", panel = "left", panelW = P.leftW, across = 2, wideAcross = 1 }) },
 	{ key = "dock", layout = pcLayout("pcDock", "DOCK", { rail = "dock", panel = "left", panelW = P.leftW, across = 2, wideAcross = 1 }) },
 	{ key = "before", layout = { id = "sunset", name = "BEFORE", build = phoneBuild(build) } :: Types.Layout },
-	-- The first panels (2026-09-28 to 10-06).
-	{ key = "original", layout = pcLooks("early", "ORIGINAL", function(gui: ScreenGui, ctx: Types.Ctx)
-		return Early.build(gui, ctx, "original")
-	end) },
+	-- garage-polish's boxed panel (8bfd386, 2026-10-05): the categories as
+	-- chips over the cards in one panel on the left.
 	{ key = "polish", layout = pcLooks("early", "POLISH", function(gui: ScreenGui, ctx: Types.Ctx)
 		return Early.build(gui, ctx, "polish")
 	end) },
-	{ key = "overhaul", layout = pcLooks("shade", "OVERHAUL", Shade.overhaul) },
-	-- The October garage in the car picker's look (2026-10-12 to 11-09),
-	-- each by its own code.
-	{ key = "dock-oct", layout = pcLooks("dock", "DOCK (OCT)", function(gui: ScreenGui, ctx: Types.Ctx)
-		return Dock.build(gui, ctx), nil
-	end) },
-	{ key = "shade-oct", layout = pcLooks("shade", "SHADE (OCT)", function(gui: ScreenGui, ctx: Types.Ctx)
-		return Shade.build(gui, ctx), nil
-	end) },
-	{ key = "shades", layout = pcLooks("shades", "SHADES", showcase("shades")) },
-	{ key = "shelf", layout = pcLooks("shelf", "SHELF", function(gui: ScreenGui, ctx: Types.Ctx)
-		return Showcase.shelf(gui, ctx), nil
-	end) },
-	{ key = "card", layout = pcLooks("card", "CARD", showcase("card")) },
-	{ key = "wide", layout = pcLooks("wide", "WIDE", showcase("wide")) },
-	{ key = "edge", layout = pcLooks("edge", "EDGE", showcase("edge")) },
-	{ key = "glass", layout = pcLooks("glass", "GLASS", showcase("glass")) },
-	{ key = "frame", layout = pcLooks("frame", "FRAME", showcase("frame")) },
-	{ key = "showcase-oct", layout = pcLooks("showcase", "SHOWCASE (OCT)", showcase("column", Showcase.BIGGER)) },
-	{ key = "showcase-regular", layout = pcLooks("showcaseRegular", "SHOWCASE REGULAR", showcase("column", Showcase.REGULAR)) },
-	{ key = "showcase-wide", layout = pcLooks("showcaseWide", "SHOWCASE WIDE", showcase("column", Showcase.WIDE)) },
-	-- The overhaul's phone frames (2026-11-12 to 11-20), each by its own code.
+	-- The overhaul's phone frames with their own arrangements: the
+	-- categories on the panel's outer edge at the right (a5cd8bc), the
+	-- categories pinned to the car (5a164f5).
 	{ key = "side", layout = pcFrame("sunsetSide", "SIDE", buildSide) },
-	{ key = "thumbs", layout = pcFrame("sunsetThumbs", "TWO THUMBS", buildThumbs) },
 	{ key = "pins", layout = pcFrame("sunsetPins", "PINS", buildPins) },
-	{ key = "sheets", layout = pcFrame("sunsetSheets", "SHEETS", buildSheets, { GarageSheets = "head" }) },
-	{ key = "sheets-plain", layout = pcFrame("sunsetSheets", "SHEETS PLAIN", buildSheets, { GarageSheets = "plain" }) },
-	-- The tiles frame's variations (2026-11-27 to 12-09), each its own
-	-- code, sized up. The 11-27 ones with the name over the car, as the
-	-- head was until 12-07 (GarageChrome "classic").
-	{ key = "tiles-first", layout = pcTiles("pcTilesFirst", "TILES FIRST", { GarageRail = "wide", GarageTiles = "opened", GarageChrome = "classic" }) },
-	{ key = "tiles-grid", layout = pcTiles("pcTilesGrid", "TILES GRID", { GarageRail = "grid", GarageTiles = "cards", GarageChrome = "classic" }) },
-	{ key = "rows3", layout = pcTiles("pcRows3", "THREE ROWS", { GarageRail = "grid", GarageTiles = "rows3", GarageChrome = "classic" }) },
-	{ key = "balls", layout = pcTiles("pcBalls", "BALLS", { GarageRail = "grid", GarageTiles = "balls", GarageChrome = "classic" }) },
-	{ key = "buywide", layout = pcTiles("pcBuyWide", "BUY WIDE", { GarageRail = "grid", GarageTiles = "buywide", GarageChrome = "classic" }) },
-	{ key = "rail", layout = pcTiles("pcRail", "SLIM RAIL", { GarageRail = "rail", GarageTiles = "cards" }) },
-	{ key = "icon-dock", layout = pcTiles("pcIconDock", "ICON DOCK", { GarageRail = "dock", GarageTiles = "cards" }) },
+	-- 1471007's bottom strip: the categories in a row along the foot, the
+	-- items on the right.
 	{ key = "bottom", layout = pcTiles("pcBottom", "BOTTOM STRIP", { GarageRail = "bottom", GarageTiles = "cards" }) },
-	{ key = "badge", layout = pcTiles("pcBadge", "CAR BADGE", { GarageRail = "clean2x", GarageTiles = "cards", GarageChrome = "docked" }) },
-	{ key = "rev-right", layout = pcTiles("pcRevRight", "REV RIGHT", { GarageRail = "clean2x", GarageTiles = "cards", GarageChrome = "right_rev" }) },
-	{ key = "classic", layout = pcTiles("pcClassic", "CLASSIC", { GarageRail = "clean2x", GarageTiles = "cards", GarageChrome = "classic" }) },
-	{ key = "undressed", layout = pcTiles("pcUndressed", "UNDRESSED", { GarageRail = "clean2x", GarageTiles = "cards", GarageChrome = "left_rev", GarageDress = "old" }) },
-	{ key = "name-floor", layout = pcTiles("pcNameFloor", "NAME ON FLOOR", { GarageRail = "clean2x", GarageTiles = "cards", GarageChrome = "left_rev", GarageDress = "floor" }) },
-	{ key = "name-over", layout = pcTiles("pcNameOver", "NAME OVER CAR", { GarageRail = "clean2x", GarageTiles = "cards", GarageChrome = "left_rev", GarageDress = "over" }) },
-	{ key = "rev-middle", layout = pcTiles("pcRevMiddle", "REV UNDER CAR", { GarageRail = "clean2x", GarageTiles = "cards", GarageChrome = "left_rev", GarageDress = "revmid" }) },
 } :: { { key: string, layout: Types.Layout } }
 
 return Garage

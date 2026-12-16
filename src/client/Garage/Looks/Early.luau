@@ -21,6 +21,9 @@
 --             the sets as a row of sub-tab chips under the categories, and
 --             each card's badge on its tile's top-right corner, so the cards
 --             are shorter.
+-- Only POLISH is on the chip: ORIGINAL went the same day as its duplicate
+-- (the owner: "40 layouts? if there are any dupes remove"); its era is
+-- still drawn here, reached by no layout.
 -- Sizes are UITheme's in reference pixels, under the PC menus' scale
 -- (Parts.root), as the panel measured on the 1280-wide Studio window it
 -- was built on. REV (EXHAUST's, at the sub row's end then) is the
