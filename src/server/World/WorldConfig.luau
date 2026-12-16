@@ -1159,11 +1159,12 @@ local config = {
 			medianJitterM = 20,
 			medianMarginM = 2.2,
 			medianMaxPerClump = 2,
-			-- Variety picks: fraction of palms that use the second mesh.
-			-- Share of palms that are the slim palm, the rest date palms. 0.3
-			-- with the owner's two picks (2026-12-16); it was 0 for a while that
-			-- day, when the second variety was the fan palm at 2.5x the cost.
-			varietyFraction = 0.3,
+			-- Share of palms that are the slim palm, the rest date palms. 0
+			-- since the owner's call on 2026-12-16: the realistic date palm
+			-- out on the highway and the dunes, the slim palm in the city
+			-- (CityConfig furniture.slimPalmFraction). The draw still happens,
+			-- so the placements do not move.
+			varietyFraction = 0,
 			minScale = 0.8,
 			maxScale = 1.25,
 			-- Outer shoulders, thinning out with distance. Denser than the

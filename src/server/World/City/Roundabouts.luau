@@ -764,7 +764,7 @@ function Roundabouts.build(ctx: Context, c: CCfg, plan: Plan, parent: Instance, 
 			local a = (i + 0.5) / palmCount * math.pi * 2
 			local pr = (Ri + planterR) / 2 + 1
 			local pos = centre + Vector3.new(math.cos(a) * ctx.s(pr), ctx.s(r.islandHeightM + 0.1), math.sin(a) * ctx.s(pr))
-			AssetRegistry.place("datePalm", CFrame.new(pos) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0), rng:NextNumber(0.95, 1.15), ctx.mps, ring, c.shadows.palms)
+			AssetRegistry.place(c.furniture.cityPalm, CFrame.new(pos) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0), rng:NextNumber(0.95, 1.15), ctx.mps, ring, c.shadows.palms)
 			local up = pos + Vector3.new(math.cos(a) * ctx.s(1.4), ctx.s(0.08), math.sin(a) * ctx.s(1.4))
 			Build.part({ name = "Uplight", size = Vector3.new(ctx.s(0.5), ctx.s(0.12), ctx.s(0.5)), cframe = CFrame.new(up), color = L.warmLed, material = Enum.Material.Neon, parent = ring })
 			for _ = 1, 2 do

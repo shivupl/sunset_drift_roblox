@@ -175,13 +175,13 @@ function Furniture.build(ctx: Context, c: CCfg, plan: Streets.Plan, parent: Inst
 				hd += f.medianPalmSpacingM
 			end
 			-- Palms along the shop fronts, on the pavement, all one kind
-			-- (furniture.shopFrontPalm).
+			-- (furniture.cityPalm).
 			local ppd = f.pavementPalmSpacingM * 0.6
 			while ppd < len do
 				for _, side in { -1, 1 } do
 					if rng:NextNumber() < 0.55 then
 						local x, z = along(seg, ppd + rng:NextNumber(-2, 2), side * (half + b.kerbWidthM + 3.2))
-						local key = f.shopFrontPalm
+						local key = f.cityPalm
 						AssetRegistry.place(key, CFrame.new(at(ctx, x, z, pavementTop)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), rng:NextNumber(0.75, 1.0), ctx.mps, palms, false)
 					end
 				end
