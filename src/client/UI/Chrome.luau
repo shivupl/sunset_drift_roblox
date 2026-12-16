@@ -46,19 +46,19 @@ local TITLE = { size = 0.62, word = 0.48, arabic = 0.28, back = 0.6 }
 -- every page (the owner, 2026-12-16, of MY CARS, the store and DRIVE on
 -- their phone: "make sure they are all uniform"), in one of two looks, the
 -- LocalPlayer attribute `PageTitle`. The owner picked `elegant` (1/3) the
--- same day, "just a bit bigger and ... tiny tiny bit more to the right";
--- the TITLE chip that switched them went then, the other two stay behind
--- the attribute.
+-- same day, "just a bit bigger and ... tiny tiny bit more to the right",
+-- then settled on `big` (3/3): "just go with and finalize option 3/3". The
+-- TITLE chip that switched them is gone; the other two stay behind the
+-- attribute.
 --   elegant  Settings' as it was, its Arabic in gold (the owner, the same
 --            day: "like the settings page was kind of before just with the
 --            arabic in golder ... more elegant"): no icon, the card face's
 --            name, the Arabic 0.72 of it drawn 1.2 up as Settings' was. 24
---            on a phone and 30 on a PC, then 27 and 34 at the pick. The
---            default.
+--            on a phone and 30 on a PC, then 27 and 34 at the first pick.
 --   bold     DRIVE's, the first made uniform: the page's own icon in gold,
 --            the screen face's name at 34, its Arabic in gold at 0.8, 36 tall.
 --   big      bold without the icon (the owner: "the first version u made
---            just without the icon").
+--            just without the icon"). The default: the final pick.
 -- Reference pixels. Settings, MY CARS, the case and the dealership drew a
 -- plain name until then, each a little different; the store none.
 type PageLook = { icon: boolean, style: Theme.TextStyle, size: { phone: number, pc: number }, arabic: number, gap: { phone: number, pc: number }, height: { phone: number, pc: number } }
@@ -67,7 +67,7 @@ local PAGE_LOOKS: { [string]: PageLook } = {
 	bold = { icon = true, style = Theme.type.hero, size = { phone = 34, pc = 34 }, arabic = 0.8, gap = { phone = 8, pc = 8 }, height = { phone = 36, pc = 36 } },
 	big = { icon = false, style = Theme.type.hero, size = { phone = 34, pc = 34 }, arabic = 0.8, gap = { phone = 8, pc = 8 }, height = { phone = 36, pc = 36 } },
 }
-local PAGE_ORDER = { "elegant", "bold", "big" }
+local PAGE_ORDER = { "big", "elegant", "bold" }
 -- How far right of where the top row starts the name stands, reference
 -- pixels (the owner at the pick: "tiny tiny bit more to the right").
 local PAGE_NUDGE = 6

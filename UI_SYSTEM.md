@@ -1918,7 +1918,10 @@ store and the car menu, and what the next screens take:
   DRIVE on their phone: "make sure they are all uniform"), in one of two
   looks, the LocalPlayer attribute `PageTitle` (a TITLE 1/3 chip beside the
   name switched them while the owner chose; it went at the pick):
-  `elegant`, picked (the owner, the same day: "like the settings page was
+  `big`, the final pick (the owner, the same day: "just go with and
+  finalize option 3/3"): DRIVE's look without the icon, the screen face at
+  34, the Arabic in gold at 0.8, 6 reference px right of where the top row
+  starts. Before it: `elegant`, picked first ( "like the settings page was
   kind of before just with the arabic in golder ... more elegant", then "lets
   go with 1/3, just a bit bigger and ... tiny tiny bit more to the right"):
   no icon, the card face at 27 phone / 34 PC (24 / 30 before the pick), the
