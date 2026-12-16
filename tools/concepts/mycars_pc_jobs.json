@@ -1,0 +1,83 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "resolution": "1K",
+  "aspect_ratio": "16:9",
+  "refs_note": "REFERENCE IMAGE. Image 1 is the current MY CARS page of the game on a PC: its scene behind, title block, BACK block, cash chip, painted car pictures and finish stay; only the arrangement of the page changes as described.",
+  "style": "Output: one screenshot of 'Hajwala', a Roblox game about Saudi highway drifting at sunset, on a PC with a 16:9 monitor, showing its MY CARS page (the player's own cars) redesigned for the big screen. KEEP FROM IMAGE 1, unchanged in place, size and look: the dusk highway scene behind the page (dark road, palms, lamp posts, orange-violet sky, the white car parked in the middle distance); the page title at the top left (the italic cream words MY CARS followed by image 1's Arabic word, copied exactly as drawn, never redrawn or changed); the white slanted BACK block under it at the left edge; the gold coin cash chip reading 1,405,000 at the top right. KEEP THE GAME'S LOOK, which the owner likes: panels of deep dusk purple, softly rounded, with a thin sand-gold hairline edge where something is picked; heavy bold condensed italic capitals in warm cream for every word; the painted car pictures exactly as in image 1 (white KAMRI sedan, white BATROL big four-by-four, silver KRUZER 80 boxy four-by-four, champagne gold LEKZAS luxury sedan) and in the same painted style a dark grey KROWNVIK long sedan and a white SONATTA sedan; every button a slanted parallelogram leaning about 12 degrees like image 1's. THE PAGE HOLDS, each exactly once unless said: the six owned cars KAMRI, BATROL, KRUZER 80, LEKZAS, KROWNVIK, SONATTA, each with its picture and name; KAMRI carries a small IN USE mark; BATROL is the picked car, its card outlined in sand gold, and BATROL is also shown LARGE with its name and a small dark AWD chip; the filters as one row of small slanted tabs ALL, RWD, FWD, AWD and a star, with ALL picked as a cream tab with dark letters; a dark square slanted button holding an outlined star; CUSTOMIZE as a cream slanted button with dark letters; DRIVE as the ONE sunset-orange slanted button (orange running into warm coral red, cream letters), the biggest button on the page; + DEALERSHIP as a rich sand-gold slanted button with dark letters. RULES: flat crisp shapes that could be built from Roblox frames, images and text; no glow, no neon, no sparkles, no light rays, no blur effects; no small grey descriptive text, no stats, no stat bars, no taglines, no prices, no labels other than those listed; no real car makes, badges or logos; no new Arabic anywhere; no other words, letters or numbers besides those listed and those already in image 1; never write colour names, rules or directions as text in the image. Keep every button about as tall as image 1's CUSTOMIZE button, never taller."
+ },
+ "jobs": [
+  {
+   "name": "mycars_pc_A_wall",
+   "out": "assets/generated/ui/mycars_pc/mycars_pc_A_wall.png",
+   "what": "MY CARS PC concepts 2026-12-16, A: Garage wall: big car left, 3x2 card wall right",
+   "refs": [
+    "assets/generated/ui/refs/mycars_pc/now_mycars.jpg"
+   ],
+   "prompt": "LAYOUT A, THE GARAGE WALL. The screen splits in two below the title. LEFT 55 percent: the picked BATROL painted large, standing at an angle on its own wide low dusk-purple plinth panel, its name BATROL in very big italic letters over the plinth's lower left with the AWD chip beside it; under the plinth one row of buttons: the star square, CUSTOMIZE, then DRIVE. RIGHT 45 percent: one tall dusk-purple wall panel; along its top edge + DEALERSHIP on the left and the filter tabs on the right in one line; below, the six car cards in a neat grid of three rows by two columns, each card an upright rounded rectangle with the car picture on top and its name under it, all six fully visible."
+  },
+  {
+   "name": "mycars_pc_B_column",
+   "out": "assets/generated/ui/mycars_pc/mycars_pc_B_column.png",
+   "what": "MY CARS PC concepts 2026-12-16, B: Left column list, big hero card",
+   "refs": [
+    "assets/generated/ui/refs/mycars_pc/now_mycars.jpg"
+   ],
+   "prompt": "LAYOUT B, THE LIST AND THE HERO. Down the LEFT side under the BACK block, one slim tall dusk-purple column about a fifth of the screen wide: at its top the filter tabs in one row, then the six cars as six stacked horizontal rows, each row a small car picture at its left and the name in italic caps to its right, BATROL's row picked (cream outline, slightly lighter purple), KAMRI's row with the small IN USE mark; at the column's foot + DEALERSHIP as a full-width sand-gold slanted button. To the RIGHT of the column, filling the rest of the page, ONE big hero card: a wide dusk-purple panel with a soft painted sunset wash in its lower left, the BATROL picture very large across most of it, the name BATROL in huge italic letters at its top left with the AWD chip under it, and along its bottom right edge the star square, CUSTOMIZE and DRIVE in one row."
+  },
+  {
+   "name": "mycars_pc_C_twotier",
+   "out": "assets/generated/ui/mycars_pc/mycars_pc_C_twotier.png",
+   "what": "MY CARS PC concepts 2026-12-16, C: Two-tier shelf under the car",
+   "refs": [
+    "assets/generated/ui/refs/mycars_pc/now_mycars.jpg"
+   ],
+   "prompt": "LAYOUT C, THE TWO-TIER SHELF. The lower half of the screen is one wide dusk-purple shelf panel holding the six car cards in TWO ROWS OF THREE, all six fully visible, each card a wide short slanted tile with the car picture on its right half and the name in big italic caps on its left half. On the shelf panel's top edge: the filter tabs at its left end and + DEALERSHIP at its right end. In the upper half, standing in the open scene with no box around it, the BATROL picture large in the middle-left, and to its right a compact block: the name BATROL in very big italic letters, the AWD chip under it, then the star square, CUSTOMIZE and DRIVE in one row beneath."
+  },
+  {
+   "name": "mycars_pc_D_magazine",
+   "out": "assets/generated/ui/mycars_pc/mycars_pc_D_magazine.png",
+   "what": "MY CARS PC concepts 2026-12-16, D: Magazine spread, giant name and numbered index",
+   "refs": [
+    "assets/generated/ui/refs/mycars_pc/now_mycars.jpg"
+   ],
+   "prompt": "LAYOUT D, THE MAGAZINE SPREAD. The page reads like a two-page car magazine spread on one wide dusk-purple panel with a thin vertical fold line a little right of centre. LEFT PAGE (wider): the name BATROL set enormous in heavy italic caps across the top, the BATROL picture painted large overlapping the bottom of those letters, the AWD chip small at the left, and along the left page's bottom edge the star square, CUSTOMIZE and DRIVE. RIGHT PAGE: an index: at its top the filter tabs, then the six cars as six lines, each line a big italic number 01 to 06 in sand gold, the name in italic caps, and a small car picture at the right end; line 02 BATROL is picked with a cream block behind it; line 01 KAMRI has the small IN USE mark; at the right page's foot + DEALERSHIP as a wide sand-gold button."
+  },
+  {
+   "name": "mycars_pc_E_split",
+   "out": "assets/generated/ui/mycars_pc/mycars_pc_E_split.png",
+   "what": "MY CARS PC concepts 2026-12-16, E: Diagonal split with a name plate",
+   "refs": [
+    "assets/generated/ui/refs/mycars_pc/now_mycars.jpg"
+   ],
+   "prompt": "LAYOUT E, THE SPLIT AND THE PLATE. One slanted diagonal edge divides the page area. LEFT of the diagonal: a big painted sunset panel (warm orange sky low over dark dunes, the same painted style as image 1's ribbon) with the BATROL picture very large on it. RIGHT of the diagonal: a solid dusk-purple side; on it, high up, a name plate shaped like a long cream licence plate with dark italic letters BATROL and the AWD chip at its right end; under the plate the star square, CUSTOMIZE and a wide DRIVE; under those, the filter tabs, then the six cars as a grid of small square tiles in two rows of three (picture over name); + DEALERSHIP as a sand-gold button at the bottom right corner."
+  },
+  {
+   "name": "mycars_pc_F_carousel",
+   "out": "assets/generated/ui/mycars_pc/mycars_pc_F_carousel.png",
+   "what": "MY CARS PC concepts 2026-12-16, F: Centre carousel with neighbours",
+   "refs": [
+    "assets/generated/ui/refs/mycars_pc/now_mycars.jpg"
+   ],
+   "prompt": "LAYOUT F, THE CAROUSEL. The picked BATROL stands huge in the centre of the screen on a wide low rounded dusk-purple turntable disc seen from slightly above. To its left KAMRI and KRUZER 80, to its right LEKZAS and KROWNVIK, standing smaller and dimmer on the same curved line, receding to the sides (SONATTA just peeking at the right edge). Under the centre car: the name BATROL in very big italic letters with the AWD chip, and under that the star square, CUSTOMIZE and DRIVE in one centred row. Two dark slanted arrow buttons sit at the left and right edges of the screen at the cars' height. The filter tabs sit centred near the top under the title's line, and + DEALERSHIP sits at the top right just under the cash chip."
+  },
+  {
+   "name": "mycars_pc_G_bento",
+   "out": "assets/generated/ui/mycars_pc/mycars_pc_G_bento.png",
+   "what": "MY CARS PC concepts 2026-12-16, G: Bento grid with the hero tile",
+   "refs": [
+    "assets/generated/ui/refs/mycars_pc/now_mycars.jpg"
+   ],
+   "prompt": "LAYOUT G, THE BENTO GRID. The middle of the screen holds one tidy grid of rounded dusk-purple tiles with even gaps, about four columns by three rows, framed by the title above and the screen's bottom edge: the picked BATROL takes one BIG tile two columns wide and two rows tall at the left, with the picture large, the name BATROL in big italic caps and the AWD chip; the other five cars each take one single tile (picture over name), KAMRI's with the small IN USE mark; one single tile is a sand-gold tile reading + DEALERSHIP. Across the bottom row under the big tile: the star square, CUSTOMIZE and DRIVE in one row filling two columns. The filter tabs run along the top edge of the grid at its right."
+  },
+  {
+   "name": "mycars_pc_H_letterbox",
+   "out": "assets/generated/ui/mycars_pc/mycars_pc_H_letterbox.png",
+   "what": "MY CARS PC concepts 2026-12-16, H: Cinematic band, all cars in one row",
+   "refs": [
+    "assets/generated/ui/refs/mycars_pc/now_mycars.jpg"
+   ],
+   "prompt": "LAYOUT H, THE CINEMA BAND. The scene shows through a wide clear band across the upper middle of the screen, where the BATROL picture stands large at the left third with the name BATROL in very big italic letters and the AWD chip beside it at the centre, and the star square, CUSTOMIZE and DRIVE in one row at the right end of the band. Below the band, a deep dusk-purple bottom dock across the full width: at its left end the filter tabs stacked as a short vertical column, then ALL SIX car cards in ONE row, each a compact upright slanted card (picture over name) so that all six fit side by side, BATROL's outlined in sand gold, KAMRI's with IN USE; at the dock's right end + DEALERSHIP as a tall sand-gold slanted button."
+  }
+ ]
+}
