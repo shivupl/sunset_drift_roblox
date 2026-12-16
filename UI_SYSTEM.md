@@ -4938,6 +4938,24 @@ choosing from, or bring an earlier one back:
     row peeking beside a gold bar, the owner's pick of 2026-11-20; "peek" /
     "arrow" / "bar" the three it was picked from. See "A phone's garage as
     pins on the car".
+- `PcGarage` (a PC's garage, 2026-12-16; the owner: "the custom garage on pc
+  looks horrible ... find old layouts we had from other branches + the
+  current phone ... let me cycle them"). A LAYOUT chip after the car's name
+  walks them and names the one up ("LAYOUT 2/5 · SHOWCASE"). Each is the
+  phone's tiles frame (its tiles, BACK, REV, items panel and colours) laid
+  out in an older frame's arrangement (`UI/Screens/Garage` `PC_GARAGE`,
+  `Garage.pc`); the head and the cash stay at the PC menus' scale and places,
+  the body is drawn `PC_GARAGE.roomH` (470) reference pixels tall:
+  - unset or "phone": the phone's garage sized up.
+  - "showcase": desktop-ui's SHOWCASE (the ui-polish pick): the parts as a
+    column of words down the left, the items three across on the right.
+  - "shade": garage-ui-overhaul's / desktop-ui's SHADE: the column and the
+    items side by side on the left, the car on the right.
+  - "dock": desktop-ui's DOCK: the parts as a row along the foot with BACK
+    and REV, the items over it on the left.
+  - "before": the PC frame as it was until then (`build`, the rail of words
+    and the row of items along the foot).
+  The car stands in the middle of the room each leaves (`View.offset`).
 - `StorePasses`: "cards", PASSES as two cards in the store's panel, as it was
   until 2026-11-19. Unset, two leaning posters over the game, still pictures,
   nothing moving or leaving its card (see "PASSES as leaning posters").

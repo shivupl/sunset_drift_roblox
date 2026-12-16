@@ -113,6 +113,9 @@ local function tierOf(e: Types.Entry): string?
 	return RevealPlayer.tierOf(e.key)
 end
 
+-- The LAYOUT chip on a PC (defined with PC_GARAGE, below).
+local pcChip: (head: GuiObject, ctx: Types.Ctx, rowH: number, order: number) -> Button.Button?
+
 local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local touch = ctx.touch
 	local m = if touch then PHONE else PC
@@ -201,6 +204,8 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	chipText.AutomaticSize = Enum.AutomaticSize.X
 	chipText.Size = UDim2.fromScale(0, 1)
 	chipText.TextTruncate = Enum.TextTruncate.None
+	-- A PC's LAYOUT chip after the car (PC_GARAGE): this frame is BEFORE.
+	pcChip(head, ctx, rowH, 3)
 
 	local cash = Chrome.cash(top, touch, headRight, room.X, middle)
 
@@ -3342,6 +3347,93 @@ end
 
 -- The tiles frame's right side, one of two (TILES_LOOKS), and what the
 -- frame needs of it.
+------------------------------------------------------------------------
+-- The garage on a PC (the owner, 2026-12-16: "the custom garage on pc looks
+-- horrible - see if you can find old layouts we had from other branches +
+-- the current phone and show all of them to me and let me cycle them").
+-- Every layout is the tiles frame's pieces (the phone's settled garage, in
+-- its colours and parts) laid out in an older frame's arrangement; a
+-- PcPlan says which. GaragePanel walks them by the LocalPlayer attribute
+-- PcGarage, and the LAYOUT chip in the head shows which is up:
+--   PHONE     the phone's garage as it is, sized up: the parts as a 2 x 3
+--             grid on the left, BACK and REV at the foot, the items' panel
+--             on the right
+--   SHOWCASE  desktop-ui's PC garage (2026-10-14, the ui-polish pick of
+--             2026-11-09): the parts as one column of words down the left,
+--             BACK under them, the items three across in a wider column on
+--             the right under the cash
+--   SHADE     garage-ui-overhaul's (2026-10-06, then desktop-ui's SHADE):
+--             the column and the items' panel side by side on the left, the
+--             car on the right
+--   DOCK      desktop-ui's DOCK (2026-10-12): the parts as a row of tiles
+--             along the foot with BACK at its start and REV at its end, the
+--             items' panel over it on the left, the car on the right
+-- The head (MY CARS, the car's name, the chip) and the cash are drawn at
+-- the PC menus' own scale and places (Chrome), the body larger.
+------------------------------------------------------------------------
+local PC_GARAGE = {
+	-- The body is drawn this many reference pixels tall whatever the
+	-- window, so it is the phone's garage made bigger: a phone's room is
+	-- about 844 x 412 (the owner's phone under the top bar), and a little
+	-- taller here leaves a PC's wider car room. 470 is 2.2x on a 1080p
+	-- screen, 1.16x in a 1024 x 603 window.
+	roomH = 470,
+	scaleMin = 0.6,
+	scaleMax = 2.4,
+	-- A card's height over its width, the phone panel's (120 x 117 for a
+	-- colour, 246 x 117 for a plate or a car): a taller panel shows more
+	-- rows of the same shape rather than stretched cards.
+	aspect = { item = 0.98, wide = 0.48 },
+	-- PHONE: the 2 x 3 tiles at most this tall (the phone's 82; a PC's
+	-- taller room would leave a gap under them).
+	tileMax = 100,
+	-- The column of parts (SHOWCASE, SHADE): a row's height at most and at
+	-- least, the gap between rows, the icon and the word, the gap above
+	-- BACK, which ends the column as the tiles' BACK does.
+	columnW = 158,
+	rowMax = 54,
+	rowMin = 40,
+	rowGap = 6,
+	rowIcon = 24,
+	rowWord = 16,
+	backH = 44,
+	backGap = 16,
+	-- SHOWCASE's column: desktop-ui's was 372 with three blocks across;
+	-- here 344 across three (a plate or a car two).
+	showcaseW = 344,
+	showcaseAcross = 3,
+	showcaseWide = 2,
+	-- SHADE's and DOCK's panels on the left: the phone's two across, a
+	-- little wider than its 246.
+	leftW = 290,
+	-- DOCK: the row's height, a part's tile and BACK's width in it.
+	dockH = 62,
+	dockTileW = 74,
+	dockBackW = 112,
+	dockGap = 6,
+	dockIcon = 24,
+	-- The LAYOUT chip in the head (in the PC menus' reference pixels): its
+	-- width (LAYOUT 5/5 · SHOWCASE at 15), its gap from the car's name.
+	chipW = 236,
+	chipGap = 14,
+	chipWord = 15,
+}
+
+-- Where a PC layout puts the items' panel (tilesCards): its left edge and
+-- width, and how many across (a plate or a car `wideAcross`).
+type CardsPlace = { x: number, w: number, across: number, wideAcross: number }
+
+-- A PC layout of the tiles frame (PC_GARAGE): the parts as the phone's
+-- grid, a column or a dock along the foot; the items' panel at the right
+-- or the left.
+type PcPlan = {
+	rail: "grid" | "column" | "dock",
+	panel: "right" | "left",
+	panelW: number?, -- nil: the phone's share
+	across: number,
+	wideAcross: number,
+}
+
 type TilesSide = {
 	panel: Frame,
 	x: number, -- its left edge
@@ -3808,7 +3900,7 @@ local function cardsLook(): string
 	return if typeof(v) == "string" and table.find(CARDS_LOOKS, v) then v else CARDS_LOOKS[1]
 end
 
-local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2, bodyY: number, sideRoom: number, polish: string, variant: string, dressed: boolean?): TilesSide
+local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2, bodyY: number, sideRoom: number, polish: string, variant: string, dressed: boolean?, place: CardsPlace?): TilesSide
 	local m = PINS
 	local cardStyle = cardsLook()
 	-- (The variants, not buildPins': TILES_LOOKS. They depart here and at
@@ -3818,8 +3910,8 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 	local pictured = artLook() == "store"
 	local subH = if stacked then CARDS.subH else m.subH
 	local lineH = if stacked then CARDS.lineH else 0
-	local panelW = math.clamp(math.floor(room.X * m.panel), m.panelMin, m.panelMax)
-	local panelX = room.X - m.right - panelW
+	local panelW = if place then place.w else math.clamp(math.floor(room.X * m.panel), m.panelMin, m.panelMax)
+	local panelX = if place then place.x else room.X - m.right - panelW
 	local panelH = sideRoom
 	local innerW = panelW - 2 * m.pad
 	local panel = Panel.new(root, "Panel", { radius = Theme.radius.lg })
@@ -4053,8 +4145,17 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 		cols = if wide then 1 elseif balls then 3 else 2
 		-- More than the rows in sight: the cue takes its room.
 		local rowSight = if wide and cardStyle == "compact" then 3 else sight
-		local over = #entries > rowSight * cols
 		local gridY = m.pad + (if #defs > 1 or hasShop or noted then subH + m.pad else 0)
+		-- A PC's panel (PcPlan): as many across as it says, and as many
+		-- rows in sight as keep the cards the phone's shape (PC_GARAGE.aspect).
+		if place then
+			cols = if wide then place.wideAcross elseif balls then 3 else place.across
+			local cw0 = (innerW - m.cardGap * (cols - 1)) / cols
+			local aspect = if wide then PC_GARAGE.aspect.wide else PC_GARAGE.aspect.item
+			local room0 = footY - m.pad - gridY - lineH
+			rowSight = math.max(2, math.floor((room0 + m.cardGap) / (cw0 * aspect + m.cardGap) - m.peek + 0.5))
+		end
+		local over = #entries > rowSight * cols
 		local gridH = footY - m.pad - gridY - lineH - (if over and cue == "arrow" then m.moreH else 0)
 		local gridW = innerW - (if over and bars then m.barW + m.barGap else 0)
 		grid.Position = UDim2.fromOffset(m.pad - inset, gridY - inset)
@@ -4784,7 +4885,7 @@ local function paintRaised(face: GuiObject, lip: GuiObject, fade: UIGradient, r:
 	lip.BackgroundColor3 = r.lip
 end
 
-local function tilesClean2x(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom: number, dress: string): TilesRail
+local function tilesClean2x(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom: number, dress: string, tileMax: number?): TilesRail
 	local m = TILES
 	-- Dressed as the store (GarageDress): the tiles raised, BACK where MY
 	-- CARS was (MY CARS goes to the head, buildTiles).
@@ -4798,7 +4899,7 @@ local function tilesClean2x(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom
 	local mineGap = 12
 	local partsRoom = sideRoom - (if mine then wideH + mineGap else 0)
 	local rows = math.max(math.ceil(#parts / 2), 1)
-	local tileH = math.min(82, math.floor((partsRoom - (rows - 1) * gap) / rows))
+	local tileH = math.min(tileMax or 82, math.floor((partsRoom - (rows - 1) * gap) / rows))
 	local gridH = rows * tileH + (rows - 1) * gap
 	-- Nudge the 2x3 parts grid down slightly so it sits comfortably below the
 	-- top bar and closer to the bottom MY CARS + REV row (which stays anchored).
@@ -4959,6 +5060,177 @@ local function tilesClean2x(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom
 	}
 end
 
+-- A part's raised block for the PC rails (tilesColumn, tilesDockRow), as
+-- tilesClean2x's dressed tiles are: a face over a lip in GarageColors.
+type RaisedTab = { id: string, button: TextButton, icon: ImageLabel, label: TextLabel, face: Frame, lip: Frame, fade: UIGradient }
+local function raisedTab(parent: GuiObject, ctx: Types.Ctx, t: Types.TabDef, w: number, h: number): RaisedTab
+	local b = Instance.new("TextButton")
+	b.Name = "Tab_" .. t.id
+	b.Text = ""
+	b.AutoButtonColor = false
+	b.BorderSizePixel = 0
+	b.BackgroundTransparency = 1
+	b.Size = UDim2.fromOffset(w, h - Theme.raisedLift)
+	local face, lip = Make.raiseBox(b, Theme.color.block, Theme.color.lip, 10)
+	local fade = Instance.new("UIGradient")
+	fade.Parent = face
+	local icon = garageIcon(b, t.icon, PC_GARAGE.rowIcon)
+	local label = Make.text(b, "Label", Loc.t("garage.tab." .. t.id, nil, t.label), Theme.type.label)
+	label.TextTruncate = Enum.TextTruncate.AtEnd
+	b.Activated:Connect(function()
+		if not ctx.busy() then
+			ctx.act.tab(t.id)
+		end
+	end)
+	b.Parent = parent
+	return { id = t.id, button = b, icon = icon, label = label, face = face, lip = lip, fade = fade }
+end
+
+-- The picked one in the pick's colours, the rest in the tiles' (as
+-- tilesClean2x's refresh paints them).
+local function paintTabs(ctx: Types.Ctx, items: { RaisedTab })
+	local tab = ctx.tab()
+	local c = GarageColors.now()
+	for _, it in items do
+		local on = it.id == tab
+		local r = if on then (c.pick or Fade.now()) else c.tile
+		paintRaised(it.face, it.lip, it.fade, r)
+		it.icon.ImageColor3 = if on then r.ink else (c.icon or r.ink)
+		it.label.TextColor3 = r.ink
+	end
+end
+
+-- BACK as the tiles' (tilesClean2x, dressed), `w` wide, its foot at `y`.
+local function pcBack(parent: GuiObject, ctx: Types.Ctx, x: number, foot: number, w: number, h: number): Button.Button
+	local back = Button.new(parent, {
+		text = "<font size=\"22\">‹</font>  " .. Loc.t("chrome.back"),
+		kind = "block",
+		straight = true,
+		raised = true,
+		tone = GarageColors.now().tile,
+		width = w,
+		height = h - Theme.raisedLift,
+		style = { font = Theme.type.button.font, size = 16 },
+		onActivated = function()
+			if not ctx.busy() then
+				ctx.act.leave()
+			end
+		end,
+	})
+	back.root.Name = "Back"
+	back.root.Position = UDim2.fromOffset(x, foot - h + Theme.raisedLift)
+	return back
+end
+
+-- SHOWCASE's and SHADE's left side: the parts as one column of raised rows,
+-- an icon beside its word, from the top; BACK at the column's foot.
+local function tilesColumn(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom: number): TilesRail
+	local m, p = TILES, PC_GARAGE
+	local _, parts = splitTabs(ctx.tabs)
+	local w = p.columnW
+	local n = math.max(#parts, 1)
+	local rowH = math.clamp(math.floor((sideRoom - p.backH - p.backGap - (n - 1) * p.rowGap) / n), p.rowMin, p.rowMax)
+	local rail = Make.frame(root, "Rail")
+	rail.Position = UDim2.fromOffset(m.margin, bodyY)
+	rail.Size = UDim2.fromOffset(w, sideRoom)
+	local items: { RaisedTab } = {}
+	local faceH = rowH - Theme.raisedLift
+	local textX = 12 + p.rowIcon + 10
+	for i, t in parts do
+		local it = raisedTab(rail, ctx, t, w, rowH)
+		it.button.Position = UDim2.fromOffset(0, (i - 1) * (rowH + p.rowGap))
+		it.icon.AnchorPoint = Vector2.new(0, 0.5)
+		it.icon.Position = UDim2.fromOffset(12, math.floor(faceH / 2))
+		it.label.Position = UDim2.fromOffset(textX, 0)
+		it.label.Size = UDim2.fromOffset(w - textX - 8, faceH)
+		it.label.TextSize = p.rowWord
+		it.label.TextXAlignment = Enum.TextXAlignment.Left
+		table.insert(items, it)
+	end
+	pcBack(rail, ctx, 0, sideRoom, w, p.backH)
+	return {
+		root = rail,
+		width = w,
+		swaps = false,
+		refresh = function()
+			paintTabs(ctx, items)
+		end,
+	}
+end
+
+-- DOCK's foot: BACK, then the parts as tiles (an icon over its word) in one
+-- row along the screen's foot from the left margin.
+local function tilesDockRow(root: Frame, ctx: Types.Ctx, room: Vector2): TilesRail
+	local m, p = TILES, PC_GARAGE
+	local _, parts = splitTabs(ctx.tabs)
+	local h = p.dockH
+	local y = room.Y - m.foot - h
+	local rail = Make.frame(root, "Rail")
+	local w = p.dockBackW + #parts * (p.dockTileW + p.dockGap)
+	rail.Position = UDim2.fromOffset(m.margin, y)
+	rail.Size = UDim2.fromOffset(w, h)
+	pcBack(rail, ctx, 0, h, p.dockBackW, h)
+	local items: { RaisedTab } = {}
+	local faceH = h - Theme.raisedLift
+	for i, t in parts do
+		local it = raisedTab(rail, ctx, t, p.dockTileW, h)
+		it.button.Position = UDim2.fromOffset(p.dockBackW + p.dockGap + (i - 1) * (p.dockTileW + p.dockGap), 0)
+		it.icon.AnchorPoint = Vector2.new(0.5, 0)
+		it.icon.Size = UDim2.fromOffset(p.dockIcon, p.dockIcon)
+		local top = math.floor((faceH - p.dockIcon - 4 - 14) / 2)
+		it.icon.Position = UDim2.fromOffset(math.floor(p.dockTileW / 2), top)
+		it.label.Position = UDim2.fromOffset(3, top + p.dockIcon + 4)
+		it.label.Size = UDim2.fromOffset(p.dockTileW - 6, 14)
+		it.label.TextSize = 12
+		it.label.TextXAlignment = Enum.TextXAlignment.Center
+		table.insert(items, it)
+	end
+	return {
+		root = rail,
+		width = 0,
+		swaps = false,
+		bottomH = h + m.gap,
+		-- (The last tile's right edge: `w` counts BACK's gap and each tile's.)
+		bottomEndX = m.margin + w,
+		refresh = function()
+			paintTabs(ctx, items)
+		end,
+	}
+end
+
+-- The LAYOUT chip on a PC (PC_GARAGE): which layout is up, a tap the next.
+-- In the head's row after the car's name; nil where the context has none.
+pcChip = function(head: GuiObject, ctx: Types.Ctx, rowH: number, order: number): Button.Button?
+	local words = if ctx.layoutChip then ctx.layoutChip() else nil
+	if not words then
+		return nil
+	end
+	local p = PC_GARAGE
+	local holder = Make.frame(head, "LayoutChip")
+	holder.LayoutOrder = order
+	holder.Size = UDim2.fromOffset(p.chipW + p.chipGap, rowH)
+	local h = math.floor(rowH * 0.72)
+	local chip = Button.new(holder, {
+		text = words,
+		kind = "block",
+		straight = true,
+		raised = true,
+		tone = GarageColors.now().tile,
+		width = p.chipW,
+		height = h - Theme.raisedLift,
+		style = { font = Theme.type.label.font, size = p.chipWord },
+		sound = "",
+		onActivated = function()
+			if not ctx.busy() then
+				ctx.act.nextLayout()
+			end
+		end,
+	})
+	chip.root.Name = "Chip"
+	chip.root.Position = UDim2.fromOffset(p.chipGap, math.floor((rowH - h) / 2) + Theme.raisedLift)
+	return chip
+end
+
 -- Locked-in defaults per owner picks (2026-12-07):
 --   GarageRail   = "clean2x" (2x3 borderless parts nudged down + MY CARS bottom-left)
 --   GarageChrome = "left_rev" (top-docked BACK + KAMRI [FWD], REV beside MY CARS)
@@ -5004,38 +5276,55 @@ local function dressLook(): string
 	return if Players.LocalPlayer:GetAttribute(DRESS_ATTRIBUTE) == "old" then "old" else "on"
 end
 
-local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
+local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.View
 	local touch = ctx.touch
 	local m = TILES
 	local s, room = Theme.fit(touch, ctx.screen)
+	-- The head and the cash: at the body's scale on a phone; on a PC (a
+	-- plan) at the PC menus' own, the body larger (PC_GARAGE.roomH).
+	local topS, topRoom = s, room
+	if plan then
+		s = math.clamp(ctx.screen.Y / PC_GARAGE.roomH, PC_GARAGE.scaleMin, PC_GARAGE.scaleMax)
+		room = ctx.screen / s
+	end
 
-	local root = Make.frame(gui, "Garage")
+	local outer = Make.frame(gui, "Garage")
+	local root = outer
+	local topRoot = outer
+	if plan then
+		outer.Size = UDim2.fromOffset(ctx.screen.X, ctx.screen.Y)
+		root = Make.frame(outer, "Body")
+		topRoot = Make.frame(outer, "Top")
+		topRoot.Size = UDim2.fromOffset(topRoom.X, topRoom.Y)
+		Make.scale(topRoot).Scale = topS
+	end
 	root.Size = UDim2.fromOffset(room.X, room.Y)
 	Make.scale(root).Scale = s
 
 	local polish = polishLook()
 	local railing = railLook()
-	local chrome = chromeLook()
+	local chrome = if plan then "left_rev" else chromeLook()
 	local revStyle = revLook()
-	local dress = if railing == "clean2x" and chrome == "left_rev" then dressLook() else "old"
+	local dress = if plan then "on" elseif railing == "clean2x" and chrome == "left_rev" then dressLook() else "old"
 	local dressed = dress ~= "old"
 
 	-- The head: the title beside Roblox's buttons, the cash in the corner;
 	-- with no top bar over this gui, a row of the frame's own.
 	local rowH = Chrome.rowHeight(touch)
-	local onRow = Chrome.rowMiddle(gui, s)
+	local onRow = Chrome.rowMiddle(gui, topS)
 	local rowLeft = TopBar.rowLeft()
 	local middle = m.top + math.floor(rowH / 2)
 	local bodyY = m.top
 	if onRow then
 		middle = onRow
 	else
-		bodyY = m.top + rowH + m.gap
+		-- (In the body's pixels: on a PC the row is drawn at topS.)
+		bodyY = math.ceil((m.top + rowH + m.gap) * topS / s)
 	end
-	local titleX = if onRow and rowLeft then math.max((rowLeft - gui.AbsolutePosition.X) / s, 0) else 4
+	local titleX = if onRow and rowLeft then math.max((rowLeft - gui.AbsolutePosition.X) / topS, 0) else 4
 
 	-- Top head holder: BACK, plus the docked car badge in non-classic modes.
-	local head = Make.frame(root, "Head")
+	local head = Make.frame(topRoot, "Head")
 	head.AnchorPoint = Vector2.new(0, 0.5)
 	head.Position = UDim2.fromOffset(titleX, middle)
 	head.AutomaticSize = Enum.AutomaticSize.X
@@ -5105,20 +5394,39 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	end
 	title.LayoutOrder = 1
 
-	local cash = Chrome.cash(root, touch, false, room.X, middle)
+	local cash = Chrome.cash(topRoot, touch, false, topRoom.X, middle)
 	local sideRoom = room.Y - bodyY - m.foot
 
 	----------------------------------------------------------------
 	-- The right: the pins frame's panel, or the opened sheet (TILES_LOOKS).
+	-- On a PC (a plan) where the plan puts it.
 	----------------------------------------------------------------
 	local look = tilesLook()
-	local side = if look == "opened" then tilesOpened(root, ctx, s, room, bodyY, sideRoom) else tilesCards(root, ctx, s, room, bodyY, sideRoom, polish, look, dressed)
+	local side: TilesSide
+	local rail: TilesRail
+	if plan then
+		local p = PC_GARAGE
+		if plan.rail == "dock" then
+			rail = tilesDockRow(root, ctx, room)
+		elseif plan.rail == "column" then
+			rail = tilesColumn(root, ctx, bodyY, sideRoom)
+		else
+			rail = tilesClean2x(root, ctx, bodyY, sideRoom, dress, p.tileMax)
+		end
+		local w = plan.panelW or math.clamp(math.floor(room.X * PINS.panel), PINS.panelMin, PINS.panelMax)
+		local x = if plan.panel == "right" then room.X - PINS.right - w elseif rail.width > 0 then m.margin + rail.width + m.gap else m.margin
+		local h = sideRoom - (if plan.rail == "dock" then p.dockH + m.gap else 0)
+		side = tilesCards(root, ctx, s, room, bodyY, h, polish, "cards", true, { x = x, w = w, across = plan.across, wideAcross = plan.wideAcross })
+	else
+		side = if look == "opened" then tilesOpened(root, ctx, s, room, bodyY, sideRoom) else tilesCards(root, ctx, s, room, bodyY, sideRoom, polish, look, dressed)
+	end
 
 	----------------------------------------------------------------
 	-- The left (or bottom strip): five switchable menu variants (RAIL_LOOKS).
 	----------------------------------------------------------------
-	local rail: TilesRail
-	if railing == "rail" then
+	if plan then
+		-- (Built above, before the panel that stands beside it.)
+	elseif railing == "rail" then
 		rail = tilesSlim(root, ctx, bodyY, sideRoom)
 	elseif railing == "dock" then
 		rail = tilesDock(root, ctx, bodyY, sideRoom)
@@ -5138,6 +5446,11 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	----------------------------------------------------------------
 	local stageX = m.margin + (if rail.width > 0 then rail.width + m.gap else 0)
 	local stageW = math.max(side.x - m.gap - stageX, 0)
+	if plan and plan.panel == "left" then
+		-- The car has what is right of the panel.
+		stageX = side.x + side.panel.Size.X.Offset + m.gap
+		stageW = math.max(room.X - PINS.right - stageX, 0)
+	end
 	local stageMid = stageX + math.floor(stageW / 2)
 	local stage = Make.frame(root, "Stage")
 	stage.Position = UDim2.fromOffset(stageX, bodyY)
@@ -5177,6 +5490,8 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		chipText.TextTruncate = Enum.TextTruncate.None
 		local driveEdge = Make.stroke(chipText, Theme.color.ground, 1, 0.35)
 		driveEdge.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+		-- A PC's LAYOUT chip after the name (PC_GARAGE).
+		pcChip(head, ctx, rowH, 3)
 	elseif chrome ~= "classic" then
 		-- Top-docked slanted car badge right beside < BACK: never collides
 		-- with the car's roof or rear plate on zoomed camera shots!
@@ -5266,6 +5581,18 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		revY = room.Y - m.foot - revH
 		revSlot:SetAttribute("RevStyle", "dusk")
 	end
+	if plan then
+		-- Beside BACK at the foot (after the dock's last tile, as tall as
+		-- it and as far from it as the tiles are apart; or at the car
+		-- room's left edge), its foot on BACK's.
+		if rail.bottomEndX then
+			revX = rail.bottomEndX + PC_GARAGE.dockGap
+			revH = PC_GARAGE.dockH
+		else
+			revX = stageX
+		end
+		revY = room.Y - m.foot - revH
+	end
 	if dressed then
 		revSlot:SetAttribute("RevRaised", true)
 	end
@@ -5305,7 +5632,7 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		end
 		Motion.arrive(rail.root, if rail.bottomH then Vector2.new(0, Theme.slide) else Vector2.new(-Theme.slide, 0))
 		Motion.arrive(head, Vector2.new(-Theme.slide, 0))
-		Motion.arrive(side.panel, Vector2.new(Theme.slide, 0))
+		Motion.arrive(side.panel, Vector2.new(if plan and plan.panel == "left" then -Theme.slide else Theme.slide, 0))
 		Motion.arrive(cash.root, Vector2.new(Theme.slide, 0))
 		if chrome == "classic" then
 			Motion.arrive(car, Vector2.new(0, -Theme.slide))
@@ -5314,12 +5641,15 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	end
 
 	return {
-		root = root,
+		root = outer,
 		stage = stage,
 		revSlot = revSlot,
-		scale = s,
+		-- (On a PC the toast and the confirm at the PC menus' scale.)
+		scale = topS,
 		-- A toast sits cleanly under the top chrome / car name.
-		barFoot = bodyY + (if chrome == "classic" then m.nameH + 12 else 10),
+		barFoot = math.floor(bodyY * s / topS) + (if chrome == "classic" then m.nameH + 12 else 10),
+		-- On a PC the car stands in the middle of the room the plan leaves it.
+		offset = if plan then (stageMid - room.X / 2) / room.X else nil,
 		setCash = cash.set,
 		fill = side.fill,
 		refresh = refresh,
@@ -5327,7 +5657,7 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		cols = side.cols,
 		focus = side.focus,
 		destroy = function()
-			root:Destroy()
+			outer:Destroy()
 		end,
 		intro = intro,
 		outro = function(): number
@@ -5366,7 +5696,31 @@ Garage.sheets = {
 Garage.tiles = {
 	id = "sunsetTiles",
 	name = "SUNSET TILES",
-	build = buildTiles,
+	build = function(gui: ScreenGui, ctx: Types.Ctx): Types.View
+		return buildTiles(gui, ctx)
+	end,
 } :: Types.Layout
+
+-- A PC's layouts (PC_GARAGE), in the LAYOUT chip's order: the phone's first
+-- (the default), the older PC frames' arrangements, and the frame a PC had
+-- until 2026-12-16 last (BEFORE: `build`, unchanged). `key` is the
+-- PcGarage attribute's value.
+local function pcLayout(id: string, name: string, plan: PcPlan): Types.Layout
+	return {
+		id = id,
+		name = name,
+		build = function(gui: ScreenGui, ctx: Types.Ctx): Types.View
+			return buildTiles(gui, ctx, plan)
+		end,
+	}
+end
+local P = PC_GARAGE
+Garage.pc = {
+	{ key = "phone", layout = pcLayout("pcPhone", "PHONE", { rail = "grid", panel = "right", across = 2, wideAcross = 1 }) },
+	{ key = "showcase", layout = pcLayout("pcShowcase", "SHOWCASE", { rail = "column", panel = "right", panelW = P.showcaseW, across = P.showcaseAcross, wideAcross = P.showcaseWide }) },
+	{ key = "shade", layout = pcLayout("pcShade", "SHADE", { rail = "column", panel = "left", panelW = P.leftW, across = 2, wideAcross = 1 }) },
+	{ key = "dock", layout = pcLayout("pcDock", "DOCK", { rail = "dock", panel = "left", panelW = P.leftW, across = 2, wideAcross = 1 }) },
+	{ key = "before", layout = { id = "sunset", name = "BEFORE", build = build } :: Types.Layout },
+} :: { { key: string, layout: Types.Layout } }
 
 return Garage

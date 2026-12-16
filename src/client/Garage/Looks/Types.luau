@@ -179,6 +179,9 @@ export type Ctx = {
 	-- showing, for a screen that draws them all side by side (the store as
 	-- one strip, UI/Screens/Store); nil: none.
 	of: ((tab: string) -> Ctx)?,
+	-- The garage on a PC: the LAYOUT chip's words ("LAYOUT 2/5 · SHOWCASE"),
+	-- a tap on it act.nextLayout; nil: no chip (a phone, the menu).
+	layoutChip: (() -> string?)?,
 }
 
 export type View = {
@@ -219,6 +222,10 @@ export type View = {
 	stages: { [string]: Frame }?,
 	show: ((tab: string, instant: boolean?) -> ())?,
 	pageOf: ((piece: GuiObject) -> string?)?,
+	-- Where the car's middle stands, as a share of the screen's width right
+	-- of its middle (GarageView.setPanelOffset); nil: GarageConfig's for the
+	-- layout's id.
+	offset: number?,
 }
 
 -- Where the car sits beside it is GarageConfig.layoutOffset[id].

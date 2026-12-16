@@ -169,6 +169,11 @@ GarageConfig.driveIn = {
 -- a smaller car.
 GarageConfig.layoutFraming = {
 	sunsetSheets = 1.22,
+	-- A PC's SHOWCASE and SHADE (client UI/Screens/Garage PC_GARAGE,
+	-- 2026-12-16) leave the car 0.39 and 0.45 of the width: at 1 its nose
+	-- reached the screen's edge in SHADE (Studio, 1024 x 603).
+	pcShowcase = 1.22,
+	pcShade = 1.18,
 } :: { [string]: number }
 
 -- CUSTOMIZE in the car menu takes you to the garage from anywhere (the
