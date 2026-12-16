@@ -635,7 +635,8 @@ local config = {
 		spawnAt = { x = 0, z = 8 },
 		-- A timber pergola over the walkway: its slats' shadows stripe the
 		-- paving at golden hour.
-		pergola = { heightM = 3.4, postEveryM = 7, slatEveryM = 2, timber = Color3.fromRGB(112, 76, 48), steel = Color3.fromRGB(50, 48, 52) },
+		pergola = { heightM = 3.4, postEveryM = 8.4, -- 8.4 (was 7) so no post stands on the centre line, 2.6 m in front of the spawn
+			 slatEveryM = 2, timber = Color3.fromRGB(112, 76, 48), steel = Color3.fromRGB(50, 48, 52) },
 		-- Two floodlight masts at the walkway's ends, on the lamp light pool.
 		mast = { heightM = 12, x = 21.5, z = 11.6 },
 		-- A lit arch over the lot's way out.

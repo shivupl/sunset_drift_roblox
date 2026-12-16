@@ -134,7 +134,10 @@ function Meet.build(cfg: Config, ctx: Context, road: Instance, parent: Instance)
 	local rowMid = first + 4.5 * pitch
 	box("HeadLine", rowMid, paintY, st.headLineZ, rowHalf * 2, r.markingThicknessM, st.lineWidthM * 1.5, paint, Enum.Material.Concrete, { parent = stalls })
 	do
-		local strip = box("StallNumbers", rowMid, paintY, st.headLineZ + 0.9, rowHalf * 2, r.markingThicknessM, 1.1, r.bayColor, Enum.Material.Concrete, { parent = stalls })
+		-- Long along its own z and turned a quarter: a Top-face SurfaceGui is
+		-- laid out with its width along the part's z, and this turn has the
+		-- numbers read upright, 1 to 10 left to right, from the walkway.
+		local strip = box("StallNumbers", rowMid, paintY, st.headLineZ + 0.9, 1.1, r.markingThicknessM, rowHalf * 2, r.bayColor, Enum.Material.Concrete, { parent = stalls, turn = CFrame.Angles(0, -math.pi / 2, 0) })
 		local gui = textGui(strip, Enum.NormalId.Top, 6, 0)
 		for i = 0, 9 do
 			label(gui, tostring(i + 1), i / 10 + 0.035, 0.05, 0.03, 0.9, paint, Enum.Font.GothamBlack)
@@ -173,11 +176,12 @@ function Meet.build(cfg: Config, ctx: Context, road: Instance, parent: Instance)
 	for i = 0, slats do
 		box("Slat", rowMid - span / 2 + i * pg.slatEveryM, pg.heightM, wz, 0.16, 0.12, wd - 0.2, pg.timber, Enum.Material.Wood, { parent = pergola, shadow = true })
 	end
-	-- Benches under it, facing the cars (the bench mesh faces its -x).
-	for _, x in { -14.5, -3.5, 7.5 } do
-		AssetRegistry.place("bench", at(rowMid + x, 0.02, wk.z1 - 1.3) * CFrame.Angles(0, -math.pi / 2, 0), 1, ctx.mps, pergola, false)
+	-- Benches under it, facing the cars (turned half round: a quarter turn,
+	-- as first written, stood them end-on to the stalls).
+	for _, x in { -2, -1, 1 } do -- bays (between posts) either side of the spawn
+		AssetRegistry.place("bench", at(rowMid + x * pg.postEveryM, 0.02, wk.z1 - 1.3) * CFrame.Angles(0, math.pi, 0), 1, ctx.mps, pergola, false)
 	end
-	AssetRegistry.place("bin", at(rowMid + 13.5, 0.02, wk.z1 - 1.1), 1, ctx.mps, pergola, false)
+	AssetRegistry.place("bin", at(rowMid + 2 * pg.postEveryM, 0.02, wk.z1 - 1.1), 1, ctx.mps, pergola, false)
 
 	-- Floodlight masts at the walkway's ends, their heads on the lamp pool.
 	local ms = m.mast

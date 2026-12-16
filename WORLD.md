@@ -439,7 +439,7 @@ meets it, all in the bay's frame (WorldConfig `meet`):
 
 Signs no longer stand on the pad or its tapers (`Signage.luau` `onPad`): the
 gantry at 1,500 m and the roadside boards at 1,250 and 1,750 m are gone, and
-the arch is the landmark there now. Cost: 137 parts, three SurfaceGuis,
+the arch is the landmark there now. Checked in screenshots the same day, which found three faults since fixed: a pergola post stood 2.6 m in front of the spawn, the stall numbers were squashed across their strip (a Top-face SurfaceGui lays its width along the part's z), and the benches stood end-on. Cost: 137 parts, three SurfaceGuis,
 about 2 draw calls in the driver's view at the spawn. Nothing collides but
 the walkway and footpath, which are flush.
 

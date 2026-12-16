@@ -1723,7 +1723,7 @@ The spawn bay as a car meet (`Meet.luau`). Every position is metres in the bay's
 | stall | Stall line length and width, and where the head line runs behind the row. The stalls follow `CarConfig.spawn` slots. |
 | walkway | The paved strip you stand on: its z range, half width and colour. Flush (2 cm) and collidable. |
 | spawnAt | Where the SpawnLocation is put on the walkway; the character faces -z, at the cars. |
-| pergola | Its height, post and slat spacing, timber and steel colours. Slats and beams cast shadow. |
+| pergola | Its height, post and slat spacing, timber and steel colours. Slats and beams cast shadow. Posts every 8.4 m (7 put one on the centre line, 2.6 m in front of the spawn); the benches sit in the bays either side of the spawn. |
 | mast | The two floodlight masts: height and place. Their heads are lamp-pool heads. |
 | arch | The arch over the way out: its z, half span, height, beam depth and the two words on it. |
 | chevrons | Count, first tip, spacing and lateral of the painted chevrons from the arch to the merge. |
