@@ -2809,6 +2809,59 @@ pane, of a card).
     (the slanted picture's nine-slice needs 0.6 of its height across); a
     1 px line under the menu's scale measured 0 px high on the phone.
 
+  **MY CARS on a PC: the side arrangement, 2026-12-16** (`PcCars`). The
+  owner: "for my cars, use exactly what we have now just put the menu on
+  the side with the 2 car rows and compress horizontally the design block
+  expand vertically and put the buttons below or something. use the same
+  boxes" (after the PC concept rounds on the MY CARS PC artifact; built
+  from the game's own parts, not the concept art). A phone is unchanged.
+  - **The block** on the left is the bar made tall: the same pane, gold
+    outline and rim, drawn as `Make.panel` (the card's shape grows its
+    corners and outline with its height and read heavy at 413 px). The
+    ribbon's painting is a band over the name (its slanted near side on
+    the block's, faded over its last 22% as on the bar), the car standing
+    on its ground line (`BAR.carFoot`), 82% of the block wide, in the
+    middle between the slanted sides. Under the band on the dark glass the
+    name and the drive / IN USE / price chips.
+  - **The row under it:** the star, CUSTOMIZE and the action, CUSTOMIZE and
+    the action equal, their slanted ends on the lines the block's sides
+    lean along.
+  - **The panel** on the right (42% of the room between the margins): the
+    filters across its top, each tab as wide as makes the bar the cards'
+    width; under them the same CarCards two across, the strip's gap between
+    slanted sides and between rows, scrolling down (the mouse wheel); the
+    + card last at a card's full width. Arrows walk the grid (left / right
+    in a row, up / down a row) and keep the card in sight.
+  - **DEALERSHIP is left off** (the owner, of the PC concepts: "also remove
+    the dealership button"; the PC top row has a DEALER tile). The + card
+    still opens the dealership.
+  - **Whole pixels:** laid out in the screen's own pixels on a frame of the
+    gui's own (`CarsSide`, no UIScale over it), every measure the
+    reference one at the screen's scale and rounded; it fades out in a
+    CanvasGroup of its own. The top row (MY CARS, cash, BACK) is the
+    root's, as before. Left at half pixels: the CarCard's photo and light
+    (anchored at their middle, the component's own) and the car's picture
+    in the block (Menu/Cars sizes it by scale).
+  - Measured in Studio (real px; block = the pane's box, the action and
+    the grid share its foot line; margin = to the screen's edges):
+
+    | screen | margin | top line | foot line | block | action row | panel | card | car |
+    |---|---|---|---|---|---|---|---|---|
+    | 1024 x 545 | 21 | 53 | 524 | 562 x 413 | 45 tall, star 56, CUSTOMIZE / action 215 | 408 wide, filters 24 tall | 211 x 111, gap 15 | 460 |
+    | 1280 x 662 | 26 | 65 | 636 | 703 x 501 | | 514, 29 | 264 x 138 | 576 |
+    | 1440 x 842 | 32 | 80 | 810 | 784 x 644 | | 575, 36 | 295 x 155 | 642 |
+    | 1920 x 1022 | 40 | 100 | 982 | 1052 x 776 | | 768, 45 | 396 x 208 | 862 |
+
+    (1024 at Studio's 1024 x 603 viewport; the others through `ScreenSim`.)
+    The block's far side is the margin (21) from the first card's near
+    side; the gap under the block to the row's face 9. Arrow keys: Right
+    then Down three times reached KRUZER 300 in the fourth row and the grid
+    scrolled to 54; the wheel scrolled it to its end (180). `PcCars =
+    "ribbon"` brings the bar over the strip back with DEALERSHIP, and the
+    phone (`ForceTouch`) is still the ribbon.
+  - Not tried: right to left (the block stays on the left and is glass, as
+    the bar is there), a 1x display by eye.
+
   **MY CARS as a showroom, 2026-12-10.** After the three ribbon layouts
   below ("i didnt mean just vary what i had already") and four rounds of
   drawn layouts, the owner pointed at the car menu the game had on branch
@@ -5066,6 +5119,12 @@ choosing from, or bring an earlier one back:
     row peeking beside a gold bar, the owner's pick of 2026-11-20; "peek" /
     "arrow" / "bar" the three it was picked from. See "A phone's garage as
     pins on the car".
+- `PcCars` (MY CARS on a PC, 2026-12-16): unset or "side", the bar made a
+  tall block on the left with the star, CUSTOMIZE and the action under it,
+  and the filters over the cards two across on the right, no DEALERSHIP;
+  "ribbon", the bar over the strip as before (and as a phone always has
+  it). The menu is laid out again when it changes. See "MY CARS on a PC:
+  the side arrangement".
 - `PcGarage` (a PC's garage, 2026-12-16; the owner: "the custom garage on pc
   looks horrible ... find old layouts we had from other branches + the
   current phone ... let me cycle them"). A LAYOUT chip after the car's name
