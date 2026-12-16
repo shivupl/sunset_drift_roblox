@@ -206,6 +206,9 @@ export type View = {
 	-- without them has no arrow keys.
 	cols: (() -> number)?,
 	focus: ((key: string?, quiet: boolean?) -> ())?,
+	-- The order E and Q step through the categories (Looks/Keys), by id;
+	-- nil: the tabs' own. (A PC's MIX 2+8: round the car, clockwise.)
+	tabOrder: (() -> { string })?,
 	-- A screen of the overhaul (client UI/Screens, 2026-11-11) carries its
 	-- own cash chip, REV's place, and the scale and top bar it was drawn
 	-- with (for the confirm and the toast drawn over it); the older layouts

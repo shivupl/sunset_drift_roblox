@@ -5284,6 +5284,19 @@ choosing from, or bring an earlier one back:
     `tapSeconds`). Checked in Studio: hovering the rear wheel lit WHEELS,
     clicking it opened WHEELS, a 100 px drag from the plate turned the car
     and picked nothing. PINS (8) is unchanged.
+    Then (the owner: "looks good but see if u can enhance the pins
+    functionality"): each label carries what its part has on the car now
+    after its word (`ctx.fitted`, drawn as the sheets' rows drew it): the
+    paint's colour always, PLATES its plate, the rest only once changed from
+    stock (`<category>_stock`, `decal_none`: their dark discs read as empty
+    holes). A label grows towards the car, its outer edge kept (PLATES' plate
+    had pushed it to the screen's edge). A change on the car pops its label
+    (a preview counts: Sodium Orange turned PAINT's disc orange and popped
+    it); a press dips a label as every button does. E / Q (the garage's own
+    keys, `Looks/Keys`) now take a view's order where it gives one
+    (`View.tabOrder`): here round the car clockwise from the top right,
+    PAINT, EXHAUST, WHEELS, PLATES, LIGHTS, SUN STRIPS, then MY CARS (Studio,
+    six E and a Q). Other layouts keep the tabs' order.
   Removed as duplicates (what each repeated):
   - ORIGINAL (22c5f30, 09-28) of POLISH: the same panel, the sets as words
     and the badge in a row under the name. Its era is still in
