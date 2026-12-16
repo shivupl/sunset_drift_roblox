@@ -615,8 +615,10 @@ tabs 44 tall with their keys.
   white: the face 0.94 see-through, the edge 0.66, the letter 0.28; the
   word after the keys white 12 SemiBold, 0.5 see-through. THIN's `bare`
   caps have no face or edge, the letter 12 (a 24 cap), the word 0.55.
-  Held: `lit`, sodium with the lamp's lens for an edge and dark ink
-  (bare: the letter itself goes sodium). 4 between keys (THIN 3), 6
+  A held key does not light (the sodium `lit` tone was removed
+  2026-12-16, the owner: "remove the tactile response"); the guide is a
+  still legend, and only J HIDE lifts a step under a mouse. 4 between
+  keys (THIN 3), 6
   before the word (8), 24 between pairs (28): W A S D DRIVE, SPACE HAND,
   Q E NATL, R RESET, H HORN, G LIGHTS. The keys on the row's tabs (M, F,
   V, U) are not repeated.
@@ -626,6 +628,23 @@ tabs 44 tall with their keys.
   near-black on the dark glass. Now the label fills the cap and centres
   the text; the lip went. Measured: every tab's letter box 0,0 off its
   cap's centre (was -1.5 to -3.0, -1.0).
+- **The guide's row in whole pixels** (2026-12-16; the owner: "center the
+  letters in the keys better ... if u reshape the pc window size it
+  doesnt break"): the row used to shrink on a window under about 1010 px
+  through a UIScale (0.80 at 800), so cap edges fell on fractions and
+  Roblox rounded each alone: alike caps drew 15 to 17 px wide, letters up
+  to 1 px off. Now a narrow window picks a factor and every cap, gap and
+  text size is rounded from it (800: caps 14, letters 8, row 447 px, 59%
+  of the width; 900: letters 9; 1024 and wider: the full 19 / 11, 581
+  px), each cap measured on its own letter at the drawn size, laid out
+  again on a resize (the HUD's AbsoluteSize, the camera's ViewportSize)
+  and when a label's measure moves (a late font). Roblox sets the
+  baseline high: every cap-height letter and every word sat 0.33 to
+  0.5 px above the cap's centre at 11 px and at 8 px, so the letter's
+  label and the word reach 1 px lower (`TEXT_DROP`), measured after
+  within 0.06 px vertically; across, within 0.5 px (the glyphs' own side
+  bearings and pixel snap, not the layout), SPACE's padding within
+  0.1 px of even. The tabs' keycaps are unchanged.
 - **The top row on a desktop** (`TopBar`): the phone's row, STORE,
   GARAGE, SETTINGS (the gear), then EXIT, CAMERA and STYLE while driving
   (CAMERA and STYLE are off the phone's row for now), each tab with a key

@@ -1,10 +1,10 @@
 --!strict
 -- The desktop's key guide (desktop-ui, 2026-10-14; the owner: "put a small
 -- guide on which keys are for what"): the driving keys with a word each,
--- bottom left, in the form the desk layout asks for (Desk.guide). A key
--- lights sodium while it is held, so the guide also shows what the car is
--- being told. The keys that sit on the top row's tabs (M, F, V, U) are not
--- repeated here.
+-- bottom left, in the form the desk layout asks for (Desk.guide). It is a
+-- still legend: a held key does not light (ui-final, 2026-12-16; the owner:
+-- "remove the tactile response from the keys guide"). The keys that sit on
+-- the top row's tabs (M, F, V, U) are not repeated here.
 --
 -- The owner, of the first cut (a line of dark keycaps on a blot): "the
 -- controls on the bottom should be faint and lighter opacity and more
@@ -33,6 +33,20 @@
 -- pair of its own, J HIDE: a click on it or J folds the row to J KEYS in
 -- the same spot, and back. The choice is the LocalPlayer's PcKeysHidden,
 -- so it outlives a HUD rebuild.
+--
+-- The row is laid out in whole pixels (ui-final, 2026-12-16; the owner:
+-- "center the letters in the keys better ... make sure everything is
+-- dynamically aligned well so that if u reshape the pc window size it
+-- doesnt break"). It used to shrink on a narrow window through a UIScale
+-- (0.8 at 800 px), which put every cap's edges on fractions of a pixel:
+-- Roblox rounded each edge on its own, so caps meant to be alike came out
+-- 15, 16 and 17 px wide and their letters up to a pixel off centre. Now a
+-- narrow window picks a smaller factor and every size, gap and text size is
+-- rounded to a whole pixel from it, each letter measured at the size it is
+-- drawn, on its own label (which fills its cap, centred both ways, and
+-- reaches TEXT_DROP below it for the baseline Roblox sets high), and
+-- measured again whenever its font changes the measure (a font that loads
+-- late).
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 
@@ -51,7 +65,6 @@ local CAP_RADIUS = 4
 local THIN_H = 24
 
 local WHITE = Color3.new(1, 1, 1)
-local SODIUM = Color3.fromHex("#FFBA5C")
 
 -- A keycap's colours: the face (its fill), the edge (a 1 px stroke) and
 -- the ink (the letter), each with how see-through it is.
@@ -75,10 +88,6 @@ KeyGuide.TONES = {
 	ghostHover = { face = WHITE, faceAlpha = 0.88, edge = WHITE, edgeAlpha = 0.45, ink = WHITE, inkAlpha = 0.1 } :: Tone,
 	-- The same with no cap: the letter alone, nearly whole.
 	bareHover = { face = WHITE, faceAlpha = 1, edge = WHITE, edgeAlpha = 1, ink = WHITE, inkAlpha = 0.1 } :: Tone,
-	-- Held: sodium, the lamp's lens for an edge, the ink dark.
-	lit = { face = SODIUM, faceAlpha = 0, edge = Color3.fromHex("#FFD592"), edgeAlpha = 0, ink = Color3.fromHex("#2B1903"), inkAlpha = 0 } :: Tone,
-	-- Held with no cap: the letter itself goes sodium.
-	litBare = { face = SODIUM, faceAlpha = 1, edge = SODIUM, edgeAlpha = 1, ink = SODIUM, inkAlpha = 0 } :: Tone,
 }
 
 -- The word after the keys: white, half there.
@@ -118,6 +127,20 @@ local ROW_THIN_PAIR_GAP = row(THIN_PAIR_GAP) -- 24
 local ROW_MAX_SHARE = 0.6
 -- The least that fit may shrink it: below this the letters stop reading.
 local ROW_MIN_FIT = 0.7
+-- How finely fit steps down when whole-pixel rounding leaves the row a
+-- pixel or two past its share.
+local FIT_STEP = 0.01
+-- No row text smaller than this, however narrow the window.
+local ROW_MIN_TEXT = 8
+-- The row's letters sit high in their caps: measured on captures
+-- (2026-12-16, Retina, the ink's half-height edges against the cap's), every
+-- cap-height letter 0.33 to 0.5 px above centre at the full 11 px and again
+-- at 8 px (an 800 px window), so it is the way Roblox sets the baseline,
+-- not the font's proportions. The letter's label reaches this many pixels
+-- below its cap, so its centre is half that lower: measured after, within
+-- 0.06 px at both sizes. A whole-pixel shift would put them as far low.
+-- The words take the same, so they stay level with the letters.
+local TEXT_DROP = 1
 
 -- The hide pair: J (no other script binds it; K is the desk layout's, I
 -- and O zoom Roblox's camera), the word for what a press does.
@@ -135,14 +158,14 @@ local WORD_HOVER_ALPHA = 0.2
 local FADE_H = 130
 local FADE_ALPHA = 0.42
 
-type Pair = { keys: { Enum.KeyCode }, caps: { string }, word: string }
+type Pair = { caps: { string }, word: string }
 local PAIRS: { Pair } = {
-	{ keys = { Enum.KeyCode.W, Enum.KeyCode.A, Enum.KeyCode.S, Enum.KeyCode.D }, caps = { "W", "A", "S", "D" }, word = "DRIVE" },
-	{ keys = { Enum.KeyCode.Space }, caps = { "SPACE" }, word = "HAND" },
-	{ keys = { Enum.KeyCode.Q, Enum.KeyCode.E }, caps = { "Q", "E" }, word = "NATL" },
-	{ keys = { Enum.KeyCode.R }, caps = { "R" }, word = "RESET" },
-	{ keys = { Enum.KeyCode.H }, caps = { "H" }, word = "HORN" },
-	{ keys = { Enum.KeyCode.G }, caps = { "G" }, word = "LIGHTS" },
+	{ caps = { "W", "A", "S", "D" }, word = "DRIVE" },
+	{ caps = { "SPACE" }, word = "HAND" },
+	{ caps = { "Q", "E" }, word = "NATL" },
+	{ caps = { "R" }, word = "RESET" },
+	{ caps = { "H" }, word = "HORN" },
+	{ caps = { "G" }, word = "LIGHTS" },
 }
 
 local function fontFor(size: number): number
@@ -189,8 +212,8 @@ end
 
 export type Cap = {
 	root: Frame,
+	letter: TextLabel, -- fills the cap, the letter centred both ways
 	setTone: (tone: Tone, fade: number?) -> (), -- the cap's own colours; `fade` washes them out that much more (a shaded tab)
-	setLit: (on: boolean) -> (),
 }
 
 export type CapOpts = {
@@ -198,7 +221,6 @@ export type CapOpts = {
 	w: number?, -- the cap's width, if not KeyGuide.width's
 	radius: number?, -- the corner, CAP_RADIUS unless said
 	tone: Tone?, -- ghost unless said
-	lit: Tone?, -- lit (litBare if bare) unless said
 	bare: boolean?, -- no face, no edge, no padding: the letter alone
 }
 
@@ -208,8 +230,6 @@ function KeyGuide.cap(parent: Instance, letter: string, opts: CapOpts?): Cap
 	local size = o.h or CAP_H
 	local bare = o.bare == true
 	local base: Tone = o.tone or (if bare then KeyGuide.TONES.bare else KeyGuide.TONES.ghost)
-	local litTone: Tone = o.lit or (if bare then KeyGuide.TONES.litBare else KeyGuide.TONES.lit)
-	local baseFade = 0
 	local root = Kit.frame(parent, "Key_" .. letter, base.face, base.faceAlpha)
 	root.Size = UDim2.fromOffset(o.w or KeyGuide.width(letter, size, bare), size)
 	local edge: UIStroke? = nil
@@ -220,119 +240,98 @@ function KeyGuide.cap(parent: Instance, letter: string, opts: CapOpts?): Cap
 	local t = Kit.text(root, "Letter", letter, fontFor(size), Enum.FontWeight.ExtraBold, false, base.ink)
 	t.Size = UDim2.fromScale(1, 1)
 	t.TextXAlignment = Enum.TextXAlignment.Center
+	t.TextYAlignment = Enum.TextYAlignment.Center
 	t.TextTruncate = Enum.TextTruncate.None
 	t.TextTransparency = base.inkAlpha
 	t.ZIndex = root.ZIndex + 1
-	local function apply(tone: Tone, fade: number)
-		local function washed(alpha: number): number
-			return 1 - (1 - alpha) * (1 - fade)
-		end
-		root.BackgroundColor3 = tone.face
-		root.BackgroundTransparency = washed(tone.faceAlpha)
-		local e = edge
-		if e then
-			e.Color = tone.edge
-			e.Transparency = washed(tone.edgeAlpha)
-		end
-		t.TextColor3 = tone.ink
-		t.TextTransparency = washed(tone.inkAlpha)
-	end
-	local lit = false
 	return {
 		root = root,
+		letter = t,
 		setTone = function(tone: Tone, fade: number?)
-			base = tone
-			baseFade = fade or 0
-			if not lit then
-				apply(base, baseFade)
+			local f = fade or 0
+			local function washed(alpha: number): number
+				return 1 - (1 - alpha) * (1 - f)
 			end
-		end,
-		setLit = function(on: boolean)
-			if on == lit then
-				return
+			root.BackgroundColor3 = tone.face
+			root.BackgroundTransparency = washed(tone.faceAlpha)
+			local e = edge
+			if e then
+				e.Color = tone.edge
+				e.Transparency = washed(tone.edgeAlpha)
 			end
-			lit = on
-			if on then
-				apply(litTone, 0)
-			else
-				apply(base, baseFade)
-			end
+			t.TextColor3 = tone.ink
+			t.TextTransparency = washed(tone.inkAlpha)
 		end,
 	}
 end
 
 export type Guide = {
 	root: Frame,
+	-- Called by the HUDs every frame; the still legend has nothing to do
+	-- in it (a held key no longer lights).
 	update: (dt: number) -> (),
 	destroy: () -> (),
 }
 
-type Lit = { keys: { Enum.KeyCode }, caps: { Cap } }
-
--- A row keycap's width: its letter measured at the size it is drawn.
--- Kit.text scales every size by TYPE_SCALE and KeyGuide.width leaves that
--- out (the tabs are sized by it), so SPACE had 2 px a side, not its pad.
-local function rowWidth(letter: string, h: number, bare: boolean): number
-	local w = measure(letter, math.floor(fontFor(h) * Kit.TYPE_SCALE + 0.5))
-	if bare then
-		return math.ceil(w)
-	end
-	local pad = math.floor(h * CAP_PAD / CAP_H + 0.5)
-	return math.max(h, math.ceil(w + 2 * pad))
-end
+-- A row keycap and its corner (none when bare).
+type RowKey = { cap: Cap, corner: UICorner? }
+-- One pair of the row: its keys, then its word, in a frame sized by layout.
+type RowPair = { holder: GuiObject, list: UIListLayout, keys: { RowKey }, word: TextLabel }
 
 -- One pair's look in `holder`: its keys in a row and the word after them.
-local function fill(holder: GuiObject, caps: { string }, word: string, thin: boolean): ({ Cap }, TextLabel)
+-- Sizes are placeholders until layout sets them.
+local function fill(holder: GuiObject, caps: { string }, word: string, thin: boolean): RowPair
 	local h = if thin then ROW_THIN_H else ROW_CAP_H
-	Kit.list(holder, false, if thin then ROW_THIN_KEY_GAP else ROW_KEY_GAP, Enum.VerticalAlignment.Center)
-	local out: { Cap } = {}
+	-- Top-aligned: the caps and the word share a top edge, so the word's
+	-- TEXT_DROP is not centred away.
+	local list = Kit.list(holder, false, if thin then ROW_THIN_KEY_GAP else ROW_KEY_GAP, Enum.VerticalAlignment.Top)
+	local keys: { RowKey } = {}
 	for i, letter in caps do
-		local c = KeyGuide.cap(holder, letter, { h = h, w = rowWidth(letter, h, thin), radius = ROW_RADIUS, bare = thin })
+		local c = KeyGuide.cap(holder, letter, { h = h, w = h, radius = ROW_RADIUS, bare = thin })
 		c.root.LayoutOrder = i
-		table.insert(out, c)
+		c.letter.Size = UDim2.new(1, 0, 1, TEXT_DROP)
+		table.insert(keys, { cap = c, corner = c.root:FindFirstChildOfClass("UICorner") })
 	end
+	-- The word sits at its label's right edge; the label's width carries the
+	-- gap before it.
 	local w = Kit.text(holder, "Word", word, ROW_WORD_FONT, Enum.FontWeight.SemiBold, false, WHITE)
 	w.LayoutOrder = 10
-	w.AutomaticSize = Enum.AutomaticSize.X
-	w.Size = UDim2.fromOffset(0, h)
+	w.TextXAlignment = Enum.TextXAlignment.Right
 	w.TextTruncate = Enum.TextTruncate.None
 	w.TextTransparency = if thin then THIN_WORD_ALPHA else WORD_ALPHA
-	Kit.pad(w, 0, 0, 0, if thin then ROW_THIN_WORD_GAP else ROW_WORD_GAP)
-	return out, w
+	return { holder = holder, list = list, keys = keys, word = w }
 end
 
 -- One pair: a frame in the row.
-local function pair(parent: Instance, p: Pair, order: number, thin: boolean, out: { Lit }): Frame
+local function pair(parent: Instance, p: Pair, order: number, thin: boolean): RowPair
 	local holder = Kit.frame(parent, "Pair_" .. p.word)
 	holder.LayoutOrder = order
-	holder.AutomaticSize = Enum.AutomaticSize.XY
-	local caps = fill(holder, p.caps, p.word, thin)
-	table.insert(out, { keys = p.keys, caps = caps })
-	return holder
+	return fill(holder, p.caps, p.word, thin)
 end
 
 -- The hide pair: a button in the pairs' own look, J HIDE (J KEYS once
 -- hidden), first in the row so it stays put when the rest folds away.
-local function hidePair(parent: Instance, thin: boolean): (TextButton, Cap, TextLabel)
+local function hidePair(parent: Instance, thin: boolean): (TextButton, RowPair)
 	local b = Instance.new("TextButton")
 	b.Name = "HideKeys"
 	b.Text = ""
 	b.AutoButtonColor = false
 	b.BackgroundTransparency = 1
 	b.BorderSizePixel = 0
-	b.AutomaticSize = Enum.AutomaticSize.XY
-	b.Size = UDim2.fromOffset(0, 0)
 	b.LayoutOrder = 0
 	b.Parent = parent
-	local caps, word = fill(b, { HIDE_CAP }, HIDE_WORD, thin)
-	return b, caps[1], word
+	return b, fill(b, { HIDE_CAP }, HIDE_WORD, thin)
+end
+
+-- A row size at fit `k`, in whole pixels.
+local function px(n: number, k: number): number
+	return math.max(1, math.floor(n * k + 0.5))
 end
 
 -- The guide in `form` ("ghost", "thin" or "fade"), in the HUD's root (the
 -- screen), bottom left.
 function KeyGuide.build(parent: Instance, form: string): Guide
 	local player = Players.LocalPlayer
-	local lit: { Lit } = {}
 	local thin = form == "thin"
 	local fade: Frame? = nil
 	if form == "fade" then
@@ -347,16 +346,20 @@ function KeyGuide.build(parent: Instance, form: string): Guide
 		g.Parent = f
 		fade = f
 	end
+	-- Anchored by its bottom left corner, EDGE_X/EDGE_Y in from the screen's.
 	local root = Kit.frame(parent, "KeyGuide")
 	root.AnchorPoint = Vector2.new(0, 1)
-	root.AutomaticSize = Enum.AutomaticSize.XY
 	root.Position = UDim2.new(0, EDGE_X, 1, -EDGE_Y)
 	root.ZIndex = 3
-	Kit.list(root, false, if thin then ROW_THIN_PAIR_GAP else ROW_PAIR_GAP, Enum.VerticalAlignment.Center)
-	local button, hideCap, hideWord = hidePair(root, thin)
-	local rows: { Frame } = {}
+	local rootList = Kit.list(root, false, if thin then ROW_THIN_PAIR_GAP else ROW_PAIR_GAP, Enum.VerticalAlignment.Center)
+	local button, hide = hidePair(root, thin)
+	local rows: { RowPair } = {}
 	for i, p in PAIRS do
-		table.insert(rows, pair(root, p, i, thin, lit))
+		table.insert(rows, pair(root, p, i, thin))
+	end
+	local all: { RowPair } = { hide }
+	for _, r in rows do
+		table.insert(all, r)
 	end
 	-- Every zindex above the HUD's glow and shade.
 	for _, d in root:GetDescendants() do
@@ -366,35 +369,142 @@ function KeyGuide.build(parent: Instance, form: string): Guide
 	end
 
 	local conns: { RBXScriptConnection } = {}
+	local alive = true
+	local hidden = false
 
-	-- Fit: shrink the whole row if it would reach past ROW_MAX_SHARE of the
-	-- screen's width (never below ROW_MIN_FIT, where the letters still read).
-	local scale = Instance.new("UIScale")
-	scale.Parent = root
+	-- What each label measured at its final size in the last layout: a
+	-- later change (its font loading) lays the row out again.
+	local measured: { [TextLabel]: number } = {}
+
+	-- Sizes every part of the row at fit `k`, all in whole pixels, and
+	-- returns the whole row's width (hidden pairs too, so folding the row
+	-- never changes its fit).
+	local function size(k: number): number
+		local h = px(if thin then ROW_THIN_H else ROW_CAP_H, k)
+		-- The letter in proportion to its cap, as fontFor, in the kit's type
+		-- scale (Kit.text's TYPE_SCALE: the condensed face reads small).
+		local letter = math.max(ROW_MIN_TEXT, math.floor(h * CAP_FONT / CAP_H * Kit.TYPE_SCALE + 0.5))
+		local pad = if thin then 0 else math.floor(h * CAP_PAD / CAP_H + 0.5)
+		local word = math.max(ROW_MIN_TEXT, px(ROW_WORD_FONT * Kit.TYPE_SCALE, k))
+		local keyGap = px(if thin then ROW_THIN_KEY_GAP else ROW_KEY_GAP, k)
+		local wordGap = px(if thin then ROW_THIN_WORD_GAP else ROW_WORD_GAP, k)
+		local pairGap = px(if thin then ROW_THIN_PAIR_GAP else ROW_PAIR_GAP, k)
+		local radius = px(ROW_RADIUS, k)
+		rootList.Padding = UDim.new(0, pairGap)
+		local total, shown = 0, 0
+		for i, r in all do
+			r.list.Padding = UDim.new(0, keyGap)
+			local w = 0
+			for _, key in r.keys do
+				local t = key.cap.letter
+				t.TextSize = letter
+				-- The cap measured on its own label at the size it is drawn:
+				-- a word (SPACE) gets its padding whole on both sides.
+				local tw = math.ceil(t.TextBounds.X)
+				measured[t] = t.TextBounds.X
+				local cw = if thin then tw else math.max(h, tw + 2 * pad)
+				key.cap.root.Size = UDim2.fromOffset(cw, h)
+				local c = key.corner
+				if c then
+					c.CornerRadius = UDim.new(0, radius)
+				end
+				w += cw + keyGap
+			end
+			r.word.TextSize = word
+			measured[r.word] = r.word.TextBounds.X
+			local ww = wordGap + math.ceil(r.word.TextBounds.X)
+			r.word.Size = UDim2.fromOffset(ww, h + TEXT_DROP)
+			w += ww
+			r.holder.Size = UDim2.fromOffset(w, h)
+			total += w + (if i > 1 then pairGap else 0)
+			if i == 1 or not hidden then
+				shown += w + (if i > 1 then pairGap else 0)
+			end
+		end
+		root.Size = UDim2.fromOffset(shown, h)
+		return total
+	end
+
+	-- The screen's width: the HUD's root fills it; the camera's viewport if
+	-- the guide is given anything else.
 	local screen: GuiBase2d? = if parent:IsA("GuiBase2d") then parent :: GuiBase2d else nil
-	local function fit()
+	local function screenWidth(): number
 		local s = screen
-		local width = if s then s.AbsoluteSize.X else workspace.CurrentCamera.ViewportSize.X
-		local natural = root.AbsoluteSize.X / math.max(scale.Scale, 0.01)
-		if width <= 0 or natural <= 0 then
+		if s and s.AbsoluteSize.X > 0 then
+			return s.AbsoluteSize.X
+		end
+		local cam = workspace.CurrentCamera
+		return if cam then cam.ViewportSize.X else 0
+	end
+
+	-- Fit: the largest k (never past 1, never under ROW_MIN_FIT) whose row,
+	-- rounded to whole pixels, stays inside ROW_MAX_SHARE of the screen.
+	local function layout()
+		if not alive then
 			return
 		end
-		local want = math.clamp((width * ROW_MAX_SHARE - EDGE_X) / natural, ROW_MIN_FIT, 1)
-		if math.abs(want - scale.Scale) > 0.005 then
-			scale.Scale = want
+		local avail = screenWidth() * ROW_MAX_SHARE - EDGE_X
+		local total = size(1)
+		if avail <= 0 or total <= avail then
+			return
+		end
+		local k = math.max(ROW_MIN_FIT, avail / total)
+		total = size(k)
+		while total > avail and k > ROW_MIN_FIT do
+			k = math.max(ROW_MIN_FIT, k - FIT_STEP)
+			total = size(k)
 		end
 	end
-	table.insert(conns, root:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit))
-	local s0 = screen
-	if s0 then
-		table.insert(conns, s0:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit))
+	local queued = false
+	local function relayout()
+		if queued then
+			return
+		end
+		queued = true
+		task.defer(function()
+			queued = false
+			layout()
+		end)
 	end
 
-	-- Hide and show.
-	local hidden = false
-	local over = false
-	local pressing = false
-	local function paint()
+	-- The window resized: the HUD's root (the screen) and the camera's
+	-- viewport, whichever says first; one layout for both.
+	local s0 = screen
+	if s0 then
+		table.insert(conns, s0:GetPropertyChangedSignal("AbsoluteSize"):Connect(relayout))
+	end
+	local camConn: RBXScriptConnection? = nil
+	local function watchCamera()
+		local old = camConn
+		if old then
+			old:Disconnect()
+		end
+		local cam = workspace.CurrentCamera
+		camConn = if cam then cam:GetPropertyChangedSignal("ViewportSize"):Connect(relayout) else nil
+		relayout()
+	end
+	watchCamera()
+	table.insert(conns, workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watchCamera))
+	-- A label whose measure moved since the last layout (its font loaded).
+	for _, r in all do
+		local labels: { TextLabel } = { r.word }
+		for _, key in r.keys do
+			table.insert(labels, key.cap.letter)
+		end
+		for _, t in labels do
+			table.insert(conns, t:GetPropertyChangedSignal("TextBounds"):Connect(function()
+				if measured[t] ~= t.TextBounds.X then
+					relayout()
+				end
+			end))
+		end
+	end
+
+	-- Hide and show. Under a mouse the pair lifts a step (Hover; a desktop
+	-- only); a press does not light it.
+	local hideCap = hide.keys[1].cap
+	local hideWord = hide.word
+	local function paint(over: boolean)
 		local rest = if thin then KeyGuide.TONES.bare else KeyGuide.TONES.ghost
 		local lift = if thin then KeyGuide.TONES.bareHover else KeyGuide.TONES.ghostHover
 		hideCap.setTone(if over then lift else rest)
@@ -404,29 +514,19 @@ function KeyGuide.build(parent: Instance, form: string): Guide
 		hidden = player:GetAttribute(HIDDEN_ATTRIBUTE) == true
 		hideWord.Text = if hidden then SHOW_WORD else HIDE_WORD
 		for _, r in rows do
-			r.Visible = not hidden
+			r.holder.Visible = not hidden
 		end
 		local f = fade
 		if f then
 			f.Visible = not hidden
 		end
+		layout()
 	end
 	local function flip()
 		player:SetAttribute(HIDDEN_ATTRIBUTE, not hidden)
 	end
-	apply()
 	table.insert(conns, player:GetAttributeChangedSignal(HIDDEN_ATTRIBUTE):Connect(apply))
 	table.insert(conns, button.Activated:Connect(flip))
-	table.insert(conns, button.InputBegan:Connect(function(io: InputObject)
-		if io.UserInputType == Enum.UserInputType.MouseButton1 then
-			pressing = true
-		end
-	end))
-	table.insert(conns, button.InputEnded:Connect(function(io: InputObject)
-		if io.UserInputType == Enum.UserInputType.MouseButton1 then
-			pressing = false
-		end
-	end))
 	table.insert(conns, UserInputService.InputBegan:Connect(function(io: InputObject, processed: boolean)
 		-- Not while typing, and not while the garage is up (its GarageOpen):
 		-- the row would change unseen behind it.
@@ -435,37 +535,20 @@ function KeyGuide.build(parent: Instance, form: string): Guide
 		end
 		flip()
 	end))
-	-- Under a mouse the pair lifts a step (Hover; a desktop only).
-	Hover.watch(button, function(on: boolean)
-		over = on
-		if not on then
-			pressing = false
-		end
-		paint()
-	end)
-	fit()
+	Hover.watch(button, paint)
+	apply()
 
 	return {
 		root = root,
-		update = function(_dt: number)
-			-- A key lights sodium while it is held; the hide key also while
-			-- the mouse holds it down.
-			hideCap.setLit(pressing or UserInputService:IsKeyDown(HIDE_KEY))
-			if hidden then
-				return
-			end
-			for _, l in lit do
-				for i, key in l.keys do
-					local c = l.caps[if #l.caps == 1 then 1 else i]
-					if c then
-						c.setLit(UserInputService:IsKeyDown(key))
-					end
-				end
-			end
-		end,
+		update = function(_dt: number) end,
 		destroy = function()
+			alive = false
 			for _, c in conns do
 				c:Disconnect()
+			end
+			local cc = camConn
+			if cc then
+				cc:Disconnect()
 			end
 			root:Destroy()
 			local f = fade
