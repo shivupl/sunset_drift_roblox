@@ -1753,18 +1753,6 @@ local PINS = {
 	partReach = 46,
 	tapMove = 8,
 	tapSeconds = 0.4,
-	-- Then (the owner: "looks good but see if u can enhance the pins
-	-- functionality"): each dressed label carries what its part has on the
-	-- car now after its word (ctx.fitted, as the sheets' rows did), a disc
-	-- `fitted` across or a plate `fittedWide` times as wide, and pops when
-	-- that changes; E / Q (Looks/Keys) step to the label after / before
-	-- round the car, clockwise from the top right. A part still stock shows
-	-- nothing (its dark disc read as an empty hole, Studio); the paint
-	-- always shows the car's colour and PLATES its plate. A label grows
-	-- towards the car, its outer edge where it stood (PLATES' plate pushed it
-	-- to the screen's edge).
-	fitted = 16,
-	fittedWide = 2.2,
 	-- Where each label's middle stands from the car's middle on the screen
 	-- (the concept's, 844 wide): the nose is to the left.
 	-- (PLATES and EXHAUST stand further out than the concept's: the game's
@@ -2168,9 +2156,6 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx, cards: PinsCards?, dres
 		face: ImageLabel?,
 		lip: ImageLabel?,
 		fade: UIGradient?,
-		-- Dressed: what its part has on the car now, and its last drawing.
-		fitted: Frame?,
-		shown: string?,
 		icon: ImageLabel,
 		label: TextLabel,
 		scale: UIScale,
@@ -2234,13 +2219,6 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx, cards: PinsCards?, dres
 			label.AutomaticSize = Enum.AutomaticSize.X
 			label.Size = UDim2.fromOffset(0, faceH)
 			label.TextTruncate = Enum.TextTruncate.None
-			local fitted: Frame? = nil
-			if dressed then
-				local f = Make.frame(row, "Fitted")
-				f.LayoutOrder = 3
-				f.Visible = false
-				fitted = f
-			end
 			b.Activated:Connect(function()
 				if not ctx.busy() then
 					ctx.act.tab(t.id)
@@ -2254,8 +2232,6 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx, cards: PinsCards?, dres
 				face = face,
 				lip = lip,
 				fade = wash,
-				fitted = fitted,
-				shown = nil,
 				icon = icon,
 				label = label,
 				scale = Make.scale(b),
@@ -2274,16 +2250,6 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx, cards: PinsCards?, dres
 	local function sizeOf(pin: Pin): number
 		return if pin.on then m.pick elseif dressed and (hotLabel or hotPart) == pin.id then m.hover else 1
 	end
-	-- A label's size moves only when where it should be changes (a pop or a
-	-- press already under way is not cut short by a repaint).
-	local aims: { [string]: number } = {}
-	local function aim(pin: Pin)
-		local to = sizeOf(pin)
-		if aims[pin.id] ~= to then
-			aims[pin.id] = to
-			Motion.play(pin.scale, Theme.motion.pick, { Scale = to })
-		end
-	end
 	local function light()
 		if not dressed then
 			return
@@ -2294,18 +2260,10 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx, cards: PinsCards?, dres
 			pin.line.BackgroundTransparency = if lit then 0 else m.lineDim
 			pin.dot.BackgroundTransparency = if lit then 0 else m.dotDim
 			pin.dot.Size = if lit then UDim2.fromOffset(m.dot + 2, m.dot + 2) else UDim2.fromOffset(m.dot, m.dot)
-			aim(pin)
+			Motion.play(pin.scale, Theme.motion.pick, { Scale = sizeOf(pin) })
 		end
 	end
 	local inputs: { RBXScriptConnection } = {}
-	local tabOrder: { string } = {}
-	-- Gone with the frame however it goes (`destroy`, or the gui cleared).
-	root.Destroying:Once(function()
-		for _, c in inputs do
-			c:Disconnect()
-		end
-		table.clear(inputs)
-	end)
 	if dressed then
 		for _, pin in pins do
 			local id = pin.id
@@ -2317,33 +2275,6 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx, cards: PinsCards?, dres
 				end
 				light()
 			end)
-			-- A press dips it, as every button of ours does.
-			pin.button.MouseButton1Down:Connect(function()
-				Motion.play(pin.scale, Theme.motion.pressDown, { Scale = sizeOf(pin) * Theme.pressScale })
-			end)
-			local function up()
-				Motion.play(pin.scale, Theme.motion.pressUp, { Scale = sizeOf(pin) })
-			end
-			pin.button.MouseButton1Up:Connect(up)
-			pin.button.MouseLeave:Connect(up)
-		end
-		-- E and Q (Looks/Keys) go round the car, clockwise from the top
-		-- right (a label's place from the car's middle; y runs down the
-		-- screen), then MY CARS and the rest that are no part of it.
-		local round = table.clone(pins)
-		table.sort(round, function(a: Pin, b: Pin): boolean
-			local function turn(v: Vector2): number
-				return (math.deg(math.atan2(v.Y, v.X)) + 90 + 360) % 360
-			end
-			return turn(a.slot) < turn(b.slot)
-		end)
-		for _, pin in round do
-			table.insert(tabOrder, pin.id)
-		end
-		for _, t in ctx.tabs do
-			if not table.find(tabOrder, t.id) then
-				table.insert(tabOrder, t.id)
-			end
 		end
 		-- The part nearest a point on the screen (the GUI's pixels), if one
 		-- is within reach and the point is over the car's room, not the panel.
@@ -2419,12 +2350,7 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx, cards: PinsCards?, dres
 		if at ~= placedAt then
 			placedAt = at
 			for _, pin in pins do
-				-- Dressed: a label's fitted picture widens it towards the car,
-				-- its outer edge where it stands without one.
-				local f = pin.fitted
-				local grow = if f and f.Visible then f.Size.X.Offset + m.pinGap else 0
-				local side = if math.abs(pin.slot.X) > 40 then math.sign(pin.slot.X) else 0
-				pin.button.Position = UDim2.fromOffset(at.X + pin.slot.X - side * math.floor(grow / 2), at.Y + pin.slot.Y)
+				pin.button.Position = UDim2.fromOffset(at.X + pin.slot.X, at.Y + pin.slot.Y)
 			end
 			head.Position = UDim2.fromOffset(at.X, bodyY)
 		end
@@ -2566,60 +2492,6 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx, cards: PinsCards?, dres
 		paintMore()
 	end
 
-	-- Dressed: what a label's part has on the car now, drawn again only when
-	-- it changes; a change after the first drawing pops the label (the
-	-- thing went on the car).
-	local fittedOf = ctx.fitted
-	local function paintFitted(pin: Pin)
-		local slot = pin.fitted
-		if not slot or not fittedOf then
-			return
-		end
-		local e = fittedOf(pin.id)
-		-- (Stock: CosmeticsConfig's `<category>_stock`, the sun strip's `decal_none`.)
-		if e and pin.id ~= "paint" and (string.find(e.key, "_stock$") or string.find(e.key, "_none$")) then
-			e = nil
-		end
-		local sig = if e then `{e.key}|{e.shape}` else ""
-		if sig == pin.shown then
-			return
-		end
-		local was = pin.shown
-		pin.shown = sig
-		slot:ClearAllChildren()
-		slot.Visible = e ~= nil
-		-- Placed again: it grows towards the car (lay).
-		placedAt = nil
-		if not e then
-			return
-		end
-		local d = m.fitted
-		local wide = e.shape == "wide" or e.shape == "car"
-		slot.Size = if wide then UDim2.fromOffset(math.floor(d * m.fittedWide), math.floor(d * 0.7)) else UDim2.fromOffset(d, d)
-		local tile = Make.frame(slot, "Tile", Theme.color.line, 0)
-		tile.Size = UDim2.fromScale(1, 1)
-		Make.corner(tile, if e.shape == "swatch" then Theme.radius.pill else Theme.radius.sm)
-		Make.stroke(tile, Color3.new(1, 1, 1), Theme.stroke.hair, 0.75)
-		local ok, err = pcall(function(): any
-			e.draw(tile)
-			return nil
-		end)
-		if not ok then
-			warn(`[Garage] drawing what {pin.id} has fitted: {err}`)
-		end
-		if e.shape == "swatch" then
-			for _, c in tile:GetChildren() do
-				if c:IsA("Frame") and not c:FindFirstChildOfClass("UICorner") then
-					Make.corner(c, Theme.radius.pill)
-				end
-			end
-		end
-		if was ~= nil and not Motion.calm() then
-			pin.scale.Scale = sizeOf(pin) * Theme.pressScale
-			Motion.play(pin.scale, Theme.motion.pop, { Scale = sizeOf(pin) })
-		end
-	end
-
 	local function refresh()
 		local tab = ctx.tab()
 		-- Dressed: the picked one in the pick's colours, the rest in the
@@ -2670,9 +2542,8 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx, cards: PinsCards?, dres
 			pin.button.ZIndex = if on then 3 else 2
 			if on ~= pin.on then
 				pin.on = on
-				aim(pin)
+				Motion.play(pin.scale, Theme.motion.pick, { Scale = sizeOf(pin) })
 			end
-			paintFitted(pin)
 		end
 		light()
 		carName.Text = string.upper(ctx.carName())
@@ -2778,9 +2649,6 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx, cards: PinsCards?, dres
 				item.card.pop()
 			end
 		end,
-		tabOrder = if dressed then function(): { string }
-			return tabOrder
-		end else nil,
 		cols = if side then side.cols else function(): number
 			return cols
 		end,

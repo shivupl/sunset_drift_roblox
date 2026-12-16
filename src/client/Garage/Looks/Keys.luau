@@ -169,19 +169,11 @@ function Keys.bind(name: string, host: Host): Bound
 			return
 		end
 		local now = c.tab()
-		-- The view's own order where it has one (Types.View.tabOrder).
-		local v = host.view()
-		local order: { string } = {}
-		if v and v.tabOrder then
-			order = v.tabOrder()
-		else
-			for _, t in c.tabs do
-				table.insert(order, t.id)
+		for i, t in c.tabs do
+			if t.id == now then
+				c.act.tab(c.tabs[(i - 1 + by) % #c.tabs + 1].id)
+				return
 			end
-		end
-		local i = table.find(order, now)
-		if i then
-			c.act.tab(order[(i - 1 + by) % #order + 1])
 		end
 	end
 
