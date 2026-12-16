@@ -5140,6 +5140,16 @@ choosing from, or bring an earlier one back:
 - `StorePasses`: "cards", PASSES as two cards in the store's panel, as it was
   until 2026-11-19. Unset, two leaning posters over the game, still pictures,
   nothing moving or leaving its card (see "PASSES as leaning posters").
+- `CarsDealer` (MY CARS on a PC, 2026-12-16; the owner: "move and reshape
+  the dealership button maybe a couple varaitns forme to pick, hihger top
+  right maybe"): where DEALERSHIP stands and its shape. `step` (default, as
+  settled 2026-12-11, over the filters), `corner` (a shorter bar top right
+  under the cash), `row` (in the top row left of the cash, the cash's
+  height), `tile` (a taller block top right, a big + over the word). In
+  Studio a DEALER chip under BACK walks them. A phone keeps `step`. Roblox's
+  player list takes clicks in a strip about 170 px wide, 22 to 60 px under
+  its bar, top right on a PC (unseen; measured at 1024 x 603), so `corner`
+  and `tile` stand under it (`PLAYER_LIST_FOOT`, 66 px), not level with BACK.
 - `CarsLook` (the car menu): "stage" alone, the menu before the overhaul's
   (`Screens/CarsStage.luau`). MY CARS is one settled layout since 2026-12-11;
   every other value is ignored.
