@@ -1,0 +1,90 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "resolution": "1K",
+  "aspect_ratio": "16:9",
+  "style": "Output: one polished UI screenshot of 'Hajwala', a Roblox game about Saudi highway drifting at sunset, on a wide PC monitor, sharp and readable, with the finish of a top console racing game's menus. REFERENCE IMAGES: image 1 is this game's dealership on PC as it looks NOW, with its current UI. Image 2 is the very same view with every piece of UI hidden: the bare room. THE ROOM STAYS EXACTLY AS IMAGE 2: copy image 2's showroom pixel for pixel as the background: the same camera and framing, the tall dark window with the sunset on the left, the warm plaster walls, the slatted dark-red wood wall in the middle, the two potted trees, the lounge chairs and the wheel on its stand on the right, the ceiling light strips, the round platform with its gold rings, the dark marble floor, and the big white boxy SUV standing on the platform exactly where and as large as image 2 shows it. Do not redraw, restyle, recolour, relight, zoom or re-frame the room or the car; only lay the new UI over it, and keep the car clear of any panel. THE UI LOOK, taken from image 1: panels are deep dusk-violet, almost black, softly see-through, with gently rounded corners and a faint lighter edge; car tiles are straight rounded rectangles that look raised, a darker lip under each one like a key, each with the car's picture, its drive in the top corner, its name in cream and its price in sand gold beside a small round gold coin; the picked tile is a warm cream block with dark lettering; the picked tab wears the sunset gradient from orange to pink-red; the one main action BUY 250,000 is the only big button in the sunset gradient from orange to pink-red with cream lettering, its ends slightly slanted like image 1's; RENT 12,500 is a light cream raised button with dark lettering and TEST DRIVE a dark raised button with cream lettering, both with the same slight slant; the car's name sits on a cream nameplate with small dark AWD and SUV chips, as in image 1; the stats TOP SPEED 7 and DRIFT 7 each have a large sand-gold number and a row of ten small segments, seven lit in orange to pink; the way back is a light cream raised block reading BACK with a small chevron, in the top left corner just under the empty corner kept for Roblox's own buttons; the screen's name DEALERSHIP stands bare in large cream italic capitals with no box at the top left, as in image 1; the cash sits top right as a dark pill with a round gold coin with a palm tree on it and 2,000,000 in cream. All words are heavy condensed italic capitals in cream or dark ink, like Montserrat Black Italic. THE CARS FOR SALE, drive and price, with their pictures copied from image 1's tiles: BATROL (AWD) 250,000; KRUZER 80 (AWD) 120,000; LEKZAS (RWD) 160,000; KROWN VIK (RWD) 45,000; KROWN VIK FLEET (RWD) 60,000; KRUZER 300 (AWD) 200,000; TAHU (AWD) 90,000; KAMRI SE (FWD) 35,000. KAMRI SE, KROWN VIK, KROWN VIK FLEET and LEKZAS are plain family sedans; TAHU, KRUZER 80, KRUZER 300 and BATROL are big boxy SUVs; all with blank grilles. The picked car is BATROL. RULES: no glows, no neon, no sparkles, no lens flares, no glowing outlines; no taglines, blurbs, hints, captions or small grey descriptive text, only the words listed; no Arabic text; no real car makes, badges or logos; no people; every word and number listed appears once unless it is a car's tile, spelled as given, readable; nothing overlaps; panels keep sensible game-menu sizes, never covering the car. Never write colour names, codes, rule names or annotations as text in the image."
+ },
+ "jobs": [
+  {
+   "name": "dealer_pc_A_sidelist",
+   "what": "A Side list: every car as a slim row down a narrow left column, tall spec and buy card on the right, no rail",
+   "refs": [
+    "assets/generated/ui/dealer_pc/refs/now_dealer_pc.jpg",
+    "assets/generated/ui/dealer_pc/refs/bare_room_pc.jpg"
+   ],
+   "prompt": "LAYOUT A, THE SIDE LIST. SIZES, measured with image 1's BACK block as the ruler: the left panel is exactly as wide as two and a half BACK blocks side by side, no wider, and the right card exactly as wide as three BACK blocks. The car keeps exactly the place and size it has in image 2; the left panel may overlap only the very tip of its rear bumper, never its body. LEFT: under BACK, the narrow dusk panel running down to the bottom margin, with the tabs ALL, SEDAN and SUV across its top (ALL picked). In it all eight cars as slim raised rows stacked one under another, each row a small car picture on the left, the name, and the price with the coin on the right, the prices written in full exactly as listed: 250,000, 120,000, 160,000, 45,000, 60,000, 200,000, 90,000, 35,000; the BATROL row is picked in cream. RIGHT: the tall dusk card from under the cash down to the bottom margin: the BATROL nameplate with its chips at the top, the two stat tiles TOP SPEED 7 and DRIFT 7 stacked below, then at the card's foot the big BUY 250,000 over RENT 12,500 and TEST DRIVE side by side. The car stands free in the middle with nothing under it: there is no bottom rail.",
+   "out": "assets/generated/ui/dealer_pc/dealer_pc_A_sidelist.png"
+  },
+  {
+   "name": "dealer_pc_B_shelf",
+   "what": "B Two-row shelf: all eight cars at once in two rows of four, full-height card on the right",
+   "refs": [
+    "assets/generated/ui/dealer_pc/refs/now_dealer_pc.jpg",
+    "assets/generated/ui/dealer_pc/refs/bare_room_pc.jpg"
+   ],
+   "prompt": "LAYOUT B, THE TWO-ROW SHELF. BOTTOM LEFT: a dusk panel along the foot covering the left two thirds of the screen's width and about a third of its height, with the tabs ALL, SEDAN and SUV on its top edge at the left (ALL picked). In it all eight cars as raised tiles in two rows of four, every car showing at once with no scrolling; the BATROL tile is picked in cream. RIGHT: a tall dusk card about a quarter of the screen wide running from under the cash all the way to the bottom margin: the BATROL nameplate with its chips, the two stat tiles side by side, and at its foot the big BUY 250,000 with RENT 12,500 and TEST DRIVE side by side under it. The car stands above the shelf, left of the card.",
+   "out": "assets/generated/ui/dealer_pc/dealer_pc_B_shelf.png"
+  },
+  {
+   "name": "dealer_pc_C_actionbar",
+   "what": "C Action bar: no side card; one wide bar across the screen above a slim rail holds name, stats and buttons",
+   "refs": [
+    "assets/generated/ui/dealer_pc/refs/now_dealer_pc.jpg",
+    "assets/generated/ui/dealer_pc/refs/bare_room_pc.jpg"
+   ],
+   "prompt": "LAYOUT C, THE WIDE ACTION BAR. There is NO side card: the right side of the room stays open. At the very foot, a slim full-width rail of small raised car tiles, about half as tall as image 1's tiles, with the tabs ALL, SEDAN and SUV at its left end inside the rail (ALL picked), BATROL picked in cream. Directly above the rail, one wide dusk bar running margin to margin, about as tall as image 1's BUY button plus a little: on its left the BATROL nameplate with its chips, in its middle the two stats TOP SPEED 7 and DRIFT 7 side by side, on its right TEST DRIVE, RENT 12,500 and the big BUY 250,000 in one row, BUY at the far right. The car stands in the middle of the room above the bar.",
+   "out": "assets/generated/ui/dealer_pc/dealer_pc_C_actionbar.png"
+  },
+  {
+   "name": "dealer_pc_D_catgrid",
+   "what": "D Category column plus grid: kinds as tall tabs and a two-column grid of every car on the right, buy block under the car",
+   "refs": [
+    "assets/generated/ui/dealer_pc/refs/now_dealer_pc.jpg",
+    "assets/generated/ui/dealer_pc/refs/bare_room_pc.jpg"
+   ],
+   "prompt": "LAYOUT D, THE CATEGORY COLUMN AND GRID, ON THE RIGHT. The car keeps exactly the place and size it has in image 2, on the left half; nothing covers it. RIGHT SIDE, over the lounge corner of the room, from under the cash down to the bottom margin: first a narrow column of three tall stacked tabs ALL, SEDAN, SUV (ALL picked in the sunset gradient), and right of it a dusk panel, together with the tabs no wider than the room's empty right part, holding all eight cars as raised tiles in a grid of two columns and four rows, each tile with its own name exactly as listed (BATROL, KRUZER 80, LEKZAS, KROWN VIK, KROWN VIK FLEET, KRUZER 300, TAHU, KAMRI SE), BATROL picked in cream. BOTTOM LEFT, on the floor under the car's platform: a compact dusk block about a third of the screen wide with the BATROL nameplate and chips, the two stats side by side, then RENT 12,500, TEST DRIVE and the big BUY 250,000 in one row. No bottom rail.",
+   "out": "assets/generated/ui/dealer_pc/dealer_pc_D_catgrid.png"
+  },
+  {
+   "name": "dealer_pc_E_compare",
+   "what": "E Compare: the card sets the picked car against your current car, stat by stat, with the rail kept at the foot",
+   "refs": [
+    "assets/generated/ui/dealer_pc/refs/now_dealer_pc.jpg",
+    "assets/generated/ui/dealer_pc/refs/bare_room_pc.jpg"
+   ],
+   "prompt": "LAYOUT E, THE COMPARISON CARD. BOTTOM: image 1's rail of car tiles along the whole foot with ALL, SEDAN and SUV on its top edge, kept as it is. RIGHT, above the rail: a dusk card about a third of the screen wide. Its top has two nameplates side by side: on the left a dark plate reading YOUR CAR KAMRI SE, on the right the cream BATROL plate with its chips. Under them two comparison rows, TOP SPEED and DRIFT: each row shows the KAMRI SE number 7 and 5 in cream on the left, the BATROL number 7 and 7 in large sand gold on the right, two ten-segment bars between, and a small gold +2 beside the DRIFT row. At the card's foot the big BUY 250,000 with RENT 12,500 and TEST DRIVE beside it. The car stands left of the card above the rail.",
+   "out": "assets/generated/ui/dealer_pc/dealer_pc_E_compare.png"
+  },
+  {
+   "name": "dealer_pc_F_poster",
+   "what": "F Poster: the car's name huge over the room with stats as big numbers, buttons in a row, no card panel",
+   "refs": [
+    "assets/generated/ui/dealer_pc/refs/now_dealer_pc.jpg",
+    "assets/generated/ui/dealer_pc/refs/bare_room_pc.jpg"
+   ],
+   "prompt": "LAYOUT F, THE POSTER. No card panel at all. RIGHT HALF of the room, upper: the name BATROL in very large cream italic capitals laid straight over the room, its AWD and SUV chips under it, and under those the two stats as big sand-gold numbers with their words TOP SPEED 7 and DRIFT 7 and their ten-segment rows, standing on a soft dark shade that fades into the room, not a box. Under them, in one row: the big BUY 250,000, then RENT 12,500 and TEST DRIVE. BOTTOM: image 1's rail of car tiles along the whole foot with ALL, SEDAN and SUV on its top edge. The car stands on the left half, above the rail.",
+   "out": "assets/generated/ui/dealer_pc/dealer_pc_F_poster.png"
+  },
+  {
+   "name": "dealer_pc_G_dock",
+   "what": "G Right dock: one tall panel on the right holds the tabs, a grid of every car and the buy block; the room is all car",
+   "refs": [
+    "assets/generated/ui/dealer_pc/refs/now_dealer_pc.jpg",
+    "assets/generated/ui/dealer_pc/refs/bare_room_pc.jpg"
+   ],
+   "prompt": "LAYOUT G, THE RIGHT DOCK. The whole left two thirds of the screen is the room and the car, with nothing on it but BACK and DEALERSHIP at the top left. RIGHT: one tall dusk panel about a third of the screen wide from under the cash to the bottom margin. Its upper half: the tabs ALL, SEDAN, SUV across the top (ALL picked), then all eight cars as small raised tiles in a grid of two columns and four rows, BATROL picked in cream. A thin line, then its lower part: the BATROL nameplate with chips, the two stat tiles side by side, and the big BUY 250,000 across the panel's width with RENT 12,500 and TEST DRIVE side by side under it.",
+   "out": "assets/generated/ui/dealer_pc/dealer_pc_G_dock.png"
+  },
+  {
+   "name": "dealer_pc_H_carousel",
+   "what": "H Carousel: big arrows either side of the car, name and buttons centred under it, small thumbnails along the foot",
+   "refs": [
+    "assets/generated/ui/dealer_pc/refs/now_dealer_pc.jpg",
+    "assets/generated/ui/dealer_pc/refs/bare_room_pc.jpg"
+   ],
+   "prompt": "LAYOUT H, THE CAROUSEL. No side panels. Two large raised dusk arrow buttons, one pointing left at the screen's left edge and one pointing right at its right edge, level with the car. Centred under the car's platform, a compact dusk block about a third of the screen wide: the BATROL nameplate with chips centred, the two stats side by side, then RENT 12,500, the big BUY 250,000 in the middle, and TEST DRIVE in one row. At the very foot, a centred row of eight small raised thumbnail tiles, one per car, pictures only with no words, BATROL's picked in cream, with ALL, SEDAN and SUV as small tabs at the row's left end.",
+   "out": "assets/generated/ui/dealer_pc/dealer_pc_H_carousel.png"
+  }
+ ]
+}
