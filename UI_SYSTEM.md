@@ -5284,6 +5284,32 @@ choosing from, or bring an earlier one back:
     `tapSeconds`). Checked in Studio: hovering the rear wheel lit WHEELS,
     clicking it opened WHEELS, a 100 px drag from the plate turned the car
     and picked nothing. PINS (8) is unchanged.
+  - 11-13 (2026-12-16, the owner of MIX: "this layout seems a bit
+    impracticle cuz of the tags for other parts that kind of stick around
+    lets try the same right side with a better formatted layout 9 type thing
+    for the left with buttons on the bottm but bigger better aligned etc.
+    apart from that do some other formats that i might like"): SHOWCASE's
+    panel (344 wide, three across) with the parts as `raisedTab`s in the
+    garage's colours, each growing to 1.04 under the mouse (`hoverTabs`);
+    MY CARS stays in the head. The car's middle at -0.19 as MIX's.
+    - 11 "foot" FOOT BAR (`tilesFootBar`): BOTTOM STRIP's idea as one bar
+      74 tall from the head's left margin to the cash's right edge, BACK
+      (124) then the six parts sharing the rest (138 px each in a 1064 x 631
+      window), an icon (30) over its word (15); the panel stands on the bar,
+      REV on the floor in the middle under the car. Lift 0.08, framing 1.18.
+    - 12 "grid" FOOT GRID (`tilesFootGrid`): under the car from the left
+      margin to the panel, BACK over REV in a column, then the parts as two
+      rows of three wide buttons (an icon, then its word at the left, 15 at
+      most); the panel keeps its whole height. Lift 0.11, framing 1.24.
+    - 13 "tabs" TABS ON TOP (`tilesPanelTabs`): the parts as two rows of
+      three tabs over the panel and as wide as it, the cards under them;
+      BACK and REV alone at the bottom left, the car the rest. Lift 0.04,
+      framing 1.18 (at 1.12 its nose came 55 px from the screen's left).
+    Sizes in `PC_GARAGE` (`foot*`, `grid*`, `tabs*`); a rail tells the
+    panel the room over and under it (`panelTop`, `panelFoot`) and REV its
+    place (`revMid`, `revSpot`). Checked in Studio (1064 x 631): FOOT BAR's
+    bar 12 to 1047 px with the panel 10 px over it; a click on a tab picks
+    its category.
   Removed as duplicates (what each repeated):
   - ORIGINAL (22c5f30, 09-28) of POLISH: the same panel, the sets as words
     and the badge in a row under the name. Its era is still in
