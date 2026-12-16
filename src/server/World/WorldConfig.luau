@@ -648,6 +648,7 @@ local config = {
 		karak = { x = 9, z = 15.5, arabic = "كرك", english = "KARAK" },
 		-- Palm planters at the back corners and the middle.
 		planters = { { x = -19, z = 17.5 }, { x = 21, z = 17 }, { x = -1.5, z = 16 } }, -- the left one clear of the highway lamp at x -23, z 15
+		planterPalm = "slimPalm", -- the highway's palm, as the meet is outside the city
 		-- A footpath from the walkway's outer end to the station forecourt.
 		footpath = { toX = 37, widthM = 3 },
 		accent = Color3.fromRGB(255, 122, 61), -- the UI's sunset orange
@@ -1159,12 +1160,12 @@ local config = {
 			medianJitterM = 20,
 			medianMarginM = 2.2,
 			medianMaxPerClump = 2,
-			-- Share of palms that are the slim palm, the rest date palms. 0
-			-- since the owner's call on 2026-12-16: the realistic date palm
-			-- out on the highway and the dunes, the slim palm in the city
-			-- (CityConfig furniture.slimPalmFraction). The draw still happens,
-			-- so the placements do not move.
-			varietyFraction = 0,
+			-- Share of palms that are the slim palm, the rest date palms. 1:
+			-- the owner wants the slim palm (Narrakin) out on the highway and
+			-- the dunes and the date palm in the city (2026-12-16; an hour
+			-- before it was the other way round). The draw still happens, so
+			-- the placements do not move.
+			varietyFraction = 1,
 			minScale = 0.8,
 			maxScale = 1.25,
 			-- Outer shoulders, thinning out with distance. Denser than the

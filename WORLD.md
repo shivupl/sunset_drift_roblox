@@ -903,7 +903,7 @@ the old low-poly bracket lamp poor); a traffic
 signal (boxes) where each side street meets a boulevard; parked cars (two
 unbranded bodies from a low-poly pack plus its wheel mesh, five parts each)
 in the parking lanes at 18% of slots; bins and benches (meshes) along the
-pavements; clipped hedges between the median palms; slim palms (the owner's pick for the city, 2026-12-16; see "Palms") along the
+pavements; clipped hedges between the median palms; realistic date palms (the owner's pick for the city, 2026-12-16; see "Palms") along the
 shop fronts; bus shelters on the boulevards; zebra crossings across every
 side-street mouth; bollards and planters round the plaza. Nothing here
 collides.
@@ -985,15 +985,16 @@ The owner picked two palms on 2026-12-16 from photographs of eleven Creator
 Store palms (the rejects and why are in AssetRegistry's rejected list):
 
 - **Date palm** (`datePalm`, cube3D, store 89463346483188): textured trunk
-  and a crown of fronds, 16 m at scale 1. Every palm outside the city: the
-  highway, the dunes, the meet.
+  and a crown of fronds, 16 m at scale 1. Every palm in the city: streets,
+  verges, shop fronts and roundabouts.
 - **Slim palm** (`slimPalm`, Narrakin, store 471214939): one mesh, 15 m at
-  scale 1. Every palm in the city: streets, verges, shop fronts and
-  roundabouts. (For a few hours on 2026-12-16 the two were mixed 70/30.)
+  scale 1. Every palm outside the city: the highway, the dunes, the meet.
+  (Earlier on 2026-12-16 the two were mixed 70/30, then briefly the other
+  way round.)
 
 The count is the same as before the swap; the date palm's crown is wider
 (8.9 m across at scale 1, against 6.6 m for the old date palm and 6.8 m for
-the slim palm), so the desert's palms fill more of the view than the old ones.
+the slim palm), so the city's palms fill more of the view than the old ones.
 
 Each piece wears its store model's SurfaceAppearance, shipped as instances
 in `World/SurfaceLooks.model.json` because a game script cannot set a

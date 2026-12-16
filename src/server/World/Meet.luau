@@ -297,7 +297,7 @@ function Meet.build(cfg: Config, ctx: Context, road: Instance, parent: Instance)
 			box("PlanterKerb", rowMid + pl.x + side * 1.2, 0, pl.z, 0.2, 0.5, 2.6, STONE, Enum.Material.Concrete, { parent = planters })
 			box("PlanterKerb", rowMid + pl.x, 0, pl.z + side * 1.2, 2.2, 0.5, 0.2, STONE, Enum.Material.Concrete, { parent = planters })
 		end
-		AssetRegistry.place("datePalm", at(rowMid + pl.x, 0.4, pl.z) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0), rng:NextNumber(0.95, 1.15), ctx.mps, planters, true)
+		AssetRegistry.place(m.planterPalm, at(rowMid + pl.x, 0.4, pl.z) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0), rng:NextNumber(0.95, 1.15), ctx.mps, planters, true)
 	end
 
 	-- The footpath from the walkway's outer end across the pad's edge to

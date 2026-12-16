@@ -291,12 +291,13 @@ local config = {
 
 	furniture = {
 		-- Share of the city's street and verge palms that are the slim palm
-		-- (Narrakin), the rest date palms. 1: the owner wants the slim palm
-		-- along every city road and the date palm outside (2026-12-16).
-		slimPalmFraction = 1,
+		-- (Narrakin), the rest date palms. 0: the owner wants the realistic
+		-- date palm along every city road and the slim palm outside
+		-- (2026-12-16).
+		slimPalmFraction = 0,
 		-- The palm along the shop fronts and round the roundabouts. Neither
 		-- takes a random draw for it, so the layout after them does not move.
-		cityPalm = "slimPalm",
+		cityPalm = "datePalm",
 		-- Densities after the performance pass: the first build put 570
 		-- parked cars, 270 lamps and 260 palms on the boulevards for 6,200
 		-- parts of furniture. This is about a third of that and reads the
