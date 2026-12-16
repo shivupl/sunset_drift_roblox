@@ -91,6 +91,9 @@ GarageConfig.layoutOffset = {
 	pcFootDock = -0.19,
 	pcSlant = -0.19,
 	pcIcons = -0.19,
+	-- PHONE + COLUMN: SHOWCASE's column (158) on the left, PHONE's panel
+	-- (about 245) on the right: the car's room's middle is 0.45 of the width.
+	pcPhoneCol = -0.05,
 } :: { [string]: number }
 -- The same, up the screen: the car's middle sits this fraction of the
 -- screen's height above the centre, for a layout whose items run along
@@ -216,6 +219,7 @@ GarageConfig.layoutFraming = {
 	pcFootDock = 1.18,
 	pcSlant = 1.18,
 	pcIcons = 1.18,
+	pcPhoneCol = 1.15,
 } :: { [string]: number }
 
 -- CUSTOMIZE in the car menu takes you to the garage from anywhere (the

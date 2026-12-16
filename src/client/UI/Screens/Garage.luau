@@ -3657,7 +3657,8 @@ local PC_GARAGE = {
 	gridBackW = 112,
 	gridIcon = 24,
 	gridWord = 15,
-	gridWordMin = 10,
+	-- The smallest a bottom menu's word shrinks to (fitWord).
+	wordMin = 10,
 	-- TABS ON TOP: the parts as two rows of three tabs over the panel.
 	tabsH = 56,
 	tabsIcon = 24,
@@ -3691,7 +3692,7 @@ type CardsPlace = { x: number, w: number, across: number, wideAcross: number }
 -- "phone": none of that, the phone's own arrangement sized up, in the
 -- variation `looks` names (the attributes a phone picks it by: `forced`).
 type PcPlan = {
-	rail: "grid" | "column" | "dock" | "phone" | "foot" | "block" | "tabs" | "slant" | "icons",
+	rail: "grid" | "column" | "dock" | "phone" | "foot" | "block" | "tabs" | "slant" | "icons" | "dockparts",
 	looks: { [string]: string }?,
 	panel: "right" | "left",
 	panelW: number?, -- nil: the phone's share
@@ -4597,12 +4598,11 @@ type TilesRail = {
 	swaps: boolean,
 	bottomH: number?,
 	bottomEndX: number?,
-	-- A PC plan's: the room kept over and under the items' panel, REV in the
-	-- middle of the car's room over the rail (`revMid`) or at its own spot.
+	-- A PC plan's: the room kept over the items' panel; a bottom menu's
+	-- (`revMid`): REV in the middle of the car's room over it, BACK at the
+	-- top left.
 	panelTop: number?,
-	panelFoot: number?,
 	revMid: boolean?,
-	revSpot: { x: number, y: number, w: number, h: number }?,
 	refresh: () -> (),
 }
 
@@ -5483,6 +5483,16 @@ local function hoverTabs(items: { RaisedTab })
 	end
 end
 
+-- A word that shrinks to fit its button, `size` at most (a narrow window
+-- leaves the bottom menus' tiles narrower than SUN STRIPS at full size).
+local function fitWord(label: TextLabel, size: number)
+	label.TextScaled = true
+	local cap = Instance.new("UITextSizeConstraint")
+	cap.MaxTextSize = size
+	cap.MinTextSize = PC_GARAGE.wordMin
+	cap.Parent = label
+end
+
 -- A tile's icon over its word, both in the middle of its face.
 local function iconOverWord(it: RaisedTab, w: number, faceH: number, iconS: number, word: number)
 	local gap = 5
@@ -5492,30 +5502,49 @@ local function iconOverWord(it: RaisedTab, w: number, faceH: number, iconS: numb
 	it.icon.Position = UDim2.fromOffset(math.floor(w / 2), top)
 	it.label.Position = UDim2.fromOffset(4, top + iconS + gap)
 	it.label.Size = UDim2.fromOffset(w - 8, word + 2)
-	it.label.TextSize = word
 	it.label.TextXAlignment = Enum.TextXAlignment.Center
+	fitWord(it.label, word)
 end
 
--- FOOT BAR: BACK, then the parts as big tiles (an icon over its word), in
--- one bar along the foot from the head's left margin to the cash's right
--- edge; the items' panel stands on it and REV on the floor under the car.
-local function tilesFootBar(root: Frame, ctx: Types.Ctx, room: Vector2): TilesRail
-	local m, p = TILES, PC_GARAGE
-	local _, parts = splitTabs(ctx.tabs)
-	local h = p.footH
-	local w = room.X - m.margin - PINS.right
+-- The bottom menus (PC_BOTTOMS) hold the parts alone, from the left margin
+-- to the items' panel (`endX`), which keeps its whole height as SHOWCASE's
+-- does; BACK stands under Roblox's button as MY CARS' and the dealership's
+-- (`pcCornerBack`) and REV on the floor under the car (the owner,
+-- 2026-12-17: "right menu should span whole height like in layout 2/5, rev
+-- and back button should not be a part of that bottom menu").
+local function bottomRail(root: Frame, room: Vector2, endX: number, h: number): Frame
+	local m = TILES
 	local rail = Make.frame(root, "Rail")
 	rail.Position = UDim2.fromOffset(m.margin, room.Y - m.foot - h)
-	rail.Size = UDim2.fromOffset(w, h)
-	pcBack(rail, ctx, 0, h, p.footBackW, h)
+	rail.Size = UDim2.fromOffset(endX - m.margin, h)
+	return rail
+end
+local function bottomOf(rail: Frame, h: number, refresh: () -> ()): TilesRail
+	return {
+		root = rail,
+		width = 0,
+		swaps = false,
+		bottomH = h + TILES.gap,
+		revMid = true,
+		refresh = refresh,
+	}
+end
+
+-- FOOT BAR: the parts as big tiles (an icon over its word) sharing one bar.
+local function tilesFootBar(root: Frame, ctx: Types.Ctx, room: Vector2, endX: number): TilesRail
+	local p = PC_GARAGE
+	local _, parts = splitTabs(ctx.tabs)
+	local h = p.footH
+	local rail = bottomRail(root, room, endX, h)
+	local w = rail.Size.X.Offset
 	local n = math.max(#parts, 1)
-	local tileW = math.floor((w - p.footBackW - n * p.footGap) / n)
+	local tileW = math.floor((w - (n - 1) * p.footGap) / n)
 	local faceH = h - Theme.raisedLift
 	local items: { RaisedTab } = {}
 	for i, t in parts do
-		local x = p.footBackW + p.footGap + (i - 1) * (tileW + p.footGap)
-		-- (The last takes the pixels the division left, so the bar ends on
-		-- the cash's edge.)
+		local x = (i - 1) * (tileW + p.footGap)
+		-- (The last takes the pixels the division left, so the bar ends a
+		-- gap from the panel.)
 		local tw = if i == n then w - x else tileW
 		local it = raisedTab(rail, ctx, t, tw, h)
 		it.button.Position = UDim2.fromOffset(x, 0)
@@ -5523,43 +5552,29 @@ local function tilesFootBar(root: Frame, ctx: Types.Ctx, room: Vector2): TilesRa
 		table.insert(items, it)
 	end
 	hoverTabs(items)
-	return {
-		root = rail,
-		width = 0,
-		swaps = false,
-		bottomH = h + m.gap,
-		panelFoot = h + m.gap,
-		revMid = true,
-		refresh = function()
-			paintTabs(ctx, items)
-		end,
-	}
+	return bottomOf(rail, h, function()
+		paintTabs(ctx, items)
+	end)
 end
 
--- FOOT GRID: under the car, from the left margin to the panel, BACK over
--- REV in a column, then the parts as two rows of three wide buttons (an
--- icon, then its word at the left); the panel keeps its whole height.
+-- FOOT GRID: the parts as two rows of three wide buttons (an icon, then its
+-- word at the left).
 local function tilesFootGrid(root: Frame, ctx: Types.Ctx, room: Vector2, endX: number): TilesRail
-	local m, p = TILES, PC_GARAGE
+	local p = PC_GARAGE
 	local _, parts = splitTabs(ctx.tabs)
 	local gap = p.footGap
 	local rowH = p.gridH
 	local h = 2 * rowH + gap
-	local w = endX - m.margin
-	local y = room.Y - m.foot - h
-	local rail = Make.frame(root, "Rail")
-	rail.Position = UDim2.fromOffset(m.margin, y)
-	rail.Size = UDim2.fromOffset(w, h)
-	pcBack(rail, ctx, 0, rowH, p.gridBackW, rowH)
+	local rail = bottomRail(root, room, endX, h)
+	local w = rail.Size.X.Offset
 	local cols = 3
-	local x0 = p.gridBackW + gap
-	local colW = math.floor((w - x0 - (cols - 1) * gap) / cols)
+	local colW = math.floor((w - (cols - 1) * gap) / cols)
 	local faceH = rowH - Theme.raisedLift
 	local items: { RaisedTab } = {}
 	for i, t in parts do
 		local c = (i - 1) % cols
 		local r = math.floor((i - 1) / cols)
-		local x = x0 + c * (colW + gap)
+		local x = c * (colW + gap)
 		local tw = if c == cols - 1 then w - x else colW
 		local it = raisedTab(rail, ctx, t, tw, rowH)
 		it.button.Position = UDim2.fromOffset(x, r * (rowH + gap))
@@ -5570,24 +5585,36 @@ local function tilesFootGrid(root: Frame, ctx: Types.Ctx, room: Vector2, endX: n
 		it.label.Position = UDim2.fromOffset(textX, 0)
 		it.label.Size = UDim2.fromOffset(tw - textX - 8, faceH)
 		it.label.TextXAlignment = Enum.TextXAlignment.Left
-		it.label.TextScaled = true
-		local cap = Instance.new("UITextSizeConstraint")
-		cap.MaxTextSize = p.gridWord
-		cap.MinTextSize = p.gridWordMin
-		cap.Parent = it.label
+		fitWord(it.label, p.gridWord)
 		table.insert(items, it)
 	end
 	hoverTabs(items)
-	return {
-		root = rail,
-		width = 0,
-		swaps = false,
-		bottomH = h + m.gap,
-		revSpot = { x = m.margin, y = y + rowH + gap, w = p.gridBackW, h = rowH },
-		refresh = function()
-			paintTabs(ctx, items)
-		end,
-	}
+	return bottomOf(rail, h, function()
+		paintTabs(ctx, items)
+	end)
+end
+
+-- DOCK RIGHT: DOCK's tiles (4: an icon over its word, 74 wide) from the
+-- left margin, narrower where the room to the panel is short.
+local function tilesDockParts(root: Frame, ctx: Types.Ctx, room: Vector2, endX: number): TilesRail
+	local p = PC_GARAGE
+	local _, parts = splitTabs(ctx.tabs)
+	local h = p.dockH
+	local rail = bottomRail(root, room, endX, h)
+	local n = math.max(#parts, 1)
+	local tileW = math.min(p.dockTileW, math.floor((rail.Size.X.Offset - (n - 1) * p.dockGap) / n))
+	local faceH = h - Theme.raisedLift
+	local items: { RaisedTab } = {}
+	for i, t in parts do
+		local it = raisedTab(rail, ctx, t, tileW, h)
+		it.button.Position = UDim2.fromOffset((i - 1) * (tileW + p.dockGap), 0)
+		iconOverWord(it, tileW, faceH, p.dockIcon, 12)
+		table.insert(items, it)
+	end
+	hoverTabs(items)
+	return bottomOf(rail, h, function()
+		paintTabs(ctx, items)
+	end)
 end
 
 -- TABS ON TOP: the parts as two rows of three tabs (an icon over its word)
@@ -5668,106 +5695,81 @@ local function paintLean(it: LeanTab, r: Theme.Raised)
 	it.label.TextColor3 = r.ink
 end
 
--- SLANT BAR: FOOT BAR's bar as the store's tabs, leaning blocks with their
--- words alone, BACK the first; the panel stands on it, REV under the car.
-local function tilesSlantBar(root: Frame, ctx: Types.Ctx, room: Vector2): TilesRail
-	local m, p = TILES, PC_GARAGE
+-- SLANT BAR: FOOT BAR's bar as the store's tabs, leaning blocks with the
+-- parts' words alone.
+local function tilesSlantBar(root: Frame, ctx: Types.Ctx, room: Vector2, endX: number): TilesRail
+	local p = PC_GARAGE
 	local _, parts = splitTabs(ctx.tabs)
 	local h = p.slantH
-	local w = room.X - m.margin - PINS.right
-	local rail = Make.frame(root, "Rail")
-	rail.Position = UDim2.fromOffset(m.margin, room.Y - m.foot - h)
-	rail.Size = UDim2.fromOffset(w, h)
-	local n = #parts + 1
+	local rail = bottomRail(root, room, endX, h)
+	local w = rail.Size.X.Offset
+	local n = math.max(#parts, 1)
 	local bw = math.floor((w - (n - 1) * p.slantGap) / n)
-	local back = leanTab(rail, "back", "‹  " .. Loc.t("chrome.back"), bw, h, p.slantWord, function()
-		if not ctx.busy() then
-			ctx.act.leave()
-		end
-	end)
-	back.button.Name = "Back"
+	local lean = Make.lean(h - Theme.raisedLift)
 	local items: { LeanTab } = {}
 	for i, t in parts do
-		local x = i * (bw + p.slantGap)
+		local x = (i - 1) * (bw + p.slantGap)
 		local id = t.id
-		local it = leanTab(rail, id, Loc.t("garage.tab." .. id, nil, t.label), if i == #parts then w - x else bw, h, p.slantWord, function()
+		local tw = if i == n then w - x else bw
+		local it = leanTab(rail, id, Loc.t("garage.tab." .. id, nil, t.label), tw, h, p.slantWord, function()
 			if not ctx.busy() then
 				Sound.play("tab")
 				ctx.act.tab(id)
 			end
 		end)
 		it.button.Position = UDim2.fromOffset(x, 0)
+		-- (Inside the lean, so a long word stays on the face.)
+		it.label.Position = UDim2.fromOffset(lean, 0)
+		it.label.Size = UDim2.new(1, -2 * lean, 1, 0)
+		fitWord(it.label, p.slantWord)
+		hoverOn(it.button)
 		table.insert(items, it)
 	end
-	hoverOn(back.button)
-	for _, it in items do
-		hoverOn(it.button)
-	end
-	return {
-		root = rail,
-		width = 0,
-		swaps = false,
-		bottomH = h + m.gap,
-		panelFoot = h + m.gap,
-		revMid = true,
-		refresh = function()
-			local c = GarageColors.now()
-			paintLean(back, c.tile)
-			local tab = ctx.tab()
-			for _, it in items do
-				paintLean(it, if it.id == tab then (c.pick or Fade.now()) else c.tile)
-			end
-		end,
-	}
+	return bottomOf(rail, h, function()
+		local c = GarageColors.now()
+		local tab = ctx.tab()
+		for _, it in items do
+			paintLean(it, if it.id == tab then (c.pick or Fade.now()) else c.tile)
+		end
+	end)
 end
 
--- ICON DOCK: BACK, then the parts as square tiles with their icons alone;
--- the picked one opens wide enough for its word. REV under the car.
-local function tilesIconDock(root: Frame, ctx: Types.Ctx, room: Vector2): TilesRail
-	local m, p = TILES, PC_GARAGE
+-- ICON DOCK: the parts as square tiles with their icons alone; the picked
+-- one opens wide enough for its word.
+local function tilesIconDock(root: Frame, ctx: Types.Ctx, room: Vector2, endX: number): TilesRail
+	local p = PC_GARAGE
 	local _, parts = splitTabs(ctx.tabs)
 	local h = p.iconsH
+	local rail = bottomRail(root, room, endX, h)
+	local n = math.max(#parts, 1)
+	-- A square as tall as the tile, smaller where the room is short.
+	local sq = math.min(h - Theme.raisedLift, math.floor((rail.Size.X.Offset - p.iconsOpenW - (n - 1) * p.dockGap) / math.max(n - 1, 1)))
 	local faceH = h - Theme.raisedLift
-	local rail = Make.frame(root, "Rail")
-	rail.Position = UDim2.fromOffset(m.margin, room.Y - m.foot - h)
-	rail.Size = UDim2.fromOffset(room.X - m.margin - PINS.right, h)
-	pcBack(rail, ctx, 0, h, p.dockBackW, h)
-	local row = Make.frame(rail, "Row")
-	row.Position = UDim2.fromOffset(p.dockBackW + p.dockGap, 0)
-	row.Size = UDim2.fromOffset(rail.Size.X.Offset - p.dockBackW - p.dockGap, h)
-	Make.list(row, false, p.dockGap).VerticalAlignment = Enum.VerticalAlignment.Top
+	Make.list(rail, false, p.dockGap).VerticalAlignment = Enum.VerticalAlignment.Top
 	local items: { RaisedTab } = {}
 	local textX = 14 + p.iconsIcon + 8
 	for i, t in parts do
-		local it = raisedTab(row, ctx, t, faceH, h)
+		local it = raisedTab(rail, ctx, t, sq, h)
 		it.button.LayoutOrder = i
 		it.icon.AnchorPoint = Vector2.new(0, 0.5)
 		it.icon.Size = UDim2.fromOffset(p.iconsIcon, p.iconsIcon)
 		it.label.Position = UDim2.fromOffset(textX, 0)
 		it.label.Size = UDim2.fromOffset(p.iconsOpenW - textX - 10, faceH)
-		it.label.TextSize = p.iconsWord
 		it.label.TextXAlignment = Enum.TextXAlignment.Left
+		fitWord(it.label, p.iconsWord)
 		table.insert(items, it)
 	end
 	hoverTabs(items)
-	return {
-		root = rail,
-		width = 0,
-		swaps = false,
-		bottomH = h + m.gap,
-		panelFoot = h + m.gap,
-		revMid = true,
-		refresh = function()
-			paintTabs(ctx, items)
-			local tab = ctx.tab()
-			for _, it in items do
-				local open = it.id == tab
-				it.button.Size = UDim2.fromOffset(if open then p.iconsOpenW else faceH, faceH)
-				it.icon.Position = UDim2.fromOffset(if open then 14 else math.floor((faceH - p.iconsIcon) / 2), math.floor(faceH / 2))
-				it.label.Visible = open
-			end
-		end,
-	}
+	return bottomOf(rail, h, function()
+		paintTabs(ctx, items)
+		local tab = ctx.tab()
+		for _, it in items do
+			local open = it.id == tab
+			it.button.Size = UDim2.fromOffset(if open then p.iconsOpenW else sq, faceH)
+			it.icon.Position = UDim2.fromOffset(if open then 14 else math.floor((sq - p.iconsIcon) / 2), math.floor(faceH / 2))
+			it.label.Visible = open
+		end
+	end)
 end
 
 -- The LAYOUT chip on a PC (PC_GARAGE): which layout is up, a tap the next.
@@ -6053,21 +6055,28 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 		elseif plan.rail == "column" then
 			rail = tilesColumn(root, ctx, bodyY, sideRoom)
 		elseif plan.rail == "foot" then
-			rail = tilesFootBar(root, ctx, room)
+			rail = tilesFootBar(root, ctx, room, rightX - m.gap)
 		elseif plan.rail == "block" then
 			rail = tilesFootGrid(root, ctx, room, rightX - m.gap)
+		elseif plan.rail == "dockparts" then
+			rail = tilesDockParts(root, ctx, room, rightX - m.gap)
 		elseif plan.rail == "tabs" then
 			rail = tilesPanelTabs(root, ctx, room, bodyY, rightX, w)
 		elseif plan.rail == "slant" then
-			rail = tilesSlantBar(root, ctx, room)
+			rail = tilesSlantBar(root, ctx, room, rightX - m.gap)
 		elseif plan.rail == "icons" then
-			rail = tilesIconDock(root, ctx, room)
+			rail = tilesIconDock(root, ctx, room, rightX - m.gap)
 		else
 			rail = tilesClean2x(root, ctx, bodyY, sideRoom, dress, p.tileMax)
 		end
+		if rail.revMid then
+			-- A bottom menu's BACK: under Roblox's button, at the car's
+			-- room's top left (bottomRail).
+			pcBack(root, ctx, m.margin, bodyY + p.backH, p.dockBackW, p.backH)
+		end
 		local x = if plan.panel == "right" then rightX elseif rail.width > 0 then m.margin + rail.width + m.gap else m.margin
 		local top = rail.panelTop or 0
-		local h = sideRoom - top - (if plan.rail == "dock" then p.dockH + m.gap else rail.panelFoot or 0)
+		local h = sideRoom - top - (if plan.rail == "dock" then p.dockH + m.gap else 0)
 		side = tilesCards(root, ctx, s, room, bodyY + top, h, polish, "cards", true, { x = x, w = w, across = plan.across, wideAcross = plan.wideAcross })
 	else
 		side = if look == "opened" then tilesOpened(root, ctx, s, room, bodyY, sideRoom) else tilesCards(root, ctx, s, room, bodyY, sideRoom, polish, look, dressed)
@@ -6251,11 +6260,8 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 		-- Beside BACK at the foot (after the dock's last tile, as tall as
 		-- it and as far from it as the tiles are apart; or at the car
 		-- room's left edge), its foot on BACK's. FOOT BAR's on the floor in
-		-- the middle under the car, over the bar; FOOT GRID's under BACK.
-		local spotAt = rail.revSpot
-		if spotAt then
-			revX, revW, revH = spotAt.x, spotAt.w, spotAt.h
-		elseif rail.revMid then
+		-- the middle under the car, over the bar.
+		if rail.revMid then
 			revX = stageMid - math.floor(revW / 2)
 		elseif rail.bottomEndX then
 			revX = rail.bottomEndX + PC_GARAGE.dockGap
@@ -6604,9 +6610,13 @@ Garage.pc = {
 	-- 4"): DOCK's row (4) beside SHOWCASE's panel; the bar as the store's
 	-- leaning tabs; icons alone, the picked one opened. The BOTTOM chip
 	-- walks these and FOOT BAR and FOOT GRID (PC_BOTTOMS).
-	{ key = "footdock", layout = pcLayout("pcFootDock", "DOCK RIGHT", { rail = "dock", panel = "right", panelW = P.showcaseW, across = P.showcaseAcross, wideAcross = P.showcaseWide }) },
+	{ key = "footdock", layout = pcLayout("pcFootDock", "DOCK RIGHT", { rail = "dockparts", panel = "right", panelW = P.showcaseW, across = P.showcaseAcross, wideAcross = P.showcaseWide }) },
 	{ key = "slant", layout = pcLayout("pcSlant", "SLANT BAR", { rail = "slant", panel = "right", panelW = P.showcaseW, across = P.showcaseAcross, wideAcross = P.showcaseWide }) },
 	{ key = "icons", layout = pcLayout("pcIcons", "ICON DOCK", { rail = "icons", panel = "right", panelW = P.showcaseW, across = P.showcaseAcross, wideAcross = P.showcaseWide }) },
+	-- The owner, 2026-12-17: "make one varaint that is layout 1 with a
+	-- layout 2 left style": PHONE's panel (the phone's share, two across)
+	-- with SHOWCASE's column of parts and BACK at its foot.
+	{ key = "phonecol", layout = pcLayout("pcPhoneCol", "PHONE + COLUMN", { rail = "column", panel = "right", across = 2, wideAcross = 1 }) },
 } :: { { key: string, layout: Types.Layout } }
 
 return Garage

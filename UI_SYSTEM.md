@@ -5322,7 +5322,21 @@ choosing from, or bring an earlier one back:
       tiles of their icons; the picked one opens to 158 with its word.
     The BOTTOM chip beside LAYOUT (`pcBottomChip`, `PC_BOTTOMS`) walks
     only the bottom-button layouts: FOOT BAR, FOOT GRID, DOCK RIGHT, SLANT
-    BAR, ICON DOCK. It shows only on one of them; LAYOUT still walks all 16.
+    BAR, ICON DOCK. It shows only on one of them; LAYOUT walks all (17).
+  - 2026-12-17, the owner: "right menu should span whole height like in
+    layout 2/5, rev and back button should not be a part of that bottom
+    menu": the five bottom menus now hold the parts alone, from the left
+    margin to a gap short of the panel (`bottomRail`), the panel its whole
+    height; BACK under Roblox's button at the car room's top left (as MY
+    CARS' and the dealership's), REV on the floor in the middle under the
+    car. Words shrink to fit their tiles (`fitWord`, 10 at least). DOCK
+    RIGHT is DOCK's tiles without BACK (`tilesDockParts`). Measured in a
+    1064 x 631 window: the panel 553 tall from y 7, the parts ending at
+    590-618 px against the panel's 627.
+  - 17 "phonecol" PHONE + COLUMN (the owner: "make one varaint that is
+    layout 1 with a layout 2 left style"): PHONE's panel (the phone's share,
+    two across) with SHOWCASE's column of parts and BACK at its foot, REV
+    beside BACK; the car at -0.05, framing 1.15.
   Removed as duplicates (what each repeated):
   - ORIGINAL (22c5f30, 09-28) of POLISH: the same panel, the sets as words
     and the badge in a row under the name. Its era is still in
