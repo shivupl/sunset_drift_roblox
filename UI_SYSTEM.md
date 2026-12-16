@@ -5271,6 +5271,19 @@ choosing from, or bring an earlier one back:
     stands 22 px from the screen's left and EXHAUST 22 px from the panel.
     With `PcGarage` unset a PC opens on it (GaragePanel `PC_FIRST`); the
     chip's numbers are unchanged.
+    Then (the owner: "left side looks nice buy can u format it more in the
+    ui theme of the rest of our stuff") its pins and MY CARS are dressed as
+    the PC rails' parts and the store's tabs: raised blocks over a lip in
+    GarageColors' tile, the picked one in the pick's fade (`buildPins`
+    `dressed`); and (the owner: "overall work on enhancing the functionality
+    of this pins setup as well") the car's parts answer: a click or tap
+    within 46 px of a part's spot picks its category (not a drag: under 8 px
+    and 0.4 s), the pointer over a label or a part lifts the label to 1.1
+    and lights its line and dot, which the picked one's stay; the others'
+    dim (`PINS.hover`, `lineDim`, `dotDim`, `partReach`, `tapMove`,
+    `tapSeconds`). Checked in Studio: hovering the rear wheel lit WHEELS,
+    clicking it opened WHEELS, a 100 px drag from the plate turned the car
+    and picked nothing. PINS (8) is unchanged.
   Removed as duplicates (what each repeated):
   - ORIGINAL (22c5f30, 09-28) of POLISH: the same panel, the sets as words
     and the badge in a row under the name. Its era is still in
