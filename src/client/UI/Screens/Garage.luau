@@ -1777,7 +1777,11 @@ local function artLook(): string
 	return if typeof(v) == "string" and table.find(ART_LOOKS, v) then v else ART_LOOKS[1]
 end
 
-local function buildPins(gui: ScreenGui, ctx: Types.Ctx): Types.View
+-- `cards`, where given, makes the right side another panel (a PC's MIX 2+8:
+-- SHOWCASE's); the pins frame's own is then not shown and the cards, the
+-- sub-tabs and the foot are that panel's.
+type PinsCards = (root: Frame, s: number, room: Vector2, bodyY: number, sideRoom: number) -> TilesSide
+local function buildPins(gui: ScreenGui, ctx: Types.Ctx, cards: PinsCards?): Types.View
 	local touch = ctx.touch
 	local m = PINS
 	local s, room = fitBody(touch, ctx.screen)
@@ -1812,12 +1816,13 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	title.Position = UDim2.fromOffset(if onRow and rowLeft then math.max((rowLeft - gui.AbsolutePosition.X) / s, 0) else 4, middle)
 	local cash = Chrome.cash(root, touch, false, room.X, middle)
 	local sideRoom = room.Y - bodyY - m.foot
+	local side = if cards then cards(root, s, room, bodyY, sideRoom) else nil
 
 	----------------------------------------------------------------
 	-- The right: one panel. Sub-tabs, cards, foot.
 	----------------------------------------------------------------
 	local panelW = math.clamp(math.floor(room.X * m.panel), m.panelMin, m.panelMax)
-	local panelX = room.X - m.right - panelW
+	local panelX = if side then side.x else room.X - m.right - panelW
 	local panelH = sideRoom
 	local innerW = panelW - 2 * m.pad
 	local panel = Panel.new(root, "Panel", { radius = Theme.radius.lg })
@@ -1970,6 +1975,11 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	grid:GetPropertyChangedSignal("CanvasPosition"):Connect(paintMore)
 	grid:GetPropertyChangedSignal("AbsoluteCanvasSize"):Connect(paintMore)
 	grid:GetPropertyChangedSignal("AbsoluteSize"):Connect(paintMore)
+
+	-- (Another panel in its place: this one is not shown.)
+	if side then
+		panel:Destroy()
+	end
 
 	----------------------------------------------------------------
 	-- The bottom left: MY CARS, the category that is no part of the car,
@@ -2353,6 +2363,14 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx): Types.View
 				Motion.play(pin.scale, Theme.motion.pick, { Scale = if on then m.pick else 1 })
 			end
 		end
+		carName.Text = string.upper(ctx.carName())
+		local drive = ctx.carDrive()
+		chip.Visible = drive ~= ""
+		chipText.Text = drive
+		if side then
+			side.refresh()
+			return
+		end
 		local bar = subs
 		if bar then
 			bar.pick(ctx.view())
@@ -2401,11 +2419,6 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		priceRow.Visible = priced
 		priceRow.Position = UDim2.fromOffset(m.pad + 2, footY + math.floor(m.footH / 2) + 1)
 		price.Text = Make.money(f.price)
-
-		carName.Text = string.upper(ctx.carName())
-		local drive = ctx.carDrive()
-		chip.Visible = drive ~= ""
-		chipText.Text = drive
 	end
 
 	local function reveal(item: Shown)
@@ -2429,7 +2442,7 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		end
 		Motion.arrive(title, Vector2.new(-Theme.slide, 0))
 		Motion.arrive(swap.root, Vector2.new(-Theme.slide, 0))
-		Motion.arrive(panel, Vector2.new(Theme.slide, 0))
+		Motion.arrive(if side then side.panel else panel, Vector2.new(Theme.slide, 0))
 		Motion.arrive(cash.root, Vector2.new(Theme.slide, 0))
 		for _, t in tiles do
 			Motion.arrive(t.button, Vector2.new(0, Theme.slide))
@@ -2445,18 +2458,18 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		-- A toast sits under the car's name.
 		barFoot = bodyY + m.nameH + 6,
 		setCash = cash.set,
-		fill = fill,
+		fill = if side then side.fill else fill,
 		refresh = refresh,
-		pop = function(key: string)
+		pop = if side then side.pop else function(key: string)
 			local item = byKey[key]
 			if item then
 				item.card.pop()
 			end
 		end,
-		cols = function(): number
+		cols = if side then side.cols else function(): number
 			return cols
 		end,
-		focus = function(key: string?, quiet: boolean?)
+		focus = if side then side.focus else function(key: string?, quiet: boolean?)
 			local old = if ring then byKey[ring] else nil
 			if old then
 				old.card.focus(false)
@@ -5973,6 +5986,16 @@ Garage.pc = {
 	-- 1471007's bottom strip: the categories in a row along the foot, the
 	-- items on the right.
 	{ key = "bottom", layout = pcTiles("pcBottom", "BOTTOM STRIP", { GarageRail = "bottom", GarageTiles = "cards" }) },
+	-- The owner, 2026-12-16: "try make a mode that has the right side of
+	-- layou 2 and the left of 8": PINS (8) with SHOWCASE's (2) items panel,
+	-- three across (a plate or a car two) under the cash.
+	{ key = "mix", layout = pcFrame("pcMix", "MIX 2+8", function(gui: ScreenGui, ctx: Types.Ctx): Types.View
+		return buildPins(gui, ctx, function(root: Frame, s: number, room: Vector2, bodyY: number, sideRoom: number): TilesSide
+			local w = P.showcaseW
+			local place = { x = room.X - PINS.right - w, w = w, across = P.showcaseAcross, wideAcross = P.showcaseWide }
+			return tilesCards(root, ctx, s, room, bodyY, sideRoom, polishLook(), "cards", true, place)
+		end)
+	end) },
 } :: { { key: string, layout: Types.Layout } }
 
 return Garage

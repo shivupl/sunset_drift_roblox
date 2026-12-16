@@ -78,6 +78,11 @@ GarageConfig.layoutOffset = {
 	-- room left of the rail is 0.58 of a 1024 x 603 window; at the phone's
 	-- -0.2 the turning car's nose left the screen side-on (Studio).
 	pcSide = -0.15,
+	-- A PC's MIX 2+8 (PINS with SHOWCASE's panel, 2026-12-16): the panel
+	-- 344 wide leaves the car 0.58 of a 1064 x 631 window; the car in its
+	-- middle, where the pins stand round it (at -0.21 PLATES touched the
+	-- screen's left edge, Studio).
+	pcMix = -0.19,
 } :: { [string]: number }
 -- The same, up the screen: the car's middle sits this fraction of the
 -- screen's height above the centre, for a layout whose items run along
@@ -183,6 +188,9 @@ GarageConfig.layoutFraming = {
 	-- A PC's SIDE: side-on the Kamri spanned 0.52 of the width at 1, its
 	-- room 0.58 (Studio, 1024 x 603, 2026-12-16).
 	pcSide = 1.1,
+	-- MIX 2+8: the pins stand round the car, so it is drawn smaller than
+	-- SIDE's in the same room.
+	pcMix = 1.3,
 } :: { [string]: number }
 
 -- CUSTOMIZE in the car menu takes you to the garage from anywhere (the

@@ -5261,6 +5261,16 @@ choosing from, or bring an earlier one back:
     car's parts (`buildPins`, `pcFrame`).
   - 9 "bottom" BOTTOM STRIP: 1471007's `GarageRail` "bottom": the categories
     in a row along the bottom left, the items on the right (`pcTiles`).
+  - 10 "mix" MIX 2+8 (2026-12-16, the owner: "try make a mode that has the
+    right side of layou 2 and the left of 8"): PINS' left (the categories
+    pinned to the car, MY CARS and REV at the foot) with SHOWCASE's items
+    panel on the right (344 wide, three across, a plate or a car two;
+    `buildPins` given `tilesCards` at SHOWCASE's place). The car holds the
+    pins' pose, its middle at `GarageConfig.layoutOffset.pcMix` (-0.19) and
+    drawn at `layoutFraming.pcMix` (1.3): in a 1064 x 631 window PLATES
+    stands 22 px from the screen's left and EXHAUST 22 px from the panel.
+    With `PcGarage` unset a PC opens on it (GaragePanel `PC_FIRST`); the
+    chip's numbers are unchanged.
   Removed as duplicates (what each repeated):
   - ORIGINAL (22c5f30, 09-28) of POLISH: the same panel, the sets as words
     and the badge in a row under the name. Its era is still in
