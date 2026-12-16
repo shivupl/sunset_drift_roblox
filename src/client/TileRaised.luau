@@ -21,15 +21,28 @@ local TileRaised = {}
 -- end ("behind"). `iconScale`: 1 unless given. `round`: a circle, drawn here
 -- and not from the sheet.
 export type Layout = "under" | "beside" | "behind"
-export type Options = { id: string, look: string, red: boolean, x: number, y: number, width: number, side: number, word: string?, wordSize: number, layout: Layout, iconScale: number?, round: boolean?, glass: boolean }
+-- `desk`: a desktop's tile (the owner, 2026-12-16: "good quality not just
+-- blown up"): drawn from DESK_ART, its icon `icon` px, `gap` px over the word,
+-- the two one block in the face's middle with the same room above and below
+-- (DESK_WORD), not at a phone's places scaled up.
+export type Desk = { icon: number, gap: number }
+export type Options = { id: string, look: string, red: boolean, x: number, y: number, width: number, side: number, word: string?, wordSize: number, layout: Layout, iconScale: number?, round: boolean?, glass: boolean, desk: Desk? }
 export type Tile = { icon: ImageLabel, shade: (off: boolean) -> (), hover: (on: boolean) -> () }
 
 -- tools/concepts/raised_tiles.py, 1024 x 1024: Roblox shrinks an upload over
 -- 1024 on a side, so a fifth column (91739481886387, 1280 wide, loaded as
 -- 1023 x 614) threw every cell off; later icons go in a fourth row instead
 -- (2026-12-16, DEALERSHIP's key; the sheet before it was 123188611438397).
-local SHEET = "rbxassetid://113039655806897"
-local CELL = 256
+-- `cell`: a cell's side, px. A desktop's sheet is the same drawing at 160 px
+-- cells (raised_tiles_desk.png, 640 x 640): its 52 px tile draws a cell 69 px,
+-- which the 256 px cells shrank 3.7 times at 1x; 160 is 2.3 times at 1x and
+-- near 1:1 on a 2x screen.
+type Art = { sheet: string, cell: number }
+local PHONE_ART: Art = { sheet = "rbxassetid://113039655806897", cell = 256 }
+local DESK_ART: Art = { sheet = "rbxassetid://70588830916838", cell = 160 }
+-- Smooth shapes shrunk to size: bilinear (Default), never Pixelated; set
+-- here so the choice is made, not inherited.
+local RESAMPLE = Enum.ResamplerMode.Default
 local ORDER = TilePaint.IDS
 -- The sheet's cells: these four, a row of icons, a row of their shadows, then
 -- each later icon beside its shadow in the last row (iconCell).
@@ -46,6 +59,12 @@ local DOWN = 6 -- how far the face goes
 -- "this lifts, a click sinks it" without anything new drawn).
 local HOVER = 3
 local AT = { icon = 45, word = 88, alone = 55 } -- their middles; `alone`: no word under the icon
+-- A desktop's word: Bold, not a phone's ExtraBold (its counters close up at
+-- 12 px), with a hairline of the tile's own lip colour round it so it stays
+-- sharp on the light end of a fade. `cap`: a capital's height over the text
+-- size (Builder Sans), what the even room is measured to.
+local DESK_WORD = { weight = Enum.FontWeight.Bold, stroke = 1, strokeAlpha = 0.55, cap = 0.7 }
+local FACE_TOP = 1 -- where the face starts, units (raised_tiles.py's FACE)
 local ALONE_SCALE = 1.15
 -- Each drawing's width, as a share of DRAWN.
 local ACROSS: { [string]: number } = { store = 1, garage = 1.1, customize = 0.98, exit = 0.92, dealer = 0.92 }
@@ -73,10 +92,11 @@ local function iconCell(at: number, cast: boolean): (number, number)
 	return 2 * (at - ACROSS_CELLS) + (if cast then 1 else 0), LATER_ROW
 end
 
-local function cell(parent: GuiObject, name: string, column: number, row: number): ImageLabel
-	local i = Kit.image(parent, name, SHEET)
-	i.ImageRectSize = Vector2.new(CELL, CELL)
-	i.ImageRectOffset = Vector2.new(column * CELL, row * CELL)
+local function cell(art: Art, parent: GuiObject, name: string, column: number, row: number): ImageLabel
+	local i = Kit.image(parent, name, art.sheet)
+	i.ImageRectSize = Vector2.new(art.cell, art.cell)
+	i.ImageRectOffset = Vector2.new(column * art.cell, row * art.cell)
+	i.ResampleMode = RESAMPLE
 	return i
 end
 
@@ -107,19 +127,22 @@ end
 
 function TileRaised.build(b: GuiButton, o: Options): Tile
 	local k = o.side / UNIT
+	local desk = o.desk
+	local art = if desk then DESK_ART else PHONE_ART
 	local at = table.find(ORDER, o.id) or 1
 	local from, to, lipColor, main = TilePaint.raised(o.id, o.look)
 	local ink = TilePaint.ink(main) or Color3.new(1, 1, 1)
 	local out = math.round(LEFT * k) -- the same at both ends, so they match
 	local function layer(parent: GuiObject, name: string, column: number): ImageLabel
-		local i = cell(parent, name, column, 0)
+		local i = cell(art, parent, name, column, 0)
 		i.Position = UDim2.fromOffset(-out, math.round(-TOP * k))
 		i.Size = UDim2.fromOffset(o.width + 2 * out, math.round(SPAN * k))
 		if o.width ~= o.side then
 			-- Its middle drawn out, its corners kept.
 			i.ScaleType = Enum.ScaleType.Slice
-			i.SliceCenter = Rect.new(CELL / 2 - 1, CELL / 2 - 1, CELL / 2 + 1, CELL / 2 + 1)
-			i.SliceScale = SPAN * k / CELL
+			local half = art.cell / 2
+			i.SliceCenter = Rect.new(half - 1, half - 1, half + 1, half + 1)
+			i.SliceScale = SPAN * k / art.cell
 		end
 		return i
 	end
@@ -181,24 +204,53 @@ function TileRaised.build(b: GuiButton, o: Options): Tile
 	-- The icon is its shadow with the drawing over it: they move as one.
 	local castColumn, castRow = iconCell(at - 1, true)
 	local drawColumn, drawRow = iconCell(at - 1, false)
-	local icon = cell(holder, "Icon", castColumn, castRow)
-	local drawing = cell(icon, "Drawing", drawColumn, drawRow)
+	local icon = cell(art, holder, "Icon", castColumn, castRow)
+	local drawing = cell(art, icon, "Drawing", drawColumn, drawRow)
 	drawing.ImageColor3 = if o.red then TilePaint.RED else ink
 	drawing.Size = UDim2.fromScale(1, 1)
 	local alone = o.layout == "beside" or not o.word
 	local scale = (if behind then BEHIND.icon / DRAWN elseif alone then ALONE_SCALE else 1) * (o.iconScale or 1)
+	-- A desktop's icon is its own size in px, the word under it.
+	local centred = desk ~= nil and o.word ~= nil and o.layout == "under"
+	if desk and centred then
+		scale = desk.icon / (DRAWN * k)
+	end
 	local drawn = DRAWN * k * scale
+	-- The icon's and the word's middles, units: a desktop's the icon's box, the
+	-- gap and the word's capitals as one block, centred down the face.
+	local iconAt, wordAt = AT.icon, AT.word
+	if desk and centred then
+		local block = desk.icon + desk.gap + o.wordSize * DESK_WORD.cap
+		local blockTop = (FACE_TOP + (FOOT - FACE_TOP) / 2) * k - block / 2
+		iconAt = (blockTop + desk.icon / 2) / k
+		wordAt = (blockTop + desk.icon + desk.gap + o.wordSize * DESK_WORD.cap / 2) / k
+	end
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
-	icon.Size = UDim2.fromOffset(math.round(SPAN * k * scale), math.round(SPAN * k * scale))
+	local box = math.round(SPAN * k * scale)
+	if desk then
+		-- Even, so its middle on a whole pixel leaves its edges on whole pixels
+		-- too (an odd box drew the drawing half a pixel off, soft).
+		box = 2 * math.round(SPAN * k * scale / 2)
+	end
+	icon.Size = UDim2.fromOffset(box, box)
 	icon.Position = if behind
 		then UDim2.new(1, cutIn - math.round(BEHIND.right * k), 0, math.round(BEHIND.top * k) - cutIn)
-		else UDim2.fromOffset(math.round(o.width / 2), math.round((if alone then AT.alone else AT.icon) * k))
+		else UDim2.fromOffset(math.round(o.width / 2), math.round((if alone then AT.alone else iconAt) * k))
 	icon.ZIndex = 2
 	icon:SetAttribute("Drawn", drawn) -- TileMoves' measure: the cell is bigger than its drawing
 	local label: TextLabel? = nil
+	local wordEdge: UIStroke? = nil
 	if o.word then
 		local l = Make.text(top, "Label", o.word, Theme.type.small, ink)
-		l.FontFace = Font.new(l.FontFace.Family, Enum.FontWeight.ExtraBold, l.FontFace.Style)
+		l.FontFace = Font.new(l.FontFace.Family, if desk then DESK_WORD.weight else Enum.FontWeight.ExtraBold, l.FontFace.Style)
+		if desk then
+			local edge = Instance.new("UIStroke")
+			edge.Color = lipColor
+			edge.Thickness = DESK_WORD.stroke
+			edge.Transparency = DESK_WORD.strokeAlpha
+			edge.Parent = l
+			wordEdge = edge
+		end
 		l.TextSize = o.wordSize
 		l.TextTruncate = Enum.TextTruncate.None
 		l.ZIndex = 3
@@ -208,7 +260,7 @@ function TileRaised.build(b: GuiButton, o: Options): Tile
 		else
 			local x = if behind then math.round(BEHIND.word * k) else 0
 			l.TextXAlignment = if behind then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
-			l.Position = UDim2.fromOffset(x, math.round((if behind then AT.alone else AT.word) * k))
+			l.Position = UDim2.fromOffset(x, math.round((if behind then AT.alone else wordAt) * k))
 			l.Size = UDim2.new(1, -x, 0, o.wordSize + 4)
 		end
 		label = l
@@ -258,6 +310,10 @@ function TileRaised.build(b: GuiButton, o: Options): Tile
 		drawing.ImageTransparency = if off then 0.45 else 0
 		if label then
 			label.TextTransparency = if off then 0.45 else 0
+		end
+		if wordEdge then
+			-- Faded with the word, or it stands round nothing.
+			wordEdge.Transparency = 1 - (1 - DESK_WORD.strokeAlpha) * (if off then 0.55 else 1)
 		end
 	end
 	shade(false)

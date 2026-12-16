@@ -2,6 +2,12 @@
 raised_tiles.png, white for the game to colour, 256 px cells, 4 across and
 4 down (1024 x 1024: Roblox shrinks an upload over 1024 on a side, which
 threw every cell off when the sheet was 1280 wide, 2026-12-16).
+raised_tiles_desk.png is the same drawing at 160 px cells (640 x 640), one
+pixel a unit, for a desktop (2026-12-16, the owner: "good quality not just
+blown up"): its tile is drawn 52 px, its cell 69, so the 256 px cells were
+shrunk 3.7 times at 1x, past what a bilinear read of 4 texels a pixel
+covers (the shine's thin ring and the icons' edges lose detail); 160 is 2.3
+times at 1x and about 1:1 on a 2x (Retina) screen.
 
     python3 tools/concepts/raised_tiles.py
 
@@ -21,7 +27,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 FINAL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/generated/ui/toprow/final")
-CELL, UNIT, LEFT, TOP, FINE = 256, 1.6, 20, 16, 4
+LEFT, TOP, FINE = 20, 16, 4
+SPAN = 160  # a cell in units
 ROUND = 12 * (2.2 / 12) ** 0.57  # how square the corners are
 DARK = (10, 5, 16)
 LIP, FACE, EDGE = (2, 8, 116, 112), (2, 1, 116, 108), (4, 3, 112, 104)
@@ -58,23 +65,26 @@ def icon(sheet, cell, size):
     return np.array(a) / 255
 
 
-lip, face = soft_square(*LIP), soft_square(*FACE)
-x, y, w, h = EDGE
-ring = soft_square(x - 1.5, y - 1.5, w + 3, h + 3) - soft_square(x + 1.5, y + 1.5, w - 3, h - 3)
-t = ((np.arange(CELL) + 0.5) / UNIT - TOP - y) / h
-shine = ring * np.interp(t, (0, 0.5, 1), (0.55, 0.06, 0))[:, None]
-# What the face covers is left out, so a see-through one (GLASS) shows the road.
-open_ = 1 - face
-white = [icon(*i) for i in ICONS]
-rows = (
-    (lip * open_, shadow(lip, DROP) * (1 - lip) * open_, face, shine),
-    white[:4],
-    [shadow(a, CAST) for a in white[:4]],
-    (white[4], shadow(white[4], CAST), np.zeros((CELL, CELL)), np.zeros((CELL, CELL))),
-)
-alpha = np.vstack([np.hstack(r) for r in rows])
-rgb = np.full((*alpha.shape, 3), 255.0)
-rgb[:CELL, CELL : 2 * CELL] = DARK
-rgb[2 * CELL : 3 * CELL] = DARK
-rgb[3 * CELL :, CELL : 2 * CELL] = DARK  # the later icons' shadows
-Image.fromarray(np.dstack([rgb, np.clip(alpha, 0, 1) * 255]).round().astype("uint8"), "RGBA").save(f"{FINAL}/raised_tiles.png")
+# Each sheet: its cell in px (UNIT px a unit) and its file.
+for CELL, name in ((256, "raised_tiles.png"), (160, "raised_tiles_desk.png")):
+    UNIT = CELL / SPAN
+    lip, face = soft_square(*LIP), soft_square(*FACE)
+    x, y, w, h = EDGE
+    ring = soft_square(x - 1.5, y - 1.5, w + 3, h + 3) - soft_square(x + 1.5, y + 1.5, w - 3, h - 3)
+    t = ((np.arange(CELL) + 0.5) / UNIT - TOP - y) / h
+    shine = ring * np.interp(t, (0, 0.5, 1), (0.55, 0.06, 0))[:, None]
+    # What the face covers is left out, so a see-through one (GLASS) shows the road.
+    open_ = 1 - face
+    white = [icon(*i) for i in ICONS]
+    rows = (
+        (lip * open_, shadow(lip, DROP) * (1 - lip) * open_, face, shine),
+        white[:4],
+        [shadow(a, CAST) for a in white[:4]],
+        (white[4], shadow(white[4], CAST), np.zeros((CELL, CELL)), np.zeros((CELL, CELL))),
+    )
+    alpha = np.vstack([np.hstack(r) for r in rows])
+    rgb = np.full((*alpha.shape, 3), 255.0)
+    rgb[:CELL, CELL : 2 * CELL] = DARK
+    rgb[2 * CELL : 3 * CELL] = DARK
+    rgb[3 * CELL :, CELL : 2 * CELL] = DARK  # the later icons' shadows
+    Image.fromarray(np.dstack([rgb, np.clip(alpha, 0, 1) * 255]).round().astype("uint8"), "RGBA").save(f"{FINAL}/{name}")

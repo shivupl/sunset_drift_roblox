@@ -2080,6 +2080,30 @@ phone, which end where NATL starts); a PC keeps all four (4 x 53 + 3 x 6 =
 230 px from 69 px down). The menu's tiles now stand in turn among those up,
 with no hole where one is down. Not yet seen in Play.
 
+**A PC's tiles centred and drawn for a PC (2026-12-16).** The owner: "make
+sure they are centered and formatted better and good quality not just blown
+up ... if u reshape the pc window size it doesnt break". The 1.4x tiles stood
+with their left edge on Roblox's menu button's (16 px in), so a 53 px tile's
+middle was 4.5 px right of the button's; 13 px under it but 6 between tiles.
+Now (`TopBar` `DESK`, `placeColumn`): the column's middle is that button's
+(measured in CoreGui: x 16, y 12, 44 square at a 58 px inset; the middle at
+`DESK.menuLeft` + the pill / 2 = 38), the tiles 52 px (even, so whole
+pixels), 8 px apart, the first 16 px under the button's foot so STORE's FREE
+flag clears it, all from `TopbarInset` and the pill as they are now; on a
+short window the column rises before it runs off the foot. A phone's nudge
+does not apply on a PC. Inside a tile (`TileRaised` option `desk`): a 22 px
+icon, 3 px, then a 12 px Bold word with a 1 px hairline of the tile's lip
+colour, the two one block in the face's middle (about 7 px above and below in
+the 47 px face), not a phone's places scaled up. The art: the same drawing at
+160 px cells, `raised_tiles_desk.png` (640 x 640, rbxassetid 70588830916838):
+the 256 px cells were drawn into a 69 px cell, 3.7 times down at 1x; now 2.3
+times (near 1:1 on a 2x screen), `ResampleMode` set to Default (bilinear) on
+purpose; the icon's box even so its middle lands on a whole pixel. A window
+resized moves nothing stale: `fit` follows `TopbarInset` and the gui's
+`AbsoluteSize` re-places the column and refits the row to where the cash (placed
+in scale) now stands. Roblox's own chat window, when opened, stands over the
+column (x 8, 62 px down, 410 x 136); left as it is. A phone is unchanged.
+
 How the sizes were set. The first left-column concepts re-framed the screen
 (a bigger car, smaller steering arrows), so their columns looked smaller than
 they would be. From the second round on, every button was given its box in
