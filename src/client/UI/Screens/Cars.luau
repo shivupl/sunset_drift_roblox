@@ -35,7 +35,6 @@
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
@@ -81,40 +80,6 @@ local RAISE = 10
 -- and this see-through. `fade`: its colour, one of the store's (Fade), the
 -- owner's pick of the nine ("color gold").
 local DEALER = { step = 22, glowW = 1.4, glowH = 2.6, glow = 0.55, fade = "gold" }
--- DEALERSHIP's place and shape on a PC, the LocalPlayer attribute
--- `CarsDealer` (the owner, 2026-12-16, of MY CARS on a PC: "move and reshape
--- the dealership button maybe a couple varaitns forme to pick, hihger top
--- right maybe"). Read as it changes; in Studio a DEALER chip under BACK
--- walks them. A phone keeps `step`. Reference pixels, the lift included.
---   step    as settled 2026-12-11: a step over the filters, at the bar's
---           far end (DEALER, PC.dealerW and dealerH)
---   corner  top right under the cash, a shorter bar (under Roblox's
---           player list: PLAYER_LIST_FOOT)
---   row     in the top row, left of the cash, the cash's height
---   tile    top right under the cash, a taller block: a big + over the word
---           (under the player list too)
-local DEALER_ATTRIBUTE = "CarsDealer"
--- Roblox's player list takes the clicks in the screen's top right on a PC,
--- unseen: a strip about 170 px wide from 22 to 60 px under Roblox's bar
--- (measured in Studio at 1024 x 603, 2026-12-16; `corner` there, level with
--- BACK, never opened). `corner` and `tile` stand at least this many real
--- pixels under the bar, so they start under it at any scale.
-local PLAYER_LIST_FOOT = 66
-local DEALER_LOOKS = { "step", "corner", "row", "tile" }
-local DEALER_PC = {
-	-- `word`: the words' size, a share of the face (step's is 0.42); `plus`:
-	-- the + beside or over them, a share of the words (a tile's: of its height).
-	corner = { w = 236, h = 50, word = 0.48, plus = 1.4, glowW = 1.4, glowH = 2.6 },
-	row = { w = 220, gap = 20, word = 0.46, plus = 1.4, glowW = 1.3, glowH = 2.0 },
-	tile = { w = 184, h = 112, plus = 0.48, word = 0.22, glowW = 1.45, glowH = 1.7 },
-}
-local function dealerLook(): string
-	local v = Players.LocalPlayer:GetAttribute(DEALER_ATTRIBUTE)
-	if type(v) == "string" and table.find(DEALER_LOOKS, v) then
-		return v
-	end
-	return DEALER_LOOKS[1]
-end
 
 
 -- The bar, as shares of its height but for the first three: its height as a
@@ -624,145 +589,32 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			end
 		end
 	end
-	-- Its place and shape (DEALER_LOOKS): a phone keeps `step`. Made again
-	-- as `CarsDealer` changes.
-	local dealerWord = Loc.t("cars.dealer", nil, "DEALERSHIP")
+	local dealerWhole = math.floor(m.dealerH / SIZE)
+	-- Raised, the face stands its lift over the button's box.
+	local dealerH = dealerWhole - Theme.raisedLift
+	local dealerW = math.floor(m.dealerW / SIZE)
+	local dealerX = if rtl then 0 else paneW - dealerW
+	local dealerTop = filterY - math.floor(DEALER.step / SIZE) - dealerWhole
 	local dealerTone = Fade.named(DEALER.fade)
-	local dealerParts: { GuiObject } = {}
-	local dealerShown = true
-	local dealerSize: RBXScriptConnection? = nil
-	-- The cash's right edge, where it stands on the right (the top row's).
-	local cashOnRight = cash.root.AnchorPoint.X == 1
-	local cashRight = if cashOnRight then cash.root.Position.X.Offset else room.X - m.margin
-	local function placeDealer()
-		for _, p in dealerParts do
-			p:Destroy()
-		end
-		table.clear(dealerParts)
-		if dealerSize then
-			dealerSize:Disconnect()
-			dealerSize = nil
-		end
-		local look = if touch then "step" else dealerLook()
-		if look == "row" and not cashOnRight then
-			look = "corner"
-		end
-		local parent: GuiObject = ui
-		local text = "+  " .. dealerWord
-		local x, top, w, whole, glowW, glowH
-		local textSize: number
-		if look == "step" then
-			-- Over the filters, in the body's pixels: made 1 / SIZE larger,
-			-- so its metrics are what the screen shows.
-			parent = hero
-			whole = math.floor(m.dealerH / SIZE)
-			w = math.floor(m.dealerW / SIZE)
-			x = if rtl then 0 else paneW - w
-			top = filterY - math.floor(DEALER.step / SIZE) - whole
-			glowW, glowH = DEALER.glowW, DEALER.glowH
-			textSize = math.floor((whole - Theme.raisedLift) * 0.42)
-		elseif look == "row" then
-			local d = DEALER_PC.row
-			whole = Chrome.rowHeight(touch)
-			w = d.w
-			top = middle - math.floor(whole / 2)
-			x = cashRight - d.gap - w -- moved off the cash's width below
-			glowW, glowH = d.glowW, d.glowH
-			textSize = math.floor((whole - Theme.raisedLift) * d.word)
-			text = string.format('<font size="%d">+</font>  %s', math.floor(textSize * d.plus), dealerWord)
-		elseif look == "tile" then
-			local d = DEALER_PC.tile
-			whole, w = d.h, d.w
-			x = if rtl then m.margin else cashRight - w
-			top = math.max(back.Position.Y.Offset, math.ceil(PLAYER_LIST_FOOT / s))
-			glowW, glowH = d.glowW, d.glowH
-			textSize = math.floor(whole * d.word)
-			text = string.format('<font size="%d">+</font>\n%s', math.floor(whole * d.plus), dealerWord)
-		else
-			local d = DEALER_PC.corner
-			whole, w = d.h, d.w
-			-- Level with BACK where the player list leaves room.
-			x = if rtl then m.margin else cashRight - w
-			top = math.max(back.Position.Y.Offset, math.ceil(PLAYER_LIST_FOOT / s))
-			glowW, glowH = d.glowW, d.glowH
-			textSize = math.floor((whole - Theme.raisedLift) * d.word)
-			text = string.format('<font size="%d">+</font>  %s', math.floor(textSize * d.plus), dealerWord)
-		end
-		local glow = Make.image(parent, "DealerGlow", Make.art.glow, dealerTone.top, DEALER.glow)
-		glow.AnchorPoint = Vector2.new(0.5, 0.5)
-		glow.Size = UDim2.fromOffset(math.floor(w * glowW), math.floor(whole * glowH))
-		glow.ZIndex = 4
-		local b = Button.new(parent, {
-			text = text,
-			kind = "primary",
-			width = w,
-			height = whole - Theme.raisedLift,
-			style = { font = Theme.type.button.font, size = textSize },
-			round = true,
-			raised = true,
-			tone = dealerTone,
-			onActivated = toDealer,
-		})
-		b.root.Name = "Dealer"
-		b.root.ZIndex = 5
-		if look == "tile" then
-			b.label.LineHeight = 0.9
-		end
-		local function at(left: number)
-			b.root.Position = UDim2.fromOffset(left, top + Theme.raisedLift)
-			glow.Position = UDim2.fromOffset(left + math.floor(w / 2), top + math.floor(whole / 2))
-		end
-		if look == "row" then
-			-- Left of the cash, whatever its width (it grows with the number).
-			local function follow()
-				local cashW = if s > 0 then cash.root.AbsoluteSize.X / s else 0
-				at(math.floor(x - cashW))
-			end
-			follow()
-			dealerSize = cash.root:GetPropertyChangedSignal("AbsoluteSize"):Connect(follow)
-		else
-			at(x)
-		end
-		glow.Visible = dealerShown
-		b.root.Visible = dealerShown
-		table.insert(dealerParts, glow)
-		table.insert(dealerParts, b.root)
-	end
-	placeDealer()
-	local dealerWatch = Players.LocalPlayer:GetAttributeChangedSignal(DEALER_ATTRIBUTE):Connect(placeDealer)
-	root.Destroying:Connect(function()
-		dealerWatch:Disconnect()
-		if dealerSize then
-			dealerSize:Disconnect()
-		end
-	end)
-	if not touch and RunService:IsStudio() then
-		-- The owner's chip while DEALERSHIP's places are compared.
-		local function chipText(): string
-			local at = table.find(DEALER_LOOKS, dealerLook()) or 1
-			return string.format("DEALER %d/%d", at, #DEALER_LOOKS)
-		end
-		local walk = Button.new(ui, {
-			text = chipText(),
-			kind = "quiet",
-			width = 150,
-			height = 36,
-			style = Theme.type.label,
-			onActivated = function()
-				local at = table.find(DEALER_LOOKS, dealerLook()) or 1
-				Players.LocalPlayer:SetAttribute(DEALER_ATTRIBUTE, DEALER_LOOKS[at % #DEALER_LOOKS + 1])
-			end,
-		})
-		walk.root.Name = "DealerChip"
-		walk.root.ZIndex = 5
-		walk.root.Position = UDim2.fromOffset(m.margin, back.Position.Y.Offset + back.Size.Y.Offset + 10)
-		local chipWatch = Players.LocalPlayer:GetAttributeChangedSignal(DEALER_ATTRIBUTE):Connect(function()
-			walk.setText(chipText())
-		end)
-		root.Destroying:Connect(function()
-			chipWatch:Disconnect()
-		end)
-	end
+	local dealerGlow = Make.image(hero, "DealerGlow", Make.art.glow, dealerTone.top, DEALER.glow)
+	dealerGlow.AnchorPoint = Vector2.new(0.5, 0.5)
+	dealerGlow.Position = UDim2.fromOffset(dealerX + math.floor(dealerW / 2), dealerTop + math.floor(dealerWhole / 2))
+	dealerGlow.Size = UDim2.fromOffset(math.floor(dealerW * DEALER.glowW), math.floor(dealerWhole * DEALER.glowH))
+	dealerGlow.ZIndex = 4
+	local dealer = Button.new(hero, {
+		text = "+  " .. Loc.t("cars.dealer", nil, "DEALERSHIP"),
+		kind = "primary",
+		width = dealerW,
+		height = dealerH,
+		style = { font = Theme.type.button.font, size = math.floor(dealerH * 0.42) },
+		round = true,
+		raised = true,
+		tone = dealerTone,
+		onActivated = toDealer,
+	})
+	dealer.root.Name = "Dealer"
+	dealer.root.ZIndex = 5
+	dealer.root.Position = UDim2.fromOffset(dealerX, dealerTop + Theme.raisedLift)
 
 	----------------------------------------------------------------
 	-- The strip: every car, in a row. It keeps to the body: the cards
@@ -878,10 +730,8 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 				break
 			end
 		end
-		dealerShown = dealerOn
-		for _, p in dealerParts do
-			p.Visible = dealerOn
-		end
+		dealer.root.Visible = dealerOn
+		dealerGlow.Visible = dealerOn
 		for _, item in shown do
 			local st = ctx.stateOf(item.entry)
 			local kind: CarCard.WordKind = "none"
