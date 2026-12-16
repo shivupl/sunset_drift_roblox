@@ -1652,8 +1652,17 @@ buildView = function(snap: boolean, still: boolean?)
 		r.Visible = false
 	end
 	GarageView.setPanelOpen(true)
-	GarageView.setPanelOffset(v.offset or GarageConfig.layoutOffset[l.id] or GarageConfig.screenOffset, snap)
-	GarageView.setFraming(GarageConfig.layoutFraming[l.id] or 1)
+	-- (A PC's layout: its car room's middle, nudged where the turning car's
+	-- sweep stands off it; drawn smaller where its room is narrower than
+	-- where it was measured: GarageConfig.layoutNudge, layoutFitW.)
+	local offset = v.offset or GarageConfig.layoutOffset[l.id] or GarageConfig.screenOffset
+	GarageView.setPanelOffset(offset + (GarageConfig.layoutNudge[l.id] or 0), snap)
+	local framing = GarageConfig.layoutFraming[l.id] or 1
+	local fitW, roomW = GarageConfig.layoutFitW[l.id], v.roomW
+	if fitW and roomW and roomW > 0 then
+		framing *= math.max(1, fitW / roomW)
+	end
+	GarageView.setFraming(framing)
 	-- The pins frame's labels stand still, so its car does too.
 	GarageView.setStill(if l.id == GarageScreen.pins.id then GarageConfig.pins.faceDeg else nil, snap)
 	cashShown, cashTarget = nil, nil

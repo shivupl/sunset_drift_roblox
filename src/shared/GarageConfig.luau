@@ -74,12 +74,21 @@ GarageConfig.layoutOffset = {
 	-- (-0.06 is the concept's; a little further so EXHAUST's label clears
 	-- both the car's tail and the panel.)
 	sunsetPins = -0.075,
-	-- A PC's FOOT BAR (2026-12-16): SHOWCASE's panel 344 wide leaves the car
-	-- 0.58 of a 1064 x 631 window; the car in its middle.
-	pcFoot = -0.19,
-	-- PHONE + COLUMN: SHOWCASE's column (158) on the left, PHONE's panel
-	-- (about 245) on the right: the car's room's middle is 0.45 of the width.
-	pcPhoneCol = -0.05,
+} :: { [string]: number }
+-- A PC's layouts stand the car in the middle of the room they leave it
+-- (the view's `offset`); the car turning on the turntable sweeps a little
+-- off that middle, as the eye sees it, so each is nudged by this share of
+-- the screen's width to the right. Measured 2026-12-17 (Studio, 1064 x 573
+-- under the top bar, the Kamri): the sweep's every part's corners over a
+-- full turn, every 3 degrees, against the room between the UI's pieces
+-- (the owner: "adjust the camera positioning for each one ... make sure
+-- its perfect from every angle with enough space"). The sweep's middle
+-- stood 15, 31 and 9 px left of the room's (SHOWCASE, FOOT BAR, PHONE +
+-- COLUMN).
+GarageConfig.layoutNudge = {
+	pcShowcase = 0.011,
+	pcFoot = 0.026,
+	pcPhoneCol = 0.006,
 } :: { [string]: number }
 -- The same, up the screen: the car's middle sits this fraction of the
 -- screen's height above the centre, for a layout whose items run along
@@ -88,8 +97,13 @@ GarageConfig.layoutOffset = {
 -- car is seen from the same height. A layout not listed: 0.
 GarageConfig.layoutLift = {
 	sunset = 0.1,
-	-- A PC's FOOT BAR: the bar takes the foot's 84 of 470.
-	pcFoot = 0.08,
+	-- A PC's layouts (layoutNudge's measure): the sweep's middle on the
+	-- middle of the room's height (SHOWCASE and PHONE + COLUMN: from the
+	-- top to REV; FOOT BAR: from under BACK to REV over the bar). It stood
+	-- 16, 18 and 15 px low at 0, 0.08 and 0.
+	pcShowcase = 0.031,
+	pcFoot = 0.06,
+	pcPhoneCol = 0.031,
 } :: { [string]: number }
 
 -- The garage shell's parts hidden while the view is up, on this screen
@@ -177,13 +191,23 @@ GarageConfig.driveIn = {
 -- a smaller car.
 GarageConfig.layoutFraming = {
 	sunsetSheets = 1.22,
-	-- A PC's SHOWCASE (client UI/Screens/Garage PC_GARAGE, 2026-12-16)
-	-- leaves the car 0.39 of the width (Studio, 1024 x 603).
-	pcShowcase = 1.22,
-	-- FOOT BAR: the car's room 0.58 of the width, a little lower over the
-	-- bar (Studio, 1064 x 631, 2026-12-16).
-	pcFoot = 1.18,
-	pcPhoneCol = 1.15,
+	-- A PC's layouts (layoutNudge's measure): the turning car's sweep as
+	-- wide as its room less a twentieth of it at each side. It was 463 px
+	-- in SHOWCASE's 423 (passing under the column and the panel) at 1.22,
+	-- 522 in FOOT BAR's 627 at 1.18 and 483 in PHONE + COLUMN's 544 at
+	-- 1.15. Larger = a smaller car.
+	pcShowcase = 1.49,
+	pcFoot = 1.09,
+	pcPhoneCol = 1.13,
+} :: { [string]: number }
+-- The car rooms' widths those were measured at, in the body's reference
+-- pixels (470 tall; client UI/Screens/Garage `roomW`): a window narrower
+-- for its height (16:10, 4:3) leaves a narrower room, and the car is drawn
+-- smaller in proportion so it keeps its space (GaragePanel).
+GarageConfig.layoutFitW = {
+	pcShowcase = 332,
+	pcFoot = 498,
+	pcPhoneCol = 432,
 } :: { [string]: number }
 
 -- CUSTOMIZE in the car menu takes you to the garage from anywhere (the

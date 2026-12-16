@@ -5734,6 +5734,7 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 		barFoot = math.floor(bodyY * s / topS) + (if chrome == "classic" or spot == "over" then m.nameH + 12 else 10),
 		-- On a PC the car stands in the middle of the room the plan leaves it.
 		offset = if plan then (stageMid - room.X / 2) / room.X else nil,
+		roomW = if plan then stageW else nil,
 		setCash = cash.set,
 		fill = side.fill,
 		refresh = refresh,

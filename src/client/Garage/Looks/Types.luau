@@ -226,6 +226,10 @@ export type View = {
 	-- of its middle (GarageView.setPanelOffset); nil: GarageConfig's for the
 	-- layout's id.
 	offset: number?,
+	-- On a PC, the car's room's width in the body's reference pixels (470
+	-- tall): narrower than GarageConfig.layoutFitW's, the car is drawn
+	-- smaller in proportion (GaragePanel).
+	roomW: number?,
 }
 
 -- Where the car sits beside it is GarageConfig.layoutOffset[id].

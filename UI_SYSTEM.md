@@ -5247,12 +5247,20 @@ choosing from, or bring an earlier one back:
     shrinking to fit, 10 at least: `fitWord`), each growing to 1.04 under
     the mouse (`hoverTabs`); BACK under Roblox's button at the car room's
     top left (as MY CARS' and the dealership's), REV on the floor in the
-    middle under the car. The car at -0.19, lift 0.08, framing 1.18. In a
+    middle under the car. In a
     1064 x 631 window the panel is 553 tall from y 7.
   - "phonecol" PHONE + COLUMN (the owner: "make one varaint that is layout
     1 with a layout 2 left style"): SHOWCASE's column with the phone's
-    narrower panel (its share of the width, two across); the car at -0.05,
-    framing 1.15.
+    narrower panel (its share of the width, two across).
+  The camera for each (2026-12-17, the owner: "adjust the camera
+  positioning for each one ... make sure its perfect from every angle with
+  enough space"): the turning car's sweep fits its room with a twentieth
+  of the room's width at each side and its middle on the room's
+  (GarageConfig `layoutNudge`, `layoutLift`, `layoutFraming`,
+  `layoutFitW`; measured numbers in TUNING.md); a narrower window draws
+  the car smaller in proportion. FOOT BAR at 1.09, lift 0.06; PHONE +
+  COLUMN at 1.13, lift 0.031; SHOWCASE at 1.49, lift 0.031, its lens
+  widened where the bay's wall stops the eye.
   Removed 2026-12-17, all code with them (in git before that day): the
   phone's garage sized up (PHONE), SHADE, DOCK, BEFORE (the PC frame until
   2026-12-16), POLISH (`Looks/Early`, deleted), SIDE and PINS drawn at the body's

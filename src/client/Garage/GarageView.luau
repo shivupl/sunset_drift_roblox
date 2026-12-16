@@ -858,6 +858,10 @@ local function currentOffset(now: number): number
 	return offsetFrom + (offsetTo - offsetFrom) * TweenService:GetValue(a, info.EasingStyle, info.EasingDirection)
 end
 
+-- The full framing's lens: GarageConfig.fovDeg, or wider where a wall
+-- stopped the eye short of the framing's distance (cameraCFrame).
+local fullFov = GarageConfig.fovDeg
+
 local function cameraCFrame(g: Garage, p: Preview?, now: number): CFrame
 	local cam = Workspace.CurrentCamera
 	local s = mps()
@@ -886,9 +890,19 @@ local function cameraCFrame(g: Garage, p: Preview?, now: number): CFrame
 		local toEye = eye - centre
 		local hit = Workspace:Raycast(centre, toEye.Unit * (toEye.Magnitude + WALL_CLEAR / s), params)
 		if hit then
+			local far = toEye.Magnitude
 			eye = centre + toEye.Unit * math.max(hit.Distance - WALL_CLEAR / s, 0)
+			-- And the lens widens by as much, so the car is drawn as small
+			-- as the framing asks (a PC's SHOWCASE at 1.49 stopped at 1.27's
+			-- distance and the turning car passed under its column and its
+			-- panel, Studio 2026-12-17).
+			local near = (eye - centre).Magnitude
+			if near > 0 and near < far then
+				tanV *= far / near
+			end
 		end
 	end
+	fullFov = math.deg(2 * math.atan(tanV))
 	local cf = CFrame.lookAt(eye, centre)
 	-- Turn the camera left (not slide it: the bay is 13 m wide and a slide
 	-- put the eye through the side wall, measured 2026-09-28) so the car's
@@ -1020,7 +1034,7 @@ local function step(dt: number)
 	local cam = Workspace.CurrentCamera
 	if cam then
 		local want = if sh and p then closeCFrame(g, p, sh, now) else cameraCFrame(g, p, now)
-		local wantFov = if sh and sh.fovDeg then sh.fovDeg else GarageConfig.fovDeg
+		local wantFov = if sh then (sh.fovDeg or GarageConfig.fovDeg) else fullFov
 		-- The move: from where the camera was to the shot's live framing
 		-- (the aim follows the car as the turntable turns), eased.
 		local info = UITheme.motion.camera
