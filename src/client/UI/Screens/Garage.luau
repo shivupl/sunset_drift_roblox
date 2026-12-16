@@ -28,7 +28,6 @@
 -- row running from the right (the car, the camera and numbers do not).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
 local Players = game:GetService("Players")
 
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
@@ -1740,19 +1739,6 @@ local PINS = {
 	-- the middle from its label and must show; turned nose-on it is 56.)
 	reach = 100,
 	cross = 30,
-	-- Dressed (a PC's MIX 2+8; the owner, 2026-12-16: "overall work on
-	-- enhancing the functionality of this pins setup as well"): the car's
-	-- parts answer too. A click or tap within `partReach` of a part's spot
-	-- (and moving less than `tapMove`, in less than `tapSeconds`: not a
-	-- drag) picks its category; the pointer over a label or a part lifts the
-	-- label to `hover` and lights its line and dot, as the picked one's are.
-	-- The others' lines and dots stand at `lineDim` and `dotDim`.
-	hover = 1.1,
-	lineDim = 0.55,
-	dotDim = 0.45,
-	partReach = 46,
-	tapMove = 8,
-	tapSeconds = 0.4,
 	-- Where each label's middle stands from the car's middle on the screen
 	-- (the concept's, 844 wide): the nose is to the left.
 	-- (PLATES and EXHAUST stand further out than the concept's: the game's
@@ -1793,13 +1779,9 @@ end
 
 -- `cards`, where given, makes the right side another panel (a PC's MIX 2+8:
 -- SHOWCASE's); the pins frame's own is then not shown and the cards, the
--- sub-tabs and the foot are that panel's. `dressed` dresses the pins and
--- MY CARS as the tiles frame's dressed parts and the store's tabs are
--- (MIX 2+8; the owner, 2026-12-16: "left side looks nice buy can u format
--- it more in the ui theme of the rest of our stuff"): raised blocks over a
--- lip in GarageColors' tile, the picked one in the pick's colours.
+-- sub-tabs and the foot are that panel's.
 type PinsCards = (root: Frame, s: number, room: Vector2, bodyY: number, sideRoom: number) -> TilesSide
-local function buildPins(gui: ScreenGui, ctx: Types.Ctx, cards: PinsCards?, dressed: boolean?): Types.View
+local function buildPins(gui: ScreenGui, ctx: Types.Ctx, cards: PinsCards?): Types.View
 	local touch = ctx.touch
 	local m = PINS
 	local s, room = fitBody(touch, ctx.screen)
@@ -2003,10 +1985,8 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx, cards: PinsCards?, dres
 	-- The bottom left: MY CARS, the category that is no part of the car,
 	-- and REV. LAYOUT under the title.
 	----------------------------------------------------------------
-	-- (Dressed: `face`, `lip` and `fade` in place of the glass.)
-	type Tile = { id: string, button: TextButton, icon: ImageLabel, label: TextLabel, glass: UIGradient?, face: Frame?, lip: Frame?, fade: UIGradient? }
+	type Tile = { id: string, button: TextButton, icon: ImageLabel, label: TextLabel, glass: UIGradient }
 	local tiles: { Tile } = {}
-	local lift = if dressed then Theme.raisedLift else 0
 	local sheet, crop = Make.art.garageIconCell, Make.art.garageIconCrop
 	local function iconOf(parent: Instance, cell: number, size: number): ImageLabel
 		local icon = Make.image(parent, "Icon", Make.art.garageIcons)
@@ -2026,23 +2006,14 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx, cards: PinsCards?, dres
 			b.Text = ""
 			b.AutoButtonColor = false
 			b.BorderSizePixel = 0
+			b.BackgroundColor3 = Theme.color.block
+			b.BackgroundTransparency = Theme.alpha.block
 			b.Position = UDim2.fromOffset(tileX, footRow - m.tileH)
-			b.Size = UDim2.fromOffset(m.tileW, m.tileH - lift)
-			local face: Frame?, lip: Frame?, wash: UIGradient? = nil, nil, nil
-			if dressed then
-				b.BackgroundTransparency = 1
-				face, lip = Make.raiseBox(b, Theme.color.block, Theme.color.lip, 10)
-				local g = Instance.new("UIGradient")
-				g.Parent = face
-				wash = g
-			else
-				b.BackgroundColor3 = Theme.color.block
-				b.BackgroundTransparency = Theme.alpha.block
-				Make.corner(b, Theme.radius.md)
-				Make.solid(b)
-			end
+			b.Size = UDim2.fromOffset(m.tileW, m.tileH)
+			Make.corner(b, Theme.radius.md)
+			Make.solid(b)
 			b.Parent = root
-			local iconY = math.floor((m.tileH - lift - m.iconSize - 17) / 2)
+			local iconY = math.floor((m.tileH - m.iconSize - 17) / 2)
 			local icon = iconOf(b, t.icon, m.iconSize)
 			icon.AnchorPoint = Vector2.new(0.5, 0)
 			icon.Position = UDim2.fromOffset(math.floor(m.tileW / 2), iconY)
@@ -2055,16 +2026,7 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx, cards: PinsCards?, dres
 			cap.MaxTextSize = 13
 			cap.MinTextSize = 8
 			cap.Parent = label
-			table.insert(tiles, {
-				id = t.id,
-				button = b,
-				icon = icon,
-				label = label,
-				glass = if dressed then nil else Make.glass(b),
-				face = face,
-				lip = lip,
-				fade = wash,
-			})
+			table.insert(tiles, { id = t.id, button = b, icon = icon, label = label, glass = Make.glass(b) })
 			b.Activated:Connect(function()
 				if not ctx.busy() then
 					ctx.act.tab(t.id)
@@ -2091,9 +2053,8 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx, cards: PinsCards?, dres
 	})
 	swap.root.Name = "Layout"
 	swap.root.Position = UDim2.fromOffset(m.margin, bodyY + 4)
-	if RunService:IsStudio() and not dressed then
-		-- The owner's chip while the scroll cues are compared (not dressed:
-		-- MIX 2+8's panel is SHOWCASE's, not this frame's).
+	if RunService:IsStudio() then
+		-- The owner's chip while the scroll cues are compared.
 		local walk = Button.new(root, {
 			text = "SCROLL",
 			kind = "quiet",
@@ -2151,11 +2112,7 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx, cards: PinsCards?, dres
 		id: string,
 		slot: Vector2,
 		button: TextButton,
-		block: GuiObject,
-		-- Dressed: the raised block's face, lip and the face's colours.
-		face: ImageLabel?,
-		lip: ImageLabel?,
-		fade: UIGradient?,
+		block: ImageLabel,
 		icon: ImageLabel,
 		label: TextLabel,
 		scale: UIScale,
@@ -2189,27 +2146,14 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx, cards: PinsCards?, dres
 			b.Size = UDim2.fromOffset(0, m.pinHit)
 			b.ZIndex = 2
 			b.Parent = root
-			local block: GuiObject
-			local face: ImageLabel?, lip: ImageLabel?, wash: UIGradient? = nil, nil, nil
-			local faceH = m.pinH - lift
-			if dressed then
-				block = Make.frame(b, "Block")
-				Make.raise(block, faceH, Theme.color.block, Theme.color.lip)
-				face = block:FindFirstChild("Face") :: ImageLabel
-				lip = block:FindFirstChild("Lip") :: ImageLabel
-				local g = Instance.new("UIGradient")
-				g.Parent = face
-				wash = g
-			else
-				block = Make.slant(b, "Block", m.pinH, Theme.color.block, Theme.alpha.block)
-				Make.solid(block)
-			end
+			local block = Make.slant(b, "Block", m.pinH, Theme.color.block, Theme.alpha.block)
 			block.Position = UDim2.fromOffset(0, math.floor((m.pinHit - m.pinH) / 2))
 			block.AutomaticSize = Enum.AutomaticSize.X
-			block.Size = UDim2.fromOffset(0, faceH)
+			block.Size = UDim2.fromOffset(0, m.pinH)
+			Make.solid(block)
 			local row = Make.frame(block, "Row")
 			row.AutomaticSize = Enum.AutomaticSize.X
-			row.Size = UDim2.fromOffset(0, faceH)
+			row.Size = UDim2.fromOffset(0, m.pinH)
 			Make.list(row, false, m.pinGap).VerticalAlignment = Enum.VerticalAlignment.Center
 			Make.pad(row, 0, lean + m.pinPad, 0, lean + m.pinPad)
 			local icon = iconOf(row, t.icon, m.pinIcon)
@@ -2217,7 +2161,7 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx, cards: PinsCards?, dres
 			local label = Make.text(row, "Label", Loc.t("garage.tab." .. t.id, nil, t.label), Theme.type.label)
 			label.LayoutOrder = 2
 			label.AutomaticSize = Enum.AutomaticSize.X
-			label.Size = UDim2.fromOffset(0, faceH)
+			label.Size = UDim2.fromOffset(0, m.pinH)
 			label.TextTruncate = Enum.TextTruncate.None
 			b.Activated:Connect(function()
 				if not ctx.busy() then
@@ -2229,9 +2173,6 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx, cards: PinsCards?, dres
 				slot = slot,
 				button = b,
 				block = block,
-				face = face,
-				lip = lip,
-				fade = wash,
 				icon = icon,
 				label = label,
 				scale = Make.scale(b),
@@ -2242,102 +2183,10 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx, cards: PinsCards?, dres
 		end
 	end
 
-	-- What the pointer is over (dressed): a label, or a part of the car.
-	-- A label's size, its line's and its dot's light follow it and the pick.
-	local spot = ctx.spot
-	local hotLabel: string? = nil
-	local hotPart: string? = nil
-	local function sizeOf(pin: Pin): number
-		return if pin.on then m.pick elseif dressed and (hotLabel or hotPart) == pin.id then m.hover else 1
-	end
-	local function light()
-		if not dressed then
-			return
-		end
-		local hot = hotLabel or hotPart
-		for _, pin in pins do
-			local lit = pin.on or pin.id == hot
-			pin.line.BackgroundTransparency = if lit then 0 else m.lineDim
-			pin.dot.BackgroundTransparency = if lit then 0 else m.dotDim
-			pin.dot.Size = if lit then UDim2.fromOffset(m.dot + 2, m.dot + 2) else UDim2.fromOffset(m.dot, m.dot)
-			Motion.play(pin.scale, Theme.motion.pick, { Scale = sizeOf(pin) })
-		end
-	end
-	local inputs: { RBXScriptConnection } = {}
-	if dressed then
-		for _, pin in pins do
-			local id = pin.id
-			Hover.watch(pin.button, function(over: boolean)
-				if over then
-					hotLabel = id
-				elseif hotLabel == id then
-					hotLabel = nil
-				end
-				light()
-			end)
-		end
-		-- The part nearest a point on the screen (the GUI's pixels), if one
-		-- is within reach and the point is over the car's room, not the panel.
-		local function partAt(at: Vector2): string?
-			local k = root.AbsoluteSize.X / math.max(room.X, 1)
-			local origin = root.AbsolutePosition
-			if not spot or k <= 0 or at.X > origin.X + (panelX - m.gap) * k then
-				return nil
-			end
-			local best, bestD = nil, m.partReach * k
-			for _, pin in pins do
-				local part = spot(pin.id)
-				local d = if part then (part - at).Magnitude else math.huge
-				if d < bestD then
-					best, bestD = pin.id, d
-				end
-			end
-			return best
-		end
-		local down: InputObject? = nil
-		local downAt, downClock = Vector2.zero, 0
-		table.insert(inputs, UserInputService.InputBegan:Connect(function(io: InputObject, processed: boolean)
-			local t = io.UserInputType
-			if processed or down or (t ~= Enum.UserInputType.MouseButton1 and t ~= Enum.UserInputType.Touch) then
-				return
-			end
-			down = io
-			downAt = Vector2.new(io.Position.X, io.Position.Y)
-			downClock = os.clock()
-		end))
-		table.insert(inputs, UserInputService.InputEnded:Connect(function(io: InputObject)
-			local d = down
-			if not d or (io ~= d and io.UserInputType ~= d.UserInputType) then
-				return
-			end
-			down = nil
-			local at = Vector2.new(io.Position.X, io.Position.Y)
-			local k = root.AbsoluteSize.X / math.max(room.X, 1)
-			if (at - downAt).Magnitude > m.tapMove * k or os.clock() - downClock > m.tapSeconds then
-				return
-			end
-			local id = partAt(at)
-			if id and id ~= ctx.tab() and not ctx.busy() then
-				ctx.act.tab(id)
-			end
-		end))
-		table.insert(inputs, UserInputService.InputChanged:Connect(function(io: InputObject)
-			if io.UserInputType ~= Enum.UserInputType.MouseMovement or not Hover.live() then
-				return
-			end
-			-- Over a piece of the UI (a label, MY CARS, the panel): no part.
-			local at = Vector2.new(io.Position.X, io.Position.Y)
-			local id = if Hover.over() == nil and not down then partAt(at) else nil
-			if id ~= hotPart then
-				hotPart = id
-				light()
-			end
-		end))
-	end
-
 	-- The labels stand round the car's middle on the screen; each line runs
 	-- from its label's edge to its part as the eye sees it now.
 	local placedAt: Vector2? = nil
+	local spot = ctx.spot
 	local function lay()
 		local origin = root.AbsolutePosition
 		local k = root.AbsoluteSize.X / math.max(room.X, 1)
@@ -2494,58 +2343,26 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx, cards: PinsCards?, dres
 
 	local function refresh()
 		local tab = ctx.tab()
-		-- Dressed: the picked one in the pick's colours, the rest in the
-		-- tiles' (as paintTabs paints the PC rails' parts).
-		local colours = GarageColors.now()
-		-- (A pin's face and lip are images, a tile's frames: both take the
-		-- colour as their background or their image, the other left white.)
-		local function dress(on: boolean, face: GuiObject, lip: GuiObject, wash: UIGradient, icon: ImageLabel, label: TextLabel)
-			local r = if on then (colours.pick or Fade.now()) else colours.tile
-			wash.Color = ColorSequence.new(r.top, r.foot)
-			wash.Rotation = r.turn
-			local faceImage = face:IsA("ImageLabel") and face or nil
-			local lipImage = lip:IsA("ImageLabel") and lip or nil
-			if faceImage and lipImage then
-				faceImage.ImageColor3 = Color3.new(1, 1, 1)
-				lipImage.ImageColor3 = r.lip
-			else
-				face.BackgroundColor3 = Color3.new(1, 1, 1)
-				lip.BackgroundColor3 = r.lip
-			end
-			icon.ImageColor3 = if on then r.ink else (colours.icon or r.ink)
-			label.TextColor3 = r.ink
-		end
 		for _, t in tiles do
 			local on = t.id == tab
-			local face, lip, wash, glass = t.face, t.lip, t.fade, t.glass
-			if face and lip and wash then
-				dress(on, face, lip, wash, t.icon, t.label)
-			elseif glass then
-				t.button.BackgroundColor3 = if on then Theme.color.text else Theme.color.block
-				t.button.BackgroundTransparency = if on then 0 else Theme.alpha.block
-				glass.Enabled = not on
-				t.icon.ImageColor3 = if on then Theme.color.ink else Theme.color.text
-				t.label.TextColor3 = if on then Theme.color.ink else Theme.color.text
-			end
+			t.button.BackgroundColor3 = if on then Theme.color.text else Theme.color.block
+			t.button.BackgroundTransparency = if on then 0 else Theme.alpha.block
+			t.glass.Enabled = not on
+			t.icon.ImageColor3 = if on then Theme.color.ink else Theme.color.text
+			t.label.TextColor3 = if on then Theme.color.ink else Theme.color.text
 		end
 		for _, pin in pins do
 			local on = pin.id == tab
-			local face, lip, wash, block = pin.face, pin.lip, pin.fade, pin.block
-			if face and lip and wash then
-				dress(on, face, lip, wash, pin.icon, pin.label)
-			elseif block:IsA("ImageLabel") then
-				block.ImageColor3 = if on then Theme.color.text else Theme.color.block
-				block.ImageTransparency = if on then 0 else Theme.alpha.block
-				pin.icon.ImageColor3 = if on then Theme.color.ink else Theme.color.text
-				pin.label.TextColor3 = if on then Theme.color.ink else Theme.color.text
-			end
+			pin.block.ImageColor3 = if on then Theme.color.text else Theme.color.block
+			pin.block.ImageTransparency = if on then 0 else Theme.alpha.block
+			pin.icon.ImageColor3 = if on then Theme.color.ink else Theme.color.text
+			pin.label.TextColor3 = if on then Theme.color.ink else Theme.color.text
 			pin.button.ZIndex = if on then 3 else 2
 			if on ~= pin.on then
 				pin.on = on
-				Motion.play(pin.scale, Theme.motion.pick, { Scale = sizeOf(pin) })
+				Motion.play(pin.scale, Theme.motion.pick, { Scale = if on then m.pick else 1 })
 			end
 		end
-		light()
 		carName.Text = string.upper(ctx.carName())
 		local drive = ctx.carDrive()
 		chip.Visible = drive ~= ""
@@ -2669,9 +2486,6 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx, cards: PinsCards?, dres
 		end,
 		destroy = function()
 			stepping:Disconnect()
-			for _, c in inputs do
-				c:Disconnect()
-			end
 			root:Destroy()
 		end,
 		intro = intro,
@@ -6594,7 +6408,7 @@ Garage.pc = {
 			local w = P.showcaseW
 			local place = { x = room.X - PINS.right - w, w = w, across = P.showcaseAcross, wideAcross = P.showcaseWide }
 			return tilesCards(root, ctx, s, room, bodyY, sideRoom, polishLook(), "cards", true, place)
-		end, true)
+		end)
 	end) },
 	-- The owner, 2026-12-16, of MIX 2+8: "the tags for other parts ... kind
 	-- of stick around lets try the same right side with a better formatted
