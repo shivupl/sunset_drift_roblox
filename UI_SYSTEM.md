@@ -5083,6 +5083,61 @@ choosing from, or bring an earlier one back:
     and REV, the items over it on the left.
   - "before": the PC frame as it was until then (`build`, the rail of words
     and the row of items along the foot).
+
+  Then (same day, the owner: "for the customization page bring literally
+  every variant we are definately missing a lot") every garage layout the
+  game has had went on the chip, 40 in all, each drawn by its own code where
+  that code still exists (`Garage.pc`; the car's place for each in
+  `GarageConfig.layoutOffset` by its id). Four kinds: the tiles frame's
+  pieces (`pcLayout`, above), a tiles frame variation sized up (`pcTiles`, a
+  plan `rail = "phone"` with `looks`, the look attributes it forces), a phone
+  frame drawn by its own builder at the body's scale with its title and cash
+  shrunk back to the menus' scale (`pcFrame`), and an October or first-panel
+  layout drawn by its own Looks code with the menus' cash chip and the LAYOUT
+  chip in a top row over it (`pcLooks`). A phone's frames clear what a PC
+  layout forced. In chip order (value, where it came from):
+  - 6 "original" ORIGINAL: the garage of 2026-09-28 (22c5f30, main): a boxed
+    UIKit panel 360 wide down the left, GARAGE كراج, cash, LEAVE, the
+    categories as wrapping chips, cards two across with a badge row, the foot
+    PREVIEWING · price · BUY, a fold pill (`Looks/Early`). Its sets were
+    titles inside one list; they are words over the cards now.
+  - 7 "polish" POLISH: garage-polish (8bfd386, 2026-10-05): the same with
+    sub-tab chips and the badge on the tile's corner (`Looks/Early`).
+  - 8 "overhaul" OVERHAUL: garage-ui-overhaul (cf3ee40, 2026-10-06): a 420
+    shade on the left, header GARAGE, cash, ×; a rail of words beside a
+    content column, the foot's hairline, name, price and BUY
+    (`Shade.overhaul`).
+  - 9 "dock-oct" DOCK (OCT): 17d8cc1's DOCK in the car picker's look, the
+    panel on the left and the tabs along the foot (`Looks/Dock`, restored
+    from d5fe47f^, where it was removed 2026-11-09, with its tab strip).
+  - 10 "shade-oct" SHADE (OCT): 17d8cc1's SHADE (`Looks/Shade`).
+  - 11-17 "shades", "shelf", "card", "wide", "edge", "glass", "frame": the
+    SHOWCASE variants of 2026-10-12 (a13ba47 SHADES and SHELF, b2dcd03 CARD
+    and WIDE, 0b6e69a EDGE, GLASS and FRAME; ui-flow's GLASS pick
+    ad67410), each by `Looks/Showcase` (SHELF by `Showcase.shelf`: its
+    sideways list option went from Parts, so its row is drawn from
+    Parts.box there).
+  - 18-20 "showcase-oct", "showcase-regular", "showcase-wide": desktop-ui's
+    SHOWCASE sizes (4ebded9: REGULAR, BIGGER, WIDE; 65b3ecd kept BIGGER).
+  - 21-25 "side", "thumbs", "pins", "sheets", "sheets-plain": ui-sunset's
+    phone frames (a5cd8bc side panel, 3b80bdb two thumbs, 5a164f5 pins,
+    3345674 sheets with `GarageSheets` head or plain).
+  - 26-30 "tiles-first", "tiles-grid", "rows3", "balls", "buywide": the
+    tiles frame of 2026-11-27 to 12-01 (8799421 wide rail and opened sheet,
+    851a374 grid rail, cdbc664 cards, 598d9ba three rows, balls, buy wide),
+    with the name over the car as then (`GarageChrome` classic).
+  - 31-36 "rail", "icon-dock", "bottom", "badge", "rev-right", "classic":
+    1471007's `GarageRail` (rail, dock, bottom, clean2x) and `GarageChrome`
+    (docked, right_rev, classic) choices.
+  - 37-40 "undressed", "name-floor", "name-over", "rev-middle": f0f9825's
+    `GarageDress` (old; B the name on the floor, C the name over the car,
+    F REV under the car; A, D and E had today's places).
+  Not counted as layouts: the interiors (`GarageThemes`: Sundown, Majlis,
+  Bay Lights and the rest), and the finishes laid over a layout (401404d's
+  polishes, GarageScroll's cues, GarageRev's styles, 05557df's colours,
+  card styles). The phone's "row" frame of 62a0560 is BEFORE. Measured on
+  ui-final 2026-12-16 by type check only; the restored ones were not seen
+  in Studio (Play was in use).
   The car stands in the middle of the room each leaves (`View.offset`).
 - `StorePasses`: "cards", PASSES as two cards in the store's panel, as it was
   until 2026-11-19. Unset, two leaning posters over the game, still pictures,

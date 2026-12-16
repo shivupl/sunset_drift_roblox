@@ -116,6 +116,37 @@ end
 -- The LAYOUT chip on a PC (defined with PC_GARAGE, below).
 local pcChip: (head: GuiObject, ctx: Types.Ctx, rowH: number, order: number) -> Button.Button?
 
+-- A PC's layouts reach the frames' own variations without the attributes
+-- that pick them on a phone (GarageRail, GarageChrome, GarageTiles,
+-- GarageDress, GarageSheets): a PC layout names the values it wants here,
+-- read before the LocalPlayer's attribute. Set as a PC layout is built and
+-- kept while it shows (its panel reads them again as it fills); a phone's
+-- layouts clear it, so it never reaches one (Garage.pc).
+local forced: { [string]: string } = {}
+local function lookAttr(name: string): any
+	local v = forced[name]
+	if v ~= nil then
+		return v
+	end
+	return Players.LocalPlayer:GetAttribute(name)
+end
+
+-- A phone's frame drawn on a PC (Garage.pc): its body as many reference
+-- pixels tall as the phone's garage sized up (PC_BODY_H, the PHONE layout's
+-- PC_GARAGE.roomH), whatever the window, rather than at the PC menus' own
+-- scale, where its phone-sized pieces sat small in a tall room. Only set
+-- while such a frame is built (pcFrame).
+local PC_BODY_H = 470
+local PC_BODY_MIN, PC_BODY_MAX = 0.6, 2.4
+local pcSized = false
+local function fitBody(touch: boolean, screen: Vector2): (number, Vector2)
+	if pcSized then
+		local s = math.clamp(screen.Y / PC_BODY_H, PC_BODY_MIN, PC_BODY_MAX)
+		return s, screen / s
+	end
+	return Theme.fit(touch, screen)
+end
+
 local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local touch = ctx.touch
 	local m = if touch then PHONE else PC
@@ -644,7 +675,7 @@ local SIDE = {
 local function buildSide(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local touch = ctx.touch
 	local m = SIDE
-	local s, room = Theme.fit(touch, ctx.screen)
+	local s, room = fitBody(touch, ctx.screen)
 
 	local root = Make.frame(gui, "Garage")
 	root.Size = UDim2.fromOffset(room.X, room.Y)
@@ -1153,7 +1184,7 @@ local THUMBS = {
 local function buildThumbs(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local touch = ctx.touch
 	local m = THUMBS
-	local s, room = Theme.fit(touch, ctx.screen)
+	local s, room = fitBody(touch, ctx.screen)
 
 	local root = Make.frame(gui, "Garage")
 	root.Size = UDim2.fromOffset(room.X, room.Y)
@@ -1749,7 +1780,7 @@ end
 local function buildPins(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local touch = ctx.touch
 	local m = PINS
-	local s, room = Theme.fit(touch, ctx.screen)
+	local s, room = fitBody(touch, ctx.screen)
 
 	local root = Make.frame(gui, "Garage")
 	root.Size = UDim2.fromOffset(room.X, room.Y)
@@ -2528,14 +2559,14 @@ local SHEETS = {
 local SHEET_ATTRIBUTE = "GarageSheets"
 local SHEET_LOOKS = { "head", "plain" }
 local function sheetLook(): string
-	local v = Players.LocalPlayer:GetAttribute(SHEET_ATTRIBUTE)
+	local v = lookAttr(SHEET_ATTRIBUTE)
 	return if typeof(v) == "string" and table.find(SHEET_LOOKS, v) then v else SHEET_LOOKS[1]
 end
 
 local function buildSheets(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local touch = ctx.touch
 	local m = SHEETS
-	local s, room = Theme.fit(touch, ctx.screen)
+	local s, room = fitBody(touch, ctx.screen)
 	local look = sheetLook()
 	local headed = look == "head"
 	local across = if headed then 2 else 3
@@ -3341,7 +3372,7 @@ local TILES_LOOKS = { "cards", "rows3", "balls", "buywide", "opened" }
 -- name's share of that line.
 local CARDS = { subH = 40, lineH = 22, nameShare = 0.62 }
 local function tilesLook(): string
-	local v = Players.LocalPlayer:GetAttribute(TILES_ATTRIBUTE)
+	local v = lookAttr(TILES_ATTRIBUTE)
 	return if typeof(v) == "string" and table.find(TILES_LOOKS, v) then v else TILES_LOOKS[1]
 end
 
@@ -3377,7 +3408,7 @@ local PC_GARAGE = {
 	-- about 844 x 412 (the owner's phone under the top bar), and a little
 	-- taller here leaves a PC's wider car room. 470 is 2.2x on a 1080p
 	-- screen, 1.16x in a 1024 x 603 window.
-	roomH = 470,
+	roomH = PC_BODY_H,
 	scaleMin = 0.6,
 	scaleMax = 2.4,
 	-- A card's height over its width, the phone panel's (120 x 117 for a
@@ -3426,8 +3457,11 @@ type CardsPlace = { x: number, w: number, across: number, wideAcross: number }
 -- A PC layout of the tiles frame (PC_GARAGE): the parts as the phone's
 -- grid, a column or a dock along the foot; the items' panel at the right
 -- or the left.
+-- "phone": none of that, the phone's own arrangement sized up, in the
+-- variation `looks` names (the attributes a phone picks it by: `forced`).
 type PcPlan = {
-	rail: "grid" | "column" | "dock",
+	rail: "grid" | "column" | "dock" | "phone",
+	looks: { [string]: string }?,
 	panel: "right" | "left",
 	panelW: number?, -- nil: the phone's share
 	across: number,
@@ -5241,14 +5275,14 @@ end
 local RAIL_ATTRIBUTE = "GarageRail"
 local RAIL_ALL = { "clean2x", "rail", "dock", "bottom", "grid", "wide" }
 local function railLook(): string
-	local v = Players.LocalPlayer:GetAttribute(RAIL_ATTRIBUTE)
+	local v = lookAttr(RAIL_ATTRIBUTE)
 	return if typeof(v) == "string" and table.find(RAIL_ALL, v) then v else "clean2x"
 end
 
 local CHROME_ATTRIBUTE = "GarageChrome"
 local CHROME_LOOKS = { "left_rev", "docked", "right_rev", "classic" }
 local function chromeLook(): string
-	local v = Players.LocalPlayer:GetAttribute(CHROME_ATTRIBUTE)
+	local v = lookAttr(CHROME_ATTRIBUTE)
 	return if typeof(v) == "string" and table.find(CHROME_LOOKS, v) then v else "left_rev"
 end
 
@@ -5271,9 +5305,20 @@ end
 -- colours are "orange pick", the owner's of eleven (UI/GarageColors). The LocalPlayer
 -- attribute GarageDress = "old" brings the garage as it was until then.
 -- Only the settled rail and head (clean2x, left_rev) are dressed.
+-- Three of the five places it was picked from are back as PC layouts
+-- (2026-12-16, the owner: "bring literally every variant"; f0f9825's
+-- versions B, C and F, in today's colours): "floor" the car's name over the
+-- floor under the car, "over" the name over the car, "revmid" REV under the
+-- car's middle with BACK alone at the bottom left. (A, D and E share version
+-- 4's places; D and E were colours.)
 local DRESS_ATTRIBUTE = "GarageDress"
+local DRESS_SPOTS = { "floor", "over", "revmid" }
 local function dressLook(): string
-	return if Players.LocalPlayer:GetAttribute(DRESS_ATTRIBUTE) == "old" then "old" else "on"
+	local v = lookAttr(DRESS_ATTRIBUTE)
+	if v == "old" then
+		return "old"
+	end
+	return if typeof(v) == "string" and table.find(DRESS_SPOTS, v) then v else "on"
 end
 
 local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.View
@@ -5301,12 +5346,19 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 	root.Size = UDim2.fromOffset(room.X, room.Y)
 	Make.scale(root).Scale = s
 
+	-- A plan that lays the tiles' pieces out its own way (SHOWCASE, SHADE,
+	-- DOCK, PHONE); a "phone" plan draws the phone's own arrangement, the
+	-- variation its looks name (`forced`), only sized up.
+	local remap = plan ~= nil and plan.rail ~= "phone"
 	local polish = polishLook()
 	local railing = railLook()
-	local chrome = if plan then "left_rev" else chromeLook()
+	local chrome = if remap then "left_rev" else chromeLook()
 	local revStyle = revLook()
-	local dress = if plan then "on" elseif railing == "clean2x" and chrome == "left_rev" then dressLook() else "old"
+	local dress = if remap then "on" elseif railing == "clean2x" and chrome == "left_rev" then dressLook() else "old"
 	local dressed = dress ~= "old"
+	-- The dressed name's place (DRESS_SPOTS): in the head beside MY CARS
+	-- unless a spot says otherwise.
+	local spot = if dress == "floor" or dress == "over" then dress else "head"
 
 	-- The head: the title beside Roblox's buttons, the cash in the corner;
 	-- with no top bar over this gui, a row of the frame's own.
@@ -5404,7 +5456,7 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 	local look = tilesLook()
 	local side: TilesSide
 	local rail: TilesRail
-	if plan then
+	if plan and remap then
 		local p = PC_GARAGE
 		if plan.rail == "dock" then
 			rail = tilesDockRow(root, ctx, room)
@@ -5424,7 +5476,7 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 	----------------------------------------------------------------
 	-- The left (or bottom strip): five switchable menu variants (RAIL_LOOKS).
 	----------------------------------------------------------------
-	if plan then
+	if remap then
 		-- (Built above, before the panel that stands beside it.)
 	elseif railing == "rail" then
 		rail = tilesSlim(root, ctx, bodyY, sideRoom)
@@ -5446,7 +5498,7 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 	----------------------------------------------------------------
 	local stageX = m.margin + (if rail.width > 0 then rail.width + m.gap else 0)
 	local stageW = math.max(side.x - m.gap - stageX, 0)
-	if plan and plan.panel == "left" then
+	if plan and remap and plan.panel == "left" then
 		-- The car has what is right of the panel.
 		stageX = side.x + side.panel.Size.X.Offset + m.gap
 		stageW = math.max(room.X - PINS.right - stageX, 0)
@@ -5463,18 +5515,30 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 	if dressed then
 		-- The name bare, no block under it ("not in a bubble"): its word in
 		-- the title's letters with a dark edge, the drive beside it in gold.
-		local h = rowH
-		car = Make.frame(head, "Car")
+		-- (Or, DRESS_SPOTS, over the floor under the car or over the car, as
+		-- f0f9825's B and C had it: 34 tall at 30 over the floor, the classic
+		-- name's height and size over the car.)
+		local h = if spot == "head" then rowH elseif spot == "floor" then 34 else m.nameH
+		car = Make.frame(if spot == "head" then head else root, "Car")
 		car.AutomaticSize = Enum.AutomaticSize.X
 		car.Size = UDim2.fromOffset(0, h)
-		Make.list(car, false, 8).VerticalAlignment = Enum.VerticalAlignment.Center
-		car.LayoutOrder = 2
-		Make.pad(car, 0, 0, 0, 8)
+		Make.list(car, false, if spot == "head" then 8 else 10).VerticalAlignment = Enum.VerticalAlignment.Center
+		if spot == "head" then
+			car.LayoutOrder = 2
+			Make.pad(car, 0, 0, 0, 8)
+		elseif spot == "floor" then
+			-- Over the floor under the car, above BACK and REV's row.
+			car.AnchorPoint = Vector2.new(0.5, 1)
+			car.Position = UDim2.fromOffset(stageMid, room.Y - m.foot - 44 - 8)
+		else
+			car.AnchorPoint = Vector2.new(0.5, 0)
+			car.Position = UDim2.fromOffset(stageMid, bodyY)
+		end
 		carName = Make.text(car, "Name", "", Theme.type.hero)
 		carName.LayoutOrder = 1
 		carName.AutomaticSize = Enum.AutomaticSize.X
 		carName.Size = UDim2.fromOffset(0, h)
-		carName.TextSize = math.floor(rowH * 0.6)
+		carName.TextSize = if spot == "head" then math.floor(rowH * 0.6) elseif spot == "floor" then 30 else m.nameSize
 		carName.TextTruncate = Enum.TextTruncate.None
 		local nameEdge = Make.stroke(carName, Theme.color.ground, 1.5, 0.35)
 		nameEdge.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
@@ -5490,8 +5554,6 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 		chipText.TextTruncate = Enum.TextTruncate.None
 		local driveEdge = Make.stroke(chipText, Theme.color.ground, 1, 0.35)
 		driveEdge.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
-		-- A PC's LAYOUT chip after the name (PC_GARAGE).
-		pcChip(head, ctx, rowH, 3)
 	elseif chrome ~= "classic" then
 		-- Top-docked slanted car badge right beside < BACK: never collides
 		-- with the car's roof or rear plate on zoomed camera shots!
@@ -5552,6 +5614,9 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 		chipText.Size = UDim2.fromScale(0, 1)
 		chipText.TextTruncate = Enum.TextTruncate.None
 	end
+	-- A PC's LAYOUT chip at the head's end, after MY CARS and the name or
+	-- after BACK and its car badge (PC_GARAGE); nil on a phone.
+	pcChip(head, ctx, rowH, 3)
 
 	-- REV slot: positioned & styled per GarageChrome (and avoids bottom strip).
 	local revSlot = Make.frame(root, "RevSlot")
@@ -5581,7 +5646,7 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 		revY = room.Y - m.foot - revH
 		revSlot:SetAttribute("RevStyle", "dusk")
 	end
-	if plan then
+	if remap then
 		-- Beside BACK at the foot (after the dock's last tile, as tall as
 		-- it and as far from it as the tiles are apart; or at the car
 		-- room's left edge), its foot on BACK's.
@@ -5595,6 +5660,10 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 	end
 	if dressed then
 		revSlot:SetAttribute("RevRaised", true)
+		if dress == "revmid" then
+			-- Under the car, the middle of the stage; BACK alone at the left.
+			revX = stageMid - math.floor(revW / 2)
+		end
 	end
 	revSlot.Position = UDim2.fromOffset(revX, revY)
 	revSlot.Size = UDim2.fromOffset(revW, revH)
@@ -5634,8 +5703,10 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 		Motion.arrive(head, Vector2.new(-Theme.slide, 0))
 		Motion.arrive(side.panel, Vector2.new(if plan and plan.panel == "left" then -Theme.slide else Theme.slide, 0))
 		Motion.arrive(cash.root, Vector2.new(Theme.slide, 0))
-		if chrome == "classic" then
+		if chrome == "classic" or spot == "over" then
 			Motion.arrive(car, Vector2.new(0, -Theme.slide))
+		elseif spot == "floor" then
+			Motion.arrive(car, Vector2.new(0, Theme.slide))
 		end
 		Motion.arrive(revSlot, Vector2.new(0, Theme.slide))
 	end
@@ -5647,7 +5718,7 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 		-- (On a PC the toast and the confirm at the PC menus' scale.)
 		scale = topS,
 		-- A toast sits cleanly under the top chrome / car name.
-		barFoot = math.floor(bodyY * s / topS) + (if chrome == "classic" then m.nameH + 12 else 10),
+		barFoot = math.floor(bodyY * s / topS) + (if chrome == "classic" or spot == "over" then m.nameH + 12 else 10),
 		-- On a PC the car stands in the middle of the room the plan leaves it.
 		offset = if plan then (stageMid - room.X / 2) / room.X else nil,
 		setCash = cash.set,
@@ -5665,10 +5736,20 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 		end,
 	}
 end
+-- A phone's layouts clear what a PC layout forced (`forced`), so a PC
+-- layout's variation never reaches a phone's frame (Studio's ForceTouch
+-- switches screens mid-visit).
+local function phoneBuild(f: (ScreenGui, Types.Ctx) -> Types.View): (ScreenGui, Types.Ctx) -> Types.View
+	return function(gui: ScreenGui, ctx: Types.Ctx): Types.View
+		table.clear(forced)
+		return f(gui, ctx)
+	end
+end
+
 Garage.layout = {
 	id = "sunset",
 	name = "SUNSET",
-	build = build,
+	build = phoneBuild(build),
 } :: Types.Layout
 
 -- A phone's (GaragePanel picks by touch; the car's place for each is
@@ -5676,51 +5757,259 @@ Garage.layout = {
 Garage.side = {
 	id = "sunsetSide",
 	name = "SUNSET SIDE",
-	build = buildSide,
+	build = phoneBuild(buildSide),
 } :: Types.Layout
 Garage.thumbs = {
 	id = "sunsetThumbs",
 	name = "SUNSET THUMBS",
-	build = buildThumbs,
+	build = phoneBuild(buildThumbs),
 } :: Types.Layout
 Garage.pins = {
 	id = "sunsetPins",
 	name = "SUNSET PINS",
-	build = buildPins,
+	build = phoneBuild(buildPins),
 } :: Types.Layout
 Garage.sheets = {
 	id = "sunsetSheets",
 	name = "SUNSET SHEETS",
-	build = buildSheets,
+	build = phoneBuild(buildSheets),
 } :: Types.Layout
 Garage.tiles = {
 	id = "sunsetTiles",
 	name = "SUNSET TILES",
-	build = function(gui: ScreenGui, ctx: Types.Ctx): Types.View
+	build = phoneBuild(function(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		return buildTiles(gui, ctx)
-	end,
+	end),
 } :: Types.Layout
 
--- A PC's layouts (PC_GARAGE), in the LAYOUT chip's order: the phone's first
--- (the default), the older PC frames' arrangements, and the frame a PC had
--- until 2026-12-16 last (BEFORE: `build`, unchanged). `key` is the
--- PcGarage attribute's value.
+------------------------------------------------------------------------
+-- A PC's layouts, every garage layout the game has had (the owner,
+-- 2026-12-16: "the custom garage on pc looks horrible - see if you can find
+-- old layouts we had from other branches + the current phone and show all
+-- of them to me and let me cycle them", then "for the customization page
+-- bring literally every variant we are definately missing a lot"). The
+-- LAYOUT chip walks them (GaragePanel, the LocalPlayer attribute
+-- PcGarage, a `key` below); UI_SYSTEM.md "Every garage layout on a PC"
+-- lists where each came from. Four kinds:
+--   pcLayout  the tiles frame's pieces, laid out its own way or (a "phone"
+--             plan) in one of the tiles frame's own variations, sized up
+--   pcFrame   a phone's older frame (side, two thumbs, pins, sheets) drawn
+--             by its own code, sized up as PHONE is; its title and cash at
+--             the PC menus' scale, the chip after the title
+--   pcLooks   a layout of the October garage (Looks/: SHOWCASE and its
+--             variants, SHADE, DOCK) or of the first panels (Looks/Early,
+--             Shade.overhaul), drawn by its own code at its own PC sizes;
+--             the cash (where it had none of its own) and the chip in the
+--             top row at the PC menus' scale
+--   BEFORE    the PC frame until 2026-12-16 (`build`, unchanged)
+------------------------------------------------------------------------
+local Looks = Client:WaitForChild("Garage"):WaitForChild("Looks")
+local Showcase = require(Looks:WaitForChild("Showcase"))
+local Shade = require(Looks:WaitForChild("Shade"))
+local Dock = require(Looks:WaitForChild("Dock"))
+local Early = require(Looks:WaitForChild("Early"))
+
+local function setForced(looks: { [string]: string }?)
+	table.clear(forced)
+	if looks then
+		for k, v in looks do
+			forced[k] = v
+		end
+	end
+end
+
 local function pcLayout(id: string, name: string, plan: PcPlan): Types.Layout
 	return {
 		id = id,
 		name = name,
 		build = function(gui: ScreenGui, ctx: Types.Ctx): Types.View
+			setForced(plan.looks)
 			return buildTiles(gui, ctx, plan)
 		end,
 	}
 end
+-- A tiles frame's own variation, sized up (a "phone" plan).
+local function pcTiles(id: string, name: string, looks: { [string]: string }): Types.Layout
+	return pcLayout(id, name, { rail = "phone", looks = looks, panel = "right", across = 2, wideAcross = 1 })
+end
+
+-- The head of a frame drawn at the body's scale brought to the PC menus':
+-- its title block and the cash shrunk about their own row's middle, the
+-- LAYOUT chip after the title (as the tiles' head has it).
+local function pcHead(gui: ScreenGui, ctx: Types.Ctx, root: GuiObject)
+	local us = root:FindFirstChildOfClass("UIScale")
+	local s = if us then us.Scale else 1
+	local topS = Theme.fit(false, ctx.screen)
+	local k = topS / s
+	local cash = root:FindFirstChild("Cash")
+	if cash and cash:IsA("GuiObject") then
+		-- Anchored at its top right on the row (Chrome.cash): about its right
+		-- middle now, the margin from the edge at the menus' scale too.
+		local roomX = ctx.screen.X / s
+		local mid = cash.Position.Y.Offset + math.floor(cash.Size.Y.Offset / 2)
+		cash.AnchorPoint = Vector2.new(1, 0.5)
+		cash.Position = UDim2.fromOffset(math.floor(roomX - (roomX - cash.Position.X.Offset) * k), mid)
+		Make.scale(cash).Scale = k
+	end
+	local title = root:FindFirstChild("Title")
+	if not (title and title:IsA("GuiObject")) then
+		return
+	end
+	Make.scale(title).Scale = k
+	local rowH = Chrome.rowHeight(false)
+	local head = Make.frame(root, "PcHead")
+	head.AnchorPoint = Vector2.new(0, 0.5)
+	head.AutomaticSize = Enum.AutomaticSize.X
+	head.Size = UDim2.fromOffset(0, rowH)
+	head.ZIndex = title.ZIndex
+	Make.scale(head).Scale = k
+	pcChip(head, ctx, rowH, 1)
+	local function place()
+		local r = root.AbsolutePosition
+		local x = (title.AbsolutePosition.X + title.AbsoluteSize.X - r.X) / s
+		local y = (title.AbsolutePosition.Y + title.AbsoluteSize.Y / 2 - r.Y) / s
+		head.Position = UDim2.fromOffset(math.floor(x), math.floor(y))
+	end
+	title:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+	title:GetPropertyChangedSignal("AbsolutePosition"):Connect(place)
+	place()
+	task.defer(place)
+end
+
+local function pcFrame(id: string, name: string, f: (ScreenGui, Types.Ctx) -> Types.View, looks: { [string]: string }?): Types.Layout
+	return {
+		id = id,
+		name = name,
+		build = function(gui: ScreenGui, ctx: Types.Ctx): Types.View
+			setForced(looks)
+			pcSized = true
+			local ok, made = pcall(f, gui, ctx)
+			pcSized = false
+			if not ok then
+				error(made, 0)
+			end
+			local v = made :: Types.View
+			pcHead(gui, ctx, v.root)
+			return v
+		end,
+	}
+end
+
+-- A Looks layout in a full-screen holder with the PC menus' top row over it:
+-- the cash (unless `own` sets the layout's own) and the LAYOUT chip where
+-- the title block stands on every other page.
+type LooksBuild = (ScreenGui, Types.Ctx) -> (Types.View, ((amount: number) -> ())?)
+local function pcLooks(id: string, name: string, f: LooksBuild): Types.Layout
+	return {
+		id = id,
+		name = name,
+		build = function(gui: ScreenGui, ctx: Types.Ctx): Types.View
+			setForced(nil)
+			local v, own = f(gui, ctx)
+			local outer = Make.frame(gui, "Garage")
+			outer.Size = UDim2.fromOffset(ctx.screen.X, ctx.screen.Y)
+			v.root.Parent = outer
+			local topS, topRoom = Theme.fit(false, ctx.screen)
+			local top = Make.frame(outer, "Top")
+			top.Size = UDim2.fromOffset(topRoom.X, topRoom.Y)
+			top.ZIndex = 10
+			Make.scale(top).Scale = topS
+			local rowH = Chrome.rowHeight(false)
+			local onRow = Chrome.rowMiddle(gui, topS)
+			local middle = onRow or (TILES.top + math.floor(rowH / 2))
+			local rowLeft = TopBar.rowLeft()
+			local titleX = if onRow and rowLeft then math.max((rowLeft - gui.AbsolutePosition.X) / topS, 0) else 4
+			local head = Make.frame(top, "Head")
+			head.AnchorPoint = Vector2.new(0, 0.5)
+			head.Position = UDim2.fromOffset(titleX, middle)
+			head.AutomaticSize = Enum.AutomaticSize.X
+			head.Size = UDim2.fromOffset(0, rowH)
+			Make.list(head, false, 4)
+			pcChip(head, ctx, rowH, 1)
+			if own then
+				v.setCash = function(amount: number, _instant: boolean?)
+					own(amount)
+				end
+			else
+				local cash = Chrome.cash(top, false, false, topRoom.X, middle)
+				v.setCash = cash.set
+			end
+			local destroy = v.destroy
+			v.root = outer
+			v.destroy = function()
+				destroy()
+				outer:Destroy()
+			end
+			return v
+		end,
+	}
+end
+local function showcase(variant: Showcase.Variant, sizing: Showcase.Sizing?): LooksBuild
+	return function(gui: ScreenGui, ctx: Types.Ctx): (Types.View, ((amount: number) -> ())?)
+		return Showcase.build(gui, ctx, variant, { pc = sizing }), nil
+	end
+end
+
 local P = PC_GARAGE
 Garage.pc = {
+	-- The five of 14b2f23: the tiles' pieces in each arrangement, and BEFORE.
 	{ key = "phone", layout = pcLayout("pcPhone", "PHONE", { rail = "grid", panel = "right", across = 2, wideAcross = 1 }) },
 	{ key = "showcase", layout = pcLayout("pcShowcase", "SHOWCASE", { rail = "column", panel = "right", panelW = P.showcaseW, across = P.showcaseAcross, wideAcross = P.showcaseWide }) },
 	{ key = "shade", layout = pcLayout("pcShade", "SHADE", { rail = "column", panel = "left", panelW = P.leftW, across = 2, wideAcross = 1 }) },
 	{ key = "dock", layout = pcLayout("pcDock", "DOCK", { rail = "dock", panel = "left", panelW = P.leftW, across = 2, wideAcross = 1 }) },
-	{ key = "before", layout = { id = "sunset", name = "BEFORE", build = build } :: Types.Layout },
+	{ key = "before", layout = { id = "sunset", name = "BEFORE", build = phoneBuild(build) } :: Types.Layout },
+	-- The first panels (2026-09-28 to 10-06).
+	{ key = "original", layout = pcLooks("early", "ORIGINAL", function(gui: ScreenGui, ctx: Types.Ctx)
+		return Early.build(gui, ctx, "original")
+	end) },
+	{ key = "polish", layout = pcLooks("early", "POLISH", function(gui: ScreenGui, ctx: Types.Ctx)
+		return Early.build(gui, ctx, "polish")
+	end) },
+	{ key = "overhaul", layout = pcLooks("shade", "OVERHAUL", Shade.overhaul) },
+	-- The October garage in the car picker's look (2026-10-12 to 11-09),
+	-- each by its own code.
+	{ key = "dock-oct", layout = pcLooks("dock", "DOCK (OCT)", function(gui: ScreenGui, ctx: Types.Ctx)
+		return Dock.build(gui, ctx), nil
+	end) },
+	{ key = "shade-oct", layout = pcLooks("shade", "SHADE (OCT)", function(gui: ScreenGui, ctx: Types.Ctx)
+		return Shade.build(gui, ctx), nil
+	end) },
+	{ key = "shades", layout = pcLooks("shades", "SHADES", showcase("shades")) },
+	{ key = "shelf", layout = pcLooks("shelf", "SHELF", function(gui: ScreenGui, ctx: Types.Ctx)
+		return Showcase.shelf(gui, ctx), nil
+	end) },
+	{ key = "card", layout = pcLooks("card", "CARD", showcase("card")) },
+	{ key = "wide", layout = pcLooks("wide", "WIDE", showcase("wide")) },
+	{ key = "edge", layout = pcLooks("edge", "EDGE", showcase("edge")) },
+	{ key = "glass", layout = pcLooks("glass", "GLASS", showcase("glass")) },
+	{ key = "frame", layout = pcLooks("frame", "FRAME", showcase("frame")) },
+	{ key = "showcase-oct", layout = pcLooks("showcase", "SHOWCASE (OCT)", showcase("column", Showcase.BIGGER)) },
+	{ key = "showcase-regular", layout = pcLooks("showcaseRegular", "SHOWCASE REGULAR", showcase("column", Showcase.REGULAR)) },
+	{ key = "showcase-wide", layout = pcLooks("showcaseWide", "SHOWCASE WIDE", showcase("column", Showcase.WIDE)) },
+	-- The overhaul's phone frames (2026-11-12 to 11-20), each by its own code.
+	{ key = "side", layout = pcFrame("sunsetSide", "SIDE", buildSide) },
+	{ key = "thumbs", layout = pcFrame("sunsetThumbs", "TWO THUMBS", buildThumbs) },
+	{ key = "pins", layout = pcFrame("sunsetPins", "PINS", buildPins) },
+	{ key = "sheets", layout = pcFrame("sunsetSheets", "SHEETS", buildSheets, { GarageSheets = "head" }) },
+	{ key = "sheets-plain", layout = pcFrame("sunsetSheets", "SHEETS PLAIN", buildSheets, { GarageSheets = "plain" }) },
+	-- The tiles frame's variations (2026-11-27 to 12-09), each its own
+	-- code, sized up. The 11-27 ones with the name over the car, as the
+	-- head was until 12-07 (GarageChrome "classic").
+	{ key = "tiles-first", layout = pcTiles("pcTilesFirst", "TILES FIRST", { GarageRail = "wide", GarageTiles = "opened", GarageChrome = "classic" }) },
+	{ key = "tiles-grid", layout = pcTiles("pcTilesGrid", "TILES GRID", { GarageRail = "grid", GarageTiles = "cards", GarageChrome = "classic" }) },
+	{ key = "rows3", layout = pcTiles("pcRows3", "THREE ROWS", { GarageRail = "grid", GarageTiles = "rows3", GarageChrome = "classic" }) },
+	{ key = "balls", layout = pcTiles("pcBalls", "BALLS", { GarageRail = "grid", GarageTiles = "balls", GarageChrome = "classic" }) },
+	{ key = "buywide", layout = pcTiles("pcBuyWide", "BUY WIDE", { GarageRail = "grid", GarageTiles = "buywide", GarageChrome = "classic" }) },
+	{ key = "rail", layout = pcTiles("pcRail", "SLIM RAIL", { GarageRail = "rail", GarageTiles = "cards" }) },
+	{ key = "icon-dock", layout = pcTiles("pcIconDock", "ICON DOCK", { GarageRail = "dock", GarageTiles = "cards" }) },
+	{ key = "bottom", layout = pcTiles("pcBottom", "BOTTOM STRIP", { GarageRail = "bottom", GarageTiles = "cards" }) },
+	{ key = "badge", layout = pcTiles("pcBadge", "CAR BADGE", { GarageRail = "clean2x", GarageTiles = "cards", GarageChrome = "docked" }) },
+	{ key = "rev-right", layout = pcTiles("pcRevRight", "REV RIGHT", { GarageRail = "clean2x", GarageTiles = "cards", GarageChrome = "right_rev" }) },
+	{ key = "classic", layout = pcTiles("pcClassic", "CLASSIC", { GarageRail = "clean2x", GarageTiles = "cards", GarageChrome = "classic" }) },
+	{ key = "undressed", layout = pcTiles("pcUndressed", "UNDRESSED", { GarageRail = "clean2x", GarageTiles = "cards", GarageChrome = "left_rev", GarageDress = "old" }) },
+	{ key = "name-floor", layout = pcTiles("pcNameFloor", "NAME ON FLOOR", { GarageRail = "clean2x", GarageTiles = "cards", GarageChrome = "left_rev", GarageDress = "floor" }) },
+	{ key = "name-over", layout = pcTiles("pcNameOver", "NAME OVER CAR", { GarageRail = "clean2x", GarageTiles = "cards", GarageChrome = "left_rev", GarageDress = "over" }) },
+	{ key = "rev-middle", layout = pcTiles("pcRevMiddle", "REV UNDER CAR", { GarageRail = "clean2x", GarageTiles = "cards", GarageChrome = "left_rev", GarageDress = "revmid" }) },
 } :: { { key: string, layout: Types.Layout } }
 
 return Garage
