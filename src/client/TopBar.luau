@@ -156,6 +156,9 @@ export type Actions = {
 	settings: () -> (),
 	-- The drive menu (DriveMenu, Shared.DriveChoices); nil: no tab.
 	drive: (() -> ())?,
+	-- The dealership (client Dealer, as MY CARS' DEALERSHIP opens it); nil:
+	-- no tile.
+	dealer: (() -> ())?,
 }
 
 -- art/topbar/out/topbar_icons.png: GARAGE, RESET, VIEW, STYLE, SETTINGS, EXIT.
@@ -171,7 +174,9 @@ local CLEAR_ICONS = "rbxassetid://140201077762128"
 -- (assets/generated/ui/toprow/final/place_icons.png, its SVGs in src/).
 -- `size`: the cell as a share of a tile's side (the drawings fill 0.89 of
 -- its width; the shop is taller than the car, so it stands a little smaller).
-local PLACE_ICONS = "rbxassetid://131602547593398"
+-- Cell 3, since 2026-12-16, DEALERSHIP's key: Phosphor's filled `key` (MIT),
+-- drawn the same way (the sheet was 131602547593398 with three cells).
+local PLACE_ICONS = "rbxassetid://101187546104362"
 local PLACE_CELL = 256
 local PLACES: { [string]: { cell: number, size: number } } = {
 	store = { cell = 0, size = 0.6 },
@@ -180,6 +185,7 @@ local PLACES: { [string]: { cell: number, size: number } } = {
 	-- that takes you straight to customize garage with the current car you're
 	-- driving"): Font Awesome Free's, CC BY 4.0, which asks for a credit.
 	customize = { cell = 2, size = 0.56 },
+	dealer = { cell = 3, size = 0.54 }, -- the key, square on its cell, so a little smaller
 	exit = { cell = 0, size = 0.6 }, -- EXIT_ICONS' cell is the attribute's
 }
 -- The way out of the car: an exit sign's running man (Material Design Icons'
@@ -208,6 +214,11 @@ type Spec = { id: string, label: string, short: string?, icon: number, sheet: st
 local SPECS: { Spec } = {
 	{ id = "store", label = "STORE", short = "STORE", icon = 3, sheet = GARAGE_ICONS, page = "store", driving = false, words = true, group = "place" },
 	{ id = "garage", label = "GARAGE", short = "CARS", icon = 0, sheet = ICONS, page = "cars", driving = false, words = true, key = "M", group = "place" },
+	-- The dealership as a tile of its own (the owner, 2026-12-16: "for
+	-- dealership - create another button that looks like the store, my cars,
+	-- tune buttons"): under CARS in the left menu, a tile look's only (up()).
+	-- Its icon is the key (PLACES); `icon` and `sheet` are unused.
+	{ id = "dealer", label = "DEALERSHIP", short = "DEALER", icon = 3, sheet = PLACE_ICONS, driving = false, words = true, group = "place" },
 	-- The wrench, under GARAGE (after it on the row, no word), while driving.
 	{ id = "customize", label = "CUSTOMIZE", short = "TUNE", icon = 2, sheet = PLACE_ICONS, driving = true, words = false, group = "place" },
 	{ id = "settings", label = "SETTINGS", icon = 4, sheet = ICONS, page = "settings", driving = false, words = false, group = "tool" },
@@ -229,7 +240,12 @@ local SPECS: { Spec } = {
 	-- The older HUD versions' finishes (up()).
 	{ id = "style", label = "STYLE", icon = 3, sheet = ICONS, driving = true, words = false, key = "U", group = "tool" },
 }
-local SETTINGS_SPEC = SPECS[4]
+local SETTINGS_SPEC: Spec = SPECS[1]
+for _, spec in SPECS do
+	if spec.id == "settings" then
+		SETTINGS_SPEC = spec
+	end
+end
 
 -- The row's looks. `icons`: a place wears its icon before its word.
 -- `wash`: the places whose block is painted with their two colours and not
@@ -1344,7 +1360,7 @@ local LIVELY: { [string]: Lively } = {
 	fade = { raised = "fade" },
 	raised = { raised = "raised" },
 	ink = {
-		icon = { store = Color3.fromHex("#FFC655"), garage = Color3.fromHex("#FF8A5C"), customize = Color3.fromHex("#F27BB0"), exit = Color3.fromHex("#B59BFF") },
+		icon = { store = Color3.fromHex("#FFC655"), garage = Color3.fromHex("#FF8A5C"), customize = Color3.fromHex("#F27BB0"), exit = Color3.fromHex("#B59BFF"), dealer = Color3.fromHex("#FFC655") },
 	},
 	sunset = {
 		sky = ColorSequence.new({
@@ -1354,15 +1370,15 @@ local LIVELY: { [string]: Lively } = {
 		}),
 	},
 	warm = {
-		fill = { store = pair("#7A4E22", "#2E1E22"), garage = pair("#7A3626", "#2E1822"), customize = pair("#6C2A4E", "#2A1628"), exit = pair("#473478", "#1E1832") },
+		fill = { store = pair("#7A4E22", "#2E1E22"), garage = pair("#7A3626", "#2E1822"), customize = pair("#6C2A4E", "#2A1628"), exit = pair("#473478", "#1E1832"), dealer = pair("#7A4E22", "#2E1E22") },
 		turn = 45,
 	},
 	rise = {
-		fill = { store = rising("#FFB13C"), garage = rising("#FF6E42"), customize = rising("#E8508E"), exit = rising("#8A66F5") },
+		fill = { store = rising("#FFB13C"), garage = rising("#FF6E42"), customize = rising("#E8508E"), exit = rising("#8A66F5"), dealer = rising("#FFB13C") },
 		turn = 90,
 	},
 	bright = {
-		fill = { store = pair("#FFB93F", "#F58A24"), garage = pair("#FF8450", "#E9553A"), customize = pair("#EE6BA3", "#C93F80"), exit = pair("#9C7BFA", "#6B4BD6") },
+		fill = { store = pair("#FFB93F", "#F58A24"), garage = pair("#FF8450", "#E9553A"), customize = pair("#EE6BA3", "#C93F80"), exit = pair("#9C7BFA", "#6B4BD6"), dealer = pair("#FFB93F", "#F58A24") },
 		turn = 90,
 		ink = Color3.new(1, 1, 1),
 		alpha = 0.04,
@@ -1504,7 +1520,8 @@ local actions: Actions? = nil
 -- `aside`: not on the row (a tile in the left column, STORE beside the cash):
 -- no part of the row's width. `onScreen`: it stands on the screen under the
 -- top bar (a tile), so it is down while a page or a sheet is up.
-type Button = { spec: Spec, b: GuiButton, tone: (on: boolean, off: boolean, lift: boolean) -> (), width: number, hover: boolean?, aside: boolean?, onScreen: boolean?, icon: ImageLabel? }
+-- `tile`: a tile of the left menu, placed in turn among those up (paint).
+type Button = { spec: Spec, b: GuiButton, tone: (on: boolean, off: boolean, lift: boolean) -> (), width: number, hover: boolean?, aside: boolean?, onScreen: boolean?, icon: ImageLabel?, tile: boolean? }
 local buttons: { Button } = {}
 -- The gaps between groups: each shows while the group after it has a button up.
 local gaps: { { frame: Frame, before: Group } } = {}
@@ -1555,6 +1572,13 @@ local function up(spec: Spec): boolean
 	end
 	if spec.id == "drive" then
 		return actions ~= nil and actions.drive ~= nil and (driving or inKit)
+	end
+	-- DEALERSHIP: in the left menu only (a row look has no tile for it), and
+	-- off a phone's while TUNE is up: four would stand over NATL there (three
+	-- tiles end where NATL starts), so TUNE takes its place in the car. A
+	-- desktop has the room for all four.
+	if spec.id == "dealer" then
+		return actions ~= nil and actions.dealer ~= nil and TopBar.look().tiles ~= nil and not (driving and Kit.isTouch())
 	end
 	-- STYLE cycles the older versions' finishes: a desktop's, never SUNSET's.
 	if spec.id == "style" and (Kit.isTouch() or Versions.current().id == "sunset") then
@@ -1657,6 +1681,26 @@ local function exitInMenu(): boolean
 	return tileKind() ~= nil and not SHAPES[shapeId()].rowExit
 end
 
+-- Whether a button stands in the left menu (when there is one): a place, but
+-- STORE beside the cash in a `wallet` look; EXIT where the shape has it.
+local function inColumn(spec: Spec): boolean
+	if spec.group == "place" then
+		return not (spec.id == "store" and TopBar.look().wallet == true)
+	end
+	return spec.group == "exit" and exitInMenu()
+end
+
+-- How many tiles the left menu has up now.
+local function columnCount(): number
+	local n = 0
+	for _, spec in SPECS do
+		if inColumn(spec) and up(spec) then
+			n += 1
+		end
+	end
+	return n
+end
+
 -- The column and the row, from 0, of the left menu's tile `slot` (from 0).
 local function cellAt(slot: number): (number, number)
 	local shape = SHAPES[shapeId()]
@@ -1670,7 +1714,7 @@ end
 
 -- How many columns and rows the left menu's tiles take now.
 local function menuSize(): (number, number)
-	local n = (if TopBar.look().wallet then 1 else 2) + (if driving then (if exitInMenu() then 2 else 1) else 0)
+	local n = columnCount()
 	local cols, rows = 0, 0
 	for slot = 0, n - 1 do
 		local c, r = cellAt(slot)
@@ -1736,7 +1780,7 @@ end
 
 -- The left menu's width and height now, px.
 local function menuSpan(kind: TileKind): (number, number)
-	local n = (if TopBar.look().wallet then 1 else 2) + (if driving then (if exitInMenu() then 2 else 1) else 0)
+	local n = columnCount()
 	local across, down = 0, 0
 	for slot = 0, n - 1 do
 		local x, y, w, t = tileRect(kind, slot)
@@ -1804,6 +1848,18 @@ local function paint()
 		-- Under the pointer the block lifts a step (a tab that can be pressed
 		-- now: not one shaded behind the menu).
 		it.tone(on, off, it.hover == true and not off and not on)
+	end
+	-- The left menu's tiles up now, in turn, with no hole for one that is down.
+	local kind = tileKind()
+	if kind then
+		local slot = 0
+		for _, it in buttons do
+			if it.tile and up(it.spec) then
+				local left, over = tileRect(kind :: TileKind, slot)
+				it.b.Position = UDim2.fromOffset(left, over)
+				slot += 1
+			end
+		end
 	end
 	for _, gp in gaps do
 		gp.frame.Visible = not clear and groupUp(gp.before)
@@ -2301,7 +2357,7 @@ local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), k
 		-- Under a mouse the face rises a little off its lip (TileRaised.hover);
 		-- Hover answers a mouse only, so a phone never sees it.
 		Hover.watch(b, raised.hover)
-		return { spec = spec, b = b, tone = shade, width = 0, aside = true, onScreen = true, icon = raised.icon }
+		return { spec = spec, b = b, tone = shade, width = 0, aside = true, onScreen = true, icon = raised.icon, tile = true }
 	end
 	local red = spec.id == "exit" and player:GetAttribute(EXIT_RED_ATTRIBUTE) ~= false
 	local baseAlpha = lively.alpha or (if cell then TILES.dusk_tint.alpha else (t.alphas and t.alphas[paintId]) or t.alpha)
@@ -2314,7 +2370,7 @@ local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), k
 	Kit.corner(face, radius)
 	local scheme = schemeOf(kind)
 	local isPaintedScheme = PAINTED_SCHEME_KINDS[kind] == true
-	local schemeId = if spec.id == "exit" then "customize" else spec.id
+	local schemeId = if spec.id == "exit" then "customize" elseif spec.id == "dealer" then "garage" else spec.id
 	local fill = if scheme and isPaintedScheme then scheme.fill[schemeId] else t.fill[paintId]
 	local paintOn = Instance.new("UIGradient")
 	paintOn.Color = ColorSequence.new(fill[1], fill[2])
@@ -2500,7 +2556,7 @@ local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), k
 			label.TextTransparency = if off then 0.45 else 0
 		end
 	end
-	return { spec = spec, b = b, tone = tone, width = 0, aside = true, onScreen = true, icon = icon }
+	return { spec = spec, b = b, tone = tone, width = 0, aside = true, onScreen = true, icon = icon, tile = true }
 end
 
 -- A small round graphite button: the gear (CLEAR UI's way back).
@@ -2570,6 +2626,7 @@ local function rebuild()
 		view = a.view,
 		style = a.style,
 		drive = a.drive or function() end,
+		dealer = a.dealer or function() end,
 	}
 	local look = TopBar.look()
 	local tiles = tileKind()
@@ -2607,9 +2664,13 @@ local function rebuild()
 			item = slantTab(wal, spec, i, fns[spec.id], true, WALLET_LOOK)
 			item.aside = true
 			walletWidth = item.width
-		elseif tiles ~= nil and col and (place or (spec.group == "exit" and exitInMenu())) then
+		elseif tiles ~= nil and col and inColumn(spec) then
+			-- The tiles up now stand in turn; one that comes and goes (TUNE,
+			-- DEALERSHIP) takes its place when it is up (paint).
 			item = tileTab(col, spec, i, fns[spec.id], tiles :: TileKind, slots)
-			slots += 1
+			if up(spec) then
+				slots += 1
+			end
 		elseif spec.id == "drive" and not look.discs then
 			-- Its word where the row has no discs.
 			item = slantTab(r, spec, order, fns[spec.id], true, look)

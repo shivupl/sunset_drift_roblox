@@ -10,7 +10,9 @@ local TilePaint = {}
 
 local player = Players.LocalPlayer
 
-TilePaint.IDS = { "store", "garage", "customize", "exit" }
+-- DEALERSHIP last (2026-12-16): the sheet's fifth icon. A palette lists four
+-- colours, so it takes STORE's (main), as the one-colour palettes give all.
+TilePaint.IDS = { "store", "garage", "customize", "exit", "dealer" }
 TilePaint.PALETTE, TilePaint.INK = "TilePalette", "TileInk"
 local OWN = "TileColor_"
 local DEFAULT = "orange" -- the owner's pick, 2026-12-08

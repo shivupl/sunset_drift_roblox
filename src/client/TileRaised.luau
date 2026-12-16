@@ -24,7 +24,9 @@ export type Layout = "under" | "beside" | "behind"
 export type Options = { id: string, look: string, red: boolean, x: number, y: number, width: number, side: number, word: string?, wordSize: number, layout: Layout, iconScale: number?, round: boolean?, glass: boolean }
 export type Tile = { icon: ImageLabel, shade: (off: boolean) -> (), hover: (on: boolean) -> () }
 
-local SHEET = "rbxassetid://123188611438397"
+-- tools/concepts/raised_tiles.py; five across since DEALERSHIP's key
+-- (2026-12-16; the four-across sheet was 123188611438397).
+local SHEET = "rbxassetid://91739481886387"
 local CELL = 256
 local ORDER = TilePaint.IDS
 -- The sheet's cells: these four, a row of icons, a row of their shadows.
@@ -42,7 +44,7 @@ local HOVER = 3
 local AT = { icon = 45, word = 88, alone = 55 } -- their middles; `alone`: no word under the icon
 local ALONE_SCALE = 1.15
 -- Each drawing's width, as a share of DRAWN.
-local ACROSS: { [string]: number } = { store = 1, garage = 1.1, customize = 0.98, exit = 0.92 }
+local ACROSS: { [string]: number } = { store = 1, garage = 1.1, customize = 0.98, exit = 0.92, dealer = 0.92 }
 local BESIDE = 0.15 -- the room between the icon and its word, as a share of the height
 -- "behind": the icon, its middle from the far end and from the top, where the
 -- word starts; `round`: the corners that cut it off.

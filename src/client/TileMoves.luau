@@ -18,6 +18,7 @@ local MOVES: { [string]: Move } = {
 	garage = { by = Vector2.new(0, -1), turn = -13, out = 0.16, back = 0.34 }, -- up on two wheels
 	customize = { by = Vector2.zero, turn = 32, out = 0.16, back = 0.3 }, -- a turn of a bolt
 	exit = { by = Vector2.new(3, 0), turn = 0, out = 0.12, back = 0.26 }, -- out of its door
+	dealer = { by = Vector2.zero, turn = 24, out = 0.14, back = 0.28 }, -- a key turned
 }
 local ICON = 24
 -- Coming up (TUNE and EXIT as you get in the car): the icon grows from this

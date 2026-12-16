@@ -1,10 +1,12 @@
 """The left menu's raised buttons (src/client/TileRaised.luau):
-raised_tiles.png, white for the game to colour, 256 px cells, 4 across.
+raised_tiles.png, white for the game to colour, 256 px cells, 5 across.
 
     python3 tools/concepts/raised_tiles.py
 
-Row 0: the lip, its shadow on the ground, the face, the shine on its edge.
-Row 1: the icons, the flat tiles' own. Row 2: their shadows. The shapes are
+Row 0: the lip, its shadow on the ground, the face, the shine on its edge
+(its fifth cell empty). Row 1: the icons, the flat tiles' own, in
+TilePaint.IDS' order: STORE, CARS, TUNE, EXIT, DEALER (Phosphor's `key` fill,
+MIT, 2026-12-16). Row 2: their shadows. The shapes are
 the concept page's ("Hajwala Menu Icons", its Raised), in its units: a button
 is 120, a cell 160 round it.
 
@@ -23,7 +25,7 @@ LIP, FACE, EDGE = (2, 8, 116, 112), (2, 1, 116, 108), (4, 3, 112, 104)
 DROP = {"down": 3.5, "blur": 3, "alpha": 0.6}
 CAST = {"down": 1, "blur": 0.6, "alpha": 0.55}  # an icon's
 # Each icon's sheet, its cell there and its longest side in units.
-ICONS = (("place", 0, 58), ("place", 1, 58 * 1.1), ("place", 2, 58 * 0.98), ("exit", 2, 58 * 0.92))
+ICONS = (("place", 0, 58), ("place", 1, 58 * 1.1), ("place", 2, 58 * 0.98), ("exit", 2, 58 * 0.92), ("place", 3, 58 * 0.92))
 
 
 def soft_square(x, y, w, h):
@@ -62,7 +64,7 @@ shine = ring * np.interp(t, (0, 0.5, 1), (0.55, 0.06, 0))[:, None]
 open_ = 1 - face
 white = [icon(*i) for i in ICONS]
 rows = (
-    (lip * open_, shadow(lip, DROP) * (1 - lip) * open_, face, shine),
+    (lip * open_, shadow(lip, DROP) * (1 - lip) * open_, face, shine, np.zeros((CELL, CELL))),
     white,
     [shadow(a, CAST) for a in white],
 )

@@ -216,6 +216,14 @@ TopBar.start({
 	end,
 	-- DRIVE: the menu of the three drives (Shared.DriveChoices).
 	drive = DriveMenu.toggle,
+	-- DEALERSHIP's tile: the showroom, as MY CARS' DEALERSHIP opens it
+	-- (Dealer.open, the + card's way). With nothing left for sale it cannot
+	-- open: MY CARS instead, where that shows.
+	dealer = function()
+		if not Dealer.open(nil) then
+			SpawnMenu.openTab("cars")
+		end
+	end,
 })
 KitCar.start()
 -- The garage and the dealership from the kit car: the server parks the

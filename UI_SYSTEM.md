@@ -2063,6 +2063,21 @@ a third of its press off its lip (`TileRaised.hover`), a disc lightens as
 before. A desktop on a row look (`TopRow` `finished`, `colours`, `sizes`,
 `plain`) keeps the slanted row and its keycaps. Not yet seen in Play.
 
+**DEALERSHIP as a tile (2026-12-16).** The owner: "for dealership - create
+another button that looks like the store, my cars, tune buttons". A fourth
+place in the left menu, under CARS, drawn as the others are (`TopBar` SPECS
+`dealer`, word DEALER): the raised tile in the menu's colour (all orange by
+default; `TileColor_dealer` gives it its own), its icon a key (Phosphor's
+filled `key`, MIT, `place_icons.png` cell 3 and the raised sheet's fifth icon,
+`tools/concepts/raised_tiles.py`; rbxassetid 101187546104362 and
+91739481886387), turning a little under a finger (`TileMoves`). A tap opens the
+showroom the way MY CARS' DEALERSHIP does (`Dealer.open`); with nothing for
+sale, MY CARS. It is in tile looks only. On a phone it leaves while TUNE is up
+in the car, so the menu never passes three tiles (124 px on the emulated
+phone, which end where NATL starts); a PC keeps all four (4 x 53 + 3 x 6 =
+230 px from 69 px down). The menu's tiles now stand in turn among those up,
+with no hole where one is down. Not yet seen in Play.
+
 How the sizes were set. The first left-column concepts re-framed the screen
 (a bigger car, smaller steering arrows), so their columns looked smaller than
 they would be. From the second round on, every button was given its box in
