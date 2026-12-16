@@ -24,14 +24,18 @@ export type Layout = "under" | "beside" | "behind"
 export type Options = { id: string, look: string, red: boolean, x: number, y: number, width: number, side: number, word: string?, wordSize: number, layout: Layout, iconScale: number?, round: boolean?, glass: boolean }
 export type Tile = { icon: ImageLabel, shade: (off: boolean) -> (), hover: (on: boolean) -> () }
 
--- tools/concepts/raised_tiles.py; five across since DEALERSHIP's key
--- (2026-12-16; the four-across sheet was 123188611438397).
-local SHEET = "rbxassetid://91739481886387"
+-- tools/concepts/raised_tiles.py, 1024 x 1024: Roblox shrinks an upload over
+-- 1024 on a side, so a fifth column (91739481886387, 1280 wide, loaded as
+-- 1023 x 614) threw every cell off; later icons go in a fourth row instead
+-- (2026-12-16, DEALERSHIP's key; the sheet before it was 123188611438397).
+local SHEET = "rbxassetid://113039655806897"
 local CELL = 256
 local ORDER = TilePaint.IDS
--- The sheet's cells: these four, a row of icons, a row of their shadows.
+-- The sheet's cells: these four, a row of icons, a row of their shadows, then
+-- each later icon beside its shadow in the last row (iconCell).
 local LIP, SHADOW, FACE, SHINE = 0, 1, 2, 3
-local ICON_ROW, CAST_ROW = 1, 2
+local ICON_ROW, CAST_ROW, LATER_ROW = 1, 2, 3
+local ACROSS_CELLS = 4
 -- The drawings' own units: a button is 120, a cell 160 round it.
 local UNIT, SPAN, LEFT, TOP = 120, 160, 20, 16
 local DRAWN = 58 -- an icon
@@ -59,6 +63,15 @@ local RUN: { [string]: { turn: number, from: number, to: number } } = {
 }
 local DIP = TweenInfo.new(0.07, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local LIFT = TweenInfo.new(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+
+-- The column and row of icon `at` (from 0, TilePaint.IDS' order), or its
+-- shadow's.
+local function iconCell(at: number, cast: boolean): (number, number)
+	if at < ACROSS_CELLS then
+		return at, if cast then CAST_ROW else ICON_ROW
+	end
+	return 2 * (at - ACROSS_CELLS) + (if cast then 1 else 0), LATER_ROW
+end
 
 local function cell(parent: GuiObject, name: string, column: number, row: number): ImageLabel
 	local i = Kit.image(parent, name, SHEET)
@@ -166,8 +179,10 @@ function TileRaised.build(b: GuiButton, o: Options): Tile
 		holder = cut
 	end
 	-- The icon is its shadow with the drawing over it: they move as one.
-	local icon = cell(holder, "Icon", at - 1, CAST_ROW)
-	local drawing = cell(icon, "Drawing", at - 1, ICON_ROW)
+	local castColumn, castRow = iconCell(at - 1, true)
+	local drawColumn, drawRow = iconCell(at - 1, false)
+	local icon = cell(holder, "Icon", castColumn, castRow)
+	local drawing = cell(icon, "Drawing", drawColumn, drawRow)
 	drawing.ImageColor3 = if o.red then TilePaint.RED else ink
 	drawing.Size = UDim2.fromScale(1, 1)
 	local alone = o.layout == "beside" or not o.word

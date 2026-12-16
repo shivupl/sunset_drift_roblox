@@ -1,12 +1,15 @@
 """The left menu's raised buttons (src/client/TileRaised.luau):
-raised_tiles.png, white for the game to colour, 256 px cells, 5 across.
+raised_tiles.png, white for the game to colour, 256 px cells, 4 across and
+4 down (1024 x 1024: Roblox shrinks an upload over 1024 on a side, which
+threw every cell off when the sheet was 1280 wide, 2026-12-16).
 
     python3 tools/concepts/raised_tiles.py
 
-Row 0: the lip, its shadow on the ground, the face, the shine on its edge
-(its fifth cell empty). Row 1: the icons, the flat tiles' own, in
-TilePaint.IDS' order: STORE, CARS, TUNE, EXIT, DEALER (Phosphor's `key` fill,
-MIT, 2026-12-16). Row 2: their shadows. The shapes are
+Row 0: the lip, its shadow on the ground, the face, the shine on its edge.
+Row 1: the first four icons, the flat tiles' own, in TilePaint.IDS' order:
+STORE, CARS, TUNE, EXIT. Row 2: their shadows. Row 3: each later icon and its
+shadow side by side, two cells each: DEALER (Phosphor's `key` fill, MIT,
+2026-12-16), then an empty pair (TileRaised's iconCell). The shapes are
 the concept page's ("Hajwala Menu Icons", its Raised), in its units: a button
 is 120, a cell 160 round it.
 
@@ -64,12 +67,14 @@ shine = ring * np.interp(t, (0, 0.5, 1), (0.55, 0.06, 0))[:, None]
 open_ = 1 - face
 white = [icon(*i) for i in ICONS]
 rows = (
-    (lip * open_, shadow(lip, DROP) * (1 - lip) * open_, face, shine, np.zeros((CELL, CELL))),
-    white,
-    [shadow(a, CAST) for a in white],
+    (lip * open_, shadow(lip, DROP) * (1 - lip) * open_, face, shine),
+    white[:4],
+    [shadow(a, CAST) for a in white[:4]],
+    (white[4], shadow(white[4], CAST), np.zeros((CELL, CELL)), np.zeros((CELL, CELL))),
 )
 alpha = np.vstack([np.hstack(r) for r in rows])
 rgb = np.full((*alpha.shape, 3), 255.0)
 rgb[:CELL, CELL : 2 * CELL] = DARK
-rgb[2 * CELL :] = DARK
+rgb[2 * CELL : 3 * CELL] = DARK
+rgb[3 * CELL :, CELL : 2 * CELL] = DARK  # the later icons' shadows
 Image.fromarray(np.dstack([rgb, np.clip(alpha, 0, 1) * 255]).round().astype("uint8"), "RGBA").save(f"{FINAL}/raised_tiles.png")

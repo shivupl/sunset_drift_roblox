@@ -2070,7 +2070,9 @@ place in the left menu, under CARS, drawn as the others are (`TopBar` SPECS
 default; `TileColor_dealer` gives it its own), its icon a key (Phosphor's
 filled `key`, MIT, `place_icons.png` cell 3 and the raised sheet's fifth icon,
 `tools/concepts/raised_tiles.py`; rbxassetid 101187546104362 and
-91739481886387), turning a little under a finger (`TileMoves`). A tap opens the
+113039655806897, the raised sheet 1024 x 1024 with DEALER's icon and shadow
+in a fourth row: a 1280-wide one loaded shrunk to 1023 x 614 and cut every
+tile wrong), turning a little under a finger (`TileMoves`). A tap opens the
 showroom the way MY CARS' DEALERSHIP does (`Dealer.open`); with nothing for
 sale, MY CARS. It is in tile looks only. On a phone it leaves while TUNE is up
 in the car, so the menu never passes three tiles (124 px on the emulated
