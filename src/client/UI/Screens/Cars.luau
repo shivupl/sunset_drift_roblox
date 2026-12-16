@@ -28,12 +28,6 @@
 -- laid out for the whole room and drawn at `SIZE` of it on the middle of the
 -- foot.
 --
--- A PC has them otherwise by default (`PcCars`, SIDE; 2026-12-16): the bar
--- a tall block on the left, the car big on its painting and the name under
--- it, the star, CUSTOMIZE and the action in a row under the block; the
--- filters over the cards two across on the right, scrolling down; no
--- DEALERSHIP. Laid out in the screen's whole pixels on `CarsSide`.
---
 -- A layout in the sense of Garage/Looks/Types, fed by Menu and the CARS
 -- page (Menu/Cars). Mirrored in a right-to-left language, but for the top
 -- and BACK, which keep to Roblox's buttons, and the slant, which leans one
@@ -136,36 +130,6 @@ local STRIP = {
 	across = 5,
 	aspectMin = 1.6,
 }
--- A PC's arrangement (2026-12-16; the owner: "for my cars, use exactly what
--- we have now just put the menu on the side with the 2 car rows and
--- compress horizontally the design block expand vertically and put the
--- buttons below or something. use the same boxes"). This LocalPlayer
--- attribute: unset or "side", the bar made a tall block on the left (the
--- car big on the ribbon's painting, its name and chips under it) with the
--- star, CUSTOMIZE and the action in a row under it, and on the right a
--- panel of the filters over the cards two across, scrolling down; "ribbon",
--- the bar over the strip as a phone has it (a PC's until then). A phone is
--- always "ribbon". Read when the menu is laid out.
-local PC_ATTRIBUTE = "PcCars"
--- The side arrangement's measures, in reference pixels (drawn at the
--- screen's scale and rounded to whole pixels: it is laid out in the
--- screen's own pixels, on a body outside the root's UIScale) or shares.
--- DEALERSHIP is left off it (the owner, of the PC concepts: "also remove
--- the dealership button"; a PC's top row has a DEALER tile); the + card
--- ends the grid at a card's full width.
-local SIDE = {
-	panel = 0.42, -- the panel's share of the room between the margins
-	action = 60, -- the actions' height (the bar's 68 drawn at SIZE)
-	name = 40, -- the name's size (the bar's 46 at SIZE)
-	chip = 30, -- its chips' height (the bar's 34 at SIZE)
-	filter = 32, -- the filters' height (the bar's 36 at SIZE)
-	car = 0.82, -- the car's width, of the block's
-	carTall = 0.5, -- the tallest painting's height for its width (Make.painted, 453 / 900)
-	carTop = 16, -- the least room over the car's roof
-	inset = 18, -- the name and the chips from the block's slanted near side
-	foot = 18, -- from the chips to the block's foot
-	under = 8, -- from the painting's foot to the name
-}
 -- The shades on the game. Each is how see-through (0 solid).
 local SHADE = {
 	top = 0.5, -- the band behind the top row, at its top; to nothing below
@@ -256,11 +220,6 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local m = if touch then PHONE else PC
 	local s, room = Theme.fit(touch, ctx.screen)
 	local rtl = Loc.rtl()
-	local side = not touch and Players.LocalPlayer:GetAttribute(PC_ATTRIBUTE) ~= "ribbon"
-	-- Reference pixels to the screen's whole pixels (the side arrangement).
-	local function px(v: number): number
-		return math.floor(v * s + 0.5)
-	end
 
 	local root = Make.frame(gui, "Cars")
 	root.Size = UDim2.fromOffset(room.X, room.Y)
@@ -271,20 +230,11 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	ui.ZIndex = 2
 	-- The bar, the filters, DEALERSHIP and the cards: laid out for the whole
 	-- room and drawn at SIZE, standing on the middle of the foot.
-	-- On a PC's side arrangement: in the screen's own pixels instead, a
-	-- frame of the gui's own (no UIScale over it), so every edge is whole.
-	local body: Frame
-	if side then
-		body = Make.frame(gui, "CarsSide")
-		body.Size = UDim2.fromOffset(math.floor(ctx.screen.X), math.floor(ctx.screen.Y))
-		body.ZIndex = 2
-	else
-		body = Make.frame(ui, "Body")
-		body.AnchorPoint = Vector2.new(0.5, 1)
-		body.Position = UDim2.fromOffset(math.floor(room.X / 2), room.Y - RAISE)
-		body.Size = UDim2.fromOffset(room.X, room.Y)
-		Make.scale(body).Scale = SIZE
-	end
+	local body = Make.frame(ui, "Body")
+	body.AnchorPoint = Vector2.new(0.5, 1)
+	body.Position = UDim2.fromOffset(math.floor(room.X / 2), room.Y - RAISE)
+	body.Size = UDim2.fromOffset(room.X, room.Y)
+	Make.scale(body).Scale = SIZE
 
 	----------------------------------------------------------------
 	-- The top: the name and the cash, level with Roblox's buttons, and
@@ -349,111 +299,30 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	table.insert(sceneParts, band)
 
 	----------------------------------------------------------------
-	-- The measures. The ribbon's in the body's own pixels: the strip at
-	-- the foot, the bar on it. The side arrangement's in the screen's whole
-	-- pixels: the block on the left from under BACK to over the actions'
-	-- row, the panel on the right, the two between the same top and foot
-	-- lines and the same margin to the screen's edges.
+	-- The measures, in the body's own pixels: the strip at the foot, the
+	-- bar on it.
 	----------------------------------------------------------------
-	local views = ctx.views()
 	local bodyH = room.Y - bodyY
-	local cardH, cardW, cardLean = 0, 0, 0
-	local stripX, stripY, stripW, stripH = 0, 0, 0, 0
-	local paneX, paneY, paneW, paneH = 0, 0, 0, 0
-	-- The shade under the cards starts here, in the root's pixels.
-	local shadeY = 0
-	-- The side's grid: a card's step across and down, and the room round
-	-- the cards in the canvas for their outline.
-	local stepX, stepY, gridIn = 0, 0, 0
-	-- The side's filters: each tab's width, and the bar's place on the body.
-	local filterW, filterH = m.filterMinW, m.filterMin
-	local filterX, filterY = 0, -m.gap - m.filterMin
-	-- The side's margin to the screen's edges, and the room from the
-	-- block's foot to the actions' box.
-	local margin, below = 0, 0
-	if side then
-		local W, H = math.floor(ctx.screen.X), math.floor(ctx.screen.Y)
-		margin = px(m.margin)
-		-- The top line a gap under BACK; the foot line a margin over the
-		-- screen's foot.
-		local topLine = math.ceil((bodyY + 4 + back.Size.Y.Offset) * s) + px(m.gap)
-		local footLine = H - margin
-		-- The panel: two cards across, their slanted sides nested a gap
-		-- apart (the strip's gap for the card's width), rows the same gap
-		-- apart.
-		local panelW = math.floor((W - 2 * margin) * SIDE.panel)
-		local half = panelW / 2
-		local gap = math.floor(half * STRIP.gap)
-		cardH = math.floor(half / STRIP.aspect)
-		for _ = 1, 2 do
-			cardLean = Make.lean(cardH)
-			cardW = math.floor((panelW + cardLean - gap) / 2)
-			cardH = math.floor(cardW / STRIP.aspect)
+	local cardH = math.clamp(math.floor(bodyH * STRIP.h), m.cardMin, m.cardMax)
+	local cardLean = Make.lean(cardH)
+	local cardW = math.floor(cardH * STRIP.aspect)
+	do
+		local n = STRIP.across
+		local fit = math.floor((room.X - 2 * m.margin + (n - 1) * cardLean) / (n + (n - 1) * STRIP.gap))
+		if fit < cardW and fit >= cardH * STRIP.aspectMin then
+			cardW = fit
 		end
-		cardLean = Make.lean(cardH)
-		stepX = cardW - cardLean + gap
-		stepY = cardH + gap
-		local gridW = cardW + stepX
-		local panelX = W - margin - gridW
-		-- The filters across the panel's top, as wide as the cards' row.
-		filterH = px(SIDE.filter)
-		local n = math.max(#views, 1)
-		local nest = Make.lean(filterH) - 3
-		filterW = math.floor((gridW + (n - 1) * nest) / n)
-		filterX = W - margin - (n * filterW - (n - 1) * nest)
-		filterY = topLine
-		-- The cards under them, to the foot line.
-		gridIn = CARD_INSET
-		stripX = panelX - gridIn
-		stripY = topLine + filterH + px(m.gap) - gridIn
-		stripW = gridW + 2 * gridIn
-		stripH = footLine - stripY
-		-- The block: from the top line to a gap over the actions' row. Its
-		-- far side a margin from the first card's near side (the slants
-		-- parallel); its near side on the line the star's near side leans
-		-- along from the margin at the foot.
-		local actionH = px(SIDE.action)
-		below = px(m.gap) + Theme.raisedLift
-		paneY = topLine
-		paneH = footLine - topLine - actionH - below
-		paneX = margin + Make.lean(actionH + below)
-		paneW = panelX + cardLean - margin - paneX
-		shadeY = math.floor((topLine + paneH / 2) / s)
-	else
-		cardH = math.clamp(math.floor(bodyH * STRIP.h), m.cardMin, m.cardMax)
-		cardLean = Make.lean(cardH)
-		cardW = math.floor(cardH * STRIP.aspect)
-		do
-			local n = STRIP.across
-			local fit = math.floor((room.X - 2 * m.margin + (n - 1) * cardLean) / (n + (n - 1) * STRIP.gap))
-			if fit < cardW and fit >= cardH * STRIP.aspectMin then
-				cardW = fit
-			end
-		end
-		stripW = room.X
-		stripH = cardH + 2 * CARD_INSET
-		stripY = math.min(bodyY + math.floor(bodyH * STRIP.y), room.Y - stripH - 2) - CARD_INSET
-		paneH = math.clamp(math.floor(bodyH * BAR.bar), BAR.barMin, BAR.barMax)
-		paneW = room.X - 2 * m.margin
-		paneX = m.margin
-		paneY = stripY - m.gap - paneH
-		shadeY = room.Y - RAISE - math.floor((room.Y - stripY + cardH * 0.5) * SIZE)
 	end
+	local stripH = cardH + 2 * CARD_INSET
+	local stripY = math.min(bodyY + math.floor(bodyH * STRIP.y), room.Y - stripH - 2) - CARD_INSET
+	local paneH = math.clamp(math.floor(bodyH * BAR.bar), BAR.barMin, BAR.barMax)
+	local paneW = room.X - 2 * m.margin
+	local paneX = m.margin
+	local paneY = stripY - m.gap - paneH
 	local lean = Make.lean(paneH)
-	-- The side's block inside, from its foot up: the chips, the name, and
-	-- over them the painting the car stands on (the bar's whole height).
-	local nameS = math.clamp(math.floor(paneH * BAR.name), 26, 46)
-	local nameY = math.floor(paneH * BAR.nameY)
-	local chipH = math.clamp(math.floor(paneH * BAR.chip), 24, 34)
-	local bandH = paneH
-	if side then
-		nameS = px(SIDE.name)
-		chipH = px(SIDE.chip)
-		nameY = paneH - px(SIDE.foot) - chipH - 2 - nameS
-		bandH = nameY - px(SIDE.under)
-	end
 
 	-- The shade under the cards, to the screen's foot.
+	local shadeY = room.Y - RAISE - math.floor((room.Y - stripY + cardH * 0.5) * SIZE)
 	local shade = Make.frame(scene, "FootShade", Theme.color.ground, 0)
 	shade.Position = UDim2.fromOffset(math.floor(-leftIn) - 2, shadeY)
 	shade.Size = UDim2.fromOffset(math.ceil(fullW) + 4, math.ceil(room.Y + footIn - shadeY) + 2)
@@ -464,7 +333,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	table.insert(sceneParts, shade)
 
 	----------------------------------------------------------------
-	-- The bar (the side's block): the painting, the car, and what is said.
+	-- The bar: the painting, the car, and what is said.
 	----------------------------------------------------------------
 	-- The bar's box; nothing is clipped to it.
 	local hero = Make.frame(body, "Hero")
@@ -475,11 +344,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local painted = not rtl
 	local glassTop = if painted then BAR.pane else BAR.glass
 	local glassFoot = if painted then BAR.paneFoot else BAR.glassFoot
-	-- The side's block is drawn as a panel (Make.panel): the card's shape
-	-- grows its corners and outline with its height, and at the block's
-	-- four bars' height they read heavy.
-	local shape: (Instance?, string, number, Color3, number?, boolean?) -> ImageLabel = if side then Make.panel else Make.card
-	local pane = shape(hero, "Pane", paneH, Theme.color.panelHi, glassTop)
+	local pane = Make.card(hero, "Pane", paneH, Theme.color.panelHi, glassTop)
 	pane.Size = UDim2.fromScale(1, 1)
 	Make.solid(pane)
 	local paneFall = Instance.new("UIGradient")
@@ -488,16 +353,12 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	paneFall.Parent = pane
 	if painted then
 		local art = Make.art.carsRibbonSize
-		-- On the side's block the painting is the band over the name, its
-		-- slanted near side on the block's.
-		local artX = lean - Make.lean(bandH)
-		local whole = bandH * art.X / art.Y
+		local whole = paneH * art.X / art.Y
 		-- No further than the bar's far side at its foot: a short bar (a narrow
 		-- phone) shows the painting's near part, uncut.
 		local shownW = math.min(math.floor(whole), paneW - lean)
 		local ribbon = Make.image(hero, "Ribbon", Make.art.carsRibbon)
-		ribbon.Position = UDim2.fromOffset(artX, 0)
-		ribbon.Size = UDim2.fromOffset(shownW, bandH)
+		ribbon.Size = UDim2.fromOffset(shownW, paneH)
 		ribbon.ImageRectSize = Vector2.new(math.floor(art.X * shownW / whole), art.Y)
 		local ribbonFade = Instance.new("UIGradient")
 		ribbonFade.Transparency = NumberSequence.new({
@@ -509,7 +370,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	end
 	-- Its outline: gold round the painting (a hairline under a pixel wide:
 	-- solid, it is faint), pale round the glass.
-	local paneEdge = shape(hero, "Edge", paneH, if painted then Theme.color.gold else Theme.color.text, if painted then 0 else BAR.edge, true)
+	local paneEdge = Make.card(hero, "Edge", paneH, if painted then Theme.color.gold else Theme.color.text, if painted then 0 else BAR.edge, true)
 	paneEdge.Size = UDim2.fromScale(1, 1)
 	-- The gold hairline along the bar's top, fading toward its corners.
 	local rim = Make.frame(hero, "Rim", Theme.color.gold, 0)
@@ -525,21 +386,11 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	rimFade.Parent = rim
 
 	-- The car's room on the bar's near end: as wide as a car stands, its
-	-- foot the line the lowest tyre is on. On the side's block, the
-	-- painting's ground line, as wide as the block allows, in the block's
-	-- middle between its slanted sides.
+	-- foot the line the lowest tyre is on.
 	local carW = math.floor(paneH * BAR.car)
 	local carFoot = math.floor(paneH * BAR.carFoot)
-	local carX
-	if side then
-		carFoot = math.floor(bandH * BAR.carFoot)
-		carW = math.min(math.floor(paneW * SIDE.car), math.floor((carFoot - px(SIDE.carTop)) / SIDE.carTall))
-		local midY = carFoot - carW * SIDE.carTall / 2
-		carX = math.floor(paneW / 2 + lean * (0.5 - midY / paneH) + 0.5)
-	else
-		local carLeft = lean + math.floor(paneH * BAR.carIn)
-		carX = (if rtl then paneW - carLeft - carW else carLeft) + math.floor(carW / 2)
-	end
+	local carLeft = lean + math.floor(paneH * BAR.carIn)
+	local carX = (if rtl then paneW - carLeft - carW else carLeft) + math.floor(carW / 2)
 	local stage = Make.frame(hero, "Stage")
 	stage.AnchorPoint = Vector2.new(0.5, 1)
 	stage.Position = UDim2.fromOffset(carX, carFoot)
@@ -548,52 +399,31 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 
 	-- The actions' row at the bar's far end, in reading order: the star,
 	-- CUSTOMIZE, the action. Their measures come first: the name's room ends
-	-- where they begin. On the side, a row under the block from margin to
-	-- its far side, its slanted ends on the block's sides' lines.
+	-- where they begin.
 	local actionH = math.max(m.actionMin, math.floor(paneH * BAR.actionH))
 	local actionW = math.clamp(math.floor(paneH * BAR.actionW), m.actionMinW, 240)
-	local customW = actionW
-	local actionLean, actionY, actionX, customX, starW, starX
-	if side then
-		actionH = px(SIDE.action)
-		actionLean = Make.lean(actionH)
-		-- The box: the face stands its lift over it, a gap under the block.
-		actionY = paneH + below
-		local between = px(BAR.between)
-		starW = actionH + actionLean
-		starX = margin - paneX
-		local rowEnd = paneW - Make.lean(paneH + below)
-		customX = starX + starW - actionLean + between
-		customW = math.floor((rowEnd - customX + actionLean - between) / 2)
-		actionX = customX + customW - actionLean + between
-		actionW = rowEnd - actionX
-	else
-		actionLean = Make.lean(actionH)
-		-- Raised, a button stands its lift over its box.
-		actionY = math.floor((paneH - actionH + Theme.raisedLift) / 2)
-		-- The action leans with the bar's far side: `actionIn` from where that
-		-- side is at the action's top (its foot, right to left).
-		local actionIn = math.floor(paneH * BAR.actionIn)
-		actionX = if rtl then math.floor(lean * (1 - (actionY + actionH) / paneH) + actionIn)
-			else math.floor(paneW - lean * (actionY / paneH) - actionIn - actionW)
-		local step = actionW - actionLean + BAR.between
-		customX = if rtl then actionX + step else actionX - step
-		-- The star's block: as tall as the actions, about square.
-		starW = actionH + actionLean
-		starX = if rtl then customX + step else customX - (starW - actionLean + BAR.between)
-	end
+	local actionLean = Make.lean(actionH)
+	-- Raised, a button stands its lift over its box.
+	local actionY = math.floor((paneH - actionH + Theme.raisedLift) / 2)
+	-- The action leans with the bar's far side: `actionIn` from where that
+	-- side is at the action's top (its foot, right to left).
+	local actionIn = math.floor(paneH * BAR.actionIn)
+	local actionX = if rtl then math.floor(lean * (1 - (actionY + actionH) / paneH) + actionIn)
+		else math.floor(paneW - lean * (actionY / paneH) - actionIn - actionW)
+	local step = actionW - actionLean + BAR.between
+	local customX = if rtl then actionX + step else actionX - step
+	-- The star's block: as tall as the actions, about square.
+	local starW = actionH + actionLean
+	local starX = if rtl then customX + step else customX - (starW - actionLean + BAR.between)
 	-- Where the row begins (ends, right to left).
 	local actionsNear = if rtl then starX + starW else starX
 
-	-- The name, beside the car, as far as the star. On the side, under the
-	-- painting, from the block's near side to its far side.
+	-- The name, beside the car, as far as the star.
+	local nameS = math.clamp(math.floor(paneH * BAR.name), 26, 46)
+	local nameY = math.floor(paneH * BAR.nameY)
 	local carEnd = math.floor(carW / 2) + 6
 	local nameW, nameX
-	if side then
-		local inset = px(SIDE.inset)
-		nameX = lean - Make.lean(nameY) + inset
-		nameW = paneW - Make.lean(nameY) - inset - nameX
-	elseif rtl then
+	if rtl then
 		nameW = math.max(math.min(math.floor(paneW * BAR.nameRoom), carX - carEnd - actionsNear - 10), 60)
 		nameX = carX - carEnd - nameW
 	else
@@ -613,6 +443,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	nameCap.Parent = name
 
 	-- A chip: a slanted block as wide as what it says.
+	local chipH = math.clamp(math.floor(paneH * BAR.chip), 24, 34)
 	local chipLean = Make.lean(chipH)
 	local function chip(parent: Instance, chipName: string): (Frame, ImageLabel, TextLabel, ImageLabel)
 		local c = Make.frame(parent, chipName)
@@ -677,7 +508,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local b = Button.new(hero, {
 			text = Loc.t("cars.customize"),
 			kind = "light",
-			width = customW,
+			width = actionW,
 			height = actionH,
 			style = actionStyle,
 			round = true,
@@ -713,13 +544,14 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	action.root.ZIndex = 5
 	action.root.Position = UDim2.fromOffset(actionX, actionY)
 
-	-- The filters, over the bar's far end; on the side, across the panel's
-	-- top, over the cards.
-	local filters = TabBar.new(if side then body else hero, {
+	-- The filters, over the bar's far end.
+	local filterH = m.filterMin
+	local filterY = -m.gap - filterH
+	local filters = TabBar.new(hero, {
 		vertical = false,
 		slant = true,
 		round = true,
-		width = filterW,
+		width = m.filterMinW,
 		height = filterH,
 		gap = -(Make.lean(filterH) - 3),
 		style = { font = Theme.type.label.font, size = math.floor(filterH * 0.46) },
@@ -733,80 +565,69 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	filters.root.Name = "Filters"
 	filters.root.ZIndex = 5
 	local filterTabs: { TabBar.Tab } = {}
-	for _, d in views do
+	for _, d in ctx.views() do
 		table.insert(filterTabs, { id = d.id, label = if d.star then "★" else Loc.t("cars.filter." .. d.id, nil, d.label) })
 	end
 	filters.set(filterTabs)
-	if side then
-		filters.root.Position = UDim2.fromOffset(filterX, filterY)
-	else
-		filters.root.Position = UDim2.fromOffset(if rtl then 0 else paneW - filters.root.Size.X.Offset, filterY)
-	end
+	filters.root.Position = UDim2.fromOffset(if rtl then 0 else paneW - filters.root.Size.X.Offset, filterY)
 
 	----------------------------------------------------------------
 	-- DEALERSHIP: the + entry's tap, from a place of its own (the owner,
 	-- 2026-12-10: "i want the dealership option to be highlighted elsewhere
 	-- also"), a step over the filters, its far end the bar's. Raised in gold
 	-- with a still glow behind it. Made 1 / SIZE larger, so its metrics are
-	-- what the screen shows. Not on the side arrangement (SIDE).
+	-- what the screen shows.
 	----------------------------------------------------------------
-	local dealer: Button.Button? = nil
-	local dealerGlow: ImageLabel? = nil
-	if not side then
-		local function toDealer()
-			if ctx.busy() then
+	local function toDealer()
+		if ctx.busy() then
+			return
+		end
+		for _, e in ctx.entries() do
+			if e.key == Cars.PLUS then
+				ctx.act.entry(e)
 				return
 			end
-			for _, e in ctx.entries() do
-				if e.key == Cars.PLUS then
-					ctx.act.entry(e)
-					return
-				end
-			end
 		end
-		local dealerWhole = math.floor(m.dealerH / SIZE)
-		-- Raised, the face stands its lift over the button's box.
-		local dealerH = dealerWhole - Theme.raisedLift
-		local dealerW = math.floor(m.dealerW / SIZE)
-		local dealerX = if rtl then 0 else paneW - dealerW
-		local dealerTop = filterY - math.floor(DEALER.step / SIZE) - dealerWhole
-		local dealerTone = Fade.named(DEALER.fade)
-		local glow = Make.image(hero, "DealerGlow", Make.art.glow, dealerTone.top, DEALER.glow)
-		glow.AnchorPoint = Vector2.new(0.5, 0.5)
-		glow.Position = UDim2.fromOffset(dealerX + math.floor(dealerW / 2), dealerTop + math.floor(dealerWhole / 2))
-		glow.Size = UDim2.fromOffset(math.floor(dealerW * DEALER.glowW), math.floor(dealerWhole * DEALER.glowH))
-		glow.ZIndex = 4
-		dealerGlow = glow
-		local b = Button.new(hero, {
-			text = "+  " .. Loc.t("cars.dealer", nil, "DEALERSHIP"),
-			kind = "primary",
-			width = dealerW,
-			height = dealerH,
-			style = { font = Theme.type.button.font, size = math.floor(dealerH * 0.42) },
-			round = true,
-			raised = true,
-			tone = dealerTone,
-			onActivated = toDealer,
-		})
-		b.root.Name = "Dealer"
-		b.root.ZIndex = 5
-		b.root.Position = UDim2.fromOffset(dealerX, dealerTop + Theme.raisedLift)
-		dealer = b
 	end
+	local dealerWhole = math.floor(m.dealerH / SIZE)
+	-- Raised, the face stands its lift over the button's box.
+	local dealerH = dealerWhole - Theme.raisedLift
+	local dealerW = math.floor(m.dealerW / SIZE)
+	local dealerX = if rtl then 0 else paneW - dealerW
+	local dealerTop = filterY - math.floor(DEALER.step / SIZE) - dealerWhole
+	local dealerTone = Fade.named(DEALER.fade)
+	local dealerGlow = Make.image(hero, "DealerGlow", Make.art.glow, dealerTone.top, DEALER.glow)
+	dealerGlow.AnchorPoint = Vector2.new(0.5, 0.5)
+	dealerGlow.Position = UDim2.fromOffset(dealerX + math.floor(dealerW / 2), dealerTop + math.floor(dealerWhole / 2))
+	dealerGlow.Size = UDim2.fromOffset(math.floor(dealerW * DEALER.glowW), math.floor(dealerWhole * DEALER.glowH))
+	dealerGlow.ZIndex = 4
+	local dealer = Button.new(hero, {
+		text = "+  " .. Loc.t("cars.dealer", nil, "DEALERSHIP"),
+		kind = "primary",
+		width = dealerW,
+		height = dealerH,
+		style = { font = Theme.type.button.font, size = math.floor(dealerH * 0.42) },
+		round = true,
+		raised = true,
+		tone = dealerTone,
+		onActivated = toDealer,
+	})
+	dealer.root.Name = "Dealer"
+	dealer.root.ZIndex = 5
+	dealer.root.Position = UDim2.fromOffset(dealerX, dealerTop + Theme.raisedLift)
 
 	----------------------------------------------------------------
 	-- The strip: every car, in a row. It keeps to the body: the cards
-	-- leave at its sides. On the side, the grid: two across, scrolling
-	-- down (the mouse wheel), the cards placed by `fill`.
+	-- leave at its sides.
 	----------------------------------------------------------------
 	local strip = Instance.new("ScrollingFrame")
-	strip.Name = if side then "Grid" else "Strip"
+	strip.Name = "Strip"
 	strip.BackgroundTransparency = 1
 	strip.BorderSizePixel = 0
-	strip.Position = UDim2.fromOffset(stripX, stripY)
-	strip.Size = UDim2.fromOffset(stripW, stripH)
-	strip.ScrollingDirection = if side then Enum.ScrollingDirection.Y else Enum.ScrollingDirection.X
-	strip.AutomaticCanvasSize = if side then Enum.AutomaticSize.None else Enum.AutomaticSize.X
+	strip.Position = UDim2.fromOffset(0, stripY)
+	strip.Size = UDim2.fromOffset(room.X, stripH)
+	strip.ScrollingDirection = Enum.ScrollingDirection.X
+	strip.AutomaticCanvasSize = Enum.AutomaticSize.X
 	strip.CanvasSize = UDim2.new()
 	-- No bar (at 0 thick a hairline still drew under the cards, seen
 	-- 2026-11-12).
@@ -816,18 +637,14 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	Make.solid(strip)
 	strip.Parent = body
 	local cards = Make.frame(strip, "Cards")
-	if side then
-		cards.Size = UDim2.fromOffset(stripW, stripH)
-	else
-		cards.AutomaticSize = Enum.AutomaticSize.X
-		cards.Size = UDim2.fromOffset(0, stripH)
-		-- Slanted sides nest: each card starts under the last one's lean.
-		Make.list(cards, false, math.floor(cardW * STRIP.gap) - cardLean, rtl).VerticalAlignment = Enum.VerticalAlignment.Top
-		Make.pad(cards, CARD_INSET, m.margin, 0, m.margin)
-	end
+	cards.AutomaticSize = Enum.AutomaticSize.X
+	cards.Size = UDim2.fromOffset(0, stripH)
+	-- Slanted sides nest: each card starts under the last one's lean.
+	Make.list(cards, false, math.floor(cardW * STRIP.gap) - cardLean, rtl).VerticalAlignment = Enum.VerticalAlignment.Top
+	Make.pad(cards, CARD_INSET, m.margin, 0, m.margin)
 	local note = Make.text(body, "Note", "", Theme.type.body, Theme.color.text)
-	note.Position = UDim2.fromOffset(stripX + m.margin, if side then stripY + math.floor(stripH / 3) else stripY + math.floor(cardH / 2) - 10)
-	note.Size = UDim2.fromOffset(stripW - 2 * m.margin, 20)
+	note.Position = UDim2.fromOffset(m.margin, stripY + math.floor(cardH / 2) - 10)
+	note.Size = UDim2.fromOffset(room.X - 2 * m.margin, 20)
 	note.TextXAlignment = Enum.TextXAlignment.Center
 
 	----------------------------------------------------------------
@@ -855,8 +672,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		for i, e in ctx.entries() do
 			local isPlus = e.key == Cars.PLUS
 			local card = CarCard.new(cards, {
-				-- In the side's grid the + card fills its cell, as a card does.
-				width = if isPlus and not side then CarCard.plusWidth(cardH) else cardW,
+				width = if isPlus then CarCard.plusWidth(cardH) else cardW,
 				height = cardH,
 				name = e.name,
 				image = e.image,
@@ -867,10 +683,6 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			})
 			card.root.Name = "Item_" .. e.key
 			card.root.LayoutOrder = i
-			if side then
-				local col, row = (i - 1) % 2, (i - 1) // 2
-				card.root.Position = UDim2.fromOffset(gridIn + (if rtl then 1 - col else col) * stepX, gridIn + row * stepY)
-			end
 			local item: Shown = { entry = e, card = card }
 			table.insert(shown, item)
 			byKey[e.key] = item
@@ -878,25 +690,17 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 				ctx.act.entry(e)
 			end, card.press)
 		end
-		if side then
-			-- The canvas as tall as the rows, with room for the outline.
-			local rows = math.ceil(#shown / 2)
-			local tall = math.max(2 * gridIn + rows * stepY - (stepY - cardH), stripH)
-			cards.Size = UDim2.fromOffset(stripW, tall)
-			strip.CanvasSize = UDim2.fromOffset(0, tall)
-		end
 	end
 
 	-- Scrolls the strip until the card is in sight, clear of the body's
-	-- margins (the side's grid: down, clear of its outline's room).
+	-- margins.
 	local function reveal(item: Shown, instant: boolean?)
 		local c = item.card.root
-		local at = if side then c.AbsolutePosition.Y - strip.AbsolutePosition.Y + strip.CanvasPosition.Y
-			else c.AbsolutePosition.X - strip.AbsolutePosition.X + strip.CanvasPosition.X
-		local w = if side then c.AbsoluteSize.Y else c.AbsoluteSize.X
-		local win = if side then strip.AbsoluteSize.Y else strip.AbsoluteSize.X
-		local pos = if side then strip.CanvasPosition.Y else strip.CanvasPosition.X
-		local edge = if side then gridIn else m.margin * s * SIZE
+		local at = c.AbsolutePosition.X - strip.AbsolutePosition.X + strip.CanvasPosition.X
+		local w = c.AbsoluteSize.X
+		local win = strip.AbsoluteSize.X
+		local pos = strip.CanvasPosition.X
+		local edge = m.margin * s * SIZE
 		local to: number? = nil
 		if at < pos + edge then
 			to = math.max(at - edge, 0)
@@ -904,11 +708,10 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			to = at + w - win + edge
 		end
 		if to then
-			local goal = if side then Vector2.new(0, math.floor(to + 0.5)) else Vector2.new(to, 0)
 			if instant then
-				strip.CanvasPosition = goal
+				strip.CanvasPosition = Vector2.new(to, 0)
 			else
-				Motion.play(strip, Theme.motion.panel, { CanvasPosition = goal })
+				Motion.play(strip, Theme.motion.panel, { CanvasPosition = Vector2.new(to, 0) })
 			end
 		end
 	end
@@ -927,11 +730,8 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 				break
 			end
 		end
-		local d0, g0 = dealer, dealerGlow
-		if d0 and g0 then
-			d0.root.Visible = dealerOn
-			g0.Visible = dealerOn
-		end
+		dealer.root.Visible = dealerOn
+		dealerGlow.Visible = dealerOn
 		for _, item in shown do
 			local st = ctx.stateOf(item.entry)
 			local kind: CarCard.WordKind = "none"
@@ -1030,13 +830,8 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		Motion.arrive(back, Vector2.new(0, -Theme.slide))
 		Motion.arrive(hero, Vector2.new(0, -Theme.slide * 0.5))
 		Motion.arrive(strip, Vector2.new(0, Theme.slide))
-		if side then
-			Motion.arrive(filters.root, Vector2.new(0, Theme.slide))
-		end
 	end
 
-	-- What holds the side's body (itself, or its group going out).
-	local holder: Instance = body
 	local function outro(): number
 		if Motion.calm() then
 			return 0
@@ -1057,20 +852,6 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		ui.Size = UDim2.new(1, 0, 1, -over)
 		ui.Parent = group
 		Motion.play(group, Theme.motion.fade, { GroupTransparency = 1 })
-		if side then
-			-- The side's body, outside the root, fades in a group of its own
-			-- in the screen's pixels.
-			local own = Instance.new("CanvasGroup")
-			own.Name = "GoingSide"
-			own.BackgroundTransparency = 1
-			own.BorderSizePixel = 0
-			own.Size = body.Size
-			own.ZIndex = body.ZIndex
-			own.Parent = gui
-			body.Parent = own
-			holder = own
-			Motion.play(own, Theme.motion.fade, { GroupTransparency = 1 })
-		end
 		sceneTo(false, false)
 		return math.max(Theme.motion.fade.seconds, SCENE_FADE.Time)
 	end
@@ -1089,10 +870,9 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 				item.card.pop()
 			end
 		end,
-		-- One row: a PC's left and right arrows walk it. The side's grid:
-		-- two across, the up and down arrows a row.
+		-- One row: a PC's left and right arrows walk it.
 		cols = function(): number
-			return if side then 2 else math.max(#shown, 1)
+			return math.max(#shown, 1)
 		end,
 		focus = function(key: string?, quiet: boolean?)
 			local old = if ring then byKey[ring] else nil
@@ -1111,9 +891,6 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		end,
 		destroy = function()
 			root:Destroy()
-			if side then
-				holder:Destroy()
-			end
 		end,
 		intro = intro,
 		outro = outro,

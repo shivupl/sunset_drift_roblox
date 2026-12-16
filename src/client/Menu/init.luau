@@ -1277,8 +1277,7 @@ function Menu.start(h: Page.Hooks, remotes: Folder)
 			build(true)
 		end
 	end)
-	-- (PcCars: MY CARS on a PC, side or ribbon; UI/Screens/Cars.)
-	for _, name in { "ForceTouch", "ScreenSim", "PcCars" } do
+	for _, name in { "ForceTouch", "ScreenSim" } do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			if isOpen then
 				build(true)
