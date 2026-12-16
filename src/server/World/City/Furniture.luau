@@ -57,7 +57,7 @@ local function along(seg: Segment, d: number, lateral: number): (number, number)
 end
 
 local function palm(ctx: Context, c: CCfg, rng: Random, parent: Instance, xM: number, zM: number, yM: number)
-	local key = if rng:NextNumber() < c.furniture.fanPalmFraction then "fanPalm" else "datePalm"
+	local key = if rng:NextNumber() < c.furniture.slimPalmFraction then "slimPalm" else "datePalm"
 	local base = CFrame.new(at(ctx, xM, zM, yM)) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0) * CFrame.Angles(rng:NextNumber(-0.06, 0.06), 0, rng:NextNumber(-0.06, 0.06))
 	AssetRegistry.place(key, base, rng:NextNumber(0.8, 1.15), ctx.mps, parent, c.shadows.palms)
 end
@@ -174,16 +174,14 @@ function Furniture.build(ctx: Context, c: CCfg, plan: Streets.Plan, parent: Inst
 				Build.part({ name = "Hedge", size = Vector3.new(ctx.s(sx), ctx.s(0.9), ctx.s(sz)), cframe = CFrame.new(at(ctx, x, z, medianTop + 0.45)), color = Color3.fromRGB(64, 92, 52):Lerp(Color3.new(0, 0, 0), rng:NextNumber(0, 0.15)), material = Enum.Material.Grass, parent = street })
 				hd += f.medianPalmSpacingM
 			end
-			-- Palms along the shop fronts, on the pavement (all fan palms
-			-- until 2026-12-16; now furniture.fanPalmFraction of them).
+			-- Palms along the shop fronts, on the pavement, all one kind
+			-- (furniture.shopFrontPalm).
 			local ppd = f.pavementPalmSpacingM * 0.6
 			while ppd < len do
 				for _, side in { -1, 1 } do
 					if rng:NextNumber() < 0.55 then
 						local x, z = along(seg, ppd + rng:NextNumber(-2, 2), side * (half + b.kerbWidthM + 3.2))
-						-- No draw at 0: these palms took none before, so the city's
-						-- layout (every palm, car and bench after) stays as it was.
-						local key = if f.fanPalmFraction > 0 and rng:NextNumber() < f.fanPalmFraction then "fanPalm" else "datePalm"
+						local key = f.shopFrontPalm
 						AssetRegistry.place(key, CFrame.new(at(ctx, x, z, pavementTop)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), rng:NextNumber(0.75, 1.0), ctx.mps, palms, false)
 					end
 				end

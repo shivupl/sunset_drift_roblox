@@ -290,10 +290,13 @@ local config = {
 	},
 
 	furniture = {
-		-- Share of the city's palms that are fan palms. 0 since 2026-12-16
-		-- (0.3 of the random ones and every shop-front palm before): the fan
-		-- palm mesh costs about 2.5x the date palm's triangles.
-		fanPalmFraction = 0,
+		-- Share of the city's street palms that are the slim palm, the rest
+		-- date palms (2026-12-16, the owner's two picks).
+		slimPalmFraction = 0.3,
+		-- The palm along the shop fronts: every one the same, as they were
+		-- (all fan palms until 2026-12-16). No random draw, so the layout
+		-- after them does not move.
+		shopFrontPalm = "slimPalm",
 		-- Densities after the performance pass: the first build put 570
 		-- parked cars, 270 lamps and 260 palms on the boulevards for 6,200
 		-- parts of furniture. This is about a third of that and reads the

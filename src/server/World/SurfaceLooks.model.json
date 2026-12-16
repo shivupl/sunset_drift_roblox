@@ -1,0 +1,35 @@
+{
+  "ClassName": "Folder",
+  "Children": [
+    {
+      "Name": "datePalmFronds",
+      "ClassName": "SurfaceAppearance",
+      "Properties": {
+        "ColorMap": "rbxassetid://109083378016378",
+        "NormalMap": "rbxassetid://80519688026250",
+        "RoughnessMap": "rbxassetid://103255508426280",
+        "MetalnessMap": "rbxassetid://129866149065454",
+        "AlphaMode": "Transparency"
+      }
+    },
+    {
+      "Name": "datePalmTrunk",
+      "ClassName": "SurfaceAppearance",
+      "Properties": {
+        "ColorMap": "rbxassetid://79732904695091",
+        "NormalMap": "rbxassetid://131137084374213",
+        "RoughnessMap": "rbxassetid://91014285578426",
+        "MetalnessMap": "rbxassetid://76479372693876",
+        "AlphaMode": "Overlay"
+      }
+    },
+    {
+      "Name": "slimPalm",
+      "ClassName": "SurfaceAppearance",
+      "Properties": {
+        "ColorMap": "rbxassetid://471195476",
+        "AlphaMode": "Transparency"
+      }
+    }
+  ]
+}

@@ -17,6 +17,8 @@
 -- sub-3,000 check has to be made in Studio's Asset Manager.
 local AssetService = game:GetService("AssetService")
 
+local SurfaceLooks = script.Parent:FindFirstChild("SurfaceLooks")
+
 local AssetRegistry = {}
 
 export type Piece = {
@@ -26,6 +28,11 @@ export type Piece = {
 	offsetM: Vector3, -- centre of the piece from the prop base, metres
 	color: Color3?, -- applied when there is no texture
 	material: Enum.Material?,
+	-- A SurfaceAppearance in World/SurfaceLooks.model.json to wear in place of
+	-- the TextureID: a game script cannot set a SurfaceAppearance's maps, so
+	-- the ones a mesh needs are shipped as instances and cloned on.
+	look: string?,
+	doubleSided: boolean?, -- for leaves seen from both sides
 }
 
 export type Prop = {
@@ -35,27 +42,38 @@ export type Prop = {
 	pieces: { Piece },
 }
 
--- Palm pack by RewqNeveraH (store 136594315861568). Textured trunk and a real
--- date-palm crown. The two together are the signature tree of the map.
+-- The owner's two palms (2026-12-16), picked from photographs of eleven
+-- (WORLD.md "Palms"): the date palm and the slim palm. Each piece wears its
+-- store model's SurfaceAppearance (World/SurfaceLooks.model.json) and is
+-- double sided as published. With only the colour map as TextureID the
+-- date palm's fronds came out black on their shaded side.
+--
+-- Date palm, realistic, by cube3D (store 89463346483188): a textured trunk
+-- and a crown of fronds. The store model is 5.04 m tall; here it is 16 m at
+-- scale 1 (every size and offset times 3.175), close to the 17.7 m of the
+-- palm before it. About 2,400 triangles on screen at 18 m.
+local K_DATE = 16 / 5.04
 local DATE_PALM: Prop = {
-	name = "Date palm, textured",
-	creator = "RewqNeveraH",
-	notes = "Trunk 1242062543 + crown 1242062493, textures from the same pack.",
+	name = "Date palm, realistic",
+	creator = "cube3D (store 89463346483188)",
+	notes = "Trunk 108543178243116, colour 79732904695091; fronds 117518544940004, colour 109083378016378.",
 	pieces = {
-		{ meshId = 1242062543, textureId = 1242063083, sizeM = Vector3.new(0.9, 11.7, 0.95), offsetM = Vector3.new(0, 5.85, 0) },
-		{ meshId = 1242062493, textureId = 1242063026, sizeM = Vector3.new(6.6, 7.1, 6.7), offsetM = Vector3.new(0, 11.7 - 1.1 + 3.55, 0) },
+		{ meshId = 108543178243116, textureId = 79732904695091, look = "datePalmTrunk", sizeM = Vector3.new(0.407, 3.79, 0.402) * K_DATE, offsetM = Vector3.new(-0.058, 1.895, -0.231) * K_DATE },
+		{ meshId = 117518544940004, textureId = 109083378016378, look = "datePalmFronds", doubleSided = true, sizeM = Vector3.new(2.792, 2.516, 2.534) * K_DATE, offsetM = Vector3.new(0, 3.782, 0) * K_DATE },
 	},
 }
 
--- Untextured pair that appears in two separate packs. Slimmer and taller,
--- coloured here. Used as the second variety so a row is never one tree.
-local FAN_PALM: Prop = {
-	name = "Palm, untextured, coloured",
-	creator = "unknown, shared across packs",
-	notes = "Trunk 3397171347 + crown 3397175421.",
+-- Slim palm, "Realistic Palm Tree" by Narrakin (store 471214939): one mesh,
+-- straight textured trunk and a neat crown. 12.8 m as published, 15 m here at
+-- scale 1. About 1,000 triangles on screen at 18 m. The second variety, so a
+-- row is never one tree (the part the untextured fan palm played before).
+local K_SLIM = 15 / 12.807
+local SLIM_PALM: Prop = {
+	name = "Slim palm, realistic",
+	creator = "Narrakin (store 471214939)",
+	notes = "Mesh 471192566, colour 471195476.",
 	pieces = {
-		{ meshId = 3397171347, textureId = 0, sizeM = Vector3.new(0.7, 15.8, 0.78), offsetM = Vector3.new(0, 7.9, 0), color = Color3.fromRGB(96, 78, 58), material = Enum.Material.Wood },
-		{ meshId = 3397175421, textureId = 0, sizeM = Vector3.new(4.4, 4.7, 4.4), offsetM = Vector3.new(0, 15.8 - 0.9 + 2.35, 0), color = Color3.fromRGB(58, 84, 46), material = Enum.Material.Grass },
+		{ meshId = 471192566, textureId = 471195476, look = "slimPalm", doubleSided = true, sizeM = Vector3.new(5.78, 12.807, 5.757) * K_SLIM, offsetM = Vector3.new(0, 6.4035, 0) * K_SLIM },
 	},
 }
 
@@ -297,7 +315,7 @@ AssetRegistry.props = {
 	camel = CAMEL,
 	scrub = SCRUB,
 	datePalm = DATE_PALM,
-	fanPalm = FAN_PALM,
+	slimPalm = SLIM_PALM,
 	rockA = ROCK_A,
 	rockB = ROCK_B,
 	streetLamp = STREET_LAMP,
@@ -423,6 +441,9 @@ AssetRegistry.rejected = {
 	"1436325105, 10354687850, 3097584763, 18363394399: script-free but cartoon coconut palms, bright green, wrong tree for Riyadh",
 	"76007165574946, 79982036713249: Philips-branded lamp housings, real-world brand",
 	"87617624889799: six spam scripts and only a bare trunk mesh",
+	"1242062543 + 1242062493 (RewqNeveraH date palm) and 3397171347 + 3397175421 (untextured fan palm): the map's palms until 2026-12-16, replaced by the owner's picks from photographs; the fan palm also cost 2.5x the triangles",
+	"86621471482468: titled 'Date Palm' (stylized), is a red box reading OOF with three scripts",
+	"72138937029545, 10354687850, 14410101480: cartoon palms, wrong style; 12033629444: untextured and ~20k triangles; 88842453042625: a pack of a dozen palms at ~77k triangles",
 	"89044383946547: traffic light is six plain parts and five scripts; built from boxes instead",
 	"123728150857841, 14047515737: satellite dishes are plain-part builds; built from a tilted cylinder instead",
 	"120535861432410: the Cybertruck and Rimac in the car pack are real-world brands; only the two generic bodies are used",
@@ -560,12 +581,19 @@ function AssetRegistry.place(key: string, base: CFrame, scale: number, mps: numb
 		m.CanTouch = false
 		m.CastShadow = castShadow
 		m.Size = piece.sizeM * scale / mps
-		if piece.textureId > 0 then
+		local look = if piece.look and SurfaceLooks then SurfaceLooks:FindFirstChild(piece.look) else nil
+		if look then
+			m.TextureID = ""
+			look:Clone().Parent = m
+		elseif piece.textureId > 0 then
 			m.TextureID = `rbxassetid://{piece.textureId}`
 		else
 			m.TextureID = ""
 			m.Color = piece.color or Color3.fromRGB(120, 110, 100)
 			m.Material = piece.material or Enum.Material.Plastic
+		end
+		if piece.doubleSided then
+			m.DoubleSided = true
 		end
 		m.CFrame = base * CFrame.new(piece.offsetM * scale / mps)
 		m.Parent = model

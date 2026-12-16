@@ -79,7 +79,7 @@ local function palm(cfg: Config, ctx: Context, at: Vector3, rng: Random, parent:
 		* CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
 		* CFrame.Angles(rng:NextNumber(-lean, lean), 0, rng:NextNumber(-lean, lean))
 	if cfg.scatter.useMeshes then
-		local key = if rng:NextNumber() < p.varietyFraction then "fanPalm" else "datePalm"
+		local key = if rng:NextNumber() < p.varietyFraction then "slimPalm" else "datePalm"
 		if AssetRegistry.place(key, base, scale, ctx.mps, parent, cfg.shadows.palms) then
 			return
 		end

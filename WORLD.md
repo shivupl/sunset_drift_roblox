@@ -903,7 +903,7 @@ the old low-poly bracket lamp poor); a traffic
 signal (boxes) where each side street meets a boulevard; parked cars (two
 unbranded bodies from a low-poly pack plus its wheel mesh, five parts each)
 in the parking lanes at 18% of slots; bins and benches (meshes) along the
-pavements; clipped hedges between the median palms; date palms (fan palms until 2026-12-16, which cost 2.5x the triangles) along the
+pavements; clipped hedges between the median palms; date palms with slim palms mixed in (the owner's two picks, 2026-12-16; see "Palms") along the
 shop fronts; bus shelters on the boulevards; zebra crossings across every
 side-street mouth; bollards and planters round the plaza. Nothing here
 collides.
@@ -977,6 +977,38 @@ cannot be focused from the MCP session and throttles to 15 fps unfocused.
 The shadow caster count is the number to watch on a phone (about 900 in
 the whole city, of which a few hundred are in view at once); `shadows` in
 CityConfig turns palms or buildings off per type.
+
+
+## Palms
+
+The owner picked two palms on 2026-12-16 from photographs of eleven Creator
+Store palms (the rejects and why are in AssetRegistry's rejected list):
+
+- **Date palm** (`datePalm`, cube3D, store 89463346483188): textured trunk
+  and a crown of fronds, 16 m at scale 1. The main palm.
+- **Slim palm** (`slimPalm`, Narrakin, store 471214939): one mesh, 15 m at
+  scale 1. 30% of the highway, dune and city street palms; every shop-front
+  palm.
+
+Each piece wears its store model's SurfaceAppearance, shipped as instances
+in `World/SurfaceLooks.model.json` because a game script cannot set a
+SurfaceAppearance's maps (Plugin capability). With only the colour map as
+TextureID the date palm's fronds rendered black on their shaded side.
+
+Placement and counts did not change (the keys swapped, the random draws did
+not): Scatter 270, DuneLife 124, city 550, meet 3, roundabouts 76.
+
+Measured from the driver's seat at the spawn, Scatter's palms on screen:
+
+| | Before (RewqNeveraH date + fan) | After (date + slim) |
+|---|---|---|
+| Triangles per date palm | ~490 | ~460 |
+| Triangles per second palm | ~2,000 (fan) | ~525 (slim) |
+| Scene at the spawn | 603 draw calls / ~700k triangles (fan palms on), 511 / ~276k (date only) | 610 / ~500k |
+
+The scene number moves by ±100k with what has streamed in; the per-palm
+figures are the reliable ones. The fan-palm figure is from the earlier
+0a66751 measurement (91 fan palms, ~187k).
 
 ## Performance
 

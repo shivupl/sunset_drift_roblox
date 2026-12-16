@@ -1160,10 +1160,10 @@ local config = {
 			medianMarginM = 2.2,
 			medianMaxPerClump = 2,
 			-- Variety picks: fraction of palms that use the second mesh.
-			-- 0 since 2026-12-16 (was 0.3): the fan palm mesh is about 2.5x the
-			-- date palm's triangles, and 91 of them were about 187k of the 700k
-			-- triangles on screen at the spawn. Every palm is a date palm now.
-			varietyFraction = 0,
+			-- Share of palms that are the slim palm, the rest date palms. 0.3
+			-- with the owner's two picks (2026-12-16); it was 0 for a while that
+			-- day, when the second variety was the fan palm at 2.5x the cost.
+			varietyFraction = 0.3,
 			minScale = 0.8,
 			maxScale = 1.25,
 			-- Outer shoulders, thinning out with distance. Denser than the

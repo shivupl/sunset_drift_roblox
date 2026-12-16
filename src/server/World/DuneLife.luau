@@ -156,7 +156,7 @@ function DuneLife.build(cfg: Config, ctx: Context, path: Path, parent: Instance)
 		local base = CFrame.new(onSand(at))
 			* CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
 			* CFrame.Angles(rng:NextNumber(-lean, lean), 0, rng:NextNumber(-lean, lean))
-		local key = if rng:NextNumber() < p.varietyFraction then "fanPalm" else "datePalm"
+		local key = if rng:NextNumber() < p.varietyFraction then "slimPalm" else "datePalm"
 		if AssetRegistry.place(key, base, rng:NextNumber(p.minScale, p.maxScale), ctx.mps, folder, shadows) then
 			bump("palms")
 		end
