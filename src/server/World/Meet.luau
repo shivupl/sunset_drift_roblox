@@ -163,7 +163,8 @@ function Meet.build(cfg: Config, ctx: Context, road: Instance, parent: Instance)
 	-- The pergola over the walkway.
 	local pg = m.pergola
 	local pergola: Instance = Build.folder("Pergola", folder)
-	local postZ = { wk.z0 + 0.4, wk.z1 - 0.4 }
+	local pz0 = wk.z0 + pg.frontInsetM -- the roof's front edge (WorldConfig: clear of the chase camera)
+	local postZ = { pz0 + 0.4, wk.z1 - 0.4 }
 	local postCount = math.floor(wk.halfWidthM * 2 / pg.postEveryM)
 	local span = postCount * pg.postEveryM
 	for _, z in postZ do
@@ -174,7 +175,7 @@ function Meet.build(cfg: Config, ctx: Context, road: Instance, parent: Instance)
 	end
 	local slats = math.floor(span / pg.slatEveryM)
 	for i = 0, slats do
-		box("Slat", rowMid - span / 2 + i * pg.slatEveryM, pg.heightM, wz, 0.16, 0.12, wd - 0.2, pg.timber, Enum.Material.Wood, { parent = pergola, shadow = true })
+		box("Slat", rowMid - span / 2 + i * pg.slatEveryM, pg.heightM, (pz0 + wk.z1) / 2, 0.16, 0.12, wk.z1 - pz0 - 0.2, pg.timber, Enum.Material.Wood, { parent = pergola, shadow = true })
 	end
 	-- Benches under it, facing the cars (turned half round: a quarter turn,
 	-- as first written, stood them end-on to the stalls).

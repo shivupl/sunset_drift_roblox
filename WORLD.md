@@ -426,7 +426,10 @@ meets it, all in the bay's frame (WorldConfig `meet`):
 - **Where you stand.** A paved walkway behind the stalls, 2 cm proud, under
   a timber pergola whose slats stripe it with shade, with benches. The
   `PlayerSpawn` is moved onto it: measured, the character lands at the
-  walkway's middle facing the cars and the road out.
+  walkway's middle facing the cars and the road out. The pergola's roof
+  starts 2 m back from the walkway's front edge (`pergola.frontInsetM`,
+  2026-12-16): at the edge, the car's chase camera in its stall sat 0.2 m
+  inside the roof and a slat filled the bottom third of the first view.
 - **Where your car is.** Ten marked, numbered stalls, 4 m by 6 m, exactly
   CarSpawner's slots: measured, a kit car lands 2.3 by 4.6 m in the middle
   of stall 1.
