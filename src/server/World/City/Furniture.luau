@@ -181,7 +181,9 @@ function Furniture.build(ctx: Context, c: CCfg, plan: Streets.Plan, parent: Inst
 				for _, side in { -1, 1 } do
 					if rng:NextNumber() < 0.55 then
 						local x, z = along(seg, ppd + rng:NextNumber(-2, 2), side * (half + b.kerbWidthM + 3.2))
-						local key = if rng:NextNumber() < f.fanPalmFraction then "fanPalm" else "datePalm"
+						-- No draw at 0: these palms took none before, so the city's
+						-- layout (every palm, car and bench after) stays as it was.
+						local key = if f.fanPalmFraction > 0 and rng:NextNumber() < f.fanPalmFraction then "fanPalm" else "datePalm"
 						AssetRegistry.place(key, CFrame.new(at(ctx, x, z, pavementTop)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), rng:NextNumber(0.75, 1.0), ctx.mps, palms, false)
 					end
 				end
