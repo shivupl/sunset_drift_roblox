@@ -1,0 +1,71 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "resolution": "1K",
+  "aspect_ratio": "16:9",
+  "refs_note": "REFERENCE IMAGES. Image 1 is the owner's picked MY CARS page for a PC (layout A, the garage wall): its scene, title, BACK block, cash chip, big BATROL, name card and buttons are the base to edit. Image 2 is the game's MY CARS page as it is today: take ONLY the look of its car cards from it (not its layout, not its bottom ribbon, not its DEALERSHIP button).",
+  "style": "Output: an EDIT of image 1, one screenshot of 'Hajwala', a Roblox game about Saudi highway drifting at sunset, on a PC with a 16:9 monitor, showing its MY CARS page. KEEP IMAGE 1'S LAYOUT, SCENE AND CARS EXACTLY: the same dusk highway scene behind (dark road, palms, lamp posts, orange-violet sky, the white car parked in the middle distance), the same camera; the page title at the top left (the italic cream words MY CARS followed by image 1's Arabic word, copied exactly as drawn, never redrawn or changed); the white BACK block under it at the left edge; the gold coin cash chip reading 1,405,000 at the top right; on the left the picked BATROL painted large on its dusk card with the name BATROL in very big italic cream letters and the small dark AWD chip; under it one row of three buttons: a dark square button holding an outlined star, CUSTOMIZE as a cream button with dark letters, DRIVE as the ONE sunset-orange button (orange running into warm coral red, cream letters). THE CAR CARDS on the right are the game's own cards from image 2, made UPRIGHT: each card is a plain upright rounded rectangle with straight vertical sides, never slanted, never a parallelogram, never leaning; deep dusk purple, a little lighter toward its lower left; the painted car picture in its upper part; the car's name in big heavy condensed italic cream capitals along its bottom left; a small green round tick in its top right corner. The six cards, each exactly once, with these exact names and pictures as in image 1: KAMRI (white sedan, with the small green italic IN USE word beside its tick), BATROL (white big four-by-four, the picked card, outlined in a thin sand-gold line), KRUZER 80 (silver boxy four-by-four), LEKZAS (champagne gold luxury sedan), KROWNVIK (dark grey long sedan), SONATTA (white sedan). The filters are small tabs ALL, RWD, FWD, AWD and a star, ALL picked as a cream tab with dark letters, the others dark with cream letters, upright with straight sides. THE RIGHT SIDE IS SIMPLE: no DEALERSHIP button anywhere on the page, no gold button on the right, nothing added in its place. RULES: flat crisp shapes that could be built from Roblox frames, images and text; no glow, no neon, no sparkles, no light rays, no blur effects; no small grey descriptive text, no stats, no stat bars, no taglines, no prices, no labels other than those listed; no real car makes, badges or logos; no new Arabic anywhere; no other words, letters or numbers besides those listed and those already in image 1; never write colour names, rules or directions as text in the image. Keep every button about as tall as image 1's CUSTOMIZE button, never taller."
+ },
+ "jobs": [
+  {
+   "name": "mycars_pc2_A1_upright",
+   "out": "assets/generated/ui/mycars_pc2/mycars_pc2_A1_upright.png",
+   "what": "MY CARS PC A variants 2026-12-16, A1 Upright wall: A's panel with DEALERSHIP gone, filters at its top, 2x3 upright cards",
+   "refs": [
+    "assets/generated/ui/mycars_pc/mycars_pc_A_wall.png",
+    "assets/generated/ui/refs/mycars_pc/now_mycars.jpg"
+   ],
+   "prompt": "VARIANT A1, THE UPRIGHT WALL. Keep image 1's layout, scene and car exactly, and the whole left side exactly as image 1 draws it; change only the right panel. The right panel stays the same tall dusk-purple panel in the same place and size. Remove the + DEALERSHIP button; the filter tabs move up to the panel's top edge, in one row across its width. Below them the six cards in the same grid of three rows by two columns, each card now an upright rounded rectangle with straight sides like image 2's cards made upright, all six fully visible, even gaps."
+  },
+  {
+   "name": "mycars_pc2_A2_small",
+   "out": "assets/generated/ui/mycars_pc2/mycars_pc2_A2_small.png",
+   "what": "MY CARS PC A variants 2026-12-16, A2 Small grid: wider panel, two rows of three smaller upright cards, upright buttons left",
+   "refs": [
+    "assets/generated/ui/mycars_pc/mycars_pc_A_wall.png",
+    "assets/generated/ui/refs/mycars_pc/now_mycars.jpg"
+   ],
+   "prompt": "VARIANT A2, THE SMALL GRID. Keep image 1's layout, scene and car exactly; change only the following. The right panel becomes a little wider and shorter, sitting vertically centred beside the big car: at its top the filter tabs in one row at its left; under them the six cards SMALLER, in TWO ROWS OF THREE columns, each a compact upright rounded rectangle with straight sides (car picture on top, name in italic caps under it), all six fully visible, even gaps, with clear purple margin round them. The left name card shrinks a little to make room, keeping its dusk sunset look; the star square, CUSTOMIZE and DRIVE under it become plain upright rounded rectangles with straight sides."
+  },
+  {
+   "name": "mycars_pc2_A3_list",
+   "out": "assets/generated/ui/mycars_pc2/mycars_pc2_A3_list.png",
+   "what": "MY CARS PC A variants 2026-12-16, A3 List: one column of six wide short cards, picture right and name left",
+   "refs": [
+    "assets/generated/ui/mycars_pc/mycars_pc_A_wall.png",
+    "assets/generated/ui/refs/mycars_pc/now_mycars.jpg"
+   ],
+   "prompt": "VARIANT A3, THE LIST. Keep image 1's layout, scene and car exactly, and the left side as image 1 draws it; change only the right panel. The right panel is a little narrower than image 1's, same height. At its top the filter tabs in one row. Below them the six cars as ONE COLUMN of six wide short cards stacked with small even gaps, each card an upright rounded rectangle with straight sides, as wide as the panel: the car's name in big italic cream caps at its left, the painted car picture at its right end, the small green tick at its top right; BATROL's card outlined in sand gold; KAMRI's card with IN USE beside its tick. All six fully visible, in the order KAMRI, BATROL, KRUZER 80, LEKZAS, KROWNVIK, SONATTA."
+  },
+  {
+   "name": "mycars_pc2_A4_sidetabs",
+   "out": "assets/generated/ui/mycars_pc2/mycars_pc2_A4_sidetabs.png",
+   "what": "MY CARS PC A variants 2026-12-16, A4 Side tabs: filters as a vertical strip at the panel's left, 2x3 upright cards beside it",
+   "refs": [
+    "assets/generated/ui/mycars_pc/mycars_pc_A_wall.png",
+    "assets/generated/ui/refs/mycars_pc/now_mycars.jpg"
+   ],
+   "prompt": "VARIANT A4, THE SIDE TABS. Keep image 1's layout, scene and car exactly; change only the following. The right panel keeps image 1's place and size. Down the panel's LEFT edge, the filter tabs stand as ONE VERTICAL STRIP of five stacked square-ish upright tabs: ALL (picked, cream with dark letters), RWD, FWD, AWD, and the star, top to bottom. To the right of that strip the six cards in a grid of three rows by two columns, each an upright rounded rectangle with straight sides, all six fully visible, even gaps. On the left side, the name card becomes a plain upright rounded rectangle with straight sides (same dusk sunset fill), and the star square, CUSTOMIZE and DRIVE become upright rounded rectangles with straight sides."
+  },
+  {
+   "name": "mycars_pc2_A5_open",
+   "out": "assets/generated/ui/mycars_pc2/mycars_pc2_A5_open.png",
+   "what": "MY CARS PC A variants 2026-12-16, A5 Open: no panel, filters on top and 2x3 upright cards straight on the scene",
+   "refs": [
+    "assets/generated/ui/mycars_pc/mycars_pc_A_wall.png",
+    "assets/generated/ui/refs/mycars_pc/now_mycars.jpg"
+   ],
+   "prompt": "VARIANT A5, THE OPEN WALL. Keep image 1's layout, scene and car exactly, and the left side as image 1 draws it; change only the right side. Remove the tall purple right panel entirely: no panel, no frame, no backing box. In its place, standing straight on the dusk scene: the filter tabs in one row at the top, right-aligned under the cash chip; below them the six cards in a grid of three rows by two columns, each an upright rounded rectangle with straight sides, solid deep dusk purple so they read clearly over the road, all six fully visible, even gaps. The scene shows between the cards."
+  },
+  {
+   "name": "mycars_pc2_A6_bighero",
+   "out": "assets/generated/ui/mycars_pc2/mycars_pc2_A6_bighero.png",
+   "what": "MY CARS PC A variants 2026-12-16, A6 Big hero: narrow right panel of small square cards, the name card larger",
+   "refs": [
+    "assets/generated/ui/mycars_pc/mycars_pc_A_wall.png",
+    "assets/generated/ui/refs/mycars_pc/now_mycars.jpg"
+   ],
+   "prompt": "VARIANT A6, THE BIG HERO. Keep image 1's scene and car exactly; change only the proportions. The right panel becomes NARROW, about a quarter of the screen wide, hugging the right edge from under the cash chip to the bottom: at its top the filter tabs in one row filling its width; under them the six cards in three rows by two columns, each a small square-ish upright rounded rectangle with straight sides (car picture on top, name in italic caps under it), all six fully visible, even gaps. The left name card grows wider and taller into the freed room, a plain upright rounded rectangle with straight sides and the same dusk sunset fill, the BATROL picture larger on it, the name BATROL larger with the AWD chip; under it the star square, CUSTOMIZE and a wider DRIVE as upright rounded rectangles with straight sides, spanning the card's width."
+  }
+ ]
+}
