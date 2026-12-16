@@ -2357,9 +2357,17 @@ pane, of a card).
   - **RAIL** (F): the name and the stats over a thin gold line, the three
     buttons hanging under its far end.
   - **BEFORE:** the rail and card, as before.
-  - **The camera:** `GarageConfig.dealer.pc` (framing 1.2, lift 0.09): at
+  - **The camera:** `GarageConfig.dealer.pc`, framing 1.1, lift 0 (at
     1.05 the Batrol ran off the left of the narrower room; at 1.4 the camera
-    stood behind the room's wall. `GarageView` now stops the eye 0.5 m short
+    stood behind the room's wall). It was 1.2 and 0.09; the owner: "move
+    everything a bit higher or maybe the view or something so there isnt
+    soo much floor". Now the car is bigger and lower, its turntable just
+    over the name (RAIL, PLATE; the Batrol side-on clear of both sides).
+  - **The list's top** (the owner, again: "the menu on the right can start
+    where the top of the back button starts"): the tabs' tops level with
+    BACK's (both 7.6 real px down at 1024 x 603), the panel's edge 6 ref px
+    under the cash chip (`PC.cashGap`); its pad over the tabs shrinks to
+    stay level (`PC.topPadLeast`). `GarageView` now stops the eye 0.5 m short
     of any wall between it and the car whenever a framing is over 1: at 1.2
     a Krown Vik Fleet's camera stood inside the showroom's Pier and the
     screen showed only its blur.

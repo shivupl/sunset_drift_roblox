@@ -540,9 +540,12 @@ GarageConfig.reveal = {
 --   pc        a PC's layouts with the list at the right (DealerLot's
 --             `DealerPc` but `before`): the room left of the list is
 --             narrower, so the camera stands further back (at 1.05 the
---             Batrol ran off the screen's left at 1024 x 603), and the car
---             a step higher over the name and buttons on the floor. The
---             builder's numbers, 2026-12-16.
+--             Batrol ran off the screen's left at 1024 x 603). First 1.2
+--             with the car 0.09 up; then the owner: "move everything a bit
+--             higher or maybe the view or something so there isnt soo much
+--             floor": 1.1 and 0, the car bigger and lower, its turntable
+--             just over the name (the Batrol side-on still clear of the
+--             screen's left and the list, 2026-12-16).
 --   statNames the stat bars' words. Two (the owner, 2026-12-10: "leave the
 --             'stats' thing alone just had speed and something else
 --             maybe"): TOP SPEED, and DRIFT for a drift game. Were four
@@ -556,7 +559,7 @@ GarageConfig.dealer = {
 	lift = 0.07,
 	framing = 1.05,
 	shift = 0.03,
-	pc = { framing = 1.2, lift = 0.09 },
+	pc = { framing = 1.1, lift = 0 },
 	statNames = { "TOP SPEED", "DRIFT" },
 	default = { 6, 6 },
 	stats = {

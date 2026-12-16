@@ -246,6 +246,10 @@ local PC = {
 	fade = { h = 0.36, foot = 0.25 },
 	rule = { h = 2, see = 0.15 },
 	side = 28,
+	-- From the cash chip's foot to the list's edge, and the least room over
+	-- the tabs inside it (the tabs level with BACK's top).
+	cashGap = 6,
+	topPadLeast = 6,
 }
 -- A grid tile's insides, as TILE's: the name over the price, both at the
 -- left.
@@ -1017,13 +1021,19 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		-- Level with BACK (it started 64 px down, under Roblox's player list,
 		-- which took a click on SUV; Dealer.luau hides that list while a PC's
 		-- layout is open; the owner, 2026-12-16: "move the menu higher").
-		local listTop = top + Theme.stroke.hair
+		-- Then (the owner, again: "the menu on the right can start where the
+		-- top of the back button starts"): the tabs' tops level with BACK's,
+		-- the panel's edge over them, kept PC.cashGap under the cash chip
+		-- (its top pad shrinks to stay level when that is tight).
+		local cashFoot = middle + math.ceil(chromeH / 2)
+		local listTop = math.max(top - lp - lift, cashFoot + PC.cashGap)
+		local topPad = math.max(top - lift - listTop, PC.topPadLeast)
 		local tabs = tabLook()
 		local tabH = if tabs == "photo" then m.tab + TABS.photoAdd else m.tab
 		local tabGap = if tabs == "before" then 4 else TABS.gap
 		-- COLUMN's buttons under the list: the pair over BUY.
 		local colH = if look == "column" then m.gap + m.pairH + m.gap + m.buyH else 0
-		local gridY = lp + tabH + lp
+		local gridY = topPad + tabH + lp
 		local innerW = lw - 2 * lp
 		-- Room in each tile's cell for a picked one to grow.
 		local grow = math.ceil(innerW / 3 * (Theme.pickScale - 1) / 2) + 1
@@ -1123,7 +1133,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			pick = Theme.raised.primary,
 			onPick = filter,
 		})
-		bar.root.Position = UDim2.fromOffset(lp, lp + lift)
+		bar.root.Position = UDim2.fromOffset(lp, topPad + lift)
 		bar.set({
 			{ id = "ALL", label = Loc.t("dealer.all", nil, "ALL") },
 			{ id = "SEDAN", label = Loc.t("dealer.sedan", nil, "SEDAN") },
