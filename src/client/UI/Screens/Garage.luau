@@ -3662,11 +3662,23 @@ local PC_GARAGE = {
 	tabsH = 56,
 	tabsIcon = 24,
 	tabsWord = 13,
+	-- SLANT BAR: the bar's blocks leaning as the store's tabs, words alone.
+	slantH = 58,
+	slantGap = 4,
+	slantWord = 17,
+	-- ICON DOCK: square tiles of icons, the picked one this wide with its
+	-- word.
+	iconsH = 66,
+	iconsIcon = 30,
+	iconsWord = 16,
+	iconsOpenW = 158,
 	-- The LAYOUT chip in the head (in the PC menus' reference pixels): its
 	-- width (LAYOUT 5/5 · SHOWCASE at 15), its gap from the car's name.
 	chipW = 236,
 	chipGap = 14,
 	chipWord = 15,
+	-- The BOTTOM chip beside it (BOTTOM 3/5 · SLANT at 15).
+	bottomChipW = 196,
 }
 
 -- Where a PC layout puts the items' panel (tilesCards): its left edge and
@@ -3679,7 +3691,7 @@ type CardsPlace = { x: number, w: number, across: number, wideAcross: number }
 -- "phone": none of that, the phone's own arrangement sized up, in the
 -- variation `looks` names (the attributes a phone picks it by: `forced`).
 type PcPlan = {
-	rail: "grid" | "column" | "dock" | "phone" | "foot" | "block" | "tabs",
+	rail: "grid" | "column" | "dock" | "phone" | "foot" | "block" | "tabs" | "slant" | "icons",
 	looks: { [string]: string }?,
 	panel: "right" | "left",
 	panelW: number?, -- nil: the phone's share
@@ -5459,12 +5471,15 @@ end
 
 -- A raised part's tile grows a little under the mouse (as the pins' labels
 -- do), the picked one too.
+local function hoverOn(b: GuiObject)
+	local grow = Make.scale(b)
+	Hover.watch(b, function(over: boolean)
+		Motion.play(grow, Theme.motion.pick, { Scale = if over then 1.04 else 1 })
+	end)
+end
 local function hoverTabs(items: { RaisedTab })
 	for _, it in items do
-		local grow = Make.scale(it.button)
-		Hover.watch(it.button, function(over: boolean)
-			Motion.play(grow, Theme.motion.pick, { Scale = if over then 1.04 else 1 })
-		end)
+		hoverOn(it.button)
 	end
 end
 
@@ -5619,6 +5634,142 @@ local function tilesPanelTabs(root: Frame, ctx: Types.Ctx, room: Vector2, bodyY:
 	}
 end
 
+-- A leaning raised block as the store's tabs and the head's MY CARS: its
+-- word alone in the middle, the face and lip to repaint.
+type LeanTab = { id: string, button: ImageButton, face: ImageLabel, lip: ImageLabel, fade: UIGradient, label: TextLabel }
+local function leanTab(parent: GuiObject, id: string, word: string, w: number, h: number, size: number, onActivated: () -> ()): LeanTab
+	local b = Instance.new("ImageButton")
+	b.Name = "Tab_" .. id
+	b.AutoButtonColor = false
+	b.BackgroundTransparency = 1
+	b.ImageTransparency = 1
+	b.Size = UDim2.fromOffset(w, h - Theme.raisedLift)
+	Make.raise(b, h - Theme.raisedLift, Theme.color.block, Theme.color.lip)
+	local face = b:FindFirstChild("Face") :: ImageLabel
+	local lip = b:FindFirstChild("Lip") :: ImageLabel
+	local fade = Instance.new("UIGradient")
+	fade.Parent = face
+	local label = Make.text(b, "Label", word, Theme.type.button)
+	label.RichText = true
+	label.Size = UDim2.fromScale(1, 1)
+	label.TextSize = size
+	label.TextXAlignment = Enum.TextXAlignment.Center
+	label.TextTruncate = Enum.TextTruncate.None
+	b.Activated:Connect(onActivated)
+	b.Parent = parent
+	return { id = id, button = b, face = face, lip = lip, fade = fade, label = label }
+end
+
+local function paintLean(it: LeanTab, r: Theme.Raised)
+	it.face.ImageColor3 = Color3.new(1, 1, 1)
+	it.fade.Color = ColorSequence.new(r.top, r.foot)
+	it.fade.Rotation = r.turn
+	it.lip.ImageColor3 = r.lip
+	it.label.TextColor3 = r.ink
+end
+
+-- SLANT BAR: FOOT BAR's bar as the store's tabs, leaning blocks with their
+-- words alone, BACK the first; the panel stands on it, REV under the car.
+local function tilesSlantBar(root: Frame, ctx: Types.Ctx, room: Vector2): TilesRail
+	local m, p = TILES, PC_GARAGE
+	local _, parts = splitTabs(ctx.tabs)
+	local h = p.slantH
+	local w = room.X - m.margin - PINS.right
+	local rail = Make.frame(root, "Rail")
+	rail.Position = UDim2.fromOffset(m.margin, room.Y - m.foot - h)
+	rail.Size = UDim2.fromOffset(w, h)
+	local n = #parts + 1
+	local bw = math.floor((w - (n - 1) * p.slantGap) / n)
+	local back = leanTab(rail, "back", "‹  " .. Loc.t("chrome.back"), bw, h, p.slantWord, function()
+		if not ctx.busy() then
+			ctx.act.leave()
+		end
+	end)
+	back.button.Name = "Back"
+	local items: { LeanTab } = {}
+	for i, t in parts do
+		local x = i * (bw + p.slantGap)
+		local id = t.id
+		local it = leanTab(rail, id, Loc.t("garage.tab." .. id, nil, t.label), if i == #parts then w - x else bw, h, p.slantWord, function()
+			if not ctx.busy() then
+				Sound.play("tab")
+				ctx.act.tab(id)
+			end
+		end)
+		it.button.Position = UDim2.fromOffset(x, 0)
+		table.insert(items, it)
+	end
+	hoverOn(back.button)
+	for _, it in items do
+		hoverOn(it.button)
+	end
+	return {
+		root = rail,
+		width = 0,
+		swaps = false,
+		bottomH = h + m.gap,
+		panelFoot = h + m.gap,
+		revMid = true,
+		refresh = function()
+			local c = GarageColors.now()
+			paintLean(back, c.tile)
+			local tab = ctx.tab()
+			for _, it in items do
+				paintLean(it, if it.id == tab then (c.pick or Fade.now()) else c.tile)
+			end
+		end,
+	}
+end
+
+-- ICON DOCK: BACK, then the parts as square tiles with their icons alone;
+-- the picked one opens wide enough for its word. REV under the car.
+local function tilesIconDock(root: Frame, ctx: Types.Ctx, room: Vector2): TilesRail
+	local m, p = TILES, PC_GARAGE
+	local _, parts = splitTabs(ctx.tabs)
+	local h = p.iconsH
+	local faceH = h - Theme.raisedLift
+	local rail = Make.frame(root, "Rail")
+	rail.Position = UDim2.fromOffset(m.margin, room.Y - m.foot - h)
+	rail.Size = UDim2.fromOffset(room.X - m.margin - PINS.right, h)
+	pcBack(rail, ctx, 0, h, p.dockBackW, h)
+	local row = Make.frame(rail, "Row")
+	row.Position = UDim2.fromOffset(p.dockBackW + p.dockGap, 0)
+	row.Size = UDim2.fromOffset(rail.Size.X.Offset - p.dockBackW - p.dockGap, h)
+	Make.list(row, false, p.dockGap).VerticalAlignment = Enum.VerticalAlignment.Top
+	local items: { RaisedTab } = {}
+	local textX = 14 + p.iconsIcon + 8
+	for i, t in parts do
+		local it = raisedTab(row, ctx, t, faceH, h)
+		it.button.LayoutOrder = i
+		it.icon.AnchorPoint = Vector2.new(0, 0.5)
+		it.icon.Size = UDim2.fromOffset(p.iconsIcon, p.iconsIcon)
+		it.label.Position = UDim2.fromOffset(textX, 0)
+		it.label.Size = UDim2.fromOffset(p.iconsOpenW - textX - 10, faceH)
+		it.label.TextSize = p.iconsWord
+		it.label.TextXAlignment = Enum.TextXAlignment.Left
+		table.insert(items, it)
+	end
+	hoverTabs(items)
+	return {
+		root = rail,
+		width = 0,
+		swaps = false,
+		bottomH = h + m.gap,
+		panelFoot = h + m.gap,
+		revMid = true,
+		refresh = function()
+			paintTabs(ctx, items)
+			local tab = ctx.tab()
+			for _, it in items do
+				local open = it.id == tab
+				it.button.Size = UDim2.fromOffset(if open then p.iconsOpenW else faceH, faceH)
+				it.icon.Position = UDim2.fromOffset(if open then 14 else math.floor((faceH - p.iconsIcon) / 2), math.floor(faceH / 2))
+				it.label.Visible = open
+			end
+		end,
+	}
+end
+
 -- The LAYOUT chip on a PC (PC_GARAGE): which layout is up, a tap the next.
 -- In the head's row after the car's name; nil where the context has none.
 pcChip = function(head: GuiObject, ctx: Types.Ctx, rowH: number, order: number): Button.Button?
@@ -5650,6 +5801,56 @@ pcChip = function(head: GuiObject, ctx: Types.Ctx, rowH: number, order: number):
 	chip.root.Name = "Chip"
 	chip.root.Position = UDim2.fromOffset(p.chipGap, math.floor((rowH - h) / 2) + Theme.raisedLift)
 	return chip
+end
+
+-- The bottom-button layouts, walked by a chip of their own beside LAYOUT
+-- (the owner, 2026-12-16: "make the bottom buttons more different maybe 1
+-- varaiation like 4, also make a sepperate button for me to itterate
+-- through just these"): keys of Garage.pc and the chip's word for each.
+local PC_BOTTOMS = {
+	{ key = "foot", name = "BAR" },
+	{ key = "grid", name = "GRID" },
+	{ key = "footdock", name = "DOCK" },
+	{ key = "slant", name = "SLANT" },
+	{ key = "icons", name = "ICONS" },
+}
+local function pcBottomChip(head: GuiObject, ctx: Types.Ctx, rowH: number, order: number)
+	if not ctx.layoutChip then
+		return
+	end
+	local player = Players.LocalPlayer
+	local at: number? = nil
+	for i, e in PC_BOTTOMS do
+		if e.key == player:GetAttribute("PcGarage") then
+			at = i
+		end
+	end
+	if not at then
+		return
+	end
+	local p = PC_GARAGE
+	local holder = Make.frame(head, "BottomChip")
+	holder.LayoutOrder = order
+	holder.Size = UDim2.fromOffset(p.bottomChipW + p.chipGap, rowH)
+	local h = math.floor(rowH * 0.72)
+	local chip = Button.new(holder, {
+		text = string.format("BOTTOM %d/%d · %s", at, #PC_BOTTOMS, PC_BOTTOMS[at].name),
+		kind = "block",
+		straight = true,
+		raised = true,
+		tone = GarageColors.now().tile,
+		width = p.bottomChipW,
+		height = h - Theme.raisedLift,
+		style = { font = Theme.type.label.font, size = p.chipWord },
+		sound = "tab",
+		onActivated = function()
+			if not ctx.busy() then
+				player:SetAttribute("PcGarage", PC_BOTTOMS[at % #PC_BOTTOMS + 1].key)
+			end
+		end,
+	})
+	chip.root.Name = "Chip"
+	chip.root.Position = UDim2.fromOffset(p.chipGap, math.floor((rowH - h) / 2) + Theme.raisedLift)
 end
 
 -- Locked-in defaults per owner picks (2026-12-07):
@@ -5857,6 +6058,10 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 			rail = tilesFootGrid(root, ctx, room, rightX - m.gap)
 		elseif plan.rail == "tabs" then
 			rail = tilesPanelTabs(root, ctx, room, bodyY, rightX, w)
+		elseif plan.rail == "slant" then
+			rail = tilesSlantBar(root, ctx, room)
+		elseif plan.rail == "icons" then
+			rail = tilesIconDock(root, ctx, room)
 		else
 			rail = tilesClean2x(root, ctx, bodyY, sideRoom, dress, p.tileMax)
 		end
@@ -6012,6 +6217,7 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 	-- A PC's LAYOUT chip at the head's end, after MY CARS and the name or
 	-- after BACK and its car badge (PC_GARAGE); nil on a phone.
 	pcChip(head, ctx, rowH, 3)
+	pcBottomChip(head, ctx, rowH, 4)
 
 	-- REV slot: positioned & styled per GarageChrome (and avoids bottom strip).
 	local revSlot = Make.frame(root, "RevSlot")
@@ -6393,6 +6599,14 @@ Garage.pc = {
 	{ key = "foot", layout = pcLayout("pcFoot", "FOOT BAR", { rail = "foot", panel = "right", panelW = P.showcaseW, across = P.showcaseAcross, wideAcross = P.showcaseWide }) },
 	{ key = "grid", layout = pcLayout("pcGrid", "FOOT GRID", { rail = "block", panel = "right", panelW = P.showcaseW, across = P.showcaseAcross, wideAcross = P.showcaseWide }) },
 	{ key = "tabs", layout = pcLayout("pcTabs", "TABS ON TOP", { rail = "tabs", panel = "right", panelW = P.showcaseW, across = P.showcaseAcross, wideAcross = P.showcaseWide }) },
+	-- More bottom buttons, unlike the bar and the grid (the owner, the same
+	-- day: "make the bottom buttons more different maybe 1 varaiation like
+	-- 4"): DOCK's row (4) beside SHOWCASE's panel; the bar as the store's
+	-- leaning tabs; icons alone, the picked one opened. The BOTTOM chip
+	-- walks these and FOOT BAR and FOOT GRID (PC_BOTTOMS).
+	{ key = "footdock", layout = pcLayout("pcFootDock", "DOCK RIGHT", { rail = "dock", panel = "right", panelW = P.showcaseW, across = P.showcaseAcross, wideAcross = P.showcaseWide }) },
+	{ key = "slant", layout = pcLayout("pcSlant", "SLANT BAR", { rail = "slant", panel = "right", panelW = P.showcaseW, across = P.showcaseAcross, wideAcross = P.showcaseWide }) },
+	{ key = "icons", layout = pcLayout("pcIcons", "ICON DOCK", { rail = "icons", panel = "right", panelW = P.showcaseW, across = P.showcaseAcross, wideAcross = P.showcaseWide }) },
 } :: { { key: string, layout: Types.Layout } }
 
 return Garage

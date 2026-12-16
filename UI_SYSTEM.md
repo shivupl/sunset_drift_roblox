@@ -5310,6 +5310,19 @@ choosing from, or bring an earlier one back:
     place (`revMid`, `revSpot`). Checked in Studio (1064 x 631): FOOT BAR's
     bar 12 to 1047 px with the panel 10 px over it; a click on a tab picks
     its category.
+  - 14-16 (the owner, the same day: "make the bottom buttons more different
+    maybe 1 varaiation like 4, also make a sepperate button for me to
+    itterate through just these"), beside the same panel:
+    - 14 "footdock" DOCK RIGHT: DOCK's row (4, `tilesDockRow`) with the panel
+      on the right standing over it, REV after the row's last tile.
+    - 15 "slant" SLANT BAR (`tilesSlantBar`): FOOT BAR's bar as the store's
+      leaning tabs (`leanTab`, `Make.raise`), BACK and the parts' words
+      alone, 58 tall; REV under the car.
+    - 16 "icons" ICON DOCK (`tilesIconDock`): BACK, then the parts as square
+      tiles of their icons; the picked one opens to 158 with its word.
+    The BOTTOM chip beside LAYOUT (`pcBottomChip`, `PC_BOTTOMS`) walks
+    only the bottom-button layouts: FOOT BAR, FOOT GRID, DOCK RIGHT, SLANT
+    BAR, ICON DOCK. It shows only on one of them; LAYOUT still walks all 16.
   Removed as duplicates (what each repeated):
   - ORIGINAL (22c5f30, 09-28) of POLISH: the same panel, the sets as words
     and the badge in a row under the name. Its era is still in

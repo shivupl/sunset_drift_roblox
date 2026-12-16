@@ -88,6 +88,9 @@ GarageConfig.layoutOffset = {
 	pcFoot = -0.19,
 	pcGrid = -0.19,
 	pcTabs = -0.19,
+	pcFootDock = -0.19,
+	pcSlant = -0.19,
+	pcIcons = -0.19,
 } :: { [string]: number }
 -- The same, up the screen: the car's middle sits this fraction of the
 -- screen's height above the centre, for a layout whose items run along
@@ -101,6 +104,10 @@ GarageConfig.layoutLift = {
 	pcFoot = 0.08,
 	pcGrid = 0.11,
 	pcTabs = 0.04,
+	-- DOCK RIGHT, SLANT BAR, ICON DOCK: a row along the foot as FOOT BAR's.
+	pcFootDock = 0.07,
+	pcSlant = 0.07,
+	pcIcons = 0.07,
 } :: { [string]: number }
 
 -- The garage shell's parts hidden while the view is up, on this screen
@@ -206,6 +213,9 @@ GarageConfig.layoutFraming = {
 	pcFoot = 1.18,
 	pcGrid = 1.24,
 	pcTabs = 1.18,
+	pcFootDock = 1.18,
+	pcSlant = 1.18,
+	pcIcons = 1.18,
 } :: { [string]: number }
 
 -- CUSTOMIZE in the car menu takes you to the garage from anywhere (the
