@@ -215,18 +215,11 @@ local BAR = { pieces = 10, gap = 2 }
 local PC_LOOKS = { "plate", "floor", "column", "rail", "before" }
 local PC_NAMES = { plate = "PLATE", floor = "FLOOR", column = "COLUMN", rail = "RAIL", before = "BEFORE" }
 -- ALL / SEDAN / SUV told apart (the owner, 2026-12-16: "distinguish the all
--- sedan suv from one another"; they read as one dark bar). Picked with the
--- LocalPlayer attribute `DealerTabs` (a second chip in Studio).
---   photo    each tab a car of its kind beside its word (the tiles'
---            pictures: ALL an SUV behind a sedan), apart
---   count    each word with how many cars it holds, apart
---   spaced   the words alone, further apart, each block outlined
---   before   as they were: three blocks 4 px apart
-local TAB_LOOKS = { "photo", "count", "spaced", "before" }
-local TAB_NAMES = { photo = "PHOTO", count = "COUNT", spaced = "SPACED", before = "BEFORE" }
--- Reference pixels: the gap between tabs apart, a photo tab's added height,
--- its picture's width for the tab's height, the count's see-through.
-local TABS = { gap = 12, photoAdd = 10, photoW = 1.9, countSee = 0.35 }
+-- sedan suv from one another"; three alike blocks 4 px apart read as one
+-- bar): the words alone, `gap` apart. SPACED, picked over PHOTO (a car of
+-- each kind beside its word) and COUNT (each word's number of cars), which
+-- are gone ("go with tabs spaced").
+local TABS = { gap = 12 }
 -- Reference pixels.
 --   list     the list panel's width, of the room's, least and most
 --   listPad  inside it
@@ -272,14 +265,6 @@ local TICK = { size = 1.7, gap = 0.3 }
 -- left.
 local GRID_TILE = { photoY = 0.4, photoH = 0.54, photoW = 0.9, name = 0.115, word = 0.1, drive = 0.085, pad = 0.07 }
 
-local function tabLook(): string
-	local v = Players.LocalPlayer:GetAttribute("DealerTabs")
-	if type(v) == "string" and table.find(TAB_LOOKS, v) then
-		return v
-	end
-	return TAB_LOOKS[1]
-end
-
 local function pcLook(): string
 	local v = Players.LocalPlayer:GetAttribute("DealerPc")
 	if type(v) == "string" and table.find(PC_LOOKS, v) then
@@ -292,58 +277,6 @@ type Painter = (car: Car, st: Status, cash: number) -> ()
 
 local function share(roomX: number, t: { share: number, least: number, most: number }): number
 	return math.clamp(math.floor(roomX * t.share), t.least, t.most)
-end
-
--- ALL / SEDAN / SUV dressed by `look` (TAB_LOOKS) after TabBar built them:
--- a picture of a car of each kind, or each tab's count. `h` is the blocks'
--- height.
-local function dressTabs(root: Frame, look: string, cars: { Car }, h: number)
-	if look ~= "photo" and look ~= "count" then
-		return
-	end
-	local first: { [string]: string } = {}
-	local count: { [string]: number } = { ALL = #cars }
-	for _, c in cars do
-		local image = c.image
-		if image and not first[c.body] then
-			first[c.body] = image
-		end
-		count[c.body] = (count[c.body] or 0) + 1
-	end
-	for _, b in root:GetChildren() do
-		local id = string.match(b.Name, "^Tab_(.+)$")
-		local label = b:FindFirstChild("Label")
-		if not id or not b:IsA("GuiObject") or not (label and label:IsA("TextLabel")) then
-			continue
-		end
-		if look == "count" then
-			label.RichText = true
-			label.Text = `{label.Text}  <font transparency="{TABS.countSee}">{count[id] or 0}</font>`
-			continue
-		end
-		-- A sedan for SEDAN, an SUV for SUV, the SUV behind the sedan for ALL.
-		local ph = math.floor(h * 0.9)
-		local pw = math.floor(ph * TABS.photoW)
-		local pics: { string } = {}
-		local kinds: { string } = if id == "ALL" then { "SUV", "SEDAN" } else { id }
-		for _, kind in kinds do
-			local image = first[kind]
-			if image then
-				table.insert(pics, image)
-			end
-		end
-		local wide = pw + (if #pics > 1 then math.floor(pw * 0.4) else 0)
-		for i, image in pics do
-			local pic = Make.image(b, "Photo" .. i, image)
-			pic.ScaleType = Enum.ScaleType.Fit
-			pic.AnchorPoint = Vector2.new(0, 0.5)
-			pic.Position = UDim2.new(0, 8 + (if i == 1 and #pics > 1 then math.floor(pw * 0.4) else 0), 0.5, 0)
-			pic.Size = UDim2.fromOffset(pw, ph)
-			pic.ZIndex = label.ZIndex
-		end
-		label.Position = UDim2.fromOffset(8 + wide, 0)
-		label.Size = UDim2.new(1, -(16 + wide), 1, 0)
-	end
 end
 
 function DealerLot.build(gui: ScreenGui, model: Model): View
@@ -1074,9 +1007,8 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		local cashFoot = middle + math.ceil(chromeH / 2)
 		local listTop = math.max(top - lp - lift, cashFoot + PC.cashGap)
 		local topPad = math.max(top - lift - listTop, PC.topPadLeast)
-		local tabs = tabLook()
-		local tabH = if tabs == "photo" then m.tab + TABS.photoAdd else m.tab
-		local tabGap = if tabs == "before" then 4 else TABS.gap
+		local tabH = m.tab
+		local tabGap = TABS.gap
 		-- COLUMN's buttons under the list: the pair over BUY.
 		local colH = if look == "column" then m.gap + m.pairH + m.gap + m.buyH else 0
 		local gridY = topPad + tabH + lp
@@ -1285,7 +1217,6 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			{ id = "SUV", label = Loc.t("dealer.suv", nil, "SUV") },
 		})
 		bar.pick("ALL", true)
-		dressTabs(bar.root, tabs, model.cars, tabH - lift)
 
 		-- A PC's keys, as the garage and the menu have them (Garage/Looks/
 		-- Keys): the arrows through the cars in sight (up and down a row),
@@ -1460,25 +1391,6 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		})
 		chip.root.Name = "LayoutChip"
 		chip.root.Position = UDim2.fromOffset(mg, top + back.Size.Y.Offset + m.gap + lift)
-		if look ~= "before" then
-			local tl = tabLook()
-			local ti = table.find(TAB_LOOKS, tl) or 1
-			local tabsChip = Button.new(root, {
-				text = `TABS {TAB_NAMES[tl] or tl} {ti}/{#TAB_LOOKS}`,
-				kind = "block",
-				width = 150,
-				height = chipH - lift,
-				style = { font = Theme.type.button.font, size = 16 },
-				round = true,
-				raised = true,
-				tone = Theme.raised.block,
-				onActivated = function()
-					Players.LocalPlayer:SetAttribute("DealerTabs", TAB_LOOKS[ti % #TAB_LOOKS + 1])
-				end,
-			})
-			tabsChip.root.Name = "TabsChip"
-			tabsChip.root.Position = UDim2.fromOffset(mg, top + back.Size.Y.Offset + m.gap + chipH + m.gap + lift)
-		end
 	end
 
 	------------------------------------------------------------------
@@ -1494,8 +1406,9 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 				car = e.car
 			end
 			local st = model.status(e.car.id)
-			-- Yours: no price, the tick says it (and no coin).
-			e.set(on, if st.owned then "" elseif st.rentLeft then "RENTED" else Make.money(e.car.price), st.rentLeft ~= nil or st.owned == true)
+			-- Yours: OWNED in the owned green, no coin (the owner, 2026-12-16:
+			-- "instead of the money for owned cars write owned").
+			e.set(on, if st.owned then Loc.t("state.owned", nil, "OWNED") elseif st.rentLeft then "RENTED" else Make.money(e.car.price), st.rentLeft ~= nil or st.owned == true)
 		end
 		local nowCash = model.cash()
 		cash.set(nowCash, nowCash == wasCash)

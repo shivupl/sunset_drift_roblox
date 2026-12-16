@@ -511,9 +511,8 @@ function Dealer.start(folder: Folder)
 	GarageView.onDealerEnter = onEnter
 	GarageView.onDealerLeave = onLeave
 	SpawnMenu.onDealer(Dealer.open)
-	-- A PC's layout and its tabs (DealerLot's `DealerPc`, `DealerTabs`):
-	-- the screen is built again.
-	for _, name in { "DealerPc", "DealerTabs" } do
+	-- A PC's layout (DealerLot's `DealerPc`): the screen is built again.
+	for _, name in { "DealerPc" } do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			if gui then
 				build()

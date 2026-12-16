@@ -2381,12 +2381,10 @@ pane, of a card).
     1024 x 603, was 64); SUV took a click there.
   - **ALL / SEDAN / SUV told apart** (the owner, the same message:
     "distinguish the all sedan suv from one another"; three alike dark
-    blocks 4 px apart read as one bar). Four looks on a second Studio chip
-    (TABS, attribute `DealerTabs`): PHOTO (default; each tab the tiles'
-    picture of the first car of its kind beside its word, ALL an SUV behind
-    a sedan, the tabs 10 ref px taller), COUNT (each word with its number
-    of cars, 35% see-through), SPACED (the words alone, 12 px apart), BEFORE
-    (4 px apart). PHOTO, COUNT and SPACED are 12 px apart (`TABS`).
+    blocks 4 px apart read as one bar): the words alone, 12 ref px apart
+    (`TABS.gap`). Picked from four looks on a TABS chip (the owner: "go
+    with tabs spaced"); PHOTO (a car of each kind beside its word), COUNT
+    (each word's number of cars), the chip and `DealerTabs` are gone.
   - **Polish** (the owner: "these all look solid but see how you can
     improve them even more"), on every PC layout:
     - **The list's ends:** the panel's dusk over the tiles at an end it
@@ -2415,7 +2413,9 @@ pane, of a card).
     lists the cars for sale, then yours (`Car.owned`, `Status.owned`). On
     an owned car's tile, phones and PC alike: the drive menu's green tick
     at the top right (`UI/Components/Tick`, the drive menu's `ticked` now
-    drawn through it), the drive word before it, no price. Picked, the
+    drawn through it), the drive word before it, and OWNED in the owned
+    green where the price was, no coin (the owner: "instead of the money
+    for owned cars write owned"; `state.owned`). Picked, the
     orange button reads DRIVE and takes you into it (`Dealer.drive`, which
     took rented cars only); RENT and TEST DRIVE are hidden. Read in Studio
     with the starter Kamri: last in ALL, ticked, DRIVE alone. DRIVE itself
