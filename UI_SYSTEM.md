@@ -2377,6 +2377,11 @@ pane, of a card).
     CARS' chip (`Menu/Cars` gives an empty drive) and every garage look's
     chip and car word (`GaragePanel.carDrive` is empty). MY CARS' RWD / FWD
     / AWD filter tabs stay: they are filters, not tags.
+  - **One stat, TOP SPEED** (the owner, 2026-12-16: "remove drift as a
+    scale option"; `GarageConfig.dealer.statNames`). A PC's stat line keeps
+    each stat its old width (`PC.statW` is now one stat's, 205 ref px), so
+    one bar does not run the old two's 440; PLATE's tile stands in the
+    middle of its row. Checked on all eight PC layouts: clear of each other.
   - **The camera:** `GarageConfig.dealer.pc`, framing 1.1, lift 0 (at
     1.05 the Batrol ran off the left of the narrower room; at 1.4 the camera
     stood behind the room's wall). It was 1.2 and 0.09; the owner: "move

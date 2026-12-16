@@ -190,6 +190,8 @@ local PLATE_PAD = 10
 -- The stat bars: ten pieces, filled from the primary's top colour to its
 -- foot's, the rest dark.
 local BAR = { pieces = 10, gap = 2 }
+-- The gap between stats in a PC's line, in gaps.
+local STAT_GAP = 3
 
 -- A PC's layouts (the owner, 2026-12-16, of the generated rounds: "for
 -- dealership this looks ok, but i think it can be rows of 3, and the room
@@ -249,7 +251,8 @@ local TABS = { gap = 12 }
 --   rows     the rows in sight the tiles are made for
 --   bigName  the car's name on the floor, at most
 --   statH    a stat in a line: its word and number over its pieces
---   statW    that line's width, at most
+--   statW    one stat's width in that line, at most (two were 440 with
+--            their gap; one, after DRIFT went, would have run 440 alone)
 --   rowW     a row of the three buttons, at most
 --   fade     the floor's fade: its height of the room's, and how see-
 --            through at the foot
@@ -262,7 +265,7 @@ local PC = {
 	rows = 3.3, -- the rows in sight, where the tiles' heights allow
 	bigName = 66,
 	statH = 40,
-	statW = 440,
+	statW = 205,
 	rowW = 640,
 	fade = { h = 0.36, foot = 0.25 },
 	rule = { h = 2, see = 0.15 },
@@ -702,7 +705,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 	-- ten pieces.
 	local function statLine(parent: GuiObject, x: number, y: number, w: number, h: number)
 		local n = #model.statNames
-		local gapX = m.gap * 3
+		local gapX = STAT_GAP * m.gap
 		local sw = math.floor((w - (n - 1) * gapX) / n)
 		local barH = math.max(math.floor(h * 0.2), 4)
 		local topH = h - barH - math.floor(h * 0.15)
@@ -740,6 +743,12 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 				st.number.Text = tostring(v[i] or 0)
 			end
 		end)
+	end
+
+	-- The stat line's width for its stats, PC.statW each, in at most `most`.
+	local function lineW(most: number): number
+		local n = #model.statNames
+		return math.min(most, n * PC.statW + (n - 1) * STAT_GAP * m.gap)
 	end
 
 	local function buttonStyle(bh: number): Theme.TextStyle
@@ -1352,19 +1361,23 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			local py = math.floor((rowH - lift - inside) / 2)
 			nameText(plate, PLATE_PAD + 4, py, pw - 2 * PLATE_PAD - 8, m.carName, light.ink)
 			chipRow(plate, PLATE_PAD + 4, py + m.carName + 4, pw - 2 * PLATE_PAD - 8)
-			statTiles(floor, ax + pw + gap, y0, sw, math.floor((rowH - m.gap) / 2), PLATE_PAD, true)
+			-- Each tile half the row (two filled it); fewer stand in its middle.
+			local n = #model.statNames
+			local tH = math.floor((rowH - m.gap) / 2)
+			local stackH = n * tH + (n - 1) * m.gap
+			statTiles(floor, ax + pw + gap, y0 + math.max(math.floor((rowH - stackH) / 2), 0), sw, tH, PLATE_PAD, true)
 			buyButton(floor, ax + pw + gap + sw + gap, y0, bw, m.buyH)
 			actionPair(floor, ax + pw + gap + sw + gap, y0 + m.buyH + m.gap, bw, m.pairH)
 		elseif look == "floor" then
 			local rw = math.min(aw, PC.rowW)
 			local rowY = foot - m.buyH
 			local statY = rowY - m.gap * 2 - PC.statH
-			statLine(floor, ax, statY, math.min(aw, PC.statW), PC.statH)
+			statLine(floor, ax, statY, lineW(aw), PC.statH)
 			nameRow(floor, ax, statY - m.gap - nameH, aw, nameH)
 			buttonRow(ax, rowY, rw, m.buyH)
 		elseif look == "column" then
 			local statY = foot - PC.statH
-			statLine(floor, ax, statY, math.min(aw, PC.statW), PC.statH)
+			statLine(floor, ax, statY, lineW(aw), PC.statH)
 			nameRow(floor, ax, statY - m.gap - nameH, aw, nameH)
 			local by = listTop + lh + m.gap
 			actionPair(floor, lx, by, lw, m.pairH, true)
@@ -1375,11 +1388,11 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			local nx = mg + math.max(back.Size.X.Offset, PC.chipW) + PC.side
 			local nw = ax + aw - nx
 			nameRow(floor, nx, top, nw, nameH)
-			statLine(floor, nx, top + nameH + m.gap, math.min(nw, PC.statW), PC.statH)
+			statLine(floor, nx, top + nameH + m.gap, lineW(nw), PC.statH)
 			buttonRow(ax, foot - m.buyH, math.min(aw, PC.rowW), m.buyH)
 		elseif look == "centre" then
 			local rw = math.min(aw, PC.rowW)
-			local sw = math.min(aw, PC.statW)
+			local sw = lineW(aw)
 			local rowY = foot - m.buyH
 			local statY = rowY - m.gap * 2 - PC.statH
 			statLine(floor, ax + math.floor((aw - sw) / 2), statY, sw, PC.statH)
@@ -1394,7 +1407,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			buttonRow(ax, rowY, math.min(aw, PC.rowW), m.buyH)
 		elseif look == "dock" then
 			local statY = foot - PC.statH
-			statLine(floor, ax, statY, math.min(aw, PC.statW), PC.statH)
+			statLine(floor, ax, statY, lineW(aw), PC.statH)
 			nameRow(floor, ax, statY - m.gap - nameH, aw, nameH)
 			buttonRow(lx, listTop + lh + m.gap, lw, m.buyH)
 		else -- rail
@@ -1411,7 +1424,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 				NumberSequenceKeypoint.new(1, 1),
 			})
 			fadeIn.Parent = rule
-			local sw = math.min(PC.statW, math.floor(aw * 0.42))
+			local sw = lineW(math.floor(aw * 0.42))
 			local over2 = ruleY - m.gap * 2
 			statLine(floor, ax + aw - sw, over2 - PC.statH, sw, PC.statH)
 			nameRow(floor, ax, over2 - nameH, aw - sw - PC.side, nameH)

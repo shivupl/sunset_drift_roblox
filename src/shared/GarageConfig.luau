@@ -546,10 +546,10 @@ GarageConfig.reveal = {
 --             floor": 1.1 and 0, the car bigger and lower, its turntable
 --             just over the name (the Batrol side-on still clear of the
 --             screen's left and the list, 2026-12-16).
---   statNames the stat bars' words. Two (the owner, 2026-12-10: "leave the
---             'stats' thing alone just had speed and something else
---             maybe"): TOP SPEED, and DRIFT for a drift game. Were four
---             (ACCEL and GRIP too).
+--   statNames the stat bars' words. One, TOP SPEED (the owner, 2026-12-16:
+--             "remove drift as a scale option"). Were TOP SPEED and DRIFT
+--             (2026-12-10: "leave the 'stats' thing alone just had speed
+--             and something else maybe"), and four before (ACCEL and GRIP).
 --   stats     each car's bars, 0 to 10, in statNames' order. DISPLAY ONLY:
 --             every car shares the arcade drive (CarConfig.arcade), so these
 --             are not read off the handling. The builder's guesses from
@@ -560,21 +560,21 @@ GarageConfig.dealer = {
 	framing = 1.05,
 	shift = 0.03,
 	pc = { framing = 1.1, lift = 0 },
-	statNames = { "TOP SPEED", "DRIFT" },
-	default = { 6, 6 },
+	statNames = { "TOP SPEED" },
+	default = { 6 },
 	stats = {
-		kamri = { 6, 5 },
-		kamri07 = { 6, 5 },
-		kamri12 = { 7, 5 },
-		sonatta = { 6, 4 },
-		akord = { 6, 4 },
-		krownvik = { 7, 8 },
-		krownvikfleet = { 7, 7 },
-		lekzas = { 8, 8 },
-		tahu = { 6, 6 },
-		kruzer80 = { 6, 7 },
-		kruzer300 = { 7, 6 },
-		batrol = { 7, 7 },
+		kamri = { 6 },
+		kamri07 = { 6 },
+		kamri12 = { 7 },
+		sonatta = { 6 },
+		akord = { 6 },
+		krownvik = { 7 },
+		krownvikfleet = { 7 },
+		lekzas = { 8 },
+		tahu = { 6 },
+		kruzer80 = { 6 },
+		kruzer300 = { 7 },
+		batrol = { 7 },
 	} :: { [string]: { number } },
 }
 
