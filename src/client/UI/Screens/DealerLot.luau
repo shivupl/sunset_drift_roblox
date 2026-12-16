@@ -253,9 +253,10 @@ local PC = {
 -- height, and its inset from the face's top and right edges, alike (the
 -- owner, 2026-12-16: "make sure the tick icon is better aligned to the
 -- corner and equedistant from both sides"; at 1024 x 603 it stood about
--- 2 real px from the face's top and 10 from its right, now 8 and 8), of
--- the tile's padding.
-local TICK = { size = 1.7, inset = 0.8 }
+-- 2 real px from the face's top and 10 from its right, then 8 and 8 at
+-- 0.8; then "move it a tiny tiny bit more into the corner": 0.6, 5.6 and 5.6),
+-- of the tile's padding.
+local TICK = { size = 1.7, inset = 0.6 }
 -- A grid tile's insides, as TILE's: the name over the price, both at the
 -- left.
 local GRID_TILE = { photoY = 0.4, photoH = 0.54, photoW = 0.9, name = 0.115, word = 0.1, drive = 0.085, pad = 0.07 }

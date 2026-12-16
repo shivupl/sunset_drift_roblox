@@ -2332,8 +2332,9 @@ pane, of a card).
   2026-12-16, the owner: "lets go with option 4, rail"; the other eight
   layouts below and their Studio chip and `DealerPc` attribute are removed
   from the code, kept here as the record). An owned tile's tick sits as far
-  from the face's top as from its right (8 real px each at 1024 x 603; it
-  was about 2 and 10; the owner: "make sure the tick icon is better aligned
+  from the face's top as from its right (5.6 real px each at 1024 x 603; it
+  was about 2 and 10, then 8 and 8 before "move it a tiny tiny bit more
+  into the corner"; the owner: "make sure the tick icon is better aligned
   to the corner and equedistant from both sides"; `TICK.inset`).
 - **Earlier: the dealership on a PC, nine layouts**
   (2026-12-16). The owner, of the generated rounds: "for dealership this
