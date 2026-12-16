@@ -5854,6 +5854,16 @@ local function pcHead(gui: ScreenGui, ctx: Types.Ctx, root: GuiObject)
 		return
 	end
 	Make.scale(title).Scale = k
+	-- The phone's own LAYOUT block (to a phone's other frames) repeats the
+	-- chip: out of sight; the pins frame's Studio SCROLL chip takes its place.
+	local swap = root:FindFirstChild("Layout")
+	if swap and swap:IsA("GuiObject") then
+		swap.Visible = false
+		local walk = root:FindFirstChild("ScrollCue")
+		if walk and walk:IsA("GuiObject") then
+			walk.Position = swap.Position
+		end
+	end
 	local rowH = Chrome.rowHeight(false)
 	local head = Make.frame(root, "PcHead")
 	head.AnchorPoint = Vector2.new(0, 0.5)
@@ -5958,7 +5968,7 @@ Garage.pc = {
 	-- The overhaul's phone frames with their own arrangements: the
 	-- categories on the panel's outer edge at the right (a5cd8bc), the
 	-- categories pinned to the car (5a164f5).
-	{ key = "side", layout = pcFrame("sunsetSide", "SIDE", buildSide) },
+	{ key = "side", layout = pcFrame("pcSide", "SIDE", buildSide) },
 	{ key = "pins", layout = pcFrame("sunsetPins", "PINS", buildPins) },
 	-- 1471007's bottom strip: the categories in a row along the foot, the
 	-- items on the right.

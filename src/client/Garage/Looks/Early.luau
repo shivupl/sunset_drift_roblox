@@ -84,23 +84,30 @@ function Early.build(gui: ScreenGui, ctx: Types.Ctx, era: Era): (Types.View, (am
 	stack.Padding = UDim.new(0, px(sp.md))
 	stack.Parent = panel
 
-	-- The header: GARAGE and its Arabic, the cash, LEAVE.
+	-- The header: GARAGE and its Arabic at the left; the cash and LEAVE at
+	-- the right (the title block is the header's width, so they stand in a
+	-- row of their own over it).
 	local header = Kit.frame(panel, "Header")
 	header.LayoutOrder = 1
 	header.Size = UDim2.new(1, 0, 0, target)
-	local titleHolder = Kit.frame(header, "TitleHolder")
-	titleHolder.Size = UDim2.fromScale(1, 1)
-	Kit.list(titleHolder, false, px(sp.md), Enum.VerticalAlignment.Center)
-	UIKit.title(titleHolder, ctx.title.en, ctx.title.ar, "display", touch).LayoutOrder = 1
+	UIKit.title(header, ctx.title.en, ctx.title.ar, "display", touch).LayoutOrder = 1
+	local right = Kit.frame(header, "Right")
+	right.AnchorPoint = Vector2.new(1, 0)
+	right.Position = UDim2.fromScale(1, 0)
+	right.AutomaticSize = Enum.AutomaticSize.X
+	right.Size = UDim2.fromOffset(0, target)
+	right.ZIndex = 2
+	local rl = Kit.list(right, false, px(sp.md), Enum.VerticalAlignment.Center)
+	rl.HorizontalAlignment = Enum.HorizontalAlignment.Right
 	-- Your balance is not something to press or pay: paint, not sodium.
-	local cash = UIKit.text(titleHolder, "0", "price", "paint", touch, false)
+	local cash = UIKit.text(right, "0", "price", "paint", touch, false)
 	cash.Name = "Cash"
-	cash.LayoutOrder = 2
+	cash.LayoutOrder = 1
 	cash.AutomaticSize = Enum.AutomaticSize.X
-	local leave = UIKit.button(header, "LEAVE", "secondary", touch)
+	cash.Size = UDim2.fromOffset(0, target)
+	local leave = UIKit.button(right, "LEAVE", "secondary", touch)
 	leave.Name = "Leave"
-	leave.AnchorPoint = Vector2.new(1, 0)
-	leave.Position = UDim2.fromScale(1, 0)
+	leave.LayoutOrder = 2
 	leave.Activated:Connect(function()
 		if not ctx.busy() then
 			ctx.act.leave()

@@ -74,6 +74,10 @@ GarageConfig.layoutOffset = {
 	-- (-0.06 is the concept's; a little further so EXHAUST's label clears
 	-- both the car's tail and the panel.)
 	sunsetPins = -0.075,
+	-- A PC's SIDE (client UI/Screens/Garage Garage.pc, 2026-12-16): the
+	-- room left of the rail is 0.58 of a 1024 x 603 window; at the phone's
+	-- -0.2 the turning car's nose left the screen side-on (Studio).
+	pcSide = -0.15,
 } :: { [string]: number }
 -- The same, up the screen: the car's middle sits this fraction of the
 -- screen's height above the centre, for a layout whose items run along
@@ -173,7 +177,12 @@ GarageConfig.layoutFraming = {
 	-- 2026-12-16) leave the car 0.39 and 0.45 of the width: at 1 its nose
 	-- reached the screen's edge in SHADE (Studio, 1024 x 603).
 	pcShowcase = 1.22,
-	pcShade = 1.18,
+	-- 1.18 framed the car at its resting turn; side-on as it turns its tail
+	-- left the screen's right edge (Studio, 1024 x 603, 2026-12-16): 1.32.
+	pcShade = 1.32,
+	-- A PC's SIDE: side-on the Kamri spanned 0.52 of the width at 1, its
+	-- room 0.58 (Studio, 1024 x 603, 2026-12-16).
+	pcSide = 1.1,
 } :: { [string]: number }
 
 -- CUSTOMIZE in the car menu takes you to the garage from anywhere (the
