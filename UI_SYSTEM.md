@@ -2409,6 +2409,17 @@ pane, of a card).
     scrolled to it; 2 showed the six sedans; 3 then 1 kept the Kruzer 300
     in sight; a 93 px drag on the Tahu scrolled to the top and kept the
     pick; BACKSPACE left, the keys unbound, the player list back.
+  - **Your own cars, last and ticked** (the owner, 2026-12-16: "show the
+    ones i already own but at the end of the menu just put a tick icon top
+    right like in the drive shift menu same icons"). `Dealer.forSale`
+    lists the cars for sale, then yours (`Car.owned`, `Status.owned`). On
+    an owned car's tile, phones and PC alike: the drive menu's green tick
+    at the top right (`UI/Components/Tick`, the drive menu's `ticked` now
+    drawn through it), the drive word before it, no price. Picked, the
+    orange button reads DRIVE and takes you into it (`Dealer.drive`, which
+    took rented cars only); RENT and TEST DRIVE are hidden. Read in Studio
+    with the starter Kamri: last in ALL, ticked, DRIVE alone. DRIVE itself
+    not pressed (it spawns the car).
   - Read in Studio at 1024 x 603: each layout built; a tile picked the car
     (name, stats, prices, the car); SUV showed the four SUVs; the wheel
     scrolled the list to its end; a long name came down to fit beside the

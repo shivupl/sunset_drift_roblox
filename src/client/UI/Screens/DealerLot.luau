@@ -63,6 +63,7 @@ local Sound = require(UI:WaitForChild("Sound"))
 local Components = UI:WaitForChild("Components")
 local Button = require(Components:WaitForChild("Button"))
 local Panel = require(Components:WaitForChild("Panel"))
+local Tick = require(Components:WaitForChild("Tick"))
 local TabBar = require(Components:WaitForChild("TabBar"))
 local Borrowed = require(UI.Parent:WaitForChild("Borrowed"))
 local Hover = require(UI.Parent:WaitForChild("Hover"))
@@ -77,10 +78,14 @@ export type Car = {
 	price: number,
 	rent: number,
 	image: string?,
+	-- Yours already: listed after the cars for sale, ticked (the owner,
+	-- 2026-12-16: "show the ones i already own but at the end of the menu
+	-- just put a tick icon top right like in the drive shift menu").
+	owned: boolean?,
 }
--- What the car picked is to you now: seconds left on a rental of it, and
--- seconds before it may be test driven again.
-export type Status = { rentLeft: number?, againIn: number? }
+-- What the car picked is to you now: seconds left on a rental of it,
+-- seconds before it may be test driven again, and whether it is yours.
+export type Status = { rentLeft: number?, againIn: number?, owned: boolean? }
 export type Model = {
 	touch: boolean,
 	rowLeft: number?,
@@ -260,6 +265,9 @@ local PC = {
 	-- its height of the room's under the top row, see-through at the top.
 	sky = { h = 0.12, top = 0.5 },
 }
+-- An owned car's tick on its tile: the disc's size of the drive word's
+-- height, and the gap before the word of the disc's.
+local TICK = { size = 1.7, gap = 0.3 }
 -- A grid tile's insides, as TILE's: the name over the price, both at the
 -- left.
 local GRID_TILE = { photoY = 0.4, photoH = 0.54, photoW = 0.9, name = 0.115, word = 0.1, drive = 0.085, pad = 0.07 }
@@ -432,6 +440,15 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		drive.Position = UDim2.fromOffset(w - pad, math.floor(pad * 0.6))
 		drive.Size = UDim2.fromOffset(math.floor(w * 0.4), px(T.drive))
 		drive.TextXAlignment = Enum.TextXAlignment.Right
+		if car.owned then
+			-- The drive menu's tick at the top right, the drive word before it
+			-- (its middle on the word's).
+			local n = math.floor(px(T.drive) * TICK.size)
+			local disc = Tick.disc(body, n, 3)
+			disc.AnchorPoint = Vector2.new(1, 0.5)
+			disc.Position = UDim2.fromOffset(w - pad, math.floor(pad * 0.6) + math.floor(px(T.drive) / 2))
+			drive.Position = UDim2.fromOffset(w - pad - n - math.floor(n * TICK.gap), math.floor(pad * 0.6))
+		end
 		-- The foot's line: the price at the right (the coin after it), the
 		-- name in what is left.
 		-- Stacked (a grid's tile): the name over the price, both at the left.
@@ -831,6 +848,9 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		third.root.Position = UDim2.fromOffset(testX, y + lift)
 		fit(third, style.size)
 		table.insert(painters, function(car: Car, st: Status, _cash: number)
+			-- Yours: nothing to rent or try; DRIVE alone (on BUY's place).
+			second.root.Visible = not st.owned
+			third.root.Visible = not st.owned
 			if st.rentLeft then
 				second.setText(Loc.t("dealer.drive", nil, "DRIVE"))
 				third.setText(`+{model.rentMinutes} MIN  {Make.money(car.rent)}`)
@@ -860,14 +880,24 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			sound = "",
 			round = true,
 			raised = true,
-			onActivated = model.buy,
+			onActivated = function()
+				if model.status(model.picked()).owned then
+					model.drive()
+				else
+					model.buy()
+				end
+			end,
 		})
 		b.root.Name = "Buy"
 		b.root.Position = UDim2.fromOffset(x, y + lift)
 		fit(b, style.size)
-		table.insert(painters, function(car: Car, _st: Status, nowCash: number)
+		table.insert(painters, function(car: Car, st: Status, nowCash: number)
 			local need = car.price - nowCash
-			b.setText(if need > 0 then `NEED {Make.money(need)} MORE` else `BUY {Make.money(car.price)}`)
+			if st.owned then
+				b.setText(Loc.t("dealer.drive", nil, "DRIVE"))
+			else
+				b.setText(if need > 0 then `NEED {Make.money(need)} MORE` else `BUY {Make.money(car.price)}`)
+			end
 		end)
 	end
 
@@ -1464,7 +1494,8 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 				car = e.car
 			end
 			local st = model.status(e.car.id)
-			e.set(on, if st.rentLeft then "RENTED" else Make.money(e.car.price), st.rentLeft ~= nil)
+			-- Yours: no price, the tick says it (and no coin).
+			e.set(on, if st.owned then "" elseif st.rentLeft then "RENTED" else Make.money(e.car.price), st.rentLeft ~= nil or st.owned == true)
 		end
 		local nowCash = model.cash()
 		cash.set(nowCash, nowCash == wasCash)

@@ -99,11 +99,16 @@ local function cashNow(): number
 	return if type(c) == "number" then c else 0
 end
 
--- The cars for sale, in the menu's order.
+-- The cars for sale, in the menu's order, then the ones you own (ticked;
+-- the owner, 2026-12-16: "show the ones i already own but at the end of
+-- the menu").
 local function forSale(): { LotScreen.Car }
 	local out: { LotScreen.Car } = {}
-	for _, c in SpawnMenu.cars() do
-		if not owned(c.id) then
+	for pass = 1, 2 do
+		for _, c in SpawnMenu.cars() do
+			if owned(c.id) ~= (pass == 2) then
+				continue
+			end
 			local tuning = c.entry.tuning
 			local art = Make.painted[c.id]
 			table.insert(out, {
@@ -116,6 +121,7 @@ local function forSale(): { LotScreen.Car }
 				-- natl cars) by their weight, the rest saloons.
 				body = if c.entry.rig.massKg >= 2000 then "SUV" else "SEDAN",
 				image = if art then art.image else nil,
+				owned = pass == 2,
 			})
 		end
 	end
@@ -194,7 +200,7 @@ local againAt: { [string]: number } = {}
 
 local function status(id: string): LotScreen.Status
 	local wait = (againAt[id] or 0) - os.clock()
-	return { rentLeft = Borrowed.rentLeft(id), againIn = if wait > 0 then wait else nil }
+	return { rentLeft = Borrowed.rentLeft(id), againIn = if wait > 0 then wait else nil, owned = owned(id) }
 end
 
 local function nameOf(id: string): string
@@ -319,9 +325,9 @@ local function testDrive()
 	end
 end
 
--- DRIVE: a rented car, straight into it.
+-- DRIVE: a rented car or one you own, straight into it.
 local function drive()
-	if working or sheet or selected == "" or not Borrowed.rentLeft(selected) then
+	if working or sheet or selected == "" or not (Borrowed.rentLeft(selected) or owned(selected)) then
 		return
 	end
 	GarageSounds.play("tap")

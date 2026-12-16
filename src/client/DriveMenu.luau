@@ -21,6 +21,7 @@ local UI = script.Parent:WaitForChild("UI")
 local Make = require(UI:WaitForChild("Make"))
 local Button = require(UI:WaitForChild("Components"):WaitForChild("Button"))
 local Panel = require(UI:WaitForChild("Components"):WaitForChild("Panel"))
+local Tick = require(UI:WaitForChild("Components"):WaitForChild("Tick"))
 local Motion = require(UI:WaitForChild("Motion"))
 local Chrome = require(UI:WaitForChild("Chrome"))
 local Sound = require(UI:WaitForChild("Sound"))
@@ -280,41 +281,12 @@ local function tunableTag(parent: Instance): Frame
 	return tag
 end
 
--- The picked thing's mark, as Settings' tile has: a light disc, a tick.
--- A tick, drawn: a short stroke down to its corner and a long one up from
--- it, round-ended, in a square `size` across held by its middle.
-local function tickMark(parent: Instance, size: number, color: Color3): Frame
-	local box = Make.frame(parent, "Mark")
-	box.AnchorPoint = Vector2.new(0.5, 0.5)
-	box.Position = UDim2.fromScale(0.5, 0.5)
-	box.Size = UDim2.fromOffset(size, size)
-	box.ZIndex = 6
-	local thick = math.max(2, size * D.ticks.thick)
-	-- (From, to, as shares of the square: its corner is low and left of
-	-- the middle.)
-	for _, leg in { { 0.16, 0.52, 0.4, 0.76 }, { 0.4, 0.76, 0.86, 0.26 } } do
-		local dx, dy = (leg[3] - leg[1]) * size, (leg[4] - leg[2]) * size
-		local bar = Make.frame(box, "Leg", color, 0)
-		bar.AnchorPoint = Vector2.new(0.5, 0.5)
-		bar.Position = UDim2.fromScale((leg[1] + leg[3]) / 2, (leg[2] + leg[4]) / 2)
-		bar.Size = UDim2.fromOffset(math.sqrt(dx * dx + dy * dy) + thick, thick)
-		bar.Rotation = math.deg(math.atan2(dy, dx))
-		bar.ZIndex = 6
-		Make.corner(bar, thick / 2)
-	end
-	return box
-end
-
+-- The picked thing's mark, as Settings' tile has: the green disc, a tick
+-- (UI/Components/Tick, shared with the dealership's owned cars).
 local function ticked(parent: Instance): Frame
-	local n = D.page.tick
-	local K = D.ticks
-	local disc = Make.frame(parent, "Tick", K.color, 0)
+	local disc = Tick.disc(parent, D.page.tick, 6)
 	disc.AnchorPoint = Vector2.new(1, 0)
 	disc.Position = UDim2.new(1, -Theme.space.sm, 0, Theme.space.sm)
-	disc.Size = UDim2.fromOffset(n, n)
-	disc.ZIndex = 6
-	Make.corner(disc, n / 2)
-	tickMark(disc, math.floor(n * K.size), Theme.color.ink)
 	return disc
 end
 
