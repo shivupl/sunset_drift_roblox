@@ -893,9 +893,10 @@ local function cameraCFrame(g: Garage, p: Preview?, now: number): CFrame
 			local far = toEye.Magnitude
 			eye = centre + toEye.Unit * math.max(hit.Distance - WALL_CLEAR / s, 0)
 			-- And the lens widens by as much, so the car is drawn as small
-			-- as the framing asks (a PC's SHOWCASE at 1.49 stopped at 1.27's
-			-- distance and the turning car passed under its column and its
-			-- panel, Studio 2026-12-17).
+			-- as the framing asks (a PC garage layout tried 2026-12-17,
+			-- SHOWCASE, at 1.49 stopped at 1.27's distance and the turning
+			-- car passed under its column and its panel; a narrow window
+			-- can ask as far, GarageConfig.layoutFitW).
 			local near = (eye - centre).Magnitude
 			if near > 0 and near < far then
 				tanV *= far / near

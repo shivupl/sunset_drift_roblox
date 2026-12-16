@@ -75,19 +75,17 @@ GarageConfig.layoutOffset = {
 	-- both the car's tail and the panel.)
 	sunsetPins = -0.075,
 } :: { [string]: number }
--- A PC's layouts stand the car in the middle of the room they leave it
+-- A PC's garage stands the car in the middle of the room it leaves it
 -- (the view's `offset`); the car turning on the turntable sweeps a little
--- off that middle, as the eye sees it, so each is nudged by this share of
+-- off that middle, as the eye sees it, so it is nudged by this share of
 -- the screen's width to the right. Measured 2026-12-17 (Studio, 1064 x 573
 -- under the top bar, the Kamri): the sweep's every part's corners over a
 -- full turn, every 3 degrees, against the room between the UI's pieces
 -- (the owner: "adjust the camera positioning for each one ... make sure
 -- its perfect from every angle with enough space"). The sweep's middle
--- stood 15, 31 and 9 px left of the room's (SHOWCASE, FOOT BAR, PHONE +
--- COLUMN).
+-- stood 9 px left of the room's (PHONE + COLUMN, the PC's one layout
+-- since that day).
 GarageConfig.layoutNudge = {
-	pcShowcase = 0.011,
-	pcFoot = 0.026,
 	pcPhoneCol = 0.006,
 } :: { [string]: number }
 -- The same, up the screen: the car's middle sits this fraction of the
@@ -97,12 +95,9 @@ GarageConfig.layoutNudge = {
 -- car is seen from the same height. A layout not listed: 0.
 GarageConfig.layoutLift = {
 	sunset = 0.1,
-	-- A PC's layouts (layoutNudge's measure): the sweep's middle on the
-	-- middle of the room's height (SHOWCASE and PHONE + COLUMN: from the
-	-- top to REV; FOOT BAR: from under BACK to REV over the bar). It stood
-	-- 16, 18 and 15 px low at 0, 0.08 and 0.
-	pcShowcase = 0.031,
-	pcFoot = 0.06,
+	-- A PC's garage (layoutNudge's measure): the sweep's middle on the
+	-- middle of the room's height, from the top to REV. It stood 15 px low
+	-- at 0.
 	pcPhoneCol = 0.031,
 } :: { [string]: number }
 
@@ -191,22 +186,16 @@ GarageConfig.driveIn = {
 -- a smaller car.
 GarageConfig.layoutFraming = {
 	sunsetSheets = 1.22,
-	-- A PC's layouts (layoutNudge's measure): the turning car's sweep as
-	-- wide as its room less a twentieth of it at each side. It was 463 px
-	-- in SHOWCASE's 423 (passing under the column and the panel) at 1.22,
-	-- 522 in FOOT BAR's 627 at 1.18 and 483 in PHONE + COLUMN's 544 at
-	-- 1.15. Larger = a smaller car.
-	pcShowcase = 1.49,
-	pcFoot = 1.09,
+	-- A PC's garage (layoutNudge's measure): the turning car's sweep as
+	-- wide as its room less a twentieth of it at each side. It was 483 px
+	-- in the room's 544 at 1.15. Larger = a smaller car.
 	pcPhoneCol = 1.13,
 } :: { [string]: number }
--- The car rooms' widths those were measured at, in the body's reference
+-- The car room's width that was measured at, in the body's reference
 -- pixels (470 tall; client UI/Screens/Garage `roomW`): a window narrower
 -- for its height (16:10, 4:3) leaves a narrower room, and the car is drawn
 -- smaller in proportion so it keeps its space (GaragePanel).
 GarageConfig.layoutFitW = {
-	pcShowcase = 332,
-	pcFoot = 498,
 	pcPhoneCol = 432,
 } :: { [string]: number }
 

@@ -113,15 +113,8 @@ local function tierOf(e: Types.Entry): string?
 	return RevealPlayer.tierOf(e.key)
 end
 
--- The LAYOUT chip on a PC (defined with PC_GARAGE, below).
-local pcChip: (head: GuiObject, ctx: Types.Ctx, rowH: number, order: number) -> Button.Button?
-
--- A PC's layouts reach the frames' own variations without the attributes
--- that pick them on a phone (GarageRail, GarageChrome, GarageTiles,
--- GarageDress, GarageSheets): a PC layout names the values it wants here,
--- read before the LocalPlayer's attribute. Set as a PC layout is built and
--- kept while it shows (its panel reads them again as it fills); a phone's
--- layouts clear it, so it never reaches one (Garage.pc).
+-- A look attribute on the LocalPlayer (GarageRail, GarageChrome,
+-- GarageTiles, GarageDress, GarageSheets).
 local function lookAttr(name: string): any
 	return Players.LocalPlayer:GetAttribute(name)
 end
@@ -215,8 +208,6 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	chipText.AutomaticSize = Enum.AutomaticSize.X
 	chipText.Size = UDim2.fromScale(0, 1)
 	chipText.TextTruncate = Enum.TextTruncate.None
-	-- A PC's LAYOUT chip after the car (PC_GARAGE): this frame is BEFORE.
-	pcChip(head, ctx, rowH, 3)
 
 	local cash = Chrome.cash(top, touch, headRight, room.X, middle)
 
@@ -3360,27 +3351,12 @@ end
 -- frame needs of it.
 ------------------------------------------------------------------------
 -- The garage on a PC (the owner, 2026-12-16: "the custom garage on pc looks
--- horrible - see if you can find old layouts we had from other branches +
--- the current phone and show all of them to me and let me cycle them").
--- Every layout is the tiles frame's pieces (the phone's settled garage, in
--- its colours and parts) laid out in an older frame's arrangement; a
--- PcPlan says which. GaragePanel walks them by the LocalPlayer attribute
--- PcGarage, and the LAYOUT chip in the head shows which is up:
---   PHONE     the phone's garage as it is, sized up: the parts as a 2 x 3
---             grid on the left, BACK and REV at the foot, the items' panel
---             on the right
---   SHOWCASE  desktop-ui's PC garage (2026-10-14, the ui-polish pick of
---             2026-11-09): the parts as one column of words down the left,
---             BACK under them, the items three across in a wider column on
---             the right under the cash
---   SHADE     garage-ui-overhaul's (2026-10-06, then desktop-ui's SHADE):
---             the column and the items' panel side by side on the left, the
---             car on the right
---   DOCK      desktop-ui's DOCK (2026-10-12): the parts as a row of tiles
---             along the foot with BACK at its start and REV at its end, the
---             items' panel over it on the left, the car on the right
--- The head (MY CARS, the car's name, the chip) and the cash are drawn at
--- the PC menus' own scale and places (Chrome), the body larger.
+-- horrible"; settled 2026-12-17 on PHONE + COLUMN, "lets go with layout
+-- 3"): the tiles frame's pieces (the phone's settled garage, in its colours
+-- and parts), the parts as one column of words down the left with BACK at
+-- its foot, the items' panel at the phone's share of the width on the
+-- right, two across. The head (MY CARS, the car's name) and the cash are
+-- drawn at the PC menus' own scale and places (Chrome), the body larger.
 ------------------------------------------------------------------------
 local PC_GARAGE = {
 	-- The body is drawn this many reference pixels tall whatever the
@@ -3395,7 +3371,7 @@ local PC_GARAGE = {
 	-- colour, 246 x 117 for a plate or a car): a taller panel shows more
 	-- rows of the same shape rather than stretched cards.
 	aspect = { item = 0.98, wide = 0.48 },
-	-- The column of parts (SHOWCASE, PHONE + COLUMN): a row's height at
+	-- The column of parts: a row's height at
 	-- most and at least, the gap between rows, the icon and the word, the
 	-- gap above BACK, which ends the column as the tiles' BACK does.
 	columnW = 158,
@@ -3406,35 +3382,15 @@ local PC_GARAGE = {
 	rowWord = 16,
 	backH = 44,
 	backGap = 16,
-	-- SHOWCASE's column: desktop-ui's was 372 with three blocks across;
-	-- here 344 across three (a plate or a car two).
-	showcaseW = 344,
-	showcaseAcross = 3,
-	showcaseWide = 2,
-	-- FOOT BAR (the owner, 2026-12-16, of BOTTOM STRIP: "buttons on the
-	-- bottm but bigger better aligned"): the parts in one bar under the car
-	-- (an icon over its word, the bar this tall, this far apart); BACK at
-	-- the top left this wide; a word shrinks to fit, `wordMin` at least.
-	footH = 74,
-	footGap = 6,
-	footIcon = 30,
-	footWord = 15,
-	footBackW = 112,
-	wordMin = 10,
-	chipW = 236,
-	chipGap = 14,
-	chipWord = 15,
 }
 
--- Where a PC layout puts the items' panel (tilesCards): its left edge and
+-- Where a PC's garage puts the items' panel (tilesCards): its left edge and
 -- width, and how many across (a plate or a car `wideAcross`).
 type CardsPlace = { x: number, w: number, across: number, wideAcross: number }
 
--- A PC layout of the tiles frame (PC_GARAGE): the parts as a column or a
--- bar along the foot; the items' panel at the right.
+-- A PC's garage (PC_GARAGE): the items' panel's cards across (a plate or a
+-- car `wideAcross`).
 type PcPlan = {
-	rail: "column" | "foot",
-	panelW: number?, -- nil: the phone's share
 	across: number,
 	wideAcross: number,
 }
@@ -4337,9 +4293,6 @@ type TilesRail = {
 	swaps: boolean,
 	bottomH: number?,
 	bottomEndX: number?,
-	-- A PC's bottom menu's (`revMid`): REV in the middle of the car's room
-	-- over it, BACK at the top left.
-	revMid: boolean?,
 	refresh: () -> (),
 }
 
@@ -5130,7 +5083,7 @@ local function pcBack(parent: GuiObject, ctx: Types.Ctx, x: number, foot: number
 	return back
 end
 
--- SHOWCASE's and SHADE's left side: the parts as one column of raised rows,
+-- A PC's left side: the parts as one column of raised rows,
 -- an icon beside its word, from the top; BACK at the column's foot.
 local function tilesColumn(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom: number): TilesRail
 	local m, p = TILES, PC_GARAGE
@@ -5164,127 +5117,6 @@ local function tilesColumn(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom:
 			paintTabs(ctx, items)
 		end,
 	}
-end
-
--- A raised part's tile grows a little under the mouse (as the pins' labels
--- do), the picked one too.
-local function hoverOn(b: GuiObject)
-	local grow = Make.scale(b)
-	Hover.watch(b, function(over: boolean)
-		Motion.play(grow, Theme.motion.pick, { Scale = if over then 1.04 else 1 })
-	end)
-end
-local function hoverTabs(items: { RaisedTab })
-	for _, it in items do
-		hoverOn(it.button)
-	end
-end
-
--- A word that shrinks to fit its button, `size` at most (a narrow window
--- leaves the bottom menus' tiles narrower than SUN STRIPS at full size).
-local function fitWord(label: TextLabel, size: number)
-	label.TextScaled = true
-	local cap = Instance.new("UITextSizeConstraint")
-	cap.MaxTextSize = size
-	cap.MinTextSize = PC_GARAGE.wordMin
-	cap.Parent = label
-end
-
--- A tile's icon over its word, both in the middle of its face.
-local function iconOverWord(it: RaisedTab, w: number, faceH: number, iconS: number, word: number)
-	local gap = 5
-	local top = math.floor((faceH - iconS - gap - word) / 2)
-	it.icon.AnchorPoint = Vector2.new(0.5, 0)
-	it.icon.Size = UDim2.fromOffset(iconS, iconS)
-	it.icon.Position = UDim2.fromOffset(math.floor(w / 2), top)
-	it.label.Position = UDim2.fromOffset(4, top + iconS + gap)
-	it.label.Size = UDim2.fromOffset(w - 8, word + 2)
-	it.label.TextXAlignment = Enum.TextXAlignment.Center
-	fitWord(it.label, word)
-end
-
--- The bottom menus (PC_BOTTOMS) hold the parts alone, from the left margin
--- to the items' panel (`endX`), which keeps its whole height as SHOWCASE's
--- does; BACK stands under Roblox's button as MY CARS' and the dealership's
--- (`pcCornerBack`) and REV on the floor under the car (the owner,
--- 2026-12-17: "right menu should span whole height like in layout 2/5, rev
--- and back button should not be a part of that bottom menu").
-local function bottomRail(root: Frame, room: Vector2, endX: number, h: number): Frame
-	local m = TILES
-	local rail = Make.frame(root, "Rail")
-	rail.Position = UDim2.fromOffset(m.margin, room.Y - m.foot - h)
-	rail.Size = UDim2.fromOffset(endX - m.margin, h)
-	return rail
-end
-local function bottomOf(rail: Frame, h: number, refresh: () -> ()): TilesRail
-	return {
-		root = rail,
-		width = 0,
-		swaps = false,
-		bottomH = h + TILES.gap,
-		revMid = true,
-		refresh = refresh,
-	}
-end
-
--- FOOT BAR: the parts as big tiles (an icon over its word) sharing one bar.
-local function tilesFootBar(root: Frame, ctx: Types.Ctx, room: Vector2, endX: number): TilesRail
-	local p = PC_GARAGE
-	local _, parts = splitTabs(ctx.tabs)
-	local h = p.footH
-	local rail = bottomRail(root, room, endX, h)
-	local w = rail.Size.X.Offset
-	local n = math.max(#parts, 1)
-	local tileW = math.floor((w - (n - 1) * p.footGap) / n)
-	local faceH = h - Theme.raisedLift
-	local items: { RaisedTab } = {}
-	for i, t in parts do
-		local x = (i - 1) * (tileW + p.footGap)
-		-- (The last takes the pixels the division left, so the bar ends a
-		-- gap from the panel.)
-		local tw = if i == n then w - x else tileW
-		local it = raisedTab(rail, ctx, t, tw, h)
-		it.button.Position = UDim2.fromOffset(x, 0)
-		iconOverWord(it, tw, faceH, p.footIcon, p.footWord)
-		table.insert(items, it)
-	end
-	hoverTabs(items)
-	return bottomOf(rail, h, function()
-		paintTabs(ctx, items)
-	end)
-end
-
--- The LAYOUT chip on a PC (PC_GARAGE): which layout is up, a tap the next.
--- In the head's row after the car's name; nil where the context has none.
-pcChip = function(head: GuiObject, ctx: Types.Ctx, rowH: number, order: number): Button.Button?
-	local words = if ctx.layoutChip then ctx.layoutChip() else nil
-	if not words then
-		return nil
-	end
-	local p = PC_GARAGE
-	local holder = Make.frame(head, "LayoutChip")
-	holder.LayoutOrder = order
-	holder.Size = UDim2.fromOffset(p.chipW + p.chipGap, rowH)
-	local h = math.floor(rowH * 0.72)
-	local chip = Button.new(holder, {
-		text = words,
-		kind = "block",
-		straight = true,
-		raised = true,
-		tone = GarageColors.now().tile,
-		width = p.chipW,
-		height = h - Theme.raisedLift,
-		style = { font = Theme.type.label.font, size = p.chipWord },
-		sound = "",
-		onActivated = function()
-			if not ctx.busy() then
-				ctx.act.nextLayout()
-			end
-		end,
-	})
-	chip.root.Name = "Chip"
-	chip.root.Position = UDim2.fromOffset(p.chipGap, math.floor((rowH - h) / 2) + Theme.raisedLift)
-	return chip
 end
 
 -- Locked-in defaults per owner picks (2026-12-07):
@@ -5477,17 +5309,9 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 	local side: TilesSide
 	local rail: TilesRail
 	if plan and remap then
-		local p = PC_GARAGE
-		local w = plan.panelW or math.clamp(math.floor(room.X * PINS.panel), PINS.panelMin, PINS.panelMax)
+		local w = math.clamp(math.floor(room.X * PINS.panel), PINS.panelMin, PINS.panelMax)
 		local x = room.X - PINS.right - w
-		if plan.rail == "foot" then
-			rail = tilesFootBar(root, ctx, room, x - m.gap)
-			-- BACK under Roblox's button, at the car room's top left
-			-- (bottomRail).
-			pcBack(root, ctx, m.margin, bodyY + p.backH, p.footBackW, p.backH)
-		else
-			rail = tilesColumn(root, ctx, bodyY, sideRoom)
-		end
+		rail = tilesColumn(root, ctx, bodyY, sideRoom)
 		side = tilesCards(root, ctx, s, room, bodyY, sideRoom, polish, "cards", true, { x = x, w = w, across = plan.across, wideAcross = plan.wideAcross })
 	else
 		side = if look == "opened" then tilesOpened(root, ctx, s, room, bodyY, sideRoom) else tilesCards(root, ctx, s, room, bodyY, sideRoom, polish, look, dressed)
@@ -5629,9 +5453,6 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 		chipText.Size = UDim2.fromScale(0, 1)
 		chipText.TextTruncate = Enum.TextTruncate.None
 	end
-	-- A PC's LAYOUT chip at the head's end, after MY CARS and the name or
-	-- after BACK and its car badge (PC_GARAGE); nil on a phone.
-	pcChip(head, ctx, rowH, 3)
 
 	-- REV slot: positioned & styled per GarageChrome (and avoids bottom strip).
 	local revSlot = Make.frame(root, "RevSlot")
@@ -5662,14 +5483,9 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 		revSlot:SetAttribute("RevStyle", "dusk")
 	end
 	if remap then
-		-- At the car room's left edge, its foot on BACK's; FOOT BAR's on
-		-- the floor in the middle under the car, over the bar.
-		if rail.revMid then
-			revX = stageMid - math.floor(revW / 2)
-		else
-			revX = stageX
-		end
-		revY = room.Y - m.foot - revH - (if rail.revMid then rail.bottomH or 0 else 0)
+		-- At the car room's left edge, its foot on BACK's.
+		revX = stageX
+		revY = room.Y - m.foot - revH
 	end
 	if dressed then
 		revSlot:SetAttribute("RevRaised", true)
@@ -5788,38 +5604,15 @@ Garage.tiles = {
 } :: Types.Layout
 
 ------------------------------------------------------------------------
--- A PC's layouts (the owner, 2026-12-16: "the custom garage on pc looks
--- horrible ... show all of them to me and let me cycle them"; narrowed
--- 2026-12-17: "narrow to layout 2, 11 - 1, 17"). The LAYOUT chip walks them
--- (GaragePanel, the LocalPlayer attribute PcGarage, a `key` below);
--- UI_SYSTEM.md `PcGarage` has where each came from.
+-- A PC's garage (PC_GARAGE; UI_SYSTEM.md "The garage on a PC" has the
+-- layouts tried before it).
 ------------------------------------------------------------------------
-local function pcLayout(id: string, name: string, plan: PcPlan): Types.Layout
-	return {
-		id = id,
-		name = name,
-		build = function(gui: ScreenGui, ctx: Types.Ctx): Types.View
-			return buildTiles(gui, ctx, plan)
-		end,
-	}
-end
-local P = PC_GARAGE
 Garage.pc = {
-	-- The owner, 2026-12-17: "narrow to layout 2, 11 - 1, 17" (SHOWCASE,
-	-- FOOT BAR, PHONE + COLUMN); the others were removed (14b2f23's PHONE,
-	-- SHADE and DOCK, BEFORE, POLISH, SIDE, PINS, BOTTOM STRIP, MIX 2+8,
-	-- FOOT GRID, TABS ON TOP, DOCK RIGHT, SLANT BAR, ICON DOCK).
-	{ key = "showcase", layout = pcLayout("pcShowcase", "SHOWCASE", { rail = "column", panelW = P.showcaseW, across = P.showcaseAcross, wideAcross = P.showcaseWide }) },
-	-- The owner, 2026-12-16: "a better formatted layout 9 type thing for the
-	-- left with buttons on the bottm but bigger better aligned", then (the
-	-- 17th) "right menu should span whole height like in layout 2/5, rev and
-	-- back button should not be a part of that bottom menu": SHOWCASE's
-	-- panel with the parts as one big bar under the car.
-	{ key = "foot", layout = pcLayout("pcFoot", "FOOT BAR", { rail = "foot", panelW = P.showcaseW, across = P.showcaseAcross, wideAcross = P.showcaseWide }) },
-	-- The owner, 2026-12-17: "make one varaint that is layout 1 with a
-	-- layout 2 left style": PHONE's panel (the phone's share, two across)
-	-- with SHOWCASE's column of parts and BACK at its foot.
-	{ key = "phonecol", layout = pcLayout("pcPhoneCol", "PHONE + COLUMN", { rail = "column", across = 2, wideAcross = 1 }) },
-} :: { { key: string, layout: Types.Layout } }
+	id = "pcPhoneCol",
+	name = "PHONE + COLUMN",
+	build = function(gui: ScreenGui, ctx: Types.Ctx): Types.View
+		return buildTiles(gui, ctx, { across = 2, wideAcross = 1 })
+	end,
+} :: Types.Layout
 
 return Garage

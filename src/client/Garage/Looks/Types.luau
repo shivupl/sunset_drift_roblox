@@ -179,9 +179,6 @@ export type Ctx = {
 	-- showing, for a screen that draws them all side by side (the store as
 	-- one strip, UI/Screens/Store); nil: none.
 	of: ((tab: string) -> Ctx)?,
-	-- The garage on a PC: the LAYOUT chip's words ("LAYOUT 2/5 · SHOWCASE"),
-	-- a tap on it act.nextLayout; nil: no chip (a phone, the menu).
-	layoutChip: (() -> string?)?,
 }
 
 export type View = {

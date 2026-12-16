@@ -5223,51 +5223,35 @@ choosing from, or bring an earlier one back:
     row peeking beside a gold bar, the owner's pick of 2026-11-20; "peek" /
     "arrow" / "bar" the three it was picked from. See "A phone's garage as
     pins on the car".
-- `PcGarage` (a PC's garage, 2026-12-16; the owner: "the custom garage on pc
-  looks horrible ... find old layouts we had from other branches + the
-  current phone ... let me cycle them"). A LAYOUT chip after the car's name
-  walks them and names the one up ("LAYOUT 1/3 · SHOWCASE"). Each is the
-  phone's tiles frame (its parts, BACK, REV, items panel and colours) laid
-  out its own way (`UI/Screens/Garage` `PC_GARAGE`, `Garage.pc`, a
-  `PcPlan`); the head and the cash stay at the PC menus' scale and places,
-  the body is drawn `PC_GARAGE.roomH` (470) reference pixels tall. The parts
-  are raised blocks in GarageColors' tile, the picked one in the pick's
-  fade. Three stay (the owner, 2026-12-17: "narrow to layout 2, 11 - 1,
-  17"), in chip order:
-  - "showcase" SHOWCASE (unset opens on it): desktop-ui's (the ui-polish
-    pick): the parts as a column of words down the left (`tilesColumn`),
-    BACK at its foot and REV beside it, the items three across in a panel
-    344 wide on the right, its whole height.
-  - "foot" FOOT BAR (`tilesFootBar`; the owner: "a better formatted layout
-    9 type thing for the left with buttons on the bottm but bigger better
-    aligned", then "right menu should span whole height like in layout 2/5,
-    rev and back button should not be a part of that bottom menu"):
-    SHOWCASE's panel; the six parts alone in one bar 74 tall from the left
-    margin to a gap short of the panel, an icon (30) over its word (15,
-    shrinking to fit, 10 at least: `fitWord`), each growing to 1.04 under
-    the mouse (`hoverTabs`); BACK under Roblox's button at the car room's
-    top left (as MY CARS' and the dealership's), REV on the floor in the
-    middle under the car. In a
-    1064 x 631 window the panel is 553 tall from y 7.
-  - "phonecol" PHONE + COLUMN (the owner: "make one varaint that is layout
-    1 with a layout 2 left style"): SHOWCASE's column with the phone's
-    narrower panel (its share of the width, two across).
-  The camera for each (2026-12-17, the owner: "adjust the camera
-  positioning for each one ... make sure its perfect from every angle with
-  enough space"): the turning car's sweep fits its room with a twentieth
-  of the room's width at each side and its middle on the room's
-  (GarageConfig `layoutNudge`, `layoutLift`, `layoutFraming`,
-  `layoutFitW`; measured numbers in TUNING.md); a narrower window draws
-  the car smaller in proportion. FOOT BAR at 1.09, lift 0.06; PHONE +
-  COLUMN at 1.13, lift 0.031; SHOWCASE at 1.49, lift 0.031, its lens
-  widened where the bay's wall stops the eye.
-  Removed 2026-12-17, all code with them (in git before that day): the
-  phone's garage sized up (PHONE), SHADE, DOCK, BEFORE (the PC frame until
-  2026-12-16), POLISH (`Looks/Early`, deleted), SIDE and PINS drawn at the body's
-  scale (`pcFrame`), BOTTOM STRIP, MIX 2+8 (PINS with SHOWCASE's panel; its
-  dressed pins and clickable car parts reverted), FOOT GRID, TABS ON TOP,
-  DOCK RIGHT, SLANT BAR, ICON DOCK and the BOTTOM chip that walked the
-  bottom menus. The phone's own frames are untouched.
+- A PC's garage (no attribute since 2026-12-17; `PcGarage` and its LAYOUT
+  chip are gone). The owner, 2026-12-16: "the custom garage on pc looks
+  horrible ... find old layouts we had from other branches + the current
+  phone ... let me cycle them"; narrowed 2026-12-17 to SHOWCASE, FOOT BAR
+  and PHONE + COLUMN, then "lets go with layout 3": PHONE + COLUMN alone
+  (`UI/Screens/Garage` `PC_GARAGE`, `Garage.pc`, id `pcPhoneCol`). The
+  phone's tiles frame (its parts, BACK, REV, items panel and colours): the
+  parts as a column of raised words down the left (`tilesColumn`), BACK at
+  its foot and REV beside it, the items two across (a plate or a car one)
+  in a panel at the phone's share of the width on the right. The head and
+  the cash stay at the PC menus' scale and places, the body is drawn
+  `PC_GARAGE.roomH` (470) reference pixels tall.
+  The camera (2026-12-17, the owner: "adjust the camera positioning for
+  each one ... make sure its perfect from every angle with enough space"):
+  the turning car's sweep fits its room with a twentieth of the room's
+  width at each side and its middle on the room's (GarageConfig
+  `layoutNudge`, `layoutLift`, `layoutFraming` 1.13, `layoutFitW`;
+  measured numbers in TUNING.md); a narrower window draws the car smaller
+  in proportion, and where a wall stops the eye short the lens widens.
+  Removed 2026-12-17, all code with them (in git before that day): SHOWCASE
+  (the column with a panel 344 wide, three across) and FOOT BAR (the parts
+  as one bar under the car, BACK top left, REV in the middle), both in
+  5ee3443; before them the phone's garage sized up (PHONE), SHADE, DOCK,
+  BEFORE (the PC frame until 2026-12-16), POLISH (`Looks/Early`, deleted),
+  SIDE and PINS drawn at the body's scale (`pcFrame`), BOTTOM STRIP, MIX
+  2+8 (PINS with SHOWCASE's panel; its dressed pins and clickable car parts
+  reverted), FOOT GRID, TABS ON TOP, DOCK RIGHT, SLANT BAR, ICON DOCK and
+  the BOTTOM chip that walked the bottom menus. The phone's own frames are
+  untouched.
 - `StorePasses`: "cards", PASSES as two cards in the store's panel, as it was
   until 2026-11-19. Unset, two leaning posters over the game, still pictures,
   nothing moving or leaving its card (see "PASSES as leaning posters").

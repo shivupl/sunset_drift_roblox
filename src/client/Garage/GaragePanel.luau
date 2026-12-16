@@ -1457,25 +1457,11 @@ local function frame(): string
 	local f = player:GetAttribute(FRAME_ATTRIBUTE)
 	return if typeof(f) == "string" and table.find(FRAMES, f) then f else FRAMES[1]
 end
--- A PC's layouts (the owner, 2026-12-16: "the custom garage on pc looks
--- horrible - see if you can find old layouts we had from other branches +
--- the current phone and show all of them to me and let me cycle them"):
--- the LocalPlayer attribute PcGarage (a key of GarageScreen.pc; anything
--- else is the first, SHOWCASE), walked by the LAYOUT
--- chip in the garage's head. A phone is untouched.
-local PC_ATTRIBUTE = "PcGarage"
-local function pcAt(): number
-	local v = player:GetAttribute(PC_ATTRIBUTE)
-	for i, e in GarageScreen.pc do
-		if e.key == v then
-			return i
-		end
-	end
-	return 1
-end
 local function layout(): Types.Layout
+	-- A PC's one garage (the owner, 2026-12-17: "lets go with layout 3",
+	-- PHONE + COLUMN); a phone's frames below.
 	if not UIKit.isTouch() then
-		return GarageScreen.pc[pcAt()].layout
+		return GarageScreen.pc
 	end
 	do
 		local f = frame()
@@ -1508,8 +1494,8 @@ end
 
 local buildView: (snap: boolean, still: boolean?) -> ()
 
--- The next layout, for every screen (the menu follows it too); the view is
--- built again by the attribute's change (GaragePanel.start).
+-- A phone's next frame of the garage (the menu follows it too); the view is
+-- built again by the attribute's change (GaragePanel.start). A PC has one.
 local function nextLayout()
 	if sheet then
 		return
@@ -1519,12 +1505,7 @@ local function nextLayout()
 		local at = table.find(FRAME_WALK, frame()) or 0
 		player:SetAttribute(FRAME_ATTRIBUTE, FRAME_WALK[at % #FRAME_WALK + 1])
 		GarageSounds.play("tab")
-		return
 	end
-	-- A PC's layouts, in turn (PC_ATTRIBUTE); the chip says which.
-	local list = GarageScreen.pc
-	player:SetAttribute(PC_ATTRIBUTE, list[pcAt() % #list + 1].key)
-	GarageSounds.play("tab")
 end
 
 local function makeCtx(g: ScreenGui): Types.Ctx
@@ -1590,13 +1571,6 @@ local function makeCtx(g: ScreenGui): Types.Ctx
 		end,
 		-- A PC's peek: the item under the pointer on the turntable car.
 		peek = if touch then nil else setPeek,
-		layoutChip = if touch
-			then nil
-			else function(): string?
-				local list = GarageScreen.pc
-				local at = pcAt()
-				return `LAYOUT {at}/{#list} · {list[at].layout.name}`
-			end,
 		fitted = fittedOf,
 		spot = function(id: string): Vector2?
 			if id == "middle" then
@@ -2005,11 +1979,6 @@ function GaragePanel.start(remotes: Folder)
 		end
 	end)
 	player:GetAttributeChangedSignal(FRAME_ATTRIBUTE):Connect(function()
-		if inside then
-			buildView(false)
-		end
-	end)
-	player:GetAttributeChangedSignal(PC_ATTRIBUTE):Connect(function()
 		if inside then
 			buildView(false)
 		end
