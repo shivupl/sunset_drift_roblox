@@ -481,6 +481,8 @@ local build: (switch: boolean) -> ()
 -- opened: a size that settles just after opening (a gui enabled for the
 -- first time) builds again with the opening's slide, not a settle.
 local builtFor = Vector2.zero
+-- Where the top row started when the screen was drawn (TopBar.rowLeft).
+local builtRow: number? = nil
 local openedAt = 0
 
 -- The layout a page is drawn in: CARS and PLATES the car picker's
@@ -825,6 +827,7 @@ build = function(switch: boolean)
 	local t: Toast.Show = if v.scale then Toast.new(g, v.scale, v.barFoot or 60) else Parts.toast(g, ctx)
 	toastFn = t
 	builtFor = g.AbsoluteSize
+	builtRow = TopBar.rowLeft()
 	v.fill()
 	drawStage()
 	refresh()
@@ -1264,6 +1267,14 @@ function Menu.start(h: Page.Hooks, remotes: Folder)
 	g:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		if isOpen and g.AbsoluteSize ~= builtFor then
 			build(not (os.clock() - openedAt < 0.3 and not switched))
+		end
+	end)
+	-- The top row settling after the screen is up (a phone at the start,
+	-- where the car menu opens on its own): the names and the cash beside
+	-- Roblox's buttons go where the row now starts.
+	TopBar.rowPlaced:Connect(function()
+		if isOpen and TopBar.rowLeft() ~= builtRow then
+			build(true)
 		end
 	end)
 	for _, name in { "ForceTouch", "ScreenSim" } do

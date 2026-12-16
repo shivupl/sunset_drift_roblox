@@ -1508,6 +1508,10 @@ local h = MAX_H -- the tab's
 
 -- Where the row rests (fit), so it can come back down to it.
 local rest = UDim2.new()
+-- Fires when the row takes a new place (Roblox's top bar settles on a
+-- phone after a screen may already be up: the car menu opens on its own at
+-- the start and drew MY CARS under Roblox's button, the owner, 2026-12-16).
+local placed = Instance.new("BindableEvent")
 local SLIDE = TweenInfo.new(0.32, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 
 -- Fitting the room: the row's scale, and a label that measures words.
@@ -2707,8 +2711,12 @@ local function fit()
 		h = ch
 	end
 	-- The row's middle on the pill's, whatever the tab's height.
+	local was = rest
 	rest = UDim2.fromOffset(bar.Min.X + 8, bar.Min.Y + math.floor(bar.Height * PILL_TOP + 0.5) + math.clamp(math.floor(bar.Height * PILL_H + 0.5), MIN_H, MAX_H) / 2)
 	r.Position = rest
+	if rest ~= was then
+		placed:Fire()
+	end
 	r.Size = UDim2.fromOffset(0, h)
 	placeColumn()
 	rebuild()
@@ -2782,6 +2790,10 @@ end
 -- Where the row starts, right of Roblox's own buttons, in AbsolutePosition's
 -- pixels, whether the row is up or not: a screen that stands alone puts its
 -- title there. nil before the row is built.
+-- Fires after the row takes a new place, so a screen drawn by
+-- TopBar.rowLeft can be drawn again.
+TopBar.rowPlaced = placed.Event
+
 function TopBar.rowLeft(): number?
 	local g = gui
 	if not g or not row then
