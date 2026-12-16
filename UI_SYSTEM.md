@@ -1916,12 +1916,13 @@ store and the car menu, and what the next screens take:
   with the cash, the same on every page (`Chrome.pageTitle`, placed at
   `Chrome.pageTitleX`; the owner, 2026-12-16, of MY CARS, the store and
   DRIVE on their phone: "make sure they are all uniform"), in one of two
-  looks, the LocalPlayer attribute `PageTitle`, switched on every page at
-  once by the TITLE 1/3 chip beside the name while the owner chooses:
-  `elegant` (the default; the owner, the same day:
-  "like the settings page was kind of before just with the arabic in golder
-  ... more elegant"): no icon, the card face at 24 phone / 30 PC, the Arabic
-  in gold; `bold`: DRIVE's, the page's own top-row icon in gold
+  looks, the LocalPlayer attribute `PageTitle` (a TITLE 1/3 chip beside the
+  name switched them while the owner chose; it went at the pick):
+  `elegant`, picked (the owner, the same day: "like the settings page was
+  kind of before just with the arabic in golder ... more elegant", then "lets
+  go with 1/3, just a bit bigger and ... tiny tiny bit more to the right"):
+  no icon, the card face at 27 phone / 34 PC (24 / 30 before the pick), the
+  Arabic in gold, 6 reference px right of where the top row starts; `bold`: DRIVE's, the page's own top-row icon in gold
   (`TopBar.pageIcon`), the screen face at 34, the Arabic in gold at 0.8.
   `big`: bold without the icon.
   On Settings, DRIVE, MY CARS, the dealership, the store and the daily case.

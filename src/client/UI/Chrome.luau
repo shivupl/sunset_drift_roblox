@@ -45,13 +45,16 @@ local TITLE = { size = 0.62, word = 0.48, arabic = 0.28, back = 0.6 }
 -- Every page's name in the top row, beside Roblox's buttons, the same on
 -- every page (the owner, 2026-12-16, of MY CARS, the store and DRIVE on
 -- their phone: "make sure they are all uniform"), in one of two looks, the
--- LocalPlayer attribute `PageTitle`, switched by the TITLE chip beside the
--- name while the owner chooses (it goes then).
+-- LocalPlayer attribute `PageTitle`. The owner picked `elegant` (1/3) the
+-- same day, "just a bit bigger and ... tiny tiny bit more to the right";
+-- the TITLE chip that switched them went then, the other two stay behind
+-- the attribute.
 --   elegant  Settings' as it was, its Arabic in gold (the owner, the same
 --            day: "like the settings page was kind of before just with the
 --            arabic in golder ... more elegant"): no icon, the card face's
---            name, 24 on a phone and 30 on a PC, the Arabic 0.72 of it
---            drawn 1.2 up as Settings' was. The default.
+--            name, the Arabic 0.72 of it drawn 1.2 up as Settings' was. 24
+--            on a phone and 30 on a PC, then 27 and 34 at the pick. The
+--            default.
 --   bold     DRIVE's, the first made uniform: the page's own icon in gold,
 --            the screen face's name at 34, its Arabic in gold at 0.8, 36 tall.
 --   big      bold without the icon (the owner: "the first version u made
@@ -60,14 +63,14 @@ local TITLE = { size = 0.62, word = 0.48, arabic = 0.28, back = 0.6 }
 -- plain name until then, each a little different; the store none.
 type PageLook = { icon: boolean, style: Theme.TextStyle, size: { phone: number, pc: number }, arabic: number, gap: { phone: number, pc: number }, height: { phone: number, pc: number } }
 local PAGE_LOOKS: { [string]: PageLook } = {
-	elegant = { icon = false, style = Theme.type.title, size = { phone = 24, pc = 30 }, arabic = 0.72 * 1.2, gap = { phone = 12, pc = 16 }, height = { phone = 36, pc = 42 } },
+	elegant = { icon = false, style = Theme.type.title, size = { phone = 27, pc = 34 }, arabic = 0.72 * 1.2, gap = { phone = 12, pc = 16 }, height = { phone = 36, pc = 42 } },
 	bold = { icon = true, style = Theme.type.hero, size = { phone = 34, pc = 34 }, arabic = 0.8, gap = { phone = 8, pc = 8 }, height = { phone = 36, pc = 36 } },
 	big = { icon = false, style = Theme.type.hero, size = { phone = 34, pc = 34 }, arabic = 0.8, gap = { phone = 8, pc = 8 }, height = { phone = 36, pc = 36 } },
 }
 local PAGE_ORDER = { "elegant", "bold", "big" }
--- The TITLE chip: its size and its gap from the name, reference pixels (the
--- store's colour chip's height and words).
-local PAGE_CHIP = { width = 100, height = 32, gap = 18 }
+-- How far right of where the top row starts the name stands, reference
+-- pixels (the owner at the pick: "tiny tiny bit more to the right").
+local PAGE_NUDGE = 6
 local PAGE_ATTRIBUTE = "PageTitle"
 local PAGE_ICON = 0.8 -- the icon's side, a share of the height
 
@@ -130,10 +133,13 @@ function Chrome.pageTitle(parent: Instance, key: string, icon: string?, words: {
 	row.AutomaticSize = Enum.AutomaticSize.X
 	local list = Make.list(row, false, 8)
 	list.VerticalAlignment = Enum.VerticalAlignment.Center
+	local nudge = Instance.new("UIPadding")
+	nudge.PaddingLeft = UDim.new(0, PAGE_NUDGE)
+	nudge.Parent = row
 
 	local function draw()
 		for _, c in row:GetChildren() do
-			if c ~= list then
+			if c ~= list and c ~= nudge then
 				c:Destroy()
 			end
 		end
@@ -163,28 +169,6 @@ function Chrome.pageTitle(parent: Instance, key: string, icon: string?, words: {
 		if ar ~= "" and ar ~= en then
 			line("Arabic", ar, Theme.type.arabic, Theme.color.gold, math.floor(size * L.arabic), 3)
 		end
-		-- The TITLE chip, after a little room.
-		local gap = Make.frame(row, "ChipGap")
-		gap.Size = UDim2.fromOffset(PAGE_CHIP.gap - list.Padding.Offset, 1)
-		gap.LayoutOrder = 8
-		local b = Instance.new("TextButton")
-		b.Name = "TitleChip"
-		b.AutoButtonColor = false
-		b.Size = UDim2.fromOffset(PAGE_CHIP.width, PAGE_CHIP.height)
-		Make.solid(b)
-		b.BackgroundColor3 = Theme.color.block
-		b.BackgroundTransparency = Theme.alpha.block
-		b.BorderSizePixel = 0
-		b.FontFace = Theme.type.label.font
-		b.TextSize = 16
-		b.TextColor3 = Theme.color.text
-		b.Text = `TITLE  {pageAt()}/{#PAGE_ORDER}`
-		b.LayoutOrder = 9
-		Make.corner(b, Theme.radius.md)
-		b.Activated:Connect(function()
-			Players.LocalPlayer:SetAttribute(PAGE_ATTRIBUTE, PAGE_ORDER[pageAt() % #PAGE_ORDER + 1])
-		end)
-		b.Parent = row
 	end
 	draw()
 	local changed = Players.LocalPlayer:GetAttributeChangedSignal(PAGE_ATTRIBUTE):Connect(draw)
@@ -225,8 +209,7 @@ function Chrome.pageTitleWidth(key: string, icon: boolean): number
 		w += math.floor(h * PAGE_ICON)
 		parts += 1
 	end
-	-- and the TITLE chip after it.
-	return w + (parts - 1) * gap + PAGE_CHIP.gap + PAGE_CHIP.width
+	return PAGE_NUDGE + w + (parts - 1) * gap
 end
 
 -- The cash, in the screen's top corner on the row's middle (`middle`: where
