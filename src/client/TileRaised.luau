@@ -22,7 +22,7 @@ local TileRaised = {}
 -- and not from the sheet.
 export type Layout = "under" | "beside" | "behind"
 export type Options = { id: string, look: string, red: boolean, x: number, y: number, width: number, side: number, word: string?, wordSize: number, layout: Layout, iconScale: number?, round: boolean?, glass: boolean }
-export type Tile = { icon: ImageLabel, shade: (off: boolean) -> () }
+export type Tile = { icon: ImageLabel, shade: (off: boolean) -> (), hover: (on: boolean) -> () }
 
 local SHEET = "rbxassetid://123188611438397"
 local CELL = 256
@@ -35,6 +35,10 @@ local UNIT, SPAN, LEFT, TOP = 120, 160, 20, 16
 local DRAWN = 58 -- an icon
 local FOOT = 109 -- where the face ends and its lip starts
 local DOWN = 6 -- how far the face goes
+-- How far the face rises off its lip under a mouse (a desktop, 2026-12-16:
+-- the press's own move the other way, a third of it, so a pointer reads as
+-- "this lifts, a click sinks it" without anything new drawn).
+local HOVER = 3
 local AT = { icon = 45, word = 88, alone = 55 } -- their middles; `alone`: no word under the icon
 local ALONE_SCALE = 1.15
 -- Each drawing's width, as a share of DRAWN.
@@ -195,6 +199,9 @@ function TileRaised.build(b: GuiButton, o: Options): Tile
 	local function finger(io: InputObject): boolean
 		return io.UserInputType == Enum.UserInputType.Touch or io.UserInputType == Enum.UserInputType.MouseButton1
 	end
+	-- Where the face rests: 0, or a little up under a mouse.
+	local rest = 0
+	local shaded = false
 	b.InputBegan:Connect(function(io: InputObject)
 		if finger(io) then
 			TweenService:Create(top, DIP, { Position = UDim2.fromOffset(0, math.round(DOWN * k)) }):Play()
@@ -202,10 +209,25 @@ function TileRaised.build(b: GuiButton, o: Options): Tile
 	end)
 	b.InputEnded:Connect(function(io: InputObject)
 		if finger(io) then
-			TweenService:Create(top, LIFT, { Position = UDim2.new() }):Play()
+			TweenService:Create(top, LIFT, { Position = UDim2.fromOffset(0, rest) }):Play()
 		end
 	end)
+	local function hover(on: boolean)
+		rest = if on and not shaded then -math.max(math.round(HOVER * k), 1) else 0
+		TweenService:Create(top, LIFT, { Position = UDim2.fromOffset(0, rest) }):Play()
+	end
+	-- Only on a change: the top row repaints often (a pointer over any of its
+	-- buttons), and StoreBubble fades this icon in turn with its toolbox.
+	local last: boolean? = nil
 	local function shade(off: boolean)
+		if off == last then
+			return
+		end
+		last = off
+		shaded = off
+		if off and rest ~= 0 then
+			hover(false)
+		end
 		local ground = if off then OFF elseif o.glass then GLASS else 0
 		for _, i in { shadow, lip, lid, shine } do
 			i.ImageTransparency = ground
@@ -222,7 +244,7 @@ function TileRaised.build(b: GuiButton, o: Options): Tile
 		end
 	end
 	shade(false)
-	return { icon = icon, shade = shade }
+	return { icon = icon, shade = shade, hover = hover }
 end
 
 return TileRaised

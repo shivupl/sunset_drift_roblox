@@ -82,8 +82,8 @@
 -- stacked at the screen's near edge under Roblox's round button (TILES), and
 -- the row keeps the tools and EXIT as discs. The tiles show with nothing
 -- over the game (a menu page or a sheet takes them down: they stand on the
--- screen, not in the top bar). A desktop has no column: there a tile look is
--- the "finished" row, keycaps and all.
+-- screen, not in the top bar). A desktop had no column then: there a tile
+-- look was the "finished" row, keycaps and all, until 2026-12-16 (below).
 --
 -- Then, with those in the game: "cool make some more variations in game for
 -- the side tiles one, clean an non distracting, sepperating store from my
@@ -114,6 +114,16 @@
 -- sixteen shapes ("color - orange and rest of settings here", two screenshots):
 -- the LINE again, raised and fading, all orange, at 90%, 6 px further left,
 -- EXIT a disc on the row with its icon red.
+--
+-- 2026-12-16, the owner, of a PC: "for the menu buttons - put them on the side
+-- and use the same ones as phone but bigger, for the settings, Hide ui button,
+-- etc put them top column to match the roblox logo + chat button bar". So a
+-- desktop with a tile look (the default) draws the phone's arrangement: the
+-- same tiles down the left side and the same discs in the row, bigger (DESK).
+-- The keys still work (M, F, V, U are bound where they act); the tiles wear
+-- no keycap, as the phone's do not. A desktop with one of the row looks
+-- (`TopRow` finished, colours, sizes, plain) keeps the slanted row and its
+-- keycaps.
 local Players = game:GetService("Players")
 local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
@@ -340,8 +350,6 @@ export type Look = {
 }
 local LOOK_ATTRIBUTE = "TopRow"
 local WORDS_ATTRIBUTE = "TileWords"
--- What a tile look draws on a desktop (no column there).
-local DESK_LOOK = "finished"
 -- The default look (the owner, 2026-12-07: "lets go with row 2, remove that
 -- dot next to store for now"): borderless warm-tinted STORE + cool dark dusk
 -- CARS / TUNE with compact labels; the ROW and COLOR tester chips are gone,
@@ -398,6 +406,19 @@ local TAB_WASH: { { Color3 } } = { WASH.store, { Color3.fromRGB(214, 104, 108), 
 -- HUD"; a phone's follow Roblox's pill), the keycap half that (22).
 local DESK_TAB_H = 44
 local KEY_SHARE = 0.5
+-- A desktop in a tile look: the phone's tiles and discs, bigger (the owner,
+-- 2026-12-16: "the same ones as phone but bigger"). Both follow the pill
+-- (Roblox's own buttons' height, 44 at a 58 px inset), as a phone's do.
+-- `tile`: the side tiles' size over a phone's at the same pill (1.4: a 38 px
+-- tile becomes 53, a little bigger than Roblox's 44 px buttons it stands
+-- under, still small in the corner of a 1080 p screen). `disc`: a disc's side
+-- as a share of the pill: 1 is Roblox's own buttons' 44, so the row reads as
+-- one bar with the Roblox logo and chat buttons (a phone's is 36, 1.22x
+-- less). `gap`: between two discs, px (a phone's 4, scaled with the disc and
+-- rounded up to the 8 the row already keeps past Roblox's inset, so the gaps
+-- all match). `groupGap`: between the tools and EXIT, px, as a phone's
+-- group gap is about twice its gap.
+local DESK = { tile = 1.4, disc = 1, gap = 8, groupGap = 16 }
 
 -- The row sits level with Roblox's own pill (the owner, 2026-10-13: "line
 -- the buttons up well with this horizontally"): the pill is not centred
@@ -1617,11 +1638,11 @@ local function exitIconId(): string
 	return if type(id) == "string" and table.find(EXIT_ORDER, id) then id else EXIT_DEFAULT
 end
 
--- The kind of tile the left menu stands as now, or nil: a tile look's, on a
--- phone.
+-- The kind of tile the left menu stands as now, or nil: a tile look's (on a
+-- phone or, since 2026-12-16, a desktop).
 local function tileKind(): TileKind?
 	local own = TopBar.look().tiles
-	if not own or not Kit.isTouch() then
+	if not own then
 		return nil
 	end
 	local kind: TileKind? = SHAPES[shapeId()].kind
@@ -1658,18 +1679,19 @@ local function menuSize(): (number, number)
 	return cols, rows
 end
 
--- The look the row itself is drawn with: on a desktop a tile look's is
--- DESK_LOOK's.
-local function rowLook(): Look
-	local look = TopBar.look()
-	if look.tiles and not Kit.isTouch() then
-		for _, l in LOOKS do
-			if l.id == DESK_LOOK then
-				return l
-			end
-		end
-	end
-	return look
+-- A desktop drawing a tile look: the phone's tiles and discs, bigger (DESK).
+local function deskTiles(): boolean
+	return not Kit.isTouch() and TopBar.look().tiles ~= nil
+end
+
+-- Between two buttons on the row, px.
+local function gapNow(): number
+	return if deskTiles() then DESK.gap else GAP
+end
+
+-- A disc's side, px: a phone's a share of its tab, a desktop's of the pill.
+local function discSide(): number
+	return if deskTiles() then math.floor(ch * DESK.disc + 0.5) else math.floor(h * GROUPED.disc + 0.5)
 end
 
 -- Whether this kind stands as small squares, the icon alone (TILE.small).
@@ -1686,7 +1708,7 @@ end
 
 -- What the tiles' numbers are multiplied by.
 local function tileScale(): number
-	return ch / TILE.pill * sizeNow() / 100
+	return ch / TILE.pill * sizeNow() / 100 * (if deskTiles() then DESK.tile else 1)
 end
 
 -- A tile's width, the gap between two and its height, at this pill.
@@ -1957,7 +1979,7 @@ local function naturalWidth(): number
 			n += 1
 		end
 	end
-	return total + GAP * math.max(n - 1, 0)
+	return total + gapNow() * math.max(n - 1, 0)
 end
 
 -- The left edge of the cash on screen, from any "Cash" frame showing
@@ -2014,7 +2036,7 @@ local function room(): number
 		limit = math.min(limit, c)
 	end
 	-- STORE beside the cash takes its width off the row's room.
-	local kept = if walletWidth > 0 then walletWidth + WALLET_GAP + GAP else 0
+	local kept = if walletWidth > 0 then walletWidth + WALLET_GAP + gapNow() else 0
 	return limit - MARGIN - rest.X.Offset - kept
 end
 
@@ -2175,7 +2197,7 @@ end
 -- A tool or EXIT as a round disc, Roblox's own button's kind ("sizes"):
 -- the icon alone.
 local function discTab(parent: Frame, spec: Spec, order: number, fn: () -> ()): Button
-	local d = math.floor(h * GROUPED.disc + 0.5)
+	local d = discSide()
 	local b = Instance.new("ImageButton")
 	b.Name = spec.label
 	b.LayoutOrder = order
@@ -2276,6 +2298,9 @@ local function tileTab(parent: Frame, spec: Spec, order: number, fn: () -> (), k
 		local function shade(_on: boolean, off: boolean, _lift: boolean)
 			raised.shade(off)
 		end
+		-- Under a mouse the face rises a little off its lip (TileRaised.hover);
+		-- Hover answers a mouse only, so a phone never sees it.
+		Hover.watch(b, raised.hover)
 		return { spec = spec, b = b, tone = shade, width = 0, aside = true, onScreen = true, icon = raised.icon }
 	end
 	local red = spec.id == "exit" and player:GetAttribute(EXIT_RED_ATTRIBUTE) ~= false
@@ -2480,7 +2505,8 @@ end
 
 -- A small round graphite button: the gear (CLEAR UI's way back).
 local function smallDisc(parent: Frame, name: string, order: number, fn: () -> ()): TextButton
-	local d = math.floor(ch * 0.84)
+	-- A desktop's the row's discs' size, so the bar keeps one height.
+	local d = if deskTiles() then discSide() else math.floor(ch * 0.84)
 	local b = Instance.new("TextButton")
 	b.Name = name
 	b.LayoutOrder = order
@@ -2545,7 +2571,7 @@ local function rebuild()
 		style = a.style,
 		drive = a.drive or function() end,
 	}
-	local look = rowLook()
+	local look = TopBar.look()
 	local tiles = tileKind()
 	local k = tileScale()
 	if col and tiles and SHAPES[shapeId()].panel then
@@ -2598,7 +2624,8 @@ local function rebuild()
 		local function gapBefore(group: Group)
 			local f = Kit.frame(r, "Gap")
 			f.LayoutOrder = rank[group] - 1
-			f.Size = UDim2.fromOffset(math.max(math.floor(ch * GROUPED.groupGap + 0.5) - GAP, 0), 1)
+			local whole = if deskTiles() then DESK.groupGap else math.floor(ch * GROUPED.groupGap + 0.5)
+			f.Size = UDim2.fromOffset(math.max(whole - gapNow(), 0), 1)
 			table.insert(gaps, { frame = f, before = group })
 		end
 		-- With the places in the column the tools come first: no gap before them.
@@ -2706,6 +2733,10 @@ local function fit()
 	if Kit.isTouch() then
 		ch = math.clamp(math.floor(bar.Height * PILL_H + 0.5), MIN_H, MAX_H)
 		h = math.floor(ch * TAB_SHARE + 0.5)
+	elseif deskTiles() then
+		-- The pill's height, as a phone's; the discs the pill's own size.
+		ch = math.clamp(math.floor(bar.Height * PILL_H + 0.5), MIN_H, MAX_H)
+		h = ch
 	else
 		ch = DESK_TAB_H
 		h = ch
@@ -2718,6 +2749,10 @@ local function fit()
 		placed:Fire()
 	end
 	r.Size = UDim2.fromOffset(0, h)
+	local list = r:FindFirstChildOfClass("UIListLayout")
+	if list then
+		list.Padding = UDim.new(0, gapNow())
+	end
 	placeColumn()
 	rebuild()
 	refit()

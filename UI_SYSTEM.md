@@ -2042,8 +2042,26 @@ row are kept behind all of them: `TopRow` now walks eleven.
 In all three the row beside Roblox's buttons is the `sizes` look's discs: the
 gear, the camera, the drift switch's arrow, then EXIT as a cross after a gap.
 The score keeps its dark block and the store's tabs their lines of sunset, as
-in `finished`. A desktop has no column: there a tile look draws the
+in `finished`. A desktop had no column then: a tile look drew the
 `finished` row, keycaps and all.
+
+**A PC's top row as the phone's (2026-12-16).** The owner: "for the menu
+buttons - put them on the side and use the same ones as phone but bigger, for
+the settings, Hide ui button, etc put them top column to match the roblox logo
++ chat button bar". A desktop in a tile look (the default) now draws the
+phone's arrangement through the same code (`TopBar` `deskTiles`, sizes in
+`DESK`): STORE and CARS (TUNE while driving) as the phone's raised tiles down
+the left side under Roblox's buttons, at 1.4x a phone's (53 px against 38 at a
+58 px inset, words 11 px), the FREE call on STORE as on a phone; the gear,
+the hide-UI eye, the camera and DRIVE as the phone's discs in the row, each
+44 px, the height of Roblox's own buttons and on their centre line (12 px
+down the inset, its middle at 34), starting where the row always has (the
+inset's left edge + 8, where the page titles start too), 8 px apart, EXIT
+16 px after the tools. The tiles wear no keycap (the phone's have none); M,
+F, V and U still work where they are bound. Under a mouse a tile's face rises
+a third of its press off its lip (`TileRaised.hover`), a disc lightens as
+before. A desktop on a row look (`TopRow` `finished`, `colours`, `sizes`,
+`plain`) keeps the slanted row and its keycaps. Not yet seen in Play.
 
 How the sizes were set. The first left-column concepts re-framed the screen
 (a bigger car, smaller steering arrows), so their columns looked smaller than
