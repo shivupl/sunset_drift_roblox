@@ -47,6 +47,7 @@
 -- The stat bars are display numbers (GarageConfig.dealer.stats): every car
 -- shares the arcade drive, so they are not read off the handling.
 -- No small descriptive lines: names, prices, states, the stat words.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -104,6 +105,8 @@ export type View = {
 	-- Where the car's middle should stand, of the screen's width right of
 	-- centre: the middle of the room the card leaves it.
 	offset: number,
+	-- A PC's layouts with the list at the right (GarageConfig.dealer.pc).
+	listRight: boolean,
 	paint: () -> (),
 	destroy: () -> (),
 }
@@ -182,6 +185,73 @@ local PLATE_PAD = 10
 -- foot's, the rest dark.
 local BAR = { pieces = 10, gap = 2 }
 
+-- A PC's layouts (the owner, 2026-12-16, of the generated rounds: "for
+-- dealership this looks ok, but i think it can be rows of 3, and the room
+-- can just be moved a little bit to the left, then for the bottom thing,
+-- make much better looking options they really dont need to be wrapped in a
+-- box"; then "make some variants of the general layout i decided, remember
+-- to just repurpose and rearrange where possible"). Every one: the cars
+-- three across in a panel at the right, ALL / SEDAN / SUV over them, the
+-- car in the room left of it, and the card's own pieces (the nameplate or
+-- the name, the chips, the stats, BUY, RENT, TEST DRIVE) under the car with
+-- no panel round them, over a fade of the floor. `before` is the rail and
+-- card a phone has. Picked with the LocalPlayer attribute `DealerPc`
+-- (a chip under BACK in Studio cycles them).
+--   plate    the card turned on its side along the foot: the cream
+--            nameplate, the stat tiles one over the other, BUY over the pair
+--   floor    the name large on the floor with its chips, the stats in a
+--            line under it, TEST DRIVE, RENT and BUY in a row along the foot
+--            (round four's A, Floor)
+--   column   the name and the stats on the floor, the buttons under the
+--            list: the pair over a BUY as wide as it (C, Column)
+--   rail     the name and the stats over a thin gold line, the buttons
+--            hanging under it at its far end (F, Rail)
+local PC_LOOKS = { "plate", "floor", "column", "rail", "before" }
+local PC_NAMES = { plate = "PLATE", floor = "FLOOR", column = "COLUMN", rail = "RAIL", before = "BEFORE" }
+-- Reference pixels.
+--   list     the list panel's width, of the room's, least and most
+--   listPad  inside it
+--   tall     a tile's height for its width, least and most
+--   rows     the rows in sight the tiles are made for
+--   bigName  the car's name on the floor, at most
+--   statH    a stat in a line: its word and number over its pieces
+--   statW    that line's width, at most
+--   rowW     a row of the three buttons, at most
+--   fade     the floor's fade: its height of the room's, and how see-
+--            through at the foot
+--   rule     the rail's gold line: thickness, see-through
+--   side     from the floor's pieces to the list
+--   playerList  see below
+local PC = {
+	list = { share = 0.4, least = 460, most = 600 },
+	listPad = 12,
+	tall = { least = 0.85, most = 1.12 },
+	rows = 3.3, -- the rows in sight, where the tiles' heights allow
+	bigName = 66,
+	statH = 40,
+	statW = 440,
+	rowW = 640,
+	fade = { h = 0.36, foot = 0.25 },
+	rule = { h = 2, see = 0.15 },
+	side = 28,
+	-- Roblox's player list takes clicks along the screen's top right, about
+	-- 170 px wide and down to this many real pixels under the gui's top
+	-- (measured 2026-12-16 at 1024 x 603: a click on SUV went to it), unseen
+	-- in captures. The list starts under it.
+	playerList = 64,
+}
+-- A grid tile's insides, as TILE's: the name over the price, both at the
+-- left.
+local GRID_TILE = { photoY = 0.4, photoH = 0.54, photoW = 0.9, name = 0.115, word = 0.1, drive = 0.085, pad = 0.07 }
+
+local function pcLook(): string
+	local v = Players.LocalPlayer:GetAttribute("DealerPc")
+	if type(v) == "string" and table.find(PC_LOOKS, v) then
+		return v
+	end
+	return PC_LOOKS[1]
+end
+
 type Painter = (car: Car, st: Status, cash: number) -> ()
 
 local function share(roomX: number, t: { share: number, least: number, most: number }): number
@@ -239,7 +309,8 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		release: () -> (),
 	}
 	local shown: { Shown } = {}
-	local function addCard(parent: GuiObject, car: Car, w: number, h: number, order: number)
+	local function addCard(parent: GuiObject, car: Car, w: number, h: number, order: number, stacked: boolean?)
+		local T = if stacked then GRID_TILE else TILE
 		local b = Instance.new("TextButton")
 		b.Name = "Car_" .. car.id
 		b.LayoutOrder = order
@@ -264,37 +335,39 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		local function px(k: number): number
 			return math.max(math.floor(fh * k + 0.5), 1)
 		end
-		local pad = px(TILE.pad)
+		local pad = px(T.pad)
 		if car.image then
 			local photo = Make.image(body, "Photo", car.image)
 			photo.ScaleType = Enum.ScaleType.Fit
 			photo.AnchorPoint = Vector2.new(0.5, 0.5)
-			photo.Position = UDim2.fromOffset(math.floor(w / 2), px(TILE.photoY))
-			photo.Size = UDim2.fromOffset(math.floor(math.min(w * TILE.photoW, px(TILE.photoH) * 2.2)), px(TILE.photoH))
+			photo.Position = UDim2.fromOffset(math.floor(w / 2), px(T.photoY))
+			photo.Size = UDim2.fromOffset(math.floor(math.min(w * T.photoW, px(T.photoH) * 2.2)), px(T.photoH))
 		end
 		local drive = Make.text(body, "Drive", car.drive, Theme.type.label, cream)
-		drive.TextSize = px(TILE.drive)
+		drive.TextSize = px(T.drive)
 		drive.AnchorPoint = Vector2.new(1, 0)
 		drive.Position = UDim2.fromOffset(w - pad, math.floor(pad * 0.6))
-		drive.Size = UDim2.fromOffset(math.floor(w * 0.4), px(TILE.drive))
+		drive.Size = UDim2.fromOffset(math.floor(w * 0.4), px(T.drive))
 		drive.TextXAlignment = Enum.TextXAlignment.Right
 		-- The foot's line: the price at the right (the coin after it), the
 		-- name in what is left.
-		local lineH = px(TILE.name)
-		local lineY = fh - pad - lineH
-		local wordS = px(TILE.word)
-		local priceW = math.floor(wordS * 3.6 + wordS)
+		-- Stacked (a grid's tile): the name over the price, both at the left.
+		local lineH = px(T.name)
+		local wordS = px(T.word)
+		local priceH = if stacked then math.floor(wordS * 1.3) else lineH
+		local lineY = if stacked then fh - pad - priceH - lineH else fh - pad - lineH
+		local priceW = if stacked then w - 2 * pad else math.floor(wordS * 3.6 + wordS)
 		local priceRow = Make.frame(body, "Price")
-		priceRow.AnchorPoint = Vector2.new(1, 0)
-		priceRow.Position = UDim2.fromOffset(w - pad, lineY)
-		priceRow.Size = UDim2.fromOffset(priceW, lineH)
+		priceRow.AnchorPoint = Vector2.new(if stacked then 0 else 1, 0)
+		priceRow.Position = UDim2.fromOffset(if stacked then pad else w - pad, if stacked then fh - pad - priceH else lineY)
+		priceRow.Size = UDim2.fromOffset(priceW, priceH)
 		local pl = Make.list(priceRow, false, 3)
-		pl.HorizontalAlignment = Enum.HorizontalAlignment.Right
+		pl.HorizontalAlignment = if stacked then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Right
 		pl.VerticalAlignment = Enum.VerticalAlignment.Center
 		local word = Make.text(priceRow, "Number", "", Theme.type.number, Theme.color.gold)
 		word.TextSize = wordS
 		word.AutomaticSize = Enum.AutomaticSize.X
-		word.Size = UDim2.fromOffset(0, lineH)
+		word.Size = UDim2.fromOffset(0, priceH)
 		word.TextTruncate = Enum.TextTruncate.None
 		word.LayoutOrder = 1
 		local coin = Make.image(priceRow, "Coin", Make.art.coin)
@@ -302,7 +375,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		coin.LayoutOrder = 2
 		local name = Make.text(body, "Name", string.upper(car.name), Theme.type.title, cream)
 		name.Position = UDim2.fromOffset(pad, lineY)
-		name.Size = UDim2.fromOffset(w - 2 * pad - priceW - 2, lineH)
+		name.Size = UDim2.fromOffset(if stacked then w - 2 * pad else w - 2 * pad - priceW - 2, lineH)
 		name.TextScaled = true
 		name.TextTruncate = Enum.TextTruncate.None
 		local cap = Instance.new("UITextSizeConstraint")
@@ -416,20 +489,23 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 	------------------------------------------------------------------
 	local hot = Theme.raised.primary.top
 	local low = Theme.raised.primary.foot
-	local function paintPieces(pieces: { Frame }, value: number)
+	-- `bare`: on the floor, not a tile, where the lip's dark is lost; the
+	-- pieces not lit are a faint cream there.
+	local function paintPieces(pieces: { Frame }, value: number, bare: boolean?)
 		for k, p in pieces do
 			local on = k <= value
-			p.BackgroundColor3 = if on then low:Lerp(hot, 1 - (k - 1) / (BAR.pieces - 1)) else Theme.color.lip
-			p.BackgroundTransparency = if on then 0 else 0.25
+			p.BackgroundColor3 = if on then low:Lerp(hot, 1 - (k - 1) / (BAR.pieces - 1)) elseif bare then cream else Theme.color.lip
+			p.BackgroundTransparency = if on then 0 elseif bare then 0.82 else 0.25
 		end
 	end
 
 	-- The stat tiles, side by side in (x, y, w, h): a dark block, the
 	-- word at its top left, the number large in gold at its top right, the
 	-- ten pieces along its foot; `padX` in from its sides.
-	local function statTiles(parent: GuiObject, x: number, y: number, w: number, h: number, padX: number)
+	-- `stack`: one over the other, each `h` tall, `w` wide.
+	local function statTiles(parent: GuiObject, x: number, y: number, w: number, h: number, padX: number, stack: boolean?)
 		local n = #model.statNames
-		local tw = math.floor((w - (n - 1) * m.gap) / n)
+		local tw = if stack then w else math.floor((w - (n - 1) * m.gap) / n)
 		local inPad = math.max(math.floor(h * 0.16), 5)
 		local barH = math.max(math.floor(h * 0.14), 4)
 		local topH = h - 2 * inPad - barH - math.floor(inPad * 0.5)
@@ -437,7 +513,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		local tiles: { Tile } = {}
 		for i, word in model.statNames do
 			local t = Make.frame(parent, `StatTile{i}`, Theme.color.block, 0)
-			t.Position = UDim2.fromOffset(x + (i - 1) * (tw + m.gap), y)
+			t.Position = if stack then UDim2.fromOffset(x, y + (i - 1) * (h + m.gap)) else UDim2.fromOffset(x + (i - 1) * (tw + m.gap), y)
 			t.Size = UDim2.fromOffset(tw, h)
 			Make.corner(t, Theme.radius.sm)
 			Make.stroke(t, Theme.color.line, Theme.stroke.hair, 0.35)
@@ -495,7 +571,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 
 	-- The chips: the drive, the body, a rental's clock; each a straight
 	-- dark block as wide as its words.
-	local function chipRow(parent: GuiObject, x: number, y: number, w: number)
+	local function chipRow(parent: GuiObject, x: number, y: number, w: number): Frame
 		local chips = Make.frame(parent, "Chips")
 		chips.Position = UDim2.fromOffset(x, y)
 		chips.Size = UDim2.fromOffset(w, m.chip)
@@ -528,6 +604,84 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 				rentText.Text = `RENTED {Borrowed.clock(st.rentLeft)}`
 			end
 		end)
+		return chips
+	end
+
+	-- A PC's: the car's name large at `h` with its chips after it, standing
+	-- on `y + h`, in at most `w` (a long name comes down in size to fit).
+	local function nameRow(parent: GuiObject, x: number, y: number, w: number, h: number)
+		local row = Make.frame(parent, "NameRow")
+		row.Position = UDim2.fromOffset(x, y)
+		row.Size = UDim2.fromOffset(w, h)
+		local l = Make.list(row, false, m.gap + 4)
+		l.VerticalAlignment = Enum.VerticalAlignment.Bottom
+		local t = Make.text(row, "CarName", "", Theme.type.hero, cream)
+		t.TextSize = h
+		t.AutomaticSize = Enum.AutomaticSize.X
+		t.Size = UDim2.fromOffset(0, h)
+		t.TextTruncate = Enum.TextTruncate.None
+		t.LayoutOrder = 1
+		local chips = chipRow(row, 0, 0, 10)
+		chips.AutomaticSize = Enum.AutomaticSize.X
+		chips.Size = UDim2.fromOffset(0, m.chip)
+		chips.LayoutOrder = 2
+		table.insert(painters, function(car: Car)
+			t.Text = string.upper(car.name)
+			local size = h
+			t.TextSize = size
+			-- TextBounds and AbsoluteSize are screen pixels; `k` of them to a
+			-- reference pixel.
+			local k = math.max(row.AbsoluteSize.X / w, 0.01)
+			local room = w - chips.AbsoluteSize.X / k - (m.gap + 4)
+			while size > 24 and t.TextBounds.X / k > room do
+				size -= 2
+				t.TextSize = size
+			end
+		end)
+	end
+
+	-- A PC's: the stats in a line, each its word and gold number over its
+	-- ten pieces.
+	local function statLine(parent: GuiObject, x: number, y: number, w: number, h: number)
+		local n = #model.statNames
+		local gapX = m.gap * 3
+		local sw = math.floor((w - (n - 1) * gapX) / n)
+		local barH = math.max(math.floor(h * 0.2), 4)
+		local topH = h - barH - math.floor(h * 0.15)
+		type Stat = { pieces: { Frame }, number: TextLabel }
+		local stats: { Stat } = {}
+		for i, word in model.statNames do
+			local g = Make.frame(parent, `Stat{i}`)
+			g.Position = UDim2.fromOffset(x + (i - 1) * (sw + gapX), y)
+			g.Size = UDim2.fromOffset(sw, h)
+			local wd = Make.text(g, "Word", word, Theme.type.title, cream)
+			wd.TextSize = math.floor(topH * 0.62)
+			wd.Size = UDim2.fromOffset(math.floor(sw * 0.75), topH)
+			wd.TextTruncate = Enum.TextTruncate.None
+			local num = Make.text(g, "Number", "", Theme.type.numberBig, Theme.color.gold)
+			num.TextSize = topH
+			num.AnchorPoint = Vector2.new(1, 0)
+			num.Position = UDim2.fromOffset(sw, 0)
+			num.Size = UDim2.fromOffset(math.floor(sw * 0.25), topH)
+			num.TextXAlignment = Enum.TextXAlignment.Right
+			local pieceW = (sw - (BAR.pieces - 1) * BAR.gap) / BAR.pieces
+			local pieces: { Frame } = {}
+			for k = 1, BAR.pieces do
+				local p = Make.frame(g, `Piece{k}`, Theme.color.lip, 0.25)
+				p.Position = UDim2.fromOffset(math.floor((k - 1) * (pieceW + BAR.gap)), h - barH)
+				p.Size = UDim2.fromOffset(math.floor(pieceW), barH)
+				Make.corner(p, 2)
+				pieces[k] = p
+			end
+			stats[i] = { pieces = pieces, number = num }
+		end
+		table.insert(painters, function(car: Car)
+			local v = model.stats(car.id)
+			for i, st in stats do
+				paintPieces(st.pieces, v[i] or 0, true)
+				st.number.Text = tostring(v[i] or 0)
+			end
+		end)
 	end
 
 	local function buttonStyle(bh: number): Theme.TextStyle
@@ -545,8 +699,11 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 
 	-- RENT (or DRIVE, rented) and TEST DRIVE (or more time, rented) side
 	-- by side, `w` wide and `bh` tall at (x, y) in `parent`.
-	local function actionPair(parent: GuiObject, x: number, y: number, w: number, bh: number)
+	-- `flip`: TEST DRIVE first, so RENT stands next to a BUY after them.
+	local function actionPair(parent: GuiObject, x: number, y: number, w: number, bh: number, flip: boolean?)
 		local pairW = math.floor((w - m.gap) / 2)
+		local rentX = if flip then x + w - pairW else x
+		local testX = if flip then x else x + w - pairW
 		local style = buttonStyle(m.pairH)
 		local second = Button.new(parent, {
 			text = "",
@@ -565,7 +722,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			end,
 		})
 		second.root.Name = "Rent"
-		second.root.Position = UDim2.fromOffset(x, y + lift)
+		second.root.Position = UDim2.fromOffset(rentX, y + lift)
 		fit(second, style.size)
 		local third = Button.new(parent, {
 			text = "",
@@ -585,7 +742,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			end,
 		})
 		third.root.Name = "TestDrive"
-		third.root.Position = UDim2.fromOffset(x + w - pairW, y + lift)
+		third.root.Position = UDim2.fromOffset(testX, y + lift)
 		fit(third, style.size)
 		table.insert(painters, function(car: Car, st: Status, _cash: number)
 			if st.rentLeft then
@@ -638,147 +795,378 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		return p
 	end
 
-	------------------------------------------------------------------
-	-- The rail along the whole foot, the tabs on its top edge.
-	------------------------------------------------------------------
-	local tileH = math.clamp(math.floor((H - bodyY) * m.tile.share), m.tile.least, m.tile.most)
-	local tileW = math.floor(tileH * CARD.aspect)
-	local rp = m.railPad
-	local railH = rp + tileH + rp
-	local railTop = foot - railH
-	local rail = panelAt("Rail", mg, railTop, W - 2 * mg, railH, Vector2.new(0, 40))
-	local stripW = W - 2 * mg - 2 * rp
-	local strip = scroller(rail, "Strip", rp, 0, stripW, railH)
-	-- The tiles a step in from the strip's ends, so the first and last have
-	-- room to grow when picked.
-	local ends = 6
-	local row = Make.frame(strip, "Cards")
-	row.AutomaticSize = Enum.AutomaticSize.X
-	row.Position = UDim2.fromOffset(0, rp)
-	row.Size = UDim2.fromOffset(0, tileH)
-	local list = Make.list(row, false, CARD.gap)
-	list.VerticalAlignment = Enum.VerticalAlignment.Center
-	Make.pad(row, 0, ends, 0, ends)
-	for i, car in model.cars do
-		addCard(row, car, tileW, tileH, i)
-	end
-	-- A scroll that starts under a finger lets go of the tile it began on.
-	strip:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
-		for _, e in shown do
-			e.release()
+	local look = if touch then "before" else pcLook()
+	local centre = 0
+	local sized: RBXScriptConnection? = nil
+	local bar: TabBar.Bar
+	if look == "before" then
+		------------------------------------------------------------------
+		-- The rail along the whole foot, the tabs on its top edge.
+		------------------------------------------------------------------
+		local tileH = math.clamp(math.floor((H - bodyY) * m.tile.share), m.tile.least, m.tile.most)
+		local tileW = math.floor(tileH * CARD.aspect)
+		local rp = m.railPad
+		local railH = rp + tileH + rp
+		local railTop = foot - railH
+		local rail = panelAt("Rail", mg, railTop, W - 2 * mg, railH, Vector2.new(0, 40))
+		local stripW = W - 2 * mg - 2 * rp
+		local strip = scroller(rail, "Strip", rp, 0, stripW, railH)
+		-- The tiles a step in from the strip's ends, so the first and last have
+		-- room to grow when picked.
+		local ends = 6
+		local row = Make.frame(strip, "Cards")
+		row.AutomaticSize = Enum.AutomaticSize.X
+		row.Position = UDim2.fromOffset(0, rp)
+		row.Size = UDim2.fromOffset(0, tileH)
+		local list = Make.list(row, false, CARD.gap)
+		list.VerticalAlignment = Enum.VerticalAlignment.Center
+		Make.pad(row, 0, ends, 0, ends)
+		for i, car in model.cars do
+			addCard(row, car, tileW, tileH, i)
 		end
-	end)
+		-- A scroll that starts under a finger lets go of the tile it began on.
+		strip:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+			for _, e in shown do
+				e.release()
+			end
+		end)
 
-	-- The picked car's tile in the middle of the rail, counted among the
-	-- tiles the tab shows.
-	local function reveal()
-		local id = model.picked()
-		local at = 0
-		for _, e in shown do
-			if e.root.Visible then
-				if e.car.id == id then
-					local x = ends + at * (tileW + CARD.gap) - math.floor((stripW - tileW) / 2)
-					strip.CanvasPosition = Vector2.new(math.max(x, 0), 0)
+		-- The picked car's tile in the middle of the rail, counted among the
+		-- tiles the tab shows.
+		local function reveal()
+			local id = model.picked()
+			local at = 0
+			for _, e in shown do
+				if e.root.Visible then
+					if e.car.id == id then
+						local x = ends + at * (tileW + CARD.gap) - math.floor((stripW - tileW) / 2)
+						strip.CanvasPosition = Vector2.new(math.max(x, 0), 0)
+						return
+					end
+					at += 1
+				end
+			end
+			strip.CanvasPosition = Vector2.zero
+		end
+		-- Once the rail's canvas has its size (as the screen opens, and after a
+		-- tab changes which tiles show): set before, the place is clamped to
+		-- the old canvas.
+		sized = strip:GetPropertyChangedSignal("AbsoluteCanvasSize"):Connect(function()
+			task.defer(reveal)
+		end)
+		task.defer(reveal)
+
+		-- A tab: its block takes the highlight, the rail shows its kind, and a
+		-- car of that kind is the picked one (the first, where the picked car
+		-- is of another kind), so the rail always shows a picked tile and the
+		-- card and the platform the car it shows.
+		local function filter(id: string)
+			bar.pick(id)
+			local now = model.picked()
+			local first: Car? = nil
+			local kept = false
+			for _, e in shown do
+				local on = id == "ALL" or e.car.body == id
+				e.root.Visible = on
+				if on then
+					first = first or e.car
+					kept = kept or e.car.id == now
+				end
+			end
+			if not kept and first then
+				model.pick(first.id, true)
+			end
+			reveal()
+		end
+		bar = TabBar.new(root, {
+			vertical = false,
+			width = m.tabW,
+			height = m.tab - lift,
+			gap = 4,
+			raised = true,
+			round = true,
+			pick = Theme.raised.primary,
+			onPick = filter,
+		})
+		bar.root.Position = UDim2.fromOffset(mg + rp, railTop - m.tab - 4 + lift)
+		bar.set({
+			{ id = "ALL", label = Loc.t("dealer.all", nil, "ALL") },
+			{ id = "SEDAN", label = Loc.t("dealer.sedan", nil, "SEDAN") },
+			{ id = "SUV", label = Loc.t("dealer.suv", nil, "SUV") },
+		})
+		bar.pick("ALL", true)
+		if not Motion.calm() then
+			Motion.arrive(bar.root, Vector2.new(0, 40))
+		end
+
+		------------------------------------------------------------------
+		-- The card at the right between the top row and a gap over the rail:
+		-- the nameplate, the stat tiles, BUY over the pair.
+		------------------------------------------------------------------
+		local below = railTop - m.gap
+		local iw = share(W, m.info)
+		local cx = W - mg - iw
+		local pad = m.pad
+		local innerW = iw - 2 * pad
+		-- The card's outline is drawn outside it (Panel's hairline), so the card
+		-- starts that far under `top`: its top line is then level with BACK's
+		-- top edge, which has no outline (the owner, 2026-12-10: "shift the
+		-- right up pannel a tiny amout so that the top of it matches the heigh
+		-- of the top of the left side back button"; both stood at `top`, and the
+		-- card's line a hairline over BACK's).
+		local cardTop = top + Theme.stroke.hair
+		local ih = below - cardTop
+		local card = panelAt("Panel", cx, cardTop, iw, ih, Vector2.new(40, 0))
+		local plateH = 8 + m.carName + 4 + m.chip + 8
+		local plate = Make.frame(card, "Plate")
+		plate.Position = UDim2.fromOffset(pad, pad)
+		plate.Size = UDim2.fromOffset(innerW, plateH)
+		Make.raiseBox(plate, light.foot, light.lip, Theme.radius.md)
+		nameText(plate, PLATE_PAD, 8, innerW - 2 * PLATE_PAD, m.carName, light.ink)
+		chipRow(plate, PLATE_PAD, 8 + m.carName + 4, innerW - 2 * PLATE_PAD)
+		local pairY = ih - pad - m.pairH
+		local fromY = pad + plateH + lift
+		-- The tiles and BUY between the nameplate and the pair. Three gaps: on a
+		-- phone, where the card is short, all three alike (were 6, 6 and 8
+		-- reference pixels: the buttons stood further apart than the tiles from
+		-- them); where there is air, BUY keeps `gap` over the pair and the tiles
+		-- stand in the middle of the rest.
+		local free = pairY - fromY - m.buyH
+		local tH = math.clamp(free - 3 * m.spread, m.statTile.least, m.statTile.most)
+		local between = math.clamp(math.floor((free - tH) / 3), 2, m.gap)
+		local buyY = pairY - between - m.buyH
+		local g = math.max(math.floor((buyY - fromY - tH) / 2), 2)
+		statTiles(card, pad, fromY + g, innerW, tH, PLATE_PAD)
+		buyButton(card, pad, buyY, innerW, m.buyH)
+		actionPair(card, pad, pairY, innerW, m.pairH)
+		centre = (mg + cx) / 2
+	else
+		------------------------------------------------------------------
+		-- A PC's: the list at the right, the car's pieces under the car.
+		------------------------------------------------------------------
+		local lp = PC.listPad
+		local lw = share(W, PC.list)
+		local lx = W - mg - lw
+		local listTop = math.max(top + Theme.stroke.hair, math.ceil(PC.playerList / s))
+		-- COLUMN's buttons under the list: the pair over BUY.
+		local colH = if look == "column" then m.gap + m.pairH + m.gap + m.buyH else 0
+		local gridY = lp + m.tab + lp
+		local innerW = lw - 2 * lp
+		-- Room in each tile's cell for a picked one to grow.
+		local grow = math.ceil(innerW / 3 * (Theme.pickScale - 1) / 2) + 1
+		local tw = math.floor((innerW - 2 * CARD.gap - 2 * grow) / 3)
+		local most = foot - colH - listTop - gridY - lp
+		-- About a third of a fourth row shows under three, cut across its
+		-- picture, never through a name or price (COLUMN's shorter list cut
+		-- its third row's prices at tiles as tall as wide).
+		local th = math.clamp(math.floor((most - 2 * grow - 3 * CARD.gap) / PC.rows), math.floor(tw * PC.tall.least), math.floor(tw * PC.tall.most))
+		-- To the foot: a fourth row, cut by the panel's edge, says there is
+		-- more.
+		local gridH = most
+		local lh = gridY + gridH + lp
+		local list = panelAt("List", lx, listTop, lw, lh, Vector2.new(40, 0))
+
+		local sc = Instance.new("ScrollingFrame")
+		sc.Name = "Grid"
+		sc.BackgroundTransparency = 1
+		sc.BorderSizePixel = 0
+		sc.ScrollingDirection = Enum.ScrollingDirection.Y
+		sc.AutomaticCanvasSize = Enum.AutomaticSize.Y
+		sc.CanvasSize = UDim2.new()
+		-- A thin bar, only where the cars run past the panel.
+		sc.ScrollBarThickness = 4
+		sc.ScrollBarImageColor3 = cream
+		sc.ScrollBarImageTransparency = 0.5
+		sc.Position = UDim2.fromOffset(lp, gridY)
+		sc.Size = UDim2.fromOffset(innerW, gridH)
+		Make.solid(sc)
+		sc.Parent = list
+		local cells = Make.frame(sc, "Cards")
+		cells.AutomaticSize = Enum.AutomaticSize.Y
+		cells.Size = UDim2.fromOffset(innerW, 0)
+		local gl = Instance.new("UIGridLayout")
+		gl.CellSize = UDim2.fromOffset(tw, th)
+		gl.CellPadding = UDim2.fromOffset(CARD.gap, CARD.gap)
+		gl.FillDirectionMaxCells = 3
+		gl.SortOrder = Enum.SortOrder.LayoutOrder
+		gl.Parent = cells
+		Make.pad(cells, grow, grow, grow, grow)
+		for i, car in model.cars do
+			addCard(cells, car, tw, th, i, true)
+		end
+		sc:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+			for _, e in shown do
+				e.release()
+			end
+		end)
+		-- The picked car's row in sight.
+		local function reveal()
+			local id = model.picked()
+			for _, e in shown do
+				if e.car.id == id and e.root.Visible then
+					local at = e.root.AbsolutePosition.Y - sc.AbsolutePosition.Y + sc.CanvasPosition.Y
+					local h = e.root.AbsoluteSize.Y
+					local win = sc.AbsoluteWindowSize.Y
+					local pos = sc.CanvasPosition.Y
+					if at < pos then
+						sc.CanvasPosition = Vector2.new(0, math.max(at - grow, 0))
+					elseif at + h > pos + win then
+						sc.CanvasPosition = Vector2.new(0, at + h - win + grow)
+					end
 					return
 				end
-				at += 1
 			end
+			sc.CanvasPosition = Vector2.zero
 		end
-		strip.CanvasPosition = Vector2.zero
-	end
-	-- Once the rail's canvas has its size (as the screen opens, and after a
-	-- tab changes which tiles show): set before, the place is clamped to
-	-- the old canvas.
-	local sized = strip:GetPropertyChangedSignal("AbsoluteCanvasSize"):Connect(function()
+		sized = sc:GetPropertyChangedSignal("AbsoluteCanvasSize"):Connect(function()
+			task.defer(reveal)
+		end)
 		task.defer(reveal)
-	end)
-	task.defer(reveal)
-
-	-- A tab: its block takes the highlight, the rail shows its kind, and a
-	-- car of that kind is the picked one (the first, where the picked car
-	-- is of another kind), so the rail always shows a picked tile and the
-	-- card and the platform the car it shows.
-	local bar: TabBar.Bar
-	local function filter(id: string)
-		bar.pick(id)
-		local now = model.picked()
-		local first: Car? = nil
-		local kept = false
-		for _, e in shown do
-			local on = id == "ALL" or e.car.body == id
-			e.root.Visible = on
-			if on then
-				first = first or e.car
-				kept = kept or e.car.id == now
+		local function filter(id: string)
+			bar.pick(id)
+			local now = model.picked()
+			local first: Car? = nil
+			local kept = false
+			for _, e in shown do
+				local on = id == "ALL" or e.car.body == id
+				e.root.Visible = on
+				if on then
+					first = first or e.car
+					kept = kept or e.car.id == now
+				end
 			end
+			if not kept and first then
+				model.pick(first.id, true)
+			end
+			reveal()
 		end
-		if not kept and first then
-			model.pick(first.id, true)
+		bar = TabBar.new(list, {
+			vertical = false,
+			width = math.floor((innerW - 2 * 4) / 3),
+			height = m.tab - lift,
+			gap = 4,
+			raised = true,
+			round = true,
+			pick = Theme.raised.primary,
+			onPick = filter,
+		})
+		bar.root.Position = UDim2.fromOffset(lp, lp + lift)
+		bar.set({
+			{ id = "ALL", label = Loc.t("dealer.all", nil, "ALL") },
+			{ id = "SEDAN", label = Loc.t("dealer.sedan", nil, "SEDAN") },
+			{ id = "SUV", label = Loc.t("dealer.suv", nil, "SUV") },
+		})
+		bar.pick("ALL", true)
+
+		-- The floor's fade, under everything, past the room's sides and foot.
+		local fadeH = math.floor(H * PC.fade.h)
+		local over = 160
+		local shade = Make.frame(root, "FloorShade", Theme.color.ground, 0)
+		shade.ZIndex = 0
+		shade.Position = UDim2.fromOffset(-over, H - fadeH)
+		shade.Size = UDim2.fromOffset(W + 2 * over, fadeH + over)
+		local fall = Instance.new("UIGradient")
+		fall.Rotation = 90
+		fall.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(fadeH / (fadeH + over), PC.fade.foot),
+			NumberSequenceKeypoint.new(1, PC.fade.foot),
+		})
+		fall.Parent = shade
+
+		-- The car's pieces, in a layer that arrives as one.
+		local floor = Make.frame(root, "Floor")
+		floor.Size = UDim2.fromOffset(W, H)
+		local ax = mg
+		local aw = lx - PC.side - mg
+		local nameH = math.min(PC.bigName, m.carName * 2)
+		-- TEST DRIVE, RENT and BUY in a row `w` wide at (x, y), BUY the widest.
+		local function buttonRow(x: number, y: number, w: number, bh: number)
+			local buyW = math.floor(w * 0.4)
+			local pairW = w - buyW - m.gap
+			actionPair(floor, x, y, pairW, bh, true)
+			buyButton(floor, x + pairW + m.gap, y, buyW, bh)
 		end
-		reveal()
-	end
-	bar = TabBar.new(root, {
-		vertical = false,
-		width = m.tabW,
-		height = m.tab - lift,
-		gap = 4,
-		raised = true,
-		round = true,
-		pick = Theme.raised.primary,
-		onPick = filter,
-	})
-	bar.root.Position = UDim2.fromOffset(mg + rp, railTop - m.tab - 4 + lift)
-	bar.set({
-		{ id = "ALL", label = Loc.t("dealer.all", nil, "ALL") },
-		{ id = "SEDAN", label = Loc.t("dealer.sedan", nil, "SEDAN") },
-		{ id = "SUV", label = Loc.t("dealer.suv", nil, "SUV") },
-	})
-	bar.pick("ALL", true)
-	if not Motion.calm() then
-		Motion.arrive(bar.root, Vector2.new(0, 40))
+		if look == "plate" then
+			-- The card on its side: the nameplate, the stat tiles one over the
+			-- other, BUY over the pair; all as tall as BUY and the pair.
+			local rowH = m.buyH + m.gap + m.pairH
+			local y0 = foot - rowH
+			local gap = m.gap * 2
+			local pw = math.floor(aw * 0.3)
+			local bw = math.floor(aw * 0.42)
+			local sw = aw - pw - bw - 2 * gap
+			local plate = Make.frame(floor, "Plate")
+			plate.Position = UDim2.fromOffset(ax, y0)
+			plate.Size = UDim2.fromOffset(pw, rowH)
+			Make.raiseBox(plate, light.foot, light.lip, Theme.radius.md)
+			local inside = m.carName + 4 + m.chip
+			local py = math.floor((rowH - lift - inside) / 2)
+			nameText(plate, PLATE_PAD + 4, py, pw - 2 * PLATE_PAD - 8, m.carName, light.ink)
+			chipRow(plate, PLATE_PAD + 4, py + m.carName + 4, pw - 2 * PLATE_PAD - 8)
+			statTiles(floor, ax + pw + gap, y0, sw, math.floor((rowH - m.gap) / 2), PLATE_PAD, true)
+			buyButton(floor, ax + pw + gap + sw + gap, y0, bw, m.buyH)
+			actionPair(floor, ax + pw + gap + sw + gap, y0 + m.buyH + m.gap, bw, m.pairH)
+		elseif look == "floor" then
+			local rw = math.min(aw, PC.rowW)
+			local rowY = foot - m.buyH
+			local statY = rowY - m.gap * 2 - PC.statH
+			statLine(floor, ax, statY, math.min(aw, PC.statW), PC.statH)
+			nameRow(floor, ax, statY - m.gap - nameH, aw, nameH)
+			buttonRow(ax, rowY, rw, m.buyH)
+		elseif look == "column" then
+			local statY = foot - PC.statH
+			statLine(floor, ax, statY, math.min(aw, PC.statW), PC.statH)
+			nameRow(floor, ax, statY - m.gap - nameH, aw, nameH)
+			local by = listTop + lh + m.gap
+			actionPair(floor, lx, by, lw, m.pairH, true)
+			buyButton(floor, lx, by + m.pairH + m.gap, lw, m.buyH)
+		else -- rail
+			local rw = math.min(aw, PC.rowW)
+			local rowY = foot - m.buyH
+			local ruleY = rowY - m.gap * 2
+			local rule = Make.frame(floor, "Rule", Theme.color.gold, PC.rule.see)
+			rule.Position = UDim2.fromOffset(ax, ruleY)
+			rule.Size = UDim2.fromOffset(aw, PC.rule.h)
+			local fadeIn = Instance.new("UIGradient")
+			fadeIn.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0),
+				NumberSequenceKeypoint.new(0.8, 0),
+				NumberSequenceKeypoint.new(1, 1),
+			})
+			fadeIn.Parent = rule
+			local sw = math.min(PC.statW, math.floor(aw * 0.42))
+			local over2 = ruleY - m.gap * 2
+			statLine(floor, ax + aw - sw, over2 - PC.statH, sw, PC.statH)
+			nameRow(floor, ax, over2 - nameH, aw - sw - PC.side, nameH)
+			buttonRow(ax + aw - rw, rowY, rw, m.buyH)
+		end
+		if not Motion.calm() then
+			Motion.arrive(floor, Vector2.new(0, 40))
+		end
+		centre = (mg + lx) / 2
 	end
 
-	------------------------------------------------------------------
-	-- The card at the right between the top row and a gap over the rail:
-	-- the nameplate, the stat tiles, BUY over the pair.
-	------------------------------------------------------------------
-	local below = railTop - m.gap
-	local iw = share(W, m.info)
-	local cx = W - mg - iw
-	local pad = m.pad
-	local innerW = iw - 2 * pad
-	-- The card's outline is drawn outside it (Panel's hairline), so the card
-	-- starts that far under `top`: its top line is then level with BACK's
-	-- top edge, which has no outline (the owner, 2026-12-10: "shift the
-	-- right up pannel a tiny amout so that the top of it matches the heigh
-	-- of the top of the left side back button"; both stood at `top`, and the
-	-- card's line a hairline over BACK's).
-	local cardTop = top + Theme.stroke.hair
-	local ih = below - cardTop
-	local card = panelAt("Panel", cx, cardTop, iw, ih, Vector2.new(40, 0))
-	local plateH = 8 + m.carName + 4 + m.chip + 8
-	local plate = Make.frame(card, "Plate")
-	plate.Position = UDim2.fromOffset(pad, pad)
-	plate.Size = UDim2.fromOffset(innerW, plateH)
-	Make.raiseBox(plate, light.foot, light.lip, Theme.radius.md)
-	nameText(plate, PLATE_PAD, 8, innerW - 2 * PLATE_PAD, m.carName, light.ink)
-	chipRow(plate, PLATE_PAD, 8 + m.carName + 4, innerW - 2 * PLATE_PAD)
-	local pairY = ih - pad - m.pairH
-	local fromY = pad + plateH + lift
-	-- The tiles and BUY between the nameplate and the pair. Three gaps: on a
-	-- phone, where the card is short, all three alike (were 6, 6 and 8
-	-- reference pixels: the buttons stood further apart than the tiles from
-	-- them); where there is air, BUY keeps `gap` over the pair and the tiles
-	-- stand in the middle of the rest.
-	local free = pairY - fromY - m.buyH
-	local tH = math.clamp(free - 3 * m.spread, m.statTile.least, m.statTile.most)
-	local between = math.clamp(math.floor((free - tH) / 3), 2, m.gap)
-	local buyY = pairY - between - m.buyH
-	local g = math.max(math.floor((buyY - fromY - tH) / 2), 2)
-	statTiles(card, pad, fromY + g, innerW, tH, PLATE_PAD)
-	buyButton(card, pad, buyY, innerW, m.buyH)
-	actionPair(card, pad, pairY, innerW, m.pairH)
-	local centre = (mg + cx) / 2
+	-- In Studio, a chip under BACK steps through a PC's layouts.
+	if not touch and RunService:IsStudio() then
+		local at = table.find(PC_LOOKS, look) or 1
+		local chipH = 34
+		local chip = Button.new(root, {
+			text = `{PC_NAMES[look] or look} {at}/{#PC_LOOKS}`,
+			kind = "block",
+			width = 150,
+			height = chipH - lift,
+			style = { font = Theme.type.button.font, size = 16 },
+			round = true,
+			raised = true,
+			tone = Theme.raised.block,
+			onActivated = function()
+				Players.LocalPlayer:SetAttribute("DealerPc", PC_LOOKS[at % #PC_LOOKS + 1])
+			end,
+		})
+		chip.root.Name = "LayoutChip"
+		chip.root.Position = UDim2.fromOffset(mg, top + back.Size.Y.Offset + m.gap + lift)
+	end
 
 	------------------------------------------------------------------
 	-- Painted again: the pick, its state, the clocks, the cash.
@@ -822,10 +1210,13 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		root = root,
 		scale = s,
 		offset = (centre - W / 2) / W,
+		listRight = look ~= "before",
 		paint = paint,
 		destroy = function()
 			tick:Disconnect()
-			sized:Disconnect()
+			if sized then
+				sized:Disconnect()
+			end
 			root:Destroy()
 		end,
 	}

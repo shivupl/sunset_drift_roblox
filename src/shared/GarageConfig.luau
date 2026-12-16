@@ -537,6 +537,12 @@ GarageConfig.reveal = {
 --             STACK card on a phone the car stood about 0.145 left of the
 --             screen's middle; 0.04 brought it to about 0.105, then 0.03
 --             ("move it back to the left by 1%") to about 0.115.
+--   pc        a PC's layouts with the list at the right (DealerLot's
+--             `DealerPc` but `before`): the room left of the list is
+--             narrower, so the camera stands further back (at 1.05 the
+--             Batrol ran off the screen's left at 1024 x 603), and the car
+--             a step higher over the name and buttons on the floor. The
+--             builder's numbers, 2026-12-16.
 --   statNames the stat bars' words. Two (the owner, 2026-12-10: "leave the
 --             'stats' thing alone just had speed and something else
 --             maybe"): TOP SPEED, and DRIFT for a drift game. Were four
@@ -550,6 +556,7 @@ GarageConfig.dealer = {
 	lift = 0.07,
 	framing = 1.05,
 	shift = 0.03,
+	pc = { framing = 1.2, lift = 0.09 },
 	statNames = { "TOP SPEED", "DRIFT" },
 	default = { 6, 6 },
 	stats = {

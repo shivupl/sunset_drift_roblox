@@ -395,8 +395,9 @@ local function build()
 	toast = Toast.new(g, lot.scale, 8)
 	-- The car stands in the room left of the card, over the rail.
 	GarageView.setPanelOffset(lot.offset + GarageConfig.dealer.shift, true)
-	GarageView.setPanelLift(GarageConfig.dealer.lift)
-	GarageView.setFraming(GarageConfig.dealer.framing)
+	local look = if lot.listRight then GarageConfig.dealer.pc else GarageConfig.dealer
+	GarageView.setPanelLift(look.lift)
+	GarageView.setFraming(look.framing)
 end
 
 local function onEnter(carId: string, _preview: Model)
@@ -487,6 +488,12 @@ function Dealer.start(folder: Folder)
 	GarageView.onDealerEnter = onEnter
 	GarageView.onDealerLeave = onLeave
 	SpawnMenu.onDealer(Dealer.open)
+	-- A PC's layout (DealerLot's `DealerPc`): the screen is built again.
+	player:GetAttributeChangedSignal("DealerPc"):Connect(function()
+		if gui then
+			build()
+		end
+	end)
 	for _, name in { "Cash", "PassVip" } do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			local v, sh = view, sheet

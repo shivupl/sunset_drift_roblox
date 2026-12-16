@@ -2328,6 +2328,50 @@ pane, of a card).
   (This list, the dealership's `list` look, was removed on 2026-12-10 with
   the showroom's other layouts: below. `Menu/Cars` has no `scope` now; the +
   only opens the dealership, and says the dealer is unavailable if it cannot.)
+- **The dealership on a PC: the list at the right, five layouts**
+  (2026-12-16). The owner, of the generated rounds: "for dealership this
+  looks ok, but i think it can be rows of 3, and the room can just be moved
+  a little bit to the left, then for the bottom thing, make much better
+  looking options they really dont need to be wrapped in a box" (round
+  three's base, `assets/generated/ui/dealer_pc4/dealer_pc4_base.png`); then
+  "make some variants of the general layout i decided, remember to just
+  repurpose and rearrange where possible". `DealerLot` on a PC, picked with
+  the LocalPlayer attribute `DealerPc` (a chip under BACK in Studio, e.g.
+  PLATE 1/5, steps through them; `Dealer.luau` builds the screen again on
+  a change). Phones keep the rail and card.
+  - **All four new ones:** the store's panel at the right (0.4 of the room,
+    460-600 ref px), ALL / SEDAN / SUV across its top, the same tiles three
+    across with the name over the price (`GRID_TILE`), sized so about 3.3
+    rows show (a fourth cut across its picture says there is more), a thin
+    cream scroll bar and the mouse wheel. The car stands in the room left of
+    it. Under the car the card's own pieces with no panel round them, over a
+    dusk fade of the floor (`FloorShade`).
+  - **PLATE** (default): the card on its side along the foot: the cream
+    nameplate, the two stat tiles one over the other, BUY over RENT and TEST
+    DRIVE.
+  - **FLOOR** (round four's A): the name large (66 ref px, smaller for a long
+    name) with its chips, the stats in a line under it, TEST DRIVE, RENT and
+    BUY in a row along the foot.
+  - **COLUMN** (C): the name and the stats on the floor; under the list the
+    pair over a BUY as wide as the list.
+  - **RAIL** (F): the name and the stats over a thin gold line, the three
+    buttons hanging under its far end.
+  - **BEFORE:** the rail and card, as before.
+  - **The camera:** `GarageConfig.dealer.pc` (framing 1.2, lift 0.09): at
+    1.05 the Batrol ran off the left of the narrower room; at 1.4 the camera
+    stood behind the room's wall. `GarageView` now stops the eye 0.5 m short
+    of any wall between it and the car whenever a framing is over 1: at 1.2
+    a Krown Vik Fleet's camera stood inside the showroom's Pier and the
+    screen showed only its blur.
+  - **Roblox's player list** takes clicks along the screen's top right
+    (about 170 px wide, 64 real px down), unseen: SUV sat under it and a
+    click on it did nothing. The list starts under it (`PC.playerList`).
+  - Read in Studio at 1024 x 603: each layout built; a tile picked the car
+    (name, stats, prices, the car); SUV showed the four SUVs; the wheel
+    scrolled the list to its end; a long name came down to fit beside the
+    stats. Not tried: BUY, RENT and TEST DRIVE (the same buttons as
+    before), a wider screen, right to left.
+
 - **The dealership: LINEUP alone, the rail along the whole foot** (the
   owner, 2026-12-10: "narrow to layout 2 - have the bottom scroll go the
   whole way area, then for the right panel, decrease the vertical height to

@@ -150,6 +150,8 @@ local stillDeg: number? = nil
 -- How much further back than the full shot's fit the eye stands, for a
 -- layout that leaves the car less room (GarageConfig.layoutFraming).
 local framing = 1
+-- How far short of a wall the eye stops, metres (cameraCFrame).
+local WALL_CLEAR = 0.5
 -- The shot showing (GarageConfig.shots, or GarageConfig.FULL), and the
 -- move into it: the camera and lens when it began, and when. onArrive runs
 -- once the move is done and the turntable is at the shot's angle; a drag,
@@ -873,6 +875,20 @@ local function cameraCFrame(g: Garage, p: Preview?, now: number): CFrame
 	local yaw = math.rad(GarageInterior.yawDeg())
 	local eye = g.viewFrame * Vector3.new(-math.sin(yaw) * flat, eyeY, math.cos(yaw) * flat)
 	local centre = g.viewFrame * Vector3.new(0, centreY, 0)
+	-- Stood further back than the fit (a layout's framing over 1), the eye
+	-- stops short of a wall between it and the car: the dealership's PC
+	-- layouts at 1.2 put it inside the showroom's Pier behind a Krown Vik
+	-- Fleet, and the screen showed only the wall's blur (2026-12-16).
+	if framing > 1 then
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = if p then { p.model } else {}
+		local toEye = eye - centre
+		local hit = Workspace:Raycast(centre, toEye.Unit * (toEye.Magnitude + WALL_CLEAR / s), params)
+		if hit then
+			eye = centre + toEye.Unit * math.max(hit.Distance - WALL_CLEAR / s, 0)
+		end
+	end
 	local cf = CFrame.lookAt(eye, centre)
 	-- Turn the camera left (not slide it: the bay is 13 m wide and a slide
 	-- put the eye through the side wall, measured 2026-09-28) so the car's
