@@ -1627,12 +1627,20 @@ local function up(spec: Spec): boolean
 	if spec.id == "drive" then
 		return actions ~= nil and actions.drive ~= nil and (driving or inKit)
 	end
+	-- TUNE in any car: ours, or the kit car that wears ours (HAJWALA, the
+	-- starting drive; it is not `driving`, so TUNE stayed down there and
+	-- DEALERSHIP kept its tile; the owner, 2026-12-17: "why dpes the
+	-- dealership button replace the tune button while in car? it
+	-- shouldnt"). The garage parks the car of ours it wears.
+	if spec.id == "customize" then
+		return driving or inKit
+	end
 	-- DEALERSHIP: in the left menu only (a row look has no tile for it), and
 	-- off a phone's while TUNE is up: four would stand over NATL there (three
 	-- tiles end where NATL starts), so TUNE takes its place in the car. A
 	-- desktop has the room for all four.
 	if spec.id == "dealer" then
-		return actions ~= nil and actions.dealer ~= nil and TopBar.look().tiles ~= nil and not (driving and Kit.isTouch())
+		return actions ~= nil and actions.dealer ~= nil and TopBar.look().tiles ~= nil and not ((driving or inKit) and Kit.isTouch())
 	end
 	-- STYLE cycles the older versions' finishes: a desktop's, never SUNSET's.
 	if spec.id == "style" and (Kit.isTouch() or Versions.current().id == "sunset") then
@@ -2939,6 +2947,8 @@ function TopBar.setKit(on: boolean)
 	end
 	inKit = on
 	paint()
+	-- (TUNE comes and goes with it, and DEALERSHIP on a phone: up().)
+	placeColumn()
 	scheduleRefit()
 end
 

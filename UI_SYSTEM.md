@@ -2101,6 +2101,11 @@ in the car, so the menu never passes three tiles (124 px on the emulated
 phone, which end where NATL starts); a PC keeps all four (4 x 53 + 3 x 6 =
 230 px from 69 px down). The menu's tiles now stand in turn among those up,
 with no hole where one is down. Not yet seen in Play.
+TUNE is up in any car since 2026-12-17: it was up only in our own car
+(`driving`), so in the kit car (HAJWALA, the starting drive) TUNE stayed
+down and DEALER kept the slot (the owner: "why dpes the dealership button
+replace the tune button while in car? it shouldnt"). `up()` now counts the
+kit car (`inKit`) for TUNE and for DEALER's leaving a phone's menu.
 
 **A PC's tiles centred and drawn for a PC (2026-12-16).** The owner: "make
 sure they are centered and formatted better and good quality not just blown
