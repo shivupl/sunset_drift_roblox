@@ -21,6 +21,25 @@
 --   GLOW    drafts2/phone_A_tach: a black face, its numerals and needle lit
 --           in the sunset orange, its red a deeper one.
 --
+-- Then, the same day: "make way more detailed better odometer ideas we had
+-- created some better ones before". The better ones were the rendered
+-- clusters of the October HUD trial (STREET's white tacho in a knurled
+-- bezel, STREET D's smoked one in SODIUM and CARBON), made by the render
+-- kit in art/hud. Four rendered dials on this scale come first, each a
+-- face, a needle and a glass-and-cap image from art/hud/pcdials/make.py
+-- (fine ticks at every 100 r/min, numerals, a red band, a bezel with depth,
+-- a shaded face, a tapered needle with its shadow, a cap), the speed and
+-- gear live over the speed window and the cap:
+--
+--   STREET  STREET's aftermarket tacho: a warm cream face in a knurled
+--           dusk-black bezel, a red needle, a shift lamp on the bezel.
+--   DUSK    a factory gauge at night: smoked plum in a sand-gold ring,
+--           backlit cream print, a lit orange needle.
+--   CARBON  carbon weave in a sunset-orange knurl, white print, an orange
+--           needle, a shift lamp.
+--   SAND    a turned sand-gold face in a polished bezel, ink print, an ink
+--           needle.
+--
 -- Picked in Settings' SPEEDOMETER row on a PC, or cycled with N while
 -- driving (HudLab), or a click on the dial: the LocalPlayer attribute
 -- PcDial, one of the ids in `list`.
@@ -29,14 +48,19 @@
 -- first round: CORNER's speed sat on the ring, CREAM's window spilt over,
 -- TACH's gear sat in the needle's path):
 --   * From the rim in: the marks, a gap, the numerals, a gap, the needle's
---     tip. The needle never reaches the numerals.
+--     tip. The needle never reaches the numerals. (The rendered four are
+--     drawn as real gauges are: a tapered needle whose fine tip reaches
+--     the minor ticks, passing over the numerals as it turns.)
 --   * The needle turns only through the upper 270 degrees, so the gear
 --     sits on the hub (the needle starts under it) and the speed sits in
 --     the open foot, inside the 90 degrees the needle never enters.
 --   * The scale runs 270 degrees, 0 at the lower left to 7 thousand at the
 --     lower right, red from 6 (SunsetSpeedos' scale, so both read alike).
--- Drawn with frames and strokes, no images. Sizes are a 620-high screen's
--- pixels; a UIScale grows them with the screen.
+-- The five flat ones are drawn with frames and strokes. Sizes are a
+-- 620-high screen's pixels; a UIScale grows them with the screen, and
+-- shrinks them when a narrow window would push the dial toward the key
+-- guide (see `fit` in build).
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -60,6 +84,11 @@ local SCALE_MAX = 2.2
 local SIZE = 176 -- the dial's diameter: a third of a 620-high screen less a little, clear of the score
 local RIGHT = 26 -- its edge in from the screen's right
 local BOTTOM = 22 -- and from the bottom, as the key guide's on the left
+-- The share of the window's width the dial (with its margin) may take. The
+-- key guide's row ends by 60% of the width (KeyGuide), so a dial within the
+-- right 38% leaves a gap on any window: a tall, narrow one shrinks the dial
+-- rather than running it into the keys.
+local WIDTH_SHARE = 0.38
 
 local FROM = -135 -- the scale's start, degrees from straight up (lower left)
 local SWEEP = 270 -- its length: lower left round the top to lower right
@@ -368,7 +397,138 @@ local function glow(face: Frame, r: number): Draw
 	end
 end
 
+------------------------------------------------------------------------
+-- The rendered dials. Their art is 768 px square (art/hud/pcdials/make.py),
+-- the dial's rim at ART_RIM from the middle, so the image is drawn
+-- ART_HALF / ART_RIM times the dial's size and the rim lands on the dial's
+-- edge (the rest is the drop shadow and the lamp). Every layout number
+-- below is px of that art, as make.py's LAYOUT; k turns it into the dial's.
+------------------------------------------------------------------------
+local ART_HALF = 384
+local ART_RIM = 360
+local ART_WIN_Y = 222 -- the speed window's centre below the middle (make.py WIN)
+local ART_SPEED = 96 -- the speed figure: 85% of the window's 112 px height
+local ART_GEAR = 80 -- the gear figure on the cap (CAP_R 64: 128 across)
+-- The needle's shadow is cast down and right whichever way the needle
+-- points, so it is a separate image offset by this much (dial px).
+local SHADOW_OFFSET = Vector2.new(1.5, 2.5)
+-- The shift lamp lights this far under the upshift, so it is lit as the
+-- shift comes, not after.
+local LAMP_LEAD = 200
+
+local SHADOW_ART = "rbxassetid://125249431488262" -- pcdial_needle_shadow
+local LAMP_ART = "rbxassetid://122012890320729" -- pcdial_lamp_on: the lit lens over the housing
+
+type Art = {
+	face: string, -- bezel, face, print, the window and the lamp's housing
+	needle: string, -- pointing straight up from the middle
+	top: string, -- the cover glass and the centre cap
+	lamp: boolean, -- the face has a shift lamp's housing
+	speed: Color3, -- the speed figure
+	gear: Color3, -- the gear figure on the dark cap, warming toward the shift
+}
+
+local function image(parent: Instance, name: string, id: string, size: number, z: number): ImageLabel
+	local im = Instance.new("ImageLabel")
+	im.Name = name
+	im.Image = id
+	im.BackgroundTransparency = 1
+	im.BorderSizePixel = 0
+	im.AnchorPoint = Vector2.new(0.5, 0.5)
+	im.Size = UDim2.fromOffset(size, size)
+	im.ZIndex = z
+	im.Parent = parent
+	return im
+end
+
+local function rendered(art: Art): (face: Frame, r: number) -> Draw
+	return function(face: Frame, r: number): Draw
+		local k = r / ART_RIM
+		local side = 2 * ART_HALF * k
+		local centre = UDim2.fromOffset(r, r)
+		local base = image(face, "Art", art.face, side, 1)
+		base.Position = centre
+		local lamp: ImageLabel? = nil
+		if art.lamp then
+			local l = image(face, "Lamp", LAMP_ART, side, 2)
+			l.Position = centre
+			l.ImageTransparency = 1
+			lamp = l
+		end
+		local shadow = image(face, "NeedleShadow", SHADOW_ART, side, 3)
+		shadow.Position = UDim2.fromOffset(r + SHADOW_OFFSET.X, r + SHADOW_OFFSET.Y)
+		local arm = image(face, "Needle", art.needle, side, 4)
+		arm.Position = centre
+		local top = image(face, "Glass", art.top, side, 5)
+		top.Position = centre
+		local speed = text(face, "Speed", "0", math.round(ART_SPEED * k), art.speed)
+		speed.Position = UDim2.fromOffset(r, r + ART_WIN_Y * k)
+		speed.ZIndex = 6
+		local gear = text(face, "Gear", "1", math.round(ART_GEAR * k), art.gear, NUM_UP)
+		gear.Position = centre
+		gear.ZIndex = 6
+		-- Fetch the art at once, so a switch is not blank for a frame or two.
+		task.spawn(function()
+			pcall(ContentProvider.PreloadAsync, ContentProvider, { base, arm, top, shadow })
+		end)
+		local lit: boolean? = nil
+		return function(rpm: number, v: any)
+			local a = angleOf(rpm)
+			arm.Rotation = a
+			shadow.Rotation = a
+			speed.Text = kmh(v)
+			gear.Text = gearWord(v.gear or 1)
+			gear.TextColor3 = warm(heatOf(rpm), art.gear, RED_C)
+			if lamp then
+				local on = rpm >= SHIFT_RPM - LAMP_LEAD
+				if on ~= lit then
+					lit = on
+					lamp.ImageTransparency = if on then 0 else 1
+				end
+			end
+		end
+	end
+end
+
+local street = rendered({
+	face = "rbxassetid://124504770873129",
+	needle = "rbxassetid://83455923634154",
+	top = "rbxassetid://89485371416218",
+	lamp = true,
+	speed = CREAM,
+	gear = CREAM,
+})
+local dusk = rendered({
+	face = "rbxassetid://102978576741180",
+	needle = "rbxassetid://126010914540090",
+	top = "rbxassetid://98125069038506",
+	lamp = false,
+	speed = CREAM,
+	gear = GOLD,
+})
+local carbon = rendered({
+	face = "rbxassetid://72155935613956",
+	needle = "rbxassetid://119335416710391",
+	top = "rbxassetid://73369831885508",
+	lamp = true,
+	speed = CREAM,
+	gear = CREAM,
+})
+local sand = rendered({
+	face = "rbxassetid://119727952873227",
+	needle = "rbxassetid://116812435877337",
+	top = "rbxassetid://98515521160618",
+	lamp = false,
+	speed = CREAM,
+	gear = CREAM,
+})
+
+-- The rendered four first: STREET is the dial a PC starts on.
 local list: { Dial } = {
+	{ id = "street", name = "STREET", build = street },
+	{ id = "dusk", name = "DUSK", build = dusk },
+	{ id = "carbon", name = "CARBON", build = carbon },
+	{ id = "sand", name = "SAND", build = sand },
 	{ id = "tach", name = "TACH", build = tach },
 	{ id = "corner", name = "CORNER", build = corner },
 	{ id = "cream", name = "CREAM", build = cream },
@@ -405,17 +565,36 @@ function PcDials.build(root: Frame): Update
 	layer.ZIndex = 3
 	local scale = Instance.new("UIScale")
 	scale.Parent = layer
+	-- Scales with the window's height, never past WIDTH_SHARE of its width,
+	-- and stays pinned bottom right: rerun on every resize of the HUD's root
+	-- and of the camera's viewport (a window dragged mid-drive).
 	local function fit()
-		local h = root.AbsoluteSize.Y
-		if h < 1 then
+		local w, h = root.AbsoluteSize.X, root.AbsoluteSize.Y
+		if h < 1 or w < 1 then
 			return
 		end
-		local s = math.clamp(h / REF_H, SCALE_MIN, SCALE_MAX)
+		local s = math.min(math.clamp(h / REF_H, SCALE_MIN, SCALE_MAX), WIDTH_SHARE * w / (SIZE + RIGHT))
 		scale.Scale = s
-		layer.Size = UDim2.fromOffset(root.AbsoluteSize.X / s, h / s)
+		layer.Size = UDim2.fromOffset(w / s, h / s)
 	end
 	fit()
 	local fitConn = root:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	-- The root's size follows the viewport a frame later at most; fit again
+	-- once it has, and follow a new camera if the old one is replaced.
+	local viewConn: RBXScriptConnection? = nil
+	local function watchCamera()
+		if viewConn then
+			viewConn:Disconnect()
+		end
+		local cam = workspace.CurrentCamera
+		viewConn = if cam
+			then cam:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+				task.defer(fit)
+			end)
+			else nil
+	end
+	watchCamera()
+	local camConn = workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watchCamera)
 
 	local r = SIZE / 2
 	local face: TextButton? = nil
@@ -454,6 +633,10 @@ function PcDials.build(root: Frame): Update
 	layer.Destroying:Once(function()
 		fitConn:Disconnect()
 		pickConn:Disconnect()
+		camConn:Disconnect()
+		if viewConn then
+			viewConn:Disconnect()
+		end
 	end)
 
 	local rpm = 0

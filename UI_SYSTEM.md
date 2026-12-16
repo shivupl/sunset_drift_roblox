@@ -4899,8 +4899,18 @@ rebuild. Phones have no key guide.
 **`PcDial`** (LocalPlayer, a player's choice): a PC's speedometer, a full
 round dial bottom right in place of the centred half dial (`HudLab/PcDials`,
 built by SunsetHud when the screen is not touch and `ForceTouch` is off;
-phones keep `HudSpeedo`'s half dials). Values: "tach" (unset: a dark face, a
-red needle, the gear on a light hub), "corner" (thin marks lit with the
+phones keep `HudSpeedo`'s half dials). Values, first the four rendered dials
+(2026-12-16, the owner: "make way more detailed better odometer ideas we had
+created some better ones before"; the better ones were the October HUD
+trial's rendered tachos, STREET and STREET D's finishes, and these are drawn
+by the same kit, `art/hud/pcdials/make.py`: per dial a face, a needle and a
+glass-and-cap image, ticks every 100 r/min, a red band, the speed and gear
+live over the window and the cap): "street" (unset: STREET's cream face in a
+knurled dusk-black bezel, a red needle, a shift lamp lit from 200 under the
+upshift), "dusk" (smoked plum in a sand-gold ring, backlit print, a lit
+orange needle), "carbon" (carbon weave in an orange knurl, a shift lamp),
+"sand" (a turned sand-gold face, an ink needle); then the flat five: "tach"
+(a dark face, a red needle, the gear on a light hub), "corner" (thin marks lit with the
 revs, no needle, the gear in a ring), "cream" (a paper face in a dark bezel,
 the speed in a dark window), "bars" (thick bars that fill, the speed in the
 middle), "glow" (black, lit in orange, a deeper red). Picked in Settings'
@@ -4909,7 +4919,12 @@ dial (its name shows as a toast). The owner, 2026-12-16: "bring back other
 options for the odometer, full not semi and put them on the right side ...
 let me cycle + select"; the five of commit a47d5ee, redrawn so the marks,
 numerals, needle, gear and speed keep at least 3.2 px apart at 620 high
-(measured from TextBounds in Studio).
+(measured from TextBounds in Studio). The dial scales with the window's
+height but never takes more than 38% of its width (the key guide ends by
+60%), refitting on every resize of the HUD and of the camera's viewport;
+measured 2026-12-16: left edge at 75.5% (800 x 600), 80.7% (1024 x 603),
+81.6% (1366 x 768), 81.7% (1920 x 1080), 61.9% (800 x 1000), all inside the
+window.
 
 **Look attributes** (LocalPlayer). They pick between looks the owner is
 choosing from, or bring an earlier one back:

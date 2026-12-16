@@ -13,6 +13,10 @@ and writes the PNGs itself:
 - `streetd/tag.py`: the cash's price tag plate (`hud_tag`, 300x120, white
   9-slice, three corners rounded and the bottom-right cut; the HUD tints it
   sodium with a gradient). Pillow only: `python3 tag.py`.
+- `pcdials/`: the PC's four rendered round dials (STREET, DUSK, CARBON, SAND;
+  `HudLab/PcDials`, 2026-12-16): per dial a face, a needle and a
+  glass-and-cap image at 768, plus a shared needle shadow and lit shift lamp
+  (`out/pcdial_*`). Their layout numbers are mirrored in PcDials.luau.
 - `street/`: the STREET cluster from the HUD trial (after Initial D Arcade
   Stage and CarX Street). The HUD uses its gear digits; the rest of its
   parts were for the cluster.
