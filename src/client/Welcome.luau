@@ -733,6 +733,8 @@ function Welcome.run(remotes: Folder, spawn: (carId: string) -> (), menu: () -> 
 			local drive = DriftStyles.layoutOf({ drivetrain = (tuning and tuning.drivetrain) or {} })
 			local chip = Kit.chip(row, drive, m.chipH, m.chipText)
 			chip.LayoutOrder = 1
+			-- Hidden (the owner, 2026-12-16: "remove the fwd awd rwd tags everywhere").
+			chip.Visible = false
 			if not still then
 				Parts.slideIn(card, 0, 26, 0.12 + i * 0.07)
 			end

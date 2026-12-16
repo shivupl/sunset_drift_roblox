@@ -978,7 +978,9 @@ function WelcomeCars.build(model: Model): Built
 
 		local label = string.upper(car.name)
 		local nameW = math.ceil(wide(label, Theme.type.hero.font, nameSize)) + 4
-		local tw = nameW + chipW + 2 * lean + 24
+		-- The name alone: its drive chip is hidden (the owner, 2026-12-16: "remove the fwd awd rwd tags everywhere"), and
+		-- the tag ends past the name as it started before it.
+		local tw = nameW + 2 * lean + 18
 		-- Its foot is the point on the roof: `step` moves it there, and it
 		-- steps out about that point.
 		local tag = Make.frame(root, "Plate_" .. car.id)
@@ -1020,6 +1022,8 @@ function WelcomeCars.build(model: Model): Built
 		chipText.Position = chip.Position
 		chipText.Size = chip.Size
 		chipText.TextXAlignment = Enum.TextXAlignment.Center
+		chip.Visible = false
+		chipText.Visible = false
 		local t: Tag = { id = car.id, root = tag, back = tagBack, rim = rim, stem = stem, dot = dot, name = name, chip = chip, chipText = chipText, scale = scale, picked = false, shownAt = -1000 }
 		table.insert(tags, t)
 		live.tag = t

@@ -2328,7 +2328,7 @@ pane, of a card).
   (This list, the dealership's `list` look, was removed on 2026-12-10 with
   the showroom's other layouts: below. `Menu/Cars` has no `scope` now; the +
   only opens the dealership, and says the dealer is unavailable if it cannot.)
-- **The dealership on a PC: the list at the right, five layouts**
+- **The dealership on a PC: the list at the right, nine layouts**
   (2026-12-16). The owner, of the generated rounds: "for dealership this
   looks ok, but i think it can be rows of 3, and the room can just be moved
   a little bit to the left, then for the bottom thing, make much better
@@ -2337,7 +2337,7 @@ pane, of a card).
   "make some variants of the general layout i decided, remember to just
   repurpose and rearrange where possible". `DealerLot` on a PC, picked with
   the LocalPlayer attribute `DealerPc` (a chip under BACK in Studio, e.g.
-  PLATE 1/5, steps through them; `Dealer.luau` builds the screen again on
+  PLATE 1/9, steps through them; `Dealer.luau` builds the screen again on
   a change). Phones keep the rail and card.
   - **All four new ones:** the store's panel at the right (0.4 of the room,
     460-600 ref px), ALL / SEDAN / SUV across its top, the same tiles three
@@ -2356,7 +2356,27 @@ pane, of a card).
     pair over a BUY as wide as the list.
   - **RAIL** (F): the name and the stats over a thin gold line, the three
     buttons hanging under its far end.
+  - Four more, the owner: "for the layout options can u make some more?"
+    (all measured clear of each other and the screen's edges at 1024 x 603):
+  - **TOP:** the name and the stats in a line at the top, level with BACK
+    and right of it and of Studio's chip (`PC.chipW`), over a taller dusk
+    (`PC.sky.tall`); the three buttons along the foot. Nothing on the floor
+    round the car.
+  - **CENTRE:** FLOOR's pieces centred under the car.
+  - **SIDE:** the two stat tiles one over the other in the room's top right
+    corner, beside the list and level with BACK; the name and the buttons
+    along the foot. Built first with the tiles at the left half way down
+    and the car moved right of them: the room is not wide enough for both,
+    and the Batrol's nose went under the list.
+  - **DOCK:** the name and the stats on the floor; TEST DRIVE, RENT and BUY
+    in one row under the list (COLUMN's place in one row, so a taller list).
   - **BEFORE:** the rail and card, as before.
+  - **No drive tags** (the owner, 2026-12-16: "remove the fwd awd rwd tags
+    everywhere"): the dealership's tiles and its name row, the welcome's
+    car tags and its row chips, the old picker tiles (`CarPicker/Kit`), MY
+    CARS' chip (`Menu/Cars` gives an empty drive) and every garage look's
+    chip and car word (`GaragePanel.carDrive` is empty). MY CARS' RWD / FWD
+    / AWD filter tabs stay: they are filters, not tags.
   - **The camera:** `GarageConfig.dealer.pc`, framing 1.1, lift 0 (at
     1.05 the Batrol ran off the left of the narrower room; at 1.4 the camera
     stood behind the room's wall). It was 1.2 and 0.09; the owner: "move

@@ -587,7 +587,6 @@ local function entries(): { Types.Entry }
 		for _, car in SpawnMenu.cars() do
 			local entry = car.entry
 			local photo = CarArt.cars[car.id]
-			local drive = string.upper(layoutOf(car.id))
 			table.insert(out, {
 				key = car.id,
 				slot = nil,
@@ -596,7 +595,7 @@ local function entries(): { Types.Entry }
 				rare = false,
 				shape = "car",
 				fades = false,
-				chip = drive,
+				-- No drive chip (the owner, 2026-12-16: "remove the fwd awd rwd tags everywhere").
 				paintedCar = Make.painted[car.id],
 				draw = function(tile: Frame)
 					if photo then
@@ -788,13 +787,13 @@ local function stateOf(e: Types.Entry): Types.EntryState
 	paintCtx = ctx
 	local slot = e.slot
 	if slot == nil then
-		-- A car: its word is its drivetrain, which decides its tyres, or
-		-- that it is the one you have out.
+		-- A car: its word is that it is the one you have out, else none (it
+		-- was its drivetrain; (the owner, 2026-12-16: "remove the fwd awd rwd tags everywhere")).
 		local driving = ctx.driving == e.key
 		return {
 			chosen = e.key == carId,
 			disabled = false,
-			word = if driving then "✓ DRIVING" else layoutOf(e.key),
+			word = if driving then "✓ DRIVING" else "",
 			kind = if driving then "owned" else "note",
 		}
 	end
@@ -1563,8 +1562,9 @@ local function makeCtx(g: ScreenGui): Types.Ctx
 		carName = function()
 			return carName(carId)
 		end,
+		-- Empty, so no garage look shows a drive chip (the owner, 2026-12-16: "remove the fwd awd rwd tags everywhere").
 		carDrive = function()
-			return carLayout()
+			return ""
 		end,
 		act = {
 			tab = chooseTab,

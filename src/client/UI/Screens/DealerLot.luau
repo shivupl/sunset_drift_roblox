@@ -212,8 +212,30 @@ local BAR = { pieces = 10, gap = 2 }
 --            list: the pair over a BUY as wide as it (C, Column)
 --   rail     the name and the stats over a thin gold line, the buttons
 --            hanging under it at its far end (F, Rail)
-local PC_LOOKS = { "plate", "floor", "column", "rail", "before" }
-local PC_NAMES = { plate = "PLATE", floor = "FLOOR", column = "COLUMN", rail = "RAIL", before = "BEFORE" }
+-- Then four more of the same pieces (the owner, 2026-12-16: "for the
+-- layout options can u make some more?"):
+--   top      the name and the stats at the top beside BACK, the buttons
+--            along the foot: the car alone between them
+--   centre   the name, the stats and the buttons centred under the car
+--   side     the stats as two tiles one over the other in the room's top
+--            right corner beside the list, level with BACK, over the car's
+--            roof; the name and the buttons along the foot (the tiles at
+--            the left half way down, the car moved right of them, put its
+--            nose under the list: the room is not wide enough for both)
+--   dock     the name and the stats on the floor, the three buttons in a
+--            row under the list (COLUMN's place, one row, a taller list)
+local PC_LOOKS = { "plate", "floor", "column", "rail", "top", "centre", "side", "dock", "before" }
+local PC_NAMES = {
+	plate = "PLATE",
+	floor = "FLOOR",
+	column = "COLUMN",
+	rail = "RAIL",
+	top = "TOP",
+	centre = "CENTRE",
+	side = "SIDE",
+	dock = "DOCK",
+	before = "BEFORE",
+}
 -- ALL / SEDAN / SUV told apart (the owner, 2026-12-16: "distinguish the all
 -- sedan suv from one another"; three alike blocks 4 px apart read as one
 -- bar): the words alone, `gap` apart. SPACED, picked over PHOTO (a car of
@@ -256,7 +278,12 @@ local PC = {
 	ends = { share = 0.45, mid = 0.55, dark = 0.15, slop = 8 },
 	-- The dusk behind the name and the cash over the room's bright ceiling:
 	-- its height of the room's under the top row, see-through at the top.
-	sky = { h = 0.12, top = 0.5 },
+	sky = { h = 0.12, top = 0.5, tall = 0.26 },
+	-- SIDE's stat tiles: their width of the room's left of the list, at
+	-- most, and each one's height.
+	sideTiles = { share = 0.3, most = 250, h = 64 },
+	-- Studio's layout chip under BACK: its width (TOP's name starts past it).
+	chipW = 150,
 }
 -- An owned car's tick on its tile: the disc's size of the drive word's
 -- height, and the gap before the word of the disc's.
@@ -367,20 +394,14 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			photo.Position = UDim2.fromOffset(math.floor(w / 2), px(T.photoY))
 			photo.Size = UDim2.fromOffset(math.floor(math.min(w * T.photoW, px(T.photoH) * 2.2)), px(T.photoH))
 		end
-		local drive = Make.text(body, "Drive", car.drive, Theme.type.label, cream)
-		drive.TextSize = px(T.drive)
-		drive.AnchorPoint = Vector2.new(1, 0)
-		drive.Position = UDim2.fromOffset(w - pad, math.floor(pad * 0.6))
-		drive.Size = UDim2.fromOffset(math.floor(w * 0.4), px(T.drive))
-		drive.TextXAlignment = Enum.TextXAlignment.Right
+		-- No drive word (FWD / RWD / AWD) on the tile (the owner, 2026-12-16: "remove the fwd awd rwd tags everywhere").
 		if car.owned then
-			-- The drive menu's tick at the top right, the drive word before it
-			-- (its middle on the word's).
+			-- The drive menu's tick at the top right (sized from the drive
+			-- word's old line, which it stood beside).
 			local n = math.floor(px(T.drive) * TICK.size)
 			local disc = Tick.disc(body, n, 3)
 			disc.AnchorPoint = Vector2.new(1, 0.5)
 			disc.Position = UDim2.fromOffset(w - pad, math.floor(pad * 0.6) + math.floor(px(T.drive) / 2))
-			drive.Position = UDim2.fromOffset(w - pad - n - math.floor(n * TICK.gap), math.floor(pad * 0.6))
 		end
 		-- The foot's line: the price at the right (the coin after it), the
 		-- name in what is left.
@@ -495,7 +516,6 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 				end
 				local ink = if on then light.ink else cream
 				name.TextColor3 = ink
-				drive.TextColor3 = ink
 				word.Text = text
 				word.TextColor3 = if on then light.ink elseif rented then Theme.color.owned else Theme.color.gold
 				coin.Visible = not rented
@@ -629,11 +649,10 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			Make.pad(t, 0, 8, 0, 8)
 			return c, t
 		end
-		local _, driveText = newChip("Drive", 1, cream)
+		-- No drive chip (the owner, 2026-12-16: "remove the fwd awd rwd tags everywhere").
 		local _, bodyText = newChip("Body", 2, cream)
 		local rentChip, rentText = newChip("Rented", 3, Theme.color.gold)
 		table.insert(painters, function(car: Car, st: Status)
-			driveText.Text = car.drive
 			bodyText.Text = car.body
 			rentChip.Visible = st.rentLeft ~= nil
 			if st.rentLeft then
@@ -645,12 +664,15 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 
 	-- A PC's: the car's name large at `h` with its chips after it, standing
 	-- on `y + h`, in at most `w` (a long name comes down in size to fit).
-	local function nameRow(parent: GuiObject, x: number, y: number, w: number, h: number)
+	local function nameRow(parent: GuiObject, x: number, y: number, w: number, h: number, centred: boolean?)
 		local row = Make.frame(parent, "NameRow")
 		row.Position = UDim2.fromOffset(x, y)
 		row.Size = UDim2.fromOffset(w, h)
 		local l = Make.list(row, false, m.gap + 4)
 		l.VerticalAlignment = Enum.VerticalAlignment.Bottom
+		if centred then
+			l.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		end
 		local t = Make.text(row, "CarName", "", Theme.type.hero, cream)
 		t.TextSize = h
 		t.AutomaticSize = Enum.AutomaticSize.X
@@ -1009,8 +1031,8 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		local topPad = math.max(top - lift - listTop, PC.topPadLeast)
 		local tabH = m.tab
 		local tabGap = TABS.gap
-		-- COLUMN's buttons under the list: the pair over BUY.
-		local colH = if look == "column" then m.gap + m.pairH + m.gap + m.buyH else 0
+		-- COLUMN's buttons under the list: the pair over BUY; DOCK's in a row.
+		local colH = if look == "column" then m.gap + m.pairH + m.gap + m.buyH elseif look == "dock" then m.gap + m.buyH else 0
 		local gridY = topPad + tabH + lp
 		local innerW = lw - 2 * lp
 		-- Room in each tile's cell for a picked one to grow.
@@ -1285,7 +1307,8 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		fall.Parent = shade
 		-- The same dusk at the top, behind DEALERSHIP and the cash, where
 		-- the lower camera shows the ceiling's lit strips (2026-12-16).
-		local skyH = math.floor(H * PC.sky.h)
+		-- TOP's taller, behind the name and the stats up there.
+		local skyH = math.floor(H * (if look == "top" then PC.sky.tall else PC.sky.h))
 		local sky = Make.frame(root, "SkyShade", Theme.color.ground, 0)
 		sky.ZIndex = 0
 		sky.Position = UDim2.fromOffset(-over, -over)
@@ -1346,6 +1369,34 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			local by = listTop + lh + m.gap
 			actionPair(floor, lx, by, lw, m.pairH, true)
 			buyButton(floor, lx, by + m.pairH + m.gap, lw, m.buyH)
+		elseif look == "top" then
+			-- Level with BACK's top, PC.side right of it (and of Studio's
+			-- chip under it, wider than BACK).
+			local nx = mg + math.max(back.Size.X.Offset, PC.chipW) + PC.side
+			local nw = ax + aw - nx
+			nameRow(floor, nx, top, nw, nameH)
+			statLine(floor, nx, top + nameH + m.gap, math.min(nw, PC.statW), PC.statH)
+			buttonRow(ax, foot - m.buyH, math.min(aw, PC.rowW), m.buyH)
+		elseif look == "centre" then
+			local rw = math.min(aw, PC.rowW)
+			local sw = math.min(aw, PC.statW)
+			local rowY = foot - m.buyH
+			local statY = rowY - m.gap * 2 - PC.statH
+			statLine(floor, ax + math.floor((aw - sw) / 2), statY, sw, PC.statH)
+			nameRow(floor, ax, statY - m.gap - nameH, aw, nameH, true)
+			buttonRow(ax + math.floor((aw - rw) / 2), rowY, rw, m.buyH)
+		elseif look == "side" then
+			local t = PC.sideTiles
+			local sw = math.min(math.floor(aw * t.share), t.most)
+			statTiles(floor, ax + aw - sw, top, sw, t.h, PLATE_PAD, true)
+			local rowY = foot - m.buyH
+			nameRow(floor, ax, rowY - m.gap * 2 - nameH, aw, nameH)
+			buttonRow(ax, rowY, math.min(aw, PC.rowW), m.buyH)
+		elseif look == "dock" then
+			local statY = foot - PC.statH
+			statLine(floor, ax, statY, math.min(aw, PC.statW), PC.statH)
+			nameRow(floor, ax, statY - m.gap - nameH, aw, nameH)
+			buttonRow(lx, listTop + lh + m.gap, lw, m.buyH)
 		else -- rail
 			local rw = math.min(aw, PC.rowW)
 			local rowY = foot - m.buyH
@@ -1379,7 +1430,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		local chip = Button.new(root, {
 			text = `{PC_NAMES[look] or look} {at}/{#PC_LOOKS}`,
 			kind = "block",
-			width = 150,
+			width = PC.chipW,
 			height = chipH - lift,
 			style = { font = Theme.type.button.font, size = 16 },
 			round = true,

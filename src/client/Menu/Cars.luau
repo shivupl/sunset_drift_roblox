@@ -254,7 +254,7 @@ function Cars.new(shell: Page.Shell, _remotes: Folder?): Page.Page
 							drawPhoto(tile, c)
 						end,
 						image = if Make.painted[c.id] then Make.painted[c.id].image else c.photo,
-						chip = c.drive,
+						-- No drive chip (the owner, 2026-12-16: "remove the fwd awd rwd tags everywhere").
 					})
 				end
 			end
@@ -323,7 +323,8 @@ function Cars.new(shell: Page.Shell, _remotes: Folder?): Page.Page
 		subject = function()
 			local c = picked()
 			if c then
-				return c.name, c.drive
+				-- The name alone, no drive chip (the owner, 2026-12-16: "remove the fwd awd rwd tags everywhere").
+				return c.name, ""
 			end
 			return "", ""
 		end,

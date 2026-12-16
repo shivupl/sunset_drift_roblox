@@ -481,6 +481,8 @@ function Kit.tile(parent: Instance, car: Car, m: TileMetrics): Tile
 	ring.AnchorPoint = Vector2.new(1, 0)
 	ring.Position = UDim2.new(1, m.ringInset, 0, -m.ringInset)
 	ring.Size = UDim2.fromOffset(m.ring, m.ring)
+	-- The faint drive word in the corner and the drive chip are hidden
+	-- (the owner, 2026-12-16: "remove the fwd awd rwd tags everywhere").
 	local mark = Kit.text(stage, "Watermark", car.drive, math.floor(m.ring * 0.42), Enum.FontWeight.Heavy, true, Color3.new(1, 1, 1))
 	mark.TextTransparency = 0.95
 	mark.AnchorPoint = Vector2.new(1, 1)
@@ -488,6 +490,7 @@ function Kit.tile(parent: Instance, car: Car, m: TileMetrics): Tile
 	mark.Size = UDim2.new(1, 0, 0, math.floor(m.ring * 0.42))
 	mark.TextXAlignment = Enum.TextXAlignment.Right
 	mark.TextTruncate = Enum.TextTruncate.None
+	mark.Visible = false
 	if car.image then
 		local photo = Kit.image(stage, "Photo", car.image :: string)
 		photo.ScaleType = Enum.ScaleType.Fit
@@ -501,6 +504,7 @@ function Kit.tile(parent: Instance, car: Car, m: TileMetrics): Tile
 	local chip = Kit.chip(root, car.drive, m.chipH, m.chipText)
 	chip.AnchorPoint = Vector2.new(1, 1)
 	chip.Position = UDim2.new(1, -math.floor(m.chipH * 0.9), 1, -math.floor(m.chipH * 0.45))
+	chip.Visible = false
 	-- The favourite star: its own hit area, so a tap on it does not pick.
 	local star = Kit.frame(root, "Fav")
 	star.AnchorPoint = Vector2.new(1, 0)
