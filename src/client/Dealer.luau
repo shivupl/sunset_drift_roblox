@@ -35,6 +35,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
+local StarterGui = game:GetService("StarterGui")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Shop = require(Shared:WaitForChild("Shop"))
@@ -327,6 +328,17 @@ local function drive()
 	driveAway(selected)
 end
 
+local listWas: boolean? = nil
+local function playerList(on: boolean)
+	if not on and listWas == nil then
+		listWas = StarterGui:GetCoreGuiEnabled(Enum.CoreGuiType.PlayerList)
+		pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType.PlayerList, false)
+	elseif on and listWas ~= nil then
+		pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType.PlayerList, listWas)
+		listWas = nil
+	end
+end
+
 local function build()
 	local g = gui
 	if not g then
@@ -395,6 +407,10 @@ local function build()
 	toast = Toast.new(g, lot.scale, 8)
 	-- The car stands in the room left of the card, over the rail.
 	GarageView.setPanelOffset(lot.offset + GarageConfig.dealer.shift, true)
+	-- Roblox's player list sits over a PC's list at the screen's top right
+	-- and takes its clicks (SUV went to it, 2026-12-16): hidden while a PC's
+	-- layout is open, given back as it was on leaving.
+	playerList(not lot.listRight)
 	local look = if lot.listRight then GarageConfig.dealer.pc else GarageConfig.dealer
 	GarageView.setPanelLift(look.lift)
 	GarageView.setFraming(look.framing)
@@ -453,6 +469,7 @@ local function onLeave()
 	TouchControls.show("dealer")
 	GarageView.setPanelLift(0)
 	GarageView.setFraming(1)
+	playerList(true)
 	local next = after
 	after = { menu = false, drive = nil }
 	if next.drive then
@@ -488,12 +505,15 @@ function Dealer.start(folder: Folder)
 	GarageView.onDealerEnter = onEnter
 	GarageView.onDealerLeave = onLeave
 	SpawnMenu.onDealer(Dealer.open)
-	-- A PC's layout (DealerLot's `DealerPc`): the screen is built again.
-	player:GetAttributeChangedSignal("DealerPc"):Connect(function()
-		if gui then
-			build()
-		end
-	end)
+	-- A PC's layout and its tabs (DealerLot's `DealerPc`, `DealerTabs`):
+	-- the screen is built again.
+	for _, name in { "DealerPc", "DealerTabs" } do
+		player:GetAttributeChangedSignal(name):Connect(function()
+			if gui then
+				build()
+			end
+		end)
+	end
 	for _, name in { "Cash", "PassVip" } do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			local v, sh = view, sheet

@@ -2364,8 +2364,21 @@ pane, of a card).
     a Krown Vik Fleet's camera stood inside the showroom's Pier and the
     screen showed only its blur.
   - **Roblox's player list** takes clicks along the screen's top right
-    (about 170 px wide, 64 real px down), unseen: SUV sat under it and a
-    click on it did nothing. The list starts under it (`PC.playerList`).
+    (about 170 px wide, 64 real px down), unseen in Studio's captures: SUV
+    sat under it and a click on it did nothing. First the list started
+    under it; then the owner: "can't you move the menu higher a bit? like
+    start a bit higher". `Dealer.luau` now hides Roblox's player list
+    while a PC's layout is open (`SetCoreGuiEnabled`, given back as it was
+    on leaving), and the list starts level with BACK (8 real px down at
+    1024 x 603, was 64); SUV took a click there.
+  - **ALL / SEDAN / SUV told apart** (the owner, the same message:
+    "distinguish the all sedan suv from one another"; three alike dark
+    blocks 4 px apart read as one bar). Four looks on a second Studio chip
+    (TABS, attribute `DealerTabs`): PHOTO (default; each tab the tiles'
+    picture of the first car of its kind beside its word, ALL an SUV behind
+    a sedan, the tabs 10 ref px taller), COUNT (each word with its number
+    of cars, 35% see-through), SPACED (the words alone, 12 px apart), BEFORE
+    (4 px apart). PHOTO, COUNT and SPACED are 12 px apart (`TABS`).
   - Read in Studio at 1024 x 603: each layout built; a tile picked the car
     (name, stats, prices, the car); SUV showed the four SUVs; the wheel
     scrolled the list to its end; a long name came down to fit beside the
