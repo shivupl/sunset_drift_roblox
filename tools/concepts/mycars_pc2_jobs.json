@@ -19,13 +19,13 @@
   },
   {
    "name": "mycars_pc2_A2_small",
-   "out": "assets/generated/ui/mycars_pc2/mycars_pc2_A2_small.png",
-   "what": "MY CARS PC A variants 2026-12-16, A2 Small grid: wider panel, two rows of three smaller upright cards, upright buttons left",
+   "out": "assets/generated/ui/mycars_pc2/mycars_pc2_A2_small_b.png",
+   "what": "MY CARS PC A variants 2026-12-16, A2 redo: the grid as three columns by two rows, stated by card, cards upright",
    "refs": [
     "assets/generated/ui/mycars_pc/mycars_pc_A_wall.png",
     "assets/generated/ui/refs/mycars_pc/now_mycars.jpg"
    ],
-   "prompt": "VARIANT A2, THE SMALL GRID. Keep image 1's layout, scene and car exactly; change only the following. The right panel becomes a little wider and shorter, sitting vertically centred beside the big car: at its top the filter tabs in one row at its left; under them the six cards SMALLER, in TWO ROWS OF THREE columns, each a compact upright rounded rectangle with straight sides (car picture on top, name in italic caps under it), all six fully visible, even gaps, with clear purple margin round them. The left name card shrinks a little to make room, keeping its dusk sunset look; the star square, CUSTOMIZE and DRIVE under it become plain upright rounded rectangles with straight sides."
+   "prompt": "VARIANT A2, THE SMALL GRID. Keep image 1's scene and car exactly; change only the following. The right panel becomes WIDER AND SHORTER than image 1's: it starts a little left of image 1's panel and ends at the right edge, and it is only about as tall as image 1's name card, its top level with the top of the BATROL picture and its bottom level with the bottom of the DRIVE button. Inside it, at its top, the filter tabs in one row at its left. Under them the six cards in THREE COLUMNS AND TWO ROWS, never two columns: the TOP ROW holds KAMRI, BATROL, KRUZER 80 side by side; the BOTTOM ROW holds LEKZAS, KROWNVIK, SONATTA side by side. Each card is small, square-ish and perfectly upright: a rectangle whose left and right sides are exactly vertical, never leaning, never a parallelogram; car picture on top, name in italic caps under it. Because the panel is wider, the left name card is a little narrower than image 1's, keeping its dusk sunset look; under it the star square, CUSTOMIZE and DRIVE are plain upright rounded rectangles with exactly vertical sides."
   },
   {
    "name": "mycars_pc2_A3_list",
@@ -59,13 +59,13 @@
   },
   {
    "name": "mycars_pc2_A6_bighero",
-   "out": "assets/generated/ui/mycars_pc2/mycars_pc2_A6_bighero.png",
-   "what": "MY CARS PC A variants 2026-12-16, A6 Big hero: narrow right panel of small square cards, the name card larger",
+   "out": "assets/generated/ui/mycars_pc2/mycars_pc2_A6_bighero_b.png",
+   "what": "MY CARS PC A variants 2026-12-16, A6 redo: the narrow panel and the big name card given as shares of the screen",
    "refs": [
     "assets/generated/ui/mycars_pc/mycars_pc_A_wall.png",
     "assets/generated/ui/refs/mycars_pc/now_mycars.jpg"
    ],
-   "prompt": "VARIANT A6, THE BIG HERO. Keep image 1's scene and car exactly; change only the proportions. The right panel becomes NARROW, about a quarter of the screen wide, hugging the right edge from under the cash chip to the bottom: at its top the filter tabs in one row filling its width; under them the six cards in three rows by two columns, each a small square-ish upright rounded rectangle with straight sides (car picture on top, name in italic caps under it), all six fully visible, even gaps. The left name card grows wider and taller into the freed room, a plain upright rounded rectangle with straight sides and the same dusk sunset fill, the BATROL picture larger on it, the name BATROL larger with the AWD chip; under it the star square, CUSTOMIZE and a wider DRIVE as upright rounded rectangles with straight sides, spanning the card's width."
+   "prompt": "VARIANT A6, THE BIG HERO. Keep image 1's scene, title, BACK block, cash chip and car exactly; change the proportions as follows, measured as shares of the screen's width. The right panel is NARROW: it starts at 76 percent of the screen's width and runs to the right edge, from under the cash chip to the bottom; that is only about two thirds as wide as image 1's panel. At its top the filter tabs in one tight row filling its width. Under them the six cards in three rows by two columns, each card SMALL, about as wide as image 1's star square button, square and perfectly upright with exactly vertical sides, car picture on top and name in italic caps under it, all six fully visible. The left name card is BIG: it runs from 3 percent to 70 percent of the screen's width and from just under the BACK block down to above the buttons, a plain upright rounded rectangle with straight vertical sides and the same dusk sunset fill; the BATROL picture is drawn about a third larger than in image 1, standing on the card; the name BATROL larger, with the AWD chip. Under the card the star square, CUSTOMIZE and a wide DRIVE as upright rounded rectangles with straight sides, together spanning the card's full width."
   }
  ]
 }
