@@ -74,23 +74,9 @@ GarageConfig.layoutOffset = {
 	-- (-0.06 is the concept's; a little further so EXHAUST's label clears
 	-- both the car's tail and the panel.)
 	sunsetPins = -0.075,
-	-- A PC's SIDE (client UI/Screens/Garage Garage.pc, 2026-12-16): the
-	-- room left of the rail is 0.58 of a 1024 x 603 window; at the phone's
-	-- -0.2 the turning car's nose left the screen side-on (Studio).
-	pcSide = -0.15,
-	-- A PC's MIX 2+8 (PINS with SHOWCASE's panel, 2026-12-16): the panel
-	-- 344 wide leaves the car 0.58 of a 1064 x 631 window; the car in its
-	-- middle, where the pins stand round it (at -0.21 PLATES touched the
-	-- screen's left edge, Studio).
-	pcMix = -0.19,
-	-- FOOT BAR, FOOT GRID, TABS ON TOP (2026-12-16): the same panel, so the
-	-- car's room is MIX's, left of it.
+	-- A PC's FOOT BAR (2026-12-16): SHOWCASE's panel 344 wide leaves the car
+	-- 0.58 of a 1064 x 631 window; the car in its middle.
 	pcFoot = -0.19,
-	pcGrid = -0.19,
-	pcTabs = -0.19,
-	pcFootDock = -0.19,
-	pcSlant = -0.19,
-	pcIcons = -0.19,
 	-- PHONE + COLUMN: SHOWCASE's column (158) on the left, PHONE's panel
 	-- (about 245) on the right: the car's room's middle is 0.45 of the width.
 	pcPhoneCol = -0.05,
@@ -102,15 +88,8 @@ GarageConfig.layoutOffset = {
 -- car is seen from the same height. A layout not listed: 0.
 GarageConfig.layoutLift = {
 	sunset = 0.1,
-	-- A PC's FOOT BAR: the bar takes the foot's 84 of 470; FOOT GRID's
-	-- block 120 of it; TABS ON TOP only BACK and REV at the bottom left.
+	-- A PC's FOOT BAR: the bar takes the foot's 84 of 470.
 	pcFoot = 0.08,
-	pcGrid = 0.11,
-	pcTabs = 0.04,
-	-- DOCK RIGHT, SLANT BAR, ICON DOCK: a row along the foot as FOOT BAR's.
-	pcFootDock = 0.07,
-	pcSlant = 0.07,
-	pcIcons = 0.07,
 } :: { [string]: number }
 
 -- The garage shell's parts hidden while the view is up, on this screen
@@ -198,27 +177,12 @@ GarageConfig.driveIn = {
 -- a smaller car.
 GarageConfig.layoutFraming = {
 	sunsetSheets = 1.22,
-	-- A PC's SHOWCASE and SHADE (client UI/Screens/Garage PC_GARAGE,
-	-- 2026-12-16) leave the car 0.39 and 0.45 of the width: at 1 its nose
-	-- reached the screen's edge in SHADE (Studio, 1024 x 603).
+	-- A PC's SHOWCASE (client UI/Screens/Garage PC_GARAGE, 2026-12-16)
+	-- leaves the car 0.39 of the width (Studio, 1024 x 603).
 	pcShowcase = 1.22,
-	-- 1.18 framed the car at its resting turn; side-on as it turns its tail
-	-- left the screen's right edge (Studio, 1024 x 603, 2026-12-16): 1.32.
-	pcShade = 1.32,
-	-- A PC's SIDE: side-on the Kamri spanned 0.52 of the width at 1, its
-	-- room 0.58 (Studio, 1024 x 603, 2026-12-16).
-	pcSide = 1.1,
-	-- MIX 2+8: the pins stand round the car, so it is drawn smaller than
-	-- SIDE's in the same room.
-	pcMix = 1.3,
-	-- FOOT BAR, FOOT GRID, TABS ON TOP: MIX's room without the pins, a
-	-- little lower under the bar or the grid.
+	-- FOOT BAR: the car's room 0.58 of the width, a little lower over the
+	-- bar (Studio, 1064 x 631, 2026-12-16).
 	pcFoot = 1.18,
-	pcGrid = 1.24,
-	pcTabs = 1.18,
-	pcFootDock = 1.18,
-	pcSlant = 1.18,
-	pcIcons = 1.18,
 	pcPhoneCol = 1.15,
 } :: { [string]: number }
 

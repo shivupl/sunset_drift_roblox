@@ -1461,17 +1461,11 @@ end
 -- horrible - see if you can find old layouts we had from other branches +
 -- the current phone and show all of them to me and let me cycle them"):
 -- the LocalPlayer attribute PcGarage (a key of GarageScreen.pc; anything
--- else is the first, the phone's garage sized up), walked by the LAYOUT
+-- else is the first, SHOWCASE), walked by the LAYOUT
 -- chip in the garage's head. A phone is untouched.
 local PC_ATTRIBUTE = "PcGarage"
--- Unset, the newest try opens first (2026-12-16: MIX 2+8, the right of
--- SHOWCASE and the left of PINS), the chip's numbers kept as they were.
-local PC_FIRST = "mix"
 local function pcAt(): number
 	local v = player:GetAttribute(PC_ATTRIBUTE)
-	if v == nil then
-		v = PC_FIRST
-	end
 	for i, e in GarageScreen.pc do
 		if e.key == v then
 			return i
@@ -1660,10 +1654,8 @@ buildView = function(snap: boolean, still: boolean?)
 	GarageView.setPanelOpen(true)
 	GarageView.setPanelOffset(v.offset or GarageConfig.layoutOffset[l.id] or GarageConfig.screenOffset, snap)
 	GarageView.setFraming(GarageConfig.layoutFraming[l.id] or 1)
-	-- The pins frame's labels stand still, so its car does too (and in a
-	-- PC's MIX 2+8, the pins with SHOWCASE's panel).
-	local pinned = l.id == GarageScreen.pins.id or l.id == "pcMix"
-	GarageView.setStill(if pinned then GarageConfig.pins.faceDeg else nil, snap)
+	-- The pins frame's labels stand still, so its car does too.
+	GarageView.setStill(if l.id == GarageScreen.pins.id then GarageConfig.pins.faceDeg else nil, snap)
 	cashShown, cashTarget = nil, nil
 	fillTab()
 	refresh()

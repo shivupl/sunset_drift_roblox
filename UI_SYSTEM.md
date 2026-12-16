@@ -5226,150 +5226,40 @@ choosing from, or bring an earlier one back:
 - `PcGarage` (a PC's garage, 2026-12-16; the owner: "the custom garage on pc
   looks horrible ... find old layouts we had from other branches + the
   current phone ... let me cycle them"). A LAYOUT chip after the car's name
-  walks them and names the one up ("LAYOUT 2/5 · SHOWCASE"). Each is the
-  phone's tiles frame (its tiles, BACK, REV, items panel and colours) laid
-  out in an older frame's arrangement (`UI/Screens/Garage` `PC_GARAGE`,
-  `Garage.pc`); the head and the cash stay at the PC menus' scale and places,
-  the body is drawn `PC_GARAGE.roomH` (470) reference pixels tall:
-  - unset or "phone": the phone's garage sized up.
-  - "showcase": desktop-ui's SHOWCASE (the ui-polish pick): the parts as a
-    column of words down the left, the items three across on the right.
-  - "shade": garage-ui-overhaul's / desktop-ui's SHADE: the column and the
-    items side by side on the left, the car on the right.
-  - "dock": desktop-ui's DOCK: the parts as a row along the foot with BACK
-    and REV, the items over it on the left.
-  - "before": the PC frame as it was until then (`build`, the rail of words
-    and the row of items along the foot).
-
-  Then (same day, the owner: "for the customization page bring literally
-  every variant we are definately missing a lot") every garage layout the
-  game had went on the chip, 40 of them (d9657b0), and then (the owner: "40
-  layouts? if there are any dupes remove") every one a player would see as
-  the same arrangement as another (the car, the items, the categories, the
-  name, price and BUY, the frame in the same places) went again, the newer
-  kept. Nine stay, in chip order (value, where it came from):
-  - 1-5 "phone", "showcase", "shade", "dock", "before", as above.
-  - 6 "polish" POLISH: garage-polish (8bfd386, 2026-10-05): one boxed UIKit
-    panel 360 wide down the left, GARAGE كراج, cash, LEAVE, the categories
-    as wrapping chips over sub-tab chips over cards two across (the badge on
-    the tile's corner), the foot PREVIEWING · price · BUY, a fold pill
-    (`Looks/Early`, `pcLooks`).
-  - 7 "side" SIDE: ui-sunset's side panel (a5cd8bc): the categories as
-    tiles on the outer edge of one panel down the right, its items three
-    across inside (`buildSide` at the body's scale, `pcFrame`).
-  - 8 "pins" PINS: ui-sunset's pins (5a164f5): the categories pinned to the
-    car's parts (`buildPins`, `pcFrame`).
-  - 9 "bottom" BOTTOM STRIP: 1471007's `GarageRail` "bottom": the categories
-    in a row along the bottom left, the items on the right (`pcTiles`).
-  - 10 "mix" MIX 2+8 (2026-12-16, the owner: "try make a mode that has the
-    right side of layou 2 and the left of 8"): PINS' left (the categories
-    pinned to the car, MY CARS and REV at the foot) with SHOWCASE's items
-    panel on the right (344 wide, three across, a plate or a car two;
-    `buildPins` given `tilesCards` at SHOWCASE's place). The car holds the
-    pins' pose, its middle at `GarageConfig.layoutOffset.pcMix` (-0.19) and
-    drawn at `layoutFraming.pcMix` (1.3): in a 1064 x 631 window PLATES
-    stands 22 px from the screen's left and EXHAUST 22 px from the panel.
-    With `PcGarage` unset a PC opens on it (GaragePanel `PC_FIRST`); the
-    chip's numbers are unchanged.
-    Then (the owner: "left side looks nice buy can u format it more in the
-    ui theme of the rest of our stuff") its pins and MY CARS are dressed as
-    the PC rails' parts and the store's tabs: raised blocks over a lip in
-    GarageColors' tile, the picked one in the pick's fade (`buildPins`
-    `dressed`); and (the owner: "overall work on enhancing the functionality
-    of this pins setup as well") the car's parts answer: a click or tap
-    within 46 px of a part's spot picks its category (not a drag: under 8 px
-    and 0.4 s), the pointer over a label or a part lifts the label to 1.1
-    and lights its line and dot, which the picked one's stay; the others'
-    dim (`PINS.hover`, `lineDim`, `dotDim`, `partReach`, `tapMove`,
-    `tapSeconds`). Checked in Studio: hovering the rear wheel lit WHEELS,
-    clicking it opened WHEELS, a 100 px drag from the plate turned the car
-    and picked nothing. PINS (8) is unchanged.
-  - 11-13 (2026-12-16, the owner of MIX: "this layout seems a bit
-    impracticle cuz of the tags for other parts that kind of stick around
-    lets try the same right side with a better formatted layout 9 type thing
-    for the left with buttons on the bottm but bigger better aligned etc.
-    apart from that do some other formats that i might like"): SHOWCASE's
-    panel (344 wide, three across) with the parts as `raisedTab`s in the
-    garage's colours, each growing to 1.04 under the mouse (`hoverTabs`);
-    MY CARS stays in the head. The car's middle at -0.19 as MIX's.
-    - 11 "foot" FOOT BAR (`tilesFootBar`): BOTTOM STRIP's idea as one bar
-      74 tall from the head's left margin to the cash's right edge, BACK
-      (124) then the six parts sharing the rest (138 px each in a 1064 x 631
-      window), an icon (30) over its word (15); the panel stands on the bar,
-      REV on the floor in the middle under the car. Lift 0.08, framing 1.18.
-    - 12 "grid" FOOT GRID (`tilesFootGrid`): under the car from the left
-      margin to the panel, BACK over REV in a column, then the parts as two
-      rows of three wide buttons (an icon, then its word at the left, 15 at
-      most); the panel keeps its whole height. Lift 0.11, framing 1.24.
-    - 13 "tabs" TABS ON TOP (`tilesPanelTabs`): the parts as two rows of
-      three tabs over the panel and as wide as it, the cards under them;
-      BACK and REV alone at the bottom left, the car the rest. Lift 0.04,
-      framing 1.18 (at 1.12 its nose came 55 px from the screen's left).
-    Sizes in `PC_GARAGE` (`foot*`, `grid*`, `tabs*`); a rail tells the
-    panel the room over and under it (`panelTop`, `panelFoot`) and REV its
-    place (`revMid`, `revSpot`). Checked in Studio (1064 x 631): FOOT BAR's
-    bar 12 to 1047 px with the panel 10 px over it; a click on a tab picks
-    its category.
-  - 14-16 (the owner, the same day: "make the bottom buttons more different
-    maybe 1 varaiation like 4, also make a sepperate button for me to
-    itterate through just these"), beside the same panel:
-    - 14 "footdock" DOCK RIGHT: DOCK's row (4, `tilesDockRow`) with the panel
-      on the right standing over it, REV after the row's last tile.
-    - 15 "slant" SLANT BAR (`tilesSlantBar`): FOOT BAR's bar as the store's
-      leaning tabs (`leanTab`, `Make.raise`), BACK and the parts' words
-      alone, 58 tall; REV under the car.
-    - 16 "icons" ICON DOCK (`tilesIconDock`): BACK, then the parts as square
-      tiles of their icons; the picked one opens to 158 with its word.
-    The BOTTOM chip beside LAYOUT (`pcBottomChip`, `PC_BOTTOMS`) walks
-    only the bottom-button layouts: FOOT BAR, FOOT GRID, DOCK RIGHT, SLANT
-    BAR, ICON DOCK. It shows only on one of them; LAYOUT walks all (17).
-  - 2026-12-17, the owner: "right menu should span whole height like in
-    layout 2/5, rev and back button should not be a part of that bottom
-    menu": the five bottom menus now hold the parts alone, from the left
-    margin to a gap short of the panel (`bottomRail`), the panel its whole
-    height; BACK under Roblox's button at the car room's top left (as MY
-    CARS' and the dealership's), REV on the floor in the middle under the
-    car. Words shrink to fit their tiles (`fitWord`, 10 at least). DOCK
-    RIGHT is DOCK's tiles without BACK (`tilesDockParts`). Measured in a
-    1064 x 631 window: the panel 553 tall from y 7, the parts ending at
-    590-618 px against the panel's 627.
-  - 17 "phonecol" PHONE + COLUMN (the owner: "make one varaint that is
-    layout 1 with a layout 2 left style"): PHONE's panel (the phone's share,
-    two across) with SHOWCASE's column of parts and BACK at its foot, REV
-    beside BACK; the car at -0.05, framing 1.15.
-  Removed as duplicates (what each repeated):
-  - ORIGINAL (22c5f30, 09-28) of POLISH: the same panel, the sets as words
-    and the badge in a row under the name. Its era is still in
-    `Looks/Early`, reached by no layout.
-  - OVERHAUL (cf3ee40, 10-06) and SHADE (OCT) (17d8cc1) of SHADE.
-  - DOCK (OCT) (17d8cc1) of DOCK (`Looks/Dock`, restored for it, deleted
-    again).
-  - SHOWCASE (OCT), SHOWCASE REGULAR, SHOWCASE WIDE (4ebded9's sizes),
-    SHADES, CARD, WIDE, EDGE, GLASS and FRAME (a13ba47, b2dcd03, 0b6e69a) of
-    SHOWCASE: the words down the left and the items down the right on a
-    panel, glass, a shade, a drawer or a tray, at other widths. (Their PC
-    code in `Looks/Showcase` and `Shade.overhaul` was taken out again; the
-    phone's GLASS and the menu still draw through `Looks/Showcase`.)
-  - SHELF (a13ba47) of BEFORE: the words down the left, the items in a row
-    along the foot, the action bottom right.
-  - TWO THUMBS (3b80bdb) and the tiles frame's TILES FIRST, TILES GRID,
-    THREE ROWS, BALLS and BUY WIDE (8799421 to 598d9ba) of PHONE: the
-    categories as tiles on the left and the items on the right; they differ
-    in the tiles' and cards' finish or the name's place.
-  - SHEETS and SHEETS PLAIN (3345674) of SHOWCASE: the categories in a
-    column on the left, the items in one on the right.
-  - SLIM RAIL and ICON DOCK (1471007) of SHOWCASE: the categories down the
-    far left, the items on the right.
-  - CAR BADGE, REV RIGHT, CLASSIC (1471007's `GarageChrome`) and UNDRESSED,
-    NAME ON FLOOR, NAME OVER CAR, REV UNDER CAR (f0f9825's `GarageDress`) of
-    PHONE: each moves only the car's name or REV. (The `GarageDress` values
-    floor, over and revmid still work through the attribute on a phone.)
-  Not counted as layouts: the interiors (`GarageThemes`: Sundown, Majlis,
-  Bay Lights and the rest), and the finishes laid over a layout (401404d's
-  polishes, GarageScroll's cues, GarageRev's styles, 05557df's colours,
-  card styles). The phone's "row" frame of 62a0560 is BEFORE. Checked by
-  type check only on 2026-12-16; not yet seen in Studio.
-  The car stands in the middle of the room each leaves (`View.offset`).
+  walks them and names the one up ("LAYOUT 1/3 · SHOWCASE"). Each is the
+  phone's tiles frame (its parts, BACK, REV, items panel and colours) laid
+  out its own way (`UI/Screens/Garage` `PC_GARAGE`, `Garage.pc`, a
+  `PcPlan`); the head and the cash stay at the PC menus' scale and places,
+  the body is drawn `PC_GARAGE.roomH` (470) reference pixels tall. The parts
+  are raised blocks in GarageColors' tile, the picked one in the pick's
+  fade. Three stay (the owner, 2026-12-17: "narrow to layout 2, 11 - 1,
+  17"), in chip order:
+  - "showcase" SHOWCASE (unset opens on it): desktop-ui's (the ui-polish
+    pick): the parts as a column of words down the left (`tilesColumn`),
+    BACK at its foot and REV beside it, the items three across in a panel
+    344 wide on the right, its whole height.
+  - "foot" FOOT BAR (`tilesFootBar`; the owner: "a better formatted layout
+    9 type thing for the left with buttons on the bottm but bigger better
+    aligned", then "right menu should span whole height like in layout 2/5,
+    rev and back button should not be a part of that bottom menu"):
+    SHOWCASE's panel; the six parts alone in one bar 74 tall from the left
+    margin to a gap short of the panel, an icon (30) over its word (15,
+    shrinking to fit, 10 at least: `fitWord`), each growing to 1.04 under
+    the mouse (`hoverTabs`); BACK under Roblox's button at the car room's
+    top left (as MY CARS' and the dealership's), REV on the floor in the
+    middle under the car. The car at -0.19, lift 0.08, framing 1.18. In a
+    1064 x 631 window the panel is 553 tall from y 7.
+  - "phonecol" PHONE + COLUMN (the owner: "make one varaint that is layout
+    1 with a layout 2 left style"): SHOWCASE's column with the phone's
+    narrower panel (its share of the width, two across); the car at -0.05,
+    framing 1.15.
+  Removed 2026-12-17, all code with them (in git before that day): the
+  phone's garage sized up (PHONE), SHADE, DOCK, BEFORE (the PC frame until
+  2026-12-16), POLISH (`Looks/Early`, deleted), SIDE and PINS drawn at the body's
+  scale (`pcFrame`), BOTTOM STRIP, MIX 2+8 (PINS with SHOWCASE's panel; its
+  dressed pins and clickable car parts reverted), FOOT GRID, TABS ON TOP,
+  DOCK RIGHT, SLANT BAR, ICON DOCK and the BOTTOM chip that walked the
+  bottom menus. The phone's own frames are untouched.
 - `StorePasses`: "cards", PASSES as two cards in the store's panel, as it was
   until 2026-11-19. Unset, two leaning posters over the game, still pictures,
   nothing moving or leaving its card (see "PASSES as leaning posters").
