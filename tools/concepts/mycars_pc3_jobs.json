@@ -1,0 +1,130 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "resolution": "1K",
+  "aspect_ratio": "16:9",
+  "refs_note": "REFERENCE IMAGES. Image 1 is a ROUGH PASTE-UP LAYOUT GUIDE made by hand: it gives the EXACT LAYOUT. Copy every element's position, size and proportion from it, the number of card columns and rows, which buttons exist and where. Image 2 is the owner's picked MY CARS page (option A1): take the LOOK from it only: its polished game-UI rendering, its fonts, its deep dusk-purple card material, its cream and sunset-orange buttons, its light and its dusk highway scene. Where image 1 and image 2 disagree on layout, image 1 wins. Where image 1 looks rough (pasted pieces, flat fills, plain shapes), render it cleanly in image 2's finish.",
+  "style": "Output: one finished screenshot of 'Hajwala', a Roblox game about Saudi highway drifting at sunset, on a PC with a 16:9 monitor, showing its MY CARS page, laid out exactly as image 1. The page fills the whole screen edge to edge: no outer frame, no window border, no margin around the page. Behind everything the 3D game scene from image 2: the dusk highway, dark asphalt with white lane lines, palms and lamp posts on the low horizon, the orange-violet sunset sky; no other cars parked in the scene. At the top left the title: the italic cream words MY CARS followed by image 2's Arabic word, copied exactly as drawn, never redrawn or changed; under it at the left edge the white BACK block. At the top right the gold coin cash chip reading 1,405,000. The picked car is the white BATROL, a big white four-by-four painted as in image 1. Its name BATROL in very big heavy condensed italic cream capitals, with the small dark AWD chip. Car cards are plain upright rounded rectangles with exactly vertical sides, never slanted, never a parallelogram, deep dusk purple; the painted car picture in the upper part and the car's name in heavy condensed italic capitals along the bottom. Each car appears exactly once, with exactly the name and the picture image 1 gives it. Filter tabs ALL, RWD, FWD, AWD and a star, ALL picked as a cream tab with dark letters, the others dark with cream letters. RULES: DRIVE is the ONLY orange button on the page (sunset orange running into warm coral red, cream letters); nothing else is orange. No DEALERSHIP button anywhere. Flat crisp shapes that could be built from Roblox frames, images and text; no glow, no neon, no sparkles, no light rays, no blur effects, no drop shadows under UI panels. No small grey descriptive text, no stats, no stat bars, no taglines, no prices, no labels other than those listed; no real car makes, badges or logos; no new Arabic anywhere; no other words, letters or numbers besides those listed; never write colour names, rules or directions as text in the image."
+ },
+ "jobs": [
+  {
+   "name": "mycars_pc3_plate",
+   "out": "assets/generated/ui/mycars_pc3/plate.png",
+   "what": "MY CARS PC concepts 3, 2026-12-16: the clean scene plate (A1 with every piece of UI and the parked white car taken out), the backdrop the paste-up guides are built on",
+   "refs": [
+    "assets/generated/ui/mycars_pc2/mycars_pc2_A1_upright.png"
+   ],
+   "prompt": "Output: the same picture as the reference with ALL of the user interface removed, so only the 3D game scene is left: the dusk highway, dark asphalt with white lane lines, palms, lamp posts, the low orange-violet sunset sky, the dark sign gantry pillar. Remove the title words, the Arabic word, the BACK block, the coin cash chip, the big BATROL picture and its card, the name, the AWD chip, the star, CUSTOMIZE and DRIVE buttons, the whole right panel with its tabs and six car cards. Also remove the parked white car in the middle of the scene: the road continues where it was. Fill every removed area with the scene that would be behind it, continuing the road, lane lines, sky, horizon and palms naturally. Same camera, same framing, same colours and light, same size. No text, no letters, no numbers, no signs with writing anywhere, no cars, no people, no UI."
+  },
+  {
+   "name": "mycars_pc3_grounded",
+   "out": "assets/generated/ui/mycars_pc3/mycars_pc3_grounded.png",
+   "what": "MY CARS PC concepts 3, 2026-12-16, D1 Grounded: no name card; the BATROL stands on the road with its ground shadow, its name under the wheels; right panel as A1",
+   "refs": [
+    "assets/generated/ui/mycars_pc3/guide_grounded.png",
+    "assets/generated/ui/mycars_pc2/mycars_pc2_A1_upright.png"
+   ],
+   "prompt": "DIRECTION: GROUNDED. On the left there is NO name card and no box at all: the white BATROL stands directly ON THE ROAD of the scene, big, as in image 1, its four tyres touching the asphalt, with a soft dark ground shadow under it on the road, lit by the same low sunset as the scene so it belongs in it. Directly under its wheels, set straight on the scene, the name BATROL in very big italic cream capitals with the AWD chip after it. Under the name the row of three buttons as image 1: the dark square star button, CUSTOMIZE cream, DRIVE orange. The right side is image 2's right panel unchanged: the filter tabs at the top, then The six cards, two columns by three rows: top row KAMRI then BATROL; middle row KRUZER 80 then LEKZAS; bottom row KROWN VIK then SONATTA. Small green round ticks in each card's top right corner; KAMRI with the small green italic IN USE word beside its tick; BATROL's card outlined in a thin sand-gold line."
+  },
+  {
+   "name": "mycars_pc3_docked",
+   "out": "assets/generated/ui/mycars_pc3/mycars_pc3_docked.png",
+   "what": "MY CARS PC concepts 3, 2026-12-16, D2 Docked: the panel a dock flush to the right and bottom edges, filters tight on the cards; left card and dock share top and bottom lines, the car inside its card",
+   "refs": [
+    "assets/generated/ui/mycars_pc3/guide_docked.png",
+    "assets/generated/ui/mycars_pc2/mycars_pc2_A1_upright.png"
+   ],
+   "prompt": "DIRECTION: DOCKED AND ALIGNED. The right panel is a DOCK fastened to the screen: flush against the right edge and the bottom edge of the screen with no gap, square at those edges, rounded only at its top left corner, running from under the cash chip down to the bottom of the screen. The filter tabs sit at its top, tight above the cards (ALL, RWD, FWD, AWD together at the left, the star tab alone at the far right). The six cards, two columns by three rows: top row KAMRI then BATROL; middle row KRUZER 80 then LEKZAS; bottom row KROWN VIK then SONATTA. The cards fill the dock with small even gaps. Small green ticks; KAMRI with a small green IN USE tag; BATROL's card outlined in sand gold. On the left the dusk name card is tall: its top is level with the top of the first card row and the button row's bottom is level with the bottom of the dock's last card row. The BATROL stands INSIDE the card on its floor with a soft ground shadow, not sticking out of its top. The name BATROL and AWD chip at the card's lower left. Under the card the star square, CUSTOMIZE and DRIVE as image 1."
+  },
+  {
+   "name": "mycars_pc3_nine",
+   "out": "assets/generated/ui/mycars_pc3/mycars_pc3_nine.png",
+   "what": "MY CARS PC concepts 3, 2026-12-16, D3 Nine: three columns of smaller cards, nine cars; panel wider, left side a little narrower",
+   "refs": [
+    "assets/generated/ui/mycars_pc3/guide_nine.png",
+    "assets/generated/ui/mycars_pc2/mycars_pc2_A1_upright.png"
+   ],
+   "prompt": "DIRECTION: NINE. The right panel is WIDER than image 2's, as image 1 shows: a floating rounded dusk-purple panel from under the cash chip to near the bottom. At its top the filter tabs (ALL, RWD, FWD, AWD at the left, the star tab alone at the right). Under them THREE COLUMNS of smaller cards, never two columns. The nine cards, three columns by three rows: top row KAMRI, BATROL, KRUZER 80; middle row LEKZAS, KROWN VIK, SONATTA; bottom row KAMRI SE, TAHU, AKORD. KROWN VIK is two words. Each card small and nearly square, all nine fully visible, even gaps. Small green ticks; KAMRI with a small green IN USE tag; BATROL's card outlined in sand gold. The left side is image 2's left side made a little narrower: the dusk name card with the BATROL over it, BATROL and AWD, and under it the star square, CUSTOMIZE and DRIVE."
+  },
+  {
+   "name": "mycars_pc3_invert",
+   "out": "assets/generated/ui/mycars_pc3/mycars_pc3_invert.png",
+   "what": "MY CARS PC concepts 3, 2026-12-16, D4 Inverted pick: the picked card grows a little and its name band turns cream with dark letters; ticks gone; IN USE a small green tag",
+   "refs": [
+    "assets/generated/ui/mycars_pc3/guide_invert.png",
+    "assets/generated/ui/mycars_pc2/mycars_pc2_A1_upright.png"
+   ],
+   "prompt": "DIRECTION: THE PICKED CARD. Keep image 2 exactly, except the six car cards on the right, which follow image 1: every card has a dark name band along its bottom holding its name in cream; the PICKED card, BATROL, is drawn a little BIGGER than the others, overlapping the gaps slightly, and its name band is CREAM with the name BATROL in DARK letters: no gold outline ring on any card. There are NO green ticks on any card. KAMRI, the car in use, has one small green rounded tag reading IN USE with dark letters in its top right corner; no other card has a tag. The six cards, two columns by three rows: top row KAMRI then BATROL; middle row KRUZER 80 then LEKZAS; bottom row KROWN VIK then SONATTA."
+  },
+  {
+   "name": "mycars_pc3_actions",
+   "out": "assets/generated/ui/mycars_pc3/mycars_pc3_actions.png",
+   "what": "MY CARS PC concepts 3, 2026-12-16, D5 Actions: star inline after the name, CUSTOMIZE quiet, DRIVE wide",
+   "refs": [
+    "assets/generated/ui/mycars_pc3/guide_actions.png",
+    "assets/generated/ui/mycars_pc2/mycars_pc2_A1_upright.png"
+   ],
+   "prompt": "DIRECTION: THE ACTIONS. Keep image 2 exactly, except the left side's buttons, which follow image 1: there is NO big star square button any more; instead a small dark square star chip with an outlined cream star sits inline right after the AWD chip, beside the name BATROL on the card. Under the card only two buttons: CUSTOMIZE is quiet, a dark button with a thin cream outline and cream letters, narrow; DRIVE is WIDE, more than half as wide again as CUSTOMIZE, the one sunset-orange button, both the same height and upright with straight vertical sides. The right panel as image 2, with these names: The six cards, two columns by three rows: top row KAMRI then BATROL; middle row KRUZER 80 then LEKZAS; bottom row KROWN VIK then SONATTA."
+  },
+  {
+   "name": "mycars_pc3_family",
+   "out": "assets/generated/ui/mycars_pc3/mycars_pc3_family.png",
+   "what": "MY CARS PC concepts 3, 2026-12-16, D6 Dealership family: the car big on the road, a two-column grid down the right, name and actions along the bottom on a dark fade without a box",
+   "refs": [
+    "assets/generated/ui/mycars_pc3/guide_family.png",
+    "assets/generated/ui/mycars_pc2/mycars_pc2_A1_upright.png"
+   ],
+   "prompt": "DIRECTION: ONE FAMILY WITH THE DEALERSHIP. Laid out like the game's dealership page: the white BATROL stands big on the road in the middle left of the screen with a soft ground shadow, no card or box behind it. Along the bottom of the screen, on a plain dark fade rising from the bottom edge (no box, no panel border), one line: at the left the name BATROL in big italic cream capitals, then the AWD chip, then a small dark square star chip with an outlined cream star; at the right end of that line a quiet CUSTOMIZE button (dark with a thin cream outline) and then DRIVE, the one orange button. Down the right side a narrow tall rounded dusk-purple panel: small filter tabs at its top, then TWO COLUMNS by FOUR ROWS of small cards: KAMRI, BATROL; KRUZER 80, LEKZAS; KROWN VIK, SONATTA; KAMRI SE, TAHU. The picked BATROL card slightly bigger with a cream name band and dark letters; KAMRI with a small green IN USE tag; no ticks."
+  },
+  {
+   "name": "mycars_pc3_together",
+   "out": "assets/generated/ui/mycars_pc3/mycars_pc3_together.png",
+   "what": "MY CARS PC concepts 3, 2026-12-16, D7 Together: car on the road, name with the star inline, quiet CUSTOMIZE and wide DRIVE, a flush dock with three columns and the inverted pick",
+   "refs": [
+    "assets/generated/ui/mycars_pc3/guide_together.png",
+    "assets/generated/ui/mycars_pc2/mycars_pc2_A1_upright.png"
+   ],
+   "prompt": "DIRECTION: TOGETHER. On the left NO card and no box: the white BATROL stands big directly on the road with a soft ground shadow, lit by the sunset. Under its wheels the name BATROL in very big italic cream capitals, then the AWD chip, then a small dark square star chip with an outlined cream star. Under the name two buttons of the same height: a quiet narrow CUSTOMIZE (dark with a thin cream outline, cream letters) and a WIDE DRIVE, the one orange button, twice as wide as CUSTOMIZE. On the right a DOCK flush against the screen's right and bottom edges, rounded only at its top left, from under the cash chip to the bottom of the screen: filter tabs at its top (the star tab alone at the far right), then THREE COLUMNS by THREE ROWS of cards. The nine cards, three columns by three rows: top row KAMRI, BATROL, KRUZER 80; middle row LEKZAS, KROWN VIK, SONATTA; bottom row KAMRI SE, TAHU, AKORD. KROWN VIK is two words. The picked BATROL card is a little bigger than the others with a CREAM name band and DARK letters; every other card has a dark name band with cream letters; KAMRI has a small green IN USE tag; no ticks, no gold outline rings."
+  },
+  {
+   "name": "mycars_pc3_grounded_b",
+   "out": "assets/generated/ui/mycars_pc3/mycars_pc3_grounded_b.png",
+   "what": "MY CARS PC concepts 3, 2026-12-16, D1 Grounded: no name card; the BATROL stands on the road with its ground shadow, its name under the wheels; right panel as A1 (redo: first take spelled KROWNVIK; ground shadow made firmer in the guide)",
+   "refs": [
+    "assets/generated/ui/mycars_pc3/guide_grounded.png",
+    "assets/generated/ui/mycars_pc2/mycars_pc2_A1_upright.png"
+   ],
+   "prompt": "DIRECTION: GROUNDED. On the left there is NO name card and no box at all: the white BATROL stands directly ON THE ROAD of the scene, big, as in image 1, its four tyres touching the asphalt, with a soft dark ground shadow under it on the road, lit by the same low sunset as the scene so it belongs in it. Directly under its wheels, set straight on the scene, the name BATROL in very big italic cream capitals with the AWD chip after it. Under the name the row of three buttons as image 1: the dark square star button, CUSTOMIZE cream, DRIVE orange. The right side is image 2's right panel unchanged: the filter tabs at the top, then The six cards, two columns by three rows: top row KAMRI then BATROL; middle row KRUZER 80 then LEKZAS; bottom row KROWN VIK then SONATTA. Small green round ticks in each card's top right corner; KAMRI with the small green italic IN USE word beside its tick; BATROL's card outlined in a thin sand-gold line. SPELLING: the bottom-left card's name is KROWN VIK, two words with a space between KROWN and VIK, never KROWNVIK; copy that name from image 1, not from image 2. The BATROL's tyres rest on the asphalt with a clear dark shadow on the road right under the car, so it stands on the road and does not float."
+  },
+  {
+   "name": "mycars_pc3_docked_b",
+   "out": "assets/generated/ui/mycars_pc3/mycars_pc3_docked_b.png",
+   "what": "MY CARS PC concepts 3, 2026-12-16, D2 Docked: the panel a dock flush to the right and bottom edges, filters tight on the cards; left card and dock share top and bottom lines, the car inside its card (redo: first take kept A1's left side (short card, car floating over its top))",
+   "refs": [
+    "assets/generated/ui/mycars_pc3/guide_docked.png",
+    "assets/generated/ui/mycars_pc2/mycars_pc2_A1_upright.png"
+   ],
+   "prompt": "DIRECTION: DOCKED AND ALIGNED. IMAGE 1 DECIDES THE LEFT SIDE; do not copy image 2's left side. On the left the dusk name card is TALL, much taller than image 2's: its TOP EDGE is level with the top edge of the KAMRI card (just under the filter tabs), far above where image 2's card starts, and its bottom edge is just above the buttons. The whole BATROL picture sits INSIDE the card, well below the card's top edge, its tyres on the card's floor with a soft ground shadow; nothing sticks out of the card's top. The name BATROL and the AWD chip at the card's lower left, inside it. Under the card the star square, CUSTOMIZE and DRIVE; the bottom of that button row is level with the bottom of the last card row on the right. The right panel is a DOCK fastened to the screen: flush against the right edge and the bottom edge of the screen with no gap, square at those edges, rounded only at its top left corner, from under the cash chip down to the bottom of the screen. The filter tabs at its top, tight above the cards (ALL, RWD, FWD, AWD together at the left, the star tab alone at the far right). The six cards, two columns by three rows: top row KAMRI then BATROL; middle row KRUZER 80 then LEKZAS; bottom row KROWN VIK then SONATTA. Small green ticks; KAMRI with a small green IN USE tag in place of its tick; BATROL's card outlined in sand gold. The scene behind has no parked car."
+  },
+  {
+   "name": "mycars_pc3_nine_b",
+   "out": "assets/generated/ui/mycars_pc3/mycars_pc3_nine_b.png",
+   "what": "MY CARS PC concepts 3, 2026-12-16, D3 Nine: three columns of smaller cards, nine cars; panel wider, left side a little narrower (redo: first take's IN USE tag read IN US. (the guide's tick covered its E))",
+   "refs": [
+    "assets/generated/ui/mycars_pc3/guide_nine.png",
+    "assets/generated/ui/mycars_pc2/mycars_pc2_A1_upright.png"
+   ],
+   "prompt": "DIRECTION: NINE. The right panel is WIDER than image 2's, as image 1 shows: a floating rounded dusk-purple panel from under the cash chip to near the bottom. At its top the filter tabs (ALL, RWD, FWD, AWD at the left, the star tab alone at the right). Under them THREE COLUMNS of smaller cards, never two columns. The nine cards, three columns by three rows: top row KAMRI, BATROL, KRUZER 80; middle row LEKZAS, KROWN VIK, SONATTA; bottom row KAMRI SE, TAHU, AKORD. KROWN VIK is two words. Each card small and nearly square, all nine fully visible, even gaps. Small green ticks; KAMRI with a small green IN USE tag; BATROL's card outlined in sand gold. The left side is image 2's left side made a little narrower: the dusk name card with the BATROL over it, BATROL and AWD, and under it the star square, CUSTOMIZE and DRIVE. KAMRI's tag reads IN USE in full, the whole word USE inside the green tag, and KAMRI has no tick; the other eight cards each have a small green tick."
+  },
+  {
+   "name": "mycars_pc3_actions_b",
+   "out": "assets/generated/ui/mycars_pc3/mycars_pc3_actions_b.png",
+   "what": "MY CARS PC concepts 3, 2026-12-16, D5 Actions: star inline after the name, CUSTOMIZE quiet, DRIVE wide (redo: first take spelled KROWNVIK)",
+   "refs": [
+    "assets/generated/ui/mycars_pc3/guide_actions.png",
+    "assets/generated/ui/mycars_pc2/mycars_pc2_A1_upright.png"
+   ],
+   "prompt": "DIRECTION: THE ACTIONS. Keep image 2 exactly, except the left side's buttons, which follow image 1: there is NO big star square button any more; instead a small dark square star chip with an outlined cream star sits inline right after the AWD chip, beside the name BATROL on the card. Under the card only two buttons: CUSTOMIZE is quiet, a dark button with a thin cream outline and cream letters, narrow; DRIVE is WIDE, more than half as wide again as CUSTOMIZE, the one sunset-orange button, both the same height and upright with straight vertical sides. The right panel as image 2, with these names: The six cards, two columns by three rows: top row KAMRI then BATROL; middle row KRUZER 80 then LEKZAS; bottom row KROWN VIK then SONATTA. SPELLING: the bottom-left card's name is KROWN VIK, two words with a space between KROWN and VIK, never KROWNVIK; copy that name from image 1, not from image 2."
+  }
+ ]
+}
