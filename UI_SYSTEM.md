@@ -4850,6 +4850,11 @@ Input, camera, HUD, the vehicle controller, effects, car looks
   layouts the menu's CARS and SETTINGS still draw through; `Garage/Rev` is the
   held REV.
 
+**`PcKeysHidden`** (LocalPlayer, a player's choice, not a look): true when a
+PC player folded the driving key guide (`HudLab/KeyGuide`) to its J KEYS
+pair with the J HIDE pair or the J key (2026-12-16); it outlives a HUD
+rebuild. Phones have no key guide.
+
 **Look attributes** (LocalPlayer). They pick between looks the owner is
 choosing from, or bring an earlier one back:
 - `StoreToday`: unset or "stage", the store on one sideways rail with TODAY,
