@@ -24,6 +24,8 @@
 -- 2026-10-14). Hud.luau and Input/Touch.luau hand each update, flash and
 -- binding here. The top bar's VIEW cycles the driving view (CameraViews; V
 -- on a keyboard) and the new view's name shows here too.
+-- A PC's full round dial (PcDials: TACH, CORNER, CREAM, BARS, GLOW): N
+-- cycles it while driving, as a click on the dial does; its name shows here.
 --
 -- The motion (Motion) and the controls' behaviour (Widgets) are shared:
 -- pedals give part throttle low on the plate, the needle overshoots, numbers
@@ -46,6 +48,7 @@ local Desk = require(script:WaitForChild("Desk"))
 local StreetHud = require(script:WaitForChild("StreetHud"))
 local LayoutD = require(script:WaitForChild("LayoutD"))
 local SunsetHud = require(script:WaitForChild("SunsetHud"))
+local PcDials = require(script:WaitForChild("PcDials"))
 local SunsetControls = require(script:WaitForChild("SunsetControls"))
 local SunsetTop = require(script:WaitForChild("SunsetTop"))
 local Coins = require(script:WaitForChild("Coins"))
@@ -555,6 +558,13 @@ function HudLab.start()
 	player:GetAttributeChangedSignal(CameraViews.ATTRIBUTE):Connect(function()
 		toast(`VIEW: {CameraViews.current().name}`)
 	end)
+	player:GetAttributeChangedSignal(PcDials.ATTRIBUTE):Connect(function()
+		-- Only over the driving HUD (N or a click on the dial): Settings' row
+		-- shows its own pick.
+		if shown and not covered and not isTouch() then
+			toast(`DIAL: {PcDials.current().name}`)
+		end
+	end)
 	player:GetAttributeChangedSignal(CameraViews.KIT_ATTRIBUTE):Connect(function()
 		if CameraViews.kitCar() then
 			toast(`VIEW: {if CameraViews.kitFirstPerson() then "DRIVER" else "CHASE"}`)
@@ -575,6 +585,9 @@ function HudLab.start()
 			-- Not while the garage is up (GaragePanel's GarageOpen): the
 			-- HUD would change unseen behind it.
 			Desk.cycle()
+		elseif io.KeyCode == Enum.KeyCode.N and not isTouch() and shown and player:GetAttribute("GarageOpen") ~= true then
+			-- The PC dial (PcDials), only while the HUD is up to show it.
+			PcDials.cycle()
 		end
 	end)
 	RunService.RenderStepped:Connect(frame)

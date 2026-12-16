@@ -1,7 +1,8 @@
 --!strict
 -- SUNSET's driving HUD (Versions.luau):
 --
---   Speed   one of SunsetSpeedos' (five half-dials: switched in Settings).
+--   Speed   on touch one of SunsetSpeedos' (five half-dials: switched in Settings);
+--           on a PC a full round dial bottom right (PcDials, attribute PcDial).
 --   Score   eight clean, boxless drift scores riffing on Chalk (#1) and Gold
 --           (#6) + the 360/natl shout popups (LocalPlayer attribute
 --           HudScoreStyle). Ten more were tried and dropped 2026-12-08
@@ -33,6 +34,7 @@ local Motion = require(HudLab:WaitForChild("Motion"))
 local R = require(HudLab:WaitForChild("Readouts"))
 local SunsetTop = require(HudLab:WaitForChild("SunsetTop"))
 local SunsetSpeedos = require(HudLab:WaitForChild("SunsetSpeedos"))
+local PcDials = require(HudLab:WaitForChild("PcDials"))
 local Desk = require(HudLab:WaitForChild("Desk"))
 local KeyGuide = require(HudLab:WaitForChild("KeyGuide"))
 local Client = HudLab.Parent
@@ -760,7 +762,9 @@ function SunsetHud.build(gui: ScreenGui, touch: boolean): any
 	local root = W.frame(gui, "SunsetHud")
 	root.Size = UDim2.fromScale(1, 1)
 
-	local updateSpeed = SunsetSpeedos.build(root, touch)
+	-- A PC: a full round dial bottom right (the owner, 2026-12-16: "full not
+	-- semi and put them on the right side"); touch keeps the half dial.
+	local updateSpeed: (any, number, boolean?) -> () = if touch then SunsetSpeedos.build(root, touch) else PcDials.build(root)
 	local guide: KeyGuide.Guide? = if touch then nil else KeyGuide.build(root, Desk.current().guide)
 	local cashRate = getCashPerPoint()
 

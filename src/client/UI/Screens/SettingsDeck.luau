@@ -47,6 +47,7 @@ local KitTune = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("K
 local Sky = require(Client:WaitForChild("Sky"))
 local CameraViews = require(Client:WaitForChild("CameraViews"))
 local SunsetSpeedos = require(Client:WaitForChild("HudLab"):WaitForChild("SunsetSpeedos"))
+local PcDials = require(Client:WaitForChild("HudLab"):WaitForChild("PcDials"))
 local CockpitArms = require(Client:WaitForChild("CockpitArms"))
 local ClearUi = require(Client:WaitForChild("ClearUi"))
 local HudLab = require(Client:WaitForChild("HudLab"))
@@ -957,17 +958,30 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			end
 			return out
 		end
+		-- The SPEEDOMETER row: on a PC the full round dials bottom right
+		-- (HudLab/PcDials, attribute PcDial), on touch the half dials.
 		local rows: { { key: string, options: { Option }, current: () -> string, pick: (id: string) -> () } } = {
-			{
-				key = "settings.speedo",
-				options = opts(SunsetSpeedos.list, function(v)
-					return v.id, v.name
-				end),
-				current = function()
-					return SunsetSpeedos.current().id
-				end,
-				pick = SunsetSpeedos.set,
-			},
+			if touch
+				then {
+					key = "settings.speedo",
+					options = opts(SunsetSpeedos.list, function(v)
+						return v.id, v.name
+					end),
+					current = function()
+						return SunsetSpeedos.current().id
+					end,
+					pick = SunsetSpeedos.set,
+				}
+				else {
+					key = "settings.speedo",
+					options = opts(PcDials.list, function(v)
+						return v.id, v.name
+					end),
+					current = function()
+						return PcDials.current().id
+					end,
+					pick = PcDials.set,
+				},
 			{
 				key = "settings.camera",
 				options = opts(CameraViews.list(), function(v)
@@ -1871,6 +1885,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	end)
 	for _, attr in {
 		SunsetSpeedos.ATTRIBUTE,
+		PcDials.ATTRIBUTE,
 		CameraViews.ATTRIBUTE,
 		CockpitArms.ATTRIBUTE,
 		ClearUi.ATTRIBUTE,

@@ -4855,6 +4855,21 @@ PC player folded the driving key guide (`HudLab/KeyGuide`) to its J KEYS
 pair with the J HIDE pair or the J key (2026-12-16); it outlives a HUD
 rebuild. Phones have no key guide.
 
+**`PcDial`** (LocalPlayer, a player's choice): a PC's speedometer, a full
+round dial bottom right in place of the centred half dial (`HudLab/PcDials`,
+built by SunsetHud when the screen is not touch and `ForceTouch` is off;
+phones keep `HudSpeedo`'s half dials). Values: "tach" (unset: a dark face, a
+red needle, the gear on a light hub), "corner" (thin marks lit with the
+revs, no needle, the gear in a ring), "cream" (a paper face in a dark bezel,
+the speed in a dark window), "bars" (thick bars that fill, the speed in the
+middle), "glow" (black, lit in orange, a deeper red). Picked in Settings'
+SPEEDOMETER row on a PC, or cycled with N while driving or a click on the
+dial (its name shows as a toast). The owner, 2026-12-16: "bring back other
+options for the odometer, full not semi and put them on the right side ...
+let me cycle + select"; the five of commit a47d5ee, redrawn so the marks,
+numerals, needle, gear and speed keep at least 3.2 px apart at 620 high
+(measured from TextBounds in Studio).
+
 **Look attributes** (LocalPlayer). They pick between looks the owner is
 choosing from, or bring an earlier one back:
 - `StoreToday`: unset or "stage", the store on one sideways rail with TODAY,
