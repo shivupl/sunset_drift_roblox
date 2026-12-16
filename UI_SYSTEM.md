@@ -2387,6 +2387,28 @@ pane, of a card).
     a sedan, the tabs 10 ref px taller), COUNT (each word with its number
     of cars, 35% see-through), SPACED (the words alone, 12 px apart), BEFORE
     (4 px apart). PHOTO, COUNT and SPACED are 12 px apart (`TABS`).
+  - **Polish** (the owner: "these all look solid but see how you can
+    improve them even more"), on every PC layout:
+    - **The list's ends:** the panel's dusk over the tiles at an end it
+      runs on past (`ShadeTop`, `ShadeFoot`, 0.45 of a tile, `PC.ends`),
+      as MY CARS' strip has; the cut fourth row fades instead of ending on
+      the panel's edge.
+    - **A mouse drags the list** (MY CARS' rule): past 8 real px the press
+      picks nothing.
+    - **Keys** (as `Garage/Looks/Keys` has them for the garage and the
+      menu): the arrows through the cars showing, a row up or down, each
+      picked; 1, 2, 3 ALL, SEDAN, SUV; BACKSPACE BACK (not while a sheet is
+      up). Bound over the car's keys and sunk.
+    - **A dusk at the top** (`SkyShade`, `PC.sky`): the lower camera showed
+      the ceiling's lit strips through DEALERSHIP and the cash.
+    - **The picked car stays in sight after a filter:** its row is worked
+      out from its place among the cars showing; the tiles' positions were
+      still the old layout's (1 after 3 with the Kruzer 300 picked left the
+      list at its top).
+    Read in Studio: Right and Down three times picked the Kruzer 300 and
+    scrolled to it; 2 showed the six sedans; 3 then 1 kept the Kruzer 300
+    in sight; a 93 px drag on the Tahu scrolled to the top and kept the
+    pick; BACKSPACE left, the keys unbound, the player list back.
   - Read in Studio at 1024 x 603: each layout built; a tile picked the car
     (name, stats, prices, the car); SUV showed the four SUVs; the wheel
     scrolled the list to its end; a long name came down to fit beside the

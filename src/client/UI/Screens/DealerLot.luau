@@ -51,6 +51,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
+local ContextActionService = game:GetService("ContextActionService")
 
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
 local UI = script.Parent.Parent
@@ -250,6 +251,14 @@ local PC = {
 	-- the tabs inside it (the tabs level with BACK's top).
 	cashGap = 6,
 	topPadLeast = 6,
+	-- The keys' binding, over the car's own (Garage/Looks/Keys' PRIORITY).
+	keys = Enum.ContextActionPriority.High.Value + 50,
+	-- The list's end shadows: their height of a tile's, see-through at
+	-- their middle and dark end; a mouse's travel before it drags (real px).
+	ends = { share = 0.45, mid = 0.55, dark = 0.15, slop = 8 },
+	-- The dusk behind the name and the cash over the room's bright ceiling:
+	-- its height of the room's under the top row, see-through at the top.
+	sky = { h = 0.12, top = 0.5 },
 }
 -- A grid tile's insides, as TILE's: the name over the price, both at the
 -- left.
@@ -380,6 +389,9 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		release: () -> (),
 	}
 	local shown: { Shown } = {}
+	-- A mouse drag on a PC's list moved it: the press it began with picks
+	-- nothing (MY CARS' strip's rule, Menu's TAP_SLOP_PX).
+	local dragMoved = false
 	local function addCard(parent: GuiObject, car: Car, w: number, h: number, order: number, stacked: boolean?)
 		local T = if stacked then GRID_TILE else TILE
 		local b = Instance.new("TextButton")
@@ -511,6 +523,9 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		end)
 		b.Activated:Connect(function()
 			release()
+			if dragMoved then
+				return
+			end
 			model.pick(car.id)
 		end)
 		local entry: Shown = {
@@ -869,6 +884,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 	local look = if touch then "before" else pcLook()
 	local centre = 0
 	local sized: RBXScriptConnection? = nil
+	local keysBound = false
 	local bar: TabBar.Bar
 	if look == "before" then
 		------------------------------------------------------------------
@@ -1083,20 +1099,30 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			end
 		end)
 		-- The picked car's row in sight.
+		-- Its row from its place among the cars showing, not the tiles'
+		-- AbsolutePosition: just after a filter that is still the old layout's
+		-- (1, ALL, again with the Kruzer 300 picked left the list at its top).
 		local function reveal()
 			local id = model.picked()
+			local k = 0
 			for _, e in shown do
-				if e.car.id == id and e.root.Visible then
-					local at = e.root.AbsolutePosition.Y - sc.AbsolutePosition.Y + sc.CanvasPosition.Y
-					local h = e.root.AbsoluteSize.Y
-					local win = sc.AbsoluteWindowSize.Y
-					local pos = sc.CanvasPosition.Y
-					if at < pos then
-						sc.CanvasPosition = Vector2.new(0, math.max(at - grow, 0))
-					elseif at + h > pos + win then
-						sc.CanvasPosition = Vector2.new(0, at + h - win + grow)
+				if e.root.Visible then
+					k += 1
+					if e.car.id == id then
+						-- Reference pixels to the list's real ones.
+						local real = if sc.AbsoluteSize.Y > 0 then sc.AbsoluteSize.Y / gridH else s
+						local row = (k - 1) // 3
+						local at = (grow + row * (th + CARD.gap)) * real
+						local h = th * real
+						local win = sc.AbsoluteWindowSize.Y
+						local pos = sc.CanvasPosition.Y
+						if at < pos then
+							sc.CanvasPosition = Vector2.new(0, math.max(at - grow * real, 0))
+						elseif at + h > pos + win then
+							sc.CanvasPosition = Vector2.new(0, at + h - win + grow * real)
+						end
+						return
 					end
-					return
 				end
 			end
 			sc.CanvasPosition = Vector2.zero
@@ -1105,6 +1131,95 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			task.defer(reveal)
 		end)
 		task.defer(reveal)
+
+		-- The ends: the panel's dusk over the tiles at an end the list runs
+		-- on past (MY CARS' strip's, 2026-12-16), so the cut row says there is
+		-- more and the last one does not end on a hard edge.
+		local shadeH = math.floor(th * PC.ends.share)
+		local function endShade(name: string, foot: boolean): Frame
+			local f = Make.frame(list, name, Theme.color.panel, 1)
+			f.ZIndex = sc.ZIndex + 1
+			f.Position = UDim2.fromOffset(lp, if foot then gridY + gridH - shadeH else gridY)
+			f.Size = UDim2.fromOffset(innerW - sc.ScrollBarThickness - 2, shadeH)
+			local g = Instance.new("UIGradient")
+			g.Rotation = if foot then 90 else 270
+			g.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.5, PC.ends.mid),
+				NumberSequenceKeypoint.new(1, PC.ends.dark),
+			})
+			g.Parent = f
+			return f
+		end
+		local shadeTop = endShade("ShadeTop", false)
+		local shadeFoot = endShade("ShadeFoot", true)
+		local endsOn = { top = false, foot = false }
+		local function showShade(f: Frame, key: "top" | "foot", on: boolean)
+			if endsOn[key] ~= on then
+				endsOn[key] = on
+				Motion.play(f, Theme.motion.fade, { BackgroundTransparency = if on then 0 else 1 })
+			end
+		end
+		local function ends()
+			local more = math.max(sc.AbsoluteCanvasSize.Y - sc.AbsoluteWindowSize.Y, 0)
+			local pos = sc.CanvasPosition.Y
+			showShade(shadeTop, "top", more > 1 and pos > 1)
+			showShade(shadeFoot, "foot", more > 1 and pos < more - 1)
+		end
+		sc:GetPropertyChangedSignal("CanvasPosition"):Connect(ends)
+		sc:GetPropertyChangedSignal("AbsoluteCanvasSize"):Connect(ends)
+		sc:GetPropertyChangedSignal("AbsoluteWindowSize"):Connect(ends)
+		task.defer(ends)
+
+		-- A mouse drags the list too (MY CARS' strip's, the owner,
+		-- 2026-12-16); the wheel and a finger already move it.
+		local held: InputObject? = nil
+		local heldY, heldCanvas = 0, 0
+		local down = UserInputService.InputBegan:Connect(function(input: InputObject)
+			if input.UserInputType ~= Enum.UserInputType.MouseButton1 then
+				return
+			end
+			dragMoved = false
+			local at = input.Position
+			local pg = gui.Parent
+			if not (pg and pg:IsA("PlayerGui")) then
+				return
+			end
+			for _, o in pg:GetGuiObjectsAtPosition(at.X, at.Y) do
+				if o == sc or o:IsDescendantOf(sc) then
+					held = input
+					heldY = at.Y
+					heldCanvas = sc.CanvasPosition.Y
+					return
+				end
+			end
+		end)
+		local moved = UserInputService.InputChanged:Connect(function(input: InputObject)
+			if not held or input.UserInputType ~= Enum.UserInputType.MouseMovement then
+				return
+			end
+			local dy = input.Position.Y - heldY
+			if not dragMoved and math.abs(dy) > PC.ends.slop then
+				dragMoved = true
+				for _, e in shown do
+					e.release()
+				end
+			end
+			if dragMoved then
+				local more = math.max(sc.AbsoluteCanvasSize.Y - sc.AbsoluteWindowSize.Y, 0)
+				sc.CanvasPosition = Vector2.new(0, math.clamp(heldCanvas - dy, 0, more))
+			end
+		end)
+		local let = UserInputService.InputEnded:Connect(function(input: InputObject)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 then
+				held = nil
+			end
+		end)
+		sc.Destroying:Once(function()
+			down:Disconnect()
+			moved:Disconnect()
+			let:Disconnect()
+		end)
 		local function filter(id: string)
 			bar.pick(id)
 			local now = model.picked()
@@ -1142,6 +1257,56 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		bar.pick("ALL", true)
 		dressTabs(bar.root, tabs, model.cars, tabH - lift)
 
+		-- A PC's keys, as the garage and the menu have them (Garage/Looks/
+		-- Keys): the arrows through the cars in sight (up and down a row),
+		-- each reached picked, as a tile's click does; 1 to 3 ALL, SEDAN,
+		-- SUV; BACKSPACE BACK. Sunk, so the arrows do not also steer.
+		local FILTERS = { "ALL", "SEDAN", "SUV" }
+		local NUMBERS = { [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3 }
+		local STEPS = { [Enum.KeyCode.Left] = -1, [Enum.KeyCode.Right] = 1, [Enum.KeyCode.Up] = -3, [Enum.KeyCode.Down] = 3 }
+		local function onKey(_: string, state: Enum.UserInputState, input: InputObject): Enum.ContextActionResult
+			if state ~= Enum.UserInputState.Begin then
+				return Enum.ContextActionResult.Sink
+			end
+			if UserInputService:GetFocusedTextBox() then
+				return Enum.ContextActionResult.Pass
+			end
+			local key = input.KeyCode
+			if key == Enum.KeyCode.Backspace then
+				model.back()
+				return Enum.ContextActionResult.Sink
+			end
+			local n = NUMBERS[key]
+			if n then
+				Sound.play("tab")
+				filter(FILTERS[n])
+				return Enum.ContextActionResult.Sink
+			end
+			local step = STEPS[key]
+			if step then
+				local seen: { Car } = {}
+				local now = model.picked()
+				local i = 0
+				for _, e in shown do
+					if e.root.Visible then
+						table.insert(seen, e.car)
+						if e.car.id == now then
+							i = #seen
+						end
+					end
+				end
+				local j = math.clamp(i + step, 1, #seen)
+				if #seen > 0 and j ~= i then
+					Sound.play("tick")
+					model.pick(seen[j].id)
+					task.defer(reveal)
+				end
+			end
+			return Enum.ContextActionResult.Sink
+		end
+		ContextActionService:BindActionAtPriority("DealerKeys", onKey, false, PC.keys, Enum.KeyCode.Left, Enum.KeyCode.Right, Enum.KeyCode.Up, Enum.KeyCode.Down, Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Backspace)
+		keysBound = true
+
 		-- The floor's fade, under everything, past the room's sides and foot.
 		local fadeH = math.floor(H * PC.fade.h)
 		local over = 160
@@ -1157,6 +1322,21 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			NumberSequenceKeypoint.new(1, PC.fade.foot),
 		})
 		fall.Parent = shade
+		-- The same dusk at the top, behind DEALERSHIP and the cash, where
+		-- the lower camera shows the ceiling's lit strips (2026-12-16).
+		local skyH = math.floor(H * PC.sky.h)
+		local sky = Make.frame(root, "SkyShade", Theme.color.ground, 0)
+		sky.ZIndex = 0
+		sky.Position = UDim2.fromOffset(-over, -over)
+		sky.Size = UDim2.fromOffset(W + 2 * over, skyH + over)
+		local rise = Instance.new("UIGradient")
+		rise.Rotation = 90
+		rise.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, PC.sky.top),
+			NumberSequenceKeypoint.new(over / (skyH + over), PC.sky.top),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		rise.Parent = sky
 
 		-- The car's pieces, in a layer that arrives as one.
 		local floor = Make.frame(root, "Floor")
@@ -1317,6 +1497,9 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		paint = paint,
 		destroy = function()
 			tick:Disconnect()
+			if keysBound then
+				ContextActionService:UnbindAction("DealerKeys")
+			end
 			if sized then
 				sized:Disconnect()
 			end
