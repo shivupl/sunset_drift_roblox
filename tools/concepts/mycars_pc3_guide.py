@@ -72,6 +72,19 @@ def a1() -> Image.Image:
     return Image.open(A1).convert("RGB")
 
 
+def a1_clean() -> Image.Image:
+    """A1 without the white car parked behind its name card (painted over from
+    the scene plate) and with KROWN VIK spelled right. Round 9 (2026-12-16)
+    sends this as the style reference and builds guides 3 and 4 on it: with
+    plain A1 the model kept the parked car and copied KROWNVIK."""
+    img = a1()
+    plate = Image.open(PLATE).convert("RGB").resize((W, H))
+    for box in [(668, 240, 826, 358), (802, 358, 826, 750), (640, 614, 826, 628)]:
+        img.paste(plate.crop(box), box[:2])
+    fix_krown_vik(img)
+    return img
+
+
 def base() -> Image.Image:
     """The scene plate with A1's title, BACK block and cash chip pasted in place."""
     img = Image.open(PLATE).convert("RGB").resize((W, H))
@@ -331,7 +344,7 @@ def guide_invert() -> Image.Image:
     """D4: A1 as it is, with the cards redrawn: the picked card grows a little
     and its name band turns cream with dark letters; the ticks go (every card
     here is owned); IN USE becomes a small green tag on KAMRI."""
-    img = a1()
+    img = a1_clean()
     rect(img, (840, 220, 1348, 736), 0, PANEL)
     grid(img, (848, 230, 1338, 727), 2, 3, 16, "invert")
     return img
@@ -340,8 +353,7 @@ def guide_invert() -> Image.Image:
 def guide_actions() -> Image.Image:
     """D5: A1 as it is, with the star moved inline after the name and AWD,
     CUSTOMIZE quiet (dark, outlined) and DRIVE wide."""
-    img = a1()
-    fix_krown_vik(img)
+    img = a1_clean()
     img.paste(Image.open(PLATE).convert("RGB").resize((W, H)).crop((40, 618, 822, 750)), (40, 618))
     star_chip(img, 470, 540, 48)
     customize_quiet(img, (60, 640, 300, 728))
@@ -396,3 +408,5 @@ if __name__ == "__main__":
         path = OUT / f"guide_{name}.png"
         make().save(path)
         print("wrote", path.relative_to(ROOT))
+    a1_clean().save(OUT / "a1_clean.png")
+    print("wrote", (OUT / "a1_clean.png").relative_to(ROOT))
