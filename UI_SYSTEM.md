@@ -2328,7 +2328,14 @@ pane, of a card).
   (This list, the dealership's `list` look, was removed on 2026-12-10 with
   the showroom's other layouts: below. `Menu/Cars` has no `scope` now; the +
   only opens the dealership, and says the dealer is unavailable if it cannot.)
-- **The dealership on a PC: the list at the right, nine layouts**
+- **The dealership on a PC: RAIL, the list at the right** (settled
+  2026-12-16, the owner: "lets go with option 4, rail"; the other eight
+  layouts below and their Studio chip and `DealerPc` attribute are removed
+  from the code, kept here as the record). An owned tile's tick sits as far
+  from the face's top as from its right (8 real px each at 1024 x 603; it
+  was about 2 and 10; the owner: "make sure the tick icon is better aligned
+  to the corner and equedistant from both sides"; `TICK.inset`).
+- **Earlier: the dealership on a PC, nine layouts**
   (2026-12-16). The owner, of the generated rounds: "for dealership this
   looks ok, but i think it can be rows of 3, and the room can just be moved
   a little bit to the left, then for the bottom thing, make much better

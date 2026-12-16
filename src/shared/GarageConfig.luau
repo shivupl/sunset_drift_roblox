@@ -537,8 +537,8 @@ GarageConfig.reveal = {
 --             STACK card on a phone the car stood about 0.145 left of the
 --             screen's middle; 0.04 brought it to about 0.105, then 0.03
 --             ("move it back to the left by 1%") to about 0.115.
---   pc        a PC's layouts with the list at the right (DealerLot's
---             `DealerPc` but `before`): the room left of the list is
+--   pc        a PC's layout, RAIL, with the list at the right
+--             (DealerLot; a phone keeps the rail): the room left of it is
 --             narrower, so the camera stands further back (at 1.05 the
 --             Batrol ran off the screen's left at 1024 x 603). First 1.2
 --             with the car 0.09 up; then the owner: "move everything a bit
