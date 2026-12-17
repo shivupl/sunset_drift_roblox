@@ -69,7 +69,11 @@ local config = {
 		rimWidthM = 1.5,
 		lampSetbackM = 4, -- lamp posts this far outside the ring
 		lampSpacingDeg = 24,
-		palmsOnIsland = 8,
+		-- 8 before (12 at the gateway): thinned with the rest of the city's
+		-- palms, 2026-12-17 (furniture.medianPalmSpacingM). The gateway
+		-- takes two more.
+		palmsOnIsland = 5,
+		palmsOnGatewayExtra = 2,
 		lawnColor = Color3.fromRGB(74, 112, 58),
 		shrubColor = Color3.fromRGB(88, 118, 66),
 		-- The centrepieces, in turn round the grid. The gateway always
@@ -92,7 +96,12 @@ local config = {
 		towerRingsMax = 6,
 		stripWidthM = 0.6,
 		vergeLawnColor = Color3.fromRGB(96, 122, 70),
-		vergePalmSpacingM = 26,
+		-- The verge palms. 26 m apart on both sides before (a pair every
+		-- 26 m). Now one between every second pair of lamps, the two sides
+		-- in turn (furniture.lampSpacingM sets where; this is how many lamp
+		-- gaps apart on one side): the owner, 2026-12-17, "city is littered
+		-- with trees, scale that down and place them better".
+		vergePalmEveryLampGaps = 2,
 		vergePalmOffsetFrac = 0.62, -- across the verge from the carriageway kerb
 	},
 	-- Ramps are waypoint lists, relative to nothing: world metres. Width is
@@ -302,8 +311,19 @@ local config = {
 		-- parked cars, 270 lamps and 260 palms on the boulevards for 6,200
 		-- parts of furniture. This is about a third of that and reads the
 		-- same from a moving car.
-		medianPalmSpacingM = 28,
-		medianPalmJitterM = 4,
+		-- Thinned 2026-12-17 (the owner: "city is littered with trees,
+		-- scale that down and place them better"). A boulevard had five
+		-- rows: the median's every 28 m, a pair on the verges every 26 m,
+		-- and a loose row along each shop front (about every 76 m a side),
+		-- 14 palms to 100 m of road. Now two rows read as one avenue: the
+		-- median's every 90 m and the verges' one
+		-- at a time midway between lamps, the sides in turn; the shop-front
+		-- row is off (pavementPalmChance 0). About 3.3 to 100 m.
+		medianPalmSpacingM = 90,
+		medianPalmJitterM = 1.5,
+		-- The median's hedges kept their own spacing (they stood between
+		-- the palms, one a gap).
+		hedgeSpacingM = 28,
 		lampSpacingM = 45,
 		sideStreetLampSpacingM = 60,
 		lampSetbackM = 1.0, -- from the kerb, on the pavement
@@ -321,6 +341,9 @@ local config = {
 		benchSpacingM = 60,
 		busStopSpacingM = 170, -- shelters on the boulevard pavements
 		pavementPalmSpacingM = 42, -- fan palms along the shop fronts
+		-- The chance of one at each spot on each side: 0.55 before, 0 since
+		-- 2026-12-17 (they stood 2 m from the verge row, a second row).
+		pavementPalmChance = 0,
 		hedgeLengthM = 10, -- a clipped hedge between median palms
 		crosswalkStripes = 6,
 		plazaLampSpacingM = 40,

@@ -988,8 +988,9 @@ The owner picked two palms on 2026-12-16 from photographs of eleven Creator
 Store palms (the rejects and why are in AssetRegistry's rejected list):
 
 - **Date palm** (`datePalm`, cube3D, store 89463346483188): textured trunk
-  and a crown of fronds, 16 m at scale 1. Every palm in the city: streets,
-  verges, shop fronts and roundabouts.
+  and a crown of fronds, 16 m at scale 1. Every palm in the city: medians,
+  verges and roundabouts (thinned 2026-12-17 from 550 to 155, the shop-front
+  row off; TUNING.md `furniture.medianPalmSpacingM`).
 - **Slim palm** (`slimPalm`, Narrakin, store 471214939): one mesh, 15 m at
   scale 1. Every palm outside the city: the highway, the dunes, the meet.
   (Earlier on 2026-12-16 the two were mixed 70/30, then briefly the other

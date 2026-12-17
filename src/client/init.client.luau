@@ -10,6 +10,7 @@ local slideResult = remotes:WaitForChild("SlideResult") :: RemoteEvent
 local ConfigLoader = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ConfigLoader"))
 local ExitSpot = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ExitSpot"))
 local Capsize = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Capsize"))
+local DriveChoices = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DriveChoices"))
 local VehicleController = require(script.VehicleController)
 local Input = require(script.Input)
 local DebugPanel = require(script.DebugPanel)
@@ -113,7 +114,10 @@ VehicleController.onState = function(state, dt)
 			cfg.scoring.capsizeGroundM / cfg.units.metersPerStud,
 			Players.LocalPlayer.Character
 		)
-	ScoreController.step(state, dt, capsized)
+	-- (Our own cars do not score: DriveChoices.scoreOwnCars.)
+	if DriveChoices.scoreOwnCars then
+		ScoreController.step(state, dt, capsized)
+	end
 	Hud.update(state, ScoreController.state)
 	DebugPanel.update(state)
 	DashGauges.update(VehicleController.currentCar(), state)

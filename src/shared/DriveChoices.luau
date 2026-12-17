@@ -67,6 +67,13 @@ local DriveChoices = {
 	-- they pick one of our own drives, and where the place has no kit.
 	start = "hajwala",
 	startOwn = "tanteel",
+	-- Whether our own cars (TANTEEL, TAKHMEES) score drifts and earn cash
+	-- from them. Off: the owner, 2026-12-17, "remove scoring from the other
+	-- 2 non-hajwala modes". HAJWALA (the kit car) scores as before. The
+	-- server opens no scoring run for a car of ours (init.server) and the
+	-- client neither counts nor claims one (init.client), so the HUD's
+	-- counter stays away.
+	scoreOwnCars = false,
 	-- The menu's title, as every screen's: English and Arabic.
 	title = "DRIVE",
 	titleArabic = "القيادة",

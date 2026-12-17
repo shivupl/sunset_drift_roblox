@@ -1853,6 +1853,10 @@ The garage workshop (`Garage.luau`, WORLD.md "The garage"). Metres in a local fr
 | keepOutMarginM | How far scatter and dune life stay off the building and apron (8). |
 | colors.* | Every colour: sandstone (the station's), lining and dado, floor #8C8A84, backdrop #6E6A64, turntable #4A4C50, ring #2A2A2C, the sign (UITheme asphalt900, paint, sodium), strip #FFECC8, the lift, roll cab, compressor, racks, stock. |
 
+## Which drives score (`DriveChoices.scoreOwnCars`, 2026-12-17)
+
+The owner: "remove scoring from the other 2 non-hajwala modes". `scoreOwnCars = false`: a car of ours (TANTEEL, TAKHMEES) opens no scoring run on the server (`init.server`, `CarSpawner.driverChanged`) and the client neither counts nor claims one (`init.client`), so the HUD's counter does not show and no drift cash is paid in them. HAJWALA (the kit car) scores as before through `KitCar.onDriving`. True brings it back. Type-checked and the specs run; not driven.
+
 ## GarageConfig (the customisation view, shared)
 `src/shared/GarageConfig.luau`, read by the client. Light positions are metres from the turntable's top centre in the view frame: -Z into the garage (DoorZone's LookVector), +X right as you look in, +Y up.
 | Field | What it does |
@@ -2269,12 +2273,13 @@ Not live-reloadable either; restart the server.
 | roundabout.laneWidthM / splitterNoseRadiusM / kerbSegmentM | Ring lane marking width, the rounded median nose at each entry (half the median), and the length of the straight pieces the curved kerb is made of. |
 | roundabout.kerbProudM / rimWidthM | How far the ring kerb stands above the lawn (0.03 m; at 0 they z-fight), and the asphalt band under and inside the kerb (1.5 m) that covers the ring disc's polygon edge. |
 | roundabout.lampSetbackM / lampSpacingDeg | Mesh lamp posts round the ring: how far outside it and how far apart. |
-| roundabout.palmsOnIsland / lawnColor / shrubColor | Island planting. |
+| roundabout.palmsOnIsland / palmsOnGatewayExtra / lawnColor / shrubColor | Island planting: 5 palms in a ring (8 before 2026-12-17), 2 more at the gateway (4 before). |
 | roundabout.monuments / monumentScale | The centrepieces, in turn round the grid: "dallah", "obelisk", "fountain". The gateway always gets the Riyadh arch. |
 | lights.coolLed / warmLed | The city's two LED colours: cool for rings, strips and edges, warm for uplights and plinth lines. |
 | lights.medianLed | An LED line along both median kerbs of every boulevard. |
 | lights.towerStripChance / towerRingChance / towerRingsMin / towerRingsMax / stripWidthM | LED strips up box-tower corners and lit rings round them, in the skyline's palette. |
-| lights.vergeLawnColor / vergePalmSpacingM / vergePalmOffsetFrac | The verge lawn, and date palms with uplights down it. |
+| lights.vergeLawnColor / vergePalmEveryLampGaps / vergePalmOffsetFrac | The verge lawn, and date palms with uplights down it: one midway between lamps, the two sides in turn, `vergePalmEveryLampGaps` (2) lamp gaps apart on one side (a pair every 26 m before 2026-12-17). 1 = a palm in every gap on alternating sides twice as often; 4 = half as many. |
+| furniture.medianPalmSpacingM / medianPalmJitterM / hedgeSpacingM / pavementPalmChance | The city's palms, thinned 2026-12-17 (the owner: "city is littered with trees, scale that down and place them better"). A boulevard had five rows (median every 28 m, a verge pair every 26 m, a loose shop-front row each side): 474 street palms and 76 on the roundabouts, 550. Now the median's every 90 m (jitter 1.5 m), the verges' as above, the shop-front row off (`pavementPalmChance` 0; 0.55 before): 108 and 47, 155. Measured on the built city: no palm nearer than 24 m to a lamp post, none nearer than 34 m to another palm (mean 42 m). The median's hedges keep their 28 m (`hedgeSpacingM`). More palms: lower `medianPalmSpacingM` first. Not seen in a capture. |
 | ramp.offRamp / onRamp / widthM | Waypoint lists { x, z, width } in world metres; empty now that the highway ends in the grid. For a side entry, start them just outside the highway kerb (35.4 m from the centreline) as a narrow taper. |
 | surface.* | Slab thickness, run cap (streaming), colours, tone jitter, kerb dust, marking sizes, pavement width. |
 | boulevard.medianKerbHeightM / medianKerbWidthM | The median's mountable kerb: a collidable wedge rising this high across this width (0.1 over 0.8 m, about 7 degrees). Until 2026-12-16 an upright 15 cm kerb without collision stood in front of a 17 cm collidable median, and the wheels snagged on the median's edge. |

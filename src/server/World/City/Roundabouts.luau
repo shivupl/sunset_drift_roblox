@@ -759,7 +759,7 @@ function Roundabouts.build(ctx: Context, c: CCfg, plan: Plan, parent: Instance, 
 		disc(ctx, ring, "IslandPlanterTop", centre, planterR - 0.5, r.islandHeightM + 1.05, 0.3, r.lawnColor, Enum.Material.Grass, false)
 
 		-- Date palms in a ring, each with an uplight, and scrub between.
-		local palmCount = if node.gateway then r.palmsOnIsland + 4 else r.palmsOnIsland
+		local palmCount = if node.gateway then r.palmsOnIsland + r.palmsOnGatewayExtra else r.palmsOnIsland
 		for i = 0, palmCount - 1 do
 			local a = (i + 0.5) / palmCount * math.pi * 2
 			local pr = (Ri + planterR) / 2 + 1

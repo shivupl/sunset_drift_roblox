@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigLoader = require(Shared.ConfigLoader)
+local DriveChoices = require(Shared.DriveChoices)
 local VehicleSim = require(Shared.VehicleSim)
 local World = require(script.World)
 local Remotes = require(script.Remotes)
@@ -32,7 +33,11 @@ CarSpawner.setSimFactory(function(model: Model, cfg: ConfigLoader.Config): CarSp
 	-- VehicleSim.Sim is a metatable type; cast to the spawner's structural Sim interface.
 	return (VehicleSim.new(model, cfg) :: any) :: CarSpawner.Sim
 end)
-CarSpawner.driverChanged = ScoreService.setDriving
+-- A car of ours is scored only where DriveChoices.scoreOwnCars says so;
+-- taking one still ends whatever run the player had.
+CarSpawner.driverChanged = function(player: Player, model: Model?)
+	ScoreService.setDriving(player, if DriveChoices.scoreOwnCars then model else nil)
+end
 CarSpawner.configChanged = ScoreService.setConfig
 -- Before ScoreService.start, which starts Economy: plates hook its profile loads.
 PlateService.start(remotes)

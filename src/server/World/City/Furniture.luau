@@ -167,19 +167,19 @@ function Furniture.build(ctx: Context, c: CCfg, plan: Streets.Plan, parent: Inst
 				ld += f.lampSpacingM
 			end
 			-- Hedges between the median palms, clipped boxes.
-			local hd = f.medianPalmSpacingM / 2 + f.medianPalmSpacingM / 2
+			local hd = f.hedgeSpacingM
 			while hd + f.hedgeLengthM / 2 < len do
 				local x, z = along(seg, hd, 0)
 				local sx, sz = if alongX then f.hedgeLengthM else 1.4, if alongX then 1.4 else f.hedgeLengthM
 				Build.part({ name = "Hedge", size = Vector3.new(ctx.s(sx), ctx.s(0.9), ctx.s(sz)), cframe = CFrame.new(at(ctx, x, z, medianTop + 0.45)), color = Color3.fromRGB(64, 92, 52):Lerp(Color3.new(0, 0, 0), rng:NextNumber(0, 0.15)), material = Enum.Material.Grass, parent = street })
-				hd += f.medianPalmSpacingM
+				hd += f.hedgeSpacingM
 			end
 			-- Palms along the shop fronts, on the pavement, all one kind
 			-- (furniture.cityPalm).
 			local ppd = f.pavementPalmSpacingM * 0.6
 			while ppd < len do
 				for _, side in { -1, 1 } do
-					if rng:NextNumber() < 0.55 then
+					if rng:NextNumber() < f.pavementPalmChance then
 						local x, z = along(seg, ppd + rng:NextNumber(-2, 2), side * (half + b.kerbWidthM + 3.2))
 						local key = f.cityPalm
 						AssetRegistry.place(key, CFrame.new(at(ctx, x, z, pavementTop)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), rng:NextNumber(0.75, 1.0), ctx.mps, palms, false)
@@ -276,17 +276,21 @@ function Furniture.build(ctx: Context, c: CCfg, plan: Streets.Plan, parent: Inst
 		if seg.boulevard then
 			local alongX, len = segAxis(seg)
 			local lateralM = half + b.kerbWidthM + (b.vergeM - b.kerbWidthM) * L.vergePalmOffsetFrac
-			local d = L.vergePalmSpacingM / 2
+			-- Midway between lamps (the lamps stand at half a spacing, then
+			-- every spacing), one side then the other, so no crown sits on
+			-- a lamp head and the two sides never pair up.
+			local gap = c.furniture.lampSpacingM
+			local d = gap
+			local side = if rng:NextNumber() < 0.5 then -1 else 1
 			while d < len do
 				if math.abs(d - len / 2) > c.sideStreet.widthM / 2 + 4 then
-					for _, side in { -1, 1 } do
-						local x, z = along(seg, d + rng:NextNumber(-1.5, 1.5), side * lateralM)
-						palm(ctx, c, rng, palms, x, z, pavementTop)
-						local ux, uz = along(seg, d, side * (lateralM - 1.3))
-						Build.part({ name = "Uplight", size = Vector3.new(ctx.s(0.45), ctx.s(0.1), ctx.s(0.45)), cframe = CFrame.new(at(ctx, ux, uz, pavementTop + 0.05)), color = L.warmLed, material = Enum.Material.Neon, parent = street })
-					end
+					local x, z = along(seg, d + rng:NextNumber(-1.5, 1.5), side * lateralM)
+					palm(ctx, c, rng, palms, x, z, pavementTop)
+					local ux, uz = along(seg, d, side * (lateralM - 1.3))
+					Build.part({ name = "Uplight", size = Vector3.new(ctx.s(0.45), ctx.s(0.1), ctx.s(0.45)), cframe = CFrame.new(at(ctx, ux, uz, pavementTop + 0.05)), color = L.warmLed, material = Enum.Material.Neon, parent = street })
 				end
-				d += L.vergePalmSpacingM
+				side = -side
+				d += gap * L.vergePalmEveryLampGaps / 2
 			end
 			local _ = alongX
 		end
