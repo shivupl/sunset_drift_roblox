@@ -958,7 +958,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			end
 			return out
 		end
-		-- The SPEEDOMETER row: on a PC the full round dials bottom right
+		-- The SPEEDOMETER row: on a PC SWEEP or STRIP bottom right
 		-- (HudLab/PcDials, attribute PcDial), on touch the half dials.
 		local rows: { { key: string, options: { Option }, current: () -> string, pick: (id: string) -> () } } = {
 			if touch

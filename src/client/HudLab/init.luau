@@ -24,9 +24,8 @@
 -- 2026-10-14). Hud.luau and Input/Touch.luau hand each update, flash and
 -- binding here. The top bar's VIEW cycles the driving view (CameraViews; V
 -- on a keyboard) and the new view's name shows here too.
--- A PC's speedometer (PcDials: SWEEP, STRIP, CORNER, then STREET, RING, GLOW, ARCH, BARS, BLADE,
--- DUSK, CARBON, SAND, TACH, CORNER, CREAM, FLAT BARS, FLAT GLOW): N cycles
--- it while driving, as a click on the dial does; its name shows here.
+-- A PC's speedometer (PcDials: SWEEP, STRIP) is picked in Settings; its
+-- name shows here.
 --
 -- The motion (Motion) and the controls' behaviour (Widgets) are shared:
 -- pedals give part throttle low on the plate, the needle overshoots, numbers
@@ -586,9 +585,6 @@ function HudLab.start()
 			-- Not while the garage is up (GaragePanel's GarageOpen): the
 			-- HUD would change unseen behind it.
 			Desk.cycle()
-		elseif io.KeyCode == Enum.KeyCode.N and not isTouch() and shown and player:GetAttribute("GarageOpen") ~= true then
-			-- The PC dial (PcDials), only while the HUD is up to show it.
-			PcDials.cycle()
 		end
 	end)
 	RunService.RenderStepped:Connect(frame)

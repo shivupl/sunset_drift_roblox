@@ -1,19 +1,17 @@
-"""Draws the PC's three open speedometers (client HudLab/PcDials: SWEEP,
-STRIP, CORNER).
+"""Draws the PC's two open speedometers (client HudLab/PcDials: SWEEP,
+STRIP).
 
 The owner, 2026-12-17: "for the speedomoeter make way better options for me
 to choose from as i am not a huge fan of the ones we have right now for the
 PC layout". The fourteen before were all small round gauges on a dark disc
-with fine print. These three have no disc: a big speed with the revs as one
-thick line beside it, in three shapes.
+with fine print. These have no disc: a big speed with the revs as one
+thick line beside it. (A third, CORNER, a quarter ring round the screen's
+corner, was not picked and is gone.)
 
     SWEEP   an open ring of seven thick pieces, one to a thousand, the last
             red; a soft shade inside it for the speed.
     STRIP   a row of 24 leaning bars, the menus' own lean; nothing behind
             but each bar's dark bed.
-    CORNER  a quarter ring round the screen's own corner, shade from the
-            corner out.
-
 They hold no lettering (the speed, KM/H and gear are live text). Sizes are
 dial px (a 620-high screen's), as PcDials' specs; keep the two in step.
 
@@ -71,27 +69,6 @@ def sweep():
         c.save(name, np.array(WHITE))
 
 
-CORNER_FROM, CORNER_TO = -85.0, -5.0
-
-
-def corner():
-    S = 204
-    R0, R1 = 180, 192
-    N = 816
-    k = N / S
-    c = Canvas(N, N, N, N)  # the ring's centre is the picture's bottom right corner
-    c.over(GROUND, 0.62 * (1 - smooth((c.r - 0.3 * R0 * k) / (0.62 * R0 * k))))
-    track(c, R0 * k, R1 * k, CORNER_FROM, CORNER_TO, 1.1)
-    c.save("open_corner_bed", np.array(GROUND))
-    # The fill: a square about the ring's centre, so one turning gradient
-    # through its middle cuts it at the revs. Only its upper left is drawn.
-    N = 1024
-    k = (N / 2) / S
-    c = Canvas(N, N, N / 2, N / 2)
-    c.over(WHITE, pieces(c, (R0 + 1.3) * k, (R1 - 1.3) * k, CORNER_FROM, CORNER_TO, 1.1))
-    c.save("open_corner_fill", np.array(WHITE))
-
-
 # STRIP: 24 bars, 8.2 apart, each 5.4 wide and 16 high, its top 3.4 right of
 # its foot (the menus' lean, about 12 degrees).
 BARS, PITCH, BAR_W, BAR_H, LEAN = 24, 8.2, 5.4, 16.0, 3.4
@@ -132,5 +109,4 @@ def strip():
 
 if __name__ == "__main__":
     sweep()
-    corner()
     strip()

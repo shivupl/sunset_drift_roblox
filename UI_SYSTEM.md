@@ -5363,69 +5363,23 @@ pair with the J HIDE pair or the J key (2026-12-16); it outlives a HUD
 rebuild. Phones have no key guide.
 
 **`PcDial`** (LocalPlayer, a player's choice): a PC's speedometer, bottom
-right in place of the centred half dial (`HudLab/PcDials`,
-built by SunsetHud when the screen is not touch and `ForceTouch` is off;
-phones keep `HudSpeedo`'s half dials). First in the cycle, the open three
-(2026-12-17, the owner: "make way better options for me to choose from as i
-am not a huge fan of the ones we have right now for the PC layout"; the
-fourteen before were all small round gauges on a dark disc with fine print,
-these have no disc and no print: the speed big, the revs one thick line
-beside it, the gear on a chip; art by `tools/concepts/open_dials.py`, $0):
-"sweep" (unset: SWEEP, an open ring in seven thick pieces, one to a thousand,
-the last red, filling in one sweep that warms cream, gold, red; a white dart
-at its end; the speed 60 in the middle, the gear between the ring's ends),
-"strip" (STRIP: 24 leaning bars under the speed, gold from 5, red from 6,
-each going out over a moment after a shift; the gear at the row's left;
-nothing behind it), "corner_open" (CORNER: a quarter ring round the screen's
-own corner with no margin, the speed 66 inside it; the old flat CORNER keeps
-the id "corner"). A dial may now have its own box (`Dial.box`, `flush`).
-Awaiting the owner's pick; the fourteen below stay after them until then.
-Measured at 1064 x 510 (dial scale 0.85): SWEEP 167 px, STRIP 168 x 75,
-CORNER 173. Then the four rendered dials
-(2026-12-16, the owner: "make way more detailed better odometer ideas we had
-created some better ones before"; the better ones were the October HUD
-trial's rendered tachos, STREET and STREET D's finishes, and these are drawn
-by the same kit, `art/hud/pcdials/make.py`: per dial a face, a needle and a
-glass-and-cap image, ticks every 100 r/min, a red band, the speed and gear
-live over the window and the cap): "street" (unset: STREET's cream face in a
-knurled dusk-black bezel, a red needle, a shift lamp lit from 200 under the
-upshift), "dusk" (smoked plum in a sand-gold ring, backlit print, a lit
-orange needle), "carbon" (carbon weave in an orange knurl, a shift lamp),
-"sand" (a turned sand-gold face, an ink needle); then the flat five: "tach"
-(a dark face, a red needle, the gear on a light hub), "corner" (thin marks lit with the
-revs, no needle, the gear in a ring), "cream" (a paper face in a dark bezel,
-the speed in a dark window), "bars_flat" (FLAT BARS: thick bars that fill,
-the speed in the middle; it was "bars"), "glow_flat" (FLAT GLOW: black, lit
-in orange, a deeper red; it was "glow"). Between STREET and DUSK in the
-cycle, the full five (2026-12-16, the owner: "basically recreate variants of
-the same quality of the 'afters' in this artifact but for a full dial"): the
-phone's polished half dials made round, faces drawn by
-`tools/concepts/full_dials.py`, behaviour shared through
-`SunsetSpeedos.parts` (the gear rolls up or down to the next number and heats
-from its colour to gold to red; on the limiter the needle trembles; all red
-by 6,200, the rendered dials' lamp): "ring" (RING: smoked glass, a track
-that fills in one sweep, cream to gold to red, a white dart), "glow" (GLOW: a
-black backlit face, a glowing needle behind the numerals, the red zone lit
-before the shift), "arch" (ARCH: nothing behind it, outlined marks, seven
-lamps over the top lit outside-in and red at the shift, a white dart),
-"bars" (BARS: 35 bars, gold from 5, red from 6, fading after a shift, the
-gear on a pill), "blade" (BLADE: 49 fine bars turning together, KM/H and the
-gear either side of the speed, glass fading toward the tips). Measured at
-1024 x 603 from TextBounds: every numeral at least 3.4 px off the nearest
-mark (GLOW's 3 and 4; RING 3.7, ARCH 3.6), the readouts and lamps at least
-3.5 px from each other (ARCH's lamps; RING's KM/H and gear tile 4.6, its 7
-and the tile 6.2), the speed 10 px or more inside BARS' and BLADE's bars. Picked in Settings'
-SPEEDOMETER row on a PC, or cycled with N while driving or a click on the
-dial (its name shows as a toast). The owner, 2026-12-16: "bring back other
-options for the odometer, full not semi and put them on the right side ...
-let me cycle + select"; the five of commit a47d5ee, redrawn so the marks,
-numerals, needle, gear and speed keep at least 3.2 px apart at 620 high
-(measured from TextBounds in Studio). The dial scales with the window's
-height but never takes more than 38% of its width (the key guide ends by
-60%), refitting on every resize of the HUD and of the camera's viewport;
-measured 2026-12-16: left edge at 75.5% (800 x 600), 80.7% (1024 x 603),
-81.6% (1366 x 768), 81.7% (1920 x 1080), 61.9% (800 x 1000), all inside the
-window.
+right in place of the centred half dial (`HudLab/PcDials`, built by
+SunsetHud when the screen is not touch and `ForceTouch` is off; phones keep
+`HudSpeedo`'s half dials). Picked in Settings' SPEEDOMETER row only. Two
+values (settled 2026-12-17, the owner: "sweep and strip both good, default
+to sweep and let strip be an option in settings display"): "sweep" (unset:
+SWEEP, an open ring in seven thick pieces, one to a thousand, the last red,
+filling in one sweep that warms cream, gold, red; a white dart at its end;
+the speed 60 in the middle, the gear between the ring's ends) and "strip"
+(STRIP: 24 leaning bars under the speed, gold from 5, red from 6, each going
+out over a moment after a shift; the gear at the row's left; nothing behind
+it). No disc and no print on either; art by `tools/concepts/open_dials.py`.
+Measured at 1064 x 510 (dial scale 0.85): SWEEP 167 px, STRIP 168 x 75.
+Deleted that day with their code and art scripts: the fourteen round dials
+of 2026-12-16 (STREET, DUSK, CARBON, SAND; RING, GLOW, ARCH, BARS, BLADE;
+TACH, CORNER, CREAM, FLAT BARS, FLAT GLOW: "not a huge fan of the ones we
+have right now"), the open CORNER (a quarter ring round the screen's corner,
+not picked), the N key and the click on the dial that cycled them.
 
 **Look attributes** (LocalPlayer). They pick between looks the owner is
 choosing from, or bring an earlier one back:
