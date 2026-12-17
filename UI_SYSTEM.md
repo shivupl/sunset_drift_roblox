@@ -5244,16 +5244,16 @@ choosing from, or bring an earlier one back:
   `PC_GARAGE.mineGap` (20) under it (the owner, 2026-12-17: "move my cars
   to the left and have it where the paint button is, move the other
   buttons down a bit"); the head keeps the car's name. The column's
-  unpicked tiles have five looks, by the LocalPlayer attribute `PcTiles`,
-  walked by a TILES chip after the car's name ("see what you can do with
+  unpicked tiles have five looks, by the LocalPlayer attribute
+  `PcGarageTiles` (not `PcTiles`, which is the top row's), walked by a TILES chip after the car's name ("see what you can do with
   the left buttons/tiles, opacity wise etc."; awaiting a pick): "solid"
   (unset, as they were), "glass" (the colour 0.4 see-through, flat, a
   faint white edge), "smoke" (the dusk block 0.42 see-through, flat, the
   edge), "fade" (solid at the icon, 0.88 see-through at the end, flat),
   "outline" (the edge alone). The picked tile stays solid and raised in
   the pick's colours; BACK is unchanged.
-  The left side has three layouts, by the LocalPlayer attribute
-  `PcGarageLook`, walked by a LAYOUT chip after the car's name (the owner,
+  The left side has six layouts, by the LocalPlayer attribute
+  `PcGarageLook`, walked by a LEFT chip after the car's name (the owner,
   2026-12-17: "see if you can come up with more polished/nuanced layouts
   for it"; awaiting a pick; `PC_GARAGE.looks`). All keep PHONE + COLUMN's
   places, and a row under the pointer lightens in the two new ones:
@@ -5263,8 +5263,26 @@ choosing from, or bring an earlier one back:
   it; `tilesList`), "tray" (a sheet as the items' panel is, the same height
   and as far from its edge of the screen: MY CARS level with the panel's
   tabs, a hairline, the parts as flat rows with the picked one raised, BACK
-  level with the panel's action, REV's foot on BACK's; `tilesTray`). The
-  camera fits each from the room it leaves.
+  level with the panel's action, REV's foot on BACK's; `tilesTray`). Three
+  more the same day ("all solid options make some more do same for right
+  side"): "bare" (no sheet and no tiles: the screen's left edge shaded 0.4
+  see-through and clear 70 past the column, the parts as words on it, the
+  picked one raised; `tilesTray` with `bare`), "keys" (a part's icon on a
+  square raised block, its word on a second 4 beside it; `tilesKeys`),
+  "step" (the column, the picked tile 14 wider than the rest and BACK;
+  `tilesColumn` with `step`; the TILES chip shows here too,
+  `PC_GARAGE.tiled`). The camera fits each from the room it leaves.
+  The right side has four layouts, by the LocalPlayer attribute
+  `PcGaragePanel`, walked by a RIGHT chip after the others (awaiting a
+  pick; `PC_GARAGE.sides`, `CardsPlace.look` in `tilesCards`). All keep the
+  panel's places: "panel" (unset, one sheet as it was), "split" (two sheets
+  6 apart: the tabs and cards in one, the name, price and action in the
+  other), "open" (no sheet under the tabs and cards, which stand on the
+  room; the foot keeps its own; the peek's fade is off), "wide" (one sheet
+  1.25 times as wide, the cards three across at about the phone's size;
+  the car's room is narrower and the camera refits). In "split" and "open"
+  the frame named Panel is a bare holder with the sheets (`ItemsSheet`,
+  `FootSheet`) under its pieces.
   The camera (2026-12-17, the owner: "adjust the camera positioning for
   each one ... make sure its perfect from every angle with enough space"):
   the turning car's sweep fits its room with a twentieth of the room's
