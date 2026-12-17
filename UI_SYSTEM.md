@@ -5374,36 +5374,29 @@ side stuff"; `DealerLot`):
   stat, the line and BUY a right one; the list's foot is level with the
   buttons'; the part of a fourth row is on purpose (`PC.rows` 3.3).
 
-**Settings' DRIVING sheet, the back arrow** (2026-12-17, the owner: "instead
-of a full word back button just make it a white same kind of button with
-just a back icon lined up outside", then "i mean left side, also dont make
-the button slanted"): `Chrome.backIcon`, BACK's light raised block as an
-upright rounded square (`Make.raiseBox`) with the arrow drawn from two bars,
-outside the body's left. Five places (`SettingsDeck` `BACK_AT`): `top`
-(beside the body, level with its top; the default), `middle`, `bottom`,
-`tab` (on the body's own edge), `edge` (the screen's left edge); and a size
-(`BACK_SIZE`, 70% to 160% of BACK's height). Three chips in the bottom left
-while the sheet is up (BACK: place and size, SMALLER, BIGGER) set the
-LocalPlayer's `SettingsBackAt` and `SettingsBackSize`; they show in Studio
-and, in the game, to its owner (a user-owned game). Awaiting the pick;
-delete the others and the chips then.
+**Settings' DRIVING sheet, the back arrow** (settled 2026-12-17; the owner:
+"instead of a full word back button just make it a white same kind of button
+with just a back icon lined up outside", "i mean left side, also dont make
+the button slanted", then of five places and a size on chips: "back middle
+80%"): `Chrome.backIcon`, BACK's light raised block as an upright rounded
+square (`Make.raiseBox`) with the arrow drawn from two bars, beside the
+body's left at its middle, 80% of BACK's height (`SettingsDeck`
+`BACK_SIZE`). The other places (top, bottom, on the body's edge, the
+screen's edge), the chips and their attributes are deleted.
 
-**A PC's side tiles in the screen's own terms** (2026-12-17, the owner:
-"for the store cars buttons etc make sure they are dynamically sized and not
-too small, also spacing let me move them and tell u where to put again in
-dynamic terms, same with sizing", then "put the vary as physical buttons i
-can adjust in game and let u know"; `TopBar` `PC_TILE`): a tile's side is
-7.2% of the screen's height and never under 52 px (52 at 720, 78 at 1080; it
-was 52 px at any size), its word, icon, gap and drop under Roblox's button
-scaled with it. A MOVE TILES chip stands beside the column (Studio, and the
-game's owner in the game): while on, LEFT / RIGHT / UP / DOWN move the
-column half a percent of the screen a press (it can be dragged too),
-SMALLER / BIGGER size the tiles, GAP - / GAP + set the gap, and a line reads
-LEFT (% of width), TOP (% of height), SIZE (% of height) and GAP (% of a
-tile). They are held in the LocalPlayer's `PcTileAt`, `PcTileShare` and
-`PcTileGap` for that session only; RESET clears them. The owner reads the
-numbers out and they go into `PC_TILE` and `placeColumn` as the defaults;
-delete the chip and its pad then. A phone's tiles are not changed.
+**A PC's side tiles in the screen's own terms** (settled 2026-12-17; the
+owner: "make sure they are dynamically sized and not too small, also spacing
+let me move them and tell u where to put again in dynamic terms, same with
+sizing", then, from a pad of buttons beside the column: "left - 1.6% width,
+top 9.4% height, size 7.2% height, gap 16% of a tile"; `TopBar` `PC_TILE`):
+a tile's side is 7.2% of the screen's height and never under 52 px (52 at
+720, 78 at 1080; it was 52 px at any size), the gap 16% of a side, the first
+face's top left 1.6% of the width and 9.4% of the height in, its word and
+icon scaled with it. Two limits of ours: the 52 px floor, and the first face
+never nearer than 12 px under Roblox's own button, which stays 44 px at y 12
+on any window (on a 510 window 9.4% is 48, on the button; measured there:
+tiles 52, the first face at 17, 68). The pad and its attributes are deleted.
+A phone's tiles are not changed.
 
 **One margin round a PC's HUD** (2026-12-17, the owner: "each element should
 be polished and refined and have optimal placement"): the key guide's left
