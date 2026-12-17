@@ -176,11 +176,14 @@ local FOOT_ROOM = { phone = 54, pc = 74 }
 -- The least gap between BACK's right edge and the body's left on a phone,
 -- reference pixels.
 local BACK_CLEAR = 14
--- Where the DRIVING sheet's back arrow may stand, the first the default:
--- beside the body's right under the ✕, at its middle, at its foot; on the
--- body's own edge; at the screen's right edge. The owner is picking
--- (2026-12-17); delete the others once they have.
+-- Where the DRIVING sheet's back arrow may stand, the first the default,
+-- all at the body's left ("for the settings thing i mean left side"): beside
+-- the body level with its top, at its middle, at its foot; on the body's own
+-- edge; at the screen's left edge. And its size against BACK's height. The
+-- owner is picking with the chips (2026-12-17); delete the others and the
+-- chips once they have.
 local BACK_AT = { "top", "middle", "bottom", "tab", "edge" }
+local BACK_SIZE = { least = 0.7, most = 1.6, step = 0.1 }
 -- A look at the world through Settings while the time slider is held (the
 -- owner, 2026-12-09: "when using the slider to select time of day, dim the
 -- settings menu or make it more glassy/transparant so i can see how it looks
@@ -1163,9 +1166,10 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- u back to general settings menu"). It was the word BACK beside the
 	-- body's top left; since 2026-12-17 its arrow alone on the same light
 	-- block, outside the body ("just a back icon lined up outside( bottom
-	-- right, top right middle right, edge. vary and let me pick)"): the
-	-- places are BACK_AT, picked by the LocalPlayer's `SettingsBackAt` and,
-	-- in Studio, a chip in the bottom left while the sheet is up.
+	-- right, top right middle right, edge. vary and let me pick)", then
+	-- "i mean left side"): the places are BACK_AT and the size BACK_SIZE,
+	-- the LocalPlayer's `SettingsBackAt` and `SettingsBackSize`, set by
+	-- three chips in the bottom left while the sheet is up.
 	local sheetBackH = backH or (if touch then 42 else 46)
 	local sheetBack = Chrome.backIcon(root, false, sheetBackH, function()
 		local shut = shutSheet
@@ -1175,58 +1179,87 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		end
 	end)
 	sheetBack.Visible = false
-	local backChip: TextButton? = nil
+	local backChips: { GuiObject } = {}
 	do
-		local bodyRight = room.X / 2 + bodyW * size / 2
+		local bodyLeft = room.X / 2 - bodyW * size / 2
 		local bodyFoot = bodyY + bodyH * size
-		local beside = math.min(math.floor(bodyRight + 8), math.floor(room.X - 4 - sheetBackH))
+		local backScale = Make.scale(sheetBack)
+		local placeChip: TextButton? = nil
+		local function sizeNow(): number
+			local set = Players.LocalPlayer:GetAttribute("SettingsBackSize")
+			return if type(set) == "number" then math.clamp(set, BACK_SIZE.least, BACK_SIZE.most) else 1
+		end
 		local function place()
 			local id = Players.LocalPlayer:GetAttribute("SettingsBackAt")
 			local at: string = if typeof(id) == "string" and table.find(BACK_AT, id) then id else BACK_AT[1]
-			local x, y = beside, bodyY + sheetBackH + 8
+			local k = sizeNow()
+			local h = sheetBackH * k
+			backScale.Scale = k
+			local beside = math.max(4, bodyLeft - 8 - h)
+			local middle = bodyY + (bodyFoot - bodyY) / 2 - h / 2
+			local x, y = beside, bodyY
 			if at == "middle" then
-				y = bodyY + (bodyFoot - bodyY) / 2 - sheetBackH / 2
+				y = middle
 			elseif at == "bottom" then
-				y = bodyFoot - sheetBackH - lift
+				y = bodyFoot - h - lift * k
 			elseif at == "tab" then
 				-- On the body's own edge, no gap, at its middle.
-				x = math.min(math.floor(bodyRight), math.floor(room.X - 4 - sheetBackH))
-				y = bodyY + (bodyFoot - bodyY) / 2 - sheetBackH / 2
+				x = math.max(4, bodyLeft - h)
+				y = middle
 			elseif at == "edge" then
-				-- At the screen's right edge, at the body's middle.
-				x = room.X - (if touch then 12 else 24) - sheetBackH
-				y = bodyY + (bodyFoot - bodyY) / 2 - sheetBackH / 2
+				-- At the screen's left edge, at the body's middle.
+				x = if touch then 12 else 24
+				y = middle
 			end
 			sheetBack.Position = UDim2.fromOffset(math.floor(x), math.floor(y))
-			if backChip then
-				backChip.Text = "BACK: " .. string.upper(at)
+			if placeChip then
+				placeChip.Text = string.format("BACK: %s  %d%%", string.upper(at), math.floor(k * 100 + 0.5))
 			end
 		end
-		if RunService:IsStudio() then
-			local chip = Instance.new("TextButton")
-			chip.Name = "BackAtChip"
-			chip.AutoButtonColor = false
-			chip.BackgroundColor3 = Theme.color.block
-			chip.TextColor3 = Theme.color.text
-			chip.FontFace = Theme.type.label.font
-			chip.TextSize = 14
-			chip.Size = UDim2.fromOffset(150, 30)
-			chip.AnchorPoint = Vector2.new(0, 1)
-			chip.Position = UDim2.fromOffset(12, room.Y - 12)
-			chip.ZIndex = 6
-			chip.Visible = false
-			chip.Parent = root
-			Make.corner(chip, 6)
-			chip.Activated:Connect(function()
-				local id = Players.LocalPlayer:GetAttribute("SettingsBackAt")
+		-- The owner's buttons, in Studio and in the game for its owner.
+		local me = Players.LocalPlayer
+		if RunService:IsStudio() or (game.CreatorType == Enum.CreatorType.User and me.UserId == game.CreatorId) then
+			local function chipOf(name: string, text: string, w: number, x: number, fn: () -> ()): TextButton
+				local chip = Instance.new("TextButton")
+				chip.Name = name
+				chip.AutoButtonColor = false
+				chip.BackgroundColor3 = Theme.color.block
+				chip.TextColor3 = Theme.color.text
+				chip.FontFace = Theme.type.label.font
+				chip.TextSize = 14
+				chip.Text = text
+				chip.Size = UDim2.fromOffset(w, 34)
+				chip.AnchorPoint = Vector2.new(0, 1)
+				chip.Position = UDim2.fromOffset(x, room.Y - 12)
+				chip.ZIndex = 6
+				chip.Visible = false
+				chip.Parent = root
+				Make.corner(chip, 6)
+				chip.Activated:Connect(fn)
+				table.insert(backChips, chip)
+				return chip
+			end
+			local function grow(by: number)
+				local now = math.floor(sizeNow() / BACK_SIZE.step + 0.5) * BACK_SIZE.step
+				me:SetAttribute("SettingsBackSize", math.clamp(now + by, BACK_SIZE.least, BACK_SIZE.most))
+			end
+			placeChip = chipOf("BackAtChip", "", 170, 12, function()
+				local id = me:GetAttribute("SettingsBackAt")
 				local k = (if typeof(id) == "string" then table.find(BACK_AT, id) else nil) or 1
-				Players.LocalPlayer:SetAttribute("SettingsBackAt", BACK_AT[k % #BACK_AT + 1])
+				me:SetAttribute("SettingsBackAt", BACK_AT[k % #BACK_AT + 1])
 			end)
-			backChip = chip
+			chipOf("BackSmaller", "SMALLER", 84, 188, function()
+				grow(-BACK_SIZE.step)
+			end)
+			chipOf("BackBigger", "BIGGER", 84, 278, function()
+				grow(BACK_SIZE.step)
+			end)
 		end
-		local conn = Players.LocalPlayer:GetAttributeChangedSignal("SettingsBackAt"):Connect(place)
+		local c1 = me:GetAttributeChangedSignal("SettingsBackAt"):Connect(place)
+		local c2 = me:GetAttributeChangedSignal("SettingsBackSize"):Connect(place)
 		root.Destroying:Connect(function()
-			conn:Disconnect()
+			c1:Disconnect()
+			c2:Disconnect()
 		end)
 		place()
 	end
@@ -1814,8 +1847,8 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			-- "when i nav to the driving tune menu through this route-
 			-- the back button shouldn't appear". The ✕ leaves.)
 			sheetBack.Visible = on and not fromMenu
-			if backChip then
-				backChip.Visible = sheetBack.Visible
+			for _, chip in backChips do
+				chip.Visible = sheetBack.Visible
 			end
 			setPlaying(on)
 			if on then

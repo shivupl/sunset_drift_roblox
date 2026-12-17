@@ -422,25 +422,31 @@ function Chrome.back(
 	return holder
 end
 
--- BACK as its arrow alone: the same light raised block, square, `h` a side,
--- with no word (the owner, 2026-12-17, of Settings' DRIVING sheet: "instead
--- of a full word back button just make it a white same kind of button with
--- just a back icon"). The caller places it (its top left).
+-- BACK as its arrow alone: the light raised block, square and upright,
+-- `h` a side, with no word (the owner, 2026-12-17, of Settings' DRIVING
+-- sheet: "instead of a full word back button just make it a white same kind
+-- of button with just a back icon", then "dont make the button slanted":
+-- Make.raiseBox, and the arrow drawn from two straight bars, as the ✕ is,
+-- since the display face's ‹ leans). The caller places it (its top left).
+--   arm: an arm's length over the block's side; thick: its thickness, px.
+local BACK_ICON = { arm = 0.36, thick = 4 }
 function Chrome.backIcon(root: GuiObject, rtl: boolean, h: number, onBack: () -> ()): Frame
 	local holder = Make.frame(root, "Back")
 	holder.ZIndex = 5
 	holder.Size = UDim2.fromOffset(h, h)
 	Make.solid(holder)
 	local light = Theme.raised.light
-	Make.raise(holder, h, light.top, light.lip)
-	local glyph = Make.text(holder, "Glyph", if rtl then "›" else "‹", Theme.type.hero, light.ink)
-	glyph.TextSize = math.floor(h * TITLE.back * 1.5)
-	Make.stroke(glyph, light.ink, 1).ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
-	glyph.Size = UDim2.fromScale(1, 1)
-	glyph.TextXAlignment = Enum.TextXAlignment.Center
-	glyph.TextTruncate = Enum.TextTruncate.None
-	-- The glyph sits low in its line: lifted to the block's middle.
-	Make.pad(glyph, 0, 0, math.floor(h * 0.14), 0)
+	Make.raiseBox(holder, light.top, light.lip, Theme.radius.md)
+	local arm = math.floor(h * BACK_ICON.arm)
+	local off = (arm - BACK_ICON.thick) * 0.3536
+	for i, turn in { -45, 45 } do
+		local bar = Make.frame(holder, "Arm" .. i, light.ink, 0)
+		bar.AnchorPoint = Vector2.new(0.5, 0.5)
+		bar.Position = UDim2.new(0.5, 0, 0.5, if i == 1 then -off else off)
+		bar.Size = UDim2.fromOffset(arm, BACK_ICON.thick)
+		bar.Rotation = if rtl then -turn else turn
+		Make.corner(bar, 2)
+	end
 	local press = Instance.new("TextButton")
 	press.Name = "Press"
 	press.Text = ""
