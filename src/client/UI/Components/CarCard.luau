@@ -39,6 +39,9 @@ export type Props = {
 	-- picture stands (the owner, 2026-11-13: "there should be a + button
 	-- from where you can click and then browse other cars in a dealership").
 	plus: boolean?,
+	-- No tick on an owned car (MY CARS on a PC: the owner, 2026-12-17, "for
+	-- the left pannel remove the tick icons"); IN USE is still written.
+	noTick: boolean?,
 	-- The picked card as the light block with dark words, SELECTED in its
 	-- top corner (the dealership, concept dealer_F_turntable; the owner,
 	-- 2026-11-17: "why does it looks so so bad ... until its 1:1"). The car
@@ -332,6 +335,7 @@ function CarCard.new(parent: Instance?, props: Props): Card
 	disc.LayoutOrder = if rtl then 1 else 2
 	disc.Size = UDim2.fromOffset(tickS, tickS)
 	Make.corner(disc, Theme.radius.pill)
+	disc.Visible = not props.noTick
 	local tick = Make.text(disc, "Mark", "✓", Theme.type.title, Theme.color.ink)
 	tick.TextSize = math.floor(tickS * 0.78)
 	tick.Size = UDim2.fromScale(1, 1)

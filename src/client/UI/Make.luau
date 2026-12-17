@@ -286,6 +286,14 @@ Make.art = {
 	-- sun at its left and stands over the categories; `Item` is the dusk end
 	-- and stands over the items.
 	sheetHeadCar = "rbxassetid://90472115849472",
+	-- MY CARS on a PC, the picked car's panel (UI/Screens/CarsDesk): three
+	-- sunsets painted for its shape, 800 x 597 (tools/concepts/
+	-- cars_head_jobs.json; the garage sheets' strip above, cropped, showed
+	-- only its middle). glow: the sun just set; sun: the sun behind the car;
+	-- road: the sun to one side over a road.
+	carsHeadGlow = "rbxassetid://132491073296298",
+	carsHeadSun = "rbxassetid://110274066890791",
+	carsHeadRoad = "rbxassetid://136741435815877",
 	sheetHeadItem = "rbxassetid://75889022295144",
 	-- The slanted block drawn large, for a panel or a card (Make.panel:
 	-- tools/concepts/panel.swift): its fill and its outline, 9-slices 1000

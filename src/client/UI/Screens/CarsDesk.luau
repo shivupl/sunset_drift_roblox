@@ -15,10 +15,12 @@
 -- corner, as the store's. Nothing on it is slanted, and there are no filter
 -- tabs: every car is shown.
 --
--- The picked car's panel is in three arrangements while the owner chooses
--- ("create more options for the right side pannel as spacing seems off"):
--- the LocalPlayer attribute `CarsHero`, stepped by the PANEL chip in the top
--- row. Not mirrored for a right-to-left language yet.
+-- The picked car's panel: the sunset across its top and the name under it,
+-- what the car is to you at the far end of the name's line (of three made
+-- for "create more options for the right side pannel as spacing seems off"
+-- the owner took this one: "i think right pannel 1/3 looks the best"). The
+-- cars' panel is still in three (CarsDesk.LISTS). Not mirrored for a
+-- right-to-left language yet.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -39,16 +41,6 @@ local Store = require(script.Parent:WaitForChild("Store"))
 
 local CarsDesk = {}
 
-CarsDesk.HERO = "CarsHero"
--- The picked car's panel, the chip's order:
---   under: the sunset across the panel's top, the name under it.
---   over:  the sunset down to the buttons, the name written over its foot.
---   inset: the name at the panel's top, the sunset a framed picture under it.
--- In each, what the car is to you stands on the name's line (over: in the
--- picture's corner), so nothing moves and no band is left empty when a car
--- has nothing to say.
-CarsDesk.HEROES = { "under", "over", "inset" }
-
 -- The cars' panel, while the owner chooses (2026-12-17: "left pannel show
 -- both old and new options, also make an old option that has the dealership
 -- button up top stretch whole length. resize the left old panels to be like
@@ -59,6 +51,21 @@ CarsDesk.HEROES = { "under", "over", "inset" }
 -- The panels are one size in all three.
 CarsDesk.LIST = "CarsList"
 CarsDesk.LISTS = { "over", "in", "wide" }
+
+-- The sunset behind the picked car, while the owner chooses (2026-12-17:
+-- "see what you can do to improve the background more as it may be just
+-- reusing the old one maybe you can make a similar but better for this
+-- layout"): the LocalPlayer attribute `CarsHead`, the BACK chip. Three
+-- painted for the panel's shape, and the garage sheets' strip they replace
+-- (`old`) to compare.
+CarsDesk.HEAD = "CarsHead"
+CarsDesk.HEADS = { "glow", "sun", "road", "old" }
+local HEAD_ART: { [string]: string } = {
+	glow = Make.art.carsHeadGlow,
+	sun = Make.art.carsHeadSun,
+	road = Make.art.carsHeadRoad,
+	old = Make.art.sheetHeadCar,
+}
 
 -- The + entry's key (Cars.PLUS; Cars requires this module, so it is said
 -- again here).
@@ -88,31 +95,34 @@ local K = {
 	across = 3,
 	carWide = 2.25, -- the picked car's width at most, for its height
 	-- The picked car's panel is laid from its foot up: the action, then the
-	-- star and CUSTOMIZE; the name and the sunset (Make.art.sheetHeadCar)
-	-- share what is left over them as CarsDesk.HEROES says, so there is no
-	-- empty stretch at any window's shape.
+	-- star and CUSTOMIZE, the name; the sunset (CarsDesk.HEADS) takes
+	-- what is left over them, so there is no empty stretch at any window's
+	-- shape.
 	name = 36,
 	chipH = 28,
 	actionH = 56,
 	secondH = 48,
 	headFoot = 0.9, -- the line the car stands on, down the sunset
-	headSink = 0.4, -- the sunset's foot sinking into the panel, of its height
-	overSink = 0.55, -- and where the name is written over it
+	-- The sunset's foot sinking into the panel, of its height: the strip's,
+	-- and the three painted for here, whose own ground is near the panel's
+	-- colour already.
+	headSink = 0.4,
+	headSinkOwn = 0.22,
 }
 
 type Rect = { x: number, y: number, w: number, h: number }
-
-function CarsDesk.hero(): string
-	local v = Players.LocalPlayer:GetAttribute(CarsDesk.HERO)
-	return if type(v) == "string" and table.find(CarsDesk.HEROES, v) then v else CarsDesk.HEROES[1]
-end
 
 function CarsDesk.list(): string
 	local v = Players.LocalPlayer:GetAttribute(CarsDesk.LIST)
 	return if type(v) == "string" and table.find(CarsDesk.LISTS, v) then v else CarsDesk.LISTS[1]
 end
 
--- The PANEL and LIST chips, in the top row left of the cash (`middle`: the
+function CarsDesk.head(): string
+	local v = Players.LocalPlayer:GetAttribute(CarsDesk.HEAD)
+	return if type(v) == "string" and table.find(CarsDesk.HEADS, v) then v else CarsDesk.HEADS[1]
+end
+
+-- The LIST and BACK chips, in the top row left of the cash (`middle`: the
 -- row's).
 local function chips(parent: GuiObject, room: Vector2, middle: number)
 	local function chip(name: string, x: number, word: string, attribute: string, all: { string }, at: string)
@@ -138,7 +148,7 @@ local function chips(parent: GuiObject, room: Vector2, middle: number)
 			Players.LocalPlayer:SetAttribute(attribute, all[now % #all + 1])
 		end)
 	end
-	chip("PanelChip", room.X - 250, "PANEL", CarsDesk.HERO, CarsDesk.HEROES, CarsDesk.hero())
+	chip("BackChip", room.X - 250, "BACK", CarsDesk.HEAD, CarsDesk.HEADS, CarsDesk.head())
 	chip("ListChip", room.X - 250 - 138, "LIST", CarsDesk.LIST, CarsDesk.LISTS, CarsDesk.list())
 end
 
@@ -171,7 +181,6 @@ function CarsDesk.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	head.Position = UDim2.fromOffset(titleX, middle)
 	local cash = Chrome.cash(ui, false, false, room.X, middle)
 	chips(ui, room, middle)
-	local look = CarsDesk.hero()
 	local listLook = CarsDesk.list()
 	local function leave()
 		if ctx.busy() then
@@ -348,76 +357,45 @@ function CarsDesk.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	stateText.Size = UDim2.fromOffset(0, chipH)
 	stateText.TextTruncate = Enum.TextTruncate.None
 
-	-- The three buttons' boxes, the sunset, the car, the name and the chip
-	-- (CarsDesk.HEROES), then the buttons.
+	-- The three buttons' boxes, the sunset, the car, the name and the chip,
+	-- then the buttons.
 	local starBox: Rect, customBox: Rect, actionBox: Rect
 	local heroW = heroRect.w - 2 * K.pad
 	do
 		local w = heroW
 		local actionY = heroRect.h - K.pad - K.actionH
 		local secondY = actionY - lift - K.near - K.secondH
-		-- What is left over the buttons, their lift with them.
-		local free = secondY - lift
-		local sunAt: Rect -- the sunset
-		local nameY: number
-		local carTop: number, carFoot: number
-		local sink: number? = K.headSink
-		if look == "inset" then
-			nameY = K.pad - 2
-			local y = nameY + K.name + K.near
-			sunAt = { x = K.pad, y = y, w = w, h = free - K.pad - y }
-			carTop = y + K.near
-			carFoot = y + math.floor(sunAt.h * K.headFoot)
-			sink = nil
-		elseif look == "over" then
-			sunAt = { x = 1, y = 1, w = heroRect.w - 2, h = free - K.near }
-			nameY = sunAt.h - K.name - 4
-			carTop = K.pad
-			carFoot = nameY - 2
-			sink = K.overSink
-		else
-			nameY = free - K.pad - K.name
-			sunAt = { x = 1, y = 1, w = heroRect.w - 2, h = nameY - K.near }
-			carTop = K.pad
-			carFoot = math.floor(sunAt.h * K.headFoot)
-		end
+		local nameY = secondY - lift - K.pad - K.name
+		-- The sunset across the panel's top, rounded with it and cut square
+		-- at its foot, sinking into the panel (the garage's sheets' head).
+		local headH = nameY - K.near
+		local carFoot = math.floor(headH * K.headFoot)
 		local sun = Make.frame(hero, "Head")
-		sun.Position = UDim2.fromOffset(sunAt.x, sunAt.y)
-		sun.Size = UDim2.fromOffset(sunAt.w, sunAt.h)
+		sun.Position = UDim2.fromOffset(1, 1)
+		sun.Size = UDim2.fromOffset(heroRect.w - 2, headH)
 		sun.ClipsDescendants = true
-		local art = Make.image(sun, "Art", Make.art.sheetHeadCar)
+		local headLook = CarsDesk.head()
+		local art = Make.image(sun, "Art", HEAD_ART[headLook])
 		art.ScaleType = Enum.ScaleType.Crop
-		if sink then
-			-- Across the panel's top, rounded with it and cut square at its
-			-- foot, sinking into the panel (the garage's sheets' head).
-			art.Size = UDim2.new(1, 0, 1, Theme.radius.md + 2)
-			Make.corner(art, Theme.radius.md - 1)
-			local fall = Make.frame(sun, "Sink", Theme.color.panel, 0)
-			fall.AnchorPoint = Vector2.new(0, 1)
-			fall.Position = UDim2.fromScale(0, 1)
-			fall.Size = UDim2.new(1, 0, sink, 0)
-			local sinkFall = Instance.new("UIGradient")
-			sinkFall.Rotation = 90
-			sinkFall.Transparency = NumberSequence.new(1, 0)
-			sinkFall.Parent = fall
-		else
-			-- A picture in the panel, its four corners round.
-			art.Size = UDim2.fromScale(1, 1)
-			Make.corner(art, Theme.radius.sm)
-		end
-		local carH = carFoot - carTop
+		art.Size = UDim2.new(1, 0, 1, Theme.radius.md + 2)
+		Make.corner(art, Theme.radius.md - 1)
+		local fall = Make.frame(sun, "Sink", Theme.color.panel, 0)
+		fall.AnchorPoint = Vector2.new(0, 1)
+		fall.Position = UDim2.fromScale(0, 1)
+		fall.Size = UDim2.new(1, 0, if headLook == "old" then K.headSink else K.headSinkOwn, 0)
+		local sinkFall = Instance.new("UIGradient")
+		sinkFall.Rotation = 90
+		sinkFall.Transparency = NumberSequence.new(1, 0)
+		sinkFall.Parent = fall
+		local carH = carFoot - K.pad
 		stage.Position = UDim2.fromOffset(math.floor(heroRect.w / 2), carFoot)
 		stage.Size = UDim2.fromOffset(math.min(w - 2 * K.pad, math.floor(carH * K.carWide)), carH)
 		name.Position = UDim2.fromOffset(K.pad, nameY)
 		name.Size = UDim2.fromOffset(w, K.name)
 		nameCap.MaxTextSize = K.name
-		if look == "over" then
-			state.Position = UDim2.fromOffset(K.pad, K.pad)
-		else
-			-- On the name's line, at the panel's far side.
-			state.AnchorPoint = Vector2.new(1, 0.5)
-			state.Position = UDim2.fromOffset(K.pad + w, nameY + math.floor(K.name / 2))
-		end
+		-- On the name's line, at the panel's far side.
+		state.AnchorPoint = Vector2.new(1, 0.5)
+		state.Position = UDim2.fromOffset(K.pad + w, nameY + math.floor(K.name / 2))
 		actionBox = { x = K.pad, y = actionY, w = w, h = K.actionH }
 		starBox = { x = K.pad, y = secondY, w = K.secondH + 12, h = K.secondH }
 		customBox = { x = K.pad + starBox.w + K.near, y = secondY, w = w - starBox.w - K.near, h = K.secondH }
@@ -425,7 +403,7 @@ function CarsDesk.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- The name gives way to the chip on its line.
 	local function fitName()
 		local taken = 0
-		if look ~= "over" and state.Visible then
+		if state.Visible then
 			taken = math.ceil(state.AbsoluteSize.X / (s * K.size)) + K.near
 		end
 		name.Size = UDim2.fromOffset(heroW - taken, K.name)
@@ -528,6 +506,7 @@ function CarsDesk.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 				round = true,
 				desk = true,
 				straight = true,
+				noTick = true,
 			})
 			card.root.Name = "Item_" .. e.key
 			card.root.LayoutOrder = i

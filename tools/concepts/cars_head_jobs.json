@@ -1,0 +1,28 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "resolution": "1K",
+  "aspect_ratio": "4:3",
+  "style": "Output: one clean flat-shaded vector-style illustration with smooth gradients and crisp simple silhouettes, like a modern game menu backdrop. No car, no vehicle, no people, no animals, no buildings, no text, no letters, no numbers, no UI, no watermark, no border, no frame."
+ },
+ "jobs": [
+  {
+   "name": "head_A",
+   "out": "assets/generated/ui/cars_head/head_A.png",
+   "what": "MY CARS on a PC, the picked car's panel: a backdrop made for its 4:3 shape (the garage sheets' strip, cropped, showed only its middle). A: the sun low in the middle behind where the car stands",
+   "prompt": "A desert sunset in flat vector style: an orange-to-magenta-to-deep-purple gradient sky, a pale cream low sun with a soft glow, smooth layered dunes in magenta and plum, and slim black palm silhouettes. Paint it as a 4:3 backdrop that a product photo of a car will be placed on top of later. Composition: the horizon sits low, about 72 percent of the way down the frame. The pale sun, large, with a wide soft warm glow, sits exactly in the horizontal middle and touches the horizon, so it will halo the car. The sky runs from warm orange around the sun to magenta to deep dusk purple at the top corners. Soft layered dunes in magenta and plum along the horizon at the left and right edges, lower in the middle. Two or three slim black palm silhouettes at the far left edge and one small pair at the far right edge, none in the middle half of the frame. Below the horizon, the bottom 28 percent is a flat, empty, smooth dark plum-purple ground (close to hex 241B30 at the very bottom) with a faint warm reflection of the sun in its middle, so a car can stand on it. Calm and simple, nothing busy, the middle of the frame left open."
+  },
+  {
+   "name": "head_B",
+   "out": "assets/generated/ui/cars_head/head_B.png",
+   "what": "B: the sun off to the near side, dunes and palms on the far side, a road's ground",
+   "prompt": "A desert sunset in flat vector style: an orange-to-magenta-to-deep-purple gradient sky, a pale cream low sun with a soft glow, smooth layered dunes in magenta and plum, and slim black palm silhouettes. Paint it as a 4:3 backdrop that a product photo of a car will be placed on top of later. Composition: the horizon sits low, about 72 percent of the way down the frame. The pale sun with a wide soft glow sits on the horizon at the left third. The sky runs from warm orange at the lower left through magenta to deep dusk purple at the upper right. On the right half, soft layered dunes in magenta and plum rise gently along the horizon, with a group of three slim black palm silhouettes at the far right edge; one small palm at the far left edge. Below the horizon, the bottom 28 percent is a flat, empty, smooth dark asphalt road surface seen side-on in dark plum-purple (close to hex 241B30 at the very bottom), with a soft warm sheen from the sun on its left and one faint thin lane line running straight across, so a car can stand on it. Calm and simple, nothing busy, the middle of the frame left open."
+  },
+  {
+   "name": "head_C",
+   "out": "assets/generated/ui/cars_head/head_C.png",
+   "what": "C: no sun in sight, a glowing sky with dunes on both sides, the calmest",
+   "prompt": "A desert sunset in flat vector style: an orange-to-magenta-to-deep-purple gradient sky, a pale cream low sun with a soft glow, smooth layered dunes in magenta and plum, and slim black palm silhouettes. Paint it as a 4:3 backdrop that a product photo of a car will be placed on top of later. Composition: the horizon sits low, about 72 percent of the way down the frame. The sun has just set: no sun disc, only a broad bright orange-gold glow along the middle of the horizon fading up through magenta to deep dusk purple at the top, with two or three very soft long thin cloud streaks high in the sky. Smooth layered dunes in magenta and plum on both sides of the horizon, tallest at the edges and dipping low in the middle. A pair of slim black palm silhouettes at the far left edge and a single one at the far right edge, none in the middle half of the frame. Below the horizon, the bottom 28 percent is a flat, empty, smooth dark plum-purple ground (close to hex 241B30 at the very bottom) with a faint warm glow along the horizon line, so a car can stand on it. Calm and simple, nothing busy, the middle of the frame left open."
+  }
+ ]
+}

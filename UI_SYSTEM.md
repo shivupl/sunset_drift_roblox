@@ -4153,6 +4153,32 @@ from 1.6 to 1.45 so three whole rows fill the panel under DEALERSHIP (at 1.6
 a cut fourth row showed). Seen in a 1064 x 510 window: `in` and `wide` once
 each. When the owner picks: the chip, the attribute and the other two go.
 
+**The picked car's panel settled, its own sunset, no ticks (2026-12-17,
+last).** The owner: "i think right pannel 1/3 looks the best but see what you
+can do to improve the background more as it may be just reusing the old one
+maybe you can make a similar but better for this layout", and "for the left
+pannel remove the tick icons".
+- The panel is `under` alone; `over`, `inset`, the PANEL chip and the
+  attribute `CarsHero` are deleted.
+- The old background was the garage sheets' strip (550 x 126) cropped to the
+  panel's 4:3, so only its plain middle showed, stretched. Three sunsets were
+  painted for the panel's shape (`tools/concepts/cars_head_jobs.json`,
+  Runware, $0.10 for the three; 800 x 597 in `Make.art`), on a BACK chip (the
+  LocalPlayer attribute `CarsHead`):
+  | `CarsHead` | Picture |
+  |---|---|
+  | `glow` (unset) | The sun just set: a glow on the horizon, dunes and palms at both edges |
+  | `sun` | A large sun in the middle (the car covers it; its glow shows round the car) |
+  | `road` | The sun to the near side, dunes and palms on the far side, a road's ground |
+  | `old` | The garage sheets' strip, to compare |
+  Their own ground is near the panel's colour, so the fade into the panel is
+  0.22 of the picture's height for them (0.4 for the strip).
+- The cards on this page have no tick (`CarCard`'s `noTick`); IN USE is
+  still written on the car you are in.
+Seen in a 1064 x 510 window: `glow` and `sun` once each, with one car owned.
+`road` was not looked at in the panel. When the owner picks: the chip, the
+attribute and the others go.
+
 The same message asked for new upper buttons for the store, the garage, the
 cars and the settings, drawn in HTML over the game's own captures: ten
 designs, A to J, on https://claude.ai/artifact/GXUqBPGh7wjtoh5KdZU2Zs
