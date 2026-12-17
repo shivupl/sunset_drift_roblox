@@ -5398,6 +5398,14 @@ on any window (on a 510 window 9.4% is 48, on the button; measured there:
 tiles 52, the first face at 17, 68). The pad and its attributes are deleted.
 A phone's tiles are not changed.
 
+**Settings' SCORE COUNTER switch** (2026-12-17, the owner: "instead of tire
+smoke put score counter display on off"): the DISPLAY sheet's TIRE SMOKE
+switch is SCORE COUNTER (`settings.score`, the LocalPlayer's `HudScore`, on
+by default). Off, `SunsetHud` hides the drift score counter and the cash
+that flies from it to the coin; the score and the cash are still earned.
+The smoke has no switch and stays on (`FxSmoke` is still read by
+`TireSmoke` and set by the old `Settings` screen behind `SettingsLook`).
+
 **One margin round a PC's HUD** (2026-12-17, the owner: "each element should
 be polished and refined and have optimal placement"): the key guide's left
 and foot and the dial's right and foot are 16 screen px in, the tiles' faces'

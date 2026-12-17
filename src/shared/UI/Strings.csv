@@ -79,7 +79,7 @@ settings.speedo,SPEEDO,Settings: which speedometer the HUD shows. UNREVIEWED,,SP
 settings.wheel,WHEEL,Settings: how far the steering wheel turns. UNREVIEWED,,WHEEL,المقود
 settings.camera,CAMERA,Settings: the driving camera. UNREVIEWED,,CAMERA,الكاميرا
 settings.pc,PC LAYOUT,Settings: the PC's HUD layout. UNREVIEWED,,PC LAYOUT,واجهة الكمبيوتر
-settings.smoke,TIRE SMOKE,Settings: tire smoke and flames on or off. UNREVIEWED,,TIRE SMOKE,دخان الكفرات
+settings.score,SCORE COUNTER,Settings: the drift score counter on the HUD shown or hidden. UNREVIEWED,,SCORE COUNTER,عداد النقاط
 settings.lines,SPEED LINES,Settings: speed lines on or off. UNREVIEWED,,SPEED LINES,خطوط السرعة
 settings.arms,DRIVER ARMS,Settings: the driver's arms in first person on or off. UNREVIEWED,,DRIVER ARMS,يدين السائق
 settings.hud,HIDE HUD,Settings: hides the driving HUD. UNREVIEWED,,HIDE HUD,إخفاء الواجهة

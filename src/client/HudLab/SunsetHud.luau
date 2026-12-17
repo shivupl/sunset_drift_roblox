@@ -868,7 +868,7 @@ function SunsetHud.build(gui: ScreenGui, touch: boolean): any
 	-- A banked slide's cash, flying from the score straight into the coin.
 	local function fly(amount: number)
 		local to = SunsetTop.coin()
-		if not to then
+		if not to or player:GetAttribute("HudScore") == false then
 			return
 		end
 		local origin = root.AbsolutePosition
@@ -914,7 +914,9 @@ function SunsetHud.build(gui: ScreenGui, touch: boolean): any
 			held, heldUntil = rawPoints, if preview then now + 0.5 else now + K.hold
 			dropped = false
 		end
-		local showing = live or now < heldUntil
+		-- Settings' SCORE COUNTER switch (`HudScore`): off hides the counter
+		-- and the cash that flies from it; the score is still earned.
+		local showing = (live or now < heldUntil) and player:GetAttribute("HudScore") ~= false
 		if showing and not wasShowing then
 			blockPop.x, blockPop.v = 0.84, 0
 			scoreWidget.place()

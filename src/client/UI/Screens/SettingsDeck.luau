@@ -1020,13 +1020,17 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		end
 		local half = math.floor((w - 24) / 2)
 		local switches: { { key: string, get: () -> boolean, set: (on: boolean) -> () } } = {
+			-- The score counter shown or hidden (the owner, 2026-12-17:
+			-- "instead of tire smoke put score counter display on off";
+			-- SunsetHud reads `HudScore`). The smoke has no switch now and
+			-- stays on.
 			{
-				key = "settings.smoke",
+				key = "settings.score",
 				get = function()
-					return bool("FxSmoke", true)
+					return bool("HudScore", true)
 				end,
 				set = function(on: boolean)
-					player:SetAttribute("FxSmoke", on)
+					player:SetAttribute("HudScore", on)
 				end,
 			},
 			{
@@ -1918,7 +1922,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		ClearUi.ATTRIBUTE,
 		Fade.ATTRIBUTE,
 		"HudDesk",
-		"FxSmoke",
+		"HudScore",
 		"FxSpeedLines",
 		"AudioEngine",
 		"AudioUi",
