@@ -5252,6 +5252,19 @@ choosing from, or bring an earlier one back:
   edge), "fade" (solid at the icon, 0.88 see-through at the end, flat),
   "outline" (the edge alone). The picked tile stays solid and raised in
   the pick's colours; BACK is unchanged.
+  The left side has three layouts, by the LocalPlayer attribute
+  `PcGarageLook`, walked by a LAYOUT chip after the car's name (the owner,
+  2026-12-17: "see if you can come up with more polished/nuanced layouts
+  for it"; awaiting a pick; `PC_GARAGE.looks`). All keep PHONE + COLUMN's
+  places, and a row under the pointer lightens in the two new ones:
+  "column" (unset, as it was; the TILES chip shows only here), "list" (MY
+  CARS a raised tile, the parts one raised block under it with a hairline
+  between rows, the picked row a block in the pick's colours set 3 px into
+  it; `tilesList`), "tray" (a sheet as the items' panel is, the same height
+  and as far from its edge of the screen: MY CARS level with the panel's
+  tabs, a hairline, the parts as flat rows with the picked one raised, BACK
+  level with the panel's action, REV's foot on BACK's; `tilesTray`). The
+  camera fits each from the room it leaves.
   The camera (2026-12-17, the owner: "adjust the camera positioning for
   each one ... make sure its perfect from every angle with enough space"):
   the turning car's sweep fits its room with a twentieth of the room's
