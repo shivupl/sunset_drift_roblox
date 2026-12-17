@@ -3986,6 +3986,29 @@ the store went from 79% of the screen's width and 77% of its height (tabs in
 the top row besides) to 58% and 62%; Settings from 55% and 69% to 52% and 64%.
 Not checked at other window sizes.
 
+The owner, the same day: "looks good but can be slightly bigger": `Store.PAGE.pc`
+is 0.8 (the store 64% of the screen's width and 69% of its height in that
+window).
+
+**MY CARS on a PC (2026-12-17).** The owner: "work on the my cars page
+formatting for pc as well, review every element". Each element was measured
+in a 1064 x 510 window with eleven cars owned, and three were changed, on a PC
+only:
+- **A card's name** stood on the card's slanted outline and near its foot,
+  and was as big as the picked car's name on the bar. A PC's card
+  (`CarCard`'s `desk`, its `DESK` measures) draws it at 25/150 of the card's
+  height (30 before), its line at 124/150 (128) and 17/150 in from the
+  slanted side (9).
+- **DEALERSHIP's word** was small in a long block: the word is 0.52 of the
+  block's height (`DEALER.word.pc`; 0.42 on a phone) and the block 216 wide
+  (`PC.dealerW`, 248 before).
+- **The filters** were small beside the bar's actions: 42 x 80 (`PC.filterMin`,
+  `filterMinW`; 36 x 70 before).
+Left as they were: the name and the cash in the top row, BACK, the bar (its
+painting, name, IN USE, star, CUSTOMIZE and the action), the cards' pictures
+and ticks, the strip's shades and its scroll bar. The bar's middle is empty on
+a wide screen (about a third of its length); nothing was put there.
+
 The same message asked for new upper buttons for the store, the garage, the
 cars and the settings, drawn in HTML over the game's own captures: ten
 designs, A to J, on https://claude.ai/artifact/GXUqBPGh7wjtoh5KdZU2Zs

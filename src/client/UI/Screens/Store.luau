@@ -98,7 +98,7 @@ Store.STRIP.peek = false
 -- the store and Settings on a PC: "dont make them so big or take up the whole
 -- screen"): now a PC's page is a phone's, smaller in the middle of the room
 -- with its tabs on it. `pc` is the knob for its size.
-Store.PAGE = { phone = 0.76, pc = 0.72 }
+Store.PAGE = { phone = 0.76, pc = 0.8 }
 -- BACK and the tabs stand on the page, as wide as it ("keep the
 -- buttons with the menu as well"), and the two are one piece in the middle of
 -- the room under the top bar ("moved down a little kind of centered below the

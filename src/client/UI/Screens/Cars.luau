@@ -80,7 +80,10 @@ local RAISE = 10
 -- Make.art.glow in the button's colour, this wide and tall for the button's,
 -- and this see-through. `fade`: its colour, one of the store's (Fade), the
 -- owner's pick of the nine ("color gold").
-local DEALER = { step = 22, glowW = 1.4, glowH = 2.6, glow = 0.55, fade = "gold" }
+-- `word`: its word's size for its height; a PC's bigger and its block
+-- narrower (PC.dealerW, 248 before), the word having stood small in a long
+-- block there (2026-12-17).
+local DEALER = { step = 22, glowW = 1.4, glowH = 2.6, glow = 0.55, fade = "gold", word = { phone = 0.42, pc = 0.52 } }
 
 
 -- The bar, as shares of its height but for the first three: its height as a
@@ -197,9 +200,10 @@ local PC: Metrics = {
 	cardMax = 190,
 	actionMin = 52,
 	actionMinW = 190,
-	filterMin = 36,
-	filterMinW = 70,
-	dealerW = 248,
+	-- The filters 36 x 70 before 2026-12-17: small beside the bar's actions.
+	filterMin = 42,
+	filterMinW = 80,
+	dealerW = 216,
 	dealerH = 48,
 }
 -- Round a card in the strip: room for its outline.
@@ -622,7 +626,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		kind = "primary",
 		width = dealerW,
 		height = dealerH,
-		style = { font = Theme.type.button.font, size = math.floor(dealerH * 0.42) },
+		style = { font = Theme.type.button.font, size = math.floor(dealerH * (if touch then DEALER.word.phone else DEALER.word.pc)) },
 		round = true,
 		raised = true,
 		tone = dealerTone,
@@ -841,6 +845,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 				plus = isPlus,
 				pool = true,
 				round = true,
+				desk = not touch,
 			})
 			card.root.Name = "Item_" .. e.key
 			card.root.LayoutOrder = i

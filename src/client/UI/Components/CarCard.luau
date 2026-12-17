@@ -55,6 +55,9 @@ export type Props = {
 	pool: boolean?,
 	-- Rounder corners (Make.card's), as the car menu's blocks have.
 	round: boolean?,
+	-- A PC's card: the name smaller and further in from the card's side and
+	-- foot (DESK).
+	desk: boolean?,
 }
 export type Card = {
 	root: Frame,
@@ -79,6 +82,12 @@ local K = {
 	photoW = 0.6, -- of the card's width
 	pad = 9 / 150, -- from the slanted side to the words
 }
+-- A PC's name (the owner, 2026-12-17, of MY CARS on a PC: "review every
+-- element"): at a phone's measures its first letter stood on the card's
+-- slanted outline and its foot near the card's, and it was as big as the
+-- picked car's name on the bar over it. `name`, `line` as K's; `pad`: from
+-- the slanted side to the name alone.
+local DESK = { name = 25 / 150, line = 124 / 150, pad = 17 / 150 }
 -- The pane: a panel's dark violet, a little see-through so the road shows
 -- in it; the picked one a step toward the light block and all but solid.
 -- `edge`: how see-through its pale outline is (the picked one's is gold,
@@ -232,10 +241,12 @@ function CarCard.new(parent: Instance?, props: Props): Card
 	end
 
 	-- The foot's line: the name from the near side, the price from the far.
-	local lineY = px(K.line)
-	local nameS = math.max(12, px(K.name))
-	local nearIn = leftAt(lineY + nameS / 2) + pad
-	local farIn = rightAt(lineY + nameS / 2) + pad
+	local desk = props.desk == true
+	local lineY = px(if desk then DESK.line else K.line)
+	local nameS = math.max(12, px(if desk then DESK.name else K.name))
+	local namePad = if desk then px(DESK.pad) else pad
+	local nearIn = leftAt(lineY + nameS / 2) + (if rtl then pad else namePad)
+	local farIn = rightAt(lineY + nameS / 2) + (if rtl then namePad else pad)
 	local name = Make.text(root, "Name", string.upper(props.name), Theme.type.title)
 	name.AnchorPoint = Vector2.new(0, 1)
 	name.ZIndex = 4
