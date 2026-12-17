@@ -1180,13 +1180,12 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			Sound.play("select")
 			shut()
 		end
-	end)
+	end, BACK_SIZE)
 	sheetBack.Visible = false
 	do
 		local bodyLeft = room.X / 2 - bodyW * size / 2
 		local bodyFoot = bodyY + bodyH * size
 		local h = sheetBackH * BACK_SIZE
-		Make.scale(sheetBack).Scale = BACK_SIZE
 		sheetBack.Position = UDim2.fromOffset(math.floor(math.max(4, bodyLeft - 8 - h)), math.floor(bodyY + (bodyFoot - bodyY) / 2 - h / 2))
 	end
 

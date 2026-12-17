@@ -430,7 +430,10 @@ end
 -- since the display face's ‹ leans). The caller places it (its top left).
 --   arm: an arm's length over the block's side; thick: its thickness, px.
 local BACK_ICON = { arm = 0.36, thick = 4 }
-function Chrome.backIcon(root: GuiObject, rtl: boolean, h: number, onBack: () -> ()): Frame
+-- `shown`: the size it is drawn at over `h` (1 where left out), set here as
+-- a UIScale so the press area can still reach 44 px on the screen.
+function Chrome.backIcon(root: GuiObject, rtl: boolean, h: number, onBack: () -> (), shown: number?): Frame
+	local k = shown or 1
 	local holder = Make.frame(root, "Back")
 	holder.ZIndex = 5
 	holder.Size = UDim2.fromOffset(h, h)
@@ -452,13 +455,18 @@ function Chrome.backIcon(root: GuiObject, rtl: boolean, h: number, onBack: () ->
 	press.Text = ""
 	press.AutoButtonColor = false
 	press.BackgroundTransparency = 1
-	local reach = math.max(0, math.ceil((44 - h) / 2))
+	-- In the block's own pixels: the block is h * k on the screen (at 0.8
+	-- a 46 block is 37 px, a phone's 42 is 34, and the area was no larger).
+	local reach = math.max(0, math.ceil((44 - h * k) / 2 / k))
 	press.Position = UDim2.fromOffset(-reach, -reach)
 	press.Size = UDim2.new(1, 2 * reach, 1, 2 * reach)
 	press.ZIndex = 2
 	press.Parent = holder
 	press.Activated:Connect(onBack)
 	Make.solid(press)
+	if k ~= 1 then
+		Make.scale(holder).Scale = k
+	end
 	return holder
 end
 

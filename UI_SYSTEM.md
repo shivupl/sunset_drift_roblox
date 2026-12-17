@@ -5381,7 +5381,10 @@ the button slanted", then of five places and a size on chips: "back middle
 80%"): `Chrome.backIcon`, BACK's light raised block as an upright rounded
 square (`Make.raiseBox`) with the arrow drawn from two bars, beside the
 body's left at its middle, 80% of BACK's height (`SettingsDeck`
-`BACK_SIZE`). The other places (top, bottom, on the body's edge, the
+`BACK_SIZE`). `backIcon` takes that size (`shown`) and sets the UIScale
+itself, so its press area is worked out from the drawn block: scaled from
+outside, the area was only the block's own 37 (a phone's 34) of the 44 the
+other buttons give. The other places (top, bottom, on the body's edge, the
 screen's edge), the chips and their attributes are deleted.
 
 **A PC's side tiles in the screen's own terms** (settled 2026-12-17; the
