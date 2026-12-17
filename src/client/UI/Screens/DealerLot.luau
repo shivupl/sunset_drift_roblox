@@ -233,10 +233,11 @@ local PC = {
 	tall = { least = 0.85, most = 1.12 },
 	rows = 3.3, -- the rows in sight, where the tiles' heights allow
 	bigName = 66,
-	-- The stat, the whole piece a quarter larger (2026-12-17: its word was
-	-- 16 beside a name of 66; 40 and 205 before).
-	statH = 50,
-	statW = 256,
+	-- The stat, the whole piece larger (2026-12-17: its word was 16 beside
+	-- a name of 66 at 40 and 205; a quarter larger, 50 and 256, then the
+	-- owner: "make the stat slightly smaller").
+	statH = 45,
+	statW = 230,
 	rowW = 640,
 	fade = { h = 0.36, foot = 0.25 },
 	rule = { h = 2, see = 0.15 },
@@ -715,6 +716,37 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 				Make.corner(p, 2)
 				pieces[k] = p
 			end
+			-- The pieces on whole screen pixels: one width, one gap, ending
+			-- at the stat's right edge, the word starting where they do.
+			-- Laid in reference pixels they fell between screen pixels,
+			-- each gap and width drawn a little differently (the owner,
+			-- 2026-12-17: "some issues in the spacing"; a 2 gap was 1.25
+			-- real px at this window).
+			local function snap()
+				local W = g.AbsoluteSize.X
+				if W <= 0 then
+					return
+				end
+				local k = W / sw
+				local gapR = math.max(2, math.round(BAR.gap * k))
+				local pwR = math.floor((W - (BAR.pieces - 1) * gapR) / BAR.pieces)
+				local right = math.round(g.AbsolutePosition.X + W)
+				local left = right - BAR.pieces * pwR - (BAR.pieces - 1) * gapR
+				local footY = math.round(g.AbsolutePosition.Y + g.AbsoluteSize.Y)
+				local bhR = math.max(math.round(barH * k), 3)
+				local x0, y0 = g.AbsolutePosition.X, g.AbsolutePosition.Y
+				local H = g.AbsoluteSize.Y
+				-- As shares of the stat's own size: an offset is a whole
+				-- number of reference pixels, which is not a whole screen one.
+				for n2, p in pieces do
+					p.Position = UDim2.fromScale((left + (n2 - 1) * (pwR + gapR) - x0) / W, (footY - bhR - y0) / H)
+					p.Size = UDim2.fromScale(pwR / W, bhR / H)
+				end
+				wd.Position = UDim2.fromScale((left - x0) / W, 0)
+			end
+			g:GetPropertyChangedSignal("AbsoluteSize"):Connect(snap)
+			g:GetPropertyChangedSignal("AbsolutePosition"):Connect(snap)
+			snap()
 			stats[i] = { pieces = pieces, number = num }
 		end
 		table.insert(painters, function(car: Car)

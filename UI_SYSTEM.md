@@ -5356,8 +5356,15 @@ side stuff"; `DealerLot`):
   floated 12 over the pieces and the chip hung 12 under the letters (at 66;
   `NAME_BASE` 0.19 of the size, measured). A long name that comes down in
   size is lifted to keep its feet there.
-- The stat is a quarter larger as a whole piece (`PC.statH` 40 to 50,
-  `statW` 205 to 256): its word was 16 beside a name of 66.
+- The stat is larger as a whole piece (`PC.statH` 40 to 45, `statW` 205 to
+  230): its word was 16 beside a name of 66. A quarter larger (50, 256) was
+  too much (the owner: "make the stat slightly smaller").
+- The stat's ten pieces sit on whole screen pixels, one width and one gap
+  (the owner: "some issues in the spacing of those tabs"): laid in reference
+  pixels under the page's scale they fell between pixels (a gap of 2 was
+  1.25 real px). `statLine`'s `snap` places them as shares of the stat's
+  size, since an offset is a whole number of reference pixels; measured 12
+  wide and 2 apart at 1064 x 510.
 - The TOP SPEED number's leaning corner is no longer cut by its label.
 - Tried and undone the same day at the owner's word: the tabs and the tiles
   on one grid (one gap of 12, one width, one left edge). The tabs stay 12
