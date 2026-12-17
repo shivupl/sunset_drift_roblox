@@ -127,6 +127,7 @@
 local Players = game:GetService("Players")
 local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -1455,6 +1456,18 @@ local LIVELY_OWN: { [string]: (c: Color3) -> ColorSequence } = {
 -- The left menu moved off its place, px, a Vector2, and its size, percent: the
 -- owner's picks, 2026-12-08.
 local NUDGE_ATTRIBUTE, NUDGE_DEFAULT = "TileNudge", Vector2.new(-6, 0)
+-- A desktop's tiles in the screen's own terms (the owner, 2026-12-17: "make
+-- sure they are dynamically sized and not too small, also spacing let me
+-- move them and tell u where to put again in dynamic terms, same with
+-- sizing"). `share`: a tile's side of the screen's height, never under
+-- `least` px (52 at a 720 window, 78 at 1080; they were 52 px at any size).
+-- The LocalPlayer's `PcTileShare` (a side's share of the height, `small` to
+-- `big`), `PcTileGap` (the gap's share of a side) and `PcTileAt` (the first
+-- face's top left as shares of the screen's width and height) take their
+-- place; in Studio the MOVE TILES chip beside the column sets them with the
+-- mouse and reads them out (`step`, `gapStep`: one notch of the wheel).
+local PC_SHARE_ATTRIBUTE, PC_GAP_ATTRIBUTE, PC_AT_ATTRIBUTE = "PcTileShare", "PcTileGap", "PcTileAt"
+local PC_TILE = { share = 0.072, least = 52, small = 0.04, big = 0.16, step = 0.002, gapStep = 0.02 }
 local SIZE_ATTRIBUTE, SIZE = "TileSize", { least = 80, most = 150, default = 90 }
 -- When the icons move (TileMoves), by the attribute `TileMotion`.
 --   still  never
@@ -1583,6 +1596,9 @@ local gear: TextButton? = nil
 local clearBack: TextButton? = nil
 -- The left column (a tile look's places).
 local column: Frame? = nil
+-- The column's first face's top left, px, and a signal when it is placed.
+local columnAt = Vector2.zero
+local columnMoved = Instance.new("BindableEvent")
 -- A one-piece shape's panel, its cell's side and the lines between its
 -- cells (`at`: how many cells stand before the line).
 local panel: { frame: Frame, cell: number, lines: { { frame: Frame, at: number, across: boolean } } }? = nil
@@ -1812,10 +1828,38 @@ local function sizeNow(): number
 	return if type(size) == "number" then math.clamp(size, SIZE.least, SIZE.most) else SIZE.default
 end
 
--- A desktop's tiles' size against DESK's (1 at a 44 px pill and the TileSize
--- default).
+-- The screen's size, px.
+local function screenSize(): Vector2
+	local g = gui
+	if g and g.AbsoluteSize.Y > 0 then
+		return g.AbsoluteSize
+	end
+	local cam = workspace.CurrentCamera
+	return if cam then cam.ViewportSize else Vector2.new(1280, 720)
+end
+
+-- A desktop tile's side, px: a share of the screen's height (PC_TILE; the
+-- LocalPlayer's `PcTileShare` where the owner has sized it).
+local function deskSide(): number
+	local tall = screenSize().Y
+	local set = player:GetAttribute(PC_SHARE_ATTRIBUTE)
+	if type(set) == "number" then
+		return math.clamp(set, PC_TILE.small, PC_TILE.big) * tall
+	end
+	return math.max(PC_TILE.least, PC_TILE.share * tall)
+end
+
+-- A desktop's tiles' size against DESK's: what brings the kind's own side
+-- to deskSide (it was 1 at a 44 px pill whatever the window, so the tiles
+-- stayed 52 px on a large screen).
 local function deskScale(): number
-	return ch / TILE.pill * sizeNow() / SIZE.default
+	local kind = tileKind()
+	if not kind then
+		return ch / TILE.pill * sizeNow() / SIZE.default
+	end
+	local t = TILES[kind :: TileKind]
+	local own = if smallTiles(kind :: TileKind) then t.small or TILE.small else t.side or TILE.side
+	return deskSide() / (own * deskPlace().tile)
 end
 
 -- What the tiles' numbers are multiplied by.
@@ -1831,7 +1875,8 @@ local function tileSizes(kind: TileKind): (number, number, number)
 	local gap = math.floor((t.gap or TILE.gap) * k + 0.5)
 	-- A desktop's own gap, where the kind keeps one (a panel's cells meet).
 	if deskTiles() and (t.gap or TILE.gap) > 0 then
-		gap = math.floor(deskPlace().tileGap * deskScale() + 0.5)
+		local set = player:GetAttribute(PC_GAP_ATTRIBUTE)
+		gap = if type(set) == "number" then math.floor(math.clamp(set, 0, 1) * side + 0.5) else math.floor(deskPlace().tileGap * deskScale() + 0.5)
 	end
 	return math.floor(side * (t.wide or 1) + 0.5), gap, math.floor(side * (t.tall or 1) + 0.5)
 end
@@ -2867,6 +2912,14 @@ local function placeColumn()
 		x = math.max(if place.left == "edge" then DESK.menuLeft else math.round(DESK.menuLeft + ch / 2 - width / 2), 0)
 		-- On a short window it rises before it runs off the foot.
 		y = math.clamp(foot + math.round(place.under * deskScale()), 0, math.max(screen.Y - down, 0))
+		-- Where the owner has put it: the first face's top left as shares
+		-- of the screen (`PcTileAt`), kept on the screen.
+		local at = player:GetAttribute(PC_AT_ATTRIBUTE)
+		if typeof(at) == "Vector2" then
+			local across = menuSpan(kind :: TileKind)
+			x = math.clamp(math.round(at.X * screen.X), 0, math.max(screen.X - across, 0))
+			y = math.clamp(math.round(at.Y * screen.Y), 0, math.max(screen.Y - down, 0))
+		end
 	elseif kind then
 		local _, between = tileSizes(kind :: TileKind)
 		half = math.floor(between / 2)
@@ -2878,6 +2931,144 @@ local function placeColumn()
 		y = math.clamp(y + by.Y, 0, math.max(screen.Y - down - between, 0))
 	end
 	col.Position = UDim2.fromOffset(x - half, y - half)
+	columnAt = Vector2.new(x, y)
+	columnMoved:Fire()
+end
+
+-- Studio's MOVE TILES chip beside a desktop's column: while it is on, the
+-- column is dragged with the mouse, the wheel over it sizes the tiles and
+-- the wheel with Shift held sets the gap; the line beside the chip reads
+-- the place, the size and the gap in the screen's own terms, as the three
+-- attributes hold them (PC_TILE). RESET clears the three.
+local function tileMover(g: ScreenGui)
+	local on = false
+	local function chipOf(name: string, text: string, w: number): TextButton
+		local b = Instance.new("TextButton")
+		b.Name = name
+		b.AutoButtonColor = false
+		b.BackgroundColor3 = Theme.color.block
+		b.TextColor3 = Theme.color.text
+		b.FontFace = Theme.type.label.font
+		b.TextSize = 13
+		b.Text = text
+		b.Size = UDim2.fromOffset(w, 26)
+		b.ZIndex = 60
+		b.Parent = g
+		Make.corner(b, 6)
+		return b
+	end
+	local chip = chipOf("MoveTiles", "MOVE TILES", 104)
+	local reset = chipOf("MoveTilesReset", "RESET", 64)
+	local read = Make.text(g, "MoveTilesRead", "", Theme.type.label, Theme.color.text)
+	read.TextSize = 14
+	read.TextTruncate = Enum.TextTruncate.None
+	read.AutomaticSize = Enum.AutomaticSize.XY
+	read.BackgroundColor3 = Theme.color.block
+	read.BackgroundTransparency = 0
+	read.ZIndex = 60
+	Make.pad(read, 6, 10, 6, 10)
+	Make.corner(read, 6)
+	local grab = Instance.new("TextButton")
+	grab.Name = "MoveTilesGrab"
+	grab.Text = ""
+	grab.AutoButtonColor = false
+	grab.BackgroundColor3 = Theme.color.gold
+	grab.BackgroundTransparency = 0.8
+	grab.ZIndex = 59
+	grab.Parent = g
+	Make.stroke(grab, Theme.color.gold, 2)
+
+	local function numbers(): (number, number, number, number, number)
+		local kind = tileKind()
+		if not kind then
+			return 0, 0, 0, 0, 0
+		end
+		local _, gap, side = tileSizes(kind :: TileKind)
+		local across, down = menuSpan(kind :: TileKind)
+		return side, gap, across, down, #buttons
+	end
+	local function lay()
+		local col = column
+		local desk = deskTiles() and tileKind() ~= nil and col ~= nil and col.Visible
+		chip.Visible = desk
+		reset.Visible = desk and on
+		read.Visible = desk and on
+		grab.Visible = desk and on
+		if not desk then
+			return
+		end
+		local side, gap, across, down = numbers()
+		local screen = screenSize()
+		local x = columnAt.X + across + 14
+		chip.Position = UDim2.fromOffset(x, columnAt.Y)
+		chip.Text = if on then "DONE" else "MOVE TILES"
+		reset.Position = UDim2.fromOffset(x + 110, columnAt.Y)
+		read.Position = UDim2.fromOffset(x, columnAt.Y + 32)
+		grab.Position = UDim2.fromOffset(columnAt.X, columnAt.Y)
+		grab.Size = UDim2.fromOffset(across, down)
+		read.Text = string.format(
+			"LEFT %.1f%% of width\nTOP %.1f%% of height\nSIZE %.1f%% of height (%d px)\nGAP %.0f%% of a tile\n\ndrag: move   wheel: size   shift + wheel: gap",
+			columnAt.X / screen.X * 100,
+			columnAt.Y / screen.Y * 100,
+			side / screen.Y * 100,
+			side,
+			if side > 0 then gap / side * 100 else 0
+		)
+	end
+	chip.Activated:Connect(function()
+		on = not on
+		lay()
+	end)
+	reset.Activated:Connect(function()
+		player:SetAttribute(PC_AT_ATTRIBUTE, nil)
+		player:SetAttribute(PC_SHARE_ATTRIBUTE, nil)
+		player:SetAttribute(PC_GAP_ATTRIBUTE, nil)
+	end)
+	local dragFrom: Vector2? = nil
+	local atFrom = Vector2.zero
+	grab.InputBegan:Connect(function(input: InputObject)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			dragFrom = Vector2.new(input.Position.X, input.Position.Y)
+			atFrom = columnAt
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input: InputObject)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			dragFrom = nil
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input: InputObject)
+		local from = dragFrom
+		if from and on and input.UserInputType == Enum.UserInputType.MouseMovement then
+			local screen = screenSize()
+			local to = atFrom + Vector2.new(input.Position.X, input.Position.Y) - from
+			player:SetAttribute(PC_AT_ATTRIBUTE, Vector2.new(math.clamp(to.X / screen.X, 0, 1), math.clamp(to.Y / screen.Y, 0, 1)))
+		end
+	end)
+	grab.InputChanged:Connect(function(input: InputObject)
+		if input.UserInputType ~= Enum.UserInputType.MouseWheel then
+			return
+		end
+		local way = if input.Position.Z > 0 then 1 else -1
+		local side, gap = numbers()
+		if side <= 0 then
+			return
+		end
+		-- The place is kept as it is while the size changes.
+		if typeof(player:GetAttribute(PC_AT_ATTRIBUTE)) ~= "Vector2" then
+			local screen = screenSize()
+			player:SetAttribute(PC_AT_ATTRIBUTE, Vector2.new(columnAt.X / screen.X, columnAt.Y / screen.Y))
+		end
+		if UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) or UserInputService:IsKeyDown(Enum.KeyCode.RightShift) then
+			local now = math.floor(gap / side / PC_TILE.gapStep + 0.5) * PC_TILE.gapStep
+			player:SetAttribute(PC_GAP_ATTRIBUTE, math.clamp(now + way * PC_TILE.gapStep, 0, 1))
+		else
+			local now = math.floor(side / screenSize().Y / PC_TILE.step + 0.5) * PC_TILE.step
+			player:SetAttribute(PC_SHARE_ATTRIBUTE, math.clamp(now + way * PC_TILE.step, PC_TILE.small, PC_TILE.big))
+		end
+	end)
+	columnMoved.Event:Connect(lay)
+	lay()
 end
 
 local function fit()
@@ -3072,10 +3263,25 @@ function TopBar.start(a: Actions)
 	-- A window drawn to a new size: the column kept on the screen and the row
 	-- refitted to where the cash now stands (it is placed in scale). The
 	-- inset's own change comes through fit above.
+	local sideWas = 0
 	g:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		-- A desktop's tiles are a share of the screen: drawn again at a new
+		-- size.
+		local side = if deskTiles() then math.floor(deskSide() + 0.5) else 0
+		if side ~= sideWas then
+			sideWas = side
+			fit()
+			return
+		end
 		placeColumn()
 		scheduleRefit()
 	end)
+	player:GetAttributeChangedSignal(PC_AT_ATTRIBUTE):Connect(placeColumn)
+	player:GetAttributeChangedSignal(PC_SHARE_ATTRIBUTE):Connect(fit)
+	player:GetAttributeChangedSignal(PC_GAP_ATTRIBUTE):Connect(fit)
+	if RunService:IsStudio() then
+		tileMover(g)
+	end
 	player:GetAttributeChangedSignal("ForceTouch"):Connect(fit)
 	player:GetAttributeChangedSignal("TopRowRoom"):Connect(scheduleRefit)
 	-- STYLE comes and goes with the HUD's version.

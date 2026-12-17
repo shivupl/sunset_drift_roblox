@@ -5385,6 +5385,20 @@ under the ✕; the default), `middle`, `bottom`, `tab` (on the body's own
 edge), `edge` (the screen's right edge). Awaiting the pick; delete the
 others and the chip then.
 
+**A PC's side tiles in the screen's own terms** (2026-12-17, the owner:
+"for the store cars buttons etc make sure they are dynamically sized and not
+too small, also spacing let me move them and tell u where to put again in
+dynamic terms, same with sizing"; `TopBar` `PC_TILE`): a tile's side is 7.2%
+of the screen's height and never under 52 px (52 at 720, 78 at 1080; it was
+52 px at any size), its word, icon, gap and drop under Roblox's button
+scaled with it. In Studio a MOVE TILES chip stands beside the column: while
+on, drag moves the column, the wheel sizes the tiles, Shift and the wheel
+set the gap, and a line reads LEFT (% of width), TOP (% of height), SIZE (%
+of height) and GAP (% of a tile). They are held in the LocalPlayer's
+`PcTileAt`, `PcTileShare` and `PcTileGap` for that Play only; RESET clears
+them. The owner reads the numbers out and they go into `PC_TILE` and
+`placeColumn` as the defaults. A phone's tiles are not changed.
+
 **One margin round a PC's HUD** (2026-12-17, the owner: "each element should
 be polished and refined and have optimal placement"): the key guide's left
 and foot and the dial's right and foot are 16 screen px in, the tiles' faces'
