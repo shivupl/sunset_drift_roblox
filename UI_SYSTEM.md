@@ -894,6 +894,8 @@ The owner's list of five, for the phone's tiles frame and the PC's garage (`Scre
 
 The way out (camera in front, the car parked) is `GarageConfig.exitView`; TUNING.md has it.
 
+A visit from the road that changes nothing (same car, look and plate) puts the car back where it was instead, parked, the camera behind; one that changes something comes out at the garage (TUNING.md, under `exitView`).
+
 ## The store (2026-11-11)
 
 The owner: "right now its showing the plates but plates should be an element

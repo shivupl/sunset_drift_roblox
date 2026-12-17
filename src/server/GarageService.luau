@@ -21,6 +21,13 @@
 --              does), ready to drive away. Anything else ("gone" when the
 --              car was replaced or removed, "failed" when the seat did not
 --              hold) and the client stands them at ExitSpot as a walk-in.
+--   "driveBack" a "driveOut" that puts the car back where a "bringIn" took
+--              it from, standing still (the owner, 2026-12-17: "if i click
+--              tune ... while driving but dont make changes to car, then i
+--              should just continue from the position where i left off. if
+--              i make a change to my car then i should come out of the
+--              garage"). The client says which (GarageView); with no
+--              "bringIn" to go back to it is a plain "driveOut".
 --   "go"       after a drive-out, once the client's car controller runs:
 --              the car, held anchored through the seating, is let go and
 --              handed to the driver (CarSpawner.letGo). "waiting" while the
@@ -50,6 +57,9 @@ local parked: { [Player]: Parked } = {}
 local busy: { [Player]: boolean } = {}
 -- The kit car (its mode) a player drove in with; nil: their own car.
 local cameBy: { [Player]: string? } = {}
+-- Where a "bringIn" took the car from (its pivot, upright): "driveBack"
+-- stands it there again.
+local cameFrom: { [Player]: CFrame? } = {}
 
 local function s(m: number): number
 	return m / ConfigLoader.current().units.metersPerStud
@@ -227,6 +237,12 @@ local function driveIn(player: Player, afar: boolean): string
 		weld:Destroy()
 	end
 	local from = model:GetPivot()
+	if afar then
+		local look = from.LookVector * Vector3.new(1, 0, 1)
+		cameFrom[player] = if look.Magnitude > 0.1 then CFrame.lookAt(from.Position, from.Position + look) else CFrame.new(from.Position)
+	else
+		cameFrom[player] = nil
+	end
 	chassis.Anchored = true
 	chassis.AssemblyLinearVelocity = Vector3.zero
 	chassis.AssemblyAngularVelocity = Vector3.zero
@@ -242,6 +258,7 @@ local function driveIn(player: Player, afar: boolean): string
 		-- player is not left driving an anchored car on the apron.
 		parked[player] = nil
 		cameBy[player] = nil
+		cameFrom[player] = nil
 		if model.Parent then
 			model:PivotTo(from)
 			chassis.Anchored = false
@@ -265,7 +282,9 @@ local function driveIn(player: Player, afar: boolean): string
 	return "ok"
 end
 
-local function driveOut(player: Player): string
+local function driveOut(player: Player, back: boolean?): string
+	local was = cameFrom[player]
+	cameFrom[player] = nil
 	local p = parked[player]
 	if not p then
 		return "gone"
@@ -298,6 +317,11 @@ local function driveOut(player: Player): string
 	-- the car (network ownership, DriveStart) as any seat does.
 	-- Came in the kit car: out in it, built from the car as it is now (its
 	-- look may have changed inside); the car of ours goes back under it.
+	if back and was then
+		-- Still anchored: the kit car takes its place from it, and our own
+		-- seating lets it go where it stands.
+		model:PivotTo(was)
+	end
 	local kitMode = cameBy[player]
 	cameBy[player] = nil
 	if kitMode then
@@ -325,6 +349,7 @@ local function action(player: Player, what: any): string
 	if what == "release" then
 		release(player)
 		cameBy[player] = nil
+		cameFrom[player] = nil
 		return "ok"
 	end
 	-- The view is closing: the kit car to leave in is built now, under the
@@ -345,7 +370,7 @@ local function action(player: Player, what: any): string
 		end
 		return "ok"
 	end
-	if what ~= "driveIn" and what ~= "bringIn" and what ~= "driveOut" then
+	if what ~= "driveIn" and what ~= "bringIn" and what ~= "driveOut" and what ~= "driveBack" then
 		return "refused"
 	end
 	if busy[player] then
@@ -353,8 +378,8 @@ local function action(player: Player, what: any): string
 	end
 	busy[player] = true
 	local ok, result = pcall(function(): string
-		if what == "driveOut" then
-			return driveOut(player)
+		if what == "driveOut" or what == "driveBack" then
+			return driveOut(player, what == "driveBack")
 		end
 		return driveIn(player, what == "bringIn")
 	end)
@@ -384,6 +409,7 @@ function GarageService.start(remotes: Remotes.RemoteTable)
 		parked[player] = nil
 		busy[player] = nil
 		cameBy[player] = nil
+		cameFrom[player] = nil
 	end)
 end
 

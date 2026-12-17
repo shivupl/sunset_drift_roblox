@@ -826,6 +826,17 @@ end
 export type KitHooks = { current: () -> string?, seated: () -> boolean, park: (() -> ())?, zoom: ((z: number) -> ())? }
 local kit: KitHooks? = nil
 local kitBack = false -- this visit was made from the kit car
+-- A visit made from the road in the car (the top row's TUNE, the car
+-- menu's CUSTOMIZE): the car and its look as it began. Left with both as
+-- they were, the car goes back to where it was; with a change it comes
+-- out of the garage (the owner, 2026-12-17; server GarageService
+-- "driveBack").
+local cameAfar: string? = nil
+local function lookNow(): string
+	local car = myCar()
+	local id = car and car:GetAttribute(VehicleRig.CAR_ID_ATTRIBUTE)
+	return `{id}|{player:GetAttribute("Looks")}|{player:GetAttribute("PlateEquipped")}`
+end
 local KIT_WAIT_S = 8 -- how long to wait to be seated in the kit car again
 
 -- A visit is under way (going in, inside or coming out).
@@ -1217,16 +1228,20 @@ end
 -- car controller has it; false (nothing changed) when the server could not.
 -- The way out in the car (GarageConfig.exitView): the camera in front of
 -- the car at its own distance, and the kit car's lever on.
-local function exitView()
+local function exitView(resumed: boolean)
 	local ev = GarageConfig.exitView
 	local k = kit
 	if kitBack and k then
 		if ev.park and k.park then
 			k.park()
 		end
-		if k.zoom then
+		if k.zoom and not resumed then
 			k.zoom(ev.zoom)
 		end
+	end
+	-- Back on the road where it was: the camera as it was, behind.
+	if resumed then
+		return
 	end
 	-- (CameraViews.kitFirstPerson reads false until the kit camera runs.)
 	local first = if kitBack then Players.LocalPlayer:GetAttribute(CameraViews.KIT_ATTRIBUTE) == "driver" else CameraViews.current().firstPerson
@@ -1236,7 +1251,9 @@ local function exitView()
 end
 
 local function driveBackOut(): boolean
-	exitView()
+	local resumed = cameAfar ~= nil and cameAfar == lookNow()
+	cameAfar = nil
+	exitView(resumed)
 	-- The server holds the car anchored through the seating until "go": let
 	-- go before this client's sim runs, it fell and could land on its side
 	-- (GarageConfig.driveIn.holdSeconds). "go" goes as soon as the car
@@ -1253,7 +1270,7 @@ local function driveBackOut(): boolean
 			task.wait(0.03)
 		end
 	end)
-	if garageAction("driveOut") ~= "ok" then
+	if garageAction(if resumed then "driveBack" else "driveOut") ~= "ok" then
 		return false
 	end
 	local k = kit
@@ -1602,6 +1619,7 @@ local function driveIn(g: Garage, carId: string, afar: boolean?)
 		pcall(fade, 0)
 		fading = false
 	end)
+	cameAfar = if afar then lookNow() else nil
 	local status = garageAction(if afar then "bringIn" else "driveIn")
 	while fading do
 		task.wait()
