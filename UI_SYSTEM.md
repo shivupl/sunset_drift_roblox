@@ -4109,6 +4109,34 @@ ribbon's DEALERSHIP stands where the tabs stood. The star tab goes with them,
 so a starred car is then marked on its card and nothing more. Awaiting the
 owner's word; if the tabs go, the chip, the attribute and the tabs' code go.
 
+**The page, without the tabs (2026-12-17, last).** The owner: "ok go with
+layout 2 with tabs off, but create more options for the right side pannel as
+spacing seems off right now... you can also shorten the whole thing a bit.
+also polish refine and visually optimize the whole thing". A PC's MY CARS is
+now the page alone (`UI/Screens/CarsDesk.luau`); the ribbon (`Cars.luau`) is a
+phone's, with its tabs. Gone: the PC ribbon (`BODY.pc`), the LAYOUT and TABS
+chips, the attributes `CarsDesk` and `CarsTabs`, the page's filter tabs.
+- **Shorter:** the whole page is drawn at `K.size` (0.92) about the middle of
+  the store's place, every piece smaller together.
+- **DEALERSHIP** stands over the cars' panel's near corner, `near` above it
+  (as it stands over the ribbon's bar); the grid fills its panel. With every
+  car owned there is no DEALERSHIP and the panels take its line.
+- **The picked car's panel**, three arrangements on a PANEL chip (the
+  LocalPlayer attribute `CarsHero`), awaiting the owner's pick:
+  | `CarsHero` | Sunset | Name | Chip (IN USE, RENTED, a price) |
+  |---|---|---|---|
+  | `under` (unset) | Across the panel's top | Under it | Far end of the name's line |
+  | `over` | Down to the buttons | Written over its foot | The picture's top corner |
+  | `inset` | A framed picture, a pad in | At the panel's top | Far end of the name's line |
+  In all three the chip is a straight rounded block and stands where nothing
+  moves for it: the empty band a car with nothing to say left between its
+  name and the buttons is gone, and the name takes the chip's room when
+  there is none. The buttons keep their places in all three.
+Seen in a 1064 x 510 window with ten cars: each arrangement once; a car
+picked (the name widens as the chip goes). Not tried: CUSTOMIZE, the action,
+arrow keys, other window shapes. When the owner picks: the chip, the
+attribute and the other two arrangements go.
+
 The same message asked for new upper buttons for the store, the garage, the
 cars and the settings, drawn in HTML over the game's own captures: ten
 designs, A to J, on https://claude.ai/artifact/GXUqBPGh7wjtoh5KdZU2Zs

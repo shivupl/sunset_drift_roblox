@@ -444,13 +444,9 @@ function Cars.new(shell: Page.Shell, _remotes: Folder?): Page.Page
 	end
 	-- The attribute set by hand ("stage": the menu before the overhaul's):
 	-- the screen built again.
-	-- And a PC's LAYOUT chip's (UI/Screens/CarsDesk).
-	-- And its TABS chip's: without the filters every car is shown.
-	for _, attribute in { "CarsLook", "CarsDesk", "CarsTabs" } do
+	-- And a PC's PANEL chip's (UI/Screens/CarsDesk).
+	for _, attribute in { "CarsLook", "CarsHero" } do
 		player:GetAttributeChangedSignal(attribute):Connect(function()
-			if attribute == "CarsTabs" and player:GetAttribute(attribute) == "off" then
-				filter = "all"
-			end
 			if shell.showing() == "cars" then
 				shell.relayout()
 			end

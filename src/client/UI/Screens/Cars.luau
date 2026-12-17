@@ -73,12 +73,7 @@ Cars.backdrop = { dim = 0.82, blur = 4 }
 -- The body's size (the owner, 2026-12-10: "make it a little less wide as a
 -- whole"; 0.78 was tried beside it), and how far it stands over the screen's
 -- foot, reference pixels ("move it a tiny bit higher").
--- On a PC the same body smaller still (the owner, 2026-12-17: "make sure for
--- 1 its not too long and the car boxes could be a bit smaller"; then, of a
--- bar cut short with smaller cards under it: "doesnt look good right now,
--- dont just reduce length of ribon but all"): every piece keeps its place
--- and its share, and the whole is drawn at `pc`.
-local BODY = { phone = 0.88, pc = 0.74 }
+local SIZE = 0.88
 local RAISE = 10
 -- DEALERSHIP. `step`: how far over the filters it stands (at a gap, 8, it
 -- was "option 3/4 but just higher could work"). The glow round it ("increase
@@ -243,7 +238,6 @@ end
 
 local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local touch = ctx.touch
-	local SIZE = if touch then BODY.phone else BODY.pc
 	local m = if touch then PHONE else PC
 	local s, room = Theme.fit(touch, ctx.screen)
 	local rtl = Loc.rtl()
@@ -256,7 +250,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	ui.Size = UDim2.fromScale(1, 1)
 	ui.ZIndex = 2
 	-- The bar, the filters, DEALERSHIP and the cards: laid out for the whole
-	-- room and drawn at SIZE (BODY), standing on the middle of the foot.
+	-- room and drawn at SIZE, standing on the middle of the foot.
 	local body = Make.frame(ui, "Body")
 	body.AnchorPoint = Vector2.new(0.5, 1)
 	body.Position = UDim2.fromOffset(math.floor(room.X / 2), room.Y - RAISE)
@@ -303,11 +297,6 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	back.AnchorPoint = Vector2.new(0, 0)
 	back.Position = UDim2.fromOffset(m.margin, bodyY + 4)
 	local cash = Chrome.cash(ui, touch, rtl and not onRow, room.X, middle)
-	-- A PC's LAYOUT chip: this ribbon, or one of CarsDesk's two (the owner
-	-- choosing, 2026-12-17).
-	if not touch then
-		CarsDesk.chip(ui, room, middle)
-	end
 
 	----------------------------------------------------------------
 	-- The shades on the game, across the whole screen.
@@ -605,9 +594,6 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	end
 	filters.set(filterTabs)
 	filters.root.Position = UDim2.fromOffset(if rtl then rowW - paneW else rowW - filters.root.Size.X.Offset, filterY)
-	-- A PC's TABS chip (CarsDesk.tabs): the screen tried without them.
-	local tabsOn = touch or CarsDesk.tabs()
-	filters.root.Visible = tabsOn
 
 	----------------------------------------------------------------
 	-- DEALERSHIP: the + entry's tap, from a place of its own (the owner,
@@ -627,13 +613,12 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			end
 		end
 	end
-	local dealerWhole = math.floor(m.dealerH / BODY.phone)
+	local dealerWhole = math.floor(m.dealerH / SIZE)
 	-- Raised, the face stands its lift over the button's box.
 	local dealerH = dealerWhole - Theme.raisedLift
-	local dealerW = math.floor(m.dealerW / BODY.phone)
+	local dealerW = math.floor(m.dealerW / SIZE)
 	local dealerX = if rtl then rowW - paneW else rowW - dealerW
-	-- Without the filters it stands where they stood, over the bar.
-	local dealerTop = if tabsOn then filterY - math.floor(DEALER.step / BODY.phone) - dealerWhole else -m.gap - dealerWhole
+	local dealerTop = filterY - math.floor(DEALER.step / SIZE) - dealerWhole
 	local dealerTone = Fade.named(DEALER.fade)
 	local dealerGlow = Make.image(hero, "DealerGlow", Make.art.glow, dealerTone.top, DEALER.glow)
 	dealerGlow.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -1091,9 +1076,8 @@ Cars.layout = {
 		if Players.LocalPlayer:GetAttribute(LOOK_ATTRIBUTE) == "stage" then
 			return CarsStage.layout.build(gui, ctx)
 		end
-		-- A PC's other arrangements, while the owner chooses (CarsDesk).
-		local desk = CarsDesk.look()
-		if not ctx.touch and desk == "page" then
+		-- A PC's MY CARS is a page (CarsDesk); this ribbon is a phone's.
+		if not ctx.touch then
 			return CarsDesk.build(gui, ctx)
 		end
 		return build(gui, ctx)
