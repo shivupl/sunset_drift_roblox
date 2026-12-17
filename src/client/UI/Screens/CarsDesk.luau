@@ -49,6 +49,17 @@ CarsDesk.HERO = "CarsHero"
 -- has nothing to say.
 CarsDesk.HEROES = { "under", "over", "inset" }
 
+-- The cars' panel, while the owner chooses (2026-12-17: "left pannel show
+-- both old and new options, also make an old option that has the dealership
+-- button up top stretch whole length. resize the left old panels to be like
+-- the new ones"): the LocalPlayer attribute `CarsList`, the LIST chip.
+--   over: DEALERSHIP over the panel's corner, the grid filling the panel.
+--   in:   DEALERSHIP in the panel, at the far end of a line over the grid.
+--   wide: DEALERSHIP in the panel, that line's whole length.
+-- The panels are one size in all three.
+CarsDesk.LIST = "CarsList"
+CarsDesk.LISTS = { "over", "in", "wide" }
+
 -- The + entry's key (Cars.PLUS; Cars requires this module, so it is said
 -- again here).
 local PLUS = "+dealer"
@@ -67,7 +78,9 @@ local K = {
 	near = 10,
 	dealerH = 40, -- DEALERSHIP, its lift with it
 	cardAspect = 285 / 150, -- a card's width for its height (the ribbon's)
-	cardAspectMin = 1.6, -- and at least (the ribbon's on a phone)
+	-- And at least: 1.6 (the ribbon's on a phone) left a cut fourth row
+	-- under three with DEALERSHIP in the panel.
+	cardAspectMin = 1.45,
 	scroll = 4, -- the grid's scroll bar
 	dealerW = 190,
 	dealerFade = "gold",
@@ -94,29 +107,39 @@ function CarsDesk.hero(): string
 	return if type(v) == "string" and table.find(CarsDesk.HEROES, v) then v else CarsDesk.HEROES[1]
 end
 
--- The PANEL chip, in the top row left of the cash (`middle`: the row's).
-local function chip(parent: GuiObject, room: Vector2, middle: number)
-	local now = table.find(CarsDesk.HEROES, CarsDesk.hero()) or 1
-	local b = Instance.new("TextButton")
-	b.Name = "PanelChip"
-	b.AutoButtonColor = false
-	b.AnchorPoint = Vector2.new(1, 0.5)
-	b.Position = UDim2.fromOffset(room.X - 250, middle)
-	b.Size = UDim2.fromOffset(140, 32)
-	b.BackgroundColor3 = Theme.color.block
-	b.BackgroundTransparency = 0.1
-	b.BorderSizePixel = 0
-	b.FontFace = Theme.type.label.font
-	b.TextSize = 16
-	b.TextColor3 = Theme.color.text
-	b.Text = `PANEL  {now}/{#CarsDesk.HEROES}`
-	b.ZIndex = 30
-	Make.corner(b, Theme.radius.md)
-	Make.solid(b)
-	b.Parent = parent
-	b.Activated:Connect(function()
-		Players.LocalPlayer:SetAttribute(CarsDesk.HERO, CarsDesk.HEROES[now % #CarsDesk.HEROES + 1])
-	end)
+function CarsDesk.list(): string
+	local v = Players.LocalPlayer:GetAttribute(CarsDesk.LIST)
+	return if type(v) == "string" and table.find(CarsDesk.LISTS, v) then v else CarsDesk.LISTS[1]
+end
+
+-- The PANEL and LIST chips, in the top row left of the cash (`middle`: the
+-- row's).
+local function chips(parent: GuiObject, room: Vector2, middle: number)
+	local function chip(name: string, x: number, word: string, attribute: string, all: { string }, at: string)
+		local now = table.find(all, at) or 1
+		local b = Instance.new("TextButton")
+		b.Name = name
+		b.AutoButtonColor = false
+		b.AnchorPoint = Vector2.new(1, 0.5)
+		b.Position = UDim2.fromOffset(x, middle)
+		b.Size = UDim2.fromOffset(130, 32)
+		b.BackgroundColor3 = Theme.color.block
+		b.BackgroundTransparency = 0.1
+		b.BorderSizePixel = 0
+		b.FontFace = Theme.type.label.font
+		b.TextSize = 16
+		b.TextColor3 = Theme.color.text
+		b.Text = `{word}  {now}/{#all}`
+		b.ZIndex = 30
+		Make.corner(b, Theme.radius.md)
+		Make.solid(b)
+		b.Parent = parent
+		b.Activated:Connect(function()
+			Players.LocalPlayer:SetAttribute(attribute, all[now % #all + 1])
+		end)
+	end
+	chip("PanelChip", room.X - 250, "PANEL", CarsDesk.HERO, CarsDesk.HEROES, CarsDesk.hero())
+	chip("ListChip", room.X - 250 - 138, "LIST", CarsDesk.LIST, CarsDesk.LISTS, CarsDesk.list())
 end
 
 function CarsDesk.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
@@ -147,8 +170,9 @@ function CarsDesk.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local head = Chrome.pageTitle(ui, titleKey, "garage")
 	head.Position = UDim2.fromOffset(titleX, middle)
 	local cash = Chrome.cash(ui, false, false, room.X, middle)
-	chip(ui, room, middle)
+	chips(ui, room, middle)
 	local look = CarsDesk.hero()
+	local listLook = CarsDesk.list()
 	local function leave()
 		if ctx.busy() then
 			return
@@ -197,13 +221,16 @@ function CarsDesk.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			top = math.floor(Store.tabsTop(at) + 0.5)
 			foot = math.floor((Store.backLine(at)))
 		end
-		local h = foot - top
+		-- DEALERSHIP's line over the panels; with it in the cars' panel the
+		-- page is that much shorter, so the panels are one size either way.
+		local line = K.dealerH + K.near
+		local h = foot - top - (if listLook == "over" then 0 else line)
 		page.AnchorPoint = Vector2.new(0.5, 0.5)
 		page.Position = UDim2.fromOffset(at.x, math.floor((top + foot) / 2))
 		page.Size = UDim2.fromOffset(w, h)
 		Make.scale(page).Scale = K.size
 		-- With every car owned there is no DEALERSHIP and no line for it.
-		local y = if dealerOn then K.dealerH + K.near else 0
+		local y = if dealerOn and listLook == "over" then line else 0
 		local listW = math.floor((w - K.pad) * K.listShare)
 		list = { x = 0, y = y, w = listW, h = h - y }
 		heroRect = { x = listW + K.pad, y = y, w = w - K.pad - listW, h = h - y }
@@ -226,10 +253,12 @@ function CarsDesk.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local innerW = list.w - 2 * K.pad
 
 	local dealerH = K.dealerH - lift
-	local dealer = Button.new(page, {
+	local dealerIn = listLook ~= "over"
+	local dealerW = if listLook == "wide" then innerW else K.dealerW
+	local dealer = Button.new(if dealerIn then panel else page, {
 		text = "+  " .. Loc.t("cars.dealer", nil, "DEALERSHIP"),
 		kind = "primary",
-		width = K.dealerW,
+		width = dealerW,
 		height = dealerH,
 		style = { font = Theme.type.button.font, size = math.floor(dealerH * 0.56) },
 		straight = true,
@@ -238,10 +267,12 @@ function CarsDesk.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		onActivated = toDealer,
 	})
 	dealer.root.Name = "Dealer"
-	dealer.root.Position = UDim2.fromOffset(0, lift)
+	dealer.root.Position = if dealerIn
+		then UDim2.fromOffset(list.w - K.pad - dealerW, K.pad + lift)
+		else UDim2.fromOffset(0, lift)
 	dealer.root.Visible = dealerOn
 
-	local gridTop = K.pad - 3
+	local gridTop = (if dealerIn and dealerOn then K.pad + K.dealerH + K.pad else K.pad) - 3
 	local gridFoot = list.h - K.pad + 3
 
 	-- The grid. The cards fill the panel's width (the scroll bar stands in

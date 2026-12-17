@@ -4137,6 +4137,22 @@ picked (the name widens as the chip goes). Not tried: CUSTOMIZE, the action,
 arrow keys, other window shapes. When the owner picks: the chip, the
 attribute and the other two arrangements go.
 
+**The cars' panel, three arrangements too (2026-12-17, last).** The owner:
+"left pannel show both old and new options, also make an old option that has
+the dealership button up top stretch whole length. resize the left old panels
+to be like the new ones". A LIST chip beside PANEL (the LocalPlayer attribute
+`CarsList`):
+| `CarsList` | DEALERSHIP |
+|---|---|
+| `over` (unset, the new one) | Over the panel's near corner; the grid fills the panel |
+| `in` (the old one) | In the panel, 190 wide at the far end of a line over the grid |
+| `wide` (the old one, stretched) | In the panel, that line's whole length |
+The panels are one size in all three: with DEALERSHIP in the panel the page
+is its line shorter and stands in the middle as before. `cardAspectMin` went
+from 1.6 to 1.45 so three whole rows fill the panel under DEALERSHIP (at 1.6
+a cut fourth row showed). Seen in a 1064 x 510 window: `in` and `wide` once
+each. When the owner picks: the chip, the attribute and the other two go.
+
 The same message asked for new upper buttons for the store, the garage, the
 cars and the settings, drawn in HTML over the game's own captures: ten
 designs, A to J, on https://claude.ai/artifact/GXUqBPGh7wjtoh5KdZU2Zs
