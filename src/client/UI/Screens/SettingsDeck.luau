@@ -176,6 +176,11 @@ local FOOT_ROOM = { phone = 54, pc = 74 }
 -- The least gap between BACK's right edge and the body's left on a phone,
 -- reference pixels.
 local BACK_CLEAR = 14
+-- Where the DRIVING sheet's back arrow may stand, the first the default:
+-- beside the body's right under the ✕, at its middle, at its foot; on the
+-- body's own edge; at the screen's right edge. The owner is picking
+-- (2026-12-17); delete the others once they have.
+local BACK_AT = { "top", "middle", "bottom", "tab", "edge" }
 -- A look at the world through Settings while the time slider is held (the
 -- owner, 2026-12-09: "when using the slider to select time of day, dim the
 -- settings menu or make it more glassy/transparant so i can see how it looks
@@ -1153,22 +1158,78 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			ctx.act.leave()
 		end
 	end, backH)
-	-- And BACK for the DRIVING sheet alone, beside the body's top left
-	-- corner, back to Settings' three panels (the owner, 2026-12-15: "the
-	-- back button from driving menu should take u back to general settings
-	-- menu", then, the ✕ having taken BACK's place: "bring the \"back\"
-	-- button back for the driving submenu in settings but move it from
-	-- bottom left to top left"). Chrome.back stands on its foot: the body's
-	-- top and BACK's own height down.
+	-- And BACK for the DRIVING sheet alone, back to Settings' three panels
+	-- (the owner, 2026-12-15: "the back button from driving menu should take
+	-- u back to general settings menu"). It was the word BACK beside the
+	-- body's top left; since 2026-12-17 its arrow alone on the same light
+	-- block, outside the body ("just a back icon lined up outside( bottom
+	-- right, top right middle right, edge. vary and let me pick)"): the
+	-- places are BACK_AT, picked by the LocalPlayer's `SettingsBackAt` and,
+	-- in Studio, a chip in the bottom left while the sheet is up.
 	local sheetBackH = backH or (if touch then 42 else 46)
-	local sheetBack = Chrome.back(root, "settings.title", touch, false, room, bodyY + sheetBackH + lift, function()
+	local sheetBack = Chrome.backIcon(root, false, sheetBackH, function()
 		local shut = shutSheet
 		if shut then
 			Sound.play("select")
 			shut()
 		end
-	end, sheetBackH)
+	end)
 	sheetBack.Visible = false
+	local backChip: TextButton? = nil
+	do
+		local bodyRight = room.X / 2 + bodyW * size / 2
+		local bodyFoot = bodyY + bodyH * size
+		local beside = math.min(math.floor(bodyRight + 8), math.floor(room.X - 4 - sheetBackH))
+		local function place()
+			local id = Players.LocalPlayer:GetAttribute("SettingsBackAt")
+			local at: string = if typeof(id) == "string" and table.find(BACK_AT, id) then id else BACK_AT[1]
+			local x, y = beside, bodyY + sheetBackH + 8
+			if at == "middle" then
+				y = bodyY + (bodyFoot - bodyY) / 2 - sheetBackH / 2
+			elseif at == "bottom" then
+				y = bodyFoot - sheetBackH - lift
+			elseif at == "tab" then
+				-- On the body's own edge, no gap, at its middle.
+				x = math.min(math.floor(bodyRight), math.floor(room.X - 4 - sheetBackH))
+				y = bodyY + (bodyFoot - bodyY) / 2 - sheetBackH / 2
+			elseif at == "edge" then
+				-- At the screen's right edge, at the body's middle.
+				x = room.X - (if touch then 12 else 24) - sheetBackH
+				y = bodyY + (bodyFoot - bodyY) / 2 - sheetBackH / 2
+			end
+			sheetBack.Position = UDim2.fromOffset(math.floor(x), math.floor(y))
+			if backChip then
+				backChip.Text = "BACK: " .. string.upper(at)
+			end
+		end
+		if RunService:IsStudio() then
+			local chip = Instance.new("TextButton")
+			chip.Name = "BackAtChip"
+			chip.AutoButtonColor = false
+			chip.BackgroundColor3 = Theme.color.block
+			chip.TextColor3 = Theme.color.text
+			chip.FontFace = Theme.type.label.font
+			chip.TextSize = 14
+			chip.Size = UDim2.fromOffset(150, 30)
+			chip.AnchorPoint = Vector2.new(0, 1)
+			chip.Position = UDim2.fromOffset(12, room.Y - 12)
+			chip.ZIndex = 6
+			chip.Visible = false
+			chip.Parent = root
+			Make.corner(chip, 6)
+			chip.Activated:Connect(function()
+				local id = Players.LocalPlayer:GetAttribute("SettingsBackAt")
+				local k = (if typeof(id) == "string" then table.find(BACK_AT, id) else nil) or 1
+				Players.LocalPlayer:SetAttribute("SettingsBackAt", BACK_AT[k % #BACK_AT + 1])
+			end)
+			backChip = chip
+		end
+		local conn = Players.LocalPlayer:GetAttributeChangedSignal("SettingsBackAt"):Connect(place)
+		root.Destroying:Connect(function()
+			conn:Disconnect()
+		end)
+		place()
+	end
 
 	------------------------------------------------------------------
 	-- The DRIVING sheet (DRIVE above): it takes the three panels' place.
@@ -1753,6 +1814,9 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			-- "when i nav to the driving tune menu through this route-
 			-- the back button shouldn't appear". The ✕ leaves.)
 			sheetBack.Visible = on and not fromMenu
+			if backChip then
+				backChip.Visible = sheetBack.Visible
+			end
 			setPlaying(on)
 			if on then
 				-- The kit car made ready out of sight, as the drive menu

@@ -422,6 +422,40 @@ function Chrome.back(
 	return holder
 end
 
+-- BACK as its arrow alone: the same light raised block, square, `h` a side,
+-- with no word (the owner, 2026-12-17, of Settings' DRIVING sheet: "instead
+-- of a full word back button just make it a white same kind of button with
+-- just a back icon"). The caller places it (its top left).
+function Chrome.backIcon(root: GuiObject, rtl: boolean, h: number, onBack: () -> ()): Frame
+	local holder = Make.frame(root, "Back")
+	holder.ZIndex = 5
+	holder.Size = UDim2.fromOffset(h, h)
+	Make.solid(holder)
+	local light = Theme.raised.light
+	Make.raise(holder, h, light.top, light.lip)
+	local glyph = Make.text(holder, "Glyph", if rtl then "›" else "‹", Theme.type.hero, light.ink)
+	glyph.TextSize = math.floor(h * TITLE.back * 1.5)
+	Make.stroke(glyph, light.ink, 1).ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	glyph.Size = UDim2.fromScale(1, 1)
+	glyph.TextXAlignment = Enum.TextXAlignment.Center
+	glyph.TextTruncate = Enum.TextTruncate.None
+	-- The glyph sits low in its line: lifted to the block's middle.
+	Make.pad(glyph, 0, 0, math.floor(h * 0.14), 0)
+	local press = Instance.new("TextButton")
+	press.Name = "Press"
+	press.Text = ""
+	press.AutoButtonColor = false
+	press.BackgroundTransparency = 1
+	local reach = math.max(0, math.ceil((44 - h) / 2))
+	press.Position = UDim2.fromOffset(-reach, -reach)
+	press.Size = UDim2.new(1, 2 * reach, 1, 2 * reach)
+	press.ZIndex = 2
+	press.Parent = holder
+	press.Activated:Connect(onBack)
+	Make.solid(press)
+	return holder
+end
+
 -- The way out as an ✕ at the top right (the owner, 2026-12-15, of the store
 -- and Settings: "the back button on store and settings instead of back white
 -- bottom left. make it an \"X\" top right"). Three rounds of looks on a

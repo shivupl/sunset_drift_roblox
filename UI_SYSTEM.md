@@ -5374,6 +5374,17 @@ side stuff"; `DealerLot`):
   stat, the line and BUY a right one; the list's foot is level with the
   buttons'; the part of a fourth row is on purpose (`PC.rows` 3.3).
 
+**Settings' DRIVING sheet, the back arrow** (2026-12-17, the owner: "instead
+of a full word back button just make it a white same kind of button with
+just a back icon lined up outside( bottom right, top right middle right,
+edge. vary and let me pick)"): `Chrome.backIcon`, BACK's light raised block
+as a square with the arrow alone, outside the body. Five places, picked by
+the LocalPlayer's `SettingsBackAt` and a Studio chip in the bottom left while
+the sheet is up (`SettingsDeck` `BACK_AT`): `top` (beside the body's right,
+under the ✕; the default), `middle`, `bottom`, `tab` (on the body's own
+edge), `edge` (the screen's right edge). Awaiting the pick; delete the
+others and the chip then.
+
 **One margin round a PC's HUD** (2026-12-17, the owner: "each element should
 be polished and refined and have optimal placement"): the key guide's left
 and foot and the dial's right and foot are 16 screen px in, the tiles' faces'
