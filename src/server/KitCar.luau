@@ -761,6 +761,7 @@ local function switch(player: Player, modeId: string)
 		spare = prepare(player, modeId)
 	end
 	if not spare or asks[player] ~= ask or spares[player] ~= spare then
+		warn(`[KitCar] {player.Name} not seated in "{modeId}": {if not spare then "no car built" elseif asks[player] ~= ask then "asked again meanwhile" else "another car was made ready"}`)
 		return
 	end
 	character = player.Character

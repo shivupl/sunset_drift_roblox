@@ -374,6 +374,7 @@ local function action(player: Player, what: any): string
 		return "refused"
 	end
 	if busy[player] then
+		warn("[GarageService]", what, player.Name, "-> busy")
 		return "busy"
 	end
 	busy[player] = true
@@ -387,6 +388,11 @@ local function action(player: Player, what: any): string
 	if not ok then
 		warn("[GarageService]", what, player.Name, result)
 		return "failed"
+	end
+	-- A way out that did not seat the driver leaves them on foot at the
+	-- door: said, so it can be found.
+	if result ~= "ok" and (what == "driveOut" or what == "driveBack") then
+		warn("[GarageService]", what, player.Name, "->", result)
 	end
 	return result
 end

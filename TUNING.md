@@ -2103,6 +2103,8 @@ Under the floor, factory looked like gloss and metallic like chrome; now all fiv
 
 A finish therefore looks a little different on the turntable and on the road; outdoors is where it is seen most.
 
+**Chrome on the road keeps the colour (2026-12-17).** The owner sent Beacon Red from the road (salmon pink) beside the garage (red): "why does metalic red look like this in game and like this in the garage ... maybe its just the chrome that looks odd". It was chrome. On the road chrome was Glass 0.7 on a colour 40% less saturated; on the turntable it is CosmeticsConfig's Glass 0.15 with the colour untouched, so the garage showed a red car and the road a pink one. Tried on the kit car's body on the apron at 17.5, seen from the front: 0.7 with the grey, salmon pink; 0.5 on 25% darker, 0.55 on 15% darker and 0.6 on 20% darker, all red with a bright sheen. The road's chrome is now Glass 0.6, 20% darker, full saturation (`LADDER.finish_chrome`; 0.25 over metallic's 0.35, which the spec asks for). Metallic on the road (Glass 0.35, 40% darker) read deep red there and is unchanged. Not seen: the side facing the open sky, where any Glass is palest, and other colours. Wet's chrome (0.8, grey) is as it was.
+
 | Field | What it does |
 |---|---|
 | looks[].garage | The same on the garage's turntable car (Main, Finishes only and Wet share it; As before has none). Gloss Glass 0.04, metallic Glass 0.06 45% darker; a finish not listed keeps CosmeticsConfig's. Past about 0.05 Glass goes coral there. |
