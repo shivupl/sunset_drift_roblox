@@ -38,6 +38,8 @@ local EngineAudio = require(script.EngineAudio)
 local ExhaustPops = require(script.ExhaustPops)
 local DriftStyle = require(script.DriftStyle)
 local KitCar = require(script.KitCar)
+local KitPad = require(script.KitPad)
+local KitCamera = require(script.KitCamera)
 local DriveMenu = require(script.DriveMenu)
 local PaintLook = require(script.PaintLook)
 local TireSmoke = require(script.TireSmoke)
@@ -236,6 +238,8 @@ GarageView.setKit({
 		local hum = character and character:FindFirstChildOfClass("Humanoid")
 		return hum ~= nil and hum.SeatPart ~= nil and hum.SeatPart.Name == "DriveSeat"
 	end,
+	park = KitPad.park,
+	zoom = KitCamera.zoomTo,
 })
 -- The kit car is what a spawn seats the player in (server KitCar
 -- .seatFirst), with no DriveStart: the car menu is told which car it is.

@@ -32,6 +32,81 @@ local Touch = require(script.Parent.Input.Touch)
 
 local KitPad = {}
 
+-- The lever on for the driver as the car is handed over (the garage's way
+-- out, GarageConfig.exitView.park: "make sure that the car is stationary so
+-- it doesnt roll back into the garage"): asked for here (KitPad.park), taken
+-- up by the kit car seated in within PARK_WITHIN seconds (KitPad.parkRun,
+-- on a phone and a PC alike: it reads the kit's own values, not our
+-- controls), and let go at the first touch of the gas or the brake. The
+-- lever's own key lets it go too, as it always does.
+local PARK_WITHIN = 12
+-- The kit takes a moment to listen after the seat is taken, and drops the
+-- lever with its key on a car still moving: asked again this often, for
+-- this long, until its PBrake value reads on.
+local PARK_RETRY = 0.25
+local PARK_FOR = 4
+local parkAsked: number? = nil
+
+-- A pedal counts as pressed over this (the kit's Throttle idles a little
+-- over 0).
+local PARK_PEDAL = 0.2
+
+function KitPad.park()
+	parkAsked = os.clock()
+end
+
+-- Run for every kit car as it is seated in (client KitCar): does nothing
+-- unless a park was asked for.
+function KitPad.parkRun(car: Instance, hum: Humanoid, interfaceOf: (Instance) -> Instance?)
+	local asked = parkAsked
+	parkAsked = nil
+	local seat = car:FindFirstChild("DriveSeat")
+	local tuneModule = car:FindFirstChild("A-Chassis Tune")
+	if not asked or os.clock() - asked > PARK_WITHIN or not seat or not tuneModule then
+		return
+	end
+	local key: Enum.KeyCode = (require :: any)(tuneModule).Controls.PBrake
+	local from = os.clock()
+	local tried = -math.huge
+	local on = false
+	while car.Parent ~= nil and hum.SeatPart == seat do
+		local face = interfaceOf(car)
+		local drive = face and face:FindFirstChild("Drive")
+		local hook = drive and drive:FindFirstChild("VirtualInput")
+		local values = face and face:FindFirstChild("Values")
+		if hook and hook:IsA("BindableEvent") and values then
+			local function number(name: string): number
+				local v = values:FindFirstChild(name)
+				return if v and v:IsA("ValueBase") and type((v :: any).Value) == "number" then (v :: any).Value else 0
+			end
+			local lever = values:FindFirstChild("PBrake")
+			local isOn = lever ~= nil and lever:IsA("ValueBase") and (lever :: any).Value == true
+			-- The kit's key switches the lever: one press and release.
+			local function switch()
+				for _, state in { Enum.UserInputState.Begin, Enum.UserInputState.End } do
+					hook:Fire({ KeyCode = key, UserInputState = state, UserInputType = Enum.UserInputType.Keyboard }, false)
+				end
+			end
+			if number("Throttle") > PARK_PEDAL or number("Brake") > PARK_PEDAL then
+				if isOn then
+					switch()
+				end
+				return
+			end
+			if isOn then
+				on = true
+			elseif on or os.clock() - from > PARK_FOR then
+				-- Let go by the driver's own key, or it never took.
+				return
+			elseif os.clock() - tried >= PARK_RETRY then
+				tried = os.clock()
+				switch()
+			end
+		end
+		task.wait(0.05)
+	end
+end
+
 function KitPad.run(car: Instance, hum: Humanoid, interfaceOf: (Instance) -> Instance?, leave: () -> ())
 	local seat = car:FindFirstChild("DriveSeat")
 	local tuneModule = car:FindFirstChild("A-Chassis Tune")

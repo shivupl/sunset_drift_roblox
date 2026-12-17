@@ -110,6 +110,9 @@ export type Ctx = {
 	view: () -> string,
 	extra: () -> string?, -- "rev", "shop" or nil
 	note: () -> string?,
+	-- The words in place of items on a sub-tab with nothing to pick yet
+	-- (GarageConfig.soon: COMING SOON); nil: its items.
+	soon: (() -> string?)?,
 	entries: () -> { Entry },
 	stateOf: (e: Entry) -> EntryState,
 	foot: () -> Foot,

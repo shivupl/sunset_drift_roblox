@@ -1801,6 +1801,12 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local note = Make.text(panel, "Note", "", Theme.type.small, Theme.color.textDim)
 	note.Position = UDim2.fromOffset(m.pad + 4, m.pad)
 	note.TextWrapped = true
+	-- A sub-tab with nothing to pick yet (ctx.soon: COMING SOON), in the
+	-- items' place.
+	local soon = Make.text(panel, "Soon", "", Theme.type.title, Theme.color.text)
+	soon.TextXAlignment = Enum.TextXAlignment.Center
+	soon.TextTruncate = Enum.TextTruncate.None
+	soon.Visible = false
 	-- SHOP PLATES, on the head's row in the one category that has it (it
 	-- has no sub-tabs).
 	local shop = Button.new(panel, {
@@ -2269,6 +2275,11 @@ local function buildPins(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		fade.BackgroundColor3 = Theme.color.panel:Lerp(Color3.new(0, 0, 0), 1 - tone)
 		more.Position = UDim2.fromOffset(0, gridY + gridH)
 		more.Size = UDim2.fromOffset(panelW, m.moreH + m.pad)
+		local soonWord = if ctx.soon then ctx.soon() else nil
+		soon.Visible = soonWord ~= nil
+		soon.Text = soonWord or ""
+		soon.Position = UDim2.fromOffset(m.pad, gridY)
+		soon.Size = UDim2.fromOffset(innerW, gridH)
 		track.Position = UDim2.fromOffset(panelW - m.pad - m.barW, gridY)
 		track.Size = UDim2.fromOffset(m.barW, gridH)
 		local cw = math.floor((gridW - m.cardGap * (cols - 1)) / cols)
@@ -3881,6 +3892,10 @@ local function cardsLook(): string
 	return if typeof(v) == "string" and table.find(CARDS_LOOKS, v) then v else CARDS_LOOKS[1]
 end
 
+-- The words under a card's name that are not a price (ON CAR, OWNED), in the
+-- label's letters at this size (ItemCard.wordSize).
+local WORD_SIZE = 14
+
 local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2, bodyY: number, sideRoom: number, polish: string, variant: string, dressed: boolean?, place: CardsPlace?): TilesSide
 	local m = PINS
 	local cardStyle = cardsLook()
@@ -3909,15 +3924,27 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 	local note = Make.text(panel, "Note", "", Theme.type.small, Theme.color.textDim)
 	note.Position = UDim2.fromOffset(m.pad + 4, m.pad)
 	note.TextWrapped = true
+	-- A sub-tab with nothing to pick yet (ctx.soon: COMING SOON), in the
+	-- items' place.
+	local soon = Make.text(panel, "Soon", "", Theme.type.title, Theme.color.text)
+	soon.TextXAlignment = Enum.TextXAlignment.Center
+	soon.TextTruncate = Enum.TextTruncate.None
+	soon.Visible = false
 	-- SHOP PLATES, on the head's row in the one category that has it (it
 	-- has no sub-tabs).
 	local shop = Button.new(panel, {
 		text = Loc.t("garage.shopPlates"),
 		kind = "secondary",
 		width = innerW,
-		height = subH,
+		-- Dressed: raised in the sub-tabs' colours, as they are (it was a
+		-- flat block on the row the other pages have raised tabs on; the
+		-- owner, 2026-12-17: "the right side needs to be polished
+		-- everywhere boxes etc and uniform").
+		height = subH - (if dressed then Theme.raisedLift else 0),
 		style = Theme.type.label,
 		straight = true,
+		raised = dressed,
+		tone = if dressed then GarageColors.now().tile else nil,
 		onActivated = function()
 			if not ctx.busy() then
 				ctx.act.extra()
@@ -4131,17 +4158,27 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 		-- rows in sight as keep the cards the phone's shape (PC_GARAGE.aspect).
 		if place then
 			cols = if wide then place.wideAcross elseif balls then 3 else place.across
+		end
+		-- The same card on every page (the owner, 2026-12-17: "boxes etc
+		-- and uniform"): its height is worked out as if the head's row were
+		-- always there and the cards always ran on, so a page with no
+		-- sub-tabs (WHEELS, MY CARS) or few items (TINT, one plate) has the
+		-- cards PAINT has and shows more of them or leaves room under them.
+		-- Until then each page divided its own room: 136 tall on PAINT, 103
+		-- on WHEELS and MY CARS, 163 on PLATES (a 1064 px window).
+		local refH = footY - m.pad - (m.pad + subH + m.pad) - lineH
+		if place then
 			local cw0 = (innerW - m.cardGap * (cols - 1)) / cols
 			local aspect = if wide then PC_GARAGE.aspect.wide else PC_GARAGE.aspect.item
-			local room0 = footY - m.pad - gridY - lineH
-			rowSight = math.max(2, math.floor((room0 + m.cardGap) / (cw0 * aspect + m.cardGap) - m.peek + 0.5))
+			rowSight = math.max(2, math.floor((refH + m.cardGap) / (cw0 * aspect + m.cardGap) - m.peek + 0.5))
 		end
-		local over = #entries > rowSight * cols
+		local cardH = if peeks then math.floor((refH - rowSight * m.cardGap) / (rowSight + m.peek)) else math.floor((refH - (rowSight - 1) * m.cardGap) / rowSight)
+		local rows = math.ceil(#entries / cols)
+		local over = rows * cardH + math.max(rows - 1, 0) * m.cardGap > footY - m.pad - gridY - lineH
 		local gridH = footY - m.pad - gridY - lineH - (if over and cue == "arrow" then m.moreH else 0)
 		local gridW = innerW - (if over and bars then m.barW + m.barGap else 0)
 		grid.Position = UDim2.fromOffset(m.pad - inset, gridY - inset)
 		grid.Size = UDim2.fromOffset(gridW + 2 * inset, gridH + 2 * inset)
-		local cardH = if over and peeks then math.floor((gridH - rowSight * m.cardGap) / (rowSight + m.peek)) else math.floor((gridH - (rowSight - 1) * m.cardGap) / rowSight)
 		fade.Position = UDim2.fromOffset(1, gridY + gridH + inset - m.fadeH)
 		fade.Size = UDim2.fromOffset(panelW - 2, m.fadeH)
 		-- (A loose end tied here 2026-11-27, and in buildPins since
@@ -4153,6 +4190,11 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 		fade.BackgroundColor3 = Theme.color.panel:Lerp(Color3.new(0, 0, 0), 1 - tone)
 		more.Position = UDim2.fromOffset(0, gridY + gridH)
 		more.Size = UDim2.fromOffset(panelW, m.moreH + m.pad)
+		local soonWord = if ctx.soon then ctx.soon() else nil
+		soon.Visible = soonWord ~= nil
+		soon.Text = soonWord or ""
+		soon.Position = UDim2.fromOffset(m.pad, gridY)
+		soon.Size = UDim2.fromOffset(innerW, gridH)
 		track.Position = UDim2.fromOffset(panelW - m.pad - m.barW, gridY)
 		track.Size = UDim2.fromOffset(m.barW, gridH)
 		local cw = math.floor((gridW - m.cardGap * (cols - 1)) / cols)
@@ -4174,7 +4216,15 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 				wide = e.shape == "wide" or isCar,
 				big = isCar,
 				still = true,
-				chip = if enhanced then e.chip else nil,
+				-- A car's card has no line under its name: the one being
+				-- driven says so in its corner (the others had an empty
+				-- strip there since the drive words went).
+				chip = if isCar then (if ctx.stateOf(e).word ~= "" then Loc.t("state.driving", nil, "DRIVING") else nil) elseif enhanced then e.chip else nil,
+				chipTone = if isCar then Theme.color.owned else nil,
+				footless = isCar,
+				-- ON CAR and OWNED in the letters and near the size of a
+				-- price (they were the small body letters, 11 against 16).
+				wordSize = WORD_SIZE,
 				plate = enhanced and isPlate,
 				paintedCar = if enhanced and isCar then e.paintedCar else nil,
 			})
@@ -5185,9 +5235,11 @@ local function tilesColumn(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom:
 		local pick = c.pick or Fade.now()
 		local it = mineTab
 		if it then
-			local r = if it.id == tab then pick else c.tile
+			-- (Or the colour the COLOR button gave it: Fade.mine.)
+			local own = Fade.mine()
+			local r = own or (if it.id == tab then pick else c.tile)
 			paintRaised(it.face, it.lip, it.fade, r)
-			it.icon.ImageColor3 = if it.id == tab then r.ink else (c.icon or r.ink)
+			it.icon.ImageColor3 = if own or it.id == tab then r.ink else (c.icon or r.ink)
 			it.label.TextColor3 = r.ink
 		end
 		for i, row in rows do
@@ -5406,6 +5458,49 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 	end
 	local cash = Chrome.cash(topRoot, touch, false, topRoom.X, middle)
 	local sideRoom = room.Y - bodyY - m.foot
+	-- MY CARS' colour, while the owner chooses (Fade.mine); it goes then.
+	-- The store's COLOR button, left of the cash.
+	local colorWire: RBXScriptConnection? = nil
+	local onColor: (() -> ())? = nil
+	do
+		local b = Instance.new("TextButton")
+		b.Name = "Color"
+		b.AnchorPoint = Vector2.new(1, 0.5)
+		b.Size = UDim2.fromOffset(136, 32)
+		Make.solid(b)
+		b.BackgroundColor3 = Theme.color.block
+		b.BackgroundTransparency = Theme.alpha.block
+		b.BorderSizePixel = 0
+		b.FontFace = Theme.type.label.font
+		b.TextSize = 16
+		b.TextColor3 = Theme.color.text
+		b.ZIndex = 30
+		Make.corner(b, Theme.radius.md)
+		-- (The chip's own place, read now: coming in, it slides.)
+		local cashX = cash.root.Position.X.Offset
+		local function place()
+			b.Position = UDim2.fromOffset(cashX - math.ceil(cash.root.AbsoluteSize.X / topS) - 8, middle)
+		end
+		place()
+		cash.root:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+		local function say()
+			b.Text = Fade.mineName()
+		end
+		say()
+		colorWire = Fade.mineChanged(function()
+			say()
+			local f = onColor
+			if f then
+				f()
+			end
+		end)
+		b.Activated:Connect(function()
+			if not ctx.busy() then
+				Fade.mineNext()
+			end
+		end)
+		b.Parent = topRoot
+	end
 
 	----------------------------------------------------------------
 	-- The right: the pins frame's panel, or the opened sheet (TILES_LOOKS).
@@ -5616,7 +5711,8 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 			-- MY CARS in the head, picked as the store's picked tab is.
 			local on = ctx.tab() == mine.id
 			local c = GarageColors.now()
-			local r = if on then (c.pick or Fade.now()) else c.tile
+			-- (Or the colour the COLOR button gave it: Fade.mine.)
+			local r = Fade.mine() or (if on then (c.pick or Fade.now()) else c.tile)
 			face.ImageColor3 = Color3.new(1, 1, 1)
 			fade.Color = ColorSequence.new(r.top, r.foot)
 			fade.Rotation = r.turn
@@ -5629,6 +5725,8 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 		chip.Visible = drive ~= ""
 		chipText.Text = drive
 	end
+
+	onColor = refresh
 
 	-- Coming in: each column from its side, the name from above, REV from
 	-- below.
@@ -5668,6 +5766,9 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 		cols = side.cols,
 		focus = side.focus,
 		destroy = function()
+			if colorWire then
+				colorWire:Disconnect()
+			end
 			outer:Destroy()
 		end,
 		intro = intro,

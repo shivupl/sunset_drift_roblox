@@ -130,6 +130,25 @@ GarageConfig.noticeSeconds = 3
 -- standing at ExitSpot (facing out), so it does not swing round from the
 -- turntable framing. The default camera takes over from there.
 GarageConfig.exitCamera = { backM = 4, upM = 1.6 }
+-- Driving back out (the owner, 2026-12-17: "when you leave the garage after
+-- customizing, have the camera positioned in front view of car and to some
+-- default zoom setting - not too far, also make sure that the car is
+-- stationary so it doesnt roll back into the garage"):
+--   yawDeg    where the chase camera stands, turned round the car from
+--             behind it: 180 is straight ahead of the nose, looking back at
+--             the car; 150 or 210 a front corner.
+--   pitchDeg  raised (+) or lowered from the chase camera's own height.
+--   zoom      the kit car's camera distance as a share of its own
+--             (KitTune.camera backStuds / upStuds; its pinch runs 0.45 to
+--             1.8): 0.8 is a little closer than the drive's. Smaller is
+--             closer.
+--   holdSeconds  our own cars' camera (TANTEEL, TAKHMEES) eases home by
+--             itself; it stays in front this long first. The kit car's
+--             stays until the car drives forwards (KitTune.camera.lookHome*).
+--   park      the kit car's lever goes on as it is handed over, and comes
+--             off at the first touch of the gas or the brake.
+-- A drag or a pinch moves the camera as always. Not in first person.
+GarageConfig.exitView = { yawDeg = 180, pitchDeg = 0, zoom = 0.8, holdSeconds = 4, park = true }
 
 -- Driving in (garage round 2 §3; the owner, 2026-09-28: "also add the
 -- ability to not only walk in but drive a car in as well"). While seated
@@ -355,12 +374,24 @@ GarageConfig.views = {
 		{ id = "finish", label = "FINISH", shot = "full" },
 		{ id = "tint", label = "TINT", shot = "side" },
 	},
-	rims = { { id = "rims", label = "RIMS", shot = "wheel" }, { id = "tyres", label = "TYRES", shot = "wheel" } },
+	-- 2026-12-17 (the owner's garage tweaks): TYRES, TAIL LIGHTS and the SUN
+	-- STRIPS category are out of the garage ("remove the sunstrips tab
+	-- entirely for now ... we will add this or flags or something later as
+	-- part of an update", "also remove tires option", "remove tail lights,
+	-- replace with underglow but no options yet, say coming soon"). Their
+	-- items stay in CosmeticsConfig and on saved looks; nothing here lists
+	-- them. UNDERGLOW has no items: the panel says COMING SOON
+	-- (GarageConfig.soon), the whole car in view (the "side" shot, TINT's,
+	-- stood the car under the panel with no items to look at).
+	rims = { { id = "rims", label = "RIMS", shot = "wheel" } },
 	plates = { { id = "plates", label = "PLATES", shot = "plate" } },
-	lights = { { id = "head", label = "HEADLIGHTS", shot = "head" }, { id = "tail", label = "TAIL LIGHTS", shot = "tail" } },
-	decal = { { id = "decal", label = "SUN STRIPS", shot = "windscreen" } },
+	lights = { { id = "head", label = "HEADLIGHTS", shot = "head" }, { id = "underglow", label = "UNDERGLOW", shot = "full" } },
 	exhaust = { { id = "tips", label = "TIPS", shot = "exhaustTips" }, { id = "flames", label = "FLAMES", shot = "exhaustFlames" } },
 } :: { [string]: { View } }
+
+-- The sub-tabs with nothing to pick yet: the panel shows COMING SOON in
+-- place of items (a GarageConfig.views id).
+GarageConfig.soon = { underglow = true } :: { [string]: boolean }
 
 -- A headlight colour tapped: the lamps blink this many times, off for
 -- offSeconds and back on for onSeconds each, so the colour reads lit.

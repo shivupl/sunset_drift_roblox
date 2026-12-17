@@ -116,6 +116,12 @@ local function clearGlass(shell: Instance, amount: number)
 	end
 end
 
+-- The distance, as a pinch or the wheel sets it (a share of the config's
+-- own): the garage's way out puts it back to its own (GarageConfig.exitView).
+function KitCamera.zoomTo(z: number)
+	zoom = z
+end
+
 function KitCamera.run(car: Instance, hum: Humanoid, cfg: Config)
 	local seat = car:FindFirstChild("DriveSeat")
 	local cam = workspace.CurrentCamera

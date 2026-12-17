@@ -73,6 +73,15 @@ export type Props = {
 	-- Painted cutout car with lifted ground shadow (Make.painted) over a soft
 	-- warm sunset glow, replacing the flat grey photo box.
 	paintedCar: Make.Painted?,
+	-- The chip's words' colour (nil: sand gold).
+	chipTone: Color3?,
+	-- No line under the name at all: the picture takes its room (a car's
+	-- card in the garage, which has no price and no word).
+	footless: boolean?,
+	-- The words under the name that are not a price (ON CAR, OWNED, a note)
+	-- in the label's letters at this size; nil: the small body letters
+	-- (Theme.type.small), as the store has them.
+	wordSize: number?,
 }
 export type Card = {
 	root: Frame,
@@ -100,7 +109,7 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 	local w, h = props.width, props.height
 	local bare = props.bare == true
 	-- A bare card's foot is taller: a coin and a price must read in it alone.
-	local footH = math.floor(h * (if bare then BARE.foot else 0.2))
+	local footH = if props.footless then 0 else math.floor(h * (if bare then BARE.foot else 0.2))
 	local nameH = if bare then 0 else math.floor(h * 0.2)
 	local artH = h - footH - nameH
 
@@ -253,14 +262,14 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 		badge.AnchorPoint = Vector2.new(1, 0)
 		badge.Position = UDim2.new(1, -5, 0, 4)
 		badge.AutomaticSize = Enum.AutomaticSize.X
-		badge.Size = UDim2.fromOffset(0, 14)
+		badge.Size = UDim2.fromOffset(0, if props.wordSize then 18 else 14)
 		badge.ZIndex = 4
 		Make.corner(badge, 4)
 		Make.pad(badge, 0, 5, 0, 5)
-		local bt = Make.text(badge, "Text", props.chip, Theme.type.small, Theme.color.gold)
+		local bt = Make.text(badge, "Text", props.chip, Theme.type.small, props.chipTone or Theme.color.gold)
 		bt.AutomaticSize = Enum.AutomaticSize.X
 		bt.Size = UDim2.fromScale(0, 1)
-		bt.TextSize = 9
+		bt.TextSize = if props.wordSize then 11 else 9
 		bt.TextTruncate = Enum.TextTruncate.None
 	end
 
@@ -336,13 +345,13 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 			rim.Enabled = not (picked or focused)
 		end
 		local kind = s.wordKind
-		foot.Visible = kind ~= "none"
+		foot.Visible = kind ~= "none" and not props.footless
 		coin.Visible = kind == "price"
 		word.Text = if kind == "yours" then (if bare then "✓" else `✓ {s.word}`) else s.word
-		word.FontFace = if kind == "price" or kind == "other" then Theme.type.number.font else Theme.type.small.font
+		word.FontFace = if kind == "price" or kind == "other" then Theme.type.number.font elseif props.wordSize then Theme.type.label.font else Theme.type.small.font
 		word.TextSize = if bare then (if kind == "yours" then BARE.tick else BARE.price)
 			elseif kind == "price" or kind == "other" then Theme.type.number.size
-			else Theme.type.small.size
+			else (props.wordSize or Theme.type.small.size)
 		word.TextColor3 = if kind == "yours" then Theme.color.owned elseif kind == "note" then Theme.color.textDim else Theme.color.gold
 		star.Visible = s.starred == true
 		local fade = if s.disabled then Theme.alpha.off else 0

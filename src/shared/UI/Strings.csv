@@ -21,14 +21,18 @@ garage.view.plates,PLATES,Garage sub-tab. UNREVIEWED,,PLATES,لوحات
 garage.view.head,HEADLIGHTS,Garage sub-tab. UNREVIEWED,,HEADLIGHTS,أنوار أمامية
 garage.view.tail,TAIL LIGHTS,Garage sub-tab. UNREVIEWED,,TAIL LIGHTS,أنوار خلفية
 garage.view.decal,SUN STRIPS,Garage sub-tab. UNREVIEWED,,SUN STRIPS,شريط
+garage.view.underglow,UNDERGLOW,Garage sub-tab. UNREVIEWED,,UNDERGLOW,إضاءة سفلية
+garage.soon,COMING SOON,Garage: a sub-tab with nothing to pick yet. UNREVIEWED,,COMING SOON,قريباً
 garage.view.tips,TIPS,Garage sub-tab. UNREVIEWED,,TIPS,شكمان
 garage.view.flames,FLAMES,Garage sub-tab. UNREVIEWED,,FLAMES,لهب
 garage.shopPlates,SHOP PLATES,Opens the plate shop. UNREVIEWED,,SHOP PLATES,متجر اللوحات
 action.buy,BUY,Primary action with a price after it. UNREVIEWED,,BUY,شراء
 action.drive,DRIVE THIS,Primary action: spawn this car. UNREVIEWED,,DRIVE THIS,سُق هذي
+action.equip,EQUIP,Primary action: fit the owned item shown on the car. UNREVIEWED,,EQUIP,ركّب
 action.onCar,ON YOUR CAR,Disabled action: the item shown is fitted. UNREVIEWED,,ON YOUR CAR,على سيارتك
 state.onCar,ON CAR,Card foot: fitted on this car. UNREVIEWED,,ON CAR,على السيارة
 state.owned,OWNED,Card foot: owned. UNREVIEWED,,OWNED,ملكك
+state.driving,DRIVING,Garage car card corner: the car you have out. UNREVIEWED,,DRIVING,تسوقها
 modal.cancel,CANCEL,Confirm sheet. UNREVIEWED,,CANCEL,إلغاء
 modal.price,Price,Confirm sheet row. UNREVIEWED,,Price,السعر
 modal.cash,Your cash,Confirm sheet row. UNREVIEWED,,Your cash,رصيدك

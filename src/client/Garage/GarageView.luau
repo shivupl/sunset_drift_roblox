@@ -73,6 +73,8 @@ local UIKit = require(Client:WaitForChild("UIKit"))
 local WorldLights = require(Client:WaitForChild("WorldLights"))
 local Sky = require(Client:WaitForChild("Sky"))
 local VehicleController = require(Client:WaitForChild("VehicleController"))
+local FreeLook = require(Client:WaitForChild("FreeLook"))
+local CameraViews = require(Client:WaitForChild("CameraViews"))
 local GarageInterior = require(script.Parent:WaitForChild("GarageInterior"))
 
 local GarageView = {}
@@ -819,7 +821,9 @@ end
 -- and "why can i now not enter the custom garage OR the dealership in
 -- hajwala car"). Client KitCar hands these in (it cannot be required from
 -- here: its top row requires the menus).
-export type KitHooks = { current: () -> string?, seated: () -> boolean }
+-- `park`: the kit car's lever on as it is handed over; `zoom`: its
+-- camera's distance (GarageConfig.exitView).
+export type KitHooks = { current: () -> string?, seated: () -> boolean, park: (() -> ())?, zoom: ((z: number) -> ())? }
 local kit: KitHooks? = nil
 local kitBack = false -- this visit was made from the kit car
 local KIT_WAIT_S = 8 -- how long to wait to be seated in the kit car again
@@ -1211,7 +1215,28 @@ end
 
 -- After a drive-in: back in the parked car ("driveOut"), and true once the
 -- car controller has it; false (nothing changed) when the server could not.
+-- The way out in the car (GarageConfig.exitView): the camera in front of
+-- the car at its own distance, and the kit car's lever on.
+local function exitView()
+	local ev = GarageConfig.exitView
+	local k = kit
+	if kitBack and k then
+		if ev.park and k.park then
+			k.park()
+		end
+		if k.zoom then
+			k.zoom(ev.zoom)
+		end
+	end
+	-- (CameraViews.kitFirstPerson reads false until the kit camera runs.)
+	local first = if kitBack then Players.LocalPlayer:GetAttribute(CameraViews.KIT_ATTRIBUTE) == "driver" else CameraViews.current().firstPerson
+	if not first then
+		FreeLook.show(ev.yawDeg, ev.pitchDeg, ev.holdSeconds)
+	end
+end
+
 local function driveBackOut(): boolean
+	exitView()
 	-- The server holds the car anchored through the seating until "go": let
 	-- go before this client's sim runs, it fell and could land on its side
 	-- (GarageConfig.driveIn.holdSeconds). "go" goes as soon as the car

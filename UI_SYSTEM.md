@@ -882,6 +882,18 @@ ENTER spawns, previews, opens BUY; E and Q turn the pages; 2 picks
 DUBAI; C goes to the garage; BACKSPACE leaves it; a shelf plate tapped
 went into the box, came back "free to buy" and made the action BUY.
 
+## The garage tweaks (2026-12-17, branch `garage-tweaks`)
+
+The owner's list of five, for the phone's tiles frame and the PC's garage (`Screens/Garage.luau` `tilesCards`, `GaragePanel`):
+
+- **Tabs.** TYRES and TAIL LIGHTS are gone, SUN STRIPS is not a category, and LIGHTS has UNDERGLOW with no items: the items' place says COMING SOON (`GarageConfig.views`, `GarageConfig.soon`, `Types.Ctx.soon`). The whole car is in view on it. A phone's rail has five tiles, so EXHAUST stands alone on its third row.
+- **EQUIP.** A tap on an item you own no longer fits it. It is tried on, like an item not bought, and the action reads EQUIP; pressing it fits it (`GaragePanel.chooseItem`, `equipPreview`; the foot is the green action with the label EQUIP, so every layout draws it). Plates the same. Tapping what the car has takes a tried-on item off. Leaving with an owned item tried on says nothing; the "tried-on items came off" line is for items not bought.
+- **MY CARS' colour.** The store's COLOR button stands left of the cash and walks ten colours for the MY CARS button alone: DUSK (as it was) and the nine of `Fade.LIST`, which it then wears whether its page is open or not. LocalPlayer attribute `GarageMineFade` (`Fade.mine`). It goes when the owner picks.
+- **The right side, one size everywhere.** A card is the same size on every page: 120 x 138 for an item and 256 x 138 for a car or a plate in a 1064 px window. Before, each page divided its own room (136 on PAINT, 103 on WHEELS and MY CARS, 163 on PLATES). The height is worked out as if the head's row were always there. ON CAR and OWNED are in the label's letters at 14 (`ItemCard.wordSize`; they were the small body letters at 11 beside a price at 16). A car's card has no line under its name (`ItemCard.footless`); the car you have out says DRIVING in its corner. SHOP PLATES is raised in the sub-tabs' colours.
+- **Roblox's player list is off while the garage is open** (`GaragePanel.playerList`, as the dealership's): its click strip at the top right took the clicks of FINISH, TINT and UNDERGLOW in a 1064 px window.
+
+The way out (camera in front, the car parked) is `GarageConfig.exitView`; TUNING.md has it.
+
 ## The store (2026-11-11)
 
 The owner: "right now its showing the plates but plates should be an element

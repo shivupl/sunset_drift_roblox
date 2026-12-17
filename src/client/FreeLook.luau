@@ -56,6 +56,18 @@ local stayHome, stayHold = 0, 0
 -- ... and whether the height (pitch) goes home with the turn.
 local stayHomePitch = true
 
+-- A look asked for from outside (the garage's way out, GarageConfig
+-- .exitView): taken up by the next camera that steps, within `within`
+-- seconds of the ask (the camera starts a moment later, and starting
+-- resets the look). It is then a look like a dragged one: held for `hold`
+-- seconds before our own cars' ease home, staying on a kit car until it
+-- drives; a drag takes over at once.
+local asked: { yaw: number, pitch: number, hold: number, by: number }? = nil
+
+function FreeLook.show(yawDeg: number, pitchDeg: number, holdSeconds: number, within: number?)
+	asked = { yaw = (yawDeg + 180) % 360 - 180, pitch = pitchDeg, hold = holdSeconds, by = os.clock() + (within or 10) }
+end
+
 function FreeLook.setStayHome(sharePerSecond: number, holdSeconds: number, pitchToo: boolean?)
 	stayHome, stayHold = sharePerSecond, holdSeconds
 	stayHomePitch = pitchToo ~= false
@@ -171,6 +183,17 @@ end
 -- The look this frame, degrees: held while the button or a thumb is down
 -- and for a moment after, then easing home.
 function FreeLook.step(dt: number): (number, number)
+	local a = asked
+	if a then
+		asked = nil
+		if os.clock() <= a.by and not mouseDown and not thumb then
+			yaw, pitch = a.yaw, a.pitch
+			returning = false
+			byTouch = false
+			-- Counted as let go `hold` seconds from now.
+			released = os.clock() + a.hold
+		end
+	end
 	if mouseDown or thumb or (yaw == 0 and pitch == 0) then
 		return yaw, pitch
 	end

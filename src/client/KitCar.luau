@@ -689,6 +689,8 @@ local function watch(character: Model)
 			-- The lamps of the car it wears: the headlights' key, the brake
 			-- and reverse lights off the kit's own pedals and gear.
 			task.spawn(KitLamps.run, car, hum, interfaceOf)
+			-- Parked, if the garage's way out asked for it (KitPad.park).
+			task.spawn(KitPad.parkRun, car, hum, interfaceOf)
 			-- On a phone: our own controls driving the kit's keys (client
 			-- KitPad), and Roblox's thumbstick out from under them. (The
 			-- kit cars' own drawn buttons, client KitTouch, were removed

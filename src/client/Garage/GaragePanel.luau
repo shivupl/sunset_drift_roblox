@@ -89,6 +89,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local HttpService = game:GetService("HttpService")
+local StarterGui = game:GetService("StarterGui")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -122,6 +123,7 @@ local ItemArt = require(Looks:WaitForChild("ItemArt"))
 -- toast drawn over it, are the theme's.
 local UI = Client:WaitForChild("UI")
 local Make = require(UI:WaitForChild("Make"))
+local Loc = require(UI:WaitForChild("Loc"))
 local GarageScreen = require(UI:WaitForChild("Screens"):WaitForChild("Garage"))
 local Modal = require(UI:WaitForChild("Components"):WaitForChild("Modal"))
 local Toast = require(UI:WaitForChild("Components"):WaitForChild("Toast"))
@@ -130,7 +132,7 @@ local GaragePanel = {}
 
 type Category = CosmeticsConfig.Category
 type Look = CarLook.Look
-type Tab = "cars" | "paint" | "rims" | "plates" | "lights" | "decal" | "exhaust"
+type Tab = "cars" | "paint" | "rims" | "plates" | "lights" | "exhaust"
 -- A cosmetic slot or the per-car plate.
 type Slot = string
 
@@ -159,9 +161,8 @@ local TABS: { Types.TabDef } = {
 	{ id = "rims", label = "WHEELS", arabic = "جنوط", icon = Parts.ICON.rims },
 	{ id = "plates", label = "PLATES", arabic = "لوحات", icon = Parts.ICON.plates },
 	{ id = "lights", label = "LIGHTS", arabic = "أنوار", icon = Parts.ICON.lights },
-	-- "decal" stays the slot key (stored on profiles); the player reads SUN
-	-- STRIPS, the banner across a windscreen's top (garage round 3 §4).
-	{ id = "decal", label = "SUN STRIPS", arabic = "شريط", icon = Parts.ICON.decal },
+	-- SUN STRIPS (the "decal" slot) was a category here until 2026-12-17
+	-- (GarageConfig.views has the owner's words); it comes back in an update.
 	{ id = "exhaust", label = "EXHAUST", arabic = "اكزوز", icon = Parts.ICON.exhaust },
 }
 
@@ -501,11 +502,10 @@ local function category(): Category?
 	if tab == "paint" then
 		c = if v == "tint" then "tint" elseif v == "finish" then "finish" else "paint"
 	elseif tab == "rims" then
-		c = if v == "tyres" then "tyre" else "rims"
+		c = "rims"
 	elseif tab == "lights" then
-		c = if v == "tail" then "tail" else "head"
-	elseif tab == "decal" then
-		c = "decal"
+		-- UNDERGLOW has no items yet (GarageConfig.soon).
+		c = if v == "head" then "head" else nil
 	elseif tab == "exhaust" then
 		c = if v == "flames" then "flame" else "exhaust"
 	end
@@ -666,7 +666,7 @@ end
 -- What a category has on the turntable car now, drawn small beside its word
 -- (Types.Ctx.fitted): the first of its sets, the plate, the car itself. The
 -- draft, so a paint being tried shows.
-local FIRST_SET: { [string]: Category } = { paint = "paint", rims = "rims", lights = "head", decal = "decal", exhaust = "exhaust" }
+local FIRST_SET: { [string]: Category } = { paint = "paint", rims = "rims", lights = "head", exhaust = "exhaust" }
 local function fittedOf(id: string): Types.Entry?
 	if id == "cars" then
 		local photo = CarArt.cars[carId]
@@ -740,8 +740,6 @@ local function noteText(): string?
 	-- mode's settings, so the tyres change nothing and the line described
 	-- controls that are gone; it went (the owner, 2026-11-09: leave the
 	-- tab "as placeholder options for now", maybe tyre colours later).
-	elseif tab == "decal" then
-		return if shows("decal") then nil else "This car has no spot for a sun strip yet"
 	elseif tab == "exhaust" then
 		return if shows("exhaust") then nil else "This car has no spot for exhaust tips yet"
 	elseif tab == "plates" then
@@ -820,14 +818,28 @@ local function stateOf(e: Types.Entry): Types.EntryState
 	}
 end
 
+-- The action's word over an owned item that is tried on and not fitted.
+local function equipWord(): string
+	return Loc.t("action.equip", nil, "EQUIP")
+end
+
 -- What the action button does and the line that names it.
 local function foot(): Types.Foot
 	if tab == "cars" then
 		return { name = carName(carId), rare = false, action = "drive", price = 0, entry = nil }
 	end
 	local p = previewing
+	if p and p.slot == "plate" then
+		-- A plate of yours tried on: EQUIP puts it on this car.
+		return { name = if p.id == "" then "My plate" else shownPlate(p.id), rare = false, action = "drive", price = 0, entry = nil, label = equipWord() }
+	end
 	if p then
 		local item = CosmeticsConfig.find(p.id)
+		if item and owns(p.id) then
+			-- Yours, tried on: EQUIP fits it (the green action, as DRIVE
+			-- THIS is: every layout draws that one live with its label).
+			return { name = item.name, rare = item.rare == true, action = "drive", price = 0, entry = entryOf(item), label = equipWord() }
+		end
 		if item then
 			local only = notForSale(item)
 			if only then
@@ -1158,16 +1170,18 @@ local function chooseItem(slot: Category, id: string)
 		autoPreview(slot)
 		return
 	end
-	-- Choosing any other item drops an unbought preview.
+	-- Choosing any other item drops the one tried on. An item only shows on
+	-- the car until the action is pressed: BUY for one not owned, EQUIP for
+	-- one that is (the owner, 2026-12-17: "there should be an equip button
+	-- not that cliking something u own automatically eqips it when clicked").
+	-- Until then a tap on an owned item fitted it at once.
 	previewing = nil
 	local changed = true
-	if owns(id) then
-		if slotValue(draftLook(), slot) ~= id or want[slot] ~= nil then
-			popCard(id)
-			want[slot] = id
-			sendEquip(slot)
-		else
-			changed = false
+	if slotValue(draftLook(), slot) == id then
+		-- What the car has: nothing to try. The car changed only if a
+		-- tried-on item in this slot has just come off.
+		changed = p ~= nil and p.slot == slot
+		if not changed then
 			GarageSounds.play("tap")
 		end
 	else
@@ -1181,19 +1195,35 @@ local function chooseItem(slot: Category, id: string)
 end
 
 local function choosePlate(key: string)
+	-- Tried on, as an item is (chooseItem): EQUIP puts it on this car.
+	local p = previewing
 	previewing = nil
-	local changed = slotValue(draftLook(), "plate") ~= key
-	if changed then
-		popCard(key)
+	local changed = true
+	if slotValue(draftLook(), "plate") == key then
+		changed = p ~= nil and p.slot == "plate"
 	else
-		GarageSounds.play("tap")
+		previewing = { slot = "plate", id = key }
 	end
-	want.plate = key
-	sendEquip("plate")
 	refresh()
 	if changed then
 		partOn()
+	else
+		GarageSounds.play("tap")
 	end
+end
+
+-- EQUIP: the owned item (or plate) tried on goes on the car for good.
+local function equipPreview()
+	local p = previewing
+	if not p then
+		return
+	end
+	previewing = nil
+	GarageSounds.play("tap")
+	popCard(p.id)
+	want[p.slot] = p.id
+	sendEquip(p.slot)
+	refresh()
 end
 
 local function chooseCar(id: string)
@@ -1305,7 +1335,7 @@ local function openSheet()
 					end
 					-- The reveal's card has said so; no toast on top of it.
 				else
-					toast(`Bought {item.name}. Tap it to fit it`, "info")
+					toast(`Bought {item.name}. Tap it, then EQUIP to fit it`, "info")
 				end
 			end
 		elseif inside and epoch == myEpoch then
@@ -1416,7 +1446,12 @@ local function doAction()
 			toast(MESSAGES.busy, "info")
 		end
 	elseif previewing then
-		openSheet()
+		local p = previewing
+		if p.slot == "plate" or owns(p.id) then
+			equipPreview()
+		else
+			openSheet()
+		end
 	end
 end
 
@@ -1537,6 +1572,9 @@ local function makeCtx(g: ScreenGui): Types.Ctx
 			return if tab == "plates" then "shop" else nil
 		end,
 		note = noteText,
+		soon = function()
+			return if GarageConfig.soon[currentView().id] then Loc.t("garage.soon", nil, "COMING SOON") else nil
+		end,
 		entries = entries,
 		stateOf = stateOf,
 		foot = foot,
@@ -1719,10 +1757,7 @@ local TRY_AT: { [string]: { tab: Tab, view: string } } = {
 	finish = { tab = "paint", view = "finish" },
 	tint = { tab = "paint", view = "tint" },
 	rims = { tab = "rims", view = "rims" },
-	tyre = { tab = "rims", view = "tyres" },
 	head = { tab = "lights", view = "head" },
-	tail = { tab = "lights", view = "tail" },
-	decal = { tab = "decal", view = "decal" },
 	exhaust = { tab = "exhaust", view = "tips" },
 	flame = { tab = "exhaust", view = "flames" },
 }
@@ -1741,6 +1776,22 @@ local function takeTryOn(): CosmeticsConfig.Item?
 		return nil
 	end
 	return CosmeticsConfig.find(id)
+end
+
+-- Roblox's player list takes clicks in a strip at the screen's top right
+-- (about 170 px wide and 64 px down, whether or not the list is drawn): on a
+-- PC the panel's sub-tabs stand under it, and FINISH, TINT and UNDERGLOW
+-- took no click in a 1064 px window (found 2026-12-17). It is off while the
+-- garage is open, as the dealership has it (Dealer.playerList).
+local listWas: boolean? = nil
+local function playerList(on: boolean)
+	if not on and listWas == nil then
+		listWas = StarterGui:GetCoreGuiEnabled(Enum.CoreGuiType.PlayerList)
+		pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType.PlayerList, false)
+	elseif on and listWas ~= nil then
+		pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType.PlayerList, listWas)
+		listWas = nil
+	end
 end
 
 local function onEnter(id: string, preview: Model)
@@ -1774,6 +1825,7 @@ local function onEnter(id: string, preview: Model)
 	SpawnMenu.setOpenButtonHidden(true)
 	-- Roblox's own touch controls draw over any PlayerGui.
 	TouchControls.hide("garage")
+	playerList(false)
 	local g = buildGui()
 	gui = g
 	buildView(true)
@@ -1802,7 +1854,9 @@ local function onLeave()
 	Rev.detach()
 	-- Something tried on and not bought comes off with the view: say so
 	-- (ref §8.1).
-	if previewing ~= nil then
+	-- (Not for an owned item or a plate left tried on: nothing to buy.)
+	local left = previewing
+	if left ~= nil and left.slot ~= "plate" and not owns(left.id) then
 		GarageView.say(GarageConfig.previewDroppedText)
 	end
 	teardown()
@@ -1811,6 +1865,7 @@ local function onLeave()
 	newEpoch()
 	SpawnMenu.setOpenButtonHidden(false)
 	TouchControls.show("garage")
+	playerList(true)
 end
 
 ------------------------------------------------------------------------
