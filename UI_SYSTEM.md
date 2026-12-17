@@ -5348,15 +5348,24 @@ Input, camera, HUD, the vehicle controller, effects, car looks
   layouts the menu's CARS and SETTINGS still draw through; `Garage/Rev` is the
   held REV.
 
-**The dealership on a PC, two fixes** (2026-12-17, the owner: "see what you
-can do to polish and refine the dealership page"; `DealerLot`): the tabs and
-the tiles share one grid (the tabs stood 12 apart from the panel's pad, the
-tiles 8 apart and a picked tile's growth further in, so no edge of one met
-an edge of the other; now one gap, 12, one width and one left edge), and the
-TOP SPEED number's leaning corner is no longer cut by its label. Measured
-against the rest and left: the name, the line and BACK share a left edge;
-the stat, the line and BUY a right one; the list's foot is level with the
-buttons'; the part of a fourth row is on purpose (`PC.rows` 3.3).
+**The dealership on a PC, the left side** (2026-12-17, the owner: "see what
+you can do to polish and refine the dealership page", then "mainly the left
+side stuff"; `DealerLot`):
+- The name's letters, the body chip and the stat's pieces stand on one line
+  over the gold rule. Before, the name's label stood on it, so the letters
+  floated 12 over the pieces and the chip hung 12 under the letters (at 66;
+  `NAME_BASE` 0.19 of the size, measured). A long name that comes down in
+  size is lifted to keep its feet there.
+- The stat is a quarter larger as a whole piece (`PC.statH` 40 to 50,
+  `statW` 205 to 256): its word was 16 beside a name of 66.
+- The TOP SPEED number's leaning corner is no longer cut by its label.
+- Tried and undone the same day at the owner's word: the tabs and the tiles
+  on one grid (one gap of 12, one width, one left edge). The tabs stay 12
+  apart from the panel's pad and the tiles 8 apart; do not line them up
+  again.
+- Measured and left: the name, the line and BACK share a left edge; the
+  stat, the line and BUY a right one; the list's foot is level with the
+  buttons'; the part of a fourth row is on purpose (`PC.rows` 3.3).
 
 **One margin round a PC's HUD** (2026-12-17, the owner: "each element should
 be polished and refined and have optimal placement"): the key guide's left

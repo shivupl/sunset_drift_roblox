@@ -191,6 +191,9 @@ local PLATE_PAD = 10
 local BAR = { pieces = 10, gap = 2 }
 -- The gap between stats in a PC's line, in gaps.
 local STAT_GAP = 3
+-- How far the name's letters stand over their label's foot, of their size
+-- (measured 2026-12-17: 7.7 of 41.4 real px).
+local NAME_BASE = 0.19
 
 -- A PC's layout, RAIL (the owner, 2026-12-16, of the generated rounds: "for
 -- dealership this looks ok, but i think it can be rows of 3, and the room
@@ -230,8 +233,10 @@ local PC = {
 	tall = { least = 0.85, most = 1.12 },
 	rows = 3.3, -- the rows in sight, where the tiles' heights allow
 	bigName = 66,
-	statH = 40,
-	statW = 205,
+	-- The stat, the whole piece a quarter larger (2026-12-17: its word was
+	-- 16 beside a name of 66; 40 and 205 before).
+	statH = 50,
+	statW = 256,
 	rowW = 640,
 	fade = { h = 0.36, foot = 0.25 },
 	rule = { h = 2, see = 0.15 },
@@ -624,11 +629,17 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		return chips
 	end
 
-	-- A PC's: the car's name large at `h` with its chips after it, standing
-	-- on `y + h`, in at most `w` (a long name comes down in size to fit).
+	-- A PC's: the car's name large at `h` with its chips after it, the
+	-- letters' feet on `y + h` and the chips' feet with them, in at most `w`
+	-- (a long name comes down in size to fit). The letters stand NAME_BASE of
+	-- their size above their label's foot, so the label hangs that far
+	-- under the line and the chips are held up by as much (2026-12-17: the
+	-- label's foot stood on the line, so the letters floated 12 over the
+	-- stat's pieces and the chip hung 12 under the letters, at 66).
 	local function nameRow(parent: GuiObject, x: number, y: number, w: number, h: number)
+		local base = math.floor(h * NAME_BASE)
 		local row = Make.frame(parent, "NameRow")
-		row.Position = UDim2.fromOffset(x, y)
+		row.Position = UDim2.fromOffset(x, y + base)
 		row.Size = UDim2.fromOffset(w, h)
 		local l = Make.list(row, false, m.gap + 4)
 		l.VerticalAlignment = Enum.VerticalAlignment.Bottom
@@ -637,10 +648,17 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		t.AutomaticSize = Enum.AutomaticSize.X
 		t.Size = UDim2.fromOffset(0, h)
 		t.TextTruncate = Enum.TextTruncate.None
+		t.TextYAlignment = Enum.TextYAlignment.Bottom
 		t.LayoutOrder = 1
+		-- A smaller name is lifted so its feet stay on the line.
+		local lift = Make.pad(t, 0, 0, 0, 0)
 		local chips = chipRow(row, 0, 0, 10)
 		chips.AutomaticSize = Enum.AutomaticSize.X
-		chips.Size = UDim2.fromOffset(0, m.chip)
+		chips.Size = UDim2.fromOffset(0, m.chip + base)
+		local chipList = chips:FindFirstChildOfClass("UIListLayout")
+		if chipList then
+			chipList.VerticalAlignment = Enum.VerticalAlignment.Top
+		end
 		chips.LayoutOrder = 2
 		table.insert(painters, function(car: Car)
 			t.Text = string.upper(car.name)
@@ -654,6 +672,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 				size -= 2
 				t.TextSize = size
 			end
+			lift.PaddingBottom = UDim.new(0, base - math.floor(size * NAME_BASE))
 		end)
 	end
 
@@ -1005,17 +1024,12 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		local innerW = lw - 2 * lp
 		-- Room in each tile's cell for a picked one to grow.
 		local grow = math.ceil(innerW / 3 * (Theme.pickScale - 1) / 2) + 1
-		-- The tiles' columns are the tabs' (2026-12-17: the tabs stood 12
-		-- apart from the panel's pad and the tiles 8 apart from `grow` further
-		-- in, so no edge of one met an edge of the other): one gap, one width,
-		-- one left edge for both.
-		local cardGap = tabGap
-		local tw = math.floor((innerW - 2 * cardGap - 2 * grow) / 3)
+		local tw = math.floor((innerW - 2 * CARD.gap - 2 * grow) / 3)
 		local most = foot - listTop - gridY - lp
 		-- About a third of a fourth row shows under three, cut across its
 		-- picture, never through a name or price (COLUMN's shorter list cut
 		-- its third row's prices at tiles as tall as wide).
-		local th = math.clamp(math.floor((most - 2 * grow - 3 * cardGap) / PC.rows), math.floor(tw * PC.tall.least), math.floor(tw * PC.tall.most))
+		local th = math.clamp(math.floor((most - 2 * grow - 3 * CARD.gap) / PC.rows), math.floor(tw * PC.tall.least), math.floor(tw * PC.tall.most))
 		-- To the foot: a fourth row, cut by the panel's edge, says there is
 		-- more.
 		local gridH = most
@@ -1042,7 +1056,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		cells.Size = UDim2.fromOffset(innerW, 0)
 		local gl = Instance.new("UIGridLayout")
 		gl.CellSize = UDim2.fromOffset(tw, th)
-		gl.CellPadding = UDim2.fromOffset(cardGap, cardGap)
+		gl.CellPadding = UDim2.fromOffset(CARD.gap, CARD.gap)
 		gl.FillDirectionMaxCells = 3
 		gl.SortOrder = Enum.SortOrder.LayoutOrder
 		gl.Parent = cells
@@ -1069,7 +1083,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 						-- Reference pixels to the list's real ones.
 						local real = if sc.AbsoluteSize.Y > 0 then sc.AbsoluteSize.Y / gridH else s
 						local row = (k - 1) // 3
-						local at = (grow + row * (th + cardGap)) * real
+						local at = (grow + row * (th + CARD.gap)) * real
 						local h = th * real
 						local win = sc.AbsoluteWindowSize.Y
 						local pos = sc.CanvasPosition.Y
@@ -1197,7 +1211,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		end
 		bar = TabBar.new(list, {
 			vertical = false,
-			width = tw,
+			width = math.floor((innerW - 2 * tabGap) / 3),
 			height = tabH - lift,
 			gap = tabGap,
 			raised = true,
@@ -1205,7 +1219,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			pick = Theme.raised.primary,
 			onPick = filter,
 		})
-		bar.root.Position = UDim2.fromOffset(lp + grow, topPad + lift)
+		bar.root.Position = UDim2.fromOffset(lp, topPad + lift)
 		bar.set({
 			{ id = "ALL", label = Loc.t("dealer.all", nil, "ALL") },
 			{ id = "SEDAN", label = Loc.t("dealer.sedan", nil, "SEDAN") },
