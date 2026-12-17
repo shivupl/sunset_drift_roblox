@@ -5348,6 +5348,16 @@ Input, camera, HUD, the vehicle controller, effects, car looks
   layouts the menu's CARS and SETTINGS still draw through; `Garage/Rev` is the
   held REV.
 
+**The dealership on a PC, two fixes** (2026-12-17, the owner: "see what you
+can do to polish and refine the dealership page"; `DealerLot`): the tabs and
+the tiles share one grid (the tabs stood 12 apart from the panel's pad, the
+tiles 8 apart and a picked tile's growth further in, so no edge of one met
+an edge of the other; now one gap, 12, one width and one left edge), and the
+TOP SPEED number's leaning corner is no longer cut by its label. Measured
+against the rest and left: the name, the line and BACK share a left edge;
+the stat, the line and BUY a right one; the list's foot is level with the
+buttons'; the part of a fourth row is on purpose (`PC.rows` 3.3).
+
 **One margin round a PC's HUD** (2026-12-17, the owner: "each element should
 be polished and refined and have optimal placement"): the key guide's left
 and foot and the dial's right and foot are 16 screen px in, the tiles' faces'
