@@ -70,6 +70,7 @@ Add to them whenever the engine surprises you, and correct them when one turns o
   - Make distant backdrops (skyline, horizon) `Persistent` models so they never pop.
   - Remember that terrain far from the player does not exist for them yet.
 - **Wait for streaming after teleports** before anything depends on the ground there.
+- **A model that streams out comes back as the same instance.** It is parented to nil on the client, not destroyed: what a LocalScript added to it is still inside, and `workspace.ChildAdded` fires for it again. A property that points at one of its parts (`Humanoid.SeatPart`) can change while it is still out of the tree. The kit car, Atomic and held under the road 1.1 km from the garage during a visit, came back dressed twice (each copy of the body hid the other: no car to see) with its camera and dials never started (2026-12-17). A car the player is handed is Persistent.
 
 ### Terrain
 - **Terrain renders half a voxel above what occupancy implies.** Filling to height t draws the top at t + half a voxel. Write to `surface - voxel / 2`, or landforms stand proud with a ledge where they meet other geometry.

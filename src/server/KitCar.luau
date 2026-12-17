@@ -417,7 +417,16 @@ local function build(player: Player, modeId: string, pose: CFrame, ours: Model?)
 	-- car.DriveSeat the moment its interface arrives, and a store car's
 	-- 1,200 instances were still streaming in then ("DriveSeat is not a
 	-- valid member", and no dash or controls; 2026-12-12).
-	car.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	-- And always, as our own cars are (RigBuilder): Atomic until
+	-- 2026-12-17, when a visit to the garage made from far up the road
+	-- (TUNE, 1.1 km out) left the car held there, past the streaming
+	-- radius. It went from the client and came back as the same instance
+	-- at the way out: this client dressed it a second time, each copy of
+	-- the body hid the other, and the seat was taken before the car was
+	-- back in the tree, so the camera and the dials never started (the
+	-- owner: "when i leave the tune garage my car is invisable or my
+	-- camera is at some strange angle").
+	car.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 	car:SetAttribute("KitMode", modeId)
 	-- Roblox's own speed bar for a seat ("Speed", a number and a yellow to
 	-- red bar over our odometer) off, as on our own cars (RigBuilder): the
