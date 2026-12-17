@@ -101,7 +101,7 @@ local THIN_WORD_GAP = 8
 local PAIR_GAP = 24
 local THIN_PAIR_GAP = 28
 -- In from the screen's bottom left corner.
-local EDGE_X, EDGE_Y = 24, 28
+local EDGE_X, EDGE_Y = 16, 16 -- the tiles' faces' left (TopBar) and the dial's foot (PcDials EDGE): one margin round the HUD (24 and 28 until 2026-12-17)
 
 -- The guide's row at 85% of the sizes above, every part in proportion (the
 -- owner, 2026-12-16: "slightly smaller"). Smaller still reads as hard to

@@ -101,8 +101,12 @@ local SCALE_MIN = 0.85
 local SCALE_MAX = 2.2
 
 local SIZE = 176 -- the dial's diameter: a third of a 620-high screen less a little, clear of the score
-local RIGHT = 26 -- its edge in from the screen's right
-local BOTTOM = 22 -- and from the bottom, as the key guide's on the left
+-- Its edge in from the screen's right and bottom, in screen px whatever the
+-- dial's scale: the key guide's on the left (KeyGuide EDGE_X, EDGE_Y) and
+-- the tiles' faces' (TopBar), so the HUD's corners keep one margin. (It was
+-- 26 and 22 dial px: 24 and 20 on a 510-high window against the guide's 24
+-- and 28 and the tiles' 16.)
+local EDGE = 16
 -- The share of the window's width the dial (with its margin) may take. The
 -- key guide's row ends by 60% of the width (KeyGuide), so a dial within the
 -- right 38% leaves a gap on any window: a tall, narrow one shrinks the dial
@@ -135,7 +139,9 @@ local NUM_UP = Font.new("rbxasset://fonts/families/RobotoCondensed.json", Enum.F
 
 export type Update = (v: any, dt: number, sliding: boolean?) -> ()
 export type Draw = (rpm: number, v: any, dt: number) -> ()
-export type Dial = { id: string, name: string, build: (face: Frame, r: number) -> Draw }
+-- `box`: the dial's size when it is not the round ones' SIZE square;
+-- `flush`: it sits in the screen's very corner, no margin.
+export type Dial = { id: string, name: string, build: (face: Frame, r: number) -> Draw, box: Vector2?, flush: boolean? }
 
 ------------------------------------------------------------------------
 -- Drawing helpers. Everything sits in a square `face` of side 2r whose
@@ -895,11 +901,253 @@ local bladeFull = fullDial({
 	wings = 50,
 })
 
--- The rendered four first: STREET is the dial a PC starts on.
+------------------------------------------------------------------------
+-- The open three (2026-12-17). The owner: "for the speedomoeter make way
+-- better options for me to choose from as i am not a huge fan of the ones
+-- we have right now for the PC layout". Every dial before was a small
+-- round gauge on a dark disc with fine print round it. These have no disc
+-- and no print: the speed big, the revs one thick line that fills beside
+-- it, the gear on a chip. Art from tools/concepts/open_dials.py; sizes are
+-- its dial px. First in the cycle, the fourteen before kept after them.
+--
+--   SWEEP   an open ring in seven thick pieces, one to a thousand, the
+--           last red, filling in one smooth sweep that warms cream, gold,
+--           red toward the shift; a white dart at its end.
+--   STRIP   24 leaning bars (the menus' lean) under the speed, gold from
+--           5, red from 6; the gear on the left of the row.
+--   CORNER  a quarter ring round the screen's own corner (no margin), the
+--           speed inside it by the corner.
+------------------------------------------------------------------------
+local OPEN_ART = {
+	sweepBed = "rbxassetid://70953504831062",
+	sweepA = "rbxassetid://139624352358520",
+	sweepB = "rbxassetid://72390747439098",
+	cornerBed = "rbxassetid://126413738865778",
+	cornerFill = "rbxassetid://128275867329261",
+	stripBed = "rbxassetid://89722107421850",
+	seg = "rbxassetid://71845304375334",
+}
+local OPEN_Z = { bed = 1, live = 2, read = 4 }
+-- A turning gradient's cut: solid one side of the picture's middle.
+local OPEN_CUT = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 0),
+	NumberSequenceKeypoint.new(0.498, 0),
+	NumberSequenceKeypoint.new(0.502, 1),
+	NumberSequenceKeypoint.new(1, 1),
+})
+
+local function openImage(parent: Instance, name: string, id: string, w: number, h: number, z: number): ImageLabel
+	local im = image(parent, name, id, w, z)
+	im.Size = UDim2.fromOffset(w, h)
+	return im
+end
+
+type OpenRead = {
+	speedSize: number,
+	unitSize: number,
+	gearSize: number,
+	gearKind: "slant" | "pill" | "text",
+	gearColor: Color3,
+	bare: boolean?, -- nothing behind the numbers: heavier outlines
+}
+type OpenParts = {
+	speed: TextLabel,
+	unit: TextLabel,
+	gear: Frame,
+	-- The revs to draw (trembling on the limiter), 0-1 of the scale, how
+	-- warm and how hot; sets the speed and steps the gear.
+	step: (rpm: number, v: any, dt: number) -> (number, number, number),
+}
+
+-- The speed, KM/H and the gear, unplaced: each dial sets their places.
+local function openRead(face: Frame, spec: OpenRead): OpenParts
+	local font = Parts.fontLean
+	local speed = Parts.text(face, "Speed", font, Color3.new(1, 1, 1), OPEN_Z.read)
+	speed.TextSize = spec.speedSize
+	speed.Size = UDim2.fromOffset(spec.speedSize * 2.2, spec.speedSize)
+	Parts.outline(speed, if spec.bare then 0.08 else 0.25).Thickness = if spec.bare then 2.5 else 2
+
+	local unit = Parts.text(face, "Unit", Parts.fontUp, CREAM, OPEN_Z.read)
+	unit.Text = "KM/H"
+	unit.TextSize = spec.unitSize
+	unit.Size = UDim2.fromOffset(math.ceil(spec.unitSize * 2.3), spec.unitSize)
+	Parts.outline(unit, if spec.bare then 0.08 else 0.4).Thickness = if spec.bare then 2 else 1
+
+	local holder = W.frame(face, "GearHolder")
+	holder.AnchorPoint = Vector2.new(0.5, 0.5)
+	holder.ZIndex = 5
+	local gear = Parts.gear(holder, { gearKind = spec.gearKind, gearColor = spec.gearColor, font = font })
+	gear.fit(spec.gearSize)
+
+	local shownSpeed = -1
+	return {
+		speed = speed,
+		unit = unit,
+		gear = holder,
+		step = function(rpm: number, v: any, dt: number): (number, number, number)
+			local shown = rpm
+			if (tonumber(v.rpm) or 0) >= Parts.limitRpm - 40 then
+				shown -= TOP * Parts.K.limitShake * (0.5 + 0.5 * math.sin(os.clock() * 2 * math.pi * Parts.K.limitHz))
+			end
+			local k = math.clamp(math.floor((tonumber(v.speed) or 0) + 0.5), 0, 999)
+			if k ~= shownSpeed then
+				shownSpeed = k
+				speed.Text = tostring(k)
+			end
+			local hot = Parts.ramp(shown, Parts.K.hotFrom, FULL_SHIFT_AT)
+			gear.set(v.gear or 1)
+			gear.step(dt, hot)
+			return math.clamp(shown / TOP, 0, 1), Parts.ramp(shown, Parts.K.heatFrom, FULL_SHIFT_AT), hot
+		end,
+	}
+end
+
+-- A dart across a ring of radius R about `centre`, turned by its pivot.
+local function openDart(face: Frame, centre: Vector2, R: number, from: number, to: number): Frame
+	local pivot = W.frame(face, "Pivot")
+	pivot.Position = UDim2.fromOffset(centre.X, centre.Y)
+	pivot.Size = UDim2.fromOffset(0, 0)
+	pivot.ZIndex = OPEN_Z.live + 1
+	local len = R * (to - from)
+	local n = openImage(pivot, "Dart", Parts.art.dart, len * 0.48, len, OPEN_Z.live + 1)
+	n.ScaleType = Enum.ScaleType.Stretch
+	n.AnchorPoint = Vector2.new(0.5, 1)
+	n.Position = UDim2.fromOffset(0, -R * from)
+	return pivot
+end
+
+local function preloadAll(list: { Instance })
+	task.spawn(function()
+		pcall(ContentProvider.PreloadAsync, ContentProvider, list)
+	end)
+end
+
+local SWEEP_BOX = 196
+local function sweepOpen(face: Frame, _r: number): Draw
+	local c = SWEEP_BOX / 2
+	local R = 90 -- the ring's outer edge (open_dials.py)
+	local bed = openImage(face, "Bed", OPEN_ART.sweepBed, SWEEP_BOX, SWEEP_BOX, OPEN_Z.bed)
+	local a = openImage(face, "SweepA", OPEN_ART.sweepA, SWEEP_BOX, SWEEP_BOX, OPEN_Z.live)
+	local b = openImage(face, "SweepB", OPEN_ART.sweepB, SWEEP_BOX, SWEEP_BOX, OPEN_Z.live)
+	local cutA, cutB = Instance.new("UIGradient"), Instance.new("UIGradient")
+	for _, im in { bed, a, b } do
+		im.Position = UDim2.fromOffset(c, c)
+	end
+	cutA.Transparency, cutB.Transparency = OPEN_CUT, OPEN_CUT
+	cutA.Parent, cutB.Parent = a, b
+	local pivot = openDart(face, Vector2.new(c, c), R, 0.84, 1.05)
+
+	local read = openRead(face, { speedSize = 60, unitSize = 12, gearSize = 24, gearKind = "slant", gearColor = CREAM })
+	read.speed.Position = UDim2.fromOffset(c, c - 6)
+	read.unit.Position = UDim2.fromOffset(c, c + 29)
+	read.gear.Position = UDim2.fromOffset(c, c + 58) -- between the ring's two ends (they stop 64 under the middle)
+	preloadAll({ bed, a, b })
+
+	return function(rpm: number, v: any, dt: number)
+		local f, warmth = read.step(rpm, v, dt)
+		local deg = FROM + SWEEP * f
+		pivot.Rotation = deg
+		-- A shows [deg - 180, deg]; held at 45 past the top, B takes over.
+		cutA.Rotation = math.min(deg, 45)
+		cutB.Rotation = deg
+		a.Visible = f > 0.002
+		b.Visible = deg > 43
+		local color = Parts.heat(warmth)
+		a.ImageColor3, b.ImageColor3 = color, color
+	end
+end
+
+-- STRIP's bars, as open_dials.py lays them.
+local STRIP_W, STRIP_H = 198, 88
+local STRIP_BARS, STRIP_PITCH, STRIP_FIRST = 24, 8.2, 4.4
+local STRIP_ROW = 78 -- the bars' middle, px down the box
+local function stripOpen(face: Frame, _r: number): Draw
+	local bed = openImage(face, "Bed", OPEN_ART.stripBed, 201.5, 20, OPEN_Z.bed)
+	bed.AnchorPoint = Vector2.new(0, 0.5)
+	bed.Position = UDim2.fromOffset(-2, STRIP_ROW)
+	local bars: { { image: ImageLabel, level: number, lit: Color3 } } = {}
+	for i = 1, STRIP_BARS do
+		local s = openImage(face, "Bar" .. i, OPEN_ART.seg, 10.75, 18, OPEN_Z.live)
+		s.Position = UDim2.fromOffset(STRIP_FIRST + (i - 1) * STRIP_PITCH, STRIP_ROW)
+		s.ImageTransparency = 1
+		local starts = TOP * (i - 1) / STRIP_BARS
+		bars[i] = { image = s, level = -1, lit = if starts >= RED - 200 then FULL_RED elseif starts >= Parts.K.heatFrom - 1 then Parts.gold else CREAM }
+		s.ImageColor3 = bars[i].lit
+	end
+
+	local read = openRead(face, { speedSize = 62, unitSize = 12, gearSize = 26, gearKind = "slant", gearColor = CREAM, bare = true })
+	-- The row over the bars: the gear at its left, the speed and KM/H at its
+	-- right, all standing on the speed's own baseline.
+	read.speed.AnchorPoint = Vector2.new(1, 0.5)
+	read.speed.TextXAlignment = Enum.TextXAlignment.Right
+	read.speed.Position = UDim2.fromOffset(STRIP_W - 34, 34)
+	read.unit.AnchorPoint = Vector2.new(0, 0.5)
+	read.unit.TextXAlignment = Enum.TextXAlignment.Left
+	read.unit.Position = UDim2.fromOffset(STRIP_W - 29, 50)
+	read.gear.Position = UDim2.fromOffset(22, 42)
+	preloadAll({ bed, bars[1].image })
+
+	return function(rpm: number, v: any, dt: number)
+		local f = read.step(rpm, v, dt)
+		for i, b in bars do
+			local want = math.clamp(f * STRIP_BARS - (i - 1), 0, 1)
+			-- A bar lights at once and goes out over a moment, so a shift's
+			-- drop trails off instead of snapping.
+			local level = if want >= b.level then want else math.max(want, b.level - Parts.K.barFall * dt)
+			if level ~= b.level then
+				b.level = level
+				b.image.ImageTransparency = 1 - level
+			end
+		end
+	end
+end
+
+local CORNER_BOX = 204
+local CORNER_FROM, CORNER_SPAN = -85, 80 -- degrees from straight up: just over the foot to just short of the side
+local function cornerOpen(face: Frame, _r: number): Draw
+	local R = 192
+	local at0 = Vector2.new(CORNER_BOX, CORNER_BOX) -- the ring's centre: the screen's corner
+	local bed = openImage(face, "Bed", OPEN_ART.cornerBed, CORNER_BOX, CORNER_BOX, OPEN_Z.bed)
+	bed.Position = UDim2.fromOffset(CORNER_BOX / 2, CORNER_BOX / 2)
+	-- The fill's picture is a square about the corner, three quarters of it
+	-- off the screen, so the gradient's cut passes through the ring's centre.
+	local fill = openImage(face, "Fill", OPEN_ART.cornerFill, CORNER_BOX * 2, CORNER_BOX * 2, OPEN_Z.live)
+	fill.Position = UDim2.fromOffset(at0.X, at0.Y)
+	local cut = Instance.new("UIGradient")
+	cut.Transparency = OPEN_CUT
+	cut.Parent = fill
+	local pivot = openDart(face, at0, R, 0.925, 1.025)
+
+	local read = openRead(face, { speedSize = 66, unitSize = 12, gearSize = 24, gearKind = "pill", gearColor = Parts.gold })
+	local right = CORNER_BOX - 20
+	read.speed.AnchorPoint = Vector2.new(1, 0.5)
+	read.speed.TextXAlignment = Enum.TextXAlignment.Right
+	read.speed.Position = UDim2.fromOffset(right, CORNER_BOX - 76)
+	read.unit.AnchorPoint = Vector2.new(1, 0.5)
+	read.unit.TextXAlignment = Enum.TextXAlignment.Right
+	read.unit.Position = UDim2.fromOffset(right, CORNER_BOX - 32) -- the row's foot 20 off the screen's, as its side
+	read.gear.Position = UDim2.fromOffset(right - read.unit.Size.X.Offset - 8 - read.gear.Size.X.Offset / 2, CORNER_BOX - 32)
+	preloadAll({ bed, fill })
+
+	return function(rpm: number, v: any, dt: number)
+		local f, warmth = read.step(rpm, v, dt)
+		local deg = CORNER_FROM + CORNER_SPAN * f
+		pivot.Rotation = deg
+		cut.Rotation = deg
+		fill.Visible = f > 0.002
+		fill.ImageColor3 = Parts.heat(warmth)
+	end
+end
+
+-- The open three first (SWEEP is the dial a PC starts on), then the
+-- rendered four.
 -- The full five next (the owner's half dials made round). They took over
 -- the ids "bars" and "glow": the flat ones of those names are "bars_flat"
 -- and "glow_flat", kept as every earlier variation is.
 local list: { Dial } = {
+	{ id = "sweep", name = "SWEEP", build = sweepOpen, box = Vector2.new(SWEEP_BOX, SWEEP_BOX) },
+	{ id = "strip", name = "STRIP", build = stripOpen, box = Vector2.new(STRIP_W, STRIP_H) },
+	{ id = "corner_open", name = "CORNER", build = cornerOpen, box = Vector2.new(CORNER_BOX, CORNER_BOX), flush = true },
 	{ id = "street", name = "STREET", build = street },
 	{ id = "ring", name = "RING", build = ringFull },
 	{ id = "glow", name = "GLOW", build = glowFull },
@@ -948,16 +1196,23 @@ function PcDials.build(root: Frame): Update
 	-- Scales with the window's height, never past WIDTH_SHARE of its width,
 	-- and stays pinned bottom right: rerun on every resize of the HUD's root
 	-- and of the camera's viewport (a window dragged mid-drive).
+	local face: TextButton? = nil
 	local function fit()
 		local w, h = root.AbsoluteSize.X, root.AbsoluteSize.Y
 		if h < 1 or w < 1 then
 			return
 		end
-		local s = math.min(math.clamp(h / REF_H, SCALE_MIN, SCALE_MAX), WIDTH_SHARE * w / (SIZE + RIGHT))
+		local dial = PcDials.current()
+		local wide = if dial.box then dial.box.X else SIZE
+		local edge = if dial.flush then 0 else EDGE
+		local s = math.min(math.clamp(h / REF_H, SCALE_MIN, SCALE_MAX), (WIDTH_SHARE * w - edge) / wide)
 		scale.Scale = s
 		layer.Size = UDim2.fromOffset(w / s, h / s)
+		local f = face
+		if f then
+			f.Position = UDim2.new(1, -edge / s, 1, -edge / s)
+		end
 	end
-	fit()
 	local fitConn = root:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	-- The root's size follows the viewport a frame later at most; fit again
 	-- once it has, and follow a new camera if the old one is replaced.
@@ -976,8 +1231,6 @@ function PcDials.build(root: Frame): Update
 	watchCamera()
 	local camConn = workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watchCamera)
 
-	local r = SIZE / 2
-	local face: TextButton? = nil
 	local draw: Draw = function(_rpm: number, _v: any, _dt: number) end
 	local function make()
 		local old = face
@@ -992,8 +1245,9 @@ function PcDials.build(root: Frame): Update
 		f.BackgroundTransparency = 1
 		f.BorderSizePixel = 0
 		f.AnchorPoint = Vector2.new(1, 1)
-		f.Size = UDim2.fromOffset(SIZE, SIZE)
-		f.Position = UDim2.new(1, -RIGHT, 1, -BOTTOM)
+		local dial = PcDials.current()
+		local box = dial.box or Vector2.new(SIZE, SIZE)
+		f.Size = UDim2.fromOffset(box.X, box.Y)
 		f.ZIndex = 3
 		f.Parent = layer
 		f.Activated:Connect(PcDials.cycle)
@@ -1001,8 +1255,9 @@ function PcDials.build(root: Frame): Update
 		holder.Size = UDim2.fromScale(1, 1)
 		-- (The HUD's gui sorts siblings, so the parts' own ZIndex orders
 		-- them within the dial and the layer's puts the dial over the rest.)
-		draw = PcDials.current().build(holder, r)
+		draw = dial.build(holder, box.X / 2)
 		face = f
+		fit() -- its place and scale: both follow the dial's own box
 	end
 	make()
 	local pickConn = Players.LocalPlayer:GetAttributeChangedSignal(PcDials.ATTRIBUTE):Connect(function()

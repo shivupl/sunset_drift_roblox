@@ -24,7 +24,7 @@
 -- 2026-10-14). Hud.luau and Input/Touch.luau hand each update, flash and
 -- binding here. The top bar's VIEW cycles the driving view (CameraViews; V
 -- on a keyboard) and the new view's name shows here too.
--- A PC's full round dial (PcDials: STREET, RING, GLOW, ARCH, BARS, BLADE,
+-- A PC's speedometer (PcDials: SWEEP, STRIP, CORNER, then STREET, RING, GLOW, ARCH, BARS, BLADE,
 -- DUSK, CARBON, SAND, TACH, CORNER, CREAM, FLAT BARS, FLAT GLOW): N cycles
 -- it while driving, as a click on the dial does; its name shows here.
 --

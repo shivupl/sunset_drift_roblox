@@ -5348,15 +5348,40 @@ Input, camera, HUD, the vehicle controller, effects, car looks
   layouts the menu's CARS and SETTINGS still draw through; `Garage/Rev` is the
   held REV.
 
+**One margin round a PC's HUD** (2026-12-17, the owner: "each element should
+be polished and refined and have optimal placement"): the key guide's left
+and foot and the dial's right and foot are 16 screen px in, the tiles' faces'
+own left (`KeyGuide` EDGE_X / EDGE_Y, `PcDials` EDGE; the dial's margin no
+longer grows with its scale). Before, at 1064 x 510: tiles 16, guide 24 in
+and 28 up, dial 24 in and 20 up. After: guide 16 and 16, dial 16 and 15.3,
+their feet level within 1 px. The cash (14 in) and the tiles are the phone's
+too and were left.
+
 **`PcKeysHidden`** (LocalPlayer, a player's choice, not a look): true when a
 PC player folded the driving key guide (`HudLab/KeyGuide`) to its J KEYS
 pair with the J HIDE pair or the J key (2026-12-16); it outlives a HUD
 rebuild. Phones have no key guide.
 
-**`PcDial`** (LocalPlayer, a player's choice): a PC's speedometer, a full
-round dial bottom right in place of the centred half dial (`HudLab/PcDials`,
+**`PcDial`** (LocalPlayer, a player's choice): a PC's speedometer, bottom
+right in place of the centred half dial (`HudLab/PcDials`,
 built by SunsetHud when the screen is not touch and `ForceTouch` is off;
-phones keep `HudSpeedo`'s half dials). Values, first the four rendered dials
+phones keep `HudSpeedo`'s half dials). First in the cycle, the open three
+(2026-12-17, the owner: "make way better options for me to choose from as i
+am not a huge fan of the ones we have right now for the PC layout"; the
+fourteen before were all small round gauges on a dark disc with fine print,
+these have no disc and no print: the speed big, the revs one thick line
+beside it, the gear on a chip; art by `tools/concepts/open_dials.py`, $0):
+"sweep" (unset: SWEEP, an open ring in seven thick pieces, one to a thousand,
+the last red, filling in one sweep that warms cream, gold, red; a white dart
+at its end; the speed 60 in the middle, the gear between the ring's ends),
+"strip" (STRIP: 24 leaning bars under the speed, gold from 5, red from 6,
+each going out over a moment after a shift; the gear at the row's left;
+nothing behind it), "corner_open" (CORNER: a quarter ring round the screen's
+own corner with no margin, the speed 66 inside it; the old flat CORNER keeps
+the id "corner"). A dial may now have its own box (`Dial.box`, `flush`).
+Awaiting the owner's pick; the fourteen below stay after them until then.
+Measured at 1064 x 510 (dial scale 0.85): SWEEP 167 px, STRIP 168 x 75,
+CORNER 173. Then the four rendered dials
 (2026-12-16, the owner: "make way more detailed better odometer ideas we had
 created some better ones before"; the better ones were the October HUD
 trial's rendered tachos, STREET and STREET D's finishes, and these are drawn
