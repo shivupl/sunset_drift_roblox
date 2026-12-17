@@ -1057,6 +1057,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- The store page's foot on a phone, where the body ends too.
 	local storeFoot: number? = nil
 	local backH: number? = nil
+	local pcTop: number?, pcFoot: number? = nil, nil
 	if onRow then
 		middle = onRow
 		-- As far under the top bar as the store's top, and two more (the
@@ -1070,9 +1071,14 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		local at = Store.place(gui, ctx, s, room)
 		-- (Rounded, not cut: an offset is whole pixels, and cutting left the
 		-- panels a pixel short of both lines.)
-		bodyY = if at.joined then math.floor(Store.tabsTop(at) + 0.5) else math.floor(at.panelY) + 2
-		if at.joined then
+		bodyY = if at.joined and touch then math.floor(Store.tabsTop(at) + 0.5) else math.floor(at.panelY) + 2
+		if at.joined and touch then
 			storeFoot, backH = Store.backLine(at)
+		elseif at.joined then
+			-- A PC: laid out as it was, then drawn as tall as the store,
+			-- from its tabs' top to its page's foot (see `size` below).
+			pcTop = math.floor(Store.tabsTop(at) + 0.5)
+			pcFoot = Store.backLine(at)
 		end
 	else
 		bodyY = margin + rowH + 8
@@ -1119,11 +1125,20 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local sW = math.floor(avail * L.soundW)
 	local lW = math.floor(avail * L.langW)
 	local bodyW = tW + sW + lW + 2 * gap
+	-- The size it is drawn at. A PC's is what makes it as tall as the store's
+	-- page and tabs, and it stands where they do (the owner, 2026-12-17:
+	-- "dont make them so big or take up the whole screen"; Store.PAGE.pc is
+	-- the knob for both).
+	local size = L.size
+	if pcTop and pcFoot then
+		size = math.min((pcFoot - pcTop) / bodyH, L.size)
+		bodyY = pcTop
+	end
 	local body = Make.frame(root, "Body")
 	body.AnchorPoint = Vector2.new(0.5, 0)
 	body.Position = UDim2.fromOffset(math.floor(room.X / 2), bodyY)
 	body.Size = UDim2.fromOffset(bodyW, bodyH)
-	Make.scale(body).Scale = L.size
+	Make.scale(body).Scale = size
 	-- A tap on the body (a panel, or between two) is a tap on Settings, not
 	-- one outside it that closes the menu (the owner, 2026-12-09: "make sure
 	-- when i click the blue pannel aprt it doesnt count as me clicking behind
@@ -1133,7 +1148,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local shutSheet: (() -> boolean)? = nil
 	-- An ✕ beside the body's top right corner since 2026-12-15 (Chrome.close;
 	-- BACK stood bottom left): out of Settings from anywhere in it.
-	local back = Chrome.close(root, touch, room, Vector2.new(room.X / 2 + bodyW * L.size / 2, bodyY), function()
+	local back = Chrome.close(root, touch, room, Vector2.new(room.X / 2 + bodyW * size / 2, bodyY), function()
 		if not ctx.busy() then
 			ctx.act.leave()
 		end

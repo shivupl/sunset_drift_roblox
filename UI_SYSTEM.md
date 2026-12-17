@@ -3972,6 +3972,20 @@ and sized with it (`JOIN`), and the two are one piece in the middle of the room
 under the top bar. The cash keeps its size and corner. A swipe divides by the
 same scale. The test buttons, `StoreSize` and `StoreDetached` are gone.
 
+**On a PC too (2026-12-17).** The owner, of the store and Settings on a PC:
+"better format store and settings pages for pc, dont make them so big or take
+up the whole screen". A PC's store page was drawn at 1 with its tabs across
+the whole top row. Now a PC's is a phone's arrangement: the page at 72%
+(`Store.PAGE.pc`), its tabs on it and as wide as it, the ✕ beside the tabs'
+right end, the piece in the middle of the room under the top row (`JOIN.up.pc`
+= 0). Settings on a PC is laid out as before and then drawn at the size that
+makes it as tall as the store, from the tabs' top to the page's foot
+(SettingsDeck `size`), so `Store.PAGE.pc` sizes both. A PC's ✕ and the daily
+case's BACK keep their own size and corner. Measured in a 1064 x 510 window:
+the store went from 79% of the screen's width and 77% of its height (tabs in
+the top row besides) to 58% and 62%; Settings from 55% and 69% to 52% and 64%.
+Not checked at other window sizes.
+
 The same message asked for new upper buttons for the store, the garage, the
 cars and the settings, drawn in HTML over the game's own captures: ten
 designs, A to J, on https://claude.ai/artifact/GXUqBPGh7wjtoh5KdZU2Zs

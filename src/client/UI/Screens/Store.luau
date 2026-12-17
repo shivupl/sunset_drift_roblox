@@ -94,15 +94,20 @@ Store.STRIP.peek = false
 -- A page's size, its header's with it (the owner, 2026-12-08: "reduce the
 -- store page size overall", "just keep the exact same layout but make it
 -- smaller", then, of five sizes: "vary 1 attached is a good size").
-Store.PAGE = { phone = 0.76, pc = 1 }
--- On a phone BACK and the tabs stand on the page, as wide as it ("keep the
+-- A PC's was 1, its tabs across the whole top row (the owner, 2026-12-17, of
+-- the store and Settings on a PC: "dont make them so big or take up the whole
+-- screen"): now a PC's page is a phone's, smaller in the middle of the room
+-- with its tabs on it. `pc` is the knob for its size.
+Store.PAGE = { phone = 0.76, pc = 0.72 }
+-- BACK and the tabs stand on the page, as wide as it ("keep the
 -- buttons with the menu as well"), and the two are one piece in the middle of
 -- the room under the top bar ("moved down a little kind of centered below the
 -- bar"). `drawn`: the page size the header and the pages' words were drawn
 -- for, so what they are scaled from; `gap`: between the two at that size,
 -- reference pixels; `up`: how far above the middle they stand, reference
--- pixels (the owner set it by hand, 2026-12-09: "go with 19 for the height").
-local JOIN = { drawn = 0.86, gap = 2, up = 19 }
+-- pixels (the owner set it by hand, 2026-12-09: "go with 19 for the height";
+-- a PC's room is tall enough to stand in its middle).
+local JOIN = { drawn = 0.86, gap = 2, up = { phone = 19, pc = 0 } }
 -- A finger's drag on the strip, real pixels but for the last two. `claim`:
 -- how far before the drag is taken for a sideways one (or given up as an
 -- up-and-down one, a page's own cards scrolling); `lean`: how many times
@@ -242,12 +247,12 @@ function Store.place(gui: ScreenGui, ctx: Types.Ctx, s: number, room: Vector2): 
 	local panelY = if onRow then y0 else y0 + headerH + math.floor(frameW * FRAME.gap + 0.5)
 	local panelH = math.min(room.Y - math.floor(frameW * FRAME.foot) - panelY, math.floor(frameW * FRAME.tall))
 	local page = if touch then Store.PAGE.phone else Store.PAGE.pc
-	-- On a phone the header and the page are one piece in the middle of the
-	-- room, `up` above it.
-	local joined = touch and rowMiddle ~= nil
+	-- The header and the page are one piece in the middle of the room, `up`
+	-- above it.
+	local joined = rowMiddle ~= nil
 	local k = page / JOIN.drawn
 	local headH, gap, pageH = headerH * k, JOIN.gap * k, panelH * page
-	local top = math.max(math.floor((room.Y - headH - gap - pageH) / 2) - JOIN.up, 0)
+	local top = math.max(math.floor((room.Y - headH - gap - pageH) / 2) - (if touch then JOIN.up.phone else JOIN.up.pc), 0)
 	return {
 		y0 = y0,
 		onRow = onRow,
@@ -419,7 +424,9 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- button more"); Settings takes the same three lines from Store.place.
 	local pageFoot: number? = nil
 	local backH: number? = nil
-	if fr.joined then
+	-- (A phone's lines only: a PC's ✕ and the daily case's BACK keep their
+	-- own size and corner.)
+	if fr.joined and touch then
 		pageFoot, backH = Store.backLine(fr)
 	end
 	Store.lines = { screen = ctx.screen, touch = touch, foot = pageFoot, height = backH }
