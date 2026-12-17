@@ -58,6 +58,9 @@ export type Props = {
 	-- A PC's card: the name smaller and further in from the card's side and
 	-- foot (DESK).
 	desk: boolean?,
+	-- Upright sides and plain round corners (a PC's MY CARS page; the
+	-- owner, 2026-12-17: "the bxes dont need to be slanted").
+	straight: boolean?,
 }
 export type Card = {
 	root: Frame,
@@ -151,7 +154,8 @@ function CarCard.new(parent: Instance?, props: Props): Card
 	local function px(share: number): number
 		return math.floor(h * share + 0.5)
 	end
-	local lean = Make.lean(h)
+	local straight = props.straight == true
+	local lean = if straight then 0 else Make.lean(h)
 	local pad = px(K.pad)
 	local backLook: string? = if props.plus then nil elseif props.pool then "pool" elseif props.dusk then "dusk" else nil
 
@@ -161,6 +165,11 @@ function CarCard.new(parent: Instance?, props: Props): Card
 	local scale = Make.scale(root)
 
 	local function pane(name: string, color: Color3, sheer: number, outline: boolean): ImageLabel
+		if straight then
+			-- No picture: the plain frames below wear what paint gives it.
+			local i = Make.image(root, name, "", color, sheer)
+			return i
+		end
 		if props.round then
 			return Make.card(root, name, h, color, sheer, outline)
 		end
@@ -175,6 +184,25 @@ function CarCard.new(parent: Instance?, props: Props): Card
 	local edge = pane("Edge", Theme.color.text, GLASS.edge, true)
 	edge.Size = UDim2.fromScale(1, 1)
 	edge.ZIndex = 3
+	local plain: Frame? = nil
+	local plainEdge: UIStroke? = nil
+	if straight then
+		local f = Make.frame(root, "Plain", Theme.color.panel, GLASS.idle)
+		f.Size = UDim2.fromScale(1, 1)
+		f.ZIndex = 0
+		Make.corner(f, Theme.radius.md)
+		local rimBox = Make.frame(root, "PlainEdge")
+		rimBox.Position = UDim2.fromOffset(1, 1)
+		rimBox.Size = UDim2.new(1, -2, 1, -2)
+		rimBox.ZIndex = 3
+		Make.corner(rimBox, Theme.radius.md)
+		local stroke = Instance.new("UIStroke")
+		stroke.Thickness = 1.5
+		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		stroke.Parent = rimBox
+		plain = f
+		plainEdge = stroke
+	end
 	local glow: ImageLabel? = nil
 	if backLook == "pool" then
 		local z = POOL
@@ -226,7 +254,7 @@ function CarCard.new(parent: Instance?, props: Props): Card
 			bar.Position = UDim2.fromScale(0.5, 0.5)
 			bar.Size = if flat then UDim2.fromOffset(arm, thick) else UDim2.fromOffset(thick, arm)
 			bar.ZIndex = 2
-			if not flat then
+			if not flat and not straight then
 				bar.Rotation = math.deg(LEAN)
 			end
 			Make.corner(bar, Theme.radius.pill)
@@ -381,6 +409,12 @@ function CarCard.new(parent: Instance?, props: Props): Card
 			back.ImageTransparency = 1
 			edge.ImageColor3 = if focused then Theme.color.text else Theme.color.gold
 			edge.ImageTransparency = if focused then 0 else PLUS.edge
+		end
+		if plain and plainEdge then
+			plain.BackgroundColor3 = back.ImageColor3
+			plain.BackgroundTransparency = back.ImageTransparency
+			plainEdge.Color = edge.ImageColor3
+			plainEdge.Transparency = edge.ImageTransparency
 		end
 		name.TextColor3 = if light then Theme.color.ink else Theme.color.text
 		word.TextColor3 = if light then Theme.color.goldInk else Theme.color.gold

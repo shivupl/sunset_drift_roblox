@@ -53,7 +53,6 @@ local Client = UI.Parent
 local Types = require(Client:WaitForChild("Garage"):WaitForChild("Looks"):WaitForChild("Types"))
 local CarsStage = require(script.Parent:WaitForChild("CarsStage"))
 local CarsDesk = require(script.Parent:WaitForChild("CarsDesk"))
-local CarsBand = require(script.Parent:WaitForChild("CarsBand"))
 
 local Cars = {}
 
@@ -208,6 +207,19 @@ local PC: Metrics = {
 	dealerW = 216,
 	dealerH = 48,
 }
+-- A PC's improved ribbon (the owner, 2026-12-17: "narrow down to layout 1 and
+-- 4, then make improved versions of each"; LAYOUT 2 on CarsDesk's chip). What
+-- the ribbon did poorly on a PC: a bar as long as the screen with nothing in
+-- its middle, DEALERSHIP and the filters stacked afloat over its far end, and
+-- five cars in sight. Here the bar is as long as what is on it, DEALERSHIP
+-- stands on the bar's line at the row's far end, and the cards are a little
+-- smaller, six across.
+local TIGHT = {
+	across = 6,
+	card = 0.9, -- a card's height, of the ribbon's
+	name = 330, -- the name's room on the bar
+	dealerGap = 24, -- the least between the bar and DEALERSHIP
+}
 -- Round a card in the strip: room for its outline.
 local CARD_INSET = 3
 
@@ -237,7 +249,8 @@ local function beyond(gui: ScreenGui, size: Vector2): (number, number, number, n
 	return UNMEASURED.side, top, UNMEASURED.side, UNMEASURED.foot
 end
 
-local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
+-- `tight`: a PC's improved ribbon (TIGHT), while the owner chooses.
+local function build(gui: ScreenGui, ctx: Types.Ctx, tight: boolean): Types.View
 	local touch = ctx.touch
 	local m = if touch then PHONE else PC
 	local s, room = Theme.fit(touch, ctx.screen)
@@ -331,10 +344,13 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	----------------------------------------------------------------
 	local bodyH = room.Y - bodyY
 	local cardH = math.clamp(math.floor(bodyH * STRIP.h), m.cardMin, m.cardMax)
+	if tight then
+		cardH = math.floor(cardH * TIGHT.card)
+	end
 	local cardLean = Make.lean(cardH)
 	local cardW = math.floor(cardH * STRIP.aspect)
 	do
-		local n = STRIP.across
+		local n = if tight then TIGHT.across else STRIP.across
 		local fit = math.floor((room.X - 2 * m.margin + (n - 1) * cardLean) / (n + (n - 1) * STRIP.gap))
 		if fit < cardW and fit >= cardH * STRIP.aspectMin then
 			cardW = fit
@@ -343,10 +359,22 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local stripH = cardH + 2 * CARD_INSET
 	local stripY = math.min(bodyY + math.floor(bodyH * STRIP.y), room.Y - stripH - 2) - CARD_INSET
 	local paneH = math.clamp(math.floor(bodyH * BAR.bar), BAR.barMin, BAR.barMax)
-	local paneW = room.X - 2 * m.margin
+	-- The row the bar stands in, and the bar.
+	local rowW = room.X - 2 * m.margin
+	local paneW = rowW
 	local paneX = m.margin
 	local paneY = stripY - m.gap - paneH
 	local lean = Make.lean(paneH)
+	if tight then
+		-- As long as the car, the name's room and the three actions.
+		local aH = math.max(m.actionMin, math.floor(paneH * BAR.actionH))
+		local aW = math.clamp(math.floor(paneH * BAR.actionW), m.actionMinW, 240)
+		local aLean = Make.lean(aH)
+		local actionsW = (aH + aLean) - aLean + BAR.between + (aW - aLean + BAR.between) + aW
+		local content = lean + math.floor(paneH * BAR.carIn) + math.floor(paneH * BAR.car) + 6 + TIGHT.name + 10
+			+ actionsW + math.floor(paneH * BAR.actionIn) + lean
+		paneW = math.min(rowW, content)
+	end
 
 	-- The shade under the cards, to the screen's foot.
 	local shadeY = room.Y - RAISE - math.floor((room.Y - stripY + cardH * 0.5) * SIZE)
@@ -596,7 +624,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		table.insert(filterTabs, { id = d.id, label = if d.star then "★" else Loc.t("cars.filter." .. d.id, nil, d.label) })
 	end
 	filters.set(filterTabs)
-	filters.root.Position = UDim2.fromOffset(if rtl then 0 else paneW - filters.root.Size.X.Offset, filterY)
+	filters.root.Position = UDim2.fromOffset(if rtl then rowW - paneW else rowW - filters.root.Size.X.Offset, filterY)
 	-- A PC's TABS chip (CarsDesk.tabs): the screen tried without them.
 	local tabsOn = touch or CarsDesk.tabs()
 	filters.root.Visible = tabsOn
@@ -623,9 +651,13 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	-- Raised, the face stands its lift over the button's box.
 	local dealerH = dealerWhole - Theme.raisedLift
 	local dealerW = math.floor(m.dealerW / SIZE)
-	local dealerX = if rtl then 0 else paneW - dealerW
+	local dealerX = if rtl then rowW - paneW else rowW - dealerW
 	-- Without the filters it stands where they stood, over the bar.
 	local dealerTop = if tabsOn then filterY - math.floor(DEALER.step / SIZE) - dealerWhole else -m.gap - dealerWhole
+	if tight and rowW - paneW >= dealerW + TIGHT.dealerGap then
+		-- Beside the bar, on its line.
+		dealerTop = math.floor((paneH - dealerWhole) / 2)
+	end
 	local dealerTone = Fade.named(DEALER.fade)
 	local dealerGlow = Make.image(hero, "DealerGlow", Make.art.glow, dealerTone.top, DEALER.glow)
 	dealerGlow.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -1085,13 +1117,10 @@ Cars.layout = {
 		end
 		-- A PC's other arrangements, while the owner chooses (CarsDesk).
 		local desk = CarsDesk.look()
-		if not ctx.touch and (desk == "block" or desk == "corner") then
-			return CarsBand.build(gui, ctx, desk)
-		end
-		if not ctx.touch and desk ~= "ribbon" then
+		if not ctx.touch and (desk == "page" or desk == "page2") then
 			return CarsDesk.build(gui, ctx, desk)
 		end
-		return build(gui, ctx)
+		return build(gui, ctx, not ctx.touch and desk == "ribbon2")
 	end,
 } :: Types.Layout
 

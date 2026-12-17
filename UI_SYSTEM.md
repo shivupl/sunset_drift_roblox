@@ -4059,6 +4059,24 @@ console clean. CUSTOMIZE and the action were not pressed, arrow keys not
 tried, other window shapes not seen; the block's last nudge (the car a little
 further along, so a tall car's nose clears its name) was not looked at again.
 
+**Narrowed to the ribbon and the page (2026-12-17).** The owner: "narrow down
+to layout 1 and 4, then make improved versions of each. for 4- the bxes dont
+need to be slanted". The block, the corner (`CarsBand.luau`, deleted) and the
+side (cut out of `CarsDesk.luau`) are gone. The chip now steps four
+(`CarsDesk.LOOKS`): ribbon, ribbon2, page, page2.
+- **ribbon2** (UI/Screens/Cars `TIGHT`): the bar as long as what is on it (the
+  car, 330 for the name, the three actions), DEALERSHIP on the bar's line at
+  the row's far end where the row leaves it room, the filters over the far
+  end as before, and the cards at 0.9 of their height, six across.
+- **page2** (`CarsDesk`): straight cards with a 10 gap (CarCard's `straight`:
+  upright sides, plain round corners, a stroke for the outline), and the car
+  picked standing on the sunset the garage's sheets wear
+  (`Make.art.sheetHeadCar`) across the top half of its panel, sinking into the
+  panel's colour.
+Seen in a 960 x 460 window with ten cars; on page2 a card picked and the star
+pressed. CUSTOMIZE, the action and arrow keys not tried. Awaiting the pick of
+one; the other three, the chip and the attribute go then.
+
 **The filter tabs, tried off (2026-12-17).** The owner: "tentitvaely im
 thinking about removing the sorter, fwd,rwd awd". A TABS chip beside LAYOUT
 (a PC only) sets the LocalPlayer attribute `CarsTabs` to "off": every PC

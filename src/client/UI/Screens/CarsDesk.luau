@@ -1,26 +1,25 @@
 --!strict
--- MY CARS on a PC, two more arrangements beside the ribbon (UI/Screens/Cars):
--- the owner, 2026-12-17, of MY CARS on a PC: "reimagine possibly a better
--- layout for pc if you see one fit. you can make a couple". The ribbon was
--- chosen on a phone: one row of cards along the foot that a mouse must drag
--- sideways, and a long bar with an empty middle. Both of these show more
--- cars at once in a grid a mouse wheel scrolls.
+-- MY CARS on a PC, the page beside the ribbon (UI/Screens/Cars): the owner,
+-- 2026-12-17, of MY CARS on a PC: "reimagine possibly a better layout for pc
+-- if you see one fit. you can make a couple". The ribbon was chosen on a
+-- phone: one row of cards along the foot and a long bar with an empty
+-- middle. Of the four made beside it (page, side, and CarsBand's block and
+-- corner) the owner kept this one and the ribbon: "narrow down to layout 1
+-- and 4, then make improved versions of each. for 4- the bxes dont need to be
+-- slanted". The others are deleted.
 --
---   page   a page in the middle of the room, standing where the store's and
---          Settings' stand (Store.place): on its near side a panel with the
---          filters, DEALERSHIP and every car in a grid three across; on its
---          far side a panel with the car picked, painted large, its name,
---          what it is to you, the star, CUSTOMIZE and the one action; the ✕
---          beside its top corner, as the store's
---   side   the game left in sight: a tall panel down the screen's far side
---          with the filters, the cars two across and DEALERSHIP at its foot;
---          the car picked on a short bar in the near bottom corner, with its
---          name, the star, CUSTOMIZE and the action; BACK under Roblox's
---          button, as the ribbon has it
+--   page    a page in the middle of the room, standing where the store's and
+--           Settings' stand (Store.place): on its near side a panel with the
+--           filters, DEALERSHIP and every car in a grid three across; on its
+--           far side a panel with the car picked, painted large, its name,
+--           what it is to you, the star, CUSTOMIZE and the one action; the ✕
+--           beside its top corner, as the store's
+--   page2   the same improved: the cards straight, with a plain gap, and the
+--           car picked standing on the sunset the garage's sheets wear
 --
--- Which is shown: the LocalPlayer attribute `CarsDesk` ("page", "side";
--- anything else the ribbon), stepped by the LAYOUT chip in the top row
--- (CarsDesk.chip), which the ribbon draws on a PC too. Until the owner
+-- Which is shown: the LocalPlayer attribute `CarsDesk` ("ribbon2", "page",
+-- "page2"; anything else the ribbon), stepped by the LAYOUT chip in the top
+-- row (CarsDesk.chip), which the ribbon draws on a PC too. Until the owner
 -- picks. Not mirrored for a right-to-left language yet.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -45,8 +44,10 @@ local CarsDesk = {}
 
 CarsDesk.ATTRIBUTE = "CarsDesk"
 -- The chip's order; the first is the ribbon.
--- "block" and "corner" are UI/Screens/CarsBand's, made of the ribbon's pieces.
-CarsDesk.LOOKS = { "ribbon", "block", "corner", "page", "side" }
+-- The owner, 2026-12-17: "narrow down to layout 1 and 4, then make improved
+-- versions of each": the ribbon and the page stay, each with an improved one
+-- after it ("ribbon2" is UI/Screens/Cars' TIGHT; "page2" is here).
+CarsDesk.LOOKS = { "ribbon", "ribbon2", "page", "page2" }
 -- The filter tabs (ALL, RWD, FWD, AWD, the starred): the owner, 2026-12-17,
 -- "tentitvaely im thinking about removing the sorter, fwd,rwd awd". While
 -- this LocalPlayer attribute says "off" a PC's MY CARS is drawn without them
@@ -79,17 +80,14 @@ local K = {
 	chipH = 30,
 	actionH = 56,
 	secondH = 48,
-	-- The side.
-	sideW = 0.31, -- the panel's width, of the room's
-	sideMin = 430,
-	sideMax = 560,
-	sideAcross = 2,
-	barH = 96,
-	barMax = 1040,
-	barFoot = 26, -- from the bar to the screen's foot
-	barCar = 2.6, -- the car's width for the bar's height
-	barAction = 196,
-	barActionH = 60,
+	-- The improved page (`page2`): straight cards with a plain gap between
+	-- them ("for 4- the bxes dont need to be slanted"), and the car picked
+	-- on the sunset the garage's sheets wear (Make.art.sheetHeadCar), so the
+	-- page keeps the ribbon's painting.
+	plainGap = 10,
+	head = 0.5, -- the sunset's height, of the picked car's panel
+	headFoot = 0.9, -- the line the car stands on, down the sunset
+	headSink = 0.4, -- the sunset's foot sinking into the panel, of its height
 }
 
 type Rect = { x: number, y: number, w: number, h: number }
@@ -138,7 +136,7 @@ end
 
 function CarsDesk.build(gui: ScreenGui, ctx: Types.Ctx, look: string): Types.View
 	local s, room = Theme.fit(false, ctx.screen)
-	local page = look == "page"
+	local plus = look == "page2"
 
 	local root = Make.frame(gui, "Cars")
 	root.Size = UDim2.fromOffset(room.X, room.Y)
@@ -180,11 +178,9 @@ function CarsDesk.build(gui: ScreenGui, ctx: Types.Ctx, look: string): Types.Vie
 	-- Where the pieces stand.
 	----------------------------------------------------------------
 	local list: Rect -- the cars' panel
-	local across: number
-	local hero: Frame -- the car picked: a panel (page) or a bar (side)
-	local heroRect: Rect
-	local back: GuiObject
-	if page then
+	local heroRect: Rect -- the car picked
+	local across = K.across
+	do
 		local at = Store.place(gui, ctx, s, room)
 		local w = math.floor(at.frameW * at.page)
 		local top = bodyY + 6
@@ -197,22 +193,9 @@ function CarsDesk.build(gui: ScreenGui, ctx: Types.Ctx, look: string): Types.Vie
 		local listW = math.floor((w - K.gap) * K.listShare)
 		list = { x = x0, y = top, w = listW, h = foot - top }
 		heroRect = { x = x0 + listW + K.gap, y = top, w = w - K.gap - listW, h = foot - top }
-		across = K.across
-		hero = Panel.new(ui, "Hero", { radius = Theme.radius.md })
-		back = Chrome.close(ui, false, room, Vector2.new(x0 + w, top), leave)
-	else
-		local w = math.clamp(math.floor(room.X * K.sideW), K.sideMin, K.sideMax)
-		local top = bodyY + 6
-		list = { x = room.X - K.margin - w, y = top, w = w, h = room.Y - top - K.barFoot }
-		local barW = math.min(list.x - K.gap - K.margin, K.barMax)
-		heroRect = { x = K.margin, y = room.Y - K.barFoot - K.barH, w = barW, h = K.barH }
-		across = K.sideAcross
-		hero = Make.frame(ui, "Hero")
-		local b = Chrome.back(ui, titleKey, false, false, room, nil, leave)
-		b.AnchorPoint = Vector2.new(0, 0)
-		b.Position = UDim2.fromOffset(K.margin, bodyY + 4)
-		back = b
 	end
+	local hero = Panel.new(ui, "Hero", { radius = Theme.radius.md })
+	local back = Chrome.close(ui, false, room, Vector2.new(heroRect.x + heroRect.w, heroRect.y), leave)
 	hero.Position = UDim2.fromOffset(heroRect.x, heroRect.y)
 	hero.Size = UDim2.fromOffset(heroRect.w, heroRect.h)
 
@@ -260,24 +243,13 @@ function CarsDesk.build(gui: ScreenGui, ctx: Types.Ctx, look: string): Types.Vie
 			end
 		end
 	end
-	-- DEALERSHIP: beside the filters on the page; along the panel's foot on
-	-- the side, where the filters fill the panel's width.
+	-- DEALERSHIP: beside the filters.
 	local lift = Theme.raisedLift
 	local dealerH = K.filterH - lift
-	local dealerW = if page then K.dealerW else innerW
+	local dealerW = K.dealerW
 	local gridTop = K.pad + K.filterH + 12
 	local gridFoot = list.h - K.pad
-	local dealerAt: Vector2
-	if page then
-		dealerAt = Vector2.new(list.w - K.pad - dealerW, K.pad + lift)
-	else
-		-- Without the filters the side's cards start at the panel's top.
-		if not tabsOn then
-			gridTop = K.pad
-		end
-		gridFoot -= K.filterH + 12
-		dealerAt = Vector2.new(K.pad, list.h - K.pad - dealerH)
-	end
+	local dealerAt = Vector2.new(list.w - K.pad - dealerW, K.pad + lift)
 	local dealer = Button.new(panel, {
 		text = "+  " .. Loc.t("cars.dealer", nil, "DEALERSHIP"),
 		kind = "primary",
@@ -296,10 +268,15 @@ function CarsDesk.build(gui: ScreenGui, ctx: Types.Ctx, look: string): Types.Vie
 	local gridW = innerW - K.scroll - 4
 	local cardH = math.floor(gridW / across / K.cardAspect)
 	local cardW = 0
-	for _ = 1, 2 do
-		local lean = Make.lean(cardH)
-		cardW = math.floor((gridW - 6 + (across - 1) * (lean - K.cardGap)) / across)
+	if plus then
+		cardW = math.floor((gridW - 6 - (across - 1) * K.plainGap) / across)
 		cardH = math.floor(cardW / K.cardAspect)
+	else
+		for _ = 1, 2 do
+			local lean = Make.lean(cardH)
+			cardW = math.floor((gridW - 6 + (across - 1) * (lean - K.cardGap)) / across)
+			cardH = math.floor(cardW / K.cardAspect)
+		end
 	end
 	local cardLean = Make.lean(cardH)
 	local strip = Instance.new("ScrollingFrame")
@@ -322,7 +299,7 @@ function CarsDesk.build(gui: ScreenGui, ctx: Types.Ctx, look: string): Types.Vie
 	Make.pad(cards, 3, 3, 3, 3)
 	local grid = Instance.new("UIGridLayout")
 	grid.CellSize = UDim2.fromOffset(cardW, cardH)
-	grid.CellPadding = UDim2.fromOffset(K.cardGap - cardLean, K.rowGap)
+	grid.CellPadding = UDim2.fromOffset(if plus then K.plainGap else K.cardGap - cardLean, K.rowGap)
 	grid.FillDirectionMaxCells = across
 	grid.SortOrder = Enum.SortOrder.LayoutOrder
 	grid.Parent = cards
@@ -370,10 +347,33 @@ function CarsDesk.build(gui: ScreenGui, ctx: Types.Ctx, look: string): Types.Vie
 
 	-- The three buttons' boxes, then the buttons.
 	local starBox: Rect, customBox: Rect, actionBox: Rect
-	if page then
+	do
 		local w = heroRect.w - 2 * K.pad
 		local carFoot = math.floor(heroRect.h * K.carFoot)
 		local carW = math.min(w - 2 * K.pad, math.floor((carFoot - K.pad) * K.carWide))
+		if plus then
+			-- The sunset across the panel's top, rounded with it and cut
+			-- square at its foot, sinking into the panel (the garage's
+			-- sheets' head); the car stands on its ground.
+			local headH = math.floor(heroRect.h * K.head)
+			local sun = Make.frame(hero, "Head")
+			sun.Position = UDim2.fromOffset(1, 1)
+			sun.Size = UDim2.fromOffset(heroRect.w - 2, headH)
+			sun.ClipsDescendants = true
+			local art = Make.image(sun, "Art", Make.art.sheetHeadCar)
+			art.Size = UDim2.new(1, 0, 1, Theme.radius.md + 2)
+			art.ScaleType = Enum.ScaleType.Crop
+			Make.corner(art, Theme.radius.md - 1)
+			local sink = Make.frame(sun, "Sink", Theme.color.panel, 0)
+			sink.AnchorPoint = Vector2.new(0, 1)
+			sink.Position = UDim2.fromScale(0, 1)
+			sink.Size = UDim2.new(1, 0, K.headSink, 0)
+			local sinkFall = Instance.new("UIGradient")
+			sinkFall.Rotation = 90
+			sinkFall.Transparency = NumberSequence.new(1, 0)
+			sinkFall.Parent = sink
+			carFoot = math.floor(headH * K.headFoot)
+		end
 		stage.Position = UDim2.fromOffset(math.floor(heroRect.w / 2), carFoot)
 		stage.Size = UDim2.fromOffset(carW, carFoot - K.pad)
 		name.Position = UDim2.fromOffset(K.pad, carFoot + 16)
@@ -385,34 +385,6 @@ function CarsDesk.build(gui: ScreenGui, ctx: Types.Ctx, look: string): Types.Vie
 		actionBox = { x = K.pad, y = actionY, w = w, h = K.actionH }
 		starBox = { x = K.pad, y = secondY, w = K.secondH + 12, h = K.secondH }
 		customBox = { x = K.pad + starBox.w + 8, y = secondY, w = w - starBox.w - 8, h = K.secondH }
-	else
-		local h = heroRect.h
-		local lean = Make.lean(h)
-		local pane = Make.card(hero, "Pane", h, Theme.color.panelHi, 0.03)
-		pane.Size = UDim2.fromScale(1, 1)
-		Make.solid(pane)
-		local edge = Make.card(hero, "Edge", h, Theme.color.gold, 0, true)
-		edge.Size = UDim2.fromScale(1, 1)
-		local carW = math.floor(h * K.barCar)
-		local carFoot = math.floor(h * 0.82)
-		local carX = lean + math.floor(h * 0.1) + math.floor(carW / 2)
-		stage.Position = UDim2.fromOffset(carX, carFoot)
-		stage.Size = UDim2.fromOffset(carW, carFoot - 4)
-		local ah = K.barActionH
-		local ay = math.floor((h - ah + lift) / 2)
-		local al = Make.lean(ah)
-		local ax = math.floor(heroRect.w - lean * (ay / h) - math.floor(h * 0.12) - K.barAction)
-		local step = K.barAction - al + 8
-		actionBox = { x = ax, y = ay, w = K.barAction, h = ah }
-		customBox = { x = ax - step, y = ay, w = K.barAction, h = ah }
-		local starW = ah + al
-		starBox = { x = customBox.x - (starW - al + 8), y = ay, w = starW, h = ah }
-		local nameX = carX + math.floor(carW / 2) + 6
-		local nameS = 38
-		name.Position = UDim2.fromOffset(nameX, math.floor(h * 0.09))
-		name.Size = UDim2.fromOffset(math.max(starBox.x - 10 - nameX, 60), nameS)
-		nameCap.MaxTextSize = nameS
-		state.Position = UDim2.fromOffset(nameX, math.floor(h * 0.09) + nameS + 2)
 	end
 
 	local starButton = Button.new(hero, {
@@ -422,7 +394,7 @@ function CarsDesk.build(gui: ScreenGui, ctx: Types.Ctx, look: string): Types.Vie
 		height = starBox.h,
 		style = { font = Theme.type.title.font, size = math.floor(starBox.h * 0.56) },
 		round = true,
-		straight = page,
+		straight = true,
 		raised = true,
 		tone = Theme.raised.blockGold,
 		onActivated = function()
@@ -446,7 +418,7 @@ function CarsDesk.build(gui: ScreenGui, ctx: Types.Ctx, look: string): Types.Vie
 			height = customBox.h,
 			style = { font = Theme.type.button.font, size = math.floor(customBox.h * 0.44) },
 			round = true,
-			straight = page,
+			straight = true,
 			raised = true,
 			onActivated = function()
 				if not ctx.busy() then
@@ -467,7 +439,7 @@ function CarsDesk.build(gui: ScreenGui, ctx: Types.Ctx, look: string): Types.Vie
 		style = { font = Theme.type.button.font, size = math.floor(actionBox.h * 0.44) },
 		sound = "",
 		round = true,
-		straight = page,
+		straight = true,
 		raised = true,
 		onActivated = function()
 			if not ctx.busy() then
@@ -510,6 +482,7 @@ function CarsDesk.build(gui: ScreenGui, ctx: Types.Ctx, look: string): Types.Vie
 				pool = true,
 				round = true,
 				desk = true,
+				straight = plus,
 			})
 			card.root.Name = "Item_" .. e.key
 			card.root.LayoutOrder = i
@@ -631,7 +604,7 @@ function CarsDesk.build(gui: ScreenGui, ctx: Types.Ctx, look: string): Types.Vie
 		end
 		Motion.arrive(head, Vector2.new(0, -Theme.slide))
 		Motion.arrive(back, Vector2.new(0, -Theme.slide))
-		Motion.arrive(panel, Vector2.new(if page then 0 else Theme.slide, if page then Theme.slide * 0.5 else 0))
+		Motion.arrive(panel, Vector2.new(0, Theme.slide * 0.5))
 		Motion.arrive(hero, Vector2.new(0, Theme.slide * 0.5))
 	end
 
