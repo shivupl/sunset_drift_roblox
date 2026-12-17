@@ -4009,6 +4009,27 @@ painting, name, IN USE, star, CUSTOMIZE and the action), the cards' pictures
 and ticks, the strip's shades and its scroll bar. The bar's middle is empty on
 a wide screen (about a third of its length); nothing was put there.
 
+**Two more PC arrangements (2026-12-17).** The owner, of that pass: "i wanted
+you to not polish but reimagine possibly a better layout for pc if you see one
+fit. you can make a couple". `UI/Screens/CarsDesk.luau` draws two, beside the
+ribbon, on a LAYOUT chip in the top row left of the cash (a PC only; the
+LocalPlayer attribute `CarsDesk`: "page", "side", anything else the ribbon;
+Menu/Cars lays the page out again when it changes):
+- **page**: a page in the middle of the room on the store's and Settings'
+  lines (`Store.place`). A panel with the filters, DEALERSHIP and the cars in
+  a grid three across; beside it a panel with the car picked painted large,
+  its name, IN USE or its price, the star, CUSTOMIZE and the action; the ✕
+  beside its corner.
+- **side**: the game left in sight. A tall panel down the screen's far side
+  with the filters, the cars two across and DEALERSHIP along its foot; the car
+  picked on a short bar in the near bottom corner; BACK under Roblox's button.
+Both grids scroll up and down, so a mouse wheel moves them (the ribbon's row
+must be dragged). Neither is mirrored for a right-to-left language yet, and
+neither has the ribbon's shades on the game. Seen in a 1064 x 510 window with
+one car and with eight; a filter was tried on "side". Picking a card, the
+star, CUSTOMIZE and the action were not pressed. Awaiting the owner's pick;
+the ones not picked, the chip and the attribute go then.
+
 The same message asked for new upper buttons for the store, the garage, the
 cars and the settings, drawn in HTML over the game's own captures: ten
 designs, A to J, on https://claude.ai/artifact/GXUqBPGh7wjtoh5KdZU2Zs

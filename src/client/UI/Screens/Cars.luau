@@ -52,6 +52,7 @@ local TabBar = require(Components:WaitForChild("TabBar"))
 local Client = UI.Parent
 local Types = require(Client:WaitForChild("Garage"):WaitForChild("Looks"):WaitForChild("Types"))
 local CarsStage = require(script.Parent:WaitForChild("CarsStage"))
+local CarsDesk = require(script.Parent:WaitForChild("CarsDesk"))
 
 local Cars = {}
 
@@ -296,6 +297,11 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	back.AnchorPoint = Vector2.new(0, 0)
 	back.Position = UDim2.fromOffset(m.margin, bodyY + 4)
 	local cash = Chrome.cash(ui, touch, rtl and not onRow, room.X, middle)
+	-- A PC's LAYOUT chip: this ribbon, or one of CarsDesk's two (the owner
+	-- choosing, 2026-12-17).
+	if not touch then
+		CarsDesk.chip(ui, room, middle)
+	end
 
 	----------------------------------------------------------------
 	-- The shades on the game, across the whole screen.
@@ -1071,6 +1077,11 @@ Cars.layout = {
 	build = function(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		if Players.LocalPlayer:GetAttribute(LOOK_ATTRIBUTE) == "stage" then
 			return CarsStage.layout.build(gui, ctx)
+		end
+		-- A PC's other arrangements, while the owner chooses (CarsDesk).
+		local desk = CarsDesk.look()
+		if not ctx.touch and desk ~= "ribbon" then
+			return CarsDesk.build(gui, ctx, desk)
 		end
 		return build(gui, ctx)
 	end,
