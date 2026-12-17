@@ -4179,6 +4179,15 @@ Seen in a 1064 x 510 window: `glow` and `sun` once each, with one car owned.
 `road` was not looked at in the panel. When the owner picks: the chip, the
 attribute and the others go.
 
+**The sunset's dark run down the panel (2026-12-17, last).** The owner: "the
+backs looks good but you have to make the bottom part (the dark part) kind of
+stretch and transition down into the dark behind the buttons". The sunset's
+foot now fades into the panel's colour over 0.34 of its height
+(`headSinkOwn`, was 0.22), and under it a block of that colour (`Run`) goes
+on behind the name and the buttons, thinning to nothing by the panel's foot
+(`K.headRun`), so there is no line where the picture ends. Seen once, with
+`glow`.
+
 The same message asked for new upper buttons for the store, the garage, the
 cars and the settings, drawn in HTML over the game's own captures: ten
 designs, A to J, on https://claude.ai/artifact/GXUqBPGh7wjtoh5KdZU2Zs

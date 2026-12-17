@@ -107,7 +107,14 @@ local K = {
 	-- and the three painted for here, whose own ground is near the panel's
 	-- colour already.
 	headSink = 0.4,
-	headSinkOwn = 0.22,
+	headSinkOwn = 0.34,
+	-- Under the sunset its dark runs on down behind the name and the buttons
+	-- and thins out to the panel's own glass by the panel's foot (the owner,
+	-- 2026-12-17: "make the bottom part (the dark part) kind of stretch and
+	-- transition down into the dark behind the buttons"); the sunset's foot
+	-- was a line across the panel without it. `headRun`: how sheer it is
+	-- where it starts and half way down.
+	headRun = { 0, 0.45 },
 }
 
 type Rect = { x: number, y: number, w: number, h: number }
@@ -387,6 +394,18 @@ function CarsDesk.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		sinkFall.Rotation = 90
 		sinkFall.Transparency = NumberSequence.new(1, 0)
 		sinkFall.Parent = fall
+		local runY = 1 + headH
+		local run = Make.frame(hero, "Run", Theme.color.panel, 0)
+		run.Position = UDim2.fromOffset(1, runY)
+		run.Size = UDim2.fromOffset(heroRect.w - 2, heroRect.h - Theme.radius.md - runY)
+		local runFall = Instance.new("UIGradient")
+		runFall.Rotation = 90
+		runFall.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, K.headRun[1]),
+			NumberSequenceKeypoint.new(0.5, K.headRun[2]),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		runFall.Parent = run
 		local carH = carFoot - K.pad
 		stage.Position = UDim2.fromOffset(math.floor(heroRect.w / 2), carFoot)
 		stage.Size = UDim2.fromOffset(math.min(w - 2 * K.pad, math.floor(carH * K.carWide)), carH)
