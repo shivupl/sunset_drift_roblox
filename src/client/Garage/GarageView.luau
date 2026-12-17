@@ -832,6 +832,15 @@ local kitBack = false -- this visit was made from the kit car
 -- out of the garage (the owner, 2026-12-17; server GarageService
 -- "driveBack").
 local cameAfar: string? = nil
+-- Something was fitted this visit (GaragePanel's EQUIP says so). The look's
+-- attributes come from the server a moment after the tap, so BACK pressed
+-- right after EQUIP still read the old look and sent the car back to the
+-- road (found in the pre-merge check, 2026-12-18). Fitting the first part
+-- again counts as a change too.
+local fitted = false
+function GarageView.carChanged()
+	fitted = true
+end
 local function lookNow(): string
 	local car = myCar()
 	local id = car and car:GetAttribute(VehicleRig.CAR_ID_ATTRIBUTE)
@@ -1251,8 +1260,9 @@ local function exitView(resumed: boolean)
 end
 
 local function driveBackOut(): boolean
-	local resumed = cameAfar ~= nil and cameAfar == lookNow()
+	local resumed = cameAfar ~= nil and not fitted and cameAfar == lookNow()
 	cameAfar = nil
+	fitted = false
 	exitView(resumed)
 	-- The server holds the car anchored through the seating until "go": let
 	-- go before this client's sim runs, it fell and could land on its side
@@ -1620,6 +1630,7 @@ local function driveIn(g: Garage, carId: string, afar: boolean?)
 		fading = false
 	end)
 	cameAfar = if afar then lookNow() else nil
+	fitted = false
 	local status = garageAction(if afar then "bringIn" else "driveIn")
 	while fading do
 		task.wait()

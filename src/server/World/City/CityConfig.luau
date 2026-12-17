@@ -324,6 +324,10 @@ local config = {
 		-- The median's hedges kept their own spacing (they stood between
 		-- the palms, one a gap).
 		hedgeSpacingM = 28,
+		-- A hedge is left out where its end would come this near a median
+		-- palm's trunk (with the palms at 90 m and the hedges at 28 m some
+		-- meet: at 135 m and 225 m along a boulevard).
+		hedgeClearOfPalmM = 2,
 		lampSpacingM = 45,
 		sideStreetLampSpacingM = 60,
 		lampSetbackM = 1.0, -- from the kerb, on the pavement

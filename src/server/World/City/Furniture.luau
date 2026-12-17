@@ -169,6 +169,15 @@ function Furniture.build(ctx: Context, c: CCfg, plan: Streets.Plan, parent: Inst
 			-- Hedges between the median palms, clipped boxes.
 			local hd = f.hedgeSpacingM
 			while hd + f.hedgeLengthM / 2 < len do
+				-- Not where a median palm stands (they are at half a
+				-- spacing, then every spacing): the trunk would come up
+				-- through the hedge.
+				local sp = f.medianPalmSpacingM
+				local palmAt = math.floor(hd / sp) * sp + sp / 2
+				if math.abs(hd - palmAt) < f.hedgeLengthM / 2 + f.medianPalmJitterM + f.hedgeClearOfPalmM then
+					hd += f.hedgeSpacingM
+					continue
+				end
 				local x, z = along(seg, hd, 0)
 				local sx, sz = if alongX then f.hedgeLengthM else 1.4, if alongX then 1.4 else f.hedgeLengthM
 				Build.part({ name = "Hedge", size = Vector3.new(ctx.s(sx), ctx.s(0.9), ctx.s(sz)), cframe = CFrame.new(at(ctx, x, z, medianTop + 0.45)), color = Color3.fromRGB(64, 92, 52):Lerp(Color3.new(0, 0, 0), rng:NextNumber(0, 0.15)), material = Enum.Material.Grass, parent = street })

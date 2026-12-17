@@ -1223,6 +1223,8 @@ local function equipPreview()
 	popCard(p.id)
 	want[p.slot] = p.id
 	sendEquip(p.slot)
+	-- The way out is the garage's now, not back to the road (GarageView).
+	GarageView.carChanged()
 	refresh()
 end
 
