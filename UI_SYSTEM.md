@@ -4077,6 +4077,30 @@ Seen in a 960 x 460 window with ten cars; on page2 a card picked and the star
 pressed. CUSTOMIZE, the action and arrow keys not tried. Awaiting the pick of
 one; the other three, the chip and the attribute go then.
 
+**Two left, each refined (2026-12-17, later).** The owner: "narrow to 4 and 1,
+refine and polish each more, make sure for 1 its not too long and the car
+boxes could be a bit smaller, for 4, spacing etc can be improved". The chip
+steps two now (`CarsDesk.LOOKS`): ribbon, page. ribbon2 and the slanted page
+are deleted (ribbon2's `TIGHT` with them).
+- **ribbon**: first tried as ribbon2 pushed further (bar 250 for the name,
+  cards at 0.8, seven across); the owner, seeing it: "doesnt look good right
+  now, dont just reduce length of ribon but all". So a PC's ribbon is the
+  phone's arrangement unchanged, the whole body drawn smaller: `BODY` in
+  UI/Screens/Cars, 0.88 on a phone, 0.74 on a PC. DEALERSHIP's metrics are
+  divided by the phone's 0.88 on both, so it shrinks with the rest. Lesson:
+  for this owner "smaller" on a settled screen means the whole piece in its
+  proportions, not one part cut.
+- **page** (`CarsDesk`, the straight one): nothing slanted now (the filters are
+  the straight raised tabs); one step (`K.pad` 16) inside a panel, between the
+  two panels and from the filters to the grid, `K.near` 10 between cards and
+  between buttons; the cards run from the filters' near edge to DEALERSHIP's
+  far one (the scroll bar stands in the panel's edge) and whole rows fill the
+  panel to its foot (a card grows taller for it, down to 1.6 wide for its
+  height); the picked car's panel is laid from its foot up (action, star and
+  CUSTOMIZE, state, name) and the sunset takes the rest, so no empty stretch.
+Seen in a 1064 x 510 window with ten cars: on the page a card picked, the
+star and the RWD tab pressed; on the ribbon one capture after the change.
+
 **The filter tabs, tried off (2026-12-17).** The owner: "tentitvaely im
 thinking about removing the sorter, fwd,rwd awd". A TABS chip beside LAYOUT
 (a PC only) sets the LocalPlayer attribute `CarsTabs` to "off": every PC
