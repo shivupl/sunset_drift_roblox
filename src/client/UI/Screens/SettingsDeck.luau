@@ -33,6 +33,7 @@ local UI = script.Parent.Parent
 local Make = require(UI:WaitForChild("Make"))
 local Motion = require(UI:WaitForChild("Motion"))
 local Sound = require(UI:WaitForChild("Sound"))
+local Tick = require(UI:WaitForChild("Components"):WaitForChild("Tick"))
 local Chrome = require(UI:WaitForChild("Chrome"))
 local Loc = require(UI:WaitForChild("Loc"))
 local Fade = require(UI:WaitForChild("Fade"))
@@ -603,8 +604,11 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		tick.Position = UDim2.new(1, -8, 0, 8)
 		tick.Size = UDim2.fromOffset(tickS, tickS)
 		Make.corner(tick, Theme.radius.pill)
-		local mark = words(tick, "Mark", "✓", math.floor(tickS * 0.62), Theme.color.ink)
-		centred(mark)
+		-- The drive menu's and the dealership's drawn tick on the same cream
+		-- disc (the owner, 2026-12-17: "keep them same size and color but
+		-- make them the icon of the select from drive select/dealership
+		-- ownder ticks"; it was the face's ✓ letter).
+		Tick.mark(tick, math.floor(tickS * DriveChoices.ticks.size), Theme.color.ink, tick.ZIndex)
 		table.insert(painters, function()
 			local on = Sky.current() == id
 			rim.Enabled = on
