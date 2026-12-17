@@ -7,21 +7,20 @@
 --
 -- The page stands in the middle of the room where the store's and Settings'
 -- stand (Store.place), the whole of it drawn at K.size. On its near side a
--- panel with every car in a grid three across, the cards straight ("for 4-
--- the bxes dont need to be slanted"), and DEALERSHIP over that panel's
--- corner as it stands over the ribbon's bar. On its far side a panel with
--- the car picked on the sunset the garage's sheets wear, its name, what it
--- is to you, the star, CUSTOMIZE and the one action; the X beside its top
+-- panel with DEALERSHIP its whole width and under it every car in a grid
+-- three across, the cards straight ("for 4- the bxes dont need to be
+-- slanted") and without ticks. On its far side a panel with the car picked
+-- on a sunset painted for it (Make.art.carsHead), its name, what it is to
+-- you at the far end of the name's line, the star, CUSTOMIZE and the one
+-- action; the sunset's dark runs on down behind them. The X beside its top
 -- corner, as the store's. Nothing on it is slanted, and there are no filter
 -- tabs: every car is shown.
 --
--- The picked car's panel: the sunset across its top and the name under it,
--- what the car is to you at the far end of the name's line (of three made
--- for "create more options for the right side pannel as spacing seems off"
--- the owner took this one: "i think right pannel 1/3 looks the best"). The
--- cars' panel is still in three (CarsDesk.LISTS). Not mirrored for a
--- right-to-left language yet.
-local Players = game:GetService("Players")
+-- Settled 2026-12-17 from what was tried on chips: of three panels for the
+-- picked car the first ("i think right pannel 1/3 looks the best"), then
+-- "finalize list 3 back 1": DEALERSHIP in the cars' panel its whole length,
+-- and the sunset with the sun just set. Not mirrored for a right-to-left
+-- language yet.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
@@ -40,32 +39,6 @@ local Types = require(Client:WaitForChild("Garage"):WaitForChild("Looks"):WaitFo
 local Store = require(script.Parent:WaitForChild("Store"))
 
 local CarsDesk = {}
-
--- The cars' panel, while the owner chooses (2026-12-17: "left pannel show
--- both old and new options, also make an old option that has the dealership
--- button up top stretch whole length. resize the left old panels to be like
--- the new ones"): the LocalPlayer attribute `CarsList`, the LIST chip.
---   over: DEALERSHIP over the panel's corner, the grid filling the panel.
---   in:   DEALERSHIP in the panel, at the far end of a line over the grid.
---   wide: DEALERSHIP in the panel, that line's whole length.
--- The panels are one size in all three.
-CarsDesk.LIST = "CarsList"
-CarsDesk.LISTS = { "over", "in", "wide" }
-
--- The sunset behind the picked car, while the owner chooses (2026-12-17:
--- "see what you can do to improve the background more as it may be just
--- reusing the old one maybe you can make a similar but better for this
--- layout"): the LocalPlayer attribute `CarsHead`, the BACK chip. Three
--- painted for the panel's shape, and the garage sheets' strip they replace
--- (`old`) to compare.
-CarsDesk.HEAD = "CarsHead"
-CarsDesk.HEADS = { "glow", "sun", "road", "old" }
-local HEAD_ART: { [string]: string } = {
-	glow = Make.art.carsHeadGlow,
-	sun = Make.art.carsHeadSun,
-	road = Make.art.carsHeadRoad,
-	old = Make.art.sheetHeadCar,
-}
 
 -- The + entry's key (Cars.PLUS; Cars requires this module, so it is said
 -- again here).
@@ -89,13 +62,12 @@ local K = {
 	-- under three with DEALERSHIP in the panel.
 	cardAspectMin = 1.45,
 	scroll = 4, -- the grid's scroll bar
-	dealerW = 190,
 	dealerFade = "gold",
 	listShare = 0.6, -- the cars' panel, of the page's width
 	across = 3,
 	carWide = 2.25, -- the picked car's width at most, for its height
 	-- The picked car's panel is laid from its foot up: the action, then the
-	-- star and CUSTOMIZE, the name; the sunset (CarsDesk.HEADS) takes
+	-- star and CUSTOMIZE, the name; the sunset (Make.art.carsHead) takes
 	-- what is left over them, so there is no empty stretch at any window's
 	-- shape.
 	name = 36,
@@ -103,11 +75,9 @@ local K = {
 	actionH = 56,
 	secondH = 48,
 	headFoot = 0.9, -- the line the car stands on, down the sunset
-	-- The sunset's foot sinking into the panel, of its height: the strip's,
-	-- and the three painted for here, whose own ground is near the panel's
-	-- colour already.
-	headSink = 0.4,
-	headSinkOwn = 0.34,
+	-- The sunset's foot sinking into the panel, of its height (its own
+	-- ground is near the panel's colour already).
+	headSink = 0.34,
 	-- Under the sunset its dark runs on down behind the name and the buttons
 	-- and thins out to the panel's own glass by the panel's foot (the owner,
 	-- 2026-12-17: "make the bottom part (the dark part) kind of stretch and
@@ -118,46 +88,6 @@ local K = {
 }
 
 type Rect = { x: number, y: number, w: number, h: number }
-
-function CarsDesk.list(): string
-	local v = Players.LocalPlayer:GetAttribute(CarsDesk.LIST)
-	return if type(v) == "string" and table.find(CarsDesk.LISTS, v) then v else CarsDesk.LISTS[1]
-end
-
-function CarsDesk.head(): string
-	local v = Players.LocalPlayer:GetAttribute(CarsDesk.HEAD)
-	return if type(v) == "string" and table.find(CarsDesk.HEADS, v) then v else CarsDesk.HEADS[1]
-end
-
--- The LIST and BACK chips, in the top row left of the cash (`middle`: the
--- row's).
-local function chips(parent: GuiObject, room: Vector2, middle: number)
-	local function chip(name: string, x: number, word: string, attribute: string, all: { string }, at: string)
-		local now = table.find(all, at) or 1
-		local b = Instance.new("TextButton")
-		b.Name = name
-		b.AutoButtonColor = false
-		b.AnchorPoint = Vector2.new(1, 0.5)
-		b.Position = UDim2.fromOffset(x, middle)
-		b.Size = UDim2.fromOffset(130, 32)
-		b.BackgroundColor3 = Theme.color.block
-		b.BackgroundTransparency = 0.1
-		b.BorderSizePixel = 0
-		b.FontFace = Theme.type.label.font
-		b.TextSize = 16
-		b.TextColor3 = Theme.color.text
-		b.Text = `{word}  {now}/{#all}`
-		b.ZIndex = 30
-		Make.corner(b, Theme.radius.md)
-		Make.solid(b)
-		b.Parent = parent
-		b.Activated:Connect(function()
-			Players.LocalPlayer:SetAttribute(attribute, all[now % #all + 1])
-		end)
-	end
-	chip("BackChip", room.X - 250, "BACK", CarsDesk.HEAD, CarsDesk.HEADS, CarsDesk.head())
-	chip("ListChip", room.X - 250 - 138, "LIST", CarsDesk.LIST, CarsDesk.LISTS, CarsDesk.list())
-end
 
 function CarsDesk.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local s, room = Theme.fit(false, ctx.screen)
@@ -187,8 +117,6 @@ function CarsDesk.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local head = Chrome.pageTitle(ui, titleKey, "garage")
 	head.Position = UDim2.fromOffset(titleX, middle)
 	local cash = Chrome.cash(ui, false, false, room.X, middle)
-	chips(ui, room, middle)
-	local listLook = CarsDesk.list()
 	local function leave()
 		if ctx.busy() then
 			return
@@ -237,16 +165,14 @@ function CarsDesk.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 			top = math.floor(Store.tabsTop(at) + 0.5)
 			foot = math.floor((Store.backLine(at)))
 		end
-		-- DEALERSHIP's line over the panels; with it in the cars' panel the
-		-- page is that much shorter, so the panels are one size either way.
-		local line = K.dealerH + K.near
-		local h = foot - top - (if listLook == "over" then 0 else line)
+		-- Shorter than the store's place by the line DEALERSHIP had over
+		-- the panels when it was tried there: the size the owner settled.
+		local h = foot - top - K.dealerH - K.near
 		page.AnchorPoint = Vector2.new(0.5, 0.5)
 		page.Position = UDim2.fromOffset(at.x, math.floor((top + foot) / 2))
 		page.Size = UDim2.fromOffset(w, h)
 		Make.scale(page).Scale = K.size
-		-- With every car owned there is no DEALERSHIP and no line for it.
-		local y = if dealerOn and listLook == "over" then line else 0
+		local y = 0
 		local listW = math.floor((w - K.pad) * K.listShare)
 		list = { x = 0, y = y, w = listW, h = h - y }
 		heroRect = { x = listW + K.pad, y = y, w = w - K.pad - listW, h = h - y }
@@ -269,9 +195,8 @@ function CarsDesk.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local innerW = list.w - 2 * K.pad
 
 	local dealerH = K.dealerH - lift
-	local dealerIn = listLook ~= "over"
-	local dealerW = if listLook == "wide" then innerW else K.dealerW
-	local dealer = Button.new(if dealerIn then panel else page, {
+	local dealerW = innerW
+	local dealer = Button.new(panel, {
 		text = "+  " .. Loc.t("cars.dealer", nil, "DEALERSHIP"),
 		kind = "primary",
 		width = dealerW,
@@ -283,12 +208,10 @@ function CarsDesk.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		onActivated = toDealer,
 	})
 	dealer.root.Name = "Dealer"
-	dealer.root.Position = if dealerIn
-		then UDim2.fromOffset(list.w - K.pad - dealerW, K.pad + lift)
-		else UDim2.fromOffset(0, lift)
+	dealer.root.Position = UDim2.fromOffset(K.pad, K.pad + lift)
 	dealer.root.Visible = dealerOn
 
-	local gridTop = (if dealerIn and dealerOn then K.pad + K.dealerH + K.pad else K.pad) - 3
+	local gridTop = (if dealerOn then K.pad + K.dealerH + K.pad else K.pad) - 3
 	local gridFoot = list.h - K.pad + 3
 
 	-- The grid. The cards fill the panel's width (the scroll bar stands in
@@ -381,15 +304,14 @@ function CarsDesk.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 		sun.Position = UDim2.fromOffset(1, 1)
 		sun.Size = UDim2.fromOffset(heroRect.w - 2, headH)
 		sun.ClipsDescendants = true
-		local headLook = CarsDesk.head()
-		local art = Make.image(sun, "Art", HEAD_ART[headLook])
+		local art = Make.image(sun, "Art", Make.art.carsHead)
 		art.ScaleType = Enum.ScaleType.Crop
 		art.Size = UDim2.new(1, 0, 1, Theme.radius.md + 2)
 		Make.corner(art, Theme.radius.md - 1)
 		local fall = Make.frame(sun, "Sink", Theme.color.panel, 0)
 		fall.AnchorPoint = Vector2.new(0, 1)
 		fall.Position = UDim2.fromScale(0, 1)
-		fall.Size = UDim2.new(1, 0, if headLook == "old" then K.headSink else K.headSinkOwn, 0)
+		fall.Size = UDim2.new(1, 0, K.headSink, 0)
 		local sinkFall = Instance.new("UIGradient")
 		sinkFall.Rotation = 90
 		sinkFall.Transparency = NumberSequence.new(1, 0)

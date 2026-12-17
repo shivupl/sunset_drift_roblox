@@ -4188,6 +4188,15 @@ on behind the name and the buttons, thinning to nothing by the panel's foot
 (`K.headRun`), so there is no line where the picture ends. Seen once, with
 `glow`.
 
+**MY CARS on a PC, settled (2026-12-17).** The owner: "finalize list 3 back
+1". `CarsDesk.luau` is now one layout: DEALERSHIP in the cars' panel its
+whole width with the grid under it, and the sunset with the sun just set
+(`Make.art.carsHead`). Deleted: the LIST and BACK chips, the attributes
+`CarsList` and `CarsHead`, the other two places for DEALERSHIP, the other
+two sunsets' ids and the old strip's use here (the garage's sheets still
+wear it). The page keeps the height it had on the chip. Checked in code in
+Play: no chips, DEALERSHIP as wide as the panel's inside, the picture loaded.
+
 The same message asked for new upper buttons for the store, the garage, the
 cars and the settings, drawn in HTML over the game's own captures: ten
 designs, A to J, on https://claude.ai/artifact/GXUqBPGh7wjtoh5KdZU2Zs
