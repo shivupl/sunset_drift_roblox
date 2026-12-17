@@ -1983,18 +1983,6 @@ function GaragePanel.start(remotes: Folder)
 			buildView(false)
 		end
 	end)
-	-- A PC's left side (GarageScreen's PC_GARAGE.looks, its LAYOUT chip).
-	player:GetAttributeChangedSignal("PcGarageLook"):Connect(function()
-		if inside then
-			buildView(false)
-		end
-	end)
-	-- And its right (PC_GARAGE.sides, the RIGHT chip).
-	player:GetAttributeChangedSignal("PcGaragePanel"):Connect(function()
-		if inside then
-			buildView(false)
-		end
-	end)
 	player:GetAttributeChangedSignal("GarageScroll"):Connect(function()
 		if inside then
 			buildView(false)

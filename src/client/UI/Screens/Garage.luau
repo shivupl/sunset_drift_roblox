@@ -3371,116 +3371,42 @@ local PC_GARAGE = {
 	-- colour, 246 x 117 for a plate or a car): a taller panel shows more
 	-- rows of the same shape rather than stretched cards.
 	aspect = { item = 0.98, wide = 0.48 },
-	-- The column of parts: a row's height at
-	-- most and at least, the gap between rows, the icon and the word, the
-	-- gap above BACK, which ends the column as the tiles' BACK does.
+	-- The column of parts (the owner's pick of 2026-12-17, "left 4", of six
+	-- left sides tried that day; the others are in git before it): no
+	-- sheet and no tiles. The screen's left edge is shaded, `shade`
+	-- see-through at the edge and clear `shadeReach` past the column, from
+	-- the screen's top to its foot. MY CARS heads it as a raised tile
+	-- `mineH` tall (where PAINT was: "move my cars to the left and have it
+	-- where the paint button is, move the other buttons down a bit"), a
+	-- hairline in the middle of `mineGap` under it, then the parts as
+	-- words, a row's height at most and at least and the gap between
+	-- rows, the picked one a raised block in the pick's colours; BACK at
+	-- the foot, at least `backGap` under the rows.
 	columnW = 158,
-	rowMax = 54,
-	rowMin = 40,
-	rowGap = 6,
+	mineH = 46,
+	mineGap = 20,
+	rowMax = 50,
+	rowMin = 34,
+	rowGap = 2,
 	rowIcon = 24,
 	rowWord = 16,
+	corner = 8,
+	line = 0.9, -- the hairline's see-through (white, 1 px)
 	backH = 44,
 	backGap = 16,
-	-- MY CARS heads the column where PAINT was, the parts this far under it
-	-- (the owner, 2026-12-17: "move my cars to the left and have it where
-	-- the paint button is, move the other buttons down a bit").
-	mineGap = 20,
-	-- The column's tiles, unpicked (the picked one stays solid and raised),
-	-- one of these by the LocalPlayer attribute PcGarageTiles, walked by the
-	-- TILES chip in the head (the owner, 2026-12-17: "see what you can do
-	-- with the left buttons/tiles, opacity wise etc."); unset: the first,
-	-- as they were.
-	--   solid    the tile's colour, raised on its lip
-	--   glass    the colour at `glass` see-through, flat, a faint edge
-	--   smoke    the dusk block at `smoke` see-through, flat, a faint edge
-	--   fade     the colour solid at the icon, see-through at the end
-	--            (`fadeFrom` to `fadeTo`), flat
-	--   outline  no fill, an edge alone
-	tileLooks = { "solid", "glass", "smoke", "fade", "outline" },
-	glass = 0.4,
-	smoke = 0.42,
-	fadeFrom = 0.1,
-	fadeTo = 0.88,
-	edge = 0.8, -- the faint edge's see-through (white, 1 px)
-	outlineEdge = 0.5,
-	chipW = 186,
-	chipGap = 10,
-	chipWord = 15,
-	-- The left side's layouts (the owner, 2026-12-17: "see if you can come
-	-- up with more polished/nuanced layouts for it"), one of these by the
-	-- LocalPlayer attribute PcGarageLook, walked by the LAYOUT chip in the
-	-- head; unset: the first, as it was. Each keeps PHONE + COLUMN's places
-	-- (the parts down the left, MY CARS over them, BACK at the foot, REV
-	-- beside it, the items on the right).
-	--   column  a raised tile a part (tilesColumn; its TILES chip)
-	--   list    the parts as one raised block, a hairline between rows, the
-	--           picked row a block set into it (tilesList)
-	--   tray    the parts in a sheet as the items' panel is, the same
-	--           height: MY CARS level with the panel's tabs, BACK with its
-	--           action, the rows flat, the picked one raised (tilesTray)
-	--   bare    no sheet and no tiles: the screen's left edge shaded, the
-	--           parts as words on it, the picked one raised (tilesTray,
-	--           bare)
-	--   keys    a part's icon on its own square block, its word on a
-	--           second beside it (tilesKeys)
-	--   step    the column, the picked tile standing `stepIn` wider than
-	--           the rest (tilesColumn, step; the TILES chip here too)
-	-- (The owner, 2026-12-17, of the first three: "all solid options make
-	-- some more do same for right side"; the last three and `sides` below.)
-	looks = { "column", "list", "tray", "bare", "keys", "step" },
-	-- The layouts whose unpicked tiles wear `tileLooks` (the TILES chip).
-	tiled = { column = true, step = true } :: { [string]: boolean },
-	-- "bare": the shade at the screen's edge is this see-through, and
-	-- clear this far past the column.
-	bareShade = 0.4,
-	bareReach = 70,
-	-- "keys": the gap between a row's two blocks, their corner, and a
-	-- row's height at most (a square block wider than this crowds its word).
-	keysGap = 4,
-	keysCorner = 9,
-	keysRowMax = 48,
-	stepIn = 14,
-	-- The right side's layouts, one of these by the LocalPlayer attribute
-	-- PcGaragePanel, walked by the RIGHT chip in the head; unset: the
-	-- first, as it was. Each keeps the panel's places (its tabs over the
-	-- cards, the name, the price and the action at its foot).
-	--   panel  one sheet (tilesCards as it was)
-	--   split  two sheets `sideGap` apart: the tabs and cards in one, the
-	--          name, price and action in the other
-	--   open   no sheet under the tabs and cards, which stand on the room;
-	--          the foot keeps its own
-	--   wide   one sheet `wideShare` wider, the cards three across at the
-	--          phone's size (the car's room is narrower, the camera refits)
-	sides = { "panel", "split", "open", "wide" },
-	sideGap = 6,
-	wideShare = 1.25,
+	shade = 0.4,
+	shadeReach = 70,
 	-- A row under the pointer: white, this see-through.
 	hover = 0.93,
-	-- "list": a row's height at most and at least, the picked block's
-	-- inset and corner, the hairlines' see-through and their inset.
-	listRowMax = 46,
-	listRowMin = 34,
-	listInset = 3,
-	listCorner = 8,
-	listLine = 0.9,
-	listLineInset = 12,
-	-- "tray": its width, a row's height at most and at least, the gap
-	-- between rows, and from MY CARS and BACK to the rows.
-	trayW = 160,
-	trayRowMax = 50,
-	trayRowMin = 34,
-	trayRowGap = 2,
-	trayGap = 8,
-	-- Under MY CARS a hairline in the middle of this, the rows after it.
-	trayHeadGap = 15,
-	trayIcon = 20,
+	-- The car's name: this far right of the column's room, level with MY
+	-- CARS' tile, its letters this size.
+	nameGap = 6,
+	nameSize = 26,
 }
 
 -- Where a PC's garage puts the items' panel (tilesCards): its left edge and
 -- width, and how many across (a plate or a car `wideAcross`).
--- `look`: PC_GARAGE.sides.
-type CardsPlace = { x: number, w: number, across: number, wideAcross: number, look: string }
+type CardsPlace = { x: number, w: number, across: number, wideAcross: number }
 
 -- A PC's garage (PC_GARAGE): the items' panel's cards across (a plate or a
 -- car `wideAcross`).
@@ -3969,40 +3895,12 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 	local panelX = if place then place.x else room.X - m.right - panelW
 	local panelH = sideRoom
 	local innerW = panelW - 2 * m.pad
-	-- (A PC's right side, not buildPins': PC_GARAGE.sides. "split" and
-	-- "open" have no one sheet: the panel is a bare holder and the sheets
-	-- lie in it, under its pieces.)
-	local pcSide = if place then place.look else "panel"
-	local loose = pcSide == "split" or pcSide == "open"
-	local panel = if loose then Make.frame(root, "Panel") else Panel.new(root, "Panel", { radius = Theme.radius.lg })
+	local panel = Panel.new(root, "Panel", { radius = Theme.radius.lg })
 	panel.Position = UDim2.fromOffset(panelX, bodyY)
 	panel.Size = UDim2.fromOffset(panelW, panelH)
 	-- (The polish, not buildPins': POLISHES.)
-	if polish == "glass" and not loose then
+	if polish == "glass" then
 		panel.BackgroundTransparency = POLISH.panelGlass
-	end
-	-- What the cards give up over the foot.
-	local cut = 0
-	if loose then
-		local function sheet(name: string, y: number, h: number)
-			local f = Panel.new(panel, name, { radius = Theme.radius.lg })
-			f.ZIndex = 0
-			f.Position = UDim2.fromOffset(0, y)
-			f.Size = UDim2.fromOffset(panelW, h)
-			if polish == "glass" then
-				f.BackgroundTransparency = POLISH.panelGlass
-			end
-		end
-		local footTop = panelH - m.footH - 2 * m.pad
-		sheet("FootSheet", footTop, panelH - footTop)
-		if pcSide == "split" then
-			sheet("ItemsSheet", 0, footTop - PC_GARAGE.sideGap)
-			cut = PC_GARAGE.sideGap + m.pad
-		else
-			-- (And the grid's own 4 of inset, so the row the foot cuts
-			-- stops short of its sheet.)
-			cut = PC_GARAGE.sideGap + 4
-		end
 	end
 	local subHolder = Make.frame(panel, "Subs")
 	subHolder.Position = UDim2.fromOffset(m.pad, m.pad)
@@ -4153,8 +4051,7 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 		local at = grid.CanvasPosition.Y
 		local scrolls = all - win > 4
 		local below = all - win - at > 4
-		-- (No sheet for it to sink into in "open".)
-		fade.Visible = peeks and below and pcSide ~= "open"
+		fade.Visible = peeks and below
 		more.Visible = cue == "arrow" and below
 		track.Visible = bars and scrolls
 		if scrolls and all > 0 then
@@ -4236,19 +4133,17 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 			cols = if wide then place.wideAcross elseif balls then 3 else place.across
 			local cw0 = (innerW - m.cardGap * (cols - 1)) / cols
 			local aspect = if wide then PC_GARAGE.aspect.wide else PC_GARAGE.aspect.item
-			local room0 = footY - m.pad - gridY - lineH - cut
+			local room0 = footY - m.pad - gridY - lineH
 			rowSight = math.max(2, math.floor((room0 + m.cardGap) / (cw0 * aspect + m.cardGap) - m.peek + 0.5))
 		end
 		local over = #entries > rowSight * cols
-		local gridH = footY - m.pad - gridY - lineH - cut - (if over and cue == "arrow" then m.moreH else 0)
+		local gridH = footY - m.pad - gridY - lineH - (if over and cue == "arrow" then m.moreH else 0)
 		local gridW = innerW - (if over and bars then m.barW + m.barGap else 0)
 		grid.Position = UDim2.fromOffset(m.pad - inset, gridY - inset)
 		grid.Size = UDim2.fromOffset(gridW + 2 * inset, gridH + 2 * inset)
 		local cardH = if over and peeks then math.floor((gridH - rowSight * m.cardGap) / (rowSight + m.peek)) else math.floor((gridH - (rowSight - 1) * m.cardGap) / rowSight)
-		-- (In "split" inside the sheet's round corners, which do not cut it.)
-		local fadeIn = if pcSide == "split" then m.pad else 1
-		fade.Position = UDim2.fromOffset(fadeIn, gridY + gridH + inset - m.fadeH)
-		fade.Size = UDim2.fromOffset(panelW - 2 * fadeIn, m.fadeH)
+		fade.Position = UDim2.fromOffset(1, gridY + gridH + inset - m.fadeH)
+		fade.Size = UDim2.fromOffset(panelW - 2, m.fadeH)
 		-- (A loose end tied here 2026-11-27, and in buildPins since
 		-- 2026-12-06. The panel's fill falls toward its foot
 		-- (Theme.glass.foot); the fade was the panel's flat colour and stood
@@ -4418,9 +4313,6 @@ type TilesRail = {
 	swaps: boolean,
 	bottomH: number?,
 	bottomEndX: number?,
-	-- REV's foot this far over the frame's (a PC's tray: on BACK's, inside
-	-- the sheet).
-	revLift: number?,
 	refresh: () -> (),
 }
 
@@ -5149,9 +5041,9 @@ local function tilesClean2x(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom
 	}
 end
 
--- A part's raised block for the PC rails (tilesColumn, tilesDockRow), as
+-- A raised block for a PC's left side (tilesColumn's MY CARS), as
 -- tilesClean2x's dressed tiles are: a face over a lip in GarageColors.
-type RaisedTab = { id: string, button: TextButton, icon: ImageLabel, label: TextLabel, face: Frame, lip: Frame, fade: UIGradient, edge: UIStroke }
+type RaisedTab = { id: string, button: TextButton, icon: ImageLabel, label: TextLabel, face: Frame, lip: Frame, fade: UIGradient }
 local function raisedTab(parent: GuiObject, ctx: Types.Ctx, t: Types.TabDef, w: number, h: number): RaisedTab
 	local b = Instance.new("TextButton")
 	b.Name = "Tab_" .. t.id
@@ -5163,8 +5055,6 @@ local function raisedTab(parent: GuiObject, ctx: Types.Ctx, t: Types.TabDef, w: 
 	local face, lip = Make.raiseBox(b, Theme.color.block, Theme.color.lip, 10)
 	local fade = Instance.new("UIGradient")
 	fade.Parent = face
-	local edge = Make.stroke(face, Color3.new(1, 1, 1), 1, PC_GARAGE.edge)
-	edge.Enabled = false
 	local icon = garageIcon(b, t.icon, PC_GARAGE.rowIcon)
 	local label = Make.text(b, "Label", Loc.t("garage.tab." .. t.id, nil, t.label), Theme.type.label)
 	label.TextTruncate = Enum.TextTruncate.AtEnd
@@ -5174,50 +5064,7 @@ local function raisedTab(parent: GuiObject, ctx: Types.Ctx, t: Types.TabDef, w: 
 		end
 	end)
 	b.Parent = parent
-	return { id = t.id, button = b, icon = icon, label = label, face = face, lip = lip, fade = fade, edge = edge }
-end
-
--- The column's tile look (PC_GARAGE.tileLooks, the attribute PcGarageTiles;
--- PcTiles is the top row's own, TopBar's DESK_PLACES).
-local PC_TILES_ATTRIBUTE = "PcGarageTiles"
-local function pcTileLook(): string
-	local v = Players.LocalPlayer:GetAttribute(PC_TILES_ATTRIBUTE)
-	return if typeof(v) == "string" and table.find(PC_GARAGE.tileLooks, v) then v else PC_GARAGE.tileLooks[1]
-end
-
--- The picked one in the pick's colours, raised; the rest in the tiles'
--- (as tilesClean2x's refresh paints them) in the column's look.
-local function paintTabs(ctx: Types.Ctx, items: { RaisedTab }, as: string?)
-	local tab = ctx.tab()
-	local c = GarageColors.now()
-	local p = PC_GARAGE
-	local look = as or pcTileLook()
-	for _, it in items do
-		local on = it.id == tab
-		local r = if on then (c.pick or Fade.now()) else c.tile
-		paintRaised(it.face, it.lip, it.fade, r)
-		it.icon.ImageColor3 = if on then r.ink else (c.icon or r.ink)
-		it.label.TextColor3 = r.ink
-		local flat = not on and look ~= "solid"
-		it.lip.Visible = not flat
-		it.edge.Enabled = flat
-		it.edge.Transparency = if look == "outline" then p.outlineEdge else p.edge
-		it.face.BackgroundTransparency = 0
-		it.fade.Transparency = NumberSequence.new(0)
-		if flat then
-			if look == "glass" then
-				it.face.BackgroundTransparency = p.glass
-			elseif look == "smoke" then
-				it.fade.Color = ColorSequence.new(Theme.color.block)
-				it.face.BackgroundTransparency = p.smoke
-			elseif look == "fade" then
-				it.fade.Rotation = 0
-				it.fade.Transparency = NumberSequence.new(p.fadeFrom, p.fadeTo)
-			elseif look == "outline" then
-				it.face.BackgroundTransparency = 1
-			end
-		end
-	end
+	return { id = t.id, button = b, icon = icon, label = label, face = face, lip = lip, fade = fade }
 end
 
 -- BACK as the tiles' (tilesClean2x, dressed), `w` wide, its foot at `y`.
@@ -5242,74 +5089,11 @@ local function pcBack(parent: GuiObject, ctx: Types.Ctx, x: number, foot: number
 	return back
 end
 
--- A PC's left side: the parts as one column of raised rows,
--- an icon beside its word, from the top; BACK at the column's foot.
--- `step` ("step", PC_GARAGE.looks): the picked tile stands wider than the
--- rest, and BACK is the rest's width.
-local function tilesColumn(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom: number, step: boolean?): TilesRail
-	local m, p = TILES, PC_GARAGE
-	local mine, parts = splitTabs(ctx.tabs)
-	-- MY CARS first, where PAINT was; the parts `mineGap` under it.
-	local rows: { Types.TabDef } = {}
-	if mine then
-		table.insert(rows, mine)
-	end
-	for _, t in parts do
-		table.insert(rows, t)
-	end
-	local headGap = if mine then p.mineGap - p.rowGap else 0
-	local w = p.columnW
-	local n = math.max(#rows, 1)
-	local rowH = math.clamp(math.floor((sideRoom - p.backH - p.backGap - headGap - (n - 1) * p.rowGap) / n), p.rowMin, p.rowMax)
-	local rail = Make.frame(root, "Rail")
-	rail.Position = UDim2.fromOffset(m.margin, bodyY)
-	rail.Size = UDim2.fromOffset(w, sideRoom)
-	local items: { RaisedTab } = {}
-	local faceH = rowH - Theme.raisedLift
-	local textX = 12 + p.rowIcon + 10
-	for i, t in rows do
-		local it = raisedTab(rail, ctx, t, w, rowH)
-		it.button.Position = UDim2.fromOffset(0, (i - 1) * (rowH + p.rowGap) + (if i > 1 then headGap else 0))
-		it.icon.AnchorPoint = Vector2.new(0, 0.5)
-		it.icon.Position = UDim2.fromOffset(12, math.floor(faceH / 2))
-		it.label.Position = UDim2.fromOffset(textX, 0)
-		it.label.Size = UDim2.fromOffset(w - textX - 8, faceH)
-		it.label.TextSize = p.rowWord
-		it.label.TextXAlignment = Enum.TextXAlignment.Left
-		table.insert(items, it)
-	end
-	local restW = if step then w - p.stepIn else w
-	pcBack(rail, ctx, 0, sideRoom, restW, p.backH)
-	return {
-		root = rail,
-		width = w,
-		swaps = false,
-		refresh = function()
-			paintTabs(ctx, items)
-			if step then
-				local tab = ctx.tab()
-				for _, it in items do
-					local tw = if it.id == tab then w else restW
-					it.button.Size = UDim2.fromOffset(tw, faceH)
-					it.label.Size = UDim2.fromOffset(tw - textX - 8, faceH)
-				end
-			end
-		end,
-	}
-end
-
--- The left side's layout (PC_GARAGE.looks, the attribute PcGarageLook).
-local PC_LOOK_ATTRIBUTE = "PcGarageLook"
-local function pcLook(): string
-	local v = Players.LocalPlayer:GetAttribute(PC_LOOK_ATTRIBUTE)
-	return if typeof(v) == "string" and table.find(PC_GARAGE.looks, v) then v else PC_GARAGE.looks[1]
-end
-
--- A part's flat row for tilesList and tilesTray: its icon and word over
--- `under` (the picked row's block, shown while it is picked) and a light
--- wash while the pointer rests on it.
+-- A part's row in tilesColumn: its icon and word over `under` (the picked
+-- row's block, shown while it is picked) and a light wash while the pointer
+-- rests on it.
 type FlatRow = { id: string, button: TextButton, icon: ImageLabel, label: TextLabel, under: Frame, wash: Frame, over: boolean }
-local function flatRow(parent: GuiObject, ctx: Types.Ctx, t: Types.TabDef, w: number, h: number, inset: number, icon: number, paint: () -> ()): FlatRow
+local function flatRow(parent: GuiObject, ctx: Types.Ctx, t: Types.TabDef, w: number, h: number, paint: () -> ()): FlatRow
 	local p = PC_GARAGE
 	local b = Instance.new("TextButton")
 	b.Name = "Tab_" .. t.id
@@ -5319,19 +5103,17 @@ local function flatRow(parent: GuiObject, ctx: Types.Ctx, t: Types.TabDef, w: nu
 	b.BackgroundTransparency = 1
 	b.Size = UDim2.fromOffset(w, h)
 	local wash = Make.frame(b, "Wash", Color3.new(1, 1, 1), p.hover)
-	wash.Position = UDim2.fromOffset(inset, inset)
-	wash.Size = UDim2.fromOffset(w - 2 * inset, h - 2 * inset)
+	wash.Size = UDim2.fromOffset(w, h)
 	wash.Visible = false
-	Make.corner(wash, p.listCorner)
+	Make.corner(wash, p.corner)
 	local under = Make.frame(b, "Pick")
-	under.Position = UDim2.fromOffset(inset, inset)
-	under.Size = UDim2.fromOffset(w - 2 * inset, h - 2 * inset)
+	under.Size = UDim2.fromOffset(w, h - Theme.raisedLift)
 	under.Visible = false
-	local image = garageIcon(b, t.icon, icon)
+	local image = garageIcon(b, t.icon, p.rowIcon)
 	image.AnchorPoint = Vector2.new(0, 0.5)
 	image.Position = UDim2.fromOffset(12, math.floor(h / 2))
 	image.ZIndex = 2
-	local textX = 12 + icon + 10
+	local textX = 12 + p.rowIcon + 10
 	local label = Make.text(b, "Label", Loc.t("garage.tab." .. t.id, nil, t.label), Theme.type.label)
 	label.Position = UDim2.fromOffset(textX, 0)
 	label.Size = UDim2.fromOffset(w - textX - 8, h)
@@ -5353,10 +5135,10 @@ local function flatRow(parent: GuiObject, ctx: Types.Ctx, t: Types.TabDef, w: nu
 	return row
 end
 
--- "list" (PC_GARAGE.looks): MY CARS a raised tile as the column's, the
--- parts one raised block under it, a hairline between rows; the picked row
--- a block in the pick's colours set into it.
-local function tilesList(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom: number): TilesRail
+-- A PC's left side (PC_GARAGE): the screen's left edge shaded, MY CARS a
+-- raised tile at its head, a hairline, the parts as words down it, the
+-- picked one a raised block; BACK at the foot.
+local function tilesColumn(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom: number): TilesRail
 	local m, p = TILES, PC_GARAGE
 	local mine, parts = splitTabs(ctx.tabs)
 	local w = p.columnW
@@ -5364,12 +5146,19 @@ local function tilesList(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom: n
 	local rail = Make.frame(root, "Rail")
 	rail.Position = UDim2.fromOffset(m.margin, bodyY)
 	rail.Size = UDim2.fromOffset(w, sideRoom)
+	local shade = Make.frame(rail, "Shade", Theme.color.ground, 0)
+	shade.ZIndex = 0
+	shade.Position = UDim2.fromOffset(-m.margin, -bodyY)
+	shade.Size = UDim2.fromOffset(m.margin + w + p.shadeReach, bodyY + sideRoom + m.foot)
+	local fall = Instance.new("UIGradient")
+	fall.Transparency = NumberSequence.new(p.shade, 1)
+	fall.Parent = shade
 
 	local top = 0
 	local mineTab: RaisedTab? = nil
 	if mine then
-		local it = raisedTab(rail, ctx, mine, w, p.listRowMax)
-		local faceH = p.listRowMax - Theme.raisedLift
+		local it = raisedTab(rail, ctx, mine, w, p.mineH)
+		local faceH = p.mineH - Theme.raisedLift
 		local textX = 12 + p.rowIcon + 10
 		it.icon.AnchorPoint = Vector2.new(0, 0.5)
 		it.icon.Position = UDim2.fromOffset(12, math.floor(faceH / 2))
@@ -5378,130 +5167,13 @@ local function tilesList(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom: n
 		it.label.TextSize = p.rowWord
 		it.label.TextXAlignment = Enum.TextXAlignment.Left
 		mineTab = it
-		top = p.listRowMax + p.mineGap
+		top = p.mineH + p.mineGap
+		local line = Make.frame(rail, "Line", Color3.new(1, 1, 1), p.line)
+		line.Position = UDim2.fromOffset(4, p.mineH + math.floor(p.mineGap / 2))
+		line.Size = UDim2.fromOffset(w - 8, 1)
 	end
-
-	local rowH = math.clamp(math.floor((sideRoom - p.backH - p.backGap - top - Theme.raisedLift) / n), p.listRowMin, p.listRowMax)
-	local block = Make.frame(rail, "Parts")
-	block.Position = UDim2.fromOffset(0, top)
-	block.Size = UDim2.fromOffset(w, n * rowH)
-	local face, lip = Make.raiseBox(block, Theme.color.block, Theme.color.lip, 10)
-	local fade = Instance.new("UIGradient")
-	fade.Parent = face
-
-	local rows: { FlatRow } = {}
-	local fills: { UIGradient } = {}
-	local lines: { Frame } = {}
-	local function paint()
-		local tab = ctx.tab()
-		local c = GarageColors.now()
-		local pick = c.pick or Fade.now()
-		paintRaised(face, lip, fade, c.tile)
-		for i, it in rows do
-			local on = it.id == tab
-			it.under.Visible = on
-			it.under.BackgroundColor3 = Color3.new(1, 1, 1)
-			fills[i].Color = ColorSequence.new(pick.top, pick.foot)
-			fills[i].Rotation = pick.turn
-			it.wash.Visible = it.over and not on
-			it.icon.ImageColor3 = if on then pick.ink else (c.icon or c.tile.ink)
-			it.label.TextColor3 = if on then pick.ink else c.tile.ink
-		end
-		-- No hairline against the picked block.
-		for i, line in lines do
-			line.Visible = rows[i].id ~= tab and rows[i + 1].id ~= tab
-		end
-	end
-	for i, t in parts do
-		local it = flatRow(block, ctx, t, w, rowH, p.listInset, p.rowIcon, paint)
-		it.button.Position = UDim2.fromOffset(0, (i - 1) * rowH)
-		it.under.BackgroundTransparency = 0
-		Make.corner(it.under, p.listCorner)
-		local g = Instance.new("UIGradient")
-		g.Parent = it.under
-		fills[i] = g
-		rows[i] = it
-		if i > 1 then
-			local line = Make.frame(block, "Line", Color3.new(1, 1, 1), p.listLine)
-			line.Position = UDim2.fromOffset(p.listLineInset, (i - 1) * rowH)
-			line.Size = UDim2.fromOffset(w - 2 * p.listLineInset, 1)
-			lines[i - 1] = line
-		end
-	end
-	pcBack(rail, ctx, 0, sideRoom, w, p.backH)
-	return {
-		root = rail,
-		width = w,
-		swaps = false,
-		refresh = function()
-			if mineTab then
-				paintTabs(ctx, { mineTab }, "solid")
-			end
-			paint()
-		end,
-	}
-end
-
--- "tray" (PC_GARAGE.looks): the left side a sheet as the items' panel is
--- (Panel, the pins frame's measures), the two the same height either side
--- of the car. MY CARS level with the panel's tabs, BACK with its action;
--- between them the parts as flat rows, the picked one raised.
--- `bare` ("bare"): the same rows with no sheet, at the column's place and
--- measures, the screen's left edge shaded under them from top to foot.
-local function tilesTray(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom: number, bare: boolean?): TilesRail
-	local m, p, k = TILES, PC_GARAGE, PINS
-	local mine, parts = splitTabs(ctx.tabs)
-	local w = if bare then p.columnW else p.trayW
-	local pad = if bare then 0 else k.pad
-	local mineH = if bare then p.listRowMax else k.subH
-	local mineIcon = if bare then p.rowIcon else p.trayIcon
-	local backH = if bare then p.backH else k.footH
-	local headGap = if bare then p.mineGap else p.trayHeadGap
-	local innerW = w - 2 * pad
-	local n = math.max(#parts, 1)
-	local tray: Frame
-	if bare then
-		tray = Make.frame(root, "Rail")
-		tray.Position = UDim2.fromOffset(m.margin, bodyY)
-		local shade = Make.frame(tray, "Shade", Theme.color.ground, 0)
-		shade.ZIndex = 0
-		shade.Position = UDim2.fromOffset(-m.margin, -bodyY)
-		shade.Size = UDim2.fromOffset(m.margin + w + p.bareReach, bodyY + sideRoom + m.foot)
-		local fall = Instance.new("UIGradient")
-		fall.Transparency = NumberSequence.new(p.bareShade, 1)
-		fall.Parent = shade
-	else
-		tray = Panel.new(root, "Rail", { radius = Theme.radius.lg })
-		if polishLook() == "glass" then
-			tray.BackgroundTransparency = POLISH.panelGlass
-		end
-		-- As far from the screen's left edge as the panel is from its right.
-		tray.Position = UDim2.fromOffset(k.right, bodyY)
-	end
-	tray.Size = UDim2.fromOffset(w, sideRoom)
-
-	local top = pad
-	local mineTab: RaisedTab? = nil
-	if mine then
-		local it = raisedTab(tray, ctx, mine, innerW, mineH)
-		local faceH = mineH - Theme.raisedLift
-		local textX = 12 + mineIcon + 10
-		it.button.Position = UDim2.fromOffset(pad, pad)
-		it.icon.Size = UDim2.fromOffset(mineIcon, mineIcon)
-		it.icon.AnchorPoint = Vector2.new(0, 0.5)
-		it.icon.Position = UDim2.fromOffset(12, math.floor(faceH / 2))
-		it.label.Position = UDim2.fromOffset(textX, 0)
-		it.label.Size = UDim2.fromOffset(innerW - textX - 8, faceH)
-		it.label.TextSize = p.rowWord
-		it.label.TextXAlignment = Enum.TextXAlignment.Left
-		mineTab = it
-		top = pad + mineH + headGap
-		local line = Make.frame(tray, "Line", Color3.new(1, 1, 1), p.listLine)
-		line.Position = UDim2.fromOffset(pad + 4, pad + mineH + math.floor(headGap / 2))
-		line.Size = UDim2.fromOffset(innerW - 8, 1)
-	end
-	local foot = sideRoom - pad - backH - (if bare then p.backGap else p.trayGap)
-	local rowH = math.clamp(math.floor((foot - top - (n - 1) * p.trayRowGap) / n), p.trayRowMin, p.trayRowMax)
+	local foot = sideRoom - p.backH - p.backGap
+	local rowH = math.clamp(math.floor((foot - top - (n - 1) * p.rowGap) / n), p.rowMin, p.rowMax)
 
 	local rows: { FlatRow } = {}
 	local faces: { Frame } = {}
@@ -5511,129 +5183,31 @@ local function tilesTray(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom: n
 		local tab = ctx.tab()
 		local c = GarageColors.now()
 		local pick = c.pick or Fade.now()
-		for i, it in rows do
-			local on = it.id == tab
-			it.under.Visible = on
+		local it = mineTab
+		if it then
+			local r = if it.id == tab then pick else c.tile
+			paintRaised(it.face, it.lip, it.fade, r)
+			it.icon.ImageColor3 = if it.id == tab then r.ink else (c.icon or r.ink)
+			it.label.TextColor3 = r.ink
+		end
+		for i, row in rows do
+			local on = row.id == tab
+			row.under.Visible = on
 			paintRaised(faces[i], lips[i], fades[i], pick)
-			it.wash.Visible = it.over and not on
-			it.icon.ImageColor3 = if on then pick.ink else (c.icon or c.tile.ink)
-			it.label.TextColor3 = if on then pick.ink else c.tile.ink
+			row.wash.Visible = row.over and not on
+			row.icon.ImageColor3 = if on then pick.ink else (c.icon or c.tile.ink)
+			row.label.TextColor3 = if on then pick.ink else c.tile.ink
 		end
 	end
 	for i, t in parts do
-		local it = flatRow(tray, ctx, t, innerW, rowH, 0, p.rowIcon, paint)
-		it.button.Position = UDim2.fromOffset(pad, top + (i - 1) * (rowH + p.trayRowGap))
+		local row = flatRow(rail, ctx, t, w, rowH, paint)
+		row.button.Position = UDim2.fromOffset(0, top + (i - 1) * (rowH + p.rowGap))
 		-- The picked row's block: a face over its lip, inside the row.
-		it.under.Size = UDim2.fromOffset(innerW, rowH - Theme.raisedLift)
-		local face, lip = Make.raiseBox(it.under, Theme.color.block, Theme.color.lip, p.listCorner)
+		local face, lip = Make.raiseBox(row.under, Theme.color.block, Theme.color.lip, p.corner)
 		face.ZIndex, lip.ZIndex = 1, 0
 		local g = Instance.new("UIGradient")
 		g.Parent = face
 		faces[i], lips[i], fades[i] = face, lip, g
-		rows[i] = it
-	end
-	pcBack(tray, ctx, pad, sideRoom - pad, innerW, backH)
-	return {
-		root = tray,
-		width = if bare then w else w + k.right - m.margin,
-		revLift = if bare then nil else k.pad,
-		swaps = false,
-		refresh = function()
-			if mineTab then
-				paintTabs(ctx, { mineTab }, "solid")
-			end
-			paint()
-		end,
-	}
-end
-
--- "keys" (PC_GARAGE.looks): the column's rows, each two raised blocks: its
--- icon on a square one, its word on a second beside it. The picked row's
--- two are in the pick's colours; the word's block lightens under the
--- pointer.
-type KeyBox = { face: Frame, lip: Frame, fade: UIGradient }
-type KeyRow = { id: string, icon: ImageLabel, label: TextLabel, wash: Frame, over: boolean, boxes: { KeyBox } }
-local function tilesKeys(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom: number): TilesRail
-	local m, p = TILES, PC_GARAGE
-	local mine, parts = splitTabs(ctx.tabs)
-	local list: { Types.TabDef } = {}
-	if mine then
-		table.insert(list, mine)
-	end
-	for _, t in parts do
-		table.insert(list, t)
-	end
-	local headGap = if mine then p.mineGap - p.rowGap else 0
-	local w = p.columnW
-	local n = math.max(#list, 1)
-	local rowH = math.clamp(math.floor((sideRoom - p.backH - p.backGap - headGap - (n - 1) * p.rowGap) / n), p.rowMin, p.keysRowMax)
-	local faceH = rowH - Theme.raisedLift
-	local wordW = w - faceH - p.keysGap
-	local rail = Make.frame(root, "Rail")
-	rail.Position = UDim2.fromOffset(m.margin, bodyY)
-	rail.Size = UDim2.fromOffset(w, sideRoom)
-
-	local rows: { KeyRow } = {}
-	local function paint()
-		local tab = ctx.tab()
-		local c = GarageColors.now()
-		for _, it in rows do
-			local on = it.id == tab
-			local r = if on then (c.pick or Fade.now()) else c.tile
-			for _, b in it.boxes do
-				paintRaised(b.face, b.lip, b.fade, r)
-			end
-			it.wash.Visible = it.over and not on
-			it.icon.ImageColor3 = if on then r.ink else (c.icon or r.ink)
-			it.label.TextColor3 = r.ink
-		end
-	end
-	for i, t in list do
-		local b = Instance.new("TextButton")
-		b.Name = "Tab_" .. t.id
-		b.Text = ""
-		b.AutoButtonColor = false
-		b.BorderSizePixel = 0
-		b.BackgroundTransparency = 1
-		b.Position = UDim2.fromOffset(0, (i - 1) * (rowH + p.rowGap) + (if i > 1 then headGap else 0))
-		b.Size = UDim2.fromOffset(w, faceH)
-		local boxes: { KeyBox } = {}
-		local function box(name: string, x: number, bw: number): Frame
-			local f = Make.frame(b, name)
-			f.Position = UDim2.fromOffset(x, 0)
-			f.Size = UDim2.fromOffset(bw, faceH)
-			local face, lip = Make.raiseBox(f, Theme.color.block, Theme.color.lip, p.keysCorner)
-			local g = Instance.new("UIGradient")
-			g.Parent = face
-			table.insert(boxes, { face = face, lip = lip, fade = g })
-			return f
-		end
-		local key = box("Key", 0, faceH)
-		local word = box("Word", faceH + p.keysGap, wordW)
-		local icon = garageIcon(key, t.icon, p.rowIcon)
-		icon.AnchorPoint = Vector2.new(0.5, 0.5)
-		icon.Position = UDim2.fromScale(0.5, 0.5)
-		local wash = Make.frame(word, "Wash", Color3.new(1, 1, 1), p.hover)
-		wash.Size = UDim2.fromScale(1, 1)
-		wash.Visible = false
-		Make.corner(wash, p.keysCorner)
-		local label = Make.text(word, "Label", Loc.t("garage.tab." .. t.id, nil, t.label), Theme.type.label)
-		label.Position = UDim2.fromOffset(10, 0)
-		label.Size = UDim2.fromOffset(wordW - 16, faceH)
-		label.TextSize = p.rowWord
-		label.TextXAlignment = Enum.TextXAlignment.Left
-		label.TextTruncate = Enum.TextTruncate.AtEnd
-		local row: KeyRow = { id = t.id, icon = icon, label = label, wash = wash, over = false, boxes = boxes }
-		b.Activated:Connect(function()
-			if not ctx.busy() then
-				ctx.act.tab(t.id)
-			end
-		end)
-		Hover.watch(b, function(over: boolean)
-			row.over = over
-			paint()
-		end)
-		b.Parent = rail
 		rows[i] = row
 	end
 	pcBack(rail, ctx, 0, sideRoom, w, p.backH)
@@ -5643,13 +5217,6 @@ local function tilesKeys(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom: n
 		swaps = false,
 		refresh = paint,
 	}
-end
-
--- The right side's layout (PC_GARAGE.sides, the attribute PcGaragePanel).
-local PC_SIDE_ATTRIBUTE = "PcGaragePanel"
-local function pcSide(): string
-	local v = Players.LocalPlayer:GetAttribute(PC_SIDE_ATTRIBUTE)
-	return if typeof(v) == "string" and table.find(PC_GARAGE.sides, v) then v else PC_GARAGE.sides[1]
 end
 
 -- Locked-in defaults per owner picks (2026-12-07):
@@ -5743,7 +5310,10 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 	local dressed = dress ~= "old"
 	-- The dressed name's place (DRESS_SPOTS): in the head beside MY CARS
 	-- unless a spot says otherwise.
-	local spot = if dress == "floor" or dress == "over" then dress else "head"
+	-- On a PC "beside": in the car's room at its top left, level with MY
+	-- CARS' tile beside it (the owner, 2026-12-17: "move the kar name
+	-- elsewhere maybe top left next to my cars button kind of area").
+	local spot = if plan and remap then "beside" elseif dress == "floor" or dress == "over" then dress else "head"
 
 	-- The head: the title beside Roblox's buttons, the cash in the corner;
 	-- with no top bar over this gui, a row of the frame's own.
@@ -5834,57 +5404,6 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 	if title then
 		title.LayoutOrder = 1
 	end
-	-- A PC's chips after the car's name: LEFT and RIGHT, which layout each
-	-- side is in (PC_GARAGE.looks and sides; the view is built again by
-	-- either attribute's change, GaragePanel.start), and between them, in
-	-- the layouts of tiles (PC_GARAGE.tiled), TILES, which look the tiles
-	-- wear (PC_GARAGE.tileLooks), painted at once.
-	local repaint: () -> () = function() end
-	if plan then
-		local p = PC_GARAGE
-		local function headChip(name: string, order: number, attribute: string, list: { string }, now: () -> string, after: () -> ())
-			local function words(): string
-				local look = now()
-				return `{name} {table.find(list, look) or 1}/{#list} · {string.upper(look)}`
-			end
-			local holder = Make.frame(head, name .. "Chip")
-			holder.LayoutOrder = order
-			holder.Size = UDim2.fromOffset(p.chipW + p.chipGap, rowH)
-			local h = math.floor(rowH * 0.72)
-			local chipButton: Button.Button
-			chipButton = Button.new(holder, {
-				text = words(),
-				kind = "block",
-				straight = true,
-				raised = true,
-				tone = GarageColors.now().tile,
-				width = p.chipW,
-				height = h - Theme.raisedLift,
-				style = { font = Theme.type.label.font, size = p.chipWord },
-				sound = "",
-				onActivated = function()
-					if ctx.busy() then
-						return
-					end
-					local at = table.find(list, now()) or 1
-					Players.LocalPlayer:SetAttribute(attribute, list[at % #list + 1])
-					Sound.play("tab")
-					chipButton.setText(words())
-					after()
-				end,
-			})
-			chipButton.root.Name = "Chip"
-			chipButton.root.Position = UDim2.fromOffset(p.chipGap, math.floor((rowH - h) / 2) + Theme.raisedLift)
-		end
-		headChip("LEFT", 3, PC_LOOK_ATTRIBUTE, p.looks, pcLook, function() end)
-		if p.tiled[pcLook()] then
-			headChip("TILES", 4, PC_TILES_ATTRIBUTE, p.tileLooks, pcTileLook, function()
-				repaint()
-			end)
-		end
-		headChip("RIGHT", 5, PC_SIDE_ATTRIBUTE, p.sides, pcSide, function() end)
-	end
-
 	local cash = Chrome.cash(topRoot, touch, false, topRoom.X, middle)
 	local sideRoom = room.Y - bodyY - m.foot
 
@@ -5896,23 +5415,10 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 	local side: TilesSide
 	local rail: TilesRail
 	if plan and remap then
-		local left, right = pcLook(), pcSide()
-		local wide = right == "wide"
 		local w = math.clamp(math.floor(room.X * PINS.panel), PINS.panelMin, PINS.panelMax)
-		if wide then
-			w = math.floor(w * PC_GARAGE.wideShare)
-		end
 		local x = room.X - PINS.right - w
-		if left == "list" then
-			rail = tilesList(root, ctx, bodyY, sideRoom)
-		elseif left == "tray" or left == "bare" then
-			rail = tilesTray(root, ctx, bodyY, sideRoom, left == "bare")
-		elseif left == "keys" then
-			rail = tilesKeys(root, ctx, bodyY, sideRoom)
-		else
-			rail = tilesColumn(root, ctx, bodyY, sideRoom, left == "step")
-		end
-		side = tilesCards(root, ctx, s, room, bodyY, sideRoom, polish, "cards", true, { x = x, w = w, across = if wide then 3 else plan.across, wideAcross = plan.wideAcross, look = right })
+		rail = tilesColumn(root, ctx, bodyY, sideRoom)
+		side = tilesCards(root, ctx, s, room, bodyY, sideRoom, polish, "cards", true, { x = x, w = w, across = plan.across, wideAcross = plan.wideAcross })
 	else
 		side = if look == "opened" then tilesOpened(root, ctx, s, room, bodyY, sideRoom) else tilesCards(root, ctx, s, room, bodyY, sideRoom, polish, look, dressed)
 	end
@@ -5957,7 +5463,7 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 		-- (Or, DRESS_SPOTS, over the floor under the car or over the car, as
 		-- f0f9825's B and C had it: 34 tall at 30 over the floor, the classic
 		-- name's height and size over the car.)
-		local h = if spot == "head" then rowH elseif spot == "floor" then 34 else m.nameH
+		local h = if spot == "head" then rowH elseif spot == "beside" then PC_GARAGE.mineH - Theme.raisedLift elseif spot == "floor" then 34 else m.nameH
 		car = Make.frame(if spot == "head" then head else root, "Car")
 		car.AutomaticSize = Enum.AutomaticSize.X
 		car.Size = UDim2.fromOffset(0, h)
@@ -5965,6 +5471,8 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 		if spot == "head" then
 			car.LayoutOrder = 2
 			Make.pad(car, 0, 0, 0, 8)
+		elseif spot == "beside" then
+			car.Position = UDim2.fromOffset(stageX + PC_GARAGE.nameGap, bodyY)
 		elseif spot == "floor" then
 			-- Over the floor under the car, above BACK and REV's row.
 			car.AnchorPoint = Vector2.new(0.5, 1)
@@ -5977,7 +5485,7 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 		carName.LayoutOrder = 1
 		carName.AutomaticSize = Enum.AutomaticSize.X
 		carName.Size = UDim2.fromOffset(0, h)
-		carName.TextSize = if spot == "head" then math.floor(rowH * 0.6) elseif spot == "floor" then 30 else m.nameSize
+		carName.TextSize = if spot == "head" then math.floor(rowH * 0.6) elseif spot == "beside" then PC_GARAGE.nameSize elseif spot == "floor" then 30 else m.nameSize
 		carName.TextTruncate = Enum.TextTruncate.None
 		local nameEdge = Make.stroke(carName, Theme.color.ground, 1.5, 0.35)
 		nameEdge.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
@@ -6085,7 +5593,7 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 	if remap then
 		-- At the car room's left edge, its foot on BACK's.
 		revX = stageX
-		revY = room.Y - m.foot - revH - (rail.revLift or 0)
+		revY = room.Y - m.foot - revH
 	end
 	if dressed then
 		revSlot:SetAttribute("RevRaised", true)
@@ -6121,9 +5629,6 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 		chip.Visible = drive ~= ""
 		chipText.Text = drive
 	end
-	repaint = function()
-		rail.refresh()
-	end
 
 	-- Coming in: each column from its side, the name from above, REV from
 	-- below.
@@ -6139,6 +5644,8 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 			Motion.arrive(car, Vector2.new(0, -Theme.slide))
 		elseif spot == "floor" then
 			Motion.arrive(car, Vector2.new(0, Theme.slide))
+		elseif spot == "beside" then
+			Motion.arrive(car, Vector2.new(-Theme.slide, 0))
 		end
 		Motion.arrive(revSlot, Vector2.new(0, Theme.slide))
 	end
