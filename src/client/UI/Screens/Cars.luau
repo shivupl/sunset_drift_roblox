@@ -53,6 +53,7 @@ local Client = UI.Parent
 local Types = require(Client:WaitForChild("Garage"):WaitForChild("Looks"):WaitForChild("Types"))
 local CarsStage = require(script.Parent:WaitForChild("CarsStage"))
 local CarsDesk = require(script.Parent:WaitForChild("CarsDesk"))
+local CarsBand = require(script.Parent:WaitForChild("CarsBand"))
 
 local Cars = {}
 
@@ -596,6 +597,9 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	end
 	filters.set(filterTabs)
 	filters.root.Position = UDim2.fromOffset(if rtl then 0 else paneW - filters.root.Size.X.Offset, filterY)
+	-- A PC's TABS chip (CarsDesk.tabs): the screen tried without them.
+	local tabsOn = touch or CarsDesk.tabs()
+	filters.root.Visible = tabsOn
 
 	----------------------------------------------------------------
 	-- DEALERSHIP: the + entry's tap, from a place of its own (the owner,
@@ -620,7 +624,8 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 	local dealerH = dealerWhole - Theme.raisedLift
 	local dealerW = math.floor(m.dealerW / SIZE)
 	local dealerX = if rtl then 0 else paneW - dealerW
-	local dealerTop = filterY - math.floor(DEALER.step / SIZE) - dealerWhole
+	-- Without the filters it stands where they stood, over the bar.
+	local dealerTop = if tabsOn then filterY - math.floor(DEALER.step / SIZE) - dealerWhole else -m.gap - dealerWhole
 	local dealerTone = Fade.named(DEALER.fade)
 	local dealerGlow = Make.image(hero, "DealerGlow", Make.art.glow, dealerTone.top, DEALER.glow)
 	dealerGlow.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -1080,6 +1085,9 @@ Cars.layout = {
 		end
 		-- A PC's other arrangements, while the owner chooses (CarsDesk).
 		local desk = CarsDesk.look()
+		if not ctx.touch and (desk == "block" or desk == "corner") then
+			return CarsBand.build(gui, ctx, desk)
+		end
 		if not ctx.touch and desk ~= "ribbon" then
 			return CarsDesk.build(gui, ctx, desk)
 		end

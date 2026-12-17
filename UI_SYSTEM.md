@@ -4030,6 +4030,43 @@ one car and with eight; a filter was tried on "side". Picking a card, the
 star, CUSTOMIZE and the action were not pressed. Awaiting the owner's pick;
 the ones not picked, the chip and the attribute go then.
 
+**Two made of the ribbon's pieces (2026-12-17).** The owner, of the page and
+the side: "solid but can you keep the dna kind of of 1 but just really think
+through some other layouts please, and make sure they make sense".
+`UI/Screens/CarsBand.luau` draws two from the ribbon's own pieces (the painted
+bar, bare slanted cards on the shaded game, DEALERSHIP in gold with its glow,
+BACK under Roblox's button). The chip's order is now ribbon, block, corner,
+page, side (`CarsDesk.LOOKS`).
+- **block**: one band along the foot. The cards in two rows on the near side,
+  the upper row stepped along the slant; the car picked on the painting grown
+  from a bar to a block on the far side, its roof standing over the block's
+  top as it stands over the ribbon's bar, with the star, CUSTOMIZE and the
+  action in a row under it. DEALERSHIP over the cards' far end, the filters
+  over their near end. One row along the foot while every car fits in one.
+  Why: twice the cars in sight in a lower band (in a 1694 x 720 room six
+  across, so all eleven cars and the + show with nothing to scroll), a larger
+  picked car, the action in the bottom far corner. The rows scroll sideways
+  under a mouse wheel when there are more.
+- **corner**: the ribbon turned at the corner. The cards two across up the
+  screen's far side, scrolled by the wheel (the dealership's list is on that
+  side too); the ribbon's own bar along the foot, as long as what is on it
+  (1220 at most) and ending at the cards; DEALERSHIP over the bar's far end;
+  the filters over the cards. Why: the bar has no empty middle, the game's
+  middle is clear, and the buttons are beside the list.
+Not mirrored for a right-to-left language yet. Seen in a 960 x 460 window
+with ten and eleven cars: a card picked, the star, the wheel in both, and the
+console clean. CUSTOMIZE and the action were not pressed, arrow keys not
+tried, other window shapes not seen; the block's last nudge (the car a little
+further along, so a tall car's nose clears its name) was not looked at again.
+
+**The filter tabs, tried off (2026-12-17).** The owner: "tentitvaely im
+thinking about removing the sorter, fwd,rwd awd". A TABS chip beside LAYOUT
+(a PC only) sets the LocalPlayer attribute `CarsTabs` to "off": every PC
+arrangement is drawn without the tabs, Menu/Cars shows every car, and the
+ribbon's DEALERSHIP stands where the tabs stood. The star tab goes with them,
+so a starred car is then marked on its card and nothing more. Awaiting the
+owner's word; if the tabs go, the chip, the attribute and the tabs' code go.
+
 The same message asked for new upper buttons for the store, the garage, the
 cars and the settings, drawn in HTML over the game's own captures: ten
 designs, A to J, on https://claude.ai/artifact/GXUqBPGh7wjtoh5KdZU2Zs

@@ -45,7 +45,13 @@ local CarsDesk = {}
 
 CarsDesk.ATTRIBUTE = "CarsDesk"
 -- The chip's order; the first is the ribbon.
-CarsDesk.LOOKS = { "ribbon", "page", "side" }
+-- "block" and "corner" are UI/Screens/CarsBand's, made of the ribbon's pieces.
+CarsDesk.LOOKS = { "ribbon", "block", "corner", "page", "side" }
+-- The filter tabs (ALL, RWD, FWD, AWD, the starred): the owner, 2026-12-17,
+-- "tentitvaely im thinking about removing the sorter, fwd,rwd awd". While
+-- this LocalPlayer attribute says "off" a PC's MY CARS is drawn without them
+-- and shows every car (Menu/Cars); the TABS chip beside LAYOUT turns it.
+CarsDesk.TABS = "CarsTabs"
 
 -- The + entry's key (Cars.PLUS; Cars requires this module, so it is said
 -- again here).
@@ -90,32 +96,43 @@ type Rect = { x: number, y: number, w: number, h: number }
 
 function CarsDesk.look(): string
 	local v = Players.LocalPlayer:GetAttribute(CarsDesk.ATTRIBUTE)
-	return if v == "page" or v == "side" then v else "ribbon"
+	return if type(v) == "string" and table.find(CarsDesk.LOOKS, v) then v else "ribbon"
+end
+
+function CarsDesk.tabs(): boolean
+	return Players.LocalPlayer:GetAttribute(CarsDesk.TABS) ~= "off"
 end
 
 -- The LAYOUT chip, in the top row left of the cash (`middle`: the row's).
 function CarsDesk.chip(parent: GuiObject, room: Vector2, middle: number)
 	local now = table.find(CarsDesk.LOOKS, CarsDesk.look()) or 1
-	local b = Instance.new("TextButton")
-	b.Name = "LayoutChip"
-	b.AutoButtonColor = false
-	b.AnchorPoint = Vector2.new(1, 0.5)
-	b.Position = UDim2.fromOffset(room.X - 250, middle)
-	b.Size = UDim2.fromOffset(150, 32)
-	b.BackgroundColor3 = Theme.color.block
-	b.BackgroundTransparency = 0.1
-	b.BorderSizePixel = 0
-	b.FontFace = Theme.type.label.font
-	b.TextSize = 16
-	b.TextColor3 = Theme.color.text
-	b.Text = `LAYOUT  {now}/{#CarsDesk.LOOKS}`
-	b.ZIndex = 30
-	Make.corner(b, Theme.radius.md)
-	Make.solid(b)
-	b.Parent = parent
-	b.Activated:Connect(function()
+	local function chip(name: string, x: number, w: number, text: string, onActivated: () -> ())
+		local b = Instance.new("TextButton")
+		b.Name = name
+		b.AutoButtonColor = false
+		b.AnchorPoint = Vector2.new(1, 0.5)
+		b.Position = UDim2.fromOffset(x, middle)
+		b.Size = UDim2.fromOffset(w, 32)
+		b.BackgroundColor3 = Theme.color.block
+		b.BackgroundTransparency = 0.1
+		b.BorderSizePixel = 0
+		b.FontFace = Theme.type.label.font
+		b.TextSize = 16
+		b.TextColor3 = Theme.color.text
+		b.Text = text
+		b.ZIndex = 30
+		Make.corner(b, Theme.radius.md)
+		Make.solid(b)
+		b.Parent = parent
+		b.Activated:Connect(onActivated)
+	end
+	chip("LayoutChip", room.X - 250, 150, `LAYOUT  {now}/{#CarsDesk.LOOKS}`, function()
 		local nextLook = CarsDesk.LOOKS[now % #CarsDesk.LOOKS + 1]
 		Players.LocalPlayer:SetAttribute(CarsDesk.ATTRIBUTE, nextLook)
+	end)
+	local tabs = CarsDesk.tabs()
+	chip("TabsChip", room.X - 250 - 158, 120, if tabs then "TABS  ON" else "TABS  OFF", function()
+		Players.LocalPlayer:SetAttribute(CarsDesk.TABS, if tabs then "off" else "on")
 	end)
 end
 
@@ -229,6 +246,8 @@ function CarsDesk.build(gui: ScreenGui, ctx: Types.Ctx, look: string): Types.Vie
 	end
 	filters.set(filterTabs)
 	filters.root.Position = UDim2.fromOffset(K.pad, K.pad)
+	local tabsOn = CarsDesk.tabs()
+	filters.root.Visible = tabsOn
 
 	local function toDealer()
 		if ctx.busy() then
@@ -252,6 +271,10 @@ function CarsDesk.build(gui: ScreenGui, ctx: Types.Ctx, look: string): Types.Vie
 	if page then
 		dealerAt = Vector2.new(list.w - K.pad - dealerW, K.pad + lift)
 	else
+		-- Without the filters the side's cards start at the panel's top.
+		if not tabsOn then
+			gridTop = K.pad
+		end
 		gridFoot -= K.filterH + 12
 		dealerAt = Vector2.new(K.pad, list.h - K.pad - dealerH)
 	end
