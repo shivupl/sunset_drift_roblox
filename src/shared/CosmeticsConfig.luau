@@ -37,7 +37,7 @@ export type Item = {
 	reflectance: number?,
 	darken: number?, -- finish only: the paint colour's value this much lower (0..1)
 	desaturate: number?, -- finish only: the paint colour's saturation this much lower (0..1)
-	pearl: boolean?, -- finish only: the body's colour shifts with the viewing angle, under a sheen (render.pearl, Shared.Pearl)
+	pearl: boolean?, -- finish only: the body's colour shifts with the viewing angle, (render.pearl, Shared.Pearl)
 	text: string?,
 	textColor: Color3?,
 	stripColor: Color3?,
@@ -259,8 +259,9 @@ CosmeticsConfig.render = {
 	-- and make sure it applies to car body as a whole and not just
 	-- individual panels"). The whole body is one colour that moves toward
 	-- a second colour as the car turns (side-on it carries `floor` of it,
-	-- seen along its length all of it), under a pale sheen shell that brightens
-	-- toward every edge (Shared.Pearl, client PearlPaint). Seen in Play on
+	-- seen along its length all of it) (Shared.Pearl, client PearlPaint). A
+	-- ForceField sheen shell over it was removed: at high graphics quality
+	-- it coated the car pale pink. Seen in Play on
 	-- the Kamri in Midnight Purple: deep indigo side-on, plum end-on.
 	pearl = {
 		-- How far round the colour wheel the second colour sits (1 = the
@@ -272,7 +273,7 @@ CosmeticsConfig.render = {
 		-- first cut) Midnight Purple's second colour was a pale mauve.
 		lighten = 0.14,
 		desaturate = 0.05,
-		-- A pale blue-white mixed into the second colour and the sheen, so
+		-- A pale blue-white mixed into the second colour, so
 		-- white, black and grey (no hue to shift) pearl too.
 		sheen = Color3.fromHex("#D6E4FF"),
 		sheenMix = 0.06,
@@ -288,13 +289,6 @@ CosmeticsConfig.render = {
 		-- often (seconds).
 		steps = 64,
 		interval = 0.05,
-		-- The sheen shell: the second hue at this share of the paint's
-		-- saturation and full brightness; how see-through it is (up =
-		-- fainter; at 0 the door sills carried a bright line); and its size
-		-- over the piece it covers (just clear of the paint).
-		rimSaturation = 0.45,
-		rimTransparency = 0.4,
-		rimScale = 1.004,
 	},
 	-- Pearl's side variants, for the owner to choose from (2026-12-18: "if
 	-- u want to make a couple variations for me to chose from also can").
@@ -306,13 +300,12 @@ CosmeticsConfig.render = {
 		order = { "main", "soft", "ice", "chameleon" },
 		looks = {
 			main = { name = "Flip", blurb = "indigo to plum, a clear two-tone" },
-			-- A factory pearl: nearly the same colour end-on, the sheen
-			-- doing the work.
-			soft = { name = "Soft", blurb = "barely shifts, a pale sheen", hueShift = 0.03, lighten = 0.1, desaturate = 0.1, sheenMix = 0.12, rimSaturation = 0.3, rimTransparency = 0.3 },
+			-- A factory pearl: nearly the same colour end-on.
+			soft = { name = "Soft", blurb = "barely shifts", hueShift = 0.03, lighten = 0.1, desaturate = 0.1, sheenMix = 0.12 },
 			-- Shifts the cold way round the wheel, frostier.
-			ice = { name = "Ice", blurb = "shifts cold, a frosty sheen", hueShift = -0.07, lighten = 0.2, desaturate = 0.1, sheenMix = 0.2, rimSaturation = 0.25, rimTransparency = 0.3 },
+			ice = { name = "Ice", blurb = "shifts cold", hueShift = -0.07, lighten = 0.2, desaturate = 0.1, sheenMix = 0.2 },
 			-- The loud colour-change paint.
-			chameleon = { name = "Chameleon", blurb = "a quarter of the wheel, loud", hueShift = 0.25, lighten = 0.1, desaturate = 0, sheenMix = 0.03, curve = 1, rimSaturation = 0.6, rimTransparency = 0.45 },
+			chameleon = { name = "Chameleon", blurb = "a quarter of the wheel, loud", hueShift = 0.25, lighten = 0.1, desaturate = 0, sheenMix = 0.03, curve = 1 },
 		} :: { [string]: { [string]: any } },
 	},
 }

@@ -27,7 +27,6 @@ PearlPaint.TAG = "PearlPaint"
 PearlPaint.BASE = "PearlBase" -- Color3: the paint's colour
 PearlPaint.MIDDLE = "PearlMiddle" -- Vector3: the body's middle, in the piece's space
 PearlPaint.ALONG = "PearlAlong" -- Vector3: the car's length, in the piece's space
-PearlPaint.SHELL = "PearlShell" -- the sheen shells' name, and their tag
 
 -- The numbers in use: the main pearl, or the side variant the owner is
 -- looking at (CosmeticsConfig.render.pearlLooks; the LocalPlayer attribute
@@ -60,47 +59,6 @@ function PearlPaint.clear(part: BasePart)
 	drawn[part] = nil
 end
 
--- The sheen shell over one painted piece: the piece's own shape, a hair
--- larger, in ForceField, which the engine draws brighter toward a surface's
--- edges. It rides on the piece and sits beside it in the body, so whatever
--- copies the body's pieces (KitCar) copies it too.
-function PearlPaint.shell(part: BasePart, base: Color3): BasePart
-	local shell = part:Clone()
-	for _, child in shell:GetChildren() do
-		child:Destroy()
-	end
-	for name in shell:GetAttributes() do
-		shell:SetAttribute(name, nil)
-	end
-	for _, tag in CollectionService:GetTags(shell) do
-		CollectionService:RemoveTag(shell, tag)
-	end
-	shell.Name = PearlPaint.SHELL
-	shell:SetAttribute(PearlPaint.BASE, base) -- for a change of look
-	CollectionService:AddTag(shell, PearlPaint.SHELL)
-	shell.Material = Enum.Material.ForceField
-	if shell:IsA("MeshPart") then
-		shell.TextureID = "" -- a texture would be drawn as the field's pattern
-	end
-	shell.Color = Pearl.rim(base, cfg)
-	shell.Transparency = cfg.rimTransparency
-	shell.Reflectance = 0
-	shell.Size = part.Size * cfg.rimScale
-	shell.CFrame = part.CFrame
-	shell.Anchored = false
-	shell.Massless = true
-	shell.CanCollide = false
-	shell.CanQuery = false
-	shell.CanTouch = false
-	shell.CastShadow = false
-	local weld = Instance.new("WeldConstraint")
-	weld.Part0 = part
-	weld.Part1 = shell
-	weld.Parent = shell
-	shell.Parent = part.Parent
-	return shell
-end
-
 CollectionService:GetInstanceRemovedSignal(PearlPaint.TAG):Connect(function(inst: Instance)
 	drawn[inst :: BasePart] = nil
 end)
@@ -131,18 +89,11 @@ local function look()
 	end
 end
 
--- A change of look: every body is drawn again and every shell re-dressed,
--- the kit car's copies with them.
+-- A change of look: every body is drawn again, the kit car's copies with
+-- them.
 Players.LocalPlayer:GetAttributeChangedSignal(Pearl.ATTRIBUTE):Connect(function()
 	cfg = Pearl.look(CosmeticsConfig.render.pearl, looks.looks, Players.LocalPlayer:GetAttribute(Pearl.ATTRIBUTE))
 	table.clear(drawn)
-	for _, shell in CollectionService:GetTagged(PearlPaint.SHELL) do
-		local base = shell:GetAttribute(PearlPaint.BASE)
-		if shell:IsA("BasePart") and typeof(base) == "Color3" then
-			shell.Color = Pearl.rim(base, cfg)
-			shell.Transparency = cfg.rimTransparency
-		end
-	end
 end)
 
 -- The owner's chooser (client PearlChip's button; N in Studio): the next

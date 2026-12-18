@@ -3,7 +3,7 @@
 -- pearlescent paint finish like we see on many cars"). The whole body is
 -- one colour: the paint's own when the car is seen side-on, a second hue
 -- when it is seen along its length ("make sure it applies to car body as a
--- whole and not just individual panels"), under a pale sheen shell. Chrome
+-- whole and not just individual panels"). Nothing is laid over the paint. Chrome
 -- is gone as a paint finish the same day ("remove the chrome paint finish").
 local Pearl = require(script.Parent.Parent.Pearl)
 local CosmeticsConfig = require(script.Parent.Parent.CosmeticsConfig)
@@ -64,12 +64,6 @@ return function(t: T)
 	-- The car's length is the longer level axis of its painted pieces.
 	t.eq(Pearl.along(Vector3.new(3, 2, 8)), Vector3.zAxis, "a car built along Z")
 	t.eq(Pearl.along(Vector3.new(8, 2, 3)), Vector3.xAxis, "a car built along X")
-	-- The sheen shell: the second hue, pale and bright.
-	local _, rs, rv = Pearl.rim(red, cfg):ToHSV()
-	local _, s0 = red:ToHSV()
-	t.ok(rv >= 0.9 and rs < s0 * 0.7, `the sheen is pale and bright (s {rs}, v {rv})`)
-	t.ok(cfg.rimScale > 1 and cfg.rimScale <= 1.02, "the shell sits just over the paint")
-	t.ok(cfg.rimTransparency >= 0 and cfg.rimTransparency < 1, "the shell shows")
 
 	-- The side variants: main first, each a full set of numbers in range,
 	-- an unknown id falling back to main.
@@ -85,7 +79,6 @@ return function(t: T)
 		local c = Pearl.look(cfg, pl.looks, id)
 		t.ok(math.abs(c.hueShift) <= 0.3, `{id}: the hue stays on its side of the wheel`)
 		t.ok(c.lighten >= 0 and c.lighten <= 0.3 and c.desaturate >= 0 and c.desaturate <= 0.3, `{id}: the second colour is still a colour`)
-		t.ok(c.rimTransparency >= 0 and c.rimTransparency < 1 and c.rimScale == cfg.rimScale, `{id}: the shell shows, at main's size`)
 		t.ok(dist(Pearl.flop(red, 1, c), red) >= 0.01, `{id}: shows side-on, as the garage sees the car`)
 		for _, other in pl.order do
 			if other ~= id then
@@ -107,6 +100,9 @@ return function(t: T)
 	t.eq(Pearl.after(pl.order, "nope"), pl.order[2], "an unknown look counts as main")
 	t.eq(Pearl.label(pl.order, pl.looks, nil), `PEARL  FLIP  1/{#pl.order}`, "the button with no choice made")
 	t.eq(Pearl.label(pl.order, pl.looks, "ice"), `PEARL  ICE  3/{#pl.order}`, "the button on Ice")
+
+	-- No shell over the paint: its look changed with the graphics quality.
+	t.eq((cfg :: any).rimTransparency, nil, "no sheen shell")
 
 	-- The items.
 	t.ok(CosmeticsConfig.byId.finish_chrome == nil, "Chrome is no longer a paint finish")

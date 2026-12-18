@@ -2,13 +2,15 @@
 -- The pearlescent finish's arithmetic (the owner, 2026-12-18: "create some
 -- sort of pearlescent paint finish like we see on many cars"). Roblox has no
 -- clear-coat or iridescent material (SurfaceAppearance and the Material enum
--- were read that day), so the effect is built from two things:
+-- were read that day), so the effect is built this way:
 --   * the whole body is one colour that moves toward a second hue as the
 --     car turns to the camera: side-on (or from above) it is nearest the
 --     paint's own, seen along its length it is the second colour;
---   * a thin shell over the body (Material ForceField, which the engine
---     draws brighter toward a surface's edges, pixel by pixel) lays a pale
---     sheen along every curve.
+--   * nothing is laid over the paint. A ForceField shell over the body was
+--     tried for an edge sheen and removed the same day: the engine draws
+--     that material as a thin edge glow at low graphics quality and as a
+--     solid bright coat at high, so the owner's Midnight Purple was pale
+--     pink ("my variations look nothing like ur screenshots").
 -- The first cut that day shifted each panel by its own angle, and the car
 -- read as flat patches; the owner: "polish it big time and make sure it
 -- applies to car body as a whole and not just individual panels".
@@ -26,9 +28,6 @@ export type Config = {
 	floor: number,
 	steps: number,
 	interval: number,
-	rimSaturation: number,
-	rimTransparency: number,
-	rimScale: number,
 }
 
 Pearl.ATTRIBUTE = "PearlLook"
@@ -90,13 +89,6 @@ end
 -- whichever way its model was built).
 function Pearl.along(half: Vector3): Vector3
 	return if half.X > half.Z then Vector3.xAxis else Vector3.zAxis
-end
-
--- The sheen shell's colour over the paint `base`: the second hue, pale and
--- at full brightness.
-function Pearl.rim(base: Color3, cfg: Config): Color3
-	local h, s = base:ToHSV()
-	return Color3.fromHSV((h + cfg.hueShift) % 1, s * cfg.rimSaturation, 1):Lerp(cfg.sheen, cfg.sheenMix)
 end
 
 return Pearl
