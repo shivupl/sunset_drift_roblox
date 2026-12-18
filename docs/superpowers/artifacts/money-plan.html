@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hajwala money plan</title>
+<meta name="claude:search" content="The money plan for the Roblox drift game Hajwala, worked backward from an income goal. It shows the sum that turns daily players into dollars, who pays, what repeats, four levers with the number to watch for each, a phased build order with gates, and the open decisions with a recommended answer. A long single-column document with tables.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: one reading column, 760px; wide tables scroll in their own box. Evidence strength is a chip on every claim. */
+:root{
+  --bg:#F4F1EC; --panel:#FFFFFF; --ink:#1E1A24; --soft:#5E5768; --line:#DCD6CE;
+  --accent:#B4541F; --accent-ink:#FFFFFF;
+  --rule:#1F5FA8; --advice:#2E7D5B; --test:#8A5A00; --opinion:#7A7482; --ours:#6B3FA0;
+  --display:"Barlow Condensed","Arial Narrow",sans-serif; --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#17131D; --panel:#211B29; --ink:#F3EEE6; --soft:#B3AABB; --line:#3A3145;
+    --accent:#F08A4B; --accent-ink:#1A1420;
+    --rule:#7FB2F0; --advice:#6FD0A2; --test:#E8B86D; --opinion:#A69EB0; --ours:#C29BF0;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#17131D; --panel:#211B29; --ink:#F3EEE6; --soft:#B3AABB; --line:#3A3145;
+  --accent:#F08A4B; --accent-ink:#1A1420;
+  --rule:#7FB2F0; --advice:#6FD0A2; --test:#E8B86D; --opinion:#A69EB0; --ours:#C29BF0;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55}
+main{max-width:800px;margin:0 auto;padding:32px 20px 80px;display:flex;flex-direction:column;gap:20px}
+h1{font-family:var(--display);font-weight:700;font-size:44px;line-height:1.02;margin:0;text-wrap:balance;letter-spacing:.2px}
+h2{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.1;margin:28px 0 0;text-wrap:balance;padding-top:18px;border-top:2px solid var(--ink)}
+h3{font-family:var(--display);font-weight:600;font-size:21px;margin:10px 0 0;letter-spacing:.3px}
+p{margin:0;max-width:68ch}
+ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;max-width:68ch}
+a{color:var(--accent)}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lede{font-size:18px;color:var(--soft)}
+.meta{font-size:13px;color:var(--soft)}
+nav{display:flex;flex-wrap:wrap;gap:8px}
+nav a{font-size:14px;text-decoration:none;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:6px 10px;border-radius:6px}
+nav a:hover{border-color:var(--accent)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.take{border-color:var(--accent)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:14.5px;min-width:560px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:600;font-size:12.5px;letter-spacing:.5px;text-transform:uppercase;color:var(--soft)}
+tr:last-child td{border-bottom:0}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip{display:inline-block;font-size:11.5px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;padding:1px 7px;border-radius:4px;border:1px solid currentColor;white-space:nowrap}
+.rule{color:var(--rule)} .advice{color:var(--advice)} .test{color:var(--test)} .opinion{color:var(--opinion)} .ours{color:var(--ours)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:13.5px;color:var(--soft)}
+.legend span{display:flex;gap:6px;align-items:center}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.cols .box{min-width:0}
+.k{font-family:var(--display);font-weight:700;font-size:34px;line-height:1;font-variant-numeric:tabular-nums}
+.small{font-size:13.5px;color:var(--soft)}
+ol.src{padding-left:20px;font-size:14px;display:flex;flex-direction:column;gap:4px}
+@media (max-width:480px){h1{font-size:34px}h2{font-size:25px}}
+
+.chip.unch{color:var(--opinion);border-style:dashed}
+.v{display:inline-block;font-size:12px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;padding:2px 8px;border-radius:4px;white-space:nowrap;color:var(--accent-ink)}
+.v.keep{background:var(--advice)} .v.change{background:var(--test)} .v.hold{background:var(--opinion)}
+.note{font-style:italic}
+.line{display:grid;grid-template-columns:repeat(5,1fr);gap:0;border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:hidden;min-width:600px}
+.line div{padding:12px 12px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:4px;font-size:14px}
+.line div:last-child{border-right:0}
+.line b{font-family:var(--display);font-size:24px;line-height:1;color:var(--accent)}
+
+.sum{font-family:var(--display);font-weight:600;font-size:22px;line-height:1.3;letter-spacing:.2px}
+.sum em{font-style:normal;color:var(--accent)}
+td.hi,th.hi{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.ph{display:flex;flex-direction:column;gap:12px}
+.ph .box h3{margin:0}
+.gate{font-size:13.5px;color:var(--soft);border-top:1px dashed var(--line);padding-top:8px}
+</style>
+</head>
+<body>
+<main>
+<header style="display:flex;flex-direction:column;gap:10px">
+  <div class="meta">Hajwala · the money plan, worked backward · 18 December 2026 · nothing in here is built</div>
+  <h1>The money plan, from the goal back to the first build</h1>
+  <p class="lede">Start from the income, work back to what has to be true about players, then to what gets built and in what order. Every rate is borrowed from other games until ours replace it.</p>
+  <nav aria-label="Sections">
+    <a href="#sum">The sum</a><a href="#who">Who pays</a><a href="#repeat">What repeats</a><a href="#levers">Four levers</a><a href="#phases">Build order</a><a href="#risks">What could sink it</a><a href="#yours">Your decisions</a><a href="#sources">Sources</a>
+  </nav>
+</header>
+
+<div class="box take">
+  <strong>The short version</strong>
+  <ul>
+    <li><strong>Income is three numbers multiplied:</strong> players a day, the share who buy on a day, and the size of a purchase. Roblox adds a small daily payment for sessions over 10 minutes.</li>
+    <li><strong>At the usual rates, 10,000 players a day is about $1,070 a month.</strong> At our targets it is about $1,770. So $5,000 a month needs roughly 28,000 players a day, against 47,000 at the usual rates.</li>
+    <li><strong>A pass is bought once. The money is in the player who buys every month,</strong> and the season pass is what makes that player. Seven payers in ten buy once and stop.</li>
+    <li><strong>The target per payer is $1.50 a month to you.</strong> I said $2 earlier; the sum in section 2 shows $2 is a stretch. The median game gets $0.70.</li>
+    <li><strong>The order is: bring players back for free, then sell a cheap first thing, then sell things that repeat.</strong> Each phase has a number that must be met before the next starts.</li>
+  </ul>
+</div>
+
+<h2 id="sum">1. The sum</h2>
+<div class="box"><div class="sum">Dollars a month = <em>players a day</em> × <em>share who buy that day</em> × <em>Robux per purchase</em> × 30 days × $0.00266<br>plus 5 Robux a day from Roblox for each spending player who stays 10 minutes</div>
+<span class="small">$0.00266 is what one Robux spent in the game pays you: Roblox keeps 30%, and a Robux cashes out at $0.0038.</span></div>
+<div class="tw"><table>
+<tr><th>Per 10,000 players a day</th><th>Usual rates</th><th class="hi">Our target</th><th>Stretch</th></tr>
+<tr><td>Share who buy on a day</td><td class="n">1%</td><td class="n hi">1.5%</td><td class="n">2%</td></tr>
+<tr><td>Robux per purchase</td><td class="n">120</td><td class="n hi">135</td><td class="n">150</td></tr>
+<tr><td>Robux a day from purchases</td><td class="n">12,000</td><td class="n hi">20,000</td><td class="n">30,000</td></tr>
+<tr><td>Robux a day from Roblox's 10-minute payment</td><td class="n">1,000</td><td class="n hi">1,500</td><td class="n">1,500</td></tr>
+<tr><td><strong>Dollars a month</strong></td><td class="n"><strong>about $1,070</strong></td><td class="n hi"><strong>about $1,770</strong></td><td class="n"><strong>about $2,570</strong></td></tr>
+<tr><td>Players a day needed for $5,000 a month</td><td class="n">47,000</td><td class="n hi">28,000</td><td class="n">19,500</td></tr>
+</table></div>
+<ul>
+  <li><strong>The usual rates</strong> come from industry reports on Roblox (about 1.25% of daily players buy on a day). The 120 Robux purchase and the share of players Roblox pays for are my guesses. <span class="chip test">One test</span> <span class="chip opinion">Opinion</span></li>
+  <li><strong>Players a day is the biggest number and the one retention moves.</strong> By my rough sum, lifting day 1 from 10% to 18% and day 7 from 1.6% to 5% gives about one and a half times the daily players from the same number of new arrivals. <span class="chip opinion">Opinion</span></li>
+</ul>
+
+<h2 id="who">2. Who pays</h2>
+<p>Out of every 1,000 players in a month, about 40 pay anything. They are three different people.</p>
+<div class="tw"><table>
+<tr><th>Player</th><th>What they buy in a month</th><th>The plan as first written</th><th class="hi">A strong mix</th></tr>
+<tr><td><strong>First-timer</strong></td><td>The Starter Look, maybe 2x Cash. Often never again</td><td class="n">30 × 110 Robux</td><td class="n hi">20 × 150</td></tr>
+<tr><td><strong>Regular</strong></td><td>The season, a set, a car skip</td><td class="n">9 × 650</td><td class="n hi">17 × 800</td></tr>
+<tr><td><strong>Collector</strong></td><td>Everything new: season plus tiers, each set, the edition car, VIP once</td><td class="n">1 × 2,200</td><td class="n hi">3 × 2,500</td></tr>
+<tr><td><strong>Robux from 1,000 players</strong></td><td></td><td class="n"><strong>11,350</strong></td><td class="n hi"><strong>24,100</strong></td></tr>
+<tr><td><strong>To you per payer</strong></td><td></td><td class="n"><strong>$0.75</strong></td><td class="n hi"><strong>$1.60</strong></td></tr>
+</table></div>
+<ul>
+  <li><strong>The first column lands on the median game</strong> ($0.70 per payer), which is a sign the guesses are in the right range. <span class="chip ours">Ours</span></li>
+  <li><strong>The difference between the columns is almost all regulars.</strong> Doubling the number of regulars does more than any price change.</li>
+  <li><strong>A regular is a first-timer who was still playing three weeks later</strong> and had something new to buy. That takes two things: retention past day 7, and a season.</li>
+  <li><strong>The 960 who never pay still count.</strong> They fill the servers, and Roblox pays 5 Robux a day for any of them who spend elsewhere on Roblox and stay 10 minutes.</li>
+</ul>
+
+<h2 id="repeat">3. What a player can buy, and whether it repeats</h2>
+<div class="tw"><table>
+<tr><th>Robux</th><th>Thing</th><th>Bought again?</th><th>Who it is for</th></tr>
+<tr><td class="n">49</td><td>Starter Look: a paint, rims and frame sold nowhere else, plus 3 days of 2x cash. Offered once, for 72 hours, after the first drive</td><td>No</td><td>Makes a first-timer</td></tr>
+<tr><td class="n">49 to 99</td><td>Single looks on the daily shelf</td><td>Yes, new ones rotate</td><td>First-timer, regular</td></tr>
+<tr><td class="n">99 to 399</td><td>Car skip: any car now in place of its cash price</td><td>Yes, per car</td><td>Regular</td></tr>
+<tr><td class="n">129</td><td>2x Cash pass</td><td>No</td><td>First-timer</td></tr>
+<tr><td class="n">199</td><td>The weekly set</td><td>Yes, weekly</td><td>Regular, collector</td></tr>
+<tr><td class="n">299</td><td><strong>Season, premium track</strong></td><td><strong>Yes, every 5 weeks</strong></td><td>Makes a regular</td></tr>
+<tr><td class="n">399</td><td>VIP pass; an edition car each season</td><td>Pass no; editions yes</td><td>Collector</td></tr>
+<tr><td class="n">499</td><td>Season plus 8 tiers</td><td>Yes, every 5 weeks</td><td>Collector</td></tr>
+<tr><td class="n">149 a month</td><td>The Club subscription, later</td><td>Renews by itself</td><td>Regular</td></tr>
+</table></div>
+<p>The two passes are the only things here that cannot be bought again. They earn from each new player once, so their income follows how many new players arrive.</p>
+
+<h2 id="levers">4. Four levers, and the number to watch for each</h2>
+<div class="tw"><table>
+<tr><th>Lever</th><th>What moves it</th><th>Watch</th><th>Floor</th><th>Target</th></tr>
+<tr><td><strong>Players come back</strong></td><td>The case after 5 minutes of driving, quests, the car on day 7 of the first week, streak rewards at 14, 21 and 28 days</td><td>Back on day 1 / day 7 / day 30</td><td class="n">10% / 2% / 0.5%</td><td class="n">18% / 5% / 2%</td></tr>
+<tr><td><strong>Sessions pass 10 minutes</strong></td><td>1,500 cash and 2x cash at the 10-minute mark; the three quests</td><td>Share of sessions reaching 10 minutes</td><td class="n">50%</td><td class="n">65%</td></tr>
+<tr><td><strong>First purchase</strong></td><td>Starter Look after the first drive; the 2x Cash pass shown once after a free boost ends; prices read live from Roblox</td><td>Share of daily players who buy</td><td class="n">0.5%</td><td class="n">1.5%</td></tr>
+<tr><td><strong>Buy again</strong></td><td>The season, weekly sets, car skips, edition cars; new slots (tyre smoke, underglow) so there is more to want</td><td>To you per payer a month</td><td class="n">$0.70</td><td class="n">$1.50</td></tr>
+</table></div>
+<ul>
+  <li><strong>One rule protects all of it:</strong> a store change that costs more than 1.5 points of day 1 retention, or 3 points of sessions reaching 10 minutes, is undone whatever it earns.</li>
+  <li><strong>New since the earlier plan:</strong> the free 2x boost at 10 minutes doubles as a trial of the 2x Cash pass. When it has ended and the player is back at the menu, the pass is shown once that day. It is never shown while driving.</li>
+  <li>The free rewards are set out in full on the <a href="https://claude.ai/artifact/KsZfPZoSMcPdgLkjorrHxS">retention ideas page</a>.</li>
+</ul>
+
+<h2 id="phases">5. Build order</h2>
+<div class="ph">
+  <div class="box"><h3>Phase 0. Groundwork</h3>
+    <span>Measure how much cash a normal 10-minute drive earns. Read every Robux price live from Roblox. Log the numbers in section 4. Players see no change.</span>
+    <span class="gate">Before phase 1 ends: the numbers in section 4 can be read from a dashboard.</span></div>
+  <div class="box"><h3>Phase 1. Come back (all free)</h3>
+    <span>The driven-time clock, the case at 5 minutes, cash and 2x at 10. Quests. 5,000 starting cash. The first-week car. The friend bonus.</span>
+    <span class="gate">Before phase 2: day 1 at 10% or more, and half of sessions reach 10 minutes. Below that, the problem is the first session, and the store will not fix it.</span></div>
+  <div class="box"><h3>Phase 2. First purchase</h3>
+    <span>You make the passes and products in the Creator Dashboard. Starter Look. VIP with a title and frame on the car. Car skips. The 2x offer after a boost. The group case. Testing switches off.</span>
+    <span class="gate">Before phase 3: 0.5% of daily players buy on a day.</span></div>
+  <div class="box"><h3>Phase 3. Buy again</h3>
+    <span>Tyre smoke and underglow as new slots. The season: 30 days, 20 tiers, 299 Robux, about 14 new looks each time.</span>
+    <span class="gate">Before phase 4: two seasons sold.</span></div>
+  <div class="box"><h3>Phase 4. Once we have our own numbers</h3>
+    <span>Edition cars, the Club subscription, the avatar mask, plate auctions, rewarded ads.</span></div>
+</div>
+<p>Phases 0 and 1 sell nothing and need nothing from the Creator Dashboard, so they can start before any account step is done.</p>
+
+<h2 id="risks">6. What could sink it</h2>
+<div class="tw"><table>
+<tr><th>Risk</th><th>Why it matters</th><th>What to do</th></tr>
+<tr><td><strong>Younger players cannot find the game</strong></td><td>A new game reaches only age-checked players of 16 and over until the account checks are done and the game has 100 plays from engaged players in 60 days <span class="chip rule">Roblox rule</span></td><td>ID verification, 2-step, the content form, and Premium for two months or a 1,000 Robux refundable fee</td></tr>
+<tr><td><strong>Cash comes too fast</strong></td><td>A held slide earns 35,000 to 55,000 an hour; prices were set for 16,000. If cash piles up, nobody needs 2x Cash or a car skip <span class="chip ours">Ours</span></td><td>Phase 0 measures a normal drive before any price moves</td></tr>
+<tr><td><strong>A season needs about 14 new looks every 5 weeks</strong></td><td>This is the running cost of the main repeat purchase</td><td>Build smoke and underglow first: a new colour is cheap to make</td></tr>
+<tr><td><strong>Every rate here is borrowed</strong></td><td>The sum could be off by half in either direction</td><td>The gates: each phase is judged on our own numbers</td></tr>
+<tr><td><strong>The Gulf</strong></td><td>Chat is off in Saudi Arabia and the UAE, and Qatar blocked Roblox in 2025 <span class="chip test">One test</span></td><td>Status is worn on the car, never in chat. Nothing to do about a block</td></tr>
+</table></div>
+
+<h2 id="yours">7. Your decisions, with my pick for each</h2>
+<p>If you agree with all of them, say so and phases 0 and 1 can start. The first five are all that phases 0 and 1 need.</p>
+<div class="tw"><table>
+<tr><th></th><th>Decision</th><th>My pick</th><th>Needed for</th></tr>
+<tr><td class="n">1</td><td>Starting cash for a new player</td><td>5,000</td><td>Phase 1</td></tr>
+<tr><td class="n">2</td><td>The daily case opens after 5 minutes of driving, or at the door as now</td><td>After 5 minutes</td><td>Phase 1</td></tr>
+<tr><td class="n">3</td><td>The car given on day 7 of the first week</td><td>Kamri SE</td><td>Phase 1</td></tr>
+<tr><td class="n">4</td><td>A free 2x boost together with the 2x Cash pass</td><td>3x, not 4x</td><td>Phase 1</td></tr>
+<tr><td class="n">5</td><td>Quest amounts</td><td>Mine to start; you change them after driving them</td><td>Phase 1</td></tr>
+<tr><td class="n">6</td><td>Cash packs stay out</td><td>Yes, your rule from November</td><td>Phase 2</td></tr>
+<tr><td class="n">7</td><td>Starter Look at 49, after the first drive, for 72 hours</td><td>Yes</td><td>Phase 2</td></tr>
+<tr><td class="n">8</td><td>VIP at 399 with a title and frame on the car in place of a chat tag</td><td>Yes</td><td>Phase 2</td></tr>
+<tr><td class="n">9</td><td>Car skips at 99, 199, 299 and 399 by tier</td><td>Yes</td><td>Phase 2</td></tr>
+<tr><td class="n">10</td><td>A case for joining the group; the favourite asked for with no reward</td><td>Yes</td><td>Phase 2</td></tr>
+<tr><td class="n">11</td><td>Tail lamps, sun strips and tyres: bring the garage slots back, or stop handing the items out</td><td>Open; I have no pick without seeing them</td><td>Phase 3</td></tr>
+<tr><td class="n">12</td><td>New slots in this order: tyre smoke, underglow, plate frames, titles, horns</td><td>Yes</td><td>Phase 3</td></tr>
+<tr><td class="n">13</td><td>The season: 30 days, 20 tiers, 299</td><td>Yes</td><td>Phase 3</td></tr>
+<tr><td class="n">14</td><td>One-digit plates held back for later cash auctions</td><td>Yes, one-digit only</td><td>Phase 4</td></tr>
+<tr><td class="n">15</td><td>The mask: how many copies and how much Robux behind it</td><td>Wait for the per-copy fee</td><td>Phase 4</td></tr>
+<tr><td class="n">16</td><td>The Club subscription</td><td>Not until two seasons have sold</td><td>Phase 4</td></tr>
+</table></div>
+
+<h2 id="sources">Sources</h2>
+<ol class="src">
+  <li>The full plan with every source link: <code>docs/superpowers/specs/2026-12-18-monetization-system-design.md</code>, section 14 for this page's sums</li>
+  <li><a href="https://claude.ai/artifact/KsZfPZoSMcPdgLkjorrHxS">Hajwala retention ideas</a></li>
+  <li><a href="https://gamedevreports.substack.com/p/gameanalytics-key-roblox-and-roblox">GameAnalytics 2026 Roblox figures, summarized</a> (retention, session length, spend per payer)</li>
+  <li><a href="https://gamedevreports.substack.com/p/newzoo-roblox-as-a-platform-in-2025">Newzoo on Roblox, summarized</a> (share of daily players who buy)</li>
+  <li><a href="https://create.roblox.com/docs/creator-rewards">Roblox: Creator Rewards</a> (the 10-minute payment)</li>
+  <li><a href="https://create.roblox.com/docs/production/publishing/kids-and-select">Roblox: Kids and Select</a> (reaching players under 16), read again 18 December 2026</li>
+</ol>
+</main>
+</body>
+</html>

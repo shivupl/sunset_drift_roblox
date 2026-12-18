@@ -50,7 +50,7 @@ of things within one visit.
 | Threshold | Value | Why it matters to us |
 |---|---|---|
 | Creator Rewards | 5 Robux a day for each "active spender" (spent $9.99 on Roblox in 60 days) who stays **10 minutes or more**, if we are one of the first three games they open that day | A session under 10 minutes earns nothing from this. The median game session is 9.8 minutes: the first session must be built to pass 10 |
-| Reaching under-16s | The game is shown only to age-checked 16+ players until it has **100 unique plays by "highly engaged" age-checked players in 60 days**, the owner's account is ID-verified with 2-step on, the content questionnaire is rated Minimal, Mild or Moderate, and the owner has held Roblox Plus or Premium for 2 months or paid a refundable fee (50,000 Robux buys an expedited review) | Our audience is 13 to 24. Until this is passed the 13 to 15 year olds cannot find the game at all. This is a launch blocker, not a store matter, and it has a two-month lead time |
+| Reaching under-16s | The game is shown only to age-checked 16+ players until it has **100 unique plays by "highly engaged" age-checked players in 60 days**, the owner's account is ID-verified with 2-step on, the content questionnaire is rated Minimal, Mild or Moderate, and the owner has held Roblox Plus or Premium for 2 months **or** paid a refundable fee of 1,000 Robux per game (an optional 50,000 Robux expedited review skips the wait for the 100 plays) | Our audience is 13 to 24. Until this is passed the 13 to 15 year olds cannot find the game at all. This is a launch blocker, not a store matter. Corrected later on 2026-12-18 after a second read of the page: the 1,000 Robux fee replaces the two-month wait, so the real wait is the 100 engaged plays from the 16+ audience. Roblox's pages disagree on when the fee is refunded |
 | Rewarded video ads | 2,000 unique visitors a month, ID-verified owner; the reward must be a developer product, must not be random and must not inflate the currency | Not available at launch |
 | Price testing by Roblox | about 60,000 transactions in 30 days | Out of reach at first. Regional pricing has no such floor and is on by default for passes |
 | Regional price range | never under 30% of our price, never over it | The Gulf most likely pays full price (no country list is published) |
@@ -508,7 +508,7 @@ My recommendation is first in each.
 **Yours to do outside the code, and worth starting now because of the lead times:**
 
 - Verify the account by ID and turn on 2-step.
-- Hold Roblox Plus or Premium for two months (or plan for the fee) so the game can reach under-16s.
+- Hold Roblox Plus or Premium for two months, or pay the refundable 1,000 Robux fee, so the game can reach under-16s.
 - Fill in the content questionnaire.
 - Make the passes and products in the Creator Dashboard so the ids stop being 0.
 
@@ -533,6 +533,84 @@ Each step is its own commit and leaves the game working. Nothing here starts bef
 | 11 | Editions; the Club; plate auctions; rewarded ads | after launch numbers |
 
 Steps 1 to 3 change nothing a player sees and are safe to do first whatever is decided.
+
+---
+
+## 14. Third pass: worked backward from the money (later on 2026-12-18)
+
+The owner asked how passes can bring recurring income, set a target of $9 to $11 a month to us per
+person, and then asked what to do instead once that was shown to be out of reach (the top 5% of
+games get $4.80 per payer). This section is the answer. Where it differs from sections 8, 11 and 13
+it replaces them. The owner's page for it is `docs/superpowers/artifacts/money-plan.html`.
+
+### 14.1 The sum
+
+Money a month = daily players x share who buy on a day x Robux per purchase x 30 x $0.00266, plus
+Roblox's 5 Robux a day for each spending player who stays 10 minutes.
+
+| Per 10,000 daily players | Median rates | Target | Stretch |
+|---|---|---|---|
+| Buy on a day | 1% | 1.5% | 2% |
+| Robux per purchase | 120 | 135 | 150 |
+| Robux a day from purchases | 12,000 | 20,000 | 30,000 |
+| Creator Rewards a day | 1,000 | 1,500 | 1,500 |
+| **Dollars a month** | **about $1,070** | **about $1,770** | **about $2,570** |
+| Daily players for $5,000 a month | 47,000 | 28,000 | 19,500 |
+
+Every rate is another game's until our dashboard replaces it.
+
+### 14.2 Who pays
+
+Per 1,000 players in a month, with section 10's four players:
+
+| Mix | First-timers | Regulars | Collectors | Robux | To us per payer |
+|---|---|---|---|---|---|
+| The plan as first written | 30 x 110 | 9 x 650 | 1 x 2,200 | 11,350 | $0.75 (the median game is $0.70) |
+| A strong mix | 20 x 150 | 17 x 800 | 3 x 2,500 | 24,100 | $1.60 |
+
+So the target per payer is **$1.50**, not the $2 said in chat before this sum was done. Seven
+payers in ten are first-timers who buy once; the money is in turning them into regulars, and the one
+thing that does that is the season. The season needs players who are still here in week three, which
+is why the retention work comes first.
+
+### 14.3 Layer 4, as it now stands
+
+Replaces the playtime ladder of the rewards report and section 8.1's wording; detail in
+`docs/superpowers/artifacts/retention-ideas.html`.
+
+- **Driven-time clock**, counted across the day. The daily case opens at 5 driven minutes (a new
+  player's first at about 2). 10 minutes pays 1,500 cash and 2x cash for the next 10 driven minutes.
+- **Quests** (section 8.1's missions): three a day from drive, skill and world kinds, one a week;
+  a fixed first-session set that teaches the game.
+- **The first week**: day 7 of a player's first streak gives a car (the Kamri SE), shown from day 1.
+- **Streak rewards**: 14 days the avatar mask (a real Roblox item, capped stock, costs Robux per
+  copy), 21 a smoke colour, 28 an edition of a car.
+- **One free case for joining the group**; the favourite is asked for with no reward.
+- **+25% cash while a friend is in the server**, for Roblox's days-played-with-friends signal.
+- **New offer moment** for section 11.1: when a free 2x boost has ended and the player is back at
+  the menu, 2x Cash (129) is shown once that day. The boost is a trial of the pass. Never shown
+  while driving.
+
+### 14.4 Build order, replacing section 13
+
+| Phase | What | Gate to the next |
+|---|---|---|
+| 0. Groundwork | Measure the earn rate; live prices from Roblox; logging; `unlimited` and `sellAll` ready to turn off | The three numbers of 11.2 can be read |
+| 1. Come back (free) | The clock, case at 5, 2x at 10; quests; starting cash 5,000; the first-week car; the friend bonus | Day 1 at 10% or more and half of sessions reach 10 minutes |
+| 2. First purchase | Product ids; Starter Look; VIP rework; car skips; the 2x offer after a boost; the group case | 0.5% of daily players buy on a day |
+| 3. Buy again | Tyre smoke and underglow slots; the season | Two seasons sold |
+| 4. After our own numbers | Editions, the Club, the mask, plate auctions, rewarded ads | |
+
+Phases 0 and 1 need nothing from the Creator Dashboard and sell nothing.
+
+### 14.5 Decisions added to section 12
+
+11. The case at 5 driven minutes (my pick) or at the door as now.
+12. The Kamri SE as the day-7 car.
+13. Group case plus an unrewarded favourite ask (my pick) or a favourite case on trust.
+14. The mask: stock and Robux budget, once the per-copy fee is known.
+15. Boost with the 2x Cash pass: 3x together (my pick) or 4x.
+16. Quest amounts, after the owner has driven them.
 
 ---
 

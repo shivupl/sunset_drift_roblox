@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hajwala retention ideas</title>
+<meta name="claude:search" content="A proposal for the Roblox drift game Hajwala on keeping players coming back. It reviews eight reward ideas (2x cash, a timed daily case, quests, a streak car, an avatar mask, a favourite reward) against research and Roblox's rules, then lays out one session, one month and a build order. A long single-column document with tables and evidence labels.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: one reading column, 760px; wide tables scroll in their own box. Evidence strength is a chip on every claim. */
+:root{
+  --bg:#F4F1EC; --panel:#FFFFFF; --ink:#1E1A24; --soft:#5E5768; --line:#DCD6CE;
+  --accent:#B4541F; --accent-ink:#FFFFFF;
+  --rule:#1F5FA8; --advice:#2E7D5B; --test:#8A5A00; --opinion:#7A7482; --ours:#6B3FA0;
+  --display:"Barlow Condensed","Arial Narrow",sans-serif; --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#17131D; --panel:#211B29; --ink:#F3EEE6; --soft:#B3AABB; --line:#3A3145;
+    --accent:#F08A4B; --accent-ink:#1A1420;
+    --rule:#7FB2F0; --advice:#6FD0A2; --test:#E8B86D; --opinion:#A69EB0; --ours:#C29BF0;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#17131D; --panel:#211B29; --ink:#F3EEE6; --soft:#B3AABB; --line:#3A3145;
+  --accent:#F08A4B; --accent-ink:#1A1420;
+  --rule:#7FB2F0; --advice:#6FD0A2; --test:#E8B86D; --opinion:#A69EB0; --ours:#C29BF0;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55}
+main{max-width:800px;margin:0 auto;padding:32px 20px 80px;display:flex;flex-direction:column;gap:20px}
+h1{font-family:var(--display);font-weight:700;font-size:44px;line-height:1.02;margin:0;text-wrap:balance;letter-spacing:.2px}
+h2{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.1;margin:28px 0 0;text-wrap:balance;padding-top:18px;border-top:2px solid var(--ink)}
+h3{font-family:var(--display);font-weight:600;font-size:21px;margin:10px 0 0;letter-spacing:.3px}
+p{margin:0;max-width:68ch}
+ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;max-width:68ch}
+a{color:var(--accent)}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lede{font-size:18px;color:var(--soft)}
+.meta{font-size:13px;color:var(--soft)}
+nav{display:flex;flex-wrap:wrap;gap:8px}
+nav a{font-size:14px;text-decoration:none;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:6px 10px;border-radius:6px}
+nav a:hover{border-color:var(--accent)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.take{border-color:var(--accent)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:14.5px;min-width:560px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:600;font-size:12.5px;letter-spacing:.5px;text-transform:uppercase;color:var(--soft)}
+tr:last-child td{border-bottom:0}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip{display:inline-block;font-size:11.5px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;padding:1px 7px;border-radius:4px;border:1px solid currentColor;white-space:nowrap}
+.rule{color:var(--rule)} .advice{color:var(--advice)} .test{color:var(--test)} .opinion{color:var(--opinion)} .ours{color:var(--ours)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:13.5px;color:var(--soft)}
+.legend span{display:flex;gap:6px;align-items:center}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.cols .box{min-width:0}
+.k{font-family:var(--display);font-weight:700;font-size:34px;line-height:1;font-variant-numeric:tabular-nums}
+.small{font-size:13.5px;color:var(--soft)}
+ol.src{padding-left:20px;font-size:14px;display:flex;flex-direction:column;gap:4px}
+@media (max-width:480px){h1{font-size:34px}h2{font-size:25px}}
+
+.chip.unch{color:var(--opinion);border-style:dashed}
+.v{display:inline-block;font-size:12px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;padding:2px 8px;border-radius:4px;white-space:nowrap;color:var(--accent-ink)}
+.v.keep{background:var(--advice)} .v.change{background:var(--test)} .v.hold{background:var(--opinion)}
+.note{font-style:italic}
+.line{display:grid;grid-template-columns:repeat(5,1fr);gap:0;border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:hidden;min-width:600px}
+.line div{padding:12px 12px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:4px;font-size:14px}
+.line div:last-child{border-right:0}
+.line b{font-family:var(--display);font-size:24px;line-height:1;color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+<header style="display:flex;flex-direction:column;gap:10px">
+  <div class="meta">Hajwala · retention ideas · 18 December 2026 · nothing in here is built</div>
+  <h1>Retention ideas: your notes, checked and built into one plan</h1>
+  <p class="lede">Your eight notes, each checked against the earlier research and Roblox's rules, then put together as one session and one month. Numbers are starting points to measure, and every claim carries a label for how far to trust it.</p>
+  <nav aria-label="Sections">
+    <a href="#notes">Your notes</a><a href="#session">One session</a><a href="#quests">Quests</a><a href="#boost">2x cash</a><a href="#week">First week and the car</a><a href="#mask">The mask</a><a href="#ask">Favourite and group</a><a href="#more">Ideas you did not list</a><a href="#order">Build order</a><a href="#yours">Your decisions</a><a href="#sources">Sources</a>
+  </nav>
+</header>
+
+<div class="box">
+  <strong>How to read the labels</strong>
+  <div class="legend">
+    <span><span class="chip rule">Roblox rule</span> written policy or how the platform pays and ranks</span>
+    <span><span class="chip advice">Roblox advice</span> their guides</span>
+    <span><span class="chip test">One test</span> a single measured result</span>
+    <span><span class="chip opinion">Opinion</span> forum posts or my reasoning, no data</span>
+    <span><span class="chip ours">Ours</span> counted from our code or config</span>
+    <span><span class="chip unch">Unchecked</span> from memory, to confirm before building</span>
+  </div>
+</div>
+
+<div class="box take">
+  <strong>The short version</strong>
+  <ul>
+    <li><strong>Most of your notes fit together as one thing:</strong> a short ladder inside each session. The daily case opens after 5 minutes of driving, 10 minutes pays cash and switches on 2x cash for the next 10, and three quests a day run beside it.</li>
+    <li><strong>The 2x belongs after the 10-minute mark.</strong> A boost is worth nothing to a player who leaves, so it is the one reward that pays for staying. The median Roblox session ends at 9.8 minutes; the boost starts where that player would go.</li>
+    <li><strong>The car goes on day 7 of a player's first week only,</strong> shown from day 1. Day 1 to day 7 is where retention falls from about 10% to under 2%, and a car every week would empty the dealership in two months.</li>
+    <li><strong>The mask is the strongest idea for days 8 to 28</strong> and the only one that costs Robux: Roblox charges for every free copy handed out. It should be earned late and capped.</li>
+    <li><strong>A reward for a favourite is not against a rule I could find,</strong> but Roblox gives no supported way to check it. A group join can be checked. I would reward the group and ask for the favourite.</li>
+    <li>None of this has measured proof behind it. The one A/B test of daily rewards on Roblox I found showed no gain. Each piece below has a number to watch and a rule for cutting it.</li>
+  </ul>
+</div>
+
+<h2 id="notes">1. Your notes, one by one</h2>
+<div class="tw"><table>
+<tr><th>Your note</th><th>Verdict</th><th>What I would do with it</th></tr>
+<tr><td class="note">2x coins for 10 min</td><td><span class="v change">Keep, moved</span></td><td>The 10-minute reward itself: 2x cash for the next 10 driven minutes. Also the gift for coming back after days away. Never random, never from the case. <a href="#boost">Section 4</a></td></tr>
+<tr><td class="note">favourite the game for free case</td><td><span class="v change">Change</span></td><td>Reward a group join (it can be checked). Ask for the favourite once, at a good moment, with nothing riding on it. <a href="#ask">Section 7</a></td></tr>
+<tr><td class="note">daily case in 5 min after opening the game?</td><td><span class="v keep">Keep</span></td><td>Yes: 5 minutes of driving, counted across the day. A new player's very first case comes sooner, at about 2 minutes. <a href="#session">Section 2</a></td></tr>
+<tr><td class="note">or maybe 2 rewards within 10 min, one early one at 10 min?</td><td><span class="v keep">Keep</span></td><td>Both notes together: the case is the early one, cash and the 2x are the one at 10.</td></tr>
+<tr><td class="note">some sort of quests?</td><td><span class="v keep">Keep</span></td><td>Three a day and one a week. <a href="#quests">Section 3</a></td></tr>
+<tr><td class="note">drive for x mins, hit x 360s, natl for x amount of time</td><td><span class="v keep">Keep</span></td><td>These are the quest kinds. The score already counts 360s, and natl time and driven time are easy to count. <span class="chip ours">Ours</span></td></tr>
+<tr><td class="note">car on last day case reward?</td><td><span class="v change">Change</span></td><td>A car on day 7 of the first week, once. After that, an edition of a car at 28 unbroken days. <a href="#week">Section 5</a></td></tr>
+<tr><td class="note">get cool ugc: white mask around face (from edits)</td><td><span class="v keep">Keep, late</span></td><td>A real avatar item the player keeps outside the game, earned at 14 unbroken days, with a fixed stock. <a href="#mask">Section 6</a></td></tr>
+</table></div>
+
+<h2 id="session">2. One session</h2>
+<p>Only time in a moving car counts, and the count carries across sessions the same day. A player who leaves at minute 4 has one minute left when they come back, which is a reason to come back the same day.</p>
+<div class="tw" style="border:0;background:none"><div class="line">
+  <div><b>0</b><strong>Straight into the car</strong>Three quests in one line under the score. No dialog.</div>
+  <div><b>5</b><strong>The daily case opens</strong>The CASE button counts down to it from minute 0.</div>
+  <div><b>10</b><strong>1,500 cash and 2x</strong>2x cash for the next 10 driven minutes.</div>
+  <div><b>20</b><strong>2x ends</strong>By now the three quests are usually done: their bonus lands.</div>
+  <div><b>after</b><strong>Leaving</strong>The menu shows the car or look the player is closest to affording.</div>
+</div></div>
+<div class="tw"><table>
+<tr><th>Step</th><th>Why there</th><th>Label</th></tr>
+<tr><td>Case at 5, not at the door</td><td>In the one A/B test, free hand-outs on join did not lift playtime; the developer blamed a dialog before play and free rewards replacing earned ones. Five minutes of driving turns the case from a hand-out into something earned, and the countdown is a visible reason not to leave in the first minutes</td><td><span class="chip test">One test</span> <span class="chip opinion">Opinion</span></td></tr>
+<tr><td>Cash and 2x at 10</td><td>Roblox pays us 5 Robux a day for each spending player who stays 10 minutes, and ranks on playtime. The median session is 9.8 minutes</td><td><span class="chip rule">Roblox rule</span> <span class="chip test">One test</span></td></tr>
+<tr><td>Nothing big after 20</td><td>The top 5% of games hold 16.6 minutes. Forum opinion is that very long sessions bring no further gain. Quests and the next car carry the rest</td><td><span class="chip test">One test</span> <span class="chip opinion">Opinion</span></td></tr>
+</table></div>
+<ul>
+  <li><strong>The risk in gating the case:</strong> a player with only two minutes today gets no case and loses a streak day. The streak already forgives one missed day a week, and the count carrying across the day softens it. If the share of daily players who open their case falls by more than 5 points, the gate drops to 3 minutes.</li>
+  <li><strong>A new player's first case</strong> comes at about 2 minutes, after the first drift, and is never a duplicate. Most players who leave on day 1 leave in the first minutes, so the best moment should come early.</li>
+  <li><strong>This replaces the five-step ladder</strong> in the earlier report (5, 10, 20, 35, 60 minutes). Two steps and quests are easier to read on a phone and give the long session to quests.</li>
+  <li><strong>Watch:</strong> the share of sessions reaching 5, 10 and 20 minutes, before and after.</li>
+</ul>
+
+<h2 id="quests">3. Quests</h2>
+<p>Three a day, one from each kind, new at Riyadh midnight with the case. One weekly quest worth about three dailies. None can need Robux. Roblox's own guide says to keep dailies small enough to finish in one session. <span class="chip advice">Roblox advice</span></p>
+<div class="tw"><table>
+<tr><th>Kind</th><th>Examples</th><th>Counted by</th><th>Pays</th></tr>
+<tr><td><strong>Drive</strong> (done by playing)</td><td>Drive 8 minutes · bank 20,000 drift score · reach 160 km/h</td><td>Driven time, the score</td><td class="n">800 cash</td></tr>
+<tr><td><strong>Skill</strong></td><td>Land five 360s · hold natl for 20 seconds in total · one slide of 8 seconds</td><td>The score's 360 count, natl time</td><td class="n">1,200 cash</td></tr>
+<tr><td><strong>World and garage</strong></td><td>Drive to the city · change a look on your car · drive two different cars</td><td>Position, garage actions</td><td class="n">800 cash, 10 scrap</td></tr>
+<tr><td><strong>All three</strong></td><td></td><td></td><td class="n">1,500 cash</td></tr>
+<tr><td><strong>Weekly</strong></td><td>Bank 300,000 drift score · land fifty 360s · open the case five days</td><td></td><td>A case, rare or better</td></tr>
+</table></div>
+<ul>
+  <li><strong>A day's quests pay 4,300 cash,</strong> against about 18,000 for an hour of driving. <span class="chip ours">Ours</span> The cheapest look costs 2,500, so one day of quests buys something.</li>
+  <li><strong>The amounts are guesses.</strong> Five 360s and 20 seconds of natl need a look at what a new player manages in ten minutes. A skill quest a beginner cannot finish is worse than none.</li>
+  <li><strong>The first session has its own fixed quests</strong> that teach the game: first drift, first 360, first natl, visit the garage, change the paint. They replace the day's three until done.</li>
+  <li><strong>Shown as</strong> one line under the score while driving and a short list in the menu, never a pop-up.</li>
+  <li><strong>Watch:</strong> the share of daily players who finish one, and all three. If under a quarter finish one, they are too hard.</li>
+</ul>
+
+<h2 id="boost">4. 2x cash</h2>
+<div class="tw"><table>
+<tr><th>Where the 2x comes from</th><th>Length</th><th>Why</th></tr>
+<tr><td>Reaching 10 driven minutes in a day</td><td class="n">10 driven minutes</td><td>Carries the player from 10 to 20. Worth up to about 3,000 cash</td></tr>
+<tr><td>Coming back after 3 or more days away</td><td class="n">10 driven minutes, from the first drift</td><td>A welcome back in place of a punishment for the broken streak</td></tr>
+<tr><td>Driving with a friend in the server</td><td class="n">+25% while they are there</td><td>The only thing here that serves days played with friends, which Roblox ranks on. Friendship can be checked</td></tr>
+<tr><td>Later: a rewarded video ad</td><td class="n">10 minutes</td><td>Allowed (a boost is a named example), but the game needs 2,000 visitors a month first, and the reward must not unbalance the economy <span class="chip rule">Roblox rule</span></td></tr>
+</table></div>
+<ul>
+  <li><strong>The timer runs only while driving</strong> and shows beside the cash. Time in the garage does not burn it.</li>
+  <li><strong>Boosts never stack with each other;</strong> a second one adds its minutes to the end.</li>
+  <li><strong>With the 2x Cash pass:</strong> add, do not multiply. Pass plus boost is 3x, not 4x.</li>
+  <li><strong>The boost is never sold by the minute and never dropped by a case.</strong> A paid step towards a random item, or a random item from an ad, breaks Roblox's rules. <span class="chip rule">Roblox rule</span></li>
+</ul>
+
+<h2 id="week">5. The first week, and the car</h2>
+<p>Across large Roblox games the median keeps 10.3% of players the next day and 1.6% on day 7. <span class="chip test">One test</span> The first week is where a car does the most.</p>
+<div class="tw"><table>
+<tr><th>When</th><th>Reward</th><th>Notes</th></tr>
+<tr><td>Day 7 of a player's first streak, once</td><td><strong>A car: the Kamri SE</strong> (35,000 at the dealership)</td><td>Shown in the case screen from day 1 with seven marks under it. A fixed prize, on top of that day's case</td></tr>
+<tr><td>Day 7 of every later week</td><td>The rare-or-better case, as now</td><td></td></tr>
+<tr><td>14 unbroken days</td><td>The mask (<a href="#mask">section 6</a>)</td><td>Replaces the plate frame from the earlier report</td></tr>
+<tr><td>21 unbroken days</td><td>A tyre smoke colour only streaks give</td><td>Needs the smoke slot built</td></tr>
+<tr><td>28 unbroken days</td><td><strong>An edition of a car</strong>: its own paint, plate and badge, never sold</td><td>A dressed copy of a car we have, so it costs little to make. A different car each month</td></tr>
+</table></div>
+<ul>
+  <li><strong>Why not a car every week:</strong> there are 11 cars and 8 cost cash. A free one each week would hand out the whole dealership in two months and leave cash with nothing to buy.</li>
+  <li><strong>Why show it from day 1:</strong> a prize the player can see and count towards pulls harder than a surprise. This is my reasoning from other products (Duolingo's streak change lifted its day 7 by 14%, reported second-hand). <span class="chip opinion">Opinion</span></li>
+  <li><strong>A missed day in the first week</strong> pauses the count once, where a reset would send a new player back to day 1 one step from the car.</li>
+  <li><strong>If the player already owns the Kamri SE,</strong> day 7 pays its price in cash.</li>
+  <li><strong>Watch:</strong> the share of new players who open a case on day 2 and on day 7.</li>
+</ul>
+
+<h2 id="mask">6. The mask</h2>
+<p>An avatar item is the one reward a player wears in every other game, where their friends see it. With chat off in Saudi Arabia and the UAE, what is seen matters more than usual. It is also the only idea here with a running cost.</p>
+<div class="tw"><table>
+<tr><th>What Roblox asks</th><th>Label</th></tr>
+<tr><td>The account that publishes it needs ID verification, 2-step verification, and Premium 1000 or higher (or Roblox Plus)</td><td><span class="chip rule">Roblox rule</span></td></tr>
+<tr><td>An upload fee of 80 to 500 Robux and a publishing advance of 10 to 2,500</td><td><span class="chip rule">Roblox rule</span></td></tr>
+<tr><td>A free item must be a Limited, and <strong>a fee is charged for every copy given out</strong>. I did not find the amount</td><td><span class="chip rule">Roblox rule</span></td></tr>
+<tr><td>It can be set to be claimed only inside our game (sale location by place, set through the API)</td><td><span class="chip rule">Roblox rule</span></td></tr>
+<tr><td>Face items: take care with anything near the mouth; an item may not hide most of the avatar; it must be filed as a Face or Hat item</td><td><span class="chip rule">Roblox rule</span></td></tr>
+</table></div>
+<ul>
+  <li><strong>Earned at 14 unbroken days,</strong> with a fixed stock (say 1,000) and the number left shown. The cap is honest scarcity and it bounds the bill.</li>
+  <li><strong>Why not earlier:</strong> free avatar items draw players who claim and leave. A quick claim would bring a crowd that bounces, and Roblox reads bounces against the game. Fourteen days means every copy went to a real player. <span class="chip opinion">Opinion</span></li>
+  <li><strong>The item must be our own design.</strong> A mask copied from a known edit, creator or brand cannot be used; a plain white face covering in our own shape can.</li>
+  <li><strong>To settle before building:</strong> the per-copy fee, who makes the mesh, and whether your account meets the publishing requirements.</li>
+</ul>
+
+<h2 id="ask">7. Favourite, like and group</h2>
+<div class="tw"><table>
+<tr><th>Claim</th><th>Label</th></tr>
+<tr><td>Roblox's Community Standards, read today, have no sentence against rewarding a favourite, a like or a group join</td><td><span class="chip rule">Roblox rule</span></td></tr>
+<tr><td>Forum posts disagree on whether it is allowed; some say it was once written down as banned. A March 2026 thread asking Roblox to ban it got no staff reply</td><td><span class="chip opinion">Opinion</span></td></tr>
+<tr><td>A like cannot be checked from a game. A favourite can be checked only by routes Roblox does not document for this, which may stop working</td><td><span class="chip opinion">Opinion</span></td></tr>
+<tr><td>Group membership can be checked with a supported call, and group rewards are the commonly accepted form</td><td><span class="chip opinion">Opinion</span> <span class="chip unch">Unchecked</span></td></tr>
+</table></div>
+<ul>
+  <li><strong>Reward the group join, once:</strong> one free case. It can be checked, and a group gives a place to announce new cars and seasons.</li>
+  <li><strong>Ask for the favourite without a reward,</strong> once, right after a good moment (the first epic, or the day 7 car). A favourite puts the game on the player's own Home row, which is a way back in. Asking at a high point is the honest version of the same idea.</li>
+  <li><strong>Never tie anything to a like.</strong> It cannot be checked, and a rating traded for a reward is the part players and Roblox object to.</li>
+  <li><strong>If you still want the favourite case,</strong> the safe build is on trust: a button that says the player has done it, with no check behind it.</li>
+</ul>
+
+<h2 id="more">8. Ideas you did not list</h2>
+<div class="tw"><table>
+<tr><th>Idea</th><th>What it does</th><th>Label</th></tr>
+<tr><td><strong>Notifications from Roblox</strong></td><td>Roblox lets a game ask players to opt in, then send them a line such as "your case is ready" or "your streak ends tonight". It is the only way to reach a player who is not in the game. I believe it is for players 13 and over and is rate-limited</td><td><span class="chip unch">Unchecked</span></td></tr>
+<tr><td><strong>The next thing, on the way out</strong></td><td>On the menu, the car or look the player is closest to affording, with the gap in cash: "5,400 to go"</td><td><span class="chip opinion">Opinion</span></td></tr>
+<tr><td><strong>Driving with a friend</strong></td><td>+25% cash while a friend is in the server (section 4). Roblox ranks on days played with friends and nothing else here serves it</td><td><span class="chip rule">Roblox rule</span></td></tr>
+<tr><td><strong>A broken streak drops one week, not everything</strong></td><td>Day 17 broken becomes day 8. Sources warn that a full reset is the day players quit</td><td><span class="chip opinion">Opinion</span></td></tr>
+<tr><td><strong>A title over the car for the week's best drift</strong></td><td>Status that needs no chat. Later, once there are enough players for a board to mean something</td><td><span class="chip opinion">Opinion</span></td></tr>
+</table></div>
+
+<h2 id="order">9. Build order</h2>
+<div class="tw"><table>
+<tr><th></th><th>Build</th><th>Covers your notes</th><th>Size</th></tr>
+<tr><td class="n">1</td><td>The driven-time clock, the case at 5, cash and 2x at 10</td><td>2x coins, case in 5 min, two rewards in 10 min</td><td>Small</td></tr>
+<tr><td class="n">2</td><td>Quests: three a day, the first-session set, the weekly</td><td>Quests; drive, 360s, natl</td><td>Medium</td></tr>
+<tr><td class="n">3</td><td>The first-week car and the streak rewards at 14, 21, 28</td><td>Car on the last day</td><td>Small, plus one edition car</td></tr>
+<tr><td class="n">4</td><td>Group case, the favourite ask, the friend bonus</td><td>Favourite for a free case</td><td>Small</td></tr>
+<tr><td class="n">5</td><td>The mask</td><td>Cool UGC</td><td>Account steps and Robux first</td></tr>
+</table></div>
+<p>Steps 1 and 2 need no new art and nothing from the Creator Dashboard. Each ships with its numbers logged, so the next step is decided on what players did.</p>
+
+<h2 id="yours">10. Decisions that are yours</h2>
+<ul>
+  <li><strong>The case at 5 driven minutes,</strong> or left at the door as now.</li>
+  <li><strong>Which car on day 7.</strong> I suggest the Kamri SE as the cheapest paid car.</li>
+  <li><strong>Favourite:</strong> group reward plus an unrewarded ask (my pick), or a case on trust.</li>
+  <li><strong>The mask:</strong> how many copies, and how much Robux you will put behind it once the per-copy fee is known.</li>
+  <li><strong>Boost with the 2x Cash pass:</strong> 3x together (my pick) or 4x.</li>
+  <li><strong>Quest amounts,</strong> after you have driven them.</li>
+</ul>
+
+<h2 id="sources">Sources</h2>
+<ol class="src">
+  <li>The earlier report, "Rewards, cases and customization" (18 December 2026), for every figure on sessions, retention, Roblox's ranking signals and the case rules</li>
+  <li><a href="https://about.roblox.com/community-standards">Roblox: Community Standards</a>, read 18 December 2026</li>
+  <li><a href="https://devforum.roblox.com/t/the-issue-of-bribing-players-for-likes/4495969">DevForum: the issue of bribing players for likes</a> (March 2026)</li>
+  <li><a href="https://devforum.roblox.com/t/is-rewarding-players-for-liking-favoriting-a-game-allowed/2926286">DevForum: is rewarding players for liking or favoriting allowed</a></li>
+  <li><a href="https://create.roblox.com/docs/marketplace/marketplace-policy">Roblox: Marketplace policy</a> and <a href="https://create.roblox.com/docs/marketplace/publish-to-marketplace">publishing to the Marketplace</a></li>
+  <li><a href="https://create.roblox.com/docs/production/promotion/rewarded-video-ads">Roblox: rewarded video ads</a></li>
+  <li>Our own code: <code>Scoring</code> (360s), <code>CaseConfig</code>, <code>CosmeticsConfig</code>, read 18 December 2026</li>
+</ol>
+</main>
+</body>
+</html>
