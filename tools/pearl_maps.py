@@ -2,8 +2,9 @@
 
 The paint is mirror-smooth metal with no pattern, so it carries the sky and
 the sun; the colour itself is moved by the game (Shared.Pearl: by the viewing
-angle and by where the sun is). The maps are flat: white for the colour and
-the metalness (1.0), dark grey for the roughness.
+angle and by where the sun is). The maps are flat: white for the colour,
+dark grey for the roughness. There is no metalness map since 2026-12-18 (the
+owner: "too metallic"): it is glossy paint, not a mirror.
 
     python3 tools/pearl_maps.py [out_dir]
 

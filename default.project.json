@@ -91,7 +91,7 @@
         "$properties": {
           "BaseMaterial": "Metal",
           "ColorMap": "rbxassetid://94700643567854",
-          "MetalnessMap": "rbxassetid://94700643567854",
+          "MetalnessMap": "",
           "RoughnessMap": "rbxassetid://132438480682231",
           "StudsPerTile": 4
         }

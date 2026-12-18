@@ -102,7 +102,10 @@ return function(t: T)
 	t.eq(Pearl.after(pl.order, pl.order[#pl.order]), "main", "after the last: main again")
 	t.eq(Pearl.after(pl.order, "nope"), pl.order[2], "an unknown look counts as main")
 	t.eq(Pearl.label(pl.order, pl.looks, nil), `PEARL  FLIP  1/{#pl.order}`, "the button with no choice made")
-	t.eq(Pearl.label(pl.order, pl.looks, "ice"), `PEARL  ICE  3/{#pl.order}`, "the button on Ice")
+	t.eq(Pearl.label(pl.order, pl.looks, "soft"), `PEARL  SOFT  2/{#pl.order}`, "the button on Soft")
+	-- The owner, 2026-12-18: "narrow to either 1/2 for this".
+	t.eq(#pl.order, 2, "two looks are left to choose from")
+	t.eq(pl.order[2], "soft", "Flip and Soft")
 
 	-- The paint material: a mother-of-pearl colour map multiplies the
 	-- paint's colour, so a dark paint is lifted or the map shows nothing

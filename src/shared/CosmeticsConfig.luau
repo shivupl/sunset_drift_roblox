@@ -305,7 +305,12 @@ CosmeticsConfig.render = {
 		-- Metal has no colour of its own in the shade, so a paint darker
 		-- than this is lifted toward it (Pearl.lift). Up = dark paints
 		-- paler under Pearl. (0.62 while the colour map was on.)
-		minValue = 0.5,
+		-- 0.5 while the paint was mirror metal, which darkens what it
+		-- carries. The metal came off the same day (the owner: "a bit too
+		-- shiney... maybe too metallic is what i meant"; the material
+		-- HajwalaPearl has no MetalnessMap now, so it is glossy paint, not
+		-- a mirror), and at 0.5 Midnight Purple then read hot pink.
+		minValue = 0.4,
 		-- The light: how far round the colour wheel the whole body's hue
 		-- turns with the sun behind the eye, and as far the other way
 		-- looking into the sun (Pearl.glance; 0.1 is 36 degrees each way:
@@ -352,15 +357,15 @@ CosmeticsConfig.render = {
 	-- changes. Once one is picked its numbers go into `pearl` and the rest
 	-- go.
 	pearlLooks = {
-		order = { "main", "soft", "ice", "chameleon" },
+		-- Narrowed to two (the owner, 2026-12-18, once Pearl worked round
+		-- the curves: "narrow to either 1/2 for this"). Ice (the cold way
+		-- round the wheel, wrap -0.3) and Chameleon (the loud one, wrap
+		-- 0.6) are gone.
+		order = { "main", "soft" },
 		looks = {
 			main = { name = "Flip", blurb = "indigo to plum, a clear two-tone" },
 			-- A factory pearl: nearly the same colour end-on.
 			soft = { name = "Soft", blurb = "barely shifts", hueShift = 0.03, lighten = 0.1, desaturate = 0.1, sheenMix = 0.12, sunShift = 0.05, wrap = 0.18 },
-			-- Shifts the cold way round the wheel, frostier.
-			ice = { name = "Ice", blurb = "shifts cold", hueShift = -0.07, lighten = 0.2, desaturate = 0.1, sheenMix = 0.2, sunShift = 0.08, wrap = -0.3 },
-			-- The loud colour-change paint.
-			chameleon = { name = "Chameleon", blurb = "a quarter of the wheel, loud", hueShift = 0.25, lighten = 0.1, desaturate = 0, sheenMix = 0.03, curve = 1, sunShift = 0.2, wrap = 0.6 },
 		} :: { [string]: { [string]: any } },
 	},
 }
