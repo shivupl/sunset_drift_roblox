@@ -29,6 +29,7 @@ PearlPaint.TAG = "PearlPaint"
 PearlPaint.BASE = "PearlBase" -- Color3: the paint's colour
 PearlPaint.MIDDLE = "PearlMiddle" -- Vector3: the body's middle, in the piece's space
 PearlPaint.ALONG = "PearlAlong" -- Vector3: the car's length, in the piece's space
+PearlPaint.CAR = "PearlCar" -- string: the car's catalog id (client PearlShell finds its shell by it)
 
 -- The numbers in use: the main pearl, or the side variant the owner is
 -- looking at (CosmeticsConfig.render.pearlLooks; the LocalPlayer attribute
@@ -42,8 +43,9 @@ local drawn: { [BasePart]: number } = {}
 
 -- Marks a piece as pearl-painted in `base`, on a body whose middle is at
 -- `middle` and whose length runs `along` (world space, now).
-function PearlPaint.mark(part: BasePart, base: Color3, middle: Vector3, along: Vector3)
+function PearlPaint.mark(part: BasePart, base: Color3, middle: Vector3, along: Vector3, carId: string?)
 	part:SetAttribute(PearlPaint.BASE, base)
+	part:SetAttribute(PearlPaint.CAR, carId)
 	part:SetAttribute(PearlPaint.MIDDLE, part.CFrame:PointToObjectSpace(middle))
 	part:SetAttribute(PearlPaint.ALONG, part.CFrame:VectorToObjectSpace(along))
 	drawn[part] = nil
@@ -57,6 +59,7 @@ function PearlPaint.clear(part: BasePart)
 		part:SetAttribute(PearlPaint.BASE, nil)
 		part:SetAttribute(PearlPaint.MIDDLE, nil)
 		part:SetAttribute(PearlPaint.ALONG, nil)
+		part:SetAttribute(PearlPaint.CAR, nil)
 	end
 	drawn[part] = nil
 end
@@ -102,6 +105,11 @@ Players.LocalPlayer:GetAttributeChangedSignal(Pearl.ATTRIBUTE):Connect(function(
 	cfg = Pearl.look(CosmeticsConfig.render.pearl, looks.looks, Players.LocalPlayer:GetAttribute(Pearl.ATTRIBUTE))
 	table.clear(drawn)
 end)
+
+-- The numbers in use now (client PearlShell draws by them too).
+function PearlPaint.config(): Pearl.Config
+	return cfg
+end
 
 -- The owner's chooser (client PearlChip's button; N in Studio): the next
 -- look, and what the button reads.

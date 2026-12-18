@@ -314,6 +314,36 @@ CosmeticsConfig.render = {
 		-- the road this is what changes as the car turns. Up = a louder
 		-- change with the light.
 		sunShift = 0.1,
+		-- Around the curves (the owner, 2026-12-18, with four photos of
+		-- colour-shift cars: "the perleceent effect is sitll not threre,
+		-- it shoudl work around the curves of the car"). On a car with a
+		-- shell of our own (Shared.PearlShells) every point of the body
+		-- is coloured by its own angle (client PearlShell):
+		--   wrap       how far round the colour wheel a surface seen
+		--              edge-on is from one seen face-on (0.4: Midnight
+		--              Purple through magenta and red to orange). Up =
+		--              more colours on the car at once.
+		--   viewCurve  under 1 starts the travel sooner as a surface
+		--              turns away; over 1 keeps the paint's own colour on
+		--              more of the car.
+		--   sunPush    how much further along a surface facing the sun
+		--              is: the lit side of the car is another colour.
+		--   greySat    the colour given to white, grey and black paints
+		--              along the ramp, which have none to turn.
+		--   rampSteps  colours in the ramp (no banding at 96).
+		-- Tried the same day, on Midnight Purple in the garage:
+		--   viewCurve 0.8, wrap 0.35  red blotches on the doors (which
+		--     turned out to be the shell's faults, since fixed: colour
+		--     taken from door jambs, and slices of points left stale)
+		--   viewCurve 1.5, wrap 0.45  surfaces seen edge-on yellow-green,
+		--     past the orange of the owner's photos
+		--   viewCurve 1.5, wrap 0.35  clean, but nearly all purple: only
+		--     a hint of magenta on the roof
+		wrap = 0.4,
+		viewCurve = 1,
+		sunPush = 0.3,
+		greySat = 0.35,
+		rampSteps = 96,
 	},
 	-- Pearl's side variants, for the owner to choose from (2026-12-18: "if
 	-- u want to make a couple variations for me to chose from also can").
@@ -326,11 +356,11 @@ CosmeticsConfig.render = {
 		looks = {
 			main = { name = "Flip", blurb = "indigo to plum, a clear two-tone" },
 			-- A factory pearl: nearly the same colour end-on.
-			soft = { name = "Soft", blurb = "barely shifts", hueShift = 0.03, lighten = 0.1, desaturate = 0.1, sheenMix = 0.12, sunShift = 0.05 },
+			soft = { name = "Soft", blurb = "barely shifts", hueShift = 0.03, lighten = 0.1, desaturate = 0.1, sheenMix = 0.12, sunShift = 0.05, wrap = 0.18 },
 			-- Shifts the cold way round the wheel, frostier.
-			ice = { name = "Ice", blurb = "shifts cold", hueShift = -0.07, lighten = 0.2, desaturate = 0.1, sheenMix = 0.2, sunShift = 0.08 },
+			ice = { name = "Ice", blurb = "shifts cold", hueShift = -0.07, lighten = 0.2, desaturate = 0.1, sheenMix = 0.2, sunShift = 0.08, wrap = -0.3 },
 			-- The loud colour-change paint.
-			chameleon = { name = "Chameleon", blurb = "a quarter of the wheel, loud", hueShift = 0.25, lighten = 0.1, desaturate = 0, sheenMix = 0.03, curve = 1, sunShift = 0.2 },
+			chameleon = { name = "Chameleon", blurb = "a quarter of the wheel, loud", hueShift = 0.25, lighten = 0.1, desaturate = 0, sheenMix = 0.03, curve = 1, sunShift = 0.2, wrap = 0.6 },
 		} :: { [string]: { [string]: any } },
 	},
 }

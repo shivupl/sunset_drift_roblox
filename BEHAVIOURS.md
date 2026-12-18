@@ -295,3 +295,13 @@ Add to them whenever the engine surprises you, and correct them when one turns o
 - **Testing anything that reads the camera:** a forced `CurrentCamera.CFrame` in PreRender is not what the game's own scripts read that frame. Turn the car under the real camera instead.
 - **A variant is mapped per part**, from the part's own middle, so a pattern steps where two parts meet. Slow patterns hide it; nothing removes it without UVs.
 - **Rojo and a hand-made variant of the same name make two.** After adding one to the project file, look for a duplicate in MaterialService and delete the hand-made one.
+
+## A colour per point: an EditableMesh shell (2026-12-18)
+
+- **The only way to a colour that changes across one surface with the angle** is a mesh of our own with vertex colours, rewritten as the camera moves. `EditableMesh:BatchSetValues(colourIds, colours)` is cheap: 1,900 colours on a 12,000-triangle mesh took 0.22 ms and did not move the frame time.
+- **`CreateEditableMeshAsync` refuses store meshes** ("no permission to load asset"), in Edit and in Play. Decode them from Studio's cache (`tools/carbody/rbxcache.py`) and ship the points as buffers (`MeshData`'s format).
+- **A store body is not only its skin.** Along a flank about half the triangles are door jambs and inner panels, and a flat door keeps few points after simplifying, all on its edges, where those meet it. Take a point's direction only from the corners that face out of the car, or a whole door takes the wrong colour.
+- **Redrawing in slices: give the slices strict turns.** Starting again from the first slice on every change leaves the last ones stale while the camera drifts, and a stale slice is a run of neighbouring points: one whole door in another colour with a crisp edge, which looks exactly like a mesh fault.
+- **With several copies of one mesh in the world, pick the one the camera looks at**, not the nearest: in the garage the nearest was the parked car behind the camera.
+- **Check at the lowest graphics quality too.** With flat lighting the vertex colours are all there is, and faults hidden by shading at the top level show.
+- **Measuring frame cost:** do not turn the car with `PivotTo` and a `GetDescendants` loop each frame; that test cost 340 ms a frame by itself. Move the sun instead (`SkyFree`, then `Lighting.ClockTime`).

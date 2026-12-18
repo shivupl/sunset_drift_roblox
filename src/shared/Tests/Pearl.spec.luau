@@ -143,6 +143,35 @@ return function(t: T)
 	t.ok((hLit - hMid) * (hBack - hMid) < 0, "lit and back-lit turn the hue opposite ways")
 	t.ok(dist(Pearl.flop(midnight, 0, cfg, 5), lit) < 1e-4, "the light is clamped")
 
+	-- Around the curves (the owner, 2026-12-18, with four photos of
+	-- colour-shift cars: "the perleceent effect is sitll not threre, it
+	-- shoudl work around the curves of the car"). Each point of the body
+	-- takes a colour off a ramp by its own angle to the eye and the sun.
+	local ramp = Pearl.ramp(midnight, cfg)
+	t.eq(#ramp, cfg.rampSteps + 1, "the ramp has a colour per step and one more")
+	t.ok(dist(ramp[1], Pearl.lift(midnight, cfg)) < 0.02, "seen face-on a point is the paint")
+	local rh0 = ramp[1]:ToHSV()
+	local rh1, rs1 = ramp[#ramp]:ToHSV()
+	t.near((rh1 - rh0) % 1, cfg.wrap % 1, 0.02, "seen edge-on it is `wrap` round the colour wheel")
+	t.ok(rs1 >= 0.4, "and still a colour")
+	t.ok(math.abs(cfg.wrap) >= 0.15 and math.abs(cfg.wrap) <= 0.7, "the ramp travels a visible, bounded way")
+	local jump = 0
+	for i = 2, #ramp do
+		jump = math.max(jump, dist(ramp[i], ramp[i - 1]))
+	end
+	t.ok(jump < 0.08, `the ramp is smooth: no step shows as a band ({jump})`)
+	t.ok(dist(ramp[1], ramp[#ramp]) >= 0.3, "its ends are clearly two colours")
+	local _, ws = Pearl.ramp(white, cfg)[cfg.rampSteps // 2]:ToHSV()
+	t.ok(ws >= 0.12, `white pearls too: its ramp carries colour ({ws})`)
+	local _, _, kv = Pearl.ramp(black, cfg)[1]:ToHSV()
+	t.ok(kv < 0.35, "black stays dark face-on")
+	t.near(Pearl.tone(1, 0, cfg), 0, 1e-4, "face-on and unlit: the start of the ramp")
+	t.near(Pearl.tone(0, 0, cfg), 1, 1e-4, "edge-on: the end of the ramp")
+	t.ok(Pearl.tone(0.8, 0, cfg) < Pearl.tone(0.5, 0, cfg) and Pearl.tone(0.5, 0, cfg) < Pearl.tone(0.2, 0, cfg), "the colour moves along the ramp as the surface turns away")
+	t.ok(Pearl.tone(0.8, 1, cfg) > Pearl.tone(0.8, 0, cfg) + 0.05, "a point facing the sun is further along the ramp")
+	t.near(Pearl.tone(0, 1, cfg), 1, 1e-4, "the ramp is clamped at its end")
+	t.near(Pearl.tone(2, -1, cfg), 0, 1e-4, "and at its start")
+
 	-- No shell over the paint: its look changed with the graphics quality.
 	t.eq((cfg :: any).rimTransparency, nil, "no sheen shell")
 

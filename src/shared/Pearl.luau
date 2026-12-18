@@ -42,6 +42,11 @@ export type Config = {
 	variant: string,
 	minValue: number,
 	sunShift: number,
+	wrap: number,
+	rampSteps: number,
+	viewCurve: number,
+	sunPush: number,
+	greySat: number,
 }
 
 Pearl.ATTRIBUTE = "PearlLook"
@@ -118,6 +123,33 @@ function Pearl.glance(view: Vector3, sun: Vector3): number
 		return 0.5
 	end
 	return 0.5 + 0.5 * view.Unit:Dot(sun.Unit)
+end
+
+-- Around the curves (the owner, 2026-12-18, with photos of colour-shift
+-- cars: "it shoudl work around the curves of the car"). Where the car has a
+-- shell of our own (client PearlShell), each point of the body takes a
+-- colour off this ramp by its own angle: the paint where the surface faces
+-- the eye, `cfg.wrap` of the colour wheel further where it turns away. A
+-- paint with no colour of its own (white, grey, black) is given `greySat`
+-- so its ramp is not one grey.
+function Pearl.ramp(paint: Color3, cfg: Config): { Color3 }
+	local base = Pearl.lift(paint, cfg)
+	local h, s, v = base:ToHSV()
+	local out = table.create(cfg.rampSteps + 1)
+	out[1] = base
+	for i = 1, cfg.rampSteps do
+		local u = i / cfg.rampSteps
+		out[i + 1] = Color3.fromHSV((h + cfg.wrap * u) % 1, s + (math.max(s, cfg.greySat) - s) * math.min(1, u * 4), v + (1 - v) * cfg.lighten * u)
+	end
+	return out
+end
+
+-- How far along the ramp a point is, 0 to 1. `facing` is how squarely its
+-- surface faces the eye (1) or lies edge-on to it (0); `lit` how squarely
+-- it faces the sun (1), 0 turned away or with no sun.
+function Pearl.tone(facing: number, lit: number, cfg: Config): number
+	local away = 1 - math.clamp(facing, 0, 1)
+	return math.clamp(away ^ cfg.viewCurve + cfg.sunPush * math.clamp(lit, 0, 1), 0, 1)
 end
 
 -- How side-on the car is seen: `view` runs from the body's middle to the

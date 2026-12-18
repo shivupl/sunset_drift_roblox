@@ -178,6 +178,10 @@ the plate from the car's `Plate` attribute (`src/client/CarPlates.luau`,
    lettering is often a thin strip of its own, or in a shared texture.
    Heavy meshes that must stay (wheels) are simplified with `simplify.py`
    into OBJs for upload; until then the store mesh is used.
+   For the Pearl finish to work around the car's curves it needs a shell
+   of its own: `pearlshell.py` (its header has the steps; TUNING.md
+   "Pearl in place of Chrome"). Without one the car keeps the whole-body
+   colour shift.
    A wheel piece whose texture carries a badge (a logo on the centre cap)
    is drawn plain instead: `wheelLook` gives its colour and material.
 5. Read its scripts (above) and take the engine set, horn and ignition ids

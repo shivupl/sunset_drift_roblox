@@ -211,7 +211,7 @@ local function paint(s: State, look: CarLook.Look)
 			o.part.Material = pearl.material
 			o.part.MaterialVariant = pearl.variant
 			o.part.Reflectance = 0
-			PearlPaint.mark(o.part, base, middleAt, along)
+			PearlPaint.mark(o.part, base, middleAt, along, s.carId)
 		else
 			o.part.MaterialVariant = ""
 			PearlPaint.clear(o.part)
