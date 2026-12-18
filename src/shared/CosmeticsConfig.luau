@@ -361,11 +361,17 @@ CosmeticsConfig.render = {
 		-- the curves: "narrow to either 1/2 for this"). Ice (the cold way
 		-- round the wheel, wrap -0.3) and Chameleon (the loud one, wrap
 		-- 0.6) are gone.
-		order = { "main", "soft" },
+		-- Then a third, the same day: "make another variant which's color
+		-- is somewhere between the 2 vars we have rn". Mid is every number
+		-- halfway between Flip's and Soft's (Pearl.spec checks it), and
+		-- third on the button so 1 and 2 keep their numbers.
+		order = { "main", "soft", "mid" },
 		looks = {
 			main = { name = "Flip", blurb = "indigo to plum, a clear two-tone" },
 			-- A factory pearl: nearly the same colour end-on.
 			soft = { name = "Soft", blurb = "barely shifts", hueShift = 0.03, lighten = 0.1, desaturate = 0.1, sheenMix = 0.12, sunShift = 0.05, wrap = 0.18 },
+			-- Halfway between the two above.
+			mid = { name = "Mid", blurb = "between the two", hueShift = 0.06, lighten = 0.12, desaturate = 0.075, sheenMix = 0.09, sunShift = 0.075, wrap = 0.29 },
 		} :: { [string]: { [string]: any } },
 	},
 }

@@ -104,8 +104,16 @@ return function(t: T)
 	t.eq(Pearl.label(pl.order, pl.looks, nil), `PEARL  FLIP  1/{#pl.order}`, "the button with no choice made")
 	t.eq(Pearl.label(pl.order, pl.looks, "soft"), `PEARL  SOFT  2/{#pl.order}`, "the button on Soft")
 	-- The owner, 2026-12-18: "narrow to either 1/2 for this".
-	t.eq(#pl.order, 2, "two looks are left to choose from")
-	t.eq(pl.order[2], "soft", "Flip and Soft")
+	t.eq(pl.order[2], "soft", "Flip and Soft keep their numbers")
+	-- Then, the same day: "make another variant which's color is somewhere
+	-- between the 2 vars we have rn".
+	t.eq(#pl.order, 3, "three looks to choose from")
+	t.eq(pl.order[3], "mid", "the one between is third")
+	local softC, midC = Pearl.look(cfg, pl.looks, "soft"), Pearl.look(cfg, pl.looks, "mid")
+	for _, k in { "wrap", "hueShift", "sunShift", "lighten", "desaturate", "sheenMix" } do
+		local a, b, m = (cfg :: any)[k], (softC :: any)[k], (midC :: any)[k]
+		t.near(m, (a + b) / 2, 1e-6, `Mid's {k} is halfway between Flip's and Soft's`)
+	end
 
 	-- The paint material: a mother-of-pearl colour map multiplies the
 	-- paint's colour, so a dark paint is lifted or the map shows nothing
