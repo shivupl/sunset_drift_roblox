@@ -551,13 +551,17 @@ CosmeticsConfig.items = {
 
 	-- HEAD (headlamp colour).
 	{ id = "head_stock", category = "head", name = "Factory", price = 0 },
-	{ id = "head_xenon", category = "head", name = "Xenon White", price = 5000, color = Color3.fromHex("#EAF2FF") },
-	{ id = "head_ice", category = "head", name = "Ice Blue", price = 7500, color = Color3.fromHex("#A8D4FF") },
+	-- No Xenon White (the owner, 2026-12-18: "factory, xenon white are
+	-- identical remove xenon"). A lamp glows, so a pale colour reads as
+	-- white on the car: Ice Blue was #A8D4FF, Mint #B8FFD8 ("for mint - it
+	-- also looks too white, change that. ice blue could also use some
+	-- improvements") and Violet #B79CFF (deepened with them, unasked).
+	{ id = "head_ice", category = "head", name = "Ice Blue", price = 7500, color = Color3.fromHex("#4DB2FF") },
 	{ id = "head_yellow", category = "head", name = "Halogen Yellow", price = 5000, color = Color3.fromHex("#FFD877") },
 	{ id = "head_amber", category = "head", name = "Amber", price = 6000, color = Color3.fromHex("#FFB347") },
 	-- The store's (2026-11-11; unseen).
-	{ id = "head_mint", category = "head", name = "Mint", price = 7500, drop = true, color = Color3.fromHex("#B8FFD8") },
-	{ id = "head_violet", category = "head", name = "Violet", price = 20000, rare = true, robux = 49, productId = 0, color = Color3.fromHex("#B79CFF") },
+	{ id = "head_mint", category = "head", name = "Mint", price = 7500, drop = true, color = Color3.fromHex("#3DFFA0") },
+	{ id = "head_violet", category = "head", name = "Violet", price = 20000, rare = true, robux = 49, productId = 0, color = Color3.fromHex("#8A5CFF") },
 
 	-- TAIL (tail lamp colour).
 	{ id = "tail_stock", category = "tail", name = "Factory", price = 0 },

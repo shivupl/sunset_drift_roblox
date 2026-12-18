@@ -81,7 +81,6 @@ CaseConfig.items = {
 	finish_gloss = "common",
 	rims_gunmetal = "rare", -- the owner, 2026-12-18: "make gunmetal rare" (was common)
 	rims_white = "common",
-	head_xenon = "common",
 	head_yellow = "common",
 	tail_deep = "common",
 	exhaust_single = "common",
@@ -97,7 +96,7 @@ CaseConfig.items = {
 	rims_red = "epic", -- the owner's table, 2026-12-18
 	rims_chrome = "common",
 	head_amber = "common",
-	head_ice = "common",
+	head_ice = "rare", -- headlights graded 2026-12-18, see `shown`
 	tail_smoked = "common",
 	decal_hajwala = "common",
 	decal_sunset = "common",
@@ -146,6 +145,11 @@ CaseConfig.shown = {
 	rims_copper = "rare",
 	rims_blue = "epic",
 	rims_rosegold = "legendary",
+	-- Headlights (the owner, 2026-12-18: "do the same rarity update to
+	-- headlights"; they gave no grades, so these are a first guess: the
+	-- two warm whites common, Ice Blue rare in `items` above).
+	head_mint = "rare",
+	head_violet = "epic",
 } :: { [string]: string }
 
 -- Remote calls a player may make per second.

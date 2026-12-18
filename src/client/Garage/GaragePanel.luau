@@ -653,9 +653,12 @@ local function entries(): { Types.Entry }
 			local layout = carLayout()
 			for _, item in CosmeticsConfig.inCategory(cat :: Category) do
 				-- Tyres: only the ones for this car's drivetrain. A Robux
-				-- look nobody can buy yet (no product: Store.sellable) is
-				-- not shown unless it is owned.
-				if CosmeticsConfig.fits(item, layout) and (Store.sellable(item) or owns(item.id)) then
+				-- look is listed even before its product exists (it was
+				-- hidden outside Studio until 2026-12-18, when the owner
+				-- missed Violet lamps and Rose Gold rims: "u were supposed
+				-- to add a violet", "a rose gold for rim colors under
+				-- legendary"); it reads IN THE STORE like any Robux look.
+				if CosmeticsConfig.fits(item, layout) then
 					table.insert(out, entryOf(item))
 				end
 			end
