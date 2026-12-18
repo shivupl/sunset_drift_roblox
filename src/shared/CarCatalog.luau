@@ -441,10 +441,10 @@ local cars: { [string]: CarEntry } = {
 			seatM = { -0.31, -0.54, -0.1 },
 		},
 		body = {
-			-- Factory white like every other car (the owner, 2026-12-18: "yes
-			-- make lekzas white also"); it was the store model's tan (211, 190,
-			-- 150). The white is the Sonatta's and Akord's.
-			paint = Color3.fromRGB(240, 240, 236),
+			-- The store model's tan, the one car not white from the factory (the
+			-- owner, 2026-12-18, after a day as white: "leksaz u can keep facotry
+			-- color actually").
+			paint = Color3.fromRGB(211, 190, 150),
 			pieces = {
 				{ name = "Trim", meshId = 4719876638, color = Color3.fromRGB(205, 205, 205), material = Enum.Material.SmoothPlastic, sizeM = { 0.1557, 0.0516, 0.1574 }, offsetM = { 0.747, 0.7014, -1.9891 } },
 				{ name = "Trim_2", meshId = 4719876924, color = Color3.fromRGB(205, 205, 205), material = Enum.Material.SmoothPlastic, sizeM = { 0.1386, 0.1386, 0.0753 }, offsetM = { 0.7275, 0.7913, -1.8703 } },
@@ -547,7 +547,7 @@ local cars: { [string]: CarEntry } = {
 			seatM = { -0.38, -0.57, -0.15 },
 		},
 		body = {
-			paint = Color3.fromRGB(236, 236, 232),
+			paint = Color3.fromRGB(240, 240, 236), -- one factory white on every car (2026-12-18; was 236, 236, 232)
 			pieces = {
 				{ name = "P21", meshId = 1579912421, color = Color3.fromRGB(205, 205, 205), material = Enum.Material.SmoothPlastic, sizeM = { 0.2141, 0.7215, 1.1872 }, offsetM = { -0.7158, 1.0472, -0.3043 }, rotationDeg = { 0, -180, 0 } },
 				{ name = "P23", meshId = 1578513038, color = Color3.fromRGB(50, 50, 50), material = Enum.Material.Sand, sizeM = { 1.4874, 0.4411, 2.0403 }, offsetM = { -0.002, 0.4506, -0.0864 }, rotationDeg = { 0, -180, 0 } },
@@ -716,7 +716,7 @@ local cars: { [string]: CarEntry } = {
 			seatM = { -0.4, -0.26, -0.1 },
 		},
 		body = {
-			paint = Color3.fromRGB(236, 236, 232),
+			paint = Color3.fromRGB(240, 240, 236), -- one factory white on every car (2026-12-18; was 236, 236, 232)
 			pieces = {
 				{ name = "HeadLamps", meshId = 8941430640, color = Color3.fromRGB(248, 248, 248), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.2836, 0.1954, 1.7227 }, offsetM = { -0.0007, 0.9785, -2.1075 }, rotationDeg = { 0, 90, 0 } },
 				{ name = "Interior_Wood", meshId = 86100997329256, mesh = "BatrolCabin/Interior_Wood", textureId = 8941497327, color = Color3.fromRGB(163, 162, 165), material = Enum.Material.Plastic, castShadow = false, sizeM = { 0.4404, 0.2884, 0.1432 }, offsetM = { 0, 1.0775, -0.5113 } },
@@ -801,7 +801,7 @@ local cars: { [string]: CarEntry } = {
 			seatM = { -0.4, -0.2, 0 },
 		},
 		body = {
-			paint = Color3.fromRGB(236, 236, 232),
+			paint = Color3.fromRGB(240, 240, 236), -- one factory white on every car (2026-12-18; was 236, 236, 232)
 			pieces = {
 				{ name = "Trim", meshId = 7183576257, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, sizeM = { 0.1221, 0.5023, 0.9629 }, offsetM = { -0.7262, 1.7388, -0.1586 }, rotationDeg = { 0.095, 179.743, 0.02 } },
 				{ name = "Chrome", meshId = 7183583399, color = Color3.fromRGB(163, 162, 165), material = Enum.Material.SmoothPlastic, sizeM = { 0.1617, 0.1502, 0.0463 }, offsetM = { -0.9119, 1.5766, -0.4592 }, rotationDeg = { 0.095, 179.743, 0.02 } },
@@ -958,7 +958,7 @@ local cars: { [string]: CarEntry } = {
 			seatM = { -0.43, -0.46, -0.18 },
 		},
 		body = {
-			paint = Color3.fromRGB(236, 236, 232),
+			paint = Color3.fromRGB(240, 240, 236), -- one factory white on every car (2026-12-18; was 236, 236, 232)
 			pieces = {
 				{ name = "Interior", meshId = 1225124666, textureId = 1225159452, color = Color3.fromRGB(49, 49, 49), material = Enum.Material.Sand, castShadow = false, sizeM = { 0.2183, 1.3735, 1.009 }, offsetM = { -0.7057, 1.002, 0.7504 }, rotationDeg = { 0.701, 180, 0 } },
 				{ name = "Trim", meshId = 1225124779, color = Color3.fromRGB(32, 32, 32), material = Enum.Material.SmoothPlastic, sizeM = { 0.1796, 0.5096, 0.8153 }, offsetM = { -0.7328, 1.3848, 0.7214 }, rotationDeg = { 0.701, 180, 0 } },

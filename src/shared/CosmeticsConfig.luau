@@ -525,7 +525,13 @@ CosmeticsConfig.items = {
 	{ id = "finish_chrome", category = "finish", name = "Chrome", price = 50000, rare = true, drop = true, material = Enum.Material.Glass, reflectance = 0.15 },
 
 	-- RIMS.
-	{ id = "rims_stock", category = "rims", name = "Factory", price = 0 },
+	-- Factory rims are the same silver metal on every car (the owner,
+	-- 2026-12-18: "make sure the rims and headlights are the same color and
+	-- tint all start the same as well as paint"). The cars were built with
+	-- six different silvers and whites, some metal, some plastic; the colour
+	-- is the one four of them had (163, 162, 165). It paints the same pieces
+	-- a bought rim colour does (CarCosmetics), so no car shows its built rims.
+	{ id = "rims_stock", category = "rims", name = "Factory", price = 0, color = Color3.fromRGB(163, 162, 165), material = Enum.Material.Metal, reflectance = 0.1 },
 	-- Gloss Black (rims_black, 3,000) removed: the owner, 2026-12-18, "for rims remove gloss black".
 	-- Chrome and gold on Glass, for the reason under FINISH (Foil and Metal
 	-- read flat in the bay; 2026-09-28).
