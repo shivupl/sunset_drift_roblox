@@ -632,6 +632,26 @@ Phases 0 and 1 need nothing from the Creator Dashboard and sell nothing.
 - **Natl:** my advice is free for everyone from the start, or switched on by a first-session quest;
   the owner has not answered.
 
+- **The kits, from the owner's sheet (saved, not built):**
+
+  | Starter kit | VIP kit pass | 2x Cash pass |
+  |---|---|---|
+  | 2x cash, 3 days | 2x cash, 2 weeks ("?") | permanent 2x |
+  | Chrome rims | Gunmetal wheels | |
+  | "basic color unlock" | Midnight Purple, **VIP only** | |
+  | "basic light unlock" | Magenta lights, **VIP only** ("?") | |
+  | Twin chrome tips | Quad tips | |
+  | | Dark tint | |
+
+  The owner then asked "what if i make magenta lights and midnight purple only through the VIP
+  pass"; I advised yes. That takes Magenta out of the case (epics 6 to 5) and the cash shop, and
+  ends Midnight Purple's own 99 Robux sale. My other advice, unanswered: keep Royal Maroon and the
+  permanent perks (15% off, +1,500 a case); 3x for the two weeks if the buyer owns 2x Cash; one
+  starter-only look; an owned item in a kit pays its cash price back. Open: whether "basic color
+  unlock" is one paint of the player's choice (my pick) or every basic colour.
+- **The Chrome finish is gone and Pearl made** the same evening (TUNING.md "Pearl in place of
+  Chrome").
+
 Order as it stands: (1) the free rewards of 14.3; (2) the three products; (3) launch and two to
 three weeks of numbers; (4) the Turbo slot; (5) tyre smoke, underglow, then the season.
 
