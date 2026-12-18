@@ -2184,7 +2184,23 @@ All five on one client take 4 EditableMeshes; each is freed when no car wears it
 | matte | SmoothPlastic | `darken` 0.2, `desaturate` 0.3 | dull, clearly flatter than factory (the old 8% darken could not be told from factory on red) |
 | gloss | Glass, 0 | none | the colour, with a lit sheen on the bonnet, roof and flanks; gloss black reads as real gloss black |
 | metallic | Glass, 0.05 | `darken` 0.25 | sheen over the whole panel: navy turns slate-silver, red turns a lighter pinkish red |
-| chrome | Glass, 0.15 | none | pale silver tinted by the paint (0.3 with the colour lightened read as a plain white car) |
+| pearl | Glass, 0.08 | none face-on; shifts with the viewing angle (below) | not yet looked at in the bay |
+
+**Pearl in place of Chrome (2026-12-18).** The owner: "remove the 'chrome' paint finish and only keep that tied to colors like gold etc. instead can u create some sort of pearlescent paint finish like we see on many cars". Chrome (Glass 0.15; Glass 0.6 on the Kamri outdoors) is gone as a finish; the mirror look stays on the rims. Pearl has its price (50,000) and its place in the case (legendary).
+
+Roblox has no clear-coat or iridescent material (SurfaceAppearance and the Material enum read that day), so pearl is painted: a panel facing the camera shows the paint's colour, and a panel seen edge-on shifts toward a second hue under a pale sheen (`Shared.Pearl.flop`). `CarCosmetics` marks each painted piece with the way it looks out of the body (from where it sits among the painted pieces; a body in one piece shifts as a whole), and client `PearlPaint` repaints marked pieces for the camera. The marks are a tag and attributes, so the kit car's copies of the body pearl too. A car in a ViewportFrame stays the paint's own colour.
+
+Measured in Play on the Kamri in Midnight Purple (#2A1846), camera behind: 17 painted pieces, the same on the kit car's copy. Roof and boot stayed #2A1846 to #2C1A48; the flanks went to #78548C (a mauve). The owner has not seen it.
+
+| Field (`CosmeticsConfig.render.pearl`) | What it does | Which way to move it |
+|---|---|---|
+| `hueShift` (0.07) | How far round the colour wheel the edge-on colour sits; 0.07 is about 25 degrees | Up = a louder two-tone flip; 0 = no hue change |
+| `lighten` (0.25), `desaturate` (0.15) | The edge-on colour is this far toward full brightness, and this much less saturated | Down if dark paints turn too pale on the flanks |
+| `sheen` (#D6E4FF), `sheenMix` (0.22) | A pale blue-white laid over the edge-on colour, so white, black and grey pearl too | `sheenMix` down = less icy |
+| `curve` (1.4) | Over 1 keeps the paint's colour until a panel is well turned away | Up = the shift only at the edges |
+| `steps` (48), `interval` (0.05 s) | How finely and how often the shift is redrawn | |
+| `centreShare` (0.25) | A piece nearer the body's middle than this has no side of its own | |
+| `finish_pearl.reflectance` (0.08; `PaintLooks` 0.4 on the Kamri outdoors, 0.5 in the Wet look) | The coat's shine | |
 
 - **Rims:** chrome is Glass 0.15 (#B8BCC2) and gold is Glass 0.05 (#B8892E). Gold reads as bright gold with a sheen; chrome reads near white.
 - **Round 2 additions** (2026-09-28, lit bay, kamri07 / lekzas / kruzer80 / krownvik / batrol / fleet): Candy Red rims (Glass 0, #A3161C) read as bright gloss red; Champagne (Glass 0.05, #C4AE84) as cream gold. The bay lifts and warms every paint, so the new paints were picked on the car, not the swatch: Najd Clay #6B4636 renders terracotta (#9A4B30 rendered as a second Sodium Orange), Oasis Teal #1E6B68 a bright teal, Gulf Blue #7A9BB5 a pale blue (it replaced a saffron that rendered as a second Sodium), Wadi Olive #474E36 a military olive (#5C5A3C read mustard beside Dune Gold). Sun strips: Natl (نطل, green on black) and White Strip (HAJWALA, black on white; the most readable strip from the view).

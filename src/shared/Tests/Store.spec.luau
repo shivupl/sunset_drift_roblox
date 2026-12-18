@@ -101,7 +101,7 @@ return function(t: T)
 	t.eq(Store.source(CosmeticsConfig.byId.paint_pearl), "permanent", "source: the catalogue")
 	t.eq(Store.source(CosmeticsConfig.byId.paint_mirage), "case", "source: the case's")
 	t.eq(Store.source(CosmeticsConfig.byId.paint_vip), "vip", "source: the VIP's")
-	t.eq(Store.source(CosmeticsConfig.byId.finish_chrome), "drop", "source: a drop")
+	t.eq(Store.source(CosmeticsConfig.byId.finish_pearl), "drop", "source: a drop")
 
 	-- Every axis keeps an earnable base set in the permanent catalogue
 	-- (ref/STORE_DESIGN.md "Free and paid").

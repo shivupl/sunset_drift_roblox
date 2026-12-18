@@ -6,7 +6,7 @@
 -- every look each finish must read as its own (the owner, 2026-11-09: "make
 -- sure there is an actual difference between the finishes"): factory the
 -- least shine of the shiny ones, gloss and metallic clearly above it,
--- chrome the most, matte flat and darkest of the paints that keep their hue.
+-- pearl the most, matte flat and darkest of the paints that keep their hue.
 local PaintLooks = require(script.Parent.Parent.PaintLooks)
 local CosmeticsConfig = require(script.Parent.Parent.CosmeticsConfig)
 local SkyConfig = require(script.Parent.Parent.SkyConfig)
@@ -72,7 +72,7 @@ return function(t: T)
 
 	-- Every other look on the Kamri: the finishes apart. Measured outdoors,
 	-- SmoothPlastic's reflectance barely shows (0.04 and 0.25 looked alike);
-	-- Glass is what reads as shine, so gloss, metallic and chrome are Glass
+	-- Glass is what reads as shine, so gloss, metallic and pearl are Glass
 	-- and factory is not.
 	for _, lookId in PaintLooks.order do
 		if lookId == "old" then
@@ -82,18 +82,18 @@ return function(t: T)
 		local g = paint(lookId, "kamri07", "finish_gloss")
 		local m = paint(lookId, "kamri07", "finish_matte")
 		local mt = paint(lookId, "kamri07", "finish_metallic")
-		local c = paint(lookId, "kamri07", "finish_chrome")
+		local c = paint(lookId, "kamri07", "finish_pearl")
 		t.eq(f.material, SMOOTH, `{lookId}: factory keeps the car's own material`)
 		t.eq(m.material, SMOOTH, `{lookId}: matte is smooth plastic`)
 		t.eq(m.reflectance, 0, `{lookId}: matte shows no sky`)
-		local shiny: { [string]: PaintLooks.Paint } = { gloss = g, metallic = mt, chrome = c }
+		local shiny: { [string]: PaintLooks.Paint } = { gloss = g, metallic = mt, pearl = c }
 		for name, p in shiny do
 			t.eq(p.material, GLASS, `{lookId}: {name} is glass`)
 		end
 		t.ok(g.reflectance >= 0.2, `{lookId}: gloss shines ({g.reflectance})`)
 		t.ok(mt.reflectance >= g.reflectance, `{lookId}: metallic at least as shiny as gloss`)
 		t.ok(mt.darken >= 0.3, `{lookId}: metallic is a deeper colour than gloss ({mt.darken})`)
-		t.ok(c.reflectance >= mt.reflectance + 0.25, `{lookId}: chrome far shinier than metallic`)
+		t.ok(c.reflectance > mt.reflectance and c.darken == 0, `{lookId}: pearl the shiniest, on the paint's own colour`)
 		t.ok(m.darken >= 0.3 and m.desaturate >= 0.3, `{lookId}: matte clearly duller than factory`)
 		t.ok(f.darken == 0 and g.darken == 0, `{lookId}: factory and gloss keep the paint's colour`)
 		local own = paint(lookId, "kamri07", "finish_stock", 0.5)
@@ -104,7 +104,7 @@ return function(t: T)
 	-- "gloss and factory looks the same" there, where gloss was Glass 0).
 	-- Its lit bay washes Glass past about 0.05 toward coral and pink (0.1 was
 	-- coral, 0.3 a pink car), so gloss gets a little Glass, more than none,
-	-- metallic sits on a much darker base, and chrome stays the shiniest.
+	-- metallic sits on a much darker base, and pearl is the shiniest.
 	for _, lookId in PaintLooks.order do
 		if lookId == "old" then
 			continue
@@ -113,13 +113,13 @@ return function(t: T)
 		local g = paint(lookId, "kamri07", "finish_gloss", 0, false)
 		local m = paint(lookId, "kamri07", "finish_matte", 0, false)
 		local mt = paint(lookId, "kamri07", "finish_metallic", 0, false)
-		local c = paint(lookId, "kamri07", "finish_chrome", 0, false)
+		local c = paint(lookId, "kamri07", "finish_pearl", 0, false)
 		t.eq(f.material, SMOOTH, `{lookId} garage: factory keeps the car's own material`)
 		t.eq(f.reflectance, 0, `{lookId} garage: factory keeps its own reflectance`)
 		t.eq(g.material, GLASS, `{lookId} garage: gloss is glass`)
 		t.ok(g.reflectance > 0 and g.reflectance <= 0.06, `{lookId} garage: gloss shines without washing out ({g.reflectance})`)
 		t.ok(mt.darken >= g.darken + 0.3, `{lookId} garage: metallic much deeper than gloss`)
-		t.ok(c.reflectance > mt.reflectance and c.reflectance > g.reflectance, `{lookId} garage: chrome the shiniest`)
+		t.ok(c.reflectance > mt.reflectance and c.reflectance > g.reflectance, `{lookId} garage: pearl the shiniest`)
 		t.ok(m.reflectance == 0 and (m.darken > 0 or m.desaturate > 0), `{lookId} garage: matte flat and dull`)
 	end
 

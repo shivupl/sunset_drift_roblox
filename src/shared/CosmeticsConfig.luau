@@ -37,6 +37,7 @@ export type Item = {
 	reflectance: number?,
 	darken: number?, -- finish only: the paint colour's value this much lower (0..1)
 	desaturate: number?, -- finish only: the paint colour's saturation this much lower (0..1)
+	pearl: boolean?, -- finish only: the colour shifts with the viewing angle (render.pearl, Shared.Pearl)
 	text: string?,
 	textColor: Color3?,
 	stripColor: Color3?,
@@ -252,6 +253,35 @@ CosmeticsConfig.render = {
 	hangerWidthM = 0.03,
 	hangerThickM = 0.014,
 	hangerColor = Color3.fromHex("#161617"),
+	-- The Pearl finish (the owner, 2026-12-18: "create some sort of
+	-- pearlescent paint finish like we see on many cars"). A panel facing
+	-- the camera keeps the paint's colour; one seen edge-on is this far
+	-- toward a second colour (Shared.Pearl.flop). Starting values, unseen by
+	-- the owner.
+	pearl = {
+		-- How far round the colour wheel the edge-on colour sits (1 = the
+		-- whole wheel; 0.07 is about 25 degrees: red toward orange-gold, blue
+		-- toward violet). More = a louder two-tone flip.
+		hueShift = 0.07,
+		-- The edge-on colour is this much of the way to full brightness, and
+		-- this much less saturated: the milky look of pearl.
+		lighten = 0.25,
+		desaturate = 0.15,
+		-- A pale blue-white laid over the edge-on colour, so white, black and
+		-- grey (no hue to shift) pearl too. sheenMix up = icier.
+		sheen = Color3.fromHex("#D6E4FF"),
+		sheenMix = 0.22,
+		-- Over 1 keeps the paint's colour until a panel is well turned away.
+		curve = 1.4,
+		-- The shift is drawn in this many steps, and looked at again this
+		-- often (seconds): more steps and a shorter wait are smoother.
+		steps = 48,
+		interval = 0.05,
+		-- A painted piece nearer the middle of the body than this share of
+		-- its size has no side of its own (a body in one piece): it shifts
+		-- with the whole car.
+		centreShare = 0.25,
+	},
 }
 
 -- Exhaust flames (ExhaustFlames; garage round 2 §2, 2026-09-28: the owner
@@ -513,16 +543,21 @@ CosmeticsConfig.items = {
 	--   gloss    Glass 0: the colour, with the lit sheen
 	--   metallic Glass 0.05 over the colour 25% darker: sheen over the whole
 	--            panel on a deeper base
-	--   chrome   Glass 0.15 on the colour: pale liquid silver tinted by it
-	--            (0.3 and a colour lightened toward white read as a plain
-	--            white car)
+	--   pearl    Glass 0.08 on the colour, which shifts with the viewing
+	--            angle (chrome, Glass 0.15, was here until 2026-12-18)
 	-- On the cars PaintLooks is tried on (the Kamri, 2026-11-09), its look
 	-- paints each finish instead, retuned outdoors so the five read apart.
 	{ id = "finish_stock", category = "finish", name = "Factory", price = 0, reflectance = 0 },
 	{ id = "finish_gloss", category = "finish", name = "Gloss", price = 2500, material = Enum.Material.Glass, reflectance = 0 },
 	{ id = "finish_matte", category = "finish", name = "Matte", price = 7500, material = Enum.Material.SmoothPlastic, reflectance = 0, darken = 0.2, desaturate = 0.3 },
 	{ id = "finish_metallic", category = "finish", name = "Metallic", price = 11000, material = Enum.Material.Glass, reflectance = 0.05, darken = 0.25 },
-	{ id = "finish_chrome", category = "finish", name = "Chrome", price = 50000, rare = true, drop = true, material = Enum.Material.Glass, reflectance = 0.15 },
+	-- Chrome (Glass 0.15, 50,000, the case's legendary) left the finishes on
+	-- 2026-12-18 (the owner: "remove the chrome paint finish and only keep
+	-- that tied to colors like gold etc"): the mirror look stays on the rims.
+	-- Pearl takes its place and its price. It is a glass coat a little over
+	-- metallic's, on the paint's own colour; `pearl` makes the colour shift
+	-- with the viewing angle (render.pearl).
+	{ id = "finish_pearl", category = "finish", name = "Pearl", price = 50000, rare = true, drop = true, material = Enum.Material.Glass, reflectance = 0.08, pearl = true },
 
 	-- RIMS.
 	-- Factory rims are the same silver metal on every car (the owner,

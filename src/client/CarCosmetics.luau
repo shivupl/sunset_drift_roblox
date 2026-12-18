@@ -35,6 +35,8 @@ local CarStripShapes = require(Shared:WaitForChild("CarStripShapes"))
 local UITheme = require(Shared:WaitForChild("UITheme"))
 local CosmeticsConfig = require(Shared:WaitForChild("CosmeticsConfig"))
 local PaintLooks = require(Shared:WaitForChild("PaintLooks"))
+local Pearl = require(Shared:WaitForChild("Pearl"))
+local PearlPaint = require(script.Parent:WaitForChild("PearlPaint"))
 local MeshData = require(Shared:WaitForChild("MeshData"))
 local ExhaustTips = require(Shared:WaitForChild("CosmeticMeshes"):WaitForChild("ExhaustTips"))
 
@@ -161,9 +163,28 @@ local function treat(c: Color3, finish: { darken: number?, desaturate: number? }
 	return Color3.fromHSV(h, s * (1 - (finish.desaturate or 0)), v * (1 - (finish.darken or 0)))
 end
 
+-- Where the painted pieces sit: the car's frame, the middle of the pieces
+-- in it and their half extents. For the Pearl finish, which needs to know
+-- which way each piece looks (Shared.Pearl.normal).
+local function paintedBox(s: State): (CFrame, Vector3, Vector3)
+	local model = s.body.Parent
+	local frame = if model and model:IsA("Model") then model:GetPivot() else CFrame.identity
+	local lo: Vector3?, hi: Vector3? = nil, nil
+	for _, o in s.paint do
+		local at = frame:PointToObjectSpace(o.part.Position)
+		lo = if lo then lo:Min(at) else at
+		hi = if hi then hi:Max(at) else at
+	end
+	if not lo or not hi then
+		return frame, Vector3.zero, Vector3.one
+	end
+	return frame, (lo + hi) / 2, (hi - lo) / 2
+end
+
 local function paint(s: State, look: CarLook.Look)
 	local colour = CarLook.item(look, "paint").color
 	local finish = CarLook.item(look, "finish")
+	local frame, middle, half = paintedBox(s)
 	for _, o in s.paint do
 		local c = colour or o.color
 		if o.sa then
@@ -176,9 +197,17 @@ local function paint(s: State, look: CarLook.Look)
 		-- (PaintLooks; the CosmeticsConfig finish itself in the garage and on
 		-- cars it is not tried on).
 		local p = PaintLooks.paint(Players.LocalPlayer:GetAttribute(PaintLooks.ATTRIBUTE), s.carId, finish.id, finish, o.material, o.reflectance, s.outdoors)
-		o.part.Color = treat(c, p)
+		local base = treat(c, p)
+		o.part.Color = base
 		o.part.Material = p.material
 		o.part.Reflectance = p.reflectance
+		if finish.pearl then
+			-- The colour from here on is PearlPaint's, by the viewing angle.
+			local normal = Pearl.normal(frame:PointToObjectSpace(o.part.Position) - middle, half, Vector3.xAxis, CosmeticsConfig.render.pearl.centreShare)
+			PearlPaint.mark(o.part, base, frame:VectorToWorldSpace(normal))
+		else
+			PearlPaint.clear(o.part)
+		end
 	end
 end
 

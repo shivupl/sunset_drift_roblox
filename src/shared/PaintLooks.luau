@@ -39,7 +39,8 @@
 --            (the garage's 20% and 30% read close to factory outdoors)
 --   metallic Glass 0.35 on a 40% darker base: a deep colour with a warm sheen
 --   chrome   Glass 0.7, 40% less saturated: pale tinted silver (changed
---            2026-12-17: the colour kept, see LADDER)
+--            2026-12-17: the colour kept; removed 2026-12-18 for pearl, see
+--            LADDER)
 -- All five read apart, so none was cut.
 --
 -- The ladders are for cars out in the world; the garage's turntable has its
@@ -83,16 +84,13 @@ local LADDER: { [string]: Finish } = {
 	finish_gloss = { material = GLASS, reflectance = 0.3 },
 	finish_matte = { material = SMOOTH, reflectance = 0, darken = 0.4, desaturate = 0.35 },
 	finish_metallic = { material = GLASS, reflectance = 0.35, darken = 0.4 },
-	-- Chrome was Glass 0.7 on a colour 40% less saturated ("pale tinted
-	-- silver"): Beacon Red came out salmon pink on the road while the
-	-- garage showed it red (the owner, 2026-12-17: "why does metalic red
-	-- look like this in game and like this in the garage ... maybe its
-	-- just the chrome that looks odd"). The colour is kept now: its full
-	-- saturation, 20% darker, under a 0.6 coat (0.25 over metallic, so the
-	-- two still read apart). Seen on the apron at 17.5 from the front: red
-	-- with a bright sheen, where 0.7 with the grey was pink. More mirror:
-	-- reflectance up, and darker with it or red pales again.
-	finish_chrome = { material = GLASS, reflectance = 0.6, darken = 0.2 },
+	-- Pearl, 2026-12-18, in Chrome's place (Chrome was Glass 0.6 on a colour
+	-- 20% darker; before 2026-12-17 Glass 0.7 on a colour 40% less
+	-- saturated, which turned Beacon Red salmon pink on the road). Pearl
+	-- keeps the paint's colour under a coat between gloss and the old
+	-- chrome; its colour shift is CosmeticsConfig.render.pearl. Unseen by
+	-- the owner.
+	finish_pearl = { material = GLASS, reflectance = 0.4 },
 }
 
 -- The garage's turntable, measured there 2026-11-09 with the spin held so
@@ -102,8 +100,8 @@ local LADDER: { [string]: Finish } = {
 -- (0.1 was coral, 0.3 a pink car), so gloss gets 0.04: lighter, with a
 -- sheen, still red. That made the old metallic (Glass 0.05, 25% darker)
 -- read like gloss, so metallic takes a much darker base: a deep, muted
--- colour with a sheen. Factory, matte and chrome keep the CosmeticsConfig
--- values tuned in that bay.
+-- colour with a sheen. Factory, matte and pearl keep the CosmeticsConfig
+-- values.
 local GARAGE: { [string]: Finish } = {
 	finish_gloss = { material = GLASS, reflectance = 0.04 },
 	finish_metallic = { material = GLASS, reflectance = 0.06, darken = 0.45 },
@@ -115,7 +113,7 @@ local WET: { [string]: Finish } = {
 	finish_gloss = { material = GLASS, reflectance = 0.4 },
 	finish_matte = LADDER.finish_matte,
 	finish_metallic = { material = GLASS, reflectance = 0.45, darken = 0.4 },
-	finish_chrome = { material = GLASS, reflectance = 0.8, desaturate = 0.4 },
+	finish_pearl = { material = GLASS, reflectance = 0.5 },
 }
 
 PaintLooks.looks = {
