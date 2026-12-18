@@ -53,7 +53,7 @@ StoreConfig.setDiscount = 0.35
 export type Set = { id: string, name: string, items: { string }, robux: number?, productId: number? }
 StoreConfig.sets = {
 	{ id = "set_dusk", name = "Dusk Run", items = { "paint_violet", "decal_gradient", "rims_champagne", "tail_smoked" } },
-	{ id = "set_blackout", name = "Blackout", items = { "paint_black", "finish_matte", "rims_black", "tint_limo" } },
+	{ id = "set_blackout", name = "Blackout", items = { "paint_black", "finish_matte", "rims_gunmetal", "tint_limo" } }, -- Gunmetal rims since Gloss Black was removed (2026-12-18); the builder's swap, the darkest rim left
 	{ id = "set_gold", name = "Desert Gold", items = { "paint_gold", "rims_gold", "decal_tarat", "head_amber" } },
 	{ id = "set_exclusive", name = "Lagoon Night", items = { "paint_lagoon", "rims_rosegold", "head_violet", "decal_blaze" }, robux = 199, productId = 0 },
 	{ id = "set_ice", name = "Ice", items = { "paint_pearl", "rims_white", "head_ice", "flame_blue" } },
