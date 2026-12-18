@@ -43,6 +43,7 @@ local KitPad = require(script.KitPad)
 local KitCamera = require(script.KitCamera)
 local DriveMenu = require(script.DriveMenu)
 local PaintLook = require(script.PaintLook)
+local PearlChip = require(script.PearlChip)
 local TireSmoke = require(script.TireSmoke)
 local GarageView = require(script.Garage.GarageView)
 local GaragePanel = require(script.Garage.GaragePanel)
@@ -87,6 +88,8 @@ ExhaustPops.start(remotes)
 -- Shift+O cycle them.
 DriftStyle.start()
 PaintLook.start()
+-- Pearl's variations, while the owner chooses one.
+PearlChip.start()
 WheelVisuals.localCar = VehicleController.currentCar
 WheelVisuals.start()
 SteeringWheels.start()

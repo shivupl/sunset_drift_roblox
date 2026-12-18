@@ -101,6 +101,13 @@ return function(t: T)
 		t.ok(table.find(pl.order, id) ~= nil, `{id} is in the cycle`)
 	end
 
+	-- The chooser: the cycle goes round, and the button names the look.
+	t.eq(Pearl.after(pl.order, nil), pl.order[2], "from no choice: the second look")
+	t.eq(Pearl.after(pl.order, pl.order[#pl.order]), "main", "after the last: main again")
+	t.eq(Pearl.after(pl.order, "nope"), pl.order[2], "an unknown look counts as main")
+	t.eq(Pearl.label(pl.order, pl.looks, nil), `PEARL  FLIP  1/{#pl.order}`, "the button with no choice made")
+	t.eq(Pearl.label(pl.order, pl.looks, "ice"), `PEARL  ICE  3/{#pl.order}`, "the button on Ice")
+
 	-- The items.
 	t.ok(CosmeticsConfig.byId.finish_chrome == nil, "Chrome is no longer a paint finish")
 	local pearl = CosmeticsConfig.byId.finish_pearl

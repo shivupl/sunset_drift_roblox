@@ -2199,7 +2199,7 @@ Measured in Play on the Kamri in Midnight Purple (#2A1846): all 17 painted piece
 
 **Side-on was plain paint at first** (`floor` 0). The garage looks at the car from its side (measured facing 0.999), so there Pearl looked like plain paint and N changed nothing to see; the owner: "no does not cycle?". With `floor` 0.35, pressing N in the garage gave four different bodies on Midnight Purple, the car side-on: Chameleon #3B1C3C there; the other three were read while the garage camera was still moving in (Flip #5C2D65, Soft #52396B, Ice #4A4C82), so their side-on colours are not recorded.
 
-**Four variations to choose from** (`render.pearlLooks`; in Studio **N** cycles them, or set the LocalPlayer attribute `PearlLook`). The same car and camera:
+**Four variations to choose from** (`render.pearlLooks`; the **PEARL button** at the top, left of the cash, steps through them on the road and in the garage whenever a pearl car is about (client `PearlChip`; the owner: "make a physical button for it"); in Studio **N** does the same, or set the LocalPlayer attribute `PearlLook`). Captures of all four, road and garage: `docs/superpowers/artifacts/pearl-variations/`. The same car and camera:
 
 | Look | What it is | Body from the chase camera | Sheen |
 |---|---|---|---|

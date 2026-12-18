@@ -145,21 +145,36 @@ Players.LocalPlayer:GetAttributeChangedSignal(Pearl.ATTRIBUTE):Connect(function(
 	end
 end)
 
+-- The owner's chooser (client PearlChip's button; N in Studio): the next
+-- look, and what the button reads.
+function PearlPaint.next()
+	local player = Players.LocalPlayer
+	player:SetAttribute(Pearl.ATTRIBUTE, Pearl.after(looks.order, player:GetAttribute(Pearl.ATTRIBUTE)))
+end
+
+function PearlPaint.label(): string
+	return Pearl.label(looks.order, looks.looks, Players.LocalPlayer:GetAttribute(Pearl.ATTRIBUTE))
+end
+
+function PearlPaint.changed(f: () -> ()): RBXScriptConnection
+	return Players.LocalPlayer:GetAttributeChangedSignal(Pearl.ATTRIBUTE):Connect(f)
+end
+
+-- Whether any pearl-painted piece is in the world: the chooser shows then.
+function PearlPaint.worn(): boolean
+	for _, inst in CollectionService:GetTagged(PearlPaint.TAG) do
+		if inst:IsDescendantOf(workspace) then
+			return true
+		end
+	end
+	return false
+end
+
 if RunService:IsStudio() then
 	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-		if processed or input.KeyCode ~= Enum.KeyCode.N then
-			return
+		if not processed and input.KeyCode == Enum.KeyCode.N then
+			PearlPaint.next()
 		end
-		local player = Players.LocalPlayer
-		local now = player:GetAttribute(Pearl.ATTRIBUTE)
-		local i = table.find(looks.order, if type(now) == "string" then now else "main") or 1
-		local nextId = looks.order[i % #looks.order + 1]
-		player:SetAttribute(Pearl.ATTRIBUTE, nextId)
-		local look = looks.looks[nextId]
-		-- Required here, not at the top: DriftStyle is far up the client's
-		-- tree from a module CarCosmetics needs.
-		local DriftStyle = (require :: any)(script.Parent:WaitForChild("DriftStyle"))
-		DriftStyle.say(`PEARL: {string.upper(look.name)} ({look.blurb})`)
 	end)
 end
 

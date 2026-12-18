@@ -50,6 +50,18 @@ function Pearl.look(main: Config, looks: { [string]: { [string]: any } }, id: an
 	return out
 end
 
+-- The look after `id` in the cycle, and what the chooser's button reads for
+-- a look: its name and its place ("FLIP  1/4").
+function Pearl.after(order: { string }, id: any): string
+	local i = table.find(order, if type(id) == "string" then id else order[1]) or 1
+	return order[i % #order + 1]
+end
+
+function Pearl.label(order: { string }, looks: { [string]: { [string]: any } }, id: any): string
+	local i = table.find(order, if type(id) == "string" then id else order[1]) or 1
+	return `PEARL  {string.upper(looks[order[i]].name)}  {i}/{#order}`
+end
+
 -- The body's colour over the paint `base`. `facing` is 1 when the car is
 -- seen side-on or from above and 0 when it is seen along its length. Side-on
 -- the body already carries `cfg.floor` of the second colour.
