@@ -84,7 +84,6 @@ CaseConfig.items = {
 	head_xenon = "common",
 	head_yellow = "common",
 	tail_deep = "common",
-	tint_light = "common",
 	exhaust_single = "common",
 	-- Common too since 2026-11-19 (they were uncommon)
 	paint_sodium = "common",

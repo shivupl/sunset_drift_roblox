@@ -130,12 +130,12 @@ return function(t: T)
 	fake.data[KEY] = { cash = 100, bestScore = 900, cosmetics = { FUTURE_ITEM, "paint_pearl" } }
 	local p = codec.readProfile(FakeDataStore.copy(fake.data[KEY]))
 	t.ok(not has(p.cosmetics, FUTURE_ITEM), "this server's profile does not list the unknown id")
-	table.insert(p.cosmetics, "tint_light") -- bought this session
+	table.insert(p.cosmetics, "tint_dark") -- bought this session
 	p.bestScore = 500 -- lower than stored
 	save(fake, p)
 	local stored = fake.data[KEY]
 	t.ok(has(stored.cosmetics, FUTURE_ITEM), "a write keeps an id another server sold")
-	t.ok(has(stored.cosmetics, "tint_light"), "a write keeps this session's purchase")
+	t.ok(has(stored.cosmetics, "tint_dark"), "a write keeps this session's purchase")
 	t.eq(count(stored.cosmetics, "paint_pearl"), 1, "a write does not repeat an id in both lists")
 	t.eq(stored.bestScore, 900, "a write keeps the higher stored best")
 

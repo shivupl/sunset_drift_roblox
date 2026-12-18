@@ -611,10 +611,17 @@ CosmeticsConfig.items = {
 	-- little depth rather than turning to flat black plastic. Factory puts
 	-- every piece back as the car was built. The pieces are per car
 	-- (CarCosmeticMounts windows).
-	{ id = "tint_stock", category = "tint", name = "Factory", price = 0 },
-	{ id = "tint_light", category = "tint", name = "Light", price = 4000, glassColor = Color3.fromHex("#1C2328"), glassTransparency = 0.5, screenTransparency = 0.7 },
+	-- Factory is the same light film on every car (the owner, 2026-12-18:
+	-- "for tint - make all facotry tint light for all cars"; their table had
+	-- "Light - Factory"). It carries what Light had, so no car shows its own
+	-- built glass any more, and Light (tint_light, 4,000) is gone as an item
+	-- of its own.
+	{ id = "tint_stock", category = "tint", name = "Factory", price = 0, glassColor = Color3.fromHex("#1C2328"), glassTransparency = 0.5, screenTransparency = 0.7 },
 	{ id = "tint_dark", category = "tint", name = "Dark", price = 6000, glassColor = Color3.fromHex("#121619"), glassTransparency = 0.3, screenTransparency = 0.62 },
-	{ id = "tint_limo", category = "tint", name = "Limo", price = 11000, rare = true, drop = true, glassColor = Color3.fromHex("#0A0B0D"), glassTransparency = 0.12, screenTransparency = 0.55 },
+	-- Limo is always in the garage since 2026-12-18 (it was a shelf drop):
+	-- with Light gone, tint needs two items to earn that are always for sale
+	-- (ref/STORE_DESIGN.md "Free and paid"; Store.spec). The builder's call.
+	{ id = "tint_limo", category = "tint", name = "Limo", price = 11000, rare = true, glassColor = Color3.fromHex("#0A0B0D"), glassTransparency = 0.12, screenTransparency = 0.55 },
 
 	-- TYRES: the drift mode (DriftStyles; garage-tyres-flames). Classic is
 	-- free and fits every car; the rest fit their own drivetrain only, and

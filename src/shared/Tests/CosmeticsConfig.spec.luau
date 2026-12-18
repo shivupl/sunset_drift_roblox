@@ -65,10 +65,11 @@ return function(t: T)
 			t.ok(screen ~= nil and screen >= 0.5 and screen < 1, `{item.id} screenTransparency at least 0.5`)
 			t.ok(side ~= nil and screen ~= nil and screen > side, `{item.id} windscreen lighter than the sides`)
 		else
-			t.eq(item.glassColor, nil, "the factory tint has no film")
+			-- The same light film on every car since 2026-12-18.
+			t.ok(item.glassColor ~= nil and item.glassTransparency == 0.5 and item.screenTransparency == 0.7, "the factory tint is the light film")
 		end
 	end
-	t.eq(#films, 3, "three tint films (Light, Dark, Limo)")
+	t.eq(#films, 2, "two tint films to buy (Dark, Limo)")
 	for i = 2, #films do
 		t.ok((films[i].glassTransparency :: number) < (films[i - 1].glassTransparency :: number), `{films[i].id} is darker than {films[i - 1].id}`)
 	end
@@ -78,7 +79,7 @@ return function(t: T)
 		paint_clay = "paint", paint_teal = "paint", paint_gulf = "paint", paint_olive = "paint",
 		rims_red = "rims", rims_champagne = "rims",
 		decal_natl = "decal", decal_white = "decal",
-		tint_stock = "tint", tint_light = "tint", tint_dark = "tint", tint_limo = "tint",
+		tint_stock = "tint", tint_dark = "tint", tint_limo = "tint",
 	} :: { [string]: string } do
 		local item = CosmeticsConfig.find(id)
 		t.ok(item ~= nil and (item.category :: string) == category, `{id} is a {category} item`)
