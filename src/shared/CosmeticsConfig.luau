@@ -531,11 +531,14 @@ CosmeticsConfig.items = {
 	-- six different silvers and whites, some metal, some plastic; the colour
 	-- is the one four of them had (163, 162, 165). It paints the same pieces
 	-- a bought rim colour does (CarCosmetics), so no car shows its built rims.
-	{ id = "rims_stock", category = "rims", name = "Factory", price = 0, color = Color3.fromRGB(163, 162, 165), material = Enum.Material.Metal, reflectance = 0.1 },
+	-- Swapped with Chrome the same day (the owner: "for all rims, make
+	-- "chome" the default facotry, and make the current facotry color
+	-- "chrome""): Factory wears what Chrome had, Chrome what Factory had.
+	{ id = "rims_stock", category = "rims", name = "Factory", price = 0, color = Color3.fromHex("#B8BCC2"), material = Enum.Material.Glass, reflectance = 0.15 },
 	-- Gloss Black (rims_black, 3,000) removed: the owner, 2026-12-18, "for rims remove gloss black".
 	-- Chrome and gold on Glass, for the reason under FINISH (Foil and Metal
 	-- read flat in the bay; 2026-09-28).
-	{ id = "rims_chrome", category = "rims", name = "Chrome", price = 7500, color = Color3.fromHex("#B8BCC2"), material = Enum.Material.Glass, reflectance = 0.15 },
+	{ id = "rims_chrome", category = "rims", name = "Chrome", price = 7500, color = Color3.fromRGB(163, 162, 165), material = Enum.Material.Metal, reflectance = 0.1 },
 	{ id = "rims_gold", category = "rims", name = "Gold", price = 15000, rare = true, drop = true, color = Color3.fromHex("#B8892E"), material = Enum.Material.Glass, reflectance = 0.05 },
 	{ id = "rims_bronze", category = "rims", name = "Bronze", price = 9000, color = Color3.fromHex("#8C6A3F"), material = Enum.Material.Metal, reflectance = 0.1 },
 	{ id = "rims_gunmetal", category = "rims", name = "Gunmetal", price = 5000, color = Color3.fromHex("#3A3C40"), material = Enum.Material.Metal, reflectance = 0.08 },
