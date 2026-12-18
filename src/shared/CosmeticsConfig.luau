@@ -257,9 +257,9 @@ CosmeticsConfig.render = {
 	-- pearlescent paint finish like we see on many cars", then of the first
 	-- cut, which shifted each panel by its own angle: "polish it big time
 	-- and make sure it applies to car body as a whole and not just
-	-- individual panels"). The whole body is one colour that moves from the
-	-- paint's own (the car seen side-on or from above) to a second colour
-	-- (seen along its length), under a pale sheen shell that brightens
+	-- individual panels"). The whole body is one colour that moves toward
+	-- a second colour as the car turns (side-on it carries `floor` of it,
+	-- seen along its length all of it), under a pale sheen shell that brightens
 	-- toward every edge (Shared.Pearl, client PearlPaint). Seen in Play on
 	-- the Kamri in Midnight Purple: deep indigo side-on, plum end-on.
 	pearl = {
@@ -278,6 +278,12 @@ CosmeticsConfig.render = {
 		sheenMix = 0.06,
 		-- Over 1 keeps the paint's colour until the car is well turned.
 		curve = 1.2,
+		-- The share of the second colour the body carries even side-on. At
+		-- 0 (the first whole-body cut) the garage, which looks at the car
+		-- from its side, showed plain paint and every variation alike (the
+		-- owner pressing N there, 2026-12-18: "no does not cycle?"). Up =
+		-- more pearl in the garage, less change as the car turns.
+		floor = 0.35,
 		-- The shift is drawn in this many steps, and looked at again this
 		-- often (seconds).
 		steps = 64,

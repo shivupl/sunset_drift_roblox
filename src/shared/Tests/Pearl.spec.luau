@@ -21,7 +21,14 @@ return function(t: T)
 	local white = Color3.fromHex("#F2F2F0")
 	local black = Color3.fromHex("#101012")
 
-	t.ok(dist(Pearl.flop(red, 1, cfg), red) < 1e-4, "a car seen side-on keeps the paint's colour")
+	-- Side-on the car already carries some of the second colour: the garage
+	-- looks at the car from its side, and with none there Pearl looked like
+	-- plain paint and its variations all alike (the owner pressing N,
+	-- 2026-12-18: "no does not cycle?").
+	t.ok(cfg.floor >= 0.2 and cfg.floor <= 0.6, "side-on shows a share of the second colour")
+	local side = dist(Pearl.flop(red, 1, cfg), red)
+	t.ok(side >= 0.03, `a car seen side-on is already pearled ({side})`)
+	t.ok(side < dist(Pearl.flop(red, 0, cfg), red), "and less so than end-on")
 	local last = 0
 	for _, facing in { 0.8, 0.6, 0.4, 0.2, 0 } do
 		local d = dist(Pearl.flop(red, facing, cfg), red)
@@ -42,7 +49,7 @@ return function(t: T)
 	local _, sFar, vFar = Pearl.flop(Color3.fromHex("#2A1846"), 0, cfg):ToHSV()
 	t.ok(vFar <= 0.5 and sFar >= 0.4, `Midnight Purple end-on is still a deep colour (s {sFar}, v {vFar})`)
 	-- Out-of-range facings are clamped.
-	t.ok(dist(Pearl.flop(red, 2, cfg), red) < 1e-4, "facing over 1 is 1")
+	t.ok(dist(Pearl.flop(red, 2, cfg), Pearl.flop(red, 1, cfg)) < 1e-4, "facing over 1 is 1")
 	t.ok(dist(Pearl.flop(red, -1, cfg), Pearl.flop(red, 0, cfg)) < 1e-4, "facing under 0 is 0")
 
 	-- How side-on the car is seen.
@@ -79,7 +86,13 @@ return function(t: T)
 		t.ok(math.abs(c.hueShift) <= 0.3, `{id}: the hue stays on its side of the wheel`)
 		t.ok(c.lighten >= 0 and c.lighten <= 0.3 and c.desaturate >= 0 and c.desaturate <= 0.3, `{id}: the second colour is still a colour`)
 		t.ok(c.rimTransparency >= 0 and c.rimTransparency < 1 and c.rimScale == cfg.rimScale, `{id}: the shell shows, at main's size`)
-		t.ok(dist(Pearl.flop(red, 1, c), red) < 1e-4, `{id}: side-on is the paint`)
+		t.ok(dist(Pearl.flop(red, 1, c), red) >= 0.01, `{id}: shows side-on, as the garage sees the car`)
+		for _, other in pl.order do
+			if other ~= id then
+				local gap = dist(Pearl.flop(red, 1, c), Pearl.flop(red, 1, Pearl.look(cfg, pl.looks, other)))
+				t.ok(gap >= 0.01, `{id} and {other} can be told apart side-on ({gap})`)
+			end
+		end
 		local key = string.format("%.3f %.3f %.3f", c.hueShift, c.lighten, c.sheenMix)
 		t.ok(not seen[key], `{id} differs from the others`)
 		seen[key] = true

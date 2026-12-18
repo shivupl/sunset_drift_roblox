@@ -2190,12 +2190,14 @@ All five on one client take 4 EditableMeshes; each is freed when no car wears it
 
 Roblox has no clear-coat or iridescent material (SurfaceAppearance and the Material enum read that day), so pearl is built from two things (`Shared.Pearl`, client `PearlPaint`):
 
-- **The whole body is one colour** that moves from the paint's own (the car seen side-on or from above) to a second hue (seen along its length). `CarCosmetics` marks every painted piece with the body's middle and the car's length, so all pieces take the same colour.
+- **The whole body is one colour** that moves toward a second hue as the car turns: side-on or from above it carries `floor` (35%) of the second colour, seen along its length all of it. `CarCosmetics` marks every painted piece with the body's middle and the car's length, so all pieces take the same colour.
 - **A sheen shell** over each painted piece: the piece's own shape, 0.4% larger, in `ForceField`, which the engine draws brighter toward a surface's edges, pixel by pixel.
 
 The first cut shifted each panel by its own angle and read as flat patches; the owner: "polish it big time and make sure it applies to car body as a whole and not just individual panels". The marks are a tag and attributes in the piece's own space, and the shells sit beside the pieces in the body, so the kit car's copies pearl too. A car in a ViewportFrame stays the paint's own colour; how its shell draws there, and how Pearl looks in the garage, has not been looked at.
 
-Measured in Play on the Kamri in Midnight Purple (#2A1846): all 17 painted pieces the same colour on the kit car's copy, 34 shells (17 on our car, 17 on the copy); from the chase camera the body was #472458 (plum), side-on it is #2A1846; switching to Gloss left 0 marks and 0 shells.
+Measured in Play on the Kamri in Midnight Purple (#2A1846): all 17 painted pieces the same colour on the kit car's copy, 34 shells (17 on our car, 17 on the copy); from the chase camera the body was #472458 (plum) with `floor` still 0; switching to Gloss left 0 marks and 0 shells.
+
+**Side-on was plain paint at first** (`floor` 0). The garage looks at the car from its side (measured facing 0.999), so there Pearl looked like plain paint and N changed nothing to see; the owner: "no does not cycle?". With `floor` 0.35, pressing N in the garage gave four different bodies on Midnight Purple, the car side-on: Chameleon #3B1C3C there; the other three were read while the garage camera was still moving in (Flip #5C2D65, Soft #52396B, Ice #4A4C82), so their side-on colours are not recorded.
 
 **Four variations to choose from** (`render.pearlLooks`; in Studio **N** cycles them, or set the LocalPlayer attribute `PearlLook`). The same car and camera:
 
@@ -2214,6 +2216,7 @@ Once one is picked its numbers go into `render.pearl` and the others go.
 | `lighten` (0.14), `desaturate` (0.05) | The second colour is this far toward full brightness, and this much less saturated | Down if dark paints turn pale end-on (0.25 and 0.15 made Midnight Purple mauve) |
 | `sheen` (#D6E4FF), `sheenMix` (0.06) | A pale blue-white mixed into the second colour and the shell, so white, black and grey pearl too | Up = icier |
 | `curve` (1.2) | Over 1 keeps the paint's colour until the car is well turned | |
+| `floor` (0.35) | The share of the second colour the body carries even side-on | Up = more pearl in the garage, less change as the car turns; 0 = plain paint side-on |
 | `rimSaturation` (0.45), `rimTransparency` (0.4), `rimScale` (1.004) | The shell: its share of the paint's saturation, how see-through it is, its size over the piece | `rimTransparency` up = a fainter sheen (at 0 the door sills carried a bright line) |
 | `steps` (64), `interval` (0.05 s) | How finely and how often the body's colour is redrawn | |
 | `finish_pearl.reflectance` (0.08; `PaintLooks` 0.4 on the Kamri outdoors, 0.5 in the Wet look) | The coat's shine | |

@@ -3,9 +3,9 @@
 -- sort of pearlescent paint finish like we see on many cars"). Roblox has no
 -- clear-coat or iridescent material (SurfaceAppearance and the Material enum
 -- were read that day), so the effect is built from two things:
---   * the whole body is one colour that moves between the paint's own and a
---     second hue as the car turns to the camera: side-on (or from above) it
---     is the paint, seen along its length it is the second colour;
+--   * the whole body is one colour that moves toward a second hue as the
+--     car turns to the camera: side-on (or from above) it is nearest the
+--     paint's own, seen along its length it is the second colour;
 --   * a thin shell over the body (Material ForceField, which the engine
 --     draws brighter toward a surface's edges, pixel by pixel) lays a pale
 --     sheen along every curve.
@@ -23,6 +23,7 @@ export type Config = {
 	sheen: Color3,
 	sheenMix: number,
 	curve: number,
+	floor: number,
 	steps: number,
 	interval: number,
 	rimSaturation: number,
@@ -50,9 +51,10 @@ function Pearl.look(main: Config, looks: { [string]: { [string]: any } }, id: an
 end
 
 -- The body's colour over the paint `base`. `facing` is 1 when the car is
--- seen side-on or from above and 0 when it is seen along its length.
+-- seen side-on or from above and 0 when it is seen along its length. Side-on
+-- the body already carries `cfg.floor` of the second colour.
 function Pearl.flop(base: Color3, facing: number, cfg: Config): Color3
-	local t = (1 - math.clamp(facing, 0, 1)) ^ cfg.curve
+	local t = cfg.floor + (1 - cfg.floor) * (1 - math.clamp(facing, 0, 1)) ^ cfg.curve
 	if t <= 0 then
 		return base
 	end
