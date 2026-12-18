@@ -204,10 +204,16 @@ local function paint(s: State, look: CarLook.Look)
 		o.part.Material = p.material
 		o.part.Reflectance = p.reflectance
 		if finish.pearl then
-			-- The colour from here on is PearlPaint's, by the viewing angle:
-			-- the same on every piece of this body.
+			-- Pearl wears its own paint material whatever the look's
+			-- finish ladder says. The colour from here on is PearlPaint's,
+			-- by the viewing angle: the same on every piece of this body.
+			local pearl = CosmeticsConfig.render.pearl
+			o.part.Material = pearl.material
+			o.part.MaterialVariant = pearl.variant
+			o.part.Reflectance = 0
 			PearlPaint.mark(o.part, base, middleAt, along)
 		else
+			o.part.MaterialVariant = ""
 			PearlPaint.clear(o.part)
 		end
 	end

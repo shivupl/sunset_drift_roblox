@@ -14,6 +14,13 @@
 -- The first cut that day shifted each panel by its own angle, and the car
 -- read as flat patches; the owner: "polish it big time and make sure it
 -- applies to car body as a whole and not just individual panels".
+-- That alone was a flat colour at any one moment (the owner, later that day:
+-- "there is nothing perlecent about them at all even remotely... they just
+-- look like regular purple"), so the body also wears a paint material of
+-- our own, the MaterialVariant `cfg.variant` (default.project.json, maps
+-- from tools/pearl_maps.py): glossy metal under a mother-of-pearl colour
+-- map, soft hues drifting across the panels. The map multiplies the part's
+-- colour, so a dark paint is lifted first (Pearl.lift).
 -- Client PearlPaint draws it; this module is the part that can be tested.
 local Pearl = {}
 
@@ -28,6 +35,9 @@ export type Config = {
 	floor: number,
 	steps: number,
 	interval: number,
+	material: Enum.Material,
+	variant: string,
+	minValue: number,
 }
 
 Pearl.ATTRIBUTE = "PearlLook"
@@ -61,10 +71,23 @@ function Pearl.label(order: { string }, looks: { [string]: { [string]: any } }, 
 	return `PEARL  {string.upper(looks[order[i]].name)}  {i}/{#order}`
 end
 
--- The body's colour over the paint `base`. `facing` is 1 when the car is
+-- The paint as it goes under the pearl material: brightened toward
+-- `cfg.minValue` when it is darker, by as much as it has colour to show
+-- (a paint at half saturation or more goes all the way; black barely
+-- moves, and stays black).
+function Pearl.lift(paint: Color3, cfg: Config): Color3
+	local h, s, v = paint:ToHSV()
+	if v >= cfg.minValue then
+		return paint
+	end
+	return Color3.fromHSV(h, s, v + (cfg.minValue - v) * math.min(1, s * 2))
+end
+
+-- The body's colour over the paint `paint`. `facing` is 1 when the car is
 -- seen side-on or from above and 0 when it is seen along its length. Side-on
 -- the body already carries `cfg.floor` of the second colour.
-function Pearl.flop(base: Color3, facing: number, cfg: Config): Color3
+function Pearl.flop(paint: Color3, facing: number, cfg: Config): Color3
+	local base = Pearl.lift(paint, cfg)
 	local t = cfg.floor + (1 - cfg.floor) * (1 - math.clamp(facing, 0, 1)) ^ cfg.curve
 	if t <= 0 then
 		return base

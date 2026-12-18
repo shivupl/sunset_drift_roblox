@@ -85,6 +85,16 @@
           "NormalMap": "rbxassetid://79343445077860",
           "StudsPerTile": 26
         }
+      },
+      "HajwalaPearl": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Metal",
+          "ColorMap": "rbxassetid://87320216987112",
+          "MetalnessMap": "rbxassetid://89821212208779",
+          "RoughnessMap": "rbxassetid://132438480682231",
+          "StudsPerTile": 12
+        }
       }
     }
   }

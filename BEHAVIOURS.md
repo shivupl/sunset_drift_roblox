@@ -281,3 +281,13 @@ Add to them whenever the engine surprises you, and correct them when one turns o
 ## ForceField changes with the graphics quality (2026-12-18)
 - `Enum.Material.ForceField` on an untextured MeshPart is a thin glow at the silhouette edges at low graphics quality and a solid bright coat over the whole surface at high. Do not build a look on it.
 - Studio's quality is Automatic and often low while captures are taken. Before showing a material or lighting effect, force `settings().Rendering.QualityLevel = Enum.QualityLevel.Level21` in Play (it resets when Play stops) and look again at Level01.
+
+## A paint material of our own: MaterialVariant lessons (2026-12-18)
+
+- **Uploading maps:** Studio's `upload_image` takes http URLs only. Serve the folder with `python3 -m http.server <port> --bind 127.0.0.1`, upload, stop the server. A new map takes 15 to 25 s to appear on a part; a capture before that shows the old one.
+- **A game script cannot write a MaterialVariant's maps** (World/Materials.luau). Declare it in `default.project.json` under MaterialService; code run through the Studio tools can change one live for a trial, also in Play.
+- **The colour map multiplies the part's Color.** On a dark part a pastel map shows nothing; lift the colour first.
+- **Fine detail is lost at the camera's distance.** A 5 px flake pattern was sand up close and a flat matte from the chase camera. Hue changes the size of a panel read; changes the size of a coin do not.
+- **A transparent part over another blends evenly**, whatever its material: it recolours what is under it and adds no sheen of its own.
+- **A variant is mapped per part**, from the part's own middle, so a pattern steps where two parts meet. Slow patterns hide it; nothing removes it without UVs.
+- **Rojo and a hand-made variant of the same name make two.** After adding one to the project file, look for a duplicate in MaterialService and delete the hand-made one.

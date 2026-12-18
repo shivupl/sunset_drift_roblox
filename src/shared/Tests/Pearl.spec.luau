@@ -47,7 +47,10 @@ return function(t: T)
 	t.ok(dist(Pearl.flop(black, 0, cfg), black) >= 0.08, "black pearls")
 	-- A dark paint must not turn pale: the second colour is a colour.
 	local _, sFar, vFar = Pearl.flop(Color3.fromHex("#2A1846"), 0, cfg):ToHSV()
-	t.ok(vFar <= 0.5 and sFar >= 0.4, `Midnight Purple end-on is still a deep colour (s {sFar}, v {vFar})`)
+	-- (Its brightness was held under 0.5 until the paint material: the
+	-- part's colour is now lifted to minValue, and the map and the metal
+	-- darken what is seen. Pale is the saturation.)
+	t.ok(vFar <= cfg.minValue + 0.12 and sFar >= 0.4, `Midnight Purple end-on is still a colour, not a pale wash (s {sFar}, v {vFar})`)
 	-- Out-of-range facings are clamped.
 	t.ok(dist(Pearl.flop(red, 2, cfg), Pearl.flop(red, 1, cfg)) < 1e-4, "facing over 1 is 1")
 	t.ok(dist(Pearl.flop(red, -1, cfg), Pearl.flop(red, 0, cfg)) < 1e-4, "facing under 0 is 0")
@@ -101,6 +104,25 @@ return function(t: T)
 	t.eq(Pearl.label(pl.order, pl.looks, nil), `PEARL  FLIP  1/{#pl.order}`, "the button with no choice made")
 	t.eq(Pearl.label(pl.order, pl.looks, "ice"), `PEARL  ICE  3/{#pl.order}`, "the button on Ice")
 
+	-- The paint material: a mother-of-pearl colour map multiplies the
+	-- paint's colour, so a dark paint is lifted or the map shows nothing
+	-- (the owner, 2026-12-18: "there is nothing perlecent about them at all
+	-- even remotely... they just look like regular purple").
+	t.eq(cfg.variant, "HajwalaPearl", "Pearl wears the pearl paint material")
+	t.eq(cfg.material, Enum.Material.Metal, "on metal")
+	t.ok(cfg.minValue >= 0.5 and cfg.minValue <= 0.8, "dark paints are lifted to a mid brightness")
+	local midnight = Color3.fromHex("#2A1846")
+	local mh, _, mv = midnight:ToHSV()
+	local lh, _, lv = Pearl.lift(midnight, cfg):ToHSV()
+	t.ok(lv >= cfg.minValue - 0.01, `a dark saturated paint is lifted all the way ({lv})`)
+	t.ok(math.abs(lh - mh) < 0.01, "and keeps its hue")
+	t.ok(lv > mv, "so it is brighter than the paint")
+	t.ok(dist(Pearl.lift(red, cfg), red) < 0.01, "a bright paint is left alone")
+	local _, _, bv = Pearl.lift(black, cfg):ToHSV()
+	t.ok(bv < 0.35, `black stays dark: it has no colour to show ({bv})`)
+	local _, _, fv = Pearl.flop(midnight, 1, cfg):ToHSV()
+	t.ok(fv >= cfg.minValue - 0.05, `the body is drawn over the lifted paint ({fv})`)
+
 	-- No shell over the paint: its look changed with the graphics quality.
 	t.eq((cfg :: any).rimTransparency, nil, "no sheen shell")
 
@@ -108,7 +130,7 @@ return function(t: T)
 	t.ok(CosmeticsConfig.byId.finish_chrome == nil, "Chrome is no longer a paint finish")
 	local pearl = CosmeticsConfig.byId.finish_pearl
 	t.ok(pearl ~= nil and pearl.pearl == true, "Pearl is a finish that pearls")
-	t.eq(pearl.material, Enum.Material.Glass, "Pearl is a glass coat")
+	t.eq(pearl.material, Enum.Material.Glass, "Pearl is a glass coat where the paint material is not drawn")
 	t.eq(pearl.darken or 0, 0, "Pearl keeps the paint's colour face-on")
 	t.eq(CaseConfig.items.finish_pearl, "legendary", "Pearl takes Chrome's place in the case")
 	t.ok(CaseConfig.items.finish_chrome == nil, "the case no longer drops Chrome")

@@ -289,6 +289,25 @@ CosmeticsConfig.render = {
 		-- often (seconds).
 		steps = 64,
 		interval = 0.05,
+		-- The paint material (the owner, 2026-12-18, of the colour shift
+		-- alone: "there is nothing perlecent about them at all even
+		-- remotely right now thry just look like regular purple"): our own
+		-- MaterialVariant on Metal, a mother-of-pearl colour map (cyan,
+		-- violet, pink, gold) under a glossy metal surface, so the hue
+		-- drifts across the body. Tried at top graphics quality first and
+		-- dropped: a fine flake normal map (sandy up close, flat from the
+		-- camera's distance at 3 to 12 studs a tile) and a tinted metal
+		-- coat over the paint (the car was simply the coat's colour).
+		-- Louder or softer hues, or bigger patches, are the map's own
+		-- (tools/pearl_maps.py NACRE_SAT, and StudsPerTile in
+		-- default.project.json), not numbers here.
+		material = Enum.Material.Metal,
+		variant = "HajwalaPearl",
+		-- The map multiplies the paint, so on Midnight Purple as it is
+		-- (brightness 0.27) the car was near black with no hues. A paint
+		-- darker than this is lifted toward it (Pearl.lift). Up = dark
+		-- paints paler and more colourful under Pearl.
+		minValue = 0.62,
 	},
 	-- Pearl's side variants, for the owner to choose from (2026-12-18: "if
 	-- u want to make a couple variations for me to chose from also can").
