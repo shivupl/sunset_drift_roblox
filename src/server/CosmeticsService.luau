@@ -27,6 +27,7 @@ local CarLook = require(Shared:WaitForChild("CarLook"))
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
 local Shop = require(Shared:WaitForChild("Shop"))
 local Store = require(Shared:WaitForChild("Store"))
+local StoreConfig = require(Shared:WaitForChild("StoreConfig"))
 local Economy = require(script.Parent.Economy)
 local PlateService = require(script.Parent.PlateService)
 local Remotes = require(script.Parent.Remotes)
@@ -119,7 +120,8 @@ local function buy(player: Player, id: any): Reply
 	end
 	-- From the daily case, the VIP pass or for Robux only (monetization,
 	-- 2026-11-05; the store, 2026-11-11): never for cash.
-	local source = Store.source(item)
+	-- StoreConfig.sellAll lifts both this and the shelf check for now.
+	local source = if StoreConfig.sellAll then "permanent" else Store.source(item)
 	if source == "case" or source == "vip" or source == "robux" then
 		return { status = "notforsale" }
 	end

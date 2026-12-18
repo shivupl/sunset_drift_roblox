@@ -542,12 +542,12 @@ CosmeticsConfig.items = {
 	-- chrome and copper look so much more metalic/shiny than gold and rose
 	-- gold ... fix this"): Gold, Rose Gold and Champagne were Glass at 0.05,
 	-- which reads as glossy paint. The two legendary ones sit above Bronze
-	-- and Copper (0.18 against 0.1). Candy Red and Electric Blue stay Glass:
+	-- and Copper (0.28 against 0.1; 0.18 first, then "a bit more shiny"). Candy Red and Electric Blue stay Glass:
 	-- they are painted rims.
 	-- Champagne is rare and duller, 0.06 (the owner, the same day: "make
 	-- champagne a rare and a bit less shiny just so its not as good as gold").
 	{ id = "rims_chrome", category = "rims", name = "Chrome", price = 7500, color = Color3.fromRGB(163, 162, 165), material = Enum.Material.Metal, reflectance = 0.1 },
-	{ id = "rims_gold", category = "rims", name = "Gold", price = 15000, rare = true, drop = true, color = Color3.fromHex("#B8892E"), material = Enum.Material.Metal, reflectance = 0.18 },
+	{ id = "rims_gold", category = "rims", name = "Gold", price = 15000, rare = true, drop = true, color = Color3.fromHex("#B8892E"), material = Enum.Material.Metal, reflectance = 0.28 },
 	{ id = "rims_bronze", category = "rims", name = "Bronze", price = 9000, color = Color3.fromHex("#8C6A3F"), material = Enum.Material.Metal, reflectance = 0.1 },
 	{ id = "rims_gunmetal", category = "rims", name = "Gunmetal", price = 5000, color = Color3.fromHex("#3A3C40"), material = Enum.Material.Metal, reflectance = 0.08 },
 	{ id = "rims_white", category = "rims", name = "White", price = 5000, color = Color3.fromHex("#EDEDEA"), material = Enum.Material.SmoothPlastic, reflectance = 0.08 },
@@ -558,7 +558,7 @@ CosmeticsConfig.items = {
 	-- The store's drops and its Robux rim (2026-11-11; unseen, as the paints).
 	{ id = "rims_copper", category = "rims", name = "Copper", price = 9000, drop = true, color = Color3.fromHex("#A8623A"), material = Enum.Material.Metal, reflectance = 0.1 },
 	{ id = "rims_blue", category = "rims", name = "Electric Blue", price = 9000, drop = true, color = Color3.fromHex("#1F5FD0"), material = Enum.Material.Glass, reflectance = 0 },
-	{ id = "rims_rosegold", category = "rims", name = "Rose Gold", price = 20000, rare = true, robux = 99, productId = 0, color = Color3.fromHex("#C98B7A"), material = Enum.Material.Metal, reflectance = 0.18 },
+	{ id = "rims_rosegold", category = "rims", name = "Rose Gold", price = 20000, rare = true, robux = 99, productId = 0, color = Color3.fromHex("#C98B7A"), material = Enum.Material.Metal, reflectance = 0.28 },
 
 	-- HEAD (headlamp colour).
 	{ id = "head_stock", category = "head", name = "Factory", price = 0 },

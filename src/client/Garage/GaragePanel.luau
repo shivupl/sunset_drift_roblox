@@ -98,6 +98,7 @@ local CosmeticsConfig = require(Shared:WaitForChild("CosmeticsConfig"))
 local CaseConfig = require(Shared:WaitForChild("CaseConfig"))
 local Shop = require(Shared:WaitForChild("Shop"))
 local Store = require(Shared:WaitForChild("Store"))
+local StoreConfig = require(Shared:WaitForChild("StoreConfig"))
 local CarLook = require(Shared:WaitForChild("CarLook"))
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
 local VehicleRig = require(Shared:WaitForChild("VehicleRig"))
@@ -529,7 +530,8 @@ local NOT_FOR_SALE: { [string]: string } = {
 	DROP = "IN THE STORE'S DROPS",
 }
 local function notForSale(item: CosmeticsConfig.Item?): string?
-	if not item then
+	-- StoreConfig.sellAll: everything is sold here for now.
+	if not item or StoreConfig.sellAll then
 		return nil
 	end
 	local source = Store.source(item)

@@ -8,6 +8,14 @@
 -- "Store" says which way to move each number.
 local StoreConfig = {}
 
+-- FOR NOW (the owner, 2026-12-18: "for now make everything purchaseable not
+-- just "store" or case or vip"): while true, the garage sells every item
+-- for its cash `price`: the daily case's, the VIP pass's, the Robux looks
+-- and the drops off today's shelf too (server CosmeticsService, client
+-- GaragePanel). Must be false before launch: it lets cash buy what is
+-- meant to be won, passed or paid for.
+StoreConfig.sellAll = true
+
 -- When the shelf changes: every day at `hour` on the clock `utcOffsetHours`
 -- from UTC (19:00 in Riyadh, the players' evening, when most of them are
 -- on; the daily case turns at Riyadh's midnight, CaseConfig). Later: the
