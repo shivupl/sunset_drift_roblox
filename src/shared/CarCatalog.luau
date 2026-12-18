@@ -441,7 +441,10 @@ local cars: { [string]: CarEntry } = {
 			seatM = { -0.31, -0.54, -0.1 },
 		},
 		body = {
-			paint = Color3.fromRGB(211, 190, 150),
+			-- Factory white like every other car (the owner, 2026-12-18: "yes
+			-- make lekzas white also"); it was the store model's tan (211, 190,
+			-- 150). The white is the Sonatta's and Akord's.
+			paint = Color3.fromRGB(240, 240, 236),
 			pieces = {
 				{ name = "Trim", meshId = 4719876638, color = Color3.fromRGB(205, 205, 205), material = Enum.Material.SmoothPlastic, sizeM = { 0.1557, 0.0516, 0.1574 }, offsetM = { 0.747, 0.7014, -1.9891 } },
 				{ name = "Trim_2", meshId = 4719876924, color = Color3.fromRGB(205, 205, 205), material = Enum.Material.SmoothPlastic, sizeM = { 0.1386, 0.1386, 0.0753 }, offsetM = { 0.7275, 0.7913, -1.8703 } },
