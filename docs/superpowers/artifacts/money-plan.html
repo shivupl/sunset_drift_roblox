@@ -95,8 +95,8 @@ td.hi,th.hi{background:color-mix(in srgb,var(--accent) 10%,transparent)}
 <div class="box take">
   <strong>The short version</strong>
   <ul>
-    <li><strong>Income is three numbers multiplied:</strong> players a day, the share who buy on a day, and the size of a purchase. Roblox adds a small daily payment for sessions over 10 minutes.</li>
-    <li><strong>At the usual rates, 10,000 players a day is about $1,070 a month.</strong> At our targets it is about $1,770. So $5,000 a month needs roughly 28,000 players a day, against 47,000 at the usual rates.</li>
+    <li><strong>Income is three numbers multiplied:</strong> how many people play in a day, the share who buy that day, and the size of a purchase. Roblox adds a small daily payment for sessions over 10 minutes.</li>
+    <li><strong>At the usual rates, 100 players online on average (CCU) is about $770 a month.</strong> At our targets it is about $1,290. So $5,000 a month needs roughly 390 average CCU, against 650 at the usual rates.</li>
     <li><strong>A pass is bought once. The money is in the player who buys every month,</strong> and the season pass is what makes that player. Seven payers in ten buy once and stop.</li>
     <li><strong>The target per payer is $1.50 a month to you.</strong> I said $2 earlier; the sum in section 2 shows $2 is a stretch. The median game gets $0.70.</li>
     <li><strong>The order is: bring players back for free, then sell a cheap first thing, then sell things that repeat.</strong> Each phase has a number that must be met before the next starts.</li>
@@ -106,18 +106,31 @@ td.hi,th.hi{background:color-mix(in srgb,var(--accent) 10%,transparent)}
 <h2 id="sum">1. The sum</h2>
 <div class="box"><div class="sum">Dollars a month = <em>players a day</em> × <em>share who buy that day</em> × <em>Robux per purchase</em> × 30 days × $0.00266<br>plus 5 Robux a day from Roblox for each spending player who stays 10 minutes</div>
 <span class="small">$0.00266 is what one Robux spent in the game pays you: Roblox keeps 30%, and a Robux cashes out at $0.0038.</span></div>
+<h3>From CCU to players a day</h3>
+<p>CCU is how many players are in the game at one moment. The sum needs how many different people play in a day, and the link between the two is how long each plays:</p>
+<div class="box"><div class="sum"><em>Players a day</em> = <em>average CCU</em> × 1,440 minutes ÷ <em>minutes each plays a day</em></div>
+<span class="small">I use 20 minutes a day: a 15-minute session, our target, about 1.3 times a day. The median Roblox game session is 9.8 minutes. <span class="chip opinion">Opinion</span></span></div>
 <div class="tw"><table>
-<tr><th>Per 10,000 players a day</th><th>Usual rates</th><th class="hi">Our target</th><th>Stretch</th></tr>
+<tr><th>Minutes each plays a day</th><th>10,000 players a day is</th><th>100 average CCU is</th></tr>
+<tr><td class="n">10</td><td class="n">about 70 CCU</td><td class="n">14,400 players a day</td></tr>
+<tr><td class="n hi">20</td><td class="n hi">about 140 CCU</td><td class="n hi">7,200 players a day</td></tr>
+<tr><td class="n">30</td><td class="n">about 210 CCU</td><td class="n">4,800 players a day</td></tr>
+</table></div>
+<h3>The sum, per 100 average CCU</h3>
+<div class="tw"><table>
+<tr><th>Per 100 average CCU (7,200 players a day)</th><th>Usual rates</th><th class="hi">Our target</th><th>Stretch</th></tr>
 <tr><td>Share who buy on a day</td><td class="n">1%</td><td class="n hi">1.5%</td><td class="n">2%</td></tr>
 <tr><td>Robux per purchase</td><td class="n">120</td><td class="n hi">135</td><td class="n">150</td></tr>
-<tr><td>Robux a day from purchases</td><td class="n">12,000</td><td class="n hi">20,000</td><td class="n">30,000</td></tr>
-<tr><td>Robux a day from Roblox's 10-minute payment</td><td class="n">1,000</td><td class="n hi">1,500</td><td class="n">1,500</td></tr>
-<tr><td><strong>Dollars a month</strong></td><td class="n"><strong>about $1,070</strong></td><td class="n hi"><strong>about $1,770</strong></td><td class="n"><strong>about $2,570</strong></td></tr>
-<tr><td>Players a day needed for $5,000 a month</td><td class="n">47,000</td><td class="n hi">28,000</td><td class="n">19,500</td></tr>
+<tr><td>Robux a day from purchases</td><td class="n">8,640</td><td class="n hi">14,580</td><td class="n">21,600</td></tr>
+<tr><td>Robux a day from Roblox's 10-minute payment</td><td class="n">720</td><td class="n hi">1,080</td><td class="n">1,080</td></tr>
+<tr><td><strong>Dollars a month</strong></td><td class="n"><strong>about $770</strong></td><td class="n hi"><strong>about $1,290</strong></td><td class="n"><strong>about $1,850</strong></td></tr>
+<tr><td>Average CCU needed for $5,000 a month</td><td class="n">650</td><td class="n hi">390</td><td class="n">270</td></tr>
 </table></div>
 <ul>
+  <li><strong>These are average CCU over the whole day.</strong> The number Roblox shows on a game's page at a busy hour is the peak, which is usually well above the average.</li>
+  <li><strong>CCU can mislead in one way:</strong> money follows the number of people, and CCU also rises when the same people play longer. 100 CCU of players who stay 10 minutes is twice as many people, and about twice the income, as 100 CCU of players who stay 20.</li>
   <li><strong>The usual rates</strong> come from industry reports on Roblox (about 1.25% of daily players buy on a day). The 120 Robux purchase and the share of players Roblox pays for are my guesses. <span class="chip test">One test</span> <span class="chip opinion">Opinion</span></li>
-  <li><strong>Players a day is the biggest number and the one retention moves.</strong> By my rough sum, lifting day 1 from 10% to 18% and day 7 from 1.6% to 5% gives about one and a half times the daily players from the same number of new arrivals. <span class="chip opinion">Opinion</span></li>
+  <li><strong>Retention is what raises CCU.</strong> By my rough sum, lifting day 1 from 10% to 18% and day 7 from 1.6% to 5% gives about one and a half times the daily players from the same number of new arrivals. <span class="chip opinion">Opinion</span></li>
 </ul>
 
 <h2 id="who">2. Who pays</h2>

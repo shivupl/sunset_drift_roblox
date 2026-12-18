@@ -559,6 +559,13 @@ Roblox's 5 Robux a day for each spending player who stays 10 minutes.
 
 Every rate is another game's until our dashboard replaces it.
 
+**In CCU** (the owner asked for it, 2026-12-18): players a day = average CCU x 1,440 / minutes each
+plays a day. At 20 minutes a day (a 15-minute session about 1.3 times; my assumption) 10,000 players
+a day is about 140 average CCU, and 100 average CCU is 7,200 players a day: about $770 a month at
+median rates, $1,290 at target, $1,850 at stretch. $5,000 a month is about 650, 390 or 270 average
+CCU. Peak CCU runs above the average. Money follows people, not minutes: the same CCU from shorter
+sessions is more people and more income.
+
 ### 14.2 Who pays
 
 Per 1,000 players in a month, with section 10's four players:
