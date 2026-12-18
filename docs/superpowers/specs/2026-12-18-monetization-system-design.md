@@ -619,6 +619,22 @@ Phases 0 and 1 need nothing from the Creator Dashboard and sell nothing.
 15. Boost with the 2x Cash pass: 3x together (my pick) or 4x.
 16. Quest amounts, after the owner has driven them.
 
+### 14.6 The owner's decisions, 2026-12-18 (evening)
+
+- **The launch set is three products:** a starter kit, a VIP kit pass and a 2x Cash pass.
+- **No title over the car** ("dont want that yet"). VIP's visible part is looks in slots that exist:
+  the VIP paint, plus VIP-only rims and a headlight colour (my suggestion, not yet confirmed).
+- **Turbo is its own slot in the garage, in a future update**, not at launch: the sounds (whistle,
+  blow-off; the six engine characters on `drive-feel` and `drive-feel-scrappy`; the parked backfire)
+  and a small real top-speed gain shown truthfully ("+5 km/h"; the owner's "+2 speed"). Bought per
+  car, with cash or Robux (my condition: cash can always buy it; top speed only, never grip; measure
+  that drift score does not rise). To check first: whether other players hear a car's sound.
+- **Natl:** my advice is free for everyone from the start, or switched on by a first-session quest;
+  the owner has not answered.
+
+Order as it stands: (1) the free rewards of 14.3; (2) the three products; (3) launch and two to
+three weeks of numbers; (4) the Turbo slot; (5) tyre smoke, underglow, then the season.
+
 ---
 
 ## Sources
