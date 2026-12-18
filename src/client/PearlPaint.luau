@@ -1,15 +1,21 @@
 --!strict
 -- The Pearl finish on screen (Shared.Pearl; CosmeticsConfig.render.pearl).
 -- CarCosmetics marks each pearl-painted piece with the tag below, the
--- paint's colour and the way the piece looks out of the body; this repaints
+-- paint's colour, the body's middle and the car's length; this repaints
 -- every marked piece in the world for where the camera is, a few times a
--- second. Marks are an attribute and a tag so a copy of the piece keeps
--- them: the kit car wears clones of our car's body (client KitCar), and they
--- pearl with no word from here. A piece outside the world (a ViewportFrame's
--- car) is left at the paint's own colour: its camera is not ours.
+-- second. Every piece of a car carries the same middle and length, so they
+-- all take the same colour: the body shifts as a whole (the owner,
+-- 2026-12-18: "make sure it applies to car body as a whole and not just
+-- individual panels"). The marks are a tag and attributes, held in the
+-- piece's own space, so a copy of the piece keeps them wherever it is put:
+-- the kit car wears clones of our car's body (client KitCar), and they pearl
+-- with no word from here. A piece outside the world (a ViewportFrame's car)
+-- is left at the paint's own colour: its camera is not ours.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CosmeticsConfig = require(Shared:WaitForChild("CosmeticsConfig"))
@@ -18,20 +24,27 @@ local Pearl = require(Shared:WaitForChild("Pearl"))
 local PearlPaint = {}
 
 PearlPaint.TAG = "PearlPaint"
-PearlPaint.BASE = "PearlBase" -- Color3: the paint's colour, face-on
-PearlPaint.NORMAL = "PearlNormal" -- Vector3: the way the piece looks, in its own space
+PearlPaint.BASE = "PearlBase" -- Color3: the paint's colour
+PearlPaint.MIDDLE = "PearlMiddle" -- Vector3: the body's middle, in the piece's space
+PearlPaint.ALONG = "PearlAlong" -- Vector3: the car's length, in the piece's space
+PearlPaint.SHELL = "PearlShell" -- the sheen shells' name, and their tag
 
-local cfg = CosmeticsConfig.render.pearl
+-- The numbers in use: the main pearl, or the side variant the owner is
+-- looking at (CosmeticsConfig.render.pearlLooks; the LocalPlayer attribute
+-- PearlLook, cycled in Studio with N).
+local looks = CosmeticsConfig.render.pearlLooks
+local cfg: Pearl.Config = Pearl.look(CosmeticsConfig.render.pearl, looks.looks, Players.LocalPlayer:GetAttribute(Pearl.ATTRIBUTE))
 
 -- The step last drawn on each piece: a piece is repainted only when its
 -- step changes.
 local drawn: { [BasePart]: number } = {}
 
--- Marks a piece as pearl-painted in `base`, looking out along `normal`
--- (world space, now), and paints it face-on until the next look.
-function PearlPaint.mark(part: BasePart, base: Color3, normal: Vector3)
+-- Marks a piece as pearl-painted in `base`, on a body whose middle is at
+-- `middle` and whose length runs `along` (world space, now).
+function PearlPaint.mark(part: BasePart, base: Color3, middle: Vector3, along: Vector3)
 	part:SetAttribute(PearlPaint.BASE, base)
-	part:SetAttribute(PearlPaint.NORMAL, part.CFrame:VectorToObjectSpace(normal))
+	part:SetAttribute(PearlPaint.MIDDLE, part.CFrame:PointToObjectSpace(middle))
+	part:SetAttribute(PearlPaint.ALONG, part.CFrame:VectorToObjectSpace(along))
 	drawn[part] = nil
 	CollectionService:AddTag(part, PearlPaint.TAG)
 end
@@ -41,9 +54,51 @@ function PearlPaint.clear(part: BasePart)
 	if CollectionService:HasTag(part, PearlPaint.TAG) then
 		CollectionService:RemoveTag(part, PearlPaint.TAG)
 		part:SetAttribute(PearlPaint.BASE, nil)
-		part:SetAttribute(PearlPaint.NORMAL, nil)
+		part:SetAttribute(PearlPaint.MIDDLE, nil)
+		part:SetAttribute(PearlPaint.ALONG, nil)
 	end
 	drawn[part] = nil
+end
+
+-- The sheen shell over one painted piece: the piece's own shape, a hair
+-- larger, in ForceField, which the engine draws brighter toward a surface's
+-- edges. It rides on the piece and sits beside it in the body, so whatever
+-- copies the body's pieces (KitCar) copies it too.
+function PearlPaint.shell(part: BasePart, base: Color3): BasePart
+	local shell = part:Clone()
+	for _, child in shell:GetChildren() do
+		child:Destroy()
+	end
+	for name in shell:GetAttributes() do
+		shell:SetAttribute(name, nil)
+	end
+	for _, tag in CollectionService:GetTags(shell) do
+		CollectionService:RemoveTag(shell, tag)
+	end
+	shell.Name = PearlPaint.SHELL
+	shell:SetAttribute(PearlPaint.BASE, base) -- for a change of look
+	CollectionService:AddTag(shell, PearlPaint.SHELL)
+	shell.Material = Enum.Material.ForceField
+	if shell:IsA("MeshPart") then
+		shell.TextureID = "" -- a texture would be drawn as the field's pattern
+	end
+	shell.Color = Pearl.rim(base, cfg)
+	shell.Transparency = cfg.rimTransparency
+	shell.Reflectance = 0
+	shell.Size = part.Size * cfg.rimScale
+	shell.CFrame = part.CFrame
+	shell.Anchored = false
+	shell.Massless = true
+	shell.CanCollide = false
+	shell.CanQuery = false
+	shell.CanTouch = false
+	shell.CastShadow = false
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = part
+	weld.Part1 = shell
+	weld.Parent = shell
+	shell.Parent = part.Parent
+	return shell
 end
 
 CollectionService:GetInstanceRemovedSignal(PearlPaint.TAG):Connect(function(inst: Instance)
@@ -61,21 +116,51 @@ local function look()
 			continue
 		end
 		local base = inst:GetAttribute(PearlPaint.BASE)
-		local normal = inst:GetAttribute(PearlPaint.NORMAL)
-		if typeof(base) ~= "Color3" or typeof(normal) ~= "Vector3" then
+		local middle = inst:GetAttribute(PearlPaint.MIDDLE)
+		local along = inst:GetAttribute(PearlPaint.ALONG)
+		if typeof(base) ~= "Color3" or typeof(middle) ~= "Vector3" or typeof(along) ~= "Vector3" then
 			continue
 		end
-		local to = eye - inst.Position
-		if to.Magnitude < 1e-3 then
-			continue
-		end
-		local facing = math.abs(inst.CFrame:VectorToWorldSpace(normal):Dot(to.Unit))
+		local frame = inst.CFrame
+		local facing = Pearl.facing(eye - frame:PointToWorldSpace(middle), frame:VectorToWorldSpace(along))
 		local step = math.floor(facing * cfg.steps + 0.5)
 		if drawn[inst] ~= step then
 			drawn[inst] = step
 			inst.Color = Pearl.flop(base, step / cfg.steps, cfg)
 		end
 	end
+end
+
+-- A change of look: every body is drawn again and every shell re-dressed,
+-- the kit car's copies with them.
+Players.LocalPlayer:GetAttributeChangedSignal(Pearl.ATTRIBUTE):Connect(function()
+	cfg = Pearl.look(CosmeticsConfig.render.pearl, looks.looks, Players.LocalPlayer:GetAttribute(Pearl.ATTRIBUTE))
+	table.clear(drawn)
+	for _, shell in CollectionService:GetTagged(PearlPaint.SHELL) do
+		local base = shell:GetAttribute(PearlPaint.BASE)
+		if shell:IsA("BasePart") and typeof(base) == "Color3" then
+			shell.Color = Pearl.rim(base, cfg)
+			shell.Transparency = cfg.rimTransparency
+		end
+	end
+end)
+
+if RunService:IsStudio() then
+	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+		if processed or input.KeyCode ~= Enum.KeyCode.N then
+			return
+		end
+		local player = Players.LocalPlayer
+		local now = player:GetAttribute(Pearl.ATTRIBUTE)
+		local i = table.find(looks.order, if type(now) == "string" then now else "main") or 1
+		local nextId = looks.order[i % #looks.order + 1]
+		player:SetAttribute(Pearl.ATTRIBUTE, nextId)
+		local look = looks.looks[nextId]
+		-- Required here, not at the top: DriftStyle is far up the client's
+		-- tree from a module CarCosmetics needs.
+		local DriftStyle = (require :: any)(script.Parent:WaitForChild("DriftStyle"))
+		DriftStyle.say(`PEARL: {string.upper(look.name)} ({look.blurb})`)
+	end)
 end
 
 local waited = 0

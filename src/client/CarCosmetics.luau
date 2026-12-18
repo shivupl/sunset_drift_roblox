@@ -67,6 +67,9 @@ type State = {
 	-- turntable car: PaintLooks paints its finish for the outdoors.
 	outdoors: boolean,
 	paint: { Original },
+	-- The Pearl finish's sheen shells, one over each painted piece
+	-- (PearlPaint.shell); empty under any other finish.
+	pearlShells: { BasePart },
 	rims: { Original },
 	windows: { Window },
 	strip: Strip?,
@@ -112,7 +115,7 @@ local function collect(body: Instance, carId: string): State
 			wheelNames[`{piece.name}_{w.name}`] = true
 		end
 	end
-	local s: State = { body = body, carId = carId, outdoors = false, paint = {}, rims = {}, windows = {}, exhaustGen = 0 }
+	local s: State = { body = body, carId = carId, outdoors = false, paint = {}, pearlShells = {}, rims = {}, windows = {}, exhaustGen = 0 }
 	local mounts = CarCosmeticMounts.cars[carId]
 	local windows = mounts and mounts.windows
 	local function addWindows(names: { string }?, role: WindowRole)
@@ -164,8 +167,8 @@ local function treat(c: Color3, finish: { darken: number?, desaturate: number? }
 end
 
 -- Where the painted pieces sit: the car's frame, the middle of the pieces
--- in it and their half extents. For the Pearl finish, which needs to know
--- which way each piece looks (Shared.Pearl.normal).
+-- in it and their half extents. For the Pearl finish, which needs the
+-- body's middle and which way its length runs (Shared.Pearl.along).
 local function paintedBox(s: State): (CFrame, Vector3, Vector3)
 	local model = s.body.Parent
 	local frame = if model and model:IsA("Model") then model:GetPivot() else CFrame.identity
@@ -185,6 +188,12 @@ local function paint(s: State, look: CarLook.Look)
 	local colour = CarLook.item(look, "paint").color
 	local finish = CarLook.item(look, "finish")
 	local frame, middle, half = paintedBox(s)
+	local middleAt = frame:PointToWorldSpace(middle)
+	local along = frame:VectorToWorldSpace(Pearl.along(half))
+	for _, shell in s.pearlShells do
+		shell:Destroy()
+	end
+	table.clear(s.pearlShells)
 	for _, o in s.paint do
 		local c = colour or o.color
 		if o.sa then
@@ -202,9 +211,10 @@ local function paint(s: State, look: CarLook.Look)
 		o.part.Material = p.material
 		o.part.Reflectance = p.reflectance
 		if finish.pearl then
-			-- The colour from here on is PearlPaint's, by the viewing angle.
-			local normal = Pearl.normal(frame:PointToObjectSpace(o.part.Position) - middle, half, Vector3.xAxis, CosmeticsConfig.render.pearl.centreShare)
-			PearlPaint.mark(o.part, base, frame:VectorToWorldSpace(normal))
+			-- The colour from here on is PearlPaint's, by the viewing angle:
+			-- the same on every piece of this body.
+			PearlPaint.mark(o.part, base, middleAt, along)
+			table.insert(s.pearlShells, PearlPaint.shell(o.part, base))
 		else
 			PearlPaint.clear(o.part)
 		end

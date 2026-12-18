@@ -1,12 +1,18 @@
 --!strict
--- The pearlescent finish's colour (the owner, 2026-12-18: "create some sort
--- of pearlescent paint finish like we see on many cars"). Roblox has no
+-- The pearlescent finish's arithmetic (the owner, 2026-12-18: "create some
+-- sort of pearlescent paint finish like we see on many cars"). Roblox has no
 -- clear-coat or iridescent material (SurfaceAppearance and the Material enum
--- were read that day), so the effect is painted: a panel that faces the
--- camera shows the paint's own colour, and one seen at a glancing angle
--- shifts toward a second hue under a pale sheen, the "flop" of real pearl
--- paint. Client PearlPaint repaints the panels as the camera or the car
--- moves; this module is the arithmetic, so it can be tested.
+-- were read that day), so the effect is built from two things:
+--   * the whole body is one colour that moves between the paint's own and a
+--     second hue as the car turns to the camera: side-on (or from above) it
+--     is the paint, seen along its length it is the second colour;
+--   * a thin shell over the body (Material ForceField, which the engine
+--     draws brighter toward a surface's edges, pixel by pixel) lays a pale
+--     sheen along every curve.
+-- The first cut that day shifted each panel by its own angle, and the car
+-- read as flat patches; the owner: "polish it big time and make sure it
+-- applies to car body as a whole and not just individual panels".
+-- Client PearlPaint draws it; this module is the part that can be tested.
 local Pearl = {}
 
 -- CosmeticsConfig.render.pearl.
@@ -19,11 +25,32 @@ export type Config = {
 	curve: number,
 	steps: number,
 	interval: number,
-	centreShare: number,
+	rimSaturation: number,
+	rimTransparency: number,
+	rimScale: number,
 }
 
--- The colour of a panel whose paint is `base`. `facing` is 1 when the panel
--- looks straight at the camera and 0 when it is seen edge-on.
+Pearl.ATTRIBUTE = "PearlLook"
+
+-- The numbers of the side variant `id` (CosmeticsConfig.render.pearlLooks):
+-- `main`'s, with what the variant changes laid over them. An unknown id is
+-- main.
+function Pearl.look(main: Config, looks: { [string]: { [string]: any } }, id: any): Config
+	local over = if type(id) == "string" then looks[id] else nil
+	if not over then
+		return main
+	end
+	local out = table.clone(main) :: any
+	for key in main :: any do
+		if over[key] ~= nil then
+			out[key] = over[key]
+		end
+	end
+	return out
+end
+
+-- The body's colour over the paint `base`. `facing` is 1 when the car is
+-- seen side-on or from above and 0 when it is seen along its length.
 function Pearl.flop(base: Color3, facing: number, cfg: Config): Color3
 	local t = (1 - math.clamp(facing, 0, 1)) ^ cfg.curve
 	if t <= 0 then
@@ -34,17 +61,28 @@ function Pearl.flop(base: Color3, facing: number, cfg: Config): Color3
 	return base:Lerp(far, t)
 end
 
--- Which way a panel looks, in the car's frame, from where its centre sits:
--- `offset` from the middle of the painted pieces, `half` their half extents.
--- A piece near the middle (a body in one piece) has no side of its own and
--- takes `side`, the car's flank: such a car shifts as a whole when seen
--- along its length.
-function Pearl.normal(offset: Vector3, half: Vector3, side: Vector3, centreShare: number?): Vector3
-	local scaled = Vector3.new(offset.X / math.max(half.X, 0.01), offset.Y / math.max(half.Y, 0.01), offset.Z / math.max(half.Z, 0.01))
-	if scaled.Magnitude < (centreShare or 0.25) then
-		return side.Unit
+-- How side-on the car is seen: `view` runs from the body's middle to the
+-- camera and `along` is the car's length, both in the same space.
+function Pearl.facing(view: Vector3, along: Vector3): number
+	if view.Magnitude < 1e-4 or along.Magnitude < 1e-4 then
+		return 1
 	end
-	return scaled.Unit
+	local d = view.Unit:Dot(along.Unit)
+	return math.sqrt(math.max(0, 1 - d * d))
+end
+
+-- The car's length in its own frame, from the half extents of its painted
+-- pieces: the longer of the two level axes (a car is longer than it is wide,
+-- whichever way its model was built).
+function Pearl.along(half: Vector3): Vector3
+	return if half.X > half.Z then Vector3.xAxis else Vector3.zAxis
+end
+
+-- The sheen shell's colour over the paint `base`: the second hue, pale and
+-- at full brightness.
+function Pearl.rim(base: Color3, cfg: Config): Color3
+	local h, s = base:ToHSV()
+	return Color3.fromHSV((h + cfg.hueShift) % 1, s * cfg.rimSaturation, 1):Lerp(cfg.sheen, cfg.sheenMix)
 end
 
 return Pearl

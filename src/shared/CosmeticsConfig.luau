@@ -37,7 +37,7 @@ export type Item = {
 	reflectance: number?,
 	darken: number?, -- finish only: the paint colour's value this much lower (0..1)
 	desaturate: number?, -- finish only: the paint colour's saturation this much lower (0..1)
-	pearl: boolean?, -- finish only: the colour shifts with the viewing angle (render.pearl, Shared.Pearl)
+	pearl: boolean?, -- finish only: the body's colour shifts with the viewing angle, under a sheen (render.pearl, Shared.Pearl)
 	text: string?,
 	textColor: Color3?,
 	stripColor: Color3?,
@@ -254,33 +254,60 @@ CosmeticsConfig.render = {
 	hangerThickM = 0.014,
 	hangerColor = Color3.fromHex("#161617"),
 	-- The Pearl finish (the owner, 2026-12-18: "create some sort of
-	-- pearlescent paint finish like we see on many cars"). A panel facing
-	-- the camera keeps the paint's colour; one seen edge-on is this far
-	-- toward a second colour (Shared.Pearl.flop). Starting values, unseen by
-	-- the owner.
+	-- pearlescent paint finish like we see on many cars", then of the first
+	-- cut, which shifted each panel by its own angle: "polish it big time
+	-- and make sure it applies to car body as a whole and not just
+	-- individual panels"). The whole body is one colour that moves from the
+	-- paint's own (the car seen side-on or from above) to a second colour
+	-- (seen along its length), under a pale sheen shell that brightens
+	-- toward every edge (Shared.Pearl, client PearlPaint). Seen in Play on
+	-- the Kamri in Midnight Purple: deep indigo side-on, plum end-on.
 	pearl = {
-		-- How far round the colour wheel the edge-on colour sits (1 = the
-		-- whole wheel; 0.07 is about 25 degrees: red toward orange-gold, blue
-		-- toward violet). More = a louder two-tone flip.
-		hueShift = 0.07,
-		-- The edge-on colour is this much of the way to full brightness, and
-		-- this much less saturated: the milky look of pearl.
-		lighten = 0.25,
-		desaturate = 0.15,
-		-- A pale blue-white laid over the edge-on colour, so white, black and
-		-- grey (no hue to shift) pearl too. sheenMix up = icier.
+		-- How far round the colour wheel the second colour sits (1 = the
+		-- whole wheel; 0.09 is about 32 degrees: indigo toward plum, red
+		-- toward orange, blue toward violet). More = a louder flip.
+		hueShift = 0.09,
+		-- The second colour is this much of the way to full brightness and
+		-- this much less saturated. Low on purpose: at 0.25 and 0.15 (the
+		-- first cut) Midnight Purple's second colour was a pale mauve.
+		lighten = 0.14,
+		desaturate = 0.05,
+		-- A pale blue-white mixed into the second colour and the sheen, so
+		-- white, black and grey (no hue to shift) pearl too.
 		sheen = Color3.fromHex("#D6E4FF"),
-		sheenMix = 0.22,
-		-- Over 1 keeps the paint's colour until a panel is well turned away.
-		curve = 1.4,
+		sheenMix = 0.06,
+		-- Over 1 keeps the paint's colour until the car is well turned.
+		curve = 1.2,
 		-- The shift is drawn in this many steps, and looked at again this
-		-- often (seconds): more steps and a shorter wait are smoother.
-		steps = 48,
+		-- often (seconds).
+		steps = 64,
 		interval = 0.05,
-		-- A painted piece nearer the middle of the body than this share of
-		-- its size has no side of its own (a body in one piece): it shifts
-		-- with the whole car.
-		centreShare = 0.25,
+		-- The sheen shell: the second hue at this share of the paint's
+		-- saturation and full brightness; how see-through it is (up =
+		-- fainter; at 0 the door sills carried a bright line); and its size
+		-- over the piece it covers (just clear of the paint).
+		rimSaturation = 0.45,
+		rimTransparency = 0.4,
+		rimScale = 1.004,
+	},
+	-- Pearl's side variants, for the owner to choose from (2026-12-18: "if
+	-- u want to make a couple variations for me to chose from also can").
+	-- In Studio N cycles them; the LocalPlayer attribute PearlLook names
+	-- one. `main` is `pearl` above; each other one lists only what it
+	-- changes. Once one is picked its numbers go into `pearl` and the rest
+	-- go.
+	pearlLooks = {
+		order = { "main", "soft", "ice", "chameleon" },
+		looks = {
+			main = { name = "Flip", blurb = "indigo to plum, a clear two-tone" },
+			-- A factory pearl: nearly the same colour end-on, the sheen
+			-- doing the work.
+			soft = { name = "Soft", blurb = "barely shifts, a pale sheen", hueShift = 0.03, lighten = 0.1, desaturate = 0.1, sheenMix = 0.12, rimSaturation = 0.3, rimTransparency = 0.3 },
+			-- Shifts the cold way round the wheel, frostier.
+			ice = { name = "Ice", blurb = "shifts cold, a frosty sheen", hueShift = -0.07, lighten = 0.2, desaturate = 0.1, sheenMix = 0.2, rimSaturation = 0.25, rimTransparency = 0.3 },
+			-- The loud colour-change paint.
+			chameleon = { name = "Chameleon", blurb = "a quarter of the wheel, loud", hueShift = 0.25, lighten = 0.1, desaturate = 0, sheenMix = 0.03, curve = 1, rimSaturation = 0.6, rimTransparency = 0.45 },
+		} :: { [string]: { [string]: any } },
 	},
 }
 

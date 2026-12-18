@@ -2188,18 +2188,34 @@ All five on one client take 4 EditableMeshes; each is freed when no car wears it
 
 **Pearl in place of Chrome (2026-12-18).** The owner: "remove the 'chrome' paint finish and only keep that tied to colors like gold etc. instead can u create some sort of pearlescent paint finish like we see on many cars". Chrome (Glass 0.15; Glass 0.6 on the Kamri outdoors) is gone as a finish; the mirror look stays on the rims. Pearl has its price (50,000) and its place in the case (legendary).
 
-Roblox has no clear-coat or iridescent material (SurfaceAppearance and the Material enum read that day), so pearl is painted: a panel facing the camera shows the paint's colour, and a panel seen edge-on shifts toward a second hue under a pale sheen (`Shared.Pearl.flop`). `CarCosmetics` marks each painted piece with the way it looks out of the body (from where it sits among the painted pieces; a body in one piece shifts as a whole), and client `PearlPaint` repaints marked pieces for the camera. The marks are a tag and attributes, so the kit car's copies of the body pearl too. A car in a ViewportFrame stays the paint's own colour.
+Roblox has no clear-coat or iridescent material (SurfaceAppearance and the Material enum read that day), so pearl is built from two things (`Shared.Pearl`, client `PearlPaint`):
 
-Measured in Play on the Kamri in Midnight Purple (#2A1846), camera behind: 17 painted pieces, the same on the kit car's copy. Roof and boot stayed #2A1846 to #2C1A48; the flanks went to #78548C (a mauve). The owner has not seen it.
+- **The whole body is one colour** that moves from the paint's own (the car seen side-on or from above) to a second hue (seen along its length). `CarCosmetics` marks every painted piece with the body's middle and the car's length, so all pieces take the same colour.
+- **A sheen shell** over each painted piece: the piece's own shape, 0.4% larger, in `ForceField`, which the engine draws brighter toward a surface's edges, pixel by pixel.
+
+The first cut shifted each panel by its own angle and read as flat patches; the owner: "polish it big time and make sure it applies to car body as a whole and not just individual panels". The marks are a tag and attributes in the piece's own space, and the shells sit beside the pieces in the body, so the kit car's copies pearl too. A car in a ViewportFrame stays the paint's own colour; how its shell draws there, and how Pearl looks in the garage, has not been looked at.
+
+Measured in Play on the Kamri in Midnight Purple (#2A1846): all 17 painted pieces the same colour on the kit car's copy, 34 shells (17 on our car, 17 on the copy); from the chase camera the body was #472458 (plum), side-on it is #2A1846; switching to Gloss left 0 marks and 0 shells.
+
+**Four variations to choose from** (`render.pearlLooks`; in Studio **N** cycles them, or set the LocalPlayer attribute `PearlLook`). The same car and camera:
+
+| Look | What it is | Body from the chase camera | Sheen |
+|---|---|---|---|
+| `main` Flip | indigo to plum, a clear two-tone | #472458 | #F7B6FF at 0.4 |
+| `soft` Soft | barely shifts, the sheen does the work | #3F2A59 | #E7CFFF at 0.3 |
+| `ice` Ice | shifts the cold way, frosty | #3C3668 | #D5D9FF at 0.3 |
+| `chameleon` Chameleon | a quarter of the colour wheel, loud | #471F36 | #FD9CA8 at 0.45 |
+
+Once one is picked its numbers go into `render.pearl` and the others go.
 
 | Field (`CosmeticsConfig.render.pearl`) | What it does | Which way to move it |
 |---|---|---|
-| `hueShift` (0.07) | How far round the colour wheel the edge-on colour sits; 0.07 is about 25 degrees | Up = a louder two-tone flip; 0 = no hue change |
-| `lighten` (0.25), `desaturate` (0.15) | The edge-on colour is this far toward full brightness, and this much less saturated | Down if dark paints turn too pale on the flanks |
-| `sheen` (#D6E4FF), `sheenMix` (0.22) | A pale blue-white laid over the edge-on colour, so white, black and grey pearl too | `sheenMix` down = less icy |
-| `curve` (1.4) | Over 1 keeps the paint's colour until a panel is well turned away | Up = the shift only at the edges |
-| `steps` (48), `interval` (0.05 s) | How finely and how often the shift is redrawn | |
-| `centreShare` (0.25) | A piece nearer the body's middle than this has no side of its own | |
+| `hueShift` (0.09) | How far round the colour wheel the second colour sits; 0.09 is about 32 degrees. Negative shifts the other way | Up = a louder flip; 0 = no hue change |
+| `lighten` (0.14), `desaturate` (0.05) | The second colour is this far toward full brightness, and this much less saturated | Down if dark paints turn pale end-on (0.25 and 0.15 made Midnight Purple mauve) |
+| `sheen` (#D6E4FF), `sheenMix` (0.06) | A pale blue-white mixed into the second colour and the shell, so white, black and grey pearl too | Up = icier |
+| `curve` (1.2) | Over 1 keeps the paint's colour until the car is well turned | |
+| `rimSaturation` (0.45), `rimTransparency` (0.4), `rimScale` (1.004) | The shell: its share of the paint's saturation, how see-through it is, its size over the piece | `rimTransparency` up = a fainter sheen (at 0 the door sills carried a bright line) |
+| `steps` (64), `interval` (0.05 s) | How finely and how often the body's colour is redrawn | |
 | `finish_pearl.reflectance` (0.08; `PaintLooks` 0.4 on the Kamri outdoors, 0.5 in the Wet look) | The coat's shine | |
 
 - **Rims:** chrome is Glass 0.15 (#B8BCC2) and gold is Glass 0.05 (#B8892E). Gold reads as bright gold with a sheen; chrome reads near white.

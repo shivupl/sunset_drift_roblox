@@ -1,9 +1,10 @@
 --!strict
 -- Pearl: the pearlescent finish (the owner, 2026-12-18: "create some sort of
--- pearlescent paint finish like we see on many cars"). A panel facing the
--- camera shows the paint's own colour; a panel seen at a glancing angle
--- shifts toward a second hue and a pale sheen. Chrome is gone as a paint
--- finish the same day ("remove the chrome paint finish").
+-- pearlescent paint finish like we see on many cars"). The whole body is
+-- one colour: the paint's own when the car is seen side-on, a second hue
+-- when it is seen along its length ("make sure it applies to car body as a
+-- whole and not just individual panels"), under a pale sheen shell. Chrome
+-- is gone as a paint finish the same day ("remove the chrome paint finish").
 local Pearl = require(script.Parent.Parent.Pearl)
 local CosmeticsConfig = require(script.Parent.Parent.CosmeticsConfig)
 local CaseConfig = require(script.Parent.Parent.CaseConfig)
@@ -20,36 +21,72 @@ return function(t: T)
 	local white = Color3.fromHex("#F2F2F0")
 	local black = Color3.fromHex("#101012")
 
-	t.ok(dist(Pearl.flop(red, 1, cfg), red) < 1e-4, "a panel facing the camera keeps the paint's colour")
+	t.ok(dist(Pearl.flop(red, 1, cfg), red) < 1e-4, "a car seen side-on keeps the paint's colour")
 	local last = 0
 	for _, facing in { 0.8, 0.6, 0.4, 0.2, 0 } do
 		local d = dist(Pearl.flop(red, facing, cfg), red)
-		t.ok(d > last, `the shift grows as the panel turns away (facing {facing}: {d})`)
+		t.ok(d > last, `the shift grows as the car turns end-on (facing {facing}: {d})`)
 		last = d
 	end
-	t.ok(last >= 0.15, `a glancing red panel is clearly another colour ({last})`)
+	t.ok(last >= 0.15, `an end-on red car is clearly another colour ({last})`)
 	local h0 = red:ToHSV()
 	local h1, _, v1 = Pearl.flop(red, 0, cfg):ToHSV()
 	local _, _, v0 = red:ToHSV()
 	local dh = (h1 - h0 + 1.5) % 1 - 0.5
 	t.ok(math.abs(dh) >= 0.02 and math.abs(dh) <= 0.2, `the hue moves, and not to the far side of the wheel ({dh})`)
-	t.ok(v1 > v0, "a glancing panel is lighter")
+	t.ok(v1 > v0, "the second colour is lighter")
 	-- A paint with no hue to shift still pearls: the sheen tints it.
-	t.ok(dist(Pearl.flop(white, 0, cfg), white) >= 0.03, "white pearls")
+	t.ok(dist(Pearl.flop(white, 0, cfg), white) >= 0.01, "white pearls")
 	t.ok(dist(Pearl.flop(black, 0, cfg), black) >= 0.08, "black pearls")
+	-- A dark paint must not turn pale: the second colour is a colour.
+	local _, sFar, vFar = Pearl.flop(Color3.fromHex("#2A1846"), 0, cfg):ToHSV()
+	t.ok(vFar <= 0.5 and sFar >= 0.4, `Midnight Purple end-on is still a deep colour (s {sFar}, v {vFar})`)
 	-- Out-of-range facings are clamped.
 	t.ok(dist(Pearl.flop(red, 2, cfg), red) < 1e-4, "facing over 1 is 1")
 	t.ok(dist(Pearl.flop(red, -1, cfg), Pearl.flop(red, 0, cfg)) < 1e-4, "facing under 0 is 0")
 
-	-- Which way a panel looks, from where it sits on the body.
-	local half = Vector3.new(3, 2, 8)
-	local side = Vector3.xAxis
-	t.ok(Pearl.normal(Vector3.new(3, 0, 0), half, side):Dot(Vector3.xAxis) > 0.95, "a right door looks right")
-	t.ok(Pearl.normal(Vector3.new(-3, 0, 0), half, side):Dot(-Vector3.xAxis) > 0.95, "a left door looks left")
-	t.ok(Pearl.normal(Vector3.new(0, 2, 0), half, side):Dot(Vector3.yAxis) > 0.95, "a roof looks up")
-	t.ok(Pearl.normal(Vector3.new(0, 0.2, -8), half, side):Dot(-Vector3.zAxis) > 0.9, "a bonnet at the nose looks along the car")
-	t.ok(Pearl.normal(Vector3.new(0.05, 0.05, 0.1), half, side):Dot(side) > 0.99, "a one-piece body takes the car's side")
-	t.ok(math.abs(Pearl.normal(Vector3.new(1, 1, 1), half, side).Magnitude - 1) < 1e-4, "a unit vector")
+	-- How side-on the car is seen.
+	local along = Vector3.zAxis
+	t.ok(math.abs(Pearl.facing(Vector3.xAxis * 20, along) - 1) < 1e-4, "from the side: facing 1")
+	t.ok(math.abs(Pearl.facing(Vector3.yAxis * 20, along) - 1) < 1e-4, "from above: facing 1")
+	t.ok(Pearl.facing(Vector3.zAxis * 20, along) < 1e-4, "from behind: facing 0")
+	t.ok(Pearl.facing(-Vector3.zAxis * 20, along) < 1e-4, "from the front: facing 0")
+	local chase = Pearl.facing(Vector3.new(0, 6, 18), along)
+	t.ok(chase > 0.2 and chase < 0.5, `the chase camera, behind and above, sees mostly the second colour ({chase})`)
+	t.eq(Pearl.facing(Vector3.zero, along), 1, "no view: the paint's colour")
+	-- The car's length is the longer level axis of its painted pieces.
+	t.eq(Pearl.along(Vector3.new(3, 2, 8)), Vector3.zAxis, "a car built along Z")
+	t.eq(Pearl.along(Vector3.new(8, 2, 3)), Vector3.xAxis, "a car built along X")
+	-- The sheen shell: the second hue, pale and bright.
+	local _, rs, rv = Pearl.rim(red, cfg):ToHSV()
+	local _, s0 = red:ToHSV()
+	t.ok(rv >= 0.9 and rs < s0 * 0.7, `the sheen is pale and bright (s {rs}, v {rv})`)
+	t.ok(cfg.rimScale > 1 and cfg.rimScale <= 1.02, "the shell sits just over the paint")
+	t.ok(cfg.rimTransparency >= 0 and cfg.rimTransparency < 1, "the shell shows")
+
+	-- The side variants: main first, each a full set of numbers in range,
+	-- an unknown id falling back to main.
+	local pl = CosmeticsConfig.render.pearlLooks
+	t.eq(pl.order[1], "main", "the main pearl is first")
+	t.eq(Pearl.look(cfg, pl.looks, nil), cfg, "no choice: main")
+	t.eq(Pearl.look(cfg, pl.looks, "nope"), cfg, "an unknown look: main")
+	t.eq(Pearl.look(cfg, pl.looks, "main").hueShift, cfg.hueShift, "main changes nothing")
+	local seen: { [string]: boolean } = {}
+	for _, id in pl.order do
+		local v = pl.looks[id]
+		t.ok(v ~= nil and type(v.name) == "string" and type(v.blurb) == "string", `{id} is a named look`)
+		local c = Pearl.look(cfg, pl.looks, id)
+		t.ok(math.abs(c.hueShift) <= 0.3, `{id}: the hue stays on its side of the wheel`)
+		t.ok(c.lighten >= 0 and c.lighten <= 0.3 and c.desaturate >= 0 and c.desaturate <= 0.3, `{id}: the second colour is still a colour`)
+		t.ok(c.rimTransparency >= 0 and c.rimTransparency < 1 and c.rimScale == cfg.rimScale, `{id}: the shell shows, at main's size`)
+		t.ok(dist(Pearl.flop(red, 1, c), red) < 1e-4, `{id}: side-on is the paint`)
+		local key = string.format("%.3f %.3f %.3f", c.hueShift, c.lighten, c.sheenMix)
+		t.ok(not seen[key], `{id} differs from the others`)
+		seen[key] = true
+	end
+	for id in pl.looks do
+		t.ok(table.find(pl.order, id) ~= nil, `{id} is in the cycle`)
+	end
 
 	-- The items.
 	t.ok(CosmeticsConfig.byId.finish_chrome == nil, "Chrome is no longer a paint finish")
