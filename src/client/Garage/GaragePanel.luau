@@ -95,6 +95,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local UITheme = require(Shared:WaitForChild("UITheme"))
 local CosmeticsConfig = require(Shared:WaitForChild("CosmeticsConfig"))
+local CaseConfig = require(Shared:WaitForChild("CaseConfig"))
 local Shop = require(Shared:WaitForChild("Shop"))
 local Store = require(Shared:WaitForChild("Store"))
 local CarLook = require(Shared:WaitForChild("CarLook"))
@@ -658,6 +659,17 @@ local function entries(): { Types.Entry }
 					table.insert(out, entryOf(item))
 				end
 			end
+			-- By rarity, plainest first, the factory's own before them all
+			-- (the owner, 2026-12-18: "sort the displayed items by rarity
+			-- also"); within a tier, the catalog's order.
+			local at: { [string]: number } = {}
+			for i, e in out do
+				local rank = if CosmeticsConfig.isStock(e.key) then 0 else (table.find(CaseConfig.tiers, Reveal.tierOf(e.key)) or 1)
+				at[e.key] = rank * 1000 + i
+			end
+			table.sort(out, function(a, b)
+				return at[a.key] < at[b.key]
+			end)
 		end
 	end
 	return out

@@ -72,6 +72,26 @@ Theme.tier = {
 -- with the ungraded cards (0.8) and the rest step up. The builder's
 -- numbers, not yet seen by the owner: lower is brighter.
 Theme.tierGlow = { common = 0.8, rare = 0.45, epic = 0.3, legendary = 0.15 } :: { [string]: number }
+-- What else a card wears by tier (ItemCard; the owner, 2026-12-18: "work on
+-- making the tiles better and the effects also way better as they get rarer
+-- and rarer"). All of it is on the card itself, none over the screen
+-- (sparkles and light flashes were rejected, 2026-11-11). The builder's
+-- numbers, not yet seen by the owner.
+--   edge     the outline in the tier's colour, this see-through (1: the
+--            plain hairline)
+--   wash     the tier's colour laid over the card's top, fading out by its
+--            middle, this see-through at the top (1: none)
+--   sheen    a band of light crosses the card every this many seconds
+--            (0: never), `shine` see-through at its brightest
+--   breathe  the glow behind the picture swells and settles by this much
+--            transparency, over `breatheSeconds` each way (0: still)
+Theme.tierCard = {
+	common = { edge = 1, wash = 1, sheen = 0, shine = 1, breathe = 0 },
+	rare = { edge = 0.3, wash = 0.86, sheen = 0, shine = 1, breathe = 0 },
+	epic = { edge = 0.1, wash = 0.74, sheen = 7, shine = 0.72, breathe = 0 },
+	legendary = { edge = 0, wash = 0.6, sheen = 4.5, shine = 0.55, breathe = 0.14 },
+} :: { [string]: { edge: number, wash: number, sheen: number, shine: number, breathe: number } }
+Theme.tierBreatheSeconds = 1.8
 Theme.tierOrder = { "common", "rare", "epic", "legendary" }
 Theme.tierMark = {
 	common = "dot",

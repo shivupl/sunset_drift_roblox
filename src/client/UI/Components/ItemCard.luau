@@ -7,11 +7,13 @@
 -- phone a button in a scrolling row swallows the drag, so the screen that
 -- owns the row tracks the finger and tells the card (`press`, `set`).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
 local UI = script.Parent.Parent
 local Make = require(UI:WaitForChild("Make"))
 local Motion = require(UI:WaitForChild("Motion"))
+local Shine = require(UI:WaitForChild("Shine"))
 local TierMark = require(script.Parent:WaitForChild("TierMark"))
 local ItemPicture = require(script.Parent:WaitForChild("ItemPicture"))
 
@@ -141,6 +143,35 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 	glow.Position = UDim2.new(0.5, 0, 0, artH / 2)
 	glow.Size = UDim2.fromOffset(w * 1.5, artH * 1.7)
 
+	-- What the card wears by tier (Theme.tierCard): the tier's colour over
+	-- its top, and for the rarest a glow that breathes.
+	local worn = if props.tier and not bare then Theme.tierCard[props.tier] else nil
+	if worn and worn.wash < 1 then
+		local wash = Make.frame(root, "TierWash", tierColor, 0)
+		wash.Size = UDim2.fromScale(1, 1)
+		Make.corner(wash, Theme.radius.md)
+		local fall = Instance.new("UIGradient")
+		fall.Rotation = 90
+		fall.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, worn.wash),
+			NumberSequenceKeypoint.new(0.55, 1),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		fall.Parent = wash
+	end
+	if worn and worn.breathe > 0 and not Motion.calm() then
+		local rest = glow.ImageTransparency
+		task.spawn(function()
+			local info = TweenInfo.new(Theme.tierBreatheSeconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+			while glow.Parent do
+				TweenService:Create(glow, info, { ImageTransparency = math.max(0, rest - worn.breathe) }):Play()
+				task.wait(Theme.tierBreatheSeconds)
+				TweenService:Create(glow, info, { ImageTransparency = rest }):Play()
+				task.wait(Theme.tierBreatheSeconds)
+			end
+		end)
+	end
+
 	local veil: Frame? = nil
 	local tile = Make.frame(root, "Tile", Color3.new(1, 1, 1), 0)
 	tile.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -249,6 +280,10 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 		mark.Position = UDim2.fromOffset(5, 5)
 	end
 
+	if worn and worn.sheen > 0 then
+		Shine.run(Shine.sheenOn(root, Theme.radius.md, worn.shine), worn.sheen)
+	end
+
 	local star = Make.text(root, "Star", "★", Theme.type.title, Theme.color.gold)
 	star.AnchorPoint = Vector2.new(1, 0)
 	star.Position = UDim2.new(1, -4, 0, 2)
@@ -338,9 +373,10 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 		edge.Color = if focused then Theme.color.text
 			elseif picked then (if bare then Theme.color.text else Theme.color.gold)
 			elseif rim then Color3.new(1, 1, 1)
+			elseif worn and worn.edge < 1 then tierColor
 			else Theme.color.line
 		edge.Thickness = if picked or focused then Theme.stroke.picked else Theme.stroke.hair
-		edge.Transparency = if picked or focused then 0 else 0.2
+		edge.Transparency = if picked or focused then 0 elseif worn and worn.edge < 1 and not rim then worn.edge else 0.2
 		if rim then
 			rim.Enabled = not (picked or focused)
 		end
