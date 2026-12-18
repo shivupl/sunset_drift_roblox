@@ -289,5 +289,9 @@ Add to them whenever the engine surprises you, and correct them when one turns o
 - **The colour map multiplies the part's Color.** On a dark part a pastel map shows nothing; lift the colour first.
 - **Fine detail is lost at the camera's distance.** A 5 px flake pattern was sand up close and a flat matte from the chase camera. Hue changes the size of a panel read; changes the size of a coin do not.
 - **A transparent part over another blends evenly**, whatever its material: it recolours what is under it and adds no sheen of its own.
+- **Metal reflections take the part's colour.** A mirror-smooth metal paint is one hue with a sheen; it does not pick up a second hue from the sky.
+- **Local lights are a wash**, on the paint and on the road alike: they do not make glints on a glossy body.
+- **Per-vertex colour needs meshes we own.** `AssetService:CreateEditableMeshAsync` refuses a Creator Store mesh ("no permission to load asset").
+- **Testing anything that reads the camera:** a forced `CurrentCamera.CFrame` in PreRender is not what the game's own scripts read that frame. Turn the car under the real camera instead.
 - **A variant is mapped per part**, from the part's own middle, so a pattern steps where two parts meet. Slow patterns hide it; nothing removes it without UVs.
 - **Rojo and a hand-made variant of the same name make two.** After adding one to the project file, look for a duplicate in MaterialService and delete the hand-made one.

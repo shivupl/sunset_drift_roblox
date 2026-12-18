@@ -14,13 +14,16 @@
 -- The first cut that day shifted each panel by its own angle, and the car
 -- read as flat patches; the owner: "polish it big time and make sure it
 -- applies to car body as a whole and not just individual panels".
--- That alone was a flat colour at any one moment (the owner, later that day:
--- "there is nothing perlecent about them at all even remotely... they just
--- look like regular purple"), so the body also wears a paint material of
--- our own, the MaterialVariant `cfg.variant` (default.project.json, maps
--- from tools/pearl_maps.py): glossy metal under a mother-of-pearl colour
--- map, soft hues drifting across the panels. The map multiplies the part's
--- colour, so a dark paint is lifted first (Pearl.lift).
+-- The body wears a paint material of our own, the MaterialVariant
+-- `cfg.variant` (default.project.json): mirror-smooth metal, so the paint
+-- carries the sky and the sun. It has no pattern: a mother-of-pearl colour
+-- map was on it for a few hours that day and stepped at every panel edge and
+-- never moved (the owner: "its not the whole car continuous, its panel by
+-- panel... it is not dynamic to lighting whatsoever - static again... it
+-- should change in the light"). So the light moves the colour instead: the
+-- whole body's hue turns one way with the sun behind the eye and the other
+-- way looking into it (Pearl.glance, cfg.sunShift). A dark paint is lifted
+-- first (Pearl.lift): metal has no colour of its own in the shade.
 -- Client PearlPaint draws it; this module is the part that can be tested.
 local Pearl = {}
 
@@ -38,6 +41,7 @@ export type Config = {
 	material: Enum.Material,
 	variant: string,
 	minValue: number,
+	sunShift: number,
 }
 
 Pearl.ATTRIBUTE = "PearlLook"
@@ -86,15 +90,34 @@ end
 -- The body's colour over the paint `paint`. `facing` is 1 when the car is
 -- seen side-on or from above and 0 when it is seen along its length. Side-on
 -- the body already carries `cfg.floor` of the second colour.
-function Pearl.flop(paint: Color3, facing: number, cfg: Config): Color3
+function Pearl.flop(paint: Color3, facing: number, cfg: Config, glance: number?): Color3
 	local base = Pearl.lift(paint, cfg)
 	local t = cfg.floor + (1 - cfg.floor) * (1 - math.clamp(facing, 0, 1)) ^ cfg.curve
-	if t <= 0 then
-		return base
+	local out = base
+	if t > 0 then
+		local h, s, v = base:ToHSV()
+		local far = Color3.fromHSV((h + cfg.hueShift) % 1, s * (1 - cfg.desaturate), v + (1 - v) * cfg.lighten):Lerp(cfg.sheen, cfg.sheenMix)
+		out = base:Lerp(far, t)
 	end
-	local h, s, v = base:ToHSV()
-	local far = Color3.fromHSV((h + cfg.hueShift) % 1, s * (1 - cfg.desaturate), v + (1 - v) * cfg.lighten):Lerp(cfg.sheen, cfg.sheenMix)
-	return base:Lerp(far, t)
+	-- The light: `glance` 1 turns the hue by cfg.sunShift, 0 by as much the
+	-- other way, 0.5 (or none given) not at all.
+	local turn = cfg.sunShift * (2 * math.clamp(glance or 0.5, 0, 1) - 1)
+	if turn == 0 then
+		return out
+	end
+	local h, s, v = out:ToHSV()
+	return Color3.fromHSV((h + turn) % 1, s, v)
+end
+
+-- Where the sun is to the eye: 1 with the sun behind the eye (the side of
+-- the car it sees is fully lit), 0 looking into the sun, 0.5 with the sun to
+-- the side, under the horizon, or with no view. `view` runs from the body's
+-- middle to the camera and `sun` toward the sun.
+function Pearl.glance(view: Vector3, sun: Vector3): number
+	if view.Magnitude < 1e-4 or sun.Magnitude < 1e-4 or sun.Y <= 0 then
+		return 0.5
+	end
+	return 0.5 + 0.5 * view.Unit:Dot(sun.Unit)
 end
 
 -- How side-on the car is seen: `view` runs from the body's middle to the

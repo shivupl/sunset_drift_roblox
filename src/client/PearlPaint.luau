@@ -4,7 +4,8 @@
 -- paint's colour, the body's middle and the car's length; this repaints
 -- every marked piece in the world for where the camera is, a few times a
 -- second. Every piece of a car carries the same middle and length, so they
--- all take the same colour: the body shifts as a whole (the owner,
+-- all take the same colour, by the viewing angle and by where the sun is to
+-- the eye: the body shifts as a whole (the owner,
 -- 2026-12-18: "make sure it applies to car body as a whole and not just
 -- individual panels"). The marks are a tag and attributes, held in the
 -- piece's own space, so a copy of the piece keeps them wherever it is put:
@@ -12,6 +13,7 @@
 -- with no word from here. A piece outside the world (a ViewportFrame's car)
 -- is left at the paint's own colour: its camera is not ours.
 local CollectionService = game:GetService("CollectionService")
+local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -69,6 +71,7 @@ local function look()
 		return
 	end
 	local eye = camera.CFrame.Position
+	local sun = Lighting:GetSunDirection()
 	for _, inst in CollectionService:GetTagged(PearlPaint.TAG) do
 		if not inst:IsA("BasePart") or not inst:IsDescendantOf(workspace) then
 			continue
@@ -80,11 +83,15 @@ local function look()
 			continue
 		end
 		local frame = inst.CFrame
-		local facing = Pearl.facing(eye - frame:PointToWorldSpace(middle), frame:VectorToWorldSpace(along))
+		local view = eye - frame:PointToWorldSpace(middle)
+		local facing = Pearl.facing(view, frame:VectorToWorldSpace(along))
 		local step = math.floor(facing * cfg.steps + 0.5)
-		if drawn[inst] ~= step then
-			drawn[inst] = step
-			inst.Color = Pearl.flop(base, step / cfg.steps, cfg)
+		-- And where the sun is to the eye, in as many steps.
+		local lit = math.floor(Pearl.glance(view, sun) * cfg.steps + 0.5)
+		local key = step * 1000 + lit
+		if drawn[inst] ~= key then
+			drawn[inst] = key
+			inst.Color = Pearl.flop(base, step / cfg.steps, cfg, lit / cfg.steps)
 		end
 	end
 end

@@ -289,25 +289,31 @@ CosmeticsConfig.render = {
 		-- often (seconds).
 		steps = 64,
 		interval = 0.05,
-		-- The paint material (the owner, 2026-12-18, of the colour shift
-		-- alone: "there is nothing perlecent about them at all even
-		-- remotely right now thry just look like regular purple"): our own
-		-- MaterialVariant on Metal, a mother-of-pearl colour map (cyan,
-		-- violet, pink, gold) under a glossy metal surface, so the hue
-		-- drifts across the body. Tried at top graphics quality first and
-		-- dropped: a fine flake normal map (sandy up close, flat from the
-		-- camera's distance at 3 to 12 studs a tile) and a tinted metal
-		-- coat over the paint (the car was simply the coat's colour).
-		-- Louder or softer hues, or bigger patches, are the map's own
-		-- (tools/pearl_maps.py NACRE_SAT, and StudsPerTile in
-		-- default.project.json), not numbers here.
+		-- The paint material: our own MaterialVariant on Metal, mirror
+		-- smooth (metalness 1, roughness 0.08), with no pattern. It had a
+		-- mother-of-pearl colour map for a few hours on 2026-12-18, which
+		-- stepped at every panel edge and never moved; the owner: "its not
+		-- the whole car continuous, its panel by panel... it is not
+		-- dynamic to lighting whatsoever - static again... it should
+		-- change in the light". Also tried at top graphics quality and
+		-- dropped that day: a flake normal map (sandy up close, flat from
+		-- the camera), tinted and mirror coats over the paint (the car is
+		-- the coat's colour, evenly), and coloured lights riding with the
+		-- car (a wash over the car and the road).
 		material = Enum.Material.Metal,
 		variant = "HajwalaPearl",
-		-- The map multiplies the paint, so on Midnight Purple as it is
-		-- (brightness 0.27) the car was near black with no hues. A paint
-		-- darker than this is lifted toward it (Pearl.lift). Up = dark
-		-- paints paler and more colourful under Pearl.
-		minValue = 0.62,
+		-- Metal has no colour of its own in the shade, so a paint darker
+		-- than this is lifted toward it (Pearl.lift). Up = dark paints
+		-- paler under Pearl. (0.62 while the colour map was on.)
+		minValue = 0.5,
+		-- The light: how far round the colour wheel the whole body's hue
+		-- turns with the sun behind the eye, and as far the other way
+		-- looking into the sun (Pearl.glance; 0.1 is 36 degrees each way:
+		-- Midnight Purple from blue-violet to magenta). Nothing at night.
+		-- The chase camera always sees the car along its length, so on
+		-- the road this is what changes as the car turns. Up = a louder
+		-- change with the light.
+		sunShift = 0.1,
 	},
 	-- Pearl's side variants, for the owner to choose from (2026-12-18: "if
 	-- u want to make a couple variations for me to chose from also can").
@@ -320,11 +326,11 @@ CosmeticsConfig.render = {
 		looks = {
 			main = { name = "Flip", blurb = "indigo to plum, a clear two-tone" },
 			-- A factory pearl: nearly the same colour end-on.
-			soft = { name = "Soft", blurb = "barely shifts", hueShift = 0.03, lighten = 0.1, desaturate = 0.1, sheenMix = 0.12 },
+			soft = { name = "Soft", blurb = "barely shifts", hueShift = 0.03, lighten = 0.1, desaturate = 0.1, sheenMix = 0.12, sunShift = 0.05 },
 			-- Shifts the cold way round the wheel, frostier.
-			ice = { name = "Ice", blurb = "shifts cold", hueShift = -0.07, lighten = 0.2, desaturate = 0.1, sheenMix = 0.2 },
+			ice = { name = "Ice", blurb = "shifts cold", hueShift = -0.07, lighten = 0.2, desaturate = 0.1, sheenMix = 0.2, sunShift = 0.08 },
 			-- The loud colour-change paint.
-			chameleon = { name = "Chameleon", blurb = "a quarter of the wheel, loud", hueShift = 0.25, lighten = 0.1, desaturate = 0, sheenMix = 0.03, curve = 1 },
+			chameleon = { name = "Chameleon", blurb = "a quarter of the wheel, loud", hueShift = 0.25, lighten = 0.1, desaturate = 0, sheenMix = 0.03, curve = 1, sunShift = 0.2 },
 		} :: { [string]: { [string]: any } },
 	},
 }

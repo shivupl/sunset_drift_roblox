@@ -90,10 +90,10 @@
         "$className": "MaterialVariant",
         "$properties": {
           "BaseMaterial": "Metal",
-          "ColorMap": "rbxassetid://87320216987112",
-          "MetalnessMap": "rbxassetid://89821212208779",
+          "ColorMap": "rbxassetid://94700643567854",
+          "MetalnessMap": "rbxassetid://94700643567854",
           "RoughnessMap": "rbxassetid://132438480682231",
-          "StudsPerTile": 12
+          "StudsPerTile": 4
         }
       }
     }

@@ -110,7 +110,7 @@ return function(t: T)
 	-- even remotely... they just look like regular purple").
 	t.eq(cfg.variant, "HajwalaPearl", "Pearl wears the pearl paint material")
 	t.eq(cfg.material, Enum.Material.Metal, "on metal")
-	t.ok(cfg.minValue >= 0.5 and cfg.minValue <= 0.8, "dark paints are lifted to a mid brightness")
+	t.ok(cfg.minValue >= 0.4 and cfg.minValue <= 0.8, "dark paints are lifted to a mid brightness")
 	local midnight = Color3.fromHex("#2A1846")
 	local mh, _, mv = midnight:ToHSV()
 	local lh, _, lv = Pearl.lift(midnight, cfg):ToHSV()
@@ -122,6 +122,26 @@ return function(t: T)
 	t.ok(bv < 0.35, `black stays dark: it has no colour to show ({bv})`)
 	local _, _, fv = Pearl.flop(midnight, 1, cfg):ToHSV()
 	t.ok(fv >= cfg.minValue - 0.05, `the body is drawn over the lifted paint ({fv})`)
+
+	-- The light: the body's hue also turns with where the sun is to the eye
+	-- (the owner, 2026-12-18, of the fixed hue map: "it is not dynamic to
+	-- lighting whatsoever - static again... it should change in the light").
+	-- The chase camera always sees the car along its length, so the
+	-- viewing angle alone never changed on the road.
+	local up = Vector3.yAxis
+	local sunset = Vector3.new(1, 0.2, 0).Unit
+	t.near(Pearl.glance(Vector3.new(1, 0, 0), sunset), 1, 0.05, "the sun behind the eye: fully lit")
+	t.near(Pearl.glance(Vector3.new(-1, 0, 0), sunset), 0, 0.05, "looking into the sun: back-lit")
+	t.near(Pearl.glance(Vector3.new(0, 0, 1), sunset), 0.5, 0.05, "the sun to the side: neither")
+	t.near(Pearl.glance(Vector3.new(1, 0, 0), -up), 0.5, 1e-4, "the sun under the horizon: neither")
+	t.near(Pearl.glance(Vector3.zero, sunset), 0.5, 1e-4, "no view: neither")
+	t.ok(cfg.sunShift >= 0.04 and cfg.sunShift <= 0.25, "the light turns the hue a visible, bounded way")
+	local lit, back = Pearl.flop(midnight, 0, cfg, 1), Pearl.flop(midnight, 0, cfg, 0)
+	t.ok(dist(lit, back) >= 0.15, `the same car, lit and back-lit, is two colours ({dist(lit, back)})`)
+	t.ok(dist(Pearl.flop(midnight, 0, cfg, 0.5), Pearl.flop(midnight, 0, cfg)) < 1e-4, "no light given is the light from the side")
+	local hLit, hBack, hMid = lit:ToHSV(), back:ToHSV(), Pearl.flop(midnight, 0, cfg, 0.5):ToHSV()
+	t.ok((hLit - hMid) * (hBack - hMid) < 0, "lit and back-lit turn the hue opposite ways")
+	t.ok(dist(Pearl.flop(midnight, 0, cfg, 5), lit) < 1e-4, "the light is clamped")
 
 	-- No shell over the paint: its look changed with the graphics quality.
 	t.eq((cfg :: any).rimTransparency, nil, "no sheen shell")
