@@ -562,6 +562,13 @@ CosmeticsConfig.items = {
 	{ id = "head_ice", category = "head", name = "Ice Blue", price = 7500, color = Color3.fromHex("#4DB2FF") },
 	{ id = "head_yellow", category = "head", name = "Halogen Yellow", price = 5000, color = Color3.fromHex("#FFD877") },
 	{ id = "head_amber", category = "head", name = "Amber", price = 6000, color = Color3.fromHex("#FFB347") },
+	-- Three more (the owner, 2026-12-18: "come up with a couple more well
+	-- thought headlight colors"). Each is a hue the list lacked and strong
+	-- enough to stay a colour when the lamp glows: a deep blue well apart
+	-- from Ice Blue, a pink, and a red for the daily case only. Unseen.
+	{ id = "head_laser", category = "head", name = "Laser Blue", price = 9000, color = Color3.fromHex("#2F6BFF") },
+	{ id = "head_magenta", category = "head", name = "Magenta", price = 12000, rare = true, color = Color3.fromHex("#FF3FA4") },
+	{ id = "head_crimson", category = "head", name = "Crimson", price = 15000, caseOnly = true, rare = true, color = Color3.fromHex("#FF2A2A") },
 	-- The store's (2026-11-11; unseen).
 	{ id = "head_mint", category = "head", name = "Mint", price = 7500, drop = true, color = Color3.fromHex("#3DFFA0") },
 	{ id = "head_violet", category = "head", name = "Violet", price = 20000, rare = true, robux = 49, productId = 0, color = Color3.fromHex("#8A5CFF") },
