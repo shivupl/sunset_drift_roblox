@@ -135,7 +135,7 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 
 	-- The rarity's glow behind the picture (the spec §10.3).
 	local tierColor = if props.tier then TierMark.color(props.tier) elseif props.paintedCar then Theme.color.gold else Theme.color.line
-	local glow = Make.image(root, "Glow", Make.art.spot, tierColor, if props.tier then 0.45 elseif props.paintedCar then 0.62 else 0.8)
+	local glow = Make.image(root, "Glow", Make.art.spot, tierColor, if props.tier then (Theme.tierGlow[props.tier] or 0.45) elseif props.paintedCar then 0.62 else 0.8)
 	glow.Visible = not bare
 	glow.AnchorPoint = Vector2.new(0.5, 0.5)
 	glow.Position = UDim2.new(0.5, 0, 0, artH / 2)

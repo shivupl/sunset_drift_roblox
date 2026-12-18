@@ -28,6 +28,7 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GarageConfig = require(Shared:WaitForChild("GarageConfig"))
 local Cases = require(Shared:WaitForChild("Cases"))
+local CaseConfig = require(Shared:WaitForChild("CaseConfig"))
 local CosmeticsConfig = require(Shared:WaitForChild("CosmeticsConfig"))
 local Theme = require(Shared:WaitForChild("UI"):WaitForChild("Theme"))
 
@@ -83,6 +84,10 @@ function Reveal.tierOf(id: string): string
 	local tier = Cases.tierOf(id)
 	if tier then
 		return tier
+	end
+	local shown = CaseConfig.shown[id]
+	if shown then
+		return shown
 	end
 	local item = CosmeticsConfig.find(id)
 	if item and (item.robux or 0) > 0 then

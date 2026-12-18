@@ -79,6 +79,13 @@ return function(t: T)
 	t.eq(Cases.rollTier(o, 0.9999), "legendary", "roll: the top is legendary")
 	t.eq(Cases.rollTier(o7, 0), "rare", "roll: day 7 never under rare")
 
+	-- A rarity that is only shown never puts its item in the case.
+	for id, tier in CaseConfig.shown do
+		t.ok(CosmeticsConfig.find(id) ~= nil, `shown: {id} is a real cosmetic`)
+		t.ok(table.find(CaseConfig.tiers, tier) ~= nil, `shown: {id} has a real tier`)
+		t.ok(Cases.tierOf(id) == nil, `shown: {id} is not a case drop`)
+	end
+
 	-- What can drop.
 	local all = 0
 	for _, tier in CaseConfig.tiers do

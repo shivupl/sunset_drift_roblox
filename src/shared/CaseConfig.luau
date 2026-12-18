@@ -92,11 +92,11 @@ CaseConfig.items = {
 	paint_green = "common",
 	paint_red = "common",
 	paint_blue = "common",
-	paint_clay = "common",
-	paint_teal = "common",
-	paint_gulf = "common",
+	paint_clay = "rare", -- the owner's table, 2026-12-18
+	paint_teal = "rare", -- the owner's table, 2026-12-18
+	paint_gulf = "rare", -- the owner's table, 2026-12-18
 	finish_matte = "common",
-	rims_red = "common",
+	rims_red = "epic", -- the owner's table, 2026-12-18
 	rims_chrome = "common",
 	head_amber = "common",
 	head_ice = "common",
@@ -112,24 +112,42 @@ CaseConfig.items = {
 	-- Rare
 	paint_gold = "rare",
 	paint_violet = "rare",
-	paint_rose = "rare",
+	paint_rose = "epic", -- the owner's table, 2026-12-18
 	finish_metallic = "rare",
 	rims_bronze = "rare",
-	rims_champagne = "rare",
+	rims_champagne = "common", -- the owner's table, 2026-12-18
 	decal_gradient = "rare",
 	exhaust_oval = "rare",
 	exhaust_quad = "rare",
 	tint_limo = "rare",
 	flame_twostep = "rare",
 	-- Epic
-	rims_gold = "epic",
+	rims_gold = "legendary", -- the owner's table, 2026-12-18
 	exhaust_titanium = "epic",
 	flame_blue = "epic",
 	paint_frost = "epic", -- case only
-	paint_oud = "epic", -- case only
+	paint_oud = "legendary", -- the owner's table, 2026-12-18 -- case only
 	-- Legendary
 	finish_chrome = "legendary",
 	paint_mirage = "legendary", -- case only
+} :: { [string]: string }
+
+-- The rarity shown for an item the case does not drop (the store's shelf,
+-- Robux, the VIP's): the garage's glow and mark, and the reveal's card
+-- (client RevealPlayer.tierOf). The owner's table, 2026-12-18 ("this is
+-- what i had in mind ... reflect these into the customization garage using
+-- glows"); the same day's regrade of `items` above is from it too. Listing
+-- an id here never puts it in the case. Their table left Lagoon, Midnight
+-- Purple, Mint and Violet ungraded and had no Gloss Black rims: those keep
+-- what they had.
+CaseConfig.shown = {
+	paint_pink = "rare",
+	paint_lime = "common",
+	paint_sky = "common",
+	paint_vip = "legendary",
+	rims_copper = "rare",
+	rims_blue = "epic",
+	rims_rosegold = "legendary",
 } :: { [string]: string }
 
 -- Remote calls a player may make per second.

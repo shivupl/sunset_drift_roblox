@@ -66,6 +66,12 @@ Theme.tier = {
 	epic = Color3.fromRGB(176, 92, 255),
 	legendary = Color3.fromRGB(255, 184, 0),
 } :: { [string]: Color3 }
+-- How see-through a tier's glow is behind an item's picture (ItemCard): the
+-- rarer, the brighter. All four were 0.45; the owner, 2026-12-18, asked for
+-- the rarities to show in the garage "using glows", so common now sits back
+-- with the ungraded cards (0.8) and the rest step up. The builder's
+-- numbers, not yet seen by the owner: lower is brighter.
+Theme.tierGlow = { common = 0.8, rare = 0.45, epic = 0.3, legendary = 0.15 } :: { [string]: number }
 Theme.tierOrder = { "common", "rare", "epic", "legendary" }
 Theme.tierMark = {
 	common = "dot",
