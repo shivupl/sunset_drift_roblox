@@ -47,7 +47,20 @@ export type Config = {
 	viewCurve: number,
 	sunPush: number,
 	greySat: number,
+	-- Where a point sits on the ramp: start + travel * (how far it is
+	-- turned away) + sunPush * (how much it faces the sun). The main pearl
+	-- is 0 and 1 (the paint face-on, the far colour edge-on); a candy paint
+	-- starts in the middle and runs dark as the body turns away.
+	start: number,
+	travel: number,
+	-- A paint's own colours, darkest (turned away) first, brightest (in
+	-- the sun) last. With these the ramp is these colours and not the
+	-- paint's turned round the wheel (CosmeticsConfig.render.pearlPaints).
+	stops: { Color3 }?,
 }
+
+-- A paint's own pearl looks (CosmeticsConfig.render.pearlPaints).
+export type PaintSet = { order: { string }, looks: { [string]: { [string]: any } } }
 
 Pearl.ATTRIBUTE = "PearlLook"
 
@@ -60,12 +73,31 @@ function Pearl.look(main: Config, looks: { [string]: { [string]: any } }, id: an
 		return main
 	end
 	local out = table.clone(main) :: any
-	for key in main :: any do
-		if over[key] ~= nil then
-			out[key] = over[key]
+	for key, value in over do
+		if key ~= "name" and key ~= "blurb" then
+			out[key] = value
 		end
 	end
 	return out
+end
+
+-- The numbers for a paint with looks of its own: the look `id`, or the
+-- first when it names none of them. The LocalPlayer attribute holding the
+-- choice is Pearl.paintAttribute(paintId).
+function Pearl.paintLook(main: Config, set: PaintSet, id: any): Config
+	local pick = if type(id) == "string" and set.looks[id] then id else set.order[1]
+	return Pearl.look(main, set.looks, pick)
+end
+
+function Pearl.paintAttribute(paintId: string): string
+	return `{Pearl.ATTRIBUTE}_{paintId}`
+end
+
+-- The colour `u` (0 to 1) of the way along `stops`.
+function Pearl.sample(stops: { Color3 }, u: number): Color3
+	local x = math.clamp(u, 0, 1) * (#stops - 1)
+	local i = math.min(math.floor(x), #stops - 2)
+	return stops[i + 1]:Lerp(stops[i + 2], x - i)
 end
 
 -- The look after `id` in the cycle, and what the chooser's button reads for
@@ -96,6 +128,13 @@ end
 -- seen side-on or from above and 0 when it is seen along its length. Side-on
 -- the body already carries `cfg.floor` of the second colour.
 function Pearl.flop(paint: Color3, facing: number, cfg: Config, glance: number?): Color3
+	if cfg.stops then
+		-- A paint with its own colours: the whole body takes the one its
+		-- angle and the light give a point (Pearl.tone), lit only as far
+		-- as the sun is behind the eye (with the sun to the side the
+		-- mirrors, off the shell, were brighter than the shell beside them).
+		return Pearl.sample(cfg.stops, Pearl.tone(facing, math.max(0, 2 * (glance or 0.5) - 1), cfg))
+	end
 	local base = Pearl.lift(paint, cfg)
 	local t = cfg.floor + (1 - cfg.floor) * (1 - math.clamp(facing, 0, 1)) ^ cfg.curve
 	local out = base
@@ -133,6 +172,14 @@ end
 -- paint with no colour of its own (white, grey, black) is given `greySat`
 -- so its ramp is not one grey.
 function Pearl.ramp(paint: Color3, cfg: Config): { Color3 }
+	local stops = cfg.stops
+	if stops then
+		local out = table.create(cfg.rampSteps + 1)
+		for i = 0, cfg.rampSteps do
+			out[i + 1] = Pearl.sample(stops, i / cfg.rampSteps)
+		end
+		return out
+	end
 	local base = Pearl.lift(paint, cfg)
 	local h, s, v = base:ToHSV()
 	local out = table.create(cfg.rampSteps + 1)
@@ -149,7 +196,7 @@ end
 -- it faces the sun (1), 0 turned away or with no sun.
 function Pearl.tone(facing: number, lit: number, cfg: Config): number
 	local away = 1 - math.clamp(facing, 0, 1)
-	return math.clamp(away ^ cfg.viewCurve + cfg.sunPush * math.clamp(lit, 0, 1), 0, 1)
+	return math.clamp(cfg.start + cfg.travel * away ^ cfg.viewCurve + cfg.sunPush * math.clamp(lit, 0, 1), 0, 1)
 end
 
 -- How side-on the car is seen: `view` runs from the body's middle to the

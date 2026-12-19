@@ -183,6 +183,53 @@ return function(t: T)
 	t.near(Pearl.tone(0, 1, cfg), 1, 1e-4, "the ramp is clamped at its end")
 	t.near(Pearl.tone(2, -1, cfg), 0, 1e-4, "and at its start")
 
+	-- Pearl Oud (the owner, 2026-12-19, with photos of candy maroon cars:
+	-- "make a pearl red/maroon/oud that we have"): Oud under Pearl has its
+	-- own colours, near black where the body turns away, wine face-on,
+	-- crimson where the sun is on it. A second look runs to orange (their
+	-- last two photos, "maybe a different red/orange pearl").
+	local oudSet = CosmeticsConfig.render.pearlPaints.paint_oud
+	local oudPaint = (CosmeticsConfig.byId.paint_oud :: any).color :: Color3
+	t.ok(oudSet ~= nil and #oudSet.order >= 2, "Oud has pearl looks of its own")
+	t.eq(oudSet.order[1], "wine", "the candy wine of the photos is first")
+	t.eq(Pearl.paintLook(cfg, oudSet, nil).stops, Pearl.paintLook(cfg, oudSet, "wine").stops, "no choice: the first look")
+	t.eq(Pearl.paintLook(cfg, oudSet, "nope").stops, Pearl.paintLook(cfg, oudSet, "wine").stops, "an unknown look: the first")
+	local highs: { [string]: number } = {}
+	for _, id in oudSet.order do
+		local c = Pearl.paintLook(cfg, oudSet, id)
+		t.ok(c.stops ~= nil and #(c.stops :: { Color3 }) >= 3, `{id}: a list of colours`)
+		local r = Pearl.ramp(oudPaint, c)
+		t.eq(#r, c.rampSteps + 1, `{id}: a colour per step`)
+		local _, _, vEdge = r[1]:ToHSV()
+		local hHi, _, vHigh = r[#r]:ToHSV()
+		highs[id] = (hHi + 0.5) % 1 -- red at 0.5, orange above
+		t.ok(vEdge < 0.15, `{id}: turned away it is near black ({vEdge})`)
+		t.ok(vHigh > 0.75, `{id}: in the sun it is bright ({vHigh})`)
+		local band = 0
+		for i = 1, #r do
+			local h, s = r[i]:ToHSV()
+			t.ok((h <= 0.11 or h >= 0.92) and s >= 0.6, `{id}: every colour is a deep red ({i}: h {h}, s {s})`)
+			if i > 1 then
+				band = math.max(band, dist(r[i], r[i - 1]))
+			end
+		end
+		t.ok(band < 0.08, `{id}: no step shows as a band ({band})`)
+		local face, edge, sunny = Pearl.tone(1, 0, c), Pearl.tone(0, 0, c), Pearl.tone(1, 1, c)
+		t.ok(face >= 0.3 and face <= 0.7, `{id}: face-on in the shade it is the middle of its colours ({face})`)
+		t.ok(edge < face - 0.2, `{id}: darker as the surface turns away ({edge})`)
+		t.ok(sunny > face + 0.2, `{id}: brighter where the sun is on it ({sunny})`)
+		-- A car without a shell of its own takes the same colours, whole.
+		local _, _, vDark = Pearl.flop(oudPaint, 0, c, 0):ToHSV()
+		local _, _, vBright = Pearl.flop(oudPaint, 1, c, 1):ToHSV()
+		t.ok(vBright > vDark + 0.2, `{id}: without a shell, lit side-on is brighter than end-on in shade`)
+	end
+	t.ok(highs.ember ~= nil and highs.ember > highs.wine + 0.02, "Ember's bright end is more orange than Wine's")
+	for paintId in CosmeticsConfig.render.pearlPaints do
+		t.ok(CosmeticsConfig.byId[paintId] ~= nil and CosmeticsConfig.byId[paintId].category == "paint", `{paintId} is a paint`)
+	end
+	-- The main pearl's ramp still starts face-on and travels away.
+	t.near(Pearl.tone(1, 0, cfg), 0, 1e-4, "main: face-on unlit is still the start")
+
 	-- No shell over the paint: its look changed with the graphics quality.
 	t.eq((cfg :: any).rimTransparency, nil, "no sheen shell")
 

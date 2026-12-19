@@ -349,6 +349,14 @@ CosmeticsConfig.render = {
 		sunPush = 0.3,
 		greySat = 0.35,
 		rampSteps = 96,
+		-- Where a point sits on the ramp (Pearl.tone): start + travel *
+		-- how far it is turned away + sunPush * how much it faces the sun.
+		-- 0 and 1 here: the paint face-on, the far colour edge-on.
+		start = 0,
+		travel = 1,
+		-- None: the ramp is the paint turned round the wheel. A paint with
+		-- colours of its own sets them (pearlPaints below).
+		stops = nil :: { Color3 }?,
 	},
 	-- Pearl's side variants, for the owner to choose from (2026-12-18: "if
 	-- u want to make a couple variations for me to chose from also can").
@@ -374,6 +382,76 @@ CosmeticsConfig.render = {
 			mid = { name = "Mid", blurb = "between the two", hueShift = 0.06, lighten = 0.12, desaturate = 0.075, sheenMix = 0.09, sunShift = 0.075, wrap = 0.29 },
 		} :: { [string]: { [string]: any } },
 	},
+	-- Paints with pearl colours of their own, worn with the Pearl finish
+	-- (the first of the pearl colours planned to replace the finish;
+	-- Shared.Pearl.paintLook). Each look lists what it changes from `pearl`
+	-- above; `stops` are its colours, darkest first (the body turned away
+	-- from the eye) to brightest (facing the sun). In Studio N cycles the
+	-- looks of the paint being worn; the LocalPlayer attribute
+	-- PearlLook_<paint id> names one.
+	pearlPaints = {
+		-- Pearl Oud (the owner, 2026-12-19, with five photos of candy
+		-- maroon cars: "make a pearl red/maroon/oud that we have
+		-- (whichever would work best)"). Oud, the case's rare maroon, over
+		-- Royal Maroon: anyone can win it, and Royal Maroon stays the VIP's.
+		-- What the photos share: near black where the body turns away,
+		-- deep wine face-on in the shade, crimson to a hot candy red where
+		-- the sun is on it; the hue barely moves, the brightness does.
+		paint_oud = {
+			order = { "wine", "ember" },
+			looks = {
+				wine = {
+					name = "Wine",
+					blurb = "candy maroon: black edges, crimson in the sun",
+					stops = {
+						Color3.fromHex("#1C0309"), -- turned away: near black
+						Color3.fromHex("#4E0A1C"),
+						Color3.fromHex("#7E1230"), -- face-on in the shade: wine
+						Color3.fromHex("#B81A40"),
+						Color3.fromHex("#E23660"), -- facing the sun: candy red
+					},
+					-- Leaning to purple on purpose: the sunset warms every
+					-- colour, and the first cut (#7A0F22 in the middle) read
+					-- as plain red in Play (#6E0107 to #8D161A on screen)
+					-- beside the photos' wine.
+					-- Face-on in the shade is a little under the middle. Up
+					-- = a brighter car everywhere.
+					start = 0.42,
+					travel = -0.42,
+					-- Over 1 keeps the dark to the edges; under 1 spreads
+					-- it across the panels. (1.5 first: no dark showed.)
+					viewCurve = 1.2,
+					-- How far toward the candy red a panel facing the sun
+					-- goes. Up = more crimson on the lit side.
+					sunPush = 0.45,
+					-- The whole-body shift (cars without a shell): no hue
+					-- turn with the light, the colours do it.
+					sunShift = 0,
+				},
+				-- Their last two photos ("this im not sure if its the same or
+				-- maybe a different red /orange pearl color as well"): the
+				-- same black-maroon in the shade, burning to orange in the
+				-- sun. Kept as a second look to compare; it could be a pearl
+				-- colour of its own.
+				ember = {
+					name = "Ember",
+					blurb = "maroon in the shade, orange in the sun",
+					stops = {
+						Color3.fromHex("#140405"),
+						Color3.fromHex("#3A0A08"),
+						Color3.fromHex("#7A1A0C"),
+						Color3.fromHex("#C23A12"),
+						Color3.fromHex("#F06A1E"),
+					},
+					start = 0.45,
+					travel = -0.45,
+					viewCurve = 1.3,
+					sunPush = 0.55,
+					sunShift = 0,
+				},
+			},
+		},
+	} :: { [string]: { order: { string }, looks: { [string]: { [string]: any } } } },
 }
 
 -- Exhaust flames (ExhaustFlames; garage round 2 §2, 2026-09-28: the owner

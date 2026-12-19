@@ -61,7 +61,7 @@ type Built = {
 	sliceColors: { { Color3 } },
 }
 -- One body's shell.
-type Worn = { part: MeshPart, anchor: BasePart, pieces: { BasePart }, base: Color3, k: number }
+type Worn = { part: MeshPart, anchor: BasePart, pieces: { BasePart }, base: Color3, paint: string?, k: number }
 
 local built: Built? = nil
 local building = false
@@ -355,6 +355,8 @@ local function scan()
 		if typeof(base) == "Color3" then
 			live.base = base
 		end
+		local paintId = anchor:GetAttribute(PearlPaint.PAINT)
+		live.paint = if type(paintId) == "string" then paintId else nil
 		show(pieces, false)
 	end
 end
@@ -386,7 +388,7 @@ local function draw()
 	if not near then
 		return
 	end
-	local cfg = PearlPaint.config()
+	local cfg = PearlPaint.config(near.paint)
 	local frame = near.part.CFrame
 	-- The eye and the sun in the mesh's own space and size.
 	local eye = frame:PointToObjectSpace(eyeWorld) / near.k
@@ -419,13 +421,13 @@ local function draw()
 	local s = last.slice
 	local ids, colors, from = b.sliceIds[s], b.sliceColors[s], b.sliceFrom[s]
 	local pos, nrm = b.pos, b.nrm
-	local steps, push = cfg.rampSteps, cfg.sunPush
+	local steps, push, start, travel = cfg.rampSteps, cfg.sunPush, cfg.start, cfg.travel
 	eye, sun = last.eye, last.sun
 	for j = 1, #ids do
 		local i = from + j - 1
 		local n = nrm[i]
 		local facing = math.abs(n:Dot((eye - pos[i]).Unit))
-		local u = curve[math.floor((1 - math.min(facing, 1)) * CURVE_STEPS) + 1] + push * math.max(0, n:Dot(sun))
+		local u = start + travel * curve[math.floor((1 - math.min(facing, 1)) * CURVE_STEPS) + 1] + push * math.max(0, n:Dot(sun))
 		colors[j] = ramp[math.floor(math.clamp(u, 0, 1) * steps + 0.5) + 1]
 	end
 	b.em:BatchSetValues(ids, colors)

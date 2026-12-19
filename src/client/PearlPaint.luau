@@ -30,12 +30,17 @@ PearlPaint.BASE = "PearlBase" -- Color3: the paint's colour
 PearlPaint.MIDDLE = "PearlMiddle" -- Vector3: the body's middle, in the piece's space
 PearlPaint.ALONG = "PearlAlong" -- Vector3: the car's length, in the piece's space
 PearlPaint.CAR = "PearlCar" -- string: the car's catalog id (client PearlShell finds its shell by it)
+PearlPaint.PAINT = "PearlPaintId" -- string: the paint item's id (a paint may have pearl looks of its own)
 
 -- The numbers in use: the main pearl, or the side variant the owner is
 -- looking at (CosmeticsConfig.render.pearlLooks; the LocalPlayer attribute
 -- PearlLook, cycled in Studio with N).
 local looks = CosmeticsConfig.render.pearlLooks
 local cfg: Pearl.Config = Pearl.look(CosmeticsConfig.render.pearl, looks.looks, Players.LocalPlayer:GetAttribute(Pearl.ATTRIBUTE))
+-- A paint with pearl looks of its own (CosmeticsConfig.render.pearlPaints):
+-- its numbers, made once per choice.
+local paintSets = CosmeticsConfig.render.pearlPaints :: { [string]: Pearl.PaintSet }
+local paintCfg: { [string]: Pearl.Config } = {}
 
 -- The step last drawn on each piece: a piece is repainted only when its
 -- step changes.
@@ -43,8 +48,9 @@ local drawn: { [BasePart]: number } = {}
 
 -- Marks a piece as pearl-painted in `base`, on a body whose middle is at
 -- `middle` and whose length runs `along` (world space, now).
-function PearlPaint.mark(part: BasePart, base: Color3, middle: Vector3, along: Vector3, carId: string?)
+function PearlPaint.mark(part: BasePart, base: Color3, middle: Vector3, along: Vector3, carId: string?, paintId: string?)
 	part:SetAttribute(PearlPaint.BASE, base)
+	part:SetAttribute(PearlPaint.PAINT, paintId)
 	part:SetAttribute(PearlPaint.CAR, carId)
 	part:SetAttribute(PearlPaint.MIDDLE, part.CFrame:PointToObjectSpace(middle))
 	part:SetAttribute(PearlPaint.ALONG, part.CFrame:VectorToObjectSpace(along))
@@ -60,6 +66,7 @@ function PearlPaint.clear(part: BasePart)
 		part:SetAttribute(PearlPaint.MIDDLE, nil)
 		part:SetAttribute(PearlPaint.ALONG, nil)
 		part:SetAttribute(PearlPaint.CAR, nil)
+		part:SetAttribute(PearlPaint.PAINT, nil)
 	end
 	drawn[part] = nil
 end
@@ -88,42 +95,82 @@ local function look()
 		local frame = inst.CFrame
 		local view = eye - frame:PointToWorldSpace(middle)
 		local facing = Pearl.facing(view, frame:VectorToWorldSpace(along))
-		local step = math.floor(facing * cfg.steps + 0.5)
+		local c = PearlPaint.config(inst:GetAttribute(PearlPaint.PAINT))
+		local step = math.floor(facing * c.steps + 0.5)
 		-- And where the sun is to the eye, in as many steps.
-		local lit = math.floor(Pearl.glance(view, sun) * cfg.steps + 0.5)
+		local lit = math.floor(Pearl.glance(view, sun) * c.steps + 0.5)
 		local key = step * 1000 + lit
 		if drawn[inst] ~= key then
 			drawn[inst] = key
-			inst.Color = Pearl.flop(base, step / cfg.steps, cfg, lit / cfg.steps)
+			inst.Color = Pearl.flop(base, step / c.steps, c, lit / c.steps)
 		end
 	end
 end
 
 -- A change of look: every body is drawn again, the kit car's copies with
 -- them.
-Players.LocalPlayer:GetAttributeChangedSignal(Pearl.ATTRIBUTE):Connect(function()
-	cfg = Pearl.look(CosmeticsConfig.render.pearl, looks.looks, Players.LocalPlayer:GetAttribute(Pearl.ATTRIBUTE))
-	table.clear(drawn)
+Players.LocalPlayer.AttributeChanged:Connect(function(name: string)
+	if string.sub(name, 1, #Pearl.ATTRIBUTE) == Pearl.ATTRIBUTE then
+		cfg = Pearl.look(CosmeticsConfig.render.pearl, looks.looks, Players.LocalPlayer:GetAttribute(Pearl.ATTRIBUTE))
+		table.clear(paintCfg)
+		table.clear(drawn)
+	end
 end)
 
--- The numbers in use now (client PearlShell draws by them too).
-function PearlPaint.config(): Pearl.Config
-	return cfg
+-- The numbers in use now for a body in the paint `paintId` (client
+-- PearlShell draws by them too): the paint's own look, or the main pearl's.
+function PearlPaint.config(paintId: any): Pearl.Config
+	local set = if type(paintId) == "string" then paintSets[paintId] else nil
+	if not set then
+		return cfg
+	end
+	local have = paintCfg[paintId]
+	if not have then
+		have = Pearl.paintLook(CosmeticsConfig.render.pearl, set, Players.LocalPlayer:GetAttribute(Pearl.paintAttribute(paintId)))
+		paintCfg[paintId] = have
+	end
+	return have
+end
+
+-- The paint with looks of its own being worn in the world, if any: the
+-- chooser cycles its looks then.
+local function wornSet(): (string?, Pearl.PaintSet?)
+	for _, inst in CollectionService:GetTagged(PearlPaint.TAG) do
+		local id = inst:GetAttribute(PearlPaint.PAINT)
+		if type(id) == "string" and paintSets[id] and inst:IsDescendantOf(workspace) then
+			return id, paintSets[id]
+		end
+	end
+	return nil, nil
 end
 
 -- The owner's chooser (client PearlChip's button; N in Studio): the next
 -- look, and what the button reads.
 function PearlPaint.next()
 	local player = Players.LocalPlayer
+	local id, set = wornSet()
+	if id and set then
+		local name = Pearl.paintAttribute(id)
+		player:SetAttribute(name, Pearl.after(set.order, player:GetAttribute(name)))
+		return
+	end
 	player:SetAttribute(Pearl.ATTRIBUTE, Pearl.after(looks.order, player:GetAttribute(Pearl.ATTRIBUTE)))
 end
 
 function PearlPaint.label(): string
+	local id, set = wornSet()
+	if id and set then
+		return Pearl.label(set.order, set.looks, Players.LocalPlayer:GetAttribute(Pearl.paintAttribute(id)))
+	end
 	return Pearl.label(looks.order, looks.looks, Players.LocalPlayer:GetAttribute(Pearl.ATTRIBUTE))
 end
 
 function PearlPaint.changed(f: () -> ()): RBXScriptConnection
-	return Players.LocalPlayer:GetAttributeChangedSignal(Pearl.ATTRIBUTE):Connect(f)
+	return Players.LocalPlayer.AttributeChanged:Connect(function(name: string)
+		if string.sub(name, 1, #Pearl.ATTRIBUTE) == Pearl.ATTRIBUTE then
+			f()
+		end
+	end)
 end
 
 -- Whether any pearl-painted piece is in the world: the chooser shows then.

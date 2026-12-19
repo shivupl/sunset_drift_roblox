@@ -60,6 +60,9 @@ function PearlChip.start()
 	task.spawn(function()
 		while true do
 			screen.Enabled = PearlPaint.worn()
+			-- The paint worn may have looks of its own (Pearl Oud): the
+			-- button names those.
+			say()
 			task.wait(LOOK_EVERY)
 		end
 	end)
