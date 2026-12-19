@@ -68,53 +68,28 @@ return function(t: T)
 	t.eq(Pearl.along(Vector3.new(3, 2, 8)), Vector3.zAxis, "a car built along Z")
 	t.eq(Pearl.along(Vector3.new(8, 2, 3)), Vector3.xAxis, "a car built along X")
 
-	-- The side variants: main first, each a full set of numbers in range,
-	-- an unknown id falling back to main.
-	-- (Pearl Purple's own looks since pearl became paints, 2026-12-19.)
+	-- Pearl Purple's look: Mid, picked by the owner on 2026-12-19 ("for
+	-- purple go with 3/3") from Flip, Soft and Mid (every number halfway
+	-- between Flip's and Soft's). One look, so no chooser.
 	local pl = CosmeticsConfig.render.pearlPaints.paint_pearl_purple
-	t.eq(pl.order[1], "main", "Flip is first")
-	t.eq(Pearl.look(cfg, pl.looks, nil), cfg, "no choice: main")
-	t.eq(Pearl.look(cfg, pl.looks, "nope"), cfg, "an unknown look: main")
-	t.eq(Pearl.look(cfg, pl.looks, "main").hueShift, cfg.hueShift, "main changes nothing")
-	local seen: { [string]: boolean } = {}
-	for _, id in pl.order do
-		local v = pl.looks[id]
-		t.ok(v ~= nil and type(v.name) == "string" and type(v.blurb) == "string", `{id} is a named look`)
-		local c = Pearl.look(cfg, pl.looks, id)
-		t.ok(math.abs(c.hueShift) <= 0.3, `{id}: the hue stays on its side of the wheel`)
-		t.ok(c.lighten >= 0 and c.lighten <= 0.3 and c.desaturate >= 0 and c.desaturate <= 0.3, `{id}: the second colour is still a colour`)
-		t.ok(dist(Pearl.flop(red, 1, c), red) >= 0.01, `{id}: shows side-on, as the garage sees the car`)
-		for _, other in pl.order do
-			if other ~= id then
-				local gap = dist(Pearl.flop(red, 1, c), Pearl.flop(red, 1, Pearl.look(cfg, pl.looks, other)))
-				t.ok(gap >= 0.01, `{id} and {other} can be told apart side-on ({gap})`)
-			end
-		end
-		local key = string.format("%.3f %.3f %.3f", c.hueShift, c.lighten, c.sheenMix)
-		t.ok(not seen[key], `{id} differs from the others`)
-		seen[key] = true
+	t.eq(#pl.order, 1, "one look: no chooser")
+	t.eq(pl.order[1], "mid", "Mid")
+	local mid = Pearl.paintLook(cfg, pl, nil)
+	local want: { [string]: number } = { hueShift = 0.06, lighten = 0.12, desaturate = 0.075, sheenMix = 0.09, sunShift = 0.075, wrap = 0.29 }
+	for k, v in want do
+		t.near((mid :: any)[k], v, 1e-6, `Pearl Purple's {k} is Mid's`)
 	end
-	for id in pl.looks do
-		t.ok(table.find(pl.order, id) ~= nil, `{id} is in the cycle`)
-	end
+	t.ok(dist(Pearl.flop(red, 1, mid), red) >= 0.01, "Mid shows side-on, as the garage sees the car")
+	t.ok(mid.lighten >= 0 and mid.lighten <= 0.3 and mid.desaturate >= 0 and mid.desaturate <= 0.3, "its second colour is still a colour")
 
-	-- The chooser: the cycle goes round, and the button names the look.
-	t.eq(Pearl.after(pl.order, nil), pl.order[2], "from no choice: the second look")
-	t.eq(Pearl.after(pl.order, pl.order[#pl.order]), "main", "after the last: main again")
-	t.eq(Pearl.after(pl.order, "nope"), pl.order[2], "an unknown look counts as main")
-	t.eq(Pearl.label(pl.order, pl.looks, nil), `PEARL  FLIP  1/{#pl.order}`, "the button with no choice made")
-	t.eq(Pearl.label(pl.order, pl.looks, "soft"), `PEARL  SOFT  2/{#pl.order}`, "the button on Soft")
-	-- The owner, 2026-12-18: "narrow to either 1/2 for this".
-	t.eq(pl.order[2], "soft", "Flip and Soft keep their numbers")
-	-- Then, the same day: "make another variant which's color is somewhere
-	-- between the 2 vars we have rn".
-	t.eq(#pl.order, 3, "three looks to choose from")
-	t.eq(pl.order[3], "mid", "the one between is third")
-	local softC, midC = Pearl.look(cfg, pl.looks, "soft"), Pearl.look(cfg, pl.looks, "mid")
-	for _, k in { "wrap", "hueShift", "sunShift", "lighten", "desaturate", "sheenMix" } do
-		local a, b, m = (cfg :: any)[k], (softC :: any)[k], (midC :: any)[k]
-		t.near(m, (a + b) / 2, 1e-6, `Mid's {k} is halfway between Flip's and Soft's`)
-	end
+	-- The chooser, for a pearl paint with more than one look.
+	local order = { "a", "b", "c" }
+	local named = { a = { name = "One" }, b = { name = "Two" }, c = { name = "Three" } }
+	t.eq(Pearl.after(order, nil), "b", "from no choice: the second look")
+	t.eq(Pearl.after(order, "c"), "a", "after the last: the first again")
+	t.eq(Pearl.after(order, "nope"), "b", "an unknown look counts as the first")
+	t.eq(Pearl.label(order, named, nil), "PEARL  ONE  1/3", "the button with no choice made")
+	t.eq(Pearl.label(order, named, "b"), "PEARL  TWO  2/3", "the button on the second")
 
 	-- The paint material: a mother-of-pearl colour map multiplies the
 	-- paint's colour, so a dark paint is lifted or the map shows nothing

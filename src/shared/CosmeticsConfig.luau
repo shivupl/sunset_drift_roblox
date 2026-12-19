@@ -374,21 +374,18 @@ CosmeticsConfig.render = {
 	-- them; the LocalPlayer attribute PearlLook_<paint id> names one.
 	pearlPaints = {
 		-- Pearl Purple: Midnight Purple under the Pearl finish until now.
-		-- Its three looks (2026-12-18), still for the owner to pick from:
-		-- narrowed to two once Pearl worked round the curves ("narrow to
-		-- either 1/2 for this"; Ice, wrap -0.3, and Chameleon, wrap 0.6,
-		-- went), then a third: "make another variant which's color is
-		-- somewhere between the 2 vars we have rn". Mid is every number
-		-- halfway between Flip's and Soft's (Pearl.spec checks it), and
-		-- third on the button so 1 and 2 keep their numbers.
+		-- Its look is Mid, picked by the owner on 2026-12-19 ("for purple go
+		-- with 3/3") from three: Flip (`pearl` above as it is: indigo to
+		-- plum, a clear two-tone), Soft (a factory pearl that barely
+		-- shifts: hueShift 0.03, lighten 0.1, desaturate 0.1, sheenMix
+		-- 0.12, sunShift 0.05, wrap 0.18) and Mid, every number halfway
+		-- between the two. (2026-12-18: Ice, wrap -0.3, and Chameleon, wrap
+		-- 0.6, went first: "narrow to either 1/2 for this"; then "make
+		-- another variant which's color is somewhere between the 2".)
 		paint_pearl_purple = {
-			order = { "main", "soft", "mid" },
+			order = { "mid" },
 			looks = {
-				main = { name = "Flip", blurb = "indigo to plum, a clear two-tone" },
-				-- A factory pearl: nearly the same colour end-on.
-				soft = { name = "Soft", blurb = "barely shifts", hueShift = 0.03, lighten = 0.1, desaturate = 0.1, sheenMix = 0.12, sunShift = 0.05, wrap = 0.18 },
-				-- Halfway between the two above.
-				mid = { name = "Mid", blurb = "between the two", hueShift = 0.06, lighten = 0.12, desaturate = 0.075, sheenMix = 0.09, sunShift = 0.075, wrap = 0.29 },
+				mid = { name = "Mid", blurb = "between a clear two-tone and a barely-there shift", hueShift = 0.06, lighten = 0.12, desaturate = 0.075, sheenMix = 0.09, sunShift = 0.075, wrap = 0.29 },
 			},
 		},
 		-- Pearl Red (the owner, 2026-12-19, with five photos of candy maroon
