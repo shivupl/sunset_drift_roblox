@@ -1,5 +1,6 @@
 --!strict
--- The Pearl finish on screen (Shared.Pearl; CosmeticsConfig.render.pearl).
+-- The pearl paints on screen (Shared.Pearl; CosmeticsConfig.render.pearl and
+-- render.pearlPaints).
 -- CarCosmetics marks each pearl-painted piece with the tag below, the
 -- paint's colour, the body's middle and the car's length; this repaints
 -- every marked piece in the world for where the camera is, a few times a
@@ -32,11 +33,8 @@ PearlPaint.ALONG = "PearlAlong" -- Vector3: the car's length, in the piece's spa
 PearlPaint.CAR = "PearlCar" -- string: the car's catalog id (client PearlShell finds its shell by it)
 PearlPaint.PAINT = "PearlPaintId" -- string: the paint item's id (a paint may have pearl looks of its own)
 
--- The numbers in use: the main pearl, or the side variant the owner is
--- looking at (CosmeticsConfig.render.pearlLooks; the LocalPlayer attribute
--- PearlLook, cycled in Studio with N).
-local looks = CosmeticsConfig.render.pearlLooks
-local cfg: Pearl.Config = Pearl.look(CosmeticsConfig.render.pearl, looks.looks, Players.LocalPlayer:GetAttribute(Pearl.ATTRIBUTE))
+-- The pearl numbers every pearl paint starts from.
+local cfg: Pearl.Config = CosmeticsConfig.render.pearl
 -- A paint with pearl looks of its own (CosmeticsConfig.render.pearlPaints):
 -- its numbers, made once per choice.
 local paintSets = CosmeticsConfig.render.pearlPaints :: { [string]: Pearl.PaintSet }
@@ -111,7 +109,6 @@ end
 -- them.
 Players.LocalPlayer.AttributeChanged:Connect(function(name: string)
 	if string.sub(name, 1, #Pearl.ATTRIBUTE) == Pearl.ATTRIBUTE then
-		cfg = Pearl.look(CosmeticsConfig.render.pearl, looks.looks, Players.LocalPlayer:GetAttribute(Pearl.ATTRIBUTE))
 		table.clear(paintCfg)
 		table.clear(drawn)
 	end
@@ -152,9 +149,7 @@ function PearlPaint.next()
 	if id and set then
 		local name = Pearl.paintAttribute(id)
 		player:SetAttribute(name, Pearl.after(set.order, player:GetAttribute(name)))
-		return
 	end
-	player:SetAttribute(Pearl.ATTRIBUTE, Pearl.after(looks.order, player:GetAttribute(Pearl.ATTRIBUTE)))
 end
 
 function PearlPaint.label(): string
@@ -162,7 +157,14 @@ function PearlPaint.label(): string
 	if id and set then
 		return Pearl.label(set.order, set.looks, Players.LocalPlayer:GetAttribute(Pearl.paintAttribute(id)))
 	end
-	return Pearl.label(looks.order, looks.looks, Players.LocalPlayer:GetAttribute(Pearl.ATTRIBUTE))
+	return "PEARL"
+end
+
+-- Whether the pearl paint being worn has looks to choose from (the
+-- chooser shows only then).
+function PearlPaint.choosing(): boolean
+	local _, set = wornSet()
+	return set ~= nil and #set.order > 1
 end
 
 function PearlPaint.changed(f: () -> ()): RBXScriptConnection

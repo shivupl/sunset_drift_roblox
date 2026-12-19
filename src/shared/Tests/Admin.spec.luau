@@ -14,7 +14,7 @@ end
 local known: Admin.Known = {
 	cars = { kamri07 = true, tahu = true, lekzas = true },
 	starters = { kamri07 = true },
-	items = { paint_oud = true, finish_pearl = true, rims_chrome = true },
+	items = { paint_oud = true, finish_matte = true, rims_chrome = true },
 }
 
 return function(t: T)
@@ -61,7 +61,7 @@ return function(t: T)
 
 	-- Items.
 	p = profile()
-	p.looks.kamri07 = { paint = "paint_oud", finish = "finish_pearl" }
+	p.looks.kamri07 = { paint = "paint_oud", finish = "finish_matte" }
 	t.ok(Admin.apply(p, { kind = "item", id = "paint_oud", on = true }, known), "give an item")
 	t.ok(table.find(p.cosmetics, "paint_oud") ~= nil, "owned")
 	t.ok(not Admin.apply(p, { kind = "item", id = "paint_oud", on = true }, known), "already owned")
@@ -69,7 +69,7 @@ return function(t: T)
 	t.ok(Admin.apply(p, { kind = "item", id = "paint_oud", on = false }, known), "take an item")
 	t.eq(#p.cosmetics, 0, "gone")
 	t.eq(p.looks.kamri07.paint, nil, "and off the car that wore it")
-	t.eq(p.looks.kamri07.finish, "finish_pearl", "the rest of the look stays")
+	t.eq(p.looks.kamri07.finish, "finish_matte", "the rest of the look stays")
 	t.ok(Admin.apply(p, { kind = "allItems" }, known), "every item")
 	t.eq(#p.cosmetics, 3, "all three")
 

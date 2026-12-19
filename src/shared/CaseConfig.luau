@@ -128,7 +128,11 @@ CaseConfig.items = {
 	paint_frost = "epic", -- case only
 	paint_oud = "legendary", -- the owner's table, 2026-12-18 -- case only
 	-- Legendary
-	finish_pearl = "legendary", -- Chrome's place (the owner, 2026-12-18: chrome removed, pearl made)
+	-- The pearl paints, in the Pearl finish's place (2026-12-19: pearl
+	-- became paints; the finish had Chrome's place since 2026-12-18).
+	paint_pearl_purple = "legendary",
+	paint_pearl_red = "legendary",
+	paint_pearl_ember = "legendary",
 	paint_mirage = "legendary", -- case only
 } :: { [string]: string }
 

@@ -82,18 +82,16 @@ return function(t: T)
 		local g = paint(lookId, "kamri07", "finish_gloss")
 		local m = paint(lookId, "kamri07", "finish_matte")
 		local mt = paint(lookId, "kamri07", "finish_metallic")
-		local c = paint(lookId, "kamri07", "finish_pearl")
 		t.eq(f.material, SMOOTH, `{lookId}: factory keeps the car's own material`)
 		t.eq(m.material, SMOOTH, `{lookId}: matte is smooth plastic`)
 		t.eq(m.reflectance, 0, `{lookId}: matte shows no sky`)
-		local shiny: { [string]: PaintLooks.Paint } = { gloss = g, metallic = mt, pearl = c }
+		local shiny: { [string]: PaintLooks.Paint } = { gloss = g, metallic = mt }
 		for name, p in shiny do
 			t.eq(p.material, GLASS, `{lookId}: {name} is glass`)
 		end
 		t.ok(g.reflectance >= 0.2, `{lookId}: gloss shines ({g.reflectance})`)
 		t.ok(mt.reflectance >= g.reflectance, `{lookId}: metallic at least as shiny as gloss`)
 		t.ok(mt.darken >= 0.3, `{lookId}: metallic is a deeper colour than gloss ({mt.darken})`)
-		t.ok(c.reflectance > mt.reflectance and c.darken == 0, `{lookId}: pearl the shiniest, on the paint's own colour`)
 		t.ok(m.darken >= 0.3 and m.desaturate >= 0.3, `{lookId}: matte clearly duller than factory`)
 		t.ok(f.darken == 0 and g.darken == 0, `{lookId}: factory and gloss keep the paint's colour`)
 		local own = paint(lookId, "kamri07", "finish_stock", 0.5)
@@ -113,13 +111,11 @@ return function(t: T)
 		local g = paint(lookId, "kamri07", "finish_gloss", 0, false)
 		local m = paint(lookId, "kamri07", "finish_matte", 0, false)
 		local mt = paint(lookId, "kamri07", "finish_metallic", 0, false)
-		local c = paint(lookId, "kamri07", "finish_pearl", 0, false)
 		t.eq(f.material, SMOOTH, `{lookId} garage: factory keeps the car's own material`)
 		t.eq(f.reflectance, 0, `{lookId} garage: factory keeps its own reflectance`)
 		t.eq(g.material, GLASS, `{lookId} garage: gloss is glass`)
 		t.ok(g.reflectance > 0 and g.reflectance <= 0.06, `{lookId} garage: gloss shines without washing out ({g.reflectance})`)
 		t.ok(mt.darken >= g.darken + 0.3, `{lookId} garage: metallic much deeper than gloss`)
-		t.ok(c.reflectance > mt.reflectance and c.reflectance > g.reflectance, `{lookId} garage: pearl the shiniest`)
 		t.ok(m.reflectance == 0 and (m.darken > 0 or m.desaturate > 0), `{lookId} garage: matte flat and dull`)
 	end
 

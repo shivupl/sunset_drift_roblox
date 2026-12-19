@@ -37,7 +37,7 @@ export type Item = {
 	reflectance: number?,
 	darken: number?, -- finish only: the paint colour's value this much lower (0..1)
 	desaturate: number?, -- finish only: the paint colour's saturation this much lower (0..1)
-	pearl: boolean?, -- finish only: the body's colour shifts with the viewing angle, (render.pearl, Shared.Pearl)
+	pearl: boolean?, -- paint only: a pearl paint, its colour shifting with the angle and the light (render.pearlPaints, Shared.Pearl)
 	text: string?,
 	textColor: Color3?,
 	stripColor: Color3?,
@@ -357,48 +357,48 @@ CosmeticsConfig.render = {
 		-- None: the ramp is the paint turned round the wheel. A paint with
 		-- colours of its own sets them (pearlPaints below).
 		stops = nil :: { Color3 }?,
+		-- The finishes that wear the pearl coat (`material`, `variant`) on a
+		-- pearl paint. Any other finish wears its own material over the
+		-- pearl colours: Matte a satin pearl, Metallic its glass sheen.
+		coat = { finish_stock = true, finish_gloss = true } :: { [string]: boolean },
 	},
-	-- Pearl's side variants, for the owner to choose from (2026-12-18: "if
-	-- u want to make a couple variations for me to chose from also can").
-	-- In Studio N cycles them; the LocalPlayer attribute PearlLook names
-	-- one. `main` is `pearl` above; each other one lists only what it
-	-- changes. Once one is picked its numbers go into `pearl` and the rest
-	-- go.
-	pearlLooks = {
-		-- Narrowed to two (the owner, 2026-12-18, once Pearl worked round
-		-- the curves: "narrow to either 1/2 for this"). Ice (the cold way
-		-- round the wheel, wrap -0.3) and Chameleon (the loud one, wrap
-		-- 0.6) are gone.
-		-- Then a third, the same day: "make another variant which's color
-		-- is somewhere between the 2 vars we have rn". Mid is every number
+	-- The pearl paints (the owner, 2026-12-19: "for the colors, pearl red,
+	-- perl purple that we have made - sepperate them from the 'base" colors
+	-- ... make them their own paint that works sepperately and can have the
+	-- other finishes be applied to them ... remove pearl as a general
+	-- finish"). Each paint item marked `pearl` has its looks here
+	-- (Shared.Pearl.paintLook): each look lists what it changes from `pearl`
+	-- above; `stops` are its own colours, darkest first (the body turned
+	-- away from the eye) to brightest (facing the sun), where a paint has
+	-- them. With more than one look, N in Studio and the PEARL button cycle
+	-- them; the LocalPlayer attribute PearlLook_<paint id> names one.
+	pearlPaints = {
+		-- Pearl Purple: Midnight Purple under the Pearl finish until now.
+		-- Its three looks (2026-12-18), still for the owner to pick from:
+		-- narrowed to two once Pearl worked round the curves ("narrow to
+		-- either 1/2 for this"; Ice, wrap -0.3, and Chameleon, wrap 0.6,
+		-- went), then a third: "make another variant which's color is
+		-- somewhere between the 2 vars we have rn". Mid is every number
 		-- halfway between Flip's and Soft's (Pearl.spec checks it), and
 		-- third on the button so 1 and 2 keep their numbers.
-		order = { "main", "soft", "mid" },
-		looks = {
-			main = { name = "Flip", blurb = "indigo to plum, a clear two-tone" },
-			-- A factory pearl: nearly the same colour end-on.
-			soft = { name = "Soft", blurb = "barely shifts", hueShift = 0.03, lighten = 0.1, desaturate = 0.1, sheenMix = 0.12, sunShift = 0.05, wrap = 0.18 },
-			-- Halfway between the two above.
-			mid = { name = "Mid", blurb = "between the two", hueShift = 0.06, lighten = 0.12, desaturate = 0.075, sheenMix = 0.09, sunShift = 0.075, wrap = 0.29 },
-		} :: { [string]: { [string]: any } },
-	},
-	-- Paints with pearl colours of their own, worn with the Pearl finish
-	-- (the first of the pearl colours planned to replace the finish;
-	-- Shared.Pearl.paintLook). Each look lists what it changes from `pearl`
-	-- above; `stops` are its colours, darkest first (the body turned away
-	-- from the eye) to brightest (facing the sun). In Studio N cycles the
-	-- looks of the paint being worn; the LocalPlayer attribute
-	-- PearlLook_<paint id> names one.
-	pearlPaints = {
-		-- Pearl Oud (the owner, 2026-12-19, with five photos of candy
-		-- maroon cars: "make a pearl red/maroon/oud that we have
-		-- (whichever would work best)"). Oud, the case's rare maroon, over
-		-- Royal Maroon: anyone can win it, and Royal Maroon stays the VIP's.
-		-- What the photos share: near black where the body turns away,
-		-- deep wine face-on in the shade, crimson to a hot candy red where
-		-- the sun is on it; the hue barely moves, the brightness does.
-		paint_oud = {
-			order = { "wine", "ember" },
+		paint_pearl_purple = {
+			order = { "main", "soft", "mid" },
+			looks = {
+				main = { name = "Flip", blurb = "indigo to plum, a clear two-tone" },
+				-- A factory pearl: nearly the same colour end-on.
+				soft = { name = "Soft", blurb = "barely shifts", hueShift = 0.03, lighten = 0.1, desaturate = 0.1, sheenMix = 0.12, sunShift = 0.05, wrap = 0.18 },
+				-- Halfway between the two above.
+				mid = { name = "Mid", blurb = "between the two", hueShift = 0.06, lighten = 0.12, desaturate = 0.075, sheenMix = 0.09, sunShift = 0.075, wrap = 0.29 },
+			},
+		},
+		-- Pearl Red (the owner, 2026-12-19, with five photos of candy maroon
+		-- cars: "make a pearl red/maroon/oud that we have"; first built as
+		-- Oud under the Pearl finish). What the photos share: near black
+		-- where the body turns away, deep wine face-on in the shade, crimson
+		-- to a hot candy red where the sun is on it; the hue barely moves,
+		-- the brightness does.
+		paint_pearl_red = {
+			order = { "wine" },
 			looks = {
 				wine = {
 					name = "Wine",
@@ -428,11 +428,14 @@ CosmeticsConfig.render = {
 					-- turn with the light, the colours do it.
 					sunShift = 0,
 				},
-				-- Their last two photos ("this im not sure if its the same or
-				-- maybe a different red /orange pearl color as well"): the
-				-- same black-maroon in the shade, burning to orange in the
-				-- sun. Kept as a second look to compare; it could be a pearl
-				-- colour of its own.
+			},
+		},
+		-- Pearl Ember, from the owner's last two photos ("maybe a different
+		-- red /orange pearl color as well"): first Oud's second look, the
+		-- same black-maroon in the shade, burning to orange in the sun.
+		paint_pearl_ember = {
+			order = { "ember" },
+			looks = {
 				ember = {
 					name = "Ember",
 					blurb = "maroon in the shade, orange in the sun",
@@ -679,6 +682,15 @@ CosmeticsConfig.items = {
 	{ id = "paint_mirage", category = "paint", name = "Mirage", price = 50000, caseOnly = true, rare = true, color = Color3.fromHex("#C8A96A") },
 	-- The VIP pass's own paint (ShopConfig.vip.paint): owned with the pass.
 	{ id = "paint_vip", category = "paint", name = "Royal Maroon", price = 10000, vipOnly = true, rare = true, color = Color3.fromHex("#5B0F1F") },
+	-- The pearl paints (2026-12-19, the owner: "make them their own paint
+	-- that works sepperately and can have the other finishes be applied to
+	-- them"): colours that shift with the angle and the light
+	-- (render.pearlPaints), under any finish. Priced over every plain paint
+	-- (the Pearl finish was 50,000 on top of a paint). The colour is the
+	-- swatch's and the cars' without a pearl shell of their own.
+	{ id = "paint_pearl_purple", category = "paint", name = "Pearl Purple", price = 30000, rare = true, drop = true, pearl = true, color = Color3.fromHex("#2A1846") },
+	{ id = "paint_pearl_red", category = "paint", name = "Pearl Red", price = 30000, rare = true, drop = true, pearl = true, color = Color3.fromHex("#7E1230") },
+	{ id = "paint_pearl_ember", category = "paint", name = "Pearl Ember", price = 30000, rare = true, drop = true, pearl = true, color = Color3.fromHex("#7A1A0C") },
 	-- The store's drops (2026-11-11; the owner: "construct a full store ...
 	-- use best roblox practices"): rotating items give the store's TODAY a
 	-- shelf that changes, beside the rare ones above that became drops.
@@ -724,10 +736,9 @@ CosmeticsConfig.items = {
 	-- Chrome (Glass 0.15, 50,000, the case's legendary) left the finishes on
 	-- 2026-12-18 (the owner: "remove the chrome paint finish and only keep
 	-- that tied to colors like gold etc"): the mirror look stays on the rims.
-	-- Pearl takes its place and its price. It is a glass coat a little over
-	-- metallic's, on the paint's own colour; `pearl` makes the colour shift
-	-- with the viewing angle (render.pearl).
-	{ id = "finish_pearl", category = "finish", name = "Pearl", price = 50000, rare = true, drop = true, material = Enum.Material.Glass, reflectance = 0.08, pearl = true },
+	-- Pearl took its place that day and left on 2026-12-19, when pearl
+	-- became paints of their own (the pearl paints above; the owner: "remove
+	-- pearl as a general finish").
 
 	-- RIMS.
 	-- Factory rims are the same silver metal on every car (the owner,

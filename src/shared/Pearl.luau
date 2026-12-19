@@ -57,6 +57,8 @@ export type Config = {
 	-- the sun) last. With these the ramp is these colours and not the
 	-- paint's turned round the wheel (CosmeticsConfig.render.pearlPaints).
 	stops: { Color3 }?,
+	-- The finishes that wear the pearl coat on a pearl paint.
+	coat: { [string]: boolean },
 }
 
 -- A paint's own pearl looks (CosmeticsConfig.render.pearlPaints).
@@ -64,7 +66,7 @@ export type PaintSet = { order: { string }, looks: { [string]: { [string]: any }
 
 Pearl.ATTRIBUTE = "PearlLook"
 
--- The numbers of the side variant `id` (CosmeticsConfig.render.pearlLooks):
+-- The numbers of the look `id` (a pearl paint's, CosmeticsConfig.render.pearlPaints):
 -- `main`'s, with what the variant changes laid over them. An unknown id is
 -- main.
 function Pearl.look(main: Config, looks: { [string]: { [string]: any } }, id: any): Config

@@ -84,13 +84,8 @@ local LADDER: { [string]: Finish } = {
 	finish_gloss = { material = GLASS, reflectance = 0.3 },
 	finish_matte = { material = SMOOTH, reflectance = 0, darken = 0.4, desaturate = 0.35 },
 	finish_metallic = { material = GLASS, reflectance = 0.35, darken = 0.4 },
-	-- Pearl, 2026-12-18, in Chrome's place (Chrome was Glass 0.6 on a colour
-	-- 20% darker; before 2026-12-17 Glass 0.7 on a colour 40% less
-	-- saturated, which turned Beacon Red salmon pink on the road). Pearl
-	-- keeps the paint's colour under a coat between gloss and the old
-	-- chrome; its colour shift is CosmeticsConfig.render.pearl. Unseen by
-	-- the owner.
-	finish_pearl = { material = GLASS, reflectance = 0.4 },
+	-- (Pearl, a finish here from 2026-12-18, became paints on 2026-12-19:
+	-- a pearl paint wears these finishes too, CosmeticsConfig.render.pearl.coat.)
 }
 
 -- The garage's turntable, measured there 2026-11-09 with the spin held so
@@ -113,7 +108,6 @@ local WET: { [string]: Finish } = {
 	finish_gloss = { material = GLASS, reflectance = 0.4 },
 	finish_matte = LADDER.finish_matte,
 	finish_metallic = { material = GLASS, reflectance = 0.45, darken = 0.4 },
-	finish_pearl = { material = GLASS, reflectance = 0.5 },
 }
 
 PaintLooks.looks = {

@@ -1,6 +1,6 @@
 --!strict
 -- The Pearl chooser's button, while the owner picks one of Pearl's
--- variations (CosmeticsConfig.render.pearlLooks; the owner, 2026-12-18, of
+-- variations (a pearl paint's looks, CosmeticsConfig.render.pearlPaints; the owner, 2026-12-18, of
 -- the Studio key N: "make a physical button for it"). It sits left of the
 -- cash and of the garage's COLOR button, reads the look's name and place,
 -- and steps to the next one on a tap. It shows only while a pearl-painted
@@ -59,7 +59,7 @@ function PearlChip.start()
 	screen.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	task.spawn(function()
 		while true do
-			screen.Enabled = PearlPaint.worn()
+			screen.Enabled = PearlPaint.choosing()
 			-- The paint worn may have looks of its own (Pearl Oud): the
 			-- button names those.
 			say()

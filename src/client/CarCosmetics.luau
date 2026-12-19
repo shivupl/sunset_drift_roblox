@@ -182,7 +182,8 @@ local function paintedBox(s: State): (CFrame, Vector3, Vector3)
 end
 
 local function paint(s: State, look: CarLook.Look)
-	local colour = CarLook.item(look, "paint").color
+	local paintItem = CarLook.item(look, "paint")
+	local colour = paintItem.color
 	local finish = CarLook.item(look, "finish")
 	local frame, middle, half = paintedBox(s)
 	local middleAt = frame:PointToWorldSpace(middle)
@@ -203,15 +204,21 @@ local function paint(s: State, look: CarLook.Look)
 		o.part.Color = base
 		o.part.Material = p.material
 		o.part.Reflectance = p.reflectance
-		if finish.pearl then
-			-- Pearl wears its own paint material whatever the look's
-			-- finish ladder says. The colour from here on is PearlPaint's,
-			-- by the viewing angle: the same on every piece of this body.
+		if paintItem.pearl then
+			-- A pearl paint (render.pearlPaints): its colour from here on is
+			-- PearlPaint's, by the viewing angle and the light, the same on
+			-- every piece of this body. Factory and Gloss wear the pearl
+			-- coat; any other finish keeps its own material over the pearl
+			-- colours (client PearlShell copies it onto the shell).
 			local pearl = CosmeticsConfig.render.pearl
-			o.part.Material = pearl.material
-			o.part.MaterialVariant = pearl.variant
-			o.part.Reflectance = 0
-			PearlPaint.mark(o.part, base, middleAt, along, s.carId, CarLook.item(look, "paint").id)
+			if pearl.coat[finish.id] then
+				o.part.Material = pearl.material
+				o.part.MaterialVariant = pearl.variant
+				o.part.Reflectance = 0
+			else
+				o.part.MaterialVariant = ""
+			end
+			PearlPaint.mark(o.part, base, middleAt, along, s.carId, paintItem.id)
 		else
 			o.part.MaterialVariant = ""
 			PearlPaint.clear(o.part)

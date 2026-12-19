@@ -70,8 +70,9 @@ return function(t: T)
 
 	-- The side variants: main first, each a full set of numbers in range,
 	-- an unknown id falling back to main.
-	local pl = CosmeticsConfig.render.pearlLooks
-	t.eq(pl.order[1], "main", "the main pearl is first")
+	-- (Pearl Purple's own looks since pearl became paints, 2026-12-19.)
+	local pl = CosmeticsConfig.render.pearlPaints.paint_pearl_purple
+	t.eq(pl.order[1], "main", "Flip is first")
 	t.eq(Pearl.look(cfg, pl.looks, nil), cfg, "no choice: main")
 	t.eq(Pearl.look(cfg, pl.looks, "nope"), cfg, "an unknown look: main")
 	t.eq(Pearl.look(cfg, pl.looks, "main").hueShift, cfg.hueShift, "main changes nothing")
@@ -188,15 +189,19 @@ return function(t: T)
 	-- own colours, near black where the body turns away, wine face-on,
 	-- crimson where the sun is on it. A second look runs to orange (their
 	-- last two photos, "maybe a different red/orange pearl").
-	local oudSet = CosmeticsConfig.render.pearlPaints.paint_oud
-	local oudPaint = (CosmeticsConfig.byId.paint_oud :: any).color :: Color3
-	t.ok(oudSet ~= nil and #oudSet.order >= 2, "Oud has pearl looks of its own")
-	t.eq(oudSet.order[1], "wine", "the candy wine of the photos is first")
+	-- (Oud's two looks became the paints Pearl Red and Pearl Ember the
+	-- same day; Oud is a plain colour again.)
+	local pp = CosmeticsConfig.render.pearlPaints
+	t.eq(pp.paint_oud, nil, "Oud is a plain colour")
+	local oudSet = pp.paint_pearl_red
+	local oudPaint = (CosmeticsConfig.byId.paint_pearl_red :: any).color :: Color3
 	t.eq(Pearl.paintLook(cfg, oudSet, nil).stops, Pearl.paintLook(cfg, oudSet, "wine").stops, "no choice: the first look")
 	t.eq(Pearl.paintLook(cfg, oudSet, "nope").stops, Pearl.paintLook(cfg, oudSet, "wine").stops, "an unknown look: the first")
 	local highs: { [string]: number } = {}
-	for _, id in oudSet.order do
-		local c = Pearl.paintLook(cfg, oudSet, id)
+	local pairs: { { set: Pearl.PaintSet, id: string } } = { { set = pp.paint_pearl_red, id = "wine" }, { set = pp.paint_pearl_ember, id = "ember" } }
+	for _, pair in pairs do
+		local id = pair.id
+		local c = Pearl.paintLook(cfg, pair.set, id)
 		t.ok(c.stops ~= nil and #(c.stops :: { Color3 }) >= 3, `{id}: a list of colours`)
 		local r = Pearl.ramp(oudPaint, c)
 		t.eq(#r, c.rampSteps + 1, `{id}: a colour per step`)
@@ -233,17 +238,35 @@ return function(t: T)
 	-- No shell over the paint: its look changed with the graphics quality.
 	t.eq((cfg :: any).rimTransparency, nil, "no sheen shell")
 
-	-- The items.
+	-- The items (2026-12-19, the owner: "sepperate them from the 'base"
+	-- colors ... make them their own paint that works sepperately and can
+	-- have the other finishes be applied to them ... remove pearl as a
+	-- general finish").
 	t.ok(CosmeticsConfig.byId.finish_chrome == nil, "Chrome is no longer a paint finish")
-	local pearl = CosmeticsConfig.byId.finish_pearl
-	t.ok(pearl ~= nil and pearl.pearl == true, "Pearl is a finish that pearls")
-	t.eq(pearl.material, Enum.Material.Glass, "Pearl is a glass coat where the paint material is not drawn")
-	t.eq(pearl.darken or 0, 0, "Pearl keeps the paint's colour face-on")
-	t.eq(CaseConfig.items.finish_pearl, "legendary", "Pearl takes Chrome's place in the case")
-	t.ok(CaseConfig.items.finish_chrome == nil, "the case no longer drops Chrome")
+	t.ok(CosmeticsConfig.byId.finish_pearl == nil, "Pearl is no longer a finish")
+	t.ok(CaseConfig.items.finish_pearl == nil, "the case no longer drops the Pearl finish")
+	local pearls = 0
 	for _, item in CosmeticsConfig.items do
 		if item.pearl then
-			t.eq(item.category, "finish", `{item.id}: only a finish pearls`)
+			pearls += 1
+			t.eq(item.category, "paint", `{item.id}: only a paint pearls`)
+			t.ok(pp[item.id] ~= nil, `{item.id}: has its pearl looks`)
+			t.ok(item.color ~= nil, `{item.id}: has a colour for its swatch`)
+			t.ok(item.price >= 20000, `{item.id}: priced over the plain paints`)
 		end
+	end
+	for id in pp do
+		t.ok(CosmeticsConfig.byId[id] ~= nil and (CosmeticsConfig.byId[id] :: any).pearl == true, `{id}: a pearl paint`)
+	end
+	t.ok(pearls >= 3, "Pearl Purple, Pearl Red and Pearl Ember")
+	for _, id in { "paint_pearl_purple", "paint_pearl_red", "paint_pearl_ember" } do
+		t.ok(CaseConfig.items[id] ~= nil, `{id} drops from the case`)
+	end
+	-- Every finish goes on a pearl paint: Factory and Gloss wear the pearl
+	-- coat, the others their own material over the pearl colours.
+	t.ok(cfg.coat.finish_stock == true and cfg.coat.finish_gloss == true, "Factory and Gloss wear the pearl coat")
+	t.ok(not cfg.coat.finish_matte and not cfg.coat.finish_metallic, "Matte and Metallic wear their own")
+	for id in cfg.coat do
+		t.ok(CosmeticsConfig.byId[id] ~= nil, `{id} is a finish`)
 	end
 end

@@ -246,12 +246,12 @@ return function(t: T)
 	local w = codec.fresh()
 	t.eq(#w.wishlist, 0, "a fresh profile wishes for nothing")
 	table.insert(w.cosmetics, "paint_violet")
-	w.wishlist = { "finish_pearl", "rims_gold" }
+	w.wishlist = { "paint_pearl_red", "rims_gold" }
 	fake.data[KEY] = nil
 	save(fake, w)
 	local wb = codec.readProfile(FakeDataStore.copy(fake.data[KEY]))
-	t.ok(has(wb.wishlist, "finish_pearl") and has(wb.wishlist, "rims_gold"), "wishlist: saves and loads")
-	local many: { any } = { "paint_violet", "finish_pearl", "finish_pearl", "no_such_item", 7 }
+	t.ok(has(wb.wishlist, "paint_pearl_red") and has(wb.wishlist, "rims_gold"), "wishlist: saves and loads")
+	local many: { any } = { "paint_violet", "paint_pearl_red", "paint_pearl_red", "no_such_item", 7 }
 	for _, item in CosmeticsConfig.items do
 		if not CosmeticsConfig.isStock(item.id) then
 			table.insert(many, item.id)
@@ -259,7 +259,7 @@ return function(t: T)
 	end
 	local wj = codec.readProfile({ cosmetics = { "paint_violet" }, wishlist = many })
 	t.ok(not has(wj.wishlist, "paint_violet"), "wishlist: an owned item is dropped")
-	t.eq(count(wj.wishlist, "finish_pearl"), 1, "wishlist: no repeats")
+	t.eq(count(wj.wishlist, "paint_pearl_red"), 1, "wishlist: no repeats")
 	t.ok(not has(wj.wishlist, "no_such_item") and not has(wj.wishlist, 7 :: any), "wishlist: junk is dropped")
 	t.eq(#wj.wishlist, StoreConfig.wishlistMax, "wishlist: capped")
 

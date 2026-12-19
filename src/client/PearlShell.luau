@@ -1,6 +1,6 @@
 --!strict
 --!native
--- The Pearl finish around the curves of the car (the owner, 2026-12-18, with
+-- The pearl paints around the curves of the car (the owner, 2026-12-18, with
 -- four photos of colour-shift cars: "the perleceent effect is sitll not
 -- threre, it shoudl work around the curves of the car").
 --
@@ -351,6 +351,11 @@ local function scan()
 		end
 		live.pieces = pieces
 		live.part.Transparency = anchor.Transparency
+		-- The finish's material, as CarCosmetics put it on the pieces: the
+		-- pearl coat under Factory and Gloss, the finish's own otherwise.
+		live.part.Material = anchor.Material
+		live.part.MaterialVariant = anchor.MaterialVariant
+		live.part.Reflectance = anchor.Reflectance
 		local base = anchor:GetAttribute(PearlPaint.BASE)
 		if typeof(base) == "Color3" then
 			live.base = base
