@@ -22,6 +22,7 @@ export type RemoteTable = {
 	StoreSeen: RemoteEvent, -- client -> server ("open" | "view"): the store's funnel for analytics, nothing else (ShopService)
 	CaseAction: RemoteFunction, -- client -> server ("open") | ("craft", itemId) -> { status, item, tier, duplicate, scrap, cash, streak } (CaseService)
 	CaseAnnounce: RemoteEvent, -- server -> every client (displayName, plateKey?, itemId, tier): a drop worth telling the server (CaseService)
+	AdminAction: RemoteFunction, -- client -> server (Shared.Admin action table, target UserId?) -> { status }; admins only (AdminService)
 }
 
 local Remotes = {}
@@ -66,6 +67,7 @@ function Remotes.create(): RemoteTable
 		StoreSeen = ev("StoreSeen"),
 		CaseAction = fn("CaseAction"),
 		CaseAnnounce = ev("CaseAnnounce"),
+		AdminAction = fn("AdminAction"),
 	}
 	folder.Parent = ReplicatedStorage
 	return t

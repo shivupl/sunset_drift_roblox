@@ -5637,3 +5637,11 @@ choosing from, or bring an earlier one back:
     SHELF (`Menu/Plates.luau`), the garage SHOWCASE on a PC and GLASS on a
     phone (`Garage/Looks/Layouts.luau`): one look each since the owner's picks
     of 2026-11-09.
+
+## The admin panel (2026-12-19)
+
+The owner: "can u make me an admin pannel"; asked what and who, they picked give cash and items, and only their account.
+
+- **Who:** `AdminConfig` (`creator`: the game's creator when a user owns it, read from the game so no id is written; `studio`: anyone in Studio; `userIds`: more admins, empty). The server checks it on every action (`Shared.Admin.allowed`, server `AdminService`) and marks allowed players with the attribute `Admin`, which only shows the button. A group-owned game has no creator user: list the owner in `userIds` (the group-rank calls are deprecated and were left out).
+- **What:** `AdminAction` (action, target UserId?) runs `Shared.Admin.apply` in one durable write (`Economy.transact`): `addCash` / `setCash` (0 to 1,000,000,000, rounded down), `car` / `item` with `on` (taking an item also takes it off every car that wore it), `allCars` (starters are everyone's and skipped), `allItems` (not stock). Each change is printed as an `[Admin]` line on the server.
+- **The panel** (client `AdminPanel`): ADMIN at the left edge below the middle (F2 on a keyboard). FOR cycles you and everyone in the server; their cash beside it. Tabs CASH (+10K, +100K, +1M, +10M, −10K, −100K; an amount box with ADD and SET TO), CARS and ITEMS (a chip per category) as lists with GIVE or TAKE per row, read off the target's own `Cash`, `Cars` and `Cosmetics` attributes. GIVE ALL is the page's one orange action; TAKE is outlined in the error red. Solid panel: at the usual 85% the welcome read through it. Scaled down to fit the screen.

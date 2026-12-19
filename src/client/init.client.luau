@@ -44,6 +44,7 @@ local KitCamera = require(script.KitCamera)
 local DriveMenu = require(script.DriveMenu)
 local PaintLook = require(script.PaintLook)
 local PearlChip = require(script.PearlChip)
+local AdminPanel = require(script.AdminPanel)
 local PearlShell = require(script.PearlShell)
 local TireSmoke = require(script.TireSmoke)
 local GarageView = require(script.Garage.GarageView)
@@ -91,6 +92,8 @@ DriftStyle.start()
 PaintLook.start()
 -- Pearl's variations, while the owner chooses one.
 PearlChip.start()
+-- The owner's admin panel (only for players the server marks Admin).
+task.spawn(AdminPanel.start)
 PearlShell.start()
 WheelVisuals.localCar = VehicleController.currentCar
 WheelVisuals.start()

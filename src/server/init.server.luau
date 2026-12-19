@@ -18,6 +18,7 @@ local ShopService = require(script.ShopService)
 local CaseService = require(script.CaseService)
 local Economy = require(script.Economy)
 local Rentals = require(script.Rentals)
+local AdminService = require(script.AdminService)
 
 print("[Hajwala] server boot")
 local config = ConfigLoader.current()
@@ -49,6 +50,8 @@ CosmeticsService.start(remotes)
 -- cash: the spawner asks the profile.
 ShopService.start(remotes)
 CaseService.start(remotes)
+-- The owner's admin panel: give cash, cars and items (AdminConfig).
+AdminService.start(remotes)
 CarSpawner.canDrive = Economy.ownsCar
 -- Owned, rented or on a test drive (the dealership, 2026-12-10).
 Rentals.start()
