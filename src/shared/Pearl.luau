@@ -218,4 +218,15 @@ function Pearl.along(half: Vector3): Vector3
 	return if half.X > half.Z then Vector3.xAxis else Vector3.zAxis
 end
 
+-- How squarely a car is in view, to choose which car a shell goes on: the
+-- cosine of its angle off the middle of the view, less a little for
+-- distance so the closer of two there wins (2026-12-18: by distance alone
+-- the garage drew for the parked car behind the camera). A car the eye is
+-- inside counts as dead ahead.
+function Pearl.inView(eye: Vector3, look: Vector3, at: Vector3): number
+	local to = at - eye
+	local d = to.Magnitude
+	return (if d > 1e-3 then look:Dot(to) / d else 1) - d / 10000
+end
+
 return Pearl

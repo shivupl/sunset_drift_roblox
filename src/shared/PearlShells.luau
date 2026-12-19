@@ -1,11 +1,13 @@
 --!strict
--- The cars whose Pearl finish works around their curves (the owner,
+-- The cars whose pearl paints work around their curves (the owner,
 -- 2026-12-18, with photos of colour-shift cars: "it shoudl work around the
 -- curves of the car"). Roblox shades one colour per part, so such a car has
 -- a shell of our own: its painted pieces as one generated mesh
 -- (tools/carbody/pearlshell.py, src/shared/CarMeshes/<mesh>), which client
 -- PearlShell lays over the body and colours point by point. A car with no
--- entry keeps the whole-body colour shift (client PearlPaint).
+-- entry keeps the whole-body colour shift (client PearlPaint). Every
+-- store car but the old Kamri (id kamri, no painted pieces) has one since
+-- 2026-12-19 (the owner: "apply purple and ember to all other cas as well").
 --
 --   mesh        the module under Shared.CarMeshes
 --   anchor      the painted piece the shell's space is (the first piece in
@@ -13,12 +15,22 @@
 --   anchorSize  that piece's Size on the car the pieces were read from: the
 --               shell is scaled by the piece's size on the car it goes on
 --
--- To add a car: spawn it with Pearl on, list its tagged pieces as
+-- To add a car: spawn it in a pearl paint, list its tagged pieces as
 -- pearl_pieces.json has them, run the tool, add the entry.
 export type Shell = { mesh: string, anchor: string, anchorSize: Vector3 }
 
 local PearlShells: { [string]: Shell } = {
 	kamri07 = { mesh = "Kamri07Pearl", anchor = "P102", anchorSize = Vector3.new(1.30543, 4.74686, 5.02886) },
+	akord = { mesh = "AkordPearl", anchor = "Body_9", anchorSize = Vector3.new(8.23586, 5.43343, 21.3634) },
+	batrol = { mesh = "BatrolPearl", anchor = "Body", anchorSize = Vector3.new(20.9349, 6.58543, 8.39529) },
+	kamri12 = { mesh = "Kamri12Pearl", anchor = "Body_4", anchorSize = Vector3.new(9.61457, 5.60571, 20.2924) },
+	krownvik = { mesh = "KrownvikPearl", anchor = "Body_9", anchorSize = Vector3.new(8.38286, 5.46043, 15.9416) },
+	krownvikfleet = { mesh = "KrownvikfleetPearl", anchor = "Body_2", anchorSize = Vector3.new(8.43086, 3.42943, 15.3754) },
+	kruzer300 = { mesh = "Kruzer300Pearl", anchor = "Body_9", anchorSize = Vector3.new(8.427, 2.22257, 16.7477) },
+	kruzer80 = { mesh = "Kruzer80Pearl", anchor = "Body_14", anchorSize = Vector3.new(7.72886, 6.042, 19.5703) },
+	lekzas = { mesh = "LekzasPearl", anchor = "Body_3", anchorSize = Vector3.new(7.79014, 5.53671, 15.9951) },
+	sonatta = { mesh = "SonattaPearl", anchor = "Body", anchorSize = Vector3.new(8.77114, 5.55557, 12.4976) },
+	tahu = { mesh = "TahuPearl", anchor = "Body_7", anchorSize = Vector3.new(8.19857, 6.39129, 20.5324) },
 }
 
 return PearlShells

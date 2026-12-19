@@ -13,6 +13,8 @@ welded, simplified in Blender and written as a generated mesh module
 assets/cars/<car>/pearl_pieces.json lists the pieces as Studio has them on a
 spawned car: name, MeshSize (ms), Size (s) and CFrame components relative to
 the anchor (cf). Render the car in Studio first so its meshes are cached.
+Version 7.00 meshes need DracoPy (see rbxcache.py). PEARLSHELL_INDEX=<file>
+keeps the decoded cache's sizes between runs.
 One mesh keeps the shell to one of a client's 8 EditableMesh slots, and an
 EditableMesh holds at most 20,000 triangles.
 """
@@ -53,9 +55,23 @@ bpy.ops.wm.obj_export(filepath=dst, export_selected_objects=True, forward_axis='
 '''
 
 
-def cached(pieces):
-    """Each piece's cached store mesh, matched by its MeshSize."""
-    meshes = []
+def facing(P, F):
+    """The mesh's area-weighted face normal, as a unit vector: the way an
+    open body panel faces (its winding agrees with the stored normals)."""
+    a, b, c = P[F[:, 0]], P[F[:, 1]], P[F[:, 2]]
+    n = np.cross(b - a, c - a).sum(0)
+    size = np.linalg.norm(n)
+    return n / size if size > 0 else n
+
+
+def index():
+    """(path, extents) for every cached mesh. Decoding the whole cache takes
+    minutes; PEARLSHELL_INDEX names a pickle to keep it in between cars."""
+    import pickle
+    keep = os.environ.get("PEARLSHELL_INDEX")
+    if keep and os.path.exists(keep):
+        return pickle.load(open(keep, "rb"))
+    out = []
     for path in rbxcache.entries():
         try:
             r = rbxcache.decode(path)
@@ -65,8 +81,19 @@ def cached(pieces):
             continue
         ext = rbxcache.extents(r[0])
         if ext is not None:
-            meshes.append((ext, r))
-    exts = np.array([m[0] for m in meshes])
+            out.append((path, tuple(float(x) for x in ext)))
+    if keep:
+        pickle.dump(out, open(keep, "wb"))
+    return out
+
+
+def cached(pieces):
+    """Each piece's cached store mesh, matched by its MeshSize. A left and a
+    right panel are mirror images of the same size (2026-12-19: both Kruzer
+    80 rear quarter panels took the left one, and the right side showed the
+    door's inside); where sizes tie, the mesh facing the piece's side wins."""
+    found = index()
+    exts = np.array([e for _, e in found])
     out = {}
     for p in pieces:
         ms = np.array(p["ms"], dtype=float)
@@ -74,7 +101,17 @@ def cached(pieces):
         j = int(err.argmin())
         if err[j] >= 0.01:
             raise SystemExit(f"{p['n']}: not in Studio's cache (best match off by {err[j]:.3f}); render the car first")
-        out[p["n"]] = meshes[j][1]
+        ties = [int(k) for k in np.flatnonzero(err <= err[j] + 0.002)]
+        side = float(p["cf"][0])
+        best, pick = -2.0, None
+        for k in ties:
+            r = rbxcache.decode(found[k][0])
+            if r is None:
+                continue
+            score = facing(*r)[0] * np.sign(side) if len(ties) > 1 and abs(side) > 0.3 else -err[k]
+            if score > best:
+                best, pick = score, r
+        out[p["n"]] = pick
     return out
 
 

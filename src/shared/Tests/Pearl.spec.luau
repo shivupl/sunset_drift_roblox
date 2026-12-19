@@ -85,6 +85,15 @@ return function(t: T)
 	-- The chooser, for a pearl paint with more than one look.
 	local order = { "a", "b", "c" }
 	local named = { a = { name = "One" }, b = { name = "Two" }, c = { name = "Three" } }
+	-- Which car the shell goes on (2026-12-19, every car has one now and a
+	-- client builds one model's at a time): the one nearest the middle of
+	-- the view, the closer of two there.
+	local eye, ahead = Vector3.zero, Vector3.new(0, 0, -1)
+	t.ok(Pearl.inView(eye, ahead, Vector3.new(0, 0, -40)) > Pearl.inView(eye, ahead, Vector3.new(30, 0, -20)), "the car in the middle beats one at the side")
+	t.ok(Pearl.inView(eye, ahead, Vector3.new(0, 0, -20)) > Pearl.inView(eye, ahead, Vector3.new(0, 0, -40)), "of two in the middle, the closer")
+	t.ok(Pearl.inView(eye, ahead, Vector3.new(0, 0, -60)) > Pearl.inView(eye, ahead, Vector3.new(0, 0, 10)), "one behind the camera loses")
+	t.ok(Pearl.inView(eye, ahead, eye) > 0.9, "the camera inside a car still counts it")
+
 	t.eq(Pearl.after(order, nil), "b", "from no choice: the second look")
 	t.eq(Pearl.after(order, "c"), "a", "after the last: the first again")
 	t.eq(Pearl.after(order, "nope"), "b", "an unknown look counts as the first")

@@ -42,6 +42,7 @@ local PearlShell = {}
 local R = CosmeticsConfig.render.pearl
 local SLICES = 4 -- a full redraw takes this many frames
 local SCAN_S = 0.25 -- how often the world is looked over for pearl bodies
+local SWITCH_HOLD = 1.5 -- seconds another model must stay the one in view before its shell is built (2026-12-19, when every car got a shell: a glance past another car must not swap it)
 local CURVE_STEPS = 256
 local SMOOTH_PASSES = 2 -- how far a point's colour direction is evened out over its neighbours
 local SMOOTH_AGREE = 0.5 -- only between neighbours within 60 degrees: not round a body line
@@ -66,6 +67,8 @@ type Worn = { part: MeshPart, anchor: BasePart, pieces: { BasePart }, base: Colo
 local built: Built? = nil
 local building = false
 local failedAt = -math.huge
+-- The model the camera has been on instead of the built one, and since when.
+local wanted = { id = nil :: string?, since = 0 }
 local worn: { [Instance]: Worn } = {}
 local folder: Folder? = nil
 
@@ -298,6 +301,39 @@ local function scan()
 		end
 		return
 	end
+	-- One model's mesh at a time (a client has 8 EditableMeshes for every
+	-- feature): the model of the car most in view. Another model takes the
+	-- slot once it has been the one in view for SWITCH_HOLD seconds.
+	local camera = workspace.CurrentCamera
+	local want: string? = nil
+	if camera then
+		local best = -math.huge
+		for _, pieces in groups do
+			local carId = pieces[1]:GetAttribute(PearlPaint.CAR) :: string
+			for _, p in pieces do
+				if p.Name == PearlShells[carId].anchor then
+					local score = Pearl.inView(camera.CFrame.Position, camera.CFrame.LookVector, p.Position)
+					if score > best then
+						best, want = score, carId
+					end
+				end
+			end
+		end
+	end
+	local current = built
+	if current and want and current.carId ~= want and not building then
+		if wanted.id ~= want then
+			wanted.id, wanted.since = want, os.clock()
+		elseif os.clock() - wanted.since >= SWITCH_HOLD then
+			for key in worn do
+				drop(key)
+			end
+			free()
+			wanted.id = nil
+		end
+	else
+		wanted.id = nil
+	end
 	for key, pieces in groups do
 		local carId = pieces[1]:GetAttribute(PearlPaint.CAR) :: string
 		local shell = PearlShells[carId]
@@ -312,7 +348,7 @@ local function scan()
 		end
 		local have = built
 		if not have then
-			if building or os.clock() - failedAt < 5 then
+			if carId ~= want or building or os.clock() - failedAt < 5 then
 				continue
 			end
 			building = true
@@ -383,9 +419,7 @@ local function draw()
 	local near: Worn? = nil
 	local best = -math.huge
 	for k, w in worn do
-		local to = w.part.Position - eyeWorld
-		local d = to.Magnitude
-		local score = (if d > 1e-3 then look:Dot(to) / d else 1) - d / 10000
+		local score = Pearl.inView(eyeWorld, look, w.part.Position)
 		if score > best then
 			best, key, near = score, k, w
 		end
