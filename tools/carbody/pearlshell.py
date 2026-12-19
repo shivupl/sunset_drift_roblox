@@ -91,7 +91,10 @@ def cached(pieces):
     """Each piece's cached store mesh, matched by its MeshSize. A left and a
     right panel are mirror images of the same size (2026-12-19: both Kruzer
     80 rear quarter panels took the left one, and the right side showed the
-    door's inside); where sizes tie, the mesh facing the piece's side wins."""
+    door's inside); where sizes tie exactly, the mesh facing the piece's side
+    wins. Only exactly: a window frame faces into its opening, and with a
+    0.002 margin the Kruzer 80's door frames took their mirror images, 0.1%
+    off, and their slanted pillars crossed the windows as bars."""
     found = index()
     exts = np.array([e for _, e in found])
     out = {}
@@ -101,7 +104,7 @@ def cached(pieces):
         j = int(err.argmin())
         if err[j] >= 0.01:
             raise SystemExit(f"{p['n']}: not in Studio's cache (best match off by {err[j]:.3f}); render the car first")
-        ties = [int(k) for k in np.flatnonzero(err <= err[j] + 0.002)]
+        ties = [int(k) for k in np.flatnonzero(err <= err[j] + 1e-4)]
         side = float(p["cf"][0])
         best, pick = -2.0, None
         for k in ties:
