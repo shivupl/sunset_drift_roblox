@@ -152,6 +152,25 @@ CARS = {
                 "addInside": [{
                     "name": "lining", "groups": ["Body", "Body_2", "Body_3", "Body_4"],
                     "within": ((-0.8, 1.5, -0.7), (0.8, 1.9, 1.1)), "insetM": 0.008,
+                }, {
+                    # The A-pillars, the windscreen header and the front door
+                    # frames: the cab shell (Body_2) faces out only, so the sky showed through them from the
+                    # seat (the owner, 2026-12-21: "gaps in windshield in
+                    # first person"). Found by rays from the driver's eye.
+                    # From the windscreen's foot up (below it the door skins
+                    # would cover the door cards); the trim around the glass
+                    # (Trim_6) also carries the cabin's chrome rings, so it
+                    # is left as it is.
+                    "name": "pillars", "groups": ["Body_2"],
+                    "within": ((-0.9, 1.32, -1.3), (0.9, 1.95, -0.1)), "insetM": 0.008,
+                    "without": ((-0.8, 1.5, -0.7), (0.8, 1.9, 1.1)),
+                }, {
+                    # The windscreen's surround (in the trim mesh Trim_6) is
+                    # what still showed sky: a band across the top of the
+                    # glass and up both pillars. Only above the dash, so the
+                    # cabin's chrome rings in the same mesh stay as they are.
+                    "name": "surround", "groups": ["Trim_6"],
+                    "within": ((-0.85, 1.38, -1.05), (0.85, 1.85, 0.1)), "insetM": 0.008,
                 }],
             },
         ],
@@ -294,6 +313,10 @@ def inside(car, spec):
         keep = np.array([any(str(l).startswith(g + " ") for g in spec["groups"]) for l in L])
         tri = T[keep]
         inbox = np.all((tri >= lo) & (tri <= hi), axis=(1, 2))
+        # "without": a box another addInside already covers.
+        if "without" in spec:
+            wlo, whi = (np.array(v) for v in spec["without"])
+            inbox &= ~np.all((tri >= wlo) & (tri <= whi), axis=(1, 2))
         tri = tri[inbox]
         P = tri.reshape(-1, 3)
         F = np.arange(len(P)).reshape(-1, 3)
