@@ -44,6 +44,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
 local FreeLook = require(script.Parent.FreeLook)
 local CameraViews = require(script.Parent.CameraViews)
+local CameraRig = require(script.Parent.CameraRig)
 local KitCockpit = require(script.Parent.KitCockpit)
 local CockpitArms = require(script.Parent.CockpitArms)
 local SteeringWheels = require(script.Parent.SteeringWheels)
@@ -206,6 +207,8 @@ function KitCamera.run(car: Instance, hum: Humanoid, cfg: Config)
 			CockpitArms.hide()
 		end
 	end
+	local player = Players.LocalPlayer
+	local held = false
 	local conn: RBXScriptConnection
 	conn = RunService.RenderStepped:Connect(function(dt: number)
 		if not car.Parent or hum.SeatPart ~= seat then
@@ -226,6 +229,21 @@ function KitCamera.run(car: Instance, hum: Humanoid, cfg: Config)
 				cam.CameraType = Enum.CameraType.Custom
 			end
 			return
+		end
+		-- Something else has the camera (the daily case's room,
+		-- CameraRig.HELD): stand off, as our own cars' camera does. Until
+		-- 2026-12-20 this loop never looked, and the case opened with its top
+		-- row over the car on the road, its room never seen (the owner: "when
+		-- i click open daily case its really strange and it doesnt open that
+		-- page at all"). Taking the camera back, it is scripted again: the case
+		-- hands it back as Custom.
+		if player:GetAttribute(CameraRig.HELD) == true then
+			held = true
+			return
+		end
+		if held then
+			held = false
+			cam.CameraType = Enum.CameraType.Scriptable
 		end
 		local velocity = seat.AssemblyLinearVelocity
 		local heading = flat(seat.CFrame.LookVector) or dir
