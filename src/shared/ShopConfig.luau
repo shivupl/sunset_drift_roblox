@@ -27,7 +27,13 @@ ShopConfig.cars = {
 	akord = 20_000,
 	kamri12 = 35_000,
 	krownvik = 45_000,
+	-- The owner's pick from the store, 2026-12-21: a first guess beside the
+	-- Krown Vik Fleet (a newer police saloon), for the owner to set.
+	kabris = 55_000,
 	krownvikfleet = 60_000,
+	-- The owner's pick from the store, 2026-12-21: a first guess under the
+	-- Tahu (a working pickup, not a big SUV), for the owner to set.
+	hailuks = 75_000,
 	tahu = 90_000,
 	kruzer80 = 120_000,
 	lekzas = 160_000,

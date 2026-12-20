@@ -97,6 +97,11 @@ CarCockpits.cars = {
 	kamri07 = cockpit({ "SteeringWheel_P85", "SteeringWheel_P69" }, { -0.3838, 0.8851, -0.4146 }, { -0.0002, 0.3578, 0.9338 }, 0.343, 0.03),
 	lekzas = cockpit({ "SteeringWheel" }, { -0.3577, 0.9598, -0.4093 }, { 0.0002, 0.4154, 0.9096 }, 0.357, 0.07),
 	batrol = cockpit({ "SteeringWheel", "SteeringWheel_Wood", "SteeringWheel_Trim" }, { -0.5045, 1.1334, -0.3291 }, { 0.0011, 0.2387, 0.9711 }, 0.466),
+	-- The Kabris's wheel is the store kit's parts (rim, three spoke bars).
+	kabris = cockpit({ "SteeringWheel", "SteeringWheel_2", "SteeringWheel_3", "SteeringWheel_4" }, { -0.3924, 0.8876, -0.3612 }, { 0, 0.2646, 0.9644 }, 0.401),
+	-- The Hailuks's wheel spread over three textured cabin meshes (rim,
+	-- spokes, the pad's side), its emblem dropped (2026-12-21).
+	hailuks = cockpit({ "SteeringWheel", "SteeringWheel_2", "SteeringWheel_3" }, { -0.4144, 1.1232, -0.5993 }, { -0.0098, 0.3552, 0.9347 }, 0.410),
 } :: { [string]: Cockpit }
 
 function CarCockpits.of(carId: string?): Cockpit?

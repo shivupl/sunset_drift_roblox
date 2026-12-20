@@ -1623,6 +1623,278 @@ local cars: { [string]: CarEntry } = {
 		},
 	},
 
+	-- THE HAILUKS. A mid-2000s Japanese double-cab pickup from the Creator
+	-- Store (asset 5867303328, an A-Chassis car), brought to the store-car
+	-- standard (tools/carbody/README.md) by storecar.py hailuks: store
+	-- meshes by id, interior kept, 116,171 triangles of the store model's
+	-- 137,158. Dropped: the engine under the bonnet and its bay, a second
+	-- copy of the door cards, the plates and side stickers (decals and plain
+	-- parts) and the kit's parts. Every badge is raised lettering in the one
+	-- chrome mesh, cut out (generated Chrome): the maker's emblem on the
+	-- grille, the model name on the front bumper and on both front doors
+	-- with the engine badge, the maker's name, the model name and the trim
+	-- badge on the tailgate. The steering wheel is
+	-- built into four cabin meshes: cut out by wheelcut.py for the
+	-- first-person view (generated HailuksCabin), the maker's emblem on its
+	-- pad dropped; a roof lining (the roof's own faces turned inward) is
+	-- built into one of those cabin pieces, since the store model's was a
+	-- plain part and the roof is see-through from the seat without it. Its
+	-- own lamps, wheels, engine loop and startup; no horn
+	-- in its kit, so the shared one. The owner, 2026-12-21, of the in-game
+	-- shots of eight store cars: "ok add the hilux only then for now".
+	--
+	-- Placed at 0.2361 m a model stud, so its wheel centres sit on the real
+	-- 3.085 m wheelbase: 5.22 m long, 1.56 m track, 0.77 m tyres.
+	hailuks = {
+		displayName = "Hailuks",
+		blurb = "The desert's workhorse. Four doors, a bed and four-wheel drive.",
+		order = 15,
+		scale = 1.2,
+		rig = {
+			massKg = 2000,
+			-- Nose at -2.47 m, tail at +2.75 m.
+			collisionSizeM = { 1.75, 1.25, 5.0 },
+			centerOfMassM = { 0, -0.25, -0.1 },
+			shellMassFraction = 0.55,
+			wheelbaseM = 3.085,
+			trackWidthM = 1.5645,
+			wheelRadiusM = 0.3873,
+			wheelWidthM = 0.3522,
+			-- The store model's driver seat (0.41 m left of centre), 0.53 m off
+			-- the ground so a seated head clears the 1.73 m roof lining.
+			seatM = { -0.41, -0.48, -0.37 },
+		},
+		body = {
+			paint = Color3.fromRGB(236, 236, 232),
+			pieces = {
+				{ name = "Trim", meshId = 839188523, color = Color3.fromRGB(163, 162, 165), material = Enum.Material.SmoothPlastic, sizeM = { 1.8613, 0.1007, 1.9604 }, offsetM = { -0.0067, 0.482, -0.0571 }, rotationDeg = { -0.022, -0.232, 0.088 } },
+				{ name = "Trim_2", meshId = 839182509, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, sizeM = { 1.011, 0.4902, 0.2107 }, offsetM = { -0.0076, 0.8869, -2.2614 }, rotationDeg = { -0.022, -0.232, 0.088 } },
+				{ name = "Trim_3", meshId = 839190390, color = Color3.fromRGB(27, 42, 53), material = Enum.Material.SmoothPlastic, sizeM = { 1.7165, 0.4886, 4.7453 }, offsetM = { -0.0169, 0.6978, 0.111 }, rotationDeg = { -0.022, -0.232, 0.088 } },
+				{ name = "Trim_4", meshId = 839189662, color = Color3.fromRGB(99, 95, 98), material = Enum.Material.SmoothPlastic, sizeM = { 1.7216, 1.2259, 5.0366 }, offsetM = { -0.0178, 1.1537, 0.1594 }, rotationDeg = { -0.022, -0.232, 0.088 } },
+				{ name = "Glass", meshId = 839182262, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, transparency = 0.7, castShadow = false, sizeM = { 1.5411, 0.453, 2.2283 }, offsetM = { -0.0173, 1.5027, -0.089 }, rotationDeg = { -0.022, -0.232, 0.088 } },
+				{ name = "FogLamps", meshId = 839181910, color = Color3.fromRGB(205, 205, 205), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 1.5418, 0.1079, 0.0919 }, offsetM = { -0.0076, 0.6779, -2.1697 }, rotationDeg = { -0.022, -0.232, 0.088 } },
+				{ name = "Body", meshId = 839190603, paint = true, sizeM = { 2.0732, 0.1358, 0.2087 }, offsetM = { -0.0207, 1.3935, -0.8832 }, rotationDeg = { -0.022, -0.232, 0.088 } },
+				{ name = "Body_2", meshId = 839175934, paint = true, sizeM = { 1.718, 1.3386, 2.1672 }, offsetM = { -0.0169, 1.1443, -0.047 }, rotationDeg = { -0.022, -0.232, 0.088 } },
+				{ name = "Body_3", meshId = 839177733, paint = true, sizeM = { 1.8267, 0.7973, 1.7909 }, offsetM = { -0.0204, 0.8775, 1.8529 }, rotationDeg = { -0.022, -0.232, 0.088 } },
+				{ name = "Body_4", meshId = 839175668, paint = true, sizeM = { 1.8212, 0.8804, 1.4327 }, offsetM = { -0.01, 0.9057, -1.6937 }, rotationDeg = { -0.022, -0.232, 0.088 } },
+				{ name = "Trim_5", meshId = 1195354177, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.Plastic, sizeM = { 1.4877, 0.6363, 2.0342 }, offsetM = { -0.0186, 0.9577, 1.4852 }, rotationDeg = { -0.19, 179.772, -0.088 } },
+				{ name = "HeadLamps", meshId = 839182673, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, transparency = 0.6, castShadow = false, sizeM = { 1.59, 0.1957, 0.41 }, offsetM = { -0.0085, 1.0535, -2.1018 }, rotationDeg = { -0.022, -0.232, 0.088 } },
+				{ name = "HeadLamps_2", meshId = 839184724, color = Color3.fromRGB(163, 162, 165), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 1.59, 0.2057, 0.4125 }, offsetM = { -0.0085, 1.0485, -2.1006 }, rotationDeg = { -0.022, -0.232, 0.088 } },
+				{ name = "Chrome", mesh = "Hailuks/Chrome", color = Color3.fromRGB(202, 203, 209), material = Enum.Material.Metal, sizeM = { 1.0172, 0.3668, 0.2502 }, offsetM = { -0.0082, 0.9836, -2.2862 } },
+				{ name = "Trim_6", meshId = 839190072, color = Color3.fromRGB(99, 95, 98), material = Enum.Material.SmoothPlastic, sizeM = { 1.5721, 1.3252, 3.4994 }, offsetM = { -0.0142, 1.1401, -0.7165 }, rotationDeg = { -0.022, -0.232, 0.088 } },
+				{ name = "Interior", meshId = 3482646631, textureId = 3482646695, color = Color3.fromRGB(50, 50, 50), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.8276, 0.9038, 1.24 }, offsetM = { 0.3805, 0.8432, -0.5976 }, rotationDeg = { 0.022, -179.84, -0.088 } },
+				{ name = "Interior_2", meshId = 3482638392, textureId = 3482638445, color = Color3.fromRGB(50, 50, 50), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.1879, 0.0432, 0.3095 }, offsetM = { 0.0066, 0.821, -0.4256 }, rotationDeg = { 0.022, -179.84, -0.088 } },
+				{ name = "Interior_3", mesh = "HailuksCabin/Interior_3", textureId = 3482490492, color = Color3.fromRGB(50, 50, 50), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 1.3774, 0.8665, 1.1686 }, offsetM = { -0.0123, 0.8408, -0.5619 } },
+				{ name = "Interior_4", meshId = 3491946684, textureId = 3491935120, color = Color3.fromRGB(50, 50, 50), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 1.4975, 1.1819, 1.112 }, offsetM = { -0.0219, 1.1631, 0.5116 }, rotationDeg = { 0.022, -179.84, -0.088 } },
+				{ name = "Interior_5", meshId = 3482667438, textureId = 3482667655, color = Color3.fromRGB(50, 50, 50), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.2476, 0.0676, 0.9518 }, offsetM = { -0.0197, 0.7682, 0.1994 }, rotationDeg = { 0.022, -179.84, -0.088 } },
+				{ name = "Interior_6", meshId = 3482654495, textureId = 3482654551, color = Color3.fromRGB(50, 50, 50), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.793, 0.9167, 1.2402 }, offsetM = { -0.3907, 0.8484, -0.5952 }, rotationDeg = { 0.022, -179.84, -0.088 } },
+				{ name = "Interior_7", mesh = "HailuksCabin/Interior_7", textureId = 3482627005, color = Color3.fromRGB(50, 50, 50), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.4276, 0.3327, 0.8074 }, offsetM = { -0.0449, 0.9629, -0.3755 } },
+				{ name = "Interior_8", mesh = "HailuksCabin/Interior_8", color = Color3.fromRGB(163, 162, 165), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 1.4167, 1.0042, 1.8527 }, offsetM = { -0.0218, 1.3036, 0.0928 } },
+				{ name = "Interior_9", meshId = 3482663800, textureId = 3482663991, color = Color3.fromRGB(50, 50, 50), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 1.3252, 0.2569, 1.3812 }, offsetM = { -0.0195, 0.6833, 0.0752 }, rotationDeg = { 0.022, -179.84, -0.088 } },
+				{ name = "Interior_10", mesh = "HailuksCabin/Interior_10", textureId = 3482651525, color = Color3.fromRGB(50, 50, 50), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.4826, 0.5992, 0.6191 }, offsetM = { -0.5737, 1.028, -0.8901 } },
+				{ name = "Interior_11", meshId = 3482480663, textureId = 3482480715, color = Color3.fromRGB(50, 50, 50), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 1.3398, 1.0986, 1.5632 }, offsetM = { -0.0203, 1.1143, 0.1157 }, rotationDeg = { 0.022, -179.84, -0.088 } },
+				{ name = "Interior_12", meshId = 3482582684, textureId = 3482582747, color = Color3.fromRGB(50, 50, 50), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 2.0773, 0.5846, 0.9482 }, offsetM = { -0.0239, 1.4165, -0.5297 }, rotationDeg = { 0.022, -179.84, -0.088 } },
+				{ name = "Interior_13", meshId = 3482829252, textureId = 3491935120, color = Color3.fromRGB(50, 50, 50), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 2.1007, 1.1909, 1.1206 }, offsetM = { -0.0232, 1.1551, -0.5427 }, rotationDeg = { 0.022, -179.84, -0.088 } },
+				{ name = "Indicators", meshId = 839185465, color = Color3.fromRGB(218, 133, 65), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.1634, 0.2326, 4.843 }, offsetM = { -0.7664, 1.0475, 0.2513 }, rotationDeg = { -0.022, -0.232, 0.088 } },
+				{ name = "Indicators_2", meshId = 839186400, color = Color3.fromRGB(218, 133, 65), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.169, 0.2326, 4.843 }, offsetM = { 0.733, 1.0498, 0.2574 }, rotationDeg = { -0.022, -0.232, 0.088 } },
+				{ name = "TailLamps", meshId = 839178017, color = Color3.fromRGB(196, 40, 28), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 1.6931, 0.4585, 1.2036 }, offsetM = { -0.0216, 1.0315, 2.0792 }, rotationDeg = { -0.022, -0.232, 0.088 } },
+				{ name = "ReverseLamps", meshId = 1842026069, color = Color3.fromRGB(237, 234, 234), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 1.6873, 0.0687, 0.0776 }, offsetM = { -0.0207, 0.8848, 2.6293 }, rotationDeg = { -0.022, -0.229, 0.088 } },
+				{ name = "SteeringWheel", mesh = "HailuksCabin/SteeringWheel", textureId = 3482490492, color = Color3.fromRGB(50, 50, 50), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.3877, 0.3959, 0.1633 }, offsetM = { -0.4149, 1.1226, -0.6001 } },
+				{ name = "SteeringWheel_2", mesh = "HailuksCabin/SteeringWheel_2", textureId = 3482627005, color = Color3.fromRGB(50, 50, 50), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.3126, 0.1516, 0.0786 }, offsetM = { -0.4147, 1.0922, -0.591 } },
+				{ name = "SteeringWheel_3", mesh = "HailuksCabin/SteeringWheel_3", textureId = 3482651525, color = Color3.fromRGB(50, 50, 50), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.2425, 0.2064, 0.1111 }, offsetM = { -0.4541, 1.0777, -0.5997 } },
+			},
+			wheelPieces = {
+				{ name = "Tyre", meshId = 1006374813, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.Sand, sizeM = { 0.3522, 0.7745, 0.7745 }, offsetM = { 0, 0, 0 }, rotationDeg = { 0.321, -0.229, 0.088 } },
+				{ name = "Rim", meshId = 1193303561, color = Color3.fromRGB(99, 95, 98), material = Enum.Material.SmoothPlastic, sizeM = { 0.3958, 0.1847, 0.3958 }, offsetM = { -0.0614, -0.0001, -0.0002 }, rotationDeg = { -0.329, 179.771, -90.088 } },
+				{ name = "Rim_Face", meshId = 1193303721, color = Color3.fromRGB(248, 248, 248), material = Enum.Material.SmoothPlastic, sizeM = { 0.3098, 0.0149, 0.3247 }, offsetM = { -0.1488, 0.0092, -0.0029 }, rotationDeg = { -0.329, 179.771, -90.088 } },
+			},
+		},
+		tuning = {
+			-- Four-wheel drive, as the real 4x4 (its A-Chassis tune says RWD).
+			drivetrain = { layout = "AWD" },
+			-- Between the Kamri's and the Kruzer 80's, at its 2.0 t.
+			suspension = { stiffness = 41000, damping = 3800, antiRollFront = 8200, antiRollRear = 5400 },
+			twoWheel = { liftTorque = 15000, leanInTorque = 5400, leanOutTorque = 5000, balanceSpring = 140 },
+			effects = {
+				-- Its A-Chassis "Rev" loop, one file for every layer, and its
+				-- "Start". The plugin plays the loop at pitch 0.05 + rpm / 7000
+				-- (its redline): 1 at 6650 rpm, so refRpm 6650.
+				engineAudio = {
+					startSoundId = "rbxassetid://1600749869",
+					layers = {
+						idle = { soundId = "rbxassetid://948228546", refRpm = 6650, volume = 0.5, eq = { 0, 0, -6 } },
+						lowLoad = { soundId = "rbxassetid://948228546", refRpm = 6650, volume = 0.8, eq = { 3, 0, -3 } },
+						highLoad = { soundId = "rbxassetid://948228546", refRpm = 6650, volume = 1, eq = { 0, 2, 2 } },
+						overrun = { soundId = "rbxassetid://948228546", refRpm = 6650, volume = 0.5, eq = { 0, -2, -8 } },
+					},
+				},
+			},
+		},
+	},
+	-- THE KABRIS. An early-2010s full-size police saloon from the Creator
+	-- Store (asset 120976833845234, an A-Chassis car), brought to the
+	-- store-car standard (tools/carbody/README.md) by storecar.py kabris:
+	-- store meshes by id, interior kept. Dropped: the kit's invisible lamp
+	-- shapes, the hubcaps (invisible), the plates (plain parts), the
+	-- bowtie on the steering wheel's hub. The bowties on the boot, grille
+	-- and grille surround and the boot's model name are cut out of their
+	-- meshes (generated Trim_2, Trim_10, Trim_11). Its own lamps, wheels,
+	-- horn, chime, startup and engine. The owner,
+	-- 2026-12-21, of the in-game shots of eight store cars: "and the caprice
+	-- also actually".
+	--
+	-- Placed at 0.2674 m a model stud, so its wheel centres sit on the real
+	-- 3.007 m wheelbase: 5.22 m long, 1.72 m track, 0.71 m tyres.
+	kabris = {
+		displayName = "Kabris",
+		blurb = "The long police saloon. Rear-wheel drive and room to swing it.",
+		order = 16,
+		scale = 1.2,
+		rig = {
+			massKg = 1800,
+			-- Nose at -2.46 m, tail at +2.76 m.
+			collisionSizeM = { 1.85, 1.1, 5.1 },
+			centerOfMassM = { 0, -0.3, -0.1 },
+			shellMassFraction = 0.35,
+			wheelbaseM = 3.007,
+			trackWidthM = 1.7225,
+			wheelRadiusM = 0.3574,
+			wheelWidthM = 0.2342,
+			-- The store model's driver seat (0.39 m left of centre), 0.38 m off
+			-- the ground so a seated head clears the 1.66 m roof.
+			seatM = { -0.39, -0.53, -0.16 },
+		},
+		body = {
+			paint = Color3.fromRGB(240, 240, 236),
+			pieces = {
+				{ name = "Trim", meshId = 9474747746, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, sizeM = { 1.2731, 0.4267, 0.6695 }, offsetM = { 0.0011, 0.9598, 2.3071 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Trim_2", mesh = "Kabris/Trim_2", color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, sizeM = { 1.0905, 0.0642, 0.0569 }, offsetM = { 0.0011, 0.8543, 2.6153 } },
+				{ name = "Body", meshId = 123226944262835, paint = true, sizeM = { 1.2731, 0.4267, 0.6759 }, offsetM = { 0.0011, 0.9599, 2.3104 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Interior", meshId = 5248647379, color = Color3.fromRGB(196, 40, 28), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.0449, 0.0268, 0.0163 }, offsetM = { -0.33, 0.9572, -0.6467 }, rotationDeg = { 1.768, -8.262, 5.234 } },
+				{ name = "Glass", meshId = 9475049613, textureId = 8452075400, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, transparency = 0.7, castShadow = false, sizeM = { 0.1927, 0.3942, 0.8115 }, offsetM = { 0.7572, 1.2444, 0.848 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Interior_2", meshId = 9475047604, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.2178, 1.0349, 0.9634 }, offsetM = { 0.7454, 0.924, 0.8528 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Interior_3", meshId = 9475046784, color = Color3.fromRGB(86, 36, 36), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.0593, 0.609, 0.8718 }, offsetM = { 0.7888, 0.7239, 0.8225 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Body_2", meshId = 72872058368577, paint = true, sizeM = { 0.3353, 1.1363, 1.1352 }, offsetM = { 0.8041, 0.8983, 0.8605 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Body_3", meshId = 9475044687, paint = true, sizeM = { 0.306, 0.5067, 1.0801 }, offsetM = { 0.8014, 1.2131, 0.886 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Trim_3", meshId = 9475048345, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, sizeM = { 0.0902, 0.1577, 0.8847 }, offsetM = { 0.8082, 1.0246, 0.8725 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Body_4", meshId = 122352632916748, paint = true, sizeM = { 0.3353, 1.1363, 1.1352 }, offsetM = { -0.802, 0.8985, 0.8605 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Trim_4", meshId = 9475019911, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, sizeM = { 0.0902, 0.1577, 0.8847 }, offsetM = { -0.8061, 1.0249, 0.8725 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Glass_2", meshId = 9475023138, textureId = 8452075400, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, transparency = 0.7, castShadow = false, sizeM = { 0.1927, 0.3942, 0.8115 }, offsetM = { -0.755, 1.2446, 0.848 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Interior_4", meshId = 9475017043, color = Color3.fromRGB(86, 36, 36), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.0593, 0.609, 0.8718 }, offsetM = { -0.7867, 0.7242, 0.8225 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Body_5", meshId = 9475015881, paint = true, sizeM = { 0.306, 0.5067, 1.0801 }, offsetM = { -0.7992, 1.2133, 0.886 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Interior_5", meshId = 9475018518, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.2178, 1.0349, 0.9634 }, offsetM = { -0.7433, 0.9243, 0.8528 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "SteeringWheel", meshId = 9475486791, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.3072, 0.0861, 0.0506 }, offsetM = { -0.3924, 0.8653, -0.3383 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "SteeringWheel_2", meshId = 9475490151, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.3089, 0.0416, 0.0389 }, offsetM = { -0.3924, 0.8932, -0.3533 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "SteeringWheel_3", meshId = 9475484360, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.4015, 0.3863, 0.1794 }, offsetM = { -0.3924, 0.8944, -0.3604 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "SteeringWheel_4", meshId = 9475486791, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.3072, 0.0861, 0.0506 }, offsetM = { -0.3924, 0.8653, -0.3383 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Interior_6", meshId = 9474973134, color = Color3.fromRGB(86, 36, 36), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.132, 0.6124, 1.0191 }, offsetM = { -0.7544, 0.7203, -0.2616 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Trim_5", meshId = 9474983964, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, sizeM = { 0.0891, 0.1916, 0.9123 }, offsetM = { -0.792, 0.9931, -0.2065 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Trim_6", meshId = 9474972858, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, sizeM = { 0.2076, 0.0851, 0.1681 }, offsetM = { -0.9758, 1.0709, -0.569 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Interior_7", meshId = 9474978840, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.0645, 0.0703, 0.096 }, offsetM = { -0.7146, 0.9598, -0.6055 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Interior_8", meshId = 9474977995, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.212, 1.0409, 1.1163 }, offsetM = { -0.7474, 0.918, -0.213 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Interior_9", meshId = 9474980936, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.0443, 0.0122, 0.1062 }, offsetM = { -0.755, 0.744, -0.1194 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Body_6", meshId = 132910873003093, paint = true, sizeM = { 0.3304, 1.1666, 1.27 }, offsetM = { -0.802, 0.8825, -0.2115 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Glass_3", meshId = 9474991067, textureId = 8452075400, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, transparency = 0.7, castShadow = false, sizeM = { 0.1925, 0.4621, 0.9162 }, offsetM = { -0.7571, 1.2073, -0.113 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Body_7", meshId = 9474975007, paint = true, sizeM = { 0.4389, 0.5801, 1.216 }, offsetM = { -0.866, 1.1757, -0.186 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Body_8", meshId = 139454590808428, paint = true, sizeM = { 0.3304, 1.1666, 1.27 }, offsetM = { 0.8041, 0.8823, -0.2115 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Interior_10", meshId = 9475077662, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.0645, 0.0703, 0.096 }, offsetM = { 0.7168, 0.9596, -0.6055 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Trim_7", meshId = 9475079785, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, sizeM = { 0.0891, 0.1916, 0.9123 }, offsetM = { 0.7942, 0.9929, -0.2065 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Glass_4", meshId = 9475080923, textureId = 8452075400, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, transparency = 0.7, castShadow = false, sizeM = { 0.1925, 0.4621, 0.9162 }, offsetM = { 0.7593, 1.2071, -0.113 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Interior_11", meshId = 9475076916, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.212, 1.0409, 1.1163 }, offsetM = { 0.7495, 0.9177, -0.213 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Interior_12", meshId = 9475076023, color = Color3.fromRGB(86, 36, 36), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.132, 0.6124, 1.0191 }, offsetM = { 0.7565, 0.72, -0.2616 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Trim_8", meshId = 9475075010, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, sizeM = { 0.2076, 0.0851, 0.1681 }, offsetM = { 0.978, 1.0706, -0.569 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Body_9", meshId = 9475074608, paint = true, sizeM = { 0.4389, 0.5801, 1.216 }, offsetM = { 0.8682, 1.1754, -0.186 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Trim_9", meshId = 9474706077, color = Color3.fromRGB(0, 0, 0), material = Enum.Material.SmoothPlastic, sizeM = { 1.5246, 0.4947, 1.4293 }, offsetM = { 0.001, 0.7923, -1.6811 }, rotationDeg = { -0.348, 180, 0.009 } },
+				{ name = "Body_10", meshId = 87859129598271, paint = true, sizeM = { 1.5245, 0.4975, 1.4302 }, offsetM = { 0.001, 0.7936, -1.6816 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Trim_10", mesh = "Kabris/Trim_10", color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, sizeM = { 0.7133, 0.1542, 0.1098 }, offsetM = { 0.001, 0.6758, -2.3123 } },
+				{ name = "Trim_11", mesh = "Kabris/Trim_11", color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, sizeM = { 0.7857, 0.2299, 0.1499 }, offsetM = { 0.001, 0.6907, -2.3137 } },
+				{ name = "Interior_13", meshId = 1420155252, color = Color3.fromRGB(0, 0, 0), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.149, 0.3189, 0.2359 }, offsetM = { -0.4536, 0.5437, -0.9131 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Interior_14", meshId = 1420155971, color = Color3.fromRGB(0, 0, 0), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.0843, 0.3244, 0.2359 }, offsetM = { -0.3029, 0.5367, -0.8813 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Interior_15", meshId = 5248647379, color = Color3.fromRGB(196, 40, 28), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.0449, 0.0268, 0.0163 }, offsetM = { -0.5018, 0.9573, -0.6492 }, rotationDeg = { 1.813, -8.604, 4.213 } },
+				{ name = "Body_11", meshId = 122988829484022, paint = true, sizeM = { 1.932, 0.5907, 1.0072 }, offsetM = { 0.001, 0.527, 2.2584 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Trim_12", meshId = 9474838463, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, sizeM = { 1.9304, 0.5894, 0.9958 }, offsetM = { 0.001, 0.5264, 2.2533 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "HeadLamps", meshId = 9475102965, color = Color3.fromRGB(248, 248, 248), material = Enum.Material.Neon, transparency = 1, castShadow = false, sizeM = { 0.1502, 0.1378, 0.0522 }, offsetM = { -0.5107, 0.6832, -2.1213 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "HeadLamps_2", meshId = 9475103542, color = Color3.fromRGB(248, 248, 248), material = Enum.Material.Neon, transparency = 1, castShadow = false, sizeM = { 0.1502, 0.1378, 0.0522 }, offsetM = { 0.5127, 0.6831, -2.1213 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Trim_13", meshId = 9474676366, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, sizeM = { 1.5408, 0.1169, 0.2532 }, offsetM = { 0.001, 0.3435, -2.162 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Trim_14", meshId = 9474677360, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, sizeM = { 1.5897, 0.0197, 0.2904 }, offsetM = { 0.001, 0.1909, -2.056 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Trim_15", meshId = 9474668490, color = Color3.fromRGB(0, 0, 0), material = Enum.Material.SmoothPlastic, sizeM = { 1.9004, 0.4802, 0.6843 }, offsetM = { 0.001, 0.4212, -2.1075 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Glass_5", meshId = 9475092569, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, transparency = 0.7, castShadow = false, sizeM = { 1.6569, 0.2162, 0.3381 }, offsetM = { 0.0011, 1.2164, 1.482 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Glass_6", meshId = 9475091230, textureId = 8452075400, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, transparency = 0.7, castShadow = false, sizeM = { 1.4133, 0.3607, 0.7518 }, offsetM = { 0.0011, 1.2279, -0.6252 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Glass_7", meshId = 9475092200, textureId = 8452075400, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, transparency = 0.7, castShadow = false, sizeM = { 1.2632, 0.3089, 0.8253 }, offsetM = { 0.0011, 1.308, 1.6441 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Glass_8", meshId = 9475118326, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, transparency = 0.7, castShadow = false, sizeM = { 1.6466, 0.2254, 0.3739 }, offsetM = { 0.0022, 0.7166, -2.0952 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "TailLamps", meshId = 9475455241, color = Color3.fromRGB(190, 104, 98), material = Enum.Material.Neon, transparency = 1, castShadow = false, sizeM = { 0.169, 0.147, 0.1164 }, offsetM = { 0.6796, 1.0146, 2.5019 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "TailLamps_2", meshId = 9475388805, color = Color3.fromRGB(190, 104, 98), material = Enum.Material.Neon, transparency = 1, castShadow = false, sizeM = { 0.169, 0.147, 0.1164 }, offsetM = { -0.6775, 1.0148, 2.5019 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "TailLamps_3", meshId = 9475470614, color = Color3.fromRGB(190, 104, 98), material = Enum.Material.Neon, transparency = 1, castShadow = false, sizeM = { 0.3468, 0.032, 0.0088 }, offsetM = { 0.0011, 1.4307, 1.3108 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "HeadLamps_3", meshId = 9475113090, color = Color3.fromRGB(185, 166, 143), material = Enum.Material.Neon, transparency = 1, castShadow = false, sizeM = { 0.0748, 0.0748, 0.0161 }, offsetM = { -0.6791, 0.7055, -2.0591 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "HeadLamps_4", meshId = 9475113854, color = Color3.fromRGB(185, 166, 143), material = Enum.Material.Neon, transparency = 1, castShadow = false, sizeM = { 0.0748, 0.0748, 0.0161 }, offsetM = { 0.6802, 0.7053, -2.0591 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Body_12", meshId = 130141572974889, paint = true, sizeM = { 1.875, 0.0878, 0.3326 }, offsetM = { 0.001, 0.8314, -1.0369 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Body_13", meshId = 90070763138330, paint = true, sizeM = { 1.9082, 0.4627, 0.6929 }, offsetM = { 0.001, 0.4299, -2.1117 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Body_14", meshId = 140694798771061, paint = true, sizeM = { 1.9671, 1.3328, 4.4206 }, offsetM = { 0.0011, 0.8423, 0.2342 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Body_15", meshId = 140167201273722, paint = true, sizeM = { 1.1561, 0.1195, 1.4679 }, offsetM = { 0.0011, 1.4711, 0.5208 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Trim_16", meshId = 9475453870, color = Color3.fromRGB(190, 104, 98), material = Enum.Material.SmoothPlastic, sizeM = { 0.287, 0.3062, 0.2973 }, offsetM = { 0.6865, 0.9685, 2.4408 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Interior_16", meshId = 10862560782, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.Glass, castShadow = false, sizeM = { 0.1514, 0.0872, 0.0021 }, offsetM = { 0.0007, 0.9209, -0.5392 }, rotationDeg = { 22.867, -179.996, 0.01 } },
+				{ name = "Trim_17", meshId = 9475409605, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, sizeM = { 0.287, 0.3062, 0.2973 }, offsetM = { -0.6843, 0.9687, 2.4408 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "ReverseLamps", meshId = 9475439484, color = Color3.fromRGB(248, 248, 248), material = Enum.Material.Neon, transparency = 1, castShadow = false, sizeM = { 0.1198, 0.0527, 0.0711 }, offsetM = { -0.6085, 0.8582, 2.5351 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "ReverseLamps_2", meshId = 9475446961, color = Color3.fromRGB(248, 248, 248), material = Enum.Material.Neon, transparency = 1, castShadow = false, sizeM = { 0.1198, 0.0527, 0.0711 }, offsetM = { 0.6105, 0.858, 2.5351 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "HeadLamps_5", meshId = 9475215895, color = Color3.fromRGB(185, 166, 143), material = Enum.Material.Neon, castShadow = false, sizeM = { 0.1265, 0.1534, 0.1199 }, offsetM = { -0.7588, 0.7169, -1.9652 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "HeadLamps_6", meshId = 9475265698, color = Color3.fromRGB(185, 166, 143), material = Enum.Material.Neon, castShadow = false, sizeM = { 0.1265, 0.1534, 0.1199 }, offsetM = { 0.76, 0.7166, -1.9652 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Interior_17", meshId = 113479852751118, color = Color3.fromRGB(0, 0, 0), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.4826, 0.1316, 0.4715 }, offsetM = { 0.4024, 0.332, -0.1032 }, rotationDeg = { 0, 0, -0.009 } },
+				{ name = "Interior_18", meshId = 79708169997470, color = Color3.fromRGB(0, 0, 0), material = Enum.Material.Cardboard, castShadow = false, sizeM = { 0.5032, 0.9319, 0.769 }, offsetM = { 0.4025, 0.8211, -0.0254 }, rotationDeg = { 0, 0, -0.009 } },
+				{ name = "Interior_19", meshId = 131460918839034, textureId = 136501194715349, color = Color3.fromRGB(0, 0, 0), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.5772, 0.7356, 0.7455 }, offsetM = { 0.4201, 0.7053, -0.0586 }, rotationDeg = { 0, 0, -0.009 } },
+				{ name = "Interior_20", meshId = 9460230297, color = Color3.fromRGB(159, 161, 172), material = Enum.Material.Plastic, castShadow = false, sizeM = { 1.6553, 0.3058, 0.2964 }, offsetM = { 0.0011, 0.9684, 2.4403 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Interior_21", meshId = 9460198827, color = Color3.fromRGB(159, 161, 172), material = Enum.Material.Plastic, castShadow = false, sizeM = { 1.7362, 1.1952, 4.8801 }, offsetM = { 0.0011, 1.0598, 0.1587 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Interior_22", meshId = 79913313469520, color = Color3.fromRGB(159, 161, 172), material = Enum.Material.Plastic, castShadow = false, sizeM = { 1.5224, 0.8551, 0.5549 }, offsetM = { 0.001, 0.6604, 2.3639 }, rotationDeg = { 0, 0, -0.009 } },
+				{ name = "Interior_23", meshId = 9460266919, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.2154, 0.2911, 0.1477 }, offsetM = { -0.0052, 0.8057, -0.4747 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Interior_24", meshId = 9460284261, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.0498, 0.0594, 0.0329 }, offsetM = { -0.6231, 0.8651, -0.5511 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Interior_25", meshId = 89259278376004, color = Color3.fromRGB(0, 0, 0), material = Enum.Material.Cardboard, castShadow = false, sizeM = { 1.5068, 0.7666, 0.8672 }, offsetM = { 0.0011, 0.8226, 1.0624 }, rotationDeg = { 0, 0, -0.009 } },
+				{ name = "Interior_26", meshId = 9460234570, color = Color3.fromRGB(159, 161, 172), material = Enum.Material.Plastic, castShadow = false, sizeM = { 1.6105, 0.5923, 1.9284 }, offsetM = { 0.0006, 1.0416, -1.22 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Interior_27", meshId = 9460256291, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.7349, 0.4172, 0.395 }, offsetM = { -0.2515, 0.8624, -0.5192 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Interior_28", meshId = 74111667427221, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 1.6429, 1.1233, 3.6464 }, offsetM = { 0.0011, 0.8997, 0.815 }, rotationDeg = { 0, 0, -0.009 } },
+				{ name = "Interior_29", meshId = 9460322079, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 1.1729, 0.6451, 1.457 }, offsetM = { -0.0355, 1.1202, 0.2133 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Interior_30", meshId = 9460107136, color = Color3.fromRGB(159, 161, 172), material = Enum.Material.Plastic, castShadow = false, sizeM = { 1.6052, 0.5269, 2.8191 }, offsetM = { 0.0011, 1.2, 0.5286 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Interior_31", meshId = 9460319417, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 1.5071, 0.3856, 1.9402 }, offsetM = { 0.001, 0.4548, -0.0739 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Interior_32", meshId = 9460292278, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.1437, 0.078, 0.0395 }, offsetM = { 0.0011, 0.9187, -0.5402 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Interior_33", meshId = 9460293659, textureId = 9460295134, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.Plastic, castShadow = false, sizeM = { 1.9276, 0.849, 4.7969 }, offsetM = { 0.001, 0.6152, 0.201 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Interior_34", meshId = 9460290520, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 1.6565, 0.4227, 2.7384 }, offsetM = { 0.0011, 1.2153, 0.2835 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Interior_35", meshId = 9460304070, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 1.553, 0.6627, 1.6659 }, offsetM = { 0.001, 0.7111, -0.2111 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Interior_36", meshId = 9460311161, color = Color3.fromRGB(65, 65, 65), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 1.371, 0.2969, 0.2025 }, offsetM = { 0.0011, 0.8236, -0.5458 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Interior_37", meshId = 9460297071, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 1.3675, 0.17, 0.3833 }, offsetM = { 0.0011, 1.0055, -0.7078 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Interior_38", meshId = 9460239278, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 1.9509, 0.6672, 4.3722 }, offsetM = { 0.001, 0.4218, 0.1457 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Interior_39", meshId = 128780625455369, color = Color3.fromRGB(0, 0, 0), material = Enum.Material.Cardboard, castShadow = false, sizeM = { 0.5032, 0.9319, 0.769 }, offsetM = { -0.4026, 0.8213, -0.0254 }, rotationDeg = { 0, 0, -0.009 } },
+				{ name = "Interior_40", meshId = 77955540183715, textureId = 136501194715349, color = Color3.fromRGB(0, 0, 0), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.5771, 0.7356, 0.7455 }, offsetM = { -0.4204, 0.7054, -0.0586 }, rotationDeg = { 0, 0, -0.009 } },
+				{ name = "Interior_41", meshId = 117295444254555, color = Color3.fromRGB(0, 0, 0), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.4826, 0.1316, 0.4715 }, offsetM = { -0.4027, 0.3321, -0.1032 }, rotationDeg = { 0, 0, -0.009 } },
+				{ name = "TailLamps_4", meshId = 9475381723, color = Color3.fromRGB(117, 0, 0), material = Enum.Material.SmoothPlastic, transparency = 0.25, castShadow = false, sizeM = { 0.3055, 0.3094, 0.3167 }, offsetM = { -0.677, 0.9691, 2.4479 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "TailLamps_5", meshId = 9475451452, color = Color3.fromRGB(117, 0, 0), material = Enum.Material.SmoothPlastic, transparency = 0.25, castShadow = false, sizeM = { 0.3055, 0.3094, 0.3167 }, offsetM = { 0.679, 0.9689, 2.4479 }, rotationDeg = { 0, -180, 0.009 } },
+			},
+			wheelPieces = {
+				{ name = "Tyre", meshId = 9307689715, color = Color3.fromRGB(163, 162, 165), material = Enum.Material.Plastic, sizeM = { 0.2342, 0.714, 0.7148 }, offsetM = { 0, 0, 0 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Tyre_2", meshId = 9307684263, color = Color3.fromRGB(163, 162, 165), material = Enum.Material.Plastic, sizeM = { 0.2343, 0.6593, 0.6601 }, offsetM = { 0, 0, 0 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Rim", meshId = 5141947462, textureId = 5141942722, color = Color3.fromRGB(50, 50, 50), material = Enum.Material.Sand, sizeM = { 0.0669, 0.5014, 0.5014 }, offsetM = { -0.0717, 0, 0.0001 }, rotationDeg = { 0, -180, 0.009 } },
+			},
+		},
+		tuning = {
+			-- Rear-wheel drive, as the real car and its A-Chassis tune.
+			drivetrain = { layout = "RWD" },
+			effects = {
+				horn = { soundId = "rbxassetid://82837830857396" },
+				-- Its A-Chassis exhaust loop and idle. The plugin plays the
+				-- exhaust at pitch 0.3 + rpm / 8400 (its redline): 1 at 5880 rpm,
+				-- so refRpm 5880; the idle loop at a fixed pitch, so refRpm 800
+				-- (its idle) keeps it at pitch 1 there.
+				engineAudio = {
+					chimeSoundId = "rbxassetid://87557316183950",
+					startSoundId = "rbxassetid://8016211253",
+					layers = {
+						idle = { soundId = "rbxassetid://87645871509078", refRpm = 800, volume = 0.5, eq = { 0, 0, -6 } },
+						lowLoad = { soundId = "rbxassetid://101976062660946", refRpm = 5880, volume = 0.8, eq = { 3, 0, -3 } },
+						highLoad = { soundId = "rbxassetid://101976062660946", refRpm = 5880, volume = 1, eq = { 0, 2, 2 } },
+						overrun = { soundId = "rbxassetid://101976062660946", refRpm = 5880, volume = 0.5, eq = { 0, -2, -8 } },
+					},
+				},
+			},
+		},
+	},
+
 }
 
 return {

@@ -44,7 +44,10 @@ def read(path, db=CACHE_DB):
         import sqlite3
 
         con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
-        row = con.execute("SELECT content FROM files WHERE hex(id) = ?", (path[3:],)).fetchone()
+        # By the primary key: hex(id) = ? scans the whole table for every
+        # entry, and with 29,157 inline entries (2026-12-21) indexing the
+        # cache never finished.
+        row = con.execute("SELECT content FROM files WHERE id = ?", (bytes.fromhex(path[3:]),)).fetchone()
         con.close()
         return bytes(row[0]) if row else b""
     return open(path, "rb").read()

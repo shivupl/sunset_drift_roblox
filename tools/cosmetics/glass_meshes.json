@@ -10,5 +10,7 @@
   "2114248915": { "car": "sonatta", "piece": "Glass", "meshSize": [42.056801, 27.172009, 99.678101], "faces": 570 },
   "2011698704": { "car": "akord", "piece": "Glass_5", "meshSize": [194.179398, 65.894882, 394.162292], "faces": 80 },
   "8572219269": { "car": "kamri12", "piece": "Glass_2", "meshSize": [17.619091, 5.520157, 15.962271], "faces": 135 },
-  "12287729381": { "car": "kruzer300", "piece": "Glass_10", "meshSize": [15.906406, 4.671508, 6.719938], "faces": 232 }
+  "12287729381": { "car": "kruzer300", "piece": "Glass_10", "meshSize": [15.906406, 4.671508, 6.719938], "faces": 232 },
+  "839182262": { "car": "hailuks", "piece": "Glass", "meshSize": [112.014908, 32.929581, 161.964447], "faces": 264 },
+  "9475091230": { "car": "kabris", "piece": "Glass_6", "meshSize": [1.3652, 0.3484, 0.7262], "faces": 424 }
 }

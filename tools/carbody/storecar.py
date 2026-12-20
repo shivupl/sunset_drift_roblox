@@ -298,6 +298,64 @@ def role_kruzer300(p):
     return "Trim", {}
 
 
+def role_kabris(p):
+    n, i, tr, col, grp = p["n"], p["i"], p["tr"], tuple(p["col"]), p["p"]
+    # Its lamps: the headlamp inserts under the clear front lenses (115,
+    # 116) and the red tail lenses (150, 151) are seen; the kit's own light
+    # parts are invisible Neon shapes it shows when lit, and CarLamps shows
+    # them the same way: the low and high beams (89, 91, 73, 74), the brake
+    # shapes over the tail lenses and the high brake lamp (84, 85, 86), the
+    # reverse lamps (113, 114). The blinkers stay dropped.
+    if i in (115, 116, 73, 74, 89, 91):
+        return "HeadLamps", {"castShadow": False}
+    if i in (150, 151, 84, 85, 86):
+        return "TailLamps", {"castShadow": False}
+    if i in (113, 114):
+        return "ReverseLamps", {"castShadow": False}
+    # The body colour parts; the doors' window frames (13, 21, 39, 50) are
+    # light grey in the store model, a police two-tone, and read as white
+    # frames on a painted car (seen in pearl, 2026-12-21): painted too.
+    if col in ((37, 71, 51), (223, 223, 222)):
+        return "Body", {"paint": True}
+    if 0 < tr < 1:
+        return "Glass", {"castShadow": False}
+    # The steering wheel: its rim, spokes and hub are parts of their own.
+    if i in (25, 26, 27, 29):
+        return "SteeringWheel", {"castShadow": False}
+    # The cabin: seats, the dash and its pieces (Chassis), the door cards,
+    # the pedals, the gauge needles.
+    if grp in ("L seat", "R seat", "CarDash", "Chassis", "BP", "GP") or i in (7, 65, 10, 11, 20, 22, 31, 35, 47, 48, 34, 44, 36):
+        return "Interior", {"castShadow": False}
+    return "Trim", {}
+
+
+def role_hailuks(p):
+    n, grp = p["n"], p["p"]
+    # Its lamps are the kit's own lamp parts: the headlamp unit with its
+    # clear cover (the whole lamp face), the fog lamps, the red tail cluster
+    # (Brake), the reverse strip (RV) and the amber Left/Right strips, each
+    # one mesh holding that side's front and rear indicators.
+    if n in ("Headlight", "Headlightglass"):
+        return "HeadLamps", {"castShadow": False}
+    if n == "Foglights":
+        return "FogLamps", {"castShadow": False}
+    if n == "Brake":
+        return "TailLamps", {"castShadow": False}
+    if n == "RV":
+        return "ReverseLamps", {"castShadow": False}
+    if n in ("Left", "Right"):
+        return "Indicators", {"castShadow": False}
+    if grp == "Paint":
+        return "Body", {"paint": True}
+    if n == "Glass":
+        return "Glass", {"castShadow": False}
+    if grp == "Interior":
+        return "Interior", {"castShadow": False}
+    if n == "Chrome":
+        return "Chrome", {}
+    return "Trim", {}
+
+
 CARS = {
     "kruzer80": {
         "title": "The early-90s Japanese full-size 4x4 (store 13118106368), with its interior",
@@ -610,6 +668,67 @@ CARS = {
         "wheelParts": {65: "Tyre"},
         "role": role_kruzer100,
         "paint": (40, 52, 60),
+    },
+    "kabris": {
+        "title": "The early-2010s full-size police saloon (store 120976833845234), with its interior",
+        "wheelbaseM": 3.007,
+        "dropGroups": {"InteriorLights", "Hubcap"},
+        # The kit's invisible tail-light shapes and blinkers, needles' glow,
+        # wheel marker and clutch pedal; the maker's emblem on the steering
+        # wheel's hub (28); the wheels (the front-left becomes wheelPieces).
+        "dropParts": {28, 8, 30, 59, 66, 75, 76, 88, 90, 92, 93, 94, 107, 108, 111, 117, 118,
+                      159, 160, 164, 166, 167, 171, 177, 178, 179, 182, 183, 184},
+        "dropTextures": set(),
+        "tyres": [167, 182, 160, 178],
+        "wheelParts": {167: "Tyre", 166: "Tyre_2", 171: "Rim"},
+        "frontPart": 54,  # the grille
+        "cuts": {
+            # The black strip across the boot lid carries the maker's bowtie
+            # (two islands) over it and the model name (seven letters) under
+            # its left end; the grille and its surround each carry a raised
+            # bowtie in the middle. Found in Play, 2026-12-21.
+            3: {"source": "trim_source.obj", "badges": [
+                ((-0.1, 0.05, -0.02), (0.1, 0.125, 0.02)),
+                ((0.29, -0.125, -0.03), (0.485, -0.09, 0.01)),
+            ]},
+            54: {"source": "grille_source.obj", "badges": [((-0.095, -0.035, 0.005), (0.095, 0.035, 0.05))]},
+            55: {"source": "surround_source.obj", "badges": [((-0.09, -0.045, 0.01), (0.09, 0.02, 0.05))]},
+        },
+        "role": role_kabris,
+        "paint": (240, 240, 236),
+    },
+    "hailuks": {
+        "title": "The mid-2000s Japanese double-cab pickup (store 5867303328), with its interior",
+        "wheelbaseM": 3.085,
+        "dropGroups": set(),
+        # A second copy of the front door's card with no texture (35), the
+        # engine under the bonnet (42) and its bay (43); the wheels (the
+        # front-left becomes wheelPieces).
+        "dropParts": {35, 42, 43, 69, 70, 71, 73, 74, 75, 77, 78, 79, 81, 82, 83},
+        "dropTextures": set(),
+        "tyres": [81, 75, 78, 71],
+        "wheelParts": {81: "Tyre", 83: "Rim", 82: "Rim_Face"},
+        "frontPart": 17,  # the headlamps
+        "cuts": {
+            # Every badge is raised lettering in the one chrome mesh: the
+            # maker's emblem on the grille (506 faces), the model name across
+            # the front bumper (5 letters), the maker's name on the tailgate's
+            # left (7 islands), the model name and the trim badge on its right
+            # (7), the model name and engine badge on each front door (14
+            # islands a side, found in Play). The emblem's black backing in the grille stays: black on
+            # the black grille.
+            18: {"source": "chrome_source.obj", "badges": [
+                ((-4.76, -1.22, -180.37), (4.6, 5.18, -177.06)),
+                ((-8.38, -15.36, -184.92), (8.3, -11.71, -184.35)),
+                ((-47.61, 12.73, 184.03), (-36.72, 14.71, 184.86)),
+                ((31.75, 10.5, 183.63), (47.53, 16.02, 184.92)),
+                # The model name and engine badge on each front door.
+                ((-61.2, 3.5, -81.5), (-59.4, 10.0, -64.7)),
+                ((59.4, 3.5, -81.5), (61.2, 10.0, -64.7)),
+            ]},
+        },
+        "role": role_hailuks,
+        "paint": (236, 236, 232),
     },
 }
 

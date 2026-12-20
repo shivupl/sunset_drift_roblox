@@ -105,6 +105,57 @@ CARS = {
             },
         ],
     },
+    # The Hailuks's wheel is built into four cabin meshes: the rim and its
+    # buttons (Interior_3, which also holds the dash), the spokes
+    # (Interior_7, with the console), the pad (Interior_10, with the gauge
+    # hood) and the maker's emblem on the pad (Interior_8, with the vents'
+    # chrome), which is dropped, not moved. The slab is fitted to the rim's
+    # island (0.39 m across, 21 degrees back); the gauge hood sits 0.04 m and
+    # more in front of it, outside the slab.
+    "hailuks": {
+        "folder": "HailuksCabin",
+        "title": "The Hailuks's cabin with its steering wheel cut out and its emblem dropped",
+        "plane": {"centre": (-0.4149, 1.1225, -0.6001), "normal": (0, 0.3563, 0.9344), "front": -0.035, "back": 0.03, "radiusM": 0.215},
+        "sources": [
+            # the rim and its buttons (each source its own wheel piece: each has its own texture)
+            {
+                "piece": "Interior_3", "meshId": 3482489719,
+                "meshSize": (1.593210, 1.055589, 1.352380),
+                "sizeM": (1.3774, 0.9126, 1.1692), "offsetM": (-0.0113, 0.8649, -0.5624), "rotationDeg": (0.022, -179.84, -0.088),
+                "take": "plane", "into": "SteeringWheel",
+            },
+            # the spokes
+            {
+                "piece": "Interior_7", "meshId": 3482626961,
+                "meshSize": (0.856156, 0.429688, 0.934497),
+                "sizeM": (0.7402, 0.3715, 0.8079), "offsetM": (-0.2001, 0.9825, -0.3754), "rotationDeg": (0.022, -179.84, -0.088),
+                "take": "plane", "into": "SteeringWheel_2",
+            },
+            # the pad (the rest is the gauge hood, the column stalks and the door switches)
+            {
+                "piece": "Interior_10", "meshId": 3482651436,
+                "meshSize": (0.558426, 0.693231, 0.757582),
+                "sizeM": (0.4828, 0.5993, 0.655), "offsetM": (-0.574, 1.0277, -0.8714), "rotationDeg": (0.022, -179.84, -0.088),
+                "take": "plane", "into": "SteeringWheel_3",
+            },
+            # the maker's emblem on the pad: dropped
+            {
+                "piece": "Interior_8", "meshId": 3482608344,
+                "meshSize": (1.593517, 0.548563, 0.992671),
+                "sizeM": (1.3777, 0.4743, 0.8582), "offsetM": (-0.0107, 1.0387, -0.4041), "rotationDeg": (0.022, -179.84, -0.088),
+                "take": "plane", "into": None,
+                # The roof lining, in this untextured piece's grey: the roof's
+                # own faces turned inward, 8 mm in, from the windscreen's top
+                # to the back window. The store model's lining was a flat
+                # plain part (34) 7 cm short of the windscreen: sky showed
+                # between them from the seat.
+                "addInside": [{
+                    "name": "lining", "groups": ["Body", "Body_2", "Body_3", "Body_4"],
+                    "within": ((-0.8, 1.5, -0.7), (0.8, 1.9, 1.1)), "insetM": 0.008,
+                }],
+            },
+        ],
+    },
     # The Kamri's wheel is parts of its own: the rim (P85) and the spoke bar
     # with its pad (P69). Nothing to cut. The maker's emblem on the pad
     # (P184) is dropped from the catalog like its other badges.
@@ -229,6 +280,34 @@ def piece(name, parts):
     return meshkit.Piece(name, pos - centre, np.concatenate(normals), np.concatenate(uvs), corner, hi - lo, centre)
 
 
+def inside(car, spec):
+    """The inside face of the body over the cabin, as (points, None, faces):
+    the store body's triangles in spec["within"] (a car-space box), turned to
+    face in and moved spec["insetM"] inward. Kept as
+    assets/cars/<car>/<name>_source.obj (car space) after the first run,
+    which reads the meshes from Studio's cache (carprobe)."""
+    path = os.path.join(ROOT, "assets", "cars", car, f"{spec['name']}_source.obj")
+    if not os.path.exists(path):
+        import carprobe
+        T, L = carprobe.soup(car)
+        lo, hi = (np.array(v) for v in spec["within"])
+        keep = np.array([any(str(l).startswith(g + " ") for g in spec["groups"]) for l in L])
+        tri = T[keep]
+        inbox = np.all((tri >= lo) & (tri <= hi), axis=(1, 2))
+        tri = tri[inbox]
+        P = tri.reshape(-1, 3)
+        F = np.arange(len(P)).reshape(-1, 3)
+        rbxcache.write_obj(path, P, F, header=f"{car} {spec['name']}: body faces over the cabin, car space")
+    P, F, _ = storecar.read_obj(path)
+    F = F[:, ::-1]  # face in
+    n = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]])
+    acc = np.zeros_like(P)
+    for k in range(3):
+        np.add.at(acc, F[:, k], n)
+    acc /= np.maximum(np.linalg.norm(acc, axis=1, keepdims=True), 1e-12)
+    return P + acc * spec["insetM"], None, F
+
+
 def fit(tri):
     """(pivot, axis, diameter) of a wheel from its car-space triangles."""
     c = tri.mean(1)
@@ -257,11 +336,21 @@ def main():
         P, F, T = source_mesh(key, src)
         C = car_space(P, src)
         m = wheel_faces(P, F, C, src, car.get("plane"))
-        wheel_tris.append(C[F[m]])
+        if src.get("into", True):
+            wheel_tris.append(C[F[m]])
         print(f"{src['piece']}: {int(m.sum())} of {len(F)} faces are the wheel")
         if src["take"] != "all":
-            rest.append(piece(src["piece"], [(C, T, F[~m])]))
-            wheel.setdefault(src["into"], []).append((C, T, F[m]))
+            # "addInside": the body's inside face over the cabin built into
+            # the piece (the Hailuks's roof lining: a plain part in the store
+            # model, which the store-car standard drops), so it needs no
+            # mesh slot of its own. The piece must be untextured: these
+            # faces get no texture space.
+            extra = [inside(key, spec) for spec in src.get("addInside", [])]
+            rest.append(piece(src["piece"], [(C, T, F[~m])] + extra))
+            # A source with no "into" loses its slab faces (a badge on the
+            # wheel: the Hailuks's emblem).
+            if src["into"]:
+                wheel.setdefault(src["into"], []).append((C, T, F[m]))
     pivot, axis, diameter = fit(np.concatenate(wheel_tris))
     tilt = math.degrees(math.asin(axis[1]))
     print(f"fit: pivotM = {vec(pivot)}, axis = {vec(axis)}, diameter {diameter:.3f} m, {tilt:.1f} degrees back")

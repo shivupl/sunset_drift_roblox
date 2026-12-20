@@ -619,6 +619,8 @@ GarageConfig.dealer = {
 		tahu = { 6 },
 		kruzer80 = { 6 },
 		kruzer300 = { 7 },
+		hailuks = { 6 },
+		kabris = { 7 },
 		batrol = { 7 },
 	} :: { [string]: { number } },
 }

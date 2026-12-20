@@ -21,6 +21,19 @@ CarPlateMounts.cars = {
 	-- The store model has no plate parts. Rear: the tailgate recess, 0.85
 	-- to 1.07 m up, its face 2.51 m back (carprobe.py); front: the bumper
 	-- face under the grille, 2.37 m forward. Checked by eye in Studio.
+	-- Store plate parts 152 (front bumper) and 149 (rear, the boot panel's
+	-- recess, leaning 5°), storecar.py --spots: both short-plate size.
+	kabris = {
+		front = { posM = { 0, 0.419, -2.455 }, format = "short" },
+		rear = { posM = { 0, 0.564, 2.705 }, format = "short", tiltDeg = 5 },
+	},
+	-- Store plate parts 41 (front, the bumper's slot under the grille: the
+	-- long plate, as the recess is 9 cm tall) and 40 (rear, the bumper's
+	-- centre), storecar.py --spots.
+	hailuks = {
+		front = { posM = { -0.001, 0.724, -2.469 }, format = "long" },
+		rear = { posM = { -0.024, 0.552, 2.663 }, format = "short" },
+	},
 	kruzer300 = {
 		front = { posM = { 0, 0.56, -2.375 }, format = "short" },
 		rear = { posM = { 0, 0.96, 2.515 }, format = "short" },

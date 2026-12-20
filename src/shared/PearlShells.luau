@@ -23,6 +23,8 @@ local PearlShells: { [string]: Shell } = {
 	kamri07 = { mesh = "Kamri07Pearl", anchor = "P102", anchorSize = Vector3.new(1.30543, 4.74686, 5.02886) },
 	akord = { mesh = "AkordPearl", anchor = "Body_9", anchorSize = Vector3.new(8.23586, 5.43343, 21.3634) },
 	batrol = { mesh = "BatrolPearl", anchor = "Body", anchorSize = Vector3.new(20.9349, 6.58543, 8.39529) },
+	hailuks = { mesh = "HailuksPearl", anchor = "Body_2", anchorSize = Vector3.new(7.36286, 5.73686, 9.288) },
+	kabris = { mesh = "KabrisPearl", anchor = "Body_14", anchorSize = Vector3.new(8.43043, 5.712, 18.94543) },
 	kamri12 = { mesh = "Kamri12Pearl", anchor = "Body_4", anchorSize = Vector3.new(9.61457, 5.60571, 20.2924) },
 	krownvik = { mesh = "KrownvikPearl", anchor = "Body_9", anchorSize = Vector3.new(8.38286, 5.46043, 15.9416) },
 	krownvikfleet = { mesh = "KrownvikfleetPearl", anchor = "Body_2", anchorSize = Vector3.new(8.43086, 3.42943, 15.3754) },

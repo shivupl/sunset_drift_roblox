@@ -368,6 +368,46 @@ CarCosmeticMounts.cars = {
 			riseM = 0.05,
 		},
 	},
+	kabris = {
+		-- Windows: Glass_6 the windscreen; Glass to Glass_4 the doors; Glass_7
+		-- the rear window and Glass_5 the strip under it. Glass_8 is the
+		-- headlamp lenses.
+		windows = { side = { "Glass", "Glass_2", "Glass_3", "Glass_4", "Glass_5", "Glass_7" }, screen = { "Glass_6" } },
+		windscreen = { piece = "Glass_6", side = "inside", heightM = 0.12, topGapM = 0.06, ends = "mesh" },
+		-- Exhaust: no pipe in its meshes, so a factory one on the left under
+		-- the rear bumper. The bumper's face is 2.676 m back from 0.45 m up
+		-- at x ±0.5; below it the rear underbody (part 126) ends at 2.39 m,
+		-- 0.25-0.42 m up, so the pipes' ends are inside it: riseM nominal.
+		-- Measured with carprobe.py, 2026-12-21.
+		exhaust = {
+			stock = { { posM = { -0.5, 0.33, 2.66 }, factory = true, pipeLengthM = 0.35, riseM = 0.04 } },
+			tips = { posM = { 0, 0.33, 2.705 }, spreadM = 1.0, pipeLengthM = 0.3 },
+			-- Quad pairs at ±0.4, so the outer left tip sits over its pipe.
+			quadSpreadM = 0.8,
+			bumperZ = 2.676,
+			riseM = 0.04,
+		},
+	},
+	hailuks = {
+		-- Windows: one glass mesh holds the windscreen, the side windows and
+		-- the rear window, so all of it takes the whole-car tint.
+		windows = { side = {}, screen = {}, whole = { "Glass" } },
+		windscreen = { piece = "Glass", side = "inside", heightM = 0.12, topGapM = 0.06, ends = "mesh" },
+		-- Exhaust: no pipe and no underbody in its meshes, so a factory one on
+		-- the left under the rear bumper. The bumper's face is 2.705 m back
+		-- from 0.55 m up; under it a step (Trim_3) 0.50-0.53 m up runs forward
+		-- to 2.0 m. Tips at 0.45 m, 3 cm past the face; the underside over the
+		-- pipes' ends (z 2.05-2.37) is 0.50-0.53 m up, 5-8 cm over their
+		-- centres. Measured with carprobe.py, 2026-12-21.
+		exhaust = {
+			stock = { { posM = { -0.55, 0.45, 2.69 }, factory = true, pipeLengthM = 0.35, riseM = 0.08 } },
+			tips = { posM = { 0, 0.45, 2.735 }, spreadM = 1.1, pipeLengthM = 0.3 },
+			-- Quad pairs at ±0.45, so the outer left tip sits over its pipe.
+			quadSpreadM = 0.9,
+			bumperZ = 2.705,
+			riseM = 0.05,
+		},
+	},
 	kamri12 = {
 		-- Windows: Glass_2 is the windscreen and the front side windows in
 		-- one, Glass the rear side windows and the rear window.
