@@ -88,6 +88,14 @@ end
 local function buildDial(dial: CarDashes.Dial, part: Part): Frame
 	local c = CarDashes.CANVAS
 	local g = surface(part, dial.face, c, c, dial.lightInfluence)
+	if dial.ring then
+		local ring = Instance.new("ImageLabel")
+		ring.Size = UDim2.fromScale(1, 1)
+		ring.BackgroundTransparency = 1
+		ring.Image = dial.ring
+		ring.ZIndex = 0
+		ring.Parent = g
+	end
 	local labels = dial.labels
 	if labels then
 		-- The numbers: each on a turned frame at the left edge, turned back

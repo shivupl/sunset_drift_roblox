@@ -36,14 +36,20 @@ CarPlateMounts.cars = {
 	},
 	-- Store plate parts 118 (front bumper) and 119 (rear, the boot panel's
 	-- recess, leaning 14°), storecar.py --spots: both short-plate size.
+	-- 2026-12-22 review: the store spot left this plate within 2 mm of the
+	-- bumper, and the bumper's far-away mesh showed through it; moved out to
+	-- clear it by about 1 cm, as the older cars do.
 	kamrilux = {
-		front = { posM = { -0.004, 0.455, -2.33 }, format = "short" },
-		rear = { posM = { -0.003, 0.821, 2.363 }, format = "short", tiltDeg = 14.2 },
+		front = { posM = { -0.004, 0.455, -2.339 }, format = "short" },
+		rear = { posM = { -0.003, 0.821, 2.372 }, format = "short", tiltDeg = 14.2 },
 	},
 	-- Store plate parts 171 (front, a drift build's plate off to the left on
 	-- the bumper) and 153 (rear bumper), storecar.py --spots.
+	-- 2026-12-22 review: the store spot left this plate within 2 mm of the
+	-- bumper, and the bumper's far-away mesh showed through it; moved out to
+	-- clear it by about 1 cm, as the older cars do.
 	karolla = {
-		front = { posM = { -0.41, 0.386, -2.073 }, format = "short" },
+		front = { posM = { -0.41, 0.386, -2.082 }, format = "short" },
 		rear = { posM = { 0.002, 0.394, 2.215 }, format = "short" },
 	},
 	-- Store plate parts 78 (front bumper) and 6 (the boot panel's recess),
@@ -54,8 +60,11 @@ CarPlateMounts.cars = {
 	},
 	-- Store plate parts 113 (front bumper) and 279 (rear, the boot lid's
 	-- recess, leaning 17°), storecar.py --spots.
+	-- 2026-12-22 review: the store spot left this plate within 2 mm of the
+	-- bumper, and the bumper's far-away mesh showed through it; moved out to
+	-- clear it by about 1 cm, as the older cars do.
 	altema = {
-		front = { posM = { 0.005, 0.415, -2.344 }, format = "short" },
+		front = { posM = { 0.005, 0.415, -2.354 }, format = "short" },
 		rear = { posM = { 0.004, 0.807, 2.386 }, format = "short", tiltDeg = 16.9 },
 	},
 	kruzer300 = {

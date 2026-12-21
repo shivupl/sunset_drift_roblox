@@ -22,7 +22,9 @@ return function(t: T)
 			t.eq(#d.posM, 3, `{id} {d.name}: posM is x, y, z`)
 			t.ok(d.sizeM[1] > 0 and d.sizeM[2] > 0 and d.sizeM[3] > 0, `{id} {d.name}: a real size`)
 			t.ok(d.degPerUnit > 0 and d.maxDeg > d.zeroDeg, `{id} {d.name}: the needle sweeps up the dial`)
-			t.ok(d.maxDeg - d.zeroDeg <= 300, `{id} {d.name}: the sweep fits on a dial ({d.maxDeg - d.zeroDeg} deg)`)
+			-- under a full turn with room to spare; the Altema's speedo really
+			-- sweeps 303.75 deg (nine 33.75 deg steps on its ring picture), 2026-12-22
+			t.ok(d.maxDeg - d.zeroDeg <= 320, `{id} {d.name}: the sweep fits on a dial ({d.maxDeg - d.zeroDeg} deg)`)
 			t.ok((d.needle.startPx or 0) < d.needle.lengthPx, `{id} {d.name}: the needle has length`)
 			t.eq(CarDashes.needleDeg(d, 0), d.zeroDeg, `{id} {d.name}: at rest it reads zero`)
 			t.eq(CarDashes.needleDeg(d, 1e6), d.maxDeg, `{id} {d.name}: it stops at the end of the dial`)

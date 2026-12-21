@@ -425,16 +425,19 @@ def role_ghawwasa(p):
     # Its lamps: the headlamp inserts (122) with the kit's lamp shape over
     # them (127, invisible until lit); the tail clusters (79) with the kit's
     # shape (129) and the high brake lamp (77); the kit's reverse shape
-    # (128); the front indicators. The clear lamp covers stay trim.
-    if i in (122, 127):
+    # (128); the front indicators. The clear lamp covers stay trim, but the
+    # inner headlamp cover (120) carries the reflectors' photo in front of
+    # the inserts and hid their glow, and the tail cover (125) did the same
+    # to the tail clusters (review, 2026-12-22): lenses too.
+    if i in (120, 122, 127):
         return "HeadLamps", {"castShadow": False}
-    if i in (77, 79, 129):
+    if i in (77, 79, 125, 129):
         return "TailLamps", {"castShadow": False}
     if i == 128:
         return "ReverseLamps", {"castShadow": False}
     if i == 126:
         return "Indicators", {"castShadow": False}
-    if i in (120, 121, 125):
+    if i == 121:
         return "Trim", {"castShadow": False}
     # The body colour, the lower two-tone panels with it (one colour in the
     # store model).

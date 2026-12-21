@@ -1,6 +1,7 @@
 --!strict
--- The working dash gauges three store cars came with, put back (the owner,
--- 2026-11-08: "yea put those guages back"). Each store model carried its
+-- The working dash gauges store cars came with, put back (the owner,
+-- 2026-11-08: "yea put those guages back"; the Karolla and Altema
+-- 2026-12-22). Each store model carried its
 -- dials as invisible parts in front of the painted dials, with a
 -- SurfaceGui each: a needle that turned, the backlit numbers, and a small
 -- screen with the gear and the clock. The body build keeps meshes only, so
@@ -39,6 +40,9 @@ export type Dial = {
 	maxDeg: number,
 	needle: Needle,
 	labels: Labels?,
+	-- A picture drawn over the whole dial under its numbers (the Altema's
+	-- store display drew its dial rings from one).
+	ring: string?,
 	-- How much the scene's light dims it: 0 glows like a backlit dial.
 	lightInfluence: number,
 }
@@ -183,6 +187,104 @@ CarDashes.cars = {
 				needle = { color = Color3.fromRGB(0, 0, 255), widthPx = 4, lengthPx = 88, startPx = 52 },
 				lightInfluence = 0,
 			},
+		},
+	},
+	-- The Karolla (2026-12-22, the owner: "make sure to maintain any
+	-- cool/useful scripts"): its kit turned two red needles on Motors over
+	-- the dials printed on its cluster mesh, speed -0.0132 rad a stud/s
+	-- (1.331 degrees a mph in the kit's 10-inch studs) held at 4.5 rad,
+	-- revs -0.000479 rad a rpm. Placed on each needle's hub, square to its
+	-- turning axis, the canvas upright; zeroDeg is where the store needle
+	-- rests (its bar runs along its part's -Z: BlockMesh offset). Its
+	-- third, a boost gauge on the dash top, reads a turbo our cars do not
+	-- have: left out.
+	karolla = {
+		dials = {
+			{
+				name = "Speed",
+				posM = { -0.3217, 0.8182, -0.5970 },
+				rotationDeg = { 0.03, -90.44, 107.366 },
+				sizeM = { 0.1127, 0.0049, 0.1127 },
+				face = Enum.NormalId.Bottom,
+				reads = "speedMph",
+				zeroDeg = -30.78,
+				degPerUnit = 1.33068,
+				maxDeg = -30.78 + 257.83,
+				needle = { color = Color3.fromRGB(255, 0, 0), widthPx = 5, lengthPx = 87, startPx = -25 },
+				lightInfluence = 0.2,
+			},
+			{
+				name = "Revs",
+				posM = { -0.4403, 0.8174, -0.5954 },
+				rotationDeg = { 0.03, -90.443, 107.555 },
+				sizeM = { 0.1127, 0.0049, 0.1127 },
+				face = Enum.NormalId.Bottom,
+				reads = "rpm",
+				zeroDeg = -90.72,
+				degPerUnit = 0.02746,
+				maxDeg = -90.72 + 0.02746 * 9000,
+				needle = { color = Color3.fromRGB(255, 0, 0), widthPx = 5, lengthPx = 87, startPx = -25 },
+				lightInfluence = 0.2,
+			},
+		},
+	},
+	-- The Altema (2026-12-22, as the Karolla): its whole cluster was a
+	-- store display (a SurfaceGui on the part Dash.D, 811 x 322), so
+	-- without it the cluster is blank. Rebuilt from it: the revs dial on
+	-- the left and the speed dial on the right, each a 245 px square with
+	-- its ring picture and its numbers every 33.75 degrees from straight
+	-- down (0 to 180 mph, 0 to 8 thousand rpm), a red needle, and the gear
+	-- between them. Each region is a part of its own with the display's
+	-- turn, moved into car space with storecar.car_frame.
+	altema = {
+		dials = {
+			{
+				name = "Revs",
+				posM = { -0.4439, 0.9137, -0.8104 },
+				rotationDeg = { 0.884, -89.704, 120.754 },
+				sizeM = { 0.0929, 0.0129, 0.0905 },
+				face = Enum.NormalId.Bottom,
+				reads = "rpm",
+				zeroDeg = -90,
+				degPerUnit = 33.75 / 1000,
+				maxDeg = -90 + 33.75 * 8,
+				needle = { color = Color3.fromRGB(255, 0, 0), widthPx = 3, lengthPx = 94 },
+				labels = { texts = { "0", "1", "2", "3", "4", "5", "6", "7", "8" }, startDeg = -90, stepDeg = 33.75, textSize = 24 },
+				ring = "rbxassetid://64378494",
+				lightInfluence = 0.2,
+			},
+			{
+				name = "Speed",
+				posM = { -0.2569, 0.9166, -0.8114 },
+				rotationDeg = { 0.884, -89.704, 120.754 },
+				sizeM = { 0.0929, 0.0129, 0.0905 },
+				face = Enum.NormalId.Bottom,
+				reads = "speedMph",
+				zeroDeg = -90,
+				degPerUnit = 33.75 / 20,
+				maxDeg = -90 + 33.75 * 9,
+				needle = { color = Color3.fromRGB(255, 0, 0), widthPx = 3, lengthPx = 94 },
+				labels = {
+					texts = { "0", "20", "40", "60", "80", "100", "120", "140", "160", "180" },
+					startDeg = -90,
+					stepDeg = 33.75,
+					textSize = 24,
+				},
+				ring = "rbxassetid://64378494",
+				lightInfluence = 0.2,
+			},
+		},
+		screen = {
+			posM = { -0.3503, 0.9126, -0.8095 },
+			rotationDeg = { 0.884, -89.704, 120.754 },
+			sizeM = { 0.0856, 0.0129, 0.0599 },
+			face = Enum.NormalId.Bottom,
+			canvas = { 100, 140 },
+			clockY = 45,
+			clockSize = 20,
+			gearY = 107,
+			gearSize = 37,
+			lightInfluence = 0,
 		},
 	},
 } :: { [string]: Dash }
