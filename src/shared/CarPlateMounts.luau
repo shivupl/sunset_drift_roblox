@@ -34,6 +34,30 @@ CarPlateMounts.cars = {
 		front = { posM = { -0.001, 0.724, -2.469 }, format = "long" },
 		rear = { posM = { -0.024, 0.552, 2.663 }, format = "short" },
 	},
+	-- Store plate parts 118 (front bumper) and 119 (rear, the boot panel's
+	-- recess, leaning 14°), storecar.py --spots: both short-plate size.
+	kamrilux = {
+		front = { posM = { -0.004, 0.455, -2.33 }, format = "short" },
+		rear = { posM = { -0.003, 0.821, 2.363 }, format = "short", tiltDeg = 14.2 },
+	},
+	-- Store plate parts 171 (front, a drift build's plate off to the left on
+	-- the bumper) and 153 (rear bumper), storecar.py --spots.
+	karolla = {
+		front = { posM = { -0.41, 0.386, -2.073 }, format = "short" },
+		rear = { posM = { 0.002, 0.394, 2.215 }, format = "short" },
+	},
+	-- Store plate parts 78 (front bumper) and 6 (the boot panel's recess),
+	-- storecar.py --spots.
+	ghawwasa = {
+		front = { posM = { 0.002, 0.316, -2.397 }, format = "short" },
+		rear = { posM = { 0.002, 0.716, 2.63 }, format = "short" },
+	},
+	-- Store plate parts 113 (front bumper) and 279 (rear, the boot lid's
+	-- recess, leaning 17°), storecar.py --spots.
+	altema = {
+		front = { posM = { 0.005, 0.415, -2.344 }, format = "short" },
+		rear = { posM = { 0.004, 0.807, 2.386 }, format = "short", tiltDeg = 16.9 },
+	},
 	kruzer300 = {
 		front = { posM = { 0, 0.56, -2.375 }, format = "short" },
 		rear = { posM = { 0, 0.96, 2.515 }, format = "short" },

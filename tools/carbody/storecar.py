@@ -356,6 +356,135 @@ def role_hailuks(p):
     return "Trim", {}
 
 
+def role_kamrilux(p):
+    n, i, tr, col = p["n"], p["i"], p["tr"], tuple(p["col"])
+    x, y, z = p["cf"][:3]
+    # Its lamps: the headlamp units (60, 67) under their clear covers (34,
+    # the whole lamp face); the red tail lenses (38, 46, 74, 87), the kit's
+    # red strips and high brake lamp (2, 3, 4) and the clear cover over the
+    # tail clusters (69); the kit's reverse lamps (7, 8) and indicators.
+    if i in (34, 60, 67):
+        return "HeadLamps", {"castShadow": False}
+    if i in (2, 3, 4, 38, 46, 69, 74, 87):
+        return "TailLamps", {"castShadow": False}
+    if i in (7, 8):
+        return "ReverseLamps", {"castShadow": False}
+    if i in (9, 10, 11, 12):
+        return "Indicators", {"castShadow": False}
+    # The maker named its painted panels PAINT (the black bonnet too).
+    if n == "PAINT":
+        return "Body", {"paint": True}
+    if 0 < tr < 1:
+        return "Glass", {"castShadow": False}
+    # The steering wheel: the plain wheel (114) under the badged spoke piece
+    # that is dropped (115).
+    if i == 114:
+        return "SteeringWheel", {"castShadow": False}
+    if col in ((205, 205, 205), (202, 203, 209), (180, 180, 180)):
+        return "Chrome", {}
+    # The cabin: everything else inside the doors, above the floor pan.
+    if -0.7 <= x <= 5.2 and 2.3 <= y <= 5.9 and 168 <= z <= 180:
+        return "Interior", {"castShadow": False}
+    return "Trim", {}
+
+
+KAROLLA_INTERIOR = {"Right", "Left", "FortuneCupHold", "Tachometer", "Speedometer", "Gauge", "Digitals",
+                    "Boost PSI Gauge", "Boost PSI Gaug", "Model", "THIS IS NOT THE SHIFTER", "THIS IS NOT TH"}
+
+
+def role_karolla(p):
+    n, i, tr, col, grp = p["n"], p["i"], p["tr"], tuple(p["col"]), p["p"]
+    # Its lamps: the clear headlamp covers (the whole lamp face), the red
+    # brake lenses, the reverse lenses and their clear cover, the amber
+    # corner and bumper indicators with the kit's own, the rear signals.
+    if i == 169:
+        return "HeadLamps", {"castShadow": False}
+    if i == 186:
+        return "TailLamps", {"castShadow": False}
+    if i in (30, 73):
+        return "ReverseLamps", {"castShadow": False}
+    if i in (152, 176, 177, 179, 180, 226, 228, 229, 230):
+        return "Indicators", {"castShadow": False}
+    # The body colour; the right mirror is dark red in the store model.
+    if col == (0, 16, 176) or i == 66:
+        return "Body", {"paint": True}
+    # The steering wheel and its quick-release hub.
+    if i in (248, 250, 251, 252, 253, 254, 255, 256):
+        return "SteeringWheel", {"castShadow": False}
+    # The cabin: seats, gauges and their glass, cup holders, the radio,
+    # pedals, shifter, mirror, the cabin shell.
+    if grp.startswith(tuple(KAROLLA_INTERIOR)) or i in (65, 163, 190, 231, 241, 243, 245):
+        return "Interior", {"castShadow": False}
+    if 0 < tr < 1:
+        return "Glass", {"castShadow": False}
+    return "Trim", {}
+
+
+def role_ghawwasa(p):
+    n, i, tr, grp = p["n"], p["i"], p["tr"], p["p"]
+    # Its lamps: the headlamp inserts (122) with the kit's lamp shape over
+    # them (127, invisible until lit); the tail clusters (79) with the kit's
+    # shape (129) and the high brake lamp (77); the kit's reverse shape
+    # (128); the front indicators. The clear lamp covers stay trim.
+    if i in (122, 127):
+        return "HeadLamps", {"castShadow": False}
+    if i in (77, 79, 129):
+        return "TailLamps", {"castShadow": False}
+    if i == 128:
+        return "ReverseLamps", {"castShadow": False}
+    if i == 126:
+        return "Indicators", {"castShadow": False}
+    if i in (120, 121, 125):
+        return "Trim", {"castShadow": False}
+    # The body colour, the lower two-tone panels with it (one colour in the
+    # store model).
+    if n in ("Paint", "Paint (Two Tone)"):
+        return "Body", {"paint": True}
+    if i in (44, 45, 46, 47):
+        return "SteeringWheel", {"castShadow": False}
+    # The cabin, with the maker's tint layers over it ("(Paint)", see-through
+    # dark copies of the cabin meshes).
+    if n.endswith("(Paint)") or grp in ("Interior", "Interior Paint") or i in (130, 169):
+        return "Interior", {"castShadow": False}
+    if 0 < tr < 1:
+        return "Glass", {"castShadow": False}
+    if n.startswith(("LDpanel", "RDpanel", "LDmisc", "RDmisc", "RearDoorsMisc", "RearDoorsPanel")):
+        return "Interior", {"castShadow": False}
+    return "Trim", {}
+
+
+ALTEMA_HEAD = (33, 90, 91, 92)
+ALTEMA_TAIL = (30, 44, 82, 83, 84, 85, 100, 281, 282, 287, 288)
+ALTEMA_REVERSE = (22, 42, 280, 286)
+ALTEMA_INDICATORS = (87, 88, 101, 224)
+
+
+def role_altema(p):
+    n, i, tr, col, mat = p["n"], p["i"], p["tr"], tuple(p["col"]), p["mat"]
+    x, y, z = p["cf"][:3]
+    # Its lamps are the kit's own lamp parts: the beam strips and their
+    # reflector (front), the red tail lenses on the body and the boot lid
+    # with the high brake lamp, the reverse strips and their clear lenses,
+    # the indicators (front, rear corners, the mirror's).
+    if i in ALTEMA_HEAD:
+        return "HeadLamps", {"castShadow": False}
+    if i in ALTEMA_TAIL:
+        return "TailLamps", {"castShadow": False}
+    if i in ALTEMA_REVERSE:
+        return "ReverseLamps", {"castShadow": False}
+    if i in ALTEMA_INDICATORS:
+        return "Indicators", {"castShadow": False}
+    if col == (248, 248, 248) and mat != "Neon":
+        return "Body", {"paint": True}
+    if 0 < tr < 1:
+        return "Glass", {"castShadow": False}
+    if i in (214, 215, 216):
+        return "SteeringWheel", {"castShadow": False}
+    if -10.6 <= x <= -1.5 and 1.9 <= y <= 5.8 and -15.2 <= z <= -7.6:
+        return "Interior", {"castShadow": False}
+    return "Trim", {}
+
+
 CARS = {
     "kruzer80": {
         "title": "The early-90s Japanese full-size 4x4 (store 13118106368), with its interior",
@@ -730,6 +859,98 @@ CARS = {
         "role": role_hailuks,
         "paint": (236, 236, 232),
     },
+    "kamrilux": {
+        "title": "The late-2000s family saloon in hajwala luxury trim (store 8781961149), with its interior",
+        "wheelbaseM": 2.775,
+        "dropGroups": set(),
+        # The boot's emblem and model name (91), the grille emblem and its
+        # black backing (31, 22), the steering wheel's badged spoke piece
+        # (115; the plain wheel under it stays), the maker's logos on the
+        # front headrests (116, 117); the wheels (the front-left becomes
+        # wheelPieces).
+        "dropParts": {91, 31, 22, 115, 116, 117, 185, 186, 188, 189, 191, 192, 194, 195},
+        "dropTextures": set(),
+        "tyres": [185, 189, 192, 195],
+        "wheelParts": {185: "Tyre", 186: "Rim"},
+        "frontPart": 31,  # the grille emblem
+        "role": role_kamrilux,
+        "paint": (152, 194, 219),
+    },
+    "karolla": {
+        "title": "The 1990s compact saloon, drift-built (store 11898899178), with its interior",
+        "wheelbaseM": 2.465,
+        "dropGroups": {"Skunk 2 Intake", "Compressor side", "Compressor sid", "Exhaust side", "Clamps"},
+        # The engine bay under the bonnet (the turbo kit and its branded
+        # parts: never seen with the bonnet shut); the boot's maker name
+        # (184), the maker's emblem on the steering wheel's hub (249), the
+        # seat maker's tags on the seats (33, 36, 38, 41); the plate blanks
+        # (153, 171, the spots); the wheels (the front-left becomes
+        # wheelPieces).
+        "dropParts": {45, 48, 49, 50, 51, 52, 53, 54, 55, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123,
+                      124, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135,
+                      184, 249, 33, 36, 38, 41, 153, 171,
+                      3, 6, 8, 10, 13, 15, 17, 20, 22, 24, 27, 29},
+        "dropTextures": set(),
+        # The intercooler shows through the bumper's mouth: its branded
+        # texture goes, plain alloy.
+        "plain": {125: (163, 162, 165)},
+        "tyres": [29, 8, 15, 22],
+        "wheelParts": {29: "Tyre", 27: "Rim", 24: "Rim_Spokes"},
+        # The tyre's texture carries sidewall lettering: plain rubber.
+        "wheelLook": {29: ((25, 25, 25), "Rubber")},
+        "frontPart": 169,  # the headlamp covers
+        "role": role_karolla,
+        "paint": (0, 16, 176),
+    },
+    "ghawwasa": {
+        "title": "The 1990s full-size luxury saloon (store 11146456458), with its interior",
+        "wheelbaseM": 3.04,
+        "dropGroups": {"Subs", "Speakers", "BassParts", "Box of Shells"},
+        # The boot's badges (5), the bonnet's star (12), the plates (6, 78,
+        # the spots), the invisible kit
+        # wheel (91), the remote (63), the boot's load (138-148), the boot
+        # lid's and bonnet's undersides and hinge (2, 3, 4, 10: never seen
+        # shut); the wheels (the front-left becomes wheelPieces).
+        "dropParts": {5, 12, 6, 78, 91, 63, 2, 3, 4, 10,
+                      138, 139, 140, 141, 142, 144, 145, 146, 147, 148,
+                      50, 51, 53, 54, 56, 57, 59, 60},
+        # The horn button's emblem disc (46) made plain dark: the star is
+        # in its texture, and without the disc the wheel's hub is a hole.
+        "plain": {46: (30, 30, 30)},
+        "dropTextures": set(),
+        "tyres": [50, 53, 56, 59],
+        "wheelParts": {50: "Tyre", 51: "Rim"},
+        "frontPart": 122,  # the headlamps
+        "role": role_ghawwasa,
+        "paint": (17, 17, 17),
+    },
+    "altema": {
+        "title": "The mid-2010s family saloon (store 4055256248), with its interior",
+        "wheelbaseM": 2.776,
+        "dropGroups": set(),
+        # Every invisible mesh (the kit's collision shells and lamp shapes);
+        # the boot's maker emblem and model name (283); the remote (290);
+        # the wheels (the front-left becomes wheelPieces; its tyres are
+        # unions, which the body builder cannot use, so the Batrol's tyre).
+        "dropParts": set([54, 57, 93, 94, 95, 96, 97, 98, 99, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 219, 220, 221, 222, 223, 225, 235, 242, 243, 244, 245, 246, 247, 249, 254, 255, 256, 265, 266, 297, 304, 311, 318]) | {283, 290, 294, 295, 296, 301, 302, 303, 308, 309, 310, 315, 316, 317},
+        "dropTextures": set(),
+        "tyres": [305, 298, 312, 319],
+        "wheelParts": {301: "Rim", 302: "Rim_Hub", 303: "Rim_Face"},
+        # Its rims are a photo (with the maker's logo) on an invisible disc
+        # and its tyres unions: these give the wheel's size and place, and
+        # the catalog swaps in the Akord's wheel (2026-12-22).
+        "batrolTyre": True,
+        "frontPart": 6,  # the grille
+        "cuts": {
+            # The maker's ring emblem and its name band are islands of the
+            # grille's chrome (6); the name's letters are islands of the
+            # black grille behind it (15).
+            6: {"source": "grille_source.obj", "badges": [((-0.1, -0.06, 0.0), (0.1, 0.1, 0.13))]},
+            15: {"source": "grilleback_source.obj", "badges": [((-0.1, -0.07, 0.0), (0.1, 0.1, 0.14))]},
+        },
+        "role": role_altema,
+        "paint": (248, 248, 248),
+    },
 }
 
 
@@ -1057,6 +1278,16 @@ def build(key):
             f.append(f"rotationDeg = {vec(euler_yxz(R), 3)}")
             wlines.append("{ " + ", ".join(f) + " },")
             tris_after += 4 * p.get("tris", 0)
+        if car.get("batrolTyre"):
+            # The store tyre is a union (the body builder takes meshes only):
+            # the Batrol's tyre, scaled to this car's.
+            w = BATROL_WHEEL[2]
+            wlines.append(
+                "{ " + f'name = "{w["name"]}", meshId = {w["meshId"]}, color = {colour(w["color"])}, '
+                f'material = Enum.Material.{w["material"]}, sizeM = {vec(np.array(w["sizeM"]) * k)}, '
+                f'offsetM = {vec(np.array(w["offsetM"]) * k)}, rotationDeg = {{ 0, 90, 0 }}' + " },"
+            )
+            tris_after += 4 * w["triangles"]
         wheel_width = float(min(by[car["tyres"][0]]["s"])) * mps
     else:
         for w in BATROL_WHEEL:

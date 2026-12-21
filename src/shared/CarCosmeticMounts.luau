@@ -408,6 +408,83 @@ CarCosmeticMounts.cars = {
 			riseM = 0.05,
 		},
 	},
+	kamrilux = {
+		-- Windows: Glass_2 the windscreen (the Kamri SE's mesh); Glass_6 the
+		-- rear window; the rest the doors.
+		windows = { side = { "Glass", "Glass_3", "Glass_4", "Glass_5", "Glass_6" }, screen = { "Glass_2" } },
+		windscreen = { piece = "Glass_2", side = "inside", heightM = 0.12, topGapM = 0.06, ends = "mesh" },
+		-- Exhaust: its own twin pipes (Trim_4) end under the rear bumper at
+		-- x ±0.567, 0.331 m up, 2.23 m back. The bumper face above them is
+		-- 2.267 m back (0.42 m up); tips 3 cm past it. The run's end is
+		-- inside its own pipes: riseM nominal. Measured with carprobe.py,
+		-- 2026-12-22.
+		exhaust = {
+			stock = { { posM = { -0.564, 0.331, 2.23 } }, { posM = { 0.57, 0.331, 2.229 } } },
+			tips = { posM = { 0, 0.331, 2.297 }, spreadM = 1.134, pipeLengthM = 0.3 },
+			-- Quad pairs at ±0.467, so each outer tip sits over its pipe.
+			quadSpreadM = 0.934,
+			bumperZ = 2.267,
+			riseM = 0.04,
+		},
+	},
+	karolla = {
+		-- Windows: one glass mesh holds every window, so all of it takes
+		-- the whole-car tint.
+		windows = { side = {}, screen = {}, whole = { "Glass" } },
+		windscreen = { piece = "Glass", side = "inside", heightM = 0.12, topGapM = 0.06, ends = "mesh" },
+		-- Exhaust: its own single pipe (Trim_7, the muffler's tail, Trim_8 its
+		-- tip) ends under the right of the rear bumper at (0.48, 0.224, 2.234).
+		-- The bumper face above it is 2.21 m back (0.36 m up); tips 4 cm
+		-- past it. The run ends inside its own muffler: riseM nominal.
+		-- Measured with carprobe.py, 2026-12-22.
+		exhaust = {
+			stock = { { posM = { 0.48, 0.224, 2.234 } } },
+			tips = { posM = { 0, 0.224, 2.25 }, spreadM = 0.96, pipeLengthM = 0.3 },
+			-- Quad pairs at ±0.38, so the outer right tip sits over its pipe.
+			quadSpreadM = 0.76,
+			bumperZ = 2.21,
+			riseM = 0.04,
+		},
+	},
+	ghawwasa = {
+		-- Windows: Glass_5 the windscreen; Glass and Glass_2 the front doors,
+		-- Glass_3 both rear doors in one mesh, Glass_4 the rear window.
+		windows = { side = { "Glass", "Glass_2", "Glass_3", "Glass_4" }, screen = { "Glass_5" } },
+		windscreen = { piece = "Glass_5", side = "inside", heightM = 0.12, topGapM = 0.06, ends = "mesh" },
+		-- Exhaust: no pipe in its meshes, so a factory one on the left under
+		-- the rear bumper. The bumper's lower edge is 0.25 m up, its face
+		-- 2.608 m back; under it the underbody (Trim_13) 0.19-0.24 m up runs
+		-- back to 2.47 m, so the pipes' ends are inside it: riseM nominal.
+		-- Measured with carprobe.py, 2026-12-22.
+		exhaust = {
+			stock = { { posM = { -0.5, 0.2, 2.62 }, factory = true, pipeLengthM = 0.35, riseM = 0.04 } },
+			tips = { posM = { 0, 0.2, 2.65 }, spreadM = 1.0, pipeLengthM = 0.3 },
+			-- Quad pairs at ±0.4, so the outer left tip sits over its pipe.
+			quadSpreadM = 0.8,
+			bumperZ = 2.608,
+			riseM = 0.04,
+		},
+	},
+	altema = {
+		-- Windows: Glass_2 the windscreen; Glass and Glass_3 the rear window;
+		-- the rest the doors.
+		windows = { side = { "Glass", "Glass_3", "Glass_4", "Glass_5", "Glass_6", "Glass_7" }, screen = { "Glass_2" } },
+		windscreen = { piece = "Glass_2", side = "inside", heightM = 0.12, topGapM = 0.06, ends = "mesh" },
+		-- Exhaust: its own twin outlets in the diffuser (Trim_8) at x ±0.526,
+		-- 0.345 m up, 2.41 m back. The diffuser's face above them is 2.42 m
+		-- back (0.38 m up); tips 4 cm past it. The underside over the run's
+		-- end (z 2.1) is the diffuser, 0.237 m up, under the pipe's centre:
+		-- riseM nominal. Measured with carprobe.py, 2026-12-22.
+		exhaust = {
+			stock = { { posM = { -0.528, 0.345, 2.41 } }, { posM = { 0.524, 0.345, 2.41 } } },
+			tips = { posM = { 0, 0.345, 2.46 }, spreadM = 1.052, pipeLengthM = 0.3 },
+			-- Quad pairs at ±0.426, so each outer tip sits over its outlet.
+			quadSpreadM = 0.852,
+			bumperZ = 2.42,
+			riseM = 0.04,
+		},
+	},
+
 	kamri12 = {
 		-- Windows: Glass_2 is the windscreen and the front side windows in
 		-- one, Glass the rear side windows and the rear window.

@@ -102,6 +102,16 @@ CarCockpits.cars = {
 	-- The Hailuks's wheel spread over three textured cabin meshes (rim,
 	-- spokes, the pad's side), its emblem dropped (2026-12-21).
 	hailuks = cockpit({ "SteeringWheel", "SteeringWheel_2", "SteeringWheel_3" }, { -0.4144, 1.1232, -0.5993 }, { -0.0098, 0.3552, 0.9347 }, 0.410),
+	-- The Kamri Lux's plain wheel, its badged spoke piece dropped (2026-12-22).
+	kamrilux = cockpit({ "SteeringWheel" }, { -0.3978, 0.8888, -0.4666 }, { 0.0013, 0.3658, 0.9307 }, 0.382),
+	-- The Karolla's sport wheel and its quick-release hub, eight store parts;
+	-- the column leans 35 degrees back, as a drift build's does.
+	karolla = cockpit({ "SteeringWheel", "SteeringWheel_2", "SteeringWheel_3", "SteeringWheel_4", "SteeringWheel_5", "SteeringWheel_6", "SteeringWheel_7", "SteeringWheel_8" }, { -0.3768, 0.7452, -0.4752 }, { -0.0005, 0.5766, 0.817 }, 0.336),
+	-- The Ghawwasa's wood-rimmed wheel, three textured store parts and the
+	-- horn button's disc (made plain, its star dropped).
+	ghawwasa = cockpit({ "SteeringWheel", "SteeringWheel_2", "SteeringWheel_3", "SteeringWheel_4" }, { -0.3967, 0.7811, -0.2125 }, { -0.0146, 0.3009, 0.9535 }, 0.411),
+	-- The Altema's wheel, three store parts.
+	altema = cockpit({ "SteeringWheel", "SteeringWheel_2", "SteeringWheel_3" }, { -0.3511, 0.9303, -0.4745 }, { -0.0051, 0.4844, 0.8748 }, 0.403),
 } :: { [string]: Cockpit }
 
 function CarCockpits.of(carId: string?): Cockpit?

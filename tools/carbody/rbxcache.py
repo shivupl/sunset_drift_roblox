@@ -149,7 +149,9 @@ def extents(points):
     """A decoded mesh's bounding-box size, or None where it is unusable: some
     cached meshes decode with NaN bounds (one NaN error scrambles a whole
     ranking, so a mesh that matched exactly ranked below misses), and flat
-    ones have a zero side."""
+    ones have a zero side, and a few decode with no points at all."""
+    if len(points) == 0:
+        return None
     ext = points.max(0) - points.min(0)
     if not np.isfinite(ext).all() or (ext <= 1e-6).any():
         return None

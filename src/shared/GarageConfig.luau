@@ -621,6 +621,10 @@ GarageConfig.dealer = {
 		kruzer300 = { 7 },
 		hailuks = { 6 },
 		kabris = { 7 },
+		kamrilux = { 6 },
+		karolla = { 6 },
+		ghawwasa = { 7 },
+		altema = { 6 },
 		batrol = { 7 },
 	} :: { [string]: { number } },
 }

@@ -30,6 +30,15 @@ ShopConfig.cars = {
 	-- The owner's pick from the store, 2026-12-21: a first guess beside the
 	-- Krown Vik Fleet (a newer police saloon), for the owner to set.
 	kabris = 55_000,
+	-- The owner's picks from the wider store search, 2026-12-22: first
+	-- guesses for the owner to set. The Karolla beside the starters (a light
+	-- old saloon), the Kamri Lux over the Kamri for its cabin, the Altema
+	-- beside the Krown Vik, the Ghawwasa under the Kruzer 80 (a classic
+	-- flagship).
+	karolla = 25_000,
+	kamrilux = 30_000,
+	altema = 40_000,
+	ghawwasa = 95_000,
 	krownvikfleet = 60_000,
 	-- The owner's pick from the store, 2026-12-21: a first guess under the
 	-- Tahu (a working pickup, not a big SUV), for the owner to set.
