@@ -690,8 +690,6 @@ GarageConfig.packs = {
 	-- Its courtesy light, on all the while: the seats show through the glass
 	-- from outside too. From the driver's seat, studs.
 	cabinLight = { at = Vector3.new(1.7, 2.2, 1), brightness = 1.1, range = 9, color = Color3.fromRGB(255, 226, 196) },
-	-- The three a pack's PASSES card names; its picture shows the rest.
-	lead = { starter = { "car", "cabin", "boost" }, vip = { "car", "boost", "discount" } } :: { [string]: { string } },
 	shots = { paint = "full", finish = "head", rims = "wheel", tint = "side", exhaust = "exhaustTips", flame = "exhaustFlames", cabin = "cabin" } :: { [string]: string },
 	sounds = { paint = "spray", finish = "spray", rims = "fit", tint = "spray" } :: { [string]: string },
 }

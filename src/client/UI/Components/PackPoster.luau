@@ -1,13 +1,15 @@
 --!strict
--- A pack's card on the store's PASSES (the owner, 2026-12-22: "in the store
--- itself it has to look way more appealing", and not bound to the slant). A
--- straight card that is nearly all picture: the pack's real car in the
--- pack's own place, one finished picture (tools/concepts/packs4_cut.py), the
--- VIP's exhausts burning, the name large at its head; at its foot the
--- three things it leads with, by name, how many more there are, and the
--- price beside them. (Until later that day it listed everything in the pack
--- in foil boxes: "it looks good but too crowded".) A tap anywhere opens the
+-- A pack's card on the store's PASSES (the owner, 2026-12-22: "it has to
+-- look way more appealing", then, of two straight cards under the slanted
+-- tabs: "the boxes themselves need some size/shape reworking to be more
+-- harmoneous"). It leans as the tabs and TODAY's banner do and is nearly all
+-- picture: the pack's real car in the pack's own place, one finished picture
+-- in the card's own shape (tools/concepts/packs5_cut.py; the card keeps its
+-- proportions, PackPoster.ASPECT), alive (PackLife), a light running round
+-- its gold line. The name is large at its head; at its foot everything in
+-- the pack rolls by (PackRoll) beside the price. A tap anywhere opens the
 -- showroom.
+local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
@@ -15,20 +17,20 @@ local UI = script.Parent.Parent
 local Make = require(UI:WaitForChild("Make"))
 local Motion = require(UI:WaitForChild("Motion"))
 local Button = require(script.Parent:WaitForChild("Button"))
-local PackFlame = require(script.Parent:WaitForChild("PackFlame"))
+local PackLife = require(script.Parent:WaitForChild("PackLife"))
+local PackRoll = require(script.Parent:WaitForChild("PackRoll"))
+local Prize = require(script.Parent:WaitForChild("Prize"))
 
 local PackPoster = {}
 
+-- A card's width over its height.
+PackPoster.ASPECT = Make.art.packCardSize.X / Make.art.packCardSize.Y
+
 export type Props = {
 	id: string,
-	width: number,
 	height: number,
 	title: string,
-	-- What it leads with, and how many more things are in it.
-	lead: { string },
-	more: number,
-	-- The letters in the longest of those names on any card beside this one.
-	longest: number,
+	things: { Prize.Thing },
 	buyHeight: number,
 	onBuy: () -> (),
 }
@@ -41,111 +43,99 @@ export type Card = {
 
 -- Shares of the card's height, and of its width where said.
 local K = {
-	nameY = 0.045, name = 0.17, nameW = 0.7,
+	nameY = 0.045, name = 0.17, nameW = 0.62,
 	pad = 0.045, -- of the width
-	-- The dark at the foot, and the words on it.
-	dark = 0.52, foot = 0.045,
-	line = 0.06, lineGap = 1.22, lineMax = 26,
-	buyW = 0.4, -- of the width
-	-- The scene, and how much of what a wide card cuts goes from its top.
-	scene = Vector2.new(1024, 988), cutTop = 0.5,
+	-- The dark at the foot, and what stands on it.
+	dark = 0.55, foot = 0.05,
+	row = 0.08, rows = 3,
+	buyW = 0.36, -- of the width
+	-- The light on its line: seconds a round.
+	round = 5,
 }
 local EM = 0.5
+local LINE = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromHex("#9A6A2A")),
+	ColorSequenceKeypoint.new(0.38, Theme.color.gold),
+	ColorSequenceKeypoint.new(0.5, Color3.new(1, 1, 1)),
+	ColorSequenceKeypoint.new(0.62, Theme.color.gold),
+	ColorSequenceKeypoint.new(1, Color3.fromHex("#9A6A2A")),
+})
 
 function PackPoster.new(parent: Instance?, props: Props): Card
-	local w, h = props.width, props.height
+	local h = props.height
+	local w = math.floor(h * PackPoster.ASPECT + 0.5)
+	local function leanAt(y: number): number
+		return Make.bannerLean(h - y)
+	end
 	local root = Make.frame(parent, "PackPoster")
 	root.AnchorPoint = Vector2.new(0.5, 0.5)
 	root.Size = UDim2.fromOffset(w, h)
 	Make.solid(root)
 	local scale = Make.scale(root)
 
-	-- The scene, filling the card.
-	local art = Make.art.packScene[props.id]
-	local cover = Make.frame(root, "Cover")
-	cover.Size = UDim2.fromScale(1, 1)
-	cover.ClipsDescendants = true
-	local scene = Make.image(cover, "Scene", art.card)
-	scene.Size = UDim2.fromScale(1, 1)
-	scene.ScaleType = Enum.ScaleType.Stretch
-	local full = K.scene
-	local shown = if w / h >= full.X / full.Y then Vector2.new(full.X, full.X * h / w) else Vector2.new(full.Y * w / h, full.Y)
-	local from = Vector2.new((full.X - shown.X) / 2, (full.Y - shown.Y) * K.cutTop)
-	scene.ImageRectSize = shown
-	scene.ImageRectOffset = from
-	Make.corner(scene, Theme.radius.lg)
-	local dark = Make.frame(root, "Dark", Theme.color.ground, 0)
-	dark.Size = UDim2.fromScale(1, 1)
-	dark.ZIndex = 2
-	Make.corner(dark, Theme.radius.lg)
-	-- (On the dark, which nothing clips.)
-	Make.stroke(dark, Theme.color.gold, 1.5, 0.1)
+	local function whole(name: string, image: string, z: number, color: Color3?): ImageLabel
+		local i = Make.image(root, name, image, color)
+		i.Size = UDim2.fromScale(1, 1)
+		i.ZIndex = z
+		return i
+	end
+	whole("Scene", Make.art.packScene[props.id].card, 1)
+	PackLife.new(root, props.id, "card", 2).set(true)
+	local dark = whole("Dark", Make.art.packCardMask, 3, Theme.color.ground)
 	local fall = Instance.new("UIGradient")
 	fall.Rotation = 90
 	fall.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.55),
-		NumberSequenceKeypoint.new(0.2, 1),
+		NumberSequenceKeypoint.new(0, 0.6),
+		NumberSequenceKeypoint.new(0.22, 1),
 		NumberSequenceKeypoint.new(K.dark, 1),
-		NumberSequenceKeypoint.new(0.76, 0.2),
-		NumberSequenceKeypoint.new(1, 0.04),
+		NumberSequenceKeypoint.new(0.78, 0.25),
+		NumberSequenceKeypoint.new(1, 0.05),
 	})
 	fall.Parent = dark
+	local line = whole("Line", Make.art.packCardEdge, 4)
+	local run = Instance.new("UIGradient")
+	run.Color = LINE
+	run.Rotation = 35
+	run.Parent = line
+	if not Motion.calm() then
+		TweenService:Create(run, TweenInfo.new(K.round, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1), { Rotation = 395 }):Play()
+	end
 
 	local pad = math.floor(w * K.pad)
 	local size = math.floor(math.min(h * K.name, w * K.nameW / (#props.title * EM)))
 	local title = Make.text(root, "Title", props.title, Theme.type.hero)
 	title.TextSize = size
 	title.TextTruncate = Enum.TextTruncate.None
-	title.Position = UDim2.fromOffset(pad, math.floor(h * K.nameY))
+	title.Position = UDim2.fromOffset(math.floor(leanAt(h * K.nameY + size / 2) + pad), math.floor(h * K.nameY))
 	title.Size = UDim2.fromOffset(w * 0.8, size)
-	title.ZIndex = 4
+	title.ZIndex = 5
 
-	local flame = art.flame
-	if flame then
-		-- (Laid on the whole picture, of which the card shows a piece.)
-		local on = Make.frame(cover, "Whole")
-		on.Position = UDim2.fromScale(-from.X / shown.X, -from.Y / shown.Y)
-		on.Size = UDim2.fromScale(full.X / shown.X, full.Y / shown.Y)
-		on.ZIndex = 2
-		PackFlame.new(on, flame.card, 1).set(true)
-	end
-
+	-- The foot: what is in it, and the price, on one base line.
 	local foot = h - math.floor(h * K.foot)
 	local buyH = props.buyHeight
-	local buyW = math.floor(w * K.buyW)
+	local buyW = math.floor(w * K.buyW + Make.bannerLean(buyH))
 	local buy = Button.new(root, {
 		text = "",
 		kind = "primary",
 		width = buyW,
 		height = buyH,
-		style = { font = Theme.type.button.font, size = math.floor(buyH * 0.6) },
-		straight = true,
+		style = { font = Theme.type.button.font, size = math.floor(buyH * 0.56) },
+		banner = true,
 		raised = true,
 		fade = true,
 		sound = "",
 		onActivated = props.onBuy,
 	})
 	buy.root.Name = "Buy"
-	buy.root.ZIndex = 5
-	buy.root.Position = UDim2.fromOffset(w - pad - buyW, foot - buyH)
-
-	-- The words: as large as the longest lets them be beside the price.
-	local lines = table.clone(props.lead)
-	if props.more > 0 then
-		table.insert(lines, `+{props.more} MORE`)
-	end
-	local room = w - 3 * pad - buyW
-	local text = math.floor(math.min(K.lineMax, h * K.line, room / (props.longest * EM)))
-	local step = math.floor(text * K.lineGap)
-	for i, words in lines do
-		local last = i > #props.lead
-		local l = Make.text(root, `Line{i}`, words, Theme.type.label, if last then Theme.color.gold else Theme.color.text)
-		l.TextSize = text
-		l.TextTruncate = Enum.TextTruncate.None
-		l.Position = UDim2.fromOffset(pad, foot - (#lines - i + 1) * step)
-		l.Size = UDim2.fromOffset(room, step)
-		l.ZIndex = 4
-	end
+	buy.root.ZIndex = 6
+	local buyX = math.floor(w - Make.bannerLean(h) + leanAt(foot) - pad - (buyW - Make.bannerLean(buyH)))
+	buy.root.Position = UDim2.fromOffset(buyX, foot - buyH)
+	local row = math.floor(h * K.row)
+	local rollX = math.floor(leanAt(foot) + pad)
+	local roll = PackRoll.new(root, props.things, buyX - rollX - pad, row, K.rows)
+	roll.root.Position = UDim2.fromOffset(rollX, foot - row * K.rows)
+	roll.root.ZIndex = 5
+	roll.set(true)
 
 	return {
 		root = root,

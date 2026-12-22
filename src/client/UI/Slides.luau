@@ -13,7 +13,9 @@ local Motion = require(UI:WaitForChild("Motion"))
 local Slides = {}
 
 -- Seconds a slide stands, and one gives way to the next.
-Slides.EVERY = 5.5
+-- (5.5 until the packs' things rolled by on their banner: a slide stands
+-- until most of them have been seen.)
+Slides.EVERY = 9
 Slides.FADE = 0.45
 
 -- `hold`: the slide up stays (a banner opened).

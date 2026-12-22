@@ -4337,7 +4337,12 @@ Creator Dashboard: not listed in a live game).
   Kamri Lux has no back bumper (`{ "bumper" }`, the owner: "it could be cool
   without it"). The garage's switch puts it back on. `Shop.packLook` is the
   whole look a pack puts on its car.
-- **`GarageConfig.packs.lead`** is the three things a PASSES card names.
+- **The packs' names rolling by** (`UI/Components/PackRoll`): `STAND` 1.15 s a
+  row stands, `MOVE` 0.38 s to go up one. A banner slide stands
+  `Slides.EVERY` 9 s (5.5 before the names rolled).
+- **What moves on the packs' pictures** (`UI/Components/PackLife`): `BURN` the
+  flame's seconds, `FLASH` the headlights', `LAMP` each light's strength, low
+  and high.
 - **The showroom** is `GarageConfig.packs`: `opening` times the build (raise
   `look` to stay longer on each part), `shots` the camera for each part,
   `rooms` each pack's stage, `opening.from` the paint the car arrives in,

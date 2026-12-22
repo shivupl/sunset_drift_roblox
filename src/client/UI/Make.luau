@@ -36,29 +36,50 @@ Make.art = {
 	-- (The real car, shot in the game and cut out: tools/concepts/packs3_cut.py.)
 	packCar = { starter = "rbxassetid://83451269954422", vip = "rbxassetid://134917175415722" } :: { [string]: string },
 	-- The store's pictures of the packs (the owner, 2026-12-22: "the image of
-	-- the car itself in the preview should be like how it actually is", then
-	-- "cars seem out of place from back drop"): the real car, shot in Studio
-	-- dressed as the pack and finished into its place as one picture
-	-- (tools/concepts/packs4_guide.py, packs4_jobs.json, packs4_cut.py):
-	-- TODAY's banner and the panel it opens into, both cut to the slant, and
-	-- a PASSES card (1024 x 988). `flame`: where its exhausts burn on each
-	-- (packs4_cut.py prints them). Make them again if a pack's look, or its
-	-- car, changes.
+	-- the car itself in the preview should be like how it actually is", "cars
+	-- seem out of place from back drop", then "the starter kit store graphic
+	-- needs to be a lot better"): the real car, shot in Studio dressed as the
+	-- pack, painted into its place as one picture (tools/concepts/
+	-- packs5_jobs.json, cut by packs5_cut.py): TODAY's banner, the panel it
+	-- opens into and a PASSES card, all to the slant. What moves on each
+	-- (Components/PackLife): `moves`, `lamps`, and `at` where they are on each
+	-- cut, x, y, w and h in shares (packs5_cut.py prints them). Make them
+	-- again if a pack's look, or its car, changes.
 	packScene = {
-		starter = { banner = "rbxassetid://100212739791819", panel = "rbxassetid://79447069075900", card = "rbxassetid://104415649933127" },
-		vip = {
-			banner = "rbxassetid://126621214657472",
-			panel = "rbxassetid://75786531785438",
-			card = "rbxassetid://70388446316706",
-			flame = {
-				banner = { x = 0.751, y = 0.6974, w = 0.2128, h = 0.2359 },
-				panel = { x = 0.6125, y = 0.3803, w = 0.2685, h = 0.1404 },
-				card = { x = 0.6644, y = 0.5133, w = 0.3402, h = 0.1138 },
+		starter = {
+			banner = "rbxassetid://106268171052418",
+			panel = "rbxassetid://124792475755941",
+			card = "rbxassetid://88639095076435",
+			moves = "sand",
+			lamps = { sun = "sun", head = "head", headFar = "head" },
+			at = {
+				sand = { banner = { 0.7895, 0.0951, 0.2, 0.6872 }, panel = { 0.7281, 0.0579, 0.2457, 0.398 }, card = { 0.7246, 0.3527, 0.2126, 0.2552 } },
+				sun = { banner = { 0.696, -0.2004, 0.25, 0.8591 }, panel = { 0.6043, -0.1465, 0.3261, 0.5283 }, card = { 0.5759, 0.1068, 0.3707, 0.4451 } },
+				head = { banner = { 0.4243, 0.3379, 0.15, 0.5154 }, panel = { 0.25, 0.1846, 0.1957, 0.317 }, card = { 0.173, 0.3857, 0.2224, 0.267 } },
+				headFar = { banner = { 0.3343, 0.3952, 0.0933, 0.3207 }, panel = { 0.1326, 0.2198, 0.1217, 0.1972 }, card = { 0.0395, 0.4154, 0.1384, 0.1662 } },
 			},
 		},
-	} :: { [string]: { banner: string, panel: string, card: string, flame: { [string]: { x: number, y: number, w: number, h: number } }? } },
-	-- The game's blue flame, 24 frames of it (Components/PackFlame).
+		vip = {
+			banner = "rbxassetid://105397697826234",
+			panel = "rbxassetid://128614420736636",
+			card = "rbxassetid://112189239784357",
+			moves = "flame",
+			lamps = { tail = "tail", tailFar = "tail", tips = "tips" },
+			at = {
+				flame = { banner = { 0.751, 0.6974, 0.2128, 0.2359 }, panel = { 0.6125, 0.3803, 0.2685, 0.1404 }, card = { 0.6234, 0.5327, 0.2976, 0.1152 } },
+				tail = { banner = { 0.6808, 0.4175, 0.1208, 0.4149 }, panel = { 0.5238, 0.2137, 0.1524, 0.2469 }, card = { 0.5251, 0.3959, 0.1689, 0.2027 } },
+				tailFar = { banner = { 0.7845, 0.4208, 0.0906, 0.3112 }, panel = { 0.6548, 0.2156, 0.1143, 0.1852 }, card = { 0.6702, 0.3975, 0.1266, 0.152 } },
+				tips = { banner = { 0.7109, 0.4759, 0.2075, 0.7132 }, panel = { 0.5619, 0.2484, 0.2619, 0.4244 }, card = { 0.5673, 0.4244, 0.2902, 0.3484 } },
+			},
+		},
+	} :: { [string]: { banner: string, panel: string, card: string, moves: string, lamps: { [string]: string }, at: { [string]: { [string]: { number } } } } },
+	-- The PASSES card's shape and its outline (white, tinted), its size.
+	packCardMask = "rbxassetid://138536847041786",
+	packCardEdge = "rbxassetid://91032129303930",
+	packCardSize = Vector2.new(1024, 853),
+	-- The game's blue flame, 24 frames of it, and the sand off a tyre, 25.
 	packFlame = "rbxassetid://91408342322577",
+	packSand = "rbxassetid://96939419555923",
 	-- The Starter car's own cabin.
 	packCabin = "rbxassetid://94903806672622",
 	-- The packs' pictures (2026-12-22, concepts packs/concept2; made by

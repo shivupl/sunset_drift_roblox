@@ -114,15 +114,18 @@ end
 
 -- The largest size at which every name stands in `w` by `h`, on one line or
 -- on two, whichever is the larger for it.
-function Prize.textSize(things: { Thing }, w: number, h: number): number
+-- `letter`: a letter's width of its size, where the names are known to run
+-- narrower than capitals at their widest.
+function Prize.textSize(things: { Thing }, w: number, h: number, letter: number?): number
 	local size = h
+	local em = letter or EM
 	for _, t in things do
 		local words = string.split(t.name, " ")
-		local one = math.min(h * 0.8, w / #t.name / EM)
+		local one = math.min(h * 0.8, w / #t.name / em)
 		local two = 0
 		for cut = 1, #words - 1 do
 			local long = math.max(#table.concat(words, " ", 1, cut), #table.concat(words, " ", cut + 1))
-			two = math.max(two, math.min(h / 2.05, w / long / EM))
+			two = math.max(two, math.min(h / 2.05, w / long / em))
 		end
 		size = math.min(size, math.max(one, two))
 	end
@@ -163,6 +166,11 @@ local function named(parent: Instance, text: string, size: number, color: Color3
 	l.TextTruncate = Enum.TextTruncate.None
 	l.LineHeight = 0.92
 	return l
+end
+
+-- A thing's picture alone, filling `art`.
+function Prize.picture(art: Frame, t: Thing, markSize: number, ink: Color3)
+	drawn(art, t, markSize, ink)
 end
 
 -- A showroom's card, placed by its middle.
@@ -370,6 +378,64 @@ function Prize.grid(parent: Instance, things: { Thing }, w: number, cols: number
 		name.Position = UDim2.fromOffset(textX, 0)
 		name.Size = UDim2.new(0, textW, 1, 0)
 		name.ZIndex = 2
+	end
+	return root
+end
+
+-- The same things on the banner's opened panel, in slabs cut to its slant
+-- (the owner, 2026-12-22, of the straight foil boxes there: "need to be
+-- changed a lot to fit way more"): dark glass, a rim whose light rolls and
+-- a gold name on what only the pack has. The foot of the block's left side
+-- is at the frame's left; each row stands over by the slant. The rows
+-- share the things as evenly as they go (seven: 3, 2, 2) and each fills the
+-- width.
+function Prize.slabs(parent: Instance, things: { Thing }, w: number, cols: number, cell: number, gap: number): Frame
+	local rows = math.ceil(#things / cols)
+	local tall = rows * cell + (rows - 1) * gap
+	local root = Make.frame(parent, "Prizes")
+	root.Size = UDim2.fromOffset(math.ceil(w + Make.bannerLean(tall)), tall)
+	local lean = Make.bannerLean(cell)
+	local pad = math.floor(cell * G.pad) + 2
+	local each = (w - (cols - 1) * gap) / cols
+	local side = math.floor(math.min(cell * G.art, each * G.artW))
+	local size = Prize.textSize(things, each - side - 3 * pad - lean, cell * 0.86, 0.45)
+	local base, extra = #things // rows, #things % rows
+	local r, c = 0, -1
+	for _, t in things do
+		c += 1
+		if c >= base + (if r < extra then 1 else 0) then
+			r, c = r + 1, 0
+		end
+		local n = base + (if r < extra then 1 else 0)
+		local cw = (w - (n - 1) * gap) / n
+		local y = r * (cell + gap)
+		local box = Make.frame(root, "Prize_" .. t.key)
+		box.Position = UDim2.fromOffset(math.floor(Make.bannerLean(tall - y - cell) + c * (cw + gap)), y)
+		box.Size = UDim2.fromOffset(math.floor(cw + lean), cell)
+		local edge = Make.chip(box, "Edge", "button", cell, if t.only then WHITE else Theme.color.line)
+		edge.Size = UDim2.fromScale(1, 1)
+		if t.only then
+			foil(edge, FOIL.small)
+		end
+		local face = Make.chip(box, "Face", "button", cell - 3, Theme.color.ground)
+		face.Position = UDim2.fromOffset(1.5, 1.5)
+		face.Size = UDim2.new(1, -3, 1, -3)
+		face.ZIndex = 2
+		local art = Make.frame(box, "Art")
+		art.AnchorPoint = Vector2.new(0.5, 0.5)
+		art.Position = UDim2.fromOffset(math.floor(lean + pad + side / 2), math.floor(cell / 2))
+		art.Size = UDim2.fromOffset(side, side)
+		art.ZIndex = 3
+		drawn(art, t, side / math.max(#(t.mark or "") * EM, 1), Theme.color.gold)
+		local image = art:FindFirstChild("Image")
+		if (t.key == "car" or t.key == "cabin") and image and image:IsA("GuiObject") then
+			image.Size = UDim2.fromScale(1.15, 1.15)
+		end
+		local name = named(box, t.name, size, if t.only then Theme.color.gold else Theme.color.text)
+		local x = math.floor(lean + side + 2 * pad)
+		name.Position = UDim2.fromOffset(x, 0)
+		name.Size = UDim2.new(1, -x - math.floor(lean) - 2, 1, 0)
+		name.ZIndex = 3
 	end
 	return root
 end

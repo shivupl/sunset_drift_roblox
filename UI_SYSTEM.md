@@ -3713,8 +3713,9 @@ exclusive make sure its very obvious and has a way way way nicer unique effect
 than just that shine pass animation". So:
 - **Everything a pack holds is a card with its name on it**
   (`UI/Components/Prize`; the list is `Packs.things`, names shortened by
-  `GarageConfig.packs.names`): `card` in the showroom, `grid` in the store.
-  Straight, not leaning. The names in one set share a size, the largest that
+  `GarageConfig.packs.names`): `card` in the showroom, `slabs` on TODAY's open
+  banner (cut to its slant), `grid` on the parked StoreFront. The names roll by
+  on the shut banner and the PASSES cards (`Components/PackRoll`). The names in one set share a size, the largest that
   fits each on one line or two (`Prize.textSize`).
 - **What only the pack has is gold foil:** its light rolls over the ground all
   the time, a bright point runs round the rim, and on a showroom card rays turn
@@ -3729,35 +3730,45 @@ than just that shine pass animation". So:
   **The week's set is therefore not sold on TODAY while a pack is**; it returns
   to the banner once both are owned or neither is live.
 - **The banner opens** ("it should be collapsable like before to show
-  everything"): shut it has the name, the first three things (two on a phone,
-  where three were 9 px), VIEW with the price (the showroom) and a chip, ALL 9.
-  A tap grows it down over NEW DROPS: the car from both ends, everything by
-  name, SHOWROOM and the price, which buys there and then. CLOSE, a tap on it
-  or on NEW DROPS shuts it. The turning stops while it is open.
+  everything"): shut it has the name, everything in the pack rolling by three
+  rows at a time (two on a phone), VIEW with the price (the showroom) and a
+  chip, ALL 9. A tap grows it down over NEW DROPS: the car, everything by name
+  in slanted slabs, and under them, on the same columns, SHOWROOM and the price,
+  which buys there and then. CLOSE, a tap on it or on NEW DROPS shuts it. The
+  turning stops while it is open.
+- **Everything on the banner keeps its slant** (the owner, later on 2026-12-22,
+  of three foil boxes and a square button there: "the boxes ... and the button
+  need to be changed a lot to fit way more"): name, rows and button start on one
+  line parallel to its side, and the buttons are `Button`'s `banner` shape. Put
+  a new piece at `leanAt(its foot) + pad`.
 - **Each store picture is one finished scene**, car and place together (the
-  owner, of the cut-out cars of the third round: "they look better but still
-  not great/polished yet. cars seem out of place from back drop"). The game's
-  own car, shot in Studio wearing the pack, is laid on its place as a guide
-  (`tools/concepts/packs4_guide.py`), painted into it
-  (`packs4_jobs.json`, nano-banana-2.1) and cut for the banner, the open panel
-  and the card (`packs4_cut.py`, files in `final4`; `Make.art.packScene`). Look
-  at a new one closely: one take put a real badge on the grille. The VIP's
-  darks are graded to black in the cut, or "royal black" reads navy.
-- **The Shabah's flame is live on the store pages** ("see if u can make the
-  effect on the exhaust for the ghost live"): `Components/PackFlame` plays 24
-  frames at 30 a second over the picture's tips, 3.4 s burning and 0.7 out, a
-  faint image of it in the wet ground. A still frame under Reduce Motion, at
-  rest off screen. Its boxes are in `packScene.vip.flame`, printed by
-  `packs4_cut.py`: put the new ones in after any recut.
+  owner, of cut-out cars: "seem out of place from back drop"). The game's own
+  car, shot in Studio wearing the pack, is the reference the scene is painted
+  from (`tools/concepts/packs5_jobs.json`, nano-banana-2.1), cut to the slant
+  for the banner, the open panel and the card (`packs5_cut.py`, files in
+  `final5`; `Make.art.packScene`). The Starter was remade the same day ("needs
+  to be a lot better"): sliding in the sand with the low sun behind it, not
+  parked on it. Look at a new one closely: one take put a real badge on the
+  grille.
+- **The pictures live** ("they both just need to look better and more alive"):
+  `Components/PackLife` lays over each what moves. VIP: the Shabah's blue flame,
+  24 frames at 30 a second, 3.4 s burning and 0.7 out, its light on the ground,
+  the tail lamps brighter as it goes out. Starter: grains of sand off the rear
+  tyre (25 frames at 22), the headlights flashing twice every 4.2 s, the sun
+  breathing. Still under Reduce Motion, at rest off screen. Where each stands is
+  `packScene.<id>.at`, printed by `packs5_cut.py`: put the new ones in after any
+  recut.
 - **The Kamri Lux's cabin shows** ("the camry should show the interior"): tan
-  seats through the glass, a cabin picture let into the open panel, and LUX
+  seats through the glass, and LUX
   INTERIOR as a thing of its own, which in the showroom takes the camera inside
   (`GarageConfig.shots.cabin`, `packs.cabin`, lit by `packs.cabinLight`). The
   giant letters are off while the camera is inside: they filled the windscreen.
-- **PASSES** is two cards (`Components/PackPoster`), redone the same day ("too
-  crowded"): the place over the whole card, the car, the name, three things
-  (`GarageConfig.packs.lead`), "+6 MORE" and the price. A tap opens the
-  showroom; an owned one opens too.
+- **PASSES** is two leaning cards (`Components/PackPoster`; straight ones
+  under the slanted tabs were "not harmonious"): the store's slant, the block as
+  wide as the tab row, one gap between their sides, and a fixed shape (1024 by
+  853) so the picture is never cropped or stretched. The name, the car, three
+  rows of what is in it rolling by, the price, and a light that runs round the
+  gold line. A tap opens the showroom; an owned one (YOURS) opens too.
 - **The showroom** (client `PackShow`, `UI/Screens/PackShow`, `GarageView`'s
   "pack" mode; settings `GarageConfig.packs`) is outdoors, not a room
   (`Garage/GarageStage`, theme kind "stage"): VIP on a wet roof over the city at

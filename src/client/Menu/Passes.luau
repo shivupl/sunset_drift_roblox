@@ -1,7 +1,7 @@
 --!strict
 -- The store's PASSES: the STARTER and VIP packs (the owner's sheet,
 -- 2026-12-22; it was 2x Cash and VIP), a card each (UI/Components/
--- PackPoster), everything in the pack on it by name.
+-- PackPoster), everything in the pack rolling by on it.
 --   * A poster, and its button, open the pack's showroom (client PackShow,
 --     by the menu's `pack` hook), where the pack's car stands dressed and
 --     BUY is. If the showroom cannot open (you are a passenger), the button
@@ -48,21 +48,19 @@ local LAYOUT = {
 }
 
 -- The page as two cards over the game, no panel round them (UI/Components/
--- PackPoster; two leaning posters from 2026-11-19 to 2026-12-22). The
+-- PackPoster). The
 -- LocalPlayer
 -- attribute `StorePasses` = "cards", set when the menu starts, brings back
 -- the two cards in the store's panel that stood here until then.
 local LOOK_ATTRIBUTE = "StorePasses"
--- The posters in the page's room: the room kept over them and under (of the
--- room's height), between them (of its
--- width), a card's width at most (of its height); BUY's height.
+-- The cards in the page's room: the least room over them and under (of its
+-- height), the gap between their sides (of its width); BUY's height.
 local POSTER = {
-	over = 0.015,
+	over = 0.03,
 	under = 0.01,
-	gap = 0.03,
-	widest = 1.3,
+	gap = 0.02,
 	buyTouch = 44,
-	buyPc = 48,
+	buyPc = 58,
 }
 
 local ORDER = ShopConfig.packOrder
@@ -221,14 +219,20 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 				local root = Make.frame(parent, "Passes")
 				root.Size = UDim2.fromOffset(width, full)
 				if posters then
-					-- Straight cards sharing the page's width, the roofs of
-					-- their cars out over their heads.
-					local over = math.floor(full * POSTER.over + 0.5)
-					local gap = math.floor(width * POSTER.gap + 0.5)
+					-- Leaning cards side by side, one gap between their
+					-- slanted sides, the block as wide as the page.
 					local n = math.max(#list, 1)
-					local h = full - over - math.floor(full * POSTER.under + 0.5)
-					local w = math.floor(math.min((width - (n - 1) * gap) / n, h * POSTER.widest))
-					local x0 = (width - n * w - (n - 1) * gap) / 2
+					local gap = math.floor(width * POSTER.gap + 0.5)
+					local over = math.floor(full * POSTER.over + 0.5)
+					local room = full - over - math.floor(full * POSTER.under + 0.5)
+					-- (n cards, each but the first in under the one before by
+					-- the slant: n * w - (n - 1) * lean + (n - 1) * gap.)
+					local slant = Make.bannerLean(1)
+					local h = math.floor(math.min(room, (width - (n - 1) * gap) / (n * PackPoster.ASPECT - (n - 1) * slant)))
+					local w = math.floor(h * PackPoster.ASPECT + 0.5)
+					local step = w - Make.bannerLean(h) + gap
+					local x0 = (width - w - (n - 1) * step) / 2
+					local top = over + (room - h) / 2
 					type Poster = { id: string, card: PackPoster.Card }
 					local cards: { Poster } = {}
 					local function paintNow()
@@ -241,13 +245,6 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 							p.card.set({ owned = mine, buy = if mine then "✓ YOURS" else Packs.price(pass) })
 						end
 					end
-					-- (One size of line on every card, set by the longest.)
-					local longest = 1
-					for _, pass in list do
-						for _, name in (Packs.lead(pass.id)) do
-							longest = math.max(longest, #name)
-						end
-					end
 					for i, pass in list do
 						local at = if rtl then n + 1 - i else i
 						local function open()
@@ -257,20 +254,16 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 								page.action()
 							end
 						end
-						local lead, more = Packs.lead(pass.id)
 						local card = PackPoster.new(root, {
 							id = pass.id,
-							width = w,
 							height = h,
 							title = string.upper(pass.name),
-							lead = lead,
-							more = more,
-							longest = longest,
+							things = Packs.things(pass.id),
 							buyHeight = if touch then POSTER.buyTouch else POSTER.buyPc,
 							onBuy = open,
 						})
 						card.root.Name = "Card_" .. pass.id
-						card.root.Position = UDim2.fromOffset(math.floor(x0 + (at - 1) * (w + gap) + w / 2), math.floor(over + h / 2))
+						card.root.Position = UDim2.fromOffset(math.floor(x0 + (at - 1) * step + w / 2), math.floor(top + h / 2))
 						table.insert(cards, { id = pass.id, card = card })
 						-- A tap anywhere on it opens its showroom.
 						shell.tap(card.root, nil, open, card.press)

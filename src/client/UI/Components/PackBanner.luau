@@ -2,9 +2,11 @@
 -- The packs on TODAY's banner, shifting from one to the next (the owner,
 -- 2026-12-22): the store's leaning banner with the pack's real car in the
 -- pack's own place, one finished picture (the owner, of a car laid over a
--- painting: "cars seem out of place from back drop"), the name, the first of
--- what is in it, and a button to its showroom. The VIP's exhausts burn
--- (PackFlame).
+-- painting: "cars seem out of place from back drop"), the name, everything
+-- in it rolling by under that (PackRoll), and a button to its showroom. Name,
+-- list and button stand on one line that leans as the banner does (the
+-- owner, of three foil boxes and a square button there: "need to be changed
+-- a lot to fit way more"). The picture lives (PackLife).
 --
 -- A tap on the banner opens it where it stands, as the week's set did (the
 -- owner, the same day: "it should be collapsable like before to show
@@ -12,7 +14,7 @@
 -- scene (the Starter's with its cabin let in), and everything in the pack is
 -- listed by name over the price. Another tap, or the page's NEW DROPS tab,
 -- shuts it. While it is open the packs do not shift.
--- Pictures: tools/concepts/packs4_cut.py (Make.art.packScene).
+-- Pictures: tools/concepts/packs5_cut.py (Make.art.packScene).
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -22,7 +24,8 @@ local Make = require(UI:WaitForChild("Make"))
 local Motion = require(UI:WaitForChild("Motion"))
 local Slides = require(UI:WaitForChild("Slides"))
 local Button = require(script.Parent:WaitForChild("Button"))
-local PackFlame = require(script.Parent:WaitForChild("PackFlame"))
+local PackLife = require(script.Parent:WaitForChild("PackLife"))
+local PackRoll = require(script.Parent:WaitForChild("PackRoll"))
 local Prize = require(script.Parent:WaitForChild("Prize"))
 
 local PackBanner = {}
@@ -52,13 +55,10 @@ local K = {
 	-- The words' room: from the banner's leaning side to the car.
 	room = 0.4, -- of the width
 	pad = 0.1,
-	nameY = 0.15, nameSize = 0.23,
-	-- The first three things in it, one under the other: two by two, a
-	-- phone's names were 6 px.
-	thingsY = 0.275, thing = 0.12, few = 3, thingsW = 0.3, -- (thingsW: of the width)
-	-- A phone names two, larger: three came out at 9 px.
-	touchThing = 0.185, touchFew = 2,
-	buyH = 0.22, buyFoot = 0.055, buyW = 0.3, buyMin = 34,
+	nameY = 0.145, nameSize = 0.23,
+	-- The rows its things roll through: a phone has two, larger.
+	rollY = 0.275, roll = 0.41, rows = 3, touchRows = 2, rollW = 0.33, -- (rollW: of the width)
+	buyH = 0.22, buyFoot = 0.06, buyW = 0.3, buyMin = 34,
 	-- The dark the words stand on: how see-through at the leading side.
 	shade = 0.25,
 	marks = 0.022,
@@ -67,8 +67,10 @@ local K = {
 }
 -- Open: shares of the panel's height, and of its width where said.
 local O = {
-	listY = 0.5, listFoot = 0.8, cols = 3, gap = 4,
-	footTop = 0.825, buttonGap = 6, buyW = 0.3, viewW = 0.26,
+	listY = 0.49, listFoot = 0.81, cols = 3, gap = 5,
+	-- The block of things and the two buttons keep one margin and one gap;
+	-- SHOWROOM is one column of the three, BUY the other two.
+	margin = 10, footTop = 0.825,
 	-- The dark the list stands on, from here down.
 	dark = 0.4,
 	seconds = 0.4, fade = 0.2, listFrom = 0.45,
@@ -179,23 +181,19 @@ function PackBanner.new(parent: Instance?, props: Props): Banner
 	foot.Position = footShut
 
 	local opened = false
-	type Drawn = { art: ImageLabel, panel: ImageLabel, burn: PackFlame.Flame?, blaze: PackFlame.Flame?, words: Frame, few: Frame, list: Frame }
+	type Drawn = { art: ImageLabel, panel: ImageLabel, life: PackLife.Life, wide: PackLife.Life, words: Frame, roll: PackRoll.Roll, list: Frame }
 	local drawn: { Drawn } = {}
 	local pad = h * K.pad
 	for i, s in props.slides do
 		local scene = Make.art.packScene[s.id]
 		local art = whole("Art_" .. s.id, scene.banner, 1)
 		local panel = panelLayer("Art_" .. s.id, scene.panel, 1)
-		-- Its flame, on the banner and on the opened panel.
-		local burn: PackFlame.Flame?, blaze: PackFlame.Flame? = nil, nil
-		local flame = scene.flame
-		if flame then
-			burn = PackFlame.new(card, flame.banner, 3)
-			local on = Make.frame(window, "Blaze")
-			on.Size = UDim2.fromOffset(PW, PH)
-			on.ZIndex = 3
-			blaze = PackFlame.new(on, flame.panel, 1)
-		end
+		-- What moves on it, on the banner and on the opened panel.
+		local life = PackLife.new(card, s.id, "banner", 3)
+		local on = Make.frame(window, "Wide")
+		on.Size = UDim2.fromOffset(PW, PH)
+		on.ZIndex = 3
+		local wide = PackLife.new(on, s.id, "panel", 1)
 		local words = Make.frame(root, "Words_" .. s.id)
 		words.Position = UDim2.fromOffset(dx, 0)
 		words.Size = UDim2.fromOffset(w, h)
@@ -208,21 +206,21 @@ function PackBanner.new(parent: Instance?, props: Props): Banner
 		name.Position = UDim2.fromOffset(math.floor(leanAt(h * K.nameY) + pad), math.floor(h * K.nameY))
 		name.Size = UDim2.fromOffset(w * K.room, size)
 		Make.stroke(name, Theme.color.ground, 1.5, 0.5).ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
-		local first = table.move(s.things, 1, math.min(#s.things, if props.touch then K.touchFew else K.few), 1, {} :: { Prize.Thing })
-		local few = Prize.grid(words, first, math.floor(w * K.thingsW), 1, math.floor(h * (if props.touch then K.touchThing else K.thing)), 3)
-		few.Position = UDim2.fromOffset(math.floor(leanAt(h * K.thingsY) + pad * 0.6), math.floor(h * K.thingsY))
-		-- Everything, on the opened panel, clear of both slanted sides.
-		local side = (dx + lean) * (1 - O.listY) + 8
-		local listW = math.floor(PW - side - (dx + lean) * O.listFoot - 8)
+		local rowsUp = if props.touch then K.touchRows else K.rows
+		local roll = PackRoll.new(words, s.things, math.floor(w * K.rollW), math.floor(h * K.roll / rowsUp), rowsUp)
+		roll.root.Position = UDim2.fromOffset(math.floor(leanAt(h * K.rollY + roll.root.Size.Y.Offset) + pad), math.floor(h * K.rollY))
+		-- Everything, on the opened panel, between its slanted sides.
+		local listW = PW - (dx + lean) - 2 * O.margin
 		local rows = math.ceil(#s.things / O.cols)
 		local room = PH * (O.listFoot - O.listY)
 		local cell = math.floor(math.min((room - (rows - 1) * O.gap) / rows, PH * 0.12))
-		local list = Prize.grid(root, s.things, listW, O.cols, cell, O.gap)
+		local list = Prize.slabs(root, s.things, listW, O.cols, cell, O.gap)
 		list.Name = "List_" .. s.id
-		list.Position = UDim2.fromOffset(math.floor(side), math.floor(PH * O.listY + (room - list.Size.Y.Offset) / 2))
+		local listY = math.floor(PH * O.listY + (room - list.Size.Y.Offset) / 2)
+		list.Position = UDim2.fromOffset(math.floor((dx + lean) * (1 - (listY + list.Size.Y.Offset) / PH) + O.margin), listY)
 		list.ZIndex = 7
 		list.Visible = false
-		drawn[i] = { art = art, panel = panel, burn = burn, blaze = blaze, words = words, few = few, list = list }
+		drawn[i] = { art = art, panel = panel, life = life, wide = wide, words = words, roll = roll, list = list }
 	end
 
 	local clock: Slides.Clock
@@ -236,7 +234,7 @@ function PackBanner.new(parent: Instance?, props: Props): Banner
 			width = wide,
 			height = high,
 			style = { font = Theme.type.button.font, size = math.floor(high * 0.5) },
-			straight = true,
+			banner = true,
 			raised = true,
 			fade = kind == "primary",
 			sound = "",
@@ -250,25 +248,27 @@ function PackBanner.new(parent: Instance?, props: Props): Banner
 	-- Shut: to the showroom, with the price on it.
 	local buyH = math.max(K.buyMin, math.floor(h * K.buyH))
 	local buyTop = math.floor(h * (1 - K.buyFoot)) - buyH
-	local see = button("View", "primary", math.floor(w * K.buyW), buyH, function()
+	local see = button("View", "primary", math.floor(w * K.buyW + Make.bannerLean(buyH)), buyH, function()
 		props.view(id())
 	end)
-	see.root.Position = UDim2.fromOffset(math.floor(dx + leanAt(buyTop) + pad), buyTop)
+	see.root.Position = UDim2.fromOffset(math.floor(dx + leanAt(buyTop + buyH) + pad), buyTop)
 	-- Open: the showroom, and the purchase itself.
 	local bandTop = PH * O.footTop
-	local openH = math.max(K.buyMin, math.floor(PH - bandTop - O.buttonGap - 4 - Theme.raisedLift))
-	local openY = math.floor(PH - O.buttonGap - openH)
-	local right = PW - (dx + lean) * (openY + openH) / PH - 10
-	local buyW, viewW = math.floor(PW * O.buyW), math.floor(PW * O.viewW)
+	local openH = math.max(K.buyMin, math.floor(PH - bandTop - O.margin - Theme.raisedLift))
+	local openY = math.floor(PH - O.margin - openH)
+	local left = (dx + lean) * (1 - (openY + openH) / PH) + O.margin
+	local col = (PW - (dx + lean) - 2 * O.margin - (O.cols - 1) * O.gap) / O.cols
+	local over = Make.bannerLean(openH)
+	local buyW, viewW = math.floor(2 * col + O.gap + over), math.floor(col + over)
 	local buy = button("Buy", "primary", buyW, openH, function()
 		props.buy(id())
 	end)
-	buy.root.Position = UDim2.fromOffset(math.floor(right - buyW), openY)
+	buy.root.Position = UDim2.fromOffset(math.floor(left + col + O.gap), openY)
 	local tour = button("Showroom", "light", viewW, openH, function()
 		props.view(id())
 	end)
 	tour.setText("SHOWROOM")
-	tour.root.Position = UDim2.fromOffset(math.floor(right - buyW - 8 - viewW), openY)
+	tour.root.Position = UDim2.fromOffset(math.floor(left), openY)
 	buy.root.Visible, tour.root.Visible = false, false
 
 	-- The chip in the top corner: "ALL 9 ▼", "CLOSE ▲" once open; and the
@@ -297,23 +297,18 @@ function PackBanner.new(parent: Instance?, props: Props): Banner
 	more:GetPropertyChangedSignal("AbsoluteSize"):Connect(besideMore)
 	besideMore()
 
-	-- The flames of the pack up, once its picture is whole; the rest out.
-	local function burnings(wait: number)
+	-- What moves on the pack up, once its picture is whole; the rest still.
+	local function alive(wait: number)
 		local i, now = clock.at(), opened
 		for _, d in drawn do
-			local shutOne, openOne = d.burn, d.blaze
-			if shutOne and openOne then
-				shutOne.set(false)
-				openOne.set(false)
-			end
+			d.life.set(false)
+			d.wide.set(false)
 		end
 		local function catch()
 			if opened == now and clock.at() == i and root.Parent then
 				local d = drawn[i]
-				local f = if now then d.blaze else d.burn
-				if f then
-					f.set(true)
-				end
+				local l = if now then d.wide else d.life
+				l.set(true)
 			end
 		end
 		if wait > 0 then
@@ -331,6 +326,7 @@ function PackBanner.new(parent: Instance?, props: Props): Banner
 		for i, d in drawn do
 			local on = i == at
 			d.words.Visible = on
+			d.roll.set(on)
 			d.panel.ZIndex = if on then 2 else 1
 			-- (The one coming in is drawn over the one going, which stays
 			-- until it is covered: two half-clear paintings would show the
@@ -348,10 +344,10 @@ function PackBanner.new(parent: Instance?, props: Props): Banner
 		end
 		-- (Not on the first: the clock is not handed over yet.)
 		if clock then
-			burnings(if instant then 0 else Slides.FADE)
+			alive(if instant then 0 else Slides.FADE)
 		end
 	end, props.turned)
-	burnings(0)
+	alive(0)
 
 	local function open(on: boolean, seconds: number)
 		opened = on
@@ -364,14 +360,14 @@ function PackBanner.new(parent: Instance?, props: Props): Banner
 		hit.Size = if on then UDim2.fromOffset(PW, PH) else UDim2.fromOffset(w, h)
 		glide(window, seconds, { Size = UDim2.fromOffset(PW, if on then PH else h) })
 		glide(foot, seconds, { Position = if on then footOpen else footShut })
-		burnings(seconds)
+		alive(seconds)
 		-- (The painting last shut under this one would stand behind it.)
 		for _, d in drawn do
 			if d ~= up then
 				d.art.ImageTransparency = 1
 			end
 		end
-		up.few.Visible = not on
+		up.roll.set(not on)
 		see.root.Visible = not on
 		marks.Visible = not on and #props.slides > 1
 		more.Text = if on then "CLOSE  ▲" else `ALL {#props.slides[clock.at()].things}  ▼`
