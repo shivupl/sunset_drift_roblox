@@ -74,6 +74,10 @@
 -- textured shell would have no windows entry, and the garage greys TINT
 -- out on it. Every car has one today (the spec checks).
 --
+-- spoiler: the car's own spoiler, a body piece of its own with a whole boot
+-- under it, so the garage's SPOILER switch can take it off (2026-12-22).
+-- A car without one listed has no switch.
+--
 -- A car with no entry (or no spot) shows no strip or no tips.
 --
 -- How each spot was measured: by eye in Studio Edit, like the plates
@@ -98,7 +102,7 @@ export type Outlet = { posM: { number }, dir: { number }?, factory: boolean?, pi
 export type Tips = { posM: { number }, spreadM: number, pipeLengthM: number }
 export type Exhaust = { stock: { Outlet }, tips: Tips, bumperZ: number, riseM: number, quadOuterBumperZ: number?, quadSpreadM: number? }
 export type Windows = { side: { string }, screen: { string }, whole: { string }? }
-export type Mounts = { windscreen: Windscreen?, exhaust: Exhaust?, windows: Windows? }
+export type Mounts = { windscreen: Windscreen?, exhaust: Exhaust?, windows: Windows?, spoiler: string? }
 
 local CarCosmeticMounts = {}
 
@@ -432,6 +436,8 @@ CarCosmeticMounts.cars = {
 		-- the whole-car tint.
 		windows = { side = {}, screen = {}, whole = { "Glass" } },
 		windscreen = { piece = "Glass", side = "inside", heightM = 0.12, topGapM = 0.06, ends = "mesh" },
+		-- The wing on its boot lid (store part 187, "Spoiler").
+		spoiler = "Body_13",
 		-- Exhaust: its own single pipe (Trim_7, the muffler's tail, Trim_8 its
 		-- tip) ends under the right of the rear bumper at (0.48, 0.224, 2.234).
 		-- The bumper face above it is 2.21 m back (0.36 m up); tips 4 cm

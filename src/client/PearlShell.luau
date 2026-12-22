@@ -31,6 +31,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CarCosmeticMounts = require(Shared:WaitForChild("CarCosmeticMounts"))
 local CosmeticsConfig = require(Shared:WaitForChild("CosmeticsConfig"))
 local MeshData = require(Shared:WaitForChild("MeshData"))
 local Pearl = require(Shared:WaitForChild("Pearl"))
@@ -51,6 +52,7 @@ local OUTER_MIN = 0.3 -- a point is on the outer skin when its corners face out 
 -- One car model's mesh, alive while any body wears it.
 type Built = {
 	carId: string,
+	kind: string, -- kindOf: the car, and whether without its spoiler
 	em: EditableMesh,
 	template: MeshPart,
 	size: Vector3, -- the mesh's bounds, in the anchor's studs
@@ -82,7 +84,18 @@ local function meshOf(carId: string): MeshData.Piece?
 	return ((require :: any)(module) :: any).Shell
 end
 
-local function build(carId: string): Built?
+-- Which shell the body `parent` of a car wears: the car's, or the one
+-- without its spoiler while that is off (CarCosmetics hides the piece).
+local BARE = "|bare"
+local function kindOf(parent: Instance, carId: string): string
+	local mounts = CarCosmeticMounts.cars[carId]
+	local name = mounts and mounts.spoiler
+	local part = if name and PearlShells[carId].spoiler then parent:FindFirstChild(name) else nil
+	return if part and part:IsA("BasePart") and part.Transparency >= 1 then carId .. BARE else carId
+end
+
+local function build(carId: string, kind: string): Built?
+	local bare = if kind ~= carId then PearlShells[carId].spoiler else nil
 	local piece = meshOf(carId)
 	if not piece then
 		return nil
@@ -135,6 +148,9 @@ local function build(carId: string): Built?
 			all[p] += if w < 0 then -n else n
 		end
 		for t = 0, piece.triangleCount - 1 do
+			if bare and t >= bare.first and t < bare.first + bare.count then
+				continue
+			end
 			local o = t * 18
 			local p0, n0 = buffer.readu16(triB, o), buffer.readu16(triB, o + 2)
 			local p1, n1 = buffer.readu16(triB, o + 6), buffer.readu16(triB, o + 8)
@@ -213,6 +229,7 @@ local function build(carId: string): Built?
 		template.Name = "PearlShell"
 		return {
 			carId = carId,
+			kind = kind,
 			em = em,
 			template = template,
 			size = half * 2,
@@ -306,25 +323,32 @@ local function scan()
 	-- slot once it has been the one in view for SWITCH_HOLD seconds.
 	local camera = workspace.CurrentCamera
 	local want: string? = nil
+	local inUse = false -- some body in the world still wants the built one
 	if camera then
 		local best = -math.huge
-		for _, pieces in groups do
+		for key, pieces in groups do
 			local carId = pieces[1]:GetAttribute(PearlPaint.CAR) :: string
+			local kind = kindOf(key, carId)
+			if built and built.kind == kind then
+				inUse = true
+			end
 			for _, p in pieces do
 				if p.Name == PearlShells[carId].anchor then
 					local score = Pearl.inView(camera.CFrame.Position, camera.CFrame.LookVector, p.Position)
 					if score > best then
-						best, want = score, carId
+						best, want = score, kind
 					end
 				end
 			end
 		end
 	end
 	local current = built
-	if current and want and current.carId ~= want and not building then
-		if wanted.id ~= want then
+	if current and want and current.kind ~= want and not building then
+		-- (At once when no body wants the built one: a spoiler just taken
+		-- off or put back.)
+		if wanted.id ~= want and inUse then
 			wanted.id, wanted.since = want, os.clock()
-		elseif os.clock() - wanted.since >= SWITCH_HOLD then
+		elseif not inUse or os.clock() - wanted.since >= SWITCH_HOLD then
 			for key in worn do
 				drop(key)
 			end
@@ -347,12 +371,13 @@ local function scan()
 			continue
 		end
 		local have = built
+		local kind = kindOf(key, carId)
 		if not have then
-			if carId ~= want or building or os.clock() - failedAt < 5 then
+			if kind ~= want or building or os.clock() - failedAt < 5 then
 				continue
 			end
 			building = true
-			have = build(carId)
+			have = build(carId, kind)
 			building = false
 			if not have then
 				failedAt = os.clock()
@@ -363,7 +388,10 @@ local function scan()
 			last.cfg = nil
 		end
 		local b = have :: Built
-		if b.carId ~= carId then
+		if b.kind ~= kind then
+			if worn[key] then
+				drop(key)
+			end
 			continue -- one model's mesh at a time
 		end
 		if worn[key] and worn[key].anchor ~= anchor then

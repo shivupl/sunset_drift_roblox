@@ -23,6 +23,7 @@ local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CosmeticsConfig = require(Shared:WaitForChild("CosmeticsConfig"))
+local CarCosmeticMounts = require(Shared:WaitForChild("CarCosmeticMounts"))
 local CarLook = require(Shared:WaitForChild("CarLook"))
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
 local Shop = require(Shared:WaitForChild("Shop"))
@@ -148,7 +149,23 @@ local function isCar(carId: any): boolean
 	return isText(carId) and ConfigLoader.catalog().cars[carId] ~= nil
 end
 
+-- The car's own spoiler, on (nil) or off. Free, so only the car is checked.
+local function spoiler(player: Player, carId: string, value: any): Reply
+	local mounts = CarCosmeticMounts.cars[carId]
+	if not mounts or not mounts.spoiler or (value ~= nil and value ~= CarLook.SPOILER_OFF) then
+		return { status = "unknown" }
+	end
+	if not ready[player] or not Economy.setLook(player, carId, "spoiler", value) then
+		return { status = "unavailable" }
+	end
+	restamp(player, carId)
+	return { status = "done" }
+end
+
 local function equip(player: Player, carId: any, slot: any, id: any): Reply
+	if slot == "spoiler" and isCar(carId) then
+		return spoiler(player, carId, id)
+	end
 	if not isCar(carId) or type(slot) ~= "string" or not table.find(CarLook.SLOTS, slot :: any) then
 		return { status = "unknown" }
 	end

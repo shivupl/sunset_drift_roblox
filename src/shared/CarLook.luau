@@ -24,11 +24,16 @@ export type Look = {
 	tyre: string?, -- the drift mode (garage-tyres-flames); after tint, likewise
 	flame: string?, -- the exhaust flame style (garage-tyres-flames)
 	plate: string?,
+	-- "off": the car's own spoiler taken off (the owner, 2026-12-22: "put a
+	-- spoiler on/off for it in the garage", of the Karolla). Not an item:
+	-- nothing to buy or own, so it is not one of SLOTS. nil: as it came.
+	spoiler: string?,
 }
 
 local CarLook = {}
 
 CarLook.ATTRIBUTE = "Look"
+CarLook.SPOILER_OFF = "off"
 
 -- Same categories, same order, as CosmeticsConfig.CATEGORIES; `plate` is not
 -- a slot here (it never goes through encode/decode).
@@ -45,6 +50,10 @@ function CarLook.encode(look: Look): string
 			table.insert(parts, `{slot}={id}`)
 		end
 	end
+	-- Last, so a look without it reads as it always did.
+	if look.spoiler == CarLook.SPOILER_OFF then
+		table.insert(parts, `spoiler={CarLook.SPOILER_OFF}`)
+	end
 	return table.concat(parts, ";")
 end
 
@@ -60,7 +69,11 @@ function CarLook.decode(s: any): Look
 	end
 	for pair in string.gmatch(s, "[^;]+") do
 		local slot, id = string.match(pair, "^([^=]+)=([^=]+)$")
-		if slot and id then
+		if slot == "spoiler" then
+			if id == CarLook.SPOILER_OFF then
+				look.spoiler = id
+			end
+		elseif slot and id then
 			local item = CosmeticsConfig.find(id)
 			if item and (item.category :: string) == slot and table.find(CarLook.SLOTS, slot :: Category) then
 				(look :: any)[slot] = id
@@ -103,6 +116,9 @@ function CarLook.clean(look: any, owns: (id: string) -> boolean): Look
 	end
 	if typeof(look.plate) == "string" then
 		out.plate = look.plate
+	end
+	if look.spoiler == CarLook.SPOILER_OFF then
+		out.spoiler = CarLook.SPOILER_OFF
 	end
 	return out
 end

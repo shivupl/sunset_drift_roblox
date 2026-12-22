@@ -239,6 +239,17 @@ local function rims(s: State, look: CarLook.Look)
 	end
 end
 
+-- The car's own spoiler, on or taken off. Hidden, not removed: a copy of
+-- the body (client KitCar) and the pearl shell (PearlShell) read it there.
+local function spoiler(s: State, look: CarLook.Look)
+	local mounts = CarCosmeticMounts.cars[s.carId]
+	local name = mounts and mounts.spoiler
+	local part = if name then s.body:FindFirstChild(name) else nil
+	if part and part:IsA("BasePart") then
+		part.Transparency = if look.spoiler == CarLook.SPOILER_OFF then 1 else 0
+	end
+end
+
 -- Window tint (CosmeticsConfig TINT): the film's colour on SmoothPlastic, at
 -- its transparency for the piece's role; an all-round piece takes halfway
 -- between the side and windscreen values. SmoothPlastic whatever the
@@ -924,7 +935,7 @@ end
 -- TINT items out on a car without one, like paint on a car with no painted
 -- piece. Every catalog car has a strip and exhaust spot
 -- (CarCosmeticMounts.spec), and windows tint can show on.
-function CarCosmetics.hasSpot(carId: string, spot: "windscreen" | "exhaust" | "windows"): boolean
+function CarCosmetics.hasSpot(carId: string, spot: "windscreen" | "exhaust" | "windows" | "spoiler"): boolean
 	local mounts = CarCosmeticMounts.cars[carId]
 	if not mounts then
 		return false
@@ -933,6 +944,8 @@ function CarCosmetics.hasSpot(carId: string, spot: "windscreen" | "exhaust" | "w
 		return mounts.windscreen ~= nil and CarStripShapes[carId] ~= nil
 	elseif spot == "exhaust" then
 		return mounts.exhaust ~= nil
+	elseif spot == "spoiler" then
+		return mounts.spoiler ~= nil
 	end
 	return mounts.windows ~= nil
 end
@@ -970,6 +983,7 @@ function CarCosmetics.apply(model: Model, look: CarLook.Look, carId: string)
 	s.look = look
 	s.outdoors = if watching[model] then true else false
 	paint(s, look)
+	spoiler(s, look)
 	rims(s, look)
 	tint(s, look)
 	lamps(model, look)

@@ -27,6 +27,7 @@
 -- whole frame mirrors: the rail on the right, the action on the left, the
 -- row running from the right (the car, the camera and numbers do not).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
 
@@ -4623,6 +4624,81 @@ local function splitTabs(tabs: { Types.TabDef }): (Types.TabDef?, { Types.TabDef
 	return mine, parts
 end
 
+-- SPOILER (the owner, 2026-12-22: "put a spoiler on/off for it in the garage
+-- as a sepperate button maybe. make sure it is incoperated well into the rest
+-- of the layout"): a tile of the rail, or a row of a PC's column, for a car
+-- whose own spoiler comes off (Ctx.spoiler). Not a category: a tap flips its
+-- switch, so it is never painted as the picked one.
+
+-- Its icon: a wing on its two feet, drawn in the sheet's thin white lines
+-- (the sheet has no spare cell with one). `size` square, as garageIcon.
+type Wing = { root: Frame, bars: { Frame } }
+local function wingIcon(parent: GuiObject, size: number): Wing
+	local root = Make.frame(parent, "Icon")
+	root.Size = UDim2.fromOffset(size, size)
+	local bars: { Frame } = {}
+	-- x, y, w, h in shares of the size: the blade, its end plates, its feet,
+	-- the boot's edge.
+	for _, r in { { 0.08, 0.27, 0.84, 0.09 }, { 0.08, 0.2, 0.08, 0.28 }, { 0.84, 0.2, 0.08, 0.28 }, { 0.3, 0.34, 0.08, 0.34 }, { 0.62, 0.34, 0.08, 0.34 }, { 0.08, 0.68, 0.84, 0.08 } } do
+		local bar = Make.frame(root, "Bar", Color3.new(1, 1, 1), 0)
+		bar.Position = UDim2.fromScale(r[1], r[2])
+		bar.Size = UDim2.fromScale(r[3], r[4])
+		Make.corner(bar, 2)
+		table.insert(bars, bar)
+	end
+	return { root = root, bars = bars }
+end
+
+-- Its switch: gold with the knob right while on.
+local SWITCH = { w = 28, h = 14, pad = 2, seconds = 0.12 }
+type Switch = { root: Frame, set: (on: boolean) -> () }
+local function switch(parent: GuiObject): Switch
+	local p = SWITCH
+	local root = Make.frame(parent, "Switch", Theme.color.line, 0)
+	root.Size = UDim2.fromOffset(p.w, p.h)
+	Make.corner(root, math.floor(p.h / 2))
+	local side = p.h - 2 * p.pad
+	local knob = Make.frame(root, "Knob", Theme.color.text, 0)
+	knob.Size = UDim2.fromOffset(side, side)
+	Make.corner(knob, math.floor(side / 2))
+	local now: boolean? = nil
+	return {
+		root = root,
+		set = function(on: boolean)
+			if on == now then
+				return
+			end
+			local to = UDim2.fromOffset(if on then p.w - p.pad - side else p.pad, p.pad)
+			if now == nil then
+				knob.Position = to
+			else
+				TweenService:Create(knob, TweenInfo.new(p.seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = to }):Play()
+			end
+			now = on
+			root.BackgroundColor3 = if on then Theme.color.gold else Theme.color.line
+			knob.BackgroundColor3 = if on then Theme.color.goldInk else Theme.color.textDim
+		end,
+	}
+end
+
+local function spoilerButton(parent: GuiObject, ctx: Types.Ctx): TextButton
+	local b = Instance.new("TextButton")
+	b.Name = "Spoiler"
+	b.Text = ""
+	b.AutoButtonColor = false
+	b.BorderSizePixel = 0
+	b.BackgroundTransparency = 1
+	b.Visible = false
+	b.Activated:Connect(function()
+		local sp = ctx.spoiler
+		if sp and not ctx.busy() then
+			sp.flip()
+		end
+	end)
+	b.Parent = parent
+	return b
+end
+
 -- "rail": slim borderless single-column vertical rail (112 px wide) — 6 compact
 -- icon+label rows stacked cleanly, with MY CARS tucked at the bottom in the
 -- warm dusk-amber tint (zero empty 8th hole, frees ~32 px for the car).
@@ -4991,6 +5067,46 @@ local function tilesClean2x(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom
 		table.insert(items, { id = t.id, button = b, icon = icon, label = label, wash = w, warm = false, face = face, lip = lip, fade = fade })
 	end
 
+	-- SPOILER in the cell after the last part (beside EXHAUST): a tile as
+	-- theirs, its switch under the word.
+	local paintSpoiler: (() -> ())? = nil
+	if dressed and ctx.spoiler and #parts % 2 == 1 then
+		local sp = ctx.spoiler
+		local faceH = tileH - lift
+		local b = spoilerButton(rail, ctx)
+		b.Position = UDim2.fromOffset(tileW + gap, gridY + (rows - 1) * (tileH + gap))
+		b.Size = UDim2.fromOffset(tileW, faceH)
+		local face, lip = Make.raiseBox(b, Theme.color.block, Theme.color.lip, 10)
+		local fade = Instance.new("UIGradient")
+		fade.Parent = face
+		-- Icon, word, switch, in the middle of the face.
+		local size = math.clamp(faceH - 14 - SWITCH.h - 5 - 12, 14, iconS)
+		local y = math.floor((faceH - size - 2 - 14 - 3 - SWITCH.h) / 2)
+		local wing = wingIcon(b, size)
+		wing.root.Position = UDim2.fromOffset(math.floor((tileW - size) / 2), y)
+		local label = Make.text(b, "Label", Loc.t("garage.spoiler", nil, "SPOILER"), Theme.type.small)
+		label.Position = UDim2.fromOffset(3, y + size + 2)
+		label.Size = UDim2.fromOffset(tileW - 6, 14)
+		label.TextXAlignment = Enum.TextXAlignment.Center
+		label.TextScaled = true
+		local cap = Instance.new("UITextSizeConstraint")
+		cap.MaxTextSize = 11
+		cap.MinTextSize = 8
+		cap.Parent = label
+		local sw = switch(b)
+		sw.root.Position = UDim2.fromOffset(math.floor((tileW - SWITCH.w) / 2), y + size + 2 + 14 + 3)
+		paintSpoiler = function()
+			b.Visible = sp.has()
+			local c = GarageColors.now()
+			paintRaised(face, lip, fade, c.tile)
+			for _, bar in wing.bars do
+				bar.BackgroundColor3 = c.icon or c.tile.ink
+			end
+			label.TextColor3 = c.tile.ink
+			sw.set(sp.on())
+		end
+	end
+
 	-- Dressed: BACK at the bottom left, where MY CARS stood, on REV's row
 	-- (the owner, 2026-12-09: "have it so that the back/exit option is kind
 	-- of where the current my cars option is").
@@ -5057,6 +5173,9 @@ local function tilesClean2x(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom
 		swaps = false,
 		refresh = function()
 			local tab = ctx.tab()
+			if paintSpoiler then
+				paintSpoiler()
+			end
 			for _, it in items do
 				local on = it.id == tab
 				local face, lip, fade = it.face, it.lip, it.fade
@@ -5142,7 +5261,7 @@ end
 -- A part's row in tilesColumn: its icon and word over `under` (the picked
 -- row's block, shown while it is picked) and a light wash while the pointer
 -- rests on it.
-type FlatRow = { id: string, button: TextButton, icon: ImageLabel, label: TextLabel, under: Frame, wash: Frame, over: boolean }
+type FlatRow = { id: string, button: TextButton, icon: ImageLabel, label: TextLabel, under: Frame, wash: Frame, over: boolean, fit: (h: number) -> () }
 local function flatRow(parent: GuiObject, ctx: Types.Ctx, t: Types.TabDef, w: number, h: number, paint: () -> ()): FlatRow
 	local p = PC_GARAGE
 	local b = Instance.new("TextButton")
@@ -5171,7 +5290,13 @@ local function flatRow(parent: GuiObject, ctx: Types.Ctx, t: Types.TabDef, w: nu
 	label.TextXAlignment = Enum.TextXAlignment.Left
 	label.TextTruncate = Enum.TextTruncate.AtEnd
 	label.ZIndex = 2
-	local row: FlatRow = { id = t.id, button = b, icon = image, label = label, under = under, wash = wash, over = false }
+	local row: FlatRow = { id = t.id, button = b, icon = image, label = label, under = under, wash = wash, over = false, fit = function(tall: number)
+		b.Size = UDim2.fromOffset(w, tall)
+		wash.Size = UDim2.fromOffset(w, tall)
+		under.Size = UDim2.fromOffset(w, tall - Theme.raisedLift)
+		image.Position = UDim2.fromOffset(12, math.floor(tall / 2))
+		label.Size = UDim2.fromOffset(w - textX - 8, tall)
+	end }
 	b.Activated:Connect(function()
 		if not ctx.busy() then
 			ctx.act.tab(t.id)
@@ -5192,7 +5317,6 @@ local function tilesColumn(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom:
 	local m, p = TILES, PC_GARAGE
 	local mine, parts = splitTabs(ctx.tabs)
 	local w = p.columnW
-	local n = math.max(#parts, 1)
 	local rail = Make.frame(root, "Rail")
 	rail.Position = UDim2.fromOffset(m.margin, bodyY)
 	rail.Size = UDim2.fromOffset(w, sideRoom)
@@ -5223,7 +5347,14 @@ local function tilesColumn(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom:
 		line.Size = UDim2.fromOffset(w - 8, 1)
 	end
 	local foot = sideRoom - p.backH - p.backGap
-	local rowH = math.clamp(math.floor((foot - top - (n - 1) * p.rowGap) / n), p.rowMin, p.rowMax)
+	-- A row's height with `n` of them (one more on a car with SPOILER).
+	local function rowFor(n: number): number
+		return math.clamp(math.floor((foot - top - (n - 1) * p.rowGap) / n), p.rowMin, p.rowMax)
+	end
+	local rowH = rowFor(math.max(#parts, 1))
+	local spoilerRow: ((h: number) -> ())? = nil
+	local spoilerPaint: (() -> ())? = nil
+	local shownH = rowH
 
 	local rows: { FlatRow } = {}
 	local faces: { Frame } = {}
@@ -5233,6 +5364,21 @@ local function tilesColumn(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom:
 		local tab = ctx.tab()
 		local c = GarageColors.now()
 		local pick = c.pick or Fade.now()
+		-- The rows close up for SPOILER on a car that has it.
+		local h = if ctx.spoiler and ctx.spoiler.has() then rowFor(#parts + 1) else rowH
+		if h ~= shownH then
+			shownH = h
+			for i, row in rows do
+				row.fit(h)
+				row.button.Position = UDim2.fromOffset(0, top + (i - 1) * (h + p.rowGap))
+			end
+			if spoilerRow then
+				spoilerRow(h)
+			end
+		end
+		if spoilerPaint then
+			spoilerPaint()
+		end
 		local it = mineTab
 		if it then
 			-- (Or the colour the COLOR button gave it: Fade.mine.)
@@ -5261,6 +5407,47 @@ local function tilesColumn(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom:
 		g.Parent = face
 		faces[i], lips[i], fades[i] = face, lip, g
 		rows[i] = row
+	end
+	-- SPOILER, the last row, on a car whose own comes off: a part's row with
+	-- its switch at the right end.
+	if ctx.spoiler then
+		local sp = ctx.spoiler
+		local b = spoilerButton(rail, ctx)
+		local wash = Make.frame(b, "Wash", Color3.new(1, 1, 1), p.hover)
+		wash.Visible = false
+		Make.corner(wash, p.corner)
+		Hover.watch(b, function(over: boolean)
+			wash.Visible = over
+		end)
+		local wing = wingIcon(b, p.rowIcon)
+		wing.root.AnchorPoint = Vector2.new(0, 0.5)
+		local textX = 12 + p.rowIcon + 10
+		local label = Make.text(b, "Label", Loc.t("garage.spoiler", nil, "SPOILER"), Theme.type.label)
+		label.Position = UDim2.fromOffset(textX, 0)
+		label.TextSize = p.rowWord
+		label.TextXAlignment = Enum.TextXAlignment.Left
+		label.TextTruncate = Enum.TextTruncate.AtEnd
+		local sw = switch(b)
+		sw.root.AnchorPoint = Vector2.new(1, 0.5)
+		local function place(h: number)
+			b.Position = UDim2.fromOffset(0, top + #parts * (h + p.rowGap))
+			b.Size = UDim2.fromOffset(w, h)
+			wash.Size = UDim2.fromOffset(w, h)
+			wing.root.Position = UDim2.fromOffset(12, math.floor(h / 2))
+			label.Size = UDim2.fromOffset(w - textX - SWITCH.w - 8, h)
+			sw.root.Position = UDim2.fromOffset(w - 6, math.floor(h / 2))
+		end
+		place(rowH)
+		spoilerRow = place
+		spoilerPaint = function()
+			b.Visible = sp.has()
+			local c = GarageColors.now()
+			for _, bar in wing.bars do
+				bar.BackgroundColor3 = c.icon or c.tile.ink
+			end
+			label.TextColor3 = c.tile.ink
+			sw.set(sp.on())
+		end
 	end
 	pcBack(rail, ctx, 0, sideRoom, w, p.backH)
 	return {

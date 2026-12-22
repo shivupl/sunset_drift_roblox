@@ -17,6 +17,7 @@
 local CarCosmeticMounts = require(script.Parent.Parent.CarCosmeticMounts)
 local ConfigLoader = require(script.Parent.Parent.ConfigLoader)
 local CosmeticsConfig = require(script.Parent.Parent.CosmeticsConfig)
+local PearlShells = require(script.Parent.Parent.PearlShells)
 local ExhaustTips = require(script.Parent.Parent.CosmeticMeshes.ExhaustTips)
 local Tests = require(script.Parent)
 type T = Tests.T
@@ -63,6 +64,18 @@ return function(t: T)
 		end
 		-- Window tint (garage round 2 §4): every named window is a real body
 		-- piece, named once, and something is tinted.
+		local sp = if m then m.spoiler else nil
+		if sp then
+			local on = false
+			for _, piece in ConfigLoader.entry(id).body.pieces do
+				if piece.name == sp then
+					on = piece.paint == true
+				end
+			end
+			t.ok(on, `{id}: its spoiler {sp} is a painted body piece`)
+			local shell = PearlShells[id]
+			t.ok(shell == nil or shell.spoiler ~= nil, `{id}: its pearl shell knows the spoiler's triangles`)
+		end
 		local win = if m then m.windows else nil
 		if win then
 			local pieces: { [string]: boolean } = {}

@@ -1792,6 +1792,11 @@ function GarageView.focus(key: string, arrived: (() -> ())?): boolean
 	return true
 end
 
+-- The shot the camera is on or on its way to (a drag puts it at FULL).
+function GarageView.showing(): string
+	return shot
+end
+
 -- The headlights blink (GarageConfig.headFlash), for a headlight colour
 -- tapped; a newer flash takes over.
 function GarageView.flashHeadlights()

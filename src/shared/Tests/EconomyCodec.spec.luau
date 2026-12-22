@@ -166,19 +166,19 @@ return function(t: T)
 	fake.data[KEY] = {
 		cosmetics = { "paint_pearl" },
 		looks = {
-			lekzas = { paint = "paint_pearl", spoiler = "spoiler_future_x" },
-			kamri07 = { spoiler = "spoiler_future_y", paint = "paint_pearl" },
+			lekzas = { paint = "paint_pearl", bodykit = "bodykit_future_x" },
+			kamri07 = { bodykit = "bodykit_future_y", paint = "paint_pearl" },
 		},
 	}
 	local u = codec.readProfile(FakeDataStore.copy(fake.data[KEY]))
-	t.eq(u.looks.lekzas and (u.looks.lekzas :: any).spoiler, nil, "this server does not read the unknown slot")
+	t.eq(u.looks.lekzas and (u.looks.lekzas :: any).bodykit, nil, "this server does not read the unknown slot")
 	u.looks.kamri07 = nil -- cleared to factory this session
 	save(fake, u)
 	local lekStored = fake.data[KEY].looks.lekzas
-	t.ok(lekStored ~= nil and lekStored.spoiler == "spoiler_future_x", "an unknown slot on a known car is written back")
+	t.ok(lekStored ~= nil and lekStored.bodykit == "bodykit_future_x", "an unknown slot on a known car is written back")
 	t.ok(lekStored ~= nil and lekStored.paint == "paint_pearl", "the known slots come from this session")
 	local k07Stored = fake.data[KEY].looks.kamri07
-	t.ok(k07Stored ~= nil and k07Stored.spoiler == "spoiler_future_y", "an unknown slot survives when the session cleared the car")
+	t.ok(k07Stored ~= nil and k07Stored.bodykit == "bodykit_future_y", "an unknown slot survives when the session cleared the car")
 	t.ok(k07Stored ~= nil and k07Stored.paint == nil, "a known slot the session cleared stays cleared")
 
 	-- A round trip through the store keeps a tint look.
@@ -190,6 +190,17 @@ return function(t: T)
 	local back = codec.readProfile(FakeDataStore.copy(fake.data[KEY]))
 	local k = back.looks.kamri07
 	t.ok(k ~= nil and k.tint == "tint_limo" and k.paint == "paint_teal", "a tint look survives a save and a load")
+
+	-- A spoiler taken off is saved, and one put back stays back: the stored
+	-- "off" is not carried across as a slot this version does not know.
+	r.looks.karolla = { spoiler = "off" }
+	save(fake, r)
+	back = codec.readProfile(FakeDataStore.copy(fake.data[KEY]))
+	t.ok(back.looks.karolla ~= nil and back.looks.karolla.spoiler == "off", "spoiler off survives a save and a load")
+	r.looks.karolla = nil
+	save(fake, r)
+	back = codec.readProfile(FakeDataStore.copy(fake.data[KEY]))
+	t.eq(back.looks.karolla, nil, "a spoiler put back is not brought off again by the stored look")
 
 	-- setLook: stock clears a slot, an all-stock look is dropped, a wrong
 	-- category or an unowned id is refused, tint is a slot.
@@ -208,6 +219,10 @@ return function(t: T)
 		t.ok(Economy.setLook(player, "lekzas", "tint", "tint_stock"), "setLook takes the stock tint")
 		t.eq(Economy.look(player, "lekzas").tint, nil, "stock clears the slot")
 		t.ok(Economy.setLook(player, "lekzas", "paint", nil), "setLook takes nil")
+		t.ok(Economy.setLook(player, "lekzas", "spoiler", "off"), "setLook takes the spoiler off")
+		t.eq(Economy.look(player, "lekzas").spoiler, "off", "the spoiler is off on the look")
+		t.ok(not Economy.setLook(player, "lekzas", "spoiler", "tint_dark"), "setLook refuses any other spoiler value")
+		t.ok(Economy.setLook(player, "lekzas", "spoiler", nil), "setLook puts the spoiler back")
 		t.eq(prof.looks.lekzas, nil, "an all-factory look is dropped, not stored empty")
 		t.ok(player.attrs.Looks == "[]" or player.attrs.Looks == "{}", "the published looks are empty")
 	end

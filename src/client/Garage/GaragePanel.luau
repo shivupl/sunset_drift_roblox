@@ -331,6 +331,8 @@ end
 local function slotValue(look: Look, slot: Slot): string
 	if slot == "plate" then
 		return look.plate or ""
+	elseif slot == "spoiler" then
+		return look.spoiler or ""
 	end
 	local item = CarLook.item(look, slot :: Category)
 	-- A tyre that no longer fits the car (the catalog changed its
@@ -344,6 +346,8 @@ end
 local function setSlot(look: Look, slot: Slot, value: string)
 	if slot == "plate" then
 		look.plate = if value == "" then nil else value
+	elseif slot == "spoiler" then
+		look.spoiler = if value == "" then nil else value
 	else
 		(look :: any)[slot] = value
 	end
@@ -1079,7 +1083,7 @@ local function sendEquip(slot: Slot)
 			if slot == "plate" then
 				status = invoke("plate", forCar, if value == "" then nil else value)
 			else
-				status = invoke("equip", forCar, slot, value)
+				status = invoke("equip", forCar, slot, if value == "" then nil else value)
 			end
 			-- A reply for another car or an earlier visit changes nothing here:
 			-- that session's state is gone, and its own loop runs for it.
@@ -1209,6 +1213,29 @@ local function chooseItem(slot: Category, id: string)
 		partOn()
 	end
 	autoPreview(slot)
+end
+
+-- The SPOILER switch: on or off at once, saved for this car (nothing to buy,
+-- so nothing to EQUIP). The camera looks at the boot for a moment, then goes
+-- back to the category open.
+local spoilerToken = 0
+local function flipSpoiler()
+	if not CarCosmetics.hasSpot(carId, "spoiler") then
+		return
+	end
+	want.spoiler = if slotValue(draftLook(), "spoiler") == "" then CarLook.SPOILER_OFF else ""
+	sendEquip("spoiler")
+	GarageView.carChanged()
+	refresh()
+	GarageSounds.play("fit")
+	GarageView.focus("spoiler")
+	spoilerToken += 1
+	local mine = spoilerToken
+	task.delay(GarageConfig.spoilerShotSeconds, function()
+		if mine == spoilerToken and inside and GarageView.showing() == "spoiler" then
+			focusView()
+		end
+	end)
 end
 
 local function choosePlate(key: string)
@@ -1619,6 +1646,15 @@ local function makeCtx(g: ScreenGui): Types.Ctx
 			collapse = function()
 				setCollapsed(not collapsed)
 			end,
+		},
+		spoiler = {
+			has = function()
+				return CarCosmetics.hasSpot(carId, "spoiler")
+			end,
+			on = function()
+				return slotValue(draftLook(), "spoiler") == ""
+			end,
+			flip = flipSpoiler,
 		},
 		tap = function(target: GuiObject, scroll: ScrollingFrame?, onTap: () -> (), onDown: ((boolean) -> ())?)
 			table.insert(taps, { gui = target, scroll = scroll, onTap = onTap, onDown = onDown })
