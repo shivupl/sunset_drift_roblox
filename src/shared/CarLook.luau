@@ -28,12 +28,18 @@ export type Look = {
 	-- spoiler on/off for it in the garage", of the Karolla). Not an item:
 	-- nothing to buy or own, so it is not one of SLOTS. nil: as it came.
 	spoiler: string?,
+	-- "off": the rear bumper taken off, the same way (the owner, 2026-12-22:
+	-- "put the same switch on lux for bumper on/off like the spoiler").
+	bumper: string?,
 }
 
 local CarLook = {}
 
 CarLook.ATTRIBUTE = "Look"
-CarLook.SPOILER_OFF = "off"
+-- The pieces that come off: a slot of the look each, not in SLOTS, nil (on)
+-- or OFF. Which car has which: CarCosmeticMounts `extra`.
+CarLook.EXTRAS = { "spoiler", "bumper" }
+CarLook.OFF = "off"
 
 -- Same categories, same order, as CosmeticsConfig.CATEGORIES; `plate` is not
 -- a slot here (it never goes through encode/decode).
@@ -51,8 +57,10 @@ function CarLook.encode(look: Look): string
 		end
 	end
 	-- Last, so a look without it reads as it always did.
-	if look.spoiler == CarLook.SPOILER_OFF then
-		table.insert(parts, `spoiler={CarLook.SPOILER_OFF}`)
+	for _, extra in CarLook.EXTRAS do
+		if (look :: any)[extra] == CarLook.OFF then
+			table.insert(parts, `{extra}={CarLook.OFF}`)
+		end
 	end
 	return table.concat(parts, ";")
 end
@@ -69,9 +77,9 @@ function CarLook.decode(s: any): Look
 	end
 	for pair in string.gmatch(s, "[^;]+") do
 		local slot, id = string.match(pair, "^([^=]+)=([^=]+)$")
-		if slot == "spoiler" then
-			if id == CarLook.SPOILER_OFF then
-				look.spoiler = id
+		if slot and table.find(CarLook.EXTRAS, slot) then
+			if id == CarLook.OFF then
+				(look :: any)[slot] = id
 			end
 		elseif slot and id then
 			local item = CosmeticsConfig.find(id)
@@ -117,8 +125,10 @@ function CarLook.clean(look: any, owns: (id: string) -> boolean): Look
 	if typeof(look.plate) == "string" then
 		out.plate = look.plate
 	end
-	if look.spoiler == CarLook.SPOILER_OFF then
-		out.spoiler = CarLook.SPOILER_OFF
+	for _, extra in CarLook.EXTRAS do
+		if look[extra] == CarLook.OFF then
+			(out :: any)[extra] = CarLook.OFF
+		end
 	end
 	return out
 end

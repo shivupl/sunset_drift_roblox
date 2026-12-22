@@ -12,7 +12,10 @@ welded, simplified in Blender and written as a generated mesh module
 
 assets/cars/<car>/pearl_pieces.json lists the pieces as Studio has them on a
 spawned car: name, MeshSize (ms), Size (s) and CFrame components relative to
-the anchor (cf). Render the car in Studio first so its meshes are cached.
+the anchor (cf). A piece marked "own": true (the bumper the garage's switch
+takes off) is simplified by itself, to OWN_TRIANGLES, and written after all the
+others, so its triangles are one run at the end: the tool prints it for
+PearlShells. Render the car in Studio first so its meshes are cached.
 Version 7.00 meshes need DracoPy (see rbxcache.py). PEARLSHELL_INDEX=<file>
 keeps the decoded cache's sizes between runs.
 One mesh keeps the shell to one of a client's 8 EditableMesh slots, and an
@@ -33,6 +36,7 @@ import meshkit  # noqa: E402
 import rbxcache  # noqa: E402
 
 BLENDER = "/opt/homebrew/bin/blender"
+OWN_TRIANGLES = 1500  # for the pieces marked "own", on top of the target
 SMOOTH_DEG = 40  # normals are smoothed across edges flatter than this
 
 BLENDER_SCRIPT = r'''
@@ -118,11 +122,9 @@ def cached(pieces):
     return out
 
 
-def main():
-    car, name = sys.argv[1], sys.argv[2]
-    target = int(sys.argv[3]) if len(sys.argv) > 3 else 12000
-    pieces = json.load(open(os.path.join(ROOT, "assets", "cars", car, "pearl_pieces.json")))
-    meshes = cached(pieces)
+def simplified(pieces, meshes, target):
+    """The pieces welded into one mesh of about `target` triangles, in the
+    anchor's space: points, normals, triangles, and the counts on the way."""
     P_all, F_all, base = [], [], 0
     for p in pieces:
         P, F = meshes[p["n"]]
@@ -161,18 +163,33 @@ def main():
                 a = c.split("/")
                 corner.append((int(a[0]) - 1, int(a[-1]) - 1, 0))
             tris.append(corner)
-    V, N = np.array(V), np.array(N)
-    lo, hi = V.min(0), V.max(0)
-    piece = meshkit.Piece("Shell", V - (lo + hi) / 2, N, np.zeros((1, 2)), np.array(tris, dtype=np.int64), hi - lo, (lo + hi) / 2)
-    folder = os.path.join(ROOT, "src", "shared", "CarMeshes", name)
     _, before, after = stats[0].split()
+    return np.array(V), np.array(N), np.array(tris, dtype=np.int64), len(F_all), int(before), int(after)
+
+
+def main():
+    car, name = sys.argv[1], sys.argv[2]
+    target = int(sys.argv[3]) if len(sys.argv) > 3 else 12000
+    pieces = json.load(open(os.path.join(ROOT, "assets", "cars", car, "pearl_pieces.json")))
+    meshes = cached(pieces)
+    own = [p for p in pieces if p.get("own")]
+    V, N, tris, store, before, after = simplified([p for p in pieces if not p.get("own")], meshes, target)
+    if own:
+        v, n, t, st, be, af = simplified(own, meshes, OWN_TRIANGLES)
+        print(f"{car}: own pieces {' '.join(p['n'] for p in own)}: first = {after}, count = {af}")
+        tris = np.concatenate([tris, t + np.array([len(V), len(N), 0])])
+        V, N = np.concatenate([V, v]), np.concatenate([N, n])
+        store, before, after = store + st, before + be, after + af
+    lo, hi = V.min(0), V.max(0)
+    piece = meshkit.Piece("Shell", V - (lo + hi) / 2, N, np.zeros((1, 2)), tris, hi - lo, (lo + hi) / 2)
+    folder = os.path.join(ROOT, "src", "shared", "CarMeshes", name)
     meshkit.write_luau(folder, "pearlshell", [
         f"The Pearl shell of {car}: its {len(pieces)} painted pieces as one mesh (python3 tools/carbody/pearlshell.py {car} {name} {target}).",
-        f"{len(F_all)} store triangles, {before} welded, {after} after simplifying; {len(V)} points.",
+        f"{store} store triangles, {before} welded, {after} after simplifying; {len(V)} points.",
         f"Its space is the anchor piece's ({pieces[0]['n']}), in studs: sizeM and offsetM here are studs, not metres.",
         "Pieces: " + " ".join(p["n"] for p in pieces),
     ], [piece])
-    print(f"{car}: {len(F_all)} tris -> {after}; {len(V)} points, {len(N)} normals; size {np.round(hi - lo, 3)} offset {np.round((lo + hi) / 2, 3)}")
+    print(f"{car}: {store} tris -> {after}; {len(V)} points, {len(N)} normals; size {np.round(hi - lo, 3)} offset {np.round((lo + hi) / 2, 3)}")
 
 
 if __name__ == "__main__":

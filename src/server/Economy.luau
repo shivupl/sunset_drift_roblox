@@ -375,7 +375,7 @@ local function encode(p: Profile, old: any): any
 					-- 2026-09-28). The slots this version knows, and the plate,
 					-- come from this session.
 					for slot, value in look do
-						if type(slot) == "string" and slot ~= "plate" and slot ~= "spoiler" and not table.find(CarLook.SLOTS, slot :: any) then
+						if type(slot) == "string" and slot ~= "plate" and not table.find(CarLook.EXTRAS, slot) and not table.find(CarLook.SLOTS, slot :: any) then
 							local entry = (out.looks :: any)[carId]
 							if not entry then
 								entry = {}
@@ -630,13 +630,13 @@ function Economy.setLook(player: Player, carId: string, slot: string, value: str
 	local look: CarLook.Look = p.looks[carId] or {}
 	if slot == "plate" then
 		look.plate = value
-	elseif slot == "spoiler" then
+	elseif table.find(CarLook.EXTRAS, slot) then
 		-- On (nil) or off: nothing to own. CosmeticsService checks the car
 		-- has one that comes off.
-		if value ~= nil and value ~= CarLook.SPOILER_OFF then
+		if value ~= nil and value ~= CarLook.OFF then
 			return false
 		end
-		look.spoiler = value
+		(look :: any)[slot] = value
 	else
 		if not table.find(CarLook.SLOTS, slot :: any) then
 			return false

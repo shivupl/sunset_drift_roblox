@@ -202,6 +202,15 @@ return function(t: T)
 	back = codec.readProfile(FakeDataStore.copy(fake.data[KEY]))
 	t.eq(back.looks.karolla, nil, "a spoiler put back is not brought off again by the stored look")
 
+	r.looks.kamrilux = { bumper = "off" }
+	save(fake, r)
+	back = codec.readProfile(FakeDataStore.copy(fake.data[KEY]))
+	t.ok(back.looks.kamrilux ~= nil and back.looks.kamrilux.bumper == "off", "bumper off survives a save and a load")
+	r.looks.kamrilux = nil
+	save(fake, r)
+	back = codec.readProfile(FakeDataStore.copy(fake.data[KEY]))
+	t.eq(back.looks.kamrilux, nil, "a bumper put back is not brought off again by the stored look")
+
 	-- setLook: stock clears a slot, an all-stock look is dropped, a wrong
 	-- category or an unowned id is refused, tint is a slot.
 	local player = standIn()

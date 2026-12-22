@@ -146,7 +146,10 @@ local function buildMouth(outlet: Attachment, sc: number, spot: CarCosmeticMount
 	-- How far this mouth sits inside the bumper (outlet frames are car
 	-- studs from the body mount, where the holder sits).
 	local zM = outlet.CFrame.Position.Z / sc
-	local inside = if spot then math.max(0, spot.bumperZ - zM) else 0
+	-- (The bumper this exhaust was fitted for: a car's can come off.)
+	local fitted = holder:GetAttribute("BumperZ")
+	local bumperZ = if type(fitted) == "number" then fitted else spot and spot.bumperZ
+	local inside = if bumperZ then math.max(0, bumperZ - zM) else 0
 	local look = outlet.CFrame.LookVector
 	local lead = (F.mouthLeadM + inside / math.max(look.Z, 0.3)) * sc
 	local mouth = Instance.new("Attachment")

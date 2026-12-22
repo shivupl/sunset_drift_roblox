@@ -82,6 +82,7 @@ type State = {
 	-- review I1: each paint click rebuilt the tips and, as their only
 	-- wearer, their EditableMesh).
 	exhaustItem: string?,
+	exhaustOff: boolean?, -- built for the car without its extra (exhaustOff)
 	exhaustBuilding: number?,
 }
 
@@ -239,14 +240,21 @@ local function rims(s: State, look: CarLook.Look)
 	end
 end
 
--- The car's own spoiler, on or taken off. Hidden, not removed: a copy of
--- the body (client KitCar) and the pearl shell (PearlShell) read it there.
-local function spoiler(s: State, look: CarLook.Look)
-	local mounts = CarCosmeticMounts.cars[s.carId]
-	local name = mounts and mounts.spoiler
-	local part = if name then s.body:FindFirstChild(name) else nil
+-- The piece that comes off (CarCosmeticMounts `extra`: a spoiler, a rear
+-- bumper), or nil on a car without one; and whether this look has it off.
+local function extraOf(carId: string, look: CarLook.Look): (CarCosmeticMounts.Extra?, boolean)
+	local mounts = CarCosmeticMounts.cars[carId]
+	local e = mounts and mounts.extra
+	return e, e ~= nil and (look :: any)[e.slot] == CarLook.OFF
+end
+
+-- That piece, on or taken off. Hidden, not removed: a copy of the body
+-- (client KitCar) and the pearl shell (PearlShell) read it there.
+local function extra(s: State, look: CarLook.Look)
+	local e, off = extraOf(s.carId, look)
+	local part = if e then s.body:FindFirstChild(e.piece) else nil
 	if part and part:IsA("BasePart") then
-		part.Transparency = if look.spoiler == CarLook.SPOILER_OFF then 1 else 0
+		part.Transparency = if off then 1 else 0
 	end
 end
 
@@ -756,8 +764,10 @@ end
 local function exhaust(s: State, model: Model, body: Instance, carId: string, look: CarLook.Look)
 	local item = CarLook.item(look, "exhaust")
 	-- Unchanged (same item on the same body, built or being built): leave it.
-	-- A new body or car gets a new state (apply), so only the item can differ.
-	if s.exhaustItem == item.id and (s.exhaustBuilding ~= nil or (s.exhaust ~= nil and s.exhaust.Parent == body)) then
+	-- A new body or car gets a new state (apply), so only the item can differ,
+	-- or the bumper the tips stand off, on or off.
+	local extraPiece, off = extraOf(carId, look)
+	if s.exhaustItem == item.id and s.exhaustOff == off and (s.exhaustBuilding ~= nil or (s.exhaust ~= nil and s.exhaust.Parent == body)) then
 		return
 	end
 	-- This build supersedes any still waiting on a template. The old tips
@@ -766,6 +776,7 @@ local function exhaust(s: State, model: Model, body: Instance, carId: string, lo
 	s.exhaustGen += 1
 	local gen = s.exhaustGen
 	s.exhaustItem = item.id
+	s.exhaustOff = off
 	s.exhaustBuilding = gen
 	local function takeOffOld()
 		if s.exhaust then
@@ -778,7 +789,7 @@ local function exhaust(s: State, model: Model, body: Instance, carId: string, lo
 		end
 	end
 	local mounts = CarCosmeticMounts.cars[carId]
-	local spot = mounts and mounts.exhaust
+	local spot = if off and extraPiece and extraPiece.exhaustOff then extraPiece.exhaustOff else mounts and mounts.exhaust
 	if not spot then
 		takeOffOld()
 		s.exhaustBuilding = nil
@@ -882,6 +893,8 @@ local function exhaust(s: State, model: Model, body: Instance, carId: string, lo
 	local holder = visualPart(OUTLETS, handles, CFrame.identity)
 	holder.Size = Vector3.one * 0.05
 	holder.Transparency = 1
+	-- For the flames, which start past the bumper (ExhaustFlames).
+	holder:SetAttribute("BumperZ", spot.bumperZ)
 	for _, frame in CarCosmeticMounts.outletFrames(spot, n, R.quadPairGapM) do
 		local a = Instance.new("Attachment")
 		a.Name = OUTLET
@@ -930,12 +943,18 @@ function CarCosmetics.paintable(carId: string): boolean
 	return false
 end
 
+-- The slot of the piece that comes off this car ("spoiler", "bumper"), or nil.
+function CarCosmetics.extraSlot(carId: string): ("spoiler" | "bumper")?
+	local mounts = CarCosmeticMounts.cars[carId]
+	return if mounts and mounts.extra then mounts.extra.slot else nil
+end
+
 -- Whether this car has a spot for a windscreen strip, exhaust tips or
 -- window tint (CarCosmeticMounts); the garage panel greys SUN STRIPS / EXHAUST /
 -- TINT items out on a car without one, like paint on a car with no painted
 -- piece. Every catalog car has a strip and exhaust spot
 -- (CarCosmeticMounts.spec), and windows tint can show on.
-function CarCosmetics.hasSpot(carId: string, spot: "windscreen" | "exhaust" | "windows" | "spoiler"): boolean
+function CarCosmetics.hasSpot(carId: string, spot: "windscreen" | "exhaust" | "windows"): boolean
 	local mounts = CarCosmeticMounts.cars[carId]
 	if not mounts then
 		return false
@@ -944,8 +963,6 @@ function CarCosmetics.hasSpot(carId: string, spot: "windscreen" | "exhaust" | "w
 		return mounts.windscreen ~= nil and CarStripShapes[carId] ~= nil
 	elseif spot == "exhaust" then
 		return mounts.exhaust ~= nil
-	elseif spot == "spoiler" then
-		return mounts.spoiler ~= nil
 	end
 	return mounts.windows ~= nil
 end
@@ -983,7 +1000,7 @@ function CarCosmetics.apply(model: Model, look: CarLook.Look, carId: string)
 	s.look = look
 	s.outdoors = if watching[model] then true else false
 	paint(s, look)
-	spoiler(s, look)
+	extra(s, look)
 	rims(s, look)
 	tint(s, look)
 	lamps(model, look)

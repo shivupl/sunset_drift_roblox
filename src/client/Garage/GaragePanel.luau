@@ -331,8 +331,8 @@ end
 local function slotValue(look: Look, slot: Slot): string
 	if slot == "plate" then
 		return look.plate or ""
-	elseif slot == "spoiler" then
-		return look.spoiler or ""
+	elseif table.find(CarLook.EXTRAS, slot) then
+		return (look :: any)[slot] or ""
 	end
 	local item = CarLook.item(look, slot :: Category)
 	-- A tyre that no longer fits the car (the catalog changed its
@@ -346,8 +346,8 @@ end
 local function setSlot(look: Look, slot: Slot, value: string)
 	if slot == "plate" then
 		look.plate = if value == "" then nil else value
-	elseif slot == "spoiler" then
-		look.spoiler = if value == "" then nil else value
+	elseif table.find(CarLook.EXTRAS, slot) then
+		(look :: any)[slot] = if value == "" then nil else value
 	else
 		(look :: any)[slot] = value
 	end
@@ -1215,24 +1215,25 @@ local function chooseItem(slot: Category, id: string)
 	autoPreview(slot)
 end
 
--- The SPOILER switch: on or off at once, saved for this car (nothing to buy,
+-- The SPOILER or BUMPER switch (the piece that comes off this car): on or off at once, saved for this car (nothing to buy,
 -- so nothing to EQUIP). The camera looks at the boot for a moment, then goes
 -- back to the category open.
-local spoilerToken = 0
-local function flipSpoiler()
-	if not CarCosmetics.hasSpot(carId, "spoiler") then
+local extraToken = 0
+local function flipExtra()
+	local slot = CarCosmetics.extraSlot(carId)
+	if not slot then
 		return
 	end
-	want.spoiler = if slotValue(draftLook(), "spoiler") == "" then CarLook.SPOILER_OFF else ""
-	sendEquip("spoiler")
+	want[slot] = if slotValue(draftLook(), slot) == "" then CarLook.OFF else ""
+	sendEquip(slot)
 	GarageView.carChanged()
 	refresh()
 	GarageSounds.play("fit")
-	GarageView.focus("spoiler")
-	spoilerToken += 1
-	local mine = spoilerToken
-	task.delay(GarageConfig.spoilerShotSeconds, function()
-		if mine == spoilerToken and inside and GarageView.showing() == "spoiler" then
+	GarageView.focus(slot)
+	extraToken += 1
+	local mine = extraToken
+	task.delay(GarageConfig.extraShotSeconds, function()
+		if mine == extraToken and inside and GarageView.showing() == slot then
 			focusView()
 		end
 	end)
@@ -1647,14 +1648,15 @@ local function makeCtx(g: ScreenGui): Types.Ctx
 				setCollapsed(not collapsed)
 			end,
 		},
-		spoiler = {
-			has = function()
-				return CarCosmetics.hasSpot(carId, "spoiler")
+		comesOff = {
+			slot = function()
+				return CarCosmetics.extraSlot(carId)
 			end,
 			on = function()
-				return slotValue(draftLook(), "spoiler") == ""
+				local slot = CarCosmetics.extraSlot(carId)
+				return slot ~= nil and slotValue(draftLook(), slot) == ""
 			end,
-			flip = flipSpoiler,
+			flip = flipExtra,
 		},
 		tap = function(target: GuiObject, scroll: ScrollingFrame?, onTap: () -> (), onDown: ((boolean) -> ())?)
 			table.insert(taps, { gui = target, scroll = scroll, onTap = onTap, onDown = onDown })

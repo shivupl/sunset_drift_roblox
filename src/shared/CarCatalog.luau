@@ -1907,7 +1907,13 @@ local cars: { [string]: CarEntry } = {
 	--
 	-- Placed at 0.2505 m a model stud, so its wheel centres sit on the real
 	-- 2.775 m wheelbase. Triangles: 164,314 in the store model,
-	-- 153,088 here (104 parts kept, 91 dropped).
+	-- 154,986 here (104 parts kept, 91 dropped, and the bumper).
+	--
+	-- The store model has no rear bumper piece. Body_Bumper is the Kamri's
+	-- (kamri07 P40, 1,898 triangles): the two are the same store body, so it
+	-- sits where it does there. It comes off with the garage's BUMPER switch
+	-- (CarCosmeticMounts `extra`; the owner, 2026-12-22: "put the same switch
+	-- on lux for bumper on/off like the spoiler for corola").
 	kamrilux = {
 		displayName = "Kamri Lux",
 		blurb = "The family saloon dressed up: tan leather and a purple glow.",
@@ -2024,6 +2030,7 @@ local cars: { [string]: CarEntry } = {
 				{ name = "Trim_27", meshId = 1579908620, color = Color3.fromRGB(99, 95, 98), material = Enum.Material.SmoothPlastic, sizeM = { 0.0834, 0.3911, 0.0873 }, offsetM = { -0.8439, 0.6629, 0.2254 }, rotationDeg = { 0, -179.922, 0 } },
 				{ name = "Trim_28", meshId = 1579897933, color = Color3.fromRGB(99, 95, 98), material = Enum.Material.SmoothPlastic, sizeM = { 0.0495, 0.0586, 0.0131 }, offsetM = { 0.8122, 0.7912, 0.1494 }, rotationDeg = { 0, -179.922, 0 } },
 				{ name = "Body_12", meshId = 1578413350, paint = true, sizeM = { 0.8899, 0.1815, 0.1946 }, offsetM = { -0.0031, 0.647, -2.2294 }, rotationDeg = { 0, -179.922, 0 } },
+				{ name = "Body_Bumper", meshId = 1578410642, paint = true, sizeM = { 1.8057, 0.5801, 0.8856 }, offsetM = { 0.0029, 0.5514, 2.0371 }, rotationDeg = { 0, -179.922, 0 } },
 				{ name = "Chrome_5", meshId = 1578438863, color = Color3.fromRGB(205, 205, 205), material = Enum.Material.SmoothPlastic, sizeM = { 1.4079, 0.2669, 0.644 }, offsetM = { -0.0211, 0.7394, -1.6199 }, rotationDeg = { 0, -179.922, 0 } },
 				{ name = "Interior_28", meshId = 2065395316, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 1.3681, 0.4129, 1.378 }, offsetM = { -0.0028, 0.8303, 0.001 }, rotationDeg = { 0, -179.797, 0 } },
 				{ name = "Interior_29", meshId = 2065388084, color = Color3.fromRGB(231, 231, 236), material = Enum.Material.Glass, castShadow = false, sizeM = { 1.3688, 0.3601, 1.4173 }, offsetM = { -0.0029, 0.7671, 0.0452 }, rotationDeg = { 0, -179.797, 0 } },

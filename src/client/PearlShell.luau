@@ -52,7 +52,7 @@ local OUTER_MIN = 0.3 -- a point is on the outer skin when its corners face out 
 -- One car model's mesh, alive while any body wears it.
 type Built = {
 	carId: string,
-	kind: string, -- kindOf: the car, and whether without its spoiler
+	kind: string, -- kindOf: the car, and whether without its extra
 	em: EditableMesh,
 	template: MeshPart,
 	size: Vector3, -- the mesh's bounds, in the anchor's studs
@@ -85,17 +85,18 @@ local function meshOf(carId: string): MeshData.Piece?
 end
 
 -- Which shell the body `parent` of a car wears: the car's, or the one
--- without its spoiler while that is off (CarCosmetics hides the piece).
+-- without the piece that comes off (CarCosmeticMounts `extra`) while that is
+-- off (CarCosmetics hides it).
 local BARE = "|bare"
 local function kindOf(parent: Instance, carId: string): string
 	local mounts = CarCosmeticMounts.cars[carId]
-	local name = mounts and mounts.spoiler
-	local part = if name and PearlShells[carId].spoiler then parent:FindFirstChild(name) else nil
+	local name = mounts and mounts.extra and mounts.extra.piece
+	local part = if name and PearlShells[carId].extra then parent:FindFirstChild(name) else nil
 	return if part and part:IsA("BasePart") and part.Transparency >= 1 then carId .. BARE else carId
 end
 
 local function build(carId: string, kind: string): Built?
-	local bare = if kind ~= carId then PearlShells[carId].spoiler else nil
+	local bare = if kind ~= carId then PearlShells[carId].extra else nil
 	local piece = meshOf(carId)
 	if not piece then
 		return nil
@@ -344,7 +345,7 @@ local function scan()
 	end
 	local current = built
 	if current and want and current.kind ~= want and not building then
-		-- (At once when no body wants the built one: a spoiler just taken
+		-- (At once when no body wants the built one: a piece just taken
 		-- off or put back.)
 		if wanted.id ~= want and inUse then
 			wanted.id, wanted.since = want, os.clock()

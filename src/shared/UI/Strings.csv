@@ -12,6 +12,7 @@ garage.tab.lights,LIGHTS,Garage category. UNREVIEWED,,LIGHTS,أنوار
 garage.tab.decal,SUN STRIPS,Garage category. UNREVIEWED,,SUN STRIPS,شريط
 garage.tab.exhaust,EXHAUST,Garage category. UNREVIEWED,,EXHAUST,اكزوز
 garage.spoiler,SPOILER,Garage switch beside the categories: the car's own spoiler on or off. UNREVIEWED,,SPOILER,جناح
+garage.bumper,BUMPER,Garage switch beside the categories: the rear bumper on or off. UNREVIEWED,,BUMPER,صدام
 garage.view.cars,MY CARS,Garage sub-tab. UNREVIEWED,,MY CARS,سياراتي
 garage.view.colour,COLOUR,Garage sub-tab. UNREVIEWED,,COLOUR,اللون
 garage.view.finish,FINISH,Garage sub-tab. UNREVIEWED,,FINISH,اللمعة

@@ -74,9 +74,11 @@
 -- textured shell would have no windows entry, and the garage greys TINT
 -- out on it. Every car has one today (the spec checks).
 --
--- spoiler: the car's own spoiler, a body piece of its own with a whole boot
--- under it, so the garage's SPOILER switch can take it off (2026-12-22).
--- A car without one listed has no switch.
+-- extra: a body piece that comes off, with something whole under it: the
+-- Karolla's spoiler, the Kamri Lux's rear bumper. The garage has a switch
+-- named for its slot (SPOILER, BUMPER; 2026-12-22). A car without one listed
+-- has no switch. exhaustOff: the exhaust spot while it is off, on a car
+-- whose tips stand off that piece.
 --
 -- A car with no entry (or no spot) shows no strip or no tips.
 --
@@ -102,7 +104,8 @@ export type Outlet = { posM: { number }, dir: { number }?, factory: boolean?, pi
 export type Tips = { posM: { number }, spreadM: number, pipeLengthM: number }
 export type Exhaust = { stock: { Outlet }, tips: Tips, bumperZ: number, riseM: number, quadOuterBumperZ: number?, quadSpreadM: number? }
 export type Windows = { side: { string }, screen: { string }, whole: { string }? }
-export type Mounts = { windscreen: Windscreen?, exhaust: Exhaust?, windows: Windows?, spoiler: string? }
+export type Mounts = { windscreen: Windscreen?, exhaust: Exhaust?, windows: Windows?, extra: Extra? }
+export type Extra = { slot: "spoiler" | "bumper", piece: string, exhaustOff: Exhaust? }
 
 local CarCosmeticMounts = {}
 
@@ -417,18 +420,32 @@ CarCosmeticMounts.cars = {
 		-- rear window; the rest the doors.
 		windows = { side = { "Glass", "Glass_3", "Glass_4", "Glass_5", "Glass_6" }, screen = { "Glass_2" } },
 		windscreen = { piece = "Glass_2", side = "inside", heightM = 0.12, topGapM = 0.06, ends = "mesh" },
-		-- Exhaust: its own twin pipes (Trim_4) end under the rear bumper at
-		-- x ±0.567, 0.331 m up, 2.23 m back. The bumper face above them is
-		-- 2.267 m back (0.42 m up); tips 3 cm past it. The run's end is
-		-- inside its own pipes: riseM nominal. Measured with carprobe.py,
+		-- Exhaust: its own twin pipes (Trim_4) end in the rear bumper's two
+		-- cut-outs at x ±0.567, 0.331 m up, 2.23 m back. The bumper above
+		-- them is 2.37 m back (0.40 m up, measured on its mesh); tips 3 cm
+		-- past it. The run's end is inside its own pipes: riseM nominal.
 		-- 2026-12-22.
 		exhaust = {
 			stock = { { posM = { -0.564, 0.331, 2.23 } }, { posM = { 0.57, 0.331, 2.229 } } },
-			tips = { posM = { 0, 0.331, 2.297 }, spreadM = 1.134, pipeLengthM = 0.3 },
+			tips = { posM = { 0, 0.331, 2.40 }, spreadM = 1.134, pipeLengthM = 0.3 },
 			-- Quad pairs at ±0.467, so each outer tip sits over its pipe.
 			quadSpreadM = 0.934,
-			bumperZ = 2.267,
+			bumperZ = 2.37,
 			riseM = 0.04,
+		},
+		-- Its rear bumper: the Kamri's piece (the same store body; the Lux's
+		-- store model came without one). Off, the structure behind it is
+		-- 2.267 m back (0.42 m up; carprobe.py) and the tips move in with it.
+		extra = {
+			slot = "bumper",
+			piece = "Body_Bumper",
+			exhaustOff = {
+				stock = { { posM = { -0.564, 0.331, 2.23 } }, { posM = { 0.57, 0.331, 2.229 } } },
+				tips = { posM = { 0, 0.331, 2.297 }, spreadM = 1.134, pipeLengthM = 0.3 },
+				quadSpreadM = 0.934,
+				bumperZ = 2.267,
+				riseM = 0.04,
+			},
 		},
 	},
 	karolla = {
@@ -437,7 +454,7 @@ CarCosmeticMounts.cars = {
 		windows = { side = {}, screen = {}, whole = { "Glass" } },
 		windscreen = { piece = "Glass", side = "inside", heightM = 0.12, topGapM = 0.06, ends = "mesh" },
 		-- The wing on its boot lid (store part 187, "Spoiler").
-		spoiler = "Body_13",
+		extra = { slot = "spoiler", piece = "Body_13" },
 		-- Exhaust: its own single pipe (Trim_7, the muffler's tail, Trim_8 its
 		-- tip) ends under the right of the rear bumper at (0.48, 0.224, 2.234).
 		-- The bumper face above it is 2.21 m back (0.36 m up); tips 4 cm

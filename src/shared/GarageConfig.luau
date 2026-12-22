@@ -315,12 +315,14 @@ GarageConfig.shots = {
 	exhaustTips = { faceDeg = 135, aim = "outlets", box = { x = 0, y = 0.2, z = -1 }, distanceM = 2.7, eyeHeightM = 0.55 },
 	-- The boot lid from the right and above: the SPOILER switch.
 	spoiler = { faceDeg = 145, aim = "box", box = { x = 0, y = 0.75, z = -0.85 }, distanceM = 3.4, eyeHeightM = 1.6 },
+	-- The same side, lower: the BUMPER switch.
+	bumper = { faceDeg = 145, aim = "box", box = { x = 0, y = 0.4, z = -0.9 }, distanceM = 3.6, eyeHeightM = 1.1 },
 } :: { [string]: Shot }
 -- The shot with no close-up: the full framing above, the turntable turning.
 GarageConfig.FULL = "full"
--- The SPOILER switch is no category: its shot is held this long, then the
+-- The SPOILER or BUMPER switch is no category: its shot is held this long, then the
 -- camera goes back to the category open (a drag or another tap ends it).
-GarageConfig.spoilerShotSeconds = 2.5
+GarageConfig.extraShotSeconds = 2.5
 
 -- A phone's "pins" frame (client UI/Screens/Garage `pins`; the owner,
 -- 2026-11-19, of concept garage_k_pins_on_car: "build this one"): each

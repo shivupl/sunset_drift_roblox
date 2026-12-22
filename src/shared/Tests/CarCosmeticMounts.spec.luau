@@ -15,8 +15,10 @@
 -- pipe's end at least riseM above its start with its whole rim, never
 -- above the boot line, and clear of the rear tyre (behind it, or inboard).
 local CarCosmeticMounts = require(script.Parent.Parent.CarCosmeticMounts)
+local CarLook = require(script.Parent.Parent.CarLook)
 local ConfigLoader = require(script.Parent.Parent.ConfigLoader)
 local CosmeticsConfig = require(script.Parent.Parent.CosmeticsConfig)
+local GarageConfig = require(script.Parent.Parent.GarageConfig)
 local PearlShells = require(script.Parent.Parent.PearlShells)
 local ExhaustTips = require(script.Parent.Parent.CosmeticMeshes.ExhaustTips)
 local Tests = require(script.Parent)
@@ -33,6 +35,34 @@ local BEND = CarCosmeticMounts.pipeBend(R)
 return function(t: T)
 	t.ok(R.quadPairGapM >= 2 * R.tipRadiusM, "quad tips of a pair do not overlap")
 	t.ok(R.quadPairGapM / 2 <= 2 * R.tipRadiusM, "a quad pair sits over the pipe between its tips")
+
+	-- The pieces that come off (the garage's SPOILER and BUMPER switches).
+	for id, m in CarCosmeticMounts.cars do
+		local x = m.extra
+		if not x then
+			continue
+		end
+		t.ok(table.find(CarLook.EXTRAS, x.slot) ~= nil, `{id}: its {x.slot} is a slot of the look`)
+		t.ok(GarageConfig.shots[x.slot] ~= nil, `{id}: a camera shot for its {x.slot}`)
+		local on = false
+		for _, piece in ConfigLoader.entry(id).body.pieces do
+			if piece.name == x.piece then
+				on = piece.paint == true
+			end
+		end
+		t.ok(on, `{id}: its {x.slot} {x.piece} is a painted body piece`)
+		local shell = PearlShells[id]
+		t.ok(shell == nil or shell.extra ~= nil, `{id}: its pearl shell knows the {x.slot}'s triangles`)
+		local off = x.exhaustOff
+		if off then
+			for _, n in { 1, 2, 4 } do
+				for i, p in CarCosmeticMounts.tipMouths(off, n, R.quadPairGapM) do
+					local past = p.Z - CarCosmeticMounts.bumperAt(off, i, n)
+					t.ok(past >= PAST_MIN and past <= PAST_MAX, `{id} without its {x.slot}, tip {i} of {n}: 2-5 cm past the body`)
+				end
+			end
+		end
+	end
 
 	-- Every car has windows, so a new car can't ship without tint.
 	for id in ConfigLoader.catalog().cars do
@@ -64,18 +94,6 @@ return function(t: T)
 		end
 		-- Window tint (garage round 2 §4): every named window is a real body
 		-- piece, named once, and something is tinted.
-		local sp = if m then m.spoiler else nil
-		if sp then
-			local on = false
-			for _, piece in ConfigLoader.entry(id).body.pieces do
-				if piece.name == sp then
-					on = piece.paint == true
-				end
-			end
-			t.ok(on, `{id}: its spoiler {sp} is a painted body piece`)
-			local shell = PearlShells[id]
-			t.ok(shell == nil or shell.spoiler ~= nil, `{id}: its pearl shell knows the spoiler's triangles`)
-		end
 		local win = if m then m.windows else nil
 		if win then
 			local pieces: { [string]: boolean } = {}

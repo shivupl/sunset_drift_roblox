@@ -43,6 +43,12 @@ return function(t: T)
 	t.eq(CarLook.clean({ spoiler = "off" }, function() return false end).spoiler, "off", "clean keeps spoiler off")
 	t.eq(CarLook.clean({ spoiler = "huge" }, function() return true end).spoiler, nil, "clean drops any other spoiler value")
 
+	-- The rear bumper, the same way.
+	t.eq(CarLook.encode({ bumper = "off" }), "bumper=off", "bumper off is written")
+	t.eq(CarLook.decode("paint=paint_teal;bumper=off").bumper, "off", "round trip keeps bumper off")
+	t.eq(CarLook.decode("bumper=paint_teal").bumper, nil, "decode drops any other bumper value")
+	t.eq(CarLook.clean({ bumper = "off" }, function() return false end).bumper, "off", "clean keeps bumper off")
+
 	-- decode is robust to junk.
 	t.ok(isEmpty(CarLook.decode("junk;;=;paint=")), "decode ignores unparseable junk")
 	t.ok(isEmpty(CarLook.decode(42)), "decode of a non-string is empty")

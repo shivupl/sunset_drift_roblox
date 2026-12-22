@@ -15,14 +15,16 @@
 --   anchorSize  that piece's Size on the car the pieces were read from: the
 --               shell is scaled by the piece's size on the car it goes on
 --
---   spoiler     the mesh's triangles (from 0) that are the car's own
---               spoiler (CarCosmeticMounts), left out while it is off. The
---               pieces keep their order in the mesh while nothing was
---               simplified: the triangles of the pieces before it, and its own.
+--   extra       the mesh's triangles (from 0) that are the piece that comes
+--               off (CarCosmeticMounts `extra`), left out while it is off.
+--               The tool prints them for a piece marked "own" in
+--               pearl_pieces.json. (The Karolla's: the pieces keep their
+--               order in a mesh that was not simplified, so the triangles of
+--               the pieces before it, and its own.)
 --
 -- To add a car: spawn it in a pearl paint, list its tagged pieces as
 -- pearl_pieces.json has them, run the tool, add the entry.
-export type Shell = { mesh: string, anchor: string, anchorSize: Vector3, spoiler: { first: number, count: number }? }
+export type Shell = { mesh: string, anchor: string, anchorSize: Vector3, extra: { first: number, count: number }? }
 
 local PearlShells: { [string]: Shell } = {
 	kamri07 = { mesh = "Kamri07Pearl", anchor = "P102", anchorSize = Vector3.new(1.30543, 4.74686, 5.02886) },
@@ -30,8 +32,8 @@ local PearlShells: { [string]: Shell } = {
 	batrol = { mesh = "BatrolPearl", anchor = "Body", anchorSize = Vector3.new(20.9349, 6.58543, 8.39529) },
 	hailuks = { mesh = "HailuksPearl", anchor = "Body_2", anchorSize = Vector3.new(7.36286, 5.73686, 9.288) },
 	kabris = { mesh = "KabrisPearl", anchor = "Body_14", anchorSize = Vector3.new(8.43043, 5.712, 18.94543) },
-	kamrilux = { mesh = "KamriluxPearl", anchor = "Body_8", anchorSize = Vector3.new(1.64186, 5.45786, 17.88557) },
-	karolla = { mesh = "KarollaPearl", anchor = "Body_12", anchorSize = Vector3.new(7.275, 4.97143, 17.15186), spoiler = { first = 2751, count = 640 } },
+	kamrilux = { mesh = "KamriluxPearl", anchor = "Body_8", anchorSize = Vector3.new(1.64186, 5.45786, 17.88557), extra = { first = 12000, count = 1500 } },
+	karolla = { mesh = "KarollaPearl", anchor = "Body_12", anchorSize = Vector3.new(7.275, 4.97143, 17.15186), extra = { first = 2751, count = 640 } },
 	ghawwasa = { mesh = "GhawwasaPearl", anchor = "Body_8", anchorSize = Vector3.new(8.07514, 5.08629, 21.07543) },
 	altema = { mesh = "AltemaPearl", anchor = "Body_2", anchorSize = Vector3.new(7.94271, 5.33529, 9.95143) },
 	kamri12 = { mesh = "Kamri12Pearl", anchor = "Body_4", anchorSize = Vector3.new(9.61457, 5.60571, 20.2924) },
