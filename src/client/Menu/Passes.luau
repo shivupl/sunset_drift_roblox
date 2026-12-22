@@ -1,21 +1,15 @@
 --!strict
--- The store's PASSES (docs/superpowers/specs/2026-11-11-store-design.md;
--- it was the 5 Nov STORE page's second sub-tab, beside cash packs that are
--- gone: Robux buys looks and passes directly, never cash). 2x Cash and
--- VIP, in the frame every screen shares.
---   * A pass is a card (UI/Components/PassCard; the owner's pick of
---     2026-11-12, concept store_passes_A, "match it 1:1"): a painted
---     picture of one of the game's cars beside its name, what it gives
---     listed with an icon a line, from ShopConfig's own words and numbers,
---     its Robux along its foot. The cards fill the store's panel; BUY sits
---     under the picked one; there is no stage.
---   * BUY opens Roblox's own purchase prompt, which is the confirm: Roblox
---     charges nothing without it. The pass lands when the server has seen
---     it (ShopService), on the PassDouble / PassVip attributes.
+-- The store's PASSES: the STARTER and VIP packs (the owner's sheet,
+-- 2026-12-22; it was 2x Cash and VIP), one leaning poster each
+-- (UI/Components/PassPoster; the owner's pick of 2026-11-19).
+--   * A poster, and its button, open the pack's showroom (client PackShow,
+--     by the menu's `pack` hook), where the pack's car stands dressed and
+--     BUY is. If the showroom cannot open (you are a passenger), the button
+--     buys here: Roblox's own prompt, which is the confirm. The grant is
+--     the server's (ShopService), on PassStarter / PassVip.
 --   * A pass with no id yet (0) is not listed in a live game, and with
 --     none listed the store has no PASSES tab (Passes.any). In Studio it
---     is listed and BUY toggles it through the server (ShopAction
---     testPass), so the flow is testable before the passes exist.
+--     is listed and bought through the server's testPass.
 local Players = game:GetService("Players")
 local MarketplaceService = game:GetService("MarketplaceService")
 local RunService = game:GetService("RunService")
@@ -23,7 +17,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
-local CosmeticsConfig = require(Shared:WaitForChild("CosmeticsConfig"))
+local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
 
 local Theme = require(Shared:WaitForChild("UI"):WaitForChild("Theme"))
 
@@ -56,7 +50,7 @@ local LAYOUT = {
 
 -- The page as two leaning posters over the game, no panel round them (the
 -- owner's pick of 2026-11-19, concept store9/passes_h_breakout; its moving
--- and its smoke out of the card were tried and taken out: DOUBLE_LAYERS).
+-- and its smoke out of the card were tried and taken out the same day).
 -- The LocalPlayer
 -- attribute `StorePasses` = "cards", set when the menu starts, brings back
 -- the two cards in the store's panel that stood here until then.
@@ -71,52 +65,10 @@ local POSTER = {
 	buyTouch = 44,
 	buyPc = 54,
 }
--- 2x CASH's painting as layers, back to front, placed off the concept (the
--- car 0.35 to 0.82 of the card's width and 0.17 to 0.43 of its height; the
--- smoke behind it from its rear wheels). Nothing moves, and all of it stands
--- inside the card: the big cloud's top is 3% of the card under the card's,
--- its side inside the card's. (The concept's cloud rose out past the card's
--- top. The owner, 2026-11-19, took that out after four tries at it: the
--- layers twitching on a tap, the car sliding in, the cloud jumping out of
--- the card on a tap, then easing out: "yea this looks stupid just remove
--- the overflow smoke thing entirely".)
-local DOUBLE_LAYERS: { PassPoster.Layer } = {
-	{
-		name = "SmokeBack",
-		image = Make.art.passSmokeBack,
-		x = 0.40,
-		y = 0.41,
-		w = 0.54,
-		aspect = Make.art.passSmokeBackSize.X / Make.art.passSmokeBackSize.Y,
-		-- (Where the cloud leaves the tyres.)
-		anchor = Vector2.new(0.15, 0.9),
-	},
-	{
-		name = "Car",
-		image = Make.art.passDoubleCar,
-		x = 0.60,
-		y = 0.315,
-		w = 0.50,
-		aspect = Make.art.passDoubleCarSize.X / Make.art.passDoubleCarSize.Y,
-		anchor = Vector2.new(0.5, 0.5),
-		under = { image = Make.art.passDoubleShadow, box = Make.art.passDoubleShadowBox },
-	},
-	{
-		name = "SmokeFront",
-		image = Make.art.passSmokeFront,
-		x = 0.45,
-		y = 0.425,
-		w = 0.36,
-		aspect = Make.art.passSmokeFrontSize.X / Make.art.passSmokeFrontSize.Y,
-		-- (Mirrored: thick at the rear tyre, thinning away behind the car.)
-		flip = Make.art.passSmokeFrontSize,
-		anchor = Vector2.new(1, 0.5),
-	},
-}
-local SCENE: { [string]: string } = { double = Make.art.passDoubleScene, vip = Make.art.passVipScene }
+local SCENE: { [string]: string } = { starter = Make.art.passStarterScene, vip = Make.art.passVipScene }
 
-local ORDER = { "double", "vip" }
-local ATTRIBUTE: { [string]: string } = { double = "PassDouble", vip = "PassVip" }
+local ORDER = ShopConfig.packOrder
+local ATTRIBUTE: { [string]: string } = { starter = "PassStarter", vip = "PassVip" }
 
 local function robux(n: number): string
 	return `R$ {n}`
@@ -145,28 +97,26 @@ function Passes.any(): boolean
 end
 
 -- Each pass's art.
-local ART: { [string]: string } = { double = Make.art.passDouble, vip = Make.art.passVip }
--- The part of each picture shown (of its 512 x 382): closed in on the car,
--- which fills the picture's box as the concept's cars do.
-local ART_RECT: { [string]: Rect } = {
-	double = Rect.new(10, 62, 410, 362),
-	vip = Rect.new(0, 78, 400, 378),
-}
+local ART: { [string]: string } = { starter = Make.art.packCar.starter, vip = Make.art.packCar.vip }
 
--- What a pass gives, a line each with its icon: 2x Cash in ShopConfig's own
--- words, VIP from the numbers the server uses.
+-- What a pack gives, a line each with its icon: the car, the 2x time, and
+-- what else it is bought for (all of it is in its showroom).
 local function perks(pass: ShopConfig.Pass): { PassCard.Line }
-	if pass.id == "double" then
-		return { { icon = Make.art.perkDouble, text = string.upper(pass.blurb) } }
-	end
-	local vip = ShopConfig.vip
-	local paint = CosmeticsConfig.find(vip.paint)
-	return {
-		{ icon = Make.art.perkChat, text = string.upper(`{vip.tag} tag in chat`) },
-		{ icon = Make.art.perkTag, text = `{math.floor(vip.discount * 100 + 0.5)}% OFF CARS AND PARTS` },
-		{ icon = Make.art.perkCase, text = `+{Parts.money(vip.dailyCash)} CASH, EVERY CASE` },
-		{ icon = Make.art.perkPaint, text = string.upper(`{if paint then paint.name else "VIP"} paint`) },
+	local pack = ShopConfig.packs[pass.id]
+	local entry = ConfigLoader.catalog().cars[pack.car]
+	local days = math.floor(pack.boost / 86400 + 0.5)
+	local out: { PassCard.Line } = {
+		{ icon = Make.art.perkCar, text = `{string.upper(if entry then entry.displayName else pack.car)}, ONLY HERE` },
+		{ icon = Make.art.perkDouble, text = `2x CASH FOR {days} DAYS` },
 	}
+	if pass.id == "vip" then
+		local vip = ShopConfig.vip
+		table.insert(out, { icon = Make.art.perkTag, text = `{math.floor(vip.discount * 100 + 0.5)}% OFF ALL CARS` })
+		table.insert(out, { icon = Make.art.perkCase, text = `+{Parts.money(vip.dailyCash)} CASH EVERY DAY` })
+	else
+		table.insert(out, { icon = Make.art.perkPaint, text = "PAINT, WHEELS AND TIPS" })
+	end
+	return out
 end
 
 function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
@@ -273,7 +223,15 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 		end,
 		action = function()
 			local pass = picked()
-			if not pass or owns(pass.id) then
+			if not pass then
+				return
+			end
+			-- The showroom has the menu closed behind it as it opens.
+			local show = shell.hooks.pack
+			if show and show(pass.id) then
+				return
+			end
+			if owns(pass.id) then
 				return
 			end
 			if pass.passId == 0 then
@@ -332,7 +290,8 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 							p.card.set({
 								picked = p.id == selected,
 								owned = mine,
-								buy = if mine then "✓ YOURS" else `BUY {cost}`,
+								buy = if mine then "✓ YOURS" else cost,
+								open = true,
 							})
 						end
 					end
@@ -343,8 +302,7 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 							height = h,
 							-- "2x CASH": the multiplier's x stays small, as the concept has it.
 							title = (string.gsub(string.upper(pass.name), "^(%d+)X ", "%1x ")),
-							scene = SCENE[pass.id] or Make.art.passDoubleScene,
-							layers = if pass.id == "double" then DOUBLE_LAYERS else nil,
+							scene = SCENE[pass.id] or Make.art.passVipScene,
 							lines = perks(pass),
 							buyHeight = if touch then POSTER.buyTouch else POSTER.buyPc,
 							onBuy = function()
@@ -368,16 +326,13 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 						-- (The picked card is drawn over the other.)
 						card.root.ZIndex = if pass.id == selected then 2 else 1
 						table.insert(cards, { id = pass.id, card = card })
-						-- A tap picks the card. (The page is not built again
-						-- for it: the cards only change places.)
+						-- A tap anywhere on it opens its showroom.
 						shell.tap(card.root, nil, function()
-							if selected ~= pass.id then
+							if not shell.busy() then
 								selected = pass.id
-								for _, p in cards do
-									p.card.root.ZIndex = if p.id == selected then 2 else 1
-								end
 								paintNow()
 								shell.sound("tap")
+								page.action()
 							end
 						end, card.press)
 						-- (BUY takes its own taps: the card under it does
@@ -418,9 +373,8 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 						title = (string.gsub(string.upper(pass.name), "^(%d+)X ", "%1x ")),
 						-- The strip: the concept's green on 2x Cash, gold on VIP.
 						color = if vip then Theme.color.gold else Theme.color.owned,
-						art = ART[pass.id] or Make.art.passDouble,
-						artRect = ART_RECT[pass.id],
-						lines = perks(pass),
+						art = ART[pass.id] or Make.art.passVip,
+												lines = perks(pass),
 						rtl = rtl,
 					})
 					poster.root.Name = "Card_" .. pass.id
@@ -501,7 +455,7 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 		shown = function() end,
 	}
 
-	for _, name in { "PassDouble", "PassVip" } do
+	for _, name in { "PassStarter", "PassVip" } do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			if shell.showing() == "passes" then
 				shell.refresh()

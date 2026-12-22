@@ -45,7 +45,8 @@ Make.art = {
 	passCardFill = "rbxassetid://102097075836181",
 	passCardEdge = "rbxassetid://87266808766581",
 	passDoubleScene = "rbxassetid://111845449618983",
-	passVipScene = "rbxassetid://128476854671526",
+	passVipScene = "rbxassetid://87985344608731",
+	passStarterScene = "rbxassetid://93476308414097",
 	passDoubleCar = "rbxassetid://84981036714181",
 	passDoubleCarSize = Vector2.new(900, 482),
 	passDoubleShadow = "rbxassetid://113519611429077",
@@ -54,9 +55,12 @@ Make.art = {
 	passSmokeBackSize = Vector2.new(1024, 707),
 	passSmokeFront = "rbxassetid://79999461816582",
 	passSmokeFrontSize = Vector2.new(900, 300),
+	-- Each pack's car as its showroom's tile and its reveal show it.
+	packCar = { starter = "rbxassetid://113951657744340", vip = "rbxassetid://103227446788312" } :: { [string]: string },
 	perkDouble = "rbxassetid://78863153792918",
 	perkChat = "rbxassetid://104557016332469",
 	perkTag = "rbxassetid://106404227933274",
+	perkCar = "rbxassetid://139400172112757",
 	perkCase = "rbxassetid://134260433593992",
 	perkPaint = "rbxassetid://124319055545302",
 	-- A white right triangle, its right angle bottom right: a card's cut
@@ -341,6 +345,19 @@ export type Painted = {
 	shadowBox: { x: number, y: number, w: number, h: number },
 }
 Make.painted = {
+	-- The packs' two cars, each as its pack dresses it (2026-12-22).
+	kamrilux = {
+		image = "rbxassetid://105820011481446",
+		size = Vector2.new(900, 466),
+		shadow = "rbxassetid://129390477745287",
+		shadowBox = { x = -0.111, y = 0.5314, w = 1.2251, h = 0.5845 },
+	},
+	ghawwasa = {
+		image = "rbxassetid://79826501513460",
+		size = Vector2.new(900, 420),
+		shadow = "rbxassetid://98222068785836",
+		shadowBox = { x = -0.0391, y = 0.5609, w = 1.0391, h = 0.5689 },
+	},
 	kamri07 = {
 		image = "rbxassetid://112309992439953",
 		size = Vector2.new(900, 441),

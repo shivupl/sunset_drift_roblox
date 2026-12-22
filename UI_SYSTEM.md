@@ -3696,6 +3696,32 @@ attribute `StorePasses` = "cards", read as the menu starts.
   window, RTL (the posters swap sides; their words stay as they are).
 - Capture: `emu/built_store_passes_posters.jpg`.
 
+### The packs and their showroom (2026-12-22)
+
+The owner, of the STARTER and VIP packs: "build both packs. make sure you
+build a store page for them as well and make it as appealing, interactive,
+cool as possible with effects etc". What each gives: TUNING.md "The packs".
+- **PASSES** lists the two packs (`ShopConfig.packOrder`), a poster each, now
+  painted with the pack's own car. A tap anywhere on a poster opens its
+  showroom; an owned one opens too.
+- **The showroom** (client `PackShow`, `UI/Screens/PackShow`, `GarageView`'s
+  "pack" mode; settings `GarageConfig.packs`): the pack's real car on the
+  turntable, the Starter in the dealership's Atrium View, the VIP in the
+  Golden View. The car arrives in another paint, bare, and the pack goes on a
+  part at a time, the camera going to each and that part's tile filling. A tap
+  on a tile skips it; it plays once a session for each pack.
+- **Tiles:** a tap sends the camera to that part, and the name is written
+  large at the left. The exhaust and the flame rev the car. A gold edge and
+  the slow sheen mark what only the pack has. REV is held, BEFORE takes the
+  pack off and AFTER puts it back, TEST DRIVE is the dealership's (two
+  minutes, wearing the pack) and comes back here with its wait on the button.
+- **Buying** is Roblox's own prompt (Studio: the server's testPass). The
+  server's grant starts the reveal, then BUY reads DRIVE IT.
+- **The dealership** shows the two cars with "STARTER PACK" / "VIP PACK" for a
+  price and no RENT; the button goes to the showroom without leaving the room.
+- **Pictures:** `tools/concepts/packs_art_jobs.json` (Runware), cut on this Mac
+  with `tools/concepts/cutout.m`, since Replicate had no credit.
+
 ## The daily case opening (the owner's scripts, 2026-11-18)
 
 The owner designed the case opening themselves (design_handoff_roblox_case_opening,
@@ -5291,6 +5317,8 @@ Input, camera, HUD, the vehicle controller, effects, car looks
   SETTINGS. The daily case is on TODAY, whose toolbox opens it, and has had no
   tab of its own since 2026-11-19, though `Menu/Daily` still owns the opening.
   The store's pages draw through `UI/Screens/Store`.
+- **The packs' showroom** (`PackShow`): STARTER and VIP, opened from PASSES
+  and from the dealership ("The packs and their showroom").
 - **The dealership's showroom** (`Dealer`): the + card in MY CARS opens the
   garage's view as a showroom with a car you do not own on the turntable,
   drawn by `UI/Screens/DealerLot` (BUY, RENT, TEST DRIVE), one layout
@@ -5600,7 +5628,7 @@ choosing from, or bring an earlier one back:
     sets, the reset hour, the Robux ladder); `Store.luau` deals it from the
     clock, the same on every server.
   - `ShopConfig.luau`: car prices, the three starter cars a new player picks
-    from, the two passes. No cash is sold.
+    from, the two packs (`packs`) and their prices. No cash is sold.
   - `PlateConfig.roll`: the first plate's free roll. Both are the welcome,
     `client/Welcome.luau`, which every Studio Play shows: SKIP (STUDIO),
     bottom left of its first screen, takes the default car.

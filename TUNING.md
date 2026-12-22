@@ -4305,3 +4305,29 @@ the drive menu drew the same 80 elements with the same words, all about
 (`Theme.fit` on the viewport), which no step touched. Errors in Play: none
 of ours; the kit's known `#GRAVCOMP` line as a car is rebuilt, three Creator
 Store sounds refused to Studio and Studio's DataStore refusal.
+
+## The packs (2026-12-22)
+
+STARTER and VIP, the owner's sheet of 2026-12-22. `ShopConfig.packs` says what
+each gives, `ShopConfig.passes` its price and pass id (0 until made in the
+Creator Dashboard: not listed in a live game).
+
+| | Starter, 149 | VIP, 499 |
+|---|---|---|
+| 2x cash (`boost`, seconds) | 3 days | 14 days |
+| Car (only in the pack) | Kamri Lux | Shabah |
+| On it (`look`) | Silver, Metallic, Chrome wheels, Twin Chrome Tips | Royal Black, Champagne wheels, Limo tint, Burnt Titanium Twin, Blue Flame |
+| As long as it is owned | | 20% off cars and rentals (`vip.discount`), +1,500 with every daily case (`vip.dailyCash`) |
+
+- **2x never stacks.** A second boost adds its time (`Shop.grantPack`). The old
+  permanent 2x CASH pass (`double`) is not listed; the server still honours it.
+- **Only in VIP:** Royal Black, Champagne wheels and Blue Flame (`vipOnly`).
+  They are out of the daily case and not sold, `StoreConfig.sellAll` or not.
+- **Royal Black** has a `shine` of 0.06: the least its body reflects under any
+  finish but Matte. At 0.22 it took the sky's blue and read navy.
+- **The showroom** is `GarageConfig.packs`: `opening` times the build (raise
+  `look` to stay longer on each part), `shots` the camera for each part,
+  `rooms` each pack's room, `opening.from` the paint the car arrives in.
+- **A borrowed car is taken back in HAJWALA too** (`CarSpawner.dropDriven`).
+  Until 2026-12-22 the time ran out and the kit car stayed under its driver, so
+  a rental or a test drive was kept until they left it.

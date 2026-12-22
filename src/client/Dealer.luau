@@ -55,6 +55,7 @@ local Modal = require(UI:WaitForChild("Components"):WaitForChild("Modal"))
 local Toast = require(UI:WaitForChild("Components"):WaitForChild("Toast"))
 local LotScreen = require(UI:WaitForChild("Screens"):WaitForChild("DealerLot"))
 local Borrowed = require(Client:WaitForChild("Borrowed"))
+local PackShow = require(Client:WaitForChild("PackShow"))
 local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
 
 local Dealer = {}
@@ -99,6 +100,13 @@ local function cashNow(): number
 	return if type(c) == "number" then c else 0
 end
 
+-- The pack a car comes with (STARTER, VIP), when only a pack has it: its
+-- BUY goes to that pack's showroom (client PackShow).
+local function packName(id: string): string?
+	local pack = Shop.packOf(id)
+	return if pack then string.upper(ShopConfig.passes[pack].name) else nil
+end
+
 -- The cars for sale, in the menu's order, then the ones you own (ticked;
 -- the owner, 2026-12-16: "show the ones i already own but at the end of
 -- the menu").
@@ -122,6 +130,7 @@ local function forSale(): { LotScreen.Car }
 				body = if c.entry.rig.massKg >= 2000 then "SUV" else "SEDAN",
 				image = if art then art.image else nil,
 				owned = pass == 2,
+				pack = packName(c.id),
 			})
 		end
 	end
@@ -143,6 +152,12 @@ local function buy()
 	local g, v = gui, view
 	local id = selected
 	if not g or not v or id == "" or owned(id) then
+		return
+	end
+	local pack = Shop.packOf(id)
+	if pack then
+		GarageSounds.play("tap")
+		PackShow.open(pack, id)
 		return
 	end
 	local r = remotes
@@ -239,7 +254,7 @@ local function rent()
 	end
 	local g, v = gui, view
 	local id = selected
-	if not g or not v or id == "" or owned(id) then
+	if not g or not v or id == "" or owned(id) or Shop.packOf(id) then
 		return
 	end
 	local action = shopAction()
@@ -540,7 +555,10 @@ function Dealer.start(folder: Folder)
 		end
 		againAt[id] = os.clock() + ShopConfig.testDrive.again
 		task.delay(0.6, function()
-			if not gui and not owned(id) then
+			local pack = Shop.packOf(id)
+			if pack and not owned(id) then
+				PackShow.open(pack)
+			elseif not gui and not owned(id) then
 				Dealer.open(id)
 			end
 		end)

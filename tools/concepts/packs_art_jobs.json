@@ -1,0 +1,85 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "resolution": "1K",
+  "aspect_ratio": "16:9",
+  "refs_note": "REFERENCE IMAGES are attached in the order the text below numbers them.",
+  "style": "Output: one painted illustration, a realistic digital painting with rich saturated colour and warm low sunlight, filling the whole frame edge to edge. No text, no letters, no numbers, no interface, no panels, no buttons, no icons, no watermark, no border, no frame."
+ },
+ "jobs": [
+  {
+   "name": "starter_scene",
+   "refs": [
+    "assets/generated/ui/packs/refs/kamrilux.png",
+    "assets/generated/ui/packs/refs/kamrilux_front.png",
+    "assets/generated/ui/passes/double_scene.png"
+   ],
+   "out": "assets/generated/ui/packs/starter_scene.png",
+   "prompt": "Image 1 is the game's own car, a mid-size family sedan: paint THIS car, its exact body shape, headlights, grille of thin horizontal bars and roof with a dark sunroof, in bright silver metallic with polished mirror-chrome wheels and a warm tan leather interior seen through clear glass. Image 2 is the same car from its other side. Image 3 is the place and the light: a desert highway at sunset. Paint the silver car standing still and proud on that road, large, filling about three quarters of the picture's width, in the middle, a front three-quarter view from low down with its nose toward the lower left; the whole car in the frame; the sunset sky of image 3 behind it, hot orange and gold low at the left rising to pink and violet; the sky reflected along its bonnet and doors; long soft shadow on the asphalt; headlights on. The car is a plain car of the game's own: no maker's badge, emblem, logo or lettering anywhere on it, a blank white number plate with nothing written on it.",
+   "what": "store packs: Starter poster"
+  },
+  {
+   "name": "vip_scene",
+   "refs": [
+    "assets/generated/ui/packs/refs/shabah.png",
+    "assets/generated/ui/passes/vip_scene.png"
+   ],
+   "out": "assets/generated/ui/packs/vip_scene.png",
+   "prompt": "Image 1 is the game's own car, a long, square, stately luxury sedan of the nineties: paint THIS car, its exact body shape, upright chrome grille, wide headlights with amber corners, chrome line along its side, in deep glossy black with champagne-gold wheels and very dark, nearly black side windows. Image 2 is the mood and the light: warm gold on deep maroon. Paint the black car standing still on a dark, polished, wet-looking road that mirrors it, large, filling about three quarters of the picture's width, in the middle, a front three-quarter view from low down with its nose toward the lower left; the whole car in the frame; a long warm golden highlight drawn along its roof, bonnet and shoulder so its black body stands out clearly; behind it a dusk of deep maroon and wine red with a band of glowing gold along a desert horizon with the far lights of a city, near black at the top; a pool of golden light on the road; headlights on. The car is a plain car of the game's own: no maker's badge, emblem, logo or lettering anywhere on it, a blank white number plate with nothing written on it.",
+   "what": "store packs: VIP poster"
+  },
+  {
+   "name": "car_starter",
+   "refs": [
+    "assets/generated/ui/packs/refs/kamrilux.png",
+    "assets/generated/ui/packs/refs/kamrilux_front.png"
+   ],
+   "out": "assets/generated/ui/packs/car_starter_floor.png",
+   "aspect_ratio": "3:2",
+   "style": "Output: one painted car alone, standing on a plain, flat, even, light grey studio floor that fills the whole frame, with only the car's own soft shadow on the floor. A realistic digital painting. No text, no letters, no numbers, no interface, no watermark, no border, no road, no scenery, no smoke, no dust.",
+   "prompt": "Image 1 is the game's own car, a mid-size family sedan: paint THIS car, its exact body shape, headlights, grille of thin horizontal bars and roof with a dark sunroof, in bright silver metallic with polished mirror-chrome wheels and a warm tan leather interior seen through clear glass. Image 2 is the same car from its other side. Paint the car alone, a front three-quarter view from slightly above, its nose pointing toward the lower left, standing still, headlights on and glowing warm white, lit by a low warm sunset from behind and to the right with a thin orange rim of light along its roof and tail. The whole car is in the frame with a clear margin on every side. The car is a plain car of the game's own: no maker's badge, emblem, logo or lettering anywhere on it, a blank white number plate with nothing written on it.",
+   "what": "store packs: Starter car"
+  },
+  {
+   "name": "car_vip",
+   "refs": [
+    "assets/generated/ui/packs/refs/shabah.png"
+   ],
+   "out": "assets/generated/ui/packs/car_vip_floor.png",
+   "aspect_ratio": "3:2",
+   "style": "Output: one painted car alone, standing on a plain, flat, even, light grey studio floor that fills the whole frame, with only the car's own soft shadow on the floor. A realistic digital painting. No text, no letters, no numbers, no interface, no watermark, no border, no road, no scenery, no smoke, no dust.",
+   "prompt": "Image 1 is the game's own car, a long, square, stately luxury sedan of the nineties: paint THIS car, its exact body shape, upright chrome grille, wide headlights with amber corners, chrome line along its side, in deep glossy black with champagne-gold wheels and very dark, nearly black side windows. Paint the car alone, a front three-quarter view from slightly above, its nose pointing toward the lower left, standing still, headlights on and glowing warm white, lit by a low warm sunset from behind and to the right with a thin orange rim of light along its roof and tail. The whole car is in the frame with a clear margin on every side. A long clear highlight along its shoulder and roof so the black body reads. The car is a plain car of the game's own: no maker's badge, emblem, logo or lettering anywhere on it, a blank white number plate with nothing written on it.",
+   "what": "store packs: VIP car"
+  },
+  {
+   "name": "showroom",
+   "refs": [
+    "assets/generated/ui/packs/refs/showroom.jpg"
+   ],
+   "out": "assets/generated/ui/packs/showroom_concept.png",
+   "style": "Output: the same game screen, a finished premium version of it. Keep every word exactly as written.",
+   "prompt": "Image 1 is a screen of a mobile racing game: the VIP pack's showroom, its car on a turning stage at the left, what the pack holds as tiles at the right, a buy button under them. Redesign it as the most desirable, polished version of ITSELF, a top game's special offer page: same words, same colours (deep dusk purple, sand gold, sunset orange), same leaning heavy type, same car, same room and the same places for BACK, the title and the cash. Make the car the hero, bigger and beautifully lit; make the tiles feel like prizes, the car's tile the biggest of them; make the price button irresistible. Clean and calm: no sparkles, no added words, no extra text.",
+   "what": "store packs: showroom concept"
+  },
+  {
+   "name": "starter_card",
+   "refs": [
+    "assets/generated/ui/packs/starter_scene.png",
+    "assets/generated/ui/packs/vip_card.png"
+   ],
+   "out": "assets/generated/ui/packs/starter_card.png",
+   "prompt": "Image 1 is a painting of a silver car on a desert road at sunset. Image 2 shows the FRAMING wanted: how small its car is in the picture, where it stands and how much road and sky is round it. Paint image 1's scene in image 2's framing: image 1's silver car, the same angle and the same polished chrome spoked wheels, its sunset sky, dunes and road, seen from much further back, the car no more than HALF of the picture's width, standing to the right of the middle exactly where image 2's car stands, a wide orange, pink and violet sky over it and plain dark road filling the lower part. Wheel hubs plain, no badge, emblem or lettering anywhere on the car, the number plate blank.",
+   "what": "store packs: poster framing",
+   "aspect_ratio": "16:9"
+  },
+  {
+   "name": "vip_card",
+   "refs": [
+    "assets/generated/ui/packs/vip_scene.png"
+   ],
+   "out": "assets/generated/ui/packs/vip_card.png",
+   "prompt": "Image 1 is a painting of a car on a road. Paint the SAME painting from further back: the same car, same colour, same angle, same light, same sky and place, but the car smaller, about 60 percent of the picture's width, centred left to right and a little ABOVE the middle of the picture, so its wheels stand at about 58 percent of the way down; more sky over the roof, and plain dark road filling the lower part. Every wheel hub is a plain smooth round cap with nothing on it. No badge, emblem, star or lettering anywhere on the car; the number plate blank.",
+   "what": "store packs: poster framing"
+  }
+ ]
+}

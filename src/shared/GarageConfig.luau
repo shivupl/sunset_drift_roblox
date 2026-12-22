@@ -636,4 +636,31 @@ GarageConfig.dealer = {
 	} :: { [string]: { number } },
 }
 
+-- A pack's showroom (GarageView's "pack" mode, client PackShow and
+-- UI/Screens/PackShow; the owner, 2026-12-22: "build a store page for them
+-- as well and make it as appealing, interactive, cool as possible with
+-- effects etc"). The pack's real car on the turntable: it arrives as the
+-- factory made it and the pack goes on a part at a time, the camera going
+-- to each; then every part is a tile that sends the camera to it.
+--   rooms    each pack's room (GarageThemes): the dealership's for the
+--            Starter; the VIP has the Golden View, the owner's other
+--            dealership room, kept in reserve since 2026-12-10
+--   framing, lift   as GarageConfig.dealer's
+--   opening  seconds: `first` the factory car alone, `travel` the camera on
+--            its way to a part before it goes on, `look` on the part after,
+--            `tile` between the tiles that need no camera
+--   shots    the shot a part is shown in (GarageConfig.shots, or FULL)
+--   sounds   what a part going on sounds like (GarageConfig.sounds); an
+--            exhaust or a flame revs the car instead
+GarageConfig.packs = {
+	rooms = { starter = "bayAtriumView", vip = "bayGoldenView" } :: { [string]: string },
+	framing = 1.05,
+	lift = 0.05,
+	opening = { first = 0.7, travel = 0.6, look = 0.65, tile = 0.12, from = { starter = "paint_sand", vip = "paint_silver" } :: { [string]: string } },
+	words = { finish = "FINISH", rims = "WHEELS", tint = "TINT" } :: { [string]: string },
+	order = { "paint", "finish", "rims", "tint", "exhaust", "flame" },
+	shots = { paint = "full", finish = "head", rims = "wheel", tint = "side", exhaust = "exhaustTips", flame = "exhaustFlames" } :: { [string]: string },
+	sounds = { paint = "spray", finish = "spray", rims = "fit", tint = "spray" } :: { [string]: string },
+}
+
 return GarageConfig

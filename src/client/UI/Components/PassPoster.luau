@@ -58,6 +58,7 @@ export type State = {
 	owned: boolean,
 	-- BUY's words.
 	buy: string,
+	open: boolean?, -- owned, and still opens what it shows
 }
 export type Card = {
 	root: Frame,
@@ -227,7 +228,7 @@ function PassPoster.new(parent: Instance?, props: Props): Card
 			elseif st.picked then Theme.color.gold
 			else Theme.color.gold:Lerp(Theme.color.line, K.dim)
 		buy.setKind(if st.owned then "secondary" else "primary")
-		buy.setEnabled(not st.owned)
+		buy.setEnabled(not st.owned or st.open == true)
 		buy.setText(st.buy)
 	end
 

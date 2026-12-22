@@ -87,6 +87,9 @@ GarageView.onLeave = nil :: (() -> ())?
 -- "dealer")`): its own screen takes the place of the panel.
 GarageView.onDealerEnter = nil :: ((carId: string, preview: Model) -> ())?
 GarageView.onDealerLeave = nil :: (() -> ())?
+-- The same for a pack's showroom (client PackShow).
+GarageView.onPackEnter = nil :: ((carId: string, preview: Model) -> ())?
+GarageView.onPackLeave = nil :: (() -> ())?
 
 local player = Players.LocalPlayer
 
@@ -122,9 +125,12 @@ type Preview = {
 local state: "outside" | "entering" | "inside" | "leaving" = "outside"
 -- What the view is open as: the garage, or the dealership (the showroom in
 -- place of the player's look, a car not owned, UI/Screens/DealerLot in place
--- of the panel). `wantMode` is what the next entering will be (visit sets it;
+-- of the panel), or a pack's showroom ("pack", client PackShow: a pack's car
+-- in `packRoom`). `wantMode` is what the next entering will be (visit sets it;
 -- walking or driving in is always the garage).
-export type Mode = "garage" | "dealer"
+export type Mode = "garage" | "dealer" | "pack"
+-- A pack's room (a GarageThemes look), set before its visit (setPackRoom).
+local packRoom: string? = nil
 local mode: Mode = "garage"
 local wantMode: Mode = "garage"
 local garage: Garage? = nil
@@ -1429,10 +1435,28 @@ local function leaveNow(outside: boolean)
 	end
 	state = "outside"
 	mode = "garage"
-	local cb = if was == "dealer" then GarageView.onDealerLeave else GarageView.onLeave
+	local cb = if was == "dealer" then GarageView.onDealerLeave elseif was == "pack" then GarageView.onPackLeave else GarageView.onLeave
 	if cb then
 		task.spawn(cb)
 	end
+end
+
+-- The room a mode is shown in; nil: the player's own look.
+local function roomOf(m: Mode): string?
+	if m == "dealer" then
+		return GarageThemes.dealer(Players.LocalPlayer:GetAttribute(GarageThemes.DEALER_ATTRIBUTE))
+	elseif m == "pack" then
+		return packRoom or GarageThemes.DEALER
+	end
+	return nil
+end
+
+local function enterHook(m: Mode): ((carId: string, preview: Model) -> ())?
+	return if m == "dealer" then GarageView.onDealerEnter elseif m == "pack" then GarageView.onPackEnter else GarageView.onEnter
+end
+
+local function leaveHook(m: Mode): (() -> ())?
+	return if m == "dealer" then GarageView.onDealerLeave elseif m == "pack" then GarageView.onPackLeave else GarageView.onLeave
 end
 
 local function enter(g: Garage, carIdArg: string?)
@@ -1470,7 +1494,7 @@ local function enter(g: Garage, carIdArg: string?)
 		setHidden(true)
 		-- The dealership's showroom in place of the player's look (before
 		-- the shell is hidden and the lights are made: both read the look).
-		GarageInterior.force(if mode == "dealer" then GarageThemes.dealer(Players.LocalPlayer:GetAttribute(GarageThemes.DEALER_ATTRIBUTE)) else nil)
+		GarageInterior.force(roomOf(mode))
 		setShellHidden(true)
 		local cam = Workspace.CurrentCamera
 		if cam then
@@ -1555,7 +1579,7 @@ local function enter(g: Garage, carIdArg: string?)
 	if b then
 		b.Visible = leaveButtonWanted
 	end
-	local cb = if mode == "dealer" then GarageView.onDealerEnter else GarageView.onEnter
+	local cb = enterHook(mode)
 	if cb then
 		task.spawn(cb, carId, built.model)
 	end
@@ -1774,6 +1798,47 @@ end
 -- What the view is open as (the garage when it is not open).
 function GarageView.mode(): Mode
 	return mode
+end
+
+-- The room a pack is shown in, now if its showroom is up.
+function GarageView.setPackRoom(id: string)
+	packRoom = id
+	if state == "inside" and mode == "pack" then
+		GarageInterior.force(id)
+	end
+end
+
+-- From one mode to another with the view up (the dealership to a pack's
+-- showroom and back): the one's screen goes, the room and the car change,
+-- the other's comes, under the same black as a visit. False when the view
+-- is not up.
+function GarageView.turnInto(as: Mode, carId: string): boolean
+	local g = garage
+	if state ~= "inside" or not g or as == mode then
+		return false
+	end
+	fade(0)
+	if state ~= "inside" then
+		return false
+	end
+	local out = leaveHook(mode)
+	if out then
+		out()
+	end
+	mode = as
+	shot = GarageConfig.FULL
+	moveFrom, moveAt, onArrive = nil, -math.huge, nil
+	GarageInterior.force(roomOf(as))
+	local p = buildPreview(g, ConfigLoader.resolveCarId(carId))
+	local cb = enterHook(as)
+	if p and cb then
+		cb(carId, p.model)
+	elseif not p then
+		task.spawn(leaveNow, true)
+		return false
+	end
+	fade(1)
+	return true
 end
 
 -- Shows a shot (GarageConfig.shots, or GarageConfig.FULL), and runs

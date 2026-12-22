@@ -81,6 +81,9 @@ export type Car = {
 	-- 2026-12-16: "show the ones i already own but at the end of the menu
 	-- just put a tick icon top right like in the drive shift menu").
 	owned: boolean?,
+	-- The pack it comes with, when only a pack has it: no cash price, no
+	-- rent, and BUY goes to the pack (2026-12-22).
+	pack: string?,
 }
 -- What the car picked is to you now: seconds left on a rental of it,
 -- seconds before it may be test driven again, and whether it is yours.
@@ -320,7 +323,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 	type Shown = {
 		car: Car,
 		root: GuiObject,
-		set: (picked: boolean, word: string, rented: boolean) -> (),
+		set: (picked: boolean, word: string, rented: boolean, pack: boolean?) -> (),
 		release: () -> (),
 	}
 	local shown: { Shown } = {}
@@ -471,7 +474,8 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			car = car,
 			root = b,
 			release = release,
-			set = function(on: boolean, text: string, rented: boolean)
+			-- `rented`: a word and no coin; `pack`: that word in the gold.
+			set = function(on: boolean, text: string, rented: boolean, pack: boolean?)
 				local first = picked == nil
 				if picked ~= on then
 					picked = on
@@ -485,7 +489,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 				local ink = if on then light.ink else cream
 				name.TextColor3 = ink
 				word.Text = text
-				word.TextColor3 = if on then light.ink elseif rented then Theme.color.owned else Theme.color.gold
+				word.TextColor3 = if on then light.ink elseif rented and not pack then Theme.color.owned else Theme.color.gold
 				coin.Visible = not rented
 			end,
 		}
@@ -826,7 +830,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		fit(third, style.size)
 		table.insert(painters, function(car: Car, st: Status, _cash: number)
 			-- Yours: nothing to rent or try; DRIVE alone (on BUY's place).
-			second.root.Visible = not st.owned
+			second.root.Visible = not st.owned and car.pack == nil
 			third.root.Visible = not st.owned
 			if st.rentLeft then
 				second.setText(Loc.t("dealer.drive", nil, "DRIVE"))
@@ -872,6 +876,8 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			local need = car.price - nowCash
 			if st.owned then
 				b.setText(Loc.t("dealer.drive", nil, "DRIVE"))
+			elseif car.pack then
+				b.setText(`{car.pack} PACK`)
 			else
 				b.setText(if need > 0 then `NEED {Make.money(need)} MORE` else `BUY {Make.money(car.price)}`)
 			end
@@ -1394,7 +1400,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			local st = model.status(e.car.id)
 			-- Yours: OWNED in the owned green, no coin (the owner, 2026-12-16:
 			-- "instead of the money for owned cars write owned").
-			e.set(on, if st.owned then Loc.t("state.owned", nil, "OWNED") elseif st.rentLeft then "RENTED" else Make.money(e.car.price), st.rentLeft ~= nil or st.owned == true)
+			e.set(on, if st.owned then Loc.t("state.owned", nil, "OWNED") elseif e.car.pack then `{e.car.pack} PACK` elseif st.rentLeft then "RENTED" else Make.money(e.car.price), st.rentLeft ~= nil or st.owned == true or e.car.pack ~= nil, e.car.pack ~= nil and not st.owned)
 		end
 		local nowCash = model.cash()
 		cash.set(nowCash, nowCash == wasCash)

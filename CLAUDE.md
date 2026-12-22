@@ -20,7 +20,7 @@ One line per folder; UI_SYSTEM.md "Code map" has each folder's full history and 
 |---|---|---|
 | `src/server` | ServerScriptService/Server | Spawning, rigs, scoring, economy |
 | `src/server/World` | ServerScriptService/Server/World | The world build: RoadNetwork, Relief (terrain dunes and the shared `Relief.border` lookup), Fence, Scatter, DuneLife, Cityscape (skyline and aura), Station, Garage (the walk-in workshop), Lighting, City (`City/`). See WORLD.md |
-| `src/client` | StarterPlayerScripts/Client | Input, camera, vehicle controller, effects, car looks, the HUD (`HudLab/`), the menu (`Menu/`), the top row (`TopBar`), the garage (`Garage/`), the dealership (`Dealer`) and the UI kit (`UI/`). See UI_SYSTEM.md "Code map" |
+| `src/client` | StarterPlayerScripts/Client | Input, camera, vehicle controller, effects, car looks, the HUD (`HudLab/`), the menu (`Menu/`), the top row (`TopBar`), the garage (`Garage/`), the dealership (`Dealer`), the packs' showroom (`PackShow`) and the UI kit (`UI/`). See UI_SYSTEM.md "Code map" |
 | `src/case` | ReplicatedStorage (`CaseOpening`, `CaseCard`), StarterPlayerScripts (`CaseClient`) | The owner's daily case scripts; `CaseLook` and `CaseFx` in `src/client` dress the opening. See UI_SYSTEM.md "The daily case opening" |
 | `src/shared` | ReplicatedStorage/Shared | CarConfig, CarCatalog, VehicleSim, VehicleRig, UITheme, CosmeticsConfig, GarageConfig, CarLook, tests |
 

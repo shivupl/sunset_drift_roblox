@@ -191,6 +191,13 @@ function SpawnMenu.onDealer(open: (carId: string?) -> boolean)
 	dealerOpen = open
 end
 
+-- A pack's showroom's opener (client PackShow), handed in the same way: the
+-- store's PASSES asks it.
+local packOpen: ((packId: string) -> boolean)? = nil
+function SpawnMenu.onPack(open: (packId: string) -> boolean)
+	packOpen = open
+end
+
 function SpawnMenu.start(remotes: Folder)
 	remote = remotes:WaitForChild("SpawnCar") :: RemoteEvent
 	Menu.start({
@@ -205,6 +212,10 @@ function SpawnMenu.start(remotes: Folder)
 		dealer = function(carId: string?): boolean
 			local go = dealerOpen
 			return go ~= nil and go(carId)
+		end,
+		pack = function(packId: string): boolean
+			local go = packOpen
+			return go ~= nil and go(packId)
 		end,
 	}, remotes)
 	ContextActionService:BindAction(ACTION, function(_, state: Enum.UserInputState)
