@@ -1,7 +1,7 @@
 --!strict
 -- The store's PASSES: the STARTER and VIP packs (the owner's sheet,
--- 2026-12-22; it was 2x Cash and VIP), one leaning poster each
--- (UI/Components/PassPoster; the owner's pick of 2026-11-19).
+-- 2026-12-22; it was 2x Cash and VIP), a card each (UI/Components/
+-- PackPoster), everything in the pack on it by name.
 --   * A poster, and its button, open the pack's showroom (client PackShow,
 --     by the menu's `pack` hook), where the pack's car stands dressed and
 --     BUY is. If the showroom cannot open (you are a passenger), the button
@@ -11,8 +11,6 @@
 --     none listed the store has no PASSES tab (Passes.any). In Studio it
 --     is listed and bought through the server's testPass.
 local Players = game:GetService("Players")
-local MarketplaceService = game:GetService("MarketplaceService")
-local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -31,7 +29,8 @@ local Make = require(UI:WaitForChild("Make"))
 local Motion = require(UI:WaitForChild("Motion"))
 local Loc = require(UI:WaitForChild("Loc"))
 local PassCard = require(UI:WaitForChild("Components"):WaitForChild("PassCard"))
-local PassPoster = require(UI:WaitForChild("Components"):WaitForChild("PassPoster"))
+local PackPoster = require(UI:WaitForChild("Components"):WaitForChild("PackPoster"))
+local Packs = require(script.Parent:WaitForChild("Packs"))
 local Button = require(UI:WaitForChild("Components"):WaitForChild("Button"))
 
 local Passes = {}
@@ -48,35 +47,29 @@ local LAYOUT = {
 	buyPc = 54,
 }
 
--- The page as two leaning posters over the game, no panel round them (the
--- owner's pick of 2026-11-19, concept store9/passes_h_breakout; its moving
--- and its smoke out of the card were tried and taken out the same day).
--- The LocalPlayer
+-- The page as two cards over the game, no panel round them (UI/Components/
+-- PackPoster; two leaning posters from 2026-11-19 to 2026-12-22). The
+-- LocalPlayer
 -- attribute `StorePasses` = "cards", set when the menu starts, brings back
 -- the two cards in the store's panel that stood here until then.
 local LOOK_ATTRIBUTE = "StorePasses"
--- The posters in the page's room: the room kept over and under them (of
--- the room's height; 0.085 over them while 2x CASH's smoke rose out of its
--- card) and between them (of the room's width); BUY's height.
+-- The posters in the page's room: the room kept over them (a car's roof
+-- stands out there) and under (of the room's height), between them (of its
+-- width), a card's width at most (of its height); BUY's height.
 local POSTER = {
-	over = 0.02,
-	under = 0.02,
-	gap = 0.022,
+	over = 0.06,
+	under = 0.01,
+	gap = 0.03,
+	widest = 1.3,
 	buyTouch = 44,
-	buyPc = 54,
+	buyPc = 48,
 }
-local SCENE: { [string]: string } = { starter = Make.art.passStarterScene, vip = Make.art.passVipScene }
 
 local ORDER = ShopConfig.packOrder
 local ATTRIBUTE: { [string]: string } = { starter = "PassStarter", vip = "PassVip" }
 
-local function robux(n: number): string
+local robux = function(n: number): string
 	return `R$ {n}`
-end
-
--- A pass that can be bought now: created, or in Studio to try.
-local function live(pass: ShopConfig.Pass): boolean
-	return pass.passId ~= 0 or RunService:IsStudio()
 end
 
 -- The passes the store lists, in order.
@@ -84,7 +77,7 @@ local function listed(): { ShopConfig.Pass }
 	local out: { ShopConfig.Pass } = {}
 	for _, key in ORDER do
 		local pass = ShopConfig.passes[key]
-		if pass and live(pass) then
+		if pass and Packs.live(pass) then
 			table.insert(out, pass)
 		end
 	end
@@ -138,23 +131,6 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 			end
 		end
 		return listed()[1]
-	end
-
-	local function studioTry(pass: ShopConfig.Pass)
-		local fn = remotes:FindFirstChild("ShopAction")
-		if not fn or not fn:IsA("RemoteFunction") then
-			return
-		end
-		local ok, reply = pcall(function()
-			return fn:InvokeServer("testPass", pass.id)
-		end)
-		if ok and type(reply) == "table" and reply.status == "done" then
-			shell.sound("buy")
-			shell.toast(`Studio: {pass.name} switched (no Robux)`, "done")
-		else
-			shell.toast("Studio: the test purchase failed", "error")
-		end
-		shell.refresh()
 	end
 
 	local page: Page.Page
@@ -226,20 +202,7 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 			if not pass then
 				return
 			end
-			-- The showroom has the menu closed behind it as it opens.
-			local show = shell.hooks.pack
-			if show and show(pass.id) then
-				return
-			end
-			if owns(pass.id) then
-				return
-			end
-			if pass.passId == 0 then
-				task.spawn(studioTry, pass)
-				return
-			end
-			-- Roblox's prompt is the confirm; the grant is the server's.
-			MarketplaceService:PromptGamePassPurchase(player, pass.passId)
+			Packs.open(shell, remotes, pass.id)
 		end,
 		-- Nothing at the foot but the action: the cards name the passes.
 		subject = function()
@@ -258,26 +221,15 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 				local root = Make.frame(parent, "Passes")
 				root.Size = UDim2.fromOffset(width, full)
 				if posters then
-					-- Two leaning posters side by side, as tall as the room
-					-- allows, their facing sides parallel and `gap` apart;
-					-- narrower where the room is not wide enough for them
-					-- at that height.
+					-- Straight cards sharing the page's width, the roofs of
+					-- their cars out over their heads.
 					local over = math.floor(full * POSTER.over + 0.5)
 					local gap = math.floor(width * POSTER.gap + 0.5)
 					local n = math.max(#list, 1)
 					local h = full - over - math.floor(full * POSTER.under + 0.5)
-					local function span(height: number): number
-						local w = height * PassPoster.ASPECT
-						return n * w - (n - 1) * (Make.bannerLean(height) - gap)
-					end
-					if span(h) > width then
-						h = math.floor(h * width / span(h))
-					end
-					local w = math.floor(h * PassPoster.ASPECT)
-					local step = w - Make.bannerLean(h) + gap
-					local x0 = (width - span(h)) / 2
-					local y0 = over + (full - over - h) / 2
-					type Poster = { id: string, card: PassPoster.Card }
+					local w = math.floor(math.min((width - (n - 1) * gap) / n, h * POSTER.widest))
+					local x0 = (width - n * w - (n - 1) * gap) / 2
+					type Poster = { id: string, card: PackPoster.Card }
 					local cards: { Poster } = {}
 					local function paintNow()
 						if not root.Parent then
@@ -286,55 +238,32 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 						for _, p in cards do
 							local pass = ShopConfig.passes[p.id]
 							local mine = owns(p.id)
-							local cost = robux(if pass then pass.robux else 0)
-							p.card.set({
-								picked = p.id == selected,
-								owned = mine,
-								buy = if mine then "✓ YOURS" else cost,
-								open = true,
-							})
+							p.card.set({ owned = mine, buy = if mine then "✓ YOURS" else Packs.price(pass) })
 						end
 					end
 					for i, pass in list do
 						local at = if rtl then n + 1 - i else i
-						local card = PassPoster.new(root, {
-							width = w,
-							height = h,
-							-- "2x CASH": the multiplier's x stays small, as the concept has it.
-							title = (string.gsub(string.upper(pass.name), "^(%d+)X ", "%1x ")),
-							scene = SCENE[pass.id] or Make.art.passVipScene,
-							lines = perks(pass),
-							buyHeight = if touch then POSTER.buyTouch else POSTER.buyPc,
-							onBuy = function()
-								if not shell.busy() then
-									-- (Either card's: it is the one bought.)
-									selected = pass.id
-									for _, p in cards do
-										p.card.root.ZIndex = if p.id == selected then 2 else 1
-									end
-									paintNow()
-									shell.sound("tap")
-									page.action()
-								end
-							end,
-						})
-						card.root.Name = "Card_" .. pass.id
-						card.root.Position = UDim2.fromOffset(
-							math.floor(x0 + (at - 1) * step + w / 2),
-							math.floor(y0 + h / 2)
-						)
-						-- (The picked card is drawn over the other.)
-						card.root.ZIndex = if pass.id == selected then 2 else 1
-						table.insert(cards, { id = pass.id, card = card })
-						-- A tap anywhere on it opens its showroom.
-						shell.tap(card.root, nil, function()
+						local function open()
 							if not shell.busy() then
 								selected = pass.id
-								paintNow()
 								shell.sound("tap")
 								page.action()
 							end
-						end, card.press)
+						end
+						local card = PackPoster.new(root, {
+							id = pass.id,
+							width = w,
+							height = h,
+							title = string.upper(pass.name),
+							things = Packs.things(pass.id),
+							buyHeight = if touch then POSTER.buyTouch else POSTER.buyPc,
+							onBuy = open,
+						})
+						card.root.Name = "Card_" .. pass.id
+						card.root.Position = UDim2.fromOffset(math.floor(x0 + (at - 1) * (w + gap) + w / 2), math.floor(over + h / 2))
+						table.insert(cards, { id = pass.id, card = card })
+						-- A tap anywhere on it opens its showroom.
+						shell.tap(card.root, nil, open, card.press)
 						-- (BUY takes its own taps: the card under it does
 						-- not answer them too.)
 						shell.tap(card.buy.root, nil, function() end)

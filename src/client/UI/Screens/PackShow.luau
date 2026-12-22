@@ -1,18 +1,24 @@
 --!strict
--- A pack's showroom, drawn (client PackShow has the choices; the owner,
--- 2026-12-22: "build a store page for them as well and make it as
--- appealing, interactive, cool as possible with effects etc"). The room and
--- the pack's own car fill the screen; at the right a panel with STARTER and
--- VIP, a tile for each thing the pack holds, and the one orange BUY; under
--- the car the name of the thing shown, large, and REV, BEFORE and TEST
--- DRIVE.
---   * A tile stands empty until its part is on the car (`light`), so the
---     panel fills as the car is built.
---   * What only the pack has wears the gold edge and the running light the
---     legendary cards wear (Theme.tierCard).
+-- A pack's showroom, drawn (client PackShow has the choices). The owner,
+-- 2026-12-22, of the first one, which stood in the dealership's room with
+-- the dealership's side panel: "it needs to look very different to the
+-- dealership in all ways"; so concepts packs/concept2/show_vip and
+-- show_starter: the pack's own place out of doors fills the screen
+-- (Garage/GarageStage), its name standing behind the car, and nothing is on
+-- a panel. Along the foot a card for each thing in the pack, its picture and
+-- its name (UI/Components/Prize), and the one orange BUY at the end; over
+-- BUY the name of the thing shown, a gold line under it that runs to the
+-- thing on the car; at the right the car's own buttons; at the left the
+-- other pack, one tap away.
+--   * A card stands empty until its part is on the car (`light`), so the
+--     row fills as the car is built.
+--   * What only the pack has is Prize's gold foil, not a dark card (the
+--     owner, the same day: "if its exclusive make sure its very obvious and
+--     has a way way way nicer unique effect").
 --   * Money things (2x cash, the discount, the daily cash) count up in the
---     name under the car when they are tapped.
+--     name when they are tapped, and have no line: they are not on the car.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Theme = require(Shared:WaitForChild("UI"):WaitForChild("Theme"))
@@ -25,17 +31,16 @@ local Chrome = require(UI:WaitForChild("Chrome"))
 local Shine = require(UI:WaitForChild("Shine"))
 local Components = UI:WaitForChild("Components")
 local Button = require(Components:WaitForChild("Button"))
-local Panel = require(Components:WaitForChild("Panel"))
-local TabBar = require(Components:WaitForChild("TabBar"))
 local ItemPicture = require(Components:WaitForChild("ItemPicture"))
+local Prize = require(Components:WaitForChild("Prize"))
 
 local PackShow = {}
 
 -- One thing the pack holds.
 export type Perk = {
 	key: string, -- a slot ("paint", ...), or car | boost | discount | daily
-	name: string, -- under the car, large
-	short: string, -- on its tile
+	name: string, -- over BUY, large
+	label: string, -- on its card
 	under: string?, -- the gold line under the name
 	only: boolean, -- nothing else sells it
 	item: CosmeticsConfig.Item?,
@@ -46,8 +51,9 @@ export type Perk = {
 }
 export type Model = {
 	touch: boolean,
-	packs: { { id: string, name: string } },
 	pack: string,
+	-- The other pack: its name and its car's picture.
+	other: { id: string, name: string, image: string }?,
 	perks: { Perk },
 	base: Color3, -- the car's own paint, for a finish's swatch
 	cash: () -> number,
@@ -55,6 +61,8 @@ export type Model = {
 	-- can be test driven.
 	state: () -> { action: string, owned: boolean, ready: boolean, test: string? },
 	before: () -> boolean,
+	-- Where a thing is on the car now, in AbsolutePosition's pixels.
+	spot: (key: string) -> Vector2?,
 	pick: (pack: string) -> (),
 	tap: (key: string) -> (),
 	act: () -> (),
@@ -76,29 +84,29 @@ export type View = {
 }
 
 -- Reference pixels, a phone's and a PC's.
---   panel    its width, of the room's, least and most; `pad` inside it
---   tab      STARTER | VIP
---   gap      between tiles, and between the panel's sections
---   tile     a tile's height, least and most
---   buyH     BUY; `rowH` and `rowW` the three buttons under the car
---   rowWord, tabWord   their words, of the button's height
---   name     the name under the car, at most; `under` the gold line
+--   card     the row's height
+--   buy      BUY: its width, least and most, and its height
+--   gap      between two in the row
+--   side     the car's own buttons, stacked at the right
+--   word     their words, of a button's height
+--   name     the thing's name, at most; `under` the gold plate under it
+--   peek     the other pack's card
 local M = {
-	phone = { margin = 12, panel = { share = 0.43, least = 290, most = 380 }, pad = 10, tab = 34, gap = 7, tile = { least = 56, most = 92 }, buyH = 48, rowH = 44, rowW = 112, rowWord = 0.36, tabWord = 0.48, name = 40, under = 18 },
-	pc = { margin = 24, panel = { share = 0.36, least = 440, most = 560 }, pad = 18, tab = 46, gap = 12, tile = { least = 96, most = 156 }, buyH = 66, rowH = 56, rowW = 176, rowWord = 0.42, tabWord = 0.42, name = 72, under = 28 },
+	phone = { margin = 12, card = 84, buy = { least = 132, most = 200, h = 58 }, gap = 6, side = { w = 104, h = 40, gap = 6 }, word = 0.4, name = 26, under = 15, peek = { w = 100, h = 62 } },
+	pc = { margin = 24, card = 136, buy = { least = 220, most = 300, h = 92 }, gap = 10, side = { w = 160, h = 54, gap = 9 }, word = 0.42, name = 46, under = 24, peek = { w = 176, h = 108 } },
 }
-local COLUMNS = 3
--- A tile's insides, as shares of its height: the picture's middle and
--- height, the name's size.
-local TILE = { photoY = 0.4, photoH = 0.62, name = 0.17, nameY = 0.84 }
--- The dusk under the words at the foot: its height of the room's, how
--- see-through at the foot.
-local FADE = { h = 0.42, foot = 0.2 }
--- The gold light behind a tile's picture that only the pack has, and how
--- often the light runs across it and across BUY (seconds).
-local ONLY = { glow = 0.45, run = 4.5, strength = 0.6 }
--- The name arriving under the car: from this scale.
-local POP = 0.7
+-- A card's width of its height, at most.
+local WIDEST = 0.95
+-- The dusk under the row: its height of the room's, how see-through at the
+-- foot.
+local FADE = { h = 0.42, foot = 0.12 }
+-- The light across BUY: how often, seconds, and how strong.
+local GLINT = { run = 4.5, strength = 0.6 }
+-- The name arriving: from this scale.
+local POP = 0.8
+-- The line from the name to the thing: its thickness, the ring on the thing,
+-- and how fast it draws itself (seconds).
+local LINE = { thick = 1.5, ring = 9, seconds = 0.28 }
 
 function PackShow.build(gui: ScreenGui, model: Model): View
 	local touch = model.touch
@@ -141,7 +149,7 @@ function PackShow.build(gui: ScreenGui, model: Model): View
 	back.AnchorPoint = Vector2.new(0, 0)
 	back.Position = UDim2.fromOffset(mg, top)
 
-	-- The dusk the words stand on, past the room's sides and foot.
+	-- The dusk the row stands on, past the room's sides and foot.
 	local over = 160
 	local fadeH = math.floor(H * FADE.h)
 	local shade = Make.frame(root, "FloorShade", Theme.color.ground, 0)
@@ -158,133 +166,125 @@ function PackShow.build(gui: ScreenGui, model: Model): View
 	fall.Parent = shade
 
 	------------------------------------------------------------------
-	-- The panel: the two packs, the tiles, BUY.
+	-- The row: a card for each thing, and BUY.
 	------------------------------------------------------------------
-	local pw = math.clamp(math.floor(W * m.panel.share), m.panel.least, m.panel.most)
-	local px = W - mg - pw
-	local inner = pw - 2 * m.pad
-	local rows = math.ceil(#model.perks / COLUMNS)
-	local fixed = 2 * m.pad + m.tab + m.gap + m.gap + m.buyH
-	-- On a PC the panel is under the cash chip; a phone's chip is over it in
-	-- the top row.
-	local panelTop = top
-	local tileH = math.clamp(math.floor((foot - panelTop - fixed - (rows - 1) * m.gap) / rows), m.tile.least, m.tile.most)
-	local ph = fixed + rows * tileH + (rows - 1) * m.gap
-	local panel = Panel.new(root, "Panel")
-	panel.ZIndex = 3
-	panel.Position = UDim2.fromOffset(px, panelTop + math.floor((foot - panelTop - ph) / 2))
-	panel.Size = UDim2.fromOffset(pw, ph)
-	Motion.arrive(panel, Vector2.new(60, 0))
+	local ch = m.card
+	local n = #model.perks
+	local cw = math.floor(math.min(ch * WIDEST, (W - 2 * mg - m.buy.least - n * m.gap) / n))
+	local buyW = math.floor(math.clamp(W - 2 * mg - n * (cw + m.gap), m.buy.least, m.buy.most))
+	local rowX = math.floor((W - n * (cw + m.gap) - buyW) / 2)
+	local rowY = foot - ch
+	local buyX = rowX + n * (cw + m.gap)
+	local buyH = m.buy.h
+	local buyY = foot - buyH
 
-	local tabGap = 8
-	local bar = TabBar.new(panel, {
-		vertical = false,
-		width = math.floor((inner - tabGap * (#model.packs - 1)) / math.max(#model.packs, 1)),
-		height = m.tab - lift,
-		gap = tabGap,
-		style = { font = Theme.type.button.font, size = math.floor(m.tab * m.tabWord) },
-		raised = true,
-		round = true,
-		pick = Theme.raised.gold,
-		onPick = model.pick,
-	})
-	bar.root.Position = UDim2.fromOffset(m.pad, m.pad + lift)
-	local tabs = {}
-	for _, p in model.packs do
-		table.insert(tabs, { id = p.id, label = p.name })
+	local things: { Prize.Thing } = {}
+	for i, perk in model.perks do
+		local item = perk.item
+		things[i] = {
+			key = perk.key,
+			name = perk.label,
+			picture = if item then ItemPicture.of(item, model.base) else nil,
+			image = perk.image,
+			mark = perk.mark,
+			only = perk.only,
+		}
 	end
-	bar.set(tabs)
-	bar.pick(model.pack, true)
-
-	type Tile = { perk: Perk, edge: UIStroke, inside: Frame, scale: UIScale, glow: ImageLabel?, band: UIGradient?, lit: boolean }
+	local textSize = Prize.textSize(things, cw - 16, ch * 0.32)
+	type Tile = { perk: Perk, card: Prize.Card }
 	local tiles: { [string]: Tile } = {}
 	local showing = ""
-	local tw = math.floor((inner - (COLUMNS - 1) * m.gap) / COLUMNS)
-	local gridY = m.pad + m.tab + m.gap
 	local function paintTiles()
 		for key, t in tiles do
-			local on = key == showing
-			t.edge.Color = if on then Theme.color.text elseif t.perk.only and t.lit then gold else Theme.color.line
-			t.edge.Thickness = if on then Theme.stroke.picked else Theme.stroke.hair
-			t.edge.Transparency = if t.lit then 0 else 0.5
+			t.card.pick(key == showing)
 		end
 	end
-	-- Every tile's name at one size: what the longest fits at (a capital is
-	-- about half its size wide, PassPoster's measure).
-	local longest = 1
-	for _, perk in model.perks do
-		longest = math.max(longest, #perk.short)
-	end
-	local nameSize = math.max(9, math.min(math.floor(tileH * TILE.name), math.floor((tw - 10) / (longest * 0.48))))
 	for i, perk in model.perks do
-		local col, line = (i - 1) % COLUMNS, math.floor((i - 1) / COLUMNS)
+		local card = Prize.card(root, things[i], cw, ch, textSize, `ONLY {string.upper(model.pack)}`, function()
+			model.tap(perk.key)
+		end)
+		card.root.Position = UDim2.fromOffset(rowX + (i - 1) * (cw + m.gap) + cw / 2, rowY + ch / 2)
+		-- (Under the plain ones, so its breathing light stays behind them.)
+		card.root.ZIndex = if perk.only then 3 else 4
+		tiles[perk.key] = { perk = perk, card = card }
+	end
+
+	local buy = Button.new(root, {
+		text = "",
+		kind = "primary",
+		width = buyW,
+		height = buyH - lift,
+		style = { font = Theme.type.button.font, size = math.floor(buyH * 0.46) },
+		straight = true,
+		raised = true,
+		fade = true,
+		sound = "",
+		onActivated = model.act,
+	})
+	buy.root.Name = "Buy"
+	buy.root.ZIndex = 5
+	buy.root.Position = UDim2.fromOffset(buyX, buyY + lift)
+	local buyFace = buy.root:FindFirstChild("Face")
+	if buyFace and buyFace:IsA("GuiObject") then
+		Shine.run(Shine.sheenOn(buyFace, Theme.radius.md, GLINT.strength), GLINT.run)
+	end
+
+	------------------------------------------------------------------
+	-- The car's own buttons, at the right; the other pack, at the left.
+	------------------------------------------------------------------
+	local sd = m.side
+	local function small(name: string, at: number, kind: Button.Kind, on: (() -> ())?, hold: ((boolean) -> ())?): Button.Button
+		local b = Button.new(root, {
+			text = name,
+			kind = kind,
+			width = sd.w,
+			height = sd.h - lift,
+			style = { font = Theme.type.button.font, size = math.floor(sd.h * m.word) },
+			straight = true,
+			raised = true,
+			tone = if kind == "block" then Theme.raised.block else nil,
+			onActivated = on,
+			onHold = hold,
+		})
+		b.root.Name = name
+		b.root.ZIndex = 3
+		b.root.Position = UDim2.fromOffset(W - mg - sd.w, top + (at - 1) * (sd.h + sd.gap) + lift)
+		return b
+	end
+	small("REV", 1, "block", nil, model.rev)
+	local flip = small("BEFORE", 2, "block", model.flip)
+	local test = small("TEST DRIVE", 3, "light", model.test)
+
+	local other = model.other
+	if other then
+		local pk = m.peek
 		local b = Instance.new("TextButton")
-		b.Name = "Tile_" .. perk.key
+		b.Name = "Other"
 		b.Text = ""
 		b.AutoButtonColor = false
-		b.BackgroundColor3 = Theme.color.panelHi
-		b.BackgroundTransparency = 0.25
-		b.Size = UDim2.fromOffset(tw, tileH)
+		b.BackgroundTransparency = 1
+		b.Size = UDim2.fromOffset(pk.w, pk.h)
 		b.AnchorPoint = Vector2.new(0.5, 0.5)
-		b.Position = UDim2.fromOffset(m.pad + col * (tw + m.gap) + tw / 2, gridY + line * (tileH + m.gap) + tileH / 2)
-		b.ClipsDescendants = true
-		b.Parent = panel
-		Make.corner(b, Theme.radius.md)
-		local edge = Make.stroke(b, Theme.color.line, Theme.stroke.hair)
+		b.Position = UDim2.fromOffset(mg + pk.w / 2, math.floor((top + chromeH + rowY) / 2))
+		b.ZIndex = 3
+		b.Parent = root
 		local press = Make.scale(b)
-		local inside = Make.frame(b, "Inside")
-		inside.AnchorPoint = Vector2.new(0.5, 0.5)
-		inside.Position = UDim2.fromScale(0.5, 0.5)
-		inside.Size = UDim2.fromScale(1, 1)
-		inside.Visible = false
-		local scale = Make.scale(inside)
-		local glow: ImageLabel? = nil
-		if perk.only then
-			local g = Make.image(inside, "Glow", Make.art.glow, gold, ONLY.glow)
-			g.AnchorPoint = Vector2.new(0.5, 0.5)
-			g.Position = UDim2.fromScale(0.5, TILE.photoY)
-			g.Size = UDim2.fromOffset(tileH * 1.5, tileH * 1.5)
-			glow = g
-		end
-		local art = Make.frame(inside, "Art")
-		art.AnchorPoint = Vector2.new(0.5, 0.5)
-		art.Position = UDim2.fromScale(0.5, TILE.photoY)
-		art.ZIndex = 2
-		local side = math.floor(tileH * TILE.photoH)
-		art.Size = UDim2.fromOffset(side, side)
-		local item = perk.item
-		local picture = if item then ItemPicture.of(item, model.base) else nil
-		if picture then
-			ItemPicture.paint(art, picture)
-		elseif perk.image then
-			local im = Make.image(art, "Image", perk.image)
-			im.ScaleType = Enum.ScaleType.Fit
-			im.AnchorPoint = Vector2.new(0.5, 0.5)
-			im.Position = UDim2.fromScale(0.5, 0.5)
-			-- (A car is wide: it has the tile's width.)
-			im.Size = if perk.key == "car" then UDim2.fromOffset(tw - 8, side) else UDim2.fromScale(1, 1)
-		end
-		if perk.mark then
-			local mark = Make.text(art, "Mark", perk.mark, Theme.type.numberBig, if perk.image then Color3.new(1, 1, 1) else gold)
-			mark.TextSize = math.floor(tileH * (if perk.image then 0.34 else 0.42))
-			mark.AnchorPoint = Vector2.new(0.5, 0.5)
-			mark.Position = UDim2.fromScale(0.5, 0.5)
-			mark.Size = UDim2.fromOffset(tw, side)
-			mark.TextXAlignment = Enum.TextXAlignment.Center
-			mark.TextTruncate = Enum.TextTruncate.None
-			mark.ZIndex = 3
-			Make.stroke(mark, Theme.color.ground, 2, 0.2).ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
-		end
-		local name = Make.text(inside, "Name", perk.short, Theme.type.label)
-		name.TextSize = nameSize
-		name.AnchorPoint = Vector2.new(0.5, 0.5)
-		name.Position = UDim2.fromScale(0.5, TILE.nameY)
-		name.TextTruncate = Enum.TextTruncate.None
-		name.Size = UDim2.new(1, -4, 0, math.floor(tileH * 0.24))
-		name.TextXAlignment = Enum.TextXAlignment.Center
-		name.ZIndex = 3
-		local band = Shine.sheenOn(inside, Theme.radius.md, ONLY.strength)
-		tiles[perk.key] = { perk = perk, edge = edge, inside = inside, scale = scale, glow = glow, band = band, lit = false }
+		local body = Make.frame(b, "Back", Theme.color.block, 0.12)
+		body.Size = UDim2.fromScale(1, 1)
+		Make.corner(body, Theme.radius.md)
+		Make.stroke(body, gold, 1.5, 0.15)
+		local car = Make.image(b, "Car", other.image)
+		car.ScaleType = Enum.ScaleType.Fit
+		car.AnchorPoint = Vector2.new(0.5, 0.5)
+		car.Position = UDim2.fromScale(0.5, 0.36)
+		car.Size = UDim2.fromScale(0.86, 0.72)
+		local word = Make.text(b, "Word", `‹  {other.name}`, Theme.type.button)
+		word.TextSize = math.floor(pk.h * 0.25)
+		word.TextXAlignment = Enum.TextXAlignment.Center
+		word.AnchorPoint = Vector2.new(0.5, 1)
+		word.Position = UDim2.fromScale(0.5, 0.96)
+		word.Size = UDim2.fromScale(1, 0.32)
+		word.ZIndex = 2
 		b.InputBegan:Connect(function(input: InputObject)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 				Motion.press(press, true)
@@ -294,71 +294,87 @@ function PackShow.build(gui: ScreenGui, model: Model): View
 			Motion.press(press, false)
 		end)
 		b.Activated:Connect(function()
-			model.tap(perk.key)
+			model.pick(other.id)
 		end)
 	end
 
-	local buy = Button.new(panel, {
-		text = "",
-		kind = "primary",
-		width = inner,
-		height = m.buyH - lift,
-		style = { font = Theme.type.button.font, size = math.floor(m.buyH * 0.5) },
-		straight = true,
-		raised = true,
-		sound = "",
-		onActivated = model.act,
-	})
-	buy.root.Name = "Buy"
-	buy.root.Position = UDim2.fromOffset(m.pad, ph - m.pad - m.buyH + lift)
-	Shine.run(Shine.sheenOn(buy.root, Theme.radius.md, ONLY.strength), ONLY.run)
-
 	------------------------------------------------------------------
-	-- Under the car: the thing shown, and the car's own buttons.
+	-- The thing shown: its name over BUY, and the line to it.
 	------------------------------------------------------------------
-	local floor = Make.frame(root, "Floor")
-	floor.ZIndex = 3
-	floor.Size = UDim2.fromOffset(px, H)
-	local fw = px - mg - m.gap
-	local rowY = foot - m.rowH
-	local bw = math.min(m.rowW, math.floor((fw - 2 * m.gap) / 3))
-	local function small(name: string, at: number, kind: Button.Kind, tone: Theme.Raised?, on: (() -> ())?, hold: ((boolean) -> ())?): Button.Button
-		local b = Button.new(floor, {
-			text = name,
-			kind = kind,
-			width = bw,
-			height = m.rowH - lift,
-			style = { font = Theme.type.button.font, size = math.floor(m.rowH * m.rowWord) },
-			straight = true,
-			raised = true,
-			tone = tone,
-			onActivated = on,
-			onHold = hold,
-		})
-		b.root.Name = name
-		b.root.Position = UDim2.fromOffset(mg + (at - 1) * (bw + m.gap), rowY + lift)
-		return b
-	end
-	small("REV", 1, "block", Theme.raised.block, nil, model.rev)
-	local flip = small("BEFORE", 2, "block", Theme.raised.block, model.flip)
-	local test = small("TEST DRIVE", 3, "light", nil, model.test)
-
-	local words = Make.frame(floor, "Words")
-	words.AnchorPoint = Vector2.new(0, 1)
-	words.Position = UDim2.fromOffset(mg, rowY - m.gap)
-	words.Size = UDim2.fromOffset(fw, m.name + m.under + 4)
+	-- (Over the row: a long name runs left across the cards' heads, and the
+	-- line must not pass behind them.)
+	local ruleY = rowY - 12
+	local wordsR = buyX + buyW
+	local words = Make.frame(root, "Words")
+	words.AnchorPoint = Vector2.new(1, 1)
+	words.Position = UDim2.fromOffset(wordsR, ruleY + m.under + 10)
+	words.Size = UDim2.fromOffset(math.floor(W * 0.5), m.name + m.under + 14)
+	words.ZIndex = 3
 	local wordScale = Make.scale(words)
 	local title = Make.text(words, "Name", "", Theme.type.hero)
-	title.Size = UDim2.fromOffset(fw, m.name)
-	title.TextScaled = true
+	title.TextSize = m.name
+	title.Size = UDim2.new(1, 0, 0, m.name)
+	title.TextXAlignment = Enum.TextXAlignment.Right
 	title.TextYAlignment = Enum.TextYAlignment.Bottom
-	local cap = Instance.new("UITextSizeConstraint")
-	cap.MaxTextSize = m.name
-	cap.Parent = title
+	title.TextTruncate = Enum.TextTruncate.None
+	Make.stroke(title, Theme.color.ground, 1.5, 0.55).ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
 	local under = Make.text(words, "Under", "", Theme.type.title, gold)
 	under.TextSize = m.under
-	under.Position = UDim2.fromOffset(2, m.name + 2)
-	under.Size = UDim2.fromOffset(fw, m.under + 2)
+	under.AnchorPoint = Vector2.new(0, 1)
+	under.Position = UDim2.fromScale(0, 1)
+	under.Size = UDim2.new(1, 0, 0, m.under + 2)
+	under.TextXAlignment = Enum.TextXAlignment.Right
+	Make.stroke(under, Theme.color.ground, 1.5, 0.55).ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+
+	-- What only the pack has says so on Prize's gold plate instead.
+	local plate = Prize.plate(words, `ONLY IN {string.upper(model.pack)}`, m.under + 2)
+	plate.AnchorPoint = Vector2.new(1, 1)
+	plate.Position = UDim2.fromScale(1, 1)
+	plate.Visible = false
+
+	local function stroke(name: string): Frame
+		local f = Make.frame(root, name, gold, 0)
+		f.ZIndex = 2
+		f.Visible = false
+		return f
+	end
+	local rule = stroke("Rule")
+	rule.AnchorPoint = Vector2.new(1, 0.5)
+	rule.Position = UDim2.fromOffset(wordsR, ruleY)
+	local arm = stroke("Arm")
+	arm.AnchorPoint = Vector2.new(0.5, 0.5)
+	local ring = stroke("Ring")
+	ring.AnchorPoint = Vector2.new(0.5, 0.5)
+	ring.Size = UDim2.fromOffset(LINE.ring, LINE.ring)
+	Make.corner(ring, Theme.radius.pill)
+	Make.stroke(ring, Theme.color.ground, 1.5, 0.3)
+	local shownAt = 0
+	local follow = RunService.RenderStepped:Connect(function()
+		if showing == "" then
+			return
+		end
+		local wide = title.TextBounds.X / math.max(s, 0.01)
+		if wide > W * 0.5 then
+			wide = W * 0.5
+		end
+		local k = if Motion.calm() then 1 else math.clamp((os.clock() - shownAt) / LINE.seconds, 0, 1)
+		k = 1 - (1 - k) ^ 3
+		rule.Visible = true
+		rule.Size = UDim2.fromOffset(wide * k, LINE.thick)
+		local px = model.spot(showing)
+		local at = if px then (px - root.AbsolutePosition) / s else nil
+		local from = Vector2.new(wordsR - wide, ruleY)
+		-- (Not where the thing is behind the row or the words themselves.)
+		local ok = at ~= nil and k >= 1 and at.Y < rowY - 10 and at.X < W and at.X > 0 and not (at.X > from.X and at.Y > ruleY - m.name)
+		arm.Visible, ring.Visible = ok, ok
+		if ok and at then
+			local by = at - from
+			arm.Position = UDim2.fromOffset(from.X + by.X / 2, from.Y + by.Y / 2)
+			arm.Size = UDim2.fromOffset(by.Magnitude, LINE.thick)
+			arm.Rotation = math.deg(math.atan2(by.Y, by.X))
+			ring.Position = UDim2.fromOffset(at.X, at.Y)
+		end
+	end)
 
 	local stopCount: (() -> ())? = nil
 	local function show(key: string)
@@ -367,6 +383,7 @@ function PackShow.build(gui: ScreenGui, model: Model): View
 			return
 		end
 		showing = key
+		shownAt = os.clock()
 		paintTiles()
 		local stop = stopCount
 		if stop then
@@ -374,12 +391,13 @@ function PackShow.build(gui: ScreenGui, model: Model): View
 			stopCount = nil
 		end
 		local perk = t.perk
-		under.Text = perk.under or ""
+		plate.Visible = perk.only
+		under.Text = if perk.only then "" else perk.under or ""
 		local count = perk.count
 		if count then
-			stopCount = Motion.count(0, count.to, function(n: number)
+			stopCount = Motion.count(0, count.to, function(v: number)
 				if title.Parent then
-					title.Text = count.say(n)
+					title.Text = count.say(v)
 				end
 			end)
 		else
@@ -391,32 +409,12 @@ function PackShow.build(gui: ScreenGui, model: Model): View
 		end
 	end
 
-	-- A tile filled: its picture pops, a light crosses it once; what only
-	-- the pack has keeps the light coming.
+	-- A card filled as its part goes on.
 	local function light(key: string, quiet: boolean?)
 		local t = tiles[key]
-		if not t or t.lit then
-			return
+		if t then
+			t.card.light(quiet)
 		end
-		t.lit = true
-		t.inside.Visible = true
-		if not quiet and not Motion.calm() then
-			t.scale.Scale = POP
-			Motion.play(t.scale, Theme.motion.pop, { Scale = 1 })
-		end
-		local band = t.band
-		if band then
-			if t.perk.only then
-				Shine.run(band, ONLY.run)
-			elseif not quiet and not Motion.calm() then
-				Motion.play(band, { seconds = 0.7, style = Enum.EasingStyle.Sine, dir = Enum.EasingDirection.InOut }, { Offset = Vector2.new(1, 0) })
-			end
-		end
-		local glow = t.glow
-		if glow then
-			Shine.sway(glow, Theme.tierBreatheSeconds, { ImageTransparency = ONLY.glow + 0.25 })
-		end
-		paintTiles()
 	end
 
 	local function paint()
@@ -436,8 +434,8 @@ function PackShow.build(gui: ScreenGui, model: Model): View
 	return {
 		root = root,
 		scale = s,
-		-- The car in the middle of the room left of the panel.
-		offset = (px / 2 - W / 2) / W,
+		-- The car in the middle: nothing stands beside it.
+		offset = 0,
 		light = light,
 		show = show,
 		opened = function()
@@ -453,6 +451,7 @@ function PackShow.build(gui: ScreenGui, model: Model): View
 			if stop then
 				stop()
 			end
+			follow:Disconnect()
 			root:Destroy()
 		end,
 	}

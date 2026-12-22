@@ -6,8 +6,8 @@
 -- dealership.
 --
 -- It is the garage's view opened as a third thing (GarageView's "pack"
--- mode): the pack's real car on the turntable, in the pack's room
--- (GarageConfig.packs), with the pack's real parts put on it by the garage's
+-- mode): the pack's real car in the pack's own place out of doors
+-- (GarageConfig.packs, Garage/GarageStage), with the pack's real parts put on it by the garage's
 -- own applier. It opens on the car as the factory made it and dresses it
 -- (`open`): the camera goes to each part, the part goes on with its sound,
 -- its tile fills; a tap on the car finishes it at once, and a pack already
@@ -23,6 +23,7 @@ local Players = game:GetService("Players")
 local MarketplaceService = game:GetService("MarketplaceService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -38,6 +39,7 @@ local SpawnMenu = require(Client:WaitForChild("SpawnMenu"))
 local TouchControls = require(Client:WaitForChild("TouchControls"))
 local CarCosmetics = require(Client:WaitForChild("CarCosmetics"))
 local Borrowed = require(Client:WaitForChild("Borrowed"))
+local Packs = require(Client:WaitForChild("Menu"):WaitForChild("Packs"))
 local Garage = Client:WaitForChild("Garage")
 local GarageView = require(Garage:WaitForChild("GarageView"))
 local GarageSounds = require(Garage:WaitForChild("GarageSounds"))
@@ -94,14 +96,7 @@ local function carName(id: string): string
 end
 
 -- "2 WEEKS", "3 DAYS": a pack's 2x time in words.
-local function span(seconds: number): string
-	local days = math.floor(seconds / DAY + 0.5)
-	if days % 7 == 0 then
-		local weeks = days // 7
-		return if weeks == 1 then "1 WEEK" else `{weeks} WEEKS`
-	end
-	return if days == 1 then "1 DAY" else `{days} DAYS`
-end
+local span = Packs.span
 
 -- The 2x time the player has left: "13D 4H LEFT"; nil for none.
 local function boostLeft(): string?
@@ -122,25 +117,23 @@ local function perks(): { Screen.Perk }
 	local boost = span(p.boost)
 	local art = Make.painted[p.car]
 	local out: { Screen.Perk } = {
-		{ key = "car", name = carName(p.car), short = carName(p.car), under = onlyHere, only = true, image = if art then art.image else Make.art.packCar[packId] },
+		{ key = "car", name = carName(p.car), label = carName(p.car), under = onlyHere, only = true, image = if art then art.image else Make.art.packCar[packId] },
 		{
 			key = "boost",
 			name = "2x CASH",
-			short = boost,
+			label = `2x CASH {boost}`,
 			under = (if owned() then boostLeft() else nil) or `FOR {boost}`,
 			only = false,
 			image = Make.art.coin,
-			mark = "2x",
 		},
 	}
 	for _, slot in GarageConfig.packs.order do
 		local id = p.look[slot]
 		local item = if id then CosmeticsConfig.find(id) else nil
 		if item then
-			local word = GarageConfig.packs.words[slot]
-			local n = string.upper(item.name) .. (if word then " " .. word else "")
+			local n = Packs.partName(item, slot)
 			local only = item.vipOnly == true
-			table.insert(out, { key = slot, name = n, short = n, under = if only then onlyHere else nil, only = only, item = item })
+			table.insert(out, { key = slot, name = n, label = n, under = if only then onlyHere else nil, only = only, item = item })
 		end
 	end
 	if packId == "vip" then
@@ -148,7 +141,7 @@ local function perks(): { Screen.Perk }
 		table.insert(out, {
 			key = "discount",
 			name = `{off}% OFF`,
-			short = "OFF ALL CARS",
+			label = "OFF ALL CARS",
 			under = "ALL CARS",
 			only = true,
 			mark = `{off}%`,
@@ -159,7 +152,7 @@ local function perks(): { Screen.Perk }
 		table.insert(out, {
 			key = "daily",
 			name = `+{Make.money(ShopConfig.vip.dailyCash)} CASH`,
-			short = `+{Make.money(ShopConfig.vip.dailyCash)} DAILY`,
+			label = `+{Make.money(ShopConfig.vip.dailyCash)} CASH DAILY`,
 			under = "WITH EVERY DAILY CASE",
 			only = true,
 			image = Make.art.caseBox,
@@ -168,7 +161,16 @@ local function perks(): { Screen.Perk }
 			end },
 		})
 	end
-	return out
+	-- What only the pack has first, together.
+	local sorted: { Screen.Perk } = {}
+	for _, first in { true, false } do
+		for _, perk in out do
+			if perk.only == first then
+				table.insert(sorted, perk)
+			end
+		end
+	end
+	return sorted
 end
 
 local function lookNow(): CarLook.Look
@@ -385,10 +387,35 @@ local function pick(id: string)
 	end
 	run += 1
 	GarageSounds.play("tab")
+	-- Under a quick black: another place, not the same one dressed again.
+	working = true
+	local g = gui
+	local cover = Instance.new("Frame")
+	cover.Name = "Cover"
+	cover.BackgroundColor3 = Color3.new(0, 0, 0)
+	cover.BackgroundTransparency = 1
+	cover.BorderSizePixel = 0
+	cover.Position = UDim2.fromScale(-0.5, -0.5)
+	cover.Size = UDim2.fromScale(2, 2)
+	cover.ZIndex = 50
+	cover.Parent = g
+	local info = TweenInfo.new(GarageConfig.packs.cover, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	TweenService:Create(cover, info, { BackgroundTransparency = 0 }):Play()
+	task.wait(GarageConfig.packs.cover)
+	working = false
+	if not g or gui ~= g then
+		cover:Destroy()
+		return
+	end
 	packId = id
 	GarageView.setPackRoom(GarageConfig.packs.rooms[id])
 	GarageView.setCar(pack().car)
 	build()
+	local lifted = TweenService:Create(cover, info, { BackgroundTransparency = 1 })
+	lifted.Completed:Once(function()
+		cover:Destroy()
+	end)
+	lifted:Play()
 end
 
 local function tap(key: string)
@@ -434,14 +461,16 @@ function build(dressed: boolean?)
 	if old then
 		old.destroy()
 	end
-	local list = {}
+	local other: { id: string, name: string, image: string }? = nil
 	for _, id in ShopConfig.packOrder do
-		table.insert(list, { id = id, name = string.upper(ShopConfig.passes[id].name) })
+		if id ~= packId then
+			other = { id = id, name = string.upper(ShopConfig.passes[id].name), image = Make.art.packCar[id] }
+		end
 	end
 	local rig = ConfigLoader.catalog().cars[pack().car]
 	local v = Screen.build(g, {
 		touch = UserInputService.TouchEnabled or player:GetAttribute("ForceTouch") == true,
-		packs = list,
+		other = other,
 		pack = packId,
 		perks = perks(),
 		base = (if rig then (rig :: any).paint else nil) or Color3.fromRGB(180, 182, 186),
@@ -461,6 +490,10 @@ function build(dressed: boolean?)
 		end,
 		before = function()
 			return before
+		end,
+		spot = function(key: string): Vector2?
+			local sp = GarageConfig.packs.spots[key]
+			return if sp then GarageView.spot(sp) else nil
 		end,
 		pick = pick,
 		tap = tap,

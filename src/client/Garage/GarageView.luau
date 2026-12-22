@@ -1307,6 +1307,19 @@ local function driveBackOut(): boolean
 	return true
 end
 
+-- Where the view stands for a room: on the garage's turntable, or, for a
+-- pack's own place (GarageThemes kind "stage"), straight up over it, clear of
+-- the world. Called before the room is built: the car, the lights, the camera
+-- and the room all stand in this frame.
+local function stand(g: Garage, room: string?)
+	local home = g.turntable:GetAttribute("ViewFrame")
+	if typeof(home) ~= "CFrame" then
+		return
+	end
+	local look = if room then GarageThemes.themes[room] else nil
+	g.viewFrame = if look and look.kind == "stage" then home * CFrame.new(0, GarageThemes.STAGE_LIFT_M / mps(), 0) else home
+end
+
 -- Everything the view changed, put back. `outside`: stand the character at
 -- ExitSpot (not when it is seated, dead or gone).
 local function restore(outside: boolean)
@@ -1334,6 +1347,9 @@ local function restore(outside: boolean)
 	setShellHidden(false)
 	-- The player's own look back in the room (after the shell is as the
 	-- view found it: the showroom hides more of it than their look does).
+	if g then
+		stand(g, nil)
+	end
 	GarageInterior.force(nil)
 	setControls(true)
 	local b = leaveButton
@@ -1363,6 +1379,9 @@ local function restoreEssentials()
 		if not ok then
 			warn("[GarageView]", err)
 		end
+	end
+	if garage then
+		pcall(stand, garage, nil)
 	end
 	for _, step in { { setHidden, false }, { setShellHidden, false }, { GarageInterior.force, nil }, { setControls, true } } :: { { any } } do
 		local ok, err = pcall(step[1], step[2])
@@ -1494,6 +1513,7 @@ local function enter(g: Garage, carIdArg: string?)
 		setHidden(true)
 		-- The dealership's showroom in place of the player's look (before
 		-- the shell is hidden and the lights are made: both read the look).
+		stand(g, roomOf(mode))
 		GarageInterior.force(roomOf(mode))
 		setShellHidden(true)
 		local cam = Workspace.CurrentCamera
@@ -1803,7 +1823,9 @@ end
 -- The room a pack is shown in, now if its showroom is up.
 function GarageView.setPackRoom(id: string)
 	packRoom = id
-	if state == "inside" and mode == "pack" then
+	local g = garage
+	if g and state == "inside" and mode == "pack" then
+		stand(g, id)
 		GarageInterior.force(id)
 	end
 end
@@ -1828,6 +1850,7 @@ function GarageView.turnInto(as: Mode, carId: string): boolean
 	mode = as
 	shot = GarageConfig.FULL
 	moveFrom, moveAt, onArrive = nil, -math.huge, nil
+	stand(g, roomOf(as))
 	GarageInterior.force(roomOf(as))
 	local p = buildPreview(g, ConfigLoader.resolveCarId(carId))
 	local cb = enterHook(as)

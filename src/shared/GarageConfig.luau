@@ -642,9 +642,12 @@ GarageConfig.dealer = {
 -- effects etc"). The pack's real car on the turntable: it arrives as the
 -- factory made it and the pack goes on a part at a time, the camera going
 -- to each; then every part is a tile that sends the camera to it.
---   rooms    each pack's room (GarageThemes): the dealership's for the
---            Starter; the VIP has the Golden View, the owner's other
---            dealership room, kept in reserve since 2026-12-10
+--   rooms    each pack's own place out of doors (GarageThemes kind
+--            "stage"). For their first hours they were the dealership's two
+--            rooms; the owner, 2026-12-22: "it needs to look very different
+--            to the dealership in all ways".
+--   cover    seconds to black, and back, between one pack's place and the
+--            other's
 --   framing, lift   as GarageConfig.dealer's
 --   opening  seconds: `first` the factory car alone, `travel` the camera on
 --            its way to a part before it goes on, `look` on the part after,
@@ -653,11 +656,24 @@ GarageConfig.dealer = {
 --   sounds   what a part going on sounds like (GarageConfig.sounds); an
 --            exhaust or a flame revs the car instead
 GarageConfig.packs = {
-	rooms = { starter = "bayAtriumView", vip = "bayGoldenView" } :: { [string]: string },
-	framing = 1.05,
-	lift = 0.05,
+	rooms = { starter = "packStarter", vip = "packVip" } :: { [string]: string },
+	framing = 0.9,
+	lift = 0.07,
+	cover = 0.16,
+	-- Where the line from a thing's name ends on the car (Spot, as the
+	-- phone's pins).
+	spots = {
+		paint = { aim = "box", box = { x = 1, y = 0.5, z = -0.15 }, near = true },
+		finish = { aim = "box", box = { x = 0.6, y = 0.62, z = 0.7 }, near = true },
+		rims = { aim = "hub", hub = "FR", box = { x = 1, y = 0.22, z = 0.62 }, near = true },
+		tint = { aim = "box", box = { x = 0.9, y = 0.78, z = -0.1 }, near = true },
+		exhaust = { aim = "outlets", box = { x = 0, y = 0.22, z = -1 } },
+		flame = { aim = "outlets", box = { x = 0, y = 0.22, z = -1 } },
+	} :: { [string]: Spot },
 	opening = { first = 0.7, travel = 0.6, look = 0.65, tile = 0.12, from = { starter = "paint_sand", vip = "paint_silver" } :: { [string]: string } },
-	words = { finish = "FINISH", rims = "WHEELS", tint = "TINT" } :: { [string]: string },
+	words = { paint = "PAINT", finish = "FINISH", rims = "WHEELS", tint = "TINT" } :: { [string]: string },
+	-- Names too long for a card.
+	names = { exhaust_twin = "CHROME TIPS", exhaust_titanium = "TITANIUM TIPS" } :: { [string]: string },
 	order = { "paint", "finish", "rims", "tint", "exhaust", "flame" },
 	shots = { paint = "full", finish = "head", rims = "wheel", tint = "side", exhaust = "exhaustTips", flame = "exhaustFlames" } :: { [string]: string },
 	sounds = { paint = "spray", finish = "spray", rims = "fit", tint = "spray" } :: { [string]: string },

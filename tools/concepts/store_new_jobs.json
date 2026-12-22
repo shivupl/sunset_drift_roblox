@@ -1,0 +1,31 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "resolution": "1K",
+  "aspect_ratio": "16:9",
+  "refs_note": "REFERENCE IMAGES are attached in the order the text below numbers them.",
+  "style": "Output: one finished screen of a premium mobile game, photographed straight on, edge to edge. Bold condensed heavy italic capitals for every word. Dark dusk-plum blocks, cream text, sand-gold accents, one orange-to-red button. Crisp, uncluttered, no small print, no watermark, no badges or emblems on the cars, blank plates."
+ },
+ "jobs": [
+  {
+   "name": "new_vip",
+   "refs": [
+    "assets/generated/ui/packs/refs/today_now.jpg",
+    "assets/generated/ui/packs/car_vip.png"
+   ],
+   "out": "assets/generated/ui/packs/concept2/new_vip.png",
+   "prompt": "Image 1 is the game's store screen today, for its lettering, colours, tabs, title, coin pill, item cards and red toolbox. Design the NEW version of this screen. The three leaning tabs TODAY, PLATES, PASSES and the X stay where they are, and the title and the coin pill. Everything else is new: the whole screen, edge to edge behind everything, is ONE cinematic painting: night, a wet black rooftop over a glittering Gulf desert city skyline, and the black luxury car of image 2, HUGE, filling the right two thirds, headlights on, mirrored in the wet floor. At the left, large over the painting: \"VIP\" enormous in gold; under it a row of four round pictures (champagne wheel, blue flame, coin with 2x, 20%); under that a wide orange-to-red leaning button \"R$ 499\". Along the bottom, one row across the full width: first a wider dark leaning tile with the open-handled red toolbox standing up out of its top edge, the words \"DAILY CASE\" and an orange-to-red button \"OPEN FREE\"; then four equal dark item tiles (gold wheel, lime paint swatch, copper wheel, rose gold wheel), each with its name and its price in gold. Above that row at the right, two small leaning slide marks, one long and gold, one short and dim. A soft dark fade under the row so it reads. Nothing else.",
+   "what": "new store: VIP slide"
+  },
+  {
+   "name": "new_starter",
+   "refs": [
+    "assets/generated/ui/packs/refs/today_now.jpg",
+    "assets/generated/ui/packs/car_starter.png"
+   ],
+   "out": "assets/generated/ui/packs/concept2/new_starter.png",
+   "prompt": "Image 1 is the game's store screen today, for its lettering, colours, tabs, title, coin pill, item cards and red toolbox. Design the NEW version of this screen. The three leaning tabs TODAY, PLATES, PASSES and the X stay where they are, and the title and the coin pill. Everything else is new: the whole screen, edge to edge behind everything, is ONE cinematic painting: open desert just after sundown, smooth rippled dunes, a sky from hot coral at the horizon to deep violet with first stars and a thin crescent, and the silver sedan of image 2, HUGE, filling the right two thirds, headlights lighting the sand. At the left, large over the painting: \"STARTER\" enormous in cream; under it a row of four round pictures (chrome wheel, silver swatch, chrome twin exhaust, coin with 2x); under that a wide orange-to-red leaning button \"R$ 149\". Along the bottom, one row across the full width: first a wider dark leaning tile with the open-handled red toolbox standing up out of its top edge, the words \"DAILY CASE\" and an orange-to-red button \"OPEN FREE\"; then four equal dark item tiles (gold wheel, lime paint swatch, copper wheel, rose gold wheel), each with its name and its price in gold. Above that row at the right, two small leaning slide marks, one long and gold, one short and dim. A soft dark fade under the row so it reads. Nothing else.",
+   "what": "new store: Starter slide"
+  }
+ ]
+}

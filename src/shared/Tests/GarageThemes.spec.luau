@@ -30,7 +30,13 @@ return function(t: T)
 		listed[id] = true
 		t.ok(GarageThemes.themes[id] ~= nil, `{id} in order is a look`)
 	end
-	for id in GarageThemes.themes do
+	for id, theme in GarageThemes.themes do
+		-- The packs' outdoor stages open from the store alone: never a look
+		-- the garage can be turned to.
+		if theme.kind == "stage" then
+			t.ok(listed[id] == nil, `{id} is a pack's stage, not in the cycle order`)
+			continue
+		end
 		-- The dealership's room is forced while it is open, not chosen (the
 		-- dusk glass showroom and the sunlit one before it stay, unused).
 		t.ok(listed[id] == true or table.find(GarageThemes.DEALER_ROOMS, id) ~= nil or id == "showroom" or id == "sunShowroom", `{id} is in the cycle order`)

@@ -51,10 +51,13 @@ local Parts = require(Looks:WaitForChild("Parts"))
 local ItemArt = require(Looks:WaitForChild("ItemArt"))
 local Page = require(script.Parent:WaitForChild("Page"))
 local Daily = require(script.Parent:WaitForChild("Daily"))
+local Packs = require(script.Parent:WaitForChild("Packs"))
 local Theme = require(Shared:WaitForChild("UI"):WaitForChild("Theme"))
 local Make = require(Client:WaitForChild("UI"):WaitForChild("Make"))
 local Shelf = require(Client:WaitForChild("UI"):WaitForChild("Screens"):WaitForChild("StoreShelf"))
+local Front = require(Client:WaitForChild("UI"):WaitForChild("Screens"):WaitForChild("StoreFront"))
 local Reveal = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("RevealPlayer"))
+local Button = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("Button"))
 local ItemPicture = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("ItemPicture"))
 local CarPreview = require(Client:WaitForChild("UI"):WaitForChild("CarPreview"))
 
@@ -83,6 +86,14 @@ local AHEAD_ATTRIBUTE = "StoreDayAhead"
 -- before: the set's sheet, your car wearing it, as a drop's tap still opens.
 local SET_ATTRIBUTE = "StoreSet"
 local LOOKS = { "stage", "strip", "polish", "push", "open" }
+-- The first page NEW (UI/Screens/StoreFront: a pack's painting across the
+-- whole screen) or "old" ("stage", with the packs shifting in the week's
+-- set's place). The owner, 2026-12-22: "if you want to redo the layout of
+-- the store ... put a button for me to toggle old/new": the button is on
+-- both, in Studio and for an admin alone. With no pack left to sell the
+-- page is the old one, and its banner the week's set.
+local FRONT_ATTRIBUTE = "StoreFront"
+local TOGGLE = { phone = Vector2.new(76, 44), pc = Vector2.new(96, 44), gap = 8 }
 
 -- A finish is drawn across a paint: this silver, so the finishes read
 -- apart on the shelf whatever car you are in.
@@ -722,6 +733,47 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 		return c
 	end
 
+	-- The pack up on the page, kept while it is built again.
+	local packAt = 1
+	-- The owner's button between the two pages, at the page's right side, in
+	-- the margin where the screen has one.
+	local function toggle(root: Frame, new: boolean, touch: boolean)
+		local size = if touch then TOGGLE.phone else TOGGLE.pc
+		local b = Button.new(root, {
+			text = if new then "SHOW OLD" else "SHOW NEW",
+			kind = "block",
+			width = size.X,
+			height = size.Y,
+			style = { font = Theme.type.button.font, size = 16 },
+			straight = true,
+			sound = "",
+			onActivated = function()
+				if shell.busy() then
+					return
+				end
+				shell.sound("tab")
+				player:SetAttribute(FRONT_ATTRIBUTE, if new then "old" else "new")
+				introNext = true
+				shell.relayout()
+			end,
+		})
+		b.root.Name = "OldNew"
+		b.root.ZIndex = 9
+		shell.tap(b.root, nil, function() end)
+		local function place()
+			local s = root.AbsoluteSize.X / math.max(root.Size.X.Offset, 1)
+			local gui = root:FindFirstAncestorOfClass("ScreenGui")
+			if not gui or s <= 0 then
+				return
+			end
+			local right = root.Size.X.Offset + TOGGLE.gap
+			local least = (root.Size.X.Offset + gui.AbsoluteSize.X / s) / 2 - size.X - 4
+			b.root.Position = UDim2.fromOffset(math.min(right, least), 0)
+		end
+		root:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+		place()
+	end
+
 	local page: Page.Page
 	page = {
 		tab = { id = "today", label = "TODAY", arabic = "اليوم", icon = Parts.ICON.decal },
@@ -986,7 +1038,20 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 						items = if staged and player:GetAttribute(SET_ATTRIBUTE) ~= "sheet" then listed else nil,
 					}
 				end
-				local built = Shelf.build(parent, width, height, {
+				local slides = if staged then Packs.slides() else {}
+				local new = #slides > 0 and player:GetAttribute(FRONT_ATTRIBUTE) ~= "old"
+				local shelfModel: Shelf.Model = {
+					packs = if #slides > 0 then {
+						slides = slides,
+						start = math.min(packAt, #slides),
+						turned = function(i: number)
+							packAt = i
+						end,
+						open = function(id: string)
+							shell.sound("tap")
+							Packs.open(shell, remotes, id)
+						end,
+					} else nil,
 					touch = touch,
 					intro = introNext,
 					variant = variant(),
@@ -1078,9 +1143,13 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 					flies = fan(),
 					tap = shell.tap,
 					busy = shell.busy,
-				})
+				}
+				local built = if new then Front.build(parent, width, height, shelfModel) else Shelf.build(parent, width, height, shelfModel)
 				introNext = false
 				shelf = built
+				if #slides > 0 and (RunService:IsStudio() or player:GetAttribute("Admin") == true) then
+					toggle(built.root, new, touch)
+				end
 				local won = bought
 				if won then
 					bought = nil
@@ -1182,7 +1251,7 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 			shell.refresh()
 		end
 	end)
-	for _, name in { "Cosmetics", "Wishlist", "PassVip", "CaseLast" } do
+	for _, name in { "Cosmetics", "Wishlist", "PassVip", "PassStarter", "CaseLast" } do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			-- The Robux purchase waited for has been granted.
 			local p = pending
@@ -1194,9 +1263,7 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 				end
 			end
 			if shell.showing() == "today" then
-				if name ~= "PassVip" then
-					shell.fill()
-				end
+				shell.fill()
 				shell.refresh()
 			end
 		end)

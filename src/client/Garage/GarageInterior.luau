@@ -21,6 +21,7 @@ local GarageConfig = require(Shared:WaitForChild("GarageConfig"))
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
 local Sky = require(script.Parent.Parent:WaitForChild("Sky"))
 local GarageBay = require(script.Parent:WaitForChild("GarageBay"))
+local GarageStage = require(script.Parent:WaitForChild("GarageStage"))
 
 local GarageInterior = {}
 
@@ -176,6 +177,10 @@ end
 
 local function shellFor(t: GarageThemes.Theme)
 	local g = current :: Garage
+	if t.kind == "stage" then
+		-- (Far below: the shell is as the server built it.)
+		return
+	end
 	local folder = g.folder
 	local ring = folder:FindFirstChild("TurntableRing", true)
 	local pf = if t.showBay then t.showBay.platform else nil
@@ -1414,6 +1419,8 @@ local function build()
 		buildSundown(f, t)
 	elseif t.kind == "showroom" then
 		buildShowroom(f, t)
+	elseif t.kind == "stage" and t.stage then
+		GarageStage.build(f, t, t.stage, { part = part, cylinder = cylinder, unlitGui = unlitGui })
 	end
 	shellFor(t)
 	f.Parent = g.folder

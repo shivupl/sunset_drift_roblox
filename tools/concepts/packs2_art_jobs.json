@@ -1,0 +1,49 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "resolution": "2K",
+  "aspect_ratio": "16:9",
+  "refs_note": "REFERENCE IMAGES are attached in the order the text below numbers them.",
+  "style": "Output: one finished cinematic digital painting, realistic, rich colour, filling the frame edge to edge. ABSOLUTELY no text, letters, numbers, interface, buttons, tiles, icons, watermark, border. No badge or emblem on any car; number plates blank white."
+ },
+ "jobs": [
+  {
+   "name": "vip_full",
+   "refs": [
+    "assets/generated/ui/packs/concept2/new_vip.png"
+   ],
+   "out": "assets/generated/ui/packs/concept2/vip_full.png",
+   "prompt": "Image 1 is a game screen drawn over a painting. Give back ONLY the painting: remove every word, tab, button, round picture, card, toolbox, pill, mark and the dark fade at the foot, and paint in what was behind them, the same place carried on naturally. Keep the car exactly: same position, size, angle, colours, wheels, lights. The wet dark rooftop floor carries on down to the foot of the picture and mirrors the car and the city; at the upper left the skyline and calm deep night sky.",
+   "what": "VIP key art"
+  },
+  {
+   "name": "starter_full",
+   "refs": [
+    "assets/generated/ui/packs/concept2/new_starter.png"
+   ],
+   "out": "assets/generated/ui/packs/concept2/starter_full.png",
+   "prompt": "Image 1 is a game screen drawn over a painting. Give back ONLY the painting: remove every word, tab, button, round picture, card, toolbox, pill, mark and the dark fade at the foot, and paint in what was behind them, the same place carried on naturally. Keep the car exactly: same position, size, angle, colours, wheels, lights. The wind-rippled sand carries on down to the foot of the picture, with the car's soft shadow; at the upper left the dunes and the clear coral to violet sky.",
+   "what": "Starter key art"
+  },
+  {
+   "name": "vip_place",
+   "refs": [
+    "assets/generated/ui/packs/concept2/new_vip.png"
+   ],
+   "aspect_ratio": "21:9",
+   "out": "assets/generated/ui/packs/concept2/vip_place.png",
+   "prompt": "Image 1 shows a place behind a game screen. Paint only the far view from that rooftop as a very wide panorama, seen straight ahead at eye level: a glittering modern Gulf desert city at night, thousands of warm window lights and street lights along the whole width, slim lit towers of many different heights spread evenly from the left edge to the right edge, the tallest left of the middle, a low warm glow over the horizon under a clear deep blue-black night sky with a few faint stars. The bottom fifth of the picture is only low rooftops and street lights of the city. No car, no rooftop floor, no parapet, no road, no people in it.",
+   "what": "VIP showroom backdrop"
+  },
+  {
+   "name": "starter_place",
+   "refs": [
+    "assets/generated/ui/packs/concept2/new_starter.png"
+   ],
+   "aspect_ratio": "21:9",
+   "out": "assets/generated/ui/packs/concept2/starter_place.png",
+   "prompt": "Image 1 shows a place behind a game screen. Paint only the far view of that place as a very wide panorama, seen straight ahead at eye level: great smooth wind-shaped desert dunes, layer behind layer, along the whole width, their crests catching the last coral light, under a huge clear sky just after sundown going from hot coral at the horizon through rose to deep violet at the top with a few first stars and one thin crescent moon in the right half. The bottom fifth of the picture is only smooth pale rosy sand. No car, no tracks, no plants, no people in it.",
+   "what": "Starter showroom backdrop"
+  }
+ ]
+}

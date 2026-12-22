@@ -32,31 +32,23 @@ Make.art = {
 	-- sliding in its smoke; VIP: the Lekzas under a warm light).
 	passDouble = "rbxassetid://109647392396397",
 	passVip = "rbxassetid://84781019133615",
-	-- The passes as leaning posters (the owner's pick of 2026-11-19, concept
-	-- store9/passes_h_breakout; UI/Components/PassPoster). The card's fill
-	-- and outline, white, 1024 x 912 leaning as the store's banner does, and
-	-- each pass's painting cut to the card across its top
-	-- (tools/concepts/passcard.swift; the paintings and their layers are
-	-- tools/concepts/passes_art_jobs.json). 2x CASH's car and smoke are
-	-- pictures of their own so a tap can move them: the Kamri cut out with
-	-- its shadow lifted off the floor it was painted on (ground_shadow.swift;
-	-- the shadow's box in the car's is `passDoubleShadowBox`), and two clouds
-	-- of smoke keyed off black (smoke.swift). VIP's painting is the Lekzas.
-	passCardFill = "rbxassetid://102097075836181",
-	passCardEdge = "rbxassetid://87266808766581",
-	passDoubleScene = "rbxassetid://111845449618983",
-	passVipScene = "rbxassetid://87985344608731",
-	passStarterScene = "rbxassetid://93476308414097",
-	passDoubleCar = "rbxassetid://84981036714181",
-	passDoubleCarSize = Vector2.new(900, 482),
-	passDoubleShadow = "rbxassetid://113519611429077",
-	passDoubleShadowBox = Rect.new(0, 0.6085, 1, 0.6085 + 0.4651),
-	passSmokeBack = "rbxassetid://105985312719620",
-	passSmokeBackSize = Vector2.new(1024, 707),
-	passSmokeFront = "rbxassetid://79999461816582",
-	passSmokeFrontSize = Vector2.new(900, 300),
 	-- Each pack's car as its showroom's tile and its reveal show it.
 	packCar = { starter = "rbxassetid://113951657744340", vip = "rbxassetid://103227446788312" } :: { [string]: string },
+	-- The packs' pictures (2026-12-22, concepts packs/concept2; made by
+	-- tools/concepts/packs2_art_jobs.json and cut by packs2_cut.py). The
+	-- store's first page: the whole painting, 16:9, in two halves. TODAY's
+	-- banner: the painting cut to the slant, and its car cut out, as wide as
+	-- the banner and on its foot, to stand over its edge. PASSES' posters:
+	-- the car alone (its wheels 0.79 down the picture).
+	packFront = {
+		starter = { left = "rbxassetid://89835206004230", right = "rbxassetid://118374352076586" },
+		vip = { left = "rbxassetid://124230457745726", right = "rbxassetid://106458644463287" },
+	} :: { [string]: { left: string, right: string } },
+	packBanner = { starter = "rbxassetid://134195692050287", vip = "rbxassetid://85070799323121" } :: { [string]: string },
+	packBannerCar = { starter = "rbxassetid://83412377580203", vip = "rbxassetid://131016815167902" } :: { [string]: string },
+	packBannerCarAspect = 1024 / 393,
+	packCardCar = { starter = "rbxassetid://90226564766150", vip = "rbxassetid://86782506640049" } :: { [string]: string },
+	packCardCarAspect = 1024 / 786,
 	perkDouble = "rbxassetid://78863153792918",
 	perkChat = "rbxassetid://104557016332469",
 	perkTag = "rbxassetid://106404227933274",

@@ -4327,7 +4327,15 @@ Creator Dashboard: not listed in a live game).
   finish but Matte. At 0.22 it took the sky's blue and read navy.
 - **The showroom** is `GarageConfig.packs`: `opening` times the build (raise
   `look` to stay longer on each part), `shots` the camera for each part,
-  `rooms` each pack's room, `opening.from` the paint the car arrives in.
+  `rooms` each pack's stage, `opening.from` the paint the car arrives in,
+  `spots` where on the car the line ends, `framing` how near the eye stands
+  (lower is nearer), `lift` and `cover` where the car sits in the picture,
+  `words` and `names` what the cards say.
+- **The two stages** are `GarageThemes.themes.packVip` and `packStarter` (kind
+  "stage", built by `Garage/GarageStage`, `STAGE_LIFT_M` over the map): `sun`,
+  `bright` and `exposure` light the car, `letters.brightness` the giant name (at
+  1.5 VIP's bloomed white; now 1.0 and 1.1), `backdrop` the painting. They are
+  not in `GarageThemes.order`, so the garage never turns to one.
 - **A borrowed car is taken back in HAJWALA too** (`CarSpawner.dropDriven`).
   Until 2026-12-22 the time ran out and the kit car stayed under its driver, so
   a rental or a test drive was kept until they left it.

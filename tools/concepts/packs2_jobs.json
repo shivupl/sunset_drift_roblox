@@ -1,0 +1,53 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "resolution": "1K",
+  "aspect_ratio": "16:9",
+  "refs_note": "REFERENCE IMAGES are attached in the order the text below numbers them.",
+  "style": "Output: one finished screen of a premium mobile game, photographed straight on, edge to edge. Bold condensed heavy italic capitals for every word. Dark dusk-plum blocks, cream text, sand-gold accents, one orange-to-red button. Crisp, uncluttered, no small print, no watermark, no badges or emblems on the cars, blank plates."
+ },
+ "jobs": [
+  {
+   "name": "show_vip",
+   "refs": [
+    "assets/generated/ui/packs/refs/shabah.png",
+    "assets/generated/ui/packs/refs/vip_now.jpg"
+   ],
+   "out": "assets/generated/ui/packs/concept2/show_vip.png",
+   "prompt": "Image 1 is the car. Image 2 is the OLD screen: keep only its lettering style, nothing of its room, its ring, or its side panel. Paint a completely new screen: OUTDOORS AT NIGHT on a wide empty rooftop high over a modern Gulf desert city: hundreds of warm and cool city lights and slim lit towers across the whole horizon under a deep blue-black sky, the floor black, wet and mirror-like, reflecting the city lights and the car. The car of image 1 stands on it in deep gloss black with champagne-gold wheels, a front three-quarter view, large, headlights on. BEHIND the car, standing on the floor like a monument and partly hidden by it, three GIANT solid letters \"VIP\", taller than the car, brushed gold, lit from below, mirrored in the wet floor. Along the very bottom one single row: 9 leaning parallelogram tiles side by side, no panel behind them, each holding only a picture (the black car, a gold coin with 2x, a black paint swatch, a champagne wheel, a dark window, a burnt-titanium twin exhaust, a blue flame, 20%, a red toolbox); the first tile is brighter with a cream outline; and at the right end of the same row, the same height, one wide orange-to-red leaning button reading \"R$ 499\". Top left a small white leaning button \"< BACK\" and the title \"STORE\"; top right a dark pill with a gold coin and \"2,000,000\". At the right edge, under the pill, three small dark leaning buttons stacked: \"TEST DRIVE\", \"REV\", \"BEFORE\". At the left edge, half way down, a small leaning picture card of the other car with the word \"STARTER\" and a left arrow. A thin gold line runs from the car's front wheel up to the words \"CHAMPAGNE WHEELS\" floating beside the car with \"ONLY IN VIP\" in gold under them.",
+   "what": "showroom 2: VIP"
+  },
+  {
+   "name": "show_starter",
+   "refs": [
+    "assets/generated/ui/packs/refs/kamrilux.png",
+    "assets/generated/ui/packs/refs/vip_now.jpg"
+   ],
+   "out": "assets/generated/ui/packs/concept2/show_starter.png",
+   "prompt": "Image 1 is the car. Image 2 is the OLD screen: keep only its lettering style, nothing of its room, its ring, or its side panel. Paint a completely new screen: OUTDOORS IN OPEN DESERT just after sundown: smooth wind-rippled dunes rolling away on every side, a huge clear sky from hot coral at the horizon through rose to deep violet with the first stars and a thin crescent moon; the ground is packed pale sand with soft tyre tracks. The car of image 1 stands on it in bright silver with mirror-chrome wheels, a front three-quarter view, large, headlights on and lighting the sand. BEHIND the car, standing in the sand like a monument and partly hidden by it, the GIANT solid letters \"STARTER\", as tall as the car, pale cream, warmly lit from below, casting long shadows. Along the very bottom one single row: 6 leaning parallelogram tiles side by side, no panel behind them, each holding only a picture (the silver car, a gold coin with 2x, a silver paint swatch, a silver metal swatch, a chrome wheel, a chrome twin exhaust); the first tile is brighter with a cream outline; and at the right end of the same row, the same height, one wide orange-to-red leaning button reading \"R$ 149\". Top left a small white leaning button \"< BACK\" and the title \"STORE\"; top right a dark pill with a gold coin and \"2,000,000\". At the right edge, under the pill, three small dark leaning buttons stacked: \"TEST DRIVE\", \"REV\", \"BEFORE\". At the left edge, half way down, a small leaning picture card of the other car with the word \"VIP\" and a left arrow. A thin gold line runs from the car's front wheel up to the words \"CHROME WHEELS\" floating beside the car with \"ONLY IN STARTER\" in gold under them.",
+   "what": "showroom 2: Starter"
+  },
+  {
+   "name": "today",
+   "refs": [
+    "assets/generated/ui/packs/refs/today_now.jpg",
+    "assets/generated/ui/packs/car_vip.png",
+    "assets/generated/ui/packs/car_starter.png"
+   ],
+   "out": "assets/generated/ui/packs/concept2/today.png",
+   "prompt": "Image 1 is the game's store screen today. Keep this screen exactly as it is (its tabs, the daily case at the right, NEW DROPS and its four cards, the background) and change ONLY the wide leaning banner at the top left. The new banner is the most eye-catching thing on the screen, an advertisement for the VIP pack: a dark night scene of a glittering desert city skyline over a wet black road, gold edge all round; the black luxury car of image 2 is HUGE on its right half and breaks out of the banner: its roof rises above the banner's top edge and its nose and front wheel come over the lower edge, headlights blazing; at the left the word \"VIP\" enormous in gold; under it one row of four small round pictures (champagne wheel, blue flame, coin with 2x, 20%); under that a wide orange-to-red button reading \"R$ 499\". Two small leaning marks under the banner's lower left corner, the first long and gold, the second short and dim, showing it is the first of two slides. Nothing else added.",
+   "what": "store today banner: VIP"
+  },
+  {
+   "name": "passes",
+   "refs": [
+    "assets/generated/ui/packs/refs/passes_now.jpg",
+    "assets/generated/ui/packs/car_starter.png",
+    "assets/generated/ui/packs/car_vip.png"
+   ],
+   "out": "assets/generated/ui/packs/concept2/passes.png",
+   "prompt": "Image 1 is the game's PASSES screen today. Keep its tabs, header, background and the two leaning cards' places, and make the two cards far more desirable, like the covers of two collector's editions. On each card the car is HUGE and breaks out of the card: left card the silver sedan of image 2 over a coral and violet desert dusk with dunes; right card the black luxury car of image 3 over a night city skyline and wet black road; each car's nose and front wheel come out over the card's lower left side and its roof over the card's upper part. Above the car, behind its roof, the pack's name enormous: \"STARTER\" in cream, \"VIP\" in gold. Under the car one row of round pictures of what is inside with no words: left card: coin with 2x, silver swatch, chrome wheel, chrome exhaust; right card: coin with 2x, champagne wheel, burnt titanium exhaust, blue flame, 20%, red toolbox. At each card's foot a tall wide orange-to-red button: \"R$ 149\" and \"R$ 499\". A gold edge on both cards. No lists of text.",
+   "what": "store passes posters"
+  }
+ ]
+}

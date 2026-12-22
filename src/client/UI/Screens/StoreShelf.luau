@@ -45,6 +45,7 @@ local Components = UI:WaitForChild("Components")
 local Button = require(Components:WaitForChild("Button"))
 local ItemCard = require(Components:WaitForChild("ItemCard"))
 local CaseFlight = require(UI:WaitForChild("CaseFlight"))
+local PackBanner = require(Components:WaitForChild("PackBanner"))
 local DropCard = require(Components:WaitForChild("DropCard"))
 local RevealPlayer = require(Components:WaitForChild("RevealPlayer"))
 local Hover = require(UI.Parent:WaitForChild("Hover"))
@@ -116,6 +117,10 @@ export type Clock = {
 	drops: string,
 	hero: string,
 }
+-- The packs on sale, shifting (Menu/Packs): in the week's set's place, and
+-- the whole of the new first page (UI/Screens/StoreFront). `start` the one
+-- up, `turned` told as they turn, `open` a tap on one.
+export type Packs = { slides: { PackBanner.Slide }, start: number, turned: (i: number) -> (), open: (id: string) -> () }
 export type Week = { days: number, at: () -> (number, number?) }
 export type Model = {
 	touch: boolean,
@@ -126,6 +131,7 @@ export type Model = {
 	switchWord: string,
 	switch: () -> (),
 	hero: Hero?,
+	packs: Packs?,
 	case: Card,
 	drops: { Card },
 	chosen: () -> string,
@@ -553,6 +559,8 @@ end
 -- The banner's outline is gold along its top and the plain hairline from
 -- this share of its height down.
 local EDGE_GOLD = 0.6
+-- The packs' banner starts this much of the set's height lower.
+local PACK_UNDER = 0.07
 type Opens = { height: number, items: { Part }, buy: () -> (), own: (o: GuiObject) -> () }
 -- `hit` is what a tap on the banner lands on (the banner, or the whole panel
 -- once opened); `open` opens or shuts it over `seconds`.
@@ -1553,7 +1561,29 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 			said(on)
 		end
 	end
-	local h = model.hero
+	local packs = model.packs
+	local h = if packs then nil else model.hero
+	if packs then
+		-- (A little lower and shorter than the set's banner, so the car's
+		-- roof stands over its top edge and clear of the tabs.)
+		local under = math.floor(setBox.h * PACK_UNDER)
+		local banner = PackBanner.new(root, {
+			width = setBox.w,
+			height = setBox.h - under,
+			slides = packs.slides,
+			start = packs.start,
+			turned = packs.turned,
+			open = function(id: string)
+				if not model.busy() then
+					packs.open(id)
+				end
+			end,
+		})
+		banner.root.Position = UDim2.fromOffset(setBox.x + math.floor(setBox.w / 2), setBox.y + under + math.floor((setBox.h - under) / 2))
+		banner.root.ZIndex = 2
+		model.tap(banner.root, nil, banner.tap, banner.press)
+		model.tap(banner.buy.root, nil, function() end)
+	end
 	if h then
 		local p: Piece
 		local target: GuiObject
@@ -1964,6 +1994,8 @@ end
 -- covers the world in "polish"; "push" shows the road, lit as its concept's;
 -- "open" shows the game, a little dusk over it and a light blur, as the car
 -- menu's looks over the game do (UI/Screens/Cars' LOOKS).
+StoreShelf.kindOf = kindOf
+StoreShelf.wordOf = wordOf
 StoreShelf.DIM = { polish = 0.5, push = 0.7, open = 0.75, stage = 0.7 }
 StoreShelf.BLUR = { polish = 16, push = 16, open = 6, stage = 16 }
 

@@ -281,10 +281,54 @@ export type Painting = { widthM: number, cols: number, rows: number, tilePx: Vec
 
 export type Sign = { text: string, arabic: string?, positionM: Vector3, sizeM: Vector2, neon: boolean, color: Color3, background: Color3? }
 
+-- A pack's own place out of doors (client Garage/GarageStage; kind "stage").
+--   floor     the ground's round; `transparency` over 0 shows the backdrop
+--             upside down in it, as dark as `mirror` (0: no mirror)
+--   backdrop  the painting's two halves, how far off it stands and how much
+--             of the round it fills; `horizon` how far down it its horizon is,
+--             and `levelM` how high over the ground that stands; `sky` the
+--             colour of its top, carried on over it
+--   letters   the pack's name behind the car: `heightM` a capital, `wideM`
+--             room for the word, `sinkM` into the ground, `sideM` off the
+--             middle, `depthM` deep in `layers` sheets
+export type Stage = {
+	floor: { radiusM: number, color: Color3, material: Enum.Material, transparency: number, reflectance: number },
+	mirror: number,
+	parapet: { heightM: number, depthM: number, color: Color3 }?,
+	backdrop: {
+		left: string,
+		right: string,
+		aspect: number,
+		distanceM: number,
+		spanDeg: number,
+		horizon: number,
+		levelM: number,
+		sky: Color3,
+		brightness: number,
+	},
+	letters: {
+		text: string,
+		heightM: number,
+		wideM: number,
+		sinkM: number,
+		sideM: number,
+		behindM: number,
+		depthM: number,
+		layers: number,
+		canvas: number,
+		brightness: number,
+		head: Color3,
+		face: Color3,
+		foot: Color3,
+		side: Color3,
+	},
+}
+
 export type Theme = {
 	name: string,
 	blurb: string,
-	kind: string, -- the builder: "sundown" (every look's room) | "showroom" (the dealership)
+	kind: string, -- the builder: "sundown" (every look's room) | "showroom" (the dealership) | "stage" (a pack's)
+	stage: Stage?,
 	colors: { [string]: Color3 },
 	-- The view's eye for this look, degrees round from the car's nose toward
 	-- its right (GarageConfig.yawDeg when not given): negative puts it on
@@ -1308,6 +1352,113 @@ do
 	goldenView.ceiling = atriumBay.ceiling
 	goldenView.lights = atriumBay.lights
 	GarageThemes.themes.bayGoldenView = room("Golden View", "The dealership: Golden Hour, palms and the low sun in its glass", goldenView, look)
+end
+
+-- The packs' own places (the owner, 2026-12-22, of their showroom in the
+-- dealership's rooms: "it needs to look very different to the dealership in
+-- all ways"): VIP on a wet roof over the city at night, STARTER in the open
+-- desert just after sundown, each as its poster paints it. The paintings are
+-- tools/concepts/packs2_art_jobs.json's, cut by packs2_cut.py.
+do
+	-- How far over the world they stand, metres (GarageView moves the view's
+	-- frame up by it): clear of everything, and nothing of the world shows
+	-- past the backdrop, which is all the eye can turn to.
+	GarageThemes.STAGE_LIFT_M = 260
+	local STAGE_YAW = -32
+	local function place(name: string, blurb: string, stage: Stage, light: { sky: string, ambient: Color3, sun: Color3, bright: number, exposure: number, contrast: number, saturation: number, tint: Color3, lights: { Light } }): Theme
+		return {
+			name = name,
+			blurb = blurb,
+			kind = "stage",
+			yawDeg = STAGE_YAW,
+			stage = stage,
+			colors = {},
+			pendants = {},
+			bakedGlowView = 0,
+			floorReflectView = 0,
+			floorReflect = 0,
+			lights = light.lights,
+			env = {
+				sky = light.sky,
+				ambient = light.ambient,
+				outdoorAmbient = light.ambient,
+				bloom = { intensity = 0.3, size = 16, threshold = 2 },
+				grade = { brightness = 0, contrast = light.contrast, saturation = light.saturation, tint = light.tint },
+				atmosphere = { density = 0, haze = 0 },
+				sun = { toM = ZENITH.toM, clockTime = ZENITH.clockTime, latitude = ZENITH.latitude, brightness = light.bright, color = light.sun, exposure = light.exposure },
+				shadowSoftness = 0.8,
+			},
+		}
+	end
+	GarageThemes.themes.packVip = place("Rooftop", "The VIP pack: a wet roof over the city at night", {
+		floor = { radiusM = 15, color = Color3.fromRGB(12, 13, 19), material = Enum.Material.SmoothPlastic, transparency = 0.32, reflectance = 0 },
+		mirror = 0.75,
+		parapet = { heightM = 0.55, depthM = 0.5, color = Color3.fromRGB(44, 44, 52) },
+		backdrop = {
+			left = "rbxassetid://73074069845470",
+			right = "rbxassetid://75863790285055",
+			aspect = 2754 / 1536,
+			distanceM = 26,
+			spanDeg = 100,
+			horizon = 0.475,
+			levelM = 2,
+			sky = Color3.fromRGB(8, 20, 38),
+			brightness = 1,
+		},
+		letters = {
+			text = "VIP",
+			heightM = 4.3,
+			wideM = 10,
+			sinkM = 0,
+			sideM = 0,
+			behindM = 5.2,
+			depthM = 0.5,
+			layers = 10,
+			canvas = 512,
+			brightness = 1,
+			head = Color3.fromRGB(196, 148, 74),
+			face = Color3.fromRGB(232, 184, 109),
+			foot = Color3.fromRGB(255, 226, 160),
+			side = Color3.fromRGB(104, 72, 34),
+		},
+	}, { sky = "dark", ambient = Color3.fromRGB(72, 72, 80), sun = Color3.fromRGB(232, 236, 255), bright = 1.3, exposure = 0.05, contrast = 0.06, saturation = 0.05, tint = Color3.fromRGB(250, 250, 255), lights = {
+		-- A black car at night is only its edges: a soft panel on the eye's
+		-- side, long enough to run down the flank, and the letters' gold on
+		-- its roof and shoulders from behind.
+		{ type = "SurfaceLight", positionM = Vector3.new(5.5, 3.2, 5.0), brightness = 0.7, rangeM = 14, angleDeg = 90, color = Color3.fromRGB(255, 244, 230), sizeM = 4 },
+		{ type = "SurfaceLight", positionM = Vector3.new(-2.8, 3.0, -4.3), brightness = 1.5, rangeM = 11, angleDeg = 110, color = Color3.fromRGB(255, 196, 110), sizeM = 4 },
+	} })
+	GarageThemes.themes.packStarter = place("Dunes", "The Starter pack: the open desert just after sundown", {
+		floor = { radiusM = 27, color = Color3.fromRGB(196, 146, 132), material = Enum.Material.Sand, transparency = 0, reflectance = 0 },
+		mirror = 0,
+		backdrop = {
+			left = "rbxassetid://123546269078957",
+			right = "rbxassetid://136786519396273",
+			aspect = 2754 / 1536,
+			distanceM = 26,
+			spanDeg = 100,
+			horizon = 0.5,
+			levelM = 5.9,
+			sky = Color3.fromRGB(74, 66, 132),
+			brightness = 1,
+		},
+		letters = {
+			text = "STARTER",
+			heightM = 2.7,
+			wideM = 13,
+			sinkM = 0.06,
+			sideM = 0,
+			behindM = 5.2,
+			depthM = 0.45,
+			layers = 10,
+			canvas = 512,
+			brightness = 1.1,
+			head = Color3.fromRGB(226, 196, 176),
+			face = Color3.fromRGB(255, 236, 212),
+			foot = Color3.fromRGB(255, 222, 170),
+			side = Color3.fromRGB(150, 98, 92),
+		},
+	}, { sky = "light", ambient = Color3.fromRGB(150, 118, 134), sun = Color3.fromRGB(255, 206, 178), bright = 1.5, exposure = -0.1, contrast = 0.08, saturation = 0.06, tint = Color3.fromRGB(255, 248, 244), lights = { FILL } })
 end
 
 GarageThemes.DEALER = "bayAtriumView"

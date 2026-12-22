@@ -3651,6 +3651,8 @@ attribute `StorePasses` = "cards", read as the menu starts.
 - **The page** has no panel (`bleed`): two leaning posters stand over the
   game, their facing sides parallel and a gap apart, as tall as the page's
   room (`POSTER` in `Menu/Passes`).
+- **Replaced 2026-12-22** by `Components/PackPoster` ("The packs and their
+  showroom"); what follows is the leaning poster's story.
 - **A poster** (`Components/PassPoster`, its shares `K`, measured off the
   concept's picked card): a parallelogram leaning as the store's banner does
   (7.6 degrees), a gold outline, its painting across the top 0.6 fading into
@@ -3701,26 +3703,60 @@ attribute `StorePasses` = "cards", read as the menu starts.
 The owner, of the STARTER and VIP packs: "build both packs. make sure you
 build a store page for them as well and make it as appealing, interactive,
 cool as possible with effects etc". What each gives: TUNING.md "The packs".
-- **PASSES** lists the two packs (`ShopConfig.packOrder`), a poster each, now
-  painted with the pack's own car. A tap anywhere on a poster opens its
-  showroom; an owned one opens too.
+The first page (the same morning, commit 824b40e) stood the packs in the
+dealership's rooms. The owner: "it needs to look very different to the
+dealership in all ways. also in the store itself it has to look way more
+appealing so that the user gets the chance to click it", then "you dont have to
+follow to a tea the rest of the slanted format ... make the things u get more
+obvious without having to click each item to see the name of what it is. if its
+exclusive make sure its very obvious and has a way way way nicer unique effect
+than just that shine pass animation". So:
+- **Everything a pack holds is a card with its name on it**
+  (`UI/Components/Prize`; the list is `Packs.things`, names shortened by
+  `GarageConfig.packs.names`): `card` in the showroom, `grid` in the store.
+  Straight, not leaning. The names in one set share a size, the largest that
+  fits each on one line or two (`Prize.textSize`).
+- **What only the pack has is gold foil:** its light rolls over the ground all
+  the time, a bright point runs round the rim, and on a showroom card rays turn
+  behind the thing, which floats, a warm light breathes round it and a plate on
+  its head says ONLY VIP. It comes first in every list. All of it stands still
+  under Reduce Motion. This is the one place the store's "nothing moves on a
+  card" rule is set aside, at the owner's word.
+- **TODAY has two layouts**, LocalPlayer attribute `StoreFront`: unset / "new"
+  is `UI/Screens/StoreFront` (the packs' paintings across the whole screen,
+  turning by `UI/Slides`; the pack's name, its things, its price; the case and
+  the four drops in one row at the foot), "old" the stage page with the packs
+  turning in the banner (`Components/PackBanner`) where the week's set was. A
+  SHOW OLD / SHOW NEW button swaps them, in Studio and for an `Admin` alone.
+  **The week's set is therefore not sold on TODAY while a pack is**; it returns
+  to the old page's banner once both are owned or neither is live.
+- **PASSES** is two straight cards (`Components/PackPoster`), the car out over
+  the card's head, everything in the pack by name, the price. A tap anywhere
+  opens the showroom; an owned one opens too.
 - **The showroom** (client `PackShow`, `UI/Screens/PackShow`, `GarageView`'s
-  "pack" mode; settings `GarageConfig.packs`): the pack's real car on the
-  turntable, the Starter in the dealership's Atrium View, the VIP in the
-  Golden View. The car arrives in another paint, bare, and the pack goes on a
-  part at a time, the camera going to each and that part's tile filling. A tap
-  on a tile skips it; it plays once a session for each pack.
-- **Tiles:** a tap sends the camera to that part, and the name is written
-  large at the left. The exhaust and the flame rev the car. A gold edge and
-  the slow sheen mark what only the pack has. REV is held, BEFORE takes the
-  pack off and AFTER puts it back, TEST DRIVE is the dealership's (two
-  minutes, wearing the pack) and comes back here with its wait on the button.
+  "pack" mode; settings `GarageConfig.packs`) is outdoors, not a room
+  (`Garage/GarageStage`, theme kind "stage"): VIP on a wet roof over the city at
+  night, STARTER in the dunes after sundown, the pack's name in giant letters
+  behind the car. The car arrives in another paint, bare, and the pack goes on
+  a part at a time, the camera going to each and that part's card filling. A
+  tap on a card skips it; it plays once a session for each pack.
+- **A tap on a card** sends the camera to that part, writes its name over BUY
+  and runs a gold line from the name to the part. The exhaust and the flame rev
+  the car. REV is held, BEFORE takes the pack off and AFTER puts it back, TEST
+  DRIVE is the dealership's (two minutes, wearing the pack) and comes back here
+  with its wait on the button. The other pack is a small card at the left.
+- **Measured at the owner's phone's size** (`ScreenSim` 724 x 354): VIP's nine
+  names 10 px in the store, two across (6 px three across). `ScreenSim` draws
+  the new TODAY's painting faded and short on the right: the page is off the
+  middle there, which the painting reads as sliding away. Not so on a screen.
 - **Buying** is Roblox's own prompt (Studio: the server's testPass). The
   server's grant starts the reveal, then BUY reads DRIVE IT.
 - **The dealership** shows the two cars with "STARTER PACK" / "VIP PACK" for a
   price and no RENT; the button goes to the showroom without leaving the room.
 - **Pictures:** `tools/concepts/packs_art_jobs.json` (Runware), cut on this Mac
-  with `tools/concepts/cutout.m`, since Replicate had no credit.
+  with `tools/concepts/cutout.m`, since Replicate had no credit. The paintings
+  and backdrops: `packs2_art_jobs.json`, cut by `packs2_cut.py`; the files in
+  `assets/generated/ui/packs/final2`.
 
 ## The daily case opening (the owner's scripts, 2026-11-18)
 
@@ -5488,6 +5524,9 @@ not picked), the N key and the click on the dial that cycled them.
 
 **Look attributes** (LocalPlayer). They pick between looks the owner is
 choosing from, or bring an earlier one back:
+- `StoreFront`: unset or "new", TODAY as the packs' paintings across the
+  screen; "old", the stage page with the packs in its banner ("The packs and
+  their showroom").
 - `StoreToday`: unset or "stage", the store on one sideways rail with TODAY,
   the owner's pick of 2026-11-18, the case standing free and a tap on a drop
   opening it on your car (see "The store's TODAY as stage"); "strip" /
