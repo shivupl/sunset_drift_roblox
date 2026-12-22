@@ -322,7 +322,7 @@ function PackBanner.new(parent: Instance?, props: Props): Banner
 		see.setText(`VIEW  {props.slides[at].price}`)
 		buy.setText(props.slides[at].price)
 		more.Text = `ALL {#props.slides[at].things}  ▼`
-		local info = TweenInfo.new(if instant then 0 else Slides.FADE, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		local info = TweenInfo.new(Slides.FADE, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 		for i, d in drawn do
 			local on = i == at
 			d.words.Visible = on
@@ -333,11 +333,13 @@ function PackBanner.new(parent: Instance?, props: Props): Banner
 			-- game through them.)
 			d.art.ZIndex = if on then 2 else 1
 			if on then
+				-- (Set at once, not by a tween of no length: that ends a frame
+				-- later, over the opened panel of a banner laid out again.)
+				d.art.ImageTransparency = if instant then 0 else 1
 				if not instant then
-					d.art.ImageTransparency = 1
 					Motion.arrive(d.words, Vector2.new(-10, 0))
+					TweenService:Create(d.art, info, { ImageTransparency = 0 }):Play()
 				end
-				TweenService:Create(d.art, info, { ImageTransparency = 0 }):Play()
 			elseif instant then
 				d.art.ImageTransparency = 1
 			end

@@ -43,35 +43,35 @@ Make.art = {
 	-- picture (tools/concepts/packs6_jobs.json, cut by packs6_cut.py): TODAY's
 	-- banner, the panel it opens into and a PASSES card, all to the slant.
 	-- What moves on each (Components/PackLife): `lit`, `lamps`, and `at` where
-	-- the rest is on each cut, x, y, w and h in shares (packs5_cut.py prints
-	-- the VIP's; the Starter's are packs6_cut.py's, kept inside the slant). Make them
+	-- the rest is on each cut, x, y, w and h in shares (packs6_cut.py
+	-- prints them; the drift is kept inside the slant). Make them
 	-- again if a pack's look, or its car, changes.
 	packScene = {
 		starter = {
-			banner = "rbxassetid://80962052631426",
-			panel = "rbxassetid://129924841815366",
+			banner = "rbxassetid://120109211575970",
+			panel = "rbxassetid://137086122660696",
 			card = "rbxassetid://136887358576521",
 			-- (Only what its lamps add, to come up over the three above.)
 			lit = {
-				banner = "rbxassetid://79436718535281",
-				panel = "rbxassetid://77176144174951",
+				banner = "rbxassetid://130079814321200",
+				panel = "rbxassetid://113516393977818",
 				card = "rbxassetid://140659372683104",
 			},
 			lamps = {},
 			at = {
-				drift = { banner = { 0.1913, 0.7845, 0.7368, 0.2351 }, panel = { 0.05, 0.4447, 0.88, 0.1511 }, card = { 0.04, 0.6062, 0.9, 0.1269 } },
+				drift = { banner = { 0.1913, 0.8082, 0.7368, 0.2532 }, panel = { 0.05, 0.4594, 0.88, 0.1561 }, card = { 0.04, 0.6062, 0.9, 0.1269 } },
 			},
 		},
 		vip = {
-			banner = "rbxassetid://131258882016608",
-			panel = "rbxassetid://90736543632061",
+			banner = "rbxassetid://91946916571350",
+			panel = "rbxassetid://82449557895857",
 			card = "rbxassetid://86362362403119",
 			lamps = { tail = "tail", tailFar = "tail", tips = "tips" },
 			at = {
-				flame = { banner = { 0.751, 0.6974, 0.2128, 0.2359 }, panel = { 0.6125, 0.3803, 0.2685, 0.1404 }, card = { 0.6234, 0.5327, 0.2976, 0.1152 } },
-				tail = { banner = { 0.6808, 0.4175, 0.1208, 0.4149 }, panel = { 0.5238, 0.2137, 0.1524, 0.2469 }, card = { 0.5251, 0.3959, 0.1689, 0.2027 } },
-				tailFar = { banner = { 0.7845, 0.4208, 0.0906, 0.3112 }, panel = { 0.6548, 0.2156, 0.1143, 0.1852 }, card = { 0.6702, 0.3975, 0.1266, 0.152 } },
-				tips = { banner = { 0.7109, 0.4759, 0.2075, 0.7132 }, panel = { 0.5619, 0.2484, 0.2619, 0.4244 }, card = { 0.5673, 0.4244, 0.2902, 0.3484 } },
+				flame = { banner = { 0.751, 0.6993, 0.2128, 0.254 }, panel = { 0.6125, 0.3929, 0.2685, 0.145 }, card = { 0.6234, 0.5327, 0.2976, 0.1152 } },
+				tail = { banner = { 0.6808, 0.3979, 0.1208, 0.4468 }, panel = { 0.5238, 0.2208, 0.1524, 0.2551 }, card = { 0.5251, 0.3959, 0.1689, 0.2027 } },
+				tailFar = { banner = { 0.7845, 0.4014, 0.0906, 0.3351 }, panel = { 0.6548, 0.2228, 0.1143, 0.1913 }, card = { 0.6702, 0.3975, 0.1266, 0.152 } },
+				tips = { banner = { 0.7109, 0.4608, 0.2075, 0.7679 }, panel = { 0.5619, 0.2567, 0.2619, 0.4384 }, card = { 0.5673, 0.4244, 0.2902, 0.3484 } },
 			},
 		},
 	} :: { [string]: { banner: string, panel: string, card: string, lit: { [string]: string }?, lamps: { [string]: string }, at: { [string]: { [string]: { number } } } } },

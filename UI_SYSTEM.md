@@ -3751,6 +3751,8 @@ than just that shine pass animation". So:
   called "tacky", and the VIP's tyre smoke and stained floor were to be toned
   down: no spray, no smoke, no glow painted on. Look at a new one closely:
   takes keep putting a real badge on the grille.
+  Cut at the shape the store draws, not the file's (`SHOWN` in the script): the
+  banner is stretched to 3.70:1 and the open panel to 1.674:1.
 - **The pictures live** ("they both just need to look better and more alive"),
   only by what the photograph could hold: `Components/PackLife` lays over each
   what moves. VIP: the Shabah's blue flame, 24 frames at 30 a second, 3.4 s

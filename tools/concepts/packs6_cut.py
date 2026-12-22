@@ -25,7 +25,13 @@ import packs5_cut as last  # noqa: E402  (its shapes, its VIP cuts)
 
 S, OUT = last.P / "shots6", last.P / "final6"
 OUT.mkdir(exist_ok=True)
-CUTS = {"banner": (-1504, 485, 7600), "panel": (360, 690, 5575), "card": (885, -264, 4919)}
+CUTS = {"banner": (-1504, 560, 7600), "panel": (360, 690, 5575), "card": (885, -264, 4919)}
+VIP = {"banner": (-618, 640, 5300), "panel": (790, 656, 4200), "card": last.CUTS["vip"]["card"]}
+# How wide each is for its height where the store draws it. The banner's and
+# the panel's files are the old shapes (1024 x 298, 1024 x 632) and the store
+# stretches them to its own: cut at the files' shape the cars were 7% too flat
+# (the owner, 2026-12-22: "looks kind of vertically compressed").
+SHOWN = {"banner": 3.70, "panel": 1.674, "card": 1024 / 853}
 # The wind's strip on the Starter's picture: its middle, its size.
 DRIFT = (2750, 2480, 5600, 520)
 BADGE, PLATE = (1557, 1770, 74), (1415, 1915, 1640, 2135)
@@ -34,10 +40,10 @@ BADGE, PLATE = (1557, 1770, 74), (1415, 1915, 1640, 2135)
 CAR = ((1300, 1750), (1420, 1560), (2120, 1400), (2620, 1030), (3150, 950), (3900, 990), (4420, 1230), (4760, 1290),
        (4830, 1420), (4790, 1880), (4550, 2060), (4300, 2100), (2950, 2230), (2850, 2430), (2520, 2400), (2400, 2300), (1450, 2220), (1300, 2060))
 
-def region(im, x, y, w, size):
+def region(im, x, y, w, size, shown):
     """The cut; past the picture's edges its last stretch is drawn out (a
     mirror showed: the road's edge met itself in a point)."""
-    h = int(w * size[1] / size[0])
+    h = int(w / shown)
     k = im.crop((max(x, 0), max(y, 0), min(x + w, im.width), min(y + h, im.height)))
     band = 1300
     left, top, right, foot = max(0, -x), max(0, -y), max(0, x + w - im.width), max(0, y + h - im.height)
@@ -97,18 +103,27 @@ if "scenes" in want:
     vip = Image.open(S / "vip_a.png").convert("RGB")
     for cut, at in CUTS.items():
         shape = last.A[cut]
-        out = region(off, *at, shape.size).convert("RGBA")
+        out = region(off, *at, shape.size, SHOWN[cut]).convert("RGBA")
         out.putalpha(shape)
         out.save(OUT / f"starter_{cut}.png")
-        lit = region(on, *at, shape.size).convert("RGBA")
-        part = np.asarray(region(m, *at, shape.size)).astype(np.float32) * np.asarray(shape) / 255
+        lit = region(on, *at, shape.size, SHOWN[cut]).convert("RGBA")
+        part = np.asarray(region(m, *at, shape.size, SHOWN[cut])).astype(np.float32) * np.asarray(shape) / 255
         lit.putalpha(Image.fromarray(part.astype(np.uint8)))
         lit.save(OUT / f"starter_{cut}_lit.png")
         x, y, w, h = DRIFT
-        print(cut, "drift", last.share(at, shape.size, x - w / 2, y - h / 2, w, h))
-        out = last.region(vip, *last.CUTS["vip"][cut], shape.size).convert("RGBA")
+        print(cut, "drift", last.share(at, (SHOWN[cut], 1), x - w / 2, y - h / 2, w, h))
+        at = VIP[cut]
+        out = last.region(vip, *at, (2048, round(2048 / SHOWN[cut]))).resize(shape.size, Image.LANCZOS).convert("RGBA")
         out.putalpha(shape)
         out.save(OUT / f"vip_{cut}.png")
+        # (The flame's box, as packs5_cut lays it on the same car.)
+        (ax, ay), (bx, _) = last.TIPS_ART
+        (vx, vy), (wx, _) = last.TIPS_VIDEO
+        x0, y0, x1, y1 = last.BOX
+        k = (bx - ax) / (wx - vx)
+        print(cut, "flame", last.share(at, (SHOWN[cut], 1), ax - (vx - x0) * k, ay - (vy - y0) * k, (x1 - x0) * k, (y1 - y0) * k))
+        for lamp, (x, y, w) in last.LAMPS["vip"].items():
+            print(cut, lamp, last.share(at, (SHOWN[cut], 1), x - w / 2, y - w / 2, w, w))
 
 if "drift" in want:
     rng = np.random.default_rng(11)
