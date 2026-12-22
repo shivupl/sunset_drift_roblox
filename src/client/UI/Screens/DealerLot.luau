@@ -831,7 +831,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		table.insert(painters, function(car: Car, st: Status, _cash: number)
 			-- Yours: nothing to rent or try; DRIVE alone (on BUY's place).
 			second.root.Visible = not st.owned and car.pack == nil
-			third.root.Visible = not st.owned
+			third.root.Visible = not st.owned and car.pack == nil
 			if st.rentLeft then
 				second.setText(Loc.t("dealer.drive", nil, "DRIVE"))
 				third.setText(`+{model.rentMinutes} MIN  {Make.money(car.rent)}`)

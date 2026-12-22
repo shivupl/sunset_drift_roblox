@@ -80,6 +80,10 @@ function Packs.things(id: string): { Prize.Thing }
 	local entry = ConfigLoader.catalog().cars[pack.car]
 	local only: { Prize.Thing } = { { key = "car", name = string.upper(if entry then entry.displayName else pack.car), image = Make.art.packCar[id], only = true } }
 	local rest: { Prize.Thing } = {}
+	local cabin = GarageConfig.packs.cabin[id]
+	if cabin then
+		table.insert(only, { key = "cabin", name = cabin, image = Make.art.packCabin, only = true })
+	end
 	if id == "vip" then
 		local vip = ShopConfig.vip
 		table.insert(only, { key = "discount", name = `{math.floor(vip.discount * 100 + 0.5)}% OFF ALL CARS`, mark = "%", only = true })
@@ -125,7 +129,7 @@ local function ahead()
 	task.spawn(function()
 		local list: { Instance } = {}
 		for _, id in ShopConfig.packOrder do
-			for _, image in { Make.art.packPlace[id].banner, Make.art.packPlace[id].panel, Make.art.packPlace[id].scene, Make.art.packReal[id].front.image, Make.art.packReal[id].back.image, Make.art.packCar[id] } do
+			for _, image in { Make.art.packScene[id].banner, Make.art.packScene[id].panel, Make.art.packScene[id].card, Make.art.packCar[id], Make.art.packFlame, Make.art.packCabin } do
 				local i = Instance.new("ImageLabel")
 				i.Image = image
 				table.insert(list, i)

@@ -4322,7 +4322,7 @@ Creator Dashboard: not listed in a live game).
 - **Trying them on a live server** before the passes exist:
   `AdminConfig.testers`, a list of Roblox user ids (the owner's account Fixxz).
   A tester sees both packs, gets them free and saved, has REMOVE in the showroom
-  where TEST DRIVE was, and the LAYOUT chip. The server checks the list
+  beside DRIVE IT. The server checks the list
   (`ShopService` `mayTest`); it is not admin. REMOVE takes all of the pack's
   parts and the 2x time off the profile, a part owned from before included
   (`Shop.dropPack`). It ends for a pack once its `passId` is set: REMOVE the
@@ -4347,15 +4347,23 @@ Creator Dashboard: not listed in a live game).
 - **The two stages** are `GarageThemes.themes.packVip` and `packStarter` (kind
   "stage", built by `Garage/GarageStage`, `STAGE_LIFT_M` over the map): `sun`,
   `bright` and `exposure` light the car, `letters.brightness` the giant name (over
-  1 it blooms white), `letters.heightM` its height (3.5 VIP, 2.6 STARTER: taller
-  ones ran under the buttons). `contrast` and `saturation` are under 0 because
-  the world's own grade adds 0.07 and 0.08 on top: at +0.08 the dunes went red
-  and at +0.06 the city's sky went black. `backdrop`: `tiles` left to right,
+  1 it blooms white), `letters.heightM` its height (4.1 VIP, 2.8 STARTER: at 4.3
+  the V ran under the VIP tab) and `letters.tint` a colour over its picture.
+  `reflect` is how much of the sky the car takes (VIP 0.2 diffuse, 0.45
+  specular, against the world's 1 and 1, which turned royal black navy).
+  `contrast` and `saturation` are over the world's own grade, which adds 0.07
+  and 0.08. `backdrop.brightness` is the far view's (VIP 0.42; 1 was a bright
+  evening, which the owner liked less). `backdrop`: `tiles` left to right,
   `spanDeg` how much of the round they cover, `distanceM` how far, `skyM` the
   sky picture's height over them, `sky` the flat colour above that. `mirror` is
   how bright the wet roof's reflection is, `floor.transparency` how much of it
   shows. They are
   not in `GarageThemes.order`, so the garage never turns to one.
+- **`shots.cabin`** is the eye inside the Kamri Lux (`inside` hides the giant
+  name): raise `eyeHeightM` if the seats fill the picture. `packs.cabinLight` is
+  its courtesy light.
+- **A pack's car is never lent for a test drive** (`Rentals.testDrive` answers
+  "notforsale"), and was never rented.
 - **A borrowed car is taken back in HAJWALA too** (`CarSpawner.dropDriven`).
   Until 2026-12-22 the time ran out and the kit car stayed under its driver, so
   a rental or a test drive was kept until they left it.

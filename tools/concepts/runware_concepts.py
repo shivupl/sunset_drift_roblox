@@ -34,6 +34,7 @@ Standard library only (urllib, sips on macOS for converting).
 from __future__ import annotations
 
 import argparse
+import base64
 import concurrent.futures as futures
 import datetime
 import json
@@ -122,6 +123,15 @@ def save(url: str, out: Path) -> None:
         subprocess.run(["sips", "-s", "format", want, str(src), "--out", str(out)], check=True, capture_output=True)
 
 
+def sharp_url(path: Path, side: int) -> str:
+    """A reference at `side` pixels, for a job whose details must survive
+    (defaults "ref_side"); data_url shrinks one to about 50 KB."""
+    with tempfile.TemporaryDirectory() as d:
+        out = Path(d) / "ref.jpg"
+        subprocess.run(["sips", "-Z", str(side), "-s", "format", "jpeg", "-s", "formatOptions", "90", str(path), "--out", str(out)], check=True, capture_output=True)
+        return "data:image/jpeg;base64," + base64.b64encode(out.read_bytes()).decode()
+
+
 def run_job(job: dict, defaults: dict, k: str) -> tuple[dict, str, str, str]:
     if job.get("cutout"):
         raise RuntimeError(f"{job['name']}: a cut-out job; run it with replicate_concepts.py")
@@ -148,7 +158,7 @@ def run_job(job: dict, defaults: dict, k: str) -> tuple[dict, str, str, str]:
     }
     if refs:
         task["resolution"] = defaults.get("resolution", "1K")
-        task["inputs"] = {"referenceImages": [data_url(r) for r in refs]}
+        task["inputs"] = {"referenceImages": [sharp_url(r, defaults["ref_side"]) if "ref_side" in defaults else data_url(r) for r in refs]}
     else:
         aspect = job.get("aspect_ratio", defaults.get("aspect_ratio", "16:9"))
         if aspect not in SIZES_1K:

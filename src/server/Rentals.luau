@@ -83,7 +83,7 @@ function Rentals.rent(player: Player, carId: any): Reply
 	if Economy.ownsCar(player, carId) then
 		return { status = "owned" }
 	end
-	-- A pack's own car is test driven, never rented.
+	-- A pack's own car is bought with its pack, never lent.
 	if Shop.packOf(carId) then
 		return { status = "notforsale" }
 	end
@@ -108,6 +108,10 @@ function Rentals.testDrive(player: Player, carId: any): Reply
 	end
 	if Economy.ownsCar(player, carId) then
 		return { status = "owned" }
+	end
+	-- (The owner, 2026-12-22: "remove test drive for passes".)
+	if Shop.packOf(carId) then
+		return { status = "notforsale" }
 	end
 	local now = os.time()
 	local last = (tried[player] or {})[carId]

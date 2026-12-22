@@ -995,11 +995,28 @@ local function shotAngle(sh: GarageConfig.Shot): number
 	return math.rad(sh.faceDeg - GarageInterior.yawDeg())
 end
 
+-- A pack's place: its name, shown or not.
+local function letters(on: boolean)
+	local g = garage
+	if not g then
+		return
+	end
+	for _, d in g.folder:GetDescendants() do
+		if d.Name == "StageLetters" then
+			local face = d:FindFirstChildOfClass("SurfaceGui")
+			if face then
+				face.Enabled = on
+			end
+		end
+	end
+end
+
 -- Switches the shot; the move starts from wherever the camera is.
 local function setShot(key: string)
 	if key == shot then
 		return
 	end
+	local was = GarageConfig.shots[shot]
 	shot = key
 	moveFrom = lastCam
 	fovFrom = lastFov
@@ -1010,6 +1027,18 @@ local function setShot(key: string)
 		-- drag pause.
 		lastDrag = os.clock() - GarageConfig.resumeAfterSeconds
 		releaseVel = 0
+	end
+	-- A pack's name stands right outside the car's windows: gone while the
+	-- camera is in the cabin, back once it is out through the glass.
+	if sh and sh.inside then
+		letters(false)
+	elseif was and was.inside then
+		task.delay(UITheme.motion.camera.Time * 0.6, function()
+			local now = GarageConfig.shots[shot]
+			if not (now and now.inside) then
+				letters(true)
+			end
+		end)
 	end
 	local p = preview
 	if p and p.model.Parent then

@@ -276,6 +276,7 @@ export type Shot = {
 	eyeHeightM: number,
 	fovDeg: number?,
 	brake: boolean?,
+	inside: boolean?, -- the eye is in the cabin
 }
 GarageConfig.shots = {
 	-- The side windows, square on: the tint.
@@ -317,6 +318,9 @@ GarageConfig.shots = {
 	spoiler = { faceDeg = 145, aim = "box", box = { x = 0, y = 0.75, z = -0.85 }, distanceM = 3.4, eyeHeightM = 1.6 },
 	-- The same side, lower: the BUMPER switch.
 	bumper = { faceDeg = 145, aim = "box", box = { x = 0, y = 0.4, z = -0.9 }, distanceM = 3.6, eyeHeightM = 1.1 },
+	-- In the cabin, from between the front seats' backs to the dash: the
+	-- Kamri Lux's (GarageConfig.packs.cabin). Its numbers are that car's.
+	cabin = { faceDeg = 165.5, aim = "box", box = { x = -0.13, y = 0.72, z = 0.26 }, distanceM = 1.42, eyeHeightM = 1.62, fovDeg = 70, inside = true },
 } :: { [string]: Shot }
 -- The shot with no close-up: the full framing above, the turntable turning.
 GarageConfig.FULL = "full"
@@ -674,14 +678,21 @@ GarageConfig.packs = {
 		exhaust = { aim = "outlets", box = { x = 0, y = 0.22, z = -1 } },
 		flame = { aim = "outlets", box = { x = 0, y = 0.22, z = -1 } },
 	} :: { [string]: Spot },
-	opening = { first = 0.7, travel = 0.6, look = 0.65, tile = 0.12, from = { starter = "paint_sand", vip = "paint_silver" } :: { [string]: string } },
+	opening = { first = 0.7, travel = 0.6, look = 0.65, cabin = 1.3, tile = 0.12, from = { starter = "paint_sand", vip = "paint_silver" } :: { [string]: string } },
 	words = { paint = "PAINT", finish = "FINISH", rims = "WHEELS", tint = "TINT" } :: { [string]: string },
 	-- Names too long for a card.
 	names = { exhaust_twin = "CHROME TIPS", exhaust_titanium = "TITANIUM TIPS" } :: { [string]: string },
 	order = { "paint", "finish", "rims", "tint", "exhaust", "flame" },
+	-- A pack whose car's own cabin is a thing to see (the owner,
+	-- 2026-12-22: "the camry should show the interior"): its card's name; the
+	-- camera goes in (shots.cabin).
+	cabin = { starter = "LUX INTERIOR" } :: { [string]: string },
+	-- Its courtesy light, on all the while: the seats show through the glass
+	-- from outside too. From the driver's seat, studs.
+	cabinLight = { at = Vector3.new(1.7, 2.2, 1), brightness = 1.1, range = 9, color = Color3.fromRGB(255, 226, 196) },
 	-- The three a pack's PASSES card names; its picture shows the rest.
-	lead = { starter = { "car", "boost", "exhaust" }, vip = { "car", "boost", "discount" } } :: { [string]: { string } },
-	shots = { paint = "full", finish = "head", rims = "wheel", tint = "side", exhaust = "exhaustTips", flame = "exhaustFlames" } :: { [string]: string },
+	lead = { starter = { "car", "cabin", "boost" }, vip = { "car", "boost", "discount" } } :: { [string]: { string } },
+	shots = { paint = "full", finish = "head", rims = "wheel", tint = "side", exhaust = "exhaustTips", flame = "exhaustFlames", cabin = "cabin" } :: { [string]: string },
 	sounds = { paint = "spray", finish = "spray", rims = "fit", tint = "spray" } :: { [string]: string },
 }
 

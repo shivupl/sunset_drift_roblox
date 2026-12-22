@@ -1,18 +1,18 @@
 --!strict
 -- The packs on TODAY's banner, shifting from one to the next (the owner,
--- 2026-12-22; concept packs/concept2/today): the store's leaning banner with
--- the pack's place on it and its real car standing there, out over the
--- banner's top edge, the name, the first of what is in it, and a button to
--- its showroom.
+-- 2026-12-22): the store's leaning banner with the pack's real car in the
+-- pack's own place, one finished picture (the owner, of a car laid over a
+-- painting: "cars seem out of place from back drop"), the name, the first of
+-- what is in it, and a button to its showroom. The VIP's exhausts burn
+-- (PackFlame).
 --
 -- A tap on the banner opens it where it stands, as the week's set did (the
 -- owner, the same day: "it should be collapsable like before to show
--- everything"): its slanted sides run on down, the car moves over for its
--- other side (the VIP's front beside its lit exhausts, the Lux's open tail
--- beside its interior), and everything in the pack is listed by name over
--- the price. Another tap, or the page's NEW DROPS tab, shuts it. While it is
--- open the packs do not shift.
--- Pictures: tools/concepts/packs3_cut.py (Make.art.packReal, packPlace).
+-- everything"): its slanted sides run on down over the picture's whole
+-- scene (the Starter's with its cabin let in), and everything in the pack is
+-- listed by name over the price. Another tap, or the page's NEW DROPS tab,
+-- shuts it. While it is open the packs do not shift.
+-- Pictures: tools/concepts/packs4_cut.py (Make.art.packScene).
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -22,6 +22,7 @@ local Make = require(UI:WaitForChild("Make"))
 local Motion = require(UI:WaitForChild("Motion"))
 local Slides = require(UI:WaitForChild("Slides"))
 local Button = require(script.Parent:WaitForChild("Button"))
+local PackFlame = require(script.Parent:WaitForChild("PackFlame"))
 local Prize = require(script.Parent:WaitForChild("Prize"))
 
 local PackBanner = {}
@@ -60,8 +61,6 @@ local K = {
 	buyH = 0.22, buyFoot = 0.055, buyW = 0.3, buyMin = 34,
 	-- The dark the words stand on: how see-through at the leading side.
 	shade = 0.25,
-	-- The car comes in from this far right, of the width.
-	drift = 0.035,
 	marks = 0.022,
 	-- The chip that says how much there is, and opens it.
 	more = 0.17, moreMin = 20,
@@ -71,22 +70,8 @@ local O = {
 	listY = 0.5, listFoot = 0.8, cols = 3, gap = 4,
 	footTop = 0.825, buttonGap = 6, buyW = 0.3, viewW = 0.26,
 	-- The dark the list stands on, from here down.
-	dark = 0.36,
+	dark = 0.4,
 	seconds = 0.4, fade = 0.2, listFrom = 0.45,
-}
--- Each pack's two views of its car: `w` and `x` (its middle) of the banner's
--- or the panel's width, `foot` of the height where its near tyre stands. The
--- first is the one the shut banner shows: the side with the most to see.
-type Stand = { w: number, x: number, foot: number }
-local CARS: { [string]: { { view: string, shut: Stand?, open: Stand } } } = {
-	starter = {
-		{ view = "front", shut = { w = 0.52, x = 0.66, foot = 0.94 }, open = { w = 0.5, x = 0.37, foot = 0.485 } },
-		{ view = "back", open = { w = 0.48, x = 0.77, foot = 0.455 } },
-	},
-	vip = {
-		{ view = "back", shut = { w = 0.72, x = 0.7, foot = 0.92 }, open = { w = 0.56, x = 0.74, foot = 0.44 } },
-		{ view = "front", open = { w = 0.44, x = 0.34, foot = 0.475 } },
-	},
 }
 -- A capital's width, of its size.
 local EM = 0.5
@@ -132,6 +117,7 @@ function PackBanner.new(parent: Instance?, props: Props): Banner
 	card.Position = UDim2.fromOffset(dx, 0)
 	card.Size = UDim2.fromOffset(w, h)
 	card.ZIndex = 2
+	card.ClipsDescendants = true
 
 	local function edged(image: ImageLabel, plainFrom: number)
 		local run = Instance.new("UIGradient")
@@ -193,35 +179,22 @@ function PackBanner.new(parent: Instance?, props: Props): Banner
 	foot.Position = footShut
 
 	local opened = false
-	type Car = { o: ImageLabel, shut: { Position: UDim2, Size: UDim2 }?, open: { Position: UDim2, Size: UDim2 } }
-	type Drawn = { art: ImageLabel, panel: ImageLabel, cars: { Car }, words: Frame, few: Frame, list: Frame }
+	type Drawn = { art: ImageLabel, panel: ImageLabel, burn: PackFlame.Flame?, blaze: PackFlame.Flame?, words: Frame, few: Frame, list: Frame }
 	local drawn: { Drawn } = {}
 	local pad = h * K.pad
 	for i, s in props.slides do
-		local place = Make.art.packPlace[s.id]
-		local art = whole("Art_" .. s.id, place.banner, 1)
-		local panel = panelLayer("Art_" .. s.id, place.panel, 1)
-		local cars: { Car } = {}
-		for n, c in CARS[s.id] do
-			local pic = Make.art.packReal[s.id][c.view]
-			local car = Make.image(root, `Car_{s.id}_{c.view}`, pic.image)
-			car.AnchorPoint = Vector2.new(0.5, pic.foot)
-			car.ZIndex = if c.view == "front" then 6 else 5
-			local function stand(at: Stand, x0: number, wide: number, tall: number)
-				return {
-					Position = UDim2.fromOffset(math.floor(x0 + at.x * wide), math.floor(at.foot * tall)),
-					Size = UDim2.fromOffset(math.floor(at.w * wide), math.floor(at.w * wide / pic.aspect)),
-				}
-			end
-			local shut = c.shut
-			local entry: Car = { o = car, shut = if shut then stand(shut, dx, w, h) else nil, open = stand(c.open, 0, PW, PH) }
-			for k, v in (entry.shut or entry.open) :: { [string]: any } do
-				(car :: any)[k] = v
-			end
-			if not shut then
-				car.ImageTransparency = 1
-			end
-			cars[n] = entry
+		local scene = Make.art.packScene[s.id]
+		local art = whole("Art_" .. s.id, scene.banner, 1)
+		local panel = panelLayer("Art_" .. s.id, scene.panel, 1)
+		-- Its flame, on the banner and on the opened panel.
+		local burn: PackFlame.Flame?, blaze: PackFlame.Flame? = nil, nil
+		local flame = scene.flame
+		if flame then
+			burn = PackFlame.new(card, flame.banner, 3)
+			local on = Make.frame(window, "Blaze")
+			on.Size = UDim2.fromOffset(PW, PH)
+			on.ZIndex = 3
+			blaze = PackFlame.new(on, flame.panel, 1)
 		end
 		local words = Make.frame(root, "Words_" .. s.id)
 		words.Position = UDim2.fromOffset(dx, 0)
@@ -249,7 +222,7 @@ function PackBanner.new(parent: Instance?, props: Props): Banner
 		list.Position = UDim2.fromOffset(math.floor(side), math.floor(PH * O.listY + (room - list.Size.Y.Offset) / 2))
 		list.ZIndex = 7
 		list.Visible = false
-		drawn[i] = { art = art, panel = panel, cars = cars, words = words, few = few, list = list }
+		drawn[i] = { art = art, panel = panel, burn = burn, blaze = blaze, words = words, few = few, list = list }
 	end
 
 	local clock: Slides.Clock
@@ -324,11 +297,29 @@ function PackBanner.new(parent: Instance?, props: Props): Banner
 	more:GetPropertyChangedSignal("AbsoluteSize"):Connect(besideMore)
 	besideMore()
 
-	local function carsTo(d: Drawn, on: boolean, seconds: number)
-		for _, c in d.cars do
-			local shut = c.shut
-			glide(c.o, seconds, (if on or not shut then c.open else shut) :: any)
-			glide(c.o, if on then seconds else math.min(seconds, O.fade), { ImageTransparency = if on or shut then 0 else 1 })
+	-- The flames of the pack up, once its picture is whole; the rest out.
+	local function burnings(wait: number)
+		local i, now = clock.at(), opened
+		for _, d in drawn do
+			local shutOne, openOne = d.burn, d.blaze
+			if shutOne and openOne then
+				shutOne.set(false)
+				openOne.set(false)
+			end
+		end
+		local function catch()
+			if opened == now and clock.at() == i and root.Parent then
+				local d = drawn[i]
+				local f = if now then d.blaze else d.burn
+				if f then
+					f.set(true)
+				end
+			end
+		end
+		if wait > 0 then
+			task.delay(wait, catch)
+		else
+			catch()
 		end
 	end
 	clock = Slides.run(hit, #props.slides, props.start, function(at: number, instant: boolean)
@@ -345,25 +336,22 @@ function PackBanner.new(parent: Instance?, props: Props): Banner
 			-- until it is covered: two half-clear paintings would show the
 			-- game through them.)
 			d.art.ZIndex = if on then 2 else 1
-			local lead = d.cars[1]
-			local home = (lead.shut or lead.open).Position
 			if on then
 				if not instant then
 					d.art.ImageTransparency = 1
-					lead.o.ImageTransparency = 1
-					lead.o.Position = home + UDim2.fromOffset(w * K.drift, 0)
 					Motion.arrive(d.words, Vector2.new(-10, 0))
 				end
 				TweenService:Create(d.art, info, { ImageTransparency = 0 }):Play()
-				TweenService:Create(lead.o, info, { ImageTransparency = 0, Position = home }):Play()
-			else
-				TweenService:Create(lead.o, info, { ImageTransparency = 1 }):Play()
-				if instant then
-					d.art.ImageTransparency = 1
-				end
+			elseif instant then
+				d.art.ImageTransparency = 1
 			end
 		end
+		-- (Not on the first: the clock is not handed over yet.)
+		if clock then
+			burnings(if instant then 0 else Slides.FADE)
+		end
 	end, props.turned)
+	burnings(0)
 
 	local function open(on: boolean, seconds: number)
 		opened = on
@@ -376,7 +364,7 @@ function PackBanner.new(parent: Instance?, props: Props): Banner
 		hit.Size = if on then UDim2.fromOffset(PW, PH) else UDim2.fromOffset(w, h)
 		glide(window, seconds, { Size = UDim2.fromOffset(PW, if on then PH else h) })
 		glide(foot, seconds, { Position = if on then footOpen else footShut })
-		carsTo(up, on, seconds)
+		burnings(seconds)
 		-- (The painting last shut under this one would stand behind it.)
 		for _, d in drawn do
 			if d ~= up then

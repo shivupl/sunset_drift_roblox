@@ -555,10 +555,7 @@ function Dealer.start(folder: Folder)
 		end
 		againAt[id] = os.clock() + ShopConfig.testDrive.again
 		task.delay(0.6, function()
-			local pack = Shop.packOf(id)
-			if pack and not owned(id) then
-				PackShow.open(pack)
-			elseif not gui and not owned(id) then
+			if not gui and not owned(id) then
 				Dealer.open(id)
 			end
 		end)

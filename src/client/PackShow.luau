@@ -13,7 +13,7 @@
 -- its tile fills; a tap on the car finishes it at once, and a pack already
 -- seen this session opens dressed. Then a tile sends the camera to its part,
 -- REV is held (real engine, real flames in the pack's colour), BEFORE takes
--- the pack off and puts it back, TEST DRIVE takes the car out.
+-- the pack off and puts it back. (No test drive: the owner, 2026-12-22.)
 --
 -- BUY opens Roblox's own prompt, which is the confirm; the server grants
 -- (ShopService, Economy.grantPack). In Studio a pass with no id is switched
@@ -23,6 +23,7 @@ local Players = game:GetService("Players")
 local MarketplaceService = game:GetService("MarketplaceService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -58,11 +59,6 @@ local OPEN_ATTRIBUTE = "GarageOpen"
 -- list; its key still opens the panel).
 local SHOWN_ATTRIBUTE = "PackShowOpen"
 local DISPLAY_ORDER = 15
--- How the pack's things are drawn (Screens/PackShow LOOKS): four, on a chip,
--- while the owner chooses (2026-12-22: "for the boxes themselves, if there
--- are some other approaches you can try use also show and i can maybe
--- choose").
-local LOOK_ATTRIBUTE = "PackBoxes"
 local PASS_ATTRIBUTE: { [string]: string } = { starter = "PassStarter", vip = "PassVip" }
 local DAY = 86400
 
@@ -84,7 +80,6 @@ local opening = false
 local from: string? = nil
 local after: { store: boolean, drive: string? } = { store = false, drive = nil }
 local conns: { RBXScriptConnection } = {}
-local againAt: { [string]: number } = {}
 
 local function pack(): ShopConfig.Pack
 	return ShopConfig.packs[packId]
@@ -169,6 +164,10 @@ local function perks(): { Screen.Perk }
 			end },
 		})
 	end
+	local cabin = GarageConfig.packs.cabin[packId]
+	if cabin then
+		table.insert(out, 2, { key = "cabin", name = cabin, label = cabin, under = onlyHere, only = true, image = Make.art.packCabin })
+	end
 	-- What only the pack has first, together.
 	local sorted: { Screen.Perk } = {}
 	for _, first in { true, false } do
@@ -202,6 +201,18 @@ local function dress()
 		local ok, err = pcall(CarCosmetics.apply :: any, m, lookNow(), pack().car)
 		if not ok then
 			warn(`[PackShow] dressing {pack().car}: {err}`)
+		end
+		local seat = m:FindFirstChild("DriverSeat", true)
+		if GarageConfig.packs.cabin[packId] and seat and seat:IsA("BasePart") and not seat:FindFirstChild("CabinLight") then
+			local c = GarageConfig.packs.cabinLight
+			local at = Instance.new("Attachment")
+			at.Name = "CabinLight"
+			at.Position = c.at
+			local l = Instance.new("PointLight")
+			l.Brightness, l.Range, l.Color = c.brightness, c.range, c.color
+			l.Shadows = true
+			l.Parent = at
+			at.Parent = seat
 		end
 	end
 end
@@ -290,6 +301,17 @@ local function open()
 			end
 		end
 	end
+	if GarageConfig.packs.cabin[packId] then
+		goTo("cabin")
+		if not wait(T.travel) then
+			return
+		end
+		v.light("cabin")
+		v.show("cabin")
+		if not wait(T.cabin) then
+			return
+		end
+	end
 	GarageView.focus(GarageConfig.FULL)
 	for _, perk in perks() do
 		if perk.key == "boost" or perk.key == "discount" or perk.key == "daily" then
@@ -364,39 +386,13 @@ end
 
 -- A free test pack given back, to buy it again.
 local function giveBack()
+	if working or not owned() or not Packs.free(ShopConfig.passes[packId]) then
+		return
+	end
 	working = true
 	local reply = ask("testPass", packId)
 	working = false
 	GarageSounds.play(if reply.status == "done" then "tap" else "error")
-end
-
-local function testDrive()
-	if working then
-		return
-	end
-	if owned() then
-		if Packs.free(ShopConfig.passes[packId]) then
-			giveBack()
-		end
-		return
-	end
-	working = true
-	local reply = ask("testDrive", pack().car)
-	working = false
-	if reply.status == "done" then
-		GarageSounds.play("buy")
-		driveAway()
-		return
-	end
-	if reply.status == "again" and type(reply.wait) == "number" then
-		againAt[pack().car] = os.clock() + reply.wait
-	end
-	GarageSounds.play("error")
-	say(if reply.status == "again" then "Try this one again soon" else "The dealer is unavailable right now", "error")
-	local v = view
-	if v then
-		v.paint()
-	end
 end
 
 local function back()
@@ -498,27 +494,10 @@ function build(dressed: boolean?)
 	for _, id in ShopConfig.packOrder do
 		table.insert(list, { id = id, name = string.upper(ShopConfig.passes[id].name) })
 	end
-	local look = player:GetAttribute(LOOK_ATTRIBUTE)
-	local at = table.find(Screen.LOOKS, if type(look) == "string" then look else "") or 1
 	local rig = ConfigLoader.catalog().cars[pack().car]
 	local v = Screen.build(g, {
 		touch = UserInputService.TouchEnabled or player:GetAttribute("ForceTouch") == true,
 		packs = list,
-		look = Screen.LOOKS[at],
-		-- The owner picks: the chip is a tester's alone.
-		turn = if Packs.tester()
-			then {
-				word = `LAYOUT {at}/{#Screen.LOOKS}`,
-				act = function()
-					if working or opening then
-						return
-					end
-					GarageSounds.play("tab")
-					player:SetAttribute(LOOK_ATTRIBUTE, Screen.LOOKS[at % #Screen.LOOKS + 1])
-					build(true)
-				end,
-			}
-			else nil,
 		pack = packId,
 		perks = perks(),
 		base = (if rig then (rig :: any).paint else nil) or Color3.fromRGB(180, 182, 186),
@@ -528,12 +507,11 @@ function build(dressed: boolean?)
 		end,
 		state = function()
 			local mine = owned()
-			local left = (againAt[pack().car] or 0) - os.clock()
 			return {
 				action = if mine then "DRIVE IT" else `R$ {ShopConfig.passes[packId].robux}`,
 				owned = mine,
 				ready = not mine or hasCar(),
-				test = if mine then (if Packs.free(ShopConfig.passes[packId]) then "REMOVE" else nil) elseif left > 0 then Borrowed.clock(left) else "TEST DRIVE",
+				remove = mine and Packs.free(ShopConfig.passes[packId]),
 			}
 		end,
 		before = function()
@@ -553,14 +531,14 @@ function build(dressed: boolean?)
 			Rev.hold(down)
 		end,
 		flip = flip,
-		test = testDrive,
+		remove = giveBack,
 		skip = finish,
 		back = back,
 	})
 	view = v
 	toast = Toast.new(g, v.scale, 8)
 	GarageView.setPanelOpen(true)
-	GarageView.setPanelOffset(v.offset, true)
+	GarageView.setPanelOffset(0, true)
 	GarageView.setPanelLift(GarageConfig.packs.lift)
 	GarageView.setFraming(GarageConfig.packs.framing)
 	if dressed or seen[packId] then
@@ -603,7 +581,22 @@ local function celebrate()
 	})
 end
 
+-- Roblox's player list takes clicks in a strip at a PC's top right, which no
+-- capture shows: BEFORE under it did nothing (2026-12-22). Off while the
+-- showroom is open, as in the dealership and the garage.
+local listWas: boolean? = nil
+local function playerList(on: boolean)
+	if not on and listWas == nil then
+		listWas = StarterGui:GetCoreGuiEnabled(Enum.CoreGuiType.PlayerList)
+		pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType.PlayerList, false)
+	elseif on and listWas ~= nil then
+		pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType.PlayerList, listWas)
+		listWas = nil
+	end
+end
+
 local function onEnter(_carId: string, _preview: Model)
+	playerList(false)
 	after = { store = false, drive = nil }
 	working = false
 	player:SetAttribute(OPEN_ATTRIBUTE, true)
@@ -654,6 +647,7 @@ local function onEnter(_carId: string, _preview: Model)
 end
 
 local function onLeave()
+	playerList(true)
 	run += 1
 	opening = false
 	for _, c in conns do
@@ -711,14 +705,6 @@ end
 
 function PackShow.start(folder: Folder)
 	remotes = folder
-	-- A pack's test drive over: that car waits its turn before another.
-	player:GetAttributeChangedSignal("TestDriveBack"):Connect(function()
-		local raw = player:GetAttribute("TestDriveBack")
-		local id = if type(raw) == "string" then string.match(raw, "^([%w_]+):") else nil
-		if id then
-			againAt[id] = os.clock() + ShopConfig.testDrive.again
-		end
-	end)
 	GarageView.onPackEnter = onEnter
 	GarageView.onPackLeave = onLeave
 	SpawnMenu.onPack(PackShow.open)

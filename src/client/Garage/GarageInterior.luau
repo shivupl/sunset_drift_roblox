@@ -59,7 +59,7 @@ local rebake: () -> () = function() end
 -- The view's lights remade (GarageView's, set by `start`).
 local relightView: () -> () = function() end
 type SunSaved = { clockTime: number, latitude: number, brightness: number, color: Color3, exposure: number }
-type EnvSaved = { ambient: Color3, outdoor: Color3, sky: { [string]: any }?, bloom: { [string]: number }?, atmosphere: { density: number, haze: number }?, sun: SunSaved?, softness: number }
+type EnvSaved = { ambient: Color3, outdoor: Color3, sky: { [string]: any }?, bloom: { [string]: number }?, atmosphere: { density: number, haze: number }?, sun: SunSaved?, softness: number, reflect: { diffuse: number, specular: number } }
 local envSaved: EnvSaved? = nil
 -- A look's sun must stand within this of where its config says (the dot of
 -- the two ways, about 5 degrees), or Studio is told: the hour and latitude
@@ -1462,7 +1462,7 @@ local function applyEnv()
 	local sky = Lighting:FindFirstChildOfClass("Sky")
 	local saves = envSaved
 	if not saves then
-		local s: EnvSaved = { ambient = Lighting.Ambient, outdoor = Lighting.OutdoorAmbient, softness = Lighting.ShadowSoftness }
+		local s: EnvSaved = { ambient = Lighting.Ambient, outdoor = Lighting.OutdoorAmbient, softness = Lighting.ShadowSoftness, reflect = { diffuse = Lighting.EnvironmentDiffuseScale, specular = Lighting.EnvironmentSpecularScale } }
 		if sky then
 			s.sky = {
 				SkyboxBk = sky.SkyboxBk,
@@ -1496,6 +1496,9 @@ local function applyEnv()
 	-- The look's shadow edge, or the world's.
 	if saves then
 		Lighting.ShadowSoftness = env.shadowSoftness or saves.softness
+		-- And how much of the sky its things take, or the world's.
+		local take = env.reflect or saves.reflect
+		Lighting.EnvironmentDiffuseScale, Lighting.EnvironmentSpecularScale = take.diffuse, take.specular
 	end
 	-- The look's own sun, or the world's back (T may have come from a look
 	-- that had one).
@@ -1605,6 +1608,7 @@ local function clearEnv()
 			air.Density, air.Haze = s.atmosphere.density, s.atmosphere.haze
 		end
 		Lighting.ShadowSoftness = s.softness
+		Lighting.EnvironmentDiffuseScale, Lighting.EnvironmentSpecularScale = s.reflect.diffuse, s.reflect.specular
 	end
 	local t = theme()
 	for _, p in floorParts do

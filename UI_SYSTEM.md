@@ -3734,11 +3734,26 @@ than just that shine pass animation". So:
   A tap grows it down over NEW DROPS: the car from both ends, everything by
   name, SHOWROOM and the price, which buys there and then. CLOSE, a tap on it
   or on NEW DROPS shuts it. The turning stops while it is open.
-- **The cars in the pictures are the game's own** ("the image of the car itself
-  in the preview should be like how it actually is"): shot in Studio over black
-  and over white wearing the pack, cut by `tools/concepts/packs3_cut.py`
-  (`Make.art.packReal`: front and back), standing in a drawn place
-  (`packPlace`). Shoot them again when a pack's look or its car changes.
+- **Each store picture is one finished scene**, car and place together (the
+  owner, of the cut-out cars of the third round: "they look better but still
+  not great/polished yet. cars seem out of place from back drop"). The game's
+  own car, shot in Studio wearing the pack, is laid on its place as a guide
+  (`tools/concepts/packs4_guide.py`), painted into it
+  (`packs4_jobs.json`, nano-banana-2.1) and cut for the banner, the open panel
+  and the card (`packs4_cut.py`, files in `final4`; `Make.art.packScene`). Look
+  at a new one closely: one take put a real badge on the grille. The VIP's
+  darks are graded to black in the cut, or "royal black" reads navy.
+- **The Shabah's flame is live on the store pages** ("see if u can make the
+  effect on the exhaust for the ghost live"): `Components/PackFlame` plays 24
+  frames at 30 a second over the picture's tips, 3.4 s burning and 0.7 out, a
+  faint image of it in the wet ground. A still frame under Reduce Motion, at
+  rest off screen. Its boxes are in `packScene.vip.flame`, printed by
+  `packs4_cut.py`: put the new ones in after any recut.
+- **The Kamri Lux's cabin shows** ("the camry should show the interior"): tan
+  seats through the glass, a cabin picture let into the open panel, and LUX
+  INTERIOR as a thing of its own, which in the showroom takes the camera inside
+  (`GarageConfig.shots.cabin`, `packs.cabin`, lit by `packs.cabinLight`). The
+  giant letters are off while the camera is inside: they filled the windscreen.
 - **PASSES** is two cards (`Components/PackPoster`), redone the same day ("too
   crowded"): the place over the whole card, the car, the name, three things
   (`GarageConfig.packs.lead`), "+6 MORE" and the price. A tap opens the
@@ -3752,19 +3767,24 @@ than just that shine pass animation". So:
   tap on a card skips it; it plays once a session for each pack.
 - **A tap on a card** sends the camera to that part, writes its name over BUY
   and runs a gold line from the name to the part. The exhaust and the flame rev
-  the car. REV is held, BEFORE takes the pack off and AFTER puts it back, TEST
-  DRIVE is the dealership's (two minutes, wearing the pack) and comes back here
-  with its wait on the button.
+  the car. REV is held, BEFORE takes the pack off and AFTER puts it back.
+- **No test drive of a pack's car** (the owner: "remove test drive for
+  passes"): not here, not in the dealership, and the server refuses it. REMOVE
+  stands beside DRIVE IT for a pack got free (Studio, a tester).
+- **Roblox's player list is off while it is open**, as in the dealership: its
+  click strip at a PC's top right had BEFORE doing nothing.
 - **Its layout** (2026-12-22, "move around the elements ... make it look more
   asthetic"): the pack's things along the foot, over them the picked one's name
-  at the left and TEST DRIVE and the price at the right; STARTER and VIP beside
+  at the left (66 px on a PC, 36 on a phone: "make it a bit bigger") and the
+  price at the right; STARTER and VIP beside
   BACK; REV and BEFORE small under the cash. The ADMIN button is away while it
   is up (`PackShowOpen`).
-- **Four looks for the things**, attribute `PackBoxes`, on a LAYOUT chip that
-  only Studio, an admin or a tester sees, the owner's pick awaited: `foil` (1,
-  the gold cards), `tray` (2, one dark tray, a gold line over what is only in
-  the pack), `list` (3, a column down the left, the car moved right, name and
-  price at the lower right; two columns on a phone), `medals` (4, discs).
+- **The gold cards were picked** of four looks tried on a LAYOUT chip ("layout 1
+  is good"); the tray, the list and the medals are in commit 98d001a.
+- **The light** ("i feel like it looked better before"): dark again after a
+  brighter round. VIP: the city at 0.42 of its painting, gold letters, and the
+  car taking little of the sky (`env.reflect`) so its black is black. STARTER: a
+  deep coral dusk. Numbers: TUNING.md "The packs".
 - **The far view** is four 1024 px uploads side by side and a sky picture over
   them, in place of one stretched picture that was soft on a PC. Its panels and
   the letters must stay self-lit: the garage's painted-light pass had set them
@@ -5554,8 +5574,6 @@ not picked), the N key and the click on the dial that cycled them.
 choosing from, or bring an earlier one back:
 - `StoreFront`: "new", TODAY as the packs' paintings across the screen; unset,
   the stage page with the packs in its banner ("The packs and their showroom").
-- `PackBoxes`: the showroom's things as "foil" (unset), "tray", "list" or
-  "medals"; its LAYOUT chip turns them.
 - `StoreToday`: unset or "stage", the store on one sideways rail with TODAY,
   the owner's pick of 2026-11-18, the case standing free and a tap on a drop
   opening it on your car (see "The store's TODAY as stage"); "strip" /

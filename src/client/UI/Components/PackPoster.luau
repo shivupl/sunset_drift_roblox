@@ -1,8 +1,9 @@
 --!strict
 -- A pack's card on the store's PASSES (the owner, 2026-12-22: "in the store
 -- itself it has to look way more appealing", and not bound to the slant). A
--- straight card that is nearly all picture: the pack's own place with its
--- real car standing in it, the name large at its head; at its foot the
+-- straight card that is nearly all picture: the pack's real car in the
+-- pack's own place, one finished picture (tools/concepts/packs4_cut.py), the
+-- VIP's exhausts burning, the name large at its head; at its foot the
 -- three things it leads with, by name, how many more there are, and the
 -- price beside them. (Until later that day it listed everything in the pack
 -- in foil boxes: "it looks good but too crowded".) A tap anywhere opens the
@@ -14,6 +15,7 @@ local UI = script.Parent.Parent
 local Make = require(UI:WaitForChild("Make"))
 local Motion = require(UI:WaitForChild("Motion"))
 local Button = require(script.Parent:WaitForChild("Button"))
+local PackFlame = require(script.Parent:WaitForChild("PackFlame"))
 
 local PackPoster = {}
 
@@ -45,14 +47,8 @@ local K = {
 	dark = 0.52, foot = 0.045,
 	line = 0.06, lineGap = 1.22, lineMax = 26,
 	buyW = 0.4, -- of the width
-	-- The scene behind (1024 x 706), its foot at the card's.
-	sceneAspect = 1024 / 706,
-}
--- Each pack's car on its card: the view, its width and middle of the card's
--- width, and where its near tyre stands, of the height.
-local CARS: { [string]: { view: string, w: number, x: number, foot: number } } = {
-	starter = { view = "front", w = 0.9, x = 0.52, foot = 0.65 },
-	vip = { view = "back", w = 1.02, x = 0.53, foot = 0.65 },
+	-- The scene, and how much of what a wide card cuts goes from its top.
+	scene = Vector2.new(1024, 988), cutTop = 0.5,
 }
 local EM = 0.5
 
@@ -64,26 +60,26 @@ function PackPoster.new(parent: Instance?, props: Props): Card
 	Make.solid(root)
 	local scale = Make.scale(root)
 
-	-- The place, filling the card.
-	local scene = Make.image(root, "Scene", Make.art.packPlace[props.id].scene)
+	-- The scene, filling the card.
+	local art = Make.art.packScene[props.id]
+	local cover = Make.frame(root, "Cover")
+	cover.Size = UDim2.fromScale(1, 1)
+	cover.ClipsDescendants = true
+	local scene = Make.image(cover, "Scene", art.card)
 	scene.Size = UDim2.fromScale(1, 1)
 	scene.ScaleType = Enum.ScaleType.Stretch
-	local wide = w / h
-	if wide >= K.sceneAspect then
-		local tall = 706 * K.sceneAspect / wide
-		scene.ImageRectSize = Vector2.new(1024, tall)
-		scene.ImageRectOffset = Vector2.new(0, (706 - tall) * 0.6)
-	else
-		local across = 1024 * wide / K.sceneAspect
-		scene.ImageRectSize = Vector2.new(across, 706)
-		scene.ImageRectOffset = Vector2.new((1024 - across) / 2, 0)
-	end
+	local full = K.scene
+	local shown = if w / h >= full.X / full.Y then Vector2.new(full.X, full.X * h / w) else Vector2.new(full.Y * w / h, full.Y)
+	local from = Vector2.new((full.X - shown.X) / 2, (full.Y - shown.Y) * K.cutTop)
+	scene.ImageRectSize = shown
+	scene.ImageRectOffset = from
 	Make.corner(scene, Theme.radius.lg)
-	Make.stroke(scene, Theme.color.gold, 1.5, 0.1)
 	local dark = Make.frame(root, "Dark", Theme.color.ground, 0)
 	dark.Size = UDim2.fromScale(1, 1)
 	dark.ZIndex = 2
 	Make.corner(dark, Theme.radius.lg)
+	-- (On the dark, which nothing clips.)
+	Make.stroke(dark, Theme.color.gold, 1.5, 0.1)
 	local fall = Instance.new("UIGradient")
 	fall.Rotation = 90
 	fall.Transparency = NumberSequence.new({
@@ -104,13 +100,15 @@ function PackPoster.new(parent: Instance?, props: Props): Card
 	title.Size = UDim2.fromOffset(w * 0.8, size)
 	title.ZIndex = 4
 
-	local c = CARS[props.id]
-	local pic = Make.art.packReal[props.id][c.view]
-	local car = Make.image(root, "Car", pic.image)
-	car.AnchorPoint = Vector2.new(0.5, pic.foot)
-	car.Position = UDim2.fromScale(c.x, c.foot)
-	car.Size = UDim2.fromOffset(w * c.w, w * c.w / pic.aspect)
-	car.ZIndex = 3
+	local flame = art.flame
+	if flame then
+		-- (Laid on the whole picture, of which the card shows a piece.)
+		local on = Make.frame(cover, "Whole")
+		on.Position = UDim2.fromScale(-from.X / shown.X, -from.Y / shown.Y)
+		on.Size = UDim2.fromScale(full.X / shown.X, full.Y / shown.Y)
+		on.ZIndex = 2
+		PackFlame.new(on, flame.card, 1).set(true)
+	end
 
 	local foot = h - math.floor(h * K.foot)
 	local buyH = props.buyHeight

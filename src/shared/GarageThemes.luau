@@ -77,6 +77,11 @@ export type Env = {
 	-- world's (128/110/100) lit the showroom's white car flat (2026-11-17).
 	-- nil keeps the world's.
 	outdoorAmbient: Color3?,
+	-- Lighting's EnvironmentDiffuseScale and EnvironmentSpecularScale while
+	-- the view is open (put back after): how much of the sky the car takes.
+	-- At the world's 1 and 1 the studio sky's blue made the VIP's royal black
+	-- navy (2026-12-22). nil keeps the world's.
+	reflect: { diffuse: number, specular: number }?,
 	-- Over the world's bloom while the view is open.
 	bloom: { intensity: number, size: number, threshold: number },
 	grade: { brightness: number, contrast: number, saturation: number, tint: Color3 },
@@ -312,6 +317,8 @@ export type Stage = {
 	letters: {
 		face: string,
 		shape: string,
+		-- Over the picture's own colours.
+		tint: Color3?,
 		aspect: number,
 		heightM: number,
 		sinkM: number,
@@ -1358,14 +1365,17 @@ end
 -- dealership's rooms: "it needs to look very different to the dealership in
 -- all ways"): VIP on a wet roof over the city at night, STARTER in the open
 -- desert just after sundown, each as its poster paints it. The paintings are
--- tools/concepts/packs2_art_jobs.json's, cut by packs2_cut.py.
+-- tools/concepts/packs3_jobs.json's in the light of the round before
+-- (packs4_cut.py "far"; the owner, the same day, of a brighter grade that
+-- showed more of them: "for the lighting/backdrop i feel like it looked
+-- better before"): the night is near black, the letters are the light.
 do
 	-- How far over the world they stand, metres (GarageView moves the view's
 	-- frame up by it): clear of everything, and nothing of the world shows
 	-- past the backdrop, which is all the eye can turn to.
 	GarageThemes.STAGE_LIFT_M = 260
 	local STAGE_YAW = -32
-	local function place(name: string, blurb: string, stage: Stage, light: { sky: string, ambient: Color3, sun: Color3, bright: number, exposure: number, contrast: number, saturation: number, tint: Color3, lights: { Light } }): Theme
+	local function place(name: string, blurb: string, stage: Stage, light: { sky: string, ambient: Color3, sun: Color3, bright: number, exposure: number, contrast: number, saturation: number, tint: Color3, lights: { Light }, reflect: { diffuse: number, specular: number }? }): Theme
 		return {
 			name = name,
 			blurb = blurb,
@@ -1387,36 +1397,39 @@ do
 				atmosphere = { density = 0, haze = 0 },
 				sun = { toM = ZENITH.toM, clockTime = ZENITH.clockTime, latitude = ZENITH.latitude, brightness = light.bright, color = light.sun, exposure = light.exposure },
 				shadowSoftness = 0.8,
+				reflect = light.reflect,
 			},
 		}
 	end
 	GarageThemes.themes.packVip = place("Rooftop", "The VIP pack: a wet roof over the city at night", {
-		floor = { radiusM = 15, color = Color3.fromRGB(30, 34, 52), material = Enum.Material.SmoothPlastic, transparency = 0.5, reflectance = 0 },
-		mirror = 0.5,
+		floor = { radiusM = 15, color = Color3.fromRGB(12, 13, 19), material = Enum.Material.SmoothPlastic, transparency = 0.32, reflectance = 0 },
+		mirror = 0.75,
 		parapet = { heightM = 0.55, depthM = 0.5, color = Color3.fromRGB(44, 44, 52) },
 		backdrop = {
-			tiles = { "rbxassetid://131707889202668", "rbxassetid://74644086325714", "rbxassetid://82674518376300", "rbxassetid://76086229813128" },
-			skyImage = "rbxassetid://83982991129529",
+			tiles = { "rbxassetid://81158653268607", "rbxassetid://94880247462546", "rbxassetid://80490290548438", "rbxassetid://126629198154061" },
+			skyImage = "rbxassetid://115943716267571",
 			skyM = 3.23,
 			distanceM = 26,
 			spanDeg = 100,
-			sky = Color3.fromRGB(22, 51, 92),
-			brightness = 1,
+			sky = Color3.fromRGB(14, 27, 48),
+			-- (The painting whole, 1, was a bright evening.)
+			brightness = 0.42,
 		},
 		letters = {
 			face = "rbxassetid://110704870414375",
 			shape = "rbxassetid://122728904879630",
 			aspect = 1024 / 566,
-			heightM = 3.5,
+			heightM = 4.1,
 			sinkM = 0.1,
 			sideM = 0,
 			behindM = 5.2,
 			depthM = 0.5,
 			layers = 10,
-			brightness = 1,
+			brightness = 1.05,
+			tint = Color3.fromRGB(255, 230, 180),
 			side = Color3.fromRGB(112, 74, 32),
 		},
-	}, { sky = "dark", ambient = Color3.fromRGB(72, 72, 80), sun = Color3.fromRGB(232, 236, 255), bright = 1.3, exposure = 0.05, contrast = -0.05, saturation = 0, tint = Color3.fromRGB(250, 250, 255), lights = {
+	}, { sky = "dark", ambient = Color3.fromRGB(44, 42, 44), reflect = { diffuse = 0.2, specular = 0.45 }, sun = Color3.fromRGB(232, 236, 255), bright = 1.3, exposure = 0.05, contrast = 0.06, saturation = 0.05, tint = Color3.fromRGB(250, 250, 255), lights = {
 		-- A black car at night is only its edges: a soft panel on the eye's
 		-- side, long enough to run down the flank, and the letters' gold on
 		-- its roof and shoulders from behind.
@@ -1427,19 +1440,19 @@ do
 		floor = { radiusM = 27, color = Color3.fromRGB(196, 146, 132), material = Enum.Material.Sand, transparency = 0, reflectance = 0 },
 		mirror = 0,
 		backdrop = {
-			tiles = { "rbxassetid://126386288906581", "rbxassetid://108016391789894", "rbxassetid://121485445268304", "rbxassetid://130610677063081" },
-			skyImage = "rbxassetid://127046650600103",
+			tiles = { "rbxassetid://72865064788601", "rbxassetid://138099832367040", "rbxassetid://129072556714853", "rbxassetid://72389277749380" },
+			skyImage = "rbxassetid://90786478429777",
 			skyM = 7.46,
 			distanceM = 26,
 			spanDeg = 100,
-			sky = Color3.fromRGB(85, 76, 129),
+			sky = Color3.fromRGB(79, 76, 125),
 			brightness = 1,
 		},
 		letters = {
 			face = "rbxassetid://82907050048733",
 			shape = "rbxassetid://116066192755627",
 			aspect = 1024 / 216,
-			heightM = 2.6,
+			heightM = 2.8,
 			sinkM = 0.12,
 			sideM = 0,
 			behindM = 5.2,
@@ -1448,7 +1461,7 @@ do
 			brightness = 1,
 			side = Color3.fromRGB(150, 98, 92),
 		},
-	}, { sky = "light", ambient = Color3.fromRGB(150, 118, 134), sun = Color3.fromRGB(255, 206, 178), bright = 1.5, exposure = -0.1, contrast = -0.07, saturation = -0.08, tint = Color3.fromRGB(255, 248, 244), lights = { FILL } })
+	}, { sky = "light", ambient = Color3.fromRGB(150, 118, 134), sun = Color3.fromRGB(255, 206, 178), bright = 1.5, exposure = -0.1, contrast = 0.08, saturation = 0.06, tint = Color3.fromRGB(255, 248, 244), lights = { FILL } })
 end
 
 GarageThemes.DEALER = "bayAtriumView"

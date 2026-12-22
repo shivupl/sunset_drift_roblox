@@ -7,8 +7,8 @@
 -- follow to a tea the rest of the slanted format").
 --   card   the showroom's: the picture over its name
 --   grid   the store's: small ones side by side, the picture beside the name
---   cell, row, medal: the showroom's other looks (the owner choosing): the
---          picture over its name on a shared tray; a line of a list; a coin
+-- (The showroom's other looks, a tray, a list and coins, were tried beside
+-- the card on 2026-12-22; the owner: "layout 1 is good".)
 -- What only the pack has is not the dark card with a gold line but a thing
 -- of its own, the gold foil: the ground is foil whose light rolls over it
 -- all the time, violet and rose at its edges as a hologram's; a bright point
@@ -138,7 +138,7 @@ local function drawn(art: Frame, t: Thing, markSize: number, ink: Color3)
 		im.AnchorPoint = Vector2.new(0.5, 0.5)
 		im.Position = UDim2.fromScale(0.5, 0.5)
 		-- (A car is long: it may fill the card's sides.)
-		im.Size = if t.key == "car" then UDim2.fromScale(1.5, 1.2) else UDim2.fromScale(1, 1)
+		im.Size = if t.key == "car" or t.key == "cabin" then UDim2.fromScale(1.5, 1.2) else UDim2.fromScale(1, 1)
 	end
 	local mark = t.mark
 	if mark then
@@ -332,129 +332,6 @@ local function lights(inside: Frame, scale: UIScale): (quiet: boolean?) -> ()
 	end
 end
 
-local GOLD_INK = Color3.fromHex("#FFE2A6")
-
--- On a tray: the picture over its name, no box of its own; picked, a light
--- ground and a gold foot.
-function Prize.cell(parent: Instance?, t: Thing, w: number, h: number, textSize: number, tap: () -> ()): Card
-	local root, inside, scale = piece(parent, t, w, h, tap)
-	local lit = Make.frame(root, "Lit", Theme.color.text, 0.86)
-	lit.Size = UDim2.fromScale(1, 1)
-	lit.Visible = false
-	Make.corner(lit, Theme.radius.sm)
-	local under = Make.frame(lit, "Foot", Theme.color.gold, 0)
-	under.AnchorPoint = Vector2.new(0.5, 1)
-	under.Position = UDim2.fromScale(0.5, 1)
-	under.Size = UDim2.new(0.5, 0, 0, 3)
-	local art = Make.frame(inside, "Art")
-	art.AnchorPoint = Vector2.new(0.5, 0.5)
-	art.Position = UDim2.fromScale(0.5, 0.36)
-	art.Size = UDim2.fromOffset(h * 0.52, h * 0.52)
-	drawn(art, t, math.min(h * 0.3, w / (math.max(#(t.mark or ""), 1) * EM)), Theme.color.gold)
-	local name = named(inside, t.name, textSize, if t.only then GOLD_INK else Theme.color.text)
-	name.TextXAlignment = Enum.TextXAlignment.Center
-	name.AnchorPoint = Vector2.new(0.5, 1)
-	name.Position = UDim2.fromScale(0.5, 0.97)
-	name.Size = UDim2.new(1, -4, 0.34, 0)
-	return {
-		root = root,
-		light = lights(inside, scale),
-		pick = function(on: boolean)
-			lit.Visible = on
-		end,
-	}
-end
-
--- A list's line: the picture, then the name; the foil on what only the pack
--- has.
-function Prize.row(parent: Instance?, t: Thing, w: number, h: number, textSize: number, tap: () -> ()): Card
-	local root, inside, scale = piece(parent, t, w, h, tap)
-	local back = Make.frame(root, "Back", Theme.color.block, 0.15)
-	back.Size = UDim2.fromScale(1, 1)
-	Make.corner(back, Theme.radius.sm)
-	local face = Make.frame(inside, "Face", if t.only then WHITE else Theme.color.block, if t.only then 0 else 0.05)
-	face.Size = UDim2.fromScale(1, 1)
-	Make.corner(face, Theme.radius.sm)
-	if t.only then
-		foil(face, FOIL.small)
-		rim(face, 1.5)
-	end
-	local edge = Make.stroke(back, Theme.color.line, 1, 0.4)
-	local side = h * 0.84
-	local art = Make.frame(inside, "Art")
-	art.AnchorPoint = Vector2.new(0.5, 0.5)
-	art.Position = UDim2.fromOffset(h * 0.72, h / 2)
-	art.Size = UDim2.fromOffset(side, side)
-	art.ZIndex = 2
-	drawn(art, t, side / math.max(#(t.mark or "") * EM, 1.2), if t.only then INK else Theme.color.gold)
-	local image = art:FindFirstChild("Image")
-	if t.key == "car" and image and image:IsA("GuiObject") then
-		image.Size = UDim2.fromScale(1.3, 1.2)
-	end
-	local name = named(inside, t.name, textSize, if t.only then INK else Theme.color.text)
-	name.Position = UDim2.fromOffset(h * 1.36, 0)
-	name.Size = UDim2.new(1, -h * 1.36 - 6, 1, 0)
-	name.ZIndex = 2
-	return {
-		root = root,
-		light = lights(inside, scale),
-		pick = function(on: boolean)
-			edge.Color = if on then Theme.color.text else Theme.color.line
-			edge.Transparency = if on then 0 else 0.4
-			edge.Thickness = if on then 3 else 1
-		end,
-	}
-end
-
--- A coin, `h` of it the disc and the name under: gold foil struck with rays
--- for what only the pack has, dark for the rest.
-function Prize.medal(parent: Instance?, t: Thing, w: number, h: number, textSize: number, tap: () -> ()): Card
-	local root, inside, scale = piece(parent, t, w, h, tap)
-	local d = math.floor(math.min(h * 0.68, w * 0.96))
-	local function disc(on: GuiObject, name: string, color: Color3, clear: number): Frame
-		local f = Make.frame(on, name, color, clear)
-		f.AnchorPoint = Vector2.new(0.5, 0)
-		f.Position = UDim2.fromScale(0.5, 0)
-		f.Size = UDim2.fromOffset(d, d)
-		Make.corner(f, Theme.radius.pill)
-		return f
-	end
-	local seat = disc(root, "Seat", Theme.color.block, 0.3)
-	local edge = Make.stroke(seat, Theme.color.line, 1, 0.3)
-	local face = disc(inside, "Face", if t.only then WHITE else Theme.color.block, 0)
-	face.ClipsDescendants = true
-	if t.only then
-		foil(face, FOIL.ground)
-		Shine.burst(face, d / 2, d / 2, d * 0.62, 2, K.rayAlpha, K.raySeconds)
-		rim(face, 3)
-	else
-		Make.stroke(face, Theme.color.gold, 1, 0.55)
-	end
-	local art = Make.frame(inside, "Art")
-	art.AnchorPoint = Vector2.new(0.5, 0.5)
-	art.Position = UDim2.new(0.5, 0, 0, d / 2)
-	art.Size = UDim2.fromOffset(d * 0.62, d * 0.62)
-	art.ZIndex = 4
-	drawn(art, t, d * 0.8 / math.max(#(t.mark or "") * EM, 1.6), if t.only then INK else Theme.color.gold)
-	local name = named(inside, t.name, textSize, if t.only then GOLD_INK else Theme.color.text)
-	name.TextXAlignment = Enum.TextXAlignment.Center
-	name.TextYAlignment = Enum.TextYAlignment.Top
-	-- (Clear of the picked one's ring, 5 px outside the disc.)
-	name.Position = UDim2.fromOffset(0, d + 7)
-	name.Size = UDim2.new(1, 0, 1, -d - 7)
-	name.ZIndex = 5
-	Make.stroke(name, Theme.color.ground, 1.5, 0.4).ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
-	return {
-		root = root,
-		light = lights(inside, scale),
-		pick = function(on: boolean)
-			edge.Color = if on then Theme.color.text else Theme.color.line
-			edge.Transparency = if on then 0 else 0.3
-			edge.Thickness = if on then 5 else 1
-		end,
-	}
-end
-
 -- Small ones, `cols` across, in reading order: `cell` tall, `gap` apart.
 -- Returns the frame, whose height is theirs.
 function Prize.grid(parent: Instance, things: { Thing }, w: number, cols: number, cell: number, gap: number): Frame
@@ -486,7 +363,7 @@ function Prize.grid(parent: Instance, things: { Thing }, w: number, cols: number
 		art.ZIndex = 2
 		drawn(art, t, side / math.max(#(t.mark or "") * EM, 1), INK)
 		local image = art:FindFirstChild("Image")
-		if t.key == "car" and image and image:IsA("GuiObject") then
+		if (t.key == "car" or t.key == "cabin") and image and image:IsA("GuiObject") then
 			image.Size = UDim2.fromScale(1.12, 1.12)
 		end
 		local name = named(c, t.name, size, if t.only then INK else Theme.color.text)

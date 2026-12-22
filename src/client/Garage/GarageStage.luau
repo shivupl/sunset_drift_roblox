@@ -160,7 +160,7 @@ function GarageStage.build(f: Folder, t: GarageThemes.Theme, stage: GarageThemes
 		word.BackgroundTransparency = 1
 		word.Size = UDim2.fromScale(1, 1)
 		word.Image = if front then l.face else l.shape
-		word.ImageColor3 = if front then Color3.new(1, 1, 1) else l.side
+		word.ImageColor3 = if front then l.tint or Color3.new(1, 1, 1) else l.side
 		word.Parent = g
 	end
 end
