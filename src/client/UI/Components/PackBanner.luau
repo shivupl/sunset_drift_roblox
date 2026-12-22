@@ -2,9 +2,9 @@
 -- The packs on TODAY's banner, shifting from one to the next (the owner,
 -- 2026-12-22): the store's leaning banner with the pack's real car in the
 -- pack's own place, one finished picture (the owner, of a car laid over a
--- painting: "cars seem out of place from back drop"), the name, everything
--- in it rolling by under that (PackRoll), and a button to its showroom. Name,
--- list and button stand on one line that leans as the banner does (the
+-- painting: "cars seem out of place from back drop"), the name, a little
+-- of what is in it (LOOKS), and the price, a button to its showroom. Name,
+-- words and button stand on one line that leans as the banner does (the
 -- owner, of three foil boxes and a square button there: "need to be changed
 -- a lot to fit way more"). The picture lives (PackLife).
 --
@@ -37,9 +37,8 @@ export type Props = {
 	height: number,
 	-- The opened panel's height.
 	openHeight: number,
-	-- A phone: its page is this one drawn smaller, so its wheel names two at
-	-- a time, larger.
-	touch: boolean,
+	-- What stands between the name and the price (PackBanner.LOOKS).
+	look: string,
 	slides: { Slide },
 	start: number,
 	turned: (i: number) -> (),
@@ -56,23 +55,40 @@ export type Banner = { root: Frame, hit: GuiObject, open: (on: boolean, seconds:
 local K = {
 	-- The words' room: from the banner's leaning side to the car.
 	room = 0.4, -- of the width
-	pad = 0.1,
-	nameY = 0.15, nameSize = 0.25,
-	-- The wheel its things turn by on.
-	rollY = 0.27, roll = 0.43, rollTouch = 0.4, rollW = 0.36, -- (rollW: of the width)
-	buyH = 0.22, buyFoot = 0.06, buyW = 0.23, buyMin = 34,
+	pad = 0.12,
+	rollW = 0.36, buyW = 0.21, -- of the width
 	-- The dark the words stand on: how see-through at the leading side.
 	shade = 0.25,
 	marks = 0.022,
 	-- The chip that says how much there is, and opens it.
 	more = 0.17, moreMin = 20,
 }
+-- What the shut banner says beside the name and the price: four looks for the
+-- owner to pick from (2026-12-23, of a wheel of three names there: "button
+-- is ... kind of squished next to the cycle words ... maybe there for the
+-- narrow one - we dont need the cycle can do a couple variations"). Shares
+-- of its height: the name's middle and size, the middle one's top and
+-- height, the button's height and the gap under it.
+--   name      nothing: the name, larger, and the price
+--   line      the car's name, and how many more things there are
+--   pictures  the things as small pictures, then how many more
+--   wheel     the names turning by, two at a time
+type Look = { nameY: number, name: number, midY: number, mid: number, buy: number, foot: number }
+local LOOKS: { [string]: Look } = {
+	name = { nameY = 0.31, name = 0.35, midY = 0, mid = 0, buy = 0.27, foot = 0.14 },
+	line = { nameY = 0.21, name = 0.3, midY = 0.4, mid = 0.155, buy = 0.24, foot = 0.09 },
+	pictures = { nameY = 0.2, name = 0.28, midY = 0.375, mid = 0.2, buy = 0.235, foot = 0.085 },
+	wheel = { nameY = 0.175, name = 0.26, midY = 0.32, mid = 0.31, buy = 0.225, foot = 0.08 },
+}
+PackBanner.LOOKS = { "line", "name", "pictures", "wheel" }
+-- "pictures": how many, and the gap between two, of one's side.
+local SHOWN, SPACED = 4, 0.24
 -- Open: shares of the panel's height, and of its width where said.
 local O = {
 	listY = 0.49, listFoot = 0.81, cols = 3, gap = 5,
 	-- The block of things and the two buttons keep one margin and one gap;
 	-- SHOWROOM is one column of the three, BUY the other two.
-	margin = 10, footTop = 0.825,
+	margin = 10, footTop = 0.825, buyMin = 34,
 	-- The dark the list stands on, from here down.
 	dark = 0.4,
 	seconds = 0.4, fade = 0.2, listFrom = 0.45,
@@ -90,6 +106,46 @@ local function glide(o: Instance, seconds: number, goal: { [string]: any })
 		return
 	end
 	TweenService:Create(o, TweenInfo.new(seconds, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out), goal):Play()
+end
+
+-- "line" and "pictures": what stands under the name, `tall` high.
+local function told(parent: Instance, look: string, things: { Prize.Thing }, tall: number): Frame
+	local root = Make.frame(parent, "Told")
+	root.Size = UDim2.fromOffset(0, tall)
+	root.AutomaticSize = Enum.AutomaticSize.X
+	local function words(text: string, size: number, x: number, color: Color3): TextLabel
+		local l = Make.text(root, "Words", text, Theme.type.label, color)
+		l.RichText = true
+		l.TextSize = size
+		l.TextTruncate = Enum.TextTruncate.None
+		l.AutomaticSize = Enum.AutomaticSize.X
+		l.Position = UDim2.fromOffset(x, 0)
+		l.Size = UDim2.fromOffset(0, tall)
+		return l
+	end
+	-- (The car leads the list.)
+	if look == "line" then
+		words(`{things[1].name} <font color="#{Theme.color.text:ToHex()}">+ {#things - 1} MORE</font>`, tall, 0, Theme.color.gold)
+		return root
+	end
+	-- (Not the car, which the banner is a picture of, nor the finish, whose
+	-- swatch beside the paint's looks like the same one twice.)
+	local step = math.floor(tall * (1 + SPACED))
+	local n = 0
+	for _, t in things do
+		if n < SHOWN and t.key ~= "car" and t.key ~= "finish" then
+			local art = Make.frame(root, "Art_" .. t.key)
+			art.Position = UDim2.fromOffset(n * step, 0)
+			art.Size = UDim2.fromOffset(tall, tall)
+			PackRoll.picture(art, t, tall)
+			n += 1
+		end
+	end
+	local left = #things - 1 - n
+	if left > 0 then
+		words(`+{left}`, math.floor(tall * 0.72), n * step, Theme.color.text)
+	end
+	return root
 end
 
 function PackBanner.new(parent: Instance?, props: Props): Banner
@@ -185,9 +241,10 @@ function PackBanner.new(parent: Instance?, props: Props): Banner
 	foot.Position = footShut
 
 	local opened = false
-	type Drawn = { art: ImageLabel, panel: ImageLabel, life: PackLife.Life, wide: PackLife.Life, words: Frame, roll: PackRoll.Roll, list: Frame }
+	type Drawn = { art: ImageLabel, panel: ImageLabel, life: PackLife.Life, wide: PackLife.Life, words: Frame, roll: PackRoll.Roll?, told: Frame?, list: Frame }
 	local drawn: { Drawn } = {}
 	local pad = h * K.pad
+	local look = LOOKS[props.look] or LOOKS.line
 	for i, s in props.slides do
 		local scene = Make.art.packScene[s.id]
 		local art = whole("Art_" .. s.id, scene.banner, 1)
@@ -202,13 +259,23 @@ function PackBanner.new(parent: Instance?, props: Props): Banner
 		words.Position = UDim2.fromOffset(dx, 0)
 		words.Size = UDim2.fromOffset(w, h)
 		words.ZIndex = 7
-		local size = math.floor(math.min(h * K.nameSize, w * K.room / (#s.name * EM)))
+		local size = math.floor(math.min(h * look.name, w * K.room / (#s.name * EM)))
 		local name = PackType.name(words, s.id, s.name, size)
 		name.AnchorPoint = Vector2.new(0, 0.5)
-		name.Position = UDim2.fromOffset(math.floor(leanAt(h * K.nameY) + pad), math.floor(h * K.nameY))
+		name.Position = UDim2.fromOffset(math.floor(leanAt(h * look.nameY) + pad), math.floor(h * look.nameY))
 		name.Size = UDim2.fromOffset(w * K.room, size)
-		local roll = PackRoll.new(words, s.things, math.floor(w * K.rollW), math.floor(h * (if props.touch then K.rollTouch else K.roll)), props.touch)
-		roll.root.Position = UDim2.fromOffset(math.floor(leanAt(h * K.rollY + roll.root.Size.Y.Offset) + pad), math.floor(h * K.rollY))
+		local midH = math.floor(h * look.mid)
+		local midAt = UDim2.fromOffset(math.floor(leanAt(h * look.midY + midH) + pad), math.floor(h * look.midY))
+		local roll: PackRoll.Roll?, said: Frame? = nil, nil
+		if props.look == "wheel" then
+			local r = PackRoll.new(words, s.things, math.floor(w * K.rollW), midH, true)
+			r.root.Position = midAt
+			roll = r
+		elseif midH > 0 then
+			local t = told(words, props.look, s.things, midH)
+			t.Position = midAt
+			said = t
+		end
 		-- Everything, on the opened panel, between its slanted sides.
 		local listW = PW - (dx + lean) - 2 * O.margin
 		local rows = math.ceil(#s.things / O.cols)
@@ -220,7 +287,7 @@ function PackBanner.new(parent: Instance?, props: Props): Banner
 		list.Position = UDim2.fromOffset(math.floor((dx + lean) * (1 - (listY + list.Size.Y.Offset) / PH) + O.margin), listY)
 		list.ZIndex = 7
 		list.Visible = false
-		drawn[i] = { art = art, panel = panel, life = life, wide = wide, words = words, roll = roll, list = list }
+		drawn[i] = { art = art, panel = panel, life = life, wide = wide, words = words, roll = roll, told = said, list = list }
 	end
 
 	local clock: Slides.Clock
@@ -228,29 +295,29 @@ function PackBanner.new(parent: Instance?, props: Props): Banner
 		return props.slides[clock.at()].id
 	end
 	-- Shut: to the showroom, with the price on it.
-	local buyH = math.max(K.buyMin, math.floor(h * K.buyH))
-	local buyTop = math.floor(h * (1 - K.buyFoot)) - buyH
-	local function price(name: string, wide: number, high: number, leads: boolean, on: () -> ()): PackType.Buy
-		local b = PackType.buy(root, wide, high, leads, on)
+	local buyH = math.floor(h * look.buy)
+	local buyTop = math.floor(h * (1 - look.foot)) - buyH
+	local function price(name: string, wide: number, high: number, on: () -> ()): PackType.Buy
+		local b = PackType.buy(root, wide, high, on)
 		b.button.root.Name = name
 		b.button.root.ZIndex = 8
 		props.own(b.button.root)
 		return b
 	end
-	local view = price("View", math.floor(w * K.buyW + Make.bannerLean(buyH)), buyH, true, function()
+	local view = price("View", math.floor(w * K.buyW + Make.bannerLean(buyH)), buyH, function()
 		props.view(id())
 	end)
 	local see = view.button
 	see.root.Position = UDim2.fromOffset(math.floor(dx + leanAt(buyTop + buyH) + pad), buyTop)
 	-- Open: the showroom, and the purchase itself.
 	local bandTop = PH * O.footTop
-	local openH = math.max(K.buyMin, math.floor(PH - bandTop - O.margin - Theme.raisedLift))
+	local openH = math.max(O.buyMin, math.floor(PH - bandTop - O.margin - Theme.raisedLift))
 	local openY = math.floor(PH - O.margin - openH)
 	local left = (dx + lean) * (1 - (openY + openH) / PH) + O.margin
 	local col = (PW - (dx + lean) - 2 * O.margin - (O.cols - 1) * O.gap) / O.cols
 	local over = Make.bannerLean(openH)
 	local buyW, viewW = math.floor(2 * col + O.gap + over), math.floor(col + over)
-	local pay = price("Buy", buyW, openH, false, function()
+	local pay = price("Buy", buyW, openH, function()
 		props.buy(id())
 	end)
 	local buy = pay.button
@@ -328,14 +395,16 @@ function PackBanner.new(parent: Instance?, props: Props): Banner
 	end
 	clock = Slides.run(hit, #props.slides, props.start, function(at: number, instant: boolean)
 		mark(at)
-		view.set(props.slides[at].id, props.slides[at].price, false)
-		pay.set(props.slides[at].id, props.slides[at].price, false)
+		view.set(props.slides[at].price, false)
+		pay.set(props.slides[at].price, false)
 		more.Text = `ALL {#props.slides[at].things}  ▼`
 		local info = TweenInfo.new(Slides.FADE, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 		for i, d in drawn do
 			local on = i == at
 			d.words.Visible = on
-			d.roll.set(on)
+			if d.roll then
+				d.roll.set(on)
+			end
 			d.panel.ZIndex = if on then 2 else 1
 			-- (The one coming in is drawn over the one going, which stays
 			-- until it is covered: two half-clear paintings would show the
@@ -378,7 +447,13 @@ function PackBanner.new(parent: Instance?, props: Props): Banner
 				d.art.ImageTransparency = 1
 			end
 		end
-		up.roll.set(not on)
+		if up.roll then
+			up.roll.set(not on)
+		end
+		-- (The list says it all.)
+		if up.told then
+			up.told.Visible = not on
+		end
 		see.root.Visible = not on
 		marks.Visible = not on and #props.slides > 1
 		more.Text = if on then "CLOSE  ▲" else `ALL {#props.slides[clock.at()].things}  ▼`

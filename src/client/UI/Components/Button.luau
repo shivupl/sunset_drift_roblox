@@ -39,6 +39,9 @@ export type Props = {
 	-- Its sides parallel to the store's banner (Make.chip's "button"), for a
 	-- button that stands on that banner's panel.
 	banner: boolean?,
+	-- The same lean with rounder corners, near a straight button's (the
+	-- packs' buttons, seen beside OPEN FREE).
+	soft: boolean?,
 	-- Its sides parallel to the PLATES poster's (Make.art.chipPoster), for
 	-- the button that stands on that poster.
 	poster: boolean?,
@@ -52,10 +55,6 @@ export type Props = {
 	raised: boolean?,
 	-- The raised orange in the store's colour instead (Fade).
 	fade: boolean?,
-	-- The banner's lean with rounder corners, lit along its top (the packs'
-	-- button; the owner, 2026-12-22, of the plain one: "looks kind of
-	-- robotic"). With `raised`.
-	soft: boolean?,
 	-- Raised in these colours instead of its kind's (the garage's BACK and
 	-- REV in the garage's colours, GarageColors).
 	tone: Theme.Raised?,
@@ -65,8 +64,6 @@ export type Button = {
 	label: TextLabel,
 	setText: (text: string) -> (),
 	setKind: (kind: Kind) -> (),
-	-- Other colours to be raised in; nil: its kind's.
-	setTone: (tone: Theme.Raised?) -> (),
 	-- Off: faded, silent, does nothing.
 	setEnabled: (on: boolean) -> (),
 	-- Lit as held (a key holding it, not a finger).
@@ -106,7 +103,6 @@ function Button.new(parent: Instance, props: Props): Button
 	local enabled = true
 	local over = false
 	local held = false
-	local tone = props.tone
 
 	local b = Instance.new("ImageButton")
 	b.Name = "Button"
@@ -185,26 +181,6 @@ function Button.new(parent: Instance, props: Props): Button
 		local t = layer("Face", 0, -lift)
 		fade.Parent = t
 		top = t
-		if props.soft then
-			-- Light from above: over the face's upper half, and on its rim.
-			local function light(name: string, image: string, from: number, to: number)
-				local i = Make.image(t, name, image)
-				i.ScaleType = Enum.ScaleType.Slice
-				i.SliceCenter = b.SliceCenter
-				i.SliceScale = b.SliceScale
-				i.Size = UDim2.fromScale(1, 1)
-				local g = Instance.new("UIGradient")
-				g.Rotation = 90
-				g.Transparency = NumberSequence.new({
-					NumberSequenceKeypoint.new(0, from),
-					NumberSequenceKeypoint.new(to, 1),
-					NumberSequenceKeypoint.new(1, 1),
-				})
-				g.Parent = i
-			end
-			light("Light", Make.art.chipSoft, 0.72, 0.55)
-			light("Rim", Make.art.chipSoftRim, 0.25, 0.7)
-		end
 	end
 	b.Parent = parent
 
@@ -229,7 +205,7 @@ function Button.new(parent: Instance, props: Props): Button
 		label.TextTransparency = if painted and not enabled then Theme.alpha.off else 0
 		local l, t = lip, top
 		if l and t then
-			local r: Theme.Raised? = if props.fade and kind == "primary" then Fade.now() elseif tone then tone else Theme.raised[kind]
+			local r: Theme.Raised? = if props.fade and kind == "primary" then Fade.now() elseif props.tone then props.tone else Theme.raised[kind]
 			l.Visible = r ~= nil and enabled
 			t.Visible = r ~= nil
 			label.Position = UDim2.fromOffset(0, if r then -lift else 0)
@@ -320,10 +296,6 @@ function Button.new(parent: Instance, props: Props): Button
 		end,
 		setKind = function(k: Kind)
 			kind = k
-			paint()
-		end,
-		setTone = function(t: Theme.Raised?)
-			tone = t
 			paint()
 		end,
 		setEnabled = function(on: boolean)

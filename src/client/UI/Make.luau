@@ -214,10 +214,9 @@ Make.art = {
 	chipButton = "rbxassetid://134548882224765",
 	chipButtonSlice = Rect.new(60, 127, 452, 129),
 	chipHeight = 256,
-	-- The same lean with rounder corners, and the light round its rim: the
-	-- packs' button (Button's `soft`; tools/concepts/pack_button.py).
+	-- The same lean with rounder corners: the packs' buttons (Button's
+	-- `soft`) and the ground of the banner's "ALL 9" (tools/concepts/pack_button.py).
 	chipSoft = "rbxassetid://123502509378658",
-	chipSoftRim = "rbxassetid://129036448831792",
 	chipSoftSlice = Rect.new(110, 127, 402, 129),
 	-- A button that leans as the PLATES poster does (36 over 800, 2.6
 	-- degrees; chip.swift `20 20 20 20 36 800`, store9/final). The poster's

@@ -222,8 +222,7 @@ function PackShow.build(gui: ScreenGui, model: Model): View
 		style = { font = Theme.type.button.font, size = math.floor(m.buy.Y * 0.54) },
 		straight = true,
 		raised = true,
-		-- (The pack's own colours, as the button that led here.)
-		tone = (Theme.pack[model.pack] or Theme.pack.starter).buy,
+		fade = true,
 		sound = "",
 		onActivated = model.act,
 	})

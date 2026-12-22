@@ -3730,8 +3730,8 @@ than just that shine pass animation". So:
   **The week's set is therefore not sold on TODAY while a pack is**; it returns
   to the banner once both are owned or neither is live.
 - **The banner opens** ("it should be collapsable like before to show
-  everything"): shut it has the name, everything in the pack turning by on a
-  wheel, the price with an arrow (to the showroom) and a chip, ALL 9. A tap grows it down over NEW DROPS: the car, everything by name
+  everything"): shut it has the name, the price (to the showroom), a little of
+  what is in it (the looks below) and a chip, ALL 9. A tap grows it down over NEW DROPS: the car, everything by name
   in slanted slabs, and under them, on the same columns, SHOWROOM and the price,
   which buys there and then. CLOSE, a tap on it or on NEW DROPS shuts it. The
   turning stops while it is open.
@@ -3744,21 +3744,30 @@ than just that shine pass animation". So:
   prices all in one white face, weight and size: "pretty good now with the
   cycling of features - just needs better styling as looks kind of robotic"):
   - Each pack has a metal of its own, `Theme.pack`: the Starter white falling
-    to dusk peach with the store's orange, softer; VIP champagne gold. Its
-    name (`Components/PackType.name`) and every price button of its wear it,
-    the showroom's too.
+    to dusk peach, VIP champagne gold. Its name
+    (`Components/PackType.name`) wears it, its buttons do not.
   - A thing's name is in two weights (`Prize.words`): what it is in bold, what
     sort of thing that is after it, smaller and light: SILVER paint. The tail
     is `tail` on the thing (`Packs.things`).
   - The names turn by on a wheel (`Components/PackRoll`): the clear one large,
     the ones either side smaller and fainter, easing as a spring with no
-    bounce. On a phone's banner only the next is shown, so both are larger. It
+    bounce. In the banner's "wheel" look only the next is shown. It
     goes on from where it stopped when the banner's packs shift, or the last
     things in a pack never came up.
-  - The button (`PackType.buy`, `Button`'s `soft`) has round corners and light
-    along its top (`tools/concepts/pack_button.py`), a large price, and, only
-    where it leads to the showroom, an arrow. One that buys has none.
+  - The button (`PackType.buy`) is the store's own raised orange, as OPEN FREE
+    beside it, in the banner's lean (`Button`'s `soft`,
+    `tools/concepts/pack_button.py`), with the price alone on it. A tone per
+    pack, a lit rim and an arrow lasted a day (2026-12-23: "button is a bit
+    too different").
   - Robux prices everywhere wear Roblox's own sign (`Make.robux`), not "R$".
+- **What the shut banner says: four looks, the owner choosing** (2026-12-23, of
+  the wheel over the button: "kind of squished next to the cycle words ... maybe
+  there for the narrow one - we dont need the cycle can do a couple variations
+  for me to pick from"). `PackBanner.LOOKS`, the LocalPlayer attribute
+  `PackLook`, walked by the LOOK chip on the NEW DROPS line: "line" (unset: the
+  car's name + 6 MORE), "name" (name and price alone, larger), "pictures"
+  (four of the things, then +2), "wheel" (the names turning by, two at a
+  time). Once picked, take the chip and the other three out.
 - **Each store picture is one finished scene**, car and place together (the
   owner, of cut-out cars: "seem out of place from back drop"). The game's own
   car, shot in Studio wearing the pack, is the reference the scene is painted
@@ -5610,6 +5619,8 @@ not picked), the N key and the click on the dial that cycled them.
 
 **Look attributes** (LocalPlayer). They pick between looks the owner is
 choosing from, or bring an earlier one back:
+- `PackLook`: what TODAY's shut pack banner says, "line" (unset), "name",
+  "pictures" or "wheel" ("The packs and their showroom"; the LOOK chip).
 - `StoreFront`: "new", TODAY as the packs' paintings across the screen; unset,
   the stage page with the packs in its banner ("The packs and their showroom").
 - `StoreToday`: unset or "stage", the store on one sideways rail with TODAY,

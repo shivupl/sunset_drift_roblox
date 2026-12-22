@@ -123,7 +123,7 @@ local function ahead()
 		local list: { Instance } = {}
 		for _, id in ShopConfig.packOrder do
 			local scene = Make.art.packScene[id]
-			local images = { scene.banner, scene.panel, scene.card, Make.art.packCar[id], Make.art.packFlame, Make.art.packDrift, Make.art.chipSoft, Make.art.chipSoftRim, Make.art.coin, Make.art.caseBox, Make.art.packCardMask, Make.art.packCardEdge, Make.art.packCabin }
+			local images = { scene.banner, scene.panel, scene.card, Make.art.packCar[id], Make.art.packFlame, Make.art.packDrift, Make.art.chipSoft, Make.art.coin, Make.art.caseBox, Make.art.packCardMask, Make.art.packCardEdge, Make.art.packCabin }
 			if scene.lit then
 				for _, image in scene.lit do
 					table.insert(images, 1, image)

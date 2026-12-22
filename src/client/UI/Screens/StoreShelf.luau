@@ -120,7 +120,7 @@ export type Clock = {
 -- The packs on sale, shifting (Menu/Packs): in the week's set's place, and
 -- the whole of the new first page (UI/Screens/StoreFront). `start` the one
 -- up, `turned` told as they turn, `open` one's showroom, `buy` its purchase.
-export type Packs = { slides: { PackBanner.Slide }, start: number, turned: (i: number) -> (), open: (id: string) -> (), buy: (id: string) -> () }
+export type Packs = { look: string, lookWord: string, nextLook: () -> (), slides: { PackBanner.Slide }, start: number, turned: (i: number) -> (), open: (id: string) -> (), buy: (id: string) -> () }
 export type Week = { days: number, at: () -> (number, number?) }
 export type Model = {
 	touch: boolean,
@@ -1538,6 +1538,7 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 	local heroOpen = false
 	local heroSet: { open: ((on: boolean, seconds: number) -> ())? }? = nil
 	local pushRest: ((on: boolean, seconds: number) -> ())? = nil
+	local lookChip: GuiObject? = nil
 	local function openHero(on: boolean, instant: boolean)
 		local p = heroSet
 		local open = if p then p.open else nil
@@ -1547,6 +1548,9 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 		heroOpen = on
 		local seconds = if instant or Motion.calm() then 0 else OPEN.seconds / CaseFlight.rate()
 		open(on, seconds)
+		if lookChip then
+			lookChip.Visible = not on
+		end
 		if pushRest then
 			pushRest(on, seconds)
 		end
@@ -1574,7 +1578,7 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 			start = packs.start,
 			turned = packs.turned,
 			openHeight = openH - under,
-			touch = touch,
+			look = packs.look,
 			view = function(id: string)
 				if not model.busy() then
 					packs.open(id)
@@ -1733,6 +1737,28 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 	second.root.Name = "Second"
 	second.root.Position = UDim2.fromOffset(X(leftX + leftW - m.secondW, m.secondW), secondY)
 	second.root.Visible = false
+	-- While the owner chooses what the packs' banner says: the next look.
+	if packs then
+		local w = math.floor(secondH * 3.4)
+		local next = Button.new(root, {
+			text = packs.lookWord,
+			kind = "block",
+			width = w,
+			height = secondH,
+			style = { font = Theme.type.button.font, size = math.floor(secondH * 0.6) },
+			sound = "",
+			onActivated = function()
+				if not model.busy() then
+					packs.nextLook()
+				end
+			end,
+		})
+		next.root.Name = "Look"
+		next.root.Visible = not heroOpen
+		lookChip = next.root
+		next.root.Position = UDim2.fromOffset(X(leftX + leftW - w, w), secondY)
+		model.tap(next.root, nil, function() end)
+	end
 	local star = Instance.new("TextButton")
 	star.Name = "Star"
 	star.AutoButtonColor = false

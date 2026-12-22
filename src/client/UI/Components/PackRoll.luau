@@ -43,6 +43,20 @@ local function spring(t: number): number
 	return at(t) / at(1)
 end
 
+-- A thing's picture in a square this wide, with no ground of its own.
+function PackRoll.picture(art: Frame, t: Prize.Thing, side: number)
+	Prize.picture(art, t, side * 0.8, Theme.color.gold)
+	local image = art:FindFirstChild("Image")
+	if t.key == "car" and image and image:IsA("GuiObject") then
+		image.Size = UDim2.fromScale(1.2, 1.2)
+	elseif t.key == "cabin" and image and image:IsA("ImageLabel") then
+		-- (A photograph: a small one with rounded corners.)
+		image.ScaleType = Enum.ScaleType.Crop
+		image.Size = UDim2.fromScale(1.12, 0.8)
+		Make.corner(image, math.floor(side * 0.16))
+	end
+end
+
 -- `w`: a name's room, `tall` the wheel's height; the frame is wider by the
 -- slant over that height. `pair`: a phone's, whose page is drawn smaller:
 -- the clear one stands at the head, larger, and only the next is under it.
@@ -74,16 +88,7 @@ function PackRoll.new(parent: Instance, things: { Prize.Thing }, w: number, tall
 		art.AnchorPoint = Vector2.new(0.5, 0.5)
 		art.Position = UDim2.fromOffset(math.floor(side / 2), math.floor(mid / 2))
 		art.Size = UDim2.fromOffset(side, side)
-		Prize.picture(art, t, side * 0.8, Theme.color.gold)
-		local image = art:FindFirstChild("Image")
-		if t.key == "car" and image and image:IsA("GuiObject") then
-			image.Size = UDim2.fromScale(1.2, 1.2)
-		elseif t.key == "cabin" and image and image:IsA("ImageLabel") then
-			-- (A photograph: a small one with rounded corners.)
-			image.ScaleType = Enum.ScaleType.Crop
-			image.Size = UDim2.fromScale(1.12, 0.8)
-			Make.corner(image, math.floor(side * 0.16))
-		end
+		PackRoll.picture(art, t, side)
 		local name = Make.text(line, "Name", "", Theme.type.label, if t.only then Theme.color.gold else Theme.color.text)
 		name.RichText = true
 		name.Text = Prize.words(t, size)

@@ -58,6 +58,7 @@ local Shelf = require(Client:WaitForChild("UI"):WaitForChild("Screens"):WaitForC
 local Front = require(Client:WaitForChild("UI"):WaitForChild("Screens"):WaitForChild("StoreFront"))
 local Reveal = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("RevealPlayer"))
 local ItemPicture = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("ItemPicture"))
+local PackBanner = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("PackBanner"))
 local CarPreview = require(Client:WaitForChild("UI"):WaitForChild("CarPreview"))
 
 local Today = {}
@@ -91,6 +92,10 @@ local LOOKS = { "stage", "strip", "polish", "push", "open" }
 -- pack's painting across the whole screen, which had a button to toggle the
 -- two for a day; the owner, 2026-12-22: "definately store old looks better".
 local FRONT_ATTRIBUTE = "StoreFront"
+-- What that banner says beside a pack's name and price: one of
+-- PackBanner.LOOKS (unset: the first); a chip on the page walks them while
+-- the owner picks (2026-12-23).
+local BANNER_ATTRIBUTE = "PackLook"
 
 -- A finish is drawn across a paint: this silver, so the finishes read
 -- apart on the shelf whatever car you are in.
@@ -232,6 +237,11 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 	-- (Menu/Daily's attribute; the look the owner dropped, kept switchable).
 	local function fan(): boolean
 		return player:GetAttribute("StoreCase") == "fan"
+	end
+
+	local function bannerLook(): string
+		local id = player:GetAttribute(BANNER_ATTRIBUTE)
+		return if type(id) == "string" and table.find(PackBanner.LOOKS, id) then id else PackBanner.LOOKS[1]
 	end
 
 	local function featured(): StoreConfig.Set?
@@ -1001,6 +1011,15 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 				local new = #slides > 0 and player:GetAttribute(FRONT_ATTRIBUTE) == "new"
 				local shelfModel: Shelf.Model = {
 					packs = if #slides > 0 then {
+						look = bannerLook(),
+						lookWord = `LOOK {table.find(PackBanner.LOOKS, bannerLook()) or 1}/{#PackBanner.LOOKS}`,
+						nextLook = function()
+							shell.sound("tab")
+							local at = table.find(PackBanner.LOOKS, bannerLook()) or 1
+							player:SetAttribute(BANNER_ATTRIBUTE, PackBanner.LOOKS[at % #PackBanner.LOOKS + 1])
+							shell.fill()
+							shell.refresh()
+						end,
 						slides = slides,
 						start = math.min(packAt, #slides),
 						turned = function(i: number)

@@ -113,7 +113,7 @@ function PackPoster.new(parent: Instance?, props: Props): Card
 	local foot = h - math.floor(h * K.foot)
 	local buyH = props.buyHeight
 	local buyW = math.floor(w * K.buyW + Make.bannerLean(buyH))
-	local pay = PackType.buy(root, buyW, buyH, true, props.onBuy)
+	local pay = PackType.buy(root, buyW, buyH, props.onBuy)
 	local buy = pay.button
 	buy.root.Name = "Buy"
 	buy.root.ZIndex = 6
@@ -130,7 +130,7 @@ function PackPoster.new(parent: Instance?, props: Props): Card
 		root = root,
 		buy = buy,
 		set = function(s: { owned: boolean, buy: string })
-			pay.set(props.id, s.buy, s.owned)
+			pay.set(s.buy, s.owned)
 		end,
 		press = function(down: boolean)
 			Motion.press(scale, down)

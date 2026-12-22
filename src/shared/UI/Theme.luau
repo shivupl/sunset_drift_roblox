@@ -189,20 +189,17 @@ Theme.raised = {
 } :: { [string]: Raised }
 Theme.raisedLift = 4
 
--- The packs' lettering and button, each pack in a metal of its own (the
+-- The packs' lettering, each pack in a metal of its own (the
 -- owner, 2026-12-22, of one white face for all of it: "it is pretty good now
 -- ... just needs better styling as looks kind of robotic"). `head` to `foot`
--- is the name's light, top to bottom; `buy` its button: the Starter's the
--- store's orange, softer; VIP's champagne gold, as its wheels.
-export type Pack = { head: Color3, mid: Color3, foot: Color3, buy: Raised }
+-- is the name's light, top to bottom. (Their buttons are the store's.)
+export type Pack = { head: Color3, mid: Color3, foot: Color3 }
 Theme.pack = {
 	starter = {
 		head = Color3.new(1, 1, 1), mid = hex("#FFF1E2"), foot = hex("#FFBE86"),
-		buy = { top = hex("#FFB062"), foot = hex("#FF5A44"), turn = 78, lip = hex("#9C2B34"), ink = Color3.new(1, 1, 1) },
 	},
 	vip = {
 		head = hex("#FFFBEF"), mid = hex("#F6D79B"), foot = hex("#C98A3A"),
-		buy = { top = hex("#FFEBB8"), foot = hex("#DE9F45"), turn = 78, lip = hex("#7E4F18"), ink = hex("#2A1606") },
 	},
 } :: { [string]: Pack }
 -- What follows the word that matters in a thing's name (SILVER *paint*).

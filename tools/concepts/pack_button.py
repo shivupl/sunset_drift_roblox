@@ -1,5 +1,6 @@
 """The packs' button (UI/Components/Button `soft`): the store's leaning chip
-with rounder corners, and the thin light round its rim. White, for nine-slicing
+with rounder corners (and the thin light round its rim, not used since
+2026-12-23). White, for nine-slicing
 and tinting: 512x256, the lean of Make.bannerLean (40 over 298).
 
     python3 tools/concepts/pack_button.py

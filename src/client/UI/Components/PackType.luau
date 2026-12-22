@@ -4,8 +4,10 @@
 -- the text on the cards and the button ... just needs better styling as
 -- looks kind of robotic": it was one white face, one weight, one size):
 --   name   the pack's, large, in its own metal, light at its head
---   buy    the price, large, with Roblox's own sign; one that leads on to
---          the showroom has an arrow, past a leaning hairline
+--   buy    the price, large, with Roblox's own sign, on the store's own
+--          raised button (OPEN FREE's orange), its sides leaning as the
+--          banner's do. For a day it had a tone per pack, a light on its rim
+--          and an arrow; the owner, 2026-12-23: "button is a bit too different".
 -- (A thing's name in two weights is Prize.words.) Colours: Theme.pack.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -16,8 +18,8 @@ local Button = require(script.Parent:WaitForChild("Button"))
 
 local PackType = {}
 
--- The button: its price and arrow, of its height; the arrow's room, too.
-local B = { price = 0.62, arrow = 0.8, room = 0.72, line = 0.5 }
+-- The price's size, of the button's height.
+local PRICE = 0.6
 -- The name's shadow: how far down, of its size.
 local DROP = 0.025
 
@@ -53,49 +55,27 @@ end
 export type Buy = {
 	button: Button.Button,
 	-- `owned`: the pack is theirs, and `text` says so.
-	set: (id: string, text: string, owned: boolean) -> (),
+	set: (text: string, owned: boolean) -> (),
 }
 
--- `leads`: to the showroom, not to the purchase itself.
-function PackType.buy(parent: Instance, w: number, h: number, leads: boolean, onActivated: () -> ()): Buy
+function PackType.buy(parent: Instance, w: number, h: number, onActivated: () -> ()): Buy
 	local b = Button.new(parent, {
 		text = "",
 		kind = "primary",
 		width = w,
 		height = h,
-		style = { font = Theme.type.button.font, size = math.floor(h * B.price) },
+		style = { font = Theme.type.button.font, size = math.floor(h * PRICE) },
 		soft = true,
 		raised = true,
+		fade = true,
 		sound = "",
 		onActivated = onActivated,
 	})
-	local room = math.floor(h * B.room)
-	local lean = Make.bannerLean(h)
-	local arrow = Make.text(b.root, "Arrow", "›", Theme.type.hero)
-	arrow.TextSize = math.floor(h * B.arrow)
-	arrow.TextXAlignment = Enum.TextXAlignment.Center
-	arrow.TextTruncate = Enum.TextTruncate.None
-	arrow.AnchorPoint = Vector2.new(1, 0.5)
-	arrow.Size = UDim2.fromOffset(room, h)
-	-- (The sign stands on the letters' foot line, not in the middle.)
-	arrow.Position = UDim2.new(1, -math.floor(lean / 2), 0.5, -Theme.raisedLift - math.floor(h * 0.05))
-	local line = Make.frame(b.root, "Line", Color3.new(1, 1, 1), 0.6)
-	line.AnchorPoint = Vector2.new(0.5, 0.5)
-	line.Position = UDim2.new(1, -room - math.floor(lean / 2), 0.5, -Theme.raisedLift)
-	line.Size = UDim2.fromOffset(1, math.floor(h * B.line))
-	line.Rotation = math.deg(math.atan2(Make.bannerLean(1), 1))
 	return {
 		button = b,
-		set = function(id: string, text: string, owned: boolean)
-			local tone = (Theme.pack[id] or Theme.pack.starter).buy
+		set = function(text: string, owned: boolean)
 			b.setKind(if owned then "secondary" else "primary")
-			b.setTone(if owned then nil else tone)
 			b.setText(text)
-			-- The price stands in the middle of what the arrow leaves.
-			local on = leads and not owned
-			b.label.Size = if on then UDim2.new(1, -room - math.floor(lean / 2), 1, 0) else UDim2.fromScale(1, 1)
-			arrow.Visible, line.Visible = on, on
-			arrow.TextColor3, line.BackgroundColor3 = tone.ink, tone.ink
 		end,
 	}
 end
