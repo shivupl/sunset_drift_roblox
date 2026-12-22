@@ -67,7 +67,7 @@ local ORDER = ShopConfig.packOrder
 local ATTRIBUTE: { [string]: string } = { starter = "PassStarter", vip = "PassVip" }
 
 local robux = function(n: number): string
-	return `R$ {n}`
+	return Make.robux(n)
 end
 
 -- The passes the store lists, in order.

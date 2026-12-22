@@ -4337,8 +4337,11 @@ Creator Dashboard: not listed in a live game).
   Kamri Lux has no back bumper (`{ "bumper" }`, the owner: "it could be cool
   without it"). The garage's switch puts it back on. `Shop.packLook` is the
   whole look a pack puts on its car.
-- **The packs' names rolling by** (`UI/Components/PackRoll`): `STAND` 1.15 s a
-  row stands, `MOVE` 0.38 s to go up one. A banner slide stands
+- **The packs' names turning by** (`UI/Components/PackRoll`): `STAND` 1.25 s
+  one stands clear, `MOVE` 0.75 s the next takes to come, `PULL` 9 how taut its
+  spring is (higher sets off faster), `SMALL` 0.74 and `FAINT` 0.62 the size and
+  clearness of the ones beside it. `Prize.TAIL` 0.82 is the lighter word's size.
+  Each pack's colours are `Theme.pack`. A banner slide stands
   `Slides.EVERY` 9 s (5.5 before the names rolled).
 - **What moves on the packs' pictures** (`UI/Components/PackLife`): `BURN` the
   flame's seconds, `LAMP` its lights' strength, low and high; `LIT` the

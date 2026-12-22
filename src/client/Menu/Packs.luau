@@ -41,7 +41,7 @@ function Packs.span(seconds: number): string
 end
 
 function Packs.price(pass: ShopConfig.Pass): string
-	return `R$ {pass.robux}`
+	return Make.robux(pass.robux)
 end
 
 -- One that can be bought now: made in the Creator Dashboard, or in Studio.
@@ -74,6 +74,12 @@ function Packs.partName(item: CosmeticsConfig.Item, slot: string): string
 	return string.upper(item.name) .. (if word then " " .. word else "")
 end
 
+-- What sort of thing a name is, set lighter than the rest of it (SILVER
+-- *paint*): its last word; none on a name of one word.
+local function lastWord(name: string): string?
+	return string.match(name, "^.+ (%S+)$")
+end
+
 -- Everything in a pack, by name: what only it has first, the car leading.
 function Packs.things(id: string): { Prize.Thing }
 	local pack = ShopConfig.packs[id]
@@ -82,21 +88,23 @@ function Packs.things(id: string): { Prize.Thing }
 	local rest: { Prize.Thing } = {}
 	local cabin = GarageConfig.packs.cabin[id]
 	if cabin then
-		table.insert(only, { key = "cabin", name = cabin, image = Make.art.packCabin, only = true })
+		table.insert(only, { key = "cabin", name = cabin, tail = lastWord(cabin), image = Make.art.packCabin, only = true })
 	end
 	if id == "vip" then
 		local vip = ShopConfig.vip
-		table.insert(only, { key = "discount", name = `{math.floor(vip.discount * 100 + 0.5)}% OFF ALL CARS`, mark = "%", only = true })
-		table.insert(only, { key = "daily", name = `+{Make.money(vip.dailyCash)} CASH DAILY`, image = Make.art.caseBox, only = true })
+		table.insert(only, { key = "discount", name = `{math.floor(vip.discount * 100 + 0.5)}% OFF ALL CARS`, tail = "ALL CARS", mark = "%", only = true })
+		table.insert(only, { key = "daily", name = `+{Make.money(vip.dailyCash)} CASH DAILY`, tail = "CASH DAILY", image = Make.art.caseBox, only = true })
 	end
-	table.insert(rest, { key = "boost", name = `2x CASH {Packs.span(pack.boost)}`, image = Make.art.coin, only = false })
+	local span = Packs.span(pack.boost)
+	table.insert(rest, { key = "boost", name = `2x CASH {span}`, tail = span, image = Make.art.coin, only = false })
 	for _, slot in GarageConfig.packs.order do
 		local itemId = pack.look[slot]
 		local item = if itemId then CosmeticsConfig.find(itemId) else nil
 		local picture = if item then ItemPicture.of(item, BASE) else nil
 		if item and picture then
 			local sole = item.vipOnly == true
-			table.insert(if sole then only else rest, { key = slot, name = Packs.partName(item, slot), picture = picture, only = sole })
+			local name = Packs.partName(item, slot)
+			table.insert(if sole then only else rest, { key = slot, name = name, tail = lastWord(name), picture = picture, only = sole })
 		end
 	end
 	table.move(rest, 1, #rest, #only + 1, only)
@@ -115,7 +123,7 @@ local function ahead()
 		local list: { Instance } = {}
 		for _, id in ShopConfig.packOrder do
 			local scene = Make.art.packScene[id]
-			local images = { scene.banner, scene.panel, scene.card, Make.art.packCar[id], Make.art.packFlame, Make.art.packDrift, Make.art.packCardMask, Make.art.packCardEdge, Make.art.packCabin }
+			local images = { scene.banner, scene.panel, scene.card, Make.art.packCar[id], Make.art.packFlame, Make.art.packDrift, Make.art.chipSoft, Make.art.chipSoftRim, Make.art.coin, Make.art.caseBox, Make.art.packCardMask, Make.art.packCardEdge, Make.art.packCabin }
 			if scene.lit then
 				for _, image in scene.lit do
 					table.insert(images, 1, image)

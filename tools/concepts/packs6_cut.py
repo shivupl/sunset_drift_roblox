@@ -25,13 +25,18 @@ import packs5_cut as last  # noqa: E402  (its shapes, its VIP cuts)
 
 S, OUT = last.P / "shots6", last.P / "final6"
 OUT.mkdir(exist_ok=True)
-CUTS = {"banner": (-1504, 560, 7600), "panel": (360, 690, 5575), "card": (885, -264, 4919)}
+CUTS = {"banner": (-1504, 640, 7600), "panel": (360, 690, 5575), "card": (885, -264, 4919)}
 VIP = {"banner": (-618, 640, 5300), "panel": (790, 656, 4200), "card": last.CUTS["vip"]["card"]}
 # How wide each is for its height where the store draws it. The banner's and
 # the panel's files are the old shapes (1024 x 298, 1024 x 632) and the store
 # stretches them to its own: cut at the files' shape the cars were 7% too flat
 # (the owner, 2026-12-22: "looks kind of vertically compressed").
 SHOWN = {"banner": 3.70, "panel": 1.674, "card": 1024 / 853}
+# The Starter's car drawn this much taller than life on the low, wide banner.
+# At its true shape there (measured on screen: within 1% of the picture, as
+# the card's) the owner still saw it "a bit vertically compressed": a frame
+# that low flattens what is in it. 1 is true to the picture.
+TALLER = {"banner": 1.06, "panel": 1.0, "card": 1.0}
 # The wind's strip on the Starter's picture: its middle, its size.
 DRIFT = (2750, 2480, 5600, 520)
 BADGE, PLATE = (1557, 1770, 74), (1415, 1915, 1640, 2135)
@@ -102,16 +107,16 @@ if "scenes" in want:
     off, on = grade(off), grade(on)
     vip = Image.open(S / "vip_a.png").convert("RGB")
     for cut, at in CUTS.items():
-        shape = last.A[cut]
-        out = region(off, *at, shape.size, SHOWN[cut]).convert("RGBA")
+        shape, seen = last.A[cut], SHOWN[cut] * TALLER[cut]
+        out = region(off, *at, shape.size, seen).convert("RGBA")
         out.putalpha(shape)
         out.save(OUT / f"starter_{cut}.png")
-        lit = region(on, *at, shape.size, SHOWN[cut]).convert("RGBA")
-        part = np.asarray(region(m, *at, shape.size, SHOWN[cut])).astype(np.float32) * np.asarray(shape) / 255
+        lit = region(on, *at, shape.size, seen).convert("RGBA")
+        part = np.asarray(region(m, *at, shape.size, seen)).astype(np.float32) * np.asarray(shape) / 255
         lit.putalpha(Image.fromarray(part.astype(np.uint8)))
         lit.save(OUT / f"starter_{cut}_lit.png")
         x, y, w, h = DRIFT
-        print(cut, "drift", last.share(at, (SHOWN[cut], 1), x - w / 2, y - h / 2, w, h))
+        print(cut, "drift", last.share(at, (seen, 1), x - w / 2, y - h / 2, w, h))
         at = VIP[cut]
         out = last.region(vip, *at, (2048, round(2048 / SHOWN[cut]))).resize(shape.size, Image.LANCZOS).convert("RGBA")
         out.putalpha(shape)

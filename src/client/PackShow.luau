@@ -508,7 +508,7 @@ function build(dressed: boolean?)
 		state = function()
 			local mine = owned()
 			return {
-				action = if mine then "DRIVE IT" else `R$ {ShopConfig.passes[packId].robux}`,
+				action = if mine then "DRIVE IT" else Make.robux(ShopConfig.passes[packId].robux),
 				owned = mine,
 				ready = not mine or hasCar(),
 				remove = mine and Packs.free(ShopConfig.passes[packId]),

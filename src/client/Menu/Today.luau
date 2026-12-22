@@ -143,7 +143,7 @@ local MESSAGES: { [string]: string } = {
 }
 
 local function robux(n: number): string
-	return `R$ {n}`
+	return Make.robux(n)
 end
 
 -- A drop off the shelf is back within this many days (0: it never leaves).

@@ -3730,17 +3730,35 @@ than just that shine pass animation". So:
   **The week's set is therefore not sold on TODAY while a pack is**; it returns
   to the banner once both are owned or neither is live.
 - **The banner opens** ("it should be collapsable like before to show
-  everything"): shut it has the name, everything in the pack rolling by three
-  rows at a time (two on a phone), VIEW with the price (the showroom) and a
-  chip, ALL 9. A tap grows it down over NEW DROPS: the car, everything by name
+  everything"): shut it has the name, everything in the pack turning by on a
+  wheel, the price with an arrow (to the showroom) and a chip, ALL 9. A tap grows it down over NEW DROPS: the car, everything by name
   in slanted slabs, and under them, on the same columns, SHOWROOM and the price,
   which buys there and then. CLOSE, a tap on it or on NEW DROPS shuts it. The
   turning stops while it is open.
 - **Everything on the banner keeps its slant** (the owner, later on 2026-12-22,
   of three foil boxes and a square button there: "the boxes ... and the button
   need to be changed a lot to fit way more"): name, rows and button start on one
-  line parallel to its side, and the buttons are `Button`'s `banner` shape. Put
+  line parallel to its side, and the buttons are `Button`'s `soft` shape. Put
   a new piece at `leanAt(its foot) + pad`.
+- **The lettering and the button** (the owner, 2026-12-22, of the names and
+  prices all in one white face, weight and size: "pretty good now with the
+  cycling of features - just needs better styling as looks kind of robotic"):
+  - Each pack has a metal of its own, `Theme.pack`: the Starter white falling
+    to dusk peach with the store's orange, softer; VIP champagne gold. Its
+    name (`Components/PackType.name`) and every price button of its wear it,
+    the showroom's too.
+  - A thing's name is in two weights (`Prize.words`): what it is in bold, what
+    sort of thing that is after it, smaller and light: SILVER paint. The tail
+    is `tail` on the thing (`Packs.things`).
+  - The names turn by on a wheel (`Components/PackRoll`): the clear one large,
+    the ones either side smaller and fainter, easing as a spring with no
+    bounce. On a phone's banner only the next is shown, so both are larger. It
+    goes on from where it stopped when the banner's packs shift, or the last
+    things in a pack never came up.
+  - The button (`PackType.buy`, `Button`'s `soft`) has round corners and light
+    along its top (`tools/concepts/pack_button.py`), a large price, and, only
+    where it leads to the showroom, an arrow. One that buys has none.
+  - Robux prices everywhere wear Roblox's own sign (`Make.robux`), not "R$".
 - **Each store picture is one finished scene**, car and place together (the
   owner, of cut-out cars: "seem out of place from back drop"). The game's own
   car, shot in Studio wearing the pack, is the reference the scene is painted
@@ -3752,7 +3770,10 @@ than just that shine pass animation". So:
   down: no spray, no smoke, no glow painted on. Look at a new one closely:
   takes keep putting a real badge on the grille.
   Cut at the shape the store draws, not the file's (`SHOWN` in the script): the
-  banner is stretched to 3.70:1 and the open panel to 1.674:1.
+  banner is stretched to 3.70:1 and the open panel to 1.674:1. The Starter's
+  car is then drawn 6% taller on the shut banner (`TALLER`): true to its picture
+  (measured on screen, within 1%) the owner still saw it squashed in a frame
+  that low.
 - **The pictures live** ("they both just need to look better and more alive"),
   only by what the photograph could hold: `Components/PackLife` lays over each
   what moves. VIP: the Shabah's blue flame, 24 frames at 30 a second, 3.4 s
@@ -3772,8 +3793,8 @@ than just that shine pass animation". So:
 - **PASSES** is two leaning cards (`Components/PackPoster`; straight ones
   under the slanted tabs were "not harmonious"): the store's slant, the block as
   wide as the tab row, one gap between their sides, and a fixed shape (1024 by
-  853) so the picture is never cropped or stretched. The name, the car, three
-  rows of what is in it rolling by, the price, and a light that runs round the
+  853) so the picture is never cropped or stretched. The name, the car, the
+  wheel of what is in it, the price, and a light that runs round the
   gold line. A tap opens the showroom; an owned one (YOURS) opens too.
 - **The showroom** (client `PackShow`, `UI/Screens/PackShow`, `GarageView`'s
   "pack" mode; settings `GarageConfig.packs`) is outdoors, not a room

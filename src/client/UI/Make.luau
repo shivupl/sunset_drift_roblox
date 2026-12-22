@@ -48,18 +48,18 @@ Make.art = {
 	-- again if a pack's look, or its car, changes.
 	packScene = {
 		starter = {
-			banner = "rbxassetid://120109211575970",
+			banner = "rbxassetid://131834789437214",
 			panel = "rbxassetid://137086122660696",
 			card = "rbxassetid://136887358576521",
 			-- (Only what its lamps add, to come up over the three above.)
 			lit = {
-				banner = "rbxassetid://130079814321200",
+				banner = "rbxassetid://98430190777997",
 				panel = "rbxassetid://113516393977818",
 				card = "rbxassetid://140659372683104",
 			},
 			lamps = {},
 			at = {
-				drift = { banner = { 0.1913, 0.8082, 0.7368, 0.2532 }, panel = { 0.05, 0.4594, 0.88, 0.1561 }, card = { 0.04, 0.6062, 0.9, 0.1269 } },
+				drift = { banner = { 0.1913, 0.8154, 0.7368, 0.2683 }, panel = { 0.05, 0.4594, 0.88, 0.1561 }, card = { 0.04, 0.6062, 0.9, 0.1269 } },
 			},
 		},
 		vip = {
@@ -214,6 +214,11 @@ Make.art = {
 	chipButton = "rbxassetid://134548882224765",
 	chipButtonSlice = Rect.new(60, 127, 452, 129),
 	chipHeight = 256,
+	-- The same lean with rounder corners, and the light round its rim: the
+	-- packs' button (Button's `soft`; tools/concepts/pack_button.py).
+	chipSoft = "rbxassetid://123502509378658",
+	chipSoftRim = "rbxassetid://129036448831792",
+	chipSoftSlice = Rect.new(110, 127, 402, 129),
 	-- A button that leans as the PLATES poster does (36 over 800, 2.6
 	-- degrees; chip.swift `20 20 20 20 36 800`, store9/final). The poster's
 	-- BUY was the 13 degree block, as wide as the poster: its foot stood 5 px
@@ -646,11 +651,11 @@ end
 -- `which` its corner of the banner, or a button on the banner's panel. No
 -- finish of its own. Its side is `Make.bannerLean(height)` right of its
 -- foot's.
-function Make.chip(parent: Instance?, name: string, which: "price" | "clock" | "button", height: number, color: Color3, transparency: number?): ImageLabel
+function Make.chip(parent: Instance?, name: string, which: "price" | "clock" | "button" | "soft", height: number, color: Color3, transparency: number?): ImageLabel
 	local art = Make.art
-	local i = Make.image(parent, name, if which == "price" then art.chipPrice elseif which == "clock" then art.chipClock else art.chipButton, color, transparency)
+	local i = Make.image(parent, name, if which == "price" then art.chipPrice elseif which == "clock" then art.chipClock elseif which == "soft" then art.chipSoft else art.chipButton, color, transparency)
 	i.ScaleType = Enum.ScaleType.Slice
-	i.SliceCenter = if which == "price" then art.chipPriceSlice elseif which == "clock" then art.chipClockSlice else art.chipButtonSlice
+	i.SliceCenter = if which == "price" then art.chipPriceSlice elseif which == "clock" then art.chipClockSlice elseif which == "soft" then art.chipSoftSlice else art.chipButtonSlice
 	i.SliceScale = height / art.chipHeight
 	return i
 end
@@ -727,6 +732,12 @@ function Make.money(n: number): string
 	local s = tostring(math.floor(n + 0.5))
 	local out = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
 	return (out:gsub("^,", ""))
+end
+
+-- A price in Robux, with Roblox's own sign for it (a glyph every one of its
+-- faces has). It was typed "R$ 149" until 2026-12-22.
+function Make.robux(n: number): string
+	return `{utf8.char(0xE002)} {Make.money(n)}`
 end
 
 return Make

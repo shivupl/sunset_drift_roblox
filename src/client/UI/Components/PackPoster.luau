@@ -19,6 +19,7 @@ local Motion = require(UI:WaitForChild("Motion"))
 local Button = require(script.Parent:WaitForChild("Button"))
 local PackLife = require(script.Parent:WaitForChild("PackLife"))
 local PackRoll = require(script.Parent:WaitForChild("PackRoll"))
+local PackType = require(script.Parent:WaitForChild("PackType"))
 local Prize = require(script.Parent:WaitForChild("Prize"))
 
 local PackPoster = {}
@@ -47,8 +48,8 @@ local K = {
 	pad = 0.045, -- of the width
 	-- The dark at the foot, and what stands on it.
 	dark = 0.55, foot = 0.05,
-	row = 0.08, rows = 3,
-	buyW = 0.36, -- of the width
+	roll = 0.27,
+	buyW = 0.29, -- of the width
 	-- The light on its line: seconds a round.
 	round = 5,
 }
@@ -103,9 +104,7 @@ function PackPoster.new(parent: Instance?, props: Props): Card
 
 	local pad = math.floor(w * K.pad)
 	local size = math.floor(math.min(h * K.name, w * K.nameW / (#props.title * EM)))
-	local title = Make.text(root, "Title", props.title, Theme.type.hero)
-	title.TextSize = size
-	title.TextTruncate = Enum.TextTruncate.None
+	local title = PackType.name(root, props.id, props.title, size)
 	title.Position = UDim2.fromOffset(math.floor(leanAt(h * K.nameY + size / 2) + pad), math.floor(h * K.nameY))
 	title.Size = UDim2.fromOffset(w * 0.8, size)
 	title.ZIndex = 5
@@ -114,26 +113,16 @@ function PackPoster.new(parent: Instance?, props: Props): Card
 	local foot = h - math.floor(h * K.foot)
 	local buyH = props.buyHeight
 	local buyW = math.floor(w * K.buyW + Make.bannerLean(buyH))
-	local buy = Button.new(root, {
-		text = "",
-		kind = "primary",
-		width = buyW,
-		height = buyH,
-		style = { font = Theme.type.button.font, size = math.floor(buyH * 0.56) },
-		banner = true,
-		raised = true,
-		fade = true,
-		sound = "",
-		onActivated = props.onBuy,
-	})
+	local pay = PackType.buy(root, buyW, buyH, true, props.onBuy)
+	local buy = pay.button
 	buy.root.Name = "Buy"
 	buy.root.ZIndex = 6
 	local buyX = math.floor(w - Make.bannerLean(h) + leanAt(foot) - pad - (buyW - Make.bannerLean(buyH)))
 	buy.root.Position = UDim2.fromOffset(buyX, foot - buyH)
-	local row = math.floor(h * K.row)
+	local rollH = math.floor(h * K.roll)
 	local rollX = math.floor(leanAt(foot) + pad)
-	local roll = PackRoll.new(root, props.things, buyX - rollX - pad, row, K.rows)
-	roll.root.Position = UDim2.fromOffset(rollX, foot - row * K.rows)
+	local roll = PackRoll.new(root, props.things, buyX - rollX - math.floor(pad / 2), rollH)
+	roll.root.Position = UDim2.fromOffset(rollX, foot - rollH)
 	roll.root.ZIndex = 5
 	roll.set(true)
 
@@ -141,8 +130,7 @@ function PackPoster.new(parent: Instance?, props: Props): Card
 		root = root,
 		buy = buy,
 		set = function(s: { owned: boolean, buy: string })
-			buy.setKind(if s.owned then "secondary" else "primary")
-			buy.setText(s.buy)
+			pay.set(props.id, s.buy, s.owned)
 		end,
 		press = function(down: boolean)
 			Motion.press(scale, down)

@@ -26,6 +26,7 @@ local Slides = require(UI:WaitForChild("Slides"))
 local Button = require(script.Parent:WaitForChild("Button"))
 local PackLife = require(script.Parent:WaitForChild("PackLife"))
 local PackRoll = require(script.Parent:WaitForChild("PackRoll"))
+local PackType = require(script.Parent:WaitForChild("PackType"))
 local Prize = require(script.Parent:WaitForChild("Prize"))
 
 local PackBanner = {}
@@ -36,7 +37,8 @@ export type Props = {
 	height: number,
 	-- The opened panel's height.
 	openHeight: number,
-	-- A phone: its page is this one drawn smaller, so it names fewer, larger.
+	-- A phone: its page is this one drawn smaller, so its wheel names two at
+	-- a time, larger.
 	touch: boolean,
 	slides: { Slide },
 	start: number,
@@ -55,10 +57,10 @@ local K = {
 	-- The words' room: from the banner's leaning side to the car.
 	room = 0.4, -- of the width
 	pad = 0.1,
-	nameY = 0.145, nameSize = 0.23,
-	-- The rows its things roll through: a phone has two, larger.
-	rollY = 0.275, roll = 0.41, rows = 3, touchRows = 2, rollW = 0.33, -- (rollW: of the width)
-	buyH = 0.22, buyFoot = 0.06, buyW = 0.3, buyMin = 34,
+	nameY = 0.15, nameSize = 0.25,
+	-- The wheel its things turn by on.
+	rollY = 0.27, roll = 0.43, rollTouch = 0.4, rollW = 0.36, -- (rollW: of the width)
+	buyH = 0.22, buyFoot = 0.06, buyW = 0.23, buyMin = 34,
 	-- The dark the words stand on: how see-through at the leading side.
 	shade = 0.25,
 	marks = 0.022,
@@ -75,6 +77,8 @@ local O = {
 	dark = 0.4,
 	seconds = 0.4, fade = 0.2, listFrom = 0.45,
 }
+-- The corner chip's room at its words' sides.
+local MORE_PAD = 9
 -- A capital's width, of its size.
 local EM = 0.5
 
@@ -199,15 +203,11 @@ function PackBanner.new(parent: Instance?, props: Props): Banner
 		words.Size = UDim2.fromOffset(w, h)
 		words.ZIndex = 7
 		local size = math.floor(math.min(h * K.nameSize, w * K.room / (#s.name * EM)))
-		local name = Make.text(words, "Name", s.name, Theme.type.hero)
-		name.TextSize = size
-		name.TextTruncate = Enum.TextTruncate.None
+		local name = PackType.name(words, s.id, s.name, size)
 		name.AnchorPoint = Vector2.new(0, 0.5)
 		name.Position = UDim2.fromOffset(math.floor(leanAt(h * K.nameY) + pad), math.floor(h * K.nameY))
 		name.Size = UDim2.fromOffset(w * K.room, size)
-		Make.stroke(name, Theme.color.ground, 1.5, 0.5).ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
-		local rowsUp = if props.touch then K.touchRows else K.rows
-		local roll = PackRoll.new(words, s.things, math.floor(w * K.rollW), math.floor(h * K.roll / rowsUp), rowsUp)
+		local roll = PackRoll.new(words, s.things, math.floor(w * K.rollW), math.floor(h * (if props.touch then K.rollTouch else K.roll)), props.touch)
 		roll.root.Position = UDim2.fromOffset(math.floor(leanAt(h * K.rollY + roll.root.Size.Y.Offset) + pad), math.floor(h * K.rollY))
 		-- Everything, on the opened panel, between its slanted sides.
 		local listW = PW - (dx + lean) - 2 * O.margin
@@ -227,30 +227,20 @@ function PackBanner.new(parent: Instance?, props: Props): Banner
 	local function id(): string
 		return props.slides[clock.at()].id
 	end
-	local function button(name: string, kind: Button.Kind, wide: number, high: number, on: () -> ()): Button.Button
-		local b = Button.new(root, {
-			text = "",
-			kind = kind,
-			width = wide,
-			height = high,
-			style = { font = Theme.type.button.font, size = math.floor(high * 0.5) },
-			banner = true,
-			raised = true,
-			fade = kind == "primary",
-			sound = "",
-			onActivated = on,
-		})
-		b.root.Name = name
-		b.root.ZIndex = 8
-		props.own(b.root)
-		return b
-	end
 	-- Shut: to the showroom, with the price on it.
 	local buyH = math.max(K.buyMin, math.floor(h * K.buyH))
 	local buyTop = math.floor(h * (1 - K.buyFoot)) - buyH
-	local see = button("View", "primary", math.floor(w * K.buyW + Make.bannerLean(buyH)), buyH, function()
+	local function price(name: string, wide: number, high: number, leads: boolean, on: () -> ()): PackType.Buy
+		local b = PackType.buy(root, wide, high, leads, on)
+		b.button.root.Name = name
+		b.button.root.ZIndex = 8
+		props.own(b.button.root)
+		return b
+	end
+	local view = price("View", math.floor(w * K.buyW + Make.bannerLean(buyH)), buyH, true, function()
 		props.view(id())
 	end)
+	local see = view.button
 	see.root.Position = UDim2.fromOffset(math.floor(dx + leanAt(buyTop + buyH) + pad), buyTop)
 	-- Open: the showroom, and the purchase itself.
 	local bandTop = PH * O.footTop
@@ -260,14 +250,27 @@ function PackBanner.new(parent: Instance?, props: Props): Banner
 	local col = (PW - (dx + lean) - 2 * O.margin - (O.cols - 1) * O.gap) / O.cols
 	local over = Make.bannerLean(openH)
 	local buyW, viewW = math.floor(2 * col + O.gap + over), math.floor(col + over)
-	local buy = button("Buy", "primary", buyW, openH, function()
+	local pay = price("Buy", buyW, openH, false, function()
 		props.buy(id())
 	end)
+	local buy = pay.button
 	buy.root.Position = UDim2.fromOffset(math.floor(left + col + O.gap), openY)
-	local tour = button("Showroom", "light", viewW, openH, function()
-		props.view(id())
-	end)
-	tour.setText("SHOWROOM")
+	local tour = Button.new(root, {
+		text = "SHOWROOM",
+		kind = "light",
+		width = viewW,
+		height = openH,
+		style = { font = Theme.type.button.font, size = math.floor(openH * 0.46) },
+		soft = true,
+		raised = true,
+		sound = "",
+		onActivated = function()
+			props.view(id())
+		end,
+	})
+	tour.root.Name = "Showroom"
+	tour.root.ZIndex = 8
+	props.own(tour.root)
 	tour.root.Position = UDim2.fromOffset(math.floor(left), openY)
 	buy.root.Visible, tour.root.Visible = false, false
 
@@ -276,23 +279,29 @@ function PackBanner.new(parent: Instance?, props: Props): Banner
 	local moreH = math.max(K.moreMin, math.floor(h * K.more))
 	local more = Make.text(root, "More", "", Theme.type.label)
 	more.TextSize = math.floor(moreH * 0.62)
-	more.BackgroundColor3 = Theme.color.ground
-	more.BackgroundTransparency = 0.2
 	more.AutomaticSize = Enum.AutomaticSize.X
 	more.Size = UDim2.fromOffset(0, moreH)
 	more.AnchorPoint = Vector2.new(1, 0)
 	-- (The top corner: at the foot it stood on the VIP's flames.)
-	more.Position = UDim2.fromOffset(math.floor(dx + w - lean * 0.3 - pad * 0.7), math.floor(h * 0.055))
+	more.Position = UDim2.fromOffset(math.floor(dx + w - lean * 0.3 - pad * 0.7) - MORE_PAD, math.floor(h * 0.055))
 	more.TextTruncate = Enum.TextTruncate.None
 	more.ZIndex = 8
-	Make.corner(more, Theme.radius.sm)
-	Make.pad(more, 0, 8, 0, 8)
+	-- (Its ground leans as the banner does; beside it, not in it: a label's
+	-- children are drawn over its words.)
+	local under = Make.image(root, "MoreGround", Make.art.chipSoft, Theme.color.ground, 0.25)
+	under.ScaleType = Enum.ScaleType.Slice
+	under.SliceCenter = Make.art.chipSoftSlice
+	under.SliceScale = moreH / Make.art.chipHeight
+	under.AnchorPoint = Vector2.new(1, 0)
+	under.Position = more.Position + UDim2.fromOffset(MORE_PAD, 0)
+	under.ZIndex = 7
 	local marks, mark = Slides.marks(root, #props.slides, math.max(3, math.floor(h * K.marks + 0.5)))
 	marks.ZIndex = 8
 	marks.AnchorPoint = Vector2.new(1, 0.5)
 	local function besideMore()
 		local k = math.max(root.AbsoluteSize.X / PW, 0.01)
-		marks.Position = UDim2.fromOffset(math.floor(more.Position.X.Offset - more.AbsoluteSize.X / k - 10), math.floor(more.Position.Y.Offset + moreH / 2))
+		under.Size = UDim2.fromOffset(math.ceil(more.AbsoluteSize.X / k) + 2 * MORE_PAD, moreH)
+		marks.Position = UDim2.fromOffset(math.floor(more.Position.X.Offset - more.AbsoluteSize.X / k - MORE_PAD - 9), math.floor(more.Position.Y.Offset + moreH / 2))
 	end
 	more:GetPropertyChangedSignal("AbsoluteSize"):Connect(besideMore)
 	besideMore()
@@ -319,8 +328,8 @@ function PackBanner.new(parent: Instance?, props: Props): Banner
 	end
 	clock = Slides.run(hit, #props.slides, props.start, function(at: number, instant: boolean)
 		mark(at)
-		see.setText(`VIEW  {props.slides[at].price}`)
-		buy.setText(props.slides[at].price)
+		view.set(props.slides[at].id, props.slides[at].price, false)
+		pay.set(props.slides[at].id, props.slides[at].price, false)
 		more.Text = `ALL {#props.slides[at].things}  ▼`
 		local info = TweenInfo.new(Slides.FADE, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 		for i, d in drawn do

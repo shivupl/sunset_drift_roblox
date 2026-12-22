@@ -27,8 +27,9 @@ local ItemPicture = require(script.Parent:WaitForChild("ItemPicture"))
 
 local Prize = {}
 
--- `mark`: a word as its picture, or over it ("2x" on the coin).
-export type Thing = { key: string, name: string, picture: ItemPicture.Picture?, image: string?, mark: string?, only: boolean }
+-- `tail`: the end of its name that only says what sort of thing it is, set
+-- lighter (Prize.words). `mark`: a word as its picture, or over it ("2x" on the coin).
+export type Thing = { key: string, name: string, tail: string?, picture: ItemPicture.Picture?, image: string?, mark: string?, only: boolean }
 export type Card = {
 	root: TextButton,
 	-- Filled: until then the card stands empty. `quiet`: at once.
@@ -132,6 +133,33 @@ function Prize.textSize(things: { Thing }, w: number, h: number, letter: number?
 	return math.max(7, math.floor(size))
 end
 
+-- A name in two weights: what it is loud, and its tail, what sort of thing
+-- that is, smaller and light (SILVER paint). The owner, 2026-12-22, of the
+-- packs' names all in one weight: "looks kind of robotic".
+-- The tail's size, of the name's.
+Prize.TAIL = 0.82
+
+local function plain(s: string): string
+	return (s:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
+end
+
+-- A thing's name for a RichText label of this size.
+function Prize.words(t: Thing, size: number): string
+	local tail = t.tail
+	if not tail or #tail >= #t.name then
+		return plain(t.name)
+	end
+	local lead = string.sub(t.name, 1, #t.name - #tail - 1)
+	local small = math.max(8, math.floor(size * Prize.TAIL + 0.5))
+	return `{plain(lead)} <font size="{small}" weight="400" color="#{Theme.packTail:ToHex()}">{plain(tail)}</font>`
+end
+
+-- How many letters of the full size a name is as wide as.
+function Prize.letters(t: Thing): number
+	local tail = if t.tail then #t.tail else 0
+	return #t.name - tail * (1 - Prize.TAIL)
+end
+
 local function drawn(art: Frame, t: Thing, markSize: number, ink: Color3)
 	if t.picture then
 		ItemPicture.paint(art, t.picture)
@@ -168,8 +196,22 @@ local function named(parent: Instance, text: string, size: number, color: Color3
 	return l
 end
 
--- A thing's picture alone, filling `art`.
+-- A thing's picture alone, filling `art`, on the dark. One that is only a
+-- word ("%") is struck on a gold medal, as the coin beside it is.
 function Prize.picture(art: Frame, t: Thing, markSize: number, ink: Color3)
+	if t.mark and not t.image and not t.picture then
+		local medal = Make.frame(art, "Medal", WHITE, 0)
+		medal.AnchorPoint = Vector2.new(0.5, 0.5)
+		medal.Position = UDim2.fromScale(0.5, 0.5)
+		medal.Size = UDim2.fromScale(0.86, 0.86)
+		Make.corner(medal, Theme.radius.pill)
+		local g = Instance.new("UIGradient")
+		g.Color = FOIL.small
+		g.Rotation = 60
+		g.Parent = medal
+		drawn(art, t, markSize * 0.78, INK)
+		return
+	end
 	drawn(art, t, markSize, ink)
 end
 
@@ -412,12 +454,12 @@ function Prize.slabs(parent: Instance, things: { Thing }, w: number, cols: numbe
 		local box = Make.frame(root, "Prize_" .. t.key)
 		box.Position = UDim2.fromOffset(math.floor(Make.bannerLean(tall - y - cell) + c * (cw + gap)), y)
 		box.Size = UDim2.fromOffset(math.floor(cw + lean), cell)
-		local edge = Make.chip(box, "Edge", "button", cell, if t.only then WHITE else Theme.color.line)
+		local edge = Make.chip(box, "Edge", "soft", cell, if t.only then WHITE else Theme.color.line)
 		edge.Size = UDim2.fromScale(1, 1)
 		if t.only then
 			foil(edge, FOIL.small)
 		end
-		local face = Make.chip(box, "Face", "button", cell - 3, Theme.color.ground)
+		local face = Make.chip(box, "Face", "soft", cell - 3, Theme.color.ground)
 		face.Position = UDim2.fromOffset(1.5, 1.5)
 		face.Size = UDim2.new(1, -3, 1, -3)
 		face.ZIndex = 2
@@ -426,12 +468,14 @@ function Prize.slabs(parent: Instance, things: { Thing }, w: number, cols: numbe
 		art.Position = UDim2.fromOffset(math.floor(lean + pad + side / 2), math.floor(cell / 2))
 		art.Size = UDim2.fromOffset(side, side)
 		art.ZIndex = 3
-		drawn(art, t, side / math.max(#(t.mark or "") * EM, 1), Theme.color.gold)
+		Prize.picture(art, t, side * 0.8, Theme.color.gold)
 		local image = art:FindFirstChild("Image")
 		if (t.key == "car" or t.key == "cabin") and image and image:IsA("GuiObject") then
 			image.Size = UDim2.fromScale(1.15, 1.15)
 		end
 		local name = named(box, t.name, size, if t.only then Theme.color.gold else Theme.color.text)
+		name.RichText = true
+		name.Text = Prize.words(t, size)
 		local x = math.floor(lean + side + 2 * pad)
 		name.Position = UDim2.fromOffset(x, 0)
 		name.Size = UDim2.new(1, -x - math.floor(lean) - 2, 1, 0)
