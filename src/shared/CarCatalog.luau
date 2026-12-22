@@ -2223,7 +2223,8 @@ local cars: { [string]: CarEntry } = {
 			},
 		},
 	},
-	-- THE GHAWWASA ("the submarine", the Gulf's name for it). The 1990s
+	-- THE SHABAH ("the ghost", the Saudi name for it; called Ghawwasa until
+	-- the owner's list of nicknames, 2026-12-22; its id stays ghawwasa). The 1990s
 	-- full-size luxury saloon from the Creator Store (asset 11146456458, an
 	-- A-Chassis car), brought to the store-car standard by storecar.py
 	-- ghawwasa: store meshes by id, interior kept (wood dash, the maker's
@@ -2238,8 +2239,8 @@ local cars: { [string]: CarEntry } = {
 	-- 3.04 m wheelbase. Triangles: 140,077 in the store model,
 	-- 123,512 here (101 parts kept, 68 dropped).
 	ghawwasa = {
-		displayName = "Ghawwasa",
-		blurb = "The 90s flagship the Gulf calls the submarine.",
+		displayName = "Shabah",
+		blurb = "The 90s flagship the Saudis call the ghost.",
 		order = 19,
 		scale = 1.2,
 		rig = {

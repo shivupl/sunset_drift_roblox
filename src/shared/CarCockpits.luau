@@ -107,7 +107,7 @@ CarCockpits.cars = {
 	-- The Karolla's sport wheel and its quick-release hub, eight store parts;
 	-- the column leans 35 degrees back, as a drift build's does.
 	karolla = cockpit({ "SteeringWheel", "SteeringWheel_2", "SteeringWheel_3", "SteeringWheel_4", "SteeringWheel_5", "SteeringWheel_6", "SteeringWheel_7", "SteeringWheel_8" }, { -0.3768, 0.7452, -0.4752 }, { -0.0005, 0.5766, 0.817 }, 0.336),
-	-- The Ghawwasa's wood-rimmed wheel, three textured store parts and the
+	-- The Shabah's wood-rimmed wheel, three textured store parts and the
 	-- horn button's disc (made plain, its star dropped).
 	ghawwasa = cockpit({ "SteeringWheel", "SteeringWheel_2", "SteeringWheel_3", "SteeringWheel_4" }, { -0.3967, 0.7811, -0.2125 }, { -0.0146, 0.3009, 0.9535 }, 0.411),
 	-- The Altema's wheel, three store parts.

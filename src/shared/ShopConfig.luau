@@ -33,7 +33,7 @@ ShopConfig.cars = {
 	-- The owner's picks from the wider store search, 2026-12-22: first
 	-- guesses for the owner to set. The Karolla beside the starters (a light
 	-- old saloon), the Kamri Lux over the Kamri for its cabin, the Altema
-	-- beside the Krown Vik, the Ghawwasa under the Kruzer 80 (a classic
+	-- beside the Krown Vik, the Shabah (id ghawwasa) under the Kruzer 80 (a classic
 	-- flagship).
 	karolla = 25_000,
 	kamrilux = 30_000,
