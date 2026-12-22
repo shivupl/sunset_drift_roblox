@@ -689,8 +689,9 @@ GarageConfig.packs = {
 	cabin = { starter = "LUX INTERIOR" } :: { [string]: string },
 	-- The pack's car in Arabic, after its name and on the pack's previews (the
 	-- owner, 2026-12-23: "for the ghost thing it would be cool if u put the
-	-- arabic name also"): shabah, "ghost", what the car is called there.
-	arabic = { vip = "شبح" } :: { [string]: string },
+	-- arabic name also"): al-shabah, "the ghost", what the car is called there
+	-- (the owner's own check, the same day; not shaikh, which differs by dots).
+	arabic = { vip = "الشبح" } :: { [string]: string },
 	-- Its courtesy light, on all the while: the seats show through the glass
 	-- from outside too. From the driver's seat, studs.
 	cabinLight = { at = Vector3.new(1.7, 2.2, 1), brightness = 1.1, range = 9, color = Color3.fromRGB(255, 226, 196) },
