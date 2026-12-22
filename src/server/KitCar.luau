@@ -983,17 +983,8 @@ function KitCar.start()
 		return
 	end
 	available = here
-	-- A spawn from the kit car: the new car of ours goes where the kit car
-	-- stands. Driving on in the kit car, it stays driven until the new one
-	-- (built in `seatFirst`) takes its place in one step, as a drive taken
-	-- from the menu does; otherwise it goes (its body was the old car's).
-	CarSpawner.spawnAt = function(player: Player): CFrame?
-		if not cars[player] then
-			return nil
-		end
-		if KitCar.startMode(player) then
-			return (place(player, 0))
-		end
+	-- Out of the kit car, and it goes; where it stood.
+	local function leave(player: Player): CFrame?
 		asks[player] = (asks[player] or 0) + 1
 		drop(player)
 		local character = player.Character
@@ -1006,6 +997,24 @@ function KitCar.start()
 		stashed[player] = nil
 		remove(player)
 		return pose
+	end
+	-- A spawn from the kit car: the new car of ours goes where the kit car
+	-- stands. Driving on in the kit car, it stays driven until the new one
+	-- (built in `seatFirst`) takes its place in one step, as a drive taken
+	-- from the menu does; otherwise it goes (its body was the old car's).
+	CarSpawner.spawnAt = function(player: Player): CFrame?
+		if not cars[player] then
+			return nil
+		end
+		if KitCar.startMode(player) then
+			return (place(player, 0))
+		end
+		return leave(player)
+	end
+	CarSpawner.dropDriven = function(player: Player)
+		if cars[player] then
+			leave(player)
+		end
 	end
 	-- A spawn seats the player in the kit car, built from the car of ours
 	-- just made; that car is held where it stands until then, never driven.

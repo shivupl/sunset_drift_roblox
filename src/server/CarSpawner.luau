@@ -464,7 +464,15 @@ end
 -- A borrowed car's time is up (Rentals): the car is taken away, from under
 -- its driver if need be, and `backId` (a car the player owns) is set as
 -- theirs again, unbuilt, so they stand on foot where it was.
+-- The kit car wearing it goes first (`dropDriven`, set by KitCar): without
+-- that the car of ours went and the kit car stayed under its driver, a
+-- borrowed car kept for good (seen 2026-12-22 on the VIP pack's test drive).
+CarSpawner.dropDriven = nil :: ((player: Player) -> ())?
 function CarSpawner.takeBack(player: Player, backId: string?)
+	local drop = CarSpawner.dropDriven
+	if drop then
+		drop(player)
+	end
 	despawn(player)
 	if backId then
 		player:SetAttribute(VehicleRig.CAR_ID_ATTRIBUTE, backId)
