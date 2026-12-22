@@ -99,13 +99,17 @@ ShopConfig.newCarPrice = 50_000
 -- and these passes.
 export type Pass = { id: string, name: string, blurb: string, robux: number, passId: number }
 ShopConfig.passes = {
+	-- Not sold since 2026-12-22: the packs carry 2x cash for a time, and a
+	-- 2x for good would undercut them and the timed boosts to come. The
+	-- server still honours it (PassDouble).
 	double = { id = "double", name = "2x Cash", blurb = "Every slide banks double", robux = 129, passId = 0 },
+	starter = { id = "starter", name = "Starter", blurb = "Kamri Lux, dressed, and 3 days of 2x cash", robux = 149, passId = 0 },
 	-- "VIP", not the guide's "Premium": Premium is Roblox's own subscription.
 	vip = {
 		id = "vip",
 		name = "VIP",
-		blurb = "VIP tag in chat, 15% off cars and parts, +1,500 cash with every daily case, the VIP paint",
-		robux = 449,
+		blurb = "The Shabah, dressed, 2 weeks of 2x cash, 20% off all cars, +1,500 cash with every daily case",
+		robux = 499,
 		passId = 0,
 	},
 } :: { [string]: Pass }
@@ -114,11 +118,38 @@ ShopConfig.passes = {
 -- random reward makes it a paid random item (Roblox's policy: odds and the
 -- restricted-user rules).
 ShopConfig.vip = {
-	discount = 0.15, -- off cash prices of cars and cosmetics (not plates)
+	-- Off the cash price of cars and of renting them. The owner, 2026-12-22:
+	-- "what about 20% off all cars"; 15 % off cars and parts until then.
+	-- The chat tag went the same day ("vip chat tag dont matter").
+	discount = 0.2,
 	dailyCash = 1_500, -- added to each daily case claimed
-	paint = "paint_vip",
-	tag = "VIP",
 }
+
+-- What the two packs hold (the owner's sheet of 2026-12-22, "yes please
+-- build both packs"). A pack is a pass bought once: its car, its parts and
+-- its 2x cash time land together, once (Shop.grantPack), and the car
+-- arrives wearing the parts, as the pack's showroom shows it.
+--   car    only this pack has it: the dealership neither sells nor rents
+--          it (a test drive stays free)
+--   look   a slot's item each; the parts are the player's for every car
+--   boost  seconds of 2x cash, real time from the purchase, added to any
+--          still running, never multiplied with it
+-- Items only VIP has are marked `vipOnly` in CosmeticsConfig.
+export type Pack = { car: string, look: { [string]: string }, boost: number }
+ShopConfig.packs = {
+	starter = {
+		car = "kamrilux",
+		look = { paint = "paint_silver", finish = "finish_metallic", rims = "rims_chrome", exhaust = "exhaust_twin" },
+		boost = 3 * 86400,
+	},
+	vip = {
+		car = "ghawwasa",
+		look = { paint = "paint_royalblack", rims = "rims_champagne", exhaust = "exhaust_titanium", tint = "tint_limo", flame = "flame_blue" },
+		boost = 14 * 86400,
+	},
+} :: { [string]: Pack }
+-- As the store lists them.
+ShopConfig.packOrder = { "starter", "vip" }
 
 ShopConfig.doubleCashMultiplier = 2
 

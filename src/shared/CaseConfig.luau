@@ -115,7 +115,6 @@ CaseConfig.items = {
 	paint_rose = "epic", -- the owner's table, 2026-12-18
 	finish_metallic = "rare",
 	rims_bronze = "rare",
-	rims_champagne = "rare", -- the owner, 2026-12-18: rare, under Gold
 	decal_gradient = "rare",
 	exhaust_oval = "rare",
 	exhaust_quad = "rare",
@@ -124,7 +123,6 @@ CaseConfig.items = {
 	-- Epic
 	rims_gold = "legendary", -- the owner's table, 2026-12-18
 	exhaust_titanium = "epic",
-	flame_blue = "epic",
 	paint_frost = "epic", -- case only
 	paint_oud = "legendary", -- the owner's table, 2026-12-18 -- case only
 	-- Legendary
@@ -148,7 +146,11 @@ CaseConfig.shown = {
 	paint_pink = "rare",
 	paint_lime = "common",
 	paint_sky = "common",
-	paint_vip = "legendary",
+	paint_vip = "epic", -- sold for cash since 2026-12-22, not the VIP's
+	-- The VIP pack's own (2026-12-22; the rims and the flame left the case).
+	paint_royalblack = "legendary",
+	rims_champagne = "legendary",
+	flame_blue = "legendary",
 	rims_copper = "rare",
 	rims_blue = "epic",
 	rims_rosegold = "legendary",

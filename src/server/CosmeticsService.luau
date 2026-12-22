@@ -26,7 +26,6 @@ local CosmeticsConfig = require(Shared:WaitForChild("CosmeticsConfig"))
 local CarCosmeticMounts = require(Shared:WaitForChild("CarCosmeticMounts"))
 local CarLook = require(Shared:WaitForChild("CarLook"))
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
-local Shop = require(Shared:WaitForChild("Shop"))
 local Store = require(Shared:WaitForChild("Store"))
 local StoreConfig = require(Shared:WaitForChild("StoreConfig"))
 local Economy = require(script.Parent.Economy)
@@ -121,8 +120,12 @@ local function buy(player: Player, id: any): Reply
 	end
 	-- From the daily case, the VIP pass or for Robux only (monetization,
 	-- 2026-11-05; the store, 2026-11-11): never for cash.
-	-- StoreConfig.sellAll lifts both this and the shelf check for now.
-	local source = if StoreConfig.sellAll then "permanent" else Store.source(item)
+	-- StoreConfig.sellAll lifts both this and the shelf check for now, but
+	-- never for the VIP pack's own: they are what the pack is bought for.
+	local source: string = Store.source(item)
+	if StoreConfig.sellAll and source ~= "vip" then
+		source = "permanent"
+	end
 	if source == "case" or source == "vip" or source == "robux" then
 		return { status = "notforsale" }
 	end
@@ -131,8 +134,8 @@ local function buy(player: Player, id: any): Reply
 	if source == "drop" and not Store.inStock(id, os.time()) then
 		return { status = "notinstock" }
 	end
-	-- The VIP's discount (ShopService sets the attribute from the pass).
-	local price = Shop.price(item.price, player:GetAttribute("PassVip") == true)
+	-- (The VIP's discount is off cars alone since 2026-12-22.)
+	local price = item.price
 	local outcome = Economy.buyCosmetic(player, id, price)
 	if outcome == "ok" then
 		Analytics.spent(player, price, id)

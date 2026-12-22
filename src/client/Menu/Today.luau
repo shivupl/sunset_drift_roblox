@@ -40,7 +40,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Store = require(Shared:WaitForChild("Store"))
 local StoreConfig = require(Shared:WaitForChild("StoreConfig"))
-local Shop = require(Shared:WaitForChild("Shop"))
 local Cases = require(Shared:WaitForChild("Cases"))
 local CosmeticsConfig = require(Shared:WaitForChild("CosmeticsConfig"))
 local CaseConfig = require(Shared:WaitForChild("CaseConfig"))
@@ -195,10 +194,6 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 		return table.find(csv("Wishlist"), id) ~= nil
 	end
 
-	local function vip(): boolean
-		return player:GetAttribute("PassVip") == true
-	end
-
 	local function caseReady(): boolean
 		return Cases.ready({
 			streak = tonumber(player:GetAttribute("CaseStreak")) or 0,
@@ -291,7 +286,7 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 			return if set.robux then 0 else Store.setPrice(set, owns)
 		end
 		local item = itemOf(key)
-		return if item and not item.robux then Shop.price(item.price, vip()) else 0
+		return if item and not item.robux then item.price else 0
 	end
 
 	-- A set's picture: its parts, up to four, in a square.
@@ -323,7 +318,7 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 			key = item.id,
 			slot = cat,
 			name = item.name,
-			price = if item.robux then 0 else Shop.price(item.price, vip()),
+			price = if item.robux then 0 else item.price,
 			rare = item.rare == true,
 			shape = if ROUND[cat] then "swatch" elseif WIDE[cat] then "wide" else "row",
 			fades = false,
@@ -661,7 +656,7 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 		end
 		local cat = item.category :: string
 		local owned = owns(item.id)
-		local cash = if owned or item.robux then 0 else Shop.price(item.price, vip())
+		local cash = if owned or item.robux then 0 else item.price
 		local inCar = shell.hooks.current() ~= nil
 		local flame: CarPreview.Flame? = nil
 		if cat == "flame" and item.flameColor then
@@ -819,7 +814,7 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 			elseif item.robux then
 				return { name = item.name, rare = rare, action = "buy", price = 0, label = `BUY  {robux(item.robux)}` }
 			end
-			return { name = item.name, rare = rare, action = "buy", price = Shop.price(item.price, vip()) }
+			return { name = item.name, rare = rare, action = "buy", price = item.price }
 		end,
 		action = function()
 			local key = picked()
@@ -868,7 +863,7 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 					name = item.name,
 					rare = item.rare == true,
 					what = `{CATEGORY_WORDS[item.category :: string] or "ITEM"}, yours on every car`,
-					price = Shop.price(item.price, vip()),
+					price = item.price,
 					entry = itemEntry(item),
 				}, function()
 					local status = cosmeticsAction("buy", item.id)

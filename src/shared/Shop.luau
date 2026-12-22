@@ -22,6 +22,54 @@ function Shop.ownsCar(owned: { string }, carId: string): boolean
 	return ShopConfig.cars[carId] == 0 or table.find(owned, carId) ~= nil
 end
 
+-- The pack a car comes with, when only a pack has it (ShopConfig.packs).
+function Shop.packOf(carId: string): string?
+	for id, pack in ShopConfig.packs do
+		if pack.car == carId then
+			return id
+		end
+	end
+	return nil
+end
+
+-- Whether cash earned at `now` (os.time seconds) counts double: the 2x Cash
+-- pass, or a pack's time still running. Never more than double.
+function Shop.doubled(pass: boolean, boostUntil: number, now: number): boolean
+	return pass or now < boostUntil
+end
+
+-- Puts a pack on a profile. The car and the parts are made good whenever
+-- one is missing (a pack that gains a part later gives it to its owners);
+-- the 2x time and the car's look come once, with the pack itself. Mutates
+-- `p` and returns whether anything changed.
+type PackProfile = { cars: { string }, cosmetics: { string }, looks: { [string]: any }, packs: { string }, boostUntil: number }
+function Shop.grantPack(p: PackProfile, packId: string, now: number): boolean
+	local pack = ShopConfig.packs[packId]
+	if not pack then
+		return false
+	end
+	local changed = false
+	if not table.find(p.cars, pack.car) then
+		table.insert(p.cars, pack.car)
+		changed = true
+	end
+	for _, id in pack.look do
+		if not table.find(p.cosmetics, id) then
+			table.insert(p.cosmetics, id)
+			changed = true
+		end
+	end
+	if not table.find(p.packs, packId) then
+		table.insert(p.packs, packId)
+		p.boostUntil = math.max(p.boostUntil, now) + pack.boost
+		if p.looks[pack.car] == nil then
+			p.looks[pack.car] = table.clone(pack.look)
+		end
+		changed = true
+	end
+	return changed
+end
+
 -- A cash price with the VIP's discount, rounded down to 100.
 function Shop.price(base: number, vip: boolean): number
 	if not vip or base <= 0 then

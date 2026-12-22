@@ -37,6 +37,7 @@ export type Item = {
 	reflectance: number?,
 	darken: number?, -- finish only: the paint colour's value this much lower (0..1)
 	desaturate: number?, -- finish only: the paint colour's saturation this much lower (0..1)
+	shine: number?, -- paint only: the least the painted body reflects under any finish but Matte (0..1)
 	pearl: boolean?, -- paint only: a pearl paint, its colour shifting with the angle and the light (render.pearlPaints, Shared.Pearl)
 	text: string?,
 	textColor: Color3?,
@@ -72,7 +73,7 @@ export type Item = {
 	-- the garage runs from flameCore to flameColor, the style's own colours.
 	flameStyle: string?,
 	-- Not sold for cash: from the daily case only (CaseConfig), or the VIP
-	-- pass's (ShopConfig.vip). Monetization, 2026-11-05.
+	-- pack's (ShopConfig.packs). Monetization, 2026-11-05.
 	caseOnly: boolean?,
 	vipOnly: boolean?,
 	-- The store (StoreConfig, Store; docs/superpowers/specs/2026-11-11-store-design.md).
@@ -677,8 +678,14 @@ CosmeticsConfig.items = {
 	{ id = "paint_oud", category = "paint", name = "Oud", price = 15000, caseOnly = true, rare = true, color = Color3.fromHex("#4B1C1E") },
 	{ id = "paint_frost", category = "paint", name = "Frost Pearl", price = 15000, caseOnly = true, rare = true, color = Color3.fromHex("#DCE6EA") },
 	{ id = "paint_mirage", category = "paint", name = "Mirage", price = 50000, caseOnly = true, rare = true, color = Color3.fromHex("#C8A96A") },
-	-- The VIP pass's own paint (ShopConfig.vip.paint): owned with the pass.
-	{ id = "paint_vip", category = "paint", name = "Royal Maroon", price = 10000, vipOnly = true, rare = true, color = Color3.fromHex("#5B0F1F") },
+	-- The VIP pass's own paint until 2026-12-22, sold for cash since.
+	{ id = "paint_vip", category = "paint", name = "Royal Maroon", price = 10000, rare = true, color = Color3.fromHex("#5B0F1F") },
+	-- The VIP pack's own (ShopConfig.packs; the owner, 2026-12-22, of
+	-- the maroon: "i feel like the black paint just looks clean?"). Darker
+	-- than Asphalt Black and with a shine of its own under any finish, so
+	-- it is not the 4,000 black again.
+	-- 0.06 seen in the pack's room (0.22 took the sky's blue and read navy).
+	{ id = "paint_royalblack", category = "paint", name = "Royal Black", price = 10000, vipOnly = true, rare = true, color = Color3.fromHex("#08070B"), shine = 0.06 },
 	-- The pearl paints (2026-12-19, the owner: "make them their own paint
 	-- that works sepperately and can have the other finishes be applied to
 	-- them"): colours that shift with the angle and the light
@@ -769,7 +776,7 @@ CosmeticsConfig.items = {
 	-- Garage round 2 §4: two more, both on Glass at the gloss end of the
 	-- FINISH ladder (reflectance 0 keeps the colour, with the lit sheen).
 	{ id = "rims_red", category = "rims", name = "Candy Red", price = 6000, color = Color3.fromHex("#A3161C"), material = Enum.Material.Glass, reflectance = 0 },
-	{ id = "rims_champagne", category = "rims", name = "Champagne", price = 9000, color = Color3.fromHex("#C4AE84"), material = Enum.Material.Metal, reflectance = 0.18 },
+	{ id = "rims_champagne", category = "rims", name = "Champagne", price = 9000, vipOnly = true, rare = true, color = Color3.fromHex("#C4AE84"), material = Enum.Material.Metal, reflectance = 0.18 },
 	-- The store's drops and its Robux rim (2026-11-11; unseen, as the paints).
 	{ id = "rims_copper", category = "rims", name = "Copper", price = 9000, drop = true, color = Color3.fromHex("#A8623A"), material = Enum.Material.Metal, reflectance = 0.1 },
 	{ id = "rims_blue", category = "rims", name = "Electric Blue", price = 9000, drop = true, color = Color3.fromHex("#1F5FD0"), material = Enum.Material.Glass, reflectance = 0 },
@@ -892,7 +899,7 @@ CosmeticsConfig.items = {
 	{ id = "flame_classic", category = "flame", name = "Classic", price = 0, flameStyle = "classic", flameCore = Color3.fromHex("#6C8CFF"), flameColor = Color3.fromHex("#FF6A1A") },
 	{ id = "flame_crackle", category = "flame", name = "Crackle", price = 5000, flameStyle = "crackle", flameCore = Color3.fromHex("#4A7BFF"), flameColor = Color3.fromHex("#FF8A2A") },
 	{ id = "flame_twostep", category = "flame", name = "2-Step", price = 7500, flameStyle = "twostep", flameCore = Color3.fromHex("#FFD27A"), flameColor = Color3.fromHex("#FF8A2A") },
-	{ id = "flame_blue", category = "flame", name = "Blue Flame", price = 10000, rare = true, drop = true, flameStyle = "blue", flameCore = Color3.fromHex("#2E5BFF"), flameColor = Color3.fromHex("#B040FF") },
+	{ id = "flame_blue", category = "flame", name = "Blue Flame", price = 10000, rare = true, vipOnly = true, flameStyle = "blue", flameCore = Color3.fromHex("#2E5BFF"), flameColor = Color3.fromHex("#B040FF") },
 } :: { Item }
 
 local byId: { [string]: Item } = {}

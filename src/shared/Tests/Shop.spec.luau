@@ -6,6 +6,9 @@ local Shared = script.Parent.Parent
 local Shop = require(Shared.Shop)
 local ShopConfig = require(Shared.ShopConfig)
 local ConfigLoader = require(Shared.ConfigLoader)
+local CosmeticsConfig = require(Shared.CosmeticsConfig)
+local CarLook = require(Shared.CarLook)
+local Store = require(Shared.Store)
 local Tests = require(script.Parent)
 type T = Tests.T
 
@@ -42,7 +45,7 @@ return function(t: T)
 	t.ok(Shop.ownsCar({}, "kamri"), "cars: the hidden generated Kamri stays free")
 
 	t.eq(Shop.price(10000, false), 10000, "vip: no pass, full price")
-	t.eq(Shop.price(10000, true), 8500, "vip: 15 % off")
+	t.eq(Shop.price(10000, true), 8000, "vip: 20 % off")
 	t.eq(Shop.price(0, true), 0, "vip: free stays free")
 
 	-- Renting (the owner, 2026-12-10: "add a buy rent and test drive
@@ -79,6 +82,63 @@ return function(t: T)
 	for key, pass in ShopConfig.passes do
 		t.ok(pass.robux > 0, `passes: {key} priced`)
 	end
+
+	-- The packs (the owner's sheet, 2026-12-22): each has its pass, a car
+	-- on the menu that is nobody's starter, and parts that are real, each in
+	-- its own slot. The Lux is the Starter's one exclusive.
+	t.eq(#ShopConfig.packOrder, 2, "packs: two")
+	t.eq(ShopConfig.passes.starter.robux, 149, "packs: the Starter's price")
+	t.eq(ShopConfig.passes.vip.robux, 499, "packs: the VIP's price")
+	for _, id in ShopConfig.packOrder do
+		local pack = ShopConfig.packs[id]
+		t.ok(pack ~= nil and ShopConfig.passes[id] ~= nil, `packs: {id} has its pass`)
+		t.ok(cars[pack.car] ~= nil and not (cars[pack.car] :: any).hidden, `packs: {id}'s car is on the menu`)
+		t.ok(not Shop.isStarter(pack.car), `packs: {id}'s car is not free to a new player`)
+		t.eq(Shop.packOf(pack.car), id, `packs: {id}'s car knows its pack`)
+		t.ok(pack.boost > 0, `packs: {id} has 2x time`)
+		for slot, itemId in pack.look do
+			local item = CosmeticsConfig.find(itemId)
+			t.ok(item ~= nil and (item.category :: string) == slot, `packs: {id}'s {itemId} goes in {slot}`)
+			t.ok(table.find(CarLook.SLOTS, slot :: any) ~= nil, `packs: {slot} is a slot`)
+			if item and id == "starter" then
+				t.ok(Store.source(item) ~= "vip", `packs: the Starter's {itemId} can be bought too`)
+			end
+		end
+	end
+	for _, item in CosmeticsConfig.items do
+		if item.vipOnly then
+			t.eq(ShopConfig.packs.vip.look[item.category], item.id, `packs: {item.id} is in the VIP pack`)
+		end
+	end
+	t.eq(Shop.packOf("batrol"), nil, "packs: the top car is bought for cash")
+
+	-- Granted once: the car, the parts, the look and the 2x time; again, and
+	-- nothing moves; a part missing later is made good without more time.
+	local vip = ShopConfig.packs.vip
+	local q = { cars = { "kamri07" }, cosmetics = { "tint_limo" }, looks = {} :: { [string]: any }, packs = {} :: { string }, boostUntil = 0 }
+	t.ok(Shop.grantPack(q, "vip", 1000), "grant: the first changes the profile")
+	t.ok(Shop.ownsCar(q.cars, vip.car), "grant: the car")
+	for _, itemId in vip.look do
+		t.ok(table.find(q.cosmetics, itemId) ~= nil, `grant: {itemId}`)
+	end
+	t.eq(#q.cosmetics, 5, "grant: a part owned already is not doubled")
+	t.eq(q.looks[vip.car].paint, vip.look.paint, "grant: the car wears the pack")
+	t.eq(q.boostUntil, 1000 + vip.boost, "grant: 2x from now")
+	t.ok(not Shop.grantPack(q, "vip", 5000), "grant: again changes nothing")
+	t.eq(q.boostUntil, 1000 + vip.boost, "grant: no more time from a second look")
+	table.remove(q.cosmetics, table.find(q.cosmetics, "flame_blue") :: number)
+	q.looks[vip.car].paint = "paint_red"
+	t.ok(Shop.grantPack(q, "vip", 9000), "grant: a missing part comes back")
+	t.eq(q.boostUntil, 1000 + vip.boost, "grant: without more time")
+	t.eq(q.looks[vip.car].paint, "paint_red", "grant: a look since changed is left")
+	t.ok(Shop.grantPack(q, "starter", 2000), "grant: the other pack")
+	t.eq(q.boostUntil, 1000 + vip.boost + ShopConfig.packs.starter.boost, "grant: its time goes on the end")
+	t.ok(vip.look.paint == "paint_royalblack", "grant: the config is not the profile's")
+	t.ok(not Shop.grantPack(q, "nothing", 1), "grant: an unknown pack")
+
+	t.ok(Shop.doubled(true, 0, 10), "2x: the pass")
+	t.ok(Shop.doubled(false, 11, 10), "2x: a pack's time running")
+	t.ok(not Shop.doubled(false, 10, 10), "2x: over at its time")
 
 	-- A receipt is granted once, and never takes away or doubles an item.
 	local p = { cosmetics = { "paint_pearl" }, receipts = {} :: { string } }

@@ -10,9 +10,9 @@ local StoreConfig = {}
 
 -- FOR NOW (the owner, 2026-12-18: "for now make everything purchaseable not
 -- just "store" or case or vip"): while true, the garage sells every item
--- for its cash `price`: the daily case's, the VIP pass's, the Robux looks
--- and the drops off today's shelf too (server CosmeticsService, client
--- GaragePanel). Must be false before launch: it lets cash buy what is
+-- for its cash `price`: the daily case's, the Robux looks and the
+-- drops off today's shelf too, but not the VIP pack's own since 2026-12-22
+-- (server CosmeticsService, client GaragePanel). Must be false before launch: it lets cash buy what is
 -- meant to be won, passed or paid for.
 StoreConfig.sellAll = true
 
@@ -60,11 +60,11 @@ StoreConfig.setDiscount = 0.35
 -- CosmeticsConfig's.
 export type Set = { id: string, name: string, items: { string }, robux: number?, productId: number? }
 StoreConfig.sets = {
-	{ id = "set_dusk", name = "Dusk Run", items = { "paint_violet", "decal_gradient", "rims_champagne", "tail_smoked" } },
+	{ id = "set_dusk", name = "Dusk Run", items = { "paint_violet", "decal_gradient", "rims_bronze", "tail_smoked" } }, -- Bronze since Champagne became the VIP pack's (2026-12-22)
 	{ id = "set_blackout", name = "Blackout", items = { "paint_black", "finish_matte", "rims_gunmetal", "tint_limo" } }, -- Gunmetal rims since Gloss Black was removed (2026-12-18); the builder's swap, the darkest rim left
 	{ id = "set_gold", name = "Desert Gold", items = { "paint_gold", "rims_gold", "decal_tarat", "head_amber" } },
 	{ id = "set_exclusive", name = "Lagoon Night", items = { "paint_lagoon", "rims_rosegold", "head_violet", "decal_blaze" }, robux = 199, productId = 0 },
-	{ id = "set_ice", name = "Ice", items = { "paint_pearl", "rims_white", "head_ice", "flame_blue" } },
+	{ id = "set_ice", name = "Ice", items = { "paint_pearl", "rims_white", "head_ice", "flame_crackle" } }, -- Crackle (blue at its core) since Blue Flame became the VIP pack's (2026-12-22)
 } :: { Set }
 
 -- Robux prices come from this ladder and nowhere else (STORE_DESIGN.md

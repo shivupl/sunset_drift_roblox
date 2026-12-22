@@ -204,7 +204,7 @@ local function paint(s: State, look: CarLook.Look)
 		local base = treat(c, p)
 		o.part.Color = base
 		o.part.Material = p.material
-		o.part.Reflectance = p.reflectance
+		o.part.Reflectance = if finish.id == "finish_matte" then p.reflectance else math.max(p.reflectance, paintItem.shine or 0)
 		if paintItem.pearl then
 			-- A pearl paint (render.pearlPaints): its colour from here on is
 			-- PearlPaint's, by the viewing angle and the light, the same on

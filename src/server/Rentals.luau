@@ -83,6 +83,10 @@ function Rentals.rent(player: Player, carId: any): Reply
 	if Economy.ownsCar(player, carId) then
 		return { status = "owned" }
 	end
+	-- A pack's own car is test driven, never rented.
+	if Shop.packOf(carId) then
+		return { status = "notforsale" }
+	end
 	local price = Shop.rentPrice(Shop.carPrice(carId), player:GetAttribute("PassVip") == true)
 	if price <= 0 then
 		return { status = "unknown" }

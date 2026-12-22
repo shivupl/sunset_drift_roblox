@@ -96,7 +96,6 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local UITheme = require(Shared:WaitForChild("UITheme"))
 local CosmeticsConfig = require(Shared:WaitForChild("CosmeticsConfig"))
 local CaseConfig = require(Shared:WaitForChild("CaseConfig"))
-local Shop = require(Shared:WaitForChild("Shop"))
 local Store = require(Shared:WaitForChild("Store"))
 local StoreConfig = require(Shared:WaitForChild("StoreConfig"))
 local CarLook = require(Shared:WaitForChild("CarLook"))
@@ -518,10 +517,10 @@ local function category(): Category?
 	return (c :: any) :: Category?
 end
 
--- What an item costs this player: the VIP's discount when they have the
--- pass (monetization, 2026-11-05; the server charges the same, Shop.price).
+-- What an item costs: the same for everyone (the VIP's discount is off
+-- cars alone since 2026-12-22).
 local function priceOf(item: CosmeticsConfig.Item): number
-	return Shop.price(item.price, player:GetAttribute("PassVip") == true)
+	return item.price
 end
 
 -- Not sold here, now: the daily case's, the VIP pass's, a Robux look
@@ -529,20 +528,25 @@ end
 -- it (Store; a drop on today's shelf is bought here like any item).
 local NOT_FOR_SALE: { [string]: string } = {
 	CASE = "FROM THE DAILY CASE",
-	VIP = "WITH THE VIP PASS",
+	VIP = "IN THE VIP PACK",
 	STORE = "IN THE STORE",
 	DROP = "IN THE STORE'S DROPS",
 }
 local function notForSale(item: CosmeticsConfig.Item?): string?
-	-- StoreConfig.sellAll: everything is sold here for now.
-	if not item or StoreConfig.sellAll then
+	if not item then
 		return nil
 	end
 	local source = Store.source(item)
+	if source == "vip" then
+		return "VIP"
+	end
+	-- StoreConfig.sellAll: everything but the VIP pack's own is sold here
+	-- for now.
+	if StoreConfig.sellAll then
+		return nil
+	end
 	if source == "case" then
 		return "CASE"
-	elseif source == "vip" then
-		return "VIP"
 	elseif source == "robux" then
 		return "STORE"
 	elseif source == "drop" and not Store.inStock(item.id, workspace:GetServerTimeNow()) then

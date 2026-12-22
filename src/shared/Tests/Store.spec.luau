@@ -100,7 +100,7 @@ return function(t: T)
 	-- Where an item comes from.
 	t.eq(Store.source(CosmeticsConfig.byId.paint_pearl), "permanent", "source: the catalogue")
 	t.eq(Store.source(CosmeticsConfig.byId.paint_mirage), "case", "source: the case's")
-	t.eq(Store.source(CosmeticsConfig.byId.paint_vip), "vip", "source: the VIP's")
+	t.eq(Store.source(CosmeticsConfig.byId.paint_royalblack), "vip", "source: the VIP pack's")
 	t.eq(Store.source(CosmeticsConfig.byId.paint_pearl_red), "drop", "source: a drop")
 
 	-- Every axis keeps an earnable base set in the permanent catalogue

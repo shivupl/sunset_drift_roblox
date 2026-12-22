@@ -211,6 +211,19 @@ return function(t: T)
 	back = codec.readProfile(FakeDataStore.copy(fake.data[KEY]))
 	t.eq(back.looks.kamrilux, nil, "a bumper put back is not brought off again by the stored look")
 
+	-- The packs: saved and read back; a stale write forgets neither the pack
+	-- (its 2x time would come again) nor the time.
+	r.packs = { "vip" }
+	r.boostUntil = 5000
+	save(fake, r)
+	back = codec.readProfile(FakeDataStore.copy(fake.data[KEY]))
+	t.ok(#back.packs == 1 and back.packs[1] == "vip" and back.boostUntil == 5000, "a pack and its 2x time survive a save and a load")
+	r.packs, r.boostUntil = {}, 0
+	save(fake, r)
+	back = codec.readProfile(FakeDataStore.copy(fake.data[KEY]))
+	t.ok(back.packs[1] == "vip" and back.boostUntil == 5000, "a stale write keeps both")
+	t.ok(#codec.readProfile({}).packs == 0 and codec.readProfile({}).boostUntil == 0, "an older profile has neither")
+
 	-- setLook: stock clears a slot, an all-stock look is dropped, a wrong
 	-- category or an unowned id is refused, tint is a slot.
 	local player = standIn()

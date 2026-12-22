@@ -11,13 +11,16 @@
 --     not savable answers NotProcessedYet (Roblox retries later). Nothing
 --     is granted before it is saved. A paid receipt is always granted,
 --     whatever the shelf shows by then. No product sells cash.
---   * Passes (2x Cash, VIP): read on join and on a purchase in the session,
---     published as the attributes PassDouble and PassVip, which ScoreService,
---     CosmeticsService, CaseService and this read (attributes the server
---     sets cannot be forged by a client). The VIP's paint is granted to the
---     profile while the pass is seen.
+--   * Passes (the Starter and VIP packs; 2x Cash, no longer sold): read on
+--     join and on a purchase in the session, published as the attributes
+--     PassStarter, PassVip and PassDouble, which ScoreService, CaseService,
+--     Rentals and this read (attributes the server sets cannot be forged by
+--     a client). A pack's car, parts and 2x time (ShopConfig.packs) are
+--     granted to the profile once, whenever the pass is seen
+--     (Economy.grantPack).
 --   * Cars for cash: ShopAction ("buyCar", carId), the price from Shop
---     (VIP's discount applied), in one durable write.
+--     (VIP's discount applied), in one durable write. A pack's car is
+--     "notforsale".
 --   * Renting a car and test driving it at the dealership: ("rentCar",
 --     carId) and ("testDrive", carId), answered by Rentals.
 --   * The featured set for cash: ("buySet", setId), only while it is the
@@ -32,14 +35,14 @@
 --     PolicyTradingAllowed). Nothing paid is random, so nothing is gated by
 --     them yet; trading must check the second before it ships.
 --   * Studio only: ("testBuy", itemId | setId) grants a Robux item or set
---     through the same grant as a receipt, and ("testPass", "double" |
---     "vip") toggles a pass, so the flows can be tried before the products
+--     through the same grant as a receipt, and ("testPass", "starter" |
+--     "vip" | "double") toggles a pass, so the flows can be tried before the products
 --     exist.
 --   * StoreSeen (client -> server: "open" | "view"): the store's funnel
 --     for analytics (Analytics), rate-limited; it changes nothing.
 --
 -- ShopAction replies { status }: done | owned | cash | unavailable | busy |
--- unknown | notinstock (a set that is not the week's) | again (a test drive
+-- notforsale | unknown | notinstock (a set that is not the week's) | again (a test drive
 -- of the same car too soon; `wait` says how many seconds).
 local Players = game:GetService("Players")
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -86,14 +89,28 @@ local function allowed(player: Player): boolean
 	return b.n <= ShopConfig.actionsPerSecond
 end
 
+local PASS_ATTRIBUTE: { [string]: string } = { double = "PassDouble", starter = "PassStarter", vip = "PassVip" }
+-- Passes bought this session. Roblox may go on answering "not owned" for a
+-- while after a purchase, and one can finish while the profile is still
+-- loading: what was bought here is owned here.
+local bought: { [Player]: { [string]: boolean } } = {}
+-- A pack whose write failed is tried again after each of these seconds;
+-- after the last, at the next join.
+local GRANT_RETRY = { 2, 6, 20 }
+
 local function setPass(player: Player, key: string, owned: boolean)
-	if key == "double" then
-		player:SetAttribute("PassDouble", owned)
-	elseif key == "vip" then
-		player:SetAttribute("PassVip", owned)
-		if owned then
-			Economy.grantCosmetic(player, ShopConfig.vip.paint)
+	player:SetAttribute(PASS_ATTRIBUTE[key], owned)
+	if owned and ShopConfig.packs[key] then
+		if Economy.grantPack(player, key) ~= "error" then
+			return
 		end
+		for _, seconds in GRANT_RETRY do
+			task.wait(seconds)
+			if not player.Parent or Economy.grantPack(player, key) ~= "error" then
+				return
+			end
+		end
+		warn(`[Shop] the {key} pack is not saved for {player.Name}; given again at the next join`)
 	end
 end
 
@@ -111,12 +128,14 @@ end
 
 local function checkPasses(player: Player)
 	for key, pass in ShopConfig.passes do
-		if pass.passId ~= 0 then
+		if (bought[player] or {})[key] then
+			task.spawn(setPass, player, key, true)
+		elseif pass.passId ~= 0 then
 			local ok, owned = pcall(function()
 				return MarketplaceService:UserOwnsGamePassAsync(player.UserId, pass.passId)
 			end)
 			if ok then
-				setPass(player, key, owned == true)
+				task.spawn(setPass, player, key, owned == true)
 			else
 				warn(`[Shop] pass check failed for {player.Name}: {tostring(owned)}`)
 			end
@@ -180,6 +199,9 @@ local function buyCar(player: Player, carId: any): Reply
 	end
 	if Economy.ownsCar(player, carId) then
 		return { status = "owned" }
+	end
+	if Shop.packOf(carId) then
+		return { status = "notforsale" }
 	end
 	local price = Shop.price(Shop.carPrice(carId), player:GetAttribute("PassVip") == true)
 	local outcome = Economy.transact(player, function(p: any): boolean
@@ -314,8 +336,11 @@ local function action(player: Player, what: any, a: any, b: any): Reply
 			if type(a) ~= "string" or not ShopConfig.passes[a] then
 				return { status = "unknown" }
 			end
-			local attr = if a == "double" then "PassDouble" else "PassVip"
-			setPass(player, a, player:GetAttribute(attr) ~= true)
+			local on = player:GetAttribute(PASS_ATTRIBUTE[a]) ~= true
+			if not on then
+				Economy.dropPack(player, a)
+			end
+			setPass(player, a, on)
 			return { status = "done" }
 		end
 		return { status = "unknown" }
@@ -333,7 +358,14 @@ function ShopService.start(remotes: Remotes.RemoteTable)
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Player, passId: number, purchased: boolean)
 		local key = passKeyOf(passId)
 		if key and purchased then
-			setPass(player, key, true)
+			local mine = bought[player] or {}
+			mine[key] = true
+			bought[player] = mine
+			funnelPurchase(player)
+			-- (Before the profile is here, its load does this: checkPasses.)
+			if player:GetAttribute("ProfileReady") == true then
+				setPass(player, key, true)
+			end
 		end
 	end)
 	remotes.ShopAction.OnServerInvoke = function(player: Player, what: any, a: any, b: any): any
@@ -368,12 +400,13 @@ function ShopService.start(remotes: Remotes.RemoteTable)
 		if previous then
 			task.spawn(previous, player, canSave)
 		end
-		-- After the profile, so the VIP's paint lands on the loaded one.
+		-- After the profile, so a pack lands on the loaded one.
 		checkPasses(player)
 	end
 	local function joined(player: Player)
-		player:SetAttribute("PassDouble", false)
-		player:SetAttribute("PassVip", false)
+		for _, name in PASS_ATTRIBUTE do
+			player:SetAttribute(name, false)
+		end
 		task.spawn(checkPolicy, player)
 	end
 	Players.PlayerAdded:Connect(joined)
@@ -385,6 +418,7 @@ function ShopService.start(remotes: Remotes.RemoteTable)
 		busy[player] = nil
 		visit[player] = nil
 		seenBudget[player] = nil
+		bought[player] = nil
 	end)
 end
 

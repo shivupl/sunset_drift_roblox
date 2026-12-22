@@ -22,6 +22,7 @@ local CarConfig = require(Shared.CarConfig)
 local Scoring = require(Shared.Scoring)
 local Capsize = require(Shared.Capsize)
 local ShopConfig = require(Shared.ShopConfig)
+local Shop = require(Shared.Shop)
 local Economy = require(script.Parent.Economy)
 local Remotes = require(script.Parent.Remotes)
 
@@ -102,8 +103,9 @@ local function settle(session: Session, serverPoints: number)
 		return
 	end
 	local cash = Scoring.cashFor(cfg, points)
-	-- The 2x Cash pass (ShopService sets the attribute from the pass).
-	if session.player:GetAttribute("PassDouble") == true then
+	-- 2x cash: the pass (ShopService sets the attribute) or a pack's time.
+	local profile = Economy.profile(session.player)
+	if Shop.doubled(session.player:GetAttribute("PassDouble") == true, if profile then profile.boostUntil else 0, os.time()) then
 		cash *= ShopConfig.doubleCashMultiplier
 	end
 	Economy.award(session.player, cash)

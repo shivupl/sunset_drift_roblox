@@ -81,6 +81,11 @@ export type Profile = {
 	-- The dealership (2026-12-10): cars rented, each until a time (os.time
 	-- seconds; ShopConfig.rent). Ones past their time go at the next rent.
 	rentals: { [string]: number },
+	-- The packs (2026-12-22; ShopConfig.packs): the ones granted, so each
+	-- one's 2x time comes once, and when 2x cash runs out (os.time seconds,
+	-- 0 for never had).
+	packs: { string },
+	boostUntil: number,
 }
 
 local Economy = {}
@@ -118,6 +123,8 @@ local function fresh(): Profile
 		starter = nil,
 		rolled = false,
 		rentals = {},
+		packs = {},
+		boostUntil = 0,
 	}
 end
 
@@ -141,6 +148,8 @@ local function publish(player: Player)
 	player:SetAttribute("Looks", HttpService:JSONEncode(p.looks))
 	player:SetAttribute("Cars", table.concat(p.cars, ","))
 	player:SetAttribute("Rentals", Shop.rentalsText(p.rentals))
+	player:SetAttribute("Packs", table.concat(p.packs, ","))
+	player:SetAttribute("CashBoostUntil", p.boostUntil)
 	player:SetAttribute("Scrap", p.scrap)
 	player:SetAttribute("CaseStreak", p.case.streak)
 	player:SetAttribute("CaseLast", p.case.last)
@@ -261,6 +270,15 @@ local function readProfile(raw: any): Profile
 			end
 		end
 	end
+	-- New 2026-12-22 (the packs); an older profile has none.
+	if type(raw.packs) == "table" then
+		for _, id in raw.packs do
+			if type(id) == "string" and #id <= 64 and not table.find(p.packs, id) then
+				table.insert(p.packs, id)
+			end
+		end
+	end
+	p.boostUntil = math.max(math.floor(tonumber(raw.boostUntil) or 0), 0)
 	if type(raw.pendingTxns) == "table" then
 		for _, t in raw.pendingTxns do
 			if type(t) == "table" and type(t.txn) == "string" and type(t.key) == "string" and (t.kind == "buy" or t.kind == "release") then
@@ -299,6 +317,8 @@ local function copyProfile(p: Profile): Profile
 	out.starter = p.starter
 	out.rolled = p.rolled
 	out.rentals = table.clone(p.rentals)
+	out.packs = table.clone(p.packs)
+	out.boostUntil = p.boostUntil
 	return out
 end
 
@@ -327,6 +347,8 @@ local function encode(p: Profile, old: any): any
 			out.starter = old.starter
 		end
 		out.rolled = out.rolled or old.rolled == true
+		-- Nor 2x cash time that was paid for.
+		out.boostUntil = math.max(out.boostUntil, tonumber(old.boostUntil) or 0)
 		-- A stale write never shortens a rental: the later time is kept.
 		if type(old.rentals) == "table" then
 			for id, untilT in old.rentals do
@@ -345,9 +367,10 @@ local function encode(p: Profile, old: any): any
 	end
 	-- Bought cars and granted receipts merge like the cosmetics: a stale
 	-- write never un-owns a car, and never forgets a receipt (which Roblox
-	-- could then have granted twice). The receipts keep their newest.
+	-- could then have granted twice), nor a pack (whose 2x time would then
+	-- come again). The receipts keep their newest.
 	if type(old) == "table" then
-		for _, field in { "cars", "receipts" } do
+		for _, field in { "cars", "receipts", "packs" } do
 			local stored = old[field]
 			if type(stored) == "table" then
 				local list: { string } = (out :: any)[field]
@@ -695,14 +718,48 @@ function Economy.rentCar(player: Player, carId: string, price: number, seconds: 
 	end)
 end
 
--- Gives the player a cosmetic in memory (the VIP pass's paint, granted on
--- each join the pass is seen); the next save writes it.
-function Economy.grantCosmetic(player: Player, id: string)
-	local p = profiles[player]
-	if p and CosmeticsConfig.find(id) and not profileOwns(p, id) then
-		table.insert(p.cosmetics, id)
-		publish(player)
+-- Gives the player a pack they own (ShopService: the pass was seen). One
+-- durable write where the profile can be saved; where it cannot, the pack
+-- lasts the session and is given again at the next join. "refused": all of
+-- it was given before.
+function Economy.grantPack(player: Player, packId: string): PlateRegistry.Outcome
+	local now = os.time()
+	local function give(p: Profile): boolean
+		return Shop.grantPack(p :: any, packId, now)
 	end
+	if store and savable[player] then
+		return Economy.transact(player, give)
+	end
+	local p = profiles[player]
+	if not p then
+		return "error"
+	end
+	local changed = give(p)
+	publish(player)
+	return if changed then "ok" else "refused"
+end
+
+-- Studio only (ShopService's testPass, off): takes a pack back out of the
+-- live profile, so buying it can be tried again.
+function Economy.dropPack(player: Player, packId: string)
+	local p, pack = profiles[player], ShopConfig.packs[packId]
+	if not RunService:IsStudio() or not p or not pack then
+		return
+	end
+	local function drop(list: { string }, id: string)
+		local at = table.find(list, id)
+		if at then
+			table.remove(list, at)
+		end
+	end
+	drop(p.packs, packId)
+	drop(p.cars, pack.car)
+	for _, id in pack.look do
+		drop(p.cosmetics, id)
+	end
+	p.looks[pack.car] = nil :: any
+	p.boostUntil = 0
+	publish(player)
 end
 
 -- Picks the player's starter car, once: it is theirs like a bought one.
@@ -778,6 +835,11 @@ end
 function Economy.look(player: Player, carId: string): CarLook.Look
 	local p = profiles[player]
 	local look = if p then p.looks[carId] else nil
+	-- A pack's car on a test drive wears the pack, as its showroom has it.
+	local pack = if look then nil else Shop.packOf(carId)
+	if pack and not Economy.ownsCar(player, carId) then
+		return table.clone(ShopConfig.packs[pack].look) :: any
+	end
 	return if look then table.clone(look) else {}
 end
 
