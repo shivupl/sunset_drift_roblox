@@ -35,9 +35,10 @@
 --     PolicyTradingAllowed). Nothing paid is random, so nothing is gated by
 --     them yet; trading must check the second before it ships.
 --   * Studio only: ("testBuy", itemId | setId) grants a Robux item or set
---     through the same grant as a receipt, and ("testPass", "starter" |
---     "vip" | "double") toggles a pass, so the flows can be tried before the products
---     exist.
+--     through the same grant as a receipt, so the flow can be tried before
+--     the products exist.
+--   * Studio, and the live accounts in AdminConfig.testers: ("testPass",
+--     "starter" | "vip" | "double") gives a pass free or takes it back.
 --   * StoreSeen (client -> server: "open" | "view"): the store's funnel
 --     for analytics (Analytics), rate-limited; it changes nothing.
 --
@@ -57,6 +58,8 @@ local StoreConfig = require(Shared:WaitForChild("StoreConfig"))
 local Store = require(Shared:WaitForChild("Store"))
 local CosmeticsConfig = require(Shared:WaitForChild("CosmeticsConfig"))
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
+local Admin = require(Shared:WaitForChild("Admin"))
+local AdminConfig = require(Shared:WaitForChild("AdminConfig"))
 local Economy = require(script.Parent.Economy)
 local Remotes = require(script.Parent.Remotes)
 local Analytics = require(script.Parent.Analytics)
@@ -98,6 +101,15 @@ local bought: { [Player]: { [string]: boolean } } = {}
 -- after the last, at the next join.
 local GRANT_RETRY = { 2, 6, 20 }
 
+-- Who may take a pack free: anyone in Studio, and on a live server the
+-- accounts in AdminConfig.testers until the pack has a real pass.
+local function mayTest(player: Player, key: string): boolean
+	if RunService:IsStudio() then
+		return true
+	end
+	return ShopConfig.passes[key].passId == 0 and Admin.tester(player.UserId, AdminConfig)
+end
+
 local function setPass(player: Player, key: string, owned: boolean)
 	player:SetAttribute(PASS_ATTRIBUTE[key], owned)
 	if owned and ShopConfig.packs[key] then
@@ -138,6 +150,12 @@ local function checkPasses(player: Player)
 				task.spawn(setPass, player, key, owned == true)
 			else
 				warn(`[Shop] pass check failed for {player.Name}: {tostring(owned)}`)
+			end
+		elseif ShopConfig.packs[key] and mayTest(player, key) then
+			-- A tester's free pack, saved on their profile: still theirs.
+			local p = Economy.profile(player)
+			if p and table.find(p.packs, key) then
+				task.spawn(setPass, player, key, true)
 			end
 		end
 	end
@@ -332,13 +350,17 @@ local function action(player: Player, what: any, a: any, b: any): Reply
 			end
 			local outcome = ShopService.grant(player, "studio_" .. HttpService:GenerateGUID(false), items)
 			return { status = if outcome == "ok" then "done" else "unavailable" }
-		elseif what == "testPass" and RunService:IsStudio() then
-			if type(a) ~= "string" or not ShopConfig.passes[a] then
+		elseif what == "testPass" then
+			if type(a) ~= "string" or not ShopConfig.passes[a] or not mayTest(player, a) then
 				return { status = "unknown" }
 			end
+			-- (Not before the profile is here: the pack would not be saved.)
+			if player:GetAttribute("ProfileReady") ~= true then
+				return { status = "unavailable" }
+			end
 			local on = player:GetAttribute(PASS_ATTRIBUTE[a]) ~= true
-			if not on then
-				Economy.dropPack(player, a)
+			if not on and ShopConfig.packs[a] and Economy.dropPack(player, a) == "error" then
+				return { status = "unavailable" }
 			end
 			setPass(player, a, on)
 			return { status = "done" }

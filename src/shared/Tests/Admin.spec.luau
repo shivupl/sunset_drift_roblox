@@ -29,6 +29,12 @@ return function(t: T)
 	t.ok(Admin.allowed(7, { studio = false, creatorType = "User", creatorId = 42 }, listed), "a listed id")
 	local closed = { userIds = {}, creator = false, studio = false }
 	t.ok(not Admin.allowed(42, { studio = true, creatorType = "User", creatorId = 42 }, closed), "all switched off: nobody")
+	-- A playtest account gets the free packs and is no admin.
+	t.ok(Admin.tester(7, { testers = { 7 } }), "a listed tester")
+	t.ok(not Admin.tester(8, { testers = { 7 } }), "another player is no tester")
+	for _, id in cfg.testers do
+		t.ok(not Admin.allowed(id, { studio = false, creatorType = "User", creatorId = 42 }, cfg), "a tester is not an admin")
+	end
 	t.eq(#cfg.userIds, 0, "no one listed by default: the owner only")
 
 	-- Cash.

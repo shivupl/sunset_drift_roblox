@@ -4319,6 +4319,14 @@ Creator Dashboard: not listed in a live game).
 | On it (`look`) | Silver, Metallic, Chrome wheels, Twin Chrome Tips | Royal Black, Champagne wheels, Limo tint, Burnt Titanium Twin, Blue Flame |
 | As long as it is owned | | 20% off cars and rentals (`vip.discount`), +1,500 with every daily case (`vip.dailyCash`) |
 
+- **Trying them on a live server** before the passes exist:
+  `AdminConfig.testers`, a list of Roblox user ids (the owner's account Fixxz).
+  A tester sees both packs, gets them free and saved, has REMOVE in the showroom
+  where TEST DRIVE was, and SHOW OLD / SHOW NEW. The server checks the list
+  (`ShopService` `mayTest`); it is not admin. REMOVE takes all of the pack's
+  parts and the 2x time off the profile, a part owned from before included
+  (`Shop.dropPack`). It ends for a pack once its `passId` is set: REMOVE the
+  packs first, or their cars stay. Empty the list before launch.
 - **2x never stacks.** A second boost adds its time (`Shop.grantPack`). The old
   permanent 2x CASH pass (`double`) is not listed; the server still honours it.
 - **Only in VIP:** Royal Black, Champagne wheels and Blue Flame (`vipOnly`).

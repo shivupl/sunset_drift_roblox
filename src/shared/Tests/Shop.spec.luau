@@ -135,6 +135,17 @@ return function(t: T)
 	t.eq(q.boostUntil, 1000 + vip.boost + ShopConfig.packs.starter.boost, "grant: its time goes on the end")
 	t.ok(vip.look.paint == "paint_royalblack", "grant: the config is not the profile's")
 	t.ok(not Shop.grantPack(q, "nothing", 1), "grant: an unknown pack")
+	-- A tester gives one back: all of it goes, the rest stays, and it can be
+	-- bought again.
+	t.ok(Shop.dropPack(q, "vip"), "drop: the pack was there")
+	t.ok(table.find(q.packs, "vip") == nil and not Shop.ownsCar(q.cars, vip.car), "drop: the pack and its car")
+	for _, itemId in vip.look do
+		t.ok(table.find(q.cosmetics, itemId) == nil, `drop: {itemId}`)
+	end
+	t.ok(q.looks[vip.car] == nil and q.boostUntil == 0, "drop: the car's look and the 2x time")
+	t.ok(Shop.ownsCar(q.cars, "kamri07") and Shop.ownsCar(q.cars, ShopConfig.packs.starter.car), "drop: the other cars stay")
+	t.ok(not Shop.dropPack(q, "vip"), "drop: again changes nothing")
+	t.ok(Shop.grantPack(q, "vip", 3000) and q.boostUntil == 3000 + vip.boost, "drop: bought again, whole")
 
 	t.ok(Shop.doubled(true, 0, 10), "2x: the pass")
 	t.ok(Shop.doubled(false, 11, 10), "2x: a pack's time running")

@@ -70,6 +70,29 @@ function Shop.grantPack(p: PackProfile, packId: string, now: number): boolean
 	return changed
 end
 
+-- Takes a pack back off a profile, so that buying it can be tried again
+-- (testers and Studio only: ShopService). Whether anything was there.
+function Shop.dropPack(p: PackProfile, packId: string): boolean
+	local pack = ShopConfig.packs[packId]
+	if not pack or not table.find(p.packs, packId) then
+		return false
+	end
+	local function drop(list: { string }, id: string)
+		local at = table.find(list, id)
+		if at then
+			table.remove(list, at)
+		end
+	end
+	drop(p.packs, packId)
+	drop(p.cars, pack.car)
+	for _, id in pack.look do
+		drop(p.cosmetics, id)
+	end
+	p.looks[pack.car] = nil
+	p.boostUntil = 0
+	return true
+end
+
 -- A cash price with the VIP's discount, rounded down to 100.
 function Shop.price(base: number, vip: boolean): number
 	if not vip or base <= 0 then

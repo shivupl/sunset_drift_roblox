@@ -57,6 +57,11 @@ function Admin.allowed(userId: number, ctx: Context, cfg: Config): boolean
 	return false
 end
 
+-- A playtest account (AdminConfig.testers): the free packs, and no more.
+function Admin.tester(userId: number, cfg: { testers: { number } }): boolean
+	return table.find(cfg.testers, userId) ~= nil
+end
+
 local function amountOf(a: any): number?
 	if type(a) ~= "number" or a ~= a or math.abs(a) > Admin.MAX_CASH then
 		return nil

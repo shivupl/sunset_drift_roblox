@@ -12,6 +12,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
 local GarageConfig = require(Shared:WaitForChild("GarageConfig"))
+local Admin = require(Shared:WaitForChild("Admin"))
+local AdminConfig = require(Shared:WaitForChild("AdminConfig"))
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
 local CosmeticsConfig = require(Shared:WaitForChild("CosmeticsConfig"))
 local UI = script.Parent.Parent:WaitForChild("UI")
@@ -43,8 +45,19 @@ function Packs.price(pass: ShopConfig.Pass): string
 end
 
 -- One that can be bought now: made in the Creator Dashboard, or in Studio.
+-- In Studio, or a playtest account (AdminConfig.testers; the server checks
+-- it again before it gives anything).
+function Packs.tester(): boolean
+	return RunService:IsStudio() or Admin.tester(Players.LocalPlayer.UserId, AdminConfig)
+end
+
+-- Bought free, by the server's testPass: there is no pass to sell yet.
+function Packs.free(pass: ShopConfig.Pass): boolean
+	return pass.passId == 0 and Packs.tester()
+end
+
 function Packs.live(pass: ShopConfig.Pass): boolean
-	return pass.passId ~= 0 or RunService:IsStudio()
+	return pass.passId ~= 0 or Packs.free(pass)
 end
 
 function Packs.owns(id: string): boolean
@@ -132,9 +145,9 @@ local function studioTry(shell: Page.Shell, remotes: Folder, pass: ShopConfig.Pa
 	end)
 	if ok and type(reply) == "table" and reply.status == "done" then
 		shell.sound("buy")
-		shell.toast(`Studio: {pass.name} switched (no Robux)`, "done")
+		shell.toast(`Test: {pass.name} switched (no Robux)`, "done")
 	else
-		shell.toast("Studio: the test purchase failed", "error")
+		shell.toast("The test purchase failed", "error")
 	end
 	shell.refresh()
 end

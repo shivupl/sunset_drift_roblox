@@ -739,27 +739,22 @@ function Economy.grantPack(player: Player, packId: string): PlateRegistry.Outcom
 	return if changed then "ok" else "refused"
 end
 
--- Studio only (ShopService's testPass, off): takes a pack back out of the
--- live profile, so buying it can be tried again.
-function Economy.dropPack(player: Player, packId: string)
-	local p, pack = profiles[player], ShopConfig.packs[packId]
-	if not RunService:IsStudio() or not p or not pack then
-		return
+-- Takes a pack back (ShopService's testPass, off: Studio and testers).
+-- Durable where the profile can be saved, or the next join brings it back.
+function Economy.dropPack(player: Player, packId: string): PlateRegistry.Outcome
+	local function drop(p: Profile): boolean
+		return Shop.dropPack(p :: any, packId)
 	end
-	local function drop(list: { string }, id: string)
-		local at = table.find(list, id)
-		if at then
-			table.remove(list, at)
-		end
+	if store and savable[player] then
+		return Economy.transact(player, drop)
 	end
-	drop(p.packs, packId)
-	drop(p.cars, pack.car)
-	for _, id in pack.look do
-		drop(p.cosmetics, id)
+	local p = profiles[player]
+	if not p then
+		return "error"
 	end
-	p.looks[pack.car] = nil :: any
-	p.boostUntil = 0
+	local changed = drop(p)
 	publish(player)
+	return if changed then "ok" else "refused"
 end
 
 -- Picks the player's starter car, once: it is theirs like a bought one.

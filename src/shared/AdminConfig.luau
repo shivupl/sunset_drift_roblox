@@ -13,4 +13,13 @@ return {
 	studio = true,
 	-- More admins by Roblox user id. Empty: the owner only.
 	userIds = {} :: { number },
+	-- Playtest accounts, by Roblox user id (the owner, 2026-12-22: "is there
+	-- anyway for me to test this stuff from my playtesting account in roblox
+	-- directly? the passes seem to be hidden there"). Not admins: on a live
+	-- server they see the packs before the passes exist, get them free
+	-- (saved, as a buyer's are) and can take them off again to buy twice,
+	-- and have the store's SHOW OLD / SHOW NEW. The server checks this list.
+	-- It ends for a pack the day it gets its pass id (ShopConfig.passes).
+	-- Empty this before launch.
+	testers = { 189607380 } :: { number }, -- Fixxz (also the game's creator)
 }

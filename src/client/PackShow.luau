@@ -332,19 +332,33 @@ local function act()
 		MarketplaceService:PromptGamePassPurchase(player, pass.passId)
 		return
 	end
-	if RunService:IsStudio() then
+	if Packs.free(pass) then
 		working = true
 		local reply = ask("testPass", packId)
 		working = false
 		if reply.status ~= "done" then
 			GarageSounds.play("error")
-			say("Studio: the test purchase failed", "error")
+			say("The test purchase failed", "error")
 		end
 	end
 end
 
+-- A free test pack given back, to buy it again.
+local function giveBack()
+	working = true
+	local reply = ask("testPass", packId)
+	working = false
+	GarageSounds.play(if reply.status == "done" then "tap" else "error")
+end
+
 local function testDrive()
-	if working or owned() then
+	if working then
+		return
+	end
+	if owned() then
+		if Packs.free(ShopConfig.passes[packId]) then
+			giveBack()
+		end
 		return
 	end
 	working = true
@@ -485,7 +499,7 @@ function build(dressed: boolean?)
 				action = if mine then "DRIVE IT" else `R$ {ShopConfig.passes[packId].robux}`,
 				owned = mine,
 				ready = not mine or hasCar(),
-				test = if mine then nil elseif left > 0 then Borrowed.clock(left) else "TEST DRIVE",
+				test = if mine then (if Packs.free(ShopConfig.passes[packId]) then "REMOVE" else nil) elseif left > 0 then Borrowed.clock(left) else "TEST DRIVE",
 			}
 		end,
 		before = function()

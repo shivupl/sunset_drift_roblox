@@ -1147,7 +1147,7 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 				local built = if new then Front.build(parent, width, height, shelfModel) else Shelf.build(parent, width, height, shelfModel)
 				introNext = false
 				shelf = built
-				if #slides > 0 and (RunService:IsStudio() or player:GetAttribute("Admin") == true) then
+				if #slides > 0 and (Packs.tester() or player:GetAttribute("Admin") == true) then
 					toggle(built.root, new, touch)
 				end
 				local won = bought
