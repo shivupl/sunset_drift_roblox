@@ -16,13 +16,15 @@ local Slides = {}
 Slides.EVERY = 5.5
 Slides.FADE = 0.45
 
-export type Clock = { next: () -> (), at: () -> number }
+-- `hold`: the slide up stays (a banner opened).
+export type Clock = { next: () -> (), at: () -> number, hold: (on: boolean) -> () }
 
 -- Shows slide `start` at once, then the next every Slides.EVERY for as long
 -- as `host` lives and is on screen. `show` paints it; `turned` is told.
 function Slides.run(host: GuiObject, n: number, start: number, show: (i: number, instant: boolean) -> (), turned: (i: number) -> ()): Clock
 	local at = math.clamp(start, 1, math.max(n, 1))
 	local stood = 0
+	local held = false
 	local function go(i: number, instant: boolean)
 		at = i
 		stood = 0
@@ -43,6 +45,9 @@ function Slides.run(host: GuiObject, n: number, start: number, show: (i: number,
 			if not cam or mid < 0 or mid > cam.ViewportSize.X then
 				return
 			end
+			if held then
+				return
+			end
 			stood += dt
 			if stood >= Slides.EVERY then
 				go(at % n + 1, false)
@@ -57,6 +62,10 @@ function Slides.run(host: GuiObject, n: number, start: number, show: (i: number,
 		end,
 		at = function()
 			return at
+		end,
+		hold = function(on: boolean)
+			held = on
+			stood = 0
 		end,
 	}
 end

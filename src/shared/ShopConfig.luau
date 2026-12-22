@@ -132,14 +132,18 @@ ShopConfig.vip = {
 --   car    only this pack has it: the dealership neither sells nor rents
 --          it (a test drive stays free)
 --   look   a slot's item each; the parts are the player's for every car
+--   off    the pieces its car comes without (CarLook.EXTRAS; free to put back
+--          in the garage): the Lux's rear bumper, the owner, 2026-12-22, "it
+--          could be cool without it" and, of the pack, "the missing bumper"
 --   boost  seconds of 2x cash, real time from the purchase, added to any
 --          still running, never multiplied with it
 -- Items only VIP has are marked `vipOnly` in CosmeticsConfig.
-export type Pack = { car: string, look: { [string]: string }, boost: number }
+export type Pack = { car: string, look: { [string]: string }, off: { string }?, boost: number }
 ShopConfig.packs = {
 	starter = {
 		car = "kamrilux",
 		look = { paint = "paint_silver", finish = "finish_metallic", rims = "rims_chrome", exhaust = "exhaust_twin" },
+		off = { "bumper" },
 		boost = 3 * 86400,
 	},
 	vip = {

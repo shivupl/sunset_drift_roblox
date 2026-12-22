@@ -2,6 +2,7 @@
 -- The shop's rules, pure (ShopConfig; Shop.spec): car prices and
 -- ownership, the VIP's discount, and granting a Robux receipt once. What
 -- is on the store's shelf is Store's.
+local CarLook = require(script.Parent.CarLook)
 local ShopConfig = require(script.Parent.ShopConfig)
 
 local Shop = {}
@@ -38,6 +39,17 @@ function Shop.doubled(pass: boolean, boostUntil: number, now: number): boolean
 	return pass or now < boostUntil
 end
 
+-- What a pack's car arrives wearing: its parts, and the pieces it comes
+-- without.
+function Shop.packLook(pack: ShopConfig.Pack): { [string]: string }
+	local look = table.clone(pack.look)
+	local off: { string } = pack.off or {}
+	for _, slot in off do
+		look[slot] = CarLook.OFF
+	end
+	return look
+end
+
 -- Puts a pack on a profile. The car and the parts are made good whenever
 -- one is missing (a pack that gains a part later gives it to its owners);
 -- the 2x time and the car's look come once, with the pack itself. Mutates
@@ -63,7 +75,7 @@ function Shop.grantPack(p: PackProfile, packId: string, now: number): boolean
 		table.insert(p.packs, packId)
 		p.boostUntil = math.max(p.boostUntil, now) + pack.boost
 		if p.looks[pack.car] == nil then
-			p.looks[pack.car] = table.clone(pack.look)
+			p.looks[pack.car] = Shop.packLook(pack)
 		end
 		changed = true
 	end

@@ -1,0 +1,14 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1", "resolution": "4K", "aspect_ratio": "16:9",
+  "style": "Output: one finished photographic panorama, tack sharp at full size, clean smooth sky with no noise and no banding, filling the frame edge to edge. ABSOLUTELY no text, letters, logos, watermark, border, people or cars in the foreground."
+ },
+ "jobs": [
+  {"name": "vip_place", "refs": ["assets/generated/ui/packs/concept2/vip_place.png"], "out": "assets/generated/ui/packs/shots3/vip_place.png",
+   "what": "VIP showroom backdrop, sharp",
+   "prompt": "Image 1 is the far view behind a car showroom on a rooftop. Make the same view again, far sharper and richer: a glittering modern Gulf desert city at blue hour turning to night. Same horizon height, same idea of the skyline, but the lit towers of many heights now stand along the WHOLE width from the left edge to the right edge, tallest near the middle, every window and street light crisp, warm gold lights, a soft warm amber haze all along the horizon at both ends alike. The sky is a clearly BLUE deep navy, never black: even from the left edge to the right edge, lighter and warmer near the horizon, smooth. The lower part stays low rooftops and thousands of small street lights."},
+  {"name": "starter_place", "refs": ["assets/generated/ui/packs/concept2/starter_place.png"], "out": "assets/generated/ui/packs/shots3/starter_place.png",
+   "what": "Starter showroom backdrop, sharp",
+   "prompt": "Image 1 is the far view behind a car showroom in the desert. Make the same view again, the same dunes, sky, moon and light in the same places, far sharper and richer: fine wind ripples and crisp crests on the dunes, soft depth from layer to layer, a perfectly smooth clean sky from hot coral at the horizon through rose to violet at the top, even from the left edge to the right edge."}
+ ]
+}

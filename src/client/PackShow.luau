@@ -54,7 +54,15 @@ local Screen = require(UI:WaitForChild("Screens"):WaitForChild("PackShow"))
 local PackShow = {}
 
 local OPEN_ATTRIBUTE = "GarageOpen"
+-- Up in this showroom alone: the ADMIN button steps aside (it stood on the
+-- list; its key still opens the panel).
+local SHOWN_ATTRIBUTE = "PackShowOpen"
 local DISPLAY_ORDER = 15
+-- How the pack's things are drawn (Screens/PackShow LOOKS): four, on a chip,
+-- while the owner chooses (2026-12-22: "for the boxes themselves, if there
+-- are some other approaches you can try use also show and i can maybe
+-- choose").
+local LOOK_ATTRIBUTE = "PackBoxes"
 local PASS_ATTRIBUTE: { [string]: string } = { starter = "PassStarter", vip = "PassVip" }
 local DAY = 86400
 
@@ -174,7 +182,18 @@ local function perks(): { Screen.Perk }
 end
 
 local function lookNow(): CarLook.Look
-	return (if before then {} else table.clone(on)) :: any
+	if before then
+		return {} :: any
+	end
+	local look = table.clone(on)
+	-- (The pieces it comes without go as its tips go on: they are behind.)
+	local off: { string } = pack().off or {}
+	if on.exhaust then
+		for _, slot in off do
+			look[slot] = CarLook.OFF
+		end
+	end
+	return look :: any
 end
 
 local function dress()
@@ -475,16 +494,31 @@ function build(dressed: boolean?)
 	if old then
 		old.destroy()
 	end
-	local other: { id: string, name: string, image: string }? = nil
+	local list: { { id: string, name: string } } = {}
 	for _, id in ShopConfig.packOrder do
-		if id ~= packId then
-			other = { id = id, name = string.upper(ShopConfig.passes[id].name), image = Make.art.packCar[id] }
-		end
+		table.insert(list, { id = id, name = string.upper(ShopConfig.passes[id].name) })
 	end
+	local look = player:GetAttribute(LOOK_ATTRIBUTE)
+	local at = table.find(Screen.LOOKS, if type(look) == "string" then look else "") or 1
 	local rig = ConfigLoader.catalog().cars[pack().car]
 	local v = Screen.build(g, {
 		touch = UserInputService.TouchEnabled or player:GetAttribute("ForceTouch") == true,
-		other = other,
+		packs = list,
+		look = Screen.LOOKS[at],
+		-- The owner picks: the chip is a tester's alone.
+		turn = if Packs.tester()
+			then {
+				word = `LAYOUT {at}/{#Screen.LOOKS}`,
+				act = function()
+					if working or opening then
+						return
+					end
+					GarageSounds.play("tab")
+					player:SetAttribute(LOOK_ATTRIBUTE, Screen.LOOKS[at % #Screen.LOOKS + 1])
+					build(true)
+				end,
+			}
+			else nil,
 		pack = packId,
 		perks = perks(),
 		base = (if rig then (rig :: any).paint else nil) or Color3.fromRGB(180, 182, 186),
@@ -573,6 +607,7 @@ local function onEnter(_carId: string, _preview: Model)
 	after = { store = false, drive = nil }
 	working = false
 	player:SetAttribute(OPEN_ATTRIBUTE, true)
+	player:SetAttribute(SHOWN_ATTRIBUTE, true)
 	SpawnMenu.close()
 	SpawnMenu.setOpenButtonHidden(true)
 	TouchControls.hide("pack")
@@ -639,6 +674,7 @@ local function onLeave()
 	end
 	from = nil
 	player:SetAttribute(OPEN_ATTRIBUTE, nil)
+	player:SetAttribute(SHOWN_ATTRIBUTE, nil)
 	SpawnMenu.setOpenButtonHidden(false)
 	TouchControls.show("pack")
 	GarageView.setPanelLift(0)

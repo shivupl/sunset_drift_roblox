@@ -439,6 +439,10 @@ function AdminPanel.start()
 		end
 	end
 	player:GetAttributeChangedSignal(ATTRIBUTE):Connect(allowed)
+	-- (Not over the packs' showroom, whose list runs down that side.)
+	player:GetAttributeChangedSignal("PackShowOpen"):Connect(function()
+		open.Visible = player:GetAttribute("PackShowOpen") ~= true
+	end)
 	allowed()
 	screen.Parent = player:WaitForChild("PlayerGui")
 end

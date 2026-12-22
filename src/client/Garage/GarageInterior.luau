@@ -1724,8 +1724,11 @@ end
 
 -- The soft shadow under the turntable car: a part the view moves with the
 -- car (flat on the plate, centred on the axis), its footprint `sizeM`
--- (width, length) in metres. Rounded rectangles stacked from the footprint
--- inward, each faint, so it is darkest under the middle and fades out.
+-- (width, length) in metres. One soft picture (drawn once; it is
+-- assets/generated/ui/packs/final3/car_shadow.png)
+-- since 2026-12-22: seven stacked rounded rectangles showed as rings round
+-- the car on a PC.
+local CAR_SHADOW = "rbxassetid://107960063530657"
 function GarageInterior.shadow(parent: Instance, sizeM: Vector2): Part
 	local s = mps()
 	local p = Instance.new("Part")
@@ -1745,21 +1748,12 @@ function GarageInterior.shadow(parent: Instance, sizeM: Vector2): Part
 	g.CanvasSize = Vector2.new(px, math.floor(px * l / w))
 	g.LightInfluence = 0
 	g.Parent = p
-	local layers = 7
-	for i = 0, layers - 1 do
-		local k = 1 - i * 0.07
-		local fr = Instance.new("Frame")
-		fr.AnchorPoint = Vector2.new(0.5, 0.5)
-		fr.Position = UDim2.fromScale(0.5, 0.5)
-		fr.Size = UDim2.fromScale(k, k - (1 - k) * 0.4)
-		fr.BackgroundColor3 = Color3.new(0, 0, 0)
-		fr.BackgroundTransparency = 0.84
-		fr.BorderSizePixel = 0
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0.45, 0)
-		corner.Parent = fr
-		fr.Parent = g
-	end
+	local soft = Instance.new("ImageLabel")
+	soft.BackgroundTransparency = 1
+	soft.Size = UDim2.fromScale(1, 1)
+	soft.ScaleType = Enum.ScaleType.Stretch
+	soft.Image = CAR_SHADOW
+	soft.Parent = g
 	p.Parent = parent
 	return p
 end

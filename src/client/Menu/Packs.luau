@@ -99,6 +99,21 @@ function Packs.things(id: string): { Prize.Thing }
 	return only
 end
 
+-- The three a pack leads with on its PASSES card, and how many more there
+-- are (the owner, 2026-12-22, of the card that listed all: "too crowded").
+function Packs.lead(id: string): ({ string }, number)
+	local all = Packs.things(id)
+	local out: { string } = {}
+	for _, key in GarageConfig.packs.lead[id] do
+		for _, t in all do
+			if t.key == key then
+				table.insert(out, t.name)
+			end
+		end
+	end
+	return out, #all - #out
+end
+
 -- The pictures behind the first one, asked for as the store first opens:
 -- fetched only when shown, a poster stood without its car for seconds.
 local asked = false
@@ -110,7 +125,7 @@ local function ahead()
 	task.spawn(function()
 		local list: { Instance } = {}
 		for _, id in ShopConfig.packOrder do
-			for _, image in { Make.art.packFront[id].left, Make.art.packFront[id].right, Make.art.packCardCar[id] } do
+			for _, image in { Make.art.packPlace[id].banner, Make.art.packPlace[id].panel, Make.art.packPlace[id].scene, Make.art.packReal[id].front.image, Make.art.packReal[id].back.image, Make.art.packCar[id] } do
 				local i = Instance.new("ImageLabel")
 				i.Image = image
 				table.insert(list, i)
@@ -163,7 +178,13 @@ function Packs.open(shell: Page.Shell, remotes: Folder, id: string)
 	if show and show(id) then
 		return
 	end
-	if Packs.owns(id) then
+	Packs.buy(shell, remotes, id)
+end
+
+-- The purchase itself, with no showroom between.
+function Packs.buy(shell: Page.Shell, remotes: Folder, id: string)
+	local pass = ShopConfig.passes[id]
+	if not pass or Packs.owns(id) then
 		return
 	end
 	if pass.passId == 0 then

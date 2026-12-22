@@ -119,8 +119,8 @@ export type Clock = {
 }
 -- The packs on sale, shifting (Menu/Packs): in the week's set's place, and
 -- the whole of the new first page (UI/Screens/StoreFront). `start` the one
--- up, `turned` told as they turn, `open` a tap on one.
-export type Packs = { slides: { PackBanner.Slide }, start: number, turned: (i: number) -> (), open: (id: string) -> () }
+-- up, `turned` told as they turn, `open` one's showroom, `buy` its purchase.
+export type Packs = { slides: { PackBanner.Slide }, start: number, turned: (i: number) -> (), open: (id: string) -> (), buy: (id: string) -> () }
 export type Week = { days: number, at: () -> (number, number?) }
 export type Model = {
 	touch: boolean,
@@ -1536,7 +1536,7 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 	-- where it stands, and the rest of the page's left side is pushed down
 	-- off it (`pushRest`, set where that is built); another shuts it.
 	local heroOpen = false
-	local heroSet: SetPiece? = nil
+	local heroSet: { open: ((on: boolean, seconds: number) -> ())? }? = nil
 	local pushRest: ((on: boolean, seconds: number) -> ())? = nil
 	local function openHero(on: boolean, instant: boolean)
 		local p = heroSet
@@ -1573,16 +1573,28 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 			slides = packs.slides,
 			start = packs.start,
 			turned = packs.turned,
-			open = function(id: string)
+			openHeight = openH - under,
+			touch = touch,
+			view = function(id: string)
 				if not model.busy() then
 					packs.open(id)
 				end
 			end,
+			buy = function(id: string)
+				if not model.busy() then
+					packs.buy(id)
+				end
+			end,
+			own = function(o: GuiObject)
+				model.tap(o, nil, function() end)
+			end,
 		})
+		heroSet = banner
 		banner.root.Position = UDim2.fromOffset(setBox.x + math.floor(setBox.w / 2), setBox.y + under + math.floor((setBox.h - under) / 2))
 		banner.root.ZIndex = 2
-		model.tap(banner.root, nil, banner.tap, banner.press)
-		model.tap(banner.buy.root, nil, function() end)
+		model.tap(banner.hit, nil, function()
+			tapHero(not heroOpen)
+		end)
 	end
 	if h then
 		local p: Piece
@@ -1613,7 +1625,8 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 		end
 		heroKey = h.key
 		table.insert(shown, { key = h.key, piece = p, root = p.root })
-		local opening = heroSet ~= nil and heroSet.open ~= nil
+		local set = heroSet
+		local opening = set ~= nil and set.open ~= nil
 		model.tap(target, nil, function()
 			local open = model.open
 			if opening then

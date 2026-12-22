@@ -3722,17 +3722,27 @@ than just that shine pass animation". So:
   its head says ONLY VIP. It comes first in every list. All of it stands still
   under Reduce Motion. This is the one place the store's "nothing moves on a
   card" rule is set aside, at the owner's word.
-- **TODAY has two layouts**, LocalPlayer attribute `StoreFront`: unset / "new"
-  is `UI/Screens/StoreFront` (the packs' paintings across the whole screen,
-  turning by `UI/Slides`; the pack's name, its things, its price; the case and
-  the four drops in one row at the foot), "old" the stage page with the packs
-  turning in the banner (`Components/PackBanner`) where the week's set was. A
-  SHOW OLD / SHOW NEW button swaps them, in Studio and for an `Admin` alone.
+- **TODAY is the stage page** again ("definately store old looks better",
+  2026-12-22), the packs turning in its banner (`Components/PackBanner`) where
+  the week's set was. The full-width page (`UI/Screens/StoreFront`) stays
+  behind `StoreFront` = "new"; its SHOW OLD / SHOW NEW button is gone.
   **The week's set is therefore not sold on TODAY while a pack is**; it returns
-  to the old page's banner once both are owned or neither is live.
-- **PASSES** is two straight cards (`Components/PackPoster`), the car out over
-  the card's head, everything in the pack by name, the price. A tap anywhere
-  opens the showroom; an owned one opens too.
+  to the banner once both are owned or neither is live.
+- **The banner opens** ("it should be collapsable like before to show
+  everything"): shut it has the name, the first three things (two on a phone,
+  where three were 9 px), VIEW with the price (the showroom) and a chip, ALL 9.
+  A tap grows it down over NEW DROPS: the car from both ends, everything by
+  name, SHOWROOM and the price, which buys there and then. CLOSE, a tap on it
+  or on NEW DROPS shuts it. The turning stops while it is open.
+- **The cars in the pictures are the game's own** ("the image of the car itself
+  in the preview should be like how it actually is"): shot in Studio over black
+  and over white wearing the pack, cut by `tools/concepts/packs3_cut.py`
+  (`Make.art.packReal`: front and back), standing in a drawn place
+  (`packPlace`). Shoot them again when a pack's look or its car changes.
+- **PASSES** is two cards (`Components/PackPoster`), redone the same day ("too
+  crowded"): the place over the whole card, the car, the name, three things
+  (`GarageConfig.packs.lead`), "+6 MORE" and the price. A tap opens the
+  showroom; an owned one opens too.
 - **The showroom** (client `PackShow`, `UI/Screens/PackShow`, `GarageView`'s
   "pack" mode; settings `GarageConfig.packs`) is outdoors, not a room
   (`Garage/GarageStage`, theme kind "stage"): VIP on a wet roof over the city at
@@ -3744,7 +3754,24 @@ than just that shine pass animation". So:
   and runs a gold line from the name to the part. The exhaust and the flame rev
   the car. REV is held, BEFORE takes the pack off and AFTER puts it back, TEST
   DRIVE is the dealership's (two minutes, wearing the pack) and comes back here
-  with its wait on the button. The other pack is a small card at the left.
+  with its wait on the button.
+- **Its layout** (2026-12-22, "move around the elements ... make it look more
+  asthetic"): the pack's things along the foot, over them the picked one's name
+  at the left and TEST DRIVE and the price at the right; STARTER and VIP beside
+  BACK; REV and BEFORE small under the cash. The ADMIN button is away while it
+  is up (`PackShowOpen`).
+- **Four looks for the things**, attribute `PackBoxes`, on a LAYOUT chip that
+  only Studio, an admin or a tester sees, the owner's pick awaited: `foil` (1,
+  the gold cards), `tray` (2, one dark tray, a gold line over what is only in
+  the pack), `list` (3, a column down the left, the car moved right, name and
+  price at the lower right; two columns on a phone), `medals` (4, discs).
+- **The far view** is four 1024 px uploads side by side and a sky picture over
+  them, in place of one stretched picture that was soft on a PC. Its panels and
+  the letters must stay self-lit: the garage's painted-light pass had set them
+  to `LightInfluence` 1 and each flat panel took the light at its own angle,
+  4-6 of 255 apart, as upright bands in the sky; now under 1.5
+  (`GarageConfig.bakedGlowSkip`). The letters are pictures too, not text.
+  Checked at graphics level 3 and 21: the same picture.
 - **Measured at the owner's phone's size** (`ScreenSim` 724 x 354): VIP's nine
   names 10 px in the store, two across (6 px three across). `ScreenSim` draws
   the new TODAY's painting faded and short on the right: the page is off the
@@ -3756,7 +3783,8 @@ than just that shine pass animation". So:
 - **Pictures:** `tools/concepts/packs_art_jobs.json` (Runware), cut on this Mac
   with `tools/concepts/cutout.m`, since Replicate had no credit. The paintings
   and backdrops: `packs2_art_jobs.json`, cut by `packs2_cut.py`; the files in
-  `assets/generated/ui/packs/final2`.
+  `assets/generated/ui/packs/final2`. The third round's places,
+  backdrops, letters and cars: `packs3_jobs.json`, `packs3_cut.py`, `final3`.
 
 ## The daily case opening (the owner's scripts, 2026-11-18)
 
@@ -5524,9 +5552,10 @@ not picked), the N key and the click on the dial that cycled them.
 
 **Look attributes** (LocalPlayer). They pick between looks the owner is
 choosing from, or bring an earlier one back:
-- `StoreFront`: unset or "new", TODAY as the packs' paintings across the
-  screen; "old", the stage page with the packs in its banner ("The packs and
-  their showroom").
+- `StoreFront`: "new", TODAY as the packs' paintings across the screen; unset,
+  the stage page with the packs in its banner ("The packs and their showroom").
+- `PackBoxes`: the showroom's things as "foil" (unset), "tray", "list" or
+  "medals"; its LAYOUT chip turns them.
 - `StoreToday`: unset or "stage", the store on one sideways rail with TODAY,
   the owner's pick of 2026-11-18, the case standing free and a tap on a drop
   opening it on your car (see "The store's TODAY as stage"); "strip" /

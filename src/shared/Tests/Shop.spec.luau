@@ -123,6 +123,12 @@ return function(t: T)
 	end
 	t.eq(#q.cosmetics, 5, "grant: a part owned already is not doubled")
 	t.eq(q.looks[vip.car].paint, vip.look.paint, "grant: the car wears the pack")
+	-- The Lux comes with its rear bumper off, which is no part to own.
+	local lux = { cars = {}, cosmetics = {}, looks = {} :: { [string]: any }, packs = {}, boostUntil = 0 }
+	Shop.grantPack(lux, "starter", 1000)
+	t.eq(lux.looks.kamrilux.bumper, CarLook.OFF, "grant: the Lux's bumper is off")
+	t.eq(table.find(lux.cosmetics :: { string }, CarLook.OFF), nil, "grant: 'off' is not an item")
+	t.eq(ShopConfig.packs.starter.look.bumper, nil, "grant: the config is not written to")
 	t.eq(q.boostUntil, 1000 + vip.boost, "grant: 2x from now")
 	t.ok(not Shop.grantPack(q, "vip", 5000), "grant: again changes nothing")
 	t.eq(q.boostUntil, 1000 + vip.boost, "grant: no more time from a second look")

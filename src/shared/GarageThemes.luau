@@ -295,31 +295,31 @@ export type Stage = {
 	floor: { radiusM: number, color: Color3, material: Enum.Material, transparency: number, reflectance: number },
 	mirror: number,
 	parapet: { heightM: number, depthM: number, color: Color3 }?,
+	-- `tiles`: the painting's band that stands on the ground, four uploads
+	-- side by side across `spanDeg`; `skyImage` the plain sky over it,
+	-- `skyM` tall, and `sky` its top's colour, on up.
 	backdrop: {
-		left: string,
-		right: string,
-		aspect: number,
+		tiles: { string },
+		skyImage: string,
+		skyM: number,
 		distanceM: number,
 		spanDeg: number,
-		horizon: number,
-		levelM: number,
 		sky: Color3,
 		brightness: number,
 	},
+	-- The name: `face` its picture, `shape` the plain letters for the
+	-- sheets behind it, `aspect` their width of their height.
 	letters: {
-		text: string,
+		face: string,
+		shape: string,
+		aspect: number,
 		heightM: number,
-		wideM: number,
 		sinkM: number,
 		sideM: number,
 		behindM: number,
 		depthM: number,
 		layers: number,
-		canvas: number,
 		brightness: number,
-		head: Color3,
-		face: Color3,
-		foot: Color3,
 		side: Color3,
 	},
 }
@@ -1391,37 +1391,32 @@ do
 		}
 	end
 	GarageThemes.themes.packVip = place("Rooftop", "The VIP pack: a wet roof over the city at night", {
-		floor = { radiusM = 15, color = Color3.fromRGB(12, 13, 19), material = Enum.Material.SmoothPlastic, transparency = 0.32, reflectance = 0 },
-		mirror = 0.75,
+		floor = { radiusM = 15, color = Color3.fromRGB(30, 34, 52), material = Enum.Material.SmoothPlastic, transparency = 0.5, reflectance = 0 },
+		mirror = 0.5,
 		parapet = { heightM = 0.55, depthM = 0.5, color = Color3.fromRGB(44, 44, 52) },
 		backdrop = {
-			left = "rbxassetid://73074069845470",
-			right = "rbxassetid://75863790285055",
-			aspect = 2754 / 1536,
+			tiles = { "rbxassetid://131707889202668", "rbxassetid://74644086325714", "rbxassetid://82674518376300", "rbxassetid://76086229813128" },
+			skyImage = "rbxassetid://83982991129529",
+			skyM = 3.23,
 			distanceM = 26,
 			spanDeg = 100,
-			horizon = 0.475,
-			levelM = 2,
-			sky = Color3.fromRGB(8, 20, 38),
+			sky = Color3.fromRGB(22, 51, 92),
 			brightness = 1,
 		},
 		letters = {
-			text = "VIP",
-			heightM = 4.3,
-			wideM = 10,
-			sinkM = 0,
+			face = "rbxassetid://110704870414375",
+			shape = "rbxassetid://122728904879630",
+			aspect = 1024 / 566,
+			heightM = 3.5,
+			sinkM = 0.1,
 			sideM = 0,
 			behindM = 5.2,
 			depthM = 0.5,
 			layers = 10,
-			canvas = 512,
 			brightness = 1,
-			head = Color3.fromRGB(196, 148, 74),
-			face = Color3.fromRGB(232, 184, 109),
-			foot = Color3.fromRGB(255, 226, 160),
-			side = Color3.fromRGB(104, 72, 34),
+			side = Color3.fromRGB(112, 74, 32),
 		},
-	}, { sky = "dark", ambient = Color3.fromRGB(72, 72, 80), sun = Color3.fromRGB(232, 236, 255), bright = 1.3, exposure = 0.05, contrast = 0.06, saturation = 0.05, tint = Color3.fromRGB(250, 250, 255), lights = {
+	}, { sky = "dark", ambient = Color3.fromRGB(72, 72, 80), sun = Color3.fromRGB(232, 236, 255), bright = 1.3, exposure = 0.05, contrast = -0.05, saturation = 0, tint = Color3.fromRGB(250, 250, 255), lights = {
 		-- A black car at night is only its edges: a soft panel on the eye's
 		-- side, long enough to run down the flank, and the letters' gold on
 		-- its roof and shoulders from behind.
@@ -1432,33 +1427,28 @@ do
 		floor = { radiusM = 27, color = Color3.fromRGB(196, 146, 132), material = Enum.Material.Sand, transparency = 0, reflectance = 0 },
 		mirror = 0,
 		backdrop = {
-			left = "rbxassetid://123546269078957",
-			right = "rbxassetid://136786519396273",
-			aspect = 2754 / 1536,
+			tiles = { "rbxassetid://126386288906581", "rbxassetid://108016391789894", "rbxassetid://121485445268304", "rbxassetid://130610677063081" },
+			skyImage = "rbxassetid://127046650600103",
+			skyM = 7.46,
 			distanceM = 26,
 			spanDeg = 100,
-			horizon = 0.5,
-			levelM = 5.9,
-			sky = Color3.fromRGB(74, 66, 132),
+			sky = Color3.fromRGB(85, 76, 129),
 			brightness = 1,
 		},
 		letters = {
-			text = "STARTER",
-			heightM = 2.7,
-			wideM = 13,
-			sinkM = 0.06,
+			face = "rbxassetid://82907050048733",
+			shape = "rbxassetid://116066192755627",
+			aspect = 1024 / 216,
+			heightM = 2.6,
+			sinkM = 0.12,
 			sideM = 0,
 			behindM = 5.2,
 			depthM = 0.45,
 			layers = 10,
-			canvas = 512,
-			brightness = 1.1,
-			head = Color3.fromRGB(226, 196, 176),
-			face = Color3.fromRGB(255, 236, 212),
-			foot = Color3.fromRGB(255, 222, 170),
+			brightness = 1,
 			side = Color3.fromRGB(150, 98, 92),
 		},
-	}, { sky = "light", ambient = Color3.fromRGB(150, 118, 134), sun = Color3.fromRGB(255, 206, 178), bright = 1.5, exposure = -0.1, contrast = 0.08, saturation = 0.06, tint = Color3.fromRGB(255, 248, 244), lights = { FILL } })
+	}, { sky = "light", ambient = Color3.fromRGB(150, 118, 134), sun = Color3.fromRGB(255, 206, 178), bright = 1.5, exposure = -0.1, contrast = -0.07, saturation = -0.08, tint = Color3.fromRGB(255, 248, 244), lights = { FILL } })
 end
 
 GarageThemes.DEALER = "bayAtriumView"

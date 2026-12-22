@@ -9,18 +9,19 @@
 --   floor    a round of ground under the car; seen a little through where it
 --            is wet, with the backdrop upside down under it as its mirror
 --   parapet  a low wall round a roof
---   backdrop the far view: one painting (two halves, an upload is shrunk to
---            1024 across) bent on flat panels round the stage, mirrored on
---            past its sides, unlit; the eye keeps one bearing (the car
---            turns, not the camera), so only the far side is there
+--   backdrop the far view: one painting (four uploads side by side: one is
+--            shrunk to 1024 across, and two were soft on a PC) bent on flat
+--            panels round the stage, mirrored on past its sides, unlit; the
+--            eye keeps one bearing (the car turns, not the camera), so only
+--            the far side is there
 --   letters  the pack's name standing behind the car, as deep as `layers`
---            sheets of the same word one behind another
+--            sheets of the same word one behind another; a picture, not
+--            text, whose edges were jagged at a PC's lower graphics levels
 --
 -- All sizes in metres, in the view's frame.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GarageThemes = require(Shared:WaitForChild("GarageThemes"))
-local Theme = require(Shared:WaitForChild("UI"):WaitForChild("Theme"))
 
 local GarageStage = {}
 
@@ -30,17 +31,15 @@ export type Ctx = {
 	unlitGui: (p: BasePart, face: Enum.NormalId, canvas: Vector2) -> SurfaceGui,
 }
 
--- An upload's half: its pixels.
-local HALF = 1024
--- Panels to one painting (both halves), and how many more of it, mirrored,
--- stand past each of its sides.
+-- An upload's pixels.
+local TILE = 1024
+-- Panels to one painting (two to an upload), and how many more of it,
+-- mirrored, stand past each of its sides.
 local PANELS = 8
 local PAST = 4
 -- A panel is this much wider than its share, so no line of sky shows between
 -- two.
 local LAP = 1.004
--- A word's canvas: tall enough to be sharp (a label's own size stops at 100).
-local WORD = 100
 
 function GarageStage.build(f: Folder, t: GarageThemes.Theme, stage: GarageThemes.Stage, ctx: Ctx)
 	local yaw = math.rad(t.yawDeg or 0)
@@ -48,9 +47,29 @@ function GarageStage.build(f: Folder, t: GarageThemes.Theme, stage: GarageThemes
 	local look = CFrame.Angles(0, -yaw, 0)
 
 	local fl = stage.floor
-	local ground = ctx.cylinder(f, "StageFloor", fl.radiusM * 2, 0.2, Vector3.new(0, -0.1, 0), fl.color, fl.material)
-	ground.Transparency = fl.transparency
-	ground.Reflectance = fl.reflectance
+	if stage.mirror > 0 then
+		-- A wet roof is seen through, and see-through things are drawn far to
+		-- near by their middles: one round, whose middle is under the car,
+		-- was drawn over the letters' feet. So it is one slab as far as the
+		-- letters stand, and strips behind them, each as wide as the round.
+		local from = stage.letters.behindM - 0.1
+		local strips = 8
+		local function slab(z0: number, z1: number)
+			local half = math.sqrt(math.max(fl.radiusM ^ 2 - math.max(z0, 0) ^ 2, 0))
+			local p = ctx.part(f, "StageFloor", Vector3.new(half * 2, 0.02, z1 - z0), look * CFrame.new(0, -0.01, -(z0 + z1) / 2), fl.color, fl.material)
+			p.Transparency = fl.transparency
+			p.Reflectance = fl.reflectance
+		end
+		slab(-fl.radiusM, from)
+		for i = 1, strips do
+			local deep = (fl.radiusM - from) / strips
+			slab(from + (i - 1) * deep, from + i * deep)
+		end
+	else
+		local ground = ctx.cylinder(f, "StageFloor", fl.radiusM * 2, 0.2, Vector3.new(0, -0.1, 0), fl.color, fl.material)
+		ground.Transparency = fl.transparency
+		ground.Reflectance = fl.reflectance
+	end
 
 	local pp = stage.parapet
 	if pp then
@@ -62,24 +81,26 @@ function GarageStage.build(f: Folder, t: GarageThemes.Theme, stage: GarageThemes
 		end
 	end
 
-	-- The far view.
+	-- The far view: each panel's picture, its strip of it, and the same
+	-- upside down under the ground where that is wet.
 	local b = stage.backdrop
-	local arc = b.distanceM * math.rad(b.spanDeg)
-	local tall = arc / b.aspect
 	local step = math.rad(b.spanDeg) / PANELS
 	local wide = 2 * b.distanceM * math.tan(step / 2) * LAP
-	local top = b.levelM + b.horizon * tall
-	-- What of the painting stands over the ground.
-	local shown = math.min(top / tall, 1)
-	local high = shown * tall
-	local function panel(i: number, under: boolean)
+	-- (An upload is square, and stands on the ground.)
+	local tall = b.distanceM * math.rad(b.spanDeg) / #b.tiles
+	local each = PANELS / #b.tiles
+	local function sheet(name: string, i: number, foot: number, high: number, under: boolean): SurfaceGui
 		local a = (i - (PANELS - 1) / 2) * step
-		local mid = top - high / 2
+		local mid = foot + high / 2
 		local cf = look * CFrame.Angles(0, -a, 0) * CFrame.new(0, if under then -mid else mid, -b.distanceM) * CFrame.Angles(0, math.pi, 0)
-		local p = ctx.part(f, if under then "Mirror" else "Backdrop", Vector3.new(wide, high, 0.05), cf, Color3.new(0, 0, 0))
+		local p = ctx.part(f, name, Vector3.new(wide, high, 0.05), cf, Color3.new(0, 0, 0))
 		p.Transparency = 1
-		local g = ctx.unlitGui(p, Enum.NormalId.Front, Vector2.new(256, math.floor(256 * high / wide)))
+		local g = ctx.unlitGui(p, Enum.NormalId.Front, Vector2.new(512, math.max(1, math.floor(512 * high / wide))))
 		g.Brightness = b.brightness
+		return g
+	end
+	-- `across`: how many panels share the picture `id`; `k`: which this is.
+	local function picture(g: SurfaceGui, id: string, k: number, across: number, tallPx: number, flip: boolean, under: boolean)
 		local image = Instance.new("ImageLabel")
 		image.BackgroundTransparency = 1
 		image.BorderSizePixel = 0
@@ -87,6 +108,15 @@ function GarageStage.build(f: Folder, t: GarageThemes.Theme, stage: GarageThemes
 		image.ScaleType = Enum.ScaleType.Stretch
 		local dim = if under then stage.mirror else 1
 		image.ImageColor3 = Color3.new(dim, dim, dim)
+		image.Image = id
+		local w = TILE / across
+		image.ImageRectOffset = Vector2.new(if flip then (k + 1) * w else k * w, if under then tallPx else 0)
+		image.ImageRectSize = Vector2.new(if flip then -w else w, if under then -tallPx else tallPx)
+		image.Parent = g
+	end
+	local skyPx = math.floor(TILE * b.skyM / (tall * #b.tiles) + 0.5)
+	local ways: { boolean } = if stage.mirror > 0 then { false, true } else { false }
+	for i = -PAST, PANELS + PAST - 1 do
 		-- Past a side the painting runs back the way it came.
 		local k, flip = i, false
 		if i < 0 then
@@ -94,88 +124,44 @@ function GarageStage.build(f: Folder, t: GarageThemes.Theme, stage: GarageThemes
 		elseif i >= PANELS then
 			k, flip = 2 * PANELS - 1 - i, true
 		end
-		local half = PANELS / 2
-		image.Image = if k < half then b.left else b.right
-		local w = HALF / half
-		local x = (k % half) * w
-		local h = HALF * shown
-		image.ImageRectOffset = Vector2.new(if flip then x + w else x, if under then h else 0)
-		image.ImageRectSize = Vector2.new(if flip then -w else w, if under then -h else h)
-		image.Parent = g
-	end
-	for i = -PAST, PANELS + PAST - 1 do
-		panel(i, false)
-		if stage.mirror > 0 then
-			panel(i, true)
-		end
-	end
-	-- The sky over the painting's top, in its top's colour, and under the
-	-- mirror's foot (without it the desert far below showed through the wet
-	-- floor as a brown hill at the screen's foot).
-	local function sky(i: number, under: boolean)
-		local a = (i - (PANELS - 1) / 2) * step
-		local mid = top + b.distanceM / 2
-		local cf = look * CFrame.Angles(0, -a, 0) * CFrame.new(0, if under then -mid else mid, -b.distanceM) * CFrame.Angles(0, math.pi, 0)
-		local p = ctx.part(f, "Sky", Vector3.new(wide, b.distanceM, 0.05), cf, b.sky)
-		p.Transparency = 1
-		local g = ctx.unlitGui(p, Enum.NormalId.Front, Vector2.new(16, 16))
-		g.Brightness = b.brightness
-		local fill = Instance.new("Frame")
-		fill.BorderSizePixel = 0
-		local dim = if under then stage.mirror else 1
-		fill.BackgroundColor3 = Color3.new(b.sky.R * dim, b.sky.G * dim, b.sky.B * dim)
-		fill.Size = UDim2.fromScale(1, 1)
-		fill.Parent = g
-	end
-	for i = -PAST, PANELS + PAST - 1 do
-		sky(i, false)
-		if stage.mirror > 0 then
-			sky(i, true)
+		for _, under in ways do
+			-- (Names the garage's painted-light pass leaves self-lit:
+			-- GarageConfig.bakedGlowSkip.)
+			local name = if under then "StageMirror" else "StageFar"
+			picture(sheet(name, i, 0, tall, under), b.tiles[k // each + 1], k % each, each, TILE, flip, under)
+			picture(sheet(name, i, tall, b.skyM, under), b.skyImage, k, PANELS, skyPx, flip, under)
+			-- On up in the sky's own top colour, and under the mirror's
+			-- foot (without it the desert far below showed through the wet
+			-- floor as a brown hill at the screen's foot).
+			local fill = Instance.new("Frame")
+			fill.BorderSizePixel = 0
+			local dim = if under then stage.mirror else 1
+			fill.BackgroundColor3 = Color3.new(b.sky.R * dim, b.sky.G * dim, b.sky.B * dim)
+			fill.Size = UDim2.fromScale(1, 1)
+			fill.Parent = sheet("StageSky", i, tall + b.skyM, b.distanceM, under)
 		end
 	end
 	if stage.mirror > 0 then
-		ctx.cylinder(f, "Below", b.distanceM * 2.4, 0.2, Vector3.new(0, -top - b.distanceM, 0), Color3.new(0, 0, 0), Enum.Material.SmoothPlastic)
+		ctx.cylinder(f, "Below", b.distanceM * 2.4, 0.2, Vector3.new(0, -tall - b.skyM - b.distanceM, 0), Color3.new(0, 0, 0), Enum.Material.SmoothPlastic)
 	end
 
 	-- The pack's name.
 	local l = stage.letters
-	local boxH = l.heightM * 1.5
-	local boxW = l.wideM * 1.15
+	local boxW = l.heightM * l.aspect
 	for i = l.layers, 1, -1 do
 		local front = i == 1
 		local cf = look * CFrame.new(l.sideM, l.heightM / 2 - l.sinkM, -l.behindM - (i - 1) * l.depthM / l.layers) * CFrame.Angles(0, math.pi, 0)
-		local p = ctx.part(f, "Letters", Vector3.new(boxW, boxH, 0.02), cf, l.face)
+		local p = ctx.part(f, "StageLetters", Vector3.new(boxW, l.heightM, 0.02), cf, l.side)
 		p.Transparency = 1
-		local g = ctx.unlitGui(p, Enum.NormalId.Front, Vector2.new(math.floor(l.canvas * boxW / boxH), l.canvas))
+		local g = ctx.unlitGui(p, Enum.NormalId.Front, Vector2.new(TILE, math.floor(TILE / l.aspect)))
 		g.ZOffset = -i
 		g.Brightness = l.brightness
-		local word = Instance.new("TextLabel")
+		local word = Instance.new("ImageLabel")
 		word.BackgroundTransparency = 1
-		word.FontFace = Theme.type.hero.font
-		word.Text = l.text
-		word.TextSize = WORD
-		word.TextColor3 = if front then Color3.new(1, 1, 1) else l.side
-		word.AnchorPoint = Vector2.new(0.5, 0.5)
-		word.Position = UDim2.fromScale(0.5, 0.5)
-		word.Size = UDim2.fromOffset(WORD * 8, WORD * 1.4)
+		word.Size = UDim2.fromScale(1, 1)
+		word.Image = if front then l.face else l.shape
+		word.ImageColor3 = if front then Color3.new(1, 1, 1) else l.side
 		word.Parent = g
-		-- (A capital is about 0.7 of its size tall.)
-		local scale = Instance.new("UIScale")
-		scale.Scale = l.canvas * (l.heightM / boxH) / (WORD * 0.71)
-		scale.Parent = word
-		if front then
-			-- Lit from the ground: brightest at its foot.
-			local fall = Instance.new("UIGradient")
-			fall.Rotation = 90
-			fall.Color = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, l.head),
-				ColorSequenceKeypoint.new(0.2, l.head),
-				ColorSequenceKeypoint.new(0.55, l.face),
-				ColorSequenceKeypoint.new(0.82, l.foot),
-				ColorSequenceKeypoint.new(1, l.foot),
-			})
-			fall.Parent = word
-		end
 	end
 end
 

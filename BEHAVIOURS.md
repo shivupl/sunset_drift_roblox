@@ -288,6 +288,8 @@ Add to them whenever the engine surprises you, and correct them when one turns o
 - **A game script cannot write a MaterialVariant's maps** (World/Materials.luau). Declare it in `default.project.json` under MaterialService; code run through the Studio tools can change one live for a trial, also in Play.
 - **The colour map multiplies the part's Color.** On a dark part a pastel map shows nothing; lift the colour first.
 - **Fine detail is lost at the camera's distance.** A 5 px flake pattern was sand up close and a flat matte from the chase camera. Hue changes the size of a panel read; changes the size of a coin do not.
+- **See-through parts are drawn far to near by their middles.** A 30 m see-through floor whose middle was under the car drew over the feet of letters standing on it. Cut it into strips so each piece's middle is on the right side of what stands there (the VIP showroom's roof, 2026-12-22).
+- **A curved wall of flat SurfaceGui panels must have `LightInfluence` 0.** Lit, each panel takes the light at its own angle and the picture shows upright bands (4-6 of 255). Read the property in Play: other code may have changed it after the build (2026-12-22).
 - **A transparent part over another blends evenly**, whatever its material: it recolours what is under it and adds no sheen of its own.
 - **Metal reflections take the part's colour.** A mirror-smooth metal paint is one hue with a sheen; it does not pick up a second hue from the sky.
 - **Local lights are a wash**, on the paint and on the road alike: they do not make glints on a glossy body.

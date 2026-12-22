@@ -460,7 +460,11 @@ GarageConfig.aimHeightM = 0.6
 -- build verified (the pool is dark at golden hour).
 GarageConfig.bakedGlow = { sunset = 1, night = 0.5 } :: { [string]: number }
 -- Parts whose SurfaceGui glows on purpose (the sign) are left alone.
-GarageConfig.bakedGlowSkip = { Fascia = true } :: { [string]: boolean }
+-- So are the pack showrooms' far view and letters (2026-12-22): lit by the
+-- scene, each flat panel of the painting took the light at its own angle, 4-6
+-- of 255 brighter than its neighbour, and the sky showed upright bands.
+-- Self-lit the joins measure under 1.5.
+GarageConfig.bakedGlowSkip = { Fascia = true, StageFar = true, StageMirror = true, StageSky = true, StageLetters = true } :: { [string]: boolean }
 
 ------------------------------------------------------------------------
 -- Presentation (the owner, 2026-11-11: "work more on the UI as a whole
@@ -675,6 +679,8 @@ GarageConfig.packs = {
 	-- Names too long for a card.
 	names = { exhaust_twin = "CHROME TIPS", exhaust_titanium = "TITANIUM TIPS" } :: { [string]: string },
 	order = { "paint", "finish", "rims", "tint", "exhaust", "flame" },
+	-- The three a pack's PASSES card names; its picture shows the rest.
+	lead = { starter = { "car", "boost", "exhaust" }, vip = { "car", "boost", "discount" } } :: { [string]: { string } },
 	shots = { paint = "full", finish = "head", rims = "wheel", tint = "side", exhaust = "exhaustTips", flame = "exhaustFlames" } :: { [string]: string },
 	sounds = { paint = "spray", finish = "spray", rims = "fit", tint = "spray" } :: { [string]: string },
 }

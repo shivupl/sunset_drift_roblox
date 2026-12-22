@@ -33,22 +33,39 @@ Make.art = {
 	passDouble = "rbxassetid://109647392396397",
 	passVip = "rbxassetid://84781019133615",
 	-- Each pack's car as its showroom's tile and its reveal show it.
-	packCar = { starter = "rbxassetid://113951657744340", vip = "rbxassetid://103227446788312" } :: { [string]: string },
+	-- (The real car, shot in the game: see packReal.)
+	packCar = { starter = "rbxassetid://83451269954422", vip = "rbxassetid://134917175415722" } :: { [string]: string },
+	-- The packs' real cars (the owner, 2026-12-22: "the image of the car
+	-- itself in the preview should be like how it actually is ... the lux
+	-- interior for the camri, the missing bumper maybe, for the merc the
+	-- exhaust, wheels"): shot in Studio dressed as the pack, cut out with
+	-- their shadow by tools/concepts/packs3_cut.py. `foot`: where the near
+	-- tyre stands, down the picture. Shoot them again if a pack's look, or
+	-- its car, changes.
+	packReal = {
+		starter = {
+			front = { image = "rbxassetid://74224891838264", aspect = 2.1378, foot = 0.875 },
+			back = { image = "rbxassetid://98047961970192", aspect = 2.2908, foot = 0.87 },
+		},
+		vip = {
+			front = { image = "rbxassetid://80975836325973", aspect = 2.4038, foot = 0.868 },
+			back = { image = "rbxassetid://113088035233615", aspect = 3.103, foot = 0.856 },
+		},
+	} :: { [string]: { [string]: { image: string, aspect: number, foot: number } } },
+	-- Their places with no car in them: TODAY's banner, the panel it opens
+	-- into (both cut to the slant), and a PASSES card's scene (1024 x 706).
+	packPlace = {
+		starter = { banner = "rbxassetid://101722256943735", panel = "rbxassetid://132593472868931", scene = "rbxassetid://116260258256048" },
+		vip = { banner = "rbxassetid://123576138884561", panel = "rbxassetid://74077801270451", scene = "rbxassetid://140377704005764" },
+	} :: { [string]: { banner: string, panel: string, scene: string } },
 	-- The packs' pictures (2026-12-22, concepts packs/concept2; made by
 	-- tools/concepts/packs2_art_jobs.json and cut by packs2_cut.py). The
-	-- store's first page: the whole painting, 16:9, in two halves. TODAY's
-	-- banner: the painting cut to the slant, and its car cut out, as wide as
-	-- the banner and on its foot, to stand over its edge. PASSES' posters:
-	-- the car alone (its wheels 0.79 down the picture).
+	-- store's first page in its NEW look (`StoreFront` = "new"): the whole painting,
+	-- 16:9, in two halves.
 	packFront = {
 		starter = { left = "rbxassetid://89835206004230", right = "rbxassetid://118374352076586" },
 		vip = { left = "rbxassetid://124230457745726", right = "rbxassetid://106458644463287" },
 	} :: { [string]: { left: string, right: string } },
-	packBanner = { starter = "rbxassetid://134195692050287", vip = "rbxassetid://85070799323121" } :: { [string]: string },
-	packBannerCar = { starter = "rbxassetid://83412377580203", vip = "rbxassetid://131016815167902" } :: { [string]: string },
-	packBannerCarAspect = 1024 / 393,
-	packCardCar = { starter = "rbxassetid://90226564766150", vip = "rbxassetid://86782506640049" } :: { [string]: string },
-	packCardCarAspect = 1024 / 786,
 	perkDouble = "rbxassetid://78863153792918",
 	perkChat = "rbxassetid://104557016332469",
 	perkTag = "rbxassetid://106404227933274",

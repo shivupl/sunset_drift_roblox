@@ -4322,7 +4322,7 @@ Creator Dashboard: not listed in a live game).
 - **Trying them on a live server** before the passes exist:
   `AdminConfig.testers`, a list of Roblox user ids (the owner's account Fixxz).
   A tester sees both packs, gets them free and saved, has REMOVE in the showroom
-  where TEST DRIVE was, and SHOW OLD / SHOW NEW. The server checks the list
+  where TEST DRIVE was, and the LAYOUT chip. The server checks the list
   (`ShopService` `mayTest`); it is not admin. REMOVE takes all of the pack's
   parts and the 2x time off the profile, a part owned from before included
   (`Shop.dropPack`). It ends for a pack once its `passId` is set: REMOVE the
@@ -4333,6 +4333,11 @@ Creator Dashboard: not listed in a live game).
   They are out of the daily case and not sold, `StoreConfig.sellAll` or not.
 - **Royal Black** has a `shine` of 0.06: the least its body reflects under any
   finish but Matte. At 0.22 it took the sky's blue and read navy.
+- **`off`** on a pack names the pieces its car comes without: the Starter's
+  Kamri Lux has no back bumper (`{ "bumper" }`, the owner: "it could be cool
+  without it"). The garage's switch puts it back on. `Shop.packLook` is the
+  whole look a pack puts on its car.
+- **`GarageConfig.packs.lead`** is the three things a PASSES card names.
 - **The showroom** is `GarageConfig.packs`: `opening` times the build (raise
   `look` to stay longer on each part), `shots` the camera for each part,
   `rooms` each pack's stage, `opening.from` the paint the car arrives in,
@@ -4341,8 +4346,15 @@ Creator Dashboard: not listed in a live game).
   `words` and `names` what the cards say.
 - **The two stages** are `GarageThemes.themes.packVip` and `packStarter` (kind
   "stage", built by `Garage/GarageStage`, `STAGE_LIFT_M` over the map): `sun`,
-  `bright` and `exposure` light the car, `letters.brightness` the giant name (at
-  1.5 VIP's bloomed white; now 1.0 and 1.1), `backdrop` the painting. They are
+  `bright` and `exposure` light the car, `letters.brightness` the giant name (over
+  1 it blooms white), `letters.heightM` its height (3.5 VIP, 2.6 STARTER: taller
+  ones ran under the buttons). `contrast` and `saturation` are under 0 because
+  the world's own grade adds 0.07 and 0.08 on top: at +0.08 the dunes went red
+  and at +0.06 the city's sky went black. `backdrop`: `tiles` left to right,
+  `spanDeg` how much of the round they cover, `distanceM` how far, `skyM` the
+  sky picture's height over them, `sky` the flat colour above that. `mirror` is
+  how bright the wet roof's reflection is, `floor.transparency` how much of it
+  shows. They are
   not in `GarageThemes.order`, so the garage never turns to one.
 - **A borrowed car is taken back in HAJWALA too** (`CarSpawner.dropDriven`).
   Until 2026-12-22 the time ran out and the kit car stayed under its driver, so
