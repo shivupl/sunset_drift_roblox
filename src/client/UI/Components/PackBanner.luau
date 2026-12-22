@@ -3,16 +3,19 @@
 -- 2026-12-22): the store's leaning banner with the pack's real car in the
 -- pack's own place, one finished picture (the owner, of a car laid over a
 -- painting: "cars seem out of place from back drop"), the name, a little
--- of what is in it (LOOKS), and the price, a button to its showroom. Name,
+-- of what is in it (LOOKS), and the price, a button that buys it. Name,
 -- words and button stand on one line that leans as the banner does (the
 -- owner, of three foil boxes and a square button there: "need to be changed
 -- a lot to fit way more"). The picture lives (PackLife).
 --
--- A tap on the banner opens it where it stands, as the week's set did (the
--- owner, the same day: "it should be collapsable like before to show
--- everything"): its slanted sides run on down over the picture's whole
+-- A tap on the banner goes to the pack's showroom, on the price to its
+-- purchase (the owner, 2026-12-23: "when i clikc the pass card - it should
+-- just take me to the store room. if i click the price - it should ask me to
+-- purchase it"). Its corner chip, ALL 9, opens it where it stands, as the
+-- week's set did (the owner, the day before: "it should be collapsable like
+-- before to show everything"): its slanted sides run on down over the picture's whole
 -- scene (the Starter's with its cabin let in), and everything in the pack is
--- listed by name over the price. Another tap, or the page's NEW DROPS tab,
+-- listed by name over the price. The chip again, or the page's NEW DROPS tab,
 -- shuts it. While it is open the packs do not shift.
 -- Pictures: tools/concepts/packs6_cut.py (Make.art.packScene).
 local TweenService = game:GetService("TweenService")
@@ -48,8 +51,9 @@ export type Props = {
 	-- A button takes its own taps: the banner under it does not answer too.
 	own: (o: GuiObject) -> (),
 }
--- `root` is placed by the shut banner's middle; `hit` is what a tap lands on.
-export type Banner = { root: Frame, hit: GuiObject, open: (on: boolean, seconds: number) -> () }
+-- `root` is placed by the shut banner's middle; a tap on `hit` is for the
+-- showroom (`visit`), on `more` for opening and shutting it.
+export type Banner = { root: Frame, hit: GuiObject, visit: () -> (), more: GuiObject, open: (on: boolean, seconds: number) -> () }
 
 -- Shut: shares of the banner's height, and of its width where said.
 local K = {
@@ -294,7 +298,7 @@ function PackBanner.new(parent: Instance?, props: Props): Banner
 	local function id(): string
 		return props.slides[clock.at()].id
 	end
-	-- Shut: to the showroom, with the price on it.
+	-- Shut: the price, and a press on it the purchase.
 	local buyH = math.floor(h * look.buy)
 	local buyTop = math.floor(h * (1 - look.foot)) - buyH
 	local function price(name: string, wide: number, high: number, on: () -> ()): PackType.Buy
@@ -304,8 +308,8 @@ function PackBanner.new(parent: Instance?, props: Props): Banner
 		props.own(b.button.root)
 		return b
 	end
-	local view = price("View", math.floor(w * K.buyW + Make.bannerLean(buyH)), buyH, function()
-		props.view(id())
+	local view = price("Price", math.floor(w * K.buyW + Make.bannerLean(buyH)), buyH, function()
+		props.buy(id())
 	end)
 	local see = view.button
 	see.root.Position = UDim2.fromOffset(math.floor(dx + leanAt(buyTop + buyH) + pad), buyTop)
@@ -362,12 +366,19 @@ function PackBanner.new(parent: Instance?, props: Props): Banner
 	under.AnchorPoint = Vector2.new(1, 0)
 	under.Position = more.Position + UDim2.fromOffset(MORE_PAD, 0)
 	under.ZIndex = 7
+	-- (What is pressed: a finger's size round the chip.)
+	local moreHit = Make.frame(root, "MoreHit")
+	moreHit.AnchorPoint = Vector2.new(1, 0.5)
+	moreHit.Position = under.Position + UDim2.fromOffset(MORE_PAD, math.floor(moreH / 2))
+	moreHit.ZIndex = 9
+	Make.solid(moreHit)
 	local marks, mark = Slides.marks(root, #props.slides, math.max(3, math.floor(h * K.marks + 0.5)))
 	marks.ZIndex = 8
 	marks.AnchorPoint = Vector2.new(1, 0.5)
 	local function besideMore()
 		local k = math.max(root.AbsoluteSize.X / PW, 0.01)
 		under.Size = UDim2.fromOffset(math.ceil(more.AbsoluteSize.X / k) + 2 * MORE_PAD, moreH)
+		moreHit.Size = UDim2.fromOffset(under.Size.X.Offset + 2 * MORE_PAD, math.max(moreH, math.ceil(Theme.minTarget / k)))
 		marks.Position = UDim2.fromOffset(math.floor(more.Position.X.Offset - more.AbsoluteSize.X / k - MORE_PAD - 9), math.floor(more.Position.Y.Offset + moreH / 2))
 	end
 	more:GetPropertyChangedSignal("AbsoluteSize"):Connect(besideMore)
@@ -501,7 +512,15 @@ function PackBanner.new(parent: Instance?, props: Props): Banner
 		end
 	end
 
-	return { root = root, hit = hit :: GuiObject, open = open }
+	return {
+		root = root,
+		hit = hit :: GuiObject,
+		visit = function()
+			props.view(id())
+		end,
+		more = moreHit :: GuiObject,
+		open = open,
+	}
 end
 
 return PackBanner

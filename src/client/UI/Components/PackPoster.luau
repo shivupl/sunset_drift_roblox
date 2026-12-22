@@ -7,8 +7,8 @@
 -- in the card's own shape (tools/concepts/packs5_cut.py; the card keeps its
 -- proportions, PackPoster.ASPECT), alive (PackLife), a light running round
 -- its gold line. The name is large at its head; at its foot everything in
--- the pack rolls by (PackRoll) beside the price. A tap anywhere opens the
--- showroom.
+-- the pack rolls by (PackRoll) beside the price. A tap on the price buys,
+-- anywhere else opens the showroom.
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 

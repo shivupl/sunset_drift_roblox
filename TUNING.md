@@ -4352,7 +4352,10 @@ Creator Dashboard: not listed in a live game).
   `rooms` each pack's stage, `opening.from` the paint the car arrives in,
   `spots` where on the car the line ends, `framing` how near the eye stands
   (lower is nearer), `lift` and `cover` where the car sits in the picture,
-  `words` and `names` what the cards say.
+  `words` and `names` what the cards say, `flames` how often the VIP's car shoots
+  its own (`every` 4.5 to 8 s, only with the tail within `within` 100 degrees of
+  the eye: the car turns 8 degrees a second, so about 20 s of each turn has
+  none), `switch` the packs whose showroom offers the others.
 - **The two stages** are `GarageThemes.themes.packVip` and `packStarter` (kind
   "stage", built by `Garage/GarageStage`, `STAGE_LIFT_M` over the map): `sun`,
   `bright` and `exposure` light the car, `letters.brightness` the giant name (over

@@ -7,8 +7,8 @@
 -- (Garage/GarageStage), its name standing behind the car, and nothing is on
 -- a panel. Arranged again the same day ("try to move around the elements, the
 -- boxes the price the title etc to optimize and make it look more
--- asthetic"): at the top left BACK and a tab for each pack; under the cash
--- the car's own two buttons, small; at the foot everything the pack holds
+-- asthetic"): at the top left BACK and under it a small banner for each pack
+-- (PackTabs); at the foot everything the pack holds
 -- across the whole width; and between the car and that row one line: at its
 -- left the thing shown, large, a gold line from it to the thing on the car,
 -- at its right the one orange BUY.
@@ -29,9 +29,11 @@ local UI = script.Parent.Parent
 local Make = require(UI:WaitForChild("Make"))
 local Motion = require(UI:WaitForChild("Motion"))
 local Chrome = require(UI:WaitForChild("Chrome"))
+local Loc = require(UI:WaitForChild("Loc"))
 local Shine = require(UI:WaitForChild("Shine"))
 local Components = UI:WaitForChild("Components")
 local Button = require(Components:WaitForChild("Button"))
+local PackTabs = require(Components:WaitForChild("PackTabs"))
 local ItemPicture = require(Components:WaitForChild("ItemPicture"))
 local Prize = require(Components:WaitForChild("Prize"))
 
@@ -53,7 +55,7 @@ export type Perk = {
 export type Model = {
 	touch: boolean,
 	pack: string,
-	-- Every pack, for the tabs.
+	-- The packs to go between from here; none: no buttons for it.
 	packs: { { id: string, name: string } },
 	perks: { Perk },
 	base: Color3, -- the car's own paint, for a finish's swatch
@@ -61,14 +63,11 @@ export type Model = {
 	-- What the BUY says, whether the pack is the player's, whether it is a
 	-- tester's free one, to be given back.
 	state: () -> { action: string, owned: boolean, ready: boolean, remove: boolean },
-	before: () -> boolean,
 	-- Where a thing is on the car now, in AbsolutePosition's pixels.
 	spot: (key: string) -> Vector2?,
 	pick: (pack: string) -> (),
 	tap: (key: string) -> (),
 	act: () -> (),
-	rev: (on: boolean) -> (),
-	flip: () -> (),
 	remove: () -> (),
 	skip: () -> (),
 	back: () -> (),
@@ -87,15 +86,14 @@ export type View = {
 --   row      the things' height, `widest` one's width of it at most
 --   buy      BUY; `remove` REMOVE's width
 --   gap      between two things
---   side     the car's own buttons, side by side under the cash
---   tab      the packs' tabs
---   word     a button's words, of its height
+--   back     BACK; `tab` a pack's banner's height, `tabGap` between them
+--   word     REMOVE's words, of its height
 --   name     the thing's name (a phone's 28 and a PC's 50 until the owner,
 --            2026-12-22: "for the title make it a bit bigger"); `under` the
 --            gold plate by it
 local M = {
-	phone = { margin = 12, row = 78, buy = Vector2.new(150, 48), remove = 100, gap = 6, side = Vector2.new(84, 40), tab = Vector2.new(86, 40), word = 0.42, name = 36, under = 16 },
-	pc = { margin = 24, row = 132, buy = Vector2.new(270, 70), remove = 170, gap = 10, side = Vector2.new(118, 46), tab = Vector2.new(140, 50), word = 0.42, name = 66, under = 26 },
+	phone = { margin = 12, row = 78, buy = Vector2.new(150, 48), remove = 100, gap = 6, back = Vector2.new(96, 38), tab = 40, tabGap = 9, word = 0.42, name = 36, under = 16 },
+	pc = { margin = 24, row = 132, buy = Vector2.new(270, 70), remove = 170, gap = 10, back = Vector2.new(118, 48), tab = 60, tabGap = 13, word = 0.42, name = 66, under = 26 },
 }
 -- A thing's width of the row's height, at most.
 local WIDEST = 1.35
@@ -147,9 +145,6 @@ function PackShow.build(gui: ScreenGui, model: Model): View
 	cash.set(model.cash(), true)
 	local top = (if up then 6 else mg + chromeH + 8) + 4
 	local foot = H - mg
-	local back = Chrome.back(root, "store.title", touch, false, room, nil, model.back)
-	back.AnchorPoint = Vector2.new(0, 0)
-	back.Position = UDim2.fromOffset(mg, top)
 
 	-- The dusk the row stands on, past the room's sides and foot.
 	local over = 160
@@ -233,41 +228,35 @@ function PackShow.build(gui: ScreenGui, model: Model): View
 	if buyFace and buyFace:IsA("GuiObject") then
 		Shine.run(Shine.sheenOn(buyFace, Theme.radius.md, GLINT.strength), GLINT.run)
 	end
-	local function small(name: string, size: Vector2, x: number, y: number, tone: Button.Kind, on: (() -> ())?, hold: ((boolean) -> ())?): Button.Button
-		local b = Button.new(root, {
-			text = name,
-			kind = tone,
-			width = size.X,
-			height = size.Y - lift,
-			style = { font = Theme.type.button.font, size = math.floor(size.Y * m.word) },
-			straight = true,
-			raised = true,
-			tone = if tone == "block" then Theme.raised.block else nil,
-			onActivated = on,
-			onHold = hold,
-		})
-		b.root.Name = name
-		b.root.ZIndex = 5
-		b.root.Position = UDim2.fromOffset(x, y + lift)
-		return b
-	end
 	local removeH = math.floor(math.min(m.buy.Y, m.remove * 0.4))
-	local remove = small("REMOVE", Vector2.new(m.remove, removeH), buyX - m.gap - m.remove, buyFoot - removeH, "light", model.remove)
+	local remove = Button.new(root, {
+		text = "REMOVE",
+		kind = "light",
+		width = m.remove,
+		height = removeH - lift,
+		style = { font = Theme.type.button.font, size = math.floor(removeH * m.word) },
+		straight = true,
+		raised = true,
+		onActivated = model.remove,
+	})
+	remove.root.Name = "REMOVE"
+	remove.root.ZIndex = 5
+	remove.root.Position = UDim2.fromOffset(buyX - m.gap - m.remove, buyFoot - removeH + lift)
 
 	------------------------------------------------------------------
-	-- The top: the packs beside BACK, the car's own two under the cash.
+	-- The top left: BACK, and under it the packs to go between.
 	------------------------------------------------------------------
-	local sd = m.side
-	local sideTop = top + 2
-	local flip = small("BEFORE", sd, W - mg - sd.X, sideTop, "block", model.flip)
-	small("REV", sd, W - mg - 2 * sd.X - m.gap, sideTop, "block", nil, model.rev)
-	local tabX = mg + back.Size.X.Offset + m.gap * 2
+	local back = PackTabs.back(root, (Loc.both("chrome.back")), m.back.X, m.back.Y, model.back)
+	back.Position = UDim2.fromOffset(mg, top)
+	back.ZIndex = 5
+	local tabY = top + m.back.Y + m.tabGap
 	for _, p in model.packs do
-		local up = p.id == model.pack
-		small(p.name, m.tab, tabX, top, if up then "light" else "block", if up then nil else function()
+		local tab = PackTabs.pack(root, p.id, p.name, m.tab, p.id == model.pack, function()
 			model.pick(p.id)
 		end)
-		tabX += m.tab.X + m.gap
+		tab.Position = UDim2.fromOffset(mg, tabY)
+		tab.ZIndex = 5
+		tabY += m.tab + m.tabGap
 	end
 
 	------------------------------------------------------------------
@@ -386,7 +375,6 @@ function PackShow.build(gui: ScreenGui, model: Model): View
 		local st = model.state()
 		buy.setText(st.action)
 		buy.setEnabled(st.ready)
-		flip.setText(if model.before() then "AFTER" else "BEFORE")
 		remove.root.Visible = st.remove
 		cash.set(model.cash())
 		paintTiles()

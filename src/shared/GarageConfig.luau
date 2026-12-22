@@ -683,6 +683,17 @@ GarageConfig.packs = {
 	-- Names too long for a card.
 	names = { exhaust_twin = "CHROME TIPS", exhaust_titanium = "TITANIUM TIPS" } :: { [string]: string },
 	order = { "paint", "finish", "rims", "tint", "exhaust", "flame" },
+	-- The packs whose showroom offers the others, when it was opened from the
+	-- store or the dealership on that pack (the owner, 2026-12-23: "if i click
+	-- vip from store i shouldnt have the option to view starter from there ...
+	-- but from starter let me go back and fourth").
+	switch = { starter = true } :: { [string]: boolean },
+	-- A pack whose car shoots its flames by itself as it stands there (the
+	-- owner, 2026-12-23: "for the vip - have it shoot flames every now and
+	-- then while inspecting/rotation"). Seconds: `first` after the car is
+	-- dressed, `every` between two; `within`: only while the tail is this many
+	-- degrees or less from facing the eye, or they burn unseen.
+	flames = { vip = { first = 2.5, every = NumberRange.new(4.5, 8), within = 100 } } :: { [string]: { first: number, every: NumberRange, within: number } },
 	-- A pack whose car's own cabin is a thing to see (the owner,
 	-- 2026-12-22: "the camry should show the interior"): its card's name; the
 	-- camera goes in (shots.cabin).

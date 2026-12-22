@@ -3730,10 +3730,10 @@ than just that shine pass animation". So:
   **The week's set is therefore not sold on TODAY while a pack is**; it returns
   to the banner once both are owned or neither is live.
 - **The banner opens** ("it should be collapsable like before to show
-  everything"): shut it has the name, the price (to the showroom), a little of
-  what is in it (the looks below) and a chip, ALL 9. A tap grows it down over NEW DROPS: the car, everything by name
+  everything"): shut it has the name, the price (which buys), a little of
+  what is in it (the looks below) and a chip, ALL 9. A tap on the chip grows it down over NEW DROPS: the car, everything by name
   in slanted slabs, and under them, on the same columns, SHOWROOM and the price,
-  which buys there and then. CLOSE, a tap on it or on NEW DROPS shuts it. The
+  which buys there and then. CLOSE or a tap on NEW DROPS shuts it. The
   turning stops while it is open.
 - **Everything on the banner keeps its slant** (the owner, later on 2026-12-22,
   of three foil boxes and a square button there: "the boxes ... and the button
@@ -3812,6 +3812,12 @@ than just that shine pass animation". So:
   853) so the picture is never cropped or stretched. The name, the car, the
   wheel of what is in it, the price, and a light that runs round the
   gold line. A tap opens the showroom; an owned one (YOURS) opens too.
+- **A pack's card goes to its showroom, its price to its purchase** (the owner,
+  2026-12-23), on TODAY's banner and on PASSES. The banner's corner chip (ALL 9)
+  is what opens the list in place, with 44 px to press. While a pack has no
+  pass id Roblox has no prompt to show, so in Studio and for a tester our own
+  sheet asks instead ("BUY (TEST, FREE)", `Menu/Packs.buy`). The showroom's BACK
+  returns to the page it was opened from (`SpawnMenu.backToStore`).
 - **The showroom** (client `PackShow`, `UI/Screens/PackShow`, `GarageView`'s
   "pack" mode; settings `GarageConfig.packs`) is outdoors, not a room
   (`Garage/GarageStage`, theme kind "stage"): VIP on a wet roof over the city at
@@ -3821,18 +3827,27 @@ than just that shine pass animation". So:
   tap on a card skips it; it plays once a session for each pack.
 - **A tap on a card** sends the camera to that part, writes its name over BUY
   and runs a gold line from the name to the part. The exhaust and the flame rev
-  the car. REV is held, BEFORE takes the pack off and AFTER puts it back.
+  the car. REV and BEFORE were removed (the owner, 2026-12-23).
+- **The VIP's car shoots its flames by itself** now and then while its tail is
+  in the picture, turning or dragged (`GarageConfig.packs.flames`; not under
+  Reduce Motion, while the pack is being put on, or behind the reveal).
 - **No test drive of a pack's car** (the owner: "remove test drive for
   passes"): not here, not in the dealership, and the server refuses it. REMOVE
   stands beside DRIVE IT for a pack got free (Studio, a tester).
 - **Roblox's player list is off while it is open**, as in the dealership: its
-  click strip at a PC's top right had BEFORE doing nothing.
+  click strip at a PC's top right took the presses of a button there.
 - **Its layout** (2026-12-22, "move around the elements ... make it look more
   asthetic"): the pack's things along the foot, over them the picked one's name
   at the left (66 px on a PC, 36 on a phone: "make it a bit bigger") and the
-  price at the right; STARTER and VIP beside
-  BACK; REV and BEFORE small under the cash. The ADMIN button is away while it
+  price at the right; BACK at the top left. The ADMIN button is away while it
   is up (`PackShowOpen`).
+- **BACK and the packs' buttons** (`Components/PackTabs`, 2026-12-23: "style them
+  way better"): one leaning shape for all three. BACK is the dark block with a
+  gold arrow; under it each pack is a small picture of its own car, cut close
+  (`tools/concepts/packs7_cut.py`, `Make.art.packTab`), its name in its own
+  metal, the one you are in bright inside a gold line. They show only when the
+  showroom was opened on STARTER, to go back and forth; opened on VIP there is
+  only BACK (`GarageConfig.packs.switch`).
 - **The gold cards were picked** of four looks tried on a LAYOUT chip ("layout 1
   is good"); the tray, the list and the medals are in commit 98d001a.
 - **The light** ("i feel like it looked better before"): dark again after a

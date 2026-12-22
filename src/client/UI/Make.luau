@@ -75,6 +75,13 @@ Make.art = {
 			},
 		},
 	} :: { [string]: { banner: string, panel: string, card: string, lit: { [string]: string }?, lamps: { [string]: string }, at: { [string]: { [string]: { number } } } } },
+	-- The same pictures cut close for the small buttons of the showroom
+	-- (Components/PackTabs; packs7_cut.py), and their shape (white, tinted;
+	-- the slice stretches it sideways, for BACK).
+	packTab = { starter = "rbxassetid://139364507181890", vip = "rbxassetid://84176312732828" } :: { [string]: string },
+	packTabMask = "rbxassetid://117712270158444",
+	packTabSize = Vector2.new(640, 200),
+	packTabSlice = Rect.new(100, 99, 540, 101),
 	-- The PASSES card's shape and its outline (white, tinted), its size.
 	packCardMask = "rbxassetid://138536847041786",
 	packCardEdge = "rbxassetid://91032129303930",

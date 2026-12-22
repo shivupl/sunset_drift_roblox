@@ -16,6 +16,7 @@ local Admin = require(Shared:WaitForChild("Admin"))
 local AdminConfig = require(Shared:WaitForChild("AdminConfig"))
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
 local CosmeticsConfig = require(Shared:WaitForChild("CosmeticsConfig"))
+local Theme = require(Shared:WaitForChild("UI"):WaitForChild("Theme"))
 local UI = script.Parent.Parent:WaitForChild("UI")
 local Make = require(UI:WaitForChild("Make"))
 local ItemPicture = require(UI:WaitForChild("Components"):WaitForChild("ItemPicture"))
@@ -123,7 +124,7 @@ local function ahead()
 		local list: { Instance } = {}
 		for _, id in ShopConfig.packOrder do
 			local scene = Make.art.packScene[id]
-			local images = { scene.banner, scene.panel, scene.card, Make.art.packCar[id], Make.art.packFlame, Make.art.packDrift, Make.art.chipSoft, Make.art.coin, Make.art.caseBox, Make.art.packCardMask, Make.art.packCardEdge, Make.art.packCabin }
+			local images = { scene.banner, scene.panel, scene.card, Make.art.packCar[id], Make.art.packFlame, Make.art.packDrift, Make.art.chipSoft, Make.art.coin, Make.art.caseBox, Make.art.packCardMask, Make.art.packCardEdge, Make.art.packCabin, Make.art.packTab[id], Make.art.packTabMask }
 			if scene.lit then
 				for _, image in scene.lit do
 					table.insert(images, 1, image)
@@ -192,7 +193,31 @@ function Packs.buy(shell: Page.Shell, remotes: Folder, id: string)
 		return
 	end
 	if pass.passId == 0 then
-		task.spawn(studioTry, shell, remotes, pass)
+		-- No pass in the Creator Dashboard yet, so Roblox has no prompt to
+		-- show: this sheet asks in its place, and gives the pack free.
+		shell.item({
+			kind = "PACK",
+			name = string.upper(pass.name),
+			tier = "legendary",
+			color = Theme.color.gold,
+			price = 0,
+			priceText = Packs.price(pass),
+			priceKind = "robux",
+			action = "BUY (TEST, FREE)",
+			enabled = true,
+			preview = function(box: Frame): (() -> ())?
+				local i = Make.image(box, "Car", Make.art.packCar[id])
+				i.ScaleType = Enum.ScaleType.Fit
+				i.AnchorPoint = Vector2.new(0.5, 0.5)
+				i.Position = UDim2.fromScale(0.5, 0.5)
+				i.Size = UDim2.fromScale(0.92, 0.92)
+				return function() end
+			end,
+		}, {
+			act = function()
+				studioTry(shell, remotes, pass)
+			end,
+		})
 		return
 	end
 	-- Roblox's prompt is the confirm; the grant is the server's.

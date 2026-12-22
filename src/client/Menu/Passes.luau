@@ -260,7 +260,17 @@ function Passes.new(shell: Page.Shell, remotes: Folder): Page.Page
 							title = string.upper(pass.name),
 							things = Packs.things(pass.id),
 							buyHeight = if touch then POSTER.buyTouch else POSTER.buyPc,
-							onBuy = open,
+							-- (The price buys, as on TODAY's banner; an owned
+							-- one's YOURS goes where the card does.)
+							onBuy = function()
+								if owns(pass.id) then
+									open()
+								elseif not shell.busy() then
+									selected = pass.id
+									shell.sound("tap")
+									Packs.buy(shell, remotes, pass.id)
+								end
+							end,
 						})
 						card.root.Name = "Card_" .. pass.id
 						card.root.Position = UDim2.fromOffset(math.floor(x0 + (at - 1) * step + w / 2), math.floor(top + h / 2))

@@ -12,8 +12,9 @@
 -- (`open`): the camera goes to each part, the part goes on with its sound,
 -- its tile fills; a tap on the car finishes it at once, and a pack already
 -- seen this session opens dressed. Then a tile sends the camera to its part,
--- REV is held (real engine, real flames in the pack's colour), BEFORE takes
--- the pack off and puts it back. (No test drive: the owner, 2026-12-22.)
+-- and the VIP's car shoots its flames by itself now and then as it turns
+-- (GarageConfig.packs.flames). No test drive (the owner, 2026-12-22), and no
+-- REV or BEFORE (the owner, 2026-12-23: "remove the rev/before buttons").
 --
 -- BUY opens Roblox's own prompt, which is the confirm; the server grants
 -- (ShopService, Economy.grantPack). In Studio a pass with no id is switched
@@ -47,6 +48,7 @@ local GarageSounds = require(Garage:WaitForChild("GarageSounds"))
 local Rev = require(Garage:WaitForChild("Rev"))
 local UI = Client:WaitForChild("UI")
 local Make = require(UI:WaitForChild("Make"))
+local Motion = require(UI:WaitForChild("Motion"))
 local Theme = require(Shared:WaitForChild("UI"):WaitForChild("Theme"))
 local Toast = require(UI:WaitForChild("Components"):WaitForChild("Toast"))
 local Reveal = require(UI:WaitForChild("Components"):WaitForChild("RevealPlayer"))
@@ -68,14 +70,19 @@ local gui: ScreenGui? = nil
 local view: Screen.View? = nil
 local toast: Toast.Show? = nil
 local packId = ShopConfig.packOrder[1]
--- What is on the car now, slot by slot, and whether BEFORE has it off.
+-- The pack it was opened on, which says whether the others are offered.
+local entered = packId
+-- What is on the car now, slot by slot.
 local on: { [string]: string } = {}
-local before = false
 local working = false
 local seen: { [string]: boolean } = {}
 -- Bumped by whatever ends an opening: a skip, another pack, leaving.
 local run = 0
 local opening = false
+-- The reveal of a pack just bought is up.
+local celebrating = false
+-- When the car may next shoot its flames by itself (os.clock; 0: not set).
+local flameAt = 0
 -- Where BACK goes: the dealership's car it came from, or the store.
 local from: string? = nil
 local after: { store: boolean, drive: string? } = { store = false, drive = nil }
@@ -183,9 +190,6 @@ local function perks(): { Screen.Perk }
 end
 
 local function lookNow(): CarLook.Look
-	if before then
-		return {} :: any
-	end
 	local look = table.clone(on)
 	-- (The pieces it comes without go as its tips go on: they are behind.)
 	local off: { string } = pack().off or {}
@@ -226,11 +230,38 @@ local function attachRev()
 	end
 end
 
+-- The car's own flames, now and then, while its tail is in the picture (the
+-- owner, 2026-12-23: "for the vip - have it shoot flames every now and then
+-- while inspecting/rotation"): a blip of the engine and the exhaust's burst.
+local function breathe()
+	local F = GarageConfig.packs.flames[packId]
+	if not F or opening or celebrating or working or Motion.calm() then
+		flameAt = 0
+		return
+	end
+	local now = os.clock()
+	if flameAt == 0 then
+		flameAt = now + F.first
+	elseif now >= flameAt then
+		local m, camera = GarageView.preview(), workspace.CurrentCamera
+		if not m or not m.Parent or not camera or not on.flame then
+			return
+		end
+		local at = m:GetPivot()
+		local toEye = (camera.CFrame.Position - at.Position) * Vector3.new(1, 0, 1)
+		if toEye.Magnitude > 0.01 and (-at.LookVector):Dot(toEye.Unit) >= math.cos(math.rad(F.within)) then
+			Rev.blip()
+			flameAt = now + F.every.Min + math.random() * (F.every.Max - F.every.Min)
+		end
+	end
+end
+
 -- The camera to a part, and what the part does there.
 local function goTo(key: string)
 	GarageView.focus(GarageConfig.packs.shots[key] or GarageConfig.FULL)
 	if key == "exhaust" or key == "flame" then
 		Rev.blip()
+		flameAt = 0
 	elseif key == "car" then
 		GarageView.flashHeadlights()
 	end
@@ -241,7 +272,6 @@ local function finish()
 	run += 1
 	opening = false
 	seen[packId] = true
-	before = false
 	on = table.clone(pack().look)
 	dress()
 	local v = view
@@ -261,7 +291,6 @@ local function open()
 	run += 1
 	local mine = run
 	opening = true
-	before = false
 	-- (Not the factory paint: the Shabah leaves the factory black already.)
 	on = { paint = GarageConfig.packs.opening.from[packId] } :: any
 	dress()
@@ -453,10 +482,6 @@ local function tap(key: string)
 	if opening then
 		finish()
 	end
-	if before then
-		before = false
-		dress()
-	end
 	GarageSounds.play("tap")
 	local v = view
 	if v then
@@ -464,20 +489,6 @@ local function tap(key: string)
 		v.paint()
 	end
 	goTo(key)
-end
-
-local function flip()
-	if opening then
-		finish()
-	end
-	before = not before
-	dress()
-	GarageSounds.play("spray")
-	GarageView.focus(GarageConfig.FULL)
-	local v = view
-	if v then
-		v.paint()
-	end
 end
 
 -- Draws the screen for the pack picked and dresses its car (`dressed`: the
@@ -493,8 +504,10 @@ function build(dressed: boolean?)
 		old.destroy()
 	end
 	local list: { { id: string, name: string } } = {}
-	for _, id in ShopConfig.packOrder do
-		table.insert(list, { id = id, name = string.upper(ShopConfig.passes[id].name) })
+	if GarageConfig.packs.switch[entered] then
+		for _, id in ShopConfig.packOrder do
+			table.insert(list, { id = id, name = string.upper(ShopConfig.passes[id].name) })
+		end
 	end
 	local rig = ConfigLoader.catalog().cars[pack().car]
 	local v = Screen.build(g, {
@@ -516,9 +529,6 @@ function build(dressed: boolean?)
 				remove = mine and Packs.free(ShopConfig.passes[packId]),
 			}
 		end,
-		before = function()
-			return before
-		end,
 		spot = function(key: string): Vector2?
 			local sp = GarageConfig.packs.spots[key]
 			return if sp then GarageView.spot(sp) else nil
@@ -526,13 +536,6 @@ function build(dressed: boolean?)
 		pick = pick,
 		tap = tap,
 		act = act,
-		rev = function(down: boolean)
-			if down and opening then
-				finish()
-			end
-			Rev.hold(down)
-		end,
-		flip = flip,
 		remove = giveBack,
 		skip = finish,
 		back = back,
@@ -556,6 +559,7 @@ end
 local function celebrate()
 	run += 1
 	opening = false
+	celebrating = true
 	GarageSounds.play("buy")
 	local mine = packId
 	Reveal.show({
@@ -575,6 +579,7 @@ local function celebrate()
 			Rev.blip()
 		end,
 		onDone = function()
+			celebrating = false
 			if gui and packId == mine then
 				seen[mine] = nil
 				build()
@@ -584,7 +589,7 @@ local function celebrate()
 end
 
 -- Roblox's player list takes clicks in a strip at a PC's top right, which no
--- capture shows: BEFORE under it did nothing (2026-12-22). Off while the
+-- capture shows: a button under it did nothing (2026-12-22). Off while the
 -- showroom is open, as in the dealership and the garage.
 local listWas: boolean? = nil
 local function playerList(on: boolean)
@@ -621,25 +626,17 @@ local function onEnter(_carId: string, _preview: Model)
 			build(true)
 		end
 	end))
-	-- A PC's keys: R held revs, BACKSPACE is BACK.
+	-- A PC's key: BACKSPACE is BACK.
 	table.insert(conns, UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-		if processed then
-			return
-		end
-		if input.KeyCode == GarageConfig.rev.key then
-			Rev.hold(true)
-		elseif input.KeyCode == Enum.KeyCode.Backspace then
+		if not processed and input.KeyCode == Enum.KeyCode.Backspace then
 			back()
 		end
 	end))
-	table.insert(conns, UserInputService.InputEnded:Connect(function(input: InputObject)
-		if input.KeyCode == GarageConfig.rev.key then
-			Rev.hold(false)
-		end
-	end))
+	flameAt = 0
 	local acc = 0
 	table.insert(conns, RunService.Heartbeat:Connect(function(dt: number)
 		acc += dt
+		breathe()
 		local v = view
 		if acc >= 1 and v then
 			acc = 0
@@ -652,6 +649,7 @@ local function onLeave()
 	playerList(true)
 	run += 1
 	opening = false
+	celebrating = false
 	for _, c in conns do
 		c:Disconnect()
 	end
@@ -680,7 +678,7 @@ local function onLeave()
 	if next.drive then
 		SpawnMenu.requestCar(next.drive)
 	elseif next.store then
-		SpawnMenu.openTab("passes")
+		SpawnMenu.backToStore()
 	end
 end
 
@@ -690,7 +688,7 @@ function PackShow.open(id: string, car: string?): boolean
 	if not ShopConfig.packs[id] or gui then
 		return false
 	end
-	packId = id
+	packId, entered = id, id
 	GarageView.setPackRoom(GarageConfig.packs.rooms[id])
 	if car and GarageView.mode() == "dealer" and GarageView.isOpen() then
 		local went = GarageView.turnInto("pack", pack().car)

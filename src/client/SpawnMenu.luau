@@ -136,6 +136,13 @@ function SpawnMenu.open()
 	SpawnMenu.openTab(Menu.page())
 end
 
+-- The store again, on the page of it a pack's showroom was opened from:
+-- TODAY's banner leads there as well as PASSES (2026-12-23).
+function SpawnMenu.backToStore()
+	local page = Menu.page()
+	SpawnMenu.openTab(if Menu.group(page) == "store" then page else "passes")
+end
+
 function SpawnMenu.close()
 	if not Menu.isOpen() then
 		return

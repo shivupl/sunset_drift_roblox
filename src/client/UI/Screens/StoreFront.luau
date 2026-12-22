@@ -214,7 +214,11 @@ function StoreFront.build(parent: Frame, width: number, height: number?, model: 
 		raised = true,
 		fade = true,
 		sound = "",
-		onActivated = openPack,
+		onActivated = function()
+			if not model.busy() then
+				packs.buy(packs.slides[clock.at()].id)
+			end
+		end,
 	})
 	buy.root.Name = "Buy"
 	buy.root.ZIndex = 3

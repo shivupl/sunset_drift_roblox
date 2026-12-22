@@ -1596,7 +1596,8 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 		heroSet = banner
 		banner.root.Position = UDim2.fromOffset(setBox.x + math.floor(setBox.w / 2), setBox.y + under + math.floor((setBox.h - under) / 2))
 		banner.root.ZIndex = 2
-		model.tap(banner.hit, nil, function()
+		model.tap(banner.hit, nil, banner.visit)
+		model.tap(banner.more, nil, function()
 			tapHero(not heroOpen)
 		end)
 	end
