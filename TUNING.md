@@ -3618,6 +3618,8 @@ after, for slower spins; 2 was not run. No before number was taken.
 
 ### ARROW BITE to +4 and on APPLY; CATCH settled (2026-12-15)
 
+(CATCH itself was removed 2026-12-23: "The kit car's jerk and its two walls".)
+
 The owner: "make max arrow bite 4", "make it so u have to click apply for
 the arrow bite tune to apply as well", "narrow to catch 2".
 
@@ -4379,3 +4381,62 @@ Creator Dashboard: not listed in a live game).
 - **A borrowed car is taken back in HAJWALA too** (`CarSpawner.dropDriven`).
   Until 2026-12-22 the time ran out and the kit car stayed under its driver, so
   a rental or a test drive was kept until they left it.
+
+## The kit car's jerk and its two walls (branch temp-driving, 2026-12-23)
+
+The owner: "when im driving especially at lower speeds there is a constant
+jerk happening", and "brick wall before 360 window and then if i turn past
+that stop- then it autoflings me into the 360". Both measured with the
+harness, gas held; the swings on a flat asphalt pad made for the session,
+where the same input repeats.
+
+**The jerk** was the kit's rev limiter. The front wheels spin to the redline
+all through first gear; there the kit cuts the engine and brakes the wheels,
+they fall from 150 km/h to the road's speed in two or three frames and bite.
+Client `KitLimiter` now asks the wheels' motors for `KitTune.limiter.holdRpm`
+(7,300) in place of 7,600, so the cut is never reached.
+
+| From rest on the road, under 130 km/h | Before | After |
+|---|---|---|
+| Power cuts | 15 | 0 |
+| Frames pulling backwards | 32 of 427 | 0 of 340 |
+| Speed at 5 s / 9 s | 79 / 134 km/h | 89 / 159 km/h |
+
+It is quicker because the cuts were costing pull. To have the old pace back,
+lower `modes.loose16Swing.tires.FMaxFriction` (0.9), which also turns the
+nose more lazily (not run).
+
+**The walls** were two. (1) CATCH `softer`: a slide could open only as fast as
+what was left to 95 degrees allowed, and past 95 nothing held it. (2) The
+hinge that carries each front wheel stopped it exactly at the kit's lock,
+34.3 degrees; the kit turns the wheels with a gyro, a force from outside the
+car, and with a wheel on that stop the gyro turned the car: 450 deg/s2 against
+the swing whatever its speed, down to nothing at about 95 degrees. That is
+the "hard stop" of 2026-12-15 that CATCH was built to soften. CATCH is gone,
+the stop is moved to `KitTune.steerStopDeg` (60), and the turning is slowed in
+step with its own speed instead (`Shared.KitSwing`, `KitTune.swing`).
+
+100 km/h, left held this long, then let go:
+
+| Left held | Before: deepest slide, turned | After: deepest slide, turned | Hardest stop before / after |
+|---|---|---|---|
+| 0.9 s | 71, 39 deg | 84, 26 deg | 304 / 242 deg/s2 |
+| 1.1 s | 76, 33 | 107, 12 | 431 / 244 |
+| 1.3 s | 84, 32 | 139, 1 | 760 / 256 |
+| 1.4 s | 94, 27 | 154, 9 | 1,051 / 258 |
+| 1.5 s | right round, 414 | 158, 38 | |
+| 1.6 s | right round, 411 | right round, 424 | |
+
+Pressed again near the deepest point (let go at 1.2 s, pressed at 1.7) the
+turning carries on at 30 to 50 deg/s and builds from there. Held 360s turn as before (one in
+about 2.8 s from 100 km/h). Natl: a lift from 110 km/h went up, held about 4.5 s
+on three taps and landed, the nose 8 degrees off by the end.
+
+Knobs: `swing.dampFree` higher = shallower swings and a longer press for a
+360 (1 gives 91, 122 and 151 for the first three rows, 3 was tried only with
+the old stop in place). ARROW BITE used to push the wheels 1.5 degrees into
+that stop, so it turned the car by the gyro; now it is 1.5 degrees of wheel
+and may feel weaker. Trying numbers live (Studio): the LocalPlayer attributes
+`KitSwingLab` (JSON, `{"dampFree":1}`) and `KitHoldRpm` (0 = the kit's bounce).
+
+Not checked: driven by hand, a phone, a low frame rate, sand.

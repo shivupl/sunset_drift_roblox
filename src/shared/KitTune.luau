@@ -21,6 +21,7 @@
 -- added the few lines that read them), so a value is a number, a string or
 -- a true/false.
 local KitGearbox = require(script.Parent.KitGearbox)
+local KitSwing = require(script.Parent.KitSwing)
 
 local KitTune = {}
 
@@ -125,15 +126,6 @@ KitTune.touch = {
 -- picked again.
 -- `live`: felt at once as it is moved (the client alone uses it); the
 -- others build the car again, so they wait for APPLY.
-export type Catch = {
-	paceS: number?,
-	paceFloorDegS: number?,
-	paceFloorHeldDegS: number?,
-	holdDeg: number?,
-	holdEaseS: number?,
-	paceStrength: number?,
-	paceFrom: number?,
-}
 export type Slider = { key: string, label: string, min: number, max: number, step: number, format: string, live: boolean? }
 KitTune.sliders = {
 	items = {
@@ -215,7 +207,7 @@ export type Mode = {
 	dropPlugins: { string },
 	swingShare: number?,
 	drawnWheels: boolean?,
-	counterSteer: { gain: number, minKmh: number, rateDegS: number, steerThresh: number, againstDeg: number?, againstExtraDeg: number?, maxDeg: number?, holdDeg: number?, catchMinDeg: number?, catchPastDeg: number?, catchReturnS: number?, catchDamp: number?, catchRateDegS: number?, catchGraceS: number?, paceS: number?, paceFloorDegS: number?, paceFloorHeldDegS: number?, paceStrength: number?, holdEaseS: number? }?,
+	counterSteer: { gain: number, minKmh: number, rateDegS: number, steerThresh: number, againstDeg: number?, againstExtraDeg: number?, maxDeg: number?, holdDeg: number?, catchMinDeg: number?, catchPastDeg: number?, catchReturnS: number?, catchDamp: number?, catchRateDegS: number?, catchGraceS: number? }?,
 }
 
 -- The one kit car, 1.6 Swing (the owner's pick of 2026-12-13, its numbers
@@ -561,49 +553,48 @@ KitTune.natl = {
 	kmhPerStudS = 0.9144,
 }
 
--- The end of a swing (client KitCounterSteer). The owner, 2026-12-15: "at
--- the end of the swing when it reaches kind of the end and pulls back, it
--- feel like its a hard stop and quickly pulls back, not so fluid"; arrow
--- bite at 0 did not change it.
--- The first round (ease, cap, front: `parked` below) worked on the way back
--- to straight with the arrows released, and "none of those really solved
--- the issue". The owner's recording (2026-12-15, about 100 km/h, an arrow
--- held nearly all the time) shows where it is: the car whips to broadside
--- in about 0.4 s, stands at that one angle for about 0.9 s, and is straight
--- again 0.4 s after the arrow changes. Measured the same way here (112
--- km/h, gas held, arrows 1.3 s each way): the slide opens at 140 to 155
--- deg/s up to 67 degrees, is still opening at 113 at 84 degrees, and is
--- stopped at 94: 113 deg/s to nothing in 0.2 s. That is the hard stop.
--- The variants offered on the drive menu's CATCH button, each working on
--- the car's turning itself, arrow held or not:
---   as is       nothing changed.
---   soft        a slide may open no faster than what is left to `holdDeg`
---               over `holdEaseS` seconds, so it slows from further out
---               and arrives; it is not stopped dead.
---   softer      the same over a longer time: slower from earlier still.
---   slow back   a slide may close no faster than its angle over `paceS`
---               seconds plus a floor (`paceFloorHeldDegS` under an arrow,
---               `paceFloorDegS` released).
---   both        soft and slow back.
--- `holdDeg` is about where the deep swings stop by themselves (94, 111 in
--- two runs), so the ease shapes the way there. A shallow swing, caught at
--- 50 degrees, is not touched by it. `paceStrength` (1/s): how firmly a
--- limit is held. `paceFrom`: nothing is taken within this many degrees of
--- straight, where the slide's speed is mostly noise.
--- (Tried for soft and taken out: a limit on how fast an opening slide may
--- lose its turning speed, 220 and 130 deg/s2, giving back what the car
--- lost over it. The tyres took it straight back: the swing still stopped
--- at 230 to 300 deg/s2.)
--- The owner took softer ("ok 3 is the best"), then narrowed the button to
--- as is and softer ("narrow down to as is and catch 3") and then to softer
--- alone ("narrow to catch 2"); the button, the other variants and the
--- first round (ease, cap, front: TUNING.md "The end of a swing" has what
--- each measured) were removed 2026-12-16. Softer and the 360: with the
--- arrow held the way the car is turning, or once a slide is past
--- `holdDeg`, it takes nothing (measured, tap left 0.6 s then right held at
--- 112 km/h: as is turns 382 degrees; softer 381).
-KitTune.catch = { holdDeg = 95, holdEaseS = 0.8, paceStrength = 40 } :: Catch
+-- How a swing opens (Shared.KitSwing, applied by client KitCounterSteer).
+-- The owner, 2026-12-23: "brick wall before 360 window and then if i turn
+-- past that stop- then it autoflings me into the 360". Two walls were
+-- there, both ours to take out:
+--   * the CATCH of 2026-12-15 ("softer"): a slide could open only as fast
+--     as what was left to 95 degrees over 0.8 s, held hard, and past 95 (or
+--     with the arrow pressed again) nothing was taken at all. Left held 1.4
+--     s and let go: stopped dead at 85 degrees, 1,051 deg/s2. 1.5 s: right
+--     round by itself, 414 degrees;
+--   * the steering's stop (`steerStopDeg` below), which is the "hard stop"
+--     CATCH was built to soften.
+-- In their place the turning is slowed in step with its own speed, with no
+-- angle in it: the longer the arrow, the deeper the swing, then round.
+--   dampFree  1/s at broadside, arrows released or held against the slide.
+--             Higher = shallower swings, a 360 asks for a longer press. At
+--             100 km/h, the deepest slide after left held 0.9 / 1.1 / 1.3 s:
+--             0 gives 112 / 143 / 155, 1 gives 91 / 122 / 151, 2 gives 84 /
+--             107 / 138.
+--   dampInto  the same with the arrow held the way the car turns: 0 leaves
+--             a held 360 to the tyres. 1 made it uneven (123, down to 93,
+--             up to 211 deg/s in one turn).
+KitTune.swing = { dampFree = 2, dampInto = 0 } :: KitSwing.Config
 
+-- Where the front wheels' own hinge stops them, degrees. The kit puts the
+-- stop exactly on its lock (34.3) and turns the wheels with a gyro, a force
+-- from outside the car. A wheel resting on the stop cannot turn further, so
+-- the gyro turned the whole car instead: the turning fell by 450 deg/s2
+-- whatever its speed and stopped at nothing, near 95 degrees of slide. The
+-- wheels are held at their angles by the gyro anyway, so the stop is moved
+-- out of reach. Measured, the same swing: 420 deg/s2 at the end with the
+-- stop at 34.3, 245 with it at 60.
+KitTune.steerStopDeg = 60
+
+-- The engine speed the driven wheels are held at when they spin (client
+-- KitLimiter). The owner, 2026-12-23: "especially at lower speeds there is
+-- a constant jerk happening". With the gas held the fronts spin up to the
+-- redline all through first gear, and the kit's limiter there cuts the
+-- engine and brakes the wheels: from 150 km/h to the road's speed in two or
+-- three frames, they bite, and the car's pull went from +5.5 to -4 m/s2
+-- every half second (in a slide, a kick on the nose). Held just under the
+-- redline it never cuts. Has to stay between ShiftRPM and Redline.
+KitTune.limiter = { holdRpm = 7300 } :: { holdRpm: number }
 
 -- The owner, 2026-12-13, with the before and after cars on the row: "remove
 -- all the irrelevant buttons / modes"; then, after driving 1.6 Control

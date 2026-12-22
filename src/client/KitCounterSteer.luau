@@ -17,6 +17,7 @@ local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
+local KitSwing = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("KitSwing"))
 local KitTune = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("KitTune"))
 local KitNatl = require(script.Parent.KitNatl)
 
@@ -81,28 +82,34 @@ export type Config = {
 	-- A catch arrow still held once the car has come straight stays a
 	-- catch this long (a thumb lets go late), then it steers as usual.
 	catchGraceS: number?,
-	-- Steering alone could not land a catch (2026-12-13: wheels on the line
-	-- of travel brought a 100 degree slide back and it went 80 the other
-	-- way, then swung 30 to 50 each side for good: past the line the tyre
-	-- gives all it has, and nothing on these cars slows a car that is
-	-- turning). So this one is not steering: it takes turning speed off
-	-- the car itself. A slide may close no faster than its angle over
-	-- `paceS` seconds plus a floor, degrees a second: `paceFloorDegS` with
-	-- the arrows released (it lands straight), `paceFloorHeldDegS` with an
-	-- arrow held (it carries through to the other side, for a weave). And
-	-- a slide may open no faster than what is left to `holdDeg` over
-	-- `holdEaseS` seconds, so it eases to a stop there (the owner,
-	-- 2026-12-13: it should not "feel like a hard wall", "just an ease").
-	-- `paceStrength` (1/s) is
-	-- how quickly the extra turning speed is taken off.
-	paceS: number?,
-	paceFloorDegS: number?,
-	paceFloorHeldDegS: number?,
-	paceStrength: number?,
-	holdEaseS: number?,
 }
 
 local KMH_PER_STUD_S = 0.9144
+
+-- KitTune.swing, as it is now. Studio only: the player's attribute
+-- `KitSwingLab`, JSON of any of its fields, is laid over it at once.
+local labText: any = nil
+local labSwing: any = nil
+local function liveSwing(): KitSwing.Config
+	if RunService:IsStudio() then
+		local text = Players.LocalPlayer:GetAttribute("KitSwingLab")
+		if text ~= labText then
+			labText = text
+			labSwing = nil
+			if type(text) == "string" and text ~= "" then
+				local ok, over = pcall(HttpService.JSONDecode, HttpService, text)
+				if ok and type(over) == "table" then
+					local merged: any = table.clone(KitTune.swing)
+					for k, v in over do
+						merged[k] = v
+					end
+					labSwing = merged
+				end
+			end
+		end
+	end
+	return labSwing or KitTune.swing
+end
 
 KitCounterSteer.BITE_ATTRIBUTE = "KitArrowBite"
 
@@ -144,6 +151,12 @@ function KitCounterSteer.run(car: Instance, hum: Humanoid, interfaceOf: (Instanc
 		local base = wheel and wheel:FindFirstChild("Base")
 		if gyro and gyro:IsA("BodyGyro") and base and base:IsA("BasePart") then
 			table.insert(gyros, { gyro = gyro, base = base })
+			-- The hinge's own stop out of the way (KitTune.steerStopDeg).
+			local hinge = base:FindFirstChild("Rotate")
+			if hinge and hinge:IsA("HingeConstraint") then
+				hinge.UpperAngle = KitTune.steerStopDeg
+				hinge.LowerAngle = -KitTune.steerStopDeg
+			end
 		end
 	end
 	if #gyros == 0 then
@@ -156,6 +169,7 @@ function KitCounterSteer.run(car: Instance, hum: Humanoid, interfaceOf: (Instanc
 	local lastSlide = 0
 	local slideRate = 0
 	local steerT: NumberValue? = nil
+	local steerC: NumberValue? = nil
 	local conn: RBXScriptConnection
 	conn = RunService.PreSimulation:Connect(function(dt: number)
 		if not car.Parent or hum.SeatPart ~= seat then
@@ -168,6 +182,10 @@ function KitCounterSteer.run(car: Instance, hum: Humanoid, interfaceOf: (Instanc
 			local v = values and values:FindFirstChild("SteerT")
 			if v and v:IsA("NumberValue") then
 				steerT = v
+			end
+			local ramped = values and values:FindFirstChild("SteerC")
+			if ramped and ramped:IsA("NumberValue") then
+				steerC = ramped
 			end
 		end
 		-- The TUNE panel's ARROW BITE, live: degrees past the kit's lock
@@ -182,6 +200,7 @@ function KitCounterSteer.run(car: Instance, hum: Humanoid, interfaceOf: (Instanc
 		local target = 0
 		local rate = cfg.rateDegS
 		local arrow = if steerT then steerT.Value else 0
+		local steer = if steerC then steerC.Value else 0
 		local driverSteering = math.abs(arrow) >= cfg.steerThresh
 		if velocity.Magnitude * KMH_PER_STUD_S > cfg.minKmh then
 			local frame = seat.CFrame
@@ -194,41 +213,11 @@ function KitCounterSteer.run(car: Instance, hum: Humanoid, interfaceOf: (Instanc
 			if dt > 0 and math.abs(change) < 45 then
 				slideRate += (change / dt - slideRate) * math.min(1, dt * 20)
 			end
-			-- The end of a swing (KitTune.catch).
-			local catch = KitTune.catch
-			local paceS = catch.paceS or cfg.paceS
-			local paceFloor = catch.paceFloorDegS or cfg.paceFloorDegS
-			local paceFloorHeld = catch.paceFloorHeldDegS or cfg.paceFloorHeldDegS or (paceFloor or 0) * 3
-			local paceStrength = catch.paceStrength or cfg.paceStrength
-			local holdDeg = catch.holdDeg or cfg.holdDeg
-			if (paceS or holdDeg) and dt > 0 then
-				local size = math.abs(slide)
-				local opening = slideRate * slide > 0
-				local limit: number? = nil
-				-- (Within `paceFrom` degrees of straight the slide's speed is
-				-- mostly noise: nothing is taken there.)
-				if not opening and paceS and size > (catch.paceFrom or 0) then
-					limit = size / paceS + (if driverSteering then paceFloorHeld else paceFloor or 0)
-				elseif opening and holdDeg and size < 150 then
-					-- Eased, not a wall: the nearer the limit, the slower
-					-- the slide may still open.
-					limit = math.max(0, holdDeg - size) / (catch.holdEaseS or cfg.holdEaseS or 0.25)
-					-- The owner's chooser leaves a spin alone: an arrow held
-					-- the way the car is turning is asking for the whole
-					-- turn (a 360), and a slide already past `holdDeg` is
-					-- not pulled up there.
-					if catch.holdDeg and ((driverSteering and arrow * sideways < 0) or size >= catch.holdDeg) then
-						limit = nil
-					end
-				end
-				local over = if limit then math.abs(slideRate) - limit else 0
-				if over > 0 then
-					-- The slide's angle grows as the nose turns left.
-					local take = math.min(over, over * (paceStrength or 0) * dt) * math.sign(slideRate)
-					local spin = seat.AssemblyAngularVelocity
-					seat.AssemblyAngularVelocity = Vector3.new(spin.X, spin.Y - math.rad(take), spin.Z)
-					slideRate -= take
-				end
+			-- The swing itself, slowed as it opens (Shared.KitSwing).
+			local spin = seat.AssemblyAngularVelocity
+			local keep = KitSwing.keep(liveSwing(), slide, spin.Y, steer, dt)
+			if keep < 1 then
+				seat.AssemblyAngularVelocity = Vector3.new(spin.X, spin.Y * keep, spin.Z)
 			end
 			local catching = false
 			if cfg.maxDeg and driverSteering then

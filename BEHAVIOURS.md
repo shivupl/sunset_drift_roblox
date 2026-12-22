@@ -59,6 +59,8 @@ Add to them whenever the engine surprises you, and correct them when one turns o
 - **A part the car can hit must be queryable** (`CanQuery = true`). Raycast-based vehicles do not see non-queryable parts, and a colliding but non-queryable part may not stop anything.
 - **Make invisible walls tall** (100+ m) and reach them slightly below the ground. Test them at full speed from several angles.
 - **Report results as numbers:** top speed, furthest point reached, minimum upright value, time to catch a slide. "Feels better" is not a measurement.
+- **A BodyGyro (or any mover that acts from the world) pushing a part against its hinge's stop turns the whole car.** The part cannot move, so the torque goes through the hinge into the body: it reads as an invisible wall, a constant braking that ends exactly at zero (2026-12-23, the kit car's steering, `KitTune.steerStopDeg`). Keep hinge stops clear of the angles a mover asks for. How it was found: log every frame, and look for a change that does not depend on speed; tyres and dampers do.
+- **A limit at an angle is felt twice:** as a wall under it and a fling past it. Slow a swing in step with its own speed instead (`Shared.KitSwing`).
 
 ---
 
