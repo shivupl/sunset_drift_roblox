@@ -4341,8 +4341,9 @@ Creator Dashboard: not listed in a live game).
   row stands, `MOVE` 0.38 s to go up one. A banner slide stands
   `Slides.EVERY` 9 s (5.5 before the names rolled).
 - **What moves on the packs' pictures** (`UI/Components/PackLife`): `BURN` the
-  flame's seconds, `FLASH` the headlights', `LAMP` each light's strength, low
-  and high.
+  flame's seconds, `LAMP` its lights' strength, low and high; `LIT` the
+  Starter's lamps' seconds dark, coming up, on and going down; `DRIFT` the
+  sand's strips (`strong` 0 takes it away, `speed` in widths a second).
 - **The showroom** is `GarageConfig.packs`: `opening` times the build (raise
   `look` to stay longer on each part), `shots` the camera for each part,
   `rooms` each pack's stage, `opening.from` the paint the car arrives in,

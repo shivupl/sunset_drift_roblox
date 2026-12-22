@@ -3744,19 +3744,23 @@ than just that shine pass animation". So:
 - **Each store picture is one finished scene**, car and place together (the
   owner, of cut-out cars: "seem out of place from back drop"). The game's own
   car, shot in Studio wearing the pack, is the reference the scene is painted
-  from (`tools/concepts/packs5_jobs.json`, nano-banana-2.1), cut to the slant
-  for the banner, the open panel and the card (`packs5_cut.py`, files in
-  `final5`; `Make.art.packScene`). The Starter was remade the same day ("needs
-  to be a lot better"): sliding in the sand with the low sun behind it, not
-  parked on it. Look at a new one closely: one take put a real badge on the
-  grille.
-- **The pictures live** ("they both just need to look better and more alive"):
-  `Components/PackLife` lays over each what moves. VIP: the Shabah's blue flame,
-  24 frames at 30 a second, 3.4 s burning and 0.7 out, its light on the ground,
-  the tail lamps brighter as it goes out. Starter: grains of sand off the rear
-  tyre (25 frames at 22), the headlights flashing twice every 4.2 s, the sun
-  breathing. Still under Reduce Motion, at rest off screen. Where each stands is
-  `packScene.<id>.at`, printed by `packs5_cut.py`: put the new ones in after any
+  from (`tools/concepts/packs6_jobs.json`, nano-banana-2.1), cut to the slant
+  for the banner, the open panel and the card (`packs6_cut.py`, files in
+  `final6`; `Make.art.packScene`). Both cars stand still in a quiet, real
+  photograph. The Starter sliding in a burst of sand before a big sun was
+  called "tacky", and the VIP's tyre smoke and stained floor were to be toned
+  down: no spray, no smoke, no glow painted on. Look at a new one closely:
+  takes keep putting a real badge on the grille.
+- **The pictures live** ("they both just need to look better and more alive"),
+  only by what the photograph could hold: `Components/PackLife` lays over each
+  what moves. VIP: the Shabah's blue flame, 24 frames at 30 a second, 3.4 s
+  burning and 0.7 out, its light on the ground, the tail lamps brighter as it
+  goes out. Starter: the same photograph with the car's lamps on comes up over
+  the one with them off (`packScene.starter.lit`: head and tail lamps, the
+  cabin, their light on the road), stays 7 s and goes down, and faint sand
+  drifts over the road. (Grains off the tyre, flashing headlights and a
+  breathing sun were tried first and removed.) Still under Reduce Motion, at
+  rest off screen. Where each stands is `packScene.<id>.at`: check it after any
   recut.
 - **The Kamri Lux's cabin shows** ("the camry should show the interior"): tan
   seats through the glass, and LUX

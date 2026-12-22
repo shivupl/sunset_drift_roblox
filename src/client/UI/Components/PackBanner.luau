@@ -14,7 +14,7 @@
 -- scene (the Starter's with its cabin let in), and everything in the pack is
 -- listed by name over the price. Another tap, or the page's NEW DROPS tab,
 -- shuts it. While it is open the packs do not shift.
--- Pictures: tools/concepts/packs5_cut.py (Make.art.packScene).
+-- Pictures: tools/concepts/packs6_cut.py (Make.art.packScene).
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 

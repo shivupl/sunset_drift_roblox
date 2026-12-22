@@ -38,32 +38,34 @@ Make.art = {
 	-- The store's pictures of the packs (the owner, 2026-12-22: "the image of
 	-- the car itself in the preview should be like how it actually is", "cars
 	-- seem out of place from back drop", then "the starter kit store graphic
-	-- needs to be a lot better"): the real car, shot in Studio dressed as the
-	-- pack, painted into its place as one picture (tools/concepts/
-	-- packs5_jobs.json, cut by packs5_cut.py): TODAY's banner, the panel it
-	-- opens into and a PASSES card, all to the slant. What moves on each
-	-- (Components/PackLife): `moves`, `lamps`, and `at` where they are on each
-	-- cut, x, y, w and h in shares (packs5_cut.py prints them). Make them
+	-- needs to be a lot better" and "shouldnt look so tacky"): the real car,
+	-- shot in Studio dressed as the pack, painted into its place as one
+	-- picture (tools/concepts/packs6_jobs.json, cut by packs6_cut.py): TODAY's
+	-- banner, the panel it opens into and a PASSES card, all to the slant.
+	-- What moves on each (Components/PackLife): `lit`, `lamps`, and `at` where
+	-- the rest is on each cut, x, y, w and h in shares (packs5_cut.py prints
+	-- the VIP's; the Starter's are packs6_cut.py's, kept inside the slant). Make them
 	-- again if a pack's look, or its car, changes.
 	packScene = {
 		starter = {
-			banner = "rbxassetid://106268171052418",
-			panel = "rbxassetid://124792475755941",
-			card = "rbxassetid://88639095076435",
-			moves = "sand",
-			lamps = { sun = "sun", head = "head", headFar = "head" },
+			banner = "rbxassetid://80962052631426",
+			panel = "rbxassetid://129924841815366",
+			card = "rbxassetid://136887358576521",
+			-- (Only what its lamps add, to come up over the three above.)
+			lit = {
+				banner = "rbxassetid://79436718535281",
+				panel = "rbxassetid://77176144174951",
+				card = "rbxassetid://140659372683104",
+			},
+			lamps = {},
 			at = {
-				sand = { banner = { 0.7895, 0.0951, 0.2, 0.6872 }, panel = { 0.7281, 0.0579, 0.2457, 0.398 }, card = { 0.7246, 0.3527, 0.2126, 0.2552 } },
-				sun = { banner = { 0.696, -0.2004, 0.25, 0.8591 }, panel = { 0.6043, -0.1465, 0.3261, 0.5283 }, card = { 0.5759, 0.1068, 0.3707, 0.4451 } },
-				head = { banner = { 0.4243, 0.3379, 0.15, 0.5154 }, panel = { 0.25, 0.1846, 0.1957, 0.317 }, card = { 0.173, 0.3857, 0.2224, 0.267 } },
-				headFar = { banner = { 0.3343, 0.3952, 0.0933, 0.3207 }, panel = { 0.1326, 0.2198, 0.1217, 0.1972 }, card = { 0.0395, 0.4154, 0.1384, 0.1662 } },
+				drift = { banner = { 0.1913, 0.7845, 0.7368, 0.2351 }, panel = { 0.05, 0.4447, 0.88, 0.1511 }, card = { 0.04, 0.6062, 0.9, 0.1269 } },
 			},
 		},
 		vip = {
-			banner = "rbxassetid://105397697826234",
-			panel = "rbxassetid://128614420736636",
-			card = "rbxassetid://112189239784357",
-			moves = "flame",
+			banner = "rbxassetid://131258882016608",
+			panel = "rbxassetid://90736543632061",
+			card = "rbxassetid://86362362403119",
 			lamps = { tail = "tail", tailFar = "tail", tips = "tips" },
 			at = {
 				flame = { banner = { 0.751, 0.6974, 0.2128, 0.2359 }, panel = { 0.6125, 0.3803, 0.2685, 0.1404 }, card = { 0.6234, 0.5327, 0.2976, 0.1152 } },
@@ -72,14 +74,15 @@ Make.art = {
 				tips = { banner = { 0.7109, 0.4759, 0.2075, 0.7132 }, panel = { 0.5619, 0.2484, 0.2619, 0.4244 }, card = { 0.5673, 0.4244, 0.2902, 0.3484 } },
 			},
 		},
-	} :: { [string]: { banner: string, panel: string, card: string, moves: string, lamps: { [string]: string }, at: { [string]: { [string]: { number } } } } },
+	} :: { [string]: { banner: string, panel: string, card: string, lit: { [string]: string }?, lamps: { [string]: string }, at: { [string]: { [string]: { number } } } } },
 	-- The PASSES card's shape and its outline (white, tinted), its size.
 	packCardMask = "rbxassetid://138536847041786",
 	packCardEdge = "rbxassetid://91032129303930",
 	packCardSize = Vector2.new(1024, 853),
-	-- The game's blue flame, 24 frames of it, and the sand off a tyre, 25.
+	-- The game's blue flame, 24 frames of it, and sand on the wind (two strips
+	-- of 512, each repeating once).
 	packFlame = "rbxassetid://91408342322577",
-	packSand = "rbxassetid://96939419555923",
+	packDrift = "rbxassetid://82778712785099",
 	-- The Starter car's own cabin.
 	packCabin = "rbxassetid://94903806672622",
 	-- The packs' pictures (2026-12-22, concepts packs/concept2; made by

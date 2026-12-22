@@ -1,0 +1,78 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "resolution": "4K",
+  "aspect_ratio": "16:9",
+  "ref_side": 2048,
+  "style": "Output: one real, restrained automotive photograph of the kind a car maker prints in a brochure: natural light, true reflections, fine detail, quiet composition, clean, no noise, no banding. NOT a video game advert: no explosion, no spray, no sparks, no lens flare, no glow painted over things, no oversaturated colour. ABSOLUTELY no added text, letters, logos, badges, emblems, watermark, border, people outside the car or other cars."
+ },
+ "jobs": [
+  {
+   "name": "starter_a",
+   "refs": [
+    "assets/generated/ui/packs/shots5/starter_a.png",
+    "assets/generated/ui/packs/shots4/raw_starter_hero_0.jpg"
+   ],
+   "out": "assets/generated/ui/packs/shots6/starter_a.png",
+   "what": "Starter, standing on the dunes after sunset, lights off",
+   "prompt": "Image 1 is the current picture, image 2 the exact car. Retake image 1 as a calm, expensive photograph. Keep the car exactly where it is in image 1, same angle and size, front wheels a little turned, but it now STANDS STILL on smooth wind-combed sand: remove the whole eruption of sand, the big sun and every bit of flying dust. It is ten minutes after sunset: a soft, even afterglow, apricot at the horizon through dusty rose to deep violet above, no sun disc. The pearl-silver paint carries long, soft, real reflections of that sky along the bonnet, shoulder and doors, a fine warm edge of light along the roof and boot, cool violet shade below, and a soft real shadow holding the car to the sand. ALL LAMPS OFF: headlights are clear unlit glass. The glass is clean and the orange-tan leather cabin is easily seen inside in the soft light, empty of people. Six-spoke silver wheels, open sunroof, blank dark round spot on the grille with no emblem; at the rear corner NO bumper, the bare black frame and one round chrome exhaust tip. One pair of clean tyre tracks curves in behind it. Behind: a few long smooth dune ridges, softly out of focus. The left third is calm and dark enough for words."
+  },
+  {
+   "name": "starter_b",
+   "refs": [
+    "assets/generated/ui/packs/shots4/raw_starter_hero_0.jpg",
+    "assets/generated/ui/packs/shots5/vip_a.png"
+   ],
+   "out": "assets/generated/ui/packs/shots6/starter_b.png",
+   "what": "Starter, on an empty desert road at dusk, lights off, a sister to the VIP's",
+   "prompt": "Image 1 is the exact car. Image 2 is the sister picture, for its mood only: dark, still, expensive. Photograph the car of image 1 at the same front left three-quarter angle, from a low camera, STANDING STILL on a smooth dark empty desert road at dusk, fine sand lying along the road's edge. Ten minutes after sunset: a low band of apricot light on the horizon, dusty rose above it, then deep violet, no sun disc. Keep the car true to image 1: sedan shape, clean pearl-silver paint with long soft real reflections of the sky, a fine warm edge of light along roof and shoulders, open sunroof, clear glass with the orange-tan leather cabin easily seen, empty of people, six-spoke silver wheels, blank dark round spot on the grille with no emblem, at the rear corner NO bumper but the bare black frame and one round chrome exhaust tip. ALL LAMPS OFF: headlights are clear unlit glass. Soft real shadow under it and a faint reflection in the smooth asphalt. Behind: long smooth dunes softly out of focus and a far line of tiny city lights. FRAMING: the whole car in the middle and right half, about half the frame wide, wheels at two thirds of the height; the left third calm and dark enough for words."
+  },
+  {
+   "name": "vip_a",
+   "refs": [
+    "assets/generated/ui/packs/shots5/vip_a.png"
+   ],
+   "out": "assets/generated/ui/packs/shots6/vip_a.png",
+   "what": "VIP, the smoke and the stained floor gone, the car unmoved",
+   "prompt": "Clean this photograph up WITHOUT moving anything: the car, its angle, outline, size and exact place, the wheels, plate, lamps, skyline and the two round exhaust tips stay pixel for pixel where they are, tips unlit. Remove ALL the smoke, steam and haze round the wheels, behind the car, along the wall and over the ground; the air is clear. The floor loses its stains, blotches, dirt and patchy puddles: it is one clean, smooth, evenly wet dark polished surface, a calm black mirror that holds a clear, slightly soft reflection of the car and long quiet gold streaks from the city, with a trace of violet at the right. Everything else stays the same."
+  },
+  {
+   "name": "starter_b_on",
+   "refs": [
+    "assets/generated/ui/packs/shots6/starter_b.png"
+   ],
+   "out": "assets/generated/ui/packs/shots6/starter_b_on.png",
+   "what": "The same Starter picture with its lamps on (the live effect fades between the two)",
+   "prompt": "The same photograph a second later, with the car's lights switched on. NOTHING moves and nothing else changes: the car, its outline, size, place, wheels, plate, the road, dunes, sky and the brightness of the sky stay pixel for pixel. Only the light of its lamps is added: both headlights are lit, warm white with a crisp projector and a small natural bloom, and they lay a long soft real pool of warm light on the asphalt and sand in front of the car toward the left, picking out the grain of the road; the amber side markers and the red tail lamp are lit, the tail lamp putting a faint red on the road behind; the cabin's roof lamp softly warms the orange-tan leather seats. Realistic, photographic, no visible beams in the air, no flare, no star shapes."
+  },
+  {
+   "name": "starter_d",
+   "refs": [
+    "assets/generated/ui/packs/shots6/starter_b.png",
+    "assets/generated/ui/packs/shots4/raw_starter_hero_0.jpg"
+   ],
+   "out": "assets/generated/ui/packs/shots6/starter_d.png",
+   "what": "Starter from a low camera, on the smooth road, against the sky",
+   "prompt": "Image 1 is the exact car and the right mood. Photograph it again as the hero shot: the same car standing still at the same front left three-quarter angle, but the camera is now LOW, at the height of the headlights, so the horizon runs straight behind the car at the height of its door handles and its whole roof, windows and bonnet line stand against the sky. The sky is the picture's colour: a rich, smooth, natural afterglow after sunset, deep orange low down, then coral and rose, then deep violet at the top, no sun disc, a few thin long clouds lit from below. The clean pearl-silver paint is crisp and glossy with long unbroken reflections of that sky along bonnet, shoulder and doors and a fine warm rim of light on roof and boot; deep violet shade low on the body. The ground is a smooth, dark, very slightly damp empty desert road that holds a soft, dim reflection of the car and the sky; low smooth dunes and a far line of tiny city lights on the horizon, softly out of focus. Keep the car true to image 1: same sedan, same silver, open sunroof, clear glass with the orange-tan leather cabin easily seen, empty of people, six-spoke silver wheels, the blank dark round spot on the grille with NO emblem, a plain number plate, at the rear corner NO bumper but the bare black frame and one round chrome exhaust tip. ALL LAMPS OFF: headlights are clear unlit glass. FRAMING: the whole car in the middle and right half, just over half the frame wide, its wheels at two thirds of the height; the left third holds only sky, low dunes and road, calm, for words."
+  },
+  {
+   "name": "starter_e",
+   "refs": [
+    "assets/generated/ui/packs/shots6/starter_b.png",
+    "assets/generated/ui/packs/shots4/raw_starter_hero_0.jpg"
+   ],
+   "out": "assets/generated/ui/packs/shots6/starter_e.png",
+   "what": "Starter from a low camera, on dry asphalt with sand drifted on it",
+   "prompt": "Image 1 is the exact car and the right mood. Photograph it again as the hero shot: the same car standing still at the same front left three-quarter angle, but the camera is now LOW, at the height of the headlights, so the horizon runs straight behind the car at the height of its door handles and its whole roof, windows and bonnet line stand against the sky. The sky is the picture's colour: a rich, smooth, natural afterglow after sunset, deep orange low down, then coral and rose, then deep violet at the top, no sun disc, a few thin long clouds lit from below. The clean pearl-silver paint is crisp and glossy with long unbroken reflections of that sky along bonnet, shoulder and doors and a fine warm rim of light on roof and boot; deep violet shade low on the body. The ground is a smooth dark dry desert road with thin tongues of fine sand blown across it; long smooth dunes on the horizon, softly out of focus. Keep the car true to image 1: same sedan, same silver, open sunroof, clear glass with the orange-tan leather cabin easily seen, empty of people, six-spoke silver wheels, the blank dark round spot on the grille with NO emblem, a plain number plate, at the rear corner NO bumper but the bare black frame and one round chrome exhaust tip. ALL LAMPS OFF: headlights are clear unlit glass. FRAMING: the whole car in the middle and right half, just over half the frame wide, its wheels at two thirds of the height; the left third holds only sky, low dunes and road, calm, for words."
+  },
+  {
+   "name": "starter_d_on",
+   "refs": [
+    "assets/generated/ui/packs/shots6/starter_d.png"
+   ],
+   "out": "assets/generated/ui/packs/shots6/starter_d_on.png",
+   "what": "The same Starter picture with its lamps on (the live effect fades between the two)",
+   "prompt": "The same photograph a second later, with the car's lights switched on. NOTHING moves and nothing else changes: the car, its outline, size, place, wheels, plate, the road, dunes, sky and the brightness of the sky stay pixel for pixel. Only the light of its lamps is added: both headlights are lit, warm white with a crisp projector and a small natural bloom, and they lay a long soft real pool of warm light on the asphalt and sand in front of the car toward the left, picking out the grain of the road; the amber side markers and the red tail lamp are lit, the tail lamp putting a faint red on the road behind; the cabin's roof lamp softly warms the orange-tan leather seats. Realistic, photographic, no visible beams in the air, no flare, no star shapes. The dark round spot on the grille stays blank."
+  }
+ ]
+}

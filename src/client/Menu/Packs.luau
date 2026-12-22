@@ -114,7 +114,14 @@ local function ahead()
 	task.spawn(function()
 		local list: { Instance } = {}
 		for _, id in ShopConfig.packOrder do
-			for _, image in { Make.art.packScene[id].banner, Make.art.packScene[id].panel, Make.art.packScene[id].card, Make.art.packCar[id], Make.art.packFlame, Make.art.packSand, Make.art.packCardMask, Make.art.packCardEdge, Make.art.packCabin } do
+			local scene = Make.art.packScene[id]
+			local images = { scene.banner, scene.panel, scene.card, Make.art.packCar[id], Make.art.packFlame, Make.art.packDrift, Make.art.packCardMask, Make.art.packCardEdge, Make.art.packCabin }
+			if scene.lit then
+				for _, image in scene.lit do
+					table.insert(images, 1, image)
+				end
+			end
+			for _, image in images do
 				local i = Instance.new("ImageLabel")
 				i.Image = image
 				table.insert(list, i)
