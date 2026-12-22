@@ -68,20 +68,18 @@ Make.art = {
 			card = "rbxassetid://86362362403119",
 			lamps = { tail = "tail", tailFar = "tail", tips = "tips" },
 			at = {
-				flame = { banner = { 0.751, 0.6993, 0.2128, 0.254 }, panel = { 0.6125, 0.3929, 0.2685, 0.145 }, card = { 0.6234, 0.5327, 0.2976, 0.1152 } },
-				tail = { banner = { 0.6808, 0.3979, 0.1208, 0.4468 }, panel = { 0.5238, 0.2208, 0.1524, 0.2551 }, card = { 0.5251, 0.3959, 0.1689, 0.2027 } },
-				tailFar = { banner = { 0.7845, 0.4014, 0.0906, 0.3351 }, panel = { 0.6548, 0.2228, 0.1143, 0.1913 }, card = { 0.6702, 0.3975, 0.1266, 0.152 } },
-				tips = { banner = { 0.7109, 0.4608, 0.2075, 0.7679 }, panel = { 0.5619, 0.2567, 0.2619, 0.4384 }, card = { 0.5673, 0.4244, 0.2902, 0.3484 } },
+				flame = { banner = { 0.751, 0.6993, 0.2128, 0.254 }, panel = { 0.6125, 0.3929, 0.2685, 0.145 }, card = { 0.6234, 0.5327, 0.2976, 0.1152 }, tab = { 0.6614, 0.6611, 0.3418, 0.3528 } },
+				tail = { banner = { 0.6808, 0.3979, 0.1208, 0.4468 }, panel = { 0.5238, 0.2208, 0.1524, 0.2551 }, card = { 0.5251, 0.3959, 0.1689, 0.2027 }, tab = { 0.5485, 0.2424, 0.1939, 0.6206 } },
+				tailFar = { banner = { 0.7845, 0.4014, 0.0906, 0.3351 }, panel = { 0.6548, 0.2228, 0.1143, 0.1913 }, card = { 0.6702, 0.3975, 0.1266, 0.152 }, tab = { 0.7152, 0.2473, 0.1455, 0.4655 } },
+				tips = { banner = { 0.7109, 0.4608, 0.2075, 0.7679 }, panel = { 0.5619, 0.2567, 0.2619, 0.4384 }, card = { 0.5673, 0.4244, 0.2902, 0.3484 }, tab = { 0.597, 0.3297, 0.3333, 1.0667 } },
 			},
 		},
 	} :: { [string]: { banner: string, panel: string, card: string, lit: { [string]: string }?, lamps: { [string]: string }, at: { [string]: { [string]: { number } } } } },
 	-- The same pictures cut close for the small buttons of the showroom
-	-- (Components/PackTabs; packs7_cut.py), and their shape (white, tinted;
-	-- the slice stretches it sideways, for BACK).
-	packTab = { starter = "rbxassetid://139364507181890", vip = "rbxassetid://84176312732828" } :: { [string]: string },
+	-- (Components/PackTabs; packs7_cut.py), and their shape (white, tinted).
+	packTab = { starter = "rbxassetid://139364507181890", vip = "rbxassetid://132304902263461" } :: { [string]: string },
 	packTabMask = "rbxassetid://117712270158444",
 	packTabSize = Vector2.new(640, 200),
-	packTabSlice = Rect.new(100, 99, 540, 101),
 	-- The PASSES card's shape and its outline (white, tinted), its size.
 	packCardMask = "rbxassetid://138536847041786",
 	packCardEdge = "rbxassetid://91032129303930",

@@ -83,7 +83,8 @@ local function lit(t: number): number
 	return 1 - d * d * (3 - 2 * d)
 end
 
--- `cut`: which of the pack's pictures ("banner", "panel", "card") `parent` is.
+-- `cut`: which of the pack's pictures ("banner", "panel", "card",
+-- "tab") `parent` is.
 function PackLife.new(parent: Instance, id: string, cut: string, z: number): Life
 	local scene = Make.art.packScene[id]
 	local root = Make.frame(parent, "Life")
@@ -109,15 +110,19 @@ function PackLife.new(parent: Instance, id: string, cut: string, z: number): Lif
 		local box = Make.frame(root, "Flame")
 		place(box, "flame")
 		box.ZIndex = 2
-		local wet = Make.image(box, "Wet", Make.art.packFlame)
-		wet.Position = UDim2.fromScale(0, WET.down)
-		wet.Size = UDim2.fromScale(1, WET.tall)
-		wet.ImageRectSize = FLAME.cell
 		local main = Make.image(box, "Main", Make.art.packFlame)
 		main.Size = UDim2.fromScale(1, 1)
 		main.ZIndex = 2
 		main.ImageRectSize = FLAME.cell
-		fires = { main, wet }
+		fires = { main }
+		-- (A button is cut at the car's feet: the image fell outside it.)
+		if cut ~= "tab" then
+			local wet = Make.image(box, "Wet", Make.art.packFlame)
+			wet.Position = UDim2.fromScale(0, WET.down)
+			wet.Size = UDim2.fromScale(1, WET.tall)
+			wet.ImageRectSize = FLAME.cell
+			table.insert(fires, wet)
+		end
 	end
 
 	local lamplight: ImageLabel? = nil

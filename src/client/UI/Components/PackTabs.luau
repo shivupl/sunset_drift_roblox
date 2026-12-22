@@ -1,11 +1,16 @@
 --!strict
--- The top left of a pack's showroom: BACK, and a small banner for each pack
--- (the owner, 2026-12-23, of a white slanted BACK beside two square blocks:
--- "for the back/starter/vip buttons. style them way better"). All of them
--- lean as the store's banner does and share one dark, one line and one
--- shape. A pack's is its own car, cut close, with its name in its own metal, so it is known without reading; the one you are in is
--- bright inside a gold line, the other stands in the dusk.
+-- A small banner for each pack, at the right of a pack's showroom, to go
+-- between them (the owner, 2026-12-23, of square blocks beside BACK: "style
+-- them way better", then "put it on the right side and put some kind of cool
+-- effect on the vip button"). Each leans as the store's banner does and is
+-- the pack's own car, cut close, with its name in its own metal, so it is
+-- known without reading; the one you are in is inside a gold line.
+-- The VIP's is alive in both states: its car shoots the Shabah's blue flame
+-- past the button's edge, its tail lamps answering (PackLife), and a light
+-- runs round its line, as on its PASSES card. Under Reduce Motion the flame
+-- burns still and the light stands.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
 local UI = script.Parent.Parent
@@ -13,6 +18,7 @@ local Make = require(UI:WaitForChild("Make"))
 local Motion = require(UI:WaitForChild("Motion"))
 local Hover = require(UI.Parent:WaitForChild("Hover"))
 local PackType = require(script.Parent:WaitForChild("PackType"))
+local PackLife = require(script.Parent:WaitForChild("PackLife"))
 
 local PackTabs = {}
 
@@ -27,16 +33,29 @@ local K = {
 	name = 0.42, pad = 0.2,
 	-- How much of a pack's picture shows: not picked, under the pointer.
 	dusk = 0.5, over = 0.75,
-	-- BACK's arrow: an arm's length and thickness, and the word.
-	arm = 0.27, thick = 3, word = 0.44, gap = 0.2,
+	-- The same of a living one: dimmer than this its flame looked put out.
+	alive = 0.85,
+	-- The light on a living one's line: seconds a round.
+	round = 4,
 }
--- A capital's width, of its size.
-local EM = 0.5
+-- The packs whose button lives.
+local LIVES: { [string]: boolean } = { vip = true }
 local GOLD = ColorSequence.new({
 	ColorSequenceKeypoint.new(0, Color3.fromHex("#FFF1CF")),
 	ColorSequenceKeypoint.new(0.45, Theme.color.gold),
 	ColorSequenceKeypoint.new(1, Color3.fromHex("#B57A2E")),
 })
+-- A living one's line, the light in its middle: picked, and not.
+local function run(rest: Color3, near: Color3): ColorSequence
+	return ColorSequence.new({
+		ColorSequenceKeypoint.new(0, rest),
+		ColorSequenceKeypoint.new(0.34, near),
+		ColorSequenceKeypoint.new(0.5, Color3.new(1, 1, 1)),
+		ColorSequenceKeypoint.new(0.66, near),
+		ColorSequenceKeypoint.new(1, rest),
+	})
+end
+local RUN = { picked = run(Color3.fromHex("#9A6A2A"), Theme.color.gold), other = run(Theme.color.line, Color3.fromHex("#9A6A2A")) }
 
 -- The press, over all of it, at least a finger high.
 local function presses(root: Frame, h: number, on: () -> (), over: (o: boolean) -> ())
@@ -65,53 +84,6 @@ local function presses(root: Frame, h: number, on: () -> (), over: (o: boolean) 
 	Hover.watch(b, over)
 end
 
--- BACK: the dark block in a thin line, its arrow gold.
-function PackTabs.back(parent: Instance, text: string, w: number, h: number, on: () -> ()): Frame
-	local root = Make.frame(parent, "Back")
-	root.Size = UDim2.fromOffset(w, h)
-	local function block(name: string, inset: number, y: number, z: number, color: Color3, alpha: number): ImageLabel
-		local i = Make.image(root, name, Make.art.packTabMask, color, alpha)
-		i.ScaleType = Enum.ScaleType.Slice
-		i.SliceCenter = Make.art.packTabSlice
-		i.SliceScale = (h - 2 * inset) / Make.art.packTabSize.Y
-		i.Position = UDim2.fromOffset(inset, inset + y)
-		i.Size = UDim2.fromOffset(w - 2 * inset, h - 2 * inset)
-		i.ZIndex = z
-		return i
-	end
-	block("Drop", 0, K.drop, 1, Theme.color.ground, K.dropAlpha)
-	local line = block("Line", 0, 0, 2, Theme.color.line, 0)
-	local face = block("Face", K.line, 0, 3, Theme.color.block, 0)
-
-	local size = math.floor(h * K.word)
-	local arm = math.floor(h * K.arm)
-	local gap = math.floor(h * K.gap)
-	local wide = #text * size * EM
-	local x = (w - (arm * 0.7 + gap + wide)) / 2
-	local off = (arm - K.thick) * 0.3536
-	for i, turn in { -45, 45 } do
-		local bar = Make.frame(root, "Arm" .. i, Theme.color.gold, 0)
-		bar.AnchorPoint = Vector2.new(0.5, 0.5)
-		bar.Position = UDim2.new(0, x + arm * 0.35, 0.5, if i == 1 then -off else off)
-		bar.Size = UDim2.fromOffset(arm, K.thick)
-		bar.Rotation = turn
-		bar.ZIndex = 4
-		Make.corner(bar, 2)
-	end
-	local word = Make.text(root, "Word", text, Theme.type.hero)
-	word.TextSize = size
-	word.TextTruncate = Enum.TextTruncate.None
-	word.Position = UDim2.fromOffset(math.floor(x + arm * 0.7 + gap), 0)
-	word.Size = UDim2.new(0, math.ceil(wide), 1, 0)
-	word.ZIndex = 4
-
-	presses(root, h, on, function(over: boolean)
-		face.ImageColor3 = if over then Theme.color.panelHi else Theme.color.block
-		line.ImageColor3 = if over then Theme.color.gold else Theme.color.line
-	end)
-	return root
-end
-
 -- A pack's own: `picked` is the one you are in, whose press does nothing.
 function PackTabs.pack(parent: Instance, id: string, name: string, h: number, picked: boolean, on: () -> ()): Frame
 	local w = math.floor(h * PackTabs.ASPECT + 0.5)
@@ -125,28 +97,35 @@ function PackTabs.pack(parent: Instance, id: string, name: string, h: number, pi
 		return i
 	end
 	local mask = Make.art.packTabMask
-	local thick = if picked then K.gold else K.line
+	local lives = LIVES[id] == true
+	local thick = if picked or lives then K.gold else K.line
 	whole("Drop", mask, 1, thick, K.drop, Theme.color.ground, K.dropAlpha)
-	local line = whole("Line", mask, 2, thick, 0, if picked then Color3.new(1, 1, 1) else Theme.color.line)
-	if picked then
+	local line = whole("Line", mask, 2, thick, 0, if picked or lives then Color3.new(1, 1, 1) else Theme.color.line)
+	if picked or lives then
 		local g = Instance.new("UIGradient")
-		g.Color = GOLD
-		g.Rotation = 90
+		g.Color = if not lives then GOLD elseif picked then RUN.picked else RUN.other
+		g.Rotation = if lives then 35 else 90
 		g.Parent = line
+		if lives and not Motion.calm() then
+			TweenService:Create(g, TweenInfo.new(K.round, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1), { Rotation = 395 }):Play()
+		end
 	end
 	whole("Ground", mask, 3, 0, 0, Theme.color.ground)
 	local scene = whole("Scene", Make.art.packTab[id], 4, 0, 0)
+	if lives then
+		PackLife.new(root, id, "tab", 5).set(true)
+	end
 	local size = math.floor(h * K.name)
 	local word = PackType.name(root, id, name, size)
 	word.AnchorPoint = Vector2.new(0, 0.5)
 	word.Position = UDim2.fromOffset(math.floor(Make.bannerLean(h) / 2 + h * K.pad), math.floor(h / 2))
 	word.Size = UDim2.fromOffset(w * 0.6, size)
-	word.ZIndex = 5
+	word.ZIndex = 6
 
 	local function paint(over: boolean)
-		local show = if picked then 1 elseif over then K.over else K.dusk
+		local show = if picked or (lives and over) then 1 elseif lives then K.alive elseif over then K.over else K.dusk
 		scene.ImageTransparency = 1 - show
-		if not picked then
+		if not picked and not lives then
 			line.ImageColor3 = if over then Theme.color.gold else Theme.color.line
 		end
 	end

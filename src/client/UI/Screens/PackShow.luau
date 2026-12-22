@@ -7,8 +7,9 @@
 -- (Garage/GarageStage), its name standing behind the car, and nothing is on
 -- a panel. Arranged again the same day ("try to move around the elements, the
 -- boxes the price the title etc to optimize and make it look more
--- asthetic"): at the top left BACK and under it a small banner for each pack
--- (PackTabs); at the foot everything the pack holds
+-- asthetic"): at the top left BACK, the store's own white one, and at the top
+-- right a small banner for each pack (PackTabs; both the owner's, 2026-12-23:
+-- "make the back button white again", "put it on the right side"); at the foot everything the pack holds
 -- across the whole width; and between the car and that row one line: at its
 -- left the thing shown, large, a gold line from it to the thing on the car,
 -- at its right the one orange BUY.
@@ -29,7 +30,6 @@ local UI = script.Parent.Parent
 local Make = require(UI:WaitForChild("Make"))
 local Motion = require(UI:WaitForChild("Motion"))
 local Chrome = require(UI:WaitForChild("Chrome"))
-local Loc = require(UI:WaitForChild("Loc"))
 local Shine = require(UI:WaitForChild("Shine"))
 local Components = UI:WaitForChild("Components")
 local Button = require(Components:WaitForChild("Button"))
@@ -86,14 +86,14 @@ export type View = {
 --   row      the things' height, `widest` one's width of it at most
 --   buy      BUY; `remove` REMOVE's width
 --   gap      between two things
---   back     BACK; `tab` a pack's banner's height, `tabGap` between them
+--   tab      a pack's banner's height, `tabGap` between them
 --   word     REMOVE's words, of its height
 --   name     the thing's name (a phone's 28 and a PC's 50 until the owner,
 --            2026-12-22: "for the title make it a bit bigger"); `under` the
 --            gold plate by it
 local M = {
-	phone = { margin = 12, row = 78, buy = Vector2.new(150, 48), remove = 100, gap = 6, back = Vector2.new(96, 38), tab = 40, tabGap = 9, word = 0.42, name = 36, under = 16 },
-	pc = { margin = 24, row = 132, buy = Vector2.new(270, 70), remove = 170, gap = 10, back = Vector2.new(118, 48), tab = 60, tabGap = 13, word = 0.42, name = 66, under = 26 },
+	phone = { margin = 12, row = 78, buy = Vector2.new(150, 48), remove = 100, gap = 6, tab = 40, tabGap = 9, word = 0.42, name = 36, under = 16 },
+	pc = { margin = 24, row = 132, buy = Vector2.new(270, 70), remove = 170, gap = 10, tab = 66, tabGap = 13, word = 0.42, name = 66, under = 26 },
 }
 -- A thing's width of the row's height, at most.
 local WIDEST = 1.35
@@ -244,17 +244,19 @@ function PackShow.build(gui: ScreenGui, model: Model): View
 	remove.root.Position = UDim2.fromOffset(buyX - m.gap - m.remove, buyFoot - removeH + lift)
 
 	------------------------------------------------------------------
-	-- The top left: BACK, and under it the packs to go between.
+	-- BACK at the top left; at the right, under the cash, the packs to go
+	-- between.
 	------------------------------------------------------------------
-	local back = PackTabs.back(root, (Loc.both("chrome.back")), m.back.X, m.back.Y, model.back)
+	local back = Chrome.back(root, "store.title", touch, false, room, nil, model.back)
+	back.AnchorPoint = Vector2.new(0, 0)
 	back.Position = UDim2.fromOffset(mg, top)
-	back.ZIndex = 5
-	local tabY = top + m.back.Y + m.tabGap
+	local tabY = top
 	for _, p in model.packs do
 		local tab = PackTabs.pack(root, p.id, p.name, m.tab, p.id == model.pack, function()
 			model.pick(p.id)
 		end)
-		tab.Position = UDim2.fromOffset(mg, tabY)
+		tab.AnchorPoint = Vector2.new(1, 0)
+		tab.Position = UDim2.fromOffset(W - mg, tabY)
 		tab.ZIndex = 5
 		tabY += m.tab + m.tabGap
 	end

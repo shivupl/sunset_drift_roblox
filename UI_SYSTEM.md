@@ -3839,15 +3839,20 @@ than just that shine pass animation". So:
 - **Its layout** (2026-12-22, "move around the elements ... make it look more
   asthetic"): the pack's things along the foot, over them the picked one's name
   at the left (66 px on a PC, 36 on a phone: "make it a bit bigger") and the
-  price at the right; BACK at the top left. The ADMIN button is away while it
+  price at the right; BACK at the top left, the packs at the right. The ADMIN button is away while it
   is up (`PackShowOpen`).
-- **BACK and the packs' buttons** (`Components/PackTabs`, 2026-12-23: "style them
-  way better"): one leaning shape for all three. BACK is the dark block with a
-  gold arrow; under it each pack is a small picture of its own car, cut close
+- **BACK is the store's own white one** (`Chrome.back`, top left; a dark one
+  lasted an hour: "make the back button white again like before").
+- **The packs' buttons** (`Components/PackTabs`, 2026-12-23: "style them way
+  better", then "put it on the right side and put some kind of cool effect on
+  the vip button") stand at the right under the cash, one over the other: each
+  a small leaning picture of its own car, cut close
   (`tools/concepts/packs7_cut.py`, `Make.art.packTab`), its name in its own
-  metal, the one you are in bright inside a gold line. They show only when the
-  showroom was opened on STARTER, to go back and forth; opened on VIP there is
-  only BACK (`GarageConfig.packs.switch`).
+  metal, the one you are in inside a gold line. The VIP's lives, picked or not:
+  its car shoots the Shabah's blue flame past the button's edge (`PackLife`,
+  cut "tab"; check `packScene.vip.at` after a recut) and a light runs round its
+  line. They show only when the showroom was opened on STARTER, to go back and
+  forth; opened on VIP there is only BACK (`GarageConfig.packs.switch`).
 - **The gold cards were picked** of four looks tried on a LAYOUT chip ("layout 1
   is good"); the tray, the list and the medals are in commit 98d001a.
 - **The light** ("i feel like it looked better before"): dark again after a
