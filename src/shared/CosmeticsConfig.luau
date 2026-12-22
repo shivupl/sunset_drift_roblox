@@ -759,6 +759,8 @@ CosmeticsConfig.items = {
 	-- they are painted rims.
 	-- Champagne is rare and duller, 0.06 (the owner, the same day: "make
 	-- champagne a rare and a bit less shiny just so its not as good as gold").
+	-- 0.18 since 2026-12-22 (the owner: "u can increase the shineyness a bit"):
+	-- it is to be a VIP exclusive, so over the plain metals (0.1), under Gold (0.28).
 	{ id = "rims_chrome", category = "rims", name = "Chrome", price = 7500, color = Color3.fromRGB(163, 162, 165), material = Enum.Material.Metal, reflectance = 0.1 },
 	{ id = "rims_gold", category = "rims", name = "Gold", price = 15000, rare = true, drop = true, color = Color3.fromHex("#B8892E"), material = Enum.Material.Metal, reflectance = 0.28 },
 	{ id = "rims_bronze", category = "rims", name = "Bronze", price = 9000, color = Color3.fromHex("#8C6A3F"), material = Enum.Material.Metal, reflectance = 0.1 },
@@ -767,7 +769,7 @@ CosmeticsConfig.items = {
 	-- Garage round 2 §4: two more, both on Glass at the gloss end of the
 	-- FINISH ladder (reflectance 0 keeps the colour, with the lit sheen).
 	{ id = "rims_red", category = "rims", name = "Candy Red", price = 6000, color = Color3.fromHex("#A3161C"), material = Enum.Material.Glass, reflectance = 0 },
-	{ id = "rims_champagne", category = "rims", name = "Champagne", price = 9000, color = Color3.fromHex("#C4AE84"), material = Enum.Material.Metal, reflectance = 0.06 },
+	{ id = "rims_champagne", category = "rims", name = "Champagne", price = 9000, color = Color3.fromHex("#C4AE84"), material = Enum.Material.Metal, reflectance = 0.18 },
 	-- The store's drops and its Robux rim (2026-11-11; unseen, as the paints).
 	{ id = "rims_copper", category = "rims", name = "Copper", price = 9000, drop = true, color = Color3.fromHex("#A8623A"), material = Enum.Material.Metal, reflectance = 0.1 },
 	{ id = "rims_blue", category = "rims", name = "Electric Blue", price = 9000, drop = true, color = Color3.fromHex("#1F5FD0"), material = Enum.Material.Glass, reflectance = 0 },
