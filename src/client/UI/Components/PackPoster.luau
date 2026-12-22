@@ -104,7 +104,7 @@ function PackPoster.new(parent: Instance?, props: Props): Card
 
 	local pad = math.floor(w * K.pad)
 	local size = math.floor(math.min(h * K.name, w * K.nameW / (#props.title * EM)))
-	local title = PackType.name(root, props.id, props.title, size)
+	local title = PackType.name(root, props.id, props.title, size, props.things[1].arabic)
 	title.Position = UDim2.fromOffset(math.floor(leanAt(h * K.nameY + size / 2) + pad), math.floor(h * K.nameY))
 	title.Size = UDim2.fromOffset(w * 0.8, size)
 	title.ZIndex = 5

@@ -91,7 +91,7 @@ function PackRoll.new(parent: Instance, things: { Prize.Thing }, w: number, tall
 		PackRoll.picture(art, t, side)
 		local name = Make.text(line, "Name", "", Theme.type.label, if t.only then Theme.color.gold else Theme.color.text)
 		name.RichText = true
-		name.Text = Prize.words(t, size)
+		name.Text = Prize.words(t, size, true)
 		name.TextSize = size
 		name.TextTruncate = Enum.TextTruncate.None
 		name.Position = UDim2.fromOffset(textX, 0)

@@ -22,12 +22,17 @@ local PackType = {}
 local PRICE = 0.6
 -- The name's shadow: how far down, of its size.
 local DROP = 0.025
+-- The Arabic beside it, of its size.
+local ARABIC = 0.8
 
-function PackType.name(parent: Instance, id: string, text: string, size: number): Frame
+-- `arabic`: after it, in the same metal, a little smaller.
+function PackType.name(parent: Instance, id: string, text: string, size: number, arabic: string?): Frame
+	local said = if arabic then `{text} <font size="{math.floor(size * ARABIC)}">{arabic}</font>` else text
 	local metal = Theme.pack[id] or Theme.pack.starter
 	local root = Make.frame(parent, "Name")
 	local function layer(name: string, color: Color3): TextLabel
-		local l = Make.text(root, name, text, Theme.type.hero, color)
+		local l = Make.text(root, name, said, Theme.type.hero, color)
+		l.RichText = true
 		l.TextSize = size
 		l.TextTruncate = Enum.TextTruncate.None
 		l.Size = UDim2.fromScale(1, 1)

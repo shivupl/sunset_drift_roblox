@@ -260,7 +260,7 @@ function PackBanner.new(parent: Instance?, props: Props): Banner
 		words.Size = UDim2.fromOffset(w, h)
 		words.ZIndex = 7
 		local size = math.floor(math.min(h * look.name, w * K.room / (#s.name * EM)))
-		local name = PackType.name(words, s.id, s.name, size)
+		local name = PackType.name(words, s.id, s.name, size, s.things[1].arabic)
 		name.AnchorPoint = Vector2.new(0, 0.5)
 		name.Position = UDim2.fromOffset(math.floor(leanAt(h * look.nameY) + pad), math.floor(h * look.nameY))
 		name.Size = UDim2.fromOffset(w * K.room, size)

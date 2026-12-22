@@ -84,7 +84,7 @@ end
 function Packs.things(id: string): { Prize.Thing }
 	local pack = ShopConfig.packs[id]
 	local entry = ConfigLoader.catalog().cars[pack.car]
-	local only: { Prize.Thing } = { { key = "car", name = string.upper(if entry then entry.displayName else pack.car), image = Make.art.packCar[id], only = true } }
+	local only: { Prize.Thing } = { { key = "car", name = string.upper(if entry then entry.displayName else pack.car), arabic = GarageConfig.packs.arabic[id], image = Make.art.packCar[id], only = true } }
 	local rest: { Prize.Thing } = {}
 	local cabin = GarageConfig.packs.cabin[id]
 	if cabin then

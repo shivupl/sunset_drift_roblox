@@ -3749,6 +3749,13 @@ than just that shine pass animation". So:
   - A thing's name is in two weights (`Prize.words`): what it is in bold, what
     sort of thing that is after it, smaller and light: SILVER paint. The tail
     is `tail` on the thing (`Packs.things`).
+  - The VIP's car has its Arabic name (the owner, 2026-12-23: "for the ghost
+    thing it would be cool if u put the arabic name also on the previews"):
+    `GarageConfig.packs.arabic`, drawn beside VIP on the banner and the PASSES
+    card (`PackType.name`), and after SHABAH in the open list and the
+    showroom, not on the wheel or the "+ 8 MORE" line, where it would be there
+    twice or run into the car. Keep Arabic last in its label: a number after
+    it is drawn before it.
   - The names turn by on a wheel (`Components/PackRoll`): the clear one large,
     the ones either side smaller and fainter, easing as a spring with no
     bounce. In the banner's "wheel" look only the next is shown. It

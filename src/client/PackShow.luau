@@ -119,8 +119,10 @@ local function perks(): { Screen.Perk }
 	local onlyHere = `ONLY IN {name}`
 	local boost = span(p.boost)
 	local art = Make.painted[p.car]
+	local arabic = GarageConfig.packs.arabic[packId]
+	local named = carName(p.car) .. (if arabic then " " .. arabic else "")
 	local out: { Screen.Perk } = {
-		{ key = "car", name = carName(p.car), label = carName(p.car), under = onlyHere, only = true, image = if art then art.image else Make.art.packCar[packId] },
+		{ key = "car", name = named, label = named, under = onlyHere, only = true, image = if art then art.image else Make.art.packCar[packId] },
 		{
 			key = "boost",
 			name = "2x CASH",

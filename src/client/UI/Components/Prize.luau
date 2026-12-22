@@ -29,7 +29,8 @@ local Prize = {}
 
 -- `tail`: the end of its name that only says what sort of thing it is, set
 -- lighter (Prize.words). `mark`: a word as its picture, or over it ("2x" on the coin).
-export type Thing = { key: string, name: string, tail: string?, picture: ItemPicture.Picture?, image: string?, mark: string?, only: boolean }
+-- `arabic`: the name in Arabic, after it.
+export type Thing = { key: string, name: string, tail: string?, arabic: string?, picture: ItemPicture.Picture?, image: string?, mark: string?, only: boolean }
 export type Card = {
 	root: TextButton,
 	-- Filled: until then the card stands empty. `quiet`: at once.
@@ -143,11 +144,13 @@ local function plain(s: string): string
 	return (s:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
 end
 
--- A thing's name for a RichText label of this size.
-function Prize.words(t: Thing, size: number): string
+-- A thing's name for a RichText label of this size. `latin`: without its
+-- Arabic, where that stands beside the pack's own name already.
+function Prize.words(t: Thing, size: number, latin: boolean?): string
 	local tail = t.tail
 	if not tail or #tail >= #t.name then
-		return plain(t.name)
+		-- (Last in its label: a number after Arabic is drawn before it.)
+		return plain(t.name) .. (if t.arabic and not latin then " " .. t.arabic else "")
 	end
 	local lead = string.sub(t.name, 1, #t.name - #tail - 1)
 	local small = math.max(8, math.floor(size * Prize.TAIL + 0.5))
