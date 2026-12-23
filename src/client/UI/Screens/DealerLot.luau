@@ -58,6 +58,8 @@ local UserInputService = game:GetService("UserInputService")
 local ContextActionService = game:GetService("ContextActionService")
 
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
+local Admin = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Admin"))
+local AdminConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("AdminConfig"))
 local UI = script.Parent.Parent
 local Make = require(UI:WaitForChild("Make"))
 local Motion = require(UI:WaitForChild("Motion"))
@@ -239,7 +241,7 @@ local NAME_BASE = 0.19
 -- under it and `over` it), on a phone a block as tall as the tiles beside its
 -- first (`w`); `word` its size.
 local HEAD = { h = 24, gap = 6, over = 8, w = 24, word = 19, line = 3 }
--- The Studio buttons that walk the looks (CarTiles, DealerMenus).
+-- The buttons that walk the looks (CarTiles, DealerMenus).
 -- `right`: on a phone, how far their end is kept from the page's, for the cash.
 local CHIP = { w = 176, wPhone = 142, h = 30, gap = 6, right = 182 }
 -- How far the cash in hand reaches toward a car it does not buy yet: a line
@@ -277,6 +279,8 @@ local PC = {
 	fade = { h = 0.36, foot = 0.25 },
 	rule = { h = 2, see = 0.15 },
 	side = 28,
+	-- From the list's top to the first of a menu's tabs on its edge (EdgeTabs).
+	edgeTop = 18,
 	-- From the cash chip's foot to the list's edge, and the least room over
 	-- the tabs inside it (the tabs level with BACK's top).
 	cashGap = 6,
@@ -444,7 +448,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		local wordsTop = fh - pad - px(T.name) - (if stacked then math.floor(px(T.word) * 1.3) else 0)
 		local function photoBox(left: number, top: number): { x: number, y: number, w: number, h: number }
 			-- Under a banner the car has less height, its roof a little over it.
-			local bh = if top > 0 then math.min(px(T.photoH), wordsTop - top * 0.75) else px(T.photoH)
+			local bh = if top > 0 then math.min(px(T.photoH), wordsTop - top - 2) else px(T.photoH)
 			local bw = math.min((w - left) * T.photoW, bh * 2.2)
 			local ratio = if art then art.size.X / art.size.Y else bw / bh
 			local pw = math.min(bw, bh * ratio)
@@ -1513,6 +1517,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			parent = menuRoot,
 			x = menuX, y = tabsY, w = W - mg - share(W, m.info) - 2 * m.gap - EXTRA.w - menuX, h = m.tab - lift,
 			sheetUp = true,
+			edge = { parent = menuRoot, x = menuX, y = railTop, w = W - mg - share(W, m.info) - 2 * m.gap - EXTRA.w - menuX },
 			cars = model.cars :: any,
 			cash = model.cash,
 			show = list.show :: any,
@@ -1730,6 +1735,8 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			parent = list,
 			x = lp, y = topPad + lift, w = innerW, h = tabH - lift,
 			sheetUp = false,
+			-- By its top corner, under the corner's round.
+			edge = { parent = list, x = 1, y = PC.edgeTop, w = lx },
 			cars = model.cars :: any,
 			cash = model.cash,
 			show = lines.show :: any,
@@ -1916,10 +1923,12 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		end)
 	end
 
-	-- In Studio, two buttons that walk the looks the owner is choosing from:
+	-- In Studio and for a playtest account (AdminConfig.testers; the owner,
+	-- 2026-12-24: "make it so that playtesters can also switch between all
+	-- options"), two buttons that walk the looks the owner is choosing from:
 	-- their left half steps back, their right half on. Dealer draws the page
 	-- again when one changes.
-	if RunService:IsStudio() then
+	if RunService:IsStudio() or Admin.tester(Players.LocalPlayer.UserId, AdminConfig) then
 		local cw = if touch then CHIP.wPhone else CHIP.w
 		local from = if touch then W - CHIP.right - 2 * cw - CHIP.gap else math.floor(centre) - cw - CHIP.gap / 2
 		for i, chip in { { attribute = CarTiles.CARDS, all = CarTiles.LOOKS, now = CarTiles.now(), word = "CARDS" }, { attribute = DealerMenus.MENU, all = DealerMenus.LOOKS, now = DealerMenus.now(), word = "MENU" } } do

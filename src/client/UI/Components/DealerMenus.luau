@@ -3,9 +3,17 @@
 -- right, a phone's rail), in the versions the owner is choosing from
 -- (2026-12-24, of the tabs and the order's button: "not bad but not great
 -- either.... need you to go a different direction. with both the sorting
--- /filtering as well as the card effects"). In Studio a button on the page
--- walks them; the attribute DealerMenu on the LocalPlayer holds the pick, the first
--- one where there is none.
+-- /filtering as well as the card effects"). In Studio and for a playtest
+-- account a button on the page walks them; the attribute DealerMenu on the
+-- LocalPlayer holds the pick, the first one where there is none.
+--   Three with tabs out of the list's edge by its top corner (EdgeTabs; the
+--   owner, the same day: "some variant where some filter/sorting can happen in
+--   side tabs"), along the rail's head on a phone:
+--   ranks    a tab per class in its colour; type and order in the row
+--   types    ALL / SEDAN / SUV / CAN BUY, each with its picture; HIGH PRICE
+--            and LOW PRICE in the row
+--   lists    the collections (picks') as narrow spines; the picked one's name
+--            and the order in the row
 --   shelves  every car at once, on a shelf per class, the dearest first; the
 --            row's buttons go to a shelf, and light as it comes by
 --   picks    collections (ShopConfig.carPicks), one at a time, its name large
@@ -29,12 +37,13 @@ local Motion = require(UI:WaitForChild("Motion"))
 local Loc = require(UI:WaitForChild("Loc"))
 local Sound = require(UI:WaitForChild("Sound"))
 local TabBar = require(script.Parent:WaitForChild("TabBar"))
+local EdgeTabs = require(script.Parent:WaitForChild("EdgeTabs"))
 local Hover = require(UI.Parent:WaitForChild("Hover"))
 
 local DealerMenus = {}
 
 DealerMenus.MENU = "DealerMenu"
-DealerMenus.LOOKS = { "shelves", "picks", "price", "filter", "tabs" }
+DealerMenus.LOOKS = { "ranks", "types", "lists", "shelves", "picks", "price", "filter", "tabs" }
 
 export type Car = { id: string, price: number, body: string, class: string, owned: boolean?, pack: string? }
 -- `title`: its heading's word (nil: no heading), `class` the colour of it;
@@ -48,6 +57,9 @@ export type Host = {
 	-- Where a sheet opens: its foot on the row's head (a phone, whose list is
 	-- under the row) or its head under the row's foot.
 	sheetUp: boolean,
+	-- Where tabs stand on the list's edge, by its corner: a PC's down its left
+	-- one, a phone's along its head (`w`: as far as they may run).
+	edge: { parent: GuiObject, x: number, y: number, w: number },
 	cars: { Car },
 	cash: () -> number,
 	-- The list laid out again; the picked car stays, or the first is picked.
@@ -79,6 +91,8 @@ local kept = {
 	filter = {} :: { [string]: boolean },
 	order = "high",
 	tab = "ALL",
+	rank = "ALL",
+	type = "ALL",
 }
 
 function DealerMenus.now(): string
@@ -224,6 +238,35 @@ local function shelves(host: Host): Menu
 end
 
 ------------------------------------------------------------------
+-- A collection's cars; `how` their order, else the collection's own.
+local function collection(host: Host, pick: { id: string, name: string, cars: { string } }, how: string?): { Group }
+	local groups: { Group } = {}
+	if pick.id == "foryou" then
+		local heads = { can = word("canbuy", "YOU CAN BUY"), near = word("nextup", "NEXT UP"), pack = shelfWord("pack") } :: { [string]: string }
+		local tone = { can = "owned", near = "legendary", pack = "pack" } :: { [string]: string }
+		for _, g in Shop.forYou(host.cars, host.cash()) do
+			table.insert(groups, { title = heads[g.id], class = tone[g.id], cars = g.cars })
+		end
+	elseif pick.id == "all" then
+		groups = { { cars = Shop.sortCars(host.cars, how or "high", host.cash()) } }
+	else
+		local cars: { Car } = {}
+		for _, id in pick.cars do
+			for _, c in host.cars do
+				if c.id == id then
+					table.insert(cars, c)
+				end
+			end
+		end
+		groups = { { cars = if how then Shop.sortCars(cars, how, host.cash()) else cars } }
+	end
+	if #groups == 0 then
+		-- Everything is owned already.
+		groups = { { cars = host.cars } }
+	end
+	return groups
+end
+
 local function picks(host: Host): Menu
 	local all = ShopConfig.carPicks
 	local arrow = math.max(host.h + 6, 36)
@@ -251,30 +294,7 @@ local function picks(host: Host): Menu
 	title.heat()
 	local function fill()
 		local pick = all[kept.pick]
-		local groups: { Group } = {}
-		if pick.id == "foryou" then
-			local heads = { can = word("canbuy", "YOU CAN BUY"), near = word("nextup", "NEXT UP"), pack = shelfWord("pack") } :: { [string]: string }
-			local tone = { can = "owned", near = "legendary", pack = "pack" } :: { [string]: string }
-			for _, g in Shop.forYou(host.cars, host.cash()) do
-				table.insert(groups, { title = heads[g.id], class = tone[g.id], cars = g.cars })
-			end
-		elseif pick.id == "all" then
-			groups = { { cars = Shop.sortCars(host.cars, "high", 0) } }
-		else
-			local cars: { Car } = {}
-			for _, id in pick.cars do
-				for _, c in host.cars do
-					if c.id == id then
-						table.insert(cars, c)
-					end
-				end
-			end
-			groups = { { cars = cars } }
-		end
-		if #groups == 0 then
-			-- Everything is owned already.
-			groups = { { cars = host.cars } }
-		end
+		local groups = collection(host, pick, nil)
 		title.label.Text = word("pick." .. pick.id, pick.name)
 		for i, d in dashes do
 			d.BackgroundTransparency = if i == kept.pick then 0 else 0.6
@@ -493,14 +513,238 @@ local function price(host: Host): Menu
 end
 
 ------------------------------------------------------------------
+-- The three with tabs on the list's edge.
+------------------------------------------------------------------
+-- A PC's tabs: a class's, a type's with its picture, a collection's spine;
+-- a phone's height on the rail's head. `size` the word's.
+local EDGE = {
+	rank = { w = 96, h = 40, size = 15 },
+	type = { w = 84, h = 66, size = 14 },
+	spine = { w = 34, h = 92, size = 17 },
+	gap = 5,
+	-- `order`: the order's button, at the end of a phone's tabs.
+	phone = { h = 30, tall = 44, gap = 4, size = 12, order = 92 },
+	-- The type tabs' cars.
+	pictures = { SEDAN = "kamri07", SUV = "kruzer300" } :: { [string]: string },
+}
+-- `room`: how far a phone's tabs run.
+local function edgeTabs(host: Host, list: { EdgeTabs.Tab }, kind: { w: number, h: number, size: number }, tall: boolean, spine: boolean, room: number, onPick: (id: string) -> ()): EdgeTabs.Bar
+	local e = host.edge
+	local ph = EDGE.phone
+	return EdgeTabs.new(e.parent, {
+		edge = if host.touch then "top" else "left",
+		x = e.x, y = e.y,
+		w = if host.touch then math.min(math.floor((room - (#list - 1) * ph.gap) / #list), 84) else kind.w,
+		h = if host.touch then (if tall then ph.tall else ph.h) else kind.h,
+		gap = if host.touch then ph.gap else EDGE.gap,
+		size = if host.touch then ph.size else kind.size,
+		touch = host.touch, spine = spine and not host.touch,
+		tabs = list, onPick = onPick,
+	})
+end
+-- The order's button, walking ORDERS.
+local ORDERS = { "high", "low", "reach" }
+local ORDER_WORD = { high = "HIGH PRICE", low = "LOW PRICE", reach = "CAN BUY FIRST" } :: { [string]: string }
+local function orderWord(host: Host): string
+	local how = word("order." .. kept.order, ORDER_WORD[kept.order])
+	return if host.touch then how else `{word("sortby", "SORT:")} {how}`
+end
+local function orderBlock(host: Host, x: number, y: number, w: number, fill: () -> ()): (Block, () -> ())
+	local b: Block
+	local function go()
+		Sound.play("tab")
+		kept.order = ORDERS[(table.find(ORDERS, kept.order) or 1) % #ORDERS + 1]
+		b.label.Text = orderWord(host)
+		fill()
+	end
+	b = block(host.touch, host.parent, "Order", orderWord(host), x, y, w, host.h, go)
+	return b, go
+end
+local function keysOf(ids: { EdgeTabs.Tab }, pick: (id: string) -> ()): { () -> () }
+	local keys: { () -> () } = {}
+	for i, t in ids do
+		keys[i] = function()
+			pick(t.id)
+		end
+	end
+	return keys
+end
+
+local function ranks(host: Host): Menu
+	local list: { EdgeTabs.Tab } = { { id = "ALL", word = word("all", "ALL") } }
+	-- Dearest first, the packs' over them; only the classes there are.
+	local has: { [string]: boolean } = {}
+	for _, c in host.cars do
+		has[if c.pack then "pack" else c.class] = true
+	end
+	for _, id in { "pack", "legendary", "epic", "rare", "common" } do
+		if has[id] then
+			local look = Theme.carTile[id]
+			-- The packs' rose, not their gold: that is the legendary's beside it.
+			local colour = if id == "pack" then look.metal.Keypoints[2].Value else look.mark
+			table.insert(list, { id = id, word = shelfWord(id), colour = colour, ink = look.ink, run = if id == "pack" then look.metal else nil })
+		end
+	end
+	if not has[kept.rank] then
+		kept.rank = "ALL"
+	end
+	local function fill()
+		local cars: { Car } = {}
+		for _, c in Shop.sortCars(host.cars, kept.order, host.cash()) do
+			local rank = if c.pack then "pack" else c.class
+			if (kept.rank == "ALL" or rank == kept.rank) and (kept.kind == "ALL" or c.body == kept.kind) then
+				table.insert(cars, c)
+			end
+		end
+		host.show({ { cars = cars, wide = kept.rank ~= "ALL" } })
+	end
+	local bar: EdgeTabs.Bar
+	local function pick(id: string)
+		Sound.play("tab")
+		kept.rank = id
+		bar.pick(id)
+		fill()
+	end
+	bar = edgeTabs(host, list, EDGE.rank, false, false, host.edge.w, pick)
+	bar.pick(kept.rank, true)
+
+	-- A phone's six tabs fill their row: these two stand over it, small, at the
+	-- left, clear of most of the car.
+	local gap = 6
+	local ph = EDGE.phone
+	local x = if host.touch then host.edge.x else host.x
+	local y = if host.touch then host.edge.y - ph.h - 18 - host.h - Theme.raisedLift else host.y
+	local full = if host.touch then 2 * ph.order + gap else host.w
+	local w = math.floor((full - gap) * (if host.touch then 0.5 else 0.42))
+	local kind: Block
+	kind = block(host.touch, host.parent, "Kind", kindWord(kept.kind), x, y, w, host.h, function()
+		Sound.play("tab")
+		kept.kind = KINDS[(table.find(KINDS, kept.kind) or 1) % #KINDS + 1]
+		kind.label.Text = kindWord(kept.kind)
+		fill()
+	end)
+	orderBlock(host, x + w + gap, y, full - w - gap, fill)
+	fill()
+	return { keys = keysOf(list, pick), seen = function() end }
+end
+
+local function types(host: Host): Menu
+	local function picture(id: string): string?
+		local art = Make.painted[EDGE.pictures[id]]
+		return art and art.image
+	end
+	local list: { EdgeTabs.Tab } = {
+		{ id = "ALL", word = word("cars", "CARS"), big = tostring(#host.cars) },
+		{ id = "SEDAN", word = word("sedan", "SEDAN"), picture = picture("SEDAN") },
+		{ id = "SUV", word = word("suv", "SUV"), picture = picture("SUV") },
+		{ id = "CAN", word = word("f.can", "CAN BUY"), picture = Make.art.coin },
+	}
+	local gap = 6
+	local w = math.floor((host.w - gap) / 2)
+	local onRow: Block? = nil
+	local sorts: { [string]: Block } = {}
+	local function fill()
+		-- The two orders there are here.
+		local how = if kept.order == "low" then "low" else "high"
+		if onRow then
+			onRow.label.Text = word("order." .. how, ORDER_WORD[how])
+		end
+		for id, b in sorts do
+			if id == how then
+				local light = Theme.raised.light
+				b.paint(light.foot, light.lip, light.ink)
+			else
+				b.paint(Theme.color.block, Theme.color.lip, cream)
+			end
+		end
+		local cars: { Car } = {}
+		for _, c in Shop.sortCars(host.cars, how, host.cash()) do
+			local t = kept.type
+			if t == "ALL" or c.body == t or (t == "CAN" and c.pack == nil and not c.owned and c.price <= host.cash()) then
+				table.insert(cars, c)
+			end
+		end
+		host.show({ { cars = cars } })
+	end
+	if host.touch then
+		-- One button at the end of the tabs, from one order to the other.
+		onRow = block(true, host.parent, "Sort", "", host.edge.x + host.edge.w - EDGE.phone.order, host.y, EDGE.phone.order, host.h, function()
+			Sound.play("tab")
+			kept.order = if kept.order == "low" then "high" else "low"
+			fill()
+		end)
+	else
+		for i, id in { "high", "low" } do
+			sorts[id] = block(false, host.parent, "Sort_" .. id, word("order." .. id, ORDER_WORD[id]), host.x + (i - 1) * (w + gap), host.y, w, host.h, function()
+				Sound.play("tab")
+				kept.order = id
+				fill()
+			end)
+		end
+	end
+	local bar: EdgeTabs.Bar
+	local function pick(id: string)
+		Sound.play("tab")
+		kept.type = id
+		bar.pick(id)
+		fill()
+	end
+	bar = edgeTabs(host, list, EDGE.type, true, false, host.edge.w - EDGE.phone.order - 8, pick)
+	bar.pick(kept.type, true)
+	fill()
+	return { keys = keysOf(list, pick), seen = function() end }
+end
+
+-- A collection's name, short enough for its tab.
+local SPINE = { foryou = "FOR YOU", legends = "LEGENDS", big = "4X4", luxury = "LUXURY", all = "ALL" } :: { [string]: string }
+local function lists(host: Host): Menu
+	local all = ShopConfig.carPicks
+	local list: { EdgeTabs.Tab } = {}
+	for i, p in all do
+		list[i] = { id = p.id, word = word("spine." .. p.id, SPINE[p.id] or p.name) }
+	end
+	-- The picked one's name at the head of a PC's list; a phone's tab says it.
+	local orderW = if host.touch then EDGE.phone.order else math.floor(host.w * 0.44)
+	local title = Make.text(host.parent, "Title", "", Theme.type.hero, cream)
+	title.Position = UDim2.fromOffset(host.x + 4, host.y)
+	title.Size = UDim2.fromOffset(host.w - orderW - 14, host.h)
+	title.Visible = not host.touch
+	title.TextScaled = true
+	local cap = Instance.new("UITextSizeConstraint")
+	cap.MaxTextSize = 28
+	cap.Parent = title
+	local order: Block
+	local function fill()
+		local pick = all[kept.pick]
+		title.Text = word("pick." .. pick.id, pick.name)
+		-- FOR YOU has an order of its own.
+		order.root.Visible = pick.id ~= "foryou"
+		host.show(collection(host, pick, kept.order))
+	end
+	order = orderBlock(host, (if host.touch then host.edge.x + host.edge.w else host.x + host.w) - orderW, host.y, orderW, fill)
+	local bar: EdgeTabs.Bar
+	local function pick(id: string)
+		Sound.play("tab")
+		for i, p in all do
+			if p.id == id then
+				kept.pick = i
+			end
+		end
+		bar.pick(id)
+		fill()
+	end
+	bar = edgeTabs(host, list, EDGE.spine, false, true, host.edge.w - EDGE.phone.order - 8, pick)
+	bar.pick(all[kept.pick].id, true)
+	fill()
+	return { keys = keysOf(list, pick), seen = function() end }
+end
+
+------------------------------------------------------------------
 local ROWS = {
 	{ name = "type", of = { { id = "SEDAN", word = "SEDAN" }, { id = "SUV", word = "SUV" } } },
 	{ name = "class", of = { { id = "common", word = "COMMON" }, { id = "rare", word = "RARE" }, { id = "epic", word = "EPIC" }, { id = "legendary", word = "LEGENDARY" }, { id = "pack", word = "EXCLUSIVE" } } },
 	{ name = "have", of = { { id = "can", word = "CAN BUY" }, { id = "new", word = "NOT OWNED" } } },
 }
-local ORDERS = { "high", "low", "reach" }
-local ORDER_WORD = { high = "HIGH PRICE", low = "LOW PRICE", reach = "CAN BUY FIRST" } :: { [string]: string }
-
 local function filter(host: Host): Menu
 	local gap = 6
 	local on = kept.filter
@@ -698,10 +942,10 @@ local function tabs(host: Host): Menu
 	return { keys = keys, seen = function() end }
 end
 
-local MENUS = { shelves = shelves, picks = picks, price = price, filter = filter, tabs = tabs } :: { [string]: (Host) -> Menu }
+local MENUS = { ranks = ranks, types = types, lists = lists, shelves = shelves, picks = picks, price = price, filter = filter, tabs = tabs } :: { [string]: (Host) -> Menu }
 
 function DealerMenus.build(look: string, host: Host): Menu
-	return (MENUS[look] or shelves)(host)
+	return (MENUS[look] or ranks)(host)
 end
 
 return DealerMenus

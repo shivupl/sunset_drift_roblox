@@ -2369,9 +2369,10 @@ pane, of a card).
   `temp-monetary`; the owner of the round below: "not bad but not great
   either ... need you to go a different direction. with both the sorting
   /filtering as well as the card effects - this is maybe slightly too subtle.
-  you can make some variants of both for me to try"). Two Studio-only buttons
-  on the page, CARDS and MENU (left half back, right half on), or the
-  LocalPlayer attributes `DealerCards` and `DealerMenu`; the first of each is
+  you can make some variants of both for me to try"). Two buttons on the page,
+  CARDS and MENU (left half back, right half on), in Studio and for a playtest
+  account (`AdminConfig.testers`; the owner, the same day: "make it so that
+  playtesters can also switch between all options"), or the LocalPlayer attributes `DealerCards` and `DealerMenu`; the first of each is
   what everyone else sees until the owner picks. Any card goes with any menu,
   on a phone and a PC. The car's picture never moves, and all is still under
   Reduce Motion.
@@ -2383,6 +2384,18 @@ pane, of a card).
     turning), `stripes` (the round below).
     Tried and dropped: the Arabic word huge behind the car (the car hid it),
     and a hologram for the packs' metal (half a wide tile was flat blue).
+  - **Side tabs** (`Components/EdgeTabs`; the owner, the same day, of the list's
+    top left corner: "some variant where some filter/sorting can happen in side
+    tabs here"): three menus, the first in the row of them. On a PC the tabs
+    stand out of the list's left edge by its top corner, on a phone out of the
+    rail's top edge; the picked one stands 10 px further. `ranks` (a tab per
+    class in its colour; type and order in the row, on a phone two small
+    buttons over the tabs), `types` (17 CARS / SEDAN / SUV / CAN BUY with their
+    pictures; HIGH and LOW PRICE), `lists` (`picks`' collections as spines on a
+    PC, the picked one's name at the head; the order). A phone's order button
+    ends the tabs' row in `types` and `lists`.
+  - **ADMIN** (client `AdminPanel`) stands higher while the dealership is open:
+    it lay on a phone's first tab.
   - **Menus** (`Components/DealerMenus`): `shelves` (a shelf to each class,
     its buttons jump and light with the scroll; on a PC the exclusives and
     legendaries fill their row with larger tiles), `picks` (FOR YOU, STREET
