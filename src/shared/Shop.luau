@@ -66,6 +66,66 @@ function Shop.sortCars<T>(cars: { T }, how: string, cash: number): { T }
 	return out
 end
 
+-- The dealership's list cut into shelves, dearest class first: the packs'
+-- cars, then legendary down to common, then the player's own. Empty ones are
+-- left out; within one, the dearest first.
+export type Shelf<T> = { id: string, cars: { T } }
+function Shop.shelves<T>(cars: { T }): { Shelf<T> }
+	local by: { [string]: { T } } = {}
+	for _, c in Shop.sortCars(cars, "high", 0) do
+		local car: any = c
+		local id = if car.owned then "owned" elseif car.pack then "pack" else Shop.carClass(car.id)
+		local shelf = by[id]
+		if not shelf then
+			shelf = {}
+			by[id] = shelf
+		end
+		table.insert(shelf, c)
+	end
+	local out: { Shelf<T> } = {}
+	local order = { "pack" }
+	for i = #ShopConfig.carClasses, 1, -1 do
+		table.insert(order, ShopConfig.carClasses[i].id)
+	end
+	table.insert(order, "owned")
+	for _, id in order do
+		if by[id] then
+			table.insert(out, { id = id, cars = by[id] })
+		end
+	end
+	return out
+end
+
+-- What to show a player with `cash`: the cars it buys, the best first; the
+-- next few past it, the nearest first; the packs' cars.
+function Shop.forYou<T>(cars: { T }, cash: number): { Shelf<T> }
+	local can: { T }, near: { T }, pack: { T } = {}, {}, {}
+	for _, c in Shop.sortCars(cars, "reach", cash) do
+		local car: any = c
+		if car.owned then
+			continue
+		elseif car.pack then
+			table.insert(pack, c)
+		elseif car.price <= cash then
+			if #can < ShopConfig.bestBuys then
+				table.insert(can, c)
+			end
+		elseif #near < ShopConfig.nextUp then
+			table.insert(near, c)
+		end
+	end
+	local out: { Shelf<T> } = {}
+	local function add(id: string, list: { T })
+		if #list > 0 then
+			table.insert(out, { id = id, cars = list })
+		end
+	end
+	add("can", can)
+	add("near", near)
+	add("pack", pack)
+	return out
+end
+
 -- The car the dealership opens on: the best the cash in hand buys, else the
 -- nearest to it, so what is on the platform is always the next car to have.
 -- Not a pack's (it has no cash price), and one's own only when nothing else

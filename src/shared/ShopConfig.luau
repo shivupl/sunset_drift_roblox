@@ -72,6 +72,22 @@ ShopConfig.carClasses = {
 -- the cheapest first, `high` the dearest, `reach` what the cash in hand buys
 -- (the best of it first), then the nearest to it.
 ShopConfig.carSorts = { "low", "high", "reach" }
+-- The dealership's collections (its PICKS menu, one of the menus the owner is
+-- choosing from since 2026-12-24: "go a different direction ... with both the
+-- sorting /filtering as well as the card effects"), in the order its arrows
+-- walk them; `foryou` is worked out (Shop.forYou). STREET LEGENDS are the
+-- cars the scene itself names and sells (TUNING.md "What the cars cost").
+ShopConfig.carPicks = {
+	{ id = "foryou", name = "FOR YOU", cars = {} :: { string } },
+	{ id = "legends", name = "STREET LEGENDS", cars = { "batrol", "kabris", "kamri07", "kamri12", "altema", "akord", "hailuks", "karolla" } },
+	{ id = "big", name = "BIG 4X4", cars = { "batrol", "kruzer300", "kruzer80", "hailuks", "tahu" } },
+	{ id = "luxury", name = "LUXURY", cars = { "ghawwasa", "lekzas", "kruzer300", "kamrilux" } },
+	{ id = "all", name = "ALL CARS", cars = {} :: { string } },
+}
+-- FOR YOU: how many of the best the cash in hand buys (the rest are under ALL
+-- CARS), and how many just past it, under NEXT UP.
+ShopConfig.bestBuys = 6
+ShopConfig.nextUp = 6
 -- The dealership names the VIP's price beside a car from this price up:
 -- below it 20 % off is small change.
 ShopConfig.vipShownFrom = 40_000

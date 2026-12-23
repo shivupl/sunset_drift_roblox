@@ -2365,6 +2365,34 @@ pane, of a card).
   (This list, the dealership's `list` look, was removed on 2026-12-10 with
   the showroom's other layouts: below. `Menu/Cars` has no `scope` now; the +
   only opens the dealership, and says the dealer is unavailable if it cannot.)
+- **The dealership's card looks and menus, on trial** (2026-12-24, branch
+  `temp-monetary`; the owner of the round below: "not bad but not great
+  either ... need you to go a different direction. with both the sorting
+  /filtering as well as the card effects - this is maybe slightly too subtle.
+  you can make some variants of both for me to try"). Two Studio-only buttons
+  on the page, CARDS and MENU (left half back, right half on), or the
+  LocalPlayer attributes `DealerCards` and `DealerMenu`; the first of each is
+  what everyone else sees until the owner picks. Any card goes with any menu,
+  on a phone and a PC. The car's picture never moves, and all is still under
+  Reduce Motion.
+  - **Cards** (`Components/CarTiles`, colours `Theme.carTile`): `wall` (the
+    class's painted wall and floor, the car's shadow on it), `sign` (a road
+    sign in the class's colour), `banner` (the class across the head in both
+    languages), `strip` (a plate's strip down the side), `metal` (painted
+    metal, its light rolling; the packs' rose gold), `donut` (tyre rings
+    turning), `stripes` (the round below).
+    Tried and dropped: the Arabic word huge behind the car (the car hid it),
+    and a hologram for the packs' metal (half a wide tile was flat blue).
+  - **Menus** (`Components/DealerMenus`): `shelves` (a shelf to each class,
+    its buttons jump and light with the scroll; on a PC the exclusives and
+    legendaries fill their row with larger tiles), `picks` (FOR YOU, STREET
+    LEGENDS, BIG 4X4, LUXURY, ALL CARS between arrows; `ShopConfig.carPicks`),
+    `price` (a slider with a notch to each car and a coin at your cash),
+    `filter` (a sheet of type, class, CAN BUY and NOT OWNED, with a count; on
+    a PC the list moves down under it), `tabs` (the round below).
+  - **Keys:** 1 to 6 press the menu's buttons, the arrows walk the cars.
+  - Its new words are English fallbacks in the code; `Strings.csv` gets rows
+    for the picked menu only.
 - **The dealership's classes, order and prices** (2026-12-24, branch
   `temp-monetary`; the owner: "put effects on the cars and sort them ... make
   them different and more subtle than in the garage for the cosmetics ... do

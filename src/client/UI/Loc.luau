@@ -89,6 +89,12 @@ function Loc.t(key: string, args: { [string]: any }?, fallback: string?): string
 	return inLocale(Loc.locale(), key, args) or inLocale("en", key, args) or fallback or key
 end
 
+-- The Arabic for `key` whatever the player's language: a word drawn as a
+-- picture (the dealership's BANNER tiles).
+function Loc.arabic(key: string): string?
+	return inLocale("ar", key)
+end
+
 -- The English and the Arabic of `key`, for a title set in both (UI_SYSTEM.md
 -- "Arabic with English": the place names are bilingual whatever the
 -- language).

@@ -55,6 +55,8 @@ local Make = require(UI:WaitForChild("Make"))
 local Modal = require(UI:WaitForChild("Components"):WaitForChild("Modal"))
 local Toast = require(UI:WaitForChild("Components"):WaitForChild("Toast"))
 local Theme = require(Shared:WaitForChild("UI"):WaitForChild("Theme"))
+local CarTiles = require(UI:WaitForChild("Components"):WaitForChild("CarTiles"))
+local DealerMenus = require(UI:WaitForChild("Components"):WaitForChild("DealerMenus"))
 local LotScreen = require(UI:WaitForChild("Screens"):WaitForChild("DealerLot"))
 local Ahead = require(Client:WaitForChild("Ahead"))
 local Borrowed = require(Client:WaitForChild("Borrowed"))
@@ -482,7 +484,7 @@ local function build()
 	end
 	GarageView.setPanelOpen(true)
 	local touch = UserInputService.TouchEnabled or player:GetAttribute("ForceTouch") == true
-	local function pick(id: string, quiet: boolean?)
+	local function pick(id: string, quiet: boolean?, beside: { string }?)
 		if working or sheet or id == selected then
 			return
 		end
@@ -506,18 +508,15 @@ local function build()
 		if cur then
 			cur.paint()
 		end
-		-- Its neighbours on the rail are the likeliest next.
-		local list = forSale()
-		for i, c in list do
-			if c.id == id then
-				local near: { string } = {}
-				for _, k in { i + 1, i - 1, i + 2 } do
-					if list[k] then
-						table.insert(near, `car {list[k].id}`)
-					end
-				end
-				Ahead.near(near)
+		-- Its neighbours on the list are the likeliest next.
+		local near: { string } = {}
+		if beside then
+			for _, k in beside do
+				table.insert(near, `car {k}`)
 			end
+		end
+		if #near > 0 then
+			Ahead.near(near)
 		end
 	end
 	local function back()
@@ -717,6 +716,15 @@ function Dealer.start(folder: Folder)
 			end
 		end)
 	end)
+	-- The looks the owner is choosing from (CarTiles, DealerMenus): the page is
+	-- drawn again in the one just taken.
+	for _, name in { CarTiles.CARDS, DealerMenus.MENU } do
+		player:GetAttributeChangedSignal(name):Connect(function()
+			if gui and not sheet then
+				build()
+			end
+		end)
+	end
 	-- A car bought elsewhere leaves the strip.
 	player:GetAttributeChangedSignal("Cars"):Connect(function()
 		if gui and not after.drive then

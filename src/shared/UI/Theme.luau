@@ -162,6 +162,41 @@ Theme.carClass = {
 		colour = hex("#E8B86D"), light = hex("#FFF6DC"), every = 0, seam = hex("#FFE9B8"), foil = true,
 	},
 } :: { [string]: CarClass }
+
+-- The dealership's other tile looks (UI/Components/CarTiles; the owner,
+-- 2026-12-24, of the stripes: "not bad but not great either.... need you to
+-- go a different direction ... this is maybe slightly too subtle. you can
+-- make some variants of both for me to try"). Flat colour with hard edges:
+--   wall    a wall behind the car, `floor` the ground it stands on
+--   sign    a road sign's board
+--   mark    a word, a strip or a tyre's mark on the dark tile
+--   ink     words on `sign` and `mark`
+--   metal   a metal's light, side to side (the METAL look)
+export type CarTile = { wall: Color3, floor: Color3, sign: Color3, mark: Color3, ink: Color3, metal: ColorSequence }
+Theme.carTile = {
+	common = {
+		wall = hex("#4A4058"), floor = hex("#352C42"), sign = hex("#453C52"), mark = hex("#6E6380"), ink = hex("#FFF4E8"),
+		metal = run("#3B3346", "#4A4058", "#3B3346"),
+	},
+	rare = {
+		wall = hex("#2F86D6"), floor = hex("#1E5C9A"), sign = hex("#1B66B0"), mark = hex("#3F9BEA"), ink = hex("#FFFFFF"),
+		metal = run("#123A6B", "#2F86D6", "#C9E8FF", "#4DA3EA", "#1C5596", "#123A6B"),
+	},
+	epic = {
+		wall = hex("#8B45D6"), floor = hex("#5F2B9C"), sign = hex("#7431BE"), mark = hex("#A35CF0"), ink = hex("#FFFFFF"),
+		metal = run("#35135F", "#8B45D6", "#EBD2FF", "#A866EC", "#5F2B9C", "#35135F"),
+	},
+	legendary = {
+		wall = hex("#F0AE2E"), floor = hex("#B87716"), sign = hex("#C98A12"), mark = hex("#F5B93A"), ink = hex("#2A1606"),
+		metal = run("#7A4A0C", "#E3A02A", "#FFF3C4", "#F0B53C", "#A66A14", "#7A4A0C"),
+	},
+	pack = {
+		wall = hex("#E8B86D"), floor = hex("#8C5A22"), sign = hex("#15101C"), mark = hex("#F2CB84"), ink = hex("#2A1606"),
+		-- Rose gold, apart from the legendaries' yellow (a hologram stood as a flat
+		-- blue slab over half a wide tile).
+		metal = run("#6E3B33", "#D99A84", "#FFF4EC", "#EDB9A2", "#A8665A", "#6E3B33"),
+	},
+} :: { [string]: CarTile }
 -- One turn of a legendary's rays, seconds.
 Theme.tierRaySeconds = 14
 Theme.tierOrder = { "common", "rare", "epic", "legendary" }

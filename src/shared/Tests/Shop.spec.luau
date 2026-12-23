@@ -79,6 +79,36 @@ return function(t: T)
 	t.eq(Shop.firstCar({ lot[1] }, 5), "mine", "first car: all owned, the first listed")
 	t.eq(Shop.firstCar({}, 5), nil, "first car: none")
 
+	-- The dealership's shelves and its FOR YOU.
+	local yard: { any } = {
+		{ id = "kamri07", price = 25, owned = true },
+		{ id = "batrol", price = 250 },
+		{ id = "sonatta", price = 18 },
+		{ id = "kruzer300", price = 215 },
+		{ id = "ghawwasa", price = 95, pack = "VIP" },
+		{ id = "altema", price = 50 },
+	}
+	local function groups(list: { any }): string
+		local out: { string } = {}
+		for _, g in list do
+			local ids: { string } = {}
+			for _, c in g.cars do
+				table.insert(ids, c.id)
+			end
+			table.insert(out, `{g.id}: {table.concat(ids, " ")}`)
+		end
+		return table.concat(out, " | ")
+	end
+	t.eq(groups(Shop.shelves(yard)), "pack: ghawwasa | legendary: batrol kruzer300 | rare: altema | common: sonatta | owned: kamri07", "shelves: by class, the dearest first, no empty one")
+	t.eq(groups(Shop.forYou(yard, 60)), "can: altema sonatta | near: kruzer300 batrol | pack: ghawwasa", "for you: what it buys, what is next, the packs")
+	t.eq(groups(Shop.forYou(yard, 0)), "near: sonatta altema kruzer300 batrol | pack: ghawwasa", "for you: nothing in reach, no empty heading")
+	t.eq(#Shop.shelves({}), 0, "shelves: nothing to shelve")
+	for _, pick in ShopConfig.carPicks do
+		for _, id in pick.cars do
+			t.ok((ShopConfig.cars :: any)[id] ~= nil, `picks: {pick.id}'s {id} is a car`)
+		end
+	end
+
 	t.eq(Shop.carPrice("some_new_car"), ShopConfig.newCarPrice, "cars: a car not listed costs the default")
 	t.ok(not Shop.ownsCar({}, "batrol"), "cars: nobody owns the rest at first")
 	t.ok(Shop.ownsCar({ "batrol" }, "batrol"), "cars: a bought car is owned")
