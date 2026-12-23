@@ -13,7 +13,11 @@
 --     (Make.art.swatch*), so every paint is the same wet stroke in its
 --     colour and a finish is how wet it reads.
 --   * A part is a picture of the part (Make.art.obj*), tinted where the item
---     has a colour of its own; a flame is the tip with its flame over it.
+--     has a colour of its own; a flame is a picture of its own, the tip with
+--     that style's fire (Make.art.flames; the owner, 2026-12-23: "for the
+--     exhausts flames- please make the images better and more centered in
+--     the boxes": they were one white flame tinted over a tip in the corner,
+--     which is still what a style with no picture yet gets).
 --   * A thing with a design of its own (a sun strip) has no picture here: it
 --     paints itself on a tile, as before.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -85,6 +89,10 @@ function ItemPicture.of(item: CosmeticsConfig.Item, base: Color3): Picture?
 	elseif cat == "exhaust" then
 		return { object = Make.art.objTip, tint = item.tipColor }
 	elseif cat == "flame" then
+		local own = Make.art.flames[item.flameStyle or ""]
+		if own then
+			return { object = own }
+		end
 		local k = K.flame
 		return {
 			object = Make.art.objTip,

@@ -134,6 +134,14 @@ Make.art = {
 	swatchHi = "rbxassetid://116294048152228",
 	objTip = "rbxassetid://72303748139695",
 	objFlame = "rbxassetid://139734722021234",
+	-- Each exhaust flame as its own picture, tip and fire together, in its
+	-- own colours (by ExhaustStyles id; tools/concepts/flames_cut.py).
+	flames = {
+		classic = "rbxassetid://108795235287936",
+		crackle = "rbxassetid://101148259822310",
+		twostep = "rbxassetid://109293126196247",
+		blue = "rbxassetid://72304361299387",
+	} :: { [string]: string },
 	objWheel = "rbxassetid://114549687576930",
 	objTyre = "rbxassetid://114447051672995",
 	objHead = "rbxassetid://79005065551615",

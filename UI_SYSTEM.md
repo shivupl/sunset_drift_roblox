@@ -1562,7 +1562,8 @@ still reaches the others), and:
   the garage cannot show one item two ways). A paint is the wet swatch in its
   colour; a finish is that swatch in the paint the car shows, as wet as the
   finish is; a rim, a tyre, a headlamp, a tail lamp, a tip and a tint's pane
-  are the part itself, tinted; a flame is the tip with its flame. A sun
+  are the part itself, tinted; a flame is a picture of its own (since
+  2026-12-23; "The flames' pictures"). A sun
   strip, a plate and a car paint themselves as before. `GaragePanel` puts it
   on each entry (`Types.Entry.picture`), `ItemCard` draws it when given
   (`picture`), and the LocalPlayer attribute `GarageArt` = "flat" brings the
@@ -3349,7 +3350,7 @@ somewhere, mod/paint, etc".
   `tools/concepts/layers.swift`: shape, shading, highlights; a finish is the
   silver swatch more or less wet); a part is a picture of the part tinted the
   item's colour (`Make.art.obj*`: tip, wheel, tyre, headlamp, tail lamp, glass);
-  a flame is the tip with its flame; a sun strip keeps its own drawing. Top
+  a flame is a picture of its own; a sun strip keeps its own drawing. Top
   left: the rarity's mark and the kind of thing (`CARD_WORDS` in `Menu/Today`).
   The outline's top is the rarity's colour; the price is on a leaning tag.
 - **Nothing on the shelf is picked.** A tap on a drop or on the week's set
@@ -4599,6 +4600,31 @@ Built in `ItemCard`, `Theme.tierCard`, `tilesCards` (PC and phone alike) and
   down thirty paints show from the top. The picked card's outline is white,
   since gold is legendary's.
 - Order: stock, then rarity, then price, then what only VIP has.
+
+**Versions to choose from (2026-12-23).** The owner: "for the exclusive
+effects/boxes themselves as well as the other regular boxes - please make some
+different versions for all that i can chose from". Two buttons beside the
+panel (PC and phone) walk them where the list stands; VIP's also runs the list
+to the page's VIP card. `Components/CardLooks` draws them and has their
+numbers; `ItemCard` draws the first of each itself. LocalPlayer attributes:
+- `GarageBoxes`: `color` (as above, default), `neon` (black, the tier a lit
+  tube round it), `slash` (dark, one leaning block of the tier's colour),
+  `metal` (a frame of steel, blue steel, violet chrome or gold, the name struck
+  on it), `beam` (dark, the tier's light standing up from its floor).
+- `GarageVip`: `foil` (default), `black` (black card, gold lined twice, its
+  name in gold leaf), `holo` (a hologram), `bar` (a bar of gold), `burst` (a
+  lower box whose picture stands out of its top).
+
+Awaiting the picks; then the other looks and both buttons go. The VIP plate
+moved to the top right, off a flame's pipe.
+
+**The flames' pictures (the same day):** "for the exhausts flames- please make
+the images better and more centered in the boxes". Each style is a picture of
+its own (`Make.art.flames`, by ExhaustStyles id), composed by
+`tools/concepts/flames_cut.py` from the store's own tip and flame paintings,
+coloured by heat, centred by what is seen, 320 px: Classic one tongue, Crackle
+ragged licks and flecks, 2-Step a ball of fire, Blue Flame a long torch. The
+store and the packs show the same ones (`ItemPicture`).
 
 ## Settings overhauled (2026-12-09)
 
