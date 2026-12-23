@@ -48,11 +48,13 @@ local TopBar = require(Client:WaitForChild("TopBar"))
 local TouchControls = require(Client:WaitForChild("TouchControls"))
 local Garage = Client:WaitForChild("Garage")
 local GarageView = require(Garage:WaitForChild("GarageView"))
+local GarageInterior = require(Garage:WaitForChild("GarageInterior"))
 local GarageSounds = require(Garage:WaitForChild("GarageSounds"))
 local UI = Client:WaitForChild("UI")
 local Make = require(UI:WaitForChild("Make"))
 local Modal = require(UI:WaitForChild("Components"):WaitForChild("Modal"))
 local Toast = require(UI:WaitForChild("Components"):WaitForChild("Toast"))
+local Theme = require(Shared:WaitForChild("UI"):WaitForChild("Theme"))
 local LotScreen = require(UI:WaitForChild("Screens"):WaitForChild("DealerLot"))
 local Ahead = require(Client:WaitForChild("Ahead"))
 local Borrowed = require(Client:WaitForChild("Borrowed"))
@@ -111,11 +113,16 @@ local function packName(id: string): string?
 	return if pack then string.upper(ShopConfig.passes[pack].name) else nil
 end
 
--- The cars for sale, in the menu's order, then the ones you own (ticked;
--- the owner, 2026-12-16: "show the ones i already own but at the end of
--- the menu").
+-- The order the list is in (ShopConfig.carSorts), kept for the session.
+local sortBy = ShopConfig.carSorts[1]
+
+-- The cars for sale in that order (Shop.sortCars; until 2026-12-24 the
+-- catalog's, which is the order they were built in), then the ones you own
+-- (ticked; the owner, 2026-12-16: "show the ones i already own but at the end
+-- of the menu").
 local function forSale(): { LotScreen.Car }
 	local out: { LotScreen.Car } = {}
+	local vip = player:GetAttribute("PassVip") == true
 	for pass = 1, 2 do
 		for _, c in SpawnMenu.cars() do
 			if owned(c.id) ~= (pass == 2) then
@@ -134,12 +141,20 @@ local function forSale(): { LotScreen.Car }
 				-- (GarageConfig.dealer.saloons: a heavy one that is a saloon.)
 				body = if c.entry.rig.massKg >= 2000 and not GarageConfig.dealer.saloons[c.id] then "SUV" else "SEDAN",
 				image = if art then art.image else nil,
+				class = Shop.carClass(c.id),
+				vipPrice = if not vip and Shop.carPrice(c.id) >= ShopConfig.vipShownFrom then Shop.price(Shop.carPrice(c.id), true) else nil,
 				owned = pass == 2,
 				pack = packName(c.id),
 			})
 		end
 	end
-	return out
+	return Shop.sortCars(out, sortBy, cashNow())
+end
+
+-- The platform's light in the car's class (Theme.carClass `seam`).
+local function lightFor(id: string, seconds: number)
+	local class = Theme.carClass[if Shop.packOf(id) then "pack" else Shop.carClass(id)]
+	GarageInterior.seam(if class then class.seam else nil, seconds)
 end
 
 local function closeSheet()
@@ -463,6 +478,7 @@ local function build()
 		selected = cars[1].id
 		tried = nil
 		GarageView.setCar(selected)
+		lightFor(selected, 0)
 	end
 	GarageView.setPanelOpen(true)
 	local touch = UserInputService.TouchEnabled or player:GetAttribute("ForceTouch") == true
@@ -485,6 +501,7 @@ local function build()
 		if not GarageView.setCar(id) or not gui or selected ~= id then
 			return
 		end
+		lightFor(id, GarageConfig.dealer.seamSeconds)
 		cur = view
 		if cur then
 			cur.paint()
@@ -531,6 +548,21 @@ local function build()
 		testDrive = testDrive,
 		drive = drive,
 		back = back,
+		sorted = function()
+			return sortBy
+		end,
+		sort = function(): { string }
+			local all = ShopConfig.carSorts
+			sortBy = all[(table.find(all, sortBy) or 0) % #all + 1]
+			return Dealer.order()
+		end,
+		vip = function()
+			if working or sheet then
+				return
+			end
+			GarageSounds.play("tap")
+			PackShow.open("vip", selected)
+		end,
 		extra = { slot = CarCosmetics.extraSlot, on = extraOn, flip = flipExtra },
 	})
 	view = lot
@@ -569,6 +601,7 @@ local function onEnter(carId: string, _preview: Model)
 	g.Parent = player:WaitForChild("PlayerGui")
 	gui = g
 	build()
+	lightFor(selected, 0)
 	sizeConn = g:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		if gui == g then
 			build()
@@ -610,15 +643,15 @@ local function onLeave()
 	end
 end
 
--- From the + card: the showroom with `carId` (or the first car for sale) on
--- the turntable. False when there is nothing for sale or the view could
+-- From the + card: the showroom with `carId` on the turntable, or the best
+-- car the cash in hand buys (Shop.firstCar). False when there is nothing for sale or the view could
 -- not open (it says why).
 function Dealer.open(carId: string?): boolean
 	local cars = forSale()
 	if #cars == 0 then
 		return false
 	end
-	local id = cars[1].id
+	local id = Shop.firstCar(cars, cashNow()) or cars[1].id
 	for _, c in cars do
 		if c.id == carId then
 			id = c.id
@@ -634,6 +667,11 @@ function Dealer.order(): { string }
 		table.insert(out, c.id)
 	end
 	return out
+end
+
+-- The car it opens on.
+function Dealer.first(): string?
+	return Shop.firstCar(forSale(), cashNow())
 end
 
 function Dealer.isOpen(): boolean

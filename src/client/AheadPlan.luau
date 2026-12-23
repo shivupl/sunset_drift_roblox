@@ -76,8 +76,9 @@ local function plan(): { Ahead.Job }
 		job.first = true
 	end
 	local order = Dealer.order()
-	if order[1] then
-		table.insert(out, Ahead.car(order[1]))
+	local first = Dealer.first()
+	if first then
+		table.insert(out, Ahead.car(first))
 	end
 	table.insert(out, Ahead.pictures("painted cars", painted))
 	-- The player's own next (the garage opens on them), then the rest of the
@@ -130,7 +131,10 @@ local function hint(now: string?)
 		end
 	else
 		Ahead.hold(dealerRoom())
-		cars[1] = Dealer.order()[1]
+		local first = Dealer.first()
+		if first then
+			cars[1] = first
+		end
 	end
 	for _, id in cars do
 		if os.clock() - (drawnAt[id] or -math.huge) > PreloadConfig.warmAgainSeconds then

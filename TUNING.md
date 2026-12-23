@@ -2488,7 +2488,10 @@ Monetization (docs/superpowers/specs/2026-11-05-monetization-design.md). Robux b
 
 | Field | What it does | Which way |
 |---|---|---|
-| `cars[id]` | Cash price of each car, re-priced 2026-11-11 for today's catalog (the 5 Nov table named cars that are gone): Kamri, Sonatta and Akord 20,000 each, Kamri SE 35,000, Krown Vik 45,000, its Fleet 60,000, Tahu 90,000, Kruzer 80 120,000, Lekzas 160,000, Kruzer 300 200,000, Batrol 250,000. First guesses between the guide's anchors (second car 25,000, mid 80,000, top 250,000). 0 is free to everyone (the hidden generated Kamri only). `CarSpawner.canDrive` refuses a car not owned | The owner sets them against the earn rate below |
+| `cars[id]` | Cash price of each car, re-priced 2026-12-24 to demand in the hajwala scene ("What the cars cost", below). 0 is free to everyone (the hidden generated Kamri only). `CarSpawner.canDrive` refuses a car not owned | Keep the guide's anchors (second car 25,000, mid 80,000, top 250,000); the class follows the price by itself |
+| `carClasses` | The price each class starts at: rare 40,000, epic 90,000, legendary 200,000 (`Shop.carClass`). Drawn by `Theme.carClass` | A car changes class when its price crosses a line |
+| `carSorts` | The orders the dealership's button walks: `low`, `high`, `reach` (`Shop.sortCars`). The first is how it opens | |
+| `vipShownFrom` | The dealership shows a car's VIP price from this price up (40,000) | Down to show it on more cars |
 | `starters` | The three cars a new player picks their first from, free, once (the welcome: `client/Welcome.luau`, `ShopAction "starter"`): the Kamri, the Sonatta, the Akord. The two not picked cost their price above | Any three catalog cars on the menu, the catalog's default among them (`Shop.spec`) |
 | `newCarPrice` | A catalog car missing from `cars` costs this (50,000), so a new car is never free by accident | |
 | `passes.double` / `passes.vip` | Game passes (129 and 449 R$; `passId` 0 until made). 2x Cash doubles banked cash; VIP is the chat tag, `vip.discount`, `vip.dailyCash` with each case and `vip.paint` | |
@@ -2501,6 +2504,31 @@ Monetization (docs/superpowers/specs/2026-11-05-monetization-design.md). Robux b
 | `doubleCashMultiplier` | The 2x Cash pass's factor on banked cash (2) | |
 | `receiptsKept` | Purchase ids kept on a profile so a repeated `ProcessReceipt` grants a Robux item or set once (100) | Up only if a player could have more than this many unacknowledged receipts |
 | `actionsPerSecond` | `ShopAction` calls per player per second (2) | |
+
+### What the cars cost
+
+The owner, 2026-12-24: "adjust prices according to actual real life demand in the space".
+
+| Car | Was | Now | Class | Why |
+|---|---|---|---|---|
+| Sonatta | 20,000 | 18,000 | common | a starter |
+| Akord | 20,000 | 22,000 | common | a starter; the Accord is named in the scene |
+| Kamri | 20,000 | 25,000 | common | a starter; the Camry is the hajwala car |
+| Karolla | 25,000 | 35,000 | common | comes with its drift kit |
+| Kamri SE | 35,000 | 45,000 | rare | the newer Camry |
+| Altema | 40,000 | 50,000 | rare | named in the scene, sold in the other games' packs |
+| Krown Vik | 45,000 | 60,000 | rare | judgement: no evidence found either way |
+| Krown Vik Fleet | 60,000 | 70,000 | rare | judgement |
+| Tahu | 90,000 | 80,000 | rare | judgement: a family's car, not the scene's |
+| Kabris | 55,000 | 85,000 | rare | the Caprice is the scene's other icon and belongs near 120,000; held back by its model, which the owner called "bad and not detailed" |
+| Hailuks | 75,000 | 95,000 | epic | the Hilux: the scene's pickup, and holds its price |
+| Kruzer 80 | 120,000 | 140,000 | epic | the Land Cruiser tops the resale lists |
+| Lekzas | 160,000 | 165,000 | epic | judgement |
+| Kruzer 300 | 200,000 | 215,000 | legendary | the dearest to buy new |
+| Batrol | 250,000 | 250,000 | legendary | the Patrol Super Safari: Gulf demand brought it back |
+
+Evidence: a Saudi field study (alraynews.net/articles/6286651.htm); Wikipedia, "Tafheet"; the CARS pass of Ksa Hajwala (roblox.com/game-pass/239177239); Hajwala X's passes (robipedia.com/game/hajwala-x-6119928106); resale lists (soum.sa, syarah.com, saudiauto.com.sa); the Super Safari's return (khaleejtimes.com, thedrive.com). It says which cars are wanted, not what a game should charge: the numbers between the anchors are still judgement, to be set against what sells. All fifteen bought come to 1,355,000 (was 1,215,000).
+
 
 **Earn rate, measured** (Play, 2026-11-05, Pickup, harness with fixed inputs: full throttle 7 s from rest on the straight, then full lock and the handbrake 0.3 s, then the countersteer and throttle below held 8 s, then straight):
 

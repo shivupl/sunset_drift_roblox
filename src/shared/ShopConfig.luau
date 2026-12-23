@@ -18,37 +18,63 @@ local ShopConfig = {}
 -- guide's three anchors, for the owner to set. Shop.spec holds every car
 -- on the menu to a price here.
 --
+-- Re-priced 2026-12-24 (the owner: "adjust prices according to actual real
+-- life demand in the space"): the same ladder and the guide's three anchors,
+-- but each car stands where the hajwala scene and the Gulf's own market put
+-- it, not where its size does. What was found (TUNING.md "What the cars
+-- cost" has the sources and how thin they are): a Saudi field study of the
+-- scene names the Camry, the Accord, the Caprice, the Maxima and the Altima;
+-- the other Roblox hajwala games sell a pack of Caprice, Camry, Altima and
+-- Accord, and the Super Safari (our Batrol) as a pass of its own; the
+-- Patrol, the Land Cruiser, the Camry and the Hilux hold their price there.
+-- A car's class (carClasses, below) is read off its price.
+--
 -- 0: free to everyone, not a pick (the hidden generated Kamri only).
 ShopConfig.cars = {
 	kamri = 0,
-	-- The three starters (below): free to whoever picks it, this to the rest.
-	kamri07 = 20_000,
-	sonatta = 20_000,
-	akord = 20_000,
-	kamri12 = 35_000,
-	krownvik = 45_000,
-	-- The owner's pick from the store, 2026-12-21: a first guess beside the
-	-- Krown Vik Fleet (a newer police saloon), for the owner to set.
-	kabris = 55_000,
-	-- The owner's picks from the wider store search, 2026-12-22: first
-	-- guesses for the owner to set. The Karolla beside the starters (a light
-	-- old saloon), the Kamri Lux over the Kamri for its cabin, the Altema
-	-- beside the Krown Vik, the Shabah (id ghawwasa) under the Kruzer 80 (a classic
-	-- flagship).
-	karolla = 25_000,
+	-- The three starters (below): free to whoever picks it, this to the
+	-- rest. 20,000 each until 2026-12-24; now in the scene's own order.
+	sonatta = 18_000,
+	akord = 22_000,
+	kamri07 = 25_000,
+	karolla = 35_000, -- was 25,000: it comes with its drift kit
+	kamri12 = 45_000, -- was 35,000: the Camry is the hajwala car
+	altema = 50_000, -- was 40,000: named in the scene and sold in its packs
+	krownvik = 60_000, -- was 45,000
+	krownvikfleet = 70_000, -- was 60,000
+	tahu = 80_000, -- was 90,000: a family's car there, not the scene's
+	-- Was 55,000. By demand it belongs among the epics (about 120,000: the
+	-- Caprice is the scene's other icon), but the owner, 2026-12-21, of its
+	-- model: "caprice just looks bad and not detailed". Raise it with a
+	-- better model.
+	kabris = 85_000,
+	hailuks = 95_000, -- was 75,000: the pickup of the scene and of the country
+	kruzer80 = 140_000, -- was 120,000: the old shape is sought after
+	lekzas = 165_000, -- was 160,000
+	kruzer300 = 215_000, -- was 200,000: the dearest to buy new
+	batrol = 250_000, -- the guide's top car, and the scene's
+	-- Only the packs have these two: never sold for cash, so these numbers
+	-- show nowhere.
 	kamrilux = 30_000,
-	altema = 40_000,
 	ghawwasa = 95_000,
-	krownvikfleet = 60_000,
-	-- The owner's pick from the store, 2026-12-21: a first guess under the
-	-- Tahu (a working pickup, not a big SUV), for the owner to set.
-	hailuks = 75_000,
-	tahu = 90_000,
-	kruzer80 = 120_000,
-	lekzas = 160_000,
-	kruzer300 = 200_000,
-	batrol = 250_000,
 } :: { [string]: number }
+
+-- A car's class: the last of these whose `from` its price reaches, so the
+-- price and the class never disagree (the owner, 2026-12-24: "put effects on
+-- the cars and sort them"). The dealership draws it (Theme.carClass).
+ShopConfig.carClasses = {
+	{ id = "common", from = 0 },
+	{ id = "rare", from = 40_000 },
+	{ id = "epic", from = 90_000 },
+	{ id = "legendary", from = 200_000 },
+}
+-- The dealership's orders, as its button walks them (Shop.sortCars): `low`
+-- the cheapest first, `high` the dearest, `reach` what the cash in hand buys
+-- (the best of it first), then the nearest to it.
+ShopConfig.carSorts = { "low", "high", "reach" }
+-- The dealership names the VIP's price beside a car from this price up:
+-- below it 20 % off is small change.
+ShopConfig.vipShownFrom = 40_000
 
 -- The starter cars: a new player picks one of these, free, before
 -- anything else (client Welcome; ShopAction "starter"). The owner,

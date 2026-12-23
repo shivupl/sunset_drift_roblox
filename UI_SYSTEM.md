@@ -2365,6 +2365,37 @@ pane, of a card).
   (This list, the dealership's `list` look, was removed on 2026-12-10 with
   the showroom's other layouts: below. `Menu/Cars` has no `scope` now; the +
   only opens the dealership, and says the dealer is unavailable if it cannot.)
+- **The dealership's classes, order and prices** (2026-12-24, branch
+  `temp-monetary`; the owner: "put effects on the cars and sort them ... make
+  them different and more subtle than in the garage for the cosmetics ... do
+  something to the menu so that idk it can be sorted more"). Same layouts,
+  on the phone's rail and the PC's list alike.
+  - **Racing stripes** (`Components/CarStripes`, `Theme.carClass`): flat paint
+    across the tile behind the car, in the buttons' slant. None on a common
+    car, one blue on a rare, two purple on an epic, three gold on a legendary,
+    three of the packs' foil on a pack's. The garage's coloured grounds, glow,
+    rays and running rims are not used here, and the picture never moves. A
+    light crosses a legendary's every 6 s; still under Reduce Motion. They fade
+    into the tile over the words (a gold word was lost on gold foil).
+    One gradient mask with hard edges, not slanted pictures: a thin slanted
+    picture squashes its ends.
+  - **The platform's light** takes the picked car's class
+    (`GarageInterior.seam`, 0.35 s); a common car keeps the room's amber.
+  - **Order:** `Shop.sortCars`. The button at the end of the tabs walks LOW
+    PRICE, HIGH PRICE and CAN BUY (the best the cash buys first). In every
+    order the packs' cars lead and your own come last. Kept for the session.
+  - **ELITE**, a fourth tab: epics, legendaries and the packs' cars.
+  - **Opens on** the best car your cash buys, or the nearest to it
+    (`Shop.firstCar`), not the list's first; `AheadPlan` warms that one.
+  - **A car out of reach** has a dim price and a gold line along its foot, as
+    long as the share of the price you have.
+  - **Chips by the name:** the class, the body (PC only) and WITH VIP 200,000,
+    which opens the VIP showroom; not on a pack's, an owned or a rented car.
+  - **Keys:** 1 to 4 the tabs, 5 the order.
+  - Fixed with it: the phone's rail scrolled a third short of the picked car
+    (`reveal` was in reference pixels), unseen while it opened on its first.
+  - The order's button and the VIP chip have a 44 px thumb area on a phone.
+    The tabs are 30 high, as before.
 - **The dealership on a PC: RAIL, the list at the right** (settled
   2026-12-16, the owner: "lets go with option 4, rail"; the other eight
   layouts below and their Studio chip and `DealerPc` attribute are removed

@@ -131,6 +131,37 @@ Theme.tierCard = {
 		rimSeconds = 2.8, sheen = 0, shine = 1, rays = 0.35,
 	},
 } :: { [string]: TierCard }
+-- A car's class on the dealership's tiles and platform (UI/Components/
+-- CarStripes, client Dealer; the owner, 2026-12-24: "put effects on the cars
+-- ... make them different and more subtle than in the garage for the
+-- cosmetics"). Not the garage's coloured ground, glow, rays and running rims
+-- but paint: racing stripes laid across the tile behind the car, flat and
+-- still, one more for each class up. Only a legendary's take a light now and
+-- then; a pack's are the packs' gold foil.
+--   stripes   each one's left edge and width, of the tile's width
+--   colour    the paint, solid
+--   light     the colour that crosses it, every `every` seconds (0: never)
+--   seam      the light round the platform under the car (nil: the room's)
+export type CarClass = { stripes: { { x: number, w: number } }, colour: Color3, light: Color3, every: number, seam: Color3?, foil: boolean? }
+Theme.carClass = {
+	common = { stripes = {}, colour = hex("#20182B"), light = hex("#20182B"), every = 0 },
+	rare = {
+		stripes = { { x = 0.6, w = 0.13 } },
+		colour = hex("#2A5587"), light = hex("#2A5587"), every = 0, seam = hex("#3FA9FF"),
+	},
+	epic = {
+		stripes = { { x = 0.5, w = 0.2 }, { x = 0.73, w = 0.055 } },
+		colour = hex("#5E3391"), light = hex("#5E3391"), every = 0, seam = hex("#A24DFF"),
+	},
+	legendary = {
+		stripes = { { x = 0.385, w = 0.055 }, { x = 0.475, w = 0.24 }, { x = 0.75, w = 0.055 } },
+		colour = hex("#A8701F"), light = hex("#F2CB84"), every = 6, seam = hex("#FFC23D"),
+	},
+	pack = {
+		stripes = { { x = 0.385, w = 0.055 }, { x = 0.475, w = 0.24 }, { x = 0.75, w = 0.055 } },
+		colour = hex("#E8B86D"), light = hex("#FFF6DC"), every = 0, seam = hex("#FFE9B8"), foil = true,
+	},
+} :: { [string]: CarClass }
 -- One turn of a legendary's rays, seconds.
 Theme.tierRaySeconds = 14
 Theme.tierOrder = { "common", "rare", "epic", "legendary" }

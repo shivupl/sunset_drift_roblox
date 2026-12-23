@@ -39,6 +39,46 @@ return function(t: T)
 		t.ok(cars[id] ~= nil, `cars: {id} is in the catalog`)
 	end
 	t.eq(Shop.carPrice("batrol"), 250000, "cars: the Batrol is the top car")
+	-- The classes: every one has a car, and the dearest are the top's.
+	local seen: { [string]: number } = {}
+	for id, price in ShopConfig.cars do
+		if price > 0 and not Shop.packOf(id) then
+			local class = Shop.carClass(id)
+			seen[class] = (seen[class] or 0) + 1
+			t.ok(Shop.carPrice("batrol") >= price, `cars: {id} costs no more than the top car`)
+		end
+	end
+	for _, c in ShopConfig.carClasses do
+		t.ok((seen[c.id] or 0) > 0, `classes: some car is {c.id}`)
+	end
+	t.eq(Shop.carClass("batrol"), "legendary", "classes: the top car's")
+	t.eq(Shop.carClass("sonatta"), "common", "classes: a starter's")
+	-- The dealership's orders: a pack's cars first and one's own last in all.
+	local lot: { any } = {
+		{ id = "mine", price = 10, owned = true },
+		{ id = "dear", price = 300 },
+		{ id = "cheap", price = 20 },
+		{ id = "packed", price = 90, pack = "VIP" },
+		{ id = "mid", price = 100 },
+	}
+	local function order(how: string, cash: number): string
+		local ids: { string } = {}
+		for _, c in Shop.sortCars(lot, how, cash) do
+			table.insert(ids, c.id)
+		end
+		return table.concat(ids, " ")
+	end
+	t.eq(order("low", 0), "packed cheap mid dear mine", "sort: the cheapest first")
+	t.eq(order("high", 0), "packed dear mid cheap mine", "sort: the dearest first")
+	t.eq(order("reach", 150), "packed mid cheap dear mine", "sort: the best the cash buys, then the nearest")
+	t.eq(order("reach", 5), "packed cheap mid dear mine", "sort: none in reach, the nearest first")
+	t.eq(#Shop.sortCars({}, "low", 0), 0, "sort: nothing to sort")
+	t.eq(Shop.firstCar(lot, 150), "mid", "first car: the best the cash buys")
+	t.eq(Shop.firstCar(lot, 100), "mid", "first car: to the last coin")
+	t.eq(Shop.firstCar(lot, 5), "cheap", "first car: none in reach, the nearest")
+	t.eq(Shop.firstCar({ lot[1] }, 5), "mine", "first car: all owned, the first listed")
+	t.eq(Shop.firstCar({}, 5), nil, "first car: none")
+
 	t.eq(Shop.carPrice("some_new_car"), ShopConfig.newCarPrice, "cars: a car not listed costs the default")
 	t.ok(not Shop.ownsCar({}, "batrol"), "cars: nobody owns the rest at first")
 	t.ok(Shop.ownsCar({ "batrol" }, "batrol"), "cars: a bought car is owned")

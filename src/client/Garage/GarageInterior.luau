@@ -1731,6 +1731,47 @@ function GarageInterior.viewClose()
 	rebake()
 end
 
+-- The light round the platform's foot in `color`, or in the room's own (nil),
+-- over `seconds` (the dealership's car's class: client Dealer). Nothing in a
+-- room without one.
+local seamToken = 0
+function GarageInterior.seam(color: Color3?, seconds: number)
+	local room = GarageInterior.room()
+	local parts: { BasePart } = {}
+	if not room then
+		return
+	end
+	for _, p in room:GetDescendants() do
+		if p.Name == "PlatformSeam" and p:IsA("BasePart") then
+			table.insert(parts, p)
+		end
+	end
+	local first = parts[1]
+	if not first then
+		return
+	end
+	local kept = first:GetAttribute("Own")
+	local own: Color3 = if typeof(kept) == "Color3" then kept else first.Color
+	first:SetAttribute("Own", own)
+	local from, to = first.Color, color or own
+	seamToken += 1
+	local mine = seamToken
+	task.spawn(function()
+		local began = os.clock()
+		while mine == seamToken and first.Parent do
+			local k = if seconds > 0 then math.min((os.clock() - began) / seconds, 1) else 1
+			local now = from:Lerp(to, k)
+			for _, p in parts do
+				p.Color = now
+			end
+			if k >= 1 then
+				return
+			end
+			task.wait()
+		end
+	end)
+end
+
 -- The soft shadow under the turntable car: a part the view moves with the
 -- car (flat on the plate, centred on the axis), its footprint `sizeM`
 -- (width, length) in metres. One soft picture (drawn once; it is

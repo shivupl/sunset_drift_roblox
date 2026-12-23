@@ -66,6 +66,8 @@ local ExtraSwitch = require(Components:WaitForChild("ExtraSwitch"))
 local Panel = require(Components:WaitForChild("Panel"))
 local Tick = require(Components:WaitForChild("Tick"))
 local TabBar = require(Components:WaitForChild("TabBar"))
+local CarStripes = require(Components:WaitForChild("CarStripes"))
+local TierMark = require(Components:WaitForChild("TierMark"))
 local Borrowed = require(UI.Parent:WaitForChild("Borrowed"))
 local Hover = require(UI.Parent:WaitForChild("Hover"))
 
@@ -79,6 +81,10 @@ export type Car = {
 	price: number,
 	rent: number,
 	image: string?,
+	-- common | rare | epic | legendary (Shop.carClass).
+	class: string,
+	-- What a VIP pays, where that is worth saying to who is not one.
+	vipPrice: number?,
 	-- Yours already: listed after the cars for sale, ticked (the owner,
 	-- 2026-12-16: "show the ones i already own but at the end of the menu
 	-- just put a tick icon top right like in the drive shift menu").
@@ -108,6 +114,12 @@ export type Model = {
 	testDrive: () -> (),
 	drive: () -> (),
 	back: () -> (),
+	-- The list's order (ShopConfig.carSorts): which it is in, and the next
+	-- one, which answers with the cars' ids in it.
+	sorted: () -> string,
+	sort: () -> { string },
+	-- To the VIP pack's showroom.
+	vip: () -> (),
 	-- The piece that comes off a car (DRIFT KIT, BUMPER): which one `id` has,
 	-- if any; whether it is on the car shown; on or off.
 	extra: { slot: (id: string) -> string?, on: () -> boolean, flip: () -> () },
@@ -157,7 +169,10 @@ local M = {
 		spread = 6,
 		statTile = { least = 36, most = 54 },
 		tab = 30,
-		tabW = 82,
+		-- Narrower since ELITE and the order's button (82 until 2026-12-24):
+		-- the row ends clear of the switch beside the card.
+		tabW = 78,
+		sortW = 88,
 		tile = { share = 0.245, least = 88, most = 106 },
 		railPad = 9,
 		info = { share = 0.29, least = 232, most = 360 },
@@ -175,6 +190,7 @@ local M = {
 		statTile = { least = 54, most = 80 },
 		tab = 38,
 		tabW = 112,
+		sortW = 122,
 		tile = { share = 0.2, least = 118, most = 154 },
 		railPad = 12,
 		info = { share = 0.26, least = 330, most = 420 },
@@ -220,7 +236,20 @@ local NAME_BASE = 0.19
 -- bar): the words alone, `gap` apart. SPACED, picked over PHOTO (a car of
 -- each kind beside its word) and COUNT (each word's number of cars), which
 -- are gone ("go with tabs spaced").
-local TABS = { gap = 12 }
+-- 8 apart since ELITE and the order's button joined them (2026-12-24).
+local TABS = { gap = 8 }
+-- The tabs (the owner, 2026-12-24: "do something to the menu so that idk it
+-- can be sorted more"): ELITE is the epics, the legendaries and what only a
+-- pack has.
+local FILTERS = { "ALL", "SEDAN", "SUV", "ELITE" }
+local ELITE = { epic = true, legendary = true } :: { [string]: boolean }
+-- What the order's button says, by ShopConfig.carSorts.
+local SORT_WORDS = { low = "LOW PRICE", high = "HIGH PRICE", reach = "CAN BUY" } :: { [string]: string }
+-- How far the cash in hand reaches toward a car it does not buy yet: a line
+-- along its tile's foot, its height and its middle's place in the padding.
+local REACH = { h = 3, at = 0.5 }
+-- How far over the words a class's stripes fade out, of the tile's height.
+local STRIPE_FADE = 0.22
 -- Reference pixels.
 --   list     the list panel's width, of the room's, least and most
 --   listPad  inside it
@@ -288,6 +317,41 @@ local GILT = { every = 3.5, strength = 0.35 }
 type Painter = (car: Car, st: Status, cash: number) -> ()
 type Rect = { x: number, y: number, w: number, h: number }
 
+local function inTab(tab: string, car: Car): boolean
+	if tab == "ALL" then
+		return true
+	elseif tab == "ELITE" then
+		return car.pack ~= nil or ELITE[car.class] == true
+	end
+	return car.body == tab
+end
+
+-- An unseen button over `o`, `w` wide and a thumb's height, for one too low to
+-- tap surely. `at`: which of its heights lies on `o`'s same one (0.5 the
+-- middles, 1 the feet).
+local function thumb(o: GuiObject, w: number, at: number, press: () -> ())
+	local b = Instance.new("TextButton")
+	b.Name = "Thumb"
+	b.Text = ""
+	b.AutoButtonColor = false
+	b.BackgroundTransparency = 1
+	b.AnchorPoint = Vector2.new(0.5, at)
+	b.Position = UDim2.fromScale(0.5, at)
+	b.Size = UDim2.fromOffset(w, Theme.minTarget)
+	b.ZIndex = 5
+	Make.solid(b)
+	b.Parent = o
+	b.Activated:Connect(press)
+end
+
+local function tabWords(): { TabBar.Tab }
+	local out: { TabBar.Tab } = {}
+	for i, id in FILTERS do
+		out[i] = { id = id, label = Loc.t("dealer." .. string.lower(id), nil, id) }
+	end
+	return out
+end
+
 local function share(roomX: number, t: { share: number, least: number, most: number }): number
 	return math.clamp(math.floor(roomX * t.share), t.least, t.most)
 end
@@ -339,7 +403,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 	type Shown = {
 		car: Car,
 		root: GuiObject,
-		set: (picked: boolean, word: string, rented: boolean, pack: boolean?) -> (),
+		set: (picked: boolean, word: string, rented: boolean, pack: boolean?, reach: number?) -> (),
 		release: () -> (),
 	}
 	local shown: { Shown } = {}
@@ -373,6 +437,24 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			return math.max(math.floor(fh * k + 0.5), 1)
 		end
 		local pad = px(T.pad)
+		CarStripes.new(body, if car.pack then "pack" else car.class, w, fh, Theme.radius.md)
+		-- The tile's own colour comes up over the stripes' foot, so no word
+		-- stands on one (a pack's gold word was lost on its gold foil).
+		local wordsTop = fh - pad - px(T.name) - (if stacked then math.floor(px(T.word) * 1.3) else 0)
+		local fadeH = math.floor(fh * STRIPE_FADE)
+		local footY = wordsTop - fadeH
+		local footShade = Make.frame(body, "FootShade", Theme.color.block, 0)
+		footShade.Position = UDim2.fromOffset(0, footY)
+		footShade.Size = UDim2.fromOffset(w, fh - footY)
+		Make.corner(footShade, Theme.radius.md)
+		local rise = Instance.new("UIGradient")
+		rise.Rotation = 90
+		rise.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(fadeH / (fh - footY), 0),
+			NumberSequenceKeypoint.new(1, 0),
+		})
+		rise.Parent = footShade
 		if car.image then
 			local photo = Make.image(body, "Photo", car.image)
 			photo.ScaleType = Enum.ScaleType.Fit
@@ -424,6 +506,15 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		cap.MinTextSize = 7
 		cap.Parent = name
 
+		-- The cash in hand toward its price, while it is short.
+		local track = Make.frame(body, "Reach", Theme.color.lip, 0.1)
+		track.AnchorPoint = Vector2.new(0, 0.5)
+		track.Position = UDim2.fromOffset(pad, fh - math.floor(pad * REACH.at))
+		track.Size = UDim2.fromOffset(w - 2 * pad, REACH.h)
+		Make.corner(track, Theme.radius.pill)
+		local got = Make.frame(track, "Got", Theme.color.gold, 0)
+		Make.corner(got, Theme.radius.pill)
+
 		-- The highlights: picked, under the mouse, pressed.
 		local picked: boolean? = nil
 		local lit = false
@@ -442,8 +533,10 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			local colour = faceColour()
 			if instant then
 				face.BackgroundColor3 = colour
+				footShade.BackgroundColor3 = colour
 			else
 				Motion.play(face, Theme.motion.fade, { BackgroundColor3 = colour })
+				Motion.play(footShade, Theme.motion.fade, { BackgroundColor3 = colour })
 			end
 			lip.BackgroundColor3 = if picked then light.lip else Theme.color.lip
 			edge.Transparency = if picked then 1 elseif lit then LIT.edge else 0.35
@@ -491,7 +584,8 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			root = b,
 			release = release,
 			-- `rented`: a word and no coin; `pack`: that word in the gold.
-			set = function(on: boolean, text: string, rented: boolean, pack: boolean?)
+			-- `reach`: how much of the price the cash covers (nil: all of it).
+			set = function(on: boolean, text: string, rented: boolean, pack: boolean?, reach: number?)
 				local first = picked == nil
 				if picked ~= on then
 					picked = on
@@ -505,8 +599,12 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 				local ink = if on then light.ink else cream
 				name.TextColor3 = ink
 				word.Text = text
-				word.TextColor3 = if on then light.ink elseif rented and not pack then Theme.color.owned else Theme.color.gold
+				word.TextColor3 = if on then light.ink elseif rented and not pack then Theme.color.owned elseif reach then Theme.color.textDim else Theme.color.gold
 				coin.Visible = not rented
+				track.Visible = reach ~= nil
+				got.Size = UDim2.fromScale(math.clamp(reach or 0, 0, 1), 1)
+				got.BackgroundColor3 = if on then light.ink else Theme.color.gold
+				track.BackgroundColor3 = if on then light.lip else Theme.color.lip
 			end,
 		}
 		table.insert(shown, entry)
@@ -613,8 +711,10 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		end)
 	end
 
-	-- The chips: the drive, the body, a rental's clock; each a straight
-	-- dark block as wide as its words.
+	-- The chips: its class with the class's mark, the body (a PC's: a phone's
+	-- plate has no room and its tabs say it), and a rental's clock or, for
+	-- who is not one, the VIP's price in gold, which leads to the VIP pack;
+	-- each a straight block as wide as its words.
 	local function chipRow(parent: GuiObject, x: number, y: number, w: number): Frame
 		local chips = Make.frame(parent, "Chips")
 		chips.Position = UDim2.fromOffset(x, y)
@@ -638,10 +738,76 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			return c, t
 		end
 		-- No drive chip (the owner, 2026-12-16: "remove the fwd awd rwd tags everywhere").
-		local _, bodyText = newChip("Body", 2, cream)
+		local classChip = Make.frame(chips, "Class")
+		classChip.LayoutOrder = 1
+		local bodyChip, bodyText = newChip("Body", 2, cream)
+		bodyChip.Visible = not touch
+		local vipChip = Instance.new("TextButton")
+		vipChip.Name = "Vip"
+		vipChip.Text = ""
+		vipChip.AutoButtonColor = false
+		vipChip.BackgroundColor3 = Theme.raised.gold.foot
+		vipChip.BorderSizePixel = 0
+		vipChip.LayoutOrder = 4
+		vipChip.AutomaticSize = Enum.AutomaticSize.X
+		vipChip.Size = UDim2.fromOffset(0, m.chip)
+		Make.corner(vipChip, Theme.radius.sm)
+		Make.solid(vipChip)
+		vipChip.Parent = chips
+		vipChip.Activated:Connect(model.vip)
+		Hover.watch(vipChip, function(over: boolean)
+			vipChip.BackgroundColor3 = if over then Theme.raised.gold.top else Theme.raised.gold.foot
+		end)
+		local vipText = Make.text(vipChip, "Words", "", Theme.type.label, Theme.raised.gold.ink)
+		vipText.TextSize = math.floor(m.chip * 0.62)
+		vipText.AutomaticSize = Enum.AutomaticSize.X
+		vipText.Size = UDim2.fromOffset(0, m.chip)
+		vipText.TextTruncate = Enum.TextTruncate.None
+		Make.pad(vipText, 0, 8, 0, 8)
+		if touch then
+			-- A thumb's height round it, narrower than the chip: a wider one
+			-- would stretch it (it is as wide as what it holds).
+			thumb(vipChip, m.chip * 2, 0.5, model.vip)
+		end
+		local shownClass = ""
+		local function paintClass(car: Car)
+			local id = if car.pack then "pack" else car.class
+			if shownClass == id then
+				return
+			end
+			shownClass = id
+			classChip:ClearAllChildren()
+			-- A plain car's class is no news.
+			classChip.Visible = id ~= "common"
+			classChip.AutomaticSize = Enum.AutomaticSize.X
+			classChip.Size = UDim2.fromOffset(0, m.chip)
+			local backing = Make.frame(classChip, "Back", Theme.color.block, 0)
+			backing.Size = UDim2.fromScale(1, 1)
+			backing.ZIndex = 0
+			Make.corner(backing, Theme.radius.sm)
+			local n = math.floor(m.chip * 0.62)
+			local left = 8
+			if id ~= "pack" then
+				local mark = TierMark.new(classChip, id, n)
+				mark.Position = UDim2.fromOffset(7, math.floor((m.chip - n) / 2))
+				left = 7 + n + 5
+			end
+			local t = Make.text(classChip, "Words", if id == "pack" then Loc.t("dealer.exclusive", nil, "EXCLUSIVE") else Loc.t("tier." .. id, nil, string.upper(id)), Theme.type.label, if id == "pack" then Theme.color.gold else TierMark.color(id))
+			t.TextSize = n
+			t.AutomaticSize = Enum.AutomaticSize.X
+			t.Size = UDim2.fromOffset(0, m.chip)
+			t.TextTruncate = Enum.TextTruncate.None
+			Make.pad(t, 0, 8, 0, left)
+		end
 		local rentChip, rentText = newChip("Rented", 3, Theme.color.gold)
 		table.insert(painters, function(car: Car, st: Status)
+			paintClass(car)
 			bodyText.Text = car.body
+			local vip = car.vipPrice
+			vipChip.Visible = vip ~= nil and not st.owned and not st.rentLeft and car.pack == nil
+			if vip then
+				vipText.Text = `{if touch then "VIP" else "WITH VIP"} {Make.money(vip)}  ›`
+			end
 			rentChip.Visible = st.rentLeft ~= nil
 			if st.rentLeft then
 				rentText.Text = `RENTED {Borrowed.clock(st.rentLeft)}`
@@ -650,51 +816,119 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		return chips
 	end
 
-	-- A PC's: the car's name large at `h` with its chips after it, the
-	-- letters' feet on `y + h` and the chips' feet with them, in at most `w`
-	-- (a long name comes down in size to fit). The letters stand NAME_BASE of
-	-- their size above their label's foot, so the label hangs that far
-	-- under the line and the chips are held up by as much (2026-12-17: the
-	-- label's foot stood on the line, so the letters floated 12 over the
-	-- stat's pieces and the chip hung 12 under the letters, at 66).
+	-- A PC's: the car's name large at `h`, the letters' feet on `y + h`, in at
+	-- most `w` (a long name comes down in size to fit), its chips in a row over
+	-- it. The letters stand NAME_BASE of their size above their label's foot,
+	-- so the label hangs that far under the line (2026-12-17: it stood on it,
+	-- and the letters floated 12 over the stat's pieces). The chips stood
+	-- after the name until 2026-12-24: with its class and the VIP's price
+	-- among them they took the long names' room.
 	local function nameRow(parent: GuiObject, x: number, y: number, w: number, h: number)
 		local base = math.floor(h * NAME_BASE)
-		local row = Make.frame(parent, "NameRow")
-		row.Position = UDim2.fromOffset(x, y + base)
-		row.Size = UDim2.fromOffset(w, h)
-		local l = Make.list(row, false, m.gap + 4)
-		l.VerticalAlignment = Enum.VerticalAlignment.Bottom
-		local t = Make.text(row, "CarName", "", Theme.type.hero, cream)
+		local t = Make.text(parent, "CarName", "", Theme.type.hero, cream)
+		t.Position = UDim2.fromOffset(x, y + base)
 		t.TextSize = h
-		t.AutomaticSize = Enum.AutomaticSize.X
-		t.Size = UDim2.fromOffset(0, h)
+		t.Size = UDim2.fromOffset(w, h)
 		t.TextTruncate = Enum.TextTruncate.None
 		t.TextYAlignment = Enum.TextYAlignment.Bottom
-		t.LayoutOrder = 1
 		-- A smaller name is lifted so its feet stay on the line.
-		local lift = Make.pad(t, 0, 0, 0, 0)
-		local chips = chipRow(row, 0, 0, 10)
-		chips.AutomaticSize = Enum.AutomaticSize.X
-		chips.Size = UDim2.fromOffset(0, m.chip + base)
-		local chipList = chips:FindFirstChildOfClass("UIListLayout")
-		if chipList then
-			chipList.VerticalAlignment = Enum.VerticalAlignment.Top
-		end
-		chips.LayoutOrder = 2
+		local lifted = Make.pad(t, 0, 0, 0, 0)
+		local chips = chipRow(parent, x, y - m.chip, w)
 		table.insert(painters, function(car: Car)
 			t.Text = string.upper(car.name)
 			local size = h
 			t.TextSize = size
-			-- TextBounds and AbsoluteSize are screen pixels; `k` of them to a
-			-- reference pixel.
-			local k = math.max(row.AbsoluteSize.X / w, 0.01)
-			local room = w - chips.AbsoluteSize.X / k - (m.gap + 4)
-			while size > 24 and t.TextBounds.X / k > room do
+			-- TextBounds is screen pixels; `k` of them to a reference pixel.
+			local k = math.max(t.AbsoluteSize.X / w, 0.01)
+			while size > 24 and t.TextBounds.X / k > w do
 				size -= 2
 				t.TextSize = size
 			end
-			lift.PaddingBottom = UDim.new(0, base - math.floor(size * NAME_BASE))
+			lifted.PaddingBottom = UDim.new(0, base - math.floor(size * NAME_BASE))
+			-- Down to a small name's head, a hand's breadth over it.
+			chips.Position = UDim2.fromOffset(x, y + h - math.floor(size * 0.86) - m.chip)
 		end)
+	end
+
+	-- The list's order: a dark block beside the tabs that walks the orders at
+	-- each tap, its mark three lines growing or shrinking, or the coin.
+	-- `rearrange`: the list's, once the tiles are in their new order.
+	local rearrange: (() -> ())? = nil
+	local function sortButton(parent: GuiObject, x: number, y: number, w: number, h: number): () -> ()
+		local b = Instance.new("TextButton")
+		b.Name = "Sort"
+		b.Text = ""
+		b.AutoButtonColor = false
+		b.BackgroundTransparency = 1
+		b.Position = UDim2.fromOffset(x, y)
+		b.Size = UDim2.fromOffset(w, h)
+		Make.solid(b)
+		b.Parent = parent
+		local face = Make.raiseBox(b, Theme.color.block, Theme.color.lip, Theme.radius.sm)
+		Make.stroke(face, Theme.color.line, Theme.stroke.hair)
+		Hover.watch(b, function(over: boolean)
+			face.BackgroundColor3 = if over then Theme.color.panelHi else Theme.color.block
+		end)
+		local n = math.floor(h * 0.42)
+		local mark = Make.frame(b, "Mark")
+		mark.Position = UDim2.fromOffset(math.floor(h * 0.28), math.floor((h - n) / 2))
+		mark.Size = UDim2.fromOffset(n, n)
+		local bars: { Frame } = {}
+		for i = 1, 3 do
+			local bar = Make.frame(mark, `Bar{i}`, Theme.color.gold, 0)
+			bar.AnchorPoint = Vector2.new(0, 0.5)
+			bar.Position = UDim2.fromScale(0, (i - 0.5) / 3)
+			Make.corner(bar, 1)
+			bars[i] = bar
+		end
+		local coin = Make.image(mark, "Coin", Make.art.coin)
+		coin.Size = UDim2.fromScale(1, 1)
+		local left = math.floor(h * 0.28) + n + 6
+		local word = Make.text(b, "Word", "", Theme.type.label, cream)
+		word.Position = UDim2.fromOffset(left, 0)
+		word.Size = UDim2.fromOffset(w - left - 5, h)
+		word.TextScaled = true
+		word.TextTruncate = Enum.TextTruncate.None
+		word.TextXAlignment = Enum.TextXAlignment.Left
+		local cap = Instance.new("UITextSizeConstraint")
+		cap.MaxTextSize = Theme.type.label.size
+		cap.MinTextSize = 7
+		cap.Parent = word
+		local function paintSort()
+			local how = model.sorted()
+			word.Text = Loc.t("dealer.sort." .. how, nil, SORT_WORDS[how] or how)
+			coin.Visible = how == "reach"
+			for i, bar in bars do
+				bar.Visible = how ~= "reach"
+				local long = (if how == "low" then i else 4 - i) / 3
+				bar.Size = UDim2.new(long, 0, 0, math.max(2, math.floor(n * 0.17)))
+			end
+		end
+		paintSort()
+		local function go()
+			Sound.play("tab")
+			local at: { [string]: number } = {}
+			for i, id in model.sort() do
+				at[id] = i
+			end
+			for _, e in shown do
+				e.root.LayoutOrder = at[e.car.id] or 999
+			end
+			table.sort(shown, function(p, q)
+				return p.root.LayoutOrder < q.root.LayoutOrder
+			end)
+			paintSort()
+			local then_ = rearrange
+			if then_ then
+				then_()
+			end
+		end
+		b.Activated:Connect(go)
+		if touch then
+			-- A thumb's height, up from its foot: the rail is under it.
+			thumb(b, w, 1, go)
+		end
+		return go
 	end
 
 	-- A PC's: the stats in a line, each its word and gold number over its
@@ -1052,7 +1286,10 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 				if e.root.Visible then
 					if e.car.id == id then
 						local x = ends + at * (tileW + CARD.gap) - math.floor((stripW - tileW) / 2)
-						strip.CanvasPosition = Vector2.new(math.max(x, 0), 0)
+						-- Reference pixels to the rail's real ones (without it the rail
+						-- stopped a third short; unseen while it opened on its first).
+						local real = if strip.AbsoluteSize.X > 0 then strip.AbsoluteSize.X / stripW else 1
+						strip.CanvasPosition = Vector2.new(math.max(x * real, 0), 0)
 						return
 					end
 					at += 1
@@ -1078,7 +1315,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			local first: Car? = nil
 			local kept = false
 			for _, e in shown do
-				local on = id == "ALL" or e.car.body == id
+				local on = inTab(id, e.car)
 				e.root.Visible = on
 				if on then
 					first = first or e.car
@@ -1100,12 +1337,14 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			pick = Theme.raised.primary,
 			onPick = filter,
 		})
-		bar.root.Position = UDim2.fromOffset(mg + rp, railTop - m.tab - 4 + lift)
-		bar.set({
-			{ id = "ALL", label = Loc.t("dealer.all", nil, "ALL") },
-			{ id = "SEDAN", label = Loc.t("dealer.sedan", nil, "SEDAN") },
-			{ id = "SUV", label = Loc.t("dealer.suv", nil, "SUV") },
-		})
+		local tabsY = railTop - m.tab - 4 + lift
+		bar.root.Position = UDim2.fromOffset(mg + rp, tabsY)
+		-- A new order starts at its beginning, where its first cars are.
+		rearrange = function()
+			strip.CanvasPosition = Vector2.zero
+		end
+		sortButton(root, mg + rp + #FILTERS * (m.tabW + 4), tabsY, m.sortW, m.tab - lift)
+		bar.set(tabWords())
 		bar.pick("ALL", true)
 		if not Motion.calm() then
 			Motion.arrive(bar.root, Vector2.new(0, 40))
@@ -1356,7 +1595,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			local first: Car? = nil
 			local kept = false
 			for _, e in shown do
-				local on = id == "ALL" or e.car.body == id
+				local on = inTab(id, e.car)
 				e.root.Visible = on
 				if on then
 					first = first or e.car
@@ -1370,7 +1609,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		end
 		bar = TabBar.new(list, {
 			vertical = false,
-			width = math.floor((innerW - 2 * tabGap) / 3),
+			width = math.floor((innerW - m.sortW - #FILTERS * tabGap) / #FILTERS),
 			height = tabH - lift,
 			gap = tabGap,
 			raised = true,
@@ -1379,19 +1618,18 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			onPick = filter,
 		})
 		bar.root.Position = UDim2.fromOffset(lp, topPad + lift)
-		bar.set({
-			{ id = "ALL", label = Loc.t("dealer.all", nil, "ALL") },
-			{ id = "SEDAN", label = Loc.t("dealer.sedan", nil, "SEDAN") },
-			{ id = "SUV", label = Loc.t("dealer.suv", nil, "SUV") },
-		})
+		rearrange = function()
+			sc.CanvasPosition = Vector2.zero
+		end
+		local nextSort = sortButton(list, lp + innerW - m.sortW, topPad + lift, m.sortW, tabH - lift)
+		bar.set(tabWords())
 		bar.pick("ALL", true)
 
 		-- A PC's keys, as the garage and the menu have them (Garage/Looks/
 		-- Keys): the arrows through the cars in sight (up and down a row),
-		-- each reached picked, as a tile's click does; 1 to 3 ALL, SEDAN,
-		-- SUV; BACKSPACE BACK. Sunk, so the arrows do not also steer.
-		local FILTERS = { "ALL", "SEDAN", "SUV" }
-		local NUMBERS = { [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3 }
+		-- each reached picked, as a tile's click does; 1 to 4 the tabs, 5 the
+		-- order's button; BACKSPACE BACK. Sunk, so the arrows do not also steer.
+		local NUMBERS = { [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3, [Enum.KeyCode.Four] = 4 }
 		local STEPS = { [Enum.KeyCode.Left] = -1, [Enum.KeyCode.Right] = 1, [Enum.KeyCode.Up] = -3, [Enum.KeyCode.Down] = 3 }
 		local function onKey(_: string, state: Enum.UserInputState, input: InputObject): Enum.ContextActionResult
 			if state ~= Enum.UserInputState.Begin then
@@ -1403,6 +1641,10 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			local key = input.KeyCode
 			if key == Enum.KeyCode.Backspace then
 				model.back()
+				return Enum.ContextActionResult.Sink
+			end
+			if key == Enum.KeyCode.Five then
+				nextSort()
 				return Enum.ContextActionResult.Sink
 			end
 			local n = NUMBERS[key]
@@ -1433,7 +1675,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			end
 			return Enum.ContextActionResult.Sink
 		end
-		ContextActionService:BindActionAtPriority("DealerKeys", onKey, false, PC.keys, Enum.KeyCode.Left, Enum.KeyCode.Right, Enum.KeyCode.Up, Enum.KeyCode.Down, Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Backspace)
+		ContextActionService:BindActionAtPriority("DealerKeys", onKey, false, PC.keys, Enum.KeyCode.Left, Enum.KeyCode.Right, Enum.KeyCode.Up, Enum.KeyCode.Down, Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four, Enum.KeyCode.Five, Enum.KeyCode.Backspace)
 		keysBound = true
 
 		-- The floor's fade, under everything, past the room's sides and foot.
@@ -1534,9 +1776,11 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 				car = e.car
 			end
 			local st = model.status(e.car.id)
+			local held = model.cash()
+			local short = not (st.owned or st.rentLeft or e.car.pack) and held < e.car.price
 			-- Yours: OWNED in the owned green, no coin (the owner, 2026-12-16:
 			-- "instead of the money for owned cars write owned").
-			e.set(on, if st.owned then Loc.t("state.owned", nil, "OWNED") elseif e.car.pack then `{e.car.pack} PACK` elseif st.rentLeft then "RENTED" else Make.money(e.car.price), st.rentLeft ~= nil or st.owned == true or e.car.pack ~= nil, e.car.pack ~= nil and not st.owned)
+			e.set(on, if st.owned then Loc.t("state.owned", nil, "OWNED") elseif e.car.pack then `{e.car.pack} PACK` elseif st.rentLeft then "RENTED" else Make.money(e.car.price), st.rentLeft ~= nil or st.owned == true or e.car.pack ~= nil, e.car.pack ~= nil and not st.owned, if short then held / e.car.price else nil)
 		end
 		local nowCash = model.cash()
 		cash.set(nowCash, nowCash == wasCash)

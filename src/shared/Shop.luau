@@ -12,6 +12,86 @@ function Shop.carPrice(carId: string): number
 	return if p == nil then ShopConfig.newCarPrice else p
 end
 
+-- common | rare | epic | legendary, by what it costs.
+function Shop.carClass(carId: string): string
+	local price = Shop.carPrice(carId)
+	local out = "common"
+	for _, c in ShopConfig.carClasses do
+		if price >= c.from then
+			out = c.id
+		end
+	end
+	return out
+end
+
+-- A car as the dealership lists it: `price` what this player pays.
+export type Listed = { id: string, price: number, pack: string?, owned: boolean? }
+
+-- The dealership's list in one of ShopConfig.carSorts' orders, a new table.
+-- Whatever the order: the cars only a pack has lead it (nothing else shows
+-- them), and the player's own come last (the owner, 2026-12-16: "show the
+-- ones i already own but at the end of the menu").
+-- (`T` is a Listed with more of its own.)
+function Shop.sortCars<T>(cars: { T }, how: string, cash: number): { T }
+	local out: { any } = table.clone(cars) :: any
+	local at: { [string]: number } = {}
+	for i, c in out do
+		at[c.id] = i
+	end
+	local function group(c: Listed): number
+		return if c.owned then 3 elseif c.pack then 1 else 2
+	end
+	table.sort(out, function(a: Listed, b: Listed)
+		local ga, gb = group(a), group(b)
+		if ga ~= gb then
+			return ga < gb
+		end
+		if a.price ~= b.price and ga ~= 1 then
+			if how == "high" then
+				return a.price > b.price
+			end
+			if how == "reach" then
+				local ha, hb = a.price <= cash, b.price <= cash
+				if ha ~= hb then
+					return ha
+				end
+				if ha then
+					return a.price > b.price
+				end
+			end
+			return a.price < b.price
+		end
+		return at[a.id] < at[b.id]
+	end)
+	return out
+end
+
+-- The car the dealership opens on: the best the cash in hand buys, else the
+-- nearest to it, so what is on the platform is always the next car to have.
+-- Not a pack's (it has no cash price), and one's own only when nothing else
+-- is left.
+function Shop.firstCar(list: { any }, cash: number): string?
+	local cars: { Listed } = list
+	local best: Listed? = nil
+	for _, c in cars do
+		if c.owned or c.pack then
+			continue
+		end
+		local b = best
+		if not b then
+			best = c
+		elseif c.price <= cash then
+			if b.price > cash or c.price > b.price then
+				best = c
+			end
+		elseif b.price > cash and c.price < b.price then
+			best = c
+		end
+	end
+	local b = best or cars[1]
+	return if b then b.id else nil
+end
+
 -- One of the cars a new player picks their first from (ShopConfig.starters).
 function Shop.isStarter(carId: string): boolean
 	return table.find(ShopConfig.starters, carId) ~= nil
