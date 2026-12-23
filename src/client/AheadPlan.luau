@@ -1,0 +1,158 @@
+--!strict
+-- What client Ahead loads before it is asked for, in which order, and what
+-- the menus' opening makes ready to draw at once.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GarageConfig = require(Shared:WaitForChild("GarageConfig"))
+local GarageThemes = require(Shared:WaitForChild("GarageThemes"))
+local PreloadConfig = require(Shared:WaitForChild("PreloadConfig"))
+local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
+
+local Client = script.Parent
+local Ahead = require(Client:WaitForChild("Ahead"))
+local CarCosmetics = require(Client:WaitForChild("CarCosmetics"))
+local Dealer = require(Client:WaitForChild("Dealer"))
+local Menu = require(Client:WaitForChild("Menu"))
+local Packs = require(Client:WaitForChild("Menu"):WaitForChild("Packs"))
+local GarageInterior = require(Client:WaitForChild("Garage"):WaitForChild("GarageInterior"))
+local Make = require(Client:WaitForChild("UI"):WaitForChild("Make"))
+
+local player = Players.LocalPlayer
+
+local AheadPlan = {}
+
+local function themePictures(id: string): { string }
+	return Ahead.imagesIn(GarageThemes.themes[id])
+end
+
+local function packRooms(): { string }
+	local out: { string } = {}
+	for _, id in ShopConfig.packOrder do
+		for _, image in themePictures(GarageConfig.packs.rooms[id]) do
+			table.insert(out, image)
+		end
+	end
+	return out
+end
+
+local function dealerRoom(): { string }
+	local out = themePictures(GarageThemes.dealer(player:GetAttribute(GarageThemes.DEALER_ATTRIBUTE)))
+	table.insert(out, GarageInterior.CAR_SHADOW)
+	return out
+end
+
+local function painted(): { string }
+	local out: { string } = {}
+	for _, id in Dealer.order() do
+		local art = Make.painted[id]
+		if art then
+			table.insert(out, art.image)
+			table.insert(out, art.shadow)
+		end
+	end
+	return out
+end
+
+local function plan(): { Ahead.Job }
+	local out: { Ahead.Job } = {
+		Ahead.pictures("pack rooms", packRooms),
+		Ahead.pictures("dealer room", dealerRoom),
+	}
+	for _, id in ShopConfig.packOrder do
+		local pack = ShopConfig.packs[id]
+		table.insert(out, Ahead.car(pack.car))
+		table.insert(out, {
+			id = `tips {id}`,
+			run = function()
+				CarCosmetics.fetchTips(pack.look.exhaust)
+			end,
+		})
+	end
+	table.insert(out, Ahead.pictures("store packs", Packs.pictures))
+	for _, job in out do
+		job.first = true
+	end
+	local order = Dealer.order()
+	if order[1] then
+		table.insert(out, Ahead.car(order[1]))
+	end
+	table.insert(out, Ahead.pictures("painted cars", painted))
+	-- The player's own next (the garage opens on them), then the rest of the
+	-- rail in its order.
+	local own = string.split(tostring(player:GetAttribute("Cars") or ""), ",")
+	for _, id in order do
+		if table.find(own, id) then
+			table.insert(out, Ahead.car(id))
+		end
+	end
+	for _, id in order do
+		table.insert(out, Ahead.car(id, true))
+	end
+	return out
+end
+
+------------------------------------------------------------------------
+-- A menu is up: what is one tap from it.
+------------------------------------------------------------------------
+
+local group: string? = nil
+local drawnAt: { [string]: number } = {}
+
+local function hint(now: string?)
+	if now == group then
+		return
+	end
+	group = now
+	if now ~= "store" and now ~= "cars" then
+		-- Not at once: the tap that closed the menu may be on its way to the
+		-- very place these are for.
+		task.delay(PreloadConfig.holdSeconds, function()
+			if group == nil then
+				Ahead.letGo()
+			end
+		end)
+		return
+	end
+	-- The menu's own opening first.
+	task.wait(PreloadConfig.hintSeconds)
+	if group ~= now then
+		return
+	end
+	Ahead.streamGarage()
+	local cars: { string } = {}
+	if now == "store" then
+		Ahead.hold(packRooms())
+		for _, id in ShopConfig.packOrder do
+			table.insert(cars, ShopConfig.packs[id].car)
+		end
+	else
+		Ahead.hold(dealerRoom())
+		cars[1] = Dealer.order()[1]
+	end
+	for _, id in cars do
+		if os.clock() - (drawnAt[id] or -math.huge) > PreloadConfig.warmAgainSeconds then
+			drawnAt[id] = os.clock()
+			Ahead.warm(id, nil, function(): boolean
+				return group == now
+			end)
+		end
+	end
+end
+
+function AheadPlan.start()
+	-- Studio: the game with none of this, to compare (tick AheadOff on
+	-- ReplicatedStorage in Edit, before Play).
+	if RunService:IsStudio() and ReplicatedStorage:GetAttribute("AheadOff") == true then
+		return
+	end
+	Ahead.plan(plan())
+	Ahead.start()
+	Menu.watchPage(function(id: string?)
+		hint(Menu.group(id))
+	end)
+end
+
+return AheadPlan

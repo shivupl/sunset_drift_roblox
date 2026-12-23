@@ -5549,6 +5549,11 @@ Input, camera, HUD, the vehicle controller, effects, car looks
   SETTINGS. The daily case is on TODAY, whose toolbox opens it, and has had no
   tab of its own since 2026-11-19, though `Menu/Daily` still owns the opening.
   The store's pages draw through `UI/Screens/Store`.
+- **Loading ahead** (`Ahead`, `AheadPlan`; numbers in `Shared.PreloadConfig`):
+  fetches the showrooms, their cars and pictures before the first tap, and
+  `Ahead.settle` keeps the black up until what is shown is drawn. A new room,
+  pack or picture one tap from a menu goes into `AheadPlan`'s list. TUNING.md
+  "Loaded before it is asked for".
 - **The packs' showroom** (`PackShow`): STARTER and VIP, opened from PASSES
   and from the dealership ("The packs and their showroom").
 - **The dealership's showroom** (`Dealer`): the + card in MY CARS opens the

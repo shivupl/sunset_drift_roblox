@@ -4440,3 +4440,53 @@ and may feel weaker. Trying numbers live (Studio): the LocalPlayer attributes
 `KitSwingLab` (JSON, `{"dampFree":1}`) and `KitHoldRpm` (0 = the kit's bounce).
 
 Not checked: driven by hand, a phone, a low frame rate, sand.
+
+## Loaded before it is asked for (`PreloadConfig`, client `Ahead` and `AheadPlan`, 2026-12-23)
+
+The owner: "sometimes there seems to be some loading issues with the showroom
+for the passes ... find some way for them to load before i click it first ...
+spaced out so nothing lags".
+
+**What was wrong.** The black lifted as soon as a room was built, not when it
+was drawn: on the VIP's first opening the backdrop was empty and the car came
+in pieces. A mesh that failed three tries stayed a grey box all session, and
+one stuck mesh could hold the black 30 s.
+
+**What it does.** A few seconds after the world is up, one thing at a time:
+the packs' rooms, the dealership's room, the packs' cars, the store's
+pictures, the dealership's first car and its rail, your own cars, the other
+cars. It steps aside for slow frames, for the game's own fetching and for a
+view that is opening. The store up keeps the packs' rooms and cars ready to
+draw; MY CARS does it for the dealership. A car picked moves its neighbours
+on the rail up. The loading screen is not held by any of it.
+
+Studio, this Mac, files already on its disk (a phone's first visit was not
+measured):
+
+| | Before | After |
+|---|---|---|
+| VIP, first opening: meshes / textures / pictures there as the black lifts | 0 of 89 / 0 of 51 / 1 of 8 | all |
+| VIP, tap to the black lifting | 1.2 s | 0.9 to 1.2 s |
+| Dealership, first opening: meshes there as the black lifts | 0 of 29 | all |
+| Dealership, tap to the black lifting | 0.8 s | 1.1 to 1.3 s |
+| STARTER to VIP and back (the second visit) | | 1.0 s, then 0.5 s |
+| First 50 s after joining: frames / over 33 ms | 2,841 / 15 | 2,850 / 14 |
+| Everything fetched, after joining | never | about 3.5 minutes, the packs in the first half minute |
+| Memory with every car fetched | | about 50 MB more |
+
+- `settleSeconds` (2.5): the longest the black waits for the last pieces. Lower
+  opens sooner on a slow phone, with things still coming in.
+- `viewMeshSeconds` (10): the longest it waits for a car's meshes; boxes stand
+  in for the rest, and the next build after 20 s asks for them again.
+- `meshesAtOnce` (6), `picturesAtOnce` (4), `gapSeconds` (0.4): lower is
+  gentler and slower.
+- `slowFrame` (0.045 s), `queue` (30): when it steps aside. `waitSeconds` (3),
+  `firstWaitSeconds` (0.5): for how long at the most.
+- `warmSeconds` (1.5): the longest the old car stays on the turntable while the
+  new one is made ready. The rail and the card answer the tap at once.
+- `touchMemoryMb` (1500): past this a phone fetches no more of the dealership's
+  cars ahead. A guess, not measured on a phone.
+
+Studio's checks: the LocalPlayer's `AheadLeft` (things still to come) and
+`AheadSettled` (what the last black waited for). `AheadOff` = true on
+ReplicatedStorage, set in Edit, plays the game without any of it.

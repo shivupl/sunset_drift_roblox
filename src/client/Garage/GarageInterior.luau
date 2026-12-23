@@ -1629,6 +1629,11 @@ function GarageInterior.apply(g: Garage)
 	build()
 end
 
+-- The room as built, for what has to wait until it is drawn (GarageView).
+function GarageInterior.room(): Folder?
+	return built
+end
+
 function GarageInterior.themeId(): string
 	return themeId
 end
@@ -1733,6 +1738,7 @@ end
 -- since 2026-12-22: seven stacked rounded rectangles showed as rings round
 -- the car on a PC.
 local CAR_SHADOW = "rbxassetid://107960063530657"
+GarageInterior.CAR_SHADOW = CAR_SHADOW
 function GarageInterior.shadow(parent: Instance, sizeM: Vector2): Part
 	local s = mps()
 	local p = Instance.new("Part")

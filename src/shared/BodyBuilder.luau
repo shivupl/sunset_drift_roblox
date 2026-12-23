@@ -31,16 +31,33 @@ local assetTemplates: { [number]: MeshPart } = {}
 local LOAD_ATTEMPTS = 3
 -- How long a car waits for its meshes before building with boxes for the rest.
 local PRELOAD_TIMEOUT = 30
+-- A mesh that would not load is asked for again by the next car built after
+-- this long. (Until 2026-12-23 it stayed a grey box for the whole session.)
+local RETRY_AFTER = 20
+-- A gentle fetch (BodyBuilder.fetch) that has heard nothing for this long
+-- gives up on what is left; the car's own build asks again.
+local STUCK_AFTER = 12
 local failed: { [string]: string } = {}
+local missedAt: { [number]: number } = {}
+-- Being fetched now: a second asker waits for the first's answer.
+local loading: { [number]: boolean } = {}
+
+local function missed(meshId: number): boolean
+	local at = missedAt[meshId]
+	return at ~= nil and os.clock() - at < RETRY_AFTER
+end
 
 local function assetTemplate(meshId: number): MeshPart?
+	while loading[meshId] do
+		task.wait()
+	end
 	if assetTemplates[meshId] then
 		return assetTemplates[meshId]
 	end
-	local key = tostring(meshId)
-	if failed[key] then
+	if missed(meshId) then
 		return nil
 	end
+	loading[meshId] = true
 	-- A store car is dozens of meshes and the asset service drops the odd
 	-- fetch ("could not fetch"); a second try almost always gets it.
 	local ok, result
@@ -53,13 +70,16 @@ local function assetTemplate(meshId: number): MeshPart?
 		end)
 		if ok and result then
 			assetTemplates[meshId] = result
+			missedAt[meshId] = nil
+			loading[meshId] = nil
 			return result
 		end
 		if attempt < LOAD_ATTEMPTS then
 			task.wait(attempt)
 		end
 	end
-	failed[key] = tostring(result)
+	missedAt[meshId] = os.clock()
+	loading[meshId] = nil
 	warn(`[BodyBuilder] mesh {meshId} failed to load ({result}); a box stands in for it`)
 	return nil
 end
@@ -132,28 +152,75 @@ local function releaseData(path: string)
 	end
 end
 
+-- The uploaded meshes a car still needs, each once.
+local function lacking(entry: VehicleRig.CarEntry): { number }
+	local out: { number } = {}
+	local seen: { [number]: boolean } = {}
+	for _, list in { entry.body.pieces, entry.body.wheelPieces } do
+		for _, piece in list do
+			local id = piece.meshId
+			if id and not seen[id] and not assetTemplates[id] and not missed(id) then
+				seen[id] = true
+				table.insert(out, id)
+			end
+		end
+	end
+	return out
+end
+
+-- Whether every uploaded mesh of a car is here (or was tried just now and
+-- would not come).
+function BodyBuilder.fetched(entry: VehicleRig.CarEntry): boolean
+	return #lacking(entry) == 0
+end
+
+-- The same meshes ahead of need (client Ahead): `atOnce` at a time, and only
+-- while `go` says so. Yields until each has come or failed; false when some
+-- are still on their way after hearing nothing for STUCK_AFTER.
+function BodyBuilder.fetch(entry: VehicleRig.CarEntry, atOnce: number, go: () -> boolean): boolean
+	local ids = lacking(entry)
+	local at, working = 0, 0
+	local heard = os.clock()
+	local over = false
+	for _ = 1, math.min(atOnce, #ids) do
+		working += 1
+		task.spawn(function()
+			while at < #ids and not over do
+				if not go() then
+					heard = os.clock()
+					task.wait(0.1)
+					continue
+				end
+				at += 1
+				assetTemplate(ids[at])
+				heard = os.clock()
+			end
+			working -= 1
+		end)
+	end
+	while working > 0 and os.clock() - heard < STUCK_AFTER do
+		task.wait(0.05)
+	end
+	over = true
+	return BodyBuilder.fetched(entry)
+end
+
 -- Loads every uploaded mesh a car needs, up front, so building never yields
 -- halfway. Asset meshes are fetched all at once: one at a time, a store car's
 -- 90-odd meshes took most of a minute and the car sat there as a bare rig.
 -- Generated pieces are made by mount, which holds them for the car's life.
+-- Waits `seconds` at the most (unset: PRELOAD_TIMEOUT).
 -- Returns how many pieces have a mesh ready or generated data to make one.
-function BodyBuilder.preload(entry: VehicleRig.CarEntry): number
+function BodyBuilder.preload(entry: VehicleRig.CarEntry, seconds: number?): number
 	local pending = 0
-	local wanted: { [number]: boolean } = {}
-	for _, list in { entry.body.pieces, entry.body.wheelPieces } do
-		for _, piece in list do
-			local id = piece.meshId
-			if id and not assetTemplates[id] and not failed[tostring(id)] and not wanted[id] then
-				wanted[id] = true
-				pending += 1
-				task.spawn(function()
-					assetTemplate(id)
-					pending -= 1
-				end)
-			end
-		end
+	for _, id in lacking(entry) do
+		pending += 1
+		task.spawn(function()
+			assetTemplate(id)
+			pending -= 1
+		end)
 	end
-	local deadline = os.clock() + PRELOAD_TIMEOUT
+	local deadline = os.clock() + (seconds or PRELOAD_TIMEOUT)
 	while pending > 0 and os.clock() < deadline do
 		task.wait(0.05)
 	end
@@ -233,12 +300,29 @@ local function mount(part: BasePart, at: Attachment, offset: CFrame, parent: Ins
 	part.Parent = parent
 end
 
+-- A car's uploaded pieces, loose, as mount would make them (those whose
+-- meshes are here): for drawing once out of sight (client Ahead.warm).
+function BodyBuilder.loose(cfg: Config, entry: VehicleRig.CarEntry): { BasePart }
+	local k = VehicleRig.scaleOf(entry)
+	local out: { BasePart } = {}
+	for _, list in { entry.body.pieces, entry.body.wheelPieces } do
+		for _, piece in list do
+			local t = if piece.meshId then assetTemplates[piece.meshId] else nil
+			if t then
+				table.insert(out, makePiece(piece, t, entry.body, cfg.units.metersPerStud, k, "Loose"))
+			end
+		end
+	end
+	return out
+end
+
 -- Builds the Body folder on a rig built by RigBuilder. On a car already in
 -- the world the pieces are placed from the mounts as they are now, which is
 -- right for the hubs (they carry the wheels wherever they sit) and for the
 -- chassis.
-function BodyBuilder.mount(model: Model, cfg: Config, entry: VehicleRig.CarEntry): Folder
-	BodyBuilder.preload(entry)
+-- `seconds`: how long its meshes are waited for (BodyBuilder.preload).
+function BodyBuilder.mount(model: Model, cfg: Config, entry: VehicleRig.CarEntry, seconds: number?): Folder
+	BodyBuilder.preload(entry, seconds)
 	local handles = VehicleRig.handles(model)
 	local mps = cfg.units.metersPerStud
 	local k = VehicleRig.scaleOf(entry)
@@ -250,7 +334,9 @@ function BodyBuilder.mount(model: Model, cfg: Config, entry: VehicleRig.CarEntry
 	local asked: { [string]: boolean } = {}
 	local function templateFor(piece: BodyPiece): MeshPart?
 		if piece.meshId then
-			return assetTemplate(piece.meshId)
+			-- What the wait above brought; one still on its way is not waited
+			-- for again, piece by piece.
+			return assetTemplates[piece.meshId]
 		end
 		local path = piece.mesh :: string
 		if not asked[path] then

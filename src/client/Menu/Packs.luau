@@ -112,8 +112,26 @@ function Packs.things(id: string): { Prize.Thing }
 	return only
 end
 
--- The pictures behind the first one, asked for as the store first opens:
--- fetched only when shown, a poster stood without its car for seconds.
+-- Every picture the packs have in the store. Client AheadPlan fetches them
+-- soon after joining; `ahead` asks again as the store first opens, for
+-- whoever is quicker (fetched only when shown, a poster stood without its
+-- car for seconds).
+function Packs.pictures(): { string }
+	local out: { string } = {}
+	for _, id in ShopConfig.packOrder do
+		local scene = Make.art.packScene[id]
+		if scene.lit then
+			for _, image in scene.lit do
+				table.insert(out, image)
+			end
+		end
+		for _, image in { scene.banner, scene.panel, scene.card, Make.art.packCar[id], Make.art.packFlame, Make.art.packDrift, Make.art.chipSoft, Make.art.coin, Make.art.caseBox, Make.art.packCardMask, Make.art.packCardEdge, Make.art.packCabin, Make.art.packTab[id], Make.art.packTabMask } do
+			table.insert(out, image)
+		end
+	end
+	return out
+end
+
 local asked = false
 local function ahead()
 	if asked then
@@ -122,19 +140,10 @@ local function ahead()
 	asked = true
 	task.spawn(function()
 		local list: { Instance } = {}
-		for _, id in ShopConfig.packOrder do
-			local scene = Make.art.packScene[id]
-			local images = { scene.banner, scene.panel, scene.card, Make.art.packCar[id], Make.art.packFlame, Make.art.packDrift, Make.art.chipSoft, Make.art.coin, Make.art.caseBox, Make.art.packCardMask, Make.art.packCardEdge, Make.art.packCabin, Make.art.packTab[id], Make.art.packTabMask }
-			if scene.lit then
-				for _, image in scene.lit do
-					table.insert(images, 1, image)
-				end
-			end
-			for _, image in images do
-				local i = Instance.new("ImageLabel")
-				i.Image = image
-				table.insert(list, i)
-			end
+		for _, image in Packs.pictures() do
+			local i = Instance.new("ImageLabel")
+			i.Image = image
+			table.insert(list, i)
 		end
 		pcall(function()
 			ContentProvider:PreloadAsync(list)
@@ -180,7 +189,10 @@ function Packs.open(shell: Page.Shell, remotes: Folder, id: string)
 	end
 	-- The showroom has the menu closed behind it as it opens.
 	local show = shell.hooks.pack
-	if show and show(id) then
+	if show then
+		-- When it cannot open, the view says why. (It asked for the purchase
+		-- then, until 2026-12-23: only the price does that.)
+		show(id)
 		return
 	end
 	Packs.buy(shell, remotes, id)

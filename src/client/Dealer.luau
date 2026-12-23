@@ -54,6 +54,7 @@ local Make = require(UI:WaitForChild("Make"))
 local Modal = require(UI:WaitForChild("Components"):WaitForChild("Modal"))
 local Toast = require(UI:WaitForChild("Components"):WaitForChild("Toast"))
 local LotScreen = require(UI:WaitForChild("Screens"):WaitForChild("DealerLot"))
+local Ahead = require(Client:WaitForChild("Ahead"))
 local Borrowed = require(Client:WaitForChild("Borrowed"))
 local PackShow = require(Client:WaitForChild("PackShow"))
 local CarCosmetics = require(Client:WaitForChild("CarCosmetics"))
@@ -475,10 +476,31 @@ local function build()
 		selected = id
 		tried = nil
 		shotToken += 1
-		GarageView.setCar(id)
+		-- The rail and the card answer the tap at once; the car follows when
+		-- it can be drawn whole (GarageView.setCar yields until then).
 		local cur = view
 		if cur then
 			cur.paint()
+		end
+		if not GarageView.setCar(id) or not gui or selected ~= id then
+			return
+		end
+		cur = view
+		if cur then
+			cur.paint()
+		end
+		-- Its neighbours on the rail are the likeliest next.
+		local list = forSale()
+		for i, c in list do
+			if c.id == id then
+				local near: { string } = {}
+				for _, k in { i + 1, i - 1, i + 2 } do
+					if list[k] then
+						table.insert(near, `car {list[k].id}`)
+					end
+				end
+				Ahead.near(near)
+			end
 		end
 	end
 	local function back()
@@ -603,6 +625,15 @@ function Dealer.open(carId: string?): boolean
 		end
 	end
 	return GarageView.visit(id, "dealer")
+end
+
+-- The cars on the rail, in its order (client AheadPlan fetches them so).
+function Dealer.order(): { string }
+	local out: { string } = {}
+	for _, c in forSale() do
+		table.insert(out, c.id)
+	end
+	return out
 end
 
 function Dealer.isOpen(): boolean

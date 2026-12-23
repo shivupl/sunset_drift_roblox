@@ -188,6 +188,8 @@ Add to them whenever the engine surprises you, and correct them when one turns o
 - **On phones, count see-through surface before triangles.** A few hundred draw calls and a few hundred thousand triangles are fine; thousands of semi-transparent parts are not, because each is sorted and drawn alone and phone GPUs are fill-rate bound. Never use Transparency for a cosmetic fade: mix the fade into the colour.
 - **Shadow stats read 0 in Edit.** `Stats.ShadowsDrawcallCount` and `ShadowsTriangleCount` only report in Play.
 - **A world built at server start is a join delay.** A solo tester starts a new server with every join. Create the Remotes and boot the client UI before the build, publish a ready flag after it, and cover the screen in between. Anything that reads what the build leaves behind waits for the flag.
+- **A fetched asset is not a drawn one.** `CreateMeshPartAsync` returning, or `PreloadAsync` finishing, only means the file is here. The engine readies it for drawing when something with it is in the world or on screen: `GetAssetFetchStatus` goes back to `Loading` for 0.5 to 2 s (2026-12-23). To have it ready, put the parts behind the camera for a moment (it lasts about a minute), or a 4 px `ImageLabel` at transparency 0.999 on a ScreenGui. A `SurfaceGui` behind the camera does nothing. Lift a cover on "nothing visible is Loading", with a time limit.
+- **`PreloadAsync` takes about half a second a call whatever is in it.** Send a few things together.
 - **Persistent is for small, essential things.** Persistent models go to every client at join and never unload. Keep them to a few hundred instances: the driving surface, a low-detail silhouette of a distant landmark. Stream the detail.
 
 ---
@@ -249,6 +251,7 @@ Add to them whenever the engine surprises you, and correct them when one turns o
 - **After `git stash` and `pop`, Studio can keep the stashed copy of a file.** Rojo missed the pop of the owner's CarCatalog, so for a whole session the specs read 0 VehicleRig failures instead of the known 14, until the file was next written (2026-10-05). Before trusting a spec count, compare a synced module's `Source` with the file.
 - **Start Play right after Stop and Studio can stay in Edit.** `start_stop_play(true)` straight after a stop reported "Game Started" but left Studio in Edit several times (2026-10-04). Check `get_studio_state` and start again.
 - **Studio's camera script wins over yours while you are seated.** The game's `CameraRig` sets the camera in `RenderStepped`, after `BindToRenderStep`. For a fixed shot while driving, override `Camera:GetPropertyChangedSignal("CFrame")` (with a re-entry guard), or get out of the car.
+- **An MCP call can freeze a frame of its own.** Studio's Assistant panel redraws on each call, 1 to 2 s at times (2026-12-23). Measure frame times from code that runs by itself for the whole stretch, and compare with a run without the change.
 - **A second player can't be started from the MCP.** To test what other players see of an effect relayed through the server, require a fresh copy of the client module from `execute_luau` (it gets its own module instance) and point it at your own car.
 
 ## 9. Working with the owner

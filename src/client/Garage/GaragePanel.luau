@@ -1322,7 +1322,9 @@ local function chooseCar(id: string)
 	GarageSounds.play("tap")
 	previewing = nil
 	newEpoch()
-	GarageView.setCar(id)
+	if not GarageView.setCar(id) then
+		return -- another car was tapped meanwhile, and is up or on its way
+	end
 	previewModel = GarageView.preview()
 	carId = id
 	lastApplied = nil

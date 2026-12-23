@@ -58,6 +58,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GarageConfig = require(Shared:WaitForChild("GarageConfig"))
 local GarageThemes = require(Shared:WaitForChild("GarageThemes"))
+local PreloadConfig = require(Shared:WaitForChild("PreloadConfig"))
 local VehicleRig = require(Shared:WaitForChild("VehicleRig"))
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
 local BodyBuilder = require(Shared:WaitForChild("BodyBuilder"))
@@ -67,6 +68,7 @@ local CarPlateMounts = require(Shared:WaitForChild("CarPlateMounts"))
 local UITheme = require(Shared:WaitForChild("UITheme"))
 local SkyConfig = require(Shared:WaitForChild("SkyConfig"))
 local Client = script.Parent.Parent
+local Ahead = require(Client:WaitForChild("Ahead"))
 local CarCosmetics = require(Client:WaitForChild("CarCosmetics"))
 local CarPlates = require(Client:WaitForChild("CarPlates"))
 local UIKit = require(Client:WaitForChild("UIKit"))
@@ -241,7 +243,7 @@ end
 -- only what VehicleRig.handles asks for, all inert: an anchored chassis the
 -- body is welded to, the hubs where the wheels rest, and a disabled seat,
 -- prompt and actuators. Nothing here simulates.
-local function staticCar(carId: string, name: string, at: CFrame, parent: Instance): Model
+local function staticCar(carId: string, name: string, at: CFrame, parent: Instance, seconds: number?): Model
 	local cfg = ConfigLoader.forCar(carId)
 	local entry = ConfigLoader.entry(carId)
 	local s = cfg.units.metersPerStud
@@ -318,7 +320,7 @@ local function staticCar(carId: string, name: string, at: CFrame, parent: Instan
 	torque.Parent = chassis
 
 	model.Parent = parent
-	BodyBuilder.mount(model, cfg, entry)
+	BodyBuilder.mount(model, cfg, entry, seconds)
 	return model
 end
 
@@ -427,7 +429,16 @@ end
 -- The preview on the turntable.
 ------------------------------------------------------------------------
 
+-- Bumped by every buildPreview and by every preview taken down.
+-- CarCosmetics.apply can yield (building a tip style's mesh), so two quick
+-- MY CARS taps could both build; only the latest may become the preview, and
+-- an older one that finishes after it (or after the view has closed) is
+-- thrown away (garage round 3 final review M4: it stayed on the turntable,
+-- holding its tip template, until the player left).
+local previewBuild = 0
+
 local function destroyPreview()
+	previewBuild += 1
 	local p = preview
 	preview = nil
 	onArrive = nil
@@ -436,20 +447,32 @@ local function destroyPreview()
 	end
 end
 
--- Bumped by every buildPreview. CarCosmetics.apply can yield (building a
--- tip style's mesh), so two quick MY CARS taps could both build; only the
--- latest may become the preview, and an older one that finishes after it is
--- thrown away (garage round 3 final review M4: it stayed on the turntable,
--- holding its tip template, until the player left).
-local previewBuild = 0
-
-local function buildPreview(g: Garage, carId: string): Preview?
-	destroyPreview()
+-- `covered`: nobody sees the turntable (under a visit's black), so there is
+-- nothing to keep up meanwhile.
+local function buildPreview(g: Garage, carId: string, covered: boolean?): Preview?
 	previewBuild += 1
 	local build = previewBuild
+	-- With the view up, the car on the turntable stays until the next one can
+	-- be drawn whole (2026-12-23: it went at the tap, and the new one came in
+	-- a piece at a time over a second or two).
+	if state == "inside" and not covered then
+		Ahead.busy(true)
+		local ok, err = pcall(Ahead.warm :: (...any) -> any, carId, nil, function(): boolean
+			return build == previewBuild
+		end)
+		Ahead.busy(false)
+		if not ok then
+			warn(`[GarageView] warming {carId}: {err}`)
+		end
+		if build ~= previewBuild then
+			return preview
+		end
+	end
+	destroyPreview()
+	build = previewBuild
 	local model: Model? = nil
 	local ok, err = pcall(function()
-		local m = staticCar(carId, PREVIEW_NAME, g.viewFrame, g.folder)
+		local m = staticCar(carId, PREVIEW_NAME, g.viewFrame, g.folder, PreloadConfig.viewMeshSeconds)
 		model = m
 		if GarageConfig.previewLampsOn then
 			m:SetAttribute(CarLamps.HEAD, true)
@@ -1507,7 +1530,30 @@ local function leaveHook(m: Mode): (() -> ())?
 	return if m == "dealer" then GarageView.onDealerLeave elseif m == "pack" then GarageView.onPackLeave else GarageView.onLeave
 end
 
-local function enter(g: Garage, carIdArg: string?)
+-- The black stays until the car and what the camera sees of the room are
+-- drawn, for a short while at the most (PreloadConfig.settleSeconds). Until
+-- 2026-12-23 it lifted as soon as they were built, and on a first visit the
+-- backdrop was empty and the car came in pieces (measured on the VIP's: none
+-- of 89 meshes and 1 of 8 pictures were there).
+local function settle()
+	local p = preview
+	local roots: { Instance } = {}
+	local room = GarageInterior.room()
+	if room then
+		table.insert(roots, room)
+	end
+	if p then
+		table.insert(roots, p.model)
+	end
+	local ok, err = pcall(Ahead.settle :: (...any) -> any, roots, function(): boolean
+		return state == "inside"
+	end)
+	if not ok then
+		warn(`[GarageView] settling: {err}`)
+	end
+end
+
+local function enterNow(g: Garage, carIdArg: string?)
 	if state ~= "outside" then
 		return
 	end
@@ -1536,6 +1582,8 @@ local function enter(g: Garage, carIdArg: string?)
 	end
 	local carId = carIdArg or currentCarId()
 	local p: Preview? = nil
+	-- Its meshes are asked for from the tap on, not once it is black.
+	task.spawn(BodyBuilder.preload, ConfigLoader.entry(ConfigLoader.resolveCarId(carId)), PreloadConfig.viewMeshSeconds)
 	local ok, err = xpcall(function(): any
 		fade(0)
 		setControls(false)
@@ -1632,7 +1680,20 @@ local function enter(g: Garage, carIdArg: string?)
 	if cb then
 		task.spawn(cb, carId, built.model)
 	end
+	settle()
+	if (state :: string) ~= "inside" then
+		return -- left under the black: that fade is the leaving's
+	end
 	fade(1)
+end
+
+local function enter(g: Garage, carId: string?)
+	Ahead.busy(true)
+	local ok, err = pcall(enterNow :: (...any) -> any, g, carId)
+	Ahead.busy(false)
+	if not ok then
+		error(err, 0)
+	end
 end
 
 ------------------------------------------------------------------------
@@ -1835,13 +1896,24 @@ end
 -- The panel's handles.
 ------------------------------------------------------------------------
 
--- Rebuilds the preview for another car, keeping the spin.
-function GarageView.setCar(carId: string)
+-- Rebuilds the preview for another car, keeping the spin. Yields until it
+-- stands there; false when a later pick (or leaving) took its place.
+function GarageView.setCar(carId: string): boolean
 	local g = garage
 	if state ~= "inside" or not g then
-		return
+		return false
 	end
-	buildPreview(g, ConfigLoader.resolveCarId(carId))
+	local id = ConfigLoader.resolveCarId(carId)
+	local p = buildPreview(g, id)
+	return p == nil or p.carId == id
+end
+
+-- Waits until what is on show is drawn (settle), for a screen with a cover
+-- of its own (the packs' STARTER / VIP switch).
+function GarageView.settle()
+	if state == "inside" then
+		settle()
+	end
 end
 
 -- What the view is open as (the garage when it is not open).
@@ -1881,12 +1953,16 @@ function GarageView.turnInto(as: Mode, carId: string): boolean
 	moveFrom, moveAt, onArrive = nil, -math.huge, nil
 	stand(g, roomOf(as))
 	GarageInterior.force(roomOf(as))
-	local p = buildPreview(g, ConfigLoader.resolveCarId(carId))
+	local p = buildPreview(g, ConfigLoader.resolveCarId(carId), true)
 	local cb = enterHook(as)
 	if p and cb then
 		cb(carId, p.model)
 	elseif not p then
 		task.spawn(leaveNow, true)
+		return false
+	end
+	settle()
+	if state ~= "inside" then
 		return false
 	end
 	fade(1)

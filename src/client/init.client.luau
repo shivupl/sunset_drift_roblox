@@ -51,6 +51,7 @@ local GarageView = require(script.Garage.GarageView)
 local GaragePanel = require(script.Garage.GaragePanel)
 local Dealer = require(script.Dealer)
 local PackShow = require(script.PackShow)
+local AheadPlan = require(script.AheadPlan)
 
 print("[Hajwala] client boot")
 -- A phone plays in landscape only (the owner, 2026-10-14: "when i startup
@@ -286,3 +287,6 @@ GarageView.start()
 GaragePanel.start(remotes)
 PackShow.start(remotes)
 Dealer.start(remotes)
+-- The showrooms, their cars and their pictures, fetched before they are asked
+-- for: a little at a time, once the world is up.
+LoadCover.whenReady(AheadPlan.start)

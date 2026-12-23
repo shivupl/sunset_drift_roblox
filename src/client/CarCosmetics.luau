@@ -699,7 +699,20 @@ local function acquireTip(name: string, style: TipStyle): MeshPart?
 	return part
 end
 
-local function releaseTip(name: string)
+local releaseTip: (name: string) -> ()
+
+-- Fetches an exhaust item's uploaded tips, for client AheadPlan. A generated
+-- one is left to the car that wears it: it takes an EditableMesh slot.
+function CarCosmetics.fetchTips(itemId: string)
+	local item = CosmeticsConfig.find(itemId)
+	local name = if item then item.tipStyle else nil
+	local style = if name then R.tipStyles[name] else nil
+	if name and style and style.meshAssetId and acquireTip(name, style) then
+		releaseTip(name)
+	end
+end
+
+function releaseTip(name: string)
 	local t = tipTemplates[name]
 	if not t then
 		return

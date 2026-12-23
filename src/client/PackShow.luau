@@ -470,15 +470,26 @@ local function pick(id: string)
 	local info = TweenInfo.new(GarageConfig.packs.cover, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	TweenService:Create(cover, info, { BackgroundTransparency = 0 }):Play()
 	task.wait(GarageConfig.packs.cover)
-	working = false
 	if not g or gui ~= g then
+		working = false
 		cover:Destroy()
 		return
 	end
 	packId = id
 	GarageView.setPackRoom(GarageConfig.packs.rooms[id])
 	GarageView.setCar(pack().car)
+	if gui ~= g then
+		-- Left meanwhile (Esc): the screen and its cover are gone.
+		working = false
+		return
+	end
 	build()
+	-- The room and the car are there when the cover lifts.
+	GarageView.settle()
+	working = false
+	if gui ~= g then
+		return
+	end
 	local lifted = TweenService:Create(cover, info, { BackgroundTransparency = 1 })
 	lifted.Completed:Once(function()
 		cover:Destroy()
