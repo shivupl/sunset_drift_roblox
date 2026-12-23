@@ -152,7 +152,7 @@ local function isCar(carId: any): boolean
 	return isText(carId) and ConfigLoader.catalog().cars[carId] ~= nil
 end
 
--- The car's own spoiler or rear bumper, on (nil) or off. Free, so only the
+-- The car's own drift kit or rear bumper, on (nil) or off. Free, so only the
 -- car is checked.
 local function setExtra(player: Player, carId: string, slot: string, value: any): Reply
 	local mounts = CarCosmeticMounts.cars[carId]

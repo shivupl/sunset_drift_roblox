@@ -35,13 +35,13 @@ return function(t: T)
 	-- decode drops a pair whose id is not in the pair's own category.
 	t.ok(isEmpty(CarLook.decode("paint=finish_gloss")), "decode drops the wrong-category pair")
 
-	-- The car's own spoiler, on or off: free, so clean() keeps it unasked.
-	local bare: CarLook.Look = { paint = "paint_teal", spoiler = "off" }
-	t.eq(CarLook.encode(bare), "paint=paint_teal;spoiler=off", "spoiler off is written last")
-	t.eq(CarLook.decode("paint=paint_teal;spoiler=off").spoiler, "off", "round trip keeps spoiler off")
-	t.eq(CarLook.decode("spoiler=paint_teal").spoiler, nil, "decode drops any other spoiler value")
-	t.eq(CarLook.clean({ spoiler = "off" }, function() return false end).spoiler, "off", "clean keeps spoiler off")
-	t.eq(CarLook.clean({ spoiler = "huge" }, function() return true end).spoiler, nil, "clean drops any other spoiler value")
+	-- The car's own drift kit, on or off: free, so clean() keeps it unasked.
+	local bare: CarLook.Look = { paint = "paint_teal", kit = "off" }
+	t.eq(CarLook.encode(bare), "paint=paint_teal;kit=off", "kit off is written last")
+	t.eq(CarLook.decode("paint=paint_teal;kit=off").kit, "off", "round trip keeps kit off")
+	t.eq(CarLook.decode("kit=paint_teal").kit, nil, "decode drops any other kit value")
+	t.eq(CarLook.clean({ kit = "off" }, function() return false end).kit, "off", "clean keeps kit off")
+	t.eq(CarLook.clean({ kit = "huge" }, function() return true end).kit, nil, "clean drops any other kit value")
 
 	-- The rear bumper, the same way.
 	t.eq(CarLook.encode({ bumper = "off" }), "bumper=off", "bumper off is written")

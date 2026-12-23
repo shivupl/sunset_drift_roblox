@@ -149,6 +149,45 @@ local function closeSheet()
 	end
 end
 
+-- The BUMPER or DRIFT KIT switch's choice (flipExtra, below).
+local tried: boolean? = nil -- what was last chosen on the car picked
+local saving = false
+
+-- Sends the last choice, and again if it changed on the way.
+local function saveExtra(id: string, slot: string)
+	local r = remotes
+	local action = if r then r:FindFirstChild("CosmeticsAction") else nil
+	if saving or not action or not action:IsA("RemoteFunction") then
+		return
+	end
+	saving = true
+	local on: boolean? = nil
+	while selected == id and tried ~= nil and tried ~= on do
+		on = tried
+		pcall(function()
+			return action:InvokeServer("equip", id, slot, if on then nil else CarLook.OFF)
+		end)
+	end
+	saving = false
+end
+
+-- Out of the dealership into that car, as it was on show: with its drift kit
+-- off, it comes without (the owner, 2026-12-23: "one version where its a
+-- regular car ... and then one drift version"). Saved before it is spawned.
+local function driveAway(id: string)
+	local slot = CarCosmetics.extraSlot(id)
+	if slot and tried ~= nil then
+		working = true
+		saveExtra(id, slot)
+		working = false
+		if not gui then
+			return -- left while it was saved
+		end
+	end
+	after = { menu = false, drive = id }
+	GarageView.leave()
+end
+
 local function buy()
 	if working or sheet then
 		return
@@ -199,8 +238,7 @@ local function buy()
 		closeSheet()
 		if status == "done" then
 			GarageSounds.play("buy")
-						after = { menu = false, drive = id }
-			GarageView.leave()
+			driveAway(id)
 		else
 			GarageSounds.play("error")
 			local s2 = toast
@@ -245,11 +283,6 @@ local function shopAction(): RemoteFunction?
 end
 
 -- Out of the showroom and into `id` (bought, rented or on a test drive).
-local function driveAway(id: string)
-	after = { menu = false, drive = id }
-	GarageView.leave()
-end
-
 -- RENT: behind the confirm sheet, as BUY is; done, into the car. Rented
 -- already, the same buys more time and stays.
 local function rent()
@@ -353,13 +386,12 @@ local function drive()
 	driveAway(selected)
 end
 
--- The BUMPER or SPOILER switch (the owner, 2026-12-23: "also show the bumper
+-- The BUMPER or DRIFT KIT switch (the owner, 2026-12-23: "also show the bumper
 -- on/off button for it"). On the car shown at once, the camera going round to
 -- the piece as the garage's does; a car you own keeps it (the garage's own
--- "equip"), any other is only tried, and stands as it was when picked again.
-local tried: boolean? = nil -- what was last chosen on the car picked
+-- "equip"), any other is only tried, until it is bought, rented or test driven
+-- (driveAway), and stands as it was when picked again.
 local shotToken = 0
-local saving = false
 
 local function extraOn(): boolean
 	if tried ~= nil then
@@ -367,24 +399,6 @@ local function extraOn(): boolean
 	end
 	local slot = CarCosmetics.extraSlot(selected)
 	return slot == nil or (GarageView.savedLook(selected) :: any)[slot] ~= CarLook.OFF
-end
-
--- Sends the last choice, and again if it changed on the way.
-local function saveExtra(id: string, slot: string)
-	local r = remotes
-	local action = if r then r:FindFirstChild("CosmeticsAction") else nil
-	if saving or not action or not action:IsA("RemoteFunction") then
-		return
-	end
-	saving = true
-	local on: boolean? = nil
-	while selected == id and tried ~= nil and tried ~= on do
-		on = tried
-		pcall(function()
-			return action:InvokeServer("equip", id, slot, if on then nil else CarLook.OFF)
-		end)
-	end
-	saving = false
 end
 
 local function flipExtra()

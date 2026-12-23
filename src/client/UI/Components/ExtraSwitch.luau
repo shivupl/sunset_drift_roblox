@@ -1,6 +1,6 @@
 --!strict
--- The switch for the piece that comes off a car (CarCosmeticMounts `extra`):
--- SPOILER on the Karolla, BUMPER on the Kamri Lux. Its icon, its word and the
+-- The switch for what comes off a car (CarCosmeticMounts `extra`): DRIFT KIT
+-- on the Karolla (SPOILER until 2026-12-23), BUMPER on the Kamri Lux. Its icon, its word and the
 -- switch itself, for the garage's rail and column and, since 2026-12-23, the
 -- dealership (the owner: "also show the bumper on/off button for it").
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,8 +17,8 @@ local ExtraSwitch = {}
 -- cell with one). `size` square, as garageIcon. x, y, w, h in shares of it.
 export type Icon = { root: Frame, show: (slot: string) -> (), tint: (c: Color3) -> () }
 local ICONS: { [string]: { { number } } } = {
-	-- A wing on its two feet: the blade, its end plates, its feet, the boot's edge.
-	spoiler = { { 0.08, 0.27, 0.84, 0.09 }, { 0.08, 0.2, 0.08, 0.28 }, { 0.84, 0.2, 0.08, 0.28 }, { 0.3, 0.34, 0.08, 0.34 }, { 0.62, 0.34, 0.08, 0.34 }, { 0.08, 0.68, 0.84, 0.08 } },
+	-- The kit's wing on its two feet: the blade, its end plates, its feet, the boot's edge.
+	kit = { { 0.08, 0.27, 0.84, 0.09 }, { 0.08, 0.2, 0.08, 0.28 }, { 0.84, 0.2, 0.08, 0.28 }, { 0.3, 0.34, 0.08, 0.34 }, { 0.62, 0.34, 0.08, 0.34 }, { 0.08, 0.68, 0.84, 0.08 } },
 	-- A bumper from behind: its top edge, its two ends, its foot between the
 	-- exhaust's cut-outs, the crease across it.
 	bumper = { { 0.06, 0.3, 0.88, 0.08 }, { 0.06, 0.3, 0.08, 0.36 }, { 0.86, 0.3, 0.08, 0.36 }, { 0.06, 0.62, 0.2, 0.08 }, { 0.74, 0.62, 0.2, 0.08 }, { 0.24, 0.7, 0.52, 0.08 }, { 0.26, 0.47, 0.48, 0.07 } },
@@ -57,7 +57,7 @@ function ExtraSwitch.icon(parent: GuiObject, size: number): Icon
 end
 
 function ExtraSwitch.word(slot: string): string
-	return if slot == "bumper" then Loc.t("garage.bumper", nil, "BUMPER") else Loc.t("garage.spoiler", nil, "SPOILER")
+	return if slot == "bumper" then Loc.t("garage.bumper", nil, "BUMPER") else Loc.t("garage.kit", nil, "DRIFT KIT")
 end
 
 -- Its switch: gold with the knob right while on.

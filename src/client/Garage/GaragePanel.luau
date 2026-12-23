@@ -1257,8 +1257,8 @@ local function chooseItem(slot: Category, id: string)
 	autoPreview(slot)
 end
 
--- The SPOILER or BUMPER switch (the piece that comes off this car): on or off at once, saved for this car (nothing to buy,
--- so nothing to EQUIP). The camera looks at the boot for a moment, then goes
+-- The DRIFT KIT or BUMPER switch (what comes off this car): on or off at once, saved for this car (nothing to buy,
+-- so nothing to EQUIP). The camera looks at it for a moment, then goes
 -- back to the category open.
 local extraToken = 0
 local function flipExtra()

@@ -1951,7 +1951,7 @@ function GarageView.say(text: string)
 end
 
 -- A car's saved look, as its preview is dressed (the dealership's BUMPER and
--- SPOILER switch goes from it).
+-- DRIFT KIT switch goes from it).
 function GarageView.savedLook(carId: string): CarLook.Look
 	return savedLook(carId)
 end

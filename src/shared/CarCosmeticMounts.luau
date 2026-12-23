@@ -74,11 +74,19 @@
 -- textured shell would have no windows entry, and the garage greys TINT
 -- out on it. Every car has one today (the spec checks).
 --
--- extra: a body piece that comes off, with something whole under it: the
--- Karolla's spoiler, the Kamri Lux's rear bumper. The garage has a switch
--- named for its slot (SPOILER, BUMPER; 2026-12-22). A car without one listed
--- has no switch. exhaustOff: the exhaust spot while it is off, on a car
--- whose tips stand off that piece.
+-- extra: what comes off a car, with something whole under it: the Kamri
+-- Lux's rear bumper, the Karolla's whole drift kit. The garage and the
+-- dealership have a switch named for its slot (BUMPER, DRIFT KIT). A car
+-- without one listed has no switch.
+--   piece: its painted body piece (the pearl shell leaves that one out,
+--     PearlShells).
+--   hides (optional): the other pieces that go with it. A wheel piece by its
+--     catalog name, for all four corners.
+--   shows (optional): the pieces that stand in their place, `transparency =
+--     1` in the catalog so they are hidden until then.
+--   colours (optional): pieces that stay and change colour.
+--   exhaustOff (optional): the exhaust spot while it is off, on a car whose
+--     tips stand off that piece or whose own pipe goes with it.
 --
 -- A car with no entry (or no spot) shows no strip or no tips.
 --
@@ -105,7 +113,14 @@ export type Tips = { posM: { number }, spreadM: number, pipeLengthM: number }
 export type Exhaust = { stock: { Outlet }, tips: Tips, bumperZ: number, riseM: number, quadOuterBumperZ: number?, quadSpreadM: number? }
 export type Windows = { side: { string }, screen: { string }, whole: { string }? }
 export type Mounts = { windscreen: Windscreen?, exhaust: Exhaust?, windows: Windows?, extra: Extra? }
-export type Extra = { slot: "spoiler" | "bumper", piece: string, exhaustOff: Exhaust? }
+export type Extra = {
+	slot: "kit" | "bumper",
+	piece: string,
+	hides: { string }?,
+	shows: { string }?,
+	colours: { [string]: Color3 }?,
+	exhaustOff: Exhaust?,
+}
 
 local CarCosmeticMounts = {}
 
@@ -453,8 +468,47 @@ CarCosmeticMounts.cars = {
 		-- the whole-car tint.
 		windows = { side = {}, screen = {}, whole = { "Glass" } },
 		windscreen = { piece = "Glass", side = "inside", heightM = 0.12, topGapM = 0.06, ends = "mesh" },
-		-- The wing on its boot lid (store part 187, "Spoiler").
-		extra = { slot = "spoiler", piece = "Body_13" },
+		-- Its drift kit. The owner, 2026-12-23, of what was a SPOILER switch:
+		-- "it should not just be spoiler but full drift kit, like have one
+		-- version where its a regular car without the spoiler, front bumper
+		-- thing, titanium exhaust tip, red brakes, etc whateve else u think.
+		-- and then one drift version which is basically how it is right now".
+		extra = {
+			slot = "kit",
+			piece = "Body_13", -- the wing on its boot lid (store part 187)
+			hides = {
+				"Trim", -- the carbon front lip
+				"Trim_7", "Trim_8", -- the burnt titanium muffler and its tip
+				"Trim_9", -- the intercooler in the bumper's mouth
+				"Interior", "Interior_2", "Interior_3", "Interior_4", "Interior_5", "Interior_6", -- the red bucket seats
+				"Interior_24", "Interior_25", "Interior_26", "Interior_27", "Interior_28", "Interior_29", "Interior_30", -- the boost gauge on the dash
+				"SteeringWheel", "SteeringWheel_2", "SteeringWheel_3", "SteeringWheel_4", -- the red sport wheel and its quick release
+				"SteeringWheel_5", "SteeringWheel_6", "SteeringWheel_7", "SteeringWheel_8",
+				"Tyre", "Rim", "Rim_Spokes", -- the wide deep-dish wheels
+			},
+			shows = {
+				"Street_Mouth", "Street_Seat", "Street_Seat_2", "Street_Seat_3", "Street_Seat_4", "Street_Seat_5", "Street_Seat_6",
+				"SteeringWheel_Street", "Street_Tyre", "Rim_Street",
+			},
+			-- The brake calipers: red with the kit, plain iron without.
+			colours = {
+				Trim_2 = Color3.fromRGB(70, 70, 72),
+				Trim_14 = Color3.fromRGB(70, 70, 72),
+				Trim_17 = Color3.fromRGB(70, 70, 72),
+				Trim_33 = Color3.fromRGB(70, 70, 72),
+			},
+			-- A plain factory pipe where the muffler was. The underside there
+			-- is 0.325 m up at z 2.2 and 0.271 at 1.85 (raycasts, 2026-12-23),
+			-- so its end is inside the body; bought tips sit where they do
+			-- with the kit, the underside 4 cm over their pipes' ends.
+			exhaustOff = {
+				stock = { { posM = { 0.48, 0.245, 2.19 }, factory = true, pipeLengthM = 0.35, riseM = 0.04 } },
+				tips = { posM = { 0, 0.224, 2.25 }, spreadM = 0.96, pipeLengthM = 0.3 },
+				quadSpreadM = 0.76,
+				bumperZ = 2.21,
+				riseM = 0.04,
+			},
+		},
 		-- Exhaust: its own single pipe (Trim_7, the muffler's tail, Trim_8 its
 		-- tip) ends under the right of the rear bumper at (0.48, 0.224, 2.234).
 		-- The bumper face above it is 2.21 m back (0.36 m up); tips 4 cm

@@ -4780,7 +4780,7 @@ local function splitTabs(tabs: { Types.TabDef }): (Types.TabDef?, { Types.TabDef
 	return mine, parts
 end
 
--- SPOILER (the owner, 2026-12-22: "put a spoiler on/off for it in the garage
+-- DRIFT KIT (SPOILER until 2026-12-23; the owner, 2026-12-22: "put a spoiler on/off for it in the garage
 -- as a sepperate button maybe. make sure it is incoperated well into the rest
 -- of the layout") and BUMPER ("put the same switch on lux for bumper on/off"):
 -- a tile of the rail, or a row of a PC's column, for a car with a piece that
@@ -5176,7 +5176,7 @@ local function tilesClean2x(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom
 		table.insert(items, { id = t.id, button = b, icon = icon, label = label, wash = w, warm = false, face = face, lip = lip, fade = fade })
 	end
 
-	-- SPOILER or BUMPER in the cell after the last part (beside EXHAUST): a tile as
+	-- DRIFT KIT or BUMPER in the cell after the last part (beside EXHAUST): a tile as
 	-- theirs, its switch under the word.
 	local paintExtra: (() -> ())? = nil
 	if dressed and ctx.comesOff and #parts % 2 == 1 then
@@ -5460,7 +5460,7 @@ local function tilesColumn(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom:
 		line.Size = UDim2.fromOffset(w - 8, 1)
 	end
 	local foot = sideRoom - p.backH - p.backGap
-	-- A row's height with `n` of them (one more on a car with SPOILER or BUMPER).
+	-- A row's height with `n` of them (one more on a car with DRIFT KIT or BUMPER).
 	local function rowFor(n: number): number
 		return math.clamp(math.floor((foot - top - (n - 1) * p.rowGap) / n), p.rowMin, p.rowMax)
 	end
@@ -5521,7 +5521,7 @@ local function tilesColumn(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom:
 		faces[i], lips[i], fades[i] = face, lip, g
 		rows[i] = row
 	end
-	-- SPOILER or BUMPER, the last row, on a car with a piece that comes off: a part's row with
+	-- DRIFT KIT or BUMPER, the last row, on a car with a piece that comes off: a part's row with
 	-- its switch at the right end.
 	if ctx.comesOff then
 		local sp = ctx.comesOff

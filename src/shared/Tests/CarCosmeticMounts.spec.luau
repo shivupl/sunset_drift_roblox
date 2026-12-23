@@ -36,7 +36,7 @@ return function(t: T)
 	t.ok(R.quadPairGapM >= 2 * R.tipRadiusM, "quad tips of a pair do not overlap")
 	t.ok(R.quadPairGapM / 2 <= 2 * R.tipRadiusM, "a quad pair sits over the pipe between its tips")
 
-	-- The pieces that come off (the garage's SPOILER and BUMPER switches).
+	-- The pieces that come off (the garage's DRIFT KIT and BUMPER switches).
 	for id, m in CarCosmeticMounts.cars do
 		local x = m.extra
 		if not x then
@@ -51,6 +51,32 @@ return function(t: T)
 			end
 		end
 		t.ok(on, `{id}: its {x.slot} {x.piece} is a painted body piece`)
+		-- What goes, comes and changes colour with it: real pieces, the ones
+		-- that come hidden until then, the ones that go never painted (the
+		-- pearl shell leaves out x.piece alone).
+		local body = ConfigLoader.entry(id).body
+		local byName: { [string]: any } = {}
+		for _, list in { body.pieces, body.wheelPieces } do
+			for _, piece in list do
+				byName[piece.name] = piece
+			end
+		end
+		for _, name in (x.hides or {}) :: { string } do
+			local piece = byName[name]
+			t.ok(piece ~= nil and not piece.paint and piece.transparency ~= 1, `{id}: {name} goes with its {x.slot}`)
+		end
+		local shown: { [string]: boolean } = {}
+		for _, name in (x.shows or {}) :: { string } do
+			local piece = byName[name]
+			shown[name] = true
+			t.ok(piece ~= nil and not piece.paint and piece.transparency == 1, `{id}: {name} is hidden until its {x.slot} is off`)
+		end
+		for name, piece in byName do
+			t.ok(piece.transparency ~= 1 or shown[name], `{id}: hidden piece {name} is shown some time`)
+		end
+		for name in (x.colours or {}) :: { [string]: Color3 } do
+			t.ok(byName[name] ~= nil and not byName[name].paint, `{id}: {name} changes colour with its {x.slot}`)
+		end
 		local shell = PearlShells[id]
 		t.ok(shell == nil or shell.extra ~= nil, `{id}: its pearl shell knows the {x.slot}'s triangles`)
 		local off = x.exhaustOff

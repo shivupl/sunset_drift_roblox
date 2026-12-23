@@ -108,7 +108,7 @@ export type Model = {
 	testDrive: () -> (),
 	drive: () -> (),
 	back: () -> (),
-	-- The piece that comes off a car (SPOILER, BUMPER): which one `id` has,
+	-- The piece that comes off a car (DRIFT KIT, BUMPER): which one `id` has,
 	-- if any; whether it is on the car shown; on or off.
 	extra: { slot: (id: string) -> string?, on: () -> boolean, flip: () -> () },
 }
@@ -275,7 +275,7 @@ local TICK = { size = 1.7, inset = 0.6 }
 -- left.
 local GRID_TILE = { photoY = 0.4, photoH = 0.54, photoW = 0.9, name = 0.115, word = 0.1, drive = 0.085, pad = 0.07 }
 
--- The BUMPER or SPOILER switch (the owner, 2026-12-23: "also show the bumper
+-- The BUMPER or DRIFT KIT switch (the owner, 2026-12-23: "also show the bumper
 -- on/off button for it"): a straight dark block, its icon at the left. `w`:
 -- its width in a PC's row and over a phone's rail, the word over the switch;
 -- from `line` wide (a phone card's whole row) the switch stands at the right

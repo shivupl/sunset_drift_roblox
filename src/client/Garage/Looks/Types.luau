@@ -137,9 +137,9 @@ export type Ctx = {
 	-- A search over the items (the menu's cars), for a layout with a box.
 	search: { get: () -> string, set: (q: string) -> (), has: () -> boolean }?,
 	act: Actions,
-	-- The piece that comes off this car, on or off (the garage's SPOILER or
+	-- The piece that comes off this car, on or off (the garage's DRIFT KIT or
 	-- BUMPER switch); slot(): which it is, nil on a car without one.
-	comesOff: { slot: () -> ("spoiler" | "bumper")?, on: () -> boolean, flip: () -> () }?,
+	comesOff: { slot: () -> ("kit" | "bumper")?, on: () -> boolean, flip: () -> () }?,
 	-- An item's press and tap, tracked through UserInputService (a button in
 	-- a phone's ScrollingFrame never sees Activated).
 	tap: (gui: GuiObject, scroll: ScrollingFrame?, onTap: () -> (), onDown: ((boolean) -> ())?) -> (),

@@ -24,10 +24,11 @@ export type Look = {
 	tyre: string?, -- the drift mode (garage-tyres-flames); after tint, likewise
 	flame: string?, -- the exhaust flame style (garage-tyres-flames)
 	plate: string?,
-	-- "off": the car's own spoiler taken off (the owner, 2026-12-22: "put a
-	-- spoiler on/off for it in the garage", of the Karolla). Not an item:
-	-- nothing to buy or own, so it is not one of SLOTS. nil: as it came.
-	spoiler: string?,
+	-- "off": the car's drift kit taken off (the owner, 2026-12-23, of the
+	-- Karolla: "it should not just be spoiler but full drift kit"; only its
+	-- spoiler, a slot of that name, the day before). Not an item: nothing to
+	-- buy or own, so it is not one of SLOTS. nil: as it came.
+	kit: string?,
 	-- "off": the rear bumper taken off, the same way (the owner, 2026-12-22:
 	-- "put the same switch on lux for bumper on/off like the spoiler").
 	bumper: string?,
@@ -38,7 +39,7 @@ local CarLook = {}
 CarLook.ATTRIBUTE = "Look"
 -- The pieces that come off: a slot of the look each, not in SLOTS, nil (on)
 -- or OFF. Which car has which: CarCosmeticMounts `extra`.
-CarLook.EXTRAS = { "spoiler", "bumper" }
+CarLook.EXTRAS = { "kit", "bumper" }
 CarLook.OFF = "off"
 
 -- Same categories, same order, as CosmeticsConfig.CATEGORIES; `plate` is not

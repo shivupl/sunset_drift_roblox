@@ -58,6 +58,12 @@ type Window = { o: Original, role: WindowRole }
 type Slat = { part: Part, canvas: Frame, gradient: UIGradient, label: TextLabel, along: number }
 type Strip = { folder: Folder, slats: { Slat } }
 
+type ExtraParts = {
+	hides: { { part: BasePart, transparency: number } },
+	shows: { BasePart },
+	colours: { { part: BasePart, on: Color3, off: Color3 } },
+}
+
 type State = {
 	body: Instance,
 	carId: string,
@@ -69,6 +75,7 @@ type State = {
 	paint: { Original },
 	rims: { Original },
 	windows: { Window },
+	extra: ExtraParts?, -- what the car's extra hides, shows and recolours
 	strip: Strip?,
 	exhaust: Folder?,
 	tipStyle: string?, -- the tip style whose template this car holds (acquireTip)
@@ -240,21 +247,83 @@ local function rims(s: State, look: CarLook.Look)
 	end
 end
 
--- The piece that comes off (CarCosmeticMounts `extra`: a spoiler, a rear
--- bumper), or nil on a car without one; and whether this look has it off.
+-- What comes off (CarCosmeticMounts `extra`: a drift kit, a rear bumper), or nil on a car without one; and whether this look has it off.
 local function extraOf(carId: string, look: CarLook.Look): (CarCosmeticMounts.Extra?, boolean)
 	local mounts = CarCosmeticMounts.cars[carId]
 	local e = mounts and mounts.extra
 	return e, e ~= nil and (look :: any)[e.slot] == CarLook.OFF
 end
 
--- That piece, on or taken off. Hidden, not removed: a copy of the body
--- (client KitCar) and the pearl shell (PearlShell) read it there.
+-- The parts of a body it is about, with how the catalog builds them (not how
+-- they stand: the body may have its kit off already).
+local function extraParts(body: Instance, carId: string, e: CarCosmeticMounts.Extra): ExtraParts
+	local built: { [string]: VehicleRig.BodyPiece } = {}
+	local entry = ConfigLoader.entry(carId)
+	for _, list in { entry.body.pieces, entry.body.wheelPieces } do
+		for _, piece in list do
+			built[piece.name] = piece
+		end
+	end
+	-- A body piece, or a wheel piece's four (BodyBuilder names them for
+	-- their corner).
+	local function named(name: string): { BasePart }
+		local out: { BasePart } = {}
+		local one = body:FindFirstChild(name)
+		if one and one:IsA("BasePart") then
+			table.insert(out, one)
+		end
+		for _, w in VehicleRig.WHEELS do
+			local part = body:FindFirstChild(`{name}_{w.name}`)
+			if part and part:IsA("BasePart") then
+				table.insert(out, part)
+			end
+		end
+		return out
+	end
+	local x: ExtraParts = { hides = {}, shows = {}, colours = {} }
+	for _, list in { { e.piece }, e.hides or {} } do
+		for _, name in list do
+			local piece = built[name]
+			for _, part in named(name) do
+				table.insert(x.hides, { part = part, transparency = if piece then piece.transparency or 0 else 0 })
+			end
+		end
+	end
+	for _, name in (e.shows or {}) :: { string } do
+		for _, part in named(name) do
+			table.insert(x.shows, part)
+		end
+	end
+	for name, off in (e.colours or {}) :: { [string]: Color3 } do
+		local piece = built[name]
+		for _, part in named(name) do
+			table.insert(x.colours, { part = part, on = if piece and piece.color then piece.color else part.Color, off = off })
+		end
+	end
+	return x
+end
+
+-- Those pieces, on or taken off. Hidden, not removed: a copy of the body
+-- (client KitCar) and the pearl shell (PearlShell) read them there.
 local function extra(s: State, look: CarLook.Look)
 	local e, off = extraOf(s.carId, look)
-	local part = if e then s.body:FindFirstChild(e.piece) else nil
-	if part and part:IsA("BasePart") then
-		part.Transparency = if off then 1 else 0
+	if not e then
+		return
+	end
+	local x = s.extra
+	if not x then
+		x = extraParts(s.body, s.carId, e)
+		s.extra = x
+	end
+	assert(x)
+	for _, h in x.hides do
+		h.part.Transparency = if off then 1 else h.transparency
+	end
+	for _, part in x.shows do
+		part.Transparency = if off then 0 else 1
+	end
+	for _, c in x.colours do
+		c.part.Color = if off then c.off else c.on
 	end
 end
 
@@ -943,8 +1012,8 @@ function CarCosmetics.paintable(carId: string): boolean
 	return false
 end
 
--- The slot of the piece that comes off this car ("spoiler", "bumper"), or nil.
-function CarCosmetics.extraSlot(carId: string): ("spoiler" | "bumper")?
+-- The slot of what comes off this car ("kit", "bumper"), or nil.
+function CarCosmetics.extraSlot(carId: string): ("kit" | "bumper")?
 	local mounts = CarCosmeticMounts.cars[carId]
 	return if mounts and mounts.extra then mounts.extra.slot else nil
 end

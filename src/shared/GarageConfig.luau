@@ -314,8 +314,10 @@ GarageConfig.shots = {
 	-- Tips: the same side, low and close, the tips large. 2.7 m: at 2.4 the
 	-- roof was cut off.
 	exhaustTips = { faceDeg = 135, aim = "outlets", box = { x = 0, y = 0.2, z = -1 }, distanceM = 2.7, eyeHeightM = 0.55 },
-	-- The boot lid from the right and above: the SPOILER switch.
-	spoiler = { faceDeg = 145, aim = "box", box = { x = 0, y = 0.75, z = -0.85 }, distanceM = 3.4, eyeHeightM = 1.6 },
+	-- The whole car from the right rear: the DRIFT KIT switch, whose wing,
+	-- exhaust, wheels and seats all change (its spoiler alone, close on the
+	-- boot lid at 3.4 m, until 2026-12-23).
+	kit = { faceDeg = 130, aim = "box", box = { x = 0, y = 0.5, z = -0.25 }, distanceM = 5.2, eyeHeightM = 1.5 },
 	-- The same side, lower: the BUMPER switch.
 	bumper = { faceDeg = 145, aim = "box", box = { x = 0, y = 0.4, z = -0.9 }, distanceM = 3.6, eyeHeightM = 1.1 },
 	-- In the cabin, from between the front seats' backs to the dash: the
@@ -324,7 +326,7 @@ GarageConfig.shots = {
 } :: { [string]: Shot }
 -- The shot with no close-up: the full framing above, the turntable turning.
 GarageConfig.FULL = "full"
--- The SPOILER or BUMPER switch is no category: its shot is held this long, then the
+-- The DRIFT KIT or BUMPER switch is no category: its shot is held this long, then the
 -- camera goes back to the category open (a drag or another tap ends it).
 GarageConfig.extraShotSeconds = 2.5
 

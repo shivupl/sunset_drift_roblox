@@ -191,16 +191,16 @@ return function(t: T)
 	local k = back.looks.kamri07
 	t.ok(k ~= nil and k.tint == "tint_limo" and k.paint == "paint_teal", "a tint look survives a save and a load")
 
-	-- A spoiler taken off is saved, and one put back stays back: the stored
+	-- A drift kit taken off is saved, and one put back stays back: the stored
 	-- "off" is not carried across as a slot this version does not know.
-	r.looks.karolla = { spoiler = "off" }
+	r.looks.karolla = { kit = "off" }
 	save(fake, r)
 	back = codec.readProfile(FakeDataStore.copy(fake.data[KEY]))
-	t.ok(back.looks.karolla ~= nil and back.looks.karolla.spoiler == "off", "spoiler off survives a save and a load")
+	t.ok(back.looks.karolla ~= nil and back.looks.karolla.kit == "off", "kit off survives a save and a load")
 	r.looks.karolla = nil
 	save(fake, r)
 	back = codec.readProfile(FakeDataStore.copy(fake.data[KEY]))
-	t.eq(back.looks.karolla, nil, "a spoiler put back is not brought off again by the stored look")
+	t.eq(back.looks.karolla, nil, "a drift kit put back is not brought off again by the stored look")
 
 	r.looks.kamrilux = { bumper = "off" }
 	save(fake, r)
@@ -241,10 +241,10 @@ return function(t: T)
 		t.ok(Economy.setLook(player, "lekzas", "tint", "tint_stock"), "setLook takes the stock tint")
 		t.eq(Economy.look(player, "lekzas").tint, nil, "stock clears the slot")
 		t.ok(Economy.setLook(player, "lekzas", "paint", nil), "setLook takes nil")
-		t.ok(Economy.setLook(player, "lekzas", "spoiler", "off"), "setLook takes the spoiler off")
-		t.eq(Economy.look(player, "lekzas").spoiler, "off", "the spoiler is off on the look")
-		t.ok(not Economy.setLook(player, "lekzas", "spoiler", "tint_dark"), "setLook refuses any other spoiler value")
-		t.ok(Economy.setLook(player, "lekzas", "spoiler", nil), "setLook puts the spoiler back")
+		t.ok(Economy.setLook(player, "lekzas", "kit", "off"), "setLook takes the drift kit off")
+		t.eq(Economy.look(player, "lekzas").kit, "off", "the drift kit is off on the look")
+		t.ok(not Economy.setLook(player, "lekzas", "kit", "tint_dark"), "setLook refuses any other kit value")
+		t.ok(Economy.setLook(player, "lekzas", "kit", nil), "setLook puts the drift kit back")
 		t.eq(prof.looks.lekzas, nil, "an all-factory look is dropped, not stored empty")
 		t.ok(player.attrs.Looks == "[]" or player.attrs.Looks == "{}", "the published looks are empty")
 	end

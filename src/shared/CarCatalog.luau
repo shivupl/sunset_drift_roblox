@@ -2121,7 +2121,6 @@ local cars: { [string]: CarEntry } = {
 				{ name = "Trim_9", meshId = 4982776629, color = Color3.fromRGB(163, 162, 165), material = Enum.Material.Plastic, sizeM = { 0.7341, 0.2845, 0.1196 }, offsetM = { 0.0115, 0.308, -1.8382 }, rotationDeg = { 0.242, -179.936, -0.028 } },
 				{ name = "Interior_16", meshId = 7545215957, color = Color3.fromRGB(34, 34, 34), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.2185, 0.1065, 0.173 }, offsetM = { -0.0178, 0.647, -0.534 }, rotationDeg = { -14.504, -169.892, -4.116 } },
 				{ name = "Interior_17", meshId = 7545228735, color = Color3.fromRGB(163, 162, 165), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.1707, 0.0344, 0.0413 }, offsetM = { -0.0172, 0.6535, -0.4688 }, rotationDeg = { -14.504, -169.892, -4.116 } },
-				{ name = "Interior_18", meshId = 7545233653, color = Color3.fromRGB(163, 162, 165), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.1759, 0.0243, 0.0359 }, offsetM = { -0.0159, 0.6558, -0.4696 }, rotationDeg = { -14.504, -169.892, -4.116 } },
 				{ name = "Interior_19", meshId = 7545237825, color = Color3.fromRGB(163, 162, 165), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.176, 0.036, 0.0405 }, offsetM = { -0.0153, 0.6531, -0.4688 }, rotationDeg = { -14.504, -169.892, -4.116 } },
 				{ name = "Interior_20", meshId = 7545265141, color = Color3.fromRGB(117, 0, 0), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.1707, 0.0344, 0.0413 }, offsetM = { -0.0172, 0.6534, -0.4683 }, rotationDeg = { -14.504, -169.892, -4.116 } },
 				{ name = "Interior_21", meshId = 7545275135, color = Color3.fromRGB(0, 0, 0), material = Enum.Material.SmoothPlastic, transparency = 0.7, castShadow = false, sizeM = { 0.0859, 0.0168, 0.0207 }, offsetM = { 0.0127, 0.6565, -0.4692 }, rotationDeg = { -14.504, -169.892, -4.116 } },
@@ -2196,11 +2195,29 @@ local cars: { [string]: CarEntry } = {
 				{ name = "Interior_34", meshId = 3307754998, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.Wood, castShadow = false, sizeM = { 0.1034, 0.0788, 0.1041 }, offsetM = { -0.0173, 0.4494, -0.2722 }, rotationDeg = { -0.242, 0.064, 0.028 } },
 				{ name = "Interior_35", meshId = 3307749585, color = Color3.fromRGB(202, 203, 209), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.0597, 0.1743, 0.0604 }, offsetM = { -0.0174, 0.6834, -0.2712 }, rotationDeg = { -0.242, 0.064, 0.028 } },
 				{ name = "Interior_36", meshId = 3307752772, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, castShadow = false, sizeM = { 0.0743, 0.2248, 0.0751 }, offsetM = { -0.0175, 0.5232, -0.2709 }, rotationDeg = { -0.242, 0.064, 0.028 } },
+				-- The street version, shown while the DRIFT KIT switch is off
+				-- (CarCosmeticMounts `extra`; the owner, 2026-12-23: "one version
+				-- where its a regular car"). Added by hand, not by storecar.py: the
+				-- Kabris's front seats, the Kamri Lux's plain steering wheel on this
+				-- column, a dark backing for the bumper's mouth (the intercooler's
+				-- mesh, wider: without one the road showed through).
+				{ name = "Street_Mouth", meshId = 4982776629, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, transparency = 1, castShadow = false, sizeM = { 1.23, 0.21, 0.08 }, offsetM = { -0.0046, 0.33, -1.93 }, rotationDeg = { 0.242, -179.936, -0.028 } },
+				{ name = "Street_Seat", meshId = 79708169997470, color = Color3.fromRGB(58, 58, 62), material = Enum.Material.Fabric, transparency = 1, castShadow = false, sizeM = { 0.478, 0.7455, 0.6767 }, offsetM = { 0.36, 0.8241, 0 }, rotationDeg = { 0, 0, 0 } },
+				{ name = "Street_Seat_2", meshId = 131460918839034, color = Color3.fromRGB(42, 42, 45), material = Enum.Material.Fabric, transparency = 1, castShadow = false, sizeM = { 0.5483, 0.5885, 0.656 }, offsetM = { 0.3767, 0.7314, -0.0292 }, rotationDeg = { 0, 0, 0 } },
+				{ name = "Street_Seat_3", meshId = 113479852751118, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, transparency = 1, castShadow = false, sizeM = { 0.4585, 0.1053, 0.4149 }, offsetM = { 0.3599, 0.4328, -0.0685 }, rotationDeg = { 0, 0, 0 } },
+				{ name = "Street_Seat_4", meshId = 128780625455369, color = Color3.fromRGB(58, 58, 62), material = Enum.Material.Fabric, transparency = 1, castShadow = false, sizeM = { 0.478, 0.7455, 0.6767 }, offsetM = { -0.37, 0.8242, 0 }, rotationDeg = { 0, 0, 0 } },
+				{ name = "Street_Seat_5", meshId = 77955540183715, color = Color3.fromRGB(42, 42, 45), material = Enum.Material.Fabric, transparency = 1, castShadow = false, sizeM = { 0.5482, 0.5885, 0.656 }, offsetM = { -0.3869, 0.7315, -0.0292 }, rotationDeg = { 0, 0, 0 } },
+				{ name = "Street_Seat_6", meshId = 117295444254555, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, transparency = 1, castShadow = false, sizeM = { 0.4585, 0.1053, 0.4149 }, offsetM = { -0.3701, 0.4329, -0.0685 }, rotationDeg = { 0, 0, 0 } },
+				{ name = "SteeringWheel_Street", meshId = 2794264968, color = Color3.fromRGB(17, 17, 17), material = Enum.Material.SmoothPlastic, transparency = 1, castShadow = false, sizeM = { 0.37, 0.3416, 0.1481 }, offsetM = { -0.3768, 0.7452, -0.4752 }, rotationDeg = { 13.76, -179.9197, 0.0191 } },
 			},
 			wheelPieces = {
 				{ name = "Tyre", meshId = 9986334854, color = Color3.fromRGB(25, 25, 25), material = Enum.Material.Rubber, sizeM = { 0.2794, 0.5897, 0.5897 }, offsetM = { 0, 0, 0 }, rotationDeg = { 89.756, 6.715, -173.604 } },
 				{ name = "Rim", meshId = 571131945, color = Color3.fromRGB(159, 161, 172), material = Enum.Material.SmoothPlastic, sizeM = { 0.1839, 0.4509, 0.4509 }, offsetM = { -0.0592, 0.0001, 0.0002 }, rotationDeg = { 0.242, -179.681, -0.027 } },
 				{ name = "Rim_Spokes", meshId = 571131502, color = Color3.fromRGB(190, 157, 95), material = Enum.Material.SmoothPlastic, sizeM = { 0.0479, 0.4085, 0.4085 }, offsetM = { -0.0376, 0, 0.0001 }, rotationDeg = { -0.242, 0.319, 0.027 } },
+				-- The street version's: the Krown Vik's plain steel wheel at this
+				-- car's size, on a narrower tyre set inside the arch.
+				{ name = "Street_Tyre", meshId = 1079832529, color = Color3.fromRGB(25, 25, 25), material = Enum.Material.Rubber, transparency = 1, sizeM = { 0.195, 0.5897, 0.5867 }, offsetM = { 0.03, 0, 0 }, rotationDeg = { 0, 0, 0 } },
+				{ name = "Rim_Street", meshId = 1079833195, color = Color3.fromRGB(140, 142, 148), material = Enum.Material.SmoothPlastic, transparency = 1, sizeM = { 0.185, 0.3963, 0.4009 }, offsetM = { 0.029, 0, 0 }, rotationDeg = { 0, 0, 0 } },
 			},
 		},
 		tuning = {

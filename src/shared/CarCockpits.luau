@@ -105,8 +105,9 @@ CarCockpits.cars = {
 	-- The Kamri Lux's plain wheel, its badged spoke piece dropped (2026-12-22).
 	kamrilux = cockpit({ "SteeringWheel" }, { -0.3978, 0.8888, -0.4666 }, { 0.0013, 0.3658, 0.9307 }, 0.382),
 	-- The Karolla's sport wheel and its quick-release hub, eight store parts;
-	-- the column leans 35 degrees back, as a drift build's does.
-	karolla = cockpit({ "SteeringWheel", "SteeringWheel_2", "SteeringWheel_3", "SteeringWheel_4", "SteeringWheel_5", "SteeringWheel_6", "SteeringWheel_7", "SteeringWheel_8" }, { -0.3768, 0.7452, -0.4752 }, { -0.0005, 0.5766, 0.817 }, 0.336),
+	-- the column leans 35 degrees back, as a drift build's does. The last is
+	-- the plain wheel of its street version (CarCosmeticMounts `extra`).
+	karolla = cockpit({ "SteeringWheel", "SteeringWheel_2", "SteeringWheel_3", "SteeringWheel_4", "SteeringWheel_5", "SteeringWheel_6", "SteeringWheel_7", "SteeringWheel_8", "SteeringWheel_Street" }, { -0.3768, 0.7452, -0.4752 }, { -0.0005, 0.5766, 0.817 }, 0.336),
 	-- The Shabah's wood-rimmed wheel, three textured store parts and the
 	-- horn button's disc (made plain, its star dropped).
 	ghawwasa = cockpit({ "SteeringWheel", "SteeringWheel_2", "SteeringWheel_3", "SteeringWheel_4" }, { -0.3967, 0.7811, -0.2125 }, { -0.0146, 0.3009, 0.9535 }, 0.411),
