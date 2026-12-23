@@ -79,7 +79,9 @@ Theme.tierGlow = { common = 0.8, rare = 0.45, epic = 0.3, legendary = 0.15 } :: 
 -- card, and gold over violet is mud: a legendary read as mustard. Now each
 -- has a ground of its own, and each step up adds one thing that moves:
 -- common none, rare none (a blue ground), epic a light that runs round its
--- rim, legendary turning rays and a picture that floats besides. All of it
+-- rim, legendary turning rays besides (its picture also rose and settled
+-- until 2026-12-23: "make sure the items in the boxes dont acutally
+-- move/wiggle"). All of it
 -- is on the card itself, none over the screen (sparkles and light flashes
 -- were rejected, 2026-11-11). What only a pack has is above them all, in
 -- foil (UI/Components/Prize).
@@ -89,7 +91,6 @@ Theme.tierGlow = { common = 0.8, rare = 0.45, epic = 0.3, legendary = 0.15 } :: 
 --   sheen    a band of light crosses the card every this many seconds
 --            (0: never), `shine` see-through at its brightest
 --   rays     light turning behind the picture, this see-through (1: none)
---   float    the picture rises and settles by this share of the card (0: no)
 export type TierCard = {
 	ground: ColorSequence?,
 	light: Color3?,
@@ -98,7 +99,6 @@ export type TierCard = {
 	sheen: number,
 	shine: number,
 	rays: number,
-	float: number,
 }
 local function run(...: string): ColorSequence
 	local keys: { ColorSequenceKeypoint } = {}
@@ -109,18 +109,18 @@ local function run(...: string): ColorSequence
 	return ColorSequence.new(keys)
 end
 Theme.tierCard = {
-	common = { rimSeconds = 0, sheen = 0, shine = 1, rays = 1, float = 0 },
+	common = { rimSeconds = 0, sheen = 0, shine = 1, rays = 1 },
 	rare = {
 		ground = run("#2F74B8", "#1F3F78", "#1C2147"),
 		light = hex("#7CC8FF"),
 		rim = run("#8FD2FF", "#3FA9FF", "#2A5FA8"),
-		rimSeconds = 0, sheen = 0, shine = 1, rays = 1, float = 0,
+		rimSeconds = 0, sheen = 0, shine = 1, rays = 1,
 	},
 	epic = {
 		ground = run("#9A45E8", "#5C239E", "#2A1250"),
 		light = hex("#E0A8FF"),
 		rim = run("#7A35C8", "#B05CFF", "#F6E4FF", "#B05CFF", "#7A35C8"),
-		rimSeconds = 4, sheen = 6, shine = 0.7, rays = 1, float = 0,
+		rimSeconds = 4, sheen = 6, shine = 0.7, rays = 1,
 	},
 	legendary = {
 		-- Gold falling to bronze, not orange: orange is the picked tab's and
@@ -128,12 +128,11 @@ Theme.tierCard = {
 		ground = run("#DDA02C", "#8F4F17", "#3A1A18"),
 		light = hex("#FFF0B8"),
 		rim = run("#E07A18", "#FFC83D", "#FFFFFF", "#FFC83D", "#E07A18"),
-		rimSeconds = 2.8, sheen = 0, shine = 1, rays = 0.35, float = 0.035,
+		rimSeconds = 2.8, sheen = 0, shine = 1, rays = 0.35,
 	},
 } :: { [string]: TierCard }
--- One turn of a legendary's rays, and one way of its float, seconds.
+-- One turn of a legendary's rays, seconds.
 Theme.tierRaySeconds = 14
-Theme.tierFloatSeconds = 1.5
 Theme.tierOrder = { "common", "rare", "epic", "legendary" }
 Theme.tierMark = {
 	common = "dot",

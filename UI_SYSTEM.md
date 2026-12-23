@@ -4583,7 +4583,9 @@ Built in `ItemCard`, `Theme.tierCard`, `tilesCards` (PC and phone alike) and
 - **Each tier has a ground of its own** and each step up adds something that
   moves: common the plain card, rare blue and still, epic violet with a light
   running round its rim and a sheen, legendary gold falling to bronze with
-  rays turning behind a picture that floats. Not orange: orange is the picked
+  rays turning behind its picture (which rose and settled until the owner
+  asked, the same day: "make sure the items in the boxes dont acutally
+  move/wiggle"; no picture moves now, in any look). Not orange: orange is the picked
   tab's and BUY's. It stays on the card; nothing plays over the screen. (The
   store's TODAY has cards of its own, `DropCard`, and is as it was.)
 - **What only VIP has** (`Entry.only`, from `vipOnly`) is the packs' foil
@@ -4607,16 +4609,42 @@ different versions for all that i can chose from". Two buttons beside the
 panel (PC and phone) walk them where the list stands; VIP's also runs the list
 to the page's VIP card. `Components/CardLooks` draws them and has their
 numbers; `ItemCard` draws the first of each itself. LocalPlayer attributes:
-- `GarageBoxes`: `color` (as above, default), `neon` (black, the tier a lit
-  tube round it), `slash` (dark, one leaning block of the tier's colour),
-  `metal` (a frame of steel, blue steel, violet chrome or gold, the name struck
-  on it), `beam` (dark, the tier's light standing up from its floor).
-- `GarageVip`: `foil` (default), `black` (black card, gold lined twice, its
-  name in gold leaf), `holo` (a hologram), `bar` (a bar of gold), `burst` (a
-  lower box whose picture stands out of its top).
+The first round was `neon`, `slash`, `metal`, `beam` for the boxes and `black`,
+`burst` for VIP (commit 6c68fe2 has them). The owner: "i didnt like any of the
+new 'boxes color' vars u made. for vip - 1,3,4 are not bad but again could use
+some work so make more there. again see if u can redo the entire box design to
+just be better and less ai looking"; then, of a sheet of the first four new
+ones: "judging by the 4 im looking at rn in the studio make more". So those six
+are deleted and the second round is flat: blocks of one colour with hard edges
+(a UIGradient's step, which keeps the card's round corners and can lean), no
+glow behind the picture, no light running round a rim; a legendary has at most
+one light that crosses it now and then.
+- `GarageBoxes` (15): `color` (as above, default), `flat` (the name on a block
+  of the tier's colour), `line` (hollow: the tier is the outline and the name),
+  `corner` (the tier folds over the top left corner, its mark on it), `split`
+  (two flat tones cut on the game's lean), `shelf` (the thing stands on a floor
+  of the tier's colour), `bracket` (four corner marks), `slant` (the name on
+  the game's own leaning block), `block` (name and price on one block of the
+  tier's colour), `solid` (three tones of the tier's colour), `tab` (a tab
+  hangs from the top edge with the mark), `base` (a bar under the name),
+  `spine` (the colour down the left edge), `sun` (a flat half sun behind the
+  thing), `stripe` (a pair of racing stripes).
+- `GarageVip` (8): `foil` (default), `holo`, `bar` (the three the owner called
+  not bad, as built), `sheet` (a gold leaf frame round a dark window), `prism`
+  (black; the hologram only on the outline, the name's strip and the plate),
+  `ingot` (a flat cast bar, VIP struck in), `ticket` (a gold pass: tear line,
+  side notches, VIP stamped), `stripe` (dark, a pair of gold racing stripes).
 
-Awaiting the picks; then the other looks and both buttons go. The VIP plate
-moved to the top right, off a flame's pipe.
+A look hands the card a `Dress` (CardLooks): its outline, corners, where the
+picture stands, the name's strip and ink, the foot's band and ink, and whether
+it has drawn the tier's mark or the pack's plate itself. Awaiting the picks;
+then the other looks and both buttons go. The VIP plate moved to the top
+right, off a flame's pipe.
+
+To see them all at once without Play: a sheet can be drawn in Edit from a
+clone of `Client.UI` (require the clone's `Components.ItemCard`, draw cards on
+a ScreenGui in StarterGui; CoreGui does not show in the Edit view). Remove it
+before Play: StarterGui is copied to the player.
 
 **The flames' pictures (the same day):** "for the exhausts flames- please make
 the images better and more centered in the boxes". Each style is a picture of
