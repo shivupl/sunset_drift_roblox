@@ -4491,7 +4491,7 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 			b.Name = attribute
 			b.AnchorPoint = Vector2.new(1, 0)
 			b.Position = UDim2.fromOffset(panelX - 10, bodyY + (n - 1) * 40)
-			b.Size = UDim2.fromOffset(148, 34)
+			b.Size = UDim2.fromOffset(178, 34)
 			Make.solid(b)
 			b.BackgroundColor3 = Theme.color.block
 			b.BackgroundTransparency = Theme.alpha.block
@@ -4503,11 +4503,12 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 			b.Text = CardLooks.word(attribute)
 			Make.corner(b, Theme.radius.md)
 			b.Parent = root
-			b.Activated:Connect(function()
+			-- (Its left half steps back, its right half on.)
+			b.Activated:Connect(function(input: InputObject)
 				if ctx.busy() then
 					return
 				end
-				CardLooks.next(attribute)
+				CardLooks.next(attribute, input.Position.X < b.AbsolutePosition.X + b.AbsoluteSize.X / 2)
 				b.Text = CardLooks.word(attribute)
 				local at = grid.CanvasPosition
 				fill()

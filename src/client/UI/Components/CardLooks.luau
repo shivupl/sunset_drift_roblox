@@ -75,17 +75,18 @@ function CardLooks.now(attribute: string): string
 	return if typeof(v) == "string" and table.find(list, v) then v else list[1]
 end
 
-function CardLooks.next(attribute: string)
+-- `back`: the one before (there are fifteen: one way round is a long walk).
+function CardLooks.next(attribute: string, back: boolean?)
 	local list = CardLooks.LIST[attribute]
 	local at = table.find(list, CardLooks.now(attribute)) or 1
-	Players.LocalPlayer:SetAttribute(attribute, list[at % #list + 1])
+	Players.LocalPlayer:SetAttribute(attribute, list[(at - 1 + (if back then -1 else 1)) % #list + 1])
 end
 
--- What the button reads: BOXES  FLAT 2/8.
+-- What the button reads: ‹  BOXES  FLAT 2/15  ›.
 function CardLooks.word(attribute: string): string
 	local list = CardLooks.LIST[attribute]
 	local id = CardLooks.now(attribute)
-	return `{if attribute == CardLooks.VIP then "VIP" else "BOXES"}  {string.upper(id)} {table.find(list, id) or 1}/{#list}`
+	return `‹  {if attribute == CardLooks.VIP then "VIP" else "BOXES"}  {string.upper(id)} {table.find(list, id) or 1}/{#list}  ›`
 end
 
 -- What a look leaves for the card itself to do.
