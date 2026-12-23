@@ -27,7 +27,6 @@
 -- whole frame mirrors: the rail on the right, the action on the left, the
 -- row running from the right (the car, the camera and numbers do not).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
 
@@ -39,6 +38,7 @@ local Loc = require(UI:WaitForChild("Loc"))
 local Sound = require(UI:WaitForChild("Sound"))
 local Components = UI:WaitForChild("Components")
 local Button = require(Components:WaitForChild("Button"))
+local ExtraSwitch = require(Components:WaitForChild("ExtraSwitch"))
 local Panel = require(Components:WaitForChild("Panel"))
 local ItemCard = require(Components:WaitForChild("ItemCard"))
 local ItemRow = require(Components:WaitForChild("ItemRow"))
@@ -4787,84 +4787,8 @@ end
 -- comes off (Ctx.comesOff), named for it. Not a category: a tap flips its
 -- switch, so it is never painted as the picked one.
 
--- Its icon: drawn in the sheet's thin white lines (the sheet has no spare
--- cell with one). `size` square, as garageIcon. x, y, w, h in shares of it.
-type ExtraIcon = { root: Frame, show: (slot: string) -> (), tint: (c: Color3) -> () }
-local EXTRA_ICONS: { [string]: { { number } } } = {
-	-- A wing on its two feet: the blade, its end plates, its feet, the boot's edge.
-	spoiler = { { 0.08, 0.27, 0.84, 0.09 }, { 0.08, 0.2, 0.08, 0.28 }, { 0.84, 0.2, 0.08, 0.28 }, { 0.3, 0.34, 0.08, 0.34 }, { 0.62, 0.34, 0.08, 0.34 }, { 0.08, 0.68, 0.84, 0.08 } },
-	-- A bumper from behind: its top edge, its two ends, its foot between the
-	-- exhaust's cut-outs, the crease across it.
-	bumper = { { 0.06, 0.3, 0.88, 0.08 }, { 0.06, 0.3, 0.08, 0.36 }, { 0.86, 0.3, 0.08, 0.36 }, { 0.06, 0.62, 0.2, 0.08 }, { 0.74, 0.62, 0.2, 0.08 }, { 0.24, 0.7, 0.52, 0.08 }, { 0.26, 0.47, 0.48, 0.07 } },
-}
-local function extraIcon(parent: GuiObject, size: number): ExtraIcon
-	local root = Make.frame(parent, "Icon")
-	root.Size = UDim2.fromOffset(size, size)
-	local sets: { [string]: Frame } = {}
-	local bars: { Frame } = {}
-	for slot, rects in EXTRA_ICONS do
-		local set = Make.frame(root, slot)
-		set.Size = UDim2.fromScale(1, 1)
-		set.Visible = false
-		for _, r in rects do
-			local bar = Make.frame(set, "Bar", Color3.new(1, 1, 1), 0)
-			bar.Position = UDim2.fromScale(r[1], r[2])
-			bar.Size = UDim2.fromScale(r[3], r[4])
-			Make.corner(bar, 2)
-			table.insert(bars, bar)
-		end
-		sets[slot] = set
-	end
-	return {
-		root = root,
-		show = function(slot: string)
-			for name, set in sets do
-				set.Visible = name == slot
-			end
-		end,
-		tint = function(c: Color3)
-			for _, bar in bars do
-				bar.BackgroundColor3 = c
-			end
-		end,
-	}
-end
-
-local function extraWord(slot: string): string
-	return if slot == "bumper" then Loc.t("garage.bumper", nil, "BUMPER") else Loc.t("garage.spoiler", nil, "SPOILER")
-end
-
--- Its switch: gold with the knob right while on.
-local SWITCH = { w = 28, h = 14, pad = 2, seconds = 0.12 }
-type Switch = { root: Frame, set: (on: boolean) -> () }
-local function switch(parent: GuiObject): Switch
-	local p = SWITCH
-	local root = Make.frame(parent, "Switch", Theme.color.line, 0)
-	root.Size = UDim2.fromOffset(p.w, p.h)
-	Make.corner(root, math.floor(p.h / 2))
-	local side = p.h - 2 * p.pad
-	local knob = Make.frame(root, "Knob", Theme.color.text, 0)
-	knob.Size = UDim2.fromOffset(side, side)
-	Make.corner(knob, math.floor(side / 2))
-	local now: boolean? = nil
-	return {
-		root = root,
-		set = function(on: boolean)
-			if on == now then
-				return
-			end
-			local to = UDim2.fromOffset(if on then p.w - p.pad - side else p.pad, p.pad)
-			if now == nil then
-				knob.Position = to
-			else
-				TweenService:Create(knob, TweenInfo.new(p.seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = to }):Play()
-			end
-			now = on
-			root.BackgroundColor3 = if on then Theme.color.gold else Theme.color.line
-			knob.BackgroundColor3 = if on then Theme.color.goldInk else Theme.color.textDim
-		end,
-	}
-end
+-- Its icon, its word and its switch are ExtraSwitch's (the dealership has the
+-- same, 2026-12-23).
 
 local function extraButton(parent: GuiObject, ctx: Types.Ctx): TextButton
 	local b = Instance.new("TextButton")
@@ -5265,9 +5189,9 @@ local function tilesClean2x(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom
 		local fade = Instance.new("UIGradient")
 		fade.Parent = face
 		-- Icon, word, switch, in the middle of the face.
-		local size = math.clamp(faceH - 14 - SWITCH.h - 5 - 12, 14, iconS)
-		local y = math.floor((faceH - size - 2 - 14 - 3 - SWITCH.h) / 2)
-		local drawn = extraIcon(b, size)
+		local size = math.clamp(faceH - 14 - ExtraSwitch.h - 5 - 12, 14, iconS)
+		local y = math.floor((faceH - size - 2 - 14 - 3 - ExtraSwitch.h) / 2)
+		local drawn = ExtraSwitch.icon(b, size)
 		drawn.root.Position = UDim2.fromOffset(math.floor((tileW - size) / 2), y)
 		local label = Make.text(b, "Label", "", Theme.type.small)
 		label.Position = UDim2.fromOffset(3, y + size + 2)
@@ -5278,8 +5202,8 @@ local function tilesClean2x(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom
 		cap.MaxTextSize = 11
 		cap.MinTextSize = 8
 		cap.Parent = label
-		local sw = switch(b)
-		sw.root.Position = UDim2.fromOffset(math.floor((tileW - SWITCH.w) / 2), y + size + 2 + 14 + 3)
+		local sw = ExtraSwitch.new(b)
+		sw.root.Position = UDim2.fromOffset(math.floor((tileW - ExtraSwitch.w) / 2), y + size + 2 + 14 + 3)
 		paintExtra = function()
 			local slot = sp.slot()
 			b.Visible = slot ~= nil
@@ -5287,7 +5211,7 @@ local function tilesClean2x(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom
 				return
 			end
 			drawn.show(slot)
-			label.Text = extraWord(slot)
+			label.Text = ExtraSwitch.word(slot)
 			local c = GarageColors.now()
 			paintRaised(face, lip, fade, c.tile)
 			drawn.tint(c.icon or c.tile.ink)
@@ -5608,7 +5532,7 @@ local function tilesColumn(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom:
 		Hover.watch(b, function(over: boolean)
 			wash.Visible = over
 		end)
-		local drawn = extraIcon(b, p.rowIcon)
+		local drawn = ExtraSwitch.icon(b, p.rowIcon)
 		drawn.root.AnchorPoint = Vector2.new(0, 0.5)
 		local textX = 12 + p.rowIcon + 10
 		local label = Make.text(b, "Label", "", Theme.type.label)
@@ -5616,14 +5540,14 @@ local function tilesColumn(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom:
 		label.TextSize = p.rowWord
 		label.TextXAlignment = Enum.TextXAlignment.Left
 		label.TextTruncate = Enum.TextTruncate.AtEnd
-		local sw = switch(b)
+		local sw = ExtraSwitch.new(b)
 		sw.root.AnchorPoint = Vector2.new(1, 0.5)
 		local function place(h: number)
 			b.Position = UDim2.fromOffset(0, top + #parts * (h + p.rowGap))
 			b.Size = UDim2.fromOffset(w, h)
 			wash.Size = UDim2.fromOffset(w, h)
 			drawn.root.Position = UDim2.fromOffset(12, math.floor(h / 2))
-			label.Size = UDim2.fromOffset(w - textX - SWITCH.w - 8, h)
+			label.Size = UDim2.fromOffset(w - textX - ExtraSwitch.w - 8, h)
 			sw.root.Position = UDim2.fromOffset(w - 6, math.floor(h / 2))
 		end
 		place(rowH)
@@ -5635,7 +5559,7 @@ local function tilesColumn(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom:
 				return
 			end
 			drawn.show(slot)
-			label.Text = extraWord(slot)
+			label.Text = ExtraSwitch.word(slot)
 			local c = GarageColors.now()
 			drawn.tint(c.icon or c.tile.ink)
 			label.TextColor3 = c.tile.ink

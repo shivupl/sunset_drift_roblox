@@ -56,7 +56,10 @@ local Toast = require(UI:WaitForChild("Components"):WaitForChild("Toast"))
 local LotScreen = require(UI:WaitForChild("Screens"):WaitForChild("DealerLot"))
 local Borrowed = require(Client:WaitForChild("Borrowed"))
 local PackShow = require(Client:WaitForChild("PackShow"))
+local CarCosmetics = require(Client:WaitForChild("CarCosmetics"))
+local CarLook = require(Shared:WaitForChild("CarLook"))
 local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
+local VehicleRig = require(Shared:WaitForChild("VehicleRig"))
 
 local Dealer = {}
 
@@ -127,7 +130,8 @@ local function forSale(): { LotScreen.Car }
 				rent = Shop.rentPrice(Shop.carPrice(c.id), player:GetAttribute("PassVip") == true),
 				-- What the car is in this game: the big four-by-fours (the
 				-- natl cars) by their weight, the rest saloons.
-				body = if c.entry.rig.massKg >= 2000 then "SUV" else "SEDAN",
+				-- (GarageConfig.dealer.saloons: a heavy one that is a saloon.)
+				body = if c.entry.rig.massKg >= 2000 and not GarageConfig.dealer.saloons[c.id] then "SUV" else "SEDAN",
 				image = if art then art.image else nil,
 				owned = pass == 2,
 				pack = packName(c.id),
@@ -349,6 +353,71 @@ local function drive()
 	driveAway(selected)
 end
 
+-- The BUMPER or SPOILER switch (the owner, 2026-12-23: "also show the bumper
+-- on/off button for it"). On the car shown at once, the camera going round to
+-- the piece as the garage's does; a car you own keeps it (the garage's own
+-- "equip"), any other is only tried, and stands as it was when picked again.
+local tried: boolean? = nil -- what was last chosen on the car picked
+local shotToken = 0
+local saving = false
+
+local function extraOn(): boolean
+	if tried ~= nil then
+		return tried
+	end
+	local slot = CarCosmetics.extraSlot(selected)
+	return slot == nil or (GarageView.savedLook(selected) :: any)[slot] ~= CarLook.OFF
+end
+
+-- Sends the last choice, and again if it changed on the way.
+local function saveExtra(id: string, slot: string)
+	local r = remotes
+	local action = if r then r:FindFirstChild("CosmeticsAction") else nil
+	if saving or not action or not action:IsA("RemoteFunction") then
+		return
+	end
+	saving = true
+	local on: boolean? = nil
+	while selected == id and tried ~= nil and tried ~= on do
+		on = tried
+		pcall(function()
+			return action:InvokeServer("equip", id, slot, if on then nil else CarLook.OFF)
+		end)
+	end
+	saving = false
+end
+
+local function flipExtra()
+	local id = selected
+	local slot = CarCosmetics.extraSlot(id)
+	local m = GarageView.preview()
+	if working or sheet or not slot or not m or m:GetAttribute(VehicleRig.CAR_ID_ATTRIBUTE) ~= id then
+		return
+	end
+	local on = not extraOn()
+	tried = on
+	local look = table.clone(GarageView.savedLook(id)) :: any
+	look[slot] = if on then nil else CarLook.OFF
+	CarCosmetics.apply(m, look, id)
+	GarageSounds.play("fit")
+	GarageView.focus(slot)
+	shotToken += 1
+	local mine = shotToken
+	task.delay(GarageConfig.extraShotSeconds, function()
+		if mine == shotToken and gui and GarageView.showing() == slot then
+			GarageView.focus(GarageConfig.FULL)
+		end
+	end)
+	local v = view
+	if v then
+		v.paint()
+	end
+	if owned(id) then
+		GarageView.carChanged()
+		task.spawn(saveExtra, id, slot)
+	end
+end
+
 local listWas: boolean? = nil
 local function playerList(on: boolean)
 	if not on and listWas == nil then
@@ -377,6 +446,7 @@ local function build()
 	end
 	if not found and cars[1] then
 		selected = cars[1].id
+		tried = nil
 		GarageView.setCar(selected)
 	end
 	GarageView.setPanelOpen(true)
@@ -389,6 +459,8 @@ local function build()
 			GarageSounds.play("tap")
 		end
 		selected = id
+		tried = nil
+		shotToken += 1
 		GarageView.setCar(id)
 		local cur = view
 		if cur then
@@ -423,6 +495,7 @@ local function build()
 		testDrive = testDrive,
 		drive = drive,
 		back = back,
+		extra = { slot = CarCosmetics.extraSlot, on = extraOn, flip = flipExtra },
 	})
 	view = lot
 	toast = Toast.new(g, lot.scale, 8)
@@ -439,6 +512,7 @@ end
 
 local function onEnter(carId: string, _preview: Model)
 	selected = carId
+	tried = nil
 	after = { menu = false, drive = nil }
 	working = false
 	player:SetAttribute(OPEN_ATTRIBUTE, true)

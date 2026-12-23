@@ -621,6 +621,9 @@ GarageConfig.dealer = {
 	shift = 0.03,
 	pc = { framing = 1.1, lift = 0 },
 	statNames = { "TOP SPEED" },
+	-- Under SEDAN though they weigh an SUV's 2,000 kg or more (Dealer.luau
+	-- tells the two by weight): the Shabah, a heavy saloon (2026-12-23).
+	saloons = { ghawwasa = true } :: { [string]: boolean },
 	default = { 6 },
 	stats = {
 		kamri = { 6 },

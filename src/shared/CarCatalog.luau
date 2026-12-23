@@ -1867,8 +1867,8 @@ local cars: { [string]: CarEntry } = {
 				{ name = "TailLamps_5", meshId = 9475451452, color = Color3.fromRGB(117, 0, 0), material = Enum.Material.SmoothPlastic, transparency = 0.25, castShadow = false, sizeM = { 0.3055, 0.3094, 0.3167 }, offsetM = { 0.679, 0.9689, 2.4479 }, rotationDeg = { 0, -180, 0.009 } },
 			},
 			wheelPieces = {
-				{ name = "Tyre", meshId = 9307689715, color = Color3.fromRGB(163, 162, 165), material = Enum.Material.Plastic, sizeM = { 0.2342, 0.714, 0.7148 }, offsetM = { 0, 0, 0 }, rotationDeg = { 0, -180, 0.009 } },
-				{ name = "Tyre_2", meshId = 9307684263, color = Color3.fromRGB(163, 162, 165), material = Enum.Material.Plastic, sizeM = { 0.2343, 0.6593, 0.6601 }, offsetM = { 0, 0, 0 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Tyre", meshId = 9307689715, color = Color3.fromRGB(25, 25, 25), material = Enum.Material.Rubber, sizeM = { 0.2342, 0.714, 0.7148 }, offsetM = { 0, 0, 0 }, rotationDeg = { 0, -180, 0.009 } },
+				{ name = "Tyre_2", meshId = 9307684263, color = Color3.fromRGB(25, 25, 25), material = Enum.Material.Rubber, sizeM = { 0.2343, 0.6593, 0.6601 }, offsetM = { 0, 0, 0 }, rotationDeg = { 0, -180, 0.009 } },
 				{ name = "Rim", meshId = 5141947462, textureId = 5141942722, color = Color3.fromRGB(50, 50, 50), material = Enum.Material.Sand, sizeM = { 0.0669, 0.5014, 0.5014 }, offsetM = { -0.0717, 0, 0.0001 }, rotationDeg = { 0, -180, 0.009 } },
 			},
 		},

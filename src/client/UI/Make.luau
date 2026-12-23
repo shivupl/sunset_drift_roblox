@@ -411,6 +411,31 @@ Make.painted = {
 		shadow = "rbxassetid://98222068785836",
 		shadowBox = { x = -0.0391, y = 0.5609, w = 1.0391, h = 0.5689 },
 	},
+	-- 2026-12-23, the four cars added since (tools/concepts/cars3_art_jobs.json).
+	hailuks = {
+		image = "rbxassetid://138133589870075",
+		size = Vector2.new(900, 478),
+		shadow = "rbxassetid://89948426227095",
+		shadowBox = { x = 0, y = 0.5934, w = 1, h = 0.4411 },
+	},
+	kabris = {
+		image = "rbxassetid://110306906864449",
+		size = Vector2.new(900, 433),
+		shadow = "rbxassetid://110732806046916",
+		shadowBox = { x = 0, y = 0.6211, w = 1, h = 0.4214 },
+	},
+	karolla = {
+		image = "rbxassetid://131125283956048",
+		size = Vector2.new(900, 408),
+		shadow = "rbxassetid://81958726551597",
+		shadowBox = { x = 0, y = 0.5767, w = 1.1539, h = 0.6004 },
+	},
+	altema = {
+		image = "rbxassetid://75917283836595",
+		size = Vector2.new(900, 440),
+		shadow = "rbxassetid://126016325596559",
+		shadowBox = { x = 0, y = 0.6127, w = 1, h = 0.4337 },
+	},
 	kamri07 = {
 		image = "rbxassetid://112309992439953",
 		size = Vector2.new(900, 441),

@@ -813,6 +813,9 @@ CARS = {
         "dropTextures": set(),
         "tyres": [167, 182, 160, 178],
         "wheelParts": {167: "Tyre", 166: "Tyre_2", 171: "Rim"},
+        # The model leaves its tyres the default grey, which the showroom's
+        # lamps turn white (2026-12-23): black rubber, as the others'.
+        "wheelLook": {167: ((25, 25, 25), "Rubber"), 166: ((25, 25, 25), "Rubber")},
         "frontPart": 54,  # the grille
         "cuts": {
             # The black strip across the boot lid carries the maker's bowtie

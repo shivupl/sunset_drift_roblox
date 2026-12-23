@@ -892,7 +892,7 @@ The owner's list of five, for the phone's tiles frame and the PC's garage (`Scre
 - **The right side, one size everywhere.** A card is the same size on every page: 120 x 138 for an item and 256 x 138 for a car or a plate in a 1064 px window. Before, each page divided its own room (136 on PAINT, 103 on WHEELS and MY CARS, 163 on PLATES). The height is worked out as if the head's row were always there. ON CAR and OWNED are in the label's letters at 14 (`ItemCard.wordSize`; they were the small body letters at 11 beside a price at 16). A car's card has no line under its name (`ItemCard.footless`); the car you have out says DRIVING in its corner. SHOP PLATES is raised in the sub-tabs' colours.
 - **Roblox's player list is off while the garage is open** (`GaragePanel.playerList`, as the dealership's): its click strip at the top right took the clicks of FINISH, TINT and UNDERGLOW in a 1064 px window.
 
-**SPOILER and BUMPER (2026-12-22, branch `temp-monetary`; "put a spoiler on/off for it in the garage as a sepperate button", then "put the same switch on lux for bumper on/off like the spoiler for corola").** A car with a piece that comes off (`CarCosmeticMounts` `extra`: the Karolla's spoiler `Body_13`, the Kamri Lux's rear bumper `Body_Bumper`) has one switch in the garage, named for the piece: on a phone a tile in the cell beside EXHAUST, on a PC the column's last row (all six fit at the full 50 in a 1064 x 478 window; the rows close up only where they would not). Other cars show neither. It is not a category, so it is never painted as the picked one; its switch is gold while on, and on is how the car comes. A tap fits it at once (nothing to buy, so no EQUIP), the camera looks at the piece (`GarageConfig.shots` `spoiler`, `bumper`) for `extraShotSeconds`, then goes back. Saved per car as `spoiler = "off"` or `bumper = "off"` in the look (`CarLook.EXTRAS`), seen by everyone. The piece is hidden, not removed; a pearl shell is built again without it (`PearlShells` `extra`), and exhaust tips move to `exhaustOff`, 10 cm in on the Lux. Only the settled layouts have it (dressed `clean2x`, `tilesColumn`), not the older frames behind attributes. To give another car one: its `extra` entry, its triangles in `PearlShells`, and for a new kind of piece a slot in `CarLook.EXTRAS`, a shot, a word in `Strings.csv` and an icon in `EXTRA_ICONS`.
+**SPOILER and BUMPER (2026-12-22, branch `temp-monetary`; "put a spoiler on/off for it in the garage as a sepperate button", then "put the same switch on lux for bumper on/off like the spoiler for corola").** A car with a piece that comes off (`CarCosmeticMounts` `extra`: the Karolla's spoiler `Body_13`, the Kamri Lux's rear bumper `Body_Bumper`) has one switch in the garage, named for the piece: on a phone a tile in the cell beside EXHAUST, on a PC the column's last row (all six fit at the full 50 in a 1064 x 478 window; the rows close up only where they would not). Other cars show neither. It is not a category, so it is never painted as the picked one; its switch is gold while on, and on is how the car comes. A tap fits it at once (nothing to buy, so no EQUIP), the camera looks at the piece (`GarageConfig.shots` `spoiler`, `bumper`) for `extraShotSeconds`, then goes back. Saved per car as `spoiler = "off"` or `bumper = "off"` in the look (`CarLook.EXTRAS`), seen by everyone. The piece is hidden, not removed; a pearl shell is built again without it (`PearlShells` `extra`), and exhaust tips move to `exhaustOff`, 10 cm in on the Lux. Only the settled layouts have it (dressed `clean2x`, `tilesColumn`), not the older frames behind attributes. To give another car one: its `extra` entry, its triangles in `PearlShells`, and for a new kind of piece a slot in `CarLook.EXTRAS`, a shot, a word in `Strings.csv` and an icon in `UI/Components/ExtraSwitch` (`ICONS`; the switch, its icons and words moved there from `Garage.luau` on 2026-12-23, when the dealership got the same switch).
 
 The way out (camera in front, the car parked) is `GarageConfig.exitView`; TUNING.md has it.
 
@@ -5608,6 +5608,30 @@ Input, camera, HUD, the vehicle controller, effects, car looks
 - **The garage view and panel** (`Garage/`): `Garage/Looks` are the older
   layouts the menu's CARS and SETTINGS still draw through; `Garage/Rev` is the
   held REV.
+
+**The dealership, the packs' cars and the switch** (2026-12-23, branch
+`temp-monetary`; the owner: "add the missing car images. for the camry and
+merc - make the button for vip/starter pack styled like the custom shop button
+for the vip customizations. also show the bumper on/off button for it";
+`DealerLot`, `Dealer.luau`):
+- **Pictures** for the Hailuks, Kabris, Karolla and Altema (`Make.painted`, so
+  the car menu and MY CARS have them too). Jobs:
+  `tools/concepts/cars3_art_jobs.json`, each from a capture of our own car;
+  `cars3_cut.py` tidies the cut-outs' edges and two shadows.
+- **The PACK button** of the Kamri Lux and the Shabah is the garage's gold one
+  (straight, `Theme.raised.gold`, a light across it every 3.5 s, `GILT`), and
+  opens the pack's showroom as before. Owned, it is the orange DRIVE.
+- **BUMPER (Kamri Lux) and SPOILER (Karolla)**, the garage's switch
+  (`EXTRA`). On a PC left of the PACK button or DRIVE; with RENT and TEST DRIVE
+  there, left of them, the row running out to the name's edge. On a phone in
+  the card's lower row, or over the rail beside the card while RENT and TEST
+  DRIVE have that row. A tap shows it on the car at once and the camera looks
+  at the piece as the garage's does. On a car you own it is saved
+  (`CosmeticsAction` "equip"); on any other it is only tried, and is as it was
+  when the car is picked again. The Shabah has no piece that comes off.
+- A phone's PACK button stands at the card's foot for a car with no switch.
+- The Shabah is under SEDAN (`GarageConfig.dealer.saloons`): cars are sorted
+  by weight and it weighs 2,100 kg.
 
 **The dealership on a PC, the left side** (2026-12-17, the owner: "see what
 you can do to polish and refine the dealership page", then "mainly the left

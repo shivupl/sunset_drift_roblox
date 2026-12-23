@@ -59,8 +59,10 @@ local Motion = require(UI:WaitForChild("Motion"))
 local Loc = require(UI:WaitForChild("Loc"))
 local Chrome = require(UI:WaitForChild("Chrome"))
 local Sound = require(UI:WaitForChild("Sound"))
+local Shine = require(UI:WaitForChild("Shine"))
 local Components = UI:WaitForChild("Components")
 local Button = require(Components:WaitForChild("Button"))
+local ExtraSwitch = require(Components:WaitForChild("ExtraSwitch"))
 local Panel = require(Components:WaitForChild("Panel"))
 local Tick = require(Components:WaitForChild("Tick"))
 local TabBar = require(Components:WaitForChild("TabBar"))
@@ -106,6 +108,9 @@ export type Model = {
 	testDrive: () -> (),
 	drive: () -> (),
 	back: () -> (),
+	-- The piece that comes off a car (SPOILER, BUMPER): which one `id` has,
+	-- if any; whether it is on the car shown; on or off.
+	extra: { slot: (id: string) -> string?, on: () -> boolean, flip: () -> () },
 }
 export type View = {
 	root: Frame,
@@ -270,7 +275,18 @@ local TICK = { size = 1.7, inset = 0.6 }
 -- left.
 local GRID_TILE = { photoY = 0.4, photoH = 0.54, photoW = 0.9, name = 0.115, word = 0.1, drive = 0.085, pad = 0.07 }
 
+-- The BUMPER or SPOILER switch (the owner, 2026-12-23: "also show the bumper
+-- on/off button for it"): a straight dark block, its icon at the left. `w`:
+-- its width in a PC's row and over a phone's rail, the word over the switch;
+-- from `line` wide (a phone card's whole row) the switch stands at the right
+-- end of the word's line instead.
+local EXTRA = { w = 130, line = 160, icon = 28, pad = 12, gap = 10, word = 15 }
+-- The gold PACK button's light: a pass every so many seconds and its
+-- strength (the garage's: FOOT.sheen).
+local GILT = { every = 3.5, strength = 0.35 }
+
 type Painter = (car: Car, st: Status, cash: number) -> ()
+type Rect = { x: number, y: number, w: number, h: number }
 
 local function share(roomX: number, t: { share: number, least: number, most: number }): number
 	return math.clamp(math.floor(roomX * t.share), t.least, t.most)
@@ -784,7 +800,8 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 	-- RENT (or DRIVE, rented) and TEST DRIVE (or more time, rented) side
 	-- by side, `w` wide and `bh` tall at (x, y) in `parent`.
 	-- `flip`: TEST DRIVE first, so RENT stands next to a BUY after them.
-	local function actionPair(parent: GuiObject, x: number, y: number, w: number, bh: number, flip: boolean?)
+	-- `only`: the cars it is for (a PC's row is narrower beside a switch).
+	local function actionPair(parent: GuiObject, x: number, y: number, w: number, bh: number, flip: boolean?, only: ((car: Car) -> boolean)?)
 		local pairW = math.floor((w - m.gap) / 2)
 		local rentX = if flip then x + w - pairW else x
 		local testX = if flip then x else x + w - pairW
@@ -830,8 +847,9 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		fit(third, style.size)
 		table.insert(painters, function(car: Car, st: Status, _cash: number)
 			-- Yours: nothing to rent or try; DRIVE alone (on BUY's place).
-			second.root.Visible = not st.owned and car.pack == nil
-			third.root.Visible = not st.owned and car.pack == nil
+			local on = not st.owned and car.pack == nil and (only == nil or only(car))
+			second.root.Visible = on
+			third.root.Visible = on
 			if st.rentLeft then
 				second.setText(Loc.t("dealer.drive", nil, "DRIVE"))
 				third.setText(`+{model.rentMinutes} MIN  {Make.money(car.rent)}`)
@@ -849,8 +867,13 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		end)
 	end
 
-	-- The one orange BUY, carrying the price, or what is short.
-	local function buyButton(parent: GuiObject, x: number, y: number, w: number, bh: number)
+	-- The one orange BUY, carrying the price, or what is short. A car only a
+	-- pack has shows the garage's gold PACK button there instead (the owner,
+	-- 2026-12-23: "make the button for vip/starter pack styled like the
+	-- custom shop button for the vip customizations"): straight, gold, a
+	-- light across it. `packY`: where it stands for a car with no switch
+	-- under it (a phone's card, whose lower row is then empty).
+	local function buyButton(parent: GuiObject, x: number, y: number, w: number, bh: number, packY: number?)
 		local style = buttonStyle(m.buyH)
 		local b = Button.new(parent, {
 			text = "",
@@ -872,16 +895,106 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		b.root.Name = "Buy"
 		b.root.Position = UDim2.fromOffset(x, y + lift)
 		fit(b, style.size)
+		local gold = Button.new(parent, {
+			text = "",
+			kind = "primary",
+			width = w,
+			height = bh - lift,
+			style = style,
+			sound = "",
+			straight = true,
+			raised = true,
+			tone = Theme.raised.gold,
+			onActivated = model.buy,
+		})
+		gold.root.Name = "PackAction"
+		fit(gold, style.size)
+		local face = gold.root:FindFirstChild("Face")
+		if face and face:IsA("GuiObject") then
+			Shine.run(Shine.sheenOn(face, Theme.radius.md, GILT.strength), GILT.every)
+		end
 		table.insert(painters, function(car: Car, st: Status, nowCash: number)
 			local need = car.price - nowCash
+			local gilt = car.pack ~= nil and not st.owned
+			b.root.Visible = not gilt
+			gold.root.Visible = gilt
+			local at = if packY and not model.extra.slot(car.id) then packY else y
+			gold.root.Position = UDim2.fromOffset(x, at + lift)
 			if st.owned then
 				b.setText(Loc.t("dealer.drive", nil, "DRIVE"))
 			elseif car.pack then
-				b.setText(`{car.pack} PACK`)
+				gold.setText(`{car.pack} PACK  ›`)
 			else
 				b.setText(if need > 0 then `NEED {Make.money(need)} MORE` else `BUY {Make.money(car.price)}`)
 			end
 		end)
+	end
+
+	-- The switch of the piece that comes off the car picked; gone for a car
+	-- without one. `at`: its place for that car.
+	local function extraTile(parent: GuiObject, at: (car: Car, st: Status) -> Rect)
+		local b = Instance.new("TextButton")
+		b.Name = "Extra"
+		b.Text = ""
+		b.AutoButtonColor = false
+		b.BorderSizePixel = 0
+		b.BackgroundTransparency = 1
+		b.Visible = false
+		b.Parent = parent
+		b.Activated:Connect(model.extra.flip)
+		local block = Theme.raised.block
+		local face = Make.raiseBox(b, Color3.new(1, 1, 1), block.lip)
+		local fall = Instance.new("UIGradient")
+		fall.Rotation = block.turn
+		fall.Color = ColorSequence.new(block.top, block.foot)
+		fall.Parent = face
+		-- The car tiles' hairline: the dark block is lost on the dark floor.
+		Make.stroke(face, Theme.color.line, Theme.stroke.hair)
+		local wash = Make.frame(b, "Wash", Color3.new(1, 1, 1), 0.92)
+		wash.Size = UDim2.fromScale(1, 1)
+		wash.Visible = false
+		Make.corner(wash, Theme.radius.md)
+		Hover.watch(b, function(over: boolean)
+			wash.Visible = over
+		end)
+		local icon = ExtraSwitch.icon(b, EXTRA.icon)
+		icon.tint(block.ink)
+		icon.root.AnchorPoint = Vector2.new(0, 0.5)
+		icon.root.Position = UDim2.new(0, EXTRA.pad, 0.5, 0)
+		local word = Make.text(b, "Word", "", Theme.type.label, block.ink)
+		word.TextXAlignment = Enum.TextXAlignment.Left
+		local sw = ExtraSwitch.new(b)
+		local textX = EXTRA.pad + EXTRA.icon + EXTRA.gap
+		table.insert(painters, function(car: Car, st: Status)
+			local slot = model.extra.slot(car.id)
+			b.Visible = slot ~= nil
+			if not slot then
+				return
+			end
+			local r = at(car, st)
+			local h = r.h - lift
+			b.Position = UDim2.fromOffset(r.x, r.y)
+			b.Size = UDim2.fromOffset(r.w, h)
+			icon.show(slot)
+			word.Text = ExtraSwitch.word(slot)
+			if r.w >= EXTRA.line then
+				word.TextSize = EXTRA.word + 1
+				word.Position = UDim2.fromOffset(textX, 0)
+				word.Size = UDim2.fromOffset(r.w - textX - EXTRA.pad - ExtraSwitch.w, h)
+				sw.root.Position = UDim2.fromOffset(r.w - EXTRA.pad - ExtraSwitch.w, math.floor((h - ExtraSwitch.h) / 2))
+			else
+				local y = math.floor((h - EXTRA.word - 5 - ExtraSwitch.h) / 2)
+				word.TextSize = EXTRA.word
+				word.Position = UDim2.fromOffset(textX, y)
+				word.Size = UDim2.fromOffset(r.w - textX - 4, EXTRA.word)
+				sw.root.Position = UDim2.fromOffset(textX, y + EXTRA.word + 5)
+			end
+			sw.set(model.extra.on())
+		end)
+	end
+	-- RENT and TEST DRIVE stand beside this car's switch.
+	local function paired(car: Car, st: Status): boolean
+		return not st.owned and car.pack == nil
 	end
 
 	local function panelAt(name: string, x: number, y: number, w: number, h: number, from: Vector2): Frame
@@ -1036,8 +1149,16 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		local buyY = pairY - between - m.buyH
 		local g = math.max(math.floor((buyY - fromY - tH) / 2), 2)
 		statTiles(card, pad, fromY + g, innerW, tH, PLATE_PAD)
-		buyButton(card, pad, buyY, innerW, m.buyH)
+		buyButton(card, pad, buyY, innerW, m.buyH, pairY + m.pairH - m.buyH)
 		actionPair(card, pad, pairY, innerW, m.pairH)
+		-- The switch in the card's lower row, where RENT and TEST DRIVE are not;
+		-- beside them, over the rail's right end next to the card.
+		extraTile(root, function(car: Car, st: Status): Rect
+			if paired(car, st) then
+				return { x = cx - m.gap - EXTRA.w, y = below - m.pairH, w = EXTRA.w, h = m.pairH }
+			end
+			return { x = cx + pad, y = cardTop + pairY, w = innerW, h = m.pairH }
+		end)
 		centre = (mg + cx) / 2
 	else
 		------------------------------------------------------------------
@@ -1356,8 +1477,23 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		local function buttonRow(x: number, y: number, w: number, bh: number)
 			local buyW = math.floor(w * 0.4)
 			local pairW = w - buyW - m.gap
-			actionPair(floor, x, y, pairW, bh, true)
-			buyButton(floor, x + pairW + m.gap, y, buyW, bh)
+			local buyX = x + pairW + m.gap
+			-- Beside a switch the row runs out to the left as far as the name's
+			-- edge, and RENT and TEST DRIVE give up what is still short.
+			local beside = EXTRA.w + m.gap
+			local from = math.max(ax, x - beside)
+			local function has(car: Car): boolean
+				return model.extra.slot(car.id) ~= nil
+			end
+			actionPair(floor, x, y, pairW, bh, true, function(car: Car): boolean
+				return not has(car)
+			end)
+			actionPair(floor, from + beside, y, buyX - m.gap - from - beside, bh, true, has)
+			buyButton(floor, buyX, y, buyW, bh)
+			-- Alone with BUY it stands next to it.
+			extraTile(floor, function(car: Car, st: Status): Rect
+				return { x = if paired(car, st) then from else buyX - beside, y = y, w = EXTRA.w, h = bh }
+			end)
 		end
 		do -- the name and the stats over a thin gold line, the buttons under its far end
 			local rw = math.min(aw, PC.rowW)

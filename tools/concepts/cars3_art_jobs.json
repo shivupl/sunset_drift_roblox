@@ -1,0 +1,59 @@
+{
+ "defaults": {
+  "model": "google/nano-banana-2.1",
+  "resolution": "1K",
+  "aspect_ratio": "21:9",
+  "refs_note": "REFERENCE IMAGES are attached. The text below says what each one is.",
+  "style": "Output: one painted illustration, in the same realistic painting style, colours and warm dusk light as the mock-up's scene. No text, no letters, no numbers, no UI, no panels, no cards, no buttons, no icons, no coins, no watermark, no border, no frame."
+ },
+ "jobs": [
+  {
+   "name": "car_hailuks",
+   "out": "assets/generated/ui/cars3/hailuks_floor.png",
+   "aspect_ratio": "16:9",
+   "what": "Dealership and car menu: the missing painting of the hailuks (the owner, 2026-12-23: \"add the missing car images\")",
+   "refs": [
+    "assets/generated/ui/cars3/ref_hailuks.png",
+    "assets/generated/ui/cars2/kamri07_floor.png"
+   ],
+   "style": "Output: one painted car standing on a perfectly flat, perfectly even light grey studio floor that fills the whole frame edge to edge: no horizon, no wall, no gradient, no vignette, no texture, no reflections, no platform, the same plain light grey everywhere except in the car's shadow. Realistic painting style as image 2. No text, no letters, no numbers, no UI, no watermark, no border.",
+   "prompt": "Image 1 is a simple render of a white four-door pickup truck with an open bed from our own game (ignore its glowing headlights and its background). Image 2 shows the painting style, the viewpoint, the light and the plain floor to use (it is a different car: take nothing of its shape). Paint the car of image 1 as a realistic, finely detailed painting in the style of image 2: keep image 1's car exactly, its raised height, its open cargo bed behind the cab, its bonnet scoop, its grille of two dark slots, its grey lower front bumper guard, its side steps, its chunky off-road tyres and its silver five-spoke wheels, in clean white paint, with dark tinted glass. The round shape in the middle of the grille is plain and empty. Show it from the viewpoint of image 2: a front three-quarter view with the FRONT of the car at the LEFT of the frame and the tailgate at the right. Do not mirror it. The light is image 2's: a calm dusk, a low warm sun far off to the left and a little behind the car, giving a soft warm glow along the front and the left edges of the car and cool soft shade on its side. The car stands on the plain light grey floor and throws one soft neutral dark grey shadow: deepest under the body and where each tyre touches the floor, spreading a short way to the right of the car and toward the viewer, no farther than half the car's height. All four tyres plainly rest on the floor. No other shadow, no second light. Headlights off. No badges, no logos, no emblems, no writing, a blank white number plate with nothing on it. The whole car and its whole shadow are inside the frame with a margin all round; the car fills about two thirds of the frame's width."
+  },
+  {
+   "name": "car_kabris",
+   "out": "assets/generated/ui/cars3/kabris_floor.png",
+   "aspect_ratio": "16:9",
+   "what": "Dealership and car menu: the missing painting of the kabris (the owner, 2026-12-23: \"add the missing car images\")",
+   "refs": [
+    "assets/generated/ui/cars3/ref_kabris.png",
+    "assets/generated/ui/cars2/kamri07_floor.png"
+   ],
+   "style": "Output: one painted car standing on a perfectly flat, perfectly even light grey studio floor that fills the whole frame edge to edge: no horizon, no wall, no gradient, no vignette, no texture, no reflections, no platform, the same plain light grey everywhere except in the car's shadow. Realistic painting style as image 2. No text, no letters, no numbers, no UI, no watermark, no border.",
+   "prompt": "Image 1 is a simple render of a white four-door saloon, large and low from our own game (ignore its glowing headlights and its background). Image 2 shows the painting style, the viewpoint, the light and the plain floor to use (it is a different car: take nothing of its shape). Paint the car of image 1 as a realistic, finely detailed painting in the style of image 2: keep image 1's car exactly, its body shape and proportions, its black honeycomb grille, its twin round headlights, the small vent behind its front wheel, and its black steel wheels with a small silver centre, in clean white paint. Its tyres are ordinary BLACK rubber (image 1 draws them pale by mistake), with dark tinted glass.  Show it from the viewpoint of image 2: a front three-quarter view with the FRONT of the car at the LEFT of the frame and the boot at the right. Do not mirror it. The light is image 2's: a calm dusk, a low warm sun far off to the left and a little behind the car, giving a soft warm glow along the front and the left edges of the car and cool soft shade on its side. The car stands on the plain light grey floor and throws one soft neutral dark grey shadow: deepest under the body and where each tyre touches the floor, spreading a short way to the right of the car and toward the viewer, no farther than half the car's height. All four tyres plainly rest on the floor. No other shadow, no second light. Headlights off. No badges, no logos, no emblems, no writing, a blank white number plate with nothing on it. The whole car and its whole shadow are inside the frame with a margin all round; the car fills about two thirds of the frame's width."
+  },
+  {
+   "name": "car_karolla",
+   "out": "assets/generated/ui/cars3/karolla_floor.png",
+   "aspect_ratio": "16:9",
+   "what": "Dealership and car menu: the missing painting of the karolla (the owner, 2026-12-23: \"add the missing car images\")",
+   "refs": [
+    "assets/generated/ui/cars3/ref_karolla.png",
+    "assets/generated/ui/cars2/kamri07_floor.png"
+   ],
+   "style": "Output: one painted car standing on a perfectly flat, perfectly even light grey studio floor that fills the whole frame edge to edge: no horizon, no wall, no gradient, no vignette, no texture, no reflections, no platform, the same plain light grey everywhere except in the car's shadow. Realistic painting style as image 2. No text, no letters, no numbers, no UI, no watermark, no border.",
+   "prompt": "Image 1 is a simple render of a deep blue four-door nineties saloon, lowered from our own game (ignore its glowing headlights and its background). Image 2 shows the painting style, the viewpoint, the light and the plain floor to use (it is a different car: take nothing of its shape). Paint the car of image 1 as a realistic, finely detailed painting in the style of image 2: keep image 1's car exactly, its body shape and proportions, its slim dark grille, its wide rectangular headlights, its orange bumper lamps, its black front lip, the black strip along its doors, its white deep-dish mesh wheels, its red bucket seats seen through the glass and its blue rear wing standing on the boot, in the same saturated deep blue paint, with dark tinted glass.  Show it from the viewpoint of image 2: a front three-quarter view with the FRONT of the car at the LEFT of the frame and the boot and its wing at the right. Do not mirror it. The light is image 2's: a calm dusk, a low warm sun far off to the left and a little behind the car, giving a soft warm glow along the front and the left edges of the car and cool soft shade on its side. The car stands on the plain light grey floor and throws one soft neutral dark grey shadow: deepest under the body and where each tyre touches the floor, spreading a short way to the right of the car and toward the viewer, no farther than half the car's height. All four tyres plainly rest on the floor. No other shadow, no second light. Headlights off. No badges, no logos, no emblems, no writing, a blank white number plate with nothing on it. The whole car and its whole shadow are inside the frame with a margin all round; the car fills about two thirds of the frame's width."
+  },
+  {
+   "name": "car_altema",
+   "out": "assets/generated/ui/cars3/altema_floor.png",
+   "aspect_ratio": "16:9",
+   "what": "Dealership and car menu: the missing painting of the altema (the owner, 2026-12-23: \"add the missing car images\")",
+   "refs": [
+    "assets/generated/ui/cars3/ref_altema.png",
+    "assets/generated/ui/cars2/kamri07_floor.png"
+   ],
+   "style": "Output: one painted car standing on a perfectly flat, perfectly even light grey studio floor that fills the whole frame edge to edge: no horizon, no wall, no gradient, no vignette, no texture, no reflections, no platform, the same plain light grey everywhere except in the car's shadow. Realistic painting style as image 2. No text, no letters, no numbers, no UI, no watermark, no border.",
+   "prompt": "Image 1 is a simple render of a white modern four-door saloon from our own game (ignore its glowing headlights and its background). Image 2 shows the painting style, the viewpoint, the light and the plain floor to use (it is a different car: take nothing of its shape). Paint the car of image 1 as a realistic, finely detailed painting in the style of image 2: keep image 1's car exactly, its body shape and proportions, its V-shaped grille of horizontal bars in a silver frame, its swept-back headlights with arrow-shaped lights and an orange corner, its door mirrors and its silver ten-spoke wheels, in clean white paint, with dark tinted glass.  Show it from the viewpoint of image 2: a front three-quarter view with the FRONT of the car at the LEFT of the frame and the boot at the right. Do not mirror it. The light is image 2's: a calm dusk, a low warm sun far off to the left and a little behind the car, giving a soft warm glow along the front and the left edges of the car and cool soft shade on its side. The car stands on the plain light grey floor and throws one soft neutral dark grey shadow: deepest under the body and where each tyre touches the floor, spreading a short way to the right of the car and toward the viewer, no farther than half the car's height. All four tyres plainly rest on the floor. No other shadow, no second light. Headlights off. No badges, no logos, no emblems, no writing, a blank white number plate with nothing on it. The whole car and its whole shadow are inside the frame with a margin all round; the car fills about two thirds of the frame's width."
+  }
+ ]
+}

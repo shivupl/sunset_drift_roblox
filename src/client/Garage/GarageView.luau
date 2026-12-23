@@ -1950,6 +1950,12 @@ function GarageView.say(text: string)
 	notice(text)
 end
 
+-- A car's saved look, as its preview is dressed (the dealership's BUMPER and
+-- SPOILER switch goes from it).
+function GarageView.savedLook(carId: string): CarLook.Look
+	return savedLook(carId)
+end
+
 -- The car on the turntable, for CarCosmetics.apply.
 function GarageView.preview(): Model?
 	local p = preview
