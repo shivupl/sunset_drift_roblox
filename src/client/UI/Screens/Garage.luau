@@ -47,6 +47,11 @@ local Chrome = require(UI:WaitForChild("Chrome"))
 local Fade = require(UI:WaitForChild("Fade"))
 local GarageColors = require(UI:WaitForChild("GarageColors"))
 local RevealPlayer = require(Components:WaitForChild("RevealPlayer"))
+local TierMark = require(Components:WaitForChild("TierMark"))
+local Prize = require(Components:WaitForChild("Prize"))
+local Shine = require(UI:WaitForChild("Shine"))
+local CaseConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CaseConfig"))
+local CosmeticsConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CosmeticsConfig"))
 local Client = UI.Parent
 local Hover = require(Client:WaitForChild("Hover"))
 local TopBar = require(Client:WaitForChild("TopBar"))
@@ -3897,6 +3902,12 @@ end
 -- label's letters at this size (ItemCard.wordSize).
 local WORD_SIZE = 14
 
+-- The dressed panel's foot (the owner, 2026-12-23: "overall do a full polish
+-- and refinement of the right side of the garage UI"): the name's largest
+-- size, its rarity's line and letters under it, the ✓ ON YOUR CAR's letters,
+-- and the seconds between two lights across the gold VIP PACK.
+local FOOT = { name = 18, tierH = 14, tier = 12, done = 16, sheen = 3.5 }
+
 local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2, bodyY: number, sideRoom: number, polish: string, variant: string, dressed: boolean?, place: CardsPlace?): TilesSide
 	local m = PINS
 	local cardStyle = cardsLook()
@@ -3980,6 +3991,43 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 	})
 	action.root.Name = "Action"
 	action.root.Position = UDim2.fromOffset(panelW - m.pad - actionW, footY + Theme.raisedLift)
+	-- (Dressed: the gold one in its place, for what only a pack has; the
+	-- packs' foil with a light across it. Both say the same words.)
+	local gold: Button.Button? = nil
+	if dressed then
+		local b = Button.new(panel, {
+			text = "",
+			kind = "primary",
+			width = actionW,
+			height = m.footH - Theme.raisedLift,
+			style = { font = Theme.type.button.font, size = m.actionSize },
+			sound = "",
+			straight = true,
+			raised = true,
+			tone = Theme.raised.gold,
+			onActivated = function()
+				if not ctx.busy() then
+					ctx.act.action()
+				end
+			end,
+		})
+		b.root.Name = "PackAction"
+		b.root.Position = action.root.Position
+		b.root.Visible = false
+		local face = b.root:FindFirstChild("Face")
+		if face and face:IsA("GuiObject") then
+			Shine.run(Shine.sheenOn(face, Theme.radius.md, 0.35), FOOT.sheen)
+		end
+		gold = b
+	end
+	-- (Dressed: what is on the car says so in green where the action was: a
+	-- faded button there read as one that does not work.)
+	local done = Make.text(panel, "Done", "", Theme.type.label, Theme.color.owned)
+	done.Size = UDim2.fromOffset(actionW, m.footH)
+	done.Position = UDim2.fromOffset(panelW - m.pad - actionW, footY)
+	done.TextXAlignment = Enum.TextXAlignment.Center
+	done.TextSize = FOOT.done
+	done.Visible = false
 	local wordW = if stacked then math.floor(innerW * CARDS.nameShare) else innerW - actionW - 6
 	local footName = Make.text(panel, "Showing", "", Theme.type.label)
 	footName.Size = UDim2.fromOffset(wordW - 2, 16)
@@ -3988,6 +4036,20 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 	footCap.MaxTextSize = Theme.type.label.size
 	footCap.MinTextSize = 8
 	footCap.Parent = footName
+	-- (Dressed: the name as large as its room lets it be, on two lines if it
+	-- must, and its rarity under it. The price was there: the action says it.)
+	if dressed then
+		footName.TextWrapped = true
+		footName.TextYAlignment = Enum.TextYAlignment.Bottom
+		footName.LineHeight = 0.9
+		footCap.MaxTextSize = FOOT.name
+	end
+	local tierRow = Make.frame(panel, "Tier")
+	tierRow.Size = UDim2.fromOffset(wordW - 2, FOOT.tierH)
+	tierRow.Position = UDim2.fromOffset(m.pad + 2, footY + m.footH - FOOT.tierH - 3)
+	tierRow.Visible = false
+	Make.list(tierRow, false, 4)
+	local tierShown: string? = nil
 	local priceRow = Make.frame(panel, "Price")
 	priceRow.Size = UDim2.fromOffset(wordW - 2, 16)
 	local priceList = Make.list(priceRow, false, 4)
@@ -4070,8 +4132,8 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 	-- Over the peek's fade, which crosses the panel: the bar stays whole.
 	track.ZIndex = 3
 	Make.corner(track, Theme.radius.pill)
-	local thumb = Make.frame(track, "Thumb", Theme.color.gold, 0)
-	thumb.ZIndex = 3
+	local thumb = Make.frame(track, "Thumb", if dressed then Theme.color.text else Theme.color.gold, 0)
+	thumb.ZIndex = 5
 	Make.corner(thumb, Theme.radius.pill)
 	local function paintMore()
 		local win = grid.AbsoluteSize.Y
@@ -4091,6 +4153,46 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 	grid:GetPropertyChangedSignal("CanvasPosition"):Connect(paintMore)
 	grid:GetPropertyChangedSignal("AbsoluteCanvasSize"):Connect(paintMore)
 	grid:GetPropertyChangedSignal("AbsoluteSize"):Connect(paintMore)
+
+	-- Dressed: the track wears the rarities it runs past, so the rare ones far
+	-- down a list show from its top (thirty paints: the first legendary is
+	-- eleven rows under the first card).
+	local bands: { Frame } = {}
+	local function paintBands(entries: { Types.Entry }, across: number)
+		for _, b in bands do
+			b:Destroy()
+		end
+		table.clear(bands)
+		if not dressed then
+			return
+		end
+		local rows = math.ceil(#entries / across)
+		local at = 1
+		while at <= rows do
+			-- (A row of two rarities is the rarer one's.)
+			local function of(row: number): string
+				local e = entries[math.min(row * across, #entries)]
+				return if e.only then "only" else tierOf(e) or "common"
+			end
+			local tier = of(at)
+			local last = at
+			while last < rows and of(last + 1) == tier do
+				last += 1
+			end
+			if tier ~= "common" then
+				local b = Make.frame(track, "Band_" .. tier, if tier == "only" then Color3.new(1, 1, 1) else Theme.tier[tier], 0)
+				b.Position = UDim2.fromScale(0, (at - 1) / rows)
+				b.Size = UDim2.fromScale(1, (last - at + 1) / rows)
+				b.ZIndex = 4
+				if tier == "only" then
+					Prize.foil(b)
+				end
+				Make.corner(b, Theme.radius.pill)
+				table.insert(bands, b)
+			end
+			at = last + 1
+		end
+	end
 
 	type Shown = { entry: Types.Entry, card: ItemCard.Card }
 	local shown: { Shown } = {}
@@ -4228,6 +4330,8 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 				wordSize = WORD_SIZE,
 				plate = enhanced and isPlate,
 				paintedCar = if enhanced and isCar then e.paintedCar else nil,
+				only = if dressed then e.only else nil,
+				pickTone = if dressed then Theme.color.text else nil,
 			})
 			card.root.Name = "Item_" .. e.key
 			-- (The polish, not buildPins': a paint's ball catches the light.)
@@ -4245,10 +4349,23 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 			local item: Shown = { entry = e, card = card }
 			table.insert(shown, item)
 			byKey[e.key] = item
+			-- VIP PACK along a card's foot goes to the pack; the rest of the
+			-- card tries the thing on.
+			local toPack, line = ctx.act.pack, card.foot
+			if dressed and e.only and toPack and line then
+				ctx.tap(line, grid, function()
+					if ctx.stateOf(e).pack then
+						toPack(e)
+					else
+						ctx.act.entry(e)
+					end
+				end, card.press)
+			end
 			ctx.tap(card.root, grid, function()
 				ctx.act.entry(e)
 			end, card.press)
 		end
+		paintBands(entries, cols)
 		paintMore()
 	end
 
@@ -4275,7 +4392,7 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 			elseif st.kind == "note" then
 				kind = "note"
 			end
-			item.card.set({ picked = st.chosen, disabled = st.disabled, word = w, wordKind = kind })
+			item.card.set({ picked = st.chosen, disabled = st.disabled, word = w, wordKind = kind, link = if dressed then st.pack else nil })
 		end
 
 		local f = ctx.foot()
@@ -4294,8 +4411,18 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 			action.setEnabled(false)
 			action.setText(f.label or Loc.t("action.onCar"))
 		end
+		local gilt = gold
+		if gilt then
+			local pack = f.pack == true
+			gilt.root.Visible = pack
+			gilt.setText(`{f.label or ""}  ›`)
+			local on = a == "oncar"
+			done.Visible = on
+			done.Text = `✓ {Loc.t("action.onCar")}`
+			action.root.Visible = a ~= "none" and not pack and not on
+		end
 		-- What is showing: its name, and its price while it is to be bought.
-		local priced = a == "buy" and f.price > 0
+		local priced = a == "buy" and f.price > 0 and not dressed
 		footName.Text = string.upper(f.name)
 		priceRow.Visible = priced
 		if stacked then
@@ -4307,6 +4434,35 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 			priceRow.Position = UDim2.fromOffset(m.pad + 2, footY + math.floor(m.footH / 2) + 1)
 		end
 		price.Text = Make.money(f.price)
+		if dressed and not stacked then
+			local e = f.entry
+			local tier = if e and not CosmeticsConfig.isStock(e.key) then (if e.only then "only" else tierOf(e)) else nil
+			footName.Size = UDim2.fromOffset(wordW - 2, m.footH - (if tier then FOOT.tierH + 6 else 4))
+			footName.Position = UDim2.fromOffset(m.pad + 2, footY + (if tier then 1 else 2))
+			footName.TextYAlignment = if tier then Enum.TextYAlignment.Bottom else Enum.TextYAlignment.Center
+			tierRow.Visible = tier ~= nil
+			if tier and tier ~= tierShown then
+				for _, c in tierRow:GetChildren() do
+					if c:IsA("GuiObject") then
+						c:Destroy()
+					end
+				end
+				local word: string, tone: Color3
+				if tier == "only" then
+					word, tone = `ONLY IN {e and e.only or ""}`, Theme.color.gold
+				else
+					TierMark.new(tierRow, tier, FOOT.tierH - 2).LayoutOrder = 1
+					word, tone = CaseConfig.tierNames[tier] or string.upper(tier), TierMark.color(tier)
+				end
+				local l = Make.text(tierRow, "Word", word, Theme.type.label, tone)
+				l.TextSize = FOOT.tier
+				l.LayoutOrder = 2
+				l.AutomaticSize = Enum.AutomaticSize.X
+				l.Size = UDim2.fromScale(0, 1)
+				l.TextTruncate = Enum.TextTruncate.None
+			end
+			tierShown = tier
+		end
 	end
 
 	local function reveal(item: Shown)

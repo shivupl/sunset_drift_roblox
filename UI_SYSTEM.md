@@ -4571,6 +4571,35 @@ button colour (`Fade`); the icons in the tiles' words' colour.
 and the `GarageColors` attribute are removed. Captures of all eleven stay on
 the artifact's index.html.
 
+### The garage's cards by rarity, and what only VIP has (2026-12-23)
+
+The owner: "make the effects of legendary/epic etc better in the garage ...
+for the 'exclusive items' ... make sure they are also a bit different and have
+instead of the price at the bottom to purchase - something taking u to the VIP
+pack ... a full polish and refinement of the right side of the garage UI".
+Built in `ItemCard`, `Theme.tierCard`, `tilesCards` (PC and phone alike) and
+`GaragePanel`:
+- **Each tier has a ground of its own** and each step up adds something that
+  moves: common the plain card, rare blue and still, epic violet with a light
+  running round its rim and a sheen, legendary gold falling to bronze with
+  rays turning behind a picture that floats. Not orange: orange is the picked
+  tab's and BUY's. It stays on the card; nothing plays over the screen. (The
+  store's TODAY has cards of its own, `DropCard`, and is as it was.)
+- **What only VIP has** (`Entry.only`, from `vipOnly`) is the packs' foil
+  (`Prize.foil`) with a VIP plate, the name on a dark band, and VIP PACK › in
+  ink on gold where a price would be. A tap on the card tries it on, a tap on
+  that line or on the gold VIP PACK button in the foot opens the VIP showroom
+  (`GaragePanel` `openPack`), whose BACK returns to the same car, page and
+  item, still tried on. Owned, it reads ✓ OWNED or ON CAR like the rest.
+- **The foot**: the name large with its rarity under it, BUY with the price
+  (said once), and ✓ ON YOUR CAR as green words, not a faded button. It speaks
+  only for the page it is on: something tried on elsewhere stays on the car
+  and is offered on its own page (`triedHere`).
+- **The scroll track wears the rarities it runs past**, so the rare ones far
+  down thirty paints show from the top. The picked card's outline is white,
+  since gold is legendary's.
+- Order: stock, then rarity, then price, then what only VIP has.
+
 ## Settings overhauled (2026-12-09)
 
 The owner: "the same button treatment and work do for the settings page but

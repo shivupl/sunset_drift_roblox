@@ -98,6 +98,16 @@ local function rim(o: GuiObject, thick: number)
 	return s
 end
 
+-- The same foil for a card that is not one of these: the garage's, of a
+-- thing only a pack has (ItemCard's `only`). `small`: the brighter one, for
+-- a strip that dark words (Prize.INK) stand on.
+function Prize.foil(o: GuiObject, small: boolean?)
+	foil(o, if small then FOIL.small else FOIL.ground)
+end
+Prize.INK = INK
+Prize.RIM = FOIL.rim
+Prize.RIM_SECONDS = FOIL.rimSeconds
+
 -- The gold plate that says it: ONLY IN VIP. As wide as its words.
 function Prize.plate(parent: Instance, text: string, h: number): Frame
 	local f = Make.frame(parent, "Only", WHITE, 0)

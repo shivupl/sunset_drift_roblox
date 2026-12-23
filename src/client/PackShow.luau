@@ -83,8 +83,10 @@ local opening = false
 local celebrating = false
 -- When the car may next shoot its flames by itself (os.clock; 0: not set).
 local flameAt = 0
--- Where BACK goes: the dealership's car it came from, or the store.
-local from: string? = nil
+-- Where BACK goes: the dealership's car or the garage's it came from
+-- (`ready` runs first), or the store.
+type From = { mode: GarageView.Mode, car: string, ready: (() -> ())? }
+local from: From? = nil
 local after: { store: boolean, drive: string? } = { store = false, drive = nil }
 local conns: { RBXScriptConnection } = {}
 
@@ -431,9 +433,15 @@ local function back()
 		return
 	end
 	GarageSounds.play("tap")
-	local car = from
-	if car and GarageView.turnInto("dealer", car) then
-		return
+	local was = from
+	if was then
+		local ready = was.ready
+		if ready then
+			ready()
+		end
+		if GarageView.turnInto(was.mode, was.car) then
+			return
+		end
 	end
 	after = { store = true, drive = nil }
 	GarageView.leave()
@@ -682,17 +690,21 @@ local function onLeave()
 	end
 end
 
--- A pack's showroom, from anywhere; `car`: from the dealership, on that car
--- (BACK goes back to it). False when it could not open.
-function PackShow.open(id: string, car: string?): boolean
+-- A pack's showroom, from anywhere; `car`: from the dealership or the
+-- garage, with that car up (BACK goes back to it, `ready` called just before:
+-- the garage has the item it left on tried on again). False when it could
+-- not open.
+function PackShow.open(id: string, car: string?, ready: (() -> ())?): boolean
 	if not ShopConfig.packs[id] or gui then
 		return false
 	end
 	packId, entered = id, id
 	GarageView.setPackRoom(GarageConfig.packs.rooms[id])
-	if car and GarageView.mode() == "dealer" and GarageView.isOpen() then
+	local mode: GarageView.Mode = GarageView.mode()
+	if car and mode ~= "pack" and GarageView.isOpen() then
 		local went = GarageView.turnInto("pack", pack().car)
-		from = if went then car else nil
+		local here: From = { mode = mode :: GarageView.Mode, car = car, ready = ready }
+		from = if went then here else nil
 		return went
 	end
 	from = nil

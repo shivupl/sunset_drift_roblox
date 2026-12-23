@@ -74,24 +74,66 @@ Theme.tier = {
 Theme.tierGlow = { common = 0.8, rare = 0.45, epic = 0.3, legendary = 0.15 } :: { [string]: number }
 -- What else a card wears by tier (ItemCard; the owner, 2026-12-18: "work on
 -- making the tiles better and the effects also way better as they get rarer
--- and rarer"). All of it is on the card itself, none over the screen
--- (sparkles and light flashes were rejected, 2026-11-11). The builder's
--- numbers, not yet seen by the owner.
---   edge     the outline in the tier's colour, this see-through (1: the
---            plain hairline)
---   wash     the tier's colour laid over the card's top, fading out by its
---            middle, this see-through at the top (1: none)
+-- and rarer"; 2026-12-23: "make the effects of legendary/epic etc better in
+-- the garage"). Until then a tier was its colour washed over the same violet
+-- card, and gold over violet is mud: a legendary read as mustard. Now each
+-- has a ground of its own, and each step up adds one thing that moves:
+-- common none, rare none (a blue ground), epic a light that runs round its
+-- rim, legendary turning rays and a picture that floats besides. All of it
+-- is on the card itself, none over the screen (sparkles and light flashes
+-- were rejected, 2026-11-11). What only a pack has is above them all, in
+-- foil (UI/Components/Prize).
+--   ground   the card's colours, top to foot (nil: the plain card)
+--   light    the glow behind the picture
+--   rim      its outline's colours; `rimSeconds` for one turn (0: still)
 --   sheen    a band of light crosses the card every this many seconds
 --            (0: never), `shine` see-through at its brightest
---   breathe  the glow behind the picture swells and settles by this much
---            transparency, over `breatheSeconds` each way (0: still)
+--   rays     light turning behind the picture, this see-through (1: none)
+--   float    the picture rises and settles by this share of the card (0: no)
+export type TierCard = {
+	ground: ColorSequence?,
+	light: Color3?,
+	rim: ColorSequence?,
+	rimSeconds: number,
+	sheen: number,
+	shine: number,
+	rays: number,
+	float: number,
+}
+local function run(...: string): ColorSequence
+	local keys: { ColorSequenceKeypoint } = {}
+	local list = { ... }
+	for i, c in list do
+		table.insert(keys, ColorSequenceKeypoint.new((i - 1) / (#list - 1), hex(c)))
+	end
+	return ColorSequence.new(keys)
+end
 Theme.tierCard = {
-	common = { edge = 1, wash = 1, sheen = 0, shine = 1, breathe = 0 },
-	rare = { edge = 0.3, wash = 0.86, sheen = 0, shine = 1, breathe = 0 },
-	epic = { edge = 0.1, wash = 0.74, sheen = 7, shine = 0.72, breathe = 0 },
-	legendary = { edge = 0, wash = 0.6, sheen = 4.5, shine = 0.55, breathe = 0.14 },
-} :: { [string]: { edge: number, wash: number, sheen: number, shine: number, breathe: number } }
-Theme.tierBreatheSeconds = 1.8
+	common = { rimSeconds = 0, sheen = 0, shine = 1, rays = 1, float = 0 },
+	rare = {
+		ground = run("#2F74B8", "#1F3F78", "#1C2147"),
+		light = hex("#7CC8FF"),
+		rim = run("#8FD2FF", "#3FA9FF", "#2A5FA8"),
+		rimSeconds = 0, sheen = 0, shine = 1, rays = 1, float = 0,
+	},
+	epic = {
+		ground = run("#9A45E8", "#5C239E", "#2A1250"),
+		light = hex("#E0A8FF"),
+		rim = run("#7A35C8", "#B05CFF", "#F6E4FF", "#B05CFF", "#7A35C8"),
+		rimSeconds = 4, sheen = 6, shine = 0.7, rays = 1, float = 0,
+	},
+	legendary = {
+		-- Gold falling to bronze, not orange: orange is the picked tab's and
+		-- BUY's, and a card of it beside them was the loudest thing there.
+		ground = run("#DDA02C", "#8F4F17", "#3A1A18"),
+		light = hex("#FFF0B8"),
+		rim = run("#E07A18", "#FFC83D", "#FFFFFF", "#FFC83D", "#E07A18"),
+		rimSeconds = 2.8, sheen = 0, shine = 1, rays = 0.35, float = 0.035,
+	},
+} :: { [string]: TierCard }
+-- One turn of a legendary's rays, and one way of its float, seconds.
+Theme.tierRaySeconds = 14
+Theme.tierFloatSeconds = 1.5
 Theme.tierOrder = { "common", "rare", "epic", "legendary" }
 Theme.tierMark = {
 	common = "dot",
@@ -208,7 +250,7 @@ Theme.packTail = hex("#DCC7AE")
 -- Spacing, radii and strokes, in reference pixels.
 Theme.space = { xs = 4, sm = 8, md = 12, lg = 16, xl = 24, xxl = 32 }
 Theme.radius = { sm = 6, md = 10, lg = 14, pill = 999 }
-Theme.stroke = { hair = 1, picked = 2 }
+Theme.stroke = { hair = 1, picked = 2, rare = 1.5 } -- rare: a rim a light runs round
 -- A finger's smallest target (the brief: at least 44 px).
 Theme.minTarget = 44
 

@@ -19,6 +19,19 @@ function TierMark.rank(tier: string): number
 	return table.find(Theme.tierOrder, tier) or 1
 end
 
+-- The mark on a dark disc, for a ground of the tier's own colour (ItemCard).
+-- (Not the daily case's painted emblems: they are 192 px, and Roblox shrinks
+-- a GUI picture with no mipmaps, so at 16 px they break up.)
+function TierMark.badge(parent: Instance?, tier: string, size: number): Frame
+	local disc = Make.frame(parent, "TierBadge", Theme.color.ground, 0.25)
+	disc.Size = UDim2.fromOffset(size, size)
+	Make.corner(disc, Theme.radius.pill)
+	local mark = TierMark.new(disc, tier, math.floor(size * 0.74))
+	mark.AnchorPoint = Vector2.new(0.5, 0.5)
+	mark.Position = UDim2.fromScale(0.5, 0.5)
+	return disc
+end
+
 function TierMark.new(parent: Instance?, tier: string, size: number): Frame
 	local c = TierMark.color(tier)
 	local holder = Make.frame(parent, "TierMark")

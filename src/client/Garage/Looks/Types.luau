@@ -46,6 +46,8 @@ export type Entry = {
 	tier: string?,
 	-- Painted cutout car with ground shadow (Make.painted) for car cards.
 	paintedCar: Make.Painted?,
+	-- Only a pack has it: that pack's name (VIP).
+	only: string?,
 }
 
 -- The word under an item's name (UI_SYSTEM.md "Shop items").
@@ -58,6 +60,10 @@ export type EntryState = {
 	word: string,
 	kind: WordKind,
 	starred: boolean?, -- its own star lit (a car card's, a wished drop's)
+	-- Only a pack has it and you do not: the words that lead to the pack's
+	-- showroom (VIP PACK), for a layout with `act.pack`; `word` still says it
+	-- for one without.
+	pack: string?,
 }
 
 -- What the action button does now: BUY the preview, DRIVE THIS car (or
@@ -71,6 +77,9 @@ export type Foot = {
 	price: number,
 	entry: Entry?, -- the item it names, for its swatch
 	label: string?, -- the green action's words, when not DRIVE THIS
+	-- The action leads to a pack's showroom (its words are `label`), for a
+	-- layout that dresses it as the packs' own; the rest draw it as DRIVE.
+	pack: boolean?,
 }
 
 -- What a screen shows above its items instead of (or before) them: the
@@ -95,6 +104,7 @@ export type Actions = {
 	collapse: () -> (),
 	star: (() -> ())?, -- the favourite star tapped
 	starEntry: ((e: Entry) -> ())?, -- a card's own star tapped
+	pack: ((e: Entry) -> ())?, -- to the showroom of the pack that has it
 	customize: (() -> ())?, -- CUSTOMIZE on the picked car (the menu)
 	second: (() -> ())?, -- the second action beside the main one (the store's TRY ON)
 }

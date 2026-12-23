@@ -98,6 +98,7 @@ local CosmeticsConfig = require(Shared:WaitForChild("CosmeticsConfig"))
 local CaseConfig = require(Shared:WaitForChild("CaseConfig"))
 local Store = require(Shared:WaitForChild("Store"))
 local StoreConfig = require(Shared:WaitForChild("StoreConfig"))
+local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
 local CarLook = require(Shared:WaitForChild("CarLook"))
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
 local VehicleRig = require(Shared:WaitForChild("VehicleRig"))
@@ -112,6 +113,7 @@ local CarCosmetics = require(Client:WaitForChild("CarCosmetics"))
 local Reveal = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("RevealPlayer"))
 local ItemPicture = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("ItemPicture"))
 local SpawnMenu = require(Client:WaitForChild("SpawnMenu"))
+local PackShow = require(Client:WaitForChild("PackShow"))
 local CarArt = require(Client:WaitForChild("CarPicker"):WaitForChild("Art"))
 local GarageView = require(script.Parent:WaitForChild("GarageView"))
 local GarageSounds = require(script.Parent:WaitForChild("GarageSounds"))
@@ -523,6 +525,14 @@ local function priceOf(item: CosmeticsConfig.Item): number
 	return item.price
 end
 
+-- The store's TRY ON (Menu/Today): the item to show on the car as the
+-- garage opens, left on the player as "<item id>|<os.clock()>" (the menu
+-- cannot call this module: it requires the menu). One left by a visit that
+-- never arrived is ignored after TRY_SECONDS. The way back from the VIP
+-- pack's showroom leaves one too (openPack).
+local TRY_ATTRIBUTE = "GarageTryOn"
+local TRY_SECONDS = 20
+
 -- Not sold here, now: the daily case's, the VIP pass's, a Robux look
 -- (the store sells it) or a drop on a day the store's shelf does not have
 -- it (Store; a drop on today's shelf is bought here like any item).
@@ -564,6 +574,7 @@ local function entryOf(item: CosmeticsConfig.Item): Types.Entry
 		price = priceOf(item),
 		rare = item.rare == true,
 		shape = if PALETTES[cat] then "swatch" elseif WIDE[cat] then "wide" else "row",
+		only = if item.vipOnly then string.upper(ShopConfig.passes.vip.name) else nil,
 		fades = true,
 		draw = function(tile: Frame)
 			drawItemTile(tile, item)
@@ -674,11 +685,15 @@ local function entries(): { Types.Entry }
 			end
 			-- By rarity, plainest first, the factory's own before them all
 			-- (the owner, 2026-12-18: "sort the displayed items by rarity
-			-- also"); within a tier, the catalog's order.
+			-- also"); within a tier the cheapest first (2026-12-23; it was the
+			-- catalog's order, so prices ran 15, 50, 10, 30), then the
+			-- catalog's order. What only a pack has stands over them all.
 			local at: { [string]: number } = {}
 			for i, e in out do
-				local rank = if CosmeticsConfig.isStock(e.key) then 0 else (table.find(CaseConfig.tiers, Reveal.tierOf(e.key)) or 1)
-				at[e.key] = rank * 1000 + i
+				local rank = if CosmeticsConfig.isStock(e.key) then 0
+					elseif e.only then #CaseConfig.tiers + 1
+					else (table.find(CaseConfig.tiers, Reveal.tierOf(e.key)) or 1)
+				at[e.key] = rank * 1e9 + (if rank == 0 then 0 else e.price * 1000) + i
 			end
 			table.sort(out, function(a, b)
 				return at[a.key] < at[b.key]
@@ -805,6 +820,11 @@ local function context(): Context
 end
 local paintCtx: Context? = nil
 
+-- What leads to the VIP pack's showroom.
+local function packWord(): string
+	return Loc.t("action.vipPack", nil, "VIP PACK")
+end
+
 local function stateOf(e: Types.Entry): Types.EntryState
 	local ctx = paintCtx or context()
 	paintCtx = ctx
@@ -824,6 +844,7 @@ local function stateOf(e: Types.Entry): Types.EntryState
 	local onCar = slotValue(ctx.saved, slot) == e.key
 	local owned = slot == "plate" or CosmeticsConfig.isStock(e.key) or ctx.owned[e.key] == true
 	local word, kind: Types.WordKind
+	local pack: string? = nil
 	if disabled then
 		word, kind = "", "none"
 	elseif onCar then
@@ -832,6 +853,7 @@ local function stateOf(e: Types.Entry): Types.EntryState
 		word, kind = "✓ OWNED", "owned"
 	elseif notForSale(CosmeticsConfig.find(e.key)) then
 		word, kind = notForSale(CosmeticsConfig.find(e.key)) :: string, "note"
+		pack = if e.only then packWord() else nil
 	else
 		word, kind = money(e.price), "price"
 	end
@@ -840,6 +862,7 @@ local function stateOf(e: Types.Entry): Types.EntryState
 		disabled = disabled,
 		word = word,
 		kind = kind,
+		pack = pack,
 	}
 end
 
@@ -848,12 +871,24 @@ local function equipWord(): string
 	return Loc.t("action.equip", nil, "EQUIP")
 end
 
+-- What is tried on, if this page is its page. (The foot named whatever was
+-- tried on last, wherever you went: PLATES said ROSE GOLD, BUY 20,000. Off
+-- its page the thing stays on the car, and its page still offers it.)
+local function triedHere(): { slot: string, id: string }?
+	local p = previewing
+	if not p then
+		return nil
+	end
+	local slot: string? = if tab == "plates" then "plate" else category() :: string?
+	return if p.slot == slot then p else nil
+end
+
 -- What the action button does and the line that names it.
 local function foot(): Types.Foot
 	if tab == "cars" then
 		return { name = carName(carId), rare = false, action = "drive", price = 0, entry = nil }
 	end
-	local p = previewing
+	local p = triedHere()
 	if p and p.slot == "plate" then
 		-- A plate of yours tried on: EQUIP puts it on this car.
 		return { name = if p.id == "" then "My plate" else shownPlate(p.id), rare = false, action = "drive", price = 0, entry = nil, label = equipWord() }
@@ -867,7 +902,10 @@ local function foot(): Types.Foot
 		end
 		if item then
 			local only = notForSale(item)
-			if only then
+			if only == "VIP" then
+				-- To the pack's showroom (doAction).
+				return { name = item.name, rare = true, action = "drive", price = 0, entry = entryOf(item), label = packWord(), pack = true }
+			elseif only then
 				-- Tried on, not bought: the action says where it comes from.
 				return {
 					name = item.name,
@@ -1486,6 +1524,30 @@ local function tapEntry(e: Types.Entry)
 	end
 end
 
+-- To the VIP pack's showroom, and back to this car with this item tried on
+-- (the owner, 2026-12-23: "have instead of the price at the bottom to
+-- purchase - something taking u to the VIP pack"; until then the card said
+-- VIP in grey and the action was a dead IN THE VIP PACK).
+local goingToPack = false
+local function openPack(id: string)
+	if sheet or goingToPack or not inside then
+		return
+	end
+	goingToPack = true
+	GarageSounds.play("tap")
+	-- (Not "tried-on items came off": it comes back with the player.)
+	local was = previewing
+	previewing = nil
+	local went = PackShow.open("vip", carId, function()
+		player:SetAttribute(TRY_ATTRIBUTE, `{id}|{os.clock()}`)
+	end)
+	goingToPack = false
+	if not went and inside then
+		previewing = was
+		refresh()
+	end
+end
+
 local function doAction()
 	if sheet then
 		return
@@ -1496,10 +1558,14 @@ local function doAction()
 		else
 			toast(MESSAGES.busy, "info")
 		end
-	elseif previewing then
-		local p = previewing
+		return
+	end
+	local p = triedHere()
+	if p then
 		if p.slot == "plate" or owns(p.id) then
 			equipPreview()
+		elseif notForSale(CosmeticsConfig.find(p.id)) == "VIP" then
+			openPack(p.id)
 		else
 			openSheet()
 		end
@@ -1650,6 +1716,9 @@ local function makeCtx(g: ScreenGui): Types.Ctx
 			nextLayout = nextLayout,
 			collapse = function()
 				setCollapsed(not collapsed)
+			end,
+			pack = function(e: Types.Entry)
+				openPack(e.key)
 			end,
 		},
 		comesOff = {
@@ -1806,12 +1875,6 @@ end
 -- so the HUD can't change unseen behind the garage.
 local OPEN_ATTRIBUTE = "GarageOpen"
 
--- The store's TRY ON (Menu/Today): the item to show on the car as the
--- garage opens, left on the player as "<item id>|<os.clock()>" (the menu
--- cannot call this module: it requires the menu). One left by a visit that
--- never arrived is ignored after TRY_SECONDS.
-local TRY_ATTRIBUTE = "GarageTryOn"
-local TRY_SECONDS = 20
 -- Where each category's items are: its tab and sub-tab (GarageConfig.views).
 local TRY_AT: { [string]: { tab: Tab, view: string } } = {
 	paint = { tab = "paint", view = "colour" },
@@ -1900,6 +1963,18 @@ local function onEnter(id: string, preview: Model)
 	local shown = previewing
 	if shown then
 		autoPreview(shown.slot :: Category)
+	end
+	if try and tryAt then
+		-- The list opens on it (thirty paints: the rare ones are a long way
+		-- down). A frame on, once the grid has laid its cards out.
+		local id = try.id
+		task.spawn(function()
+			task.wait()
+			local v = view
+			if inside and gui == g and v and v.focus then
+				v.focus(id, true)
+			end
+		end)
 	end
 end
 

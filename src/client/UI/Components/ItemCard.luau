@@ -16,6 +16,7 @@ local Motion = require(UI:WaitForChild("Motion"))
 local Shine = require(UI:WaitForChild("Shine"))
 local TierMark = require(script.Parent:WaitForChild("TierMark"))
 local ItemPicture = require(script.Parent:WaitForChild("ItemPicture"))
+local Prize = require(script.Parent:WaitForChild("Prize"))
 
 local ItemCard = {}
 
@@ -30,6 +31,9 @@ export type State = {
 	wordKind: WordKind,
 	-- On your wishlist: a gold star in its top corner.
 	starred: boolean?,
+	-- The foot leads somewhere (VIP PACK, to the pack's showroom): these
+	-- words in ink on a strip of gold foil, in place of `word`.
+	link: string?,
 }
 export type Props = {
 	width: number,
@@ -84,9 +88,20 @@ export type Props = {
 	-- in the label's letters at this size; nil: the small body letters
 	-- (Theme.type.small), as the store has them.
 	wordSize: number?,
+	-- Only a pack has it: that pack's name (VIP). The card is the packs' foil
+	-- (Prize) in place of its tier's ground, with the name on a gold plate
+	-- where the tier's mark stands (the owner, 2026-12-23: "for the
+	-- 'exclusive items' in the garage selector - make sure they are also a
+	-- bit different").
+	only: string?,
+	-- The picked card's outline (nil: sand gold).
+	pickTone: Color3?,
 }
 export type Card = {
 	root: Frame,
+	-- The line under the name, for a screen that takes a tap on it apart
+	-- from the card's (State.link).
+	foot: Frame?,
 	set: (s: State) -> (),
 	press: (down: boolean) -> (),
 	-- It has just been fitted or bought: it jumps and settles.
@@ -135,41 +150,53 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 	end
 	local scale = Make.scale(root)
 
-	-- The rarity's glow behind the picture (the spec §10.3).
+	-- The ground, by tier (Theme.tierCard) or the packs' foil, then the
+	-- light behind the picture (the spec §10.3) and a legendary's rays.
+	local only = if bare then nil else props.only
 	local tierColor = if props.tier then TierMark.color(props.tier) elseif props.paintedCar then Theme.color.gold else Theme.color.line
-	local glow = Make.image(root, "Glow", Make.art.spot, tierColor, if props.tier then (Theme.tierGlow[props.tier] or 0.45) elseif props.paintedCar then 0.62 else 0.8)
-	glow.Visible = not bare
+	local worn = if props.tier and not bare and not only then Theme.tierCard[props.tier] else nil
+	local ground = if worn then worn.ground else nil
+	if ground or only then
+		local face = Make.frame(root, "Ground", Color3.new(1, 1, 1), 0)
+		face.Size = UDim2.fromScale(1, 1)
+		Make.corner(face, Theme.radius.md)
+		if ground then
+			local fall = Instance.new("UIGradient")
+			fall.Rotation = 90
+			fall.Color = ground
+			fall.Parent = face
+		else
+			Prize.foil(face)
+		end
+	end
+	local rays = if only then 0.45 elseif worn then worn.rays else 1
+	if rays < 1 then
+		-- (Down to the foot's band: cut at the name's strip, their end showed
+		-- as a line across the card.)
+		local window = Make.frame(root, "Light")
+		window.Size = UDim2.fromOffset(w, artH + nameH)
+		window.ClipsDescendants = true
+		Shine.burst(window, w / 2, artH / 2, math.min(w, artH) * 0.72, 4, rays, Theme.tierRaySeconds)
+	end
+	local glow = Make.image(root, "Glow", Make.art.spot, (if worn and worn.light then worn.light else tierColor), if props.tier then (Theme.tierGlow[props.tier] or 0.45) elseif props.paintedCar then 0.62 else 0.8)
+	glow.Visible = not bare and not only
 	glow.AnchorPoint = Vector2.new(0.5, 0.5)
 	glow.Position = UDim2.new(0.5, 0, 0, artH / 2)
-	glow.Size = UDim2.fromOffset(w * 1.5, artH * 1.7)
+	-- (On a ground of its own the light is the picture's, not the card's.)
+	glow.Size = if ground then UDim2.fromOffset(w * 0.95, artH * 1.05) else UDim2.fromOffset(w * 1.5, artH * 1.7)
 
-	-- What the card wears by tier (Theme.tierCard): the tier's colour over
-	-- its top, and for the rarest a glow that breathes.
-	local worn = if props.tier and not bare then Theme.tierCard[props.tier] else nil
-	if worn and worn.wash < 1 then
-		local wash = Make.frame(root, "TierWash", tierColor, 0)
-		wash.Size = UDim2.fromScale(1, 1)
-		Make.corner(wash, Theme.radius.md)
-		local fall = Instance.new("UIGradient")
-		fall.Rotation = 90
-		fall.Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, worn.wash),
-			NumberSequenceKeypoint.new(0.55, 1),
-			NumberSequenceKeypoint.new(1, 1),
-		})
-		fall.Parent = wash
-	end
-	if worn and worn.breathe > 0 and not Motion.calm() then
-		local rest = glow.ImageTransparency
-		task.spawn(function()
-			local info = TweenInfo.new(Theme.tierBreatheSeconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
-			while glow.Parent do
-				TweenService:Create(glow, info, { ImageTransparency = math.max(0, rest - worn.breathe) }):Play()
-				task.wait(Theme.tierBreatheSeconds)
-				TweenService:Create(glow, info, { ImageTransparency = rest }):Play()
-				task.wait(Theme.tierBreatheSeconds)
-			end
-		end)
+	-- The outline's colours, and the light that runs round it.
+	local rimColors = if only then Prize.RIM elseif worn then worn.rim else nil
+	local rimSeconds = if only then Prize.RIM_SECONDS elseif worn then worn.rimSeconds else 0
+	if rimColors and not rim then
+		local run = Instance.new("UIGradient")
+		run.Rotation = 90
+		run.Color = rimColors
+		run.Parent = edge
+		rim = run
+		if rimSeconds > 0 and not Motion.calm() then
+			TweenService:Create(run, TweenInfo.new(rimSeconds, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1), { Rotation = 450 }):Play()
+		end
 	end
 
 	local veil: Frame? = nil
@@ -275,9 +302,27 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 		end
 	end
 
-	if props.tier and TierMark.rank(props.tier) > 1 then
-		local mark = TierMark.new(root, props.tier, math.max(10, math.floor(h * 0.1)))
-		mark.Position = UDim2.fromOffset(5, 5)
+	-- A legendary's picture, and a pack's own, floats (each at its own pace:
+	-- in step they read as one machine).
+	local float = if only then Theme.tierCard.legendary.float elseif worn then worn.float else 0
+	if float > 0 and not Motion.calm() then
+		local at = tile.Position
+		local by = math.floor(h * float + 0.5) / 2
+		tile.Position = at + UDim2.fromOffset(0, by)
+		tile.Rotation = -2
+		Shine.sway(tile, Theme.tierFloatSeconds * (0.9 + 0.25 * math.random()), { Position = at - UDim2.fromOffset(0, by), Rotation = 2 })
+	end
+
+	-- Its mark, on a dark disc so it reads on its own colour, or the pack's
+	-- name on its gold plate.
+	if only then
+		local plate = Prize.plate(root, only, math.max(13, math.floor(h * 0.13)))
+		plate.Position = UDim2.fromOffset(5, 5)
+		plate.ZIndex = 3
+	elseif props.tier and TierMark.rank(props.tier) > 1 then
+		local mark = TierMark.badge(root, props.tier, math.max(14, math.floor(h * 0.15)))
+		mark.Position = UDim2.fromOffset(4, 4)
+		mark.ZIndex = 3
 	end
 
 	if worn and worn.sheen > 0 then
@@ -313,6 +358,11 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 	strip.Position = UDim2.fromOffset(0, artH)
 	strip.Size = UDim2.fromOffset(w, nameH)
 	strip.Visible = not bare
+	if only then
+		-- (The foil is bright: the name keeps a dark band of its own.)
+		strip.BackgroundColor3 = Theme.color.ground
+		strip.BackgroundTransparency = 0.12
+	end
 	local name = Make.text(strip, "Text", props.name, Theme.type.label)
 	-- One line: no taller than a line of its largest size, so a long name
 	-- shrinks instead of wrapping onto a second (a tall card's strip had
@@ -344,6 +394,14 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 	band.Position = UDim2.fromScale(0, 1)
 	band.Size = UDim2.new(1, 0, 1, Theme.radius.md)
 	Make.corner(band, Theme.radius.md)
+	-- The foil a link stands on (State.link), in the band's shape.
+	local gilt = Make.frame(foot, "Link", Color3.new(1, 1, 1), 0)
+	gilt.AnchorPoint = Vector2.new(0, 1)
+	gilt.Position = band.Position
+	gilt.Size = band.Size
+	gilt.Visible = false
+	Make.corner(gilt, Theme.radius.md)
+	Prize.foil(gilt, true)
 	local row = Make.frame(foot, "Row")
 	row.AnchorPoint = Vector2.new(0.5, 0.5)
 	row.Position = UDim2.fromScale(0.5, 0.5)
@@ -368,27 +426,30 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 			return
 		end
 		local picked = s.picked
-		strip.BackgroundTransparency = if picked then 0 else 1
-		name.TextColor3 = if picked then Theme.color.ink else Theme.color.text
+		strip.BackgroundTransparency = if picked then 0 elseif only then 0.12 else 1
+		strip.BackgroundColor3 = if picked or not only then Theme.color.text else Theme.color.ground
+		name.TextColor3 = if picked then Theme.color.ink elseif only then Theme.pack.vip.mid else Theme.color.text
 		edge.Color = if focused then Theme.color.text
-			elseif picked then (if bare then Theme.color.text else Theme.color.gold)
+			elseif picked then (props.pickTone or (if bare then Theme.color.text else Theme.color.gold))
 			elseif rim then Color3.new(1, 1, 1)
-			elseif worn and worn.edge < 1 then tierColor
 			else Theme.color.line
-		edge.Thickness = if picked or focused then Theme.stroke.picked else Theme.stroke.hair
-		edge.Transparency = if picked or focused then 0 elseif worn and worn.edge < 1 and not rim then worn.edge else 0.2
+		edge.Thickness = if picked or focused then Theme.stroke.picked elseif rimSeconds > 0 then Theme.stroke.rare else Theme.stroke.hair
+		edge.Transparency = if picked or focused or rimColors then 0 else 0.2
 		if rim then
 			rim.Enabled = not (picked or focused)
 		end
-		local kind = s.wordKind
+		local link = s.link
+		local kind = if link then "other" else s.wordKind
+		gilt.Visible = link ~= nil
 		foot.Visible = kind ~= "none" and not props.footless
 		coin.Visible = kind == "price"
-		word.Text = if kind == "yours" then (if bare then "✓" else `✓ {s.word}`) else s.word
+		word.Text = if link then `{link}  ›` elseif kind == "yours" then (if bare then "✓" else `✓ {s.word}`) else s.word
 		word.FontFace = if kind == "price" or kind == "other" then Theme.type.number.font elseif props.wordSize then Theme.type.label.font else Theme.type.small.font
 		word.TextSize = if bare then (if kind == "yours" then BARE.tick else BARE.price)
+			elseif link then math.min(Theme.type.number.size, math.floor(footH * 0.8))
 			elseif kind == "price" or kind == "other" then Theme.type.number.size
 			else (props.wordSize or Theme.type.small.size)
-		word.TextColor3 = if kind == "yours" then Theme.color.owned elseif kind == "note" then Theme.color.textDim else Theme.color.gold
+		word.TextColor3 = if link then Prize.INK elseif kind == "yours" then Theme.color.owned elseif kind == "note" then Theme.color.textDim else Theme.color.gold
 		star.Visible = s.starred == true
 		local fade = if s.disabled then Theme.alpha.off else 0
 		tile.BackgroundTransparency = if props.image or props.stroke or props.picture or props.paintedCar or props.plate then 1 else fade
@@ -403,6 +464,7 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 	local grown = if props.still then 1 else Theme.pickScale
 	return {
 		root = root,
+		foot = foot,
 		set = function(s: State)
 			last = s
 			paint()
