@@ -4603,48 +4603,24 @@ Built in `ItemCard`, `Theme.tierCard`, `tilesCards` (PC and phone alike) and
   since gold is legendary's.
 - Order: stock, then rarity, then price, then what only VIP has.
 
-**Versions to choose from (2026-12-23).** The owner: "for the exclusive
-effects/boxes themselves as well as the other regular boxes - please make some
-different versions for all that i can chose from". Two buttons beside the
-panel (PC and phone) walk them where the list stands; VIP's also runs the list
-to the page's VIP card. `Components/CardLooks` draws them and has their
-numbers; `ItemCard` draws the first of each itself. LocalPlayer attributes:
-The first round was `neon`, `slash`, `metal`, `beam` for the boxes and `black`,
-`burst` for VIP (commit 6c68fe2 has them). The owner: "i didnt like any of the
-new 'boxes color' vars u made. for vip - 1,3,4 are not bad but again could use
-some work so make more there. again see if u can redo the entire box design to
-just be better and less ai looking"; then, of a sheet of the first four new
-ones: "judging by the 4 im looking at rn in the studio make more". So those six
-are deleted and the second round is flat: blocks of one colour with hard edges
-(a UIGradient's step, which keeps the card's round corners and can lean), no
-glow behind the picture, no light running round a rim; a legendary has at most
-one light that crosses it now and then.
-- `GarageBoxes` (15): `color` (as above, default), `flat` (the name on a block
-  of the tier's colour), `line` (hollow: the tier is the outline and the name),
-  `corner` (the tier folds over the top left corner, its mark on it), `split`
-  (two flat tones cut on the game's lean), `shelf` (the thing stands on a floor
-  of the tier's colour), `bracket` (four corner marks), `slant` (the name on
-  the game's own leaning block), `block` (name and price on one block of the
-  tier's colour), `solid` (three tones of the tier's colour), `tab` (a tab
-  hangs from the top edge with the mark), `base` (a bar under the name),
-  `spine` (the colour down the left edge), `sun` (a flat half sun behind the
-  thing), `stripe` (a pair of racing stripes).
-- `GarageVip` (8): `foil` (default), `holo`, `bar` (the three the owner called
-  not bad, as built), `sheet` (a gold leaf frame round a dark window), `prism`
-  (black; the hologram only on the outline, the name's strip and the plate),
-  `ingot` (a flat cast bar, VIP struck in), `ticket` (a gold pass: tear line,
-  side notches, VIP stamped), `stripe` (dark, a pair of gold racing stripes).
-
-A look hands the card a `Dress` (CardLooks): its outline, corners, where the
-picture stands, the name's strip and ink, the foot's band and ink, and whether
-it has drawn the tier's mark or the pack's plate itself. Awaiting the picks;
-then the other looks and both buttons go. The VIP plate moved to the top
-right, off a flame's pipe.
-
-To see them all at once without Play: a sheet can be drawn in Edit from a
-clone of `Client.UI` (require the clone's `Components.ItemCard`, draw cards on
-a ScreenGui in StarterGui; CoreGui does not show in the Edit view). Remove it
-before Play: StarterGui is copied to the player.
+**Versions to choose from (2026-12-23), settled the same day.** The owner
+asked for versions of the boxes and of the VIP cards to choose from, on two
+buttons beside the panel. Three rounds: five and five (neon, slash, metal,
+beam; black, holo, bar, burst), of which "i didnt like any of the new 'boxes
+color' vars u made. for vip - 1,3,4 are not bad ... see if u can redo the
+entire box design to just be better and less ai looking"; then fifteen flat
+box looks and eight VIP looks (blocks of one colour with hard edges, no glow,
+no light round a rim). **Picked: the first of each, the cards as described
+above**: "lets go with boxes color 1. then vip foil but save options 2/3 later
+for something perhaps in the future". So:
+- The buttons, the `GarageBoxes` and `GarageVip` attributes and every other
+  look are deleted (commits 6c68fe2, 42f9a25 and 50b8f65 have them).
+- VIP's 2 and 3, `holo` (a hologram) and `bar` (a bar of gold), are kept in
+  `Components/CardLooks` for later. Nothing wears them: `ItemCard` draws one
+  when its `vipLook` prop names it.
+- What stays from the rounds: no picture moves in any card ("make sure the
+  items in the boxes dont acutally move/wiggle"), and the VIP plate stands top
+  right, off a flame's pipe.
 
 **The flames' pictures (the same day):** "for the exhausts flames- please make
 the images better and more centered in the boxes". Each style is a picture of

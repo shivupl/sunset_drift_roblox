@@ -41,7 +41,6 @@ local Components = UI:WaitForChild("Components")
 local Button = require(Components:WaitForChild("Button"))
 local Panel = require(Components:WaitForChild("Panel"))
 local ItemCard = require(Components:WaitForChild("ItemCard"))
-local CardLooks = require(Components:WaitForChild("CardLooks"))
 local ItemRow = require(Components:WaitForChild("ItemRow"))
 local TabBar = require(Components:WaitForChild("TabBar"))
 local Chrome = require(UI:WaitForChild("Chrome"))
@@ -4333,8 +4332,6 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 				paintedCar = if enhanced and isCar then e.paintedCar else nil,
 				only = if dressed then e.only else nil,
 				pickTone = if dressed then Theme.color.text else nil,
-				look = if dressed then CardLooks.now(CardLooks.BOXES) else nil,
-				vipLook = if dressed then CardLooks.now(CardLooks.VIP) else nil,
 			})
 			card.root.Name = "Item_" .. e.key
 			-- (The polish, not buildPins': a paint's ball catches the light.)
@@ -4478,56 +4475,6 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 			Motion.play(grid, Theme.motion.panel, { CanvasPosition = Vector2.new(0, math.max(at - inset * s, 0)) })
 		elseif at + h > pos + win then
 			Motion.play(grid, Theme.motion.panel, { CanvasPosition = Vector2.new(0, at + h - win + inset * s) })
-		end
-	end
-
-	-- The two buttons that walk the cards' looks while the owner chooses
-	-- (CardLooks), in the stage's top corner beside the panel. They stand on
-	-- `root`, so they go with the frame. A look changes the cards where the
-	-- list stands; VIP's runs the list to the VIP card first.
-	if dressed then
-		for n, attribute in { CardLooks.BOXES, CardLooks.VIP } do
-			local b = Instance.new("TextButton")
-			b.Name = attribute
-			b.AnchorPoint = Vector2.new(1, 0)
-			b.Position = UDim2.fromOffset(panelX - 10, bodyY + (n - 1) * 40)
-			b.Size = UDim2.fromOffset(178, 34)
-			Make.solid(b)
-			b.BackgroundColor3 = Theme.color.block
-			b.BackgroundTransparency = Theme.alpha.block
-			b.BorderSizePixel = 0
-			b.FontFace = Theme.type.label.font
-			b.TextSize = 15
-			b.TextColor3 = if attribute == CardLooks.VIP then Theme.color.gold else Theme.color.text
-			b.ZIndex = 30
-			b.Text = CardLooks.word(attribute)
-			Make.corner(b, Theme.radius.md)
-			b.Parent = root
-			-- (Its left half steps back, its right half on.)
-			b.Activated:Connect(function(input: InputObject)
-				if ctx.busy() then
-					return
-				end
-				CardLooks.next(attribute, input.Position.X < b.AbsolutePosition.X + b.AbsoluteSize.X / 2)
-				b.Text = CardLooks.word(attribute)
-				local at = grid.CanvasPosition
-				fill()
-				refresh()
-				-- (The canvas has its height a frame after the cards.)
-				task.wait()
-				if not grid.Parent then
-					return
-				end
-				grid.CanvasPosition = at
-				if attribute == CardLooks.VIP then
-					for _, item in shown do
-						if item.entry.only then
-							reveal(item)
-							break
-						end
-					end
-				end
-			end)
 		end
 	end
 

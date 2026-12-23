@@ -94,9 +94,8 @@ export type Props = {
 	-- 'exclusive items' in the garage selector - make sure they are also a
 	-- bit different").
 	only: string?,
-	-- Which of the looks it wears, by its rarity and as a pack's own, while
-	-- the owner chooses (CardLooks; nil: the first of each, drawn here).
-	look: string?,
+	-- A pack's own card in one of the two looks kept for later (CardLooks:
+	-- "holo", "bar"); nil, as everywhere now: the foil.
 	vipLook: string?,
 	-- The picked card's outline (nil: sand gold).
 	pickTone: Color3?,
@@ -138,20 +137,15 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 	root.Size = UDim2.fromOffset(w, h)
 	root.ClipsDescendants = true
 	Make.solid(root)
+	Make.corner(root, Theme.radius.md)
 
-	-- One of the looks the owner is choosing from (CardLooks) draws what is
-	-- behind the picture; the first of each list is drawn below.
+	-- A look kept for later (CardLooks) draws what is behind the picture;
+	-- the foil and a tier's ground are drawn below.
 	local only = if bare then nil else props.only
 	local dress: CardLooks.Dress? = nil
-	if not bare and only and props.vipLook and props.vipLook ~= "foil" then
-		dress = CardLooks.vip(props.vipLook, root, only, w, h, artH, nameH)
-	elseif not bare and not only and props.look and props.look ~= "color" and (props.tier or props.plate) then
-		dress = CardLooks.box(props.look, root, props.tier or "common", w, h, artH, nameH)
+	if only and props.vipLook then
+		dress = CardLooks.vip(props.vipLook, root, w, artH, nameH)
 	end
-
-	-- (A look may have corners of its own: a bar's, a pass's.)
-	local radius = if dress then dress.radius else Theme.radius.md
-	Make.corner(root, radius)
 
 	local edge = Make.stroke(root, Theme.color.line, Theme.stroke.hair, 0.2)
 	local rim: UIGradient? = nil
@@ -317,31 +311,22 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 		end
 	end
 
-	-- (A look may hold its picture larger, a little lower or to one side.
-	-- The picture itself never moves: a legendary's and a pack's rose and
-	-- settled until 2026-12-23, when the owner asked: "make sure the items
-	-- in the boxes dont acutally move/wiggle".)
-	if dress then
-		tile.Position = UDim2.new(dress.atX, 0, tile.Position.Y.Scale, tile.Position.Y.Offset + math.floor(artH * (dress.at - 0.5)))
-		if dress.size ~= 1 then
-			Make.scale(tile).Scale = dress.size
-		end
-	end
+	-- (The picture never moves: a legendary's and a pack's rose and settled
+	-- until 2026-12-23, when the owner asked: "make sure the items in the
+	-- boxes dont acutally move/wiggle".)
 
 	-- Its mark, on a dark disc so it reads on its own colour, or the pack's
-	-- name on its gold plate (unless the look has drawn its own).
+	-- name on its gold plate.
 	if only then
-		if not (dress and dress.plateOwn) then
-			local plate = Prize.plate(root, only, math.max(13, math.floor(h * 0.13)))
-			-- (Top right: a flame's pipe stands in the top left.)
-			plate.AnchorPoint = Vector2.new(1, 0)
-			plate.Position = UDim2.new(1, if dress then -math.min(dress.plateY, 9) else -5, 0, if dress then dress.plateY else 5)
-			plate.ZIndex = 3
-		end
-	elseif props.tier and TierMark.rank(props.tier) > 1 and not (dress and not dress.mark) then
+		local plate = Prize.plate(root, only, math.max(13, math.floor(h * 0.13)))
+		-- (Top right: a flame's pipe stands in the top left.)
+		local at = if dress then dress.plateY else 5
+		plate.AnchorPoint = Vector2.new(1, 0)
+		plate.Position = UDim2.new(1, -at, 0, at)
+		plate.ZIndex = 3
+	elseif props.tier and TierMark.rank(props.tier) > 1 then
 		local mark = TierMark.badge(root, props.tier, math.max(14, math.floor(h * 0.15)))
-		local at = if dress then dress.markAt else 4
-		mark.Position = UDim2.fromOffset(at, at)
+		mark.Position = UDim2.fromOffset(4, 4)
 		mark.ZIndex = 3
 	end
 
@@ -380,9 +365,9 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 	strip.Visible = not bare
 	-- The name's strip and letters while it is not picked. (The foil is
 	-- bright: the name keeps a dark band of its own.)
-	local stripTone = if dress then (dress.strip or Theme.color.ground) elseif only then Theme.color.ground else Theme.color.text
+	local stripTone = if dress then dress.strip elseif only then Theme.color.ground else Theme.color.text
 	local stripAlpha = if dress then dress.stripAlpha elseif only then 0.12 else 1
-	local nameTone = if dress then (dress.ink or Theme.color.text) elseif only then Theme.pack.vip.mid else Theme.color.text
+	local nameTone = if dress then dress.ink elseif only then Theme.pack.vip.mid else Theme.color.text
 	local name = Make.text(strip, "Text", props.name, Theme.type.label)
 	-- One line: no taller than a line of its largest size, so a long name
 	-- shrinks instead of wrapping onto a second (a tall card's strip had
@@ -412,18 +397,16 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 	local band = Make.frame(foot, "Band", Theme.color.ground, if bare then 1 elseif dress then dress.band else 0.35)
 	band.AnchorPoint = Vector2.new(0, 1)
 	band.Position = UDim2.fromScale(0, 1)
-	band.Size = UDim2.new(1, 0, 1, radius)
-	Make.corner(band, radius)
+	band.Size = UDim2.new(1, 0, 1, Theme.radius.md)
+	Make.corner(band, Theme.radius.md)
 	-- The foil a link stands on (State.link), in the band's shape.
 	local gilt = Make.frame(foot, "Link", Color3.new(1, 1, 1), 0)
 	gilt.AnchorPoint = Vector2.new(0, 1)
 	gilt.Position = band.Position
 	gilt.Size = band.Size
 	gilt.Visible = false
-	Make.corner(gilt, radius)
+	Make.corner(gilt, Theme.radius.md)
 	Prize.foil(gilt, true)
-	-- (Where the card is light at its foot, its words are ink on the card.)
-	local footInk = if dress then dress.footInk else nil
 	local row = Make.frame(foot, "Row")
 	row.AnchorPoint = Vector2.new(0.5, 0.5)
 	row.Position = UDim2.fromScale(0.5, 0.5)
@@ -462,7 +445,7 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 		end
 		local link = s.link
 		local kind = if link then "other" else s.wordKind
-		gilt.Visible = link ~= nil and footInk == nil
+		gilt.Visible = link ~= nil
 		foot.Visible = kind ~= "none" and not props.footless
 		coin.Visible = kind == "price"
 		word.Text = if link then `{link}  ›` elseif kind == "yours" then (if bare then "✓" else `✓ {s.word}`) else s.word
@@ -471,7 +454,7 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 			elseif link then math.min(Theme.type.number.size, math.floor(footH * 0.8))
 			elseif kind == "price" or kind == "other" then Theme.type.number.size
 			else (props.wordSize or Theme.type.small.size)
-		word.TextColor3 = if footInk then footInk elseif link then Prize.INK elseif kind == "yours" then Theme.color.owned elseif kind == "note" then Theme.color.textDim else Theme.color.gold
+		word.TextColor3 = if link then Prize.INK elseif kind == "yours" then Theme.color.owned elseif kind == "note" then Theme.color.textDim else Theme.color.gold
 		star.Visible = s.starred == true
 		local fade = if s.disabled then Theme.alpha.off else 0
 		tile.BackgroundTransparency = if props.image or props.stroke or props.picture or props.paintedCar or props.plate then 1 else fade

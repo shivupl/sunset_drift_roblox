@@ -32,10 +32,8 @@ function TierMark.badge(parent: Instance?, tier: string, size: number): Frame
 	return disc
 end
 
--- `tone`: in this colour and not the tier's own (a mark on the tier's
--- colour, or large behind a picture: CardLooks).
-function TierMark.new(parent: Instance?, tier: string, size: number, tone: Color3?): Frame
-	local c = tone or TierMark.color(tier)
+function TierMark.new(parent: Instance?, tier: string, size: number): Frame
+	local c = TierMark.color(tier)
 	local holder = Make.frame(parent, "TierMark")
 	holder.Size = UDim2.fromOffset(size, size)
 	local function square(name: string, share: number, turn: number): Frame
