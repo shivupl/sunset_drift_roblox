@@ -705,9 +705,9 @@ function Dealer.start(folder: Folder)
 			end
 		end)
 	end)
-	-- The card looks the owner is choosing from (CarTiles): the page is drawn
-	-- again in the one just taken.
-	player:GetAttributeChangedSignal(CarTiles.CARDS):Connect(function()
+	-- The tiles' effects the owner is choosing from (CarTiles): the page is
+	-- drawn again in the one just taken.
+	player:GetAttributeChangedSignal(CarTiles.FX):Connect(function()
 		if gui and not sheet then
 			build()
 		end

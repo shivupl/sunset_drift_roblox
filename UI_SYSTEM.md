@@ -2401,46 +2401,42 @@ pane, of a card).
     - All's piece is the panel's own quiet colour, not cream: it stood beside
       the switch's cream ALL.
     - The switch and PRICE have no box or outline of their own on a PC.
-- **The dealership's card looks, on trial** (2026-12-24; the owner: "for cards
-  - narrow to 1,2,3,5,7 and make more using these prefferences").
-  `Components/CarTiles`, colours `Theme.carTile`; a CARDS button on the page
-  (left half back, right half on) in Studio and for a playtest account
-  (`AdminConfig.testers`), or the LocalPlayer attribute `DealerCards`. Twelve;
-  it opens on `steel`. The car's picture never moves; all is still under Reduce
-  Motion.
-  - **Kept:** `wall` (the class's painted wall and floor, the car's shadow on
-    it), `sign` (a road sign in the class's colour), `banner` (the class across
-    the head in both languages), `metal` (painted metal, its light rolling; the
-    packs' rose gold), `swatch` (the class's flat colour over a cream label).
-  - **What they share,** and the dropped ones lacked: the whole ground behind
-    the car is the class's colour or metal, square to the tile. Dropped: shapes
-    in its place (`strip`, `plate`, `kerb`, `frame`, `sun`, `split`, `corner`;
-    before them tyre rings and racing stripes).
-  - **New:** `steel` (metal over the cream label), `medal` (metal over a solid
-    foot, the sign's white line round both), `label` (the cream label with the
-    class in both languages along its head), `poster` (the colour all over, the
-    name large over the car; on a wide tile the car stands at the right of its
-    words), `twotone` (the colour over its dark, a cream trim line between),
-    `dusk` (the wall in four flat bands), `sadu` (a row of Sadu weave diamonds
-    along the label's head; whole ones, as Roblox does not clip a rotated piece).
-  - **The ladder** (the same day; the owner: "gold and exlusive shoudl stand
-    out more from epic and rare. like there should be an accending order ... of
-    appeal"). Every look climbs the same way, each step adding one thing:
-    | Class | Ground | Light | Line round the tile | Words |
-    |---|---|---|---|---|
-    | common | flat, muted | none | none | the look's |
-    | rare | flat colour (satin and still on the metal looks) | none | none | the look's |
-    | epic | flat colour (satin on the metal looks) | one band crosses every 7 s | none | the look's |
-    | legendary | gold metal | rolls, 2.6 s a way | gold, 2 px | the look's |
-    | exclusive | the packs' foil (night violet, copper, gold, rose) | rolls | the foil's rim, 3 px | gold on night |
-    - The numbers are `S`, `M`, `R` in `CarTiles` (`M.satin`: how far a rare's
-      and an epic's metal is taken to their flat colour, 0.62 and 0.5; before,
-      all but a common's rolled as bright as the gold).
-    - The line is `rim` (still: nothing runs round it); `sign` and `medal` have
-      their own line and take its width and metal.
-    - Where an exclusive stood as a legendary again, it was given night: its
-      foil behind the car only with gold words on night (`sign`, `poster`,
-      `banner`), a foil sky (`dusk`), a night foot (`twotone`).
+- **The dealership's tiles: painted metal, their effect on trial** (2026-12-24;
+  the owner, of twelve looks on a CARDS button: "ok lets go with 4. then make
+  another vary tab for effects, instead of this sine effect see what else /
+  other kind of effects you can make"). `Components/CarTiles`, colours
+  `Theme.carTile`. Look 4 was METAL: the class's metal behind the car down to
+  the words, which stand on the tile's own dark band. The other eleven looks
+  and the CARDS button are gone (commit b5a1488 has them).
+  - **The ladder** (the owner: "gold and exlusive shoudl stand out more from
+    epic and rare. like there should be an accending order ... of appeal"):
+    | Class | Metal | Effect | Line round the tile |
+    |---|---|---|---|
+    | common | flat, muted | none | none |
+    | rare | satin (`M.satin` 0.62 toward its flat colour) | none | none |
+    | epic | satin (0.5) | now and then, or gently | none |
+    | legendary | polished gold | in full | gold, 2 px |
+    | exclusive | the packs' foil (`Prize.FOIL`) | in full | the foil's rim, 3 px |
+    The line is `rim` and stands still.
+  - **The effects** (an EFFECT button on the page, left half back, right half
+    on, in Studio and for a playtest account, `AdminConfig.testers`; or the
+    LocalPlayer attribute `DealerFx`; it opens on `shine`):
+    | Effect | What moves | Epic | Legendary | Exclusive | Numbers |
+    |---|---|---|---|---|---|
+    | `shine` | what it had: a soft light | one band every 7 s | rolls, 2.6 s a way | rolls | `SHINE` |
+    | `still` | nothing | | | | |
+    | `shift` | colour-shift paint: the metal drifts to a second colour and back | to magenta, 5 s | to the sunset's orange, 3.4 s | the foil's copper and rose change places, 2.6 s | `SHIFT` |
+    | `turn` | the light's angle | leans 50 degrees and back, 5 s | all the way round, 10 s | 7 s | `TURN` |
+    | `glint` | two hard-edged bars, wide then thin | every 7 s | every 3.2 s | every 2.2 s | `GLINT` |
+    | `speed` | lines passing behind the car, left to right | 3, 2 px | 5, 2 px | 7, 3 px | `SPEED` |
+    | `blinds` | the ground turns over in slats, about 26 px each | to its metal polished, every 6 s | to pale gold, 2.4 s each face | to SHIFT's foil, 1.8 s | `BLINDS` |
+    | `scroll` | nothing at rest: the light stands at the list's middle, so it moves on a tile as the list is scrolled | 0.3 of the tile at the edge | 0.4 | 0.42 | `SCROLL` |
+  - **Rules kept:** the car's picture never moves; no glow, soft light or
+    sparkle; nothing runs round a rim; all is still under Reduce Motion.
+  - **Traps:** a rotated piece is not clipped, so SPEED's lines and BLINDS'
+    slats are unrotated and each slat is a clipping window on one whole second
+    face (its round head is the tile's). SPEED's lines run over the roof too:
+    at the car's height alone the picture hid all but their ends.
 - **The dealership's classes, order and prices** (2026-12-24, branch
   `temp-monetary`; the owner: "put effects on the cars and sort them ... make
   them different and more subtle than in the garage for the cosmetics ... do

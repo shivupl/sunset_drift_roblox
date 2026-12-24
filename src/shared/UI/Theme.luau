@@ -143,35 +143,33 @@ Theme.carClass = {
 	pack = { seam = hex("#FFE9B8") },
 } :: { [string]: CarClass }
 
--- The dealership's tile looks (UI/Components/CarTiles; the owner,
--- 2026-12-24, of the stripes: "not bad but not great either.... need you to
--- go a different direction ... this is maybe slightly too subtle. you can
--- make some variants of both for me to try"). Flat colour with hard edges:
---   wall    a wall behind the car, `floor` the ground it stands on
---   sign    a road sign's board
+-- The dealership's tiles (UI/Components/CarTiles; the owner, 2026-12-24,
+-- of twelve looks: "lets go with 4", painted metal):
+--   wall    the class's flat colour (a rare's and an epic's metal is drawn
+--           toward it: satin)
 --   mark    a word's ground on the dark tile, the classes' strip (DealerMenu)
---   ink     words on `sign` and `mark`
---   metal   a metal's light, side to side (METAL, STEEL, MEDAL)
-export type CarTile = { wall: Color3, floor: Color3, sign: Color3, mark: Color3, ink: Color3, metal: ColorSequence }
+--   ink     words on `mark`
+--   metal   the metal's light, side to side
+export type CarTile = { wall: Color3, mark: Color3, ink: Color3, metal: ColorSequence }
 Theme.carTile = {
 	common = {
-		wall = hex("#4A4058"), floor = hex("#352C42"), sign = hex("#453C52"), mark = hex("#6E6380"), ink = hex("#FFF4E8"),
+		wall = hex("#4A4058"), mark = hex("#6E6380"), ink = hex("#FFF4E8"),
 		metal = run("#3B3346", "#4A4058", "#3B3346"),
 	},
 	rare = {
-		wall = hex("#2F86D6"), floor = hex("#1E5C9A"), sign = hex("#1B66B0"), mark = hex("#3F9BEA"), ink = hex("#FFFFFF"),
+		wall = hex("#2F86D6"), mark = hex("#3F9BEA"), ink = hex("#FFFFFF"),
 		metal = run("#123A6B", "#2F86D6", "#C9E8FF", "#4DA3EA", "#1C5596", "#123A6B"),
 	},
 	epic = {
-		wall = hex("#8B45D6"), floor = hex("#5F2B9C"), sign = hex("#7431BE"), mark = hex("#A35CF0"), ink = hex("#FFFFFF"),
+		wall = hex("#8B45D6"), mark = hex("#A35CF0"), ink = hex("#FFFFFF"),
 		metal = run("#35135F", "#8B45D6", "#EBD2FF", "#A866EC", "#5F2B9C", "#35135F"),
 	},
 	legendary = {
-		wall = hex("#F0AE2E"), floor = hex("#B87716"), sign = hex("#C98A12"), mark = hex("#F5B93A"), ink = hex("#2A1606"),
+		wall = hex("#F0AE2E"), mark = hex("#F5B93A"), ink = hex("#2A1606"),
 		metal = run("#7A4A0C", "#E3A02A", "#FFF3C4", "#F0B53C", "#A66A14", "#7A4A0C"),
 	},
 	pack = {
-		wall = hex("#E8B86D"), floor = hex("#8C5A22"), sign = hex("#15101C"), mark = hex("#F2CB84"), ink = hex("#2A1606"),
+		wall = hex("#E8B86D"), mark = hex("#F2CB84"), ink = hex("#2A1606"),
 		-- Rose gold, apart from the legendaries' yellow (a hologram stood as a flat
 		-- blue slab over half a wide tile).
 		metal = run("#6E3B33", "#D99A84", "#FFF4EC", "#EDB9A2", "#A8665A", "#6E3B33"),
