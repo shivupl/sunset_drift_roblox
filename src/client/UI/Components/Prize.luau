@@ -105,8 +105,6 @@ function Prize.foil(o: GuiObject, small: boolean?)
 	foil(o, if small then FOIL.small else FOIL.ground)
 end
 Prize.INK = INK
--- The foil's own colours and numbers (the dealership's tiles: CarTiles).
-Prize.FOIL = FOIL
 Prize.RIM = FOIL.rim
 Prize.RIM_SECONDS = FOIL.rimSeconds
 

@@ -12,9 +12,9 @@
 --                 owner, same day: "put top left like below the roblox logo
 --                 area"; every other menu keeps it at the foot)
 --   the menu      2026-12-24: the classes on the list's edge, the type and
---                 the price's order (DealerMenu); the tiles' effects are on trial
---                 (CarTiles, attribute DealerFx); the ALL / SEDAN / SUV
---                 below is the history of its TABS
+--                 the price's order (DealerMenu); the tiles are painted
+--                 metal (CarTiles); the ALL / SEDAN / SUV below is the
+--                 history of its TABS
 --   the rail      every car for sale along the whole foot, margin to
 --                 margin, on a panel of its own, scrolling sideways;
 --                 ALL / SEDAN / SUV stand on its top edge at the left, as
@@ -52,14 +52,11 @@
 -- shares the arcade drive, so they are not read off the handling.
 -- No small descriptive lines: names, prices, states, the stat words.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local ContextActionService = game:GetService("ContextActionService")
 
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
-local Admin = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Admin"))
-local AdminConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("AdminConfig"))
 local UI = script.Parent.Parent
 local Make = require(UI:WaitForChild("Make"))
 local Motion = require(UI:WaitForChild("Motion"))
@@ -231,9 +228,6 @@ local NAME_BASE = 0.19
 -- panel round them, the name and the stats over a thin gold line, TEST
 -- DRIVE, RENT and BUY hanging under its far end. A phone keeps the rail and
 -- card.
--- The button that walks the tiles' effects (CarTiles).
--- `right`: on a phone, how far its end is kept from the page's, for the cash.
-local CHIP = { w = 190, wPhone = 160, h = 30, right = 182 }
 -- How far the cash in hand reaches toward a car it does not buy yet: a line
 -- along its tile's foot, its height and its middle's place in the padding.
 local REACH = { h = 3, at = 0.5 }
@@ -1762,36 +1756,6 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			if root.Parent and shownList then
 				model.pick(wanted, true, nearTo(wanted))
 			end
-		end)
-	end
-
-	-- In Studio and for a playtest account (AdminConfig.testers; the owner,
-	-- 2026-12-24: "make it so that playtesters can also switch between all
-	-- options"), a button that walks the tiles' effects the owner is choosing
-	-- from: its left half steps back, its right half on. Dealer draws the page
-	-- again when it changes.
-	if RunService:IsStudio() or Admin.tester(Players.LocalPlayer.UserId, AdminConfig) then
-		local cw = if touch then CHIP.wPhone else CHIP.w
-		local now = CarTiles.now()
-		local at = table.find(CarTiles.EFFECTS, now) or 1
-		local b = Instance.new("TextButton")
-		b.Name = "Look_FX"
-		b.AnchorPoint = Vector2.new(0, 0.5)
-		b.Position = UDim2.fromOffset(if touch then W - CHIP.right - cw else math.floor(centre - cw / 2), if touch then middle else top + 60)
-		b.Size = UDim2.fromOffset(cw, CHIP.h)
-		b.BackgroundColor3 = Theme.color.block
-		b.BorderSizePixel = 0
-		b.FontFace = Theme.type.label.font
-		b.TextSize = if touch then 12 else 15
-		b.TextColor3 = cream
-		b.Text = `‹  EFFECT  {string.upper(now)} {at}/{#CarTiles.EFFECTS}  ›`
-		b.ZIndex = 50
-		Make.solid(b)
-		Make.corner(b, Theme.radius.sm)
-		b.Parent = root
-		b.Activated:Connect(function(input: InputObject)
-			local step = if input.Position.X < b.AbsolutePosition.X + b.AbsoluteSize.X / 2 then -1 else 1
-			Players.LocalPlayer:SetAttribute(CarTiles.FX, CarTiles.EFFECTS[(at - 1 + step) % #CarTiles.EFFECTS + 1])
 		end)
 	end
 

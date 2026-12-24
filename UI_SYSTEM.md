@@ -2401,42 +2401,30 @@ pane, of a card).
     - All's piece is the panel's own quiet colour, not cream: it stood beside
       the switch's cream ALL.
     - The switch and PRICE have no box or outline of their own on a PC.
-- **The dealership's tiles: painted metal, their effect on trial** (2026-12-24;
-  the owner, of twelve looks on a CARDS button: "ok lets go with 4. then make
-  another vary tab for effects, instead of this sine effect see what else /
-  other kind of effects you can make"). `Components/CarTiles`, colours
-  `Theme.carTile`. Look 4 was METAL: the class's metal behind the car down to
-  the words, which stand on the tile's own dark band. The other eleven looks
-  and the CARDS button are gone (commit b5a1488 has them).
+- **The dealership's tiles: painted metal** (settled 2026-12-24; the owner, of
+  twelve looks on a CARDS button: "ok lets go with 4", then of eight effects
+  on an EFFECT button: "ok lets go with shine but remove the random white
+  streak that goes by every now and then"). `Components/CarTiles`, colours
+  `Theme.carTile`. The class's metal stands behind the car down to the words,
+  which stand on the tile's own dark band. No look or effect is on trial: the
+  buttons and their attributes are gone (b5a1488 has the other eleven looks,
+  1262d59 the other seven effects: still, colour shift, a turning light, hard
+  glints, speed lines, blinds, a light that follows the scrolling).
   - **The ladder** (the owner: "gold and exlusive shoudl stand out more from
     epic and rare. like there should be an accending order ... of appeal"):
-    | Class | Metal | Effect | Line round the tile |
+    | Class | Metal | Light | Line round the tile |
     |---|---|---|---|
     | common | flat, muted | none | none |
     | rare | satin (`M.satin` 0.62 toward its flat colour) | none | none |
-    | epic | satin (0.5) | now and then, or gently | none |
-    | legendary | polished gold | in full | gold, 2 px |
-    | exclusive | the packs' foil (`Prize.FOIL`) | in full | the foil's rim, 3 px |
+    | epic | satin (0.5) | none | none |
+    | legendary | polished gold | rolls, 0.4 of the tile, 2.6 s a way | gold, 2 px |
+    | exclusive | the packs' foil (`Prize.foil`) | rolls | the foil's rim, 3 px |
     The line is `rim` and stands still.
-  - **The effects** (an EFFECT button on the page, left half back, right half
-    on, in Studio and for a playtest account, `AdminConfig.testers`; or the
-    LocalPlayer attribute `DealerFx`; it opens on `shine`):
-    | Effect | What moves | Epic | Legendary | Exclusive | Numbers |
-    |---|---|---|---|---|---|
-    | `shine` | what it had: a soft light | one band every 7 s | rolls, 2.6 s a way | rolls | `SHINE` |
-    | `still` | nothing | | | | |
-    | `shift` | colour-shift paint: the metal drifts to a second colour and back | to magenta, 5 s | to the sunset's orange, 3.4 s | the foil's copper and rose change places, 2.6 s | `SHIFT` |
-    | `turn` | the light's angle | leans 50 degrees and back, 5 s | all the way round, 10 s | 7 s | `TURN` |
-    | `glint` | two hard-edged bars, wide then thin | every 7 s | every 3.2 s | every 2.2 s | `GLINT` |
-    | `speed` | lines passing behind the car, left to right | 3, 2 px | 5, 2 px | 7, 3 px | `SPEED` |
-    | `blinds` | the ground turns over in slats, about 26 px each | to its metal polished, every 6 s | to pale gold, 2.4 s each face | to SHIFT's foil, 1.8 s | `BLINDS` |
-    | `scroll` | nothing at rest: the light stands at the list's middle, so it moves on a tile as the list is scrolled | 0.3 of the tile at the edge | 0.4 | 0.42 | `SCROLL` |
+  - **The white streak** was the band of light that crossed an epic every
+    7 s (`Shine.run`): removed, so nothing comes and goes on any tile. Only a
+    top class's metal moves, and it never stops.
   - **Rules kept:** the car's picture never moves; no glow, soft light or
     sparkle; nothing runs round a rim; all is still under Reduce Motion.
-  - **Traps:** a rotated piece is not clipped, so SPEED's lines and BLINDS'
-    slats are unrotated and each slat is a clipping window on one whole second
-    face (its round head is the tile's). SPEED's lines run over the roof too:
-    at the car's height alone the picture hid all but their ends.
 - **The dealership's classes, order and prices** (2026-12-24, branch
   `temp-monetary`; the owner: "put effects on the cars and sort them ... make
   them different and more subtle than in the garage for the cosmetics ... do
