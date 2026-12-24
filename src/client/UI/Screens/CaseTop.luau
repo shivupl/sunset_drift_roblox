@@ -27,6 +27,7 @@ local UI = script.Parent.Parent
 local Make = require(UI:WaitForChild("Make"))
 local Chrome = require(UI:WaitForChild("Chrome"))
 local Fade = require(UI:WaitForChild("Fade"))
+local TierMark = require(UI:WaitForChild("Components"):WaitForChild("TierMark"))
 local Store = require(script.Parent:WaitForChild("Store"))
 local Parts = require(UI.Parent:WaitForChild("Garage"):WaitForChild("Looks"):WaitForChild("Parts"))
 
@@ -37,7 +38,9 @@ local CaseTop = {}
 local MARGIN = { phone = 14, pc = 24 }
 -- The card as Settings' panels are: one dusk colour, nearly solid, a faint
 -- hairline.
-local CARD = { color = Color3.fromHex("#1B1423"), alpha = 0.12, edge = 0.87 }
+-- `ground`: how much of a rarity's own ground (Theme.tierCard) shows in it,
+-- top to foot.
+local CARD = { color = Color3.fromHex("#1B1423"), alpha = 0.12, edge = 0.87, ground = { 0.78, 0.6, 0.35 } }
 -- EQUIP and COLLECT, shares of the card's button row: apart now that they
 -- are straight (they overlapped while they leaned).
 local BUTTONS = { equip = { x = 0, w = 0.42 }, collect = { x = 0.46, w = 0.54 } }
@@ -79,8 +82,10 @@ local function raise(b: GuiButton, label: TextLabel?, r: Theme.Raised, s: number
 end
 
 -- Dresses the owner's card (their CaseOpeningGui) as the store's screens
--- are; `s` is the screen's scale. Anything not there is left alone.
-local function dress(cardGui: Instance, s: number)
+-- are; `s` is the screen's scale, `tier` what dropped: its colour is the
+-- card's ground and its emblem stands on the first line. Anything not there
+-- is left alone.
+local function dress(cardGui: Instance, s: number, tier: string?)
 	local card = cardGui:FindFirstChild("ResultCard")
 	local shadow = cardGui:FindFirstChild("ResultShadow")
 	if shadow and shadow:IsA("ImageLabel") then
@@ -97,6 +102,19 @@ local function dress(cardGui: Instance, s: number)
 		end
 		glass.BackgroundColor3 = CARD.color
 		glass.BackgroundTransparency = CARD.alpha
+		local worn = if tier then Theme.tierCard[tier] else nil
+		if worn and worn.ground then
+			local keys: { ColorSequenceKeypoint } = {}
+			for i, k in worn.ground.Keypoints do
+				table.insert(keys, ColorSequenceKeypoint.new(k.Time, CARD.color:Lerp(k.Value, CARD.ground[i] or 0)))
+			end
+			local run = Instance.new("UIGradient")
+			run.Rotation = 90
+			run.Color = ColorSequence.new(keys)
+			run.Parent = glass
+			glass.BackgroundColor3 = Color3.new(1, 1, 1)
+			glass.BackgroundTransparency = 0.04
+		end
 		local edge = glass:FindFirstChildOfClass("UIStroke")
 		if edge then
 			edge.Transparency = CARD.edge
@@ -106,6 +124,14 @@ local function dress(cardGui: Instance, s: number)
 	local content = card:FindFirstChild("Content")
 	if not content then
 		return
+	end
+	if tier then
+		-- (A square as tall as the first line, whatever the card's size.)
+		local mark = TierMark.new(content, tier, 10)
+		mark.Name = "Emblem"
+		mark.Size = UDim2.fromScale(0.15, 0.15)
+		mark.SizeConstraint = Enum.SizeConstraint.RelativeYY
+		mark.Position = UDim2.fromScale(-0.01, 0)
 	end
 	local fonts: { [string]: Theme.TextStyle } = { Kicker = Theme.type.title, Title = Theme.type.hero }
 	for name, style in fonts do
@@ -145,9 +171,9 @@ local function dress(cardGui: Instance, s: number)
 	end
 end
 
--- Puts the screen's chrome up and dresses the card in `cardGui`; `onBack`
--- runs on a tap of BACK. Returns its removal.
-function CaseTop.show(onBack: () -> (), cardGui: Instance?): () -> ()
+-- Puts the screen's chrome up and dresses the card in `cardGui` for a drop
+-- of `tier`; `onBack` runs on a tap of BACK. Returns its removal.
+function CaseTop.show(onBack: () -> (), cardGui: Instance?, tier: string?): () -> ()
 	local player = Players.LocalPlayer
 	local touch = UserInputService.TouchEnabled or player:GetAttribute("ForceTouch") == true
 	local gui = Instance.new("ScreenGui")
@@ -201,7 +227,7 @@ function CaseTop.show(onBack: () -> (), cardGui: Instance?): () -> ()
 	end, backH)
 
 	if cardGui then
-		dress(cardGui, s)
+		dress(cardGui, s, tier)
 	end
 
 	return function()

@@ -273,7 +273,7 @@ CaseConfig.look = {
 	config = {
 		-- the sun's hour and strength while the case plays (`sun` below), and
 		-- the focus blur off: on the phone emulator it drew the box, a little
-		-- out of focus once the swatch is up, as coarse blocks (2026-11-19)
+		-- out of focus, as coarse blocks (2026-11-19)
 		ClockTime = 10.75,
 		Brightness = 2.2,
 		DepthOfField = false,
@@ -308,34 +308,12 @@ CaseConfig.look = {
 	-- body's faces, from `start` of the way down to `dark` at the foot), as
 	-- the concepts' box sits in its own shadow.
 	skirt = { part = "body_walls", start = 0.45, dark = 0.3 },
+	-- The body's own walls in plain red enamel while the case plays
+	-- (2026-12-25): the painted look's lighting changes at a hard line down
+	-- the middle of the front, where its two halves mirror.
+	enamel = { material = Enum.Material.Metal, color = Color3.fromHex("#861E16"), reflectance = 0.02 },
 	-- The box's latches, hinge and handle (its parts without a painted look).
 	fittings = { material = Enum.Material.Metal, color = Color3.fromHex("#5E5A57") },
-	-- The swatch: a polished sample chip of what dropped (2026-11-19; it was
-	-- one chrome pillow whatever the drop, so GLOSS BLACK came up silver).
-	-- Dark metal edges and, on both faces, the drop drawn flat the way the
-	-- store's tiles draw it (a paint its colour, a finish its sheen on a
-	-- neutral paint, rims and lamps a disc of their colour, tips their dots, a
-	-- decal its stripe, a tint its film over sand, a flame its colours), under
-	-- the gloss of a polished pillow: `lo` darkens where polished metal shows
-	-- the dark room, `hi` whitens where it shows the lamp (both split from
-	-- assets/generated/ui/case_layers/swatch_chrome.png by tools/case_scene/
-	-- chip.swift). A band of light crosses the face as the chip turns.
-	swatch = {
-		material = Enum.Material.Metal,
-		color = Color3.fromHex("#3A3A3E"),
-		hi = 74918213790383,
-		lo = 135885154470414,
-		canvas = Vector2.new(512, 710),
-		corner = 0.29, -- of the canvas width
-		brightness = 1.6, -- unlit faces show darker than stored under this scene's grade
-		plate = Color3.fromRGB(34, 31, 40), -- under a drop that is not a whole colour
-		neutral = Color3.fromRGB(228, 226, 220), -- the paint a finish is shown on
-		-- the band of light: how far across the face it travels per radian the
-		-- chip turns, its strength, and its width (of the face)
-		sheen = { perRadian = 0.55, alpha = 0.55, width = 0.22 },
-		-- the box's light caught on the lower edge (the tier's colour)
-		glow = { from = 0.7, alpha = 0.45 },
-	},
 	-- Warm halos on the painted lamp and window: painting pixels (x, y),
 	-- `depth` studs out, a little in front of the painting.
 	glow = 79504697373101, -- a soft white ellipse
@@ -359,16 +337,105 @@ CaseConfig.look = {
 	},
 }
 
+-- The reel over the open case (Shared.CaseReel, client/CaseWheel; the owner,
+-- 2026-12-25: "change the way it works, have it open and then spin through the
+-- options kind of above the case - like a csgo case but in 3d over the case").
+-- The cards leave the box as a deck, open into a drum standing over it, run
+-- past the pointer and stop on what the server rolled; the rest go back into
+-- the box and the winner comes forward. When each part happens is
+-- CaseOpening.T. TUNING.md "The case's reel".
+CaseConfig.reel = {
+	-- The run: cards gone by, its seconds (CaseOpening.T.stop is read off
+	-- it), the part of them spent getting up to speed, how it slows (2: the
+	-- speed falls as the square of the time left, so the last second is a
+	-- crawl; up: a harder brake, a longer crawl), how far from its middle a
+	-- card may stop (0.5 is its edge) and the seconds it then takes to centre.
+	travel = 34,
+	seconds = 6,
+	accelerate = 0.45,
+	power = 2,
+	off = 0.32,
+	settle = 0.3,
+	-- Cards before the first and after the winner, and how near the same item
+	-- may come again.
+	before = 5,
+	after = 6,
+	apart = 5,
+	-- A tap runs the rest this many times faster, up to `skipTo` seconds
+	-- before the stop, which is always seen.
+	hurry = 7,
+	skipTo = 0.9,
+
+	-- Studs. A card, its corner, its metal rim showing round the picture and
+	-- the picture's pixels per stud.
+	card = Vector3.new(4.9, 6.3, 0.34),
+	corner = 0.42,
+	rim = 0.13,
+	pixels = 80,
+	-- The drum: the way from card to card along it, how far its middle is
+	-- behind the front card, the front card's middle over the box's foot and
+	-- toward the camera from the box's middle; how far a card comes out of the
+	-- drum under the pointer.
+	pitch = 5.35,
+	radius = 17,
+	height = 9.6,
+	ahead = 1.2,
+	push = 1.8,
+	-- Degrees round the drum at which a card is let go (nearly edge on, in
+	-- the dark behind its neighbour); how bright a card is under the pointer
+	-- and there, and what its metal darkens to.
+	sides = 78,
+	bright = { 1.25, 0.22 },
+	shade = Color3.fromRGB(14, 11, 14),
+	-- The deck in the box: a card's middle over the foot, the way between two
+	-- cards front to back, the seconds to come out, the wait from one card to
+	-- the next outward, and the seconds to go back in.
+	deck = { height = 1.9, apart = 0.36, out = 0.75, wait = 0.05, back = 0.42 },
+	-- The winner: how far it comes toward the camera, its middle over the box's
+	-- foot, the seconds it takes with one turn, and its sway after (radians).
+	winner = { ahead = 5.5, height = 10.6, seconds = 0.95, turn = 0.2, sway = 0.1 },
+	-- The pointer over and under the front card: its size, its gap to the
+	-- card, and how far a passing edge knocks it (radians; it swings back).
+	pointer = { size = Vector2.new(1.5, 1.1), color = Color3.fromRGB(214, 128, 26), gap = 0.28, knock = 0.42, back = 11 },
+	-- Light before the drop is known: the lamp's, so nothing tells the tier
+	-- until the reel has stopped.
+	warm = Color3.fromRGB(255, 190, 110),
+	-- A card's ground, foot to top, for a common one (the others wear
+	-- Theme.tierCard); and its metal, by tier.
+	common = ColorSequence.new(Color3.fromHex("#5C564F"), Color3.fromHex("#25212A")),
+	metal = {
+		common = Color3.fromHex("#8B867E"),
+		rare = Color3.fromHex("#3F8FE0"),
+		epic = Color3.fromHex("#9A4BE6"),
+		legendary = Color3.fromHex("#E8A92E"),
+	} :: { [string]: Color3 },
+}
+
+-- The cards over the case in the store (UI/Components/CaseBlock), each one
+-- in the case (Cases.spec): the reel's in their order, the hand's left to
+-- right. Picked for colour and a new kind of thing each time.
+CaseConfig.front = {
+	run = {
+		"paint_pearl_red", "exhaust_twin", "head_laser", "rims_red", "paint_sodium",
+		"flame_twostep", "rims_gold", "tint_dark", "paint_teal", "head_magenta",
+		"flame_crackle", "exhaust_titanium",
+	},
+	hand = { "flame_twostep", "rims_red", "paint_pearl_red", "head_magenta", "exhaust_oval" },
+}
+
 -- The show around the opening (client/CaseFx.luau; the owner, 2026-11-19:
 -- "have another look at the case opening animation and really enhance/polish
 -- it completely", after "effects are lacking big time"). Everything is timed
 -- off the owner's timeline (CaseOpening.T and its curves) and coloured by the
--- drop's tier, so the light under the lid tells the tier before it opens.
+-- drop's tier once the reel has stopped.
 -- TUNING.md "The case's show".
 CaseConfig.show = {
 	-- How much of each effect a tier gets (sizes, counts, strengths are
 	-- written for 1). Up: a bigger moment for that tier.
 	power = { common = 0.4, rare = 0.7, epic = 0.85, legendary = 1 } :: { [string]: number },
+	-- The box's own opening, the same for every tier: the reel has yet to say
+	-- what dropped (2026-12-25; the light under the lid told it until then).
+	opening = 0.6,
 	-- Lights and glows are the tier's colour at full brightness with its
 	-- saturation times this (the tier colours are UI colours: as light, and
 	-- under the scene's grade, they read grey. Rare's first rays were white).
@@ -395,7 +462,6 @@ CaseConfig.show = {
 		rays = 90574982467446,
 		ring = 86080994138692,
 		pillar = 128124612000197,
-		star = 134016909072676,
 		puff = 98861064319650,
 		dot = 102938579830516,
 	},
@@ -423,21 +489,21 @@ CaseConfig.show = {
 	sparks = { count = 90, speed = NumberRange.new(14, 34), life = NumberRange.new(0.5, 1.2), size = 0.34, gravity = 38, spread = 38 },
 	-- smoke rolling out of the box after it
 	smoke = { count = 9, life = NumberRange.new(1.6, 2.8), size = { 3, 9 }, alpha = 0.82, rise = 3 },
-	-- rays turning behind the swatch once it is up: two layers, degrees a second
+	-- rays turning behind the winner's card once it has come forward: two layers, degrees a second
 	rays = { size = 30, alpha = 0.5, spin = 14, back = 2.2, second = { scale = 0.66, spin = -22, alpha = 0.4 } },
-	-- a soft halo behind the swatch
+	-- a soft halo behind the winner's card
 	halo = { size = 17, alpha = 0.5 },
-	-- glitter drifting round the swatch, and glints that flare and go
+	-- glitter drifting round the winner's card, small and few (2026-12-25: at
+	-- twice the size it read as white blobs; the star glints are gone)
 	glitter = {
 		size = Vector3.new(9, 10, 4),
-		rise = 80, -- a second while the swatch climbs
-		rate = 22, -- after
+		rise = 45, -- a second while it comes forward
+		rate = 10, -- after
 		life = NumberRange.new(1.2, 2.4),
 		speed = NumberRange.new(0.3, 1.2),
 		lift = 0.7,
-		sizes = { 0.28, 0.5 },
+		sizes = { 0.12, 0.24 },
 	},
-	glints = { rate = 5, life = NumberRange.new(0.45, 0.8), size = 2.6, box = Vector3.new(8, 9, 1) },
 	-- Pro Sound Effects clips from the Creator Store, picked by name and by
 	-- their loudness over time read in Studio (unheard): `from` skips the
 	-- clip's silent lead-in (seconds), `lead` starts it that long before its
@@ -449,6 +515,7 @@ CaseConfig.show = {
 		suck = { id = 9125807267, volume = 0.6, from = 0.28, lead = 0.3 }, -- "Rising Whoosh Hissing Suck Burst" 4
 		lid = { id = 9120188628, volume = 0.75, from = 0.08 }, -- "Toolbox Impact Wood Metal Hits" 9
 		whoosh = { id = 9126229267, volume = 0.22, from = 0, lead = 0.1 }, -- "Whoosh By Fast Airy Swooshing" 1
+		tick = { id = 15675032796, volume = 0.55, from = 0 }, -- Roblox_UI_Small_Click: a card's edge past the pointer
 		chime = { id = 9116394756, volume = 1.4, from = 0.3 }, -- "Magic Glows Soft Clusters Of Chiming Hits" 3
 	} :: { [string]: { id: number, volume: number, from: number, lead: number? } },
 	-- each hop's landing, louder and lower as they grow

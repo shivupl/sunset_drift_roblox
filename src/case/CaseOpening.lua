@@ -22,6 +22,15 @@
     * ctrl:Time(), ctrl:Seek(t) and ctrl:Skip() (a tap jumps the wait to the latches), and
       CaseOpening.Rate (the clock's speed; Studio's CaseRate attribute sets it, 0 holds a frame);
     * CaseOpening.HopLand, the hops' landing times, for whoever times sounds and effects to them.
+
+  Hajwala, 2026-12-25 (the owner: "change the way it works, have it open and then spin through the
+  options kind of above the case - like a csgo case but in 3d over the case"):
+    * the box opens first, sooner (T.start: the clock begins at the second hop), and the swatch
+      that rose out of it is gone: the reel over the box (client/CaseWheel, CaseConfig.reel) runs
+      from T.spin to T.stop, and the winner's card comes forward at T.win. This module keeps the
+      box, the camera, the light and the result card; it knows only when the reel's parts happen;
+    * the camera stands square to the reel while it runs, closing in as it slows (CAM_M);
+    * ctrl:Skip() runs the clock fast instead of jumping it, up to just before the reel stops.
 ]]
 
 local RunService = game:GetService("RunService")
@@ -48,11 +57,16 @@ CaseOpening.Config = {
 CaseOpening.Rate = 1
 local CFG = CaseOpening.Config
 
-local T = { shake = 1.8, latch = 3.9, open = 4.2, rise = 4.85 }
-T.spin = T.rise + 0.8
-T.move = T.spin + 1.3
+-- Hajwala: start (where the clock begins), then the box as it was; the cards leaving it, the
+-- reel's run and its stop, the winner coming forward, the camera moving over, the result card.
+local REEL = require(script.Parent:WaitForChild("Shared"):WaitForChild("CaseConfig")).reel
+local T = { start = 2.2, shake = 1.8, latch = 3.9, open = 4.2, deal = 4.6 }
+T.spin = T.deal + 1.05
+T.stop = T.spin + REEL.seconds
+T.win = T.stop + REEL.settle + 0.12
+T.move = T.win + 0.75
 T.land = T.move + 0.5
-T.card = T.spin + 1.15
+T.card = T.win + 0.95
 CaseOpening.T = T
 
 -- ── math ─────────────────────────────────────────────────────
@@ -156,23 +170,6 @@ local function shakeCam(t)
 	return s * 0.4
 end
 
--- swatch: rise out of box → one spin → hover (box-local metres, Roblox axes)
-local function swatchPose(t)
-	local a = easeOutExpo(clamp((t - T.rise) / 1.0))
-	local sr = clamp((t - T.spin) / 1.3)
-	local s = sr < 0.5 and 8 * sr ^ 4 or 1 - (-2 * sr + 2) ^ 4 / 2
-	local after = t - T.spin - 1.3
-	local sway = sstep(0, 0.8, after)
-	local py = 0.115 + (0.53 - 0.115) * a
-	local pz = 0.075 + (0.03 - 0.075) * a
-	py += math.sin((t - T.rise - 0.6) * 2.2) * 0.009 * sstep(T.rise + 0.6, T.rise + 1.0, t)
-	local yaw = s * (2 * pi - 0.32) + math.sin(after * 0.9) * 0.22 * sway
-	local pitch = -0.1 * a + math.sin(s * pi) * 0.06 + math.sin(after * 1.3 + 1) * 0.025 * sway
-	local roll = math.sin(s * pi * 2) * 0.04 + math.sin(after * 1.1) * 0.02 * sway
-	if after > 0 then pitch += math.exp(-6 * after) * math.sin(after * 14) * 0.025 end
-	return Vector3.new(0, py, pz), yaw, -pitch, -roll, (0.5 + 0.32 * a) / 0.82
-end
-
 -- prototype world (metres) → box-local studs
 local function P(S, x, y, z)
 	local dx, dy, dz = x, y - 0.9, z - 0.08
@@ -187,10 +184,14 @@ local CAM_M = {
 	{ 0, { 0.34, 1.5, 2.05 }, { 0.06, 1.17, 0 } },
 	{ 1.8, { 0.3, 1.46, 1.9 }, { 0.05, 1.15, 0 } },
 	{ 3.85, { 0.16, 1.38, 1.55 }, { 0.03, 1.1, 0.05 } },
-	{ T.open + 1.0, { 0.06, 1.5, 1.4 }, { 0, 1.2, 0.04 } }, -- Hajwala: it was 1.32 back and aimed at 1.12: the rising swatch left the top of a phone's frame
-	{ T.spin, { 0.04, 1.42, 1.36 }, { 0, 1.33, 0 } },
-	{ T.move, { -0.14, 1.46, 1.42 }, { 0.12, 1.3, 0.02 } },
-	{ T.move + 0.9, { -0.15, 1.45, 1.58 }, { 0.27, 1.24, 0.06 } },
+	-- Hajwala: square to the reel (x 0) and far enough back for the drum's sides, closing in while
+	-- it slows, closer for the winner, then round to the box's side with room for the result card.
+	{ T.open + 0.9, { 0.02, 1.47, 1.78 }, { 0, 1.225, 0.04 } },
+	{ T.spin + 1.2, { 0, 1.46, 1.74 }, { 0, 1.235, 0.04 } },
+	{ T.stop, { 0, 1.45, 1.5 }, { 0, 1.27, 0.04 } },
+	{ T.win + 0.35, { 0, 1.45, 1.47 }, { 0, 1.29, 0.04 } },
+	{ T.move, { -0.02, 1.45, 1.5 }, { 0.03, 1.28, 0.04 } },
+	{ T.move + 0.95, { -0.15, 1.45, 1.66 }, { 0.29, 1.245, 0.06 } },
 }
 local function hermite(keys, i, k, u)
 	local n = #keys
@@ -231,8 +232,12 @@ CaseOpening.Curves = {
 		return t < T.open and (rattleK(t) * math.max(0, math.sin(t * 21)) * 0.5 + sstep(T.open - 0.18, T.open - 0.03, t) * 0.8) or 0
 	end,
 	open = function(t) return sstep(T.open, T.open + 0.35, t) end,
-	focus = function(t) return sstep(T.spin - 0.2, T.spin + 0.3, t) * (1 - sstep(T.move + 0.2, T.land + 0.4, t)) end,
+	-- the room dimmed while the reel runs, back up as the winner is shown
+	focus = function(t) return sstep(T.spin - 0.4, T.spin + 0.3, t) * (1 - sstep(T.move + 0.2, T.land + 0.4, t)) end,
 	kick = function(t) return punch(t - T.open) end,
+	-- 0 until the reel has stopped, then 1: the drop's own colour may show
+	won = function(t) return sstep(T.win - 0.02, T.win + 0.18, t) end,
+	hit = function(t) return punch(t - T.win) end,
 }
 
 -- ── scene state ──────────────────────────────────────────────
@@ -287,14 +292,9 @@ local function getState(scene)
 	-- the handle swings about its foot on the lid
 	if hLow then st.handleAt = Vector3.new((hLow.X + hHigh.X) / 2, hLow.Y, (hLow.Z + hHigh.Z) / 2) end
 	st.swatch = scene:FindFirstChild("Swatch")
+	st.swatchParts = {} -- Hajwala: the old swatch stays in the scene, never shown
 	if st.swatch then
-		st.swatchRot = rel(st.swatch).Rotation
-		st.swatchParts = {}
-		if st.swatch:IsA("BasePart") then
-			table.insert(st.swatchParts, st.swatch); st.swatchSize = st.swatch.Size
-		else
-			st.swatchScale = st.swatch:GetScale()
-		end
+		if st.swatch:IsA("BasePart") then table.insert(st.swatchParts, st.swatch) end
 		for _, d in ipairs(st.swatch:GetDescendants()) do if d:IsA("BasePart") then table.insert(st.swatchParts, d) end end
 	end
 	st.lamp = scene:FindFirstChild("Lamp")
@@ -366,30 +366,21 @@ local function apply(st, t, prevT, cam, card)
 		st.lamp:PivotTo(st.lampRest * CFrame.Angles(-sx, 0, -sz))
 	end
 
-	-- swatch
-	if st.swatch then
-		local visible = t >= T.rise
-		for _, p in ipairs(st.swatchParts) do p.LocalTransparencyModifier = visible and 0 or 1 end
-		if visible then
-			local pos, yaw, pitch, roll, k = swatchPose(t)
-			if st.swatchScale then st.swatch:ScaleTo(st.swatchScale * k) else st.swatch.Size = st.swatchSize * k end
-			st.swatch:PivotTo(st.baseCF * CFrame.new(pos * S) * CFrame.fromEulerAnglesYXZ(pitch, yaw, roll) * st.swatchRot)
-		end
-	end
+	for _, p in ipairs(st.swatchParts) do p.LocalTransparencyModifier = 1 end
 
 	-- lights
 	local p = sstep(T.open, T.open + 0.35, t)
-	local focus = sstep(T.spin - 0.2, T.spin + 0.3, t) * (1 - sstep(T.move + 0.2, T.land + 0.4, t))
+	local focus = CaseOpening.Curves.focus(t)
 	local pulse = 1 + 0.08 * math.sin(t * 4.6) + 0.04 * math.sin(t * 11.3)
 	local leak = t < T.open and (rattleK(t) * math.max(0, math.sin(t * 21)) * 0.5 + sstep(T.open - 0.18, T.open - 0.03, t) * 0.8) or 0
 	setLight(st, "LampLight", (1 - 0.55 * p) * (1 - 0.35 * focus))
 	setLight(st, "RimLight", 1 - 0.3 * p)
 	setLight(st, "WallLight", 1 - 0.6 * p)
 	setLight(st, "LeftCool", 1 + 0.33 * p)
-	setLight(st, "BoxLight", (0.9 * p * pulse + 0.3 * leak + 1.6 * punch(t - T.open)) * (1 - 0.3 * focus))
+	setLight(st, "BoxLight", (0.9 * p * pulse + 0.3 * leak + 1.6 * punch(t - T.open) + 1.6 * punch(t - T.win)) * (1 - 0.3 * focus))
 	setLight(st, "PurpleRoom", p * (1 - 0.4 * focus))
 	setLight(st, "PurpleFill", p * (1 - 0.3 * focus))
-	setLight(st, "Reveal", sstep(T.rise + 0.3, T.spin, t) * (1 + 0.15 * focus))
+	setLight(st, "Reveal", sstep(T.win, T.win + 0.5, t))
 
 	-- dust
 	if st.dust then
@@ -404,7 +395,7 @@ local function apply(st, t, prevT, cam, card)
 	local lp, lt = cameraAt(st, t)
 	local cp, ct = st.baseCF:PointToWorldSpace(lp), st.baseCF:PointToWorldSpace(lt)
 	cam.CFrame = CFrame.lookAt(cp, ct)
-	cam.FieldOfView = CFG.FOV + 2.4 * punch(t - T.open) - 1.2 * focus
+	cam.FieldOfView = CFG.FOV + 2.4 * punch(t - T.open) + 1.8 * punch(t - T.win)
 
 	-- look
 	Lighting.Ambient = CFG.Ambient:Lerp(CFG.AmbientOpen, p)
@@ -412,11 +403,11 @@ local function apply(st, t, prevT, cam, card)
 	if bloom then bloom.Intensity = CFG.BloomIdle + (CFG.BloomOpen - CFG.BloomIdle) * p end
 	if cc then cc.TintColor = CFG.TintIdle:Lerp(CFG.TintOpen, p) end
 	if dof then
-		local fp = (t < T.rise + 0.3 or not st.swatch) and st.baseCF:PointToWorldSpace(Vector3.new(0, 0.18 * S, 0)) or st.swatch:GetPivot().Position
+		local fp = st.baseCF:PointToWorldSpace(Vector3.new(0, 0.18 * S, 0))
 		dof.FocusDistance = (cp - fp).Magnitude
 	end
 
-	if card then card:SetTag(1 - sstep(T.rise, T.rise + 0.3, t)) end
+	if card then card:SetTag(1 - sstep(T.open, T.open + 0.3, t)) end
 end
 
 local LIGHT_KEYS = { "ClockTime", "Brightness", "Ambient", "OutdoorAmbient", "EnvironmentDiffuseScale", "EnvironmentSpecularScale" }
@@ -447,7 +438,8 @@ function CaseOpening.Play(scene, data)
 
 	local card = CaseCard.new(player)
 	local ctrl = { T = T }
-	local t, prevT, shown, stopped = 0, -1, false, false
+	local t, prevT, shown, stopped = T.start, T.start - 0.001, false, false
+	local hurry = nil -- Hajwala: the second a tap is running the clock on to
 	local conn
 
 	function ctrl:Stop()
@@ -461,16 +453,17 @@ function CaseOpening.Play(scene, data)
 		cam.CameraType = saved.type == Enum.CameraType.Scriptable and Enum.CameraType.Custom or saved.type
 		cam.FieldOfView = saved.fov
 	end
-	function ctrl:Replay() t, prevT, shown = 0, -1, false; card:Hide() end
-	-- Hajwala: the clock read, set, and jumped past the wait to the latches (a tap; true if it jumped)
+	function ctrl:Replay() t, prevT, shown, hurry = T.start, T.start - 0.001, false, nil; card:Hide() end
+	-- Hajwala: the clock read, set, and hurried on to just before the reel stops (a tap; true if it did)
 	function ctrl:Time() return t end
 	function ctrl:Seek(nt)
-		t, prevT = nt, nt - 0.001
+		t, prevT, hurry = nt, nt - 0.001, nil
 		if nt < T.card then shown = false; card:Hide() end
 	end
 	function ctrl:Skip()
-		if stopped or t < 0.25 or t >= T.latch - 0.06 then return false end
-		t, prevT = T.latch - 0.06, T.latch - 0.061
+		local to = T.stop - REEL.skipTo
+		if stopped or hurry or t >= to - 0.1 then return false end
+		hurry = to
 		return true
 	end
 
@@ -481,7 +474,13 @@ function CaseOpening.Play(scene, data)
 	end
 
 	conn = RunService.RenderStepped:Connect(function(dt)
-		t += math.min(dt, 0.1) * (CaseOpening.Rate or 1) -- Hajwala: Rate
+		-- Hajwala: Rate, and a tap's hurry, never past the second it runs to
+		local go = math.min(dt, 0.1) * (CaseOpening.Rate or 1)
+		if hurry then
+			go = math.min(go * REEL.hurry, math.max(hurry - t, 0) + 1e-4)
+			if t + go >= hurry then hurry = nil end
+		end
+		t += go
 		apply(st, t, prevT, cam, card)
 		if not shown and t >= T.card then shown = true; card:Show(data) end
 		prevT = t

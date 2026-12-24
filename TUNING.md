@@ -2611,11 +2611,11 @@ What was found wrong on the emulated phone, and what answers it:
 | The box drawn in coarse blocks once the swatch is up | Case_DOF: the box a little out of focus is drawn from a low-resolution blur | The blur is off (`look.config.DepthOfField`) |
 | The box flat, no lit side | ShadowMap: lamps do not shade by the way a surface faces | The sun stands in for the lamp (`look.sun`) |
 | The first opening of a session starts on a black room and an unpainted box | Pictures are drawn late the first time; the box's painted look is only made ready once it is first drawn | Through black, held 2.3 s the first time and 0.35 s after (`curtain`) |
-| No sound at all | The owner's timeline has none | Seven clips on the timeline's beats (`sounds`) |
-| The swatch a silver pillow whatever dropped | One generated chrome face | The drop itself, polished (`look.swatch`) |
-| Every tier the same violet | The concepts draw violet | Every light and effect in the drop's tier colour; the lid's seam glows in it while the box rattles, so the tier is told before the box opens |
+| No sound at all | The owner's timeline has none | Clips on the timeline's beats (`sounds`) |
+| The swatch a silver pillow whatever dropped | One generated chrome face | Gone: the drop's own card off the reel (2026-12-25) |
+| Every tier the same violet | The concepts draw violet | Every light and effect in the drop's tier colour (since 2026-12-25 only once the reel has stopped) |
 | No squash and stretch, a still handle | Left out of the owner's port ("Roblox models only scale uniformly") | Ported: the box's parts are placed one by one (CaseOpening, marked Hajwala) |
-| No way past the 4 s wait | | A tap anywhere jumps to the latches (`ctrl:Skip`) |
+| No way past the 4 s wait | | A tap anywhere runs the clock on to just before the reel stops (`ctrl:Skip`, `reel.hurry`) |
 | The rising swatch leaves the top of the frame | The camera key at open + 1 s aimed at 1.12 m | Aimed at 1.2 m from 1.4 back |
 
 | Field | What it does | Which way |
@@ -2631,14 +2631,40 @@ What was found wrong on the emulated phone, and what answers it:
 | `ring` | A ring across the bench from 9 to 46 studs in 0.7 s | |
 | `sparks` | 90 at power 1, thrown up at 14 to 34 studs a second, falling | 0.55 across read as snow on the phone; 0.34 now |
 | `smoke` | 9 puffs rolling up out of the box | |
-| `rays` / `halo` | Rays turning behind the swatch once it is up (two layers, 14 and -22 degrees a second), and a soft glow | |
-| `glitter` / `glints` | Dust of light round the swatch (80 a second while it climbs, 22 after) and four-point glints that flare and go (5 a second) | |
+| `opening` | How much of every effect the box's opening gets, the same for all tiers: the reel has yet to tell (0.6) | Up: a bigger opening, a smaller step to the win |
+| `rays` / `halo` | Rays turning behind the winner's card once it has come forward (two layers, 14 and -22 degrees a second), and a soft glow | |
+| `glitter` | Dust of light round the winner's card (45 a second as it comes, 10 after; 0.12 to 0.24 across). 80 / 22 at twice the size read as white blobs; the star glints were taken out with them (2026-12-25) | |
 | `sounds` | Pro Sound Effects clips, picked by name and by their loudness over time read in Studio; **unheard**. `from` skips a clip's silent lead-in, `lead` starts it early so its loud part lands on the beat (the rising rush peaks on the lid opening) | Volume 0 silences one |
 | `hops` | Each landing louder and lower: 0.5 / 0.75 / 1 of the clip, pitch 1.2 / 1.08 / 0.96 | |
 
 In Studio, on the LocalPlayer: `CaseRate` is the clock's speed (0 holds the frame),
 `CaseSeek` jumps the clock to that second, `CaseTier` plays the show as that tier
-whatever was rolled (the card and the drop stay true).
+whatever was rolled, on an item of that tier (what is granted, and what EQUIP fits,
+stay what was rolled).
+
+## The case's reel (`CaseConfig.reel`, `Shared.CaseReel`, client `CaseWheel.luau`)
+
+The owner, 2026-12-25: "have it open and then spin through the options kind of above
+the case - like a csgo case but in 3d over the case". When each part happens is
+`CaseOpening.T`: open 4.2, cards out 4.6, spin 5.65, stop 11.65, win 12.07, result
+card 13.02, on a clock that starts at 2.2 (so about 11 s from the scene to the card;
+a tap makes it about 4). 60 frames a second in Studio on the Mac (median 16.7 ms, p99
+18.9 over a run); **not measured on a phone**. About 11 cards stand at once, 6 parts and
+2 pictures each, handed on from place to place.
+
+| Field | What it does | Which way |
+|---|---|---|
+| `travel` / `seconds` | 34 cards in 6 s | Fewer seconds: a shorter wait; more cards: faster |
+| `accelerate` / `power` | 0.45 s to full speed (about 16 cards a second), then the speed falls as the square of the time left | `power` up: brakes harder, crawls longer |
+| `off` / `settle` | Stops up to 0.32 of a card off its middle, then centres in 0.3 s | 0: always dead centre |
+| `hurry` / `skipTo` | A tap: 7 times the speed, to 0.9 s before the stop | |
+| `apart` | The same item not again within 5 cards | |
+| `card` / `pitch` / `radius` / `sides` | A card 4.9 x 6.3 studs, 5.35 apart on a drum of 17, let go at 78 degrees round it | `radius` up: flatter, wider |
+| `height` / `ahead` / `push` | The front card 9.6 over the box's foot; it stands 1.8 out of the drum | `height` down: closer to the box, covering it |
+| `deck` / `winner` | The way out of the box and back; how far the winner comes (5.5) and its one turn (0.95 s) | |
+| `pointer` | Knocked up to 0.42 rad by each edge, the way the cards go | `knock` 0: still |
+| `metal` / `common` | The cards' rims by tier; a common card's ground (the rest: `Theme.tierCard`) | |
+| `sounds.tick` (in `show`) | Every edge past the pointer, higher and lighter when fast; **unheard** | Volume 0: silent |
 
 ## The dealership's stat bars, car lift and framing (`GarageConfig.dealer`, 2026-12-10)
 
@@ -2780,7 +2806,7 @@ How the paintings were made: `tools/case_scene/README.md`.
 | `skirt` | The box's walls darken toward the bench: unlit gradient from 0.45 down to 0.3 see-through at the foot | Lower `dark` darker |
 | `lights` | Colour and BaseBrightness of each `Case_` light: warm lamp 3, rim 0.6, cool 0.5, reveal 0.7 (lerped 0.4 to the tier colour), the purple room lights 0, BoxLight violet 3 with range 9 (longer turned the box's outside lavender: this place's lights pass through walls) | |
 | `config` | Written over CaseOpening.Config: dark ambient 24, 22, 28 (open 28, 25, 32), neutral tints, bloom 0.25 / 0.35 | |
-| `swatch` | A polished sample chip of the drop (2026-11-19; it was one chrome pillow whatever dropped, so GLOSS BLACK came up silver). Dark metal edges; on both faces the drop drawn flat as the store's tiles draw it (a paint its colour, a finish on `neutral` paint, rims and lamps a disc on the dark `plate`, tips their dots, a decal its stripe, a tint its film over sand, a flame its colours) under a polished pillow's gloss: `lo` darkens, `hi` whitens (tools/case_scene/chip.swift splits them from swatch_chrome.png). A matte finish takes a tenth of the highlights. `sheen`: a band of light that crosses the face 0.55 face-widths per radian the chip turns from the eye. `glow`: the tier's colour on its lower edge. Unlit, `brightness` 1.6 | |
+| `enamel` | The box's walls in plain red metal while the case plays (2026-12-25; the painted look had a hard light line down the front). The chip of the drop (`swatch`) went the same day: the reel's card is the reveal | `color` |
 | `halos` | Warm glows on the painted lamp (0.25 see-through) and window (0.4) | Each `alpha` down: stronger |
 | `motes` | Dust in the lamp's light: 10 a second in a 26 x 18 x 14 box over the bench | |
 | `sky` | Faces cut from the painting, swapped in for Lighting's sky while the case plays (what metal reflects) | |

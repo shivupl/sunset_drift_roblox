@@ -10,6 +10,11 @@
   a small gold DAILY CASE over the item's name in big cream capitals; the rarity as one chip;
   EQUIP and COLLECT as large leaning buttons. The motion (slide in, title pop, rarity, buttons,
   sheen) is the owner's, unchanged. Measured off case_C as fractions of the screen / the card.
+
+  Hajwala, 2026-12-25 ("enhance the free case system as a whole"): the first line is the rarity, in
+  its colour, beside its emblem (UI/Screens/CaseTop adds it; DAILY CASE is the screen's own title
+  already); under the name, what kind of thing it is and NEW, or what a duplicate paid; the card is
+  as tall as that needs.
 ]]
 
 local TweenService = game:GetService("TweenService")
@@ -45,7 +50,7 @@ local function tween(o, time, props, style, dir, delay)
 end
 
 -- case_C, on its 1584 x 672 frame: the card 980..1512 x 125..615.
-local CARD_POS, CARD_SIZE = UDim2.fromScale(0.955, 0.185), UDim2.fromScale(0.336, 0.73)
+local CARD_POS, CARD_SIZE = UDim2.fromScale(0.955, 0.235), UDim2.fromScale(0.336, 0.6)
 local SHADOW_ALPHA = 0.35
 
 function CaseCard.new(player)
@@ -87,16 +92,16 @@ function CaseCard.new(player)
 	local pad = make("Frame", { Name = "Content", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, card)
 	make("UIPadding", { PaddingTop = UDim.new(0.085, 0), PaddingBottom = UDim.new(0.075, 0), PaddingLeft = UDim.new(0.085, 0), PaddingRight = UDim.new(0.06, 0) }, pad)
 
-	make("TextLabel", { Name = "Kicker", BackgroundTransparency = 1, Size = UDim2.fromScale(0.7, 0.085), Text = "DAILY CASE",
+	self.kicker = make("TextLabel", { Name = "Kicker", BackgroundTransparency = 1, Position = UDim2.fromScale(0.155, 0.012), Size = UDim2.fromScale(0.84, 0.125), Text = "",
 		TextColor3 = Color3.fromHex("E2B872"), FontFace = font(Enum.FontWeight.Bold), TextScaled = true,
 		TextXAlignment = Enum.TextXAlignment.Left }, pad)
 
-	self.title = make("TextLabel", { Name = "Title", BackgroundTransparency = 1, Position = UDim2.fromScale(0, 0.075), Size = UDim2.fromScale(1, 0.4),
+	self.title = make("TextLabel", { Name = "Title", BackgroundTransparency = 1, Position = UDim2.fromScale(0, 0.17), Size = UDim2.fromScale(1, 0.31),
 		Text = "NEBULA", TextColor3 = Color3.fromHex("F7F0E7"), FontFace = font(Enum.FontWeight.Heavy), TextScaled = true,
 		TextXAlignment = Enum.TextXAlignment.Left }, pad)
 	self.titleScale = make("UIScale", {}, self.title)
 
-	local rar = make("CanvasGroup", { Name = "Rarity", BackgroundTransparency = 1, Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromScale(1, 0.1) }, pad)
+	local rar = make("CanvasGroup", { Name = "Rarity", BackgroundTransparency = 1, Position = UDim2.fromScale(0, 0.52), Size = UDim2.fromScale(1, 0.125) }, pad)
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center,
 		Padding = UDim.new(0.03, 0), SortOrder = Enum.SortOrder.LayoutOrder }, rar)
 	self.rar = rar
@@ -116,7 +121,7 @@ function CaseCard.new(player)
 	-- case_C: the buttons 1008..1480 x 465..575, EQUIP a little narrower than COLLECT, their
 	-- leaning edges overlapping
 	local btns = make("CanvasGroup", { Name = "Buttons", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0.25, 0) }, pad)
+		Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0.27, 0) }, pad)
 	self.btns = btns
 	local function button(x, w, text, bg, fg)
 		local b = make("ImageButton", { AutoButtonColor = true, BackgroundTransparency = 1, Image = SLANT, ImageColor3 = Color3.fromHex(bg),
@@ -163,7 +168,11 @@ function CaseCard:Show(data)
 	local r = CaseCard.Rarity[rarity] or CaseCard.Rarity.Epic
 	self.title.Text = string.upper(data.name or "NEBULA")
 	self.rarText.Text, self.rarText.TextColor3 = string.upper(rarity), r.text
-	self.badge.Text, self.badge.TextColor3 = string.upper(rarity), data.color or r.text -- Hajwala: the game's own tier colour when given
+	-- Hajwala: the rarity on the first line, in the game's own tier colour when given; the chip says
+	-- what kind of thing it is
+	self.kicker.Text, self.kicker.TextColor3 = string.upper(rarity), data.color or r.text
+	self.badge.Text, self.badge.TextColor3 = data.kind or "", Color3.fromHex("F7F0E7")
+	self.badge.Visible = data.kind ~= nil
 	-- Hajwala: a second chip beside the rarity: NEW, or what a duplicate turned into
 	self.note.Visible = data.note ~= nil
 	if data.note then self.note.Text = data.note end
@@ -189,8 +198,8 @@ function CaseCard:Show(data)
 	tween(self.title, 0.3, { TextTransparency = 0 }, nil, nil, 0.15)
 
 	self.rar.GroupTransparency = 1
-	self.rar.Position = UDim2.fromScale(0, 0.53)
-	tween(self.rar, 0.4, { GroupTransparency = 0, Position = UDim2.fromScale(0, 0.5) }, nil, nil, 0.32)
+	self.rar.Position = UDim2.fromScale(0, 0.55)
+	tween(self.rar, 0.4, { GroupTransparency = 0, Position = UDim2.fromScale(0, 0.52) }, nil, nil, 0.32)
 
 	self.btns.GroupTransparency = 1
 	self.btns.Position = UDim2.fromScale(0, 1.04)

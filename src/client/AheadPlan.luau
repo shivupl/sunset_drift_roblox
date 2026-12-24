@@ -19,6 +19,7 @@ local Menu = require(Client:WaitForChild("Menu"))
 local Packs = require(Client:WaitForChild("Menu"):WaitForChild("Packs"))
 local GarageInterior = require(Client:WaitForChild("Garage"):WaitForChild("GarageInterior"))
 local Make = require(Client:WaitForChild("UI"):WaitForChild("Make"))
+local CaseFace = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("CaseFace"))
 local ClassMark = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("ClassMark"))
 
 local player = Players.LocalPlayer
@@ -63,6 +64,8 @@ local function plan(): { Ahead.Job }
 		Ahead.pictures("rarity marks", function(): { string }
 			return { ClassMark.SHEET }
 		end),
+		-- (The daily case's reel: one tap from the store's first page.)
+		Ahead.pictures("case cards", CaseFace.pictures),
 		Ahead.pictures("pack rooms", packRooms),
 		Ahead.pictures("dealer room", dealerRoom),
 	}

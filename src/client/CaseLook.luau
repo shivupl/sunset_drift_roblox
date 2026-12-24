@@ -6,7 +6,7 @@
 -- level of clairty and detail and lighting as take a or b or c").
 --
 -- The owner's CaseOpening still plays every beat (the hops, the latches,
--- the lid, the swatch, the camera). Around it, while it plays:
+-- the lid, the camera), CaseWheel the reel over the box. Around it, while it plays:
 --   * the room is a painting: the case_D concept repainted from the
 --     opening's own last camera, the toolbox taken out, then extended so
 --     every earlier beat stays inside it. It stands on one unlit panel at
@@ -16,7 +16,7 @@
 --     on painted wood and moves with it as the camera moves (`bench`).
 --   * the place's own room parts and lamp body are hidden; the lamp's light
 --     stays and swings.
---   * the toolbox, the latches and the swatch stay real and are lit to the
+--   * the toolbox and its latches stay real and are lit to the
 --     painting: warm from the lamp above, cool from the window, the reveal
 --     in the drop's tier colour, no purple wash (`lights`, `lighting`).
 --   * a soft contact shadow follows the box, since this place's lamps cast
@@ -24,11 +24,8 @@
 --   * the sun stands in for the lamp while the case plays (2026-11-19): this
 --     place's lamps light without regard to the way a surface faces, so the
 --     box had no lit side; the sun gives it one, and real highlights.
---   * the swatch is a polished sample chip of the drop itself: the drop drawn
---     flat as the store's tiles draw it, under a polished pillow's gloss (a
---     flat card has nothing round to catch light with), a band of light
---     crossing it as it turns; and the sky is swapped for faces cut from the
---     painting, so the latches reflect a workshop.
+--   * the sky is swapped for faces cut from the painting, so the latches and
+--     the cards' metal reflect a workshop.
 -- What moves with the timeline (light, sparks, sounds, fades) is CaseFx.
 -- Everything is put back by the function `enter` returns.
 -- Numbers: CaseConfig.look; how the layers were made: TUNING.md "The case room".
@@ -39,7 +36,7 @@ local Lighting = game:GetService("Lighting")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CaseConfig = require(Shared:WaitForChild("CaseConfig"))
-local CosmeticsConfig = require(Shared:WaitForChild("CosmeticsConfig"))
+local CaseReel = require(Shared:WaitForChild("CaseReel"))
 
 local CaseLook = {}
 local fetched = false
@@ -60,8 +57,6 @@ task.spawn(function()
 		end
 	end
 	add(look.shadow.image)
-	add(look.swatch.hi)
-	add(look.swatch.lo)
 	add(look.glow)
 	add(CaseConfig.show.vignette.image)
 	for _, id in CaseConfig.show.images do
@@ -115,11 +110,12 @@ function CaseLook.fetched(): boolean
 	return fetched
 end
 
--- tier: the drop's; item: the drop itself (a CosmeticsConfig item), drawn on
--- the swatch.
-export type Info = { tier: string, item: any? }
--- What CaseFx needs of the look it plays in.
-export type Stage = { folder: Folder, toolbox: Model, benchY: number, tierColor: Color3 }
+-- tier: the drop's; reel: the cards that go by over the box (Shared.CaseReel).
+export type Info = { tier: string, reel: CaseReel.Reel }
+-- What CaseFx needs of the look it plays in. `tint`: the scene's lights from
+-- the lamp's warm (0) to the drop's tier colour (1), so nothing tells the tier
+-- before the reel has stopped.
+export type Stage = { folder: Folder, toolbox: Model, benchY: number, tierColor: Color3, tint: (k: number) -> () }
 
 local function asset(id: number): string
 	return "rbxassetid://" .. tostring(id)
@@ -182,91 +178,6 @@ local function revealCamera(base: CFrame, S: number): CFrame
 	local pos = base:PointToWorldSpace(P(L.pos))
 	local tgt = base:PointToWorldSpace(P(L.target))
 	return CFrame.lookAt(pos, tgt)
-end
-
--- The drop drawn flat on the chip's face, the way the store's tiles draw it
--- (Garage/Looks/ItemArt; that one lays out in screen pixels, this in the
--- face's own). Returns how much of the pillow's gloss the drop takes
--- (highlights, shade): a matte finish all but none.
-local function chipArt(face: Frame, item: any?): (number, number)
-	local S = CaseConfig.look.swatch
-	local function dots(n: number, color: Color3, aspect: number)
-		face.BackgroundColor3 = S.plate
-		local wide = math.min(0.62, 0.86 / (n * aspect + (n - 1) * 0.12))
-		for i = 1, n do
-			local d = Instance.new("Frame")
-			d.BorderSizePixel = 0
-			d.BackgroundColor3 = color
-			d.AnchorPoint = Vector2.new(0.5, 0.5)
-			d.SizeConstraint = Enum.SizeConstraint.RelativeXX
-			d.Size = UDim2.fromScale(wide * aspect, wide)
-			d.Position = UDim2.fromScale(0.5 + (i - (n + 1) / 2) * wide * aspect * 1.14, 0.5)
-			local round = Instance.new("UICorner")
-			round.CornerRadius = UDim.new(0.5, 0)
-			round.Parent = d
-			local edge = Instance.new("UIStroke")
-			edge.Color = Color3.new(0, 0, 0)
-			edge.Transparency = 0.45
-			edge.Thickness = 6
-			edge.Parent = d
-			d.Parent = face
-		end
-	end
-	local c = item and item.category
-	if not item then
-		face.BackgroundColor3 = Color3.fromRGB(200, 200, 206) -- no drop known: silver, as it was
-	elseif c == "paint" then
-		face.BackgroundColor3 = item.color or S.neutral
-	elseif c == "finish" then
-		local h, sat, v = S.neutral:ToHSV()
-		face.BackgroundColor3 = Color3.fromHSV(h, sat * (1 - (item.desaturate or 0)), v * (1 - (item.darken or 0)))
-		if item.material ~= Enum.Material.Glass then
-			return if item.material then 0.1 else 0.45, 0.6 -- matte; factory
-		end
-		return math.clamp(0.7 + 2 * (item.reflectance or 0), 0, 1), 1
-	elseif (c == "rims" or c == "head" or c == "tail") and item.color then
-		dots(1, item.color, 1)
-	elseif c == "exhaust" and (item.tips or 0) > 0 and item.tipColor then
-		local style = if item.tipStyle then (CosmeticsConfig.render.tipStyles :: any)[item.tipStyle] else nil
-		dots(item.tips, item.tipColor, (style and style.tileAspect) or 1)
-	elseif c == "decal" and item.stripColor then
-		face.BackgroundColor3 = S.plate
-		local strip = Instance.new("Frame")
-		strip.BorderSizePixel = 0
-		strip.BackgroundColor3 = if item.stripColor2 then Color3.new(1, 1, 1) else item.stripColor
-		strip.AnchorPoint = Vector2.new(0.5, 0.5)
-		strip.Position = UDim2.fromScale(0.5, 0.5)
-		strip.Size = UDim2.fromScale(1, 0.3)
-		if item.stripColor2 then
-			local g = Instance.new("UIGradient")
-			g.Color = ColorSequence.new(item.stripColor, item.stripColor2)
-			g.Parent = strip
-		end
-		strip.Parent = face
-		if item.text and item.text ~= "" then
-			local t = Instance.new("TextLabel")
-			t.BackgroundTransparency = 1
-			t.Size = UDim2.fromScale(0.86, 0.6)
-			t.AnchorPoint = Vector2.new(0.5, 0.5)
-			t.Position = UDim2.fromScale(0.5, 0.5)
-			t.Text = item.text
-			t.TextColor3 = item.textColor or Color3.new(1, 1, 1)
-			t.TextScaled = true
-			t.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy, Enum.FontStyle.Italic)
-			t.Parent = strip
-		end
-	elseif c == "tint" and item.glassColor and item.glassTransparency then
-		face.BackgroundColor3 = Color3.fromRGB(214, 180, 130):Lerp(item.glassColor, 1 - item.glassTransparency) -- the film over sand
-	elseif c == "flame" and item.flameCore and item.flameColor then
-		face.BackgroundColor3 = Color3.new(1, 1, 1)
-		local g = Instance.new("UIGradient")
-		g.Rotation = -90
-		g.Color = ColorSequence.new(item.flameCore, item.flameColor)
-		g.Parent = face
-	else
-		face.BackgroundColor3 = S.plate
-	end
-	return 1, 1
 end
 
 function CaseLook.enter(scene: Instance, opening: any, info: Info): (() -> (), Stage?)
@@ -514,6 +425,8 @@ function CaseLook.enter(scene: Instance, opening: any, info: Info): (() -> (), S
 	local tierColor = CaseConfig.tierColors[info.tier] or Color3.new(1, 1, 1)
 	local tierHue, tierSat = tierColor:ToHSV()
 	local lightColor = Color3.fromHSV(tierHue, math.min(1, tierSat * CaseConfig.show.saturate), 1)
+	type Tinted = { light: Light, base: Color3, share: number }
+	local tinted: { Tinted } = {}
 	for _, d in scene:GetDescendants() do
 		if d:IsA("BasePart") and string.sub(d.Name, 1, 5) == "Case_" then
 			local l = d:FindFirstChild("Light")
@@ -521,7 +434,10 @@ function CaseLook.enter(scene: Instance, opening: any, info: Info): (() -> (), S
 			if l and l:IsA("Light") and want then
 				local oldColor, oldBase = l.Color, l:GetAttribute("BaseBrightness")
 				local oldRange = (l :: any).Range
-				l.Color = if want.tier then want.color:Lerp(lightColor, want.tier) else want.color
+				l.Color = want.color
+				if want.tier then
+					table.insert(tinted, { light = l, base = want.color, share = want.tier })
+				end
 				l:SetAttribute("BaseBrightness", want.base)
 				l.Brightness = 0
 				if want.range then
@@ -535,6 +451,13 @@ function CaseLook.enter(scene: Instance, opening: any, info: Info): (() -> (), S
 			end
 		end
 	end
+	local function tint(k: number)
+		local color = CaseConfig.reel.warm:Lerp(lightColor, k)
+		for _, e in tinted do
+			e.light.Color = e.base:Lerp(color, e.share)
+		end
+	end
+	tint(0)
 	-- The sun where the lamp hangs (look.sun; its hour and strength are in
 	-- look.config, which CaseOpening sets and puts back with its own).
 	do
@@ -588,8 +511,7 @@ function CaseLook.enter(scene: Instance, opening: any, info: Info): (() -> (), S
 		end
 	end)
 
-	-- 6. metal that reads as metal: the box's fittings, the swatch in the drop's own paint
-	local swatch = scene:FindFirstChild("Swatch")
+	-- 6. metal that reads as metal: the box's fittings
 	local saved: { [BasePart]: { Enum.Material | Color3 | number } } = {}
 	local function dress(p: BasePart, mat: Enum.Material, col: Color3, refl: number)
 		saved[p] = { p.Material, p.Color, p.Reflectance }
@@ -617,107 +539,21 @@ function CaseLook.enter(scene: Instance, opening: any, info: Info): (() -> (), S
 			end)
 		end
 	end
+	if walls and walls:IsA("BasePart") then
+		local painted = walls:FindFirstChildOfClass("SurfaceAppearance")
+		if painted then
+			painted.Parent = nil
+			keep(function()
+				painted.Parent = walls
+			end)
+		end
+		dress(walls, look.enamel.material, look.enamel.color, look.enamel.reflectance)
+	end
 	for _, d in toolbox:GetDescendants() do
-		if d:IsA("MeshPart") and not d:FindFirstChildOfClass("SurfaceAppearance") then
+		if d:IsA("MeshPart") and d ~= walls and not d:FindFirstChildOfClass("SurfaceAppearance") then
 			dress(d, look.fittings.material, look.fittings.color, 0)
 		end
 	end
-	local looks: { SurfaceAppearance } = {}
-	local faces: { { gui: SurfaceGui, part: BasePart, band: UIGradient, sign: number } } = {}
-	local SW = look.swatch
-	if swatch then
-		for _, d in swatch:GetDescendants() do
-			if d:IsA("MeshPart") then
-				local sa = d:FindFirstChildOfClass("SurfaceAppearance")
-				if sa then
-					sa.Parent = nil
-					table.insert(looks, sa)
-					keep(function()
-						sa.Parent = d
-					end)
-				end
-				dress(d, SW.material, SW.color, 0)
-				for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
-					local g = surface(d, face, SW.canvas)
-					g.Enabled = false
-					g.Brightness = SW.brightness
-					keep(function()
-						g:Destroy()
-					end)
-					local function round(of: Instance)
-						local r = Instance.new("UICorner")
-						r.CornerRadius = UDim.new(SW.corner, 0)
-						r.Parent = of
-					end
-					-- the drop, flat
-					local art = Instance.new("Frame")
-					art.Name = "Drop"
-					art.BorderSizePixel = 0
-					art.Size = UDim2.fromScale(1, 1)
-					art.ClipsDescendants = true
-					art.Parent = g
-					round(art)
-					local shine, shade = chipArt(art, info.item)
-					-- the pillow's gloss over it
-					local lo = picture(SW.lo, Vector2.zero, SW.canvas, g)
-					lo.ImageTransparency = 1 - shade
-					local hi = picture(SW.hi, Vector2.zero, SW.canvas, g)
-					hi.ImageTransparency = 1 - shine
-					-- the box's light caught on its lower edge
-					local glow = Instance.new("Frame")
-					glow.BorderSizePixel = 0
-					glow.BackgroundColor3 = lightColor
-					glow.Size = UDim2.fromScale(1, 1)
-					glow.Parent = g
-					round(glow)
-					local grad = Instance.new("UIGradient")
-					grad.Rotation = 90
-					grad.Transparency = NumberSequence.new({
-						NumberSequenceKeypoint.new(0, 1),
-						NumberSequenceKeypoint.new(SW.glow.from, 1),
-						NumberSequenceKeypoint.new(1, 1 - SW.glow.alpha),
-					})
-					grad.Parent = glow
-					-- a band of light that crosses as the chip turns
-					local sheen = Instance.new("Frame")
-					sheen.BorderSizePixel = 0
-					sheen.BackgroundColor3 = Color3.new(1, 1, 1)
-					sheen.Size = UDim2.fromScale(1, 1)
-					sheen.Parent = g
-					round(sheen)
-					local band = Instance.new("UIGradient")
-					band.Rotation = 18
-					local wd = SW.sheen.width
-					band.Transparency = NumberSequence.new({
-						NumberSequenceKeypoint.new(0, 1),
-						NumberSequenceKeypoint.new(0.5 - wd, 1),
-						NumberSequenceKeypoint.new(0.5, 1 - SW.sheen.alpha * shine),
-						NumberSequenceKeypoint.new(0.5 + wd, 1),
-						NumberSequenceKeypoint.new(1, 1),
-					})
-					band.Parent = sheen
-					table.insert(faces, { gui = g, part = d :: BasePart, band = band, sign = if face == Enum.NormalId.Front then 1 else -1 })
-				end
-			end
-		end
-	end
-	local faceConn = RunService.RenderStepped:Connect(function()
-		local eye = workspace.CurrentCamera.CFrame
-		for _, f in faces do
-			local shown = f.part.LocalTransparencyModifier < 1
-			f.gui.Enabled = shown
-			if shown then
-				-- how far the face is turned from the eye, sideways: the band rides it
-				local n = f.part.CFrame.LookVector * f.sign
-				local to = (eye.Position - f.part.Position).Unit
-				local turn = math.atan2(n:Dot(eye.RightVector), math.max(n:Dot(to), 0.05))
-				f.band.Offset = Vector2.new(math.clamp(turn * SW.sheen.perRadian * f.sign, -1.2, 1.2), 0)
-			end
-		end
-	end)
-	keep(function()
-		faceConn:Disconnect()
-	end)
 	keep(function()
 		for p, s in saved do
 			p.Material, p.Color, p.Reflectance = s[1] :: Enum.Material, s[2] :: Color3, s[3] :: number
@@ -749,7 +585,7 @@ function CaseLook.enter(scene: Instance, opening: any, info: Info): (() -> (), S
 			undo[i]()
 		end
 		table.clear(undo)
-	end, { folder = folder, toolbox = toolbox, benchY = benchY, tierColor = lightColor }
+	end, { folder = folder, toolbox = toolbox, benchY = benchY, tierColor = lightColor, tint = tint }
 end
 
 return CaseLook

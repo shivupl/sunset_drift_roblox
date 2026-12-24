@@ -45,6 +45,7 @@ local Components = UI:WaitForChild("Components")
 local Button = require(Components:WaitForChild("Button"))
 local ItemCard = require(Components:WaitForChild("ItemCard"))
 local CaseFlight = require(UI:WaitForChild("CaseFlight"))
+local CaseBlock = require(Components:WaitForChild("CaseBlock"))
 local PackBanner = require(Components:WaitForChild("PackBanner"))
 local DropCard = require(Components:WaitForChild("DropCard"))
 local RevealPlayer = require(Components:WaitForChild("RevealPlayer"))
@@ -123,6 +124,8 @@ export type Clock = {
 export type Packs = { look: string, lookWord: string, nextLook: () -> (), slides: { PackBanner.Slide }, start: number, turned: (i: number) -> (), open: (id: string) -> (), buy: (id: string) -> () }
 export type Week = { days: number, at: () -> (number, number?) }
 export type Model = {
+	-- How the daily case stands (CaseBlock.LOOKS), and the chip that walks it.
+	caseLook: { look: string, word: string, next: () -> () }?,
 	touch: boolean,
 	intro: boolean,
 	-- Which of the two looks, what the chip that swaps them says ("1/2")
@@ -1109,11 +1112,14 @@ local STAGE = {
 	},
 }
 type StagePiece = Piece & { open: (done: () -> ()) -> (), button: Button.Button }
-local function caseStage(root: Frame, c: Card, b: Box, lift: (() -> ())?, week: Week?, rtl: boolean, flies: boolean, act: () -> ()): StagePiece
+local function caseStage(root: Frame, c: Card, b: Box, lift: (() -> ())?, week: Week?, rtl: boolean, flies: boolean, act: () -> (), look: string): StagePiece
 	local holder = Make.frame(root, "Card_" .. c.key)
 	holder.Position = UDim2.fromOffset(b.x, b.y)
 	holder.Size = UDim2.fromOffset(b.w, b.h)
 	Make.solid(holder)
+
+	-- The owner's looks of 2026-12-25 (CaseBlock); "now" is the toolbox below.
+	local block = if look ~= "now" then CaseBlock.new(holder, look, b.w, b.h) else nil
 
 	local titleSize = math.floor(b.h * STAGE.titleSize)
 	local title = Make.text(holder, "Title", string.upper(c.name), Theme.type.hero)
@@ -1130,7 +1136,8 @@ local function caseStage(root: Frame, c: Card, b: Box, lift: (() -> ())?, week: 
 	box.AnchorPoint = Vector2.new(0.5, 0)
 	box.Position = UDim2.fromOffset(b.w / 2, math.floor(b.h * STAGE.boxY))
 	box.Size = UDim2.fromOffset(boxW, boxH)
-	local scale = Make.scale(box)
+	box.Visible = block == nil
+	local scale = if block then block.scale else Make.scale(box)
 	type Light = { at: Vector2, size: Vector2, rest: number }
 	local function light(lightName: string, k: Light): ImageLabel
 		local l = Make.image(box, lightName, Make.art.glow, STAGE.light, k.rest)
@@ -1249,6 +1256,9 @@ local function caseStage(root: Frame, c: Card, b: Box, lift: (() -> ())?, week: 
 	local flag = Shine.ribbon(holder, Loc.t("bubble.free"), flagH, math.floor(flagH * 0.66), math.max(1, math.floor(flagH * 0.1)))
 	flag.AnchorPoint = Vector2.new(0.5, 0.5)
 	flag.Position = UDim2.fromOffset(b.w / 2 + boxW * (K.flagAt.X - 0.5), math.floor(b.h * STAGE.boxY) + boxH * K.flagAt.Y)
+	if block then
+		flag.Position = UDim2.fromOffset(block.flag.X, block.flag.Y)
+	end
 	flag.Rotation = 7
 	flag.ZIndex = 4
 	flag.Visible = false
@@ -1317,7 +1327,9 @@ local function caseStage(root: Frame, c: Card, b: Box, lift: (() -> ())?, week: 
 			sheen.Visible = calls
 		end
 		ring.Visible = calls and ringAt ~= nil and not Motion.calm()
-		if calls ~= calling then
+		if block then
+			block.ready(ready)
+		elseif calls ~= calling then
 			calling = calls
 			rock(calls)
 		end
@@ -1367,7 +1379,7 @@ local function caseStage(root: Frame, c: Card, b: Box, lift: (() -> ())?, week: 
 			if hidden then
 				return
 			end
-			if not flies then
+			if not flies or block then
 				done()
 				return
 			end
@@ -1662,7 +1674,7 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 		end
 	end
 	if stage then
-		local piece = caseStage(root, model.case, caseBox, model.lift, model.week, rtl, model.flies == true, act)
+		local piece = caseStage(root, model.case, caseBox, model.lift, model.week, rtl, model.flies == true, act, if model.caseLook then model.caseLook.look else "now")
 		staged = piece
 		-- (OPEN FREE takes its own taps: the case under it does not answer
 		-- them too.)
@@ -1759,6 +1771,28 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 		lookChip = next.root
 		next.root.Position = UDim2.fromOffset(X(leftX + leftW - w, w), secondY)
 		model.tap(next.root, nil, function() end)
+	end
+	-- While the owner chooses how the case stands: the next look.
+	local caseLook = model.caseLook
+	if caseLook and stage then
+		local w = math.floor(secondH * 3.6)
+		local chip = Button.new(root, {
+			text = caseLook.word,
+			kind = "block",
+			width = w,
+			height = secondH,
+			style = { font = Theme.type.button.font, size = math.floor(secondH * 0.6) },
+			sound = "",
+			onActivated = function()
+				if not model.busy() then
+					caseLook.next()
+				end
+			end,
+		})
+		chip.root.Name = "CaseLook"
+		local x = leftX + leftW - w - (if packs then math.floor(secondH * 3.4) + 6 else 0)
+		chip.root.Position = UDim2.fromOffset(X(x, w), secondY)
+		model.tap(chip.root, nil, function() end)
 	end
 	local star = Instance.new("TextButton")
 	star.Name = "Star"

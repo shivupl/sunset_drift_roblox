@@ -25,6 +25,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Cases = require(Shared:WaitForChild("Cases"))
+local CaseReel = require(Shared:WaitForChild("CaseReel"))
 local CaseConfig = require(Shared:WaitForChild("CaseConfig"))
 local CosmeticsConfig = require(Shared:WaitForChild("CosmeticsConfig"))
 
@@ -150,7 +151,7 @@ local function playOpening(module: ModuleScript, scene: Instance, data: { [strin
 		left = true
 	end
 	local ctrl = CaseOpening.Play(scene, data)
-	show.play(ctrl, stage, if lookInfo then lookInfo.tier else "common")
+	show.play(ctrl, stage, if lookInfo then lookInfo.tier else "common", if lookInfo then lookInfo.reel else nil)
 	-- What every screen wears (CaseTop: the name, the cash, BACK at the
 	-- bottom left), and the owner's card dressed as the store's screens are.
 	-- BACK closes the opening as COLLECT does: the drop is already granted,
@@ -158,7 +159,7 @@ local function playOpening(module: ModuleScript, scene: Instance, data: { [strin
 	topDown = CaseTop.show(function()
 		data.onCollect()
 		ctrl:Stop()
-	end, player:WaitForChild("PlayerGui"):FindFirstChild("CaseOpeningGui"))
+	end, player:WaitForChild("PlayerGui"):FindFirstChild("CaseOpeningGui"), if lookInfo then lookInfo.tier else nil)
 end
 
 -- The LocalPlayer attribute that brings back the page as a fan of tier
@@ -395,8 +396,9 @@ function Daily.new(shell: Page.Shell, remotes: Folder): Page.Page
 		-- won. The owner's case opening (2026-11-18,
 		-- design_handoff_roblox_case_opening 2: ReplicatedStorage.CaseOpening
 		-- and CaseCard, played in workspace.CaseScene): the toolbox hops, its
-		-- latches snap, the lid flies open and the item rises and spins over
-		-- it, the card beside; EQUIP puts it on the car there and then,
+		-- latches snap, the lid flies open and what the case holds runs past
+		-- over it on a reel (2026-12-25, Shared.CaseReel) that stops on the
+		-- drop, the card beside; EQUIP puts it on the car there and then,
 		-- COLLECT closes. The menu stands aside meanwhile, and what of the
 		-- game's own light would fight the scene's is held off (playOpening).
 		local scene = Workspace:FindFirstChild("CaseScene")
@@ -404,18 +406,30 @@ function Daily.new(shell: Page.Shell, remotes: Folder): Page.Page
 		if scene and opening and opening:IsA("ModuleScript") then
 			local done, equipped = false, false
 			local item = CosmeticsConfig.find(d.item)
+			-- (Studio: the LocalPlayer attribute CaseTier names a tier to play
+			-- the opening in instead, on an item of that tier, for seeing a
+			-- legendary's without rolling one; the drop granted, and what EQUIP
+			-- fits, stay what was rolled.)
+			local tier, seen = showTier(d.tier), d.item
+			if tier ~= d.tier then
+				seen = Cases.pick(tier, math.random()) or d.item
+			end
+			local rng = Random.new()
+			local reel = CaseReel.build(seen, Cases.odds(Cases.cycleDay(tonumber(reply.streak) or 1)), function(): number
+				return rng:NextNumber()
+			end)
+			local kind = CosmeticsConfig.find(seen)
 			playOpening(opening, scene, {
 				shell = shell,
-				name = itemName(d.item),
-				rarity = string.upper(string.sub(d.tier, 1, 1)) .. string.sub(d.tier, 2),
+				name = itemName(seen),
+				rarity = string.upper(string.sub(tier, 1, 1)) .. string.sub(tier, 2),
+				-- what kind of thing it is, on the card's first line
+				kind = if kind then CATEGORY_WORDS[kind.category :: string] else nil,
 				-- the card's rarity chip in the game's own tier colour, and what
 				-- the drop is to the player beside it
-				color = CaseConfig.tierColors[d.tier],
+				color = CaseConfig.tierColors[tier],
 				note = if d.duplicate then `DUPLICATE  +{d.scrap} SCRAP` else "NEW",
-				-- (Studio: the LocalPlayer attribute CaseTier names a tier to
-				-- play the show in instead, for seeing a legendary's without
-				-- rolling one; the drop and the card stay what was rolled.)
-				look = { tier = showTier(d.tier), item = item },
+				look = { tier = tier, reel = reel },
 				onEquip = function(on: boolean)
 					if on and not equipped and item and shell.hooks.current() then
 						drop = d

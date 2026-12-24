@@ -58,6 +58,7 @@ local Shelf = require(Client:WaitForChild("UI"):WaitForChild("Screens"):WaitForC
 local Front = require(Client:WaitForChild("UI"):WaitForChild("Screens"):WaitForChild("StoreFront"))
 local Reveal = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("RevealPlayer"))
 local ItemPicture = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("ItemPicture"))
+local CaseBlock = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("CaseBlock"))
 local PackBanner = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("PackBanner"))
 local CarPreview = require(Client:WaitForChild("UI"):WaitForChild("CarPreview"))
 
@@ -96,6 +97,9 @@ local FRONT_ATTRIBUTE = "StoreFront"
 -- PackBanner.LOOKS (unset: the first); a chip on the page walks them while
 -- the owner picks (2026-12-23).
 local BANNER_ATTRIBUTE = "PackLook"
+-- How the daily case stands on the page: one of CaseBlock.LOOKS (unset: the
+-- first); the CASE chip walks them while the owner chooses (2026-12-25).
+local CASE_ATTRIBUTE = "CaseBlock"
 
 -- A finish is drawn across a paint: this silver, so the finishes read
 -- apart on the shelf whatever car you are in.
@@ -239,6 +243,10 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 		return player:GetAttribute("StoreCase") == "fan"
 	end
 
+	local function caseLook(): string
+		local id = player:GetAttribute(CASE_ATTRIBUTE)
+		return if type(id) == "string" and table.find(CaseBlock.LOOKS, id) then id else CaseBlock.LOOKS[1]
+	end
 	local function bannerLook(): string
 		local id = player:GetAttribute(BANNER_ATTRIBUTE)
 		return if type(id) == "string" and table.find(PackBanner.LOOKS, id) then id else PackBanner.LOOKS[1]
@@ -1034,6 +1042,17 @@ function Today.new(shell: Page.Shell, remotes: Folder): Page.Page
 							Packs.buy(shell, remotes, id)
 						end,
 					} else nil,
+					caseLook = {
+						look = caseLook(),
+						word = `CASE {table.find(CaseBlock.LOOKS, caseLook()) or 1}/{#CaseBlock.LOOKS}`,
+						next = function()
+							shell.sound("tab")
+							local at = table.find(CaseBlock.LOOKS, caseLook()) or 1
+							player:SetAttribute(CASE_ATTRIBUTE, CaseBlock.LOOKS[at % #CaseBlock.LOOKS + 1])
+							shell.fill()
+							shell.refresh()
+						end,
+					},
 					touch = touch,
 					intro = introNext,
 					variant = variant(),
