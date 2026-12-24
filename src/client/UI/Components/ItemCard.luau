@@ -18,7 +18,6 @@ local ItemPicture = require(script.Parent:WaitForChild("ItemPicture"))
 local Prize = require(script.Parent:WaitForChild("Prize"))
 local CardLooks = require(script.Parent:WaitForChild("CardLooks"))
 local CarTiles = require(script.Parent:WaitForChild("CarTiles"))
-local ClassMark = require(script.Parent:WaitForChild("ClassMark"))
 
 local ItemCard = {}
 
@@ -342,19 +341,6 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 		local mark = TierMark.badge(root, props.tier, math.max(14, math.floor(h * 0.15)))
 		mark.Position = UDim2.fromOffset(4, 4)
 		mark.ZIndex = 3
-	end
-
-	if props.class and line then
-		-- (The dealership's mark, on the disc a tier's stands on.)
-		local size = math.max(16, math.floor(h * 0.16))
-		local disc = Make.frame(root, "ClassBadge", Theme.color.ground, 0.25)
-		disc.Size = UDim2.fromOffset(size, size)
-		disc.Position = UDim2.fromOffset(5, 5)
-		disc.ZIndex = 3
-		Make.corner(disc, Theme.radius.pill)
-		local mark = ClassMark.new(disc, props.class, math.floor(size * 0.66))
-		mark.AnchorPoint = Vector2.new(0.5, 0.5)
-		mark.Position = UDim2.fromScale(0.5, 0.5)
 	end
 
 	if worn and worn.sheen > 0 then

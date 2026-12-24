@@ -15,13 +15,53 @@
 -- Drawn from frames and the font's own star (the only such sign Roblox's
 -- faces have besides the dot and the diamond: a hexagon, a queen and the rest
 -- come out as empty boxes), so it needs no image and is sharp at any size.
--- The garage keeps TierMark's.
+-- The garage's items keep TierMark's.
+-- On trial, 2026-12-25 (the owner: "again the icons etc need more tidying as a
+-- whole and centering can you figure it out of give me some vars/options to
+-- chose from"): that set has a shape of its own for each class, each with its
+-- own outline and weight, and its star, a letter in the italic face, leaned and
+-- stood right of the middle; the crown had lumps at its sides. So
+-- four sets of ONE shape, the same size and the same middle for every class,
+-- drawn from frames alone; the colour says which:
+--   gems    a diamond
+--   dots    a dot
+--   metals  a square of the class's own metal, as the cars' cards are
+--   levels  five steps, as many lit as the class is high
+--   shapes  the set above, mended: the star upright, the crown's sides straight
+-- (attribute ClassIcons; the button that walks them is LookChip's.)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Players = game:GetService("Players")
 
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
 local Make = require(script.Parent.Parent:WaitForChild("Make"))
 
 local ClassMark = {}
+
+ClassMark.ATTRIBUTE = "ClassIcons"
+ClassMark.SETS = { "gems", "dots", "metals", "levels", "shapes" }
+function ClassMark.now(): string
+	local v = Players.LocalPlayer and Players.LocalPlayer:GetAttribute(ClassMark.ATTRIBUTE)
+	return if type(v) == "string" and table.find(ClassMark.SETS, v) then v else ClassMark.SETS[1]
+end
+
+-- The one-shape sets, shares of the same box: a shape's side, ALL's four
+-- small ones' side and how far their middles stand from the box's.
+local ONE = {
+	gems = { side = 11.5, all = 5, off = 4.6 },
+	dots = { side = 13, all = 6, off = 4 },
+	metals = { side = 15, all = 6.5, off = 4.25 },
+}
+-- The steps: how many, a step's width and the gap, the lowest and the tallest,
+-- and an unlit one's see-through.
+local LEVELS = { n = 5, w = 2.6, gap = 1.1, low = 5, tall = 15, unlit = 0.72 }
+-- (A common car's own metal is the card's, and showed as nothing here.)
+local SILVER = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromHex("#5E6670")),
+	ColorSequenceKeypoint.new(0.4, Color3.fromHex("#C9D0D8")),
+	ColorSequenceKeypoint.new(1, Color3.fromHex("#747C88")),
+})
+local RANK: { [string]: number } = { common = 1, rare = 2, epic = 3, legendary = 4, pack = 5 }
 
 -- Shares of the box (18 to its side).
 local K = {
@@ -40,8 +80,8 @@ local K = {
 	crown = {
 		band = { y = 5.5, w = 16, h = 4 },
 		body = { y = 2.5, w = 16, h = 3 },
-		points = { y = 1, apart = 5.3, side = 6.4, middle = 7.6 },
-		horn = { x = 6.6, y = -1.2, w = 2.6, h = 7, lean = 16, jewelX = 7.6, jewelY = -4.6, jewel = 3.4 },
+		points = { y = 1.2, apart = 4.4, side = 5, middle = 7 },
+		horn = { x = 6.7, y = -0.8, w = 2.6, h = 6, lean = 0, jewelX = 6.7, jewelY = -4, jewel = 3.6 },
 		stem = { y = -2.5, w = 2.6, h = 6, jewelY = -5.4, jewel = 3.6 },
 	},
 }
@@ -84,7 +124,46 @@ function ClassMark.new(parent: Instance?, id: string, n: number): (Frame, (ink: 
 	local function whole(k: number): number
 		return math.max(math.floor(k * u + 0.5), 1)
 	end
-	if id == "ALL" then
+	local set = ClassMark.now()
+	local one = ONE[set]
+	if one then
+		local round = if set == "dots" then Theme.radius.pill else nil
+		local turn = if set == "gems" then 45 else nil
+		local function shape(name: string, x: number, y: number, side: number): Frame
+			return piece(name, x, y, side, side, round or math.max(side * (if set == "gems" then 0.14 else 0.28), 1), turn)
+		end
+		if id == "ALL" then
+			for i = 0, 3 do
+				local x, y = (i % 2 * 2 - 1) * one.off * u, (i // 2 * 2 - 1) * one.off * u
+				if turn then
+					-- (Four diamonds stand as one: at its corners.)
+					x, y = (if i == 0 then -1 elseif i == 1 then 1 else 0) * one.off * u, (if i == 2 then -1 elseif i == 3 then 1 else 0) * one.off * u
+				end
+				shape(`Part{i}`, x, y, one.all * u)
+			end
+		else
+			local f = shape("Shape", 0, 0, one.side * u)
+			if set == "metals" then
+				local g = Instance.new("UIGradient")
+				g.Color = if id == "common" then SILVER else Theme.carTile[id].metal
+				g.Rotation = 24
+				g.Parent = f
+				f.BackgroundColor3 = Color3.new(1, 1, 1)
+				return holder, function(ink: Color3?)
+					g.Enabled = ink == nil
+					f.BackgroundColor3 = ink or Color3.new(1, 1, 1)
+				end
+			end
+		end
+	elseif set == "levels" and id ~= "ALL" then
+		local l = LEVELS
+		local step = l.w + l.gap
+		for i = 1, l.n do
+			local tall = l.low + (l.tall - l.low) * (i - 1) / (l.n - 1)
+			local f = piece(`Step{i}`, (i - (l.n + 1) / 2) * step * u, (l.tall - tall) / 2 * u, l.w * u, tall * u, math.max(0.8 * u, 1))
+			f.BackgroundTransparency = if i <= RANK[id] then 0 else l.unlit
+		end
+	elseif id == "ALL" then
 		local d = whole(K.all)
 		local g = whole(K.gap)
 		for i = 0, 3 do
@@ -102,6 +181,8 @@ function ClassMark.new(parent: Instance?, id: string, n: number): (Frame, (ink: 
 	elseif id == "legendary" then
 		local t = Make.text(holder, "Star", "★", Theme.type.title, own)
 		t.Size = UDim2.fromScale(1, 1)
+		-- (Upright: the title's face is italic.)
+		t.FontFace = Font.new(t.FontFace.Family, Enum.FontWeight.Bold, Enum.FontStyle.Normal)
 		t.TextSize = math.floor(K.star * u)
 		t.TextXAlignment = Enum.TextXAlignment.Center
 		t.TextTruncate = Enum.TextTruncate.None

@@ -71,6 +71,24 @@ return function(t: T)
 	t.eq(order("low"), "packed cheap mid dear mine", "sort: the cheapest first")
 	t.eq(order("high"), "packed dear mid cheap mine", "sort: the dearest first")
 	t.eq(#Shop.sortCars({}, "low"), 0, "sort: nothing to sort")
+	-- The garage's: by class, a pack's over them all, then by price.
+	local function ranked(how: string): string
+		local ids: { string } = {}
+		for _, c in Shop.rankCars({ { id = "sonatta" }, { id = "krownvikfleet" }, { id = "ghawwasa" }, { id = "batrol" }, { id = "lekzas" }, { id = "kruzer300" } }, how) do
+			table.insert(ids, c.id)
+		end
+		return table.concat(ids, " ")
+	end
+	local down = string.split(ranked("high"), " ")
+	t.eq(down[1], "ghawwasa", "rank: a pack's car first")
+	t.eq(down[2], "batrol", "rank: then the top car")
+	t.eq(down[#down], "sonatta", "rank: a starter last")
+	for i = 3, #down do
+		t.ok(Shop.carPrice(down[i - 1]) >= Shop.carPrice(down[i]), `rank: {down[i]} costs no more than the one before`)
+	end
+	local up = string.split(ranked("low"), " ")
+	t.eq(up[1], "sonatta", "rank: the plainest first the other way")
+	t.eq(up[#up], "ghawwasa", "rank: a pack's car last the other way")
 	t.eq(Shop.firstCar(lot, 150), "mid", "first car: the best the cash buys")
 	t.eq(Shop.firstCar(lot, 100), "mid", "first car: to the last coin")
 	t.eq(Shop.firstCar(lot, 5), "cheap", "first car: none in reach, the nearest")

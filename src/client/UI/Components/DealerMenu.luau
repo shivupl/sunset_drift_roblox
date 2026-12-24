@@ -22,6 +22,8 @@
 --     stood cream beside the switch's cream ALL
 --   * the switch and PRICE have no box and no outline of their own: three
 --     words and a word, on the panel
+-- The garage's MY CARS has it too (2026-12-25: "add the same sorting as with the
+-- rarity like in the dealership same"), for one's own cars (Host.mine).
 -- It draws itself and hands the list its cars (Host.show); it never touches a
 -- tile.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -29,6 +31,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Theme = require(Shared:WaitForChild("UI"):WaitForChild("Theme"))
 local Shop = require(Shared:WaitForChild("Shop"))
+local GarageConfig = require(Shared:WaitForChild("GarageConfig"))
 local UI = script.Parent.Parent
 local Make = require(UI:WaitForChild("Make"))
 local Motion = require(UI:WaitForChild("Motion"))
@@ -56,6 +59,10 @@ export type Host = {
 	-- The list laid out again; the picked car stays, or the first is picked.
 	-- `wide`: on a PC, a row its cars do not fill is filled with larger tiles.
 	show: (cars: { Car }, wide: boolean) -> (),
+	-- The garage's: one's own cars, the rarest first (Shop.rankCars), every
+	-- class on the strip and the ones with no car of yours dim, left as it was
+	-- apart from the dealership's; on a phone too the strip is on the edge.
+	mine: boolean?,
 }
 -- What a PC's 1, 2, 3 ... do.
 export type Menu = { keys: { () -> () } }
@@ -69,7 +76,11 @@ export type Menu = { keys: { () -> () } }
 --   order         the order's width
 --   rule          a phone's gap between two of its three, a hairline in it
 local PC = { cellW = 32, cellH = 32, mark = 18, inset = 3, word = 14, kind = 58, order = 78 }
-local PHONE = { cellW = 29, mark = 16, inset = 3, word = 12, kind = { least = 34, most = 46 }, order = 46, rule = 9 }
+-- (A phone's in the garage: `reach` how far left of a cell a thumb finds it.)
+local SIDE = { cellW = 32, cellH = 34, mark = 18, inset = 3, word = 13, reach = 12 }
+-- MY CARS' order: its word, on a phone too (nothing there has a price).
+local MINE = { order = 82, orderPhone = 70 }
+local PHONE = { cellW = 30, mark = 16, inset = 3, word = 12, kind = { least = 34, most = 46 }, order = 46, rule = 9 }
 -- The order's three bars: the longest, each one's step down, thickness, gap.
 local BARS = { long = 12, step = 4, thick = 2, gap = 2 }
 
@@ -78,7 +89,17 @@ local KINDS = { "ALL", "SEDAN", "SUV" }
 local ROSE = ClassMark.colour("pack")
 
 -- What it was left on, for the session.
-local kept = { rank = "ALL", kind = "ALL", order = "high" }
+type Kept = { rank: string, kind: string, order: string }
+local KEPT: { dealer: Kept, mine: Kept } = {
+	dealer = { rank = "ALL", kind = "ALL", order = "high" },
+	mine = { rank = "ALL", kind = "ALL", order = "high" },
+}
+
+-- What a car is in this game: the big four-by-fours (the natl cars) by their
+-- weight, the rest saloons, with GarageConfig.dealer.saloons' heavy ones.
+function DealerMenu.body(id: string, massKg: number): string
+	return if massKg >= 2000 and not GarageConfig.dealer.saloons[id] then "SUV" else "SEDAN"
+end
 
 local function rankOf(c: Car): string
 	return if c.pack then "pack" else c.class
@@ -154,7 +175,7 @@ end
 
 -- ALL / SEDAN / SUV, `each` wide, a light piece sliding to the picked one.
 -- Answers with what repaints it: `has` the types there are cars of.
-local function kindSwitch(host: Host, x: number, y: number, each: number, h: number, reach: number, onPick: (id: string) -> ()): (has: { [string]: boolean }) -> ()
+local function kindSwitch(host: Host, kept: Kept, x: number, y: number, each: number, h: number, reach: number, onPick: (id: string) -> ()): (has: { [string]: boolean }) -> ()
 	local base = box(host, "Kinds", x, y, #KINDS * each, h)
 	local m = 0
 	local thumb = Make.frame(base, "Picked", Theme.raised.light.foot, 0)
@@ -199,13 +220,13 @@ local function kindSwitch(host: Host, x: number, y: number, each: number, h: num
 	end
 end
 
--- The price's order: PRICE (a phone's: the coin) and three bars, the longest
--- first while the dearest is.
-local function orderButton(host: Host, x: number, y: number, w: number, h: number, reach: number, press: () -> ())
+-- The price's order: PRICE (a phone's: the coin; MY CARS': RARITY) and three
+-- bars, the longest first while the dearest is.
+local function orderButton(host: Host, kept: Kept, x: number, y: number, w: number, h: number, reach: number, press: () -> ())
 	local base = box(host, "Order", x, y, w, h)
 	local barsX = w - BARS.long - (if host.touch then 6 else 2)
 	local tint: { GuiObject } = {}
-	if host.touch then
+	if host.touch and not host.mine then
 		local n = 16
 		local coin = Make.image(base, "Coin", Make.art.coin)
 		coin.AnchorPoint = Vector2.new(0, 0.5)
@@ -213,7 +234,7 @@ local function orderButton(host: Host, x: number, y: number, w: number, h: numbe
 		coin.Size = UDim2.fromOffset(n, n)
 	else
 		-- Hard by its bars, at the row's right end.
-		local word = label(base, "Word", Loc.t("dealer.price", nil, "PRICE"), PC.word, 0, barsX - 7, h)
+		local word = label(base, "Word", if host.mine then Loc.t("garage.rarity", nil, "RARITY") else Loc.t("dealer.price", nil, "PRICE"), if host.touch then PHONE.word else PC.word, 0, barsX - 7, h)
 		word.TextXAlignment = Enum.TextXAlignment.Right
 		table.insert(tint, word)
 	end
@@ -257,6 +278,7 @@ end
 
 ------------------------------------------------------------------
 function DealerMenu.build(host: Host): Menu
+	local kept = if host.mine then KEPT.mine else KEPT.dealer
 	-- The classes there are cars of, dearest first, the packs' over them, and
 	-- the types in each.
 	local kinds: { [string]: { [string]: boolean } } = { ALL = { ALL = true } }
@@ -268,7 +290,7 @@ function DealerMenu.build(host: Host): Menu
 	end
 	local list: { EdgeTabs.Tab } = { { id = "ALL", word = Loc.t("dealer.all", nil, "ALL"), mark = classMark("ALL"), colour = Theme.color.line, ink = cream, shut = true } }
 	for _, id in { "pack", "legendary", "epic", "rare", "common" } do
-		if kinds[id] then
+		if kinds[id] or host.mine then
 			local look = Theme.carTile[id]
 			table.insert(list, {
 				id = id,
@@ -277,6 +299,7 @@ function DealerMenu.build(host: Host): Menu
 				colour = if id == "pack" then ROSE else look.mark,
 				ink = look.ink,
 				run = if id == "pack" then look.metal else nil,
+				off = kinds[id] == nil,
 			})
 		end
 	end
@@ -295,7 +318,8 @@ function DealerMenu.build(host: Host): Menu
 			paintKinds(has)
 		end
 		local cars: { Car } = {}
-		for _, c in Shop.sortCars(host.cars, kept.order) do
+		local ordered: { Car } = if host.mine then Shop.rankCars(host.cars, kept.order) else Shop.sortCars(host.cars, kept.order)
+		for _, c in ordered do
 			if (kept.rank == "ALL" or rankOf(c) == kept.rank) and (kept.kind == "ALL" or c.body == kept.kind) then
 				table.insert(cars, c)
 			end
@@ -315,7 +339,7 @@ function DealerMenu.build(host: Host): Menu
 		fill()
 	end
 
-	if host.touch then
+	if host.touch and not host.mine then
 		local k = PHONE
 		local h = host.h - k.inset
 		local y = host.y + k.inset
@@ -338,24 +362,26 @@ function DealerMenu.build(host: Host): Menu
 		local each = math.min(math.floor(room / #KINDS), k.kind.most)
 		if each >= k.kind.least then
 			rule()
-			paintKinds = kindSwitch(host, x, y, each, h - k.inset, reach, onKind)
+			paintKinds = kindSwitch(host, kept, x, y, each, h - k.inset, reach, onKind)
 			x += #KINDS * each
 		else
 			kept.kind = "ALL"
 		end
 		rule()
-		orderButton(host, x, y, k.order, h - k.inset, reach, fill)
+		orderButton(host, kept, x, y, k.order, h - k.inset, reach, fill)
 		ground(under, "top", host.x, host.y, x + k.order + k.inset - host.x, host.h)
 	else
-		local k = PC
+		local k = if host.touch then SIDE else PC
 		local w = k.cellW + 2 * k.inset
 		ground(host.parent, "left", host.edge.X - w, host.edge.Y, w, #list * k.cellH + 2 * k.inset)
 		bar = EdgeTabs.new(host.parent, {
 			edge = "left", x = host.edge.X - w + k.inset, y = host.edge.Y + k.inset, w = k.cellW, h = k.cellH, mark = k.mark,
-			reach = 0, size = k.word, scale = host.scale, tabs = list, onPick = onRank,
+			reach = if host.touch then SIDE.reach else 0, size = k.word, scale = host.scale, tabs = list, onPick = onRank,
 		})
-		paintKinds = kindSwitch(host, host.x, host.y, k.kind, host.h, 0, onKind)
-		orderButton(host, host.x + host.w - k.order, host.y, k.order, host.h, 0, fill)
+		local order = if not host.mine then PC.order elseif host.touch then MINE.orderPhone else MINE.order
+		local reach = if host.touch then math.max(math.floor((Theme.minTarget - host.h) / 2), 0) else 0
+		paintKinds = kindSwitch(host, kept, host.x, host.y, math.min(PC.kind, math.floor((host.w - order) / #KINDS)), host.h, reach, onKind)
+		orderButton(host, kept, host.x + host.w - order, host.y, order, host.h, reach, fill)
 	end
 	bar.pick(kept.rank, true)
 	fill()
@@ -363,7 +389,7 @@ function DealerMenu.build(host: Host): Menu
 	local keys: { () -> () } = {}
 	for i, t in list do
 		keys[i] = function()
-			if t.id ~= kept.rank then
+			if t.id ~= kept.rank and not t.off then
 				onRank(t.id)
 			end
 		end

@@ -49,6 +49,9 @@ local GarageColors = require(UI:WaitForChild("GarageColors"))
 local RevealPlayer = require(Components:WaitForChild("RevealPlayer"))
 local TierMark = require(Components:WaitForChild("TierMark"))
 local Prize = require(Components:WaitForChild("Prize"))
+local ClassMark = require(Components:WaitForChild("ClassMark"))
+local DealerMenu = require(Components:WaitForChild("DealerMenu"))
+local LookChip = require(Components:WaitForChild("LookChip"))
 local Shine = require(UI:WaitForChild("Shine"))
 local CaseConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CaseConfig"))
 local CosmeticsConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CosmeticsConfig"))
@@ -3436,6 +3439,8 @@ type TilesSide = {
 	panel: Frame,
 	x: number, -- its left edge
 	fill: () -> (),
+	-- Types.View's.
+	listed: (() -> { Types.Entry })?,
 	refresh: () -> (),
 	pop: (key: string) -> (),
 	cols: () -> number,
@@ -3915,6 +3920,12 @@ local LETTERS = { phone = { name = 18, word = 16 }, pc = { name = 20, word = 18 
 -- (name: 18 until the cards' own names grew past it, 2026-12-25.)
 local FOOT = { name = 22, tierH = 14, tier = 13, done = 16, sheen = 3.5 }
 
+-- MY CARS' menu, the dealership's own (DealerMenu; the owner, 2026-12-25: "add
+-- the same sorting as with the rarity like in the dealership"): where its strip
+-- starts down the panel's left edge, under the corner's round, its width, and
+-- the gap from it to the marks' button.
+local MENU = { top = 14, stripW = 38, chipGap = 10 }
+
 local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2, bodyY: number, sideRoom: number, polish: string, variant: string, dressed: boolean?, place: CardsPlace?): TilesSide
 	local m = PINS
 	local cardStyle = cardsLook()
@@ -4206,8 +4217,14 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 	local byKey: { [string]: Shown } = {}
 	local ring: string? = nil
 	local cols = 2
+	-- MY CARS' menu (MENU), made as the page opens, and the cars it shows, in
+	-- its order.
+	local menu: Frame? = nil
+	local sorted: { Types.Entry }? = nil
+	local refresh: () -> ()
 
-	local function fill()
+	-- `same`: the menu chose other cars, so it stays as it is.
+	local function fill(same: boolean?)
 		for _, c in grid:GetChildren() do
 			if c:IsA("GuiObject") then
 				c:Destroy()
@@ -4253,8 +4270,57 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 		note.Visible = noted
 		note.Size = UDim2.fromOffset(innerW - 8, subH)
 
-		-- With nothing on the head's row (MY CARS) the cards take it.
+		-- With nothing on the head's row the cards take it. (MY CARS' menu
+		-- stands there.)
 		local entries = ctx.entries()
+		local cars = dressed == true and entries[1] ~= nil and entries[1].shape == "car"
+		if not same then
+			local was = menu
+			if was then
+				was:Destroy()
+			end
+			menu, sorted = nil, nil
+			if cars then
+				local holder = Make.frame(panel, "Menu")
+				holder.Size = UDim2.fromScale(1, 1)
+				menu = holder
+				local byId: { [string]: Types.Entry } = {}
+				local list: { DealerMenu.Car } = {}
+				for _, e in entries do
+					byId[e.key] = e
+					local class = e.class or "common"
+					local car: DealerMenu.Car = { id = e.key, price = 0, body = e.body or "SEDAN", class = class, pack = if class == "pack" then "pack" else nil }
+					table.insert(list, car)
+				end
+				local made = false
+				DealerMenu.build({
+					mine = true,
+					touch = place == nil,
+					scale = s,
+					parent = holder,
+					x = m.pad, y = m.pad, w = innerW, h = subH,
+					edge = Vector2.new(0, MENU.top),
+					cars = list,
+					show = function(picked: { DealerMenu.Car })
+						local out: { Types.Entry } = {}
+						for _, c in picked do
+							table.insert(out, byId[c.id])
+						end
+						sorted = out
+						if made then
+							fill(true)
+							refresh()
+						end
+					end,
+				})
+				made = true
+				LookChip.new(holder, {
+					word = "ICONS", attribute = ClassMark.ATTRIBUTE, list = ClassMark.SETS, now = ClassMark.now(), touch = place == nil,
+					x = -MENU.stripW - MENU.chipGap, y = 0, anchor = Vector2.new(1, 0),
+				})
+			end
+		end
+		entries = sorted or entries
 		local first = entries[1]
 		-- A banner's card (a plate, a sun strip): one across. A car's was too
 		-- until 2026-12-25 (the owner, of MY CARS: "instead of making them so
@@ -4265,7 +4331,7 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 		cols = if wide then 1 elseif balls then 3 else 2
 		-- More than the rows in sight: the cue takes its room.
 		local rowSight = if wide and cardStyle == "compact" then 3 else sight
-		local gridY = m.pad + (if #defs > 1 or hasShop or noted then subH + m.pad else 0)
+		local gridY = m.pad + (if #defs > 1 or hasShop or noted or cars then subH + m.pad else 0)
 		-- A PC's panel (PcPlan): as many across as it says, and as many
 		-- rows in sight as keep the cards the phone's shape (PC_GARAGE.aspect).
 		if place then
@@ -4382,7 +4448,7 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 		paintMore()
 	end
 
-	local function refresh()
+	function refresh()
 		local bar = subs
 		if bar then
 			bar.pick(ctx.view())
@@ -4494,7 +4560,12 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 	return {
 		panel = panel,
 		x = panelX,
-		fill = fill,
+		fill = function()
+			fill()
+		end,
+		listed = function(): { Types.Entry }
+			return sorted or ctx.entries()
+		end,
 		refresh = refresh,
 		pop = function(key: string)
 			local item = byKey[key]
@@ -6078,6 +6149,7 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 		roomW = if plan then stageW else nil,
 		setCash = cash.set,
 		fill = side.fill,
+		listed = side.listed,
 		refresh = refresh,
 		pop = side.pop,
 		cols = side.cols,

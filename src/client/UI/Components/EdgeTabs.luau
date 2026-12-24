@@ -23,13 +23,15 @@ local EdgeTabs = {}
 export type Mark = (box: Frame, n: number) -> (ink: Color3?) -> ()
 -- `colour`: the piece's while this is picked (the cream without one), `ink`
 -- what stands on it, `run` a metal over it. `shut`: picked, only its mark.
-export type Tab = { id: string, word: string, mark: Mark, colour: Color3?, ink: Color3?, run: ColorSequence?, shut: boolean? }
+-- `off`: there is nothing behind it: its mark is dim and it cannot be picked.
+export type Tab = { id: string, word: string, mark: Mark, colour: Color3?, ink: Color3?, run: ColorSequence?, shut: boolean?, off: boolean? }
 export type Props = {
 	edge: "left" | "top",
 	-- The first mark's place, reference pixels in the parent, its cell's size,
 	-- and the mark's height.
 	x: number, y: number, w: number, h: number, mark: number,
-	-- How far over a phone's cells a thumb still finds them.
+	-- How far over a phone's cells (left of them, down an edge) a thumb still
+	-- finds them.
 	reach: number,
 	-- The word's size, and real pixels to a reference one (words are measured).
 	size: number, scale: number,
@@ -118,15 +120,15 @@ function EdgeTabs.new(parent: GuiObject, p: Props): Bar
 			local at = if left then UDim2.fromOffset(p.x, p.y + along) else UDim2.fromOffset(p.x + along, p.y)
 			local open = on and not tab.shut
 			local long = p.w + (if open and not left then widths[tab.id] + PAD else 0)
-			c.hit.Position = at - UDim2.fromOffset(0, p.reach)
-			c.hit.Size = UDim2.fromOffset(long, p.h + p.reach)
+			c.hit.Position = at - (if left then UDim2.fromOffset(p.reach, 0) else UDim2.fromOffset(0, p.reach))
+			c.hit.Size = if left then UDim2.fromOffset(p.w + p.reach, p.h) else UDim2.fromOffset(long, p.h + p.reach)
 			if instant or left then
 				c.box.Position = at
 			else
 				Motion.play(c.box, Theme.motion.panel, { Position = at })
 			end
 			local ink = if tab.colour then tab.ink or Theme.color.text else Theme.raised.light.ink
-			c.ink(if on then ink else nil)
+			c.ink(if on then ink elseif tab.off then Theme.color.line else nil)
 			if on then
 				stand(picked, tab, along, open, instant)
 				local colour = tab.colour or Theme.raised.light.foot
@@ -181,7 +183,7 @@ function EdgeTabs.new(parent: GuiObject, p: Props): Bar
 			hoverNow()
 		end)
 		hit.Activated:Connect(function()
-			if tab.id ~= current then
+			if tab.id ~= current and not tab.off then
 				p.onPick(tab.id)
 			end
 		end)

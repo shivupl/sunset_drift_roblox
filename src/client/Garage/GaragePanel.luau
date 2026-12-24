@@ -116,6 +116,7 @@ local ItemPicture = require(Client:WaitForChild("UI"):WaitForChild("Components")
 local SpawnMenu = require(Client:WaitForChild("SpawnMenu"))
 local PackShow = require(Client:WaitForChild("PackShow"))
 local Borrowed = require(Client:WaitForChild("Borrowed"))
+local DealerMenu = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("DealerMenu"))
 local CarArt = require(Client:WaitForChild("CarPicker"):WaitForChild("Art"))
 local GarageView = require(script.Parent:WaitForChild("GarageView"))
 local GarageSounds = require(script.Parent:WaitForChild("GarageSounds"))
@@ -618,7 +619,9 @@ end
 local function entries(): { Types.Entry }
 	local out: { Types.Entry } = {}
 	if tab == "cars" then
-		for _, car in SpawnMenu.cars() do
+		-- The rarest first (the owner, 2026-12-25: "put in decending order by
+		-- default of rarity").
+		for _, car in Shop.rankCars(SpawnMenu.cars(), "high") do
 			local yours = ownsCar(car.id)
 			if not yours and not Borrowed.rentLeft(car.id) then
 				continue
@@ -636,6 +639,7 @@ local function entries(): { Types.Entry }
 				-- No drive chip (the owner, 2026-12-16: "remove the fwd awd rwd tags everywhere").
 				chip = if yours then nil else Loc.t("state.rented", nil, "RENTED"),
 				class = if Shop.packOf(car.id) then "pack" else Shop.carClass(car.id),
+				body = DealerMenu.body(car.id, entry.rig.massKg),
 				paintedCar = Make.painted[car.id],
 				draw = function(tile: Frame)
 					if photo then
@@ -2239,6 +2243,12 @@ function GaragePanel.start(remotes: Folder)
 	player:GetAttributeChangedSignal("GarageChrome"):Connect(function()
 		if inside then
 			buildView(false)
+		end
+	end)
+	-- The classes' marks the owner is choosing from (UI/Components/ClassMark).
+	player:GetAttributeChangedSignal("ClassIcons"):Connect(function()
+		if inside then
+			buildView(false, true)
 		end
 	end)
 	player:GetAttributeChangedSignal("GarageCards"):Connect(function()

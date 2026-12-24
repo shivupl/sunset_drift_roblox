@@ -55,6 +55,8 @@ local Make = require(UI:WaitForChild("Make"))
 local Modal = require(UI:WaitForChild("Components"):WaitForChild("Modal"))
 local Toast = require(UI:WaitForChild("Components"):WaitForChild("Toast"))
 local Theme = require(Shared:WaitForChild("UI"):WaitForChild("Theme"))
+local ClassMark = require(UI:WaitForChild("Components"):WaitForChild("ClassMark"))
+local DealerMenu = require(UI:WaitForChild("Components"):WaitForChild("DealerMenu"))
 local LotScreen = require(UI:WaitForChild("Screens"):WaitForChild("DealerLot"))
 local Ahead = require(Client:WaitForChild("Ahead"))
 local Borrowed = require(Client:WaitForChild("Borrowed"))
@@ -134,10 +136,7 @@ local function forSale(): { LotScreen.Car }
 				drive = DriftStyles.layoutOf({ drivetrain = (tuning and tuning.drivetrain) or {} }),
 				price = priceOf(c.id),
 				rent = Shop.rentPrice(Shop.carPrice(c.id), player:GetAttribute("PassVip") == true),
-				-- What the car is in this game: the big four-by-fours (the
-				-- natl cars) by their weight, the rest saloons.
-				-- (GarageConfig.dealer.saloons: a heavy one that is a saloon.)
-				body = if c.entry.rig.massKg >= 2000 and not GarageConfig.dealer.saloons[c.id] then "SUV" else "SEDAN",
+				body = DealerMenu.body(c.id, c.entry.rig.massKg),
 				image = if art then art.image else nil,
 				class = Shop.carClass(c.id),
 				vipPrice = if not vip and Shop.carPrice(c.id) >= ShopConfig.vipShownFrom then Shop.price(Shop.carPrice(c.id), true) else nil,
@@ -703,6 +702,13 @@ function Dealer.start(folder: Folder)
 				Dealer.open(id)
 			end
 		end)
+	end)
+	-- The classes' marks the owner is choosing from (ClassMark): the page is
+	-- drawn again in the set just taken.
+	player:GetAttributeChangedSignal(ClassMark.ATTRIBUTE):Connect(function()
+		if gui and not sheet then
+			build()
+		end
 	end)
 	-- A car bought elsewhere leaves the strip.
 	player:GetAttributeChangedSignal("Cars"):Connect(function()

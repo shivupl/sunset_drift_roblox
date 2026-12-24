@@ -113,7 +113,7 @@ function Keys.bind(name: string, host: Host): Bound
 		if not cols or not focus then
 			return
 		end
-		local list = c.entries()
+		local list = (v.listed or c.entries)()
 		if #list == 0 then
 			return
 		end

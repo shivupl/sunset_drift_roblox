@@ -72,6 +72,7 @@ local Tick = require(Components:WaitForChild("Tick"))
 local CarTiles = require(Components:WaitForChild("CarTiles"))
 local DealerMenu = require(Components:WaitForChild("DealerMenu"))
 local ClassMark = require(Components:WaitForChild("ClassMark"))
+local LookChip = require(Components:WaitForChild("LookChip"))
 local Borrowed = require(UI.Parent:WaitForChild("Borrowed"))
 local Hover = require(UI.Parent:WaitForChild("Hover"))
 
@@ -231,6 +232,9 @@ local NAME_BASE = 0.19
 -- panel round them, the name and the stats over a thin gold line, TEST
 -- DRIVE, RENT and BUY hanging under its far end. A phone keeps the rail and
 -- card.
+-- The marks' button (LookChip): a phone's place left of the cash, a PC's under
+-- the top row.
+local CHIP = { right = 182, under = 60 }
 -- How far the cash in hand reaches toward a car it does not buy yet: a line
 -- along its tile's foot, its height and its middle's place in the padding.
 local REACH = { h = 3, at = 0.5 }
@@ -1809,6 +1813,14 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			end
 		end)
 	end
+
+	-- The classes' marks, while the owner chooses (ClassMark). `CHIP.right`: on
+	-- a phone, how far its end is kept from the page's, for the cash.
+	LookChip.new(root, {
+		word = "ICONS", attribute = ClassMark.ATTRIBUTE, list = ClassMark.SETS, now = ClassMark.now(), touch = touch,
+		x = if touch then W - CHIP.right else math.floor(centre), y = if touch then middle else top + CHIP.under,
+		anchor = Vector2.new(if touch then 1 else 0.5, 0.5),
+	})
 
 	-- The clocks tick once a second.
 	local acc = 0

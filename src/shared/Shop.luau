@@ -58,6 +58,32 @@ function Shop.sortCars<T>(cars: { T }, how: string): { T }
 	return out
 end
 
+-- One's own cars, a new table: `high` the rarest first (a pack's car, then
+-- legendary down to common), the dearer first within a class; `low` the other
+-- way round. (The owner, 2026-12-25, of the garage's MY CARS: "put in decending
+-- order by default of rarity".)
+local CLASS_RANK: { [string]: number } = { common = 1, rare = 2, epic = 3, legendary = 4 }
+function Shop.rankCars<T>(cars: { T }, how: string): { T }
+	local out: { any } = table.clone(cars) :: any
+	local at: { [string]: number } = {}
+	local rank: { [string]: number } = {}
+	for i, c in out do
+		at[c.id] = i
+		rank[c.id] = if Shop.packOf(c.id) then 5 else CLASS_RANK[Shop.carClass(c.id)] or 0
+	end
+	table.sort(out, function(a: { id: string }, b: { id: string })
+		local ra, rb = rank[a.id], rank[b.id]
+		if ra == rb then
+			ra, rb = Shop.carPrice(a.id), Shop.carPrice(b.id)
+		end
+		if ra == rb then
+			return at[a.id] < at[b.id]
+		end
+		return (ra > rb) == (how == "high")
+	end)
+	return out
+end
+
 -- The car the dealership opens on: the best the cash in hand buys, else the
 -- nearest to it, so what is on the platform is always the next car to have.
 -- Not a pack's (it has no cash price), and one's own only when nothing else

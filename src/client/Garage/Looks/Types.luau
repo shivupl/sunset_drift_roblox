@@ -39,6 +39,8 @@ export type Entry = {
 	chip: string?,
 	-- A car's class as the dealership has it (common to legendary, "pack").
 	class: string?,
+	-- A car's type as the dealership has it (SEDAN, SUV).
+	body: string?,
 	-- Its picture the store's way (UI/Components/ItemPicture: a wet swatch,
 	-- the part itself), for a layout that shows it in place of `draw`; nil: a
 	-- thing with no such picture (a car, a plate, a sun strip).
@@ -221,6 +223,9 @@ export type View = {
 	-- without them has no arrow keys.
 	cols: (() -> number)?,
 	focus: ((key: string?, quiet: boolean?) -> ())?,
+	-- The entries as the list shows them, where it filters or sorts them itself
+	-- (MY CARS); nil: ctx.entries().
+	listed: (() -> { Entry })?,
 	-- A screen of the overhaul (client UI/Screens, 2026-11-11) carries its
 	-- own cash chip, REV's place, and the scale and top bar it was drawn
 	-- with (for the confirm and the toast drawn over it); the older layouts

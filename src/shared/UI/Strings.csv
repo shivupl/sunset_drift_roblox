@@ -103,3 +103,4 @@ dealer.all,ALL,The dealership's menu: every type of car. UNREVIEWED,,ALL,الك�
 dealer.sedan,SEDAN,The dealership's menu: the saloons. UNREVIEWED,,SEDAN,سيدان
 dealer.suv,SUV,The dealership's menu: the big four-by-fours. UNREVIEWED,,SUV,دفع رباعي
 dealer.price,PRICE,The dealership's menu: sorted by price. UNREVIEWED,,PRICE,السعر
+garage.rarity,RARITY,MY CARS' menu: sorted by rarity. UNREVIEWED,,RARITY,الندرة
