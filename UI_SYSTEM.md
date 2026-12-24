@@ -1362,8 +1362,9 @@ screens right to left), and every rebuilt screen is drawn only from
   card steps out. No green ring.
 - **One orange action per screen**, bottom right (bottom left in Arabic).
   Nothing to do: it turns graphite and says where things stand.
-- **Rarity by colour and shape**: a dot, a ring, a diamond, a star, a sun
-  (`Components/TierMark`).
+- **Rarity by colour and shape**: a disc, a diamond, a bolt, a star, and a
+  crown for the packs' own (`Components/ClassMark`; an item's through
+  `Components/TierMark`). One set everywhere since 2026-12-25.
 - **Motion** comes from `Theme.motion` only, eased, never longer than 0.4 s on
   a repeated action; numbers count to new values; everything lands at once
   under Reduce Motion. No effects over the car or the whole screen (the
@@ -2392,21 +2393,20 @@ pane, of a card).
     it lay on a phone's first mark.
   - **Cleaned the same day** (the owner: "icons and everything needs to look
     way better overall that menu needs to be way way cleaner"):
-    - **The marks are pictures since 2026-12-25** (`Components/ClassMark`), here
-      and on the garage's MY CARS. Drawn from frames and the font's star, five
-      sets of them were "horrible"; of eight drawn sets on a page the owner
-      took two: "implement emblems and cut gems 1 to 1 in game and let me
-      switch between and vary". One sheet, 432 px square, six columns (ALL and
-      the five classes) by six rows (metal, mask, rim, gem, deep, gemMask),
-      made by `tools/concepts/rarity_icons/sheet.py` with the page's own code,
-      so the shapes and colours are the page's. `ClassIcons` = emblems, emblems
-      flat, emblems rim, gems, gems deep, gems crown, walked by the ICONS button
-      (`Components/LookChip`, Studio and testers). On a picked class's own
-      ground a mark is its white row in that ground's ink. Once picked, delete
-      the rest, the button and the attribute. 18 px on a PC, 16 on a phone. The
-      picked car's class chip wears the same mark. The garage's items keep
-      `TierMark`. The emblems' shapes are Phosphor Icons' (MIT; its licence is
-      beside the tool).
+    - **The marks are pictures since 2026-12-25** (`Components/ClassMark`).
+      Drawn from frames and the font's star, five sets of them were
+      "horrible"; of eight drawn sets on a page the owner tried two in the
+      game and took the emblems: "lets go with 1, change these icons for
+      everywhere". So the same marks are on the garage's MY CARS and, through
+      `TierMark`, on every item's box and foot in the garage, the store's rows
+      and posters, the buy sheets, the reveal and the daily case (its odds
+      cards wore a generated sun and gems). An exclusive item's box keeps its
+      pack's gold plate. One sheet, 1000 x 464, by
+      `tools/concepts/rarity_icons/sheet.py` with the page's own code: 64, 112
+      and 192 px (Roblox shrinks a GUI picture with no mipmaps; a mark takes the
+      row for the size it stands at) and a white 64 row, for a mark on its own
+      class's ground. 18 px on a PC's strip, 16 on a phone's. The shapes are
+      Phosphor Icons' (MIT; its licence is beside the tool).
     - All's piece is the panel's own quiet colour, not cream: it stood beside
       the switch's cream ALL.
     - The switch and PRICE have no box or outline of their own on a PC.

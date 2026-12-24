@@ -114,8 +114,8 @@ function Reveal.color(tier: string): Color3
 	return TierMark.color(tier)
 end
 
--- A tier's mark (TierMark): a dot, a ring, a diamond, a star, a sun.
-function Reveal.mark(parent: GuiObject, tier: string, size: number): Frame
+-- A tier's mark (TierMark).
+function Reveal.mark(parent: GuiObject, tier: string, size: number): ImageLabel
 	return TierMark.new(parent, tier, size)
 end
 

@@ -178,12 +178,6 @@ Theme.carTile = {
 -- One turn of a legendary's rays, seconds.
 Theme.tierRaySeconds = 14
 Theme.tierOrder = { "common", "rare", "epic", "legendary" }
-Theme.tierMark = {
-	common = "dot",
-	rare = "diamond",
-	epic = "star",
-	legendary = "sun",
-} :: { [string]: string }
 
 -- Plate tiers (the spec §9).
 Theme.plate = {

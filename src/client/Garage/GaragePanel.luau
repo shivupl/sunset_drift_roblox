@@ -2245,12 +2245,6 @@ function GaragePanel.start(remotes: Folder)
 			buildView(false)
 		end
 	end)
-	-- The classes' marks the owner is choosing from (UI/Components/ClassMark).
-	player:GetAttributeChangedSignal("ClassIcons"):Connect(function()
-		if inside then
-			buildView(false, true)
-		end
-	end)
 	player:GetAttributeChangedSignal("GarageCards"):Connect(function()
 		if inside then
 			buildView(false)

@@ -49,9 +49,7 @@ local GarageColors = require(UI:WaitForChild("GarageColors"))
 local RevealPlayer = require(Components:WaitForChild("RevealPlayer"))
 local TierMark = require(Components:WaitForChild("TierMark"))
 local Prize = require(Components:WaitForChild("Prize"))
-local ClassMark = require(Components:WaitForChild("ClassMark"))
 local DealerMenu = require(Components:WaitForChild("DealerMenu"))
-local LookChip = require(Components:WaitForChild("LookChip"))
 local Shine = require(UI:WaitForChild("Shine"))
 local CaseConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CaseConfig"))
 local CosmeticsConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CosmeticsConfig"))
@@ -3922,9 +3920,8 @@ local FOOT = { name = 22, tierH = 14, tier = 13, done = 16, sheen = 3.5 }
 
 -- MY CARS' menu, the dealership's own (DealerMenu; the owner, 2026-12-25: "add
 -- the same sorting as with the rarity like in the dealership"): where its strip
--- starts down the panel's left edge, under the corner's round, its width, and
--- the gap from it to the marks' button.
-local MENU = { top = 14, stripW = 38, chipGap = 10 }
+-- starts down the panel's left edge, under the corner's round.
+local MENU = { top = 14 }
 
 local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2, bodyY: number, sideRoom: number, polish: string, variant: string, dressed: boolean?, place: CardsPlace?): TilesSide
 	local m = PINS
@@ -4314,10 +4311,6 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 					end,
 				})
 				made = true
-				LookChip.new(holder, {
-					word = "ICONS", attribute = ClassMark.ATTRIBUTE, list = ClassMark.SETS, now = ClassMark.now(), touch = place == nil,
-					x = -MENU.stripW - MENU.chipGap, y = 0, anchor = Vector2.new(1, 0),
-				})
 			end
 		end
 		entries = sorted or entries

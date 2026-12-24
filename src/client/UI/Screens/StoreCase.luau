@@ -28,6 +28,7 @@ local ContentProvider = game:GetService("ContentProvider")
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
 local UI = script.Parent.Parent
 local Make = require(UI:WaitForChild("Make"))
+local ClassMark = require(UI:WaitForChild("Components"):WaitForChild("ClassMark"))
 local Motion = require(UI:WaitForChild("Motion"))
 local Loc = require(UI:WaitForChild("Loc"))
 local CaseFlight = require(UI:WaitForChild("CaseFlight"))
@@ -127,7 +128,6 @@ local CARD = {
 	chanceSize = 0.105,
 	artY = 0.66,
 	artH = 0.36,
-	disc = Color3.fromRGB(168, 168, 174),
 	glow = { size = 1.75, alpha = 0.35 },
 }
 -- The tiers flying out. A card takes `seconds`, each starting `stagger`
@@ -147,7 +147,6 @@ local BURST = {
 	action = 0.35, -- when the action comes up, seconds
 }
 
-local ART: { [string]: string } = { legendary = Make.art.tierSun, epic = Make.art.tierEpic, rare = Make.art.tierRare }
 local EM = 0.5
 
 local function outBack(t: number): number
@@ -215,33 +214,20 @@ local function tierCard(parent: Frame, tier: Tier, w: number, h: number, best: b
 	chance.ZIndex = 3
 
 	local side = math.floor(h * CARD.artH)
-	local image = ART[tier.key]
-	if image then
-		local size = (Make.art.tierArtSize :: { [string]: Vector2 })[tier.key]
-		-- Its own soft light under the emblem.
+	-- Its mark, the one every menu shows (the generated sun and cut gems until
+	-- 2026-12-25: "change these icons for everywhere"), a soft light of its own
+	-- under it on all but the plainest.
+	if tier.key ~= "common" then
 		local halo = Make.image(face, "Halo", Make.art.glow, tier.color, 0.55)
 		halo.AnchorPoint = Vector2.new(0.5, 0.5)
 		halo.Position = UDim2.fromScale(0.5, CARD.artY)
 		halo.Size = UDim2.fromOffset(side * 1.9, side * 1.9)
 		halo.ZIndex = 3
-		local art = Make.image(face, "Art", image)
-		art.AnchorPoint = Vector2.new(0.5, 0.5)
-		art.Position = UDim2.fromScale(0.5, CARD.artY)
-		art.Size = if size and size.X < size.Y then UDim2.fromOffset(math.floor(side * size.X / size.Y), side) else UDim2.fromOffset(side, if size then math.floor(side * size.Y / size.X) else side)
-		art.ZIndex = 4
-	else
-		-- The plainest tier: a plain disc.
-		local disc = Make.frame(face, "Art", Color3.new(1, 1, 1), 0)
-		disc.AnchorPoint = Vector2.new(0.5, 0.5)
-		disc.Position = UDim2.fromScale(0.5, CARD.artY)
-		disc.Size = UDim2.fromOffset(math.floor(side * 0.8), math.floor(side * 0.8))
-		disc.ZIndex = 4
-		Make.corner(disc, Theme.radius.pill)
-		local shade = Instance.new("UIGradient")
-		shade.Rotation = 60
-		shade.Color = ColorSequence.new(CARD.disc:Lerp(Color3.new(1, 1, 1), 0.25), CARD.disc:Lerp(Color3.new(0, 0, 0), 0.25))
-		shade.Parent = disc
 	end
+	local art = ClassMark.new(face, tier.key, side)
+	art.AnchorPoint = Vector2.new(0.5, 0.5)
+	art.Position = UDim2.fromScale(0.5, CARD.artY)
+	art.ZIndex = 4
 	return root, scale, chance
 end
 

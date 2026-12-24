@@ -55,7 +55,6 @@ local Make = require(UI:WaitForChild("Make"))
 local Modal = require(UI:WaitForChild("Components"):WaitForChild("Modal"))
 local Toast = require(UI:WaitForChild("Components"):WaitForChild("Toast"))
 local Theme = require(Shared:WaitForChild("UI"):WaitForChild("Theme"))
-local ClassMark = require(UI:WaitForChild("Components"):WaitForChild("ClassMark"))
 local DealerMenu = require(UI:WaitForChild("Components"):WaitForChild("DealerMenu"))
 local LotScreen = require(UI:WaitForChild("Screens"):WaitForChild("DealerLot"))
 local Ahead = require(Client:WaitForChild("Ahead"))
@@ -702,13 +701,6 @@ function Dealer.start(folder: Folder)
 				Dealer.open(id)
 			end
 		end)
-	end)
-	-- The classes' marks the owner is choosing from (ClassMark): the page is
-	-- drawn again in the set just taken.
-	player:GetAttributeChangedSignal(ClassMark.ATTRIBUTE):Connect(function()
-		if gui and not sheet then
-			build()
-		end
 	end)
 	-- A car bought elsewhere leaves the strip.
 	player:GetAttributeChangedSignal("Cars"):Connect(function()

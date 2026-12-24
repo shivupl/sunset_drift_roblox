@@ -59,8 +59,8 @@ end
 
 local function plan(): { Ahead.Job }
 	local out: { Ahead.Job } = {
-		-- (One small sheet, on the first screen of two menus.)
-		Ahead.pictures("class marks", function(): { string }
+		-- (One small sheet, on every menu that shows a rarity.)
+		Ahead.pictures("rarity marks", function(): { string }
 			return { ClassMark.SHEET }
 		end),
 		Ahead.pictures("pack rooms", packRooms),

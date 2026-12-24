@@ -152,8 +152,7 @@ Make.art = {
 	-- tools/concepts/store7_jobs.json). The toolbox as that page shows it,
 	-- seen from the front with its lid tipped back and gold inside (512 x 412);
 	-- the light out of it, white on clear, tinted (512 x 384, its source at the
-	-- middle of its foot); and three tiers' emblems: legendary's sun, epic's
-	-- and rare's cut gems (common's is a plain disc, drawn).
+	-- middle of its foot). (Its tiers' pictures are ClassMark's.)
 	caseBox = "rbxassetid://120796234321039",
 	caseBoxSize = Vector2.new(512, 412),
 	caseRays = "rbxassetid://110133725345204",
@@ -172,10 +171,6 @@ Make.art = {
 	roundSmall = "rbxassetid://129993951432786",
 	roundSmallHeight = 40,
 	roundSmallSlice = Rect.new(19, 19, 21, 21),
-	tierSun = "rbxassetid://86750078744857",
-	tierEpic = "rbxassetid://102443361838824",
-	tierRare = "rbxassetid://76030957784178",
-	tierArtSize = { legendary = Vector2.new(192, 190), epic = Vector2.new(118, 192), rare = Vector2.new(192, 172) },
 	-- The store's PLATES (the owner's pick of 2026-11-19, concept store4/
 	-- plates_1_poster; generated that day: tools/concepts/
 	-- store_art4_jobs.json, cut to their slants by tools/concepts/
