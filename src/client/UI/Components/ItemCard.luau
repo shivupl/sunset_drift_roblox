@@ -17,6 +17,8 @@ local TierMark = require(script.Parent:WaitForChild("TierMark"))
 local ItemPicture = require(script.Parent:WaitForChild("ItemPicture"))
 local Prize = require(script.Parent:WaitForChild("Prize"))
 local CardLooks = require(script.Parent:WaitForChild("CardLooks"))
+local CarTiles = require(script.Parent:WaitForChild("CarTiles"))
+local ClassMark = require(script.Parent:WaitForChild("ClassMark"))
 
 local ItemCard = {}
 
@@ -88,6 +90,14 @@ export type Props = {
 	-- in the label's letters at this size; nil: the small body letters
 	-- (Theme.type.small), as the store has them.
 	wordSize: number?,
+	-- The name's largest size (nil: the label's 14), its strip as much taller
+	-- as it needs; the price and the words under it are then `wordSize` too.
+	-- (The garage; the owner, 2026-12-25: "why is the text so small for the
+	-- car names, this is actually the same for all things in custom shop".)
+	nameSize: number?,
+	-- A car's class (Shop.carClass, or "pack"): its metal, dimmed, behind the
+	-- car, and its mark in the corner (CarTiles.soft).
+	class: string?,
 	-- Only a pack has it: that pack's name (VIP). The card is the packs' foil
 	-- (Prize) in place of its tier's ground, with the name on a gold plate
 	-- where the tier's mark stands (the owner, 2026-12-23: "for the
@@ -124,13 +134,16 @@ local BARE = { foot = 0.3, inset = 4, price = 14, tick = 18 }
 -- is several images and has no one transparency to fade).
 local PICTURE_SHARE = 0.98
 local PICTURE_VEIL = 0.45
+-- The name's strip as a share of the card's height: the label's letters, and
+-- the garage's larger ones (Props.nameSize).
+local NAME = { strip = 0.2, large = 0.23 }
 
 function ItemCard.new(parent: Instance?, props: Props): Card
 	local w, h = props.width, props.height
 	local bare = props.bare == true
 	-- A bare card's foot is taller: a coin and a price must read in it alone.
 	local footH = if props.footless then 0 else math.floor(h * (if bare then BARE.foot else 0.2))
-	local nameH = if bare then 0 else math.floor(h * 0.2)
+	local nameH = if bare then 0 else math.floor(h * (if props.nameSize then NAME.large else NAME.strip))
 	local artH = h - footH - nameH
 
 	local root = Make.frame(parent, "Card", Theme.color.panelHi, 0)
@@ -147,7 +160,8 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 		dress = CardLooks.vip(props.vipLook, root, w, artH, nameH)
 	end
 
-	local edge = Make.stroke(root, Theme.color.line, Theme.stroke.hair, 0.2)
+	local line = if props.class then CarTiles.soft(root, props.class, w, artH) else nil
+	local edge = Make.stroke(root, line or Theme.color.line, Theme.stroke.hair, 0.2)
 	local rim: UIGradient? = nil
 	if props.rim then
 		local run = Instance.new("UIGradient")
@@ -190,7 +204,7 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 		Shine.burst(window, w / 2, artH / 2, math.min(w, artH) * 0.72, 4, rays, Theme.tierRaySeconds)
 	end
 	local glow = Make.image(root, "Glow", Make.art.spot, (if worn and worn.light then worn.light else tierColor), if props.tier then (Theme.tierGlow[props.tier] or 0.45) elseif props.paintedCar then 0.62 else 0.8)
-	glow.Visible = not bare and not only and not dress
+	glow.Visible = not bare and not only and not dress and not line
 	glow.AnchorPoint = Vector2.new(0.5, 0.5)
 	glow.Position = UDim2.new(0.5, 0, 0, artH / 2)
 	-- (On a ground of its own the light is the picture's, not the card's.)
@@ -330,6 +344,19 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 		mark.ZIndex = 3
 	end
 
+	if props.class and line then
+		-- (The dealership's mark, on the disc a tier's stands on.)
+		local size = math.max(16, math.floor(h * 0.16))
+		local disc = Make.frame(root, "ClassBadge", Theme.color.ground, 0.25)
+		disc.Size = UDim2.fromOffset(size, size)
+		disc.Position = UDim2.fromOffset(5, 5)
+		disc.ZIndex = 3
+		Make.corner(disc, Theme.radius.pill)
+		local mark = ClassMark.new(disc, props.class, math.floor(size * 0.66))
+		mark.AnchorPoint = Vector2.new(0.5, 0.5)
+		mark.Position = UDim2.fromScale(0.5, 0.5)
+	end
+
 	if worn and worn.sheen > 0 then
 		Shine.run(Shine.sheenOn(root, Theme.radius.md, worn.shine), worn.sheen)
 	end
@@ -347,14 +374,14 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 		badge.AnchorPoint = Vector2.new(1, 0)
 		badge.Position = UDim2.new(1, -5, 0, 4)
 		badge.AutomaticSize = Enum.AutomaticSize.X
-		badge.Size = UDim2.fromOffset(0, if props.wordSize then 18 else 14)
+		badge.Size = UDim2.fromOffset(0, if props.nameSize then 20 elseif props.wordSize then 18 else 14)
 		badge.ZIndex = 4
 		Make.corner(badge, 4)
 		Make.pad(badge, 0, 5, 0, 5)
 		local bt = Make.text(badge, "Text", props.chip, Theme.type.small, props.chipTone or Theme.color.gold)
 		bt.AutomaticSize = Enum.AutomaticSize.X
 		bt.Size = UDim2.fromScale(0, 1)
-		bt.TextSize = if props.wordSize then 11 else 9
+		bt.TextSize = if props.nameSize then 13 elseif props.wordSize then 11 else 9
 		bt.TextTruncate = Enum.TextTruncate.None
 	end
 
@@ -385,12 +412,14 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 	-- shrinks instead of wrapping onto a second (a tall card's strip had
 	-- room for two: TODAY's "push", 2026-11-12).
 	name.AnchorPoint = Vector2.new(0, 0.5)
-	name.Position = UDim2.new(0, 6, 0.5, 0)
-	name.Size = UDim2.new(1, -12, 0, math.min(nameH, Theme.type.label.size + 4))
+	local nameSize = props.nameSize or Theme.type.label.size
+	local side0 = if props.nameSize then 4 else 6
+	name.Position = UDim2.new(0, side0, 0.5, 0)
+	name.Size = UDim2.new(1, -2 * side0, 0, math.min(nameH, nameSize + 4))
 	name.TextXAlignment = Enum.TextXAlignment.Center
 	name.TextScaled = true
 	local cap = Instance.new("UITextSizeConstraint")
-	cap.MaxTextSize = Theme.type.label.size
+	cap.MaxTextSize = nameSize
 	cap.MinTextSize = 8
 	cap.Parent = name
 
@@ -449,8 +478,8 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 		edge.Color = if focused then Theme.color.text
 			elseif picked then (props.pickTone or (if bare then Theme.color.text else Theme.color.gold))
 			elseif rim then Color3.new(1, 1, 1)
-			else Theme.color.line
-		edge.Thickness = if picked or focused then Theme.stroke.picked elseif dress then dress.rimWide elseif rimSeconds > 0 then Theme.stroke.rare else Theme.stroke.hair
+			else (line or Theme.color.line)
+		edge.Thickness = if picked or focused then Theme.stroke.picked elseif dress then dress.rimWide elseif rimSeconds > 0 or line then Theme.stroke.rare else Theme.stroke.hair
 		edge.Transparency = if picked or focused or rimColors then 0 else 0.2
 		if rim then
 			rim.Enabled = not (picked or focused)
@@ -464,7 +493,7 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 		word.FontFace = if kind == "price" or kind == "other" then Theme.type.number.font elseif props.wordSize then Theme.type.label.font else Theme.type.small.font
 		word.TextSize = if bare then (if kind == "yours" then BARE.tick else BARE.price)
 			elseif link then math.min(Theme.type.number.size, math.floor(footH * 0.8))
-			elseif kind == "price" or kind == "other" then Theme.type.number.size
+			elseif kind == "price" or kind == "other" then math.max(Theme.type.number.size, if props.nameSize then (props.wordSize or 0) else 0)
 			else (props.wordSize or Theme.type.small.size)
 		word.TextColor3 = if link then Prize.INK elseif kind == "yours" then Theme.color.owned elseif kind == "note" then Theme.color.textDim else Theme.color.gold
 		star.Visible = s.starred == true

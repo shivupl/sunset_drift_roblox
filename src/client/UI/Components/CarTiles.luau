@@ -108,4 +108,41 @@ function CarTiles.dress(body: GuiObject, class: string, w: number, h: number, fo
 	rim(body, class, w, h)
 end
 
+-- The same metal, quiet: a car of yours on the garage's MY CARS (ItemCard's
+-- `class`; the owner, 2026-12-25: "also add a subtle effect for car rarity
+-- in my cars"). The card's own colour lies over it, `top` see-through at the
+-- card's top edge and closed by the words, which stay on the plain card. A
+-- common car has none. A legendary's light and a pack's foil roll here too,
+-- and nothing else moves. `line`: the card's outline toward the class's.
+local SOFT = {
+	top = { rare = 0.5, epic = 0.55, legendary = 0.62, pack = 0.66 } :: { [string]: number },
+	line = { rare = 0.55, epic = 0.65, legendary = 0.85, pack = 1 } :: { [string]: number },
+}
+-- `h`: down to the words. Answers with the outline's colour (nil: its own).
+function CarTiles.soft(card: GuiObject, class: string, w: number, h: number): Color3?
+	local top = SOFT.top[class]
+	if not top then
+		return nil
+	end
+	-- (The veil runs a corner past the sheet, closed there: with both ending
+	-- together the metal showed as a thin arc round its lower corners.)
+	local sheet = Make.frame(card, "Metal", WHITE, 0)
+	sheet.Size = UDim2.fromOffset(w, h)
+	Make.corner(sheet, Theme.radius.md)
+	metal(sheet, class)
+	local veil = Make.frame(card, "Veil", Theme.color.panelHi, 0)
+	veil.Size = UDim2.fromOffset(w, h + Theme.radius.md)
+	Make.corner(veil, Theme.radius.md)
+	local fall = Instance.new("UIGradient")
+	fall.Rotation = 90
+	fall.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, top),
+		NumberSequenceKeypoint.new(0.42, top * 0.7),
+		NumberSequenceKeypoint.new(0.85, 0),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	fall.Parent = veil
+	return Theme.color.line:Lerp(Theme.carTile[class].wall, SOFT.line[class])
+end
+
 return CarTiles

@@ -3899,14 +3899,21 @@ local function cardsLook(): string
 end
 
 -- The words under a card's name that are not a price (ON CAR, OWNED), in the
--- label's letters at this size (ItemCard.wordSize).
-local WORD_SIZE = 14
+-- label's letters, the price, and the name over them (ItemCard.wordSize,
+-- nameSize), on a phone and on a PC, whose cards are wider. The name was 14
+-- until 2026-12-25 (the owner: "why is the text so small for the car names,
+-- this is actually the same for all things in custom shop"). At these the
+-- 99 names of items and cars stand full size but the longest, which shrink to
+-- fit: three exhaust tips' ("Burnt Titanium Twin": 14 and 16), and on a phone
+-- "Krown Vik Fleet" and its like by a point or two.
+local LETTERS = { phone = { name = 18, word = 16 }, pc = { name = 20, word = 18 } }
 
 -- The dressed panel's foot (the owner, 2026-12-23: "overall do a full polish
 -- and refinement of the right side of the garage UI"): the name's largest
 -- size, its rarity's line and letters under it, the ✓ ON YOUR CAR's letters,
 -- and the seconds between two lights across the gold VIP PACK.
-local FOOT = { name = 18, tierH = 14, tier = 12, done = 16, sheen = 3.5 }
+-- (name: 18 until the cards' own names grew past it, 2026-12-25.)
+local FOOT = { name = 22, tierH = 14, tier = 13, done = 16, sheen = 3.5 }
 
 local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2, bodyY: number, sideRoom: number, polish: string, variant: string, dressed: boolean?, place: CardsPlace?): TilesSide
 	local m = PINS
@@ -4305,6 +4312,7 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 		local cw = math.floor((gridW - m.cardGap * (cols - 1)) / cols)
 		cells.CellSize = UDim2.fromOffset(cw, cardH)
 		local enhanced = cardStyle ~= "classic"
+		local letters = if place then LETTERS.pc else LETTERS.phone
 		for i, e in entries do
 			local isCar = e.shape == "car"
 			local isPlate = e.slot == "plate"
@@ -4328,9 +4336,11 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 				chip = if isCar and ctx.stateOf(e).word ~= "" then Loc.t("state.driving", nil, "DRIVING") elseif isCar or enhanced then e.chip else nil,
 				chipTone = if isCar and ctx.stateOf(e).word ~= "" then Theme.color.owned else nil,
 				footless = isCar,
-				-- ON CAR and OWNED in the letters and near the size of a
-				-- price (they were the small body letters, 11 against 16).
-				wordSize = WORD_SIZE,
+				-- ON CAR and OWNED in the letters and the size of a price
+				-- (they were the small body letters, 11 against 16).
+				wordSize = letters.word,
+				nameSize = letters.name,
+				class = if enhanced and isCar then e.class else nil,
 				plate = enhanced and isPlate,
 				paintedCar = if enhanced and isCar then e.paintedCar else nil,
 				only = if dressed then e.only else nil,

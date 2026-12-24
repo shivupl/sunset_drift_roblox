@@ -37,6 +37,8 @@ export type Entry = {
 	-- (Parts.cards; the menu's CARS looks, 2026-10-12).
 	image: string?,
 	chip: string?,
+	-- A car's class as the dealership has it (common to legendary, "pack").
+	class: string?,
 	-- Its picture the store's way (UI/Components/ItemPicture: a wet swatch,
 	-- the part itself), for a layout that shows it in place of `draw`; nil: a
 	-- thing with no such picture (a car, a plate, a sun strip).
