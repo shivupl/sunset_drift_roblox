@@ -56,7 +56,6 @@ local Modal = require(UI:WaitForChild("Components"):WaitForChild("Modal"))
 local Toast = require(UI:WaitForChild("Components"):WaitForChild("Toast"))
 local Theme = require(Shared:WaitForChild("UI"):WaitForChild("Theme"))
 local CarTiles = require(UI:WaitForChild("Components"):WaitForChild("CarTiles"))
-local DealerMenus = require(UI:WaitForChild("Components"):WaitForChild("DealerMenus"))
 local LotScreen = require(UI:WaitForChild("Screens"):WaitForChild("DealerLot"))
 local Ahead = require(Client:WaitForChild("Ahead"))
 local Borrowed = require(Client:WaitForChild("Borrowed"))
@@ -148,7 +147,7 @@ local function forSale(): { LotScreen.Car }
 			})
 		end
 	end
-	return Shop.sortCars(out, "low", cashNow())
+	return Shop.sortCars(out, "low")
 end
 
 -- The platform's light in the car's class (Theme.carClass `seam`).
@@ -706,15 +705,13 @@ function Dealer.start(folder: Folder)
 			end
 		end)
 	end)
-	-- The looks the owner is choosing from (CarTiles, DealerMenus): the page is
-	-- drawn again in the one just taken.
-	for _, name in { CarTiles.CARDS, DealerMenus.MENU } do
-		player:GetAttributeChangedSignal(name):Connect(function()
-			if gui and not sheet then
-				build()
-			end
-		end)
-	end
+	-- The card looks the owner is choosing from (CarTiles): the page is drawn
+	-- again in the one just taken.
+	player:GetAttributeChangedSignal(CarTiles.CARDS):Connect(function()
+		if gui and not sheet then
+			build()
+		end
+	end)
 	-- A car bought elsewhere leaves the strip.
 	player:GetAttributeChangedSignal("Cars"):Connect(function()
 		if gui and not after.drive then

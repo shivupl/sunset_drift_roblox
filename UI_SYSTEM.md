@@ -2365,65 +2365,50 @@ pane, of a card).
   (This list, the dealership's `list` look, was removed on 2026-12-10 with
   the showroom's other layouts: below. `Menu/Cars` has no `scope` now; the +
   only opens the dealership, and says the dealer is unavailable if it cannot.)
-- **The dealership's card looks and menus, on trial** (2026-12-24, branch
-  `temp-monetary`; the owner of the round below: "not bad but not great
-  either ... need you to go a different direction. with both the sorting
-  /filtering as well as the card effects - this is maybe slightly too subtle.
-  you can make some variants of both for me to try"). Two buttons on the page,
-  CARDS and MENU (left half back, right half on), in Studio and for a playtest
-  account (`AdminConfig.testers`; the owner, the same day: "make it so that
-  playtesters can also switch between all options"), or the LocalPlayer attributes `DealerCards` and `DealerMenu`; the first of each is
-  what everyone else sees until the owner picks. Any card goes with any menu,
-  on a phone and a PC. The car's picture never moves, and all is still under
-  Reduce Motion.
-  - **Cards** (`Components/CarTiles`, colours `Theme.carTile`; twelve, the
-    dealership opens on `plate`): `wall` (the class's painted wall and floor,
-    the car's shadow on it), `sign` (a road sign in the class's colour),
-    `banner` (the class across the head in both languages), `strip` (a plate's
-    strip down the side), `metal` (painted metal, its light rolling; the packs'
-    rose gold), `plate` (the words on a white licence plate, the class its
-    strip), `swatch` (the class's flat colour over a cream label), `kerb`
-    (painted kerb blocks under the car), `frame` (a thick frame and foot in the
-    class's colour), `sun` (a flat disc behind the car on a coloured ground),
-    `split` (the tile cut on the buttons' slant), `corner` (a folded corner
-    with the class's mark, a line along the foot).
-    Tried and dropped: the Arabic word huge behind the car (the car hid it), a
-    hologram for the packs' metal (half a wide tile was flat blue), and the
-    owner's "remove 6 and 7": tyre rings turning (`donut`) and racing stripes
-    (`stripes`, `Components/CarStripes`, deleted).
-  - **Side tabs** (`Components/EdgeTabs`; the owner, the same day, of the list's
-    top left corner: "some variant where some filter/sorting can happen in side
-    tabs here", then "the tabs - make way smaller and sleaker and smarter
-    design"): three menus, the first in the row of them. On a PC the tabs stand
-    out of the list's left edge by its top corner, on a phone out of the rail's
-    top edge. Each is only its mark (26 px square on a PC, 32 x 22 on a phone
-    with a 44 px thumb's reach over it); the picked one, and on a PC the one
-    under the pointer, opens to its word. A closed one's word is faded out, not
-    only cut: a phone's showed a sliver of its first letter. `ranks` (a tab per
-    class in its colour; type and order in the row), `types` (ALL / SEDAN / SUV
-    with their pictures; HIGH and LOW PRICE), `lists` (`picks`' collections;
-    the order).
+- **The dealership's menu** (settled 2026-12-24, branch `temp-monetary`; the
+  owner, of thirteen on trial: "ok menu go with a more polished and refined
+  version of number 1"). `Components/DealerMenu` with the strip
+  `Components/EdgeTabs`; the other twelve, their button and `DealerMenu`
+  attribute are deleted (last in dd788b9).
+  - **The classes** are one strip of marks (all, exclusive, legendary, epic,
+    rare, common), of the panel's own material: down the list's left edge on a
+    PC, on the rail's head on a phone. One piece in the class's colour slides
+    between them and carries its word; on a PC the mark under the pointer says
+    its own. All's is only its mark, as the switch beside it says ALL. It was
+    six separate boxes.
+  - **The type** (ALL / SEDAN / SUV) is a flat switch; one the class has no car
+    of is dim and does nothing, so the list is never empty. **PRICE** is the
+    same flat block with three bars that say which way it runs (a coin in the
+    word's place on a phone).
+  - **A phone** has all three on one bar 30 high, a thumb's 44 px reach over
+    it. (Before, the switch had no room there and was left out.)
+  - Nothing says what the cash buys ("remove : you can buy from all").
+  - **Keys:** 1 to 6 the classes, the arrows walk the cars.
+  - `Strings.csv`: `dealer.all`, `sedan`, `suv`, `price`; the Arabic unreviewed.
   - **ADMIN** (client `AdminPanel`) stands higher while the dealership is open:
-    it lay on a phone's first tab.
-  - **Menus** (`Components/DealerMenus`; thirteen with the side tabs'): `shelves`
-    (a shelf to each class, its buttons jump and light with the scroll; on a PC
-    the exclusives and legendaries fill their row with larger tiles), `picks`
-    (FOR YOU, STREET LEGENDS, BIG 4X4, LUXURY, ALL CARS between arrows;
-    `ShopConfig.carPicks`), `price` (a slider with a notch to each car and a
-    coin at your cash), `filter` (a sheet of type, class and NOT OWNED, with a
-    count; on a PC the list moves down under it), `tabs` (type tabs with
-    ELITE), `switch` (one slim switch: ALL, SEDAN, SUV, PACK), `modes` (the
-    classes' words sliding past a dot, as a phone camera's modes; tap or
-    swipe), `map` (every class in one list, a thin coloured line down its edge
-    to jump or drag along, a flag at where you are), `line` (plain words, the
-    picked one underlined), `chips` (three small buttons, each walks its own
-    choices).
-  - **No "can buy"** (the owner, the same day: "remove : you can buy from
-    all"): its tab, chip, order and headings are gone from every menu, with
-    `ShopConfig.carSorts`. The order is PRICE down or up.
-  - **Keys:** 1 to 6 press the menu's buttons, the arrows walk the cars.
-  - Its new words are English fallbacks in the code; `Strings.csv` gets rows
-    for the picked menu only.
+    it lay on a phone's first mark.
+- **The dealership's card looks, on trial** (2026-12-24; the owner: "for cards
+  - narrow to 1,2,3,5,7 and make more using these prefferences").
+  `Components/CarTiles`, colours `Theme.carTile`; a CARDS button on the page
+  (left half back, right half on) in Studio and for a playtest account
+  (`AdminConfig.testers`), or the LocalPlayer attribute `DealerCards`. Twelve;
+  it opens on `steel`. The car's picture never moves; all is still under Reduce
+  Motion.
+  - **Kept:** `wall` (the class's painted wall and floor, the car's shadow on
+    it), `sign` (a road sign in the class's colour), `banner` (the class across
+    the head in both languages), `metal` (painted metal, its light rolling; the
+    packs' rose gold), `swatch` (the class's flat colour over a cream label).
+  - **What they share,** and the dropped ones lacked: the whole ground behind
+    the car is the class's colour or metal, square to the tile. Dropped: shapes
+    in its place (`strip`, `plate`, `kerb`, `frame`, `sun`, `split`, `corner`;
+    before them tyre rings and racing stripes).
+  - **New:** `steel` (metal over the cream label), `medal` (metal over a solid
+    foot, the sign's white line round both), `label` (the cream label with the
+    class in both languages along its head), `poster` (the colour all over, the
+    name large over the car; on a wide tile the car stands at the right of its
+    words), `twotone` (the colour over its dark, a cream trim line between),
+    `dusk` (the wall in four flat bands), `sadu` (a row of Sadu weave diamonds
+    along the label's head; whole ones, as Roblox does not clip a rotated piece).
 - **The dealership's classes, order and prices** (2026-12-24, branch
   `temp-monetary`; the owner: "put effects on the cars and sort them ... make
   them different and more subtle than in the garage for the cosmetics ... do
@@ -2433,20 +2418,17 @@ pane, of a card).
     deleted with the owner's "remove 6 and 7".
   - **The platform's light** takes the picked car's class
     (`GarageInterior.seam`, 0.35 s); a common car keeps the room's amber.
-  - **Order:** `Shop.sortCars`. The menus' PRICE button turns it down or up. In
-    either the packs' cars lead and your own come last. Kept for the session.
-  - **ELITE**, a fourth tab: epics, legendaries and the packs' cars.
+  - **Order:** `Shop.sortCars`. PRICE turns it down or up. In either the packs'
+    cars lead and your own come last. Kept for the session.
   - **Opens on** the best car your cash buys, or the nearest to it
     (`Shop.firstCar`), not the list's first; `AheadPlan` warms that one.
   - **A car out of reach** has a dim price and a gold line along its foot, as
     long as the share of the price you have.
   - **Chips by the name:** the class, the body (PC only) and WITH VIP 200,000,
     which opens the VIP showroom; not on a pack's, an owned or a rented car.
-  - **Keys:** 1 to 4 the tabs, 5 the order.
   - Fixed with it: the phone's rail scrolled a third short of the picked car
     (`reveal` was in reference pixels), unseen while it opened on its first.
-  - The order's button and the VIP chip have a 44 px thumb area on a phone.
-    The tabs are 30 high, as before.
+  - The VIP chip has a 44 px thumb area on a phone.
 - **The dealership on a PC: RAIL, the list at the right** (settled
   2026-12-16, the owner: "lets go with option 4, rail"; the other eight
   layouts below and their Studio chip and `DealerPc` attribute are removed

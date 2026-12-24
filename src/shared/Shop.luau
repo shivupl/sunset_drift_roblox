@@ -28,13 +28,12 @@ end
 export type Listed = { id: string, price: number, pack: string?, owned: boolean? }
 
 -- The dealership's list in an order, a new table: `low` the cheapest first,
--- `high` the dearest, `reach` what the cash in hand buys (the best of it
--- first), then the nearest to it (Shop.forYou's).
+-- `high` the dearest.
 -- Whatever the order: the cars only a pack has lead it (nothing else shows
 -- them), and the player's own come last (the owner, 2026-12-16: "show the
 -- ones i already own but at the end of the menu").
 -- (`T` is a Listed with more of its own.)
-function Shop.sortCars<T>(cars: { T }, how: string, cash: number): { T }
+function Shop.sortCars<T>(cars: { T }, how: string): { T }
 	local out: { any } = table.clone(cars) :: any
 	local at: { [string]: number } = {}
 	for i, c in out do
@@ -52,79 +51,10 @@ function Shop.sortCars<T>(cars: { T }, how: string, cash: number): { T }
 			if how == "high" then
 				return a.price > b.price
 			end
-			if how == "reach" then
-				local ha, hb = a.price <= cash, b.price <= cash
-				if ha ~= hb then
-					return ha
-				end
-				if ha then
-					return a.price > b.price
-				end
-			end
 			return a.price < b.price
 		end
 		return at[a.id] < at[b.id]
 	end)
-	return out
-end
-
--- The dealership's list cut into shelves, dearest class first: the packs'
--- cars, then legendary down to common, then the player's own. Empty ones are
--- left out; within one, the dearest first.
-export type Shelf<T> = { id: string, cars: { T } }
-function Shop.shelves<T>(cars: { T }): { Shelf<T> }
-	local by: { [string]: { T } } = {}
-	for _, c in Shop.sortCars(cars, "high", 0) do
-		local car: any = c
-		local id = if car.owned then "owned" elseif car.pack then "pack" else Shop.carClass(car.id)
-		local shelf = by[id]
-		if not shelf then
-			shelf = {}
-			by[id] = shelf
-		end
-		table.insert(shelf, c)
-	end
-	local out: { Shelf<T> } = {}
-	local order = { "pack" }
-	for i = #ShopConfig.carClasses, 1, -1 do
-		table.insert(order, ShopConfig.carClasses[i].id)
-	end
-	table.insert(order, "owned")
-	for _, id in order do
-		if by[id] then
-			table.insert(out, { id = id, cars = by[id] })
-		end
-	end
-	return out
-end
-
--- What to show a player with `cash`: the cars it buys, the best first; the
--- next few past it, the nearest first; the packs' cars.
-function Shop.forYou<T>(cars: { T }, cash: number): { Shelf<T> }
-	local can: { T }, near: { T }, pack: { T } = {}, {}, {}
-	for _, c in Shop.sortCars(cars, "reach", cash) do
-		local car: any = c
-		if car.owned then
-			continue
-		elseif car.pack then
-			table.insert(pack, c)
-		elseif car.price <= cash then
-			if #can < ShopConfig.bestBuys then
-				table.insert(can, c)
-			end
-		elseif #near < ShopConfig.nextUp then
-			table.insert(near, c)
-		end
-	end
-	local out: { Shelf<T> } = {}
-	local function add(id: string, list: { T })
-		if #list > 0 then
-			table.insert(out, { id = id, cars = list })
-		end
-	end
-	add("can", can)
-	add("near", near)
-	add("pack", pack)
 	return out
 end
 

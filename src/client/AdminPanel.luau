@@ -77,7 +77,7 @@ function AdminPanel.start()
 	open.BackgroundTransparency = Theme.alpha.block
 	Make.stroke(open, Theme.color.line, Theme.stroke.hair)
 	-- Higher while the dealership is open: on a phone it lay on the menu's
-	-- first tab (DealerMenus).
+	-- first tab (DealerMenu).
 	local pg = Players.LocalPlayer:WaitForChild("PlayerGui")
 	local function place()
 		open.Position = UDim2.new(0, 8, if pg:FindFirstChild("Dealer") then 0.5 else 0.62, 0)

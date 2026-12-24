@@ -149,9 +149,9 @@ Theme.carClass = {
 -- make some variants of both for me to try"). Flat colour with hard edges:
 --   wall    a wall behind the car, `floor` the ground it stands on
 --   sign    a road sign's board
---   mark    a word's ground, a strip, a sun, a kerb, on the dark tile
+--   mark    a word's ground on the dark tile, the classes' strip (DealerMenu)
 --   ink     words on `sign` and `mark`
---   metal   a metal's light, side to side (the METAL look)
+--   metal   a metal's light, side to side (METAL, STEEL, MEDAL)
 export type CarTile = { wall: Color3, floor: Color3, sign: Color3, mark: Color3, ink: Color3, metal: ColorSequence }
 Theme.carTile = {
 	common = {

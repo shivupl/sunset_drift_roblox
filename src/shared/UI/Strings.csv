@@ -97,5 +97,8 @@ settings.reset,RESET,Settings: puts the tuning numbers back to the car's own. UN
 dealer.rent,RENT,The dealership's second action: the car to drive for a while for a share of its price. UNREVIEWED,,RENT,استئجار
 dealer.test,TEST DRIVE,The dealership's third action: the car to drive free for two minutes. UNREVIEWED,,TEST DRIVE,تجربة
 dealer.drive,DRIVE,In the dealership: into a car you have rented. UNREVIEWED,,DRIVE,قيادة
-dealer.elite,ELITE,The dealership's tab of the epic and legendary cars and the packs' own. UNREVIEWED,,ELITE,النخبة
 dealer.exclusive,EXCLUSIVE,The dealership: a car only a pack has. UNREVIEWED,,EXCLUSIVE,حصري
+dealer.all,ALL,The dealership's menu: every type of car. UNREVIEWED,,ALL,الكل
+dealer.sedan,SEDAN,The dealership's menu: the saloons. UNREVIEWED,,SEDAN,سيدان
+dealer.suv,SUV,The dealership's menu: the big four-by-fours. UNREVIEWED,,SUV,دفع رباعي
+dealer.price,PRICE,The dealership's menu: sorted by price. UNREVIEWED,,PRICE,السعر

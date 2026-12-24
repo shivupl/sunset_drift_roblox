@@ -2490,8 +2490,6 @@ Monetization (docs/superpowers/specs/2026-11-05-monetization-design.md). Robux b
 |---|---|---|
 | `cars[id]` | Cash price of each car, re-priced 2026-12-24 to demand in the hajwala scene ("What the cars cost", below). 0 is free to everyone (the hidden generated Kamri only). `CarSpawner.canDrive` refuses a car not owned | Keep the guide's anchors (second car 25,000, mid 80,000, top 250,000); the class follows the price by itself |
 | `carClasses` | The price each class starts at: rare 40,000, epic 90,000, legendary 200,000 (`Shop.carClass`). Drawn by `Theme.carClass` | A car changes class when its price crosses a line |
-| `carPicks` | The dealership's collections (the PICKS menu on trial): id, title, cars | Reorder or swap cars; an id must be one for sale |
-| `bestBuys`, `nextUp` | FOR YOU: the dearest 6 your cash buys, then the 6 just past it | More shows more, and hides the next goal further down |
 | `vipShownFrom` | The dealership shows a car's VIP price from this price up (40,000) | Down to show it on more cars |
 | `starters` | The three cars a new player picks their first from, free, once (the welcome: `client/Welcome.luau`, `ShopAction "starter"`): the Kamri, the Sonatta, the Akord. The two not picked cost their price above | Any three catalog cars on the menu, the catalog's default among them (`Shop.spec`) |
 | `newCarPrice` | A catalog car missing from `cars` costs this (50,000), so a new car is never free by accident | |
