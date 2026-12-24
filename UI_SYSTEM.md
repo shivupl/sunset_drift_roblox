@@ -2387,6 +2387,20 @@ pane, of a card).
   - `Strings.csv`: `dealer.all`, `sedan`, `suv`, `price`; the Arabic unreviewed.
   - **ADMIN** (client `AdminPanel`) stands higher while the dealership is open:
     it lay on a phone's first mark.
+  - **Cleaned the same day** (the owner: "icons and everything needs to look
+    way better overall that menu needs to be way way cleaner"):
+    - The marks are one drawn set, `Components/ClassMark`, each filling the
+      same box (18 px on a PC, 16 on a phone; they were the garage's
+      `TierMark`, 8 to 13 px, and a letter): four squares for all, a crown for
+      the packs' cars, the font's star, eight points, a diamond, a dot. They
+      are frames and one letter, as Roblox's fonts draw only ● ◆ ★ of such
+      signs. The crown is band, body, three points and three jewels on stems;
+      three points on a band alone read as a comb at this size. The picked
+      car's class chip wears the same mark (a pack's car had none). The garage
+      keeps `TierMark`.
+    - All's piece is the panel's own quiet colour, not cream: it stood beside
+      the switch's cream ALL.
+    - The switch and PRICE have no box or outline of their own on a PC.
 - **The dealership's card looks, on trial** (2026-12-24; the owner: "for cards
   - narrow to 1,2,3,5,7 and make more using these prefferences").
   `Components/CarTiles`, colours `Theme.carTile`; a CARDS button on the page
@@ -2409,6 +2423,24 @@ pane, of a card).
     words), `twotone` (the colour over its dark, a cream trim line between),
     `dusk` (the wall in four flat bands), `sadu` (a row of Sadu weave diamonds
     along the label's head; whole ones, as Roblox does not clip a rotated piece).
+  - **The ladder** (the same day; the owner: "gold and exlusive shoudl stand
+    out more from epic and rare. like there should be an accending order ... of
+    appeal"). Every look climbs the same way, each step adding one thing:
+    | Class | Ground | Light | Line round the tile | Words |
+    |---|---|---|---|---|
+    | common | flat, muted | none | none | the look's |
+    | rare | flat colour (satin and still on the metal looks) | none | none | the look's |
+    | epic | flat colour (satin on the metal looks) | one band crosses every 7 s | none | the look's |
+    | legendary | gold metal | rolls, 2.6 s a way | gold, 2 px | the look's |
+    | exclusive | the packs' foil (night violet, copper, gold, rose) | rolls | the foil's rim, 3 px | gold on night |
+    - The numbers are `S`, `M`, `R` in `CarTiles` (`M.satin`: how far a rare's
+      and an epic's metal is taken to their flat colour, 0.62 and 0.5; before,
+      all but a common's rolled as bright as the gold).
+    - The line is `rim` (still: nothing runs round it); `sign` and `medal` have
+      their own line and take its width and metal.
+    - Where an exclusive stood as a legendary again, it was given night: its
+      foil behind the car only with gold words on night (`sign`, `poster`,
+      `banner`), a foil sky (`dusk`), a night foot (`twotone`).
 - **The dealership's classes, order and prices** (2026-12-24, branch
   `temp-monetary`; the owner: "put effects on the cars and sort them ... make
   them different and more subtle than in the garage for the cosmetics ... do

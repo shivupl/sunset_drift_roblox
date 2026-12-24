@@ -14,6 +14,14 @@
 --     PRICE stood off the tabs' line)
 --   * a type the class has no car of is dim and does nothing, so the list is
 --     never empty
+-- Then, the same day: "for the tabs menu on the right - icons and everything
+-- needs to look way better overall that menu needs to be way way cleaner":
+--   * the marks are one drawn set, larger, each filling the same box
+--     (ClassMark; they were TierMark's, 8 to 13 px across, and a letter)
+--   * ALL's piece is the panel's own quiet colour: it filters nothing, and it
+--     stood cream beside the switch's cream ALL
+--   * the switch and PRICE have no box and no outline of their own: three
+--     words and a word, on the panel
 -- It draws itself and hands the list its cars (Host.show); it never touches a
 -- tile.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -28,7 +36,7 @@ local Loc = require(UI:WaitForChild("Loc"))
 local Sound = require(UI:WaitForChild("Sound"))
 local EdgeTabs = require(script.Parent:WaitForChild("EdgeTabs"))
 local Panel = require(script.Parent:WaitForChild("Panel"))
-local TierMark = require(script.Parent:WaitForChild("TierMark"))
+local ClassMark = require(script.Parent:WaitForChild("ClassMark"))
 local Hover = require(UI.Parent:WaitForChild("Hover"))
 
 local DealerMenu = {}
@@ -60,16 +68,14 @@ export type Menu = { keys: { () -> () } }
 --                 room; under the least the switch is left out)
 --   order         the order's width
 --   rule          a phone's gap between two of its three, a hairline in it
-local PC = { cellW = 30, cellH = 30, mark = 15, inset = 3, word = 14, kind = 62, order = 84 }
-local PHONE = { cellW = 29, mark = 13, inset = 3, word = 12, kind = { least = 34, most = 46 }, order = 46, rule = 9 }
+local PC = { cellW = 32, cellH = 32, mark = 18, inset = 3, word = 14, kind = 58, order = 78 }
+local PHONE = { cellW = 29, mark = 16, inset = 3, word = 12, kind = { least = 34, most = 46 }, order = 46, rule = 9 }
 -- The order's three bars: the longest, each one's step down, thickness, gap.
 local BARS = { long = 12, step = 4, thick = 2, gap = 2 }
 
 local cream = Theme.color.text
 local KINDS = { "ALL", "SEDAN", "SUV" }
--- The packs' cars' colour among the classes': their rose, not their gold,
--- which is the legendary's beside it.
-local ROSE = Theme.carTile.pack.metal.Keypoints[4].Value
+local ROSE = ClassMark.colour("pack")
 
 -- What it was left on, for the session.
 local kept = { rank = "ALL", kind = "ALL", order = "high" }
@@ -79,54 +85,14 @@ local function rankOf(c: Car): string
 end
 
 ------------------------------------------------------------------
--- The marks.
+-- The marks (ClassMark).
 ------------------------------------------------------------------
--- Four little squares: all of them.
-local function allMark(box: Frame, n: number): (Color3?) -> ()
-	local dots: { Frame } = {}
-	local d = math.floor(n * 0.38)
-	for i = 0, 3 do
-		local f = Make.frame(box, `Dot{i}`, cream, 0)
-		f.AnchorPoint = Vector2.new(if i % 2 == 0 then 1 else 0, if i < 2 then 1 else 0)
-		f.Position = UDim2.new(0.5, if i % 2 == 0 then -1 else 1, 0.5, if i < 2 then -1 else 1)
-		f.Size = UDim2.fromOffset(d, d)
-		Make.corner(f, 1)
-		dots[i + 1] = f
-	end
-	return function(ink: Color3?)
-		for _, f in dots do
-			f.BackgroundColor3 = ink or cream
-		end
-	end
-end
-local function starMark(box: Frame, n: number): (Color3?) -> ()
-	local t = Make.text(box, "Star", "★", Theme.type.title, ROSE)
-	t.TextSize = n + 3
-	t.TextTruncate = Enum.TextTruncate.None
-	t.TextXAlignment = Enum.TextXAlignment.Center
-	t.Size = UDim2.fromScale(1, 1)
-	return function(ink: Color3?)
-		t.TextColor3 = ink or ROSE
-	end
-end
 local function classMark(id: string): EdgeTabs.Mark
-	if id == "pack" then
-		return starMark
-	end
 	return function(box: Frame, n: number): (Color3?) -> ()
-		local m = TierMark.new(box, id, n)
+		local m, paint = ClassMark.new(box, id, n)
 		m.AnchorPoint = Vector2.new(0.5, 0.5)
 		m.Position = UDim2.fromScale(0.5, 0.5)
-		local own = TierMark.color(id)
-		return function(ink: Color3?)
-			for _, d in m:GetDescendants() do
-				if d:IsA("UIStroke") then
-					d.Color = ink or own
-				elseif d:IsA("Frame") then
-					d.BackgroundColor3 = ink or own
-				end
-			end
-		end
+		return paint
 	end
 end
 
@@ -163,15 +129,12 @@ local function hit(parent: GuiObject, name: string, x: number, y: number, w: num
 	return b
 end
 
--- A dark flat control's box; none on a phone, whose bar is one.
+-- A control's room. (It had a dark box with an outline on a PC: two more
+-- frames on a row of three things.)
 local function box(host: Host, name: string, x: number, y: number, w: number, h: number): Frame
-	local f = Make.frame(host.parent, name, Theme.color.block, if host.touch then 1 else 0)
+	local f = Make.frame(host.parent, name)
 	f.Position = UDim2.fromOffset(x, y)
 	f.Size = UDim2.fromOffset(w, h)
-	if not host.touch then
-		Make.corner(f, Theme.radius.sm)
-		Make.stroke(f, Theme.color.line, Theme.stroke.hair, 0.3)
-	end
 	return f
 end
 
@@ -193,7 +156,7 @@ end
 -- Answers with what repaints it: `has` the types there are cars of.
 local function kindSwitch(host: Host, x: number, y: number, each: number, h: number, reach: number, onPick: (id: string) -> ()): (has: { [string]: boolean }) -> ()
 	local base = box(host, "Kinds", x, y, #KINDS * each, h)
-	local m = if host.touch then 0 else 2
+	local m = 0
 	local thumb = Make.frame(base, "Picked", Theme.raised.light.foot, 0)
 	thumb.Size = UDim2.fromOffset(each - 2 * m, h - 2 * m)
 	Make.corner(thumb, Theme.radius.sm - m)
@@ -240,7 +203,7 @@ end
 -- first while the dearest is.
 local function orderButton(host: Host, x: number, y: number, w: number, h: number, reach: number, press: () -> ())
 	local base = box(host, "Order", x, y, w, h)
-	local barsX = w - BARS.long - (if host.touch then 6 else 10)
+	local barsX = w - BARS.long - (if host.touch then 6 else 2)
 	local tint: { GuiObject } = {}
 	if host.touch then
 		local n = 16
@@ -249,7 +212,10 @@ local function orderButton(host: Host, x: number, y: number, w: number, h: numbe
 		coin.Position = UDim2.new(0, 6, 0.5, 0)
 		coin.Size = UDim2.fromOffset(n, n)
 	else
-		table.insert(tint, label(base, "Word", Loc.t("dealer.price", nil, "PRICE"), PC.word, 6, barsX - 10, h))
+		-- Hard by its bars, at the row's right end.
+		local word = label(base, "Word", Loc.t("dealer.price", nil, "PRICE"), PC.word, 0, barsX - 7, h)
+		word.TextXAlignment = Enum.TextXAlignment.Right
+		table.insert(tint, word)
 	end
 	local bars: { Frame } = {}
 	local tall = 3 * BARS.thick + 2 * BARS.gap
@@ -300,7 +266,7 @@ function DealerMenu.build(host: Host): Menu
 		kinds[rank][c.body] = true
 		kinds.ALL[c.body] = true
 	end
-	local list: { EdgeTabs.Tab } = { { id = "ALL", word = Loc.t("dealer.all", nil, "ALL"), mark = allMark, shut = true } }
+	local list: { EdgeTabs.Tab } = { { id = "ALL", word = Loc.t("dealer.all", nil, "ALL"), mark = classMark("ALL"), colour = Theme.color.line, ink = cream, shut = true } }
 	for _, id in { "pack", "legendary", "epic", "rare", "common" } do
 		if kinds[id] then
 			local look = Theme.carTile[id]

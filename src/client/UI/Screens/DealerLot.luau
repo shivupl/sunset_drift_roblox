@@ -74,7 +74,7 @@ local Panel = require(Components:WaitForChild("Panel"))
 local Tick = require(Components:WaitForChild("Tick"))
 local CarTiles = require(Components:WaitForChild("CarTiles"))
 local DealerMenu = require(Components:WaitForChild("DealerMenu"))
-local TierMark = require(Components:WaitForChild("TierMark"))
+local ClassMark = require(Components:WaitForChild("ClassMark"))
 local Borrowed = require(UI.Parent:WaitForChild("Borrowed"))
 local Hover = require(UI.Parent:WaitForChild("Hover"))
 
@@ -471,7 +471,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			return { x = (w - pw) / 2, y = (if tight then under - ph else px(T.photoY) - ph / 2), w = pw, h = ph }
 		end
 		-- What its class puts behind the car (CarTiles).
-		local dress = CarTiles.dress(CarTiles.now(), body, if car.pack then "pack" else car.class, w, fh, photoBox(if headed then pad + nameH else 0, 0), wordsTop - math.floor(pad * 0.5))
+		local dress = CarTiles.dress(CarTiles.now(), body, if car.pack then "pack" else car.class, w, fh, photoBox(if headed then pad + nameH else 0, 0), wordsTop - math.floor(pad * 0.5), if headed then pad + nameH + math.floor(pad * 0.5) else 0)
 		local box = photoBox(if headed then pad + nameH else dress.top, dress.bottom)
 		-- What the words stand on: the tile's own colour, coming up over the
 		-- look from the foot (no word stands on a stripe: a pack's gold word was
@@ -850,12 +850,13 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			Make.corner(backing, Theme.radius.sm)
 			local n = math.floor(m.chip * 0.62)
 			local left = 8
-			if id ~= "pack" then
-				local mark = TierMark.new(classChip, id, n)
+			-- The strip's own mark (a pack's car had none).
+			do
+				local mark = ClassMark.new(classChip, id, n)
 				mark.Position = UDim2.fromOffset(7, math.floor((m.chip - n) / 2))
 				left = 7 + n + 5
 			end
-			local t = Make.text(classChip, "Words", if id == "pack" then Loc.t("dealer.exclusive", nil, "EXCLUSIVE") else Loc.t("tier." .. id, nil, string.upper(id)), Theme.type.label, if id == "pack" then Theme.color.gold else TierMark.color(id))
+			local t = Make.text(classChip, "Words", if id == "pack" then Loc.t("dealer.exclusive", nil, "EXCLUSIVE") else Loc.t("tier." .. id, nil, string.upper(id)), Theme.type.label, ClassMark.colour(id))
 			t.TextSize = n
 			t.AutomaticSize = Enum.AutomaticSize.X
 			t.Size = UDim2.fromOffset(0, m.chip)
