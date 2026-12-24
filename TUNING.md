@@ -2613,8 +2613,7 @@ What was found wrong on the emulated phone, and what answers it:
 | The first opening of a session starts on a black room and an unpainted box | Pictures are drawn late the first time; the box's painted look is only made ready once it is first drawn | Through black, held 2.3 s the first time and 0.35 s after (`curtain`) |
 | No sound at all | The owner's timeline has none | Clips on the timeline's beats (`sounds`) |
 | The swatch a silver pillow whatever dropped | One generated chrome face | Gone: the drop's own card off the reel (2026-12-25) |
-| Every tier the same violet | The concepts draw violet | Every light and effect in the drop's tier colour (since 2026-12-25 only once the reel has stopped) |
-| No squash and stretch, a still handle | Left out of the owner's port ("Roblox models only scale uniformly") | Ported: the box's parts are placed one by one (CaseOpening, marked Hajwala) |
+| Every tier the same violet | The concepts draw violet | Every light and effect in the drop's tier colour (since 2026-12-25 the passing card's, then the drop's) |
 | No way past the 4 s wait | | A tap anywhere runs the clock on to just before the reel stops (`ctrl:Skip`, `reel.hurry`) |
 | The rising swatch leaves the top of the frame | The camera key at open + 1 s aimed at 1.12 m | Aimed at 1.2 m from 1.4 back |
 
@@ -2624,18 +2623,17 @@ What was found wrong on the emulated phone, and what answers it:
 | `saturate` / `pale` | Light is the tier's colour at full brightness with its saturation x1.5 (as UI colours they read grey as light: rare's first rays were white); rays, the column and the ring are that 0.22 of the way to white | |
 | `curtain` | To black in 0.16 s on OPEN; held until the paintings are fetched (3 s at most) and drawn under it for 0.35 s (2.3 s the first opening of a session: measured unpainted at 2 s, painted by 3.5 s); cleared over 0.5 s; 0.2 s to black on COLLECT. The top row stands on the black on the way in | `first` down if a real phone paints sooner |
 | `vignette` | Dark corners over the show, 0.25 see-through at their darkest | Up: lighter corners |
-| `seam` | The lid's seam glowing while the box rattles and just before it opens: a glow 14 x 2.2 studs and a hot line 12 x 0.7, standing on the box's front (a picture facing the eye was cut by the lid). Strength is CaseOpening's own leak curve | |
+| `seam` | The lid's seam glowing between the latches and the lid: a glow 14 x 2.2 studs and a hot line 12 x 0.7, standing on the box's front (a picture facing the eye was cut by the lid). Strength is CaseOpening's own leak curve | |
 | `inside` / `spill` / `plume` | The open box's inside, light on the bench in front, a glow over the opening; they follow how open the box is and its pulse | `alpha` up: stronger |
 | `pillar` | A column of light out of the box: `kick` 0.9 at the opening, `stay` 0.22 after | |
-| `flash` | The screen in the tier's colour at the opening: 0.34 solid at power 1, gone in about 0.4 s | `alpha` down for a calmer opening |
-| `ring` | A ring across the bench from 9 to 46 studs in 0.7 s | |
+| `flash` | The screen in the tier's colour as the winner lands: 0.26 solid at power 1, gone in about 0.4 s | `alpha` down for a calmer landing |
+| `ring` | As the winner lands, a ring across the bench from 9 to 46 studs in 0.7 s | |
 | `sparks` | 90 at power 1, thrown up at 14 to 34 studs a second, falling | 0.55 across read as snow on the phone; 0.34 now |
 | `smoke` | 9 puffs rolling up out of the box | |
-| `opening` | How much of every effect the box's opening gets, the same for all tiers: the reel has yet to tell (0.6) | Up: a bigger opening, a smaller step to the win |
+| `opening` | How much of every effect the box's opening gets, the same for all tiers: the reel has yet to tell (0.3; 0.6 until the owner, 2026-12-25: "a bit more subtle") | Up: a bigger opening, a smaller step to the win |
 | `rays` / `halo` | Rays turning behind the winner's card once it has come forward (two layers, 14 and -22 degrees a second), and a soft glow | |
 | `glitter` | Dust of light round the winner's card (45 a second as it comes, 10 after; 0.12 to 0.24 across). 80 / 22 at twice the size read as white blobs; the star glints were taken out with them (2026-12-25) | |
 | `sounds` | Pro Sound Effects clips, picked by name and by their loudness over time read in Studio; **unheard**. `from` skips a clip's silent lead-in, `lead` starts it early so its loud part lands on the beat (the rising rush peaks on the lid opening) | Volume 0 silences one |
-| `hops` | Each landing louder and lower: 0.5 / 0.75 / 1 of the clip, pitch 1.2 / 1.08 / 0.96 | |
 
 In Studio, on the LocalPlayer: `CaseRate` is the clock's speed (0 holds the frame),
 `CaseSeek` jumps the clock to that second, `CaseTier` plays the show as that tier
@@ -2645,26 +2643,34 @@ stay what was rolled).
 ## The case's reel (`CaseConfig.reel`, `Shared.CaseReel`, client `CaseWheel.luau`)
 
 The owner, 2026-12-25: "have it open and then spin through the options kind of above
-the case - like a csgo case but in 3d over the case". When each part happens is
-`CaseOpening.T`: open 4.2, cards out 4.6, spin 5.65, stop 11.65, win 12.07, result
-card 13.02, on a clock that starts at 2.2 (so about 11 s from the scene to the card;
-a tap makes it about 4). 60 frames a second in Studio on the Mac (median 16.7 ms, p99
-18.9 over a run); **not measured on a phone**. About 11 cards stand at once, 6 parts and
-2 pictures each, handed on from place to place.
+the case - like a csgo case but in 3d over the case"; then "the rolling and item reveal
+need to be way better". When each part happens is `CaseOpening.T`: latches 0.75, lid
+1.15, cards out 1.6, spin 2.15, stop 7.95, winner away 8.55, landing 9.53, result 9.59
+(it was 13.02 on a clock that started at 2.2). A legendary in Studio on the Mac: median
+frame 16.7 ms, p99 27.1, the worst (80 ms) as the scene is built behind the black; **not
+measured on a phone**.
 
 | Field | What it does | Which way |
 |---|---|---|
-| `travel` / `seconds` | 34 cards in 6 s | Fewer seconds: a shorter wait; more cards: faster |
-| `accelerate` / `power` | 0.45 s to full speed (about 16 cards a second), then the speed falls as the square of the time left | `power` up: brakes harder, crawls longer |
+| `travel` / `seconds` | 36 cards in 5.8 s | Fewer seconds: a shorter wait; more cards: faster |
+| `accelerate` / `power` | 0.7 s to full speed, then the speed falls as the square of the time left | `power` up: brakes harder, crawls longer |
 | `off` / `settle` | Stops up to 0.32 of a card off its middle, then centres in 0.3 s | 0: always dead centre |
 | `hurry` / `skipTo` | A tap: 7 times the speed, to 0.9 s before the stop | |
 | `apart` | The same item not again within 5 cards | |
-| `card` / `pitch` / `radius` / `sides` | A card 4.9 x 6.3 studs, 5.35 apart on a drum of 17, let go at 78 degrees round it | `radius` up: flatter, wider |
-| `height` / `ahead` / `push` | The front card 9.6 over the box's foot; it stands 1.8 out of the drum | `height` down: closer to the box, covering it |
-| `deck` / `winner` | The way out of the box and back; how far the winner comes (5.5) and its one turn (0.95 s) | |
-| `pointer` | Knocked up to 0.42 rad by each edge, the way the cards go | `knock` 0: still |
-| `metal` / `common` | The cards' rims by tier; a common card's ground (the rest: `Theme.tierCard`) | |
+| `card` / `pitch` / `radius` / `sides` | A card 5.6 x 7.2 studs, 6.3 apart on a drum of 20, let go at 74 degrees round it | `radius` up: flatter, wider |
+| `height` / `ahead` | The front card 11.7 over the box's foot, 1.2 toward the camera | `height` down: closer to the box, covering it |
+| `push` / `swell` | The front card stands out 0.4 at speed and 3.4 at the stop, from under 11 cards a second | `push` equal: no swell |
+| `pop` | The item stands 0.45 off its card, 1.5 once won | Up: more depth, more overhang as it turns |
+| `bright` / `shade` / `hush` | Brightness under the pointer and at the side; the edge's dark; how much darker the rest go at the stop | |
+| `deck` / `leave` | The way out of the box; the seconds the rest take to swing away (0.55) | |
+| `winner` | How far it comes (4.4), how high, 1.05 s, its turns by tier (1, 1, 2, 3), its resting sway (0.24 rad) | `sway` 0: still |
+| `pointer` | A gold stud 0.62 across over and under the card, knocked out 0.3 by each edge | `knock` 0: still |
+| `warm` / `follow` | The lamp's light, and how fast it takes the passing card's colour (5 a second) | `follow` 0: stays warm until the win |
+| `metal` / `common` | The cards' edges by tier; a common card's ground (the rest: `Theme.tierCard`) | |
 | `sounds.tick` (in `show`) | Every edge past the pointer, higher and lighter when fast; **unheard** | Volume 0: silent |
+
+The result's sizes are `SIZE` in `UI/Screens/CaseResult.luau`; the store's lid is
+`CaseLid.BEAT` and `OPEN` in `UI/Components/CaseLid.luau`.
 
 ## The dealership's stat bars, car lift and framing (`GarageConfig.dealer`, 2026-12-10)
 

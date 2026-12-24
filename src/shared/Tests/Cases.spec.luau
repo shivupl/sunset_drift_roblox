@@ -108,12 +108,6 @@ return function(t: T)
 	t.ok(all >= 40, `pool: the case holds the cosmetics ({all})`)
 	t.eq(Cases.tierOf("rims_stock"), nil, "pool: stock is not in the case")
 
-	for name, ids in (CaseConfig.front :: any) :: { [string]: { string } } do
-		for _, id in ids do
-			t.ok(Cases.tierOf(id) ~= nil, `front: the case holds {id} ({name})`)
-		end
-	end
-
 	-- Scrap.
 	t.eq(Cases.scrapFor("common"), 5, "scrap: a common duplicate")
 	t.eq(Cases.scrapFor("legendary"), 500, "scrap: a legendary duplicate")

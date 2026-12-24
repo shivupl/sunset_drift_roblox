@@ -4057,31 +4057,50 @@ first handoff (CaseWorkshop) are gone.
   kick play regardless).
 - **The reel (2026-12-25, `Shared.CaseReel`, client `CaseWheel`, `CaseConfig.reel`).**
   The owner: "change the way it works, have it open and then spin through the options
-  kind of above the case - like a csgo case but in 3d over the case". The box opens
-  first (sooner: the clock starts at the second hop), real cards leave it as a deck
-  and open into a drum over it, run past a gold pointer that each edge knocks and
-  ticks, and stop on the drop; its card comes forward with one turn while the rest go
-  back into the box. This replaces the chip that rose out of the box (its dressing in
-  CaseLook and the star glints are gone) and what this file says of it above.
+  kind of above the case - like a csgo case but in 3d over the case"; of the first
+  build, the same day: "the idea is there but needs to improve big time, also no need
+  for that bouncing animation at the beggning it can be a bit more subtle. the rolling
+  and item reveal need to be way better". This replaces the chip that rose out of the
+  box, the hops, rattle, squash and stretch, and what this file says of them above.
+  - **The beginning is quiet:** the camera moves in, the latches let go, the lid
+    swings up in one move that slows into its stop.
+  - **The reel fills the frame:** cards 5.6 x 7.2 studs on a drum square to the
+    camera, the box's open top under them. They come up out of the box already
+    rolling, run past a gold stud over and under the front card (each edge knocks and
+    ticks it), and the front card swells toward the camera as the reel slows. (At
+    first the front card was a third of the screen's height over a box filling half
+    of it, with two leaning neon triangles that read as play buttons.)
+  - **A card is two layers** (`UI/Components/CaseFace`): its face (the rarity's foil
+    round its ground, the emblem, the name) and the item on a clear sheet of its own
+    standing off it, over the card's edge. A common card is lit in the item's own
+    colour, so a run of them is not grey. A sun strip is drawn on a windscreen.
+  - **The reveal:** the rest go dark and swing away round the drum; the winner spins
+    up and forward (one turn, two for an epic, three for a legendary), lands facing
+    the camera at `CaseOpening.T.hit`, its item leaps clear of the card, and it sways
+    slowly there. Flash, sparks, ring, rays, hit and chime land on that beat.
   - **The server still rolls first**; the reel is told the answer. Its other cards
     are drawn at the day's own odds, tier then item, so what goes by is what the case
     holds and how often; nothing is placed as a near miss (CaseReel.spec).
     (`ref/garage-store-presentation.md` says never a wheel; the owner asked for this
     one, for a free case.)
-  - **Nothing tells the drop early:** light and effects are the lamp's warm, the same
-    for every tier, until the reel stops; then the tier's colour, flash, ring, rays
-    and hit, by `show.power`.
+  - **Nothing tells the drop early:** the box and bench take the light of whichever
+    card is passing, which says no more than the card does; the opening's effects are
+    the same for every tier, and the drop's own (`show.power`) wait for the winner.
   - **A tap hurries it** (`ctrl:Skip`: the clock runs 7 times faster, to 0.9 s before
     the stop); BACK leaves at any time, the drop is already yours.
-  - **A card's face** is `UI/Components/CaseFace`: the item's picture on its rarity's
-    ground, the emblem, the name. The store's block wears the same.
-  - **The result card:** the emblem and rarity on its first line, the ground in the
-    rarity's colour, the kind of thing (PAINT, HEADLIGHTS) and NEW or a duplicate's
-    pay under the name; as tall as that needs (0.6 of the screen, 0.73 before).
   - **The box's walls are plain red enamel** while it plays (`look.enamel`): the
     painted look changed brightness at a hard line down the middle of its front.
   - The pictures are fetched by `AheadPlan` ("case cards") and kept ready from the
     tap on (`HajwalaCaseReady`): the first opening ran some cards past bare.
+- **The result (2026-12-25, `UI/Screens/CaseResult`).** The owner: "the ui layout for
+  collecting or whatever an item needs to be improved big time" (it was a panel beside
+  the box that said the card's name again). No panel: the thing stands in the middle
+  of the screen, and under it, down the middle on a dark foot, its rarity (emblem and
+  word), its kind and the red NEW flag (or DUPLICATE and the scrap it paid), its name
+  as large as fits (gold for a legendary), EQUIP and COLLECT. The name lands with the
+  card. EQUIP is there only with a car out, and says EQUIPPED only once the server has
+  fitted it. BACK goes as the result comes. CaseOpening drives it as `data.card`
+  (Show, Hide, SetTag, Destroy); without one it still makes the owner's `CaseCard`.
 - **Lighting.Technology:** their setup sets Future, which a script cannot; the place
   is on ShadowMap, where the scene's lamps take seconds to come up (the first
   beats are near black in Studio). Future is a place-wide change (the world's
@@ -4649,29 +4668,20 @@ rounds were drawn over captures of the store
 (https://claude.ai/artifact/BvPgxPhSjmHGsobRrtteUh); the owner: "for now just
 implement number 1". Concepts 2 to 13 are not built.
 
-**The case and what it holds (2026-12-25).** The owner: "next enhance the free case
-system as a whole. visually how it looks in the store first". Over OPEN FREE the case
-now stands open with cards of what it can give (`UI/Components/CaseBlock`; the cards
-are the opening's own, `CaseFace`; which ones: `CaseConfig.front`, each in the case by
-Cases.spec). Three looks and the block as it was, on the CASE chip beside LOOK while
-the owner chooses (LocalPlayer attribute `CaseBlock`, unset: the first):
+**The case, its lid lifting (2026-12-25).** The owner: "next enhance the free case
+system as a whole. visually how it looks in the store first"; then, of three looks with
+the reel in the store: "the store preview of the case should not have that wheel just
+the case like it was before but just make the animation etc better". Those looks and
+their chip are deleted. The toolbox is the one painted picture (`Make.art.toolboxAjar`),
+cut along its seam into a body and a lid (`UI/Components/CaseLid`): the lid lifts on its
+hinge and settles, slowly, with gold light in the gap that grows with it, on the rays'
+own beat. The box itself stands still (it rocked and hopped before).
 
-| Chip | Look |
-|---|---|
-| 1 `bench` | A panel of the opening's workshop, the case on its bench, the reel running over it |
-| 2 `reel` | The same free on the page, the cards fading out at the sides |
-| 3 `fan` | A hand of five standing out of the case, a legendary in the middle |
-| 4 `now` | The toolbox a finger open, rocking on its rays (below) |
-
-The title, FREE flag, OPEN FREE and the week's marks are shared. Once today's is
-opened the case darkens and its reel stops. Once picked: delete the others and the
-chip. Seen at PC size and the hand at 724 x 354; not on a real phone.
-
-Look 4: while today's free case waits, the case on TODAY calls as the STORE tile does
+While today's free case waits, the case on TODAY calls as the STORE tile does
 (`UI/Shine`, the lights StoreBubble first drew, shared by both now):
 
 - **Rays and light** turn and breathe behind the toolbox (`Call` in its box).
-- **The toolbox rocks**: a few quick leans and a hop, then rest.
+- **The lid lifts and settles** (above).
 - **A red FREE flag** leans on its top corner, swaying.
 - **A light crosses OPEN FREE**, and a **ring** leaves today's day mark.
 
@@ -5266,7 +5276,8 @@ design tool keeps this:
   drawn for, the foot, BACK's height), and the case, reached only from the
   store's TODAY, reads it back. For any other screen size, and on a PC, BACK
   stands in the bottom left corner. BACK closes the opening as COLLECT does.
-- **The card**: EQUIP and COLLECT are the store's raised straight buttons
+- **The card** (until 2026-12-25; now `CaseResult`, "The daily case opening"): EQUIP
+  and COLLECT are the store's raised straight buttons
   (EQUIP the light one, COLLECT in the store's button colour, `Fade`), apart
   instead of overlapping (0.42 and 0.54 of the row, 0.04 between). The card is
   one dusk colour like Settings' panels (`#1B1423`, 0.12 see-through, a faint
@@ -5729,9 +5740,9 @@ Input, camera, HUD, the vehicle controller, effects, car looks
   (`ReplicatedStorage.CaseOpening` and `CaseCard`), played in the place's
   `workspace.CaseScene` by OPEN on CASE, inside `CaseLook` (its painted room,
   the sun as its lamp), with `CaseWheel` the reel of cards over the box
-  (`Shared.CaseReel`) and `CaseFx` playing the show round
-  it (black in and out, sound, light in the drop's tier colour;
-  `CaseConfig.show`). In Studio the LocalPlayer attributes `CaseRate`,
+  (`Shared.CaseReel`), `CaseFx` playing the show round it (black in and out,
+  sound, light) and `UI/Screens/CaseResult` saying what dropped
+  (`CaseConfig.show`). In Studio the LocalPlayer attributes `CaseRate`,
   `CaseSeek` and `CaseTier` hold, move and recolour it. See "The daily case
   opening".
 - **The daily case's call on STORE**: `StoreBubble`.

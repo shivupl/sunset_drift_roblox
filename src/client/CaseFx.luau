@@ -8,14 +8,16 @@
 -- .Curves):
 --   * the screen goes through black into the scene and out of it, held until
 --     the room's paintings are in, so no opening starts on an unpainted room;
---   * sound: each landing, the rattle, the latches, a rising rush into the lid
---     flying open, the cards leaving the box, a tick for every card past the
---     pointer, the hit and the chime as the winner comes forward;
---   * light: the lamp's warm while the box rattles, opens and the reel runs,
---     the same whatever dropped. The drop's tier colour comes with the winner:
---     a flash, a column of light, sparks and a ring, then rays turning behind
---     its card. A common drop gets a quiet version, a legendary the whole of
---     it (CaseConfig.show.power);
+--   * sound: the latches, a rising rush into the lid opening, the cards
+--     leaving the box, a tick for every card past the pointer, the winner
+--     spinning up, the hit and the chime as it lands;
+--   * light: the lamp's warm, taking the colour of whichever card is passing,
+--     the more so the slower the reel, so the box and the bench play along
+--     and nothing is told that the front card does not say. The drop's own
+--     light grows as the winner leaves the reel and breaks as it lands
+--     (T.hit): a flash, a column of light, sparks and a ring, then rays
+--     turning behind the card. A common drop gets a quiet version, a
+--     legendary the whole of it (CaseConfig.show.power);
 --   * dark corners over the frame, and a tap anywhere to hurry it on.
 -- Numbers: CaseConfig.show; TUNING.md "The case's show".
 --
@@ -124,12 +126,11 @@ function CaseFx.open(opening: any): Show
 		local T = opening.T
 		local curves = opening.Curves
 		local power = SHOW.power[tier] or 0.5
-		-- Everything is lit as the lamp is until the reel has stopped, then in
-		-- the drop's tier colour (`paint`); the opening itself is the same for
-		-- every tier.
+		-- Everything is lit in one colour (`paint`): the passing card's, then
+		-- the drop's; the opening itself is the same for every tier.
 		local OPENING = SHOW.opening
 		local color = CaseConfig.reel.warm
-		local won = stage.tierColor
+		local won = CaseLook.light(tier)
 		local toolbox = stage.toolbox
 		local wheel = CaseWheel.new(stage.folder, toolbox, reel, T)
 		table.insert(stops, wheel.destroy)
@@ -267,20 +268,20 @@ function CaseFx.open(opening: any): Show
 		glitter.Color = ColorSequence.new(white, color)
 
 
-		local painted = -1
-		local function paint(k: number)
-			if math.abs(k - painted) < 0.004 then
+		local painted: Color3? = nil
+		local function paint(c: Color3)
+			local was = painted
+			if was and math.abs(c.R - was.R) + math.abs(c.G - was.G) + math.abs(c.B - was.B) < 0.01 then
 				return
 			end
-			painted = k
-			local c = color:Lerp(won, k)
+			painted = c
 			for _, e in lit0 do
 				e.img.ImageColor3 = c:Lerp(white, e.pale)
 			end
 			sparks.Color = ColorSequence.new(white, c)
 			glitter.Color = ColorSequence.new(white, c)
 			smoke.Color = ColorSequence.new(c:Lerp(Color3.fromRGB(200, 185, 170), 0.45))
-			stage.tint(k)
+			stage.tint(c)
 		end
 
 		-- the frame's own layer: dark corners, the flash, the tap that skips
@@ -320,7 +321,7 @@ function CaseFx.open(opening: any): Show
 			end)
 			return s
 		end
-		local voices: { [string]: string } = { hop = "hop", rattle = "rattle", latch = "latch", latch2 = "latch", suck = "suck", lid = "lid", whoosh = "whoosh", whoosh2 = "whoosh", chime = "chime", hit = "hop", hit2 = "lid" }
+		local voices: { [string]: string } = { latch = "latch", latch2 = "latch", suck = "suck", lid = "lid", whoosh = "whoosh", whoosh2 = "whoosh", chime = "chime", hit = "hit" }
 		for name, kind in voices do
 			sound(name, kind)
 		end
@@ -335,17 +336,6 @@ function CaseFx.open(opening: any): Show
 			s.TimePosition = def.from
 			s:Play()
 		end
-		local function hush(name: string, seconds: number)
-			local s = sounds[name]
-			if s and s.IsPlaying then
-				local tw = TweenService:Create(s, TweenInfo.new(seconds), { Volume = 0 })
-				tw:Play()
-				tw.Completed:Once(function()
-					s:Stop()
-				end)
-			end
-		end
-
 		-- The reel's tick: a few copies, since one is still sounding when the
 		-- next edge comes.
 		local ticks: { Sound } = {}
@@ -369,29 +359,17 @@ function CaseFx.open(opening: any): Show
 		local function at(when: number, run: () -> ())
 			table.insert(beats, { at = when, run = run })
 		end
-		for i, land in opening.HopLand do
-			local h = SHOW.hops[i] or SHOW.hops[#SHOW.hops]
-			at(land, function()
-				say("hop", "hop", h.volume, h.pitch)
-			end)
-		end
-		at(3.2, function() -- CaseOpening's rattle begins
-			say("rattle", "rattle")
-		end)
-		at(T.latch - 0.03, function()
-			hush("rattle", 0.12)
-		end)
 		at(T.latch, function()
 			say("latch", "latch")
 		end)
-		at(T.latch + 0.08, function()
+		at(T.latch + 0.11, function()
 			say("latch2", "latch", 0.85, 1.08)
 		end)
 		at(T.open - (SHOW.sounds.suck.lead or 0), function()
-			say("suck", "suck", 0.6 + 0.4 * OPENING)
+			say("suck", "suck", 0.7)
 		end)
 		at(T.open, function()
-			say("lid", "lid", 0.7 + 0.3 * OPENING, 0.9)
+			say("lid", "lid", 0.6, 0.9)
 			sparks:Emit(math.floor(SP.count * OPENING))
 			smoke:Emit(math.max(3, math.floor(SM.count * OPENING)))
 		end)
@@ -401,13 +379,14 @@ function CaseFx.open(opening: any): Show
 		at(T.spin, function() -- the reel away
 			say("whoosh2", "whoosh", 1.3, 1.15)
 		end)
-		at(T.win, function() -- the winner
-			say("hit", "hop", 0.5 + 0.5 * power, 0.8)
+		at(T.win, function() -- the winner away, spinning up
+			say("whoosh", "whoosh", 1.2, 0.7)
+			say("suck", "suck", 0.5 + 0.4 * power, 0.85)
+		end)
+		at(T.hit, function() -- and landing
+			say("hit", "hit", 0.5 + 0.5 * power, 0.8)
 			say("chime", "chime", 0.6 + 0.4 * power, 1.12 - 0.2 * power)
 			sparks:Emit(math.floor(SP.count * power))
-		end)
-		at(T.win + 0.1, function()
-			say("whoosh", "whoosh", 0.8, 0.75)
 		end)
 
 		-- a tap anywhere runs it on to just before the reel stops
@@ -417,14 +396,12 @@ function CaseFx.open(opening: any): Show
 		skip.Size = UDim2.fromScale(1, 1)
 		skip.Parent = gui
 		skip.Activated:Connect(function()
-			if ctrl:Skip() then
-				hush("rattle", 0.05)
-				hush("hop", 0.05)
-			end
+			ctrl:Skip()
 		end)
 
 		local prevEdge, prevPlace = CaseReel.edges(reel.from), reel.from
 		local prev = ctrl:Time()
+		local glow = color
 		local conn = RunService.RenderStepped:Connect(function()
 			local t = ctrl:Time()
 			-- beats, when the clock runs forward over them (not on a jump back, nor a long jump on)
@@ -443,10 +420,13 @@ function CaseFx.open(opening: any): Show
 				tick((place - prevPlace) / math.max(t - prev, 1e-3))
 			end
 			prevEdge, prevPlace = edge, place
+			-- the light takes the passing card's colour, then the drop's
+			local dt = math.clamp(t - prev, 0, 0.1)
 			prev = t
+			glow = glow:Lerp(if t < T.spin then color else CaseLook.light(wheel.tier(t)), 1 - math.exp(-CaseConfig.reel.follow * dt))
 			skip.Visible = t < T.stop - 1
 			local k = curves.won(t)
-			paint(k)
+			paint(glow:Lerp(won, k))
 			-- a tier's share of the show, once it may be known
 			local share = OPENING + (power - OPENING) * k
 
@@ -479,10 +459,10 @@ function CaseFx.open(opening: any): Show
 			pillar.CFrame = cf * CFrame.new(SHOW.pillar.at + Vector3.new(0, SHOW.pillar.size.Y / 2, 0))
 			show(pillarImg, (kick * SHOW.pillar.kick + lit * SHOW.pillar.stay) * (0.4 + 0.6 * share))
 
-			-- the flash and the ring: at the opening, and again on the winner
-			local since = if t >= T.win then t - T.win else t - T.open
-			flash.BackgroundColor3 = if t >= T.win then won:Lerp(white, SHOW.pale) else pale
-			flash.BackgroundTransparency = if since >= 0 then 1 - SHOW.flash.alpha * (if t >= T.win then power else OPENING) * math.exp(-SHOW.flash.decay * since) else 1
+			-- the flash and the ring as the winner lands
+			local since = t - T.hit
+			flash.BackgroundColor3 = won:Lerp(white, SHOW.pale)
+			flash.BackgroundTransparency = if since >= 0 then 1 - SHOW.flash.alpha * power * math.exp(-SHOW.flash.decay * since) else 1
 
 			local R = SHOW.ring
 			local a = since / R.seconds
@@ -498,8 +478,8 @@ function CaseFx.open(opening: any): Show
 			sparksAt.CFrame = cf * CFrame.new(0, 5, 0)
 			smokeAt.CFrame = cf * CFrame.new(0, 4.6, 0)
 
-			-- behind the winner, once it has come forward
-			local up = sstep(T.win, T.win + 0.55, t)
+			-- behind the winner: a glow gathering as it spins up, the rays as it lands
+			local up = sstep(T.hit - 0.08, T.hit + 0.35, t)
 			local at0 = wheel.at()
 			local behind = at0 + eye.LookVector * SHOW.rays.back
 			rays.CFrame = CFrame.new(behind)
@@ -510,9 +490,9 @@ function CaseFx.open(opening: any): Show
 			local strength = up * (0.55 + 0.45 * power) * pulse
 			show(raysImg, strength * SHOW.rays.alpha)
 			show(rays2Img, strength * SHOW.rays.second.alpha)
-			show(haloImg, up * SHOW.halo.alpha * (0.6 + 0.4 * power))
+			show(haloImg, (0.6 * k + 0.4 * up) * SHOW.halo.alpha * (0.6 + 0.4 * power))
 			glitterAt.CFrame = CFrame.new(at0)
-			glitter.Rate = if t < T.win then 0 elseif t < T.move then G.rise * power else G.rate * (0.5 + 0.5 * power)
+			glitter.Rate = if t < T.win then 0 elseif t < T.hit then G.rise * power else G.rate * (0.5 + 0.5 * power)
 		end)
 		table.insert(stops, function()
 			conn:Disconnect()

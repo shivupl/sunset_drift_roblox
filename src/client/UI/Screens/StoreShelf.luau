@@ -45,7 +45,7 @@ local Components = UI:WaitForChild("Components")
 local Button = require(Components:WaitForChild("Button"))
 local ItemCard = require(Components:WaitForChild("ItemCard"))
 local CaseFlight = require(UI:WaitForChild("CaseFlight"))
-local CaseBlock = require(Components:WaitForChild("CaseBlock"))
+local CaseLid = require(Components:WaitForChild("CaseLid"))
 local PackBanner = require(Components:WaitForChild("PackBanner"))
 local DropCard = require(Components:WaitForChild("DropCard"))
 local RevealPlayer = require(Components:WaitForChild("RevealPlayer"))
@@ -124,8 +124,6 @@ export type Clock = {
 export type Packs = { look: string, lookWord: string, nextLook: () -> (), slides: { PackBanner.Slide }, start: number, turned: (i: number) -> (), open: (id: string) -> (), buy: (id: string) -> () }
 export type Week = { days: number, at: () -> (number, number?) }
 export type Model = {
-	-- How the daily case stands (CaseBlock.LOOKS), and the chip that walks it.
-	caseLook: { look: string, word: string, next: () -> () }?,
 	touch: boolean,
 	intro: boolean,
 	-- Which of the two looks, what the chip that swaps them says ("1/2")
@@ -1087,16 +1085,15 @@ local STAGE = {
 	-- up the store", then concept 1 of the store's page, "TODAY comes alive":
 	-- the gold STORE tile's lights on the case itself). Rays turn behind the
 	-- toolbox (`reach` of the box's width long, this see-through, a turn in
-	-- `turn` seconds) in a breathing light (`halo` of its width across); the
-	-- toolbox rocks every `rest` seconds (degrees, and a hop in its own
-	-- heights); a red FREE flag leans on its top corner (`flag` of the box's
+	-- `turn` seconds) in a breathing light (`halo` of its width across), its
+	-- lid breathing with it (CaseLid; the whole box rocked until 2026-12-25);
+	-- a red FREE flag leans on its top corner (`flag` of the box's
 	-- height tall, its middle at `flagAt` in the box); a light crosses OPEN
 	-- FREE and the week's set every `every` seconds; a ring leaves today's
 	-- mark every `ring` seconds, growing to `ringTo` times the mark.
 	call = {
 		reach = 0.9, rays = 0.55, turn = 18,
 		halo = 1.7, haloBright = 0.45, haloDim = 0.75,
-		rest = 1.7, rock = { { -6, -0.05 }, { 5, -0.065 }, { -3, -0.02 }, { 0, 0 } }, step = 0.2,
 		flag = 0.2, flagAt = Vector2.new(0.86, 0.2),
 		sheen = 0.5, every = 3.4,
 		ring = 1.6, ringTo = 2.1,
@@ -1112,14 +1109,11 @@ local STAGE = {
 	},
 }
 type StagePiece = Piece & { open: (done: () -> ()) -> (), button: Button.Button }
-local function caseStage(root: Frame, c: Card, b: Box, lift: (() -> ())?, week: Week?, rtl: boolean, flies: boolean, act: () -> (), look: string): StagePiece
+local function caseStage(root: Frame, c: Card, b: Box, lift: (() -> ())?, week: Week?, rtl: boolean, flies: boolean, act: () -> ()): StagePiece
 	local holder = Make.frame(root, "Card_" .. c.key)
 	holder.Position = UDim2.fromOffset(b.x, b.y)
 	holder.Size = UDim2.fromOffset(b.w, b.h)
 	Make.solid(holder)
-
-	-- The owner's looks of 2026-12-25 (CaseBlock); "now" is the toolbox below.
-	local block = if look ~= "now" then CaseBlock.new(holder, look, b.w, b.h) else nil
 
 	local titleSize = math.floor(b.h * STAGE.titleSize)
 	local title = Make.text(holder, "Title", string.upper(c.name), Theme.type.hero)
@@ -1136,8 +1130,7 @@ local function caseStage(root: Frame, c: Card, b: Box, lift: (() -> ())?, week: 
 	box.AnchorPoint = Vector2.new(0.5, 0)
 	box.Position = UDim2.fromOffset(b.w / 2, math.floor(b.h * STAGE.boxY))
 	box.Size = UDim2.fromOffset(boxW, boxH)
-	box.Visible = block == nil
-	local scale = if block then block.scale else Make.scale(box)
+	local scale = Make.scale(box)
 	type Light = { at: Vector2, size: Vector2, rest: number }
 	local function light(lightName: string, k: Light): ImageLabel
 		local l = Make.image(box, lightName, Make.art.glow, STAGE.light, k.rest)
@@ -1166,13 +1159,18 @@ local function caseStage(root: Frame, c: Card, b: Box, lift: (() -> ())?, week: 
 		return i
 	end
 	local shut = frame("Shut", Make.art.toolbox, STAGE.frames.shut, false)
-	local ajar = frame("Ajar", Make.art.toolboxAjar, STAGE.frames.ajar, true)
+	-- While today's waits: a finger open, its lid breathing (CaseLid).
+	local ajar = Make.frame(box, "Ajar")
+	ajar.Position = UDim2.fromScale(STAGE.frames.ajar.Min.X, STAGE.frames.ajar.Min.Y)
+	ajar.Size = UDim2.fromScale(STAGE.frames.ajar.Width, STAGE.frames.ajar.Height)
+	ajar.ZIndex = 2
+	CaseLid.new(ajar, boxW * STAGE.frames.ajar.Width)
 	-- The pictures the flight to CASE swaps to are not on the page, so they
 	-- are not fetched until asked for (seen 2026-11-18: IsLoaded false until
 	-- shown): asked for now, or the lid would come up as nothing.
 	task.spawn(function()
-		local ahead: { Instance } = { shut, ajar }
-		for _, image in { Make.art.toolboxOpen, Make.art.caseBox } do
+		local ahead: { Instance } = { shut }
+		for _, image in { Make.art.toolboxAjar, Make.art.toolboxOpen, Make.art.caseBox } do
 			local i = Instance.new("ImageLabel")
 			i.Image = image
 			table.insert(ahead, i)
@@ -1256,9 +1254,6 @@ local function caseStage(root: Frame, c: Card, b: Box, lift: (() -> ())?, week: 
 	local flag = Shine.ribbon(holder, Loc.t("bubble.free"), flagH, math.floor(flagH * 0.66), math.max(1, math.floor(flagH * 0.1)))
 	flag.AnchorPoint = Vector2.new(0.5, 0.5)
 	flag.Position = UDim2.fromOffset(b.w / 2 + boxW * (K.flagAt.X - 0.5), math.floor(b.h * STAGE.boxY) + boxH * K.flagAt.Y)
-	if block then
-		flag.Position = UDim2.fromOffset(block.flag.X, block.flag.Y)
-	end
 	flag.Rotation = 7
 	flag.ZIndex = 4
 	flag.Visible = false
@@ -1284,41 +1279,12 @@ local function caseStage(root: Frame, c: Card, b: Box, lift: (() -> ())?, week: 
 	end
 	local ringAt: number? = nil
 
-	-- The toolbox rocks while it calls: a few quick leans and a hop, then rest.
-	local rocking = 0
-	local ajarHome = UDim2.fromScale(STAGE.frames.ajar.Min.X, STAGE.frames.ajar.Min.Y)
-	local function rock(on: boolean)
-		rocking += 1
-		local mine = rocking
-		ajar.Rotation = 0
-		ajar.Position = ajarHome
-		if not on or Motion.calm() then
-			return
-		end
-		task.spawn(function()
-			while mine == rocking and holder.Parent do
-				task.wait(K.rest)
-				for _, k in K.rock do
-					if mine ~= rocking then
-						return
-					end
-					TweenService:Create(ajar, TweenInfo.new(K.step, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {
-						Rotation = k[1],
-						Position = ajarHome + UDim2.fromScale(0, k[2]),
-					}):Play()
-					task.wait(K.step)
-				end
-			end
-		end)
-	end
-
 	-- Whether today's case waits: the toolbox a finger open, or shut.
 	local ready = true
 	local hidden = false
-	local calling = false
 	local function show()
 		shut.ImageTransparency = if hidden or ready then 1 else 0
-		ajar.ImageTransparency = if hidden or not ready then 1 else 0
+		ajar.Visible = ready and not hidden
 		shadow.ImageTransparency = if hidden then 1 else STAGE.shadow.alpha
 		local calls = ready and not hidden
 		call.Visible = calls
@@ -1327,12 +1293,6 @@ local function caseStage(root: Frame, c: Card, b: Box, lift: (() -> ())?, week: 
 			sheen.Visible = calls
 		end
 		ring.Visible = calls and ringAt ~= nil and not Motion.calm()
-		if block then
-			block.ready(ready)
-		elseif calls ~= calling then
-			calling = calls
-			rock(calls)
-		end
 	end
 
 	return {
@@ -1379,7 +1339,7 @@ local function caseStage(root: Frame, c: Card, b: Box, lift: (() -> ())?, week: 
 			if hidden then
 				return
 			end
-			if not flies or block then
+			if not flies then
 				done()
 				return
 			end
@@ -1674,7 +1634,7 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 		end
 	end
 	if stage then
-		local piece = caseStage(root, model.case, caseBox, model.lift, model.week, rtl, model.flies == true, act, if model.caseLook then model.caseLook.look else "now")
+		local piece = caseStage(root, model.case, caseBox, model.lift, model.week, rtl, model.flies == true, act)
 		staged = piece
 		-- (OPEN FREE takes its own taps: the case under it does not answer
 		-- them too.)
@@ -1771,28 +1731,6 @@ function StoreShelf.build(parent: Frame, width: number, height: number?, model: 
 		lookChip = next.root
 		next.root.Position = UDim2.fromOffset(X(leftX + leftW - w, w), secondY)
 		model.tap(next.root, nil, function() end)
-	end
-	-- While the owner chooses how the case stands: the next look.
-	local caseLook = model.caseLook
-	if caseLook and stage then
-		local w = math.floor(secondH * 3.6)
-		local chip = Button.new(root, {
-			text = caseLook.word,
-			kind = "block",
-			width = w,
-			height = secondH,
-			style = { font = Theme.type.button.font, size = math.floor(secondH * 0.6) },
-			sound = "",
-			onActivated = function()
-				if not model.busy() then
-					caseLook.next()
-				end
-			end,
-		})
-		chip.root.Name = "CaseLook"
-		local x = leftX + leftW - w - (if packs then math.floor(secondH * 3.4) + 6 else 0)
-		chip.root.Position = UDim2.fromOffset(X(x, w), secondY)
-		model.tap(chip.root, nil, function() end)
 	end
 	local star = Instance.new("TextButton")
 	star.Name = "Star"

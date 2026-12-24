@@ -5,8 +5,8 @@
 -- for the origional starter car selection", then "build it 1:1 with same
 -- level of clairty and detail and lighting as take a or b or c").
 --
--- The owner's CaseOpening still plays every beat (the hops, the latches,
--- the lid, the camera), CaseWheel the reel over the box. Around it, while it plays:
+-- The owner's CaseOpening still plays every beat (the latches, the lid, the
+-- camera), CaseWheel the reel over the box. Around it, while it plays:
 --   * the room is a painting: the case_D concept repainted from the
 --     opening's own last camera, the toolbox taken out, then extended so
 --     every earlier beat stays inside it. It stands on one unlit panel at
@@ -36,7 +36,6 @@ local Lighting = game:GetService("Lighting")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CaseConfig = require(Shared:WaitForChild("CaseConfig"))
-local CaseReel = require(Shared:WaitForChild("CaseReel"))
 
 local CaseLook = {}
 local fetched = false
@@ -110,12 +109,18 @@ function CaseLook.fetched(): boolean
 	return fetched
 end
 
--- tier: the drop's; reel: the cards that go by over the box (Shared.CaseReel).
-export type Info = { tier: string, reel: CaseReel.Reel }
--- What CaseFx needs of the look it plays in. `tint`: the scene's lights from
--- the lamp's warm (0) to the drop's tier colour (1), so nothing tells the tier
--- before the reel has stopped.
-export type Stage = { folder: Folder, toolbox: Model, benchY: number, tierColor: Color3, tint: (k: number) -> () }
+-- What CaseFx needs of the look it plays in. `tint`: the scene's lights in
+-- that colour (the lamp's warm, the passing card's, then the drop's).
+export type Stage = { folder: Folder, toolbox: Model, benchY: number, tint: (color: Color3) -> () }
+
+-- A tier's colour as light: a common one's is the lamp's own warm.
+function CaseLook.light(tier: string): Color3
+	if tier == "common" then
+		return CaseConfig.reel.warm
+	end
+	local h, s = (CaseConfig.tierColors[tier] or CaseConfig.reel.warm):ToHSV()
+	return Color3.fromHSV(h, math.min(1, s * CaseConfig.show.saturate), 1)
+end
 
 local function asset(id: number): string
 	return "rbxassetid://" .. tostring(id)
@@ -180,7 +185,7 @@ local function revealCamera(base: CFrame, S: number): CFrame
 	return CFrame.lookAt(pos, tgt)
 end
 
-function CaseLook.enter(scene: Instance, opening: any, info: Info): (() -> (), Stage?)
+function CaseLook.enter(scene: Instance, opening: any): (() -> (), Stage?)
 	local look = CaseConfig.look
 	local undo: { () -> () } = {}
 	local function keep(fn: () -> ())
@@ -421,10 +426,7 @@ function CaseLook.enter(scene: Instance, opening: any, info: Info): (() -> (), S
 		end
 	end)
 
-	-- 5. the lights lit to the painting; the reveal in the tier's colour
-	local tierColor = CaseConfig.tierColors[info.tier] or Color3.new(1, 1, 1)
-	local tierHue, tierSat = tierColor:ToHSV()
-	local lightColor = Color3.fromHSV(tierHue, math.min(1, tierSat * CaseConfig.show.saturate), 1)
+	-- 5. the lights lit to the painting; `tint` colours those with a share of it
 	type Tinted = { light: Light, base: Color3, share: number }
 	local tinted: { Tinted } = {}
 	for _, d in scene:GetDescendants() do
@@ -451,13 +453,12 @@ function CaseLook.enter(scene: Instance, opening: any, info: Info): (() -> (), S
 			end
 		end
 	end
-	local function tint(k: number)
-		local color = CaseConfig.reel.warm:Lerp(lightColor, k)
+	local function tint(color: Color3)
 		for _, e in tinted do
 			e.light.Color = e.base:Lerp(color, e.share)
 		end
 	end
-	tint(0)
+	tint(CaseConfig.reel.warm)
 	-- The sun where the lamp hangs (look.sun; its hour and strength are in
 	-- look.config, which CaseOpening sets and puts back with its own).
 	do
@@ -585,7 +586,7 @@ function CaseLook.enter(scene: Instance, opening: any, info: Info): (() -> (), S
 			undo[i]()
 		end
 		table.clear(undo)
-	end, { folder = folder, toolbox = toolbox, benchY = benchY, tierColor = lightColor, tint = tint }
+	end, { folder = folder, toolbox = toolbox, benchY = benchY, tint = tint }
 end
 
 return CaseLook

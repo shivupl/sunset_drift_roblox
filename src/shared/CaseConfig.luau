@@ -229,7 +229,7 @@ CaseConfig.look = {
 	grade = { brightness = 0.03, saturation = -0.2 },
 	dof = { far = 0.08, radius = 10 },
 	-- The contact shadow under the box (studs at rest; it grows and fades
-	-- as the box hops).
+	-- if the box leaves the bench).
 	shadow = {
 		-- full dark under the box's 11.5 x 5.7 footprint, a tight contact
 		-- ring, then a soft fall-off (the camera sees the bench low, so a soft
@@ -338,21 +338,24 @@ CaseConfig.look = {
 }
 
 -- The reel over the open case (Shared.CaseReel, client/CaseWheel; the owner,
--- 2026-12-25: "change the way it works, have it open and then spin through the
--- options kind of above the case - like a csgo case but in 3d over the case").
--- The cards leave the box as a deck, open into a drum standing over it, run
--- past the pointer and stop on what the server rolled; the rest go back into
--- the box and the winner comes forward. When each part happens is
--- CaseOpening.T. TUNING.md "The case's reel".
+-- 2026-12-25: "have it open and then spin through the options kind of above
+-- the case - like a csgo case but in 3d over the case"; and of the first one,
+-- the same day: "the idea is there but needs to improve big time ... the
+-- rolling and item reveal need to be way better"). The cards come up out of
+-- the box already rolling, run past the pointer on a drum the camera is
+-- filled with, each one swelling as the reel slows, and stop on what the
+-- server rolled. The rest swing away round the drum; the winner spins up and
+-- comes to face the camera, its item leaping clear of the card. When each
+-- part happens is CaseOpening.T. TUNING.md "The case's reel".
 CaseConfig.reel = {
 	-- The run: cards gone by, its seconds (CaseOpening.T.stop is read off
 	-- it), the part of them spent getting up to speed, how it slows (2: the
 	-- speed falls as the square of the time left, so the last second is a
 	-- crawl; up: a harder brake, a longer crawl), how far from its middle a
 	-- card may stop (0.5 is its edge) and the seconds it then takes to centre.
-	travel = 34,
-	seconds = 6,
-	accelerate = 0.45,
+	travel = 36,
+	seconds = 5.8,
+	accelerate = 0.7,
 	power = 2,
 	off = 0.32,
 	settle = 0.3,
@@ -366,61 +369,68 @@ CaseConfig.reel = {
 	hurry = 7,
 	skipTo = 0.9,
 
-	-- Studs. A card, its corner, its metal rim showing round the picture and
-	-- the picture's pixels per stud.
-	card = Vector3.new(4.9, 6.3, 0.34),
-	corner = 0.42,
-	rim = 0.13,
-	pixels = 80,
+	-- Studs. A card, its corner and its pictures' pixels per stud.
+	-- (4.9 x 6.3 at first: the front one was a third of the screen's height,
+	-- under a box that filled half of it.)
+	card = Vector3.new(5.6, 7.2, 0.42),
+	corner = 0.5,
+	pixels = 72,
 	-- The drum: the way from card to card along it, how far its middle is
 	-- behind the front card, the front card's middle over the box's foot and
-	-- toward the camera from the box's middle; how far a card comes out of the
-	-- drum under the pointer.
-	pitch = 5.35,
-	radius = 17,
-	height = 9.6,
+	-- toward the camera from the box's middle.
+	pitch = 6.3,
+	radius = 20,
+	height = 11.7,
 	ahead = 1.2,
-	push = 1.8,
+	-- How far the front card stands out toward the camera, at speed and as
+	-- the reel stops, and the cards a second under which it starts to swell:
+	-- the last few cards each get their moment.
+	push = { 0.4, 3.4 },
+	swell = 11,
+	-- How far the item stands off its card, on the reel and once won.
+	pop = { 0.45, 1.5 },
 	-- Degrees round the drum at which a card is let go (nearly edge on, in
 	-- the dark behind its neighbour); how bright a card is under the pointer
-	-- and there, and what its metal darkens to.
-	sides = 78,
-	bright = { 1.25, 0.22 },
+	-- and there; what its edge darkens to; how much darker the rest go once
+	-- the reel has stopped.
+	sides = 74,
+	bright = { 1.2, 0.16 },
 	shade = Color3.fromRGB(14, 11, 14),
-	-- The deck in the box: a card's middle over the foot, the way between two
-	-- cards front to back, the seconds to come out, the wait from one card to
-	-- the next outward, and the seconds to go back in.
-	deck = { height = 1.9, apart = 0.36, out = 0.75, wait = 0.05, back = 0.42 },
-	-- The winner: how far it comes toward the camera, its middle over the box's
-	-- foot, the seconds it takes with one turn, and its sway after (radians).
-	winner = { ahead = 5.5, height = 10.6, seconds = 0.95, turn = 0.2, sway = 0.1 },
-	-- The pointer over and under the front card: its size, its gap to the
-	-- card, and how far a passing edge knocks it (radians; it swings back).
-	pointer = { size = Vector2.new(1.5, 1.1), color = Color3.fromRGB(214, 128, 26), gap = 0.28, knock = 0.42, back = 11 },
-	-- Light before the drop is known: the lamp's, so nothing tells the tier
-	-- until the reel has stopped.
+	hush = 0.6,
+	-- The deck in the box: a card's middle over the foot, its size there (of
+	-- its own: it must fit inside), the way between two cards front to back,
+	-- the seconds to come out and the wait from one card to the next outward.
+	deck = { height = 2.7, size = 0.5, apart = 0.3, out = 0.8, wait = 0.06 },
+	-- The seconds the rest take to swing away.
+	leave = 0.55,
+	-- The winner: how far it comes toward the camera, its middle over the
+	-- box's foot, how much higher it goes on the way, the seconds it takes
+	-- and its turns on the way by tier; then its resting turn and its slow
+	-- sway (radians), which shows the item standing off the card.
+	winner = {
+		ahead = 4.4, height = 12.7, arc = 1, seconds = 1.05,
+		turns = { common = 1, rare = 1, epic = 2, legendary = 3 } :: { [string]: number },
+		rest = 0.06, sway = 0.24,
+	},
+	-- The pointer over and under the front card, a gold stud: its size, its
+	-- gap to the card, and how far a passing card's edge knocks it away
+	-- (studs; `back`: how stiffly it returns).
+	-- (Two leaning neon triangles at first: they read as play buttons.)
+	pointer = { size = 0.62, gap = 0.42, knock = 0.3, back = 16 },
+	-- Light before the drop is known: the lamp's, coloured by whichever card
+	-- is passing (`follow`: how fast it takes that colour, a second), so it
+	-- tells nothing the front card does not.
 	warm = Color3.fromRGB(255, 190, 110),
-	-- A card's ground, foot to top, for a common one (the others wear
-	-- Theme.tierCard); and its metal, by tier.
-	common = ColorSequence.new(Color3.fromHex("#5C564F"), Color3.fromHex("#25212A")),
+	follow = 5,
+	-- A common card's ground, top to foot (the others wear Theme.tierCard);
+	-- and a card's edge, by tier.
+	common = ColorSequence.new(Color3.fromHex("#4A4650"), Color3.fromHex("#1D1A22")),
 	metal = {
 		common = Color3.fromHex("#8B867E"),
 		rare = Color3.fromHex("#3F8FE0"),
 		epic = Color3.fromHex("#9A4BE6"),
 		legendary = Color3.fromHex("#E8A92E"),
 	} :: { [string]: Color3 },
-}
-
--- The cards over the case in the store (UI/Components/CaseBlock), each one
--- in the case (Cases.spec): the reel's in their order, the hand's left to
--- right. Picked for colour and a new kind of thing each time.
-CaseConfig.front = {
-	run = {
-		"paint_pearl_red", "exhaust_twin", "head_laser", "rims_red", "paint_sodium",
-		"flame_twostep", "rims_gold", "tint_dark", "paint_teal", "head_magenta",
-		"flame_crackle", "exhaust_titanium",
-	},
-	hand = { "flame_twostep", "rims_red", "paint_pearl_red", "head_magenta", "exhaust_oval" },
 }
 
 -- The show around the opening (client/CaseFx.luau; the owner, 2026-11-19:
@@ -435,7 +445,10 @@ CaseConfig.show = {
 	power = { common = 0.4, rare = 0.7, epic = 0.85, legendary = 1 } :: { [string]: number },
 	-- The box's own opening, the same for every tier: the reel has yet to say
 	-- what dropped (2026-12-25; the light under the lid told it until then).
-	opening = 0.6,
+	-- (0.6, and the box hopped and rattled first, until the owner the same
+	-- day: "no need for that bouncing animation at the beggning it can be a bit
+	-- more subtle".)
+	opening = 0.3,
 	-- Lights and glows are the tier's colour at full brightness with its
 	-- saturation times this (the tier colours are UI colours: as light, and
 	-- under the scene's grade, they read grey. Rare's first rays were white).
@@ -467,7 +480,7 @@ CaseConfig.show = {
 	},
 	-- Studs, in the box's own space (+y up from its foot, -z toward the
 	-- camera). `alpha` is how solid at full strength (0..1).
-	-- the lid's seam glowing as the box rattles
+	-- the lid's seam glowing once the latches are off
 	-- (in front of the box's front wall, which is 2.84 from its middle: a
 	-- glow behind it was cut off by the lid), with a hot line through it
 	-- (17 x 4 lay over the lid and half the front as a milky haze on a pale tier)
@@ -480,9 +493,9 @@ CaseConfig.show = {
 	plume = { at = Vector3.new(0, 7, 0), size = Vector2.new(22, 17), alpha = 0.55 },
 	-- the column of light out of the box as it opens: `kick` at the opening, `stay` after
 	pillar = { at = Vector3.new(0, 4.6, 0), size = Vector2.new(13, 30), kick = 0.9, stay = 0.22 },
-	-- the screen's flash at the opening (alpha at power 1) and how fast it goes
-	flash = { alpha = 0.34, decay = 7 },
-	-- the ring across the bench at the opening: from `from` to `to` studs over `seconds`
+	-- the screen's flash as the winner lands (alpha at power 1) and how fast it goes
+	flash = { alpha = 0.26, decay = 7 },
+	-- the ring across the bench as the winner lands: from `from` to `to` studs over `seconds`
 	ring = { from = 9, to = 46, seconds = 0.7, alpha = 0.7 },
 	-- sparks thrown out of the box at the opening
 	-- (0.55 across read as snow on the phone)
@@ -509,8 +522,7 @@ CaseConfig.show = {
 	-- clip's silent lead-in (seconds), `lead` starts it that long before its
 	-- beat so its loud part lands on it. Volume 0 silences one.
 	sounds = {
-		hop = { id = 9120189160, volume = 0.7, from = 0.27 }, -- "Toolbox Impact Wood Metal Hits" 15
-		rattle = { id = 9116797024, volume = 0.55, from = 0.2 }, -- "Metal Rattle Thick Shake" 2
+		hit = { id = 9120189160, volume = 0.7, from = 0.27 }, -- "Toolbox Impact Wood Metal Hits" 15
 		latch = { id = 9125921376, volume = 1, from = 0.57 }, -- "Seat Belt Latch Unlatch Metal Clicks" 9
 		suck = { id = 9125807267, volume = 0.6, from = 0.28, lead = 0.3 }, -- "Rising Whoosh Hissing Suck Burst" 4
 		lid = { id = 9120188628, volume = 0.75, from = 0.08 }, -- "Toolbox Impact Wood Metal Hits" 9
@@ -518,8 +530,6 @@ CaseConfig.show = {
 		tick = { id = 15675032796, volume = 0.55, from = 0 }, -- Roblox_UI_Small_Click: a card's edge past the pointer
 		chime = { id = 9116394756, volume = 1.4, from = 0.3 }, -- "Magic Glows Soft Clusters Of Chiming Hits" 3
 	} :: { [string]: { id: number, volume: number, from: number, lead: number? } },
-	-- each hop's landing, louder and lower as they grow
-	hops = { { volume = 0.5, pitch = 1.2 }, { volume = 0.75, pitch = 1.08 }, { volume = 1, pitch = 0.96 } },
 }
 
 return CaseConfig

@@ -50,6 +50,7 @@ local GarageConfig = require(Shared:WaitForChild("GarageConfig"))
 local Sky = require(Client:WaitForChild("Sky"))
 local CaseLook = require(Client:WaitForChild("CaseLook"))
 local CaseFx = require(Client:WaitForChild("CaseFx"))
+local CaseResult = require(Client:WaitForChild("UI"):WaitForChild("Screens"):WaitForChild("CaseResult"))
 local CaseTop = require(Client:WaitForChild("UI"):WaitForChild("Screens"):WaitForChild("CaseTop"))
 local StoreCase = require(Client:WaitForChild("UI"):WaitForChild("Screens"):WaitForChild("StoreCase"))
 local StoreScreen = require(Client:WaitForChild("UI"):WaitForChild("Screens"):WaitForChild("Store"))
@@ -91,7 +92,7 @@ local function playOpening(module: ModuleScript, scene: Instance, data: { [strin
 	local show = CaseFx.open(CaseOpening) -- to black; the opening's clock held
 	local leave: (() -> ())?, stage: CaseLook.Stage? = nil, nil
 	if lookInfo then
-		leave, stage = CaseLook.enter(scene, CaseOpening, lookInfo)
+		leave, stage = CaseLook.enter(scene, CaseOpening)
 	end
 	local off: { [Instance]: boolean } = {}
 	for _, fx in Lighting:GetChildren() do
@@ -150,16 +151,22 @@ local function playOpening(module: ModuleScript, scene: Instance, data: { [strin
 		end)
 		left = true
 	end
+	local goneBack: (() -> ())? = nil
+	data.card = CaseResult.new(data.result, function()
+		if goneBack then
+			goneBack()
+		end
+	end)
 	local ctrl = CaseOpening.Play(scene, data)
 	show.play(ctrl, stage, if lookInfo then lookInfo.tier else "common", if lookInfo then lookInfo.reel else nil)
 	-- What every screen wears (CaseTop: the name, the cash, BACK at the
-	-- bottom left), and the owner's card dressed as the store's screens are.
+	-- bottom left until the result is up).
 	-- BACK closes the opening as COLLECT does: the drop is already granted,
 	-- this only skips the rest of the show.
-	topDown = CaseTop.show(function()
+	topDown, goneBack = CaseTop.show(function()
 		data.onCollect()
 		ctrl:Stop()
-	end, player:WaitForChild("PlayerGui"):FindFirstChild("CaseOpeningGui"), if lookInfo then lookInfo.tier else nil)
+	end)
 end
 
 -- The LocalPlayer attribute that brings back the page as a fan of tier
@@ -348,18 +355,20 @@ function Daily.new(shell: Page.Shell, remotes: Folder): Page.Page
 		return if item then item.name else id
 	end
 
-	local function equipDrop()
+	-- (True once it is on the car.)
+	local function equipDrop(): boolean
 		local d = drop
 		local carId = shell.hooks.current()
 		local item = if d then CosmeticsConfig.find(d.item) else nil
 		local fn = remotes:FindFirstChild("CosmeticsAction")
 		if not d or not carId or not item or not fn or not fn:IsA("RemoteFunction") then
-			return
+			return false
 		end
 		local ok, reply = pcall(function()
 			return fn:InvokeServer("equip", carId, item.category, d.item)
 		end)
-		if ok and type(reply) == "table" and reply.status == "done" then
+		local fitted = ok and type(reply) == "table" and reply.status == "done"
+		if fitted then
 			shell.sound("fit")
 			shell.toast(`{item.name} is on your car`, "done")
 		else
@@ -368,6 +377,7 @@ function Daily.new(shell: Page.Shell, remotes: Folder): Page.Page
 		end
 		drop = nil
 		shell.refresh()
+		return fitted
 	end
 
 	local function openCase()
@@ -394,11 +404,11 @@ function Daily.new(shell: Page.Shell, remotes: Folder): Page.Page
 		}
 		-- The server has rolled and granted. Nothing here changes what was
 		-- won. The owner's case opening (2026-11-18,
-		-- design_handoff_roblox_case_opening 2: ReplicatedStorage.CaseOpening
-		-- and CaseCard, played in workspace.CaseScene): the toolbox hops, its
-		-- latches snap, the lid flies open and what the case holds runs past
-		-- over it on a reel (2026-12-25, Shared.CaseReel) that stops on the
-		-- drop, the card beside; EQUIP puts it on the car there and then,
+		-- design_handoff_roblox_case_opening 2: ReplicatedStorage.CaseOpening,
+		-- played in workspace.CaseScene): the latches let go, the lid opens
+		-- and what the case holds runs past over it on a reel (2026-12-25,
+		-- Shared.CaseReel) that stops on the drop, which comes to the front
+		-- with its result under it (UI/Screens/CaseResult); EQUIP puts it on the car there and then,
 		-- COLLECT closes. The menu stands aside meanwhile, and what of the
 		-- game's own light would fight the scene's is held off (playOpening).
 		local scene = Workspace:FindFirstChild("CaseScene")
@@ -421,22 +431,19 @@ function Daily.new(shell: Page.Shell, remotes: Folder): Page.Page
 			local kind = CosmeticsConfig.find(seen)
 			playOpening(opening, scene, {
 				shell = shell,
-				name = itemName(seen),
-				rarity = string.upper(string.sub(tier, 1, 1)) .. string.sub(tier, 2),
-				-- what kind of thing it is, on the card's first line
-				kind = if kind then CATEGORY_WORDS[kind.category :: string] else nil,
-				-- the card's rarity chip in the game's own tier colour, and what
-				-- the drop is to the player beside it
-				color = CaseConfig.tierColors[tier],
-				note = if d.duplicate then `DUPLICATE  +{d.scrap} SCRAP` else "NEW",
 				look = { tier = tier, reel = reel },
-				onEquip = function(on: boolean)
-					if on and not equipped and item and shell.hooks.current() then
+				result = {
+					name = itemName(seen),
+					tier = tier,
+					kind = if kind then CATEGORY_WORDS[kind.category :: string] else nil,
+					scrap = if d.duplicate then d.scrap else nil,
+					fits = item ~= nil and shell.hooks.current() ~= nil,
+					equip = function(): boolean
 						drop = d
-						equipDrop()
-						equipped = drop == nil
-					end
-				end,
+						equipped = equipDrop()
+						return equipped
+					end,
+				},
 				onCollect = function()
 					done = true
 				end,
