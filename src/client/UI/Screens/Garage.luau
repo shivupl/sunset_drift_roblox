@@ -3422,11 +3422,11 @@ local PC_GARAGE = {
 }
 
 -- Where a PC's garage puts the items' panel (tilesCards): its left edge and
--- width, and how many across (a plate or a car `wideAcross`).
+-- width, and how many across (a plate `wideAcross`).
 type CardsPlace = { x: number, w: number, across: number, wideAcross: number }
 
--- A PC's garage (PC_GARAGE): the items' panel's cards across (a plate or a
--- car `wideAcross`).
+-- A PC's garage (PC_GARAGE): the items' panel's cards across (a plate
+-- `wideAcross`).
 type PcPlan = {
 	across: number,
 	wideAcross: number,
@@ -4249,8 +4249,10 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 		-- With nothing on the head's row (MY CARS) the cards take it.
 		local entries = ctx.entries()
 		local first = entries[1]
-		-- A banner's card (a plate, a sun strip) or a car's: one across.
-		local wide = first ~= nil and (first.shape == "wide" or first.shape == "car")
+		-- A banner's card (a plate, a sun strip): one across. A car's was too
+		-- until 2026-12-25 (the owner, of MY CARS: "instead of making them so
+		-- big do 2 per row"); it is an item's card now, in size as well.
+		local wide = first ~= nil and first.shape == "wide"
 		-- (A variant: a paint as its ball alone, three across.)
 		local balls = variant == "balls" and first ~= nil and first.slot == "paint"
 		cols = if wide then 1 elseif balls then 3 else 2
@@ -4322,8 +4324,9 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 				-- A car's card has no line under its name: the one being
 				-- driven says so in its corner (the others had an empty
 				-- strip there since the drive words went).
-				chip = if isCar then (if ctx.stateOf(e).word ~= "" then Loc.t("state.driving", nil, "DRIVING") else nil) elseif enhanced then e.chip else nil,
-				chipTone = if isCar then Theme.color.owned else nil,
+				-- (One you rent says so there instead.)
+				chip = if isCar and ctx.stateOf(e).word ~= "" then Loc.t("state.driving", nil, "DRIVING") elseif isCar or enhanced then e.chip else nil,
+				chipTone = if isCar and ctx.stateOf(e).word ~= "" then Theme.color.owned else nil,
 				footless = isCar,
 				-- ON CAR and OWNED in the letters and near the size of a
 				-- price (they were the small body letters, 11 against 16).

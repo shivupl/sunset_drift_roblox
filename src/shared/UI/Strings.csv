@@ -35,6 +35,7 @@ action.onCar,ON YOUR CAR,Disabled action: the item shown is fitted. UNREVIEWED,,
 state.onCar,ON CAR,Card foot: fitted on this car. UNREVIEWED,,ON CAR,على السيارة
 state.owned,OWNED,Card foot: owned. UNREVIEWED,,OWNED,ملكك
 state.driving,DRIVING,Garage car card corner: the car you have out. UNREVIEWED,,DRIVING,تسوقها
+state.rented,RENTED,Garage car card corner: a car you rent. UNREVIEWED,,RENTED,مستأجرة
 modal.cancel,CANCEL,Confirm sheet. UNREVIEWED,,CANCEL,إلغاء
 modal.price,Price,Confirm sheet row. UNREVIEWED,,Price,السعر
 modal.cash,Your cash,Confirm sheet row. UNREVIEWED,,Your cash,رصيدك

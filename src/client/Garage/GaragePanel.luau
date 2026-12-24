@@ -98,6 +98,7 @@ local CosmeticsConfig = require(Shared:WaitForChild("CosmeticsConfig"))
 local CaseConfig = require(Shared:WaitForChild("CaseConfig"))
 local Store = require(Shared:WaitForChild("Store"))
 local StoreConfig = require(Shared:WaitForChild("StoreConfig"))
+local Shop = require(Shared:WaitForChild("Shop"))
 local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
 local CarLook = require(Shared:WaitForChild("CarLook"))
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
@@ -114,6 +115,7 @@ local Reveal = require(Client:WaitForChild("UI"):WaitForChild("Components"):Wait
 local ItemPicture = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("ItemPicture"))
 local SpawnMenu = require(Client:WaitForChild("SpawnMenu"))
 local PackShow = require(Client:WaitForChild("PackShow"))
+local Borrowed = require(Client:WaitForChild("Borrowed"))
 local CarArt = require(Client:WaitForChild("CarPicker"):WaitForChild("Art"))
 local GarageView = require(script.Parent:WaitForChild("GarageView"))
 local GarageSounds = require(script.Parent:WaitForChild("GarageSounds"))
@@ -245,6 +247,8 @@ local confirmed: { [Slot]: string } = {}
 local epoch = 0
 -- The owned plates changed while the PLATES list could not be rebuilt.
 local platesDirty = false
+-- The same for MY CARS: a car bought or rented, or a rental run out.
+local carsDirty = false
 local taps: { Tap } = {}
 local press: Press? = nil
 local sheet: Sheet? = nil
@@ -282,6 +286,14 @@ end
 
 local function owns(id: string): boolean
 	return CosmeticsConfig.isStock(id) or ownedIds()[id] == true
+end
+
+-- The cars MY CARS lists: yours, and one rented while its time lasts, as the
+-- menu's MY CARS has them (Menu/Cars). It listed every car in the game until
+-- 2026-12-25 (the owner: "in custom garage, mycars should only show the cars
+-- i own").
+local function ownsCar(id: string): boolean
+	return Shop.ownsCar(string.split(tostring(player:GetAttribute("Cars") or ""), ","), id)
 end
 
 local function ownedPlates(): { string }
@@ -607,6 +619,10 @@ local function entries(): { Types.Entry }
 	local out: { Types.Entry } = {}
 	if tab == "cars" then
 		for _, car in SpawnMenu.cars() do
+			local yours = ownsCar(car.id)
+			if not yours and not Borrowed.rentLeft(car.id) then
+				continue
+			end
 			local entry = car.entry
 			local photo = CarArt.cars[car.id]
 			table.insert(out, {
@@ -618,6 +634,7 @@ local function entries(): { Types.Entry }
 				shape = "car",
 				fades = false,
 				-- No drive chip (the owner, 2026-12-16: "remove the fwd awd rwd tags everywhere").
+				chip = if yours then nil else Loc.t("state.rented", nil, "RENTED"),
 				paintedCar = Make.painted[car.id],
 				draw = function(tile: Frame)
 					if photo then
@@ -1067,6 +1084,12 @@ local function refresh()
 	if platesDirty and not sheet then
 		platesDirty = false
 		if tab == "plates" then
+			fillTab()
+		end
+	end
+	if carsDirty and not sheet then
+		carsDirty = false
+		if tab == "cars" then
 			fillTab()
 		end
 	end
@@ -2155,6 +2178,12 @@ function GaragePanel.start(remotes: Folder)
 		platesDirty = true
 		refresh()
 	end)
+	for _, name in { "Cars", "Rentals" } do
+		player:GetAttributeChangedSignal(name):Connect(function()
+			carsDirty = true
+			refresh()
+		end)
+	end
 	-- Studio's phone mode (and its simulated screen) lays the panel out
 	-- again.
 	for _, name in { "ForceTouch", "ScreenSim" } do

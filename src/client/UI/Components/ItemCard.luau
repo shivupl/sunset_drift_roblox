@@ -363,6 +363,18 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 	strip.Position = UDim2.fromOffset(0, artH)
 	strip.Size = UDim2.fromOffset(w, nameH)
 	strip.Visible = not bare
+	-- With no line under it the strip is the card's foot, so it takes the
+	-- card's lower corners as the foot's band does below (a picked car's
+	-- stood out past them, square: seen 2026-12-25).
+	local ribbon = strip
+	if props.footless then
+		strip.ClipsDescendants = true
+		ribbon = Make.frame(strip, "Band", Theme.color.text, 1)
+		ribbon.AnchorPoint = Vector2.new(0, 1)
+		ribbon.Position = UDim2.fromScale(0, 1)
+		ribbon.Size = UDim2.new(1, 0, 1, Theme.radius.md)
+		Make.corner(ribbon, Theme.radius.md)
+	end
 	-- The name's strip and letters while it is not picked. (The foil is
 	-- bright: the name keeps a dark band of its own.)
 	local stripTone = if dress then dress.strip elseif only then Theme.color.ground else Theme.color.text
@@ -431,8 +443,8 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 			return
 		end
 		local picked = s.picked
-		strip.BackgroundTransparency = if picked then 0 else stripAlpha
-		strip.BackgroundColor3 = if picked then Theme.color.text else stripTone
+		ribbon.BackgroundTransparency = if picked then 0 else stripAlpha
+		ribbon.BackgroundColor3 = if picked then Theme.color.text else stripTone
 		name.TextColor3 = if picked then Theme.color.ink else nameTone
 		edge.Color = if focused then Theme.color.text
 			elseif picked then (props.pickTone or (if bare then Theme.color.text else Theme.color.gold))
