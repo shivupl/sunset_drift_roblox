@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Rarity icon sets</title>
+<meta name="claude:search" content="A chooser for the rarity icons in a car game's menu. Eight numbered icon sets, each with an icon for exclusive, legendary, epic, rare and common, shown large, at real size and inside a working copy of the MY CARS menu. Dark dusk colours with gold. Also: icon options, icon picker, rarity badges.">
+<meta name="viewport" content="width=device-width">
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:ital,wght@0,500;0,700;1,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ground:#1A1423;--panel:#241B30;--hi:#32263F;--line:#4B3A5E;--text:#FFF4E8;--dim:#D3C5B8;--gold:#E8B86D;--ink:#1A1423}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ground);color:var(--text);font:500 17px/1.45 "Roboto Condensed","Arial Narrow",Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,52px) max(4vw,16px)}.in{max-width:1180px;margin:auto}
+h1,h2,h3{font-weight:700;font-style:italic;text-transform:uppercase;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5vw,50px)}h2{font-size:30px}h3{font-size:22px}
+p{margin:0;max-width:75ch;color:var(--dim)}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+svg{display:block}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:clamp(24px,4vw,56px);align-items:center;margin-top:22px}
+.picks{display:grid;gap:6px}
+.picks button{display:flex;align-items:center;gap:12px;min-height:50px;padding:0 14px;border-radius:8px;background:var(--panel);text-align:left}
+.picks button b{width:18px;font-size:20px;color:var(--gold)}
+.picks button span{flex:1;font-weight:700;font-style:italic;font-size:18px;text-transform:uppercase}
+.picks button i{display:flex;gap:9px}
+.picks button:hover{background:var(--hi)}
+.picks button[aria-pressed=true]{background:#F3E6D8;color:var(--ink)}.picks button[aria-pressed=true] b{color:var(--ink)}
+.picks button[aria-pressed=true] i{background:var(--ground);padding:6px 9px;margin-right:-8px;border-radius:6px}
+.fin{display:flex;align-items:center;gap:6px;margin-top:14px}
+.fin button{min-height:44px;padding:0 18px;border-radius:8px;background:var(--panel);font-weight:700;font-style:italic;text-transform:uppercase}
+.fin button[aria-pressed=true]{background:#F3E6D8;color:var(--ink)}
+/* the menu, at its own proportions */
+.room{background:linear-gradient(200deg,#8a4a3a,#4b2b45 45%,#1f1629);padding:26px 18px 26px 0;border-radius:14px}
+.menu{position:relative;margin-left:clamp(56px,24%,150px);background:var(--panel);border:1px solid var(--line);border-radius:0 12px 12px 12px;padding:10px}
+.strip{position:absolute;right:100%;top:-1px;width:46px;padding:4px;background:var(--panel);border:1px solid var(--line);border-right:0;border-radius:12px 0 0 12px}
+.strip button{position:relative;display:grid;place-items:center;width:38px;height:44px;border-radius:7px}
+.strip button:hover{background:var(--hi)}
+.strip button.on{z-index:2}
+.strip .word{display:none;position:absolute;right:0;top:0;height:44px;padding:0 46px 0 13px;border-radius:7px;align-items:center;font-weight:700;font-style:italic;font-size:17px;white-space:nowrap}
+.strip .on .word{display:flex}.strip svg{position:relative;z-index:1}
+.row{display:flex;align-items:center;justify-content:space-between;font-weight:700;font-style:italic;font-size:16px;height:38px}
+.kinds{display:flex}.kinds span{padding:7px 12px;border-radius:6px}.kinds span:first-child{background:#F3E6D8;color:var(--ink)}
+.bars{display:inline-grid;gap:3px;margin-left:8px;vertical-align:middle}.bars u{display:block;height:2.5px;background:var(--text)}
+.cars{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;align-content:start;min-height:338px}
+.car{height:107px;border-radius:9px;position:relative;overflow:hidden}
+.car img{position:absolute;left:50%;top:6px;transform:translateX(-50%);height:70px;max-width:92%;object-fit:contain}
+.car b{position:absolute;left:0;right:0;bottom:0;height:29px;padding:0 9px;background:#1A1423d9;font-style:italic;font-size:17px;line-height:29px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* the sets */
+.sets{background:#120D19}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:16px;margin-top:24px}
+.set{background:var(--panel);border-radius:14px;padding:20px}
+.set header{display:flex;align-items:baseline;gap:12px}.set header b{font-size:34px;line-height:1;font-style:italic;color:var(--gold)}
+.big{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:22px 0 18px;text-align:center;font-size:14px;font-weight:700;font-style:italic}
+.big svg{width:clamp(38px,10vw,58px);height:auto;margin:0 auto 9px}
+.real{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.mini{display:flex;padding:3px;background:var(--ground);border:1px solid var(--line);border-radius:9px}
+.mini span{width:32px;height:30px;display:grid;place-items:center;border-radius:6px}
+.mini .pick{width:auto;display:flex;align-items:center;gap:6px;padding:0 9px 0 7px;font-weight:700;font-style:italic;font-size:14px}
+.set .try{margin-left:auto;min-height:44px;padding:0 16px;border-radius:8px;background:var(--hi);font-weight:700;font-style:italic;text-transform:uppercase}
+.set .try:hover{background:var(--line)}
+.note{margin-top:22px;font-size:15px}
+@media(max-width:600px){.strip .word{left:0;right:auto;padding:0 13px 0 42px!important}}
+@media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}.room{order:-1}}
+@media(max-width:430px){.strip{width:42px}.menu{margin-left:50px}.kinds span{padding:7px 8px}.picks button i{gap:6px}.car b{font-size:15px}.strip button{width:34px}.strip .word{padding-right:42px}}
+</style></head><body>
+<div class="band"><div class="in">
+<h1>Rarity icon sets</h1>
+<div class="top">
+<div><div class="picks" id="picks"></div>
+<div class="fin" id="fin"><button id="f-metal" data-f="metal">Metal</button><button id="f-flat" data-f="flat">Flat</button></div></div>
+<div class="room"><div class="menu"><div class="strip" id="strip"></div>
+<div class="row"><div class="kinds"><span>ALL</span><span>SEDAN</span><span>SUV</span></div><div>RARITY<span class="bars"><u style="width:15px"></u><u style="width:10px"></u><u style="width:5px"></u></span></div></div>
+<div class="cars" id="cars"></div></div></div>
+</div></div></div>
+<div class="band sets"><div class="in"><h2>All eight, large and at real size</h2><div class="grid" id="grid"></div>
+<p class="note">The crown, star, bolt, diamond, trophy, flame, speedometer and steering wheel shapes come from Phosphor Icons (MIT licence). The rest are drawn for this game.</p></div></div>
+<script>{
+const PH=/*PH*/,CARS=/*CARS*/;
+const IDS=['pack','legendary','epic','rare','common'];
+const T={ // class: colour, light, deep, picked ground, ink on it, card metal, word
+ pack:['#EDB9A2','#FFF0E8','#C98672','linear-gradient(100deg,#D99A84,#FFF4EC 45%,#EDB9A2)','#2A1606','linear-gradient(115deg,#6E3B33,#D99A84 24%,#FFF4EC 44%,#EDB9A2 60%,#A8665A 80%,#6E3B33)','EXCLUSIVE'],
+ legendary:['#FFB800','#FFE9A0','#E08A00','#F5B93A','#2A1606','linear-gradient(115deg,#7A4A0C,#E3A02A 24%,#FFF3C4 44%,#F0B53C 60%,#A66A14 80%,#7A4A0C)','LEGENDARY'],
+ epic:['#B05CFF','#DDB4FF','#8A35E0','#A35CF0','#FFFFFF','linear-gradient(115deg,#35135F,#8B45D6 24%,#EBD2FF 44%,#A866EC 60%,#5F2B9C 80%,#35135F)','EPIC'],
+ rare:['#3FA9FF','#A8DAFF','#1779D8','#3F9BEA','#FFFFFF','linear-gradient(115deg,#123A6B,#2F86D6 24%,#C9E8FF 44%,#4DA3EA 60%,#1C5596 80%,#123A6B)','RARE'],
+ common:['#B8BCC4','#EDF0F4','#8B919C','#6E6380','#FFF4E8','linear-gradient(115deg,#3B3346,#4A4058,#3B3346)','COMMON'],
+ ALL:['#FFF4E8','#FFFFFF','#E3D3C4','#4B3A5E','#FFF4E8','','ALL']};
+let finish='metal',set=0,rank='ALL',uid=0;
+const f=n=>+n.toFixed(2),pol=(r,a)=>[f(12+r*Math.sin(a)),f(12-r*Math.cos(a))],TAU=Math.PI*2;
+const poly=p=>'M'+p.map(q=>q.join(' ')).join('L')+'Z';
+const ngon=(n,r,t=0)=>[...Array(n)].map((_,i)=>pol(r,TAU*(i/n)+t));
+const star=(n,R,r,t=0)=>[...Array(2*n)].map((_,i)=>pol(i%2?r:R,Math.PI*i/n+t));
+const disc=(r,x=12,y=12)=>`M${f(x-r)} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0Z`;
+// Phosphor's paths: the outline, the filled shape, the backing of the two-tone
+const fill=n=>{const c=PH[n].filter(x=>x&&x[0]=='M');return c[1]};
+const back=n=>PH[n].filter(x=>x&&x[0]=='M').pop();
+const line=n=>PH[n].filter(x=>x&&x[0]=='M')[0];
+// paint: c -> {main, soft, cut}; every set answers SVG inner for (id, paint)
+const B=256/24,ph=(n,size=21,dy=0)=>p=>`<g data-fit="${size}" data-dy="${dy}"><path fill="${p.main}" fill-rule="evenodd" d="${fill(n)}"/></g>`;
+const two=(n,size=21,dy=0)=>p=>`<g data-fit="${size}" data-dy="${dy}"><path fill="${p.flat}" opacity=".4" d="${back(n)}"/><path fill="${p.flat}" d="${line(n)}"/></g>`;
+const path=d=>p=>`<path fill="${p.main}" fill-rule="evenodd" d="${d}"/>`;
+const chev=y=>`M12 ${y}L21 ${y+7}V${y+11.4}L12 ${y+4.4}L3 ${y+11.4}V${y+7}Z`;
+const chevS=y=>`M12 ${y}L20.5 ${y+5.4}V${y+8.8}L12 ${y+3.4}L3.5 ${y+8.8}V${y+5.4}Z`;
+const chevs=(...ys)=>ys.map(chev).join('');
+const spokes=(n,w0,w1,r0,r1,t=0)=>[...Array(n)].map((_,i)=>{const a=TAU*i/n+t,s=Math.sin(a),c=Math.cos(a),q=(r,w)=>[f(12+r*s+w*c),f(12-r*c+w*s)];return poly([q(r0,-w0),q(r1,-w1),q(r1,w1),q(r0,w0)])}).join('');
+const wheel=(sp,hub=2.7)=>p=>`<path fill="${p.main}" fill-rule="evenodd" d="${disc(11.2)}${disc(8.6)}"/><path fill="${p.main}" d="${sp}"/><path fill="${p.main}" d="${disc(hub)}"/>`;
+const mix=(a,b,k)=>{const h=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)),x=h(a),y=h(b);return'#'+x.map((v,i)=>Math.round(v+(y[i]-v)*k).toString(16).padStart(2,'0')).join('')};
+const cut=(pts,k,turn=0)=>p=>{ // facets lit from the top left
+ const n=pts.length,inn=pts.map(([x,y])=>[f(12+(x-12)*k),f(12+(y-12)*k)]);let o='';
+ pts.forEach((a,i)=>{const b=pts[(i+1)%n],mx=(a[0]+b[0])/2-12,my=(a[1]+b[1])/2-12,l=Math.hypot(mx,my)||1,d=(-mx*.5-my*.86)/l;
+  o+=`<path d="${poly([a,b,inn[(i+1)%n],inn[i]])}" ${p.shade((d+1)/2)}/>`});
+ return o+`<path d="${poly(inn)}" ${p.shade(.72)}/>`};
+const bril=p=>[[[[5.6,4],[9,4],[7.4,9.2],[1.5,9.2]],.95],[[[9,4],[15,4],[16.6,9.2],[7.4,9.2]],.78],[[[15,4],[18.4,4],[22.5,9.2],[16.6,9.2]],.5],[[[1.5,9.2],[7.4,9.2],[12,21.5]],.68],[[[7.4,9.2],[16.6,9.2],[12,21.5]],.42],[[[16.6,9.2],[22.5,9.2],[12,21.5]],.14]].map(([q,s])=>`<path d="${poly(q)}" ${p.shade(s)}/>`).join('');
+const rose=p=>{const o=star(8,11.4,8.9),k=star(8,6.3,4.8);let s=cut(o,.55)(p);return s+`<path d="${poly(star(8,6.3,3.6))}" ${p.shade(1)}/>`};
+const coin=(n,size,dy=0)=>p=>`<path fill="${p.main}" d="${disc(11.4)}"/><path fill="none" stroke="${p.cut}" stroke-opacity=".34" stroke-width="1" d="${disc(9.5)}"/><g data-fit="${size}" data-dy="${dy}"><path fill="${p.cut}" d="${n=='dot'?disc(9):fill(n)}"/></g>`;
+const topped=(n,size,dy)=>p=>`<path fill="${p.main}" d="${chevS(10.2)}${chevS(15)}"/><g data-fit="${size}" data-dy="${dy}"><path fill="${p.main}" d="${fill(n)}"/></g>`;
+const SETS=[
+ {n:'Emblems',i:{pack:ph('crownsimple',22),legendary:ph('star',22,-.5),epic:ph('lightning',22),rare:ph('diamond',20),common:ph('circle',14)}},
+ {n:'Two-tone',i:{pack:two('crownsimple',22),legendary:two('trophy',21),epic:two('fire',21),rare:two('diamond',20),common:two('circle',16)}},
+ {n:'Garage',i:{pack:ph('crownsimple',22),legendary:ph('trophy',21),epic:ph('fire',21.5),rare:ph('speedometer',21),common:ph('steeringwheel',20)}},
+ {n:'Wheels',i:{
+  pack:p=>`<path fill="${p.main}" fill-rule="evenodd" d="${disc(11.2)}${disc(9)}"/><path fill="${p.main}" fill-rule="evenodd" d="${poly(star(8,9.4,3.9))}${disc(1.7)}"/>`,
+  legendary:wheel(spokes(8,1.15,.85,1,9.4),3.6),epic:wheel(spokes(6,1.25,1.25,1,9.4),2.6),rare:wheel(spokes(5,1.2,2.5,1,9.4),2.6),
+  common:path(disc(11.2)+[...Array(6)].map((_,i)=>{const q=pol(6.4,TAU*i/6);return disc(1.95,q[0],q[1])}).join('')+disc(1.7))}},
+ {n:'Cut gems',i:{pack:rose,legendary:bril,epic:cut(ngon(6,11.2),.52),rare:cut([[12,1.2],[21.4,12],[12,22.8],[2.6,12]],.48),common:cut(ngon(8,8.6,Math.PI/8),.56)}},
+ {n:'Arabesque',i:{pack:path(poly(star(12,11.9,7.6))+poly(star(8,6.2,4.2))+poly(star(8,3.8,2.1))),legendary:path(poly(star(8,11.8,6.9))+poly(star(8,5.2,2.9))),epic:path(poly(star(8,11,8.42))+poly(star(4,5.6,2.4))),rare:path(poly(star(4,11.6,4.6))),common:path(poly(ngon(4,7.4)))}},
+ {n:'Ranks',i:{pack:topped('crownsimple',12.5,-6.6),legendary:topped('star',11.5,-6.4),epic:path(chevs(-.2,6.3,12.8)),rare:path(chevs(3,9.6)),common:path(chev(6.3))}},
+ {n:'Medals',i:{pack:coin('crownsimple',13.4),legendary:coin('star',14,-.4),epic:coin('lightning',14.2),rare:coin('diamond',13),common:coin('dot',7)}}];
+const ALLi=ph('squaresfour',18);
+function icon(s,id,size,ink){
+ const t=T[id],g='g'+(++uid),metal=finish=='metal'&&!ink;
+ const p={main:ink||(metal?`url(#${g})`:t[0]),flat:ink||t[0],cut:ink?(t[3][0]=='#'?t[3]:'#EDB9A2'):'#1A1423',
+  shade:v=>ink?`fill="${ink}" fill-opacity="${f(.38+.62*v)}"`:`fill="${v>.5?mix(t[0],t[1],(v-.5)*1.7>1?1:(v-.5)*1.7):mix(t[2],t[0],v*2)}"`};
+ return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><defs><linearGradient id="${g}" gradientUnits="objectBoundingBox" x1="0" y1="0" x2=".25" y2="1"><stop stop-color="${t[1]}"/><stop offset=".5" stop-color="${t[0]}"/><stop offset="1" stop-color="${t[2]}"/></linearGradient></defs>${(id=='ALL'?ALLi:SETS[s].i[id])(p)}</svg>`}
+// centre each drawn shape on its own outline and bring it to one size
+const fit=()=>document.querySelectorAll('[data-fit]:not([transform])').forEach(g=>{const b=g.getBBox();if(!b.width)return;const k=g.dataset.fit/Math.max(b.width,b.height);
+ g.setAttribute('transform',`translate(12 ${12+ +g.dataset.dy}) scale(${k}) translate(${-b.x-b.width/2} ${-b.y-b.height/2})`)});
+const LIST=[['shabah','Shabah','pack'],['batrol','Batrol','legendary'],['lekzas','Lekzas','epic'],['kruzer','Kruzer 80','epic'],['fleet','Krown Vik Fleet','rare'],['kamri','Kamri','common']];
+const $=i=>document.getElementById(i);
+function draw(){
+ $('picks').innerHTML=SETS.map((s,i)=>`<button id="p${i}" data-s="${i}" aria-pressed="${i==set}"><b>${i+1}</b><span>${s.n}</span><i>${IDS.map(d=>icon(i,d,20)).join('')}</i></button>`).join('');
+ $('strip').innerHTML=['ALL',...IDS].map(d=>{const on=d==rank,t=T[d];return`<button id="r-${d}" data-r="${d}" class="${on?'on':''}" aria-label="${t[6]}" aria-pressed="${on}"><span class="word" style="background:${t[3]};color:${t[4]}">${t[6]}</span>${icon(set,d,22,on?t[4]:'')}</button>`}).join('');
+ $('cars').innerHTML=LIST.filter(c=>rank=='ALL'||c[2]==rank).map(c=>`<div class="car" style="background:${T[c[2]][5]}"><img src="${CARS[c[0]]}" alt=""><b>${c[1]}</b></div>`).join('');
+ $('grid').innerHTML=SETS.map((s,i)=>`<section class="set"><header><b>${i+1}</b><h3>${s.n}</h3></header><div class="big">${IDS.map(d=>`<div>${icon(i,d,58)}${T[d][6][0]+T[d][6].slice(1).toLowerCase()}</div>`).join('')}</div>
+ <div class="real"><div class="mini"><span class="pick" style="background:${T.legendary[3]};color:${T.legendary[4]}">${icon(i,'legendary',18,T.legendary[4])}LEGENDARY</span>${IDS.filter(d=>d!='legendary').map(d=>`<span>${icon(i,d,18)}</span>`).join('')}</div><button class="try" id="t${i}" data-s="${i}">See in menu</button></div></section>`).join('');
+ document.querySelectorAll('#fin button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f==finish));
+ fit()}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.id,d=b.dataset;
+ if(d.s)set=+d.s;else if(d.r)rank=d.r;else if(d.f)finish=d.f;draw();$(id)?.focus({preventScroll:true});
+ if(b.classList.contains('try'))document.querySelector('.top').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
+draw();
+}</script></body></html>

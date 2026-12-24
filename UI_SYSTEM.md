@@ -2392,24 +2392,21 @@ pane, of a card).
     it lay on a phone's first mark.
   - **Cleaned the same day** (the owner: "icons and everything needs to look
     way better overall that menu needs to be way way cleaner"):
-    - **The marks are on trial since 2026-12-25** ("the icons etc need more
-      tidying as a whole and centering ... give me some vars/options to chose
-      from"), here and on the garage's MY CARS: `ClassIcons` = gems, dots,
-      metals, levels, shapes, walked by the ICONS button (`Components/LookChip`,
-      Studio and testers). The first three are one shape at one size for every
-      class, the colour alone saying which; levels lights 1 to 5 of five steps;
-      shapes is the set below with its star upright (the title's face is
-      italic, so it leaned and stood right of the middle) and the crown's sides
-      straight. Once picked, delete the rest, the button and the attribute.
-    - The marks are one drawn set, `Components/ClassMark`, each filling the
-      same box (18 px on a PC, 16 on a phone; they were the garage's
-      `TierMark`, 8 to 13 px, and a letter): four squares for all, a crown for
-      the packs' cars, the font's star, eight points, a diamond, a dot. They
-      are frames and one letter, as Roblox's fonts draw only ● ◆ ★ of such
-      signs. The crown is band, body, three points and three jewels on stems;
-      three points on a band alone read as a comb at this size. The picked
-      car's class chip wears the same mark (a pack's car had none). The garage
-      keeps `TierMark`.
+    - **The marks are pictures since 2026-12-25** (`Components/ClassMark`), here
+      and on the garage's MY CARS. Drawn from frames and the font's star, five
+      sets of them were "horrible"; of eight drawn sets on a page the owner
+      took two: "implement emblems and cut gems 1 to 1 in game and let me
+      switch between and vary". One sheet, 432 px square, six columns (ALL and
+      the five classes) by six rows (metal, mask, rim, gem, deep, gemMask),
+      made by `tools/concepts/rarity_icons/sheet.py` with the page's own code,
+      so the shapes and colours are the page's. `ClassIcons` = emblems, emblems
+      flat, emblems rim, gems, gems deep, gems crown, walked by the ICONS button
+      (`Components/LookChip`, Studio and testers). On a picked class's own
+      ground a mark is its white row in that ground's ink. Once picked, delete
+      the rest, the button and the attribute. 18 px on a PC, 16 on a phone. The
+      picked car's class chip wears the same mark. The garage's items keep
+      `TierMark`. The emblems' shapes are Phosphor Icons' (MIT; its licence is
+      beside the tool).
     - All's piece is the panel's own quiet colour, not cream: it stood beside
       the switch's cream ALL.
     - The switch and PRICE have no box or outline of their own on a PC.

@@ -26,7 +26,8 @@ export type Props = {
 	touch: boolean,
 }
 
-local SIZE = { h = 30, w = 178, wPhone = 144, text = 15, textPhone = 12 }
+-- (As wide as its longest: ICONS, EMBLEMS FLAT 2/6.)
+local SIZE = { h = 30, w = 216, wPhone = 172, text = 15, textPhone = 12 }
 
 -- Nil where nobody is to choose.
 function LookChip.new(parent: GuiObject, p: Props): TextButton?

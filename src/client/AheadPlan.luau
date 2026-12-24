@@ -19,6 +19,7 @@ local Menu = require(Client:WaitForChild("Menu"))
 local Packs = require(Client:WaitForChild("Menu"):WaitForChild("Packs"))
 local GarageInterior = require(Client:WaitForChild("Garage"):WaitForChild("GarageInterior"))
 local Make = require(Client:WaitForChild("UI"):WaitForChild("Make"))
+local ClassMark = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("ClassMark"))
 
 local player = Players.LocalPlayer
 
@@ -58,6 +59,10 @@ end
 
 local function plan(): { Ahead.Job }
 	local out: { Ahead.Job } = {
+		-- (One small sheet, on the first screen of two menus.)
+		Ahead.pictures("class marks", function(): { string }
+			return { ClassMark.SHEET }
+		end),
 		Ahead.pictures("pack rooms", packRooms),
 		Ahead.pictures("dealer room", dealerRoom),
 	}
