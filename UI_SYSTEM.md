@@ -5721,6 +5721,16 @@ for the vip customizations. also show the bumper on/off button for it";
 - **The PACK button** of the Kamri Lux and the Shabah is the garage's gold one
   (straight, `Theme.raised.gold`, a light across it every 3.5 s, `GILT`), and
   opens the pack's showroom as before. Owned, it is the orange DRIVE.
+- **BUY, RENT and TEST DRIVE take that button's shape** (2026-12-24, "format
+  the buy rent testdrive buttons better, more like the shabah vip button more.
+  shape wise and optimize"): straight rounded blocks, no longer leaning, so the
+  gaps between them are even and the switch, the pair and BUY read as one row.
+  The colours stay (orange, cream, dark); TEST DRIVE has the switch's hairline,
+  as the dark block was lost on the floor. A price on a button has the tiles'
+  coin after it (`coinAfter`), and shrinks with the words when they shrink to
+  fit. BUY's words on a phone are half its height (`buyWords`; at 0.4 they were
+  no larger than RENT's). One pair of buttons moves for a car with a switch;
+  there were two.
 - **BUMPER (Kamri Lux) and DRIFT KIT (Karolla)**, the garage's switch
   (`EXTRA`). On a PC left of the PACK button or DRIVE; with RENT and TEST DRIVE
   there, left of them, the row running out to the name's edge. On a phone in

@@ -144,7 +144,8 @@ export type View = {
 --   carName     the car's name on the card, at most
 --   chip        a chip's height (drive, body, the rental's clock)
 --   buyH, pairH BUY's height, and RENT's and TEST DRIVE's (a finger's on a
---               phone); `gap` between them and between the card and rail
+--               phone); `buyWords` BUY's words, of its height; `gap`
+--               between them and between the card and rail
 --   spread      the least room between the card's sections
 --   statTile    the stat tiles' height, least and most
 --   tab         the height of the menu's bar or row (DealerMenu)
@@ -165,6 +166,7 @@ local M = {
 		carName = 30,
 		chip = 22,
 		buyH = 46,
+		buyWords = 0.5, -- at 0.4 BUY's words were no larger than RENT's
 		pairH = 42,
 		gap = 8,
 		spread = 6,
@@ -181,6 +183,7 @@ local M = {
 		carName = 42,
 		chip = 28,
 		buyH = 58,
+		buyWords = 0.4,
 		pairH = 50,
 		gap = 10,
 		spread = 10,
@@ -300,6 +303,15 @@ local EXTRA = { w = 130, line = 160, icon = 28, pad = 12, gap = 10, word = 15 }
 -- The gold PACK button's light: a pass every so many seconds and its
 -- strength (the garage's: FOOT.sheen).
 local GILT = { every = 3.5, strength = 0.35 }
+
+-- BUY, RENT and TEST DRIVE (the owner, 2026-12-24: "format the buy rent
+-- testdrive buttons better, more like the shabah vip button more. shape wise
+-- and optimize"): straight rounded blocks as the PACK button is, no longer
+-- leaning, a price with the tiles' coin after it. `FIT`: the least room
+-- between a button's words and its sides; the coin's size of the words' and
+-- its gap from them.
+local FIT = 6
+local COIN = { size = 0.9, gap = 5 }
 
 type Painter = (car: Car, st: Status, cash: number) -> ()
 type Rect = { x: number, y: number, w: number, h: number }
@@ -952,8 +964,8 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		return math.min(most, n * PC.statW + (n - 1) * STAT_GAP * m.gap)
 	end
 
-	local function buttonStyle(bh: number): Theme.TextStyle
-		return { font = Theme.type.button.font, size = math.floor(bh * 0.4) }
+	local function buttonStyle(bh: number, words: number): Theme.TextStyle
+		return { font = Theme.type.button.font, size = math.floor(bh * words) }
 	end
 	-- A button's words scale down to fit it rather than spill out.
 	local function fit(b: Button.Button, size: number)
@@ -962,25 +974,49 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		cap.MaxTextSize = size
 		cap.MinTextSize = 8
 		cap.Parent = b.label
-		Make.pad(b.label, 0, 6, 0, 6)
+		Make.pad(b.label, 0, FIT, 0, FIT)
+	end
+	-- The coin after a price on a button, as on the tiles; the words and it
+	-- stand centred as one. Returns what shows it (a word alone has none).
+	local function coinAfter(b: Button.Button, size: number): (on: boolean) -> ()
+		local d = math.floor(size * COIN.size)
+		local room = b.label:FindFirstChildOfClass("UIPadding") :: UIPadding
+		local coin = Make.image(b.label, "Coin", Make.art.coin)
+		coin.AnchorPoint = Vector2.new(0, 0.5)
+		coin.Visible = false
+		local function place()
+			local real = b.label.AbsoluteSize.X
+			if coin.Visible and real > 0 then
+				local ref = b.root.Size.X.Offset / real
+				local wide = b.label.TextBounds.X * ref
+				-- Words made smaller to fit take the coin down with them.
+				local side = math.min(d, math.floor(b.label.TextBounds.Y * ref * COIN.size))
+				coin.Size = UDim2.fromOffset(side, side)
+				coin.Position = UDim2.new(0.5, wide / 2 + COIN.gap, 0.5, 0)
+			end
+		end
+		b.label:GetPropertyChangedSignal("TextBounds"):Connect(place)
+		b.label:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+		return function(on: boolean)
+			coin.Visible = on
+			room.PaddingRight = UDim.new(0, if on then FIT + d + COIN.gap else FIT)
+			place()
+		end
 	end
 
 	-- RENT (or DRIVE, rented) and TEST DRIVE (or more time, rented) side
-	-- by side, `w` wide and `bh` tall at (x, y) in `parent`.
+	-- by side, `bh` tall at `y` in `parent`. `at`: their left edge and width
+	-- together for a car (a PC's row is narrower beside a switch).
 	-- `flip`: TEST DRIVE first, so RENT stands next to a BUY after them.
-	-- `only`: the cars it is for (a PC's row is narrower beside a switch).
-	local function actionPair(parent: GuiObject, x: number, y: number, w: number, bh: number, flip: boolean?, only: ((car: Car) -> boolean)?)
-		local pairW = math.floor((w - m.gap) / 2)
-		local rentX = if flip then x + w - pairW else x
-		local testX = if flip then x else x + w - pairW
-		local style = buttonStyle(m.pairH)
+	local function actionPair(parent: GuiObject, y: number, bh: number, flip: boolean, at: (car: Car) -> (number, number))
+		local style = buttonStyle(m.pairH, 0.4)
 		local second = Button.new(parent, {
 			text = "",
 			kind = "light",
-			width = pairW,
+			width = 0, -- the painter's
 			height = bh - lift,
 			style = style,
-			round = true,
+			straight = true,
 			raised = true,
 			onActivated = function()
 				if model.status(model.picked()).rentLeft then
@@ -991,15 +1027,15 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			end,
 		})
 		second.root.Name = "Rent"
-		second.root.Position = UDim2.fromOffset(rentX, y + lift)
 		fit(second, style.size)
+		local secondCoin = coinAfter(second, style.size)
 		local third = Button.new(parent, {
 			text = "",
 			kind = "block",
-			width = pairW,
+			width = 0, -- the painter's
 			height = bh - lift,
 			style = style,
-			round = true,
+			straight = true,
 			raised = true,
 			tone = Theme.raised.block,
 			onActivated = function()
@@ -1011,13 +1047,27 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			end,
 		})
 		third.root.Name = "TestDrive"
-		third.root.Position = UDim2.fromOffset(testX, y + lift)
 		fit(third, style.size)
+		local thirdCoin = coinAfter(third, style.size)
+		-- The switch's hairline: the dark block is lost on the dark floor.
+		local thirdFace = third.root:FindFirstChild("Face")
+		if thirdFace and thirdFace:IsA("GuiObject") then
+			Make.stroke(thirdFace, Theme.color.line, Theme.stroke.hair)
+		end
 		table.insert(painters, function(car: Car, st: Status, _cash: number)
 			-- Yours: nothing to rent or try; DRIVE alone (on BUY's place).
-			local on = not st.owned and car.pack == nil and (only == nil or only(car))
+			local on = not st.owned and car.pack == nil
 			second.root.Visible = on
 			third.root.Visible = on
+			local x, w = at(car)
+			local each = math.floor((w - m.gap) / 2)
+			local far = x + w - each
+			for b, bx in { [second] = if flip then far else x, [third] = if flip then x else far } do
+				b.root.Position = UDim2.fromOffset(bx, y + lift)
+				b.root.Size = UDim2.fromOffset(each, bh - lift)
+			end
+			secondCoin(st.rentLeft == nil)
+			thirdCoin(st.rentLeft ~= nil)
 			if st.rentLeft then
 				second.setText(Loc.t("dealer.drive", nil, "DRIVE"))
 				third.setText(`+{model.rentMinutes} MIN  {Make.money(car.rent)}`)
@@ -1038,11 +1088,11 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 	-- The one orange BUY, carrying the price, or what is short. A car only a
 	-- pack has shows the garage's gold PACK button there instead (the owner,
 	-- 2026-12-23: "make the button for vip/starter pack styled like the
-	-- custom shop button for the vip customizations"): straight, gold, a
-	-- light across it. `packY`: where it stands for a car with no switch
+	-- custom shop button for the vip customizations"): gold, a light across
+	-- it, and the shape BUY, RENT and TEST DRIVE take from it. `packY`: where it stands for a car with no switch
 	-- under it (a phone's card, whose lower row is then empty).
 	local function buyButton(parent: GuiObject, x: number, y: number, w: number, bh: number, packY: number?)
-		local style = buttonStyle(m.buyH)
+		local style = buttonStyle(m.buyH, m.buyWords)
 		local b = Button.new(parent, {
 			text = "",
 			kind = "primary",
@@ -1050,7 +1100,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			height = bh - lift,
 			style = style,
 			sound = "",
-			round = true,
+			straight = true,
 			raised = true,
 			onActivated = function()
 				if model.status(model.picked()).owned then
@@ -1063,6 +1113,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		b.root.Name = "Buy"
 		b.root.Position = UDim2.fromOffset(x, y + lift)
 		fit(b, style.size)
+		local coin = coinAfter(b, style.size)
 		local gold = Button.new(parent, {
 			text = "",
 			kind = "primary",
@@ -1088,6 +1139,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			gold.root.Visible = gilt
 			local at = if packY and not model.extra.slot(car.id) then packY else y
 			gold.root.Position = UDim2.fromOffset(x, at + lift)
+			coin(not st.owned and need <= 0)
 			if st.owned then
 				b.setText(Loc.t("dealer.drive", nil, "DRIVE"))
 			elseif car.pack then
@@ -1422,7 +1474,9 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		local g = math.max(math.floor((buyY - fromY - tH) / 2), 2)
 		statTiles(card, pad, fromY + g, innerW, tH, PLATE_PAD)
 		buyButton(card, pad, buyY, innerW, m.buyH, pairY + m.pairH - m.buyH)
-		actionPair(card, pad, pairY, innerW, m.pairH)
+		actionPair(card, pairY, m.pairH, false, function(): (number, number)
+			return pad, innerW
+		end)
 		-- The switch in the card's lower row, where RENT and TEST DRIVE are not;
 		-- beside them, over the rail's right end next to the card.
 		extraTile(root, function(car: Car, st: Status): Rect
@@ -1677,13 +1731,10 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			-- edge, and RENT and TEST DRIVE give up what is still short.
 			local beside = EXTRA.w + m.gap
 			local from = math.max(ax, x - beside)
-			local function has(car: Car): boolean
-				return model.extra.slot(car.id) ~= nil
-			end
-			actionPair(floor, x, y, pairW, bh, true, function(car: Car): boolean
-				return not has(car)
+			actionPair(floor, y, bh, true, function(car: Car): (number, number)
+				local left = if model.extra.slot(car.id) then from + beside else x
+				return left, x + pairW - left
 			end)
-			actionPair(floor, from + beside, y, buyX - m.gap - from - beside, bh, true, has)
 			buyButton(floor, buyX, y, buyW, bh)
 			-- Alone with BUY it stands next to it.
 			extraTile(floor, function(car: Car, st: Status): Rect
