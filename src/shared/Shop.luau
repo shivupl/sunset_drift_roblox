@@ -27,7 +27,9 @@ end
 -- A car as the dealership lists it: `price` what this player pays.
 export type Listed = { id: string, price: number, pack: string?, owned: boolean? }
 
--- The dealership's list in one of ShopConfig.carSorts' orders, a new table.
+-- The dealership's list in an order, a new table: `low` the cheapest first,
+-- `high` the dearest, `reach` what the cash in hand buys (the best of it
+-- first), then the nearest to it (Shop.forYou's).
 -- Whatever the order: the cars only a pack has lead it (nothing else shows
 -- them), and the player's own come last (the owner, 2026-12-16: "show the
 -- ones i already own but at the end of the menu").

@@ -115,10 +115,8 @@ local function packName(id: string): string?
 	return if pack then string.upper(ShopConfig.passes[pack].name) else nil
 end
 
--- The order the list is in (ShopConfig.carSorts), kept for the session.
-local sortBy = ShopConfig.carSorts[1]
 
--- The cars for sale in that order (Shop.sortCars; until 2026-12-24 the
+-- The cars for sale, the cheapest first (Shop.sortCars; until 2026-12-24 the
 -- catalog's, which is the order they were built in), then the ones you own
 -- (ticked; the owner, 2026-12-16: "show the ones i already own but at the end
 -- of the menu").
@@ -150,7 +148,7 @@ local function forSale(): { LotScreen.Car }
 			})
 		end
 	end
-	return Shop.sortCars(out, sortBy, cashNow())
+	return Shop.sortCars(out, "low", cashNow())
 end
 
 -- The platform's light in the car's class (Theme.carClass `seam`).
@@ -547,14 +545,6 @@ local function build()
 		testDrive = testDrive,
 		drive = drive,
 		back = back,
-		sorted = function()
-			return sortBy
-		end,
-		sort = function(): { string }
-			local all = ShopConfig.carSorts
-			sortBy = all[(table.find(all, sortBy) or 0) % #all + 1]
-			return Dealer.order()
-		end,
 		vip = function()
 			if working or sheet then
 				return

@@ -11,10 +11,10 @@
 --   BACK          at the top left of the screen, under Roblox's button (the
 --                 owner, same day: "put top left like below the roblox logo
 --                 area"; every other menu keeps it at the foot)
---   the menu      2026-12-24: five ways to sort and filter, on trial
---                 (DealerMenus, attribute DealerMenu), and seven card looks
+--   the menu      2026-12-24: ways to sort and filter, on trial
+--                 (DealerMenus, attribute DealerMenu), and the card looks
 --                 (CarTiles, DealerCards); the ALL / SEDAN / SUV below is
---                 the history of the fifth, TABS
+--                 the history of its TABS
 --   the rail      every car for sale along the whole foot, margin to
 --                 margin, on a panel of its own, scrolling sideways;
 --                 ALL / SEDAN / SUV stand on its top edge at the left, as
@@ -122,10 +122,6 @@ export type Model = {
 	testDrive: () -> (),
 	drive: () -> (),
 	back: () -> (),
-	-- The list's order (ShopConfig.carSorts): which it is in, and the next
-	-- one, which answers with the cars' ids in it.
-	sorted: () -> string,
-	sort: () -> { string },
 	-- To the VIP pack's showroom.
 	vip: () -> (),
 	-- The piece that comes off a car (DRIFT KIT, BUMPER): which one `id` has,
@@ -176,7 +172,7 @@ local M = {
 		gap = 8,
 		spread = 6,
 		statTile = { least = 36, most = 54 },
-		tab = 30,
+		tab = 26, -- was 30 (2026-12-24: "make way smaller")
 		tile = { share = 0.245, least = 88, most = 106 },
 		railPad = 9,
 		info = { share = 0.29, least = 232, most = 360 },
@@ -192,7 +188,7 @@ local M = {
 		gap = 10,
 		spread = 10,
 		statTile = { least = 54, most = 80 },
-		tab = 38,
+		tab = 30, -- was 38
 		tile = { share = 0.2, least = 118, most = 154 },
 		railPad = 12,
 		info = { share = 0.26, least = 330, most = 420 },
@@ -267,6 +263,7 @@ local STRIPE_FADE = 0.22
 local PC = {
 	list = { share = 0.4, least = 460, most = 600 },
 	listPad = 12,
+	bar = 4, -- the scroll bar
 	tall = { least = 0.85, most = 1.12 },
 	rows = 3.3, -- the rows in sight, where the tiles' heights allow
 	bigName = 66,
@@ -280,7 +277,7 @@ local PC = {
 	rule = { h = 2, see = 0.15 },
 	side = 28,
 	-- From the list's top to the first of a menu's tabs on its edge (EdgeTabs).
-	edgeTop = 18,
+	edgeTop = 14,
 	-- From the cash chip's foot to the list's edge, and the least room over
 	-- the tabs inside it (the tabs level with BACK's top).
 	cashGap = 6,
@@ -459,12 +456,13 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		local dress = CarTiles.dress(CarTiles.now(), body, if car.pack then "pack" else car.class, w, fh, photoBox(0, 0), wordsTop - math.floor(pad * 0.5))
 		local box = photoBox(dress.left, dress.top)
 		local textX = dress.left + pad
+		local right = pad + (dress.right or 0)
 		-- What the words stand on: the tile's own colour, coming up over the
 		-- look from the foot (no word stands on a stripe: a pack's gold word was
 		-- lost on its gold foil), or a hard-edged band of it.
 		local grounds: { Frame } = {}
 		local footY = if dress.foot == "fade" then wordsTop - math.floor(fh * STRIPE_FADE) else wordsTop - math.floor(pad * 0.5)
-		local footShade = Make.frame(body, "FootShade", Theme.color.block, if dress.foot == "clear" then 1 else 0)
+		local footShade = Make.frame(body, "FootShade", dress.footColour or Theme.color.block, if dress.foot == "clear" then 1 else 0)
 		footShade.Position = UDim2.fromOffset(dress.left, footY)
 		footShade.Size = UDim2.fromOffset(w - dress.left, fh - footY)
 		Make.corner(footShade, Theme.radius.md)
@@ -480,7 +478,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			rise.Parent = footShade
 		else
 			-- Square at its head: only the tile's own corners are round.
-			local square = Make.frame(body, "FootHead", Theme.color.block, footShade.BackgroundTransparency)
+			local square = Make.frame(body, "FootHead", dress.footColour or Theme.color.block, footShade.BackgroundTransparency)
 			square.Position = UDim2.fromOffset(0, footY)
 			square.Size = UDim2.fromOffset(w, Theme.radius.md)
 			table.insert(grounds, square)
@@ -518,10 +516,10 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		local wordS = px(T.word)
 		local priceH = if stacked then math.floor(wordS * 1.3) else lineH
 		local lineY = if stacked then fh - pad - priceH - lineH else fh - pad - lineH
-		local priceW = if stacked then w - textX - pad else math.floor(wordS * 3.6 + wordS)
+		local priceW = if stacked then w - textX - right else math.floor(wordS * 3.6 + wordS)
 		local priceRow = Make.frame(body, "Price")
 		priceRow.AnchorPoint = Vector2.new(if stacked then 0 else 1, 0)
-		priceRow.Position = UDim2.fromOffset(if stacked then textX else w - pad, if stacked then fh - pad - priceH else lineY)
+		priceRow.Position = UDim2.fromOffset(if stacked then textX else w - right, if stacked then fh - pad - priceH else lineY)
 		priceRow.Size = UDim2.fromOffset(priceW, priceH)
 		local pl = Make.list(priceRow, false, 3)
 		pl.HorizontalAlignment = if stacked then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Right
@@ -537,7 +535,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		coin.LayoutOrder = 2
 		local name = Make.text(body, "Name", string.upper(car.name), Theme.type.title, cream)
 		name.Position = UDim2.fromOffset(textX, lineY)
-		name.Size = UDim2.fromOffset(if stacked then w - textX - pad else w - textX - pad - priceW - 2, lineH)
+		name.Size = UDim2.fromOffset(if stacked then w - textX - right else w - textX - right - priceW - 2, lineH)
 		name.TextScaled = true
 		name.TextTruncate = Enum.TextTruncate.None
 		local cap = Instance.new("UITextSizeConstraint")
@@ -549,7 +547,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		local track = Make.frame(body, "Reach", Theme.color.lip, 0.1)
 		track.AnchorPoint = Vector2.new(0, 0.5)
 		track.Position = UDim2.fromOffset(textX, fh - math.floor(pad * REACH.at) - (if dress.foot == "clear" then REACH.sign else 0))
-		track.Size = UDim2.fromOffset(w - textX - pad, REACH.h)
+		track.Size = UDim2.fromOffset(w - textX - right, REACH.h)
 		Make.corner(track, Theme.radius.pill)
 		local got = Make.frame(track, "Got", Theme.color.gold, 0)
 		Make.corner(got, Theme.radius.pill)
@@ -571,7 +569,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		local function repaintFace(instant: boolean)
 			local colour = faceColour()
 			-- (`clear`: the foot is there only while it is the picked one.)
-			local foot = { BackgroundColor3 = colour, BackgroundTransparency = if dress.foot == "clear" and not picked then 1 else 0 }
+			local foot = { BackgroundColor3 = if picked then colour else dress.footColour or colour, BackgroundTransparency = if dress.foot == "clear" and (dress.keep or not picked) then 1 else 0 }
 			if instant then
 				face.BackgroundColor3 = colour
 				for _, g in grounds do
@@ -646,10 +644,11 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 						rescale()
 					end
 				end
-				local ink = if on then light.ink else dress.ink or cream
+				local flip = on and not dress.keep
+				local ink = if flip then light.ink else dress.ink or cream
 				name.TextColor3 = ink
 				word.Text = text
-				word.TextColor3 = if on then light.ink elseif rented and not pack then Theme.color.owned elseif reach and not dress.price and dress.foot ~= "clear" then Theme.color.textDim else dress.price or Theme.color.gold
+				word.TextColor3 = if flip then light.ink elseif rented and not pack then Theme.color.owned elseif reach and not dress.price and dress.foot ~= "clear" then Theme.color.textDim else dress.price or Theme.color.gold
 				coin.Visible = not rented
 				track.Visible = reach ~= nil
 				got.Size = UDim2.fromScale(math.clamp(reach or 0, 0, 1), 1)
@@ -1514,6 +1513,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		menuRoot.ZIndex = 2
 		local menu = DealerMenus.build(DealerMenus.now(), {
 			touch = true,
+			scale = s,
 			parent = menuRoot,
 			x = menuX, y = tabsY, w = W - mg - share(W, m.info) - 2 * m.gap - EXTRA.w - menuX, h = m.tab - lift,
 			sheetUp = true,
@@ -1523,11 +1523,6 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 			show = list.show :: any,
 			push = nil,
 			jump = list.jump,
-			sorted = model.sorted,
-			sort = function(): string
-				model.sort()
-				return model.sorted()
-			end,
 		})
 		list.seen = menu.seen
 		if not Motion.calm() then
@@ -1605,7 +1600,8 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		local innerW = lw - 2 * lp
 		-- Room in each tile's cell for a picked one to grow.
 		local grow = math.ceil(innerW / 3 * (Theme.pickScale - 1) / 2) + 1
-		local tw = math.floor((innerW - 2 * CARD.gap - 2 * grow) / 3)
+		-- (Clear of the scroll bar, which cut a picked one's right edge.)
+		local tw = math.floor((innerW - 2 * CARD.gap - 2 * grow - PC.bar) / 3)
 		local most = foot - listTop - gridY - lp
 		-- About a third of a fourth row shows under three, cut across its
 		-- picture, never through a name or price (COLUMN's shorter list cut
@@ -1625,7 +1621,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		sc.AutomaticCanvasSize = Enum.AutomaticSize.Y
 		sc.CanvasSize = UDim2.new()
 		-- A thin bar, only where the cars run past the panel.
-		sc.ScrollBarThickness = 4
+		sc.ScrollBarThickness = PC.bar
 		sc.ScrollBarImageColor3 = cream
 		sc.ScrollBarImageTransparency = 0.5
 		sc.Position = UDim2.fromOffset(lp, gridY)
@@ -1732,6 +1728,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		end)
 		local menu = DealerMenus.build(DealerMenus.now(), {
 			touch = false,
+			scale = s,
 			parent = list,
 			x = lp, y = topPad + lift, w = innerW, h = tabH - lift,
 			sheetUp = false,
@@ -1747,11 +1744,6 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 				task.defer(lines.reveal)
 			end,
 			jump = lines.jump,
-			sorted = model.sorted,
-			sort = function(): string
-				model.sort()
-				return model.sorted()
-			end,
 		})
 		lines.seen = menu.seen
 

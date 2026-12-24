@@ -99,6 +99,3 @@ dealer.test,TEST DRIVE,The dealership's third action: the car to drive free for 
 dealer.drive,DRIVE,In the dealership: into a car you have rented. UNREVIEWED,,DRIVE,قيادة
 dealer.elite,ELITE,The dealership's tab of the epic and legendary cars and the packs' own. UNREVIEWED,,ELITE,النخبة
 dealer.exclusive,EXCLUSIVE,The dealership: a car only a pack has. UNREVIEWED,,EXCLUSIVE,حصري
-dealer.sort.low,LOW PRICE,The dealership's order: the cheapest first. UNREVIEWED,,LOW PRICE,الأرخص
-dealer.sort.high,HIGH PRICE,The dealership's order: the dearest first. UNREVIEWED,,HIGH PRICE,الأغلى
-dealer.sort.reach,CAN BUY,The dealership's order: what the player's cash buys first. UNREVIEWED,,CAN BUY,بميزانيتي

@@ -68,10 +68,6 @@ ShopConfig.carClasses = {
 	{ id = "epic", from = 90_000 },
 	{ id = "legendary", from = 200_000 },
 }
--- The dealership's orders, as its button walks them (Shop.sortCars): `low`
--- the cheapest first, `high` the dearest, `reach` what the cash in hand buys
--- (the best of it first), then the nearest to it.
-ShopConfig.carSorts = { "low", "high", "reach" }
 -- The dealership's collections (its PICKS menu, one of the menus the owner is
 -- choosing from since 2026-12-24: "go a different direction ... with both the
 -- sorting /filtering as well as the card effects"), in the order its arrows

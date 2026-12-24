@@ -3,7 +3,7 @@
 -- looks the owner is choosing from (2026-12-24, of the stripes: "need you to
 -- go a different direction ... slightly too subtle. you can make some
 -- variants of both for me to try"). In Studio a button on the page walks
--- them; the attribute DealerCards on the LocalPlayer holds the pick, the first one
+-- them; the attribute DealerCards on the LocalPlayer holds the pick, FIRST
 -- where there is none.
 --   wall     a coloured wall and floor, the car on its own shadow
 --   sign     a road sign's board, white line round it
@@ -12,29 +12,35 @@
 --            tried first: the car hid it)
 --   strip    a licence plate's strip down the side, the class written up it
 --   metal    painted metal whose light rolls; a pack's is rose gold
---   donut    the marks a car leaves going round
---   stripes  2026-12-24's first: racing stripes (CarStripes)
+-- Then, of those (their 6 and 7, tyre rings and racing stripes, removed: the
+-- owner, the same day: "make some new card options(remove 6and 7)"):
+--   plate    the words on a licence plate, the class its strip at the end
+--   swatch   a paint shop's chip: the class's colour over a cream label
+--   kerb     the car on a street's painted kerb, the class's colour and black
+--   frame    a collector's card: a thick frame and foot of the class's colour
+--   sun      a flat sun behind the car, the ground under it
+--   split    the tile cut on the buttons' slant, half of it the class's
+--   corner   the class's folded corner with its mark, and a line under it all
 -- Rules from the owner's earlier rounds: the car's picture never moves; no
 -- glow, no soft light, nothing running round a rim. Under Reduce Motion all
 -- of it stands still.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
-local TweenService = game:GetService("TweenService")
 
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
 local UI = script.Parent.Parent
 local Make = require(UI:WaitForChild("Make"))
-local Motion = require(UI:WaitForChild("Motion"))
 local Shine = require(UI:WaitForChild("Shine"))
 local Loc = require(UI:WaitForChild("Loc"))
 local Prize = require(script.Parent:WaitForChild("Prize"))
-local CarStripes = require(script.Parent:WaitForChild("CarStripes"))
 local TierMark = require(script.Parent:WaitForChild("TierMark"))
 
 local CarTiles = {}
 
 CarTiles.CARDS = "DealerCards"
-CarTiles.LOOKS = { "wall", "sign", "banner", "strip", "metal", "donut", "stripes" }
+CarTiles.LOOKS = { "wall", "sign", "banner", "strip", "metal", "plate", "swatch", "kerb", "frame", "sun", "split", "corner" }
+-- What the page opens on until the owner picks: the first of the new ones.
+CarTiles.FIRST = "plate"
 
 -- What a look leaves for the tile to do.
 export type Dress = {
@@ -53,6 +59,12 @@ export type Dress = {
 	price: Color3?,
 	-- The car's painted shadow is drawn under it.
 	shadow: boolean,
+	-- The foot's colour until it is picked (the tile's own where nil).
+	footColour: Color3?,
+	-- With `clear`: the foot is the look's own when picked too.
+	keep: boolean?,
+	-- Kept clear of the words at the tile's right end.
+	right: number?,
 }
 
 local WHITE = Color3.new(1, 1, 1)
@@ -62,21 +74,24 @@ local S = { inset = 4, line = 1.5, every = { epic = 7, legendary = 5, pack = 3.5
 local B = { share = 0.17, least = 17, most = 30, word = 0.68 }
 local P = { share = 0.17, least = 18, most = 26, word = 0.62 }
 local M = { turn = 24, far = 0.4, seconds = { rare = 4.2, epic = 3.4, legendary = 2.6, pack = 3 } :: { [string]: number } }
--- The donuts, across, of the tile's height: a pair of tyres to each.
-local D = {
-	rare = { 1.02 }, epic = { 1.2, 0.86 }, legendary = { 1.34, 1.02, 0.7 }, pack = { 1.34, 1.02, 0.7 },
-	pair = 0.12, thick = 0.035, seconds = 7,
-} :: any
+-- PLATE: its edge from the tile's, its line, the strip's share of its width.
+local L = { edge = 4, line = 1.5, strip = 0.15, least = 17, most = 28, white = Color3.fromRGB(250, 247, 240), ink = Color3.fromRGB(26, 20, 35) }
+-- KERB: its height of the tile's, a block's length of its height.
+local E = { share = 0.075, least = 6, long = 2.1, black = Color3.fromRGB(18, 14, 24) }
+local F = { edge = 5 } -- the frame's thickness
+local U = { share = 0.86, horizon = 0.7 } -- the sun, of the car's room; its ground, down the car
+local C = { share = 0.52, mark = 0.42, line = 4 } -- the corner, of the tile's height; its mark
+local TURN = 12 -- the buttons' slant, degrees
 
 function CarTiles.now(): string
 	local id = Players.LocalPlayer:GetAttribute(CarTiles.CARDS)
-	return if type(id) == "string" and table.find(CarTiles.LOOKS, id) then id else CarTiles.LOOKS[1]
+	return if type(id) == "string" and table.find(CarTiles.LOOKS, id) then id else CarTiles.FIRST
 end
 
-local function block(parent: GuiObject, name: string, colour: Color3, w: number, h: number): Frame
+local function block(parent: GuiObject, name: string, colour: Color3, w: number, h: number, radius: number?): Frame
 	local f = Make.frame(parent, name, colour, 0)
 	f.Size = UDim2.fromOffset(w, h)
-	Make.corner(f, Theme.radius.md)
+	Make.corner(f, radius or Theme.radius.md)
 	return f
 end
 
@@ -203,41 +218,158 @@ function CarTiles.dress(look: string, body: GuiObject, class: string, w: number,
 			Shine.sway(g, seconds, { Offset = Vector2.new(M.far, 0) })
 		end
 		return { ground = true, foot = "band", left = 0, top = 0, shadow = true }
-	elseif look == "donut" then
-		local rings = D[class]
-		if rings then
-			local clip = Make.frame(body, "Donuts")
-			clip.Position = UDim2.fromOffset(2, 2)
-			clip.Size = UDim2.fromOffset(w - 4, foot)
-			clip.ClipsDescendants = true
-			for i, across in rings do
-				for j = 0, 1 do
-					local n = math.floor(h * (across - j * D.pair))
-					local ring = Make.frame(clip, `Ring{i}{j}`)
-					ring.AnchorPoint = Vector2.new(0.5, 0.5)
-					ring.Position = UDim2.fromOffset(math.floor(car.x + car.w * 0.52), math.floor(car.y + car.h * 0.55))
-					ring.Size = UDim2.fromOffset(n, n)
-					Make.corner(ring, Theme.radius.pill)
-					local s = Make.stroke(ring, c.mark, math.max(2, h * D.thick), 0)
-					-- Fresh where the car is, worn away behind it.
-					local g = Instance.new("UIGradient")
-					g.Transparency = NumberSequence.new({
-						NumberSequenceKeypoint.new(0, 0),
-						NumberSequenceKeypoint.new(0.45, 0.1),
-						NumberSequenceKeypoint.new(1, 0.85),
-					})
-					local turn = 40 + i * 130
-					g.Rotation = turn
-					g.Parent = s
-					if not Motion.calm() then
-						TweenService:Create(g, TweenInfo.new(D.seconds + i, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1), { Rotation = turn + (if i % 2 == 0 then -360 else 360) }):Play()
-					end
-				end
-			end
+	elseif look == "plate" then
+		local top = foot - 1
+		local ph = h - top - L.edge
+		local pw = w - 2 * L.edge
+		if class ~= "common" then
+			-- The class's paint behind the car, dusked: the plate is the bright part.
+			local wall = block(body, "Wall", c.floor, w, h)
+			crossing(wall, class)
 		end
+		local plate = block(body, "Plate", L.white, pw, ph, Theme.radius.sm)
+		plate.Position = UDim2.fromOffset(L.edge, top)
+		Make.stroke(plate, L.ink, L.line, 0)
+		local n = math.clamp(math.floor(w * L.strip), L.least, L.most)
+		-- Rounded at the plate's own end, square where its words are.
+		local clip = Make.frame(plate, "Strip")
+		clip.AnchorPoint = Vector2.new(1, 0)
+		clip.Position = UDim2.fromScale(1, 0)
+		clip.Size = UDim2.new(0, n, 1, 0)
+		clip.ClipsDescendants = true
+		local strip = Make.frame(clip, "Ground", c.mark, 0)
+		strip.Position = UDim2.fromOffset(-Theme.radius.md, 0)
+		strip.Size = UDim2.new(1, Theme.radius.md, 1, 0)
+		Make.corner(strip, Theme.radius.sm)
+		if class == "pack" then
+			strip.BackgroundColor3 = WHITE
+			Prize.foil(strip, true)
+		end
+		local line = Make.frame(plate, "Line", L.ink, 0)
+		line.AnchorPoint = Vector2.new(1, 0)
+		line.Position = UDim2.new(1, -n, 0, 0)
+		line.Size = UDim2.new(0, L.line, 1, 0)
+		local m = math.min(n - 6, ph - 8)
+		if class ~= "pack" then
+			local mark = TierMark.badge(clip, class, m)
+			mark.BackgroundTransparency = 0
+			mark.AnchorPoint = Vector2.new(0.5, 0.5)
+			mark.Position = UDim2.fromScale(0.5, 0.5)
+		end
+		return { ground = true, foot = "clear", keep = true, left = 0, top = 0, right = n + L.edge - 2, shadow = class ~= "common", ink = L.ink, price = L.ink }
+	elseif look == "swatch" then
+		local paint = block(body, "Paint", c.wall, w, foot + Theme.radius.md)
+		if class == "pack" then
+			paint.BackgroundColor3 = WHITE
+			Prize.foil(paint, true)
+		end
+		crossing(paint, class)
+		local ink = Theme.raised.light.ink
+		return { ground = true, foot = "band", left = 0, top = 0, shadow = true, ink = ink, price = ink, footColour = Theme.raised.light.foot }
+	elseif look == "kerb" then
+		local n = math.max(math.floor(h * E.share), E.least)
+		block(body, "Road", if class == "common" then c.floor else c.floor:Lerp(E.black, 0.25), w, foot + Theme.radius.md)
+		local kerb = Make.frame(body, "Kerb", E.black, 0)
+		kerb.Position = UDim2.fromOffset(0, foot - n)
+		kerb.Size = UDim2.fromOffset(w, n + 1)
+		-- As many as end on the colour at both sides.
+		local count = math.max(math.floor(w / (n * E.long)), 3)
+		count += 1 - count % 2
+		local long = w / count
+		for i = 0, count - 1, 2 do
+			local b = Make.frame(kerb, `Block{i}`, if class == "common" then WHITE else c.mark, 0)
+			b.Position = UDim2.fromOffset(math.floor(i * long + 0.5), 0)
+			b.Size = UDim2.new(0, math.floor((i + 1) * long + 0.5) - math.floor(i * long + 0.5), 1, 0)
+		end
+		return { ground = true, foot = "band", left = 0, top = 0, shadow = true }
+	elseif look == "frame" then
+		local card = block(body, "Card", c.mark, w, h)
+		if class == "pack" then
+			card.BackgroundColor3 = WHITE
+			Prize.foil(card, true)
+		end
+		crossing(card, class)
+		local window = Make.frame(body, "Window", Theme.color.block, 0)
+		window.Position = UDim2.fromOffset(F.edge, F.edge)
+		window.Size = UDim2.fromOffset(w - 2 * F.edge, foot - F.edge - 1)
+		Make.corner(window, Theme.radius.sm)
+		return { ground = true, foot = "clear", keep = true, left = 0, top = 0, shadow = false, ink = c.ink, price = c.ink }
+	elseif look == "sun" then
+		block(body, "Sky", Theme.color.block, w, foot + Theme.radius.md)
+		local y = math.floor(car.y + car.h * U.horizon)
+		local sky = Make.frame(body, "Clip")
+		sky.Size = UDim2.fromOffset(w, y)
+		sky.ClipsDescendants = true
+		local n = math.floor(math.min(foot * U.share, w * 0.7))
+		local sun = Make.frame(sky, "Sun", c.mark, 0)
+		sun.AnchorPoint = Vector2.new(0.5, 0)
+		sun.Position = UDim2.fromOffset(math.floor(w / 2), math.max(math.floor(h * 0.045), y - math.floor(n * 0.8)))
+		sun.Size = UDim2.fromOffset(n, n)
+		Make.corner(sun, Theme.radius.pill)
+		if class == "pack" then
+			sun.BackgroundColor3 = WHITE
+			Prize.foil(sun, true)
+		end
+		local sand = Make.frame(body, "Sand", c.floor, 0)
+		sand.Position = UDim2.fromOffset(0, y)
+		sand.Size = UDim2.fromOffset(w, foot - y + 1)
+		return { ground = true, foot = "band", left = 0, top = 0, shadow = true }
+	elseif look == "split" then
+		block(body, "Dark", Theme.color.block, w, foot + Theme.radius.md)
+		local half = block(body, "Half", c.wall, w, foot + Theme.radius.md)
+		if class == "pack" then
+			half.BackgroundColor3 = c.metal.Keypoints[4].Value
+		end
+		local g = Instance.new("UIGradient")
+		g.Rotation = TURN
+		g.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.497, 1),
+			NumberSequenceKeypoint.new(0.503, 0),
+			NumberSequenceKeypoint.new(1, 0),
+		})
+		g.Parent = half
+		return { ground = true, foot = "band", left = 0, top = 0, shadow = true }
+	end
+	-- corner
+	if class == "common" then
 		return { ground = false, foot = "fade", left = 0, top = 0, shadow = false }
 	end
-	CarStripes.new(body, class, w, h, Theme.radius.md)
+	local n = math.floor(h * C.share)
+	local fold = block(body, "Fold", c.mark, n, n)
+	local g = Instance.new("UIGradient")
+	g.Rotation = 45
+	if class == "pack" then
+		fold.BackgroundColor3 = WHITE
+		g.Color = c.metal
+	end
+	g.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.495, 0),
+		NumberSequenceKeypoint.new(0.505, 1),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	g.Parent = fold
+	local m = math.floor(n * C.mark)
+	if class ~= "pack" then
+		local mark = TierMark.badge(body, class, m)
+		mark.BackgroundTransparency = 0
+		mark.Position = UDim2.fromOffset(math.floor(n * 0.08), math.floor(n * 0.08))
+	else
+		local star = Make.text(body, "Star", "★", Theme.type.title, c.ink)
+		star.TextSize = m
+		star.TextXAlignment = Enum.TextXAlignment.Center
+		star.Position = UDim2.fromOffset(math.floor(n * 0.06), math.floor(n * 0.06))
+		star.Size = UDim2.fromOffset(m, m)
+	end
+	-- Under the words, along the tile's foot: the class's line.
+	local rule = Make.frame(body, "Rule")
+	rule.Position = UDim2.fromOffset(0, h - C.line)
+	rule.Size = UDim2.fromOffset(w, C.line)
+	rule.ClipsDescendants = true
+	rule.ZIndex = 2
+	local paint = block(rule, "Paint", c.mark, w, h)
+	paint.Position = UDim2.fromOffset(0, C.line - h)
 	return { ground = false, foot = "fade", left = 0, top = 0, shadow = false }
 end
 

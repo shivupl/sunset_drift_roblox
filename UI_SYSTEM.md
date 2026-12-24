@@ -2376,33 +2376,51 @@ pane, of a card).
   what everyone else sees until the owner picks. Any card goes with any menu,
   on a phone and a PC. The car's picture never moves, and all is still under
   Reduce Motion.
-  - **Cards** (`Components/CarTiles`, colours `Theme.carTile`): `wall` (the
-    class's painted wall and floor, the car's shadow on it), `sign` (a road
-    sign in the class's colour), `banner` (the class across the head in both
-    languages), `strip` (a plate's strip down the side), `metal` (painted
-    metal, its light rolling; the packs' rose gold), `donut` (tyre rings
-    turning), `stripes` (the round below).
-    Tried and dropped: the Arabic word huge behind the car (the car hid it),
-    and a hologram for the packs' metal (half a wide tile was flat blue).
+  - **Cards** (`Components/CarTiles`, colours `Theme.carTile`; twelve, the
+    dealership opens on `plate`): `wall` (the class's painted wall and floor,
+    the car's shadow on it), `sign` (a road sign in the class's colour),
+    `banner` (the class across the head in both languages), `strip` (a plate's
+    strip down the side), `metal` (painted metal, its light rolling; the packs'
+    rose gold), `plate` (the words on a white licence plate, the class its
+    strip), `swatch` (the class's flat colour over a cream label), `kerb`
+    (painted kerb blocks under the car), `frame` (a thick frame and foot in the
+    class's colour), `sun` (a flat disc behind the car on a coloured ground),
+    `split` (the tile cut on the buttons' slant), `corner` (a folded corner
+    with the class's mark, a line along the foot).
+    Tried and dropped: the Arabic word huge behind the car (the car hid it), a
+    hologram for the packs' metal (half a wide tile was flat blue), and the
+    owner's "remove 6 and 7": tyre rings turning (`donut`) and racing stripes
+    (`stripes`, `Components/CarStripes`, deleted).
   - **Side tabs** (`Components/EdgeTabs`; the owner, the same day, of the list's
     top left corner: "some variant where some filter/sorting can happen in side
-    tabs here"): three menus, the first in the row of them. On a PC the tabs
-    stand out of the list's left edge by its top corner, on a phone out of the
-    rail's top edge; the picked one stands 10 px further. `ranks` (a tab per
-    class in its colour; type and order in the row, on a phone two small
-    buttons over the tabs), `types` (17 CARS / SEDAN / SUV / CAN BUY with their
-    pictures; HIGH and LOW PRICE), `lists` (`picks`' collections as spines on a
-    PC, the picked one's name at the head; the order). A phone's order button
-    ends the tabs' row in `types` and `lists`.
+    tabs here", then "the tabs - make way smaller and sleaker and smarter
+    design"): three menus, the first in the row of them. On a PC the tabs stand
+    out of the list's left edge by its top corner, on a phone out of the rail's
+    top edge. Each is only its mark (26 px square on a PC, 32 x 22 on a phone
+    with a 44 px thumb's reach over it); the picked one, and on a PC the one
+    under the pointer, opens to its word. A closed one's word is faded out, not
+    only cut: a phone's showed a sliver of its first letter. `ranks` (a tab per
+    class in its colour; type and order in the row), `types` (ALL / SEDAN / SUV
+    with their pictures; HIGH and LOW PRICE), `lists` (`picks`' collections;
+    the order).
   - **ADMIN** (client `AdminPanel`) stands higher while the dealership is open:
     it lay on a phone's first tab.
-  - **Menus** (`Components/DealerMenus`): `shelves` (a shelf to each class,
-    its buttons jump and light with the scroll; on a PC the exclusives and
-    legendaries fill their row with larger tiles), `picks` (FOR YOU, STREET
-    LEGENDS, BIG 4X4, LUXURY, ALL CARS between arrows; `ShopConfig.carPicks`),
-    `price` (a slider with a notch to each car and a coin at your cash),
-    `filter` (a sheet of type, class, CAN BUY and NOT OWNED, with a count; on
-    a PC the list moves down under it), `tabs` (the round below).
+  - **Menus** (`Components/DealerMenus`; thirteen with the side tabs'): `shelves`
+    (a shelf to each class, its buttons jump and light with the scroll; on a PC
+    the exclusives and legendaries fill their row with larger tiles), `picks`
+    (FOR YOU, STREET LEGENDS, BIG 4X4, LUXURY, ALL CARS between arrows;
+    `ShopConfig.carPicks`), `price` (a slider with a notch to each car and a
+    coin at your cash), `filter` (a sheet of type, class and NOT OWNED, with a
+    count; on a PC the list moves down under it), `tabs` (type tabs with
+    ELITE), `switch` (one slim switch: ALL, SEDAN, SUV, PACK), `modes` (the
+    classes' words sliding past a dot, as a phone camera's modes; tap or
+    swipe), `map` (every class in one list, a thin coloured line down its edge
+    to jump or drag along, a flag at where you are), `line` (plain words, the
+    picked one underlined), `chips` (three small buttons, each walks its own
+    choices).
+  - **No "can buy"** (the owner, the same day: "remove : you can buy from
+    all"): its tab, chip, order and headings are gone from every menu, with
+    `ShopConfig.carSorts`. The order is PRICE down or up.
   - **Keys:** 1 to 6 press the menu's buttons, the arrows walk the cars.
   - Its new words are English fallbacks in the code; `Strings.csv` gets rows
     for the picked menu only.
@@ -2411,20 +2429,12 @@ pane, of a card).
   them different and more subtle than in the garage for the cosmetics ... do
   something to the menu so that idk it can be sorted more"). Same layouts,
   on the phone's rail and the PC's list alike.
-  - **Racing stripes** (`Components/CarStripes`, `Theme.carClass`): flat paint
-    across the tile behind the car, in the buttons' slant. None on a common
-    car, one blue on a rare, two purple on an epic, three gold on a legendary,
-    three of the packs' foil on a pack's. The garage's coloured grounds, glow,
-    rays and running rims are not used here, and the picture never moves. A
-    light crosses a legendary's every 6 s; still under Reduce Motion. They fade
-    into the tile over the words (a gold word was lost on gold foil).
-    One gradient mask with hard edges, not slanted pictures: a thin slanted
-    picture squashes its ends.
+  - **Racing stripes** were this round's effect ("slightly too subtle");
+    deleted with the owner's "remove 6 and 7".
   - **The platform's light** takes the picked car's class
     (`GarageInterior.seam`, 0.35 s); a common car keeps the room's amber.
-  - **Order:** `Shop.sortCars`. The button at the end of the tabs walks LOW
-    PRICE, HIGH PRICE and CAN BUY (the best the cash buys first). In every
-    order the packs' cars lead and your own come last. Kept for the session.
+  - **Order:** `Shop.sortCars`. The menus' PRICE button turns it down or up. In
+    either the packs' cars lead and your own come last. Kept for the session.
   - **ELITE**, a fourth tab: epics, legendaries and the packs' cars.
   - **Opens on** the best car your cash buys, or the nearest to it
     (`Shop.firstCar`), not the list's first; `AheadPlan` warms that one.
