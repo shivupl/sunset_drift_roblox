@@ -27,11 +27,36 @@ sand, and nothing on the map collides except the ground: the asphalt, the
 median strip, the shoulders and the sand tiles. Kerbs are a 3 cm visual lip
 (7 cm until 2026-12-16) with collision off, because a collidable step at
 200 km/h is a launch ramp. The median is level with the asphalt (it was
-4 cm down, and the wheels caught that step). The road carries no wear
-paint: the tyre tracks, seams and repair patches read as raised ridges and
-blocks and were removed 2026-12-16; markings are 2.7 cm proud, not 4.5.
+4 cm down, and the wheels caught that step). The road carries no wear made
+of parts: the tyre tracks, seams and repair patches read as raised ridges and
+blocks and were removed 2026-12-16; markings are 2.7 cm proud, not 4.5. Its
+wear is one flat picture (below, "Wear and tear").
 | `Build.luau` | Part and wedge construction. Not in the original module list; it exists so the performance flags are set in exactly one place instead of six. |
 | `src/client/WorldLights.luau` | The light manager. Client-side because "nearest to the camera" only means something there. |
+
+### Wear and tear (2026-12-25)
+
+The owner: "add some subtle ware and tare around the highway".
+
+- **On the asphalt:** one see-through picture, 32 m by 120 m, laid flat over
+  every highway slab (`Shared.RoadWearConfig`, server `World/RoadWear`, client
+  `RoadWear`): faint wheel tracks, drift marks, thin cracks along, across and
+  at the edges, sand creeping in at both sides. No parts, no height. It was
+  made for the LIGHT slider; the highway now shows 0.8 of it always
+  (`rest.highway`). The meet's lot and the city's streets show none until the
+  slider moves: on the lot, two sandy edges met in one brown stripe at the
+  spawn.
+- **Slab joins:** the picture runs on from slab to slab. Until this day it
+  started over every 80 m (the offset's sign), which cut every line off.
+- **Lane paint:** dashes fade more unevenly and are chipped up to 18% short.
+- **Signs:** each has its own sun fade and rust, by colour alone; the ones on
+  posts lean up to 2 degrees each way. Gantries stay straight. No parts added.
+- **Cost:** 103 highway slabs carry a see-through layer now. Painting it takes
+  0.74 s of work on the owner's Mac, split over 256 frames (2.9 ms each, worst
+  6.3) while loading. No phone measured.
+- **Published games:** an EditableImage needs "Enable Mesh / Image APIs" in the
+  game's settings. Without it the road is bare asphalt. Uploading the picture
+  once would end both this and the painting.
 
 ## The path is the backbone
 
@@ -451,9 +476,9 @@ as it is, and the default for everybody; 1 is that pass.
   bloom, grade, sun rays (`Shared.RealSky`, both hours and the Settings clock);
   the city's and skyline's lit outlines out, the lit windows down, the
   skyline's walls lighter (`Shared.LightMix.kinds`, by part name); the
-  highway's lamps lighting the road at night; painted wear on the asphalt
-  (`Shared.RoadWearConfig`, the halved strengths; one 1024 px EditableImage,
-  made the first time the slider leaves 0).
+  highway's lamps lighting the road at night; the rest of the painted wear
+  (the highway shows 0.8 of it at 0 too, see "Wear and tear")
+  (`Shared.RoadWearConfig`; one 1024 px EditableImage, made while loading).
 - **What cannot:** `LightingStyle` (Realistic or Soft) is a place setting no
   running game may write, so the far end runs under Soft: duller reflections
   than the pass had. Left out on purpose: its props, car paint and glass, lit

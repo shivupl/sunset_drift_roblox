@@ -1580,7 +1580,8 @@ Surface realism. None of it is geometry the car can feel.
 | slabTone | Per-slab colour jitter. 0 gives one flat colour over 2 km, which is the thing that reads as a prop; 0.07 (until 2026-12-16) made the 80 m slabs read as uneven blocks. 0.03 now. |
 | (removed 2026-12-16) | The tyre tracks, slab seams and repair patches. Paint standing 3.5 cm proud, they read as raised ridges and blocks down the road (owner: "random track looking things going down the length that are a tiny bit elevated"). |
 | markingWear | How far each dash's colour is pulled toward the road. 0 is crisp white, which no real road has. |
-| markingFadeMax | Most a worn dash fades into the road. Mixed into the dash's colour, not Transparency, so markings stay opaque parts. |
+| markingFadeMax | Most a worn dash fades into the road. Mixed into the dash's colour, not Transparency, so markings stay opaque parts. 0.45 since 2026-12-25 (0.3). |
+| markingChip | Most of a dash's length worn away, 0 to 1. 0.18; 0.06 before. |
 | medianLineColor (on `road` and on the city's `surface`) | The solid line along the median, yellow since 2026-12-25. Set it to paintColor's value for all white. |
 | renderedAsphaltColor | The grey a dash fades toward: what the asphalt tint renders as (104, 102, 98), not the near-white tint. Re-pick it if asphaltColor moves a lot. |
 
@@ -1801,6 +1802,9 @@ Haze and glow round the backdrop skyline (`Cityscape.luau`). Every layer is a li
 | kinds.&lt;part name&gt; | What that kind of city part becomes at 1: `clear` (how see-through), `more` (that much more see-through than its own), `color`, `lift` (its colour times this; far skyline only), `gui` (its glow's brightness). |
 | lamps | The lamps' lights at 1 at night: sodium colour, brightness 2.2 (4.2 bleached the posts under Soft), cone angle, how far ahead of the camera they are ranked, and at most 6 on a touch screen. |
 | RealSky.options / Air | The far end's light, field by field, per hour. The near end is never written here. |
+| RoadWearConfig.rest | How much of the wear shows with the LIGHT slider at 0: `highway` 0.8, `lot` 0, `city` 0. Lower `highway` for a cleaner road; 0 is bare asphalt. |
+| RoadWearConfig.crossCracks / edgeCracks / cracks / skids | How many of each in one 120 m picture. |
+| signage.wear (WorldConfig) | Signs: `fadeMax` sun fade, `rustMax` posts, `leanMaxDeg` lean of the small ones; `enabled` false for new signs. |
 | RoadWearConfig.strength | How dark each mark on the road is at 1. |
 
 ## DealerLight (the dealership's LIGHT slider)

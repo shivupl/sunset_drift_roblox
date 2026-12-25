@@ -468,7 +468,7 @@ local function buildMarkings(ctx: Context, path: Path, parent: Instance, asphalt
 				local pos = p.position + p.cframe.RightVector * ctx.s(lateralM) + Vector3.new(0, ctx.s(yM), 0)
 				Build.part({
 					name = "Dash",
-					size = Vector3.new(dashWidth, ctx.s(thick), dashLen * rng:NextNumber(0.94, 1.0)),
+					size = Vector3.new(dashWidth, ctx.s(thick), dashLen * rng:NextNumber(1 - w.markingChip, 1.0)),
 					cframe = CFrame.lookAt(pos, pos + p.cframe.LookVector),
 					color = faded(color, fade),
 					material = Enum.Material.Concrete,

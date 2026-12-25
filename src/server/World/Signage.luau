@@ -226,6 +226,35 @@ local function truss(cfg: Config, ctx: Context, parent: Instance, a: Vector3, b:
 	end
 end
 
+-- Sun, dust and rust, once everything stands: colours, and a small lean for
+-- the signs on posts. A gantry spans the road, so it stays straight.
+local POSTS = { SignPost = true, Column = true, Tie = true, Brace = true, Chord = true, Vertical = true, Diagonal = true, Bracket = true, Rail = true }
+local function weather(cfg: Config, folder: Instance)
+	local w = cfg.signage.wear
+	if not w.enabled then
+		return
+	end
+	local rng = Build.rng(w.seed)
+	for _, sign in folder:GetChildren() do
+		local fade, rust = rng:NextNumber(0.3, 1) * w.fadeMax, rng:NextNumber() ^ 2 * w.rustMax
+		local lean = CFrame.Angles(math.rad(rng:NextNumber(-w.leanMaxDeg, w.leanMaxDeg)), 0, math.rad(rng:NextNumber(-w.leanMaxDeg, w.leanMaxDeg)))
+		local post = sign:FindFirstChild("SignPost")
+		local foot = if post and post:IsA("BasePart") then CFrame.new(post.Position - Vector3.new(0, post.Size.Y / 2, 0)) else nil
+		for _, inst in sign:GetDescendants() do
+			if inst:IsA("BasePart") then
+				if POSTS[inst.Name] then
+					inst.Color = inst.Color:Lerp(w.rustColor, rust)
+				elseif inst.Name ~= "BasePlate" then
+					inst.Color = inst.Color:Lerp(w.sunColor, fade)
+				end
+				if foot then
+					inst.CFrame = foot * lean * foot:Inverse() * inst.CFrame
+				end
+			end
+		end
+	end
+end
+
 function Signage.build(cfg: Config, ctx: Context, path: Path, parent: Instance): Folder
 	local sg = cfg.signage
 	local r = cfg.road
@@ -460,6 +489,7 @@ function Signage.build(cfg: Config, ctx: Context, path: Path, parent: Instance):
 		end)
 	end
 
+	weather(cfg, folder)
 	return folder
 end
 

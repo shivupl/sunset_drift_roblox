@@ -269,6 +269,7 @@ function LightMix.start(apply: () -> ())
 		end
 	end
 	player:GetAttributeChangedSignal(Config.ATTRIBUTE):Connect(changed)
+	RoadWear.set(0) -- the highway is a little worn wherever the slider stands
 	changed()
 end
 

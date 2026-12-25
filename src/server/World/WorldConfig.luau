@@ -204,8 +204,11 @@ local config = {
 			-- ridges and blocks on the road ("does not look flat"). The road
 			-- is one even surface now; markings are its only paint.
 			-- Markings are painted, driven over and sun-bleached, never crisp.
+			-- A bit more worn since 2026-12-25 ("subtle ware and tare around
+			-- the highway"): fade 0.3 to 0.45, and dashes chipped short.
 			markingWear = 0.4, -- fraction of each dash's colour pulled toward the road
-			markingFadeMax = 0.3, -- most a worn dash fades into the road
+			markingFadeMax = 0.45, -- most a worn dash fades into the road
+			markingChip = 0.18, -- most of a dash's length worn away
 			-- What a dash fades toward: the grey the asphalt renders as (its
 			-- tint times the colour map), not the near-white tint itself. The
 			-- fade is mixed into the colour so markings stay opaque parts;
@@ -878,6 +881,18 @@ local config = {
 		borderColor = Color3.fromRGB(236, 236, 230),
 		postColor = Color3.fromRGB(150, 152, 156), -- galvanised
 		textColor = Color3.fromRGB(240, 240, 235),
+		-- Sun, dust and rust (2026-12-25, "subtle ware and tare around the
+		-- highway"): every sign its own amount, colour only, so no parts.
+		-- The small signs on posts also stand a hair off straight.
+		wear = {
+			enabled = true,
+			seed = 5151,
+			fadeMax = 0.34, -- most a face goes toward sunColor
+			sunColor = Color3.fromRGB(205, 190, 165),
+			rustMax = 0.5, -- most a post goes toward rustColor
+			rustColor = Color3.fromRGB(120, 78, 50),
+			leanMaxDeg = 2,
+		},
 		-- Real places and roads round Riyadh (2026-12-25; placeholders
 		-- before). The exit numbers and distances are made up for this road.
 		-- Each entry is { arabic, english, shield }.

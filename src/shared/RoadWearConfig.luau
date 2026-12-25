@@ -13,6 +13,15 @@ local RoadWearConfig = {}
 
 RoadWearConfig.TAG = "HajwalaRoadWear"
 
+-- How much of the picture shows with the LIGHT slider at 0, 0 to 1; the
+-- slider takes it from there to all of it. The highway wears it always since
+-- 2026-12-25 (the owner: "add some subtle ware and tare around the highway");
+-- the meet's lot and the city's streets only on the slider, as before: the
+-- lot's sandy edge beside the highway's made one brown stripe through the
+-- asphalt at the spawn. 0 is bare asphalt.
+RoadWearConfig.REST = "Rest" -- the Texture attribute that carries it
+RoadWearConfig.rest = { highway = 0.8, lot = 0, city = 0 }
+
 -- The picture covers one carriageway of six lanes across (32 m) and this
 -- much road along it, then repeats without a seam.
 RoadWearConfig.lanes = 6
@@ -31,19 +40,28 @@ RoadWearConfig.sand = Color3.fromRGB(170, 132, 92) -- orange with the sand since
 -- 2026-12-25, when the game went back to its softer light (the owner on the
 -- realism pass: "a bit too much and takes away from our feeling before"):
 -- there 0.34 / 0.16 / 0.2 / 0.1 / 0.62 / 0.5 / 0.4 made the whole road dark.
+-- Later that day, for the highway always wearing it: the wide marks down (tracks
+-- 0.16 to 0.13), the thin ones up (skids 0.34, cracks 0.25, sand 0.22), which
+-- were too faint to find from the driver's seat.
 RoadWearConfig.strength = {
-	wheelTrack = 0.16, -- the two darker bands every lane gets
+	wheelTrack = 0.13, -- the two darker bands every lane gets
 	oil = 0.08, -- the drip line down the middle of a lane
 	blotch = 0.08, -- slow light and dark over tens of metres
 	grain = 0.05, -- per pixel
-	skid = 0.34, -- a drifter's black lines
-	crack = 0.25, -- sealed cracks, thin tar lines
-	sand = 0.22, -- sand blown in along both edges
+	skid = 0.4, -- a drifter's black lines
+	crack = 0.36, -- sealed cracks, thin tar lines
+	crossCrack = 0.36,
+	sand = 0.27, -- sand blown in along both edges
 }
 RoadWearConfig.trackHalfM = 0.82 -- lane centre to a wheel track
 RoadWearConfig.trackWidthM = 0.36
 RoadWearConfig.sandWidthM = 1.7
 RoadWearConfig.skids = 9 -- pairs of lines per picture
 RoadWearConfig.cracks = 7
+-- Heat cracks across the road: thin, wandering, never edge to edge in one
+-- line. Few, or they read as the slab seams that were taken out.
+RoadWearConfig.crossCracks = 5
+RoadWearConfig.crossCrackHalfM = 0.07 -- a picture row is 12 cm of road
+RoadWearConfig.edgeCracks = 6 -- short ones where the asphalt breaks up beside the sand
 
 return RoadWearConfig

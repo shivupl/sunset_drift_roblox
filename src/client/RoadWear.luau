@@ -62,7 +62,49 @@ local function cracks(rng: Random): { Line }
 			end,
 		})
 	end
+	for i = 1, Cfg.edgeCracks do
+		local inM = rng:NextNumber(0.5, 1.8)
+		local x0 = if i % 2 == 0 then inM else Cfg.widthM - inM
+		local seed = rng:NextNumber(0, 100)
+		table.insert(lines, {
+			from = rng:NextNumber(0, Cfg.lengthM),
+			length = rng:NextNumber(5, 16),
+			half = rng:NextNumber(0.025, 0.04),
+			strength = Cfg.strength.crack * rng:NextNumber(0.6, 1),
+			streak = seed,
+			at = function(t: number)
+				return x0 + 0.7 * math.noise(t * 5, seed) + 0.15 * math.noise(t * 22, seed)
+			end,
+		})
+	end
 	return lines
+end
+
+-- A crack across the road: where it is along the road at each picture column
+-- from `first` on.
+type Cross = { alongM: number, first: number, strength: number, at: { number } }
+
+local function crossCracks(rng: Random): { Cross }
+	local all: { Cross } = {}
+	for _ = 1, Cfg.crossCracks do
+		local seed = rng:NextNumber(0, 100)
+		local lengthM = rng:NextNumber(5, 15)
+		local fromM = rng:NextNumber(0, Cfg.widthM - lengthM)
+		local first = math.floor(fromM / Cfg.widthM * Cfg.size.X) + 1
+		local last = math.floor((fromM + lengthM) / Cfg.widthM * Cfg.size.X)
+		local at = table.create(last - first + 1, 0)
+		for x = first, last do
+			local m = x * Cfg.widthM / Cfg.size.X
+			at[x - first + 1] = 1.3 * math.noise(m * 0.3, seed) + 0.35 * math.noise(m * 1.7, seed)
+		end
+		table.insert(all, {
+			alongM = rng:NextNumber(0, Cfg.lengthM),
+			first = first,
+			strength = Cfg.strength.crossCrack * rng:NextNumber(0.6, 1),
+			at = at,
+		})
+	end
+	return all
 end
 
 local function paint(): EditableImage?
@@ -79,6 +121,7 @@ local function paint(): EditableImage?
 	for _, line in cracks(rng) do
 		table.insert(lines, line)
 	end
+	local across = crossCracks(rng)
 
 	-- What does not change along the road, once per column.
 	local track, oil, edge = table.create(w, 0), table.create(w, 0), table.create(w, 0)
@@ -91,7 +134,7 @@ local function paint(): EditableImage?
 	end
 
 	local rubber, sand = Cfg.rubber, Cfg.sand
-	local ROWS = 16
+	local ROWS = 4 -- 16 until every load paints it (2026-12-25)
 	local TURN = math.pi * 2
 	local black = table.create(w, 0)
 	for top = 0, h - 1, ROWS do
@@ -114,6 +157,20 @@ local function paint(): EditableImage?
 						local d = math.abs((x - 0.5) * mPerPx - at) / line.half
 						local cover = math.clamp(2.2 - d * 1.6, 0, 1) * a
 						black[x] = math.max(black[x] or 0, cover)
+					end
+				end
+			end
+			for _, c in across do
+				local off = (alongM - c.alongM + Cfg.lengthM / 2) % Cfg.lengthM - Cfg.lengthM / 2
+				if math.abs(off) < 2.5 then
+					local n = #c.at
+					for i, y in c.at do
+						local cover = 1.5 - math.abs(off - y) / Cfg.crossCrackHalfM
+						if cover > 0 then
+							local x = c.first + i - 1
+							local ends = math.min(1, i / 40, (n - i) / 40)
+							black[x] = math.max(black[x] or 0, math.min(1, cover) * c.strength * ends)
+						end
 					end
 				end
 			end
@@ -145,10 +202,14 @@ local function paint(): EditableImage?
 	return image
 end
 
--- How much of it shows, 0 to 1 (the LIGHT slider). It is painted the first
--- time any does.
-local shown = 0
+-- The LIGHT slider, 0 to 1. Each Texture goes from what it always shows (its
+-- Rest attribute, the server's) to all of it.
+local slider = 0
 local begun = false
+local function clearness(t: Texture): number
+	local rest = tonumber(t:GetAttribute(Cfg.REST)) or 0
+	return (1 - rest) * (1 - slider)
+end
 local function start()
 	task.spawn(function()
 		local ok, image = pcall(paint)
@@ -160,7 +221,7 @@ local function start()
 		local function wear(inst: Instance)
 			if inst:IsA("Texture") then
 				inst.TextureContent = content
-				inst.Transparency = 1 - shown
+				inst.Transparency = clearness(inst)
 			end
 		end
 		CollectionService:GetInstanceAddedSignal(Cfg.TAG):Connect(wear)
@@ -171,14 +232,14 @@ local function start()
 end
 
 function RoadWear.set(share: number)
-	shown = math.clamp(share, 0, 1)
-	if shown > 0 and not begun then
+	slider = math.clamp(share, 0, 1)
+	if not begun and (slider > 0 or math.max(Cfg.rest.highway, Cfg.rest.lot, Cfg.rest.city) > 0) then
 		begun = true
 		start()
 	end
 	for _, inst in CollectionService:GetTagged(Cfg.TAG) do
 		if inst:IsA("Texture") then
-			inst.Transparency = 1 - shown
+			inst.Transparency = clearness(inst)
 		end
 	end
 end

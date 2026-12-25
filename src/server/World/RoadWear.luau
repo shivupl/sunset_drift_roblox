@@ -10,8 +10,9 @@ local Cfg = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RoadW
 
 local RoadWear = {}
 
--- `lanes`: how many of the picture's lanes the slab's width shows.
-local function lay(part: BasePart, lanes: number, mps: number, shift: number)
+-- `lanes`: how many of the picture's lanes the slab's width shows. `rest`:
+-- how much of it shows without the LIGHT slider.
+local function lay(part: BasePart, lanes: number, mps: number, shift: number, rest: number)
 	local alongX = part.Size.X > part.Size.Z
 	local width = if alongX then part.Size.Z else part.Size.X
 	local along = if alongX then part.Size.X else part.Size.Z
@@ -21,7 +22,8 @@ local function lay(part: BasePart, lanes: number, mps: number, shift: number)
 	local t = Instance.new("Texture")
 	t.Name = "RoadWear"
 	t.Face = Enum.NormalId.Top
-	t.Transparency = 1 -- the clients show it (LightMix)
+	t.Transparency = 1 -- the clients show it, once they have painted it
+	t:SetAttribute(Cfg.REST, rest)
 	t.Rotation = if alongX then 90 else 0
 	t.StudsPerTileU = tileAcross
 	t.StudsPerTileV = tileAlong
@@ -31,35 +33,38 @@ local function lay(part: BasePart, lanes: number, mps: number, shift: number)
 		t.OffsetStudsU = width / 2
 		start += along / 2
 	end
-	t.OffsetStudsV = (start + shift) % tileAlong
+	-- Minus: an offset moves the picture along, so a slab further on needs it
+	-- moved back. With a plus every line broke off at each slab's end (seen
+	-- from above, 2026-12-25).
+	t.OffsetStudsV = -(start + shift) % tileAlong
 	CollectionService:AddTag(t, Cfg.TAG)
 	t.Parent = part
 end
 
 function RoadWear.lay(world: Instance, mps: number): number
 	local count = 0
-	local function each(root: Instance?, name: string, lanes: number)
+	local function each(root: Instance?, name: string, lanes: number, rest: number)
 		if not root then
 			return
 		end
 		for _, inst in root:GetDescendants() do
 			if inst:IsA("BasePart") and inst.Name == name then
 				-- The far carriageway shows another stretch of the picture.
-				lay(inst, lanes, mps, if inst.Position.X > 0 then 0 else 170)
+				lay(inst, lanes, mps, if inst.Position.X > 0 then 0 else 170, rest)
 				count += 1
 			end
 		end
 	end
 	local road = workspace:FindFirstChild("Road")
-	each(road and road:FindFirstChild("Surface"), "Asphalt", 6)
+	each(road and road:FindFirstChild("Surface"), "Asphalt", 6, Cfg.rest.highway)
 	-- One picture across a wing (48 m): a seam in the middle of it was a
 	-- stripe of sand down the lot.
-	each(road and road:FindFirstChild("TransitionPad"), "PadWing", 6)
-	each(road, "Bay", 6)
+	each(road and road:FindFirstChild("TransitionPad"), "PadWing", 6, Cfg.rest.lot)
+	each(road, "Bay", 6, Cfg.rest.lot)
 	local city = world:FindFirstChild("City")
 	local streets = city and city:FindFirstChild("Streets")
-	each(streets, "Asphalt", 3.5) -- three lanes and the parking lane
-	each(streets, "SideStreet", 2)
+	each(streets, "Asphalt", 3.5, Cfg.rest.city) -- three lanes and the parking lane
+	each(streets, "SideStreet", 2, Cfg.rest.city)
 	return count
 end
 

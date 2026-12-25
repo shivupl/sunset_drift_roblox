@@ -223,8 +223,9 @@ function World.build(): Result
 			print(`[World] variants: sand on {sand} parts, asphalt on {asphalt}`)
 		end
 
-		-- What traffic and sand leave on that asphalt, clear until a player's
-		-- LIGHT slider shows it; the clients paint it.
+		-- What traffic and sand leave on that asphalt: a little on the
+		-- highway always, the rest on a player's LIGHT slider. The clients
+		-- paint it.
 		local worn = RoadWear.lay(world, ctx.mps)
 		if cfg.debug.report then
 			print(`[World] road wear laid on {worn} slabs`)
