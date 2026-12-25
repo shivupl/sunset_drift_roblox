@@ -782,11 +782,14 @@ function RoadNetwork.build(cfg: Config, world: Folder): (Model, Path, Context)
 		name = "Bay",
 		size = Vector3.new(bayW, s(r.thicknessM), bayLen),
 		cframe = bayCf,
+		-- The wing's own asphalt (2026-12-26): in dark concrete it was a black
+		-- square laid on the lot. It grips as the concrete did.
 		color = r.bayColor,
-		material = Enum.Material.Concrete,
+		material = Enum.Material.Asphalt,
 		parent = road,
 		collide = true,
 	})
+	bay.CustomPhysicalProperties = PhysicalProperties.new(Enum.Material.Concrete)
 
 	-- Slot lines across the bay, one each side of every CarSpawner slot,
 	-- so the parked cars sit in marked bays rather than on a blank slab.

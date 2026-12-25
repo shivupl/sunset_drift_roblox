@@ -13,7 +13,7 @@ only in the place file. Change a number in the config and restart the server.
 | `RoadNetwork.luau` | The path, both carriageways, the median, shoulders, kerbs, ground, bay, spawn; and the markings and wear, which it puts in a separate streamed `RoadDetail` model. |
 | `Lighting.luau` | Lamp posts on both shoulders and down the median (one store mesh each), sky, atmosphere, every Lighting setting. |
 | `Signage.luau` | Lattice gantries with a framed board over each carriageway, roadside boards on twin posts, speed-limit signs. |
-| `Station.luau` | The petrol station beside the parking bay: canopy, pump islands, shop, forecourt, aprons, price totem, parked cars, palms. Primitives only. |
+| `Station.luau` | The petrol station beside the parking bay: canopy, pump islands, shop, forecourt, aprons, price totem (printed on both faces), parked cars, palms. Primitives, but for the cars and palms. |
 | `Garage.luau` | The two-bay workshop on the pad's left wing, across the road from the bay: turntable, backdrop, lift, dressing, apron. Primitives only. |
 | `Cityscape.luau` | The backdrop skyline: a low beige city along the right of the road, its haze and glow, and where Riyadh's own towers stand (client `Riyadh` builds those). |
 | `Scatter.luau` | Palms, scrub clusters, acacia trees, rocks, debris, dune ridges, and the roadside camps: tent, carpet, camels. |
@@ -591,40 +591,64 @@ Both must be set by hand in Studio. A runtime script cannot write them, and
 `Workspace.StreamingEnabled` is already on. Under Voxel the raking shadows
 this hour is built around do not render, and the scene falls flat.
 
-## The meet (`Meet.luau`)
+## The meet (`Meet.luau`, `MeetCafe.luau`, `MeetKit.luau`)
 
 The spawn bay, dressed as a hajwala car meet (2026-12-16; the owner: the
 spawn "needs to be way more coherent and detailed including where you spawn
-where the car spawns"). Before it the bay was a bare slab with eleven 32 m
-slot lines, the player appeared 26 m behind it facing down the road, a
-roadside sign's posts stood in stall 1 where the first player's car is
-parked, and a gantry leg a metre from it. Laid out in the order a player
-meets it, all in the bay's frame (WorldConfig `meet`):
+where the car spawns"), and rebuilt on 2026-12-26 as a small desert rest stop
+(the owner: "further rework refine and polish the spawn, details buildings
+etc ... integrated with the environment around ... without braking any game
+mechanics"). What the game reads did not move: the bay's frame, the stalls,
+the spawn. Everything is in the bay's frame (WorldConfig `meet`), in the
+order a player meets it:
 
-- **Where you stand.** A paved walkway behind the stalls, 2 cm proud, under
-  a timber pergola whose slats stripe it with shade, with benches. The
-  `PlayerSpawn` is moved onto it: measured, the character lands at the
-  walkway's middle facing the cars and the road out. The pergola's roof
-  starts 2 m back from the walkway's front edge (`pergola.frontInsetM`,
-  2026-12-16): at the edge, the car's chase camera in its stall sat 0.2 m
-  inside the roof and a slat filled the bottom third of the first view.
+- **Where you stand.** An eight-point star in a paved plaza, 2 cm proud of
+  the lot, with a timber shade to either side and nothing between you and the
+  way out. `PlayerSpawn` is moved onto the star (measured: 0, 8).
 - **Where your car is.** Ten marked, numbered stalls, 4 m by 6 m, exactly
-  CarSpawner's slots: measured, a kit car lands 2.3 by 4.6 m in the middle
-  of stall 1.
-- **The way out.** A lit HAJWALA arch over the lot's front edge, then four
-  painted chevrons down the wing toward the merge.
-- **The hangout.** A majlis (rug, floor cushions, a low table, dallah and
-  finjan) under an areesh shade, a karak truck with its hatch to the
-  walkway, three palm planters, two floodlight masts whose heads are on the
-  lamp light pool, and a footpath across the pad's edge to the station.
+  CarSpawner's slots. The lot under them is the wing's own asphalt now; in
+  dark concrete it was a black square. It keeps concrete's
+  `CustomPhysicalProperties`, as do the plaza and footpath, because the kit
+  car's tyres use real contact friction.
+- **The way out.** Two plastered pillars with stepped teeth and a light steel
+  truss carrying هجولة / HAJWALA on both faces, then four painted chevrons.
+- **Behind you.** A Najdi karak cafe: mud plaster on a stone foot, a corner
+  tower, white teeth and triangular vents, palm beams, a painted door, lit
+  lattice windows, a hatch with a striped awning and a priced board, a
+  veranda with two floor seatings, a water cooler (ماء سبيل). In front of it
+  a fire ring with a mud bench and three standing tables.
+- **Round it.** Low stone walls with sand blown against them, planted beds,
+  the highway's palm, scrub and sandstone boulders in the sand toward the
+  station.
 
-Signs no longer stand on the pad or its tapers (`Signage.luau` `onPad`): the
-gantry at 1,500 m and the roadside boards at 1,250 and 1,750 m are gone, and
-the arch is the landmark there now. Checked in screenshots the same day, which found three faults since fixed: a pergola post stood 2.6 m in front of the spawn, the stall numbers were squashed across their strip (a Top-face SurfaceGui lays its width along the part's z), and the benches stood end-on. Cost: 137 parts, three SurfaceGuis,
-about 2 draw calls in the driver's view at the spawn. Nothing collides but
-the walkway and footpath, which are flush.
+Rules it keeps: nothing over 3 m high nearer the cars than z 7.6 (the chase
+camera swings there); nothing collides but the flush ground and the cafe's
+walls (8 of 963 parts); planters by the gate are no wider than its pillars, as
+stall 1 drives out past the left one. A mast has one live light: two burnt the
+paving white. Lamp cores are a pale warm (255, 219, 180): a deeper orange in
+Neon blooms yellow-green. `MeetKit` holds the shapes (a tooth is one box on
+its corner, half in the wall; a vent is the same box in a dark colour behind a
+band), and the garage's planting uses it too.
+
+| | Before | 2026-12-26 |
+|---|---|---|
+| Meet parts | 137 | 963 |
+| Of them colliding | walkway, footpath | those two and the cafe's 6 walls |
+| Station parts | 126 | 91 |
+| Frame at the spawn, looking at the cafe (Studio on the owner's Mac) | 16.7 ms without the meet | 16.7 ms with it (capped at 60) |
+| Triangles drawn in that view | 280,000 without it | 332,000 with it |
+
+Not measured on a phone. A kit car driven straight out of stall 1 reached 119
+km/h past the chevrons, its height never changing.
+
+Signs do not stand on the pad or its tapers (`Signage.luau` `onPad`).
 
 ## The petrol station (`Station.luau`)
+
+Since 2026-12-26 its palms are the highway's slim palm and its two parked cars
+the city's saloon (`AssetRegistry`): the part-built ones, nine flat wedges on a
+post and boxes with painted windows, looked it beside the rebuilt meet. The
+rest is still parts, and where the text below says "no meshes" it means that.
 
 The first structure in the game: a ring-road station, named نجمة الدرب /
 NAJMAT AL DARB (invented, no real brand), set back beside the parking bay on

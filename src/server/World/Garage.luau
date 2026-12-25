@@ -41,6 +41,7 @@ local WorldConfig = require(script.Parent.WorldConfig)
 local Build = require(script.Parent.Build)
 local RoadNetwork = require(script.Parent.RoadNetwork)
 local WorldLighting = require(script.Parent.Lighting)
+local MeetKit = require(script.Parent.MeetKit)
 local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UITheme"))
 
 type Config = WorldConfig.Config
@@ -901,6 +902,17 @@ function Garage.build(cfg: Config, ctx: Context, path: Path, parent: Instance): 
 		local gui = faceGui(b, Enum.NormalId.Back, 40, 1)
 		rect(gui, 0, 0.62, 1, 0.12, dark)
 		rect(gui, 0, 0.82, 1, 0.12, dark)
+	end
+	do
+		-- The kit's z runs back, so the building's v is its -z.
+		local mc = cfg.meet.colors
+		local kit = MeetKit.new(o, S, ctx.mps, g.seed, mc.rock)
+		for _, b in g.beds do
+			kit.bed(current, b[1], -b[4], b[3], -b[2], b[5], mc.stone, mc.sand)
+		end
+		for _, p in g.bedPalms do
+			kit.prop(current, cfg.meet.palm, p[1], 0.2, -p[2], p[3], rng:NextNumber(0, 360), cfg.shadows.palms)
+		end
 	end
 
 	------------------------------------------------------------------

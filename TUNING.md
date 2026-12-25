@@ -1731,16 +1731,21 @@ The spawn bay as a car meet (`Meet.luau`). Every position is metres in the bay's
 |---|---|
 | enabled | The whole meet. Off leaves the bare bay (turn `road.baySlotLines` back on with it). |
 | stall | Stall line length and width, and where the head line runs behind the row. The stalls follow `CarConfig.spawn` slots. |
-| walkway | The paved strip you stand on: its z range, half width and colour. Flush (2 cm) and collidable. |
-| spawnAt | Where the SpawnLocation is put on the walkway; the character faces -z, at the cars. |
-| pergola | Its height, post and slat spacing, timber and steel colours. Slats and beams cast shadow. Posts every 8.4 m (7 put one on the centre line, 2.6 m in front of the spawn); the benches sit in the bays either side of the spawn. |
-| mast | The two floodlight masts: height and place. Their heads are lamp-pool heads. |
-| arch | The arch over the way out: its z, half span, height, beam depth and the two words on it. |
-| chevrons | Count, first tip, spacing and lateral of the painted chevrons from the arch to the merge. |
-| majlis / karak | Where the majlis and the karak truck stand, and the truck's two words. |
-| planters | The palm planters. The left one keeps clear of the highway lamp at x -23, z 15. |
+| seed | The shrubs, stones and cushions' small turns. Another number, another scatter. |
+| plaza | The paved ground behind the stalls, by its four edges. Flush (2 cm), collidable, grips as concrete. |
+| spawnAt | Where the SpawnLocation is put, and the star with it; the character faces -z, at the cars. |
+| shades / shade | The two timber shades: their x ranges; their z range and height. Keep the front (z0) past 7.6 or the chase camera clips the roof. |
+| mast | The two floodlight masts: height and place. One lamp-pool head each. |
+| gate | The way out: its z, half span, pillar width and height, the truss's depth, the sign's size and two words. |
+| chevrons | Count, first tip, spacing and lateral of the painted chevrons from the gate to the merge. |
+| cafe | The karak cafe: its footprint and height, the hatch, the tower, the door, the windows, the veranda and the floor seatings (x and width). |
+| karak | The hatch's two words, and the board's items and prices. |
+| fire / tables | The fire ring; the standing tables. |
+| wall / wallX / wallFrontZ | The low stone walls: height, thickness, pier spacing; where they stand. |
+| beds / palms / palm / desert | Planted beds (x0, z0, x1, z1, shrubs); palms (x, z, scale) and which palm; the clumps and trees in the sand toward the station. |
 | footpath | How far the footpath runs out to the station, and its width. |
-| accent | The sunset orange on the arch line, the truck's stripe and awning. |
+| colors | Every surface. `stone` and `paver` much paler burn out under the masts; `lamp` deeper blooms yellow-green. |
+| accent | The sunset orange of هجولة on the gate. |
 
 ## build
 How the world build is ordered against the join (WorldConfig `build`, `World/init.luau`).
@@ -1863,7 +1868,7 @@ The petrol station (`Station.luau`). Metres in a local frame: u across the road 
 | islands.* | The two islands' u positions, length, width and kerb height. |
 | shop.* | Centre, depth, length, height and parapet of the shop. |
 | pylon.* | The price totem: position, height, width and how far it turns toward oncoming traffic. |
-| palms / parkedCars | Palm positions (from parts, 96 triangles each) and how many parked cars (100 each). |
+| palms / parkedCars | The highway's palm: u, v, scale each. How many parked saloons. |
 | colors.* | Every station colour: concrete and apron tints, brand green and gold, sandstone, glass, the warm strip lenses. |
 
 ## garage
@@ -1889,6 +1894,7 @@ The garage workshop (`Garage.luau`, WORLD.md "The garage"). Metres in a local fr
 | apron.* | Painted apron: number of bays, where they start, bay width and depth, line width, the lettering and arrow positions, the hatch depth. |
 | tyreMarks.* / oilStains.* | How many, their transparency range, width / size range. Painted frames, not parts. |
 | props | The workshop dressing: `{ kind, u, v, yawDeg, y?, widthM?, heightM?, load?, count? }`. Kinds: workbench, toolBoard, rollCab, compressor, hoseReel, shelf (load "tyres" or "boxes"), tyreStack, drum, jack, extinguisher. (u, v) is the back edge's middle for wall things (lined faces at u = +-12.66, v = +-7.66), the centre otherwise; yawDeg 0 backs onto the back wall, 90 the right, -90 the left, 180 the front. |
+| beds / bedPalms | Planted beds at the building's far end and back (u0, v0, u1, v1, shrubs) and their palms (u, v, scale), in the meet's stone and sand. |
 | keepOutMarginM | How far scatter and dune life stay off the building and apron (8). |
 | colors.* | Every colour: sandstone (the station's), lining and dado, floor #8C8A84, backdrop #6E6A64, turntable #4A4C50, ring #2A2A2C, the sign (UITheme asphalt900, paint, sodium), strip #FFECC8, the lift, roll cab, compressor, racks, stock. |
 

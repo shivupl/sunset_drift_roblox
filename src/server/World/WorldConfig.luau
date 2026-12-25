@@ -183,7 +183,7 @@ local config = {
 		-- The solid line along the median is yellow and the outer one white
 		-- (2026-12-25). Set this to paintColor's value for all white.
 		medianLineColor = Color3.fromRGB(226, 172, 52),
-		bayColor = Color3.fromRGB(104, 104, 108),
+		bayColor = Color3.fromRGB(240, 234, 224), -- the pad's own (104, 104, 108 in concrete until 2026-12-26: a dark square on the lot)
 		-- The asphalt itself: a MaterialVariant on Roblox's Asphalt, built
 		-- from ambientCG Asphalt031 (CC0), a plain mid-grey road surface,
 		-- colour and OpenGL normal uploaded as images. It replaced Road007,
@@ -565,7 +565,7 @@ local config = {
 		-- The price totem at the pad edge 40 m before the entrance: 14 m, so it is
 		-- what a driver on the highway sees first of a site set back past the bay.
 		pylon = { u = -34, v = -110, heightM = 14, widthM = 3.2, yawTowardRoadDeg = 25 },
-		palms = { { -31, 66 }, { 64, -64 }, { 64, 2 } }, -- built from parts, 96 triangles each
+		palms = { { -31, 66, 0.9 }, { 64, -64, 1 }, { 64, 2, 0.8 }, { 61, 8, 0.62 } }, -- u, v, scale; the highway's own palm since 2026-12-26 (they were nine flat wedges on a post)
 		parkedCars = 2,
 
 		colors = {
@@ -616,40 +616,107 @@ local config = {
 	-- station), z along it (+ back toward the start line; the cars face -z,
 	-- the way out). The cars' stalls are CarSpawner's slots (CarConfig.spawn:
 	-- ten, 4 m apart from x = -18, at z = 0). Nothing here collides except
-	-- the walkway and the footpath, which are flush ground.
+	-- the plaza and the footpath, which are flush ground, and the cafe's walls.
+	--
+	-- Rebuilt on 2026-12-26 as a small desert rest stop (owner: "further
+	-- rework refine and polish the spawn, details buildings etc ... look a lot
+	-- better and integrated with the environment around ... without braking any
+	-- game mechanics"). What the game reads did not move: the stalls, the spawn
+	-- and the bay's frame. The black slab, the black box of an arch, the food
+	-- truck made of boxes and the one long pergola across the view are gone.
 	meet = {
 		enabled = true,
+		seed = 4242,
 		stall = { lengthM = 6, lineWidthM = 0.12, headLineZ = 3.2 },
-		-- Where you stand: a paved strip behind the stalls, 2 cm proud.
-		walkway = { z0 = 5, z1 = 11, halfWidthM = 22, color = Color3.fromRGB(198, 186, 160) },
-		-- The player spawns here, facing the cars and the road out.
+		-- The paved plaza behind the stalls, 2 cm proud of the lot, with the
+		-- walkway's old front edge (5 m): where you stand.
+		plaza = { x0 = -22.3, x1 = 22.3, z0 = 5, z1 = 35.5 },
+		-- The player spawns here, facing the cars and the road out, on the star.
 		spawnAt = { x = 0, z = 8 },
-		-- A timber pergola over the walkway: its slats' shadows stripe the
-		-- paving at golden hour.
-		pergola = { heightM = 3.4, postEveryM = 8.4, -- 8.4 (was 7) so no post stands on the centre line, 2.6 m in front of the spawn
-			 slatEveryM = 2, timber = Color3.fromRGB(112, 76, 48), steel = Color3.fromRGB(50, 48, 52),
-			-- The roof's front edge this far back from the walkway's (2026-12-16):
-			-- at the walkway's edge the chase camera (KitTune.camera, 5.3 m behind
-			-- and 3.7 m over the car in its stall) sat 0.2 m inside the roof, level
-			-- with the slats, so a player's first view was a wooden slat across the
-			-- bottom third of the screen. From 7.1 m it clears the camera's swing
-			-- round the car up to a zoom of 1.13; the spawn (8 m) and the benches
-			-- stay in its shade.
-			frontInsetM = 2 },
-		-- Two floodlight masts at the walkway's ends, on the lamp light pool.
-		mast = { heightM = 12, x = 21.5, z = 11.6 },
-		-- A lit arch over the lot's way out.
-		arch = { z = -21, halfSpanM = 22.5, heightM = 7, beamM = 1.4, arabic = "هجولة", english = "HAJWALA" },
-		-- Painted chevrons on the wing from the arch to the highway.
+		-- Two timber shades either side of the spawn. Between them (x -6.5 to
+		-- 6.5) nothing stands, so the first view is the cars, the gate and the
+		-- road. Nothing over 3 m high comes nearer the cars than z 7.6: the
+		-- chase camera (KitTune.camera, 5.3 m behind and 3.7 m over a car in its
+		-- stall) swings there up to a zoom of 1.13.
+		shades = { { x0 = -18.6, x1 = -7.4 }, { x0 = 7.4, x1 = 18.6 } },
+		shade = { z0 = 8.6, z1 = 12.6, heightM = 3.1 },
+		-- Two floodlight masts at the plaza's front corners, on the lamp light pool.
+		mast = { heightM = 11, x = 21.4, z = 11.6 },
+		-- The way out: two plastered pillars and a light truss with the name.
+		gate = { z = -21, halfSpanM = 22.4, pillarM = 2, heightM = 7.6, trussM = 0.95, signWidthM = 13, signHeightM = 2.1, arabic = "هجولة", english = "HAJWALA" },
+		-- Painted chevrons on the wing from the gate to the highway.
 		chevrons = { count = 4, firstZ = -30, everyM = 16, lateralM = -6 },
-		-- Behind the walkway: a majlis under an areesh shade and a karak truck.
-		majlis = { x = -12, z = 15.5 },
-		karak = { x = 9, z = 15.5, arabic = "كرك", english = "KARAK" },
-		-- Palm planters at the back corners and the middle.
-		planters = { { x = -19, z = 17.5 }, { x = 21, z = 17 }, { x = -1.5, z = 16 } }, -- the left one clear of the highway lamp at x -23, z 15
-		planterPalm = "slimPalm", -- the highway's palm, as the meet is outside the city
-		-- A footpath from the walkway's outer end to the station forecourt.
-		footpath = { toX = 37, widthM = 3 },
+		-- The karak cafe (MeetCafe.luau): the long room, the hatch it sells
+		-- from, the corner tower, the veranda and its floor seating.
+		cafe = {
+			x0 = -12.5, x1 = 12.6, z0 = 22, z1 = 30, heightM = 4.5,
+			hatch = { x0 = 5.2, x1 = 9, sillM = 1.05, topM = 2.45 },
+			tower = { x0 = 9, x1 = 13.4, z0 = 21.3, z1 = 25.7, heightM = 8.8 },
+			doorX = 2.7,
+			windows = { -10.6, -7.6, -4.6, -1.6 },
+			veranda = { x0 = -12.4, x1 = 4.5, depthM = 3.6, heightM = 2.9, posts = 6 },
+			seating = { { x = -9.6, w = 5.2 }, { x = -3.6, w = 5.2 } },
+		},
+		karak = {
+			arabic = "كرك", english = "KARAK",
+			-- What the board says, with the price in riyals.
+			menu = { { "كرك", "2" }, { "زعفران", "3" }, { "حبق", "2" }, { "قهوة", "5" } },
+		},
+		-- The fire ring, left of the cafe, with a mud bench round three sides.
+		fire = { x = -17.4, z = 21.5 },
+		-- Standing tables in front of the hatch.
+		tables = { { x = 6.2, z = 17.4 }, { x = 10.6, z = 16.6 }, { x = 15.6, z = 18 } },
+		-- Low stone walls round the lot's desert side and back; the first is
+		-- open at the footpath.
+		wall = { heightM = 0.7, thickM = 0.36, pierEveryM = 6.5 },
+		wallX = 22.9,
+		wallFrontZ = -19.6,
+		-- Planted beds, x0, z0, x1, z1 and how many shrubs.
+		beds = {
+			{ -22.2, 13.2, -20, 32.6, 9 },
+			{ -19.6, 32.8, 22.4, 35.2, 16 },
+			{ 15.4, 24.4, 22.4, 32.6, 8 },
+		},
+		-- Palms: x, z, scale. In the beds, never in a line of sight from the
+		-- spawn to the cars or the gate.
+		palms = {
+			{ -21.1, 17, 0.8 }, { -21.1, 27.5, 0.95 },
+			{ -14.6, 34, 0.9 }, { -5, 34.1, 0.72 }, { 9.6, 34, 0.84 },
+			{ 17.4, 30.6, 1 }, { 20.6, 26.4, 0.74 },
+		},
+		palm = "slimPalm", -- the highway's palm, as the meet is outside the city
+		-- The strip of sand between the lot and the station: scrub and stones in
+		-- loose clumps (x, z, how many), and two trees.
+		desert = {
+			clumps = { { 27.5, -12, 4 }, { 30.5, 1, 3 }, { 28.4, 15.5, 5 }, { 31, 27, 4 }, { 27, 36, 3 } },
+			trees = { { 30.6, 20.5, 1.05 }, { 28.6, -5.5, 0.8 } },
+		},
+		-- A footpath from the plaza to the station forecourt.
+		footpath = { toX = 37, z = 8, widthM = 3 },
+		colors = {
+			plaster = Color3.fromRGB(206, 164, 116), -- sun-baked mud plaster
+			plasterDark = Color3.fromRGB(178, 136, 92),
+			gypsum = Color3.fromRGB(236, 222, 196), -- the white on teeth and frames
+			hole = Color3.fromRGB(52, 34, 24),
+			stone = Color3.fromRGB(176, 158, 128), -- limestone kerbs and caps (paler than this burns out under the masts)
+			stoneDark = Color3.fromRGB(158, 128, 92),
+			paver = Color3.fromRGB(162, 142, 114),
+			paverDark = Color3.fromRGB(112, 88, 68),
+			paverRed = Color3.fromRGB(138, 84, 62),
+			sand = SAND, -- the desert's own, so a drift reads as blown in from it
+			timber = Color3.fromRGB(150, 104, 64),
+			timberDark = Color3.fromRGB(92, 60, 38),
+			trunk = Color3.fromRGB(128, 94, 62),
+			mat = Color3.fromRGB(196, 164, 110), -- woven palm leaf
+			sadu = Color3.fromRGB(104, 34, 30), -- madder red; brighter reads as plastic by lamplight
+			saduDark = Color3.fromRGB(56, 24, 26),
+			cream = Color3.fromRGB(238, 226, 200),
+			accentCloth = Color3.fromRGB(150, 66, 40),
+			steel = Color3.fromRGB(58, 56, 58),
+			warm = Color3.fromRGB(255, 196, 120), -- light through a window
+			lamp = Color3.fromRGB(255, 219, 180), -- a lantern's core: 255, 206, 142 bloomed yellow-green, 255, 226, 196 plain white
+			rock = Color3.fromRGB(186, 146, 108), -- desert stones
+		},
 		accent = Color3.fromRGB(255, 122, 61), -- the UI's sunset orange
 	},
 
@@ -757,6 +824,13 @@ local config = {
 			{ kind = "toolBoard", u = -12.66, v = -2.2, yawDeg = -90, y = 1.3, widthM = 1.8, heightM = 1.0 },
 			{ kind = "extinguisher", u = -3.4, v = -7.66, yawDeg = 180, y = 0.8 },
 		} :: { GarageProp },
+
+		-- Planting in the meet's stone kerbs (2026-12-26), so the building
+		-- stands in the same place as the meet across the road: u0, v0, u1,
+		-- v1 and how many shrubs. Along the end away from the spawn, and
+		-- the back. Clear of the doors, the bays and the bollards.
+		beds = { { 13.6, -6.5, 15.6, 7, 6 }, { -12.5, 8.8, 12.5, 10.6, 9 } },
+		bedPalms = { { 14.6, 3.6, 0.85 }, { -9, 9.7, 0.95 }, { -1.5, 9.8, 0.75 }, { 9.5, 9.7, 0.9 } }, -- u, v, scale
 
 		keepOutMarginM = 8, -- scatter and dune life stay this far clear of building and apron
 

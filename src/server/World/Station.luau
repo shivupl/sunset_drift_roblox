@@ -8,11 +8,10 @@
 -- single detail. A canopy is a slab, columns and a fascia; a shop is walls
 -- and glass. Boxes are exactly that, at twelve triangles each.
 --
--- No meshes at all, palms and parked cars included. The date-palm mesh the
--- highway uses measured up to about 1,500 triangles on its own, most of the
--- whole station's budget, and Roblox gives no reliable triangle count for
--- a mesh, so a site built only from parts is the only one whose cost is
--- known exactly: a box is 12 triangles, a wedge 8.
+-- The palms and the parked cars were parts too until 2026-12-26, to know the
+-- triangle count exactly: nine flat wedges on a post, and boxes with paint
+-- for windows. Beside the rebuilt meet they looked it, so they are now the
+-- highway's palm and the city's parked cars, meshes the map loads anyway.
 --
 -- The detail that sells it costs no triangles at all where it can: lane
 -- arrows, oil stains, tyre scuffs, drain grates and bay lines are Frames on
@@ -35,6 +34,7 @@ local WorldConfig = require(script.Parent.WorldConfig)
 local Build = require(script.Parent.Build)
 local RoadNetwork = require(script.Parent.RoadNetwork)
 local WorldLighting = require(script.Parent.Lighting)
+local AssetRegistry = require(script.Parent.AssetRegistry)
 
 type Config = WorldConfig.Config
 type Context = RoadNetwork.Context
@@ -571,9 +571,10 @@ function Station.build(cfg: Config, ctx: Context, path: Path, parent: Instance, 
 	local pyaw = 180 + py.yawTowardRoadDeg
 	box("PylonBase", py.u, 0, py.v, py.widthM + 0.4, 0.9, 1.2, tinted(C.sandstoneDark, rng, 0.02), Enum.Material.Sandstone, { yaw = pyaw, shadow = true, parent = detail })
 	local panel = box("PylonPanel", py.u, 0.9, py.v, py.widthM, py.heightM - 0.9, 0.6, C.fascia, Enum.Material.SmoothPlastic, { yaw = pyaw, shadow = true, parent = detail })
-	-- Printed on the face toward oncoming traffic only.
-	do
-		local g = faceGui(panel, Enum.NormalId.Front, 16, true)
+	-- Printed on both faces: one toward oncoming traffic, the other toward
+	-- the meet, which looked at a blank white slab until 2026-12-26.
+	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+		local g = faceGui(panel, face, 16, true)
 		rect(g, 0, 0, 1, 0.24, C.brand)
 		rect(g, 0, 0.24, 1, 0.015, C.brandGold)
 		label(g, st.nameArabic, 0.08, 0.02, 0.84, 0.12, Color3.new(1, 1, 1), Enum.Font.GothamBold)
@@ -591,90 +592,28 @@ function Station.build(cfg: Config, ctx: Context, path: Path, parent: Instance, 
 	for i = 0, 3 do
 		mark(bayU, sv0 + 4 + i * 3, 5.2, 0.14, 1, 0, C.paint, 0.2)
 	end
-	-- Two parked cars, built from parts: a body, a glasshouse, wedge
-	-- screens front and back, four wheels. Windows and lamps are paint.
-	local carColours = { Color3.fromRGB(236, 236, 232), Color3.fromRGB(28, 28, 30), Color3.fromRGB(170, 172, 176), Color3.fromRGB(120, 18, 24) }
-	local glassC = Color3.fromRGB(28, 34, 40)
+	-- Two parked cars, nose toward the shop: the city's saloon (its hatch is a
+	-- supercar, wrong for a mini market), on the pack's wheels.
+	local carColours = { Color3.fromRGB(226, 226, 222), Color3.fromRGB(40, 40, 43), Color3.fromRGB(150, 152, 156), Color3.fromRGB(104, 24, 28) }
 	for c = 0, st.parkedCars - 1 do
-		local cv = sv0 + 5.5 + c * 6
-		-- Nose toward the shop: the car's own forward is +u here.
-		local colour = carColours[rng:NextInteger(1, #carColours)]
-		local function carBox(name: string, fwd: number, y0: number, lenM: number, h: number, widthM: number, col: Color3, mat: Enum.Material): Part
-			return box(name, bayU + fwd, y0, cv, lenM, h, widthM, col, mat, { parent = detail })
-		end
-		local body = carBox("CarBody", 0, 0.28, 4.6, 0.72, 1.82, colour, Enum.Material.SmoothPlastic)
-		for _, face in { Enum.NormalId.Right, Enum.NormalId.Left } do
-			-- Right is the nose (+u), Left the tail.
-			local g = faceGui(body, face, 30, true)
-			local lamp = if face == Enum.NormalId.Right then Color3.fromRGB(235, 235, 220) else Color3.fromRGB(170, 20, 20)
-			rect(g, 0.06, 0.2, 0.2, 0.22, lamp)
-			rect(g, 0.74, 0.2, 0.2, 0.22, lamp)
-		end
-		local cabin = carBox("CarCabin", -0.35, 1.0, 1.9, 0.58, 1.6, glassC, Enum.Material.Glass)
-		carBox("CarRoof", -0.35, 1.58, 1.9, 0.06, 1.6, colour, Enum.Material.SmoothPlastic)
-		for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
-			local g = faceGui(cabin, face, 30, true)
-			rect(g, 0.47, 0, 0.06, 1, colour) -- the B pillar
-		end
-		-- Screens: a wedge's tall face is at its local +Z, so each one faces
-		-- +Z at the cabin: the windscreen turned to look along +u, the rear
-		-- screen along -u.
-		for _, e in { { 0.95, 90 }, { -1.65, -90 } } do
-			Build.wedge({
-				name = "CarScreen",
-				size = Vector3.new(S(1.6), S(0.58), S(0.7)),
-				cframe = at(bayU + e[1], 1.0 + 0.29, cv, e[2]),
-				color = glassC,
-				material = Enum.Material.Glass,
-				parent = detail,
-			})
-		end
-		for _, wpos in { { 1.45, -0.86 }, { 1.45, 0.86 }, { -1.45, -0.86 }, { -1.45, 0.86 } } do
-			box("CarWheel", bayU + wpos[1], 0, cv + wpos[2], 0.66, 0.66, 0.24, Color3.fromRGB(24, 24, 26), Enum.Material.Rubber, { parent = detail })
+		local base = at(bayU, 0, sv0 + 5.5 + c * 6, 90 + rng:NextNumber(-2, 2))
+		local model = AssetRegistry.place("carA", base, 1, ctx.mps, detail, true)
+		if model then
+			local body = model:GetChildren()[1]
+			if body and body:IsA("BasePart") then
+				body.Color = carColours[rng:NextInteger(1, #carColours)]
+			end
+			for _, dx in { -0.78, 0.78 } do
+				for _, dz in { -1.4, 1.4 } do
+					AssetRegistry.place("wheel", base * CFrame.new(S(dx), 0, S(dz)), 1, ctx.mps, model, false)
+				end
+			end
 		end
 	end
 
-	-- Date palms at the edges of the site, from parts: a two-piece trunk
-	-- that narrows and leans, and two tiers of flat triangular fronds
-	-- (wedges laid on their sides), a lower ring arching out and drooping
-	-- and a smaller upper ring standing up. 96 triangles a tree.
-	local frondC = Color3.fromRGB(78, 98, 52)
-	local trunkC = Color3.fromRGB(118, 98, 78)
+	-- Palms at the edges of the site: the highway's own.
 	for _, pl in st.palms do
-		local height = rng:NextNumber(7.5, 9.5)
-		local leanX, leanZ = math.rad(rng:NextNumber(-5, 5)), math.rad(rng:NextNumber(-5, 5))
-		local lower = height * 0.55
-		local base = at(pl[1], 0, pl[2]) * CFrame.Angles(leanX, 0, leanZ)
-		Build.part({ name = "PalmTrunk", size = Vector3.new(S(0.62), S(lower), S(0.62)), cframe = base * CFrame.new(0, S(lower / 2), 0), color = trunkC, material = Enum.Material.Wood, parent = detail, castShadow = cfg.shadows.palms })
-		local upperBase = base * CFrame.new(0, S(lower), 0) * CFrame.Angles(leanX * 0.8, 0, leanZ * 0.8)
-		Build.part({ name = "PalmTrunk", size = Vector3.new(S(0.48), S(height - lower), S(0.48)), cframe = upperBase * CFrame.new(0, S((height - lower) / 2), 0), color = trunkC:Lerp(Color3.new(1, 1, 1), 0.06), material = Enum.Material.Wood, parent = detail, castShadow = cfg.shadows.palms })
-		local top = (upperBase * CFrame.new(0, S(height - lower), 0)).Position
-		local turn = rng:NextNumber(0, math.pi * 2)
-		type Tier = { count: number, pitch0: number, pitch1: number, len0: number, len1: number, width: number }
-		local tiers: { Tier } = {
-			{ count = 6, pitch0 = 28, pitch1 = 55, len0 = 3.8, len1 = 4.8, width = 1.4 },
-			{ count = 3, pitch0 = -35, pitch1 = -10, len0 = 2.6, len1 = 3.2, width = 0.9 },
-		}
-		for ti, tier in tiers do
-			for f = 1, tier.count do
-				local a = turn + (f + ti * 0.5) / tier.count * math.pi * 2 + rng:NextNumber(-0.15, 0.15)
-				local pitch = math.rad(rng:NextNumber(tier.pitch0, tier.pitch1))
-				local len = S(rng:NextNumber(tier.len0, tier.len1))
-				local d = Vector3.new(math.cos(a) * math.cos(pitch), -math.sin(pitch), math.sin(a) * math.cos(pitch))
-				local wAxis = Vector3.new(-math.sin(a), 0, math.cos(a))
-				local zAxis = -d -- the wedge's full end at the trunk, its point at the tip
-				local xAxis = wAxis:Cross(zAxis)
-				Build.wedge({
-					name = "PalmFrond",
-					size = Vector3.new(S(0.05), S(tier.width), len),
-					cframe = CFrame.fromMatrix(top + d * (len / 2) - wAxis * S(tier.width) * 0.25, xAxis, wAxis, zAxis),
-					color = tinted(frondC, rng, 0.1),
-					material = Enum.Material.Grass,
-					parent = detail,
-					castShadow = cfg.shadows.palms,
-				})
-			end
-		end
+		AssetRegistry.place("slimPalm", at(pl[1], -0.1, pl[2], rng:NextNumber(0, 360)), pl[3], ctx.mps, detail, cfg.shadows.palms)
 	end
 
 	return folder
