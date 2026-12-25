@@ -396,7 +396,12 @@ local function dress(car: Model)
 	-- and the kit car drove with none (the owner, 2026-12-14: "where are the
 	-- plates at on the a chasis car? doesnt seem to be there"). Copies, as
 	-- the body's pieces are, taken again when the plate is changed.
+	local plateDrawn: { RBXScriptConnection } = {}
 	local function wearPlates()
+		for _, c in plateDrawn do
+			c:Disconnect()
+		end
+		table.clear(plateDrawn)
 		for _, old in shell:GetChildren() do
 			if old:GetAttribute("KitPlate") then
 				old:Destroy()
@@ -413,6 +418,14 @@ local function dress(car: Model)
 			if not p:IsA("BasePart") then
 				continue
 			end
+			-- CarPlates keeps a plate clear until its number is drawn; a copy
+			-- taken before that stayed clear and the car drove with none.
+			table.insert(
+				plateDrawn,
+				p:GetPropertyChangedSignal("Transparency"):Once(function()
+					task.defer(wearPlates)
+				end)
+			)
 			local c = p:Clone()
 			for _, x in c:GetDescendants() do
 				if x:IsA("JointInstance") or x:IsA("WeldConstraint") then
@@ -441,6 +454,9 @@ local function dress(car: Model)
 	car.Destroying:Once(function()
 		plateChanged:Disconnect()
 		platesBuilt:Disconnect()
+		for _, c in plateDrawn do
+			c:Disconnect()
+		end
 	end)
 	shell.Parent = into
 	if next(corners) ~= nil then

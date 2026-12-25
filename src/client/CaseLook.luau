@@ -103,6 +103,47 @@ task.spawn(function()
 	fetched = true
 end)
 
+-- The case's room is a real room 1,440 studs over the start of the highway,
+-- 337 studs wide: from the road it was a flat rectangle in the clouds, and
+-- its four lights burned all day. It is out of sight except while a case is
+-- opened (`enter`), or while the camera is up there (the owner's O test).
+-- LocalTransparencyModifier, so nothing the scene or a copy of it holds
+-- changes.
+local NEAR_STUDS = 400
+local shown = true
+local entered = 0
+local function show(scene: Instance, on: boolean)
+	if shown == on then
+		return
+	end
+	shown = on
+	for _, d in scene:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.LocalTransparencyModifier = if on then 0 else 1
+		elseif d:IsA("Light") then
+			if not on then
+				d:SetAttribute("Rested", d.Enabled)
+				d.Enabled = false
+			elseif d:GetAttribute("Rested") == true then
+				d.Enabled = true
+			end
+		end
+	end
+end
+task.spawn(function()
+	local scene = workspace:WaitForChild("CaseScene", 60)
+	local box = scene and scene:WaitForChild("Toolbox", 60)
+	if not scene or not box or not box:IsA("Model") then
+		return
+	end
+	while scene.Parent do
+		local camera = workspace.CurrentCamera
+		local near = camera ~= nil and (camera.CFrame.Position - box:GetPivot().Position).Magnitude < NEAR_STUDS
+		show(scene, entered > 0 or near)
+		task.wait(0.25)
+	end
+end)
+
 -- Whether the look's pictures have been fetched (CaseFx holds the screen
 -- black until they are, or its patience runs out).
 function CaseLook.fetched(): boolean
@@ -198,6 +239,11 @@ function CaseLook.enter(scene: Instance, opening: any): (() -> (), Stage?)
 	if not toolbox or not bench then
 		return function() end, nil
 	end
+	entered += 1
+	show(scene, true)
+	keep(function()
+		entered -= 1
+	end)
 	local S = (toolbox:GetAttribute("StudsPerMeter") :: number?) or 1 / 0.28
 	local base = toolbox:GetPivot()
 

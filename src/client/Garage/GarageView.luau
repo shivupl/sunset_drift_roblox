@@ -200,11 +200,13 @@ end
 -- The garage's parts.
 ------------------------------------------------------------------------
 
+local lastGarage: Garage? = nil
 local function findGarage(): Garage?
 	local g = garage
 	if g and g.folder.Parent and g.turntable.Parent and g.door.Parent and g.exit.Parent then
 		return g
 	end
+	local last = garage or lastGarage
 	garage = nil
 	local world = Workspace:FindFirstChild("World")
 	local folder = world and world:FindFirstChild("Garage")
@@ -221,8 +223,18 @@ local function findGarage(): Garage?
 	if typeof(frame) ~= "CFrame" then
 		return nil
 	end
-	garage = { folder = folder, turntable = turntable, viewFrame = frame, door = door, exit = exit }
-	return garage
+	-- The same garage streamed out and back: the same record with its new
+	-- parts, because GarageInterior builds in the record it was given. (A new
+	-- one each time left it with the old frame, and after a drive to the city
+	-- a pack's place was built on the ground, 260 m under its car.)
+	if last and last.folder == folder then
+		last.turntable, last.door, last.exit = turntable, door, exit
+		garage, lastGarage = last, last
+		return last
+	end
+	local made: Garage = { folder = folder, turntable = turntable, viewFrame = frame, door = door, exit = exit }
+	garage, lastGarage = made, made
+	return made
 end
 
 ------------------------------------------------------------------------
