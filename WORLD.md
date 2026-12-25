@@ -15,9 +15,9 @@ only in the place file. Change a number in the config and restart the server.
 | `Signage.luau` | Lattice gantries with a framed board over each carriageway, roadside boards on twin posts, speed-limit signs. |
 | `Station.luau` | The petrol station beside the parking bay: canopy, pump islands, shop, forecourt, aprons, price totem, parked cars, palms. Primitives only. |
 | `Garage.luau` | The two-bay workshop on the pad's left wing, across the road from the bay: turntable, backdrop, lift, dressing, apron. Primitives only. |
-| `Cityscape.luau` | The backdrop skyline: a band along the right of the road, a downtown cluster near the start, two landmarks. |
+| `Cityscape.luau` | The backdrop skyline: a low beige city along the right of the road and, over it, Riyadh's own towers placed by hand. |
 | `Scatter.luau` | Palms, scrub clusters, acacia trees, rocks, debris, dune ridges, and the roadside camps: tent, carpet, camels. |
-| `Dunes.luau` | The far dune field on the sunset side: sheets, ridges, seifs, crescents, mounds, sandstone outcrops. Persistent. |
+| `Dunes.luau` | Where the far dunes on the horizon stand. Each client builds them (`src/client/FarDunes.luau`). |
 | `Relief.luau` | The near desert and the edge of the world as one terrain surface: floor, berm, crest, back slope, plus the invisible stop. |
 | `Materials.luau` | The sand and asphalt MaterialVariants, stamped across everything after the build. |
 | `AssetRegistry.luau` | Mesh props by id, the loader, and the provenance of everything vetted. |
@@ -126,26 +126,16 @@ the desert had holes in it near the curve. Undulation is low ridges built from
 two wedges back to back, most of each sunk into the plane, scattered beyond
 the shoulder band from the same seeded random as everything else.
 
-**The dune field is ellipsoids, because nothing else was available.** The
-sunset side of the road gets a border of dunes from 750 m to 1.9 km out,
-running from 900 m behind the start line to past the city. Terrain was the
-obvious tool and is ruled out by streaming: terrain past the streaming radius
-never reaches the client, and the field is entirely past it. EditableMesh
-heightfields are locked behind an Experience security setting. The Creator
-Store's only smooth dune shapes are Unions, which cannot be rebuilt from an
-id at runtime, and the AI mesh generator produced a blob and a cone. So every
-dune is a Part with a sphere SpecialMesh, which renders at any aspect (a Ball
-part does not), rolled about its long axis so the road-facing side is a steep
-slip face and sunk so the foot is buried. Five kinds layer up: broad flat
-sheets so the floor rolls, long ridges parallel to the road, sharp-crested
-seifs (two wedges at 33 and 17 degrees, a mound over each cut end), crescents
-with horns toward the road, and low mounds that fade the field in from its
-inner edge. Sandstone outcrops are store meshes. The tallest crest is 50 m at
-1.3 km, a 2.2 degree silhouette that clears the sun-side berm crest at 1.3
-degrees and stays well under a sun at 5.4; the build prints both numbers, and the skyline ring drops any site that would stand behind the
-field so that side is dunes against sky. A field this far out is soft in the
-golden-hour haze by design; the knob for that is the preset's atmosphere
-density. Nothing in the field collides, and the whole model is Persistent.
+**The far dunes are swept shapes, built on each client.** (Ellipsoids until
+2026-12-25; terrain is ruled out by streaming, EditableMesh by a security
+setting, and the store has no smooth dune.) `GeometryService:SweepPartAsync`
+moves a dune's cross-section (windward side 15 degrees, slip face 31) along a
+winding crest and gives a MeshPart. Two traps: the mesh exists only on the
+machine that swept it, so a server's dune is invisible to every player; and
+its Position is where the sweep's origin was, not the middle of its box, so
+placing by the box buried every dune. The server lays them out and writes the
+list as JSON on ReplicatedStorage's `FarDunes` attribute (about 5 KB); each
+client sweeps six shapes and copies them.
 
 **All the sand comes from one palette.** Six different sand colours had
 accumulated across the ground plane, the dune field, the berm, the terrain,
@@ -229,21 +219,13 @@ floating on the horizon with nothing behind them. At golden hour they are
 glass instead. The city's own shopfronts are left lit: they only read as bars
 from an altitude no player reaches.
 
-**The backdrop skyline is a band along the right of the road.** It used to
-be a ring all round the road, then one cluster off the middle of it; both put
-the city where the driver was not looking for most of the drive, and the
-cluster was invisible from the start. Now it is a band on the side away from
-the sun, from 1.1 km behind the start line to the city gateway, in two rows:
-a low front row at 1.3 to 1.6 km so the towers behind have a foot, and the
-tall row at 1.6 to 2.4 km. Density follows a curve along the band, full at
-750 m from the start (moved 400 m with the spawn bay when the highway grew)
-and easing to a third at the ends, and the dense
-downtown cluster with the two landmarks sits at that peak, so from the start
-line and from the spawn bay the city is square on the right, and it is still
-there, thinner, at the far end. It stays inside 2.5 km because golden-hour
-haze takes nearly everything past that; and the golden-hour atmosphere
-density came down from 0.26 to 0.2 for the same reason, at which the city
-reads as a lit city and the sunset side keeps its warm band.
+**The backdrop skyline is a band along the right of the road**, on the side
+away from the sun, from 500 m behind the start line to 3.3 km. (It was a ring
+round the road, then one cluster, then until 2026-12-25 a dense band of some
+400 buildings.) Riyadh is a low, flat, sand-coloured city with a few towers
+everybody can name standing apart over it, so the two rows are low blocks
+only and every tall thing is placed by hand: see "The Saudi pass". It stays
+inside 2.5 km because golden-hour haze takes nearly everything past that.
 
 **And it is lit at every time of day.** A dark silhouette out there is worth
 nothing, and away from the sun the city has the sky to itself. Warm and cool
@@ -339,15 +321,20 @@ Measured in Play:
 
 The owner: "see how u can make everything from the highways to the desert to
 the city feel more like saudi. roads, sand color, light dunes in distance
-etc." The light, the sky and the city's light lines were left alone.
+etc." The light, the sky and the city's light lines were left alone. The same
+day, after a look: "make the dunes more distant and more realistic", "thin
+down the skyline city more and make it resemble riyad way way more", "change
+the sand texture and color maybe to resembe saudi middle of desert areas and
+roads". The table is after both rounds.
 
 | What | Before | Now |
 |---|---|---|
-| Sand (plain) | 198/172/132, a flat mustard | 230/196/162, rose gold; the far dunes a step redder (238/182/138) |
-| Asphalt tint | 182/182/186 | 220/215/207, sun-bleached; the shoulder dusty |
+| Sand | 198/172/132, a flat mustard, 20 studs a tile with a normal map | 255/228/198 over the same picture at 60 studs a tile, no normal map, organic pattern: pale packed desert floor with no rows of lumps |
+| Asphalt tint | 182/182/186 | 240/234/224, sun-bleached; the shoulder sand-covered (190/165/135) |
 | Line along the median | off-white | yellow, on the highway and the boulevards; the outer line stays white |
-| Far dunes | none | 338 soft forms: up to 70 m on the sunset side (2.8 degrees, the sun at 3.9), up to 24 m in front of the skyline |
-| Kingdom Centre, Faisaliah | behind other towers at 1950 / 2050 m | in front at 1480 / 1540 m with a gap round each; the arch has a curved foot and a line of light |
+| Far dunes | none | 120 swept dunes in three rows, 1.6, 2.15 and 2.75 km out, each row taller and paler; the tallest crest 2.3 degrees, the sun at 3.9. On the skyline's side only past both ends of the city |
+| Skyline | some 400 buildings, half of them random towers up to 400 m | about 100 low blocks (18 to 62 m), up to 15 office towers (62 to 150 m) and the towers below |
+| Riyadh's towers | Kingdom Centre and the Faisaliah in the crowd | south to north: TV tower, Faisaliah, Olaya twins, Kingdom Centre, Majdoul (twisted), KAFD (nine cut-topped towers round the PIF tower), Burj Rafal, near their real heights |
 | Median palms | slim palms | date palms; slim palms stay on the verges, a clump every 80 m (45 before) |
 | Acacia | a round crown | pressed flat into an umbrella, a tree every 110 m (150 before) |
 | Signs | four placeholder names | six real places and roads, Arabic numerals beside Latin ones, camel warnings |
@@ -355,16 +342,19 @@ etc." The light, the sky and the city's light lines were left alone.
 | City lawns | 96/122/70 | 122/124/78, dusty |
 | Shopfronts | 80 black glass boxes | about 7 in 10 lit from inside, the rest shuttered |
 
-- **Nobody can reach a dune.** The forms do not collide, so `duneField.footM`
-  (840) keeps every foot outside the fence (700 m past the road, 800 m round
-  the city). Measured in Play: nearest 839 m from the road, 840 m from the
-  city's centre.
-- **The skyline kept its towers.** A tower that crowded a landmark is still
-  built, into a folder that is thrown away, so the random draws and the rest
-  of the skyline did not move.
-- **Cost:** 338 parts for the dunes; from the highway, looking at them, 285
-  draw calls and 398 thousand triangles against 284 and 395 with them hidden,
-  5.11 ms of GPU against 5.03 (Studio on the Mac; no phone measured).
+- **Nobody can reach a dune.** They do not collide. The nearest row's centre
+  line is 1,470 m out at the least and a dune is at most 573 m across, so
+  every foot is over 1,180 m from the road; the fence is at 700.
+- **Cost:** the whole world is 22,105 parts against 26,629 after the first
+  round, the skyline 867 of them. From the highway, facing the dunes: 209 draw
+  calls and 160 thousand triangles against 204 and 157 with them hidden; GPU
+  7.99 ms against 8.22, so nothing measurable. Sweeping and placing them took
+  0.39 s spread over several frames (Studio on the Mac; no phone measured).
+- **The far rows arrive late.** In Studio the back dunes and the skyline are
+  drawn 30 to 60 s after the join.
+- **At LIGHT 1 the sand shows the sun as a bright stripe,** like the road: it
+  has no roughness map. The game's own picture `whiteRect.png` as one broke
+  the whole material (plain brown sand). A plain white upload would fix it.
 - **Not true to life:** the exit numbers and distances on the signs are made
   up. The yellow line follows the American manual Saudi roads look like;
   no Saudi source was found for it. Yellow and black kerbs are "no parking"

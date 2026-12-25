@@ -20,6 +20,7 @@ local HudLab = require(script.HudLab)
 HudLab.start()
 local ScoreController = require(script.ScoreController)
 local WorldLights = require(script.WorldLights)
+local FarDunes = require(script.FarDunes)
 local SpawnMenu = require(script.SpawnMenu)
 local Menu = require(script:WaitForChild("Menu"))
 local StoreBubble = require(script:WaitForChild("StoreBubble"))
@@ -66,6 +67,7 @@ LoadCover.start()
 -- Lamp lights follow the camera whether or not the player is driving. They
 -- read WorldSettings once, and that folder only exists after the build.
 LoadCover.whenReady(WorldLights.start)
+task.spawn(FarDunes.start)
 -- Every car's body is built here, and every car not driven by this client
 -- gets its wheel travel here.
 CarBodies.start()

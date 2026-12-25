@@ -129,10 +129,10 @@ local config = {
 		maxRunM = 80, -- slab length cap, for streaming
 		-- Tints on the asphalt variant's colour map (WorldConfig.road), so
 		-- near white; see the highway's asphaltColor.
-		asphaltColor = Color3.fromRGB(216, 211, 203), -- with the highway's sun-bleached grey, 2026-12-25 (178/178/182 before)
+		asphaltColor = Color3.fromRGB(236, 230, 220), -- with the highway's sun-bleached grey, 2026-12-25 (178/178/182 before)
 		-- The grey that tint renders as. Worn paint fades toward this in its
 		-- colour instead of going see-through (WorldConfig road.wear has the why).
-		renderedAsphaltColor = Color3.fromRGB(104, 102, 98),
+		renderedAsphaltColor = Color3.fromRGB(113, 110, 105),
 		sideStreetColor = Color3.fromRGB(212, 210, 212),
 		slabTone = 0.06, -- per-slab colour jitter
 		kerbColor = Color3.fromRGB(166, 158, 142),

@@ -108,8 +108,7 @@ function World.build(): Result
 	end
 
 	if cfg.duneField.enabled then
-		local model = Dunes.build(cfg, ctx, path, world)
-		tally("dunes", model)
+		Dunes.build(cfg, ctx, path)
 	end
 
 	if cfg.signage.enabled then

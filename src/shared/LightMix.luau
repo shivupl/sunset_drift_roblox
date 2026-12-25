@@ -50,6 +50,7 @@ LightMix.kinds = {
 	CityGlowDome = { gui = 1 },
 	Block = { lift = BLOCK },
 	Tower = { lift = TOWER },
+	TowerCut = { lift = TOWER },
 	Tier = { lift = BLOCK },
 } :: { [string]: Kind }
 

@@ -36,6 +36,7 @@ Add to them whenever the engine surprises you, and correct them when one turns o
   - The server owns spawning and anything competitive.
   - The client owns input, and the physics of the assembly it has network ownership of (its own car).
 - **Local changes do not replicate.** A Weld C0 set on one client, an EditableMesh, or a SurfaceAppearance built at runtime exists only for that client. Anything visual that must match for everyone either comes from the server or is rebuilt by every client from replicated state (for example, run the suspension maths on each client for other players' wheels).
+- **A mesh made at run time does not replicate either.** What `GeometryService:SweepPartAsync` returns on the server reaches a client as a MeshPart with nothing in it. Send the recipe and build it on the client. Its Position is the sweep path's origin, not the middle of its box, and with the default RenderFidelity it is drawn coarser from afar (ask for Precise).
 - **Seats and characters have race conditions.** When swapping a player between seats:
   1. Wait for the old seat to clear.
   2. Sit them.
@@ -291,6 +292,7 @@ Add to them whenever the engine surprises you, and correct them when one turns o
 
 - **Uploading maps:** Studio's `upload_image` takes http URLs only. Serve the folder with `python3 -m http.server <port> --bind 127.0.0.1`, upload, stop the server. A new map takes 15 to 25 s to appear on a part; a capture before that shows the old one.
 - **A game script cannot write a MaterialVariant's maps** (World/Materials.luau). Declare it in `default.project.json` under MaterialService; code run through the Studio tools can change one live for a trial, also in Play.
+- **An `rbxasset://` picture as one map takes the whole variant down** (2026-12-25: a built-in white square as RoughnessMap left the sand plain brown). `MaterialPattern = Organic` is what stops a tiled ground repeating in rows.
 - **The colour map multiplies the part's Color.** On a dark part a pastel map shows nothing; lift the colour first.
 - **Fine detail is lost at the camera's distance.** A 5 px flake pattern was sand up close and a flat matte from the chase camera. Hue changes the size of a panel read; changes the size of a coin do not.
 - **See-through parts are drawn far to near by their middles.** A 30 m see-through floor whose middle was under the car drew over the feet of letters standing on it. Cut it into strips so each piece's middle is on the right side of what stands there (the VIP showroom's roof, 2026-12-22).

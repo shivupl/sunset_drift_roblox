@@ -73,8 +73,9 @@
         "$properties": {
           "BaseMaterial": "Sand",
           "ColorMap": "rbxassetid://8282523778",
-          "NormalMap": "rbxassetid://8282524789",
-          "StudsPerTile": 20
+          "NormalMap": "",
+          "MaterialPattern": "Organic",
+          "StudsPerTile": 60
         }
       },
       "HajwalaAsphalt": {

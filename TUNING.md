@@ -1591,7 +1591,7 @@ Surface realism. None of it is geometry the car can feel.
 | dunes.* | Low wedge ridges beyond the shoulder band: spacing, edge distances, size range. Non-collidable. |
 | thicknessM / dropM | Slab thickness and how far the sand sits below the road. |
 | color | One tone for the whole plane, from the SAND palette at the top of the file. It multiplies the sand map, so keep it light. |
-| sand.* | The sand MaterialVariant: colour, normal and roughness image ids and studsPerTile. roughnessMap 0 leaves it out (the set's map reads glossy). enabled false falls back to Roblox's sand. |
+| sand.* | The sand MaterialVariant: colour, normal and roughness image ids and studsPerTile (60: lower shows more grain near the car and repeats sooner). Must match HajwalaSand in default.project.json, which also sets its organic pattern. normalMap 0 since 2026-12-25 (it made lumps that glinted). roughnessMap 0 leaves it out (the set's map reads glossy). enabled false falls back to Roblox's sand. |
 
 ## the sand palette
 Three constants at the top of `WorldConfig.luau` feed every sand surface in
@@ -1602,33 +1602,28 @@ nothing match.
 
 | Constant | Where it lands |
 |---|---|
-| SAND | Ground plane, far dune ridges and crescents, terrain floor. |
+| SAND | Ground plane, terrain floor. |
 | SAND_LIGHT | Shoulder drifts and wind-blown crest sand. |
-| SAND_DARK | Terrain tint, dune mounds, median, roadside ridges. Terrain renders ~1.15x brighter for the same tint, which is why it takes the dark one. |
+| SAND_DARK | Terrain tint, median, roadside ridges. Terrain renders ~1.15x brighter for the same tint, which is why it takes the dark one. |
 
 ## duneField
-The border on the sunset side. Every distance is metres from the road
+The far dunes on the horizon. Every distance is metres from the road
 centreline or along the road; the build prints the tallest crest angle next
 to the sun's elevation, so check that line after changing heights.
 
 | Field | What it does |
 |---|---|
-| side | `sun` reads Lighting at build time and puts the field on the sunset side; `left` / `right` pin it. |
-| enabled | On since 2026-12-25; false is the plain flat horizon. |
-| innerM / outerM | Nearest and farthest crest from the road centreline. Closer is more imposing and starts eating the sun. |
-| footM | No form's foot comes nearer the road than this. Keep it over the fence (700 past the road, 800 round the city): the forms do not collide. |
-| skylineSide.* | The lower dunes across the road, in front of the skyline: their own distances, heights and counts. Higher covers the city's lowest lights. `enabled = false` takes only these away. |
+| enabled | false is the plain flat horizon. |
+| side | `sun` reads Lighting at build time and puts them on the sunset side; `left` / `right` pin it. |
 | startM / endM | Extent along the road; negative starts behind the start line. |
-| edgeHeightM / fullHeightM / fullDepthM | Crest height envelope: from the inner edge up to full height by fullDepthM into the field. Height over distance is the silhouette angle. |
-| gapNoiseScaleM / gapThreshold | Patchiness. Raise the threshold for more bays and gaps, lower it toward -1 for a wall. |
-| sheets.* | Broad flat ellipsoids laid first so the floor rolls. |
-| ridges.* | Round-crested ridges parallel to the road. Tilt is the roll toward the road: bigger is a steeper slip face. spacingFrac keeps ridges off each other. |
-| seifs.* | Sharp-crested prisms. slipFaceDeg / windwardDeg are real slope angles; sink buries the prism's foot. |
-| barchans.* | Crescents: body across the wind, two horns swept toward the road. |
-| mounds.* | Low mounds, biased to the inner edge by innerBias. |
-| outcrops.* | Sandstone meshes from AssetRegistry.outcrops, scaled 2 to 4 times. |
-| color / moundColor / colorVariation | Red Sands palette with per-form variation. |
-| clearSkylineBehind / skylineMarginM | Drops skyline ring sites that would stand behind the field. |
+| rows | One entry a row: lateralM (how far out, give or take jitterM), heightM (its tallest), spacingM along the road, gapChance (dunes left out). Farther is paler. Under about 1 degree (heightM / lateralM of 0.017) the near sand hides a row. |
+| minHeightFrac | The lowest dune of a row, as a share of heightM. |
+| yawJitterDeg | How far a crest turns from running along the road. |
+| minScale / maxScale | How much a shape is stretched along and across. |
+| skylineEnds / cityGapM | Dunes across the road too, past both ends of the skyline by cityGapM; false leaves that side flat. |
+| shapes | How many different shapes a client sweeps; more is more variety and more build time. |
+| shape.* | The shape itself: heightM, lengthM, windwardDeg (the gentle side), slipFaceDeg (the steep one), swayM (how far the crest wanders), steps along the crest. |
+| color / colorVariation | DUNE_SAND, give or take that much per dune. |
 
 ## road (dual carriageway)
 | Field | What it does |
@@ -2296,13 +2291,13 @@ Likewise a car with no windscreen or exhaust spot in `CarCosmeticMounts` would g
 | Field | What it does |
 |---|---|
 | seed | Fixed, so every server draws the same city. |
-| band | The backdrop skyline: a band along one side of the road (side +1 is the right, away from the sun) from fromAlongM to toAlongM (metres from the start line; negative is behind it), full density at densestAlongM easing to thinFraction at the ends. Each row is { nearM, farM (from the centreline), count (slots along the band), size and height ranges, towerChance }: a low front row at 1.3 to 1.6 km so the towers behind have a foot, and the tall back row at 1.6 to 2.4 km. Widen it with fromAlongM/toAlongM; move it with densestAlongM; bring it in with nearM, but past 2.5 km the haze takes it. |
-| downtown | The tall slim cluster: centred alongM from the start line, bunched within spreadM, between nearM and farM, plus one wide dim Neon slab along its base (the sodium haze). Anything that would land inside the city grid is skipped. |
-| landmarks | Kingdom-Centre style (slab, two pillars, sky bridge: the arch) and Faisaliah style (four corner wedges as a pyramid, a globe near the tip), each placed by alongM and lateralM. clearM / clearBehindM: how far along the road, and behind, no other tower stands, so the two can be told apart; 0 fills the gaps again. |
+| band | The backdrop skyline: a band along one side of the road (side +1 is the right, away from the sun) from fromAlongM to toAlongM (metres from the start line; negative is behind it), full density at densestAlongM easing to thinFraction at the ends. Each row is { nearM, farM (from the centreline), count (slots along the band), size and height ranges, towerChance }: two rows of low blocks at 1.3 to 1.5 and 1.55 to 2.3 km (towers are placed by hand under landmarks since 2026-12-25; a towerChance over 0 brings random ones back). `count` is the knob for a thinner or fuller city. Widen it with fromAlongM/toAlongM; move it with densestAlongM; bring it in with nearM, but past 2.5 km the haze takes it. |
+| downtown | Olaya, the middling office towers between the landmarks: centred alongM from the start line, spread evenly over spreadM either way, between nearM and farM. Anything inside the city grid or within landmarks.clearM of a landmark is skipped. |
+| landmarks | Riyadh's own towers, each placed by alongM and lateralM with its heightM and widthM: tvTower, faisaliah, olayaTwins, kingdom (archStartFrac / bridgeFrac: where the opening begins and ends, as shares of the height), majdoul (slabs, twistDeg), kafd (its centre, the pif tower, and a list of towers with a sloping roof, `cut`), rafal. |
 | lights | alwaysOn keeps the city lit at every hour; dayExtraTransparency pulls every light back in daylight (0 now: solid Neon is what survives the haze). ledStrip* are the vertical LED strips up tower corners, ledPalette the weighted colours they and the rings and spires come in (gold and cool white mostly, some magenta, cyan, green), ring* the lit rings round towers at random floors, roofEdge* the lit line along block roofs, spire* the lit needle on some towers. |
 | tierChance / crownChance / antennaChance / antennaHeightM | A narrower tier on top of a share of buildings, a lit band at the top of towers, and an antenna on some. |
-| windowSegments / blockBands* / towerBands* / windowHeightM / windowInsetM / windowColorWarm / windowColorCool / coolFraction | Emissive floor bands, split into segments of different brightness so floors read as lit and unlit, warm or cool per building. Cheaper than a texture and needing no asset. |
-| color / towerColor / colorVariation | Blocks warm, towers bluer (glass). Darker than the first pass: the haze adds sky colour at this range and a mid tone came out pale. |
+| windowSegments / blockLights* / towerBands* / windowHeightM / windowInsetM / windowColorWarm / windowColorCool / coolFraction | Emissive floor bands, split into segments of different brightness so floors read as lit and unlit, warm or cool per building. blockLights* are the few small lit windows on a low block. Cheaper than a texture and needing no asset. |
+| color / towerColor / colorVariation | Blocks sand-coloured concrete, towers bluer (glass). The haze adds sky colour at this range, so both render paler. |
 | beaconChance / beaconColor | Red aircraft warning lights on towers. |
 
 ## scatter

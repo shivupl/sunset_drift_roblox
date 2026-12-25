@@ -19,15 +19,16 @@ local CarConfig = require(Shared.CarConfig)
 -- more light. DARK is compacted, shadowed or gravel-mixed ground.
 --
 -- Warmer since 2026-12-25, when the owner asked for the whole game to "feel
--- more like saudi. roads, sand color, light dunes in distance". The old
--- 198/172/132 rendered as a flat mustard brown; the sand north-east of Riyadh
--- is rose and orange gold. Back to the old sand: 198/172/132, 216/194/156,
--- 170/146/110, and DUNE_SAND the same as SAND.
-local SAND = Color3.fromRGB(230, 196, 162)
-local SAND_LIGHT = Color3.fromRGB(240, 211, 180)
-local SAND_DARK = Color3.fromRGB(196, 162, 128)
+-- more like saudi", and pale the same day: "change the sand texture and color
+-- maybe to resembe saudi middle of desert areas and roads". It is the packed,
+-- wind-smoothed floor beside a desert highway, near white here because the
+-- colour map is a mid brown. Earlier: 230/196/162 (rose gold, rendered as
+-- orange brown) and before the Saudi pass 198/172/132 (mustard).
+local SAND = Color3.fromRGB(255, 228, 198)
+local SAND_LIGHT = Color3.fromRGB(255, 236, 212)
+local SAND_DARK = Color3.fromRGB(230, 200, 168)
 -- The far dunes, a step redder than the plain in front of them.
-local DUNE_SAND = Color3.fromRGB(238, 182, 138)
+local DUNE_SAND = Color3.fromRGB(250, 208, 170)
 
 -- A road is described either by an explicit waypoint list or by segment
 -- descriptors that expand into one. Declared up front so a preset can mix
@@ -140,15 +141,16 @@ local config = {
 		-- (these were 52, 50, 54) is the near-black road the owner asked to
 		-- lose; the old map could not go grey even at a white tint. 182/186
 		-- (was 206/210): the owner asked for the road slightly darker.
-		-- 220/215/207 since 2026-12-25 (the Saudi pass): a sun-bleached,
-		-- faintly dusty grey instead of a blue-black one. 182/182/186 is the
-		-- darker road the owner had asked for before it.
-		asphaltColor = Color3.fromRGB(220, 215, 207),
-		padColor = Color3.fromRGB(220, 215, 207),
+		-- 240/234/224 since 2026-12-25 (the Saudi pass; 220/215/207 for a few
+		-- hours): the sun-bleached, dusty grey of a desert highway instead of
+		-- a blue-black one. 182/182/186 is the darker road the owner had
+		-- asked for before it.
+		asphaltColor = Color3.fromRGB(240, 234, 224),
+		padColor = Color3.fromRGB(240, 234, 224),
 		-- Concrete is stock material, so these are the rendered colour.
-		-- Sand blows over a desert shoulder: dusty since 2026-12-25 (was a bare
-		-- 112/108/102).
-		shoulderColor = Color3.fromRGB(158, 136, 110),
+		-- Sand blows over a desert shoulder: sand-covered since 2026-12-25 (was
+		-- a bare 112/108/102).
+		shoulderColor = Color3.fromRGB(190, 165, 135),
 		kerbColor = Color3.fromRGB(158, 156, 150),
 		paintColor = Color3.fromRGB(232, 226, 205),
 		-- The solid line along the median is yellow and the outer one white
@@ -188,7 +190,7 @@ local config = {
 			-- tint times the colour map), not the near-white tint itself. The
 			-- fade is mixed into the colour so markings stay opaque parts;
 			-- 2,236 see-through dashes were a phone GPU cost for no visible gain.
-			renderedAsphaltColor = Color3.fromRGB(104, 102, 98),
+			renderedAsphaltColor = Color3.fromRGB(113, 110, 105),
 		},
 	},
 
@@ -216,12 +218,15 @@ local config = {
 		sand = {
 			enabled = true,
 			colorMap = 8282523778,
-			normalMap = 8282524789,
+			-- No normal map since 2026-12-25 (it was 8282524789): it stood
+			-- every ripple up into a row of lumps, and toward the sun they
+			-- glinted like wet sand. The colour map has the wind marks.
+			normalMap = 0,
 			-- The set's roughness map (image 8282525243) reads as glossy in
 			-- Roblox and gave the desert a wet sheen and specular glints on
 			-- every dune crest toward the sun. 0 leaves it out: matte sand.
 			roughnessMap = 0,
-			studsPerTile = 20, -- about 5.6 m; smaller shows more grain close to the car but repeats sooner
+			studsPerTile = 60, -- about 17 m (20 until 2026-12-25, which repeated as a grid of lumps out to the horizon); smaller shows more grain close to the car
 		},
 		-- Undulation, cheaply: low ridges built from two wedges back to back,
 		-- scattered beyond the shoulder band and sunk into the plane. Sixteen
@@ -243,148 +248,51 @@ local config = {
 		},
 	},
 
-	-- The dune field: a natural border on the sunset side of the road. It
-	-- starts far enough out that nothing in it rises above the sun (the
-	-- build prints the tallest crest angle next to the sun's elevation) and
-	-- it is never collidable. Every form is a sand ellipsoid, rolled so the
-	-- side facing the road is the steep slip face, sunk so its foot is
-	-- buried; the rock outcrops are store meshes. All distances in metres.
+	-- THE FAR DUNES: ridges on the horizon, laid out here and built by each
+	-- client (Dunes.luau says why). The owner, 2026-12-25: "light dunes in
+	-- distance", then "make the dunes more distant and more realistic": they
+	-- were squashed spheres 850 m out, and are swept dune shapes with a
+	-- winding crest and a slip face from 1.6 km. All distances in metres.
 	duneField = {
-		-- Back on since 2026-12-25 ("light dunes in distance"), lower and
-		-- softer than the field that was turned off with the berm: rounded
-		-- ridges and mounds only, no sharp seifs, crescents or rocks.
 		enabled = true,
 		seed = 4471,
 		-- "sun" picks the side Lighting's sun is on at build time; "left"
 		-- and "right" are relative to the direction of travel.
 		side = "sun",
-		innerM = 850, -- nearest crest to the road centreline
-		-- No form's foot comes nearer the road than this. The fence is 700 m
-		-- past the road and 800 m round the city, and the forms do not
-		-- collide, so a car must never be able to reach one.
-		footM = 840,
-		outerM = 1900,
-		startM = -900, -- along the road; negative is behind the start line
-		endM = 4900, -- past the city
-		-- Crest height envelope: small at the inner edge, full height by
-		-- fullDepthM into the field, so the border rises away from the road.
-		-- Kept under the sun and over the berm: 50 m at 1.3 km is 2.2
-		-- degrees, clear of the sun-side berm crest at 1.3 and well under a
-		-- sun at 5.4, so the field reads as a horizon without touching the
-		-- disc. The build prints the tallest crest angle and the sun's.
-		-- 70 m is 2.8 degrees at 1.45 km, still under the sun at 3.9; at 42
-		-- the field could hardly be told from the plain.
-		edgeHeightM = 18,
-		fullHeightM = 70,
-		fullDepthM = 600,
-		-- Patchiness. Positions where this noise is under the threshold get
-		-- nothing, so the field has bays and gaps instead of a wall.
-		gapNoiseScaleM = 800,
-		gapThreshold = -0.45,
-		-- Broad flat sheets laid first, so the floor between the dunes rolls
-		-- instead of showing the plane.
-		sheets = {
-			count = 30, -- 45 in the old field
-			minLengthM = 400,
-			maxLengthM = 900,
-			minWidthM = 200,
-			maxWidthM = 420,
-			minHeightM = 6,
-			maxHeightM = 14,
-			sink = 0.6,
+		startM = -2600, -- along the road; negative is behind the start line
+		endM = 6800, -- past the city
+		-- Row behind row, each taller and paler in the haze than the one in
+		-- front: that layering is what gives the distance. The near sand's
+		-- own low dunes cover the first 0.9 degrees over the horizon and the
+		-- sun stands at 3.9, so a crest wants to be 1.5 to 2.3 (100 m at
+		-- 2.75 km is 2.1). The build prints the tallest. lateralM less half a
+		-- dune's breadth must stay outside the fence (700 m past the road,
+		-- 800 m round the city).
+		rows = {
+			{ lateralM = 1600, jitterM = 130, heightM = 48, spacingM = 360, gapChance = 0.35 },
+			{ lateralM = 2150, jitterM = 180, heightM = 82, spacingM = 250, gapChance = 0.2 },
+			{ lateralM = 2750, jitterM = 200, heightM = 116, spacingM = 230, gapChance = 0.12 },
 		},
-		-- Long seif ridges parallel to the road, the bulk of the silhouette.
-		ridges = {
-			count = 120, -- 200 in the old field
-			minLengthM = 260,
-			maxLengthM = 620,
-			minWidthM = 90,
-			maxWidthM = 170,
-			minHeightFrac = 0.6, -- of the envelope
-			maxHeightFrac = 1,
-			minTiltDeg = 24, -- roll toward the road: bigger is a steeper slip face
-			maxTiltDeg = 38,
-			yawJitterDeg = 22,
-			sink = 0.4, -- fraction of the ellipsoid below ground
-			spacingFrac = 0.1, -- of length; two ridges never sit closer than this
+		minHeightFrac = 0.5, -- the lowest dune of a row, of heightM
+		yawJitterDeg = 32, -- crests run along the road, give or take this
+		minScale = 0.8, -- how much a shape is stretched, along and across
+		maxScale = 1.35,
+		-- The side with the skyline: dunes past both ends of it only, this
+		-- far clear. Riyadh stands on a plain. false leaves that side flat.
+		skylineEnds = true,
+		cityGapM = 500,
+		-- The shapes the clients sweep; every dune is a copy of one.
+		shapes = 6,
+		shape = {
+			heightM = 60,
+			lengthM = 480,
+			windwardDeg = 15, -- the long gentle side
+			slipFaceDeg = 31, -- sand slides at about 33
+			swayM = 42, -- how far the crest wanders to either side
+			steps = 36, -- along the crest
 		},
-		-- Sharp-crested seifs: a prism with a long windward slope away from
-		-- the road and a short slip face toward it at the angle of repose,
-		-- with a mound over each end so the prism's cut ends never show.
-		seifs = {
-			count = 0, -- 70 in the old field: the sharp crests are not a light dune
-			minLengthM = 200,
-			maxLengthM = 480,
-			minHeightFrac = 0.7,
-			maxHeightFrac = 1,
-			slipFaceDeg = 33,
-			windwardDeg = 17,
-			yawJitterDeg = 14,
-			sink = 0.25, -- of height, buried
-			spacingFrac = 0.16,
-		},
-		-- Crescents: a body across the wind with two horns toward the road.
-		barchans = {
-			count = 0, -- 70 in the old field
-			minBodyM = 130, -- across the wind (along the road)
-			maxBodyM = 240,
-			minDepthM = 90, -- upwind to slip face
-			maxDepthM = 150,
-			minHeightFrac = 0.45,
-			maxHeightFrac = 0.75,
-			hornLengthFrac = 0.6, -- of body
-			hornWidthFrac = 0.28,
-			hornHeightFrac = 0.42,
-			hornAngleDeg = 48, -- from the wind line
-			tiltDeg = 24,
-			sink = 0.42,
-		},
-		-- Low mounds, biased to the inner edge, so the field fades in rather
-		-- than starting with a wall.
-		mounds = {
-			count = 110, -- 260 in the old field
-			minWidthM = 55,
-			maxWidthM = 170,
-			minHeightM = 3,
-			maxHeightM = 14,
-			elongation = 2.4, -- max length over width
-			sink = 0.55,
-			innerBias = 1.4, -- >1 pushes them toward the inner edge
-		},
-		-- Sandstone outcrops between the dunes, from AssetRegistry.outcrops.
-		outcrops = {
-			count = 0, -- 30 in the old field
-			minDepthFrac = 0.15,
-			maxDepthFrac = 0.9,
-			minScale = 2,
-			maxScale = 4,
-		},
-		-- Scrub at the foot of the field, for anyone who drives out there.
-		scrubCount = 0, -- 60 in the old field; nobody can get there now
-		scrubDepthM = 140,
-		-- Red Sands palette; per-form variation keeps the field from being
-		-- one flat colour.
 		color = DUNE_SAND,
-		moundColor = SAND,
 		colorVariation = 0.05,
-		-- Skyline ring buildings that would stand behind the field are
-		-- dropped, so the sunset side is dunes against sky and nothing else.
-		clearSkylineBehind = true,
-		skylineMarginM = 400,
-		-- The other side, in front of the skyline: a narrow, lower line of
-		-- dunes that the city stands behind. Kept this low so it covers the
-		-- skyline's foot and none of its lights.
-		skylineSide = {
-			enabled = true,
-			innerM = 850,
-			outerM = 1200,
-			edgeHeightM = 10,
-			fullHeightM = 24,
-			fullDepthM = 250,
-			sheets = 12,
-			ridges = 70,
-			mounds = 60,
-		},
 	},
 
 	-- THE NEAR DESERT, AND THE EDGE OF THE WORLD.
@@ -428,7 +336,7 @@ local config = {
 		-- it the old one-step-darker tint (for stock terrain sand, which
 		-- rendered brighter) came out a shade off at the dune's foot.
 		sandColor = SAND,
-		gravelColor = Color3.fromRGB(166, 134, 102), -- 138/118/90 until the sand went warmer
+		gravelColor = Color3.fromRGB(190, 160, 128), -- 138/118/90 until the sand went paler
 		chunkStuds = 128, -- voxel write chunk; 32 columns of 4 studs
 
 		-- Low dunes over all the sand between a flat strip beside the road and
@@ -1019,65 +927,62 @@ local config = {
 		--
 		-- It sits inside 2.5 km because golden-hour haze takes nearly
 		-- everything past that; at 1.3 to 2.4 km it reads as a city.
+		--
+		-- THINNED, AND RIYADH'S OWN (2026-12-25, "thin down the skyline city
+		-- more and make it resemble riyad way way more"). It was some 400
+		-- buildings, half of them random towers up to 400 m. Riyadh is the
+		-- opposite: a low, flat, sand-coloured city with a handful of towers
+		-- everybody can name standing alone over it. So the rows are low
+		-- blocks only, and every tall thing is placed by hand under
+		-- landmarks, in the order they stand along King Fahd Road.
 		band = {
 			side = 1, -- +1 is the road's right; -1 its left
-			fromAlongM = -1100,
-			toAlongM = 3500, -- the city gateway
+			fromAlongM = -500,
+			toAlongM = 3300, -- short of the city gateway
 			-- Density along the band: full at densestAlongM, easing off to
 			-- thinFraction of it at both ends, so the city has a middle.
-			densestAlongM = 750, -- square on from the spawn bay
-			thinFraction = 0.3,
+			densestAlongM = 1250, -- Kingdom Centre
+			thinFraction = 0.25,
 			rows = {
 				{
 					nearM = 1300,
-					farM = 1600,
-					count = 230, -- slots along the band; the density curve thins them (150 over the old 3 km band)
+					farM = 1500,
+					count = 80, -- slots along the band; the density curve thins them (230 before)
 					minWidthM = 40,
 					maxWidthM = 110,
-					minHeightM = 30,
-					maxHeightM = 100,
-					towerChance = 0.12,
-					towerMinHeightM = 120,
-					towerMaxHeightM = 200,
+					minHeightM = 18, -- 30 to 100 before; the near dunes hide the first 20
+					maxHeightM = 40,
+					towerChance = 0,
+					towerMinHeightM = 0,
+					towerMaxHeightM = 0,
 				},
 				{
-					nearM = 1600,
-					farM = 2400,
-					count = 322, -- 210 over the old 3 km band
+					nearM = 1550,
+					farM = 2300,
+					count = 110, -- 322 before, half of them towers
 					minWidthM = 50,
-					maxWidthM = 150,
-					minHeightM = 90,
-					maxHeightM = 220,
-					towerChance = 0.5, -- half towers: the verticals are what carry a silhouette
-					towerMinHeightM = 220,
-					towerMaxHeightM = 380,
+					maxWidthM = 130,
+					minHeightM = 28,
+					maxHeightM = 62,
+					towerChance = 0,
+					towerMinHeightM = 0,
+					towerMaxHeightM = 0,
 				},
 			},
 		},
-		-- Downtown: a KAFD-style cluster of tall slim towers on the band,
-		-- centred between the start line and the spawn bay so it is square
-		-- on the right from both. Dense, tall, slim. It moved 400 m down the
-		-- road with the bay when the highway was extended.
+		-- Olaya: the middling office towers along King Fahd Road between the
+		-- Faisaliah and Kingdom Centre and a little past them.
 		downtown = {
 			enabled = true,
-			alongM = 750, -- centre, from the start line
-			spreadM = 600, -- half-length along the road
-			nearM = 1500,
-			farM = 2250,
-			count = 80,
-			minWidthM = 28,
-			maxWidthM = 64,
-			minHeightM = 160,
-			maxHeightM = 400,
-			-- Sodium haze along the base of the cluster: one wide dim Neon
-			-- slab, the cheapest "there are a million lights over there".
-			-- Wide, low and faint: any narrower or more solid and it stops
-			-- being haze and starts being an orange slab in the desert.
-			glowEnabled = false, -- replaced by the aura's glow dome; the slab's hard edge read as a slab
-			glowWidthM = 3400,
-			glowHeightM = 70,
-			glowColor = Color3.fromRGB(255, 176, 96),
-			glowTransparency = 0.74,
+			alongM = 1080, -- centre, from the start line
+			spreadM = 720, -- half-length along the road
+			nearM = 1620,
+			farM = 1950,
+			count = 15, -- 80 before, 160 to 400 m tall
+			minWidthM = 24,
+			maxWidthM = 42,
+			minHeightM = 62,
+			maxHeightM = 150,
 		},
 		-- AURA: what stops the skyline reading as boxes. Haze curtains stand
 		-- between the rows (unlit gradients, dense at the ground and gone by
@@ -1096,11 +1001,11 @@ local config = {
 			-- up, 1/3 up, and its foot.
 			curtains = {
 				-- In front of the front row: the thickest, lowest.
-				{ lateralM = 1230, heightM = 170, color = Color3.fromRGB(196, 140, 112), fade = { 1, 0.88, 0.55, 0.2 } },
+				{ lateralM = 1230, heightM = 110, color = Color3.fromRGB(196, 140, 112), fade = { 1, 0.92, 0.7, 0.35 } },
 				-- Between the rows.
-				{ lateralM = 1580, heightM = 260, color = Color3.fromRGB(178, 128, 116), fade = { 1, 0.9, 0.6, 0.3 } },
+				{ lateralM = 1530, heightM = 170, color = Color3.fromRGB(178, 128, 116), fade = { 1, 0.92, 0.7, 0.4 } },
 				-- In among the towers.
-				{ lateralM = 2000, heightM = 340, color = Color3.fromRGB(152, 112, 120), fade = { 1, 0.92, 0.66, 0.4 } },
+				{ lateralM = 2000, heightM = 260, color = Color3.fromRGB(152, 112, 120), fade = { 1, 0.93, 0.72, 0.45 } },
 			},
 			-- The dome of city light behind: warm at the ground to a dusky
 			-- violet above, still strong well over the tallest towers (380 m)
@@ -1116,20 +1021,41 @@ local config = {
 				brightness = 2.6,
 			},
 		},
-		-- Landmarks, both in the downtown: a Kingdom-Centre style tower
-		-- (two pillars over a slab with a sky bridge, the arch at the top)
-		-- and a Faisaliah-style pyramid with the globe near its tip.
+		-- LANDMARKS, by hand, south to north as they stand along King Fahd
+		-- Road and in roughly their real heights (Kingdom Centre 302 m, the
+		-- PIF tower 385, the Faisaliah 267, Burj Rafal 308, Majdoul 244, the
+		-- TV tower 170). The two everybody knows stand in front and a little
+		-- over their size. alongM from the start line, lateralM from the road.
 		landmarks = {
 			enabled = true,
-			-- Out in front of the other towers since 2026-12-25, with a gap
-			-- left round each: at 1950 and 2050 m they stood behind the
-			-- generic blocks and nobody could tell the city was Riyadh.
-			-- clearM: no other tower this near along the road (low blocks
-			-- stay). 0 fills the gaps again.
-			clearM = 130,
-			clearBehindM = 260, -- and this far behind it
-			kingdom = { heightM = 340, widthM = 120, depthM = 50, archStartFrac = 0.6, bridgeFrac = 0.92, alongM = 600, lateralM = 1480 },
-			faisaliah = { heightM = 300, baseWidthM = 90, globeFrac = 0.8, globeDiameterM = 28, alongM = 1060, lateralM = 1540 },
+			clearM = 95, -- no Olaya tower this near one of these along the road
+			tvTower = { alongM = 60, lateralM = 1560, heightM = 180 },
+			faisaliah = { heightM = 290, baseWidthM = 74, globeFrac = 0.76, globeDiameterM = 25, alongM = 640, lateralM = 1500 },
+			olayaTwins = { alongM = 910, lateralM = 1760, heightM = 200, widthM = 36, gapM = 62 },
+			kingdom = { heightM = 335, widthM = 104, depthM = 44, archStartFrac = 0.62, bridgeFrac = 0.95, pillarFrac = 0.1, archSteps = 6, alongM = 1250, lateralM = 1460 },
+			majdoul = { alongM = 1560, lateralM = 1700, heightM = 244, widthM = 38, slabs = 14, twistDeg = 130 },
+			-- KAFD, the financial district: a tight knot of cut-topped glass
+			-- towers on its own, a gap away from the rest, the PIF tower in
+			-- its middle. along / back are from the knot's centre; cut is how
+			-- much of the height the sloping roof takes, + falling toward the
+			-- far end of the road.
+			kafd = {
+				alongM = 2260,
+				lateralM = 1760,
+				pif = { heightM = 390, widthM = 54 },
+				towers = {
+					{ along = -250, back = 40, heightM = 118, widthM = 44, cut = 0.1 },
+					{ along = -185, back = -50, heightM = 165, widthM = 38, cut = -0.14 },
+					{ along = -130, back = 70, heightM = 212, widthM = 40, cut = 0.12 },
+					{ along = -75, back = -70, heightM = 140, widthM = 46, cut = 0.16 },
+					{ along = 78, back = -60, heightM = 186, widthM = 42, cut = -0.12 },
+					{ along = 120, back = 60, heightM = 304, widthM = 44, cut = 0.08 },
+					{ along = 185, back = -30, heightM = 150, widthM = 40, cut = 0.15 },
+					{ along = 240, back = 50, heightM = 204, widthM = 36, cut = -0.1 },
+					{ along = 305, back = -10, heightM = 110, widthM = 46, cut = 0.12 },
+				},
+			},
+			rafal = { alongM = 2900, lateralM = 1820, heightM = 308, widthM = 46 },
 		},
 		-- LIGHTS. The backdrop city is lit at every time of day, because a
 		-- dark silhouette on the horizon is not what anyone wants to look
@@ -1169,7 +1095,7 @@ local config = {
 			ringHeightM = 2.1,
 			-- A lit line along the roof edge of a share of the blocks, so
 			-- the flat tops are not dead.
-			roofEdgeChance = 0.75,
+			roofEdgeChance = 0.16, -- 0.75 before: every flat roof outlined
 			roofEdgeColor = Color3.fromRGB(255, 206, 150),
 			-- A lit needle on some towers, in the strip's colour.
 			spireChance = 0.22,
@@ -1181,10 +1107,13 @@ local config = {
 		antennaChance = 0.35,
 		antennaHeightM = 22,
 		windowSegments = 2, -- per band
-		blockBandsMin = 1,
-		blockBandsMax = 3,
-		towerBandsMin = 4,
-		towerBandsMax = 8,
+		-- Small lit windows on a low block, each this wide.
+		blockLightsMin = 1,
+		blockLightsMax = 4,
+		blockLightMinM = 3,
+		blockLightMaxM = 9,
+		towerBandsMin = 3,
+		towerBandsMax = 6,
 		windowHeightM = 2.6,
 		windowInsetM = 0.4,
 		-- Near white, so the Neon is bright enough to bloom.
@@ -1199,9 +1128,10 @@ local config = {
 		-- at this range, so a mid tone came out as pale slabs.
 		-- Darker again for the aura pass (86/76/70 and 52/62/86), so the lights
 		-- have something to stand out from behind the haze curtains.
-		color = Color3.fromRGB(62, 56, 54),
-		towerColor = Color3.fromRGB(36, 42, 60),
-		colorVariation = 0.3,
+		-- The low city is sand-coloured concrete since 2026-12-25 (62/56/54).
+		color = Color3.fromRGB(122, 102, 84),
+		towerColor = Color3.fromRGB(44, 52, 70),
+		colorVariation = 0.2,
 		-- Fraction of tall buildings that get a red aircraft warning light.
 		beaconChance = 0.7,
 		beaconColor = Color3.fromRGB(255, 70, 60),
@@ -1529,7 +1459,6 @@ local config = {
 		palms = true,
 		rocks = false,
 		cityscape = false,
-		dunes = true,
 		-- The fence was 2,503 of the world's 5,515 casters (2,264 posts, 239
 		-- rails), and since it moved 700 m out nobody on the road can see a
 		-- post's shadow. Off for phones; true brings the post shadows back.
@@ -1571,9 +1500,6 @@ local config = {
 		-- none were in frustum and the reservation was bare ahead of the car.
 		-- About 650 mesh pieces, always replicated.
 		palmsPersistent = true,
-		-- The dune field sits past the streaming radius; as a border it has
-		-- to be there from every viewpoint.
-		dunesPersistent = true,
 	},
 
 	build = {
