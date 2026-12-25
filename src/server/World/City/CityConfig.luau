@@ -74,7 +74,14 @@ local config = {
 		-- takes two more.
 		palmsOnIsland = 5,
 		palmsOnGatewayExtra = 2,
-		lawnColor = Color3.fromRGB(74, 112, 58),
+		-- Drier greens since 2026-12-25 (74/112/58 before; the verges
+		-- 96/122/70): watered grass under desert dust, not a golf course.
+		lawnColor = Color3.fromRGB(104, 118, 66),
+		-- The ring kerb and the island's apron in painted blocks, black and
+		-- yellow in turn: Saudi's "no parking" kerb. false: plain concrete.
+		paintedKerb = true,
+		kerbBlack = Color3.fromRGB(44, 42, 42),
+		kerbYellow = Color3.fromRGB(222, 170, 48),
 		shrubColor = Color3.fromRGB(88, 118, 66),
 		-- The centrepieces, in turn round the grid. The gateway always
 		-- gets the lit Riyadh arch and name wall.
@@ -95,7 +102,7 @@ local config = {
 		towerRingsMin = 3,
 		towerRingsMax = 6,
 		stripWidthM = 0.6,
-		vergeLawnColor = Color3.fromRGB(96, 122, 70),
+		vergeLawnColor = Color3.fromRGB(122, 124, 78),
 		-- The verge palms. 26 m apart on both sides before (a pair every
 		-- 26 m). Now one between every second pair of lamps, the two sides
 		-- in turn (furniture.lampSpacingM sets where; this is how many lamp
@@ -122,16 +129,17 @@ local config = {
 		maxRunM = 80, -- slab length cap, for streaming
 		-- Tints on the asphalt variant's colour map (WorldConfig.road), so
 		-- near white; see the highway's asphaltColor.
-		asphaltColor = Color3.fromRGB(178, 178, 182), -- 202/206 until the highway went slightly darker
+		asphaltColor = Color3.fromRGB(216, 211, 203), -- with the highway's sun-bleached grey, 2026-12-25 (178/178/182 before)
 		-- The grey that tint renders as. Worn paint fades toward this in its
 		-- colour instead of going see-through (WorldConfig road.wear has the why).
-		renderedAsphaltColor = Color3.fromRGB(88, 88, 92),
+		renderedAsphaltColor = Color3.fromRGB(104, 102, 98),
 		sideStreetColor = Color3.fromRGB(212, 210, 212),
 		slabTone = 0.06, -- per-slab colour jitter
 		kerbColor = Color3.fromRGB(166, 158, 142),
 		kerbDust = 0.18, -- fraction of the kerb pulled toward the sand colour
 		medianColor = Color3.fromRGB(150, 128, 94),
 		paintColor = Color3.fromRGB(228, 222, 200),
+		medianLineColor = Color3.fromRGB(226, 172, 52), -- the line along the median, as on the highway
 		-- Thinned with the highway's 2026-12-16 (was 0.02 and 0.05).
 		markingEpsilonM = 0.012,
 		markingThicknessM = 0.03,
@@ -181,6 +189,22 @@ local config = {
 		windowInsetM = 0.15,
 		windowDark = Color3.fromRGB(38, 40, 48),
 		windowLit = Color3.fromRGB(255, 214, 150),
+		-- Shopfronts at street level (2026-12-25; every one was a black
+		-- glass box). Most are open and lit from inside, seen through a
+		-- dark frame; the rest have the grey roller shutter down.
+		shopfront = {
+			openChance = 0.72,
+			paneM = 2.6, -- about one pane's width
+			frameM = 0.12,
+			transomM = 0.55, -- height of the bar over the panes
+			litTop = Color3.fromRGB(255, 226, 172),
+			litFoot = Color3.fromRGB(176, 104, 52),
+			brightness = 1.1,
+			frameColor = Color3.fromRGB(46, 38, 34),
+			goodsColor = Color3.fromRGB(92, 54, 34), -- the counter and shelf behind each pane
+			shutterColor = Color3.fromRGB(150, 146, 140),
+			maxDistance = 900, -- studs
+		},
 		-- Fraction of first-floor window segments that glow. 0: at golden
 		-- hour a lit strip on a textured wall read as a blank pale panel
 		-- stuck to the facade, not as a lit room.

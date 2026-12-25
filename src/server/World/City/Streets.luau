@@ -154,6 +154,7 @@ local function boulevardMarkings(ctx: Context, c: CCfg, rng: Random, detail: Ins
 		end
 	end
 	local worn = s.paintColor:Lerp(c.surface.asphaltColor, 0.35)
+	local wornMedian = s.medianLineColor:Lerp(c.surface.asphaltColor, 0.2)
 	for _, side in { -1, 1 } do
 		-- Lane dividers, dashed.
 		for lane = 1, b.laneCount - 1 do
@@ -166,7 +167,7 @@ local function boulevardMarkings(ctx: Context, c: CCfg, rng: Random, detail: Ins
 		end
 		-- Parking lane line and median edge line, solid.
 		strip(side * (innerM + laneW * b.laneCount), 0, len, s.edgeLineWidthM, worn, "Line", 0.15)
-		strip(side * (innerM + 0.3), 0, len, s.edgeLineWidthM, worn, "Line", 0.15)
+		strip(side * (innerM + 0.3), 0, len, s.edgeLineWidthM, wornMedian, "Line", 0.15)
 	end
 end
 

@@ -355,8 +355,37 @@ local function kingdom(cfg: Config, ctx: Context, rng: Random, parent: Instance,
 	for _, side in { -1, 1 } do
 		Build.part({ name = "KingdomPillar", size = Vector3.new(pillarW, pillarH, d), cframe = cf * CFrame.new(side * (w / 2 - pillarW / 2), slabH + pillarH / 2, 0), color = colour, material = Enum.Material.Metal, parent = parent })
 	end
+	-- The opening's foot is a curve, not a square notch: two steep wedges
+	-- either side bring it down to a point in the middle.
+	local gap = w - 2 * pillarW
+	for _, side in { -1, 1 } do
+		for _, step in { { 0.5, 0.26 }, { 0.26, 0.6 } } do
+			local sw, sh = gap * step[1], pillarH * step[2]
+			-- Tall face against the pillar, slope down toward the middle.
+			Build.wedge({ name = "KingdomArch", size = Vector3.new(d * 0.98, sh, sw), cframe = cf * CFrame.new(side * (gap / 2 - sw / 2), slabH + sh / 2, 0) * CFrame.Angles(0, side * math.pi / 2, 0), color = colour, material = Enum.Material.Metal, parent = parent })
+		end
+	end
 	local bridgeH = h * (1 - k.bridgeFrac)
 	Build.part({ name = "KingdomBridge", size = Vector3.new(w, bridgeH, d), cframe = cf * CFrame.new(0, slabH + pillarH + bridgeH / 2, 0), color = colour, material = Enum.Material.Metal, parent = parent })
+	-- The opening outlined in light, or at night the arch cannot be told
+	-- from the sky. The points follow the two wedges' upper edges.
+	local front = -d / 2 - ctx.s(0.6)
+	local ledW = ctx.s(c.lights.ledStripWidthM)
+	for _, side in { -1, 1 } do
+		local outline = { Vector2.new(0, 0), Vector2.new(0.31 * gap, 0.161 * pillarH), Vector2.new(0.5 * gap, 0.6 * pillarH), Vector2.new(0.5 * gap, pillarH), Vector2.new(0, pillarH) }
+		for i = 1, #outline - 1 do
+			local a, b = outline[i], outline[i + 1]
+			local mid, along = (a + b) / 2, b - a
+			Build.part({
+				name = "LedStrip",
+				size = Vector3.new(along.Magnitude, ledW, ctx.s(0.5)),
+				cframe = cf * CFrame.new(side * mid.X, slabH + mid.Y, front) * CFrame.Angles(0, 0, math.atan2(along.Y, side * along.X)),
+				color = c.windowColorCool,
+				material = Enum.Material.Neon,
+				parent = parent,
+			})
+		end
+	end
 	-- Lit edges: one band across the bridge and one strip up each pillar.
 	Build.part({ name = "Windows", size = Vector3.new(w * 0.9, ctx.s(2.4), ctx.s(0.5)), cframe = cf * CFrame.new(0, slabH + pillarH + bridgeH / 2, -d / 2 - ctx.s(0.3)), color = if litWindows then c.windowColorCool else Color3.fromRGB(52, 62, 82), material = if litWindows then Enum.Material.Neon else Enum.Material.Glass, parent = parent, transparency = 0.2 })
 	for i = 1, 6 do
@@ -460,6 +489,24 @@ function Cityscape.build(cfg: Config, ctx: Context, path: Path, parent: Instance
 		return 1 - ease * (1 - band.thinFraction)
 	end
 
+	-- True for a tower that would crowd a landmark: beside it or in front
+	-- of it, or close behind.
+	local marks = c.landmarks
+	local function crowds(alongM: number, lateralM: number): boolean
+		if not marks.enabled then
+			return false
+		end
+		for _, m in { marks.kingdom, marks.faisaliah } :: { { alongM: number, lateralM: number } } do
+			if math.abs(alongM - m.alongM) < marks.clearM and lateralM < m.lateralM + marks.clearBehindM then
+				return true
+			end
+		end
+		return false
+	end
+	-- A dropped tower is still built, out of the world, so the random draws
+	-- and with them the rest of the skyline stay exactly as they were.
+	local dropped = Instance.new("Folder")
+
 	-- The band, row by row, stratified along its length so there are no
 	-- bald patches, and thinned by the density curve so it has a middle.
 	for _, row in band.rows do
@@ -478,7 +525,7 @@ function Cityscape.build(cfg: Config, ctx: Context, path: Path, parent: Instance
 				end
 				local site = siteAt(alongM, lateral, width, depth, height, tower)
 				if not inGrid(site.base) and not Dunes.behind(cfg, ctx, path, site.base) then
-					building(cfg, ctx, rng, model, site)
+					building(cfg, ctx, rng, if tower and crowds(alongM, lateral) then dropped else model, site)
 				end
 			end
 		end
@@ -496,7 +543,7 @@ function Cityscape.build(cfg: Config, ctx: Context, path: Path, parent: Instance
 			local height = rng:NextNumber(dt.minHeightM, dt.maxHeightM)
 			local site = siteAt(alongM, lateral, width, depth, height, true)
 			if not inGrid(site.base) then
-				building(cfg, ctx, rng, model, site)
+				building(cfg, ctx, rng, if crowds(alongM, lateral) then dropped else model, site)
 			end
 		end
 		if dt.glowEnabled then
@@ -515,6 +562,8 @@ function Cityscape.build(cfg: Config, ctx: Context, path: Path, parent: Instance
 			})
 		end
 	end
+
+	dropped:Destroy()
 
 	-- The aura: haze between the rows, city glow behind.
 	local a = c.aura

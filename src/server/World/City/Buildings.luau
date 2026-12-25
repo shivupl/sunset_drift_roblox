@@ -163,6 +163,56 @@ local function outwardFace(dir: string): Enum.NormalId
 	return Enum.NormalId.Left
 end
 
+-- A shopfront: panes lit from inside behind a dark frame, or a closed
+-- grey shutter. One part and one SurfaceGui, so a street of them stays cheap.
+local function shopfront(ctx: Context, c: CCfg, parent: Instance, f: Face, y: number, widthM: number, heightM: number)
+	local sf = c.buildings.shopfront
+	-- Its own draw, off the building's spot, so the city's layout holds.
+	local rng = Random.new(math.floor(f.cx * 31 + f.cz * 17) + string.byte(f.dir))
+	local open = rng:NextNumber() < sf.openChance
+	local front = onFace(ctx, parent, "Shopfront", f, 0, y, widthM, heightM, 0.1, if open then sf.frameColor else sf.shutterColor, if open then Enum.Material.SmoothPlastic else Enum.Material.Metal)
+	if not open then
+		return
+	end
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = outwardFace(f.dir)
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 12
+	gui.LightInfluence = 0
+	gui.Brightness = sf.brightness
+	gui.MaxDistance = sf.maxDistance
+	gui.Parent = front
+	local panes = math.max(1, math.round(widthM / sf.paneM))
+	local fx, fy = sf.frameM / widthM, sf.frameM / heightM
+	local top = sf.transomM / heightM
+	for i = 0, panes - 1 do
+		local pane = Instance.new("Frame")
+		pane.BorderSizePixel = 0
+		pane.Position = UDim2.fromScale(i / panes + fx / 2, top)
+		pane.Size = UDim2.fromScale(1 / panes - fx, 1 - top - fy)
+		-- No two panes quite alike: shelves and curtains behind some.
+		pane.BackgroundColor3 = Color3.new(1, 1, 1):Lerp(Color3.new(0, 0, 0), rng:NextNumber(0, 0.35))
+		pane.Parent = gui
+		local grad = Instance.new("UIGradient")
+		grad.Rotation = 90
+		grad.Color = ColorSequence.new(sf.litTop, sf.litFoot)
+		grad.Parent = pane
+		-- A counter and a shelf in silhouette, so a pane reads as a room
+		-- and not as a lit blank panel.
+		local counterW, counterH = rng:NextNumber(0.45, 0.9), rng:NextNumber(0.2, 0.42)
+		local shelfW = rng:NextNumber(0.4, 0.85)
+		for _, g in { { counterW, counterH, 1 - counterH }, { shelfW, rng:NextNumber(0.06, 0.14), rng:NextNumber(0.26, 0.4) } } do
+			local goods = Instance.new("Frame")
+			goods.BorderSizePixel = 0
+			goods.Position = UDim2.fromScale(rng:NextNumber(0, 1 - g[1]), g[3])
+			goods.Size = UDim2.fromScale(g[1], g[2])
+			goods.BackgroundColor3 = sf.goodsColor
+			goods.BackgroundTransparency = 0.25
+			goods.Parent = pane
+		end
+	end
+end
+
 -- A shop sign: a lit box on the fascia with the shop's name in Arabic over
 -- English, the way every Riyadh shop fascia reads. Text is a SurfaceGui so
 -- it needs no asset and stays crisp.
@@ -384,11 +434,12 @@ local function shop(ctx: Context, c: CCfg, rng: Random, parent: Instance, cx: nu
 			local _ = st
 		end
 	end
-	-- AC units hung on the facade at first-floor height, the mesh.
+	-- AC units hung on the facade, the mesh: over the top of the shop sign
+	-- (they hung in front of its name until 2026-12-25), under the mashrabiya.
 	if rng:NextNumber() < cm.facadeAcChance and AssetRegistry.hasProp("acUnit") then
 		for _ = 1, rng:NextInteger(1, 2) do
 			local along = rng:NextNumber(-main.width * 0.4, main.width * 0.4)
-			local y = b.storeyM + rng:NextNumber(0.6, 1.8)
+			local y = cm.awningHeightM + cm.fasciaHeightM + 1.1 + 1.3 / 2 + 0.2 + rng:NextNumber(0, 0.6)
 			local px: number, pz: number, yaw: number
 			if main.dir == "N" then
 				px, pz, yaw = main.cx + along, main.cz + 0.2, math.pi / 2
@@ -440,7 +491,7 @@ local function shop(ctx: Context, c: CCfg, rng: Random, parent: Instance, cx: nu
 		windows(ctx, c, rng, model, faceOf(otherDir, cx, cz, sx, sz), math.min(storeys, 3), false)
 	end
 	-- Shop level: a dark glazed front, a fascia and an awning.
-	onFace(ctx, model, "Shopfront", main, 0, 1.6, main.width * 0.86, 2.8, 0.1, b.windowDark, Enum.Material.Glass, 0.05)
+	shopfront(ctx, c, model, main, 1.6, main.width * 0.86, 2.8)
 	local fascia = cm.fasciaPalette[rng:NextInteger(1, #cm.fasciaPalette)]
 	onFace(ctx, model, "Fascia", main, 0, cm.awningHeightM + cm.fasciaHeightM / 2, main.width * 0.9, cm.fasciaHeightM, 0.12, tinted(fascia, rng, 0.08), Enum.Material.SmoothPlastic)
 	if rng:NextNumber() < cm.awningChance then
@@ -732,7 +783,7 @@ local function tower(ctx: Context, c: CCfg, rng: Random, parent: Instance, cx: n
 	-- not the tower. Glazed front, a stone band above it, windows up.
 	for _, dir in { "N", "S", "E", "W" } do
 		local pf = faceOf(dir, cx, cz, podium, podium)
-		onFace(ctx, model, "Shopfront", pf, 0, 1.8, pf.width * 0.86, 3.2, 0.1, b.windowDark, Enum.Material.Glass, 0.05)
+		shopfront(ctx, c, model, pf, 1.8, pf.width * 0.86, 3.2)
 		onFace(ctx, model, "Band", pf, 0, 3.8, pf.width * 0.98, 0.6, 0.14, podiumColour:Lerp(Color3.new(0, 0, 0), 0.25), Enum.Material.Slate)
 		windows(ctx, c, rng, model, pf, tw.podiumStoreys, true)
 	end

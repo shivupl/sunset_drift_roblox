@@ -17,9 +17,17 @@ local CarConfig = require(Shared.CarConfig)
 --
 -- SAND is the ground tone. LIGHT is wind-blown and crest sand, which catches
 -- more light. DARK is compacted, shadowed or gravel-mixed ground.
-local SAND = Color3.fromRGB(198, 172, 132)
-local SAND_LIGHT = Color3.fromRGB(216, 194, 156)
-local SAND_DARK = Color3.fromRGB(170, 146, 110)
+--
+-- Warmer since 2026-12-25, when the owner asked for the whole game to "feel
+-- more like saudi. roads, sand color, light dunes in distance". The old
+-- 198/172/132 rendered as a flat mustard brown; the sand north-east of Riyadh
+-- is rose and orange gold. Back to the old sand: 198/172/132, 216/194/156,
+-- 170/146/110, and DUNE_SAND the same as SAND.
+local SAND = Color3.fromRGB(230, 196, 162)
+local SAND_LIGHT = Color3.fromRGB(240, 211, 180)
+local SAND_DARK = Color3.fromRGB(196, 162, 128)
+-- The far dunes, a step redder than the plain in front of them.
+local DUNE_SAND = Color3.fromRGB(238, 182, 138)
 
 -- A road is described either by an explicit waypoint list or by segment
 -- descriptors that expand into one. Declared up front so a preset can mix
@@ -132,12 +140,20 @@ local config = {
 		-- (these were 52, 50, 54) is the near-black road the owner asked to
 		-- lose; the old map could not go grey even at a white tint. 182/186
 		-- (was 206/210): the owner asked for the road slightly darker.
-		asphaltColor = Color3.fromRGB(182, 182, 186),
-		padColor = Color3.fromRGB(182, 182, 188),
+		-- 220/215/207 since 2026-12-25 (the Saudi pass): a sun-bleached,
+		-- faintly dusty grey instead of a blue-black one. 182/182/186 is the
+		-- darker road the owner had asked for before it.
+		asphaltColor = Color3.fromRGB(220, 215, 207),
+		padColor = Color3.fromRGB(220, 215, 207),
 		-- Concrete is stock material, so these are the rendered colour.
-		shoulderColor = Color3.fromRGB(112, 108, 102),
+		-- Sand blows over a desert shoulder: dusty since 2026-12-25 (was a bare
+		-- 112/108/102).
+		shoulderColor = Color3.fromRGB(158, 136, 110),
 		kerbColor = Color3.fromRGB(158, 156, 150),
 		paintColor = Color3.fromRGB(232, 226, 205),
+		-- The solid line along the median is yellow and the outer one white
+		-- (2026-12-25). Set this to paintColor's value for all white.
+		medianLineColor = Color3.fromRGB(226, 172, 52),
 		bayColor = Color3.fromRGB(104, 104, 108),
 		-- The asphalt itself: a MaterialVariant on Roblox's Asphalt, built
 		-- from ambientCG Asphalt031 (CC0), a plain mid-grey road surface,
@@ -172,7 +188,7 @@ local config = {
 			-- tint times the colour map), not the near-white tint itself. The
 			-- fade is mixed into the colour so markings stay opaque parts;
 			-- 2,236 see-through dashes were a phone GPU cost for no visible gain.
-			renderedAsphaltColor = Color3.fromRGB(88, 88, 92),
+			renderedAsphaltColor = Color3.fromRGB(104, 102, 98),
 		},
 	},
 
@@ -234,13 +250,19 @@ local config = {
 	-- side facing the road is the steep slip face, sunk so its foot is
 	-- buried; the rock outcrops are store meshes. All distances in metres.
 	duneField = {
-		-- OFF, with the berm: plain flat sand to the horizon.
-		enabled = false,
+		-- Back on since 2026-12-25 ("light dunes in distance"), lower and
+		-- softer than the field that was turned off with the berm: rounded
+		-- ridges and mounds only, no sharp seifs, crescents or rocks.
+		enabled = true,
 		seed = 4471,
 		-- "sun" picks the side Lighting's sun is on at build time; "left"
 		-- and "right" are relative to the direction of travel.
 		side = "sun",
-		innerM = 750, -- nearest crest to the road centreline
+		innerM = 850, -- nearest crest to the road centreline
+		-- No form's foot comes nearer the road than this. The fence is 700 m
+		-- past the road and 800 m round the city, and the forms do not
+		-- collide, so a car must never be able to reach one.
+		footM = 840,
 		outerM = 1900,
 		startM = -900, -- along the road; negative is behind the start line
 		endM = 4900, -- past the city
@@ -250,9 +272,11 @@ local config = {
 		-- degrees, clear of the sun-side berm crest at 1.3 and well under a
 		-- sun at 5.4, so the field reads as a horizon without touching the
 		-- disc. The build prints the tallest crest angle and the sun's.
-		edgeHeightM = 8,
-		fullHeightM = 50,
-		fullDepthM = 550,
+		-- 70 m is 2.8 degrees at 1.45 km, still under the sun at 3.9; at 42
+		-- the field could hardly be told from the plain.
+		edgeHeightM = 18,
+		fullHeightM = 70,
+		fullDepthM = 600,
 		-- Patchiness. Positions where this noise is under the threshold get
 		-- nothing, so the field has bays and gaps instead of a wall.
 		gapNoiseScaleM = 800,
@@ -260,7 +284,7 @@ local config = {
 		-- Broad flat sheets laid first, so the floor between the dunes rolls
 		-- instead of showing the plane.
 		sheets = {
-			count = 45,
+			count = 30, -- 45 in the old field
 			minLengthM = 400,
 			maxLengthM = 900,
 			minWidthM = 200,
@@ -271,7 +295,7 @@ local config = {
 		},
 		-- Long seif ridges parallel to the road, the bulk of the silhouette.
 		ridges = {
-			count = 200,
+			count = 120, -- 200 in the old field
 			minLengthM = 260,
 			maxLengthM = 620,
 			minWidthM = 90,
@@ -288,7 +312,7 @@ local config = {
 		-- the road and a short slip face toward it at the angle of repose,
 		-- with a mound over each end so the prism's cut ends never show.
 		seifs = {
-			count = 70,
+			count = 0, -- 70 in the old field: the sharp crests are not a light dune
 			minLengthM = 200,
 			maxLengthM = 480,
 			minHeightFrac = 0.7,
@@ -301,7 +325,7 @@ local config = {
 		},
 		-- Crescents: a body across the wind with two horns toward the road.
 		barchans = {
-			count = 70,
+			count = 0, -- 70 in the old field
 			minBodyM = 130, -- across the wind (along the road)
 			maxBodyM = 240,
 			minDepthM = 90, -- upwind to slip face
@@ -318,7 +342,7 @@ local config = {
 		-- Low mounds, biased to the inner edge, so the field fades in rather
 		-- than starting with a wall.
 		mounds = {
-			count = 260,
+			count = 110, -- 260 in the old field
 			minWidthM = 55,
 			maxWidthM = 170,
 			minHeightM = 3,
@@ -329,24 +353,38 @@ local config = {
 		},
 		-- Sandstone outcrops between the dunes, from AssetRegistry.outcrops.
 		outcrops = {
-			count = 30,
+			count = 0, -- 30 in the old field
 			minDepthFrac = 0.15,
 			maxDepthFrac = 0.9,
 			minScale = 2,
 			maxScale = 4,
 		},
 		-- Scrub at the foot of the field, for anyone who drives out there.
-		scrubCount = 60,
+		scrubCount = 0, -- 60 in the old field; nobody can get there now
 		scrubDepthM = 140,
 		-- Red Sands palette; per-form variation keeps the field from being
 		-- one flat colour.
-		color = SAND,
-		moundColor = SAND_DARK,
-		colorVariation = 0.1,
+		color = DUNE_SAND,
+		moundColor = SAND,
+		colorVariation = 0.05,
 		-- Skyline ring buildings that would stand behind the field are
 		-- dropped, so the sunset side is dunes against sky and nothing else.
 		clearSkylineBehind = true,
 		skylineMarginM = 400,
+		-- The other side, in front of the skyline: a narrow, lower line of
+		-- dunes that the city stands behind. Kept this low so it covers the
+		-- skyline's foot and none of its lights.
+		skylineSide = {
+			enabled = true,
+			innerM = 850,
+			outerM = 1200,
+			edgeHeightM = 10,
+			fullHeightM = 24,
+			fullDepthM = 250,
+			sheets = 12,
+			ridges = 70,
+			mounds = 60,
+		},
 	},
 
 	-- THE NEAR DESERT, AND THE EDGE OF THE WORLD.
@@ -390,7 +428,7 @@ local config = {
 		-- it the old one-step-darker tint (for stock terrain sand, which
 		-- rendered brighter) came out a shade off at the dune's foot.
 		sandColor = SAND,
-		gravelColor = Color3.fromRGB(138, 118, 90),
+		gravelColor = Color3.fromRGB(166, 134, 102), -- 138/118/90 until the sand went warmer
 		chunkStuds = 128, -- voxel write chunk; 32 columns of 4 studs
 
 		-- Low dunes over all the sand between a flat strip beside the road and
@@ -916,13 +954,16 @@ local config = {
 		borderColor = Color3.fromRGB(236, 236, 230),
 		postColor = Color3.fromRGB(150, 152, 156), -- galvanised
 		textColor = Color3.fromRGB(240, 240, 235),
-		-- PLACEHOLDER road names. Replace with real Riyadh route names.
+		-- Real places and roads round Riyadh (2026-12-25; placeholders
+		-- before). The exit numbers and distances are made up for this road.
 		-- Each entry is { arabic, english, shield }.
 		gantryTexts = {
-			{ "الطريق الدائري", "Ring Road", "N 65" },
-			{ "طريق الملك فهد", "King Fahd Rd", "N 5" },
-			{ "الدرعية", "Diriyah", "12 km" },
-			{ "طريق الملك خالد", "King Khalid Rd", "N 40" },
+			{ "الرياض", "Riyadh", "مخرج ٥   EXIT 5" },
+			{ "الدمام", "Dammam", "٣٩٥ كم   395 km" },
+			{ "طريق الملك فهد", "King Fahd Rd", "مخرج ٧   EXIT 7" },
+			{ "الدرعية", "Diriyah", "مخرج ٩   EXIT 9" },
+			{ "طريق الثمامة", "Al Thumamah Rd", "مخرج ١١   EXIT 11" },
+			{ "مكة المكرمة", "Makkah", "٨٧٠ كم   870 km" },
 		},
 		-- Roadside signs on twin posts, alternating sides and alternating
 		-- green direction boards with blue distance boards.
@@ -932,10 +973,10 @@ local config = {
 		roadsideHeightM = 1.5,
 		roadsidePostHeightM = 2.6,
 		roadsideTexts = {
-			{ "الرياض", "Riyadh", "18 km" },
-			{ "مخرج", "Exit", "2 km" },
-			{ "الخرج", "Al Kharj", "64 km" },
-			{ "استراحة", "Rest area", "5 km" },
+			{ "الرياض", "Riyadh", "١٨ كم   18 km" },
+			{ "استراحة", "Rest area", "٥ كم   5 km" },
+			{ "الخرج", "Al Kharj", "٨٠ كم   80 km" },
+			{ "القصيم", "Qassim", "٣٥٠ كم   350 km" },
 		},
 		-- Round speed-limit signs on a single post: red ring, white disc.
 		speedSigns = {
@@ -943,8 +984,20 @@ local config = {
 			spacingM = 500,
 			firstM = 150,
 			limit = "120",
+			limitArabic = "١٢٠", -- over the Latin number; "" for the number alone
 			diameterM = 0.9,
 			postHeightM = 2.4,
+		},
+		-- Camel warnings: a red-edged triangle on one post with a plate
+		-- under it, one side in turn. The desert highway's own sign.
+		camelSigns = {
+			enabled = true,
+			spacingM = 900,
+			firstM = 560,
+			sideM = 1.5, -- the triangle's side
+			postHeightM = 2.3,
+			glyph = "🐪",
+			text = { "احذر الجمال", "CAMELS", "" },
 		},
 	},
 
@@ -1068,8 +1121,15 @@ local config = {
 		-- and a Faisaliah-style pyramid with the globe near its tip.
 		landmarks = {
 			enabled = true,
-			kingdom = { heightM = 340, widthM = 120, depthM = 50, archStartFrac = 0.6, bridgeFrac = 0.92, alongM = 600, lateralM = 1950 },
-			faisaliah = { heightM = 300, baseWidthM = 120, globeFrac = 0.8, globeDiameterM = 28, alongM = 960, lateralM = 2050 },
+			-- Out in front of the other towers since 2026-12-25, with a gap
+			-- left round each: at 1950 and 2050 m they stood behind the
+			-- generic blocks and nobody could tell the city was Riyadh.
+			-- clearM: no other tower this near along the road (low blocks
+			-- stay). 0 fills the gaps again.
+			clearM = 130,
+			clearBehindM = 260, -- and this far behind it
+			kingdom = { heightM = 340, widthM = 120, depthM = 50, archStartFrac = 0.6, bridgeFrac = 0.92, alongM = 600, lateralM = 1480 },
+			faisaliah = { heightM = 300, baseWidthM = 90, globeFrac = 0.8, globeDiameterM = 28, alongM = 1060, lateralM = 1540 },
 		},
 		-- LIGHTS. The backdrop city is lit at every time of day, because a
 		-- dark silhouette on the horizon is not what anyone wants to look
@@ -1174,12 +1234,16 @@ local config = {
 			-- before it was the other way round). The draw still happens, so
 			-- the placements do not move.
 			varietyFraction = 1,
+			-- The same share for the median alone. 0 since 2026-12-25: date
+			-- palms down the middle, the tree of Riyadh's highways, and the
+			-- slim palm stays on the verges. 1 puts it back in the median.
+			medianVarietyFraction = 0,
 			minScale = 0.8,
 			maxScale = 1.25,
 			-- Outer shoulders, thinning out with distance. Denser than the
 			-- first pass on request: a clump every 45 m instead of 70, up to
 			-- four trees, reaching 60 m out.
-			clumpSpacingM = 45, -- average distance between clumps
+			clumpSpacingM = 80, -- average distance between clumps; 45 until 2026-12-25, when the desert was opened up
 			clumpJitterM = 16,
 			minPerClump = 2,
 			maxPerClump = 4,
@@ -1216,7 +1280,7 @@ local config = {
 		-- of hundred metres is what the Riyadh ring road actually has.
 		tree = {
 			enabled = true,
-			spacingM = 150,
+			spacingM = 110, -- 150 until 2026-12-25: more acacia as the palms thinned
 			jitterM = 60,
 			chance = 0.7,
 			minEdgeM = 12,

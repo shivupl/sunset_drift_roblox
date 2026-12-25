@@ -645,6 +645,13 @@ function Roundabouts.build(ctx: Context, c: CCfg, plan: Plan, parent: Instance, 
 			rim.CanCollide = true
 			rim.CanQuery = true
 		end
+		-- Painted blocks: one colour a segment, so it costs no extra parts.
+		local function blockColour(i: number): Color3
+			if not r.paintedKerb then
+				return tinted(kerbColour, rng, 0.04)
+			end
+			return tinted(if i % 2 == 0 then r.kerbBlack else r.kerbYellow, rng, 0.05)
+		end
 		local kerbTop = c.boulevard.kerbHeightM + r.kerbProudM
 		local gaps: { { number } } = {}
 		for _, m in mouths do
@@ -671,7 +678,7 @@ function Roundabouts.build(ctx: Context, c: CCfg, plan: Plan, parent: Instance, 
 			local n = math.max(1, math.ceil(span * kerbR / r.kerbSegmentM))
 			for i = 0, n - 1 do
 				local a = arc[1] + (i + 0.5) / n * span
-				onArc(ctx, ring, "RingKerb", centre, kerbR, a, span * kerbR / n + 0.08, k, kerbTop, kerbTop + 0.1, tinted(kerbColour, rng, 0.04), Enum.Material.Concrete)
+				onArc(ctx, ring, "RingKerb", centre, kerbR, a, span * kerbR / n + 0.08, k, kerbTop, kerbTop + 0.1, blockColour(i), Enum.Material.Concrete)
 			end
 			if arc[3] == 1 then
 				for _, a in { arc[1], arc[2] } do
@@ -742,7 +749,7 @@ function Roundabouts.build(ctx: Context, c: CCfg, plan: Plan, parent: Instance, 
 				name = "IslandApron",
 				size = Vector3.new(ctx.s(apronLen), ctx.s(r.islandHeightM + 0.01), ctx.s(r.apronWidthM + 0.1)),
 				cframe = CFrame.lookAt(pos, pos + dir),
-				color = kerbColour,
+				color = if r.paintedKerb then (if i % 2 == 0 then r.kerbBlack else r.kerbYellow) else kerbColour,
 				material = Enum.Material.Concrete,
 				parent = ring,
 				collide = true,

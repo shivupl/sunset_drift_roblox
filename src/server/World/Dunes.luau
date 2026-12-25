@@ -76,13 +76,10 @@ local function tint(rng: Random, base: Color3, variation: number): Color3
 	return if t < 0 then base:Lerp(Color3.new(0, 0, 0), -t) else base:Lerp(Color3.new(1, 1, 1), t)
 end
 
-function Dunes.build(cfg: Config, ctx: Context, path: Path, parent: Instance): Model
-	local f = cfg.duneField
-	local model = Instance.new("Model")
-	model.Name = "Dunes"
-	model.Parent = parent
-	local rng = Build.rng(f.seed)
-	local side = Dunes.sideSign(cfg, path)
+type Field = typeof(WorldConfig.duneField)
+
+local function buildField(cfg: Config, ctx: Context, path: Path, model: Model, f: Field, side: number)
+	local rng = Build.rng(f.seed + side)
 	local depthM = f.outerM - f.innerM
 	local totalM = RoadNetwork.lengthM(path)
 	local groundY = ctx.surfaceY - ctx.s(cfg.ground.dropM)
@@ -106,6 +103,13 @@ function Dunes.build(cfg: Config, ctx: Context, path: Path, parent: Instance): M
 		local pos, cf = frame(along)
 		local p = pos + cf.RightVector * ctx.s(side * (f.innerM + depth))
 		return Vector3.new(p.X, groundY, p.Z), cf.Rotation
+	end
+
+	-- The depth that keeps a form's foot outside footM: pushed out when its
+	-- own half-extent toward the road would bring it nearer.
+	local function clear(depth: number, widthM: number, lengthM: number, yaw: number): number
+		local reach = (widthM * math.abs(math.cos(yaw)) + lengthM * math.abs(math.sin(yaw))) / 2
+		return math.max(depth, f.footM + reach - f.innerM)
 	end
 
 	-- Crest height envelope by depth: a smooth rise to full height.
@@ -198,11 +202,11 @@ function Dunes.build(cfg: Config, ctx: Context, path: Path, parent: Instance): M
 	for _ = 1, sh.count do
 		local along = rng:NextNumber(f.startM, f.endM)
 		local depth = rng:NextNumber(0, depthM)
-		local pos, rot = at(along, depth)
 		local length = rng:NextNumber(sh.minLengthM, sh.maxLengthM)
 		local width = rng:NextNumber(sh.minWidthM, sh.maxWidthM)
 		local height = rng:NextNumber(sh.minHeightM, sh.maxHeightM)
 		local yaw = math.rad(rng:NextNumber(-30, 30))
+		local pos, rot = at(along, clear(depth, width, length, yaw))
 		ellipsoid("Sheet", width, height, length, pos, rot, yaw, 0, sh.sink, tint(rng, f.moundColor, f.colorVariation), false)
 	end
 
@@ -215,13 +219,14 @@ function Dunes.build(cfg: Config, ctx: Context, path: Path, parent: Instance): M
 			continue
 		end
 		local length = rng:NextNumber(r.minLengthM, r.maxLengthM)
+		local width = rng:NextNumber(r.minWidthM, r.maxWidthM)
+		local yaw = math.rad(rng:NextNumber(-r.yawJitterDeg, r.yawJitterDeg))
+		depth = clear(depth, width, length, yaw)
 		local pos, rot = at(along, depth)
 		if not free(ridgeSpots, pos, ctx.s(length * r.spacingFrac)) then
 			continue
 		end
 		local height = envelope(depth) * rng:NextNumber(r.minHeightFrac, r.maxHeightFrac)
-		local width = rng:NextNumber(r.minWidthM, r.maxWidthM)
-		local yaw = math.rad(rng:NextNumber(-r.yawJitterDeg, r.yawJitterDeg))
 		local roll = towardRoad * math.rad(rng:NextNumber(r.minTiltDeg, r.maxTiltDeg))
 		ellipsoid("Ridge", width, height, length, pos, rot, yaw, roll, r.sink, tint(rng, f.color, f.colorVariation), cfg.shadows.dunes)
 		note(height, depth)
@@ -319,10 +324,10 @@ function Dunes.build(cfg: Config, ctx: Context, path: Path, parent: Instance): M
 		local along = rng:NextNumber(f.startM, f.endM)
 		local depth = (rng:NextNumber() ^ m.innerBias) * depthM
 		local width = rng:NextNumber(m.minWidthM, m.maxWidthM)
-		local pos, rot = at(along, depth)
-		local height = rng:NextNumber(m.minHeightM, m.maxHeightM)
+		local height = math.min(rng:NextNumber(m.minHeightM, m.maxHeightM), f.fullHeightM * 0.7)
 		local length = width * rng:NextNumber(1, m.elongation)
 		local yaw = rng:NextNumber(-math.pi, math.pi)
+		local pos, rot = at(along, clear(depth, width, length, yaw))
 		ellipsoid("Mound", width, height, length, pos, rot, yaw, 0, m.sink, tint(rng, f.moundColor, f.colorVariation), false)
 	end
 
@@ -385,15 +390,6 @@ function Dunes.build(cfg: Config, ctx: Context, path: Path, parent: Instance): M
 		end
 	end
 
-	if cfg.streaming.enabled and cfg.streaming.dunesPersistent then
-		local ok = pcall(function()
-			model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
-		end)
-		if not ok then
-			warn("[World] could not set ModelStreamingMode on the dunes")
-		end
-	end
-
 	local sunDeg = math.deg(math.asin(Lighting:GetSunDirection().Y))
 	print(
 		string.format(
@@ -406,6 +402,42 @@ function Dunes.build(cfg: Config, ctx: Context, path: Path, parent: Instance): M
 			sunDeg
 		)
 	)
+end
+
+-- The field on the sunset side, and the lower line of dunes across from it
+-- in front of the skyline (duneField.skylineSide).
+function Dunes.build(cfg: Config, ctx: Context, path: Path, parent: Instance): Model
+	local f = cfg.duneField
+	local model = Instance.new("Model")
+	model.Name = "Dunes"
+	local side = Dunes.sideSign(cfg, path)
+	buildField(cfg, ctx, path, model, f, side)
+
+	local o = f.skylineSide
+	if o.enabled then
+		local low = table.clone(f)
+		low.innerM, low.outerM = o.innerM, o.outerM
+		low.edgeHeightM, low.fullHeightM, low.fullDepthM = o.edgeHeightM, o.fullHeightM, o.fullDepthM
+		low.sheets = table.clone(f.sheets)
+		low.sheets.count = o.sheets
+		-- A sheet as tall as the sun side's would stand over this low line.
+		low.sheets.maxHeightM = math.min(f.sheets.maxHeightM, o.fullHeightM * 0.6)
+		low.ridges = table.clone(f.ridges)
+		low.ridges.count = o.ridges
+		low.mounds = table.clone(f.mounds)
+		low.mounds.count = o.mounds
+		buildField(cfg, ctx, path, model, low, -side)
+	end
+
+	if cfg.streaming.enabled and cfg.streaming.dunesPersistent then
+		local ok = pcall(function()
+			model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+		end)
+		if not ok then
+			warn("[World] could not set ModelStreamingMode on the dunes")
+		end
+	end
+	model.Parent = parent
 	return model
 end
 

@@ -157,6 +157,9 @@ times brighter than a part for the same tint, so the terrain tints sit one
 step darker to come out as the same sand; that was matched from the air,
 where the strip and the plane meet over the berm's back.
 
+**The far dunes are back on since 2026-12-25** ("The Saudi pass" below); the
+rest of this paragraph is from before that.
+
 **The borders are off: plain flat sand.** The terrain strip, the berm and
 the far dune field are all built and all disabled (`relief.enabled`,
 `duneField.enabled`, `ground.dunes.enabled`). The owner asked for the desert
@@ -331,6 +334,42 @@ It swings out round the back of the station (20 m past its site), closes across 
 Measured in Play:
 - **Collision:** driven from 170 m out at 45 degrees across the waves and mounds, full throttle, the car reached 204 km/h. It stopped at 438 m against the fence at 439 m and stayed flat (upright 0.99). Before the waves, the same run reached 182 km/h and tilted about 30 degrees over a mound.
 - **Frame rate:** with the fence at 250 m, the same with the fence hidden as shown.
+
+## The Saudi pass (2026-12-25, branch `temp-saudi`)
+
+The owner: "see how u can make everything from the highways to the desert to
+the city feel more like saudi. roads, sand color, light dunes in distance
+etc." The light, the sky and the city's light lines were left alone.
+
+| What | Before | Now |
+|---|---|---|
+| Sand (plain) | 198/172/132, a flat mustard | 230/196/162, rose gold; the far dunes a step redder (238/182/138) |
+| Asphalt tint | 182/182/186 | 220/215/207, sun-bleached; the shoulder dusty |
+| Line along the median | off-white | yellow, on the highway and the boulevards; the outer line stays white |
+| Far dunes | none | 338 soft forms: up to 70 m on the sunset side (2.8 degrees, the sun at 3.9), up to 24 m in front of the skyline |
+| Kingdom Centre, Faisaliah | behind other towers at 1950 / 2050 m | in front at 1480 / 1540 m with a gap round each; the arch has a curved foot and a line of light |
+| Median palms | slim palms | date palms; slim palms stay on the verges, a clump every 80 m (45 before) |
+| Acacia | a round crown | pressed flat into an umbrella, a tree every 110 m (150 before) |
+| Signs | four placeholder names | six real places and roads, Arabic numerals beside Latin ones, camel warnings |
+| Roundabout kerbs | plain concrete | black and yellow blocks (no parts added) |
+| City lawns | 96/122/70 | 122/124/78, dusty |
+| Shopfronts | 80 black glass boxes | about 7 in 10 lit from inside, the rest shuttered |
+
+- **Nobody can reach a dune.** The forms do not collide, so `duneField.footM`
+  (840) keeps every foot outside the fence (700 m past the road, 800 m round
+  the city). Measured in Play: nearest 839 m from the road, 840 m from the
+  city's centre.
+- **The skyline kept its towers.** A tower that crowded a landmark is still
+  built, into a folder that is thrown away, so the random draws and the rest
+  of the skyline did not move.
+- **Cost:** 338 parts for the dunes; from the highway, looking at them, 285
+  draw calls and 398 thousand triangles against 284 and 395 with them hidden,
+  5.11 ms of GPU against 5.03 (Studio on the Mac; no phone measured).
+- **Not true to life:** the exit numbers and distances on the signs are made
+  up. The yellow line follows the American manual Saudi roads look like;
+  no Saudi source was found for it. Yellow and black kerbs are "no parking"
+  in Saudi Arabia.
+- Shop air conditioners hung in front of the shops' names; they sit above now.
 
 ## Life in the dune field (`DuneLife.luau`)
 
@@ -1055,7 +1094,9 @@ Store palms (the rejects and why are in AssetRegistry's rejected list):
   verges and roundabouts (thinned 2026-12-17 from 550 to 155, the shop-front
   row off; TUNING.md `furniture.medianPalmSpacingM`).
 - **Slim palm** (`slimPalm`, Narrakin, store 471214939): one mesh, 15 m at
-  scale 1. Every palm outside the city: the highway, the dunes, the meet.
+  scale 1. The palms outside the city: the highway's verges, the dunes, the
+  meet. The highway's median went to date palms on 2026-12-25
+  (`palm.medianVarietyFraction`; 1 puts the slim palm back).
   (Earlier on 2026-12-16 the two were mixed 70/30, then briefly the other
   way round.)
 

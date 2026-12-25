@@ -1581,7 +1581,8 @@ Surface realism. None of it is geometry the car can feel.
 | (removed 2026-12-16) | The tyre tracks, slab seams and repair patches. Paint standing 3.5 cm proud, they read as raised ridges and blocks down the road (owner: "random track looking things going down the length that are a tiny bit elevated"). |
 | markingWear | How far each dash's colour is pulled toward the road. 0 is crisp white, which no real road has. |
 | markingFadeMax | Most a worn dash fades into the road. Mixed into the dash's colour, not Transparency, so markings stay opaque parts. |
-| renderedAsphaltColor | The grey a dash fades toward: what the asphalt tint renders as (88, 88, 92), not the near-white tint. Re-pick it if asphaltColor moves a lot. |
+| medianLineColor (on `road` and on the city's `surface`) | The solid line along the median, yellow since 2026-12-25. Set it to paintColor's value for all white. |
+| renderedAsphaltColor | The grey a dash fades toward: what the asphalt tint renders as (104, 102, 98), not the near-white tint. Re-pick it if asphaltColor moves a lot. |
 
 ## ground
 | Field | What it does |
@@ -1613,7 +1614,10 @@ to the sun's elevation, so check that line after changing heights.
 | Field | What it does |
 |---|---|
 | side | `sun` reads Lighting at build time and puts the field on the sunset side; `left` / `right` pin it. |
+| enabled | On since 2026-12-25; false is the plain flat horizon. |
 | innerM / outerM | Nearest and farthest crest from the road centreline. Closer is more imposing and starts eating the sun. |
+| footM | No form's foot comes nearer the road than this. Keep it over the fence (700 past the road, 800 round the city): the forms do not collide. |
+| skylineSide.* | The lower dunes across the road, in front of the skyline: their own distances, heights and counts. Higher covers the city's lowest lights. `enabled = false` takes only these away. |
 | startM / endM | Extent along the road; negative starts behind the start line. |
 | edgeHeightM / fullHeightM / fullDepthM | Crest height envelope: from the inner edge up to full height by fullDepthM into the field. Height over distance is the silhouette angle. |
 | gapNoiseScaleM / gapThreshold | Patchiness. Raise the threshold for more bays and gaps, lower it toward -1 for a wall. |
@@ -1633,8 +1637,8 @@ to the sun's elevation, so check that line after changing heights.
 | medianColor / medianMaterial / medianDropM | The strip between carriageways. It is ground, so it collides. `medianDropM` 0 since 2026-12-16: at 0.04 the wheels caught the step coming back onto the asphalt. |
 | kerbWidthM / kerbHeightM | A visual lip only; collision is off. |
 
-There are no barriers anywhere: the berm and the dune field are built but
-switched off (`relief.enabled`, `duneField.enabled`), so the desert is a flat
+There are no barriers beside the road: the berm is built but switched off
+(`relief.enabled`) and the far dunes stand past the fence, so the desert is a flat
 plane and running wide costs speed and dignity, not the run.
 
 ## relief
@@ -2294,7 +2298,7 @@ Likewise a car with no windscreen or exhaust spot in `CarCosmeticMounts` would g
 | seed | Fixed, so every server draws the same city. |
 | band | The backdrop skyline: a band along one side of the road (side +1 is the right, away from the sun) from fromAlongM to toAlongM (metres from the start line; negative is behind it), full density at densestAlongM easing to thinFraction at the ends. Each row is { nearM, farM (from the centreline), count (slots along the band), size and height ranges, towerChance }: a low front row at 1.3 to 1.6 km so the towers behind have a foot, and the tall back row at 1.6 to 2.4 km. Widen it with fromAlongM/toAlongM; move it with densestAlongM; bring it in with nearM, but past 2.5 km the haze takes it. |
 | downtown | The tall slim cluster: centred alongM from the start line, bunched within spreadM, between nearM and farM, plus one wide dim Neon slab along its base (the sodium haze). Anything that would land inside the city grid is skipped. |
-| landmarks | Kingdom-Centre style (slab, two pillars, sky bridge: the arch) and Faisaliah style (four corner wedges as a pyramid, a globe near the tip), each placed by alongM and lateralM. |
+| landmarks | Kingdom-Centre style (slab, two pillars, sky bridge: the arch) and Faisaliah style (four corner wedges as a pyramid, a globe near the tip), each placed by alongM and lateralM. clearM / clearBehindM: how far along the road, and behind, no other tower stands, so the two can be told apart; 0 fills the gaps again. |
 | lights | alwaysOn keeps the city lit at every hour; dayExtraTransparency pulls every light back in daylight (0 now: solid Neon is what survives the haze). ledStrip* are the vertical LED strips up tower corners, ledPalette the weighted colours they and the rings and spires come in (gold and cool white mostly, some magenta, cyan, green), ring* the lit rings round towers at random floors, roofEdge* the lit line along block roofs, spire* the lit needle on some towers. |
 | tierChance / crownChance / antennaChance / antennaHeightM | A narrower tier on top of a share of buildings, a lit band at the top of towers, and an antenna on some. |
 | windowSegments / blockBands* / towerBands* / windowHeightM / windowInsetM / windowColorWarm / windowColorCool / coolFraction | Emissive floor bands, split into segments of different brightness so floors read as lit and unlit, warm or cool per building. Cheaper than a texture and needing no asset. |
@@ -2307,6 +2311,9 @@ Likewise a car with no windscreen or exhaust spot in `CarCosmeticMounts` would g
 | seed | Fixed, so the desert is identical on every server. |
 | useMeshes | Real meshes from AssetRegistry. Off, or a mesh that fails to load, gives the primitive stand-in. |
 | palm.medianEnabled / medianClumpSpacingM / medianJitterM / medianMarginM / medianMaxPerClump | The planting down the reservation: a clump of up to medianMaxPerClump every spacing, jittered along and across, never inside the margin of a kerb. Sparse now (a pair every 90 m in the 8 m median) on request. |
+| palm.medianVarietyFraction | The slim palm's share in the highway's median alone. 0 since 2026-12-25 (date palms); 1 is the owner's pick of 2026-12-16 back. |
+| signage.camelSigns | The camel warnings: spacing, size, the glyph and the plate's words. |
+| signage.speedSigns.limitArabic | The limit in Arabic numerals over the Latin ones; "" for the Latin alone. |
 | palm.varietyFraction | Fraction of highway and dune palms that are the slim palm (Narrakin), the rest the realistic date palm (cube3D); 1 (the owner: slim palms outside the city, date palms in it). Both were the owner's picks on 2026-12-16 and cost about the same (date ~460, slim ~525 triangles each on screen at the spawn), so this is a look knob, not a cost one. The city's share is `furniture.slimPalmFraction` (0); the shop fronts and roundabouts use `furniture.cityPalm` (`datePalm`); the meet's planters `meet.planterPalm` (`slimPalm`). |
 | palm.minScale / maxScale | Height range. Uniform height is the thing that reads as copied. |
 | scrub.* | Desert clumps on the verges (AssetRegistry.scrubs: five grasses and shrubs plus the old bush) in clusters of clusterMin..clusterMax within clusterSpreadM every spacingM, and at `medianChance` between the median palms. minSizeM/maxSizeM is the clump size. |
@@ -2317,7 +2324,7 @@ Likewise a car with no windscreen or exhaust spot in `CarCosmeticMounts` would g
 | artifacts.carpetChance / carpetSizeM | The carpet: a thin Part with a decal, twelve triangles. |
 | artifacts.strayCamelSpacingM / strayCamelChance | Camels on their own between camps. |
 | falloffStartM / falloffEndM | Density falls off with distance from the road, so the near shoulder reads as maintained and the far desert as empty. |
-| palm.clumpSpacingM / clumpJitterM / minPerClump / maxPerClump / spreadM / minEdgeM / maxEdgeM | Outer palms go in loose clumps. Evenly spaced trees read as generated; clumps read as planted. Denser on request: a clump every 45 m, up to four trees, out to 60 m from the road. |
+| palm.clumpSpacingM / clumpJitterM / minPerClump / maxPerClump / spreadM / minEdgeM / maxEdgeM | Outer palms go in loose clumps. Evenly spaced trees read as generated; clumps read as planted. A clump every 80 m since 2026-12-25 (45 before, denser on request), up to four trees, out to 60 m from the road. |
 | palm.minEdgeM / maxEdgeM | Band either side of the road they can occupy, measured from the kerb. |
 | palm.trunkHeightM / trunkWidthM / frondCount / frondLengthM / frondWidthM | The primitive stand-in's proportions, used until a mesh is approved. |
 | palm.leanMaxRad | Palms lean. A vertical pole reads as a lamp post. |
@@ -2344,6 +2351,8 @@ Not live-reloadable either; restart the server.
 | originM / blocksX / blocksZ / blockM | Where the north-west roundabout sits (world metres) and how many blocks the grid grows east and south. Now 2 x 2 at 360 m: origin (-360, -2022) puts the central boulevard on the highway axis (x = 0). To grow it, keep originM.x = -blockM * gateway.i so the highway still lands on a boulevard. |
 | gateway.i / gateway.widthM | Which first-row boulevard the highway feeds (1 now) and the width of that square, so the whole road lands on asphalt. |
 | boulevard.widthM / medianWidthM / laneCount / parkingLaneM | The cross-section: 48 m kerb to kerb, an 8 m palm median, three 5.7 m lanes and a parking lane each way. |
+| roundabout.paintedKerb / kerbBlack / kerbYellow | The black and yellow blocks on the ring kerb and the island's apron; false is plain concrete. |
+| buildings.shopfront.* | Street-level shops: openChance is the share lit from inside (the rest are shuttered), brightness how strongly, paneM a pane's width. |
 | surface.asphaltColor / sideStreetColor | Tint the asphalt texture like the highway's (near white). (The city's tyre tracks went with the highway's, 2026-12-16.) |
 | boulevard.vergeM | The kerbed lawn between carriageway and parcels, both sides (18 m). It is also the room a roundabout ring has at the corners: keep radiusM under about vergeM + half the boulevard + 8, or the ring reaches the parcels. |
 | sideStreet.widthM | 16 m, one lane each way plus parking. |

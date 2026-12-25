@@ -66,9 +66,13 @@ local function panelGui(part: BasePart, cfg: Config, arabic: string, english: st
 		l.LayoutOrder = order
 		l.Parent = gui
 	end
-	line(arabic, 0.36, 1, Enum.Font.GothamMedium)
-	line(english, 0.3, 2, Enum.Font.GothamBold)
-	line(shield, 0.2, 3, Enum.Font.GothamBold)
+	-- Arabic letters fill less of their line than capitals do, so theirs is
+	-- the taller line: at 0.36 against 0.3 it read as the smaller of the two.
+	line(arabic, if shield == "" then 0.6 else 0.48, 1, Enum.Font.GothamBold)
+	line(english, if shield == "" then 0.36 else 0.27, 2, Enum.Font.GothamBold)
+	if shield ~= "" then
+		line(shield, 0.19, 3, Enum.Font.GothamBold)
+	end
 end
 
 -- A sign board: the panel, a white border strip round its face, a dark
@@ -86,7 +90,8 @@ local function board(cfg: Config, ctx: Context, parent: Instance, cf: CFrame, wi
 		castShadow = cfg.shadows.signage,
 	})
 	panelGui(panel, cfg, text[1], text[2], text[3], pixelsPerStud)
-	local bw = ctx.s(sg.borderWidthM)
+	-- Thinner on a small plate, or the strip covers its text.
+	local bw = ctx.s(math.min(sg.borderWidthM, heightM * 0.07))
 	local proud = ctx.s(0.075)
 	for _, e in { { 0, h / 2 - bw / 2, w, bw }, { 0, -h / 2 + bw / 2, w, bw }, { w / 2 - bw / 2, 0, bw, h }, { -w / 2 + bw / 2, 0, bw, h } } do
 		Build.part({
@@ -362,15 +367,96 @@ function Signage.build(cfg: Config, ctx: Context, path: Path, parent: Instance):
 				gui.LightInfluence = 0
 				gui.MaxDistance = 400
 				gui.Parent = face
-				local l = Instance.new("TextLabel")
-				l.BackgroundTransparency = 1
-				l.Size = UDim2.fromScale(1, 1)
-				l.Text = sp.limit
-				l.Font = Enum.Font.GothamBlack
-				l.TextScaled = true
-				l.TextColor3 = Color3.fromRGB(20, 20, 24)
-				l.Parent = gui
+				local function number(text: string, y: number, h: number)
+					local l = Instance.new("TextLabel")
+					l.BackgroundTransparency = 1
+					l.Position = UDim2.fromScale(0, y)
+					l.Size = UDim2.fromScale(1, h)
+					l.Text = text
+					l.Font = Enum.Font.GothamBlack
+					l.TextScaled = true
+					l.TextColor3 = Color3.fromRGB(20, 20, 24)
+					l.Parent = gui
+				end
+				if sp.limitArabic ~= "" then
+					number(sp.limitArabic, 0, 0.5)
+					number(sp.limit, 0.5, 0.5)
+				else
+					number(sp.limit, 0, 1)
+				end
 			end
+		end)
+	end
+
+	-- Camel warnings. The triangle is two wedges back to back (a wedge's
+	-- tall face is at its +Z), red, with a smaller white pair in front.
+	local cs = sg.camelSigns
+	if cs.enabled then
+		local index = 0
+		RoadNetwork.repeatAlong(path, ctx, cs.spacingM, cs.firstM, totalM, function(p)
+			if onPad(p) then
+				return
+			end
+			index += 1
+			local side = if index % 2 == 0 then -1 else 1
+			local sign = Build.folder("CamelSign", folder)
+			local base = p.position + p.cframe.RightVector * (side * (p.halfWidth + ctx.s(standoff + 0.8)))
+			local look = p.cframe.LookVector
+			local facing = if side > 0 then -look else look
+			local postH = ctx.s(cs.postHeightM)
+			Build.part({
+				name = "SignPost",
+				size = Vector3.new(ctx.s(0.08), postH, ctx.s(0.08)),
+				cframe = CFrame.new(base + Vector3.new(0, postH / 2, 0)),
+				color = sg.postColor,
+				material = Enum.Material.Metal,
+				parent = sign,
+			})
+			local height = cs.sideM * math.sqrt(3) / 2
+			local foot = CFrame.lookAt(base, base + facing) * CFrame.new(0, postH, 0)
+			-- Both triangles share one centre, a third of the way up.
+			local function triangle(scale: number, thickM: number, outM: number, color: Color3)
+				local w, h = ctx.s(cs.sideM * scale), ctx.s(height * scale)
+				local bottom = ctx.s(height / 3) - h / 3
+				for _, half in { -1, 1 } do
+					Build.wedge({
+						name = "Triangle",
+						size = Vector3.new(ctx.s(thickM), h, w / 2),
+						cframe = foot * CFrame.new(half * w / 4, bottom + h / 2, -ctx.s(outM)) * CFrame.Angles(0, -half * math.pi / 2, 0),
+						color = color,
+						material = Enum.Material.SmoothPlastic,
+						parent = sign,
+					})
+				end
+			end
+			triangle(1, 0.04, 0.05, Color3.fromRGB(196, 30, 34))
+			triangle(0.74, 0.02, 0.08, Color3.fromRGB(245, 245, 240))
+			local d = ctx.s(cs.sideM * 0.42)
+			local face = Build.part({
+				name = "Camel",
+				size = Vector3.new(d, d, ctx.s(0.01)),
+				cframe = foot * CFrame.new(0, ctx.s(height * 0.33), -ctx.s(0.1)),
+				color = Color3.new(1, 1, 1),
+				material = Enum.Material.SmoothPlastic,
+				parent = sign,
+				transparency = 1,
+			})
+			local gui = Instance.new("SurfaceGui")
+			gui.Face = Enum.NormalId.Front
+			gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+			gui.PixelsPerStud = 60
+			gui.LightInfluence = 0
+			gui.MaxDistance = 400
+			gui.Parent = face
+			local l = Instance.new("TextLabel")
+			l.BackgroundTransparency = 1
+			l.Size = UDim2.fromScale(1, 1)
+			l.Text = cs.glyph
+			l.TextScaled = true
+			l.TextColor3 = Color3.fromRGB(20, 20, 24)
+			l.Parent = gui
+			local plate = foot * CFrame.new(0, -ctx.s(0.38), -ctx.s(0.08))
+			board(cfg, ctx, sign, plate, cs.sideM, 0.6, sg.panelColor, cs.text, 50)
 		end)
 	end
 

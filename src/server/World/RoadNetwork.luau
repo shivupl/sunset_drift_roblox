@@ -433,9 +433,9 @@ local function buildMarkings(ctx: Context, path: Path, parent: Instance, asphalt
 	local function faded(color: Color3, fade: number): Color3
 		return color:Lerp(w.renderedAsphaltColor, fade)
 	end
-	local function wornPaint(): (Color3, number)
+	local function wornPaint(paint: Color3?): (Color3, number)
 		local amount = rng:NextNumber(0, w.markingWear)
-		return r.paintColor:Lerp(asphalt, amount), rng:NextNumber(0, w.markingFadeMax)
+		return (paint or r.paintColor):Lerp(asphalt, amount), rng:NextNumber(0, w.markingFadeMax)
 	end
 
 	local dashLen = ctx.s(r.dashLengthM)
@@ -444,7 +444,8 @@ local function buildMarkings(ctx: Context, path: Path, parent: Instance, asphalt
 	for _, side in { -1, 1 } do
 		-- Solid edge lines on both edges of each carriageway.
 		for _, edge in { lay.innerEdgeM + 0.4, lay.outerEdgeM - 0.4 } do
-			local color, fade = wornPaint()
+			-- Yellow along the median, white outside.
+			local color, fade = wornPaint(if edge < lay.centreM then r.medianLineColor else nil)
 			RoadNetwork.ribbon({
 				name = "EdgeLine",
 				runCapM = r.longRunM,
