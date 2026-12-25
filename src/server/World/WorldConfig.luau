@@ -18,17 +18,19 @@ local CarConfig = require(Shared.CarConfig)
 -- SAND is the ground tone. LIGHT is wind-blown and crest sand, which catches
 -- more light. DARK is compacted, shadowed or gravel-mixed ground.
 --
--- Warmer since 2026-12-25, when the owner asked for the whole game to "feel
--- more like saudi", and pale the same day: "change the sand texture and color
--- maybe to resembe saudi middle of desert areas and roads". It is the packed,
--- wind-smoothed floor beside a desert highway, near white here because the
--- colour map is a mid brown. Earlier: 230/196/162 (rose gold, rendered as
--- orange brown) and before the Saudi pass 198/172/132 (mustard).
-local SAND = Color3.fromRGB(255, 228, 198)
-local SAND_LIGHT = Color3.fromRGB(255, 236, 212)
-local SAND_DARK = Color3.fromRGB(230, 200, 168)
--- The far dunes, a step redder than the plain in front of them.
-local DUNE_SAND = Color3.fromRGB(250, 208, 170)
+-- Burnt orange since 2026-12-25: the owner sent a photo of a white 4x4 on
+-- orange dunes, "shouldnt it be more this color". Its lit sand is 177/110/57
+-- (green 0.62 of red, blue 0.32); ours renders 146/91/45 at Sunset (0.62,
+-- 0.30). The tint is this light because the colour map is a mid brown.
+-- 236/160/96 came out as Mars. Earlier: 255/228/198 (pale packed sand),
+-- 230/196/162 (rose gold), before the Saudi pass 198/172/132 (mustard).
+local SAND = Color3.fromRGB(255, 200, 145)
+local SAND_LIGHT = Color3.fromRGB(255, 209, 158)
+-- Only on the Ground material (the median), which renders redder than the
+-- sand picture; 230/176/126 made the median a red strip.
+local SAND_DARK = Color3.fromRGB(236, 192, 146)
+-- The far dunes, a step redder than the plain: the haze washes them out.
+local DUNE_SAND = Color3.fromRGB(250, 176, 114)
 
 -- A road is described either by an explicit waypoint list or by segment
 -- descriptors that expand into one. Declared up front so a preset can mix
@@ -168,7 +170,7 @@ local config = {
 		-- Concrete is stock material, so these are the rendered colour.
 		-- Sand blows over a desert shoulder: sand-covered since 2026-12-25 (was
 		-- a bare 112/108/102).
-		shoulderColor = Color3.fromRGB(190, 165, 135),
+		shoulderColor = Color3.fromRGB(190, 150, 108), -- 190/165/135 until the sand went orange
 		kerbColor = Color3.fromRGB(158, 156, 150),
 		paintColor = Color3.fromRGB(232, 226, 205),
 		-- The solid line along the median is yellow and the outer one white
@@ -354,7 +356,7 @@ local config = {
 		-- it the old one-step-darker tint (for stock terrain sand, which
 		-- rendered brighter) came out a shade off at the dune's foot.
 		sandColor = SAND,
-		gravelColor = Color3.fromRGB(190, 160, 128), -- 138/118/90 until the sand went paler
+		gravelColor = Color3.fromRGB(192, 142, 98), -- moves with the sand: 190/160/128 while it was pale
 		chunkStuds = 128, -- voxel write chunk; 32 columns of 4 studs
 
 		-- Low dunes over all the sand between a flat strip beside the road and

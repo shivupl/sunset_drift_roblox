@@ -328,8 +328,8 @@ roads". The table is after both rounds.
 
 | What | Before | Now |
 |---|---|---|
-| Sand | 198/172/132, a flat mustard, 20 studs a tile with a normal map | 255/228/198 over the same picture at 60 studs a tile, no normal map, organic pattern: pale packed desert floor with no rows of lumps |
-| Asphalt tint | 182/182/186 | 240/234/224, sun-bleached; the shoulder sand-covered (190/165/135) |
+| Sand | 198/172/132, a flat mustard, 20 studs a tile with a normal map | 255/200/145 over the same picture at 60 studs a tile, no normal map, organic pattern: burnt-orange sand matched to the owner's photo of a 4x4 on the dunes. Rendered at Sunset 146/91/45, green 0.62 and blue 0.30 of red, against 0.62 and 0.32 in the photo (it was pale, 255/228/198, for a day: 0.74 and 0.52). Median, shoulder, dust on the road, gravel and far dunes moved with it |
+| Asphalt tint | 182/182/186 | 240/234/224, sun-bleached; the shoulder sand-covered (190/150/108) |
 | Line along the median | off-white | yellow, on the highway and the boulevards; the outer line stays white |
 | Far dunes | none | 120 swept dunes in three rows, 1.6, 2.15 and 2.75 km out, each row taller and paler; the tallest crest 2.3 degrees, the sun at 3.9. On the skyline's side only past both ends of the city |
 | Skyline | some 400 buildings, half of them random towers up to 400 m | a few dozen plain low blocks and up to 15 office towers (62 to 150 m) behind the named towers |

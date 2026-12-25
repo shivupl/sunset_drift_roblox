@@ -1,6 +1,6 @@
 # Branch status
 
-**`temp-saudi` (cut from `temp-light-slider` 30fc89e, 2026-12-25, so it has both LIGHT sliders):** the look of the road, the desert and the city made more Saudi (WORLD.md "The Saudi pass"). Second round the same day: swept dunes farther out, a thin low Riyadh skyline with its real towers, paler sand and road. Third round: 20 Riyadh towers cut to their real shapes over a carpet of low houses. Awaiting the owner's look. Then: merge it down or drop it.
+**`temp-saudi` (cut from `temp-light-slider` 30fc89e, 2026-12-25, so it has both LIGHT sliders):** the look of the road, the desert and the city made more Saudi (WORLD.md "The Saudi pass"). Second round the same day: swept dunes farther out, a thin low Riyadh skyline with its real towers, paler sand and road. Third round: 20 Riyadh towers cut to their real shapes over a carpet of low houses. Then the sand turned burnt orange after the owner's photo. Awaiting the owner's look. Then: merge it down or drop it.
 
 **`temp-light-slider` (cut from `temp-monetary` 42ecfe7, 2026-12-25):** the LIGHT slider between the game's light and the realism pass's (WORLD.md "The LIGHT slider"); 0, the game as it is, is the default. Also the dealership's own slider (same section, "The dealership's own slider"), and a fix to the rooms' glow that `temp-monetary` does not have. Awaiting the owner's two numbers. Then: write each mix in as the light and take the sliders out, or drop the branch (keep the glow fix).
 

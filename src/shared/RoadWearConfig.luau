@@ -25,7 +25,7 @@ RoadWearConfig.size = Vector2.new(1024, 1024)
 
 -- Colours laid over the asphalt (a dark warm grey under the sunset).
 RoadWearConfig.rubber = Color3.fromRGB(16, 15, 16)
-RoadWearConfig.sand = Color3.fromRGB(166, 144, 116) -- (176, 140, 100 turned the shoulder orange under the low sun)
+RoadWearConfig.sand = Color3.fromRGB(170, 132, 92) -- orange with the sand since 2026-12-25 (166/144/116 while it was pale)
 
 -- Strengths, 0 to 1, as the opacity at the middle of each. About halved on
 -- 2026-12-25, when the game went back to its softer light (the owner on the

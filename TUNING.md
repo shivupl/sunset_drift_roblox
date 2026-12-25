@@ -1594,7 +1594,7 @@ Surface realism. None of it is geometry the car can feel.
 | sand.* | The sand MaterialVariant: colour, normal and roughness image ids and studsPerTile (60: lower shows more grain near the car and repeats sooner). Must match HajwalaSand in default.project.json, which also sets its organic pattern. normalMap 0 since 2026-12-25 (it made lumps that glinted). roughnessMap 0 leaves it out (the set's map reads glossy). enabled false falls back to Roblox's sand. |
 
 ## the sand palette
-Three constants at the top of `WorldConfig.luau` feed every sand surface in
+Four constants at the top of `WorldConfig.luau` feed every sand surface in
 the world: the plane, the terrain, the berm, the far dune field, the drifts,
 the median and the city kerb dust. Change one and everything moves together;
 that is the whole point, because six separate sand colours are what made
@@ -1604,7 +1604,12 @@ nothing match.
 |---|---|
 | SAND | Ground plane, terrain floor. |
 | SAND_LIGHT | Shoulder drifts and wind-blown crest sand. |
-| SAND_DARK | Terrain tint, median, roadside ridges. Terrain renders ~1.15x brighter for the same tint, which is why it takes the dark one. |
+| SAND_DARK | The median, on the Ground material, which renders redder than the sand: keep it a step yellower than SAND. |
+| DUNE_SAND | The far dunes, a step redder than SAND because the haze washes them out. |
+
+More orange: lower green and blue together (236/160/96 is Mars; 255/228/198 is
+pale). Set by hand beside them, so move them too: `relief.gravelColor`,
+`shoulderColor` and `RoadWearConfig.sand` (dust on the asphalt).
 
 ## duneField
 The far dunes on the horizon. Every distance is metres from the road
