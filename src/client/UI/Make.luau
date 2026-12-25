@@ -129,6 +129,12 @@ Make.art = {
 	-- lamp, a pane of glass; and a flame (white on clear, tinted).
 	toolboxAjar = "rbxassetid://89618802417603",
 	toolboxOpen = "rbxassetid://106047033592683",
+	-- The case on TODAY in layers, drawn for the size it is shown at
+	-- (tools/concepts/case_store_cut.py, 2026-12-25, the owner: "it looks
+	-- really bad an pixelated now"): the box with the gold inside, its lid,
+	-- the light out of the gap, the box shut. CaseLid picks the sheet.
+	caseStoreSmall = { image = "", cell = Vector2.new(320, 273), step = Vector2.new(328, 281) },
+	caseStoreLarge = { image = "", cell = Vector2.new(508, 434), step = Vector2.new(516, 442) },
 	swatchBase = "rbxassetid://128888274095344",
 	swatchLo = "rbxassetid://115978168733772",
 	swatchHi = "rbxassetid://116294048152228",

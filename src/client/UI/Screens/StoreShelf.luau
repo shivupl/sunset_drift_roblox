@@ -1103,7 +1103,6 @@ local STAGE = {
 	-- 436 and 512 x 489: their bodies' left edges and feet): left, top,
 	-- right, bottom as shares. The open one's lid stands above the box.
 	frames = {
-		shut = Rect.new(0, 0, 1, 1),
 		ajar = Rect.new(0, 0.009, 1, 0.995),
 		open = Rect.new(0.003, -0.129, 1.018, 0.994),
 	},
@@ -1151,15 +1150,11 @@ local function caseStage(root: Frame, c: Card, b: Box, lift: (() -> ())?, week: 
 	shadow.AnchorPoint = Vector2.new(0.5, 0.5)
 	shadow.Position = UDim2.fromScale(STAGE.shadow.at.X, STAGE.shadow.at.Y)
 	shadow.Size = UDim2.fromScale(STAGE.shadow.size.X, STAGE.shadow.size.Y)
-	local function frame(frameName: string, image: string, r: Rect, shown: boolean): ImageLabel
-		local i = Make.image(box, frameName, image, nil, if shown then 0 else 1)
-		i.Position = UDim2.fromScale(r.Min.X, r.Min.Y)
-		i.Size = UDim2.fromScale(r.Width, r.Height)
-		i.ZIndex = 2
-		return i
-	end
-	local shut = frame("Shut", Make.art.toolbox, STAGE.frames.shut, false)
-	-- While today's waits: a finger open, its lid breathing (CaseLid).
+	-- Opened: shut and still. While today's waits: a finger open, its lid
+	-- breathing (both CaseLid's, drawn for this size).
+	local shut = CaseLid.shut(box, boxW)
+	shut.Visible = false
+	shut.ZIndex = 2
 	local ajar = Make.frame(box, "Ajar")
 	ajar.Position = UDim2.fromScale(STAGE.frames.ajar.Min.X, STAGE.frames.ajar.Min.Y)
 	ajar.Size = UDim2.fromScale(STAGE.frames.ajar.Width, STAGE.frames.ajar.Height)
@@ -1283,7 +1278,7 @@ local function caseStage(root: Frame, c: Card, b: Box, lift: (() -> ())?, week: 
 	local ready = true
 	local hidden = false
 	local function show()
-		shut.ImageTransparency = if hidden or ready then 1 else 0
+		shut.Visible = not hidden and not ready
 		ajar.Visible = ready and not hidden
 		shadow.ImageTransparency = if hidden then 1 else STAGE.shadow.alpha
 		local calls = ready and not hidden

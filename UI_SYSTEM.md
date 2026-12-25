@@ -4672,10 +4672,17 @@ implement number 1". Concepts 2 to 13 are not built.
 system as a whole. visually how it looks in the store first"; then, of three looks with
 the reel in the store: "the store preview of the case should not have that wheel just
 the case like it was before but just make the animation etc better". Those looks and
-their chip are deleted. The toolbox is the one painted picture (`Make.art.toolboxAjar`),
-cut along its seam into a body and a lid (`UI/Components/CaseLid`): the lid lifts on its
-hinge and settles, slowly, with gold light in the gap that grows with it, on the rays'
-own beat. The box itself stands still (it rocked and hopped before).
+their chip are deleted. The box stands still
+(it rocked and hopped before) and its lid lifts on its hinge and settles, slowly, on the
+rays' own beat, with gold light in the gap that grows with it.
+
+It is drawn in layers made beforehand by `tools/concepts/case_store_cut.py` from the
+1200 px paintings: the body with the gold inside, the lid, the light out of the gap, and
+the box shut. Two sheets, a 320 px cell for a box up to 300 wide and a 508 px one above
+(`UI/Components/CaseLid` picks), because a GUI picture has no mipmaps. For its first day
+it was one 512 px picture cut in the game into 130 upright strips: "it looks really bad
+an pixelated now ... polish and refine it comepletely". Until the sheets have ids in
+`Make.art.caseStoreSmall` / `caseStoreLarge`, the old picture is shown whole, its lid still.
 
 While today's free case waits, the case on TODAY calls as the STORE tile does
 (`UI/Shine`, the lights StoreBubble first drew, shared by both now):

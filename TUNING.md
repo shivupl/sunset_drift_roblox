@@ -2670,7 +2670,7 @@ measured on a phone**.
 | `sounds.tick` (in `show`) | Every edge past the pointer, higher and lighter when fast; **unheard** | Volume 0: silent |
 
 The result's sizes are `SIZE` in `UI/Screens/CaseResult.luau`; the store's lid is
-`CaseLid.BEAT` and `OPEN` in `UI/Components/CaseLid.luau`.
+`CaseLid.BEAT`, `OPEN` and `SHUT` in `UI/Components/CaseLid.luau`.
 
 ## The dealership's stat bars, car lift and framing (`GarageConfig.dealer`, 2026-12-10)
 
