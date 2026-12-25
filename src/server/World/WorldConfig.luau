@@ -229,23 +229,19 @@ local config = {
 		-- near/far split and the per-tile noise tint that used to live here
 		-- drew the tile grid on the desert as visible rectangles.
 		color = SAND,
-		-- The sand itself: a MaterialVariant on the Sand material built at
-		-- server start from a CC0 PBR set (3Dtextures "Sand 005" via
-		-- PixelHix, store decals 8282523787 / 8282524799 / 8282525263; the
-		-- ids here are the images behind them). Applied to every Sand part
-		-- in the world after the build, so ground, dunes, berm and drifts
-		-- all match. Off falls back to Roblox's own sand.
+		-- The sand itself: our own three pictures, drawn by
+		-- tools/sand/sand.py ("drifts": smooth, with a few wide, soft wind
+		-- waves). The owner's pick of five on 2026-12-25, after "the sand
+		-- texture itself is flat and shiny a little". Applied to every Sand
+		-- part in the world after the build, so ground, dunes, berm and
+		-- drifts all match. Off falls back to Roblox's own sand. Before it:
+		-- 3Dtextures "Sand 005" (8282523778, normal 8282524789).
 		sand = {
 			enabled = true,
-			colorMap = 8282523778,
-			-- No normal map since 2026-12-25 (it was 8282524789): it stood
-			-- every ripple up into a row of lumps, and toward the sun they
-			-- glinted like wet sand. The colour map has the wind marks.
-			normalMap = 0,
-			-- The set's roughness map (image 8282525243) reads as glossy in
-			-- Roblox and gave the desert a wet sheen and specular glints on
-			-- every dune crest toward the sun. 0 leaves it out: matte sand.
-			roughnessMap = 0,
+			colorMap = 78798540571101,
+			normalMap = 107009787194862,
+			-- Plain white: fully matte. Without one Roblox gives a sheen.
+			roughnessMap = 96160991520429,
 			studsPerTile = 60, -- about 17 m (20 until 2026-12-25, which repeated as a grid of lumps out to the horizon); smaller shows more grain close to the car
 		},
 		-- Undulation, cheaply: low ridges built from two wedges back to back,
@@ -1224,16 +1220,15 @@ local config = {
 			-- before it was the other way round). The draw still happens, so
 			-- the placements do not move.
 			varietyFraction = 1,
-			-- The same share for the median alone. 0 since 2026-12-25: date
-			-- palms down the middle, the tree of Riyadh's highways, and the
-			-- slim palm stays on the verges. 1 puts it back in the median.
-			medianVarietyFraction = 0,
+			-- Date palms in the median were tried on 2026-12-25 and taken out
+			-- the same day ("redid the trees on the highway ... tone those
+			-- changes down"), with the flat acacia and the wider clumps.
 			minScale = 0.8,
 			maxScale = 1.25,
 			-- Outer shoulders, thinning out with distance. Denser than the
 			-- first pass on request: a clump every 45 m instead of 70, up to
 			-- four trees, reaching 60 m out.
-			clumpSpacingM = 80, -- average distance between clumps; 45 until 2026-12-25, when the desert was opened up
+			clumpSpacingM = 45, -- average distance between clumps
 			clumpJitterM = 16,
 			minPerClump = 2,
 			maxPerClump = 4,
@@ -1253,10 +1248,12 @@ local config = {
 		-- shrub clumps plus the old bush, coloured to the same olive.
 		scrub = {
 			enabled = true,
-			spacingM = 9,
+			-- 9 and up to 4 a spot until 2026-12-25: green stands out on
+			-- orange sand, and the owner asked for less shrub.
+			spacingM = 13,
 			jitterM = 4,
 			clusterMin = 1, -- clumps per spot
-			clusterMax = 4,
+			clusterMax = 3,
 			clusterSpreadM = 3.5,
 			minEdgeM = 4,
 			maxEdgeM = 140,
@@ -1270,7 +1267,7 @@ local config = {
 		-- of hundred metres is what the Riyadh ring road actually has.
 		tree = {
 			enabled = true,
-			spacingM = 110, -- 150 until 2026-12-25: more acacia as the palms thinned
+			spacingM = 150,
 			jitterM = 60,
 			chance = 0.7,
 			minEdgeM = 12,

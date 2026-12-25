@@ -71,7 +71,7 @@ local function primitivePalm(cfg: Config, ctx: Context, base: CFrame, rng: Rando
 	end
 end
 
-local function palm(cfg: Config, ctx: Context, at: Vector3, rng: Random, parent: Instance, slimShare: number)
+local function palm(cfg: Config, ctx: Context, at: Vector3, rng: Random, parent: Instance)
 	local p = cfg.scatter.palm
 	local scale = rng:NextNumber(p.minScale, p.maxScale)
 	local lean = p.leanMaxRad
@@ -79,7 +79,7 @@ local function palm(cfg: Config, ctx: Context, at: Vector3, rng: Random, parent:
 		* CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
 		* CFrame.Angles(rng:NextNumber(-lean, lean), 0, rng:NextNumber(-lean, lean))
 	if cfg.scatter.useMeshes then
-		local key = if rng:NextNumber() < slimShare then "slimPalm" else "datePalm"
+		local key = if rng:NextNumber() < p.varietyFraction then "slimPalm" else "datePalm"
 		if AssetRegistry.place(key, base, scale, ctx.mps, parent, cfg.shadows.palms) then
 			return
 		end
@@ -259,7 +259,7 @@ function Scatter.build(cfg: Config, ctx: Context, path: Path, parent: Instance):
 					local lateral = rng:NextNumber(-half, half)
 					local pos = ground(along, lateral)
 					if free(pos, ctx.s(2.2)) then
-						palm(cfg, ctx, pos, rng, palms, p.medianVarietyFraction)
+						palm(cfg, ctx, pos, rng, palms)
 					end
 				end
 				d += p.medianClumpSpacingM
@@ -279,7 +279,7 @@ function Scatter.build(cfg: Config, ctx: Context, path: Path, parent: Instance):
 						side * (lay.totalM / 2 + edgeM + rng:NextNumber(-p.spreadM, p.spreadM))
 					)
 					if free(pos, ctx.s(2.5)) then
-						palm(cfg, ctx, pos, rng, palms, p.varietyFraction)
+						palm(cfg, ctx, pos, rng, palms)
 					end
 				end
 			end

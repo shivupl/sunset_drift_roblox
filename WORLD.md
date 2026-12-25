@@ -198,10 +198,13 @@ drew the tile grid on the desert as hard-edged rectangles, which is worse
 than a flat sheet, and it cost 600 parts. The plane is only ever seen beyond
 the berm anyway, where the haze has it.
 
-**Two material variants, both place assets.** Sand is a CC0 PBR set
-(3Dtextures "Sand 005" via PixelHix: colour and normal; the set's roughness
-map reads as glossy in Roblox and gave the desert a wet sheen with specular
-glints on every crest toward the sun, so it is left out). Asphalt is
+**Two material variants, both place assets.** Sand is our own set of three
+pictures since 2026-12-25 (colour, normal and a plain white roughness), drawn
+by `tools/sand/sand.py drifts`: smooth sand with a few wide, soft wind waves,
+the owner's pick of five after "flat and shiny a little". The white roughness
+is what makes it matte; leaving the map out gives a sheen. Before it the sand
+was the CC0 set "Sand 005" (3Dtextures via PixelHix), whose own roughness map
+gave a wet sheen. Asphalt is
 ambientCG Road007 colour via Euvanoa with a Poly Haven asphalt_01 normal via
 dorndaft, tiled at 7 m. Only the carriageways, pad and bay are Asphalt;
 kerbs, shoulders and every marking are Concrete, so the paint stays crisp
@@ -328,15 +331,15 @@ roads". The table is after both rounds.
 
 | What | Before | Now |
 |---|---|---|
-| Sand | 198/172/132, a flat mustard, 20 studs a tile with a normal map | 255/200/145 over the same picture at 60 studs a tile, no normal map, organic pattern: burnt-orange sand matched to the owner's photo of a 4x4 on the dunes. Rendered at Sunset 146/91/45, green 0.62 and blue 0.30 of red, against 0.62 and 0.32 in the photo (it was pale, 255/228/198, for a day: 0.74 and 0.52). Median, shoulder, dust on the road, gravel and far dunes moved with it |
+| Sand | 198/172/132, a flat mustard, 20 studs a tile with a normal map | 255/200/145 over our own "drifts" pictures at 60 studs a tile, with soft bumps and fully matte, organic pattern: burnt-orange sand matched to the owner's photo of a 4x4 on the dunes. Rendered at Sunset 146/91/45, green 0.62 and blue 0.30 of red, against 0.62 and 0.32 in the photo (it was pale, 255/228/198, for a day: 0.74 and 0.52). Median, shoulder, dust on the road, gravel and far dunes moved with it |
 | Asphalt tint | 182/182/186 | 240/234/224, sun-bleached; the shoulder sand-covered (190/150/108) |
 | Line along the median | off-white | yellow, on the highway and the boulevards; the outer line stays white |
 | Far dunes | none | 120 swept dunes in three rows, 1.6, 2.15 and 2.75 km out, each row taller and paler; the tallest crest 2.3 degrees, the sun at 3.9. On the skyline's side only past both ends of the city |
 | Skyline | some 400 buildings, half of them random towers up to 400 m | a few dozen plain low blocks and up to 15 office towers (62 to 150 m) behind the named towers |
 | Riyadh's towers | Kingdom Centre and the Faisaliah in the crowd | 20 by hand, cut to their real shapes: see "Riyadh's towers" below |
 | Low city at their feet | none | 39 quarters of about 40 flat-roofed sand-coloured houses each, orange street lamps between them |
-| Median palms | slim palms | date palms; slim palms stay on the verges, a clump every 80 m (45 before) |
-| Acacia | a round crown | pressed flat into an umbrella, a tree every 110 m (150 before) |
+| Highway trees | slim palms, round acacias | the same: date palms in the median, flat acacias and thinner palm clumps were tried and taken out the same day ("tone those changes down") |
+| Verge scrub | a cluster of 1 to 4 every 9 m | 1 to 3 every 13 m |
 | Signs | four placeholder names | six real places and roads, Arabic numerals beside Latin ones, camel warnings |
 | Roundabout kerbs | plain concrete | black and yellow blocks (no parts added) |
 | City lawns | 96/122/70 | 122/124/78, dusty |
@@ -352,9 +355,8 @@ roads". The table is after both rounds.
   0.39 s spread over several frames (Studio on the Mac; no phone measured).
 - **The far rows arrive late.** In Studio the back dunes and the skyline are
   drawn 30 to 60 s after the join.
-- **At LIGHT 1 the sand shows the sun as a bright stripe,** like the road: it
-  has no roughness map. The game's own picture `whiteRect.png` as one broke
-  the whole material (plain brown sand). A plain white upload would fix it.
+- **At LIGHT 1 the sun's bright stripe is on the asphalt only.** The sand had
+  one too until its white roughness map (2026-12-25).
 - **Not true to life:** the exit numbers and distances on the signs are made
   up. The yellow line follows the American manual Saudi roads look like;
   no Saudi source was found for it. Yellow and black kerbs are "no parking"
@@ -1101,7 +1103,7 @@ was needed.
 
 **Scrub and trees.** The verge scrub draws from five desert grass and
 shrub clumps (two free foliage sets that share meshes) plus the old bush,
-all coloured to one olive, placed in clusters of one to four every 9 m
+all coloured to one olive, placed in clusters of one to three every 13 m
 because desert scrub grows where the last plant held the sand; and an
 acacia-style tree (a textured crown over a trunk) stands on the verge
 every 150 m or so, the one thing besides the palms that breaks the horizon
@@ -1125,8 +1127,8 @@ Store palms (the rejects and why are in AssetRegistry's rejected list):
   row off; TUNING.md `furniture.medianPalmSpacingM`).
 - **Slim palm** (`slimPalm`, Narrakin, store 471214939): one mesh, 15 m at
   scale 1. The palms outside the city: the highway's verges, the dunes, the
-  meet. The highway's median went to date palms on 2026-12-25
-  (`palm.medianVarietyFraction`; 1 puts the slim palm back).
+  meet, and the highway's median (date palms there were tried and taken out
+  on 2026-12-25).
   (Earlier on 2026-12-16 the two were mixed 70/30, then briefly the other
   way round.)
 

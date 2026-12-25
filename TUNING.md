@@ -1591,7 +1591,7 @@ Surface realism. None of it is geometry the car can feel.
 | dunes.* | Low wedge ridges beyond the shoulder band: spacing, edge distances, size range. Non-collidable. |
 | thicknessM / dropM | Slab thickness and how far the sand sits below the road. |
 | color | One tone for the whole plane, from the SAND palette at the top of the file. It multiplies the sand map, so keep it light. |
-| sand.* | The sand MaterialVariant: colour, normal and roughness image ids and studsPerTile (60: lower shows more grain near the car and repeats sooner). Must match HajwalaSand in default.project.json, which also sets its organic pattern. normalMap 0 since 2026-12-25 (it made lumps that glinted). roughnessMap 0 leaves it out (the set's map reads glossy). enabled false falls back to Roblox's sand. |
+| sand.* | The sand MaterialVariant: colour, normal and roughness image ids and studsPerTile (60: lower shows more grain near the car and repeats sooner). Must match HajwalaSand in default.project.json, which also sets its organic pattern. The three pictures are our own since 2026-12-25, drawn by `tools/sand/sand.py` (`drifts`; the other looks are `ripples`, `fine`, `soft`, `stones`). roughnessMap is plain white, so matte; 0 leaves it out and brings a sheen. enabled false falls back to Roblox's sand. |
 
 ## the sand palette
 Four constants at the top of `WorldConfig.luau` feed every sand surface in
@@ -2313,12 +2313,11 @@ Likewise a car with no windscreen or exhaust spot in `CarCosmeticMounts` would g
 | seed | Fixed, so the desert is identical on every server. |
 | useMeshes | Real meshes from AssetRegistry. Off, or a mesh that fails to load, gives the primitive stand-in. |
 | palm.medianEnabled / medianClumpSpacingM / medianJitterM / medianMarginM / medianMaxPerClump | The planting down the reservation: a clump of up to medianMaxPerClump every spacing, jittered along and across, never inside the margin of a kerb. Sparse now (a pair every 90 m in the 8 m median) on request. |
-| palm.medianVarietyFraction | The slim palm's share in the highway's median alone. 0 since 2026-12-25 (date palms); 1 is the owner's pick of 2026-12-16 back. |
 | signage.camelSigns | The camel warnings: spacing, size, the glyph and the plate's words. |
 | signage.speedSigns.limitArabic | The limit in Arabic numerals over the Latin ones; "" for the Latin alone. |
 | palm.varietyFraction | Fraction of highway and dune palms that are the slim palm (Narrakin), the rest the realistic date palm (cube3D); 1 (the owner: slim palms outside the city, date palms in it). Both were the owner's picks on 2026-12-16 and cost about the same (date ~460, slim ~525 triangles each on screen at the spawn), so this is a look knob, not a cost one. The city's share is `furniture.slimPalmFraction` (0); the shop fronts and roundabouts use `furniture.cityPalm` (`datePalm`); the meet's planters `meet.planterPalm` (`slimPalm`). |
 | palm.minScale / maxScale | Height range. Uniform height is the thing that reads as copied. |
-| scrub.* | Desert clumps on the verges (AssetRegistry.scrubs: five grasses and shrubs plus the old bush) in clusters of clusterMin..clusterMax within clusterSpreadM every spacingM, and at `medianChance` between the median palms. minSizeM/maxSizeM is the clump size. |
+| scrub.* | Desert clumps on the verges (AssetRegistry.scrubs: five grasses and shrubs plus the old bush) in clusters of clusterMin..clusterMax within clusterSpreadM every spacingM, and at `medianChance` between the median palms. minSizeM/maxSizeM is the clump size. spacingM 13 and clusterMax 3 since 2026-12-25 (9 and 4 before; the owner asked for less shrub). |
 | tree.* | Acacia-style trees on the verge: spacing, jitter, chance, edge band, scale range (the mesh is 4.5 m at 1). |
 | artifacts.campSpacingM / campJitterM / campChance | A roadside camp every spacing or so: a tent facing the road, a carpet in front of it, camels loitering beside. |
 | artifacts.minEdgeM / maxEdgeM | How far out from the verge a camp can sit. |
@@ -2326,7 +2325,7 @@ Likewise a car with no windscreen or exhaust spot in `CarCosmeticMounts` would g
 | artifacts.carpetChance / carpetSizeM | The carpet: a thin Part with a decal, twelve triangles. |
 | artifacts.strayCamelSpacingM / strayCamelChance | Camels on their own between camps. |
 | falloffStartM / falloffEndM | Density falls off with distance from the road, so the near shoulder reads as maintained and the far desert as empty. |
-| palm.clumpSpacingM / clumpJitterM / minPerClump / maxPerClump / spreadM / minEdgeM / maxEdgeM | Outer palms go in loose clumps. Evenly spaced trees read as generated; clumps read as planted. A clump every 80 m since 2026-12-25 (45 before, denser on request), up to four trees, out to 60 m from the road. |
+| palm.clumpSpacingM / clumpJitterM / minPerClump / maxPerClump / spreadM / minEdgeM / maxEdgeM | Outer palms go in loose clumps. Evenly spaced trees read as generated; clumps read as planted. A clump every 45 m (denser on request), up to four trees, out to 60 m from the road. |
 | palm.minEdgeM / maxEdgeM | Band either side of the road they can occupy, measured from the kerb. |
 | palm.trunkHeightM / trunkWidthM / frondCount / frondLengthM / frondWidthM | The primitive stand-in's proportions, used until a mesh is approved. |
 | palm.leanMaxRad | Palms lean. A vertical pole reads as a lamp post. |

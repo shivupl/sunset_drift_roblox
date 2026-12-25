@@ -270,10 +270,7 @@ local DESERT_TREE: Prop = {
 	notes = "Crown 3413128768/3413130419 over trunk 3413122876/3413140995. 4.5 m tall at scale 1.",
 	pieces = {
 		{ meshId = 3413122876, textureId = 3413140995, sizeM = Vector3.new(3.3, 3.22, 3.12), offsetM = Vector3.new(-0.24, 1.61, -0.13) },
-		-- The crown is pressed flat and spread (2026-12-25): a talh, the
-		-- acacia of the Riyadh desert, is an umbrella on a bare trunk. The
-		-- mesh's own round crown was 4.8 x 3.84 x 4.79 at 2.57 up.
-		{ meshId = 3413128768, textureId = 3413130419, sizeM = Vector3.new(6.6, 1.9, 6.6), offsetM = Vector3.new(0, 3.35, 0) },
+		{ meshId = 3413128768, textureId = 3413130419, sizeM = Vector3.new(4.8, 3.84, 4.79), offsetM = Vector3.new(0, 2.57, 0) },
 	},
 }
 
