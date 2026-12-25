@@ -20,21 +20,39 @@ RoadWearConfig.TAG = "HajwalaRoadWear"
 -- lot's sandy edge beside the highway's made one brown stripe through the
 -- asphalt at the spawn. 0 is bare asphalt.
 RoadWearConfig.REST = "Rest" -- the Texture attribute that carries it
-RoadWearConfig.rest = { highway = 0.8, lot = 0, city = 0 }
+RoadWearConfig.rest = { highway = 0.8, lot = 0, city = 0, shoulder = 1, line = 1 }
+
+-- Which of the three pictures a Texture gets.
+--   highway   the carriageways and the solid lines along their edges
+--   shoulder  the paved strip beside them, with the sand that has blown on it
+--   plain     the meet's lot and the city: no lane paint, and only painted at
+--             all once somebody moves the LIGHT slider
+-- The first two are drawn from the road's outer edge inwards and in the
+-- direction of travel, so both carriageways have their sand on the outside.
+RoadWearConfig.KIND = "Picture"
 
 -- The picture covers one carriageway of six lanes across (32 m) and this
--- much road along it, then repeats without a seam.
+-- much road along it, then repeats without a seam. 126 m is six of the lane
+-- lines' 21 m steps (road.dashLengthM + dashGapM), so the worn paint in the
+-- picture falls under every dash (120 until 2026-12-25).
 RoadWearConfig.lanes = 6
 RoadWearConfig.widthM = 32
-RoadWearConfig.lengthM = 120
+RoadWearConfig.lengthM = 126
+RoadWearConfig.dashM = 7
+RoadWearConfig.dashStepM = 21
+RoadWearConfig.shoulderM = 3 -- road.shoulderWidthM
 
 -- Pixels: 3 cm across the road, 12 cm along it, which nobody sees along the
 -- direction of travel. 4 MB; a phone's EditableImage budget holds it.
 RoadWearConfig.size = Vector2.new(1024, 1024)
+RoadWearConfig.shoulderSize = Vector2.new(96, 1024)
 
 -- Colours laid over the asphalt (a dark warm grey under the sunset).
 RoadWearConfig.rubber = Color3.fromRGB(16, 15, 16)
-RoadWearConfig.sand = Color3.fromRGB(170, 132, 92) -- orange with the sand since 2026-12-25 (166/144/116 while it was pale)
+RoadWearConfig.sand = Color3.fromRGB(195, 141, 84) -- as the desert beside it renders over the old sand picture (170/132/92 while it was only a faint edge)
+RoadWearConfig.dirt = Color3.fromRGB(112, 86, 62) -- dried mud and dust, browner than the sand
+RoadWearConfig.paint = Color3.fromRGB(214, 207, 188) -- old lane paint, duller than the dashes
+RoadWearConfig.asphalt = Color3.fromRGB(92, 88, 84) -- shows through where a solid line has flaked
 
 -- Strengths, 0 to 1, as the opacity at the middle of each. About halved on
 -- 2026-12-25, when the game went back to its softer light (the owner on the
@@ -51,8 +69,29 @@ RoadWearConfig.strength = {
 	skid = 0.4, -- a drifter's black lines
 	crack = 0.36, -- sealed cracks, thin tar lines
 	crossCrack = 0.36,
-	sand = 0.27, -- sand blown in along both edges
+	sand = 0.27, -- "plain" only: sand along both edges
+	-- The owner, 2026-12-25: "clean up the sides and then add some dirt and do
+	-- some more to the lane lines. just subtle but well planned stuff".
+	bank = 0.92, -- sand lying on the shoulder
+	veil = 0.3, -- the thin dust in front of it, reaching into the first lane
+	film = 0.11, -- dust where no wheel runs, most in the outer lanes
+	dirt = 0.26, -- a few dirty patches
+	sandTrack = 0.34, -- sandy tyre lines where a car came back onto the road
+	kerbFoot = 0.4, -- dust gathered along the median's kerb
+	ghost = 0.34, -- worn-off paint round and under each dash
+	flake = 0.8, -- asphalt showing through the solid edge lines
 }
+-- How far in from the shoulder's outer edge the sand lies: usually about
+-- `bankM`, wandering by up to `bankSwayM` each way over a dozen metres. The
+-- shoulder is 3 m, so now and then a tongue of it touches the edge line.
+RoadWearConfig.bankM = 1.1
+RoadWearConfig.bankSwayM = 1.5
+-- Light and dark across the sand, a fraction of its colour: the marks and
+-- the grain of the desert beside it. Flat, its far side was a drawn line.
+RoadWearConfig.bankRipple = 0.16
+RoadWearConfig.sandTracks = 3 -- pairs per picture
+RoadWearConfig.edgeLineM = 0.4 -- middle of a solid line, in from the asphalt's edge
+RoadWearConfig.edgeLineWidthM = 0.25
 RoadWearConfig.trackHalfM = 0.82 -- lane centre to a wheel track
 RoadWearConfig.trackWidthM = 0.36
 RoadWearConfig.sandWidthM = 1.7

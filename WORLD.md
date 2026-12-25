@@ -36,27 +36,47 @@ wear is one flat picture (below, "Wear and tear").
 
 ### Wear and tear (2026-12-25)
 
-The owner: "add some subtle ware and tare around the highway".
+The owner: "add some subtle ware and tare around the highway", then "the road
+itself clean up the sides and then add some dirt and do some more to the lane
+lines. just subtle but well planned stuff".
 
-- **On the asphalt:** one see-through picture, 32 m by 120 m, laid flat over
-  every highway slab (`Shared.RoadWearConfig`, server `World/RoadWear`, client
-  `RoadWear`): faint wheel tracks, drift marks, thin cracks along, across and
-  at the edges, sand creeping in at both sides. No parts, no height. It was
-  made for the LIGHT slider; the highway now shows 0.8 of it always
-  (`rest.highway`). The meet's lot and the city's streets show none until the
-  slider moves: on the lot, two sandy edges met in one brown stripe at the
-  spawn.
-- **Slab joins:** the picture runs on from slab to slab. Until this day it
-  started over every 80 m (the offset's sign), which cut every line off.
-- **Lane paint:** dashes fade more unevenly and are chipped up to 18% short.
+- **How it is drawn:** see-through pictures laid flat on the asphalt
+  (`Shared.RoadWearConfig`, server `World/RoadWear`, client `RoadWear`), with
+  no parts and no height. `highway` is one carriageway wide (32 m) and 126 m
+  long, `shoulder` is 3 m wide and as long. Both are placed by world position,
+  from the road's outer edge inwards, so they run on across slab joins and
+  both carriageways have their sand on the outside. `plain`, for the meet's lot
+  and the city, is only painted once somebody moves the LIGHT slider.
+- **126 m** is six of the lane lines' 21 m steps, so the worn paint in the
+  picture falls under every dash.
+- **The sides:** the shoulder is paved like the road, with sand lying on its
+  outer part in a wandering edge (about 1.1 m in, now and then up to the edge
+  line). Before it was a flat brown concrete strip with a grey kerb line and
+  square-ended sand wedges; both are off (`road.outerKerb`,
+  `scatter.drift.enabled`). The sand's colour was matched to the desert beside
+  it from captures: 136/79/41 against 135/83/40, before the last small step.
+- **Driving is unchanged:** the shoulder keeps concrete's friction (0.70 on all
+  16 pieces, read in Play), also on pieces cut for the roundabout.
+- **Dirt:** a thin film where no wheel runs, a few dirty patches, dust along
+  the median's kerb, and three pairs of sandy tyre lines coming back onto the
+  road. Faint wheel tracks, drift marks and thin cracks as before.
+- **Lane lines:** each line goes from fresher to more worn and back over about
+  110 m; the most worn dashes are chipped, dusty or broken in two. The solid
+  edge lines have flaked. A small flat road stud sits in most gaps.
 - **Signs:** each has its own sun fade and rust, by colour alone; the ones on
   posts lean up to 2 degrees each way. Gantries stay straight. No parts added.
-- **Cost:** 103 highway slabs carry a see-through layer now. Painting it takes
-  0.74 s of work on the owner's Mac, split over 256 frames (2.9 ms each, worst
-  6.3) while loading. No phone measured.
+- **How much shows:** `rest.highway` 0.8 at all times. The lot and the city show
+  none until the slider moves: on the lot, two sandy edges met in one brown
+  stripe at the spawn.
+- **Cost:** 134 see-through layers (90 highway slabs, 28 edge lines, 16
+  shoulders). World parts 21,313 to 22,833, mostly the 1,499 studs, all in the
+  streamed `RoadDetail`. Painting while loading, on the owner's Mac: shoulder
+  0.08 s over 32 frames (worst 5.0 ms), highway 0.57 s over 256 (worst 6.1 ms).
+  No phone measured.
 - **Published games:** an EditableImage needs "Enable Mesh / Image APIs" in the
-  game's settings. Without it the road is bare asphalt. Uploading the picture
-  once would end both this and the painting.
+  game's settings. Without it the road and shoulder are bare asphalt; dashes,
+  studs and signs still show their wear. Uploading the two pictures once would
+  end both this and the painting.
 
 ## The path is the backbone
 
@@ -223,16 +243,15 @@ drew the tile grid on the desert as hard-edged rectangles, which is worse
 than a flat sheet, and it cost 600 parts. The plane is only ever seen beyond
 the berm anyway, where the haze has it.
 
-**Two material variants, both place assets.** Sand is our own set of three
-pictures since 2026-12-25 (colour, normal and a plain white roughness), drawn
-by `tools/sand/sand.py drifts`: smooth sand with a few wide, soft wind waves,
-the owner's pick of five after "flat and shiny a little". The white roughness
-is what makes it matte; leaving the map out gives a sheen. Before it the sand
-was the CC0 set "Sand 005" (3Dtextures via PixelHix), whose own roughness map
-gave a wet sheen. Asphalt is
+**Two material variants, both place assets.** Sand is the CC0 set "Sand 005"
+(3Dtextures via PixelHix), colour map only, with our own plain white roughness
+map: that is what makes it matte, since the set's own gave a wet sheen and
+leaving it out gives some. Our `tools/sand/sand.py drifts` pictures (soft wind
+waves, real bumps) replaced it for part of 2026-12-25, until the owner asked
+for "the texture that we had before". Asphalt is
 ambientCG Road007 colour via Euvanoa with a Poly Haven asphalt_01 normal via
-dorndaft, tiled at 7 m. Only the carriageways, pad and bay are Asphalt;
-kerbs, shoulders and every marking are Concrete, so the paint stays crisp
+dorndaft, tiled at 7 m. Only the carriageways, shoulders, pad and bay are Asphalt;
+kerbs and every marking are Concrete, so the paint stays crisp
 over a grainy surface. A MaterialVariant's maps cannot be written by a game
 script — it needs plugin capability, and trying it in a server script throws
 and takes the whole world build down — so both are declared in
@@ -356,8 +375,8 @@ roads". The table is after both rounds.
 
 | What | Before | Now |
 |---|---|---|
-| Sand | 198/172/132, a flat mustard, 20 studs a tile with a normal map | 255/200/145 over our own "drifts" pictures at 60 studs a tile, with soft bumps and fully matte, organic pattern: burnt-orange sand matched to the owner's photo of a 4x4 on the dunes. Rendered at Sunset 146/91/45, green 0.62 and blue 0.30 of red, against 0.62 and 0.32 in the photo (it was pale, 255/228/198, for a day: 0.74 and 0.52). Median, shoulder, dust on the road, gravel and far dunes moved with it |
-| Asphalt tint | 182/182/186 | 240/234/224, sun-bleached; the shoulder sand-covered (190/150/108) |
+| Sand | 198/172/132, a flat mustard, 20 studs a tile with a normal map | 255/200/145 over the same picture at 60 studs a tile, no normal map, fully matte, organic pattern: burnt-orange sand matched to the owner's photo of a 4x4 on the dunes. Rendered at Sunset 146/91/45, green 0.62 and blue 0.30 of red, against 0.62 and 0.32 in the photo (it was pale, 255/228/198, for a day: 0.74 and 0.52). Median, shoulder, dust on the road, gravel and far dunes moved with it |
+| Asphalt tint | 182/182/186 | 240/234/224, sun-bleached; the shoulder paved, with sand lying on it |
 | Line along the median | off-white | yellow, on the highway and the boulevards; the outer line stays white |
 | Far dunes | none | 120 swept dunes in three rows, 1.6, 2.15 and 2.75 km out, each row taller and paler; the tallest crest 2.3 degrees, the sun at 3.9. On the skyline's side only past both ends of the city |
 | Skyline | some 400 buildings, half of them random towers up to 400 m | a few dozen plain low blocks and up to 15 office towers (62 to 150 m) behind the named towers |
@@ -478,7 +497,7 @@ as it is, and the default for everybody; 1 is that pass.
   skyline's walls lighter (`Shared.LightMix.kinds`, by part name); the
   highway's lamps lighting the road at night; the rest of the painted wear
   (the highway shows 0.8 of it at 0 too, see "Wear and tear")
-  (`Shared.RoadWearConfig`; one 1024 px EditableImage, made while loading).
+  (`Shared.RoadWearConfig`; EditableImages, painted while loading).
 - **What cannot:** `LightingStyle` (Realistic or Soft) is a place setting no
   running game may write, so the far end runs under Soft: duller reflections
   than the pass had. Left out on purpose: its props, car paint and glass, lit
@@ -813,9 +832,7 @@ turntable and its ring collide (22 parts); nothing else does.
 **Keep-out.** `Garage.keepOut(cfg, ctx, path, p, marginM)` is the building
 plus the apron out to the lettering, with an 8 m margin. The scatter and
 dune life ask it. Measured on a full build: no scatter or dune-life part
-inside it except one sand drift at the carriageway edge, 6 m past the
-building's end (the drifts loop does not ask the station's keep-out
-either).
+inside it (one sand drift was, until the drifts went on 2026-12-25).
 
 **Interior looks** (2026-11-09, `GarageThemes`, client `Garage/GarageInterior`;
 TUNING.md "GarageThemes"). The owner asked for the interior and its lighting

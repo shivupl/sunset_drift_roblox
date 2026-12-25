@@ -438,8 +438,6 @@ local function buildMarkings(ctx: Context, path: Path, parent: Instance, asphalt
 		return (paint or r.paintColor):Lerp(asphalt, amount), rng:NextNumber(0, w.markingFadeMax)
 	end
 
-	local dashLen = ctx.s(r.dashLengthM)
-	local dashWidth = ctx.s(r.dashWidthM)
 	local cycle = r.dashLengthM + r.dashGapM
 	for _, side in { -1, 1 } do
 		-- Solid edge lines on both edges of each carriageway.
@@ -460,20 +458,43 @@ local function buildMarkings(ctx: Context, path: Path, parent: Instance, asphalt
 				material = Enum.Material.Concrete,
 			})
 		end
-		-- Dashed dividers between lanes.
+		-- Dashed dividers between lanes. How worn each is comes from where it
+		-- lies (a slow wave along its own line), so wear reads as stretches
+		-- of older and newer paint and not as noise.
 		for lane = 1, math.max(0, r.laneCount - 1) do
 			local lateralM = side * (lay.innerEdgeM + lay.carriagewayM * lane / r.laneCount)
+			local dust = w.markingDust[r.laneCount - lane] or 0
 			RoadNetwork.repeatAlong(path, ctx, cycle, r.dashLengthM / 2, totalM, function(p)
-				local color, fade = wornPaint()
-				local pos = p.position + p.cframe.RightVector * ctx.s(lateralM) + Vector3.new(0, ctx.s(yM), 0)
-				Build.part({
-					name = "Dash",
-					size = Vector3.new(dashWidth, ctx.s(thick), dashLen * rng:NextNumber(1 - w.markingChip, 1.0)),
-					cframe = CFrame.lookAt(pos, pos + p.cframe.LookVector),
-					color = faded(color, fade),
-					material = Enum.Material.Concrete,
-					parent = parent,
-				})
+				local stretch = 0.5 + math.noise(p.distanceM / w.markingStretchM, lane * 7.3, side * 3.1 + 0.5)
+				local worn = math.clamp(stretch + rng:NextNumber(-w.markingJitter, w.markingJitter), 0, 1)
+				local color = faded(r.paintColor:Lerp(asphalt, worn * w.markingWear), worn * w.markingFadeMax):Lerp(w.dustColor, dust)
+				local right, look = p.cframe.RightVector, p.cframe.LookVector
+				-- `fromM` to `toM` along the road from the dash's middle.
+				local function piece(name: string, fromM: number, toM: number, widthM: number, paint: Color3)
+					local pos = p.position + right * ctx.s(lateralM) + look * ctx.s((fromM + toM) / 2) + Vector3.new(0, ctx.s(yM), 0)
+					Build.part({
+						name = name,
+						size = Vector3.new(ctx.s(widthM), ctx.s(thick), ctx.s(toM - fromM)),
+						cframe = CFrame.lookAt(pos, pos + look),
+						color = paint,
+						material = Enum.Material.Concrete,
+						parent = parent,
+					})
+				end
+				local half = r.dashLengthM / 2
+				local from = -half + r.dashLengthM * w.markingChip * worn * rng:NextNumber(0, 0.6)
+				local to = half - r.dashLengthM * w.markingChip * worn * rng:NextNumber(0, 0.6)
+				if rng:NextNumber() < w.markingBroken * math.max(0, worn * 2 - 1) then
+					local at, gap = rng:NextNumber(-0.34, 0.34) * r.dashLengthM, rng:NextNumber(0.12, 0.4)
+					piece("Dash", from, at - gap, r.dashWidthM, color)
+					piece("Dash", at + gap, to, r.dashWidthM, color)
+				else
+					piece("Dash", from, to, r.dashWidthM, color)
+				end
+				local stud = w.stud
+				if stud.enabled and p.distanceM + cycle / 2 < totalM and rng:NextNumber() >= stud.missing then
+					piece("RoadStud", cycle / 2 - stud.sizeM / 2, cycle / 2 + stud.sizeM / 2, stud.sizeM, stud.color:Lerp(w.dustColor, dust))
+				end
 			end)
 		end
 	end
@@ -564,11 +585,14 @@ function RoadNetwork.build(cfg: Config, world: Folder): (Model, Path, Context)
 			heightM = r.thicknessM,
 			yM = -r.thicknessM / 2,
 			color = r.shoulderColor,
-			material = Enum.Material.Concrete,
+			material = Enum.Material.Asphalt,
 			collide = true,
 			fromM = fromM,
 			toM = toM,
 		})
+		if not r.outerKerb then
+			return
+		end
 		RoadNetwork.ribbon({
 			name = "Kerb",
 			runCapM = r.longRunM,
@@ -592,6 +616,12 @@ function RoadNetwork.build(cfg: Config, world: Folder): (Model, Path, Context)
 		end
 		if wing > 0 then
 			shoulderAndKerb(side, wing, padFrom, padTo)
+		end
+	end
+	-- It looks like asphalt and grips as the concrete it was.
+	for _, part in shoulderFolder:GetChildren() do
+		if part:IsA("BasePart") then
+			part.CustomPhysicalProperties = PhysicalProperties.new(Enum.Material.Concrete)
 		end
 	end
 

@@ -72,8 +72,8 @@
         "$className": "MaterialVariant",
         "$properties": {
           "BaseMaterial": "Sand",
-          "ColorMap": "rbxassetid://78798540571101",
-          "NormalMap": "rbxassetid://107009787194862",
+          "ColorMap": "rbxassetid://8282523778",
+          "NormalMap": "",
           "RoughnessMap": "rbxassetid://96160991520429",
           "MaterialPattern": "Organic",
           "StudsPerTile": 60

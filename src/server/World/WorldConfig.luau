@@ -168,9 +168,16 @@ local config = {
 		asphaltColor = Color3.fromRGB(240, 234, 224),
 		padColor = Color3.fromRGB(240, 234, 224),
 		-- Concrete is stock material, so these are the rendered colour.
-		-- Sand blows over a desert shoulder: sand-covered since 2026-12-25 (was
-		-- a bare 112/108/102).
-		shoulderColor = Color3.fromRGB(190, 150, 108), -- 190/165/135 until the sand went orange
+		-- A paved shoulder outside the edge line, as Saudi highways have, since
+		-- 2026-12-25 ("the road itself clean up the sides"): the same asphalt a
+		-- touch dustier, with the sand on it painted by the clients
+		-- (Shared.RoadWearConfig). Before it a flat brown strip of concrete,
+		-- which read as a stripe between the road and the desert. It keeps
+		-- concrete's friction, so running wide drives as it did.
+		shoulderColor = Color3.fromRGB(236, 224, 208),
+		-- The grey kerb line along the shoulder's far side: a stripe drawn in
+		-- the sand, off the same day. The median keeps its kerbs.
+		outerKerb = false,
 		kerbColor = Color3.fromRGB(158, 156, 150),
 		paintColor = Color3.fromRGB(232, 226, 205),
 		-- The solid line along the median is yellow and the outer one white
@@ -209,6 +216,22 @@ local config = {
 			markingWear = 0.4, -- fraction of each dash's colour pulled toward the road
 			markingFadeMax = 0.45, -- most a worn dash fades into the road
 			markingChip = 0.18, -- most of a dash's length worn away
+			-- Paint wears by stretches, not dash by dash: each lane line goes
+			-- from fresher to more worn and back over about this far, and the
+			-- jitter is what single dashes add to that. ("do some more to the
+			-- lane lines ... subtle but well planned", 2026-12-25.)
+			markingStretchM = 110,
+			markingJitter = 0.25,
+			-- On the most worn stretches this share of the dashes has lost a
+			-- piece out of the middle; none do on the fresh ones.
+			markingBroken = 0.25,
+			-- Dust on the lines nearest the sand, outermost first.
+			markingDust = { 0.2, 0.09 },
+			dustColor = Color3.fromRGB(150, 112, 74),
+			-- A small pale road stud in the middle of every gap, as on Riyadh's
+			-- highways. As flat as the paint and nothing a wheel can touch.
+			-- `missing`: the share that has come off.
+			stud = { enabled = true, sizeM = 0.13, missing = 0.12, color = Color3.fromRGB(222, 218, 206) },
 			-- What a dash fades toward: the grey the asphalt renders as (its
 			-- tint times the colour map), not the near-white tint itself. The
 			-- fade is mixed into the colour so markings stay opaque parts;
@@ -232,18 +255,21 @@ local config = {
 		-- near/far split and the per-tile noise tint that used to live here
 		-- drew the tile grid on the desert as visible rectangles.
 		color = SAND,
-		-- The sand itself: our own three pictures, drawn by
-		-- tools/sand/sand.py ("drifts": smooth, with a few wide, soft wind
-		-- waves). The owner's pick of five on 2026-12-25, after "the sand
-		-- texture itself is flat and shiny a little". Applied to every Sand
-		-- part in the world after the build, so ground, dunes, berm and
-		-- drifts all match. Off falls back to Roblox's own sand. Before it:
-		-- 3Dtextures "Sand 005" (8282523778, normal 8282524789).
+		-- The sand itself: the CC0 set "Sand 005" (3Dtextures via PixelHix).
+		-- Applied to every Sand part in the world after the build, so ground,
+		-- dunes and berm all match. Off falls back to Roblox's own sand.
+		-- Our own "drifts" pictures (78798540571101, normal 107009787194862,
+		-- tools/sand/sand.py) stood here for part of 2026-12-25, the owner's
+		-- pick of five, and then: "change it back to the texture that we had
+		-- before". The same ids are in default.project.json.
 		sand = {
 			enabled = true,
-			colorMap = 78798540571101,
-			normalMap = 107009787194862,
-			-- Plain white: fully matte. Without one Roblox gives a sheen.
+			colorMap = 8282523778,
+			-- None (it was 8282524789): it stood every ripple up into a row of
+			-- lumps. The colour map has the wind marks.
+			normalMap = 0,
+			-- Plain white: fully matte. Kept from the drifts set, because the
+			-- owner had found this sand "shiny a little" without one.
 			roughnessMap = 96160991520429,
 			studsPerTile = 60, -- about 17 m (20 until 2026-12-25, which repeated as a grid of lumps out to the horizon); smaller shows more grain close to the car
 		},
@@ -1313,8 +1339,11 @@ local config = {
 		-- Sand blown onto the shoulder, banked against the outer kerb: a
 		-- thin wedge every so often, the hajwala highway's signature.
 		-- Cosmetic; a car running wide passes through 20 cm of it.
+		-- Off since 2026-12-25 ("clean up the sides"): a wedge has a square cut
+		-- end, so they read as ramps lying on the shoulder. The sand on the
+		-- shoulder is painted now (Shared.RoadWearConfig, bankM).
 		drift = {
-			enabled = true,
+			enabled = false,
 			spacingM = 38,
 			jitterM = 16,
 			chance = 0.55,

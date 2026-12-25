@@ -148,6 +148,7 @@ local function subtract(ctx: Context, p: BasePart, centre: Vector3, radius: numb
 		piece.Color = p.Color
 		piece.Material = p.Material
 		piece.MaterialVariant = p.MaterialVariant
+		piece.CustomPhysicalProperties = p.CustomPhysicalProperties -- the highway's shoulder grips as concrete
 		piece.Transparency = p.Transparency
 		if piece:IsA("PartOperation") then
 			piece.UsePartColor = true

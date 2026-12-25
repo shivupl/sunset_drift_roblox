@@ -1570,7 +1570,8 @@ car stay the same size.
 | shoulderWidthM / kerbWidthM / kerbHeightM | The strip outside the paint, and the lip beyond it. Along the transition pad they follow the wing's outer edge instead of cutting across it. |
 | padTaperM | Length of the flat asphalt triangle that leads into each end of the pad's wings (60 m), so the widening is a diagonal and not a step. Longer is gentler; it also sets how far before the pad the ordinary shoulder stops. |
 | baySlotLines | Painted lines across the parking bay, one each side of every CarSpawner slot (pitch from CarConfig.spawn). |
-| asphaltColor / padColor / shoulderColor / kerbColor / paintColor / bayColor | Surface tones. asphaltColor and padColor **tint the asphalt texture** (they multiply its colour map), so they sit near white and the map sets the grey; lower them to darken the road. Shoulder, kerb and bay are Concrete, so theirs is the colour you see. |
+| asphaltColor / padColor / shoulderColor / kerbColor / paintColor / bayColor | Surface tones. asphaltColor and padColor **tint the asphalt texture** (they multiply its colour map), so they sit near white and the map sets the grey; lower them to darken the road. So does shoulderColor since 2026-12-25 (a paved shoulder; it keeps concrete's friction). Kerb and bay are Concrete, so theirs is the colour you see. |
+| outerKerb | The grey kerb line along the shoulder's far side. false since 2026-12-25 ("clean up the sides"); the median keeps its kerbs. |
 | asphalt.colorMap / normalMap / studsPerTile | The road texture: ambientCG Asphalt031, a plain mid-grey asphalt. Must match the HajwalaAsphalt ids in default.project.json. |
 
 ### road.wear
@@ -1582,6 +1583,10 @@ Surface realism. None of it is geometry the car can feel.
 | markingWear | How far each dash's colour is pulled toward the road. 0 is crisp white, which no real road has. |
 | markingFadeMax | Most a worn dash fades into the road. Mixed into the dash's colour, not Transparency, so markings stay opaque parts. 0.45 since 2026-12-25 (0.3). |
 | markingChip | Most of a dash's length worn away, 0 to 1. 0.18; 0.06 before. |
+| markingStretchM / markingJitter | Each lane line goes from fresher to more worn and back over about this far (110 m); the jitter is what single dashes add to it. |
+| markingBroken | Share of dashes broken in two on the most worn stretches. 0.25; 0 for none. |
+| markingDust / dustColor | Dust on the lines nearest the sand, outermost first. |
+| stud.* | The small pale road studs in the gaps: `enabled`, `sizeM`, `missing` (share that has come off), `color`. Flat, never touched by a wheel. |
 | medianLineColor (on `road` and on the city's `surface`) | The solid line along the median, yellow since 2026-12-25. Set it to paintColor's value for all white. |
 | renderedAsphaltColor | The grey a dash fades toward: what the asphalt tint renders as (104, 102, 98), not the near-white tint. Re-pick it if asphaltColor moves a lot. |
 
@@ -1592,7 +1597,7 @@ Surface realism. None of it is geometry the car can feel.
 | dunes.* | Low wedge ridges beyond the shoulder band: spacing, edge distances, size range. Non-collidable. |
 | thicknessM / dropM | Slab thickness and how far the sand sits below the road. |
 | color | One tone for the whole plane, from the SAND palette at the top of the file. It multiplies the sand map, so keep it light. |
-| sand.* | The sand MaterialVariant: colour, normal and roughness image ids and studsPerTile (60: lower shows more grain near the car and repeats sooner). Must match HajwalaSand in default.project.json, which also sets its organic pattern. The three pictures are our own since 2026-12-25, drawn by `tools/sand/sand.py` (`drifts`; the other looks are `ripples`, `fine`, `soft`, `stones`). roughnessMap is plain white, so matte; 0 leaves it out and brings a sheen. enabled false falls back to Roblox's sand. |
+| sand.* | The sand MaterialVariant: colour, normal and roughness image ids and studsPerTile (60: lower shows more grain near the car and repeats sooner). Must match HajwalaSand in default.project.json, which also sets its organic pattern. The colour is "Sand 005" again (owner, 2026-12-25); our own `drifts` pictures are still uploaded: colour 78798540571101, normal 107009787194862. normalMap 0 on purpose: the set's own makes lumps. roughnessMap is plain white, so matte; 0 leaves it out and brings a sheen. enabled false falls back to Roblox's sand. |
 
 ## the sand palette
 Four constants at the top of `WorldConfig.luau` feed every sand surface in
@@ -1802,10 +1807,12 @@ Haze and glow round the backdrop skyline (`Cityscape.luau`). Every layer is a li
 | kinds.&lt;part name&gt; | What that kind of city part becomes at 1: `clear` (how see-through), `more` (that much more see-through than its own), `color`, `lift` (its colour times this; far skyline only), `gui` (its glow's brightness). |
 | lamps | The lamps' lights at 1 at night: sodium colour, brightness 2.2 (4.2 bleached the posts under Soft), cone angle, how far ahead of the camera they are ranked, and at most 6 on a touch screen. |
 | RealSky.options / Air | The far end's light, field by field, per hour. The near end is never written here. |
-| RoadWearConfig.rest | How much of the wear shows with the LIGHT slider at 0: `highway` 0.8, `lot` 0, `city` 0. Lower `highway` for a cleaner road; 0 is bare asphalt. |
-| RoadWearConfig.crossCracks / edgeCracks / cracks / skids | How many of each in one 120 m picture. |
+| RoadWearConfig.rest | How much of the wear shows with the LIGHT slider at 0: `highway` 0.8, `shoulder` and `line` (the solid edge lines) 1, `lot` 0, `city` 0. Lower `highway` for a cleaner road; 0 is bare asphalt. |
+| RoadWearConfig.crossCracks / edgeCracks / cracks / skids | How many of each in one 126 m picture. `sandTracks`: pairs of sandy tyre lines. |
+| RoadWearConfig.bankM / bankSwayM / bankRipple | The sand on the shoulder: how far in it usually lies (1.1 m of 3), how far that wanders each way, and the light and dark across it. Lower bankM for a cleaner side. |
+| RoadWearConfig.lengthM | 126, six lane-line steps of 21 m. Change it only by whole steps, or the worn paint leaves the dashes. |
 | signage.wear (WorldConfig) | Signs: `fadeMax` sun fade, `rustMax` posts, `leanMaxDeg` lean of the small ones; `enabled` false for new signs. |
-| RoadWearConfig.strength | How dark each mark on the road is at 1. |
+| RoadWearConfig.strength | How strong each mark is at 1: `film`, `dirt`, `sandTrack`, `kerbFoot` are the dirt; `ghost`, `flake` the lane paint; `bank`, `veil` the sand on the shoulder. |
 
 ## DealerLight (the dealership's LIGHT slider)
 `src/shared/DealerLight.luau`, client `Garage/DealerLight`; WORLD.md "The dealership's own slider". All of it is the look at 1; 0 is the room as `GarageThemes` has it.
@@ -2334,7 +2341,7 @@ Likewise a car with no windscreen or exhaust spot in `CarCosmeticMounts` would g
 | palm.trunkHeightM / trunkWidthM / frondCount / frondLengthM / frondWidthM | The primitive stand-in's proportions, used until a mesh is approved. |
 | palm.leanMaxRad | Palms lean. A vertical pole reads as a lamp post. |
 | rock.* / debris.* | Same spacing, jitter and edge-distance rules at lower density. |
-| drift.* | Sand banked against the outer kerb: spacing, chance, and the length, width and height of each wedge. Cosmetic. |
+| drift.* | Sand wedges on the shoulder: spacing, chance, and the length, width and height of each. Off since 2026-12-25: their square ends read as ramps. The sand is painted now (`RoadWearConfig.bankM`). |
 
 ## streaming
 | Field | What it does |
