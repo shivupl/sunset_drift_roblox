@@ -62,6 +62,24 @@ export type GarageProp = {
 	count: number?, -- tyre stack height
 }
 
+-- One hand-placed tower of the skyline (cityscape.landmarks.towers).
+export type SkylineTower = {
+	kind: string, -- the builder in client Riyadh/Towers
+	alongM: number,
+	lateralM: number,
+	heightM: number,
+	widthM: number,
+	depthM: number?,
+	turnDeg: number?,
+	ballM: number?, -- faisaliah
+	twistDeg: number?, -- majdoul
+	side: number?, -- olaya: which of the pair
+	cut: number?, -- cut: the sliced roof's share of the height, + falling to the north
+	rake: number?, -- cut: how far one side leans in, of the width
+	tone: string?, -- cut: a palette colour for the glass
+	led: string?, -- cut: a palette colour for a line of light along the roof
+}
+
 local config = {
 	-- Which road layout to build. Presets live at the bottom of this file.
 	preset = "testRoad",
@@ -947,7 +965,7 @@ local config = {
 				{
 					nearM = 1300,
 					farM = 1500,
-					count = 80, -- slots along the band; the density curve thins them (230 before)
+					count = 26, -- slots along the band; the density curve thins them. The quarters below are the low city now (80 until then)
 					minWidthM = 40,
 					maxWidthM = 110,
 					minHeightM = 18, -- 30 to 100 before; the near dunes hide the first 20
@@ -959,7 +977,7 @@ local config = {
 				{
 					nearM = 1550,
 					farM = 2300,
-					count = 110, -- 322 before, half of them towers
+					count = 70, -- 322 before, half of them towers
 					minWidthM = 50,
 					maxWidthM = 130,
 					minHeightM = 28,
@@ -1021,41 +1039,81 @@ local config = {
 				brightness = 2.6,
 			},
 		},
-		-- LANDMARKS, by hand, south to north as they stand along King Fahd
-		-- Road and in roughly their real heights (Kingdom Centre 302 m, the
-		-- PIF tower 385, the Faisaliah 267, Burj Rafal 308, Majdoul 244, the
-		-- TV tower 170). The two everybody knows stand in front and a little
-		-- over their size. alongM from the start line, lateralM from the road.
+		-- THE LOW CITY (2026-12-25, "far more realistic and exact"): in every
+		-- photograph Riyadh is a carpet of two and three storey houses with
+		-- orange street lamps between them and the towers standing out of it.
+		-- A quarter is a block of some 40 houses; each client cuts `shapes` of
+		-- them once and lays copies along the band.
+		quarters = {
+			widthM = 250,
+			depthM = 130,
+			heightM = 26, -- its ordinary tall house; most are lower, a few half as high again
+			shapes = 4,
+			jitterM = 25,
+			turnDeg = 7,
+			thinning = 0.5, -- under 1 it thins less than the band does toward its ends
+			rows = { { lateralM = 1270 }, { lateralM = 1420 }, { lateralM = 1590 } },
+		},
+		-- THE TOWERS EVERYBODY KNOWS, by hand, south to north as they stand
+		-- along King Fahd Road, which puts them left to right the way the
+		-- famous dusk photograph has them: the financial district far off on
+		-- the left, Kingdom Centre in the middle, the Faisaliah on the right.
+		-- Shapes and lights are in client Riyadh/Towers, measured off
+		-- photographs. Real heights: Kingdom Centre 302 m, the Faisaliah 267,
+		-- the PIF tower 385, Burj Rafal 308, Majdoul 244, the TV tower 170;
+		-- the first two stand in front and a tenth over their size. Those of
+		-- the smaller towers are judged by eye from the photographs.
+		-- alongM from the start line, lateralM from the road; turnDeg swings
+		-- a tower off square to the road.
 		landmarks = {
 			enabled = true,
-			clearM = 95, -- no Olaya tower this near one of these along the road
-			tvTower = { alongM = 60, lateralM = 1560, heightM = 180 },
-			faisaliah = { heightM = 290, baseWidthM = 74, globeFrac = 0.76, globeDiameterM = 25, alongM = 640, lateralM = 1500 },
-			olayaTwins = { alongM = 910, lateralM = 1760, heightM = 200, widthM = 36, gapM = 62 },
-			kingdom = { heightM = 335, widthM = 104, depthM = 44, archStartFrac = 0.62, bridgeFrac = 0.95, pillarFrac = 0.1, archSteps = 6, alongM = 1250, lateralM = 1460 },
-			majdoul = { alongM = 1560, lateralM = 1700, heightM = 244, widthM = 38, slabs = 14, twistDeg = 130 },
-			-- KAFD, the financial district: a tight knot of cut-topped glass
-			-- towers on its own, a gap away from the rest, the PIF tower in
-			-- its middle. along / back are from the knot's centre; cut is how
-			-- much of the height the sloping roof takes, + falling toward the
-			-- far end of the road.
-			kafd = {
-				alongM = 2260,
-				lateralM = 1760,
-				pif = { heightM = 390, widthM = 54 },
-				towers = {
-					{ along = -250, back = 40, heightM = 118, widthM = 44, cut = 0.1 },
-					{ along = -185, back = -50, heightM = 165, widthM = 38, cut = -0.14 },
-					{ along = -130, back = 70, heightM = 212, widthM = 40, cut = 0.12 },
-					{ along = -75, back = -70, heightM = 140, widthM = 46, cut = 0.16 },
-					{ along = 78, back = -60, heightM = 186, widthM = 42, cut = -0.12 },
-					{ along = 120, back = 60, heightM = 304, widthM = 44, cut = 0.08 },
-					{ along = 185, back = -30, heightM = 150, widthM = 40, cut = 0.15 },
-					{ along = 240, back = 50, heightM = 204, widthM = 36, cut = -0.1 },
-					{ along = 305, back = -10, heightM = 110, widthM = 46, cut = 0.12 },
-				},
+			clearM = 75, -- no Olaya tower this near one of these along the road
+			palette = {
+				silver = Color3.fromRGB(206, 182, 162), -- Kingdom Centre's skin, gold where the low sun has it
+				steel = Color3.fromRGB(122, 132, 150),
+				glass = Color3.fromRGB(74, 84, 106),
+				green = Color3.fromRGB(88, 122, 120),
+				bronze = Color3.fromRGB(120, 78, 42), -- the Faisaliah's ball
+				white = Color3.fromRGB(196, 192, 186),
+				concrete = Color3.fromRGB(148, 134, 120),
+				house = Color3.fromRGB(176, 146, 114),
+				houseDark = Color3.fromRGB(136, 108, 84),
+				redPaint = Color3.fromRGB(176, 52, 44),
+				-- Lights.
+				warm = Color3.fromRGB(255, 222, 160),
+				cool = Color3.fromRGB(206, 230, 255),
+				gold = Color3.fromRGB(255, 186, 78),
+				blue = Color3.fromRGB(38, 92, 255), -- the rim of Kingdom Centre's opening
+				cyan = Color3.fromRGB(48, 140, 255), -- the sail
+				red = Color3.fromRGB(255, 84, 104), -- Al Anoud's cap
+				violet = Color3.fromRGB(176, 84, 255),
+				lamp = Color3.fromRGB(255, 150, 60), -- sodium street lamps
+				beacon = Color3.fromRGB(255, 70, 60),
 			},
-			rafal = { alongM = 2900, lateralM = 1820, heightM = 308, widthM = 46 },
+			towers = {
+				{ kind = "tv", alongM = 60, lateralM = 1560, heightM = 180, widthM = 29, depthM = 29 },
+				{ kind = "faisaliah", alongM = 620, lateralM = 1480, heightM = 292, widthM = 62, depthM = 62, ballM = 27, turnDeg = 24 },
+				{ kind = "frame", alongM = 790, lateralM = 1540, heightM = 96, widthM = 54, depthM = 34, turnDeg = -10 },
+				{ kind = "sail", alongM = 985, lateralM = 1560, heightM = 218, widthM = 62, depthM = 26, turnDeg = 8 },
+				{ kind = "kingdom", alongM = 1250, lateralM = 1470, heightM = 332, widthM = 91, depthM = 42 },
+				{ kind = "anoud", alongM = 1385, lateralM = 1520, heightM = 158, widthM = 68, depthM = 34 },
+				{ kind = "olaya", alongM = 1551, lateralM = 1640, heightM = 196, widthM = 38, depthM = 30, side = -1 },
+				{ kind = "olaya", alongM = 1579, lateralM = 1640, heightM = 196, widthM = 38, depthM = 30, side = 1 },
+				{ kind = "majdoul", alongM = 1760, lateralM = 1660, heightM = 250, widthM = 50, depthM = 34, twistDeg = 135 },
+				-- KAFD, the financial district: a tight knot on its own, a gap
+				-- away from the rest, the PIF tower and the pair in its middle.
+				{ kind = "cut", alongM = 2010, lateralM = 1800, heightM = 118, widthM = 44, cut = 0.1, tone = "steel" },
+				{ kind = "cut", alongM = 2075, lateralM = 1710, heightM = 150, widthM = 38, cut = -0.12, rake = 0.12, led = "violet" },
+				{ kind = "cut", alongM = 2130, lateralM = 1830, heightM = 196, widthM = 40, cut = 0.08 },
+				{ kind = "cut", alongM = 2185, lateralM = 1690, heightM = 128, widthM = 50, cut = 0.16, rake = 0.2, tone = "steel" },
+				{ kind = "pif", alongM = 2260, lateralM = 1760, heightM = 390, widthM = 60, depthM = 60 },
+				{ kind = "cut", alongM = 2318, lateralM = 1700, heightM = 172, widthM = 42, cut = -0.1, led = "cool" },
+				{ kind = "pair", alongM = 2382, lateralM = 1790, heightM = 304, widthM = 52, depthM = 36 },
+				{ kind = "cut", alongM = 2440, lateralM = 1720, heightM = 146, widthM = 46, cut = 0.12, rake = 0.15 },
+				{ kind = "cut", alongM = 2505, lateralM = 1810, heightM = 188, widthM = 36, cut = -0.08, tone = "steel" },
+				{ kind = "cut", alongM = 2575, lateralM = 1740, heightM = 104, widthM = 46, cut = 0.12, led = "violet" },
+				{ kind = "rafal", alongM = 2920, lateralM = 1800, heightM = 308, widthM = 64, depthM = 30 },
+			} :: { SkylineTower },
 		},
 		-- LIGHTS. The backdrop city is lit at every time of day, because a
 		-- dark silhouette on the horizon is not what anyone wants to look
@@ -1089,7 +1147,7 @@ local config = {
 			},
 			-- Horizontal lit rings round a share of the towers, at random
 			-- floors: a box a hair wider than the body, one part each.
-			ringChance = 0.7,
+			ringChance = 0.35, -- 0.7 until 2026-12-25
 			ringsMin = 2,
 			ringsMax = 5,
 			ringHeightM = 2.1,
@@ -1098,7 +1156,7 @@ local config = {
 			roofEdgeChance = 0.16, -- 0.75 before: every flat roof outlined
 			roofEdgeColor = Color3.fromRGB(255, 206, 150),
 			-- A lit needle on some towers, in the strip's colour.
-			spireChance = 0.22,
+			spireChance = 0, -- 0.22 until 2026-12-25: a bare stick beside the real towers
 			spireHeightM = 45,
 			spireWidthM = 2.2,
 		},

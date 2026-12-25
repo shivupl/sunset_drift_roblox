@@ -37,6 +37,7 @@ Add to them whenever the engine surprises you, and correct them when one turns o
   - The client owns input, and the physics of the assembly it has network ownership of (its own car).
 - **Local changes do not replicate.** A Weld C0 set on one client, an EditableMesh, or a SurfaceAppearance built at runtime exists only for that client. Anything visual that must match for everyone either comes from the server or is rebuilt by every client from replicated state (for example, run the suspension maths on each client for other players' wheels).
 - **A mesh made at run time does not replicate either.** What `GeometryService:SweepPartAsync` returns on the server reaches a client as a MeshPart with nothing in it. Send the recipe and build it on the client. Its Position is the sweep path's origin, not the middle of its box, and with the default RenderFidelity it is drawn coarser from afar (ask for Precise).
+- **`IntersectAsync(a, {b, c})` keeps what a shares with b OR c, not with both.** For the part all three share, intersect one at a time.
 - **Seats and characters have race conditions.** When swapping a player between seats:
   1. Wait for the old seat to clear.
   2. Sit them.

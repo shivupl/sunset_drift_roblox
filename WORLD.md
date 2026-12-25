@@ -15,7 +15,7 @@ only in the place file. Change a number in the config and restart the server.
 | `Signage.luau` | Lattice gantries with a framed board over each carriageway, roadside boards on twin posts, speed-limit signs. |
 | `Station.luau` | The petrol station beside the parking bay: canopy, pump islands, shop, forecourt, aprons, price totem, parked cars, palms. Primitives only. |
 | `Garage.luau` | The two-bay workshop on the pad's left wing, across the road from the bay: turntable, backdrop, lift, dressing, apron. Primitives only. |
-| `Cityscape.luau` | The backdrop skyline: a low beige city along the right of the road and, over it, Riyadh's own towers placed by hand. |
+| `Cityscape.luau` | The backdrop skyline: a low beige city along the right of the road, its haze and glow, and where Riyadh's own towers stand (client `Riyadh` builds those). |
 | `Scatter.luau` | Palms, scrub clusters, acacia trees, rocks, debris, dune ridges, and the roadside camps: tent, carpet, camels. |
 | `Dunes.luau` | Where the far dunes on the horizon stand. Each client builds them (`src/client/FarDunes.luau`). |
 | `Relief.luau` | The near desert and the edge of the world as one terrain surface: floor, berm, crest, back slope, plus the invisible stop. |
@@ -229,10 +229,9 @@ inside 2.5 km because golden-hour haze takes nearly everything past that.
 
 **And it is lit at every time of day.** A dark silhouette out there is worth
 nothing, and away from the sun the city has the sky to itself. Warm and cool
-window bands, a lit crown on most of the towers, a lit roofline on more than
-half the blocks, red beacons, vertical LED strips up the corners of seven in
-ten towers, lit rings round half of them at random floors, and a lit needle
-spire on a fifth; the strips, rings and spires draw from one weighted
+window bands, a lit crown on most of the plain towers, a lit roofline on more
+than half the blocks, red beacons, vertical LED strips up tower corners and
+lit rings round about a third of them; the strips and rings draw from one weighted
 palette, mostly gold and cool white with the odd magenta, cyan and green,
 the way Riyadh's towers actually light up. The verticals are what read as a
 modern Gulf skyline at this distance: they still catch the eye long after
@@ -333,8 +332,9 @@ roads". The table is after both rounds.
 | Asphalt tint | 182/182/186 | 240/234/224, sun-bleached; the shoulder sand-covered (190/165/135) |
 | Line along the median | off-white | yellow, on the highway and the boulevards; the outer line stays white |
 | Far dunes | none | 120 swept dunes in three rows, 1.6, 2.15 and 2.75 km out, each row taller and paler; the tallest crest 2.3 degrees, the sun at 3.9. On the skyline's side only past both ends of the city |
-| Skyline | some 400 buildings, half of them random towers up to 400 m | about 100 low blocks (18 to 62 m), up to 15 office towers (62 to 150 m) and the towers below |
-| Riyadh's towers | Kingdom Centre and the Faisaliah in the crowd | south to north: TV tower, Faisaliah, Olaya twins, Kingdom Centre, Majdoul (twisted), KAFD (nine cut-topped towers round the PIF tower), Burj Rafal, near their real heights |
+| Skyline | some 400 buildings, half of them random towers up to 400 m | a few dozen plain low blocks and up to 15 office towers (62 to 150 m) behind the named towers |
+| Riyadh's towers | Kingdom Centre and the Faisaliah in the crowd | 20 by hand, cut to their real shapes: see "Riyadh's towers" below |
+| Low city at their feet | none | 39 quarters of about 40 flat-roofed sand-coloured houses each, orange street lamps between them |
 | Median palms | slim palms | date palms; slim palms stay on the verges, a clump every 80 m (45 before) |
 | Acacia | a round crown | pressed flat into an umbrella, a tree every 110 m (150 before) |
 | Signs | four placeholder names | six real places and roads, Arabic numerals beside Latin ones, camel warnings |
@@ -345,8 +345,8 @@ roads". The table is after both rounds.
 - **Nobody can reach a dune.** They do not collide. The nearest row's centre
   line is 1,470 m out at the least and a dune is at most 573 m across, so
   every foot is over 1,180 m from the road; the fence is at 700.
-- **Cost:** the whole world is 22,105 parts against 26,629 after the first
-  round, the skyline 867 of them. From the highway, facing the dunes: 209 draw
+- **Cost, before the towers were cut to shape:** the whole world is 22,105
+  parts against 26,629 after the first round. From the highway, facing the dunes: 209 draw
   calls and 160 thousand triangles against 204 and 157 with them hidden; GPU
   7.99 ms against 8.22, so nothing measurable. Sweeping and placing them took
   0.39 s spread over several frames (Studio on the Mac; no phone measured).
@@ -360,6 +360,46 @@ roads". The table is after both rounds.
   no Saudi source was found for it. Yellow and black kerbs are "no parking"
   in Saudi Arabia.
 - Shop air conditioners hung in front of the shops' names; they sit above now.
+
+### Riyadh's towers (third round, 2026-12-25)
+
+The owner: "make the skyline city resembling riyad far more realistic and
+exact while keeping the same whilsical element to it". The glow, the haze and
+the lit lines are the whimsical part and stayed; the shapes under them were
+boxes and are now cut to the real outlines, measured off photographs.
+
+- **Who builds what:** server `Cityscape` places them and leaves the list on
+  ReplicatedStorage (attribute `Riyadh`); client `Riyadh` builds them
+  (`Towers` the buildings, `Solid` the cutting), since a cut shape made on the
+  server never reaches a player.
+- **Left to right from the road:**
+
+| Tower | What makes it itself |
+|---|---|
+| Burj Rafal | two round lobes, a scooped roof, two masts; stands alone |
+| KAFD | slim faceted PIF tower, a pair with a lit slot between them, eight sloping roofs round them |
+| Majdoul | 46 floors each turned a little, two lit edges winding up it |
+| Olaya pair | two leaning towers facing each other, white light up the gap |
+| Al Anoud | a quarter-round top with red light rows |
+| Kingdom Centre | a lens-shaped slab, the deep opening with its thin bridge, blue rim |
+| The sail | a blue-lit bow against a mast, crossed braces |
+| Framed office | a white frame round dark glass |
+| Faisaliah | curved taper, three lit braced storeys, the glass ball, the golden lantern |
+| TV tower | a flared pod on a shaft, red and white mast |
+
+- **The skin** is `HajwalaTower` (default.project.json), the glass picture the
+  city's facades already use, at 150 studs a tile so floors show from the road.
+- **The plain offices** lost their needle spires and half their lit rings,
+  which drew the eye from the real towers.
+- **Cost:** the server's skyline is 390 parts (867 before) and the world 21,628;
+  the client adds 242. Facing KAFD: 223 draw calls and 72 thousand triangles,
+  against 154 and 39 with the towers and quarters hidden. Cutting them takes
+  about 1.4 s spread out; the worst frame meanwhile was 20 ms (Studio on the
+  Mac; no phone measured).
+- **Checked** at Sunset, at Night and at LIGHT 1, where they are pale shapes in
+  dust like the rest.
+- **Not exact:** they stand closer together than in the city, and widths are
+  read off photographs.
 
 ## Life in the dune field (`DuneLife.luau`)
 

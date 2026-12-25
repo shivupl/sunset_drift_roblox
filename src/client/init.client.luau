@@ -21,6 +21,7 @@ HudLab.start()
 local ScoreController = require(script.ScoreController)
 local WorldLights = require(script.WorldLights)
 local FarDunes = require(script.FarDunes)
+local Riyadh = require(script.Riyadh)
 local SpawnMenu = require(script.SpawnMenu)
 local Menu = require(script:WaitForChild("Menu"))
 local StoreBubble = require(script:WaitForChild("StoreBubble"))
@@ -68,6 +69,7 @@ LoadCover.start()
 -- read WorldSettings once, and that folder only exists after the build.
 LoadCover.whenReady(WorldLights.start)
 task.spawn(FarDunes.start)
+task.spawn(Riyadh.start)
 -- Every car's body is built here, and every car not driven by this client
 -- gets its wheel travel here.
 CarBodies.start()

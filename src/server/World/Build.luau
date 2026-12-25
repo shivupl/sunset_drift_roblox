@@ -64,25 +64,6 @@ function Build.wedge(o: Opts): WedgePart
 	return p
 end
 
--- A corner wedge: four of them make a square pyramid, which is how the
--- Faisaliah-style landmark is built without a mesh.
-function Build.cornerWedge(o: Opts): CornerWedgePart
-	local p = Instance.new("CornerWedgePart")
-	p.Name = o.name
-	p.Anchored = true
-	p.Size = o.size
-	p.CFrame = o.cframe
-	p.Color = o.color
-	p.Material = o.material or Enum.Material.SmoothPlastic
-	p.Transparency = o.transparency or 0
-	p.CanCollide = o.collide == true
-	p.CanQuery = if o.query ~= nil then o.query else (o.collide == true)
-	p.CanTouch = false
-	p.CastShadow = o.castShadow == true
-	p.Parent = o.parent
-	return p
-end
-
 -- A smooth ellipsoid: a Part with a sphere SpecialMesh, which renders at
 -- any aspect where a Ball part would render a sphere. Dune and hill forms.
 function Build.ellipsoid(o: Opts): Part

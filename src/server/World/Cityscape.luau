@@ -3,15 +3,21 @@
 -- same city.
 --
 -- One band of city along the right of the road, from behind the start line
--- to the city gateway: a thin, low, sand-coloured spread of blocks in two
--- rows, the middling towers of Olaya, and over them, each standing alone, the
--- towers Riyadh is known by, placed by hand (cityscape.landmarks). The sunset
--- side stays empty.
+-- to the city gateway: a thin, low, sand-coloured spread of blocks, the
+-- middling towers of Olaya, and over them the towers Riyadh is known by,
+-- placed by hand (cityscape.landmarks). The sunset side stays empty.
+--
+-- This module builds the plain blocks, the haze and the glow. The named
+-- towers and the low city's houses are only laid out here; every client cuts
+-- them itself (client Riyadh).
 --
 -- Buildings are boxes with a facade texture and a few emissive parts: at this
 -- distance a window grid resolves to a smear, and the lights are what carry
 -- it. All Persistent: a skyline that pops while driving is worse than the
 -- memory it costs.
+local HttpService = game:GetService("HttpService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
 local WorldConfig = require(script.Parent.WorldConfig)
 local Build = require(script.Parent.Build)
 local RoadNetwork = require(script.Parent.RoadNetwork)
@@ -352,203 +358,59 @@ local function auraLayer(cfg: Config, ctx: Context, parent: Instance, frameAt: (
 	end
 end
 
--- A strip of light between two points of a building's front, in the
--- building's own frame (x right, y up, z -front).
-local function lightLine(ctx: Context, parent: Instance, cf: CFrame, a: Vector3, b: Vector3, color: Color3, widthM: number)
-	Build.part({
-		name = "LedStrip",
-		size = Vector3.new(ctx.s(widthM), ctx.s(widthM), (b - a).Magnitude),
-		cframe = cf * CFrame.lookAt((a + b) / 2, b, if math.abs((b - a).Unit.Y) > 0.99 then Vector3.xAxis else Vector3.yAxis),
-		color = color,
-		material = Enum.Material.Neon,
-		parent = parent,
-	})
-end
+-- What the clients cut and light (client Riyadh): the named towers and the
+-- low city, as JSON on an attribute of ReplicatedStorage. The shapes come out
+-- of GeometryService as meshes that exist only on the machine that made
+-- them, so a server's would never reach a player (the far dunes are done the
+-- same way).
+Cityscape.ATTRIBUTE = "Riyadh"
 
-local function beacon(cfg: Config, ctx: Context, parent: Instance, cf: CFrame, y: number)
-	Build.part({ name = "Beacon", size = Vector3.one * ctx.s(2), cframe = cf * CFrame.new(0, y + ctx.s(1), 0), color = cfg.cityscape.beaconColor, material = Enum.Material.Neon, parent = parent })
-end
-
--- Lit floors across a front face: count bands between two heights.
-local function litFloors(cfg: Config, ctx: Context, rng: Random, parent: Instance, cf: CFrame, width: number, front: number, y0: number, y1: number, count: number, color: Color3)
-	for i = 1, count do
-		local w = width * rng:NextNumber(0.3, 0.8)
-		Build.part({
-			name = "Windows",
-			size = Vector3.new(w, ctx.s(cfg.cityscape.windowHeightM), ctx.s(0.5)),
-			cframe = cf * CFrame.new(rng:NextNumber(-0.5, 0.5) * (width - w), y0 + (y1 - y0) * (i - rng:NextNumber(0.2, 0.8)) / count, front - ctx.s(0.3)),
-			color = color,
-			material = if litWindows then Enum.Material.Neon else Enum.Material.Glass,
-			parent = parent,
-			transparency = rng:NextNumber(0.1, 0.5),
-		})
-	end
-end
-
--- Kingdom Centre: a slab whose top third is cut by a parabola, wide open
--- under a thin sky bridge and coming to a round foot, outlined in light.
-local function kingdom(cfg: Config, ctx: Context, rng: Random, parent: Instance, cf: CFrame)
-	local k = cfg.cityscape.landmarks.kingdom
+local function publish(cfg: Config, ctx: Context, rng: Random, at: (number, number) -> CFrame, density: (number) -> number, inGrid: (Vector3) -> boolean): (number, number)
 	local c = cfg.cityscape
-	local h, w, d = ctx.s(k.heightM), ctx.s(k.widthM), ctx.s(k.depthM)
-	local colour = c.towerColor
-	local metal = Enum.Material.Metal
-	local slabH = h * k.archStartFrac
-	local slab = Build.part({ name = "KingdomSlab", size = Vector3.new(w, slabH, d), cframe = cf * CFrame.new(0, slabH / 2, 0), color = colour, material = metal, parent = parent })
-	AssetRegistry.facade(slab, "glass", rng, SIDE_FACES, ctx.s(11), colour:Lerp(Color3.new(1, 1, 1), 0.4), 0.1)
-	local openH = h * (k.bridgeFrac - k.archStartFrac)
-	local pillarW = w * k.pillarFrac
-	local half = w / 2 - pillarW
-	-- Height of the opening's edge at a distance from the middle.
-	local function edge(x: number): number
-		return openH * (x / half) ^ 2
+	local L = c.landmarks
+	local function frame(cf: CFrame, turnDeg: number?): { number }
+		local _, yaw = (cf * CFrame.Angles(0, math.rad(turnDeg or 0), 0)):ToOrientation()
+		local p = cf.Position
+		return { math.round(p.X), math.round(p.Y * 100) / 100, math.round(p.Z), math.round(yaw * 1000) / 1000 }
 	end
-	local line = ctx.s(0.6)
-	for _, side in { -1, 1 } do
-		Build.part({ name = "KingdomPillar", size = Vector3.new(pillarW, openH, d), cframe = cf * CFrame.new(side * (w / 2 - pillarW / 2), slabH + openH / 2, 0), color = colour, material = metal, parent = parent })
-		for i = 1, k.archSteps do
-			local x0, x1 = half * (i - 1) / k.archSteps, half * i / k.archSteps
-			local y0, y1 = edge(x0), edge(x1)
-			local x = side * (x0 + x1) / 2
-			if y0 > 0 then
-				Build.part({ name = "KingdomArch", size = Vector3.new(x1 - x0, y0, d), cframe = cf * CFrame.new(x, slabH + y0 / 2, 0), color = colour, material = metal, parent = parent })
+	local marks: { { [string]: any } } = {}
+	for _, t in L.towers do
+		local m: { [string]: any } = table.clone(t :: any)
+		m.at = frame(at(m.alongM, m.lateralM), m.turnDeg)
+		m.alongM, m.lateralM, m.turnDeg = nil, nil, nil
+		table.insert(marks, m)
+	end
+	local q = c.quarters
+	local quarters: { { number } } = {}
+	for _, row in q.rows do
+		local alongM = c.band.fromAlongM + rng:NextNumber(0, q.widthM)
+		while alongM < c.band.toAlongM do
+			local cf = at(alongM, row.lateralM + rng:NextNumber(-q.jitterM, q.jitterM))
+			if rng:NextNumber() < density(alongM) ^ q.thinning and not inGrid(cf.Position) then
+				local f = frame(cf, rng:NextNumber(-q.turnDeg, q.turnDeg))
+				table.insert(f, rng:NextInteger(1, q.shapes))
+				table.insert(quarters, f)
 			end
-			-- Tall face against the pillar, slope down toward the middle.
-			Build.wedge({ name = "KingdomArch", size = Vector3.new(d, y1 - y0, x1 - x0), cframe = cf * CFrame.new(x, slabH + (y0 + y1) / 2, 0) * CFrame.Angles(0, side * math.pi / 2, 0), color = colour, material = metal, parent = parent })
-			lightLine(ctx, parent, cf, Vector3.new(side * x0, slabH + y0, -d / 2 - line), Vector3.new(side * x1, slabH + y1, -d / 2 - line), c.windowColorCool, c.lights.ledStripWidthM)
+			alongM += q.widthM * rng:NextNumber(0.92, 1.12)
 		end
 	end
-	local bridgeH = h - slabH - openH
-	Build.part({ name = "KingdomBridge", size = Vector3.new(w, bridgeH, d), cframe = cf * CFrame.new(0, h - bridgeH / 2, 0), color = colour, material = metal, parent = parent })
-	lightLine(ctx, parent, cf, Vector3.new(-half, slabH + openH, -d / 2 - line), Vector3.new(half, slabH + openH, -d / 2 - line), c.windowColorCool, c.lights.ledStripWidthM)
-	litFloors(cfg, ctx, rng, parent, cf, w * 0.9, -d / 2, slabH * 0.12, slabH * 0.95, 9, c.windowColorCool)
-	beacon(cfg, ctx, parent, cf, h)
-end
-
--- The Faisaliah: a slender pyramid of four corner wedges, its corner beams
--- lit from the ground to the tip, a golden globe three quarters up.
-local function faisaliah(cfg: Config, ctx: Context, rng: Random, parent: Instance, cf: CFrame)
-	local f = cfg.cityscape.landmarks.faisaliah
-	local c = cfg.cityscape
-	local h, w = ctx.s(f.heightM), ctx.s(f.baseWidthM)
-	-- A CornerWedgePart's tall corner is at its local (+X, -Z) corner
-	-- (probed with a raycast, since the docs do not say). Four of them, each
-	-- a quarter footprint, rotated a quarter turn each with that corner at
-	-- the centre, make a square pyramid with the apex in the middle.
-	local half = w / 2
-	for i = 0, 3 do
-		Build.cornerWedge({
-			name = "FaisaliahFace",
-			size = Vector3.new(half, h, half),
-			cframe = cf * CFrame.Angles(0, i * math.pi / 2, 0) * CFrame.new(-half / 2, h / 2, half / 2),
-			color = c.towerColor,
-			material = Enum.Material.Metal,
-			parent = parent,
+	local palette = {}
+	for name, colour in L.palette :: { [string]: Color3 } do
+		palette[name] = { colour.R, colour.G, colour.B }
+	end
+	ReplicatedStorage:SetAttribute(
+		Cityscape.ATTRIBUTE,
+		HttpService:JSONEncode({
+			mps = ctx.mps,
+			seed = c.seed,
+			palette = palette,
+			marks = marks,
+			quarter = { kind = "quarter", widthM = q.widthM, depthM = q.depthM, heightM = q.heightM },
+			quarterShapes = q.shapes,
+			quarters = quarters,
 		})
-	end
-	for _, side in { -1, 1 } do
-		lightLine(ctx, parent, cf, Vector3.new(side * half, 0, -half), Vector3.new(0, h, 0), c.crownColor, c.lights.ledStripWidthM * 0.8)
-	end
-	local globeD = ctx.s(f.globeDiameterM)
-	local globe = Build.part({ name = "FaisaliahGlobe", size = Vector3.one * globeD, cframe = cf * CFrame.new(0, h * f.globeFrac, 0), color = Color3.fromRGB(255, 196, 110), material = if litWindows then Enum.Material.Neon else Enum.Material.Glass, parent = parent, transparency = 0.1 })
-	globe.Shape = Enum.PartType.Ball
-	for i = 1, 6 do
-		local frac = i / 10
-		Build.part({ name = "Windows", size = Vector3.new(w * (1 - frac) * 0.75, ctx.s(c.windowHeightM), ctx.s(0.5)), cframe = cf * CFrame.new(0, h * frac, -w * (1 - frac) / 2 - ctx.s(0.3)), color = c.windowColorWarm, material = if litWindows then Enum.Material.Neon else Enum.Material.Glass, parent = parent, transparency = rng:NextNumber(0.2, 0.55) })
-	end
-	beacon(cfg, ctx, parent, cf, h)
-end
-
--- A glass tower with a roof sliced at a slope. cut is the slope's share of
--- the height, its sign which end is the low one.
-local function cutTower(cfg: Config, ctx: Context, rng: Random, parent: Instance, cf: CFrame, heightM: number, widthM: number, cut: number, led: Color3)
-	local c = cfg.cityscape
-	local h, w = ctx.s(heightM), ctx.s(widthM)
-	local d = w * 0.8
-	local cutH = h * math.abs(cut)
-	local bodyH = h - cutH
-	local colour = tinted(c.towerColor, rng, 0.2)
-	local body = Build.part({ name = "Tower", size = Vector3.new(w, bodyH, d), cframe = cf * CFrame.new(0, bodyH / 2, 0), color = colour, material = Enum.Material.SmoothPlastic, parent = parent })
-	AssetRegistry.facade(body, "glass", rng, SIDE_FACES, ctx.s(11), colour:Lerp(Color3.new(1, 1, 1), 0.4), 0.1)
-	local tall = if cut > 0 then -1 else 1
-	Build.wedge({ name = "TowerCut", size = Vector3.new(d, cutH, w), cframe = cf * CFrame.new(0, bodyH + cutH / 2, 0) * CFrame.Angles(0, tall * math.pi / 2, 0), color = colour, material = Enum.Material.SmoothPlastic, parent = parent })
-	local front = -d / 2 - ctx.s(0.5)
-	local strip = c.lights.ledStripWidthM
-	-- Up the tall edge and down the slope: the light draws the cut.
-	lightLine(ctx, parent, cf, Vector3.new(tall * w / 2, h * 0.3, front), Vector3.new(tall * w / 2, h, front), led, strip)
-	lightLine(ctx, parent, cf, Vector3.new(tall * w / 2, h, front), Vector3.new(-tall * w / 2, bodyH, front), led, strip)
-	litFloors(cfg, ctx, rng, parent, cf, w * 0.9, -d / 2, h * 0.12, bodyH * 0.95, rng:NextInteger(3, 5), if rng:NextNumber() < c.coolFraction then c.windowColorCool else c.windowColorWarm)
-end
-
--- The PIF tower: two square prisms turned an eighth from one another, which
--- makes the faceted column, an angled crown, and the long crossed lines of
--- its facade drawn in light.
-local function pifTower(cfg: Config, ctx: Context, rng: Random, parent: Instance, cf: CFrame)
-	local p = cfg.cityscape.landmarks.kafd.pif
-	local c = cfg.cityscape
-	local h, w = ctx.s(p.heightM), ctx.s(p.widthM)
-	local bodyH = h * 0.9
-	for i = 0, 1 do
-		local body = Build.part({ name = "Tower", size = Vector3.new(w * 0.86, bodyH, w * 0.86), cframe = cf * CFrame.new(0, bodyH / 2, 0) * CFrame.Angles(0, i * math.pi / 4, 0), color = c.towerColor, material = Enum.Material.SmoothPlastic, parent = parent })
-		AssetRegistry.facade(body, "glass", rng, SIDE_FACES, ctx.s(11), c.towerColor:Lerp(Color3.new(1, 1, 1), 0.4), 0.1)
-	end
-	Build.wedge({ name = "TowerCut", size = Vector3.new(w * 0.8, h - bodyH, w * 0.86), cframe = cf * CFrame.new(0, (h + bodyH) / 2, 0) * CFrame.Angles(0, math.pi / 2, 0), color = c.towerColor, material = Enum.Material.SmoothPlastic, parent = parent })
-	-- In front of the turned prism's corner, which would swallow them.
-	local front = -w * 0.62
-	local side = w * 0.34
-	local steps = 4
-	for i = 1, steps do
-		local s = if i % 2 == 0 then 1 else -1
-		local y0, y1 = bodyH * (i - 1) / steps, bodyH * i / steps
-		lightLine(ctx, parent, cf, Vector3.new(s * side, y0, front), Vector3.new(-s * side, y1, front), c.windowColorCool, c.lights.ledStripWidthM)
-	end
-	lightLine(ctx, parent, cf, Vector3.new(-side, bodyH, front), Vector3.new(side, bodyH, front), c.windowColorCool, c.lights.ledStripWidthM)
-	beacon(cfg, ctx, parent, cf, h)
-end
-
--- Majdoul Tower: a stack of square slabs, each turned a little further.
-local function majdoul(cfg: Config, ctx: Context, parent: Instance, cf: CFrame)
-	local m = cfg.cityscape.landmarks.majdoul
-	local c = cfg.cityscape
-	local w, slabH = ctx.s(m.widthM), ctx.s(m.heightM) / m.slabs
-	for i = 1, m.slabs do
-		local turned = cf * CFrame.new(0, slabH * (i - 0.5), 0) * CFrame.Angles(0, math.rad(m.twistDeg) * (i - 1) / (m.slabs - 1), 0)
-		Build.part({ name = "Tower", size = Vector3.new(w, slabH, w), cframe = turned, color = c.towerColor:Lerp(Color3.new(1, 1, 1), if i % 2 == 0 then 0.1 else 0.03), material = Enum.Material.SmoothPlastic, parent = parent })
-		if i % 3 == 0 then
-			Build.part({ name = "LedRing", size = Vector3.new(w * 1.03, ctx.s(c.lights.ringHeightM), w * 1.03), cframe = turned * CFrame.new(0, slabH / 2, 0), color = c.crownColor, material = Enum.Material.Neon, parent = parent })
-		end
-	end
-	beacon(cfg, ctx, parent, cf, slabH * m.slabs)
-end
-
--- Burj Rafal: a tall slab with a shorter one against it, and a needle.
-local function rafal(cfg: Config, ctx: Context, rng: Random, parent: Instance, cf: CFrame)
-	local r = cfg.cityscape.landmarks.rafal
-	local c = cfg.cityscape
-	local h, w = ctx.s(r.heightM), ctx.s(r.widthM)
-	for _, slab in { { x = -0.2, w = 0.6, h = 0.9 }, { x = 0.32, w = 0.44, h = 0.72 } } do
-		local sw, sh, d = w * slab.w, h * slab.h, w * 0.6
-		local at = cf * CFrame.new(w * slab.x, 0, 0)
-		local body = Build.part({ name = "Tower", size = Vector3.new(sw, sh, d), cframe = at * CFrame.new(0, sh / 2, 0), color = c.towerColor, material = Enum.Material.SmoothPlastic, parent = parent })
-		AssetRegistry.facade(body, "glass", rng, SIDE_FACES, ctx.s(11), c.towerColor:Lerp(Color3.new(1, 1, 1), 0.4), 0.1)
-		lightLine(ctx, parent, at, Vector3.new(-sw / 2, sh, -d / 2), Vector3.new(sw / 2, sh, -d / 2), c.crownColor, c.lights.ledStripWidthM)
-		litFloors(cfg, ctx, rng, parent, at, sw * 0.9, -d / 2, sh * 0.15, sh * 0.92, 4, c.windowColorWarm)
-	end
-	lightLine(ctx, parent, cf, Vector3.new(-w * 0.2, h * 0.9, 0), Vector3.new(-w * 0.2, h, 0), c.crownColor, c.lights.spireWidthM)
-end
-
--- The TV tower: a concrete shaft, a glass ball near the top, a mast.
-local function tvTower(cfg: Config, ctx: Context, parent: Instance, cf: CFrame)
-	local t = cfg.cityscape.landmarks.tvTower
-	local c = cfg.cityscape
-	local h = ctx.s(t.heightM)
-	local ballY = h * 0.72
-	Build.part({ name = "Shaft", size = Vector3.new(ctx.s(8), ballY, ctx.s(8)), cframe = cf * CFrame.new(0, ballY / 2, 0), color = c.color, material = Enum.Material.Concrete, parent = parent })
-	local ball = Build.part({ name = "Ball", size = Vector3.one * ctx.s(25), cframe = cf * CFrame.new(0, ballY, 0), color = c.towerColor, material = Enum.Material.Metal, parent = parent })
-	ball.Shape = Enum.PartType.Ball
-	Build.part({ name = "LedRing", size = Vector3.new(ctx.s(25.6), ctx.s(2.2), ctx.s(8)), cframe = cf * CFrame.new(0, ballY, -ctx.s(9)), color = c.crownColor, material = Enum.Material.Neon, parent = parent })
-	Build.part({ name = "Mast", size = Vector3.new(ctx.s(2.4), h - ballY, ctx.s(2.4)), cframe = cf * CFrame.new(0, (h + ballY) / 2, 0), color = c.color, material = Enum.Material.Metal, parent = parent })
-	beacon(cfg, ctx, parent, cf, h)
+	)
+	return #marks, #quarters
 end
 
 function Cityscape.build(cfg: Config, ctx: Context, path: Path, parent: Instance): Folder
@@ -608,11 +470,11 @@ function Cityscape.build(cfg: Config, ctx: Context, path: Path, parent: Instance
 		return 1 - ease * (1 - band.thinFraction)
 	end
 
-	-- True for an Olaya tower that would stand against a landmark.
+	-- True for an Olaya tower that would stand against a named one.
 	local marks = c.landmarks
 	local function crowds(alongM: number): boolean
 		if marks.enabled then
-			for _, m in { marks.faisaliah, marks.olayaTwins, marks.kingdom, marks.majdoul } :: { { alongM: number } } do
+			for _, m in marks.towers do
 				if math.abs(alongM - m.alongM) < marks.clearM then
 					return true
 				end
@@ -687,26 +549,14 @@ function Cityscape.build(cfg: Config, ctx: Context, path: Path, parent: Instance
 		})
 	end
 
-	-- Landmarks, each facing the road.
+	-- The named towers and the low city, each facing the road.
 	if marks.enabled then
 		local function at(alongM: number, lateralM: number): CFrame
 			local site = siteAt(alongM, lateralM, 0, 0, 0, true)
 			return CFrame.lookAt(site.base, site.base + site.facing)
 		end
-		tvTower(cfg, ctx, model, at(marks.tvTower.alongM, marks.tvTower.lateralM))
-		faisaliah(cfg, ctx, rng, model, at(marks.faisaliah.alongM, marks.faisaliah.lateralM))
-		kingdom(cfg, ctx, rng, model, at(marks.kingdom.alongM, marks.kingdom.lateralM))
-		majdoul(cfg, ctx, model, at(marks.majdoul.alongM, marks.majdoul.lateralM))
-		rafal(cfg, ctx, rng, model, at(marks.rafal.alongM, marks.rafal.lateralM))
-		local twins = marks.olayaTwins
-		for _, side in { -1, 1 } do
-			cutTower(cfg, ctx, rng, model, at(twins.alongM + side * twins.gapM / 2, twins.lateralM), twins.heightM, twins.widthM, side * 0.14, c.crownColor)
-		end
-		local kafd = marks.kafd
-		pifTower(cfg, ctx, rng, model, at(kafd.alongM, kafd.lateralM))
-		for _, t in kafd.towers do
-			cutTower(cfg, ctx, rng, model, at(kafd.alongM + t.along, kafd.lateralM + t.back), t.heightM, t.widthM, t.cut, pickLed(c.lights, rng))
-		end
+		local towers, quarters = publish(cfg, ctx, rng, at, density, inGrid)
+		print(`[World] Riyadh: {towers} named towers and {quarters} quarters of low city laid out for the clients to build`)
 	end
 
 	-- Never streamed out: the horizon must not pop while driving.

@@ -87,6 +87,17 @@
           "StudsPerTile": 26
         }
       },
+      "HajwalaTower": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Metal",
+          "ColorMap": "rbxassetid://1020167485",
+          "MetalnessMap": "",
+          "NormalMap": "",
+          "RoughnessMap": "",
+          "StudsPerTile": 150
+        }
+      },
       "HajwalaPearl": {
         "$className": "MaterialVariant",
         "$properties": {
