@@ -1799,6 +1799,21 @@ Haze and glow round the backdrop skyline (`Cityscape.luau`). Every layer is a li
 | RealSky.options / Air | The far end's light, field by field, per hour. The near end is never written here. |
 | RoadWearConfig.strength | How dark each mark on the road is at 1. |
 
+## DealerLight (the dealership's LIGHT slider)
+`src/shared/DealerLight.luau`, client `Garage/DealerLight`; WORLD.md "The dealership's own slider". All of it is the look at 1; 0 is the room as `GarageThemes` has it.
+| Field | What it does |
+|---|---|
+| air.clockTime / latitude | Where the sun stands, found for the direction `toM` (view frame). Change `toM` and sweep again; they hold while the garage faces the way it does. |
+| air.brightness | The car's lit side, 1.7. At 2.2 a white car burned out. |
+| air.ambient, air.diffuse | The shade. Down is moodier, up is flatter. |
+| panels / fill | The ceiling panels and the view's soft lamp, times this. |
+| lineColor / seam | The light lines' amber; how bright the platform's class-coloured ring stays. |
+| floor.clear | How strong the mirror is, 0.22. 0.35 fought the car's name. |
+| floor.plate, reflectance, plainFrom | The same for the platform's plate; the sky in the stone; where marble swaps to plain stone. |
+| coat.white / coat.black | Extra shine on the paint, by how dark it is. |
+| picturePx | The window photograph's size in pixels, to turn it round in the mirror. |
+| unseen, leastStuds | What the mirror leaves out. |
+
 ## shadows
 Per-type switch. Shadow cost scales with the **number** of casters, not size.
 | Field | What it does |

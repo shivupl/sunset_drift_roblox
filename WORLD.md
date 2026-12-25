@@ -398,6 +398,36 @@ as it is, and the default for everybody; 1 is that pass.
 - **At 1 the skyline is pale towers in dust.** Automatic graphics quality can
   also drop it whole for some seconds; that is the engine's, at any setting.
 
+### The dealership's own slider
+
+Same day, the owner: "see if u can make the dealership showroom lighting also
+more realistic, make a slider as well for that". In the dealership the same
+LIGHT button and bar move that room instead: attribute `DealerLight`, 0 (the
+Atrium View, the default) to 1. Numbers in `Shared.DealerLight`, the work in
+client `Garage/DealerLight`. The garage and the packs' rooms do not take it.
+
+- **What slides:** the sun comes from the window's side, half way up, so a car
+  has a lit side and a shaded one (at 0 a white car is one flat white: the
+  ceiling panels and the white studio sky fill every side); the panels and the
+  sky's fill down; the light lines amber instead of yellow, the platform's seam
+  at 0.7; a clear coat on the paint, more on black than on white.
+- **The floor mirrors the car and the room.** Roblox has no such reflection, so
+  both are built again upside down under a slightly see-through floor. The
+  room's copy is made when the slider first leaves 0 and dropped at 0. The
+  garage's own slab, pad and the sand under it are hidden on that player's
+  screen while it is up.
+- **Limits:** the car is drawn twice; a number plate's letters are not a
+  true mirror image; the floor's marble swaps to plain polished
+  stone at 0.35 (a material cannot fade).
+- **Checked in Play:** 0 to 1 and back, 0 of about 1,390 room and Lighting
+  values differ; to the VIP room and back, and out to the road, everything is
+  restored; no new errors. On the Mac: 61 fps and 8.2 to 8.4 ms GPU at 0, 60
+  fps and 8.7 ms at 1; the first move off 0 took 58 ms once. No phone measured.
+- **A bug found on the way, fixed at 0 too:** a room's glow was written to the
+  first BloomEffect in Lighting, which could be the daily case's, leaving the
+  garage and the dealership under the road's strong glow (0.85 for 0.2).
+  `GarageInterior.bloomEffect` now asks for the world's by name, `Glow`.
+
 ## Lighting and the time of day
 
 `timeOfDay` selects a preset from `timesOfDay`: `goldenHour` (default),

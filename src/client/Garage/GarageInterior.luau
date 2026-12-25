@@ -1437,8 +1437,12 @@ end
 -- The view's grading.
 ------------------------------------------------------------------------
 
+-- The world's own, by its name (World.Lighting). The first BloomEffect in
+-- Lighting can be the daily case's: then a room graded that one, and stood
+-- under the world's full glow (0.85), its light lines burning (2026-12-25).
 local function bloomEffect(): BloomEffect?
-	return Lighting:FindFirstChildOfClass("BloomEffect")
+	local b = Lighting:FindFirstChild("Glow")
+	return if b and b:IsA("BloomEffect") then b else nil
 end
 
 -- The world's sun back, and the player's sky with it.
@@ -1737,6 +1741,10 @@ end
 -- over `seconds` (the dealership's car's class: client Dealer). Nothing in a
 -- room without one.
 local seamToken = 0
+-- How bright it burns, 0 to 1 (the dealership's slider: client DealerLight),
+-- and the last colour asked for.
+local seamLevel = 1
+local seamWanted: Color3? = nil
 function GarageInterior.seam(color: Color3?, seconds: number)
 	local room = GarageInterior.room()
 	local parts: { BasePart } = {}
@@ -1755,7 +1763,9 @@ function GarageInterior.seam(color: Color3?, seconds: number)
 	local kept = first:GetAttribute("Own")
 	local own: Color3 = if typeof(kept) == "Color3" then kept else first.Color
 	first:SetAttribute("Own", own)
-	local from, to = first.Color, color or own
+	seamWanted = color
+	local want = color or own
+	local from, to = first.Color, Color3.new(want.R * seamLevel, want.G * seamLevel, want.B * seamLevel)
 	seamToken += 1
 	local mine = seamToken
 	task.spawn(function()
@@ -1772,6 +1782,13 @@ function GarageInterior.seam(color: Color3?, seconds: number)
 			task.wait()
 		end
 	end)
+end
+
+function GarageInterior.setSeamLevel(level: number)
+	if level ~= seamLevel then
+		seamLevel = level
+		GarageInterior.seam(seamWanted, 0)
+	end
 end
 
 -- The soft shadow under the turntable car: a part the view moves with the

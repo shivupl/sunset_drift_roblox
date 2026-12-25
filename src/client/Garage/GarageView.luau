@@ -78,6 +78,7 @@ local VehicleController = require(Client:WaitForChild("VehicleController"))
 local FreeLook = require(Client:WaitForChild("FreeLook"))
 local CameraViews = require(Client:WaitForChild("CameraViews"))
 local GarageInterior = require(script.Parent:WaitForChild("GarageInterior"))
+local DealerLight = require(script.Parent:WaitForChild("DealerLight"))
 
 local GarageView = {}
 
@@ -1125,6 +1126,7 @@ local function step(dt: number)
 		-- Flat on the plate, a hair above it, centred on the axis (the body's
 		-- middle is on it, buildPreview).
 		p.shadow.CFrame = g.viewFrame * spin * CFrame.new(0, p.shadow.Size.Y / 2 + 0.01, 0)
+		DealerLight.follow(p.model)
 	end
 	local cam = Workspace.CurrentCamera
 	if cam then
@@ -1389,6 +1391,7 @@ end
 local function restore(outside: boolean)
 	disconnectAll()
 	dragging = nil
+	DealerLight.close()
 	destroyPreview()
 	local lf = lightsFolder
 	lightsFolder = nil
@@ -1438,7 +1441,7 @@ local function restoreEssentials()
 			g.turntable.CFrame = home
 		end
 	end
-	for _, fn in { disconnectAll, dropScene, WorldLights.resume, GarageInterior.viewClose, restoreCamera } :: { () -> () } do
+	for _, fn in { disconnectAll, DealerLight.close, dropScene, WorldLights.resume, GarageInterior.viewClose, restoreCamera } :: { () -> () } do
 		local ok, err = pcall(fn :: () -> any)
 		if not ok then
 			warn("[GarageView]", err)
@@ -1613,6 +1616,9 @@ local function enterNow(g: Garage, carIdArg: string?)
 		WorldLights.suspend()
 		makeLights(g)
 		GarageInterior.viewOpen()
+		if mode == "dealer" then
+			DealerLight.open(g, lightsFolder)
+		end
 		plateHome = g.turntable.CFrame
 		-- The car's 3/4 front right to the eye, whichever side the look's
 		-- eye is on.
@@ -1963,8 +1969,12 @@ function GarageView.turnInto(as: Mode, carId: string): boolean
 	mode = as
 	shot = GarageConfig.FULL
 	moveFrom, moveAt, onArrive = nil, -math.huge, nil
+	DealerLight.close()
 	stand(g, roomOf(as))
 	GarageInterior.force(roomOf(as))
+	if as == "dealer" then
+		DealerLight.open(g, lightsFolder)
+	end
 	local p = buildPreview(g, ConfigLoader.resolveCarId(carId), true)
 	local cb = enterHook(as)
 	if p and cb then
