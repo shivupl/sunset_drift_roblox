@@ -45,6 +45,7 @@ local DriveMenu = require(script.DriveMenu)
 local PaintLook = require(script.PaintLook)
 local PearlChip = require(script.PearlChip)
 local AdminPanel = require(script.AdminPanel)
+local LightSlider = require(script.LightSlider)
 local PearlShell = require(script.PearlShell)
 local TireSmoke = require(script.TireSmoke)
 local GarageView = require(script.Garage.GarageView)
@@ -96,6 +97,8 @@ PaintLook.start()
 PearlChip.start()
 -- The owner's admin panel (only for players the server marks Admin).
 task.spawn(AdminPanel.start)
+-- The LIGHT slider beside it, between the game's light and the realistic one.
+task.spawn(LightSlider.start)
 PearlShell.start()
 WheelVisuals.localCar = VehicleController.currentCar
 WheelVisuals.start()

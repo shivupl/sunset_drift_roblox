@@ -26,6 +26,9 @@ type Path = RoadNetwork.Path
 local WorldLighting = {}
 
 WorldLighting.LAMP_TAG = "HajwalaLamp"
+-- The highway's lamps: they light no road, but at the far end of the LIGHT
+-- slider at night they do (client WorldLights).
+WorldLighting.NIGHT_LAMP_TAG = "HajwalaNightLamp"
 
 -- The active time-of-day preset. Everything about the look comes from here.
 function WorldLighting.timeOfDay(cfg: Config)
@@ -170,9 +173,7 @@ function WorldLighting.meshLamp(cfg: Config, ctx: Context, parent: Instance, foo
 		parent = parent,
 		transparency = if lit then l.lensLitTransparency else l.lensOffTransparency,
 	})
-	if downlight then
-		CollectionService:AddTag(lens, WorldLighting.LAMP_TAG)
-	end
+	CollectionService:AddTag(lens, if downlight then WorldLighting.LAMP_TAG else WorldLighting.NIGHT_LAMP_TAG)
 	return true
 end
 

@@ -16,6 +16,7 @@ local WorldLighting = require(script.Lighting)
 local Cityscape = require(script.Cityscape)
 local Dunes = require(script.Dunes)
 local Materials = require(script.Materials)
+local RoadWear = require(script.RoadWear)
 local Relief = require(script.Relief)
 local Fence = require(script.Fence)
 local Signage = require(script.Signage)
@@ -221,6 +222,13 @@ function World.build(): Result
 		end
 		if cfg.debug.report then
 			print(`[World] variants: sand on {sand} parts, asphalt on {asphalt}`)
+		end
+
+		-- What traffic and sand leave on that asphalt, clear until a player's
+		-- LIGHT slider shows it; the clients paint it.
+		local worn = RoadWear.lay(world, ctx.mps)
+		if cfg.debug.report then
+			print(`[World] road wear laid on {worn} slabs`)
 		end
 
 		local totalParts = Build.countParts(road) + Build.countParts(world) + (if detail then Build.countParts(detail) else 0)

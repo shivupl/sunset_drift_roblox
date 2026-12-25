@@ -365,6 +365,39 @@ Scenes face the road; round the city they face the city. Fires carry a small war
 
 **Screenshot trap:** `screen_capture` with a camera far from the Studio editor's real camera draws the terrain at coarse level of detail. Low scenes came out buried in blobs that are not there. Move `workspace.CurrentCamera` (and its Focus) to the spot for a few seconds first.
 
+## The LIGHT slider: this light, or the realism pass's
+
+Branch `temp-light-slider`, 2026-12-25. The owner had dropped the realism pass
+("a bit too much and takes away from our feeling before", branch
+`backup/realism-full-2026-12-25`), then asked for "a slider between this,
+curent lighting kind of thing, and the one u made at the 2 end". 0 is the game
+as it is, and the default for everybody; 1 is that pass.
+
+- **Who sees it:** a LIGHT button beside ADMIN, for the players the server
+  marks Admin and in Studio. It moves that player's own screen only and is not
+  saved. The LocalPlayer attribute `LightMix` (0 to 1) is the same number.
+- **What slides:** the sun's place, strength and colour, exposure, shade, haze,
+  bloom, grade, sun rays (`Shared.RealSky`, both hours and the Settings clock);
+  the city's and skyline's lit outlines out, the lit windows down, the
+  skyline's walls lighter (`Shared.LightMix.kinds`, by part name); the
+  highway's lamps lighting the road at night; painted wear on the asphalt
+  (`Shared.RoadWearConfig`, the halved strengths; one 1024 px EditableImage,
+  made the first time the slider leaves 0).
+- **What cannot:** `LightingStyle` (Realistic or Soft) is a place setting no
+  running game may write, so the far end runs under Soft: duller reflections
+  than the pass had. Left out on purpose: its props, car paint and glass, lit
+  rooms at night, and the rooms' own looks. The painted sky does not blend: it
+  turns with the sun, and at night swaps for the clear sky partway.
+- **Rooms** (garage, dealership, packs, the case) are lit as at 0 wherever it
+  stands: `Sky.indoors` takes the slider's share out before a room reads
+  Lighting and puts it back after.
+- **Checked in Play:** to 1 and back to 0 at sunset and at night, every
+  Lighting field and all 5,368 skyline parts returned to their own values; the
+  dealership's Lighting at 0.6 was the same as at 0. GPU on the Mac, one
+  highway view: 5.6 and 6.1 ms at 0, 6.1 and 6.9 ms at 1. No phone measured.
+- **At 1 the skyline is pale towers in dust.** Automatic graphics quality can
+  also drop it whole for some seconds; that is the engine's, at any setting.
+
 ## Lighting and the time of day
 
 `timeOfDay` selects a preset from `timesOfDay`: `goldenHour` (default),

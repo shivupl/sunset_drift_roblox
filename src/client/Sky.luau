@@ -24,6 +24,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SkyConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SkyConfig"))
 local PaintLooks = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PaintLooks"))
 
+local LightMix = require(script.Parent:WaitForChild("LightMix"))
+
 local Sky = {}
 
 -- Called after the choice changes, so the menu can repaint its buttons.
@@ -113,6 +115,8 @@ local function apply()
 		brightness = chosen.brightness
 		exposure = chosen.exposureCompensation
 	end
+	-- (The LIGHT slider's share of the realistic look; at 0 these as they are.)
+	hour, brightness, exposure = LightMix.numbers(chosen.id, cc, hour, brightness, exposure)
 	if math.abs(Lighting.ClockTime - hour) > 1e-3 then
 		Lighting.ClockTime = hour
 	end
@@ -121,6 +125,13 @@ local function apply()
 	end
 	if math.abs(Lighting.ExposureCompensation - exposure) > 1e-3 then
 		Lighting.ExposureCompensation = exposure
+	end
+end
+
+-- The light round the sun, which only the LIGHT slider moves.
+local function applyAir()
+	if not free() and not held and not LightMix.resting() then
+		LightMix.air(chosen.id, customClock)
 	end
 end
 
@@ -139,6 +150,7 @@ local function choose(option: SkyConfig.Option)
 	chosen = option
 	customClock = nil
 	apply()
+	applyAir()
 	notify()
 end
 
@@ -175,6 +187,7 @@ function Sky.setClock(hour: number)
 	pickedHere = true
 	customClock = hour % 24
 	apply()
+	applyAir()
 	notify()
 end
 
@@ -197,12 +210,30 @@ function Sky.stepClock(deltaHours: number)
 	Sky.setClock(nextHour)
 end
 
+-- A room (`who`: the garage's, the case's) is about to light itself, or has
+-- put back what it found: until then the LIGHT slider's share is out, so every
+-- room reads and shows the game's own light wherever the slider stands. Call
+-- it before the room reads Lighting, and after it has put it back.
+local rooms: { [string]: boolean } = {}
+function Sky.indoors(who: string, on: boolean)
+	if on then
+		rooms[who] = true
+	else
+		rooms[who] = nil
+	end
+	if LightMix.rest(next(rooms) ~= nil) and not free() then
+		apply()
+		LightMix.air(chosen.id, customClock)
+	end
+end
+
 -- `on`: Lighting's hour, brightness and exposure are another's until it is
 -- let go, when the player's choice is put back.
 function Sky.hold(on: boolean)
 	held = on
 	if not on then
 		apply()
+		applyAir()
 	end
 end
 
@@ -232,6 +263,10 @@ function Sky.start(remotes: Folder)
 	end
 	chosen = SkyConfig.resolve(player:GetAttribute("Sky") :: string?)
 	apply()
+	LightMix.start(function()
+		apply()
+		applyAir()
+	end)
 	for _, prop in { "ClockTime", "Brightness", "ExposureCompensation" } do
 		Lighting:GetPropertyChangedSignal(prop):Connect(apply)
 	end

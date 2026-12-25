@@ -15,10 +15,16 @@
 -- Heartbeat or RenderStepped.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+local LightMix = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LightMix"))
 
 local WorldLights = {}
 
 local LAMP_TAG = "HajwalaLamp"
+-- The highway's lamps, which light the road only toward the far end of the
+-- LIGHT slider at night (`setPools`, 0 to 1; 0 is the game's own look).
+local NIGHT_LAMP_TAG = "HajwalaNightLamp"
+local pools = 0
 
 local pool: { SpotLight } = {}
 local assigned: { [SpotLight]: BasePart? } = {}
@@ -73,7 +79,9 @@ local function update()
 	if not camera then
 		return
 	end
-	local origin = camera.CFrame.Position
+	-- (With the highway's lamps in, ranked from ahead of the camera: a pool of
+	-- light behind it is one the driver never sees.)
+	local origin = camera.CFrame.Position + camera.CFrame.LookVector * (if pools > 0 then LightMix.lamps.aheadStuds else 0)
 	local want = #pool
 	if want == 0 or suspended then
 		return
@@ -82,6 +90,11 @@ local function update()
 	-- Nearest lamps to the camera. A couple of hundred distance checks four
 	-- times a second is nothing; doing it per frame would be.
 	local lamps = CollectionService:GetTagged(LAMP_TAG)
+	if pools > 0 then
+		want = if UserInputService.TouchEnabled then math.min(want, LightMix.lamps.touch) else want
+		local more = CollectionService:GetTagged(NIGHT_LAMP_TAG)
+		table.move(more, 1, #more, #lamps + 1, lamps)
+	end
 	local ranked: { { part: BasePart, d: number } } = {}
 	for _, inst in lamps do
 		if inst:IsA("BasePart") then
@@ -150,6 +163,17 @@ function WorldLights.start()
 			task.wait(interval)
 		end
 	end)
+end
+
+function WorldLights.setPools(share: number)
+	pools = if share > 0.05 then math.min(share, 1) else 0
+	local f = settings()
+	local own = (if f then f:GetAttribute("LightColor") else nil) :: Color3?
+	for _, light in pool do
+		light.Color = (own or Color3.fromRGB(255, 170, 74)):Lerp(LightMix.lamps.color, pools)
+		light.Brightness = num(f, "LightBrightness", 2.5) * (1 - pools) + LightMix.lamps.brightness * pools
+		light.Angle = num(f, "LightAngleDeg", 120) * (1 - pools) + LightMix.lamps.angle * pools
+	end
 end
 
 function WorldLights.stop()

@@ -1,0 +1,66 @@
+--!strict
+-- Lays the empty Textures the clients' road wear goes in (Shared
+-- RoadWearConfig): one on the top of every asphalt slab of the highway, its
+-- pad and the city's streets. Sizes and offsets are worked out here so the
+-- wheel tracks run down the middle of each lane and carry on from one slab
+-- to the next.
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Cfg = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RoadWearConfig"))
+
+local RoadWear = {}
+
+-- `lanes`: how many of the picture's lanes the slab's width shows.
+local function lay(part: BasePart, lanes: number, mps: number, shift: number)
+	local alongX = part.Size.X > part.Size.Z
+	local width = if alongX then part.Size.Z else part.Size.X
+	local along = if alongX then part.Size.X else part.Size.Z
+	local tileAcross = width * Cfg.lanes / lanes
+	local tileAlong = Cfg.lengthM / mps
+	local start = (if alongX then part.Position.X else part.Position.Z) - along / 2
+	local t = Instance.new("Texture")
+	t.Name = "RoadWear"
+	t.Face = Enum.NormalId.Top
+	t.Transparency = 1 -- the clients show it (LightMix)
+	t.Rotation = if alongX then 90 else 0
+	t.StudsPerTileU = tileAcross
+	t.StudsPerTileV = tileAlong
+	-- A plain part counts the picture from its corner; a slab with a corner
+	-- cut out of it (a union, at the roundabouts) from its middle.
+	if part:IsA("UnionOperation") then
+		t.OffsetStudsU = width / 2
+		start += along / 2
+	end
+	t.OffsetStudsV = (start + shift) % tileAlong
+	CollectionService:AddTag(t, Cfg.TAG)
+	t.Parent = part
+end
+
+function RoadWear.lay(world: Instance, mps: number): number
+	local count = 0
+	local function each(root: Instance?, name: string, lanes: number)
+		if not root then
+			return
+		end
+		for _, inst in root:GetDescendants() do
+			if inst:IsA("BasePart") and inst.Name == name then
+				-- The far carriageway shows another stretch of the picture.
+				lay(inst, lanes, mps, if inst.Position.X > 0 then 0 else 170)
+				count += 1
+			end
+		end
+	end
+	local road = workspace:FindFirstChild("Road")
+	each(road and road:FindFirstChild("Surface"), "Asphalt", 6)
+	-- One picture across a wing (48 m): a seam in the middle of it was a
+	-- stripe of sand down the lot.
+	each(road and road:FindFirstChild("TransitionPad"), "PadWing", 6)
+	each(road, "Bay", 6)
+	local city = world:FindFirstChild("City")
+	local streets = city and city:FindFirstChild("Streets")
+	each(streets, "Asphalt", 3.5) -- three lanes and the parking lane
+	each(streets, "SideStreet", 2)
+	return count
+end
+
+return RoadWear

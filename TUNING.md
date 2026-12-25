@@ -1790,6 +1790,15 @@ Haze and glow round the backdrop skyline (`Cityscape.luau`). Every layer is a li
 | options[].brightness | The sun's strength. Sunset 1.36, Night 0.5. |
 | options[].exposureCompensation | Overall exposure for that hour. Sunset −0.3, Night 0.1 (raised so the road reads between lamps). ±0.1 is a small step. |
 
+## LightMix (the LIGHT slider)
+`src/shared/LightMix.luau`, client `LightMix` and `LightSlider`; the why is in WORLD.md "The LIGHT slider". 0 = SkyConfig and `goldenHour` untouched.
+| Field | What it does |
+|---|---|
+| kinds.&lt;part name&gt; | What that kind of city part becomes at 1: `clear` (how see-through), `more` (that much more see-through than its own), `color`, `lift` (its colour times this; far skyline only), `gui` (its glow's brightness). |
+| lamps | The lamps' lights at 1 at night: sodium colour, brightness 2.2 (4.2 bleached the posts under Soft), cone angle, how far ahead of the camera they are ranked, and at most 6 on a touch screen. |
+| RealSky.options / Air | The far end's light, field by field, per hour. The near end is never written here. |
+| RoadWearConfig.strength | How dark each mark on the road is at 1. |
+
 ## shadows
 Per-type switch. Shadow cost scales with the **number** of casters, not size.
 | Field | What it does |

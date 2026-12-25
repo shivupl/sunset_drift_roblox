@@ -90,6 +90,7 @@ local function playOpening(module: ModuleScript, scene: Instance, data: { [strin
 	local lookInfo = data.look
 	data.look = nil
 	local show = CaseFx.open(CaseOpening) -- to black; the opening's clock held
+	Sky.indoors("case", true)
 	local leave: (() -> ())?, stage: CaseLook.Stage? = nil, nil
 	if lookInfo then
 		leave, stage = CaseLook.enter(scene, CaseOpening)
@@ -148,6 +149,8 @@ local function playOpening(module: ModuleScript, scene: Instance, data: { [strin
 			if collect then
 				collect()
 			end
+			-- (After the opening is stopped, which puts back the light it found.)
+			task.defer(Sky.indoors, "case", false)
 		end)
 		left = true
 	end

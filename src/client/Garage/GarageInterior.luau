@@ -1462,6 +1462,7 @@ local function applyEnv()
 	local sky = Lighting:FindFirstChildOfClass("Sky")
 	local saves = envSaved
 	if not saves then
+		Sky.indoors("garage", true)
 		local s: EnvSaved = { ambient = Lighting.Ambient, outdoor = Lighting.OutdoorAmbient, softness = Lighting.ShadowSoftness, reflect = { diffuse = Lighting.EnvironmentDiffuseScale, specular = Lighting.EnvironmentSpecularScale } }
 		if sky then
 			s.sky = {
@@ -1610,6 +1611,7 @@ local function clearEnv()
 		Lighting.ShadowSoftness = s.softness
 		Lighting.EnvironmentDiffuseScale, Lighting.EnvironmentSpecularScale = s.reflect.diffuse, s.reflect.specular
 	end
+	Sky.indoors("garage", false)
 	local t = theme()
 	for _, p in floorParts do
 		p.Reflectance = t.floorReflect
