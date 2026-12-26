@@ -19,6 +19,8 @@ export type Control = {
 	slot: string?,
 	options: { CarMods.Option }, -- (a switch: none)
 	switch: boolean,
+	turn: string?, -- (a switch: the option it puts on)
+	black: string?, -- a paint-it-black: its part, in a word (CarMods.Sub)
 	now: () -> string?, -- the word picked; nil: none of them
 	sides: () -> { CarMods.Option }?,
 	side: () -> string,
@@ -34,7 +36,7 @@ export type Item = {
 	name: string,
 	lead: Control?,
 	subs: { Control },
-	word: () -> string, -- what it stands at ("" for a switch)
+	word: () -> string, -- what it stands at
 	changed: () -> boolean,
 	slots: { string },
 }
@@ -43,6 +45,11 @@ export type Section = { id: string, def: CarMods.Section, name: string, items: {
 -- The kit's words are capitals; these menus are not.
 function ModsSet.say(s: string): string
 	return string.upper(string.sub(s, 1, 1)) .. string.lower(string.sub(s, 2))
+end
+
+-- "Left cut", "Both off".
+function ModsSet.sided(side: CarMods.Option, of: CarMods.Option): string
+	return `{ModsSet.say(side.name)} {string.lower(of.name)}`
 end
 
 local function plain(options: { CarMods.Option }): { CarMods.Option }
@@ -55,7 +62,7 @@ local function plain(options: { CarMods.Option }): { CarMods.Option }
 	return out
 end
 
-local function control(mods: Types.Mods, slot: string, name: string?): Control?
+local function control(mods: Types.Mods, slot: string, sub: CarMods.Sub?): Control?
 	local found = CarMods.row(mods.carId, slot)
 	if not found then
 		return nil
@@ -83,10 +90,12 @@ local function control(mods: Types.Mods, slot: string, name: string?): Control?
 	local turn = row.switch
 	return {
 		id = slot,
-		name = name or row.name,
+		name = if sub then sub.name else row.name,
 		slot = slot,
 		options = options,
 		switch = turn ~= nil,
+		turn = turn,
+		black = if sub then sub.black else nil,
 		now = function()
 			local o = group()
 			return if o then o.id else nil
@@ -176,7 +185,7 @@ local function itemOf(mods: Types.Mods, entry: CarMods.Entry): Item
 		table.insert(slots, entry.slot)
 	end
 	for _, sub in entry.subs do
-		local c = control(mods, sub.slot, sub.name)
+		local c = control(mods, sub.slot, sub)
 		if c then
 			table.insert(subs, c)
 			table.insert(slots, sub.slot)
@@ -195,21 +204,20 @@ local function itemOf(mods: Types.Mods, entry: CarMods.Entry): Item
 				if why then
 					return why
 				elseif lead.switch then
-					return ""
+					return if lead.on() then "On" else "Off"
 				end
 				local id = lead.now()
 				for _, o in lead.options do
 					if o.id == id then
 						for _, m in (lead.sides() or {}) :: { CarMods.Option } do
-							-- (Both sides: the word alone.)
-							if m.id == lead.side() and m.id ~= o.id then
-								return `{m.name} {string.lower(o.name)}`
+							if m.id == lead.side() then
+								return ModsSet.sided(m, o)
 							end
 						end
 						return o.name
 					end
 				end
-				return "Your own"
+				return "Your mix"
 			end
 			local n = 0
 			for _, c in subs do
@@ -231,6 +239,65 @@ local function itemOf(mods: Types.Mods, entry: CarMods.Entry): Item
 			return false
 		end,
 	}
+end
+
+-- An item's lead choice as pictures to pick from, stock first and every side a
+-- picture of its own, so nothing is a second step. None: it has no lead.
+export type Face = { id: string, name: string, card: CarMods.Card?, wear: CarMods.Choices, left: boolean, on: () -> boolean, pick: () -> () }
+function ModsSet.faces(mods: Types.Mods, item: Item): { Face }
+	local out: { Face } = {}
+	local c = item.lead
+	if not c then
+		return out
+	end
+	if item.entry.cards then
+		for _, card in CarMods.cards(mods.carId, "builds") do
+			table.insert(out, { id = card.key, name = ModsSet.say(card.name), card = card, wear = {}, left = false, on = function()
+				return mods.isOn(card)
+			end, pick = function()
+				mods.wear(card)
+			end })
+		end
+		return out
+	end
+	local slot = c.slot :: string
+	local function add(o: CarMods.Option, name: string)
+		table.insert(out, {
+			id = o.id,
+			name = name,
+			card = nil,
+			wear = if o.id == CarMods.STOCK then {} else { [slot] = o.id },
+			left = string.sub(o.id, 1, 4) == "left",
+			on = function()
+				return (mods.choices()[slot] or CarMods.STOCK) == o.id
+			end,
+			pick = function()
+				local row = CarMods.row(mods.carId, slot)
+				if row then
+					mods.set(row, o.id, o.shot)
+				end
+			end,
+		})
+	end
+	local turn = c.turn
+	if turn then
+		-- (`takesOff`: as it came it is there, so stock is On.)
+		local row = CarMods.row(mods.carId, slot)
+		local there = row ~= nil and row.takesOff == true
+		add({ id = CarMods.STOCK, name = "" }, if there then "On" else "Off")
+		add({ id = turn, name = "" }, if there then "Off" else "On")
+		return out
+	end
+	for _, o in c.options do
+		if o.more then
+			for _, m in o.more do
+				add(m, ModsSet.sided(m, o))
+			end
+		else
+			add(o, o.name)
+		end
+	end
+	return out
 end
 
 function ModsSet.sections(mods: Types.Mods): { Section }

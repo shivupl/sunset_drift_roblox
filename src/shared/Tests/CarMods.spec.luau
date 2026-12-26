@@ -104,7 +104,7 @@ return function(t: T)
 	end
 
 	-- The page: every option of every slot is in one family, once (or held
-	-- back), it goes on and comes off, and RESET takes its family off alone.
+	-- back), it goes on and it comes off.
 	local seen: { [string]: boolean } = {}
 	local function option(family: CarMods.Family, slot: string, id: string)
 		local key = `{slot}/{id}`
@@ -115,7 +115,6 @@ return function(t: T)
 		t.eq(CarMods.shown(CAR, look)[slot], id, `{key} goes on`)
 		t.ok(CarMods.count(CAR, look, family) >= 1, `{key} counts in {family.id}`)
 		t.eq(CarMods.decode(CAR, (CarMods.set(CAR, look, slot, CarMods.STOCK)))[slot], nil, `{key} comes off`)
-		t.eq(CarMods.decode(CAR, CarMods.cleared(CAR, look, family))[slot], nil, `{key} is reset`)
 	end
 	for _, family in CarMods.families(CAR) do
 		t.ok(CarMods.family(CAR, family.id) == family, `{family.id} is found`)
@@ -186,6 +185,41 @@ return function(t: T)
 			t.ok(placed[row.slot] ~= nil, `{row.slot} is in a section`)
 		end
 	end
+	-- As yes-or-no lines: every option of a family can be reached by them, a
+	-- tap always turns what the line reads, and what cannot be turned says why.
+	for _, family in CarMods.families(CAR) do
+		local reached: { [string]: boolean } = {}
+		for _, group in CarMods.lines(CAR, family.id) do
+			for _, line in group do
+				local options: { string } = {}
+				for _, slot in kit.slots do
+					if slot.id == line.slot then
+						options = slot.options
+					end
+				end
+				for _, option in options do
+					local to = line.flip[option]
+					local was = CarMods.reads(line, { [line.slot] = option })
+					if to then
+						t.ok(table.find(options, to) ~= nil, `{line.name}: {to} is an option`)
+						t.ok(CarMods.reads(line, { [line.slot] = to }) ~= was, `{line.name}: a tap on {option} turns it`)
+						reached[`{line.slot}/{to}`] = true
+					else
+						t.ok(not was and line.says ~= nil, `{line.name}: {option} says why it is stuck`)
+					end
+				end
+			end
+		end
+		for _, row in family.rows do
+			for _, slot in kit.slots do
+				if slot.id == row.slot then
+					for _, option in slot.options do
+						t.ok(reached[`{row.slot}/{option}`] == true, `{row.slot}/{option} is reached by a line`)
+					end
+				end
+			end
+		end
+	end
 	local brace = CarMods.row(CAR, "brace") :: CarMods.Row
 	t.ok(CarMods.stopped(brace, {}) ~= nil, "the strut bar waits under the bonnet")
 	t.ok(CarMods.stopped(brace, { bonnet = "off" }) == nil, "and shows with it off")
@@ -223,8 +257,6 @@ return function(t: T)
 	end
 	t.eq(CarMods.struck(left :: CarMods.Panel, { fenders = "right off" }), "both off", "the left fender off too")
 	t.eq(CarMods.struck(left :: CarMods.Panel, { fenders = "both off" }), "right off", "the left fender back alone")
-	local two = CarMods.encode(CAR, { front_bumper = "off", stance = "low" })
-	t.eq(CarMods.cleared(CAR, { mods = two }, CarMods.family(CAR, "bumpers") :: CarMods.Family), CarMods.encode(CAR, { stance = "low" }), "RESET leaves the other families")
 	t.eq(#CarMods.cards(CAR, "builds"), 1 + #kit.builds, "every build has its card")
 	for _, build in kit.builds do
 		for slot, option in build.kit do

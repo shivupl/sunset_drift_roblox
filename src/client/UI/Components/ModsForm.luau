@@ -1,11 +1,13 @@
 --!strict
--- The controls of MODS' clean looks (ModsList, ModsBoard, ModsDock, ModsCar).
+-- The controls of MODS' clean looks (ModsBoard, ModsDock).
 -- The owner, 2026-12-27: "for the menu ui layout and everything please use a
 -- lot more design principles and no need to follow the rest of the UI so
 -- closely. make sure its just presented as cleanly as possible". So these have
 -- a style of their own, and few rules, kept everywhere:
 --   * cream is the current choice, and nothing else is cream-filled;
---   * orange is "changed from stock", a dot by the name, and nothing else is;
+--   * words that can be tapped are never faint: what is not picked is only not
+--     filled ("improve both for complete optimal clarity", the same day, when
+--     an orange dot for "changed" also went: nothing said what it meant);
 --   * one dark sheet, no boxes in boxes: space groups things, not outlines;
 --   * one upright face, sentence case, two sizes;
 --   * a choice is one track with a thumb that slides to what is picked.
@@ -19,6 +21,7 @@ local Make = require(UI:WaitForChild("Make"))
 local Loc = require(UI:WaitForChild("Loc"))
 local Motion = require(UI:WaitForChild("Motion"))
 local Hover = require(Client:WaitForChild("Hover"))
+local ModPicture = require(script.Parent:WaitForChild("ModPicture"))
 local ModsSet = require(script.Parent:WaitForChild("ModsSet"))
 local ModsStance = require(script.Parent:WaitForChild("ModsStance"))
 local Types = require(Client:WaitForChild("Garage"):WaitForChild("Looks"):WaitForChild("Types"))
@@ -46,17 +49,15 @@ ModsForm.color = {
 	sheet = Color3.fromHex("#16111D"),
 	ink = Theme.color.text,
 	dark = Color3.fromHex("#16111D"), -- words on cream
-	changed = Color3.fromHex("#FF8A4C"),
 }
 ModsForm.font = {
 	strong = Font.new(BODY, Enum.FontWeight.Bold),
 	plain = Font.new(BODY, Enum.FontWeight.Medium),
 }
--- How see-through: the sheet, a track, a row under the pointer, a row that is
--- open, words that are not the point.
-ModsForm.alpha = { sheet = 0.06, track = 0.9, over = 0.94, open = 0.93, quiet = 0.38 }
+-- How see-through: the sheet, a track, words that are not picked, words that cannot be.
+ModsForm.alpha = { sheet = 0.03, track = 0.88, quiet = 0.12, stopped = 0.6 }
 -- Drawing pixels. `text` is names, `small` is words in a track.
-ModsForm.size = { pad = 12, gap = 6, corner = 16, inner = 10, text = 17, small = 15, control = 36, tabs = 40, dot = 7, switchW = 42, switchH = 24, label = 76 }
+ModsForm.size = { pad = 12, gap = 6, corner = 16, inner = 10, text = 17, small = 15, control = 36, tabs = 40, switchW = 42, switchH = 24, label = 84, word = 20 }
 local C, A, S = ModsForm.color, ModsForm.alpha, ModsForm.size
 
 function ModsForm.text(parent: Instance, name: string, text: string, strong: boolean?, size: number?): TextLabel
@@ -83,31 +84,8 @@ function ModsForm.sheet(parent: Instance, name: string): Frame
 	return f
 end
 
-function ModsForm.dot(parent: Instance): Frame
-	local d = Make.frame(parent, "Changed", C.changed, 0)
-	d.AnchorPoint = Vector2.new(0.5, 0.5)
-	d.Size = UDim2.fromOffset(S.dot, S.dot)
-	d.Visible = false
-	Make.corner(d, Theme.radius.pill)
-	return d
-end
-
--- The dot just past the end of a name. TextBounds is in the screen's pixels
--- and the page is drawn scaled, so it is put back by the name's own height
--- (`tall`, drawing pixels).
-function ModsForm.after(dot: Frame, name: TextLabel, tall: number)
-	local function place()
-		local k = math.max(name.AbsoluteSize.Y / tall, 0.01)
-		dot.Position = UDim2.fromOffset(name.Position.X.Offset + name.TextBounds.X / k + 10, name.Position.Y.Offset + tall / 2)
-	end
-	place()
-	name:GetPropertyChangedSignal("TextBounds"):Connect(place)
-	name:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
-end
-
 -- Words on one track, `across` to a line, the thumb under the picked one.
--- `dots`: a mark by a word (a section with something changed).
-export type Pick = { root: Frame, h: number, paint: (picked: string?, dots: { [string]: boolean }?) -> () }
+export type Pick = { root: Frame, h: number, paint: (picked: string?) -> () }
 export type PickSize = { w: number, h: number?, across: number?, text: number? }
 function ModsForm.pick(parent: Instance, ctx: Types.Ctx, scroll: ScrollingFrame?, options: { CarMods.Option }, size: PickSize, onPick: (CarMods.Option) -> ()): Pick
 	local lineH = size.h or S.control
@@ -124,7 +102,6 @@ function ModsForm.pick(parent: Instance, ctx: Types.Ctx, scroll: ScrollingFrame?
 	thumb.Visible = false
 	Make.corner(thumb, S.inner - inset + 1)
 	local labels: { TextLabel } = {}
-	local marks: { Frame } = {}
 	local function at(i: number): UDim2
 		return UDim2.fromOffset(inset + ((i - 1) % across) * each, inset + ((i - 1) // across) * tall)
 	end
@@ -145,9 +122,6 @@ function ModsForm.pick(parent: Instance, ctx: Types.Ctx, scroll: ScrollingFrame?
 		cap.MinTextSize = 10
 		cap.Parent = label
 		labels[i] = label
-		local mark = ModsForm.dot(b)
-		mark.Position = UDim2.new(1, -9, 0, 9)
-		marks[i] = mark
 		ctx.tap(b, scroll, function()
 			onPick(o)
 		end)
@@ -160,7 +134,7 @@ function ModsForm.pick(parent: Instance, ctx: Types.Ctx, scroll: ScrollingFrame?
 	return {
 		root = root,
 		h = lineH * lines,
-		paint = function(picked: string?, dots: { [string]: boolean }?)
+		paint = function(picked: string?)
 			local to: number? = nil
 			for i, o in options do
 				local on = o.id == picked
@@ -169,7 +143,6 @@ function ModsForm.pick(parent: Instance, ctx: Types.Ctx, scroll: ScrollingFrame?
 				end
 				labels[i].TextColor3 = if on then C.dark else C.ink
 				labels[i].TextTransparency = if on then 0 else A.quiet
-				marks[i].Visible = dots ~= nil and dots[o.id] == true
 			end
 			if to and shown and to ~= shown then
 				Motion.play(thumb, Theme.motion.panel, { Position = at(to) })
@@ -180,6 +153,49 @@ function ModsForm.pick(parent: Instance, ctx: Types.Ctx, scroll: ScrollingFrame?
 			shown = to
 		end,
 	}
+end
+
+-- One choice as a picture of the car with it on, its word on a plate along the
+-- foot: the picked one's plate and edge are cream.
+function ModsForm.face(parent: Instance, ctx: Types.Ctx, scroll: ScrollingFrame?, mods: Types.Mods, view: CarMods.Picture?, face: ModsSet.Face, w: number, h: number): (TextButton, () -> ())
+	-- (A build's name is two words: over two lines where its tile is narrow.)
+	local wordH = if face.card and w < 90 then S.word + 12 else S.word
+	local b = ModsForm.button(parent, "Option_" .. face.id)
+	b.Size = UDim2.fromOffset(w, h)
+	b.BackgroundTransparency = A.track
+	Make.corner(b, S.inner)
+	local ring = Make.stroke(b, C.ink, 2)
+	ring.Enabled = false
+	local art = Make.frame(b, "Picture")
+	local card = face.card
+	art.Size, art.Position = UDim2.fromOffset(w - 6, h - wordH - 5), UDim2.fromOffset(3, 3)
+	if card then
+		ModPicture.build(art, mods.carId, card, mods.car)
+	elseif view then
+		ModPicture.choice(art, mods.carId, view, face.wear, face.left, mods.car)
+	end
+	local plate = Make.frame(b, "Name", C.ink, 1)
+	plate.Position = UDim2.fromOffset(2, h - wordH - 1)
+	plate.Size = UDim2.fromOffset(w - 4, wordH - 1)
+	Make.corner(plate, S.inner - 3)
+	local word = ModsForm.text(plate, "Label", face.name, true, S.small)
+	word.Position, word.Size = UDim2.fromOffset(2, 0), UDim2.new(1, -4, 1, 0)
+	word.TextXAlignment = Enum.TextXAlignment.Center
+	word.TextTruncate = Enum.TextTruncate.None
+	word.TextScaled, word.TextWrapped = true, true
+	local cap = Instance.new("UITextSizeConstraint")
+	cap.MaxTextSize, cap.MinTextSize = S.small, 9
+	cap.Parent = word
+	ctx.tap(b, scroll, face.pick)
+	Hover.watch(b, function(over: boolean)
+		b.BackgroundTransparency = if over then A.track - 0.1 else A.track
+	end)
+	return b, function()
+		local on = face.on()
+		ring.Enabled = on
+		plate.BackgroundTransparency = if on then 0 else 1
+		word.TextColor3 = if on then C.dark else C.ink
+	end
 end
 
 export type Switch = { root: Frame, set: (on: boolean) -> () }
@@ -321,17 +337,17 @@ end
 
 -- The stance's slider in this style.
 function ModsForm.stance(parent: Instance, ctx: Types.Ctx, mods: Types.Mods, w: number): (Frame, () -> ())
-	return ModsStance.new(parent, ctx, mods, w, 13, false, { font = ModsForm.font.strong, ink = C.ink, quiet = A.quiet, say = ModsSet.say })
+	return ModsStance.new(parent, ctx, mods, w, 13, { font = ModsForm.font.strong, ink = C.ink, quiet = A.quiet, say = ModsSet.say })
 end
 ModsForm.stanceH = ModsStance.height
 
 -- The three sections' words. `paint` with the one showing.
-function ModsForm.tabs(parent: Instance, ctx: Types.Ctx, sections: { ModsSet.Section }, w: number, onPick: (ModsSet.Section) -> ()): (Frame, (ModsSet.Section) -> ())
+function ModsForm.tabs(parent: Instance, ctx: Types.Ctx, sections: { ModsSet.Section }, w: number, text: number, onPick: (ModsSet.Section) -> ()): (Frame, (ModsSet.Section) -> ())
 	local options: { CarMods.Option } = {}
 	for i, s in sections do
 		options[i] = { id = s.id, name = s.name }
 	end
-	local pick = ModsForm.pick(parent, ctx, nil, options, { w = w, h = S.tabs, text = S.text }, function(o)
+	local pick = ModsForm.pick(parent, ctx, nil, options, { w = w, h = S.tabs, text = text }, function(o)
 		for _, s in sections do
 			if s.id == o.id then
 				onPick(s)
@@ -340,36 +356,32 @@ function ModsForm.tabs(parent: Instance, ctx: Types.Ctx, sections: { ModsSet.Sec
 	end)
 	pick.root.Name = "Sections"
 	return pick.root, function(now: ModsSet.Section)
-		local dots: { [string]: boolean } = {}
-		for _, s in sections do
-			dots[s.id] = s.changed()
-		end
-		pick.paint(now.id, dots)
+		pick.paint(now.id)
 	end
 end
 
--- "Reset", words alone, there while the section has something to reset.
--- `ground`: on a piece of sheet of its own, where it stands over the car.
-function ModsForm.reset(parent: Instance, ctx: Types.Ctx, onTap: () -> (), ground: boolean?): (TextButton, (ModsSet.Section) -> ())
+-- "Reset", faint while the section has nothing to reset: it never comes or
+-- goes, so nothing moves for it.
+function ModsForm.reset(parent: Instance, ctx: Types.Ctx, onTap: () -> ()): (TextButton, (ModsSet.Section) -> ())
 	local b = ModsForm.button(parent, "Reset")
 	b.Size = UDim2.fromOffset(64, S.control)
 	Make.corner(b, S.inner)
 	local label = ModsForm.text(b, "Label", Loc.t("garage.mods.reset", nil, "Reset"), true, S.small)
 	label.Size = UDim2.fromScale(1, 1)
 	label.TextXAlignment = Enum.TextXAlignment.Center
-	ctx.tap(b, nil, onTap)
-	local function tint(over: boolean)
-		if ground then
-			b.BackgroundColor3 = if over then C.sheet:Lerp(C.ink, 0.12) else C.sheet
-			b.BackgroundTransparency = A.sheet
-		else
-			b.BackgroundTransparency = if over then A.track else 1
+	local live = false
+	ctx.tap(b, nil, function()
+		if live then
+			onTap()
 		end
-	end
-	tint(false)
-	Hover.watch(b, tint)
+	end)
+	b.BackgroundTransparency = A.track
+	Hover.watch(b, function(over: boolean)
+		b.BackgroundTransparency = if over and live then A.track - 0.1 else A.track
+	end)
 	return b, function(now: ModsSet.Section)
-		b.Visible = now.changed()
+		live = now.changed()
+		label.TextTransparency = if live then 0 else A.stopped
 	end
 end
 

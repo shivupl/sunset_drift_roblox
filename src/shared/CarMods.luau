@@ -34,6 +34,8 @@ export type Section = Kamri07Menu.Section
 export type Entry = Kamri07Menu.Entry
 export type Sub = Kamri07Menu.Sub
 export type Panel = Kamri07Menu.Panel
+export type Line = Kamri07Menu.Line
+export type Picture = Kamri07Menu.Picture
 
 CarMods.STOCK = "stock"
 -- The word in a look: longer than any kit can need, and short enough for the
@@ -203,6 +205,27 @@ function CarMods.sections(carId: string): { Section }
 	return if k then k.menu.sections else {}
 end
 
+-- A family's page as yes-or-no lines, in groups (the menu's `lines`).
+function CarMods.lines(carId: string, familyId: string): { { Line } }
+	local k = kits[carId]
+	return if k then k.menu.lines[familyId] or {} else {}
+end
+
+-- What a tap makes of a line's slot now; nil, and why: it cannot be turned.
+function CarMods.flipped(carId: string, line: Line, choices: Choices): (string?, string?)
+	local row = CarMods.row(carId, line.slot)
+	local why = if row then CarMods.stopped(row, choices) else nil
+	if why then
+		return nil, why
+	end
+	local to = line.flip[choices[line.slot] or CarMods.STOCK]
+	return to, if to then nil else line.says
+end
+
+function CarMods.reads(line: Line, choices: Choices): boolean
+	return table.find(line.on, choices[line.slot] or CarMods.STOCK) ~= nil
+end
+
 -- The car's own panels as buttons (the menu's `panels`), and what a tap on one
 -- makes of its first slot; nil: it only opens its choices.
 function CarMods.panels(carId: string): { Panel }
@@ -289,18 +312,6 @@ function CarMods.buildOn(carId: string, look: { [string]: any }): Card?
 		end
 	end
 	return nil
-end
-
--- A family's parts all back to stock: the word after.
-function CarMods.cleared(carId: string, look: { [string]: any }, family: Family): string?
-	local choices = CarMods.decode(carId, look.mods)
-	if family.cards then
-		choices[family.cards] = nil
-	end
-	for _, row in family.rows do
-		choices[row.slot] = nil
-	end
-	return CarMods.encode(carId, choices)
 end
 
 -- Whether a look has a card's thing on.

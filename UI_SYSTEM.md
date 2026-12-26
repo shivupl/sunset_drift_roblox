@@ -921,10 +921,10 @@ A visit from the road that changes nothing (same car, look and plate) puts the c
 The owner: customizing a hajwala car is "not so much colors etc but like bumper removals and more cultural stuff", then "port the Kamri kit into the game". A car with a body kit (`Shared.CarMods.kitOf`; the Kamri alone for now) has a seventh tab in the garage, MODS; other cars do not show it (`GaragePanel` `tabsFor`). On a phone it fills the sixth tile, beside EXHAUST.
 
 - **A menu of families (2026-12-27)**, the owner: "find a way to best sort all the options (different menus for each family and maybe on/off toggles if suitable". MODS opens on six tiles, each a close-up of the car as it stands, with a gold count of what is on: BUILDS, BUMPERS, BODY, STANCE, FILM & DUST (`UI/Components/ModsMenu`; CABIN was a sixth until the owner took it out the same day; what is where: `Shared.CarKits.Kamri07Menu`). A family opens in place, its name on the way back; MODS tapped again, or Backspace, goes back too.
-- **In a family, a row for each part:** a switch where there is only on and off (the EXTRA switch), a row of words where there are more (FULL / CUT / OFF, with LEFT / RIGHT / BOTH under CUT). A row that has no place on the car as it stands says why (NO BONNET). BUILDS are cards, as a picture says more there; STANCE is a slider (below).
-- **RESET** at the foot puts back that family alone. The foot says STOCK, or how many of the family are on.
+- **What a family opens is a plain list (2026-12-27, later the same day)**, the owner: "make a version where the menus beyond the images for options are completely differnt and more clear fuck asthetics just as clear as possible". `UI/Components/ModsPlain`: a near-black sheet, Back, the name, Reset, then one kind of control: a line that is a green ON or a grey OFF, the whole line the button (`Kamri07Menu` `lines`; a corner cut and each fender are lines of their own). A line that cannot be turned says why where its button was ("Bumper is off"). BUILDS are pictured names, one of them ON; STANCE is the slider (below). The rows of words and gold switches it had before are in 1f3d6bc.
+- **RESET** in a family puts back that family alone; at the foot of the menu, every mod.
 - **A tap fits it at once.** Everything is FREE for now, so there is no EQUIP. The camera turns to the part (`shot`, `GarageConfig.shots`); what is on the car's left is looked at from the left (`frontLeft`, `bumperLeft`).
-- **The pictures are the car's own pieces** (`UI/Components/ModPicture`), so a new option needs no art.
+- **The pictures are the car itself** (`UI/Components/ModPicture`), dressed for a moment in what the picture shows and copied, so a new option needs no art.
 - **Held out on the owner's word (2026-12-27, "remove the wheels option for now and the stickers with arabic wirting also"):** the kit's wheels, stickers and writing (`Kamri07Menu` `menu.held`). They are on no page, in no build, and dropped from a saved look by the server. The same day, for now: the exhaust and all the lamps ("remove lights , exhaust as options right now"), and the cabin (seats, their nylon, the mirror's hanger, the sun strip, the tint; "for now remove cabin").
 - **STANCE is a slider** (`UI/Components/ModsStance`), the owner: "use a slider for the 4 modes and assume its fully controllable- dont build it yet just assume". Five stops: STOCK and the four modes. The knob slides freely, but the car takes the nearest stop: heights between are not built.
 
@@ -936,20 +936,18 @@ The owner: customizing a hajwala car is "not so much colors etc but like bumper 
 | Stance | the slider |
 | Extra | ready builds, desert dust, delivery film, number plates |
 
-The chip over the car cycles the looks, attribute `ModsLook` (`UI/Components/ModsLooks`):
+The chip over the car cycles the looks, attribute `ModsLook` (`UI/Components/ModsLooks`). Of LIST, BOARD, DOCK, ON CAR and PANEL (1f3d6bc) the owner kept three: "ok keep 2 and 3 ... 2 and 3 look solid but just itterate and imrpove both for complete optimzal clarity", and PANEL with the plain pages above.
 
 | Look | `ModsLook` | What it is |
 |---|---|---|
-| LIST | `list` | one sheet as tall as what is on it; a line a part with what it stands at; a tap opens the line in place, one at a time, and the camera goes there (`ModsList`) |
-| BOARD | `board` | nothing opens: a line a part, its choices as pictures in columns that read down (as it came, altered, off) (`ModsBoard`) |
-| DOCK | `dock` | no side panel: a low sheet along the foot, sections, the parts as pictures, the picked part's choices under them (`ModsDock`) |
-| ON CAR | `car` | the car is the menu: the panel under the pointer lights, a tap takes it off or puts it back, its other choices come up on the car's empty side (`ModsCar`) |
-| PANEL | `panel` | the page of families above, to compare |
+| BOARD | `board` | nothing opens: a line a part, its choices as pictures in columns that read down (as it came, altered, off); left, right or both under a picked Cut; "Paint black" one line for bumpers and bonnet (`ModsBoard`) |
+| DOCK | `dock` | no side panel: a low sheet along the foot. Words are where you are (sections, then parts with what each stands at), pictures are what you pick, the sides flattened in: Full, Left cut, Right cut, Both cut, Off (`ModsDock`) |
+| PANEL | `panel` | the menu of pictured families above, with the plain pages behind it |
 
-- **Their style is their own** (`UI/Components/ModsForm`), a few rules kept everywhere: cream is the current choice and nothing else; an orange dot is "changed from stock" and nothing else is orange; one dark sheet, no boxes in boxes; one upright face, sentence case, two sizes; a choice is one track with a thumb that slides. "Reset" is there only while the section has something to reset.
-- **What is shown is shared** (`UI/Components/ModsSet`: sections, items, controls, what they stand at), so a look only lays it out.
-- **The car answers in all four** (`UI/Components/ModsTouch`): pointing at a part's line lights it on the car, and a tap on the car goes to that part. A phone has no pointer, so in ON CAR the panels are outlined, and a tapped one flashes. Which panel is which: `Kamri07Menu` `panels`.
-- **A trap:** `TextBounds` is in the screen's pixels while the page is drawn under a UIScale; a mark set after a name has to be put back by the scale (`ModsForm.after`).
+- **BOARD's and DOCK's style is their own** (`UI/Components/ModsForm`), a few rules kept everywhere: cream is the current choice and nothing else; one dark sheet; one upright face, sentence case, two sizes. "Reset" is always in its place, faint while there is nothing to reset, so nothing moves for it. The orange "changed" dot went: nobody could know what it meant.
+- **Every choice's picture is the same view of the car** (`ModPicture.choice`, the part's `picture` in `Kamri07Menu`) with only that choice on, so two pictures differ by the choice alone; one on the car's left is seen from the left. Drawn one a frame and kept: opening DOCK took two frames over 50 ms on the owner's Mac, the worst 126 ms; no phone measured.
+- **What is shown is shared** (`UI/Components/ModsSet`: sections, items, controls, `faces`), so a look only lays it out.
+- **The car answers in both** (`UI/Components/ModsTouch`): pointing at a part's line lights it on the car, and a tap on the car goes to that part. Which panel is which: `Kamri07Menu` `panels`.
 
 ## The store (2026-11-11)
 

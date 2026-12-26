@@ -114,7 +114,6 @@ local TouchControls = require(Client:WaitForChild("TouchControls"))
 local CarCosmetics = require(Client:WaitForChild("CarCosmetics"))
 local Reveal = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("RevealPlayer"))
 local ModsLooks = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("ModsLooks"))
-local ModPicture = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("ModPicture"))
 local ItemPicture = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("ItemPicture"))
 local SpawnMenu = require(Client:WaitForChild("SpawnMenu"))
 local PackShow = require(Client:WaitForChild("PackShow"))
@@ -631,33 +630,11 @@ local function plateParts(key: string?): (string?, string?)
 	return region, typed or key
 end
 
--- The MODS page's cards by key, as last listed.
-local modCards: { [string]: CarMods.Card } = {}
-
 local function entries(): { Types.Entry }
 	local out: { Types.Entry } = {}
 	if tab == "mods" then
-		-- (BUILDS and STANCE; the menu and the other families have no cards:
-		-- modsNow.)
-		table.clear(modCards)
-		local forCar = carId
-		for _, card in CarMods.cards(carId, currentView().id) do
-			modCards[card.key] = card
-			table.insert(out, {
-				key = card.key,
-				slot = CarLook.MODS,
-				name = card.name,
-				price = 0,
-				rare = false,
-				shape = "row",
-				fades = false,
-				draw = function(tile: Frame)
-					ModPicture.draw(tile, forCar, card, function()
-						return previewModel, draftLook()
-					end)
-				end,
-			})
-		end
+		-- (No cards: its looks draw it, from modsNow.)
+		return out
 	elseif tab == "cars" then
 		-- The rarest first (the owner, 2026-12-25: "put in decending order by
 		-- default of rarity").
@@ -902,17 +879,6 @@ local function stateOf(e: Types.Entry): Types.EntryState
 			kind = if driving then "owned" else "note",
 		}
 	end
-	if slot == CarLook.MODS then
-		-- A body mod: free for now, on or off at a tap (tapMod).
-		local card = modCards[e.key]
-		local on = card ~= nil and CarMods.isOn(carId, ctx.draft, card)
-		return {
-			chosen = on,
-			disabled = false,
-			word = if on then "ON CAR" else Loc.t("state.free", nil, "FREE"),
-			kind = if on then "oncar" else "robux",
-		}
-	end
 	local disabled = not showsSlot(slot, ctx.paintable, ctx.hasStrip, ctx.hasTips, ctx.hasWindows)
 	local onCar = slotValue(ctx.saved, slot) == e.key
 	local owned = slot == "plate" or CosmeticsConfig.isStock(e.key) or ctx.owned[e.key] == true
@@ -994,16 +960,9 @@ local function foot(): Types.Foot
 	end
 	local draft = draftLook()
 	if tab == "mods" then
-		-- A family's parts changed, and RESET for them; else the build.
-		local family = CarMods.family(carId, currentView().id)
-		if family and family.cards ~= "builds" then
-			local n = CarMods.count(carId, draft, family)
-			local name = if n == 0 then "Stock" elseif n == 1 then "1 mod on" else `{n} mods on`
-			return { name = name, rare = false, action = if n > 0 then "clear" else "none", price = 0, entry = nil, label = Loc.t("action.reset", nil, "RESET") }
-		end
 		local build = CarMods.buildOn(carId, draft)
 		local n = CarMods.count(carId, draft)
-		return { name = if build then build.name elseif n == 1 then "1 mod on" else `{n} mods on`, rare = false, action = "none", price = 0, entry = nil }
+		return { name = if build then build.name elseif n == 1 then "1 mod on" else `{n} mods on`, rare = false, action = if n > 0 then "clear" else "none", price = 0, entry = nil, label = Loc.t("action.reset", nil, "RESET") }
 	end
 	if tab == "plates" then
 		local key = slotValue(draft, "plate")
@@ -1081,15 +1040,6 @@ local function setPeek(e: Types.Entry?)
 			return
 		end
 		local id = e.key
-		if slot == CarLook.MODS then
-			-- (One that is on already: nothing to show.)
-			local card = modCards[e.key]
-			local draft = draftLook()
-			if not card or CarMods.isOn(carId, draft, card) then
-				return
-			end
-			id = CarMods.tapped(carId, draft, card) or ""
-		end
 		peek = { slot = slot, id = id }
 		applyPreview()
 	end)
@@ -1405,30 +1355,6 @@ local function putMods(word: string?, frees: string?, shot: string)
 	GarageView.focus(shot)
 end
 
--- A build's or a stance's card: on, or off again.
-local function tapMod(key: string)
-	local card = modCards[key]
-	if not card then
-		return
-	end
-	local draft = draftLook()
-	if CarMods.isOn(carId, draft, card) and (card.key == "build/0" or card.option == CarMods.STOCK) then
-		GarageSounds.play("tap")
-		return
-	end
-	local word, frees = CarMods.tapped(carId, draft, card)
-	putMods(word, frees, card.shot)
-	popCard(key)
-end
-
--- RESET: the open family's parts back to stock.
-local function clearMods()
-	local family = CarMods.family(carId, currentView().id)
-	if family then
-		putMods(CarMods.cleared(carId, draftLook(), family), nil, family.shot)
-	end
-end
-
 local function choosePlate(key: string)
 	-- Tried on, as an item is (chooseItem): EQUIP puts it on this car.
 	local p = previewing
@@ -1733,7 +1659,6 @@ local function modsNow(): Types.Mods?
 			end
 			GarageView.focus(key)
 		end,
-		park = GarageView.park,
 		room = function(offset: number?, lift: number?, near: number?)
 			GarageView.setPanelOffset(offset or homeOffset)
 			GarageView.setPanelLift(lift or homeLift)
@@ -1752,8 +1677,6 @@ local function tapEntry(e: Types.Entry)
 		chooseCar(e.key)
 	elseif slot == "plate" then
 		choosePlate(e.key)
-	elseif slot == CarLook.MODS then
-		tapMod(e.key)
 	else
 		chooseItem(slot :: Category, e.key)
 	end
@@ -1796,7 +1719,8 @@ local function doAction()
 		return
 	end
 	if tab == "mods" then
-		clearMods()
+		-- RESET, on PANEL's menu: every body mod off.
+		putMods(nil, nil, GarageConfig.FULL)
 		return
 	end
 	local p = triedHere()

@@ -47,7 +47,6 @@ local Chrome = require(UI:WaitForChild("Chrome"))
 local Fade = require(UI:WaitForChild("Fade"))
 local GarageColors = require(UI:WaitForChild("GarageColors"))
 local ModsMenu = require(UI:WaitForChild("Components"):WaitForChild("ModsMenu"))
-local ModsStance = require(UI:WaitForChild("Components"):WaitForChild("ModsStance"))
 local ModsLooks = require(UI:WaitForChild("Components"):WaitForChild("ModsLooks"))
 local ModsForm = require(UI:WaitForChild("Components"):WaitForChild("ModsForm"))
 local RevealPlayer = require(Components:WaitForChild("RevealPlayer"))
@@ -3985,31 +3984,6 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 	shop.root.Name = "Extra"
 	shop.root.Position = UDim2.fromOffset(m.pad, m.pad)
 
-	-- The way back to MODS' menu, in the same place: over a family of it,
-	-- with its name. (Taller than a row of sub-tabs on a phone: at their
-	-- height it was 22 px, thin for a thumb.)
-	local backH = if place then subH else subH + 10
-	local family = Button.new(panel, {
-		text = "",
-		kind = "secondary",
-		width = innerW,
-		height = backH - (if dressed then Theme.raisedLift else 0),
-		style = Theme.type.button,
-		sound = "",
-		straight = true,
-		raised = dressed,
-		tone = if dressed then GarageColors.now().tile else nil,
-		onActivated = function()
-			local mods = if ctx.mods then ctx.mods() else nil
-			if mods and not ctx.busy() then
-				mods.open(nil)
-			end
-		end,
-	})
-	family.root.Name = "Family"
-	family.root.Position = UDim2.fromOffset(m.pad, m.pad + (if dressed then Theme.raisedLift else 0))
-	family.root.Visible = false
-
 	-- The foot: what is showing, its price under it, and the action.
 	local footY = panelH - m.pad - m.footH
 	local actionW = if stacked then innerW else math.floor(innerW * m.action)
@@ -4150,10 +4124,6 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 	cells.SortOrder = Enum.SortOrder.LayoutOrder
 	cells.CellPadding = UDim2.fromOffset(m.cardGap, m.cardGap)
 	cells.Parent = grid
-	-- (MODS' rows are as tall as each needs: a list in the grid's place.)
-	local lines = Instance.new("UIListLayout")
-	lines.SortOrder = Enum.SortOrder.LayoutOrder
-	lines.Padding = UDim.new(0, ModsMenu.gap)
 	Make.pad(grid, inset, inset, inset, inset)
 
 	-- That the cards scroll (PINS.peek and on). Each piece shows only while
@@ -4272,9 +4242,8 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 	local menu: Frame? = nil
 	local sorted: { Types.Entry }? = nil
 	local refresh: () -> ()
-	-- MODS' menu, or the rows of the family open: painted again.
+	-- MODS' menu, painted again.
 	local paintMods: (() -> ())? = nil
-	local slider: Frame? = nil
 
 	-- `same`: the menu chose other cars, so it stays as it is.
 	local function fill(same: boolean?)
@@ -4295,12 +4264,7 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 		end
 		-- (MODS has its own menu in place of sub-tabs.)
 		local mods = if ctx.mods then ctx.mods() else nil
-		local open = if mods then mods.family else nil
 		local defs: { Types.ViewDef } = if mods then {} else ctx.views()
-		family.root.Visible = open ~= nil
-		if open then
-			family.setText(`‹  {ModsMenu.name(open)}`)
-		end
 		if #defs > 1 then
 			local bar = TabBar.new(subHolder, {
 				vertical = false,
@@ -4387,7 +4351,7 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 		cols = if wide then 1 elseif balls then 3 else 2
 		-- More than the rows in sight: the cue takes its room.
 		local rowSight = if wide and cardStyle == "compact" then 3 else sight
-		local gridY = m.pad + (if #defs > 1 or hasShop or noted or cars then subH + m.pad elseif open then backH + m.pad else 0)
+		local gridY = m.pad + (if #defs > 1 or hasShop or noted or cars then subH + m.pad else 0)
 		-- A PC's panel (PcPlan): as many across as it says, and as many
 		-- rows in sight as keep the cards the phone's shape (PC_GARAGE.aspect).
 		if place then
@@ -4410,9 +4374,6 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 		local rows = math.ceil(#entries / cols)
 		local over = rows * cardH + math.max(rows - 1, 0) * m.cardGap > footY - m.pad - gridY - lineH
 		local gridH = footY - m.pad - gridY - lineH - (if over and cue == "arrow" then m.moreH else 0)
-		if mods and open and #open.rows > 0 then
-			over = ModsMenu.height(open, mods.choices()) > gridH
-		end
 		local gridW = innerW - (if over and bars then m.barW + m.barGap else 0)
 		grid.Position = UDim2.fromOffset(m.pad - inset, gridY - inset)
 		grid.Size = UDim2.fromOffset(gridW + 2 * inset, gridH + 2 * inset)
@@ -4437,25 +4398,11 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 		local cw = math.floor((gridW - m.cardGap * (cols - 1)) / cols)
 		cells.CellSize = UDim2.fromOffset(cw, cardH)
 		paintMods = nil
-		-- (STANCE is a slider over the empty grid, not cards.)
-		local was = slider
-		if was then
-			was:Destroy()
-			slider = nil
-		end
-		local slides = mods ~= nil and open ~= nil and open.slider == true
-		local listed = mods ~= nil and (open == nil or #open.rows > 0)
-		cells.Parent = if listed then nil else grid
-		lines.Parent = if listed then grid else nil
-		if mods and listed then
-			local size = (if place then LETTERS.pc else LETTERS.phone).name
-			paintMods = if open then ModsMenu.rows(grid, ctx, mods, open, gridW, size - 1) else ModsMenu.families(grid, ctx, mods, gridW, gridH, size)
-			entries = {}
-		end
-		if mods and slides then
-			local f, paint = ModsStance.new(panel, ctx, mods, innerW, 11, true)
-			f.Position = UDim2.fromOffset(m.pad, gridY + 4)
-			slider, paintMods = f, paint
+		-- (MODS: its menu of pictures over the empty grid; what a picture
+		-- opens is a layer of its own, ModsLooks.)
+		cells.Parent = if mods then nil else grid
+		if mods then
+			paintMods = ModsMenu.families(grid, ctx, mods, gridW, gridH, (if place then LETTERS.pc else LETTERS.phone).name)
 			entries = {}
 		end
 		local enhanced = cardStyle ~= "classic"
@@ -6199,7 +6146,7 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 	modsChip.Name = "ModsLook"
 	modsChip.AnchorPoint = Vector2.new(1, 0)
 	-- (Clear of the widest look beside it, ModsBoard on a PC.)
-	modsChip.Position = UDim2.fromOffset(side.x - m.gap - (if plan then 56 else 0), bodyY)
+	modsChip.Position = UDim2.fromOffset(side.x - m.gap - (if plan then 92 else 0), bodyY)
 	modsChip.Size = UDim2.fromOffset(136, 32)
 	Make.solid(modsChip)
 	modsChip.BackgroundColor3 = Theme.color.block
@@ -6227,7 +6174,7 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 	local function fill()
 		dropMods()
 		local mods = if ctx.mods then ctx.mods() else nil
-		local make = if mods then ModsLooks.build() else nil
+		local make = if mods then ModsLooks.build(mods) else nil
 		modsChip.Visible = mods ~= nil
 		modsChip.Text = ModsLooks.name()
 		side.panel.Visible = make == nil

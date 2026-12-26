@@ -13,38 +13,25 @@ local Theme = require(Shared:WaitForChild("UI"):WaitForChild("Theme"))
 local UI = script.Parent.Parent
 local Client = UI.Parent
 local Make = require(UI:WaitForChild("Make"))
-local Fade = require(UI:WaitForChild("Fade"))
 local Motion = require(UI:WaitForChild("Motion"))
-local GarageColors = require(UI:WaitForChild("GarageColors"))
 local ModsMenu = require(script.Parent:WaitForChild("ModsMenu"))
-local ModPicture = require(script.Parent:WaitForChild("ModPicture"))
 local Types = require(Client:WaitForChild("Garage"):WaitForChild("Looks"):WaitForChild("Types"))
 
 local ModsStance = {}
 
 -- Drawing pixels: the track's thickness, a stop's dot, the knob, the room the
 -- track's line takes (a finger's), and the words' under it.
-local M = { track = 6, dot = 10, knob = 28, hit = 44, words = 28, picture = 96 }
+local M = { track = 6, dot = 10, knob = 28, hit = 44, words = 28 }
 ModsStance.height = M.hit + M.words
 
--- `picture`: the stance drawn over the slider, where there is room. `style`:
--- the clean looks' own (ModsForm), in place of the garage's.
+-- The look it is in: its letters, its colour, how faint a word not picked is.
 export type Style = { font: Font, ink: Color3, quiet: number, say: (string) -> string }
-function ModsStance.new(parent: Instance, ctx: Types.Ctx, mods: Types.Mods, w: number, letters: number, picture: boolean?, style: Style?): (Frame, () -> ())
+function ModsStance.new(parent: Instance, ctx: Types.Ctx, mods: Types.Mods, w: number, letters: number, style: Style): (Frame, () -> ())
 	local cards = CarMods.cards(mods.carId, "stance")
 	local family = CarMods.family(mods.carId, "stance")
 	local row: CarMods.Row = { slot = "stance", name = "Stance", shot = if family then family.shot else "side" }
-	local top = if picture then M.picture + 10 else 0
 	local root = Make.frame(parent, "Stance")
-	root.Size = UDim2.fromOffset(w, top + ModsStance.height)
-
-	local drawing: Frame? = nil
-	if picture then
-		local d = Make.frame(root, "Drawing", Theme.color.line, 0)
-		d.Size = UDim2.fromOffset(w, M.picture)
-		Make.corner(d, Theme.radius.md)
-		drawing = d
-	end
+	root.Size = UDim2.fromOffset(w, ModsStance.height)
 
 	-- The first and last stops stand half a word in from the ends.
 	local n = #cards
@@ -52,38 +39,26 @@ function ModsStance.new(parent: Instance, ctx: Types.Ctx, mods: Types.Mods, w: n
 	local function xOf(i: number): number
 		return each * (i - 0.5)
 	end
-	local midY = top + M.hit / 2
-	local track = Make.frame(root, "Track", Theme.color.line, 0)
+	local midY = M.hit / 2
+	local track = Make.frame(root, "Track", style.ink, 0.8)
 	track.AnchorPoint = Vector2.new(0, 0.5)
 	track.Position = UDim2.fromOffset(xOf(1), midY)
 	track.Size = UDim2.fromOffset(xOf(n) - xOf(1), M.track)
 	Make.corner(track, Theme.radius.pill)
-	if style then
-		track.BackgroundColor3, track.BackgroundTransparency = style.ink, 0.8
-	end
-	local lit = Make.frame(root, "Lit", Color3.new(1, 1, 1), 0)
+	local lit = Make.frame(root, "Lit", style.ink, 0)
 	lit.AnchorPoint = Vector2.new(0, 0.5)
 	lit.Position = track.Position
 	Make.corner(lit, Theme.radius.pill)
-	local pick = GarageColors.now().pick or Fade.now()
-	local wash = Instance.new("UIGradient")
-	wash.Color = ColorSequence.new(pick.top, pick.foot)
-	wash.Parent = lit
-	if style then
-		wash.Enabled = false
-		lit.BackgroundColor3 = style.ink
-	end
-
 	local words: { TextLabel } = {}
 	for i, card in cards do
-		local dot = Make.frame(root, "Stop", Theme.color.textDim, 0)
+		local dot = Make.frame(root, "Stop", style.ink, 0)
 		dot.AnchorPoint = Vector2.new(0.5, 0.5)
 		dot.Position = UDim2.fromOffset(xOf(i), midY)
 		dot.Size = UDim2.fromOffset(M.dot, M.dot)
 		dot.ZIndex = 2
 		Make.corner(dot, Theme.radius.pill)
-		local word = Make.text(root, "Word_" .. tostring(card.option), string.upper(card.name), Theme.type.label, Theme.color.text)
-		word.Position = UDim2.fromOffset(each * (i - 1) + 1, top + M.hit)
+		local word = Make.text(root, "Word_" .. tostring(card.option), style.say(card.name), Theme.type.label, Theme.color.text)
+		word.Position = UDim2.fromOffset(each * (i - 1) + 1, M.hit)
 		word.Size = UDim2.fromOffset(each - 2, M.words)
 		word.TextXAlignment = Enum.TextXAlignment.Center
 		word.TextYAlignment = Enum.TextYAlignment.Top
@@ -91,10 +66,7 @@ function ModsStance.new(parent: Instance, ctx: Types.Ctx, mods: Types.Mods, w: n
 		word.TextWrapped = true
 		word.LineHeight = 0.9
 		word.TextSize = letters
-		if style then
-			dot.BackgroundColor3 = style.ink
-			word.FontFace, word.Text = style.font, style.say(card.name)
-		end
+		word.FontFace = style.font
 		table.insert(words, word)
 	end
 	local knob = Make.frame(root, "Knob", Theme.color.text, 0)
@@ -106,7 +78,6 @@ function ModsStance.new(parent: Instance, ctx: Types.Ctx, mods: Types.Mods, w: n
 
 	-- The whole of it takes the finger: a tap on a word goes to its stop.
 	local pad = ModsMenu.button(root, "Slide")
-	pad.Position = UDim2.fromOffset(0, top)
 	pad.Size = UDim2.fromOffset(w, ModsStance.height)
 	pad.ZIndex = 4
 
@@ -174,21 +145,7 @@ function ModsStance.new(parent: Instance, ctx: Types.Ctx, mods: Types.Mods, w: n
 		local first = at == 0
 		at = i
 		for j, word in words do
-			if style then
-				word.TextColor3, word.TextTransparency = style.ink, if j == i then 0 else style.quiet
-			else
-				word.TextColor3 = if j == i then Theme.color.gold else Theme.color.textDim
-			end
-		end
-		local d = drawing
-		if d then
-			for _, c in d:GetChildren() do
-				if c:IsA("GuiObject") then
-					c:Destroy()
-				end
-			end
-			ModPicture.draw(d, mods.carId, cards[i], mods.car)
-			d.Size = UDim2.fromOffset(w, M.picture)
+			word.TextColor3, word.TextTransparency = style.ink, if j == i then 0 else style.quiet
 		end
 		if first then
 			put(xOf(i))

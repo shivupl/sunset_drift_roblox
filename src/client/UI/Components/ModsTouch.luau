@@ -1,12 +1,11 @@
 --!strict
--- The car's own panels as buttons, for the MODS looks (ModsList, ModsBoard,
--- ModsDock, ModsCar). The owner, 2026-12-27: "do a version where each panel u
+-- The car's own panels as buttons, for the MODS looks (ModsBoard, ModsDock).
+-- The owner, 2026-12-27: "do a version where each panel u
 -- hover over under bumper delete can be highlighted and not labled". The panel
 -- under the pointer lights up, one the menu points at does too (`show`), and
 -- where one has been taken off a ghost of it stands in its place. A tap goes
 -- to the look (`Use.tap`). With a finger there is no pointer: the tapped panel
--- lights for a moment, and where the car is the menu (`idle`) the panels wear
--- a thin outline.
+-- lights for a moment.
 --
 -- The pointing: the car's pieces answer no rays, and their shapes are boxes (a
 -- bumper's takes in half the nose), so each panel has an unseen copy of its
@@ -31,14 +30,13 @@ local Types = require(Client:WaitForChild("Garage"):WaitForChild("Looks"):WaitFo
 local ModsTouch = {}
 
 -- A lit panel: `fill` and `edge` are how clear
--- the wash and the line round it are, `idle` the line on a phone; `ghost`: how
+-- the wash and the line round it are; `ghost`: how
 -- clear a panel that is off (or glass) shows. `slop`: a press that moved
 -- further (screen pixels) turned the car and is no tap; `flash`: how long a
--- tapped panel stays lit where nothing hovers, seconds; `hint`: how long every
--- panel is outlined as the car becomes the menu, for a pointer to find them.
+-- tapped panel stays lit where nothing hovers, seconds.
 local M = {
-	fill = 0.62, edge = 0, idle = 0.25, ghost = 0.5,
-	slop = 10, flash = 0.3, hint = 1.4, reach = 200,
+	fill = 0.62, edge = 0, ghost = 0.5,
+	slop = 10, flash = 0.3, reach = 200,
 }
 
 type Hit = {
@@ -55,15 +53,9 @@ export type Use = {
 	takes: (def: CarMods.Panel) -> boolean,
 	-- A panel tapped, or the car's room beside them all (nil).
 	tap: (def: CarMods.Panel?, at: Vector2) -> (),
-	-- The pointer came onto a panel, or off them (nil).
-	over: ((def: CarMods.Panel?) -> ())?,
-	-- The car started turning under a finger or the mouse.
-	turned: (() -> ())?,
-	idle: boolean?,
 }
 export type Touch = {
 	show: (ids: { string }?) -> (), -- light these, as if pointed at
-	hint: () -> (), -- outline them all for a moment
 	destroy: () -> (),
 }
 
@@ -122,7 +114,6 @@ function ModsTouch.new(ctx: Types.Ctx, mods: Types.Mods, use: Use): Touch
 	local flash: { panel: Panel, till: number }? = nil
 	local press: { input: InputObject, at: Vector2, moved: boolean }? = nil
 	local shown: { string } = {}
-	local hintTill = 0
 
 	----------------------------------------------------------------
 	-- The shapes.
@@ -293,15 +284,8 @@ function ModsTouch.new(ctx: Types.Ctx, mods: Types.Mods, use: Use): Touch
 				-- (Nothing lights while the car is being turned.)
 				if p and not p.moved and (mouse - p.at).Magnitude > M.slop then
 					p.moved = true
-					if use.turned then
-						use.turned()
-					end
 				end
-				local was = over
 				over = if p and p.moved then nil else under(mouse)
-				if over ~= was and use.over then
-					use.over(if over then over.def else nil)
-				end
 				if over ~= mute then
 					mute = nil
 				end
@@ -315,19 +299,16 @@ function ModsTouch.new(ctx: Types.Ctx, mods: Types.Mods, use: Use): Touch
 					flash = nil
 				end
 			end
-			local lined = use.idle and (not hovers or os.clock() < hintTill)
 			for _, panel in panels do
 				local on = panel == lit or table.find(shown, panel.def.id) ~= nil
-				-- (The outline is gold, to show on a white car; the wheels would
-				-- show through the arches.)
-				if on or (lined and not panel.def.wheels and use.takes(panel.def)) then
+				if on then
 					for _, hit in panel.hits do
 						if faces(hit) then
 							local own = solids(panel, hit, body)
 							for _, part in own do
-								light(part, if on then M.fill else 1, if on then M.edge else M.idle, if on then Theme.color.text else Theme.color.gold)
+								light(part, M.fill, M.edge, Theme.color.text)
 							end
-							if on and #own == 0 then
+							if #own == 0 then
 								if panel.def.solid and not isOff(panel.def) then
 									-- Part of a bigger piece: drawn over it, in the car's paint.
 									local paint = body:FindFirstChild("P107")
@@ -380,30 +361,16 @@ function ModsTouch.new(ctx: Types.Ctx, mods: Types.Mods, use: Use): Touch
 		end
 		use.tap(if panel then panel.def else nil, at)
 	end)
-	-- (A finger that turns the car; the mouse is watched above.)
-	local moved = UserInputService.InputChanged:Connect(function(input: InputObject)
-		local p = press
-		if p and input == p.input and not p.moved and (Vector2.new(input.Position.X, input.Position.Y) - p.at).Magnitude > M.slop then
-			p.moved = true
-			if use.turned then
-				use.turned()
-			end
-		end
-	end)
 	local stepping = RunService.RenderStepped:Connect(step)
 
 	return {
 		show = function(ids: { string }?)
 			shown = ids or {}
 		end,
-		hint = function()
-			hintTill = os.clock() + M.hint
-		end,
 		destroy = function()
 			alive = false
 			stepping:Disconnect()
 			began:Disconnect()
-			moved:Disconnect()
 			ended:Disconnect()
 			folder:Destroy()
 		end,

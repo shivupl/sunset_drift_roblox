@@ -91,12 +91,12 @@ local function film(slot: string, name: string, shot: string, blocked: Blocked?)
 	return pick(slot, name, shot, { plain(STOCK, "OFF"), plain("fresh", "NEW"), plain("torn", "TORN") }, blocked)
 end
 
-local NO_BONNET: Blocked = { slot = "bonnet", options = { "off" }, says = "NO BONNET" }
-local NO_FRONT: Blocked = { slot = "front_bumper", options = { "off" }, says = "NO BUMPER" }
+local NO_BONNET: Blocked = { slot = "bonnet", options = { "off" }, says = "BONNET IS OFF" }
+local NO_FRONT: Blocked = { slot = "front_bumper", options = { "off" }, says = "BUMPER IS OFF" }
 -- (The bar shows with the bonnet off alone.)
-local BONNET_ON: Blocked = { slot = "bonnet", options = { STOCK, "hammered" }, says = "UNDER THE BONNET" }
+local BONNET_ON: Blocked = { slot = "bonnet", options = { STOCK, "hammered" }, says = "BONNET IS ON" }
 -- (The film was cut to the factory's bonnet, not the hammered one.)
-local NO_FLAT_BONNET: Blocked = { slot = "bonnet", options = { "off", "hammered" }, says = "NOT ON THIS BONNET" }
+local NO_FLAT_BONNET: Blocked = { slot = "bonnet", options = { "off", "hammered" }, says = "STOCK BONNET ONLY" }
 
 local families: { Family } = {
 	{ id = "builds", name = "BUILDS", shot = "full", cards = "builds", rows = {} },
@@ -112,18 +112,18 @@ local families: { Family } = {
 		picture = { from = Vector3.new(0.5, 0.85, -1), at = Vector3.new(0, 0.1, -0.6), span = 0.46 },
 		rows = {
 			pick("bonnet", "Bonnet", "bonnet", {
-				plain(STOCK, "FULL"),
+				plain(STOCK, "STOCK"),
 				plain("hammered", "DENTED"),
 				plain("off", "OFF"),
 			}),
 			switch("bonnet_finish", "Black bonnet", "bonnet", "satin black", NO_BONNET),
 			switch("brace", "Strut bar", "bonnet", "bar", BONNET_ON),
 			pick("fenders", "Front fenders", "front", {
-				plain(STOCK, "FULL"),
+				plain(STOCK, "ON"),
 				sides("OFF", "left off", "right off", "both off", "frontLeft"),
 			}),
 			pick("grille", "Grille", "front", {
-				plain(STOCK, "FULL"),
+				plain(STOCK, "STOCK"),
 				plain("black mesh", "MESH"),
 				plain("removed", "OFF"),
 			}, NO_FRONT),
@@ -150,18 +150,19 @@ menu.families = families
 -- EXTRA four. `slot`: the part's own choice (none: subs alone); `cards`: the
 -- ready-made builds, or a section that is the stance's slider; `panels`: what
 -- lights on the car for it, and opens it when tapped (menu.panels).
-export type Sub = { slot: string, name: string }
+-- (`black`: a paint-it-black of this part, in the few letters BOARD has.)
+export type Sub = { slot: string, name: string, black: string? }
 export type Entry = { id: string, name: string, shot: string, slot: string?, cards: string?, subs: { Sub }, panels: { string }, picture: Picture? }
 export type Section = { id: string, name: string, shot: string, cards: string?, panels: { string }, entries: { Entry } }
 local function view(x: number, y: number, z: number, atX: number, atY: number, atZ: number, span: number): Picture
 	return { from = Vector3.new(x, y, z), at = Vector3.new(atX, atY, atZ), span = span }
 end
-local BLACK_BUMPERS: Sub = { slot = "bumper_finish", name = "Black bumpers" }
+local BLACK_BUMPERS: Sub = { slot = "bumper_finish", name = "Black bumpers", black = "Bumpers" }
 menu.sections = {
 	{ id = "body", name = "Body", shot = "full", panels = {}, entries = {
 		{ id = "front_bumper", name = "Front bumper", shot = "front", slot = "front_bumper", subs = { BLACK_BUMPERS }, panels = { "front_bumper" }, picture = view(0.6, 0.25, -1, 0.1, -0.45, -0.9, 0.38) },
 		{ id = "rear_bumper", name = "Rear bumper", shot = "bumper", slot = "rear_bumper", subs = { BLACK_BUMPERS }, panels = { "rear_bumper" }, picture = view(0.6, 0.25, 1, 0.1, -0.35, 0.9, 0.38) },
-		{ id = "bonnet", name = "Bonnet", shot = "bonnet", slot = "bonnet", subs = { { slot = "bonnet_finish", name = "Black bonnet" }, { slot = "brace", name = "Strut bar" } }, panels = { "bonnet" }, picture = view(0.5, 0.85, -1, 0, 0.1, -0.6, 0.42) },
+		{ id = "bonnet", name = "Bonnet", shot = "bonnet", slot = "bonnet", subs = { { slot = "bonnet_finish", name = "Black bonnet", black = "Bonnet" }, { slot = "brace", name = "Strut bar" } }, panels = { "bonnet" }, picture = view(0.5, 0.85, -1, 0, 0.1, -0.6, 0.42) },
 		{ id = "fenders", name = "Fenders", shot = "front", slot = "fenders", subs = {}, panels = { "fender_left", "fender_right" }, picture = view(1, 0.15, -0.35, 0.9, -0.15, -0.58, 0.32) },
 		{ id = "grille", name = "Grille", shot = "front", slot = "grille", subs = {}, panels = { "grille" }, picture = view(0.12, 0.12, -1, 0, -0.12, -1, 0.24) },
 	} },
@@ -170,11 +171,70 @@ menu.sections = {
 		{ id = "builds", name = "Ready builds", shot = "full", cards = "builds", subs = {}, panels = {} },
 		{ id = "dust", name = "Desert dust", shot = "full", slot = "dust", subs = {}, panels = { "doors" }, picture = { from = Vector3.new(0.75, 0.6, -1), at = Vector3.new(0, 0, -0.45), span = 0.62, wear = { dust = "on" } } },
 		{ id = "film", name = "Delivery film", shot = "above", subs = {
-			{ slot = "film_bonnet", name = "Bonnet" }, { slot = "film_roof", name = "Roof" }, { slot = "film_boot", name = "Boot" }, { slot = "film_tape", name = "Blue tape" },
+			{ slot = "film_bonnet", name = "Bonnet film" }, { slot = "film_roof", name = "Roof film" }, { slot = "film_boot", name = "Boot film" }, { slot = "film_tape", name = "Blue tape" },
 		}, panels = { "bonnet", "roof", "boot" }, picture = { from = Vector3.new(0.5, 0.85, -1), at = Vector3.new(0, 0.1, -0.6), span = 0.46, wear = { film_bonnet = "fresh" } } },
 		{ id = "plates", name = "Number plates", shot = "plate", slot = "plates", subs = {}, panels = {}, picture = view(0.35, 0.2, 1, 0, -0.05, 1, 0.24) },
 	} },
 } :: { Section }
+
+-- PANEL's pages: everything a family has as plain yes-or-no lines (the owner,
+-- 2026-12-27: "make a version where the menus beyond the images for options
+-- are completely differnt and more clear fuck asthetics just as clear as
+-- possible"). One control for all of it, ON or OFF, and nothing to open: a
+-- bumper is on or not, and its left corner is cut or not. `on`: the slot's
+-- options in which the line reads ON; `flip`: what a tap makes of each option
+-- (one that is missing: the line cannot be turned now, and `says` why).
+-- `sub`: it belongs to the line over it. A list is a group, set apart.
+export type Line = { slot: string, name: string, sub: boolean?, on: { string }, flip: { [string]: string }, says: string?, shot: string? }
+local function lone(slot: string, name: string, option: string, sub: boolean?): Line
+	return { slot = slot, name = name, sub = sub, on = { option }, flip = { [STOCK] = option, [option] = STOCK } }
+end
+local function bumperLines(slot: string, name: string, shot: string): { Line }
+	local left, right, both = "left corner cut", "right corner cut", "both corners cut"
+	return {
+		{ slot = slot, name = name, on = { STOCK, left, right, both }, flip = { [STOCK] = "off", [left] = "off", [right] = "off", [both] = "off", off = STOCK } },
+		{ slot = slot, name = "Left corner cut", sub = true, on = { left, both }, flip = { [STOCK] = left, [left] = STOCK, [right] = both, [both] = right }, says = "Bumper is off", shot = shot .. "Left" },
+		{ slot = slot, name = "Right corner cut", sub = true, on = { right, both }, flip = { [STOCK] = right, [right] = STOCK, [left] = both, [both] = left }, says = "Bumper is off", shot = shot },
+	}
+end
+local function filmLines(slot: string, name: string): { Line }
+	return {
+		{ slot = slot, name = name, on = { "fresh", "torn" }, flip = { [STOCK] = "fresh", fresh = STOCK, torn = STOCK } },
+		{ slot = slot, name = "Torn", sub = true, on = { "torn" }, flip = { fresh = "torn", torn = "fresh" }, says = "No film on" },
+	}
+end
+menu.lines = {
+	bumpers = {
+		bumperLines("front_bumper", "Front bumper", "front"),
+		bumperLines("rear_bumper", "Rear bumper", "bumper"),
+		{
+			lone("bumper_finish", "Black bumpers", "unpainted black"),
+			{ slot = "plates", name = "Number plates", on = { STOCK }, flip = { [STOCK] = "empty holders", ["empty holders"] = STOCK } },
+		},
+	},
+	body = {
+		{
+			{ slot = "bonnet", name = "Bonnet", on = { STOCK, "hammered" }, flip = { [STOCK] = "off", hammered = "off", off = STOCK } },
+			{ slot = "bonnet", name = "Dented", sub = true, on = { "hammered" }, flip = { [STOCK] = "hammered", hammered = STOCK }, says = "Bonnet is off" },
+			lone("bonnet_finish", "Black", "satin black", true),
+			lone("brace", "Strut bar", "bar", true),
+		},
+		{
+			{ slot = "fenders", name = "Left fender", on = { STOCK, "right off" }, flip = { [STOCK] = "left off", ["left off"] = STOCK, ["right off"] = "both off", ["both off"] = "right off" }, shot = "frontLeft" },
+			{ slot = "fenders", name = "Right fender", on = { STOCK, "left off" }, flip = { [STOCK] = "right off", ["right off"] = STOCK, ["left off"] = "both off", ["both off"] = "left off" }, shot = "front" },
+		},
+		{
+			{ slot = "grille", name = "Grille", on = { STOCK, "black mesh" }, flip = { [STOCK] = "removed", ["black mesh"] = "removed", removed = STOCK } },
+			{ slot = "grille", name = "Black mesh", sub = true, on = { "black mesh" }, flip = { [STOCK] = "black mesh", ["black mesh"] = STOCK }, says = "Grille is off" },
+		},
+	},
+	film = {
+		{ lone("dust", "Desert dust", "on"), lone("film_tape", "Blue tape", "blue tape") },
+		filmLines("film_bonnet", "Bonnet film"),
+		filmLines("film_roof", "Roof film"),
+		filmLines("film_boot", "Boot film"),
+	},
+} :: { [string]: { { Line } } }
 
 -- The car's own panels as buttons (client UI/Components/ModsTouch; the owner,
 -- 2026-12-27: "do a version where each panel u hover over under bumper delete

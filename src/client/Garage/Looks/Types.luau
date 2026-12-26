@@ -117,7 +117,6 @@ export type Mods = {
 	wear: (card: CarMods.Card) -> (), -- a ready-made build put on
 	reset: (slots: { string }?, shot: string?) -> (), -- these parts back to stock; nil: every part
 	shot: (key: string, quiet: boolean?) -> (), -- the camera to a shot (GarageConfig.shots)
-	park: (deg: number?) -> (), -- the whole car, standing still (GarageView.park)
 	-- Where the car stands: sideways and up from the screen's middle, in
 	-- shares of the screen; nil: where the layout has it, turning again.
 	-- `near`: the layout's distance times this.

@@ -159,9 +159,6 @@ local lastDrag = -math.huge
 -- (GarageView.setStill; the pins frame, GarageConfig.pins.faceDeg); nil: it
 -- spins.
 local stillDeg: number? = nil
--- No idle spin: the car stays as a drag leaves it, or turns to stillDeg
--- (GarageView.park; MODS' looks round the car, 2026-12-27).
-local parked = false
 -- How much further back than the full shot's fit the eye stands, for a
 -- layout that leaves the car less room (GarageConfig.layoutFraming).
 local framing = 1
@@ -1115,7 +1112,7 @@ local function step(dt: number)
 				-- Back to its pose, the shortest way round, eased.
 				local delta = (math.rad(hold - GarageInterior.yawDeg()) - angle + math.pi) % (2 * math.pi) - math.pi
 				angle += delta * (1 - math.exp(-dt / GarageConfig.pins.homeSeconds))
-			elseif not parked then
+			else
 				angle += math.rad(GarageConfig.spinDegPerSec) * dt
 			end
 		end
@@ -1203,9 +1200,6 @@ local function onInputBegan(input: InputObject, processed: boolean)
 	-- Looking round: back out to the whole car.
 	onArrive = nil
 	setShot(GarageConfig.FULL)
-	if parked then
-		stillDeg = nil
-	end
 	dragX = input.Position.X
 	dragVel = 0
 	lastMove = os.clock()
@@ -2106,20 +2100,10 @@ function GarageView.setFraming(k: number)
 end
 
 function GarageView.setStill(deg: number?, snap: boolean?)
-	parked = false
 	stillDeg = deg
 	if deg and snap and shot == GarageConfig.FULL and not dragging then
 		angle = math.rad(deg - GarageInterior.yawDeg()) % (2 * math.pi)
 	end
-end
-
--- The whole car, standing still: turned to `deg` (a shot's faceDeg) now, or
--- left as it is (nil). A drag turns it and it stays there. setStill ends it.
-function GarageView.park(deg: number?)
-	parked = true
-	stillDeg = deg
-	releaseVel = 0
-	lastDrag = os.clock() - GarageConfig.resumeAfterSeconds
 end
 
 -- Where the full framing puts the car's middle on the screen (the panel's
