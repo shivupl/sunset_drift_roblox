@@ -27,8 +27,10 @@ local ModsStance = {}
 local M = { track = 6, dot = 10, knob = 28, hit = 44, words = 28, picture = 96 }
 ModsStance.height = M.hit + M.words
 
--- `picture`: the stance drawn over the slider, where there is room.
-function ModsStance.new(parent: Instance, ctx: Types.Ctx, mods: Types.Mods, w: number, letters: number, picture: boolean?): (Frame, () -> ())
+-- `picture`: the stance drawn over the slider, where there is room. `style`:
+-- the clean looks' own (ModsForm), in place of the garage's.
+export type Style = { font: Font, ink: Color3, quiet: number, say: (string) -> string }
+function ModsStance.new(parent: Instance, ctx: Types.Ctx, mods: Types.Mods, w: number, letters: number, picture: boolean?, style: Style?): (Frame, () -> ())
 	local cards = CarMods.cards(mods.carId, "stance")
 	local family = CarMods.family(mods.carId, "stance")
 	local row: CarMods.Row = { slot = "stance", name = "Stance", shot = if family then family.shot else "side" }
@@ -56,6 +58,9 @@ function ModsStance.new(parent: Instance, ctx: Types.Ctx, mods: Types.Mods, w: n
 	track.Position = UDim2.fromOffset(xOf(1), midY)
 	track.Size = UDim2.fromOffset(xOf(n) - xOf(1), M.track)
 	Make.corner(track, Theme.radius.pill)
+	if style then
+		track.BackgroundColor3, track.BackgroundTransparency = style.ink, 0.8
+	end
 	local lit = Make.frame(root, "Lit", Color3.new(1, 1, 1), 0)
 	lit.AnchorPoint = Vector2.new(0, 0.5)
 	lit.Position = track.Position
@@ -64,6 +69,10 @@ function ModsStance.new(parent: Instance, ctx: Types.Ctx, mods: Types.Mods, w: n
 	local wash = Instance.new("UIGradient")
 	wash.Color = ColorSequence.new(pick.top, pick.foot)
 	wash.Parent = lit
+	if style then
+		wash.Enabled = false
+		lit.BackgroundColor3 = style.ink
+	end
 
 	local words: { TextLabel } = {}
 	for i, card in cards do
@@ -82,6 +91,10 @@ function ModsStance.new(parent: Instance, ctx: Types.Ctx, mods: Types.Mods, w: n
 		word.TextWrapped = true
 		word.LineHeight = 0.9
 		word.TextSize = letters
+		if style then
+			dot.BackgroundColor3 = style.ink
+			word.FontFace, word.Text = style.font, style.say(card.name)
+		end
 		table.insert(words, word)
 	end
 	local knob = Make.frame(root, "Knob", Theme.color.text, 0)
@@ -161,7 +174,11 @@ function ModsStance.new(parent: Instance, ctx: Types.Ctx, mods: Types.Mods, w: n
 		local first = at == 0
 		at = i
 		for j, word in words do
-			word.TextColor3 = if j == i then Theme.color.gold else Theme.color.textDim
+			if style then
+				word.TextColor3, word.TextTransparency = style.ink, if j == i then 0 else style.quiet
+			else
+				word.TextColor3 = if j == i then Theme.color.gold else Theme.color.textDim
+			end
 		end
 		local d = drawing
 		if d then

@@ -1743,9 +1743,6 @@ local function modsNow(): Types.Mods?
 			end
 		end,
 		free = GarageView.free,
-		at = GarageView.spot,
-		middle = GarageView.middle,
-		facing = GarageView.facing,
 	}
 end
 

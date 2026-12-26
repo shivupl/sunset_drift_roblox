@@ -16,11 +16,11 @@ garage.view.builds,BUILDS,Garage MODS sub-tab: ready-made builds. UNREVIEWED,,BU
 garage.view.body,BODY,Garage MODS family: bonnet and panels. UNREVIEWED,,BODY,البودي
 garage.view.bumpers,BUMPERS,Garage MODS family. UNREVIEWED,,BUMPERS,الصدامات
 garage.view.stance,STANCE,Garage MODS family: how low the car sits. UNREVIEWED,,STANCE,النزلة
-garage.view.cabin,CABIN,Garage MODS family: seats and glass. UNREVIEWED,,CABIN,الداخلية
 garage.view.film,FILM & DUST,Garage MODS family: delivery film and dust. UNREVIEWED,,FILM & DUST,نايلون وغبار
-garage.mods.front,FRONT,Garage MODS: a place on the car. UNREVIEWED,,FRONT,قدام
-garage.mods.bonnet,BONNET,Garage MODS: a place on the car. UNREVIEWED,,BONNET,الكبوت
-garage.mods.rear,REAR,Garage MODS: a place on the car. UNREVIEWED,,REAR,ورا
+garage.mods.body,Body,Garage MODS section: bumpers and panels. UNREVIEWED,,Body,البودي
+garage.mods.stance,Stance,Garage MODS section: how low the car sits. UNREVIEWED,,Stance,النزلة
+garage.mods.extra,Extra,"Garage MODS section: builds, dust, film, plates. UNREVIEWED",,Extra,إضافات
+garage.mods.reset,Reset,Garage MODS: a section back to stock. UNREVIEWED,,Reset,رجوع للأصل
 action.reset,RESET,Garage MODS: a family's parts back to stock. UNREVIEWED,,RESET,رجوع للأصل
 garage.kit,DRIFT KIT,Garage and dealership switch: the car's drift kit on or off. UNREVIEWED,,DRIFT KIT,طقم درفت
 garage.bumper,BUMPER,Garage switch beside the categories: the rear bumper on or off. UNREVIEWED,,BUMPER,صدام

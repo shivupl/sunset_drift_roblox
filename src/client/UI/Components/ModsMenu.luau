@@ -42,8 +42,6 @@ local function press(o: GuiObject): (boolean) -> ()
 	end
 end
 
-ModsMenu.press = press
-
 local function button(parent: Instance, name: string): TextButton
 	local b = Instance.new("TextButton")
 	b.Name = name
@@ -164,20 +162,18 @@ function ModsMenu.families(grid: ScrollingFrame, ctx: Types.Ctx, mods: Types.Mod
 	end
 end
 
-export type Segments = { root: Frame, paint: (picked: string?) -> () }
+type Segments = { root: Frame, paint: (picked: string?) -> () }
 
 -- Words side by side, the picked one in the sub-tabs' orange.
--- (`tall`: their height, where there is more room than a row has.)
-local function segments(parent: Instance, grid: ScrollingFrame?, ctx: Types.Ctx, options: { CarMods.Option }, w: number, letters: number, onPick: (CarMods.Option) -> (), tall: number?): Segments
+local function segments(parent: Instance, grid: ScrollingFrame, ctx: Types.Ctx, options: { CarMods.Option }, w: number, letters: number, onPick: (CarMods.Option) -> ()): Segments
 	local root = Make.frame(parent, "Options")
-	local segH = tall or M.segH
-	root.Size = UDim2.fromOffset(w, segH + Theme.raisedLift)
+	root.Size = UDim2.fromOffset(w, M.segH + Theme.raisedLift)
 	local tone = GarageColors.now().tile
 	local each = math.floor((w - M.segGap * (#options - 1)) / #options)
 	local paints: { (string?) -> () } = {}
 	for i, o in options do
 		local b = button(root, "Option_" .. o.id)
-		b.Size = UDim2.fromOffset(each, segH)
+		b.Size = UDim2.fromOffset(each, M.segH)
 		b.Position = UDim2.fromOffset((i - 1) * (each + M.segGap), 0)
 		local face, lip = Make.raiseBox(b, o.color or tone.top, tone.lip, Theme.radius.sm)
 		local wash = Instance.new("UIGradient")
@@ -230,43 +226,6 @@ local function segments(parent: Instance, grid: ScrollingFrame?, ctx: Types.Ctx,
 			end
 		end,
 	}
-end
-
-ModsMenu.segments = segments
-
--- The ready-made builds as words, `across` to a line.
-function ModsMenu.builds(parent: Instance, ctx: Types.Ctx, mods: Types.Mods, w: number, across: number, letters: number, tall: number): (Frame, () -> ())
-	local cards = CarMods.cards(mods.carId, "builds")
-	local lines = math.ceil(#cards / across)
-	local lineH = tall + Theme.raisedLift + M.segGap
-	local root = Make.frame(parent, "Builds")
-	root.Size = UDim2.fromOffset(w, lines * lineH - M.segGap)
-	local byKey: { [string]: CarMods.Card } = {}
-	local all: { Segments } = {}
-	for line = 1, lines do
-		local options: { CarMods.Option } = {}
-		for i = (line - 1) * across + 1, math.min(line * across, #cards) do
-			local card = cards[i]
-			byKey[card.key] = card
-			table.insert(options, { id = card.key, name = string.upper(card.name) })
-		end
-		local s = segments(root, nil, ctx, options, w, letters, function(o)
-			mods.wear(byKey[o.id])
-		end, tall)
-		s.root.Position = UDim2.fromOffset(0, (line - 1) * lineH)
-		table.insert(all, s)
-	end
-	return root, function()
-		local on: string? = nil
-		for key, card in byKey do
-			if mods.isOn(card) then
-				on = key
-			end
-		end
-		for _, s in all do
-			s.paint(on)
-		end
-	end
 end
 
 -- A family's page: its rows, down the scrolling panel (which lays them out).

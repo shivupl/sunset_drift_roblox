@@ -49,7 +49,7 @@ local GarageColors = require(UI:WaitForChild("GarageColors"))
 local ModsMenu = require(UI:WaitForChild("Components"):WaitForChild("ModsMenu"))
 local ModsStance = require(UI:WaitForChild("Components"):WaitForChild("ModsStance"))
 local ModsLooks = require(UI:WaitForChild("Components"):WaitForChild("ModsLooks"))
-local ModsKit = require(UI:WaitForChild("Components"):WaitForChild("ModsKit"))
+local ModsForm = require(UI:WaitForChild("Components"):WaitForChild("ModsForm"))
 local RevealPlayer = require(Components:WaitForChild("RevealPlayer"))
 local TierMark = require(Components:WaitForChild("TierMark"))
 local Prize = require(Components:WaitForChild("Prize"))
@@ -6194,11 +6194,12 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 	-- MODS in another look than the panel's (ModsLooks, while the owner
 	-- chooses): a layer over the car's room, the panel away while it is up.
 	----------------------------------------------------------------
-	local modsLayer: ModsKit.Layer? = nil
+	local modsLayer: ModsForm.Layer? = nil
 	local modsChip = Instance.new("TextButton")
 	modsChip.Name = "ModsLook"
 	modsChip.AnchorPoint = Vector2.new(1, 0)
-	modsChip.Position = UDim2.fromOffset(side.x - m.gap, bodyY)
+	-- (Clear of the widest look beside it, ModsBoard on a PC.)
+	modsChip.Position = UDim2.fromOffset(side.x - m.gap - (if plan then 56 else 0), bodyY)
 	modsChip.Size = UDim2.fromOffset(136, 32)
 	Make.solid(modsChip)
 	modsChip.BackgroundColor3 = Theme.color.block
@@ -6243,7 +6244,6 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 			foot = room.Y - m.foot,
 			deck = revX + revW + m.gap,
 			panel = { x = side.x, y = side.panel.Position.Y.Offset, w = side.panel.Size.X.Offset, h = side.panel.Size.Y.Offset },
-			letters = if plan then 17 else 16,
 		}, ctx, mods)
 	end
 

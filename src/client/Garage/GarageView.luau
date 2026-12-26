@@ -2122,17 +2122,6 @@ function GarageView.park(deg: number?)
 	lastDrag = os.clock() - GarageConfig.resumeAfterSeconds
 end
 
--- Which side of the car the eye is on, as a shot's faceDeg (0 the nose, 90 the
--- right side); nil with no car up.
-function GarageView.facing(): number?
-	local p, cam = preview, Workspace.CurrentCamera
-	if state ~= "inside" or not p or not p.model.Parent or not cam then
-		return nil
-	end
-	local eye = p.handles.bodyMount.WorldCFrame:PointToObjectSpace(cam.CFrame.Position)
-	return math.deg(math.atan2(eye.X, -eye.Z)) % 360
-end
-
 -- Where the full framing puts the car's middle on the screen (the panel's
 -- offset and lift taken), in the pixels a ScreenGui's AbsolutePosition is
 -- in: where it stands whatever the camera is doing now.

@@ -55,8 +55,11 @@ local menu = {}
 -- also"): on no page, in no build, and dropped from a saved look. Their pieces
 -- stay in the kit; to bring one back, take it off this list and give it a row.
 -- The lights and the exhaust followed the same day ("remove lights , exhaust
--- as options right now").
-menu.held = { "wheels", "stickers", "write_screen", "write_door", "write_boot", "exhaust", "headlight_film", "parking_lights", "tail_lights", "fog_lamps" }
+-- as options right now"), and the cabin after them ("for now remove cabin").
+menu.held = {
+	"wheels", "stickers", "write_screen", "write_door", "write_boot", "exhaust", "headlight_film", "parking_lights", "tail_lights", "fog_lamps",
+	"seats", "seat_nylon", "mirror_hanger", "sun_strip", "window_tint",
+}
 
 -- The ready-made builds' names, in the kit's order (Kamri07Kit.builds).
 menu.builds = { "Corner Cut", "Fresh Delivery", "Low & Polished", "No Bumpers", "Stripped", "Desert Run" }
@@ -90,6 +93,8 @@ end
 
 local NO_BONNET: Blocked = { slot = "bonnet", options = { "off" }, says = "NO BONNET" }
 local NO_FRONT: Blocked = { slot = "front_bumper", options = { "off" }, says = "NO BUMPER" }
+-- (The bar shows with the bonnet off alone.)
+local BONNET_ON: Blocked = { slot = "bonnet", options = { STOCK, "hammered" }, says = "UNDER THE BONNET" }
 -- (The film was cut to the factory's bonnet, not the hammered one.)
 local NO_FLAT_BONNET: Blocked = { slot = "bonnet", options = { "off", "hammered" }, says = "NOT ON THIS BONNET" }
 
@@ -108,11 +113,11 @@ local families: { Family } = {
 		rows = {
 			pick("bonnet", "Bonnet", "bonnet", {
 				plain(STOCK, "FULL"),
-				plain("hammered", "HAMMERED"),
+				plain("hammered", "DENTED"),
 				plain("off", "OFF"),
 			}),
 			switch("bonnet_finish", "Black bonnet", "bonnet", "satin black", NO_BONNET),
-			switch("brace", "Strut bar", "bonnet", "bar"),
+			switch("brace", "Strut bar", "bonnet", "bar", BONNET_ON),
 			pick("fenders", "Front fenders", "front", {
 				plain(STOCK, "FULL"),
 				sides("OFF", "left off", "right off", "both off", "frontLeft"),
@@ -125,25 +130,6 @@ local families: { Family } = {
 		} },
 	{ id = "stance", name = "STANCE", shot = "side", cards = "stance", slider = true, rows = {},
 		picture = { from = Vector3.new(1, 0.08, -0.25), at = Vector3.new(0.9, -0.5, -0.56), span = 0.34 } },
-	{ id = "cabin", name = "CABIN", shot = "side",
-		picture = { from = Vector3.new(0.8, 0.45, -1), at = Vector3.new(0, 0, 0.1), span = 0.62, only = { "P158", "SteeringWheel_P69", "SteeringWheel_P85", "P42" } },
-		rows = {
-			pick("seats", "Seats", "side", {
-				plain(STOCK, "STOCK"),
-				plain("white", "WHITE", Color3.fromRGB(232, 230, 224)),
-				plain("beige", "BEIGE", Color3.fromRGB(204, 184, 150)),
-				plain("tan", "TAN", Color3.fromRGB(150, 98, 58)),
-				plain("red", "RED", Color3.fromRGB(140, 22, 26)),
-			}),
-			switch("seat_nylon", "Nylon on seats", "side", "clear"),
-			switch("mirror_hanger", "Beads & falcon", "windscreen", "beads"),
-			switch("sun_strip", "Sun strip", "windscreen", "dark"),
-			pick("window_tint", "Windows", "side", {
-				plain(STOCK, "STOCK"),
-				plain("clear", "CLEAR"),
-				plain("dark", "DARK"),
-			}),
-		} },
 	{ id = "film", name = "FILM & DUST", shot = "full",
 		picture = { from = Vector3.new(0.75, 0.6, -1), at = Vector3.new(0, 0, -0.45), span = 0.62, wear = { dust = "on" } },
 		rows = {
@@ -156,50 +142,41 @@ local families: { Family } = {
 }
 menu.families = families
 
--- The same parts by where they are on the car, in the order you meet them
--- walking round it from the nose (client UI/Components/ModsWalk and ModsTour;
--- the owner, 2026-12-27: "swirl around the car and select section by section
--- what to remove"). `at`: the zone's pin on the car; `shot`: the camera there.
--- `cards`: the family whose cards or slider it is, in place of parts.
-export type Spot = { aim: string, hub: string?, box: { x: number, y: number, z: number }, near: boolean? }
-export type Zone = { id: string, name: string, shot: string, at: Spot?, slots: { string }, cards: string? }
-local function on(x: number, y: number, z: number, near: boolean?): Spot
-	return { aim = "box", box = { x = x, y = y, z = z }, near = near }
+-- The page in three (the owner, 2026-12-27: "better organize and present the
+-- stuff as seemlessly as possible. bumpers/pannels, stance, misc/extra"), for
+-- the looks after PANEL (client UI/Components/ModsLooks). A part's small
+-- choices are its own `subs`, inside it and shown only while they apply (black
+-- bumpers, the strut bar under a missing bonnet), so BODY is five lines and
+-- EXTRA four. `slot`: the part's own choice (none: subs alone); `cards`: the
+-- ready-made builds, or a section that is the stance's slider; `panels`: what
+-- lights on the car for it, and opens it when tapped (menu.panels).
+export type Sub = { slot: string, name: string }
+export type Entry = { id: string, name: string, shot: string, slot: string?, cards: string?, subs: { Sub }, panels: { string }, picture: Picture? }
+export type Section = { id: string, name: string, shot: string, cards: string?, panels: { string }, entries: { Entry } }
+local function view(x: number, y: number, z: number, atX: number, atY: number, atZ: number, span: number): Picture
+	return { from = Vector3.new(x, y, z), at = Vector3.new(atX, atY, atZ), span = span }
 end
-local zones: { Zone } = {
-	{ id = "builds", name = "BUILDS", shot = "full", slots = {}, cards = "builds" },
-	{ id = "front", name = "FRONT", shot = "front", at = on(0, 0.32, 1), slots = { "front_bumper", "grille", "fenders", "bumper_finish" } },
-	{ id = "bonnet", name = "BONNET", shot = "bonnet", at = on(0, 0.62, 0.62), slots = { "bonnet", "bonnet_finish", "brace" } },
-	{ id = "cabin", name = "CABIN", shot = "windscreen", at = on(0, 0.85, 0.2), slots = { "seats", "seat_nylon", "mirror_hanger", "sun_strip", "window_tint" } },
-	{ id = "film", name = "FILM & DUST", shot = "above", at = on(0, 1, -0.2), slots = { "dust", "film_bonnet", "film_tape", "film_roof", "film_boot" } },
-	{ id = "rear", name = "REAR", shot = "bumper", at = on(0, 0.4, -1), slots = { "rear_bumper", "plates" } },
-	{ id = "stance", name = "STANCE", shot = "side", at = { aim = "hub", hub = "FR", box = { x = 1, y = 0.22, z = 0.62 }, near = true }, slots = {}, cards = "stance" },
-}
-menu.zones = zones
--- Where each part is on the car (GarageView.spot).
-menu.spots = {
-	front_bumper = on(0.55, 0.24, 0.97),
-	grille = on(0, 0.42, 0.98),
-	fenders = on(0.97, 0.5, 0.62, true),
-	bumper_finish = on(-0.2, 0.2, 1),
-	bonnet = on(0.25, 0.6, 0.68),
-	bonnet_finish = on(-0.3, 0.62, 0.6),
-	brace = on(0, 0.6, 0.42),
-	seats = on(0.4, 0.62, -0.02),
-	seat_nylon = on(-0.4, 0.62, -0.02),
-	mirror_hanger = on(0, 0.82, 0.2),
-	sun_strip = on(0.3, 0.92, 0.16),
-	window_tint = on(0.85, 0.78, -0.05, true),
-	dust = on(0.97, 0.45, -0.1, true),
-	film_bonnet = on(0.2, 0.62, 0.65),
-	film_tape = on(-0.3, 0.6, 0.8),
-	film_roof = on(0.2, 1, -0.1),
-	film_boot = on(0.2, 0.68, -0.85),
-	rear_bumper = on(0.55, 0.3, -0.97),
-	plates = on(0, 0.5, -0.99),
-} :: { [string]: Spot }
+local BLACK_BUMPERS: Sub = { slot = "bumper_finish", name = "Black bumpers" }
+menu.sections = {
+	{ id = "body", name = "Body", shot = "full", panels = {}, entries = {
+		{ id = "front_bumper", name = "Front bumper", shot = "front", slot = "front_bumper", subs = { BLACK_BUMPERS }, panels = { "front_bumper" }, picture = view(0.6, 0.25, -1, 0.1, -0.45, -0.9, 0.38) },
+		{ id = "rear_bumper", name = "Rear bumper", shot = "bumper", slot = "rear_bumper", subs = { BLACK_BUMPERS }, panels = { "rear_bumper" }, picture = view(0.6, 0.25, 1, 0.1, -0.35, 0.9, 0.38) },
+		{ id = "bonnet", name = "Bonnet", shot = "bonnet", slot = "bonnet", subs = { { slot = "bonnet_finish", name = "Black bonnet" }, { slot = "brace", name = "Strut bar" } }, panels = { "bonnet" }, picture = view(0.5, 0.85, -1, 0, 0.1, -0.6, 0.42) },
+		{ id = "fenders", name = "Fenders", shot = "front", slot = "fenders", subs = {}, panels = { "fender_left", "fender_right" }, picture = view(1, 0.15, -0.35, 0.9, -0.15, -0.58, 0.32) },
+		{ id = "grille", name = "Grille", shot = "front", slot = "grille", subs = {}, panels = { "grille" }, picture = view(0.12, 0.12, -1, 0, -0.12, -1, 0.24) },
+	} },
+	{ id = "stance", name = "Stance", shot = "side", cards = "stance", panels = { "wheels" }, entries = {} },
+	{ id = "extra", name = "Extra", shot = "full", panels = {}, entries = {
+		{ id = "builds", name = "Ready builds", shot = "full", cards = "builds", subs = {}, panels = {} },
+		{ id = "dust", name = "Desert dust", shot = "full", slot = "dust", subs = {}, panels = { "doors" }, picture = { from = Vector3.new(0.75, 0.6, -1), at = Vector3.new(0, 0, -0.45), span = 0.62, wear = { dust = "on" } } },
+		{ id = "film", name = "Delivery film", shot = "above", subs = {
+			{ slot = "film_bonnet", name = "Bonnet" }, { slot = "film_roof", name = "Roof" }, { slot = "film_boot", name = "Boot" }, { slot = "film_tape", name = "Blue tape" },
+		}, panels = { "bonnet", "roof", "boot" }, picture = { from = Vector3.new(0.5, 0.85, -1), at = Vector3.new(0, 0.1, -0.6), span = 0.46, wear = { film_bonnet = "fresh" } } },
+		{ id = "plates", name = "Number plates", shot = "plate", slot = "plates", subs = {}, panels = {}, picture = view(0.35, 0.2, 1, 0, -0.05, 1, 0.24) },
+	} },
+} :: { Section }
 
--- The car's own panels as buttons (client UI/Components/ModsPanels; the owner,
+-- The car's own panels as buttons (client UI/Components/ModsTouch; the owner,
 -- 2026-12-27: "do a version where each panel u hover over under bumper delete
 -- can be highlighted and not labled"). `pieces`: the car's pieces (or the
 -- kit's) whose shape is pointed at, a ghost of which stands where the panel is
@@ -226,8 +203,6 @@ menu.panels = {
 	{ id = "fender_left", slots = { "fenders" }, pieces = { "Dust_Fender_L" }, solid = true, tap = "left off", pair = { other = "right off", both = "both off" } },
 	{ id = "fender_right", slots = { "fenders" }, pieces = { "Dust_Fender_R" }, solid = true, tap = "right off", pair = { other = "left off", both = "both off" } },
 	{ id = "bonnet", slots = { "bonnet", "bonnet_finish", "brace", "film_bonnet", "film_tape" }, pieces = { "P192" }, tap = "off" },
-	{ id = "windscreen", slots = { "seats", "seat_nylon", "mirror_hanger", "sun_strip" }, pieces = { "P37" }, shot = "windscreen" },
-	{ id = "windows", slots = { "window_tint" }, pieces = { "P34", "P72", "P153", "P155", "P172" } },
 	{ id = "roof", slots = { "film_roof" }, pieces = { "P92" }, with = "RoofCover" },
 	{ id = "doors", slots = { "dust" }, pieces = { "P93", "P102", "P122", "P151" }, tap = "on" },
 	{ id = "boot", slots = { "film_boot", "plates" }, pieces = { "P165" } },

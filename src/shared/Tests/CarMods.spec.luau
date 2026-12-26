@@ -150,28 +150,46 @@ return function(t: T)
 			t.eq(seen[`{slot.id}/{slot.options[i]}`] == true, not held, `{slot.id}/{slot.options[i]} is on the page unless held`)
 		end
 	end
-	-- By place on the car: every part of the page is in one zone, once, and has
-	-- its spot; its flat choices are the ones the page has.
-	local placed: { [string]: boolean } = {}
-	for _, zone in CarMods.zones(CAR) do
-		t.ok((zone.cards ~= nil) ~= (#zone.slots > 0), `{zone.id} is parts or cards`)
-		for _, slot in zone.slots do
-			t.ok(not placed[slot], `{slot} is in one zone`)
-			placed[slot] = true
-			local row = CarMods.row(CAR, slot)
-			t.ok(row ~= nil and CarMods.spot(CAR, slot) ~= nil, `{slot} has a row and a spot`)
-			local flat: { CarMods.Option } = if row then CarMods.flat(row) else {}
-			for _, o in flat do
-				t.ok(o.id == CarMods.STOCK or seen[`{slot}/{o.id}`] == true, `{slot}/{o.id} is a choice of the page`)
+	-- In three sections: every part of the page is in one item, once (black
+	-- bumpers stand under both bumpers), and an item lights panels there are.
+	local isPanel: { [string]: boolean } = {}
+	for _, panel in CarMods.panels(CAR) do
+		isPanel[panel.id] = true
+	end
+	local placed: { [string]: string } = {}
+	local ids: { string } = {}
+	for _, section in CarMods.sections(CAR) do
+		table.insert(ids, section.id)
+		t.ok((section.cards ~= nil) ~= (#section.entries > 0), `{section.id} is items or a slider`)
+		for _, id in section.panels do
+			t.ok(isPanel[id] == true, `{section.id}: {id} is a panel`)
+		end
+		for _, entry in section.entries do
+			t.ok(entry.slot ~= nil or entry.cards ~= nil or #entry.subs > 0, `{entry.id} has something to choose`)
+			for _, id in entry.panels do
+				t.ok(isPanel[id] == true, `{entry.id}: {id} is a panel`)
+			end
+			local slots: { string } = if entry.slot then { entry.slot } else {}
+			for _, sub in entry.subs do
+				table.insert(slots, sub.slot)
+			end
+			for _, slot in slots do
+				t.ok(CarMods.row(CAR, slot) ~= nil, `{entry.id}: {slot} has a row`)
+				t.ok(placed[slot] == nil or slot == "bumper_finish", `{slot} is in one item`)
+				placed[slot] = section.id
 			end
 		end
 	end
+	t.eq(table.concat(ids, " "), "body stance extra", "three sections")
 	for _, family in CarMods.families(CAR) do
 		for _, row in family.rows do
-			t.ok(placed[row.slot] == true, `{row.slot} is in a zone`)
+			t.ok(placed[row.slot] ~= nil, `{row.slot} is in a section`)
 		end
 	end
-	-- By the car's own panels: every part is behind one of them, its shapes are
+	local brace = CarMods.row(CAR, "brace") :: CarMods.Row
+	t.ok(CarMods.stopped(brace, {}) ~= nil, "the strut bar waits under the bonnet")
+	t.ok(CarMods.stopped(brace, { bonnet = "off" }) == nil, "and shows with it off")
+	-- By the car's own panels: every part of the body is behind one, its shapes are
 	-- pieces there are, and a tap goes to an option of the page and back.
 	local owned: { [string]: boolean } = {}
 	for _, piece in ConfigLoader.entry(CAR).body.pieces do
@@ -194,8 +212,8 @@ return function(t: T)
 			t.eq(CarMods.struck(panel, { [slot] = on }), CarMods.STOCK, `panel {panel.id}: a second tap is back to stock`)
 		end
 	end
-	for slot in placed do
-		t.ok(behind[slot] == true, `{slot} is behind a panel`)
+	for slot, section in placed do
+		t.ok(section ~= "body" or behind[slot] == true, `{slot} is behind a panel`)
 	end
 	local left: CarMods.Panel? = nil
 	for _, panel in CarMods.panels(CAR) do
