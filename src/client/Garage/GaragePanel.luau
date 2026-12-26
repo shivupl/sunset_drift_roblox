@@ -639,7 +639,7 @@ local function entries(): { Types.Entry }
 				-- No drive chip (the owner, 2026-12-16: "remove the fwd awd rwd tags everywhere").
 				chip = if yours then nil else Loc.t("state.rented", nil, "RENTED"),
 				class = if Shop.packOf(car.id) then "pack" else Shop.carClass(car.id),
-				body = DealerMenu.body(car.id, entry.rig.massKg),
+				style = DealerMenu.style(car.id),
 				paintedCar = Make.painted[car.id],
 				draw = function(tile: Frame)
 					if photo then

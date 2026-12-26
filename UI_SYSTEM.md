@@ -2380,7 +2380,8 @@ pane, of a card).
     between them and carries its word; on a PC the mark under the pointer says
     its own. All's is only its mark, as the switch beside it says ALL. It was
     six separate boxes.
-  - **The type** (ALL / SEDAN / SUV) is a flat switch; one the class has no car
+  - **The style** (ALL / STREET / DUNE / LUXURY; until 2026-12-27 the type, ALL /
+    SEDAN / SUV) is a flat switch; one the class has no car
     of is dim and does nothing, so the list is never empty. **PRICE** is the
     same flat block with three bars that say which way it runs (a coin in the
     word's place on a phone).
@@ -2388,7 +2389,14 @@ pane, of a card).
     it. (Before, the switch had no room there and was left out.)
   - Nothing says what the cash buys ("remove : you can buy from all").
   - **Keys:** 1 to 6 the classes, the arrows walk the cars.
-  - `Strings.csv`: `dealer.all`, `sedan`, `suv`, `price`; the Arabic unreviewed.
+  - `Strings.csv`: `dealer.all`, `street`, `dune`, `luxury`, `price`; the Arabic unreviewed.
+  - **Sorted by what a car is for (2026-12-27, the owner's own list):** "style
+    becomes the tabs, and rarity stays as the card colour". `GarageConfig.dealer.
+    styles` has each car's; a new car needs its line (`GarageConfig.spec`). The
+    card's chip and MY CARS' switch say the same. Each word has its own width
+    (`DealerMenu.kindWidths`): four equal ones left no room on a phone, whose
+    marks are 27 wide (were 30), rules 7 (were 9) and price's order 38
+    (was 46): 143 px for four words of 111, by the measured widths.
   - **ADMIN** (client `AdminPanel`) stands higher while the dealership is open:
     it lay on a phone's first mark.
   - **Cleaned the same day** (the owner: "icons and everything needs to look
@@ -5814,8 +5822,7 @@ for the vip customizations. also show the bumper on/off button for it";
   when the car is picked again, unless you buy, rent or test drive it: then it
   is saved as shown. The Shabah has no piece that comes off.
 - A phone's PACK button stands at the card's foot for a car with no switch.
-- The Shabah is under SEDAN (`GarageConfig.dealer.saloons`): cars are sorted
-  by weight and it weighs 2,100 kg.
+- The Shabah is under LUXURY (`GarageConfig.dealer.styles`).
 
 **The dealership on a PC, the left side** (2026-12-17, the owner: "see what
 you can do to polish and refine the dealership page", then "mainly the left

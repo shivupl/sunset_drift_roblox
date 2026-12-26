@@ -194,6 +194,7 @@ the plate from the car's `Plate` attribute (`src/client/CarPlates.luau`,
    (`wheelFlip` in `storecar.py`). Check the lamps lit, braking and reversing from
    behind and in front, and add its plate spots to CarPlateMounts
    ("Plates" above) and check them front and behind, before calling it done.
+   Give it its tab, STREET, DUNE or LUXURY (`GarageConfig.dealer.styles`).
 7. The garage spots (CarCosmeticMounts: windows, the windscreen strip,
    the exhaust). `carprobe.py <car>` measures the body in car space with
    rays from the store meshes: `rear x y` for the bumper face over the tips,

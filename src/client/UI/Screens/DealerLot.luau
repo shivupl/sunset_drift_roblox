@@ -13,11 +13,11 @@
 --                 area"; every other menu keeps it at the foot)
 --   the menu      2026-12-24: the classes on the list's edge, the type and
 --                 the price's order (DealerMenu); the tiles are painted
---                 metal (CarTiles); the ALL / SEDAN / SUV below is the
+--                 metal (CarTiles); the ALL / STREET / DUNE / LUXURY below is the
 --                 history of its TABS
 --   the rail      every car for sale along the whole foot, margin to
 --                 margin, on a panel of its own, scrolling sideways;
---                 ALL / SEDAN / SUV stand on its top edge at the left, as
+--                 ALL / STREET / DUNE / LUXURY stand on its top edge at the left, as
 --                 the store's tabs stand on its page. The tab tapped takes
 --                 the highlight, and a car of that kind the tile's: where
 --                 the picked car is not of the kind, its first is picked
@@ -81,7 +81,7 @@ export type Car = {
 	id: string,
 	name: string,
 	drive: string, -- RWD | FWD | AWD
-	body: string, -- SEDAN | SUV
+	style: string, -- STREET | DUNE | LUXURY (DealerMenu.style)
 	price: number,
 	rent: number,
 	image: string?,
@@ -226,7 +226,7 @@ local NAME_BASE = 0.19
 -- box"; then variants of it, nine in all on a Studio chip: PLATE, FLOOR,
 -- COLUMN, RAIL, TOP, CENTRE, SIDE, DOCK and the phone's BEFORE; then "lets
 -- go with option 4, rail", the others and the chip removed): the cars three
--- across in a panel at the right, ALL / SEDAN / SUV over them, the car in
+-- across in a panel at the right, ALL / STREET / DUNE / LUXURY over them, the car in
 -- the room left of it; under the car, over a fade of the floor and with no
 -- panel round them, the name and the stats over a thin gold line, TEST
 -- DRIVE, RENT and BUY hanging under its far end. A phone keeps the rail and
@@ -829,7 +829,7 @@ function DealerLot.build(gui: ScreenGui, model: Model): View
 		local rentChip, rentText = newChip("Rented", 3, Theme.color.gold)
 		table.insert(painters, function(car: Car, st: Status)
 			paintClass(car)
-			bodyText.Text = car.body
+			bodyText.Text = Loc.t("dealer." .. string.lower(car.style), nil, car.style)
 			local vip = car.vipPrice
 			vipChip.Visible = vip ~= nil and not st.owned and not st.rentLeft and car.pack == nil
 			if vip then

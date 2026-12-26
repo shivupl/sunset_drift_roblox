@@ -39,8 +39,8 @@ export type Entry = {
 	chip: string?,
 	-- A car's class as the dealership has it (common to legendary, "pack").
 	class: string?,
-	-- A car's type as the dealership has it (SEDAN, SUV).
-	body: string?,
+	-- What a car is for, as the dealership has it (STREET, DUNE, LUXURY).
+	style: string?,
 	-- Its picture the store's way (UI/Components/ItemPicture: a wet swatch,
 	-- the part itself), for a layout that shows it in place of `draw`; nil: a
 	-- thing with no such picture (a car, a plate, a sun strip).

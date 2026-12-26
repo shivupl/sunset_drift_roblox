@@ -625,9 +625,32 @@ GarageConfig.dealer = {
 	-- The platform's light from one car's class to the next's (Theme.carClass).
 	seamSeconds = 0.35,
 	statNames = { "TOP SPEED" },
-	-- Under SEDAN though they weigh an SUV's 2,000 kg or more (Dealer.luau
-	-- tells the two by weight): the Shabah, a heavy saloon (2026-12-23).
-	saloons = { ghawwasa = true } :: { [string]: boolean },
+	-- What each car is for: the tabs over the dealership's list and MY CARS'
+	-- (DealerMenu). The owner's own list, 2026-12-27 ("sort the cars as so"):
+	-- "style becomes the tabs, and rarity stays as the card colour ... Swap
+	-- your SEDAN and SUV tabs for these". (Those two went by weight, with the
+	-- Shabah named a saloon by hand.) A new car needs its line here
+	-- (GarageConfig.spec).
+	styles = {
+		kamri = "STREET",
+		kamri07 = "STREET",
+		kamrilux = "STREET",
+		kamri12 = "STREET",
+		karolla = "STREET",
+		sonatta = "STREET",
+		akord = "STREET",
+		altema = "STREET",
+		kabris = "STREET",
+		krownvik = "STREET",
+		krownvikfleet = "STREET",
+		batrol = "DUNE",
+		kruzer80 = "DUNE",
+		kruzer300 = "DUNE",
+		hailuks = "DUNE",
+		tahu = "DUNE",
+		ghawwasa = "LUXURY",
+		lekzas = "LUXURY",
+	} :: { [string]: string },
 	default = { 6 },
 	stats = {
 		kamri = { 6 },

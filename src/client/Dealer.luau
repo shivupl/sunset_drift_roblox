@@ -135,7 +135,7 @@ local function forSale(): { LotScreen.Car }
 				drive = DriftStyles.layoutOf({ drivetrain = (tuning and tuning.drivetrain) or {} }),
 				price = priceOf(c.id),
 				rent = Shop.rentPrice(Shop.carPrice(c.id), player:GetAttribute("PassVip") == true),
-				body = DealerMenu.body(c.id, c.entry.rig.massKg),
+				style = DealerMenu.style(c.id),
 				image = if art then art.image else nil,
 				class = Shop.carClass(c.id),
 				vipPrice = if not vip and Shop.carPrice(c.id) >= ShopConfig.vipShownFrom then Shop.price(Shop.carPrice(c.id), true) else nil,

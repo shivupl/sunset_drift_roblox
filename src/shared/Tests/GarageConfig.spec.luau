@@ -2,6 +2,7 @@
 -- The garage view's shots, views and sounds (garage-polish, 2026-10-05).
 local GarageConfig = require(script.Parent.Parent.GarageConfig)
 local VehicleRig = require(script.Parent.Parent.VehicleRig)
+local CarCatalog = require(script.Parent.Parent.CarCatalog)
 local Tests = require(script.Parent)
 type T = Tests.T
 
@@ -77,4 +78,21 @@ return function(t: T)
 	t.ok(feel.popScale > 1 and feel.popScale < 1.2, "popScale grows a little")
 	t.ok(feel.cashCountSeconds > 0 and feel.cashCountSeconds <= 1, "cash counts in under a second")
 	t.ok(GarageConfig.headFlash.blinks >= 1, "the headlights blink at least once")
+
+	-- The dealership's tabs: every car has its style, no line names a car that
+	-- is gone, and no tab is empty.
+	local filled: { [string]: boolean } = { STREET = false, DUNE = false, LUXURY = false }
+	for id in CarCatalog.cars do
+		local style = GarageConfig.dealer.styles[id]
+		t.ok(style ~= nil and filled[style] ~= nil, `{id} has a style (GarageConfig.dealer.styles)`)
+		if style then
+			filled[style] = true
+		end
+	end
+	for id in GarageConfig.dealer.styles do
+		t.ok(CarCatalog.cars[id] ~= nil, `dealer.styles: {id} is a car`)
+	end
+	for style, on in filled do
+		t.ok(on, `{style} has a car`)
+	end
 end

@@ -1,6 +1,6 @@
 --!strict
 -- How the dealership's cars are found: a strip of the classes on the list's
--- edge, the type (ALL / SEDAN / SUV) and the price's order. The owner's pick,
+-- edge, the style (ALL / STREET / DUNE / LUXURY) and the price's order. The owner's pick,
 -- 2026-12-24, of thirteen menus on trial: "ok menu go with a more polished and
 -- refined version of number 1" (RANKS; the other twelve are deleted, the last
 -- commit with them dd788b9). Refined:
@@ -12,7 +12,7 @@
 --     and three bars say which way it runs
 --   * on a phone all three stand on one bar (the switch had no room and went,
 --     PRICE stood off the tabs' line)
---   * a type the class has no car of is dim and does nothing, so the list is
+--   * a style the class has no car of is dim and does nothing, so the list is
 --     never empty
 -- Then, the same day: "for the tabs menu on the right - icons and everything
 -- needs to look way better overall that menu needs to be way way cleaner":
@@ -22,6 +22,9 @@
 --     stood cream beside the switch's cream ALL
 --   * the switch and PRICE have no box and no outline of their own: three
 --     words and a word, on the panel
+-- The styles were ALL / SEDAN / SUV until 2026-12-27, when the owner sorted the
+-- cars by what each is for (GarageConfig.dealer.styles). Four words where three
+-- were, so each is as wide as its own word, not a third of the row.
 -- The garage's MY CARS has it too (2026-12-25: "add the same sorting as with the
 -- rarity like in the dealership same"), for one's own cars (Host.mine).
 -- It draws itself and hands the list its cars (Host.show); it never touches a
@@ -44,7 +47,7 @@ local Hover = require(UI.Parent:WaitForChild("Hover"))
 
 local DealerMenu = {}
 
-export type Car = { id: string, price: number, body: string, class: string, owned: boolean?, pack: string? }
+export type Car = { id: string, price: number, style: string, class: string, owned: boolean?, pack: string? }
 export type Host = {
 	touch: boolean,
 	-- Real pixels to a reference one: words are measured in the real ones.
@@ -71,21 +74,24 @@ export type Menu = { keys: { () -> () } }
 --   cellW, cellH  a class's cell on the strip, `mark` its mark, `inset` the
 --                 strip's edge round the cells
 --   word          a word's size
---   kind          a type's width on the switch (a phone's: between two, by the
---                 room; under the least the switch is left out)
+--   kind          a style's room round its word on the switch, at most, and
+--                 its least width for a finger (a narrow row takes from the
+--                 room round the words first)
 --   order         the order's width
 --   rule          a phone's gap between two of its three, a hairline in it
-local PC = { cellW = 32, cellH = 32, mark = 18, inset = 3, word = 14, kind = 58, order = 78 }
+local PC = { cellW = 32, cellH = 32, mark = 18, inset = 3, word = 14, kind = { pad = 20, least = 0 }, order = 78 }
 -- (A phone's in the garage: `reach` how far left of a cell a thumb finds it.)
 local SIDE = { cellW = 32, cellH = 34, mark = 18, inset = 3, word = 13, reach = 12 }
 -- MY CARS' order: its word, on a phone too (nothing there has a price).
 local MINE = { order = 82, orderPhone = 70 }
-local PHONE = { cellW = 30, mark = 16, inset = 3, word = 12, kind = { least = 34, most = 46 }, order = 46, rule = 9 }
+-- (A phone's marks were 30 wide, its rules 9 and its order 46: the fourth
+-- word's room, 7 px between two words on the owner's phone.)
+local PHONE = { cellW = 27, mark = 16, inset = 3, word = 12, kind = { pad = 14, least = 26 }, order = 38, rule = 7 }
 -- The order's three bars: the longest, each one's step down, thickness, gap.
 local BARS = { long = 12, step = 4, thick = 2, gap = 2 }
 
 local cream = Theme.color.text
-local KINDS = { "ALL", "SEDAN", "SUV" }
+local KINDS = { "ALL", "STREET", "DUNE", "LUXURY" }
 local ROSE = ClassMark.colour("pack")
 
 -- What it was left on, for the session.
@@ -95,10 +101,9 @@ local KEPT: { dealer: Kept, mine: Kept } = {
 	mine = { rank = "ALL", kind = "ALL", order = "high" },
 }
 
--- What a car is in this game: the big four-by-fours (the natl cars) by their
--- weight, the rest saloons, with GarageConfig.dealer.saloons' heavy ones.
-function DealerMenu.body(id: string, massKg: number): string
-	return if massKg >= 2000 and not GarageConfig.dealer.saloons[id] then "SUV" else "SEDAN"
+-- What a car is for in this game (the owner's list).
+function DealerMenu.style(id: string): string
+	return GarageConfig.dealer.styles[id] or "STREET"
 end
 
 local function rankOf(c: Car): string
@@ -173,14 +178,61 @@ local function label(parent: GuiObject, name: string, text: string, size: number
 	return t
 end
 
--- ALL / SEDAN / SUV, `each` wide, a light piece sliding to the picked one.
--- Answers with what repaints it: `has` the types there are cars of.
-local function kindSwitch(host: Host, kept: Kept, x: number, y: number, each: number, h: number, reach: number, onPick: (id: string) -> ()): (has: { [string]: boolean }) -> ()
-	local base = box(host, "Kinds", x, y, #KINDS * each, h)
-	local m = 0
+local function kindWord(id: string): string
+	return Loc.t("dealer." .. string.lower(id), nil, id)
+end
+
+-- Each style's width in at most `room`: its word and the same room round every
+-- one, as much as there is.
+local function kindWidths(host: Host, room: number): ({ number }, number)
+	local k = if host.touch then PHONE.kind else PC.kind
+	local probe = label(host.parent, "Probe", "", if host.touch then PHONE.word else PC.word, 0, 300, 40)
+	probe.TextScaled = false
+	probe.TextSize = if host.touch then PHONE.word else PC.word
+	local words: { number } = {}
+	for i, id in KINDS do
+		probe.Text = kindWord(id)
+		words[i] = math.ceil(probe.TextBounds.X / host.scale) + 1
+	end
+	probe:Destroy()
+	local function at(pad: number): ({ number }, number)
+		local out: { number }, sum = {}, 0
+		for i, w in words do
+			out[i] = math.max(w + pad, k.least)
+			sum += out[i]
+		end
+		return out, sum
+	end
+	for pad = k.pad, 1, -1 do
+		local out, sum = at(pad)
+		if sum <= room then
+			return out, sum
+		end
+	end
+	-- No room even so: every one narrower alike (`label` shrinks its word).
+	local out, sum = at(0)
+	local total = 0
+	for i, w in out do
+		out[i] = math.floor(w * room / sum)
+		total += out[i]
+	end
+	return out, total
+end
+
+-- ALL / STREET / DUNE / LUXURY in at most `room`, a light piece sliding to the
+-- picked one. Answers with what repaints it (`has` the styles there are cars
+-- of) and its width.
+local function kindSwitch(host: Host, kept: Kept, x: number, y: number, room: number, h: number, reach: number, onPick: (id: string) -> ()): ((has: { [string]: boolean }) -> (), number)
+	local widths, long = kindWidths(host, room)
+	local base = box(host, "Kinds", x, y, long, h)
+	local starts: { number } = {}
+	local along = 0
+	for i, w in widths do
+		starts[i] = along
+		along += w
+	end
 	local thumb = Make.frame(base, "Picked", Theme.raised.light.foot, 0)
-	thumb.Size = UDim2.fromOffset(each - 2 * m, h - 2 * m)
-	Make.corner(thumb, Theme.radius.sm - m)
+	Make.corner(thumb, Theme.radius.sm)
 	local labels: { [string]: TextLabel } = {}
 	local open: { [string]: boolean } = {}
 	local over: string? = nil
@@ -192,9 +244,10 @@ local function kindSwitch(host: Host, kept: Kept, x: number, y: number, each: nu
 			t.TextColor3 = if on then Theme.raised.light.ink elseif id == over and open[id] then Theme.color.gold else cream
 			t.TextTransparency = if on or open[id] then 0 else 0.7
 			if on then
-				local at = { Position = UDim2.fromOffset((i - 1) * each + m, m) }
+				local at = { Position = UDim2.fromOffset(starts[i], 0), Size = UDim2.fromOffset(widths[i], h) }
 				if first then
 					thumb.Position = at.Position
+					thumb.Size = at.Size
 				else
 					Motion.play(thumb, Theme.motion.panel, at)
 				end
@@ -203,8 +256,8 @@ local function kindSwitch(host: Host, kept: Kept, x: number, y: number, each: nu
 		first = false
 	end
 	for i, id in KINDS do
-		labels[id] = label(base, "Word_" .. id, Loc.t("dealer." .. string.lower(id), nil, id), if host.touch then PHONE.word else PC.word, (i - 1) * each + 3, each - 6, h)
-		local b = hit(host.parent, "Kind_" .. id, x + (i - 1) * each, y, each, h, reach, function()
+		labels[id] = label(base, "Word_" .. id, kindWord(id), if host.touch then PHONE.word else PC.word, starts[i], widths[i], h)
+		local b = hit(host.parent, "Kind_" .. id, x + starts[i], y, widths[i], h, reach, function()
 			if id ~= kept.kind and open[id] then
 				onPick(id)
 			end
@@ -217,20 +270,20 @@ local function kindSwitch(host: Host, kept: Kept, x: number, y: number, each: nu
 	return function(has: { [string]: boolean })
 		open = has
 		paint()
-	end
+	end, long
 end
 
 -- The price's order: PRICE (a phone's: the coin; MY CARS': RARITY) and three
 -- bars, the longest first while the dearest is.
 local function orderButton(host: Host, kept: Kept, x: number, y: number, w: number, h: number, reach: number, press: () -> ())
 	local base = box(host, "Order", x, y, w, h)
-	local barsX = w - BARS.long - (if host.touch then 6 else 2)
+	local barsX = w - BARS.long - (if host.touch then 3 else 2)
 	local tint: { GuiObject } = {}
 	if host.touch and not host.mine then
 		local n = 16
 		local coin = Make.image(base, "Coin", Make.art.coin)
 		coin.AnchorPoint = Vector2.new(0, 0.5)
-		coin.Position = UDim2.new(0, 6, 0.5, 0)
+		coin.Position = UDim2.new(0, 3, 0.5, 0)
 		coin.Size = UDim2.fromOffset(n, n)
 	else
 		-- Hard by its bars, at the row's right end.
@@ -280,13 +333,13 @@ end
 function DealerMenu.build(host: Host): Menu
 	local kept = if host.mine then KEPT.mine else KEPT.dealer
 	-- The classes there are cars of, dearest first, the packs' over them, and
-	-- the types in each.
+	-- the styles in each.
 	local kinds: { [string]: { [string]: boolean } } = { ALL = { ALL = true } }
 	for _, c in host.cars do
 		local rank = rankOf(c)
 		kinds[rank] = kinds[rank] or { ALL = true }
-		kinds[rank][c.body] = true
-		kinds.ALL[c.body] = true
+		kinds[rank][c.style] = true
+		kinds.ALL[c.style] = true
 	end
 	local list: { EdgeTabs.Tab } = { { id = "ALL", word = Loc.t("dealer.all", nil, "ALL"), mark = classMark("ALL"), colour = Theme.color.line, ink = cream, shut = true } }
 	for _, id in { "pack", "legendary", "epic", "rare", "common" } do
@@ -303,7 +356,7 @@ function DealerMenu.build(host: Host): Menu
 			})
 		end
 	end
-	-- (A class or a type left picked may have sold its last.)
+	-- (A class or a style left picked may have sold its last.)
 	if not kinds[kept.rank] then
 		kept.rank = "ALL"
 	end
@@ -320,7 +373,7 @@ function DealerMenu.build(host: Host): Menu
 		local cars: { Car } = {}
 		local ordered: { Car } = if host.mine then Shop.rankCars(host.cars, kept.order) else Shop.sortCars(host.cars, kept.order)
 		for _, c in ordered do
-			if (kept.rank == "ALL" or rankOf(c) == kept.rank) and (kept.kind == "ALL" or c.body == kept.kind) then
+			if (kept.rank == "ALL" or rankOf(c) == kept.rank) and (kept.kind == "ALL" or c.style == kept.kind) then
 				table.insert(cars, c)
 			end
 		end
@@ -359,14 +412,10 @@ function DealerMenu.build(host: Host): Menu
 			x += k.rule
 		end
 		local room = host.x + host.w - k.inset - x - k.order - 2 * k.rule
-		local each = math.min(math.floor(room / #KINDS), k.kind.most)
-		if each >= k.kind.least then
-			rule()
-			paintKinds = kindSwitch(host, kept, x, y, each, h - k.inset, reach, onKind)
-			x += #KINDS * each
-		else
-			kept.kind = "ALL"
-		end
+		rule()
+		local repaint, long = kindSwitch(host, kept, x, y, room, h - k.inset, reach, onKind)
+		paintKinds = repaint
+		x += long
 		rule()
 		orderButton(host, kept, x, y, k.order, h - k.inset, reach, fill)
 		ground(under, "top", host.x, host.y, x + k.order + k.inset - host.x, host.h)
@@ -380,7 +429,7 @@ function DealerMenu.build(host: Host): Menu
 		})
 		local order = if not host.mine then PC.order elseif host.touch then MINE.orderPhone else MINE.order
 		local reach = if host.touch then math.max(math.floor((Theme.minTarget - host.h) / 2), 0) else 0
-		paintKinds = kindSwitch(host, kept, host.x, host.y, math.min(PC.kind, math.floor((host.w - order) / #KINDS)), host.h, reach, onKind)
+		paintKinds = kindSwitch(host, kept, host.x, host.y, host.w - order, host.h, reach, onKind)
 		orderButton(host, kept, host.x + host.w - order, host.y, order, host.h, reach, fill)
 	end
 	bar.pick(kept.rank, true)

@@ -4286,7 +4286,7 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 				for _, e in entries do
 					byId[e.key] = e
 					local class = e.class or "common"
-					local car: DealerMenu.Car = { id = e.key, price = 0, body = e.body or "SEDAN", class = class, pack = if class == "pack" then "pack" else nil }
+					local car: DealerMenu.Car = { id = e.key, price = 0, style = e.style or DealerMenu.style(e.key), class = class, pack = if class == "pack" then "pack" else nil }
 					table.insert(list, car)
 				end
 				local made = false
