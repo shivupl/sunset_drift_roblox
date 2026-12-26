@@ -70,6 +70,7 @@ local SkyConfig = require(Shared:WaitForChild("SkyConfig"))
 local Client = script.Parent.Parent
 local Ahead = require(Client:WaitForChild("Ahead"))
 local CarCosmetics = require(Client:WaitForChild("CarCosmetics"))
+local CarKit = require(Client:WaitForChild("CarKit"))
 local CarPlates = require(Client:WaitForChild("CarPlates"))
 local UIKit = require(Client:WaitForChild("UIKit"))
 local WorldLights = require(Client:WaitForChild("WorldLights"))
@@ -491,7 +492,9 @@ local function buildPreview(g: Garage, carId: string, covered: boolean?): Previe
 			m:SetAttribute(CarLamps.HEAD, true)
 		end
 		CarLamps.build(m)
-		CarCosmetics.apply(m, savedLook(carId), carId)
+		local look = savedLook(carId)
+		CarKit.fetch(carId, look)
+		CarCosmetics.apply(m, look, carId)
 		local mounts = CarPlateMounts.cars[carId]
 		if mounts then
 			m:SetAttribute("Plate", plateFor(carId))

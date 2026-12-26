@@ -114,7 +114,7 @@ local CAR = 1.7
 
 -- The rarity of an entry's item; nil for a car or a plate.
 local function tierOf(e: Types.Entry): string?
-	if e.slot == nil or e.slot == "plate" then
+	if e.slot == nil or e.slot == "plate" or e.slot == "mods" then
 		return nil
 	end
 	return RevealPlayer.tierOf(e.key)
@@ -4825,7 +4825,19 @@ end
 
 -- Helper: cut a garage icon cell cleanly to its drawing.
 local function garageIcon(parent: GuiObject, iconIdx: number, size: number): ImageLabel
-	local icon = Make.image(parent, "Icon", Make.art.garageIcons)
+	local icon = Make.image(parent, "Icon", if iconIdx < 0 then "" else Make.art.garageIcons)
+	if iconIdx < 0 then
+		-- MODS: the sheet has no cell for it, so the BUMPER switch's drawn icon,
+		-- in whatever colour the tile gives its icon.
+		local drawn = ExtraSwitch.icon(icon, size)
+		drawn.root.Size = UDim2.fromScale(1, 1)
+		drawn.show("bumper")
+		icon:GetPropertyChangedSignal("ImageColor3"):Connect(function()
+			drawn.tint(icon.ImageColor3)
+		end)
+		icon.Size = UDim2.fromOffset(size, size)
+		return icon
+	end
 	local sheet, crop = Make.art.garageIconCell, Make.art.garageIconCrop
 	icon.ImageRectSize = Vector2.new(sheet - 2 * crop, sheet - 2 * crop)
 	icon.ImageRectOffset = Vector2.new(iconIdx * sheet + crop, crop)

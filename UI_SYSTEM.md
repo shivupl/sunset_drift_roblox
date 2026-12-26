@@ -916,6 +916,15 @@ The way out (camera in front, the car parked) is `GarageConfig.exitView`; TUNING
 
 A visit from the road that changes nothing (same car, look and plate) puts the car back where it was instead, parked, the camera behind; one that changes something comes out at the garage (TUNING.md, under `exitView`).
 
+## The MODS page (2026-12-26, branch `temp-vehicle-mods`)
+
+The owner: customizing a hajwala car is "not so much colors etc but like bumper removals and more cultural stuff", then "port the Kamri kit into the game". A car with a body kit (`Shared.CarMods.kitOf`; the Kamri alone for now) has a seventh tab in the garage, MODS; other cars do not show it (`GaragePanel` `tabsFor`). On a phone it fills the sixth tile, beside EXHAUST.
+
+- **Four pages:** BUILDS (six ready-made cars and Stock), BODY, WHEELS (and how the car stands), EXTRAS (film, writing, cabin things).
+- **A tap fits it at once, a second tap takes it off**, as BUMPER and DRIFT KIT do. Everything is FREE for now, so there is no EQUIP. The camera turns to the part (`shot` in `Kamri07Menu`, `GarageConfig.shots` `front`, `bonnet`).
+- **The pictures are the parts themselves** (`UI/Components/ModPicture`): the option's own pieces standing still in the box, a swatch for a recolour, a drawn side view for a stance, and the whole car for a build (`CarPreview.of`, one built a frame). A new option needs no art.
+- **Dust and stickers are not offered yet:** their pictures are not uploaded (`CarMods.offered` looks for them in `ReplicatedStorage.CarLooks`; tools/carbody/README.md "Body kits").
+
 ## The store (2026-11-11)
 
 The owner: "right now its showing the plates but plates should be an element

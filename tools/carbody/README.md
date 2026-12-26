@@ -202,6 +202,28 @@ the plate from the car's `Plate` attribute (`src/client/CarPlates.luau`,
    (with the windscreen's MeshSize and faces in glass_meshes.json) fits the
    strip and leaves the other cars' strips alone.
 
+## Body kits (CarMods, 2026-12-26)
+
+A kit is a car's extra pieces (cut bumpers, an engine bay, wheels, film, writing) and the rules for which store pieces each option hides. The first is the Kamri's, made outside the repo and handed over as `kamri07-port/` (its README has every slot; the folder is the owner's and not in git).
+
+| File | What it is |
+|---|---|
+| `src/shared/CarKits/Kamri07Kit.luau` | slots, options, builds, what each hides, every piece's size, place and colour |
+| `src/shared/CarKits/Kamri07Ids.luau` | the 194 mesh ids from the owner's Studio import |
+| `src/shared/CarKits/Kamri07Menu.luau` | the garage's MODS page: names, page, camera shot |
+| `src/shared/CarMods.luau` | the rules, shared by server and client (saved word, what stands back for what) |
+| `src/client/CarKit.luau` | puts the pieces on a car, on every client |
+
+- **Saved as a short word** in the look (`mods = "A1B1I2"`: slot letter, option number). **The order of slots and options in the kit is saved data:** add at the end, never reorder or remove.
+- **The server checks it** (`CosmeticsService.setMods`): the car owned, the word cleaned to what the kit has.
+- **Looks only.** Pieces have no weight and do not collide. A stance moves the drawn body and leans the drawn wheels; the suspension, tyres and centre of mass are untouched. Measured on TANTEEL: the car's mass changes by 0.000 through all six builds, and every part is back where and as it was after they come off.
+- **A car with no mods is the store's car, unchanged.** The kit's plain base-model look comes with the first mod.
+- **Garage items and kit options for the same place** (tips, tint, tail lights, sun strip): the last one chosen shows, the other goes back to stock.
+- **Kit wheels keep their own colour** in the Factory rim paint and take a bought one.
+- **No maker's badge:** the store car's engine piece `P50` has one; the kit's own engine covers it with the bonnet off (looked at from above and in front).
+- **Dust and stickers wait for five pictures** in `kamri07-port/textures/`. Once uploaded, declare them in `default.project.json` under `ReplicatedStorage.CarLooks` (as `Kamri_Rim` is) named `K07_Dust_Top`, `K07_Dust_Side`, `K07_Dust_Screen`, `K07_Dust_Glass`, `K07_Stickers_Clean`, `AlphaMode` Transparency. Their cards and their part of the builds then appear without code.
+- **Another car's kit:** three files like the Kamri's and a line in `CarMods`' list of kits.
+
 ## Finding store cars
 Since 2026-11-07 every new car must also work in the first-person view
 (the owner: "since i want a first person view also available for players i

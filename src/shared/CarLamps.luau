@@ -34,6 +34,10 @@ CarLamps.REVERSE = "LampReverse"
 -- on this client's copy of the car; unset = the car's effects.lamps).
 CarLamps.LOOK_HEAD = "LookHead"
 CarLamps.LOOK_TAIL = "LookTail"
+-- On a lens: how it looks unlit, in place of how it was built (a car's kit:
+-- yellow headlight film, smoked tails; client CarKit).
+CarLamps.UNLIT_COLOR = "UnlitColor"
+CarLamps.UNLIT_TRANSPARENCY = "UnlitTransparency"
 
 local function brighten(c: Color3, by: number): Color3
 	local h, s, v = c:ToHSV()
@@ -120,9 +124,12 @@ function CarLamps.apply(model: Model)
 	for _, lens in b.lenses do
 		if lens.part.Parent then
 			local on, color = look(lens.kind)
+			local unlit = lens.part:GetAttribute(CarLamps.UNLIT_COLOR)
+			local clear = lens.part:GetAttribute(CarLamps.UNLIT_TRANSPARENCY)
+			local transparency = if type(clear) == "number" then clear else lens.transparency
 			lens.part.Material = if on then Enum.Material.Neon else lens.material
-			lens.part.Color = if on then color else lens.color
-			lens.part.Transparency = if on then math.min(lens.transparency, 0.2) else lens.transparency
+			lens.part.Color = if on then color elseif typeof(unlit) == "Color3" then unlit else lens.color
+			lens.part.Transparency = if on then math.min(transparency, 0.2) else transparency
 			if lens.texture then
 				(lens.part :: MeshPart).TextureID = if on then "" else lens.texture
 			end

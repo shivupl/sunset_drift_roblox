@@ -38,6 +38,7 @@ type Rigged = {
 	axis: Vector3, -- in that space
 	welds: { { weld: Weld, base: CFrame } },
 	lastDeg: number,
+	mount: CFrame, -- the body mount's place `pivot`, `axis` and the bases are for
 }
 
 local rigged: { [Model]: Rigged } = {}
@@ -131,6 +132,7 @@ local function rig(model: Model, body: Instance): Rigged?
 		axis = holder.CFrame:VectorToObjectSpace(axisWorld),
 		welds = welds,
 		lastDeg = 0,
+		mount = handles.bodyMount.CFrame,
 	}
 end
 
@@ -184,6 +186,16 @@ function SteeringWheels.start()
 				continue
 			end
 			local r: Rigged = existing
+			local mountNow = r.handles.bodyMount.CFrame
+			if mountNow ~= r.mount then
+				-- The body sits lower or higher (a stance, client CarKit).
+				local d = mountNow * r.mount:Inverse()
+				r.mount = mountNow
+				r.pivot, r.axis = d * r.pivot, d:VectorToWorldSpace(r.axis)
+				for _, w in r.welds do
+					w.base = d * w.base
+				end
+			end
 			local chassis = r.handles.chassis
 			local mps = ConfigLoader.current().units.metersPerStud
 			if (chassis.Position - camPos).Magnitude * mps > fp.wheelDrawDistanceM then

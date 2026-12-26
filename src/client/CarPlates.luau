@@ -105,11 +105,19 @@ function CarPlates.place(model: Model, mounts: CarPlateMounts.Mounts)
 			d.part.Size = Vector3.new(sizeM.X, sizeM.Y, PlateConfig.thicknessM) * (k / mps)
 			d.gui.CanvasSize = sizeM * PlateStyles.PIXELS_PER_M
 			local art = PlateStyles.draw(d.gui, key, d.format)
-			d.part.Transparency = if art then 0 else 1
+			-- Taken off by the car's mods (client CarKit).
+			local off = model:GetAttribute("PlatesOff")
+			local on = art and off ~= "all" and off ~= d.part.Name
+			d.gui.Enabled = if on then true else false
+			d.part.Transparency = if on then 0 else 1
 		end
 	end
 	draw()
-	watching[model] = model:GetAttributeChangedSignal("Plate"):Connect(draw)
+	watching[model] = model.AttributeChanged:Connect(function(name: string)
+		if name == "Plate" or name == "PlatesOff" then
+			draw()
+		end
+	end)
 	-- Client-only models (the garage preview) are placed without build().
 	model.Destroying:Once(function()
 		watching[model] = nil

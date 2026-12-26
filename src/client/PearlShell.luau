@@ -299,7 +299,9 @@ local function scan()
 	local groups: { [Instance]: { BasePart } } = {}
 	for _, inst in CollectionService:GetTagged(PearlPaint.TAG) do
 		local parent = inst.Parent
-		if parent and inst:IsA("BasePart") and inst:IsDescendantOf(workspace) and PearlShells[inst:GetAttribute(PearlPaint.CAR) :: any] then
+		-- (Not on a car with mods: the shell is the whole car, and would draw
+		-- the panels that are off. Its pieces wear the pearl themselves.)
+		if parent and not parent:GetAttribute("Modded") and inst:IsA("BasePart") and inst:IsDescendantOf(workspace) and PearlShells[inst:GetAttribute(PearlPaint.CAR) :: any] then
 			local g = groups[parent]
 			if not g then
 				g = {}

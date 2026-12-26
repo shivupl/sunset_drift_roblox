@@ -101,6 +101,7 @@ local StoreConfig = require(Shared:WaitForChild("StoreConfig"))
 local Shop = require(Shared:WaitForChild("Shop"))
 local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
 local CarLook = require(Shared:WaitForChild("CarLook"))
+local CarMods = require(Shared:WaitForChild("CarMods"))
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
 local VehicleRig = require(Shared:WaitForChild("VehicleRig"))
 local CarPlateMounts = require(Shared:WaitForChild("CarPlateMounts"))
@@ -112,6 +113,7 @@ local UIKit = require(Client:WaitForChild("UIKit"))
 local TouchControls = require(Client:WaitForChild("TouchControls"))
 local CarCosmetics = require(Client:WaitForChild("CarCosmetics"))
 local Reveal = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("RevealPlayer"))
+local ModPicture = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("ModPicture"))
 local ItemPicture = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("ItemPicture"))
 local SpawnMenu = require(Client:WaitForChild("SpawnMenu"))
 local PackShow = require(Client:WaitForChild("PackShow"))
@@ -138,7 +140,7 @@ local GaragePanel = {}
 
 type Category = CosmeticsConfig.Category
 type Look = CarLook.Look
-type Tab = "cars" | "paint" | "rims" | "plates" | "lights" | "exhaust"
+type Tab = "cars" | "paint" | "rims" | "plates" | "lights" | "exhaust" | "mods"
 -- A cosmetic slot or the per-car plate.
 type Slot = string
 
@@ -171,6 +173,16 @@ local TABS: { Types.TabDef } = {
 	-- (GarageConfig.views has the owner's words); it comes back in an update.
 	{ id = "exhaust", label = "EXHAUST", arabic = "اكزوز", icon = Parts.ICON.exhaust },
 }
+
+-- The body mods, on a car that has a kit (Shared.CarMods; 2026-12-26).
+local MODS_TAB: Types.TabDef = { id = "mods", label = "MODS", arabic = "تعديل", icon = Parts.ICON.mods }
+local function tabsFor(id: string): { Types.TabDef }
+	local out = table.clone(TABS)
+	if CarMods.kitOf(id) then
+		table.insert(out, MODS_TAB)
+	end
+	return out
+end
 
 -- The sets shown as a palette, a grid of swatches: the ones that are
 -- colours. Everything else is a list, a row per item (garage-ui-overhaul).
@@ -345,6 +357,8 @@ end
 local function slotValue(look: Look, slot: Slot): string
 	if slot == "plate" then
 		return look.plate or ""
+	elseif slot == CarLook.MODS then
+		return look.mods or ""
 	elseif table.find(CarLook.EXTRAS, slot) then
 		return (look :: any)[slot] or ""
 	end
@@ -360,7 +374,7 @@ end
 local function setSlot(look: Look, slot: Slot, value: string)
 	if slot == "plate" then
 		look.plate = if value == "" then nil else value
-	elseif table.find(CarLook.EXTRAS, slot) then
+	elseif slot == CarLook.MODS or table.find(CarLook.EXTRAS, slot) then
 		(look :: any)[slot] = if value == "" then nil else value
 	else
 		(look :: any)[slot] = value
@@ -616,9 +630,32 @@ local function plateParts(key: string?): (string?, string?)
 	return region, typed or key
 end
 
+-- The MODS page's cards by key, as last listed.
+local modCards: { [string]: CarMods.Card } = {}
+
 local function entries(): { Types.Entry }
 	local out: { Types.Entry } = {}
-	if tab == "cars" then
+	if tab == "mods" then
+		table.clear(modCards)
+		local forCar = carId
+		for _, card in CarMods.cards(carId, currentView().id) do
+			modCards[card.key] = card
+			table.insert(out, {
+				key = card.key,
+				slot = CarLook.MODS,
+				name = card.name,
+				price = 0,
+				rare = false,
+				shape = "row",
+				fades = false,
+				draw = function(tile: Frame)
+					ModPicture.draw(tile, forCar, card, function()
+						return previewModel, draftLook()
+					end)
+				end,
+			})
+		end
+	elseif tab == "cars" then
 		-- The rarest first (the owner, 2026-12-25: "put in decending order by
 		-- default of rarity").
 		for _, car in Shop.rankCars(SpawnMenu.cars(), "high") do
@@ -862,6 +899,17 @@ local function stateOf(e: Types.Entry): Types.EntryState
 			kind = if driving then "owned" else "note",
 		}
 	end
+	if slot == CarLook.MODS then
+		-- A body mod: free for now, on or off at a tap (tapMod).
+		local card = modCards[e.key]
+		local on = card ~= nil and CarMods.isOn(carId, ctx.draft, card)
+		return {
+			chosen = on,
+			disabled = false,
+			word = if on then "ON CAR" else Loc.t("state.free", nil, "FREE"),
+			kind = if on then "oncar" else "robux",
+		}
+	end
 	local disabled = not showsSlot(slot, ctx.paintable, ctx.hasStrip, ctx.hasTips, ctx.hasWindows)
 	local onCar = slotValue(ctx.saved, slot) == e.key
 	local owned = slot == "plate" or CosmeticsConfig.isStock(e.key) or ctx.owned[e.key] == true
@@ -905,6 +953,9 @@ local function triedHere(): { slot: string, id: string }?
 	return if p.slot == slot then p else nil
 end
 
+-- The MODS card tapped last this visit.
+local lastMod: string? = nil
+
 -- What the action button does and the line that names it.
 local function foot(): Types.Foot
 	if tab == "cars" then
@@ -942,6 +993,19 @@ local function foot(): Types.Foot
 		end
 	end
 	local draft = draftLook()
+	if tab == "mods" then
+		-- What was tapped last, or the ready-made build the car wears.
+		local card = if lastMod then modCards[lastMod] else nil
+		if not card or not CarMods.isOn(carId, draft, card) then
+			card = nil
+			for _, c in CarMods.cards(carId, "builds") do
+				if CarMods.isOn(carId, draft, c) then
+					card = c
+				end
+			end
+		end
+		return { name = if card then card.name else "Your own", rare = false, action = "oncar", price = 0, entry = nil }
+	end
 	if tab == "plates" then
 		local key = slotValue(draft, "plate")
 		return { name = if key == "" then "My plate" else shownPlate(key), rare = false, action = "oncar", price = 0, entry = nil }
@@ -1017,7 +1081,17 @@ local function setPeek(e: Types.Entry?)
 		if mine ~= peekToken or not inside or sheet ~= nil then
 			return
 		end
-		peek = { slot = slot, id = e.key }
+		local id = e.key
+		if slot == CarLook.MODS then
+			-- (One that is on already: nothing to show.)
+			local card = modCards[e.key]
+			local draft = draftLook()
+			if not card or CarMods.isOn(carId, draft, card) then
+				return
+			end
+			id = CarMods.tapped(carId, draft, card) or ""
+		end
+		peek = { slot = slot, id = id }
 		applyPreview()
 	end)
 end
@@ -1080,6 +1154,7 @@ local function showCash()
 end
 
 local fillTab: () -> ()
+local buildView: (snap: boolean, still: boolean?) -> ()
 
 local function refresh()
 	local v = view
@@ -1309,6 +1384,38 @@ local function flipExtra()
 	end)
 end
 
+-- A body mod: on, or off again, at once and saved for this car, as the
+-- BUMPER switch is (free, so nothing to EQUIP, and a build is made up of
+-- many of them). The camera goes to its part.
+local function tapMod(key: string)
+	local card = modCards[key]
+	if not card then
+		return
+	end
+	local draft = draftLook()
+	if card.key == "build/0" and draft.mods == nil then
+		GarageSounds.play("tap")
+		return
+	end
+	local word, frees = CarMods.tapped(carId, draft, card)
+	previewing = nil
+	peekToken += 1
+	peek = nil
+	lastMod = key
+	want[CarLook.MODS] = word or ""
+	sendEquip(CarLook.MODS)
+	if frees then
+		-- It takes the place of the garage's own (an exhaust tip, a tint).
+		want[frees] = CosmeticsConfig.stockId(frees :: Category)
+		sendEquip(frees)
+	end
+	GarageView.carChanged()
+	refresh()
+	partOn()
+	popCard(key)
+	GarageView.focus(card.shot)
+end
+
 local function choosePlate(key: string)
 	-- Tried on, as an item is (chooseItem): EQUIP puts it on this car.
 	local p = previewing
@@ -1354,12 +1461,17 @@ local function chooseCar(id: string)
 		return -- another car was tapped meanwhile, and is up or on its way
 	end
 	previewModel = GarageView.preview()
+	-- MODS is there or not by the car.
+	local tabsChange = (CarMods.kitOf(id) ~= nil) ~= (CarMods.kitOf(carId) ~= nil)
 	carId = id
+	lastMod = nil
 	lastApplied = nil
 	attachRev()
 	-- The items read the car (the Factory swatch, paint, plate art); MY CARS
 	-- itself only repaints, so its list keeps its scroll.
-	if tab ~= "cars" then
+	if tabsChange then
+		buildView(false, true)
+	elseif tab ~= "cars" then
 		fillTab()
 	end
 	refresh()
@@ -1549,6 +1661,8 @@ local function tapEntry(e: Types.Entry)
 		chooseCar(e.key)
 	elseif slot == "plate" then
 		choosePlate(e.key)
+	elseif slot == CarLook.MODS then
+		tapMod(e.key)
 	else
 		chooseItem(slot :: Category, e.key)
 	end
@@ -1674,7 +1788,6 @@ local function setCollapsed(c: boolean)
 	GarageView.setPanelOpen(not c)
 end
 
-local buildView: (snap: boolean, still: boolean?) -> ()
 
 -- A phone's next frame of the garage (the menu follows it too); the view is
 -- built again by the attribute's change (GaragePanel.start). A PC has one.
@@ -1696,7 +1809,7 @@ local function makeCtx(g: ScreenGui): Types.Ctx
 		screen = Parts.screen(g),
 		top = nil,
 		title = { en = "GARAGE", ar = "كراج" },
-		tabs = TABS,
+		tabs = tabsFor(carId),
 		tab = function()
 			return tab
 		end,
@@ -1954,6 +2067,7 @@ local function onEnter(id: string, preview: Model)
 	Players.LocalPlayer:SetAttribute(OPEN_ATTRIBUTE, true)
 	collapsed = false
 	tab = "paint"
+	lastMod = nil
 	carId = id
 	previewModel = preview
 	previewing = nil

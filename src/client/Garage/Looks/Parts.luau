@@ -39,7 +39,7 @@ local Parts = {}
 -- art/garage/out/garage_icons.png, 128 px cells.
 Parts.ICONS = "rbxassetid://71924428072059"
 Parts.ICON_CELL = 128
-Parts.ICON = { cars = 0, paint = 1, rims = 2, plates = 3, lights = 4, decal = 5, exhaust = 6, layout = 7 }
+Parts.ICON = { cars = 0, paint = 1, rims = 2, plates = 3, lights = 4, decal = 5, exhaust = 6, layout = 7, mods = -1 } -- (mods: drawn, UI/Screens/Garage garageIcon)
 -- The top bar's sheet (art/topbar, 128 px cells): GARAGE, RESET, VIEW,
 -- STYLE, SETTINGS; the menu's SETTINGS word wears its gear.
 Parts.TOPBAR_ICONS = "rbxassetid://115983636701904"

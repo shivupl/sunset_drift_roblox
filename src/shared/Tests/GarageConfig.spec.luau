@@ -6,7 +6,7 @@ local Tests = require(script.Parent)
 type T = Tests.T
 
 -- The panel's categories (GaragePanel TABS).
-local TABS = { "cars", "paint", "rims", "plates", "lights", "exhaust" }
+local TABS = { "cars", "paint", "rims", "plates", "lights", "exhaust", "mods" }
 
 return function(t: T)
 	local wheels: { [string]: boolean } = {}

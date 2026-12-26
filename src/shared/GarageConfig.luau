@@ -318,6 +318,10 @@ GarageConfig.shots = {
 	-- exhaust, wheels and seats all change (its spoiler alone, close on the
 	-- boot lid at 3.4 m, until 2026-12-23).
 	kit = { faceDeg = 130, aim = "box", box = { x = 0, y = 0.5, z = -0.25 }, distanceM = 5.2, eyeHeightM = 1.5 },
+	-- The MODS page's own (2026-12-26): the nose from its right corner (front
+	-- bumper, grille, fenders), and the bonnet from above it.
+	front = { faceDeg = 32, aim = "box", box = { x = 0, y = 0.42, z = 0.8 }, distanceM = 4.2, eyeHeightM = 1.1 },
+	bonnet = { faceDeg = 22, aim = "box", box = { x = 0, y = 0.55, z = 0.65 }, distanceM = 3.8, eyeHeightM = 2.3 },
 	-- The same side, lower: the BUMPER switch.
 	bumper = { faceDeg = 145, aim = "box", box = { x = 0, y = 0.4, z = -0.9 }, distanceM = 3.6, eyeHeightM = 1.1 },
 	-- In the cabin, from between the front seats' backs to the dash: the
@@ -399,6 +403,16 @@ GarageConfig.views = {
 	rims = { { id = "rims", label = "RIMS", shot = "wheel" } },
 	plates = { { id = "plates", label = "PLATES", shot = "plate" } },
 	lights = { { id = "head", label = "HEADLIGHTS", shot = "head" }, { id = "underglow", label = "UNDERGLOW", shot = "full" } },
+	-- The body mods of a car with a kit (Shared.CarMods; the Kamri '07's,
+	-- 2026-12-26). The owner: "something that is more important for
+	-- customizing is not so much colors etc but like bumper removals and more
+	-- cultural stuff". A tap on a card takes the camera to its part.
+	mods = {
+		{ id = "builds", label = "BUILDS", shot = "full" },
+		{ id = "body", label = "BODY", shot = "full" },
+		{ id = "wheels", label = "WHEELS", shot = "full" },
+		{ id = "extras", label = "EXTRAS", shot = "full" },
+	},
 	exhaust = { { id = "tips", label = "TIPS", shot = "exhaustTips" }, { id = "flames", label = "FLAMES", shot = "exhaustFlames" } },
 } :: { [string]: { View } }
 
@@ -532,6 +546,7 @@ GarageConfig.swapSound = {
 	head = "switch",
 	tail = "switch",
 	decal = "tap",
+	extras = "tap", -- the MODS page's film, writing, plates and lamps
 	-- 2026-12-07: no impact-wrench drilling noise when swapping exhaust tips or flames.
 	tips = "",
 	flames = "",
