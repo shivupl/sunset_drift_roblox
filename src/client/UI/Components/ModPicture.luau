@@ -15,6 +15,7 @@ local Theme = require(Shared:WaitForChild("UI"):WaitForChild("Theme"))
 local UI = script.Parent.Parent
 local Make = require(UI:WaitForChild("Make"))
 local CarPreview = require(UI:WaitForChild("CarPreview"))
+local CarCosmetics = require(UI.Parent:WaitForChild("CarCosmetics"))
 
 local ModPicture = {}
 
@@ -175,7 +176,8 @@ function ModPicture.draw(tile: Frame, carId: string, card: CarMods.Card, car: ()
 	local slot, option = card.slot :: string, card.option :: string
 	if slot == "stance" then
 		ground(tile)
-		stance(tile, kit.stances[option])
+		-- (Stock: no drop.)
+		stance(tile, kit.stances[option] or { frontDropM = 0, rearDropM = 0, frontTiltDeg = 0, rearTiltDeg = 0, trackM = 0 })
 		return
 	end
 
@@ -239,6 +241,98 @@ function ModPicture.draw(tile: Frame, carId: string, card: CarMods.Card, car: ()
 			-- (A cut on the left is seen from the left.)
 			else Vector3.new(if string.find(option, "left", 1, true) then -0.6 else 0.6, 0.25, if z > 0 then 1 else -1)
 		pieces3d(tile, carId, items, side)
+	end)
+end
+
+-- A family's picture on the MODS page's menu: the car on the turntable as it
+-- is now, near the part the family changes (CarKits/Kamri07Menu's `picture`),
+-- or the whole of it (BUILDS). Only the pieces near that part are copied: the
+-- page has seven of these.
+function ModPicture.family(tile: Frame, carId: string, family: CarMods.Family, car: () -> (Model?, CarLook.Look))
+	local want = family.picture
+	local dressed: string? = nil
+	task.spawn(function()
+		if want and want.wear then
+			BodyBuilder.fetchIds(CarMods.needed(carId, CarMods.encode(carId, want.wear), {}))
+		end
+		later(function()
+			local model, worn = car()
+			if not tile:IsDescendantOf(game) or not model or model:GetAttribute(VehicleRig.CAR_ID_ATTRIBUTE) ~= carId then
+				return
+			end
+			if not want then
+				CarPreview.of(tile, model, carId, worn, worn, "front", nil, BUILD_CLOSER)
+				return
+			end
+			if want.wear then
+				local choices = CarMods.shown(carId, worn)
+				for slot, option in want.wear do
+					choices[slot] = option
+				end
+				dressed = CarMods.encode(carId, choices)
+			end
+			local shown = table.clone(worn)
+			shown.mods = dressed or worn.mods
+			local port = Instance.new("ViewportFrame")
+			port.Name = "Part"
+			port.BackgroundTransparency = 1
+			port.Size = UDim2.fromScale(1, 1)
+			port.Ambient, port.LightColor, port.LightDirection = EYE.ambient, EYE.light, EYE.lightFrom
+			local base = VehicleRig.handles(model).chassis.CFrame
+			local ok, err = pcall(function(): any
+				if dressed then
+					CarCosmetics.apply(model, shown, carId)
+				end
+				-- What of the car can be seen, in the car's own space.
+				local seen: { { part: BasePart, lo: Vector3, hi: Vector3 } } = {}
+				local lo, hi = Vector3.one * math.huge, Vector3.one * -math.huge
+				for _, d in model:GetDescendants() do
+					if d:IsA("BasePart") and d.Transparency < 0.95 then
+						local at = base:ToObjectSpace(d.CFrame)
+						local h = d.Size / 2
+						local r, u, b = at.RightVector * h.X, at.UpVector * h.Y, at.LookVector * h.Z
+						local reach = Vector3.new(math.abs(r.X) + math.abs(u.X) + math.abs(b.X), math.abs(r.Y) + math.abs(u.Y) + math.abs(b.Y), math.abs(r.Z) + math.abs(u.Z) + math.abs(b.Z))
+						table.insert(seen, { part = d, lo = at.Position - reach, hi = at.Position + reach })
+						lo, hi = lo:Min(at.Position - reach), hi:Max(at.Position + reach)
+					end
+				end
+				local half = (hi - lo) / 2
+				local aim = (lo + hi) / 2 + half * want.at
+				local span = half.Z * 2 * want.span
+				for _, s in seen do
+					local near = if want.only then table.find(want.only, s.part.Name) ~= nil else s.lo.Z < aim.Z + span and s.hi.Z > aim.Z - span
+					if near then
+						local copy = s.part:Clone()
+						for _, d in copy:GetDescendants() do
+							if not d:IsA("SurfaceAppearance") and not d:IsA("DataModelMesh") and not d:IsA("Decal") then
+								d:Destroy()
+							end
+						end
+						copy.Anchored = true
+						copy.CFrame = base:ToObjectSpace(s.part.CFrame)
+						copy.Parent = port
+					end
+				end
+				local cam = Instance.new("Camera")
+				cam.FieldOfView = EYE.fov
+				local aspect = math.max(tile.AbsoluteSize.X, 1) / math.max(tile.AbsoluteSize.Y, 1)
+				local distance = span / 2 / (math.tan(math.rad(EYE.fov) / 2) * aspect)
+				cam.CFrame = CFrame.lookAt(aim + want.from.Unit * distance, aim)
+				cam.Parent = port
+				port.CurrentCamera = cam
+				return nil
+			end)
+			if dressed then
+				pcall(CarCosmetics.apply, model, worn, carId)
+			end
+			if ok then
+				Make.corner(port :: any, Theme.radius.md)
+				port.Parent = tile
+			else
+				port:Destroy()
+				warn(`[ModPicture] {family.id}: {err}`)
+			end
+		end)
 	end)
 end
 

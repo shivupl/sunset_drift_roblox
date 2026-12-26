@@ -324,6 +324,9 @@ GarageConfig.shots = {
 	bonnet = { faceDeg = 22, aim = "box", box = { x = 0, y = 0.55, z = 0.65 }, distanceM = 3.8, eyeHeightM = 2.3 },
 	-- The same side, lower: the BUMPER switch.
 	bumper = { faceDeg = 145, aim = "box", box = { x = 0, y = 0.4, z = -0.9 }, distanceM = 3.6, eyeHeightM = 1.1 },
+	-- Both from the car's left, for what is cut or off on that side.
+	frontLeft = { faceDeg = 328, aim = "box", box = { x = 0, y = 0.42, z = 0.8 }, distanceM = 4.2, eyeHeightM = 1.1 },
+	bumperLeft = { faceDeg = 215, aim = "box", box = { x = 0, y = 0.4, z = -0.9 }, distanceM = 3.6, eyeHeightM = 1.1 },
 	-- In the cabin, from between the front seats' backs to the dash: the
 	-- Kamri Lux's (GarageConfig.packs.cabin). Its numbers are that car's.
 	cabin = { faceDeg = 165.5, aim = "box", box = { x = -0.13, y = 0.72, z = 0.26 }, distanceM = 1.42, eyeHeightM = 1.62, fovDeg = 70, inside = true },
@@ -407,11 +410,19 @@ GarageConfig.views = {
 	-- 2026-12-26). The owner: "something that is more important for
 	-- customizing is not so much colors etc but like bumper removals and more
 	-- cultural stuff". A tap on a card takes the camera to its part.
+	-- MENU is the page's own menu of families, the rest a family each
+	-- (2026-12-27; the kit's menu, CarKits/Kamri07Menu, says what is in
+	-- them): no sub-tabs, a BACK over the family open. Until then four
+	-- sub-tabs (BUILDS, BODY, WHEELS, EXTRAS).
 	mods = {
+		{ id = "menu", label = "MODS", shot = "full" },
 		{ id = "builds", label = "BUILDS", shot = "full" },
-		{ id = "body", label = "BODY", shot = "full" },
-		{ id = "wheels", label = "WHEELS", shot = "full" },
-		{ id = "extras", label = "EXTRAS", shot = "full" },
+		{ id = "bumpers", label = "BUMPERS", shot = "front" },
+		{ id = "body", label = "BODY", shot = "bonnet" },
+		{ id = "stance", label = "STANCE", shot = "side" },
+		{ id = "lights", label = "LIGHTS", shot = "head" },
+		{ id = "cabin", label = "CABIN", shot = "side" },
+		{ id = "film", label = "FILM & DUST", shot = "full" },
 	},
 	exhaust = { { id = "tips", label = "TIPS", shot = "exhaustTips" }, { id = "flames", label = "FLAMES", shot = "exhaustFlames" } },
 } :: { [string]: { View } }
@@ -546,7 +557,10 @@ GarageConfig.swapSound = {
 	head = "switch",
 	tail = "switch",
 	decal = "tap",
-	extras = "tap", -- the MODS page's film, writing, plates and lamps
+	-- The MODS page's families that are not bolted on.
+	lights = "switch",
+	cabin = "tap",
+	film = "tap",
 	-- 2026-12-07: no impact-wrench drilling noise when swapping exhaust tips or flames.
 	tips = "",
 	flames = "",

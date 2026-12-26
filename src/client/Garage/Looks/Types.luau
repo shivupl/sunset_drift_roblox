@@ -7,6 +7,9 @@
 -- choice and the talk with the server; a layout draws them and hands taps
 -- back.
 
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local CarLook = require(Shared:WaitForChild("CarLook"))
+local CarMods = require(Shared:WaitForChild("CarMods"))
 local ItemPicture = require(script.Parent.Parent.Parent:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("ItemPicture"))
 local Make = require(script.Parent.Parent.Parent:WaitForChild("UI"):WaitForChild("Make"))
 
@@ -73,7 +76,8 @@ export type EntryState = {
 -- What the action button does now: BUY the preview, DRIVE THIS car (or
 -- the green action `label` names: SPAWN THIS CAR), wait (`label`, faded),
 -- or nothing (the item showing is already on the car).
-export type Action = "buy" | "drive" | "wait" | "oncar" | "none"
+-- "clear": the plain second button (`label`: RESET).
+export type Action = "buy" | "drive" | "wait" | "oncar" | "clear" | "none"
 export type Foot = {
 	name: string,
 	rare: boolean,
@@ -96,6 +100,19 @@ export type Form = { root: GuiObject, fills: boolean }
 -- it (SHOWROOM), for a form that fills it (the store's shelf sizes its
 -- rows to it).
 export type FormBuilder = (parent: Frame, width: number, shade: boolean, scroller: string?, height: number?) -> Form
+
+-- The MODS page (Shared.CarMods), for a layout that draws its menu of
+-- families and their rows (UI/Components/ModsMenu).
+export type Mods = {
+	carId: string,
+	families: { CarMods.Family },
+	family: CarMods.Family?, -- the one open; nil: the menu of them
+	choices: () -> CarMods.Choices, -- what the car wears of the kit
+	count: (family: CarMods.Family) -> number, -- how many of its parts are changed
+	set: (row: CarMods.Row, option: string, shot: string?) -> (),
+	open: (id: string?) -> (), -- a family, or the menu again
+	car: () -> (Model?, CarLook.Look), -- the car to picture, and its look now
+}
 
 export type Actions = {
 	tab: (id: string) -> (),
@@ -141,6 +158,8 @@ export type Ctx = {
 	-- A search over the items (the menu's cars), for a layout with a box.
 	search: { get: () -> string, set: (q: string) -> (), has: () -> boolean }?,
 	act: Actions,
+	-- The MODS page, while it is the one showing.
+	mods: (() -> Mods?)?,
 	-- The piece that comes off this car, on or off (the garage's DRIFT KIT or
 	-- BUMPER switch); slot(): which it is, nil on a car without one.
 	comesOff: { slot: () -> ("kit" | "bumper")?, on: () -> boolean, flip: () -> () }?,

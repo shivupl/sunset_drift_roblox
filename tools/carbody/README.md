@@ -210,7 +210,7 @@ A kit is a car's extra pieces (cut bumpers, an engine bay, wheels, film, writing
 |---|---|
 | `src/shared/CarKits/Kamri07Kit.luau` | slots, options, builds, what each hides, every piece's size, place and colour |
 | `src/shared/CarKits/Kamri07Ids.luau` | the 194 mesh ids from the owner's Studio import |
-| `src/shared/CarKits/Kamri07Menu.luau` | the garage's MODS page: names, page, camera shot |
+| `src/shared/CarKits/Kamri07Menu.luau` | the garage's MODS page: the families, their rows, names, camera shots, and what is held out (`menu.held`) |
 | `src/shared/CarMods.luau` | the rules, shared by server and client (saved word, what stands back for what) |
 | `src/client/CarKit.luau` | puts the pieces on a car, on every client |
 
@@ -221,7 +221,9 @@ A kit is a car's extra pieces (cut bumpers, an engine bay, wheels, film, writing
 - **Garage items and kit options for the same place** (tips, tint, tail lights, sun strip): the last one chosen shows, the other goes back to stock.
 - **Kit wheels keep their own colour** in the Factory rim paint and take a bought one.
 - **No maker's badge:** the store car's engine piece `P50` has one; the kit's own engine covers it with the bonnet off (looked at from above and in front).
-- **Dust and stickers wait for five pictures** in `kamri07-port/textures/`. Once uploaded, declare them in `default.project.json` under `ReplicatedStorage.CarLooks` (as `Kamri_Rim` is) named `K07_Dust_Top`, `K07_Dust_Side`, `K07_Dust_Screen`, `K07_Dust_Glass`, `K07_Stickers_Clean`, `AlphaMode` Transparency. Their cards and their part of the builds then appear without code.
+- **Dust has its four pictures** (uploaded 2026-12-27, declared in `default.project.json` under `ReplicatedStorage.CarLooks` as `K07_Dust_Top`, `_Side`, `_Screen`, `_Glass`, `AlphaMode` Transparency). A piece whose picture is not declared there is not offered (`CarMods.offered`).
+- **Wheels, stickers and writing are held out** (`Kamri07Menu` `menu.held`, the owner 2026-12-27). To bring one back: take its slot off that list and give it a row; stickers also need `K07_Stickers_Clean` uploaded and declared.
+- **A piece hidden by a cut or missing panel is neither fetched nor missed** (`CarMods.resolve`). Until 2026-12-27 one cut corner kept all the dust off the car.
 - **Another car's kit:** three files like the Kamri's and a line in `CarMods`' list of kits.
 
 ## Finding store cars

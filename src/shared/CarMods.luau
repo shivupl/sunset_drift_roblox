@@ -27,6 +27,9 @@ export type Paint = Kamri07Kit.Paint
 export type Stance = Kamri07Kit.Stance
 export type Choices = { [string]: string }
 export type Menu = typeof(Kamri07Menu)
+export type Family = Kamri07Menu.Family
+export type Row = Kamri07Menu.Row
+export type Option = Kamri07Menu.Option
 
 CarMods.STOCK = "stock"
 -- The word in a look: longer than any kit can need, and short enough for the
@@ -70,7 +73,13 @@ function CarMods.encode(carId: string, choices: Choices): string?
 	return if #out > 0 then table.concat(out) else nil
 end
 
--- The word's choices; whatever this car's kit does not have is dropped.
+-- Whether a slot is out of the game for now (the menu's `held`).
+local function held(carId: string, slotId: string): boolean
+	return table.find(kits[carId].menu.held, slotId) ~= nil
+end
+
+-- The word's choices; whatever this car's kit does not have, or has out of the
+-- game for now, is dropped.
 function CarMods.decode(carId: string, word: any): Choices
 	local out: Choices = {}
 	local kit = CarMods.kitOf(carId)
@@ -81,7 +90,7 @@ function CarMods.decode(carId: string, word: any): Choices
 		local slot = kit.slots[string.find(LETTERS, letter, 1, true) :: number]
 		local n = tonumber(digit) :: number
 		local option = if slot and n > 0 then slot.options[n + 1] else nil
-		if slot and option then
+		if slot and option and not held(carId, slot.id) then
 			out[slot.id] = option
 		end
 	end
@@ -106,7 +115,7 @@ end
 -- Whether an option can be shown: a picture it wears may not be in the game.
 function CarMods.offered(carId: string, slotId: string, option: string): boolean
 	local kit = CarMods.kitOf(carId)
-	if not kit then
+	if not kit or held(carId, slotId) then
 		return false
 	end
 	for _, piece in kit.pieces do
@@ -126,8 +135,9 @@ local function stoodBack(kit: Kit, slot: string, look: { [string]: any }): boole
 end
 
 ------------------------------------------------------------------------
--- The garage's MODS page: every option a card, "slot/option", and the
--- ready-made builds "build/1".. ("build/0": the car as it came).
+-- The garage's MODS page: a menu of families, each a page of rows (a part and
+-- its choices) or of cards ("slot/option", and the ready-made builds
+-- "build/1".., "build/0" the car as it came).
 ------------------------------------------------------------------------
 
 export type Card = { key: string, name: string, shot: string, slot: string?, option: string?, build: { [string]: string }? }
@@ -156,17 +166,90 @@ function CarMods.cards(carId: string, view: string): { Card }
 		end
 		return out
 	end
-	for _, slot in k.menu.slots do
-		if slot.view ~= view then
-			continue
-		end
-		for _, option in slot.options do
-			if CarMods.offered(carId, slot.id, option.id) then
-				table.insert(out, { key = `{slot.id}/{option.id}`, name = option.name, shot = slot.shot, slot = slot.id, option = option.id })
+	local family = CarMods.family(carId, view)
+	local slot = if family then family.cards else nil
+	if family and slot then
+		for _, option in k.menu.cards[slot] do
+			if option.id == CarMods.STOCK or CarMods.offered(carId, slot, option.id) then
+				table.insert(out, { key = `{slot}/{option.id}`, name = option.name, shot = family.shot, slot = slot, option = option.id })
 			end
 		end
 	end
 	return out
+end
+
+-- The menu's families, and one of them.
+function CarMods.families(carId: string): { Family }
+	local k = kits[carId]
+	return if k then k.menu.families else {}
+end
+
+function CarMods.family(carId: string, id: string): Family?
+	for _, f in CarMods.families(carId) do
+		if f.id == id then
+			return f
+		end
+	end
+	return nil
+end
+
+-- What a look shows of the kit: its choices, less what stands back for the
+-- garage's own item.
+function CarMods.shown(carId: string, look: { [string]: any }): Choices
+	local kit = CarMods.kitOf(carId)
+	local choices = CarMods.decode(carId, look.mods)
+	if kit then
+		for slot in kit.standsBack do
+			if stoodBack(kit, slot, look) then
+				choices[slot] = nil
+			end
+		end
+	end
+	return choices
+end
+
+-- How many of a family's parts are not stock, or of the whole car's
+-- (`family` nil).
+function CarMods.count(carId: string, look: { [string]: any }, family: Family?): number
+	local choices = CarMods.shown(carId, look)
+	local n = 0
+	if not family then
+		for _ in choices do
+			n += 1
+		end
+		return n
+	end
+	if family.cards and choices[family.cards] then
+		n += 1
+	end
+	for _, row in family.rows do
+		if choices[row.slot] then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- The build a look wears, if it is one as it comes.
+function CarMods.buildOn(carId: string, look: { [string]: any }): Card?
+	for _, card in CarMods.cards(carId, "builds") do
+		if CarMods.isOn(carId, look, card) then
+			return card
+		end
+	end
+	return nil
+end
+
+-- A family's parts all back to stock: the word after.
+function CarMods.cleared(carId: string, look: { [string]: any }, family: Family): string?
+	local choices = CarMods.decode(carId, look.mods)
+	if family.cards then
+		choices[family.cards] = nil
+	end
+	for _, row in family.rows do
+		choices[row.slot] = nil
+	end
+	return CarMods.encode(carId, choices)
 end
 
 -- Whether a look has a card's thing on.
@@ -176,23 +259,18 @@ function CarMods.isOn(carId: string, look: { [string]: any }, card: Card): boole
 	end
 	local kit = CarMods.kitOf(carId)
 	local slot = card.slot
-	return kit ~= nil and slot ~= nil and CarMods.decode(carId, look.mods)[slot] == card.option and not stoodBack(kit, slot, look)
+	return kit ~= nil and slot ~= nil and (CarMods.shown(carId, look)[slot] or CarMods.STOCK) == card.option
 end
 
--- The word after a card is tapped: its thing on, or off again if it was on.
--- With it, the garage's own slot whose item it takes the place of, if any.
-function CarMods.tapped(carId: string, look: { [string]: any }, card: Card): (string?, string?)
-	local on = CarMods.isOn(carId, look, card)
-	if card.build then
-		return if on then nil else CarMods.encode(carId, card.build), nil
-	end
+-- The word with a slot set ("stock": back as it came). With it, the garage's
+-- own slot whose item it takes the place of, if any.
+function CarMods.set(carId: string, look: { [string]: any }, slot: string, option: string): (string?, string?)
 	local kit = CarMods.kitOf(carId)
-	local slot, option = card.slot, card.option
-	if not kit or not slot or not option then
+	if not kit then
 		return look.mods, nil
 	end
 	local choices = CarMods.decode(carId, look.mods)
-	if on then
+	if option == CarMods.STOCK then
 		choices[slot] = nil
 	else
 		choices[slot] = option
@@ -207,7 +285,19 @@ function CarMods.tapped(carId: string, look: { [string]: any }, card: Card): (st
 			choices[other] = nil
 		end
 	end
-	return CarMods.encode(carId, choices), if not on and stoodBack(kit, slot, look) then kit.standsBack[slot] else nil
+	return CarMods.encode(carId, choices), if option ~= CarMods.STOCK and stoodBack(kit, slot, look) then kit.standsBack[slot] else nil
+end
+
+-- The word after a card is tapped: its thing on, or off again if it was on.
+function CarMods.tapped(carId: string, look: { [string]: any }, card: Card): (string?, string?)
+	local on = CarMods.isOn(carId, look, card)
+	if card.build then
+		return if on then nil else CarMods.encode(carId, card.build), nil
+	end
+	if not card.slot or not card.option then
+		return look.mods, nil
+	end
+	return CarMods.set(carId, look, card.slot, if on then CarMods.STOCK else card.option)
 end
 
 -- What a car with these choices is made of.
@@ -258,8 +348,23 @@ function CarMods.resolve(carId: string, word: any, look: { [string]: any }, have
 			choices[slot] = nil
 		end
 	end
+	-- (What sits on a panel that is off or cut, by the choices as they stand.)
+	local function clashing(): { string }
+		local out: { string } = {}
+		for _, c in kit.clashes do
+			if choices[c.slot] == c.option then
+				for _, p in c.hide do
+					table.insert(out, p)
+				end
+			end
+		end
+		return out
+	end
+	-- A piece hidden anyway is not missed: `needed` never fetches it, and all
+	-- the dust stayed off a car with one corner cut (Play, 2026-12-27).
+	local unseen = clashing()
 	for name, piece in kit.pieces do
-		if piece.slot ~= "wheels" and isOn(choices, piece.slot, piece.option) and not (have(name) and pictured(piece)) then
+		if piece.slot ~= "wheels" and isOn(choices, piece.slot, piece.option) and not (have(name) and pictured(piece)) and not matches(name, unseen) then
 			choices[piece.slot] = nil
 		end
 	end
@@ -271,14 +376,7 @@ function CarMods.resolve(carId: string, word: any, look: { [string]: any }, have
 		end
 	end
 
-	local clash: { string } = {}
-	for _, c in kit.clashes do
-		if choices[c.slot] == c.option then
-			for _, p in c.hide do
-				table.insert(clash, p)
-			end
-		end
-	end
+	local clash = clashing()
 	local function under(name: string, piece: Piece): boolean
 		-- ("fenders" is two groups, by the piece's side.)
 		local group = piece.option .. (if piece.option == "fenders" then string.sub(name, -2) else "")

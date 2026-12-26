@@ -636,6 +636,8 @@ local modCards: { [string]: CarMods.Card } = {}
 local function entries(): { Types.Entry }
 	local out: { Types.Entry } = {}
 	if tab == "mods" then
+		-- (BUILDS and STANCE; the menu and the other families have no cards:
+		-- modsNow.)
 		table.clear(modCards)
 		local forCar = carId
 		for _, card in CarMods.cards(carId, currentView().id) do
@@ -953,9 +955,6 @@ local function triedHere(): { slot: string, id: string }?
 	return if p.slot == slot then p else nil
 end
 
--- The MODS card tapped last this visit.
-local lastMod: string? = nil
-
 -- What the action button does and the line that names it.
 local function foot(): Types.Foot
 	if tab == "cars" then
@@ -994,17 +993,16 @@ local function foot(): Types.Foot
 	end
 	local draft = draftLook()
 	if tab == "mods" then
-		-- What was tapped last, or the ready-made build the car wears.
-		local card = if lastMod then modCards[lastMod] else nil
-		if not card or not CarMods.isOn(carId, draft, card) then
-			card = nil
-			for _, c in CarMods.cards(carId, "builds") do
-				if CarMods.isOn(carId, draft, c) then
-					card = c
-				end
-			end
+		-- A family's parts changed, and RESET for them; else the build.
+		local family = CarMods.family(carId, currentView().id)
+		if family and family.cards ~= "builds" then
+			local n = CarMods.count(carId, draft, family)
+			local name = if n == 0 then "Stock" elseif n == 1 then "1 mod on" else `{n} mods on`
+			return { name = name, rare = false, action = if n > 0 then "clear" else "none", price = 0, entry = nil, label = Loc.t("action.reset", nil, "RESET") }
 		end
-		return { name = if card then card.name else "Your own", rare = false, action = "oncar", price = 0, entry = nil }
+		local build = CarMods.buildOn(carId, draft)
+		local n = CarMods.count(carId, draft)
+		return { name = if build then build.name elseif n == 1 then "1 mod on" else `{n} mods on`, rare = false, action = "none", price = 0, entry = nil }
 	end
 	if tab == "plates" then
 		local key = slotValue(draft, "plate")
@@ -1384,36 +1382,48 @@ local function flipExtra()
 	end)
 end
 
--- A body mod: on, or off again, at once and saved for this car, as the
--- BUMPER switch is (free, so nothing to EQUIP, and a build is made up of
--- many of them). The camera goes to its part.
-local function tapMod(key: string)
-	local card = modCards[key]
-	if not card then
-		return
-	end
-	local draft = draftLook()
-	if card.key == "build/0" and draft.mods == nil then
-		GarageSounds.play("tap")
-		return
-	end
-	local word, frees = CarMods.tapped(carId, draft, card)
+-- The body mods changed: at once and saved for this car, as the BUMPER switch
+-- is (free, so nothing to EQUIP, and a build is made up of many of them). The
+-- camera goes to the part. `frees`: the garage's own item it takes the place
+-- of (an exhaust tip, a tint).
+local function putMods(word: string?, frees: string?, shot: string)
 	previewing = nil
 	peekToken += 1
 	peek = nil
-	lastMod = key
 	want[CarLook.MODS] = word or ""
 	sendEquip(CarLook.MODS)
 	if frees then
-		-- It takes the place of the garage's own (an exhaust tip, a tint).
 		want[frees] = CosmeticsConfig.stockId(frees :: Category)
 		sendEquip(frees)
 	end
 	GarageView.carChanged()
 	refresh()
 	partOn()
+	GarageView.focus(shot)
+end
+
+-- A build's or a stance's card: on, or off again.
+local function tapMod(key: string)
+	local card = modCards[key]
+	if not card then
+		return
+	end
+	local draft = draftLook()
+	if CarMods.isOn(carId, draft, card) and (card.key == "build/0" or card.option == CarMods.STOCK) then
+		GarageSounds.play("tap")
+		return
+	end
+	local word, frees = CarMods.tapped(carId, draft, card)
+	putMods(word, frees, card.shot)
 	popCard(key)
-	GarageView.focus(card.shot)
+end
+
+-- RESET: the open family's parts back to stock.
+local function clearMods()
+	local family = CarMods.family(carId, currentView().id)
+	if family then
+		putMods(CarMods.cleared(carId, draftLook(), family), nil, family.shot)
+	end
 end
 
 local function choosePlate(key: string)
@@ -1464,7 +1474,6 @@ local function chooseCar(id: string)
 	-- MODS is there or not by the car.
 	local tabsChange = (CarMods.kitOf(id) ~= nil) ~= (CarMods.kitOf(carId) ~= nil)
 	carId = id
-	lastMod = nil
 	lastApplied = nil
 	attachRev()
 	-- The items read the car (the Factory swatch, paint, plate art); MY CARS
@@ -1631,8 +1640,10 @@ local function chooseTab(id: string)
 		return
 	end
 	GarageSounds.play("tab")
-	if tab ~= id then
+	-- (MODS tapped again goes back to its menu.)
+	if tab ~= id or (id == "mods" and currentView().id ~= "menu") then
 		tab = id :: Tab
+		subTab.mods = "menu"
 		fillTab()
 		refresh()
 	end
@@ -1653,6 +1664,39 @@ local function chooseView(id: string)
 		refresh()
 	end
 	focusView()
+end
+
+-- The MODS page for a layout that draws its families (Types.Mods).
+local function modsNow(): Types.Mods?
+	if tab ~= "mods" then
+		return nil
+	end
+	local forCar = carId
+	return {
+		carId = forCar,
+		families = CarMods.families(forCar),
+		family = CarMods.family(forCar, currentView().id),
+		choices = function()
+			return CarMods.shown(forCar, draftLook())
+		end,
+		count = function(family: CarMods.Family)
+			return CarMods.count(forCar, draftLook(), family)
+		end,
+		set = function(row: CarMods.Row, option: string, shot: string?)
+			local draft = draftLook()
+			if sheet or (CarMods.shown(forCar, draft)[row.slot] or CarMods.STOCK) == option then
+				return
+			end
+			local word, frees = CarMods.set(forCar, draft, row.slot, option)
+			putMods(word, frees, shot or row.shot)
+		end,
+		open = function(id: string?)
+			chooseView(id or "menu")
+		end,
+		car = function()
+			return previewModel, draftLook()
+		end,
+	}
 end
 
 local function tapEntry(e: Types.Entry)
@@ -1702,6 +1746,10 @@ local function doAction()
 		else
 			toast(MESSAGES.busy, "info")
 		end
+		return
+	end
+	if tab == "mods" then
+		clearMods()
 		return
 	end
 	local p = triedHere()
@@ -1845,6 +1893,7 @@ local function makeCtx(g: ScreenGui): Types.Ctx
 		carDrive = function()
 			return ""
 		end,
+		mods = modsNow,
 		act = {
 			tab = chooseTab,
 			view = chooseView,
@@ -2067,7 +2116,6 @@ local function onEnter(id: string, preview: Model)
 	Players.LocalPlayer:SetAttribute(OPEN_ATTRIBUTE, true)
 	collapsed = false
 	tab = "paint"
-	lastMod = nil
 	carId = id
 	previewModel = preview
 	previewing = nil
@@ -2282,7 +2330,9 @@ function GaragePanel.start(remotes: Folder)
 			return tab == "cars"
 		end,
 		back = function()
-			if inside and not sheet then
+			if inside and not sheet and tab == "mods" and currentView().id ~= "menu" then
+				chooseView("menu")
+			elseif inside and not sheet then
 				GarageView.leave()
 			end
 		end,

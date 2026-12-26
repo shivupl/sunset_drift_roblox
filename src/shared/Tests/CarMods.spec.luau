@@ -1,6 +1,7 @@
 --!strict
 -- The body mods' rules (Shared.CarMods), on the Kamri '07's kit.
 local CarMods = require(script.Parent.Parent.CarMods)
+local Menu = require(script.Parent.Parent.CarKits.Kamri07Menu)
 local Tests = require(script.Parent)
 type T = Tests.T
 
@@ -24,11 +25,23 @@ return function(t: T)
 	t.ok(not CarMods.isWord(("A1"):rep(33)), "a word has a longest length")
 	local full: CarMods.Choices = {}
 	for _, slot in kit.slots do
-		full[slot.id] = slot.options[#slot.options]
+		if not table.find(Menu.held, slot.id) then
+			full[slot.id] = slot.options[#slot.options]
+		end
 	end
 	local fullWord = CarMods.encode(CAR, full)
 	t.ok(CarMods.isWord(fullWord), "every slot at once still fits")
 	t.eq(CarMods.clean(CAR, fullWord), fullWord, "and comes back the same")
+
+	-- What is out of the game for now (the owner, 2026-12-27) comes off a saved
+	-- look and is in no build.
+	local heldWord = CarMods.encode(CAR, { wheels = "black steel", write_door = "yard", stance = "low" })
+	t.eq(CarMods.clean(CAR, heldWord), CarMods.encode(CAR, { stance = "low" }), "held slots are dropped")
+	for _, card in CarMods.cards(CAR, "builds") do
+		for _, slot in Menu.held do
+			t.ok(card.build ~= nil and card.build[slot] == nil, `{card.name} has no {slot}`)
+		end
+	end
 
 	-- Every table of the kit names things that are there.
 	for name, piece in kit.pieces do
@@ -74,32 +87,67 @@ return function(t: T)
 		return p.slot ~= "front_bumper"
 	end)
 	t.ok(lacking ~= nil and not lacking.hide.P107, "a missing mesh leaves the bumper on")
-	local noWheel = built({ wheels = "black steel", stance = "low" }, nil, function(piece)
-		return piece ~= "B_Tyre"
-	end)
-	t.ok(noWheel ~= nil and noWheel.wheel == nil, "a missing tyre leaves the car's own wheels")
 
-	-- The page: every option of every slot has its card (or is held back for
-	-- a picture), and a tap turns it on, a second one off.
+	-- With only the meshes it asks for here, nothing chosen is dropped: a
+	-- piece a cut or a missing panel hides is not fetched, nor missed.
+	for _, bumper in { "off", "left corner cut", "both corners cut" } do
+		local word = CarMods.encode(CAR, { front_bumper = bumper, rear_bumper = bumper, dust = "on", fog_lamps = "yellow", film_bonnet = "torn", bonnet = "hammered" })
+		local ids = CarMods.needed(CAR, word, {})
+		local b = CarMods.resolve(CAR, word, {}, function(piece)
+			return table.find(ids, CarMods.meshId(CAR, piece) :: number) ~= nil
+		end)
+		t.ok(has(b, "Dust_Roof"), `the dust stays on with the bumpers {bumper}`)
+	end
+
+	-- The page: every option of every slot is in one family, once (or held
+	-- back), it goes on and comes off, and RESET takes its family off alone.
 	local seen: { [string]: boolean } = {}
-	for _, view in { "builds", "body", "wheels", "extras" } do
-		for _, card in CarMods.cards(CAR, view) do
-			t.ok(not seen[card.key], `{card.key} is on the page once`)
-			seen[card.key] = true
+	local function option(family: CarMods.Family, slot: string, id: string)
+		local key = `{slot}/{id}`
+		t.ok(not seen[key], `{key} is on the page once`)
+		seen[key] = true
+		local word = CarMods.set(CAR, {}, slot, id)
+		local look = { mods = word }
+		t.eq(CarMods.shown(CAR, look)[slot], id, `{key} goes on`)
+		t.ok(CarMods.count(CAR, look, family) >= 1, `{key} counts in {family.id}`)
+		t.eq(CarMods.decode(CAR, (CarMods.set(CAR, look, slot, CarMods.STOCK)))[slot], nil, `{key} comes off`)
+		t.eq(CarMods.decode(CAR, CarMods.cleared(CAR, look, family))[slot], nil, `{key} is reset`)
+	end
+	for _, family in CarMods.families(CAR) do
+		t.ok(CarMods.family(CAR, family.id) == family, `{family.id} is found`)
+		for _, card in CarMods.cards(CAR, family.id) do
+			if card.option and card.option ~= CarMods.STOCK then
+				option(family, card.slot :: string, card.option)
+			end
 			local word = CarMods.tapped(CAR, {}, card)
-			if card.key == "build/0" then
-				t.eq(word, nil, "the stock build is no mods")
-			else
-				t.ok(CarMods.isOn(CAR, { mods = word }, card), `{card.key} goes on`)
-				t.ok(not CarMods.isOn(CAR, { mods = CarMods.tapped(CAR, { mods = word }, card) }, card), `{card.key} comes off`)
+			t.ok(CarMods.isOn(CAR, { mods = word }, card), `{card.key} goes on`)
+		end
+		for _, row in family.rows do
+			t.ok((row.options ~= nil) ~= (row.switch ~= nil), `{row.slot} is a pick or a switch`)
+			if row.switch then
+				option(family, row.slot, row.switch)
+			end
+			for i, o in (row.options or {}) :: { CarMods.Option } do
+				if i == 1 then
+					t.eq(o.id, CarMods.STOCK, `{row.slot} starts with stock`)
+				elseif o.more then
+					for _, m in o.more do
+						option(family, row.slot, m.id)
+					end
+				else
+					option(family, row.slot, o.id)
+				end
 			end
 		end
 	end
 	for _, slot in kit.slots do
 		for i = 2, #slot.options do
-			t.ok(seen[`{slot.id}/{slot.options[i]}`] or not CarMods.offered(CAR, slot.id, slot.options[i]), `{slot.id}/{slot.options[i]} has a card`)
+			local held = table.find(Menu.held, slot.id) ~= nil
+			t.eq(seen[`{slot.id}/{slot.options[i]}`] == true, not held, `{slot.id}/{slot.options[i]} is on the page unless held`)
 		end
 	end
+	local two = CarMods.encode(CAR, { front_bumper = "off", stance = "low" })
+	t.eq(CarMods.cleared(CAR, { mods = two }, CarMods.family(CAR, "bumpers") :: CarMods.Family), CarMods.encode(CAR, { stance = "low" }), "RESET leaves the other families")
 	t.eq(#CarMods.cards(CAR, "builds"), 1 + #kit.builds, "every build has its card")
 	for _, build in kit.builds do
 		for slot, option in build.kit do

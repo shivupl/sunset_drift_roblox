@@ -13,9 +13,13 @@ garage.tab.decal,SUN STRIPS,Garage category. UNREVIEWED,,SUN STRIPS,شريط
 garage.tab.exhaust,EXHAUST,Garage category. UNREVIEWED,,EXHAUST,اكزوز
 garage.tab.mods,MODS,Garage category: body mods. UNREVIEWED,,MODS,تعديل
 garage.view.builds,BUILDS,Garage MODS sub-tab: ready-made builds. UNREVIEWED,,BUILDS,جاهز
-garage.view.body,BODY,Garage MODS sub-tab: bumpers and panels. UNREVIEWED,,BODY,البودي
-garage.view.wheels,WHEELS,Garage MODS sub-tab: wheels and stance. UNREVIEWED,,WHEELS,جنوط
-garage.view.extras,EXTRAS,Garage MODS sub-tab: film and lamps and writing. UNREVIEWED,,EXTRAS,إضافات
+garage.view.body,BODY,Garage MODS family: bonnet and panels. UNREVIEWED,,BODY,البودي
+garage.view.bumpers,BUMPERS,Garage MODS family. UNREVIEWED,,BUMPERS,الصدامات
+garage.view.stance,STANCE,Garage MODS family: how low the car sits. UNREVIEWED,,STANCE,النزلة
+garage.view.lights,LIGHTS,Garage MODS family. UNREVIEWED,,LIGHTS,أنوار
+garage.view.cabin,CABIN,Garage MODS family: seats and glass. UNREVIEWED,,CABIN,الداخلية
+garage.view.film,FILM & DUST,Garage MODS family: delivery film and dust. UNREVIEWED,,FILM & DUST,نايلون وغبار
+action.reset,RESET,Garage MODS: a family's parts back to stock. UNREVIEWED,,RESET,رجوع للأصل
 garage.kit,DRIFT KIT,Garage and dealership switch: the car's drift kit on or off. UNREVIEWED,,DRIFT KIT,طقم درفت
 garage.bumper,BUMPER,Garage switch beside the categories: the rear bumper on or off. UNREVIEWED,,BUMPER,صدام
 garage.view.cars,MY CARS,Garage sub-tab. UNREVIEWED,,MY CARS,سياراتي
