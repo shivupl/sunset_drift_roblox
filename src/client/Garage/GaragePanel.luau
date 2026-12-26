@@ -113,6 +113,7 @@ local UIKit = require(Client:WaitForChild("UIKit"))
 local TouchControls = require(Client:WaitForChild("TouchControls"))
 local CarCosmetics = require(Client:WaitForChild("CarCosmetics"))
 local Reveal = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("RevealPlayer"))
+local ModsLooks = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("ModsLooks"))
 local ModPicture = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("ModPicture"))
 local ItemPicture = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("ItemPicture"))
 local SpawnMenu = require(Client:WaitForChild("SpawnMenu"))
@@ -1153,6 +1154,8 @@ end
 
 local fillTab: () -> ()
 local buildView: (snap: boolean, still: boolean?) -> ()
+-- Where the layout stands the car (MODS' looks move it and put it back).
+local homeOffset, homeLift, homeFraming = GarageConfig.screenOffset, 0, 1
 
 local function refresh()
 	local v = view
@@ -1696,6 +1699,53 @@ local function modsNow(): Types.Mods?
 		car = function()
 			return previewModel, draftLook()
 		end,
+		isOn = function(card: CarMods.Card)
+			return CarMods.isOn(forCar, draftLook(), card)
+		end,
+		wear = function(card: CarMods.Card)
+			local draft = draftLook()
+			if sheet or CarMods.isOn(forCar, draft, card) then
+				return
+			end
+			local word, frees = CarMods.tapped(forCar, draft, card)
+			putMods(word, frees, card.shot)
+		end,
+		reset = function(slots: { string }?, shot: string?)
+			if sheet then
+				return
+			end
+			local draft = draftLook()
+			local left: CarMods.Choices = {}
+			if slots then
+				left = CarMods.decode(forCar, draft.mods)
+				for _, slot in slots do
+					left[slot] = nil
+				end
+			end
+			local word = CarMods.encode(forCar, left)
+			if word ~= CarMods.clean(forCar, draft.mods) then
+				putMods(word, nil, shot or GarageConfig.FULL)
+			end
+		end,
+		shot = function(key: string, quiet: boolean?)
+			if not quiet then
+				GarageSounds.play("tab")
+			end
+			GarageView.focus(key)
+		end,
+		park = GarageView.park,
+		room = function(offset: number?, lift: number?, near: number?)
+			GarageView.setPanelOffset(offset or homeOffset)
+			GarageView.setPanelLift(lift or homeLift)
+			GarageView.setFraming(homeFraming * (near or 1))
+			if not offset then
+				GarageView.setStill(nil)
+			end
+		end,
+		free = GarageView.free,
+		at = GarageView.spot,
+		middle = GarageView.middle,
+		facing = GarageView.facing,
 	}
 end
 
@@ -1979,7 +2029,8 @@ buildView = function(snap: boolean, still: boolean?)
 		return sheet ~= nil or SpawnMenu.isOpen() or not inside
 	end)
 	toastFn = Toast.new(g, v.scale or 1, v.barFoot or 60)
-	GarageView.setPanelLift(GarageConfig.layoutLift[l.id] or 0)
+	homeLift = GarageConfig.layoutLift[l.id] or 0
+	GarageView.setPanelLift(homeLift)
 	collapsed = false
 	local r = restore
 	if r then
@@ -1990,12 +2041,14 @@ buildView = function(snap: boolean, still: boolean?)
 	-- sweep stands off it; drawn smaller where its room is narrower than
 	-- where it was measured: GarageConfig.layoutNudge, layoutFitW.)
 	local offset = v.offset or GarageConfig.layoutOffset[l.id] or GarageConfig.screenOffset
-	GarageView.setPanelOffset(offset + (GarageConfig.layoutNudge[l.id] or 0), snap)
+	homeOffset = offset + (GarageConfig.layoutNudge[l.id] or 0)
+	GarageView.setPanelOffset(homeOffset, snap)
 	local framing = GarageConfig.layoutFraming[l.id] or 1
 	local fitW, roomW = GarageConfig.layoutFitW[l.id], v.roomW
 	if fitW and roomW and roomW > 0 then
 		framing *= math.max(1, fitW / roomW)
 	end
+	homeFraming = framing
 	GarageView.setFraming(framing)
 	-- The pins frame's labels stand still, so its car does too.
 	GarageView.setStill(if l.id == GarageScreen.pins.id then GarageConfig.pins.faceDeg else nil, snap)
@@ -2353,6 +2406,15 @@ function GaragePanel.start(remotes: Folder)
 			refresh()
 		end)
 	end
+	-- MODS' other look, from its chip.
+	player:GetAttributeChangedSignal(ModsLooks.ATTRIBUTE):Connect(function()
+		if inside and tab == "mods" then
+			subTab.mods = "menu"
+			fillTab()
+			refresh()
+			focusView()
+		end
+	end)
 	-- Studio's phone mode (and its simulated screen) lays the panel out
 	-- again.
 	for _, name in { "ForceTouch", "ScreenSim" } do

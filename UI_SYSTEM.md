@@ -920,12 +920,26 @@ A visit from the road that changes nothing (same car, look and plate) puts the c
 
 The owner: customizing a hajwala car is "not so much colors etc but like bumper removals and more cultural stuff", then "port the Kamri kit into the game". A car with a body kit (`Shared.CarMods.kitOf`; the Kamri alone for now) has a seventh tab in the garage, MODS; other cars do not show it (`GaragePanel` `tabsFor`). On a phone it fills the sixth tile, beside EXHAUST.
 
-- **A menu of families (2026-12-27)**, the owner: "find a way to best sort all the options (different menus for each family and maybe on/off toggles if suitable". MODS opens on seven tiles, each a close-up of the car as it stands, with a gold count of what is on: BUILDS, BUMPERS, BODY, STANCE, LIGHTS, CABIN, FILM & DUST (`UI/Components/ModsMenu`; what is where: `Shared.CarKits.Kamri07Menu`). A family opens in place, its name on the way back; MODS tapped again, or Backspace, goes back too.
-- **In a family, a row for each part:** a switch where there is only on and off (the EXTRA switch), a row of words where there are more (FULL / CUT / OFF, with LEFT / RIGHT / BOTH under CUT), swatches for the seats. A row that has no place on the car as it stands says why (NO BONNET). BUILDS and STANCE are cards, as a picture says more there.
+- **A menu of families (2026-12-27)**, the owner: "find a way to best sort all the options (different menus for each family and maybe on/off toggles if suitable". MODS opens on six tiles, each a close-up of the car as it stands, with a gold count of what is on: BUILDS, BUMPERS, BODY, STANCE, CABIN, FILM & DUST (`UI/Components/ModsMenu`; what is where: `Shared.CarKits.Kamri07Menu`). A family opens in place, its name on the way back; MODS tapped again, or Backspace, goes back too.
+- **In a family, a row for each part:** a switch where there is only on and off (the EXTRA switch), a row of words where there are more (FULL / CUT / OFF, with LEFT / RIGHT / BOTH under CUT), swatches for the seats. A row that has no place on the car as it stands says why (NO BONNET). BUILDS are cards, as a picture says more there; STANCE is a slider (below).
 - **RESET** at the foot puts back that family alone. The foot says STOCK, or how many of the family are on.
 - **A tap fits it at once.** Everything is FREE for now, so there is no EQUIP. The camera turns to the part (`shot`, `GarageConfig.shots`); what is on the car's left is looked at from the left (`frontLeft`, `bumperLeft`).
 - **The pictures are the car's own pieces** (`UI/Components/ModPicture`), so a new option needs no art.
-- **Held out on the owner's word (2026-12-27, "remove the wheels option for now and the stickers with arabic wirting also"):** the kit's wheels, stickers and writing (`Kamri07Menu` `menu.held`). They are on no page, in no build, and dropped from a saved look by the server.
+- **Held out on the owner's word (2026-12-27, "remove the wheels option for now and the stickers with arabic wirting also"):** the kit's wheels, stickers and writing (`Kamri07Menu` `menu.held`). They are on no page, in no build, and dropped from a saved look by the server. The same day, for now: the exhaust and all the lamps ("remove lights , exhaust as options right now").
+- **STANCE is a slider** (`UI/Components/ModsStance`), the owner: "use a slider for the 4 modes and assume its fully controllable- dont build it yet just assume". Five stops: STOCK and the four modes. The knob slides freely, but the car takes the nearest stop: heights between are not built.
+
+**Five looks to choose from (2026-12-27, branch `temp-mods-menu`)**, the owner: "come up with clean functional layouts ... swirl around the car and select section by section". The chip at the top right of the car cycles them, attribute `ModsLook` (`UI/Components/ModsLooks`); all five change the same mods.
+
+| Look | `ModsLook` | What it is |
+|---|---|---|
+| WALKAROUND | `walk` | tags on the car's places; drag or the arrows turn it; a tag opens that place's choices along the foot (`ModsWalk`) |
+| HIGHLIGHT | `panels` | no tags: the panel under the pointer lights, a tap takes it off or puts it back, with its other choices along the foot; an off panel shows as a ghost (`ModsPanels`). The owner: "each panel u hover over under bumper delete can be highlighted and not labled". A phone has no pointer, so the panels are outlined in gold there and a tapped one flashes |
+| BLUEPRINT | `plan` | the car from above as a drawing; tap a part, its rows are under it (`ModsPlan`) |
+| TOUR | `tour` | one part at a time with large pictures; the camera goes along (`ModsTour`) |
+| PANEL | `panel` | the page of families above, the look before this round |
+
+- **Which panel is which:** `Kamri07Menu` `panels` (store pieces, slots, what a tap does), `zones` and `spots` for the other looks. A tap on the roof or the glass opens its choices and changes nothing by itself; on the doors it puts the dust on.
+- **WALKAROUND and HIGHLIGHT share the foot bar** (`ModsFoot`).
 
 ## The store (2026-11-11)
 

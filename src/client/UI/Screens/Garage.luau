@@ -47,6 +47,9 @@ local Chrome = require(UI:WaitForChild("Chrome"))
 local Fade = require(UI:WaitForChild("Fade"))
 local GarageColors = require(UI:WaitForChild("GarageColors"))
 local ModsMenu = require(UI:WaitForChild("Components"):WaitForChild("ModsMenu"))
+local ModsStance = require(UI:WaitForChild("Components"):WaitForChild("ModsStance"))
+local ModsLooks = require(UI:WaitForChild("Components"):WaitForChild("ModsLooks"))
+local ModsKit = require(UI:WaitForChild("Components"):WaitForChild("ModsKit"))
 local RevealPlayer = require(Components:WaitForChild("RevealPlayer"))
 local TierMark = require(Components:WaitForChild("TierMark"))
 local Prize = require(Components:WaitForChild("Prize"))
@@ -4271,6 +4274,7 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 	local refresh: () -> ()
 	-- MODS' menu, or the rows of the family open: painted again.
 	local paintMods: (() -> ())? = nil
+	local slider: Frame? = nil
 
 	-- `same`: the menu chose other cars, so it stays as it is.
 	local function fill(same: boolean?)
@@ -4433,12 +4437,25 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 		local cw = math.floor((gridW - m.cardGap * (cols - 1)) / cols)
 		cells.CellSize = UDim2.fromOffset(cw, cardH)
 		paintMods = nil
+		-- (STANCE is a slider over the empty grid, not cards.)
+		local was = slider
+		if was then
+			was:Destroy()
+			slider = nil
+		end
+		local slides = mods ~= nil and open ~= nil and open.slider == true
 		local listed = mods ~= nil and (open == nil or #open.rows > 0)
 		cells.Parent = if listed then nil else grid
 		lines.Parent = if listed then grid else nil
 		if mods and listed then
 			local size = (if place then LETTERS.pc else LETTERS.phone).name
 			paintMods = if open then ModsMenu.rows(grid, ctx, mods, open, gridW, size - 1) else ModsMenu.families(grid, ctx, mods, gridW, gridH, size)
+			entries = {}
+		end
+		if mods and slides then
+			local f, paint = ModsStance.new(panel, ctx, mods, innerW, 11, true)
+			f.Position = UDim2.fromOffset(m.pad, gridY + 4)
+			slider, paintMods = f, paint
 			entries = {}
 		end
 		local enhanced = cardStyle ~= "classic"
@@ -6174,11 +6191,73 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 	revSlot.Size = UDim2.fromOffset(revW, revH)
 
 	----------------------------------------------------------------
+	-- MODS in another look than the panel's (ModsLooks, while the owner
+	-- chooses): a layer over the car's room, the panel away while it is up.
+	----------------------------------------------------------------
+	local modsLayer: ModsKit.Layer? = nil
+	local modsChip = Instance.new("TextButton")
+	modsChip.Name = "ModsLook"
+	modsChip.AnchorPoint = Vector2.new(1, 0)
+	modsChip.Position = UDim2.fromOffset(side.x - m.gap, bodyY)
+	modsChip.Size = UDim2.fromOffset(136, 32)
+	Make.solid(modsChip)
+	modsChip.BackgroundColor3 = Theme.color.block
+	modsChip.BackgroundTransparency = Theme.alpha.block
+	modsChip.BorderSizePixel = 0
+	modsChip.FontFace = Theme.type.label.font
+	modsChip.TextSize = 15
+	modsChip.TextColor3 = Theme.color.text
+	modsChip.ZIndex = 30
+	modsChip.Visible = false
+	Make.corner(modsChip, Theme.radius.md)
+	modsChip.Activated:Connect(function()
+		if not ctx.busy() then
+			ModsLooks.next()
+		end
+	end)
+	modsChip.Parent = root
+	local function dropMods()
+		local l = modsLayer
+		modsLayer = nil
+		if l then
+			l.destroy()
+		end
+	end
+	local function fill()
+		dropMods()
+		local mods = if ctx.mods then ctx.mods() else nil
+		local make = if mods then ModsLooks.build() else nil
+		modsChip.Visible = mods ~= nil
+		modsChip.Text = ModsLooks.name()
+		side.panel.Visible = make == nil
+		if not mods or not make then
+			side.fill()
+			return
+		end
+		modsLayer = make({
+			root = root,
+			room = room,
+			left = stageX,
+			right = room.X - m.right,
+			top = bodyY,
+			foot = room.Y - m.foot,
+			deck = revX + revW + m.gap,
+			panel = { x = side.x, y = side.panel.Position.Y.Offset, w = side.panel.Size.X.Offset, h = side.panel.Size.Y.Offset },
+			letters = if plan then 17 else 16,
+		}, ctx, mods)
+	end
+
+	----------------------------------------------------------------
 	-- Painting: the tiles by the left, the items by the right.
 	----------------------------------------------------------------
 	local function refresh()
 		rail.refresh()
-		side.refresh()
+		local layer = modsLayer
+		if layer then
+			layer.paint()
+		else
+			side.refresh()
+		end
 		local face, lip, icon, word, fade = mineFace, mineLip, mineIcon, mineWord, mineFade
 		if face and lip and icon and word and fade and mine then
 			-- MY CARS in the head, picked as the store's picked tab is.
@@ -6233,13 +6312,22 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 		offset = if plan then (stageMid - room.X / 2) / room.X else nil,
 		roomW = if plan then stageW else nil,
 		setCash = cash.set,
-		fill = side.fill,
-		listed = side.listed,
+		fill = fill,
+		-- (Nothing listed in MODS' other looks: the panel's list is the last tab's.)
+		listed = function(): { Types.Entry }
+			local list = side.listed
+			return if modsLayer then {} elseif list then list() else ctx.entries()
+		end,
 		refresh = refresh,
 		pop = side.pop,
 		cols = side.cols,
-		focus = side.focus,
+		focus = function(key: string?, quiet: boolean?)
+			if not modsLayer then
+				side.focus(key, quiet)
+			end
+		end,
 		destroy = function()
+			dropMods()
 			if colorWire then
 				colorWire:Disconnect()
 			end

@@ -36,7 +36,7 @@ local STANCE = { drop = 3.2, wheelR = 0.13, wheelY = 0.7, front = 0.22, rear = 0
 -- A build's car, drawn larger than the store's: the box is small.
 local BUILD_CLOSER = 0.86
 
-type Item = { name: string, at: CFrame }
+type Item = { name: string, piece: any, id: number, at: CFrame }
 
 local function ground(tile: Frame)
 	-- A dusk ground the black parts and the white car both stand out on.
@@ -81,7 +81,6 @@ end
 local function pieces3d(tile: Frame, carId: string, items: { Item }, side: Vector3)
 	local entry = ConfigLoader.entry(carId)
 	local mps = ConfigLoader.forCar(carId).units.metersPerStud
-	local kit = CarMods.kitOf(carId) :: CarMods.Kit
 	local port = Instance.new("ViewportFrame")
 	port.Name = "Part"
 	port.BackgroundTransparency = 1
@@ -89,12 +88,11 @@ local function pieces3d(tile: Frame, carId: string, items: { Item }, side: Vecto
 	port.Ambient, port.LightColor, port.LightDirection = EYE.ambient, EYE.light, EYE.lightFrom
 	local lo, hi = Vector3.one * math.huge, Vector3.one * -math.huge
 	for _, item in items do
-		local id = CarMods.meshId(carId, item.name)
-		if not id or not BodyBuilder.has(id) then
+		local piece = item.piece
+		if not BodyBuilder.has(item.id) then
 			continue
 		end
-		local piece = kit.pieces[item.name]
-		local part = BodyBuilder.piece(piece :: any, id, entry, mps, item.name)
+		local part = BodyBuilder.piece(piece, item.id, entry, mps, item.name)
 		part.Anchored = true
 		if piece.paint then
 			part.Color = entry.body.paint
@@ -182,7 +180,24 @@ function ModPicture.draw(tile: Frame, carId: string, card: CarMods.Card, car: ()
 	end
 
 	local names: { string } = {}
-	if slot == "wheels" then
+	-- As it left the store: the car's own pieces that the slot's options hide.
+	local stock: { [string]: any } = {}
+	if option == CarMods.STOCK then
+		-- (The shortest list: a bumper taken off takes its grille along.)
+		local hides: { [string]: { string } } = kit.hides[slot] or {}
+		local own: { string }? = nil
+		for _, hidden in hides do
+			if not own or #hidden < #own then
+				own = hidden
+			end
+		end
+		for _, piece in ConfigLoader.entry(carId).body.pieces :: { any } do
+			if own and piece.meshId and table.find(own, piece.name) then
+				stock[piece.name] = piece
+				table.insert(names, piece.name)
+			end
+		end
+	elseif slot == "wheels" then
 		names = kit.wheelSets[option]
 	else
 		for name, piece in kit.pieces do
@@ -218,10 +233,12 @@ function ModPicture.draw(tile: Frame, carId: string, card: CarMods.Card, car: ()
 	local k = VehicleRig.scaleOf(ConfigLoader.entry(carId))
 	task.spawn(function()
 		local ids: { number } = {}
+		local idOf: { [string]: number } = {}
 		for _, name in names do
-			local id = CarMods.meshId(carId, name)
+			local id = if stock[name] then stock[name].meshId else CarMods.meshId(carId, name)
 			if id then
 				table.insert(ids, id)
+				idOf[name] = id
 			end
 		end
 		BodyBuilder.fetchIds(ids)
@@ -231,9 +248,15 @@ function ModPicture.draw(tile: Frame, carId: string, card: CarMods.Card, car: ()
 		local items: { Item } = {}
 		local z = 0
 		for _, name in names do
-			local at = VehicleRig.pieceCFrame(kit.pieces[name] :: any, mps, false, k)
+			local piece: any = stock[name] or kit.pieces[name]
+			local at = VehicleRig.pieceCFrame(piece, mps, false, k)
 			z += at.Position.Z / #names
-			table.insert(items, { name = name, at = at })
+			if idOf[name] then
+				table.insert(items, { name = name, piece = piece, id = idOf[name], at = at })
+			end
+		end
+		if #items == 0 then
+			return
 		end
 		local side = if slot == "wheels" then Vector3.new(-1, 0.05, -0.35)
 			elseif slot == "bonnet" or slot == "brace" or string.sub(slot, 1, 5) == "film_" then Vector3.new(0.35, 0.8, if z > 0 then 1 else -1)

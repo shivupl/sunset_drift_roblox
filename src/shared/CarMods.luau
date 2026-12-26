@@ -30,6 +30,9 @@ export type Menu = typeof(Kamri07Menu)
 export type Family = Kamri07Menu.Family
 export type Row = Kamri07Menu.Row
 export type Option = Kamri07Menu.Option
+export type Zone = Kamri07Menu.Zone
+export type Spot = Kamri07Menu.Spot
+export type Panel = Kamri07Menu.Panel
 
 CarMods.STOCK = "stock"
 -- The word in a look: longer than any kit can need, and short enough for the
@@ -191,6 +194,82 @@ function CarMods.family(carId: string, id: string): Family?
 		end
 	end
 	return nil
+end
+
+-- The same parts by where they are on the car (the menu's `zones`), and where
+-- one of them is.
+function CarMods.zones(carId: string): { Zone }
+	local k = kits[carId]
+	return if k then k.menu.zones else {}
+end
+
+function CarMods.spot(carId: string, slot: string): Spot?
+	local k = kits[carId]
+	return if k then k.menu.spots[slot] else nil
+end
+
+-- The car's own panels as buttons (the menu's `panels`), and what a tap on one
+-- makes of its first slot; nil: it only opens its choices.
+function CarMods.panels(carId: string): { Panel }
+	local k = kits[carId]
+	return if k then k.menu.panels else {}
+end
+
+function CarMods.struck(panel: Panel, choices: Choices): string?
+	local tap = panel.tap
+	if not tap then
+		return nil
+	end
+	local now = choices[panel.slots[1]] or CarMods.STOCK
+	local pair = panel.pair
+	if pair then
+		if now == pair.both then
+			return pair.other
+		elseif now == pair.other then
+			return pair.both
+		end
+	end
+	return if now == tap then CarMods.STOCK else tap
+end
+
+function CarMods.row(carId: string, slot: string): Row?
+	for _, f in CarMods.families(carId) do
+		for _, row in f.rows do
+			if row.slot == slot then
+				return row
+			end
+		end
+	end
+	return nil
+end
+
+-- A part's choices all side by side, a switch as OFF and ON, a word's own
+-- choices written out ("CUT LEFT"), for a layout with one part up at a time.
+function CarMods.flat(row: Row): { Option }
+	local turn = row.switch
+	if turn then
+		-- (`takesOff`: the option takes the part off, so stock is ON.)
+		local off: Option = { id = if row.takesOff then turn else CarMods.STOCK, name = "OFF" }
+		local on: Option = { id = if row.takesOff then CarMods.STOCK else turn, name = "ON" }
+		return { off, on }
+	end
+	local out: { Option } = {}
+	for _, o in (row.options or {}) :: { Option } do
+		if o.more then
+			for _, m in o.more do
+				table.insert(out, { id = m.id, name = `{o.name} {m.name}`, shot = m.shot })
+			end
+		else
+			table.insert(out, o)
+		end
+	end
+	return out
+end
+
+-- Whether another part stops this one going on, and what to say (row.blocked).
+function CarMods.stopped(row: Row, choices: Choices): string?
+	local by = row.blocked
+	return if by and table.find(by.options, choices[by.slot] or CarMods.STOCK) then by.says else nil
 end
 
 -- What a look shows of the kit: its choices, less what stands back for the

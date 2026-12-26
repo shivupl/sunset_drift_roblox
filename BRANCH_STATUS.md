@@ -1,5 +1,7 @@
 # Branch status
 
+**`temp-mods-menu` (cut from `temp-vehicle-mods` 6eed475, 2026-12-27):** the MODS page in five looks behind a chip (WALKAROUND, HIGHLIGHT, BLUEPRINT, TOUR, PANEL), the stance as a slider, lights and exhaust held out (UI_SYSTEM.md "The MODS page"). Awaiting: the owner's pick of a look (then delete the others and the chip), whether the stance between its stops gets built, a phone test.
+
 **`temp-vehicle-mods` (cut from `temp-monetary` 31db5a7, 2026-12-26):** the Kamri's body kit from the owner's `kamri07-port` folder, as a MODS page in the garage (UI_SYSTEM.md "The MODS page", tools/carbody/README.md "Body kits"). Looks only, no physics. 2026-12-27: the page re-sorted into a menu of seven families with switches and rows, the dust pictures uploaded, the kit's wheels, stickers and writing held out on the owner's word. Awaiting: the owner's look, prices (everything is free), and a phone test.
 
 **`spawn-rework-temp` (cut from `temp-monetary` 1e5724e, 2026-12-26):** the spawn rebuilt as a desert rest stop with a karak cafe, a paved plaza, a plastered gate and planting; the station's palms, cars and price sign; planting round the garage (WORLD.md "The meet"). No game code touched. The owner: "ok that looks good merge down": merged into `temp-monetary` the same day; the branch stays as a marker. Not measured on a phone.

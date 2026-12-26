@@ -322,6 +322,8 @@ GarageConfig.shots = {
 	-- bumper, grille, fenders), and the bonnet from above it.
 	front = { faceDeg = 32, aim = "box", box = { x = 0, y = 0.42, z = 0.8 }, distanceM = 4.2, eyeHeightM = 1.1 },
 	bonnet = { faceDeg = 22, aim = "box", box = { x = 0, y = 0.55, z = 0.65 }, distanceM = 3.8, eyeHeightM = 2.3 },
+	-- From high in front: bonnet, roof and flank at once (MODS' film and dust).
+	above = { faceDeg = 38, aim = "box", box = { x = 0, y = 0.6, z = 0.1 }, distanceM = 5, eyeHeightM = 3 },
 	-- The same side, lower: the BUMPER switch.
 	bumper = { faceDeg = 145, aim = "box", box = { x = 0, y = 0.4, z = -0.9 }, distanceM = 3.6, eyeHeightM = 1.1 },
 	-- Both from the car's left, for what is cut or off on that side.
@@ -420,7 +422,6 @@ GarageConfig.views = {
 		{ id = "bumpers", label = "BUMPERS", shot = "front" },
 		{ id = "body", label = "BODY", shot = "bonnet" },
 		{ id = "stance", label = "STANCE", shot = "side" },
-		{ id = "lights", label = "LIGHTS", shot = "head" },
 		{ id = "cabin", label = "CABIN", shot = "side" },
 		{ id = "film", label = "FILM & DUST", shot = "full" },
 	},

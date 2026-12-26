@@ -112,6 +112,20 @@ export type Mods = {
 	set: (row: CarMods.Row, option: string, shot: string?) -> (),
 	open: (id: string?) -> (), -- a family, or the menu again
 	car: () -> (Model?, CarLook.Look), -- the car to picture, and its look now
+	-- For the looks that go round the car itself (UI/Components/ModsLooks):
+	isOn: (card: CarMods.Card) -> boolean,
+	wear: (card: CarMods.Card) -> (), -- a ready-made build put on
+	reset: (slots: { string }?, shot: string?) -> (), -- these parts back to stock; nil: every part
+	shot: (key: string, quiet: boolean?) -> (), -- the camera to a shot (GarageConfig.shots)
+	park: (deg: number?) -> (), -- the whole car, standing still (GarageView.park)
+	-- Where the car stands: sideways and up from the screen's middle, in
+	-- shares of the screen; nil: where the layout has it, turning again.
+	-- `near`: the layout's distance times this.
+	room: (offset: number?, lift: number?, near: number?) -> (),
+	free: (pos: Vector2) -> boolean, -- nothing over the car there (GarageView.free)
+	at: (spot: CarMods.Spot) -> Vector2?, -- a part on the screen (GarageView.spot)
+	middle: () -> Vector2?,
+	facing: () -> number?,
 }
 
 export type Actions = {

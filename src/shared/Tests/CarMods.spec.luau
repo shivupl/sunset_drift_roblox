@@ -1,6 +1,7 @@
 --!strict
 -- The body mods' rules (Shared.CarMods), on the Kamri '07's kit.
 local CarMods = require(script.Parent.Parent.CarMods)
+local ConfigLoader = require(script.Parent.Parent.ConfigLoader)
 local Menu = require(script.Parent.Parent.CarKits.Kamri07Menu)
 local Tests = require(script.Parent)
 type T = Tests.T
@@ -73,12 +74,15 @@ return function(t: T)
 
 	t.ok(built({ brace = "bar" }) == nil or not has(built({ brace = "bar" }), "Brace"), "the strut bar needs the bonnet off")
 
-	local tips = built({ exhaust = "open side pipe" })
-	t.ok(tips ~= nil and tips.sidePipe, "the side pipe moves the exhaust")
-	local garages = built({ exhaust = "open side pipe", stance = "low" }, { exhaust = "exhaust_twin" })
-	t.ok(garages ~= nil and not garages.sidePipe, "it stands back for the garage's own tips")
-	local stock = built({ exhaust = "open side pipe" }, { exhaust = "exhaust_stock" })
-	t.ok(stock ~= nil and stock.sidePipe, "but not for the factory's")
+	-- (Held 2026-12-27: these run again the day the exhaust is back.)
+	if not table.find(Menu.held, "exhaust") then
+		local tips = built({ exhaust = "open side pipe" })
+		t.ok(tips ~= nil and tips.sidePipe, "the side pipe moves the exhaust")
+		local garages = built({ exhaust = "open side pipe", stance = "low" }, { exhaust = "exhaust_twin" })
+		t.ok(garages ~= nil and not garages.sidePipe, "it stands back for the garage's own tips")
+		local stock = built({ exhaust = "open side pipe" }, { exhaust = "exhaust_stock" })
+		t.ok(stock ~= nil and stock.sidePipe, "but not for the factory's")
+	end
 
 	-- A mesh that is not here leaves its slot stock, so nothing is hidden
 	-- with nothing in its place.
@@ -146,6 +150,61 @@ return function(t: T)
 			t.eq(seen[`{slot.id}/{slot.options[i]}`] == true, not held, `{slot.id}/{slot.options[i]} is on the page unless held`)
 		end
 	end
+	-- By place on the car: every part of the page is in one zone, once, and has
+	-- its spot; its flat choices are the ones the page has.
+	local placed: { [string]: boolean } = {}
+	for _, zone in CarMods.zones(CAR) do
+		t.ok((zone.cards ~= nil) ~= (#zone.slots > 0), `{zone.id} is parts or cards`)
+		for _, slot in zone.slots do
+			t.ok(not placed[slot], `{slot} is in one zone`)
+			placed[slot] = true
+			local row = CarMods.row(CAR, slot)
+			t.ok(row ~= nil and CarMods.spot(CAR, slot) ~= nil, `{slot} has a row and a spot`)
+			local flat: { CarMods.Option } = if row then CarMods.flat(row) else {}
+			for _, o in flat do
+				t.ok(o.id == CarMods.STOCK or seen[`{slot}/{o.id}`] == true, `{slot}/{o.id} is a choice of the page`)
+			end
+		end
+	end
+	for _, family in CarMods.families(CAR) do
+		for _, row in family.rows do
+			t.ok(placed[row.slot] == true, `{row.slot} is in a zone`)
+		end
+	end
+	-- By the car's own panels: every part is behind one of them, its shapes are
+	-- pieces there are, and a tap goes to an option of the page and back.
+	local owned: { [string]: boolean } = {}
+	for _, piece in ConfigLoader.entry(CAR).body.pieces do
+		owned[piece.name] = true
+	end
+	local behind: { [string]: boolean } = {}
+	for _, panel in CarMods.panels(CAR) do
+		t.ok((panel.cards ~= nil) ~= (#panel.slots > 0), `panel {panel.id} is parts or cards`)
+		t.ok((panel.wheels == true) ~= (#panel.pieces > 0), `panel {panel.id} has a shape`)
+		for _, name in panel.pieces do
+			t.ok(owned[name] or CarMods.meshId(CAR, name) ~= nil, `panel {panel.id}: {name} is a piece`)
+		end
+		for _, slot in panel.slots do
+			behind[slot] = true
+		end
+		if panel.tap then
+			local slot = panel.slots[1]
+			local on = CarMods.struck(panel, {}) :: string
+			t.ok(seen[`{slot}/{on}`] == true, `panel {panel.id}: a tap is on the page`)
+			t.eq(CarMods.struck(panel, { [slot] = on }), CarMods.STOCK, `panel {panel.id}: a second tap is back to stock`)
+		end
+	end
+	for slot in placed do
+		t.ok(behind[slot] == true, `{slot} is behind a panel`)
+	end
+	local left: CarMods.Panel? = nil
+	for _, panel in CarMods.panels(CAR) do
+		if panel.id == "fender_left" then
+			left = panel
+		end
+	end
+	t.eq(CarMods.struck(left :: CarMods.Panel, { fenders = "right off" }), "both off", "the left fender off too")
+	t.eq(CarMods.struck(left :: CarMods.Panel, { fenders = "both off" }), "right off", "the left fender back alone")
 	local two = CarMods.encode(CAR, { front_bumper = "off", stance = "low" })
 	t.eq(CarMods.cleared(CAR, { mods = two }, CarMods.family(CAR, "bumpers") :: CarMods.Family), CarMods.encode(CAR, { stance = "low" }), "RESET leaves the other families")
 	t.eq(#CarMods.cards(CAR, "builds"), 1 + #kit.builds, "every build has its card")
