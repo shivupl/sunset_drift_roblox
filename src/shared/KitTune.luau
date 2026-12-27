@@ -416,6 +416,43 @@ KitTune.camera = {
 	natlRollFollow = 0,
 } :: { natlSide: number, natlRollFollow: number, lookHomeHeight: boolean, reverseSeconds: number, backStuds: number, upStuds: number, pitchDeg: number, fov: number, followRate: number, minKmh: number, zoomMin: number, zoomMax: number, wheelLockDeg: number, lookStays: boolean, lookHomeKmh: number, lookHomeSeconds: number, lookHomeHoldSeconds: number, lookMinPitchDeg: number, lookMaxPitchDeg: number }?
 
+-- How the chase view goes with speed (client KitCamera). The owner,
+-- 2026-12-28: "visually game needs to feel like 50% faster while maintaining
+-- same lvel of control ... dont overcomplicate the driving more as the physics
+-- as we have them are right what i want". Until then this view was the same at
+-- 0 and at 200 km/h (our own cars' has widened since 2026-10-05).
+-- From `fromKmh` to `fullKmh` the view opens to `fov` and comes in by as much
+-- as keeps the car its own size on the screen (times `carSize`), and lower by
+-- `lowerDeg`: nearer the road, it streams past faster. Parked it is
+-- KitTune.camera as before. Where the view looks, and how it follows a slide,
+-- are untouched.
+--   fov       higher = faster, and the edges stretch more
+--   carSize   the car's size at speed over its size parked
+--   lowerDeg  higher = lower to the road
+--   rate      how fast the view follows the speed, 1/s
+-- nil: the same view at every speed.
+KitTune.speedView = { fromKmh = 15, fullKmh = 140, fov = 90, carSize = 0.9, lowerDeg = 4, rate = 3 } :: { fromKmh: number, fullKmh: number, fov: number, carSize: number, lowerDeg: number, rate: number }?
+
+-- The glide (client KitGlide). The owner, the same day: "gliding perhaps as a
+-- boost.... just see if you can add that extra speed going forward". A push
+-- along the way the car is going, with the gas down, no arrow held and the
+-- car straight.
+-- Nothing of the kit's own is changed: no engine, tyre or steering number.
+--   pushStudsS2       THE KNOB: how hard, studs/s2 at full. 0: no glide
+--   fromKmh, fullKmh  it comes in between these (the launch is the kit's)
+--   easeKmh, topKmh   and is gone by the second
+--   slideFromDeg, slideToDeg  whole up to the first angle of slide, none
+--                     from the second: a drift never feels it
+--   arrow             none with the steering in by more than this: left on, it
+--                     made a half-second tap's slide 6 degrees deeper
+--   levelUp           the car's own up, at least this upright (not on two wheels)
+--   inSeconds         how long it takes to come in; it goes out at once
+--   carrySeconds      ... but not for the gas letting go this briefly: the
+--                     kit lifts it to change gear near 135 km/h, and the push
+--                     was gone for a second there
+export type Glide = { pushStudsS2: number, fromKmh: number, fullKmh: number, easeKmh: number, topKmh: number, slideFromDeg: number, slideToDeg: number, arrow: number, levelUp: number, inSeconds: number, carrySeconds: number }
+KitTune.glide = { pushStudsS2 = 8, fromKmh = 30, fullKmh = 60, easeKmh = 190, topKmh = 250, slideFromDeg = 4, slideToDeg = 12, arrow = 0.1, levelUp = 0.97, inSeconds = 0.6, carrySeconds = 0.4 } :: Glide?
+
 -- The game's own HUD and engine sound on the kit cars (client `KitHud`),
 -- fed by a pretend gearbox (Shared.KitGearbox, which says why); nil gives
 -- the kit's dial and sounds back. A stock car keeps the kit's.

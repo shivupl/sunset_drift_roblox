@@ -42,6 +42,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
+local KitTune = require(Shared:WaitForChild("KitTune"))
 local FreeLook = require(script.Parent.FreeLook)
 local CameraViews = require(script.Parent.CameraViews)
 local CameraRig = require(script.Parent.CameraRig)
@@ -131,6 +132,7 @@ function KitCamera.run(car: Instance, hum: Humanoid, cfg: Config)
 	end
 	local dir = flat(seat.CFrame.LookVector) or Vector3.new(0, 0, -1)
 	local backFor = 0
+	local felt = 0 -- how much of KitTune.speedView is on, 0 to 1
 	local pitch = math.rad(cfg.pitchDeg)
 	cam.CameraType = Enum.CameraType.Scriptable
 	cam.FieldOfView = cfg.fov
@@ -217,6 +219,7 @@ function KitCamera.run(car: Instance, hum: Humanoid, cfg: Config)
 				c:Disconnect()
 			end
 			outside()
+			SpeedFeel.leave(seat)
 			CameraViews.kitDriver = false
 			FreeLook.setStay(false)
 			-- Our own car's CameraRig has started FreeLook again by now.
@@ -244,6 +247,11 @@ function KitCamera.run(car: Instance, hum: Humanoid, cfg: Config)
 		if held then
 			held = false
 			cam.CameraType = Enum.CameraType.Scriptable
+		end
+		-- The speed lines and the wind (leaving our own car stops them after
+		-- this camera may have begun).
+		if not SpeedFeel.runs(seat) then
+			SpeedFeel.on(seat)
 		end
 		local velocity = seat.AssemblyLinearVelocity
 		local heading = flat(seat.CFrame.LookVector) or dir
@@ -333,14 +341,28 @@ function KitCamera.run(car: Instance, hum: Humanoid, cfg: Config)
 		end
 		outside()
 		slideLook = 0
-		cam.FieldOfView = cfg.fov
+		-- Faster, the view opens, comes in and sinks (KitTune.speedView).
+		local kmhFelt = SpeedFeel.kmh(velocity.Magnitude * KMH_PER_STUD_S)
+		local fov, near, lower = cfg.fov, 1, 0
+		local sv = KitTune.speedView
+		if sv then
+			felt += (SpeedFeel.ramp(kmhFelt, sv.fromKmh, sv.fullKmh) - felt) * (1 - math.exp(-sv.rate * dt))
+			local camCfg = ConfigLoader.current().camera
+			local vp = cam.ViewportSize
+			local aspect = if vp.Y > 0 then vp.X / vp.Y else 16 / 9
+			local across = math.deg(2 * math.atan(math.tan(math.rad(camCfg.maxHorizontalFov) / 2) / aspect))
+			fov = math.max(cfg.fov, math.min(cfg.fov + (sv.fov - cfg.fov) * felt, across))
+			near = math.tan(math.rad(cfg.fov) / 2) / math.tan(math.rad(fov) / 2) / (1 + (sv.carSize - 1) * felt)
+			lower = math.rad(sv.lowerDeg) * felt
+		end
+		cam.FieldOfView = fov
 		-- The chase camera, swung round the car by the drag: yaw about the
 		-- car, pitch raising it on the same radius, still looking back down
 		-- its own line at the car.
-		local back, up = cfg.backStuds * zoom, cfg.upStuds * zoom
+		local back, up = cfg.backStuds * zoom * near, cfg.upStuds * zoom * near
 		local radius = math.sqrt(back * back + up * up)
 		local rest = math.atan2(up, back)
-		local elev = math.clamp(rest + math.rad(lookPitch), math.rad(5), math.rad(80))
+		local elev = math.clamp(rest - lower + math.rad(lookPitch), math.rad(5), math.rad(80))
 		local away = CFrame.Angles(0, -math.rad(lookYaw), 0) * -dir
 		local at = seat.Position + away * (radius * math.cos(elev)) + Vector3.yAxis * (radius * math.sin(elev))
 		local down = pitch + (elev - rest)
@@ -363,7 +385,16 @@ function KitCamera.run(car: Instance, hum: Humanoid, cfg: Config)
 			local tilt = math.rad(ns.rollDeg * cfg.natlRollFollow * natlBlend)
 			upVec = CFrame.fromAxisAngle(look.Unit, -tilt) * Vector3.yAxis
 		end
-		cam.CFrame = CFrame.lookAt(at, at + look, upVec)
+		local camCf = CFrame.lookAt(at, at + look, upVec)
+		-- The shake of our own cars' chase view.
+		local sh = ConfigLoader.current().camera.shake
+		local amp = sh.maxDeg * SpeedFeel.ramp(kmhFelt, sh.fromKmh, sh.fullKmh)
+		if amp > 0 then
+			shakeTime += dt
+			local t = shakeTime * sh.hz
+			camCf *= CFrame.Angles(math.rad(amp * math.noise(t, 0.31)), math.rad(amp * math.noise(t, 7.7)), 0)
+		end
+		cam.CFrame = camCf
 	end)
 end
 

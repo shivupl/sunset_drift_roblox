@@ -34,6 +34,7 @@ type Line = {
 }
 
 local conn: RBXScriptConnection? = nil
+local on: BasePart? = nil -- the car it follows
 local gui: ScreenGui? = nil
 local lines: { Line } = {}
 local free: { Frame } = {}
@@ -95,12 +96,30 @@ end
 
 function SpeedFeel.start(model: Model)
 	SpeedFeel.stop()
-	local chassis = model.PrimaryPart
+	if model.PrimaryPart then
+		SpeedFeel.on(model.PrimaryPart)
+	end
+end
+
+-- Whether it follows this part now (the kit car's seat: client KitCamera).
+function SpeedFeel.runs(part: BasePart): boolean
+	return conn ~= nil and on == part
+end
+
+function SpeedFeel.leave(part: BasePart)
+	if on == part then
+		SpeedFeel.stop()
+	end
+end
+
+function SpeedFeel.on(chassis: BasePart)
+	SpeedFeel.stop()
 	local cam = workspace.CurrentCamera
 	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
-	if not chassis or not cam or not playerGui then
+	if not cam or not playerGui then
 		return
 	end
+	on = chassis
 	local sg = Instance.new("ScreenGui")
 	sg.Name = "SpeedLines"
 	sg.IgnoreGuiInset = true
@@ -147,7 +166,8 @@ function SpeedFeel.start(model: Model)
 		-- None in the DRIVER view (the owner, 2026-12-11: "remove or have them
 		-- outside the car not inside"): drawn on the screen, they ran across
 		-- the dash and the pillars.
-		local facing = if CameraViews.current().firstPerson
+		local inside = if CameraViews.kitCar() then CameraViews.kitFirstPerson() else CameraViews.current().firstPerson
+		local facing = if inside
 			then 0
 			else math.clamp((ahead:Dot(camCf.LookVector) - 0.5) / 0.4, 0, 1)
 		local k = if linesOn then SpeedFeel.ramp(kmh, l.fromKmh, l.fullKmh) * facing else 0
@@ -213,6 +233,7 @@ function SpeedFeel.start(model: Model)
 end
 
 function SpeedFeel.stop()
+	on = nil
 	if conn then
 		conn:Disconnect()
 		conn = nil

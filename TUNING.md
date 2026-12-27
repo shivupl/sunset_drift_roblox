@@ -864,7 +864,7 @@ The same slide on 1.6 Loose (right 0.47 s at 205 km/h), camera yaw against the c
 |---|---|---|
 | `backStuds` / `upStuds` | 19 / 12 | Behind the seat and above it; read off phone clip 1 at 6 s (see the comment). Raise `backStuds` to see more road. |
 | `pitchDeg` | 29 | Down tilt, from the horizon's place in that frame. |
-| `fov` | 70 | Roblox's own, as theirs. |
+| `fov` | 70 | Roblox's own, as theirs. Parked: with speed it opens ("HAJWALA feels faster", at the end). |
 | `followRate` | 3 | 1/s, how fast the view turns to the travel. Lower: lazier, the car swings more on screen. |
 | `minKmh` | 15 | Under it, or backing up, the view is behind the car as it points. |
 
@@ -1380,7 +1380,7 @@ Speed you can feel (speed-feel, 2026-10-05). The desert highway is wide and spar
 
 | Field | What it does |
 |---|---|
-| lines.fromKmh / fullKmh / perSecond | Faint speed lines in the outer ring of the screen, running out from the point the car is heading for: none under 140, 60 a second at 280 (55 before the extra 10%). None in the DRIVER (first person) view, where they ran across the dash (the owner, 2026-12-11). Only while the car goes where the camera looks: through a lever 360 at 190 they fade out from 1.2 s, when the car is backwards, and come back as it comes round. World-space particle streaks were tried first and read as smudges on the road from a chase camera. |
+| lines.fromKmh / fullKmh / perSecond | Faint speed lines in the outer ring of the screen, running out from the point the car is heading for: none under 110, 60 a second at 230 (140 and 280 until 2026-12-28). None in the DRIVER (first person) view, where they ran across the dash (the owner, 2026-12-11). Only while the car goes where the camera looks: through a lever 360 at 190 they fade out from 1.2 s, when the car is backwards, and come back as it comes round. World-space particle streaks were tried first and read as smudges on the road from a chase camera. |
 | lines.lifetime / innerRadius / midRadius / outerRadius / avoidDeg | Each lives 0.18-0.3 s, born between 0.5 and 0.75 of the half-diagonal and gone by 1.1; none within 35 degrees of straight down, where the car is. |
 | lines.length / thickness / transparency / color | 0.08-0.2 of the half-diagonal (longer with speed), 3 px, 0.7 at their brightest (0.82 and 2 px were all but invisible in a still at 220). |
 | wind.soundId / fromKmh / fullKmh / volume / pitchMin / pitchMax | A wind roar under the engine (Creator Store "loop_wind_05"), rising from 60 to full at 280 km/h, to 0.45, its pitch 0.8 to 1.25. Empty id is off. |
@@ -4641,3 +4641,30 @@ A shot with `aim = "part"` is framed by client `Garage/PartShot` on the part's o
 Randomize: `Menu.random` (`src/shared/StreetKits/Menu.luau`). `items` how few and how many it puts on (4, 7): up is a wilder car. `odds` how likely an item is beside the others' 1 (dust 1.5, skirts and plate holders 0.5, tape 0.6). `stance` the share of rolls with one (0.75); `low`, `high` the body's height in mm (-70, 20), `rake` how far its ends may differ (20), `camber` degrees (7) and `width` mm (30) at most. `face` is what the car on the button wears.
 
 The dust: `Ours.dusty` (`src/shared/StreetKits/Ours.luau`) is how far a paint goes toward the dust's colour under it: `all` on white 0.26, `dark` on black 0.42, `skirts` 0.6, `cut` and `dented` 0.4. Up is dirtier. How the dust itself lies is drawn in `tools/carbody/dustfilm.py`; a change there needs a new upload.
+
+## HAJWALA feels faster (`KitTune.speedView`, `KitTune.glide`, 2026-12-28)
+The owner: "visually game needs to feel like 50% faster while maintaining same lvel of control, gliding perhaps as a boost.... dont overcomplicate the driving more as the physics as we have them are right what i want. just see if you can add that extra speed going forward". The kit car's chase view had been the same at 0 and at 200 km/h, with none of our own cars' speed effects.
+
+**The view** (client `KitCamera`): with speed it opens, comes in by as much as keeps the car its size, and sinks. How fast the road runs across the screen, against the old view at the same speed (reckoned from the camera's numbers over the road in view):
+
+| km/h | 30 | 60 | 100 | 140 and up |
+|---|---|---|---|---|
+| Field of view (was 70) | 72 | 77 | 84 | 90 (a phone 88) |
+| Road's speed on a PC | x1.04 | x1.16 | x1.33 | x1.51 |
+| On a phone | x1.04 | x1.16 | x1.33 | x1.46 |
+
+It also has our own cars' speed lines, wind and shake now (`speedFeel`, `camera.shake`). THE KNOB is `speedView.fov` (90): lower is calmer, 70 with `carSize` 1 and `lowerDeg` 0 is the old view; `speedView = nil` takes it all out.
+
+**The glide** (client `KitGlide`): a push along the way the car is going, through its centre of mass, so it turns nothing. Only with the gas down, no arrow held and the car straight; gone before a slide is 12 degrees open. No engine, tyre or steering number changed. THE KNOB is `glide.pushStudsS2` (8; 0 is none; Studio, live: the player's attribute `KitGlideLab`).
+
+| Harness, the straight, gas held | Without | With |
+|---|---|---|
+| 0 to 100 km/h | 5.7 s | 5.2 s |
+| 0 to 140 | 8.2 s | 7.0 s |
+| 0 to 200 | 11.4 s | 9.4 s |
+| 100 to 200 | 5.7 s | 4.2 s |
+| Left 0.5 s at 110 km/h, deepest slide (4 runs each) | 27 to 32 deg | 29 to 30 deg |
+| Left 1.1 s at 110 km/h (2 runs each) | 103, 104 deg | 103, 103 deg |
+| Across the road in 4.5 s after the 1.1 s hold | 54 m | 54 m |
+
+The first try let it run on under an arrow until the slide opened: a half-second tap went 6 degrees deeper. Hence `arrow`.

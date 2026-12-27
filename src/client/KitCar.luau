@@ -41,6 +41,7 @@ local KitCockpit = require(script.Parent.KitCockpit)
 local KitHud = require(script.Parent.KitHud)
 local KitLamps = require(script.Parent.KitLamps)
 local KitPad = require(script.Parent.KitPad)
+local KitGlide = require(script.Parent.KitGlide)
 local KitLimiter = require(script.Parent.KitLimiter)
 local KitNatl = require(script.Parent.KitNatl)
 local KitSliders = require(script.Parent.KitSliders)
@@ -713,6 +714,7 @@ local function watch(character: Model)
 				task.spawn(KitCounterSteer.run, car, hum, interfaceOf, mode.counterSteer)
 			end
 			task.spawn(KitLimiter.run, car, hum)
+			task.spawn(KitGlide.run, car, hum, interfaceOf)
 			if KitTune.natl then
 				task.spawn(KitNatl.run, car, hum, interfaceOf)
 			end

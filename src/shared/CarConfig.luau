@@ -1151,8 +1151,8 @@ local config = {
 		-- of real speed. (World-space particle streaks were tried first: seen
 		-- end-on from a chase camera they read as smudges on the road.)
 		lines = {
-			fromKmh = 140,
-			fullKmh = 280,
+			fromKmh = 110, -- 140 to 280 until 2026-12-28 ("feel like 50% faster")
+			fullKmh = 230,
 			perSecond = 60, -- new lines a second at full (55, then +10%)
 			lifetime = { 0.18, 0.3 }, -- seconds
 			-- Where they run, as fractions of the screen's half-diagonal from
