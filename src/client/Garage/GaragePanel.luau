@@ -1869,6 +1869,18 @@ local function makeCtx(g: ScreenGui): Types.Ctx
 			return ""
 		end,
 		mods = modsNow,
+		showing = function()
+			return carId, previewModel, draftLook()
+		end,
+		owned = function()
+			local out: { string } = {}
+			for _, car in Shop.rankCars(SpawnMenu.cars(), "high") do
+				if ownsCar(car.id) then
+					table.insert(out, car.id)
+				end
+			end
+			return out
+		end,
 		act = {
 			tab = chooseTab,
 			view = chooseView,

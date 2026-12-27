@@ -55,7 +55,7 @@ end
 -- changes (its paint is in every one).
 local drawn: { [string]: ViewportFrame } = {}
 local drawnFor = ""
-local function lookKey(carId: string, worn: CarLook.Look): string
+function ModPicture.lookKey(carId: string, worn: CarLook.Look): string
 	local out = { carId }
 	for key, value in worn :: { [string]: any } do
 		if key ~= CarLook.MODS then
@@ -68,11 +68,13 @@ end
 
 -- The car on the turntable near one part of it (`want`). `wears`: what it
 -- wears of the kit in the picture, from its look now; nil: as it stands. Only
--- the pieces near that part are copied.
+-- the pieces near that part are copied. `only`: just these pieces of it, and
+-- the picture is of them (`want.at` and `want.span` in shares of their box and
+-- its width). `tint`: the picture's light turned down to it.
 -- The whole car fills a tile this many times as wide as it is high. (At 2.1 its
 -- wheels were cut off along the foot of Randomize's.)
 local LOW = 1.7
-local function closeup(tile: Frame, carId: string, want: CarMods.Picture, wears: ((CarLook.Look) -> CarMods.Choices)?, car: () -> (Model?, CarLook.Look))
+local function closeup(tile: Frame, carId: string, want: CarMods.Picture, wears: ((CarLook.Look) -> CarMods.Choices)?, car: () -> (Model?, CarLook.Look), only: { string }?, tint: Color3?)
 	local dressed: string? = nil
 	task.spawn(function()
 		if wears then
@@ -89,7 +91,7 @@ local function closeup(tile: Frame, carId: string, want: CarMods.Picture, wears:
 				dressed = CarMods.encode(carId, wears(worn)) or ""
 				shown.mods = if dressed == "" then nil else dressed
 			end
-			local look = lookKey(carId, worn)
+			local look = ModPicture.lookKey(carId, worn)
 			if look ~= drawnFor then
 				for _, old in drawn do
 					old:Destroy()
@@ -98,7 +100,7 @@ local function closeup(tile: Frame, carId: string, want: CarMods.Picture, wears:
 				drawnFor = look
 			end
 			local aspect = math.max(tile.AbsoluteSize.X, 1) / math.max(tile.AbsoluteSize.Y, 1)
-			local key = `{shown.mods or ""}|{want.from}|{want.at}|{want.span}|{math.round(aspect * 20)}`
+			local key = `{shown.mods or ""}|{want.from}|{want.at}|{want.span}|{math.round(aspect * 20)}|{if only then #only else ""}`
 			local kept = drawn[key]
 			if kept then
 				local copy = kept:Clone()
@@ -113,6 +115,10 @@ local function closeup(tile: Frame, carId: string, want: CarMods.Picture, wears:
 			port.Ambient, port.LightColor, port.LightDirection = EYE.ambient, EYE.light, EYE.lightFrom
 			local base = VehicleRig.handles(model).chassis.CFrame
 			local other = dressed ~= nil and shown.mods ~= worn.mods
+			local drew = false
+			if tint then
+				port.ImageColor3 = tint
+			end
 			local ok, err = pcall(function(): any
 				if other then
 					CarCosmetics.apply(model, shown, carId)
@@ -121,7 +127,7 @@ local function closeup(tile: Frame, carId: string, want: CarMods.Picture, wears:
 				local seen: { { part: BasePart, lo: Vector3, hi: Vector3 } } = {}
 				local lo, hi = Vector3.one * math.huge, Vector3.one * -math.huge
 				for _, d in model:GetDescendants() do
-					if d:IsA("BasePart") and d.Transparency < 0.95 then
+					if d:IsA("BasePart") and d.Transparency < 0.95 and (not only or table.find(only, d.Name)) then
 						local at = base:ToObjectSpace(d.CFrame)
 						local h = d.Size / 2
 						local r, u, b = at.RightVector * h.X, at.UpVector * h.Y, at.LookVector * h.Z
@@ -130,9 +136,13 @@ local function closeup(tile: Frame, carId: string, want: CarMods.Picture, wears:
 						lo, hi = lo:Min(at.Position - reach), hi:Max(at.Position + reach)
 					end
 				end
+				if #seen == 0 then
+					return nil -- (Not built yet: no picture.)
+				end
+				drew = true
 				local half = (hi - lo) / 2
 				local aim = (lo + hi) / 2 + half * want.at
-				local span = half.Z * 2 * want.span
+				local span = (if only then half.X else half.Z) * 2 * want.span
 				if want == CarMods.whole then
 					-- (All of it in a long low tile too: its height decides.)
 					span *= math.max(1, aspect / LOW)
@@ -161,7 +171,9 @@ local function closeup(tile: Frame, carId: string, want: CarMods.Picture, wears:
 			if other then
 				pcall(CarCosmetics.apply, model, worn, carId)
 			end
-			if ok then
+			if ok and not drew then
+				port:Destroy()
+			elseif ok then
 				Make.corner(port :: any, Theme.radius.md)
 				drawn[key] = port:Clone()
 				port.Parent = tile
@@ -191,6 +203,79 @@ function ModPicture.whole(tile: Frame, carId: string, choices: CarMods.Choices, 
 	closeup(tile, carId, CarMods.whole, function(): CarMods.Choices
 		return choices
 	end, car)
+end
+
+-- The garage menu's MODS button (UI/Components/TabLook): the front of the car,
+-- and its front bumper by itself, in its paint and with nothing of the kit on.
+-- `noseTall`: in a phone's tile, whose foot the word stands on.
+local BUTTON = {
+	nose = { from = Vector3.new(0.52, 0.19, -1), at = Vector3.new(0.42, -0.1, -0.86), span = 0.27 } :: CarMods.Picture,
+	noseTall = { from = Vector3.new(0.52, 0.19, -1), at = Vector3.new(0.12, -0.5, -0.86), span = 0.36 } :: CarMods.Picture,
+	bumper = { from = Vector3.new(0.4, 0.26, -1), at = Vector3.zero, span = 1.06 } :: CarMods.Picture,
+	tint = Color3.fromRGB(225, 215, 210),
+}
+function ModPicture.nose(tile: Frame, carId: string, car: () -> (Model?, CarLook.Look))
+	local tall = tile.AbsoluteSize.X < tile.AbsoluteSize.Y * 1.5
+	closeup(tile, carId, if tall then BUTTON.noseTall else BUTTON.nose, function(): CarMods.Choices
+		return {}
+	end, car, nil, BUTTON.tint)
+end
+-- The bumper is what the kit takes off for "off", so each car has its own. On
+-- some it is one piece with the panels round it until a mod cuts them apart:
+-- there the picture wears another mod that does (the Sonatta's bonnet). Nothing
+-- else cuts the Krown Vik's, so its is the whole piece, with the grille.
+local function freed(kit: CarMods.Kit): ({ string }, CarMods.Choices)
+	local names = kit.hides.front_bumper.off
+	local wear: CarMods.Choices = {}
+	local own = false
+	local wholes: { string } = {}
+	for _, name in names do
+		local piece = kit.pieces[name]
+		if not piece then
+			own = true
+		elseif piece.slot == "split" and not table.find(wholes, piece.option) then
+			table.insert(wholes, piece.option)
+		end
+	end
+	local slots: { string } = {}
+	for slot in kit.hides do
+		if slot ~= "front_bumper" then
+			table.insert(slots, slot)
+		end
+	end
+	table.sort(slots)
+	for _, whole in wholes do
+		local cut = false
+		for _, slot in slots do
+			local off: { string } = kit.hides[slot].off or {}
+			local touches = false
+			for _, name in off do
+				if table.find(names, name) then
+					touches = false
+					break
+				end
+				touches = touches or table.find(kit.splits[whole], name) ~= nil
+			end
+			if touches and not cut then
+				wear[slot] = "off"
+				cut = true
+			end
+		end
+	end
+	if next(wear) == nil and not own then
+		return wholes, wear
+	end
+	return names, wear
+end
+function ModPicture.bumper(tile: Frame, carId: string, car: () -> (Model?, CarLook.Look))
+	local kit = CarMods.kitOf(carId)
+	if not kit then
+		return
+	end
+	local names, wear = freed(kit)
+	closeup(tile, carId, BUTTON.bumper, function(): CarMods.Choices
+		return wear
+	end, car, names, BUTTON.tint)
 end
 
 return ModPicture

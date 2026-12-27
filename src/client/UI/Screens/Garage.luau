@@ -47,6 +47,7 @@ local Chrome = require(UI:WaitForChild("Chrome"))
 local Fade = require(UI:WaitForChild("Fade"))
 local GarageColors = require(UI:WaitForChild("GarageColors"))
 local ModsPlain = require(UI:WaitForChild("Components"):WaitForChild("ModsPlain"))
+local TabLook = require(Components:WaitForChild("TabLook"))
 local RevealPlayer = require(Components:WaitForChild("RevealPlayer"))
 local TierMark = require(Components:WaitForChild("TierMark"))
 local Prize = require(Components:WaitForChild("Prize"))
@@ -5215,6 +5216,7 @@ local function tilesClean2x(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom
 	rail.Size = UDim2.fromOffset(gridW, sideRoom)
 	type Entry = { id: string, button: TextButton, icon: ImageLabel, label: TextLabel, wash: UIGradient?, warm: boolean, face: Frame?, lip: Frame?, fade: UIGradient? }
 	local items: { Entry } = {}
+	local dressMods: ((on: boolean) -> ())? = nil
 
 	local iconS = math.min(28, tileH - 30)
 	local iconY = math.floor((tileH - iconS - 18) / 2)
@@ -5264,6 +5266,12 @@ local function tilesClean2x(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom
 		end)
 		b.Parent = rail
 		table.insert(items, { id = t.id, button = b, icon = icon, label = label, wash = w, warm = false, face = face, lip = lip, fade = fade })
+		if t.id == "mods" and face and lip and fade then
+			dressMods = TabLook.mods({ button = b, face = face, lip = lip, fade = fade, icon = icon, word = label, phone = true, lift = function(by: number)
+				icon.Position = UDim2.fromOffset(math.floor(tileW / 2), iconTop - by)
+				label.Position = UDim2.fromOffset(3, iconTop + iconS + 5 - by)
+			end }, ctx.showing)
+		end
 	end
 
 	-- DRIFT KIT or BUMPER in the cell after the last part (beside EXHAUST): a tile as
@@ -5391,6 +5399,9 @@ local function tilesClean2x(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom
 					paintRaised(face, lip, fade, r)
 					it.icon.ImageColor3 = if on then r.ink else (c.icon or r.ink)
 					it.label.TextColor3 = r.ink
+					if dressMods and it.id == "mods" then
+						dressMods(on)
+					end
 				elseif on then
 					it.button.BackgroundColor3 = Theme.color.text
 					it.button.BackgroundTransparency = 0
@@ -5464,7 +5475,7 @@ end
 -- A part's row in tilesColumn: its icon and word over `under` (the picked
 -- row's block, shown while it is picked) and a light wash while the pointer
 -- rests on it.
-type FlatRow = { id: string, button: TextButton, icon: ImageLabel, label: TextLabel, under: Frame, wash: Frame, over: boolean, fit: (h: number) -> () }
+type FlatRow = { id: string, button: TextButton, icon: ImageLabel, label: TextLabel, under: Frame, wash: Frame, over: boolean, up: number, fit: (h: number) -> () }
 local function flatRow(parent: GuiObject, ctx: Types.Ctx, t: Types.TabDef, w: number, h: number, paint: () -> ()): FlatRow
 	local p = PC_GARAGE
 	local b = Instance.new("TextButton")
@@ -5493,13 +5504,16 @@ local function flatRow(parent: GuiObject, ctx: Types.Ctx, t: Types.TabDef, w: nu
 	label.TextXAlignment = Enum.TextXAlignment.Left
 	label.TextTruncate = Enum.TextTruncate.AtEnd
 	label.ZIndex = 2
-	local row: FlatRow = { id = t.id, button = b, icon = image, label = label, under = under, wash = wash, over = false, fit = function(tall: number)
+	local row: FlatRow = { id = t.id, button = b, icon = image, label = label, under = under, wash = wash, over = false, up = 0, fit = function(_: number) end }
+	-- (`up`: its icon and word that much over the middle, TabLook's stripe.)
+	row.fit = function(tall: number)
 		b.Size = UDim2.fromOffset(w, tall)
 		wash.Size = UDim2.fromOffset(w, tall)
 		under.Size = UDim2.fromOffset(w, tall - Theme.raisedLift)
-		image.Position = UDim2.fromOffset(12, math.floor(tall / 2))
+		image.Position = UDim2.fromOffset(12, math.floor(tall / 2) - row.up)
+		label.Position = UDim2.fromOffset(textX, -row.up)
 		label.Size = UDim2.fromOffset(w - textX - 8, tall)
-	end }
+	end
 	b.Activated:Connect(function()
 		if not ctx.busy() then
 			ctx.act.tab(t.id)
@@ -5533,6 +5547,8 @@ local function tilesColumn(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom:
 
 	local top = 0
 	local mineTab: RaisedTab? = nil
+	local dressMine: ((on: boolean, own: boolean) -> ())? = nil
+	local dressMods: ((on: boolean) -> ())? = nil
 	if mine then
 		local it = raisedTab(rail, ctx, mine, w, p.mineH)
 		local faceH = p.mineH - Theme.raisedLift
@@ -5544,6 +5560,7 @@ local function tilesColumn(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom:
 		it.label.TextSize = p.rowWord
 		it.label.TextXAlignment = Enum.TextXAlignment.Left
 		mineTab = it
+		dressMine = TabLook.cars({ button = it.button, face = it.face, lip = it.lip, fade = it.fade, icon = it.icon, word = it.label, phone = false }, faceH, ctx.showing, ctx.owned)
 		top = p.mineH + p.mineGap
 		local line = Make.frame(rail, "Line", Color3.new(1, 1, 1), p.line)
 		line.Position = UDim2.fromOffset(4, p.mineH + math.floor(p.mineGap / 2))
@@ -5590,14 +5607,22 @@ local function tilesColumn(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom:
 			paintRaised(it.face, it.lip, it.fade, r)
 			it.icon.ImageColor3 = if own or it.id == tab then r.ink else (c.icon or r.ink)
 			it.label.TextColor3 = r.ink
+			if dressMine then
+				dressMine(it.id == tab, own ~= nil)
+			end
 		end
 		for i, row in rows do
 			local on = row.id == tab
-			row.under.Visible = on
-			paintRaised(faces[i], lips[i], fades[i], pick)
-			row.wash.Visible = row.over and not on
+			-- (MODS on a block of its own: TabLook.)
+			local block = row.id == "mods" and TabLook.raised()
+			row.under.Visible = on or block
+			paintRaised(faces[i], lips[i], fades[i], if on then pick else c.tile)
+			row.wash.Visible = row.over and not on and not block
 			row.icon.ImageColor3 = if on then pick.ink else (c.icon or c.tile.ink)
 			row.label.TextColor3 = if on then pick.ink else c.tile.ink
+			if dressMods and row.id == "mods" then
+				dressMods(on)
+			end
 		end
 	end
 	for i, t in parts do
@@ -5610,6 +5635,12 @@ local function tilesColumn(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom:
 		g.Parent = face
 		faces[i], lips[i], fades[i] = face, lip, g
 		rows[i] = row
+		if t.id == "mods" then
+			dressMods = TabLook.mods({ button = row.button, face = face, lip = lip, fade = g, icon = row.icon, word = row.label, phone = false, lift = function(by: number)
+				row.up = by
+				row.fit(shownH)
+			end }, ctx.showing)
+		end
 	end
 	-- DRIFT KIT or BUMPER, the last row, on a car with a piece that comes off: a part's row with
 	-- its switch at the right end.
@@ -5784,11 +5815,14 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 	head.Size = UDim2.fromOffset(0, rowH)
 	Make.list(head, false, 4)
 
-	-- Dressed: MY CARS where BACK was, a raised block as the store's BACK
-	-- (BACK itself goes to the bottom left: tilesClean2x).
+	-- Dressed: MY CARS where BACK was (BACK itself goes to the bottom left:
+	-- tilesClean2x), a straight rounded block as the tiles, BACK and REV are.
+	-- It leaned as the store's BACK does until 2026-12-28 (the owner: "format it
+	-- to match the rest of the UI better (shape wise)").
 	local mine = splitTabs(ctx.tabs)
-	local mineFace: ImageLabel? = nil
-	local mineLip: ImageLabel? = nil
+	local mineFace: Frame? = nil
+	local mineLip: Frame? = nil
+	local dressMine: ((on: boolean, own: boolean) -> ())? = nil
 	local mineIcon: ImageLabel? = nil
 	local mineWord: TextLabel? = nil
 	local mineFade: UIGradient? = nil
@@ -5801,21 +5835,24 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 		blk.AutoButtonColor = false
 		blk.BackgroundTransparency = 1
 		blk.ImageTransparency = 1
-		blk.AutomaticSize = Enum.AutomaticSize.X
 		blk.Size = UDim2.fromOffset(0, rowH)
 		Make.solid(blk)
-		Make.raise(blk, rowH, Theme.color.block, Theme.color.lip)
-		mineFace = blk:FindFirstChild("Face") :: ImageLabel
-		mineLip = blk:FindFirstChild("Lip") :: ImageLabel
+		local face, lip = Make.raiseBox(blk, Theme.color.block, Theme.color.lip, 10)
+		mineFace, mineLip = face, lip
 		local g = Instance.new("UIGradient")
 		g.Parent = mineFace
 		mineFade = g
 		local row = Make.frame(blk, "Row")
 		row.AutomaticSize = Enum.AutomaticSize.X
 		row.Size = UDim2.fromOffset(0, rowH)
-		local lean = Make.lean(rowH)
-		Make.pad(row, 0, lean + 10, 0, lean + 8)
+		local side = 14
+		local pad = Make.pad(row, 0, side, 0, side)
 		Make.list(row, false, 7).VerticalAlignment = Enum.VerticalAlignment.Center
+		-- As wide as its words (and TabLook's cars). Set by hand: a block that
+		-- sizes itself grows with what is drawn at its full width.
+		row:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+			blk.Size = UDim2.fromOffset(math.ceil(row.AbsoluteSize.X / topS), rowH)
+		end)
 		local icon = garageIcon(row, mine.icon, math.floor(rowH * 0.5))
 		icon.LayoutOrder = 1
 		local word = Make.text(row, "Word", Loc.t("garage.tab." .. mine.id, nil, mine.label), Theme.type.hero)
@@ -5825,6 +5862,9 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 		word.Size = UDim2.fromOffset(0, rowH)
 		word.TextTruncate = Enum.TextTruncate.None
 		mineIcon, mineWord = icon, word
+		dressMine = TabLook.cars({ button = blk, face = face, lip = lip, fade = g, icon = icon, word = word, phone = true, room = function(w: number?)
+			pad.PaddingRight = UDim.new(0, w or side)
+		end }, rowH, ctx.showing, ctx.owned)
 		local id = mine.id
 		blk.Activated:Connect(function()
 			if not ctx.busy() then
@@ -6139,12 +6179,12 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 			local c = GarageColors.now()
 			-- (Or the colour the COLOR button gave it: Fade.mine.)
 			local r = Fade.mine() or (if on then (c.pick or Fade.now()) else c.tile)
-			face.ImageColor3 = Color3.new(1, 1, 1)
-			fade.Color = ColorSequence.new(r.top, r.foot)
-			fade.Rotation = r.turn
-			lip.ImageColor3 = r.lip
+			paintRaised(face, lip, fade, r)
 			icon.ImageColor3 = r.ink
 			word.TextColor3 = r.ink
+			if dressMine then
+				dressMine(on, Fade.mine() ~= nil)
+			end
 		end
 		carName.Text = string.upper(ctx.carName())
 		local drive = ctx.carDrive()
@@ -6153,6 +6193,8 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 	end
 
 	onColor = refresh
+	-- MODS' and MY CARS' looks, while the owner chooses (TabLook), right of REV.
+	local lookWires: { RBXScriptConnection } = if dressed then TabLook.chips(root, revX + revW + 10, revY + math.floor(revH / 2), ctx.busy, refresh) else {}
 
 	-- Coming in: each column from its side, the name from above, REV from
 	-- below.
@@ -6204,6 +6246,9 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 			dropMods()
 			if colorWire then
 				colorWire:Disconnect()
+			end
+			for _, wire in lookWires do
+				wire:Disconnect()
 			end
 			outer:Destroy()
 		end,

@@ -888,6 +888,27 @@ The owner's list of five, for the phone's tiles frame and the PC's garage (`Scre
 
 - **Tabs.** TYRES and TAIL LIGHTS are gone, SUN STRIPS is not a category, and LIGHTS has UNDERGLOW with no items: the items' place says COMING SOON (`GarageConfig.views`, `GarageConfig.soon`, `Types.Ctx.soon`). The whole car is in view on it. A phone's rail has five tiles, so EXHAUST stands alone on its third row.
 - **EQUIP.** A tap on an item you own no longer fits it. It is tried on, like an item not bought, and the action reads EQUIP; pressing it fits it (`GaragePanel.chooseItem`, `equipPreview`; the foot is the green action with the label EQUIP, so every layout draws it). Plates the same. Tapping what the car has takes a tried-on item off. Leaving with an owned item tried on says nothing; the "tried-on items came off" line is for items not bought.
+- **MODS and MY CARS stand out (awaiting the owner's pick, 2026-12-28).** "make the mods panel and my cars panel each stand out uniquely but not too much ... mods should stand out a tiny bit more", then "these all look solid implement them all in game for me to chose from". `UI/Components/TabLook` draws every look on PC and phone; two chips right of REV walk them (LocalPlayer attributes `ModsButton`, `CarsButton`; the first is what an unset one draws). An open page's button is the usual orange: ground, edge, stripe and slats go, pictures stay.
+
+  | `ModsButton` | What it is |
+  |---|---|
+  | `E` | `B` and `D` together |
+  | `A` | the front of the player's own car, fading into the block |
+  | `B` | an ember ground with a thin warm edge, the icon orange |
+  | `C` | a sand workshop stripe along the foot, the icon sand |
+  | `D` | the front bumper of the player's own car, by itself |
+  | `TODAY` | as it was |
+
+  | `CarsButton` | What it is |
+  |---|---|
+  | `1` | the painting of the car on the turntable |
+  | `2` | gold key and words, a thin gold edge |
+  | `3` | a garage door's slats |
+  | `4` | that car and the player's two rarest others |
+  | `TODAY` | as it was |
+
+  The MODS pictures are live 3D ones in the car's own paint (`ModPicture.nose`, `.bumper`), drawn again when the car or its paint changes. The bumper is what each kit takes off for "off"; where it is one piece with its neighbours the picture wears another mod that cuts them apart, and the Krown Vik, which nothing else cuts, shows its whole nose. The nine kit cars were looked at one by one. The MY CARS paintings are the factory colour, not the player's paint. When one of each is picked, the rest, the chips and the attributes go.
+- **MY CARS on the phone is a straight rounded block** like the tiles, BACK and REV (2026-12-28, "format it to match the rest of the UI better (shape wise)"); it leaned before.
 - **MY CARS' colour.** The store's COLOR button stands left of the cash and walks ten colours for the MY CARS button alone: DUSK (as it was) and the nine of `Fade.LIST`, which it then wears whether its page is open or not. LocalPlayer attribute `GarageMineFade` (`Fade.mine`). It goes when the owner picks.
 - **The right side, one size everywhere.** A card is the same size on every page: 120 x 138 for an item (and, since 2026-12-25, a car) and 256 x 138 for a plate in a 1064 px window. Before, each page divided its own room (136 on PAINT, 103 on WHEELS and MY CARS, 163 on PLATES). The height is worked out as if the head's row were always there. ON CAR and OWNED are in the label's letters at 14 (`ItemCard.wordSize`; they were the small body letters at 11 beside a price at 16). A car's card has no line under its name (`ItemCard.footless`); the car you have out says DRIVING in its corner. SHOP PLATES is raised in the sub-tabs' colours.
 - **MY CARS: yours only, two across (2026-12-25; "mycars should only show the cars i own, also instead of making them so big do 2 per row").** It listed every car in the game, one wide card a row. Now it has the cars you own, and one you rent while its time lasts, with RENTED in its corner (the menu's MY CARS has the same ones; `GaragePanel.ownsCar`, `Borrowed.rentLeft`). It fills again when a car is bought, rented or handed back. A car's card is an item's card in size, on a phone and a PC; only a plate's is still one across.
@@ -6056,6 +6077,7 @@ choosing from, or bring an earlier one back:
 - `StorePasses`: "cards", PASSES as two cards in the store's panel, as it was
   until 2026-11-19. Unset, two leaning posters over the game, still pictures,
   nothing moving or leaving its card (see "PASSES as leaning posters").
+- `ModsButton`, `CarsButton` (the garage's MODS and MY CARS buttons): `E` `A` `B` `C` `D` `TODAY`, and `1` to `4` or `TODAY`.
 - `CarsLook` (the car menu): "stage" alone, the menu before the overhaul's
   (`Screens/CarsStage.luau`). MY CARS is one settled layout since 2026-12-11;
   every other value is ignored.

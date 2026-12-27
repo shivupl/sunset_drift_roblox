@@ -168,6 +168,10 @@ export type Ctx = {
 	act: Actions,
 	-- The MODS page, while it is the one showing.
 	mods: (() -> Mods?)?,
+	-- The car on the turntable, its model once built, and its look now; and the
+	-- player's cars, the best first (UI/Components/TabLook).
+	showing: (() -> (string, Model?, CarLook.Look))?,
+	owned: (() -> { string })?,
 	-- The piece that comes off this car, on or off (the garage's DRIFT KIT or
 	-- BUMPER switch); slot(): which it is, nil on a car without one.
 	comesOff: { slot: () -> ("kit" | "bumper")?, on: () -> boolean, flip: () -> () }?,
