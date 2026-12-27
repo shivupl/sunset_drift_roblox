@@ -198,6 +198,10 @@ Add to them whenever the engine surprises you, and correct them when one turns o
 
 ---
 
+## UITextSizeConstraint ignores UIScale (2026-12-27)
+
+`MaxTextSize` and `MinTextSize` are in the screen's pixels, whatever UIScale the label is under (15 stayed 15 at 0.86 and at 1.15), while a plain `TextSize` is scaled. So TextScaled words under a scaled root stay small on a large window. Put the scale into the maximum (client `ModsForm.fit`).
+
 ## 7. Testing and verification
 
 - **Measure, don't eyeball:**

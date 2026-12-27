@@ -933,7 +933,7 @@ The owner: customizing a hajwala car is "not so much colors etc but like bumper 
 
 - **Everything but the stance is on or off**, by one tap. What cannot go on says why where it stands ("Front bumper is off"). The strut bar and the engine piece take the bonnet off with them. Not on the list, so off the page: the torn film (a car saved with one keeps it; the page as it was is in f6b00fe).
 - **BUILDS are PANEL's alone** (the owner, the same day: "add "builds" back to layout 3 as a bigger thing and have the other as squares below"): five ready-made sets (`Slots.builds`, `CarMods.builds`; names in `StreetKits/Menu`). One replaces every mod on the car; tapped again, or by Reset, all of it comes off.
-- **RESET** puts back the section that is open and no other; at the foot of PANEL's menu, every mod.
+- **RESET** puts back the section that is open and no other; on PANEL's menu, every mod.
 - **A tap fits it at once.** Everything is FREE for now, so there is no EQUIP. The camera turns to the part (`shot`, `GarageConfig.shots`); each panel has its own shot, and what is on the far side is looked at from there (`fenderLeft`, `frontBumperRight`, `rearBumperLeft`). A panel that comes off flies off, and flies back on (`Garage/PanelFlight`, `GarageConfig.flight`).
 - **The pictures are the car itself** (`UI/Components/ModPicture`), dressed for a moment in what the picture shows and copied, so a new option needs no art. Each shows the car with only that thing on it.
 - **Held out on the owner's word (2026-12-27, "remove the wheels option for now and the stickers with arabic wirting also"):** the kit's wheels, stickers and writing (`StreetKits/Menu` `Menu.held`). They are on no page and dropped from a saved look by the server. The same day, for now: the exhaust and all the lamps ("remove lights , exhaust as options right now"), and the cabin (seats, their nylon, the mirror's hanger, the sun strip, the tint; "for now remove cabin").
@@ -946,8 +946,19 @@ The owner: customizing a hajwala car is "not so much colors etc but like bumper 
 |---|---|---|
 | BOARD | `board` | a panel on the right: the four sections as tabs, every choice a picture under its group's name; on a PC the longest section (Damage) is all in sight, on a phone it scrolls (`ModsBoard`) |
 | DOCK | `dock` | no side panel: a low sheet along the foot, sections and groups as words on one line, one row of pictures (`ModsDock`) |
-| PANEL | `panel` | the owner's "clearest": BUILDS as a big pictured tile, the four sections as squares under it, each with a gold count of what is on (`ModsMenu`); a tile opens a near-black sheet of plain lines, green or grey: DELETED / ON CAR, elsewhere ON / OFF (`ModsPlain`) |
+| PANEL | `panel` | the owner's "clearest": one narrow dusk sheet by the right edge, menu and pages alike (`ModsPlain`). Menu: how many mods are on, BUILDS as a big picture (with the name of the one that is on), the four sections as squares under it, each with a green count. A page: its name, which goes back, over plain lines; a line that is on is green from end to end (DELETED, elsewhere ON), one that is off has only its word |
 
+- **PANEL's width** (the owner, 2026-12-27: "see if you can improve it even more and potnetially reduce the width overall of the right side menu when in the mods section"): `ModsPlain` `M.wide`, no taller than what is on it; the car stands in the middle of the room it leaves.
+
+| Kamri, a 1022 px wide window, drawing pixels | Before | After |
+|---|---|---|
+| Panel's width | 247 | 188 (24 % less) |
+| Menu's height | 453 | 350 |
+| Damage's twelve lines | eight and a bit in sight, scrolls | all in sight |
+| Styles between menu and pages | two (the garage's panel, a near-black sheet) | one |
+
+  A finger's lines keep 37, so on a phone Damage and Builds still scroll. Why a line cannot be turned is two words now ("No bumper", "No bonnet", "Dented"), which fit.
+- **Shrinking words need the scale** (`ModsForm.fit`): a UITextSizeConstraint is in screen pixels whatever UIScale it is under, so the garage's scale goes into it. Until then a large PC window had 15 px words in boxes twice as big.
 - **BOARD's and DOCK's style is their own** (`UI/Components/ModsForm`), a few rules kept everywhere: cream is the current choice and nothing else; one dark sheet; one upright face, sentence case, two sizes. "Reset" is always in its place, faint while there is nothing to reset, so nothing moves for it.
 - **The car answers in all three** (`UI/Components/ModsTouch`; PANEL's through `ModsMenu.touch`): pointing at a choice lights its part on the car, and a tap on a panel opens its section and turns the camera to it (it changes nothing on the car). A part that is not on yet (foam, strut bar, plate holders) shows in its place, lit (`listed` panels). PANEL's tiles and the builds light nothing: "the hover should be for each individual part not for the larger menu options". Which panel is which: `StreetKits/Menu` `panels`, read off each car's kit.
 

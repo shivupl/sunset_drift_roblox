@@ -5,8 +5,7 @@
 -- for options are completely differnt and more clear fuck asthetics just as
 -- clear as possible. 2 and 3 look solid but just itterate and imrpove both for
 -- complete optimzal clarity". BOARD and DOCK are in one style
--- (ModsForm); PANEL is the panel's own pictured menu (ModsMenu) with
--- ModsPlain behind it. The chip over the car walks them, the LocalPlayer
+-- (ModsForm); PANEL is ModsPlain. The chip over the car walks them, the LocalPlayer
 -- attribute ModsLook holds the one showing. When one is picked, the chip, the
 -- attribute and the others go.
 local Players = game:GetService("Players")
@@ -48,10 +47,9 @@ function ModsLooks.next()
 	Players.LocalPlayer:SetAttribute(ModsLooks.ATTRIBUTE, ORDER[index() % #ORDER + 1].id)
 end
 
--- The look showing, built; nil: the panel's own (PANEL's menu of pictures).
-function ModsLooks.build(mods: Types.Mods): Build?
-	local look = ORDER[index()]
-	return if look.id == "panel" and mods.section == nil then nil else look.build
+-- What draws the look showing.
+function ModsLooks.build(): Build
+	return ORDER[index()].build
 end
 
 return ModsLooks

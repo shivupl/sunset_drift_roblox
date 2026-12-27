@@ -1105,6 +1105,8 @@ local fillTab: () -> ()
 local buildView: (snap: boolean, still: boolean?) -> ()
 -- Where the layout stands the car (MODS' looks move it and put it back).
 local homeOffset, homeLift, homeFraming = GarageConfig.screenOffset, 0, 1
+-- (GarageConfig.layoutNudge in it: MODS, which moves the car, keeps it.)
+local homeNudge = 0
 
 local function refresh()
 	local v = view
@@ -1671,7 +1673,7 @@ local function modsNow(): Types.Mods?
 			GarageView.focus(key)
 		end,
 		room = function(offset: number?, lift: number?, near: number?)
-			GarageView.setPanelOffset(offset or homeOffset)
+			GarageView.setPanelOffset(if offset then offset + homeNudge else homeOffset)
 			GarageView.setPanelLift(lift or homeLift)
 			GarageView.setFraming(homeFraming * (near or 1))
 			if not offset then
@@ -1973,7 +1975,8 @@ buildView = function(snap: boolean, still: boolean?)
 	-- sweep stands off it; drawn smaller where its room is narrower than
 	-- where it was measured: GarageConfig.layoutNudge, layoutFitW.)
 	local offset = v.offset or GarageConfig.layoutOffset[l.id] or GarageConfig.screenOffset
-	homeOffset = offset + (GarageConfig.layoutNudge[l.id] or 0)
+	homeNudge = GarageConfig.layoutNudge[l.id] or 0
+	homeOffset = offset + homeNudge
 	GarageView.setPanelOffset(homeOffset, snap)
 	local framing = GarageConfig.layoutFraming[l.id] or 1
 	local fitW, roomW = GarageConfig.layoutFitW[l.id], v.roomW

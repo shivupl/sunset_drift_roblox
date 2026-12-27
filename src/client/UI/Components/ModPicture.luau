@@ -72,8 +72,9 @@ end
 -- `near`: in a tile squarer than NEAR, closer in with the foot of the view kept,
 -- or its foot is all bare ground.
 local NEAR = 2.2
--- The whole car fills a tile this many times as wide as it is high.
-local LOW = 2.1
+-- The whole car fills a tile this many times as wide as it is high. (At 2.1 its
+-- wheels were cut off along the foot of PANEL's builds.)
+local LOW = 1.7
 local function closeup(tile: Frame, carId: string, want: CarMods.Picture, wears: ((CarLook.Look) -> CarMods.Choices)?, car: () -> (Model?, CarLook.Look), near: boolean?)
 	local dressed: string? = nil
 	task.spawn(function()

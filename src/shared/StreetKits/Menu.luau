@@ -220,11 +220,11 @@ function Menu.of(carId: string, kit: any): Menu
 				lone("Bare bumpers", "bumper_finish", "unpainted black", "front", V.nose, { "front_bumper", "rear_bumper" }),
 			} },
 			{ id = "cuts", name = "Cuts and dents", items = {
-				cut("cut_front_left", "Front left", "front_bumper", true, "frontBumper", V.nose, "Front bumper is off"),
-				cut("cut_front_right", "Front right", "front_bumper", false, "frontBumperRight", V.nose, "Front bumper is off"),
-				cut("cut_rear_left", "Rear left", "rear_bumper", true, "rearBumperLeft", V.tail, "Rear bumper is off"),
-				cut("cut_rear_right", "Rear right", "rear_bumper", false, "rearBumper", V.tail, "Rear bumper is off"),
-				item("dented", "Dented bonnet", "bonnet", "bonnet", V.bonnet, "hammered", { "bonnet" }, { "hammered" }, { [STOCK] = "hammered", hammered = STOCK }, "Bonnet is off"),
+				cut("cut_front_left", "Front left", "front_bumper", true, "frontBumper", V.nose, "No bumper"),
+				cut("cut_front_right", "Front right", "front_bumper", false, "frontBumperRight", V.nose, "No bumper"),
+				cut("cut_rear_left", "Rear left", "rear_bumper", true, "rearBumperLeft", V.tail, "No bumper"),
+				cut("cut_rear_right", "Rear right", "rear_bumper", false, "rearBumper", V.tail, "No bumper"),
+				item("dented", "Dented bonnet", "bonnet", "bonnet", V.bonnet, "hammered", { "bonnet" }, { "hammered" }, { [STOCK] = "hammered", hammered = STOCK }, "No bonnet"),
 				lone("Black bonnet", "bonnet_finish", "satin black", "bonnet", V.bonnet, { "bonnet" }),
 			} },
 		} },
@@ -241,12 +241,13 @@ function Menu.of(carId: string, kit: any): Menu
 	}
 
 	-- (The films were cut to the factory's bonnet, not the hammered one.)
-	local noFlat: Blocked = { slot = "bonnet", options = { "off", "hammered" }, says = "Stock bonnet only" }
+	local noBonnet: Blocked = { slot = "bonnet", options = { "off" }, says = "No bonnet" }
+	local noFlat: Blocked = { slot = "bonnet", options = { "hammered" }, says = "Dented" }
 	local blocked: { [string]: { Blocked } } = {
-		bonnet_finish = { { slot = "bonnet", options = { "off" }, says = "Bonnet is off" } },
-		grille = { { slot = "front_bumper", options = { "off" }, says = "Front bumper is off" } },
-		film_bonnet = { noFlat },
-		film_tape = { noFlat },
+		bonnet_finish = { noBonnet },
+		grille = { { slot = "front_bumper", options = { "off" }, says = "No bumper" } },
+		film_bonnet = { noBonnet, noFlat },
+		film_tape = { noBonnet, noFlat },
 	}
 	-- What a car's own part takes over (a nose with bars leaves no grille to
 	-- choose) says so.

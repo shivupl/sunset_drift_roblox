@@ -46,10 +46,8 @@ local TabBar = require(Components:WaitForChild("TabBar"))
 local Chrome = require(UI:WaitForChild("Chrome"))
 local Fade = require(UI:WaitForChild("Fade"))
 local GarageColors = require(UI:WaitForChild("GarageColors"))
-local ModsMenu = require(UI:WaitForChild("Components"):WaitForChild("ModsMenu"))
 local ModsLooks = require(UI:WaitForChild("Components"):WaitForChild("ModsLooks"))
 local ModsForm = require(UI:WaitForChild("Components"):WaitForChild("ModsForm"))
-local ModsTouch = require(UI:WaitForChild("Components"):WaitForChild("ModsTouch"))
 local RevealPlayer = require(Components:WaitForChild("RevealPlayer"))
 local TierMark = require(Components:WaitForChild("TierMark"))
 local Prize = require(Components:WaitForChild("Prize"))
@@ -4039,26 +4037,6 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 		end
 		gold = b
 	end
-	-- The plain one in its place, for what only takes things off (RESET).
-	local clear = Button.new(panel, {
-		text = "",
-		kind = "secondary",
-		width = actionW,
-		height = m.footH - Theme.raisedLift,
-		style = { font = Theme.type.button.font, size = m.actionSize },
-		sound = "",
-		straight = true,
-		raised = true,
-		tone = GarageColors.now().tile,
-		onActivated = function()
-			if not ctx.busy() then
-				ctx.act.action()
-			end
-		end,
-	})
-	clear.root.Name = "Clear"
-	clear.root.Position = action.root.Position
-	clear.root.Visible = false
 	-- (Dressed: what is on the car says so in green where the action was: a
 	-- faded button there read as one that does not work.)
 	local done = Make.text(panel, "Done", "", Theme.type.label, Theme.color.owned)
@@ -4243,8 +4221,6 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 	local menu: Frame? = nil
 	local sorted: { Types.Entry }? = nil
 	local refresh: () -> ()
-	-- MODS' menu, painted again.
-	local paintMods: (() -> ())? = nil
 
 	-- `same`: the menu chose other cars, so it stays as it is.
 	local function fill(same: boolean?)
@@ -4263,9 +4239,7 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 			old.root:Destroy()
 			subs = nil
 		end
-		-- (MODS has its own menu in place of sub-tabs.)
-		local mods = if ctx.mods then ctx.mods() else nil
-		local defs: { Types.ViewDef } = if mods then {} else ctx.views()
+		local defs = ctx.views()
 		if #defs > 1 then
 			local bar = TabBar.new(subHolder, {
 				vertical = false,
@@ -4398,14 +4372,6 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 		track.Size = UDim2.fromOffset(m.barW, gridH)
 		local cw = math.floor((gridW - m.cardGap * (cols - 1)) / cols)
 		cells.CellSize = UDim2.fromOffset(cw, cardH)
-		paintMods = nil
-		-- (MODS: its menu of pictures over the empty grid; what a picture
-		-- opens is a layer of its own, ModsLooks.)
-		cells.Parent = if mods then nil else grid
-		if mods then
-			paintMods = ModsMenu.sections(grid, ctx, mods, gridW, gridH, (if place then LETTERS.pc else LETTERS.phone).name)
-			entries = {}
-		end
 		local enhanced = cardStyle ~= "classic"
 		local letters = if place then LETTERS.pc else LETTERS.phone
 		for i, e in entries do
@@ -4483,10 +4449,6 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 			bar.pick(ctx.view())
 		end
 		note.Text = ctx.note() or ""
-		local paint = paintMods
-		if paint then
-			paint()
-		end
 		for _, item in shown do
 			local st = ctx.stateOf(item.entry)
 			local kind: ItemCard.WordKind = "none"
@@ -4523,11 +4485,6 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 			action.setEnabled(false)
 			action.setText(f.label or Loc.t("action.onCar"))
 		end
-		clear.root.Visible = a == "clear"
-		clear.setText(f.label or "")
-		if a == "clear" then
-			action.root.Visible = false
-		end
 		local gilt = gold
 		if gilt then
 			local pack = f.pack == true
@@ -4536,7 +4493,7 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 			local on = a == "oncar"
 			done.Visible = on
 			done.Text = `✓ {Loc.t("action.onCar")}`
-			action.root.Visible = a ~= "none" and a ~= "clear" and not pack and not on
+			action.root.Visible = a ~= "none" and not pack and not on
 		end
 		-- What is showing: its name, and its price while it is to be bought.
 		local priced = a == "buy" and f.price > 0 and not dressed
@@ -6139,12 +6096,10 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 	revSlot.Size = UDim2.fromOffset(revW, revH)
 
 	----------------------------------------------------------------
-	-- MODS in another look than the panel's (ModsLooks, while the owner
-	-- chooses): a layer over the car's room, the panel away while it is up.
+	-- MODS (ModsLooks, three while the owner chooses): a layer over the car's
+	-- room, the panel away while it is up.
 	----------------------------------------------------------------
 	local modsLayer: ModsForm.Layer? = nil
-	-- (The car's panels as buttons, while PANEL's menu is up.)
-	local modsTouch: ModsTouch.Touch? = nil
 	local modsChip = Instance.new("TextButton")
 	modsChip.Name = "ModsLook"
 	modsChip.AnchorPoint = Vector2.new(1, 0)
@@ -6173,27 +6128,18 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 		if l then
 			l.destroy()
 		end
-		local t = modsTouch
-		modsTouch = nil
-		if t then
-			t.destroy()
-		end
 	end
 	local function fill()
 		dropMods()
 		local mods = if ctx.mods then ctx.mods() else nil
-		local make = if mods then ModsLooks.build(mods) else nil
 		modsChip.Visible = mods ~= nil
 		modsChip.Text = ModsLooks.name()
-		side.panel.Visible = make == nil
-		if not mods or not make then
-			if mods then
-				modsTouch = ModsMenu.touch(ctx, mods)
-			end
+		side.panel.Visible = mods == nil
+		if not mods then
 			side.fill()
 			return
 		end
-		modsLayer = make({
+		modsLayer = ModsLooks.build()({
 			root = root,
 			room = room,
 			left = stageX,
@@ -6271,7 +6217,7 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 		roomW = if plan then stageW else nil,
 		setCash = cash.set,
 		fill = fill,
-		-- (Nothing listed in MODS' other looks: the panel's list is the last tab's.)
+		-- (Nothing listed on MODS: the panel's list is the last tab's.)
 		listed = function(): { Types.Entry }
 			local list = side.listed
 			return if modsLayer then {} elseif list then list() else ctx.entries()

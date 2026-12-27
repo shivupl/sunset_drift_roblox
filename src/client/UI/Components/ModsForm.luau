@@ -64,6 +64,26 @@ function ModsForm.text(parent: Instance, name: string, text: string, strong: boo
 	return Make.text(parent, name, text, { font = if strong then ModsForm.font.strong else ModsForm.font.plain, size = size or S.text }, C.ink)
 end
 
+-- As large as `size`, smaller (over two lines too, with TextWrapped) down to
+-- `least` where its room is short. A UITextSizeConstraint is in the screen's
+-- pixels whatever UIScale it is under (measured 2026-12-27: 15 at 0.86 and at
+-- 1.15), so the garage's scale goes into it, or a big window has small words in
+-- big boxes. Under 1 (a phone) it stays out: the words keep their size there.
+function ModsForm.fit(t: TextLabel, size: number, least: number)
+	local k = 1
+	local at: Instance? = t.Parent
+	while at do
+		local scale = at:FindFirstChildOfClass("UIScale")
+		k *= if scale then scale.Scale else 1
+		at = at.Parent
+	end
+	t.TextTruncate = Enum.TextTruncate.None
+	t.TextScaled = true
+	local cap = Instance.new("UITextSizeConstraint")
+	cap.MaxTextSize, cap.MinTextSize = math.floor(size * math.max(k, 1) + 0.5), least
+	cap.Parent = t
+end
+
 function ModsForm.button(parent: Instance, name: string): TextButton
 	local b = Instance.new("TextButton")
 	b.Name = name
@@ -116,12 +136,7 @@ function ModsForm.pick(parent: Instance, ctx: Types.Ctx, scroll: ScrollingFrame?
 		label.Size = UDim2.new(1, -6, 1, 0)
 		label.Position = UDim2.fromOffset(3, 0)
 		label.TextXAlignment = Enum.TextXAlignment.Center
-		label.TextTruncate = Enum.TextTruncate.None
-		label.TextScaled = true
-		local cap = Instance.new("UITextSizeConstraint")
-		cap.MaxTextSize = size.text or S.small
-		cap.MinTextSize = 10
-		cap.Parent = label
+		ModsForm.fit(label, size.text or S.small, 10)
 		labels[i] = label
 		ctx.tap(b, scroll, function()
 			onPick(o)
@@ -186,11 +201,8 @@ function ModsForm.face(parent: Instance, ctx: Types.Ctx, scroll: ScrollingFrame?
 	local word = ModsForm.text(plate, "Label", item.name, true, S.small)
 	word.Position, word.Size = UDim2.fromOffset(2, 0), UDim2.new(1, -4, 1, 0)
 	word.TextXAlignment = Enum.TextXAlignment.Center
-	word.TextTruncate = Enum.TextTruncate.None
-	word.TextScaled, word.TextWrapped = true, true
-	local cap = Instance.new("UITextSizeConstraint")
-	cap.MaxTextSize, cap.MinTextSize = S.small, 9
-	cap.Parent = word
+	word.TextWrapped = true
+	ModsForm.fit(word, S.small, 9)
 	ctx.tap(b, scroll, function()
 		mods.flip(item)
 	end)
