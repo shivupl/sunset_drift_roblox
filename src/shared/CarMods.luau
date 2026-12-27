@@ -9,7 +9,7 @@
 -- offered) and client CarKit (what is drawn). A car's choices are {slot =
 -- option}; they travel in its look (CarLook) as one short word, a letter for
 -- the slot and a digit for the option ("A1B2"), then its stance, if it has one:
--- a "~" and a character a slider ("A1~gg00000"). THE ORDER OF `saved` BELOW, OF
+-- a "~" and a character a slider ("A1~gg0000"). THE ORDER OF `saved` BELOW, OF
 -- ITS OPTIONS AND OF THE SLIDERS IS THEREFORE SAVED DATA: add new ones at the
 -- end only.
 --
@@ -49,7 +49,7 @@ export type Kit = {
 	clashes: { { slot: string, option: string, hide: { string } } },
 	wheelSets: { [string]: { string } },
 	caliperPieces: { string },
-	stance: { bodyLevelM: { front: number, rear: number }, wheelRadiusM: number },
+	stance: { bodyLevelM: { front: number, rear: number } },
 	pieces: { [string]: Piece },
 	-- The Kamri '07's alone.
 	extraSlots: { { id: string, name: string, options: { string } } }?,
@@ -59,14 +59,10 @@ export type Kit = {
 }
 export type Choices = { [string]: string }
 export type Menu = Menu.Menu
-export type Family = Menu.Family
-export type Row = Menu.Row
-export type Option = Menu.Option
 export type Section = Menu.Section
-export type Entry = Menu.Entry
-export type Sub = Menu.Sub
+export type Group = Menu.Group
+export type Item = Menu.Item
 export type Panel = Menu.Panel
-export type Line = Menu.Line
 export type Picture = Menu.Picture
 
 CarMods.STOCK = "stock"
@@ -179,20 +175,26 @@ local function has(kit: Kit, slotId: string, option: string): boolean
 end
 
 ------------------------------------------------------------------------
--- The stance: seven sliders (Slots.stance), drawn only (client CarKit). As a
+-- The stance: six sliders (Slots.stance), drawn only (client CarKit). As a
 -- choice it is one string, a character a slider: how many steps it stands
 -- from its low end.
 ------------------------------------------------------------------------
 
 export type Slider = { id: string, min: number, max: number, stock: number, step: number }
 export type Values = { [string]: number }
--- (A finger on a 300 px track is no finer than these.)
-local STEPS: Values = { front = 5, rear = 5, camberFront = 0.5, camberRear = 0.5, widthFront = 2.5, widthRear = 2.5, tyreSize = 1 }
+-- (A finger on a 300 px track is no finer than these.) The kits' seventh, the
+-- tyres' size, has no step and so is no slider: the owner, 2026-12-27,
+-- "completely remove tire size as an option".
+local STEPS: Values = { front = 5, rear = 5, camberFront = 0.5, camberRear = 0.5, widthFront = 2.5, widthRear = 2.5 }
 local sliders: { Slider } = {}
-for i, s in Slots.stance do
-	sliders[i] = { id = s.id, min = s.min, max = s.max, stock = s.stock, step = STEPS[s.id] }
+for _, s in Slots.stance do
+	if STEPS[s.id] then
+		table.insert(sliders, { id = s.id, min = s.min, max = s.max, stock = s.stock, step = STEPS[s.id] })
+	end
 end
 CarMods.sliders = sliders
+-- A stance saved while there were seven has a character more: not read.
+local OLD_LENGTH = #sliders + 1
 local DIGITS = "0123456789abcdefghijklmnopqrstuvwxyz"
 
 -- The sliders' values as a choice; "stock" when all stand where they came.
@@ -215,7 +217,7 @@ function CarMods.stanceValues(code: string?): Values?
 			out[s.id] = s.stock
 			continue
 		end
-		local at = if #code == #sliders then string.find(DIGITS, string.sub(code, i, i), 1, true) else nil
+		local at = if #code == #sliders or #code == OLD_LENGTH then string.find(DIGITS, string.sub(code, i, i), 1, true) else nil
 		local value = if at then s.min + (at - 1) * s.step else math.huge
 		if value > s.max then
 			return nil
@@ -259,8 +261,9 @@ function CarMods.encode(carId: string, choices: Choices): string?
 	end
 	local stance = choices[STANCE]
 	local values = if stance then CarMods.stanceValues(stance) else nil
-	if values and CarMods.stanceCode(values) ~= CarMods.STOCK then
-		table.insert(out, "~" .. stance)
+	local code = if values then CarMods.stanceCode(values) else CarMods.STOCK
+	if code ~= CarMods.STOCK then
+		table.insert(out, "~" .. code)
 	end
 	return if #out > 0 then table.concat(out) else nil
 end
@@ -349,91 +352,61 @@ local function stoodBack(kit: Kit, slot: string, look: { [string]: any }): strin
 end
 
 ------------------------------------------------------------------------
--- The garage's MODS page: a menu of families, each a page of rows (a part and
--- its choices), of the stance's sliders, or of the ready-made builds
--- ("build/1".., "build/0" the car as it came).
+-- The garage's MODS page (StreetKits/Menu): sections of things on or off.
 ------------------------------------------------------------------------
 
-export type Card = { key: string, name: string, shot: string, build: Choices }
-
-function CarMods.cards(carId: string, view: string): { Card }
-	local out: { Card } = {}
-	if view ~= "builds" or not of(carId) then
-		return out
-	end
-	table.insert(out, { key = "build/0", name = "Stock", shot = "full", build = {} })
-	for i, b in Slots.builds do
-		-- (Without what this game cannot show yet, CarMods.offered.)
-		local build: Choices = {}
-		for slot, option in b.kit do
-			if CarMods.offered(carId, slot, option) then
-				build[slot] = option
-			end
-		end
-		local stance = CarMods.stanceCode(b.stance)
-		if stance ~= CarMods.STOCK then
-			build[STANCE] = stance
-		end
-		table.insert(out, { key = `build/{i}`, name = Menu.builds[i] or b.name, shot = "full", build = build })
-	end
-	return out
-end
-
--- The menu's families, and one of them.
-function CarMods.families(carId: string): { Family }
-	local k = of(carId)
-	return if k then k.menu.families else {}
-end
-
-function CarMods.family(carId: string, id: string): Family?
-	for _, f in CarMods.families(carId) do
-		if f.id == id then
-			return f
-		end
-	end
-	return nil
-end
-
--- The page in three, for the looks after PANEL (the menu's `sections`).
 function CarMods.sections(carId: string): { Section }
 	local k = of(carId)
 	return if k then k.menu.sections else {}
 end
 
--- A family's page as yes-or-no lines, in groups (the menu's `lines`).
-function CarMods.lines(carId: string, familyId: string): { { Line } }
-	local k = of(carId)
-	return if k then k.menu.lines[familyId] or {} else {}
+function CarMods.section(carId: string, id: string): Section?
+	for _, s in CarMods.sections(carId) do
+		if s.id == id then
+			return s
+		end
+	end
+	return nil
 end
 
--- What a tap makes of a line's slot now; nil, and why: it cannot be turned.
-function CarMods.flipped(carId: string, line: Line, choices: Choices): (string?, string?)
-	local row = CarMods.row(carId, line.slot)
-	local why = if row then CarMods.stopped(row, choices) else nil
+-- Whether another part stops a slot's options going on, and what to say.
+function CarMods.stopped(carId: string, slot: string, choices: Choices): string?
+	local k = of(carId)
+	for _, by in (if k then k.menu.blocked[slot] or {} else {}) :: { Menu.Blocked } do
+		if table.find(by.options, choices[by.slot] or CarMods.STOCK) then
+			return by.says
+		end
+	end
+	return nil
+end
+
+-- What a tap makes of an item's slot now; nil, and why: it cannot be turned.
+function CarMods.flipped(carId: string, item: Item, choices: Choices): (string?, string?)
+	local why = CarMods.stopped(carId, item.slot, choices)
 	if why then
 		return nil, why
 	end
-	local to = line.flip[choices[line.slot] or CarMods.STOCK]
-	return to, if to then nil else line.says
+	local to = item.flip[choices[item.slot] or CarMods.STOCK]
+	return to, if to then nil else item.says
 end
 
-function CarMods.reads(line: Line, choices: Choices): boolean
-	return table.find(line.on, choices[line.slot] or CarMods.STOCK) ~= nil
+function CarMods.reads(item: Item, choices: Choices): boolean
+	return table.find(item.on, choices[item.slot] or CarMods.STOCK) ~= nil
 end
 
--- The car's own panels as buttons (the menu's `panels`), and what a tap on one
--- makes of its first slot; nil: it only opens its choices.
+-- The car's own panels as buttons, and what a tap on one makes of its slot;
+-- nil: it only finds its items.
 function CarMods.panels(carId: string): { Panel }
 	local k = of(carId)
 	return if k then k.menu.panels else {}
 end
 
 function CarMods.struck(panel: Panel, choices: Choices): string?
-	local tap = panel.tap
-	if not tap then
+	local tap, slot = panel.tap, panel.slot
+	if not tap or not slot then
 		return nil
 	end
-	local now = choices[panel.slots[1]] or CarMods.STOCK
+	local now = choices[slot] or CarMods.STOCK
 	local pair = panel.pair
 	if pair then
 		if now == pair.both then
@@ -445,25 +418,28 @@ function CarMods.struck(panel: Panel, choices: Choices): string?
 	return if now == tap then CarMods.STOCK else tap
 end
 
-function CarMods.row(carId: string, slot: string): Row?
-	for _, f in CarMods.families(carId) do
-		for _, row in f.rows do
-			if row.slot == slot then
-				return row
+-- The section and the item a panel of the car stands for, `first` before the
+-- others.
+function CarMods.behind(carId: string, first: Section, panel: string): (Section?, Item?)
+	local order = { first }
+	for _, s in CarMods.sections(carId) do
+		if s ~= first then
+			table.insert(order, s)
+		end
+	end
+	for _, s in order do
+		if table.find(s.panels, panel) then
+			return s, nil
+		end
+		for _, group in s.groups do
+			for _, item in group.items do
+				if table.find(item.panels, panel) then
+					return s, item
+				end
 			end
 		end
 	end
-	return nil
-end
-
--- Whether another part stops this one going on, and what to say (row.blocked).
-function CarMods.stopped(row: Row, choices: Choices): string?
-	for _, by in (row.blocked or {}) :: { Menu.Blocked } do
-		if table.find(by.options, choices[by.slot] or CarMods.STOCK) then
-			return by.says
-		end
-	end
-	return nil
+	return nil, nil
 end
 
 -- What a look shows of the kit: its choices, less what stands back for the
@@ -481,45 +457,29 @@ function CarMods.shown(carId: string, look: { [string]: any }): Choices
 	return choices
 end
 
--- How many of a family's parts are not stock, or of the whole car's
--- (`family` nil).
-function CarMods.count(carId: string, look: { [string]: any }, family: Family?): number
+-- How many of a section's items are on, or of the whole page's (`section` nil);
+-- a stance is one.
+function CarMods.count(carId: string, look: { [string]: any }, section: Section?): number
 	local choices = CarMods.shown(carId, look)
 	local n = 0
-	if not family then
-		for _ in choices do
+	local counted: { Section } = if section then { section } else CarMods.sections(carId)
+	for _, s in counted do
+		if s.slider and choices[STANCE] then
 			n += 1
 		end
-		return n
-	end
-	if family.cards and choices[family.cards] then
-		n += 1
-	end
-	for _, row in family.rows do
-		if choices[row.slot] then
-			n += 1
+		for _, group in s.groups do
+			for _, item in group.items do
+				if CarMods.reads(item, choices) then
+					n += 1
+				end
+			end
 		end
 	end
 	return n
 end
 
--- The build a look wears, if it is one as it comes.
-function CarMods.buildOn(carId: string, look: { [string]: any }): Card?
-	for _, card in CarMods.cards(carId, "builds") do
-		if CarMods.isOn(carId, look, card) then
-			return card
-		end
-	end
-	return nil
-end
-
--- Whether a look is a card's build.
-function CarMods.isOn(carId: string, look: { [string]: any }, card: Card): boolean
-	return CarMods.encode(carId, card.build) == CarMods.clean(carId, look.mods)
-end
-
--- A part on by itself, with what it needs: for its picture.
-function CarMods.alone(slot: string, option: string): Choices
+-- A part on by itself, with what it needs.
+local function alone(slot: string, option: string): Choices
 	local out: Choices = {}
 	if option ~= CarMods.STOCK then
 		out[slot] = option
@@ -540,7 +500,7 @@ function CarMods.set(carId: string, look: { [string]: any }, slot: string, optio
 	end
 	local choices = CarMods.decode(carId, look.mods)
 	choices[slot] = nil
-	for with, value in CarMods.alone(slot, option) do
+	for with, value in alone(slot, option) do
 		choices[with] = value
 	end
 	for other, need in Menu.needs do
@@ -551,9 +511,22 @@ function CarMods.set(carId: string, look: { [string]: any }, slot: string, optio
 	return CarMods.encode(carId, choices), if option ~= CarMods.STOCK then stoodBack(kit, slot, look) else nil
 end
 
--- The word after a build is tapped: on, or off again if it was on.
-function CarMods.tapped(carId: string, look: { [string]: any }, card: Card): string?
-	return if CarMods.isOn(carId, look, card) then nil else CarMods.encode(carId, card.build)
+-- The word with every item of a section off again. (Item by item: a deleted
+-- bumper and a cut one are one slot in two sections.)
+function CarMods.cleared(carId: string, look: { [string]: any }, section: Section): string?
+	local with = table.clone(look)
+	if section.slider then
+		with.mods = CarMods.set(carId, with, STANCE, CarMods.STOCK)
+	end
+	for _, group in section.groups do
+		for _, item in group.items do
+			local choices = CarMods.decode(carId, with.mods)
+			if CarMods.reads(item, choices) then
+				with.mods = CarMods.set(carId, with, item.slot, item.flip[choices[item.slot]])
+			end
+		end
+	end
+	return with.mods
 end
 
 ------------------------------------------------------------------------
@@ -572,20 +545,15 @@ export type Built = {
 	picks: Choices, -- the options drawn (client PanelFlight reads what changed)
 }
 -- How the body and the wheels are drawn at each end: the body up (metres, the
--- kit's level and a smaller tyre in it), the wheels' tops in (degrees), out
--- (metres) and down with a smaller tyre; `size` a share of the car's own.
+-- kit's level in it), the wheels' tops in (degrees) and out (metres).
 export type End = { upM: number, tiltDeg: number, outM: number }
-export type Stance = { front: End, rear: End, downM: number, size: number }
+export type Stance = { front: End, rear: End }
 
 local function drawn(kit: Kit, values: Values): Stance
-	local size = values.tyreSize / 100
-	local down = kit.stance.wheelRadiusM * (1 - size)
 	local level = kit.stance.bodyLevelM
 	return {
-		front = { upM = level.front + values.front / 1000 - down, tiltDeg = values.camberFront, outM = values.widthFront / 1000 },
-		rear = { upM = level.rear + values.rear / 1000 - down, tiltDeg = values.camberRear, outM = values.widthRear / 1000 },
-		downM = down,
-		size = size,
+		front = { upM = level.front + values.front / 1000, tiltDeg = values.camberFront, outM = values.widthFront / 1000 },
+		rear = { upM = level.rear + values.rear / 1000, tiltDeg = values.camberRear, outM = values.widthRear / 1000 },
 	}
 end
 
@@ -601,16 +569,22 @@ end
 -- no height at all for the Kamri SE's front wheels past 20 mm out or the
 -- Altema's past 50 mm, and a car that jumps up as it is widened looks broken.
 local LIFT = 25
+-- (The kits' rules still ask for the tyres' size: the car's own, always.)
+local function ruled(values: Values): any
+	local out = table.clone(values)
+	out.tyreSize = 100
+	return out
+end
 local function settle(kit: Kit, choices: Choices, values: Values, wheels: string)
 	local misc = choices.misc_front ~= nil or choices.misc_rear ~= nil or choices.misc_sides ~= nil
 	local top = sliders[1].max
 	for _, e in { { "front", "widthFront" }, { "rear", "widthRear" } } do
 		local room = math.max(values[e[1]], LIFT)
-		while values[e[2]] > 0 and KitRules.minHeight(kit, values :: any, e[1] :: any, wheels, misc) > room do
+		while values[e[2]] > 0 and KitRules.minHeight(kit, ruled(values), e[1] :: any, wheels, misc) > room do
 			values[e[2]] = math.max(values[e[2]] - STEPS[e[2]], 0)
 		end
 	end
-	local front, rear = KitRules.clampHeights(kit, values :: any, wheels, misc)
+	local front, rear = KitRules.clampHeights(kit, ruled(values), wheels, misc)
 	values.front, values.rear = math.min(front, top), math.min(rear, top)
 end
 

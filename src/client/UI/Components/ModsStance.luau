@@ -1,12 +1,13 @@
 --!strict
--- STANCE: seven sliders (CarMods.sliders): how high the car sits, how far its
--- wheels lean in and stand out, front and rear, and its tyres' size. The car
--- follows the finger. A height stops where the tyres would come through the
--- panels at the lean, width and size they have (CarMods.stanceNow).
+-- STANCE: how high the car sits, how far its wheels lean in and how far they
+-- stand out, three sliders for both ends of the car or for one of them
+-- (`ends`). The car follows the finger. A height stops where the tyres would
+-- come through the panels at the lean and width they have (CarMods.stanceNow).
 --
--- Until later on 2026-12-27 it was one slider over four presets, the kit
--- having no more ("for stance use a slider for the 4 modes and assume its
--- fully controllable- dont build it yet just assume"); the new kits have it.
+-- The owner, 2026-12-27: "for stance use a slider for the 4 modes and assume
+-- its fully controllable", then of the menu "STANCE (Both, Front or Rear)
+-- Height, Camber, Width ... completely remove tire size as an option". Between
+-- the two it was seven sliders at once, the tyres' size the last.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -23,37 +24,43 @@ local ModsStance = {}
 
 -- Drawing pixels: a slider's words, its track's line (a finger's room), the
 -- track, the mark where it came from the factory, the knob; between sliders.
-local M = { words = 17, hit = 27, track = 5, mark = 11, knob = 20, gapX = 16, gapY = 8 }
--- In one column (a phone's side panel) all seven have to be in sight: a finger
--- on a slider moves it, so it cannot also scroll the list to the last one.
-local TIGHT = { words = 14, hit = 22, track = 5, mark = 11, knob = 19, gapX = 0, gapY = 4 }
+local M = { words = 17, hit = 27, track = 5, mark = 11, knob = 20, gapX = 20, gapY = 8 }
+-- On a phone all three have to be in sight: a finger on a slider moves it, so
+-- it cannot also scroll the list to the last one.
+local TIGHT = { words = 15, hit = 25, track = 5, mark = 11, knob = 20, gapX = 16, gapY = 4 }
 
-local NAMES: { [string]: string } = {
-	front = "Front height", rear = "Rear height",
-	camberFront = "Front camber", camberRear = "Rear camber",
-	widthFront = "Front width", widthRear = "Rear width",
-	tyreSize = "Tyre size",
+-- The ends it can be for, and the one it is, kept while the garage is open.
+ModsStance.ends = { { id = "both", name = "Both" }, { id = "front", name = "Front" }, { id = "rear", name = "Rear" } }
+ModsStance.at = "both"
+
+type Kind = { id: string, name: string, front: string, rear: string, unit: string, signed: boolean }
+local KINDS: { Kind } = {
+	{ id = "height", name = "Height", front = "front", rear = "rear", unit = " mm", signed = true },
+	{ id = "camber", name = "Camber", front = "camberFront", rear = "camberRear", unit = "°", signed = false },
+	{ id = "width", name = "Width", front = "widthFront", rear = "widthRear", unit = " mm", signed = true },
 }
--- (`narrow`: no room for the "mm" beside "Front height".)
-local function read(id: string, value: number, narrow: boolean): string
-	if id == "tyreSize" then
-		return `{value}%`
-	elseif id == "camberFront" or id == "camberRear" then
-		return `{value}°`
+local SLIDERS: { [string]: CarMods.Slider } = {}
+for _, s in CarMods.sliders do
+	SLIDERS[s.id] = s
+end
+
+-- (Both ends, and they differ: the front's and the rear's.)
+local function read(kind: Kind, front: number, rear: number): string
+	local function one(v: number): string
+		return `{if kind.signed and v > 0 then "+" else ""}{if kind.signed then math.round(v) else v}`
 	end
-	return `{if value > 0 then "+" else ""}{math.round(value)}{if narrow then "" else " mm"}`
+	return (if front == rear then one(front) else `{one(front)} / {one(rear)}`) .. kind.unit
 end
 
 -- The look it is in: its letters, its colour.
 export type Style = { font: Font, ink: Color3 }
--- `cols`: 1, 2 (front beside rear) or 4 (front over rear).
+-- `cols`: 1 (one over the other) or 3 (side by side).
 function ModsStance.new(parent: Instance, ctx: Types.Ctx, mods: Types.Mods, w: number, letters: number, style: Style, cols: number): (Frame, () -> ())
 	local root = Make.frame(parent, "Stance")
-	local M = if cols == 1 then TIGHT else M
+	local M = if ctx.touch then TIGHT else M
 	local cellH = M.words + M.hit
-	local cellW = (w - (cols - 1) * M.gapX) / cols
-	local rows = if cols == 4 then 2 elseif cols == 2 then 4 else #CarMods.sliders
-	root.Size = UDim2.fromOffset(w, rows * (cellH + M.gapY) - M.gapY)
+	local cw = (w - (cols - 1) * M.gapX) / cols
+	root.Size = UDim2.fromOffset(w, math.ceil(#KINDS / cols) * (cellH + M.gapY) - M.gapY)
 
 	local held: { input: InputObject, at: (px: number) -> (), drop: () -> () }? = nil
 	local paints: { (CarMods.Values) -> () } = {}
@@ -61,17 +68,19 @@ function ModsStance.new(parent: Instance, ctx: Types.Ctx, mods: Types.Mods, w: n
 		return CarMods.stanceValues(mods.choices().stance) or CarMods.stanceValues(nil) :: CarMods.Values
 	end
 
-	for i, s in CarMods.sliders do
-		local col, row = 0, i - 1
-		if cols == 2 then
-			col, row = (i - 1) % 2, (i - 1) // 2
-		elseif cols == 4 then
-			col, row = (i - 1) // 2, (i - 1) % 2
+	for i, kind in KINDS do
+		-- (Both ends' sliders run the same.)
+		local s = SLIDERS[kind.front]
+		local function ends(): { string }
+			local at = ModsStance.at
+			return if at == "front" then { kind.front } elseif at == "rear" then { kind.rear } else { kind.front, kind.rear }
 		end
-		-- (The last one alone in its row takes the row.)
-		local cw = if cols == 2 and i == #CarMods.sliders then w else cellW
-		local cell = Make.frame(root, "Slider_" .. s.id)
-		cell.Position = UDim2.fromOffset(col * (cellW + M.gapX), row * (cellH + M.gapY))
+		local function of(values: CarMods.Values): (number, number)
+			local ids = ends()
+			return values[ids[1]], values[ids[#ids]]
+		end
+		local cell = Make.frame(root, "Slider_" .. kind.id)
+		cell.Position = UDim2.fromOffset(((i - 1) % cols) * (cw + M.gapX), ((i - 1) // cols) * (cellH + M.gapY))
 		cell.Size = UDim2.fromOffset(cw, cellH)
 		local function text(name: string, words: string, align: Enum.TextXAlignment): TextLabel
 			local t = Make.text(cell, name, words, Theme.type.label, style.ink)
@@ -81,7 +90,7 @@ function ModsStance.new(parent: Instance, ctx: Types.Ctx, mods: Types.Mods, w: n
 			t.FontFace = style.font
 			return t
 		end
-		text("Label", NAMES[s.id], Enum.TextXAlignment.Left)
+		text("Label", kind.name, Enum.TextXAlignment.Left)
 		local value = text("Value", "", Enum.TextXAlignment.Right)
 
 		local from, to = M.knob / 2, cw - M.knob / 2
@@ -132,7 +141,9 @@ function ModsStance.new(parent: Instance, ctx: Types.Ctx, mods: Types.Mods, w: n
 		pad.ZIndex = 4
 		local function code(v: number): string
 			local values = raw()
-			values[s.id] = v
+			for _, id in ends() do
+				values[id] = v
+			end
 			return CarMods.stanceCode(values)
 		end
 		local wants = s.stock
@@ -155,7 +166,8 @@ function ModsStance.new(parent: Instance, ctx: Types.Ctx, mods: Types.Mods, w: n
 				return
 			end
 			mine = true
-			wants = raw()[s.id]
+			local a, b = of(raw())
+			wants = (a + b) / 2
 			held = { input = io, at = at, drop = function()
 				mine = false
 				mods.slide(code(wants), true)
@@ -164,8 +176,10 @@ function ModsStance.new(parent: Instance, ctx: Types.Ctx, mods: Types.Mods, w: n
 			at(io.Position.X)
 		end)
 		table.insert(paints, function(now)
-			local v = now[s.id]
-			value.Text = read(s.id, v, cols == 4)
+			-- (Both, and they differ: the knob stands between them.)
+			local a, b = of(now)
+			local v = (a + b) / 2
+			value.Text = read(kind, a, b)
 			if v ~= shown and not mine then
 				put(xOf(v), shown ~= nil)
 			end

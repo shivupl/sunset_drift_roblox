@@ -920,35 +920,35 @@ A visit from the road that changes nothing (same car, look and plate) puts the c
 
 The owner: customizing a hajwala car is "not so much colors etc but like bumper removals and more cultural stuff", then "port the Kamri kit into the game". A car with a body kit (`Shared.CarMods.kitOf`; nine street cars since 2026-12-27, the Kamri alone before) has a seventh tab in the garage, MODS; other cars do not show it (`GaragePanel` `tabsFor`). On a phone it fills the sixth tile, beside EXHAUST.
 
-- **A menu of families (2026-12-27)**, the owner: "find a way to best sort all the options (different menus for each family and maybe on/off toggles if suitable". MODS opens on six tiles, each a close-up of the car as it stands, with a gold count of what is on: BUILDS, BUMPERS, BODY, STANCE, FILM & DUST (`UI/Components/ModsMenu`; CABIN was a sixth until the owner took it out the same day; what is where: `Shared.StreetKits.Menu`), and since the nine cars' kits SPECIAL PARTS, the four that each car has of its own. A family opens in place, its name on the way back; MODS tapped again, or Backspace, goes back too.
-- **What a family opens is a plain list (2026-12-27, later the same day)**, the owner: "make a version where the menus beyond the images for options are completely differnt and more clear fuck asthetics just as clear as possible". `UI/Components/ModsPlain`: a near-black sheet, Back, the name, Reset, then one kind of control: a line that is a green ON or a grey OFF, the whole line the button (`Menu` `lines`; a corner cut and each fender are lines of their own). A line that cannot be turned says why where its button was ("Bumper is off"). BUILDS are pictured names, one of them ON; STANCE is the sliders (below). The rows of words and gold switches it had before are in 1f3d6bc.
-- **RESET** in a family puts back that family alone; at the foot of the menu, every mod.
-- **A tap fits it at once.** Everything is FREE for now, so there is no EQUIP. The camera turns to the part (`shot`, `GarageConfig.shots`); each panel has its own shot, and what is on the far side is looked at from there (`fenderLeft`, `frontBumperRight`, `rearBumperLeft`). A panel that comes off flies off, and flies back on (`Garage/PanelFlight`, `GarageConfig.flight`).
-- **The pictures are the car itself** (`UI/Components/ModPicture`), dressed for a moment in what the picture shows and copied, so a new option needs no art.
-- **Held out on the owner's word (2026-12-27, "remove the wheels option for now and the stickers with arabic wirting also"):** the kit's wheels, stickers and writing (`StreetKits/Menu` `Menu.held`). They are on no page, in no build, and dropped from a saved look by the server. The same day, for now: the exhaust and all the lamps ("remove lights , exhaust as options right now"), and the cabin (seats, their nylon, the mirror's hanger, the sun strip, the tint; "for now remove cabin").
-- **STANCE is seven sliders** (`UI/Components/ModsStance`): height, camber and width, front and rear, and tyre size; the car follows the finger. The owner had asked for "a slider for the 4 modes and assume its fully controllable"; the new kits are. A knob stops where the tyres would come through the panels. One column on a phone's side panel, all seven in sight (a finger on a slider cannot also scroll), two on PC, four along DOCK's foot.
-- **The Karolla's DRIFT KIT switch** says "Reset MODS to fit the drift kit" while a mod is on: the two do not fit together.
-
-**The clean looks (2026-12-27, branch `temp-mods-menu`).** Five first looks (WALKAROUND, HIGHLIGHT, BLUEPRINT, TOUR, PANEL; commit 6e0e00f) came down to PANEL: "ok pannel looks good but try to see what you can do to better organize and present the stuff as seemlessly as possible. bumpers/pannels, stance, misc/extra ... use a lot more design principles and no need to follow the rest of the UI so closely ... make a couple variations". So there are three sections (`Menu` `sections`), each part in one place:
+- **Four sections, the owner's own list (2026-12-27, branch `temp-garage-feel`)**: "re-sort the ui menu options for mods", then "completely remove tire size as an option". What is where: `Shared.StreetKits.Menu`; `Tests/CarMods.spec` holds the list for all nine cars.
 
 | Section | What is in it |
 |---|---|
-| Body | front bumper, rear bumper, bonnet, fenders, grille; black bumpers, black bonnet and the strut bar as small switches under their parts |
-| Stance | the seven sliders |
-| Extra | ready builds, the car's four special parts (each a picture, on or off by itself), desert dust, delivery film, number plates |
+| Deletes | rear bumper, front bumper, bonnet, grille, left fender, right fender |
+| Wear: Film and dust | bonnet film, roof film, boot film, blue tape, desert dust, bare bumpers |
+| Wear: Cuts and dents | front left, front right, rear left, rear right, dented bonnet, black bonnet |
+| Stance | height, camber, width, each for Both, Front or Rear |
+| Parts: This car | its own front, rear, sides and engine piece, named per car |
+| Parts: Every car | mesh grille, strut bar, plate holders |
 
-The chip over the car cycles the looks, attribute `ModsLook` (`UI/Components/ModsLooks`). Of LIST, BOARD, DOCK, ON CAR and PANEL (1f3d6bc) the owner kept three: "ok keep 2 and 3 ... 2 and 3 look solid but just itterate and imrpove both for complete optimzal clarity", and PANEL with the plain pages above.
+- **Everything but the stance is on or off**, by one tap. What cannot go on says why where it stands ("Front bumper is off"). The strut bar and the engine piece take the bonnet off with them. Not on the list, so off the page: the ready builds and the torn film (a car saved with a torn film keeps it; the page as it was is in f6b00fe).
+- **RESET** puts back the section that is open and no other; at the foot of PANEL's menu, every mod.
+- **A tap fits it at once.** Everything is FREE for now, so there is no EQUIP. The camera turns to the part (`shot`, `GarageConfig.shots`); each panel has its own shot, and what is on the far side is looked at from there (`fenderLeft`, `frontBumperRight`, `rearBumperLeft`). A panel that comes off flies off, and flies back on (`Garage/PanelFlight`, `GarageConfig.flight`).
+- **The pictures are the car itself** (`UI/Components/ModPicture`), dressed for a moment in what the picture shows and copied, so a new option needs no art. Each shows the car with only that thing on it.
+- **Held out on the owner's word (2026-12-27, "remove the wheels option for now and the stickers with arabic wirting also"):** the kit's wheels, stickers and writing (`StreetKits/Menu` `Menu.held`). They are on no page and dropped from a saved look by the server. The same day, for now: the exhaust and all the lamps ("remove lights , exhaust as options right now"), and the cabin (seats, their nylon, the mirror's hanger, the sun strip, the tint; "for now remove cabin").
+- **STANCE is three sliders** (`UI/Components/ModsStance`); the car follows the finger. The owner had asked for "a slider for the 4 modes and assume its fully controllable"; the kits are. Both sets the two ends alike; where they differ it reads "0 / 5°" (front / rear), its knob between them. A knob stops where the tyres would come through the panels.
+- **The Karolla's DRIFT KIT switch** says "Reset MODS to fit the drift kit" while a mod is on: the two do not fit together.
+
+**The looks.** The chip over the car cycles three, attribute `ModsLook` (`UI/Components/ModsLooks`), kept by the owner from ten ("ok keep 2 and 3 ... imrpove both for complete optimzal clarity", and PANEL with pages "completely differnt and more clear fuck asthetics just as clear as possible"). The others are in 6e0e00f and 1f3d6bc.
 
 | Look | `ModsLook` | What it is |
 |---|---|---|
-| BOARD | `board` | nothing opens: a line a part, its choices as pictures in columns that read down (as it came, altered, off); left, right or both under a picked Cut; "Paint black" one line for bumpers and bonnet (`ModsBoard`) |
-| DOCK | `dock` | no side panel: a low sheet along the foot. Words are where you are (sections, then parts with what each stands at), pictures are what you pick, the sides flattened in: Full, Left cut, Right cut, Both cut, Off (`ModsDock`) |
-| PANEL | `panel` | the menu of pictured families above, with the plain pages behind it |
+| BOARD | `board` | a panel on the right: the four sections as tabs, every choice a picture under its group's name; on a PC the longest section (Wear) is all in sight, on a phone it scrolls (`ModsBoard`) |
+| DOCK | `dock` | no side panel: a low sheet along the foot, sections and groups as words on one line, one row of pictures (`ModsDock`) |
+| PANEL | `panel` | a menu of four pictured tiles, each with a gold count of what is on (`ModsMenu`); a tile opens a near-black sheet of plain lines, green or grey: DELETED / ON CAR, elsewhere ON / OFF (`ModsPlain`) |
 
-- **BOARD's and DOCK's style is their own** (`UI/Components/ModsForm`), a few rules kept everywhere: cream is the current choice and nothing else; one dark sheet; one upright face, sentence case, two sizes. "Reset" is always in its place, faint while there is nothing to reset, so nothing moves for it. The orange "changed" dot went: nobody could know what it meant.
-- **Every choice's picture is the same view of the car** (`ModPicture.choice`, the part's `picture` in `StreetKits/Menu`) with only that choice on, so two pictures differ by the choice alone; one on the car's left is seen from the left. Drawn one a frame and kept: opening DOCK took two frames over 50 ms on the owner's Mac, the worst 126 ms; no phone measured.
-- **What is shown is shared** (`UI/Components/ModsSet`: sections, items, controls, `faces`), so a look only lays it out.
-- **The car answers in both** (`UI/Components/ModsTouch`): pointing at a part's line lights it on the car, and a tap on the car goes to that part. Which panel is which: `StreetKits/Menu` `panels`, read off each car's kit.
+- **BOARD's and DOCK's style is their own** (`UI/Components/ModsForm`), a few rules kept everywhere: cream is the current choice and nothing else; one dark sheet; one upright face, sentence case, two sizes. "Reset" is always in its place, faint while there is nothing to reset, so nothing moves for it.
+- **The car answers in both** (`UI/Components/ModsTouch`): pointing at a choice lights its panel on the car, and a tap on a panel opens its section and turns the camera to it (it changes nothing on the car). Which panel is which: `StreetKits/Menu` `panels`, read off each car's kit.
 
 ## The store (2026-11-11)
 

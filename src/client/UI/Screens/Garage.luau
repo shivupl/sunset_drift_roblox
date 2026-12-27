@@ -4402,7 +4402,7 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 		-- opens is a layer of its own, ModsLooks.)
 		cells.Parent = if mods then nil else grid
 		if mods then
-			paintMods = ModsMenu.families(grid, ctx, mods, gridW, gridH, (if place then LETTERS.pc else LETTERS.phone).name)
+			paintMods = ModsMenu.sections(grid, ctx, mods, gridW, gridH, (if place then LETTERS.pc else LETTERS.phone).name)
 			entries = {}
 		end
 		local enhanced = cardStyle ~= "classic"

@@ -29,8 +29,7 @@ local CarKit = {}
 -- the whole car in one skin and would draw the panels that are off.
 CarKit.BODY_ATTRIBUTE = "Modded"
 -- On the car's model: how far its wheels lean, degrees (front, rear; negative
--- is the top in), and how far down their hubs are drawn, studs (a smaller tyre
--- still stands on the road). Read by WheelVisuals and KitCar, which turn wheels.
+-- is the top in). Read by WheelVisuals and KitCar, which turn wheels.
 CarKit.LEAN = "ModLean"
 -- On a piece of the car hidden by the kit (KitCar does not copy those).
 CarKit.HIDDEN = CarLamps.HIDDEN
@@ -51,7 +50,6 @@ type State = {
 	parts: { [string]: BasePart },
 	was: { [BasePart]: Was }, -- the car's own pieces as they were
 	hubs: { [string]: CFrame }?, -- a standing car's hubs, unleaned
-	sizes: { [BasePart]: Vector3 }, -- a wheel's pieces as they were made
 	fetching: string?, -- the word whose meshes are on their way
 }
 local states: { [Model]: State } = {}
@@ -173,11 +171,10 @@ function CarKit.leanOf(deg: number, left: boolean): CFrame
 end
 
 -- A hub weld's C0 (place, steer, then spin about X) with the lean put in
--- between the steer and the spin, so the wheel turns true on its tilted axle,
--- and its hub `down` (studs).
-function CarKit.lean(c0: CFrame, deg: number, left: boolean, down: number): CFrame
+-- between the steer and the spin, so the wheel turns true on its tilted axle.
+function CarKit.lean(c0: CFrame, deg: number, left: boolean): CFrame
 	local steer = CFrame.fromMatrix(Vector3.zero, c0.RightVector, Vector3.yAxis)
-	return CFrame.new(c0.Position - Vector3.new(0, down, 0)) * steer * CarKit.leanOf(deg, left) * steer:Inverse() * c0.Rotation
+	return CFrame.new(c0.Position) * steer * CarKit.leanOf(deg, left) * steer:Inverse() * c0.Rotation
 end
 
 -- That, put on a turning wheel after whoever turns it has written it. Not
@@ -185,7 +182,7 @@ end
 local stood: { [Weld]: CFrame } = setmetatable({}, { __mode = "k" }) :: any
 function CarKit.stand(weld: Weld, by: Vector3, wheel: VehicleRig.WheelDef)
 	if stood[weld] ~= weld.C0 then
-		weld.C0 = CarKit.lean(weld.C0, if wheel.front then by.X else by.Y, wheel.left, by.Z)
+		weld.C0 = CarKit.lean(weld.C0, if wheel.front then by.X else by.Y, wheel.left)
 		stood[weld] = weld.C0
 	end
 end
@@ -262,7 +259,7 @@ function CarKit.fit(model: Model, body: Instance, carId: string, look: CarLook.L
 			states[model] = nil
 		end)
 	end
-	local s: State = if had and had.body == body then had else { body = body, built = nil, parts = {}, was = {}, sizes = {} }
+	local s: State = if had and had.body == body then had else { body = body, built = nil, parts = {}, was = {} }
 	states[model] = s
 	local built = plan(s, model, carId, look, again)
 	s.built = built
@@ -329,27 +326,16 @@ function CarKit.fit(model: Model, body: Instance, carId: string, look: CarLook.L
 	end
 
 	-- The wheels: out along the axle (on the spinning hub that is the same
-	-- place whatever way it is turned), as big as the tyre's size, leaning.
-	local size = stance.size
-	for part in s.sizes do
-		if not part.Parent then
-			s.sizes[part] = nil
-		end
-	end
+	-- place whatever way it is turned), leaning.
 	for _, w in VehicleRig.WHEELS do
 		local mount = handles.hubs[w.name].mount
 		local out = (if w.front then stance.front.outM else stance.rear.outM) * k / mps
 		local by = CFrame.new(if w.left then -out else out, 0, 0)
-		local key = `{out}|{size}`
 		local function place(part: Instance?, piece: any)
 			local weld = part and part:FindFirstChildOfClass("WeldConstraint")
-			if part and part:IsA("BasePart") and weld and (part:GetAttribute("ModWheel") or "0|1") ~= key then
-				local whole = s.sizes[part] or part.Size
-				s.sizes[part] = whole
-				local at = VehicleRig.pieceCFrame(piece, mps, not w.left, k)
-				part.Size = whole * size
-				reseat(part, weld, mount.WorldCFrame * by * CFrame.new(at.Position * size) * at.Rotation)
-				part:SetAttribute("ModWheel", key)
+			if part and part:IsA("BasePart") and weld and (part:GetAttribute("ModWheel") or 0) ~= out then
+				reseat(part, weld, mount.WorldCFrame * by * VehicleRig.pieceCFrame(piece, mps, not w.left, k))
+				part:SetAttribute("ModWheel", out)
 			end
 		end
 		for _, piece in entry.body.wheelPieces do
@@ -369,11 +355,11 @@ function CarKit.fit(model: Model, body: Instance, carId: string, look: CarLook.L
 			if part and part:IsA("BasePart") and weld then
 				local at = VehicleRig.pieceCFrame(piece, mps, false, k)
 				local out = (if at.Z < 0 then stance.front.outM else stance.rear.outM) * math.sign(at.X)
-				reseat(part, weld, handles.chassis.CFrame * base * CFrame.new(out * k / mps, -stance.downM * k / mps, 0) * at)
+				reseat(part, weld, handles.chassis.CFrame * base * CFrame.new(out * k / mps, 0, 0) * at)
 			end
 		end
 	end
-	local by = Vector3.new(-stance.front.tiltDeg, -stance.rear.tiltDeg, stance.downM * k / mps)
+	local by = Vector3.new(-stance.front.tiltDeg, -stance.rear.tiltDeg, 0)
 	local stands = by.Magnitude > 0
 	model:SetAttribute(CarKit.LEAN, if stands then by else nil)
 	if model.Parent ~= Workspace:FindFirstChild("Cars") then
@@ -389,7 +375,7 @@ function CarKit.fit(model: Model, body: Instance, carId: string, look: CarLook.L
 		end
 		for _, w in VehicleRig.WHEELS do
 			if hubs then
-				handles.hubs[w.name].weld.C0 = CarKit.lean(hubs[w.name], if w.front then by.X else by.Y, w.left, by.Z)
+				handles.hubs[w.name].weld.C0 = CarKit.lean(hubs[w.name], if w.front then by.X else by.Y, w.left)
 			end
 		end
 	end

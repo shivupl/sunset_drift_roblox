@@ -12,14 +12,14 @@ garage.tab.lights,LIGHTS,Garage category. UNREVIEWED,,LIGHTS,أنوار
 garage.tab.decal,SUN STRIPS,Garage category. UNREVIEWED,,SUN STRIPS,شريط
 garage.tab.exhaust,EXHAUST,Garage category. UNREVIEWED,,EXHAUST,اكزوز
 garage.tab.mods,MODS,Garage category: body mods. UNREVIEWED,,MODS,تعديل
-garage.view.builds,BUILDS,Garage MODS sub-tab: ready-made builds. UNREVIEWED,,BUILDS,جاهز
-garage.view.body,BODY,Garage MODS family: bonnet and panels. UNREVIEWED,,BODY,البودي
-garage.view.bumpers,BUMPERS,Garage MODS family. UNREVIEWED,,BUMPERS,الصدامات
-garage.view.stance,STANCE,Garage MODS family: how low the car sits. UNREVIEWED,,STANCE,النزلة
-garage.view.film,FILM & DUST,Garage MODS family: delivery film and dust. UNREVIEWED,,FILM & DUST,نايلون وغبار
-garage.mods.body,Body,Garage MODS section: bumpers and panels. UNREVIEWED,,Body,البودي
+garage.mods.deletes,Deletes,Garage MODS section: panels taken off. UNREVIEWED,,Deletes,الفك
+garage.mods.wear,Wear,"Garage MODS section: film, dust, cuts and dents. UNREVIEWED",,Wear,الآثار
+garage.mods.film,Film and dust,Garage MODS group in Wear. UNREVIEWED,,Film and dust,نايلون وغبار
+garage.mods.cuts,Cuts and dents,Garage MODS group in Wear. UNREVIEWED,,Cuts and dents,قص وصدمات
+garage.mods.parts,Parts,Garage MODS section: parts put on. UNREVIEWED,,Parts,القطع
+garage.mods.own,This car,Garage MODS group in Parts: this car's own four. UNREVIEWED,,This car,لهذه السيارة
+garage.mods.every,Every car,Garage MODS group in Parts. UNREVIEWED,,Every car,لكل السيارات
 garage.mods.stance,Stance,Garage MODS section: how low the car sits. UNREVIEWED,,Stance,النزلة
-garage.mods.extra,Extra,"Garage MODS section: builds, dust, film, plates. UNREVIEWED",,Extra,إضافات
 garage.mods.reset,Reset,Garage MODS: a section back to stock. UNREVIEWED,,Reset,رجوع للأصل
 action.reset,RESET,Garage MODS: a family's parts back to stock. UNREVIEWED,,RESET,رجوع للأصل
 garage.kit,DRIFT KIT,Garage and dealership switch: the car's drift kit on or off. UNREVIEWED,,DRIFT KIT,طقم درفت

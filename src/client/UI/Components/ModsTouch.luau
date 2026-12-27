@@ -49,8 +49,6 @@ type Hit = {
 type Panel = { def: CarMods.Panel, hits: { Hit } }
 
 export type Use = {
-	-- Which panels answer now.
-	takes: (def: CarMods.Panel) -> boolean,
 	-- A panel tapped, or the car's room beside them all (nil).
 	tap: (def: CarMods.Panel?, at: Vector2) -> (),
 }
@@ -196,8 +194,8 @@ function ModsTouch.new(ctx: Types.Ctx, mods: Types.Mods, use: Use): Touch
 			add(hit.piece)
 		end
 		-- (Cut or beaten: the kit's piece in the panel's place.)
-		local slot = panel.def.slots[1]
-		local now = mods.choices()[slot]
+		local slot = panel.def.slot
+		local now = if slot then mods.choices()[slot] else nil
 		if now and not panel.def.pair and not isOff(panel.def) then
 			for name, piece in kit.pieces do
 				if piece.slot == slot and piece.option == now then
@@ -254,9 +252,8 @@ function ModsTouch.new(ctx: Types.Ctx, mods: Types.Mods, use: Use): Touch
 		local of: { [Instance]: Panel } = {}
 		local parts: { Instance } = {}
 		for _, panel in panels do
-			local row = if panel.def.slots[1] then CarMods.row(carId, panel.def.slots[1]) else nil
 			-- (The grille has no place of its own with the bumper off.)
-			if use.takes(panel.def) and not (panel.def.id == "grille" and row and CarMods.stopped(row, choices)) then
+			if not (panel.def.id == "grille" and CarMods.stopped(carId, "grille", choices)) then
 				for _, hit in panel.hits do
 					if faces(hit) then
 						hit.part.CanQuery = true

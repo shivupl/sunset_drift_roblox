@@ -960,9 +960,8 @@ local function foot(): Types.Foot
 	end
 	local draft = draftLook()
 	if tab == "mods" then
-		local build = CarMods.buildOn(carId, draft)
 		local n = CarMods.count(carId, draft)
-		return { name = if build then build.name elseif n == 1 then "1 mod on" else `{n} mods on`, rare = false, action = if n > 0 then "clear" else "none", price = 0, entry = nil, label = Loc.t("action.reset", nil, "RESET") }
+		return { name = if n == 1 then "1 mod on" else `{n} mods on`, rare = false, action = if n > 0 then "clear" else "none", price = 0, entry = nil, label = Loc.t("action.reset", nil, "RESET") }
 	end
 	if tab == "plates" then
 		local key = slotValue(draft, "plate")
@@ -1272,8 +1271,8 @@ end
 -- light across the part, the sparks and the outline flash that came with it
 -- went the day they were built (the owner, 2026-11-11: "the effects in the
 -- garage (sparkles/light flashes etc)" are "not great").
-local function partOn()
-	GarageSounds.play(GarageConfig.swapSound[currentView().id] or "fit")
+local function partOn(kind: string?)
+	GarageSounds.play(GarageConfig.swapSound[kind or currentView().id] or "fit")
 end
 
 local function chooseItem(slot: Category, id: string)
@@ -1345,12 +1344,12 @@ local function flipExtra()
 end
 
 -- The body mods changed: at once and saved for this car, as the BUMPER switch
--- is (free, so nothing to EQUIP, and a build is made up of many of them). The
+-- is (free, so nothing to EQUIP). The
 -- camera goes to the part. `frees`: the garage's own item it takes the place
 -- of (an exhaust tip, a tint).
 -- `sliding`: a stance slider under the finger. Seen at once; sent, heard and
 -- looked at once it is let go.
-local function putMods(word: string?, frees: string?, shot: string, sliding: boolean?)
+local function putMods(word: string?, frees: string?, shot: string, sliding: boolean?, kind: string?)
 	previewing = nil
 	peekToken += 1
 	peek = nil
@@ -1366,7 +1365,7 @@ local function putMods(word: string?, frees: string?, shot: string, sliding: boo
 	end
 	GarageView.carChanged()
 	refresh()
-	partOn()
+	partOn(kind)
 	GarageView.focus(shot)
 end
 
@@ -1618,21 +1617,22 @@ local function modsNow(): Types.Mods?
 	local forCar = carId
 	return {
 		carId = forCar,
-		families = CarMods.families(forCar),
-		family = CarMods.family(forCar, currentView().id),
+		sections = CarMods.sections(forCar),
+		section = CarMods.section(forCar, currentView().id),
 		choices = function()
 			return CarMods.shown(forCar, draftLook())
 		end,
-		count = function(family: CarMods.Family)
-			return CarMods.count(forCar, draftLook(), family)
+		count = function(section: CarMods.Section)
+			return CarMods.count(forCar, draftLook(), section)
 		end,
-		set = function(row: CarMods.Row, option: string, shot: string?)
+		flip = function(item: CarMods.Item)
 			local draft = draftLook()
-			if sheet or (CarMods.shown(forCar, draft)[row.slot] or CarMods.STOCK) == option then
+			local to = CarMods.flipped(forCar, item, CarMods.shown(forCar, draft))
+			if sheet or not to then
 				return
 			end
-			local word, frees = CarMods.set(forCar, draft, row.slot, option)
-			putMods(word, frees, shot or row.shot)
+			local word, frees = CarMods.set(forCar, draft, item.slot, to)
+			putMods(word, frees, item.shot, false, if item.slot == "dust" or string.find(item.slot, "^film_") then "film" else nil)
 		end,
 		slide = function(code: string, done: boolean)
 			if not sheet then
@@ -1645,31 +1645,14 @@ local function modsNow(): Types.Mods?
 		car = function()
 			return previewModel, draftLook()
 		end,
-		isOn = function(card: CarMods.Card)
-			return CarMods.isOn(forCar, draftLook(), card)
-		end,
-		wear = function(card: CarMods.Card)
-			local draft = draftLook()
-			if sheet or CarMods.isOn(forCar, draft, card) then
-				return
-			end
-			putMods(CarMods.tapped(forCar, draft, card), nil, card.shot)
-		end,
-		reset = function(slots: { string }?, shot: string?)
+		reset = function(section: CarMods.Section)
 			if sheet then
 				return
 			end
 			local draft = draftLook()
-			local left: CarMods.Choices = {}
-			if slots then
-				left = CarMods.decode(forCar, draft.mods)
-				for _, slot in slots do
-					left[slot] = nil
-				end
-			end
-			local word = CarMods.encode(forCar, left)
+			local word = CarMods.cleared(forCar, draft, section)
 			if word ~= CarMods.clean(forCar, draft.mods) then
-				putMods(word, nil, shot or GarageConfig.FULL)
+				putMods(word, nil, section.shot)
 			end
 		end,
 		shot = function(key: string, quiet: boolean?)

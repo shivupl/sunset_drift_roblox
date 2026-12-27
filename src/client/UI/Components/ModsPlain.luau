@@ -3,10 +3,11 @@
 -- version where the menus beyond the images for options are completely
 -- differnt and more clear fuck asthetics just as clear as possible". So there
 -- is one control on them, a line that is ON or OFF, in words and in colour,
--- and nothing to open or to work out: what a family has is a list of such
--- lines (StreetKits/Menu `lines`). A line that cannot be turned says why
--- where its button was. BUILDS is a list of pictured names, one of them ON;
--- STANCE is its sliders (ModsStance). The sheet is as tall as its list.
+-- and nothing to open or to work out: a section is a list of such lines
+-- (StreetKits/Menu). A deleted panel's word is DELETED, not ON, which under
+-- "Rear bumper" would say that it is there. A line that cannot be turned says
+-- why where its button was. STANCE is its sliders (ModsStance). The sheet is as
+-- tall as its list.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CarMods = require(Shared:WaitForChild("CarMods"))
@@ -15,19 +16,16 @@ local Client = UI.Parent
 local Make = require(UI:WaitForChild("Make"))
 local Loc = require(UI:WaitForChild("Loc"))
 local Hover = require(Client:WaitForChild("Hover"))
-local ModPicture = require(script.Parent:WaitForChild("ModPicture"))
 local ModsForm = require(script.Parent:WaitForChild("ModsForm"))
 local ModsMenu = require(script.Parent:WaitForChild("ModsMenu"))
-local ModsSet = require(script.Parent:WaitForChild("ModsSet"))
 local ModsStance = require(script.Parent:WaitForChild("ModsStance"))
 local Types = require(Client:WaitForChild("Garage"):WaitForChild("Looks"):WaitForChild("Types"))
 
 local ModsPlain = {}
 
--- Drawing pixels: the head's buttons, a line, the space between two groups, a
--- line's button, how far a line that belongs to the one over it stands in, a
--- build's line and its picture.
-local M = { pad = 8, head = 38, backW = 62, resetW = 58, line = 37, group = 8, pillW = 56, pillH = 28, inset = 14, build = 50, pictureW = 86, bar = 3, text = 16 }
+-- Drawing pixels: the head's buttons, a line, a group's name over its lines, a
+-- line's button (`pillWide`: DELETED's).
+local M = { pad = 8, head = 38, backW = 62, resetW = 58, line = 37, group = 26, pillW = 56, pillWide = 82, pillH = 28, bar = 3, text = 16 }
 local TONE = {
 	sheet = Color3.fromHex("#121214"),
 	line = Color3.fromHex("#242428"),
@@ -44,23 +42,23 @@ local function text(parent: Instance, name: string, words: string, strong: boole
 	return t
 end
 
-local function pill(parent: Instance): (Frame, (on: boolean) -> ())
+local function pill(parent: Instance, w: number, onWord: string, offWord: string): (Frame, (on: boolean) -> ())
 	local f = Make.frame(parent, "State", TONE.off, 0)
 	f.AnchorPoint = Vector2.new(1, 0.5)
 	f.Position = UDim2.new(1, -6, 0.5, 0)
-	f.Size = UDim2.fromOffset(M.pillW, M.pillH)
+	f.Size = UDim2.fromOffset(w, M.pillH)
 	Make.corner(f, 6)
 	local word = text(f, "Label", "", true, M.text)
 	word.Size = UDim2.fromScale(1, 1)
 	word.TextXAlignment = Enum.TextXAlignment.Center
 	return f, function(on: boolean)
 		f.BackgroundColor3 = if on then TONE.on else TONE.off
-		word.Text = if on then "ON" else "OFF"
+		word.Text = if on then onWord else offWord
 	end
 end
 
 function ModsPlain.build(area: ModsForm.Area, ctx: Types.Ctx, mods: Types.Mods): ModsForm.Layer
-	local family = mods.family :: CarMods.Family
+	local section = mods.section :: CarMods.Section
 	local w, h = area.panel.w, area.panel.h
 	local inner = w - 2 * M.pad
 	local sheet = Make.frame(area.root, "ModsPlain", TONE.sheet, 0)
@@ -93,7 +91,7 @@ function ModsPlain.build(area: ModsForm.Area, ctx: Types.Ctx, mods: Types.Mods):
 	headButton("Back", "‹ Back", M.backW, function()
 		mods.open(nil)
 	end).Position = UDim2.fromOffset(M.pad, M.pad)
-	local title = text(sheet, "Title", ModsSet.say(ModsMenu.name(family)), true, M.text + 2)
+	local title = text(sheet, "Title", ModsMenu.name(section), true, M.text + 2)
 	title.Position = UDim2.fromOffset(M.pad + M.backW + 4, M.pad)
 	title.Size = UDim2.fromOffset(inner - M.backW - M.resetW - 8, M.head)
 	title.TextXAlignment = Enum.TextXAlignment.Center
@@ -102,17 +100,12 @@ function ModsPlain.build(area: ModsForm.Area, ctx: Types.Ctx, mods: Types.Mods):
 	local cap = Instance.new("UITextSizeConstraint")
 	cap.MaxTextSize, cap.MinTextSize = M.text + 2, 11
 	cap.Parent = title
-	local slots: { string } = if family.cards then { family.cards } else {}
-	for _, row in family.rows do
-		table.insert(slots, row.slot)
-	end
 	local reset = headButton("Reset", Loc.t("garage.mods.reset", nil, "Reset"), M.resetW, function()
-		mods.reset(slots, family.shot)
+		mods.reset(section)
 	end)
 	reset.Position = UDim2.fromOffset(w - M.pad - M.resetW, M.pad)
-	-- (BUILDS has Stock on its list.)
 	table.insert(paints, function()
-		reset.Visible = family.cards ~= "builds" and mods.count(family) > 0
+		reset.Visible = mods.count(section) > 0
 	end)
 
 	local top = M.pad + M.head + M.pad
@@ -128,70 +121,55 @@ function ModsPlain.build(area: ModsForm.Area, ctx: Types.Ctx, mods: Types.Mods):
 	list.Parent = sheet
 	local y = 0
 
-	if family.slider then
-		local slider, by = ModsStance.new(list, ctx, mods, inner, 14, { font = ModsForm.font.strong, ink = TONE.ink }, if inner < 290 then 1 else 2)
-		y = slider.Size.Y.Offset
-		table.insert(paints, by)
-	elseif family.cards then
-		for _, card in CarMods.cards(mods.carId, family.cards) do
-			local b = button(list, "Build_" .. card.key, TONE.line)
+	if section.slider then
+		local paint: () -> ()
+		local ends = ModsForm.ends(list, ctx, { w = inner }, function()
+			paint()
+		end)
+		local slider, by = ModsStance.new(list, ctx, mods, inner, M.text - 1, { font = ModsForm.font.strong, ink = TONE.ink }, 1)
+		slider.Position = UDim2.fromOffset(0, ends.h + M.pad)
+		y = ends.h + M.pad + slider.Size.Y.Offset
+		paint = function()
+			ends.paint()
+			by()
+		end
+		table.insert(paints, paint)
+	end
+	local deletes = section.id == "deletes"
+	local pillW = if deletes then M.pillWide else M.pillW
+	for g, group in section.groups do
+		local named = ModsMenu.group(group)
+		if named then
+			y += if g > 1 then M.pad else 0
+			local head = text(list, "Group_" .. group.id, named, true, M.text)
+			head.Position = UDim2.fromOffset(2, y)
+			head.Size = UDim2.fromOffset(inner - 4, M.group)
+			y += M.group
+		end
+		for _, item in group.items do
+			local b = button(list, "Line_" .. item.id, TONE.line)
 			b.Position = UDim2.fromOffset(0, y)
-			b.Size = UDim2.fromOffset(inner, M.build)
-			local art = Make.frame(b, "Picture")
-			art.Size, art.Position = UDim2.fromOffset(M.pictureW - 6, M.build - 6), UDim2.fromOffset(3, 3)
-			ModPicture.build(art, mods.carId, card, mods.car)
-			local name = text(b, "Label", ModsSet.say(card.name), true, M.text)
-			name.Position = UDim2.fromOffset(M.pictureW, 0)
-			name.Size = UDim2.fromOffset(inner - M.pictureW - M.pillW - 10, M.build)
-			name.TextWrapped = true
-			name.TextTruncate = Enum.TextTruncate.None
-			local state, set = pill(b)
-			set(true)
-			-- (One of them is on: the others need no word.)
+			b.Size = UDim2.fromOffset(inner, M.line)
+			local name = text(b, "Label", item.name, true, M.text)
+			name.Position = UDim2.fromOffset(10, 0)
+			name.Size = UDim2.new(1, -pillW - 20, 1, 0)
+			local state, set = pill(b, pillW, if deletes then "DELETED" else "ON", if deletes then "ON CAR" else "OFF")
+			local why = text(b, "Why", "", false, M.text - 2)
+			why.TextColor3 = TONE.quiet
+			why.TextXAlignment = Enum.TextXAlignment.Right
+			why.Size = UDim2.new(1, -10, 1, 0)
 			table.insert(paints, function()
-				state.Visible = mods.isOn(card)
+				local choices = mods.choices()
+				local to, stop = CarMods.flipped(mods.carId, item, choices)
+				set(CarMods.reads(item, choices))
+				state.Visible = to ~= nil
+				why.Text = stop or ""
+				name.TextColor3 = if to then TONE.ink else TONE.quiet
 			end)
 			ctx.tap(b, list, function()
-				mods.wear(card)
+				mods.flip(item)
 			end)
-			y += M.build + 4
-		end
-	else
-		for g, group in CarMods.lines(mods.carId, family.id) do
-			if g > 1 then
-				y += M.group
-			end
-			for _, line in group do
-				local b = button(list, `Line_{line.slot}_{line.name}`, TONE.line)
-				b.Position = UDim2.fromOffset(0, y)
-				b.Size = UDim2.fromOffset(inner, M.line)
-				local name = text(b, "Label", line.name, not line.sub, M.text)
-				local x = if line.sub then M.inset + 10 else 10
-				name.Position = UDim2.fromOffset(x, 0)
-				name.Size = UDim2.new(1, -x - M.pillW - 10, 1, 0)
-				local state, set = pill(b)
-				local why = text(b, "Why", "", false, M.text - 2)
-				why.TextColor3 = TONE.quiet
-				why.TextXAlignment = Enum.TextXAlignment.Right
-				why.Position = UDim2.fromOffset(0, 0)
-				why.Size = UDim2.new(1, -10, 1, 0)
-				table.insert(paints, function()
-					local choices = mods.choices()
-					local to, stop = CarMods.flipped(mods.carId, line, choices)
-					set(CarMods.reads(line, choices))
-					state.Visible = to ~= nil
-					why.Text = if stop then ModsSet.say(stop) else ""
-					name.TextColor3 = if to then TONE.ink else TONE.quiet
-				end)
-				ctx.tap(b, list, function()
-					local to = CarMods.flipped(mods.carId, line, mods.choices())
-					local row = CarMods.row(mods.carId, line.slot)
-					if to and row then
-						mods.set(row, to, line.shot)
-					end
-				end)
-				y += M.line + 2
-			end
+			y += M.line + 2
 		end
 	end
 	list.CanvasSize = UDim2.fromOffset(0, y)

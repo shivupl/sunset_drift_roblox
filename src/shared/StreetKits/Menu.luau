@@ -1,96 +1,73 @@
 --!strict
--- How the garage's MODS page lists a car's street kit: its families (a menu
--- each, PANEL's), the same things in three sections (BOARD, DOCK), and the
--- car's own panels as buttons. One menu for all nine cars: what differs (the
--- names of its four special parts, which pieces a panel is) is read off the
--- car's kit. Order here is only the page's; the saved order is CarMods'.
+-- How the garage's MODS page lists a car's street kit: four sections of
+-- things that are each on or off, and the car's own panels as buttons. One
+-- menu for all nine cars: what differs (the names of its four own parts,
+-- which pieces a panel is) is read off the car's kit. Order here is only the
+-- page's; the saved order is CarMods'.
 --
--- Until 2026-12-27 this was the Kamri's alone (CarKits/Kamri07Menu). The owner,
--- that day: "find a way to best sort all the optios (different menus for each
--- family and maybe on/off toggles if suitable", then of three sections "better
--- organize and present the stuff as seemlessly as possible. bumpers/pannels,
--- stance, misc/extra", then "all the stuff for the rest of my street cars".
+-- The sections, their order and what is in them are the owner's own list
+-- (2026-12-27): "re-sort the ui menu options for mods": DELETES, WEAR (film and
+-- dust; cuts and dents), STANCE (both, front or rear), PARTS (this car; every
+-- car). Until then: families (BUILDS, BUMPERS, BODY, STANCE, FILM & DUST, SPECIAL
+-- PARTS) and, over the same, Body / Stance / Extra; both in 8eb27f1. Not on
+-- their list and so on no page: the ready-made builds and the torn films (a
+-- car saved with one keeps it).
 local ConfigLoader = require(script.Parent.Parent.ConfigLoader)
 
--- (`more`: a word with more under it, CUT: left, right, both. `shot`: its own
--- close-up in place of its row's: what is on the car's left is seen from there.)
-export type Option = { id: string, name: string, more: { Option }?, shot: string? }
--- Nothing to put a part on while another slot has one of these on: the row
--- says why (`says`) in its control's place.
-export type Blocked = { slot: string, options: { string }, says: string }
-export type Row = {
+-- A picture: the car near one part of it. `from`: where the eye stands, a
+-- direction from that part in the car's space (x its right, y up, z its tail);
+-- `at`: the part, in shares of the car's half size from its middle; `span`: how
+-- much of the car's length it takes in. `wear`: with these on it.
+export type Picture = { from: Vector3, at: Vector3, span: number, wear: { [string]: string }? }
+-- A thing that is on or off. Several can be of one slot (a bumper's delete and
+-- its two cut corners). `on`: the slot's options in which it is on; `flip`: what
+-- a tap makes of each option (one that is missing: it cannot be turned now, and
+-- `says` why). `shot`: the camera that shows it (GarageConfig.shots). `panels`:
+-- what lights on the car for it, and finds it when tapped (`panels` below).
+export type Item = {
+	id: string,
 	slot: string,
 	name: string,
-	shot: string, -- the close-up that shows it (GarageConfig.shots)
-	options: { Option }?, -- a pick: its words, side by side
-	-- A switch: the option it puts on. `takesOff`: the option takes the part
-	-- off, so the switch stands on while the part is there.
-	switch: string?,
-	takesOff: boolean?,
-	blocked: { Blocked }?,
+	shot: string,
+	on: { string },
+	flip: { [string]: string },
+	says: string?,
+	picture: Picture,
+	panels: { string },
 }
--- A picture: the car as it is now, near one part of it. `from`: where the eye
--- stands, a direction from that part in the car's space (x its right, y up, z
--- its tail); `at`: the part, in shares of the car's half size from its middle;
--- `span`: how much of the car's length it takes in. `wear`: with these on it.
-export type Picture = { from: Vector3, at: Vector3, span: number, wear: { [string]: string }? }
-export type Family = {
-	id: string,
-	name: string,
-	shot: string, -- the camera as it opens
-	cards: string?, -- "builds"; "stance": the sliders (ModsStance)
-	rows: { Row }, -- (none: a family of cards)
-	slider: boolean?,
-	picture: Picture?, -- (none: the whole car, BUILDS)
-}
--- A part's small choices are its `subs`, inside it and shown only while they
--- apply (black bumpers, the strut bar under a missing bonnet). `black`: a
--- paint-it-black of this part, in the few letters BOARD has.
-export type Sub = { slot: string, name: string, black: string?, picture: Picture?, shot: string? }
--- `slot`: the part's own choice (none: subs alone); `cards`: the ready-made
--- builds; `faces`: its subs are pictures, each on or off by itself; `panels`:
--- what lights on the car for it, and opens it when tapped (`panels` below).
-export type Entry = { id: string, name: string, shot: string, slot: string?, cards: string?, faces: boolean?, subs: { Sub }, panels: { string }, picture: Picture? }
-export type Section = { id: string, name: string, shot: string, cards: string?, panels: { string }, entries: { Entry } }
--- PANEL's pages: everything a family has as plain yes-or-no lines (the owner,
--- 2026-12-27: "completely differnt and more clear fuck asthetics just as clear
--- as possible"). `on`: the slot's options in which the line reads ON; `flip`:
--- what a tap makes of each option (one that is missing: the line cannot be
--- turned now, and `says` why). `sub`: it belongs to the line over it. A list
--- is a group, set apart.
-export type Line = { slot: string, name: string, sub: boolean?, on: { string }, flip: { [string]: string }, says: string?, shot: string? }
+-- (A group with no name: the section has the one.)
+export type Group = { id: string, name: string?, items: { Item } }
+-- `slider`: the stance's sliders (ModsStance) in place of items. `picture`: its
+-- tile on PANEL's menu.
+export type Section = { id: string, name: string, shot: string, slider: boolean?, groups: { Group }, picture: Picture, panels: { string } }
+-- Nothing to put a part on while another slot has one of these on, and why.
+export type Blocked = { slot: string, options: { string }, says: string }
 -- The car's own panels as buttons (client ModsTouch). `pieces`: the car's
 -- pieces (or the kit's) whose shape is pointed at, a ghost of which stands
 -- where the panel is off; `wheels`: the four wheels in their place. `tap`: the
--- option of its first slot that takes it off; `pair`: the same slot's other
--- side, and both.
+-- option of its slot that takes it off (or puts it on: the dust); `pair`: the
+-- same slot's other side, and both.
 export type Panel = {
 	id: string,
-	slots: { string },
-	cards: string?,
+	slot: string?,
 	pieces: { string },
 	wheels: boolean?,
 	tap: string?,
 	pair: { other: string, both: string }?,
-	shot: string?,
 }
-export type Menu = { families: { Family }, sections: { Section }, lines: { [string]: { { Line } } }, panels: { Panel } }
+export type Menu = { sections: { Section }, blocked: { [string]: { Blocked } }, panels: { Panel } }
 
 local Menu = {}
 
 -- Out of the game for now on every car, wherever they were chosen (the owner,
 -- 2026-12-27: "ok remove the wheels option for now and the stickers with arabic
 -- wirting also", "remove lights , exhaust as options right now", "for now
--- remove cabin"): on no page, in no build, and dropped from a saved look.
--- Their pieces stay in the kits; to bring one back, take it off this list and
--- give it a row.
+-- remove cabin"): on no page, and dropped from a saved look. Their pieces stay
+-- in the kits; to bring one back, take it off this list and give it an item.
 Menu.held = {
 	"wheels", "stickers", "write_screen", "write_door", "write_boot", "exhaust", "headlight_film", "parking_lights", "tail_lights", "fog_lamps",
 	"seats", "seat_nylon", "mirror_hanger", "sun_strip", "window_tint",
 }
-
--- The ready-made builds' names, in the order of Slots.builds.
-Menu.builds = { "Corner Cut", "Fresh Delivery", "Stripped", "Low & Polished", "Desert Run" }
 
 -- A part that needs another one so: put on, it brings that along; and it goes
 -- when that does. (The strut bar and the engine show with the bonnet off.)
@@ -98,45 +75,68 @@ Menu.needs = { brace = { "bonnet", "off" }, misc_engine = { "bonnet", "off" } } 
 
 local STOCK = "stock"
 
-local function plain(id: string, name: string): Option
-	return { id = id, name = name }
+local function view(x: number, y: number, z: number, atX: number, atY: number, atZ: number, span: number): Picture
+	return { from = Vector3.new(x, y, z), at = Vector3.new(atX, atY, atZ), span = span }
 end
-local function view(x: number, y: number, z: number, atX: number, atY: number, atZ: number, span: number, wear: { [string]: string }?): Picture
-	return { from = Vector3.new(x, y, z), at = Vector3.new(atX, atY, atZ), span = span, wear = wear }
+-- The same from the car's left.
+local function mirrored(v: Picture): Picture
+	local flip = Vector3.new(-1, 1, 1)
+	return { from = v.from * flip, at = v.at * flip, span = v.span }
 end
-
--- One side of the car, the other, or both.
-local function sides(name: string, left: string, right: string, both: string, leftShot: string, rightShot: string): Option
-	local leftOne: Option = { id = left, name = "LEFT", shot = leftShot }
-	local rightOne: Option = { id = right, name = "RIGHT", shot = rightShot }
-	return { id = both, name = name, more = { leftOne, rightOne, plain(both, "BOTH") } }
+local function wearing(v: Picture, wear: { [string]: string }): Picture
+	return { from = v.from, at = v.at, span = v.span, wear = wear }
 end
 
-local SHOTS: { [string]: string } = { misc_front = "front", misc_rear = "bumper", misc_sides = "side", misc_engine = "bonnet" }
-local VIEWS: { [string]: Picture } = {
-	misc_front = view(0.6, 0.25, -1, 0.1, -0.4, -0.9, 0.42),
-	misc_rear = view(0.6, 0.3, 1, 0.1, -0.25, 0.9, 0.42),
-	misc_sides = view(1, 0.3, -0.35, 0.5, -0.1, 0, 0.95),
-	misc_engine = view(0.4, 1.1, -1, 0, 0, -0.62, 0.36),
+local V = {
+	nose = view(0.6, 0.25, -1, 0.1, -0.45, -0.9, 0.38),
+	tail = view(0.6, 0.25, 1, 0.1, -0.35, 0.9, 0.38),
+	bonnet = view(0.5, 0.85, -1, 0, 0.1, -0.6, 0.42),
+	bay = view(0.4, 1.1, -1, 0, 0, -0.62, 0.36),
+	grille = view(0.12, 0.12, -1, 0, -0.12, -1, 0.24),
+	fender = view(1, 0.15, -0.35, 0.9, -0.15, -0.58, 0.32),
+	roof = view(0.6, 0.9, -1, 0, 0.7, 0.1, 0.5),
+	boot = view(0.5, 0.85, 1, 0, 0.2, 0.75, 0.42),
+	plate = view(0.35, 0.2, 1, 0, -0.05, 1, 0.24),
+	above = view(0.75, 0.6, -1, 0, 0, -0.45, 0.62),
+	wheel = view(1, 0.08, -0.25, 0.9, -0.5, -0.56, 0.34),
 }
-local MISC = { "misc_front", "misc_rear", "misc_sides", "misc_engine" }
 
-local function lone(slot: string, name: string, option: string, sub: boolean?): Line
-	return { slot = slot, name = name, sub = sub, on = { option }, flip = { [STOCK] = option, [option] = STOCK } }
+-- The four parts each car has of its own.
+local OWN: { { slot: string, shot: string, picture: Picture } } = {
+	{ slot = "misc_front", shot = "front", picture = view(0.6, 0.25, -1, 0.1, -0.4, -0.9, 0.42) },
+	{ slot = "misc_rear", shot = "bumper", picture = view(0.6, 0.3, 1, 0.1, -0.25, 0.9, 0.42) },
+	{ slot = "misc_sides", shot = "side", picture = view(1, 0.3, -0.35, 0.5, -0.1, 0, 0.95) },
+	{ slot = "misc_engine", shot = "bonnet", picture = V.bay },
+}
+
+local function item(id: string, name: string, slot: string, shot: string, picture: Picture, wear: string, panels: { string }, on: { string }, flip: { [string]: string }, says: string?): Item
+	local worn = { [slot] = wear }
+	local need = Menu.needs[slot]
+	if need then
+		worn[need[1]] = need[2]
+	end
+	return { id = id, slot = slot, name = name, shot = shot, on = on, flip = flip, says = says, picture = wearing(picture, worn), panels = panels }
 end
-local function bumperLines(slot: string, name: string, shot: string, leftShot: string, rightShot: string): { Line }
-	local left, right, both = "left corner cut", "right corner cut", "both corners cut"
-	return {
-		{ slot = slot, name = name, on = { STOCK, left, right, both }, flip = { [STOCK] = "off", [left] = "off", [right] = "off", [both] = "off", off = STOCK } },
-		{ slot = slot, name = "Left corner cut", sub = true, on = { left, both }, flip = { [STOCK] = left, [left] = STOCK, [right] = both, [both] = right }, says = "Bumper is off", shot = leftShot },
-		{ slot = slot, name = "Right corner cut", sub = true, on = { right, both }, flip = { [STOCK] = right, [right] = STOCK, [left] = both, [both] = left }, says = "Bumper is off", shot = rightShot },
-	}
+-- One that is its slot's only one.
+local function lone(name: string, slot: string, option: string, shot: string, picture: Picture, panels: { string }): Item
+	return item(slot, name, slot, shot, picture, option, panels, { option }, { [STOCK] = option, [option] = STOCK })
 end
-local function filmLines(slot: string, name: string): { Line }
-	return {
-		{ slot = slot, name = name, on = { "fresh", "torn" }, flip = { [STOCK] = "fresh", fresh = STOCK, torn = STOCK } },
-		{ slot = slot, name = "Torn", sub = true, on = { "torn" }, flip = { fresh = "torn", torn = "fresh" }, says = "No film on" },
-	}
+
+local LEFT, RIGHT, BOTH = "left corner cut", "right corner cut", "both corners cut"
+local function bumperOff(slot: string, name: string, shot: string, picture: Picture): Item
+	return item(slot, name, slot, shot, picture, "off", { slot }, { "off" }, { [STOCK] = "off", [LEFT] = "off", [RIGHT] = "off", [BOTH] = "off", off = STOCK })
+end
+local function cut(id: string, name: string, slot: string, left: boolean, shot: string, picture: Picture, says: string): Item
+	local mine, other = if left then LEFT else RIGHT, if left then RIGHT else LEFT
+	return item(id, name, slot, shot, if left then mirrored(picture) else picture, mine, { slot }, { mine, BOTH }, { [STOCK] = mine, [mine] = STOCK, [other] = BOTH, [BOTH] = other }, says)
+end
+local function fenderOff(id: string, name: string, left: boolean): Item
+	local mine, other = if left then "left off" else "right off", if left then "right off" else "left off"
+	return item(id, name, "fenders", if left then "fenderLeft" else "fenderRight", if left then mirrored(V.fender) else V.fender, mine, { id }, { mine, "both off" }, { [STOCK] = mine, [mine] = STOCK, [other] = "both off", ["both off"] = other })
+end
+-- (A torn one, from before the owner's list, comes off as a new one does.)
+local function film(name: string, slot: string, shot: string, picture: Picture, panels: { string }): Item
+	return item(slot, name, slot, shot, picture, "fresh", panels, { "fresh", "torn" }, { [STOCK] = "fresh", fresh = STOCK, torn = STOCK })
 end
 
 -- The big ones among the pieces an option takes off: a panel's shape without
@@ -169,147 +169,84 @@ local function shapes(carId: string, kit: any, slot: string, option: string): { 
 end
 
 function Menu.of(carId: string, kit: any): Menu
-	-- What a special part takes over (a nose with bars leaves no grille to
-	-- choose): that part's row says so.
-	local function blocks(slot: string, own: { Blocked }?): { Blocked }?
-		local out: { Blocked } = if own then table.clone(own) else {}
-		for misc, set in kit.misc do
-			if set.sets[slot] then
-				table.insert(out, { slot = misc, options = { "on" }, says = `{string.upper(set.name)} IS ON` })
-			end
-		end
-		return if #out > 0 then out else nil
-	end
-	local function pick(slot: string, name: string, shot: string, options: { Option }, blocked: { Blocked }?): Row
-		return { slot = slot, name = name, shot = shot, options = options, blocked = blocks(slot, blocked) }
-	end
-	local function switch(slot: string, name: string, shot: string, option: string, blocked: { Blocked }?, takesOff: boolean?): Row
-		return { slot = slot, name = name, shot = shot, switch = option, blocked = blocks(slot, blocked), takesOff = takesOff }
-	end
-	local function bumper(slot: string, name: string, shot: string, leftShot: string, rightShot: string): Row
-		return pick(slot, name, shot, { plain(STOCK, "FULL"), sides("CUT", "left corner cut", "right corner cut", "both corners cut", leftShot, rightShot), plain("off", "OFF") })
-	end
-	local function film(slot: string, name: string, shot: string, blocked: { Blocked }?): Row
-		return pick(slot, name, shot, { plain(STOCK, "OFF"), plain("fresh", "NEW"), plain("torn", "TORN") }, blocked)
-	end
-	local noBonnet: Blocked = { slot = "bonnet", options = { "off" }, says = "BONNET IS OFF" }
-	local noFront: Blocked = { slot = "front_bumper", options = { "off" }, says = "BUMPER IS OFF" }
-	-- (The bar shows with the bonnet off alone.)
-	local bonnetOn: Blocked = { slot = "bonnet", options = { STOCK, "hammered" }, says = "BONNET IS ON" }
-	-- (The film was cut to the factory's bonnet, not the hammered one.)
-	local noFlat: Blocked = { slot = "bonnet", options = { "off", "hammered" }, says = "STOCK BONNET ONLY" }
-
-	local special: { Row }, specialSubs: { Sub }, specialLines: { Line } = {}, {}, {}
-	for _, slot in MISC do
-		local name = kit.misc[slot].name
-		local wear = { [slot] = "on" }
-		local need = Menu.needs[slot]
-		if need then
-			wear[need[1]] = need[2]
-		end
-		local v = VIEWS[slot]
-		table.insert(special, switch(slot, name, SHOTS[slot], "on"))
-		table.insert(specialSubs, { slot = slot, name = name, shot = SHOTS[slot], picture = { from = v.from, at = v.at, span = v.span, wear = wear } })
-		table.insert(specialLines, lone(slot, name, "on"))
+	local own: { Item } = {}
+	for _, part in OWN do
+		table.insert(own, lone(kit.misc[part.slot].name, part.slot, "on", part.shot, part.picture, {}))
 	end
 
-	local families: { Family } = {
-		{ id = "builds", name = "BUILDS", shot = "full", cards = "builds", rows = {} },
-		{ id = "bumpers", name = "BUMPERS", shot = "front", picture = view(0.75, 0.28, -1, 0.15, -0.3, -0.86, 0.4), rows = {
-			bumper("front_bumper", "Front bumper", "frontBumper", "frontBumper", "frontBumperRight"),
-			bumper("rear_bumper", "Rear bumper", "rearBumper", "rearBumperLeft", "rearBumper"),
-			switch("bumper_finish", "Black bumpers", "front", "unpainted black"),
-			switch("plates", "Number plates", "plate", "empty holders", nil, true),
-		} },
-		{ id = "body", name = "BODY", shot = "bonnet", picture = view(0.5, 0.85, -1, 0, 0.1, -0.6, 0.46), rows = {
-			pick("bonnet", "Bonnet", "bonnet", { plain(STOCK, "STOCK"), plain("hammered", "DENTED"), plain("off", "OFF") }),
-			switch("bonnet_finish", "Black bonnet", "bonnet", "satin black", { noBonnet }),
-			switch("brace", "Strut bar", "bonnet", "bar", { bonnetOn }),
-			pick("fenders", "Front fenders", "front", { plain(STOCK, "ON"), sides("OFF", "left off", "right off", "both off", "fenderLeft", "fenderRight") }),
-			pick("grille", "Grille", "grille", { plain(STOCK, "STOCK"), plain("black mesh", "MESH"), plain("removed", "OFF") }, { noFront }),
-		} },
-		{ id = "stance", name = "STANCE", shot = "side", cards = "stance", slider = true, rows = {}, picture = view(1, 0.08, -0.25, 0.9, -0.5, -0.56, 0.34) },
-		{ id = "film", name = "FILM & DUST", shot = "full", picture = view(0.75, 0.6, -1, 0, 0, -0.45, 0.62, { dust = "on" }), rows = {
-			switch("dust", "Desert dust", "full", "on"),
-			film("film_bonnet", "Bonnet film", "bonnet", { noFlat }),
-			film("film_roof", "Roof film", "windscreen"),
-			film("film_boot", "Boot film", "bumper"),
-			switch("film_tape", "Blue tape", "bonnet", "blue tape", { noFlat }),
-		} },
-		{ id = "extras", name = "SPECIAL PARTS", shot = "full", picture = view(1, 0.3, -0.7, 0.4, -0.1, -0.3, 0.75, { misc_front = "on", misc_sides = "on" }), rows = special },
-	}
-
-	local black: Sub = { slot = "bumper_finish", name = "Black bumpers", black = "Bumpers" }
 	local sections: { Section } = {
-		{ id = "body", name = "Body", shot = "full", panels = {}, entries = {
-			{ id = "front_bumper", name = "Front bumper", shot = "frontBumper", slot = "front_bumper", subs = { black }, panels = { "front_bumper" }, picture = view(0.6, 0.25, -1, 0.1, -0.45, -0.9, 0.38) },
-			{ id = "rear_bumper", name = "Rear bumper", shot = "rearBumper", slot = "rear_bumper", subs = { black }, panels = { "rear_bumper" }, picture = view(0.6, 0.25, 1, 0.1, -0.35, 0.9, 0.38) },
-			{ id = "bonnet", name = "Bonnet", shot = "bonnet", slot = "bonnet", subs = { { slot = "bonnet_finish", name = "Black bonnet", black = "Bonnet" }, { slot = "brace", name = "Strut bar" } } :: { Sub }, panels = { "bonnet" }, picture = view(0.5, 0.85, -1, 0, 0.1, -0.6, 0.42) },
-			{ id = "fenders", name = "Fenders", shot = "front", slot = "fenders", subs = {}, panels = { "fender_left", "fender_right" }, picture = view(1, 0.15, -0.35, 0.9, -0.15, -0.58, 0.32) },
-			{ id = "grille", name = "Grille", shot = "grille", slot = "grille", subs = {}, panels = { "grille" }, picture = view(0.12, 0.12, -1, 0, -0.12, -1, 0.24) },
+		{ id = "deletes", name = "Deletes", shot = "full", panels = {}, picture = wearing(view(0.75, 0.28, -1, 0.15, -0.3, -0.86, 0.4), { front_bumper = "off" }), groups = {
+			{ id = "deletes", items = {
+				bumperOff("rear_bumper", "Rear bumper", "rearBumper", V.tail),
+				bumperOff("front_bumper", "Front bumper", "frontBumper", V.nose),
+				item("bonnet", "Bonnet", "bonnet", "bonnet", V.bonnet, "off", { "bonnet" }, { "off" }, { [STOCK] = "off", hammered = "off", off = STOCK }),
+				item("grille", "Grille", "grille", "grille", V.grille, "removed", { "grille" }, { "removed" }, { [STOCK] = "removed", ["black mesh"] = "removed", removed = STOCK }),
+				fenderOff("fender_left", "Left fender", true),
+				fenderOff("fender_right", "Right fender", false),
+			} },
 		} },
-		{ id = "stance", name = "Stance", shot = "side", cards = "stance", panels = { "wheels" }, entries = {} },
-		{ id = "extra", name = "Extra", shot = "full", panels = {}, entries = {
-			{ id = "builds", name = "Ready builds", shot = "full", cards = "builds", subs = {}, panels = {} },
-			-- (What this car alone has, and no other: its own four.)
-			{ id = "special", name = "Special parts", shot = "full", faces = true, subs = specialSubs, panels = {} },
-			{ id = "dust", name = "Desert dust", shot = "full", slot = "dust", subs = {}, panels = { "doors" }, picture = view(0.75, 0.6, -1, 0, 0, -0.45, 0.62) },
-			{ id = "film", name = "Delivery film", shot = "above", subs = {
-				{ slot = "film_bonnet", name = "Bonnet film" }, { slot = "film_roof", name = "Roof film" }, { slot = "film_boot", name = "Boot film" }, { slot = "film_tape", name = "Blue tape" },
-			} :: { Sub }, panels = { "bonnet", "roof", "boot" } },
-			{ id = "plates", name = "Number plates", shot = "plate", slot = "plates", subs = {}, panels = {}, picture = view(0.35, 0.2, 1, 0, -0.05, 1, 0.24) },
+		{ id = "wear", name = "Wear", shot = "full", panels = {}, picture = wearing(V.above, { dust = "on" }), groups = {
+			{ id = "film", name = "Film and dust", items = {
+				film("Bonnet film", "film_bonnet", "bonnet", V.bonnet, { "bonnet" }),
+				film("Roof film", "film_roof", "windscreen", V.roof, { "roof" }),
+				film("Boot film", "film_boot", "bumper", V.boot, { "boot" }),
+				lone("Blue tape", "film_tape", "blue tape", "bonnet", V.bonnet, { "bonnet" }),
+				lone("Desert dust", "dust", "on", "full", V.above, { "doors" }),
+				lone("Bare bumpers", "bumper_finish", "unpainted black", "front", V.nose, { "front_bumper", "rear_bumper" }),
+			} },
+			{ id = "cuts", name = "Cuts and dents", items = {
+				cut("cut_front_left", "Front left", "front_bumper", true, "frontBumper", V.nose, "Front bumper is off"),
+				cut("cut_front_right", "Front right", "front_bumper", false, "frontBumperRight", V.nose, "Front bumper is off"),
+				cut("cut_rear_left", "Rear left", "rear_bumper", true, "rearBumperLeft", V.tail, "Rear bumper is off"),
+				cut("cut_rear_right", "Rear right", "rear_bumper", false, "rearBumper", V.tail, "Rear bumper is off"),
+				item("dented", "Dented bonnet", "bonnet", "bonnet", V.bonnet, "hammered", { "bonnet" }, { "hammered" }, { [STOCK] = "hammered", hammered = STOCK }, "Bonnet is off"),
+				lone("Black bonnet", "bonnet_finish", "satin black", "bonnet", V.bonnet, { "bonnet" }),
+			} },
+		} },
+		{ id = "stance", name = "Stance", shot = "side", slider = true, panels = { "wheels" }, picture = V.wheel, groups = {} },
+		{ id = "parts", name = "Parts", shot = "full", panels = {}, picture = wearing(V.bay, { misc_engine = "on", bonnet = "off" }), groups = {
+			{ id = "own", name = "This car", items = own },
+			{ id = "every", name = "Every car", items = {
+				-- (A mesh goes in where the grille was taken out.)
+				item("mesh", "Mesh grille", "grille", "grille", V.grille, "black mesh", { "grille" }, { "black mesh" }, { [STOCK] = "black mesh", removed = "black mesh", ["black mesh"] = STOCK }),
+				lone("Strut bar", "brace", "bar", "bonnet", V.bay, {}),
+				lone("Plate holders", "plates", "empty holders", "plate", V.plate, {}),
+			} },
 		} },
 	}
 
-	local lines: { [string]: { { Line } } } = {
-		bumpers = {
-			bumperLines("front_bumper", "Front bumper", "frontBumper", "frontBumper", "frontBumperRight"),
-			bumperLines("rear_bumper", "Rear bumper", "rearBumper", "rearBumperLeft", "rearBumper"),
-			{
-				lone("bumper_finish", "Black bumpers", "unpainted black"),
-				{ slot = "plates", name = "Number plates", on = { STOCK }, flip = { [STOCK] = "empty holders", ["empty holders"] = STOCK } },
-			},
-		},
-		body = {
-			{
-				{ slot = "bonnet", name = "Bonnet", on = { STOCK, "hammered" }, flip = { [STOCK] = "off", hammered = "off", off = STOCK } },
-				{ slot = "bonnet", name = "Dented", sub = true, on = { "hammered" }, flip = { [STOCK] = "hammered", hammered = STOCK }, says = "Bonnet is off" },
-				lone("bonnet_finish", "Black", "satin black", true),
-				lone("brace", "Strut bar", "bar", true),
-			},
-			{
-				{ slot = "fenders", name = "Left fender", on = { STOCK, "right off" }, flip = { [STOCK] = "left off", ["left off"] = STOCK, ["right off"] = "both off", ["both off"] = "right off" }, shot = "fenderLeft" },
-				{ slot = "fenders", name = "Right fender", on = { STOCK, "left off" }, flip = { [STOCK] = "right off", ["right off"] = STOCK, ["left off"] = "both off", ["both off"] = "left off" }, shot = "fenderRight" },
-			},
-			{
-				{ slot = "grille", name = "Grille", on = { STOCK, "black mesh" }, flip = { [STOCK] = "removed", ["black mesh"] = "removed", removed = STOCK } },
-				{ slot = "grille", name = "Black mesh", sub = true, on = { "black mesh" }, flip = { [STOCK] = "black mesh", ["black mesh"] = STOCK }, says = "Grille is off" },
-			},
-		},
-		film = {
-			{ lone("dust", "Desert dust", "on"), lone("film_tape", "Blue tape", "blue tape") },
-			filmLines("film_bonnet", "Bonnet film"),
-			filmLines("film_roof", "Roof film"),
-			filmLines("film_boot", "Boot film"),
-		},
-		extras = { specialLines },
+	-- (The films were cut to the factory's bonnet, not the hammered one.)
+	local noFlat: Blocked = { slot = "bonnet", options = { "off", "hammered" }, says = "Stock bonnet only" }
+	local blocked: { [string]: { Blocked } } = {
+		bonnet_finish = { { slot = "bonnet", options = { "off" }, says = "Bonnet is off" } },
+		grille = { { slot = "front_bumper", options = { "off" }, says = "Front bumper is off" } },
+		film_bonnet = { noFlat },
+		film_tape = { noFlat },
 	}
+	-- What a car's own part takes over (a nose with bars leaves no grille to
+	-- choose) says so.
+	for misc, set in kit.misc do
+		for slot in set.sets do
+			blocked[slot] = blocked[slot] or {}
+			table.insert(blocked[slot], { slot = misc, options = { "on" }, says = `{set.name} is on` })
+		end
+	end
 
 	local panels: { Panel } = {
-		{ id = "front_bumper", slots = { "front_bumper", "bumper_finish" }, pieces = shapes(carId, kit, "front_bumper", "off"), tap = "off" },
-		{ id = "grille", slots = { "grille" }, pieces = shapes(carId, kit, "grille", "removed"), tap = "removed" },
-		{ id = "fender_left", slots = { "fenders" }, pieces = shapes(carId, kit, "fenders", "left off"), tap = "left off", pair = { other = "right off", both = "both off" } },
-		{ id = "fender_right", slots = { "fenders" }, pieces = shapes(carId, kit, "fenders", "right off"), tap = "right off", pair = { other = "left off", both = "both off" } },
-		{ id = "bonnet", slots = { "bonnet", "bonnet_finish", "brace", "film_bonnet", "film_tape" }, pieces = shapes(carId, kit, "bonnet", "off"), tap = "off" },
+		{ id = "front_bumper", slot = "front_bumper", pieces = shapes(carId, kit, "front_bumper", "off"), tap = "off" },
+		{ id = "grille", slot = "grille", pieces = shapes(carId, kit, "grille", "removed"), tap = "removed" },
+		{ id = "fender_left", slot = "fenders", pieces = shapes(carId, kit, "fenders", "left off"), tap = "left off", pair = { other = "right off", both = "both off" } },
+		{ id = "fender_right", slot = "fenders", pieces = shapes(carId, kit, "fenders", "right off"), tap = "right off", pair = { other = "left off", both = "both off" } },
+		{ id = "bonnet", slot = "bonnet", pieces = shapes(carId, kit, "bonnet", "off"), tap = "off" },
 		-- (The roof, the boot and the doors come off no car: the film and the
 		-- dust are cut to them.)
-		{ id = "roof", slots = { "film_roof" }, pieces = { "Film_Roof_Fresh" } },
-		{ id = "doors", slots = { "dust" }, pieces = { "Dust_Side_L", "Dust_Side_R" }, tap = "on" },
-		{ id = "boot", slots = { "film_boot", "plates" }, pieces = { "Film_Boot_Fresh" } },
-		{ id = "rear_bumper", slots = { "rear_bumper", "bumper_finish" }, pieces = shapes(carId, kit, "rear_bumper", "off"), tap = "off" },
-		{ id = "wheels", slots = {}, cards = "stance", pieces = {}, wheels = true, shot = "side" },
+		{ id = "roof", slot = "film_roof", pieces = { "Film_Roof_Fresh" } },
+		{ id = "doors", slot = "dust", pieces = { "Dust_Side_L", "Dust_Side_R" }, tap = "on" },
+		{ id = "boot", slot = "film_boot", pieces = { "Film_Boot_Fresh" } },
+		{ id = "rear_bumper", slot = "rear_bumper", pieces = shapes(carId, kit, "rear_bumper", "off"), tap = "off" },
+		{ id = "wheels", pieces = {}, wheels = true },
 	}
-	return { families = families, sections = sections, lines = lines, panels = panels }
+	return { sections = sections, blocked = blocked, panels = panels }
 end
 
 return Menu

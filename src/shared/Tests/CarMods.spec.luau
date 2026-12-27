@@ -42,14 +42,17 @@ local function word(t: T)
 	t.eq(CarMods.encode("akord", { seats = "white" }), nil, "the Kamri's own menus are the Kamri's")
 
 	-- The stance: a character a slider, or no stance at all.
-	local low = CarMods.stanceCode({ front = -30, rear = 60, camberFront = 2.5, widthRear = 35, tyreSize = 95 })
-	t.eq(low, "as500e7", "the sliders keep their places")
+	local low = CarMods.stanceCode({ front = -30, rear = 60, camberFront = 2.5, widthRear = 35 })
+	t.eq(low, "as500e", "the sliders keep their places")
 	local back = CarMods.stanceValues(low) :: CarMods.Values
-	t.ok(back.front == -30 and back.rear == 60 and back.camberFront == 2.5 and back.widthRear == 35 and back.tyreSize == 95, "and come back the same")
+	t.ok(back.front == -30 and back.rear == 60 and back.camberFront == 2.5 and back.widthRear == 35 and back.tyreSize == nil, "and come back the same")
 	t.eq(CarMods.stanceCode({}), CarMods.STOCK, "all where they came is stock")
 	t.eq(CarMods.clean(CAR, "A1~" .. low), "A1~" .. low, "a word with a stance")
 	t.eq(CarMods.clean(CAR, "~" .. low), "~" .. low, "a stance alone")
-	t.ok(not CarMods.isWord("A1~zzzzzzz"), "a slider past its end is no stance")
+	t.ok(not CarMods.isWord("A1~zzzzzz"), "a slider past its end is no stance")
+	-- Saved with the tyres' size for a seventh, before it went.
+	t.eq(CarMods.clean(CAR, "A1~as500e7"), "A1~as500e", "an old stance keeps the rest")
+	t.eq(CarMods.clean(CAR, "A1~gg00007"), "A1", "and was only smaller tyres: none")
 	-- The first kit's four presets, saved as J1 to J4.
 	for i = 1, 4 do
 		local old = CarMods.clean(CAR, `A1J{i}`)
@@ -80,7 +83,7 @@ local function car(t: T, CAR: string)
 			full[slot.id] = slot.options[#slot.options]
 		end
 	end
-	full.stance = CarMods.stanceCode({ front = -80, tyreSize = 88 })
+	full.stance = CarMods.stanceCode({ front = -80 })
 	local fullWord = CarMods.encode(CAR, full)
 	t.ok(CarMods.isWord(fullWord), `{CAR}: every slot at once still fits`)
 	t.eq(CarMods.clean(CAR, fullWord), fullWord, `{CAR}: and comes back the same`)
@@ -158,141 +161,116 @@ local function car(t: T, CAR: string)
 	t.ok(slammed.front > -80 and slammed.front <= 60 and slammed.rear <= 60, `{CAR}: wide wheels keep the body up ({slammed.front}, {slammed.rear})`)
 	t.ok(slammed.widthFront >= 10 and slammed.widthRear == 60, `{CAR}: and still go out ({slammed.widthFront}, {slammed.widthRear})`)
 	local level = CarMods.level(kit)
-	t.ok(level.size == 1 and level.downM == 0 and level.front.upM == kit.stance.bodyLevelM.front, `{CAR}: stock stands at its level`)
+	t.ok(level.front.upM == kit.stance.bodyLevelM.front, `{CAR}: stock stands at its level`)
 
-	-- The page: every option of every slot is in one family, once (or held
-	-- back), it goes on and it comes off.
-	local seen: { [string]: boolean } = {}
-	local function option(family: CarMods.Family, slot: string, id: string)
-		local key = `{slot}/{id}`
-		t.ok(not seen[key], `{CAR}: {key} is on the page once`)
-		seen[key] = true
-		local look = { mods = CarMods.set(CAR, {}, slot, id) }
-		t.eq(CarMods.shown(CAR, look)[slot], id, `{CAR}: {key} goes on`)
-		t.ok(CarMods.count(CAR, look, family) >= 1, `{CAR}: {key} counts in {family.id}`)
-		t.eq(CarMods.decode(CAR, (CarMods.set(CAR, look, slot, CarMods.STOCK)))[slot], nil, `{CAR}: {key} comes off`)
+	-- The page: the owner's list, in its words and its order (2026-12-27).
+	local OWN = {}
+	for i, misc in { "misc_front", "misc_rear", "misc_sides", "misc_engine" } do
+		OWN[i] = kit.misc[misc].name
 	end
-	for _, family in CarMods.families(CAR) do
-		t.ok(CarMods.family(CAR, family.id) == family, `{family.id} is found`)
-		for _, card in CarMods.cards(CAR, family.id) do
-			t.ok(CarMods.isOn(CAR, { mods = CarMods.tapped(CAR, {}, card) }, card), `{CAR}: {card.key} goes on`)
-			for slot in card.build do
-				t.ok(not held(slot), `{CAR}: {card.name} has no {slot}`)
-			end
-		end
-		for _, row in family.rows do
-			t.ok((row.options ~= nil) ~= (row.switch ~= nil), `{row.slot} is a pick or a switch`)
-			if row.switch then
-				option(family, row.slot, row.switch)
-			end
-			for i, o in (row.options or {}) :: { CarMods.Option } do
-				if i == 1 then
-					t.eq(o.id, CarMods.STOCK, `{row.slot} starts with stock`)
-				elseif o.more then
-					for _, m in o.more do
-						option(family, row.slot, m.id)
-					end
-				else
-					option(family, row.slot, o.id)
-				end
-			end
-		end
-	end
-	for _, slot in slots do
-		for i = 2, #slot.options do
-			t.eq(seen[`{slot.id}/{slot.options[i]}`] == true, not held(slot.id), `{CAR}: {slot.id}/{slot.options[i]} is on the page unless held`)
-		end
-	end
-	t.eq(#CarMods.cards(CAR, "builds"), 1 + #Slots.builds, `{CAR}: every build has its card`)
-	-- What a special part decides is not offered beside it.
-	for misc, set in kit.misc do
-		for slot in set.sets do
-			t.ok(CarMods.stopped(CarMods.row(CAR, slot) :: CarMods.Row, { [misc] = "on" }) ~= nil, `{CAR}: {misc} has the {slot}`)
-		end
-	end
-
-	-- In three sections: every part of the page is in one item, once (black
-	-- bumpers stand under both bumpers), and an item lights panels there are.
+	local LIST = {
+		"Deletes: Rear bumper, Front bumper, Bonnet, Grille, Left fender, Right fender",
+		"Wear/Film and dust: Bonnet film, Roof film, Boot film, Blue tape, Desert dust, Bare bumpers",
+		"Wear/Cuts and dents: Front left, Front right, Rear left, Rear right, Dented bonnet, Black bonnet",
+		"Stance",
+		"Parts/This car: " .. table.concat(OWN, ", "),
+		"Parts/Every car: Mesh grille, Strut bar, Plate holders",
+	}
 	local isPanel: { [string]: boolean } = {}
 	for _, panel in CarMods.panels(CAR) do
 		isPanel[panel.id] = true
 	end
-	local placed: { [string]: string } = {}
-	local ids: { string } = {}
+	local list: { string } = {}
+	local ids: { [string]: boolean } = {}
+	local reached: { [string]: boolean } = {}
 	for _, section in CarMods.sections(CAR) do
-		table.insert(ids, section.id)
-		t.ok((section.cards ~= nil) ~= (#section.entries > 0), `{section.id} is items or sliders`)
-		for _, entry in section.entries do
-			t.ok(entry.slot ~= nil or entry.cards ~= nil or #entry.subs > 0, `{entry.id} has something to choose`)
-			for _, id in entry.panels do
-				t.ok(isPanel[id] == true, `{entry.id}: {id} is a panel`)
-			end
-			local its: { string } = if entry.slot then { entry.slot } else {}
-			for _, sub in entry.subs do
-				table.insert(its, sub.slot)
-				t.ok(not entry.faces or sub.picture ~= nil, `{entry.id}: {sub.slot} has its picture`)
-			end
-			for _, slot in its do
-				t.ok(CarMods.row(CAR, slot) ~= nil, `{entry.id}: {slot} has a row`)
-				t.ok(placed[slot] == nil or slot == "bumper_finish", `{slot} is in one item`)
-				placed[slot] = section.id
-			end
+		t.ok(CarMods.section(CAR, section.id) == section, `{section.id} is found`)
+		t.ok((section.slider == true) ~= (#section.groups > 0), `{section.id} is sliders or items`)
+		if section.slider then
+			table.insert(list, section.name)
 		end
-	end
-	t.eq(table.concat(ids, " "), "body stance extra", "three sections")
-	-- As yes-or-no lines: every option of a family can be reached by them, a
-	-- tap always turns what the line reads, and what cannot be turned says why.
-	for _, family in CarMods.families(CAR) do
-		local reached: { [string]: boolean } = {}
-		for _, group in CarMods.lines(CAR, family.id) do
-			for _, line in group do
-				for _, now in options(line.slot) do
-					local to = line.flip[now]
-					local was = CarMods.reads(line, { [line.slot] = now })
-					if to then
-						t.ok(CarMods.reads(line, { [line.slot] = to }) ~= was, `{line.name}: a tap on {now} turns it`)
-						reached[`{line.slot}/{to}`] = true
+		for _, group in section.groups do
+			local names: { string } = {}
+			for _, item in group.items do
+				table.insert(names, item.name)
+				t.ok(not ids[item.id], `{CAR}: {item.id} is on the page once`)
+				ids[item.id] = true
+				t.ok(not held(item.slot), `{CAR}: {item.id} is not held out`)
+				for _, id in item.panels do
+					t.ok(isPanel[id] == true, `{item.id}: {id} is a panel`)
+				end
+				-- On from the car as it came, and off again; Reset the same.
+				local to = item.flip[CarMods.STOCK]
+				local look = { mods = CarMods.set(CAR, {}, item.slot, to) }
+				t.ok(CarMods.reads(item, CarMods.shown(CAR, look)), `{CAR}: {item.id} goes on`)
+				t.ok(CarMods.count(CAR, look, section) >= 1, `{CAR}: {item.id} counts in {section.id}`)
+				t.ok(CarMods.count(CAR, { mods = CarMods.cleared(CAR, look, section) }, section) == 0, `{CAR}: {section.id}'s Reset takes {item.id} off`)
+				-- A tap always turns what it reads, or it says why not.
+				for _, now in options(item.slot) do
+					local was = CarMods.reads(item, { [item.slot] = now })
+					local other = item.flip[now]
+					if other then
+						t.ok(CarMods.reads(item, { [item.slot] = other }) ~= was, `{item.id}: a tap on {now} turns it`)
+						reached[`{item.slot}/{other}`] = true
 					else
-						t.ok(not was and line.says ~= nil, `{line.name}: {now} says why it is stuck`)
+						t.ok(not was and item.says ~= nil, `{item.id}: {now} says why it is stuck`)
 					end
 				end
+				for slot, option in (item.picture.wear or {}) :: { [string]: string } do
+					t.ok(table.find(options(slot), option) ~= nil, `{item.id}: its picture wears {slot}/{option}`)
+				end
 			end
+			table.insert(list, `{section.name}{if group.name then "/" .. group.name else ""}: {table.concat(names, ", ")}`)
 		end
-		for _, row in family.rows do
-			t.ok(placed[row.slot] ~= nil, `{row.slot} is in a section`)
-			for _, now in options(row.slot) do
-				t.ok(reached[`{row.slot}/{now}`] == true, `{row.slot}/{now} is reached by a line`)
+	end
+	t.eq(table.concat(list, "\n"), table.concat(LIST, "\n"), `{CAR}: the page is the owner's list`)
+	-- (The torn films are on no page: not on that list.)
+	for _, slot in slots do
+		for _, option in slot.options do
+			if not held(slot.id) and option ~= "torn" then
+				t.ok(reached[`{slot.id}/{option}`] == true, `{CAR}: {slot.id}/{option} is reached by a tap`)
 			end
 		end
 	end
-	local brace = CarMods.row(CAR, "brace") :: CarMods.Row
-	t.ok(CarMods.stopped(brace, {}) ~= nil and CarMods.stopped(brace, { bonnet = "off" }) == nil, "the strut bar shows with the bonnet off")
-	t.eq(CarMods.decode(CAR, (CarMods.set(CAR, {}, "misc_engine", "on"))).bonnet, "off", `{CAR}: its engine takes the bonnet off`)
+	t.eq(#CarMods.sliders, 6, "height, camber and width, front and rear")
+
+	-- One slot in two sections: each section's Reset leaves the other's alone.
+	local both = { mods = CarMods.encode(CAR, { front_bumper = "off", rear_bumper = "left corner cut", bonnet = "off", brace = "bar", dust = "on" }) }
+	local undeleted = CarMods.decode(CAR, CarMods.cleared(CAR, both, CarMods.section(CAR, "deletes") :: CarMods.Section))
+	t.ok(undeleted.front_bumper == nil and undeleted.rear_bumper == "left corner cut" and undeleted.dust == "on", `{CAR}: Deletes' Reset leaves the cut and the dust`)
+	t.ok(undeleted.bonnet == nil and undeleted.brace == nil, `{CAR}: the bonnet comes back, and the strut bar goes with it`)
+	local unworn = CarMods.decode(CAR, CarMods.cleared(CAR, both, CarMods.section(CAR, "wear") :: CarMods.Section))
+	t.ok(unworn.front_bumper == "off" and unworn.rear_bumper == nil and unworn.dust == nil, `{CAR}: Wear's leaves the deletes`)
+
+	-- What a special part decides is not offered beside it.
+	for misc, set in kit.misc do
+		for slot in set.sets do
+			t.ok(CarMods.stopped(CAR, slot, { [misc] = "on" }) ~= nil, `{CAR}: {misc} has the {slot}`)
+		end
+	end
+	for _, slot in { "misc_engine", "brace" } do
+		t.eq(CarMods.decode(CAR, (CarMods.set(CAR, {}, slot, options(slot)[2]))).bonnet, "off", `{CAR}: its {slot} takes the bonnet off`)
+	end
 
 	-- By the car's own panels.
-	local behind: { [string]: boolean } = {}
 	for _, panel in CarMods.panels(CAR) do
-		t.ok((panel.cards ~= nil) ~= (#panel.slots > 0), `panel {panel.id} is parts or cards`)
+		t.ok((panel.wheels == true) ~= (panel.slot ~= nil), `panel {panel.id} is a part or the wheels`)
 		t.ok((panel.wheels == true) ~= (#panel.pieces > 0), `{CAR}: panel {panel.id} has a shape`)
 		for _, name in panel.pieces do
 			t.ok(owned[name] or CarMods.meshId(CAR, name) ~= nil, `{CAR}: panel {panel.id}: {name} is a piece`)
 		end
-		for _, slot in panel.slots do
-			behind[slot] = true
-		end
-		if panel.tap then
-			local slot = panel.slots[1]
+		local section, item = CarMods.behind(CAR, CarMods.sections(CAR)[1], panel.id)
+		t.ok(section ~= nil and (item ~= nil) == (panel.slot ~= nil), `panel {panel.id} finds its item`)
+		if panel.tap and panel.slot then
+			local slot = panel.slot
 			local on = CarMods.struck(panel, {}) :: string
-			t.ok(seen[`{slot}/{on}`] == true, `panel {panel.id}: a tap is on the page`)
+			t.ok(reached[`{slot}/{on}`] == true, `panel {panel.id}: a tap is on the page`)
 			t.eq(CarMods.struck(panel, { [slot] = on }), CarMods.STOCK, `panel {panel.id}: a second tap is back to stock`)
 		end
 		if panel.id == "fender_left" then
 			t.eq(CarMods.struck(panel, { fenders = "right off" }), "both off", "the left fender off too")
 			t.eq(CarMods.struck(panel, { fenders = "both off" }), "right off", "the left fender back alone")
 		end
-	end
-	for slot, section in placed do
-		t.ok(section ~= "body" or behind[slot] == true, `{slot} is behind a panel`)
 	end
 end
 

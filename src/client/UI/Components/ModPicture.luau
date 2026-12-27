@@ -1,8 +1,7 @@
 --!strict
 -- The pictures on the garage's MODS page (Shared.CarMods): the car itself,
--- dressed for a moment in what the picture shows. The whole of it for a
--- ready-made build (CarPreview), a close-up of one part for a choice or a
--- family. Drawn once its meshes have loaded; still after that.
+-- dressed for a moment in what the picture shows, close up on the part. Drawn
+-- once its meshes have loaded; still after that.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CarMods = require(Shared:WaitForChild("CarMods"))
@@ -12,7 +11,6 @@ local VehicleRig = require(Shared:WaitForChild("VehicleRig"))
 local Theme = require(Shared:WaitForChild("UI"):WaitForChild("Theme"))
 local UI = script.Parent.Parent
 local Make = require(UI:WaitForChild("Make"))
-local CarPreview = require(UI:WaitForChild("CarPreview"))
 local CarCosmetics = require(UI.Parent:WaitForChild("CarCosmetics"))
 
 local ModPicture = {}
@@ -24,11 +22,7 @@ local EYE = {
 	light = Color3.fromRGB(255, 226, 196),
 	lightFrom = Vector3.new(0.5, -0.6, 0.45),
 }
--- A build's car, drawn larger than the store's: the box is small.
-local BUILD_CLOSER = 0.86
-local BUILD_LOW = 2.3
-
--- One build at a time, a frame apart: each dresses and copies the car.
+-- One at a time, a frame apart: each dresses and copies the car.
 local queue: { () -> () } = {}
 local running = false
 local function later(job: () -> ())
@@ -53,26 +47,6 @@ local function later(job: () -> ())
 			task.wait()
 		end
 		running = false
-	end)
-end
-
--- A ready-made build. `car`: the built car it is pictured on, and the look that
--- wears now.
-function ModPicture.build(tile: Frame, carId: string, card: CarMods.Card, car: () -> (Model?, CarLook.Look))
-	local word = CarMods.encode(carId, card.build)
-	task.spawn(function()
-		BodyBuilder.fetchIds(CarMods.needed(carId, word, {}))
-		later(function()
-			local model, worn = car()
-			if not tile:IsDescendantOf(game) or not model or model:GetAttribute(VehicleRig.CAR_ID_ATTRIBUTE) ~= carId then
-				return
-			end
-			local shown = table.clone(worn)
-			shown.mods = word
-			-- (A long low tile is filled by the car's height, not its length.)
-			local aspect = tile.AbsoluteSize.X / math.max(tile.AbsoluteSize.Y, 1)
-			CarPreview.of(tile, model, carId, worn, shown, "front", nil, BUILD_CLOSER * math.max(1, aspect / BUILD_LOW))
-		end)
 	end)
 end
 
@@ -200,21 +174,11 @@ local function closeup(tile: Frame, carId: string, want: CarMods.Picture, wears:
 	end)
 end
 
--- A family's picture on PANEL's menu: the car as it is now, near the part the
--- family changes (Shared.StreetKits/Menu's `picture`), or the whole of it (BUILDS).
-function ModPicture.family(tile: Frame, carId: string, family: CarMods.Family, car: () -> (Model?, CarLook.Look))
-	local want = family.picture
-	if not want then
-		later(function()
-			local model, worn = car()
-			if tile:IsDescendantOf(game) and model and model:GetAttribute(VehicleRig.CAR_ID_ATTRIBUTE) == carId then
-				CarPreview.of(tile, model, carId, worn, worn, "front", nil, BUILD_CLOSER)
-			end
-		end)
-		return
-	end
-	local wear = want.wear
-	closeup(tile, carId, want, if wear then function(worn: CarLook.Look): CarMods.Choices
+-- A section's tile on PANEL's menu: the car as it is now, with what the picture
+-- wears on it too. `car`: the built car it is pictured on, and its look now.
+function ModPicture.section(tile: Frame, carId: string, section: CarMods.Section, car: () -> (Model?, CarLook.Look))
+	local wear = section.picture.wear
+	closeup(tile, carId, section.picture, if wear then function(worn: CarLook.Look): CarMods.Choices
 		local choices = CarMods.shown(carId, worn)
 		for slot, option in wear do
 			choices[slot] = option
@@ -223,17 +187,10 @@ function ModPicture.family(tile: Frame, carId: string, family: CarMods.Family, c
 	end else nil, car)
 end
 
--- A choice on the car: the same view for every choice of a part, the rest of
--- the car as it came, so two pictures differ by the choice alone. One on the
--- car's left is seen from the left.
-function ModPicture.choice(tile: Frame, carId: string, want: CarMods.Picture, wear: CarMods.Choices, left: boolean, car: () -> (Model?, CarLook.Look))
-	local view = want
-	if left then
-		local flip = Vector3.new(-1, 1, 1)
-		view = { from = want.from * flip, at = want.at * flip, span = want.span }
-	end
-	closeup(tile, carId, view, function(): CarMods.Choices
-		return wear
+-- An item on the car, the rest of the car as it came.
+function ModPicture.item(tile: Frame, carId: string, item: CarMods.Item, car: () -> (Model?, CarLook.Look))
+	closeup(tile, carId, item.picture, function(): CarMods.Choices
+		return item.picture.wear or {}
 	end, car, true)
 end
 

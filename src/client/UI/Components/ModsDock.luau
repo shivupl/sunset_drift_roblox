@@ -1,12 +1,9 @@
 --!strict
 -- MODS, DOCK: no panel beside the car. One low sheet along the foot, and one
--- rule on it: words say where you are, pictures are what you pick. The
--- sections down its left; the section's parts along its top, each with what
--- it stands at; and under them the picked part's choices, every one a picture
--- of the car with it on, sides and all, so nothing is a second step.
--- (Until later on 2026-12-27 it was the other way round, the parts pictures
--- and their choices words; the owner: "itterate and imrpove both for complete
--- optimzal clarity".)
+-- rule on it: words say where you are, pictures are what you pick. Along its
+-- top the sections, then the open one's groups (STANCE: the end of the car),
+-- then Reset; under them the group's things in one row, each a picture of the
+-- car with it on.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CarMods = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CarMods"))
 local UI = script.Parent.Parent
@@ -14,240 +11,166 @@ local Client = UI.Parent
 local Make = require(UI:WaitForChild("Make"))
 local Hover = require(Client:WaitForChild("Hover"))
 local ModsForm = require(script.Parent:WaitForChild("ModsForm"))
-local ModsSet = require(script.Parent:WaitForChild("ModsSet"))
+local ModsMenu = require(script.Parent:WaitForChild("ModsMenu"))
 local ModsTouch = require(script.Parent:WaitForChild("ModsTouch"))
 local Types = require(Client:WaitForChild("Garage"):WaitForChild("Looks"):WaitForChild("Types"))
 
 local ModsDock = {}
 
--- Drawing pixels: the sections' column, a part's word and state, a choice
--- (`most`: as wide as one gets), the switch at the choices' right. `lift`,
--- `near`: where the car stands over it (shares of the screen, and the garage's
--- own distance times this; the dock is more of a phone's height).
-local M = { side = 88, part = 42, gap = 10, face = 90, most = 118, extra = 84, lift = 0.13, liftTouch = 0.13, near = 0.9 }
-local C, A, S = ModsForm.color, ModsForm.alpha, ModsForm.size
+-- Drawing pixels: the words' line, a picture (`most`: as wide as one gets),
+-- Reset; `sections`: their share of the line. `lift`, `near`: where the car
+-- stands over it (shares of the screen, and the garage's own distance times
+-- this; the dock is more of a phone's height).
+local M = { words = 38, gap = 10, face = 98, most = 150, reset = 58, sections = 0.52, sectionsMost = 330, groupsMost = 270, lift = 0.13, liftTouch = 0.13, near = 0.9 }
+local S = ModsForm.size
 
 function ModsDock.build(area: ModsForm.Area, ctx: Types.Ctx, mods: Types.Mods): ModsForm.Layer
 	local w = area.right - area.deck
-	local inH = M.part + M.gap + M.face
-	local h = inH + 2 * S.pad
-	local sections = ModsSet.sections(mods)
-	local now = sections[1]
+	local h = M.words + M.gap + M.face + 2 * S.pad
+	local inner = w - 2 * S.pad
+	local now = mods.sections[1]
 	local sheet = ModsForm.sheet(area.root, "ModsDock")
 	sheet.Position = UDim2.fromOffset(area.deck, area.foot - h)
 	sheet.Size = UDim2.fromOffset(w, h)
 	mods.room(((area.left + area.right) / 2 - area.room.X / 2) / area.room.X, if ctx.touch then M.liftTouch else M.lift, M.near)
 
-	local x = S.pad + M.side + S.pad
-	local inner = w - x - S.pad
-	local stage = Make.frame(sheet, "Parts")
-	stage.Position = UDim2.fromOffset(x, S.pad)
-	stage.Size = UDim2.fromOffset(inner, inH)
-
 	local touch: ModsTouch.Touch
 	local paint: () -> ()
+	local group: CarMods.Group? = nil
+	-- The group last open in each section.
+	local last: { [string]: CarMods.Group } = {}
+	local words: ModsForm.Pick? = nil
+	local row: Frame? = nil
 	local paints: { () -> () } = {}
-	local picked: ModsSet.Item? = nil
-	-- The part last picked in each section.
-	local last: { [string]: string } = {}
-	local shelf: Frame? = nil
-	local shelfPaints: { () -> () } = {}
 
-	-- A part's small switch: its name over it, at the right of the choices.
-	local function extra(parent: Frame, c: ModsSet.Control)
-		local b = ModsForm.button(parent, "Switch_" .. c.id)
-		b.AnchorPoint = Vector2.new(1, 0)
-		b.Position = UDim2.fromScale(1, 0)
-		b.Size = UDim2.fromOffset(M.extra, M.face)
-		local label = ModsForm.text(b, "Label", c.name, true, S.small)
-		label.Position = UDim2.fromOffset(0, 6)
-		label.Size = UDim2.new(1, 0, 0, 38)
-		label.TextWrapped = true
-		label.TextTruncate = Enum.TextTruncate.None
-		label.TextXAlignment = Enum.TextXAlignment.Center
-		local switch = ModsForm.switch(b)
-		switch.root.AnchorPoint = Vector2.new(0.5, 1)
-		switch.root.Position = UDim2.new(0.5, 0, 1, -10)
-		ctx.tap(b, nil, c.flip)
-		table.insert(shelfPaints, function()
-			b.Visible = c.stop() == nil
-			switch.set(c.on())
-		end)
-	end
+	local textSize = if ctx.touch then S.small - 1.5 else S.small
+	local line = inner - M.reset - 2 * S.gap
+	local sectionsW = math.min(math.floor(line * M.sections), M.sectionsMost)
+	local groupsW = math.min(line - sectionsW, M.groupsMost)
 
-	local function pick(item: ModsSet.Item, go: boolean)
-		picked = item
-		last[now.id] = item.id
-		local old = shelf
+	local function openRow()
+		local old = row
 		if old then
 			old:Destroy()
 		end
-		shelfPaints = {}
-		local made = Make.frame(stage, "Choices")
-		made.Position = UDim2.fromOffset(0, M.part + M.gap)
-		made.Size = UDim2.fromOffset(inner, M.face)
-		shelf = made
-		local lead = item.lead
-		if lead or item.entry.faces then
-			local faces = ModsSet.faces(mods, item)
-			local n = #faces
-			local room = if lead and #item.subs > 0 then inner - M.extra - S.gap else inner
-			local each = math.min(math.floor((room - S.gap * (n - 1)) / n), M.most)
-			local pictures = Make.frame(made, "Pictures")
-			pictures.Size = UDim2.fromOffset(room, M.face)
-			for i, face in faces do
-				local b, by = ModsForm.face(pictures, ctx, nil, mods, item.entry.picture, face, each, M.face)
-				b.Position = UDim2.fromOffset((i - 1) * (each + S.gap), 0)
-				table.insert(shelfPaints, by)
-			end
-			local why = ModsForm.text(made, "Why", "", true)
-			why.Size = UDim2.fromScale(1, 1)
-			table.insert(shelfPaints, function()
-				local stop = if lead then lead.stop() else nil
-				pictures.Visible = stop == nil
-				why.Text = stop or ""
-			end)
-			if lead then
-				for _, c in item.subs do
-					extra(made, c)
-				end
-			end
-		else
-			-- (The films: a part each, in words.)
-			local grid = ModsForm.controls(made, ctx, nil, item, inner, 2)
-			table.insert(shelfPaints, function()
-				grid.paint()
-				grid.root.Position = UDim2.fromOffset(0, math.floor((M.face - grid.height()) / 2))
-			end)
-		end
-		if go then
-			mods.shot(item.entry.shot)
-		end
-	end
-
-	local function fill()
-		for _, c in stage:GetChildren() do
-			c:Destroy()
-		end
-		paints, picked, shelf, shelfPaints = {}, nil, nil, {}
+		paints = {}
 		touch.show(nil)
-		if now.def.cards then
-			local sliders, by = ModsForm.stance(stage, ctx, mods, inner, 4)
-			sliders.Position = UDim2.fromOffset(0, math.floor((inH - sliders.Size.Y.Offset) / 2))
+		local made = Make.frame(sheet, "Row")
+		made.Position = UDim2.fromOffset(S.pad, S.pad + M.words + M.gap)
+		made.Size = UDim2.fromOffset(inner, M.face)
+		row = made
+		if now.slider then
+			local sliders, by = ModsForm.stance(made, ctx, mods, inner, 3)
+			sliders.Position = UDim2.fromOffset(0, math.floor((M.face - sliders.Size.Y.Offset) / 2))
 			table.insert(paints, by)
 			return
 		end
-		-- The parts on one track, the picked one filled.
-		local track = Make.frame(stage, "Track", C.ink, A.track)
-		track.Size = UDim2.fromOffset(inner, M.part)
-		Make.corner(track, S.inner)
-		local each = inner / #now.items
-		for i, item in now.items do
-			local b = ModsForm.button(track, "Part_" .. item.id)
-			b.Position = UDim2.fromOffset((i - 1) * each + 2, 2)
-			b.Size = UDim2.fromOffset(each - 4, M.part - 4)
-			Make.corner(b, S.inner - 2)
-			local function line(name: string, y: number, tall: number, size: number, strong: boolean): TextLabel
-				local label = ModsForm.text(b, name, "", strong, size)
-				label.Position, label.Size = UDim2.fromOffset(3, y), UDim2.new(1, -6, 0, tall)
-				label.TextXAlignment = Enum.TextXAlignment.Center
-				label.TextTruncate = Enum.TextTruncate.None
-				label.TextScaled = true
-				local cap = Instance.new("UITextSizeConstraint")
-				cap.MaxTextSize, cap.MinTextSize = size, 9
-				cap.Parent = label
-				return label
-			end
-			local name = line("Label", 3, 17, if ctx.touch then S.small - 1.5 else S.small, true)
-			name.Text = item.name
-			local state = line("State", 20, 15, if ctx.touch then S.small - 1.5 else S.small - 1, false)
-			table.insert(paints, function()
-				local on = picked == item
-				b.BackgroundTransparency = if on then 0 else 1
-				name.TextColor3 = if on then C.dark else C.ink
-				state.TextColor3 = name.TextColor3
-				state.Text = item.word()
-			end)
-			ctx.tap(b, nil, function()
-				if picked ~= item then
-					pick(item, true)
-					paint()
-				end
-			end)
-			Hover.watch(b, function(over: boolean)
-				if picked ~= item then
-					b.BackgroundTransparency = if over then A.track else 1
-				end
-				touch.show(if over then item.entry.panels else nil)
-			end)
-		end
-		for _, item in now.items do
-			if item.id == (last[now.id] or now.items[1].id) then
-				pick(item, false)
+		local g = group
+		if g then
+			local n = #g.items
+			local each = math.min(math.floor((inner - S.gap * (n - 1)) / n), M.most)
+			for i, item in g.items do
+				local b, by = ModsForm.face(made, ctx, nil, mods, item, each, M.face)
+				b.Position = UDim2.fromOffset((i - 1) * (each + S.gap), 0)
+				table.insert(paints, by)
+				Hover.watch(b, function(over: boolean)
+					touch.show(if over then item.panels else nil)
+				end)
 			end
 		end
 	end
 
-	local function show(s: ModsSet.Section)
+	-- What stands beside the sections: the groups' names, or the stance's ends.
+	local function openWords()
+		local old = words
+		if old then
+			old.root:Destroy()
+		end
+		words = nil
+		local size: ModsForm.PickSize = { w = groupsW, h = M.words, text = textSize }
+		if now.slider then
+			words = ModsForm.ends(sheet, ctx, size, function()
+				paint()
+			end)
+		elseif #now.groups > 1 then
+			local options: { ModsForm.Option } = {}
+			for i, g in now.groups do
+				options[i] = { id = g.id, name = ModsMenu.group(g) or "" }
+			end
+			words = ModsForm.pick(sheet, ctx, nil, options, size, function(o)
+				for _, g in now.groups do
+					if g.id == o.id and g ~= group then
+						group = g
+						last[now.id] = g
+						openRow()
+						paint()
+					end
+				end
+			end)
+		end
+		if words then
+			words.root.Position = UDim2.fromOffset(S.pad + sectionsW + S.gap, S.pad)
+		end
+	end
+
+	local function open(s: CarMods.Section, g: CarMods.Group?)
+		now = s
+		group = g or last[s.id] or s.groups[1]
+		if group then
+			last[s.id] = group
+		end
+		openWords()
+		openRow()
+		paint()
+	end
+
+	local tabs, paintTabs = ModsForm.tabs(sheet, ctx, mods.sections, { w = sectionsW, h = M.words, text = textSize }, function(s)
 		if s ~= now then
-			now = s
-			fill()
-			mods.shot(s.def.shot)
-			paint()
-		end
-	end
-
-	-- The sections, one over the other, and Reset under them.
-	local names: { CarMods.Option } = {}
-	for i, s in sections do
-		names[i] = { id = s.id, name = s.name }
-	end
-	local tabs = ModsForm.pick(sheet, ctx, nil, names, { w = M.side, h = 35, across = 1, text = S.text - 1 }, function(o)
-		for _, s in sections do
-			if s.id == o.id then
-				show(s)
-			end
+			open(s)
+			mods.shot(s.shot)
 		end
 	end)
-	tabs.root.Name = "Sections"
-	tabs.root.Position = UDim2.fromOffset(S.pad, S.pad)
-	local reset, paintReset = ModsForm.reset(sheet, ctx, function()
-		mods.reset(now.slots, now.def.shot)
+	tabs.Position = UDim2.fromOffset(S.pad, S.pad)
+	local reset, paintReset = ModsForm.reset(sheet, ctx, mods, function()
+		mods.reset(now)
 	end)
-	reset.Size = UDim2.fromOffset(M.side, inH - tabs.h - S.gap)
-	reset.Position = UDim2.fromOffset(S.pad, S.pad + tabs.h + S.gap)
+	reset.Size = UDim2.fromOffset(M.reset, M.words)
+	reset.Position = UDim2.fromOffset(w - S.pad - M.reset, S.pad)
 
 	paint = function()
-		tabs.paint(now.id)
+		paintTabs(now)
 		paintReset(now)
-		for _, by in paints do
-			by()
+		local beside = words
+		if beside then
+			beside.paint(if group then group.id else nil)
 		end
-		for _, by in shelfPaints do
+		for _, by in paints do
 			by()
 		end
 	end
 
 	touch = ModsTouch.new(ctx, mods, {
-		takes = function()
-			return true
-		end,
 		tap = function(panel)
-			local s, item = nil :: ModsSet.Section?, nil :: ModsSet.Item?
+			local s, item = nil :: CarMods.Section?, nil :: CarMods.Item?
 			if panel then
-				s, item = ModsSet.behind(sections, now, panel.id)
+				s, item = CarMods.behind(mods.carId, now, panel.id)
 			end
-			if s then
-				show(s)
-				if item and picked ~= item then
-					pick(item, true)
-					paint()
+			if not s then
+				return
+			end
+			local with: CarMods.Group? = nil
+			for _, g in s.groups do
+				if item and table.find(g.items, item) then
+					with = g
 				end
 			end
+			if s ~= now or (with and with ~= group) then
+				open(s, with)
+			end
+			mods.shot(if item then item.shot else s.shot)
 		end,
 	})
-	fill()
-	paint()
+	open(now)
 	return {
 		paint = paint,
 		destroy = function()

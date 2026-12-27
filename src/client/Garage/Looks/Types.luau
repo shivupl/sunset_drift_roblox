@@ -101,23 +101,20 @@ export type Form = { root: GuiObject, fills: boolean }
 -- rows to it).
 export type FormBuilder = (parent: Frame, width: number, shade: boolean, scroller: string?, height: number?) -> Form
 
--- The MODS page (Shared.CarMods), for a layout that draws its menu of
--- families and their rows (UI/Components/ModsMenu).
+-- The MODS page (Shared.CarMods), for a layout that draws its sections
+-- (UI/Components/ModsLooks).
 export type Mods = {
 	carId: string,
-	families: { CarMods.Family },
-	family: CarMods.Family?, -- the one open; nil: the menu of them
+	sections: { CarMods.Section },
+	section: CarMods.Section?, -- the one open on PANEL; nil: the menu of them
 	choices: () -> CarMods.Choices, -- what the car wears of the kit
-	count: (family: CarMods.Family) -> number, -- how many of its parts are changed
-	set: (row: CarMods.Row, option: string, shot: string?) -> (),
+	count: (section: CarMods.Section) -> number, -- how many of its things are on
+	flip: (item: CarMods.Item) -> (), -- on, or off again
 	-- The stance (CarMods.stanceCode): under the finger, then let go.
 	slide: (code: string, done: boolean) -> (),
-	open: (id: string?) -> (), -- a family, or the menu again
+	open: (id: string?) -> (), -- a section on PANEL, or the menu again
 	car: () -> (Model?, CarLook.Look), -- the car to picture, and its look now
-	-- For the looks after PANEL (UI/Components/ModsLooks):
-	isOn: (card: CarMods.Card) -> boolean,
-	wear: (card: CarMods.Card) -> (), -- a ready-made build put on
-	reset: (slots: { string }?, shot: string?) -> (), -- these parts back to stock; nil: every part
+	reset: (section: CarMods.Section) -> (), -- all of it off again
 	shot: (key: string, quiet: boolean?) -> (), -- the camera to a shot (GarageConfig.shots)
 	-- Where the car stands: sideways and up from the screen's middle, in
 	-- shares of the screen; nil: where the layout has it, turning again.

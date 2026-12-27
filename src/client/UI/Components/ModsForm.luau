@@ -22,7 +22,7 @@ local Loc = require(UI:WaitForChild("Loc"))
 local Motion = require(UI:WaitForChild("Motion"))
 local Hover = require(Client:WaitForChild("Hover"))
 local ModPicture = require(script.Parent:WaitForChild("ModPicture"))
-local ModsSet = require(script.Parent:WaitForChild("ModsSet"))
+local ModsMenu = require(script.Parent:WaitForChild("ModsMenu"))
 local ModsStance = require(script.Parent:WaitForChild("ModsStance"))
 local Types = require(Client:WaitForChild("Garage"):WaitForChild("Looks"):WaitForChild("Types"))
 
@@ -57,7 +57,7 @@ ModsForm.font = {
 -- How see-through: the sheet, a track, words that are not picked, words that cannot be.
 ModsForm.alpha = { sheet = 0.03, track = 0.88, quiet = 0.12, stopped = 0.6 }
 -- Drawing pixels. `text` is names, `small` is words in a track.
-ModsForm.size = { pad = 12, gap = 6, corner = 16, inner = 10, text = 17, small = 15, control = 36, tabs = 40, switchW = 42, switchH = 24, label = 84, word = 20 }
+ModsForm.size = { pad = 12, gap = 6, corner = 16, inner = 10, text = 17, small = 15, control = 36, tabs = 40, word = 20 }
 local C, A, S = ModsForm.color, ModsForm.alpha, ModsForm.size
 
 function ModsForm.text(parent: Instance, name: string, text: string, strong: boolean?, size: number?): TextLabel
@@ -85,9 +85,10 @@ function ModsForm.sheet(parent: Instance, name: string): Frame
 end
 
 -- Words on one track, `across` to a line, the thumb under the picked one.
+export type Option = { id: string, name: string }
 export type Pick = { root: Frame, h: number, paint: (picked: string?) -> () }
 export type PickSize = { w: number, h: number?, across: number?, text: number? }
-function ModsForm.pick(parent: Instance, ctx: Types.Ctx, scroll: ScrollingFrame?, options: { CarMods.Option }, size: PickSize, onPick: (CarMods.Option) -> ()): Pick
+function ModsForm.pick(parent: Instance, ctx: Types.Ctx, scroll: ScrollingFrame?, options: { Option }, size: PickSize, onPick: (Option) -> ()): Pick
 	local lineH = size.h or S.control
 	local across = size.across or #options
 	local lines = math.ceil(#options / across)
@@ -155,31 +156,34 @@ function ModsForm.pick(parent: Instance, ctx: Types.Ctx, scroll: ScrollingFrame?
 	}
 end
 
--- One choice as a picture of the car with it on, its word on a plate along the
--- foot: the picked one's plate and edge are cream.
-function ModsForm.face(parent: Instance, ctx: Types.Ctx, scroll: ScrollingFrame?, mods: Types.Mods, view: CarMods.Picture?, face: ModsSet.Face, w: number, h: number): (TextButton, () -> ())
-	-- (A build's name is two words: over two lines where its tile is narrow.)
-	local wordH = if face.card and w < 90 then S.word + 12 else S.word
-	local b = ModsForm.button(parent, "Option_" .. face.id)
+-- A thing that is on or off, as a picture of the car with it on (a deleted
+-- panel's: with it gone), its name on a plate along the foot: on, the plate and
+-- the edge are cream. One that cannot be turned now says why over its picture.
+function ModsForm.face(parent: Instance, ctx: Types.Ctx, scroll: ScrollingFrame?, mods: Types.Mods, item: CarMods.Item, w: number, h: number): (TextButton, () -> ())
+	-- (Two words on a narrow tile: over two lines.)
+	local wordH = if w < 90 then S.word + 12 else S.word
+	local b = ModsForm.button(parent, "Item_" .. item.id)
 	b.Size = UDim2.fromOffset(w, h)
 	b.BackgroundTransparency = A.track
 	Make.corner(b, S.inner)
 	local ring = Make.stroke(b, C.ink, 2)
 	ring.Enabled = false
 	local art = Make.frame(b, "Picture")
-	local card = face.card
-	local near = face.picture or view
 	art.Size, art.Position = UDim2.fromOffset(w - 6, h - wordH - 5), UDim2.fromOffset(3, 3)
-	if card then
-		ModPicture.build(art, mods.carId, card, mods.car)
-	elseif near then
-		ModPicture.choice(art, mods.carId, near, face.wear, face.left, mods.car)
-	end
+	ModPicture.item(art, mods.carId, item, mods.car)
+	local veil = Make.frame(b, "Veil", C.sheet, 0.25)
+	veil.Size, veil.Position, veil.ZIndex = art.Size, art.Position, 3
+	Make.corner(veil, S.inner - 3)
+	local why = ModsForm.text(veil, "Why", "", true, S.small - 2)
+	why.Position, why.Size, why.ZIndex = UDim2.fromOffset(3, 0), UDim2.new(1, -6, 1, 0), 3
+	why.TextXAlignment = Enum.TextXAlignment.Center
+	why.TextTruncate = Enum.TextTruncate.None
+	why.TextWrapped = true
 	local plate = Make.frame(b, "Name", C.ink, 1)
 	plate.Position = UDim2.fromOffset(2, h - wordH - 1)
 	plate.Size = UDim2.fromOffset(w - 4, wordH - 1)
 	Make.corner(plate, S.inner - 3)
-	local word = ModsForm.text(plate, "Label", face.name, true, S.small)
+	local word = ModsForm.text(plate, "Label", item.name, true, S.small)
 	word.Position, word.Size = UDim2.fromOffset(2, 0), UDim2.new(1, -4, 1, 0)
 	word.TextXAlignment = Enum.TextXAlignment.Center
 	word.TextTruncate = Enum.TextTruncate.None
@@ -187,167 +191,52 @@ function ModsForm.face(parent: Instance, ctx: Types.Ctx, scroll: ScrollingFrame?
 	local cap = Instance.new("UITextSizeConstraint")
 	cap.MaxTextSize, cap.MinTextSize = S.small, 9
 	cap.Parent = word
-	ctx.tap(b, scroll, face.pick)
+	ctx.tap(b, scroll, function()
+		mods.flip(item)
+	end)
 	Hover.watch(b, function(over: boolean)
 		b.BackgroundTransparency = if over then A.track - 0.1 else A.track
 	end)
 	return b, function()
-		local on = face.on()
+		local choices = mods.choices()
+		local _, stop = CarMods.flipped(mods.carId, item, choices)
+		local on = stop == nil and CarMods.reads(item, choices)
 		ring.Enabled = on
 		plate.BackgroundTransparency = if on then 0 else 1
 		word.TextColor3 = if on then C.dark else C.ink
-	end
-end
-
-export type Switch = { root: Frame, set: (on: boolean) -> () }
-function ModsForm.switch(parent: Instance): Switch
-	local w, h, inset = S.switchW, S.switchH, 3
-	local root = Make.frame(parent, "Switch", C.ink, 0.8)
-	root.Size = UDim2.fromOffset(w, h)
-	Make.corner(root, Theme.radius.pill)
-	local side = h - 2 * inset
-	local knob = Make.frame(root, "Knob", C.ink, 0)
-	knob.Size = UDim2.fromOffset(side, side)
-	Make.corner(knob, Theme.radius.pill)
-	local now: boolean? = nil
-	return {
-		root = root,
-		set = function(on: boolean)
-			if on == now then
-				return
-			end
-			local to = { Position = UDim2.fromOffset(if on then w - inset - side else inset, inset) }
-			if now == nil then
-				knob.Position = to.Position
-			else
-				Motion.play(knob, Theme.motion.panel, to)
-			end
-			now = on
-			root.BackgroundTransparency = if on then 0 else 0.8
-			knob.BackgroundColor3 = if on then C.dark else C.ink
-		end,
-	}
-end
-
--- An item's own choices, laid out in `cols` columns: its words, the side
--- under them, and the small ones that apply. Told how tall it stands. `bare`:
--- the words are drawn elsewhere (BOARD's pictures), so only what is under them.
-export type Controls = { root: Frame, paint: () -> (), height: () -> number }
-function ModsForm.controls(parent: Instance, ctx: Types.Ctx, scroll: ScrollingFrame?, item: ModsSet.Item, w: number, cols: number, bare: boolean?): Controls
-	local root = Make.frame(parent, "Controls")
-	local gap = if cols > 1 then S.pad else S.gap
-	local cellW = math.floor((w - gap * (cols - 1)) / cols)
-	-- Each cell: its frame, whether it shows now, and whether it takes a line.
-	type Cell = { frame: Frame, h: number, wide: boolean, paint: () -> boolean }
-	local cells: { Cell } = {}
-	local function add(c: ModsSet.Control, named: boolean, hidden: boolean?)
-		if c.switch then
-			local b = ModsForm.button(root, "Switch_" .. c.id)
-			b.Size = UDim2.fromOffset(cellW, S.control)
-			local label = ModsForm.text(b, "Label", c.name, false, S.small)
-			label.Size = UDim2.new(1, -S.switchW - 8, 1, 0)
-			local switch = ModsForm.switch(b)
-			switch.root.AnchorPoint = Vector2.new(1, 0.5)
-			switch.root.Position = UDim2.fromScale(1, 0.5)
-			ctx.tap(b, scroll, c.flip)
-			table.insert(cells, { frame = b :: any, h = S.control, wide = false, paint = function()
-				switch.set(c.on())
-				return c.stop() == nil
-			end })
-			return
-		end
-		if not hidden then
-			local many = #c.options > 4
-			local cellWide = if many then w else cellW
-			local frame = Make.frame(root, "Pick_" .. c.id)
-			local lead = if named then S.label else 0
-			if named then
-				local label = ModsForm.text(frame, "Label", c.name, false, S.small)
-				label.Size = UDim2.new(0, lead, 1, 0)
-			end
-			local pick = ModsForm.pick(frame, ctx, scroll, c.options, { w = cellWide - lead, across = if not many then nil elseif cols > 1 then 4 else 2 }, c.pick)
-			pick.root.Position = UDim2.fromOffset(lead, 0)
-			frame.Size = UDim2.fromOffset(cellWide, pick.h)
-			table.insert(cells, { frame = frame, h = pick.h, wide = many, paint = function()
-				pick.paint(c.now())
-				return c.stop() == nil
-			end })
-		end
-		-- Its sides, for each word that has them.
-		for _, o in c.options do
-			local more = o.more
-			if more then
-				local under = Make.frame(root, "Sides_" .. o.id)
-				under.Size = UDim2.fromOffset(cellW, S.control)
-				local sides: { CarMods.Option } = {}
-				for i, m in more do
-					local copy = table.clone(m)
-					copy.name = ModsSet.say(m.name)
-					sides[i] = copy
-				end
-				local line = ModsForm.pick(under, ctx, scroll, sides, { w = cellW }, c.pick)
-				table.insert(cells, { frame = under, h = S.control, wide = false, paint = function()
-					line.paint(c.side())
-					return c.now() == o.id and c.stop() == nil
-				end })
-			end
-		end
-	end
-	if item.lead then
-		add(item.lead, false, bare)
-	end
-	for _, c in item.subs do
-		add(c, true)
-	end
-	-- (Nothing to choose: why.)
-	local why = ModsForm.text(root, "Why", "", false, S.small)
-	why.Size = UDim2.fromOffset(w, S.control)
-	why.TextTransparency = A.quiet
-	local tall = 0
-	local function paint()
-		local x, y, lineH = 0, 0, 0
-		local any = false
-		for _, cell in cells do
-			local on = cell.paint()
-			cell.frame.Visible = on
-			if on then
-				any = true
-				if x > 0 and (cell.wide or x >= cols) then
-					x, y, lineH = 0, y + lineH + S.gap, 0
-				end
-				cell.frame.Position = UDim2.fromOffset(x * (cellW + gap), y)
-				lineH = math.max(lineH, cell.h)
-				x = if cell.wide then cols else x + 1
-			end
-		end
-		local stop = if item.lead then item.lead.stop() else nil
+		veil.Visible = stop ~= nil
 		why.Text = stop or ""
-		why.Visible = not any and not bare
-		tall = if any then y + lineH elseif bare then 0 else S.control
-		root.Size = UDim2.fromOffset(w, tall)
 	end
-	paint()
+end
+
+-- The end of the car the stance's sliders are for: Both, Front, Rear.
+function ModsForm.ends(parent: Instance, ctx: Types.Ctx, size: PickSize, changed: () -> ()): Pick
+	local pick = ModsForm.pick(parent, ctx, nil, ModsStance.ends, size, function(o)
+		ModsStance.at = o.id
+		changed()
+	end)
+	pick.root.Name = "Ends"
 	return {
-		root = root,
-		paint = paint,
-		height = function()
-			return tall
+		root = pick.root,
+		h = pick.h,
+		paint = function()
+			pick.paint(ModsStance.at)
 		end,
 	}
 end
 
 -- The stance's sliders in this style, in `cols` columns.
 function ModsForm.stance(parent: Instance, ctx: Types.Ctx, mods: Types.Mods, w: number, cols: number): (Frame, () -> ())
-	return ModsStance.new(parent, ctx, mods, w, if ctx.touch then 13 else 14, { font = ModsForm.font.strong, ink = C.ink }, cols)
+	return ModsStance.new(parent, ctx, mods, w, S.small, { font = ModsForm.font.strong, ink = C.ink }, cols)
 end
 
--- The three sections' words. `paint` with the one showing.
-function ModsForm.tabs(parent: Instance, ctx: Types.Ctx, sections: { ModsSet.Section }, w: number, text: number, onPick: (ModsSet.Section) -> ()): (Frame, (ModsSet.Section) -> ())
-	local options: { CarMods.Option } = {}
+-- The sections' words. `paint` with the one showing.
+function ModsForm.tabs(parent: Instance, ctx: Types.Ctx, sections: { CarMods.Section }, size: PickSize, onPick: (CarMods.Section) -> ()): (Frame, (CarMods.Section) -> ())
+	local options: { Option } = {}
 	for i, s in sections do
-		options[i] = { id = s.id, name = s.name }
+		options[i] = { id = s.id, name = ModsMenu.name(s) }
 	end
-	local pick = ModsForm.pick(parent, ctx, nil, options, { w = w, h = S.tabs, text = text }, function(o)
+	local pick = ModsForm.pick(parent, ctx, nil, options, size, function(o)
 		for _, s in sections do
 			if s.id == o.id then
 				onPick(s)
@@ -355,14 +244,14 @@ function ModsForm.tabs(parent: Instance, ctx: Types.Ctx, sections: { ModsSet.Sec
 		end
 	end)
 	pick.root.Name = "Sections"
-	return pick.root, function(now: ModsSet.Section)
+	return pick.root, function(now: CarMods.Section)
 		pick.paint(now.id)
 	end
 end
 
 -- "Reset", faint while the section has nothing to reset: it never comes or
 -- goes, so nothing moves for it.
-function ModsForm.reset(parent: Instance, ctx: Types.Ctx, onTap: () -> ()): (TextButton, (ModsSet.Section) -> ())
+function ModsForm.reset(parent: Instance, ctx: Types.Ctx, mods: Types.Mods, onTap: () -> ()): (TextButton, (CarMods.Section) -> ())
 	local b = ModsForm.button(parent, "Reset")
 	b.Size = UDim2.fromOffset(64, S.control)
 	Make.corner(b, S.inner)
@@ -379,8 +268,8 @@ function ModsForm.reset(parent: Instance, ctx: Types.Ctx, onTap: () -> ()): (Tex
 	Hover.watch(b, function(over: boolean)
 		b.BackgroundTransparency = if over and live then A.track - 0.1 else A.track
 	end)
-	return b, function(now: ModsSet.Section)
-		live = now.changed()
+	return b, function(now: CarMods.Section)
+		live = mods.count(now) > 0
 		label.TextTransparency = if live then 0 else A.stopped
 	end
 end

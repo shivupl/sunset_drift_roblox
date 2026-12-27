@@ -4,8 +4,8 @@
 -- "ok keep 2 and 3. for 5 - make a version where the menus beyond the images
 -- for options are completely differnt and more clear fuck asthetics just as
 -- clear as possible. 2 and 3 look solid but just itterate and imrpove both for
--- complete optimzal clarity". BOARD and DOCK are three sections (ModsSet) in
--- one style (ModsForm); PANEL is the panel's own pictured menu (ModsMenu) with
+-- complete optimzal clarity". BOARD and DOCK are in one style
+-- (ModsForm); PANEL is the panel's own pictured menu (ModsMenu) with
 -- ModsPlain behind it. The chip over the car walks them, the LocalPlayer
 -- attribute ModsLook holds the one showing. When one is picked, the chip, the
 -- attribute and the others go.
@@ -51,7 +51,7 @@ end
 -- The look showing, built; nil: the panel's own (PANEL's menu of pictures).
 function ModsLooks.build(mods: Types.Mods): Build?
 	local look = ORDER[index()]
-	return if look.id == "panel" and mods.family == nil then nil else look.build
+	return if look.id == "panel" and mods.section == nil then nil else look.build
 end
 
 return ModsLooks

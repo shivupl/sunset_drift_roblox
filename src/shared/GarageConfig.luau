@@ -486,18 +486,15 @@ GarageConfig.views = {
 	-- '07's, 2026-12-26, nine cars since 2026-12-27). The owner: "something that is more important for
 	-- customizing is not so much colors etc but like bumper removals and more
 	-- cultural stuff". A tap on a card takes the camera to its part.
-	-- MENU is the page's own menu of families, the rest a family each
-	-- (2026-12-27; the kit's menu, StreetKits/Menu, says what is in
-	-- them): no sub-tabs, a BACK over the family open. Until then four
-	-- sub-tabs (BUILDS, BODY, WHEELS, EXTRAS).
+	-- MENU is PANEL's menu of sections, the rest a section each (what is in
+	-- them: StreetKits/Menu, the owner's list of 2026-12-27): no sub-tabs, a
+	-- Back over the one open.
 	mods = {
 		{ id = "menu", label = "MODS", shot = "full" },
-		{ id = "builds", label = "BUILDS", shot = "full" },
-		{ id = "bumpers", label = "BUMPERS", shot = "front" },
-		{ id = "body", label = "BODY", shot = "bonnet" },
+		{ id = "deletes", label = "DELETES", shot = "full" },
+		{ id = "wear", label = "WEAR", shot = "full" },
 		{ id = "stance", label = "STANCE", shot = "side" },
-		{ id = "film", label = "FILM & DUST", shot = "full" },
-		{ id = "extras", label = "SPECIAL PARTS", shot = "full" },
+		{ id = "parts", label = "PARTS", shot = "full" },
 	},
 	exhaust = { { id = "tips", label = "TIPS", shot = "exhaustTips" }, { id = "flames", label = "FLAMES", shot = "exhaustFlames" } },
 } :: { [string]: { View } }
@@ -632,7 +629,7 @@ GarageConfig.swapSound = {
 	head = "switch",
 	tail = "switch",
 	decal = "tap",
-	-- The MODS page's family that is not bolted on.
+	-- (MODS: the films and the dust, which are not bolted on.)
 	film = "tap",
 	-- 2026-12-07: no impact-wrench drilling noise when swapping exhaust tips or flames.
 	tips = "",
