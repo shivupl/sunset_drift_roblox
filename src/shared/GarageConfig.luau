@@ -238,7 +238,41 @@ GarageConfig.visit = {
 	streamSeconds = 5,
 }
 
--- Turntable.
+-- How the garage's car and camera turn (garage-feel-brief, 2026-12-27; the
+-- owner compared a web concept with the game: "how the car and camera turn"
+-- was better there). A tap used to start two moves on different curves, the
+-- turntable's (fast start) and the camera's (a fixed 0.8 s, slow start), so
+-- the car swung first and the camera came after. Now one ease carries the
+-- turntable, the camera's place, its aim and its lens together. The garage
+-- only: the dealership and the packs' showrooms keep the numbers below this
+-- table and `focus`.
+--   easeSeconds: the ease's time constant: 63% there after this long, settled
+--     in about four of them (0.6 s). Larger = heavier.
+--   dragDegPerPixel: a sideways drag moves where the car should face, and the
+--     car eases after it (that weight stands in for the old flick).
+--   tiltDegPerPixel / tiltMinDeg / tiltMaxDeg: an up or down drag tilts the
+--     eye round the car's middle, between these heights over the level (the
+--     concept has 1 to 48; the lamps and the ceiling are in the way here).
+--   tapPx: a press counts as a drag once it has moved this far. Until then it
+--     is a tap, and does nothing to the camera.
+--   idleSpin: true brings back the slow turn (spinDegPerSec) after a drag;
+--     false, the car stays where the player leaves it.
+--   arriveM: the camera is "there" this close to its place, for what waits
+--     on it (REV's burst), with the car within focus.arriveDeg.
+GarageConfig.turn = {
+	easeSeconds = 1 / 7,
+	dragDegPerPixel = 0.42,
+	tiltDegPerPixel = 0.16,
+	tiltMinDeg = 3,
+	tiltMaxDeg = 30,
+	tapPx = 8,
+	idleSpin = false,
+	arriveM = 0.02,
+}
+
+-- Turntable (the drag, the flick and the ease of the dealership and the packs;
+-- the garage's are `turn` above. spinDegPerSec and resumeAfterSeconds are for
+-- all of them).
 GarageConfig.spinDegPerSec = 8
 GarageConfig.dragDegPerPixel = 0.35 -- a horizontal drag outside the panel spins it
 GarageConfig.inertiaSeconds = 1 -- a flick's spin decays to nothing over this
@@ -348,8 +382,8 @@ GarageConfig.extraShotSeconds = 2.5
 --     toward its right, as a shot's faceDeg) in place of the idle spin. -35
 --     is the concept's: the nose to the screen's left, the near flank in
 --     sight. A drag still turns it; resumeAfterSeconds after the last one it
---     turns back (where the spin would have come back), eased over
---     homeSeconds (the time constant, as focus.easeSeconds).
+--     turns back (where the spin would have come back), on the garage's
+--     own ease (turn.easeSeconds).
 --   spots: by category, the point its line ends on, written as a shot's aim
 --     is (`aim`, `hub`, `box`). `near`: on the flank the eye is on, whichever
 --     that is (box.x's sign and the hub's side follow the eye), so a line
@@ -357,7 +391,6 @@ GarageConfig.extraShotSeconds = 2.5
 export type Spot = { aim: string, hub: string?, box: { x: number, y: number, z: number }, near: boolean? }
 GarageConfig.pins = {
 	faceDeg = -35,
-	homeSeconds = 0.3,
 	spots = {
 		-- The door's skin, under the glass.
 		paint = { aim = "box", box = { x = 1, y = 0.5, z = -0.15 }, near = true },
@@ -376,7 +409,8 @@ GarageConfig.pins = {
 	} :: { [string]: Spot },
 }
 
--- Moving between shots: the camera takes UITheme.motion.camera (0.8 s,
+-- Moving between shots, outside the garage (its own is `turn`; arriveDeg is
+-- for both): the camera takes UITheme.motion.camera (0.8 s,
 -- Sine in-out) from wherever it was; the turntable eases to the shot's
 -- angle with this time constant (seconds) and has arrived within
 -- arriveDeg, when a shot's onArrive (REV's burst) runs. 0.25 s took about
