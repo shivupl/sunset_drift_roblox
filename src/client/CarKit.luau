@@ -15,6 +15,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
+local Busy = require(script.Parent:WaitForChild("Busy"))
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local VehicleRig = require(Shared:WaitForChild("VehicleRig"))
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
@@ -85,8 +86,12 @@ local function plan(s: State, model: Model, carId: string, look: CarLook.Look, a
 	if #lacking > 0 then
 		if s.fetching ~= word then
 			s.fetching = word
+			local done = if far then nil else Busy.start()
 			task.spawn(function()
-				BodyBuilder.fetchIds(lacking)
+				pcall(BodyBuilder.fetchIds :: (...any) -> any, lacking)
+				if done then
+					done()
+				end
 				if s.fetching == word then
 					s.fetching = nil
 					again()

@@ -47,6 +47,7 @@ local SpawnMenu = require(Client:WaitForChild("SpawnMenu"))
 local TopBar = require(Client:WaitForChild("TopBar"))
 local TouchControls = require(Client:WaitForChild("TouchControls"))
 local Garage = Client:WaitForChild("Garage")
+local Busy = require(script.Parent:WaitForChild("Busy"))
 local GarageView = require(Garage:WaitForChild("GarageView"))
 local GarageInterior = require(Garage:WaitForChild("GarageInterior"))
 local GarageSounds = require(Garage:WaitForChild("GarageSounds"))
@@ -243,7 +244,9 @@ local function buy()
 		working = true
 		sh.update(cashNow(), true)
 		local ok, reply = pcall(function()
-			return action:InvokeServer("buyCar", id)
+			return Busy.during(function()
+				return action:InvokeServer("buyCar", id)
+			end)
 		end)
 		working = false
 		local status = if ok and type(reply) == "table" then reply.status else "unavailable"
@@ -324,7 +327,9 @@ local function rent()
 		working = true
 		sh.update(cashNow(), true)
 		local ok, reply = pcall(function()
-			return action:InvokeServer("rentCar", id)
+			return Busy.during(function()
+				return action:InvokeServer("rentCar", id)
+			end)
 		end)
 		working = false
 		local st = if ok and type(reply) == "table" then reply.status else "unavailable"
@@ -366,7 +371,9 @@ local function testDrive()
 	end
 	working = true
 	local ok, reply = pcall(function()
-		return action:InvokeServer("testDrive", id)
+		return Busy.during(function()
+			return action:InvokeServer("testDrive", id)
+		end)
 	end)
 	working = false
 	local st = if ok and type(reply) == "table" then reply.status else "unavailable"

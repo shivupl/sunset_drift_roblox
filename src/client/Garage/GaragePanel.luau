@@ -119,6 +119,7 @@ local PackShow = require(Client:WaitForChild("PackShow"))
 local Borrowed = require(Client:WaitForChild("Borrowed"))
 local DealerMenu = require(Client:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("DealerMenu"))
 local CarArt = require(Client:WaitForChild("CarPicker"):WaitForChild("Art"))
+local Busy = require(Client:WaitForChild("Busy"))
 local GarageView = require(script.Parent:WaitForChild("GarageView"))
 local GarageSounds = require(script.Parent:WaitForChild("GarageSounds"))
 local Rev = require(script.Parent:WaitForChild("Rev"))
@@ -484,7 +485,9 @@ local function invoke(...: any): string
 	end
 	local args = table.pack(...)
 	local ok, reply = pcall(function()
-		return r:InvokeServer(table.unpack(args, 1, args.n))
+		return Busy.during(function()
+			return r:InvokeServer(table.unpack(args, 1, args.n))
+		end)
 	end)
 	if ok and type(reply) == "table" and type(reply.status) == "string" then
 		return reply.status

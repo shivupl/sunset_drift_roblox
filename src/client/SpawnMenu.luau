@@ -38,6 +38,7 @@ local Menu = require(script.Parent:WaitForChild("Menu"))
 local TopBar = require(script.Parent:WaitForChild("TopBar"))
 -- CUSTOMIZE's way to the garage (GarageView needs nothing of the menu, so
 -- no cycle; the panel's SHOP PLATES comes the other way, through SpawnMenu).
+local Busy = require(script.Parent:WaitForChild("Busy"))
 local GarageView = require(script.Parent:WaitForChild("Garage"):WaitForChild("GarageView"))
 
 local SpawnMenu = {}
@@ -70,6 +71,7 @@ local function requestSpawn(id: string)
 	local cooldown = ConfigLoader.current().spawn.spawnCooldownSeconds
 	waitingUntil = os.clock() + cooldown
 	;(remote :: RemoteEvent):FireServer(id)
+	Busy.untilSeated()
 	SpawnMenu.close()
 	task.delay(cooldown + 0.05, function()
 		Menu.refresh()

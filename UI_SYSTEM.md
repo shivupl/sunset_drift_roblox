@@ -6191,3 +6191,21 @@ for sale (the dealership) keep their paintings.
   1.2 pixels are left out.
 - Plates are blank in them: a SurfaceGui is not drawn in a ViewportFrame.
 - `PreloadConfig.pictureSeconds`: how long one waits for its meshes.
+
+## The loading ring (2026-12-28)
+
+`client/Busy.luau`: one small gold ring that turns while something is on its way
+(the owner: "add a small tiny loading indicator between things like spawning
+cars, switching cars, etc wherever there is a bit of a buffer"). In the middle of
+a black screen, else 92 px down in the middle, where no page has anything. It
+comes after 0.25 s, so a quick wait shows nothing, and stays 0.35 s at least.
+
+| Wait | Where it is asked for | Measured in Studio |
+|---|---|---|
+| Spawning, respawning, DRIVE THIS, a test drive | `SpawnMenu.requestSpawn`, `KitCar.pick` (until you sit in the new car) | 2.8 to 3.0 s |
+| Into and out of the garage, the dealership, a pack's room | `GarageView`'s black | 0.7 to 0.9 s |
+| Another car on the turntable | `GarageView.buildPreview` | 0.6 s |
+| A mod whose mesh is not here yet | `CarKit` | not timed |
+| Buying, renting, saving a look | `Busy.during` round the server call | only if slow |
+
+A new wait: `local done = Busy.start()` ... `done()`, or `Busy.during(fn)`.

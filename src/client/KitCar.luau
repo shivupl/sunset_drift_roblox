@@ -24,6 +24,7 @@ local KitTune = require(Shared:WaitForChild("KitTune"))
 local VehicleRig = require(Shared:WaitForChild("VehicleRig"))
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
 local CarLamps = require(Shared:WaitForChild("CarLamps"))
+local Busy = require(script.Parent.Busy)
 local CarCosmetics = require(script.Parent.CarCosmetics)
 local CarPlates = require(script.Parent.CarPlates)
 local CarKit = require(script.Parent.CarKit)
@@ -778,6 +779,7 @@ local function sendSliders()
 		if r and id and mine then
 			lastAsk = os.clock()
 			r:FireServer(id, { rear = mine.rear, front = mine.front })
+			Busy.untilSeated()
 			DriftStyle.say(string.format("KIT CAR: REAR GRIP %.2f, FRONT WEIGHT %d%%", mine.rear, mine.front))
 		end
 	end)
@@ -841,6 +843,7 @@ function KitCar.pick(id: string?, quiet: boolean?)
 	current = want
 	dropSliders()
 	r:FireServer(want or "")
+	Busy.untilSeated()
 	if quiet then
 		return
 	end

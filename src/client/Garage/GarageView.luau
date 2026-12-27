@@ -68,6 +68,7 @@ local UITheme = require(Shared:WaitForChild("UITheme"))
 local SkyConfig = require(Shared:WaitForChild("SkyConfig"))
 local Client = script.Parent.Parent
 local Ahead = require(Client:WaitForChild("Ahead"))
+local Busy = require(Client:WaitForChild("Busy"))
 local CarCosmetics = require(Client:WaitForChild("CarCosmetics"))
 local CarKit = require(Client:WaitForChild("CarKit"))
 local CarPlates = require(Client:WaitForChild("CarPlates"))
@@ -326,10 +327,12 @@ local function buildPreview(g: Garage, carId: string, covered: boolean?): Previe
 	-- a piece at a time over a second or two).
 	if state == "inside" and not covered then
 		Ahead.busy(true)
+		local done = Busy.start()
 		local ok, err = pcall(Ahead.warm :: (...any) -> any, carId, nil, function(): boolean
 			return build == previewBuild
 		end)
 		Ahead.busy(false)
+		done()
 		if not ok then
 			warn(`[GarageView] warming {carId}: {err}`)
 		end
@@ -757,8 +760,18 @@ function GarageView.setKit(hooks: KitHooks)
 	kit = hooks
 end
 
+-- The ring that turns while the screen is black (client Busy).
+local blackDone: (() -> ())? = nil
+
 local function fade(to: number, seconds: number?)
 	local _, f = ensureGui()
+	local done = blackDone
+	if to > 0 and done then
+		blackDone = nil
+		done()
+	elseif to == 0 and not done then
+		blackDone = Busy.start(true)
+	end
 	-- There already (a second ask under the same black): no wait.
 	if math.abs(f.BackgroundTransparency - to) < 0.01 then
 		f.Visible = to < 1
