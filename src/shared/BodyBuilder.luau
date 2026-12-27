@@ -172,7 +172,7 @@ end
 -- of a list are not (one that just failed counts as tried), and a fetch of
 -- them that yields until each has come or failed.
 function BodyBuilder.has(meshId: number): boolean
-	return assetTemplates[meshId] ~= nil
+	return (assetTemplates[meshId] :: MeshPart?) ~= nil
 end
 
 function BodyBuilder.lackingIds(ids: { number }): { number }
