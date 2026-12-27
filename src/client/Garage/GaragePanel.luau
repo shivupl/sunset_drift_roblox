@@ -1642,6 +1642,15 @@ local function modsNow(): Types.Mods?
 		open = function(id: string?)
 			chooseView(id or "menu")
 		end,
+		builds = CarMods.builds(forCar),
+		wears = function(build: CarMods.Build)
+			return CarMods.wears(forCar, draftLook(), build)
+		end,
+		wear = function(build: CarMods.Build)
+			if not sheet then
+				putMods(if CarMods.wears(forCar, draftLook(), build) then nil else build.word, nil, GarageConfig.FULL)
+			end
+		end,
 		car = function()
 			return previewModel, draftLook()
 		end,

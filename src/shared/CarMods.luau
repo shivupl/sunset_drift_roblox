@@ -64,8 +64,11 @@ export type Group = Menu.Group
 export type Item = Menu.Item
 export type Panel = Menu.Panel
 export type Picture = Menu.Picture
+-- A ready-made build: a whole word of mods.
+export type Build = { id: string, name: string, word: string }
 
 CarMods.STOCK = "stock"
+CarMods.whole = Menu.whole
 -- The word in a look: longer than any kit can need, and short enough for the
 -- server's limit on an argument (CosmeticsService MAX_ARG_LENGTH).
 CarMods.MAX_LENGTH = 64
@@ -360,7 +363,12 @@ function CarMods.sections(carId: string): { Section }
 	return if k then k.menu.sections else {}
 end
 
+-- (The builds too, which are PANEL's alone and not among `sections`.)
 function CarMods.section(carId: string, id: string): Section?
+	local k = of(carId)
+	if k and id == k.menu.builds.id then
+		return k.menu.builds
+	end
 	for _, s in CarMods.sections(carId) do
 		if s.id == id then
 			return s
@@ -392,6 +400,34 @@ end
 
 function CarMods.reads(item: Item, choices: Choices): boolean
 	return table.find(item.on, choices[item.slot] or CarMods.STOCK) ~= nil
+end
+
+-- The ready-made builds (Slots.builds), without what this game cannot show or
+-- holds out.
+function CarMods.builds(carId: string): { Build }
+	local out: { Build } = {}
+	if not of(carId) then
+		return out
+	end
+	for i, b in Slots.builds do
+		local choices: Choices = {}
+		for slot, option in b.kit do
+			if CarMods.offered(carId, slot, option) then
+				choices[slot] = option
+			end
+		end
+		local stance = CarMods.stanceCode(b.stance)
+		if stance ~= CarMods.STOCK then
+			choices[STANCE] = stance
+		end
+		table.insert(out, { id = `build_{i}`, name = Menu.builds[i], word = CarMods.encode(carId, choices) or "" })
+	end
+	return out
+end
+
+-- Whether a look is a build, just as it comes.
+function CarMods.wears(carId: string, look: { [string]: any }, build: Build): boolean
+	return CarMods.clean(carId, look.mods) == build.word
 end
 
 -- The car's own panels as buttons, and what a tap on one makes of its slot;
@@ -458,7 +494,7 @@ function CarMods.shown(carId: string, look: { [string]: any }): Choices
 end
 
 -- How many of a section's items are on, or of the whole page's (`section` nil);
--- a stance is one.
+-- a stance is one, and so is a build.
 function CarMods.count(carId: string, look: { [string]: any }, section: Section?): number
 	local choices = CarMods.shown(carId, look)
 	local n = 0
@@ -466,6 +502,13 @@ function CarMods.count(carId: string, look: { [string]: any }, section: Section?
 	for _, s in counted do
 		if s.slider and choices[STANCE] then
 			n += 1
+		end
+		if s.builds then
+			for _, build in CarMods.builds(carId) do
+				if CarMods.wears(carId, look, build) then
+					n += 1
+				end
+			end
 		end
 		for _, group in s.groups do
 			for _, item in group.items do
@@ -514,6 +557,9 @@ end
 -- The word with every item of a section off again. (Item by item: a deleted
 -- bumper and a cut one are one slot in two sections.)
 function CarMods.cleared(carId: string, look: { [string]: any }, section: Section): string?
+	if section.builds then
+		return if CarMods.count(carId, look, section) > 0 then nil else CarMods.clean(carId, look.mods)
+	end
 	local with = table.clone(look)
 	if section.slider then
 		with.mods = CarMods.set(carId, with, STANCE, CarMods.STOCK)

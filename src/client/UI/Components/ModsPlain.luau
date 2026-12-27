@@ -6,8 +6,9 @@
 -- and nothing to open or to work out: a section is a list of such lines
 -- (StreetKits/Menu). A deleted panel's word is DELETED, not ON, which under
 -- "Rear bumper" would say that it is there. A line that cannot be turned says
--- why where its button was. STANCE is its sliders (ModsStance). The sheet is as
--- tall as its list.
+-- why where its button was. STANCE is its sliders (ModsStance); BUILDS the same
+-- lines, each with the car in that build. The sheet is as tall as its list. A
+-- part's line under the pointer lights that part on the car (ModsMenu.touch).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CarMods = require(Shared:WaitForChild("CarMods"))
@@ -16,16 +17,19 @@ local Client = UI.Parent
 local Make = require(UI:WaitForChild("Make"))
 local Loc = require(UI:WaitForChild("Loc"))
 local Hover = require(Client:WaitForChild("Hover"))
+local ModPicture = require(script.Parent:WaitForChild("ModPicture"))
 local ModsForm = require(script.Parent:WaitForChild("ModsForm"))
 local ModsMenu = require(script.Parent:WaitForChild("ModsMenu"))
 local ModsStance = require(script.Parent:WaitForChild("ModsStance"))
+local ModsTouch = require(script.Parent:WaitForChild("ModsTouch"))
 local Types = require(Client:WaitForChild("Garage"):WaitForChild("Looks"):WaitForChild("Types"))
 
 local ModsPlain = {}
 
 -- Drawing pixels: the head's buttons, a line, a group's name over its lines, a
--- line's button (`pillWide`: DELETED's).
-local M = { pad = 8, head = 38, backW = 62, resetW = 58, line = 37, group = 26, pillW = 56, pillWide = 82, pillH = 28, bar = 3, text = 16 }
+-- line's button (`pillWide`: DELETED's); a build's line, least and most, and its
+-- picture's width for its height.
+local M = { pad = 8, head = 38, backW = 62, resetW = 58, line = 37, group = 26, pillW = 56, pillWide = 82, pillH = 28, bar = 3, text = 16, build = 54, buildMost = 92, picture = 1.6 }
 local TONE = {
 	sheet = Color3.fromHex("#121214"),
 	line = Color3.fromHex("#242428"),
@@ -66,14 +70,19 @@ function ModsPlain.build(area: ModsForm.Area, ctx: Types.Ctx, mods: Types.Mods):
 	sheet.Position = UDim2.fromOffset(area.panel.x, area.panel.y)
 	Make.corner(sheet, 12)
 	local paints: { () -> () } = {}
+	local touch: ModsTouch.Touch
 
-	local function button(parent: Instance, name: string, tone: Color3): TextButton
+	-- `lights`: what it is about on the car.
+	local function button(parent: Instance, name: string, tone: Color3, lights: { string }?): TextButton
 		local b = ModsForm.button(parent, name)
 		b.BackgroundTransparency = 0
 		b.BackgroundColor3 = tone
 		Make.corner(b, 8)
 		Hover.watch(b, function(over: boolean)
 			b.BackgroundColor3 = if over then TONE.over else tone
+			if lights then
+				touch.show(if over then lights else nil)
+			end
 		end)
 		return b
 	end
@@ -135,6 +144,37 @@ function ModsPlain.build(area: ModsForm.Area, ctx: Types.Ctx, mods: Types.Mods):
 		end
 		table.insert(paints, paint)
 	end
+	if section.builds then
+		local n = #mods.builds
+		local tall = math.clamp(math.floor((h - top - M.pad) / n) - 4, M.build, M.buildMost)
+		local wide = math.min(math.floor(tall * M.picture), math.floor(inner * 0.36))
+		for _, build in mods.builds do
+			local b = button(list, "Build_" .. build.id, TONE.line)
+			b.Position = UDim2.fromOffset(0, y)
+			b.Size = UDim2.fromOffset(inner, tall)
+			local art = Make.frame(b, "Picture")
+			art.Position = UDim2.fromOffset(3, 3)
+			art.Size = UDim2.fromOffset(wide, tall - 6)
+			ModPicture.build(art, mods.carId, build, mods.car)
+			local name = text(b, "Label", build.name, true, M.text)
+			name.Position = UDim2.fromOffset(wide + 8, 0)
+			name.Size = UDim2.fromOffset(inner - wide - M.pillW - 18, tall)
+			name.TextTruncate = Enum.TextTruncate.None
+			-- (Scaled: a long word on a phone gets smaller, not cut in two.)
+			name.TextWrapped, name.TextScaled = true, true
+			local most = Instance.new("UITextSizeConstraint")
+			most.MaxTextSize, most.MinTextSize = M.text, 11
+			most.Parent = name
+			local _, set = pill(b, M.pillW, "ON", "OFF")
+			table.insert(paints, function()
+				set(mods.wears(build))
+			end)
+			ctx.tap(b, list, function()
+				mods.wear(build)
+			end)
+			y += tall + 4
+		end
+	end
 	local deletes = section.id == "deletes"
 	local pillW = if deletes then M.pillWide else M.pillW
 	for g, group in section.groups do
@@ -147,7 +187,7 @@ function ModsPlain.build(area: ModsForm.Area, ctx: Types.Ctx, mods: Types.Mods):
 			y += M.group
 		end
 		for _, item in group.items do
-			local b = button(list, "Line_" .. item.id, TONE.line)
+			local b = button(list, "Line_" .. item.id, TONE.line, item.panels)
 			b.Position = UDim2.fromOffset(0, y)
 			b.Size = UDim2.fromOffset(inner, M.line)
 			local name = text(b, "Label", item.name, true, M.text)
@@ -182,10 +222,26 @@ function ModsPlain.build(area: ModsForm.Area, ctx: Types.Ctx, mods: Types.Mods):
 			by()
 		end
 	end
+	-- The line of a panel tapped on the car, into sight.
+	local function seek(id: string)
+		local line = list:FindFirstChild("Line_" .. id)
+		if line and line:IsA("GuiObject") then
+			list.CanvasPosition = Vector2.new(0, line.Position.Y.Offset - M.group)
+		end
+	end
+	touch = ModsMenu.touch(ctx, mods, function(item)
+		seek(item.id)
+	end)
+	local sought = ModsMenu.sought
+	ModsMenu.sought = nil
+	if sought then
+		seek(sought)
+	end
 	paint()
 	return {
 		paint = paint,
 		destroy = function()
+			touch.destroy()
 			sheet:Destroy()
 		end,
 	}

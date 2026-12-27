@@ -491,6 +491,7 @@ GarageConfig.views = {
 	-- Back over the one open.
 	mods = {
 		{ id = "menu", label = "MODS", shot = "full" },
+		{ id = "builds", label = "BUILDS", shot = "full" },
 		{ id = "deletes", label = "DELETES", shot = "full" },
 		{ id = "wear", label = "WEAR", shot = "full" },
 		{ id = "stance", label = "STANCE", shot = "side" },

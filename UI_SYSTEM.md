@@ -931,7 +931,8 @@ The owner: customizing a hajwala car is "not so much colors etc but like bumper 
 | Parts: This car | its own front, rear, sides and engine piece, named per car |
 | Parts: Every car | mesh grille, strut bar, plate holders |
 
-- **Everything but the stance is on or off**, by one tap. What cannot go on says why where it stands ("Front bumper is off"). The strut bar and the engine piece take the bonnet off with them. Not on the list, so off the page: the ready builds and the torn film (a car saved with a torn film keeps it; the page as it was is in f6b00fe).
+- **Everything but the stance is on or off**, by one tap. What cannot go on says why where it stands ("Front bumper is off"). The strut bar and the engine piece take the bonnet off with them. Not on the list, so off the page: the torn film (a car saved with one keeps it; the page as it was is in f6b00fe).
+- **BUILDS are PANEL's alone** (the owner, the same day: "add "builds" back to layout 3 as a bigger thing and have the other as squares below"): five ready-made sets (`Slots.builds`, `CarMods.builds`; names in `StreetKits/Menu`). One replaces every mod on the car; tapped again, or by Reset, all of it comes off.
 - **RESET** puts back the section that is open and no other; at the foot of PANEL's menu, every mod.
 - **A tap fits it at once.** Everything is FREE for now, so there is no EQUIP. The camera turns to the part (`shot`, `GarageConfig.shots`); each panel has its own shot, and what is on the far side is looked at from there (`fenderLeft`, `frontBumperRight`, `rearBumperLeft`). A panel that comes off flies off, and flies back on (`Garage/PanelFlight`, `GarageConfig.flight`).
 - **The pictures are the car itself** (`UI/Components/ModPicture`), dressed for a moment in what the picture shows and copied, so a new option needs no art. Each shows the car with only that thing on it.
@@ -945,10 +946,10 @@ The owner: customizing a hajwala car is "not so much colors etc but like bumper 
 |---|---|---|
 | BOARD | `board` | a panel on the right: the four sections as tabs, every choice a picture under its group's name; on a PC the longest section (Wear) is all in sight, on a phone it scrolls (`ModsBoard`) |
 | DOCK | `dock` | no side panel: a low sheet along the foot, sections and groups as words on one line, one row of pictures (`ModsDock`) |
-| PANEL | `panel` | a menu of four pictured tiles, each with a gold count of what is on (`ModsMenu`); a tile opens a near-black sheet of plain lines, green or grey: DELETED / ON CAR, elsewhere ON / OFF (`ModsPlain`) |
+| PANEL | `panel` | the owner's "clearest": BUILDS as a big pictured tile, the four sections as squares under it, each with a gold count of what is on (`ModsMenu`); a tile opens a near-black sheet of plain lines, green or grey: DELETED / ON CAR, elsewhere ON / OFF (`ModsPlain`) |
 
 - **BOARD's and DOCK's style is their own** (`UI/Components/ModsForm`), a few rules kept everywhere: cream is the current choice and nothing else; one dark sheet; one upright face, sentence case, two sizes. "Reset" is always in its place, faint while there is nothing to reset, so nothing moves for it.
-- **The car answers in both** (`UI/Components/ModsTouch`): pointing at a choice lights its panel on the car, and a tap on a panel opens its section and turns the camera to it (it changes nothing on the car). Which panel is which: `StreetKits/Menu` `panels`, read off each car's kit.
+- **The car answers in all three** (`UI/Components/ModsTouch`; PANEL's through `ModsMenu.touch`): pointing at a choice lights its part on the car, and a tap on a panel opens its section and turns the camera to it (it changes nothing on the car). A part that is not on yet (foam, strut bar, plate holders) shows in its place, lit (`listed` panels). PANEL's tiles and the builds light nothing: "the hover should be for each individual part not for the larger menu options". Which panel is which: `StreetKits/Menu` `panels`, read off each car's kit.
 
 ## The store (2026-11-11)
 

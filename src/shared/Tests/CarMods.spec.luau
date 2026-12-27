@@ -196,6 +196,7 @@ local function car(t: T, CAR: string)
 				t.ok(not ids[item.id], `{CAR}: {item.id} is on the page once`)
 				ids[item.id] = true
 				t.ok(not held(item.slot), `{CAR}: {item.id} is not held out`)
+				t.ok(#item.panels > 0, `{CAR}: {item.id} lights something on the car`)
 				for _, id in item.panels do
 					t.ok(isPanel[id] == true, `{item.id}: {id} is a panel`)
 				end
@@ -251,6 +252,27 @@ local function car(t: T, CAR: string)
 	for _, slot in { "misc_engine", "brace" } do
 		t.eq(CarMods.decode(CAR, (CarMods.set(CAR, {}, slot, options(slot)[2]))).bonnet, "off", `{CAR}: its {slot} takes the bonnet off`)
 	end
+
+	-- The ready-made builds: on PANEL alone, each on by one tap and off again.
+	local ready = CarMods.section(CAR, "builds") :: CarMods.Section
+	t.ok(ready ~= nil and ready.builds == true and not table.find(CarMods.sections(CAR), ready), `{CAR}: the builds are found, and none of the four`)
+	local builds = CarMods.builds(CAR)
+	t.eq(#builds, #Slots.builds, `{CAR}: every build is there`)
+	for i, build in builds do
+		local look = { mods = build.word }
+		t.ok(build.name ~= nil and build.word ~= "" and CarMods.isWord(build.word), `{CAR}: build {i} has a name and a word`)
+		t.eq(CarMods.clean(CAR, build.word), build.word, `{CAR}: {build.name} saves as it is`)
+		for slot in CarMods.decode(CAR, build.word) do
+			t.ok(not held(slot), `{CAR}: {build.name} has nothing held out ({slot})`)
+		end
+		for _, other in builds do
+			t.ok(CarMods.wears(CAR, look, other) == (other == build), `{CAR}: {build.name} is not {other.name}`)
+		end
+		t.eq(CarMods.count(CAR, look, ready), 1, `{CAR}: {build.name} counts`)
+		t.eq(CarMods.cleared(CAR, look, ready), nil, `{CAR}: the builds' Reset takes {build.name} off`)
+	end
+	t.eq(CarMods.count(CAR, { mods = "A1" }, ready), 0, `{CAR}: a mod by itself is no build`)
+	t.eq(CarMods.cleared(CAR, { mods = "A1" }, ready), "A1", `{CAR}: and the builds' Reset leaves it`)
 
 	-- By the car's own panels.
 	for _, panel in CarMods.panels(CAR) do

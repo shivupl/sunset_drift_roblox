@@ -10,8 +10,10 @@
 -- dust; cuts and dents), STANCE (both, front or rear), PARTS (this car; every
 -- car). Until then: families (BUILDS, BUMPERS, BODY, STANCE, FILM & DUST, SPECIAL
 -- PARTS) and, over the same, Body / Stance / Extra; both in 8eb27f1. Not on
--- their list and so on no page: the ready-made builds and the torn films (a
--- car saved with one keeps it).
+-- their list and so on no page: the torn films (a car saved with one keeps
+-- it). The ready-made builds were off with them for a day: "add "builds" back
+-- to layout 3 as a bigger thing and have the other as squares below"; so they
+-- are PANEL's alone, and not one of the four (`Menu.builds`).
 local ConfigLoader = require(script.Parent.Parent.ConfigLoader)
 
 -- A picture: the car near one part of it. `from`: where the eye stands, a
@@ -38,15 +40,17 @@ export type Item = {
 -- (A group with no name: the section has the one.)
 export type Group = { id: string, name: string?, items: { Item } }
 -- `slider`: the stance's sliders (ModsStance) in place of items. `picture`: its
--- tile on PANEL's menu.
-export type Section = { id: string, name: string, shot: string, slider: boolean?, groups: { Group }, picture: Picture, panels: { string } }
+-- tile on PANEL's menu. `builds`: the ready-made builds in place of items.
+export type Section = { id: string, name: string, shot: string, slider: boolean?, builds: boolean?, groups: { Group }, picture: Picture, panels: { string } }
 -- Nothing to put a part on while another slot has one of these on, and why.
 export type Blocked = { slot: string, options: { string }, says: string }
 -- The car's own panels as buttons (client ModsTouch). `pieces`: the car's
 -- pieces (or the kit's) whose shape is pointed at, a ghost of which stands
 -- where the panel is off; `wheels`: the four wheels in their place. `tap`: the
 -- option of its slot that takes it off (or puts it on: the dust); `pair`: the
--- same slot's other side, and both.
+-- same slot's other side, and both. `listed`: a part that is put on, so there
+-- is nothing on the car to point at: it shows in its place, lit, when the list
+-- points at it.
 export type Panel = {
 	id: string,
 	slot: string?,
@@ -54,8 +58,9 @@ export type Panel = {
 	wheels: boolean?,
 	tap: string?,
 	pair: { other: string, both: string }?,
+	listed: boolean?,
 }
-export type Menu = { sections: { Section }, blocked: { [string]: { Blocked } }, panels: { Panel } }
+export type Menu = { sections: { Section }, builds: Section, blocked: { [string]: { Blocked } }, panels: { Panel } }
 
 local Menu = {}
 
@@ -73,6 +78,9 @@ Menu.held = {
 -- when that does. (The strut bar and the engine show with the bonnet off.)
 Menu.needs = { brace = { "bonnet", "off" }, misc_engine = { "bonnet", "off" } } :: { [string]: { string } }
 
+-- The ready-made builds' names, in the order of Slots.builds.
+Menu.builds = { "Corner cut", "Fresh delivery", "Stripped", "Low and polished", "Desert run" }
+
 local STOCK = "stock"
 
 local function view(x: number, y: number, z: number, atX: number, atY: number, atZ: number, span: number): Picture
@@ -86,6 +94,9 @@ end
 local function wearing(v: Picture, wear: { [string]: string }): Picture
 	return { from = v.from, at = v.at, span = v.span, wear = wear }
 end
+
+-- The whole car, for a build: from its left, where a build's cut corners are.
+Menu.whole = view(-0.75, 0.3, -1, 0, -0.08, 0, 1.02)
 
 local V = {
 	nose = view(0.6, 0.25, -1, 0.1, -0.45, -0.9, 0.38),
@@ -142,14 +153,14 @@ end
 -- The big ones among the pieces an option takes off: a panel's shape without
 -- its clips, lamps and badges.
 local BIG = 0.35
-local function shapes(carId: string, kit: any, slot: string, option: string): { string }
+local function big(carId: string, kit: any, names: { string }): { string }
 	local store: { [string]: any } = {}
 	for _, piece in ConfigLoader.entry(carId).body.pieces do
 		store[piece.name] = piece
 	end
 	local areas: { [string]: number } = {}
 	local most = 0
-	for _, name in kit.hides[slot][option] do
+	for _, name in names do
 		local piece = store[name] or kit.pieces[name]
 		if piece then
 			local s = piece.sizeM
@@ -167,11 +178,24 @@ local function shapes(carId: string, kit: any, slot: string, option: string): { 
 	table.sort(out)
 	return out
 end
+local function shapes(carId: string, kit: any, slot: string, option: string): { string }
+	return big(carId, kit, kit.hides[slot][option])
+end
+-- A part that is put on: the kit's own pieces for it.
+local function listed(carId: string, kit: any, slot: string, option: string): Panel
+	local names: { string } = {}
+	for name, piece in kit.pieces do
+		if piece.slot == slot and piece.option == option then
+			table.insert(names, name)
+		end
+	end
+	return { id = slot, slot = slot, pieces = big(carId, kit, names), listed = true }
+end
 
 function Menu.of(carId: string, kit: any): Menu
 	local own: { Item } = {}
 	for _, part in OWN do
-		table.insert(own, lone(kit.misc[part.slot].name, part.slot, "on", part.shot, part.picture, {}))
+		table.insert(own, lone(kit.misc[part.slot].name, part.slot, "on", part.shot, part.picture, { part.slot }))
 	end
 
 	local sections: { Section } = {
@@ -209,8 +233,8 @@ function Menu.of(carId: string, kit: any): Menu
 			{ id = "every", name = "Every car", items = {
 				-- (A mesh goes in where the grille was taken out.)
 				item("mesh", "Mesh grille", "grille", "grille", V.grille, "black mesh", { "grille" }, { "black mesh" }, { [STOCK] = "black mesh", removed = "black mesh", ["black mesh"] = STOCK }),
-				lone("Strut bar", "brace", "bar", "bonnet", V.bay, {}),
-				lone("Plate holders", "plates", "empty holders", "plate", V.plate, {}),
+				lone("Strut bar", "brace", "bar", "bonnet", V.bay, { "brace" }),
+				lone("Plate holders", "plates", "empty holders", "plate", V.plate, { "plates" }),
 			} },
 		} },
 	}
@@ -246,7 +270,13 @@ function Menu.of(carId: string, kit: any): Menu
 		{ id = "rear_bumper", slot = "rear_bumper", pieces = shapes(carId, kit, "rear_bumper", "off"), tap = "off" },
 		{ id = "wheels", pieces = {}, wheels = true },
 	}
-	return { sections = sections, blocked = blocked, panels = panels }
+	for _, part in OWN do
+		table.insert(panels, listed(carId, kit, part.slot, "on"))
+	end
+	table.insert(panels, listed(carId, kit, "brace", "bar"))
+	table.insert(panels, listed(carId, kit, "plates", "empty holders"))
+	local builds: Section = { id = "builds", name = "Builds", shot = "full", builds = true, panels = {}, picture = Menu.whole, groups = {} }
+	return { sections = sections, builds = builds, blocked = blocked, panels = panels }
 end
 
 return Menu

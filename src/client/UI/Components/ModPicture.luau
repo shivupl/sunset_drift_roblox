@@ -72,6 +72,8 @@ end
 -- `near`: in a tile squarer than NEAR, closer in with the foot of the view kept,
 -- or its foot is all bare ground.
 local NEAR = 2.2
+-- The whole car fills a tile this many times as wide as it is high.
+local LOW = 2.1
 local function closeup(tile: Frame, carId: string, want: CarMods.Picture, wears: ((CarLook.Look) -> CarMods.Choices)?, car: () -> (Model?, CarLook.Look), near: boolean?)
 	local dressed: string? = nil
 	task.spawn(function()
@@ -133,6 +135,10 @@ local function closeup(tile: Frame, carId: string, want: CarMods.Picture, wears:
 				local half = (hi - lo) / 2
 				local aim = (lo + hi) / 2 + half * want.at
 				local span = half.Z * 2 * want.span
+				if want == CarMods.whole then
+					-- (All of it in a long low tile too: its height decides.)
+					span *= math.max(1, aspect / LOW)
+				end
 				if near and aspect < NEAR then
 					local closer = span * math.sqrt(aspect / NEAR)
 					aim += Vector3.new(0, (closer / aspect - span / NEAR) / 2, 0)
@@ -185,6 +191,13 @@ function ModPicture.section(tile: Frame, carId: string, section: CarMods.Section
 		end
 		return choices
 	end else nil, car)
+end
+
+-- A ready-made build, whole.
+function ModPicture.build(tile: Frame, carId: string, build: CarMods.Build, car: () -> (Model?, CarLook.Look))
+	closeup(tile, carId, CarMods.whole, function(): CarMods.Choices
+		return CarMods.decode(carId, build.word)
+	end, car)
 end
 
 -- An item on the car, the rest of the car as it came.

@@ -1,8 +1,10 @@
 --!strict
 -- PANEL's menu on the garage's MODS page (Shared.CarMods), in the items' panel
--- in place of its cards: the page's four sections, each a tile with the car on
--- it and how many of its things are on. What a tile opens is ModsPlain. What is
--- in a section: Shared.StreetKits/Menu.
+-- in place of its cards: the ready-made builds, big, and under them the page's
+-- four sections as squares (the owner, 2026-12-27: "add "builds" back to layout
+-- 3 as a bigger thing and have the other as squares below"), each a tile with
+-- the car on it and how many of its things are on. What a tile opens is
+-- ModsPlain. What is in a section: Shared.StreetKits/Menu.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CarMods = require(Shared:WaitForChild("CarMods"))
@@ -14,12 +16,15 @@ local Loc = require(UI:WaitForChild("Loc"))
 local Motion = require(UI:WaitForChild("Motion"))
 local Hover = require(Client:WaitForChild("Hover"))
 local ModPicture = require(script.Parent:WaitForChild("ModPicture"))
+local ModsTouch = require(script.Parent:WaitForChild("ModsTouch"))
 local Types = require(Client:WaitForChild("Garage"):WaitForChild("Looks"):WaitForChild("Types"))
 
 local ModsMenu = {}
 
--- Drawing pixels. `gap`: between tiles.
-local M = { gap = 6, badge = 20 }
+-- Drawing pixels. `gap`: between tiles; `big`: the least of the room's height
+-- BUILDS has: with less, the squares stand in one row, not two by two; `face`:
+-- the build on BUILDS' tile while none is on (Stripped).
+local M = { face = 3, gap = 6, badge = 20, big = 0.27, least = 10 }
 
 -- A section's name, and a group's in it, as they are written.
 function ModsMenu.name(section: CarMods.Section): string
@@ -50,28 +55,55 @@ end
 
 ModsMenu.button = button
 
--- The page's menu: the sections one over the other, or two by two where the room
--- is wider than it is high, all in sight (`h`: the room's
--- height).
+-- The car answers on PANEL too, as it does in the other looks (the owner,
+-- 2026-12-27: "the other 2 layouts i like the hover effect that they have ... try
+-- to do the same for layout 3"): the panel of the car under the pointer lights,
+-- and tapped it opens its section, or shows its line on the page that is open
+-- (`here`). A line lights its own part (ModsPlain); this menu's tiles and the
+-- builds light nothing: "the hover should be for each individual part not for the
+-- larger menu options".
+-- The item a page is opened for.
+ModsMenu.sought = nil :: string?
+function ModsMenu.touch(ctx: Types.Ctx, mods: Types.Mods, here: ((item: CarMods.Item) -> ())?): ModsTouch.Touch
+	return ModsTouch.new(ctx, mods, {
+		tap = function(panel)
+			if not panel then
+				return
+			end
+			local now = mods.section
+			local s, item = CarMods.behind(mods.carId, now or mods.sections[1], panel.id)
+			if not s then
+				return
+			elseif s ~= now then
+				ModsMenu.sought = if item then item.id else nil
+				mods.open(s.id)
+			elseif item and here then
+				here(item)
+			end
+			if item then
+				mods.shot(item.shot, s ~= now)
+			end
+		end,
+	})
+end
+
+-- The page's menu, all of it in sight (`h`: the room's height).
 function ModsMenu.sections(grid: ScrollingFrame, ctx: Types.Ctx, mods: Types.Mods, w: number, h: number, letters: number): () -> ()
 	local root = Make.frame(grid, "Sections")
 	root.Size = UDim2.fromOffset(w, h)
-	local cols = if h > w then 1 else 2
-	local rows = math.ceil(#mods.sections / cols)
-	local tileH = math.floor((h - (rows - 1) * M.gap) / rows)
-	local tileW = math.floor((w - (cols - 1) * M.gap) / cols)
 	local paints: { () -> () } = {}
-	for i, section in mods.sections do
+
+	local function tile(section: CarMods.Section, x: number, y: number, tileW: number, tileH: number, size: number, draw: (picture: Frame) -> ())
 		local b = button(root, "Section_" .. section.id)
 		b.BackgroundTransparency = 0
 		b.BackgroundColor3 = Theme.color.line
 		b.ClipsDescendants = true
 		Make.corner(b, Theme.radius.md)
 		b.Size = UDim2.fromOffset(tileW, tileH)
-		b.Position = UDim2.fromOffset(((i - 1) % cols) * (tileW + M.gap), ((i - 1) // cols) * (tileH + M.gap))
+		b.Position = UDim2.fromOffset(x, y)
 		local picture = Make.frame(b, "Picture")
 		picture.Size = UDim2.fromScale(1, 1)
-		ModPicture.section(picture, mods.carId, section, mods.car)
+		draw(picture)
 		-- The foot darkens, so the name reads over the car.
 		local shade = Make.frame(b, "Shade", Theme.color.ground, 0)
 		shade.Size = UDim2.fromScale(1, 1)
@@ -81,12 +113,17 @@ function ModsMenu.sections(grid: ScrollingFrame, ctx: Types.Ctx, mods: Types.Mod
 		fall.Rotation = 90
 		fall.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.45, 0.9), NumberSequenceKeypoint.new(1, 0.1) })
 		fall.Parent = shade
+		local pad = if tileW < 90 then 5 else 8
 		local name = Make.text(b, "Label", string.upper(ModsMenu.name(section)), Theme.type.title, Theme.color.text)
 		name.ZIndex = 3
-		name.TextSize = letters
+		name.TextScaled = true
+		name.TextXAlignment = Enum.TextXAlignment.Left
 		name.AnchorPoint = Vector2.new(0, 1)
-		name.Position = UDim2.new(0, 8, 1, -4)
-		name.Size = UDim2.new(1, -16, 0, letters + 8)
+		name.Position = UDim2.new(0, pad, 1, -4)
+		name.Size = UDim2.new(1, -2 * pad, 0, size + 8)
+		local cap = Instance.new("UITextSizeConstraint")
+		cap.MaxTextSize, cap.MinTextSize = size, M.least
+		cap.Parent = name
 		local badge = Make.frame(b, "Count", Theme.color.gold, 0)
 		badge.ZIndex = 3
 		badge.AnchorPoint = Vector2.new(1, 0)
@@ -108,6 +145,36 @@ function ModsMenu.sections(grid: ScrollingFrame, ctx: Types.Ctx, mods: Types.Mod
 		end, press(b))
 		Hover.watch(b, function(over: boolean)
 			b.BackgroundColor3 = if over then Theme.color.line:Lerp(Theme.color.text, 0.12) else Theme.color.line
+		end)
+	end
+
+	-- Two by two, or in one row where that leaves BUILDS too little.
+	local n = #mods.sections
+	local cols = 2
+	local side = math.floor((w - M.gap) / 2)
+	local rows = math.ceil(n / cols)
+	if h - rows * (side + M.gap) < h * M.big then
+		cols, rows = n, 1
+		side = math.floor((w - (n - 1) * M.gap) / n)
+	end
+	local top = h - rows * (side + M.gap)
+	local builds = CarMods.section(mods.carId, "builds")
+	if builds then
+		-- (In the build that is on, or else the one that shows most.)
+		local pictured = mods.builds[M.face]
+		for _, build in mods.builds do
+			if mods.wears(build) then
+				pictured = build
+			end
+		end
+		tile(builds, 0, 0, w, top, letters + 4, function(picture)
+			ModPicture.build(picture, mods.carId, pictured, mods.car)
+		end)
+	end
+	for i, section in mods.sections do
+		local x, y = ((i - 1) % cols) * (side + M.gap), top + M.gap + ((i - 1) // cols) * (side + M.gap)
+		tile(section, x, y, side, side, letters, function(picture)
+			ModPicture.section(picture, mods.carId, section, mods.car)
 		end)
 	end
 	return function()

@@ -1,5 +1,6 @@
 --!strict
--- The car's own panels as buttons, for the MODS looks (ModsBoard, ModsDock).
+-- The car's own panels as buttons, for the MODS looks (ModsBoard, ModsDock,
+-- and PANEL through ModsMenu.touch).
 -- The owner, 2026-12-27: "do a version where each panel u
 -- hover over under bumper delete can be highlighted and not labled". The panel
 -- under the pointer lights up, one the menu points at does too (`show`), and
@@ -133,6 +134,10 @@ function ModsTouch.new(ctx: Types.Ctx, mods: Types.Mods, use: Use): Touch
 	end
 	for _, def in CarMods.panels(carId) do
 		local panel: Panel = { def = def, hits = {} }
+		-- (Only a pointer finds these, on a list.)
+		if def.listed and not hovers then
+			continue
+		end
 		table.insert(panels, panel)
 		for _, name in def.pieces do
 			local own = store[name]
@@ -196,7 +201,7 @@ function ModsTouch.new(ctx: Types.Ctx, mods: Types.Mods, use: Use): Touch
 		-- (Cut or beaten: the kit's piece in the panel's place.)
 		local slot = panel.def.slot
 		local now = if slot then mods.choices()[slot] else nil
-		if now and not panel.def.pair and not isOff(panel.def) then
+		if now and not panel.def.listed and not panel.def.pair and not isOff(panel.def) then
 			for name, piece in kit.pieces do
 				if piece.slot == slot and piece.option == now then
 					add(name)
@@ -253,7 +258,7 @@ function ModsTouch.new(ctx: Types.Ctx, mods: Types.Mods, use: Use): Touch
 		local parts: { Instance } = {}
 		for _, panel in panels do
 			-- (The grille has no place of its own with the bumper off.)
-			if not (panel.def.id == "grille" and CarMods.stopped(carId, "grille", choices)) then
+			if not panel.def.listed and not (panel.def.id == "grille" and CarMods.stopped(carId, "grille", choices)) then
 				for _, hit in panel.hits do
 					if faces(hit) then
 						hit.part.CanQuery = true
@@ -327,8 +332,10 @@ function ModsTouch.new(ctx: Types.Ctx, mods: Types.Mods, use: Use): Touch
 							end
 							if #own == 0 then
 								if not isOff(panel.def) then
-									-- Part of a bigger piece: drawn over it, in the car's paint.
-									hit.part.Color = paintOf(body)
+									-- Part of a bigger piece: drawn over it, in the car's paint. (A
+									-- part not on yet: in its place, in its own colour.)
+									local own = if panel.def.listed and hit.piece then kit.pieces[hit.piece] else nil
+									hit.part.Color = (if own then own.color else nil) or paintOf(body)
 									hit.part.Transparency = 0
 									light(hit.part, M.fill, M.edge, Theme.color.text)
 								else

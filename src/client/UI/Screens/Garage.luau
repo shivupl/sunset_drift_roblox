@@ -49,6 +49,7 @@ local GarageColors = require(UI:WaitForChild("GarageColors"))
 local ModsMenu = require(UI:WaitForChild("Components"):WaitForChild("ModsMenu"))
 local ModsLooks = require(UI:WaitForChild("Components"):WaitForChild("ModsLooks"))
 local ModsForm = require(UI:WaitForChild("Components"):WaitForChild("ModsForm"))
+local ModsTouch = require(UI:WaitForChild("Components"):WaitForChild("ModsTouch"))
 local RevealPlayer = require(Components:WaitForChild("RevealPlayer"))
 local TierMark = require(Components:WaitForChild("TierMark"))
 local Prize = require(Components:WaitForChild("Prize"))
@@ -6142,6 +6143,8 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 	-- chooses): a layer over the car's room, the panel away while it is up.
 	----------------------------------------------------------------
 	local modsLayer: ModsForm.Layer? = nil
+	-- (The car's panels as buttons, while PANEL's menu is up.)
+	local modsTouch: ModsTouch.Touch? = nil
 	local modsChip = Instance.new("TextButton")
 	modsChip.Name = "ModsLook"
 	modsChip.AnchorPoint = Vector2.new(1, 0)
@@ -6170,6 +6173,11 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 		if l then
 			l.destroy()
 		end
+		local t = modsTouch
+		modsTouch = nil
+		if t then
+			t.destroy()
+		end
 	end
 	local function fill()
 		dropMods()
@@ -6179,6 +6187,9 @@ local function buildTiles(gui: ScreenGui, ctx: Types.Ctx, plan: PcPlan?): Types.
 		modsChip.Text = ModsLooks.name()
 		side.panel.Visible = make == nil
 		if not mods or not make then
+			if mods then
+				modsTouch = ModsMenu.touch(ctx, mods)
+			end
 			side.fill()
 			return
 		end
