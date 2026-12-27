@@ -453,6 +453,43 @@ KitTune.speedView = { fromKmh = 15, fullKmh = 140, fov = 90, carSize = 0.9, lowe
 export type Glide = { pushStudsS2: number, fromKmh: number, fullKmh: number, easeKmh: number, topKmh: number, slideFromDeg: number, slideToDeg: number, arrow: number, levelUp: number, inSeconds: number, carrySeconds: number }
 KitTune.glide = { pushStudsS2 = 8, fromKmh = 30, fullKmh = 60, easeKmh = 190, topKmh = 250, slideFromDeg = 4, slideToDeg = 12, arrow = 0.1, levelUp = 0.97, inSeconds = 0.6, carrySeconds = 0.4 } :: Glide?
 
+-- The body moving on its springs (client KitSway). The owner, 2026-12-28:
+-- "make real physics with how the body appears to interact with the chasis not
+-- anythinge effecting gameplay just visual. swaying and suspension moving".
+-- The kit's body and wheels move as one lump, so the car slid like a toy. A
+-- lean here is a spring being pulled: it lags, runs past and settles.
+--   rollPerG, rollMax    degrees of lean for each g sideways, and the most.
+--                        THE KNOB: higher = softer, more of a boat
+--   pitchPerG, pitchMax  the same nose up on the gas, down on the brakes
+--   heavePerG, heaveMax  metres down for each g of landing
+--   ...Hz                how quick the springs are, swings a second
+--   damping              1 settles without a sway; lower rocks longer
+--   roadM, roadHz        the road felt through them at speed, metres
+--   smooth               1/s, over the pull as measured
+--   jumpG                more than this is the car being moved, not driven
+--   clearM, giveLeast    a car with less than this under it leans less, down
+--                        to giveLeast of it: a slammed one is stiff
+-- nil: the body fixed, as it was.
+export type Sway = { rollPerG: number, rollMax: number, pitchPerG: number, pitchMax: number, heavePerG: number, heaveMax: number, rollHz: number, pitchHz: number, heaveHz: number, damping: number, roadM: number, roadHz: number, smooth: number, jumpG: number, clearM: number, giveLeast: number }
+KitTune.sway = {
+	rollPerG = 6,
+	rollMax = 5,
+	pitchPerG = 3.5,
+	pitchMax = 2.6,
+	heavePerG = 0.05,
+	heaveMax = 0.06,
+	rollHz = 1.3,
+	pitchHz = 1.5,
+	heaveHz = 1.9,
+	damping = 0.32,
+	roadM = 0.006,
+	roadHz = 5,
+	smooth = 14,
+	jumpG = 12,
+	clearM = 0.2,
+	giveLeast = 0.25,
+} :: Sway?
+
 -- The game's own HUD and engine sound on the kit cars (client `KitHud`),
 -- fed by a pretend gearbox (Shared.KitGearbox, which says why); nil gives
 -- the kit's dial and sounds back. A stock car keeps the kit's.

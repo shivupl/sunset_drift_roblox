@@ -72,16 +72,17 @@ function KitCockpit.fit(car: Instance, shell: Instance, seat: BasePart, ours: Mo
 		axis = mountInSeat:VectorToWorldSpace(Vector3.new(a[1], a[2], a[3]).Unit)
 		for _, name in wheel.pieces do
 			local part = shell:FindFirstChild(name)
-			local constraint = part and part:FindFirstChildOfClass("WeldConstraint")
-			if part and part:IsA("BasePart") and constraint and constraint.Part0 == seat then
-				local base = seat.CFrame:ToObjectSpace(part.CFrame)
+			-- (KitCar hangs the body's pieces so, from the part that sways.)
+			local held = part and part:FindFirstChild("BodyWeld")
+			if part and part:IsA("BasePart") and held and held:IsA("Weld") then
+				local base = held.C0
 				local weld = Instance.new("Weld")
 				weld.Name = "SteeringWeld"
-				weld.Part0 = seat
+				weld.Part0 = held.Part0
 				weld.Part1 = part
 				weld.C0 = base
 				weld.Parent = part
-				constraint:Destroy()
+				held:Destroy()
 				table.insert(welds, { weld = weld, base = base })
 			end
 		end

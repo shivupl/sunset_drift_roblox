@@ -4668,3 +4668,27 @@ It also has our own cars' speed lines, wind and shake now (`speedFeel`, `camera.
 | Across the road in 4.5 s after the 1.1 s hold | 54 m | 54 m |
 
 The first try let it run on under an arrow until the slide opened: a half-second tap went 6 degrees deeper. Hence `arrow`.
+
+## The body on its springs (`KitTune.sway`, 2026-12-28)
+The owner: "make real physics with how the body appears to interact with the chasis not anythinge effecting gameplay just visual. swaying and suspension moving". HAJWALA's body and wheels had moved as one lump. Now the worn body hangs from a joint of its own (client `KitSway`) on three damped springs, pulled by the car's measured acceleration: it leans out of a slide, runs past and settles, lifts its nose on the gas, dives on the brakes, dips on a landing. The wheels stay on the road, so the arches move over them. Looks only: no mass, nothing of the drive reads it. Everyone near sees it on every kit car.
+
+| Field | What it does |
+|---|---|
+| rollPerG, rollMax | THE KNOB: degrees of lean for each g sideways (6), 5 at most. Up is softer, more of a boat |
+| pitchPerG, pitchMax | the same nose up and down (3.5, 2.6) |
+| heavePerG, heaveMax | metres down for each g of landing (0.05, 0.06) |
+| rollHz, pitchHz, heaveHz | how quick the springs are. Down is lazier |
+| damping | 0.32; 1 settles without a sway, lower rocks longer |
+| roadM, roadHz | the road felt at speed: 6 mm |
+| clearM, giveLeast | a car with less than 0.2 m under it leans less, down to a quarter |
+
+`KitTune.sway = nil` fixes the body again.
+
+| Harness (Kamri) | |
+|---|---|
+| Slide opened at 110 km/h | 5.1 deg of lean, 4 to 5 through the first second |
+| Gas, brakes | 2 deg nose up, 3.2 down |
+| Straight, parked, in first person, on two wheels | none sideways; none at all in the last three (the eye rides on the seat, and a cabin rocking round it would swim) |
+| Lowered on MODS (17 cm under it) | never nearer the road than 8.7 cm |
+| The same swings as before it, 1.1 s (4 runs) | 100 to 103 deg against 103 |
+| Cost | 0.06 ms a frame for each car within 350 studs |

@@ -45,6 +45,7 @@ local KitGlide = require(script.Parent.KitGlide)
 local KitLimiter = require(script.Parent.KitLimiter)
 local KitNatl = require(script.Parent.KitNatl)
 local KitSliders = require(script.Parent.KitSliders)
+local KitSway = require(script.Parent.KitSway)
 
 local KitCar = {}
 
@@ -70,6 +71,7 @@ local ASK_GAP = 1.5
 -- How long after an ask a seat in our own car does not yet mean the kit car
 -- was lost (the server builds a kit car in about 3 s, measured 2026-12-15).
 local ASK_SETTLE_S = 6
+local STUD_M = 0.28
 -- The row of car buttons, drawn or removed (defined with KitCar.pick).
 
 -- A copied piece is for looking at only.
@@ -106,7 +108,7 @@ type Corner = {
 	smoke: { { kit: ParticleEmitter, ours: ParticleEmitter } },
 	marks: { { kit: Attachment, ours: Attachment } },
 }
-local drawnCars: { [Model]: { seat: BasePart, corners: { [string]: Corner } } } = {}
+local drawnCars: { [Model]: { seat: BasePart, corners: { [string]: Corner }, sway: KitSway.Sway } } = {}
 local drawing: RBXScriptConnection? = nil
 
 local function drawWheels(dt: number)
@@ -116,6 +118,7 @@ local function drawWheels(dt: number)
 			drawnCars[car] = nil
 			continue
 		end
+		KitSway.step(drawn.sway, dt)
 		for _, c in drawn.corners do
 			local kit = c.kit
 			if not kit.Parent then
@@ -295,9 +298,43 @@ local function dress(car: Model)
 	end
 	local shell = Instance.new("Folder")
 	shell.Name = "KitShell"
+	-- What the body hangs from: the seat, through the springs of KitSway.
+	local swayRoot, sway = KitSway.new(seat, shell)
 	local corners: { [string]: Corner } = {}
 	local dressed: { [BasePart]: boolean } = {}
 	local lenses: { { from: BasePart, to: BasePart } } = {}
+	-- On the body, at `at` with the springs at rest.
+	local function hang(piece: BasePart, at: CFrame)
+		local weld = Instance.new("Weld")
+		weld.Name = "BodyWeld"
+		weld.Part0 = swayRoot
+		weld.Part1 = piece
+		weld.C0 = seat.CFrame:ToObjectSpace(at)
+		weld.Parent = piece
+	end
+	-- Where the body turns (the middle of its wheels, at their hubs' height)
+	-- and how much, by the room under it: again with every change of stance.
+	local function settle()
+		local middle, n, road = Vector3.zero, 0, math.huge
+		for _, c in corners do
+			middle += c.hubInSeat.Position
+			n += 1
+			road = math.min(road, c.hubInSeat.Y - c.radius)
+		end
+		if n == 0 or not KitTune.sway then
+			return
+		end
+		sway.pivot = middle / n
+		local low = math.huge
+		for _, piece in shell:GetChildren() do
+			local weld = piece:FindFirstChild("BodyWeld")
+			if weld and weld:IsA("Weld") and piece:IsA("BasePart") and piece.Transparency < 1 and piece.Name ~= "ExhaustOutlets" then
+				local at, half = weld.C0, piece.Size / 2
+				low = math.min(low, at.Y - math.abs(at.XVector.Y) * half.X - math.abs(at.YVector.Y) * half.Y - math.abs(at.ZVector.Y) * half.Z)
+			end
+		end
+		sway.give = KitSway.giveOf(KitTune.sway, (low - road) * STUD_M)
+	end
 	-- Every piece of the body as it is now. Run again when the look of the
 	-- car of ours changes: the old copies go and new ones are made in the
 	-- same step (the kit's tyre smoke blocks and the plates stay).
@@ -305,7 +342,7 @@ local function dress(car: Model)
 		oursFrame = chassis.CFrame * oursInChassis
 		testFrame = seat.CFrame * frameInSeat
 		for _, old in shell:GetChildren() do
-			if old.Name ~= "DrawnContact" and not old:GetAttribute("KitPlate") then
+			if old.Name ~= "DrawnContact" and old ~= swayRoot and not old:GetAttribute("KitPlate") then
 				old:Destroy()
 			end
 		end
@@ -331,7 +368,7 @@ local function dress(car: Model)
 				table.insert(lenses, { from = d, to = c })
 			end
 			local target = onKit(d.CFrame)
-			local anchor: BasePart = seat
+			local anchor: BasePart? = nil
 			-- A wheel's pieces are named for their corner (Wheel_FL, Tire_FL...).
 			local corner = string.match(d.Name, "_([FR][LR])$")
 			local kitWheel = if corner then wheels:FindFirstChild(corner) else nil
@@ -381,12 +418,17 @@ local function dress(car: Model)
 				anchor = kitWheel
 			end
 			c.CFrame = target
-			local weld = Instance.new("WeldConstraint")
-			weld.Part0 = anchor
-			weld.Part1 = c
-			weld.Parent = c
+			if anchor then
+				local weld = Instance.new("WeldConstraint")
+				weld.Part0 = anchor
+				weld.Part1 = c
+				weld.Parent = c
+			else
+				hang(c, target)
+			end
 			c.Parent = shell
 		end
+		settle()
 	end
 	fill()
 	-- The lamps of the car of ours (lit there by CarLamps, for everyone),
@@ -446,10 +488,7 @@ local function dress(car: Model)
 			end
 			looksOnly(c)
 			c.CFrame = to * from:ToObjectSpace(p.CFrame)
-			local weld = Instance.new("WeldConstraint")
-			weld.Part0 = seat
-			weld.Part1 = c
-			weld.Parent = c
+			hang(c, c.CFrame)
 			c:SetAttribute("KitPlate", true)
 			c.Parent = shell
 		end
@@ -472,7 +511,7 @@ local function dress(car: Model)
 	end)
 	shell.Parent = into
 	if next(corners) ~= nil then
-		drawnCars[car] = { seat = seat, corners = corners }
+		drawnCars[car] = { seat = seat, corners = corners, sway = sway }
 		-- Nothing of the kit is to be seen: its wheels are hidden below,
 		-- and whatever else it shows or makes later (its arms and springs,
 		-- a wheel's smoke block) here, on this client.

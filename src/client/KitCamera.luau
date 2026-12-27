@@ -230,6 +230,7 @@ function KitCamera.run(car: Instance, hum: Humanoid, cfg: Config)
 			-- CameraRig has the camera already.
 			if hum.SeatPart == nil then
 				cam.CameraType = Enum.CameraType.Custom
+				cam.FieldOfView = cfg.fov -- left at speed, it was wide open
 			end
 			return
 		end
