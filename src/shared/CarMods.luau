@@ -569,6 +569,7 @@ export type Built = {
 	platesOff: string?, -- "all", or the one that is off (CarPlates' part names)
 	stance: Stance,
 	sidePipe: boolean, -- the exhaust leaves under the door
+	picks: Choices, -- the options drawn (client PanelFlight reads what changed)
 }
 -- How the body and the wheels are drawn at each end: the body up (metres, the
 -- kit's level and a smaller tyre in it), the wheels' tops in (degrees), out
@@ -710,6 +711,7 @@ function CarMods.resolve(carId: string, word: any, look: { [string]: any }, have
 		platesOff = platesOff,
 		stance = drawn(kit, values),
 		sidePipe = choices.exhaust == "open side pipe",
+		picks = r.picks,
 	}
 end
 

@@ -106,9 +106,10 @@ local function view(x: number, y: number, z: number, atX: number, atY: number, a
 end
 
 -- One side of the car, the other, or both.
-local function sides(name: string, left: string, right: string, both: string, leftShot: string): Option
+local function sides(name: string, left: string, right: string, both: string, leftShot: string, rightShot: string): Option
 	local leftOne: Option = { id = left, name = "LEFT", shot = leftShot }
-	return { id = both, name = name, more = { leftOne, plain(right, "RIGHT"), plain(both, "BOTH") } }
+	local rightOne: Option = { id = right, name = "RIGHT", shot = rightShot }
+	return { id = both, name = name, more = { leftOne, rightOne, plain(both, "BOTH") } }
 end
 
 local SHOTS: { [string]: string } = { misc_front = "front", misc_rear = "bumper", misc_sides = "side", misc_engine = "bonnet" }
@@ -123,12 +124,12 @@ local MISC = { "misc_front", "misc_rear", "misc_sides", "misc_engine" }
 local function lone(slot: string, name: string, option: string, sub: boolean?): Line
 	return { slot = slot, name = name, sub = sub, on = { option }, flip = { [STOCK] = option, [option] = STOCK } }
 end
-local function bumperLines(slot: string, name: string, shot: string): { Line }
+local function bumperLines(slot: string, name: string, shot: string, leftShot: string, rightShot: string): { Line }
 	local left, right, both = "left corner cut", "right corner cut", "both corners cut"
 	return {
 		{ slot = slot, name = name, on = { STOCK, left, right, both }, flip = { [STOCK] = "off", [left] = "off", [right] = "off", [both] = "off", off = STOCK } },
-		{ slot = slot, name = "Left corner cut", sub = true, on = { left, both }, flip = { [STOCK] = left, [left] = STOCK, [right] = both, [both] = right }, says = "Bumper is off", shot = shot .. "Left" },
-		{ slot = slot, name = "Right corner cut", sub = true, on = { right, both }, flip = { [STOCK] = right, [right] = STOCK, [left] = both, [both] = left }, says = "Bumper is off", shot = shot },
+		{ slot = slot, name = "Left corner cut", sub = true, on = { left, both }, flip = { [STOCK] = left, [left] = STOCK, [right] = both, [both] = right }, says = "Bumper is off", shot = leftShot },
+		{ slot = slot, name = "Right corner cut", sub = true, on = { right, both }, flip = { [STOCK] = right, [right] = STOCK, [left] = both, [both] = left }, says = "Bumper is off", shot = rightShot },
 	}
 end
 local function filmLines(slot: string, name: string): { Line }
@@ -185,8 +186,8 @@ function Menu.of(carId: string, kit: any): Menu
 	local function switch(slot: string, name: string, shot: string, option: string, blocked: { Blocked }?, takesOff: boolean?): Row
 		return { slot = slot, name = name, shot = shot, switch = option, blocked = blocks(slot, blocked), takesOff = takesOff }
 	end
-	local function bumper(slot: string, name: string, shot: string): Row
-		return pick(slot, name, shot, { plain(STOCK, "FULL"), sides("CUT", "left corner cut", "right corner cut", "both corners cut", shot .. "Left"), plain("off", "OFF") })
+	local function bumper(slot: string, name: string, shot: string, leftShot: string, rightShot: string): Row
+		return pick(slot, name, shot, { plain(STOCK, "FULL"), sides("CUT", "left corner cut", "right corner cut", "both corners cut", leftShot, rightShot), plain("off", "OFF") })
 	end
 	local function film(slot: string, name: string, shot: string, blocked: { Blocked }?): Row
 		return pick(slot, name, shot, { plain(STOCK, "OFF"), plain("fresh", "NEW"), plain("torn", "TORN") }, blocked)
@@ -215,8 +216,8 @@ function Menu.of(carId: string, kit: any): Menu
 	local families: { Family } = {
 		{ id = "builds", name = "BUILDS", shot = "full", cards = "builds", rows = {} },
 		{ id = "bumpers", name = "BUMPERS", shot = "front", picture = view(0.75, 0.28, -1, 0.15, -0.3, -0.86, 0.4), rows = {
-			bumper("front_bumper", "Front bumper", "front"),
-			bumper("rear_bumper", "Rear bumper", "bumper"),
+			bumper("front_bumper", "Front bumper", "frontBumper", "frontBumper", "frontBumperRight"),
+			bumper("rear_bumper", "Rear bumper", "rearBumper", "rearBumperLeft", "rearBumper"),
 			switch("bumper_finish", "Black bumpers", "front", "unpainted black"),
 			switch("plates", "Number plates", "plate", "empty holders", nil, true),
 		} },
@@ -224,8 +225,8 @@ function Menu.of(carId: string, kit: any): Menu
 			pick("bonnet", "Bonnet", "bonnet", { plain(STOCK, "STOCK"), plain("hammered", "DENTED"), plain("off", "OFF") }),
 			switch("bonnet_finish", "Black bonnet", "bonnet", "satin black", { noBonnet }),
 			switch("brace", "Strut bar", "bonnet", "bar", { bonnetOn }),
-			pick("fenders", "Front fenders", "front", { plain(STOCK, "ON"), sides("OFF", "left off", "right off", "both off", "frontLeft") }),
-			pick("grille", "Grille", "front", { plain(STOCK, "STOCK"), plain("black mesh", "MESH"), plain("removed", "OFF") }, { noFront }),
+			pick("fenders", "Front fenders", "front", { plain(STOCK, "ON"), sides("OFF", "left off", "right off", "both off", "fenderLeft", "fenderRight") }),
+			pick("grille", "Grille", "grille", { plain(STOCK, "STOCK"), plain("black mesh", "MESH"), plain("removed", "OFF") }, { noFront }),
 		} },
 		{ id = "stance", name = "STANCE", shot = "side", cards = "stance", slider = true, rows = {}, picture = view(1, 0.08, -0.25, 0.9, -0.5, -0.56, 0.34) },
 		{ id = "film", name = "FILM & DUST", shot = "full", picture = view(0.75, 0.6, -1, 0, 0, -0.45, 0.62, { dust = "on" }), rows = {
@@ -241,11 +242,11 @@ function Menu.of(carId: string, kit: any): Menu
 	local black: Sub = { slot = "bumper_finish", name = "Black bumpers", black = "Bumpers" }
 	local sections: { Section } = {
 		{ id = "body", name = "Body", shot = "full", panels = {}, entries = {
-			{ id = "front_bumper", name = "Front bumper", shot = "front", slot = "front_bumper", subs = { black }, panels = { "front_bumper" }, picture = view(0.6, 0.25, -1, 0.1, -0.45, -0.9, 0.38) },
-			{ id = "rear_bumper", name = "Rear bumper", shot = "bumper", slot = "rear_bumper", subs = { black }, panels = { "rear_bumper" }, picture = view(0.6, 0.25, 1, 0.1, -0.35, 0.9, 0.38) },
+			{ id = "front_bumper", name = "Front bumper", shot = "frontBumper", slot = "front_bumper", subs = { black }, panels = { "front_bumper" }, picture = view(0.6, 0.25, -1, 0.1, -0.45, -0.9, 0.38) },
+			{ id = "rear_bumper", name = "Rear bumper", shot = "rearBumper", slot = "rear_bumper", subs = { black }, panels = { "rear_bumper" }, picture = view(0.6, 0.25, 1, 0.1, -0.35, 0.9, 0.38) },
 			{ id = "bonnet", name = "Bonnet", shot = "bonnet", slot = "bonnet", subs = { { slot = "bonnet_finish", name = "Black bonnet", black = "Bonnet" }, { slot = "brace", name = "Strut bar" } } :: { Sub }, panels = { "bonnet" }, picture = view(0.5, 0.85, -1, 0, 0.1, -0.6, 0.42) },
 			{ id = "fenders", name = "Fenders", shot = "front", slot = "fenders", subs = {}, panels = { "fender_left", "fender_right" }, picture = view(1, 0.15, -0.35, 0.9, -0.15, -0.58, 0.32) },
-			{ id = "grille", name = "Grille", shot = "front", slot = "grille", subs = {}, panels = { "grille" }, picture = view(0.12, 0.12, -1, 0, -0.12, -1, 0.24) },
+			{ id = "grille", name = "Grille", shot = "grille", slot = "grille", subs = {}, panels = { "grille" }, picture = view(0.12, 0.12, -1, 0, -0.12, -1, 0.24) },
 		} },
 		{ id = "stance", name = "Stance", shot = "side", cards = "stance", panels = { "wheels" }, entries = {} },
 		{ id = "extra", name = "Extra", shot = "full", panels = {}, entries = {
@@ -262,8 +263,8 @@ function Menu.of(carId: string, kit: any): Menu
 
 	local lines: { [string]: { { Line } } } = {
 		bumpers = {
-			bumperLines("front_bumper", "Front bumper", "front"),
-			bumperLines("rear_bumper", "Rear bumper", "bumper"),
+			bumperLines("front_bumper", "Front bumper", "frontBumper", "frontBumper", "frontBumperRight"),
+			bumperLines("rear_bumper", "Rear bumper", "rearBumper", "rearBumperLeft", "rearBumper"),
 			{
 				lone("bumper_finish", "Black bumpers", "unpainted black"),
 				{ slot = "plates", name = "Number plates", on = { STOCK }, flip = { [STOCK] = "empty holders", ["empty holders"] = STOCK } },
@@ -277,8 +278,8 @@ function Menu.of(carId: string, kit: any): Menu
 				lone("brace", "Strut bar", "bar", true),
 			},
 			{
-				{ slot = "fenders", name = "Left fender", on = { STOCK, "right off" }, flip = { [STOCK] = "left off", ["left off"] = STOCK, ["right off"] = "both off", ["both off"] = "right off" }, shot = "frontLeft" },
-				{ slot = "fenders", name = "Right fender", on = { STOCK, "left off" }, flip = { [STOCK] = "right off", ["right off"] = STOCK, ["left off"] = "both off", ["both off"] = "left off" }, shot = "front" },
+				{ slot = "fenders", name = "Left fender", on = { STOCK, "right off" }, flip = { [STOCK] = "left off", ["left off"] = STOCK, ["right off"] = "both off", ["both off"] = "right off" }, shot = "fenderLeft" },
+				{ slot = "fenders", name = "Right fender", on = { STOCK, "left off" }, flip = { [STOCK] = "right off", ["right off"] = STOCK, ["left off"] = "both off", ["both off"] = "left off" }, shot = "fenderRight" },
 			},
 			{
 				{ slot = "grille", name = "Grille", on = { STOCK, "black mesh" }, flip = { [STOCK] = "removed", ["black mesh"] = "removed", removed = STOCK } },
