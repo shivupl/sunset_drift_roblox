@@ -4638,4 +4638,6 @@ A shot with `aim = "part"` is framed by client `Garage/PartShot` on the part's o
 | partShot.roomW, roomH | the room between the menus, as shares of the screen (0.54, 0.72) |
 | partShot.nearM, farM | how near and how far the eye may stand (2.3 to 6.2 m) |
 
+Randomize: `Menu.random` (`src/shared/StreetKits/Menu.luau`). `items` how few and how many it puts on (4, 7): up is a wilder car. `odds` how likely an item is beside the others' 1 (dust 1.5, skirts and plate holders 0.5, tape 0.6). `stance` the share of rolls with one (0.75); `low`, `high` the body's height in mm (-70, 20), `rake` how far its ends may differ (20), `camber` degrees (7) and `width` mm (30) at most. `face` is what the car on the button wears.
+
 The dust: `Ours.dusty` (`src/shared/StreetKits/Ours.luau`) is how far a paint goes toward the dust's colour under it: `all` on white 0.26, `dark` on black 0.42, `skirts` 0.6, `cut` and `dented` 0.4. Up is dirtier. How the dust itself lies is drawn in `tools/carbody/dustfilm.py`; a change there needs a new upload.

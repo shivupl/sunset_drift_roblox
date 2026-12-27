@@ -113,10 +113,7 @@ export type Mods = {
 	-- The stance (CarMods.stanceCode): under the finger, then let go.
 	slide: (code: string, done: boolean) -> (),
 	open: (id: string?) -> (), -- a section on PANEL, or the menu again
-	-- The ready-made builds (PANEL's), whether one is on, and on or off again.
-	builds: { CarMods.Build },
-	wears: (build: CarMods.Build) -> boolean,
-	wear: (build: CarMods.Build) -> (),
+	random: () -> (), -- other mods in place of these (PANEL's Randomize)
 	car: () -> (Model?, CarLook.Look), -- the car to picture, and its look now
 	reset: (section: CarMods.Section) -> (), -- all of it off again
 	shot: (key: string, quiet: boolean?) -> (), -- the camera to a shot (GarageConfig.shots)

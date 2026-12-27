@@ -11,9 +11,8 @@
 -- car). Until then: families (BUILDS, BUMPERS, BODY, STANCE, FILM & DUST, SPECIAL
 -- PARTS) and, over the same, Body / Stance / Extra; both in 8eb27f1. Not on
 -- their list and so on no page: the torn films (a car saved with one keeps
--- it). The ready-made builds were off with them for a day: "add "builds" back
--- to layout 3 as a bigger thing and have the other as squares below"; so they
--- are PANEL's alone, and not one of the four (`Menu.builds`). WEAR reads DAMAGE
+-- it). The five ready-made builds (Slots.builds) went the same day: "instead of a
+-- builds button, make a randomize button" (`Menu.random`). WEAR reads DAMAGE
 -- since ("change wear to damage"); its id stays `wear`.
 local ConfigLoader = require(script.Parent.Parent.ConfigLoader)
 
@@ -42,8 +41,8 @@ export type Item = {
 -- (A group with no name: the section has the one.)
 export type Group = { id: string, name: string?, items: { Item } }
 -- `slider`: the stance's sliders (ModsStance) in place of items. `picture`: its
--- tile on PANEL's menu. `builds`: the ready-made builds in place of items.
-export type Section = { id: string, name: string, shot: string, slider: boolean?, builds: boolean?, groups: { Group }, picture: Picture, panels: { string } }
+-- tile on PANEL's menu.
+export type Section = { id: string, name: string, shot: string, slider: boolean?, groups: { Group }, picture: Picture, panels: { string } }
 -- Nothing to put a part on while another slot has one of these on, and why.
 export type Blocked = { slot: string, options: { string }, says: string }
 -- The car's own panels as buttons (client ModsTouch). `pieces`: the car's
@@ -62,7 +61,7 @@ export type Panel = {
 	pair: { other: string, both: string }?,
 	listed: boolean?,
 }
-export type Menu = { sections: { Section }, builds: Section, blocked: { [string]: { Blocked } }, panels: { Panel } }
+export type Menu = { sections: { Section }, blocked: { [string]: { Blocked } }, panels: { Panel } }
 
 local Menu = {}
 
@@ -80,11 +79,20 @@ Menu.held = {
 -- when that does. (The strut bar and the engine show with the bonnet off.)
 Menu.needs = { brace = { "bonnet", "off" }, misc_engine = { "bonnet", "off" } } :: { [string]: { string } }
 
--- The ready-made builds' names, in the order of Slots.builds.
-Menu.builds = { "Corner cut", "Fresh delivery", "Stripped", "Low and polished", "Desert run" }
-
--- What else a build takes, on a car that has it. (Slots.builds is as delivered.)
-Menu.buildsToo = { [3] = { skirts = "off" } } :: { [number]: { [string]: string } }
+-- What RANDOMIZE puts on a car (CarMods.random): this many of the page's items
+-- (fewer to more; one that cannot go on beside the others is left out), each as
+-- likely as its number here (1 where it has none), and in `stance` of the rolls
+-- a stance: the body between `low` and `high` mm, its ends no more than `rake`
+-- apart, the wheels leaning and out up to `camber` degrees and `width` mm. Short
+-- of the sliders' ends, which are for a hand to choose. `face`: what the car
+-- wears in the button's picture.
+Menu.random = {
+	items = { 4, 7 },
+	odds = { dust = 1.5, skirts = 0.5, plates = 0.5, film_tape = 0.6 } :: { [string]: number },
+	stance = 0.75,
+	low = -70, high = 20, rake = 20, camber = 7, width = 30,
+	face = { front_bumper = "left corner cut", bonnet_finish = "satin black" } :: { [string]: string },
+}
 
 local STOCK = "stock"
 
@@ -100,7 +108,7 @@ local function wearing(v: Picture, wear: { [string]: string }): Picture
 	return { from = v.from, at = v.at, span = v.span, wear = wear }
 end
 
--- The whole car, for a build: from its left, where a build's cut corners are.
+-- The whole car, from its left (behind Randomize).
 Menu.whole = view(-0.75, 0.3, -1, 0, -0.08, 0, 1.02)
 
 local V = {
@@ -293,8 +301,7 @@ function Menu.of(carId: string, kit: any): Menu
 	end
 	table.insert(panels, listed(carId, kit, "brace", "bar"))
 	table.insert(panels, listed(carId, kit, "plates", "empty holders"))
-	local builds: Section = { id = "builds", name = "Builds", shot = "full", builds = true, panels = {}, picture = Menu.whole, groups = {} }
-	return { sections = sections, builds = builds, blocked = blocked, panels = panels }
+	return { sections = sections, blocked = blocked, panels = panels }
 end
 
 return Menu

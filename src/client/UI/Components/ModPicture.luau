@@ -73,7 +73,7 @@ end
 -- or its foot is all bare ground.
 local NEAR = 2.2
 -- The whole car fills a tile this many times as wide as it is high. (At 2.1 its
--- wheels were cut off along the foot of PANEL's builds.)
+-- wheels were cut off along the foot of PANEL's big tile.)
 local LOW = 1.7
 local function closeup(tile: Frame, carId: string, want: CarMods.Picture, wears: ((CarLook.Look) -> CarMods.Choices)?, car: () -> (Model?, CarLook.Look), near: boolean?)
 	local dressed: string? = nil
@@ -194,10 +194,10 @@ function ModPicture.section(tile: Frame, carId: string, section: CarMods.Section
 	end else nil, car)
 end
 
--- A ready-made build, whole.
-function ModPicture.build(tile: Frame, carId: string, build: CarMods.Build, car: () -> (Model?, CarLook.Look))
+-- The whole car with these mods on and no others.
+function ModPicture.whole(tile: Frame, carId: string, choices: CarMods.Choices, car: () -> (Model?, CarLook.Look))
 	closeup(tile, carId, CarMods.whole, function(): CarMods.Choices
-		return CarMods.decode(carId, build.word)
+		return choices
 	end, car)
 end
 

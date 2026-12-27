@@ -66,8 +66,6 @@ export type Group = Menu.Group
 export type Item = Menu.Item
 export type Panel = Menu.Panel
 export type Picture = Menu.Picture
--- A ready-made build: a whole word of mods.
-export type Build = { id: string, name: string, word: string }
 
 CarMods.STOCK = "stock"
 CarMods.whole = Menu.whole
@@ -367,12 +365,7 @@ function CarMods.sections(carId: string): { Section }
 	return if k then k.menu.sections else {}
 end
 
--- (The builds too, which are PANEL's alone and not among `sections`.)
 function CarMods.section(carId: string, id: string): Section?
-	local k = of(carId)
-	if k and id == k.menu.builds.id then
-		return k.menu.builds
-	end
 	for _, s in CarMods.sections(carId) do
 		if s.id == id then
 			return s
@@ -404,36 +397,6 @@ end
 
 function CarMods.reads(item: Item, choices: Choices): boolean
 	return table.find(item.on, choices[item.slot] or CarMods.STOCK) ~= nil
-end
-
--- The ready-made builds (Slots.builds), without what this game cannot show or
--- holds out.
-function CarMods.builds(carId: string): { Build }
-	local out: { Build } = {}
-	if not of(carId) then
-		return out
-	end
-	for i, b in Slots.builds do
-		local choices: Choices = {}
-		for _, list in { b.kit, Menu.buildsToo[i] or {} } :: { { [string]: string } } do
-			for slot, option in list do
-				if CarMods.offered(carId, slot, option) then
-					choices[slot] = option
-				end
-			end
-		end
-		local stance = CarMods.stanceCode(b.stance)
-		if stance ~= CarMods.STOCK then
-			choices[STANCE] = stance
-		end
-		table.insert(out, { id = `build_{i}`, name = Menu.builds[i], word = CarMods.encode(carId, choices) or "" })
-	end
-	return out
-end
-
--- Whether a look is a build, just as it comes.
-function CarMods.wears(carId: string, look: { [string]: any }, build: Build): boolean
-	return CarMods.clean(carId, look.mods) == build.word
 end
 
 -- The car's own panels as buttons, and what a tap on one makes of its slot;
@@ -506,7 +469,7 @@ function CarMods.changed(item: Item, choices: Choices): boolean
 end
 
 -- How many of a section's items are changed, or of the whole page's (`section` nil);
--- a stance is one, and so is a build.
+-- a stance is one.
 function CarMods.count(carId: string, look: { [string]: any }, section: Section?): number
 	local choices = CarMods.shown(carId, look)
 	local n = 0
@@ -514,13 +477,6 @@ function CarMods.count(carId: string, look: { [string]: any }, section: Section?
 	for _, s in counted do
 		if s.slider and choices[STANCE] then
 			n += 1
-		end
-		if s.builds then
-			for _, build in CarMods.builds(carId) do
-				if CarMods.wears(carId, look, build) then
-					n += 1
-				end
-			end
 		end
 		for _, group in s.groups do
 			for _, item in group.items do
@@ -569,9 +525,6 @@ end
 -- The word with every item of a section as it came. (Item by item: a deleted
 -- bumper and a cut one are one slot in two sections.)
 function CarMods.cleared(carId: string, look: { [string]: any }, section: Section): string?
-	if section.builds then
-		return if CarMods.count(carId, look, section) > 0 then nil else CarMods.clean(carId, look.mods)
-	end
 	local with = table.clone(look)
 	if section.slider then
 		with.mods = CarMods.set(carId, with, STANCE, CarMods.STOCK)
@@ -585,6 +538,70 @@ function CarMods.cleared(carId: string, look: { [string]: any }, section: Sectio
 		end
 	end
 	return with.mods
+end
+
+-- A car's mods thrown together (Menu.random): never the ones it has on (`now`)
+-- and never none. One the page would not let a player put on beside the others
+-- is not among them.
+local TRIES = 12
+local function thrown(carId: string, rng: Random): string?
+	local how = Menu.random
+	local left: { Item } = {}
+	for _, s in CarMods.sections(carId) do
+		for _, group in s.groups do
+			table.move(group.items, 1, #group.items, #left + 1, left)
+		end
+	end
+	local look: { [string]: any } = {}
+	for _ = 1, rng:NextInteger(how.items[1], how.items[2]) do
+		local sum = 0
+		for _, item in left do
+			sum += how.odds[item.id] or 1
+		end
+		local at = rng:NextNumber(0, sum)
+		for i, item in left do
+			at -= how.odds[item.id] or 1
+			if at <= 0 or i == #left then
+				table.remove(left, i)
+				local choices = CarMods.decode(carId, look.mods)
+				local to = CarMods.flipped(carId, item, choices)
+				if to and not CarMods.changed(item, choices) then
+					look.mods = CarMods.set(carId, look, item.slot, to)
+				end
+				break
+			end
+		end
+	end
+	-- (A film, and then the bonnet under it off.)
+	for slot in CarMods.decode(carId, look.mods) do
+		if CarMods.stopped(carId, slot, CarMods.decode(carId, look.mods)) then
+			look.mods = CarMods.set(carId, look, slot, CarMods.STOCK)
+		end
+	end
+	if rng:NextNumber() < how.stance then
+		local front = rng:NextNumber(how.low, how.high)
+		local camber, width = rng:NextNumber(0, how.camber), rng:NextNumber(0, how.width)
+		look.mods = CarMods.set(carId, look, STANCE, CarMods.stanceCode({
+			front = front,
+			rear = math.clamp(front + rng:NextNumber(-how.rake, how.rake), how.low, how.high),
+			camberFront = camber,
+			camberRear = camber,
+			widthFront = width,
+			widthRear = width,
+		}))
+	end
+	return look.mods
+end
+
+function CarMods.random(carId: string, now: string?, rng: Random): string?
+	local was = CarMods.clean(carId, now)
+	for _ = 1, TRIES do
+		local word = thrown(carId, rng)
+		if word and word ~= was then
+			return word
+		end
+	end
+	return was
 end
 
 ------------------------------------------------------------------------

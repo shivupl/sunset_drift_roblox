@@ -282,26 +282,38 @@ local function car(t: T, CAR: string)
 		t.eq(CarMods.decode(CAR, (CarMods.set(CAR, {}, slot, options(slot)[2]))).bonnet, "off", `{CAR}: its {slot} takes the bonnet off`)
 	end
 
-	-- The ready-made builds: on PANEL alone, each on by one tap and off again.
-	local ready = CarMods.section(CAR, "builds") :: CarMods.Section
-	t.ok(ready ~= nil and ready.builds == true and not table.find(CarMods.sections(CAR), ready), `{CAR}: the builds are found, and none of the four`)
-	local builds = CarMods.builds(CAR)
-	t.eq(#builds, #Slots.builds, `{CAR}: every build is there`)
-	for i, build in builds do
-		local look = { mods = build.word }
-		t.ok(build.name ~= nil and build.word ~= "" and CarMods.isWord(build.word), `{CAR}: build {i} has a name and a word`)
-		t.eq(CarMods.clean(CAR, build.word), build.word, `{CAR}: {build.name} saves as it is`)
-		for slot in CarMods.decode(CAR, build.word) do
-			t.ok(not held(slot), `{CAR}: {build.name} has nothing held out ({slot})`)
+	-- Randomize: every throw is a word the car can wear as it is, other than the
+	-- one it has on, with nothing a tap on the page could not have put there.
+	local rng = Random.new(7)
+	local now: string? = nil
+	local seen: { [string]: boolean } = {}
+	local clean, new, fits, some = true, true, true, true
+	for _ = 1, 60 do
+		local word = CarMods.random(CAR, now, rng)
+		new = new and word ~= now
+		clean = clean and word ~= nil and CarMods.isWord(word) and CarMods.clean(CAR, word) == word
+		local choices = CarMods.decode(CAR, word)
+		for slot in choices do
+			fits = fits and not held(slot) and CarMods.stopped(CAR, slot, choices) == nil
 		end
-		for _, other in builds do
-			t.ok(CarMods.wears(CAR, look, other) == (other == build), `{CAR}: {build.name} is not {other.name}`)
+		for slot, need in Menu.needs do
+			fits = fits and (choices[slot] == nil or choices[need[1]] == need[2])
 		end
-		t.eq(CarMods.count(CAR, look, ready), 1, `{CAR}: {build.name} counts`)
-		t.eq(CarMods.cleared(CAR, look, ready), nil, `{CAR}: the builds' Reset takes {build.name} off`)
+		some = some and CarMods.count(CAR, { mods = word }) > 0
+		seen[word or ""] = true
+		now = word
 	end
-	t.eq(CarMods.count(CAR, { mods = "A1" }, ready), 0, `{CAR}: a mod by itself is no build`)
-	t.eq(CarMods.cleared(CAR, { mods = "A1" }, ready), "A1", `{CAR}: and the builds' Reset leaves it`)
+	local kinds = 0
+	for _ in seen do
+		kinds += 1
+	end
+	t.ok(clean, `{CAR}: a random word saves as it is`)
+	t.ok(new and kinds > 50, `{CAR}: and is another each time ({kinds} of 60)`)
+	t.ok(fits, `{CAR}: with nothing held out or stopped in it`)
+	t.ok(some, `{CAR}: and never none`)
+	for slot, option in Menu.random.face do
+		t.ok(CarMods.offered(CAR, slot, option), `{CAR}: the button's picture can wear {slot}`)
+	end
 
 	-- By the car's own panels.
 	for _, panel in CarMods.panels(CAR) do

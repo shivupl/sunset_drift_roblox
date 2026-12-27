@@ -8,9 +8,10 @@
 -- place (the menu was the garage's own panel, in other letters and colours),
 -- `M.wide` across where the items' panel is 246, and no taller than what is on
 -- it; the car's room is that much wider and the car stands in its middle.
---   menu    how many mods are on, and Reset (all of them); BUILDS as a big
---           picture, the four sections as squares under it ("add "builds" back
---           to layout 3 as a bigger thing and have the other as squares below")
+--   menu    how many mods are on, and Reset (all of them); RANDOMIZE as a big
+--           button, the four sections as squares under it ("instead of a builds
+--           button, make a randomize button with like a randomize icon ... and
+--           some image in the background": the car itself, dimmed)
 --   a page  its name, which goes back, and Reset (its own); a list of lines
 --           (StreetKits/Menu), each ON or OFF by one tap
 -- A line that is on is green from end to end and says so; one that is off has
@@ -20,10 +21,11 @@
 -- turned says why in that place. On a PC a page's lines close up until all of
 -- them are in sight; a finger's keep their height, and the list scrolls.
 -- STANCE is its sliders (ModsStance). A part's line under the pointer lights
--- that part on the car (ModsMenu.touch); the menu's tiles and the builds do not.
+-- that part on the car (ModsMenu.touch); the menu's tiles do not.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CarMods = require(Shared:WaitForChild("CarMods"))
+local Menu = require(Shared:WaitForChild("StreetKits"):WaitForChild("Menu"))
 local UI = script.Parent.Parent
 local Client = UI.Parent
 local Make = require(UI:WaitForChild("Make"))
@@ -35,6 +37,7 @@ local ModsForm = require(script.Parent:WaitForChild("ModsForm"))
 local ModsMenu = require(script.Parent:WaitForChild("ModsMenu"))
 local ModsStance = require(script.Parent:WaitForChild("ModsStance"))
 local ModsTouch = require(script.Parent:WaitForChild("ModsTouch"))
+local ShuffleIcon = require(script.Parent:WaitForChild("ShuffleIcon"))
 local Types = require(Client:WaitForChild("Garage"):WaitForChild("Looks"):WaitForChild("Types"))
 
 local ModsPlain = {}
@@ -42,17 +45,18 @@ local ModsPlain = {}
 -- Drawing pixels. `wide`: the sheet (188 is the least where "Front bumper" and
 -- DELETED stand on a line whole); `side`: from the car's room to it. A line's
 -- height at most, and at least on a PC (`least`); a group's name over its
--- lines. `plate`: the name under a picture, which runs `under` it; BUILDS' tile at most and at least,
--- a build's. `face`: the build on BUILDS' tile while none is on (Stripped).
+-- lines. `plate`: the name under a picture, which runs `under` it; RANDOMIZE at most and at least, and
+-- its icon's height.
 local M = {
 	wide = 188, side = 8, pad = 8, gap = 6, corner = 14, inner = 8,
 	head = 34, reset = 54, line = 37, least = 24, between = 2, group = 22, bar = 3,
-	plate = 24, under = 10, big = 116, bigLeast = 64, build = 74, buildTouch = 86, badge = 18,
-	text = 15, word = 13, title = 17, tiny = 9, why = 84, face = 3,
+	plate = 24, under = 10, big = 116, bigLeast = 64, icon = 36, badge = 18,
+	text = 15, word = 13, title = 17, tiny = 9, why = 84,
 }
 -- The garage's dusk, darker; green is what is on, and nothing else is.
 local TONE = {
 	sheet = ModsForm.color.sheet,
+	dim = 0.45, -- the dusk over RANDOMIZE's picture, so its icon stands out
 	line = Color3.fromHex("#2A2335"),
 	over = Color3.fromHex("#3B3249"),
 	on = Color3.fromHex("#1E9E4A"),
@@ -198,42 +202,26 @@ function ModsPlain.build(area: ModsForm.Area, ctx: Types.Ctx, mods: Types.Mods):
 	local y = 0
 
 	-- The menu: all of it in sight, the squares lower where the room is short.
-	local builds = CarMods.section(mods.carId, "builds")
 	if not section then
 		local side = math.floor((inner - M.gap) / 2)
 		local rows = math.ceil(#mods.sections / 2)
-		local tall = math.min(side, math.floor((room - (if builds then M.bigLeast + M.gap else 0) - (rows - 1) * M.gap) / rows))
-		if builds then
-			-- (In the build that is on, or else the one that shows most.)
-			local pictured = mods.builds[M.face]
-			for _, build in mods.builds do
-				if mods.wears(build) then
-					pictured = build
-				end
-			end
-			local big = math.clamp(room - rows * (tall + M.gap), M.bigLeast, M.big)
-			local b, _, label = card(list, "Section_" .. builds.id, ModsMenu.name(builds), inner, big, 0, function(picture)
-				ModPicture.build(picture, mods.carId, pictured, mods.car)
-			end)
-			label.Size = UDim2.fromOffset(50, M.plate)
-			local which = text(b, "Which", "", M.word)
-			which.TextXAlignment = Enum.TextXAlignment.Right
-			which.Position = UDim2.fromOffset(62, big - M.plate)
-			which.ZIndex = 3
-			which.Size = UDim2.fromOffset(inner - 70, M.plate)
-			table.insert(paints, function()
-				which.Text = ""
-				for _, build in mods.builds do
-					if mods.wears(build) then
-						which.Text = build.name
-					end
-				end
-			end)
-			ctx.tap(b, list, function()
-				mods.open(builds.id)
-			end, press(b))
-			y = big + M.gap
-		end
+		local tall = math.min(side, math.floor((room - M.bigLeast - rows * M.gap) / rows))
+		local big = math.clamp(room - rows * (tall + M.gap), M.bigLeast, M.big)
+		local dice, _, word = card(list, "Randomize", Loc.t("garage.mods.random", nil, "Randomize"), inner, big, 0, function(picture)
+			ModPicture.whole(picture, mods.carId, Menu.random.face, mods.car)
+		end)
+		word.TextXAlignment = Enum.TextXAlignment.Center
+		local dim = Make.frame(dice, "Dim", TONE.sheet, TONE.dim)
+		dim.Size = UDim2.fromOffset(inner, big - M.plate)
+		dim.ZIndex = 2
+		Make.corner(dim, M.inner)
+		local icon = ShuffleIcon.new(dice, math.min(M.icon, big - M.plate - 8))
+		icon.AnchorPoint = Vector2.new(0.5, 0.5)
+		icon.Position = UDim2.fromOffset(inner / 2, (big - M.plate) / 2)
+		icon.ImageColor3 = TONE.ink
+		icon.ZIndex = 3
+		ctx.tap(dice, list, mods.random, press(dice))
+		y = big + M.gap
 		for i, s in mods.sections do
 			local b, _, label = card(list, "Section_" .. s.id, ModsMenu.name(s), side, tall, M.under, function(picture)
 				ModPicture.section(picture, mods.carId, s, mods.car)
@@ -274,32 +262,6 @@ function ModsPlain.build(area: ModsForm.Area, ctx: Types.Ctx, mods: Types.Mods):
 			by()
 		end
 		table.insert(paints, paint)
-	elseif section.builds then
-		local n = #mods.builds
-		local tall = if ctx.touch then M.buildTouch else math.clamp(math.floor((room + M.gap) / n) - M.gap, M.build, M.buildTouch)
-		for _, build in mods.builds do
-			local b, set, label = card(list, "Build_" .. build.id, build.name, inner, tall, 0, function(picture)
-				ModPicture.build(picture, mods.carId, build, mods.car)
-			end)
-			b.Position = UDim2.fromOffset(0, y)
-			label.Size = UDim2.fromOffset(inner - 50, M.plate)
-			local state = text(b, "State", "", M.word)
-			state.TextXAlignment = Enum.TextXAlignment.Right
-			state.Position = UDim2.fromOffset(inner - 42, tall - M.plate)
-			state.ZIndex = 3
-			state.Size = UDim2.fromOffset(34, M.plate)
-			table.insert(paints, function()
-				local on = mods.wears(build)
-				set(on)
-				state.Text = if on then "ON" else "OFF"
-				state.TextColor3 = if on then TONE.ink else TONE.quiet
-			end)
-			ctx.tap(b, list, function()
-				mods.wear(build)
-			end)
-			y += tall + M.gap
-		end
-		y -= M.gap
 	end
 
 	-- The lines.

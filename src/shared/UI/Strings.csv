@@ -12,7 +12,7 @@ garage.tab.lights,LIGHTS,Garage category. UNREVIEWED,,LIGHTS,أنوار
 garage.tab.decal,SUN STRIPS,Garage category. UNREVIEWED,,SUN STRIPS,شريط
 garage.tab.exhaust,EXHAUST,Garage category. UNREVIEWED,,EXHAUST,اكزوز
 garage.tab.mods,MODS,Garage category: body mods. UNREVIEWED,,MODS,تعديل
-garage.mods.builds,Builds,Garage MODS section: ready-made sets of mods. UNREVIEWED,,Builds,تجهيزات
+garage.mods.random,Randomize,Garage MODS button: a random set of mods on the car. UNREVIEWED,,Randomize,عشوائي
 garage.mods.deletes,Deletes,Garage MODS section: panels taken off. UNREVIEWED,,Deletes,الفك
 garage.mods.wear,Damage,"Garage MODS section: film, dust, cuts and dents. UNREVIEWED",,Damage,الأضرار
 garage.mods.film,Film and dust,Garage MODS group in Damage. UNREVIEWED,,Film and dust,نايلون وغبار

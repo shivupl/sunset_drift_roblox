@@ -1612,6 +1612,7 @@ local function chooseView(id: string)
 end
 
 -- The MODS page for a layout that draws its families (Types.Mods).
+local dice = Random.new()
 local function modsNow(): Types.Mods?
 	if tab ~= "mods" then
 		return nil
@@ -1644,13 +1645,9 @@ local function modsNow(): Types.Mods?
 		open = function(id: string?)
 			chooseView(id or "menu")
 		end,
-		builds = CarMods.builds(forCar),
-		wears = function(build: CarMods.Build)
-			return CarMods.wears(forCar, draftLook(), build)
-		end,
-		wear = function(build: CarMods.Build)
+		random = function()
 			if not sheet then
-				putMods(if CarMods.wears(forCar, draftLook(), build) then nil else build.word, nil, GarageConfig.FULL)
+				putMods(CarMods.random(forCar, draftLook().mods, dice), nil, GarageConfig.FULL)
 			end
 		end,
 		car = function()

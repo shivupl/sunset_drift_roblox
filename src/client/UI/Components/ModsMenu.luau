@@ -39,8 +39,8 @@ ModsMenu.button = button
 -- 2026-12-27: "the other 2 layouts i like the hover effect that they have ... try
 -- to do the same for layout 3"): the panel of the car under the pointer lights,
 -- and tapped it opens its section, or shows its line on the page that is open
--- (`here`). A line lights its own part (ModsPlain); the menu's tiles and the
--- builds light nothing: "the hover should be for each individual part not for the
+-- (`here`). A line lights its own part (ModsPlain); the menu's tiles
+-- light nothing: "the hover should be for each individual part not for the
 -- larger menu options".
 -- The item a page is opened for.
 ModsMenu.sought = nil :: string?
