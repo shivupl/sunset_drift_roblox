@@ -90,6 +90,9 @@ local function car(t: T, CAR: string)
 	t.ok(CarMods.isWord(fullWord), `{CAR}: every slot at once still fits`)
 	t.eq(CarMods.clean(CAR, fullWord), fullWord, `{CAR}: and comes back the same`)
 	t.eq(CarMods.clean(CAR, CarMods.encode(CAR, { wheels = "black steel", dust = "on" })), "T1", `{CAR}: held slots are dropped`)
+	-- (Any mod at all sets the Karolla's drift kit aside, so none must not.)
+	t.ok(not CarMods.any(CAR, CarMods.encode(CAR, { wheels = "black steel" })) and not CarMods.any(CAR, nil), `{CAR}: only held slots, or none, is no mods`)
+	t.ok(CarMods.any(CAR, "T1"), `{CAR}: one mod is some`)
 
 	-- The kit names things that are there.
 	for name, piece in kit.pieces do

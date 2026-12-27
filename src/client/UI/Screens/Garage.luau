@@ -5206,11 +5206,17 @@ local function tilesClean2x(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom
 	local mineGap = 12
 	local partsRoom = sideRoom - (if mine then wideH + mineGap else 0)
 	local rows = math.max(math.ceil(#parts / 2), 1)
-	local tileH = math.min(82, math.floor((partsRoom - (rows - 1) * gap) / rows))
+	-- DRIFT KIT or BUMPER stands in the cell beside the last part. With MODS that
+	-- cell is taken, and it is a bar under the grid (from 2026-12-26 to 12-28 the
+	-- Karolla had none on a phone).
+	local barH = 46
+	local bar = dressed and ctx.comesOff ~= nil and #parts % 2 == 0
+	local barRoom = if bar then barH + gap else 0
+	local tileH = math.min(82, math.floor((partsRoom - barRoom - (rows - 1) * gap) / rows))
 	local gridH = rows * tileH + (rows - 1) * gap
 	-- Nudge the 2x3 parts grid down slightly so it sits comfortably below the
 	-- top bar and closer to the bottom MY CARS + REV row (which stays anchored).
-	local gridY = math.min(24, math.floor(math.max(0, partsRoom - gridH) * 0.58))
+	local gridY = math.min(24, math.floor(math.max(0, partsRoom - gridH) * 0.58), math.max(0, partsRoom - gridH - barRoom))
 	local rail = Make.frame(root, "Rail")
 	rail.Position = UDim2.fromOffset(m.margin, bodyY)
 	rail.Size = UDim2.fromOffset(gridW, sideRoom)
@@ -5272,14 +5278,14 @@ local function tilesClean2x(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom
 	end
 
 	-- DRIFT KIT or BUMPER in the cell after the last part (beside EXHAUST): a tile as
-	-- theirs, its switch under the word.
+	-- theirs, its switch under the word; or the bar, icon, word and switch in a row.
 	local paintExtra: (() -> ())? = nil
-	if dressed and ctx.comesOff and #parts % 2 == 1 then
+	if dressed and ctx.comesOff then
 		local sp = ctx.comesOff
-		local faceH = tileH - lift
+		local faceH = (if bar then barH else tileH) - lift
 		local b = extraButton(rail, ctx)
-		b.Position = UDim2.fromOffset(tileW + gap, gridY + (rows - 1) * (tileH + gap))
-		b.Size = UDim2.fromOffset(tileW, faceH)
+		b.Position = if bar then UDim2.fromOffset(0, gridY + gridH + gap) else UDim2.fromOffset(tileW + gap, gridY + (rows - 1) * (tileH + gap))
+		b.Size = UDim2.fromOffset(if bar then gridW else tileW, faceH)
 		local face, lip = Make.raiseBox(b, Theme.color.block, Theme.color.lip, 10)
 		local fade = Instance.new("UIGradient")
 		fade.Parent = face
@@ -5299,6 +5305,14 @@ local function tilesClean2x(root: Frame, ctx: Types.Ctx, bodyY: number, sideRoom
 		cap.Parent = label
 		local sw = ExtraSwitch.new(b)
 		sw.root.Position = UDim2.fromOffset(math.floor((tileW - ExtraSwitch.w) / 2), y + size + 2 + 14 + 3)
+		if bar then
+			drawn.root.Size = UDim2.fromOffset(22, 22)
+			drawn.root.Position = UDim2.fromOffset(12, math.floor((faceH - 22) / 2))
+			label.Position = UDim2.fromOffset(41, math.floor((faceH - 14) / 2))
+			label.Size = UDim2.fromOffset(gridW - 41 - ExtraSwitch.w - 16, 14)
+			label.TextXAlignment = Enum.TextXAlignment.Left
+			sw.root.Position = UDim2.fromOffset(gridW - ExtraSwitch.w - 10, math.floor((faceH - ExtraSwitch.h) / 2))
+		end
 		paintExtra = function()
 			local slot = sp.slot()
 			b.Visible = slot ~= nil

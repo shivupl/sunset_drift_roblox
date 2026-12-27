@@ -259,7 +259,7 @@ local function extraOf(carId: string, look: CarLook.Look): (CarCosmeticMounts.Ex
 	local e = mounts and mounts.extra
 	-- (With body mods on, the Karolla is its street self: the kit was made to
 	-- that one's bumpers and wheels, street-kits/README.md.)
-	return e, e ~= nil and ((look :: any)[e.slot] == CarLook.OFF or (look.mods ~= nil and CarMods.kitOf(carId) ~= nil))
+	return e, e ~= nil and ((look :: any)[e.slot] == CarLook.OFF or CarMods.any(carId, look.mods))
 end
 
 -- The parts of a body it is about, with how the catalog builds them (not how
@@ -1150,10 +1150,13 @@ function CarCosmetics.apply(model: Model, look: CarLook.Look, carId: string)
 	-- The car's body mods (CarKit): its new pieces first, so the paint and the
 	-- rims below go on them too; what they take off and recolour after.
 	local kitPainted, kitRims, kitGlass, mods = CarKit.fit(model, body, carId, look, function()
-		-- Their meshes came after the look was put on: once more, if it is
-		-- still the look the car wears.
-		if s.look == look and states[model] == s and s.body.Parent then
-			CarCosmetics.apply(model, look, carId)
+		-- Their meshes came after the look was put on: once more, in the look
+		-- the car wears by now, if its mods are still these. (Asked of the look
+		-- itself until 2026-12-28: a paint chosen while a bumper loaded left the
+		-- bumper off for good.)
+		local now = s.look
+		if now and now.mods == look.mods and states[model] == s and s.body.Parent then
+			CarCosmetics.apply(model, now, carId)
 			local cb = CarCosmetics.onApplied
 			if cb and watching[model] then
 				task.spawn(cb, model)

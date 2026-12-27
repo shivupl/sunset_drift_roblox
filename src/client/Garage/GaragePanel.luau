@@ -1318,14 +1318,14 @@ local extraToken = 0
 -- (With body mods on, the Karolla is its street self: CarCosmetics.)
 local function extraOn(slot: Slot): boolean
 	local draft = draftLook()
-	return slotValue(draft, slot) == "" and not (draft.mods and CarMods.kitOf(carId))
+	return slotValue(draft, slot) == "" and not CarMods.any(carId, draft.mods)
 end
 local function flipExtra()
 	local slot = CarCosmetics.extraSlot(carId)
 	if not slot then
 		return
 	end
-	if draftLook().mods and CarMods.kitOf(carId) then
+	if CarMods.any(carId, draftLook().mods) then
 		toast("Reset MODS to fit the drift kit", "info")
 		return
 	end
@@ -1349,12 +1349,21 @@ end
 -- camera goes to the part. `frees`: the garage's own item it takes the place
 -- of (an exhaust tip, a tint).
 -- `sliding`: a stance slider under the finger. Seen at once; sent, heard and
--- looked at once it is let go.
+-- looked at once it is let go, or once its page is left with the finger still
+-- on it (settleSlide): that was shown and never saved until 2026-12-28.
+local unsent = false
+local function settleSlide()
+	if unsent then
+		unsent = false
+		sendEquip(CarLook.MODS)
+	end
+end
 local function putMods(word: string?, frees: string?, shot: string, sliding: boolean?, kind: string?)
 	previewing = nil
 	peekToken += 1
 	peek = nil
 	want[CarLook.MODS] = word or ""
+	unsent = sliding == true
 	if sliding then
 		refresh()
 		return
@@ -1423,7 +1432,21 @@ local function chooseCar(id: string)
 	-- The items read the car (the Factory swatch, paint, plate art); MY CARS
 	-- itself only repaints, so its list keeps its scroll.
 	if tabsChange then
+		-- (The page is laid out again, its list as far down as it was: until
+		-- 2026-12-28 it went back to the top, away from the car just picked.)
+		local g = gui
+		local was = if g and tab == "cars" then g:FindFirstChild("Grid", true) else nil
+		local down = if was and was:IsA("ScrollingFrame") then was.CanvasPosition else nil
 		buildView(false, true)
+		if g and down then
+			task.spawn(function()
+				task.wait() -- (its cards laid out)
+				local list = g:FindFirstChild("Grid", true)
+				if gui == g and tab == "cars" and list and list:IsA("ScrollingFrame") then
+					list.CanvasPosition = down
+				end
+			end)
+		end
 	elseif tab ~= "cars" then
 		fillTab()
 	end
@@ -1584,6 +1607,7 @@ local function chooseTab(id: string)
 		return
 	end
 	GarageSounds.play("tab")
+	settleSlide()
 	-- (MODS tapped again goes back to its menu.)
 	if tab ~= id or (id == "mods" and currentView().id ~= "menu") then
 		tab = id :: Tab
@@ -1602,6 +1626,7 @@ local function chooseView(id: string)
 		return
 	end
 	GarageSounds.play("tab")
+	settleSlide()
 	if subTab[tab] ~= id and currentView().id ~= id then
 		subTab[tab] = id
 		fillTab()
@@ -2166,6 +2191,7 @@ local function onLeave()
 	if SpawnMenu.isOpen() then
 		SpawnMenu.close()
 	end
+	settleSlide()
 	inside = false
 	Players.LocalPlayer:SetAttribute(OPEN_ATTRIBUTE, nil)
 	Rev.detach()

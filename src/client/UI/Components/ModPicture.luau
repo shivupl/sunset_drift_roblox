@@ -52,8 +52,11 @@ end
 
 -- Close-ups already drawn, by what is in them: a section shown again, or the
 -- same part in another place, is a copy. Emptied when the car's own look
--- changes (its paint is in every one).
+-- changes (its paint is in every one), and the oldest goes past KEEP: each is
+-- the car's own pieces over again, and every roll of Randomize makes new ones.
+local KEEP = 16
 local drawn: { [string]: ViewportFrame } = {}
+local order: { string } = {}
 local drawnFor = ""
 function ModPicture.lookKey(carId: string, worn: CarLook.Look): string
 	local out = { carId }
@@ -77,10 +80,12 @@ local LOW = 1.7
 local function closeup(tile: Frame, carId: string, want: CarMods.Picture, wears: ((CarLook.Look) -> CarMods.Choices)?, car: () -> (Model?, CarLook.Look), only: { string }?, tint: Color3?)
 	local dressed: string? = nil
 	task.spawn(function()
-		if wears then
-			local _, worn = car()
-			BodyBuilder.fetchIds(CarMods.needed(carId, CarMods.encode(carId, wears(worn)), {}))
-		end
+		-- (Of the car as it stands too: a mod just put on may still be loading,
+		-- and the picture without it would be kept as the one with it.)
+		local _, wornNow = car()
+		local need = if wears then CarMods.needed(carId, CarMods.encode(carId, wears(wornNow)), {}) else CarMods.needed(carId, wornNow.mods, wornNow)
+		local late = #BodyBuilder.lackingIds(need) > 0
+		BodyBuilder.fetchIds(need)
 		later(function()
 			local model, worn = car()
 			if not tile:IsDescendantOf(game) or not model or model:GetAttribute(VehicleRig.CAR_ID_ATTRIBUTE) ~= carId then
@@ -97,6 +102,7 @@ local function closeup(tile: Frame, carId: string, want: CarMods.Picture, wears:
 					old:Destroy()
 				end
 				table.clear(drawn)
+				table.clear(order)
 				drawnFor = look
 			end
 			local aspect = math.max(tile.AbsoluteSize.X, 1) / math.max(tile.AbsoluteSize.Y, 1)
@@ -114,7 +120,7 @@ local function closeup(tile: Frame, carId: string, want: CarMods.Picture, wears:
 			port.Size = UDim2.fromScale(1, 1)
 			port.Ambient, port.LightColor, port.LightDirection = EYE.ambient, EYE.light, EYE.lightFrom
 			local base = VehicleRig.handles(model).chassis.CFrame
-			local other = dressed ~= nil and shown.mods ~= worn.mods
+			local other = late or (dressed ~= nil and shown.mods ~= worn.mods)
 			local drew = false
 			if tint then
 				port.ImageColor3 = tint
@@ -176,6 +182,12 @@ local function closeup(tile: Frame, carId: string, want: CarMods.Picture, wears:
 			elseif ok then
 				Make.corner(port :: any, Theme.radius.md)
 				drawn[key] = port:Clone()
+				table.insert(order, key)
+				if #order > KEEP then
+					local oldest = table.remove(order, 1) :: string
+					drawn[oldest]:Destroy()
+					drawn[oldest] = nil
+				end
 				port.Parent = tile
 			else
 				port:Destroy()

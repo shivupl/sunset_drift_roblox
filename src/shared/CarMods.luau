@@ -313,6 +313,12 @@ function CarMods.decode(carId: string, word: any): Choices
 	return out
 end
 
+-- Whether a word puts anything on this car. (One saved with only what is held
+-- out of the game now does not.)
+function CarMods.any(carId: string, word: any): boolean
+	return next(CarMods.decode(carId, word)) ~= nil
+end
+
 -- A word as this car's kit would write it (junk dropped), or nil.
 function CarMods.clean(carId: string, word: any): string?
 	return CarMods.encode(carId, CarMods.decode(carId, word))
