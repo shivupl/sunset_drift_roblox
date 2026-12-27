@@ -26,6 +26,7 @@ local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
 local CarLamps = require(Shared:WaitForChild("CarLamps"))
 local CarCosmetics = require(script.Parent.CarCosmetics)
 local CarPlates = require(script.Parent.CarPlates)
+local CarKit = require(script.Parent.CarKit)
 local DriftStyle = require(script.Parent.DriftStyle)
 local TopBar = require(script.Parent.TopBar)
 local TouchControls = require(script.Parent.TouchControls)
@@ -95,6 +96,7 @@ type Corner = {
 	sign: number,
 	radius: number,
 	spin: number,
+	lean: CFrame, -- a stance's, about the nose-to-tail line (client CarKit)
 	pieces: { { weld: Weld, inHub: CFrame } },
 	-- The kit's tyre smoke and tyre marks, moved under the drawn wheel
 	-- (`moveEffects`), once the kit has made them.
@@ -127,7 +129,7 @@ local function drawWheels(dt: number)
 			local turning = (kit.AssemblyAngularVelocity - seat.AssemblyAngularVelocity):Dot(kit.CFrame.XVector * c.sign)
 			c.spin = (c.spin + turning * dt * kitRadius / c.radius) % (2 * math.pi)
 			local at = Vector3.new(c.hubInSeat.X, rel.Y - kitRadius + c.radius, c.hubInSeat.Z)
-			local frame = CFrame.fromMatrix(at, axle, up.Unit) * CFrame.Angles(c.spin, 0, 0)
+			local frame = CFrame.fromMatrix(at, axle, up.Unit) * c.lean * CFrame.Angles(c.spin, 0, 0)
 			for _, piece in c.pieces do
 				piece.weld.C0 = frame * piece.inHub
 			end
@@ -308,10 +310,12 @@ local function dress(car: Model)
 		for _, corner in corners do
 			corner.pieces = {}
 			corner.radius = 0
+			corner.lean = CFrame.identity
 		end
 		table.clear(lenses)
 		for _, d in body:GetDescendants() do
-			if not d:IsA("BasePart") then
+			-- (Nor what the car's mods have taken off, client CarKit.)
+			if not d:IsA("BasePart") or d:GetAttribute(CarKit.HIDDEN) then
 				continue
 			end
 			local c = d:Clone()
@@ -346,12 +350,18 @@ local function dress(car: Model)
 							sign = if kitAxle:Dot(hubInSeat.XVector) < 0 then -1 else 1,
 							radius = 0,
 							spin = 0,
+							lean = CFrame.identity,
 							pieces = {},
 							contact = nil,
 							smoke = {},
 							marks = {},
 						}
 						corners[corner] = found
+					end
+					local lean = ours:GetAttribute(CarKit.LEAN)
+					if typeof(lean) == "Vector3" then
+						local front = string.sub(corner, 1, 1) == "F"
+						found.lean = CarKit.leanOf(if front then lean.X else lean.Y, string.sub(corner, 2, 2) == "L")
 					end
 					found.radius = math.max(found.radius, c.Size.X / 2, c.Size.Y / 2, c.Size.Z / 2)
 					c.CFrame = target
@@ -517,6 +527,7 @@ local function dress(car: Model)
 				return
 			end
 			fill()
+			wearPlates()
 			KitCockpit.fit(car, shell, seat, ours, onKit, 1)
 			showLamps()
 		end,

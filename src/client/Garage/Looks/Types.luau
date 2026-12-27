@@ -7,6 +7,9 @@
 -- choice and the talk with the server; a layout draws them and hands taps
 -- back.
 
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local CarLook = require(Shared:WaitForChild("CarLook"))
+local CarMods = require(Shared:WaitForChild("CarMods"))
 local ItemPicture = require(script.Parent.Parent.Parent:WaitForChild("UI"):WaitForChild("Components"):WaitForChild("ItemPicture"))
 local Make = require(script.Parent.Parent.Parent:WaitForChild("UI"):WaitForChild("Make"))
 
@@ -73,7 +76,8 @@ export type EntryState = {
 -- What the action button does now: BUY the preview, DRIVE THIS car (or
 -- the green action `label` names: SPAWN THIS CAR), wait (`label`, faded),
 -- or nothing (the item showing is already on the car).
-export type Action = "buy" | "drive" | "wait" | "oncar" | "none"
+-- "clear": the plain second button (`label`: RESET).
+export type Action = "buy" | "drive" | "wait" | "oncar" | "clear" | "none"
 export type Foot = {
 	name: string,
 	rare: boolean,
@@ -96,6 +100,27 @@ export type Form = { root: GuiObject, fills: boolean }
 -- it (SHOWROOM), for a form that fills it (the store's shelf sizes its
 -- rows to it).
 export type FormBuilder = (parent: Frame, width: number, shade: boolean, scroller: string?, height: number?) -> Form
+
+-- The MODS page (Shared.CarMods; UI/Components/ModsPlain).
+export type Mods = {
+	carId: string,
+	sections: { CarMods.Section },
+	section: CarMods.Section?, -- the one open; nil: the menu of them
+	choices: () -> CarMods.Choices, -- what the car wears of the kit
+	count: (section: CarMods.Section) -> number, -- how many of its things are on
+	flip: (item: CarMods.Item) -> (), -- on, or off again
+	-- The stance (CarMods.stanceCode): under the finger, then let go.
+	slide: (code: string, done: boolean) -> (),
+	open: (id: string?) -> (), -- a section, or the menu again
+	random: () -> (), -- other mods in place of these
+	car: () -> (Model?, CarLook.Look), -- the car to picture, and its look now
+	reset: (section: CarMods.Section) -> (), -- all of it off again
+	shot: (key: string, quiet: boolean?) -> (), -- the camera to a shot (GarageConfig.shots)
+	-- Where the car stands: sideways from the screen's middle, in shares of
+	-- the screen; nil: where the layout has it.
+	room: (offset: number?) -> (),
+	free: (pos: Vector2) -> boolean, -- nothing over the car there (GarageView.free)
+}
 
 export type Actions = {
 	tab: (id: string) -> (),
@@ -141,6 +166,12 @@ export type Ctx = {
 	-- A search over the items (the menu's cars), for a layout with a box.
 	search: { get: () -> string, set: (q: string) -> (), has: () -> boolean }?,
 	act: Actions,
+	-- The MODS page, while it is the one showing.
+	mods: (() -> Mods?)?,
+	-- The car on the turntable, its model once built, and its look now; and the
+	-- player's cars, the best first (UI/Components/TabLook).
+	showing: (() -> (string, Model?, CarLook.Look))?,
+	owned: (() -> { string })?,
 	-- The piece that comes off this car, on or off (the garage's DRIFT KIT or
 	-- BUMPER switch); slot(): which it is, nil on a car without one.
 	comesOff: { slot: () -> ("kit" | "bumper")?, on: () -> boolean, flip: () -> () }?,

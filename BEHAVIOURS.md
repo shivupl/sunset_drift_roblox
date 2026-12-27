@@ -117,6 +117,8 @@ Add to them whenever the engine surprises you, and correct them when one turns o
 - **A Front-face SurfaceGui's canvas starts at the part's +X side.** Seen from in front of the face, the viewer's left is the part's +X, and that is where the canvas's left edge (x = 0) is drawn. A strip split across several parts, each showing a slice of one canvas, must count its slices from the +X end, or the text comes out in reverse order ("A NAUAJ H" for HAJWALA, the garage's sun strip slats, 2026-09-28).
 - **Rounded frames on a fully transparent part do not render.** A Frame with a UICorner in a SurfaceGui on a `Transparency = 1` part is invisible, although square frames and text on the same kind of sheet show (the station's forecourt paint, the garage apron). The garage's hose coil failed this way. Put rounded paint on an opaque part instead: the coil became a thin cylinder with its discs on the end face.
 - **Nothing on a fully transparent part draws behind glass.** A SurfaceGui on a `Transparency = 1` card sitting just behind a car's windscreen (itself transparent) vanished; the same card made opaque showed through the glass. Behind opaque glass (a black glass mesh, or glass painted into a textured shell) nothing behind shows at all, so the garage's sun strip sits outside those like a sticker (`CarCosmeticMounts`).
+- **A Highlight draws only on a solid part.** On a part at Transparency 0.5 or more it showed nothing (measured 2026-12-27), so a missing or glass panel is shown with a half-clear copy instead.
+- **To tell which panel of a mesh car the pointer is on, make its hit shape at run time:** `AssetService:CreateMeshPartAsync(id, { CollisionFidelity = PreciseConvexDecomposition })` works on the client, 0.7 to 1.9 s a mesh. A mesh built with a box or hull answers for its neighbours. Keep the shapes `CanQuery = false` but for your own ray, or camera checks hit them.
 
 ### Distant backdrops and atmosphere
 - **Atmosphere haze swallows solid bodies long before emissive parts.** A distant city needs dark bodies with Neon lights. In daylight, dim the lights too, or they float free of their buildings.
@@ -195,6 +197,10 @@ Add to them whenever the engine surprises you, and correct them when one turns o
 - **Persistent is for small, essential things.** Persistent models go to every client at join and never unload. Keep them to a few hundred instances: the driving surface, a low-detail silhouette of a distant landmark. Stream the detail.
 
 ---
+
+## UITextSizeConstraint ignores UIScale (2026-12-27)
+
+`MaxTextSize` and `MinTextSize` are in the screen's pixels, whatever UIScale the label is under (15 stayed 15 at 0.86 and at 1.15), while a plain `TextSize` is scaled. So TextScaled words under a scaled root stay small on a large window. Put the scale into the maximum (client `ModsForm.fit`).
 
 ## 7. Testing and verification
 
@@ -298,6 +304,8 @@ Add to them whenever the engine surprises you, and correct them when one turns o
 - **Where a Texture starts on a Top face** (2026-12-25, measured with a test picture): at the part's +X, +Z corner, running toward -X and -Z, so `u = (xmax - x + OffsetStudsU) / tile`. With the part turned 180 degrees about Y it starts at the -X, -Z corner.
 - **A cut part (UnionOperation) is different:** a Texture on it counts from the middle of what is left, `ExtentsCFrame.Position`. Its `Position` stays where the whole part's was. Copy `CustomPhysicalProperties` onto the pieces by hand, too.
 - **A scripted photo camera needs its Focus set too** (2026-12-25): with only CFrame set, the ground near a camera far from the player was not drawn.
+- **A see-through SurfaceAppearance on a part at Transparency 0 is drawn as dots** (2026-12-27, the dust on a windscreen): `AlphaMode` Transparency is blended smoothly only when the part itself is a little see-through; 0.02 is enough and cannot be seen.
+- **Deleting a synced folder can bring `rojo serve` down** (2026-12-27, "called Result::unwrap() on an Err value ... Canonicalize"): the folder and `default.project.json` had changed together. Start it again, and the plugin needs its Okay and Connect pressed; `user_mouse_input` with its `plugin_gui_id` can do both. Until then Edit keeps the old code.
 - **Preview a ground texture on a SurfaceAppearance patch, not on the MaterialVariant** (2026-12-25): a variant takes an EditableImage but shows only its blurred smallest size. A flat EditableMesh with `CreateSurfaceAppearanceAsync` shows it sharp, before anything is uploaded. After an upload, give the maps time before measuring: the normal map arrives late and the ground reads flatter and redder until it does.
 - **The colour map multiplies the part's Color.** On a dark part a pastel map shows nothing; lift the colour first.
 - **Fine detail is lost at the camera's distance.** A 5 px flake pattern was sand up close and a flat matte from the chase camera. Hue changes the size of a panel read; changes the size of a coin do not.

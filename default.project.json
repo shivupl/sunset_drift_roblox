@@ -29,6 +29,41 @@
             "NormalMap": "rbxassetid://73249763708021"
           }
         },
+        "SK_Film": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMap": "rbxassetid://138925534900998",
+            "NormalMap": "rbxassetid://79716145603518"
+          }
+        },
+        "SK_Dust_Top": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "AlphaMode": "Transparency",
+            "ColorMap": "rbxassetid://106218264025476"
+          }
+        },
+        "SK_Dust_Side": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "AlphaMode": "Transparency",
+            "ColorMap": "rbxassetid://97234413766159"
+          }
+        },
+        "SK_Dust_Screen": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "AlphaMode": "Transparency",
+            "ColorMap": "rbxassetid://106404484329164"
+          }
+        },
+        "SK_Dust_Glass": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "AlphaMode": "Transparency",
+            "ColorMap": "rbxassetid://127767061535462"
+          }
+        },
         "Kamri_Rim": {
           "$className": "SurfaceAppearance",
           "$properties": {

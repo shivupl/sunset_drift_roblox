@@ -862,6 +862,8 @@ inside it (one sand drift was, until the drifts went on 2026-12-25).
 TUNING.md "GarageThemes"). The owner asked for the interior and its lighting
 to read like a AAA garage. Each client dresses the display bay over the
 shell, so every player sees the same room; nothing collides or replicates.
+A look to compare with the main one since 2026-12-27: `majlisVivid`, the majlis
+room in a low warm sun with violet shade (TUNING.md "Majlis Garage Vivid").
 **The main look since 2026-11-12 is Sundown** (the owner, of the concept
 `garage_thumbs_polish_G`: "try to replicate this interior for the garage ...
 keep the current ui but the interior and positioning try to replicate as

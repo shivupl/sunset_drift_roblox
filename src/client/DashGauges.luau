@@ -21,6 +21,8 @@ local RED = Color3.fromRGB(255, 0, 0)
 
 type Built = {
 	model: Model,
+	mount: Attachment,
+	mountAt: CFrame,
 	folder: Folder,
 	needles: { { dial: CarDashes.Dial, holder: Frame } },
 	gear: TextLabel?,
@@ -184,7 +186,7 @@ local function attach(model: Model): Built?
 		clock, gear = buildScreen(s, part)
 	end
 	folder.Parent = model
-	return { model = model, folder = folder, needles = needles, gear = gear, clock = clock, lastClock = "", lastGear = "" }
+	return { model = model, mount = mount, mountAt = mount.CFrame, folder = folder, needles = needles, gear = gear, clock = clock, lastClock = "", lastGear = "" }
 end
 
 local function gearText(gear: number): string
@@ -194,7 +196,8 @@ end
 -- Each frame from the driving loop, with the car and its state.
 function DashGauges.update(model: Model?, state: any)
 	local current = built
-	if current and (current.model ~= model or not current.folder.Parent) then
+	-- (Built again when a stance moves the body, client CarKit.)
+	if current and (current.model ~= model or not current.folder.Parent or current.mount.CFrame ~= current.mountAt) then
 		DashGauges.detach()
 		current = nil
 	end

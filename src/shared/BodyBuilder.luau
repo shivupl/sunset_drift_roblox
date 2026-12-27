@@ -168,6 +168,38 @@ local function lacking(entry: VehicleRig.CarEntry): { number }
 	return out
 end
 
+-- The meshes of a car's kit (client CarKit), by id: whether one is here, which
+-- of a list are not (one that just failed counts as tried), and a fetch of
+-- them that yields until each has come or failed.
+function BodyBuilder.has(meshId: number): boolean
+	return assetTemplates[meshId] ~= nil
+end
+
+function BodyBuilder.lackingIds(ids: { number }): { number }
+	local out: { number } = {}
+	for _, id in ids do
+		if not assetTemplates[id] and not missed(id) then
+			table.insert(out, id)
+		end
+	end
+	return out
+end
+
+function BodyBuilder.fetchIds(ids: { number })
+	local pending = 0
+	for _, id in BodyBuilder.lackingIds(ids) do
+		pending += 1
+		task.spawn(function()
+			assetTemplate(id)
+			pending -= 1
+		end)
+	end
+	local deadline = os.clock() + PRELOAD_TIMEOUT
+	while pending > 0 and os.clock() < deadline do
+		task.wait(0.05)
+	end
+end
+
 -- Whether every uploaded mesh of a car is here (or was tried just now and
 -- would not come).
 function BodyBuilder.fetched(entry: VehicleRig.CarEntry): boolean
@@ -298,6 +330,20 @@ local function mount(part: BasePart, at: Attachment, offset: CFrame, parent: Ins
 	weld.Part1 = part
 	weld.Parent = part
 	part.Parent = parent
+end
+
+-- One piece of a kit, its mesh fetched already, and its place on a car: made
+-- and welded as the body's own are.
+function BodyBuilder.piece(piece: BodyPiece, meshId: number, entry: VehicleRig.CarEntry, mps: number, name: string): BasePart
+	local part = makePiece(piece, assetTemplates[meshId], entry.body, mps, VehicleRig.scaleOf(entry), name)
+	-- Only the panels are marked to cast (the kit's castShadow): a clip or a
+	-- hose is not worth a shadow.
+	part.CastShadow = piece.castShadow == true
+	return part
+end
+
+function BodyBuilder.place(part: BasePart, at: Attachment, offset: CFrame, parent: Instance)
+	mount(part, at, offset, parent)
 end
 
 -- A car's uploaded pieces, loose, as mount would make them (those whose

@@ -34,6 +34,13 @@ CarLamps.REVERSE = "LampReverse"
 -- on this client's copy of the car; unset = the car's effects.lamps).
 CarLamps.LOOK_HEAD = "LookHead"
 CarLamps.LOOK_TAIL = "LookTail"
+-- On a lens: how it looks unlit, in place of how it was built (a car's kit:
+-- yellow headlight film, smoked tails; client CarKit).
+CarLamps.UNLIT_COLOR = "UnlitColor"
+CarLamps.UNLIT_TRANSPARENCY = "UnlitTransparency"
+-- On a piece of the car its mods took off (client CarKit.HIDDEN): it stays out
+-- of sight whatever its lamp does.
+CarLamps.HIDDEN = "ModHidden"
 
 local function brighten(c: Color3, by: number): Color3
 	local h, s, v = c:ToHSV()
@@ -57,6 +64,14 @@ local function kindOf(name: string): string?
 	return nil
 end
 
+local function addLens(b: Built, part: BasePart)
+	local kind = kindOf(part.Name)
+	if kind then
+		local texture = if part:IsA("MeshPart") and part.TextureID ~= "" then part.TextureID else nil
+		table.insert(b.lenses, { part = part, kind = kind, color = part.Color, material = part.Material, transparency = part.Transparency, texture = texture })
+	end
+end
+
 -- Builds the lamps on a car whose body is mounted. Safe to call again.
 function CarLamps.build(model: Model): boolean
 	if built[model] then
@@ -75,11 +90,7 @@ function CarLamps.build(model: Model): boolean
 	-- Lens pieces.
 	for _, part in body:GetChildren() do
 		if part:IsA("BasePart") then
-			local kind = kindOf(part.Name)
-			if kind then
-				local texture = if part:IsA("MeshPart") and part.TextureID ~= "" then part.TextureID else nil
-				table.insert(b.lenses, { part = part, kind = kind, color = part.Color, material = part.Material, transparency = part.Transparency, texture = texture })
-			end
+			addLens(b, part)
 		end
 	end
 
@@ -89,6 +100,30 @@ function CarLamps.build(model: Model): boolean
 	end)
 	CarLamps.apply(model)
 	return true
+end
+
+-- A car's lenses again, after a street kit changed its body (client CarKit): a
+-- lamp cut along with its panel has parts of its own.
+function CarLamps.refresh(model: Model)
+	local b = built[model]
+	local body = model:FindFirstChild(VehicleRig.BODY)
+	if not b or not body then
+		CarLamps.build(model)
+		return
+	end
+	local known: { [BasePart]: boolean } = {}
+	for i = #b.lenses, 1, -1 do
+		if b.lenses[i].part.Parent then
+			known[b.lenses[i].part] = true
+		else
+			table.remove(b.lenses, i)
+		end
+	end
+	for _, part in body:GetChildren() do
+		if part:IsA("BasePart") and not known[part] then
+			addLens(b, part)
+		end
+	end
 end
 
 -- Shows the lamp attributes on this client's copy of the body.
@@ -118,11 +153,14 @@ function CarLamps.apply(model: Model)
 		end
 	end
 	for _, lens in b.lenses do
-		if lens.part.Parent then
+		if lens.part.Parent and not lens.part:GetAttribute(CarLamps.HIDDEN) then
 			local on, color = look(lens.kind)
+			local unlit = lens.part:GetAttribute(CarLamps.UNLIT_COLOR)
+			local clear = lens.part:GetAttribute(CarLamps.UNLIT_TRANSPARENCY)
+			local transparency = if type(clear) == "number" then clear else lens.transparency
 			lens.part.Material = if on then Enum.Material.Neon else lens.material
-			lens.part.Color = if on then color else lens.color
-			lens.part.Transparency = if on then math.min(lens.transparency, 0.2) else lens.transparency
+			lens.part.Color = if on then color elseif typeof(unlit) == "Color3" then unlit else lens.color
+			lens.part.Transparency = if on then math.min(transparency, 0.2) else transparency
 			if lens.texture then
 				(lens.part :: MeshPart).TextureID = if on then "" else lens.texture
 			end

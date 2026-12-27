@@ -49,6 +49,12 @@ return function(t: T)
 	t.eq(CarLook.decode("bumper=paint_teal").bumper, nil, "decode drops any other bumper value")
 	t.eq(CarLook.clean({ bumper = "off" }, function() return false end).bumper, "off", "clean keeps bumper off")
 
+	-- The body mods' word (CarMods), kept whatever is owned.
+	t.eq(CarLook.encode({ paint = "paint_teal", mods = "A1B2" }), "paint=paint_teal;mods=A1B2", "mods are written")
+	t.eq(CarLook.decode("paint=paint_teal;mods=A1B2").mods, "A1B2", "round trip keeps mods")
+	t.eq(CarLook.decode("mods=nonsense").mods, nil, "decode drops what is no mods word")
+	t.eq(CarLook.clean({ mods = "A1" }, function() return false end).mods, "A1", "clean keeps mods")
+
 	-- decode is robust to junk.
 	t.ok(isEmpty(CarLook.decode("junk;;=;paint=")), "decode ignores unparseable junk")
 	t.ok(isEmpty(CarLook.decode(42)), "decode of a non-string is empty")

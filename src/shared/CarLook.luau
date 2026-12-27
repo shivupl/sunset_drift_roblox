@@ -9,6 +9,7 @@
 -- ever carries the other slots. `plate` is kept in the in-memory `Look`
 -- table purely so callers can pass one value around; encode() ignores it.
 local CosmeticsConfig = require(script.Parent.CosmeticsConfig)
+local CarMods = require(script.Parent.CarMods)
 
 type Category = CosmeticsConfig.Category
 
@@ -32,6 +33,9 @@ export type Look = {
 	-- "off": the rear bumper taken off, the same way (the owner, 2026-12-22:
 	-- "put the same switch on lux for bumper on/off like the spoiler").
 	bumper: string?,
+	-- The car's body mods (the Kamri '07's kit, 2026-12-26), as one word of
+	-- letters and digits: CarMods.encode. nil: none.
+	mods: string?,
 }
 
 local CarLook = {}
@@ -41,6 +45,8 @@ CarLook.ATTRIBUTE = "Look"
 -- or OFF. Which car has which: CarCosmeticMounts `extra`.
 CarLook.EXTRAS = { "kit", "bumper" }
 CarLook.OFF = "off"
+-- The body mods' slot. Which car has which: CarMods.
+CarLook.MODS = "mods"
 
 -- Same categories, same order, as CosmeticsConfig.CATEGORIES; `plate` is not
 -- a slot here (it never goes through encode/decode).
@@ -63,6 +69,9 @@ function CarLook.encode(look: Look): string
 			table.insert(parts, `{extra}={CarLook.OFF}`)
 		end
 	end
+	if CarMods.isWord(look.mods) then
+		table.insert(parts, `{CarLook.MODS}={look.mods}`)
+	end
 	return table.concat(parts, ";")
 end
 
@@ -82,6 +91,8 @@ function CarLook.decode(s: any): Look
 			if id == CarLook.OFF then
 				(look :: any)[slot] = id
 			end
+		elseif slot == CarLook.MODS then
+			look.mods = if CarMods.isWord(id) then id else nil
 		elseif slot and id then
 			local item = CosmeticsConfig.find(id)
 			if item and (item.category :: string) == slot and table.find(CarLook.SLOTS, slot :: Category) then
@@ -130,6 +141,9 @@ function CarLook.clean(look: any, owns: (id: string) -> boolean): Look
 		if look[extra] == CarLook.OFF then
 			(out :: any)[extra] = CarLook.OFF
 		end
+	end
+	if CarMods.isWord(look.mods) then
+		out.mods = look.mods
 	end
 	return out
 end

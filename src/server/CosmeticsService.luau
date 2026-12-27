@@ -25,6 +25,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CosmeticsConfig = require(Shared:WaitForChild("CosmeticsConfig"))
 local CarCosmeticMounts = require(Shared:WaitForChild("CarCosmeticMounts"))
 local CarLook = require(Shared:WaitForChild("CarLook"))
+local CarMods = require(Shared:WaitForChild("CarMods"))
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
 local Store = require(Shared:WaitForChild("Store"))
 local StoreConfig = require(Shared:WaitForChild("StoreConfig"))
@@ -166,7 +167,23 @@ local function setExtra(player: Player, carId: string, slot: string, value: any)
 	return { status = "done" }
 end
 
+-- The car's body mods, the whole set at once (nil: none). Free for now, so
+-- only checked against the car's kit; saved as the kit itself writes it.
+local function setMods(player: Player, carId: string, word: any): Reply
+	if not CarMods.kitOf(carId) or (word ~= nil and not CarMods.isWord(word)) then
+		return { status = "unknown" }
+	end
+	if not ready[player] or not Economy.setLook(player, carId, CarLook.MODS, CarMods.clean(carId, word)) then
+		return { status = "unavailable" }
+	end
+	restamp(player, carId)
+	return { status = "done" }
+end
+
 local function equip(player: Player, carId: any, slot: any, id: any): Reply
+	if slot == CarLook.MODS and isCar(carId) then
+		return setMods(player, carId, id)
+	end
 	if type(slot) == "string" and table.find(CarLook.EXTRAS, slot) and isCar(carId) then
 		return setExtra(player, carId, slot, id)
 	end

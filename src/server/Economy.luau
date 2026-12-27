@@ -38,6 +38,7 @@ local PlateConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChil
 local SkyConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SkyConfig"))
 local CosmeticsConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CosmeticsConfig"))
 local CarLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CarLook"))
+local CarMods = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CarMods"))
 local ShopConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ShopConfig"))
 local Shop = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Shop"))
 local ConfigLoader = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ConfigLoader"))
@@ -398,7 +399,7 @@ local function encode(p: Profile, old: any): any
 					-- 2026-09-28). The slots this version knows, and the plate,
 					-- come from this session.
 					for slot, value in look do
-						if type(slot) == "string" and slot ~= "plate" and not table.find(CarLook.EXTRAS, slot) and not table.find(CarLook.SLOTS, slot :: any) then
+						if type(slot) == "string" and slot ~= "plate" and slot ~= CarLook.MODS and not table.find(CarLook.EXTRAS, slot) and not table.find(CarLook.SLOTS, slot :: any) then
 							local entry = (out.looks :: any)[carId]
 							if not entry then
 								entry = {}
@@ -660,6 +661,13 @@ function Economy.setLook(player: Player, carId: string, slot: string, value: str
 			return false
 		end
 		(look :: any)[slot] = value
+	elseif slot == CarLook.MODS then
+		-- Free for now, so nothing to own. CosmeticsService checks it against
+		-- the car's kit.
+		if value ~= nil and not CarMods.isWord(value) then
+			return false
+		end
+		look.mods = value
 	else
 		if not table.find(CarLook.SLOTS, slot :: any) then
 			return false

@@ -101,6 +101,7 @@ local StoreConfig = require(Shared:WaitForChild("StoreConfig"))
 local Shop = require(Shared:WaitForChild("Shop"))
 local ShopConfig = require(Shared:WaitForChild("ShopConfig"))
 local CarLook = require(Shared:WaitForChild("CarLook"))
+local CarMods = require(Shared:WaitForChild("CarMods"))
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
 local VehicleRig = require(Shared:WaitForChild("VehicleRig"))
 local CarPlateMounts = require(Shared:WaitForChild("CarPlateMounts"))
@@ -138,7 +139,7 @@ local GaragePanel = {}
 
 type Category = CosmeticsConfig.Category
 type Look = CarLook.Look
-type Tab = "cars" | "paint" | "rims" | "plates" | "lights" | "exhaust"
+type Tab = "cars" | "paint" | "rims" | "plates" | "lights" | "exhaust" | "mods"
 -- A cosmetic slot or the per-car plate.
 type Slot = string
 
@@ -171,6 +172,16 @@ local TABS: { Types.TabDef } = {
 	-- (GarageConfig.views has the owner's words); it comes back in an update.
 	{ id = "exhaust", label = "EXHAUST", arabic = "اكزوز", icon = Parts.ICON.exhaust },
 }
+
+-- The body mods, on a car that has a kit (Shared.CarMods; 2026-12-26).
+local MODS_TAB: Types.TabDef = { id = "mods", label = "MODS", arabic = "تعديل", icon = Parts.ICON.mods }
+local function tabsFor(id: string): { Types.TabDef }
+	local out = table.clone(TABS)
+	if CarMods.kitOf(id) then
+		table.insert(out, MODS_TAB)
+	end
+	return out
+end
 
 -- The sets shown as a palette, a grid of swatches: the ones that are
 -- colours. Everything else is a list, a row per item (garage-ui-overhaul).
@@ -345,6 +356,8 @@ end
 local function slotValue(look: Look, slot: Slot): string
 	if slot == "plate" then
 		return look.plate or ""
+	elseif slot == CarLook.MODS then
+		return look.mods or ""
 	elseif table.find(CarLook.EXTRAS, slot) then
 		return (look :: any)[slot] or ""
 	end
@@ -360,7 +373,7 @@ end
 local function setSlot(look: Look, slot: Slot, value: string)
 	if slot == "plate" then
 		look.plate = if value == "" then nil else value
-	elseif table.find(CarLook.EXTRAS, slot) then
+	elseif slot == CarLook.MODS or table.find(CarLook.EXTRAS, slot) then
 		(look :: any)[slot] = if value == "" then nil else value
 	else
 		(look :: any)[slot] = value
@@ -618,7 +631,10 @@ end
 
 local function entries(): { Types.Entry }
 	local out: { Types.Entry } = {}
-	if tab == "cars" then
+	if tab == "mods" then
+		-- (No cards: ModsPlain draws it, from modsNow.)
+		return out
+	elseif tab == "cars" then
 		-- The rarest first (the owner, 2026-12-25: "put in decending order by
 		-- default of rarity").
 		for _, car in Shop.rankCars(SpawnMenu.cars(), "high") do
@@ -942,6 +958,10 @@ local function foot(): Types.Foot
 		end
 	end
 	local draft = draftLook()
+	if tab == "mods" then
+		local n = CarMods.count(carId, draft)
+		return { name = if n == 1 then "1 mod on" else `{n} mods on`, rare = false, action = if n > 0 then "clear" else "none", price = 0, entry = nil, label = Loc.t("action.reset", nil, "RESET") }
+	end
 	if tab == "plates" then
 		local key = slotValue(draft, "plate")
 		return { name = if key == "" then "My plate" else shownPlate(key), rare = false, action = "oncar", price = 0, entry = nil }
@@ -1017,7 +1037,8 @@ local function setPeek(e: Types.Entry?)
 		if mine ~= peekToken or not inside or sheet ~= nil then
 			return
 		end
-		peek = { slot = slot, id = e.key }
+		local id = e.key
+		peek = { slot = slot, id = id }
 		applyPreview()
 	end)
 end
@@ -1080,6 +1101,11 @@ local function showCash()
 end
 
 local fillTab: () -> ()
+local buildView: (snap: boolean, still: boolean?) -> ()
+-- Where the layout stands the car (MODS moves it and puts it back).
+local homeOffset = GarageConfig.screenOffset
+-- (GarageConfig.layoutNudge in it: MODS, which moves the car, keeps it.)
+local homeNudge = 0
 
 local function refresh()
 	local v = view
@@ -1246,8 +1272,8 @@ end
 -- light across the part, the sparks and the outline flash that came with it
 -- went the day they were built (the owner, 2026-11-11: "the effects in the
 -- garage (sparkles/light flashes etc)" are "not great").
-local function partOn()
-	GarageSounds.play(GarageConfig.swapSound[currentView().id] or "fit")
+local function partOn(kind: string?)
+	GarageSounds.play(GarageConfig.swapSound[kind or currentView().id] or "fit")
 end
 
 local function chooseItem(slot: Category, id: string)
@@ -1289,9 +1315,18 @@ end
 -- so nothing to EQUIP). The camera looks at it for a moment, then goes
 -- back to the category open.
 local extraToken = 0
+-- (With body mods on, the Karolla is its street self: CarCosmetics.)
+local function extraOn(slot: Slot): boolean
+	local draft = draftLook()
+	return slotValue(draft, slot) == "" and not CarMods.any(carId, draft.mods)
+end
 local function flipExtra()
 	local slot = CarCosmetics.extraSlot(carId)
 	if not slot then
+		return
+	end
+	if CarMods.any(carId, draftLook().mods) then
+		toast("Reset MODS to fit the drift kit", "info")
 		return
 	end
 	want[slot] = if slotValue(draftLook(), slot) == "" then CarLook.OFF else ""
@@ -1307,6 +1342,41 @@ local function flipExtra()
 			focusView()
 		end
 	end)
+end
+
+-- The body mods changed: at once and saved for this car, as the BUMPER switch
+-- is (free, so nothing to EQUIP). The
+-- camera goes to the part. `frees`: the garage's own item it takes the place
+-- of (an exhaust tip, a tint).
+-- `sliding`: a stance slider under the finger. Seen at once; sent, heard and
+-- looked at once it is let go, or once its page is left with the finger still
+-- on it (settleSlide): that was shown and never saved until 2026-12-28.
+local unsent = false
+local function settleSlide()
+	if unsent then
+		unsent = false
+		sendEquip(CarLook.MODS)
+	end
+end
+local function putMods(word: string?, frees: string?, shot: string, sliding: boolean?, kind: string?)
+	previewing = nil
+	peekToken += 1
+	peek = nil
+	want[CarLook.MODS] = word or ""
+	unsent = sliding == true
+	if sliding then
+		refresh()
+		return
+	end
+	sendEquip(CarLook.MODS)
+	if frees then
+		want[frees] = CosmeticsConfig.stockId(frees :: Category)
+		sendEquip(frees)
+	end
+	GarageView.carChanged()
+	refresh()
+	partOn(kind)
+	GarageView.focus(shot)
 end
 
 local function choosePlate(key: string)
@@ -1354,12 +1424,30 @@ local function chooseCar(id: string)
 		return -- another car was tapped meanwhile, and is up or on its way
 	end
 	previewModel = GarageView.preview()
+	-- MODS is there or not by the car.
+	local tabsChange = (CarMods.kitOf(id) ~= nil) ~= (CarMods.kitOf(carId) ~= nil)
 	carId = id
 	lastApplied = nil
 	attachRev()
 	-- The items read the car (the Factory swatch, paint, plate art); MY CARS
 	-- itself only repaints, so its list keeps its scroll.
-	if tab ~= "cars" then
+	if tabsChange then
+		-- (The page is laid out again, its list as far down as it was: until
+		-- 2026-12-28 it went back to the top, away from the car just picked.)
+		local g = gui
+		local was = if g and tab == "cars" then g:FindFirstChild("Grid", true) else nil
+		local down = if was and was:IsA("ScrollingFrame") then was.CanvasPosition else nil
+		buildView(false, true)
+		if g and down then
+			task.spawn(function()
+				task.wait() -- (its cards laid out)
+				local list = g:FindFirstChild("Grid", true)
+				if gui == g and tab == "cars" and list and list:IsA("ScrollingFrame") then
+					list.CanvasPosition = down
+				end
+			end)
+		end
+	elseif tab ~= "cars" then
 		fillTab()
 	end
 	refresh()
@@ -1519,8 +1607,11 @@ local function chooseTab(id: string)
 		return
 	end
 	GarageSounds.play("tab")
-	if tab ~= id then
+	settleSlide()
+	-- (MODS tapped again goes back to its menu.)
+	if tab ~= id or (id == "mods" and currentView().id ~= "menu") then
 		tab = id :: Tab
+		subTab.mods = "menu"
 		fillTab()
 		refresh()
 	end
@@ -1535,12 +1626,78 @@ local function chooseView(id: string)
 		return
 	end
 	GarageSounds.play("tab")
+	settleSlide()
 	if subTab[tab] ~= id and currentView().id ~= id then
 		subTab[tab] = id
 		fillTab()
 		refresh()
 	end
 	focusView()
+end
+
+-- What the MODS page draws from (Types.Mods).
+local dice = Random.new()
+local function modsNow(): Types.Mods?
+	if tab ~= "mods" then
+		return nil
+	end
+	local forCar = carId
+	return {
+		carId = forCar,
+		sections = CarMods.sections(forCar),
+		section = CarMods.section(forCar, currentView().id),
+		choices = function()
+			return CarMods.shown(forCar, draftLook())
+		end,
+		count = function(section: CarMods.Section)
+			return CarMods.count(forCar, draftLook(), section)
+		end,
+		flip = function(item: CarMods.Item)
+			local draft = draftLook()
+			local to = CarMods.flipped(forCar, item, CarMods.shown(forCar, draft))
+			if sheet or not to then
+				return
+			end
+			local word, frees = CarMods.set(forCar, draft, item.slot, to)
+			putMods(word, frees, item.shot, false, if item.slot == "dust" or string.find(item.slot, "^film_") then "film" else nil)
+		end,
+		slide = function(code: string, done: boolean)
+			if not sheet then
+				putMods((CarMods.set(forCar, draftLook(), "stance", code)), nil, "stance", not done)
+			end
+		end,
+		open = function(id: string?)
+			chooseView(id or "menu")
+		end,
+		random = function()
+			if not sheet then
+				putMods(CarMods.random(forCar, draftLook().mods, dice), nil, GarageConfig.FULL)
+			end
+		end,
+		car = function()
+			return previewModel, draftLook()
+		end,
+		reset = function(section: CarMods.Section)
+			if sheet then
+				return
+			end
+			local draft = draftLook()
+			local word = CarMods.cleared(forCar, draft, section)
+			if word ~= CarMods.clean(forCar, draft.mods) then
+				putMods(word, nil, section.shot)
+			end
+		end,
+		shot = function(key: string, quiet: boolean?)
+			if not quiet then
+				GarageSounds.play("tab")
+			end
+			GarageView.focus(key)
+		end,
+		room = function(offset: number?)
+			GarageView.setPanelOffset(if offset then offset + homeNudge else homeOffset)
+		end,
+		free = GarageView.free,
+	}
 end
 
 local function tapEntry(e: Types.Entry)
@@ -1588,6 +1745,11 @@ local function doAction()
 		else
 			toast(MESSAGES.busy, "info")
 		end
+		return
+	end
+	if tab == "mods" then
+		-- RESET, on MODS' menu: every body mod off.
+		putMods(nil, nil, GarageConfig.FULL)
 		return
 	end
 	local p = triedHere()
@@ -1674,7 +1836,6 @@ local function setCollapsed(c: boolean)
 	GarageView.setPanelOpen(not c)
 end
 
-local buildView: (snap: boolean, still: boolean?) -> ()
 
 -- A phone's next frame of the garage (the menu follows it too); the view is
 -- built again by the attribute's change (GaragePanel.start). A PC has one.
@@ -1696,7 +1857,7 @@ local function makeCtx(g: ScreenGui): Types.Ctx
 		screen = Parts.screen(g),
 		top = nil,
 		title = { en = "GARAGE", ar = "كراج" },
-		tabs = TABS,
+		tabs = tabsFor(carId),
 		tab = function()
 			return tab
 		end,
@@ -1732,6 +1893,19 @@ local function makeCtx(g: ScreenGui): Types.Ctx
 		carDrive = function()
 			return ""
 		end,
+		mods = modsNow,
+		showing = function()
+			return carId, previewModel, draftLook()
+		end,
+		owned = function()
+			local out: { string } = {}
+			for _, car in Shop.rankCars(SpawnMenu.cars(), "high") do
+				if ownsCar(car.id) then
+					table.insert(out, car.id)
+				end
+			end
+			return out
+		end,
 		act = {
 			tab = chooseTab,
 			view = chooseView,
@@ -1757,7 +1931,7 @@ local function makeCtx(g: ScreenGui): Types.Ctx
 			end,
 			on = function()
 				local slot = CarCosmetics.extraSlot(carId)
-				return slot ~= nil and slotValue(draftLook(), slot) == ""
+				return slot ~= nil and extraOn(slot)
 			end,
 			flip = flipExtra,
 		},
@@ -1828,7 +2002,9 @@ buildView = function(snap: boolean, still: boolean?)
 	-- sweep stands off it; drawn smaller where its room is narrower than
 	-- where it was measured: GarageConfig.layoutNudge, layoutFitW.)
 	local offset = v.offset or GarageConfig.layoutOffset[l.id] or GarageConfig.screenOffset
-	GarageView.setPanelOffset(offset + (GarageConfig.layoutNudge[l.id] or 0), snap)
+	homeNudge = GarageConfig.layoutNudge[l.id] or 0
+	homeOffset = offset + homeNudge
+	GarageView.setPanelOffset(homeOffset, snap)
 	local framing = GarageConfig.layoutFraming[l.id] or 1
 	local fitW, roomW = GarageConfig.layoutFitW[l.id], v.roomW
 	if fitW and roomW and roomW > 0 then
@@ -2015,6 +2191,7 @@ local function onLeave()
 	if SpawnMenu.isOpen() then
 		SpawnMenu.close()
 	end
+	settleSlide()
 	inside = false
 	Players.LocalPlayer:SetAttribute(OPEN_ATTRIBUTE, nil)
 	Rev.detach()
@@ -2168,7 +2345,9 @@ function GaragePanel.start(remotes: Folder)
 			return tab == "cars"
 		end,
 		back = function()
-			if inside and not sheet then
+			if inside and not sheet and tab == "mods" and currentView().id ~= "menu" then
+				chooseView("menu")
+			elseif inside and not sheet then
 				GarageView.leave()
 			end
 		end,

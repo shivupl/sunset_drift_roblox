@@ -98,6 +98,13 @@ function CarPreview.show(box: GuiObject, wear: { [string]: string }, view: View,
 	for slot, id in wear do
 		shown[slot] = id
 	end
+	return CarPreview.of(box, car, carId, worn, shown, view, flame)
+end
+
+-- The same of any built car (the garage's on its turntable, for the MODS
+-- page's builds): dressed in `shown`, copied, dressed back in `worn`.
+-- `closer`: the eye at this share of its usual distance (a small box).
+function CarPreview.of(box: GuiObject, car: Model, carId: string, worn: CarLook.Look, shown: CarLook.Look, view: View, flame: Flame?, closer: number?): (() -> ())?
 	-- Dressed, copied, dressed back. A copy that failed still leaves the
 	-- real car in its own look.
 	local copy: Model? = nil
@@ -179,11 +186,26 @@ function CarPreview.show(box: GuiObject, wear: { [string]: string }, view: View,
 	local across = math.abs(dir.X) * size.Z + math.abs(dir.Z) * size.X
 	local deep = math.abs(dir.X) * size.X + math.abs(dir.Z) * size.Z
 	local fit = EYE.fit * (if flame then EYE.flameFit else 1)
-	local distance = math.max(across / 2 / (math.tan(half) * aspect), size.Y / 2 / math.tan(half)) * fit + deep * EYE.back
+	local distance = (math.max(across / 2 / (math.tan(half) * aspect), size.Y / 2 / math.tan(half)) * fit + deep * EYE.back) * (closer or 1)
 	local aim = frame * Vector3.new(0, size.Y * EYE.lift, if flame then size.Z * EYE.flameAim else 0)
 	local eye = frame:PointToWorldSpace(dir * distance)
 	-- (Up is the car's own: it may stand on a slope.)
 	cam.CFrame = CFrame.lookAt(eye, aim, frame.UpVector)
+	-- (Drawn that large, the near end leaves the box first: the eye turns to
+	-- the middle of what is seen of the car.)
+	if closer then
+		local low, high = Vector2.new(math.huge, math.huge), Vector2.new(-math.huge, -math.huge)
+		for corner = 0, 7 do
+			local at = size / 2 * Vector3.new(if corner % 2 == 0 then -1 else 1, if corner // 2 % 2 == 0 then -1 else 1, if corner // 4 == 0 then -1 else 1)
+			local p = cam.CFrame:PointToObjectSpace(frame * at)
+			local flat = Vector2.new(p.X, p.Y) / math.max(-p.Z, 0.01)
+			low, high = low:Min(flat), high:Max(flat)
+		end
+		-- (Part of the way: a car is rounder than its box, so the box's near
+		-- corner stands out farther than its nose does.)
+		local middle = (low + high) / 2 * 0.6
+		cam.CFrame *= CFrame.Angles(0, -math.atan(middle.X), 0) * CFrame.Angles(math.atan(middle.Y), 0, 0)
+	end
 	local ty = math.tan(half)
 	-- Where a point of the world falls in the box, as shares of it.
 	local function seen(world: Vector3): Vector2?

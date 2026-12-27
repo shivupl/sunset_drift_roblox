@@ -19,6 +19,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local VehicleRig = require(Shared:WaitForChild("VehicleRig"))
 local ConfigLoader = require(Shared:WaitForChild("ConfigLoader"))
 local Suspension = require(Shared:WaitForChild("VehicleSim"):WaitForChild("Suspension"))
+local CarKit = require(script.Parent:WaitForChild("CarKit"))
 
 local WheelVisuals = {}
 
@@ -31,6 +32,7 @@ type Tracked = {
 	wheels: { [string]: WheelState },
 	params: RaycastParams,
 	settled: boolean,
+	lean: any, -- the stance the parked wheels were settled in
 }
 
 local tracked: { [Model]: Tracked } = {}
@@ -63,6 +65,17 @@ local function track(model: Model): Tracked?
 		end
 	end)
 	return t
+end
+
+-- A lowered car's wheels lean (CarKit.LEAN, its mods' stance): only drawn so,
+-- put into each hub's weld after whoever turns it has written it.
+local function lean(model: Model, t: Tracked)
+	local by = model:GetAttribute(CarKit.LEAN)
+	if typeof(by) == "Vector3" then
+		for _, w in VehicleRig.WHEELS do
+			CarKit.stand(t.handles.hubs[w.name].weld, by, w)
+		end
+	end
 end
 
 local function step(t: Tracked, dt: number)
@@ -113,7 +126,16 @@ function WheelVisuals.start()
 		local mine = if WheelVisuals.localCar then WheelVisuals.localCar() else nil
 		local camPos = camera.CFrame.Position
 		for _, model in cars:GetChildren() do
-			if not model:IsA("Model") or model == mine then
+			if not model:IsA("Model") then
+				continue
+			end
+			if model == mine then
+				if model:GetAttribute(CarKit.LEAN) then
+					local own = track(model)
+					if own then
+						lean(model, own)
+					end
+				end
 				continue
 			end
 			local t = track(model)
@@ -126,18 +148,22 @@ function WheelVisuals.start()
 				continue
 			end
 			if chassis.Anchored then
-				if t.settled then
+				local leanNow = model:GetAttribute(CarKit.LEAN)
+				if t.settled and t.lean == leanNow then
 					continue
 				end
+				t.lean = leanNow
 				-- Several steps from rest so the springs reach the road.
 				for _ = 1, 3 do
 					step(t, 1 / 60)
 				end
+				lean(model, t)
 				t.settled = true
 				continue
 			end
 			t.settled = false
 			step(t, dt)
+			lean(model, t)
 		end
 	end)
 end

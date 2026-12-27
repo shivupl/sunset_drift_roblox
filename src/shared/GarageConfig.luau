@@ -238,7 +238,41 @@ GarageConfig.visit = {
 	streamSeconds = 5,
 }
 
--- Turntable.
+-- How the garage's car and camera turn (garage-feel-brief, 2026-12-27; the
+-- owner compared a web concept with the game: "how the car and camera turn"
+-- was better there). A tap used to start two moves on different curves, the
+-- turntable's (fast start) and the camera's (a fixed 0.8 s, slow start), so
+-- the car swung first and the camera came after. Now one ease carries the
+-- turntable, the camera's place, its aim and its lens together. The garage
+-- only: the dealership and the packs' showrooms keep the numbers below this
+-- table and `focus`.
+--   easeSeconds: the ease's time constant: 63% there after this long, settled
+--     in about four of them (0.6 s). Larger = heavier.
+--   dragDegPerPixel: a sideways drag moves where the car should face, and the
+--     car eases after it (that weight stands in for the old flick).
+--   tiltDegPerPixel / tiltMinDeg / tiltMaxDeg: an up or down drag tilts the
+--     eye round the car's middle, between these heights over the level (the
+--     concept has 1 to 48; the lamps and the ceiling are in the way here).
+--   tapPx: a press counts as a drag once it has moved this far. Until then it
+--     is a tap, and does nothing to the camera.
+--   idleSpin: true brings back the slow turn (spinDegPerSec) after a drag;
+--     false, the car stays where the player leaves it.
+--   arriveM: the camera is "there" this close to its place, for what waits
+--     on it (REV's burst), with the car within focus.arriveDeg.
+GarageConfig.turn = {
+	easeSeconds = 1 / 7,
+	dragDegPerPixel = 0.42,
+	tiltDegPerPixel = 0.16,
+	tiltMinDeg = 3,
+	tiltMaxDeg = 30,
+	tapPx = 8,
+	idleSpin = false,
+	arriveM = 0.02,
+}
+
+-- Turntable (the drag, the flick and the ease of the dealership and the packs;
+-- the garage's are `turn` above. spinDegPerSec and resumeAfterSeconds are for
+-- all of them).
 GarageConfig.spinDegPerSec = 8
 GarageConfig.dragDegPerPixel = 0.35 -- a horizontal drag outside the panel spins it
 GarageConfig.inertiaSeconds = 1 -- a flick's spin decays to nothing over this
@@ -277,6 +311,15 @@ export type Shot = {
 	fovDeg: number?,
 	brake: boolean?,
 	inside: boolean?, -- the eye is in the cabin
+	-- With aim "part" (a car with a body kit): the panel looked at, or its corner
+	-- (-1 the car's left, 1 its right); how far up the eye is, degrees; how much
+	-- of the room between the menus the part takes, 1 all of it.
+	part: string?,
+	corner: number?,
+	-- A part down both flanks: framed on the one in view (Garage/PartShot).
+	near: boolean?,
+	upDeg: number?,
+	fill: number?,
 }
 GarageConfig.shots = {
 	-- The side windows, square on: the tint.
@@ -318,12 +361,48 @@ GarageConfig.shots = {
 	-- exhaust, wheels and seats all change (its spoiler alone, close on the
 	-- boot lid at 3.4 m, until 2026-12-23).
 	kit = { faceDeg = 130, aim = "box", box = { x = 0, y = 0.5, z = -0.25 }, distanceM = 5.2, eyeHeightM = 1.5 },
+	-- The MODS page's own: one a part, framed on that part's own box on every car
+	-- (`part`, client Garage/PartShot; `partShot` below). A car's nose is seen
+	-- from its left, the side the look's sun is on (GarageThemes.majlisVivid),
+	-- its tail from its right. `box` is for a car without the part.
+	-- (Until 2026-12-27 one point of the body's box and one distance for all
+	-- nine cars, and the roof, the boot, the dust and the skirts had no view of
+	-- their own.)
+	frontBumper = { faceDeg = 328, aim = "part", part = "front_bumper", upDeg = 11, fill = 0.8, box = { x = 0, y = 0.38, z = 0.75 }, distanceM = 3.6, eyeHeightM = 1.1 },
+	rearBumper = { faceDeg = 148, aim = "part", part = "rear_bumper", upDeg = 11, fill = 0.8, box = { x = 0, y = 0.38, z = -0.75 }, distanceM = 3.6, eyeHeightM = 1.15 },
+	-- A cut corner, looked at along its own diagonal.
+	cutFrontLeft = { faceDeg = 312, aim = "part", part = "front_bumper", corner = -1, upDeg = 9, fill = 0.75, box = { x = -0.6, y = 0.38, z = 0.75 }, distanceM = 2.8, eyeHeightM = 1 },
+	cutFrontRight = { faceDeg = 48, aim = "part", part = "front_bumper", corner = 1, upDeg = 9, fill = 0.75, box = { x = 0.6, y = 0.38, z = 0.75 }, distanceM = 2.8, eyeHeightM = 1 },
+	cutRearLeft = { faceDeg = 228, aim = "part", part = "rear_bumper", corner = -1, upDeg = 9, fill = 0.75, box = { x = -0.6, y = 0.38, z = -0.75 }, distanceM = 2.8, eyeHeightM = 1 },
+	cutRearRight = { faceDeg = 132, aim = "part", part = "rear_bumper", corner = 1, upDeg = 9, fill = 0.75, box = { x = 0.6, y = 0.38, z = -0.75 }, distanceM = 2.8, eyeHeightM = 1 },
+	-- The bonnet from above its left headlamp; the engine bay, from higher still.
+	bonnet = { faceDeg = 335, aim = "part", part = "bonnet", upDeg = 34, fill = 0.8, box = { x = 0, y = 0.5, z = 0.65 }, distanceM = 3.3, eyeHeightM = 2.9 },
+	bay = { faceDeg = 342, aim = "part", part = "bonnet", upDeg = 47, fill = 0.9, box = { x = 0, y = 0.5, z = 0.65 }, distanceM = 3.3, eyeHeightM = 2.9 },
+	roof = { faceDeg = 328, aim = "part", part = "roof", upDeg = 38, fill = 0.7, box = { x = 0, y = 1, z = 0 }, distanceM = 4, eyeHeightM = 3.4 },
+	boot = { faceDeg = 152, aim = "part", part = "boot", upDeg = 36, fill = 0.62, box = { x = 0, y = 0.7, z = -0.85 }, distanceM = 3, eyeHeightM = 2.6 },
+	grille = { faceDeg = 342, aim = "part", part = "grille", upDeg = 9, fill = 0.62, box = { x = 0, y = 0.42, z = 0.85 }, distanceM = 2.8, eyeHeightM = 1.0 },
+	fenderLeft = { faceDeg = 294, aim = "part", part = "fender_left", upDeg = 9, fill = 0.72, box = { x = -0.65, y = 0.38, z = 0.55 }, distanceM = 3.3, eyeHeightM = 1.1 },
+	fenderRight = { faceDeg = 66, aim = "part", part = "fender_right", upDeg = 9, fill = 0.72, box = { x = 0.65, y = 0.38, z = 0.55 }, distanceM = 3.3, eyeHeightM = 1.1 },
+	-- The dust: all of the car, a flank and the glass to the eye.
+	dust = { faceDeg = 308, aim = "part", part = "body", upDeg = 14, fill = 1.02, box = { x = 0, y = 0.45, z = 0.1 }, distanceM = 5, eyeHeightM = 1.7 },
+	skirts = { faceDeg = 310, aim = "part", part = "skirts", upDeg = 6, fill = 1, box = { x = 0, y = 0.2, z = 0 }, distanceM = 5, eyeHeightM = 0.8 },
+	ownFront = { faceDeg = 328, aim = "part", part = "misc_front", upDeg = 11, fill = 0.8, box = { x = 0, y = 0.42, z = 0.8 }, distanceM = 4.2, eyeHeightM = 1.1 },
+	ownRear = { faceDeg = 148, aim = "part", part = "misc_rear", upDeg = 11, fill = 0.8, box = { x = 0, y = 0.4, z = -0.9 }, distanceM = 3.6, eyeHeightM = 1.1 },
+	ownSides = { faceDeg = 294, aim = "part", part = "misc_sides", near = true, upDeg = 9, fill = 0.85, box = { x = 0, y = 0.4, z = 0 }, distanceM = 4.6, eyeHeightM = 1.1 },
+	holders = { faceDeg = 162, aim = "part", part = "rear_bumper", upDeg = 9, fill = 0.75, box = { x = 0, y = 0.4, z = -0.9 }, distanceM = 3, eyeHeightM = 1 },
+	-- The stance: the flank nearly square on and low, both wheels in sight.
+	stance = { faceDeg = 286, aim = "box", box = { x = 0, y = 0.34, z = 0 }, distanceM = 5.4, eyeHeightM = 0.85 },
 	-- The same side, lower: the BUMPER switch.
 	bumper = { faceDeg = 145, aim = "box", box = { x = 0, y = 0.4, z = -0.9 }, distanceM = 3.6, eyeHeightM = 1.1 },
 	-- In the cabin, from between the front seats' backs to the dash: the
 	-- Kamri Lux's (GarageConfig.packs.cabin). Its numbers are that car's.
 	cabin = { faceDeg = 165.5, aim = "box", box = { x = -0.13, y = 0.72, z = 0.26 }, distanceM = 1.42, eyeHeightM = 1.62, fovDeg = 70, inside = true },
 } :: { [string]: Shot }
+-- The shots of a part (`part` above; client Garage/PartShot). `roomW`, `roomH`:
+-- the share of the screen free between the garage's columns and under its top row
+-- (measured on a PC, 1839 x 1080: 0.57 and 0.8). `nearM`, `farM`: the eye no nearer
+-- the part and no farther than this. `cornerM`: a bumper's corner is this wide.
+GarageConfig.partShot = { roomW = 0.54, roomH = 0.72, nearM = 2.3, farM = 6.2, cornerM = 0.8 }
 -- The shot with no close-up: the full framing above, the turntable turning.
 GarageConfig.FULL = "full"
 -- The DRIFT KIT or BUMPER switch is no category: its shot is held this long, then the
@@ -339,8 +418,8 @@ GarageConfig.extraShotSeconds = 2.5
 --     toward its right, as a shot's faceDeg) in place of the idle spin. -35
 --     is the concept's: the nose to the screen's left, the near flank in
 --     sight. A drag still turns it; resumeAfterSeconds after the last one it
---     turns back (where the spin would have come back), eased over
---     homeSeconds (the time constant, as focus.easeSeconds).
+--     turns back (where the spin would have come back), on the garage's
+--     own ease (turn.easeSeconds).
 --   spots: by category, the point its line ends on, written as a shot's aim
 --     is (`aim`, `hub`, `box`). `near`: on the flank the eye is on, whichever
 --     that is (box.x's sign and the hub's side follow the eye), so a line
@@ -348,7 +427,6 @@ GarageConfig.extraShotSeconds = 2.5
 export type Spot = { aim: string, hub: string?, box: { x: number, y: number, z: number }, near: boolean? }
 GarageConfig.pins = {
 	faceDeg = -35,
-	homeSeconds = 0.3,
 	spots = {
 		-- The door's skin, under the glass.
 		paint = { aim = "box", box = { x = 1, y = 0.5, z = -0.15 }, near = true },
@@ -367,7 +445,8 @@ GarageConfig.pins = {
 	} :: { [string]: Spot },
 }
 
--- Moving between shots: the camera takes UITheme.motion.camera (0.8 s,
+-- Moving between shots, outside the garage (its own is `turn`; arriveDeg is
+-- for both): the camera takes UITheme.motion.camera (0.8 s,
 -- Sine in-out) from wherever it was; the turntable eases to the shot's
 -- angle with this time constant (seconds) and has arrived within
 -- arriveDeg, when a shot's onArrive (REV's burst) runs. 0.25 s took about
@@ -399,6 +478,20 @@ GarageConfig.views = {
 	rims = { { id = "rims", label = "RIMS", shot = "wheel" } },
 	plates = { { id = "plates", label = "PLATES", shot = "plate" } },
 	lights = { { id = "head", label = "HEADLIGHTS", shot = "head" }, { id = "underglow", label = "UNDERGLOW", shot = "full" } },
+	-- The body mods of a car with a street kit (Shared.CarMods; the Kamri
+	-- '07's, 2026-12-26, nine cars since 2026-12-27). The owner: "something that is more important for
+	-- customizing is not so much colors etc but like bumper removals and more
+	-- cultural stuff". A tap on a card takes the camera to its part.
+	-- MENU is the menu of sections, the rest a section each (what is in
+	-- them: StreetKits/Menu, the owner's list of 2026-12-27): no sub-tabs, a
+	-- Back over the one open.
+	mods = {
+		{ id = "menu", label = "MODS", shot = "full" },
+		{ id = "deletes", label = "DELETES", shot = "full" },
+		{ id = "wear", label = "DAMAGE", shot = "full" },
+		{ id = "stance", label = "STANCE", shot = "side" },
+		{ id = "parts", label = "PARTS", shot = "full" },
+	},
 	exhaust = { { id = "tips", label = "TIPS", shot = "exhaustTips" }, { id = "flames", label = "FLAMES", shot = "exhaustFlames" } },
 } :: { [string]: { View } }
 
@@ -532,6 +625,8 @@ GarageConfig.swapSound = {
 	head = "switch",
 	tail = "switch",
 	decal = "tap",
+	-- (MODS: the films and the dust, which are not bolted on.)
+	film = "tap",
 	-- 2026-12-07: no impact-wrench drilling noise when swapping exhaust tips or flames.
 	tips = "",
 	flames = "",

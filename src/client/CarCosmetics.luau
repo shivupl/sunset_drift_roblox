@@ -37,6 +37,8 @@ local CosmeticsConfig = require(Shared:WaitForChild("CosmeticsConfig"))
 local PaintLooks = require(Shared:WaitForChild("PaintLooks"))
 local Pearl = require(Shared:WaitForChild("Pearl"))
 local PearlPaint = require(script.Parent:WaitForChild("PearlPaint"))
+local CarKit = require(script.Parent:WaitForChild("CarKit"))
+local CarMods = require(Shared:WaitForChild("CarMods"))
 local MeshData = require(Shared:WaitForChild("MeshData"))
 local ExhaustTips = require(Shared:WaitForChild("CosmeticMeshes"):WaitForChild("ExhaustTips"))
 
@@ -48,7 +50,8 @@ local R = CosmeticsConfig.render
 local OUTLET = "ExhaustOutlet"
 local OUTLETS = "ExhaustOutlets"
 
-type Original = { part: BasePart, color: Color3, material: Enum.Material, reflectance: number, transparency: number, sa: SurfaceAppearance?, saColor: Color3? }
+type Original = { part: BasePart, color: Color3, material: Enum.Material, reflectance: number, transparency: number, sa: SurfaceAppearance?, saColor: Color3?, kit: boolean? }
+-- (kit: a piece of the body mods, CarKit.)
 -- A window piece and its role (CarCosmeticMounts windows).
 type WindowRole = "side" | "screen" | "whole"
 type Window = { o: Original, role: WindowRole }
@@ -241,9 +244,12 @@ local function rims(s: State, look: CarLook.Look)
 			o.sa.Color = item.color or (o.saColor :: Color3)
 			continue
 		end
-		o.part.Color = item.color or o.color
-		o.part.Material = item.material or o.material
-		o.part.Reflectance = if item.material then item.reflectance or 0 else o.reflectance
+		-- (A kit's wheel in the factory colour is its own: black steel stays
+		-- black.)
+		local own = o.kit == true and CosmeticsConfig.isStock(item.id)
+		o.part.Color = if own then o.color else item.color or o.color
+		o.part.Material = if own then o.material else item.material or o.material
+		o.part.Reflectance = if item.material and not own then item.reflectance or 0 else o.reflectance
 	end
 end
 
@@ -251,7 +257,9 @@ end
 local function extraOf(carId: string, look: CarLook.Look): (CarCosmeticMounts.Extra?, boolean)
 	local mounts = CarCosmeticMounts.cars[carId]
 	local e = mounts and mounts.extra
-	return e, e ~= nil and (look :: any)[e.slot] == CarLook.OFF
+	-- (With body mods on, the Karolla is its street self: the kit was made to
+	-- that one's bumpers and wheels, street-kits/README.md.)
+	return e, e ~= nil and ((look :: any)[e.slot] == CarLook.OFF or CarMods.any(carId, look.mods))
 end
 
 -- The parts of a body it is about, with how the catalog builds them (not how
@@ -843,12 +851,21 @@ end
 -- exhaust; an own pipe left showing gets none)
 -- (CarCosmeticMounts.outletFrames), on an invisible part welded at the body
 -- mount: flames and any other exhaust effect use only those (outlets()).
-local function exhaust(s: State, model: Model, body: Instance, carId: string, look: CarLook.Look)
+-- With the kit's open side pipe on, the gas (and the flames) leave there: the
+-- pipe's mouth, by its left sill (its street kit's X_Side, whose rear end is at z 0.87).
+local SIDE_PIPE: CarCosmeticMounts.Exhaust = {
+	stock = { { posM = { -0.875, 0.17, 0.84 }, dir = { -1, 0, 0.35 } } },
+	tips = { posM = { 0, 0.31, 2.43 }, spreadM = 1.13, pipeLengthM = 0.3 },
+	bumperZ = 0.84,
+	riseM = 0.04,
+}
+local function exhaust(s: State, model: Model, body: Instance, carId: string, look: CarLook.Look, sidePipe: boolean)
 	local item = CarLook.item(look, "exhaust")
 	-- Unchanged (same item on the same body, built or being built): leave it.
 	-- A new body or car gets a new state (apply), so only the item can differ,
 	-- or the bumper the tips stand off, on or off.
 	local extraPiece, off = extraOf(carId, look)
+	off = off or sidePipe
 	if s.exhaustItem == item.id and s.exhaustOff == off and (s.exhaustBuilding ~= nil or (s.exhaust ~= nil and s.exhaust.Parent == body)) then
 		return
 	end
@@ -871,7 +888,7 @@ local function exhaust(s: State, model: Model, body: Instance, carId: string, lo
 		end
 	end
 	local mounts = CarCosmeticMounts.cars[carId]
-	local spot = if off and extraPiece and extraPiece.exhaustOff then extraPiece.exhaustOff else mounts and mounts.exhaust
+	local spot = if sidePipe then SIDE_PIPE elseif off and extraPiece and extraPiece.exhaustOff then extraPiece.exhaustOff else mounts and mounts.exhaust
 	if not spot then
 		takeOffOld()
 		s.exhaustBuilding = nil
@@ -1049,6 +1066,55 @@ function CarCosmetics.hasSpot(carId: string, spot: "windscreen" | "exhaust" | "w
 	return mounts.windows ~= nil
 end
 
+-- A kit's pieces join the ones the look paints (each remembered as it was
+-- made), and one that has gone leaves them.
+local function wear(list: { Original }, parts: { BasePart })
+	local there: { [BasePart]: boolean } = {}
+	for i = #list, 1, -1 do
+		if list[i].part.Parent then
+			there[list[i].part] = true
+		else
+			table.remove(list, i)
+		end
+	end
+	for _, part in parts do
+		if not there[part] then
+			local o = remember(part)
+			o.kit = true
+			table.insert(list, o)
+		end
+	end
+end
+
+-- Glass cut along with a panel (the Sonatta's is one mesh with its fog lamps')
+-- is tinted as the piece it came from is.
+local function wearGlass(s: State, glass: { CarKit.Glass })
+	for i = #s.windows, 1, -1 do
+		if not s.windows[i].o.part.Parent then
+			table.remove(s.windows, i)
+		end
+	end
+	for _, g in glass do
+		local role: WindowRole? = nil
+		for _, w in s.windows do
+			if w.o.part == g.part then
+				role = nil
+				break
+			elseif w.o.part.Name == g.like then
+				role = w.role
+			end
+		end
+		if role then
+			table.insert(s.windows, { o = remember(g.part), role = role })
+		end
+	end
+end
+
+-- Whether this car has body mods to choose from (CarMods).
+function CarCosmetics.moddable(carId: string): boolean
+	return CarMods.kitOf(carId) ~= nil
+end
+
 -- Puts this look on a car's built body. Safe to call again with a new look.
 function CarCosmetics.apply(model: Model, look: CarLook.Look, carId: string)
 	local body = VehicleRig.handles(model).body
@@ -1081,13 +1147,36 @@ function CarCosmetics.apply(model: Model, look: CarLook.Look, carId: string)
 	assert(s)
 	s.look = look
 	s.outdoors = if watching[model] then true else false
+	-- The car's body mods (CarKit): its new pieces first, so the paint and the
+	-- rims below go on them too; what they take off and recolour after.
+	local kitPainted, kitRims, kitGlass, mods = CarKit.fit(model, body, carId, look, function()
+		-- Their meshes came after the look was put on: once more, in the look
+		-- the car wears by now, if its mods are still these. (Asked of the look
+		-- itself until 2026-12-28: a paint chosen while a bumper loaded left the
+		-- bumper off for good.)
+		local now = s.look
+		if now and now.mods == look.mods and states[model] == s and s.body.Parent then
+			CarCosmetics.apply(model, now, carId)
+			local cb = CarCosmetics.onApplied
+			if cb and watching[model] then
+				task.spawn(cb, model)
+			end
+		end
+	end)
+	wear(s.paint, kitPainted)
+	wear(s.rims, kitRims)
+	wearGlass(s, kitGlass)
 	paint(s, look)
 	extra(s, look)
 	rims(s, look)
 	tint(s, look)
+	for _, part in CarKit.finish(model) do
+		PearlPaint.clear(part)
+		part.MaterialVariant = ""
+	end
 	lamps(model, look)
 	strip(s, model, body, carId, look)
-	exhaust(s, model, body, carId, look)
+	exhaust(s, model, body, carId, look, mods ~= nil and mods.sidePipe)
 end
 
 -- A PaintLooks switch (Studio's B) repaints every car this client has dressed.
@@ -1096,6 +1185,10 @@ Players.LocalPlayer:GetAttributeChangedSignal(PaintLooks.ATTRIBUTE):Connect(func
 		local look = s.look
 		if look and s.body.Parent then
 			paint(s, look)
+			local model = s.body.Parent
+			if model and model:IsA("Model") then
+				CarKit.finish(model)
+			end
 		end
 	end
 end)
@@ -1121,7 +1214,16 @@ function CarCosmetics.watch(model: Model)
 		if type(id) ~= "string" then
 			return
 		end
-		local look = CarLook.decode(model:GetAttribute(CarLook.ATTRIBUTE))
+		local raw = model:GetAttribute(CarLook.ATTRIBUTE)
+		local look = CarLook.decode(raw)
+		if look.mods then
+			-- Its mods' meshes first, so nobody sees it stock for a moment (nor
+			-- does the kit car copy it so).
+			CarKit.fetch(model, id, look)
+			if not model.Parent or model:GetAttribute(CarLook.ATTRIBUTE) ~= raw then
+				return -- a newer look is being put on
+			end
+		end
 		local ok, err = pcall(function()
 			CarCosmetics.apply(model, look, id)
 		end)

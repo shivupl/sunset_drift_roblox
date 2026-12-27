@@ -858,6 +858,12 @@ local function buildSundown(f: Folder, t: GarageThemes.Theme)
 	-- the floor's and the rim's, which is 15 mm under the plate's: a hair
 	-- higher and it covered the rim (the emulator, 2026-11-12).
 	cylinder(f, "TurntableFoot", (r.turntableRadiusM + 0.3) * 2, 0.012, Vector3.new(0, top - 0.0045, 0), c.foot, Enum.Material.Metal)
+	local line = t.ringLineM
+	if line then
+		-- A thin line round the plate, over the shell's rim and under the
+		-- plate's top (that rim is a hand wide, and steel shows the sky).
+		cylinder(f, "TurntableLine", (r.turntableRadiusM + line) * 2, 0.012, Vector3.new(0, -0.014, 0), c.ringLine, Enum.Material.SmoothPlastic)
+	end
 	-- The ceiling, dark, and three steel beams across under it.
 	slab(f, "ThemeCeiling", Vector3.new(r.leftX, r.ceilingY, r.backZ), Vector3.new(r.splitX, r.ceilingY + 0.02, r.frontZ), c.ceiling)
 	for _, z in { -3.2, 0.6, 4.4 } do
@@ -879,8 +885,9 @@ local function buildSundown(f: Folder, t: GarageThemes.Theme)
 	local x0 = x1 - bay.wallM
 	local function brick(za: number, zc: number, ya: number, yb: number)
 		local p = slab(f, "Brick", Vector3.new(x0, ya, za), Vector3.new(x1, yb, zc), c.brick, wallMat)
-		-- The low sun comes in by the doors only.
-		p.CastShadow = true
+		-- The low sun comes in by the doors only. (Not where a look's sun
+		-- stands low with the doors shut: the wall's edge lay across the car.)
+		p.CastShadow = t.sunThroughWall ~= true
 	end
 	local at = r.backZ
 	for _, door in bay.doors do

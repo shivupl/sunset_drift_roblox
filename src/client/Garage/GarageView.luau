@@ -70,6 +70,7 @@ local SkyConfig = require(Shared:WaitForChild("SkyConfig"))
 local Client = script.Parent.Parent
 local Ahead = require(Client:WaitForChild("Ahead"))
 local CarCosmetics = require(Client:WaitForChild("CarCosmetics"))
+local CarKit = require(Client:WaitForChild("CarKit"))
 local CarPlates = require(Client:WaitForChild("CarPlates"))
 local UIKit = require(Client:WaitForChild("UIKit"))
 local WorldLights = require(Client:WaitForChild("WorldLights"))
@@ -79,6 +80,7 @@ local FreeLook = require(Client:WaitForChild("FreeLook"))
 local CameraViews = require(Client:WaitForChild("CameraViews"))
 local GarageInterior = require(script.Parent:WaitForChild("GarageInterior"))
 local DealerLight = require(script.Parent:WaitForChild("DealerLight"))
+local PartShot = require(script.Parent:WaitForChild("PartShot"))
 
 local GarageView = {}
 
@@ -154,6 +156,14 @@ local lastMove = 0
 local releaseVel = 0
 local releaseAt = -math.huge
 local lastDrag = -math.huge
+-- The garage's own turning (GarageConfig.turn): where the car is on its way to
+-- face, radians as `angle`; how high the eye has been dragged, radians over
+-- the level (nil: the framing's own height); where the press began, and
+-- whether it has moved far enough to be a drag.
+local goalAngle = 0
+local tilt: number? = nil
+local pressAt = Vector2.zero
+local dragLive = false
 -- The side the full framing holds the car at in place of the idle spin
 -- (GarageView.setStill; the pins frame, GarageConfig.pins.faceDeg); nil: it
 -- spins.
@@ -491,7 +501,9 @@ local function buildPreview(g: Garage, carId: string, covered: boolean?): Previe
 			m:SetAttribute(CarLamps.HEAD, true)
 		end
 		CarLamps.build(m)
-		CarCosmetics.apply(m, savedLook(carId), carId)
+		local look = savedLook(carId)
+		CarKit.fetch(m, carId, look)
+		CarCosmetics.apply(m, look, carId)
 		local mounts = CarPlateMounts.cars[carId]
 		if mounts then
 			m:SetAttribute("Plate", plateFor(carId))
@@ -940,6 +952,11 @@ local function cameraCFrame(g: Garage, p: Preview?, now: number): CFrame
 	local eyeY = GarageConfig.eyeHeightM / s
 	local dy = eyeY - centreY
 	local flat = math.sqrt(math.max(d * d - dy * dy, 0))
+	local up = tilt
+	if up and mode == "garage" then
+		-- Dragged up or down: round the car's middle, no nearer.
+		eyeY, flat = centreY + d * math.sin(up), d * math.cos(up)
+	end
 	-- Round from the nose (toward the door, +Z) to the car's right, which
 	-- faces -X of the frame while the nose faces the door.
 	local yaw = math.rad(GarageInterior.yawDeg())
@@ -981,9 +998,12 @@ local function cameraCFrame(g: Garage, p: Preview?, now: number): CFrame
 	return cf * CFrame.Angles(0, math.atan(currentOffset(now) * 2 * tanH), 0) * CFrame.Angles(tip, 0, 0)
 end
 
--- Where a close shot looks, in the world: the named hub, the exhaust
--- outlets' middle, or its point in the body's box.
-local function aimPoint(p: Preview, sh: GarageConfig.Shot): Vector3
+-- Where a close shot looks, in the world: the middle of its part, the named
+-- hub, the exhaust outlets' middle, or its point in the body's box.
+local function aimPoint(p: Preview, sh: GarageConfig.Shot, part: Vector3?): Vector3
+	if part then
+		return p.handles.bodyMount.WorldCFrame * (part * VehicleRig.scaleOf(ConfigLoader.entry(p.carId)) / mps())
+	end
 	if sh.aim == "hub" and sh.hub then
 		local hub = p.handles.hubs[sh.hub]
 		if hub and hub.part.Parent then
@@ -1009,18 +1029,34 @@ end
 -- A close shot's camera: on the full framing's bearing, distanceM back
 -- from the aim and eyeHeightM over the turntable, turned like the full
 -- framing so the aim sits screenOffset right of centre.
-local function closeCFrame(g: Garage, p: Preview, sh: GarageConfig.Shot, now: number): CFrame
+-- `ahead`: radians the turntable has yet to turn; the aim is where the part
+-- will be then, so the camera and the car set out for one place together.
+local function closeCFrame(g: Garage, p: Preview, sh: GarageConfig.Shot, now: number, ahead: number?): CFrame
 	local cam = Workspace.CurrentCamera
 	local s = mps()
 	local yaw = math.rad(GarageInterior.yawDeg())
 	local bearing = g.viewFrame:VectorToWorldSpace(Vector3.new(-math.sin(yaw), 0, math.cos(yaw)))
-	local aim = aimPoint(p, sh)
-	local flat = aim + bearing * (sh.distanceM / s)
-	local eye = Vector3.new(flat.X, (g.viewFrame * Vector3.new(0, sh.eyeHeightM / s, 0)).Y, flat.Z)
-	local cf = CFrame.lookAt(eye, aim)
 	local tanV = math.tan(math.rad((sh.fovDeg or GarageConfig.fovDeg) / 2))
 	local vp = if cam then cam.ViewportSize else Vector2.new(16, 9)
 	local tanH = tanV * vp.X / math.max(vp.Y, 1)
+	local box = PartShot.box(p.carId, sh)
+	local part: Vector3?, away = nil, 0
+	if box then
+		part, away = PartShot.frame(box, sh, tanH, tanV)
+	end
+	local aim = aimPoint(p, sh, part)
+	if ahead then
+		aim = g.viewFrame * CFrame.Angles(0, ahead, 0) * g.viewFrame:PointToObjectSpace(aim)
+	end
+	local eye: Vector3
+	if part then
+		local up = math.rad(sh.upDeg or 0)
+		eye = aim + (bearing * math.cos(up) + Vector3.yAxis * math.sin(up)) * away / s
+	else
+		local flat = aim + bearing * (sh.distanceM / s)
+		eye = Vector3.new(flat.X, (g.viewFrame * Vector3.new(0, sh.eyeHeightM / s, 0)).Y, flat.Z)
+	end
+	local cf = CFrame.lookAt(eye, aim)
 	local tip = if panelOpen then -math.atan(openLift * 2 * tanV) else 0
 	return cf * CFrame.Angles(0, math.atan(currentOffset(now) * 2 * tanH), 0) * CFrame.Angles(tip, 0, 0)
 end
@@ -1058,7 +1094,9 @@ local function setShot(key: string)
 	fovFrom = lastFov
 	moveAt = os.clock()
 	local sh = GarageConfig.shots[key]
-	if not sh then
+	if sh then
+		tilt = nil -- (the full framing after it is at its own height)
+	else
 		-- Back to the full framing: spin again straight away, not after the
 		-- drag pause.
 		lastDrag = os.clock() - GarageConfig.resumeAfterSeconds
@@ -1083,15 +1121,41 @@ local function setShot(key: string)
 	end
 end
 
+-- The shortest way round from one angle to another, radians.
+local function wayRound(from: number, to: number): number
+	return (to - from + math.pi) % (2 * math.pi) - math.pi
+end
+
+-- The garage's turntable, one frame on (GarageConfig.turn): `angle` eases to
+-- `goalAngle`, `k` of the way. Whether it is there.
+local function turn(sh: GarageConfig.Shot?, now: number, dt: number, k: number): boolean
+	if sh then
+		goalAngle = shotAngle(sh)
+	elseif not dragging and now - lastDrag >= GarageConfig.resumeAfterSeconds then
+		if stillDeg then
+			-- The pins' pose: their labels need it.
+			goalAngle = math.rad(stillDeg - GarageInterior.yawDeg())
+		elseif GarageConfig.turn.idleSpin then
+			goalAngle += math.rad(GarageConfig.spinDegPerSec) * dt
+		end
+	end
+	angle += wayRound(angle, goalAngle) * k
+	return math.abs(wayRound(angle, goalAngle)) < math.rad(GarageConfig.focus.arriveDeg)
+end
+
 local function step(dt: number)
 	local g = garage
 	if state ~= "inside" or not g or not g.folder.Parent then
 		return
 	end
 	local now = os.clock()
-	local sh = GarageConfig.shots[shot]
+	local sh = PartShot.on(if preview then preview.carId else nil, shot)
 	local atAngle = true
-	if sh and not dragging then
+	-- The garage's one ease; the dealership and the packs keep their own.
+	local ease: number? = if mode == "garage" then 1 - math.exp(-dt / GarageConfig.turn.easeSeconds) else nil
+	if ease then
+		atAngle = turn(sh, now, dt, ease)
+	elseif sh and not dragging then
 		-- A close shot holds the car at its angle: the shortest way round,
 		-- eased (exponential approach).
 		local delta = (shotAngle(sh) - angle + math.pi) % (2 * math.pi) - math.pi
@@ -1103,15 +1167,7 @@ local function step(dt: number)
 			angle += releaseVel * left * dt
 		end
 		if now - lastDrag >= GarageConfig.resumeAfterSeconds then
-			-- (The garage's own: the dealership turns its car as it likes.)
-			local hold = if mode == "garage" then stillDeg else nil
-			if hold then
-				-- Back to its pose, the shortest way round, eased.
-				local delta = (math.rad(hold - GarageInterior.yawDeg()) - angle + math.pi) % (2 * math.pi) - math.pi
-				angle += delta * (1 - math.exp(-dt / GarageConfig.pins.homeSeconds))
-			else
-				angle += math.rad(GarageConfig.spinDegPerSec) * dt
-			end
+			angle += math.rad(GarageConfig.spinDegPerSec) * dt
 		end
 	end
 	angle %= 2 * math.pi
@@ -1130,7 +1186,7 @@ local function step(dt: number)
 	end
 	local cam = Workspace.CurrentCamera
 	if cam then
-		local want = if sh and p then closeCFrame(g, p, sh, now) else cameraCFrame(g, p, now)
+		local want = if sh and p then closeCFrame(g, p, sh, now, if ease then wayRound(angle, goalAngle) else nil) else cameraCFrame(g, p, now)
 		local wantFov = if sh then (sh.fovDeg or GarageConfig.fovDeg) else fullFov
 		-- The move: from where the camera was to the shot's live framing
 		-- (the aim follows the car as the turntable turns), eased.
@@ -1140,12 +1196,21 @@ local function step(dt: number)
 		local from = moveFrom
 		local cf = if from and k < 1 then from:Lerp(want, k) else want
 		local fov = fovFrom + (wantFov - fovFrom) * k
+		local there = a >= 1
+		if ease then
+			-- From where the camera is, not where the move began. (Nothing to
+			-- come from as the garage opens: it is placed.)
+			local was = lastCam
+			cf = if was then was:Lerp(want, ease) else want
+			fov = if was then lastFov + (wantFov - lastFov) * ease else wantFov
+			there = (cf.Position - want.Position).Magnitude * mps() < GarageConfig.turn.arriveM
+		end
 		cam.CameraType = Enum.CameraType.Scriptable
 		cam.FieldOfView = fov
 		cam.CFrame = cf
 		lastCam, lastFov = cf, fov
 		local done = onArrive
-		if done and a >= 1 and atAngle then
+		if done and there and atAngle then
 			onArrive = nil
 			task.spawn(done)
 		end
@@ -1176,6 +1241,12 @@ local function overUi(pos: Vector3): boolean
 	return false
 end
 
+-- Whether a press there (an input's Position) would take hold of the car: no
+-- button or panel in the way.
+function GarageView.free(pos: Vector2): boolean
+	return state == "inside" and not overUi(Vector3.new(pos.X, pos.Y, 0))
+end
+
 local function onInputBegan(input: InputObject, processed: boolean)
 	if state ~= "inside" or processed or dragging then
 		return
@@ -1188,6 +1259,12 @@ local function onInputBegan(input: InputObject, processed: boolean)
 		return
 	end
 	dragging = input
+	if mode == "garage" then
+		-- A tap until it has moved (onInputChanged).
+		pressAt = Vector2.new(input.Position.X, input.Position.Y)
+		dragLive = false
+		return
+	end
 	-- Looking round: back out to the whole car.
 	onArrive = nil
 	setShot(GarageConfig.FULL)
@@ -1208,6 +1285,37 @@ local function onInputChanged(input: InputObject)
 		return
 	end
 	local now = os.clock()
+	if mode == "garage" then
+		local T = GarageConfig.turn
+		local at = Vector2.new(input.Position.X, input.Position.Y)
+		local by = at - pressAt
+		if not dragLive then
+			if by.Magnitude < T.tapPx then
+				return
+			end
+			-- Looking round: back out to the whole car, facing as it does now.
+			dragLive = true
+			onArrive = nil
+			if shot ~= GarageConfig.FULL then
+				goalAngle = angle
+				setShot(GarageConfig.FULL)
+			end
+		end
+		pressAt = at
+		lastDrag = now
+		goalAngle += math.rad(by.X * T.dragDegPerPixel)
+		-- Down lifts the eye, as if the car were tipped by the finger.
+		local p = preview
+		local high = tilt
+		if not high and p then
+			local d = p.radius * GarageConfig.framingMargin * framing / math.tan(math.rad(GarageConfig.fovDeg / 2))
+			high = math.asin(math.clamp((GarageConfig.eyeHeightM / mps() - p.centreY) / d, -1, 1))
+		end
+		if high then
+			tilt = math.clamp(high + math.rad(by.Y * T.tiltDegPerPixel), math.rad(T.tiltMinDeg), math.rad(T.tiltMaxDeg))
+		end
+		return
+	end
 	local dx = input.Position.X - dragX
 	dragX = input.Position.X
 	local da = math.rad(dx * GarageConfig.dragDegPerPixel)
@@ -1225,6 +1333,13 @@ local function onInputEnded(input: InputObject)
 	end
 	dragging = nil
 	local now = os.clock()
+	if mode == "garage" then
+		-- (The car eases the rest of the way by itself.)
+		if dragLive then
+			lastDrag = now
+		end
+		return
+	end
 	-- Held still before letting go: no flick.
 	local cap = math.rad(GarageConfig.maxFlickDegPerSec)
 	releaseVel = if now - lastMove > 0.1 then 0 else math.clamp(dragVel, -cap, cap)
@@ -1623,6 +1738,7 @@ local function enterNow(g: Garage, carIdArg: string?)
 		-- The car's 3/4 front right to the eye, whichever side the look's
 		-- eye is on.
 		angle = math.rad(GarageConfig.openFaceDeg - GarageInterior.yawDeg())
+		goalAngle, tilt, lastCam = angle, nil, nil
 		-- The full framing, placed at once (no move from the world camera).
 		shot = GarageConfig.FULL
 		moveFrom, moveAt, onArrive = nil, -math.huge, nil
@@ -1701,6 +1817,11 @@ local function enterNow(g: Garage, carIdArg: string?)
 	settle()
 	if (state :: string) ~= "inside" then
 		return -- left under the black: that fade is the leaving's
+	end
+	-- (Whatever the panel asked for as it was built, the car and the camera
+	-- are there when the black lifts.)
+	if mode == "garage" then
+		angle, lastCam = goalAngle, nil
 	end
 	fade(1)
 end
@@ -1969,6 +2090,7 @@ function GarageView.turnInto(as: Mode, carId: string): boolean
 	mode = as
 	shot = GarageConfig.FULL
 	moveFrom, moveAt, onArrive = nil, -math.huge, nil
+	goalAngle, tilt, lastCam = angle, nil, nil
 	DealerLight.close()
 	stand(g, roomOf(as))
 	GarageInterior.force(roomOf(as))
@@ -2094,6 +2216,7 @@ function GarageView.setStill(deg: number?, snap: boolean?)
 	stillDeg = deg
 	if deg and snap and shot == GarageConfig.FULL and not dragging then
 		angle = math.rad(deg - GarageInterior.yawDeg()) % (2 * math.pi)
+		goalAngle = angle
 	end
 end
 

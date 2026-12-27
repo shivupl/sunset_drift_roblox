@@ -7,7 +7,7 @@ local Tests = require(script.Parent)
 type T = Tests.T
 
 -- The panel's categories (GaragePanel TABS).
-local TABS = { "cars", "paint", "rims", "plates", "lights", "exhaust" }
+local TABS = { "cars", "paint", "rims", "plates", "lights", "exhaust", "mods" }
 
 return function(t: T)
 	local wheels: { [string]: boolean } = {}
@@ -21,7 +21,7 @@ return function(t: T)
 		t.ok(sh.faceDeg >= 0 and sh.faceDeg < 360, `{key}: faceDeg in 0..360`)
 		t.ok(sh.distanceM > 0.5 and sh.distanceM < 8, `{key}: distanceM in 0.5..8 (closer than the full framing)`)
 		t.ok(sh.eyeHeightM > 0 and sh.eyeHeightM < 4, `{key}: eyeHeightM in 0..4 (under the garage roof)`)
-		t.ok(sh.aim == "box" or sh.aim == "hub" or sh.aim == "outlets", `{key}: aim is box, hub or outlets`)
+		t.ok(sh.aim == "box" or sh.aim == "hub" or sh.aim == "outlets" or (sh.aim == "part" and sh.part ~= nil), `{key}: aim is box, hub, outlets or a part`)
 		if sh.aim == "hub" then
 			t.ok(sh.hub ~= nil and wheels[sh.hub :: string] == true, `{key}: hub names a wheel`)
 		end
