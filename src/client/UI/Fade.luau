@@ -81,47 +81,6 @@ function Fade.inkOn(t: Theme.Raised): Color3
 	return if onInk > onWhite then ink else white
 end
 
--- The garage's MY CARS button's own colour, while the owner chooses (the
--- owner, 2026-12-17: "bring the same color wheel selector from shop into
--- custom garag, applying only to the 'my cars' button"): the garage's COLOR
--- button walks "dusk" (the button as it was: the tiles' dusk, the picked
--- colour on its own page) and then every fade of the list, which it wears
--- whether its page is open or not. The LocalPlayer attribute
--- `GarageMineFade` names it (unset: dusk). Nothing else reads it.
-Fade.MINE_ATTRIBUTE = "GarageMineFade"
-
--- Its place in the walk: 0 is dusk, 1 and up the list's.
-function Fade.mineAt(): number
-	local id = Players.LocalPlayer:GetAttribute(Fade.MINE_ATTRIBUTE)
-	for i, f in Fade.LIST do
-		if f.id == id then
-			return i
-		end
-	end
-	return 0
-end
-
--- The fade MY CARS wears, or nil for dusk.
-function Fade.mine(): Theme.Raised?
-	local i = Fade.mineAt()
-	return if i > 0 then Fade.LIST[i].raised else nil
-end
-
--- What the COLOR button reads: the colour's name and its place.
-function Fade.mineName(): string
-	local i = Fade.mineAt()
-	return `{if i > 0 then string.upper(Fade.LIST[i].id) else "DUSK"}  {i + 1}/{#Fade.LIST + 1}`
-end
-
-function Fade.mineNext()
-	local i = (Fade.mineAt() + 1) % (#Fade.LIST + 1)
-	Players.LocalPlayer:SetAttribute(Fade.MINE_ATTRIBUTE, if i > 0 then Fade.LIST[i].id else nil)
-end
-
-function Fade.mineChanged(f: () -> ()): RBXScriptConnection
-	return Players.LocalPlayer:GetAttributeChangedSignal(Fade.MINE_ATTRIBUTE):Connect(f)
-end
-
 function Fade.changed(f: () -> ()): RBXScriptConnection
 	return Players.LocalPlayer:GetAttributeChangedSignal(Fade.ATTRIBUTE):Connect(f)
 end

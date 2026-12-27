@@ -205,21 +205,12 @@ function ModPicture.whole(tile: Frame, carId: string, choices: CarMods.Choices, 
 	end, car)
 end
 
--- The garage menu's MODS button (UI/Components/TabLook): the front of the car,
--- and its front bumper by itself, in its paint and with nothing of the kit on.
--- `noseTall`: in a phone's tile, whose foot the word stands on.
+-- The garage menu's MODS button (UI/Components/TabLook): the car's front
+-- bumper by itself, in its paint.
 local BUTTON = {
-	nose = { from = Vector3.new(0.52, 0.19, -1), at = Vector3.new(0.42, -0.1, -0.86), span = 0.27 } :: CarMods.Picture,
-	noseTall = { from = Vector3.new(0.52, 0.19, -1), at = Vector3.new(0.12, -0.5, -0.86), span = 0.36 } :: CarMods.Picture,
 	bumper = { from = Vector3.new(0.4, 0.26, -1), at = Vector3.zero, span = 1.06 } :: CarMods.Picture,
 	tint = Color3.fromRGB(225, 215, 210),
 }
-function ModPicture.nose(tile: Frame, carId: string, car: () -> (Model?, CarLook.Look))
-	local tall = tile.AbsoluteSize.X < tile.AbsoluteSize.Y * 1.5
-	closeup(tile, carId, if tall then BUTTON.noseTall else BUTTON.nose, function(): CarMods.Choices
-		return {}
-	end, car, nil, BUTTON.tint)
-end
 -- The bumper is what the kit takes off for "off", so each car has its own. On
 -- some it is one piece with the panels round it until a mod cuts them apart:
 -- there the picture wears another mod that does (the Sonatta's bonnet). Nothing
