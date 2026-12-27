@@ -1566,7 +1566,7 @@ car stay the same size.
 | markingEpsilonM / markingThicknessM | How far paint and wear sit above the asphalt, and how thick. Raise epsilon if markings z-fight, lower it if the car feels a step. |
 | dashLengthM / dashGapM / dashWidthM | Lane divider dashes. |
 | edgeLineWidthM | Solid line at each road edge. |
-| laneCount | Lanes per carriageway (6 now, on request; 5.3 m each in a 72 m corridor). Lane width is not a field: it is (preset widthM - medianWidthM) / 2 / laneCount, so widen lanes with the preset's widthM and grow pad.widthM and CityConfig gateway.widthM by the same amount. Dividers are laneCount-1, so this drives part count as well as looks. |
+| laneCount | Lanes per carriageway (6 now, on request; 6 m each in an 80 m corridor since 2026-12-28, 5.3 m in 72 m before). Lane width is not a field: it is (preset widthM - medianWidthM) / 2 / laneCount, so widen lanes with the preset's widthM and grow pad.widthM and CityConfig gateway.widthM by the same amount. `garage.lateralM` and `station.lateralM` move out by half of it, and `RoadWearConfig.widthM` is one carriageway, (widthM - medianWidthM) / 2, so the worn paint lies under the lines. Dividers are laneCount-1, so this drives part count as well as looks. |
 | shoulderWidthM / kerbWidthM / kerbHeightM | The strip outside the paint, and the lip beyond it. Along the transition pad they follow the wing's outer edge instead of cutting across it. |
 | padTaperM | Length of the flat asphalt triangle that leads into each end of the pad's wings (60 m), so the widening is a diagonal and not a step. Longer is gentler; it also sets how far before the pad the ordinary shoulder stops. |
 | baySlotLines | Painted lines across the parking bay, one each side of every CarSpawner slot (pitch from CarConfig.spawn). |
@@ -1858,7 +1858,7 @@ Per-type switch. Shadow cost scales with the **number** of casters, not size.
 The petrol station (`Station.luau`). Metres in a local frame: u across the road (+ away from it), v along it (+ direction of travel), from the origin.
 | Field | What it does |
 |---|---|
-| enabled / alongM / lateralM / yawDeg / scale | Where the site is: distance along the road and from the centreline (1100 m, 122 m, beside the bay), an extra turn and an overall scale. Aprons, keep-out and the pad edge-line openings all follow. |
+| enabled / alongM / lateralM / yawDeg / scale | Where the site is: distance along the road and from the centreline (1500 m, 126 m, beside the bay), an extra turn and an overall scale. Aprons, keep-out and the pad edge-line openings all follow. |
 | pumpCount | 4 to 6, split across the two islands. Six pumps are 216 triangles of pumps and hoses. |
 | nameArabic / nameEnglish / shopArabic / shopEnglish / prices | Invented station branding and the totem's price rows. Every glyph is two triangles. |
 | forecourt / forecourtPanels | The concrete lot's extent and how many bays it is split into (each bay its own tone). Keep u1 deep enough that the canopy's golden-hour shadow lands on concrete. |

@@ -31,18 +31,18 @@ RoadWearConfig.rest = { highway = 0.8, lot = 0, city = 0, shoulder = 1, line = 1
 -- direction of travel, so both carriageways have their sand on the outside.
 RoadWearConfig.KIND = "Picture"
 
--- The picture covers one carriageway of six lanes across (32 m) and this
+-- The picture covers one carriageway of six lanes across (36 m) and this
 -- much road along it, then repeats without a seam. 126 m is six of the lane
 -- lines' 21 m steps (road.dashLengthM + dashGapM), so the worn paint in the
 -- picture falls under every dash (120 until 2026-12-25).
 RoadWearConfig.lanes = 6
-RoadWearConfig.widthM = 32
+RoadWearConfig.widthM = 36
 RoadWearConfig.lengthM = 126
 RoadWearConfig.dashM = 7
 RoadWearConfig.dashStepM = 21
 RoadWearConfig.shoulderM = 3 -- road.shoulderWidthM
 
--- Pixels: 3 cm across the road, 12 cm along it, which nobody sees along the
+-- Pixels: 3.5 cm across the road, 12 cm along it, which nobody sees along the
 -- direction of travel. 4 MB; a phone's EditableImage budget holds it.
 RoadWearConfig.size = Vector2.new(1024, 1024)
 RoadWearConfig.shoulderSize = Vector2.new(96, 1024)

@@ -563,7 +563,7 @@ end
 local function highwayHalfM(): number
 	local presets = WorldConfig.presets :: any
 	local preset = presets[WorldConfig.preset] or presets.testRoad
-	local width = 72
+	local width = 80
 	if preset.segments and preset.segments[1] then
 		width = preset.segments[1].widthM
 	end

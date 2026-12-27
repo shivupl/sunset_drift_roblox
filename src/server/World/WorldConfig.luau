@@ -140,8 +140,9 @@ local config = {
 		dashGapM = 14, -- long gaps are what a real highway has; five lanes each way makes every dash count
 		dashWidthM = 0.3,
 		edgeLineWidthM = 0.25,
-		-- Six per carriageway on request: 32 m each way in 5.3 m lanes
-		-- (widened from 4.7 m on request; the preset width sets it).
+		-- Six per carriageway on request: 36 m each way in 6 m lanes (4.7 m,
+		-- then 5.3 m; the owner, 2026-12-28: "make lanes wider by a bit on
+		-- highway"). The preset width sets it.
 		laneCount = 6, -- per carriageway
 		shoulderWidthM = 3,
 		-- Kerbs are a visual lip only. Nothing on the map collides except the
@@ -396,7 +397,7 @@ local config = {
 			endM = 3540, -- the far end: the dunes are gone by here, short of the city gateway
 			endTaperM = 220, -- heights sink to nothing over this before endM
 			-- Nothing of a dune shows nearer the centreline than nearM, about
-			-- 100 m past the 39.4 m road edge. It was 128 m (89 m past the
+			-- 97 m past the 43.4 m road edge. It was 128 m (89 m past the
 			-- edge); the owner wanted a bit more.
 			nearM = 140,
 			capNearM = 100, -- the same, behind the start line
@@ -526,7 +527,7 @@ local config = {
 	station = {
 		enabled = true,
 		alongM = 1500, -- distance along the road of the origin (the bay's centre); inside the pad
-		lateralM = 122, -- from the road centreline to the origin, right-hand side
+		lateralM = 126, -- from the road centreline to the origin, right-hand side (122 on the 72 m road)
 		yawDeg = 0, -- extra turn about the origin; the aprons follow
 		scale = 1,
 		pumpCount = 6, -- 4 to 6; split across the two islands
@@ -723,7 +724,7 @@ local config = {
 	garage = {
 		enabled = true,
 		alongM = 1530, -- 30 m past the spawn bay's centre, inside the pad (1300..1700)
-		lateralM = -60, -- left of the centreline: the middle of the 48 m left wing (-84..-36)
+		lateralM = -64, -- left of the centreline: the middle of the 48 m left wing (-88..-40)
 		-- Which way the doors face, degrees right of the direction of travel.
 		-- 90 on the left wing faces them across the highway at the bay.
 		yawDeg = 90,
@@ -1706,16 +1707,19 @@ local config = {
 			bayLengthM = 40,
 			-- The pad grows with the road so its wings, and the bay on the
 			-- right-hand one, stay 48 m wide.
-			pad = { startM = 1300, lengthM = 400, widthM = 168 },
-			-- 72 m: an 8 m median and two 32 m carriageways of six 5.3 m lanes
-			-- (64 m and 4.7 m lanes until the owner asked for wider).
+			pad = { startM = 1300, lengthM = 400, widthM = 176 },
+			-- 80 m: an 8 m median and two 36 m carriageways of six 6 m lanes
+			-- (64 m and 4.7 m lanes, then 72 m and 5.3 m; the owner asked for
+			-- wider twice, last on 2026-12-28). What goes with it: the pad above,
+			-- garage.lateralM, station.lateralM, CityConfig.gateway.widthM and
+			-- RoadWearConfig.widthM.
 			-- The straight ends in the city's gateway roundabout; the old
 			-- 30 degree curve at the end went when the city moved to where
 			-- the highway points (it survives in ringRoad).
 			segments = {
 				-- Keep CityConfig.originM.z at -(this + 22) so the gateway
 				-- roundabout stays on the road's end.
-				{ kind = "straight", lengthM = 3600, widthM = 72 } :: Segment,
+				{ kind = "straight", lengthM = 3600, widthM = 80 } :: Segment,
 			},
 		},
 		-- A longer ring-road loop for driving rather than measuring.

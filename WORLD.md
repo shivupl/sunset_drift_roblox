@@ -42,7 +42,7 @@ lines. just subtle but well planned stuff".
 
 - **How it is drawn:** see-through pictures laid flat on the asphalt
   (`Shared.RoadWearConfig`, server `World/RoadWear`, client `RoadWear`), with
-  no parts and no height. `highway` is one carriageway wide (32 m) and 126 m
+  no parts and no height. `highway` is one carriageway wide (36 m) and 126 m
   long, `shoulder` is 3 m wide and as long. Both are placed by world position,
   from the road's outer edge inwards, so they run on across slab joins and
   both carriageways have their sand on the outside. `plain`, for the meet's lot
@@ -746,7 +746,7 @@ dip at most 0.01 m, tilt 0.6 degrees (round-2 task-3 report).
 **Why there.** The pad's left wing (X -84..-36 m, Z -1700..-1300 m) is 48 x
 400 m of flat, collidable, empty asphalt straight across the highway from
 the spawn bay and the station. The garage stands in the middle of it at
-along 1,530 m, 60 m left (world X -60, Z -1530), doors facing the road
+along 1,530 m, 64 m left (world X -64, Z -1530), doors facing the road
 (+X), so it is the first building a player sees on the left and one
 carriageway's walk away. The right wing is full.
 
@@ -963,7 +963,7 @@ fascia's sodium lamps are what show first once it is drawn.
 ## The city section (`src/server/World/City/`)
 
 A Riyadh-style city where the highway is going. The 3.6 km straight ends in
-the city's gateway roundabout, a 72 m square the full 64 m of highway
+the city's gateway roundabout, an 88 m square the full 80 m of highway
 lands on; the highway centreline is the grid's central boulevard, the grid
 grows one block either side of it and two blocks south, and the skyline's
 downtown cluster with its two landmarks stands beyond the grid's far edge,
@@ -1266,7 +1266,7 @@ still running is the light manager, on a timed loop with an exit flag.
 ## Measured
 
 Whole world, `testRoad` preset, six lanes each way in a 64 m corridor with an
-8 m median (measured before the corridor went to 72 m):
+8 m median (measured before the corridor went to 72 m, then 80 m):
 
 | system | parts | of which meshes |
 |---|---|---|

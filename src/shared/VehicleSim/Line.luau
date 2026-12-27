@@ -6,7 +6,7 @@
 -- a slide held on the gas from 100 km/h with the wheel centred turned its
 -- path 74 degrees and went 79 m sideways in four seconds, a lever-held
 -- slide 42 degrees and 24 m in three, and a six-swing Tanteel chain
--- wandered 49 m across: a carriageway is 38 m (six 5.3 m lanes and the
+-- wandered 49 m across: a carriageway was 38 m (six 5.3 m lanes and the
 -- shoulder). The throw controller holds the angle against the path, so the
 -- tyres' lateral forces, all pointing inward in a slide, bend the path
 -- round at 0.8 g. That is a real drift's circle, and right for a corner,

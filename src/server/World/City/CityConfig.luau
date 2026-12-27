@@ -6,7 +6,7 @@
 --
 -- Placement. The highway runs from the start line along -Z for 3.6 km
 -- (WorldConfig.presets.testRoad) and ends in the city: its centreline is the grid's central boulevard, and
--- the first roundabout is a wider gateway square that the full 72 m of
+-- the first roundabout is a wider gateway square that the full 80 m of
 -- highway lands on. The grid is four 360 m blocks, two either side of
 -- that axis and two deep: small on purpose. The owner asked for smaller
 -- and more refined, modelled on Riyadh, so the money goes into each
@@ -23,8 +23,8 @@ local config = {
 	blocksZ = 2,
 	blockM = 360, -- boulevard centre to boulevard centre
 	-- The node the highway feeds: boulevard index along X (0-based) on the
-	-- first row, and the square's width so a 72 m road lands on asphalt.
-	gateway = { i = 1, widthM = 80 },
+	-- first row, and the square's width so an 80 m road lands on asphalt.
+	gateway = { i = 1, widthM = 88 },
 
 	boulevard = {
 		widthM = 48, -- kerb to kerb, both carriageways, median, parking lanes (44 until lanes went from 5 m to 5.7 m)
@@ -53,7 +53,7 @@ local config = {
 	-- drift spots, so the ring is wide.
 	roundabout = {
 		radiusM = 48, -- outer edge of the carriageway
-		gatewayRadiusM = 55, -- the highway's 79 m corridor has to fit into this one
+		gatewayRadiusM = 55, -- the highway's 87 m corridor has to fit into this one
 		islandRadiusM = 22,
 		gatewayIslandRadiusM = 27,
 		islandHeightM = 0.35,
@@ -113,7 +113,7 @@ local config = {
 	},
 	-- Ramps are waypoint lists, relative to nothing: world metres. Width is
 	-- one generous lane plus shoulders.
-	-- Each point is { x, z, width }. The highway's outer kerb is at 39.4 m
+	-- Each point is { x, z, width }. The highway's outer kerb is at 43.4 m
 	-- from its centreline; the ramp starts just outside it as a narrow
 	-- taper the first version hid under the shoulder, and widens to a lane.
 	-- No ramps now that the highway ends in the grid; the lists are kept
