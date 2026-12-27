@@ -15,7 +15,7 @@ local ModsBoard = {}
 
 -- Drawing pixels. `wide`: the sheet, where the car leaves the room (a phone
 -- keeps the panel's). `head`: a group's name over its pictures; `picture`: a
--- picture with its name (WEAR's four rows are all in sight on a PC); `bar`: the mark that there is more under the sheet's
+-- picture with its name (DAMAGE's four rows are all in sight on a PC); `bar`: the mark that there is more under the sheet's
 -- foot; `reset`: Reset, beside the tabs (on a phone, under the list).
 local M = { wide = 336, pad = 10, tabs = 38, head = 24, picture = 77, pictureTouch = 78, between = 8, bar = 3, reset = 58, resetTouch = 32 }
 local C, S = ModsForm.color, ModsForm.size

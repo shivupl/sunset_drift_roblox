@@ -170,8 +170,8 @@ local function car(t: T, CAR: string)
 	end
 	local LIST = {
 		"Deletes: Rear bumper, Front bumper, Bonnet, Grille, Left fender, Right fender",
-		"Wear/Film and dust: Bonnet film, Roof film, Boot film, Blue tape, Desert dust, Bare bumpers",
-		"Wear/Cuts and dents: Front left, Front right, Rear left, Rear right, Dented bonnet, Black bonnet",
+		"Damage/Film and dust: Bonnet film, Roof film, Boot film, Blue tape, Desert dust, Bare bumpers",
+		"Damage/Cuts and dents: Front left, Front right, Rear left, Rear right, Dented bonnet, Black bonnet",
 		"Stance",
 		"Parts/This car: " .. table.concat(OWN, ", "),
 		"Parts/Every car: Mesh grille, Strut bar, Plate holders",
@@ -241,7 +241,7 @@ local function car(t: T, CAR: string)
 	t.ok(undeleted.front_bumper == nil and undeleted.rear_bumper == "left corner cut" and undeleted.dust == "on", `{CAR}: Deletes' Reset leaves the cut and the dust`)
 	t.ok(undeleted.bonnet == nil and undeleted.brace == nil, `{CAR}: the bonnet comes back, and the strut bar goes with it`)
 	local unworn = CarMods.decode(CAR, CarMods.cleared(CAR, both, CarMods.section(CAR, "wear") :: CarMods.Section))
-	t.ok(unworn.front_bumper == "off" and unworn.rear_bumper == nil and unworn.dust == nil, `{CAR}: Wear's leaves the deletes`)
+	t.ok(unworn.front_bumper == "off" and unworn.rear_bumper == nil and unworn.dust == nil, `{CAR}: Damage's leaves the deletes`)
 
 	-- What a special part decides is not offered beside it.
 	for misc, set in kit.misc do

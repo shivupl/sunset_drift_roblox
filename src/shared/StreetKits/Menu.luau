@@ -13,7 +13,8 @@
 -- their list and so on no page: the torn films (a car saved with one keeps
 -- it). The ready-made builds were off with them for a day: "add "builds" back
 -- to layout 3 as a bigger thing and have the other as squares below"; so they
--- are PANEL's alone, and not one of the four (`Menu.builds`).
+-- are PANEL's alone, and not one of the four (`Menu.builds`). WEAR reads DAMAGE
+-- since ("change wear to damage"); its id stays `wear`.
 local ConfigLoader = require(script.Parent.Parent.ConfigLoader)
 
 -- A picture: the car near one part of it. `from`: where the eye stands, a
@@ -209,7 +210,7 @@ function Menu.of(carId: string, kit: any): Menu
 				fenderOff("fender_right", "Right fender", false),
 			} },
 		} },
-		{ id = "wear", name = "Wear", shot = "full", panels = {}, picture = wearing(V.above, { dust = "on" }), groups = {
+		{ id = "wear", name = "Damage", shot = "full", panels = {}, picture = wearing(V.above, { dust = "on" }), groups = {
 			{ id = "film", name = "Film and dust", items = {
 				film("Bonnet film", "film_bonnet", "bonnet", V.bonnet, { "bonnet" }),
 				film("Roof film", "film_roof", "windscreen", V.roof, { "roof" }),

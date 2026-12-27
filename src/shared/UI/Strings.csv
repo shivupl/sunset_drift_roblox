@@ -14,9 +14,9 @@ garage.tab.exhaust,EXHAUST,Garage category. UNREVIEWED,,EXHAUST,اكزوز
 garage.tab.mods,MODS,Garage category: body mods. UNREVIEWED,,MODS,تعديل
 garage.mods.builds,Builds,Garage MODS section: ready-made sets of mods. UNREVIEWED,,Builds,تجهيزات
 garage.mods.deletes,Deletes,Garage MODS section: panels taken off. UNREVIEWED,,Deletes,الفك
-garage.mods.wear,Wear,"Garage MODS section: film, dust, cuts and dents. UNREVIEWED",,Wear,الآثار
-garage.mods.film,Film and dust,Garage MODS group in Wear. UNREVIEWED,,Film and dust,نايلون وغبار
-garage.mods.cuts,Cuts and dents,Garage MODS group in Wear. UNREVIEWED,,Cuts and dents,قص وصدمات
+garage.mods.wear,Damage,"Garage MODS section: film, dust, cuts and dents. UNREVIEWED",,Damage,الأضرار
+garage.mods.film,Film and dust,Garage MODS group in Damage. UNREVIEWED,,Film and dust,نايلون وغبار
+garage.mods.cuts,Cuts and dents,Garage MODS group in Damage. UNREVIEWED,,Cuts and dents,قص وصدمات
 garage.mods.parts,Parts,Garage MODS section: parts put on. UNREVIEWED,,Parts,القطع
 garage.mods.own,This car,Garage MODS group in Parts: this car's own four. UNREVIEWED,,This car,لهذه السيارة
 garage.mods.every,Every car,Garage MODS group in Parts. UNREVIEWED,,Every car,لكل السيارات

@@ -493,7 +493,7 @@ GarageConfig.views = {
 		{ id = "menu", label = "MODS", shot = "full" },
 		{ id = "builds", label = "BUILDS", shot = "full" },
 		{ id = "deletes", label = "DELETES", shot = "full" },
-		{ id = "wear", label = "WEAR", shot = "full" },
+		{ id = "wear", label = "DAMAGE", shot = "full" },
 		{ id = "stance", label = "STANCE", shot = "side" },
 		{ id = "parts", label = "PARTS", shot = "full" },
 	},

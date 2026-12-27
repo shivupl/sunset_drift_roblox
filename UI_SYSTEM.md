@@ -920,13 +920,13 @@ A visit from the road that changes nothing (same car, look and plate) puts the c
 
 The owner: customizing a hajwala car is "not so much colors etc but like bumper removals and more cultural stuff", then "port the Kamri kit into the game". A car with a body kit (`Shared.CarMods.kitOf`; nine street cars since 2026-12-27, the Kamri alone before) has a seventh tab in the garage, MODS; other cars do not show it (`GaragePanel` `tabsFor`). On a phone it fills the sixth tile, beside EXHAUST.
 
-- **Four sections, the owner's own list (2026-12-27, branch `temp-garage-feel`)**: "re-sort the ui menu options for mods", then "completely remove tire size as an option". What is where: `Shared.StreetKits.Menu`; `Tests/CarMods.spec` holds the list for all nine cars.
+- **Four sections, the owner's own list (2026-12-27, branch `temp-garage-feel`)**: "re-sort the ui menu options for mods", then "completely remove tire size as an option". What is where: `Shared.StreetKits.Menu`; `Tests/CarMods.spec` holds the list for all nine cars. Their "Wear" reads Damage since ("change wear to damage"; its id is still `wear`).
 
 | Section | What is in it |
 |---|---|
 | Deletes | rear bumper, front bumper, bonnet, grille, left fender, right fender |
-| Wear: Film and dust | bonnet film, roof film, boot film, blue tape, desert dust, bare bumpers |
-| Wear: Cuts and dents | front left, front right, rear left, rear right, dented bonnet, black bonnet |
+| Damage: Film and dust | bonnet film, roof film, boot film, blue tape, desert dust, bare bumpers |
+| Damage: Cuts and dents | front left, front right, rear left, rear right, dented bonnet, black bonnet |
 | Stance | height, camber, width, each for Both, Front or Rear |
 | Parts: This car | its own front, rear, sides and engine piece, named per car |
 | Parts: Every car | mesh grille, strut bar, plate holders |
@@ -944,7 +944,7 @@ The owner: customizing a hajwala car is "not so much colors etc but like bumper 
 
 | Look | `ModsLook` | What it is |
 |---|---|---|
-| BOARD | `board` | a panel on the right: the four sections as tabs, every choice a picture under its group's name; on a PC the longest section (Wear) is all in sight, on a phone it scrolls (`ModsBoard`) |
+| BOARD | `board` | a panel on the right: the four sections as tabs, every choice a picture under its group's name; on a PC the longest section (Damage) is all in sight, on a phone it scrolls (`ModsBoard`) |
 | DOCK | `dock` | no side panel: a low sheet along the foot, sections and groups as words on one line, one row of pictures (`ModsDock`) |
 | PANEL | `panel` | the owner's "clearest": BUILDS as a big pictured tile, the four sections as squares under it, each with a gold count of what is on (`ModsMenu`); a tile opens a near-black sheet of plain lines, green or grey: DELETED / ON CAR, elsewhere ON / OFF (`ModsPlain`) |
 
