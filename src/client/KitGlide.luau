@@ -2,11 +2,13 @@
 -- The kit car's glide: a little more go down the road (KitTune.glide has the
 -- why and the numbers). A push through the car's centre of mass along the way
 -- it is already travelling, so it turns nothing: only with the gas down, no
--- arrow held, the car level and pointing where it goes. It fades out as a slide opens and
--- comes back in as the car straightens; the slide itself is the kit's.
+-- arrow held, the car level and pointing where it goes. It fades out as a
+-- slide opens and comes back in as the car straightens; the slide itself is
+-- the kit's.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local KitTune = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("KitTune"))
 
@@ -52,15 +54,51 @@ function KitGlide.run(car: Instance, hum: Humanoid, interfaceOf: (Instance) -> I
 	end
 	local k = 0
 	local gasAt = 0
+	-- The kit's Throttle reads the same for its gear change and for a foot
+	-- lifted, so the foot is watched itself: the gas key or trigger let go, or
+	-- the phone's pedal (KitPad sends it down the kit's VirtualInput). The
+	-- glide is over at once; it had gone on for carrySeconds (2026-12-28).
+	local gasKeys: { [any]: boolean } = {}
+	local tuneModule = car:FindFirstChild("A-Chassis Tune")
+	if tuneModule then
+		local controls = (require :: any)(tuneModule).Controls
+		for _, name in { "Throttle", "Throttle2", "ContlrThrottle" } do
+			if controls[name] then
+				gasKeys[controls[name]] = true
+			end
+		end
+	end
+	local foot = true -- down, or not known
+	local function lifted(input: any)
+		if gasKeys[input.KeyCode] then
+			foot = input.UserInputState ~= Enum.UserInputState.End
+		end
+	end
+	local began, ended = UserInputService.InputBegan:Connect(lifted), UserInputService.InputEnded:Connect(lifted)
+	local hooked: Instance? = nil
+	local hookEnded: RBXScriptConnection? = nil
 	local conn: RBXScriptConnection
 	conn = RunService.PreSimulation:Connect(function(dt: number)
 		if not car.Parent or hum.SeatPart ~= seat then
 			conn:Disconnect()
+			began:Disconnect()
+			ended:Disconnect()
+			if hookEnded then
+				hookEnded:Disconnect()
+			end
 			return
 		end
 		if not values or not values.Parent then
 			local face = interfaceOf(car)
 			values = face and face:FindFirstChild("Values")
+			local drive = face and face:FindFirstChild("Drive")
+			local hook = drive and drive:FindFirstChild("VirtualInput")
+			if hook and hook:IsA("BindableEvent") and hook ~= hooked then
+				if hookEnded then
+					hookEnded:Disconnect()
+				end
+				hooked, hookEnded = hook, hook.Event:Connect(lifted)
+			end
 		end
 		local push: number = cfg.pushStudsS2
 		local lab = player:GetAttribute(LAB)
@@ -75,7 +113,9 @@ function KitGlide.run(car: Instance, hum: Humanoid, interfaceOf: (Instance) -> I
 			local frame = seat.CFrame
 			local slide = math.deg(math.atan2(flat:Dot(frame.RightVector), flat:Dot(frame.LookVector)))
 			local gas = read("Throttle")
-			if gas >= 0.5 then
+			if not foot then
+				gas = 0 -- (the kit's value is a moment behind)
+			elseif gas >= 0.5 then
 				gasAt = os.clock()
 			elseif os.clock() - gasAt < cfg.carrySeconds then
 				gas = 1

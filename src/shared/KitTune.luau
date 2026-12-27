@@ -20,6 +20,7 @@
 -- Tune module and on its tyre plugin (server KitCar sets them; kit_new
 -- added the few lines that read them), so a value is a number, a string or
 -- a true/false.
+local BodySprings = require(script.Parent.BodySprings)
 local KitGearbox = require(script.Parent.KitGearbox)
 local KitSwing = require(script.Parent.KitSwing)
 
@@ -453,41 +454,89 @@ KitTune.speedView = { fromKmh = 15, fullKmh = 140, fov = 90, carSize = 0.9, lowe
 export type Glide = { pushStudsS2: number, fromKmh: number, fullKmh: number, easeKmh: number, topKmh: number, slideFromDeg: number, slideToDeg: number, arrow: number, levelUp: number, inSeconds: number, carrySeconds: number }
 KitTune.glide = { pushStudsS2 = 8, fromKmh = 30, fullKmh = 60, easeKmh = 190, topKmh = 250, slideFromDeg = 4, slideToDeg = 12, arrow = 0.1, levelUp = 0.97, inSeconds = 0.6, carrySeconds = 0.4 } :: Glide?
 
--- The body moving on its springs (client KitSway). The owner, 2026-12-28:
--- "make real physics with how the body appears to interact with the chasis not
--- anythinge effecting gameplay just visual. swaying and suspension moving".
--- The kit's body and wheels move as one lump, so the car slid like a toy. A
--- lean here is a spring being pulled: it lags, runs past and settles.
---   rollPerG, rollMax    degrees of lean for each g sideways, and the most.
---                        THE KNOB: higher = softer, more of a boat
---   pitchPerG, pitchMax  the same nose up on the gas, down on the brakes
---   heavePerG, heaveMax  metres down for each g of landing
---   ...Hz                how quick the springs are, swings a second
---   damping              1 settles without a sway; lower rocks longer
---   roadM, roadHz        the road felt through them at speed, metres
---   smooth               1/s, over the pull as measured
---   jumpG                more than this is the car being moved, not driven
---   clearM, giveLeast    a car with less than this under it leans less, down
---                        to giveLeast of it: a slammed one is stiff
+-- The body on its suspension (Shared.BodySprings works it out, client KitSway
+-- draws it). The owner, 2026-12-28: "make real physics with how the body
+-- appears to interact with the chasis not anythinge effecting gameplay just
+-- visual. swaying and suspension moving", and of the first try (three springs
+-- under one lump): "it should be really realistic and be extremely well done,
+-- satisfyingand detailed". The kit pulls 0.8 g in a slide and 1 g on the
+-- brakes, but leans 1.3 degrees and moves its wheels under 2 cm: a toy. A
+-- soft family sedan leans 5 to 7 for each g; this one is an old one on worn
+-- dampers, 7.4.
+--   springs.frontHz, rearHz  THE KNOB: how fast the body rides on its springs.
+--                     Lower = softer: more lean, longer rocking
+--   springs.bump, rebound  the dampers, going down and coming back up, of
+--                     what would stop it dead. Lower rocks longer
+--   springs.antiRollFront, antiRollRear  the bars across, of the springs
+--   springs.antiPitch how much of the dive and squat the arms hold back
+--   springs.stopM, stopPush  the rubber at the ends of the travel: how thick,
+--                     and how hard at the bottom of it, m/s2
+--   springs.rollGyrationM, pitchGyrationM  how spread its weight is
+--   cgShare, rollAxisM  the weight's height, of the car's; the height it
+--                     leans about. A tall car leans more by itself
+--   travelShare, travelM  how far a wheel comes up into the body: this much of
+--                     the room under the car, between these. A lowered car
+--                     has little, and springs as much stiffer
+--   stiffMost         ... at the most
+--   droopM            how far a wheel hangs down with no weight on it
+--   droopHz           how fast it drops there
+--   road              the road's own waves under each wheel, front then rear:
+--                     { length, height } in metres
+--   casterDeg         the front wheels lean into the way they are turned
+--   camberShare       how much of the body's lean its wheels take
+--   liftFromUp, liftToUp  up on two wheels between these (the car's own up)
+--   tippedShare       how much of its weight leans the body there
+--   headLevel         first person: how much of the lean the head holds level
+--   jumpMs            a change of speed in one frame that is the car being
+--                     moved, not driven, m/s
 -- nil: the body fixed, as it was.
-export type Sway = { rollPerG: number, rollMax: number, pitchPerG: number, pitchMax: number, heavePerG: number, heaveMax: number, rollHz: number, pitchHz: number, heaveHz: number, damping: number, roadM: number, roadHz: number, smooth: number, jumpG: number, clearM: number, giveLeast: number }
+export type Sway = {
+	springs: BodySprings.Tune,
+	cgShare: number,
+	rollAxisM: number,
+	travelShare: number,
+	travelM: { number },
+	stiffMost: number,
+	droopM: number,
+	droopHz: number,
+	road: { { number } },
+	casterDeg: number,
+	camberShare: number,
+	liftFromUp: number,
+	liftToUp: number,
+	tippedShare: number,
+	headLevel: number,
+	jumpMs: number,
+}
 KitTune.sway = {
-	rollPerG = 6,
-	rollMax = 5,
-	pitchPerG = 3.5,
-	pitchMax = 2.6,
-	heavePerG = 0.05,
-	heaveMax = 0.06,
-	rollHz = 1.3,
-	pitchHz = 1.5,
-	heaveHz = 1.9,
-	damping = 0.32,
-	roadM = 0.006,
-	roadHz = 5,
-	smooth = 14,
-	jumpG = 12,
-	clearM = 0.2,
-	giveLeast = 0.25,
+	springs = {
+		frontHz = 1.12,
+		rearHz = 1.24,
+		bump = 0.13,
+		rebound = 0.22,
+		antiRollFront = 0.08,
+		antiRollRear = 0.03,
+		antiPitch = 0,
+		stopM = 0.03,
+		stopPush = 45,
+		rollGyrationM = 0.6,
+		pitchGyrationM = 1.25,
+	},
+	cgShare = 0.42,
+	rollAxisM = 0.12,
+	travelShare = 0.52,
+	travelM = { 0.025, 0.12 },
+	stiffMost = 1.9,
+	droopM = 0.08,
+	droopHz = 3.5,
+	road = { { 11, 0.006 }, { 2.3, 0.0022 } },
+	casterDeg = 7,
+	camberShare = 0.3,
+	liftFromUp = 0.99,
+	liftToUp = 0.95,
+	tippedShare = 0.35,
+	headLevel = 0.35,
+	jumpMs = 12,
 } :: Sway?
 
 -- The game's own HUD and engine sound on the kit cars (client `KitHud`),
