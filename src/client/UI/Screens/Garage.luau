@@ -4404,6 +4404,7 @@ local function tilesCards(root: Frame, ctx: Types.Ctx, s: number, room: Vector2,
 				class = if enhanced and isCar then e.class else nil,
 				plate = enhanced and isPlate,
 				paintedCar = if enhanced and isCar then e.paintedCar else nil,
+				ownCar = if enhanced and isCar then e.ownCar else nil,
 				only = if dressed then e.only else nil,
 				pickTone = if dressed then Theme.color.text else nil,
 			})

@@ -657,6 +657,7 @@ local function entries(): { Types.Entry }
 				class = if Shop.packOf(car.id) then "pack" else Shop.carClass(car.id),
 				style = DealerMenu.style(car.id),
 				paintedCar = Make.painted[car.id],
+				ownCar = car.id,
 				draw = function(tile: Frame)
 					if photo then
 						-- The car picker's photo on a dark stage (used in "classic" cards).

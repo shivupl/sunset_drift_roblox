@@ -183,6 +183,19 @@ local function loadingOf(ids: { [string]: boolean }): number
 	return n
 end
 
+-- Waits until the meshes and textures of `parts` can be drawn, `seconds` at
+-- the most. They must be in the world: only then does the engine ready them.
+function Ahead.ready(parts: { Instance }, seconds: number)
+	local ids = idsOf(parts)
+	local began = os.clock()
+	for _ = 1, 2 do
+		RunService.RenderStepped:Wait()
+	end
+	while loadingOf(ids) > 0 and os.clock() - began < seconds do
+		RunService.RenderStepped:Wait()
+	end
+end
+
 -- Whether a picture on a part's face is in front of the camera: only those
 -- are fetched, so only those are waited for.
 local function inView(label: ImageLabel, camera: Camera): boolean
@@ -399,7 +412,8 @@ function Ahead.left(): number
 	return #jobs
 end
 
-local function short(): boolean
+-- A phone short of memory: nothing spare is loaded.
+function Ahead.short(): boolean
 	return UserInputService.TouchEnabled and not RunService:IsStudio() and Stats:GetTotalMemoryUsageMb() > PreloadConfig.touchMemoryMb
 end
 
@@ -433,7 +447,7 @@ function Ahead.start()
 				continue
 			end
 			table.remove(jobs, 1)
-			if job.spare and short() then
+			if job.spare and Ahead.short() then
 				task.wait()
 				continue
 			end

@@ -53,6 +53,9 @@ export type Entry = {
 	tier: string?,
 	-- Painted cutout car with ground shadow (Make.painted) for car cards.
 	paintedCar: Make.Painted?,
+	-- One of the player's own cars, by its id: its picture is that car as it
+	-- is now (UI/OwnCar), the painting or the photo until it can be drawn.
+	ownCar: string?,
 	-- Only a pack has it: that pack's name (VIP).
 	only: string?,
 }

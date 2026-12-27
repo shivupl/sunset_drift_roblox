@@ -845,6 +845,7 @@ local function build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 				height = cardH,
 				name = e.name,
 				image = e.image,
+				ownCar = e.ownCar,
 				rtl = rtl,
 				plus = isPlus,
 				pool = true,

@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
 local UI = script.Parent.Parent
 local Make = require(UI:WaitForChild("Make"))
+local OwnCar = require(UI:WaitForChild("OwnCar"))
 local Motion = require(UI:WaitForChild("Motion"))
 
 local CarCard = {}
@@ -33,6 +34,9 @@ export type Props = {
 	name: string,
 	-- Its picture; without one, a block of its paint.
 	image: string?,
+	-- The player's own car, drawn as it is now in the picture's place
+	-- (UI/OwnCar).
+	ownCar: string?,
 	paint: Color3?,
 	rtl: boolean?,
 	-- Not a car: the card that opens the dealership, a gold + where a car's
@@ -86,6 +90,7 @@ local K = {
 	photoY = 0.44, -- the picture's middle
 	photoH = 0.6,
 	photoW = 0.6, -- of the card's width
+	ownH = 0.54, -- your own car's box, of its width (a painting is about 0.47)
 	pad = 9 / 150, -- from the slanted side to the words
 }
 -- A PC's name (the owner, 2026-12-17, of MY CARS on a PC: "review every
@@ -242,6 +247,16 @@ function CarCard.new(parent: Instance?, props: Props): Card
 		photo.Position = UDim2.fromOffset(math.floor(w / 2), photoY)
 		photo.Size = UDim2.fromOffset(math.floor(w * K.photoW), photoH)
 		photo.ZIndex = 2
+		if props.ownCar then
+			local own = Make.frame(root, "Own")
+			own.AnchorPoint, own.Position = photo.AnchorPoint, photo.Position
+			-- (It stands on the box's foot, so the box is a painting's shape.)
+			own.Size = UDim2.fromOffset(math.floor(w * K.photoW), math.min(photoH, math.floor(w * K.photoW * K.ownH)))
+			own.ZIndex = 2
+			OwnCar.draw(own, props.ownCar, function(on: boolean)
+				photo.Visible = not on
+			end)
+		end
 	elseif props.plus then
 		-- The +, in the card's middle (it has no words to leave room for).
 		local arm = px(PLUS.arm)

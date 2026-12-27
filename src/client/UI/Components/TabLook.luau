@@ -19,6 +19,7 @@ local CarLook = require(Shared:WaitForChild("CarLook"))
 local Theme = require(Shared:WaitForChild("UI"):WaitForChild("Theme"))
 local UI = script.Parent.Parent
 local Make = require(UI:WaitForChild("Make"))
+local OwnCar = require(UI:WaitForChild("OwnCar"))
 local ModPicture = require(script.Parent:WaitForChild("ModPicture"))
 
 local TabLook = {}
@@ -153,7 +154,8 @@ function TabLook.gold(h: Host): (on: boolean) -> ()
 end
 
 -- MY CARS on a PC. `owned`: the player's cars, the best first. What it returns
--- draws the cars again when they are others than before.
+-- draws the cars again when they are others than before; each is the car as it
+-- is now (UI/OwnCar).
 function TabLook.cars(h: Host, showing: Showing, owned: () -> { string }): () -> ()
 	local g = sheet(h)
 	local built = ""
@@ -179,11 +181,16 @@ function TabLook.cars(h: Host, showing: Showing, owned: () -> { string }): () ->
 		for i, car in cars do
 			local art = Make.painted[car]
 			local w = if alone then ONE.w else ROW.w
-			local img = Make.image(g, "Car_" .. car, art.image)
-			img.AnchorPoint = Vector2.new(1, 0.5)
-			img.Position = UDim2.new(1, -(if alone then ONE.right else ROW.right + (i - 1) * ROW.step), 0.5, if alone then 0 else ROW.y[i])
-			img.Size = UDim2.fromOffset(w, math.round(w * art.size.Y / art.size.X))
-			img.ZIndex = 10 - i
+			local box = Make.frame(g, "Car_" .. car)
+			box.AnchorPoint = Vector2.new(1, 0.5)
+			box.Position = UDim2.new(1, -(if alone then ONE.right else ROW.right + (i - 1) * ROW.step), 0.5, if alone then 0 else ROW.y[i])
+			box.Size = UDim2.fromOffset(w, math.round(w * art.size.Y / art.size.X))
+			box.ZIndex = 10 - i
+			local img = Make.image(box, "Painting", art.image)
+			img.Size = UDim2.fromScale(1, 1)
+			OwnCar.draw(box, car, function(on: boolean)
+				img.Visible = not on
+			end)
 		end
 	end
 end

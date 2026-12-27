@@ -1,0 +1,375 @@
+--!strict
+-- The picture of a car you own as it is now: its paint, wheels, lights,
+-- exhaust, mods and stance, on MY CARS' cards and buttons (the owner,
+-- 2026-12-28: "however the preview for the mods panels works, should be the
+-- same for the "my cars" menu like live update of how that exact car i own
+-- looks"). Until then every one was the same painting (Make.painted).
+--
+-- The car is built once out of sight, dressed in its saved look, and copied
+-- piece by piece into a ViewportFrame, as the MODS page's pictures are
+-- (Components/ModPicture). The copy is kept while that look stands, so a menu
+-- opened again shows it at once. A look saved while a picture is up redraws
+-- it. The painting stays until the car can be drawn whole, and for good on a
+-- phone short of memory (Ahead.short) or if the car cannot be built.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CarLamps = require(Shared:WaitForChild("CarLamps"))
+local CarPlateMounts = require(Shared:WaitForChild("CarPlateMounts"))
+local PreloadConfig = require(Shared:WaitForChild("PreloadConfig"))
+local VehicleRig = require(Shared:WaitForChild("VehicleRig"))
+
+local Client = script.Parent.Parent
+local Ahead = require(Client:WaitForChild("Ahead"))
+local CarCosmetics = require(Client:WaitForChild("CarCosmetics"))
+local CarKit = require(Client:WaitForChild("CarKit"))
+local CarPlates = require(Client:WaitForChild("CarPlates"))
+local StandingCar = require(Client:WaitForChild("Garage"):WaitForChild("StandingCar"))
+local Make = require(script.Parent:WaitForChild("Make"))
+
+local OwnCar = {}
+
+local player = Players.LocalPlayer
+
+-- The eye: a long lens from the paintings' side of the car (its nose to the
+-- left), and the paintings' warm light from over the eye's shoulder.
+local EYE = {
+	fov = 16,
+	from = Vector3.new(-1, 0.34, -0.92).Unit,
+	ambient = Color3.fromRGB(116, 111, 124),
+	light = Color3.fromRGB(190, 172, 152),
+	lightFrom = Vector3.new(0.35, -0.85, 0.4),
+}
+-- The engine draws a ViewportFrame with hard, stepped edges, and at a card's
+-- size they are most of the picture. So it is drawn four times, each a part of
+-- a pixel aside, and laid over one another in equal shares: across, up (in
+-- pixels), and how see-through that layer is.
+local LAYERS = { { 0, 0, 0 }, { 0.5, 0, 1 / 2 }, { 0, 0.5, 2 / 3 }, { 0.5, 0.5, 3 / 4 } }
+-- A piece smaller than this many pixels in its box is left out.
+local LEAST = 1.2
+-- The pool of shadow under it: how dark (its transparency), how wide and how
+-- tall as shares of the car as drawn, its middle this far up from the lowest
+-- tyre, a share of that height.
+local SHADOW = { alpha = 0.15, wide = 1.12, tall = 0.34, up = 0.1 }
+-- Built this far under the camera, where nothing is seen.
+local UNDER = 160
+-- How long after a look is saved its picture is taken again: the car's own
+-- attribute and the profile's come a moment apart.
+local SETTLE = 0.25
+
+type Shot = { key: string, port: ViewportFrame, points: { Vector3 } }
+type View = { carId: string, box: GuiObject, list: ScrollingFrame?, key: string, ports: { ViewportFrame }, shadow: ImageLabel?, shown: (on: boolean) -> () }
+
+local kept: { [string]: Shot } = {} -- by car
+local views: { [GuiObject]: View } = {}
+local queue: { string } = {}
+local running = false
+
+local function keyOf(carId: string): string
+	local out: { string } = {}
+	for slot, value in StandingCar.savedLook(carId) :: { [string]: any } do
+		if slot ~= "plate" then
+			table.insert(out, `{slot}={value}`)
+		end
+	end
+	table.sort(out)
+	return table.concat(out, "|")
+end
+
+-- The car, copied in its own space (its nose along -Z).
+local function take(carId: string, key: string): Shot?
+	local camera = Workspace.CurrentCamera
+	if not camera then
+		return nil
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "OwnCarPicture"
+	folder.Parent = Workspace
+	local port: ViewportFrame? = nil
+	local points: { Vector3 } = {}
+	local ok, err = pcall(function(): any
+		local at = CFrame.new(camera.CFrame.Position - Vector3.yAxis * UNDER)
+		local model = StandingCar.build(carId, "Car", at, folder, PreloadConfig.viewMeshSeconds)
+		RunService.Heartbeat:Wait() -- (each step on a frame of its own)
+		CarLamps.build(model)
+		local look = StandingCar.savedLook(carId)
+		CarKit.fetch(model, carId, look)
+		CarCosmetics.apply(model, look, carId)
+		RunService.Heartbeat:Wait()
+		local mounts = CarPlateMounts.cars[carId]
+		if mounts then
+			model:SetAttribute("Plate", StandingCar.plateFor(carId))
+			CarPlates.place(model, mounts)
+		end
+		local parts: { BasePart } = {}
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.CastShadow = false
+				table.insert(parts, d)
+			end
+		end
+		Ahead.ready(parts :: any, PreloadConfig.pictureSeconds)
+		local base = VehicleRig.handles(model).chassis.CFrame
+		local p = Instance.new("ViewportFrame")
+		p.Name = "OwnCar"
+		p.BackgroundTransparency = 1
+		p.Size = UDim2.fromScale(1, 1)
+		p.Ambient, p.LightColor, p.LightDirection = EYE.ambient, EYE.light, EYE.lightFrom
+		for i, part in parts do
+			if i % PreloadConfig.warmPieces == 0 then
+				RunService.Heartbeat:Wait()
+			end
+			if part.Parent and part.Transparency < 0.95 then
+				local copy = part:Clone()
+				for _, d in copy:GetDescendants() do
+					if not d:IsA("SurfaceAppearance") and not d:IsA("DataModelMesh") and not d:IsA("Decal") then
+						d:Destroy()
+					end
+				end
+				copy.Anchored = true
+				copy.CFrame = base:ToObjectSpace(part.CFrame)
+				copy.Parent = p
+				local h = part.Size / 2
+				for corner = 0, 7 do
+					table.insert(points, copy.CFrame * Vector3.new(if corner % 2 == 0 then -h.X else h.X, if corner // 2 % 2 == 0 then -h.Y else h.Y, if corner // 4 == 0 then -h.Z else h.Z))
+				end
+			end
+		end
+		port = p
+		return nil
+	end)
+	folder:Destroy()
+	local p = port
+	if not ok or not p or #points == 0 then
+		if not ok then
+			warn(`[OwnCar] no picture of {carId}: {err}`)
+		end
+		if p then
+			p:Destroy()
+		end
+		return nil
+	end
+	return { key = key, port = p, points = points }
+end
+
+-- Lays a shot in its box: the car as large as the box holds, standing on the
+-- box's foot in the middle.
+local function lay(v: View, shot: Shot)
+	local box = v.box
+	local size = box.AbsoluteSize
+	local aspect = math.max(size.X, 1) / math.max(size.Y, 1)
+	local lo, hi = Vector3.one * math.huge, Vector3.one * -math.huge
+	for _, p in shot.points do
+		lo, hi = lo:Min(p), hi:Max(p)
+	end
+	local tall = 2 * math.tan(math.rad(EYE.fov) / 2) -- the view's height a stud away
+	local aim = (lo + hi) / 2
+	local distance = (hi - lo).Magnitude / tall
+	local at = CFrame.identity
+	local left, right, low, high = 0, 0, 0, 0
+	-- Where the car falls in the picture; then closer and across until it fits.
+	for _ = 1, 4 do
+		at = CFrame.lookAt(aim + EYE.from * distance, aim)
+		left, right, low, high = math.huge, -math.huge, math.huge, -math.huge
+		for _, p in shot.points do
+			local q = at:PointToObjectSpace(p)
+			local x, y = q.X / -q.Z, q.Y / -q.Z
+			left, right = math.min(left, x), math.max(right, x)
+			low, high = math.min(low, y), math.max(high, y)
+		end
+		local grow = math.max((right - left) / (tall * aspect), (high - low) / tall)
+		aim += (at.RightVector * (left + right) / 2 + at.UpVector * (low + high) / 2) * distance
+		distance *= grow
+	end
+	-- (A car wider than the box is tall stands on its foot, not in its middle.)
+	at = CFrame.lookAt(aim + EYE.from * distance, aim)
+	local spare = (tall - (high - low)) / 2
+	at += at.UpVector * spare * distance
+	local pixel = tall / math.max(size.Y, 1)
+	local first = shot.port:Clone()
+	for _, part in first:GetChildren() do
+		if part:IsA("BasePart") and part.Size.Magnitude < LEAST * pixel * distance then
+			part:Destroy()
+		end
+	end
+	local ports: { ViewportFrame } = {}
+	for i, layer in LAYERS do
+		local port = if i == 1 then first else first:Clone()
+		local cam = Instance.new("Camera")
+		cam.FieldOfView = EYE.fov
+		cam.CFrame = at * CFrame.Angles(layer[2] * pixel, layer[1] * pixel, 0)
+		cam.Parent = port
+		port.CurrentCamera = cam
+		port.ImageTransparency = layer[3]
+		port.ZIndex = 2 + i
+		ports[i] = port
+	end
+	local old, oldShadow = v.ports, v.shadow
+	local w, h = (right - left) / (tall * aspect), (high - low) / tall
+	local shadow = Make.image(box, "OwnShadow", Make.art.spot, Color3.new(0, 0, 0), SHADOW.alpha)
+	shadow.AnchorPoint = Vector2.new(0.5, 0.5)
+	shadow.Position = UDim2.fromScale(0.5, 1 - h * SHADOW.up)
+	shadow.Size = UDim2.fromScale(w * SHADOW.wide, h * SHADOW.tall)
+	for _, port in ports do
+		port.Parent = box
+	end
+	v.ports, v.shadow, v.key = ports, shadow, shot.key
+	for _, port in old do
+		port:Destroy()
+	end
+	if oldShadow then
+		oldShadow:Destroy()
+	end
+	v.shown(true)
+end
+
+-- Whether a box is on the screen, or no further off in its list than one
+-- list's length.
+local function inSight(v: View): boolean
+	local list = v.list
+	if not list then
+		return true
+	end
+	local lo, hi = list.AbsolutePosition - list.AbsoluteWindowSize, list.AbsolutePosition + list.AbsoluteWindowSize * 2
+	local a, b = v.box.AbsolutePosition, v.box.AbsolutePosition + v.box.AbsoluteSize
+	return b.X > lo.X and a.X < hi.X and b.Y > lo.Y and a.Y < hi.Y
+end
+
+local function wanted(carId: string): boolean
+	for _, v in views do
+		if v.carId == carId and v.box:IsDescendantOf(game) and inSight(v) then
+			return true
+		end
+	end
+	return false
+end
+
+local function work()
+	if running then
+		return
+	end
+	running = true
+	task.spawn(function()
+		while #queue > 0 do
+			local carId = table.remove(queue, 1) :: string
+			if wanted(carId) then
+				local key = keyOf(carId)
+				local have = kept[carId]
+				if not have or have.key ~= key then
+					local shot = take(carId, key)
+					if shot then
+						if have then
+							have.port:Destroy()
+						end
+						kept[carId] = shot
+						have = shot
+					end
+				end
+				if have and have.key == key then
+					for _, v in views do
+						if v.carId == carId and v.key ~= key and v.box:IsDescendantOf(game) then
+							-- (One that fails must not stop the ones after it.)
+							local ok, err = pcall(lay :: (...any) -> any, v, have)
+							if not ok then
+								warn(`[OwnCar] {carId}: {err}`)
+							end
+						end
+					end
+				end
+				RunService.Heartbeat:Wait()
+			end
+		end
+		running = false
+	end)
+end
+
+-- `first`: before the others (the car picked, shown large).
+local function ask(carId: string, first: boolean?)
+	local at = table.find(queue, carId)
+	if at and first then
+		table.remove(queue, at)
+		at = nil
+	end
+	if not at then
+		table.insert(queue, if first then 1 else #queue + 1, carId)
+	end
+	work()
+end
+
+-- Draws `carId` in `box` and keeps it as the car is until the box goes.
+-- `shown` is told once the car stands there: take the painting away.
+function OwnCar.draw(box: GuiObject, carId: string, shown: (on: boolean) -> ())
+	local up = views[box]
+	if up and up.carId == carId then
+		up.shown = shown
+		shown(#up.ports > 0)
+		return
+	end
+	OwnCar.clear(box)
+	if Ahead.short() then
+		return
+	end
+	local list = box:FindFirstAncestorOfClass("ScrollingFrame")
+	local v: View = { carId = carId, box = box, list = list, key = "?", ports = {}, shown = shown }
+	views[box] = v
+	local moved: RBXScriptConnection? = nil
+	if list then
+		-- (Scrolled into sight: its turn.)
+		moved = list:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+			if views[box] == v and v.key ~= keyOf(carId) and inSight(v) then
+				ask(carId)
+			end
+		end)
+	end
+	box.Destroying:Once(function()
+		if moved then
+			moved:Disconnect()
+		end
+		if views[box] == v then
+			views[box] = nil
+		end
+	end)
+	local have = kept[carId]
+	if have and have.key == keyOf(carId) and box.AbsoluteSize.Y > 1 then
+		lay(v, have)
+	else
+		-- (A card is sized after it asks for its picture.)
+		task.defer(ask, carId, list == nil)
+	end
+end
+
+-- Takes the picture off a box (another car goes in it).
+function OwnCar.clear(box: GuiObject)
+	local v = views[box]
+	if not v then
+		return
+	end
+	views[box] = nil
+	for _, port in v.ports do
+		port:Destroy()
+	end
+	if v.shadow then
+		v.shadow:Destroy()
+	end
+	v.shown(false)
+end
+
+-- A look saved: the pictures up are taken again if theirs is another now.
+player:GetAttributeChangedSignal("Looks"):Connect(function()
+	task.delay(SETTLE, function()
+		local asked: { [string]: boolean } = {}
+		for _, v in views do
+			if not asked[v.carId] then
+				asked[v.carId] = true
+				if v.key ~= keyOf(v.carId) then
+					ask(v.carId)
+				end
+			end
+		end
+	end)
+end)
+
+return OwnCar

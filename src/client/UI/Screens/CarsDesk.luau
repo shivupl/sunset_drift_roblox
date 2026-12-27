@@ -441,6 +441,7 @@ function CarsDesk.build(gui: ScreenGui, ctx: Types.Ctx): Types.View
 				height = cardH,
 				name = e.name,
 				image = e.image,
+				ownCar = e.ownCar,
 				rtl = false,
 				plus = e.key == PLUS,
 				pool = true,

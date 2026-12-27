@@ -20,9 +20,10 @@
 -- 2026-12-10 ("get rid of the old layouts for the dealership, keep only
 -- this new one").
 --
--- A car's picture here is its painting (Make.painted: the game's own car
--- painted in the concept's style, with its own painted shadow), on the
--- cards and on the turntable; a car without one shows the older photo (the
+-- A car's picture here is the car itself as you have it now, paint, wheels
+-- and mods (UI/OwnCar, 2026-12-28), on the cards and on the turntable. Until
+-- that can be drawn it is its painting (Make.painted: the game's own car
+-- painted in the concept's style, with its own painted shadow); a car without one shows the older photo (the
 -- game's car rendered on green: CarPicker/Art.cars).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
@@ -38,6 +39,7 @@ local Client = script.Parent.Parent
 local UI = Client:WaitForChild("UI")
 local Make = require(UI:WaitForChild("Make"))
 local Motion = require(UI:WaitForChild("Motion"))
+local OwnCar = require(UI:WaitForChild("OwnCar"))
 local Loc = require(UI:WaitForChild("Loc"))
 local Art = require(Client:WaitForChild("CarPicker"):WaitForChild("Art"))
 local Borrowed = require(Client:WaitForChild("Borrowed"))
@@ -254,6 +256,7 @@ function Cars.new(shell: Page.Shell, _remotes: Folder?): Page.Page
 							drawPhoto(tile, c)
 						end,
 						image = if Make.painted[c.id] then Make.painted[c.id].image else c.photo,
+						ownCar = c.id,
 						-- No drive chip (the owner, 2026-12-16: "remove the fwd awd rwd tags everywhere").
 					})
 				end
@@ -412,6 +415,9 @@ function Cars.new(shell: Page.Shell, _remotes: Folder?): Page.Page
 						box.Position = home
 					end
 					shownId = c.id
+					OwnCar.draw(box, c.id, function(on: boolean)
+						photo.Visible, shadow.Visible = not on, not on and Make.painted[c.id] ~= nil
+					end)
 				end,
 				destroy = function()
 					box:Destroy()

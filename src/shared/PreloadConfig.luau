@@ -49,6 +49,10 @@ PreloadConfig.viewMeshSeconds = 10
 -- A new car on a lit turntable is drawn out of sight first, at the most
 -- this long, so it stands there whole while the old one is still up.
 PreloadConfig.warmSeconds = 1.5
+-- How long a picture of your own car (client UI/OwnCar) waits for its meshes:
+-- longer, since nobody waits for it (at 1.5 s a truck was drawn with two of
+-- them still boxes, 2026-12-28).
+PreloadConfig.pictureSeconds = 6
 -- How far behind the camera that is, studs (about where the turntable is
 -- from the eye: the engine readies a mesh and its texture as finely as the
 -- distance asks for), and how many pieces go into the

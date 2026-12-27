@@ -2365,7 +2365,7 @@ pane, of a card).
   picked card is lighter, in a gold outline. Five show across a phone, as
   the concept's (a card narrows a little to fit them: `K.cardsAcross`); the
   strip brings the picked car into sight when the menu opens.
-- **The cars are paintings** (`Make.painted`, one per car id): the game's own
+- **The cars were paintings; since 2026-12-28 they are your own cars as they are now ("Your own cars' pictures"), the painting until ready** (`Make.painted`, one per car id): the game's own
   car painted in the concept's style and light from its render in
   `art/carmenu/out`, standing on a plain grey floor, cut out, and its shadow
   lifted off that floor as a second picture (`tools/concepts/
@@ -6166,3 +6166,28 @@ The owner: "in tab menu put player name and number plate".
 - **A PC** (client `HudLab/PlayerBoard`): Tab opens and closes a list under the cash, each player's face, name and the plate itself, drawn by `PlateStyles` as it is on their car (the short format, 38 tall). You come first, on a lighter row with a thin gold edge; the rest by name. It shows with the HUD, goes under every screen and with CLEAR UI, and scrolls when the server is fuller than the room over the speedometer. Roblox's own list is off there: it can only write a plate as words.
 - **A phone** keeps Roblox's own list, opened from Roblox's own menu, with the plate's words in a `Plate` column (`leaderstats`).
 - **Which plate:** the player attribute `PlateShown`, set by the server's `PlateService` beside the car's own `Plate`: the plate on the car they are in, or the one they would drive on.
+
+## Your own cars' pictures (2026-12-28)
+
+The owner: "however the preview for the mods panels works, should be the same for
+the "my cars" menu like live update of how that exact car i own looks". Every
+picture of a car you own is that car as it is now, its paint, wheels, tint,
+lamps, exhaust, mods and stance, on the outside MY CARS page (cards and the
+picked car), the garage's MY CARS cards and the PC garage's MY CARS button. Cars
+for sale (the dealership) keep their paintings.
+
+- `client/UI/OwnCar.luau`: `OwnCar.draw(box, carId, shown)`. The car is built
+  once under the world (`Garage/StandingCar`, the garage's own builder), dressed
+  with `CarCosmetics.apply`, and copied into a still ViewportFrame at the
+  paintings' angle. A list asks for the cars in sight and one list's length
+  beyond, one at a time, about a second a car the first time; after that the
+  copy is kept until that car's look changes (the player's `Looks` attribute),
+  which redraws what is on the screen.
+- Until it is ready the painting shows (`Make.painted` is still needed for a new
+  car), and for good on a phone short of memory (`Ahead.short`).
+- **Edges:** the engine draws a ViewportFrame with no smoothing, which at a
+  card's 65 pixels is most of the picture. It is drawn four times, each half a
+  pixel aside and laid over at 1, 1/2, 1/3 and 1/4 (`LAYERS`). Pieces under
+  1.2 pixels are left out.
+- Plates are blank in them: a SurfaceGui is not drawn in a ViewportFrame.
+- `PreloadConfig.pictureSeconds`: how long one waits for its meshes.

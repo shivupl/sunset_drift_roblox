@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Theme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("Theme"))
 local UI = script.Parent.Parent
 local Make = require(UI:WaitForChild("Make"))
+local OwnCar = require(UI:WaitForChild("OwnCar"))
 local Motion = require(UI:WaitForChild("Motion"))
 local Shine = require(UI:WaitForChild("Shine"))
 local TierMark = require(script.Parent:WaitForChild("TierMark"))
@@ -80,6 +81,9 @@ export type Props = {
 	-- Painted cutout car with lifted ground shadow (Make.painted) over a soft
 	-- warm sunset glow, replacing the flat grey photo box.
 	paintedCar: Make.Painted?,
+	-- The player's own car, drawn as it is now over the painting's place
+	-- (UI/OwnCar).
+	ownCar: string?,
 	-- The chip's words' colour (nil: sand gold).
 	chipTone: Color3?,
 	-- No line under the name at all: the picture takes its room (a car's
@@ -249,6 +253,11 @@ function ItemCard.new(parent: Instance?, props: Props): Card
 		carImg.Size = UDim2.fromScale(1, 1)
 		carImg.ScaleType = Enum.ScaleType.Fit
 		carImg.ZIndex = 2
+		if props.ownCar then
+			OwnCar.draw(tile, props.ownCar, function(on: boolean)
+				sh.Visible, carImg.Visible = not on, not on
+			end)
+		end
 	elseif props.plate then
 		-- GCC license plate: fills ~88% of card width at true ~2.15:1 plate
 		-- aspect ratio, bare with no grey frame or white stroke around it.
