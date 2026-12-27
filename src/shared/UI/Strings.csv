@@ -117,3 +117,4 @@ dealer.dune,DUNE,The dealership's menu: the desert four-by-fours. The owner's li
 dealer.luxury,LUXURY,The dealership's menu: the luxury cars. The owner's list. UNREVIEWED,,LUXURY,فخامة
 dealer.price,PRICE,The dealership's menu: sorted by price. UNREVIEWED,,PRICE,السعر
 garage.rarity,RARITY,MY CARS' menu: sorted by rarity. UNREVIEWED,,RARITY,الندرة
+players.title,PLAYERS,Head of the player list on Tab. UNREVIEWED,,PLAYERS,اللاعبون

@@ -97,11 +97,35 @@ local function carIdOf(car: Instance): string?
 	return if type(id) == "string" then id else nil
 end
 
+-- The plate everyone sees beside the player's name (the owner, 2026-12-28:
+-- "in tab menu put player name and number plate"): the attribute PlateShown
+-- for the desktop's list (client HudLab/PlayerBoard), and as words in
+-- Roblox's own list for a phone's, whose columns are leaderstats.
+local function show(player: Player, key: string?)
+	player:SetAttribute("PlateShown", key)
+	local stats = player:FindFirstChild("leaderstats")
+	if not stats then
+		local folder = Instance.new("Folder")
+		folder.Name = "leaderstats"
+		local plate = Instance.new("StringValue")
+		plate.Name = "Plate"
+		plate.Parent = folder
+		folder.Parent = player
+		stats = folder
+	end
+	local value = stats and stats:FindFirstChild("Plate")
+	if value and value:IsA("StringValue") then
+		value.Value = (if key then PlateText.typed(key) else nil) or ""
+	end
+end
+
 local function refreshCar(player: Player)
 	local car = carOf(player)
+	local key = plateFor(player, if car then carIdOf(car) else nil)
 	if car then
-		car:SetAttribute("Plate", plateFor(player, carIdOf(car)))
+		car:SetAttribute("Plate", key)
 	end
+	show(player, key)
 end
 
 -- Runs fn as this player's only plate transaction. First return is false if
@@ -381,7 +405,9 @@ function PlateService.start(remotes: Remotes.RemoteTable)
 		local uid = child:GetAttribute("OwnerUserId")
 		local owner = if type(uid) == "number" then Players:GetPlayerByUserId(uid) else nil
 		if owner and child:IsA("Model") then
-			child:SetAttribute("Plate", plateFor(owner, carIdOf(child)))
+			local key = plateFor(owner, carIdOf(child))
+			child:SetAttribute("Plate", key)
+			show(owner, key)
 		end
 	end
 	task.spawn(function()

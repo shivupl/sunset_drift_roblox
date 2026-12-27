@@ -175,6 +175,7 @@ local PAIRS: { Pair } = {
 	{ caps = { "R" }, word = "RESET" },
 	{ caps = { "H" }, word = "HORN" },
 	{ caps = { "G" }, word = "LIGHTS" },
+	{ caps = { "TAB" }, word = "PLAYERS" }, -- PlayerBoard
 }
 
 local function fontFor(size: number): number

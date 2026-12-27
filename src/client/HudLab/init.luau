@@ -51,6 +51,7 @@ local SunsetHud = require(script:WaitForChild("SunsetHud"))
 local PcDials = require(script:WaitForChild("PcDials"))
 local SunsetControls = require(script:WaitForChild("SunsetControls"))
 local SunsetTop = require(script:WaitForChild("SunsetTop"))
+local PlayerBoard = require(script:WaitForChild("PlayerBoard"))
 local Coins = require(script:WaitForChild("Coins"))
 local TopBar = require(script.Parent:WaitForChild("TopBar"))
 local ClearUi = require(script.Parent:WaitForChild("ClearUi"))
@@ -255,6 +256,7 @@ end
 -- the same spot), not with CLEAR UI on.
 local function paintTop()
 	SunsetTop.setShown(version().id == "sunset" and not covered and not ClearUi.on() and player:GetAttribute("GarageOpen") ~= true)
+	PlayerBoard.setShown(not covered and not ClearUi.on() and player:GetAttribute("GarageOpen") ~= true)
 end
 
 ------------------------------------------------------------------------
@@ -544,6 +546,7 @@ end
 
 function HudLab.start()
 	SunsetTop.start()
+	PlayerBoard.start()
 	paintTop()
 	player:GetAttributeChangedSignal("GarageOpen"):Connect(paintTop)
 	player:GetAttributeChangedSignal("HudVariant"):Connect(function()

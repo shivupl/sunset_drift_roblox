@@ -620,7 +620,7 @@ tabs 44 tall with their keys.
   still legend, and only J HIDE lifts a step under a mouse. 4 between
   keys (THIN 3), 6
   before the word (8), 24 between pairs (28): W A S D DRIVE, SPACE HAND,
-  Q E NATL, R RESET, H HORN, G LIGHTS. The keys on the row's tabs (M, F,
+  Q E NATL, R RESET, H HORN, G LIGHTS, TAB PLAYERS (2026-12-28). The keys on the row's tabs (M, F,
   V, U) are not repeated.
 - **The first cut's mistake:** the letter was drawn in a label of its
   own width set at the cap's left, so it sat left of centre by half the
@@ -6158,3 +6158,11 @@ The owner: "can u make me an admin pannel"; asked what and who, they picked give
 - **What:** `AdminAction` (action, target UserId?) runs `Shared.Admin.apply` in one durable write (`Economy.transact`): `addCash` / `setCash` (0 to 1,000,000,000, rounded down), `car` / `item` with `on` (taking an item also takes it off every car that wore it), `allCars` (starters are everyone's and skipped), `allItems` (not stock). Each change is printed as an `[Admin]` line on the server.
 - **LIGHT** (client `LightSlider`, 2026-12-25) beside ADMIN puts up a one-line bar: NOW, a rail, REAL, its number, and the other hour. In the top row on a PC, just under it on a screen narrower than 1,000. Away while a room or the case has the view, except the dealership: there the button stands level with ADMIN and the bar (narrower, no hour button, over the car's side) moves that room's own light, `DealerLight`. WORLD.md "The LIGHT slider".
 - **The panel** (client `AdminPanel`): ADMIN at the left edge below the middle (F2 on a keyboard). FOR cycles you and everyone in the server; their cash beside it. Tabs CASH (+10K, +100K, +1M, +10M, −10K, −100K; an amount box with ADD and SET TO), CARS and ITEMS (a chip per category) as lists with GIVE or TAKE per row, read off the target's own `Cash`, `Cars` and `Cosmetics` attributes. GIVE ALL is the page's one orange action; TAKE is outlined in the error red. Solid panel: at the usual 85% the welcome read through it. Scaled down to fit the screen.
+
+## The player list on Tab (2026-12-28)
+
+The owner: "in tab menu put player name and number plate".
+
+- **A PC** (client `HudLab/PlayerBoard`): Tab opens and closes a list under the cash, each player's face, name and the plate itself, drawn by `PlateStyles` as it is on their car (the short format, 38 tall). You come first, on a lighter row with a thin gold edge; the rest by name. It shows with the HUD, goes under every screen and with CLEAR UI, and scrolls when the server is fuller than the room over the speedometer. Roblox's own list is off there: it can only write a plate as words.
+- **A phone** keeps Roblox's own list, opened from Roblox's own menu, with the plate's words in a `Plate` column (`leaderstats`).
+- **Which plate:** the player attribute `PlateShown`, set by the server's `PlateService` beside the car's own `Plate`: the plate on the car they are in, or the one they would drive on.
