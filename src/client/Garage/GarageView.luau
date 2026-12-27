@@ -80,7 +80,6 @@ local FreeLook = require(Client:WaitForChild("FreeLook"))
 local CameraViews = require(Client:WaitForChild("CameraViews"))
 local GarageInterior = require(script.Parent:WaitForChild("GarageInterior"))
 local DealerLight = require(script.Parent:WaitForChild("DealerLight"))
-local PanelFlight = require(script.Parent:WaitForChild("PanelFlight"))
 
 local GarageView = {}
 
@@ -465,7 +464,6 @@ local function destroyPreview()
 	local p = preview
 	preview = nil
 	onArrive = nil
-	PanelFlight.stop()
 	if p then
 		p.model:Destroy()
 	end
@@ -548,9 +546,6 @@ local function buildPreview(g: Garage, carId: string, covered: boolean?): Previe
 	local sh = GarageConfig.shots[shot]
 	m:SetAttribute(CarLamps.BRAKE, sh ~= nil and sh.brake == true)
 	CarLamps.apply(m)
-	if mode == "garage" then
-		PanelFlight.watch(m, carId)
-	end
 	return p
 end
 
@@ -1173,7 +1168,6 @@ local function step(dt: number)
 		-- middle is on it, buildPreview).
 		p.shadow.CFrame = g.viewFrame * spin * CFrame.new(0, p.shadow.Size.Y / 2 + 0.01, 0)
 		DealerLight.follow(p.model)
-		PanelFlight.step(dt)
 	end
 	local cam = Workspace.CurrentCamera
 	if cam then

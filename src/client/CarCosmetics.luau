@@ -44,11 +44,6 @@ local ExhaustTips = require(Shared:WaitForChild("CosmeticMeshes"):WaitForChild("
 
 local CarCosmetics = {}
 
--- Told of a look about to go on a car, before anything on it changes; what it
--- returns runs once the car's panels are as the look has them (the garage's
--- PanelFlight, which flies the ones that came off or went on).
-CarCosmetics.changing = nil :: ((model: Model, look: CarLook.Look, carId: string) -> (() -> ())?)?
-
 local R = CosmeticsConfig.render
 
 -- The exhaust outlets' names (outlets()): the flame contract.
@@ -1151,8 +1146,6 @@ function CarCosmetics.apply(model: Model, look: CarLook.Look, carId: string)
 	end
 	assert(s)
 	s.look = look
-	local cb = CarCosmetics.changing
-	local changed = if cb then cb(model, look, carId) else nil
 	s.outdoors = if watching[model] then true else false
 	-- The car's body mods (CarKit): its new pieces first, so the paint and the
 	-- rims below go on them too; what they take off and recolour after.
@@ -1177,9 +1170,6 @@ function CarCosmetics.apply(model: Model, look: CarLook.Look, carId: string)
 	for _, part in CarKit.finish(model) do
 		PearlPaint.clear(part)
 		part.MaterialVariant = ""
-	end
-	if changed then
-		changed()
 	end
 	lamps(model, look)
 	strip(s, model, body, carId, look)

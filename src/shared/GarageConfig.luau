@@ -355,11 +355,11 @@ GarageConfig.shots = {
 	-- The MODS page's own (2026-12-26): the nose from its right corner (front
 	-- bumper, grille, fenders), and the bonnet from above it.
 	front = { faceDeg = 32, aim = "box", box = { x = 0, y = 0.42, z = 0.8 }, distanceM = 4.2, eyeHeightM = 1.1 },
-	-- (Higher and nearer since 2026-12-27, to look into the engine bay as the
-	-- bonnet lifts; it was 22 degrees, 3.8 m, 2.3 m up.)
+	-- (Higher and nearer since 2026-12-27, to look into the engine bay; it
+	-- was 22 degrees, 3.8 m, 2.3 m up.)
 	bonnet = { faceDeg = 338, aim = "box", box = { x = 0, y = 0.5, z = 0.65 }, distanceM = 3.3, eyeHeightM = 2.9 },
 	-- Each panel's own (garage-feel-brief, 2026-12-27), so the camera is on the
-	-- panel as it comes off; most from the car's left, the side the look's sun
+	-- panel tapped; most from the car's left, the side the look's sun
 	-- is on (GarageThemes.majlisVivid).
 	frontBumper = { faceDeg = 330, aim = "box", box = { x = 0, y = 0.38, z = 0.75 }, distanceM = 3.6, eyeHeightM = 1.1 },
 	frontBumperRight = { faceDeg = 30, aim = "box", box = { x = 0, y = 0.38, z = 0.75 }, distanceM = 3.6, eyeHeightM = 1.1 },
@@ -380,35 +380,6 @@ GarageConfig.shots = {
 } :: { [string]: Shot }
 -- The shot with no close-up: the full framing above, the turntable turning.
 GarageConfig.FULL = "full"
--- A panel coming off or going on (client Garage/PanelFlight; garage-feel-brief,
--- 2026-12-27; "how a panel comes off and goes on" was better in the owner's web
--- concept). Until then it vanished. Over `seconds`, eased at both ends, a copy
--- goes `outM` along its `dirs` (car space: +X right, +Y up, -Z the nose; used
--- as they are, not made one long), sinks `dropM`, tips `turnRad` about its own
--- middle, and over the last part of the way (from `shrinkFrom`) shrinks to
--- `shrinkTo` of its size. Going on is the same backwards. Longer `seconds` =
--- lazier. Nothing else goes with it: no sparks, smoke, flash or shake (the
--- owner turned those down, 2026-11-11). Off under Roblox's Reduce Motion.
---   dirs: by panel; `bumper` and `kit` are the switches of a car that has them
---     (the Kamri Lux's rear bumper, the Karolla's wing).
-GarageConfig.flight = {
-	seconds = 0.55,
-	outM = 1.05,
-	dropM = 0.3,
-	turnRad = 0.5,
-	shrinkFrom = 0.7,
-	shrinkTo = 0.02,
-	dirs = {
-		front_bumper = Vector3.new(0, 0, -1),
-		rear_bumper = Vector3.new(0, 0, 1),
-		grille = Vector3.new(0, 0.35, -0.62),
-		bonnet = Vector3.new(0, 1.05, -0.1),
-		fender_left = Vector3.new(-1, 0.12, -0.1),
-		fender_right = Vector3.new(1, 0.12, -0.1),
-		bumper = Vector3.new(0, 0, 1),
-		kit = Vector3.new(0, 1.05, 0.1),
-	} :: { [string]: Vector3 },
-}
 -- The DRIFT KIT or BUMPER switch is no category: its shot is held this long, then the
 -- camera goes back to the category open (a drag or another tap ends it).
 GarageConfig.extraShotSeconds = 2.5

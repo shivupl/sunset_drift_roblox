@@ -36,10 +36,6 @@ CarKit.HIDDEN = CarLamps.HIDDEN
 -- On the model: which number plates are off (CarPlates).
 CarKit.PLATES_OFF = "PlatesOff"
 
--- Asked for each kit piece no longer wanted: true, and whoever asked keeps it
--- (the garage flies it away, PanelFlight); else it is destroyed.
-CarKit.letGo = nil :: ((model: Model, part: BasePart) -> boolean)?
-
 local BASE = "ModBase" -- the body mount's own place, on the mount
 
 type Was = { color: Color3, material: Enum.Material, transparency: number }
@@ -208,40 +204,6 @@ local function made(kit: CarMods.Kit, entry: VehicleRig.CarEntry, name: string):
 	return out
 end
 
--- What a car wears now, and whether the meshes of a look it was asked to wear
--- are still coming.
-function CarKit.now(model: Model): CarMods.Built?
-	local s = states[model]
-	return if s then s.built else nil
-end
-function CarKit.waiting(model: Model): boolean
-	local s = states[model]
-	return s ~= nil and s.fetching ~= nil
-end
-
--- A piece the car does not wear, loose, painted as `like` (the car's mesh it
--- was cut from) is, and where it would be from the chassis. Nil while its mesh
--- is not here.
-function CarKit.spare(model: Model, carId: string, name: string, like: BasePart): (BasePart?, CFrame?)
-	local kit = CarMods.kitOf(carId)
-	local id = CarMods.meshId(carId, name)
-	if not kit or not id or not BodyBuilder.has(id) then
-		return nil, nil
-	end
-	local handles = VehicleRig.handles(model)
-	local entry = ConfigLoader.entry(carId)
-	local mps = ConfigLoader.forCar(carId).units.metersPerStud
-	local piece = made(kit, entry, name)
-	local part = BodyBuilder.piece(piece, id, entry, mps, name)
-	part.Color, part.Material, part.MaterialVariant, part.Reflectance = like.Color, like.Material, like.MaterialVariant, like.Reflectance
-	local coat, own = like:FindFirstChildOfClass("SurfaceAppearance"), part:FindFirstChildOfClass("SurfaceAppearance")
-	if coat and own then
-		own.Color = coat.Color
-	end
-	local mount = handles.chassis.CFrame:ToObjectSpace(handles.bodyMount.WorldCFrame)
-	return part, mount * VehicleRig.pieceCFrame(piece, mps, false, VehicleRig.scaleOf(entry))
-end
-
 -- The first half, before the look's paint and rims go on: the kit's pieces
 -- mounted, the car's own put back as they were, the stance, the lamps' unlit
 -- colours. Returns the kit pieces that wear the car's paint, those that are
@@ -317,10 +279,7 @@ function CarKit.fit(model: Model, body: Instance, carId: string, look: CarLook.L
 	end
 	for key, part in s.parts do
 		if not wanted[key] then
-			local letGo = CarKit.letGo
-			if not (letGo and letGo(model, part)) then
-				part:Destroy()
-			end
+			part:Destroy()
 			s.parts[key] = nil
 		end
 	end
